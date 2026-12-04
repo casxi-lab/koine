@@ -313,7 +313,7 @@ const lineBytes = (line: string) => encoder.encode(line).length + 1;
  * The task's row in a table: the first table row (a header row included) whose first cell is the
  * id, backticked or not, as the parse layer splits the tables (parse/md.ts).
  */
-function rowOf(lines: string[], id: EntityId): number | undefined {
+export function rowOf(lines: string[], id: EntityId): number | undefined {
   let found: number | undefined;
   const see = (cells: readonly string[], line: number) => {
     if ((cells[0] === id || cells[0] === `\`${id}\``) && (found === undefined || line < found)) found = line;

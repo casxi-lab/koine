@@ -2,7 +2,8 @@
 //
 // `parseFile` gives the facts of atlas/shared/parse.ts. Markdown is read by md.ts (unified with
 // remark-parse and the extensions of syntax.ts: GFM tables, autolinks and math), the front matter by
-// frontmatter.ts (the `yaml` package, YAML 1.2 core schema), anchors by slug.ts (github-slugger). `parseFileCached` keeps the facts in the blob cache (lib/cache.ts).
+// frontmatter.ts (the `yaml` package, YAML 1.2 core schema), anchors by slug.ts (github-slugger).
+// `parseFileCached` keeps the facts in the blob cache (extractor/lib/cache.ts).
 
 import { createHash } from 'node:crypto';
 import { cached } from '../extractor/lib/cache.ts';

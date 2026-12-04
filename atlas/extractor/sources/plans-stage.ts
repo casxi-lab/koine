@@ -97,18 +97,18 @@ export interface JoinedStagePlan {
 }
 
 /**
- * The lines of a milestone page after its H1 and its first paragraph (the link back to the index
- * page), numbered; the blocks are the parse layer's (parse/md.ts). A table right after the H1 is
- * kept.
+ * The lines of a milestone page after its H1 and the first block after it (the paragraph that links
+ * back to the index page, whatever kind of block it is), numbered; the blocks are the parse layer's
+ * (parse/md.ts). A table right after the H1 is kept.
  */
-function pageBody(text: string): { line: number; text: string }[] {
+export function pageBody(text: string): { line: number; text: string }[] {
   const doc = parseMd(text);
   const lines = doc.lines.slice();
   if (lines[lines.length - 1] === '') lines.pop();
   const blocks = doc.blocks();
   const h1 = blocks.find(b => b.type === 'heading' && doc.headings.some(h => h.line === b.line && h.depth === 1 && h.atxLine));
   const after = blocks.find(b => b.line > (h1 ? h1.endLine : 0));
-  // 0-based index of the first body line: the table itself, or the line after the first paragraph.
+  // 0-based index of the first body line: the table itself, or the line after the first block.
   const n = !after ? lines.length : after.type === 'table' ? after.line - 1 : after.endLine;
   const body = lines.slice(n).map((l, i) => ({ line: n + i + 1, text: l }));
   while (body.length > 0 && body[body.length - 1].text.trim() === '') body.pop();
@@ -118,7 +118,7 @@ function pageBody(text: string): { line: number; text: string }[] {
 /**
  * A stage plan split by milestone (ADR-0066 decisions 2–5) as one text, read as the plan was before the split: the
  * index page `text` at `path`, where the body of each milestone section (`### <milestone ID> …`, a line linking its
- * page) becomes the body of the milestone page after the page's H1 and first paragraph (the link back to the index
+ * page) becomes the body of the milestone page after the page's H1 and the first block after it (the link back to the index
  * page). A page whose milestone has no section on the index page is appended as a section of its own, with a
  * warning. `at` maps each line to its page: a section's heading to its page's H1, its body to the page's lines.
  */
@@ -651,7 +651,7 @@ function parseStage(doc: MdDoc, path: string, project: ProjectId, stage: string,
 }
 
 /** Intro paragraph(s), **退出条件：** and **关闭的需求：** of a milestone section (before its table). */
-function sectionBody(doc: MdDoc, sec: MdSection): { intro?: Md; exit?: Md; closes?: Md } {
+export function sectionBody(doc: MdDoc, sec: MdSection): { intro?: Md; exit?: Md; closes?: Md } {
   const intro: string[] = [];
   let exit: string | undefined, closes: string | undefined;
   // The intro ends at the section's first table of the top level (the parse layer's blocks).

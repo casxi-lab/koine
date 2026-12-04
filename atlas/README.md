@@ -907,13 +907,18 @@ npm run -s candidates -- four-kinds --json --data /path/to/scratch/data
 
 ## Parse layer
 
-`parse/` is the one place that reads Markdown and YAML syntax: only its modules import unified,
-remark-parse, remark-gfm, remark-math, `yaml` and github-slugger (`tests/parse/imports.test.ts`
-checks every source file of `atlas/`). `md.ts` parses Markdown with remark-parse and the extensions
-of `syntax.ts` (GFM tables, autolinks and math), `text.ts` gives the plain text of nodes,
-`frontmatter.ts` reads front matter (the `yaml` package, YAML 1.2 core schema) and `slug.ts` gives
-GitHub's anchors (github-slugger). The extractor, the slice, replay and candidates commands and the
-scripts read through them; the site's renderer (`src/components/markdown/`) renders with
+`parse/` is the one place that imports the Markdown and YAML parse packages: unified,
+remark-parse, remark-gfm, remark-math, `yaml` and github-slugger, and the parsers below them
+(mdast-util-from-markdown, micromark, the GFM and math extensions of both); no other source file of
+`atlas/` names them (`tests/parse/imports.test.ts`). `md.ts` parses Markdown with remark-parse and
+the extensions of `syntax.ts` (GFM tables, autolinks and math), `text.ts` gives the plain text of
+nodes, `frontmatter.ts` reads front matter (the `yaml` package, YAML 1.2 core schema) and `slug.ts`
+gives GitHub's anchors (github-slugger). The extractor, the slice, replay and candidates commands
+and the scripts parse through them. Some readers still match lines of the text themselves to read
+facts from the prose (the record reader in `extractor/sources/records.ts` and the record heads of
+`extractor/timeline.ts`); they are to be replaced by fields. The candidates command finds heading
+lines as the repository's `scripts/check-docs.py` does, on purpose: its figures are compared with
+that checker's. The site's renderer (`src/components/markdown/`) renders with
 react-markdown and rehype-katex, with the syntax of `syntax.ts` and the anchors of `text.ts` and
 `slug.ts`. `extractor/lib/md.ts`, `frontmatter.ts` and `slug.ts`, where these modules were, only
 re-export them, so that the paths earlier records name stay valid; code imports `parse/` (the same
