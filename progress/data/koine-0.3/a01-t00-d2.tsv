@@ -1,0 +1,86 @@
+no	path	spec	class	locations	names	batch	note
+1	atlas/ci/warnings.ts	T41	header	koine@40990c91:atlas/ci/warnings.ts:32;koine@40990c91:atlas/ci/warnings.ts:68	REGISTER_COLUMNS	1	-
+2	atlas/extractor/lib/documents.ts	T28	header	koine@40990c91:atlas/extractor/lib/documents.ts:31	CATEGORY_HEADER	1	-
+3	atlas/extractor/lib/documents.ts	T29	header	koine@40990c91:atlas/extractor/lib/documents.ts:32	FROZEN_HEADER	1	-
+4	atlas/extractor/lib/metadata.ts	T19	header	koine@40990c91:atlas/extractor/lib/metadata.ts:163	-	1	-
+5	atlas/extractor/lib/metadata.ts	T21	header	koine@40990c91:atlas/extractor/lib/metadata.ts:168	-	1	-
+6	atlas/extractor/lib/metadata.ts	T22	header	koine@40990c91:atlas/extractor/lib/metadata.ts:170–173	-	1	-
+7	atlas/extractor/lib/metadata.ts	T23	header	koine@40990c91:atlas/extractor/lib/metadata.ts:174	-	1	-
+8	atlas/extractor/lib/metadata.ts	T24	header	koine@40990c91:atlas/extractor/lib/metadata.ts:175	-	1	-
+9	atlas/extractor/lib/metadata.ts	T25	header	koine@40990c91:atlas/extractor/lib/metadata.ts:178–179;koine@40990c91:atlas/extractor/lib/metadata.ts:198	-	1	-
+10	atlas/extractor/lib/metadata.ts	T26	header	koine@40990c91:atlas/extractor/lib/metadata.ts:200	-	1	-
+11	atlas/extractor/lib/metadata.ts	T25 适用	enum	koine@40990c91:atlas/extractor/lib/metadata.ts:77–85	SCOPE_TERMS	1	适用列的取值（T25 的说明格）
+12	atlas/extractor/lib/metadata.ts	仓库键表	key	koine@40990c91:atlas/extractor/lib/metadata.ts:215–218	-	1	读“仓库键：”一句；推断清单第 26 项
+13	atlas/extractor/lib/metadata.ts	项目键表	key	koine@40990c91:atlas/extractor/lib/metadata.ts:219–221	-	1	读“项目键”一句；推断清单第 26 项
+14	atlas/extractor/sources/plans-catalog.ts	T33	header	koine@40990c91:atlas/extractor/sources/plans-catalog.ts:19–21;koine@40990c91:atlas/extractor/sources/plans-catalog.ts:33	-	1	-
+15	atlas/extractor/sources/plans-catalog.ts	T35	header	koine@40990c91:atlas/extractor/sources/plans-catalog.ts:77–79	-	1	-
+16	atlas/extractor/sources/plans-projects.ts	T18	header	koine@40990c91:atlas/extractor/sources/plans-projects.ts:63–71	-	1	-
+17	atlas/extractor/sources/plans-projects.ts	T31	header	koine@40990c91:atlas/extractor/sources/plans-projects.ts:189	-	1	-
+18	atlas/extractor/sources/plans-projects.ts	T32	header	koine@40990c91:atlas/extractor/sources/plans-projects.ts:206	-	1	-
+19	atlas/extractor/sources/plans-projects.ts	T16	header	koine@40990c91:atlas/extractor/sources/plans-projects.ts:242	-	1	-
+20	atlas/extractor/sources/plans-projects.ts	项目键表	key	koine@40990c91:atlas/extractor/sources/plans-projects.ts:156–160	NAME_TO_PROJECT;PROJECT_ORDER	1	旧仓库键作别名
+21	atlas/extractor/sources/plans-scope.ts	L10	header	koine@40990c91:atlas/extractor/sources/plans-scope.ts:119;koine@40990c91:atlas/extractor/sources/plans-scope.ts:132	-	1	-
+22	atlas/extractor/sources/plans-scope.ts	L01	header	koine@40990c91:atlas/extractor/sources/plans-scope.ts:195–196	-	1	-
+23	atlas/extractor/sources/plans-scope.ts	L07	header	koine@40990c91:atlas/extractor/sources/plans-scope.ts:197;koine@40990c91:atlas/extractor/sources/plans-scope.ts:351;koine@40990c91:atlas/extractor/sources/plans-scope.ts:536	-	1	-
+24	atlas/extractor/sources/plans-scope.ts	T37	header	koine@40990c91:atlas/extractor/sources/plans-scope.ts:236	-	1	-
+25	atlas/extractor/sources/plans-scope.ts	L11	header	koine@40990c91:atlas/extractor/sources/plans-scope.ts:302–304;koine@40990c91:atlas/extractor/sources/plans-scope.ts:324	-	1	-
+26	atlas/extractor/sources/plans-scope.ts	L04	header	koine@40990c91:atlas/extractor/sources/plans-scope.ts:331;koine@40990c91:atlas/extractor/sources/plans-scope.ts:355–361	KYTO_CODE_HEADERS	1	-
+27	atlas/extractor/sources/plans-scope.ts	L05	header	koine@40990c91:atlas/extractor/sources/plans-scope.ts:470	-	1	与 L06 同一处查表
+28	atlas/extractor/sources/plans-scope.ts	L06	header	koine@40990c91:atlas/extractor/sources/plans-scope.ts:470	-	1	与 L05 同一处查表
+29	atlas/extractor/sources/plans-scope.ts	L09	header	koine@40990c91:atlas/extractor/sources/plans-scope.ts:479;koine@40990c91:atlas/extractor/sources/plans-scope.ts:481	-	1	-
+30	atlas/extractor/sources/plans-scope.ts	L08	header	koine@40990c91:atlas/extractor/sources/plans-scope.ts:480;koine@40990c91:atlas/extractor/sources/plans-scope.ts:482	-	1	-
+31	atlas/extractor/sources/plans-scope.ts	L02	header	koine@40990c91:atlas/extractor/sources/plans-scope.ts:530;koine@40990c91:atlas/extractor/sources/plans-scope.ts:539–540	CODE_TABLE_HEADERS	1	与 L03 同一常量
+32	atlas/extractor/sources/plans-scope.ts	L03	header	koine@40990c91:atlas/extractor/sources/plans-scope.ts:530;koine@40990c91:atlas/extractor/sources/plans-scope.ts:539–540	CODE_TABLE_HEADERS	1	与 L02 同一常量
+33	atlas/extractor/sources/plans-scope.ts	T36	header	koine@40990c91:atlas/extractor/sources/plans-scope.ts:686;koine@40990c91:atlas/extractor/sources/plans-scope.ts:699	CROSS_PROJECT_HEADERS	1	-
+34	atlas/extractor/sources/plans-scope.ts	项目键表 代码的形状	key	koine@40990c91:atlas/extractor/sources/plans-scope.ts:75;koine@40990c91:atlas/extractor/sources/plans-scope.ts:204;koine@40990c91:atlas/extractor/sources/plans-scope.ts:368;koine@40990c91:atlas/extractor/sources/plans-scope.ts:545	KREPI_CODE	2	DD-149（D4）
+35	atlas/extractor/sources/plans-stage.ts	T02	header	koine@40990c91:atlas/extractor/sources/plans-stage.ts:23;koine@40990c91:atlas/extractor/sources/plans-stage.ts:302;koine@40990c91:atlas/extractor/sources/plans-stage.ts:308	TASK_HEADERS	1	-
+36	atlas/extractor/sources/plans-stage.ts	T01	header	koine@40990c91:atlas/extractor/sources/plans-stage.ts:24;koine@40990c91:atlas/extractor/sources/plans-stage.ts:254–257	MILESTONE_HEADERS	1	-
+37	atlas/extractor/sources/plans-stage.ts	T03	header	koine@40990c91:atlas/extractor/sources/plans-stage.ts:25;koine@40990c91:atlas/extractor/sources/plans-stage.ts:493	CHECKPOINT_HEADERS	1	-
+38	atlas/extractor/sources/plans-stage.ts	T05	header	koine@40990c91:atlas/extractor/sources/plans-stage.ts:26;koine@40990c91:atlas/extractor/sources/plans-stage.ts:387	CANCELLED_HEADERS	1	-
+39	atlas/extractor/sources/plans-stage.ts	T04	header	koine@40990c91:atlas/extractor/sources/plans-stage.ts:449–450	-	1	-
+40	atlas/extractor/sources/plans-stage.ts	T06	header	koine@40990c91:atlas/extractor/sources/plans-stage.ts:644	-	1	-
+41	atlas/extractor/sources/plans-stage.ts	T07	header	koine@40990c91:atlas/extractor/sources/plans-stage.ts:645	-	1	-
+42	atlas/extractor/sources/records.ts	T39	header	koine@40990c91:atlas/extractor/sources/records.ts:1604	-	1	-
+43	atlas/extractor/sources/records.ts	T22 kind	enum	koine@40990c91:atlas/extractor/sources/records.ts:166–168	RECORD_KINDS	1	另有抽取器自产的 ledger、evidence
+44	atlas/extractor/sources/records.ts	T24 batch 的种类	enum	koine@40990c91:atlas/extractor/sources/records.ts:304	BATCH_KINDS	1	有判据行的种类
+45	atlas/extractor/sources/records.ts	仓库键表	key	koine@40990c91:atlas/extractor/sources/records.ts:185	KNOWN_REPOS	1	-
+46	atlas/extractor/sources/records.ts	项目键表 发现编号的前缀	key	koine@40990c91:atlas/extractor/sources/records.ts:623;koine@40990c91:atlas/extractor/sources/records.ts:766	FINDING_ID;FINDINGS_ONLY	1	-
+47	atlas/extractor/sources/records.ts	项目键表 决定编号的字母	key	koine@40990c91:atlas/extractor/sources/records.ts:623	FINDING_ID	1	-
+48	atlas/extractor/sources/status.ts	T08	header	koine@40990c91:atlas/extractor/sources/status.ts:242;koine@40990c91:atlas/extractor/sources/status.ts:642–649	ID_HEADERS	1	与 T09 同一表头
+49	atlas/extractor/sources/status.ts	T09	header	koine@40990c91:atlas/extractor/sources/status.ts:242;koine@40990c91:atlas/extractor/sources/status.ts:642–649	ID_HEADERS	1	与 T08 同一表头
+50	atlas/extractor/sources/status.ts	T11	header	koine@40990c91:atlas/extractor/sources/status.ts:724	-	1	-
+51	atlas/extractor/sources/status.ts	T54	header	koine@40990c91:atlas/extractor/sources/status.ts:818;koine@40990c91:atlas/extractor/sources/status.ts:822	-	1	-
+52	atlas/extractor/sources/status.ts	T12	header	koine@40990c91:atlas/extractor/sources/status.ts:934–938	-	1	-
+53	atlas/extractor/sources/status.ts	T13	header	koine@40990c91:atlas/extractor/sources/status.ts:963	-	1	-
+54	atlas/extractor/sources/status.ts	T14	header	koine@40990c91:atlas/extractor/sources/status.ts:1144;koine@40990c91:atlas/extractor/sources/status.ts:1172;koine@40990c91:atlas/extractor/sources/status.ts:1180	-	1	含旧表头
+55	atlas/extractor/sources/status.ts	T15	header	koine@40990c91:atlas/extractor/sources/status.ts:1316;koine@40990c91:atlas/extractor/sources/status.ts:1327	-	1	-
+56	atlas/extractor/sources/status.ts	T16	header	koine@40990c91:atlas/extractor/sources/status.ts:1377	-	1	-
+57	atlas/extractor/sources/status.ts	T17	header	koine@40990c91:atlas/extractor/sources/status.ts:1452	-	1	-
+58	atlas/extractor/sources/status.ts	工作状态	enum	koine@40990c91:atlas/extractor/sources/status.ts:246	WORK_TOKEN	1	另有 CANCELLED
+59	atlas/extractor/sources/status.ts	验证结果	enum	koine@40990c91:atlas/extractor/sources/status.ts:247;koine@40990c91:atlas/extractor/sources/status.ts:682	RESULT_TOKEN	1	-
+60	atlas/extractor/sources/status.ts	样件状态	enum	koine@40990c91:atlas/extractor/sources/status.ts:251	SAMPLE_STATES	1	-
+61	atlas/extractor/sources/status.ts	发现状态	enum	koine@40990c91:atlas/extractor/sources/status.ts:252–254	FINDING_STATES	1	另有 AWAITING-OWNER（0.2 的 DD-169 交 koine/0.3/A01/T01 的一处）
+62	atlas/extractor/sources/status.ts	项目键表	key	koine@40990c91:atlas/extractor/sources/status.ts:249	PROJECT_IDS	1	-
+63	atlas/extractor/sources/status.ts	项目键表 发现编号的前缀	key	koine@40990c91:atlas/extractor/sources/status.ts:250;koine@40990c91:atlas/extractor/sources/status.ts:263	FINDING_PROJECT;FINDING_REFS	1	-
+64	atlas/extractor/timeline.ts	T08	header	koine@40990c91:atlas/extractor/timeline.ts:211–212	ID_HEADERS;NOTE_HEADERS	1	与 T09 同一处；含旧表头
+65	atlas/extractor/timeline.ts	T09	header	koine@40990c91:atlas/extractor/timeline.ts:211–212	ID_HEADERS;NOTE_HEADERS	1	与 T08 同一处；含旧表头
+66	atlas/extractor/timeline.ts	T14	header	koine@40990c91:atlas/extractor/timeline.ts:312	-	1	-
+67	atlas/extractor/timeline.ts	T12	header	koine@40990c91:atlas/extractor/timeline.ts:350;koine@40990c91:atlas/extractor/timeline.ts:365	-	1	-
+68	atlas/extractor/timeline.ts	T13	header	koine@40990c91:atlas/extractor/timeline.ts:350	-	1	-
+69	atlas/extractor/timeline.ts	T11	header	koine@40990c91:atlas/extractor/timeline.ts:377	-	1	-
+70	atlas/extractor/timeline.ts	工作状态	enum	koine@40990c91:atlas/extractor/timeline.ts:209	WORK_TOKEN	1	另有 CANCELLED
+71	atlas/extractor/timeline.ts	验证结果	enum	koine@40990c91:atlas/extractor/timeline.ts:210	RESULT_TOKEN	1	-
+72	atlas/extractor/timeline.ts	发现状态	enum	koine@40990c91:atlas/extractor/timeline.ts:220–222	FINDING_STATE_COLUMN	1	另有 AWAITING-OWNER（0.2 的 DD-169 交 koine/0.3/A01/T01 的一处）
+73	atlas/extractor/timeline.ts	项目键表 发现编号的前缀	key	koine@40990c91:atlas/extractor/timeline.ts:216;koine@40990c91:atlas/extractor/timeline.ts:619	FINDING_ID;FINDING_PROJECT	1	-
+74	atlas/extractor/timeline.ts	项目键表 决定编号的字母	key	koine@40990c91:atlas/extractor/timeline.ts:620	OD_PROJECT	1	另有 kyma 的 E 与 system 的空字母，项目键表写“—”
+75	atlas/extractor/join.ts	工作状态	enum	koine@40990c91:atlas/extractor/join.ts:87	WORKS	1	另有 CANCELLED
+76	atlas/extractor/join.ts	T24 batch 的种类	enum	koine@40990c91:atlas/extractor/join.ts:88	BATCH_KINDS	1	有判据行的种类
+77	atlas/extractor/join.ts	项目键表 发现编号的前缀	key	koine@40990c91:atlas/extractor/join.ts:89;koine@40990c91:atlas/extractor/join.ts:1384	FINDING_ID	1	只认五个前缀
+78	atlas/extractor/join.ts	项目键表 决定编号的字母	key	koine@40990c91:atlas/extractor/join.ts:90	OD_ID	1	-
+79	atlas/extractor/main.ts	项目键表 发现编号的前缀	key	koine@40990c91:atlas/extractor/main.ts:46	FINDING_ID	1	只认五个前缀
+80	atlas/extractor/main.ts	项目键表 决定编号的字母	key	koine@40990c91:atlas/extractor/main.ts:47	OD_ID	1	-
+81	atlas/extractor/sources/adrs.ts	项目键表	key	koine@40990c91:atlas/extractor/sources/adrs.ts:358–359	PROJECT_IDS;PROJECT_ALIASES	2	PROJECT_ALIASES 为 DD-149（D4）
+82	atlas/shared/ids.ts	仓库键表	key	koine@40990c91:atlas/shared/ids.ts:16	REPOS	1	另有别名 build、system
+83	atlas/shared/ids.ts	项目键表 发现编号的前缀	key	koine@40990c91:atlas/shared/ids.ts:96;koine@40990c91:atlas/shared/ids.ts:194	RE_FINDING	1	只认五个前缀
+84	atlas/shared/ids.ts	项目键表 决定编号的字母	key	koine@40990c91:atlas/shared/ids.ts:97	RE_OD	1	-
+85	atlas/candidates/main.ts	项目键表 代码的形状	key	koine@40990c91:atlas/candidates/main.ts:146;koine@40990c91:atlas/candidates/main.ts:148	CODE_HEADING;CODE_ROW	2	DD-149（D4）
