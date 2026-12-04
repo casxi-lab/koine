@@ -471,7 +471,7 @@ function parseStage(doc: MdDoc, path: string, project: ProjectId, stage: string,
           task.queueLabel = goal;
           task.title = plain(goal) || id;
         }
-        // The line a task runs on (koine's TS-17 reading: one active slot per line), a structural column.
+        // The 线 cell, a structural column (koine 0.1–0.3); it orders only and gives no active slot (ADR-0079 decision 14).
         const line = qt.get(row, '线');
         if (line !== undefined && stripTicks(line) !== '' && !NONE.test(stripTicks(line))) task.queueLine = stripTicks(line);
         const cp = qt.get(row, '检查点');

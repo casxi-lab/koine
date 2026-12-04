@@ -197,11 +197,12 @@ describe('reserved rows (S7–S12)', () => {
     expect((out.core.entities.find(e => e.id === A1) as Task).reserved).toBeUndefined();
   });
 
-  it('S7, koine: an OPEN row names it and its dependencies are COMPLETE: it takes the A slot, 下一步 must list it', () => {
+  it('S7, koine: an OPEN row names it and its dependencies are COMPLETE: it takes a slot ahead of the queue, 下一步 must list it', () => {
+    // No 活动位数 section: 3 slots, the reserved row's and those of A0 and G0 (ADR-0079 decision 2).
     const fs = [finding('DD-01', KOINE_PAGE, assigned([A1]))];
     expect(slotWarnings(koine({}, fs, [A0, G0]))).toEqual([`${A1}: TS-17 over the queue gives an active slot, but 下一步 does not list it`]);
-    expect(slotWarnings(koine({}, fs, [A1, G0]))).toEqual([]);
-    const out = join(koine({}, fs, [A1, G0]));
+    expect(slotWarnings(koine({}, fs, [A1, A0, G0]))).toEqual([]);
+    const out = join(koine({}, fs, [A1, A0, G0]));
     expect((out.core.entities.find(e => e.id === A1) as Task).reserved).toEqual({ runnable: true });
     expect((out.core.entities.find(e => e.id === 'koine@0.1') as Version).assigneeColumn).toBe(true);
   });
@@ -260,7 +261,7 @@ describe('reserved rows (S7–S12)', () => {
   it('S12: an IN PROGRESS reserved row is listed', () => {
     const fs = [finding('DD-01', KOINE_PAGE, { ...assigned([A1]), state: 'absorbed' })];
     expect(slotWarnings(koine({ work: 'IN PROGRESS' }, fs, [A0, G0]))).toEqual([`${A1}: TS-17 over the queue gives an active slot, but 下一步 does not list it`]);
-    expect(slotWarnings(koine({ work: 'IN PROGRESS' }, fs, [A1, G0]))).toEqual([]);
+    expect(slotWarnings(koine({ work: 'IN PROGRESS' }, fs, [A1, A0, G0]))).toEqual([]);
     // Outside the active slots (a dependency is not COMPLETE) it is still IN PROGRESS: 下一步 lists it.
     expect(slotWarnings(koine({ work: 'IN PROGRESS', deps: [G0] }, fs, [A0, G0]))).toEqual([`${A1}: the reserved row is IN PROGRESS, but 下一步 does not list it`]);
     expect(slotWarnings(koine({ work: 'IN PROGRESS', deps: [G0] }, fs, [A0, A1, G0]))).toEqual([]);
