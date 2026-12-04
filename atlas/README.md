@@ -248,6 +248,11 @@ npm run sync -- --worktree /path/to/koine-worktree --out /path/to/scratch/data
   (`Version.assigneeColumn`), else by 建议归属 of an open finding of any page. Where the page has
   the column, `active-slot-mismatch` also reports an idle reserved row that 下一步 lists and an
   IN PROGRESS one it does not.
+- Active slots (TS-17) are computed over each stage's 推进队列 and cross-checked with 下一步
+  (`active-slot-mismatch`). Other projects take the first three runnable tasks. koine takes one
+  slot per line: a task's line is the 线 cell of its queue row (`Task.queueLine`; A1, A2 and G/C in
+  koine 0.3), else, where the queue has no such column or the cell is `—`, A for the A stream and
+  G/C for the others; a stage has as many lines as its queue names.
 - Components and sections (`extractor/sources/contracts.ts`). "Component" means two things here:
   the component repositories are krepi, kalyx, kosmo, kyto, kamp, krino, kyklo and the two frozen
   trees, whose merged PRs and tags the extractor reads (`extractor/sources/components.ts`, the

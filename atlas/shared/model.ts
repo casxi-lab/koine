@@ -246,6 +246,8 @@ export interface Task extends EntityBase {
   budget: Budget;
   queue?: number;              // position in 推进队列
   queueLabel?: Md;             // 目标 cell of the queue
+  /** 线 cell of the queue where the queue has that column and the cell is not `—` (koine: A, G/C; in 0.3 A1, A2, G/C). */
+  queueLine?: string;
   checkpoint?: EntityId;
   work: Work;
   result: Result;
