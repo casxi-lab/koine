@@ -36,7 +36,7 @@
 
 ## 下一步
 
-按 [推进队列](../../plans/kyto-0.1.md#推进队列) 投影（TS-17）；活动位是队列中前 3 个可执行条目，硬件线取其中位次最靠前的一项。
+按 [推进队列](../../plans/kyto-0.1.md#推进队列) 投影（TS-17）；活动位是队列中前 3 个可执行条目。
 
 1. `kyto/0.1/E00/T01`（活动，已开工）：批 2，D1–D4；剩余预算 M，≤3 PR，用 1。
 2. `kyto/0.1/H01/T00`（活动，未开工）：本批判据待开工记录；剩余预算 M，≤2 PR，用 0。
@@ -119,3 +119,4 @@
 | MD-26 | 2026-11-19 | DEFERRED | koine 的 DD-25（`koine/0.1/G00/T03` 批 2，[ADR-0058](../../docs/decisions/0058-koine-architecture-split.md) 决策 10；kyto 0.1 会话 2026-11-19 答复接收） | `docs/architecture/pi5-network-boot.md` 与 `docs/architecture/pi5-relay-control.md` 在 koine 为 legacy，承接者是 kyto 的实验台工具（kyto 的 `docs/bench/` 与 `tools/`）。其中五节在 kyto 的文档中没有对应：network-boot 的“Mac 服务安装与检查”“第一次配置 EEPROM”“故障与维修”，relay-control 的“接线与电气边界”“区分两个 USB 串口”。kyto 接收后两页由 `koine/0.1/C00/T03` 冻结并迁入归档；`kyto/0.1/H00/T02` 给负责人的动手清单引用的“关机与冷启动顺序”一节冻结后照样可读 | 已处置：`kyto/0.1/H00/T03` 的 [开工记录](../history/kyto/2026-11-21-h00-t03-start.md) 不纳入（读法 R20，负责人第 90 批问 8）：D6 只点名 `docs/scope.md` 四行与 README Status，在 `docs/bench/` 新写五节是扩大交付物；转 kyto 目标全集 0.3 的 B09（文档复现）；两页冻结后在 koine 归档中仍可读到 | — |
 | MD-27 | 2026-11-21 | ABSORBED | `kyto/0.1/H00/T02` 关闭批 | ktema 的 `plans/power-confirmation.toml` 用不能启动的占位载荷与 `end = "timeout"`，运行的判定取决于 120 s 结束时 Pi 的启动循环停在哪一阶段：正式 3 次中第 3 次以 `boot.fallback` 判 FAIL，前两次 PASS（[关闭记录](../history/kyto/2026-11-21-h00-t02-close.md)）。D5 不看判定；这份计划另作他用时，判定不能作结论 | 已处置：纳入 `kyto/0.1/H00/T03` 的 [开工记录](../history/kyto/2026-11-21-h00-t03-start.md)（读法 R18）：自检与实机鉴定的计划都不沿用这一形状，在标记处结束或截止落在确定的区间内，每次运行冻结预期失败的规则集合；`plans/power-confirmation.toml` 不动，它的判定不作结论 | `kyto/0.1/H00/T03` |
 | MD-28 | 2026-11-21 | ABSORBED | `kyto/0.1/H00/T02` 关闭批 | 首个实验台的实例中 `pcb_version` 记 unknown（负责人手上没有变更通知的对照图）；kyto 板型描述还给了 software 读法（修订码的 revision 字段，revision 1.1 即 PCB 第 4 版），整定收据读出的修订码为 `d04171`，但 R18 只覆盖目视与固件日志字段，没有用（[关闭记录](../history/kyto/2026-11-21-h00-t02-close.md)） | 已处置：纳入 `kyto/0.1/H00/T03` 的 [开工记录](../history/kyto/2026-11-21-h00-t03-start.md)（读法 R19）：批 2 的 ktema PR 把 `pcb_version` 改为 software 读法的 4（修订码 `d04171` 为 revision 1.1），不改 `[devices]` | `kyto/0.1/H00/T03` |
+| MD-38 | 2026-12-04 | RESOLVED | koine 的 DD-198（`koine/0.3/A04/T00` [批 3](../history/koine/2026-12-04-a04-t00-batch3.md) 的记录复核 L1），由 kyto 接收（负责人 2026-12-04） | （中）本页“下一步”的导言仍写已取消的硬件线：“活动位是队列中前 3 个可执行条目，硬件线取其中位次最靠前的一项”（`koine@78f0968a:progress/projects/kyto-0.1.md:39`）；[ADR-0079](../../docs/decisions/0079-koine-plan-page-columns.md) 决策 1 取消了线，决策 15 写明 ADR-0031 决策 6 与 ADR-0036 决策 8 的硬件线取消；检查只核对导言的句数，不报 | 已处置：负责人 2026-12-04 选“现在开小 PR：登 MD 并删这一句 (Recommended)”；登记本条的同一 PR 删去导言中“，硬件线取其中位次最靠前的一项”，余下的“前 3 个可执行条目”与 N 的初值 3 相同，不改 | — |
