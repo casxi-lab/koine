@@ -252,7 +252,16 @@ npm run sync -- --worktree /path/to/koine-worktree --out /path/to/scratch/data
   (`active-slot-mismatch`). Other projects take the first three runnable tasks. koine takes one
   slot per line: a task's line is the 线 cell of its queue row (`Task.queueLine`; A1, A2 and G/C in
   koine 0.3), else, where the queue has no such column or the cell is `—`, A for the A stream and
-  G/C for the others; a stage has as many lines as its queue names.
+  G/C for the others; a stage has as many lines as its queue names. In each line the slot goes to
+  its first runnable item (a runnable reserved row first; a decision task whose status note says
+  纯等待负责人决定 or 决定后收尾 is listed but holds no slot), and a task IN PROGRESS stays listed while
+  it finishes its batch. koine 0.3 also has the flex line (ADR-0077 decision 2), which has no 线
+  value: one more slot, for the first runnable item of the queue, whatever its line, that holds no
+  line's slot, never a reserved row or such a decision task; a started task BLOCKED only under
+  TS-18 is runnable, so a task displaced from its line goes on there when it is that first item.
+  Without one the slot is empty. The stages with the flex line are listed in the code
+  (`KOINE_FLEX_LINE_STAGES` in `extractor/join.ts`: koine 0.3, as the TS-17 cell of the
+  task-scoping reading table gives it), and it applies where the stage's queue names lines.
 - Components and sections (`extractor/sources/contracts.ts`). "Component" means two things here:
   the component repositories are krepi, kalyx, kosmo, kyto, kamp, krino, kyklo and the two frozen
   trees, whose merged PRs and tags the extractor reads (`extractor/sources/components.ts`, the
@@ -800,7 +809,8 @@ npm run -s replay -- --active koine --work /path/to/scratch/replay --json
   `progress/README.md` names for it, else its first active or planned version) that the extractor
   puts in an active slot by TS-17 over the 推进队列 (`activeComputed`: not COMPLETE or CANCELLED,
   not BLOCKED unless only by TS-18, every dependency COMPLETE, not an idle reserved row, within
-  the slots; koine's by line), by queue. The 下一步 list is not read.
+  the slots; koine's by line, with the flex line in koine 0.3), by queue. The 下一步 list is not
+  read.
 - Must-read of an entry: the `keptBytes` of its slice at C (the slice command on that bundle) plus
   the bytes at C of its routine documents (the list above), as for a replayed task at S.
 - Text output: the line `replay  casxi-build@<C>  pinned …`; a line `active  <project>  version
