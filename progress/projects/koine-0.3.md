@@ -31,7 +31,7 @@
 | koine/0.3/G00/T02 | PLANNED | NOT RUN | 未开工；[计划变更](../history/koine/2026-12-03-ledger-plan-change.md)改写，0.2 的 DD-167 改由 `koine/0.3/G00/T05` 承接 |
 | koine/0.3/G00/T03 | PLANNED | NOT RUN | 未开工；承接 0.2 的 [DD-151](koine-0.2.md#发现登记)；[计划变更](../history/koine/2026-12-03-ledger-plan-change.md)改写 |
 | koine/0.3/G00/T04 | PLANNED | NOT RUN | 未开工 |
-| koine/0.3/G01/T00 | IN PROGRESS | NOT RUN | [开工](../history/koine/2026-12-03-g01-t00-start.md)；承接 0.2 的 [DD-178–DD-181](koine-0.2.md#发现登记) |
+| koine/0.3/G01/T00 | IN PROGRESS | NOT RUN | [开工](../history/koine/2026-12-03-g01-t00-start.md)；承接 0.2 的 [DD-178–DD-181](koine-0.2.md#发现登记)；灵活线改取 `koine/0.3/G00/T02` 之后不在活动位，做完当前一批（批 1）后让出（[ADR-0077](../../docs/decisions/0077-koine-flex-line.md) 决策 4） |
 | koine/0.3/A00/T00 | PLANNED | NOT RUN | 未开工；承接 0.2 的 [DD-147、DD-150、DD-157、DD-169、DD-171](koine-0.2.md#发现登记)；[计划变更](../history/koine/2026-12-03-ledger-plan-change.md)小改 |
 | koine/0.3/A00/T01 | PLANNED | NOT RUN | 未开工；承接 0.2 的 [DD-163](koine-0.2.md#发现登记) |
 | koine/0.3/A00/T02 | PLANNED | NOT RUN | 未开工；承接 0.2 的 [DD-170](koine-0.2.md#发现登记)；[计划变更](../history/koine/2026-12-03-ledger-plan-change.md)改写 |
@@ -65,7 +65,6 @@
 1. `koine/0.3/G00/T05`（G/C 线，活动，未开工）：本批判据待开工记录；剩余预算 M，≤4 批，用 0。
 2. `koine/0.3/A00/T00`（数据线，活动，未开工）：本批判据待开工记录；剩余预算 M，≤3 个 `atlas/` 的 PR，用 0。
 3. `koine/0.3/G00/T02`（灵活线，活动，未开工）：本批判据待开工记录；剩余预算 M，≤3 批，用 0。
-4. `koine/0.3/G01/T00`（已开工，不在活动位：灵活线改取 `koine/0.3/G00/T02`，本任务做完当前一批后让出，ADR-0077 决策 2）：批 1，D1–D6；剩余预算 S，1 批，用 0。
 
 ## 待负责人决定
 
