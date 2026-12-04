@@ -132,12 +132,16 @@ jobs:
         run: npm ci --ignore-scripts --no-audit --no-fund
 
       # 探测（不合并）：解析层在 runner 上的用时，冷缓存与改一份状态页、新增一份记录之后的热缓存。
+      # 量的是开工提交（开工记录的 baseline）的工作区，以 git worktree 取出，同本机的读数。
       - name: 解析层的用时
         if: ${{ !cancelled() && steps.npm.outcome == 'success' }}
         working-directory: atlas
+        env:
+          START: db5c805c9af6a4e30ed04622316d90ed42270e4b
         run: |
-          git -C .. ls-files | wc -l
-          npm run -s parse -- --measure --cache "$RUNNER_TEMP/parse-cache" \
+          git worktree add --detach "$RUNNER_TEMP/start" "$START"
+          git -C "$RUNNER_TEMP/start" ls-files | wc -l
+          npm run -s parse -- --measure --worktree "$RUNNER_TEMP/start" --cache "$RUNNER_TEMP/parse-cache" \
             --edit progress/projects/koine-0.3.md --add progress/history/koine/2026-12-03-measure.md
 
       - name: atlas/ 的类型检查
