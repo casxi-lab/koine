@@ -1,0 +1,11 @@
+no	file	kind	location	what	change
+1	atlas/extractor/lib/frontmatter.ts	import	koine@db5c805c:atlas/extractor/lib/frontmatter.ts:8	yaml	移入解析层的目录
+2	atlas/extractor/lib/md.ts	import	koine@db5c805c:atlas/extractor/lib/md.ts:16–19	unified;remark-parse;remark-gfm;remark-math	移入解析层的目录
+3	atlas/extractor/lib/slug.ts	import	koine@db5c805c:atlas/extractor/lib/slug.ts:12	github-slugger	移入解析层的目录
+4	atlas/scripts/write-fixture-bundle.ts	import	koine@db5c805c:atlas/scripts/write-fixture-bundle.ts:14	github-slugger	改从解析层取锚点
+5	atlas/src/components/markdown/MarkdownView.tsx	import	koine@db5c805c:atlas/src/components/markdown/MarkdownView.tsx:23–24	remark-gfm;remark-math	改从解析层取语法插件
+6	atlas/src/components/markdown/plugins.ts	import	koine@db5c805c:atlas/src/components/markdown/plugins.ts:3	github-slugger	改从解析层取锚点
+7	atlas/tests/lib/slug.test.ts	import	koine@db5c805c:atlas/tests/lib/slug.test.ts:3	github-slugger/regex.js（核对 scripts/heading_anchors.py 所抄的字符集）	改从解析层取 github-slugger 的字符集
+8	atlas/extractor/sources/contracts.ts	line-syntax	koine@db5c805c:atlas/extractor/sources/contracts.ts:78;:94	contractSections 以行首 ATX 正则 ATX 从解析出的标题中筛出 ATX 标题	改读解析层给出的标题种类
+9	atlas/extractor/sources/plans-stage.ts	line-syntax	koine@db5c805c:atlas/extractor/sources/plans-stage.ts:100–109;:141;:647–652	pageBody（joinStagePlan 拼里程碑页时调用）按行认 H1、首段与表行；sectionBody 按行认表行以截止里程碑一节的引言	改读解析层给出的标题、段落与表的行
+10	atlas/replay/main.ts	line-syntax	koine@db5c805c:atlas/replay/main.ts:218;:253–263	stripFences 以正则 FENCE 按行认代码围栏	改读解析层给出的代码块的行

@@ -1,0 +1,4 @@
+no	file	test	reads	asserts	mirror_at_start
+1	atlas/tests/timeline/components.test.ts	extractComponents on the real repositories > reads PR merges of every present repository, with GitHub URLs	krepi 与 kalyx 的 head	krepi 在 #2 之后的合并都没有正文（登记 DD-171 时的 1 例）	failed
+2	atlas/tests/records/artifacts.test.ts	reads git: the files a merge changed, existence at a commit, the last commit with a file	krepi 的 head	krepi 的全部历史中从未有过 src/number/migration.rs	passed
+3	atlas/tests/status/status.test.ts	extractStatus on casxi-build at its head > extracts without errors	koine 的 head	head 上每个状态页都有更新时间（krepi 的里程碑页没有这一行）；koine 不是组件仓库，因 D5 要镜像上失败为 0 而纳入	failed
