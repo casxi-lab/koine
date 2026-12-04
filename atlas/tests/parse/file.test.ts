@@ -1,0 +1,171 @@
+// The parse layer's entry for one file (parse/file.ts) on the samples in tests/fixtures/parse/:
+// results as GFM and github-slugger give them (what GitHub renders and anchors), and YAML 1.2.
+
+import { existsSync, readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { afterAll, describe, expect, it } from 'vitest';
+import { cachePath } from '../../extractor/lib/cache.ts';
+import { blobId, cacheVersion, fileKind, parseFile, parseFileCached } from '../../parse/file.ts';
+import { PARSE_VERSION, type MarkdownFacts, type TsvFacts } from '../../shared/parse.ts';
+import { tempDir } from '../lib/temp-repo.ts';
+
+const sample = (name: string) => readFileSync(new URL(`../fixtures/parse/${name}`, import.meta.url));
+const md = (name: string) => parseFile(name, sample(name)) as MarkdownFacts & { blob: string };
+
+describe('kinds and blobs', () => {
+  it('parses .md anywhere and .tsv at the top or under progress/data/', () => {
+    expect(['a.md', 'docs/x/y.md', 'x.tsv', 'progress/data/koine-0.3/x.tsv', 'atlas/x.tsv', 'progress/x.tsv', 'a.md.txt', 'README'].map(fileKind))
+      .toEqual(['markdown', 'markdown', 'tsv', 'tsv', 'other', 'other', 'other', 'other']);
+  });
+
+  it('gives git blob ids', () => {
+    // `printf 'a\n' | git hash-object --stdin` and the empty blob.
+    expect(blobId(new TextEncoder().encode('a\n'))).toBe('78981922613b2afb6025042ff6bd878ac1994e85');
+    expect(blobId(new Uint8Array())).toBe('e69de29bb2d1d6434b8b29ae775ad8c2e48c5391');
+    expect(parseFile('a.bin', new Uint8Array([0, 1, 2]))).toEqual({
+      path: 'a.bin', blob: blobId(new Uint8Array([0, 1, 2])), bytes: 3, tracked: true, kind: 'other',
+    });
+  });
+});
+
+describe('headings (0.2 DD-147: the five kinds)', () => {
+  const h = md('headings.md').headings;
+  it('reads emphasis with _, HTML entities and reference links as their rendered text', () => {
+    expect(h.slice(1, 4).map(x => [x.text, x.raw, x.anchor])).toEqual([
+      ['a b c', 'a _b_ c', 'a-b-c'],
+      ['a & b', 'a &amp; b', 'a--b'],
+      ['see the page', 'see [the page][ref]', 'see-the-page'],
+    ]);
+  });
+
+  it('reads setext headings, and headings in a block quote and in a list item; indented code is not one', () => {
+    expect(h.map(x => [x.depth, x.text, x.line, x.endLine, x.setext])).toEqual([
+      [1, 'Headings', 1, 1, false],
+      [2, 'a b c', 3, 3, false],
+      [2, 'a & b', 5, 5, false],
+      [2, 'see the page', 7, 7, false],
+      [2, 'Setext two', 11, 12, true],
+      [1, 'Setext one', 14, 15, true],
+      [2, 'In a quote', 17, 17, false],
+      [2, 'In a list item', 19, 19, false],
+    ]);
+    expect(h.map(x => x.anchor)).toEqual(['headings', 'a-b-c', 'a--b', 'see-the-page', 'setext-two', 'setext-one', 'in-a-quote', 'in-a-list-item']);
+  });
+
+  it('opens sections at headings of the top level only', () => {
+    expect(md('headings.md').sections).toEqual([
+      { heading: 0, line: 1, endLine: 12 },
+      { heading: 1, line: 3, endLine: 3, parent: 0 },
+      { heading: 2, line: 5, endLine: 5, parent: 0 },
+      { heading: 3, line: 7, endLine: 9, parent: 0 },
+      { heading: 4, line: 11, endLine: 12, parent: 0 },
+      { heading: 5, line: 14, endLine: 23 },
+    ]);
+  });
+});
+
+describe('tables', () => {
+  it('splits on unescaped pipes only: an escaped pipe, also in inline code, stays in its cell', () => {
+    const [t] = md('tables.md').tables;
+    expect(t).toMatchObject({ line: 3, endLine: 7, section: 0 });
+    expect(t.header).toEqual({ line: 3, cells: [{ raw: 'Kind', plain: 'Kind' }, { raw: 'Cell', plain: 'Cell' }] });
+    expect(t.rows).toEqual([
+      { line: 5, cells: [{ raw: 'escaped', plain: 'escaped' }, { raw: 'a \\| b', plain: 'a | b' }] },
+      { line: 6, cells: [{ raw: 'code', plain: 'code' }, { raw: '`c \\| d`', plain: 'c | d' }] },
+      { line: 7, cells: [{ raw: 'short', plain: 'short' }] },
+    ]);
+  });
+});
+
+describe('links (0.2 DD-150: the two kinds)', () => {
+  it('reads an e-mail autolink as mailto:, and a defined shortcut reference inside brackets as the first link', () => {
+    expect(md('links.md').links).toEqual([
+      { url: 'mailto:kosmo@example.com', text: 'kosmo@example.com', raw: 'kosmo@example.com', line: 3 },
+      { url: 'https://example.com/s', text: 's', raw: '[s]', line: 5 },
+    ]);
+  });
+
+  it('resolves reference links through their definitions', () => {
+    expect(md('headings.md').links).toEqual([{ url: 'https://example.com/page', text: 'the page', raw: '[the page][ref]', line: 7 }]);
+  });
+});
+
+describe('front matter: YAML 1.2, where YAML 1.1 (PyYAML) reads otherwise', () => {
+  it('keeps dates and yes/no as strings and reads 0755 and 0o14 as decimal 755 and octal 12', () => {
+    // YAML 1.1 would give a date, true, false, 493 (octal) and the string "0o14".
+    expect(md('yaml.md').frontMatter).toEqual({
+      endLine: 7,
+      data: { date: '2026-12-03', yes_word: 'yes', no_word: 'no', mode: 755, octal: 12 },
+    });
+  });
+
+  it('reports an unterminated block and forbidden features', () => {
+    expect((parseFile('a.md', '---\nkind: start\n') as MarkdownFacts).frontMatter).toEqual({
+      error: 'front matter is not terminated by a `---` line', errorLine: 1,
+    });
+    expect((parseFile('a.md', '---\na: &x 1\nb: *x\n---\n') as MarkdownFacts).frontMatter).toMatchObject({
+      endLine: 4, data: { a: 1, b: 1 }, warnings: ['anchor', 'alias'],
+    });
+    expect((parseFile('a.md', '# no front matter\n') as MarkdownFacts).frontMatter).toBeUndefined();
+  });
+});
+
+describe('list items', () => {
+  it('gives markers, numbers, task boxes and nesting', () => {
+    expect(md('yaml.md').listItems.map(i => [i.line, i.marker, i.number, i.checked, i.depth, i.raw])).toEqual([
+      [11, '-', undefined, undefined, 0, 'one\n- one.a'],
+      [12, '-', undefined, undefined, 1, 'one.a'],
+      [13, '-', undefined, true, 0, 'two'],
+      [15, '1.', 1, undefined, 0, 'first'],
+      [16, '2)', 2, undefined, 0, 'second'],
+    ]);
+  });
+});
+
+describe('TSV', () => {
+  it('reads the header and the non-blank rows with their lines', () => {
+    expect(parseFile('progress/data/rows.tsv', sample('rows.tsv'))).toMatchObject({
+      kind: 'tsv',
+      header: ['code', 'source', 'finding'],
+      rows: [
+        { line: 2, cells: ['repo-missing', '-', 'DD-116'] },
+        { line: 4, cells: ['active-slot-mismatch', 'casxi-build:progress/projects/koine-0.3.md', 'DD-185'] },
+      ],
+    } satisfies Partial<TsvFacts>);
+    expect(parseFile('x.tsv', '')).toMatchObject({ kind: 'tsv', header: [], rows: [] });
+  });
+});
+
+describe('the cached entry', () => {
+  const tmp = tempDir('parse-cache');
+  const saved = process.env.ATLAS_CACHE;
+  process.env.ATLAS_CACHE = join(tmp.dir, 'cache');
+  afterAll(() => {
+    if (saved === undefined) delete process.env.ATLAS_CACHE;
+    else process.env.ATLAS_CACHE = saved;
+    tmp.remove();
+  });
+
+  it('computes the facts once per blob and parse-layer version, and returns what parseFile returns', async () => {
+    let parsed = 0;
+    const content = sample('tables.md');
+    const first = await parseFileCached('a/t.md', content, false, () => parsed++);
+    const second = await parseFileCached('b/other-name.md', content, true, () => parsed++);
+    expect(parsed).toBe(1);
+    expect(first).toEqual(parseFile('a/t.md', content, false));
+    expect(second).toEqual(parseFile('b/other-name.md', content, true));
+    expect(cacheVersion('markdown')).toBe(`parse-${PARSE_VERSION}:markdown`);
+    expect(existsSync(cachePath('parse', first.blob, cacheVersion('markdown'))!)).toBe(true);
+    // The same bytes read as another kind are another entry; files of kind other are not cached.
+    await parseFileCached('progress/data/t.tsv', content, true, () => parsed++);
+    await parseFileCached('t.txt', content, true, () => parsed++);
+    expect(parsed).toBe(2);
+  });
+});
+
+describe('encoding', () => {
+  it('keeps a byte order mark, so a block after it is not front matter', () => {
+    const f = parseFile('a.md', new Uint8Array([0xef, 0xbb, 0xbf, ...new TextEncoder().encode('---\na: 1\n---\n# T\n')])) as MarkdownFacts;
+    expect(f.frontMatter).toBeUndefined();
+  });
+});
