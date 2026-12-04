@@ -40,9 +40,8 @@ import { laDay } from './timeline.ts';
 /**
  * The first day (America/Los_Angeles) the gate judges: commits committed on or after it, and
  * records whose file name starts with it or a later day.
- * PLACEHOLDER: before the merge, set to the day after the day this change is merged.
  */
-export const BARE_REFS_FROM: Day = '2026-12-31';
+export const BARE_REFS_FROM: Day = '2026-12-05';
 
 export type BareRefCode = 'gate-bare-pr' | 'gate-bare-main' | 'gate-keys-missing';
 
