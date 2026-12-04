@@ -77,9 +77,9 @@ npm run sync -- --worktree /path/to/koine-worktree --out /path/to/scratch/data
   working-tree versions; `repos[].ref` is `worktree`. It cannot be combined with
   `--ref casxi-build=…`. The extractor writes nothing to the working tree, its index or the
   repository: it runs only read-only git commands (`ls-files` without a file system monitor,
-  `hash-object` without `-w`, `cat-file`, `log`, `rev-list`, `ls-tree`) with `GIT_OPTIONAL_LOCKS=0`,
-  so the index is not refreshed either. History (the timeline, the records' additions and
-  amendments, document and ADR changes) is that of the working tree's HEAD
+  `hash-object` without `-w`, `cat-file`, `log`, `rev-list`, `ls-tree`, `merge-base`) with
+  `GIT_OPTIONAL_LOCKS=0`, so the index is not refreshed either. History (the timeline, the
+  records' additions and amendments, document and ADR changes) is that of the working tree's HEAD
   (`extractor/lib/history.ts`). When HEAD is a branch that merged main in, that is HEAD is not on
   `origin/main`'s first-parent chain and one of its own first-parent commits is a merge whose second
   parent is on that chain, the history is replayed as main and then the branch:
@@ -90,15 +90,17 @@ npm run sync -- --worktree /path/to/koine-worktree --out /path/to/scratch/data
     a merge replays its changes against its first parent. A merge of main into the branch replays
     only the paths that differ from both its parents (its conflict resolutions): a path equal to
     its second parent's came from main and is not replayed again;
-  - a status page such a commit changes, while the replayed page has moved on from the commit's
-    base, is merged line by line: the base is the page at the commit's first parent (at the second
-    parent for a merge of main), one side the commit's page, the other the replayed page. A run of
-    lines one side changed takes that side. In a run both changed where neither side added or
-    removed lines, a line the commit changed takes the commit's and any other the replayed one;
-    lines both sides only added are all kept, the commit's first; any other such run takes the
-    commit's lines. So a line main changed is not changed back, however often the branch merged
-    main in, except in a run of that last kind. The merged page is held in memory, not written to
-    the repository.
+  - a status page such a commit changes, when main changed it between the commit's merge base with
+    K (`git merge-base`) and K, is the commit's page merged line by line with K's: the base is the
+    page at that merge base, one side the commit's page, the other K's. A run of lines one side
+    changed takes that side. In a run both changed where neither side added or removed lines, a
+    line the commit changed takes the commit's and any other K's; lines both sides only added are
+    all kept, the commit's first; any other such run takes the commit's lines. Each commit is
+    merged with K on its own, as git merges the two, not onto the page replayed before it: a merge
+    of main whose second parent is K, and every commit after it, keeps its own page (rows both
+    sides added are there once, in the merge's order). So a line main changed is not changed back,
+    however often the branch merged main in, except in a run of that last kind. The merged page is
+    held in memory, not written to the repository.
 
   A branch without such a merge, and HEAD on `origin/main`, are read from HEAD's first-parent log.
   A data file that a record on the branch lists (`artifacts`) and that the branch changed
