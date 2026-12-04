@@ -438,6 +438,16 @@ describe('projects', () => {
     expect(p('kyma')).toMatchObject({ frozenAt: { day: '2026-11-10', ref: '3dd6dd9', adr: 'ADR-0036' }, successor: 'kyto', repo: { archived: true } });
     expect(facts.successors.map(s => `${s.from}→${s.to}`)).toEqual(['system→krepi', 'cas→kalyx', 'kyma→kyto']);
   });
+
+  it('reads the freeze commit written with the repository key, as with main@', () => {
+    // metadata.md T32: the 创建状态 of a frozen repository writes `<repository key>@<commit>`.
+    const keyed = fixture('repositories-excerpt.md').replace('（main@ec8305c）', '（`casxi-system@ec8305c`）').replace('main@`3dd6dd9`', 'kyma@`3dd6dd9`');
+    expect([keyed.includes('main@ec8305c'), keyed.includes('main@`3dd6dd9`')]).toEqual([false, false]);
+    const read = parseProjects(fixture('progress-README.md'), keyed, plans, ctx, []);
+    const q = (id: string) => read.projects.find(x => x.id === id)!;
+    expect([q('system').frozenAt, q('kyma').frozenAt]).toEqual([p('system').frozenAt, p('kyma').frozenAt]);
+    expect([q('system').frozenAt?.ref, q('kyma').frozenAt?.ref]).toEqual(['ec8305c', '3dd6dd9']);
+  });
 });
 
 describe('target scopes', () => {

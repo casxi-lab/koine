@@ -370,7 +370,11 @@ job `extractor` fails on any of them:
   `npm run sync -- --worktree <dir>` judges the working tree against K: what a pull request of the
   branch would add to main, uncommitted changes included, before any date. The CI job reads, for a
   pull request, the test merge commit GitHub makes (first parent main, so the pull request's whole
-  change) and, for a push to main, the commit pushed against the main commit before it.
+  change) and, for a push to main, the commit pushed against the main commit before it. A pull
+  request merged on or after `BARE_REFS_FROM` needs a run of the job from that day on before it is
+  merged (push a commit to it, or update it with main, GitHub's Update branch): a test merge commit
+  made before that day is not judged, while the merge commit pushed to main is, so a bare reference
+  the earlier run let through would fail main's push run and stop the pusher's runs.
 - `ci-extract --rev <rev>` judges only the change of `<rev>` against its first parent. Given a
   branch head (`--rev "$(git rev-parse HEAD)"`), that is the last commit of the branch, not the
   branch: to reproduce the CI job of a pull request, give it a merge commit whose first parent is

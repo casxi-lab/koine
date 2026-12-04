@@ -178,7 +178,7 @@ function message(r: BareRef): string {
   const named = /^([a-z-]+)(?: PR)? ?#/.exec(r.text);
   return named
     ? `"${r.text}": ${named[1]} is not a repository key; write ${r.want} with a key of ${METADATA_PAGE}`
-    : `"${r.text}" names no repository: write ${r.want}, the repository key before the number (as krepi#34)`;
+    : `"${r.text}" names no repository: write ${r.want}, the repository key before the number (as krepi#34); a number that is not a PR goes in inline code or is reworded`;
 }
 
 /**

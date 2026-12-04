@@ -209,7 +209,7 @@ describe('the gate on invented repositories', () => {
       'progress/history/koine/2026-12-20-new.md:8 gate-bare-pr',
     ]);
     expect(ds.every(d => d.level === 'error' && d.src?.sha === after && d.src.repo === 'casxi-build')).toBe(true);
-    expect(ds.find(d => d.src?.path === 'plans/b.md' && d.src.line === 6)?.message).toBe('"#19" names no repository: write <repository>#19, the repository key before the number (as krepi#34)');
+    expect(ds.find(d => d.src?.path === 'plans/b.md' && d.src.line === 6)?.message).toBe('"#19" names no repository: write <repository>#19, the repository key before the number (as krepi#34); a number that is not a PR goes in inline code or is reworded');
     expect(ds.find(d => d.code === 'gate-bare-main')?.message).toBe('"main@c7bdb98" names no repository: write <repository>@c7bdb98, the repository key before the commit (as krepi@dc973a0)');
   });
 
@@ -237,7 +237,7 @@ describe('the gate on invented repositories', () => {
     expect(ds.map(d => `${d.src?.path}:${d.src?.line} ${d.code}: ${d.message}`)).toEqual([
       'plans/a.md:11 gate-keys-missing: "kalyx PR #1" cannot be judged: docs/governance/metadata.md gives no repository keys here',
       'plans/a.md:11 gate-keys-missing: "krepi#2" cannot be judged: docs/governance/metadata.md gives no repository keys here',
-      'plans/a.md:11 gate-bare-pr: "#3" names no repository: write <repository>#3, the repository key before the number (as krepi#34)',
+      'plans/a.md:11 gate-bare-pr: "#3" names no repository: write <repository>#3, the repository key before the number (as krepi#34); a number that is not a PR goes in inline code or is reworded',
     ]);
     rmSync(shallow, { recursive: true, force: true });
   });
@@ -291,8 +291,8 @@ describe('npm run sync and the gate', () => {
     const o = await run(on);
     expect(o.code).toBe(1);
     expect(o.core.diagnostics.filter(d => d.code.startsWith('gate-'))).toEqual([
-      { level: 'error', code: 'gate-bare-pr', message: '"PR #12" names no repository: write <repository>#12, the repository key before the number (as krepi#34)', src: { repo: 'casxi-build', path: 'plans/a.md', sha: on, line: 3 } },
+      { level: 'error', code: 'gate-bare-pr', message: '"PR #12" names no repository: write <repository>#12, the repository key before the number (as krepi#34); a number that is not a PR goes in inline code or is reworded', src: { repo: 'casxi-build', path: 'plans/a.md', sha: on, line: 3 } },
     ]);
-    expect(o.errors).toContain('error: gate-bare-pr: "PR #12" names no repository: write <repository>#12, the repository key before the number (as krepi#34) (plans/a.md:3)');
+    expect(o.errors).toContain('error: gate-bare-pr: "PR #12" names no repository: write <repository>#12, the repository key before the number (as krepi#34); a number that is not a PR goes in inline code or is reworded (plans/a.md:3)');
   });
 });

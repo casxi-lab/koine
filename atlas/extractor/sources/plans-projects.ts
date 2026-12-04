@@ -166,6 +166,9 @@ export interface ProjectFacts {
   diagnostics: Diagnostic[];
 }
 
+/** A commit after `main@` or a repository key and `@` (the commit maybe in backticks). */
+const FROZEN_COMMIT = /(?<![0-9A-Za-z_-])(?:main|[a-z][a-z0-9-]*)@`?([0-9a-f]{7,40})`?(?![0-9A-Za-z_])/;
+
 /**
  * Project entities from progress/README.md and docs/governance/repositories.md, completed with the
  * plan headers. `repos` (RepoInfo of the run) fills in owners the documents leave out (casxi-build).
@@ -228,7 +231,9 @@ export function parseProjects(
       else if (archived) p.state = 'archived';
       else if (/没有产品代码、计划/.test(state)) p.state ??= 'repo-only';
       if (p.state === 'frozen' || p.state === 'archived') {
-        const sha = /main@`?([0-9a-f]{7,40})`?/.exec(`${duty} ${repoTable!.get(row, '创建状态')}`)?.[1]
+        // The freeze commit: `<repository key>@<commit>` (T32 of docs/governance/metadata.md), or
+        // `main@<commit>` as the rows written before it have it, else a full SHA in backticks.
+        const sha = FROZEN_COMMIT.exec(`${duty} ${repoTable!.get(row, '创建状态')}`)?.[1]
           ?? /`([0-9a-f]{40})`/.exec(duty)?.[1];
         if (sha) p.frozenAt = { ...(p.frozenAt ?? { day: '' }), ref: sha.slice(0, 7) };
       }
