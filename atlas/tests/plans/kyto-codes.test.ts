@@ -76,12 +76,13 @@ describe('kyto code catalogue (## 代码目录)', () => {
 
   it('reads codes only where ## 代码目录 is: none and nothing reported at c7bdb98', () => {
     const before = fixture('kyto-target-scope-excerpt.md');
-    const old = parseKytoScope(before, SCOPE, ctx, 'kyto@0.2+');
+    // c7bdb98 is a version in history: its 条目 table has the old header (lib/legacy.ts).
+    const old = parseKytoScope(before, SCOPE, ctx, 'kyto@0.2+', [], true);
     expect(old.items).toHaveLength(16);
     expect(codesOf(old.items)).toEqual([]);
     expect(old.diagnostics).toEqual([]);
     // The same commit with the catalogue sections after it has the codes.
-    const added = parseKytoScope(`${before}\n${catalogue.slice(catalogue.indexOf('## 代码目录'))}`, SCOPE, ctx, 'kyto@0.2+');
+    const added = parseKytoScope(`${before}\n${catalogue.slice(catalogue.indexOf('## 代码目录'))}`, SCOPE, ctx, 'kyto@0.2+', [], true);
     expect(added.items).toHaveLength(16 + 5);
     expect(codesOf(added.items)).toEqual(['S01', 'S02', 'S03', 'S12', 'K01']);
   });

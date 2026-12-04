@@ -8,7 +8,7 @@
 // plain JSON.
 
 /** Bump when any parse result below changes for the same file content (it keys the cache). */
-export const PARSE_VERSION = 1;
+export const PARSE_VERSION = 2;
 
 /**
  * markdown: a `.md` file. tsv: a `.tsv` file at the top level or under `progress/data/`. other:
@@ -28,6 +28,8 @@ export interface ParsedFrontMatter {
   errorLine?: number;
   /** Features the metadata rules forbid but YAML accepts: `anchor`, `alias`, `tag …`, `comment`. */
   warnings?: string[];
+  /** Top-level keys whose value is a date written without quotes (YAML 1.1 reads it as a date, 1.2 as a string). */
+  dates?: string[];
 }
 
 /** A heading (ATX or setext, also inside block quotes and list items), in document order. */

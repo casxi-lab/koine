@@ -8,11 +8,14 @@
 // commit SHAs are derived from labels, not real commits.
 
 import { createHash } from 'node:crypto';
-import { existsSync, mkdirSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parseMd } from '../parse/md.ts';
-import { scanRefs } from '../shared/ids.ts';
+import { configureIds, scanRefs } from '../shared/ids.ts';
+import { parseCtx } from '../extractor/lib/context.ts';
+import { parseTableSpec } from '../extractor/lib/spec.ts';
+import { vocab } from '../extractor/lib/vocab.ts';
 import type {
   Adr, Backlinks, ChangeEvent, Core, Criterion, Decision, Doc, DocKind, Edge, Entity, EntityId, Finding,
   HistoryRecord, Lifecycle, Milestone, OwnerDecision, Project, ProjectId, PullRequest, RecordKind, RepoInfo, Result, SearchDoc,
@@ -25,6 +28,11 @@ if (existsSync(join(out, 'core.json'))) {
   console.log(`write-fixture-bundle: ${join(out, 'core.json')} exists; leaving the bundle as it is.`);
   process.exit(0);
 }
+
+// The keys of the identifier grammar: the table spec of the koine page beside atlas/ (as the extractor reads it).
+const spec = parseTableSpec(readFileSync(resolve(root, '..', 'docs/governance/metadata.md'), 'utf8'), parseCtx('0'.repeat(40))).spec;
+const ids = vocab(spec).ids;
+configureIds(ids);
 
 const sha = (label: string) => createHash('sha1').update(label).digest('hex');
 const sha256 = (s: string) => createHash('sha256').update(s).digest('hex');
@@ -619,7 +627,7 @@ for (const v of ['krepi@0.1', 'kalyx@0.2']) {
 // Write
 
 const core: Core = {
-  schema: 1, generatedAt: '2026-11-11T20:30:00-08:00', repos, entities, edges,
+  schema: 1, generatedAt: '2026-11-11T20:30:00-08:00', repos, entities, edges, ids,
   diagnostics: [
     { level: 'warning', code: 'table-header-drift', message: '状态页「发现登记」缺少「来源」列（按旧表头解析）', src: at(STATUS_KREPI, lineOf(STATUS_KREPI, '| 编号 | 日期 |')) },
     { level: 'info', code: 'fixture-bundle', message: '这是 scripts/write-fixture-bundle.ts 生成的示例数据；运行 npm run sync 生成真实数据。' },

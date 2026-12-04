@@ -14,16 +14,13 @@ import type {
 } from '../../shared/model.ts';
 import { parseWorkId, scanRefs, type Ref } from '../../shared/ids.ts';
 import { diag, type ParseCtx } from '../lib/context.ts';
+import { bindTable, tableSpec, type BoundTable } from '../lib/spec.ts';
 import { parseMd, type MdDoc, type MdRow, type MdSection, type MdTable } from '../../parse/md.ts';
 import {
   ACTIVE, ARCHIVED_STAGE_FILE, MILESTONE_PLAN_FILE, NONE, STAGE_FILE, cell, labelAround, mentionRole, negatedBefore, oneLine, parseBudget, parsePositions,
   plain, resolvePath, splitCriteria, splitTop, stripTicks, uniq,
 } from './plans-util.ts';
 
-export const TASK_HEADERS = ['Task ID', '交付物', '验收依赖', '完成判据', '不含', '预算'] as const;
-export const MILESTONE_HEADERS = ['ID', '成果', '关闭条件'] as const;
-export const CHECKPOINT_HEADERS = ['版本（标签）', '标题', '任务', '队列位次', '检查点门之外的要求'] as const;
-export const CANCELLED_HEADERS = ['取消的 ID', '取消日期', '原范围', '继任'] as const;
 const CHECKPOINT_TAG = /^v\d+\.\d+\.\d+(?:-dev\.\d+)?$/;
 
 /** Everything one stage plan yields. Entities are complete model objects (status fields at their defaults). */
@@ -68,9 +65,22 @@ interface Row {
 
 const workRefs = (raw: string): Ref[] => scanRefs(raw, { bareNumbers: false }).filter(r => r.kind === 'work');
 
-function headerMismatch(t: MdTable, want: readonly string[]): string[] {
-  return want.filter(h => t.col(h) === -1);
+/** The names of type `id`'s columns (lib/spec.ts) that a table bound by an old header lacks. */
+function headerMismatch(t: MdTable, b: BoundTable): string[] {
+  const spec = tableSpec();
+  return (spec?.names(b.type) ?? []).filter((_, i) => spec!.index(b.type, i, t.headers) === -1);
 }
+
+/** The tables of `tables` that are of `type` (lib/spec.ts; old headers too when `legacy`), bound. */
+function typed(tables: readonly MdTable[], type: string, legacy: boolean): { t: MdTable; b: BoundTable }[] {
+  return tables.flatMap(t => {
+    const b = bindTable(t, type, legacy);
+    return b ? [{ t, b }] : [];
+  });
+}
+
+/** Raw cell of the type's column `i`, or undefined. */
+const colCell = (b: BoundTable, row: MdRow, i: number) => (b.col(i) === -1 ? undefined : row.cells[b.col(i)]);
 
 /** A milestone page of a split stage plan (MILESTONE_PLAN_FILE) and its text. */
 export interface MilestonePage {
@@ -247,14 +257,18 @@ function parseStage(doc: MdDoc, path: string, project: ProjectId, stage: string,
     const w = parseWorkId(id);
     return w !== undefined && w.project === project && w.stage === stage;
   };
+  // A frozen plan (plans/archive/, by its original path) is read with the old headers of lib/legacy.ts too.
+  const legacy = ARCHIVED_STAGE_FILE.test(path);
+  const names = (type: string) => tableSpec()?.names(type).join(' | ') ?? type;
 
   // ---- milestone tables (definitions) ----
   interface MsRow { id: string; outcome: Md; close: Md; line: number }
   const msRows = new Map<string, MsRow>();
-  const msTables = doc.findTables({ headers: [...MILESTONE_HEADERS] });
-  if (msTables.length === 0) d('error', 'plan-no-milestone-table', 'no milestone table (| ID | 成果 | 关闭条件 |)');
-  for (const t of msTables) {
-    const c = { id: t.col('ID'), outcome: t.col('成果'), close: t.col('关闭条件') };
+  // T01: ID, 成果, 关闭条件.
+  const msTables = typed(doc.tables(), 'T01', legacy);
+  if (msTables.length === 0) d('error', 'plan-no-milestone-table', `no milestone table (| ${names('T01')} |)`);
+  for (const { t, b } of msTables) {
+    const c = { id: b.col(0), outcome: b.col(1), close: b.col(2) };
     for (const row of t.rows) {
       const id = stripTicks(cell(row, c.id));
       const w = parseWorkId(id);
@@ -299,13 +313,13 @@ function parseStage(doc: MdDoc, path: string, project: ProjectId, stage: string,
     if (!body.exit) d('info', 'plan-no-exit-condition', `${msId}: no **退出条件：** line`, sec.line);
     out.milestones.push(ms);
 
-    const tables = doc.tables(sec).filter(t => t.headers.includes('Task ID'));
+    // T02: Task ID, 交付物, 验收依赖, 完成判据, 不含, 预算.
+    const tables = typed(doc.tables(sec), 'T02', legacy);
     if (tables.length === 0) d('warning', 'plan-no-task-table', `${msId}: no task table`, sec.line);
-    for (const t of tables) {
-      const missing = headerMismatch(t, TASK_HEADERS);
+    for (const { t, b } of tables) {
+      const missing = b.legacy ? headerMismatch(t, b) : [];
       if (missing.length > 0) d('warning', 'table-header-drift', `${msId}: task table lacks ${missing.join(', ')}`, t.line);
-      const col = (h: string, fallback: number) => (t.col(h) !== -1 ? t.col(h) : fallback);
-      const ci = { id: col('Task ID', 0), del: col('交付物', 1), dep: col('验收依赖', 2), crit: col('完成判据', 3), exc: col('不含', 4), bud: col('预算', 5) };
+      const ci = { id: b.col(0), del: b.col(1), dep: b.col(2), crit: b.col(3), exc: b.col(4), bud: b.col(5) };
       for (const row of t.rows) {
         const r = taskRow(row, ci, t, ms);
         if (r) {
@@ -384,11 +398,10 @@ function parseStage(doc: MdDoc, path: string, project: ProjectId, stage: string,
   const cancelledIds = new Set<string>();
   const cancelSec = doc.section('取消的任务', 2);
   if (cancelSec) {
-    for (const t of doc.tables(cancelSec).filter(t => t.headers.includes('取消的 ID'))) {
-      const missing = headerMismatch(t, CANCELLED_HEADERS);
-      if (missing.length > 0) d('warning', 'table-header-drift', `取消的任务 table lacks ${missing.join(', ')}`, t.line);
+    // T05: 取消的 ID, 取消日期, 原范围, 继任.
+    for (const { t, b } of typed(doc.tables(cancelSec), 'T05', legacy)) {
       for (const row of t.rows) {
-        const id = stripTicks(t.get(row, '取消的 ID') ?? '');
+        const id = stripTicks(colCell(b, row, 0) ?? '');
         const w = parseWorkId(id);
         if (!w || !w.isTask || !own(id)) {
           d('warning', 'plan-cancelled-row', `cancelled row ${JSON.stringify(id)} is not a ${version} task`, row.line);
@@ -396,14 +409,14 @@ function parseStage(doc: MdDoc, path: string, project: ProjectId, stage: string,
         }
         if (taskIds.has(id)) d('error', 'plan-cancelled-defined', `${id} is cancelled and defined`, row.line);
         cancelledIds.add(id);
-        const scope = t.get(row, '原范围') ?? '';
-        const day = /\d{4}-\d{2}-\d{2}/.exec(t.get(row, '取消日期') ?? '')?.[0];
+        const scope = colCell(b, row, 2) ?? '';
+        const day = /\d{4}-\d{2}-\d{2}/.exec(colCell(b, row, 1) ?? '')?.[0];
         out.cancelled.push({
           id, kind: 'task', title: plain(scope) || id, project, version, milestone: w.milestone, stream: w.stream,
           deliverable: scope, deps: [], depsRaw: '', criteria: [], excludes: '', budget: { raw: '' },
           work: 'CANCELLED', result: 'NOT RUN', statusHistory: [], records: [], batches: [], prs: [], adrs: [],
           findings: [], artifacts: [],
-          cancelled: { ...(day ? { day } : {}), successor: t.get(row, '继任') ?? '' },
+          cancelled: { ...(day ? { day } : {}), successor: colCell(b, row, 3) ?? '' },
           src: ctx.src(path, row.line),
         });
       }
@@ -446,18 +459,19 @@ function parseStage(doc: MdDoc, path: string, project: ProjectId, stage: string,
   const queueCheckpoint = new Map<string, { tag: string; line: number }>();
   if (!queueSec) d('error', 'plan-no-queue', 'no ## 推进队列 section');
   else {
-    const qt = doc.tables(queueSec).find(t => t.headers.includes('位次') && t.headers.includes('Task ID'));
-    if (!qt) d('error', 'plan-no-queue', 'no queue table (| 位次 | Task ID | … | 目标 |)', queueSec.line);
+    // T04: 位次, Task ID, 预留, 检查点, 线, 目标 (each variant has some of them).
+    const queue = typed(doc.tables(queueSec), 'T04', legacy)[0];
+    if (!queue) d('error', 'plan-no-queue', `no queue table (one of the T04 headers: ${(tableSpec()?.type('T04')?.headers.slice(1) ?? []).map(h => `| ${h.join(' | ')} |`).join(', ')})`, queueSec.line);
     else {
-      if (qt.col('目标') === -1) d('warning', 'table-header-drift', 'queue table has no 目标 column', qt.line);
+      const { t: qt, b: qb } = queue;
       let expected = 1;
       for (const row of qt.rows) {
-        const place = stripTicks(qt.get(row, '位次') ?? '');
+        const place = stripTicks(colCell(qb, row, 0) ?? '');
         if (!/^\d+$/.test(place)) continue;    // P0, P1: plan changes, not tasks
         const n = Number(place);
         if (n !== expected) d('warning', 'plan-queue-gap', `queue position ${n}, expected ${expected}`, row.line);
         expected = n + 1;
-        const id = stripTicks(qt.get(row, 'Task ID') ?? '');
+        const id = stripTicks(colCell(qb, row, 1) ?? '');
         const task = byId.get(id);
         if (!task) {
           d('error', 'plan-queue-unknown', `queue entry ${id} is ${cancelledIds.has(id) ? 'cancelled' : 'not a stage task'}`, row.line);
@@ -466,15 +480,15 @@ function parseStage(doc: MdDoc, path: string, project: ProjectId, stage: string,
         if (queueOf.has(id)) d('error', 'plan-queue-duplicate', `${id} queued twice`, row.line);
         queueOf.set(id, n);
         task.queue = n;
-        const goal = qt.get(row, '目标');
+        const goal = colCell(qb, row, 5);
         if (goal !== undefined && !NONE.test(goal.trim())) {
           task.queueLabel = goal;
           task.title = plain(goal) || id;
         }
         // The 线 cell, a structural column (koine 0.1–0.3); it orders only and gives no active slot (ADR-0079 decision 14).
-        const line = qt.get(row, '线');
+        const line = colCell(qb, row, 4);
         if (line !== undefined && stripTicks(line) !== '' && !NONE.test(stripTicks(line))) task.queueLine = stripTicks(line);
-        const cp = qt.get(row, '检查点');
+        const cp = colCell(qb, row, 3);
         if (cp !== undefined && !NONE.test(cp.trim())) queueCheckpoint.set(id, { tag: stripTicks(cp), line: row.line });
       }
       for (const t of out.tasks) if (!queueOf.has(t.id)) d('error', 'plan-queue-missing', `${t.id} is not in the queue`, t.src?.line);
@@ -490,20 +504,20 @@ function parseStage(doc: MdDoc, path: string, project: ProjectId, stage: string,
   // ---- version checkpoints ----
   const cpSec = doc.section('版本检查点', 2);
   if (cpSec) {
-    const ct = doc.tables(cpSec).find(t => t.headers.includes('版本（标签）'));
-    if (!ct) d('warning', 'plan-no-checkpoint-table', 'section 版本检查点 has no table', cpSec.line);
+    // T03: 版本（标签）, 标题, 任务, 队列位次, 检查点门之外的要求.
+    const checkpoints = typed(doc.tables(cpSec), 'T03', legacy)[0];
+    if (!checkpoints) d('warning', 'plan-no-checkpoint-table', `section 版本检查点 has no table (| ${names('T03')} |)`, cpSec.line);
     else {
-      const missing = headerMismatch(ct, CHECKPOINT_HEADERS);
-      if (missing.length > 0) d('warning', 'table-header-drift', `checkpoint table lacks ${missing.join(', ')}`, ct.line);
+      const { t: ct, b: cb } = checkpoints;
       const owner = new Map<string, string>();
-      const found = ct.rows.filter(r => CHECKPOINT_TAG.test(stripTicks(ct.get(r, '版本（标签）') ?? '')));
+      const found = ct.rows.filter(r => CHECKPOINT_TAG.test(stripTicks(colCell(cb, r, 0) ?? '')));
       const expect = [...found.slice(1).map((_, i) => `v${stage}.0-dev.${i + 1}`), `v${stage}.0`];
-      const tags = found.map(r => stripTicks(ct.get(r, '版本（标签）')!));
+      const tags = found.map(r => stripTicks(colCell(cb, r, 0)!));
       if (found.length > 0 && tags.join() !== expect.join()) d('warning', 'plan-checkpoint-tags', `checkpoint tags are ${tags.join(', ')}, expected ${expect.join(', ')}`, ct.line);
       found.forEach((row, order) => {
         const tag = tags[order];
         const id = `${project}@${tag}`;
-        const tasksCell = ct.get(row, '任务') ?? '';
+        const tasksCell = colCell(cb, row, 2) ?? '';
         const members: string[] = [];
         for (const r of workRefs(tasksCell)) {
           if (!own(r.id)) continue;
@@ -519,14 +533,14 @@ function parseStage(doc: MdDoc, path: string, project: ProjectId, stage: string,
         }
         const stated = /（(\d+) 项/.exec(tasksCell)?.[1];
         if (stated && Number(stated) !== tasks.length) d('warning', 'plan-count-mismatch', `${tag}: 任务 states ${stated} tasks, the cell names ${tasks.length}`, row.line);
-        const posRaw = ct.get(row, '队列位次') ?? '';
+        const posRaw = colCell(cb, row, 3) ?? '';
         const places = new Set(parsePositions(posRaw));
         const actual = new Set(tasks.map(t => queueOf.get(t)).filter((n): n is number => n !== undefined));
         if (places.size !== actual.size || [...places].some(p => !actual.has(p))) {
           d('warning', 'plan-checkpoint-positions', `${tag}: 队列位次 ${posRaw} do not match the queue positions of its tasks`, row.line);
         }
-        const title = ct.get(row, '标题') ?? '';
-        const content = ct.get(row, '检查点门之外的要求');
+        const title = colCell(cb, row, 1) ?? '';
+        const content = colCell(cb, row, 4);
         out.checkpoints.push({
           id, kind: 'checkpoint', title: plain(title) || tag, project, version, tag, order, tasks,
           ...(posRaw ? { queueRange: posRaw } : {}), ...(content ? { content } : {}),
@@ -641,10 +655,9 @@ function parseStage(doc: MdDoc, path: string, project: ProjectId, stage: string,
   }
 
   // ---- structured prerequisite tables ----
-  for (const t of doc.findTables({ headers: ['等待的判据', '前提'] })) out.edges.push(...criterionPrereqTable(t, project, path, ctx, out.diagnostics));
-  for (const t of doc.findTables({ headers: h => h.includes('消费方') && h.some(x => /的落点$/.test(x)) })) {
-    out.edges.push(...consumerTable(t, project, version, path, ctx, out.diagnostics));
-  }
+  // T06 (等待的判据, 前提, 关系, 未满足时, or the variant without 关系) and T07.
+  for (const { t } of typed(doc.tables(), 'T06', legacy)) out.edges.push(...criterionPrereqTable(t, project, path, ctx, out.diagnostics));
+  for (const { t } of typed(doc.tables(), 'T07', legacy)) out.edges.push(...consumerTable(t, project, version, path, ctx, out.diagnostics));
 
   out.edges = dedupeEdges(out.edges);
   return out;
@@ -678,9 +691,10 @@ export function sectionBody(doc: MdDoc, sec: MdSection): { intro?: Md; exit?: Md
 export function criterionPrereqTable(t: MdTable, project: ProjectId, path: string, ctx: ParseCtx, diags: Diagnostic[]): Edge[] {
   const out: Edge[] = [];
   let prev: { to: string; label: string }[] = [];
+  const [waitCol, preCol] = [0, 1].map(i => tableSpec()?.index('T06', i, t.headers) ?? -1);
   for (const row of t.rows) {
-    const waitRaw = t.get(row, '等待的判据') ?? '';
-    const preRaw = t.get(row, '前提') ?? '';
+    const waitRaw = cell(row, waitCol);
+    const preRaw = cell(row, preCol);
     const waiting = criterionRefs(waitRaw)[0];
     if (!waiting) {
       diags.push(diag('warning', 'plan-prereq-row', `${path}: 等待的判据 names no criterion`, ctx.src(path, row.line)));
@@ -735,10 +749,10 @@ function criterionRefs(raw: string, shared = false): string[] {
  */
 export function consumerTable(t: MdTable, project: ProjectId, version: EntityId, path: string, ctx: ParseCtx, diags: Diagnostic[]): Edge[] {
   const out: Edge[] = [];
-  const landing = t.headers.findIndex(h => /的落点$/.test(h));
-  const what = t.col(/^要 .+ 的什么$/), when = t.col('最迟时点');
+  // T07: 消费方, 要 kosmo 的什么, 最迟时点, 0.1 的落点.
+  const [consumerCol, what, when, landing] = [0, 1, 2, 3].map(i => tableSpec()?.index('T07', i, t.headers) ?? -1);
   for (const row of t.rows) {
-    const cRaw = t.get(row, '消费方') ?? '';
+    const cRaw = cell(row, consumerCol);
     const lRaw = cell(row, landing);
     const consumers = uniq(workRefs(cRaw).filter(r => parseWorkId(r.id)?.project !== project).map(r => r.id));
     const versionMatch = /(krepi|kalyx|kosmo|kyto|koine) (\d+\.\d+)/.exec(plain(cRaw));

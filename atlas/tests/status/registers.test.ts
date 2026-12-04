@@ -19,7 +19,8 @@ import {
 
 const SHA = '91b6edde01680defa47a3313b25907d6fdd2dc44';
 const PAGE = 'progress/projects/krepi-0.1.md';
-const page = () => parseStatusPage(readFileSync(new URL('./fixtures/krepi-0.1-owners.md', import.meta.url), 'utf8'), sourceRef('casxi-build', SHA, PAGE));
+// A version of the page at an earlier commit: read with the old headers too (lib/legacy.ts).
+const page = () => parseStatusPage(readFileSync(new URL('./fixtures/krepi-0.1-owners.md', import.meta.url), 'utf8'), sourceRef('casxi-build', SHA, PAGE), { legacy: true });
 const short = (ids: string[]) => ids.map(id => id.replace(/^[a-z]+\/\d+\.\d+\//, ''));
 
 // progress/projects/kalyx-0.2.md:112 (CD-12)
@@ -154,7 +155,7 @@ describe('finding states', () => {
       '| 编号 | 日期 | 发现 | 建议归属 |', '| --- | --- | --- | --- |', '| MD-01 | 2026-11-10 | 一 | `kyto/0.1/H00/T00` |', '',
       '### 已处置', '', '| 编号 | 日期 | 发现 | 建议归属 |', '| --- | --- | --- | --- |', '| MD-02 | 2026-11-10 | 二 | `kyto/0.1/H00/T01` |', '',
     ].join('\n');
-    const p = parseStatusPage(text, sourceRef('casxi-build', SHA, 'progress/projects/kyto-0.1.md'));
+    const p = parseStatusPage(text, sourceRef('casxi-build', SHA, 'progress/projects/kyto-0.1.md'), { legacy: true });
     expect(p.findings.map(f => [f.id, f.state, f.stateSource, f.resolvedTable ?? false])).toEqual([
       ['MD-01', 'open', 'none', false], ['MD-02', 'resolved', 'prose', true],
     ]);

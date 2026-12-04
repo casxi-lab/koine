@@ -120,11 +120,36 @@ describe('front matter: YAML 1.2, where YAML 1.1 (PyYAML) reads otherwise', () =
     expect(fm).toEqual({
       endLine: 7,
       data: { date: '2026-12-03', yes_word: 'yes', no_word: 'no', mode: 755, octal: 12 },
+      dates: ['date'],
     });
   });
 
   it('keeps a date as a string (YAML 1.1: a date)', () => {
     expect(fm.data!.date).toBe('2026-12-03');
+  });
+
+  // docs/governance/metadata.md#块的写法: an unquoted date is a date under both readings, a quoted one a
+  // string under both; `dates` keeps what YAML 1.1 judges by type ("the date is written without quotes").
+  it('lists the keys of the dates written without quotes, as YAML 1.1 reads them (D3)', () => {
+    const fmOf = (block: string) => (parseFile('a.md', `---\n${block}---\n`) as MarkdownFacts).frontMatter!;
+    const a = fmOf('date: 2026-12-03\ndate_end: "2026-12-04"\nkind: start\n');
+    expect(a.data).toEqual({ date: '2026-12-03', date_end: '2026-12-04', kind: 'start' });
+    expect(a.dates).toEqual(['date']);
+    // Not a calendar day: YAML 1.1 rejects the block (a date out of range); 1.2 reads a string that is no date.
+    expect(fmOf("date: 2026-02-30\n").dates).toBeUndefined();
+    expect(fmOf("date: 2026-2-3\n").dates).toBeUndefined();
+    // A date in a list or in a quoted scalar is not one of `dates`; neither is a single-quoted one.
+    expect(fmOf("baseline: [2026-12-03]\nnote: '2026-12-03'\n").dates).toBeUndefined();
+  });
+
+  it('judges yes, no and a leading zero as YAML 1.2 does, where 1.1 judges otherwise (D3)', () => {
+    const fmOf = (block: string) => (parseFile('a.md', `---\n${block}---\n`) as MarkdownFacts).frontMatter!;
+    // `closes: yes` is true in 1.1 but a string in 1.2: not the boolean a close record's `closes` is.
+    expect(fmOf('closes: yes\n').data!.closes).toBe('yes');
+    expect(fmOf('closes: true\n').data!.closes).toBe(true);
+    // `batch: 010` is 8 in 1.1 (octal) but 10 in 1.2; `0o10` is 8 in 1.2 but a string in 1.1.
+    expect(fmOf('batch: 010\n').data!.batch).toBe(10);
+    expect(fmOf('batch: 0o10\n').data!.batch).toBe(8);
   });
 
   it('keeps yes and no as strings (YAML 1.1: true and false)', () => {

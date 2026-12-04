@@ -188,7 +188,7 @@ describe('status pages in the archive directory', () => {
   });
 
   it('give the archived status of their rows', async () => {
-    const page = ['# kyma 0.1 阶段：当前状态', '', '## 任务', '', '| Task ID | 工作状态 | 验证结果 | 说明 |', '| --- | --- | --- | --- |', '| kyma/0.1/F00/T01 | COMPLETE | PASS | — |', ''].join('\n');
+    const page = ['# kyma 0.1 阶段：当前状态', '', '## 任务', '', '| ID | 工作状态 | 验证结果 | 说明 |', '| --- | --- | --- | --- |', '| kyma/0.1/F00/T01 | COMPLETE | PASS | — |', ''].join('\n');
     const out = await extractStatus(buildAt({ 'archive/progress/archive/kyma-0.1.md': page }));
     expect(out.archived['kyma/0.1/F00/T01']).toMatchObject({ work: 'COMPLETE', result: 'PASS', src: { path: 'archive/progress/archive/kyma-0.1.md' } });
   });

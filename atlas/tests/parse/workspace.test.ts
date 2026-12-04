@@ -92,7 +92,7 @@ describe('the files of a working tree (0.2 DD-169)', () => {
 
   it('parses each file from the working tree; a link is its target text, never parsed', async () => {
     const ws = await parseWorkspace(repo);
-    expect(ws.version).toBe(1);
+    expect(ws.version).toBe(2);
     expect(ws.head).toBe(c2);
     const by = new Map(ws.files.map(f => [f.path, f]));
     expect(by.get('README.md')).toEqual(parseFile('README.md', '# Readme\n\nchanged\n'));

@@ -1159,7 +1159,7 @@ class FourKindChecks(Harness):
 
 
 class RulesFromThePage(Harness):
-    """D4 of koine/0.2/A00/T01 (Y04): the kinds, keys and values come from the tables and sentences of the rules page,
+    """D4 of koine/0.2/A00/T01 (Y04): the kinds, keys and values come from the tables of the rules page,
     so a key or value added there alone is known, a table missing there is an error naming it, and check_metadata.py
     keeps none of the 17 key tables it had (progress/data/koine-0.2/a00-t01-d4-tables.tsv)."""
 
@@ -1234,8 +1234,10 @@ class RulesFromThePage(Harness):
         self.assertEqual(sorted(error.split(": ", 2)[2].split(" is not ")[0] for error in errors),
                          ["'deferred'", "'kodex#3'", "'kodex'", "'retired'"])
         self.edit_rules("`superseded` 或 `partially-superseded`；", "`superseded`、`partially-superseded` 或 `deferred`；")
-        self.edit_rules("`ktema`、`koine`、`system`、`cas`。", "`ktema`、`koine`、`system`、`cas`、`kodex`。")
-        self.edit_rules("`casxi-atlas`、`koine`。", "`casxi-atlas`、`koine`、`kodex`。")
+        self.edit_rules("| `cas` | CAS（已冻结） | — | — | — | — |\n",
+                        "| `cas` | CAS（已冻结） | — | — | — | — |\n| `kodex` | kodex | — | — | — | — |\n")
+        self.edit_rules("| `koine` | `casxi-lab/koine` | 协调仓库转移改名之后的 PR 与提交 |\n",
+                        "| `koine` | `casxi-lab/koine` | 协调仓库转移改名之后的 PR 与提交 |\n| `kodex` | `casxi-lab/kodex` | — |\n")
         self.edit_rules("`active`、`reference` 或 `legacy`，", "`active`、`reference`、`legacy` 或 `retired`，")
         self.assertAccepted()
 
@@ -1255,10 +1257,11 @@ class RulesFromThePage(Harness):
     def test_a_table_the_page_lacks_is_named(self):
         self.write("docs/decisions/0002-second.md", adr(ADR_FRONT))
         self.edit_rules("| `type` | 正文中的说法 | 被关系的 ADR 要加注记 |", "| `type` | 说法 | 注记 |")
-        self.edit_rules("项目键（`projects` 的值）：", "项目的键：")
+        self.edit_rules("| 项目键 | 项目 |", "| 项目的键 | 项目 |")
         errors, _ = self.run_check()
         self.assertEqual(errors, [
-            "docs/governance/metadata.md: no project key sentence (项目键：… under ## 引用的写法)",
+            "docs/governance/metadata.md: no project key table (| 项目键 | 项目 | 发现编号的前缀 | 决定编号的字母 | 主线字母 | "
+            "代码的形状 | under ## 引用的写法)",
             "docs/governance/metadata.md: no ADR relation type table (| type | 正文中的说法 | 被关系的 ADR 要加注记 | "
             "under ## ADR)"])
 

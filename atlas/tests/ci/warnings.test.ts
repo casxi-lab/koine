@@ -8,12 +8,16 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import {
-  compareWarnings, comparisonLines, definedFindings, isDay, keyText, matches, parseRegister, REGISTER, REGISTER_COLUMNS,
+  compareWarnings, comparisonLines, definedFindings, isDay, keyText, matches, parseRegister as parseWith, REGISTER, REGISTER_TYPE,
   warningKey, type RegisterRow,
 } from '../../ci/warnings.ts';
+import { tableSpec } from '../../extractor/lib/spec.ts';
 import type { Diagnostic, Entity } from '../../shared/model.ts';
 
 const FIXTURES = new URL('../fixtures/ci/', import.meta.url);
+/** The register's columns, as the table spec gives them (T41, docs/governance/metadata.md#表类型). */
+const REGISTER_COLUMNS = tableSpec()!.names(REGISTER_TYPE);
+const parseRegister = (text: string) => parseWith(text, REGISTER_COLUMNS);
 const text = (name: string) => readFileSync(new URL(name, FIXTURES), 'utf8');
 const json = <T>(name: string) => JSON.parse(text(name)) as T;
 /** The work directory of the CI job, as in the samples' messages. */
@@ -28,6 +32,8 @@ describe('the register', () => {
   it('reads the five columns of each row, with its line', () => {
     expect(REGISTER).toBe('extractor-warnings.tsv');
     expect(REGISTER_COLUMNS).toEqual(['code', 'source', 'message', 'finding', 'date']);
+    // Without the spec's five columns the register cannot be read.
+    expect(parseWith('code\tsource\tmessage\tfinding\tdate\n', []).problems).toEqual(['the table spec gives no header of five columns for the register (T41)']);
     expect(register.problems).toEqual([]);
     expect(rows.map(r => r.line)).toEqual([2, 3, 4, 5, 6, 7]);
     const lines = text('extractor-warnings.tsv').trimEnd().split('\n').slice(1);

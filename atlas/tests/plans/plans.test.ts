@@ -4,7 +4,9 @@
 // - krepi-0.1-excerpt.md: plans/krepi-0.1.md lines 1–4, 81–89, 366–387 and 534–545 (V00 and 取消的任务)
 // - kosmo-0.1-consumers.md: plans/kosmo-0.1.md lines 1–2 and 122–137 (跨项目时点与排序原则)
 // - krepi.md, kalyx.md, kosmo.md, kyto.md: plans/<p>.md lines 1–4 plus the 阶段/版本 section
-//   (krepi 59–69, kalyx 34–48, kosmo 115–131, kyto 36–43)
+//   (krepi 59–69, kalyx 34–48, kosmo 115–131, kyto 36–43); the version tables of krepi.md, kalyx.md
+//   and kyto.md have the 配对与外部前提 column added (cells "—"), so that their headers are the table
+//   spec's (T18, docs/governance/metadata.md#表类型), which the reader takes a version table by
 // - krepi-target-scope-relations.md: plans/krepi-target-scope.md lines 1–4, 276–324 (### 0.2, ### 0.3)
 //   and 506–537 (## 跨项目条目)
 // - repositories-excerpt.md: docs/governance/repositories.md lines 1–38
@@ -402,11 +404,11 @@ describe('projects', () => {
   ]);
   const p = (id: string) => facts.projects.find(x => x.id === id)!;
 
-  it('lists every project with state, role and repository', () => {
+  it('lists every project with state, role and repository, in the order of the project key table', () => {
     expect(facts.projects.map(x => [x.id, x.state])).toEqual([
-      ['krepi', 'active'], ['kalyx', 'active'], ['kosmo', 'planned'], ['kyto', 'planned'],
-      ['system', 'frozen'], ['cas', 'frozen'], ['kyma', 'archived'],
-      ['kamp', 'repo-only'], ['krino', 'repo-only'], ['kyklo', 'repo-only'], ['build', 'active'],
+      ['build', 'active'], ['krepi', 'active'], ['kalyx', 'active'], ['kosmo', 'planned'], ['kyto', 'planned'],
+      ['kamp', 'repo-only'], ['krino', 'repo-only'], ['kyklo', 'repo-only'], ['kyma', 'archived'],
+      ['system', 'frozen'], ['cas', 'frozen'],
     ]);
     expect(p('krepi')).toMatchObject({ displayName: 'casξ · krepi', role: 'casξ 的操作系统', currentVersion: 'krepi@0.1', repo: { owner: 'casxi-lab', name: 'krepi', visibility: 'public' } });
     expect(p('kalyx').currentVersion).toBe('kalyx@0.2');
@@ -464,7 +466,8 @@ describe('projects', () => {
 
 describe('target scopes', () => {
   it('krepi: items keyed by name under ### 0.x', () => {
-    const r = parseKrepiScope(fixture('krepi-target-scope-excerpt.md'), 'plans/krepi-target-scope.md', ctx);
+    // A version in history (c7bdb98): the 条目 tables have no 代码 column yet (lib/legacy.ts).
+    const r = parseKrepiScope(fixture('krepi-target-scope-excerpt.md'), 'plans/krepi-target-scope.md', ctx, {}, undefined, true);
     expect(r.items).toHaveLength(19);
     const cm5 = r.items.find(i => i.name === 'CM5 板级支持')!;
     expect(cm5).toMatchObject({ id: 'scope:krepi:CM5 板级支持', kind: 'scope-item', project: 'krepi', version: 'krepi@0.2', versions: ['krepi@0.2'], status: '未实例化' });
@@ -536,7 +539,7 @@ describe('target scopes', () => {
   });
 
   it('kyto: no versions; instantiated items map to 0.1, the rest to 0.2 起', () => {
-    const r = parseKytoScope(fixture('kyto-target-scope-excerpt.md'), 'plans/kyto-target-scope.md', ctx, 'kyto@0.2+');
+    const r = parseKytoScope(fixture('kyto-target-scope-excerpt.md'), 'plans/kyto-target-scope.md', ctx, 'kyto@0.2+', [], true);
     expect(r.items).toHaveLength(16);
     const by = (n: string) => r.items.find(i => i.name === n)!;
     expect(by('器件比较与选型')).toMatchObject({ version: 'kyto@0.1', instantiatedAs: ['kyto/0.1/E00'] });
@@ -596,8 +599,9 @@ describe('target scopes', () => {
 });
 
 describe('target-scope relations (coverage-3)', () => {
-  const krepi = parseKrepiScope(fixture('krepi-target-scope-relations.md'), 'plans/krepi-target-scope.md', ctx);
-  const kyto = parseKytoScope(fixture('kyto-target-scope-excerpt.md'), 'plans/kyto-target-scope.md', ctx, 'kyto@0.2+');
+  // Versions in history: the old 条目 headers (lib/legacy.ts).
+  const krepi = parseKrepiScope(fixture('krepi-target-scope-relations.md'), 'plans/krepi-target-scope.md', ctx, {}, undefined, true);
+  const kyto = parseKytoScope(fixture('kyto-target-scope-excerpt.md'), 'plans/kyto-target-scope.md', ctx, 'kyto@0.2+', [], true);
   const items = [...krepi.items, ...kyto.items];
   const ids = new Set(items.map(i => i.id));
   const rel = scopeRelations(items, id => ids.has(id));
@@ -653,7 +657,7 @@ describe('target-scope relations (coverage-3)', () => {
       'plans/krepi.md': fixture('krepi.md'), 'plans/kyto.md': fixture('kyto.md'),
       'plans/krepi-target-scope.md': fixture('krepi-target-scope-relations.md'), 'plans/kyto-target-scope.md': fixture('kyto-target-scope-excerpt.md'),
       'progress/README.md': fixture('progress-README.md'), 'docs/governance/repositories.md': fixture('repositories-excerpt.md'),
-    }, ctx);
+    }, ctx, { legacy: true });
     const agg = (from: string, to: string) => part.edges.find(e => e.aggregate && e.targetScope && e.from === from && e.to === to && e.kind === 'version-prereq');
     // waiting side: the item's last version; prerequisite side: its first
     expect(agg('krepi@0.2', 'kyto@0.2+')).toMatchObject({ structured: true, label: expect.stringMatching(/^目标全集前提 ×\d+$/) });
@@ -690,7 +694,7 @@ describe('target-scope relations (coverage-3)', () => {
     const part = parsePlans({
       'plans/krepi.md': fixture('krepi.md'), 'plans/kyto.md': fixture('kyto.md'),
       'plans/krepi-target-scope.md': krepiDoc, 'plans/kyto-target-scope.md': kytoDoc,
-    }, ctx);
+    }, ctx, { legacy: true });
     const kinds2 = part.edges.filter(e => e.targetScope && !e.aggregate).map(e => `${e.kind} ${e.from}→${e.to}`);
     expect(kinds2).toEqual(expect.arrayContaining([
       'version-prereq scope:krepi:采集、外设控制与小组件→scope:kyto:外置采集盒',
@@ -744,7 +748,8 @@ describe('parsePlans on fixtures', () => {
     'plans/kyto-target-scope.md': fixture('kyto-target-scope-excerpt.md'),
     'plans/roadmap.md': fixture('roadmap.md'),
   };
-  const part = parsePlans(files, ctx);
+  // The fixtures are versions at c7bdb98: the old target-scope headers too (lib/legacy.ts).
+  const part = parsePlans(files, ctx, { legacy: true });
   const get = <T extends Entity>(id: string) => part.entities.find(e => e.id === id) as T;
 
   it('joins stage plans into versions and stages into versions', () => {

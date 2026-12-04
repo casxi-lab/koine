@@ -21,6 +21,7 @@ import type { Replay, ReplayPair } from '../../shared/replay.ts';
 import type { Slice } from '../../shared/slice.ts';
 import { replay, type ReplayRun } from '../../replay/main.ts';
 import { slice } from '../../slice/main.ts';
+import { SPEC_PAGE_TEXT } from '../lib/spec-setup.ts';
 import { commitFiles, git, GIT_ENV, initRepo, tempDir } from '../lib/temp-repo.ts';
 
 const T = (n: number) => `krepi/0.1/F00/T0${n}`;
@@ -29,8 +30,8 @@ const text = (lines: string[]) => `${lines.join('\n')}\n`;
 
 const PROJECT_PLAN = text([
   '# krepi 交付计划', '', '## 版本', '',
-  '| 版本 | 主题 | 内容 | 计划与状态 |', '| --- | --- | --- | --- |',
-  '| 0.1 | 一 | 二 | [0.1 阶段计划](krepi-0.1.md)、[0.1 阶段状态](../progress/projects/krepi-0.1.md) |',
+  '| 版本 | 主题 | 内容 | 配对与外部前提 | 计划与状态 |', '| --- | --- | --- | --- | --- |',
+  '| 0.1 | 一 | 二 | — | [0.1 阶段计划](krepi-0.1.md)、[0.1 阶段状态](../progress/projects/krepi-0.1.md) |',
 ]);
 const ROWS: Record<number, string> = {
   0: `| ${T(0)} | 基座 | — | D1：照 ADR-0001，见 [提案](../docs/proposals/p.md)。 | — | S；1 PR |`,
@@ -54,6 +55,8 @@ const record = (kind: string, task: string, body: string[], fm: string[] = []) =
 
 /** The files of the first commit. */
 const BASE: Record<string, string> = {
+  // The table spec (docs/governance/metadata.md#表类型): the extractor reads the plan and status tables by it.
+  'docs/governance/metadata.md': SPEC_PAGE_TEXT,
   'AGENTS.md': '# AGENTS\n', 'README.md': '# koine\n', 'plans/krepi.md': PROJECT_PLAN, 'plans/krepi-0.1.md': plan([0, 1, 2, 4]),
   'progress/projects/krepi-0.1.md': STATUS, 'docs/decisions/0001-a.md': '---\nkind: decision\n---\n\n# ADR-0001：a\n',
   'docs/decisions/0002-b.md': '---\nkind: decision\n---\n\n# ADR-0002：b\n', 'docs/architecture/a.md': '# A\n\nArch.\n',
@@ -208,7 +211,7 @@ describe('a replay of invented repositories', () => {
   });
 
   it('gives each task its slice bytes, routine bytes and must-read', async () => {
-    const routine = ['AGENTS.md', 'README.md', 'docs/governance/g.md', 'plans/krepi-0.1.md', 'plans/krepi.md', 'progress/projects/krepi-0.1.md', 'templates/task-start.md'];
+    const routine = ['AGENTS.md', 'README.md', 'docs/governance/g.md', 'docs/governance/metadata.md', 'plans/krepi-0.1.md', 'plans/krepi.md', 'progress/projects/krepi-0.1.md', 'templates/task-start.md'];
     const bytes = routine.reduce((n, p) => n + Buffer.byteLength(BASE[p]), 0);
     const t0 = r.tasks[0];
     const bundles = readdirSync(join(work(), 'bundles'));

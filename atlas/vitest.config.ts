@@ -14,6 +14,8 @@ export default defineConfig({
   },
   test: {
     include: ['tests/**/*.test.ts'],
+    // The table spec, metadata rules and identifier keys parsers see outside an extractor run.
+    setupFiles: ['tests/lib/spec-setup.ts'],
     environment: 'node',
     testTimeout: 60000,
     // Real-repository suites read git in beforeAll; under a full parallel run that can exceed 10 s.

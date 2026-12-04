@@ -2,10 +2,14 @@
 //
 // The block starts at line 1 with `---` and ends at the next line that is exactly `---`. Its
 // content is YAML parsed with the `yaml` package (YAML 1.2 core schema: `2026-11-11` stays a string,
-// `yes` stays a string; PyYAML's 1.1 scalars are not reproduced). Dates are normalised to
-// "YYYY-MM-DD" strings. Parse errors never throw: they come back in `error`.
+// `yes` stays a string, `0755` is decimal; PyYAML's 1.1 scalars are not reproduced). Dates are
+// normalised to "YYYY-MM-DD" strings. The one 1.1 type the metadata rules rely on, a date written
+// without quotes, is kept beside the value: `dates` lists the top-level keys whose value is a plain
+// (unquoted) scalar `YYYY-MM-DD` that is a calendar day, which YAML 1.1 reads as a date; a quoted
+// one is a string in both (docs/governance/metadata.md#块的写法). Parse errors never throw: they come
+// back in `error`.
 
-import { isAlias, isNode, parseDocument, visit } from 'yaml';
+import { isAlias, isMap, isNode, isScalar, parseDocument, Scalar, visit } from 'yaml';
 
 export interface FrontMatter {
   /** The parsed mapping; absent when there is no block or it does not parse to a mapping. */
@@ -16,6 +20,8 @@ export interface FrontMatter {
   errorLine?: number;
   /** Features docs/governance/metadata.md#块的写法 forbids but YAML accepts (anchors, aliases, tags, comments). */
   warnings?: string[];
+  /** Top-level keys whose value is a date written without quotes (YAML 1.1's date), in block order. */
+  dates?: string[];
   /** Text after the closing `---` line (the whole text when there is no block). */
   body: string;
   /** File line (1-based) where `body` starts. */
@@ -66,6 +72,15 @@ function countLines(text: string, end: number): number {
 
 const DAY = /^\d{4}-\d{2}-\d{2}$/;
 
+/** Whether `s` is `YYYY-MM-DD` and a calendar day (as YAML 1.1's timestamp constructor requires). */
+export function isCalendarDay(s: string): boolean {
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(s);
+  if (!m) return false;
+  const [y, mo, d] = [Number(m[1]), Number(m[2]), Number(m[3])];
+  const t = new Date(Date.UTC(y, mo - 1, d));
+  return t.getUTCFullYear() === y && t.getUTCMonth() === mo - 1 && t.getUTCDate() === d;
+}
+
 /** Dates (should a schema produce Date objects) become "YYYY-MM-DD"; everything else is kept. */
 function normalise(value: unknown): unknown {
   if (value instanceof Date) return value.toISOString().slice(0, 10);
@@ -113,6 +128,17 @@ export function splitFrontMatter(text: string): FrontMatter {
   });
   if (/^\s*#/m.test(raw) && !warnings.includes('comment')) warnings.push('comment');
 
+  const dates: string[] = [];
+  if (isMap(doc.contents)) {
+    for (const pair of doc.contents.items) {
+      const v = pair.value;
+      if (isScalar(pair.key) && isScalar(v) && v.type === Scalar.PLAIN && typeof v.source === 'string' && isCalendarDay(v.source)) dates.push(String(pair.key.value));
+    }
+  }
   const data = normalise(value) as Record<string, unknown>;
-  return warnings.length > 0 ? { ...base, data, warnings: [...new Set(warnings)] } : { ...base, data };
+  return {
+    ...base, data,
+    ...(warnings.length > 0 ? { warnings: [...new Set(warnings)] } : {}),
+    ...(dates.length > 0 ? { dates } : {}),
+  };
 }

@@ -65,6 +65,11 @@ export interface PlansOptions {
   repos?: readonly RepoInfo[];
   /** Every path of the commit (to check that linked plans and status pages exist). */
   known?: Iterable<string>;
+  /**
+   * The files are versions in history, not current pages: the target scopes are read with the old
+   * headers of lib/legacy.ts too. The extractor reads the current pages (default false).
+   */
+  legacy?: boolean;
 }
 
 const AGGREGATED: ReadonlySet<EdgeKind> = new Set<EdgeKind>(['criterion-prereq', 'handoff', 'takes-over', 'cross-ref', 'locks', 'version-prereq', 'depends']);
@@ -140,11 +145,11 @@ export function parsePlans(files: Readonly<Record<string, string>>, ctx: ParseCt
   const scopeParsers: Record<string, () => ReturnType<typeof parseKrepiScope> | undefined> = {
     krepi: () => files[scopeOf('krepi')] !== undefined
       ? parseKrepiScope(files[scopeOf('krepi')], scopeOf('krepi'), ctx,
-        Object.fromEntries(Object.entries(files).filter(([p]) => KREPI_TARGET_PAGE.test(p))), files[KREPI_TARGET_CODES])
+        Object.fromEntries(Object.entries(files).filter(([p]) => KREPI_TARGET_PAGE.test(p))), files[KREPI_TARGET_CODES], opts.legacy)
       : undefined,
     kalyx: () => files[scopeOf('kalyx')] !== undefined ? parseKalyxScope(files[scopeOf('kalyx')], scopeOf('kalyx'), ctx, files[PLAN_SOURCES.casArchiveScope]) : undefined,
     kosmo: () => files[scopeOf('kosmo')] !== undefined ? parseKosmoScope(files[scopeOf('kosmo')], scopeOf('kosmo'), ctx) : undefined,
-    kyto: () => files[scopeOf('kyto')] !== undefined ? parseKytoScope(files[scopeOf('kyto')], scopeOf('kyto'), ctx, open('kyto'), versionOrder('kyto')) : undefined,
+    kyto: () => files[scopeOf('kyto')] !== undefined ? parseKytoScope(files[scopeOf('kyto')], scopeOf('kyto'), ctx, open('kyto'), versionOrder('kyto'), opts.legacy) : undefined,
     koine: () => files[scopeOf('koine')] !== undefined ? parseKoineScope(files[scopeOf('koine')], scopeOf('koine'), ctx) : undefined,
   };
   for (const p of ACTIVE) {

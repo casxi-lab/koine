@@ -24,6 +24,8 @@
 // implementation repositories krepi, kalyx, kosmo and kyto, or such a repository's architecture
 // document (extractor/sources/contracts.ts); its headings are Section entities.
 
+import type { IdKeys } from './ids.ts';
+
 /** Project keys. Frozen and archived predecessors are projects too, shown as frozen lanes or nodes. */
 export type ProjectId =
   | 'krepi' | 'kalyx' | 'kosmo' | 'kyto' | 'koine' // active projects with stage plans
@@ -1045,6 +1047,9 @@ export interface Core {
   entities: Entity[];               // everything except document text
   edges: Edge[];                    // all non-'mentions' edges
   diagnostics: Diagnostic[];
+  /** The repository keys, finding prefixes and decision letters of the table spec at the commit read
+   *  (shared/ids.ts `configureIds`); absent when the commit's metadata.md gives no key tables. */
+  ids?: IdKeys;
 }
 
 /** data/backlinks.json: entity → documents/entities mentioning it (with line numbers). Scope items,
