@@ -1,5 +1,5 @@
 // A working tree whose branch merged main in (`npm run sync -- --worktree <dir>`, lib/history.ts),
-// against two invented repositories built with fixed identities and dates (tests/lib/temp-repo.ts).
+// against three invented repositories built with fixed identities and dates (tests/lib/temp-repo.ts).
 // In each, main merges pull requests after the branch left it, the branch merges main in, and the
 // branch is then merged as a pull request; the working tree of the branch is read and compared with
 // that merge commit read as `--ref casxi-build=<merge>`.
@@ -7,6 +7,8 @@
 //   changed after the branch left it (other rows), and adds a batch record that names main's PRs.
 // - Second repository: the branch merges main in twice; the first merge resolves a conflict on the
 //   status page, and main changes that page again before the second.
+// - Third repository: the branch and main add rows to the same table at the same place, and the
+//   merge of main orders them otherwise than the branch's commit merged with main does.
 
 import { join } from 'node:path';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
@@ -27,6 +29,18 @@ function page(states: string[]): string {
     '# koine 0.1 阶段状态', '', '## 任务', '',
     '| ID | 工作状态 | 验证结果 | 说明 |', '| --- | --- | --- | --- |',
     ...states.map((s, i) => `| ${TASK(i)} | ${s} | NOT RUN | — |`), '',
+  ].join('\n');
+}
+
+/** A koine status page with one task row and the 已决定 table of the decisions OD-D<n> of `ods`, in order. */
+function odPage(state: string, ods: number[]): string {
+  return [
+    '# koine 0.1 阶段状态', '', '## 任务', '',
+    '| ID | 工作状态 | 验证结果 | 说明 |', '| --- | --- | --- | --- |',
+    `| ${TASK(0)} | ${state} | NOT RUN | — |`, '',
+    '## 待负责人决定', '', '### 已决定', '',
+    '| 编号 | 决定日期 | 结论 | 记入 |', '| --- | --- | --- | --- |',
+    ...ods.map(n => `| OD-D${n} | 2026-11-01 | decision ${n} | — |`), '',
   ].join('\n');
 }
 
@@ -270,5 +284,51 @@ describe('a branch merges main in twice; the first merge resolved a conflict on 
     // Regression of DD-78: the three diagnostics by exact number, and the same as the merge's.
     expect(Object.values(dd78(wt.core.diagnostics)).map(d => d.n)).toEqual([1, 3, 0]);
     expect(dd78(wt.core.diagnostics)).toEqual(dd78(merged.core.diagnostics));
+  });
+});
+
+describe('the branch and main add rows to the same table; the merge of main orders them otherwise', () => {
+  const s = sample('three');
+  /** The od-duplicate diagnostics of a bundle's core, by message. */
+  const duplicates = (core: Core) => core.diagnostics.filter(d => d.code === 'od-duplicate').map(d => d.message).sort();
+  beforeAll(() => {
+    initRepo(s.build, 'https://github.com/casxi-lab/koine.git');
+    commitFiles(s.build, { 'README.md': '# koine\n', [PAGE]: odPage('PLANNED', [10]) }, 'first');
+    s.merges[5] = pr(s.build, 5, { 'docs/five.md': '# five\n' });
+    git(s.build, 'worktree', 'add', '--quiet', '-b', 'work', s.wt, 'main');
+    s.own.push(commitFiles(s.wt, { [PAGE]: odPage('PLANNED', [10, 12, 14]) }, 'register OD-D12 and OD-D14'));
+    s.merges[20] = pr(s.build, 20, { [PAGE]: odPage('PLANNED', [10, 11, 13]) });
+    // Both sides added rows after OD-D10: git reports a conflict, resolved in number order.
+    s.own.push(mergeMain(s.wt, { [PAGE]: odPage('PLANNED', [10, 11, 12, 13, 14]) }));
+    s.own.push(commitFiles(s.wt, { [PAGE]: odPage('IN PROGRESS', [10, 11, 12, 13, 14]) }, 'start T00'));
+    git(s.build, 'update-ref', 'refs/remotes/origin/main', s.merges[20]);
+    s.merges[22] = mergePr(s.build, 22, 'work');
+  });
+  afterAll(() => s.tmp.remove());
+
+  it('replays each commit as its merge with K: the merge of main and the commits after it keep their own page', async () => {
+    const opened = await createContext({ keys: ['casxi-build'], env: s.env, worktree: s.wt });
+    try {
+      const log = await firstParentHistory(opened.ctx!);
+      expect(log.map(c => c.pr?.number ?? c.subject)).toEqual(['first', 5, 20, 'register OD-D12 and OD-D14', "Merge branch 'main' into work", 'start T00']);
+      const pageOf = (k: number) => log[k].changes.find(c => c.path === PAGE)!.blob;
+      // The branch's commit merged with K (#20) against their merge base (#5): rows both sides added
+      // at one place are both kept, the commit's first.
+      expect(await opened.ctx!.build.readBlob(pageOf(3))).toBe(odPage('PLANNED', [10, 12, 14, 11, 13]));
+      // The merge of main (second parent K) is git's merge: its own page, each row once.
+      expect(pageOf(4)).toBe(git(s.wt, 'rev-parse', `${s.own[1]}:${PAGE}`).trim());
+      expect(pageOf(5)).toBe(git(s.wt, 'rev-parse', `${s.own[2]}:${PAGE}`).trim());
+    } finally {
+      opened.close();
+    }
+  });
+
+  it('has no row twice, as the merge of its PR', async () => {
+    const { wt, merged } = await readBoth(s, 22);
+    expect(duplicates(wt.core)).toEqual([]);
+    expect(duplicates(merged.core)).toEqual([]);
+    // The task row changes once, in the branch's last commit (the merge's PR #22 when read at the merge).
+    expect(statusEvents(wt.timeline.events)).toEqual([[TASK(0), 'PLANNED → IN PROGRESS', s.own[2].slice(0, 7)]]);
+    expect(statusEvents(merged.timeline.events)).toEqual([[TASK(0), 'PLANNED → IN PROGRESS', 'casxi-build#22']]);
   });
 });
