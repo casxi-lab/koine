@@ -26,7 +26,7 @@
 | ID | 工作状态 | 验证结果 | 说明 |
 | --- | --- | --- | --- |
 | koine/0.3/G00/T00 | COMPLETE | PASS | D1–D6 勾选；ADR-0078；[开工](../history/koine/2026-12-03-g00-t00-start.md)、[批 1](../history/koine/2026-12-03-g00-t00-batch1.md)、[关闭](../history/koine/2026-12-03-g00-t00-close.md)、[计划变更](../history/koine/2026-12-03-c00-t02-t04-plan-change.md)；0.2 的 DD-148、DD-149、DD-158、DD-159 的规则一侧；登记 DD-186；预算 3 批，用 2 |
-| koine/0.3/G00/T05 | IN PROGRESS | NOT RUN | [开工](../history/koine/2026-12-03-g00-t05-start.md)；承接 0.2 的 [DD-167](koine-0.2.md#发现登记) 与 0.3 的 [DD-183](#发现登记) 的规则一侧；[计划变更](../history/koine/2026-12-03-ledger-plan-change.md)新增 |
+| koine/0.3/G00/T05 | IN PROGRESS | NOT RUN | 批 1 勾选 D1，纯等待负责人决定；[开工](../history/koine/2026-12-03-g00-t05-start.md)、[批 1](../history/koine/2026-12-03-g00-t05-batch1.md)；承接 0.2 的 [DD-167](koine-0.2.md#发现登记) 与 0.3 的 [DD-183](#发现登记) 的规则一侧；[计划变更](../history/koine/2026-12-03-ledger-plan-change.md)新增 |
 | koine/0.3/G00/T01 | PLANNED | NOT RUN | 未开工；承接 0.2 的 [DD-166、DD-170、DD-172](koine-0.2.md#发现登记) 与 0.1 的 [DD-18](koine-0.1.md#发现登记)；[计划变更](../history/koine/2026-12-03-ledger-plan-change.md)改写 |
 | koine/0.3/G00/T02 | IN PROGRESS | NOT RUN | 批 1 勾选 D1；[开工](../history/koine/2026-12-03-g00-t02-start.md)、[批 1](../history/koine/2026-12-03-g00-t02-batch1.md)；[计划变更](../history/koine/2026-12-03-ledger-plan-change.md)改写，0.2 的 DD-167 改由 `koine/0.3/G00/T05` 承接 |
 | koine/0.3/G00/T03 | PLANNED | NOT RUN | 未开工；承接 0.2 的 [DD-151](koine-0.2.md#发现登记)；[计划变更](../history/koine/2026-12-03-ledger-plan-change.md)改写 |
@@ -62,9 +62,9 @@
 
 按 [推进队列](../../plans/koine-0.3.md#推进队列) 与任务边界规则 [读法表](../../docs/governance/task-scoping.md#读法表) koine 一列的 TS-17 一格投影，按线列出（0.3 期间数据线、台账线、G/C 线与灵活线四条）；P0 不是任务，不占活动位，台账线的第一项依赖未满足、不在活动位。
 
-1. `koine/0.3/G00/T05`（G/C 线，活动，已开工）：批 1，D1；剩余预算 M，≤4 批，用 0。
+1. `koine/0.3/G00/T05`（G/C 线，纯等待负责人决定）：批 2，D2–D5；剩余预算 M，≤4 批，用 1。
 2. `koine/0.3/A00/T00`（数据线，活动，已开工）：批 2，D2、D3、D5、D6；剩余预算 M，≤3 个 `atlas/` 的 PR，用 1。
-3. `koine/0.3/G00/T02`（灵活线，活动，已开工）：批 2，D2–D6；剩余预算 M，≤3 批，用 1。
+3. `koine/0.3/G00/T02`（G/C 线，活动，已开工）：批 2，D2–D6；剩余预算 M，≤3 批，用 1。
 
 ## 待负责人决定
 
