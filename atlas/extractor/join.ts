@@ -371,6 +371,16 @@ export function koineLine(t: Pick<Task, 'id' | 'queueLine'>): string {
   return t.queueLine ?? (parseWorkId(t.id)?.stream === 'A' ? 'A' : 'G/C');
 }
 
+/**
+ * The koine stages with the flex line (ADR-0077 decisions 1 and 2): one more active slot beside the
+ * lines of the 线 column, with no 线 value of its own. The TS-17 cell of koine's column in the
+ * task-scoping reading table gives it for 0.3 only, to be reviewed at the 0.3 gate (decision 8); no
+ * table states it and the extractor reads no prose (ADR-0074 decision 4), so the stages are listed
+ * here. It applies where the stage's queue names lines (`Task.queueLine`), the lines it is defined
+ * beside; a queue without them keeps the two lines of the stream letter.
+ */
+export const KOINE_FLEX_LINE_STAGES: ReadonlySet<EntityId> = new Set(['koine@0.3']);
+
 export interface SlotTask {
   id: EntityId;
   queue?: number;
@@ -390,7 +400,7 @@ export interface SlotTask {
  */
 export function computeActiveSlots(
   tasks: readonly SlotTask[], workOf: (id: EntityId) => Work | undefined,
-  opts: { slots?: number; reservedRunnable?: (id: EntityId) => boolean; line?: (id: EntityId) => string } = {},
+  opts: { slots?: number; reservedRunnable?: (id: EntityId) => boolean; line?: (id: EntityId) => string; flex?: boolean } = {},
 ): EntityId[] {
   const slots = opts.slots ?? 3;
   const queued = tasks.filter(t => t.queue !== undefined).sort((a, b) => a.queue! - b.queue!);
@@ -407,24 +417,28 @@ export function computeActiveSlots(
     // while it finishes its batch, and one it displaced is BLOCKED under TS-18 and not listed. A decision task
     // whose status note says it waits purely on the owner (纯等待负责人决定) or closes after the
     // owner's decision (决定后收尾) is listed but does not take its line's slot.
-    const taken = new Set<string>();
+    // With `flex` (koine 0.3, ADR-0077 decision 2) one more slot, the flex line, goes to the first
+    // runnable item of the queue, whatever its line, that holds no line's slot: never a reserved row
+    // or such a decision task; a started task, also one BLOCKED only under TS-18, is taken by place
+    // like any other, so one displaced from its line goes on there when it is that first item.
+    // Without such an item the flex slot is empty.
+    const line = opts.line;
+    const waits = (t: SlotTask) => t.work === 'IN PROGRESS' && /纯等待负责人决定|决定后收尾/.test(t.note ?? '');
+    const reserved = queued.filter(t => (t.work === 'PLANNED' || t.work === 'IN PROGRESS') && t.reserved !== undefined && runnable(t));
+    const held = new Set(reserved.map(t => t.id));
+    const taken = new Set(reserved.map(t => line(t.id)));
     for (const t of queued) {
-      if ((t.work === 'PLANNED' || t.work === 'IN PROGRESS') && t.reserved !== undefined && runnable(t)) {
-        taken.add(opts.line(t.id));
-        out.push(t.id);
-      }
+      if (held.has(t.id) || !runnable(t) || waits(t) || taken.has(line(t.id))) continue;
+      taken.add(line(t.id));
+      held.add(t.id);
     }
+    if (opts.flex) {
+      const flex = queued.find(t => !held.has(t.id) && t.reserved === undefined && runnable(t) && !waits(t));
+      if (flex) held.add(flex.id);
+    }
+    out.push(...reserved.map(t => t.id));
     for (const t of queued) {
-      if (out.includes(t.id) || !runnable(t)) continue;
-      const line = opts.line(t.id);
-      if (t.work === 'IN PROGRESS') {
-        if (!/纯等待负责人决定|决定后收尾/.test(t.note ?? '')) taken.add(line);
-        out.push(t.id);
-        continue;
-      }
-      if (taken.has(line)) continue;
-      taken.add(line);
-      out.push(t.id);
+      if (!out.includes(t.id) && (held.has(t.id) || (t.work === 'IN PROGRESS' && runnable(t)))) out.push(t.id);
     }
     return out;
   }
@@ -1153,7 +1167,8 @@ export function join(input: JoinInput): JoinOutput {
     const vt = tasks.filter(t => t.version === v.id && t.work !== 'CANCELLED');
     if (vt.length === 0 || frozen.has(v.id)) continue;
     const lineOf = new Map(vt.map(t => [t.id, koineLine(t)]));
-    const byLine = v.project === 'koine' ? { line: (id: EntityId) => lineOf.get(id) ?? koineLine({ id }) } : {};
+    const flex = KOINE_FLEX_LINE_STAGES.has(v.id) && vt.some(t => t.queueLine !== undefined);
+    const byLine = v.project === 'koine' ? { line: (id: EntityId) => lineOf.get(id) ?? koineLine({ id }), flex } : {};
     const computed = new Set(computeActiveSlots(vt, workOf, { reservedRunnable: runnableReserved, ...byLine }));
     for (const t of vt) {
       const n = nextOf.get(t.id);
