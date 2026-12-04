@@ -319,6 +319,66 @@ npm run sync -- --worktree /path/to/koine-worktree --out /path/to/scratch/data
   reads the samples the same way and compares byte for byte, with an empty `CASXI_REPOS`. Run it
   when the reader's output changes on purpose, and review the diff.
 
+Every run of the extractor also runs the gate on new bare references (`extractor/gate.ts`): it
+checks the lines that the koine commit read adds against koine's rule for PR and commit references,
+which koine's `docs/governance/metadata.md` gives (引用的写法, the 裸引用 part); this is how the rule
+is checked, not where it is kept. Its diagnostics are errors, so `npm run sync` exits 1 and the CI
+job `extractor` fails on any of them:
+
+| Code | When | Source |
+| --- | --- | --- |
+| `gate-bare-pr` | a `#<number>` that no repository key precedes (`#12`, `PR #12`, `kalyx PR #59`), or a PR reference that `RE_PR_REPO` (`shared/ids.ts`) reads in a repository and that is not written `<key>#<number>` (`kalyx PR#59`, `build#12`, the `build#145` of `homelab-build#145`) | the line on the new side |
+| `gate-bare-main` | `main@<commit>` (7 to 40 lowercase hexadecimal digits, maybe in backticks), whatever repository name is written before it (`koine main@…` and `origin/main@…` too) | the line on the new side |
+| `gate-keys-missing` | a PR reference `RE_PR_REPO` reads, when `metadata.md` gives no repository keys at the commit (the 仓库键 sentence that `extractor/lib/metadata.ts` reads), so it cannot be judged | the line on the new side |
+| `gate-base-missing` | the lines cannot be read: the first parent of the commit read is not in the repository (a shallow clone), or a working tree's HEAD contains no commit of origin/main's first-parent chain (no K) | none |
+
+- Messages: the reference as written and what to write instead, `"kalyx PR #59" is not written
+  <repository>#<number>: write kalyx#59`; `<repository>` where the text names no repository key
+  (`"PR #12" names no repository: write <repository>#12, …`).
+- Lines read: those that `git diff -M` (renames detected) adds between the commit read, R, and its
+  first parent, P (`GitRepo.lineDiff`, which runs `git diff-tree -r -p`, and `git diff-index -p`
+  for a working tree, with zero context lines and fixed options), so a changed line is read whole
+  and an unchanged one, also in a renamed file, is not. With `--worktree`, R is the working tree
+  (the files of its index at their working-tree versions, untracked files left out) and P is K,
+  the newest commit of origin/main's first-parent chain that HEAD contains (as for the history,
+  above). Only koine is read, and of it only the Markdown documents (`*.md` outside `atlas/`,
+  `artifacts/`, `work/` and `.venv/`), not symbolic links.
+- Moved lines are not read: each line the diff deletes, in any file (one the gate does not read
+  too), pairs with at most one added line of exactly the same text; the added lines of the files
+  read are taken in order of their path (code-unit order) and line number, and those that find
+  no deleted line left are read. So a line moved within a file, to another file or in from a file
+  outside the gate is not judged, and of two copies of a line deleted once the first is not and
+  the second is.
+- Not judged: a commit without a parent; a commit whose committer date, as a day in
+  America/Los_Angeles, is before `BARE_REFS_FROM` (a constant of `extractor/gate.ts`, the day after
+  the gate's own merge), so extracting an older commit gives what it gave before, and the replay
+  and the golden samples are unchanged; with `--worktree` there is no such date, and the working
+  tree is judged whatever its dates. Records under `progress/history/` (archived ones too) whose
+  file name starts with a day before `BARE_REFS_FROM` are not read, in either case.
+- In a line, not read: the front matter, code blocks (fenced and indented) and block quotes at any
+  depth (`MdDoc.blockLines`), link destinations, reference definitions and URLs (masked as
+  `extractor/sources/docs.ts` `maskUrls` masks them for backlinks); link text is read. A
+  `#<number>` that `RE_PR_REPO` does not read and that lies all inside one inline code span
+  (`MdDoc.codeSpans`) is not reported (a quoted commit title, an immediate in assembly); a
+  reference `RE_PR_REPO` reads and `main@` are reported inside inline code too. A `#<number>`
+  after an ASCII letter, digit, `_`, `-`, `/`, `#` or `&` that `RE_PR_REPO` does not read is no
+  bare number (`PR#12`, `homelab#10`, `a/#1`, `&#8212;`), nor one followed by an ASCII letter,
+  digit or `_`.
+- Where it runs: `npm run sync` reads koine's `origin/main`, so it judges the last merge against
+  the main commit before it (the pusher's run fails on an error like on any other error
+  diagnostic); `npm run sync -- --ref casxi-build=<rev>` judges `<rev>` against its first parent;
+  `npm run sync -- --worktree <dir>` judges the working tree against K: what a pull request of the
+  branch would add to main, uncommitted changes included, before any date. The CI job reads, for a
+  pull request, the test merge commit GitHub makes (first parent main, so the pull request's whole
+  change) and, for a push to main, the commit pushed against the main commit before it.
+- `ci-extract --rev <rev>` judges only the change of `<rev>` against its first parent. Given a
+  branch head (`--rev "$(git rev-parse HEAD)"`), that is the last commit of the branch, not the
+  branch: to reproduce the CI job of a pull request, give it a merge commit whose first parent is
+  main and whose second is the branch head (for instance `git merge --no-ff` of the branch onto a
+  detached `origin/main` in a scratch worktree, committed and never pushed), or read the working
+  tree with `npm run sync -- --worktree ..`. Before `BARE_REFS_FROM` the commit is not judged,
+  while `--worktree` judges it.
+
 `npm run ci-extract` is the extractor check of the repository's CI (the job `extractor` of
 `.github/workflows/check.yml`, which gives the commit it was started for and a new directory under
 the runner's temporary directory). It reads koine at one commit of the checkout that holds this
@@ -969,8 +1029,9 @@ npm run -s parse -- --measure --cache <dir> --edit <path> --add <path> [--worktr
   memory (nothing is written): `{ files, markdown, tsv, cold: { ms, parsed }, warm: { ms, parsed } }`,
   where `parsed` counts the files parsed rather than read from the cache.
 - Exit status: 0 on success; 1 when `--worktree` is not the top of a git working tree or a commit
-  does not resolve; 2 on a usage error (an unknown option, `--out` inside the working tree, a
-  `--cache` that is not empty).
+  does not resolve; 2 on a usage error (an unknown option, `--out` inside the working tree or at a
+  path no file can be written at, with the reason: a component of the path that is a file, or
+  symbolic links that lead round in a loop; a `--cache` that is not empty), before anything is read.
 
 Code: `parse/file.ts` is the entry for one file, pure (`parseFile(path, content)`: no I/O), and the
 same through the blob cache (`parseFileCached`: `extractor/lib/cache.ts`, namespace `parse`, keyed
