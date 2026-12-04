@@ -41,6 +41,7 @@ npm run query -- entity <id-or-path>  # look up one entity in public/data/
 npm run slice -- <task-id>            # the context one task needs, from public/data/
 npm run replay -- --work <dir>        # how well slices cover what start records cite
 npm run replay -- --active krepi --work <dir>  # the must-read of krepi's active entries
+npm run -s parse -- --out <file>     # the parse layer's facts of this working tree (see Parse layer)
 npm run candidates -- four-kinds      # backfill values, from public/data/
 npm run contracts:golden              # rewrite the contract reader's golden samples (see below)
 npm run dev       # local site
@@ -903,6 +904,64 @@ npm run -s candidates -- four-kinds --json --data /path/to/scratch/data
   there is no bundle; 3 on any other failure (git, or an entity of the bundle without a field the
   command reads): nothing on standard output, and on standard error the exception's message on one
   line, then its stack trace.
+
+## Parse layer
+
+`parse/` gives the syntax facts of every file of a koine working tree, with the types in
+[shared/parse.ts](shared/parse.ts) (`ParsedWorkspace`, versioned by `PARSE_VERSION`). It reads
+Markdown through `extractor/lib/md.ts` (unified, remark-parse, remark-gfm and remark-math: GFM
+tables, autolinks and math), front matter through `extractor/lib/frontmatter.ts` (the `yaml`
+package, YAML 1.2 core schema) and anchors through `extractor/lib/slug.ts` (github-slugger, as
+GitHub gives them), the modules the extractor uses:
+
+- every file: `path`, `blob` (git's blob id of the content read), `bytes`, `tracked` (in the index)
+  and `kind`;
+- a `.md` file (`markdown`): `frontMatter` (the mapping, or the error and its line, and the YAML
+  features the metadata rules forbid), `headings` (depth, plain text, raw text, lines, anchor,
+  setext or not; headings in block quotes and list items included), `sections` (from the headings
+  of the top level), `tables` (header and rows, each cell as written and as plain text, lines,
+  enclosing section), `links` (inline, autolinks and resolved references: target, text, raw text,
+  line) and `listItems` (items of top-level lists and their sub-items);
+- a `.tsv` file at the top level or under `progress/data/` (`tsv`): `header` and `rows` (line and
+  fields); blank lines are not rows;
+- any other file (`other`), and every symbolic link (its content is its target): no more.
+
+Line numbers are those of the file as written. Raw strings are sliced from the file; plain strings
+are the rendered text (an escaped `\|` in a table cell is `|`, `<br>` a newline).
+
+The working tree's files are what `git ls-files` lists: the index (staged new files, and tracked
+files that a `.gitignore` matches, included) and the untracked files that no `.gitignore` of the
+tree ignores (`--exclude-per-directory=.gitignore`: `.git/info/exclude` and the user's global
+excludes are not read, so the list does not depend on the machine), that are regular files or
+symbolic links on disk. Deleted files are not listed. Content is read from the working tree. Git is
+only read (`ls-files`, `rev-parse`, `diff`, with `GIT_OPTIONAL_LOCKS=0`): nothing is written to the
+working tree, its index or the repository.
+
+```sh
+npm run -s parse -- [--worktree <dir>] [--out <file>] [<path>...]
+npm run -s parse -- --changed <from> <to> [--worktree <dir>]
+npm run -s parse -- --measure --cache <dir> --edit <path> --add <path> [--worktree <dir>]
+```
+
+- The working tree defaults to the one this `atlas/` is in. Paths select the files at or under
+  them. The output is one JSON object on standard output, or in the file `--out` names (not inside
+  the working tree).
+- `--changed <from> <to>`: the files whose content differs between two commits (`ChangedFiles`:
+  `added`, `modified`, `deleted`; a rename is a deletion and an addition).
+- `--measure`: the time of a cold run (the whole working tree with the empty cache `--cache`) and
+  of a warm run right after it, with a line appended to `--edit` and a new file at `--add` held in
+  memory (nothing is written): `{ files, markdown, tsv, cold: { ms, parsed }, warm: { ms, parsed } }`,
+  where `parsed` counts the files parsed rather than read from the cache.
+- Exit status: 0 on success; 1 when `--worktree` is not the top of a git working tree or a commit
+  does not resolve; 2 on a usage error (an unknown option, `--out` inside the working tree, a
+  `--cache` that is not empty).
+
+Code: `parse/file.ts` is the entry for one file, pure (`parseFile(path, content)`: no I/O), and the
+same through the blob cache (`parseFileCached`: `extractor/lib/cache.ts`, namespace `parse`, keyed
+by the blob, the version and the kind; `ATLAS_CACHE` moves or disables it); `parse/workspace.ts`
+lists and parses a working tree (`parseWorkspace`, which also takes content held in memory instead
+of the working tree's) and gives the changed files between two commits (`changedFiles`); the
+command is `parse/main.ts`. The samples of the tests are in `tests/fixtures/parse/`.
 
 ## Deployment
 
