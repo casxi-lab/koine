@@ -4,13 +4,13 @@
 - 范围、依赖、完成判据、阶段门与 [推进队列](../../plans/koine-0.3.md#推进队列) 见 [0.3 阶段计划](../../plans/koine-0.3.md)；项目总则、线数、TS 规则的读法与护栏见 [koine 交付计划](../../plans/koine.md)；0.4 及以后的版本与代码见 [目标全集](../../plans/koine-target-scope.md)；0.1、0.2 的状态与发现见 [0.1 阶段状态](koine-0.1.md)、[0.2 阶段状态](koine-0.2.md)。
 - 规则：状态值的含义见 [跟踪约定](../../docs/governance/tracking.md#工作状态与验证结果)，开工、停止与记录规则见 [任务边界与防扩张规则](../../docs/governance/task-scoping.md)。状态行第 4 列不超过 300 个字符，只写判据勾选、批次、阻塞与链接，不写队列位次（以推进队列为准），叙述放在历史记录。里程碑行的工作状态、验证结果与说明由任务行推出，“下一步”每项只写 Task ID、本批判据与剩余预算，写法见 [文档元数据](../../docs/governance/metadata.md#计划与状态页的表)。
 
-0.3 于 2026-12-03 实例化（[实例化记录](../history/koine/2026-12-03-0.3-instantiation.md)；负责人定设计小组、不写实例化 ADR，OD-D167）；同日经 [计划变更](../history/koine/2026-12-03-ledger-plan-change.md)（[ADR-0076](../../docs/decisions/0076-koine-ledger-task-board.md)）加台账与按项目切换，共 10 个里程碑、32 个任务；里程碑、任务、预算与链深见 [0.3 阶段计划](../../plans/koine-0.3.md)；任务尚未开工。
+0.3 于 2026-12-03 实例化（[实例化记录](../history/koine/2026-12-03-0.3-instantiation.md)；负责人定设计小组、不写实例化 ADR，OD-D167）；同日经 [计划变更](../history/koine/2026-12-03-ledger-plan-change.md)（[ADR-0076](../../docs/decisions/0076-koine-ledger-task-board.md)）加台账与按项目切换，共 10 个里程碑、32 个任务；里程碑、任务、预算与链深见 [0.3 阶段计划](../../plans/koine-0.3.md)。
 
 ## 里程碑
 
 | ID | 工作状态 | 验证结果 | 说明 |
 | --- | --- | --- | --- |
-| koine/0.3/G00 | PLANNED | NOT RUN | 规格、字段与台账（决策）；6 个任务 |
+| koine/0.3/G00 | IN PROGRESS | NOT RUN | 规格、字段与台账（决策）；6 个任务；T00 IN PROGRESS |
 | koine/0.3/G01 | PLANNED | NOT RUN | 组织级的 Actions 设置；1 个任务 |
 | koine/0.3/A00 | PLANNED | NOT RUN | 解析层与门；3 个任务 |
 | koine/0.3/A01 | PLANNED | NOT RUN | 单一解析器；4 个任务 |
@@ -25,7 +25,7 @@
 
 | ID | 工作状态 | 验证结果 | 说明 |
 | --- | --- | --- | --- |
-| koine/0.3/G00/T00 | PLANNED | NOT RUN | 未开工；承接 0.2 的 [DD-148、DD-149、DD-158、DD-159](koine-0.2.md#发现登记)；[计划变更](../history/koine/2026-12-03-ledger-plan-change.md)小改 |
+| koine/0.3/G00/T00 | IN PROGRESS | NOT RUN | [开工](../history/koine/2026-12-03-g00-t00-start.md)；承接 0.2 的 [DD-148、DD-149、DD-158、DD-159](koine-0.2.md#发现登记)；[计划变更](../history/koine/2026-12-03-ledger-plan-change.md)小改 |
 | koine/0.3/G00/T05 | PLANNED | NOT RUN | 未开工；承接 0.2 的 [DD-167](koine-0.2.md#发现登记) 与 0.3 的 [DD-183](#发现登记) 的规则一侧；[计划变更](../history/koine/2026-12-03-ledger-plan-change.md)新增 |
 | koine/0.3/G00/T01 | PLANNED | NOT RUN | 未开工；承接 0.2 的 [DD-166、DD-170、DD-172](koine-0.2.md#发现登记) 与 0.1 的 [DD-18](koine-0.1.md#发现登记)；[计划变更](../history/koine/2026-12-03-ledger-plan-change.md)改写 |
 | koine/0.3/G00/T02 | PLANNED | NOT RUN | 未开工；[计划变更](../history/koine/2026-12-03-ledger-plan-change.md)改写，0.2 的 DD-167 改由 `koine/0.3/G00/T05` 承接 |
@@ -62,7 +62,7 @@
 
 按 [推进队列](../../plans/koine-0.3.md#推进队列) 与任务边界规则 [读法表](../../docs/governance/task-scoping.md#读法表) koine 一列的 TS-17 一格投影，按线列出（0.3 期间数据线、台账线与 G/C 线三条）；P0 不是任务，不占活动位，台账线的第一项依赖未满足、不在活动位。
 
-1. `koine/0.3/G00/T00`（G/C 线，活动，未开工）：本批判据待开工记录；剩余预算 M，≤3 批，用 0。
+1. `koine/0.3/G00/T00`（G/C 线，活动，已开工）：批 1，D1；剩余预算 M，≤3 批，用 0。
 2. `koine/0.3/A04/T00`（数据线，活动，未开工）：本批判据待开工记录；剩余预算 L，≤8 个 `atlas/` 的 PR，用 0。
 
 ## 待负责人决定
