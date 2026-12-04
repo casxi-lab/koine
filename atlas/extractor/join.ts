@@ -361,6 +361,16 @@ export function versionPhase(opts: {
   return opts.instantiated ? 'planned' : 'future';
 }
 
+/**
+ * A koine task's line, which holds one active slot (TS-17, koine's reading): the 线 cell of its
+ * 推进队列 row (`Task.queueLine`; A1, A2 and G/C in koine 0.3), else, where the queue has no such
+ * cell, A for the A stream and G/C for the others (the two lines of 0.1 and 0.2). The lines of a
+ * stage are the values its queue names; their number is not fixed here.
+ */
+export function koineLine(t: Pick<Task, 'id' | 'queueLine'>): string {
+  return t.queueLine ?? (parseWorkId(t.id)?.stream === 'A' ? 'A' : 'G/C');
+}
+
 export interface SlotTask {
   id: EntityId;
   queue?: number;
@@ -1142,7 +1152,8 @@ export function join(input: JoinInput): JoinOutput {
   for (const v of versions) {
     const vt = tasks.filter(t => t.version === v.id && t.work !== 'CANCELLED');
     if (vt.length === 0 || frozen.has(v.id)) continue;
-    const byLine = v.project === 'koine' ? { line: (id: EntityId) => (parseWorkId(id)?.stream === 'A' ? 'A' : 'G/C') } : {};
+    const lineOf = new Map(vt.map(t => [t.id, koineLine(t)]));
+    const byLine = v.project === 'koine' ? { line: (id: EntityId) => lineOf.get(id) ?? koineLine({ id }) } : {};
     const computed = new Set(computeActiveSlots(vt, workOf, { reservedRunnable: runnableReserved, ...byLine }));
     for (const t of vt) {
       const n = nextOf.get(t.id);
