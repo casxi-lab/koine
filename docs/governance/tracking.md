@@ -60,7 +60,7 @@ System 状态归档保留冻结时的状态值，不再更新；其中 system/M0
 | 工作状态 | PLANNED / IN PROGRESS / BLOCKED / COMPLETE | 未开始 / 正在进行（Task 位于推进队列活动位；Milestone 指已有任务开工或结案、尚未全部完成） / 有具体依赖阻塞、负责人暂停或不在活动位（[TS-18](task-scoping.md#排序与记录)） / 达到任务行的全部完成判据 |
 | 验证结果 | NOT RUN / PASS / FAILED / QUALIFIED | 未运行 / 指定范围通过 / 失败 / 仅明确限定条件通过 |
 
-[进度总览](../../progress/README.md)中项目行的工作状态只取 PLANNED 或 IN PROGRESS，从该行第一个链接所指的当前阶段状态页推出：该页的状态行全为 PLANNED 时为 PLANNED，否则为 IN PROGRESS；`scripts/check_krepi_stages.py` 按这一句核对，atlas 的抽取器在第三个值与第一个链接两处的对齐见 [koine 0.1 状态页](../../progress/projects/koine-0.1.md#发现登记)的 DD-65。
+[进度总览](../../progress/README.md)中项目行的工作状态只取 PLANNED 或 IN PROGRESS，从该行第一个链接所指的当前阶段状态页推出：该页的状态行（[文档元数据](metadata.md#t08-状态页里程碑的状态行) 的 T08、T09 两类：`## 里程碑`、`## 任务` 两节与里程碑页页首那张表中，表头恰为 `ID|工作状态|验证结果|说明` 的表的行）全为 PLANNED 时为 PLANNED，没有状态行的页同样为 PLANNED，否则为 IN PROGRESS；阶段状态页指有同名阶段计划 `plans/<项目>-<x.y>.md` 的 `progress/projects/<项目>-<x.y>.md`（DD-141 由 OD-D90 定的两处读法；DD-148 由 OD-D185 第 13 题定的认法，[ADR-0078](../decisions/0078-koine-table-spec.md)）；`scripts/check_krepi_stages.py` 按这一句核对，atlas 的抽取器在第三个值与第一个链接两处的对齐见 [koine 0.1 状态页](../../progress/projects/koine-0.1.md#发现登记)的 DD-65。
 
 状态列只放单个标准值，限定范围单列说明。CAS 性能有限实验完成但未通过采用条件时，Task 可以是 COMPLETE / FAILED；这表示实验已结束，不表示候选获准。历史失败不得为满足表格约束改成 PASS。功能交付 COMPLETE 仍需在其声明范围内通过；版本发布、性能采用和设备资格分别记录。QUALIFIED 必须列出通过条件和未覆盖项。聚合的 QUALIFIED 可表示已验部分与未验部分并存，不能用来掩盖必须修复的失败。
 
