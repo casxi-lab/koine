@@ -1,0 +1,94 @@
+scope	subject	setting	value	adr0075	compare	source	note
+org	casxi-lab	plan	enterprise	-	新读	/orgs/casxi-lab	组织的计划；GHEC（KD-49）
+org	casxi-lab	enabled_repositories	all	all	同	/orgs/casxi-lab/actions/permissions	-
+org	casxi-lab	allowed_actions	all	all	同	/orgs/casxi-lab/actions/permissions	-
+org	casxi-lab	sha_pinning_required	false	false	同	/orgs/casxi-lab/actions/permissions	-
+org	casxi-lab	selected-actions	-	-	新读	/orgs/casxi-lab/actions/permissions/selected-actions	409：组织允许全部 action，没有允许清单
+org	casxi-lab	self-hosted-runners.enabled_repositories	none	none	同	/orgs/casxi-lab/actions/permissions/self-hosted-runners	只管仓库级自托管 runner，不管组织级与企业继承的 runner 组（DD-181）
+org	casxi-lab	runners.total_count	0	0	同	/orgs/casxi-lab/actions/runners	组织级自托管 runner
+org	casxi-lab	runner-groups.total_count	2	2	同	/orgs/casxi-lab/actions/runner-groups	-
+runner-group	1 Default	visibility	all	all	同	/orgs/casxi-lab/actions/runner-groups	-
+runner-group	1 Default	allows_public_repositories	false	false	同	/orgs/casxi-lab/actions/runner-groups	-
+runner-group	1 Default	inherited	false	false	同	/orgs/casxi-lab/actions/runner-groups	-
+runner-group	1 Default	default	true	true	同	/orgs/casxi-lab/actions/runner-groups	-
+runner-group	1 Default	restricted_to_workflows	false	false	同	/orgs/casxi-lab/actions/runner-groups	-
+runner-group	1 Default	repositories.total_count	0	-	新读	/orgs/casxi-lab/actions/runner-groups/1/repositories	visibility 为 all：组内的 runner 对组织的全部私有仓库开放（allows_public_repositories 为 false），列表端点只列 selected 组的仓库
+runner-group	1 Default	runners.total_count	0	-	新读	/orgs/casxi-lab/actions/runner-groups/1/runners	-
+runner-group	3 Default	visibility	selected	selected	同	/orgs/casxi-lab/actions/runner-groups	-
+runner-group	3 Default	allows_public_repositories	false	false	同	/orgs/casxi-lab/actions/runner-groups	-
+runner-group	3 Default	inherited	true	true	同	/orgs/casxi-lab/actions/runner-groups	-
+runner-group	3 Default	default	true	true	同	/orgs/casxi-lab/actions/runner-groups	-
+runner-group	3 Default	restricted_to_workflows	false	false	同	/orgs/casxi-lab/actions/runner-groups	-
+runner-group	3 Default	repositories.total_count	0	-	新读	/orgs/casxi-lab/actions/runner-groups/3/repositories	visibility 为 selected：只对所列仓库开放
+runner-group	3 Default	runners.total_count	0	-	新读	/orgs/casxi-lab/actions/runner-groups/3/runners	-
+repo	koine	visibility	private	-	新读	/orgs/casxi-lab/repos	-
+repo	koine	default_branch	main@6d430013eee364473a6f19c4531fa887fe4069c4	-	新读	/repos/casxi-lab/koine/commits/main	-
+repo	koine	enabled	true	true	同	/repos/casxi-lab/koine/actions/permissions	-
+repo	koine	allowed_actions	selected	selected	同	/repos/casxi-lab/koine/actions/permissions	-
+repo	koine	sha_pinning_required	true	true	同	/repos/casxi-lab/koine/actions/permissions	-
+repo	koine	selected-actions.github_owned_allowed	false	-	新读	/repos/casxi-lab/koine/actions/permissions/selected-actions	-
+repo	koine	selected-actions.verified_allowed	false	-	新读	/repos/casxi-lab/koine/actions/permissions/selected-actions	-
+repo	koine	selected-actions.patterns_allowed	actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1;actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803;actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1;actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0;docker/build-push-action@53b7df96c91f9c12dcc8a07bcb9ccacbed38856a;docker/login-action@dbcb813823bdd20940b903addbd779551569679f;docker/setup-buildx-action@37fe631027851001ddb9b187196cc803df7f5f0e;google-github-actions/auth@7c6bc770dae815cd3e89ee6cdf493a5fab2cc093	-	新读	/repos/casxi-lab/koine/actions/permissions/selected-actions	8 项
+repo	koine	runners.total_count	0	-	新读	/repos/casxi-lab/koine/actions/runners	仓库级自托管 runner；仓库级没有 runner 组与自托管 runner 策略，由组织的两项管
+repo	krepi	visibility	public	-	新读	/orgs/casxi-lab/repos	-
+repo	krepi	default_branch	main@77b13603fd7eb9015bda4a6bc53ea2f34812a096	-	新读	/repos/casxi-lab/krepi/commits/main	-
+repo	krepi	enabled	true	true	同	/repos/casxi-lab/krepi/actions/permissions	-
+repo	krepi	allowed_actions	selected	selected	同	/repos/casxi-lab/krepi/actions/permissions	-
+repo	krepi	sha_pinning_required	true	true	同	/repos/casxi-lab/krepi/actions/permissions	-
+repo	krepi	selected-actions.github_owned_allowed	true	-	新读	/repos/casxi-lab/krepi/actions/permissions/selected-actions	-
+repo	krepi	selected-actions.verified_allowed	false	-	新读	/repos/casxi-lab/krepi/actions/permissions/selected-actions	-
+repo	krepi	selected-actions.patterns_allowed	-	-	新读	/repos/casxi-lab/krepi/actions/permissions/selected-actions	0 项
+repo	krepi	runners.total_count	0	-	新读	/repos/casxi-lab/krepi/actions/runners	仓库级自托管 runner；仓库级没有 runner 组与自托管 runner 策略，由组织的两项管
+repo	kalyx	visibility	public	-	新读	/orgs/casxi-lab/repos	-
+repo	kalyx	default_branch	main@ef55802b974110270128d522ae797d9601313e59	-	新读	/repos/casxi-lab/kalyx/commits/main	-
+repo	kalyx	enabled	true	true	同	/repos/casxi-lab/kalyx/actions/permissions	-
+repo	kalyx	allowed_actions	selected	selected	同	/repos/casxi-lab/kalyx/actions/permissions	-
+repo	kalyx	sha_pinning_required	true	true	同	/repos/casxi-lab/kalyx/actions/permissions	-
+repo	kalyx	selected-actions.github_owned_allowed	true	-	新读	/repos/casxi-lab/kalyx/actions/permissions/selected-actions	-
+repo	kalyx	selected-actions.verified_allowed	false	-	新读	/repos/casxi-lab/kalyx/actions/permissions/selected-actions	-
+repo	kalyx	selected-actions.patterns_allowed	-	-	新读	/repos/casxi-lab/kalyx/actions/permissions/selected-actions	0 项
+repo	kalyx	runners.total_count	0	-	新读	/repos/casxi-lab/kalyx/actions/runners	仓库级自托管 runner；仓库级没有 runner 组与自托管 runner 策略，由组织的两项管
+repo	kosmo	visibility	public	-	新读	/orgs/casxi-lab/repos	-
+repo	kosmo	default_branch	main@06b932276002bb8fa6aef05f57cf9c1b555dfdb5	-	新读	/repos/casxi-lab/kosmo/commits/main	-
+repo	kosmo	enabled	true	true	同	/repos/casxi-lab/kosmo/actions/permissions	-
+repo	kosmo	allowed_actions	selected	selected	同	/repos/casxi-lab/kosmo/actions/permissions	-
+repo	kosmo	sha_pinning_required	true	true	同	/repos/casxi-lab/kosmo/actions/permissions	-
+repo	kosmo	selected-actions.github_owned_allowed	true	-	新读	/repos/casxi-lab/kosmo/actions/permissions/selected-actions	-
+repo	kosmo	selected-actions.verified_allowed	false	-	新读	/repos/casxi-lab/kosmo/actions/permissions/selected-actions	-
+repo	kosmo	selected-actions.patterns_allowed	-	-	新读	/repos/casxi-lab/kosmo/actions/permissions/selected-actions	0 项
+repo	kosmo	runners.total_count	0	-	新读	/repos/casxi-lab/kosmo/actions/runners	仓库级自托管 runner；仓库级没有 runner 组与自托管 runner 策略，由组织的两项管
+repo	kyto	visibility	public	-	新读	/orgs/casxi-lab/repos	-
+repo	kyto	default_branch	main@855423c0d39dfb8a862ce06feab9ffea78258741	main@855423c0d39dfb8a862ce06feab9ffea78258741	同	/repos/casxi-lab/kyto/commits/main	-
+repo	kyto	enabled	true	true	同	/repos/casxi-lab/kyto/actions/permissions	-
+repo	kyto	allowed_actions	all	all	同	/repos/casxi-lab/kyto/actions/permissions	-
+repo	kyto	sha_pinning_required	false	false	同	/repos/casxi-lab/kyto/actions/permissions	-
+repo	kyto	selected-actions	-	-	新读	/repos/casxi-lab/kyto/actions/permissions/selected-actions	409：仓库允许全部 action，没有允许清单
+repo	kyto	runners.total_count	0	-	新读	/repos/casxi-lab/kyto/actions/runners	仓库级自托管 runner；仓库级没有 runner 组与自托管 runner 策略，由组织的两项管
+repo	kamp	visibility	private	-	新读	/orgs/casxi-lab/repos	-
+repo	kamp	default_branch	main@87dc2ade19406ac850c7731761227249a067b9aa	main@a613a89d14bc7ca53f91513626a0ffb46edbde82	不同	/repos/casxi-lab/kamp/commits/main	默认分支已前进；check.yml 的两处 uses 与 ADR-0075 的读数相同（行 22、38，同一 SHA）
+repo	kamp	enabled	true	true	同	/repos/casxi-lab/kamp/actions/permissions	-
+repo	kamp	allowed_actions	all	all	同	/repos/casxi-lab/kamp/actions/permissions	-
+repo	kamp	sha_pinning_required	false	false	同	/repos/casxi-lab/kamp/actions/permissions	-
+repo	kamp	selected-actions	-	-	新读	/repos/casxi-lab/kamp/actions/permissions/selected-actions	409：仓库允许全部 action，没有允许清单
+repo	kamp	runners.total_count	0	-	新读	/repos/casxi-lab/kamp/actions/runners	仓库级自托管 runner；仓库级没有 runner 组与自托管 runner 策略，由组织的两项管
+repo	krino	visibility	private	-	新读	/orgs/casxi-lab/repos	-
+repo	krino	default_branch	main@cfb0019bc049d6b02f784490774f72122b2e000d	main@91e00a4038c5c8cd9cd0f8b1ca014d12303025da	不同	/repos/casxi-lab/krino/commits/main	默认分支已前进；check.yml 的两处 uses 与 ADR-0075 的读数相同（行 22、38，同一 SHA）
+repo	krino	enabled	true	true	同	/repos/casxi-lab/krino/actions/permissions	-
+repo	krino	allowed_actions	all	all	同	/repos/casxi-lab/krino/actions/permissions	-
+repo	krino	sha_pinning_required	false	false	同	/repos/casxi-lab/krino/actions/permissions	-
+repo	krino	selected-actions	-	-	新读	/repos/casxi-lab/krino/actions/permissions/selected-actions	409：仓库允许全部 action，没有允许清单
+repo	krino	runners.total_count	0	-	新读	/repos/casxi-lab/krino/actions/runners	仓库级自托管 runner；仓库级没有 runner 组与自托管 runner 策略，由组织的两项管
+repo	kyklo	visibility	private	-	新读	/orgs/casxi-lab/repos	-
+repo	kyklo	default_branch	main@7c134e1a5179b3bef3ee70123915280f502f1f07	main@c4e1e654ad35390c298875fd0c056129d77717d1	不同	/repos/casxi-lab/kyklo/commits/main	默认分支已前进；check.yml 的两处 uses 与 ADR-0075 的读数相同（行 22、38，同一 SHA）
+repo	kyklo	enabled	true	true	同	/repos/casxi-lab/kyklo/actions/permissions	-
+repo	kyklo	allowed_actions	all	all	同	/repos/casxi-lab/kyklo/actions/permissions	-
+repo	kyklo	sha_pinning_required	false	false	同	/repos/casxi-lab/kyklo/actions/permissions	-
+repo	kyklo	selected-actions	-	-	新读	/repos/casxi-lab/kyklo/actions/permissions/selected-actions	409：仓库允许全部 action，没有允许清单
+repo	kyklo	runners.total_count	0	-	新读	/repos/casxi-lab/kyklo/actions/runners	仓库级自托管 runner；仓库级没有 runner 组与自托管 runner 策略，由组织的两项管
+repo	ktema	visibility	private	-	新读	/orgs/casxi-lab/repos	-
+repo	ktema	default_branch	main@0ddbae63fd62f1db130ba46bbb545dc5b33917e3	-	新读	/repos/casxi-lab/ktema/commits/main	-
+repo	ktema	enabled	false	false	同	/repos/casxi-lab/ktema/actions/permissions	-
+repo	ktema	allowed_actions	-	-	同	/repos/casxi-lab/ktema/actions/permissions	Actions 未启用，API 不返回此键
+repo	ktema	sha_pinning_required	false	false	同	/repos/casxi-lab/ktema/actions/permissions	-
+repo	ktema	selected-actions	-	-	新读	/repos/casxi-lab/ktema/actions/permissions/selected-actions	409：Actions 未启用
+repo	ktema	runners.total_count	0	-	新读	/repos/casxi-lab/ktema/actions/runners	仓库级自托管 runner；仓库级没有 runner 组与自托管 runner 策略，由组织的两项管

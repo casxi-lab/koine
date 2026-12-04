@@ -1,0 +1,30 @@
+repo	workflow	state	default_branch	uses	note
+koine	.github/workflows/atlas-image.yml	active	是	6	-
+koine	.github/workflows/check.yml	active	是	6	-
+krepi	.github/workflows/cache.yml	active	是	5	-
+krepi	.github/workflows/check.yml	active	是	23	-
+krepi	.github/workflows/formal-calibration.yml	active	是	12	-
+krepi	.github/workflows/formal-canary.yml	active	是	6	-
+krepi	.github/workflows/formal-image-build.yml	active	是	2	-
+krepi	.github/workflows/formal-image-publish.yml	active	是	2	-
+krepi	.github/workflows/formal-measure.yml	active	是	4	-
+krepi	.github/workflows/formal.yml	active	是	25	-
+krepi	.github/workflows/full.yml	active	是	14	-
+krepi	.github/workflows/nightly.yml	active	是	13	-
+krepi	.github/workflows/release.yml	active	是	6	-
+krepi	.github/workflows/run-record.yml	active	是	2	-
+krepi	.github/workflows/usage.yml	active	是	2	-
+krepi	.github/workflows/weekly.yml	active	是	9	-
+krepi	dynamic/github-code-scanning/codeql	active	-	-	GitHub 管理的动态 workflow（CodeQL 默认设置），不在仓库中
+kalyx	.github/workflows/check.yml	active	是	2	-
+kalyx	.github/workflows/formal.yml	active	是	2	-
+kalyx	dynamic/github-code-scanning/codeql	active	-	-	GitHub 管理的动态 workflow（CodeQL 默认设置），不在仓库中
+kosmo	.github/workflows/advisories.yml	active	是	1	-
+kosmo	.github/workflows/check.yml	active	是	2	-
+kosmo	dynamic/github-code-scanning/codeql	active	-	-	GitHub 管理的动态 workflow（CodeQL 默认设置），不在仓库中
+kyto	.github/workflows/cad-tools-trial.yml	active	否	-	开工时默认分支与其余各分支上都没有这个文件；登记于 2026-11-15
+kyto	.github/workflows/check.yml	active	是	2	-
+kyto	dynamic/github-code-scanning/codeql	active	-	-	GitHub 管理的动态 workflow（CodeQL 默认设置），不在仓库中
+kamp	.github/workflows/check.yml	active	是	2	-
+krino	.github/workflows/check.yml	active	是	2	-
+kyklo	.github/workflows/check.yml	active	是	2	-
