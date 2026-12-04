@@ -1,0 +1,21 @@
+id	criterion	kind	test	place	check
+T01	D1	property	multimodular_gcd_matches_euclid_gcd_on_rationals	`tests/rational_algebra.rs`	1,000 组固定种子：多模 GCD（O02）与 `PolynomialRing::<Rationals>::gcd` 一致，包含零、常数、公因子与含分数输入
+T02	D1	property	extended_gcd_satisfies_bezout_identity_and_degree_bound	`tests/rational_algebra.rs`	固定种子与边界例：扩展 GCD（O03）满足 $sa + tb = g$、$g$ 首一、余因子次数满足 `POL-R12`
+T03	D1	property	subresultant_resultant_matches_sylvester_determinant	`tests/rational_algebra.rs`	小例对照：子结式结式（O04）与独立 Sylvester 行列式一致，覆盖零、常数与换序符号 $(-1)^{mn}$
+T04	D1	positive	discriminant_and_compose_examples_match_expected	`tests/rational_algebra.rs`	判别式（O05：零、常数、一次、二次、三次、重根）与复合（O06：同变量、异变量及求值同态校验）各 ≥1 例
+T05	D1	property	yun_squarefree_factors_are_coprime_and_recompose	`tests/rational_algebra.rs`	1,000 组固定种子：Yun 无平方分解（O07）各分量首一且两两互素（GCD 为 1）、按重数乘积加首项系数回到原式
+T06	D1	positive	adr_0026_primitive_display_stays_in_display_layer	`tests/rational_algebra.rs`	ADR-0026 复核条件（≥1 例）：`squarefree` 显示保持分解因式与首项系数外提（如 `108*(x + 1/2)^2*(x - 2/3)^3`）或 gcd 形式本原形只在显示层处理，不改 `Term` 规范形
+T07	D2	positive	deterministic_prime_sequence_handles_unlucky_primes_within_bound	`tests/rational_algebra.rs`	冻结的 10 个用例 P01–P10 全部在契约素数上限内给出经试除核验的结果
+T08	D2	negative	gcd_prime_bound_exceeded_stops_without_random_or_rat_recon	`src/polynomial/` 或 `src/algebra/` 单元测试	素数个数超出契约/测试上界时返回 `ResourceLimit`（或停止条件触发），不回退到随机素数或有理重建
+T09	D3	positive	advanced_algebra_fixture_matches_resultant_discriminant_and_gcdex	`tests/rational_algebra.rs`	搬运的 `tests/fixtures/advanced_algebra.tsv`（99 行）逐行核对 `resultant`、`discriminant`、`gcd` 与 `extended_gcd`（Bézout 等式）
+T10	D4	cr	gcd_calls_integers_crt_rational_reduction_and_shared_gcd	`src/` 单元测试与 `tests/rational_algebra.rs`	CR：经公开入口调用 `gcd`，核对经过 `Integers` 精确除法（本原部分）、`number::crt`、`RationalReduction`（$\mathbb{Q} \to \mathbb F_p$）与 $K[x]$ 共享 `gcd`（办法 (a) 类型见证 + (b)/(c) 计次，遵守 `subset` 的 `#[cfg(test)]` 仅模块级规则）；组件表四者写为 `ℚ` 上多项式 GCD，“Fast arithmetic”行照 D4 改写
+T11	D5	positive	command_entry_positive_examples_for_all_seven_operations	`tests/command.rs`	经 `execute` 调用七个命令 `divrem`、`gcd`、`gcdex`、`resultant`、`discriminant`、`compose`、`squarefree` 各 ≥1 个正例
+T12	D5	negative	command_entry_negative_examples_for_all_seven_operations	`tests/command.rs`	经 `execute` 调用七个命令各 ≥1 个负例（缺角色、零除数、异变量符号、非多项式、非法变量名等）
+T13	D5	slice	univariate_polynomials_slice_replays_without_pending	`tests/slices.rs`	启用 `univariate_polynomials` 切片（`cli_cases.tsv` 16 行，其中 13 行比对、3 行 `usage`，`library.tsv` 0 行、`root_calls.tsv` 0 行），待启用切片数减 1
+T14	D5	display	new_value_kinds_display_deterministically_and_charge_output_bytes	`tests/command.rs`	P0 显示测试：三种新值种类（`divrem`、`gcdex`、`squarefree`）两次运行与不同构造次序输出字节相同，按输出字节计费，超 `max_output_bytes` 得 `ResourceLimit` 且无部分输出
+T15	D5	roundtrip	new_value_kinds_display_grammar_parses_back	`tests/command.rs`	三种新值种类的显示文法解析/读回测试（无输入写法，由显示文法读回并结构相等）
+T16	D5	check	value_kinds_table_and_public_enums_check_passes	`src/command/tests.rs`、`tests/root_names.rs`	`docs/semantics.md` 值种类表、`api/public-enums.txt` 与操作名索引检查通过，新 `Answer` 变体 `#[non_exhaustive]` 不变
+T17	D6	rb	representative_rational_algebra_inputs_succeed_at_exact_limits_and_fail_one_below	`tests/rational_algebra.rs`	RB：代表输入 B01–B09 在工作量与存储恰为所需时通过、少 1 时得 `ResourceLimit` 并核对 `LimitId`；含中间系数超 `max_integer_bits` 预检失败；失败后输入与 `Context::retained()` 不变、不写半行
+T18	D6	rb	cancellation_at_every_charge_point_of_rational_algebra_commands	`tests/rational_algebra.rs`	RB：代表输入 B01–B09 第 1 至第 $K$ 次计费处各注入一次取消得 `Cancelled`，取消后输入与 `Context::retained()` 不变
+T19	D6	rb	seeded_random_rational_algebra_requests_never_panic	`tests/random_requests.rs`、`tests/rational_algebra.rs`	RB：1,000 组固定种子随机请求覆盖七个命令经 `execute` 不 panic（无递归实现，不需 2 MiB 栈专项或另有迭代验证）
+T20	CD-56	negative	gcd_monic_growth_checks_result_storage_and_pins_work	`tests/polynomials.rs`、`tests/rational_algebra.rs`	CD-56：`PolynomialRing::gcd` 与 `gcd` 命令在首一结果大于操作数时查结果存储（杀 `GCD4`），并钉一例多轮 Euclid `PolynomialRing::gcd` 工作量（杀 `GCD2`）
