@@ -4,7 +4,7 @@
 // site's renderer may use the rendering packages, and takes its syntax from parse/syntax.ts.
 
 import { readdirSync, readFileSync } from 'node:fs';
-import { join, relative } from 'node:path';
+import { join, posix, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 
@@ -48,11 +48,16 @@ function packageOf(spec: string): string | undefined {
 }
 
 const importers = new Map<string, string[]>();
+/** The modules that moved into parse/: their old paths only re-export them, for earlier records. */
+const OLD_PATHS = new Set(['extractor/lib/md', 'extractor/lib/frontmatter', 'extractor/lib/slug']);
+const oldPaths: string[] = [];
 for (const file of sourceFiles(ATLAS)) {
   const rel = relative(ATLAS, file).split('\\').join('/');
   for (const spec of importsOf(readFileSync(file, 'utf8'))) {
     const pkg = packageOf(spec);
     if (pkg) importers.set(pkg, [...(importers.get(pkg) ?? []), rel]);
+    const target = spec.startsWith('.') ? posix.join(posix.dirname(rel), spec).replace(/\.ts$/, '') : '';
+    if (OLD_PATHS.has(target)) oldPaths.push(`${rel} imports ${spec}`);
   }
 }
 
@@ -80,6 +85,10 @@ describe('the one syntax layer', () => {
   it('has only parse/ modules import the Markdown and YAML parse packages', () => {
     const outside = PARSE_PACKAGES.flatMap(p => (importers.get(p) ?? []).filter(f => !f.startsWith('parse/')).map(f => `${f} imports ${p}`));
     expect(outside).toEqual([]);
+  });
+
+  it('has code import the parse layer, not the old paths that re-export it', () => {
+    expect(oldPaths).toEqual([]);
   });
 
   it('has the rendering packages only in the site renderer', () => {

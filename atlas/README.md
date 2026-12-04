@@ -915,7 +915,9 @@ of `syntax.ts` (GFM tables, autolinks and math), `text.ts` gives the plain text 
 GitHub's anchors (github-slugger). The extractor, the slice, replay and candidates commands and the
 scripts read through them; the site's renderer (`src/components/markdown/`) renders with
 react-markdown and rehype-katex, with the syntax of `syntax.ts` and the anchors of `text.ts` and
-`slug.ts`. `parse/` also gives the syntax facts of every file of a koine working tree, with the
+`slug.ts`. `extractor/lib/md.ts`, `frontmatter.ts` and `slug.ts`, where these modules were, only
+re-export them, so that the paths earlier records name stay valid; code imports `parse/` (the same
+test checks it). `parse/` also gives the syntax facts of every file of a koine working tree, with the
 types in [shared/parse.ts](shared/parse.ts) (`ParsedWorkspace`, versioned by `PARSE_VERSION`):
 
 - every file: `path`, `blob` (git's blob id of the content read), `bytes`, `tracked` (in the index)

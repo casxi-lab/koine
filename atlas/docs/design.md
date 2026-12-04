@@ -51,6 +51,7 @@ extractor/
   main.ts              orchestration: read → parse → join → write bundle (lead/integrator)
   lib/git.ts           git access: refs, first-parent commits, changed files, cat-file batch reader,
                        a working tree's tracked files
+  lib/md.ts, lib/frontmatter.ts, lib/slug.ts  re-export parse/ (paths named by earlier records)
   lib/history.ts       the first-parent history every reader replays (a working tree's branch that
                        merged main in: main up to K, then the branch; status pages merged by line)
   lib/ids.ts           ID regexes, ranges, normalisation, mention scanning (ASCII look-arounds)
