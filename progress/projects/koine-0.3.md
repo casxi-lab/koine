@@ -52,7 +52,7 @@
 | koine/0.3/C00/T02 | PLANNED | NOT RUN | 未开工；承接 0.2 的 [DD-168](koine-0.2.md#发现登记) 中 kyto 的提案头；[计划变更](../history/koine/2026-12-03-ledger-plan-change.md)改写，[计划变更](../history/koine/2026-12-03-c00-t02-t04-plan-change.md)加 1 批 |
 | koine/0.3/C00/T03 | PLANNED | NOT RUN | 未开工；承接 0.2 的 [DD-168](koine-0.2.md#发现登记) 中 kosmo 的提案头；[计划变更](../history/koine/2026-12-03-ledger-plan-change.md)改写 |
 | koine/0.3/C00/T04 | PLANNED | NOT RUN | 未开工；承接 0.2 的 [DD-168](koine-0.2.md#发现登记) 中 krepi 的提案头；[计划变更](../history/koine/2026-12-03-ledger-plan-change.md)改写，[计划变更](../history/koine/2026-12-03-c00-t02-t04-plan-change.md)加 1 批、并入跨项目条目表 |
-| koine/0.3/C00/T05 | IN PROGRESS | NOT RUN | [开工](../history/koine/2026-12-04-c00-t05-start.md)；[计划变更](../history/koine/2026-12-04-c00-t05-plan-change.md)新增 |
+| koine/0.3/C00/T05 | IN PROGRESS | NOT RUN | [开工](../history/koine/2026-12-04-c00-t05-start.md)；[计划变更](../history/koine/2026-12-04-c00-t05-plan-change.md)新增，[计划变更](../history/koine/2026-12-04-c00-t05-d5-plan-change.md)改 D5 |
 | koine/0.3/C01/T00 | PLANNED | NOT RUN | 未开工；[计划变更](../history/koine/2026-12-03-ledger-plan-change.md)新增，[计划变更](../history/koine/2026-12-04-c00-t05-plan-change.md)加依赖 `koine/0.3/C00/T05` |
 | koine/0.3/C01/T01 | PLANNED | NOT RUN | 未开工；[计划变更](../history/koine/2026-12-03-ledger-plan-change.md)新增 |
 | koine/0.3/C01/T02 | PLANNED | NOT RUN | 未开工；[计划变更](../history/koine/2026-12-03-ledger-plan-change.md)新增 |
@@ -135,6 +135,7 @@
 | OD-D213 | 2026-12-04 | `koine/0.3/G00/T02` 批 2 复核一轮、核对两轮之后以问题工具问一题，选推荐项：批准 ADR-0079，含起草时自定、没有单独问的 8 处设计定（N 登在状态页“活动位数”一节；“下一步”多出的 2 项；项目会话的职责清单，续作文件不强制改名；角色在交付计划写一句、不设表；前提表的四列；项目表各列的取值；过渡期；kyto 的观察项改读、不废止），以及 koine#873 所改 0.3 阶段门第 4、13 项；合并前告知 krepi、kalyx、kyto（kosmo 会话不在线，告知存档），CI 通过后由协调会话合并（另两项为“批准，但否决其中几处”“先开 PR 给我看”）；koine#873 据此合并 | [`koine/0.3/A00/T00` 计划变更记录](../history/koine/2026-12-04-a00-t00-plan-change.md#负责人的决定随本记录登记)、[ADR-0079](../../docs/decisions/0079-koine-plan-page-columns.md)、[`koine/0.3/G00/T02` 关闭记录](../history/koine/2026-12-04-g00-t02-close.md) |
 | OD-D217 | 2026-12-04 | `koine/0.3/C00/T05` 开工记录复核期间，kosmo 项目会话指出有负责人回答只记在交接说明与续作文件中之后，以问题工具问一题，选推荐项“只在没有别的原文时转”：这次作答在工件目录里只有续作文件或交接说明一处记载的才转，note 标“原文为续作文件或交接说明中的记载”，五个项目一律，kalyx 的 OD-C02、OD-C03、OD-C06–OD-C15 重新找一遍；会话记录仍不读（OD-D212）（另两项为“不转，只转回答文档”“只转 kosmo 指出的这几处”） | [`koine/0.3/C00/T05` 开工记录](../history/koine/2026-12-04-c00-t05-start.md#负责人的决定) |
 | OD-D223 | 2026-12-04 | `koine/0.3/C00/T05` 开工记录第 4 轮，写作者指出 koine-01 下 5 次提问工具作答的原文在 `owner-questions*.json` 中（按任务行的文件名判据不在 D1），续作文件另有记载，照 OD-D217 字面两头都不转之后，以问题工具问一题，选推荐项“从续作文件的记载转，并逐份查 27 份”：不改计划，这几次作答照续作文件的记载计入，`note` 写 JSON 原文的路径与 SHA-256；逐份看四个目录的 `owner-questions*.json`，有所选而 D1 中哪里都没转的同样从记载转，连记载也没有的登一条发现（另两项为“把含所选的 owner-questions*.json 纳入 D1”“不转，登记发现”） | [`koine/0.3/C00/T05` 开工记录](../history/koine/2026-12-04-c00-t05-start.md#负责人的决定) |
+| OD-D224 | 2026-12-04 | `koine/0.3/C00/T05` 开工记录第 5 轮，写作者指出任务行 D5 写“关闭时照 D1 的清单重算各原文件的 SHA-256，全部相同”，而有的原文开工后还在追加（kyto 主文件第 145 批）或整段改写（kosmo 续作文件）之后，以问题工具问一题，选推荐项“计划变更：D5 改读开工快照”：D5 改为复算各原文开工快照的 SHA-256，全部与清单相同；只往后追加的原文另核现文件开头与快照逐字节相同；仍在改写的续作文件只复算快照；计划变更记录随开工 PR 提交，本题回答即批准（另两项为“不改计划，把快照读法写进开工记录”“照字面，不符就停”） | [计划变更记录](../history/koine/2026-12-04-c00-t05-d5-plan-change.md)、[`koine/0.3/C00/T05` 开工记录](../history/koine/2026-12-04-c00-t05-start.md#负责人的决定) |
 
 ## 发现登记
 
