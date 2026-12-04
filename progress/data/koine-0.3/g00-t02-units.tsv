@@ -1,0 +1,25 @@
+unit	project	class	pages	section	note
+U01	krepi	推进队列	plans/krepi-0.1.md	## 推进队列	表头 位次|Task ID|目标；没有 P 行
+U02	kalyx	推进队列	plans/kalyx-0.2.md	## 推进队列	表头 位次|Task ID|目标；P 行 1
+U03	kosmo	推进队列	plans/kosmo-0.1.md	## 推进队列	表头 位次|Task ID|检查点|目标；P 行 2
+U04	kyto	推进队列	plans/kyto-0.1.md	## 推进队列	表头 位次|Task ID|目标；P 行 2
+U05	koine	推进队列	plans/koine-0.3.md	## 推进队列	表头 位次|Task ID|线|目标；P 行 1
+U06	krepi	前提	plans/krepi-0.1.md;plans/krepi-0.1-f00.md;plans/krepi-0.1-f01.md;plans/krepi-0.1-f02.md;plans/krepi-0.1-f03.md;plans/krepi-0.1-f04.md;plans/krepi-0.1-f05.md;plans/krepi-0.1-f06.md;plans/krepi-0.1-v00.md;plans/krepi-0.1-v01.md;plans/krepi-0.1-v02.md;plans/krepi-0.1-v03.md;plans/krepi-0.1-v04.md;plans/krepi-0.1-v05.md;plans/krepi-0.1-v06.md;plans/krepi-0.1-v07.md;plans/krepi-0.1-v08.md;plans/krepi-0.1-v09.md;plans/krepi-0.1-v10.md;plans/krepi-0.1-v11.md	全页：依赖、组织原则与任务行（判据、验收依赖、不含）中跨项目前提的写法	-
+U07	kalyx	前提	plans/kalyx-0.2.md	全页：依赖、组织原则与任务行（判据、验收依赖、不含）中跨项目前提的写法	-
+U08	kosmo	前提	plans/kosmo-0.1.md	全页：依赖、组织原则与任务行（判据、验收依赖、不含）中跨项目前提的写法	含 ### 跨项目时点与排序原则 的表（规格 T07）
+U09	kyto	前提	plans/kyto-0.1.md	全页：依赖、组织原则与任务行（判据、验收依赖、不含）中跨项目前提的写法	含 ## 依赖 的判据级前提表（规格 T06）
+U10	koine	前提	plans/koine-0.3.md	全页：依赖、组织原则与任务行（判据、验收依赖、不含）中跨项目前提的写法	-
+U11	krepi	预留行	plans/krepi-0.1.md;plans/krepi-0.1-f00.md;plans/krepi-0.1-f01.md;plans/krepi-0.1-f02.md;plans/krepi-0.1-f03.md;plans/krepi-0.1-f04.md;plans/krepi-0.1-f05.md;plans/krepi-0.1-f06.md;plans/krepi-0.1-v00.md;plans/krepi-0.1-v01.md;plans/krepi-0.1-v02.md;plans/krepi-0.1-v03.md;plans/krepi-0.1-v04.md;plans/krepi-0.1-v05.md;plans/krepi-0.1-v06.md;plans/krepi-0.1-v07.md;plans/krepi-0.1-v08.md;plans/krepi-0.1-v09.md;plans/krepi-0.1-v10.md;plans/krepi-0.1-v11.md	全页：推进队列、任务表、依赖与共用判据中预留行的标记	共用判据 SR 点名 3 行：krepi/0.1/F03/T10、krepi/0.1/F03/T11、krepi/0.1/V00/T08
+U12	kalyx	预留行	plans/kalyx-0.2.md	全页：推进队列、任务表、依赖与共用判据中预留行的标记	页首导言与组织原则写明 0.2 不设预留行
+U13	kosmo	预留行	plans/kosmo-0.1.md	全页：推进队列、任务表、依赖与共用判据中预留行的标记	### 显示栈 ADR 的复核 一节写明不设预留行
+U14	kyto	预留行	plans/kyto-0.1.md	全页：推进队列、任务表、依赖与共用判据中预留行的标记	页首导言写明不设预留行
+U15	koine	预留行	plans/koine-0.3.md	全页：推进队列、任务表、依赖与共用判据中预留行的标记	共用判据 SR 点名 1 行：koine/0.3/A04/T00
+U16	krepi	预算格	plans/krepi-0.1.md;plans/krepi-0.1-f00.md;plans/krepi-0.1-f01.md;plans/krepi-0.1-f02.md;plans/krepi-0.1-f03.md;plans/krepi-0.1-f04.md;plans/krepi-0.1-f05.md;plans/krepi-0.1-f06.md;plans/krepi-0.1-v00.md;plans/krepi-0.1-v01.md;plans/krepi-0.1-v02.md;plans/krepi-0.1-v03.md;plans/krepi-0.1-v04.md;plans/krepi-0.1-v05.md;plans/krepi-0.1-v06.md;plans/krepi-0.1-v07.md;plans/krepi-0.1-v08.md;plans/krepi-0.1-v09.md;plans/krepi-0.1-v10.md;plans/krepi-0.1-v11.md	任务表的“预算”列	-
+U17	kalyx	预算格	plans/kalyx-0.2.md	任务表的“预算”列	-
+U18	kosmo	预算格	plans/kosmo-0.1.md	任务表的“预算”列	-
+U19	kyto	预算格	plans/kyto-0.1.md	任务表的“预算”列	-
+U20	koine	预算格	plans/koine-0.3.md	任务表的“预算”列	-
+U21	-	项目表	progress/README.md	## 已启动项目	表（规格 T16）与表后讲冻结、并入、继任与建仓的段落
+U22	-	推断清单	progress/data/koine-0.3/instantiation-inferences.tsv	第 12 项	预算格一侧
+U23	-	推断清单	progress/data/koine-0.3/instantiation-inferences.tsv	第 19 项	-
+U24	-	推断清单	progress/data/koine-0.3/instantiation-inferences.tsv	第 20 项	-

@@ -53,6 +53,10 @@ koine 有一个私有仓库 `casxi-lab/koine`（负责人已定，2026-11-17，A
 
 - **工具的写法**（设计定，随 ADR-0054 审阅）：哈希、JSON、YAML、正则与压缩一类通用功能用精确锁定的现成包，不手写；没有调用者的代码不入库。
 - **检查的唯一来源**：一条规则若同时由仓库根的 Python 检查与 `atlas/` 的抽取器执行，规则的文字只在 `docs/governance/` 的规则页；两边的实现在同一个 PR 中改（迁移之前为同一任务的两个 PR），由该任务的判据核对两边结果一致。两个解析器的一致性测试在目标全集 0.2 的 K04。
+- **组织级的 Actions 设置**（目标全集 K05，[ADR-0075](../docs/decisions/0075-koine-org-actions-landing-grammar.md) 决策 1–5；值由负责人 2026-12-03 定，OD-D190、OD-D191；`koine/0.3/G01/T00` 写入并回读，见其 [关闭记录](../progress/history/koine/2026-12-03-g01-t00-close.md)）：
+  - **钉住与 runner 组。** 组织 `casxi-lab` 要求 action 按完整提交 SHA 钉住（`sha_pinning_required: true`），允许的 action 不在组织一级限定（`allowed_actions: all`），允许清单由各仓库级设定；runner 组 1（Default）的仓库访问为 selected、不选仓库，以后在组织级注册的自托管 runner 不会被私有仓库自动用上，要用时再逐个加（写入时组织级自托管 runner 0 个）。改这几项是 GitHub 设置，照下文“合并”一条经负责人批准，写后回读；各仓库级的设置与 workflow 属各自的项目（[项目边界](#项目边界) 第 3 项）。
+  - **动态 workflow。** GitHub 管理的动态 workflow（Dependabot 更新、Copilot 代码审查、GHAS 动态分析）在要求钉住时可能失败或一直排队（0.2 的 DD-180），组织设置不为它改。负责人定：某个仓库启用这类功能之前，由该仓库的线先试运行一次，确认在钉住要求下能完成，完成不了就不启用并登记发现；没有任务线的仓库转告负责人（OD-D190 第 3 题，OD-D191 第 2 题改）。已启用的 CodeQL 默认设置照旧。koine 线收到某仓库被挡的告知时登记 DD。
+  - **私有仓库的用量。** koine 每个阶段门读一次组织账单的用量（`GET /organizations/casxi-lab/settings/billing/usage`，按月），按仓库与 SKU 汇总读数时组织中的私有仓库的 Actions 分钟与 Actions 存储（GB 小时），Packages 有条目时一并，写进该门的检查点记录或其数据文件；凭据由负责人批准提供（第一次为本机 erthoaers 账号的只读 GET，OD-D191 第 3 题），不可用时口径照写、用量记 NOT RUN；结果只写在 koine（ADR-0075 的“公开性”一条）。公开仓库在标准托管 runner 上的分钟不计费，不在此列（0.2 的 DD-178）。
 
 ## 编号与文件
 
