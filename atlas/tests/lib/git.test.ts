@@ -86,6 +86,10 @@ describe('cached', () => {
 
 const BUILD_DIR = repoDir('casxi-build');
 const KALYX_DIR = repoDir('kalyx');
+// casxi-build db5c805c (#855): what is read of its history and files is fixed, so later merges
+// cannot change it. Tests that read it are skipped when the clone does not have it.
+const PIN = 'db5c805c9af6a4e30ed04622316d90ed42270e4b';
+const pinned = isRepo(BUILD_DIR) && (await new GitRepo(BUILD_DIR, 'casxi-build').resolveRef(PIN)) === PIN;
 
 describe.skipIf(!isRepo(BUILD_DIR))('GitRepo on casxi-build', () => {
   const repo = new GitRepo(BUILD_DIR, 'casxi-build');
@@ -98,9 +102,9 @@ describe.skipIf(!isRepo(BUILD_DIR))('GitRepo on casxi-build', () => {
     expect((await repo.resolveHead())?.ref).toBe('origin/main');
   });
 
-  it('reads the first-parent history oldest first, with PRs and changes', async () => {
+  it.skipIf(!pinned)('reads the first-parent history oldest first, with PRs and changes', async () => {
     const started = performance.now();
-    const log = await repo.firstParentLog('origin/main');
+    const log = await repo.firstParentLog(PIN);
     expect(performance.now() - started).toBeLessThan(3000);
     expect(log.length).toBeGreaterThanOrEqual(300);
     for (let i = 1; i < log.length; i++) expect(log[i].ct).toBeGreaterThanOrEqual(log[i - 1].ct);
@@ -139,15 +143,15 @@ describe.skipIf(!isRepo(BUILD_DIR))('GitRepo on casxi-build', () => {
     expect(bare[4].sha).toBe('c7bdb985e364e31b0faf4fe334e566c271d4307e');
   });
 
-  it('reads files and blobs through cat-file --batch', async () => {
-    const plan = await repo.readFile('origin/main', 'plans/kyto-0.1.md');
+  it.skipIf(!pinned)('reads files and blobs through cat-file --batch', async () => {
+    const plan = await repo.readFile(PIN, 'plans/kyto-0.1.md');
     expect(plan?.startsWith('# kyto 0.1 阶段里程碑\n')).toBe(true);
-    expect(plan).toBe(await repo.run(['show', 'origin/main:plans/kyto-0.1.md']));
-    expect(await repo.readFile('origin/main', 'plans/no-such-file.md')).toBeUndefined();
+    expect(plan).toBe(await repo.run(['show', `${PIN}:plans/kyto-0.1.md`]));
+    expect(await repo.readFile(PIN, 'plans/no-such-file.md')).toBeUndefined();
     expect(await repo.readFile('0'.repeat(40), 'plans/kyto-0.1.md')).toBeUndefined();
     expect(await repo.readBlob('a5e3269ed888af823e06996c61dd8fe18a12ca4b')).toContain('kalyx/0.2/F03/T00');
-    expect(await repo.readFile('origin/main', 'plans')).toBeUndefined();   // a tree, not a blob
-    await expect(repo.readFile('origin/main', 'a\nb')).rejects.toThrow(/newline/);
+    expect(await repo.readFile(PIN, 'plans')).toBeUndefined();   // a tree, not a blob
+    await expect(repo.readFile(PIN, 'a\nb')).rejects.toThrow(/newline/);
   });
 
   it('handles 500 sequential reads quickly, and parallel reads in order', async () => {

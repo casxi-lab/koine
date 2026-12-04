@@ -79,9 +79,12 @@ describe.skipIf(!isRepo(repoDir('kalyx')) || !isRepo(repoDir('krepi')))('extract
     const by = (repo: string) => prs.filter(p => p.repo === repo);
     expect(by('krepi').length).toBeGreaterThanOrEqual(40);
     expect(by('kalyx').length).toBeGreaterThanOrEqual(31);
-    // krepi merges after #2 carry no body: titles come from the oldest branch commit.
+    // krepi merges #3–#94 carry no body: their titles come from the oldest branch commit. A fixed
+    // segment of the history: later merges may carry a body (krepi#95 does).
     expect(prs.find(p => p.id === 'krepi#2')).toMatchObject({ titleFrom: 'body', title: 'build: pin the toolchain and add cargo xtask check' });
-    expect(by('krepi').filter(p => p.number > 2).every(p => p.titleFrom === 'branch-commit')).toBe(true);
+    const segment = by('krepi').filter(p => p.number > 2 && p.number < 95);
+    expect(segment.length).toBeGreaterThanOrEqual(40);
+    expect(segment.every(p => p.titleFrom === 'branch-commit')).toBe(true);
     expect(prs.find(p => p.id === 'krepi#43')).toMatchObject({ branch: 'docs/vm-contract', mergeCommit: expect.stringMatching(/^540baf6/), url: 'https://github.com/casxi-lab/krepi/pull/43' });
     for (const p of prs) expect(p.url).toBe(`${r.repos.find(i => i.key === p.repo)!.url}/pull/${p.number}`);
     expect(r.events.filter(e => e.kind === 'component-pr').length).toBe(prs.length);
