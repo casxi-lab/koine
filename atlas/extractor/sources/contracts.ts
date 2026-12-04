@@ -11,14 +11,15 @@
 // earlier component of the same repository has is named by its path (warning
 // `component-name-duplicate`).
 //
-// Each ATX heading of a file (a line that opens with at most three spaces and one to six `#`, as
-// lib/md.ts parses it: not in a code block or the front matter; inside a list item too, when its
-// line opens that way) is a section, from its line to the line before the next ATX heading of the
-// same or a higher level, else to the last line. Its bytes are the UTF-8 bytes of those lines, each
-// with its newline (a last line without one counts one too). Setext headings and headings whose line
-// does not open that way (after a quote mark or a list marker) are not sections and end none; their
-// anchors still count for repeats, as on GitHub. The slice command's heading anchors end at the next
-// heading of any of these kinds, so the two agree where every heading of a file is an ATX line.
+// Each ATX heading of a file (a line that opens with at most three spaces and one to six `#`: the
+// parse layer's `atxLine`, parse/md.ts; not in a code block or the front matter; inside a list item
+// too, when its line opens that way) is a section, from its line to the line before the next ATX
+// heading of the same or a higher level, else to the last line. Its bytes are the UTF-8 bytes of
+// those lines, each with its newline (a last line without one counts one too). Setext headings
+// and headings whose line does not open that way (after a quote mark or a list marker) are not
+// sections and end none; their anchors still count for repeats, as on GitHub. The slice command's
+// heading anchors end at the next heading of any of these kinds, so the two agree where every
+// heading of a file is an ATX line.
 //
 // Read only: one `git ls-tree` per repository and the blobs through the `git cat-file --batch`
 // reader (lib/git.ts), both with GIT_OPTIONAL_LOCKS=0; no fetch, and nothing written to the
@@ -29,7 +30,7 @@ import { createHash } from 'node:crypto';
 import type { Component, ComponentFile, ContractDoc, EntityId, ProjectId, RepoInfo, Section } from '../../shared/model.ts';
 import { diag, emptyPart, sourceRef, type ExtractCtx, type Part } from '../lib/context.ts';
 import type { GitRepo } from '../lib/git.ts';
-import { parseMd } from '../lib/md.ts';
+import { parseMd } from '../../parse/md.ts';
 
 /** The implementation repositories whose contract-type documents are read, in display order. */
 export const CONTRACT_REPOS = ['krepi', 'kalyx', 'kosmo', 'kyto'] as const;
@@ -75,8 +76,6 @@ export interface ContractSection {
   bytes: number;
 }
 
-const ATX = /^ {0,3}#{1,6}(?:[ \t]|$)/;
-
 /** The sections of one document (pure). */
 export function contractSections(data: Buffer | string): ContractSection[] {
   const buf = typeof data === 'string' ? Buffer.from(data, 'utf8') : data;
@@ -91,7 +90,7 @@ export function contractSections(data: Buffer | string): ContractSection[] {
   }
   if (start < buf.length) lineBytes.push(buf.length - start + 1);
   const doc = parseMd(buf.toString('utf8'));
-  const atx = doc.headings.filter(h => ATX.test(doc.textOfLine(h.line)));
+  const atx = doc.headings.filter(h => h.atxLine);
   return atx.map((h, k) => {
     const next = atx.slice(k + 1).find(x => x.depth <= h.depth);
     const endLine = next ? next.line - 1 : lineBytes.length;

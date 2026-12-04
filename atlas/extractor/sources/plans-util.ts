@@ -2,7 +2,7 @@
 
 import type { Budget, EntityId, Md, ProjectId } from '../../shared/model.ts';
 import { parseWorkId } from '../../shared/ids.ts';
-import { plainText, type MdRow } from '../lib/md.ts';
+import { plainText, type MdRow } from '../../parse/md.ts';
 
 export const ACTIVE: readonly ProjectId[] = ['krepi', 'kalyx', 'kosmo', 'kyto', 'koine'];
 /** Projects with stage plans; kyma had them until it was merged into kyto (read for older commits). */

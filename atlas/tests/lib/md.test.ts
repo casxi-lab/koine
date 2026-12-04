@@ -6,7 +6,7 @@
 
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { parseMd, plainText } from '../../extractor/lib/md.ts';
+import { parseMd, plainText } from '../../parse/md.ts';
 
 const fixture = (name: string) => readFileSync(new URL(`../fixtures/lib/${name}`, import.meta.url), 'utf8');
 
@@ -255,5 +255,37 @@ describe('plainText', () => {
   it('renders inline Markdown as text', () => {
     expect(plainText('a <br> b `c` [d](x.md) **e** $x_1$ <sub>2</sub>')).toBe('a \n b c d e $x_1$ 2');
     expect(plainText('')).toBe('');
+  });
+});
+
+describe('blocks, fenced code and heading kinds', () => {
+  const doc = parseMd([
+    '---', 'kind: x', '---', '',                                 // 1–4: front matter (masked)
+    '# T', '', 'para', 'graph', '',                              // 5, 7–8
+    '| a | b |', '| --- | --- |', '| 1 | 2 |', '',              // 10–12
+    '- item', '', '  ```', '  code', '  ```', '',                 // 14–18: a fence in a list item
+    '> ~~~', '> q', '> ~~~', '',                                 // 20–22: a fence in a block quote
+    '````', '```', '````', '',                                   // 24–26: three backticks do not close four
+    '    indented', '',                                          // 28: indented code, not fenced
+    '- ## l', '  ## m', '> ## q', 'S', '---', '',                // 30–34
+  ].join('\n'));
+
+  it('gives the top-level blocks with their lines', () => {
+    expect(doc.blocks()).toEqual([
+      { type: 'heading', line: 5, endLine: 5 }, { type: 'paragraph', line: 7, endLine: 8 }, { type: 'table', line: 10, endLine: 12 },
+      { type: 'list', line: 14, endLine: 18 }, { type: 'blockquote', line: 20, endLine: 22 }, { type: 'code', line: 24, endLine: 26 },
+      { type: 'code', line: 28, endLine: 28 }, { type: 'list', line: 30, endLine: 31 }, { type: 'blockquote', line: 32, endLine: 32 },
+      { type: 'heading', line: 33, endLine: 34 },
+    ]);
+  });
+
+  it('gives the fenced code blocks at any depth, fences included, and not indented code', () => {
+    expect(doc.fencedCode()).toEqual([{ line: 16, endLine: 18 }, { line: 20, endLine: 22 }, { line: 24, endLine: 26 }]);
+  });
+
+  it('tells setext headings and ATX headings that open their line', () => {
+    expect(doc.headings.map(h => [h.text, h.line, h.setext, h.atxLine])).toEqual([
+      ['T', 5, false, true], ['l', 30, false, false], ['m', 31, false, true], ['q', 32, false, false], ['S', 33, true, false],
+    ]);
   });
 });

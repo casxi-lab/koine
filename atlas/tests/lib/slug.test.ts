@@ -1,11 +1,10 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { posix } from 'node:path';
-import { regex as githubSluggerRegex } from 'github-slugger/regex.js';
 import { afterAll, describe, expect, it } from 'vitest';
 import { GitRepo } from '../../extractor/lib/git.ts';
-import { parseMd, type MdDoc } from '../../extractor/lib/md.ts';
+import { parseMd, type MdDoc } from '../../parse/md.ts';
 import { isRepo, repoDir } from '../../extractor/lib/repos.ts';
-import { createSlugger, headingAnchors, normalizeFragment, slug } from '../../extractor/lib/slug.ts';
+import { createSlugger, droppedCharacters as githubSluggerRegex, headingAnchors, normalizeFragment, slug } from '../../parse/slug.ts';
 
 describe('slug', () => {
   it('matches the anchors casxi-build links use', () => {

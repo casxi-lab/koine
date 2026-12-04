@@ -37,7 +37,7 @@ import type {
 import { originalPath } from '../lib/archive.ts';
 import { BUILD, diag, emptyPart, firstParentHistory, sourceRef, type ExtractCtx, type ParseCtx, type Part } from '../lib/context.ts';
 import type { GitCommit } from '../lib/git.ts';
-import { parseMd, plainText, type HeaderBullet, type MdDoc, type MdListItem, type MdSection } from '../lib/md.ts';
+import { parseMd, plainText, type HeaderBullet, type MdDoc, type MdListItem, type MdSection } from '../../parse/md.ts';
 import { enumerated, readMetadataRules, type MetadataRules } from '../lib/metadata.ts';
 
 /** Bump when the parse result changes shape or meaning (cache keys, consumers). */

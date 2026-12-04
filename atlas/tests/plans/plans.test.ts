@@ -28,7 +28,7 @@ import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import type { Checkpoint, Criterion, Diagnostic, Edge, Entity, Milestone, Project, Stage, Task } from '../../shared/model.ts';
 import { parseCtx } from '../../extractor/lib/context.ts';
-import { parseMd } from '../../extractor/lib/md.ts';
+import { parseMd } from '../../parse/md.ts';
 import {
   krepiCodeParts, krepiCrossProject, parseCapabilities, parseInterfaces, parseKalyxScope, parseKosmoScope, parseKrepiCodes, parseKrepiScope, parseKytoScope,
   parsePlans, parseProjectPlan, parseProjects, parseRelations, parseRoadmap, parseStagePlan, planPaths, reconcilePrereqs,

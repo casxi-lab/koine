@@ -7,7 +7,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import type { Doc, Entity } from '../../shared/model.ts';
 import { createContext, parseCtx, Snapshot } from '../../extractor/lib/context.ts';
 import type { GitCommit } from '../../extractor/lib/git.ts';
-import { parseMd } from '../../extractor/lib/md.ts';
+import { parseMd } from '../../parse/md.ts';
 import { isRepo, repoDir } from '../../extractor/lib/repos.ts';
 import {
   buildShards, docHistory, docKindOf, docProjectOf, docRefs, extractDocs, mainRepoOf, maskUrls, mergeDocEntities,

@@ -10,7 +10,7 @@
 
 import { readFileSync } from 'node:fs';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { createContext, parseCtx, Snapshot, type ExtractCtx } from '../../extractor/lib/context.ts';
+import { parseCtx, Snapshot, type ExtractCtx } from '../../extractor/lib/context.ts';
 import { GitRepo } from '../../extractor/lib/git.ts';
 import { parseMetadataRules } from '../../extractor/lib/metadata.ts';
 import { isRepo, repoDir } from '../../extractor/lib/repos.ts';
@@ -581,18 +581,26 @@ describe.skipIf(!isRepo(BUILD_DIR))('extractAdrs on casxi-build at 6ee2e93', () 
   });
 });
 
-describe.skipIf(!isRepo(BUILD_DIR))('extractAdrs on casxi-build at its head', () => {
+// casxi-build db5c805c (#855), a fixed commit: later ADRs cannot change what is asserted.
+const PIN = 'db5c805c9af6a4e30ed04622316d90ed42270e4b';
+const pinned = isRepo(BUILD_DIR) && (await new GitRepo(BUILD_DIR, 'casxi-build').resolveRef(PIN)) === PIN;
+
+describe.skipIf(!pinned)('extractAdrs on casxi-build at db5c805c', () => {
   it('extracts without errors', async () => {
-    const opened = await createContext({ keys: ['casxi-build'] });
+    const build = new GitRepo(BUILD_DIR, 'casxi-build');
     try {
-      const r = await extractAdrs(opened.ctx!);
+      const snap = new Snapshot(build, PIN);
+      const r = await extractAdrs({
+        build, buildHead: PIN, repos: { 'casxi-build': build }, infos: [], snap,
+        src: (path, line, endLine, anchor) => snap.src(path, line, endLine, anchor),
+      });
       expect(r.diagnostics.filter(d => d.level === 'error')).toEqual([]);
       const numbered = r.adrs.filter(a => a.status !== 'redirect');
       expect(numbered.length).toBeGreaterThanOrEqual(40);
       expect(numbered.map(a => a.number).sort((x, y) => x - y)).toEqual(numbered.map((_, i) => i + 1));
       expect(numbered.every(a => a.day && a.decisionCount > 0 && a.projects.length > 0)).toBe(true);
     } finally {
-      opened.close();
+      build.close();
     }
   });
 });

@@ -11,9 +11,11 @@
 // its criteria and its own records, which the slice reads the anchors from again); and the text
 // shards of the documents quoted and the status pages read, in which each document keeps only the
 // lines the slices quote, its headings, the lines where its 共用判据 blocks start and, of the own
-// records, the lines that write an anchor of a component file, every other line emptied, so line
-// numbers do not change. Then it writes each task's text and JSON slice of the cut bundle as
-// <task id with / as ->.txt and .json.
+// records, the lines that write an anchor of a component file; a status page (progress/projects/)
+// keeps the whole of each table one of whose lines is kept, since the slice finds a task's row
+// only inside its table (parse/md.ts). Every other line is emptied, so line numbers do not change.
+// Then it writes each task's text and JSON slice of the cut bundle as <task id with / as ->.txt and
+// .json.
 //
 // Slices are taken as the test takes them, with CASXI_REPOS an empty directory, so nothing is read
 // through git: the contracts' sizes are unknown, and the component sections are pointers. Before anything is written, the cut bundle's slices
@@ -29,6 +31,7 @@ import { parseArgs } from 'node:util';
 import type { Core, Doc, DocShard, EntityId, Task } from '../shared/model.ts';
 import type { Slice } from '../shared/slice.ts';
 import type { TaskRefs } from '../extractor/component-refs.ts';
+import { parseMd } from '../parse/md.ts';
 import { buildAtlas, isDoc, type Atlas } from '../src/data/atlas.ts';
 import { isEntryPoint } from '../extractor/lib/entry.ts';
 import { dataDir, isCore, isObject, NoBundleError, readBundleFile } from '../query/main.ts';
@@ -135,8 +138,24 @@ class Reads {
     const d = this.docs.get(doc.id)!;
     const keep = new Set(d.keep);
     if (d.plan) for (const b of sharedSection(doc, lines)?.starts ?? []) keep.add(b.n);
-    return lines.map((l, i) => (keep.has(i + 1) ? l : '')).join('\n');
+    return cutText(doc.id, lines, keep);
   }
+}
+
+/**
+ * `lines` with the lines of `keep` as written and the others emptied; a status page (path under
+ * progress/projects/) also keeps the whole of each table that holds a kept line.
+ */
+export function cutText(path: string, lines: string[], keep: ReadonlySet<number>): string {
+  const all = new Set(keep);
+  if (path.startsWith('progress/projects/')) {
+    for (const t of parseMd(lines.join('\n')).tables()) {
+      let held = false;
+      for (let n = t.line; n <= t.endLine && !held; n++) held = keep.has(n);
+      if (held) for (let n = t.line; n <= t.endLine; n++) all.add(n);
+    }
+  }
+  return lines.map((l, i) => (all.has(i + 1) ? l : '')).join('\n');
 }
 
 const isShard = (v: unknown): v is DocShard => isObject(v) && Object.values(v).every(t => typeof t === 'string');

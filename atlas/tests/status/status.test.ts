@@ -8,7 +8,7 @@
 
 import { readFileSync } from 'node:fs';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { createContext, Snapshot, sourceRef, type ExtractCtx } from '../../extractor/lib/context.ts';
+import { Snapshot, sourceRef, type ExtractCtx } from '../../extractor/lib/context.ts';
 import { GitRepo } from '../../extractor/lib/git.ts';
 import { isRepo, repoDir } from '../../extractor/lib/repos.ts';
 import {
@@ -554,17 +554,29 @@ describe.skipIf(!isRepo(BUILD_DIR))('extractStatus on casxi-build at c7bdb98', (
   });
 });
 
-describe.skipIf(!isRepo(BUILD_DIR))('extractStatus on casxi-build at its head', () => {
+// casxi-build db5c805c (#855), a fixed commit: later pages cannot change what is asserted.
+const PIN = 'db5c805c9af6a4e30ed04622316d90ed42270e4b';
+const pinned = isRepo(BUILD_DIR) && (await new GitRepo(BUILD_DIR, 'casxi-build').resolveRef(PIN)) === PIN;
+
+describe.skipIf(!pinned)('extractStatus on casxi-build at db5c805c', () => {
   it('extracts without errors', async () => {
-    const opened = await createContext({ keys: ['casxi-build'] });
+    const build = new GitRepo(BUILD_DIR, 'casxi-build');
     try {
-      const r = await extractStatus(opened.ctx!);
+      const snap = new Snapshot(build, PIN);
+      const r = await extractStatus({
+        build, buildHead: PIN, repos: { 'casxi-build': build }, infos: [], snap,
+        src: (path, line, endLine, anchor) => snap.src(path, line, endLine, anchor),
+      });
       expect(r.diagnostics.filter(d => d.level === 'error')).toEqual([]);
       expect(Object.keys(r.status).length).toBeGreaterThan(200);
-      expect(r.pages.filter(p => !p.archived).every(p => p.updated !== undefined && p.version !== undefined)).toBe(true);
+      const live = r.pages.filter(p => !p.archived);
+      expect(live.every(p => p.version !== undefined)).toBe(true);
+      // The pages of a stage split by milestone (krepi 0.1) give no 更新时间 of their own; every other page does.
+      expect(live.filter(p => p.updated === undefined).map(p => p.path).every(p => /^progress\/projects\/krepi-0\.1-[fv]\d{2}\.md$/.test(p))).toBe(true);
+      expect(live.filter(p => p.updated === undefined)).toHaveLength(19);
       for (const e of r.entities) expect(e.id).toMatch(/^(?:[A-Z]{2}-\d{2,3}|OD-[A-Z]?\d{2,3}|sample:[a-z]+:\d+)$/);
     } finally {
-      opened.close();
+      build.close();
     }
   });
 });

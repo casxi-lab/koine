@@ -16,7 +16,7 @@
 // Non-first-parent traversal is never used: it produces false delete/re-add events (survey
 // status.md, risks).
 //
-// The status reader is header-driven (lib/md.ts tables): the ID column is `ID`, `Task ID`, `引用`
+// The status reader is header-driven (parse/md.ts tables): the ID column is `ID`, `Task ID`, `引用`
 // or `阶段` (R stages), the status columns are `工作状态` and the first header starting with
 // `验证结果`, and the note column is `说明` or one of its historical names. Free-text verification
 // cells (`PASS，仅模拟：…`) contribute their leading vocabulary token. Drift is a Diagnostic, never
@@ -29,10 +29,10 @@ import type {
 } from '../shared/model.ts';
 import { isArchiveMove, isPureArchiveMove, originalPath } from './lib/archive.ts';
 import { BUILD, diag, emptyPart, firstParentHistory, sourceRef, type ExtractCtx, type Part } from './lib/context.ts';
-import { splitFrontMatter } from './lib/frontmatter.ts';
+import { splitFrontMatter } from '../parse/frontmatter.ts';
 import { cached, ZERO_SHA, type GitChange, type GitCommit, type GitRepo } from './lib/git.ts';
 import { isTrackedPage } from './lib/history.ts';
-import { parseMd, plainText, type MdRow, type MdTable } from './lib/md.ts';
+import { parseMd, plainText, type MdRow, type MdTable } from '../parse/md.ts';
 import { commitUrl, prUrl } from './lib/repos.ts';
 import { inheritSameAs, odTitle, proseState, sameAsOf } from './sources/status.ts';
 

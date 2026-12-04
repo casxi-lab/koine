@@ -11,7 +11,7 @@ import { createHash } from 'node:crypto';
 import { existsSync, mkdirSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import GithubSlugger from 'github-slugger';
+import { parseMd } from '../parse/md.ts';
 import { scanRefs } from '../shared/ids.ts';
 import type {
   Adr, Backlinks, ChangeEvent, Core, Criterion, Decision, Doc, DocKind, Edge, Entity, EntityId, Finding,
@@ -236,18 +236,9 @@ function lineOf(path: string, needle: string): number {
   return i + 1;
 }
 
+/** The headings of a text as the parse layer gives them (parse/md.ts). */
 function headingsOf(text: string): Doc['headings'] {
-  const slugger = new GithubSlugger();
-  const hs: Doc['headings'] = [];
-  let fence = false;
-  text.split('\n').forEach((l, i) => {
-    if (/^\s*(```|~~~)/.test(l)) fence = !fence;
-    const m = !fence && /^(#{1,6})\s+(.*?)\s*$/.exec(l);
-    if (!m) return;
-    const plain = m[2].replace(/`([^`]*)`/g, '$1');
-    hs.push({ depth: m[1].length, text: plain, anchor: slugger.slug(plain), line: i + 1 });
-  });
-  return hs;
+  return parseMd(text).headings.map(h => ({ depth: h.depth, text: h.text, anchor: h.anchor, line: h.line }));
 }
 
 // ------------------------------------------------------------------------------------------------

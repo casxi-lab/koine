@@ -29,10 +29,10 @@ import { parseCtx } from '../extractor/lib/context.ts';
 import { DOCUMENTS_PAGE, globMatch, parseDocumentRules, type DocumentRules } from '../extractor/lib/documents.ts';
 import { isEntryPoint } from '../extractor/lib/entry.ts';
 import { GitRepo } from '../extractor/lib/git.ts';
-import { parseMd } from '../extractor/lib/md.ts';
+import { parseMd } from '../parse/md.ts';
 import { docScopeOf, METADATA_PAGE, parseMetadataRules, type MetadataRules, type ResearchGroup } from '../extractor/lib/metadata.ts';
 import { isRepo, REPO_KEYS, repoDir } from '../extractor/lib/repos.ts';
-import { createSlugger } from '../extractor/lib/slug.ts';
+import { createSlugger } from '../parse/slug.ts';
 import { assigneesOf, ownerTaskSplit, workIds } from '../extractor/sources/status.ts';
 import { dataDir, isCore, NoBundleError, otherFailure, readBundleFile } from '../query/main.ts';
 import { shardLines, type Env, type LinesOf } from '../slice/main.ts';
@@ -125,7 +125,7 @@ const HEADING = /^(#{1,6})\s+(.+?)\s*#*\s*$/u;
 /**
  * The anchor of the heading on each line, as check-docs.py makes anchors (koine's scripts/heading_anchors.py):
  * GitHub's, github-slugger on the heading's rendered text, with -1, -2 … for repeats that skip anchors already used.
- * The heading lines are check-docs.py's (ATX headings at the start of a line); their text is the one lib/md.ts renders.
+ * The heading lines are check-docs.py's (ATX headings at the start of a line); their text is the one parse/md.ts renders.
  */
 export function headingAnchors(prose: readonly string[]): Map<number, string> {
   const next = createSlugger();

@@ -111,6 +111,12 @@ describe('implementation repositories a text cites', () => {
     expect(backtickRefs(body)).toEqual(['docs/kernel-state.md', 'docs/x.md', 'docs/after.md']);
     expect(stripFences('a\n  ```\nb\n```\nc')).toBe('a\nc');
   });
+
+  it('drops the fenced code GFM finds: in block quotes too, closed only by a fence as long', () => {
+    expect(stripFences('a\n> ```\n> b\n> ```\nc')).toBe('a\nc');
+    expect(stripFences('a\n````\n```\nb\n````\nc')).toBe('a\nc');
+    expect(stripFences('a ```x``` b\nc')).toBe('a ```x``` b\nc');
+  });
 });
 
 describe('the documents a start record cites', () => {

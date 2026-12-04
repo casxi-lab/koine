@@ -517,7 +517,8 @@ describe('the cap', () => {
     ];
     const ROW = '| krepi/0.1/F01/T00 | PLANNED | NOT RUN | — |';
     const rowBytes = Buffer.byteLength(ROW) + 1;
-    const docs = [doc('plans/krepi-0.1.md', BIG_PLAN), doc('progress/projects/krepi-0.1.md', [ROW])];
+    // The status page's table: the slice finds a task's row only inside a table (parse/md.ts).
+    const docs = [doc('plans/krepi-0.1.md', BIG_PLAN), doc('progress/projects/krepi-0.1.md', ['| ID | 工作状态 | 验证结果 | 说明 |', '| --- | --- | --- | --- |', ROW])];
     const data = await bundle('big', [
       version('krepi@0.1', { statusPage: 'progress/projects/krepi-0.1.md' }),
       task('krepi/0.1/F01/T00', 11), ...docs.map(d => d.entity),
@@ -533,7 +534,7 @@ describe('the cap', () => {
     expect(text[1]).toBe(`bytes  ${90004 + rowBytes} in 3 segments, kept 50002, cap 65536: over the cap; 1 truncated, 1 dropped (listed after the segments)`);
     expect(text[5]).toBe('=== shared-criteria BG  casxi-build plans/krepi-0.1.md:5-7 @0123456  truncated: lines 5 kept, 20001 of 60003 bytes');
     expect(text[6]).toBe(BIG_PLAN[4]);
-    expect(text.slice(7)).toEqual([`dropped  status-row  casxi-build progress/projects/krepi-0.1.md:1 @0123456  ${rowBytes} bytes`, 'pointers  0', '']);
+    expect(text.slice(7)).toEqual([`dropped  status-row  casxi-build progress/projects/krepi-0.1.md:3 @0123456  ${rowBytes} bytes`, 'pointers  0', '']);
   });
 });
 

@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { frontMatterSpan, splitFrontMatter } from '../../extractor/lib/frontmatter.ts';
+import { frontMatterSpan, splitFrontMatter } from '../../parse/frontmatter.ts';
 
 describe('splitFrontMatter', () => {
   it('parses a valid block (docs/governance/metadata.md#块的写法)', () => {
