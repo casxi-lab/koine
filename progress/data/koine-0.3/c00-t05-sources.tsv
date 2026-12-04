@@ -56,6 +56,7 @@ kalyx	kalyx/0.2-v02-t01/start/QUESTIONS.md	13d454aa358008a018b9b3f08f16b0998ffa7
 kalyx	kalyx/0.2-v03-t00/start/QUESTIONS.md	6213d20e9bb5dbdf5175aa121190de655ee7d15b705c9c4489d36ab0b94b8008	排除	-	-	-	题目，没有回答	-
 kalyx	kalyx/0.2-v03-t00/start/QUESTIONS-v1.md	02610c44a2c9c75623f04d2422b397f7681722b93d3c3fbe525e2776241822db	排除	-	-	-	题目的第一版，没有回答	-
 kalyx	kalyx/*/STATE*.md	-	排除	-	-	-	续作文件（0.2-line、0.2-proof 等）日志中的回答摘记，不是回答原文	-
+kalyx	kalyx/*/STATUS.md	-	排除	-	-	-	任务目录的状态记（0.2-f00-t03、0.2-v01-t00、0.2-v02-t00）中的回答摘记，不是回答原文	-
 kosmo	kosmo/0.1-checkpoint-dev1/decisions.md	827d1b3d488b3c5b37630f66b871322a00344e7b5cc4414b091d4d05fbc8fad0	纳入	h2	4	kosmo-0.1-checkpoint-dev1-decisions-<序>	-	-
 kosmo	kosmo/0.1-f00-t00/decisions.md	20bf34dd9075a5b683d69adf920fb84933965852148c4a8a2e8153476ea888e6	纳入	pipe-date	2	kosmo-0.1-f00-t00-decisions-<序>	-	-
 kosmo	kosmo/0.1-f00-t02/decisions.md	2724536d04d8f44867e3846746b6ffb60fffdeb855fd30da73114dd4a9f14ee7	纳入	pipe-date	42	kosmo-0.1-f00-t02-decisions-<序>	-	-
