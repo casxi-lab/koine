@@ -1,0 +1,208 @@
+project	source	sha256	use	unit	answers	answer_id	note	confirmed_by
+krepi	krepi/v01-t01/owner-answers.md	22b628bdd8dc8b24e599e0d92fe5a4d838e624571606eb3e9ad1081bf0363613	纳入	ol	346	krepi-<题号>	主文件，第 1–346 项；下一次为 krepi-347	-
+krepi	krepi-long-term-2026-11-13/decisions.md	6335a9844309579af100299f3444f9cfb3e65d43d681ce99b61e528e353346c6	纳入	leaf	100	krepi-long-term-2026-11-13-decisions-<序>	krepi 线清单写 98 题（### 节）；叶节实为 ### D1–D97、## D98、## D99 与 ### 负责人的额外要求，共 100	-
+krepi	krepi/start-answers-2026-11-10.md	34a9e9d053a17e84a2b5b8b851b6a977b8ee2ca4beceee4699cdc5683113d5fc	纳入	ul	10	krepi-start-answers-2026-11-10-<序>	三轮，每条一题	-
+krepi	krepi/batch1-answers-2026-11-10.md	0ebb094fed695f265a0f57b8df59311d9dde0c7a9e17a4b4f8b47888ac54effe	纳入	ul	6	krepi-batch1-answers-2026-11-10-<序>	与排除的 f03-t07 副本逐字节相同，只转这一份	-
+krepi	krepi/batch2-answers-2026-11-10.md	3ba3efa67e686bddbe38aeed840a75955cf92f0434974c7cbe8763a48a880023	纳入	ul	13	krepi-batch2-answers-2026-11-10-<序>	-	-
+krepi	krepi/f03-t08/start-answers.md	1a9407a50091f734b4c579843adcf519e29a938f8b22b94c5f44f92e43dd3141	纳入	ul	12	krepi-f03-t08-start-answers-<序>	-	-
+krepi	krepi/f03-t08/batch1-answers.md	a2684b39c71e51108a678d22dbc1ab9aad0160fe993bfb1088a146bb750c7593	纳入	ul；略 3	2	krepi-f03-t08-batch1-answers-<序>	第 3 条写明“未问而由协调会话决定”，略	-
+krepi	krepi/f03-t08/batch2-answers.md	df8e8e32ddb85a0e80b6fb7660603e7bdb8640521e476cf22c703510a2bd7cf4	纳入	ul；略 4	4	krepi-f03-t08-batch2-answers-<序>	第 4 条写明“协调会话自行登记（不问）”，略	-
+krepi	krepi/f04-t08/start-answers.md	e0b859295925bc452034e769e70ca26ecc38ace9969fc34095e7a3393eb826f9	纳入	ul	11	krepi-f04-t08-start-answers-<序>	Q1–Q8、问题 A、B 与 ADR-0040 的批准	-
+krepi	krepi/f04-t08/batch1-answers.md	c22a29408f7a34a76b8165da1f7fc5cf01f3e163977c2e4be90351fcb0e086a8	纳入	ul	2	krepi-f04-t08-batch1-answers-<序>	-	-
+krepi	krepi/f04-t08/resume-answers.md	0ba910f510eb5067a0ce8c785d33f78cd5e6a8a5791cd4333ce744471e46b0e7	纳入	lines:2,3,5	3	krepi-f04-t08-resume-answers-<序>	两条与“批 2 的 STOP 处置”一节（问题、所选与更正为一次作答）	-
+krepi	krepi/f04-t08/batch2-answers.md	a5ded6d2c743afdce14848aa566b880279cee2ff5b0bd69a916a8d526cdf3147	纳入	ul	3	krepi-f04-t08-batch2-answers-<序>	候选重复：第 1 条即 resume-answers.md 第 3 次作答	-
+krepi	krepi/f04-t08/batch3-answers.md	4b349a9517f4aa71cdad553e4643a4ddc9b0d674ec1a49460ac47700b6db510b	纳入	ul	5	krepi-f04-t08-batch3-answers-<序>	-	-
+krepi	krepi/v00-t07/start-answers-2026-11-12.md	cfd348477b294990005c80ef3360b6dc93b0e3f4b6ec9de12cca9b22761b7b5a	纳入	ol	8	krepi-v00-t07-start-answers-2026-11-12-<题号>	-	-
+krepi	krepi/v00-t12/owner-answers.md	6393dc74430de8f142c26037420b993fb72b51d4df206b039379e0b81642d420	纳入	file	1	krepi-v00-t12-owner-answers-<序>	整份一行（英文）	-
+krepi	krepi/f01-t04/start-answers-2026-11-15.md	73a1cf350a60a115d8726850ee82f4e6a4ad5c049517a4a55fc0a40f16495261	纳入	ol	5	krepi-f01-t04-start-answers-2026-11-15-<题号>	-	-
+krepi	krepi/f01-t04/d4-answers-2026-11-15.md	2996bfd896abcae39d76ad5cf28c3bda8c3e84ce4642701b80bf6fdf5189e0fa	纳入	ol	14	krepi-f01-t04-d4-answers-2026-11-15-<题号>	-	-
+krepi	krepi/v01-t00/start-answers-2026-11-16.md	e2b45bd4f5515b0794fd5947c2a136697a1fca443802a3923e05cbdc2b31834d	纳入	ol	6	krepi-v01-t00-start-answers-2026-11-16-<题号>	-	-
+krepi	krepi/v01-t00/batch1/owner-answers-2026-11-16.md	b0dc7d30ad1cbeff494773f876be189f4d7b3a1583fa815a365211fa77c89170	纳入	ol	8	krepi-v01-t00-batch1-owner-answers-2026-11-16-<题号>	-	-
+krepi	krepi/v01-t00/batch2/owner-answers-2026-11-18.md	572c964ceb52f94de05d3eede541e1286fcb6987029659513898af3954875d13	纳入	ol	8	krepi-v01-t00-batch2-owner-answers-2026-11-18-<题号>	候选重复：第 6 项与 owner-answers-2026-11-18-kd190.md 第 1、2 项同一次作答	-
+krepi	krepi/v01-t00/owner-answers-2026-11-18-kd190.md	a210aec37c3ae5df18e39883ecea55bb807322f38f61079e963bcb6bad41beb9	纳入	ol	2	krepi-v01-t00-owner-answers-2026-11-18-kd190-<题号>	见 batch2 第 6 项	-
+krepi	krepi/v01-t00/owner-answers-2026-11-18.md	af0591bfc3be76d95e2b4efdad10765828758a7987af8cb7f339611bbfc49514	纳入	ul	3	krepi-v01-t00-owner-answers-2026-11-18-<序>	-	-
+krepi	krepi/v01-t00-proof/owner-answers-2026-11-18.md	8572c85b2397d355a6a7adbda693fa0698b4d43946b3c6439a5ccb6425b9179b	纳入	ol	16	krepi-v01-t00-proof-owner-answers-2026-11-18-<题号>	-	-
+krepi	krepi/notices/koine-2026-11-19-adr0058-da-check.json.answers.md	877d1e442916b946ab16c8323418bf044eb929642775a942720f9df207860f83	纳入	lines:2,3,4,5,20	5	krepi-notices-koine-2026-11-19-adr0058-da-check.json.answers-<序>	krepi 线清单写 8 项；计第 1–4 项与末行 koine #532 一问；“结果”一节与 C00/T03 告知的 1–4 项（写明不需要回复）不是回答	-
+krepi	krepi/f02-t01/start-answers.md	d11dd15f63b2e55d4d6877cf78632fa32d778ef1063de5c672984c543ba046f5	纳入	lines:3,4,5,6,7,8,9,11	8	krepi-f02-t01-start-answers-<序>	krepi 线清单写 5 项；实为第 1、2、3a、3b、4–6 项与“koine #539 合并”一问	-
+krepi	krepi/f02-t01/batch1/owner-answers.md	d88a1f0ec584eef7252cd30bedda1b239d17c08dc183ee46975504088810214a	纳入	ol+lines:11	12	krepi-f02-t01-batch1-owner-answers-<序>	第 1–11 项与第 11 行“Earlier: quota”一问；“Coordinator decisions”一段不是回答	-
+krepi	krepi/f02-t01/batch2/owner-answers.md	7a101edf90c05fee17af340a65b69c39bf13b300d0dd4fc5ae253502fd2e8e38	纳入	ol	14	krepi-f02-t01-batch2-owner-answers-<题号>	“Coordinator within answer 5”一段不是回答	-
+krepi	krepi/f02-t01/batch3/owner-answers.md	28a33c6fa90e7249435ba321f2ee8209767a1028c3eec16f8c6ab104f7c3579e	纳入	ol	22	krepi-f02-t01-batch3-owner-answers-<题号>	-	-
+krepi	krepi/f00-t05/batch1/owner-answers.md	1538f353339a23cff2a65f6c4f3a861997360d2d265e078b4745034a64bc6cb9	纳入	ol	1	krepi-f00-t05-batch1-owner-answers-<题号>	-	-
+krepi	krepi/v00-t13/owner-answers.md	1df4cfb4d9333a67e1fbe3575d6c3f941ebda9c88e1d2ba7d1c74eab73efecf9	纳入	ol	16	krepi-v00-t13-owner-answers-<题号>	-	-
+krepi	krepi/v01-t02/owner-answers.md	91176d4f036403b7c06a3950ca903e5ba1e663d7a050ce724d0cfe2ee3f4cc2e	纳入	ol	22	krepi-v01-t02-owner-answers-<题号>	候选重复：第 1、9、11、15、17 项与主文件第 15、17、21、34、45 项时刻相同（同一轮），按时刻与内容去重（krepi 线）；“第 8 题暂缓”一条不是回答	-
+krepi	krepi/v01-t02-proof/owner-answers.md	b82b520fda23ad6ba9e9d7fcafe714708f7847d31f50a1236825805e2a3fd39f	纳入	ol	2	krepi-v01-t02-proof-owner-answers-<题号>	-	-
+krepi	krepi/f02-t05/owner-answers.md	07f36fd2445bddb1acf82710a6fb27cd39e54ea2ac32f8f4433da977fa973cb9	纳入	ol；略 0	9	krepi-f02-t05-owner-answers-<题号>	第 0 项是上下文，略	-
+krepi	krepi/v01-t01-proof/owner-answers.md	ec1185aa8483af55553823ac30d5837d0f74771691b17e7a27ce6386b085890b	纳入	ol	40	krepi-v01-t01-proof-owner-answers-<题号>	候选重复：第 7 项转达主文件第 61、62 项；第 14–16 项与主文件第 105–107 项时刻相同、内容不同	-
+krepi	krepi/f03-t07/batch1-answers-2026-11-10.md	0ebb094fed695f265a0f57b8df59311d9dde0c7a9e17a4b4f8b47888ac54effe	排除	-	-	-	与 krepi/batch1-answers-2026-11-10.md 逐字节相同（krepi 线排除）	-
+krepi	krepi/v01-t01/b8/owner-answers-before-time-fix.md	feb59d5e832a7289070324d1e2f0fadf192a4552b04cf53edf0c7c67d4c1fc8a	排除	-	-	-	主文件改时刻之前的快照（krepi 线排除）	-
+krepi	krepi/v00-t13/confirm/before-owner-answers.md	38f2ef0dacec34aa93d05eb355a9f2280ce9fae4c8e734f3fe6659dd270bd5b5	排除	-	-	-	开工记录草稿，不是回答（krepi 线排除）	-
+krepi	krepi/v00-t15/start/check/seen/owner-answers-78-84.txt	f7bdbdebbd282c7fb11c6c67a5a1cc219ae4fb7b8bcfc8bf1422879c80401f28	排除	-	-	-	核对者读过的主文件摘录（krepi 线排除）	-
+krepi	krepi/v00-t15/start/confirm/seen/owner-answers-78-84.txt	f7bdbdebbd282c7fb11c6c67a5a1cc219ae4fb7b8bcfc8bf1422879c80401f28	排除	-	-	-	同上（krepi 线排除）	-
+krepi	krepi/v01-t01/confirm/seen/owner-answers.md	102ff3bd4884b4b26450cfc4d899f7f103408b00e2f84c7b72f018a5f148e045	排除	-	-	-	核对者读过的主文件副本（krepi 线排除）	-
+krepi	krepi/v01-t01/confirm2/seen/owner-answers.md	87bc0806bf6771173ab7f25a72b11aa20e6c188dc94ca0feb771243588808b72	排除	-	-	-	同上（krepi 线排除）	-
+krepi	krepi/notices/koine-2026-11-20-g01-t00-da.answers.md	f9375588aaaf996eb384587c610234f371c05e701c7de3d6307d94eb65af9cbd	排除	-	-	-	krepi 线答 koine 的征询，不是负责人回答（krepi 线排除）	-
+krepi	krepi/notices/kyto-2026-11-11-review-answer.md	f7cf58b27b144efa91fab204a8a48e86a2fe94aa36648e8b6701eab5d1925ea6	排除	-	-	-	krepi 线对 kyto ADR 的评审意见（krepi 线排除）	-
+krepi	krepi/usage-retry/*/answer.jsonl	-	排除	-	-	-	usage 工作流测试的数据文件 5 份（krepi 线排除；清单只列一行）	-
+kalyx	kalyx/0.2-f00-t01/ANSWERS.md	a817c2fa5447ac01818d45989ae7b32903ea6a86111bac20eed9b8409a8db749	纳入	row	13	kalyx-0.2-f00-t01-ANSWERS-<序>	两张表每行一题：作答方式与 9 道实质题，第二节 3 题	-
+kalyx	kalyx/0.2-f00-t02/draft/DECISIONS.md	738de30a7eac723c2c88d37855f845064cfc7793d5f5cac370c7ad4a574a493c	纳入	ul	12	kalyx-0.2-f00-t02-draft-DECISIONS-<序>	每条一题：决定方式、10 道实质题与同次提问的 CD-09	-
+kalyx	kalyx/0.2-v00-t01/OWNER.md	a6d2887b6af33ef3105138f20f09d652a36e89789f9201526e38719acf003cfb	纳入	lines:3,6	2	kalyx-0.2-v00-t01-OWNER-<序>	不叫 ANSWERS，但是负责人回答原文（两问，2026-11-11）；待 kalyx 线确认	-
+kalyx	kalyx/0.2-v02-t01/start/ANSWERS.md	1cc37ad66161593db9ae8da90599f8307cab0ca3297b92858c040f9c9d78b9e9	纳入	row	8	kalyx-0.2-v02-t01-start-ANSWERS-<序>	Q1 一行写“不再问”，仍计入	-
+kalyx	kalyx/0.2-v03-t00/start/ANSWERS.md	28fc481f7933207ef9ac8f344721965c34f41762d963b4b080a2af4999bd2c80	纳入	row	6	kalyx-0.2-v03-t00-start-ANSWERS-<序>	Q4 与“Q4 重定”各一行	-
+kalyx	kalyx/0.2-v03-t00/ANSWERS-b1.md	cf1c61d9521d03618b3efc1dc28867f475a907dd83a4e4287326a6b16f61869d	纳入	row	9	kalyx-0.2-v03-t00-ANSWERS-b1-<序>	四段共 9 题	-
+kalyx	kalyx/0.2-f00-t01/draft/QUESTIONS.md	c00a0f6fc87e6be8122569bd7a87e998fb3f6f2ea5306082b08a546268aaf9dc	排除	-	-	-	题目草稿，没有回答	-
+kalyx	kalyx/0.2-f00-t01/final/QUESTIONS.md	c00a0f6fc87e6be8122569bd7a87e998fb3f6f2ea5306082b08a546268aaf9dc	排除	-	-	-	题目定稿，没有回答	-
+kalyx	kalyx/0.2-f00-t02/draft/QUESTIONS.md	292923fc8fb237a1b91c70028af8ca8fb9e50b9d9c59f39a3dcaaf0187f8538f	排除	-	-	-	题目，没有回答	-
+kalyx	kalyx/0.2-v02-t01/start/QUESTIONS.md	13d454aa358008a018b9b3f08f16b0998ffa7f1f90c3a67e317edcf0d88c9c72	排除	-	-	-	题目，没有回答	-
+kalyx	kalyx/0.2-v03-t00/start/QUESTIONS.md	6213d20e9bb5dbdf5175aa121190de655ee7d15b705c9c4489d36ab0b94b8008	排除	-	-	-	题目，没有回答	-
+kalyx	kalyx/0.2-v03-t00/start/QUESTIONS-v1.md	02610c44a2c9c75623f04d2422b397f7681722b93d3c3fbe525e2776241822db	排除	-	-	-	题目的第一版，没有回答	-
+kalyx	kalyx/*/STATE*.md	-	排除	-	-	-	续作文件（0.2-line、0.2-proof 等）日志中的回答摘记，不是回答原文	-
+kosmo	kosmo/0.1-checkpoint-dev1/decisions.md	827d1b3d488b3c5b37630f66b871322a00344e7b5cc4414b091d4d05fbc8fad0	纳入	h2	4	kosmo-0.1-checkpoint-dev1-decisions-<序>	-	-
+kosmo	kosmo/0.1-f00-t00/decisions.md	20bf34dd9075a5b683d69adf920fb84933965852148c4a8a2e8153476ea888e6	纳入	pipe-date	2	kosmo-0.1-f00-t00-decisions-<序>	-	-
+kosmo	kosmo/0.1-f00-t02/decisions.md	2724536d04d8f44867e3846746b6ffb60fffdeb855fd30da73114dd4a9f14ee7	纳入	pipe-date	42	kosmo-0.1-f00-t02-decisions-<序>	-	-
+kosmo	kosmo/0.1-f00-t03/decisions.md	eb75a6255a4dbc090b6b76ba26b9aaf325fca2ad504021a58cf8dd786115895a	纳入	pipe-date	30	kosmo-0.1-f00-t03-decisions-<序>	-	-
+kosmo	kosmo/0.1-f00-t04/decisions.md	965dc45000c4f65c48b0e5589cfee30db3df14f6b661409346792736de7080fb	纳入	pipe-date	1	kosmo-0.1-f00-t04-decisions-<序>	-	-
+kosmo	kosmo/0.1-f00-t05/decisions.md	fd91b4573037bf33eadcfac34f6dceacdb5831f3b228f55ac5fd79b6e880d394	纳入	h2	4	kosmo-0.1-f00-t05-decisions-<序>	-	-
+kosmo	kosmo/0.1-f01-t01/decisions.md	3263a878ae88f6711883d6ce91253a062daedf456b7850c82c096109fd7f373a	纳入	pipe-date	8	kosmo-0.1-f01-t01-decisions-<序>	-	-
+kosmo	kosmo/0.1-f02-t00/decisions.md	c3c107dc6c2eff73fcc984d56e9e3c036b87fb070beb7f9a58e117c54f55636d	纳入	pipe-date	8	kosmo-0.1-f02-t00-decisions-<序>	-	-
+kosmo	kosmo/0.1-f02-t01/decisions.md	f7830d8643b96dd5a51dcb62cdb0d26ec13cac328b41a7d320f31e3f66c5beaa	纳入	pipe-date	13	kosmo-0.1-f02-t01-decisions-<序>	-	-
+kosmo	kosmo/0.1-f03-t00/decisions.md	e76764de19ddce0573a6812ba8ea9649e28b118f8fe6b746284cc3277b8d4fec	纳入	pipe-date	6	kosmo-0.1-f03-t00-decisions-<序>	-	-
+kosmo	kosmo/0.1-f03-t01/decisions.md	276bad06d4bd469f2aaaa4397e15e5eddcaa7ebebb72cd8a15f92dd479e7dbdc	纳入	pipe-date	6	kosmo-0.1-f03-t01-decisions-<序>	-	-
+kosmo	kosmo/0.1-f03-t02/decisions.md	7812b78fc340b804848325f796434428e35e94ebc2a503f9a29523400e562c1f	纳入	pipe-date	6	kosmo-0.1-f03-t02-decisions-<序>	-	-
+kosmo	kosmo/0.1-f04-t00/decisions.md	1ecf0877808763a3091dd0cbba911fd815e3b96abf5d051f2f383a1584810740	纳入	pipe-date	5	kosmo-0.1-f04-t00-decisions-<序>	-	-
+kosmo	kosmo/0.1-f04-t01/decisions.md	97e595abd2553bed1febd327cd734fedef9e6ef52bb53c47de103d2ae1e2c560	纳入	pipe-date	3	kosmo-0.1-f04-t01-decisions-<序>	-	-
+kosmo	kosmo/0.1-f04-t04/decisions.md	e891555156b024ab740efa5b019d99084296fd884a3d21f9e40d7aac97daec9f	纳入	pipe-date	7	kosmo-0.1-f04-t04-decisions-<序>	-	-
+kosmo	kosmo/0.1-f06-t00/decisions.md	7cd303e5cca4db8241f1c8054704afe26171509cab8370915cc297fd787bdb34	纳入	pipe-date+h2	7	kosmo-0.1-f06-t00-decisions-<序>	表 4 行与 3 节	-
+kosmo	kosmo/0.1-f06-t01/decisions.md	156f85df582697103af4ea859090785243598a9b84fc840f5b7b44bb8676b45f	纳入	h2	9	kosmo-0.1-f06-t01-decisions-<序>	候选重复：第 1 节的“开工本任务”指向 f00-t05“关闭之后”	-
+kosmo	kosmo/0.1-f06-t02/decisions.md	5ca3d02f5ed38716163e21ab4d60a63572bf470707871f90763da7a6158349f3	纳入	h2	9	kosmo-0.1-f06-t02-decisions-<序>	-	-
+kosmo	kosmo/0.1-f06-t03/decisions.md	f7d2a622cbaa7affd3fedd254135726b15e2cbd0cd1e1f06d9a400f5acdbf41d	纳入	h2	10	kosmo-0.1-f06-t03-decisions-<序>	候选重复：第 1 节即 f06-t02“关闭之后”，第 10 节与 f06-t05“开工准备的代理数”同记	-
+kosmo	kosmo/0.1-f06-t04/decisions.md	d21f8a4c158513c091c2323ddb0577c732e743bbd654d7e0c82a6d4f6048efb5	纳入	h2	8	kosmo-0.1-f06-t04-decisions-<序>	-	-
+kosmo	kosmo/0.1-f06-t05/decisions.md	da9522c422043e0712b0ee74cb5bdd5a4234d96949289ea15241ccb9ebdf9854	纳入	h2	7	kosmo-0.1-f06-t05-decisions-<序>	候选重复：第 1 节即 f06-t03“关闭记录级 0 审查之后”	-
+kosmo	kosmo/0.1-f06-t06/decisions.md	752b13e58e6daaa6de5bf3e3ceddf8351faca0d4b45939f046e362f3e715999e	纳入	h2	8	kosmo-0.1-f06-t06-decisions-<序>	候选重复：第 1 节与 f06-t05“关闭之后”同记	-
+kosmo	kosmo/0.1-f07-t00/decisions.md	ee8428620acc6752a8c83fe9b7d74d2e8a6ce7edc8a199484c69d1e674e8ffe8	纳入	h2	6	kosmo-0.1-f07-t00-decisions-<序>	-	-
+kosmo	kosmo/0.1-f08-t01/decisions.md	ea5df84807c1ce92169838905d4d4778176fd09bd00a649f19339812d40b40f5	纳入	h2	10	kosmo-0.1-f08-t01-decisions-<序>	-	-
+kosmo	kosmo/0.1-line/plan-change-adr0052/decisions.md	67569cdb07e971060a3eadc7bd04902e349d2dc55eda7701c176d9542b14dbda	纳入	pipe-date	5	kosmo-0.1-line-plan-change-adr0052-decisions-<序>	-	-
+kosmo	kosmo/0.1-line/review-adr0052/decisions.md	cab1454a73f7ea7a74f75c69be31f9e2f25f11291895cd08f50e9330bb11cc9c	纳入	pipe-date	7	kosmo-0.1-line-review-adr0052-decisions-<序>	-	-
+kosmo	kosmo/version-column-2026-11-13/decisions.md	ee0fe410eafcbc1e5decaeda58a348eb528a13d93c311ba6567c6627890b9d79	纳入	row	3	kosmo-version-column-2026-11-13-decisions-<序>	-	-
+kosmo	kosmo/0.1-f06-t00/finalize-scratch/mut/m1/decisions.md	8e88b7dade637dc3b5917194f71723ae7709e8670ab8c48dd74f89cd41da6cf8	排除	-	-	-	变异测试的副本（kosmo 线排除）	-
+kosmo	kosmo/0.1-f06-t00/finalize-scratch/mut/m2/decisions.md	8e88b7dade637dc3b5917194f71723ae7709e8670ab8c48dd74f89cd41da6cf8	排除	-	-	-	变异测试的副本（kosmo 线排除）	-
+kosmo	kosmo/0.1-f06-t00/finalize-scratch/mut/m3/decisions.md	8e88b7dade637dc3b5917194f71723ae7709e8670ab8c48dd74f89cd41da6cf8	排除	-	-	-	变异测试的副本（kosmo 线排除）	-
+kosmo	kosmo/0.1-f06-t00/finalize-scratch/mut/m4/decisions.md	8e88b7dade637dc3b5917194f71723ae7709e8670ab8c48dd74f89cd41da6cf8	排除	-	-	-	变异测试的副本（kosmo 线排除）	-
+kosmo	kosmo/0.1-f06-t00/finalize-scratch/mut/m5/decisions.md	8e88b7dade637dc3b5917194f71723ae7709e8670ab8c48dd74f89cd41da6cf8	排除	-	-	-	变异测试的副本（kosmo 线排除）	-
+kosmo	kosmo/0.1-f06-t00/finalize-scratch/mut/m6/decisions.md	8e88b7dade637dc3b5917194f71723ae7709e8670ab8c48dd74f89cd41da6cf8	排除	-	-	-	变异测试的副本（kosmo 线排除）	-
+kosmo	kosmo/0.1-f06-t00/finalize-scratch/mut/m7/decisions.md	8e88b7dade637dc3b5917194f71723ae7709e8670ab8c48dd74f89cd41da6cf8	排除	-	-	-	变异测试的副本（kosmo 线排除）	-
+kosmo	kosmo/0.1-f00-t01/ANSWERS.md	6921e8c5403ce10f7ae3042641676015c825832d6e7bafce23a9852717d35b41	排除	-	-	-	ADR-0043 的回答（2026-11-12，Q1–Q17、批准与 Q7 改选），不在 kosmo 线的冻结清单（任务行写 27 份 decisions.md）中；纳入与否待 kosmo 线与协调会话定	-
+kyto	kyto/0.1-line/decisions.md	70e14989954dd9b72b957ea1d7e11a1e1c787dd2e7a55ca296e3109fe117427a	纳入	batch	144	kyto-<批号>	第 1–144 批，末批为第 144 批（2026-12-03）；第 44 行“2026-11-11：H00/T00 暂不开工”一节是负责人原话、没有批号，不在第 1–144 批之内，未计，待 kyto 线与协调会话定	-
+kyto	kyto-long-term-2026-11-11/decisions.md	81bd8fb0ec44e7448d51c65d1aa80a5b7d27fa0a1df3c0dc901f80658a000a74	纳入	leaf；略 5、8	19	kyto-long-term-2026-11-11-decisions-<序>	叶节 21 个；第 5 节（会话归纳）与第 8 节（编号，没有负责人的回答）略	-
+kyto	kyto-long-term-2026-11-11/adr-0039/review-decisions.md	997a407b6e114a2127d01e274575532cd9fb22038a25cd7101265a784cf2a0ec	排除	-	-	-	ADR-0039 评审意见（负责人决定视角），不是回答原文	-
+kyto	kyto-long-term-2026-11-11/version-adr/decision-mapping.md	076ccb482033f74fdb4fead8e5100272ede466b7c44502588c37838492021690	排除	-	-	-	回答到版本结构的映射底稿，不是回答原文	-
+kyto	kyto-long-term-2026-11-11/version-adr/krepi-answers.md	06d340a1b6976dd70d2d3c540cff852f2a301119ee8a606b9db4cc080734226e	排除	-	-	-	krepi 会话的评审答复，不是负责人回答	-
+kyto	kyto-long-term-2026-11-11/version-adr/kosmo-answers.md	fc5c6e71fa7b406be9c2958d696dced584c57a4cbf9ca531f119b858bf92da13	排除	-	-	-	kosmo 会话的评审答复，不是负责人回答	-
+kyto	kyto/0.1-e00-t01/start-draft/owner-questions.md	bf9768c1fed7e6ba5377f28523787042587e2c7bd069999c1ab332d78f8bb40d	排除	-	-	-	题目草稿，没有回答	-
+koine	doc-governance-2026-11-17/koine-01/a00-t01/owner-answers-od-d63.json	064f56262b7e3199e054f0dd8b206d4ef9139ded17f78f713c8dda51d7a4675f	纳入	json	1	OD-D63	没有 answer_id，没有 number	-
+koine	doc-governance-2026-11-17/koine-01/a00-t01/owner-answers-od-d64.json	28d2c92b9482df5e3164f435746a54d2e13c207f27437cc58d651fda61746b19	纳入	json	1	OD-D64	没有 answer_id，没有 number	-
+koine	doc-governance-2026-11-17/koine-01/a00-t01/owner-answers-od-d65.json	405dc324623fbe8bf8a2550bff282a0121c71c87d7f016991e9673c0605d54ed	纳入	json	1	OD-D65	没有 answer_id，没有 number	-
+koine	doc-governance-2026-11-17/koine-01/a00-t01/owner-answers-od-d66.json	d49e26ab2bc3377ba2d27996424bfb6847092df1ee8bbc493536c781df8f5f8f	纳入	json	1	OD-D66	没有 answer_id，没有 number	-
+koine	doc-governance-2026-11-17/koine-01/a01-t03/owner-answers-od-d57-d58.json	d3c4b32548385b29092b6d226dd3f39750eb6ca5d12a21985f52713701650554	纳入	json	2	koine-koine-01-a01-t03-owner-answers-od-d57-d58-<序>	顶层为列表	-
+koine	doc-governance-2026-11-17/koine-01/a01-t03/owner-answers.json	ad0538e469c86d680a9768a6073c1443af242f1587c8c748bd8779b60725e3e3	纳入	json	1	koine-koine-01-a01-t03-owner-answers-<序>	没有 answer_id，没有 number	-
+koine	doc-governance-2026-11-17/koine-01/a02-t01-close/owner-answers-od-d67.json	22ebd25c9b9dc537446b1cccb08f36b5e6826d9f07186e3ccd8fb5144cd3ff2b	纳入	json	1	OD-D67	没有 answer_id，没有 number	-
+koine	doc-governance-2026-11-17/koine-01/c00-t01/owner-answers-group1.json	1e574d7b770f0b497aeb815adbc0e4bb9de1ed426dd5dc5b27b11dbf73c2cec8	纳入	json	1	koine-koine-01-c00-t01-owner-answers-group1-<序>	没有 answer_id，没有 number	-
+koine	doc-governance-2026-11-17/koine-01/c00-t01/owner-answers-group2.json	af54e67db6ce4f2bedbd857733b7c63e29afdf28720d3e26c27729335225ba8a	纳入	json	1	koine-koine-01-c00-t01-owner-answers-group2-<序>	没有 answer_id，没有 number	-
+koine	doc-governance-2026-11-17/koine-01/c00-t01/owner-answers-od-d56.json	e718c8ecc547ad157065b185846d556e8737ae785ac160263094920f3f720e6f	纳入	json	1	OD-D56	没有 answer_id，没有 number	-
+koine	doc-governance-2026-11-17/koine-01/gate-0.1/owner-answers-od-d68.json	ef1a096762bcf41836ee3199912300d20732d7ed868d972bbe6f16505977e3d6	纳入	json	1	OD-D68	没有 answer_id，没有 number	-
+koine	doc-governance-2026-11-17/koine-01/owner-answers.md	f785220b588114e00e1b9493c6f13d5bba6b52ec7baf62bbb4e03cae0cfe0933	纳入	para	9	koine-koine-01-owner-answers-<序>	Markdown；按轮：顶层段落各起一次作答，其后紧接的列表归它（待协调会话确认）	-
+koine	doc-governance-2026-11-17/koine-02/a00-t00/d5-write/owner-answers-od-d81.json	3b8b834da2e1b92fc15676ede0d656f1bb997d082f21079a7531e22b6008f86e	纳入	json	1	OD-D81	没有 answer_id，`number` 不是列表	-
+koine	doc-governance-2026-11-17/koine-02/a00-t00/owner-answers-b1.json	db8fb3dbad467177d4773fa4157e86bf4e00741eb1d863e9365125e83ac5014e	纳入	json	1	koine-koine-02-a00-t00-owner-answers-b1-<序>	没有 answer_id，`number` 不是列表	-
+koine	doc-governance-2026-11-17/koine-02/a00-t00/owner-answers-od-d77.json	d36b1a8d367efae2bf1d458c85b9b62c7db079db1e9f0d9374da0d00c204892c	纳入	json	1	OD-D77	没有 answer_id，`number` 不是列表	-
+koine	doc-governance-2026-11-17/koine-02/a00-t00/owner-answers-od-d82.json	ef4aab85d125c31ae7a433bbf565ffd5dd057c8dc0a1b7147c6466f976823ae7	纳入	json	1	OD-D82	没有 answer_id，`number` 不是列表	-
+koine	doc-governance-2026-11-17/koine-02/a00-t01/b1/owner-answers-batch1.json	4b369d7f620de8315a968fd68148c927d44d69b7308c3905d5ca765fc26d63fa	纳入	json	1	koine-koine-02-a00-t01-b1-owner-answers-batch1-<序>	没有 answer_id，没有 number	-
+koine	doc-governance-2026-11-17/koine-02/a00-t01/b2/owner-answers-batch2.json	ea1ab55f1a103d4c918b771e88c059fa46006eb2cda3e6e9ac11449f54669258	纳入	json	1	koine-koine-02-a00-t01-b2-owner-answers-batch2-<序>	没有 answer_id，`number` 不是列表	-
+koine	doc-governance-2026-11-17/koine-02/a00-t01/b2/owner-answers-merge.json	8f693a9dc98ca6483fbb9a6bd11ba21fe19ba4ae79b514c4d202eabadc589629	纳入	json	1	koine-koine-02-a00-t01-b2-owner-answers-merge-<序>	没有 answer_id，`number` 不是列表	-
+koine	doc-governance-2026-11-17/koine-02/a00-t01/owner-answers-start.json	454a72f916ae4d881728f160168511160eaeeda8ab60a8aacd8d55a49cf8a971	纳入	json	1	koine-koine-02-a00-t01-owner-answers-start-<序>	没有 answer_id，`number` 不是列表	-
+koine	doc-governance-2026-11-17/koine-02/dd117/owner-answers-od-d86.json	c949d7e8b59a7470d969305f1acd7b1924134e3550bdd2fc3ed662b6934a531e	纳入	json	1	OD-D86	没有 answer_id，`number` 不是列表	-
+koine	doc-governance-2026-11-17/koine-02/dd142-dd143/owner-answers-approval.json	1894aac431f011526ebfb1ab61f0e8cbe44f47ac04d352e4d2911028541ef262	纳入	json	1	koine-koine-02-dd142-dd143-owner-answers-approval-<序>	没有 answer_id，没有 number	-
+koine	doc-governance-2026-11-17/koine-02/dd142-dd143/owner-answers.json	671483d0a747dc4b8a9d046ff978eee494827ea3b79a0c6c2c96aab2b3947857	纳入	json	1	koine-koine-02-dd142-dd143-owner-answers-<序>	没有 answer_id，没有 number	-
+koine	doc-governance-2026-11-17/koine-02/g00-t00/b1/owner-answers-od-d74-d79.json	85688fd2cd8afec6b13f0d666258fe067a45014a5cc61b2d85d64a7f985c8e10	纳入	json	1	koine-koine-02-g00-t00-b1-owner-answers-od-d74-d79-<序>	没有 answer_id，没有 number	-
+koine	doc-governance-2026-11-17/koine-02/g00-t00/b2/owner-answers-od-d83.json	b54d065c1734a7d321deda54ee5aa22b7766d105abad127f83167305eb36967f	纳入	json	1	OD-D83	没有 answer_id，`number` 不是列表	-
+koine	doc-governance-2026-11-17/koine-02/g00-t00/owner-answers-b1.json	10575bf57069b259e77b4ced9113251d689725e4b2125b6264ad01efa272cf9e	纳入	json	1	koine-koine-02-g00-t00-owner-answers-b1-<序>	没有 answer_id，没有 number	-
+koine	doc-governance-2026-11-17/koine-02/g00-t00/owner-answers-od-d80.json	a4de4849ad6d946c7115e8bfa3b61e45582d6452dbb1f13c0928f43a2aaf2c93	纳入	json	1	OD-D80	没有 answer_id，`number` 不是列表	-
+koine	doc-governance-2026-11-17/koine-02/g00-t00/owner-answers-start.json	6f417efde8d868bd127c058c6bbfd8a2efb74e6ab7687234908fbba36a476d24	纳入	json	1	koine-koine-02-g00-t00-owner-answers-start-<序>	没有 answer_id，没有 number	-
+koine	doc-governance-2026-11-17/koine-02/g00-t01/b1/owner-answers-d1-d2-d4-b1.json	c1c73b8419b0ce15fc6246b9318fbc3735a72c6d428e7c62344ef13ab7826f1d	纳入	json	1	koine-koine-02-g00-t01-b1-owner-answers-d1-d2-d4-b1-<序>	没有 answer_id，没有 number	-
+koine	doc-governance-2026-11-17/koine-02/g00-t01/b1/owner-answers-merge.json	69c255afaada3d895a112ef41c52a62050be93455a8380e382e299516b295367	纳入	json	1	koine-koine-02-g00-t01-b1-owner-answers-merge-<序>	没有 answer_id，没有 number	-
+koine	doc-governance-2026-11-17/koine-02/g00-t01/b1/owner-answers-r1.json	2066a382bc01bcb3de0b730ba6e11ed03e8f9c7544f1fb1a022c5865fb944306	纳入	json	1	koine-koine-02-g00-t01-b1-owner-answers-r1-<序>	没有 answer_id，没有 number	-
+koine	doc-governance-2026-11-17/koine-02/g00-t01/b2/owner-answers-b2.json	3b9c7ac4fb4236bf73fc488d296c13c4b44cc8efed2d3b2ee1ef1174cafb5feb	纳入	json	1	koine-koine-02-g00-t01-b2-owner-answers-b2-<序>	没有 answer_id，没有 number	-
+koine	doc-governance-2026-11-17/koine-02/g00-t01/owner-answers-start.json	ef4e4535f751b835b8150a8af626cb097e0c52b6752e05184573119fdcf950d5	纳入	json	1	koine-koine-02-g00-t01-owner-answers-start-<序>	没有 answer_id，`number` 不是列表	-
+koine	doc-governance-2026-11-17/koine-02/g00-t02/b1/owner-answers-batch1.json	52ec70af9420aebaf7ec067cd161452727e5ceeb85b71b97beec9e258b9548b8	纳入	json	1	koine-koine-02-g00-t02-b1-owner-answers-batch1-<序>	没有 answer_id，`number` 不是列表	-
+koine	doc-governance-2026-11-17/koine-02/g00-t02/b2/owner-answers-approval.json	8b642f8d66deaf18f88195d41d535e094754d02c378ea05d883d719746dd8235	纳入	json	1	koine-koine-02-g00-t02-b2-owner-answers-approval-<序>	没有 answer_id，没有 number	-
+koine	doc-governance-2026-11-17/koine-02/g00-t02/b2/owner-answers-d1-d4-b2.json	0a6a63e208cbc9ff673f8379ea78b8af3f6304cec18e45650d91cf97f8972670	纳入	json	1	koine-koine-02-g00-t02-b2-owner-answers-d1-d4-b2-<序>	没有 answer_id，没有 number	-
+koine	doc-governance-2026-11-17/koine-02/g00-t02/owner-answers-post-start.json	7573fa644be0eb0ff4de079116e905d6cdf6acab322ad0bd4b61ef9762078e79	纳入	json	1	koine-koine-02-g00-t02-owner-answers-post-start-<序>	没有 answer_id，`number` 不是列表	-
+koine	doc-governance-2026-11-17/koine-02/g00-t02/owner-answers-start.json	b454962a0b73d490eabd9bf5c44d16d4c98f9c7d23522ecc168a011ffd0cd70c	纳入	json	1	koine-koine-02-g00-t02-owner-answers-start-<序>	没有 answer_id，`number` 不是列表	-
+koine	doc-governance-2026-11-17/koine-02/gate-0.2/owner-answers-od-d166.json	5c667a87ce58c9f1cb2364add73390dbc2ed0853c07ced3ab971ba4a42bf34ec	纳入	json	1	OD-D166	没有 answer_id，`number` 不是列表	-
+koine	doc-governance-2026-11-17/koine-02/instantiation/owner-answers-1.json	d0b92298810268369cab2f756569e81b237904b8e0e6aefe8e92edbcd6d372b9	纳入	json	1	koine-koine-02-instantiation-owner-answers-1-<序>	没有 answer_id，没有 number	-
+koine	doc-governance-2026-11-17/koine-02/instantiation/owner-answers-od-d70.json	8f15af32bd23cfdbc5af22d0a28b91197b2b0994bdd888b8d356770194c79480	纳入	json	1	OD-D70	没有 answer_id，没有 number	-
+koine	doc-governance-2026-11-17/koine-02/instantiation/owner-answers-od-d71.json	bf758cca61103f8b85a6265cee1d20a0193a333ad4304ed0084a3f4841a16b38	纳入	json	1	OD-D71	没有 answer_id，没有 number	-
+koine	doc-governance-2026-11-17/koine-02/od-ids/owner-answers-merge.json	485723c39931d21b8ec4f6d2834473098de7b35e959ef8211b9d277a0a30238c	纳入	json	1	koine-koine-02-od-ids-owner-answers-merge-<序>	没有 answer_id，`number` 不是列表	-
+koine	doc-governance-2026-11-17/koine-02/od-ids/owner-answers.json	a4e12337e2b46456d41f2db0af7514511330defd5c36a5876f5a5708b0ff9f0b	纳入	json	1	koine-koine-02-od-ids-owner-answers-<序>	没有 answer_id，`number` 不是列表	-
+koine	doc-governance-2026-11-17/koine-02/owner-answers-20261201-a01t01-b2.json	ea77f0d9f6a8a50fe7091df83d83f4d56efb46917a623d9b761bd4c775a90543	纳入	json	1	koine-koine-02-owner-answers-20261201-a01t01-b2-<序>	没有 answer_id，没有 number	-
+koine	doc-governance-2026-11-17/koine-02/owner-answers-20261201-a01t03-close.json	db3b8c7e43c5f40aab3568f19044eb2dc7a555a892adc2e1c787599e270cd691	纳入	json	1	koine-koine-02-owner-answers-20261201-a01t03-close-<序>	没有 answer_id，没有 number	-
+koine	doc-governance-2026-11-17/koine-02/owner-answers-20261201-a01t03-d4.json	2a3b2df047879500899cef56fbf73b82d5d50c4269e8dc35404a2fdf27e819cb	纳入	json	1	koine-koine-02-owner-answers-20261201-a01t03-d4-<序>	没有 answer_id，没有 number	-
+koine	doc-governance-2026-11-17/koine-02/owner-answers-20261201-aline.json	d08edf86b8e4634423e6f8c50b166b1431a1bad3cb502ab7db73e03cc8339fa0	纳入	json	1	koine-koine-02-owner-answers-20261201-aline-<序>	没有 answer_id，没有 number	-
+koine	doc-governance-2026-11-17/koine-02/owner-answers-20261201-batches.json	0fd1914c4c2faaf2bf81c24c8207404f6a4852f7929759bfdb26fb6d271f2a2c	纳入	json	1	koine-koine-02-owner-answers-20261201-batches-<序>	没有 answer_id，没有 number	-
+koine	doc-governance-2026-11-17/koine-02/owner-answers-20261201-batches2.json	dfd7f42df7611e529d1ebd1bfc4964ba3497dd3947cc449c16842c0a5a3cdbf0	纳入	json	1	koine-koine-02-owner-answers-20261201-batches2-<序>	没有 answer_id，没有 number	-
+koine	doc-governance-2026-11-17/koine-02/owner-answers-20261201-c00t00-start.json	aa8a2d2f7d60bf9ad183eaa12c4b4981819a0cc26a6574750250a4de56870a5b	纳入	json	1	koine-koine-02-owner-answers-20261201-c00t00-start-<序>	没有 answer_id，没有 number	-
+koine	doc-governance-2026-11-17/koine-02/owner-answers-20261201-image.json	4488fdee8a3aa6fe907664a39d03c18afc240a20d1b6b2aabdf8a075c4964656	纳入	json	1	koine-koine-02-owner-answers-20261201-image-<序>	没有 answer_id，没有 number	-
+koine	doc-governance-2026-11-17/koine-02/owner-answers-20261201-image2-b4.json	80965fd92f8e445d385068d7387791580023617ac1da423e9f4dade9c1b8fb54	纳入	json	1	koine-koine-02-owner-answers-20261201-image2-b4-<序>	没有 answer_id，没有 number	-
+koine	doc-governance-2026-11-17/koine-02/owner-answers-20261201-image3.json	b59137cdd872b0dc7fd9db92294d69b2d0a9884178ab6b3ef99ed5b6bba65f75	纳入	json	1	koine-koine-02-owner-answers-20261201-image3-<序>	没有 answer_id，没有 number	-
+koine	doc-governance-2026-11-17/koine-02/owner-answers-20261201-resume.json	857185a80bf46a32a9914c44b7ca27d4627b33732f033596747a4b2da69f943c	纳入	json	1	koine-koine-02-owner-answers-20261201-resume-<序>	没有 answer_id，没有 number	-
+koine	doc-governance-2026-11-17/koine-02/owner-answers-20261201-starts.json	942a745bfa388f1f6adf300af06c06824eb29dc07f31e927648ee1f5990eda72	纳入	json	1	koine-koine-02-owner-answers-20261201-starts-<序>	没有 answer_id，没有 number	-
+koine	doc-governance-2026-11-17/koine-02/owner-answers-20261201-total-complete.json	bf6b0fab7dbcb7e231ceddca490c82f5e1d0e4c5333030bdc6c7ce1cd0ca0217	纳入	json	1	koine-koine-02-owner-answers-20261201-total-complete-<序>	没有 answer_id，没有 number	-
+koine	doc-governance-2026-11-17/koine-02/owner-answers-20261202-c00t00-b1.json	26a74a5414135a79f667a98181218d5cfd414da4495ed53587bf8d4b8aba2999	纳入	json	1	koine-koine-02-owner-answers-20261202-c00t00-b1-<序>	没有 answer_id，没有 number	-
+koine	doc-governance-2026-11-17/koine-02/owner-answers-20261202-c00t00-b2.json	38be68a35d39d829c6088d234a4c10deceb0f05921b05632a5fa7340eaa062bd	纳入	json	1	koine-koine-02-owner-answers-20261202-c00t00-b2-<序>	没有 answer_id，没有 number	-
+koine	doc-governance-2026-11-17/koine-02/owner-answers-20261202-c00t00-d6c.json	23b9a249e02f8c743129b3232c434779ab9abfdf7197fe50f3ca650f9e83cd74	纳入	json	1	koine-koine-02-owner-answers-20261202-c00t00-d6c-<序>	没有 answer_id，没有 number	-
+koine	doc-governance-2026-11-17/koine-02/owner-answers-20261202-c00t00-stop.json	0152f4bb85ae8f0761e979e84b4d3ddc4dc26e3b9a636246d3e1edd4ea9c38fb	纳入	json	1	koine-koine-02-owner-answers-20261202-c00t00-stop-<序>	没有 answer_id，没有 number	-
+koine	doc-governance-2026-11-17/koine-02/owner-answers-20261203-c00-close.json	0345b8f740c677b165ce675a2de50736d07afc6ae2d7642b8d1f9681604953eb	纳入	json	3	koine-koine-02-owner-answers-20261203-c00-close-<序>	顶层为列表	-
+koine	doc-governance-2026-11-17/koine-02/owner-answers-20261203-r2-finding.json	da7b0778af993f144df8e434da9a276a6be47d22f87a92d17fab6c5d25358c9b	纳入	json	1	koine-koine-02-owner-answers-20261203-r2-finding-<序>	没有 answer_id，`number` 不是列表	-
+koine	doc-governance-2026-11-17/koine-02/owner-answers-od-d110-d113.json	a57622caa52fd44e017e2474465368b00a5f5ec20dedcbf118486f68e2ddb8f7	纳入	json	1	koine-koine-02-owner-answers-od-d110-d113-<序>	没有 answer_id，没有 number	-
+koine	doc-governance-2026-11-17/koine-02/owner-answers-preapproval-20261130.json	3494448420e798187911b72b795d72862efebc428c155a733090c78856e171ae	纳入	json	1	koine-koine-02-owner-answers-preapproval-20261130-<序>	没有 answer_id，没有 number	-
+koine	doc-governance-2026-11-17/koine-02/owner-answers-resume-20261130.json	01a582578f9a2cb3ae6ec6309bb9484f3fec3af8dc2cbe00a707d4692785c338	纳入	json	1	koine-koine-02-owner-answers-resume-20261130-<序>	没有 answer_id，没有 number	-
+koine	doc-governance-2026-11-17/koine-02/owner-answers-takeover-20261127.json	930354cfc90332b7c0f752feb6c0ad89cb08c67903626a7783353176e4235169	纳入	json	1	koine-koine-02-owner-answers-takeover-20261127-<序>	没有 answer_id，没有 number	-
+koine	doc-governance-2026-11-17/koine-02/owner-answers-takeover-20261129.json	bb7f8de46f5c0700cafdcf999720c4992f2b18b68aba587ddc99958dcaa9fcf6	纳入	json	1	koine-koine-02-owner-answers-takeover-20261129-<序>	没有 answer_id，没有 number	-
+koine	doc-governance-2026-11-17/koine-02/plan-change-1130/owner-answers-od-d121-d122.json	36c432f3a10901f70a5ffa72744fcd3367e300d6b672ccf0f71ead0a2c5992a6	纳入	json	1	koine-koine-02-plan-change-1130-owner-answers-od-d121-d122-<序>	没有 answer_id，没有 number	-
+koine	doc-governance-2026-11-17/koine-02/plan-change-1130/owner-answers-od-d123.json	8d72ef24d7e9305ef474020ac292c8e9c4bb6e0897ca55c4ac3550cfecf9a7ac	纳入	json	1	OD-D123	没有 answer_id，没有 number	-
+koine	doc-governance-2026-11-17/koine-03/adr-0077/owner-answers-od-d184.json	acb8a3e4222b4bb58d88de45d38f147d5ed82cc147688d81877bb7303a6fed25	纳入	json	1	OD-D184	没有 answer_id，`number` 不是列表	-
+koine	doc-governance-2026-11-17/koine-03/g00-t00/owner-answers-od-d185.json	f4f4d7d7953861663da0145a77a743d1f926601cc61661864a0caa81e58a262e	纳入	json	1	OD-D185	没有 answer_id，`number` 不是列表	-
+koine	doc-governance-2026-11-17/koine-03/g00-t00/owner-answers-od-d187.json	26b4910f849dbb70a0ffe257764dbdbf04c03672431bb31eae7dca870aa3b8ae	纳入	json	1	OD-D187	没有 answer_id，`number` 不是列表	-
+koine	doc-governance-2026-11-17/koine-03/g00-t00/owner-answers-od-d189.json	4b0204cc8e074b19721f378c3948b2aa77e713b8e274b6ef72adbf1296d19f73	纳入	json	1	OD-D189	没有 answer_id，`number` 不是列表	-
+koine	doc-governance-2026-11-17/koine-03/g00-t02/owner-answers-od-d195.json	be720e67294c64fc1d3d4ce5c7199a9b47b9adc89a3ddf0af26e951e67c61d67	纳入	json	1	OD-D195	没有 answer_id，`number` 不是列表	-
+koine	doc-governance-2026-11-17/koine-03/g00-t02/owner-answers-od-d196.json	a3380bceaef5b25645b4ef0acc74df900612604c6960e331f2434543fbd73d3f	纳入	json	1	OD-D196	没有 answer_id，`number` 不是列表	-
+koine	doc-governance-2026-11-17/koine-03/g00-t02/owner-answers-od-d201.json	f8a630a207a1bc4205d90ed0d268b7da48fd9f714135ebb24990ecfd180cb7a7	纳入	json	1	OD-D201	没有 answer_id，`number` 不是列表	-
+koine	doc-governance-2026-11-17/koine-03/g00-t02/owner-answers-od-d202.json	8a21746bd872bc20927ca3b736b7443e59aae2936060123d2aa226f5a4f5f064	纳入	json	1	OD-D202	没有 answer_id，`number` 不是列表	-
+koine	doc-governance-2026-11-17/koine-03/g00-t05/owner-answers-od-d197.json	b483b4d231956b3568c5d39c0ab85d4dddbeb81ac4af2e2ec281ca40a600dab2	纳入	json	1	OD-D197	没有 answer_id，`number` 不是列表	-
+koine	doc-governance-2026-11-17/koine-03/g00-t05/owner-answers-od-d198.json	a1c4ba30ece869349ab9dd0a48661d48237c7fc092d6ec6dba1fbe9de2b2cbb8	纳入	json	1	OD-D198	没有 answer_id，`number` 不是列表	-
+koine	doc-governance-2026-11-17/koine-03/g00-t05/owner-answers-od-d203.json	cec98f3634a0536c4a490c9f2fa2b4f64fb48c9a4b73252a51e606db26a4ea64	纳入	json	1	OD-D203	没有 answer_id，`number` 不是列表	-
+koine	doc-governance-2026-11-17/koine-03/g00-t05/owner-answers-od-d204.json	4307b007fce5e88620a5ff79335999933f29fa0db0ffbb615db23d69278c5f89	纳入	json	1	OD-D204	没有 answer_id，`number` 不是列表	-
+koine	doc-governance-2026-11-17/koine-03/g01-t00/owner-answers-od-d188.json	0e0920f8bde1364bfcb333d33530770fe6f85a9b2a7554eb465486954f13aa0f	纳入	json	1	OD-D188	没有 answer_id，`number` 不是列表	-
+koine	doc-governance-2026-11-17/koine-03/g01-t00/owner-answers-od-d190.json	ddfd2bab028b03d3287d383c998e5be4381f35c740759ba6163374225e2d6ff8	纳入	json	1	OD-D190	没有 answer_id，`number` 不是列表	-
+koine	doc-governance-2026-11-17/koine-03/g01-t00/owner-answers-od-d191.json	15e1f5b804f1ff24af5cc234caa33f85b234a16b06b8d462ecb231d15202c91e	纳入	json	1	OD-D191	没有 answer_id，`number` 不是列表	-
+koine	doc-governance-2026-11-17/koine-03/g01-t00/owner-answers-od-d193.json	4f49fb4f9dab456ed2d068967c1f2fe791e5067de72e1511fd72c8115d8765af	纳入	json	1	OD-D193	没有 answer_id，`number` 不是列表	-
+koine	doc-governance-2026-11-17/koine-03/instantiation/owner-answers-od-d167.json	663b6ba614ea8e8a20ac71300f094c43d4379b1e007e8a8f1fcd293891275202	纳入	json	1	OD-D167	没有 answer_id，`number` 不是列表	-
+koine	doc-governance-2026-11-17/koine-03/instantiation/owner-answers-od-d168.json	37d5cb329a94a8bdb4ce5844917b5a55042bcf2255857fe4b091b89d09e99524	纳入	json	1	OD-D168	没有 answer_id，`number` 不是列表	-
+koine	doc-governance-2026-11-17/koine-03/instantiation/owner-answers-od-d169.json	666fca24945584d0743e32a0d27d1e3266637c1c7bc77882d5dc146da870eb29	纳入	json	1	OD-D169	没有 answer_id，`number` 不是列表	-
+koine	doc-governance-2026-11-17/koine-03/instantiation/owner-answers-od-d170.json	0b7f2f0ec07cb6d7e12e79ab4fea7e33136da4a5ed4ae2bd0ca8563f44a553b6	纳入	json	1	OD-D170	没有 answer_id，`number` 不是列表	-
+koine	doc-governance-2026-11-17/koine-03/instantiation/owner-answers-od-d171.json	1ea08b76016a02a533139aa339c6de82cd2dc38e2378dc816563f38af4a6ba1e	纳入	json	1	OD-D171	没有 answer_id，`number` 不是列表	-
+koine	doc-governance-2026-11-17/koine-03/instantiation/owner-answers-od-d172.json	241e1dc16da735725376cc324424a7f72f83e7942e54e56fee790880fc835f14	纳入	json	1	OD-D172	没有 answer_id，`number` 不是列表	-
+koine	doc-governance-2026-11-17/koine-03/start/owner-answers-od-d182.json	aacf2d34067edbccb612b7b9ccfd8a69db8b44896d26c71c4a0d25409f0f1bec	纳入	json	1	OD-D182	没有 answer_id，`number` 不是列表	-
+koine	doc-governance-2026-11-17/koine-03/start/owner-answers-od-d183.json	d51c08f8bcad962e93011e50b6a46a7d2950c7bc16cb485fd198c6adad206556	纳入	json	1	OD-D183	没有 answer_id，`number` 不是列表	-
+koine	doc-governance-2026-11-17/koine-03/start/owner-answers-od-d186.json	f692a9b2fa4cd4f6040906dcc99c19a318c66c2f9455c9741f5a152ae5e56204	纳入	json	1	OD-D186	没有 answer_id，`number` 不是列表	-
+koine	doc-governance-2026-11-17/koine-03/start/owner-answers-od-d192.json	a2f1f1355e23c6bbc06b6dad82e921d90bde22f62e529bb2b14531476c5d774e	纳入	json	1	OD-D192	没有 answer_id，`number` 不是列表	-
+koine	doc-governance-2026-11-17/koine-03/start/owner-answers-od-d194.json	9e6b50e34cc1d3fccdbf1318003fb09e3290748ef86e8054b284cf7270b0463b	纳入	json	1	OD-D194	没有 answer_id，`number` 不是列表	-
+koine	doc-governance-2026-11-17/koine-03/start/owner-answers-od-d199.json	e2c7063230b46210f49bf1d4d98fa3540dcf9a1ad9654c47f8fa37480aad6482	纳入	json	1	OD-D199	没有 answer_id，`number` 不是列表	-
+koine	doc-governance-2026-11-17/koine-03/start/owner-answers-od-d200.json	eb78b0b54290bcecc40925674db76650d86c56b15c44ddb6efa8817d6f2a5303	纳入	json	1	OD-D200	没有 answer_id，`number` 不是列表	-
+koine	doc-governance-2026-11-17/koine-04-console/owner-answers-od-d173.json	f8ff6295cc07671c8283b94168e3fbd1f044d9c8ddf2193379638859db4b3d2f	纳入	json	1	OD-D173	没有 answer_id，`number` 不是列表	-
+koine	doc-governance-2026-11-17/koine-04-console/owner-answers-od-d174.json	4863481a8e5dfcc7854c048f018e08fac8146e21ad241a6a9410d8afe92af4c5	纳入	json	1	OD-D174	没有 answer_id，`number` 不是列表	-
+koine	doc-governance-2026-11-17/koine-04-console/owner-answers-od-d175.json	8ffad791520d0ffd1e445db29baa97d84745f2840f5031b174edc73fd8c42a63	纳入	json	1	OD-D175	没有 answer_id，`number` 不是列表	-
+koine	doc-governance-2026-11-17/koine-04-console/owner-answers-od-d176.json	c39c6b27e683448ed012c3977712fd13ac338e845babaa66b2d513d7a0248808	纳入	json	1	OD-D176	没有 answer_id，`number` 不是列表	-
+koine	doc-governance-2026-11-17/koine-04-console/owner-answers-od-d177.json	1900aa4d4dca29f2559b042483a0cae2e75790ccfc96ebb3ca7f8655c19950f3	纳入	json	1	OD-D177	没有 answer_id，`number` 不是列表	-
+koine	doc-governance-2026-11-17/koine-04-console/owner-answers-od-d178.json	5658c28b07a569331544807997b2d7dc7dfdcacb744eee91e3be246dd015b9c1	纳入	json	1	OD-D178	没有 answer_id，`number` 不是列表	-
+koine	doc-governance-2026-11-17/koine-04-console/owner-answers-od-d179.json	0aac48426054c34b93873fdd478266de0664d2b9bff714bd5291671d3584efe6	纳入	json	1	OD-D179	没有 answer_id，`number` 不是列表	-
+koine	doc-governance-2026-11-17/koine-04-console/owner-answers-od-d180.json	9622526ea573ee48c22fc225726c72321ac997fbe592d425ea9f647401205223	纳入	json	1	OD-D180	没有 answer_id，`number` 不是列表	-
+koine	doc-governance-2026-11-17/koine-04-console/owner-answers-od-d181.json	680e22c7cc6ca5bdc35e80ff90a4f2d422b1028fa96a4464bf88e2985a30120f	纳入	json	1	OD-D181	没有 answer_id，`number` 不是列表	-
