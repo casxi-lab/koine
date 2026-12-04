@@ -192,4 +192,19 @@ describe('npm run parse', () => {
     expect(await code('--worktree', join(repo, 'progress'))).toBe(1);
     expect(await code('--worktree', tmp.dir)).toBe(1);
   });
+
+  it('rejects an --out under a file or through a loop of symbolic links as a usage error that says why', async () => {
+    writeFileSync(join(tmp.dir, 'plain.txt'), 'x\n');
+    symlinkSync('loop-b', join(tmp.dir, 'loop-a'));
+    symlinkSync('loop-a', join(tmp.dir, 'loop-b'));
+    const cases: [string, string][] = [
+      [join(tmp.dir, 'plain.txt', 'x.json'), 'a component of its path is not a directory'],
+      [join(tmp.dir, 'loop-a'), 'its symbolic links lead round in a loop'],
+      [join(tmp.dir, 'loop-a', 'x.json'), 'its symbolic links lead round in a loop'],
+    ];
+    for (const [out, why] of cases) {
+      const run = await parseCommand(['--worktree', repo, '--out', out]);
+      expect(run, out).toEqual({ code: 2, stdout: '', stderr: expect.stringMatching(new RegExp(`^parse: --out \\S+ cannot be written: ${why}\\nusage: `)) });
+    }
+  });
 });

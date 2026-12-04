@@ -13,7 +13,8 @@
 //
 // The working tree defaults to the one this atlas/ is in. The types are in shared/parse.ts. Exit
 // code 0 on success, 1 when the directory is not a git working tree or a commit does not resolve,
-// 2 on a usage error (an unknown option, a missing value, --out inside the working tree, a --cache
+// 2 on a usage error (an unknown option, a missing value, --out inside the working tree or not a
+// path a file can be written at: under a file, or through a loop of symbolic links; a --cache
 // directory that is not empty).
 
 import { existsSync, lstatSync, readdirSync, readlinkSync, realpathSync, writeFileSync } from 'node:fs';
@@ -61,6 +62,25 @@ function real(p: string, hops = 0): string {
   }
 }
 
+/**
+ * Why `file` cannot be written, as far as its path says before anything is read: a component of it
+ * is not a directory (ENOTDIR, `file.txt/out.json`), or a symbolic link on it leads round in a loop
+ * (ELOOP). Undefined when neither; a path that does not exist yet is fine.
+ */
+export function outPathProblem(file: string): string | undefined {
+  for (const look of [() => lstatSync(file, { throwIfNoEntry: false }), () => realpathSync(file)]) {
+    try {
+      look();
+    } catch (e) {
+      const code = (e as NodeJS.ErrnoException).code;
+      if (code === 'ENOTDIR') return 'a component of its path is not a directory';
+      if (code === 'ELOOP') return 'its symbolic links lead round in a loop';
+      if (code !== 'ENOENT') throw e;
+    }
+  }
+  return undefined;
+}
+
 /** Whether `file` is `dir` or under it, also when one of them is reached through a symbolic link. */
 function inside(file: string, dir: string): boolean {
   const rel = relative(real(dir), real(file));
@@ -101,6 +121,8 @@ export async function parseCommand(argv: string[]): Promise<Run> {
   const { values: o, positionals } = parsed;
   const dir = resolve(o.worktree ?? DEFAULT_WORKTREE);
   if (o.changed && o.measure) return usage('--changed and --measure cannot be combined');
+  const outProblem = o.out === undefined ? undefined : outPathProblem(resolve(o.out));
+  if (outProblem) return usage(`--out ${o.out} cannot be written: ${outProblem}`);
   if (o.out !== undefined && inside(resolve(o.out), dir)) return usage(`--out ${o.out} is inside the working tree; the command writes nothing there`);
   if (!o.measure && (o.cache !== undefined || o.edit !== undefined || o.add !== undefined)) return usage('--cache, --edit and --add go with --measure');
   if (!(await isWorktree(dir))) return { code: 1, stdout: '', stderr: `parse: not the top of a git working tree: ${dir}\n` };
