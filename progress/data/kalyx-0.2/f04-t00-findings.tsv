@@ -1,0 +1,3 @@
+id	status	decision	change	place	test	criterion
+CD-56	已纳入（OD-C16）	取结果大于操作数的 `gcd` RB 输入（B09）并在 `tests/polynomials.rs` 钉一例 `PolynomialRing::gcd` 工作量，杀死 `GCD2` 与 `GCD4`	不改 `src/polynomial/division.rs` 生产代码，新增测试核对 `monic` 结果存储检查与多轮 Euclid 工作量	`tests/polynomials.rs`、`tests/rational_algebra.rs`	T20	D6
+CD-15	保持 OPEN（OD-C16：续加 E40–E44）	按负责人 2026-11-12“严格到底，全部登记”，本行新增的隐含约定入口（`gcd` 首一与零约定、`gcdex` 最低次余因子、`resultant` Sylvester 符号、`discriminant` 度数约定、`squarefree` 因子规范化与排序）记为 E40–E44 并入 `f01-t02-cd15.tsv`，新契约规则处交叉引用	新加 E40–E44，不改代码回显方式（保持与 `cli_cases.tsv` 兼容）	`progress/data/kalyx-0.2/f01-t02-cd15.tsv`、F2 契约	-	D1、D5

@@ -1,0 +1,10 @@
+id	operation	input	expected	work	storage	note
+B01	`divrem`	`x^3 - 2*x + 4`，`divisor = x^2 + 1`	`quotient: x; remainder: -3*x + 4`	实测	实测	带非零余式
+B02	`gcd`	`(x^2 - 1)`，`(x^2 - 2*x + 1)`	`x - 1`	实测	实测	多模 GCD（含小素数 CRT 与试除）
+B03	`gcdex`	`x^2 + 1`，`right = x + 2`	`left: 1/5; right: -1/5*x + 2/5; gcd: 1`	实测	实测	含分数余因子
+B04	`resultant`	`x^2 + 3*x - 1`，`right = 2*x^2 - x + 5`	`147`	实测	实测	二次对二次非零结式
+B05	`discriminant`	`3*t^2 + t + 1`（`--var t`）	`-11`	实测	实测	含非默认变量名
+B06	`compose`	`2*x^3 - x + 1`，`inner = x + 2`	`15 + 23*x + 12*x^2 + 2*x^3`	实测	实测	Horner 复合
+B07	`squarefree`	`(2*x + 1)^2*(3*x - 2)^3`	`108*(x + 1/2)^2*(x - 2/3)^3`	实测	实测	Yun 多重因子分解
+B08	中间整数超 `max_integer_bits`（`resultant`）	`max_integer_bits = 64`：`resultant` 输入 `f = 1000000007*x^2 + 1000000009*x + 1000000021`，`right = 1000000033*x^2 + 1000000087*x + 1000000093`	`ResourceLimit(IntegerBits)`，不 panic，输入与 `retained()` 不变	实测	实测	D6 显式要求：子结式中间整数位数约 120 位，在增长前经位数预检拒绝
+B09	首一结果大于操作数（CD-56：`gcd`）	`f = (257/251)*x^2 + (263/241)*x + (269/239)`，`g = (514/251)*x^2 + (526/241)*x + (538/239)`	`x^2 + 66013/61937*x + 67519/61423`（系数存储 77 B > 操作数 63 B / 60 B）	实测	实测	CD-56 纳入：核对结果大于操作数时的存储检查；另在 `tests/polynomials.rs` 对 `PolynomialRing::gcd` 钉一例工作量

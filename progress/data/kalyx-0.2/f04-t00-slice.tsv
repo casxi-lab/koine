@@ -1,0 +1,17 @@
+file	line	id	command	args	kind	expected	disposition	category	note
+`vectors/cli_cases.tsv`	47	algebra/compose-substitutes-inner-polynomial	compose	`x^2\tx+1`	ok	`x^2 + 2*x + 1`	replay	-	双操作数（`input`、`inner`），规范形相等
+`vectors/cli_cases.tsv`	61	algebra/discriminant-with-named-variable	discriminant	`3*t^2+t+1\t--var\tt`	ok	`-11`	replay	-	单操作数加 `--var t`
+`vectors/cli_cases.tsv`	62	algebra/divrem-exact-division	divrem	`x^3+1\tx+1`	ok	`quotient: x^2 - x + 1\nremainder: 0`	replay	-	双操作数（`input`、`divisor`），解析期望并与 `Answer::Divrem` 结构比较
+`vectors/cli_cases.tsv`	63	algebra/divrem-missing-divisor-is-a-usage-error	divrem	`x`	usage	-	usage	c7	退出码 2 用法错误，`slices.rs` 记 `Disposition::Usage`
+`vectors/cli_cases.tsv`	64	algebra/divrem-rejects-zero-divisor	divrem	`1\t0`	DivisionByZero	-	replay	-	双操作数，期望 `FaultKind::DivisionByZero`
+`vectors/cli_cases.tsv`	65	algebra/divrem-with-remainder-and-named-variable	divrem	`t^2\tt+1\t--var\tt`	ok	`quotient: t - 1\nremainder: 1`	replay	-	双操作数加 `--var t`，结构比较
+`vectors/cli_cases.tsv`	87	algebra/gcd-extra-operand-is-a-usage-error	gcd	`x\tx\textra`	usage	-	usage	c7	退出码 2 用法错误，`slices.rs` 记 `Disposition::Usage`
+`vectors/cli_cases.tsv`	88	algebra/gcd-is-monic-common-factor	gcd	`x^2-1\tx^2-2*x+1`	ok	`x - 1`	replay	-	双操作数（`input`、`right`），规范形相等
+`vectors/cli_cases.tsv`	89	algebra/gcd-of-zeros-is-zero	gcd	`0\t0`	ok	`0`	replay	-	双操作数，期望 `0`
+`vectors/cli_cases.tsv`	90	algebra/gcd-rejects-foreign-symbol	gcd	`x\ty`	UnknownSymbol	-	replay	-	`right` 含非 `x` 符号 `y`，报 `UnknownSymbol`
+`vectors/cli_cases.tsv`	91	algebra/gcdex-reports-bezout-coefficients	gcdex	`x^2-1\tx-1`	ok	`left: 0\nright: 1\ngcd: x - 1`	replay	-	双操作数（`input`、`right`），解析期望并与 `Answer::Gcdex` 结构比较
+`vectors/cli_cases.tsv`	146	algebra/resultant-missing-operand-fails	resultant	`x`	usage	-	usage	c7	退出码 2 用法错误，`slices.rs` 记 `Disposition::Usage`
+`vectors/cli_cases.tsv`	147	algebra/resultant-of-quadratic-and-linear	resultant	`x^2-2\tx-1`	ok	`-1`	replay	-	双操作数（`input`、`right`），期望 `-1`
+`vectors/cli_cases.tsv`	148	algebra/squarefree-groups-factors-by-multiplicity	squarefree	`(2*x+1)^2*(3*x-2)^3`	ok	`108*(x + 1/2)^2*(x - 2/3)^3`	replay	-	单操作数，解析期望并与 `Answer::Squarefree` 结构比较
+`vectors/cli_cases.tsv`	149	algebra/squarefree-rejects-foreign-symbol	squarefree	`x+y`	UnknownSymbol	-	replay	-	单操作数含异变量 `y`，报 `UnknownSymbol`
+`vectors/cli_cases.tsv`	150	algebra/squarefree-rejects-negative-power	squarefree	`x^(-1)`	NotPolynomial	-	replay	-	单操作数含负指数，报 `NotPolynomial`
