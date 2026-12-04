@@ -739,7 +739,7 @@ export async function measure(heads: Heads, treeC: Tree, candidates: readonly Ca
 
 /**
  * The entries of `project`'s current stage (its Project.currentVersion) that the extractor puts in
- * an active slot by TS-17 over the 推进队列 (Task.activeComputed: for koine by line), by queue then
+ * an active slot by TS-17 over the 推进队列 (Task.activeComputed: the first N, N from 活动位数), by queue then
  * id; none when the project has no current stage.
  */
 export function activeEntries(entities: readonly Entity[], project: ReplayProject): { version?: EntityId; tasks: Task[] } {

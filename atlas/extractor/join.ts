@@ -7,8 +7,9 @@
 //   backlink list; the 0008 alias stub keeps its path);
 // - status pages onto tasks, milestones, R stages and checkpoints; status history from the
 //   timeline; started/closed from start/close records, else from the status history;
-// - active slots per TS-17 (first 3 runnable queue items per stage), cross-checked against the
-//   下一步 flags, which win;
+// - active slots per TS-17 (the first N runnable queue items per stage, N from the status page's
+//   活动位数, else 3; koine's reading of reserved rows and of the decision task it passes over),
+//   cross-checked against the 下一步 flags, which win;
 // - records onto tasks (records, batches, criteria ticks, counter progress tied to denominators,
 //   PRs per batch, ADRs with how each is the task's, findings, artifacts, budget use) and onto PRs
 //   (component PRs get their tasks from records);
@@ -362,24 +363,14 @@ export function versionPhase(opts: {
 }
 
 /**
- * A koine task's line, which holds one active slot (TS-17, koine's reading): the 线 cell of its
- * 推进队列 row (`Task.queueLine`; A1, A2 and G/C in koine 0.3), else, where the queue has no such
- * cell, A for the A stream and G/C for the others (the two lines of 0.1 and 0.2). The lines of a
- * stage are the values its queue names; their number is not fixed here.
+ * The number of active slots of a stage whose status page has no `## 活动位数` section (T54): the
+ * initial value of ADR-0079 decision 2, which the TS-17 cells of the task-scoping reading table
+ * repeat ("没有时为 3"). A page that has the section gives its own (StatusPageInfo.slots).
  */
-export function koineLine(t: Pick<Task, 'id' | 'queueLine'>): string {
-  return t.queueLine ?? (parseWorkId(t.id)?.stream === 'A' ? 'A' : 'G/C');
-}
+export const INITIAL_SLOTS = 3;
 
-/**
- * The koine stages with the flex line (ADR-0077 decisions 1 and 2): one more active slot beside the
- * lines of the 线 column, with no 线 value of its own. The TS-17 cell of koine's column in the
- * task-scoping reading table gives it for 0.3 only, to be reviewed at the 0.3 gate (decision 8); no
- * table states it and the extractor reads no prose (ADR-0074 decision 4), so the stages are listed
- * here. It applies where the stage's queue names lines (`Task.queueLine`), the lines it is defined
- * beside; a queue without them keeps the two lines of the stream letter.
- */
-export const KOINE_FLEX_LINE_STAGES: ReadonlySet<EntityId> = new Set(['koine@0.3']);
+/** A decision task koine passes over (TS-17, koine's cell): its status note says one of these. */
+const KOINE_WAITS = /纯等待负责人决定|决定后收尾/;
 
 export interface SlotTask {
   id: EntityId;
@@ -392,17 +383,27 @@ export interface SlotTask {
 }
 
 /**
- * TS-17 active slots of one stage: walking the 推进队列 order, the first `slots` runnable items.
- * Runnable: not COMPLETE/CANCELLED, not BLOCKED (unless it is a started task blocked only because
- * it is outside the active slots, TS-18), all deps COMPLETE, and not an idle reserved row (a task
- * the stage plan's SR line names, runnable while PLANNED only when `reservedRunnable` says a finding
- * it handles is open). IN PROGRESS items are runnable.
+ * TS-17 active slots of one stage: walking the 推进队列 order, the first `slots` runnable items (N,
+ * ADR-0079 decision 2; INITIAL_SLOTS when not given). Runnable: not COMPLETE/CANCELLED, not BLOCKED
+ * (unless it is a started task blocked only because it is outside the active slots, TS-18), all
+ * deps COMPLETE, and not an idle reserved row (a task the stage plan's SR line names, runnable while
+ * PLANNED only when `reservedRunnable` says a finding it handles is open). IN PROGRESS items are
+ * runnable; a task waiting on the owner holds its slot like any other.
+ *
+ * `koine` adds koine's reading (the TS-17 cell of koine's column, ADR-0079 decisions 2 and 3, which
+ * keep ADR-0077 decision 3): a runnable reserved row takes a slot ahead of the queue, also while it
+ * runs; one decision task whose status note says it waits purely on the owner (纯等待负责人决定) or
+ * closes after the owner's decision (决定后收尾) is listed but takes no slot — the first such task
+ * of the queue only, a second one holds a slot like any other; and a task already IN PROGRESS stays
+ * listed while it finishes its batch, while one it displaced is BLOCKED under TS-18 and is taken by
+ * place like any other runnable item. Other projects pass no task over: their tasks waiting on the
+ * owner hold their slots, whatever their status notes say.
  */
 export function computeActiveSlots(
   tasks: readonly SlotTask[], workOf: (id: EntityId) => Work | undefined,
-  opts: { slots?: number; reservedRunnable?: (id: EntityId) => boolean; line?: (id: EntityId) => string; flex?: boolean } = {},
+  opts: { slots?: number; reservedRunnable?: (id: EntityId) => boolean; koine?: boolean } = {},
 ): EntityId[] {
-  const slots = opts.slots ?? 3;
+  const slots = opts.slots ?? INITIAL_SLOTS;
   const queued = tasks.filter(t => t.queue !== undefined).sort((a, b) => a.queue! - b.queue!);
   const runnable = (t: SlotTask) =>
     t.work !== 'COMPLETE' && t.work !== 'CANCELLED'
@@ -410,35 +411,18 @@ export function computeActiveSlots(
     && t.deps.every(d => workOf(d) === 'COMPLETE')
     && !(t.work === 'PLANNED' && t.reserved !== undefined && !(opts.reservedRunnable?.(t.id) ?? false));
   const out: EntityId[] = [];
-  if (opts.line) {
-    // Slots by line (koine, ADR-0054 decision 7 and the TS-17 row of plans/koine.md): each line's
-    // first runnable item. A runnable reserved row (a finding it handles is open) takes its line's slot
-    // first, also while it runs; a task already IN PROGRESS stays listed
-    // while it finishes its batch, and one it displaced is BLOCKED under TS-18 and not listed. A decision task
-    // whose status note says it waits purely on the owner (纯等待负责人决定) or closes after the
-    // owner's decision (决定后收尾) is listed but does not take its line's slot.
-    // With `flex` (koine 0.3, ADR-0077 decision 2) one more slot, the flex line, goes to the first
-    // runnable item of the queue, whatever its line, that holds no line's slot: never a reserved row
-    // or such a decision task; a started task, also one BLOCKED only under TS-18, is taken by place
-    // like any other, so one displaced from its line goes on there when it is that first item.
-    // Without such an item the flex slot is empty.
-    const line = opts.line;
-    const waits = (t: SlotTask) => t.work === 'IN PROGRESS' && /纯等待负责人决定|决定后收尾/.test(t.note ?? '');
-    const reserved = queued.filter(t => (t.work === 'PLANNED' || t.work === 'IN PROGRESS') && t.reserved !== undefined && runnable(t));
+  if (opts.koine) {
+    const passedOver = queued.find(t => t.work === 'IN PROGRESS' && t.reserved === undefined && runnable(t) && KOINE_WAITS.test(t.note ?? ''));
+    const reserved = queued.filter(t => (t.work === 'PLANNED' || t.work === 'IN PROGRESS') && t.reserved !== undefined && runnable(t)).slice(0, slots);
     const held = new Set(reserved.map(t => t.id));
-    const taken = new Set(reserved.map(t => line(t.id)));
     for (const t of queued) {
-      if (held.has(t.id) || !runnable(t) || waits(t) || taken.has(line(t.id))) continue;
-      taken.add(line(t.id));
+      if (held.size >= slots) break;
+      if (held.has(t.id) || t === passedOver || !runnable(t)) continue;
       held.add(t.id);
-    }
-    if (opts.flex) {
-      const flex = queued.find(t => !held.has(t.id) && t.reserved === undefined && runnable(t) && !waits(t));
-      if (flex) held.add(flex.id);
     }
     out.push(...reserved.map(t => t.id));
     for (const t of queued) {
-      if (!out.includes(t.id) && (held.has(t.id) || (t.work === 'IN PROGRESS' && runnable(t)))) out.push(t.id);
+      if (!out.includes(t.id) && (held.has(t.id) || t === passedOver || (t.work === 'IN PROGRESS' && runnable(t)))) out.push(t.id);
     }
     return out;
   }
@@ -1157,6 +1141,9 @@ export function join(input: JoinInput): JoinOutput {
   for (const n of input.status.nextItems) if (!nextOf.has(n.task)) nextOf.set(n.task, n);
   const columnOf = new Map<EntityId, boolean>();
   for (const p of input.status.pages) if (p.version && !p.archived && p.assigneeColumn !== undefined) columnOf.set(p.version, p.assigneeColumn);
+  // N, the number of active slots, from the `## 活动位数` section of the stage's status page (T54).
+  const slotsOf = new Map<EntityId, number>();
+  for (const p of input.status.pages) if (p.version && !p.archived && p.slots !== undefined && !slotsOf.has(p.version)) slotsOf.set(p.version, p.slots);
   for (const v of versions) if (columnOf.has(v.id)) v.assigneeColumn = columnOf.get(v.id);
   const reservedRunnable = (t: Task) => (columnOf.get(t.version)
     ? findings.some(f => f.present && f.version === t.version && f.state === 'open' && f.stateSource === 'column' && (f.assignees ?? []).includes(t.id))
@@ -1166,10 +1153,9 @@ export function join(input: JoinInput): JoinOutput {
   for (const v of versions) {
     const vt = tasks.filter(t => t.version === v.id && t.work !== 'CANCELLED');
     if (vt.length === 0 || frozen.has(v.id)) continue;
-    const lineOf = new Map(vt.map(t => [t.id, koineLine(t)]));
-    const flex = KOINE_FLEX_LINE_STAGES.has(v.id) && vt.some(t => t.queueLine !== undefined);
-    const byLine = v.project === 'koine' ? { line: (id: EntityId) => lineOf.get(id) ?? koineLine({ id }), flex } : {};
-    const computed = new Set(computeActiveSlots(vt, workOf, { reservedRunnable: runnableReserved, ...byLine }));
+    const computed = new Set(computeActiveSlots(vt, workOf, {
+      slots: slotsOf.get(v.id) ?? INITIAL_SLOTS, reservedRunnable: runnableReserved, koine: v.project === 'koine',
+    }));
     for (const t of vt) {
       const n = nextOf.get(t.id);
       const isComputed = computed.has(t.id);

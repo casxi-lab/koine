@@ -161,6 +161,12 @@ export interface StatusPageInfo {
   sections: { title: string; anchor: string; line: number }[];
   /** Whether the first findings table has the 承接任务 column (absent: no findings table). */
   assigneeColumn?: boolean;
+  /**
+   * The number of active slots N (TS-17, ADR-0079 decision 2): the one row of the table in the
+   * `## 活动位数` section (T54), a positive integer; absent without the section (the join takes the
+   * initial value) or when the section has no such row (warning `slot-count-unparsed`).
+   */
+  slots?: number;
 }
 
 export interface StatusPage {
@@ -591,6 +597,8 @@ export function parseStatusPage(text: string, src: SourceRef, opts: StatusPageOp
   };
   if (opts.registers === false) return result;
   result.checkpoints = parseCheckpoints(ctx);
+  const slots = parseSlotCount(ctx);
+  if (slots !== undefined) page.slots = slots;
   result.next = parseNext(ctx);
   result.ownerDecisions = parseOwnerDecisions(ctx);
   const register = parseFindings(ctx);
@@ -795,6 +803,27 @@ function classifyActive(tags: string): boolean | undefined {
 
 function splitTags(tags: string): string[] {
   return clauseSpans(tags.replace(/，/g, '；')).map(([a, b]) => tags.slice(a, b).trim()).filter(s => s !== '');
+}
+
+/**
+ * The 活动位数 of a status page (T54 of docs/governance/metadata.md; ADR-0079 decision 2): the
+ * `## 活动位数` section holds one table of header 活动位数|决定|日期 with one row, whose first cell is
+ * a positive integer. Undefined without the section. A section without exactly one such row gives
+ * the warning `slot-count-unparsed`, and the page counts as having none (the initial value).
+ */
+function parseSlotCount(ctx: PageCtx): number | undefined {
+  const { doc, at, diagnostics } = ctx;
+  const section = doc.allSections().find(s => s.depth === 2 && s.title === '活动位数');
+  if (!section) return undefined;
+  const rows = doc.findTables({ headers: ['活动位数', '决定', '日期'], inSection: section }).flatMap(t => t.rows.map(row => ({ t, row })));
+  const cell = rows.length === 1 ? rows[0].t.getPlain(rows[0].row, '活动位数')?.trim() : undefined;
+  if (cell === undefined || !/^[1-9]\d*$/.test(cell)) {
+    diagnostics.push(diag('warning', 'slot-count-unparsed',
+      `活动位数 is not one row of a 活动位数|决定|日期 table with a positive integer (T54); the initial value is taken`,
+      at(section.line, undefined, section.anchor)));
+    return undefined;
+  }
+  return Number(cell);
 }
 
 function parseNext(ctx: PageCtx): NextItem[] {
