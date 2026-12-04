@@ -10,7 +10,7 @@
 
 | ID | 工作状态 | 验证结果 | 说明 |
 | --- | --- | --- | --- |
-| koine/0.3/G00 | IN PROGRESS | NOT RUN | 规格、字段与台账（决策）；6 个任务；T00 COMPLETE；T02、T05 IN PROGRESS |
+| koine/0.3/G00 | IN PROGRESS | NOT RUN | 规格、字段与台账（决策）；6 个任务；T00、T02 COMPLETE；T05 IN PROGRESS |
 | koine/0.3/G01 | COMPLETE | PASS | 组织级的 Actions 设置；1 个任务；T00 COMPLETE |
 | koine/0.3/A00 | IN PROGRESS | NOT RUN | 解析层与门；3 个任务；T00 IN PROGRESS |
 | koine/0.3/A01 | PLANNED | NOT RUN | 单一解析器；4 个任务 |
@@ -28,7 +28,7 @@
 | koine/0.3/G00/T00 | COMPLETE | PASS | D1–D6 勾选；ADR-0078；[开工](../history/koine/2026-12-03-g00-t00-start.md)、[批 1](../history/koine/2026-12-03-g00-t00-batch1.md)、[关闭](../history/koine/2026-12-03-g00-t00-close.md)、[计划变更](../history/koine/2026-12-03-c00-t02-t04-plan-change.md)；0.2 的 DD-148、DD-149、DD-158、DD-159 的规则一侧；登记 DD-186；预算 3 批，用 2 |
 | koine/0.3/G00/T05 | IN PROGRESS | NOT RUN | 批 1 勾选 D1，纯等待负责人决定；[开工](../history/koine/2026-12-03-g00-t05-start.md)、[批 1](../history/koine/2026-12-03-g00-t05-batch1.md)；承接 0.2 的 [DD-167](koine-0.2.md#发现登记) 与 0.3 的 [DD-183](#发现登记) 的规则一侧；[计划变更](../history/koine/2026-12-03-ledger-plan-change.md)新增 |
 | koine/0.3/G00/T01 | PLANNED | NOT RUN | 未开工；承接 0.2 的 [DD-166、DD-170、DD-172](koine-0.2.md#发现登记) 与 0.1 的 [DD-18](koine-0.1.md#发现登记)；[计划变更](../history/koine/2026-12-03-ledger-plan-change.md)改写 |
-| koine/0.3/G00/T02 | IN PROGRESS | NOT RUN | 批 1 勾选 D1；[开工](../history/koine/2026-12-03-g00-t02-start.md)、[批 1](../history/koine/2026-12-03-g00-t02-batch1.md)；[计划变更](../history/koine/2026-12-03-ledger-plan-change.md)改写，0.2 的 DD-167 改由 `koine/0.3/G00/T05` 承接 |
+| koine/0.3/G00/T02 | COMPLETE | PASS | D1–D6 勾选；ADR-0079；[开工](../history/koine/2026-12-03-g00-t02-start.md)、[批 1](../history/koine/2026-12-03-g00-t02-batch1.md)、[关闭](../history/koine/2026-12-04-g00-t02-close.md)、[计划变更](../history/koine/2026-12-04-g00-t02-plan-change.md)；登记 DD-190、DD-191；预算 3 批，用 2 |
 | koine/0.3/G00/T03 | PLANNED | NOT RUN | 未开工；承接 0.2 的 [DD-151](koine-0.2.md#发现登记)；[计划变更](../history/koine/2026-12-03-ledger-plan-change.md)改写 |
 | koine/0.3/G00/T04 | PLANNED | NOT RUN | 未开工 |
 | koine/0.3/G01/T00 | COMPLETE | PASS | D1–D6 勾选；[开工](../history/koine/2026-12-03-g01-t00-start.md)、[关闭](../history/koine/2026-12-03-g01-t00-close.md)；0.2 的 [DD-178–DD-181](koine-0.2.md#已处置) RESOLVED；预算 1 批，用 1 |
@@ -43,7 +43,7 @@
 | koine/0.3/A02/T01 | PLANNED | NOT RUN | 未开工；承接 0.2 的 [DD-163、DD-166、DD-168](koine-0.2.md#发现登记)、0.1 的 [DD-18、DD-112](koine-0.1.md#发现登记) 与 0.3 的 [DD-186](#发现登记)；[计划变更](../history/koine/2026-12-03-ledger-plan-change.md)改写 |
 | koine/0.3/A03/T00 | PLANNED | NOT RUN | 未开工；承接 0.2 的 [DD-162](koine-0.2.md#发现登记)；[计划变更](../history/koine/2026-12-03-ledger-plan-change.md)改写 |
 | koine/0.3/A03/T01 | PLANNED | NOT RUN | 未开工；承接 0.2 的 [DD-167](koine-0.2.md#发现登记) 与 0.3 的 [DD-183](#发现登记)；[计划变更](../history/koine/2026-12-03-ledger-plan-change.md)改写 |
-| koine/0.3/A04/T00 | PLANNED | NOT RUN | 预留，已处置 2 项；[开工](../history/koine/2026-12-03-a04-t00-start.md)、[批 1](../history/koine/2026-12-03-a04-t00-batch1.md)（DD-184）、[批 2](../history/koine/2026-12-03-a04-t00-batch2.md)（DD-185）；预算 L，≤8 个 `atlas/` 的 PR，用 2；[计划变更](../history/koine/2026-12-03-ledger-plan-change.md)小改 |
+| koine/0.3/A04/T00 | PLANNED | NOT RUN | 预留，已处置 2 项，承接 [DD-190](#发现登记)；[开工](../history/koine/2026-12-03-a04-t00-start.md)、[批 1](../history/koine/2026-12-03-a04-t00-batch1.md)（DD-184）、[批 2](../history/koine/2026-12-03-a04-t00-batch2.md)（DD-185）；预算 L，≤8 个 `atlas/` 的 PR，用 2；[计划变更](../history/koine/2026-12-03-ledger-plan-change.md)小改 |
 | koine/0.3/A05/T00 | PLANNED | NOT RUN | 未开工；[计划变更](../history/koine/2026-12-03-ledger-plan-change.md)新增 |
 | koine/0.3/A05/T01 | PLANNED | NOT RUN | 未开工；[计划变更](../history/koine/2026-12-03-ledger-plan-change.md)新增 |
 | koine/0.3/A05/T02 | PLANNED | NOT RUN | 未开工；[计划变更](../history/koine/2026-12-03-ledger-plan-change.md)新增 |
@@ -58,13 +58,19 @@
 | koine/0.3/C01/T03 | PLANNED | NOT RUN | 未开工；[计划变更](../history/koine/2026-12-03-ledger-plan-change.md)新增 |
 | koine/0.3/C01/T04 | PLANNED | NOT RUN | 未开工；[计划变更](../history/koine/2026-12-03-ledger-plan-change.md)新增 |
 
+## 活动位数
+
+| 活动位数 | 决定 | 日期 |
+| --- | --- | --- |
+| 4 | — | 2026-12-04 |
+
 ## 下一步
 
 按 [推进队列](../../plans/koine-0.3.md#推进队列) 与任务边界规则 [读法表](../../docs/governance/task-scoping.md#读法表) koine 一列的 TS-17 一格投影，按线列出（0.3 期间数据线、台账线、G/C 线与灵活线四条）；P0 不是任务，不占活动位，台账线的第一项依赖未满足、不在活动位。
 
 1. `koine/0.3/G00/T05`（G/C 线，纯等待负责人决定）：批 2，D2–D5；剩余预算 M，≤4 批，用 1。
-2. `koine/0.3/A00/T00`（数据线，活动，已开工）：批 2，D2、D3、D5、D6；剩余预算 M，≤3 个 `atlas/` 的 PR，用 1。
-3. `koine/0.3/G00/T02`（G/C 线，活动，已开工）：批 2，D2–D6；剩余预算 M，≤3 批，用 1。
+2. `koine/0.3/A04/T00`（数据线，活动，已开工）：批 3，D1–D5；剩余预算 L，≤8 个 `atlas/` 的 PR，用 2。
+3. `koine/0.3/A00/T00`（灵活线，活动，已开工）：批 2，D2、D3、D5、D6；剩余预算 M，≤3 个 `atlas/` 的 PR，用 1。
 
 ## 待负责人决定
 
@@ -104,6 +110,10 @@
 | OD-D191 | 2026-12-03 | `koine/0.3/G01/T00` 写入设置之前以问题工具问三题，都选推荐项：批准 koine#860 在 CI 通过后合并（另一项为“先给我看再合并”）；OD-D190 第 3 题推荐项中“没有任务线的 kamp、krino、kyklo 由 koine 线”改为转告负责人（另一项为“保持，作为项目边界例外”）；D4 以本机 erthoaers 账号只读 GET 读一次组织账单（另两项为“我另给只读凭据”“这次不读，记 NOT RUN”） | [`koine/0.3/G01/T00` 关闭记录](../history/koine/2026-12-03-g01-t00-close.md#负责人的决定) |
 | OD-D192 | 2026-12-03 | `koine/0.3/G00/T05` 与 `koine/0.3/G00/T02` 开工前问代理数（ADR-0076 决策 30），两题都选推荐项“写作 1 + 复核 1”：写作者写开工记录与比较提案，复核 1 名（未参与编写），改正时加核对 1 名（第 2 题的说明为“同上”）；第 1 题另两项为“写作 2 + 复核 1”“协调会话自写 + 复核 1”，第 2 题另两项为“等 G00/T05 开工记录合并再开”“写作 2 + 复核 1” | [`koine/0.3/G00/T05` 开工记录](../history/koine/2026-12-03-g00-t05-start.md#负责人的决定)；[`koine/0.3/G00/T02` 开工记录](../history/koine/2026-12-03-g00-t02-start.md#负责人的决定) |
 | OD-D193 | 2026-12-03 | `koine/0.3/G01/T00` 批 1 复核与核对之后以问题工具问三题，都选推荐项：批准批 1 在 CI 通过后合并，题面同时转告 kamp、krino、kyklo 仓库级 `allowed_actions` 仍为 all、已继承组织的钉住要求（另一项为“先给我看再合并”）；用量的口径为读数时组织中的私有仓库（另一项为“按用量发生时的可见性”）；登记 DD-188，0.3 过门之前以计划变更处置（另一项为“本 PR 随附计划变更直接改”） | [`koine/0.3/G01/T00` 关闭记录](../history/koine/2026-12-03-g01-t00-close.md#负责人的决定) |
+| OD-D195 | 2026-12-04 | `koine/0.3/G00/T02` 批 1 之后问第 8、9 题，都选推荐项：进度总览的项目表每个项目一行（另一项为“两张表”）；0.4 起 3 条线（A 线、G/C 线加灵活线），暂定，0.3 过门时以三条或四条线时段的读数复核一次、不复核即回到两条线（另两项为“4 条”“2 条”）；第 9 题经 OD-D202 读作 koine 0.4 的活动位数初值 3 | [ADR-0079](../../docs/decisions/0079-koine-plan-page-columns.md) 依据 3，决策 12、13 |
+| OD-D196 | 2026-12-04 | 同一批与四线征询之后问第 1–7 题与 C1、C2，都选推荐项：各交付计划一张线表、项目内 ASCII 线键、角色线登在线表（第 1–3 题与 C2 中 krepi 的线表被 OD-D202 取代）；`P` 行移到表前的列表；各阶段计划依赖一节一张前提表；推进队列加“预留”列；预算格首子句一个上限、≤ 照原文；C1 `PR` 释作按该项目读法表 TS-03 一格计入预算的 PR | [ADR-0079](../../docs/decisions/0079-koine-plan-page-columns.md) 依据 2，决策 6–11 |
+| OD-D201 | 2026-12-04 | 负责人问“线”是否太死，选“常设线 + 你随时加临时线”（推荐项；另两项为“每个项目一个并行上限”“不改”）；被 OD-D202 取代 | [ADR-0079](../../docs/decisions/0079-koine-plan-page-columns.md) 依据 4 |
+| OD-D202 | 2026-12-04 | 改为“任务—会话”推进，两题都选推荐项：采用，写进 ADR-0079，五个项目一并（另两项为“只在 koine 先试”“不改，保留常设线 + 临时线”）；每个项目一个项目会话（另两项为“全局一个协调会话”“任务会话自己做”）；取代 OD-D196 第 1–3 题与 OD-D201 | [ADR-0079](../../docs/decisions/0079-koine-plan-page-columns.md) 依据 1，决策 1–6；[计划变更记录](../history/koine/2026-12-04-g00-t02-plan-change.md) |
 
 ## 发现登记
 
@@ -115,6 +125,8 @@
 | DD-186 | 2026-12-03 | OPEN | `koine/0.3/G00/T00` [批 1](../history/koine/2026-12-03-g00-t00-batch1.md) | （中）目标全集条目表的前提格中，引用的方向（前提或反向）与种类（前提或参照）由抽取器按分句的措辞以启发式判定（`koine@f04bb6ce:atlas/extractor/sources/plans-scope.ts:623–678`，读出 163 条关系）；它不在实例化冻结的 [推断清单](../data/koine-0.3/instantiation-inferences.tsv) 26 项之内（第 25 项只含落点与实例化），阶段门第 7 项逐项核对的去向与“删去”的 `git grep` 都不覆盖它 | 前提的读法由 `koine/0.3/G00/T00` 的 ADR 照负责人对 [比较提案](../../docs/proposals/koine-table-spec.md#待负责人决定) 第 8 题的回答写进规格（选推荐项时启发式成为写下的规则，选另两项时改读）；抽取器一侧由读三格的文法的 `koine/0.3/A02/T00` 照规格实施，`koine/0.3/A02/T01` 关闭时与推断清单并列写它的去向；把它加进推断清单（扩大冻结的分母）是计划变更，交负责人；不是文档结构变化引起的，不归预留行；不影响推送程序；第 8 题选“关系词显式”，规则一侧由 [ADR-0078](../../docs/decisions/0078-koine-table-spec.md) 决策 13 写定（改读：只认“前提：”与“见”，没有关系词的引用只作提及） | `koine/0.3/A02/T00`、`koine/0.3/A02/T01` |
 | DD-188 | 2026-12-03 | OPEN | `koine/0.3/G01/T00` [关闭](../history/koine/2026-12-03-g01-t00-close.md) | （中）[koine 交付计划](../../plans/koine.md#仓库与工具)“组织级的 Actions 设置”一条定私有仓库的用量每个阶段门读一次（OD-D190 第 4 题），而 [0.3 阶段计划](../../plans/koine-0.3.md#阶段门) 的阶段门导言写“只核对已有收据，不另行运行”，例外中没有用量读数，第 9 项只有组织设置的回读 | 0.3 过门之前以一次计划变更把用量读数加进阶段门第 9 项与导言的例外，并写清所读为上一次读数之后的各月；由协调会话做，计划变更经负责人批准（OD-D193 第 3 题）；不是文档结构变化引起的，不归预留行 | — |
 | DD-189 | 2026-12-03 | OPEN | `koine/0.3/A00/T00` [批 1](../history/koine/2026-12-03-a00-t00-batch1.md) | （中）解析命令的 `--out` 位于普通文件之下（ENOTDIR）或是链接环（ELOOP）时，前者在 `koine@5a96ea7b:atlas/parse/main.ts:52–62` 的 `real` 中、后者在 `:111` 的写入时抛出未捕获的异常，命令以栈追踪退出（退出码 1）而不是报用法错误（2）；守卫照旧成立，不写进工作树（`koine/0.3/A00/T00` 第二轮核对记为低，照 TS-08 涉及代码至少为中） | 捕获这两种错误，以用法错误退出并写明原因，加两例测试；属解析层的命令行，不在 `koine/0.3/A00/T00` 冻结的判据内（D1 已在批 1 勾选），交下一个 `atlas/` 任务 `koine/0.3/A00/T01` 开工时纳入或拒绝；不是文档结构变化引起的，不归预留行 | `koine/0.3/A00/T01` |
+| DD-190 | 2026-12-04 | OPEN | `koine/0.3/G00/T02` [关闭](../history/koine/2026-12-04-g00-t02-close.md)（[ADR-0079](../../docs/decisions/0079-koine-plan-page-columns.md) 决策 16） | （中）抽取器按线算活动位（`koine@51f0d4e4:atlas/extractor/join.ts:370`、`:382`、`:401`），`scripts/check_krepi_stages.py` 的“下一步”检查按线名计项数（`koine@51f0d4e4:scripts/check_krepi_stages.py:253`、`:261`）；ADR-0079 改为每个项目前 N 个可执行条目、N 登在状态页的“活动位数”一节之后，两处都读不出 N，负责人改了 N 就报 `active-slot-mismatch` 或项数错误 | 抽取器从状态页的 `## 活动位数` 一节读 N（没有时取 ADR-0079 决策 2 的初值），删去 `KOINE_FLEX_LINE_STAGES` 与按线的取法；检查脚本的“下一步”项数照 ADR-0079 决策 3、注不要求线名；两处各有在修复前失败的用例；同一 PR 改写 koine 0.3 “下一步”的注；是本版文档结构变化引起的抽取器修复，归预留行（共用判据 SR，koine 交付计划“跨线协调”）；合并之后 N 生效（ADR-0079 决策 14） | `koine/0.3/A04/T00` |
+| DD-191 | 2026-12-04 | OPEN | `koine/0.3/G00/T02` [关闭](../history/koine/2026-12-04-g00-t02-close.md)（[ADR-0079](../../docs/decisions/0079-koine-plan-page-columns.md) 决策 16） | （中）五个 skill 中按“线”写的步骤（推进线、交出或接手一条线、“这条线的阶段状态页”“这条线交付计划”等）与 ADR-0079 的任务会话、项目会话不一致；规则页已改，skill 的步骤仍照旧说法 | skill 的步骤与说明改为任务会话与项目会话（koine-line、koine-handoff 及其余提到线的 skill 与续作模板），只改写法，链接照旧；并入 `koine/0.3/A03/T01` D4 对 skill 手写步骤的改写，合并后快进 `skills-live`；在此之前 skill 的步骤以规则页为准 | `koine/0.3/A03/T01` |
 
 ### 已处置
 
