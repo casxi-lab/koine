@@ -4,7 +4,7 @@
 // and that nothing is written to the working tree, its index or the repository.
 
 import { createHash } from 'node:crypto';
-import { mkdirSync, readFileSync, readdirSync, rmSync, statSync, symlinkSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, statSync, symlinkSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { blobId, parseFile } from '../../parse/file.ts';
@@ -173,6 +173,11 @@ describe('npm run parse', () => {
   it('rejects usage errors and directories that are not a working tree', async () => {
     const code = async (...args: string[]) => (await parseCommand(args)).code;
     expect(await code('--worktree', repo, '--out', join(repo, 'x.json'))).toBe(2);
+    // The working tree reached through a symbolic link is still the working tree.
+    symlinkSync(repo, join(tmp.dir, 'alias'));
+    expect(await code('--worktree', repo, '--out', join(tmp.dir, 'alias', 'x.json'))).toBe(2);
+    expect(await code('--worktree', join(tmp.dir, 'alias'), '--out', join(repo, 'no-such-dir', 'x.json'))).toBe(2);
+    expect(existsSync(join(repo, 'x.json'))).toBe(false);
     expect(await code('--worktree', repo, '--bogus')).toBe(2);
     expect(await code('--worktree', repo, '--changed', c1)).toBe(2);
     expect(await code('--worktree', repo, '--measure', '--cache', join(tmp.dir, 'cache'), '--edit', 'README.md', '--add', 'n.md')).toBe(2);

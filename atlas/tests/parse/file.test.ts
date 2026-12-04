@@ -30,15 +30,32 @@ describe('kinds and blobs', () => {
 
 describe('headings (0.2 DD-147: the five kinds)', () => {
   const h = md('headings.md').headings;
-  it('reads emphasis with _, HTML entities and reference links as their rendered text', () => {
-    expect(h.slice(1, 4).map(x => [x.text, x.raw, x.anchor])).toEqual([
-      ['a b c', 'a _b_ c', 'a-b-c'],
-      ['a & b', 'a &amp; b', 'a--b'],
-      ['see the page', 'see [the page][ref]', 'see-the-page'],
+  const at = (line: number) => h.find(x => x.line === line)!;
+  it('reads emphasis with _ as its rendered text', () => {
+    expect(at(3)).toMatchObject({ text: 'a b c', raw: 'a _b_ c', anchor: 'a-b-c', setext: false });
+  });
+
+  it('reads an HTML entity as the character it stands for', () => {
+    expect(at(5)).toMatchObject({ text: 'a & b', raw: 'a &amp; b', anchor: 'a--b', setext: false });
+  });
+
+  it('reads a reference link in a heading as its link text', () => {
+    expect(at(7)).toMatchObject({ text: 'see the page', raw: 'see [the page][ref]', anchor: 'see-the-page', setext: false });
+  });
+
+  it('reads setext headings, with their underline line', () => {
+    expect([at(11), at(14)].map(x => [x.depth, x.text, x.line, x.endLine, x.setext, x.anchor])).toEqual([
+      [2, 'Setext two', 11, 12, true, 'setext-two'],
+      [1, 'Setext one', 14, 15, true, 'setext-one'],
     ]);
   });
 
-  it('reads setext headings, and headings in a block quote and in a list item; indented code is not one', () => {
+  it('reads headings in a block quote and in a list item; indented code outside a container is not one', () => {
+    expect([at(17), at(19)].map(x => [x.depth, x.text, x.anchor])).toEqual([[2, 'In a quote', 'in-a-quote'], [2, 'In a list item', 'in-a-list-item']]);
+    expect(h.some(x => x.line === 23)).toBe(false);
+  });
+
+  it('gives every heading in document order, with its anchor', () => {
     expect(h.map(x => [x.depth, x.text, x.line, x.endLine, x.setext])).toEqual([
       [1, 'Headings', 1, 1, false],
       [2, 'a b c', 3, 3, false],
@@ -65,24 +82,31 @@ describe('headings (0.2 DD-147: the five kinds)', () => {
 });
 
 describe('tables', () => {
-  it('splits on unescaped pipes only: an escaped pipe, also in inline code, stays in its cell', () => {
-    const [t] = md('tables.md').tables;
+  const [t] = md('tables.md').tables;
+  it('gives the header and the rows with their lines and section; a short row keeps the cells it has', () => {
     expect(t).toMatchObject({ line: 3, endLine: 7, section: 0 });
     expect(t.header).toEqual({ line: 3, cells: [{ raw: 'Kind', plain: 'Kind' }, { raw: 'Cell', plain: 'Cell' }] });
-    expect(t.rows).toEqual([
-      { line: 5, cells: [{ raw: 'escaped', plain: 'escaped' }, { raw: 'a \\| b', plain: 'a | b' }] },
-      { line: 6, cells: [{ raw: 'code', plain: 'code' }, { raw: '`c \\| d`', plain: 'c | d' }] },
-      { line: 7, cells: [{ raw: 'short', plain: 'short' }] },
-    ]);
+    expect(t.rows.map(r => [r.line, r.cells.length])).toEqual([[5, 2], [6, 2], [7, 1]]);
+    expect(t.rows[2].cells).toEqual([{ raw: 'short', plain: 'short' }]);
+  });
+
+  it('keeps an escaped pipe in its cell', () => {
+    expect(t.rows[0]).toEqual({ line: 5, cells: [{ raw: 'escaped', plain: 'escaped' }, { raw: 'a \\| b', plain: 'a | b' }] });
+  });
+
+  it('keeps an escaped pipe in inline code in its cell, as a pipe in the code', () => {
+    expect(t.rows[1]).toEqual({ line: 6, cells: [{ raw: 'code', plain: 'code' }, { raw: '`c \\| d`', plain: 'c | d' }] });
   });
 });
 
 describe('links (0.2 DD-150: the two kinds)', () => {
-  it('reads an e-mail autolink as mailto:, and a defined shortcut reference inside brackets as the first link', () => {
-    expect(md('links.md').links).toEqual([
-      { url: 'mailto:kosmo@example.com', text: 'kosmo@example.com', raw: 'kosmo@example.com', line: 3 },
-      { url: 'https://example.com/s', text: 's', raw: '[s]', line: 5 },
-    ]);
+  const links = md('links.md').links;
+  it('reads an e-mail autolink as a mailto: link', () => {
+    expect(links[0]).toEqual({ url: 'mailto:kosmo@example.com', text: 'kosmo@example.com', raw: 'kosmo@example.com', line: 3 });
+  });
+
+  it('reads a defined shortcut reference inside brackets as the first link there', () => {
+    expect(links.slice(1)).toEqual([{ url: 'https://example.com/s', text: 's', raw: '[s]', line: 5 }]);
   });
 
   it('resolves reference links through their definitions', () => {
@@ -91,11 +115,30 @@ describe('links (0.2 DD-150: the two kinds)', () => {
 });
 
 describe('front matter: YAML 1.2, where YAML 1.1 (PyYAML) reads otherwise', () => {
-  it('keeps dates and yes/no as strings and reads 0755 and 0o14 as decimal 755 and octal 12', () => {
-    // YAML 1.1 would give a date, true, false, 493 (octal) and the string "0o14".
-    expect(md('yaml.md').frontMatter).toEqual({
+  const fm = md('yaml.md').frontMatter!;
+  it('reads the block of the sample', () => {
+    expect(fm).toEqual({
       endLine: 7,
       data: { date: '2026-12-03', yes_word: 'yes', no_word: 'no', mode: 755, octal: 12 },
+    });
+  });
+
+  it('keeps a date as a string (YAML 1.1: a date)', () => {
+    expect(fm.data!.date).toBe('2026-12-03');
+  });
+
+  it('keeps yes and no as strings (YAML 1.1: true and false)', () => {
+    expect([fm.data!.yes_word, fm.data!.no_word]).toEqual(['yes', 'no']);
+  });
+
+  it('reads 0755 as decimal 755 and 0o14 as octal 12 (YAML 1.1: octal 493 and the string "0o14")', () => {
+    expect([fm.data!.mode, fm.data!.octal]).toEqual([755, 12]);
+  });
+
+  it('gives the file line of a parse error', () => {
+    // File line 3 holds the repeated key.
+    expect((parseFile('a.md', '---\na: 1\na: 2\n---\n') as MarkdownFacts).frontMatter).toEqual({
+      endLine: 4, error: 'Map keys must be unique', errorLine: 3,
     });
   });
 

@@ -18,7 +18,7 @@
 
 import { existsSync, readdirSync, realpathSync, writeFileSync } from 'node:fs';
 import { readFile } from 'node:fs/promises';
-import { isAbsolute, join, relative, resolve, sep } from 'node:path';
+import { basename, dirname, isAbsolute, join, relative, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
 import { isEntryPoint } from '../extractor/lib/entry.ts';
@@ -45,8 +45,19 @@ const usage = (msg: string): Run => ({
     + '       npm run -s parse -- --measure --cache <dir> --edit <path> --add <path> [--worktree <dir>]\n',
 });
 
+/** `p` with symbolic links resolved, as far as it exists (a file still to be written keeps its name). */
+function real(p: string): string {
+  try {
+    return realpathSync(p);
+  } catch {
+    const up = dirname(p);
+    return up === p ? p : join(real(up), basename(p));
+  }
+}
+
+/** Whether `file` is `dir` or under it, also when one of them is reached through a symbolic link. */
 function inside(file: string, dir: string): boolean {
-  const rel = relative(dir, file);
+  const rel = relative(real(dir), real(file));
   return !isAbsolute(rel) && rel !== '..' && !rel.startsWith(`..${sep}`);
 }
 
