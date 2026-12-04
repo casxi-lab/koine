@@ -11,13 +11,16 @@
 //   is not a merge replays its changes against its first parent. A merge of main into the branch
 //   replays only the paths that differ from both its parents (it resolved them); a path equal to its
 //   second parent's came from main and is already replayed. Other merges are replayed as before.
-// - A status page (`isTrackedPage`) such a commit changes, while the replayed page has moved on from
-//   the commit's base, is merged line by line (`mergeLines`): the base is the page at the commit's
-//   first parent (at the second parent for a merge of main), one side is the commit's page, the
-//   other the replayed page, and lines both sides changed take the commit's. So no line main changed
-//   is changed back, however many times the branch merged main in, except in a run both sides
-//   changed that does not pair up line by line (other than lines both only added): such a run takes
-//   the commit's lines.
+// - A status page (`isTrackedPage`) such a commit changes, when main changed it between the commit's
+//   merge base with K and K, is the three-way line merge (`mergeLines`) of the commit's page and K's:
+//   the base is the page at their merge base (`git merge-base <commit> K`), one side the commit's
+//   page, the other K's, and lines both sides changed take the commit's. Each commit is merged with
+//   K on its own, as git merges the two, not onto the page replayed before it, so differences of the
+//   earlier merges do not carry over: a merge of main whose second parent is K, and every commit
+//   after it, keeps its own page (git's merge: rows both sides added are there once, in its order).
+//   No line main changed is changed back, however many times the branch merged main in, except in a
+//   run both sides changed that does not pair up line by line (other than lines both only added):
+//   such a run takes the commit's lines.
 // A merged page that is no commit's blob is held in memory under the blob SHA git would give it
 // (GitRepo.remember). Every command is read-only; nothing is written to the object database.
 
@@ -133,6 +136,7 @@ const at = (tree: ReadonlyMap<string, string>, path: string) => tree.get(path) ?
 export class History {
   private readonly logs = new Map<string, Promise<GitCommit[]>>();
   private readonly trees = new Map<string, Promise<Map<string, string>>>();
+  private readonly bases = new Map<string, Promise<string | undefined>>();
 
   constructor(readonly repo: GitRepo, readonly head: string, readonly branch?: BranchBase) {}
 
@@ -157,15 +161,26 @@ export class History {
     return p;
   }
 
+  /** The merge base of `commit` and K (`git merge-base`, the first when there are several; memoised). */
+  private mergeBase(commit: string, base: string): Promise<string | undefined> {
+    let p = this.bases.get(commit);
+    if (!p) {
+      p = this.repo.tryRun(['merge-base', '--end-of-options', commit, base]).then(o => o?.split('\n')[0].trim() || undefined);
+      this.bases.set(commit, p);
+    }
+    return p;
+  }
+
   private async replay(branch: BranchBase, opts: LogOptions): Promise<GitCommit[]> {
-    const [main, own] = await Promise.all([
+    const [main, own, k] = await Promise.all([
       this.repo.firstParentLog(branch.base, opts),
       this.repo.firstParentLog(`${branch.base}..${this.head}`, opts),
+      this.tree(branch.base),
     ]);
     const out = [...main];
     // Status pages whose replayed blob is no longer K's (ZERO_SHA: deleted).
     const pages = new Map<string, string>();
-    const pageNow = async (path: string) => pages.get(path) ?? at(await this.tree(branch.base), path);
+    const pageNow = (path: string) => pages.get(path) ?? at(k, path);
     for (const c of own) {
       const ofMain = c.parents.length > 1 && branch.main.has(c.parents[1]);
       const second = ofMain && c.changes.length > 0 ? await this.tree(c.parents[1]) : undefined;
@@ -174,13 +189,16 @@ export class History {
         let ch = ch0;
         if (second && at(second, ch.path) === ch.blob && (ch.oldPath === undefined || ch.oldPath === ch.path || !second.has(ch.oldPath))) continue;
         if ((c.parents.length === 1 || second) && ch.status === 'M' && isTrackedPage(ch.path)) {
-          const base = second ? at(second, ch.path) : ch.oldBlob;
-          const now = await pageNow(ch.path);
-          if (base !== ZERO_SHA && now !== ZERO_SHA && now !== base && now !== ch.blob) {
-            const [b, o, t] = await Promise.all([this.repo.readBlob(base), this.repo.readBlob(ch.blob), this.repo.readBlob(now)]);
+          // The commit's page merged with K's against their merge base, when main changed the page
+          // between the two (else the commit's page is that merge).
+          const theirs = at(k, ch.path);
+          const mb = theirs !== ZERO_SHA && theirs !== ch.blob ? await this.mergeBase(c.sha, branch.base) : undefined;
+          const base = mb ? at(await this.tree(mb), ch.path) : ZERO_SHA;
+          if (base !== ZERO_SHA && base !== theirs) {
+            const [b, o, t] = await Promise.all([this.repo.readBlob(base), this.repo.readBlob(ch.blob), this.repo.readBlob(theirs)]);
             if (b !== undefined && o !== undefined && t !== undefined) {
               const text = mergeLines(b, o, t);
-              ch = { ...ch, oldBlob: now, blob: text === o ? ch.blob : await this.repo.remember(text) };
+              ch = { ...ch, oldBlob: pageNow(ch.path), blob: text === o ? ch.blob : await this.repo.remember(text) };
             }
           }
         }
