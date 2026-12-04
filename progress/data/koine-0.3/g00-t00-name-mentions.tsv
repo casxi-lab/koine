@@ -1,0 +1,16 @@
+form	form_name	project	occurrences	doc_lines	kept_a	kept_b	kept_c	example
+bare	「名称」，不带前缀	krepi	4590	4312	4233	0	4590	koine@f04bb6ce:docs/architecture/interfaces.md:22
+bare	「名称」，不带前缀	kyto	1096	1051	889	0	1096	koine@f04bb6ce:docs/architecture/hardware-platform.md:28
+ver	0.4「名称」	krepi	2382	2295	2163	0	2382	koine@f04bb6ce:docs/architecture/cas-system-codesign.md:61
+ver	0.4「名称」	kyto	38	35	38	0	38	koine@f04bb6ce:plans/kyto-target-scope.md:958
+scope	目标全集「名称」	krepi	21	21	14	0	21	koine@f04bb6ce:docs/research/krepi-target/bp-board-firmware-boot.md:489
+scope	目标全集「名称」	kyto	40	39	23	0	40	koine@f04bb6ce:docs/decisions/0031-kyma-kyto-hardware-line.md:138
+scope-ver	目标全集 0.2「名称」	krepi	784	746	705	0	784	koine@f04bb6ce:docs/decisions/0019-krepi-layout-tiers-checkpoints.md:27
+proj	kyto「名称」	krepi	16	16	16	16	16	koine@f04bb6ce:docs/decisions/0039-kyto-form-families-and-cm5-platform.md:19
+proj	kyto「名称」	kyto	35	35	35	35	35	koine@f04bb6ce:docs/decisions/0039-kyto-form-families-and-cm5-platform.md:123
+proj-ver	krepi 0.9「名称」	krepi	457	448	457	457	457	koine@f04bb6ce:docs/architecture/application-platform.md:98
+proj-ver	krepi 0.9「名称」	kyto	32	30	32	32	32	koine@f04bb6ce:docs/architecture/hardware-platform.md:28
+proj-scope	kyto 目标全集「名称」	krepi	15	15	15	15	15	koine@f04bb6ce:docs/decisions/0030-kosmo-project.md:121
+proj-scope	kyto 目标全集「名称」	kyto	194	178	194	194	194	koine@f04bb6ce:docs/decisions/0036-kyma-into-kyto-and-hil.md:18
+proj-scope-ver	krepi 目标全集 0.2「名称」	krepi	87	83	87	87	87	koine@f04bb6ce:docs/architecture/cas-system-codesign.md:50
+proj-scope-ver	krepi 目标全集 0.2「名称」	kyto	5	5	5	5	5	koine@f04bb6ce:plans/krepi-target-scope.md:786
