@@ -1,33 +1,30 @@
 project	form	row_versions	task_count	example
 krepi	等负责人（其他写法）	6	6	koine@2ecf734c:progress/projects/krepi-0.1.md（krepi/0.1/F01/T04）
-krepi	不在活动位（TS-18）	30	10	koine@8dd8217a:progress/projects/krepi-0.1-v00.md（krepi/0.1/V00/T14）
-krepi	负责人暂停	8	5	koine@9c744517:progress/projects/krepi-0.1.md（krepi/0.1/F00/T04）
-krepi	停止（TS-07）	25	4	koine@55ee9afa:progress/projects/krepi-0.1.md（krepi/0.1/V01/T01）
+krepi	不在活动位（TS-18）	29	9	koine@8dd8217a:progress/projects/krepi-0.1-v00.md（krepi/0.1/V00/T14）
+krepi	负责人暂停	6	3	koine@9c744517:progress/projects/krepi-0.1.md（krepi/0.1/F00/T04）
+krepi	停止（TS-07）	19	1	koine@55ee9afa:progress/projects/krepi-0.1.md（krepi/0.1/V01/T01）
 krepi	NOT RUN 与授权（TS-11）	15	2	koine@cfc59fb8:progress/projects/krepi-0.1.md（krepi/0.1/F00/T04）
-krepi	判据级前提（Dn 等）	6	6	koine@2ecf734c:progress/projects/krepi-0.1.md（krepi/0.1/F01/T04）
 krepi	预留	30	3	koine@8dd8217a:progress/projects/krepi-0.1-f03.md（krepi/0.1/F03/T10）
 krepi	写解除条件	5	4	koine@bd289f02:progress/projects/krepi-0.1.md（krepi/0.1/V01/T01）
 krepi	BLOCKED（状态值）	14	4	koine@cf285b6e:progress/projects/krepi-0.1.md（krepi/0.1/V01/T01）
 kalyx	等负责人（其他写法）	1	1	koine@e81783c1:progress/projects/kalyx-0.2.md（kalyx/0.2/F00/T02）
 kalyx	停止（TS-07）	6	2	koine@08e362c9:progress/projects/kalyx-0.1.md（kalyx/0.1/F02/T00）
 kalyx	BLOCKED（状态值）	2	2	koine@8af7a33a:progress/projects/kalyx-0.1.md（kalyx/0.1/F02/T00）
-kosmo	停止（TS-07）	1	1	koine@34b6fd31:progress/projects/kosmo-0.1.md（kosmo/0.1/F09）
-kosmo	NOT RUN 与授权（TS-11）	2	1	koine@6829417a:progress/projects/kosmo-0.1.md（kosmo/0.1/F05/T00）
 kosmo	写解除条件	1	1	koine@be34a825:progress/projects/kosmo-0.1.md（kosmo/0.1/F00/T04）
 kosmo	BLOCKED（状态值）	1	1	koine@be34a825:progress/projects/kosmo-0.1.md（kosmo/0.1/F00/T04）
 kyto	等负责人（其他写法）	8	3	koine@695bb3ae:progress/projects/kyto-0.1.md（kyto/0.1/H00/T03）
 kyto	不在活动位（TS-18）	16	7	koine@c5a3cbc1:progress/projects/kyto-0.1.md（kyto/0.1/E00/T00）
 kyto	负责人暂停	5	5	koine@94670f51:progress/projects/kyto-0.1.md（kyto/0.1/M00/T01）
 kyto	停止（TS-07）	30	7	koine@c5a3cbc1:progress/projects/kyto-0.1.md（kyto/0.1/E00/T00）
-kyto	NOT RUN 与授权（TS-11）	6	2	koine@dc79ee52:progress/projects/kyto-0.1.md（kyto/0.1/H01/T00）
-kyto	判据级前提（Dn 等）	68	11	koine@c5a3cbc1:progress/projects/kyto-0.1.md（kyto/0.1/E00/T00）
-kyto	等别的项目（跨项目前提）	19	5	koine@df098d9b:progress/projects/kyto-0.1.md（kyto/0.1/E00/T01）
-kyto	等合并或合入	47	8	koine@c5a3cbc1:progress/projects/kyto-0.1.md（kyto/0.1/E00/T00）
+kyto	NOT RUN 与授权（TS-11）	1	1	koine@96e50acf:progress/projects/kyto-0.1.md（kyto/0.1/H00/T02）
+kyto	判据级前提（Dn 等）	60	8	koine@c5a3cbc1:progress/projects/kyto-0.1.md（kyto/0.1/E00/T00）
+kyto	等别的项目（跨项目前提）	16	4	koine@df098d9b:progress/projects/kyto-0.1.md（kyto/0.1/E00/T01）
+kyto	等合并或合入	42	8	koine@c5a3cbc1:progress/projects/kyto-0.1.md（kyto/0.1/E00/T00）
 kyto	写解除条件	4	4	koine@94670f51:progress/projects/kyto-0.1.md（kyto/0.1/M00/T01）
 kyto	BLOCKED（状态值）	24	7	koine@c5a3cbc1:progress/projects/kyto-0.1.md（kyto/0.1/E00/T00）
 koine	纯等待负责人决定	3	2	koine@b164d5ef:progress/projects/koine-0.2.md（koine/0.2/G00/T02）
 koine	决定后收尾	1	1	koine@7834c542:progress/projects/koine-0.3.md（koine/0.3/G00/T00）
-koine	等负责人（其他写法）	5	4	koine@e8f7dd0f:progress/projects/koine-0.1.md（koine/0.1/A01/T03）
+koine	等负责人（其他写法）	2	2	koine@e8f7dd0f:progress/projects/koine-0.1.md（koine/0.1/A01/T03）
 koine	不在活动位（TS-18）	4	2	koine@8888a957:progress/projects/koine-0.1.md（koine/0.1/A01/T01）
 koine	停止（TS-07）	5	1	koine@36fc8b11:progress/projects/koine-0.2.md（koine/0.2/C00/T00）
 koine	预留	58	7	koine@2e482bf0:progress/projects/koine-0.1.md（koine/0.1/A02/T01）
