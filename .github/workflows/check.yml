@@ -1,9 +1,10 @@
 # koine 仓库的必过检查，两个作业并行；规则集要求作业 check 与 extractor。
 # 作业 check 在精确的候选提交上运行：目标为 main 的 PR 的 head，或推送到 main 的提交。仓库根的检查
 # 每次都运行：按 requirements.txt 以 --require-hashes 装 .venv，运行 scripts/check-docs.py、对本次
-# 改动的 git diff --check 与 scripts/ 下的 test_*.py。atlas/ 或本文件有改动时另运行 atlas/ 的类型检查、
-# 单元测试与 atlas/deploy 的服务器与推送程序测试；镜像的构建、冒烟与发布仍由 atlas-image.yml 承担，
-# 本文件不调用它。
+# 改动的 git diff --check 与 scripts/ 下的 test_*.py；Node.js 与 atlas/ 的 npm ci 也每次都装。atlas/、
+# 本文件、scripts/（含两个解析器共用的样例集 scripts/fixtures/parsers/）或 docs/governance/metadata.md
+# 有改动时另运行 atlas/ 的类型检查与单元测试；atlas/ 或本文件有改动时另运行 atlas/deploy 的服务器与
+# 推送程序测试。镜像的构建、冒烟与发布仍由 atlas-image.yml 承担，本文件不调用它。
 # 作业 extractor 每次都运行 atlas/ 的抽取器（入口 atlas/ci/main.ts）：PR 上读 GitHub 为它建的测试合并
 # 提交（github.sha，第一父为 main 的头，第二父为 PR 的 head），推送时读推送到 main 的提交；另以匿名
 # 克隆读四个公开的组件仓库。error 级诊断为 0，且 warning 与所读提交上仓库根的登记表
@@ -68,9 +69,16 @@ jobs:
           else
             atlas=true
           fi
+          # atlas/ 的测试读 scripts/ 中的样例集与 metadata.md 的规格（如 tests/ci/facts.test.ts）。
+          if git diff --quiet "$base" HEAD -- atlas/ .github/workflows/check.yml scripts/ docs/governance/metadata.md; then
+            atlas_tests=false
+          else
+            atlas_tests=true
+          fi
           echo "base=$base" >> "$GITHUB_OUTPUT"
           echo "atlas=$atlas" >> "$GITHUB_OUTPUT"
-          echo "本次改动：$base..$(git rev-parse HEAD)，atlas/ 的检查：$atlas"
+          echo "atlas_tests=$atlas_tests" >> "$GITHUB_OUTPUT"
+          echo "本次改动：$base..$(git rev-parse HEAD)，atlas/ 的类型检查与单元测试：$atlas_tests，atlas/deploy 的测试：$atlas"
 
       # 3.14 在 requirements.txt 的哈希覆盖之内（Linux aarch64 的 manylinux wheel）；--only-binary
       # 使不在覆盖之内的版本失败，而不是改从源码包构建。
@@ -109,9 +117,10 @@ jobs:
           done
           exit "$status"
 
+      # Node.js 与 npm ci 每次都装，不论本次改动。
       - name: 装 Node.js 24
         id: node
-        if: ${{ !cancelled() && steps.range.outputs.atlas == 'true' }}
+        if: ${{ !cancelled() }}
         uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version: 24
@@ -123,12 +132,12 @@ jobs:
         run: npm ci --ignore-scripts --no-audit --no-fund
 
       - name: atlas/ 的类型检查
-        if: ${{ !cancelled() && steps.npm.outcome == 'success' }}
+        if: ${{ !cancelled() && steps.npm.outcome == 'success' && steps.range.outputs.atlas_tests == 'true' }}
         working-directory: atlas
         run: npm run typecheck
 
       - name: atlas/ 的单元测试
-        if: ${{ !cancelled() && steps.npm.outcome == 'success' }}
+        if: ${{ !cancelled() && steps.npm.outcome == 'success' && steps.range.outputs.atlas_tests == 'true' }}
         working-directory: atlas
         run: npx vitest run
 
