@@ -1,11 +1,13 @@
 // The parse layer is the one place that imports the Markdown and YAML parse packages. Every source
 // file of atlas/ outside parse/ is scanned for string literals (in single or double quotes or
 // backticks) whose content is such a package's name or begins with the name and a slash: an import
-// of any shape (static, type-only, export … from, dynamic, require, createRequire, a template
+// of the usual shapes (static, type-only, export … from, dynamic, require, createRequire, a template
 // string) names its package in such a literal, so finding none is the check, whatever the
-// statement looks like. A package named in a comment in quotes counts as well; write it without
-// them. The site's renderer may use the rendering packages, and takes its syntax from
-// parse/syntax.ts; no code imports the old paths of the modules that moved into parse/.
+// statement looks like. Only names written out as they are in the source are found: a name
+// disguised on purpose (an escape, a concatenation, a relative path into node_modules) is out of
+// scope. A package named in a comment in quotes counts as well; write it without them. The site's
+// renderer may use the rendering packages, and takes its syntax from parse/syntax.ts; no code
+// imports the old paths of the modules that moved into parse/.
 
 import { readdirSync, readFileSync } from 'node:fs';
 import { join, posix, relative } from 'node:path';

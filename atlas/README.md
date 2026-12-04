@@ -907,23 +907,26 @@ npm run -s candidates -- four-kinds --json --data /path/to/scratch/data
 
 ## Parse layer
 
-`parse/` is the one place that imports the Markdown and YAML parse packages: unified,
-remark-parse, remark-gfm, remark-math, `yaml` and github-slugger, and the parsers below them
+`parse/` is the one place that imports the Markdown and YAML parse packages: unified, remark-parse,
+remark-gfm, remark-math, `yaml` and github-slugger, and the parsers below them
 (mdast-util-from-markdown, micromark, the GFM and math extensions of both); no other source file of
-`atlas/` names them (`tests/parse/imports.test.ts`). `md.ts` parses Markdown with remark-parse and
-the extensions of `syntax.ts` (GFM tables, autolinks and math), `text.ts` gives the plain text of
-nodes, `frontmatter.ts` reads front matter (the `yaml` package, YAML 1.2 core schema) and `slug.ts`
-gives GitHub's anchors (github-slugger). The extractor, the slice, replay and candidates commands
-and the scripts parse through them. Some readers still match lines of the text themselves to read
-facts from the prose (the record reader in `extractor/sources/records.ts` and the record heads of
-`extractor/timeline.ts`); they are to be replaced by fields. The candidates command finds heading
-lines as the repository's `scripts/check-docs.py` does, on purpose: its figures are compared with
-that checker's. The site's renderer (`src/components/markdown/`) renders with
-react-markdown and rehype-katex, with the syntax of `syntax.ts` and the anchors of `text.ts` and
-`slug.ts`. `extractor/lib/md.ts`, `frontmatter.ts` and `slug.ts`, where these modules were, only
-re-export them, so that the paths earlier records name stay valid; code imports `parse/` (the same
-test checks it). `parse/` also gives the syntax facts of every file of a koine working tree, with the
-types in [shared/parse.ts](shared/parse.ts) (`ParsedWorkspace`, versioned by `PARSE_VERSION`):
+`atlas/` names them (`tests/parse/imports.test.ts`, which names them as data and is exempt). `md.ts`
+parses Markdown with remark-parse and the extensions of `syntax.ts` (GFM tables, autolinks and
+math), `text.ts` gives the plain text of nodes, `frontmatter.ts` reads front matter (the `yaml`
+package, YAML 1.2 core schema) and `slug.ts` gives GitHub's anchors (github-slugger). The extractor,
+the slice, replay and candidates commands and the scripts parse through them. Some readers still
+match lines of the text themselves to read facts from the prose (the record reader in
+`extractor/sources/records.ts` and the record heads of `extractor/timeline.ts`); they are to be
+replaced by fields. The candidates command reads lines as the repository's `scripts/check-docs.py`
+and `scripts/check_metadata.py` do, on purpose, since its figures are compared with theirs: it
+blanks the front matter and fenced code line by line, and finds the heading lines, the lead of a
+page and the rows of code tables by their lines. The site's renderer (`src/components/markdown/`)
+renders with react-markdown and rehype-katex, with the syntax of `syntax.ts` and the anchors of
+`text.ts` and `slug.ts`. `extractor/lib/md.ts`, `frontmatter.ts` and `slug.ts`, where these modules
+were, only re-export them, so that the paths earlier records name stay valid; code imports `parse/`
+(the same test checks it). `parse/` also gives the syntax facts of every file of a koine working
+tree, with the types in [shared/parse.ts](shared/parse.ts) (`ParsedWorkspace`, versioned by
+`PARSE_VERSION`):
 
 - every file: `path`, `blob` (git's blob id of the content read), `bytes`, `tracked` (in the index)
   and `kind`;
