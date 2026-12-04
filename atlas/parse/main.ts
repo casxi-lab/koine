@@ -16,7 +16,7 @@
 // 2 on a usage error (an unknown option, a missing value, --out inside the working tree, a --cache
 // directory that is not empty).
 
-import { existsSync, readdirSync, realpathSync, writeFileSync } from 'node:fs';
+import { existsSync, lstatSync, readdirSync, readlinkSync, realpathSync, writeFileSync } from 'node:fs';
 import { readFile } from 'node:fs/promises';
 import { basename, dirname, isAbsolute, join, relative, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -45,13 +45,19 @@ const usage = (msg: string): Run => ({
     + '       npm run -s parse -- --measure --cache <dir> --edit <path> --add <path> [--worktree <dir>]\n',
 });
 
-/** `p` with symbolic links resolved, as far as it exists (a file still to be written keeps its name). */
-function real(p: string): string {
+/**
+ * `p` with symbolic links resolved, as far as it exists (a file still to be written keeps its name).
+ * A dangling link is followed to where it points, so that a file written through it is judged there.
+ */
+function real(p: string, hops = 0): string {
   try {
     return realpathSync(p);
   } catch {
+    if (hops < 40 && lstatSync(p, { throwIfNoEntry: false })?.isSymbolicLink()) {
+      return real(resolve(dirname(p), readlinkSync(p)), hops + 1);
+    }
     const up = dirname(p);
-    return up === p ? p : join(real(up), basename(p));
+    return up === p ? p : join(real(up, hops), basename(p));
   }
 }
 

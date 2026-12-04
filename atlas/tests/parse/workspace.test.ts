@@ -178,6 +178,13 @@ describe('npm run parse', () => {
     expect(await code('--worktree', repo, '--out', join(tmp.dir, 'alias', 'x.json'))).toBe(2);
     expect(await code('--worktree', join(tmp.dir, 'alias'), '--out', join(repo, 'no-such-dir', 'x.json'))).toBe(2);
     expect(existsSync(join(repo, 'x.json'))).toBe(false);
+    // A dangling link (absolute or relative) to a file still to be written in the working tree.
+    symlinkSync(join(repo, 'y.json'), join(tmp.dir, 'dangling.json'));
+    symlinkSync(join('koine', 'z.json'), join(tmp.dir, 'dangling-relative.json'));
+    expect(await code('--worktree', repo, '--out', join(tmp.dir, 'dangling.json'))).toBe(2);
+    expect(await code('--worktree', repo, '--out', join(tmp.dir, 'dangling-relative.json'))).toBe(2);
+    expect(existsSync(join(repo, 'y.json'))).toBe(false);
+    expect(existsSync(join(repo, 'z.json'))).toBe(false);
     expect(await code('--worktree', repo, '--bogus')).toBe(2);
     expect(await code('--worktree', repo, '--changed', c1)).toBe(2);
     expect(await code('--worktree', repo, '--measure', '--cache', join(tmp.dir, 'cache'), '--edit', 'README.md', '--add', 'n.md')).toBe(2);
