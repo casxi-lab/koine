@@ -6,7 +6,7 @@
 
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { parseMd, plainText } from '../../extractor/lib/md.ts';
+import { parseMd, plainText } from '../../parse/md.ts';
 
 const fixture = (name: string) => readFileSync(new URL(`../fixtures/lib/${name}`, import.meta.url), 'utf8');
 

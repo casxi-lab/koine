@@ -47,7 +47,8 @@ import type {
 } from '../shared/replay.ts';
 import type { PointerKind, SegmentKind, Slice } from '../shared/slice.ts';
 import { isEntryPoint } from '../extractor/lib/entry.ts';
-import { splitFrontMatter } from '../extractor/lib/frontmatter.ts';
+import { splitFrontMatter } from '../parse/frontmatter.ts';
+import { parseMd } from '../parse/md.ts';
 import { GitRepo } from '../extractor/lib/git.ts';
 import { isRepo, REPO_KEYS, repoDir } from '../extractor/lib/repos.ts';
 import { parseContextEntry } from '../extractor/sources/records.ts';
@@ -215,7 +216,6 @@ const KOINE_LINK = /https:\/\/github\.com\/(?:casxi-lab\/koine|erthoaers\/casxi-
 const REPO_TICK = /`([A-Za-z0-9_.-]+\/[A-Za-z0-9_./-]*\.md)(?::\p{Nd}+(?:[–-]\p{Nd}+)?)?`/gu;
 /** A backticked path ending `contract.md` (reading B of contract pointers). */
 const CONTRACT_TICK = /`([A-Za-z0-9_./-]*contract\.md)`/g;
-const FENCE = /^\s*(```|~~~)/u;
 
 /** Python's `posixpath.normpath(posixpath.join(dir, target))`. */
 function joinPath(dir: string, target: string): string {
@@ -249,18 +249,11 @@ export function koineRefs(text: string, dir: string, paths: Paths): Set<string> 
   return out;
 }
 
-/** The text without fenced code blocks (the fence lines included). */
+/** The text without fenced code blocks (the fence lines included), as the parse layer finds them (parse/md.ts). */
 export function stripFences(text: string): string {
-  const out: string[] = [];
-  let fence = false;
-  for (const line of text.split('\n')) {
-    if (FENCE.test(line)) {
-      fence = !fence;
-      continue;
-    }
-    if (!fence) out.push(line);
-  }
-  return out.join('\n');
+  const fenced = new Set<number>();
+  for (const c of parseMd(text).fencedCode()) for (let n = c.line; n <= c.endLine; n++) fenced.add(n);
+  return text.split('\n').filter((_, i) => !fenced.has(i + 1)).join('\n');
 }
 
 /** The implementation repositories' files `text` cites (the `commit` form), `<repo>@<commit>:<path>` first. */
@@ -299,7 +292,7 @@ export function backtickRefs(body: string): string[] {
 const RECORD = /^progress\/history\/(krepi|kalyx|kosmo|kyto|koine)\/\p{Nd}{4}-\p{Nd}{2}-\p{Nd}{2}-.*\.md$/u;
 const TASK_ID = /^(krepi|kalyx|kosmo|kyto|koine)\/[^/]+\//;
 
-/** A record's front matter, as the extractor parses it (lib/frontmatter.ts). */
+/** A record's front matter, as the extractor parses it (parse/frontmatter.ts). */
 function front(text: string): { data: Record<string, unknown>; body: string } {
   const fm = splitFrontMatter(text);
   return { data: fm.data ?? {}, body: fm.body };

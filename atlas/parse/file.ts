@@ -1,13 +1,12 @@
 // The parse layer's entry for one file: pure functions of a path and its content, no I/O.
 //
-// `parseFile` gives the facts of atlas/shared/parse.ts. Markdown is read by lib/md.ts (unified with
-// remark-parse, remark-gfm and remark-math, so GFM tables, autolinks and math), the front matter by
-// lib/frontmatter.ts (the `yaml` package, YAML 1.2 core schema), anchors by lib/slug.ts
-// (github-slugger). `parseFileCached` keeps the facts in the blob cache (lib/cache.ts).
+// `parseFile` gives the facts of atlas/shared/parse.ts. Markdown is read by md.ts (unified with
+// remark-parse and the extensions of syntax.ts: GFM tables, autolinks and math), the front matter by
+// frontmatter.ts (the `yaml` package, YAML 1.2 core schema), anchors by slug.ts (github-slugger). `parseFileCached` keeps the facts in the blob cache (lib/cache.ts).
 
 import { createHash } from 'node:crypto';
 import { cached } from '../extractor/lib/cache.ts';
-import { parseMd } from '../extractor/lib/md.ts';
+import { parseMd } from './md.ts';
 import {
   PARSE_VERSION,
   type FileFacts,
@@ -57,9 +56,7 @@ export function markdownFacts(text: string): MarkdownFacts {
 
   const headingIndex = new Map(doc.headings.map((h, i) => [h, i]));
   out.headings = doc.headings.map(h => ({
-    depth: h.depth, text: h.text, raw: h.raw, line: h.line, endLine: h.endLine, anchor: h.anchor,
-    // An ATX heading is one line; a setext heading has its underline on a line of its own.
-    setext: h.endLine > h.line,
+    depth: h.depth, text: h.text, raw: h.raw, line: h.line, endLine: h.endLine, anchor: h.anchor, setext: h.setext,
   }));
 
   const sections = doc.allSections();

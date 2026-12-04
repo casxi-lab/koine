@@ -1,11 +1,11 @@
 // remark/rehype plugins used by MarkdownView.
 
-import GithubSlugger from 'github-slugger';
 import type { Element, Root as HastRoot } from 'hast';
 import type { Nodes, Parent, PhrasingContent, Root } from 'mdast';
-import { toString } from 'mdast-util-to-string';
 import { SKIP, visit } from 'unist-util-visit';
 import { scanRefs, type Ref } from '@shared/ids';
+import { createSlugger } from '../../../parse/slug.ts';
+import { headingText } from '../../../parse/text.ts';
 
 /** `<br>` written in a table cell (or any paragraph) becomes a hard line break; other raw HTML
  *  stays text (raw HTML is never enabled). */
@@ -22,18 +22,20 @@ export function remarkBr() {
 
 /**
  * Heading ids identical to GitHub's anchors. `anchors` (line → anchor, from the extracted Doc) is
- * authoritative when given; otherwise github-slugger over the heading text, one slugger per
+ * authoritative when given; otherwise the parse layer's anchor of the heading's plain text (as the
+ * extractor gives it: parse/text.ts, parse/slug.ts), one slugger per
  * document so duplicates get "-1", "-2" like on GitHub.
  */
 export function remarkHeadingIds(opts: { lineOffset: number; anchors?: Map<number, string> }) {
   return (tree: Root) => {
-    const slugger = new GithubSlugger();
+    const slug = createSlugger();
     visit(tree, 'heading', node => {
-      const text = toString(node);
+      const text = headingText(node);
       const line = node.position ? node.position.start.line + opts.lineOffset : undefined;
       const known = line !== undefined ? opts.anchors?.get(line) : undefined;
-      const slug = slugger.slug(text);
-      const id = known || slug;
+      // Every heading takes its slug, so repeats are numbered as on GitHub even beside known anchors.
+      const fallback = slug(text);
+      const id = known || fallback;
       node.data = { ...node.data, hProperties: { ...(node.data?.hProperties ?? {}), id } };
     });
   };

@@ -4,7 +4,7 @@
 // links, header bullets and list items. Everything carries 1-based line numbers of the original
 // text, and every "raw" string is sliced from the source by node positions, so `<br>`, backticks,
 // `$…$` and links stay exactly as written (parsers need raw Markdown; `plain` fields hold the
-// rendered text). A YAML front matter block (lib/frontmatter.ts) is masked with blank lines before
+// rendered text). A YAML front matter block (parse/frontmatter.ts) is masked with blank lines before
 // parsing, so line numbers stay those of the file and the block never turns into a setext heading.
 //
 // Table cells are split by GFM, which splits on every unescaped `|` (also inside code spans and
@@ -13,14 +13,16 @@
 // `headers.length` to report drift).
 
 import type { Nodes, Root } from 'mdast';
-import remarkGfm from 'remark-gfm';
-import remarkMath from 'remark-math';
 import remarkParse from 'remark-parse';
 import { unified } from 'unified';
 import { frontMatterSpan, splitFrontMatter, type FrontMatter } from './frontmatter.ts';
 import { createSlugger } from './slug.ts';
+import { remarkSyntax } from './syntax.ts';
+import { headingText, plainOf } from './text.ts';
 
-const processor = unified().use(remarkParse).use(remarkGfm).use(remarkMath).freeze();
+export { headingText, plainOf };
+
+const processor = unified().use(remarkParse).use(remarkSyntax).freeze();
 
 /** One heading (any depth, also inside containers), in document order. */
 export interface MdHeading {
@@ -33,6 +35,13 @@ export interface MdHeading {
   endLine: number;
   /** GitHub anchor, with `-1`, `-2` suffixes for repeated headings. */
   anchor: string;
+  /** A setext heading (text over a `===` or `---` line): it spans two or more lines. */
+  setext: boolean;
+  /**
+   * An ATX heading that opens its line: at most three spaces before its `#`, so not after a quote
+   * mark or a list marker on the same line.
+   */
+  atxLine: boolean;
 }
 
 /** A link (inline, autolink, or reference resolved through its definition). */
@@ -105,6 +114,14 @@ export interface HeaderBullet {
   endLine: number;
 }
 
+/** A block of the top level of the document. */
+export interface MdBlock {
+  /** The mdast node type: `heading`, `paragraph`, `table`, `list`, `blockquote`, `code`, `html`, … */
+  type: string;
+  line: number;
+  endLine: number;
+}
+
 export type SectionMatch = string | RegExp;
 export type TableQuery = {
   /** A section (by heading text, RegExp or object) the table must be inside, at any depth. */
@@ -147,47 +164,6 @@ export class MdSection {
 
 function matches(text: string, m: SectionMatch): boolean {
   return typeof m === 'string' ? text.trim() === m.trim() : m.test(text);
-}
-
-const BR = /^<br\s*\/?>$/i;
-
-/**
- * Plain text of an mdast node: text and code values, link text, image alt, `$…$` math kept with
- * its delimiters, `<br>` and hard breaks as newlines, other HTML dropped; block children joined
- * by newlines.
- */
-export function plainOf(node: Nodes): string {
-  switch (node.type) {
-    case 'text':
-    case 'inlineCode':
-    case 'code':
-    case 'math':
-      return node.value;
-    case 'inlineMath':
-      return `$${node.value}$`;
-    case 'html':
-      return BR.test(node.value.trim()) ? '\n' : '';
-    case 'break':
-      return '\n';
-    case 'image':
-      return node.alt ?? '';
-    case 'imageReference':
-      return node.alt ?? '';
-    case 'footnoteReference':
-    case 'definition':
-    case 'thematicBreak':
-      return '';
-    case 'root':
-    case 'blockquote':
-    case 'list':
-    case 'listItem':
-    case 'table':
-    case 'tableRow':
-    case 'footnoteDefinition':
-      return (node.children as Nodes[]).map(plainOf).filter(s => s !== '').join('\n');
-    default:
-      return 'children' in node ? (node.children as Nodes[]).map(plainOf).join('') : '';
-  }
 }
 
 /** Plain text of a raw Markdown fragment (for example a table cell). */
@@ -411,6 +387,30 @@ export class MdDoc {
     return out;
   }
 
+  /**
+   * The blocks of the top level of the document (headings, paragraphs, tables, lists, block quotes,
+   * code, …), in order, each with its first and last line.
+   */
+  blocks(): MdBlock[] {
+    return this.root.children.map(n => ({ type: n.type, line: n.position!.start.line, endLine: n.position!.end.line }));
+  }
+
+  /**
+   * The fenced code blocks (```` ``` ```` or `~~~`, at any depth), each from its opening fence line to
+   * its closing one; a block left open runs to the end of its container.
+   */
+  fencedCode(): { line: number; endLine: number }[] {
+    const out: { line: number; endLine: number }[] = [];
+    walk(this.root, n => {
+      if (n.type !== 'code' || !n.position) return;
+      const at = n.position.start.offset ?? 0;
+      if (/^(`{3}|~{3})/.test(this.source.slice(at, at + 3))) {
+        out.push({ line: n.position.start.line, endLine: n.position.end.line });
+      }
+    });
+    return out;
+  }
+
   // ---- internals ----
 
   private index(): void {
@@ -422,11 +422,15 @@ export class MdDoc {
       } else if (n.type === 'html') {
         for (const m of n.value.matchAll(HTML_ANCHOR)) this.anchors.add(m[1]);
       } else if (n.type === 'heading') {
-        const text = n.children.map(c => plainOf(c as Nodes)).join('').trim();
+        const text = headingText(n);
         const first = n.children[0]?.position, last = n.children[n.children.length - 1]?.position;
         const raw = first && last ? this.source.slice(first.start.offset, last.end.offset) : '';
+        const start = n.position!.start;
+        const setext = n.position!.end.line > start.line;
+        const before = this.textOfLine(start.line).slice(0, start.column - 1);
         const h: MdHeading = {
-          depth: n.depth, text, raw, line: n.position!.start.line, endLine: n.position!.end.line, anchor: slug(text),
+          depth: n.depth, text, raw, line: start.line, endLine: n.position!.end.line, anchor: slug(text),
+          setext, atxLine: !setext && / {0,3}/.exec(before)?.[0] === before,
         };
         this.headings.push(h);
         this.anchors.add(h.anchor);

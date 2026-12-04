@@ -8,7 +8,7 @@
 // (`rev-parse`, `ls-tree`, `cat-file`; nothing is fetched or written there) and turns each into a
 // sample, tests/fixtures/contracts/<repo>/<path>: heading lines as written, every other line that
 // is not blank replaced by one `x`, blank lines kept, so the line numbers stay and no document text
-// is copied. Each sample's headings (depth, line, text, anchor, as lib/md.ts reads them) must be
+// is copied. Each sample's headings (depth, line, text, anchor, as parse/md.ts reads them) must be
 // the original's; when one is not, the command exits 1 and writes nothing. Then it builds a
 // repository of each component's samples (tests/lib/temp-repo.ts: fixed identity and date, so the
 // commit is the same every time), reads it as the extractor does, and writes the component and its
@@ -23,7 +23,7 @@ import { parseArgs } from 'node:util';
 import type { Component, Entity, Section } from '../shared/model.ts';
 import { isEntryPoint } from '../extractor/lib/entry.ts';
 import { GitRepo } from '../extractor/lib/git.ts';
-import { parseMd } from '../extractor/lib/md.ts';
+import { parseMd } from '../parse/md.ts';
 import { repoDir } from '../extractor/lib/repos.ts';
 import { readContracts } from '../extractor/sources/contracts.ts';
 import { commitFiles, initRepo, tempDir } from '../tests/lib/temp-repo.ts';
@@ -54,7 +54,7 @@ export function headingSample(text: string): string {
   return text.split('\n').map((l, i) => (keep.has(i + 1) || /^[ \t]*$/.test(l) ? l : 'x')).join('\n');
 }
 
-/** Depth, line, text and anchor of each heading, as lib/md.ts reads them. */
+/** Depth, line, text and anchor of each heading, as parse/md.ts reads them. */
 export function headingsOf(text: string): [number, number, string, string][] {
   return parseMd(text).headings.map(h => [h.depth, h.line, h.text, h.anchor]);
 }

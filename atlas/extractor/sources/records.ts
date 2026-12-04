@@ -25,7 +25,7 @@ import { ARCHIVE_DIR, isArchiveMove, isPureArchiveMove, originalPath } from '../
 import { BUILD, diag, emptyPart, firstParentHistory, type ExtractCtx, type ParseCtx, type Part } from '../lib/context.ts';
 import type { GitCommit } from '../lib/git.ts';
 import { DELETED_REPOS } from '../lib/repos.ts';
-import { parseMd, plainText, type MdDoc, type MdHeading } from '../lib/md.ts';
+import { parseMd, plainText, type MdDoc, type MdHeading } from '../../parse/md.ts';
 import { enumerated, readMetadataRules, type MetadataRules } from '../lib/metadata.ts';
 import { githubRefs, maskUrls, parseDoc, resolveDocLink } from './docs.ts';
 import { checkRecordArtifacts, confirmCandidates, gitArtifacts } from '../artifacts.ts';

@@ -26,7 +26,7 @@ import { posix } from 'node:path';
 import type { Diagnostic, Edge, Entity, EntityId, Md, ProjectId, ScopeCodePart, ScopeItem } from '../../shared/model.ts';
 import { parseWorkId, scanRefs } from '../../shared/ids.ts';
 import { diag, type ParseCtx } from '../lib/context.ts';
-import { parseMd, type MdDoc, type MdSection, type MdTable } from '../lib/md.ts';
+import { parseMd, type MdDoc, type MdSection, type MdTable } from '../../parse/md.ts';
 import { docScopeOf, type ResearchGroup } from '../lib/metadata.ts';
 import { cell, KREPI_TARGET_CODES, KREPI_TARGET_PAGE, NONE, plain, splitTop, uniq } from './plans-util.ts';
 

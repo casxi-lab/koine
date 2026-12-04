@@ -38,8 +38,8 @@
 // at its end that no GitHub anchor has (sectionAnchor: `#scope,` and `#scope。` name `scope`).
 
 import type { Artifact, Component, ComponentRef, ContextEntry, Criterion, EntityId, SourceRef, Task, TaskComponent } from '../shared/model.ts';
-import { frontMatterSpan } from './lib/frontmatter.ts';
-import { normalizeFragment } from './lib/slug.ts';
+import { frontMatterSpan } from '../parse/frontmatter.ts';
+import { normalizeFragment } from '../parse/slug.ts';
 import { CONTRACT_FILES, CONTRACT_REPOS } from './sources/contracts.ts';
 
 const REPOS: ReadonlySet<string> = new Set(CONTRACT_REPOS);
@@ -124,7 +124,7 @@ export function resolveFile(index: ComponentIndex, repo: string, raw: string): s
 
 /**
  * The heading anchor a reference writes after its first `#`: percent-escapes decoded
- * (lib/slug.ts normalizeFragment), then without the characters at its end that no GitHub anchor
+ * (parse/slug.ts normalizeFragment), then without the characters at its end that no GitHub anchor
  * has (an anchor holds letters, marks, numbers, `-` and `_` only), such as a sentence's `,`, `.`,
  * `；` or `。`. Undefined without a `#` or when nothing is left.
  */

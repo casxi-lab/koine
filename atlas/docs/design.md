@@ -39,19 +39,24 @@ shared/query.ts        JSON output of the query command
 shared/slice.ts        JSON output of the slice command
 shared/replay.ts       JSON output of the replay command
 shared/candidates.ts   JSON output of the candidates command
+parse/                 the one syntax layer: only these modules import the Markdown and YAML packages
+  md.ts                remark/mdast helpers: sections by heading, tables by header, links, blocks,
+                       fenced code, line numbers
+  syntax.ts            the syntax read and rendered: remark-gfm and remark-math after remark-parse
+  text.ts              plain text of mdast nodes (heading text for anchors)
+  frontmatter.ts       front matter split + YAML parse (package `yaml`)
+  slug.ts              GitHub-compatible heading anchors (github-slugger)
+  file.ts, workspace.ts, main.ts  a working tree's syntax facts and the `npm run parse` command
 extractor/
   main.ts              orchestration: read → parse → join → write bundle (lead/integrator)
   lib/git.ts           git access: refs, first-parent commits, changed files, cat-file batch reader,
                        a working tree's tracked files
   lib/history.ts       the first-parent history every reader replays (a working tree's branch that
                        merged main in: main up to K, then the branch; status pages merged by line)
-  lib/md.ts            remark/mdast helpers: sections by heading, tables by header, links, line numbers
   lib/ids.ts           ID regexes, ranges, normalisation, mention scanning (ASCII look-arounds)
-  lib/frontmatter.ts   front matter split + YAML parse (package `yaml`)
   lib/metadata.ts      the tables of koine's docs/governance/metadata.md at the commit read (keys, kinds, groups)
   lib/documents.ts     the tables of koine's docs/governance/documents.md at the commit read (categories,
                        frozen list) and a file's category and lifecycle
-  lib/slug.ts          GitHub-compatible heading anchors (github-slugger)
   sources/plans.ts     stage plans, project plans, target scopes, roadmap, capabilities
   sources/status.ts    status pages, progress/README, registers
   sources/adrs.ts      ADRs and decisions

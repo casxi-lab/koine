@@ -49,9 +49,9 @@ import { buildAtlas, isDoc, type Atlas } from '../src/data/atlas.ts';
 import { componentIndex, taskComponents, type AnchorRef, type ComponentIndex, type OwnRecord, type TaskRefs } from '../extractor/component-refs.ts';
 import { isEntryPoint } from '../extractor/lib/entry.ts';
 import { GitRepo } from '../extractor/lib/git.ts';
-import { parseMd } from '../extractor/lib/md.ts';
+import { parseMd } from '../parse/md.ts';
 import { isRepo, repoDir } from '../extractor/lib/repos.ts';
-import { normalizeFragment } from '../extractor/lib/slug.ts';
+import { normalizeFragment } from '../parse/slug.ts';
 import { CONTRACT_REPOS, DOC_ORDER } from '../extractor/sources/contracts.ts';
 import { dataDir, isCore, isObject, NoBundleError, otherFailure, readBundleFile } from '../query/main.ts';
 
@@ -196,7 +196,7 @@ export class RepoFiles {
     return found.length === 1 ? found[0] : undefined;
   }
 
-  /** The plain text of a contract's first H1 (lib/md.ts), parsed once per file. */
+  /** The plain text of a contract's first H1 (parse/md.ts), parsed once per file. */
   title(key: string, f: GitFile & { ok: true }, path: string): string | undefined {
     const k = `${key}\0${f.sha}\0${path}`;
     if (!this.titles.has(k)) this.titles.set(k, parseMd(f.text).title);
@@ -309,12 +309,20 @@ const encoder = new TextEncoder();
 /** UTF-8 bytes of a line with its newline. */
 const lineBytes = (line: string) => encoder.encode(line).length + 1;
 
-/** The task's row in a table: the first line whose first cell is the id (backticked or not). */
+/**
+ * The task's row in a table: the first table row (a header row included) whose first cell is the
+ * id, backticked or not, as the parse layer splits the tables (parse/md.ts).
+ */
 function rowOf(lines: string[], id: EntityId): number | undefined {
-  const escaped = id.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-  const row = new RegExp(`^\\|\\s*\`?${escaped}\`?\\s*\\|`);
-  const i = lines.findIndex(l => row.test(l));
-  return i < 0 ? undefined : i + 1;
+  let found: number | undefined;
+  const see = (cells: readonly string[], line: number) => {
+    if ((cells[0] === id || cells[0] === `\`${id}\``) && (found === undefined || line < found)) found = line;
+  };
+  for (const t of parseMd(lines.join('\n')).tables()) {
+    see(t.headersRaw, t.line);
+    for (const r of t.rows) see(r.cells, r.line);
+  }
+  return found;
 }
 
 /** A shared-criteria block: its first and last line (1-based). */
