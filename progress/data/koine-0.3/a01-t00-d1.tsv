@@ -19,35 +19,35 @@ no	kind	name	location	group	rule	batch	note
 18	function	Context.default_lifecycle	koine@40990c91:scripts/check_metadata.py:491–494	四类与代码	#研究架构治理与产品	2	-
 19	function	Context.code_table	koine@40990c91:scripts/check_metadata.py:496–513	四类与代码	#研究架构治理与产品	2	DD-158；CODE_ROW（DD-149）
 20	function	Context.code_owners	koine@40990c91:scripts/check_metadata.py:515–518	四类与代码	#研究架构治理与产品	2	-
-21	function	Document.__init__	koine@40990c91:scripts/check_metadata.py:524–531	值与引用	#引用的写法	3	-
-22	function	Document.error	koine@40990c91:scripts/check_metadata.py:533–534	值与引用	#引用的写法	3	-
-23	function	Document.history	koine@40990c91:scripts/check_metadata.py:536–537	值与引用	#引用的写法	3	-
-24	function	Document.task_ref	koine@40990c91:scripts/check_metadata.py:541–562	值与引用	#引用的写法	3	-
-25	function	Document.adr_ref	koine@40990c91:scripts/check_metadata.py:564–568	值与引用	#引用的写法	3	-
-26	function	Document.criterion_ref	koine@40990c91:scripts/check_metadata.py:570–576	值与引用	#引用的写法	3	-
+21	function	Document.__init__	koine@40990c91:scripts/check_metadata.py:524–531	值与引用	#引用的写法	2	函数本身仍为批 3 的判定所用，随最后一个调用者删去
+22	function	Document.error	koine@40990c91:scripts/check_metadata.py:533–534	值与引用	#引用的写法	2	函数本身仍为批 3 的判定所用，随最后一个调用者删去
+23	function	Document.history	koine@40990c91:scripts/check_metadata.py:536–537	值与引用	#引用的写法	2	-
+24	function	Document.task_ref	koine@40990c91:scripts/check_metadata.py:541–562	值与引用	#引用的写法	2	-
+25	function	Document.adr_ref	koine@40990c91:scripts/check_metadata.py:564–568	值与引用	#引用的写法	2	另供 check_relations（批 3），函数随它删去
+26	function	Document.criterion_ref	koine@40990c91:scripts/check_metadata.py:570–576	值与引用	#引用的写法	2	-
 27	function	Document.artifact_ref	koine@40990c91:scripts/check_metadata.py:578–591	值与引用	#引用的写法	3	DD-194
 28	function	Document.document_ref	koine@40990c91:scripts/check_metadata.py:593–594	值与引用	#引用的写法	3	DD-194
 29	function	Document.successor_ref	koine@40990c91:scripts/check_metadata.py:596–607	四类与代码	#研究架构治理与产品	2	-
 30	function	Document.context_ref	koine@40990c91:scripts/check_metadata.py:609–657	context	#开工记录	3	DD-194
-31	function	Document.pattern_ref	koine@40990c91:scripts/check_metadata.py:660–663	值与引用	#引用的写法	3	-
-32	function	Document.enum_ref	koine@40990c91:scripts/check_metadata.py:666–669	值与引用	#引用的写法	3	-
-33	function	Document.meta_enum_ref	koine@40990c91:scripts/check_metadata.py:672–676	值与引用	#引用的写法	3	-
-34	function	Document.meta_pattern_ref	koine@40990c91:scripts/check_metadata.py:679–683	值与引用	#引用的写法	3	-
-35	function	Document.resolve_ref	koine@40990c91:scripts/check_metadata.py:685–688	值与引用	#引用的写法	3	FINDING、OWNER_DECISION 的前缀与字母照项目键表
-36	function	Document.check_list	koine@40990c91:scripts/check_metadata.py:692–705	值与引用	#引用的写法	3	-
-37	function	Document.check_scalar	koine@40990c91:scripts/check_metadata.py:707–710	值与引用	#引用的写法	3	-
-38	function	Document.check_counter	koine@40990c91:scripts/check_metadata.py:712–726	值与引用	#引用的写法	3	-
-39	function	Document.check_reopened	koine@40990c91:scripts/check_metadata.py:728–749	计划变更的重开	#历史记录	3	-
+31	function	Document.pattern_ref	koine@40990c91:scripts/check_metadata.py:660–663	值与引用	#引用的写法	2	-
+32	function	Document.enum_ref	koine@40990c91:scripts/check_metadata.py:666–669	值与引用	#引用的写法	2	-
+33	function	Document.meta_enum_ref	koine@40990c91:scripts/check_metadata.py:672–676	值与引用	#引用的写法	2	-
+34	function	Document.meta_pattern_ref	koine@40990c91:scripts/check_metadata.py:679–683	值与引用	#引用的写法	2	-
+35	function	Document.resolve_ref	koine@40990c91:scripts/check_metadata.py:685–688	值与引用	#引用的写法	2	FINDING、OWNER_DECISION 的前缀与字母照项目键表
+36	function	Document.check_list	koine@40990c91:scripts/check_metadata.py:692–705	值与引用	#引用的写法	2	context、artifacts、basis 仍经它（批 3），函数随它们删去
+37	function	Document.check_scalar	koine@40990c91:scripts/check_metadata.py:707–710	值与引用	#引用的写法	2	-
+38	function	Document.check_counter	koine@40990c91:scripts/check_metadata.py:712–726	值与引用	#引用的写法	2	-
+39	function	Document.check_reopened	koine@40990c91:scripts/check_metadata.py:728–749	计划变更的重开	#历史记录	2	-
 40	function	Document.check_relations	koine@40990c91:scripts/check_metadata.py:751–775	后续变更注记	#adr	3	relations 的键与种类
-41	function	check_value	koine@40990c91:scripts/check_metadata.py:778–832	值与引用	#引用的写法	3	context 的项数（CONTEXT_LIMIT）
-42	function	concrete_values	koine@40990c91:scripts/check_metadata.py:835–845	模板	#模板与检查	3	-
+41	function	check_value	koine@40990c91:scripts/check_metadata.py:778–832	值与引用	#引用的写法	2	context、artifacts、basis、relations 四个分支与 context 的项数（CONTEXT_LIMIT）留到批 3
+42	function	concrete_values	koine@40990c91:scripts/check_metadata.py:835–845	模板	#模板与检查	2	-
 43	function	parse	koine@40990c91:scripts/check_metadata.py:848–916	块与解析	#块的写法	3	PyYAML（1.1）；D3
 44	function	parse.mapping	koine@40990c91:scripts/check_metadata.py:895–902	块与解析	#块的写法	3	重复的键
-45	function	original_path	koine@40990c91:scripts/check_metadata.py:919–923	位置与哪里必需	#哪里必需	3	documents.md 的归档目录
-46	function	location	koine@40990c91:scripts/check_metadata.py:926–942	位置与哪里必需	#哪里必需	3	-
-47	function	required	koine@40990c91:scripts/check_metadata.py:945–949	位置与哪里必需	#哪里必需	3	-
-48	function	document_rules	koine@40990c91:scripts/check_metadata.py:952–956	位置与哪里必需	#哪里必需	3	类别表与冻结清单
-49	function	four_kind_place	koine@40990c91:scripts/check_metadata.py:959–967	位置与哪里必需	#哪里必需	3	-
+45	function	original_path	koine@40990c91:scripts/check_metadata.py:919–923	位置与哪里必需	#哪里必需	2	documents.md 的归档目录；函数本身仍为批 3 的判定所用，随最后一个调用者删去
+46	function	location	koine@40990c91:scripts/check_metadata.py:926–942	位置与哪里必需	#哪里必需	2	函数本身仍为批 3 的判定所用，随最后一个调用者删去
+47	function	required	koine@40990c91:scripts/check_metadata.py:945–949	位置与哪里必需	#哪里必需	2	函数本身仍为批 3 的判定所用，随最后一个调用者删去
+48	function	document_rules	koine@40990c91:scripts/check_metadata.py:952–956	位置与哪里必需	#哪里必需	2	类别表与冻结清单；函数本身仍为批 3 的判定所用，随最后一个调用者删去
+49	function	four_kind_place	koine@40990c91:scripts/check_metadata.py:959–967	位置与哪里必需	#哪里必需	2	函数本身仍为批 3 的判定所用，随最后一个调用者删去
 50	function	research_place	koine@40990c91:scripts/check_metadata.py:970–978	四类与代码	#研究架构治理与产品	2	组表
 51	function	lead_lines	koine@40990c91:scripts/check_metadata.py:981–992	四类与代码	#研究架构治理与产品	2	页首
 52	function	check_codes	koine@40990c91:scripts/check_metadata.py:995–1046	四类与代码	#研究架构治理与产品	2	DD-149、DD-158
@@ -60,33 +60,33 @@ no	kind	name	location	group	rule	batch	note
 59	function	check_layout	koine@40990c91:scripts/check_metadata.py:1160–1209	判据行	#批次记录	3	DD-169 的判据行的正则与级别
 60	function	check_document	koine@40990c91:scripts/check_metadata.py:1212–1282	种类与键	#历史记录	3	种类、键、日期与文件名、context 的生效日、ADR 与提案的规则
 61	function	validate_metadata	koine@40990c91:scripts/check_metadata.py:1285–1364	种类与键	#历史记录	3	入口；后续变更注记的核对在其中
-62	function	check_reopened_criteria	koine@40990c91:scripts/check_metadata.py:1367–1399	计划变更的重开	#历史记录	3	-
-63	test	MetadataChecks.test_documents_skip_atlas_and_node_modules	koine@40990c91:scripts/test_check_metadata.py:135–143	位置与哪里必需	#哪里必需	3	-
+62	function	check_reopened_criteria	koine@40990c91:scripts/check_metadata.py:1367–1399	计划变更的重开	#历史记录	2	-
+63	test	MetadataChecks.test_documents_skip_atlas_and_node_modules	koine@40990c91:scripts/test_check_metadata.py:135–143	位置与哪里必需	#哪里必需	2	-
 64	test	MetadataChecks.test_split_and_blank_keep_line_numbers	koine@40990c91:scripts/test_check_metadata.py:145–155	块与解析	#块的写法	3	-
-65	test	MetadataChecks.test_canonical_adrs_may_carry_front_matter_but_not_the_alias	koine@40990c91:scripts/test_check_metadata.py:157–169	位置与哪里必需	#哪里必需	3	-
+65	test	MetadataChecks.test_canonical_adrs_may_carry_front_matter_but_not_the_alias	koine@40990c91:scripts/test_check_metadata.py:157–169	位置与哪里必需	#哪里必需	2	-
 66	test	MetadataChecks.test_block_position	koine@40990c91:scripts/test_check_metadata.py:171–177	块与解析	#块的写法	3	-
 67	test	MetadataChecks.test_layout_after_the_block	koine@40990c91:scripts/test_check_metadata.py:179–181	判据行	#批次记录	3	-
 68	test	MetadataChecks.test_restricted_syntax	koine@40990c91:scripts/test_check_metadata.py:183–204	块与解析	#块的写法	3	-
 69	test	MetadataChecks.test_error_lines_are_file_lines	koine@40990c91:scripts/test_check_metadata.py:206–209	块与解析	#块的写法	3	-
 70	test	MetadataChecks.test_missing_pyyaml_names_the_install_command	koine@40990c91:scripts/test_check_metadata.py:211–214	块与解析	#块的写法	3	-
 71	test	MetadataChecks.test_valid_adr	koine@40990c91:scripts/test_check_metadata.py:218–222	种类与键	#历史记录	3	-
-72	test	MetadataChecks.test_adr_required_from_its_number	koine@40990c91:scripts/test_check_metadata.py:224–228	位置与哪里必需	#哪里必需	3	-
-73	test	MetadataChecks.test_every_numbered_adr_requires_front_matter_after_the_backfill	koine@40990c91:scripts/test_check_metadata.py:230–235	位置与哪里必需	#哪里必需	3	-
+72	test	MetadataChecks.test_adr_required_from_its_number	koine@40990c91:scripts/test_check_metadata.py:224–228	位置与哪里必需	#哪里必需	2	-
+73	test	MetadataChecks.test_every_numbered_adr_requires_front_matter_after_the_backfill	koine@40990c91:scripts/test_check_metadata.py:230–235	位置与哪里必需	#哪里必需	2	-
 74	test	MetadataChecks.test_adr_fields	koine@40990c91:scripts/test_check_metadata.py:237–262	种类与键	#历史记录	3	-
 75	test	MetadataChecks.test_later_change_note	koine@40990c91:scripts/test_check_metadata.py:264–285	后续变更注记	#adr	3	-
 76	test	MetadataChecks.test_valid_batch_record	koine@40990c91:scripts/test_check_metadata.py:289–295	种类与键	#历史记录	3	-
-77	test	MetadataChecks.test_koine_records_and_prefixes	koine@40990c91:scripts/test_check_metadata.py:297–318	值与引用	#引用的写法	3	-
-78	test	MetadataChecks.test_owner_decision_ids_take_two_or_three_digits	koine@40990c91:scripts/test_check_metadata.py:320–331	值与引用	#引用的写法	3	-
+77	test	MetadataChecks.test_koine_records_and_prefixes	koine@40990c91:scripts/test_check_metadata.py:297–318	值与引用	#引用的写法	3	断言跨批：批 2 删去已移植的断言，用例随批 3 删去
+78	test	MetadataChecks.test_owner_decision_ids_take_two_or_three_digits	koine@40990c91:scripts/test_check_metadata.py:320–331	值与引用	#引用的写法	2	-
 79	test	MetadataChecks.test_criteria_line	koine@40990c91:scripts/test_check_metadata.py:333–351	判据行	#批次记录	3	-
-80	test	MetadataChecks.test_record_fields	koine@40990c91:scripts/test_check_metadata.py:353–373	值与引用	#引用的写法	3	-
-81	test	MetadataChecks.test_history_references	koine@40990c91:scripts/test_check_metadata.py:375–381	值与引用	#引用的写法	3	-
+80	test	MetadataChecks.test_record_fields	koine@40990c91:scripts/test_check_metadata.py:353–373	值与引用	#引用的写法	3	断言跨批：批 2 删去已移植的断言，用例随批 3 删去
+81	test	MetadataChecks.test_history_references	koine@40990c91:scripts/test_check_metadata.py:375–381	值与引用	#引用的写法	2	-
 82	test	MetadataChecks.test_other_kinds	koine@40990c91:scripts/test_check_metadata.py:383–406	种类与键	#历史记录	3	-
-83	test	MetadataChecks.test_every_dated_record_requires_front_matter	koine@40990c91:scripts/test_check_metadata.py:408–418	位置与哪里必需	#哪里必需	3	-
+83	test	MetadataChecks.test_every_dated_record_requires_front_matter	koine@40990c91:scripts/test_check_metadata.py:408–418	位置与哪里必需	#哪里必需	2	-
 84	test	MetadataChecks.test_legacy_unchecked_line_only_in_backfilled_records	koine@40990c91:scripts/test_check_metadata.py:420–425	判据行	#批次记录	3	-
 85	test	MetadataChecks.test_legacy_stop_record_may_say_none_in_its_header_bullet	koine@40990c91:scripts/test_check_metadata.py:427–454	判据行	#批次记录	3	-
 86	test	MetadataChecks.test_plan_change_tasks_only_when_task_rows_change	koine@40990c91:scripts/test_check_metadata.py:456–465	种类与键	#历史记录	3	-
-87	test	MetadataChecks.test_a_task_on_a_milestone_page_is_defined	koine@40990c91:scripts/test_check_metadata.py:467–475	值与引用	#引用的写法	3	-
-88	test	MetadataChecks.test_plan_change_reopens_checked_criteria	koine@40990c91:scripts/test_check_metadata.py:477–523	计划变更的重开	#历史记录	3	-
+87	test	MetadataChecks.test_a_task_on_a_milestone_page_is_defined	koine@40990c91:scripts/test_check_metadata.py:467–475	值与引用	#引用的写法	2	-
+88	test	MetadataChecks.test_plan_change_reopens_checked_criteria	koine@40990c91:scripts/test_check_metadata.py:477–523	计划变更的重开	#历史记录	2	-
 89	test	MetadataChecks.test_context_entries	koine@40990c91:scripts/test_check_metadata.py:533–539	context	#开工记录	3	-
 90	test	MetadataChecks.test_context_is_optional_from_its_date_and_absent_before	koine@40990c91:scripts/test_check_metadata.py:541–553	context	#开工记录	3	-
 91	test	MetadataChecks.test_record_size_from_its_date	koine@40990c91:scripts/test_check_metadata.py:555–589	体量	#历史记录	3	-
@@ -98,15 +98,15 @@ no	kind	name	location	group	rule	batch	note
 97	test	MetadataChecks.test_context_anchors_and_lines	koine@40990c91:scripts/test_check_metadata.py:645–654	context	#开工记录	3	-
 98	test	MetadataChecks.test_context_lines	koine@40990c91:scripts/test_check_metadata.py:656–678	context	#开工记录	3	-
 99	test	MetadataChecks.test_context_limit	koine@40990c91:scripts/test_check_metadata.py:680–686	context	#开工记录	3	-
-100	test	MetadataChecks.test_template_context_is_a_placeholder	koine@40990c91:scripts/test_check_metadata.py:688–698	模板	#模板与检查	3	-
-101	test	MetadataChecks.test_the_start_template_of_this_repository_is_valid	koine@40990c91:scripts/test_check_metadata.py:700–704	模板	#模板与检查	3	-
-102	test	MetadataChecks.test_front_matter_only_where_allowed	koine@40990c91:scripts/test_check_metadata.py:708–715	位置与哪里必需	#哪里必需	3	-
+100	test	MetadataChecks.test_template_context_is_a_placeholder	koine@40990c91:scripts/test_check_metadata.py:688–698	模板	#模板与检查	2	-
+101	test	MetadataChecks.test_the_start_template_of_this_repository_is_valid	koine@40990c91:scripts/test_check_metadata.py:700–704	模板	#模板与检查	3	整份模板通过，随最后一项判定删去
+102	test	MetadataChecks.test_front_matter_only_where_allowed	koine@40990c91:scripts/test_check_metadata.py:708–715	位置与哪里必需	#哪里必需	2	-
 103	test	MetadataChecks.test_proposals	koine@40990c91:scripts/test_check_metadata.py:717–732	种类与键	#历史记录	3	-
-104	test	MetadataChecks.test_templates	koine@40990c91:scripts/test_check_metadata.py:734–752	模板	#模板与检查	3	-
-105	test	MetadataChecks.test_archived_files_are_placed_by_their_original_path	koine@40990c91:scripts/test_check_metadata.py:756–770	位置与哪里必需	#哪里必需	3	-
-106	test	MetadataChecks.test_archived_files_keep_the_front_matter_rules_of_their_original_path	koine@40990c91:scripts/test_check_metadata.py:772–798	位置与哪里必需	#哪里必需	3	-
-107	test	MetadataChecks.test_path_values_name_archived_files_by_their_original_path	koine@40990c91:scripts/test_check_metadata.py:800–817	值与引用	#引用的写法	3	-
-108	test	MetadataChecks.test_before_the_move_nothing_changes	koine@40990c91:scripts/test_check_metadata.py:819–838	位置与哪里必需	#哪里必需	3	-
+104	test	MetadataChecks.test_templates	koine@40990c91:scripts/test_check_metadata.py:734–752	模板	#模板与检查	3	断言跨批：批 2 删去已移植的断言，用例随批 3 删去
+105	test	MetadataChecks.test_archived_files_are_placed_by_their_original_path	koine@40990c91:scripts/test_check_metadata.py:756–770	位置与哪里必需	#哪里必需	2	-
+106	test	MetadataChecks.test_archived_files_keep_the_front_matter_rules_of_their_original_path	koine@40990c91:scripts/test_check_metadata.py:772–798	位置与哪里必需	#哪里必需	3	断言跨批：批 2 删去已移植的断言，用例随批 3 删去
+107	test	MetadataChecks.test_path_values_name_archived_files_by_their_original_path	koine@40990c91:scripts/test_check_metadata.py:800–817	值与引用	#引用的写法	3	basis 与 artifacts 的路径核对（DD-194）
+108	test	MetadataChecks.test_before_the_move_nothing_changes	koine@40990c91:scripts/test_check_metadata.py:819–838	位置与哪里必需	#哪里必需	2	-
 109	test	FourKindChecks.test_valid_blocks_of_the_four_kinds	koine@40990c91:scripts/test_check_metadata.py:931–944	四类与代码	#研究架构治理与产品	2	-
 110	test	FourKindChecks.test_date_line_in_utc_or_missing	koine@40990c91:scripts/test_check_metadata.py:946–951	四类与代码	#研究架构治理与产品	2	-
 111	test	FourKindChecks.test_kind_follows_the_category	koine@40990c91:scripts/test_check_metadata.py:955–960	种类与键	#历史记录	3	-
@@ -117,10 +117,10 @@ no	kind	name	location	group	rule	batch	note
 116	test	FourKindChecks.test_successor_goes_with_legacy	koine@40990c91:scripts/test_check_metadata.py:1015–1025	四类与代码	#研究架构治理与产品	2	-
 117	test	FourKindChecks.test_successor_forms	koine@40990c91:scripts/test_check_metadata.py:1027–1032	四类与代码	#研究架构治理与产品	2	-
 118	test	FourKindChecks.test_projects	koine@40990c91:scripts/test_check_metadata.py:1034–1048	四类与代码	#研究架构治理与产品	3	-
-119	test	FourKindChecks.test_frozen_material_carries_no_front_matter	koine@40990c91:scripts/test_check_metadata.py:1052–1060	位置与哪里必需	#哪里必需	3	-
-120	test	FourKindChecks.test_every_file_of_the_four_kinds_requires_front_matter	koine@40990c91:scripts/test_check_metadata.py:1065–1075	位置与哪里必需	#哪里必需	3	-
+119	test	FourKindChecks.test_frozen_material_carries_no_front_matter	koine@40990c91:scripts/test_check_metadata.py:1052–1060	位置与哪里必需	#哪里必需	2	-
+120	test	FourKindChecks.test_every_file_of_the_four_kinds_requires_front_matter	koine@40990c91:scripts/test_check_metadata.py:1065–1075	位置与哪里必需	#哪里必需	2	-
 121	test	FourKindChecks.test_old_files_with_front_matter_are_checked	koine@40990c91:scripts/test_check_metadata.py:1077–1079	四类与代码	#研究架构治理与产品	2	-
-122	test	FourKindChecks.test_template	koine@40990c91:scripts/test_check_metadata.py:1083–1093	模板	#模板与检查	3	-
+122	test	FourKindChecks.test_template	koine@40990c91:scripts/test_check_metadata.py:1083–1093	模板	#模板与检查	3	断言跨批：批 2 删去已移植的断言，用例随批 3 删去
 123	test	FourKindChecks.test_code_missing_from_the_code_table	koine@40990c91:scripts/test_check_metadata.py:1097–1099	四类与代码	#研究架构治理与产品	2	-
 124	test	FourKindChecks.test_code_table_entry_pointing_elsewhere	koine@40990c91:scripts/test_check_metadata.py:1101–1111	四类与代码	#研究架构治理与产品	2	-
 125	test	FourKindChecks.test_code_section_not_listed	koine@40990c91:scripts/test_check_metadata.py:1113–1118	四类与代码	#研究架构治理与产品	2	-
@@ -135,5 +135,5 @@ no	kind	name	location	group	rule	batch	note
 134	test	RulesFromThePage.test_a_group_added_to_the_page_alone_is_known	koine@40990c91:scripts/test_check_metadata.py:1242–1253	规格的读取	#表类型	3	-
 135	test	RulesFromThePage.test_a_table_the_page_lacks_is_named	koine@40990c91:scripts/test_check_metadata.py:1255–1263	规格的读取	#表类型	3	-
 136	test	RulesFromThePage.test_without_the_page_nothing_is_checked	koine@40990c91:scripts/test_check_metadata.py:1265–1275	规格的读取	#表类型	3	-
-137	test	NoAddDates.test_committed_uncommitted_and_shallow_alike	koine@40990c91:scripts/test_check_metadata.py:1314–1329	位置与哪里必需	#哪里必需	3	-
+137	test	NoAddDates.test_committed_uncommitted_and_shallow_alike	koine@40990c91:scripts/test_check_metadata.py:1314–1329	位置与哪里必需	#哪里必需	2	-
 138	test	FixtureDocuments.test_fixtures	koine@40990c91:scripts/test_check_metadata.py:1402–1422	块与解析	#块的写法	3	-
