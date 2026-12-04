@@ -1,6 +1,6 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { createContext } from '../../extractor/lib/context.ts';
-import type { GitCommit, GitTag } from '../../extractor/lib/git.ts';
+import { GitRepo, type GitCommit, type GitTag } from '../../extractor/lib/git.ts';
 import { isRepo, repoDir } from '../../extractor/lib/repos.ts';
 import { componentPrs, componentTags, extractComponents, type ComponentPr, type ComponentsResult, type ComponentTag } from '../../extractor/sources/components.ts';
 
@@ -56,6 +56,9 @@ describe('componentTags (pure)', () => {
   });
 });
 
+/** The merge of krepi#94: the krepi merges it descends from end a fixed segment of krepi's history. */
+const KREPI_94 = '661a67abd5674ec8ce402b650093254d963866b1';
+
 describe.skipIf(!isRepo(repoDir('kalyx')) || !isRepo(repoDir('krepi')))('extractComponents on the real repositories', () => {
   let r: ComponentsResult;
   let close = () => {};
@@ -74,15 +77,20 @@ describe.skipIf(!isRepo(repoDir('kalyx')) || !isRepo(repoDir('krepi')))('extract
     expect(r.part.entities.find(e => e.id === 'kalyx#20')).toMatchObject({ mergeCommit: 'f9ca44142399372822d0e9193a47b87bdd9db8ee', titleFrom: 'body' });
   });
 
-  it('reads PR merges of every present repository, with GitHub URLs', () => {
+  it('reads PR merges of every present repository, with GitHub URLs', async () => {
     const prs = r.part.entities.filter(e => e.kind === 'pr') as ComponentPr[];
     const by = (repo: string) => prs.filter(p => p.repo === repo);
     expect(by('krepi').length).toBeGreaterThanOrEqual(40);
     expect(by('kalyx').length).toBeGreaterThanOrEqual(31);
-    // krepi merges #3–#94 carry no body: their titles come from the oldest branch commit. A fixed
-    // segment of the history: later merges may carry a body (krepi#95 does).
+    // krepi's merges after #2, up to the merge of #94, carry no body: their titles come from the
+    // oldest branch commit. A fixed segment of the history, by ancestry rather than by PR number (a
+    // PR opened early can be merged late); later merges may carry a body (krepi#95 does).
     expect(prs.find(p => p.id === 'krepi#2')).toMatchObject({ titleFrom: 'body', title: 'build: pin the toolchain and add cargo xtask check' });
-    const segment = by('krepi').filter(p => p.number > 2 && p.number < 95);
+    expect(prs.find(p => p.id === 'krepi#94')?.mergeCommit).toBe(KREPI_94);
+    const krepi = new GitRepo(repoDir('krepi'), 'krepi');
+    const upTo94 = new Set((await krepi.run(['rev-list', KREPI_94])).split('\n').filter(Boolean));
+    krepi.close();
+    const segment = by('krepi').filter(p => p.number !== 2 && p.mergeCommit !== undefined && upTo94.has(p.mergeCommit));
     expect(segment.length).toBeGreaterThanOrEqual(40);
     expect(segment.every(p => p.titleFrom === 'branch-commit')).toBe(true);
     expect(prs.find(p => p.id === 'krepi#43')).toMatchObject({ branch: 'docs/vm-contract', mergeCommit: expect.stringMatching(/^540baf6/), url: 'https://github.com/casxi-lab/krepi/pull/43' });
