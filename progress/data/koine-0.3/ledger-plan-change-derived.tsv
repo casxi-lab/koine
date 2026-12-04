@@ -40,5 +40,5 @@ plans/koine.md:79	计数与摘要	8 个里程碑、23 个任务	10 个里程碑�
 plans/koine.md:104	适用范围	“合并”一条：G00/T00–T04	G00/T00–T05，加 C01 的切换与回退 PR、公钥文件、ledger 规则集	ADR-0076 决策 6、8、12、13
 progress/projects/koine-0.3.md:13	计数与摘要	里程碑表 8 行，G00 5 个任务	10 行，G00 6 个任务，加 A05、C01	ADR-0076 决策 23
 progress/projects/koine-0.3.md:29	计数与摘要	任务表 23 行	32 行，受影响的 27 行链接本记录	ADR-0076 决策 23
-progress/data/koine-0.3/README.md:15	索引	-	五个附表各一行	规则推出
+progress/data/koine-0.3/README.md:15	索引	-	六个附表各一行	规则推出
 -	别线引用	-	无：其他项目的页面没有按位次或编号引用 koine 0.3 的任务；0.2 状态页 DD-167 的承接列见 ledger-findings-reassign.tsv	规则推出

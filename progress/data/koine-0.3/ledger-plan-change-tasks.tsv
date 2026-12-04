@@ -26,8 +26,8 @@ koine/0.3/C00/T01	改写	去掉状态页与发现，只迁 git 一侧；批数�
 koine/0.3/C00/T02	改写	去掉状态页与发现，只迁 git 一侧；批数不变	ADR-0076 决策 23;art:design2/replan.md 第 3、8 节
 koine/0.3/C00/T03	改写	去掉状态页与发现，只迁 git 一侧；批数不变	ADR-0076 决策 23;art:design2/replan.md 第 3、8 节
 koine/0.3/C00/T04	改写	去掉状态页与发现（移到 C01/T04），只迁 git 一侧；4 → 3 批	ADR-0076 决策 23;art:design2/replan.md 第 3、8 节
-koine/0.3/C01/T00	新增	五个项目导入（同 PR 加公钥文件与台账生效表五行）；koine 的影子、切换与试点；回退演练；M ≤3 批；依赖含第二、三组移植 A01/T01、A01/T02	ADR-0076 决策 23;art:design2/replan.md 第 3、8 节
-koine/0.3/C01/T01	新增	kalyx 的切换；S 1 批；依赖含第二、三组移植 A01/T01、A01/T02	ADR-0076 决策 23;art:design2/replan.md 第 3、8 节
-koine/0.3/C01/T02	新增	kyto 的切换；S 1 批；依赖含第二、三组移植 A01/T01、A01/T02	ADR-0076 决策 23;art:design2/replan.md 第 3、8 节
-koine/0.3/C01/T03	新增	kosmo 的切换；S 1 批；依赖含第二、三组移植 A01/T01、A01/T02	ADR-0076 决策 23;art:design2/replan.md 第 3、8 节
-koine/0.3/C01/T04	新增	krepi 的切换；M ≤2 批；依赖含第二、三组移植 A01/T01、A01/T02	ADR-0076 决策 23;art:design2/replan.md 第 3、8 节
+koine/0.3/C01/T00	新增	五个项目导入（同 PR 加公钥文件与台账生效表五行）；koine 的影子、切换与试点；回退演练；M ≤3 批；依赖含第二、三组移植 A01/T01、A01/T02；切换之前做切换演练（决策 33）	ADR-0076 决策 23;art:design2/replan.md 第 3、8 节
+koine/0.3/C01/T01	新增	kalyx 的切换；S 1 批；依赖含第二、三组移植 A01/T01、A01/T02；切换之前做切换演练（决策 33）	ADR-0076 决策 23;art:design2/replan.md 第 3、8 节
+koine/0.3/C01/T02	新增	kyto 的切换；S 1 批；依赖含第二、三组移植 A01/T01、A01/T02；切换之前做切换演练（决策 33）	ADR-0076 决策 23;art:design2/replan.md 第 3、8 节
+koine/0.3/C01/T03	新增	kosmo 的切换；S 1 批；依赖含第二、三组移植 A01/T01、A01/T02；切换之前做切换演练（决策 33）	ADR-0076 决策 23;art:design2/replan.md 第 3、8 节
+koine/0.3/C01/T04	新增	krepi 的切换；M ≤2 批；依赖含第二、三组移植 A01/T01、A01/T02；切换之前做切换演练（决策 33）	ADR-0076 决策 23;art:design2/replan.md 第 3、8 节

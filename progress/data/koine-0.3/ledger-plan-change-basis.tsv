@@ -7,6 +7,7 @@ art:owner-answers-od-d177.json	1900aa4d4dca29f2559b042483a0cae2e75790ccfc96ebb3c
 art:owner-answers-od-d178.json	5658c28b07a569331544807997b2d7dc7dfdcacb744eee91e3be246dd015b9c1	负责人的回答（提问工具的题面、全部选项与回答），OD-D178
 art:owner-answers-od-d179.json	0aac48426054c34b93873fdd478266de0664d2b9bff714bd5291671d3584efe6	负责人的回答（提问工具的题面、全部选项与回答），OD-D179
 art:owner-answers-od-d180.json	9622526ea573ee48c22fc225726c72321ac997fbe592d425ea9f647401205223	负责人的回答（提问工具的题面、全部选项与回答），OD-D180
+art:owner-answers-od-d181.json	680e22c7cc6ca5bdc35e80ff90a4f2d422b1028fa96a4464bf88e2985a30120f	负责人的回答（提问工具的题面、全部选项与回答），OD-D181；没有单独的回答时刻文件，题面写“回答于 2026-12-03T23:55:47Z 之前”
 art:od-d173-answered-at.txt	0ab43b215966f80e4c38533fe5b2a9bc57c02db6c4754670b7e51c980b178ab9	回答时刻（UTC），OD-D173
 art:od-d174-answered-at.txt	2455ca0c7682071767d76cf5878980b93417cef92fffc5fb324cf27893bcddbc	回答时刻（UTC），OD-D174
 art:od-d175-answered-at.txt	a93cf1f4af3e552e33d728ed6a1b8b91467f0738f26baa40d281fcc4db0a24ef	回答时刻（UTC），OD-D175
@@ -35,3 +36,8 @@ art:design2/questions-b.json	6952269dd31a9f6d5bd9b52bee89ca6d839104c1b25cbadb785
 art:design/final.md	86d1d8a721f41dbf7cdc26b96870329f5875ccb3f3170ae0fce8c35e3d9c2bee	第一轮合成稿（看板交互、下一步函数、一键按钮与实时链路）
 art:design/owner-questions.json	e2c95afe833ad3500c822eafa6ef6f2118d0624010a26f8151d53dbe78e0ecd1	第一轮的题（OD-D174 的原题）
 art:mockup2/index.html	5c9c0b023aca12cdde1132269d81871f0bca25b1d8dc2bfe78480cc5c710c4f2	第二版示意图（负责人看过，OD-D179）
+art:write/notices/consult-850.md	20d79820efe9adc0310a48ba193446c5cec765c923a1d3c144739ac8ddb82183	koine#850 开出之后告知四线并征询方向的文本
+art:write/notices/replies-850/kyto.md	d7551cedab94c3687bb90a1bbed391c849cc598ff4ffec7258e1948bc1c64abf	kyto 线对征询的回复原文
+art:write/notices/replies-850/krepi.md	f86899cfbfdef3ac9e622bf0efa3a0e349ed2b66252bba249a3e1c02d6b623a2	krepi 线对征询的回复原文
+art:write/notices/replies-850/kalyx.md	cbaa2207434c1b88724331785ad464f59b521c25b2382ec5bf7809df88bf09e0	kalyx 线对征询的回复原文
+art:write/notices/replies-850/kosmo.md	cea799b2cd269399bc55135e5e095d750c0e10a26e0261ee9e8b0189fdd593a1	kosmo 线对征询的回复原文
