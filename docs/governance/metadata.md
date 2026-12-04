@@ -514,7 +514,7 @@ ADR-0076 决策 1 的三类事实落到页与节（ADR-0080 决策 1）：
 | `fixing` | 改正 | 派出改正时写，以 SendMessage 续用同一个修改代理也算派出；会话自己改时，开始改时写一条 |
 | `verifying` | 核对 | 派出与收回核对者时各写一条；评审级另加的一次复核与变基之后的复核也记 `verifying`，不记第 n+1 轮；会话自己核对不写 |
 | `awaiting-owner` | 等负责人批准合并 | 只在要负责人批准合并的 PR，会话请负责人批准合并时写 |
-| `ready` | 可以合并 | CI 与审查都过时由会话写 |
+| `ready` | 可以合并 | CI 与审查都过时由会话写，要负责人批准合并的在批准之后写 |
 | `recording` | 写记录 | 实现 PR 合并时写，到记录 PR 合并为止；其间派出与收回记录的审查者不另写阶段 |
 
 记录 PR 的合并由对账器推出（`record.merged`），不写。koine 仓库根的批没有实现 PR，跳过 `implementing` 与 `recording`；`atlas/` 的任务照写。
@@ -544,7 +544,7 @@ ADR-0076 决策 1 的三类事实落到页与节（ADR-0080 决策 1）：
 - **只有会话写**（负责人 2026-12-03 定，OD-D197 第 6 题）：写入工具只由会话调用，即各项目的项目会话（koine 的协调会话即其项目会话），与调度器上线之后的任务会话（只写自己任务的事件与宣称，不写取新号的事件）。会话派出的代理与工作流（含调度器上线之前代行任务的代理）只起草：交回写入工具的预演输出或事件草稿，会话核对后写。
 - **取新号的事件**（发现的登记、`decision.open`、`id.lease`）只由持有租约的项目会话写（OD-D214 第 2 题）。
 - **证明会话**不写台账、不领号；与它有关的事件（它那一批的批内阶段、等它时 `counterpart` 的 `on`）由项目会话代写，`actor.role` 写 `proof`（负责人 2026-12-04 定，OD-D214 第 4 题）。云端会话只写记录（ADR-0076 决策 5）。
-- **认项目**（ADR-0076 决策 5 的细则）：台账代理按对端进程的工作目录认项目。实现仓库在 `worktrees/<仓库>/` 下的 worktree 归该仓库的项目；koine 的 worktree，目录名以项目键加 `-` 开头的归该项目（如 `kalyx-0.2-cd57`、`kosmo-f08-t01-b2`），其余归 koine（如 `0.3-g00-t05-b2`）；主 checkout（`repos/<仓库>`）、`Calculator/` 等不在 worktree 中的目录拒绝，每次调用回到 `Calculator/` 的会话要先进入 worktree；从 `tools/skills/` 或 `skills-live` 运行即拒；`actor` 与认出的项目不同、或写别的项目的主体，拒绝。项目会话不在任何 worktree 中时（如两批之间 worktree 已清理），不属任务的事件（`decision.answer`、`id.lease`、`notice.ack`、`slots.set`）先进台账代理的待发队列、不认项目也不签名，会话下一次在本项目的 worktree 中运行写入工具时补交，台账代理照该 worktree 认项目、签名，补交前照离线待发重算守卫；不另设长期的 worktree（kosmo 的答复，所提两种的第二种）。
+- **认项目**（ADR-0076 决策 5 的细则）：台账代理按对端进程的工作目录认项目。实现仓库在 `worktrees/<仓库>/` 下的 worktree 归该仓库的项目；koine 的 worktree，目录名以项目键加 `-` 开头的归该项目（如 `kalyx-0.2-cd57`、`kosmo-f08-t01-b2`），其余归 koine（如 `0.3-g00-t05-b2`）；主 checkout（`repos/<仓库>`）、`Calculator/` 等不在 worktree 中的目录拒绝，每次调用回到 `Calculator/` 的会话要先进入 worktree；从 `tools/skills/` 或 `skills-live` 运行即拒；`actor` 与认出的项目不同、或写别的项目的主体，拒绝。项目会话不在任何 worktree 中时（如两批之间 worktree 已清理），不属任务的事件（如 `decision.open`、`decision.answer`、`id.lease`、`id.void`、项目级的 `notice.send`、`notice.ack`、`slots.set`）先进台账代理的待发队列、这时不认项目也不签名，队列按条目声明的项目分开；会话下一次在 worktree 中运行写入工具时，台账代理只补交声明的项目与该 worktree 认出的项目相同的条目，照该 worktree 认项目、签名，补交前照离线待发重算守卫，其余留在队列；不另设长期的 worktree（kosmo 的答复，所提两种的第二种）。
 - **签名**照 ADR-0076 决策 6：会话、对账器、导入器与导出器的事件由台账代理签名；负责人的回答 0.3 由项目会话转录（`decision.answer`，`source: transcribed`），原文只认 [负责人的回答文件](#负责人的回答文件)。
 - **离线待发。** homelab 不可达时，台账代理把签好的事件连同 `expect` 存进本机的待发队列，恢复后按写入次序补交；补交前在 `atlas/shared` 的守卫上按台账当时的状态重算，不合的驳回并通知会话，不静默改写；租约内的号离线照常使用。
 
@@ -559,7 +559,7 @@ ADR-0076 决策 1 的三类事实落到页与节（ADR-0080 决策 1）：
 | --- | --- | --- |
 | `answer_id` | 是 | 回答号 |
 | `number` | 是 | 这次作答登进的决定编号的列表；没有为 `-` |
-| `task` | 是 | 任务编号；不属任务的写 `-` |
+| `task` | 是 | 任务编号；不属任务的写 `-`；一次作答涉及几个任务的，`task` 写主任务，其余写进 `context` |
 | `batch` | 否 | 批号（整数） |
 | `tool` | 是 | `AskUserQuestion` 或 `对话` |
 | `asked_by` | 是 | 提问的会话名 |
