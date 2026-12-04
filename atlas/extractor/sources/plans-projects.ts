@@ -166,8 +166,11 @@ export interface ProjectFacts {
   diagnostics: Diagnostic[];
 }
 
-/** A commit after `main@` or a repository key and `@` (the commit maybe in backticks). */
-const FROZEN_COMMIT = /(?<![0-9A-Za-z_-])(?:main|[a-z][a-z0-9-]*)@`?([0-9a-f]{7,40})`?(?![0-9A-Za-z_])/;
+/**
+ * A commit after `main@` or a repository key and `@` (the commit maybe in backticks), not followed
+ * by `:`: `<repository>@<commit>:<path>` is a pinned citation, not the freeze commit.
+ */
+const FROZEN_COMMIT = /(?<![0-9A-Za-z_-])(?:main|[a-z][a-z0-9-]*)@`?([0-9a-f]{7,40})(?![0-9A-Za-z_])(?!`?:)/;
 
 /**
  * Project entities from progress/README.md and docs/governance/repositories.md, completed with the

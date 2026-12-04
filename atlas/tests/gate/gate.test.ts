@@ -291,8 +291,8 @@ describe('npm run sync and the gate', () => {
     const o = await run(on);
     expect(o.code).toBe(1);
     expect(o.core.diagnostics.filter(d => d.code.startsWith('gate-'))).toEqual([
-      { level: 'error', code: 'gate-bare-pr', message: '"PR #12" names no repository: write <repository>#12, the repository key before the number (as krepi#34); a number that is not a PR goes in inline code or is reworded', src: { repo: 'casxi-build', path: 'plans/a.md', sha: on, line: 3 } },
+      { level: 'error', code: 'gate-bare-pr', message: '"PR #12" names no repository: write <repository>#12, the repository key before the number (as krepi#34)', src: { repo: 'casxi-build', path: 'plans/a.md', sha: on, line: 3 } },
     ]);
-    expect(o.errors).toContain('error: gate-bare-pr: "PR #12" names no repository: write <repository>#12, the repository key before the number (as krepi#34); a number that is not a PR goes in inline code or is reworded (plans/a.md:3)');
+    expect(o.errors).toContain('error: gate-bare-pr: "PR #12" names no repository: write <repository>#12, the repository key before the number (as krepi#34) (plans/a.md:3)');
   });
 });
