@@ -9,3 +9,4 @@ no	file	kind	location	what	change
 8	atlas/extractor/sources/contracts.ts	line-syntax	koine@db5c805c:atlas/extractor/sources/contracts.ts:78;:94	contractSections 以行首 ATX 正则 ATX 从解析出的标题中筛出 ATX 标题	改读解析层给出的标题种类
 9	atlas/extractor/sources/plans-stage.ts	line-syntax	koine@db5c805c:atlas/extractor/sources/plans-stage.ts:100–109;:141;:647–652	pageBody（joinStagePlan 拼里程碑页时调用）按行认 H1、首段与表行；sectionBody 按行认表行以截止里程碑一节的引言	改读解析层给出的标题、段落与表的行
 10	atlas/replay/main.ts	line-syntax	koine@db5c805c:atlas/replay/main.ts:218;:253–263	stripFences 以正则 FENCE 按行认代码围栏	改读解析层给出的代码块的行
+11	atlas/slice/main.ts	line-syntax	koine@db5c805c:atlas/slice/main.ts:313–318;:482	rowOf（statusRow 取任务的状态行时调用）以 new RegExp 拼出的正则按行认表行	改读解析层给出的表的行
