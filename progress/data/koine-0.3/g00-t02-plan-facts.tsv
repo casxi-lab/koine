@@ -1,0 +1,96 @@
+unit	project	class	form	form_name	rows	location	readers	note
+U01	krepi	推进队列	Q01	表头 位次|Task ID|目标	94	koine@d795676b:plans/krepi-0.1.md:353	koine@d795676b:atlas/extractor/sources/plans-stage.ts:437;koine@d795676b:scripts/check_krepi_stages.py:143	任务行 94
+U01	krepi	推进队列	Q05	导言中的活动位数（“前 3 个可执行条目”）	1	koine@d795676b:plans/krepi-0.1.md:349	koine@d795676b:atlas/extractor/join.ts:401	抽取器不读这句：非 koine 的项目一律按 3 个活动位算（默认值）
+U02	kalyx	推进队列	Q01	表头 位次|Task ID|目标	40	koine@d795676b:plans/kalyx-0.2.md:354	koine@d795676b:atlas/extractor/sources/plans-stage.ts:437;koine@d795676b:scripts/check_krepi_stages.py:143	任务行 40
+U02	kalyx	推进队列	Q02	非任务的 P 行（位次 P0、P1…，Task ID 写“—”）	1	koine@d795676b:plans/kalyx-0.2.md:356	koine@d795676b:atlas/extractor/sources/plans-stage.ts:437	抽取器跳过位次不是数字的行
+U02	kalyx	推进队列	Q05	导言中的活动位数（“前 3 个可执行条目”）	1	koine@d795676b:plans/kalyx-0.2.md:339	koine@d795676b:atlas/extractor/join.ts:401	抽取器不读这句：非 koine 的项目一律按 3 个活动位算（默认值）
+U02	kalyx	推进队列	Q06	导言中的线数、每线可持有的任务与线名（叙述）	1	koine@d795676b:plans/kalyx-0.2.md:341	-	抽取器与现行检查都不读；参数另写在读法表 TS-17 一格与交付计划
+U03	kosmo	推进队列	Q01	表头 位次|Task ID|检查点|目标	38	koine@d795676b:plans/kosmo-0.1.md:359	koine@d795676b:atlas/extractor/sources/plans-stage.ts:437;koine@d795676b:scripts/check_krepi_stages.py:143	任务行 38
+U03	kosmo	推进队列	Q02	非任务的 P 行（位次 P0、P1…，Task ID 写“—”）	2	koine@d795676b:plans/kosmo-0.1.md:361	koine@d795676b:atlas/extractor/sources/plans-stage.ts:437	抽取器跳过位次不是数字的行
+U03	kosmo	推进队列	Q04	检查点列的值（标签）	38	koine@d795676b:plans/kosmo-0.1.md:363	koine@d795676b:atlas/extractor/sources/plans-stage.ts:470	-
+U03	kosmo	推进队列	Q05	导言中的活动位数（“前 3 个可执行条目”）	1	koine@d795676b:plans/kosmo-0.1.md:346	koine@d795676b:atlas/extractor/join.ts:401	抽取器不读这句：非 koine 的项目一律按 3 个活动位算（默认值）
+U03	kosmo	推进队列	Q06	导言中的线数、每线可持有的任务与线名（叙述）	1	koine@d795676b:plans/kosmo-0.1.md:348	-	抽取器与现行检查都不读；参数另写在读法表 TS-17 一格与交付计划
+U04	kyto	推进队列	Q01	表头 位次|Task ID|目标	14	koine@d795676b:plans/kyto-0.1.md:138	koine@d795676b:atlas/extractor/sources/plans-stage.ts:437;koine@d795676b:scripts/check_krepi_stages.py:143	任务行 14
+U04	kyto	推进队列	Q02	非任务的 P 行（位次 P0、P1…，Task ID 写“—”）	2	koine@d795676b:plans/kyto-0.1.md:140	koine@d795676b:atlas/extractor/sources/plans-stage.ts:437	抽取器跳过位次不是数字的行
+U04	kyto	推进队列	Q05	导言中的活动位数（“前 3 个可执行条目”）	1	koine@d795676b:plans/kyto-0.1.md:130	koine@d795676b:atlas/extractor/join.ts:401	抽取器不读这句：非 koine 的项目一律按 3 个活动位算（默认值）
+U04	kyto	推进队列	Q06	导言中的线数、每线可持有的任务与线名（叙述）	1	koine@d795676b:plans/kyto-0.1.md:132	-	抽取器与现行检查都不读；参数另写在读法表 TS-17 一格与交付计划
+U05	koine	推进队列	Q01	表头 位次|Task ID|线|目标	32	koine@d795676b:plans/koine-0.3.md:379	koine@d795676b:atlas/extractor/sources/plans-stage.ts:437;koine@d795676b:scripts/check_krepi_stages.py:143	任务行 32
+U05	koine	推进队列	Q02	非任务的 P 行（位次 P0、P1…，Task ID 写“—”）	1	koine@d795676b:plans/koine-0.3.md:381	koine@d795676b:atlas/extractor/sources/plans-stage.ts:437	抽取器跳过位次不是数字的行
+U05	koine	推进队列	Q03	线列的值	32	koine@d795676b:plans/koine-0.3.md:382	koine@d795676b:atlas/extractor/sources/plans-stage.ts:468;koine@d795676b:atlas/extractor/join.ts:370	A1 10、A2 5、G/C 17；灵活线不设线列，由 join.ts 的常量认
+U05	koine	推进队列	Q06	导言中的线数、每线可持有的任务与线名（叙述）	1	koine@d795676b:plans/koine-0.3.md:363	koine@d795676b:atlas/extractor/join.ts:382	koine 的线数与灵活线由读法表 TS-17 一格定，抽取器以常量 KOINE_FLEX_LINE_STAGES 认灵活线
+U06	krepi	前提	R01	判据中以“前提：”标出的跨项目前提	1	koine@d795676b:plans/krepi-0.1-f00.md:20	koine@d795676b:atlas/extractor/sources/plans-util.ts:149;koine@d795676b:atlas/extractor/sources/plans-stage.ts:576	抽取器读作 declared；关系 1 条
+U06	krepi	前提	R05	判据或交付物中只作提及的其他项目编号（不成前提）	2	koine@d795676b:plans/krepi-0.1-f01.md:18	koine@d795676b:atlas/extractor/sources/plans-util.ts:149;koine@d795676b:atlas/extractor/sources/plans-stage.ts:576	抽取器读作 cross-ref；关系 3 条
+U06	krepi	前提	R06	不含格中移交给其他项目	2	koine@d795676b:plans/krepi-0.1-f00.md:20	koine@d795676b:atlas/extractor/sources/plans-stage.ts:592	抽取器读作 handoff；关系 5 条
+U06	krepi	前提	R08	锁定其他项目的标签（“锁定为 `vX`”）	2	koine@d795676b:plans/krepi-0.1-f04.md:33	koine@d795676b:atlas/extractor/sources/plans-stage.ts:612	抽取器读作 locks；关系 2 条
+U07	kalyx	前提	R05	判据或交付物中只作提及的其他项目编号（不成前提）	2	koine@d795676b:plans/kalyx-0.2.md:282	koine@d795676b:atlas/extractor/sources/plans-util.ts:149;koine@d795676b:atlas/extractor/sources/plans-stage.ts:576	抽取器读作 cross-ref；关系 6 条
+U07	kalyx	前提	R06	不含格中移交给其他项目	3	koine@d795676b:plans/kalyx-0.2.md:212	koine@d795676b:atlas/extractor/sources/plans-stage.ts:592	抽取器读作 handoff；关系 8 条
+U08	kosmo	前提	R04	消费方表（消费方|要 kosmo 的什么|最迟时点|0.1 的落点）	8	koine@d795676b:plans/kosmo-0.1.md:128	koine@d795676b:atlas/extractor/sources/plans-stage.ts:727	规格 T07；读作参照，不是前提；表 9 行，其中 8 行有其他项目的编号；关系 13 条
+U08	kosmo	前提	R05	判据或交付物中只作提及的其他项目编号（不成前提）	6	koine@d795676b:plans/kosmo-0.1.md:207	koine@d795676b:atlas/extractor/sources/plans-util.ts:149;koine@d795676b:atlas/extractor/sources/plans-stage.ts:576	抽取器读作 cross-ref；关系 6 条
+U08	kosmo	前提	R06	不含格中移交给其他项目	5	koine@d795676b:plans/kosmo-0.1.md:209	koine@d795676b:atlas/extractor/sources/plans-stage.ts:592	抽取器读作 handoff；关系 9 条
+U09	kyto	前提	R03	前提表（等待的判据|前提|未满足时）	4	koine@d795676b:plans/kyto-0.1.md:58	koine@d795676b:atlas/extractor/sources/plans-stage.ts:669	规格 T06；表 7 行，其中 4 行有其他项目的编号；关系 4 条
+U09	kyto	前提	R05	判据或交付物中只作提及的其他项目编号（不成前提）	2	koine@d795676b:plans/kyto-0.1.md:82	koine@d795676b:atlas/extractor/sources/plans-util.ts:149;koine@d795676b:atlas/extractor/sources/plans-stage.ts:576	抽取器读作 cross-ref；关系 2 条
+U09	kyto	前提	R06	不含格中移交给其他项目	4	koine@d795676b:plans/kyto-0.1.md:80	koine@d795676b:atlas/extractor/sources/plans-stage.ts:592	抽取器读作 handoff；关系 4 条
+U09	kyto	前提	R07	交付物或里程碑成果中的“承接”其他项目的工作	1	koine@d795676b:plans/kyto-0.1.md:27	koine@d795676b:atlas/extractor/sources/plans-stage.ts:597	抽取器读作 takes-over；关系 1 条
+U09	kyto	前提	R09	验收依赖格写“—（前提见 Dn）”	7	koine@d795676b:plans/kyto-0.1.md:108	koine@d795676b:atlas/extractor/sources/plans-stage.ts:599	依赖格只放本项目的依赖，跨项目前提写在判据（读法表 TS-18）
+U09	kyto	前提	R10	表外叙述中的跨项目前提（依赖、组织原则、排序与导言的段落与列表项）	2	koine@d795676b:plans/kyto-0.1.md:66	-	两个解析器都不读
+U10	koine	前提	R00	没有跨项目前提	0	-	-	开工提交上本页没有指向其他项目的关系与叙述
+U11	krepi	预留行	V01	共用判据 SR 一条点名预留行	1	koine@d795676b:plans/krepi-0.1.md:159	koine@d795676b:atlas/extractor/sources/plans-stage.ts:630;koine@d795676b:scripts/check_krepi_stages.py:167	点名 krepi/0.1/F03/T10、krepi/0.1/F03/T11、krepi/0.1/V00/T08
+U11	krepi	预留行	V02	推进队列目标格中的“预留”字样	3	koine@d795676b:plans/krepi-0.1.md:391	-	两个解析器都不读这一格的字样
+U11	krepi	预留行	V03	预留行的任务行（交付物或预算格写“预留”、每个条目 1 个）	3	koine@d795676b:plans/krepi-0.1-f03.md:23	-	行内没有标记预留的列
+U11	krepi	预留行	V04	表外叙述中的预留行（导言、依赖、组织原则与 SR 的细则）	8	koine@d795676b:plans/krepi-0.1.md:47	-	两个解析器都不读
+U12	kalyx	预留行	V05	“不设预留行”的说法	2	koine@d795676b:plans/kalyx-0.2.md:3	-	没有预留行
+U13	kosmo	预留行	V05	“不设预留行”的说法	2	koine@d795676b:plans/kosmo-0.1.md:3	-	没有预留行
+U14	kyto	预留行	V05	“不设预留行”的说法	1	koine@d795676b:plans/kyto-0.1.md:3	-	没有预留行
+U15	koine	预留行	V01	共用判据 SR 一条点名预留行	1	koine@d795676b:plans/koine-0.3.md:104	koine@d795676b:atlas/extractor/sources/plans-stage.ts:630;koine@d795676b:scripts/check_krepi_stages.py:167	点名 koine/0.3/A04/T00
+U15	koine	预留行	V02	推进队列目标格中的“预留”字样	1	koine@d795676b:plans/koine-0.3.md:413	-	两个解析器都不读这一格的字样
+U15	koine	预留行	V03	预留行的任务行（交付物或预算格写“预留”、每个条目 1 个）	1	koine@d795676b:plans/koine-0.3.md:313	-	行内没有标记预留的列
+U15	koine	预留行	V04	表外叙述中的预留行（导言、依赖、组织原则与 SR 的细则）	11	koine@d795676b:plans/koine-0.3.md:20	-	两个解析器都不读
+U16	krepi	预算格	B01	首子句只写规模（S、M、L）、以“；”与上限分开	94	koine@d795676b:plans/krepi-0.1-f00.md:13	koine@d795676b:atlas/extractor/sources/plans-util.ts:175	S 13、M 73、L 8；上限与单位在第二子句
+U16	krepi	预算格	B02	第二子句（上限与单位）：“≤N PR”	76	koine@d795676b:plans/krepi-0.1-f00.md:14	koine@d795676b:atlas/extractor/sources/plans-util.ts:175;koine@d795676b:atlas/extractor/join.ts:226	-
+U16	krepi	预算格	B04	第二子句（上限与单位）：“N PR”（不带 ≤）	2	koine@d795676b:plans/krepi-0.1-f00.md:21	koine@d795676b:atlas/extractor/sources/plans-util.ts:175;koine@d795676b:atlas/extractor/join.ts:226	-
+U16	krepi	预算格	B05	第二子句（上限与单位）：仓库名在前（“krepi ≤N 个 PR”“krepi N 个 PR”）	11	koine@d795676b:plans/krepi-0.1-f01.md:15	koine@d795676b:atlas/extractor/sources/plans-util.ts:175;koine@d795676b:atlas/extractor/join.ts:226	-
+U16	krepi	预算格	B06	第二子句（上限与单位）：“≤N 批”“N 批”	2	koine@d795676b:plans/krepi-0.1-f01.md:16	koine@d795676b:atlas/extractor/sources/plans-util.ts:175;koine@d795676b:atlas/extractor/join.ts:226	-
+U16	krepi	预算格	B08	第二子句（上限与单位）：“≤N 个实现仓库 PR”	1	koine@d795676b:plans/krepi-0.1-f03.md:24	koine@d795676b:atlas/extractor/sources/plans-util.ts:175;koine@d795676b:atlas/extractor/join.ts:226	-
+U16	krepi	预算格	B09	第二子句（上限与单位）：“合计按 N 个 PR 计”（没有上限的数字在前）	2	koine@d795676b:plans/krepi-0.1-f00.md:13	koine@d795676b:atlas/extractor/sources/plans-util.ts:175;koine@d795676b:atlas/extractor/join.ts:226	-
+U16	krepi	预算格	B11	其后的子句：完整门的次数（“完整门 ≤N 次”“完整门 ≤N”“完整门 0 次”）	40	koine@d795676b:plans/krepi-0.1-v00.md:13	-	-
+U16	krepi	预算格	B12	其后的子句：审查轮次（“陈述与规格审查 ≤N 轮”“≤3 轮”）	24	koine@d795676b:plans/krepi-0.1-v01.md:13	-	-
+U16	krepi	预算格	B14	其后的子句：用尽即停的句子（“用尽按 TS-07 停止”“超限按 TS-07 停止”）	2	koine@d795676b:plans/krepi-0.1-f00.md:19	-	-
+U16	krepi	预算格	B15	其后的子句：不计入的说明（“ADR PR 不计”“探测 PR 不计入”“koine 的记录 PR 不计”等）	10	koine@d795676b:plans/krepi-0.1-f00.md:19	-	-
+U16	krepi	预算格	B16	上限之后的括注（按仓库或 PR 种类的构成，如“（koine 1 个、krepi 1 个）”）	42	koine@d795676b:plans/krepi-0.1-f00.md:20	-	抽取器只取括注之前的上限数字
+U17	kalyx	预算格	B01	首子句只写规模（S、M、L）、以“；”与上限分开	40	koine@d795676b:plans/kalyx-0.2.md:162	koine@d795676b:atlas/extractor/sources/plans-util.ts:175	S 6、M 30、L 4；上限与单位在第二子句
+U17	kalyx	预算格	B02	第二子句（上限与单位）：“≤N PR”	34	koine@d795676b:plans/kalyx-0.2.md:162	koine@d795676b:atlas/extractor/sources/plans-util.ts:175;koine@d795676b:atlas/extractor/join.ts:226	-
+U17	kalyx	预算格	B04	第二子句（上限与单位）：“N PR”（不带 ≤）	6	koine@d795676b:plans/kalyx-0.2.md:177	koine@d795676b:atlas/extractor/sources/plans-util.ts:175;koine@d795676b:atlas/extractor/join.ts:226	-
+U17	kalyx	预算格	B11	其后的子句：完整门的次数（“完整门 ≤N 次”“完整门 ≤N”“完整门 0 次”）	8	koine@d795676b:plans/kalyx-0.2.md:215	-	-
+U17	kalyx	预算格	B12	其后的子句：审查轮次（“陈述与规格审查 ≤N 轮”“≤3 轮”）	4	koine@d795676b:plans/kalyx-0.2.md:310	-	-
+U17	kalyx	预算格	B13	其后的子句：评审级（“评审按级 n”“评审按 A2 规格一级”）	39	koine@d795676b:plans/kalyx-0.2.md:162	-	-
+U17	kalyx	预算格	B14	其后的子句：用尽即停的句子（“用尽按 TS-07 停止”“超限按 TS-07 停止”）	40	koine@d795676b:plans/kalyx-0.2.md:162	-	-
+U17	kalyx	预算格	B16	上限之后的括注（按仓库或 PR 种类的构成，如“（koine 1 个、krepi 1 个）”）	4	koine@d795676b:plans/kalyx-0.2.md:163	-	抽取器只取括注之前的上限数字
+U18	kosmo	预算格	B01	首子句只写规模（S、M、L）、以“；”与上限分开	38	koine@d795676b:plans/kosmo-0.1.md:206	koine@d795676b:atlas/extractor/sources/plans-util.ts:175	S 11、M 27；上限与单位在第二子句
+U18	kosmo	预算格	B02	第二子句（上限与单位）：“≤N PR”	27	koine@d795676b:plans/kosmo-0.1.md:206	koine@d795676b:atlas/extractor/sources/plans-util.ts:175;koine@d795676b:atlas/extractor/join.ts:226	-
+U18	kosmo	预算格	B04	第二子句（上限与单位）：“N PR”（不带 ≤）	9	koine@d795676b:plans/kosmo-0.1.md:211	koine@d795676b:atlas/extractor/sources/plans-util.ts:175;koine@d795676b:atlas/extractor/join.ts:226	-
+U18	kosmo	预算格	B06	第二子句（上限与单位）：“≤N 批”“N 批”	2	koine@d795676b:plans/kosmo-0.1.md:266	koine@d795676b:atlas/extractor/sources/plans-util.ts:175;koine@d795676b:atlas/extractor/join.ts:226	-
+U18	kosmo	预算格	B13	其后的子句：评审级（“评审按级 n”“评审按 A2 规格一级”）	38	koine@d795676b:plans/kosmo-0.1.md:206	-	-
+U18	kosmo	预算格	B14	其后的子句：用尽即停的句子（“用尽按 TS-07 停止”“超限按 TS-07 停止”）	38	koine@d795676b:plans/kosmo-0.1.md:206	-	-
+U18	kosmo	预算格	B15	其后的子句：不计入的说明（“ADR PR 不计”“探测 PR 不计入”“koine 的记录 PR 不计”等）	2	koine@d795676b:plans/kosmo-0.1.md:265	-	-
+U18	kosmo	预算格	B16	上限之后的括注（按仓库或 PR 种类的构成，如“（koine 1 个、krepi 1 个）”）	9	koine@d795676b:plans/kosmo-0.1.md:207	-	抽取器只取括注之前的上限数字
+U19	kyto	预算格	B01	首子句只写规模（S、M、L）、以“；”与上限分开	14	koine@d795676b:plans/kyto-0.1.md:80	koine@d795676b:atlas/extractor/sources/plans-util.ts:175	M 14；上限与单位在第二子句
+U19	kyto	预算格	B02	第二子句（上限与单位）：“≤N PR”	14	koine@d795676b:plans/kyto-0.1.md:80	koine@d795676b:atlas/extractor/sources/plans-util.ts:175;koine@d795676b:atlas/extractor/join.ts:226	-
+U19	kyto	预算格	B14	其后的子句：用尽即停的句子（“用尽按 TS-07 停止”“超限按 TS-07 停止”）	14	koine@d795676b:plans/kyto-0.1.md:80	-	-
+U19	kyto	预算格	B15	其后的子句：不计入的说明（“ADR PR 不计”“探测 PR 不计入”“koine 的记录 PR 不计”等）	9	koine@d795676b:plans/kyto-0.1.md:95	-	-
+U19	kyto	预算格	B16	上限之后的括注（按仓库或 PR 种类的构成，如“（koine 1 个、krepi 1 个）”）	14	koine@d795676b:plans/kyto-0.1.md:80	-	抽取器只取括注之前的上限数字
+U20	koine	预算格	B01	首子句只写规模（S、M、L）、以“；”与上限分开	32	koine@d795676b:plans/koine-0.3.md:239	koine@d795676b:atlas/extractor/sources/plans-util.ts:175	S 5、M 24、L 3；上限与单位在第二子句
+U20	koine	预算格	B06	第二子句（上限与单位）：“≤N 批”“N 批”	17	koine@d795676b:plans/koine-0.3.md:239	koine@d795676b:atlas/extractor/sources/plans-util.ts:175;koine@d795676b:atlas/extractor/join.ts:226	-
+U20	koine	预算格	B07	第二子句（上限与单位）：“≤N 个 `atlas/` 的 PR”“N 个 `atlas/` 的 PR”	15	koine@d795676b:plans/koine-0.3.md:266	koine@d795676b:atlas/extractor/sources/plans-util.ts:175;koine@d795676b:atlas/extractor/join.ts:226	-
+U20	koine	预算格	B14	其后的子句：用尽即停的句子（“用尽按 TS-07 停止”“超限按 TS-07 停止”）	32	koine@d795676b:plans/koine-0.3.md:239	-	-
+U20	koine	预算格	B15	其后的子句：不计入的说明（“ADR PR 不计”“探测 PR 不计入”“koine 的记录 PR 不计”等）	9	koine@d795676b:plans/koine-0.3.md:254	-	-
+U20	koine	预算格	B16	上限之后的括注（按仓库或 PR 种类的构成，如“（koine 1 个、krepi 1 个）”）	25	koine@d795676b:plans/koine-0.3.md:239	-	抽取器只取括注之前的上限数字
+U21	-	项目表	T01	表头 Project|工作状态|当前权威记录	5	koine@d795676b:progress/README.md:7	koine@d795676b:atlas/extractor/sources/status.ts:1348;koine@d795676b:scripts/check_krepi_stages.py:201	项目 krepi、kalyx、kosmo、kyto、koine
+U21	-	项目表	T02	工作状态列的值	5	koine@d795676b:progress/README.md:9	koine@d795676b:atlas/extractor/sources/status.ts:1348;koine@d795676b:scripts/check_krepi_stages.py:201	IN PROGRESS 5；只取 PLANNED、IN PROGRESS
+U21	-	项目表	T03	当前权威记录格：第一个链接是当前阶段状态页，其后阶段计划、交付计划、目标全集与立项	5	koine@d795676b:progress/README.md:9	koine@d795676b:atlas/extractor/sources/status.ts:1348;koine@d795676b:scripts/check_krepi_stages.py:201	仓库与立项日期不在格中
+U21	-	项目表	T04	表后段落：冻结、日期、继任与 ADR（“… 于 <日期> 冻结，重新立项为 …”）	2	koine@d795676b:progress/README.md:15	koine@d795676b:atlas/extractor/sources/status.ts:1390	System、CAS；继任按措辞读（重新立项为、在 … 从地基重建）
+U21	-	项目表	T05	表后段落：并入与归档（“… 于 <日期> 并入 kyto 并归档”）	1	koine@d795676b:progress/README.md:19	koine@d795676b:atlas/extractor/sources/status.ts:1390	kyma
+U21	-	项目表	T06	表后段落：只建仓、没有计划与进度页（“… 按 ADR-0029 建仓”）	1	koine@d795676b:progress/README.md:21	koine@d795676b:atlas/extractor/sources/status.ts:1412	kamp、krino、kyklo 三个项目一段
+U21	-	项目表	T07	表后段落：协调仓库与其他说明（“build 是协调仓库”）	1	koine@d795676b:progress/README.md:21	-	两个解析器都不读；ktema 在项目键表中，总览不写
+U22	-	推断清单	I12	推断清单第 12 项 预算的用量与计数口径（预算格一侧）	4	koine@d795676b:progress/data/koine-0.3/instantiation-inferences.tsv:13	-	去向：改为字段（D3）——任务行预算格的首子句写规模、上限与单位，单位取值类型“预算单位”；抽取器改读字段，parseBudget 从第二子句以正则猜上限与单位的部分与 budgetUse 按措辞判定计量的部分删去（A02/T00 读、A02/T01 删）；记录一侧的用量归 koine/0.3/G00/T01 的键，“下一步”的预算归台账（koine/0.3/G00/T05）；承接任务 koine/0.3/G00/T02、koine/0.3/A02/T00、koine/0.3/A02/T01
+U23	-	推断清单	I19	推断清单第 19 项 项目生命周期与进度总览	4	koine@d795676b:progress/data/koine-0.3/instantiation-inferences.tsv:20	-	去向：改为字段（D4）——项目表的状态、日期、继任与仓库四列；status.ts 读表后段落的正则与 config.ts 中仓库与继任的硬写由 A02/T01 删去，config.ts 只留呈现；段落是否保留、冻结与只建仓的项目怎样占行见比较提案的候选；承接任务 koine/0.3/G00/T02、koine/0.3/C00/T00、koine/0.3/A02/T01
+U24	-	推断清单	I20	推断清单第 20 项 阶段计划：跨项目前提、交接、锁定与预留行	6	koine@d795676b:progress/data/koine-0.3/instantiation-inferences.tsv:21	-	去向：跨项目前提与锁定改为前提表的行（D3），判据格的措辞启发式（mentionRole 的 marked 与 reverse）与锁定的正则删去；预留行改为预留列（D3），SR 一条的点名不再是读的入口，规则文字留在共用判据；交接与承接（不含格、交付物）不在 S02，照现行；承接任务 koine/0.3/G00/T02、koine/0.3/A02/T01
