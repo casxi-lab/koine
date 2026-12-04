@@ -131,6 +131,15 @@ jobs:
         working-directory: atlas
         run: npm ci --ignore-scripts --no-audit --no-fund
 
+      # 探测（不合并）：解析层在 runner 上的用时，冷缓存与改一份状态页、新增一份记录之后的热缓存。
+      - name: 解析层的用时
+        if: ${{ !cancelled() && steps.npm.outcome == 'success' }}
+        working-directory: atlas
+        run: |
+          git -C .. ls-files | wc -l
+          npm run -s parse -- --measure --cache "$RUNNER_TEMP/parse-cache" \
+            --edit progress/projects/koine-0.3.md --add progress/history/koine/2026-12-03-measure.md
+
       - name: atlas/ 的类型检查
         if: ${{ !cancelled() && steps.npm.outcome == 'success' && steps.range.outputs.atlas_tests == 'true' }}
         working-directory: atlas
