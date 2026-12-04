@@ -117,8 +117,7 @@ UNREWRITTEN_STATUS_PAGES, follow the status-row and "下一步" rules of docs/go
   the caps, separated by 、 ("L，≤5 PR、完整门 ≤1，用 4、0"); a page has at most N + NEXT_EXTRA items, N being the
   number of active slots that the "## 活动位数" section of the page gives (the one row of its table, T54), else
   INITIAL_SLOTS (ADR-0079 decisions 2 and 3, DD-190 of koine/0.3/A04/T00). The tags of WAIT_TAGS mark the decision
-  task koine passes over, so only koine (PASS_OVER_PROJECTS) writes them; no tag names a line, except, until their
-  migration, those LINE_TAGS_UNTIL lists.
+  task koine passes over, so only koine (PASS_OVER_PROJECTS) writes them; no tag names a line.
 The pages in UNREWRITTEN_STATUS_PAGES are not reported until the batch that rewrites them removes them there (kalyx 0.2,
 kosmo 0.1 and kyto 0.1 in batches 2–4 of koine/0.2/G01/T00, krepi 0.1 in koine/0.2/C00/T00); it is empty since.
 """
@@ -258,11 +257,6 @@ NOTE_SEGMENT = re.compile(r"(?P<tasks>T\d{2}(?:–T\d{2})?(?:、T\d{2}(?:–T\d{
 NEXT_TAGS = ("活动", "已开工", "未开工", "可执行", "不在活动位", "纯等待负责人决定", "决定后收尾")
 WAIT_TAGS = ("纯等待负责人决定", "决定后收尾")
 PASS_OVER_PROJECTS = {"koine"}
-NEXT_LINE = re.compile(r"[^\s，（）：；]+ ?线")
-# Transition (DD-190 of koine/0.3/A04/T00, ADR-0079 decision 14): the current status pages of other projects may name a
-# line in a tag until that project's migration in S12 (koine/0.3/C00/T01–T04) rewrites its pages; when the fix merged,
-# only kyto's page did ("硬件线"). The migration of a project removes its key here.
-LINE_TAGS_UNTIL = {"kyto": "koine/0.3/C00/T02"}
 CRITERIA_KEYS = r"D\d+(?:[、–]D\d+)*"
 NEXT_SHAPE = re.compile(r"(?P<number>\d+)\. `(?P<task>[^`]+)`(?:（(?P<tags>[^（）]+)）)?："
                         rf"(?:本批判据待开工记录|批 \d+，{CRITERIA_KEYS}|{CRITERIA_KEYS})"
@@ -270,7 +264,9 @@ NEXT_SHAPE = re.compile(r"(?P<number>\d+)\. `(?P<task>[^`]+)`(?:（(?P<tags>[^�
 NEXT_LIST_ITEM = re.compile(r"\d+\.\s")
 # TS-17: "下一步" lists at most N + NEXT_EXTRA items, N being the number of active slots of the stage (ADR-0079
 # decision 3): the one row of the table under "## 活动位数" (T54 of docs/governance/metadata.md, header SLOTS_HEADER), a
-# positive integer, and INITIAL_SLOTS for a page without that section (ADR-0079 decision 2).
+# positive integer. INITIAL_SLOTS is the initial value 3 of ADR-0079 decision 2, taken by a page without that section:
+# koine 0.3's initial value, 4, is written in the section of its page (decision 14); the other current pages have no
+# section until the owner changes their N, and take 3.
 NEXT_EXTRA = 2
 INITIAL_SLOTS = 3
 SLOTS_HEADING = re.compile(r"(?m)^##[ \t]+活动位数[ \t]*$")
@@ -723,8 +719,8 @@ def slot_count(relative: Path, text: str, errors: list[str]) -> int:
 def check_next_steps(relative: Path, text: str, project: Project, errors: list[str]) -> None:
     """Check the "下一步" section of a status page against the rule (D3 of koine/0.2/G01/T00; ADR-0079 decision 3): at
     most one paragraph of at most one sentence before the list, nothing after it, items of NEXT_SHAPE numbered from 1
-    with the tags of NEXT_TAGS (WAIT_TAGS only in PASS_OVER_PROJECTS; line names only in LINE_TAGS_UNTIL), and at most
-    N + NEXT_EXTRA items, N from the page's "## 活动位数" section (slot_count)."""
+    with the tags of NEXT_TAGS (WAIT_TAGS only in PASS_OVER_PROJECTS), and at most N + NEXT_EXTRA items, N from the
+    page's "## 活动位数" section (slot_count)."""
     slots = slot_count(relative, text, errors)
     span = section_span(text, NEXT_HEADING)
     if span is None:
@@ -775,7 +771,7 @@ def check_next_steps(relative: Path, text: str, project: Project, errors: list[s
                 errors.append(f"{relative}:{number}: 下一步 item {place} has the tag {tag!r}, which marks the decision task "
                               f"koine passes over; a {project.name} task waiting on the owner holds its slot, tagged "
                               f"活动，已开工, and its status row says what it waits for ({rule})")
-            elif tag not in NEXT_TAGS and not (NEXT_LINE.fullmatch(tag) and project.name in LINE_TAGS_UNTIL):
+            elif tag not in NEXT_TAGS:
                 errors.append(f"{relative}:{number}: 下一步 item {place} has the tag {tag!r}; the tags are "
                               f"{'、'.join(NEXT_TAGS)} ({rule})")
     limit = slots + NEXT_EXTRA

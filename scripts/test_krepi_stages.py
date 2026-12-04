@@ -2138,9 +2138,8 @@ class NextSteps(Fixture, unittest.TestCase):
 
 
 # DD-190 of koine/0.3/A04/T00 (ADR-0079 decisions 2 and 3): "下一步" lists at most N + 2 items, N being the one row of
-# the "## 活动位数" table of the page (T54), else 3; no tag names a line, except kyto's until its migration
-# (LINE_TAGS_UNTIL); 纯等待负责人决定 and 决定后收尾 are koine's; other projects may list the runnable items next after
-# the active slots, tagged 可执行，不在活动位.
+# the "## 活动位数" table of the page (T54), else 3; no tag names a line; 纯等待负责人决定 and 决定后收尾 are koine's;
+# other projects may list the runnable items next after the active slots, tagged 可执行，不在活动位.
 def slots_section(count, decision='—'):
     """A "## 活动位数" section of one row (T54), placed before "## 下一步"."""
     return f'## 活动位数\n\n| 活动位数 | 决定 | 日期 |\n| --- | --- | --- |\n| {count} | {decision} | 2026-12-04 |\n\n'
@@ -2267,18 +2266,6 @@ class ActiveSlotCount(Fixture, unittest.TestCase):
                 self.koine_items(2, tags=tag)
                 self.assertEqual(self.errors(), [])
                 self.reset_docs()
-
-    def test_kyto_names_its_line_until_its_migration(self):
-        # The transition: kyto 0.1 wrote "硬件线" when the fix merged; koine/0.3/C00/T02 rewrites it (LINE_TAGS_UNTIL).
-        items = [(0, '硬件线，活动，已开工'), (1, '活动，未开工'), (2, '活动，未开工')]
-        self.assertEqual(self.kyto(3, items), [])
-        self.reset_docs()
-        self.assertEqual(self.kosmo(3, items)[0].split(';')[0],
-                         f"{KOSMO_02}:{self.line(KOSMO_02, '1. ')}: 下一步 item 1 has the tag '硬件线'")
-        self.reset_docs()
-        with mock.patch.object(check_krepi_stages, 'LINE_TAGS_UNTIL', {}):
-            self.assertEqual(self.kyto(3, items)[0].split(';')[0],
-                             f"{KYTO_02}:{self.line(KYTO_02, '1. ')}: 下一步 item 1 has the tag '硬件线'")
 
     def test_a_kyto_page_with_the_section(self):
         items = [(number, '活动，未开工') for number in range(4)] + [(4, '可执行，不在活动位'), (5, '可执行，不在活动位')]

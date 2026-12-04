@@ -364,8 +364,9 @@ export function versionPhase(opts: {
 
 /**
  * The number of active slots of a stage whose status page has no `## 活动位数` section (T54): the
- * initial value of ADR-0079 decision 2, which the TS-17 cells of the task-scoping reading table
- * repeat ("没有时为 3"). A page that has the section gives its own (StatusPageInfo.slots).
+ * initial value 3 of ADR-0079 decision 2. koine 0.3's initial value, 4, is written in the section
+ * of its page (decision 14); the other current pages have no section until the owner changes their
+ * N, and take 3. A page that has the section gives its own (StatusPageInfo.slots).
  */
 export const INITIAL_SLOTS = 3;
 
