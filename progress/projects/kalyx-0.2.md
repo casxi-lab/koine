@@ -11,7 +11,7 @@
 | ID | 工作状态 | 验证结果 | 说明 |
 | --- | --- | --- | --- |
 | kalyx/0.2/F00 | COMPLETE | PASS | 基座：全量向量、两项决策与输出规则；4 个任务；T00–T03 COMPLETE |
-| kalyx/0.2/F01 | IN PROGRESS | NOT RUN | 项核心扩展、函数注册表与证据类型；5 个任务；T00–T03 COMPLETE |
+| kalyx/0.2/F01 | IN PROGRESS | NOT RUN | 项核心扩展、函数注册表与证据类型；5 个任务；T00–T03 COMPLETE；T04 IN PROGRESS |
 | kalyx/0.2/F02 | PLANNED | NOT RUN | 函数表达式；6 个任务 |
 | kalyx/0.2/F03 | COMPLETE | PASS | 系数域：整数、素域与多项式环；7 个任务；T00–T06 COMPLETE |
 | kalyx/0.2/F04 | IN PROGRESS | NOT RUN | 有理数域上的精确代数；3 个任务；T00 COMPLETE |
@@ -36,7 +36,7 @@
 | kalyx/0.2/F01/T01 | COMPLETE | PASS | D1–D6 勾选；kalyx #35（main `40e8716`），CI 43355763926；PR 用 1/3；[开工](../history/kalyx/2026-11-12-f01-t01-start.md)、[结案](../history/kalyx/2026-11-12-f01-t01-close.md) |
 | kalyx/0.2/F01/T02 | COMPLETE | PASS | D1–D4 勾选；kalyx #36（main `414dfaf`），CI 43362745103；PR 用 1/1；CD-15 扩为 28 项、CD-16；[开工](../history/kalyx/2026-11-12-f01-t02-start.md)、[结案](../history/kalyx/2026-11-12-f01-t02-close.md) |
 | kalyx/0.2/F01/T03 | COMPLETE | PASS | D1–D6 勾选；kalyx #57、#59、#61、#64（main `dc22356`），CI 46748326990；PR 用 4/4；含 0.1 的 [CD-01](kalyx-0.1.md#发现登记) 的修正；OD-C15；登记 CD-53、CD-54；[开工](../history/kalyx/2026-11-30-f01-t03-start.md)、[批 3](../history/kalyx/2026-12-01-f01-t03-batch3.md)、[结案](../history/kalyx/2026-12-01-f01-t03-close.md) |
-| kalyx/0.2/F01/T04 | PLANNED | NOT RUN | 未开工 |
+| kalyx/0.2/F01/T04 | IN PROGRESS | NOT RUN | 批次 1：待授权 D1–D3（级 2）；PR 0/3；[开工](../history/kalyx/2026-12-05-f01-t04-start.md) |
 | kalyx/0.2/F02/T00 | PLANNED | NOT RUN | 未开工 |
 | kalyx/0.2/F02/T01 | PLANNED | NOT RUN | 未开工 |
 | kalyx/0.2/F02/T02 | PLANNED | NOT RUN | 未开工 |
@@ -77,13 +77,13 @@
 | --- | --- | --- |
 | `v0.2.0` | 未打 | — |
 
-krepi 到达预警的条件见 [推进队列](../../plans/kalyx-0.2.md#推进队列)。截至本页更新时都未触发：kalyx 0.2 已开工 `kalyx/0.2/F00/T00`、`kalyx/0.2/V00/T00`、`kalyx/0.2/F00/T02`、`kalyx/0.2/F00/T01`、`kalyx/0.2/V00/T01`、`kalyx/0.2/F01/T00`、`kalyx/0.2/F03/T00`、`kalyx/0.2/F03/T01`、`kalyx/0.2/F01/T01`、`kalyx/0.2/F01/T02`、`kalyx/0.2/F03/T02`、`kalyx/0.2/F00/T03`、`kalyx/0.2/V02/T00`、`kalyx/0.2/V01/T00`、`kalyx/0.2/F03/T03`、`kalyx/0.2/V02/T01`、`kalyx/0.2/V03/T00`、`kalyx/0.2/F03/T04`、`kalyx/0.2/F01/T03`、`kalyx/0.2/F05/T01`、`kalyx/0.2/F03/T05`、`kalyx/0.2/F04/T00`、`kalyx/0.2/F03/T06` 与 `kalyx/0.2/F06/T00`，开工时各核对一次；`krepi/0.1/F04/T07`（krepi 推进队列第 84 位）与 `krepi/0.1/F06/T00`（第 88 位）未开工，锁定 `v0.3.0` 的 `krepi/0.1/F06/T01` 在第 89 位。
+krepi 到达预警的条件见 [推进队列](../../plans/kalyx-0.2.md#推进队列)。截至本页更新时都未触发：kalyx 0.2 已开工 `kalyx/0.2/F00/T00`、`kalyx/0.2/V00/T00`、`kalyx/0.2/F00/T02`、`kalyx/0.2/F00/T01`、`kalyx/0.2/V00/T01`、`kalyx/0.2/F01/T00`、`kalyx/0.2/F03/T00`、`kalyx/0.2/F03/T01`、`kalyx/0.2/F01/T01`、`kalyx/0.2/F01/T02`、`kalyx/0.2/F03/T02`、`kalyx/0.2/F00/T03`、`kalyx/0.2/V02/T00`、`kalyx/0.2/V01/T00`、`kalyx/0.2/F03/T03`、`kalyx/0.2/V02/T01`、`kalyx/0.2/V03/T00`、`kalyx/0.2/F03/T04`、`kalyx/0.2/F01/T03`、`kalyx/0.2/F05/T01`、`kalyx/0.2/F03/T05`、`kalyx/0.2/F04/T00`、`kalyx/0.2/F03/T06`、`kalyx/0.2/F06/T00` 与 `kalyx/0.2/F01/T04`，开工时各核对一次；`krepi/0.1/F04/T07`（krepi 推进队列第 84 位）与 `krepi/0.1/F06/T00`（第 88 位）未开工，锁定 `v0.3.0` 的 `krepi/0.1/F06/T01` 在第 89 位。
 
 ## 下一步
 
 按 [推进队列](../../plans/kalyx-0.2.md#推进队列) 投影（TS-17）；活动位是队列中前 3 个可执行条目。
 
-1. `kalyx/0.2/F01/T04`（活动，未开工）：本批判据待开工记录；剩余预算 M，≤3 PR，用 0。
+1. `kalyx/0.2/F01/T04`（活动，已开工）：批 1，D1–D3；剩余预算 M，≤3 PR，用 0。
 2. `kalyx/0.2/F04/T01`（活动，未开工）：本批判据待开工记录；剩余预算 M，≤4 PR，用 0。
 
 ## 待负责人决定
