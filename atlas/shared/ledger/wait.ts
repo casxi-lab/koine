@@ -3,13 +3,14 @@
 // may hold several, and the snapshot T56, the active-slot function and the next step of
 // koine/0.3/A03/T01 show one. This is the one copy (ADR-0076 decision 4): the first of
 // - `owner-pause` (only the owner lifts it);
-// - `stopped`, with the `until` of the stop (the projection does not keep it; the caller passes it);
+// - `stopped`, with the `until` of the stop (the projection does not keep it: `stopUntils` reads it
+//   from the events, the one copy of that reading too; verification R3-L3);
 // - the wait a session set, with its `on` and `until`;
 // - `not-in-slot`: started, not complete, and holding no active slot.
 // The work state then reads BLOCKED when the reason's row of 等待原因 says so (the spec's
 // `waitReasons`), as `not-in-slot` does; the projection's work state knows only the first three.
 
-import type { TaskState } from './projection.ts';
+import { groupOfEvent, ownerOf, type LedgerEvent, type TaskState } from './projection.ts';
 import type { LedgerSpec } from './spec.ts';
 
 export interface ShownWait { reason: string; on: string | null; until: string | null }
@@ -21,6 +22,26 @@ export function shownWait(t: TaskState, o: { inSlot: boolean; stopUntil: string 
   if (t.start === 'effective' && !t.closed && !o.inSlot) return { reason: 'not-in-slot', on: null, until: null };
   return null;
 }
+
+/**
+ * The `until` of each task's last stop in a group, in one pass over the events in seq order: a
+ * `task.stop` sets it, a `task.resume` clears it, and a cutover of a project drops what the shadow
+ * group holds of it (as the projection does).
+ */
+export function stopUntils(spec: LedgerSpec, events: readonly LedgerEvent[], group: 'main' | 'shadow' = 'main'): Map<string, string | null> {
+  const out = new Map<string, string | null>();
+  for (const ev of events) {
+    if (group === 'shadow' && ev.type === 'cutover') for (const t of [...out.keys()]) if (ownerOf(spec, t) === ev.subject) out.delete(t);
+    if (groupOfEvent(spec, ev) !== group) continue;
+    if (ev.type === 'task.stop') out.set(ev.subject, typeof ev.payload.until === 'string' ? ev.payload.until : null);
+    if (ev.type === 'task.resume') out.delete(ev.subject);
+  }
+  return out;
+}
+
+/** The `until` of a task's stop in force (null when it is not stopped or the stop gave none). */
+export const stopUntilOf = (spec: LedgerSpec, events: readonly LedgerEvent[], task: string, group: 'main' | 'shadow' = 'main'): string | null =>
+  stopUntils(spec, events, group).get(task) ?? null;
 
 /** The work state with the shown wait: BLOCKED when the wait's reason is one that blocks. */
 export function shownWork(spec: LedgerSpec, t: TaskState, w: ShownWait | null): string {

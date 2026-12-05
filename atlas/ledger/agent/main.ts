@@ -80,7 +80,7 @@ async function main(): Promise<void> {
   }
   const agent = new Agent({
     spec: main.spec, store, server, key, worktrees: String(c.worktrees), plan: UNWIRED,
-    effectivity: p => main.effectivity.get(p), now, log, exportStatus: exporter ? () => exporter!.status() : undefined,
+    effectivity: p => main.effectivity.get(p), now, log, exportStatus: exporter ? () => exporter!.status() : undefined, koineMain: () => main.commit,
   });
   followMain(koine, main.commit, m => {
     main = m;

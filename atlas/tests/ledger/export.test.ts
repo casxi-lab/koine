@@ -28,7 +28,7 @@ import { withEffectivity } from '../../ledger/test-service.ts';
 import { jcs } from '../../shared/ledger/jcs.ts';
 import { ZERO_HASH } from '../../shared/ledger/kinds.ts';
 import { replay, type LedgerEvent, type TaskState } from '../../shared/ledger/projection.ts';
-import { shownWait, shownWork } from '../../shared/ledger/wait.ts';
+import { shownWait, shownWork, stopUntilOf, stopUntils } from '../../shared/ledger/wait.ts';
 import { A, ACTOR, FakeServer, samplePlan, spec } from './agent-fixture.ts';
 
 const ATLAS = fileURLToPath(new URL('../../', import.meta.url));
@@ -271,6 +271,41 @@ describe('the ledger branch (rows 69, 73, 77, 80)', () => {
     expect(strayPath('events/x.jsonl', '100644')).toMatch(/not a file the export writes/);
     expect(strayPath('snapshot/koine/tasks.tsv', '100644')).toMatch(/not a file the export writes/);
   });
+  it('a line of an events file that is not one JSON object in its JCS text pauses the export (verification R3-L2)', LIMIT, async () => {
+    for (const bad of ['null', '1.5', '[]', '{"seq":1.5}', '"x"']) {
+      const s = setup();
+      s.add([notice('koine#1')]);
+      await s.exporter.tick();
+      const work = path.join(path.dirname(s.origin), 'w');
+      execFileSync('git', ['clone', '-q', '-b', 'ledger', s.origin, work], { env: GIT_ENV });
+      writeFileSync(path.join(work, 'events', '2026-12-05.jsonl'), `${show(s.origin, 'events/2026-12-05.jsonl')}${bad}\n`);
+      git(work, 'commit', '-qam', 'a bad line');
+      git(work, 'push', '-q', 'origin', 'ledger');
+      s.add([notice('koine#2')]);
+      expect(await s.exporter.tick(), bad).toMatchObject({ state: 'paused', head: { seq: 1 }, alarm: { code: 'branch', reason: expect.stringMatching(/line 2 is not/) } });
+    }
+  });
+  it('snapshot files this export does not write are taken out at the next batch, with an alarm (verification R3-L1)', LIMIT, async () => {
+    for (const file of ['snapshot/koine-0.3/status.md', 'snapshot/koine-0.3/tasks.tsv', 'snapshot/koine-0.3/slots.tsv', 'snapshot/kyto-9.9/tasks.tsv']) {
+      const s = setup({ view: () => view({ planTasks: () => undefined }) });
+      s.add([notice('koine#1')]);
+      await s.exporter.tick();
+      const work = path.join(path.dirname(s.origin), 'w');
+      execFileSync('git', ['clone', '-q', '-b', 'ledger', s.origin, work], { env: GIT_ENV });
+      mkdirSync(path.dirname(path.join(work, file)), { recursive: true });
+      writeFileSync(path.join(work, file), '# made up, authoritative-looking\n');
+      git(work, 'add', '-A');
+      git(work, 'commit', '-qm', 'a snapshot the export does not write');
+      git(work, 'push', '-q', 'origin', 'ledger');
+      s.add([notice('koine#2')]);
+      const st = await s.exporter.tick();
+      expect(st, file).toMatchObject({ state: 'exported', head: { seq: 2 }, alarm: { code: 'snapshot-removed', reason: expect.stringContaining(JSON.stringify(file)) } });
+      expect(git(s.origin, 'ls-tree', '-r', '--name-only', 'ledger').trim().split('\n'), file).not.toContain(file);
+      expect(s.logs.some(l => l.startsWith('ledger exporter: ALARM snapshot-removed: '))).toBe(true);
+      s.add([notice('koine#3')]);
+      expect((await s.exporter.tick()).alarm, file).toBeUndefined();
+    }
+  });
   it('a HEAD.json that is not JSON pauses the export, as a branch that does not load (review L1)', LIMIT, async () => {
     const s = setup();
     s.add([notice('koine#1')]);
@@ -447,9 +482,7 @@ describe('snapshots (rows 70–72)', () => {
   const t2 = 'koine/0.3/A05/T02';
   const t3 = 'koine/0.3/A03/T01';
   const files = (evs: LedgerEvent[], v: ExportView = view()) => {
-    const extras = new Extras();
-    for (const e of evs) extras.apply(spec, e);
-    return snapshotFiles(spec, replay(spec, evs), extras, v);
+    return snapshotFiles(spec, replay(spec, evs), Extras.from(spec, evs), v);
   };
   const rows = (text: string) => text.trimEnd().split('\n').map(l => l.split('\t'));
   const { privateKey } = generateKeyPairSync('ed25519');
@@ -602,6 +635,17 @@ describe('the wait a task shows: one function in atlas/shared/ledger for the exp
     expect(shownWait(t({ start: 'pending' }), { inSlot: false, stopUntil: null })).toBeNull();
     expect(shownWait(t({ closed: true }), { inSlot: false, stopUntil: null })).toBeNull();
   });
+  it('the until of the stop in force: a stop sets it, a resume clears it, a cutover drops the shadow group\'s (verification R3-L3)', () => {
+    const { privateKey } = generateKeyPairSync('ed25519');
+    const stop = (u: string, mode = 'ledger') => ({ type: 'task.stop', subject: A, payload: { rule: 2, record: 'progress/history/koine/s.md', until: u }, mode });
+    const evs = sealed(privateKey, [stop('first'), { type: 'task.resume', subject: A, payload: { basis: 'b' } }, stop('second'), stop('trial', 'shadow')]);
+    expect(stopUntilOf(spec, evs, A)).toBe('second');
+    expect(stopUntilOf(spec, evs, A, 'shadow')).toBe('trial');
+    expect(stopUntilOf(spec, evs.slice(0, 2), A)).toBeNull();
+    const cut = sealed(privateKey, [{ type: 'cutover', subject: 'koine', payload: { stage: '0.3', commit: 'c'.repeat(40), deadline: '2027-01-05' } }], { seq: 4, hash: evs[3].hash as string });
+    expect(stopUntils(spec, [...evs, ...cut], 'shadow').has(A)).toBe(false);
+    expect(stopUntilOf(spec, [...evs, ...cut], A)).toBe('second');
+  });
   it('the work state reads BLOCKED for a wait that blocks (the spec\'s waitReasons), else the projection\'s', () => {
     expect(shownWork(spec, t({}), { reason: 'not-in-slot', on: null, until: null })).toBe('BLOCKED');
     expect(shownWork(spec, t({}), { reason: 'counterpart', on: 'kalyx', until: null })).toBe('IN PROGRESS');
@@ -637,16 +681,16 @@ describe('at most 30 seconds (row 74) and the agent\'s status (row 75)', () => {
       `ledger: export seq 5-6|${at('2026-12-05T10:01:00Z')}`, `ledger: export seq 3-4|${at('2026-12-05T10:00:30Z')}`, `ledger: export seq 1-2|${at('2026-12-05T10:00:00Z')}`,
     ]);
   });
-  it('the agent\'s `status` carries the export\'s state and alarm', LIMIT, async () => {
+  it('the agent\'s `status` carries the export\'s state and alarm, and the koine main commit it read', LIMIT, async () => {
     const s = setup();
     const { privateKey } = generateKeyPairSync('ed25519');
     const agent = new Agent({
       spec, store: new Store(tmp()), server: s.server, key: privateKey, worktrees: '/w/worktrees', plan: samplePlan(), effectivity: () => undefined,
-      now: () => '2026-12-05T10:00:00Z', exportStatus: () => s.exporter.status(),
+      now: () => '2026-12-05T10:00:00Z', exportStatus: () => s.exporter.status(), koineMain: () => 'a'.repeat(40),
     });
     s.add([notice('koine#1')]);
     await s.exporter.tick();
     const a = await agent.handle({ op: 'status', cwd: '/w/worktrees/koine/0.3-x', actor: ACTOR });
-    expect(a).toMatchObject({ ok: true, export: { state: 'exported', head: { seq: 1 } } });
+    expect(a).toMatchObject({ ok: true, koine: 'a'.repeat(40), export: { state: 'exported', head: { seq: 1 } } });
   });
 });

@@ -2,7 +2,7 @@
 // (koine's docs/governance/metadata.md, 导出、对账与重建 and T56–T60; inventory rows 70–72): from the
 // projection's main group (the shadow group's trial writes are for comparison, 三种模式; they are in
 // the exported events) and a few values the projection does not keep (Extras: when a decision was
-// asked and answered, the `until` of a stop).
+// asked and answered; the `until` of a stop, read by stopUntils of atlas/shared/ledger/wait.ts).
 // - tasks.tsv (T56): one row per task with events, and per task of the plan without events
 //   (PLANNED, NOT RUN); the plan's tasks and the `slot` column come from the injected plan view and
 //   active-slot function (koine/0.3/A03/T01 wires the real ones). While they answer undefined the
@@ -23,7 +23,7 @@
 import { splitNumber } from '../../shared/ledger/guards.ts';
 import { byCodePoint, groupOfEvent, type Group, type LedgerEvent, type Projection, type TaskState } from '../../shared/ledger/projection.ts';
 import type { LedgerSpec } from '../../shared/ledger/spec.ts';
-import { shownWait, shownWork } from '../../shared/ledger/wait.ts';
+import { shownWait, shownWork, stopUntils } from '../../shared/ledger/wait.ts';
 import { tsvTable, type Cell } from './tsv.ts';
 
 /** The columns the export fills, per table type. */
@@ -58,16 +58,19 @@ export interface ExportView {
 export class Extras {
   readonly asked = new Map<string, string>();
   readonly answered = new Map<string, string>();
-  readonly stopUntil = new Map<string, string | null>();
+  stopUntil = new Map<string, string | null>();
 
-  apply(spec: LedgerSpec, ev: LedgerEvent): void {
-    if (groupOfEvent(spec, ev) !== 'main') return;
-    const at = typeof ev.at === 'string' ? ev.at : '';
-    const pl = ev.payload;
-    if (ev.type === 'decision.open') this.asked.set(ev.subject, at);
-    if (ev.type === 'decision.answer') this.answered.set(ev.subject, at);
-    if (ev.type === 'task.stop') this.stopUntil.set(ev.subject, typeof pl.until === 'string' ? pl.until : null);
-    if (ev.type === 'task.resume') this.stopUntil.delete(ev.subject);
+  /** From the events in seq order. */
+  static from(spec: LedgerSpec, events: readonly LedgerEvent[]): Extras {
+    const x = new Extras();
+    for (const ev of events) {
+      if (groupOfEvent(spec, ev) !== 'main') continue;
+      const at = typeof ev.at === 'string' ? ev.at : '';
+      if (ev.type === 'decision.open') x.asked.set(ev.subject, at);
+      if (ev.type === 'decision.answer') x.answered.set(ev.subject, at);
+    }
+    x.stopUntil = stopUntils(spec, events);
+    return x;
   }
 }
 

@@ -112,7 +112,7 @@ describe('the test service (row 79)', () => {
     expect(verifyEvent(createPublicKey(readFileSync(path.join(dir, 'key.pem'), 'utf8')), ev)).toBe(true);
     expect(await gitAsync(origin, 'show', 'ledger:snapshot/koine-0.3/notices.tsv')).toBe('seq\tkind\tabout\tto\tacked\n1\tconsult\tkoine#1\tkalyx\t-\n');
     const status = await ask(String(ready.socket), { op: 'status', cwd, actor: { session: 'project', label: 'test' } });
-    expect(status).toMatchObject({ ok: true, export: { head: { seq: 1 } } });
+    expect(status).toMatchObject({ ok: true, koine: expect.stringMatching(/^[0-9a-f]{40}$/), export: { head: { seq: 1 } } });
     await stopGroup(service);
     expect(service.exitCode ?? service.signalCode).not.toBeNull();
   });

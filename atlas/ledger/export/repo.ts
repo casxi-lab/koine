@@ -103,8 +103,8 @@ export class LedgerRepo {
     return m;
   }
 
-  /** One commit: `parent`'s tree (empty without one) with `changes` written in; its id. */
-  async commit(parent: string | null, changes: ReadonlyMap<string, string>, message: string, at: string): Promise<string> {
+  /** One commit: `parent`'s tree (empty without one) with `changes` written in and `removals` taken out; its id. */
+  async commit(parent: string | null, changes: ReadonlyMap<string, string>, message: string, at: string, removals: readonly string[] = []): Promise<string> {
     const gitDir = path.resolve(this.dir, (await this.run(['rev-parse', '--git-dir'])).out.trim());
     const index = path.join(gitDir, 'ledger-export.index');
     rmSync(index, { force: true });
@@ -116,6 +116,8 @@ export class LedgerRepo {
         const id = (await this.run(['hash-object', '-w', '--stdin'], { input: text })).out.trim();
         lines.push(`100644 ${id}\t${file}`);
       }
+      // Mode 0 takes an entry out of the index (git update-index --index-info).
+      for (const file of removals) lines.push(`0 ${'0'.repeat(40)}\t${file}`);
       await this.run(['update-index', '--index-info'], { env, input: `${lines.join('\n')}\n` });
       const tree = (await this.run(['write-tree'], { env })).out.trim();
       const date = `@${Math.floor(Date.parse(at) / 1000)} +0000`;

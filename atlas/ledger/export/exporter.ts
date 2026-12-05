@@ -22,7 +22,9 @@
 //    reconciled_through, exported_at); one commit, pushed as a fast-forward.
 //
 // Alarms go to the log (what came from the server or a session as JSON strings, so it cannot forge a
-// line; batch 2's verification L-d) and to the status the agent answers with. A broken chain, a bad
+// line; batch 2's verification L-d) and to the status the agent answers with. A batch takes out what
+// is under snapshot/ and the export does not write (verification R3-L1), with the alarm
+// `snapshot-removed`, and goes on. A broken chain, a bad
 // signature, a mirror mismatch, a branch that does not load and a refused push pause the export
 // until the agent restarts; an event no key of main covers yet holds it (it is tried again each tick,
 // so it goes out once the key's PR is merged); an unreachable server or a failing git is tried again.
@@ -41,7 +43,7 @@ import { verifyRun, type Head } from './verify.ts';
 /** The longest interval between two ticks (有新事件时 ≤30 秒一批). */
 export const MAX_EVERY_MS = 30_000;
 
-export type AlarmCode = 'chain' | 'signature' | 'no-key' | 'keys' | 'mirror-mismatch' | 'branch' | 'push-rejected';
+export type AlarmCode = 'chain' | 'signature' | 'no-key' | 'keys' | 'mirror-mismatch' | 'branch' | 'push-rejected' | 'snapshot-removed';
 export interface Alarm { code: AlarmCode; seq?: number; reason: string; at: string }
 export interface ExportStatus {
   state: 'starting' | 'idle' | 'exported' | 'held' | 'paused';
@@ -118,6 +120,12 @@ export class Exporter {
     return this.status();
   }
 
+  /** An alarm that does not stop the export (the files it removed): in the log and in the status until the next batch. */
+  private warn(code: AlarmCode, reason: string): void {
+    this.st.alarm = { code, reason, at: this.d.now() };
+    this.d.log?.(`ledger exporter: ALARM ${code}: ${JSON.stringify(reason)}; removed, the export goes on`);
+  }
+
   /** One round; never two at once. */
   async tick(): Promise<ExportStatus> {
     if (this.busy || this.st.state === 'paused') return this.status();
@@ -155,16 +163,21 @@ export class Exporter {
         lastDate = EVENTS_FILE.exec(file)![1];
         const text = (await this.d.repo.read(tip, file)) ?? '';
         if (!text.endsWith('\n')) throw new BranchError(`${file} does not end with LF`);
-        for (const line of text.slice(0, -1).split('\n')) {
-          let ev: LedgerEvent;
+        text.slice(0, -1).split('\n').forEach((line, i) => {
+          // Any line that is not one JSON object in its JCS text makes the branch not load (R3-L2):
+          // null, a number such as 1.5 or an array would otherwise fail later and only hold the export.
+          let ev: unknown;
+          let canonical: string;
           try {
-            ev = JSON.parse(line) as LedgerEvent;
+            ev = JSON.parse(line);
+            canonical = jcs(ev);
           } catch {
-            throw new BranchError(`${file}: a line is not JSON`);
+            throw new BranchError(`${file}: line ${i + 1} is not JSON within the JCS limits`);
           }
-          if (jcs(ev) !== line) throw new BranchError(`${file}: the line of seq ${JSON.stringify(ev.seq)} is not its JCS text`);
-          events.push(ev);
-        }
+          if (ev === null || typeof ev !== 'object' || Array.isArray(ev)) throw new BranchError(`${file}: line ${i + 1} is not a JSON object`);
+          if (canonical !== line) throw new BranchError(`${file}: line ${i + 1} is not its JCS text`);
+          events.push(ev as LedgerEvent);
+        });
       }
       // In seq order whatever the files' names (a branch written before review M1 may have a name out
       // of order); then the chain must hold from the first event without a gap.
@@ -220,9 +233,8 @@ export class Exporter {
     if (checked.valid.length > 0) {
       const done = await this.write(checked.valid);
       if (done !== true) return done;
-    }
+    } else if (!checked.failure) this.st.alarm = undefined;
     if (checked.failure) return this.alarm(checked.failure.code, checked.failure.reason, checked.failure.seq);
-    this.st.alarm = undefined;
     return this.status();
   }
 
@@ -231,12 +243,10 @@ export class Exporter {
     const spec = this.d.spec();
     const now = this.d.now();
     // Replayed whole, as the projection's maps have no prototype and a copy would give them one.
+    const all = [...this.events, ...batch];
     const p = emptyProjection();
-    const extras = new Extras();
-    for (const ev of [...this.events, ...batch]) {
-      applyEvent(spec, p, ev);
-      extras.apply(spec, ev);
-    }
+    for (const ev of all) applyEvent(spec, p, ev);
+    const extras = Extras.from(spec, all);
     const last = batch[batch.length - 1];
     const changes = new Map<string, string>();
     const date = now.slice(0, 10) > this.lastDate ? now.slice(0, 10) : this.lastDate;
@@ -246,14 +256,19 @@ export class Exporter {
     const snap = snapshotFiles(spec, p, extras, this.d.view());
     const old = await this.d.repo.entries(this.tip ?? null);
     for (const [path, text] of snap.files) if (old.get(path)?.id !== blobId(text)) changes.set(path, text);
+    // What is under snapshot/ and this export does not write goes (R3-L1): a file pushed under a name
+    // the export may write (a status page without the marker, a tasks.tsv while T56 is not wired, a
+    // slots.tsv before any slots.set) is not carried on as if the ledger had made it.
+    const removals = [...old.keys()].filter(f => f.startsWith('snapshot/') && !snap.files.has(f)).sort();
     changes.set('HEAD.json', `${jcs({ seq: last.seq, hash: last.hash, reconciled_through: this.d.reconciledThrough(), exported_at: now })}\n`);
-    const commit = await this.d.repo.commit(this.tip ?? null, changes, `ledger: export seq ${batch[0].seq}-${last.seq}`, now);
+    const commit = await this.d.repo.commit(this.tip ?? null, changes, `ledger: export seq ${batch[0].seq}-${last.seq}`, now, removals);
     if ((await this.d.repo.push(commit)) === 'rejected') return this.alarm('push-rejected', `the push of ${commit} to ledger was refused: it is not a fast-forward of what the export read`);
     this.tip = commit;
     this.events = [...this.events, ...batch];
     this.lastDate = date;
     this.st = { state: 'exported', head: { seq: last.seq, hash: last.hash as string }, notes: snap.notes };
     for (const n of snap.notes) this.say(`ledger exporter: ${n}`);
+    if (removals.length > 0) this.warn('snapshot-removed', `the ledger branch held snapshot files this export does not write: ${removals.map(f => JSON.stringify(f)).join(', ')}`);
     return true;
   }
 }

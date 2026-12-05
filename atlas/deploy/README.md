@@ -225,7 +225,9 @@ the owner's approval. The template and the steps:
    key signed), then one PR the owner approves closes the old row of `keys.tsv` at that seq and adds
    the new key's row from the next seq with its `.pem`; only after it is merged, install the new
    private key and start the agent again (before, the old row is still open, and an event signed with the
-   new key would fail its check and pause the export). `status` on the socket shows the export's state and
+   new key would fail its check and pause the export). After that start, check that `status` names a
+   koine main commit (`koine`) that holds the key's PR (the agent reads main from its clone, and a fetch that
+   failed at start leaves the old directory) before the writes resume. `status` on the socket shows the export's state and
    alarm; a paused export (a broken chain, a bad signature, a server that differs from the agent's
    mirror, a branch that does not load, a refused push) resumes only when the agent restarts, after
    the cause is understood (rebuilding the server from the branch is koine/0.3/A05/T00 D5).
