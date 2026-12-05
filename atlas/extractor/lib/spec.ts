@@ -7,7 +7,8 @@
 // - The summary table (`### 总表`): one row per type, its id (T01–T54, L01–L11), name, page, section
 //   and row key.
 // - One subsection per type (`### <id> <name>`): its column table (`| 列 | 值类型 | 必填 | 说明 |`,
-//   the rows in the header's order) and the variants its lead writes as backticked `a|b|c` strings.
+//   the rows in the header's order) and the variants its lead writes as backticked `a|b|c` strings
+//   after its word 变体 (a header written before it is the column list's).
 //   A column name may carry another name in a parenthetical, `（或“X”）` or `（<project> 为“X”）`; any
 //   other parenthetical is part of the name.
 // - The value types (`### 值类型`): the enumeration a 写法 cell starts with (`a`、`b` 或 `c`).
@@ -36,14 +37,14 @@ import { createHash } from 'node:crypto';
 import type { Diagnostic, ProjectId } from '../../shared/model.ts';
 import { parseMd, type MdDoc, type MdRow, type MdSection, type MdTable } from '../../parse/md.ts';
 import { diag, type ExtractCtx, type ParseCtx } from './context.ts';
-import { LEGACY_HEADERS, type LegacyHeader } from './legacy.ts';
+import { LEGACY_DECISION_LETTERS, LEGACY_HEADERS, type LegacyHeader } from './legacy.ts';
 
 export const SPEC_PAGE = 'docs/governance/metadata.md';
 
 /** The types the extractor reads; a missing or unreadable one is reported once (`spec-type-unread`). */
 export const READ_TYPES = [
   'T01', 'T02', 'T03', 'T04', 'T05', 'T06', 'T07', 'T08', 'T09', 'T11', 'T12', 'T13', 'T14', 'T15', 'T16', 'T17', 'T18',
-  'T19', 'T20', 'T21', 'T22', 'T23', 'T24', 'T25', 'T26', 'T27', 'T28', 'T29', 'T31', 'T32', 'T33', 'T35', 'T36', 'T37',
+  'T19', 'T21', 'T22', 'T23', 'T24', 'T25', 'T26', 'T27', 'T28', 'T29', 'T31', 'T32', 'T33', 'T35', 'T36', 'T37',
   'T39', 'T41', 'T54', 'L01', 'L02', 'L03', 'L04', 'L05', 'L06', 'L07', 'L08', 'L09', 'L10', 'L11',
 ] as const;
 
@@ -221,9 +222,11 @@ export function parseTableSpec(text: string, ctx: ParseCtx): { spec?: TableSpec;
     const cols: SpecColumn[] = columns.rows.map((r: MdRow) => ({
       ...columnName(r.plain[0] ?? ''), valueType: (r.plain[1] ?? '').trim(), required: (r.plain[2] ?? '').trim() === '是',
     }));
-    // The variants: backticked a|b|c strings of the lead (the lines before the column table).
+    // The variants: the backticked a|b|c strings of the lead (the lines before the column table)
+    // after its word 变体 ("表头的变体：…", "变体：…"); a header the lead writes before it is the list's.
     const lead = doc.slice(heading.bodyLine, columns.line - 1);
-    const variants = [...lead.matchAll(/`([^`\n]*\|[^`\n]*)`/g)].map(m => m[1].split('|').map(x => x.trim()));
+    const at = lead.indexOf('变体');
+    const variants = at === -1 ? [] : [...lead.slice(at).matchAll(/`([^`\n]*\|[^`\n]*)`/g)].map(m => m[1].split('|').map(x => x.trim()));
     types.set(id, {
       id, name, line: heading.line, columns: cols, headers: [cols.map(c => c.name), ...variants], rowKeys,
       ...(section ? { section: { depth: section[1].length, title: section[2].trim() } } : {}),
@@ -306,6 +309,9 @@ export function readTableSpec(ctx: ExtractCtx): Promise<RunSpec> {
   }
   return p;
 }
+
+/** A digest of the table of old writings (lib/legacy.ts): with TableSpec.fingerprint, the cache key of parses that read old headers. */
+export const LEGACY_FINGERPRINT = createHash('sha1').update(JSON.stringify([LEGACY_HEADERS, LEGACY_DECISION_LETTERS])).digest('hex').slice(0, 12);
 
 /** A table recognised as one of a type: where each of the type's columns is in it. */
 export interface BoundTable {

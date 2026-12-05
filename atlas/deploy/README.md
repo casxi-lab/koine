@@ -161,6 +161,13 @@ a local server, dry runs, the lock). On the shared Mac, run them through the hea
 
 ## The site's side
 
+The site recognises references (findings, owner decisions, PRs and commits named in the text) by
+the repository keys, finding prefixes and decision letters the bundle carries (`Core.ids`, from the
+table spec of koine's `docs/governance/metadata.md`). A bundle without them (one generated before
+that field) shows the text without those links: after the server is upgraded and until the pusher's
+next run has regenerated the bundle (it does, as the server's commit then differs from the bundle's
+generator), and whenever `--activate` makes such an older bundle current again.
+
 The outpost answers a request from an expired session with a redirect to the login. Data requests
 are `fetch` calls, so the site has to notice that (for example with `redirect: 'manual'` and an
 `opaqueredirect` response) and reload the page into the login instead of reporting a missing bundle.

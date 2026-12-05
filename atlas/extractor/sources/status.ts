@@ -638,6 +638,25 @@ function typed(ctx: PageCtx, types: string | readonly string[], within?: MdSecti
   return out;
 }
 
+/**
+ * The tables of the section that the spec's summary table names for `types[0]` (its 节 cell, one
+ * backticked heading) that are of none of `types`: each is the warning `table-header-drift` and is
+ * not read. A page that is not current reads the old headers of lib/legacy.ts too.
+ */
+function reportDrift(ctx: PageCtx, types: readonly string[]): void {
+  const spec = tableSpec();
+  const where = spec?.type(types[0])?.section;
+  if (!spec || !where) return;
+  const section = ctx.doc.allSections().find(s => s.depth === where.depth && s.title.trim() === where.title);
+  if (!section) return;
+  for (const t of ctx.doc.tables(section)) {
+    if (bindTable(t, types, ctx.legacy)) continue;
+    const want = types.map(id => `${id}'s ${spec.names(id).join(' | ')}`).join(' or ');
+    ctx.diagnostics.push(diag('warning', 'table-header-drift',
+      `a table under ${'#'.repeat(where.depth)} ${where.title} has the header "${t.headers.join(' | ')}", not ${want}; not read`, ctx.at(t.line, undefined, section.anchor)));
+  }
+}
+
 /** Raw and plain cell of the type's column `i` (undefined when the table has none). */
 const cellOf = (b: BoundTable, row: MdRow, i: number) => (b.col(i) === -1 ? undefined : row.cells[b.col(i)]);
 const plainOfCol = (b: BoundTable, row: MdRow, i: number) => (b.col(i) === -1 ? undefined : row.plain[b.col(i)]);
@@ -743,6 +762,7 @@ function findingEventsOf(note: string): FindingEvent[] {
 function parseCheckpoints(ctx: PageCtx): CheckpointStatus[] {
   const { at, diagnostics } = ctx;
   const out: CheckpointStatus[] = [];
+  reportDrift(ctx, ['T11']);
   for (const { t, b } of typed(ctx, 'T11')) {
     const anchor = t.section?.anchor;
     for (const row of t.rows) {
@@ -952,6 +972,8 @@ function parseOwnerDecisions(ctx: PageCtx): OwnerDecisionX[] {
   const base = (number: string, src: SourceRef): Pick<OwnerDecisionX, 'id' | 'kind' | 'project' | 'number' | 'src'> =>
     ({ id: number, kind: 'owner-decision', project: ctx.project, number, src });
 
+  // A table of ## 待负责人决定 (its ### 已决定 too) that is neither T12 nor T13 is not read.
+  reportDrift(ctx, ['T12', 'T13']);
   // Open rows (T12: 编号, 待决定事项, 涉及的任务与判据, 推荐默认值与决定前的处理).
   for (const { t, b } of typed(ctx, 'T12')) {
     const anchor = t.section?.anchor;
@@ -1186,11 +1208,7 @@ function parseFindings(ctx: PageCtx): { findings: FindingX[]; assigneeColumn?: b
   const v = vocab();
   // A table of the section whose header is not T14's is not read (the early registers are, on a page
   // that is not current: lib/legacy.ts).
-  for (const t of section ? doc.tables(section) : []) {
-    if (!bindTable(t, 'T14', ctx.legacy)) {
-      diagnostics.push(diag('warning', 'table-header-drift', `a table under ## 发现登记 has the header "${t.headers.join(' | ')}", not T14's ${tableSpec()?.names('T14').join(' | ') ?? ''}; not read`, at(t.line, undefined, section!.anchor)));
-    }
-  }
+  reportDrift(ctx, ['T14']);
   // T14: 编号, 日期, 状态, 来源, 发现, 建议归属, 承接任务 (the early registers of lib/legacy.ts lack some).
   for (const { t, b } of typed(ctx, 'T14')) {
     const anchor = (section && section.contains(t.line) ? section.anchor : t.section?.anchor) ?? '';
@@ -1333,6 +1351,7 @@ function parseSamples(ctx: PageCtx): Sample[] {
   const { at, diagnostics } = ctx;
   const out: Sample[] = [];
   const states = vocab().sampleStates;
+  reportDrift(ctx, ['T15']);
   // T15: 样件（型号）, 依据, 数量, 状态, 记录.
   for (const { t, b } of typed(ctx, 'T15')) {
     const anchor = t.section?.anchor;
@@ -1381,9 +1400,9 @@ function checkerStates(text: string): string[] {
   return out;
 }
 
-/** Whether `key` is a project key of the spec's project key table. */
+/** Whether `key` is a project key of the spec's project key table that the model's ProjectId has (lib/vocab.ts). */
 function isProjectKey(key: string | undefined): key is ProjectId {
-  return key !== undefined && (tableSpec()?.projectKeys.some(p => p.key === key) ?? false);
+  return key !== undefined && (vocab().projects as readonly string[]).includes(key);
 }
 
 function projectKey(displayName: string): ProjectId | undefined {

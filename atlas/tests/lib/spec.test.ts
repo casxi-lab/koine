@@ -54,6 +54,12 @@ describe('the table spec of docs/governance/metadata.md', () => {
     expect(spec!.type('T18')!.columns.slice(0, 3).map(c => [c.name, c.alts])).toEqual([['版本', ['阶段']], ['主题', []], ['内容', ['要点']]]);
     expect(spec!.names('T03')[0]).toBe('版本（标签）');
     expect(spec!.is('T34', ['ID / 能力', 'casxi 最终目标', '依赖与验收落点'])).toBe(true);
+    // Only the backticked strings after the word 变体 are variants; T06 and T16 write their header before it.
+    expect(spec!.type('T06')!.headers).toEqual([['等待的判据', '前提', '关系', '未满足时'], ['等待的判据', '前提', '未满足时']]);
+    expect(spec!.type('T16')!.headers).toEqual([['Project', '状态', '工作状态', '日期', '继任', '仓库', '当前权威记录'], ['Project', '工作状态', '当前权威记录']]);
+    expect(spec!.type('T18')!.headers).toHaveLength(4);
+    // T20 (the proposals' key table) has no reader in atlas.
+    expect(READ_TYPES).not.toContain('T20');
     expect(spec!.type('T19')!.section).toEqual({ depth: 2, title: 'ADR' });
     expect(spec!.type('T27')!.rowKeys).toEqual(['仓库键', '项目键']);
   });

@@ -173,8 +173,7 @@ npm run sync -- --worktree /path/to/koine-worktree --out /path/to/scratch/data
   Diagnostics: a type the
   extractor reads that the page lacks or cannot be read, or a key table that is not there, is one
   `spec-type-unread` (warning), and that type's tables are not read; a project key that the
-  model's `ProjectId` lacks (ktema) is the info `spec-key-untyped`, and nothing is read as its; a
-  table under `## 发现登记` whose header is not T14's is `table-header-drift` (warning), not read.
+  model's `ProjectId` lacks (ktema) is the info `spec-key-untyped`, and nothing is read as its.
   The old headers of history, frozen and archived material, closed stages and earlier versions of
   the target scopes are listed in `extractor/lib/legacy.ts` (the table of old writings: each
   entry's type and the pages it is read on) and read only on pages that are not current (and on
@@ -182,7 +181,18 @@ npm run sync -- --worktree /path/to/koine-worktree --out /path/to/scratch/data
   first, the versions the timeline replays and the historical register rows, and the frozen stage
   plans; the parsers take a `legacy` option for a version given to them (`StatusPageOptions`,
   `PlansOptions`, `parseProgressReadme`). The timeline's page cache is keyed by the spec's
-  fingerprint too.
+  fingerprint and the old writings' digest too. A change of the spec that renames or replaces a
+  header history still writes the old way adds the old header to `extractor/lib/legacy.ts` in the
+  same change: a commit before the spec (as `--ref` and `npm run replay` read them) is read with the
+  spec of the main head at the time of the run, and history only through that table. The stage
+  plans of closed stages are read by the spec only (the old writings serve the frozen plans of
+  `plans/archive/`): a spec change that renames a column of T01–T07 while a closed stage's plan keeps
+  the old header makes that plan report `plan-no-milestone-table`, `plan-no-task-table`,
+  `plan-no-queue` or `plan-no-checkpoint-table`. Status registers that are not read are reported
+  too: on a status page, a table under `## 发现登记`, `## 待负责人决定` (its `### 已决定` included),
+  `## 版本检查点` or `## 样件登记` (the sections the summary table names for T14, T12, T11 and T15)
+  whose header is not that section's type (T13 too under `## 待负责人决定`) is `table-header-drift`
+  (warning) and not read; a page that is not current accepts the old headers there as well.
 - Rules read from koine at the commit read, never kept here: the front matter kinds and keys of
   history records and ADRs, the ADR relation types, the fields of the research, architecture,
   governance and product documents and the target-research groups are the tables of koine's

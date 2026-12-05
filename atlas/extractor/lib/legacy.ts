@@ -9,6 +9,18 @@
 // took, on koine's first-parent history (the versions of progress/, archive/progress/, plans/ and
 // archive/plans/): the timeline replays the status pages, a head that predates the spec is read as
 // history (lib/spec.ts), and a parser can be given a version in history (its `legacy` option).
+//
+// Keeping it: when a change of the spec renames or replaces a header that history (or frozen,
+// archived or closed material) still writes the old way, add the old header here in the same
+// change, or the readers of that history no longer find those tables. A head that predates the
+// spec is read with the spec of the main head at the time of the run, so this table also has to
+// cover every header such a head writes that the current spec does not give.
+//
+// Not yet covered: the stage plans of closed stages (plans/<p>-<x.y>.md of a stage that is not the
+// current one) are read by the spec only; only the frozen plans of plans/archive/ get this table. A
+// spec change that renames a column of T01–T07 while a closed stage's plan keeps the old header
+// would make that plan report plan-no-milestone-table, plan-no-task-table, plan-no-queue or
+// plan-no-checkpoint-table. Telling a closed stage from its version table is left to a later batch.
 
 /** An old header of a table type. */
 export interface LegacyHeader {

@@ -13,7 +13,7 @@ import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { sourceRef } from '../../extractor/lib/context.ts';
 import {
-  inheritSameAs, mergeProseDecision, ownerTaskSplit, parseNextBudget, parseStatusPage, proseState, sameAsOf, workIds,
+  inheritSameAs, mergeProseDecision, ownerTaskSplit, parseNextBudget, parseProgressReadme, parseStatusPage, proseState, sameAsOf, workIds,
   type FindingX, type OwnerDecisionX,
 } from '../../extractor/sources/status.ts';
 
@@ -212,5 +212,65 @@ describe('下一步 budgets', () => {
     }
     // A figure inside an aside is not the cap.
     expect(parseNextBudget('预算 M（kyto 1 个 PR、本仓库 1 个 PR）。').budget?.prLimit).toBeUndefined();
+  });
+});
+
+// The sections the spec's summary table names for T12 (with its ### 已决定, T13), T11 and T15: a
+// table there whose header is not the type's is not read and is the warning table-header-drift, as
+// under ## 发现登记 (T14). A page that is not current reads the old headers of lib/legacy.ts too.
+describe('register tables of another header (T12, T13, T11, T15)', () => {
+  const KOINE = 'progress/projects/koine-0.3.md';
+  const page = (section: string, header: string, row: string) => {
+    const n = header.split('|').length - 2;
+    return ['# koine 0.3 阶段：当前状态', '', section, '', header, `|${' --- |'.repeat(n)}`, row, ''].join('\n');
+  };
+  const read = (text: string, legacy = false) => parseStatusPage(text, sourceRef('casxi-build', SHA, KOINE), { legacy });
+  const drift = (p: ReturnType<typeof read>) => p.diagnostics.filter(d => d.code === 'table-header-drift').map(d => [d.level, d.message]);
+  const OD = '| OD-D901 | 问题 | `koine/0.3/A01/T00` | 默认 |';
+
+  it('reads T12 as the spec writes it, and nothing is reported', () => {
+    const p = read(page('## 待负责人决定', '| 编号 | 待决定事项 | 涉及的任务与判据 | 推荐默认值与决定前的处理 |', OD));
+    expect(p.ownerDecisions.map(o => o.id)).toEqual(['OD-D901']);
+    expect(drift(p)).toEqual([]);
+  });
+
+  it('does not read an open decisions table with one more column, and says so', () => {
+    const p = read(page('## 待负责人决定', '| 编号 | 待决定事项 | 涉及的任务与判据 | 推荐默认值与决定前的处理 | 备注 |', `${OD.slice(0, -1)}| x |`));
+    expect(p.ownerDecisions).toEqual([]);
+    expect(drift(p)).toEqual([['warning', 'a table under ## 待负责人决定 has the header "编号 | 待决定事项 | 涉及的任务与判据 | 推荐默认值与决定前的处理 | 备注", '
+      + 'not T12\'s 编号 | 待决定事项 | 涉及的任务与判据 | 推荐默认值与决定前的处理 or T13\'s 编号 | 决定日期 | 结论 | 记入; not read']]);
+  });
+
+  it('reads the old header 编号|待决定事项|涉及任务|决定前的处理 only on a page that is not current', () => {
+    const text = page('## 待负责人决定', '| 编号 | 待决定事项 | 涉及任务 | 决定前的处理 |', OD);
+    const current = read(text);
+    expect(current.ownerDecisions).toEqual([]);
+    expect(drift(current).map(([level]) => level)).toEqual(['warning']);
+    const old = read(text, true);
+    expect(old.ownerDecisions.map(o => o.id)).toEqual(['OD-D901']);
+    expect(drift(old)).toEqual([]);
+  });
+
+  it('checks ### 已决定 as part of ## 待负责人决定: T13 is read, another header is reported', () => {
+    const decided = (header: string, row: string) => ['# koine 0.3', '', '## 待负责人决定', '', '### 已决定', '', header, '| --- | --- | --- | --- |', row, ''].join('\n');
+    const ok = read(decided('| 编号 | 决定日期 | 结论 | 记入 |', '| OD-D902 | 2026-12-04 | 甲 | — |'));
+    expect([ok.ownerDecisions.map(o => o.id), drift(ok)]).toEqual([['OD-D902'], []]);
+    const other = read(decided('| 编号 | 日期 | 结论 | 记入 |', '| OD-D902 | 2026-12-04 | 甲 | — |'));
+    expect([other.ownerDecisions, drift(other).length]).toEqual([[], 1]);
+  });
+
+  it('does the same for the version checkpoints (T11) and the samples (T15)', () => {
+    const cp = read(page('## 版本检查点', '| 版本（标签） | 标签 | 收据 | 说明 |', '| `v0.3.0` | 未打 | — | x |'));
+    expect([cp.checkpoints, drift(cp).map(([level]) => level)]).toEqual([[], ['warning']]);
+    expect(read(page('## 版本检查点', '| 版本（标签） | 标签 | 收据 |', '| `v0.3.0` | 未打 | — |')).checkpoints.map(c => c.tag)).toEqual(['v0.3.0']);
+    const samples = read(page('## 样件登记', '| 样件（型号） | 依据 | 数量 | 状态 | 记录 | 单价 |', '| CM5 | 授权 | 1 | 已到货 | — | 9 |'));
+    expect([samples.samples, drift(samples).map(([level]) => level)]).toEqual([[], ['warning']]);
+  });
+
+  it('takes only the project keys the model has from the overview (ktema is no project of the site)', () => {
+    const readme = ['# 进度', '', '## 已启动项目', '', '| Project | 工作状态 | 当前权威记录 |', '| --- | --- | --- |', '| casξ · ktema | PLANNED | — |', ''].join('\n');
+    const r = parseProgressReadme(readme, sourceRef('casxi-build', SHA, 'progress/README.md'));
+    expect(r.projects).toEqual([]);
+    expect(r.diagnostics.map(d => d.code)).toEqual(['readme-unknown-project', 'readme-no-stage-table']);
   });
 });

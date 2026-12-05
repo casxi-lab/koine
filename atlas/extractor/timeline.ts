@@ -32,7 +32,7 @@ import { BUILD, diag, emptyPart, firstParentHistory, sourceRef, type ExtractCtx,
 import { splitFrontMatter } from '../parse/frontmatter.ts';
 import { cached, ZERO_SHA, type GitChange, type GitCommit, type GitRepo } from './lib/git.ts';
 import { isTrackedPage } from './lib/history.ts';
-import { bindTable, tableSpec, type BoundTable } from './lib/spec.ts';
+import { bindTable, LEGACY_FINGERPRINT, tableSpec, type BoundTable } from './lib/spec.ts';
 import { vocab } from './lib/vocab.ts';
 import { parseMd, plainText, type MdRow, type MdTable } from '../parse/md.ts';
 import { commitUrl, prUrl } from './lib/repos.ts';
@@ -1170,7 +1170,8 @@ export function gitReplayIO(repo: GitRepo): ReplayIO {
     page(blob, path) {
       let p = pages.get(blob);
       if (!p) {
-        p = cached('timeline-page', blob, `${TIMELINE_PARSER_VERSION}:${tableSpec()?.fingerprint ?? 'no-spec'}`, async () => {
+        // The page is read with the run's spec and the old headers of lib/legacy.ts: both key the cache.
+        p = cached('timeline-page', blob, `${TIMELINE_PARSER_VERSION}:${tableSpec()?.fingerprint ?? 'no-spec'}:${LEGACY_FINGERPRINT}`, async () => {
           const text = await repo.readBlob(blob);
           if (text === undefined) return { ...empty, diagnostics: [{ level: 'warning' as const, code: 'timeline-blob-missing', message: `blob ${blob} of ${path} is missing` }] };
           try {
