@@ -12,7 +12,7 @@ no	kind	name	location	group	rule	batch	note
 11	function	outside	koine@60e34d26:scripts/check_krepi_stages.py:425–430	阶段计划的读取	docs/governance/metadata.md#计划与状态页的表	1	-
 12	function	stage_documents	koine@60e34d26:scripts/check_krepi_stages.py:433–456	阶段计划的读取	docs/governance/metadata.md#计划与状态页的表	1	K04 的 Python 一侧（parser_facts.py）也调用，随最后一个调用者删去（批 3）
 13	function	stage_documents.place	koine@60e34d26:scripts/check_krepi_stages.py:452–453	阶段计划的读取	docs/governance/metadata.md#计划与状态页的表	1	-
-14	function	unarchived	koine@60e34d26:scripts/check_krepi_stages.py:459–461	阶段计划的读取	docs/governance/metadata.md#计划与状态页的表	1	-
+14	function	unarchived	koine@60e34d26:scripts/check_krepi_stages.py:459–461	旧编号对照的锁	docs/decisions/0071-koine-krepi-ledger-retirement.md	3	-
 15	function	ledger_normal	koine@60e34d26:scripts/check_krepi_stages.py:464–485	旧编号对照的锁	docs/decisions/0071-koine-krepi-ledger-retirement.md	3	-
 16	function	ledger_normal.link	koine@60e34d26:scripts/check_krepi_stages.py:471–476	旧编号对照的锁	docs/decisions/0071-koine-krepi-ledger-retirement.md	3	-
 17	function	ledger_normal.code	koine@60e34d26:scripts/check_krepi_stages.py:478–479	旧编号对照的锁	docs/decisions/0071-koine-krepi-ledger-retirement.md	3	-
@@ -31,15 +31,15 @@ no	kind	name	location	group	rule	batch	note
 30	function	check_next_steps	koine@60e34d26:scripts/check_krepi_stages.py:721–781	“下一步”与活动位	docs/governance/metadata.md#t10-状态页下一步	2	-
 31	function	check_status_page	koine@60e34d26:scripts/check_krepi_stages.py:784–815	状态行与里程碑行	docs/governance/metadata.md#t08-状态页里程碑的状态行	2	-
 32	function	queue_entries	koine@60e34d26:scripts/check_krepi_stages.py:818–828	阶段计划的读取	docs/governance/metadata.md#计划与状态页的表	1	K04 的 Python 一侧（parser_facts.py）也调用，随最后一个调用者删去（批 3）
-33	function	validate_stages	koine@60e34d26:scripts/check_krepi_stages.py:831–1206	依赖图与入口（护栏 9）	plans/koine.md#护栏	1	-
+33	function	validate_stages	koine@60e34d26:scripts/check_krepi_stages.py:831–1206	依赖图与入口（护栏 9）	plans/koine.md#护栏	1	调用批 2、3 的检查，与五个入口随批 3 删去；批 1、2 只删去其中已移植的判定，依赖图的判定在批 2 删去（D5）
 34	function	validate_stages.visit	koine@60e34d26:scripts/check_krepi_stages.py:1005–1017	依赖图与入口（护栏 9）	plans/koine.md#护栏	1	-
 35	function	validate_stages.task_closure	koine@60e34d26:scripts/check_krepi_stages.py:1022–1026	依赖图与入口（护栏 9）	plans/koine.md#护栏	1	-
 36	function	validate_stages.chain	koine@60e34d26:scripts/check_krepi_stages.py:1098–1103	依赖图与入口（护栏 9）	plans/koine.md#护栏	1	-
-37	function	validate_krepi_stages	koine@60e34d26:scripts/check_krepi_stages.py:1209–1210	依赖图与入口（护栏 9）	plans/koine.md#护栏	1	check-docs 的入口调用
-38	function	validate_kalyx_stages	koine@60e34d26:scripts/check_krepi_stages.py:1213–1214	依赖图与入口（护栏 9）	plans/koine.md#护栏	1	check-docs 的入口调用
-39	function	validate_kosmo_stages	koine@60e34d26:scripts/check_krepi_stages.py:1217–1218	依赖图与入口（护栏 9）	plans/koine.md#护栏	1	check-docs 的入口调用
-40	function	validate_kyto_stages	koine@60e34d26:scripts/check_krepi_stages.py:1221–1222	依赖图与入口（护栏 9）	plans/koine.md#护栏	1	check-docs 的入口调用
-41	function	validate_koine_stages	koine@60e34d26:scripts/check_krepi_stages.py:1225–1226	依赖图与入口（护栏 9）	plans/koine.md#护栏	1	check-docs 的入口调用
+37	function	validate_krepi_stages	koine@60e34d26:scripts/check_krepi_stages.py:1209–1210	依赖图与入口（护栏 9）	plans/koine.md#护栏	1	check-docs 的入口调用，随 `validate_stages` 在批 3 删去（D5）
+38	function	validate_kalyx_stages	koine@60e34d26:scripts/check_krepi_stages.py:1213–1214	依赖图与入口（护栏 9）	plans/koine.md#护栏	1	check-docs 的入口调用，随 `validate_stages` 在批 3 删去（D5）
+39	function	validate_kosmo_stages	koine@60e34d26:scripts/check_krepi_stages.py:1217–1218	依赖图与入口（护栏 9）	plans/koine.md#护栏	1	check-docs 的入口调用，随 `validate_stages` 在批 3 删去（D5）
+40	function	validate_kyto_stages	koine@60e34d26:scripts/check_krepi_stages.py:1221–1222	依赖图与入口（护栏 9）	plans/koine.md#护栏	1	check-docs 的入口调用，随 `validate_stages` 在批 3 删去（D5）
+41	function	validate_koine_stages	koine@60e34d26:scripts/check_krepi_stages.py:1225–1226	依赖图与入口（护栏 9）	plans/koine.md#护栏	1	check-docs 的入口调用，随 `validate_stages` 在批 3 删去（D5）
 42	function	normal_label	koine@60e34d26:scripts/check_krepi_stages.py:1229–1231	进度总览	docs/governance/metadata.md#t16-进度总览项目表	3	-
 43	function	overview_link	koine@60e34d26:scripts/check_krepi_stages.py:1234–1248	进度总览	docs/governance/metadata.md#t16-进度总览项目表	3	-
 44	function	overview_table	koine@60e34d26:scripts/check_krepi_stages.py:1251–1284	进度总览	docs/governance/metadata.md#t16-进度总览项目表	3	-
@@ -263,10 +263,10 @@ no	kind	name	location	group	rule	batch	note
 262	test	SplitStages.test_milestone_pages_come_in_pairs	koine@60e34d26:scripts/test_krepi_stages.py:2403–2410	阶段计划的读取	docs/governance/metadata.md#计划与状态页的表	1	-
 263	test	SplitStages.test_a_milestone_page_names_a_defined_milestone	koine@60e34d26:scripts/test_krepi_stages.py:2412–2422	阶段计划的读取	docs/governance/metadata.md#计划与状态页的表	1	-
 264	test	SplitStages.test_sections_are_read_on_the_index_page	koine@60e34d26:scripts/test_krepi_stages.py:2424–2429	阶段计划的读取	docs/governance/metadata.md#计划与状态页的表	1	-
-265	test	SplitStages.test_status_rows_on_milestone_pages_are_checked	koine@60e34d26:scripts/test_krepi_stages.py:2431–2438	阶段计划的读取	docs/governance/metadata.md#计划与状态页的表	1	-
-266	test	SplitStages.test_the_overview_reads_the_milestone_pages	koine@60e34d26:scripts/test_krepi_stages.py:2440–2446	阶段计划的读取	docs/governance/metadata.md#计划与状态页的表	1	-
+265	test	SplitStages.test_status_rows_on_milestone_pages_are_checked	koine@60e34d26:scripts/test_krepi_stages.py:2431–2438	状态行与里程碑行	docs/governance/metadata.md#t08-状态页里程碑的状态行	2	-
+266	test	SplitStages.test_the_overview_reads_the_milestone_pages	koine@60e34d26:scripts/test_krepi_stages.py:2440–2446	进度总览	docs/governance/metadata.md#t16-进度总览项目表	3	-
 267	test	RepositoryStages.test_current_stage_files_are_valid	koine@60e34d26:scripts/test_krepi_stages.py:2462–2463	阶段计划的读取	docs/governance/metadata.md#计划与状态页的表	1	-
-268	test	RepositoryStages.test_ledger_reads_the_same_in_check_docs	koine@60e34d26:scripts/test_krepi_stages.py:2465–2471	阶段计划的读取	docs/governance/metadata.md#计划与状态页的表	1	-
+268	test	RepositoryStages.test_ledger_reads_the_same_in_check_docs	koine@60e34d26:scripts/test_krepi_stages.py:2465–2471	旧编号对照的锁	docs/decisions/0071-koine-krepi-ledger-retirement.md	3	-
 269	test	RepositoryStages.test_current_kalyx_stage_files_are_valid	koine@60e34d26:scripts/test_krepi_stages.py:2473–2474	阶段计划的读取	docs/governance/metadata.md#计划与状态页的表	1	-
 270	test	RepositoryStages.test_current_kosmo_stage_files_are_valid	koine@60e34d26:scripts/test_krepi_stages.py:2476–2477	阶段计划的读取	docs/governance/metadata.md#计划与状态页的表	1	-
 271	test	RepositoryStages.test_current_kyto_stage_files_are_valid	koine@60e34d26:scripts/test_krepi_stages.py:2479–2480	阶段计划的读取	docs/governance/metadata.md#计划与状态页的表	1	-
