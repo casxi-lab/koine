@@ -1,0 +1,58 @@
+review	measure	value	previous	note
+DD-172 (a)	start_records_with_context	79	67	最新开工记录带 context 的任务；previous 为 koine/0.2/A01/T01 批 1 的读数（koine@036c1059）
+DD-172 (a)	context_cut	63	55	context 段有截短或去掉的份数；previous 为该批改后（改前 53）
+DD-172 (a)	context_bytes	20195125	-	-
+DD-172 (a)	context_kept_bytes	2973399	2487892	previous 为该批改后（改前 2693471）
+DD-172 (a)	context_entries_full	436	-	全文保留的条目
+DD-172 (a)	context_entries_partial	52	-	截短的条目
+DD-172 (a)	context_entries_zero	716	-	整项未保留的条目
+DD-172 (a)	records_with_20_entries	33	-	context 恰为 20 项的份数
+DD-172 (a)	records_with_20_entries_cut	33	-	其中 context 段被截的份数
+DD-172 (a)	records_with_15_or_more_entries	49	-	-
+DD-172 (a)	first_cut_context	52	-	被截的切片中第一个被截的段的种类
+DD-172 (a)	first_cut_component	8	-	被截的切片中第一个被截的段的种类
+DD-172 (a)	first_cut_dependency	3	-	被截的切片中第一个被截的段的种类
+DD-172 (a)	replay_recall_a	-	19.69%	本批不重算；previous 为 koine/0.2/A01/T01 批 2 改后（改前 20.14%；批 1 的读法为 20.25%）
+ADR-0070 复核条件第 1 条 (b)	start_records_with_context	79	69	-
+ADR-0070 复核条件第 1 条 (b)	context_entries	1204	1055	-
+ADR-0070 复核条件第 1 条 (b)	context_segments	1204	1055	-
+ADR-0070 复核条件第 1 条 (b)	context_pointers	0	0	-
+ADR-0070 复核条件第 1 条 (b)	anchored_entries	748	682	-
+ADR-0070 复核条件第 1 条 (b)	line_range_entries	112	57	-
+ADR-0070 复核条件第 1 条 (b)	non_markdown_entries	297	249	-
+ADR-0070 复核条件第 1 条 (b)	non_markdown_bytes	8175757	7842423	-
+ADR-0070 复核条件第 1 条 (b)	non_markdown_kept_bytes	202613	123186	-
+ADR-0070 复核条件第 1 条 (b)	non_markdown_kept_share	2.5%	1.6%	-
+ADR-0070 复核条件第 1 条 (b)	non_markdown_whole_entries	242	217	-
+ADR-0070 复核条件第 1 条 (b)	non_markdown_whole_kept_share	2.2%	1.6%	179851 / 8066615 字节
+ADR-0070 复核条件第 1 条 (b)	non_markdown_line_range_entries	55	32	-
+ADR-0070 复核条件第 1 条 (b)	non_markdown_line_range_kept_share	20.9%	3.3%	22762 / 109142 字节
+ADR-0070 复核条件第 1 条 (b)	markdown_line_range_entries	57	25	-
+ADR-0070 复核条件第 1 条 (b)	context_kept_share	14.7%	13.9%	2973399 / 20195125 字节
+ADR-0071 复核条件第 3 条 (c)	records	180	148	progress/history/koine/ 的记录
+ADR-0071 复核条件第 3 条 (c)	over_8KiB	135	117	progress/history/koine/ 的记录
+ADR-0071 复核条件第 3 条 (c)	over_8KiB_with_length_note	64	62	progress/history/koine/ 的记录
+ADR-0071 复核条件第 3 条 (c)	over_16KiB	50	50	progress/history/koine/ 的记录
+ADR-0071 复核条件第 3 条 (c)	prose_over_16KiB	47	47	progress/history/koine/ 的记录
+ADR-0071 复核条件第 3 条 (c)	prose_over_24KiB	21	21	progress/history/koine/ 的记录
+ADR-0071 复核条件第 3 条 (c)	prose_over_32KiB	5	5	progress/history/koine/ 的记录
+ADR-0071 复核条件第 3 条 (c)	since_SIZE_FROM_records	44	12	文件名日期不早于 SIZE_FROM（2026-12-02）的记录
+ADR-0071 复核条件第 3 条 (c)	since_SIZE_FROM_over_8KiB	26	8	文件名日期不早于 SIZE_FROM（2026-12-02）的记录
+ADR-0071 复核条件第 3 条 (c)	since_SIZE_FROM_over_8KiB_with_length_note	2	0	文件名日期不早于 SIZE_FROM（2026-12-02）的记录
+ADR-0071 复核条件第 3 条 (c)	since_SIZE_FROM_over_12KiB	12	-	文件名日期不早于 SIZE_FROM（2026-12-02）的记录
+ADR-0071 复核条件第 3 条 (c)	since_SIZE_FROM_over_16KiB	0	0	文件名日期不早于 SIZE_FROM（2026-12-02）的记录
+3 KB（D5）	kalyx_start_records	36	-	progress/history/kalyx/ 的开工记录
+3 KB（D5）	kalyx_over_3072	16	-	整个文件超过 3,072 字节的份数
+3 KB（D5）	kalyx_body_over_3072	1	-	去掉 YAML 头之后超过 3,072 字节的份数
+3 KB（D5）	kalyx_head_bytes_median	231	-	YAML 头（含两行 ---）字节数的中位数；偶数份取两中值的平均，.5 向上取整
+3 KB（D5）	kalyx_head_bytes_max	1699	-	-
+3 KB（D5）	kosmo_start_records	27	-	progress/history/kosmo/ 的开工记录
+3 KB（D5）	kosmo_over_3072	8	-	整个文件超过 3,072 字节的份数
+3 KB（D5）	kosmo_body_over_3072	8	-	去掉 YAML 头之后超过 3,072 字节的份数
+3 KB（D5）	kosmo_head_bytes_median	705	-	YAML 头（含两行 ---）字节数的中位数；偶数份取两中值的平均，.5 向上取整
+3 KB（D5）	kosmo_head_bytes_max	1275	-	-
+3 KB（D5）	kyto_start_records	11	-	progress/history/kyto/ 的开工记录
+3 KB（D5）	kyto_over_3072	3	-	整个文件超过 3,072 字节的份数
+3 KB（D5）	kyto_body_over_3072	0	-	去掉 YAML 头之后超过 3,072 字节的份数
+3 KB（D5）	kyto_head_bytes_median	322	-	YAML 头（含两行 ---）字节数的中位数；偶数份取两中值的平均，.5 向上取整
+3 KB（D5）	kyto_head_bytes_max	1648	-	-

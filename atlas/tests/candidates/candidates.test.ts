@@ -87,15 +87,15 @@ function documents(variant: Variant = {}): DocSpec[] {
     `kalyx 快照 main@${short(sha.kalyx)}，krepi 快照 main@${short(sha.kalyx)}，kosmo 快照 main@\`${short(sha.shared)}\`。`,
     `另一行 krepi 快照 main@\`${short(sha.shared2)}\`，再写一次 main@\`${short(sha.shared)}\`。`,
     '',
-    '## X01 横切一',
+    '## XC01 横切一',
     '',
-    '## X01 横切一',
+    '## XC01 横切一',
     '',
     '## AP09 别组的代码',
     '',
-    '## X02 横切二',
+    '## XC02 横切二',
     '',
-    '## X03 横切三',
+    '## XC03 横切三',
     '',
   ].join('\n');
   // Without the repository key table (its header is not T27's columns any more).
@@ -106,7 +106,7 @@ function documents(variant: Variant = {}): DocSpec[] {
     { path: 'docs/architecture/overview.md', category: 'architecture', lifecycle: 'active', text: '# 总体架构\n\n日期：2026-11-01\n' },
     { path: 'docs/product/capabilities.md', category: 'product', lifecycle: 'legacy', text: '# 能力目录\n' },
     { path: 'docs/research/krepi-target/ap-application.md', category: 'research', lifecycle: 'reference', text: ap },
-    { path: 'docs/research/krepi-target/x-cross.md', category: 'research', lifecycle: 'reference', text: bad },
+    { path: 'docs/research/krepi-target/xc-cross.md', category: 'research', lifecycle: 'reference', text: bad },
     { path: 'docs/research/krepi-target/b-empty.md', category: 'research', lifecycle: 'reference', text: '# 空\n\n- 研究日期：2026-11-02\n\n## 说明\n' },
     { path: 'docs/research/cas-target/a-functions.md', category: 'research', lifecycle: 'reference', text: `# A\n\n- 研究日期：2026-10-13\n- 实现现状依据 \`casxi-cas\` 的 main@\`${short(sha.build)}\`\n\n## A1 初等函数\n\n## A2 特殊函数\n` },
     { path: 'docs/research/krepi-target-foundations.md', category: 'research', lifecycle: 'reference', text: `\n\n# 共用约定\n\n\n整理日期：2026-11-16\n\nkoine 快照 main@\`${short(sha.build)}\`。\n\n## AP01 不是域文档\n` },
@@ -122,12 +122,12 @@ function documents(variant: Variant = {}): DocSpec[] {
         '| 代码 | 名称 |', '| --- | --- |',
         '| [AP01](../docs/research/krepi-target/ap-application.md#ap01-应用登记) | 应用登记 |',
         '| [AP02](../docs/research/krepi-target/ap-application.md#ap02-应用沙箱) | 应用沙箱 |',
-        '| [X01](../docs/research/krepi-target/x-cross.md#x01-横切一) | 横切一 |',
-        '| [X02](../docs/research/krepi-target/x-cross.md#x02-横切三) | 横切二 |',
-        '| [X04](../docs/research/krepi-target/x-cross.md#x04-横切四) | 横切四 |',
-        '| [X03](<../docs/research/krepi-target/x-cross.md#x03-横切三>) | 横切三 |',
-        '| [X03](../docs/research/krepi-target/x-cross.md#x03-横切三) | 横切三，又一行 |',
-        '', '## 附录', '', '| [X05](../docs/research/krepi-target/x-cross.md#x05) | 节外的行不算 |', '',
+        '| [XC01](../docs/research/krepi-target/xc-cross.md#xc01-横切一) | 横切一 |',
+        '| [XC02](../docs/research/krepi-target/xc-cross.md#xc02-横切三) | 横切二 |',
+        '| [XC04](../docs/research/krepi-target/xc-cross.md#xc04-横切四) | 横切四 |',
+        '| [XC03](<../docs/research/krepi-target/xc-cross.md#xc03-横切三>) | 横切三 |',
+        '| [XC03](../docs/research/krepi-target/xc-cross.md#xc03-横切三) | 横切三，又一行 |',
+        '', '## 附录', '', '| [XC05](../docs/research/krepi-target/xc-cross.md#xc05) | 节外的行不算 |', '',
       ].join('\n'),
     },
   ];
@@ -289,7 +289,7 @@ describe('four-kinds', () => {
     expect([...new Set(rows.map(c => c[0]))]).toEqual([
       'docs/architecture/overview.md', 'docs/governance/documents.md', 'docs/governance/metadata.md', 'docs/product/capabilities.md',
       'docs/research/cas-target/a-functions.md', 'docs/research/krepi-target-foundations.md', 'docs/research/krepi-target/ap-application.md',
-      'docs/research/krepi-target/b-empty.md', 'docs/research/krepi-target/x-cross.md', 'docs/research/notitle.md', 'docs/research/topic.md',
+      'docs/research/krepi-target/b-empty.md', 'docs/research/krepi-target/xc-cross.md', 'docs/research/notitle.md', 'docs/research/topic.md',
     ]);
     const get = (target: string, field: string) => rows.find(c => c[0] === target && c[1] === field)?.slice(2);
     expect(get('docs/architecture/overview.md', 'kind')).toEqual(['architecture', 'category table row architecture, path rule docs/architecture/*.md']);
@@ -311,7 +311,7 @@ describe('four-kinds', () => {
     // Blank lines before the title and after it are skipped.
     expect(date('docs/research/krepi-target-foundations.md')).toMatchObject({ candidate: '2026-11-16', line: 6 });
     // The front matter is blank lines; the first non-empty line of the lead is not a date line.
-    expect(date('docs/research/krepi-target/x-cross.md')).toMatchObject({
+    expect(date('docs/research/krepi-target/xc-cross.md')).toMatchObject({
       candidate: '?', status: 'needs-owner', line: 6,
       basis: 'the lead\'s first line 6 is not a date line: "本文没有日期行。"; research without a date line still writes date (metadata.md)',
     });
@@ -333,7 +333,7 @@ describe('four-kinds', () => {
       status: 'mechanical', path: 'docs/research/krepi-target/ap-application.md', line: 5,
       basis: `snapshot commits of the lead: ${b} line 5 casxi-build, ${k} line 5 krepi; the repository is the key nearest before the commit on its line and the only checkout that has it; 1 quotation repo@commit:path left out`,
     });
-    expect(baseline('docs/research/krepi-target/x-cross.md')).toMatchObject({
+    expect(baseline('docs/research/krepi-target/xc-cross.md')).toMatchObject({
       candidate: `[?@${k}, ?@fedcba98, kalyx@${l}, ?@${s}, ?@${s2}]`, status: 'needs-owner', line: 8,
       basis: `snapshot commits of the lead: ${k} line 8 ? (no repository key before it on line 8), `
         + `fedcba98 line 8 ? (line 8 names kalyx; checkouts that have it: none), ${l} line 9 kalyx, `
@@ -383,17 +383,17 @@ describe('four-kinds', () => {
       basis: '2 code sections, lines 6–8; docs/research/cas-target/ has no code table, so codes are read from the body only (metadata.md)',
     });
     expect(codes('docs/research/krepi-target/b-empty.md')).toMatchObject({ candidate: '?', status: 'needs-owner', basis: 'no code section' });
-    expect(codes('docs/research/krepi-target/x-cross.md')).toMatchObject({
+    expect(codes('docs/research/krepi-target/xc-cross.md')).toMatchObject({
       candidate: '?', status: 'needs-owner', line: 12,
       basis: [
-        'code section X01 twice (lines 12, 14)',
-        'AP09 (line 16) is not a code of the domain X',
-        // The second X01 section has the anchor x01-横切一-1, so the table's link is not to it.
-        'plans/krepi-target-codes.md:9 links X01 to docs/research/krepi-target/x-cross.md#x01-横切一, not to its section here (#x01-横切一-1)',
+        'code section XC01 twice (lines 12, 14)',
+        'AP09 (line 16) is not a code of the domain XC',
+        // A code has krepi's shape (the project key table, DD-149). The second XC01 section has the anchor xc01-横切一-1, so the table's link is not to it.
+        'plans/krepi-target-codes.md:9 links XC01 to docs/research/krepi-target/xc-cross.md#xc01-横切一, not to its section here (#xc01-横切一-1)',
         'AP09 is not in the code table plans/krepi-target-codes.md',
-        'plans/krepi-target-codes.md:10 links X02 to docs/research/krepi-target/x-cross.md#x02-横切三, not to its section here (#x02-横切二)',
-        'the code table lists X03 2 times (plans/krepi-target-codes.md:12, plans/krepi-target-codes.md:13)',
-        'plans/krepi-target-codes.md:11 links X04 to this document, which has no such section',
+        'plans/krepi-target-codes.md:10 links XC02 to docs/research/krepi-target/xc-cross.md#xc02-横切三, not to its section here (#xc02-横切二)',
+        'the code table lists XC03 2 times (plans/krepi-target-codes.md:12, plans/krepi-target-codes.md:13)',
+        'plans/krepi-target-codes.md:11 links XC04 to this document, which has no such section',
       ].join('; '),
     });
     // Not a domain document: no codes row.

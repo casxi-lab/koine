@@ -5,7 +5,8 @@
 // record's `event`; a value taken out of the page's cell is no longer written into the entity, and
 // a value the model's type does not have is an error.
 //
-// Fixtures: tests/fixtures/lib/metadata.md is koine's docs/governance/metadata.md beside this atlas/
+// Fixtures: tests/fixtures/lib/metadata.md is koine's docs/governance/metadata.md as koine@5de7af56 has it (koine/0.3/A01/T00
+// batch 1, before the ## 台账 section and T55–T60 of koine#886)
 // (the table spec, ADR-0078; its tables are found as the spec gives them);
 // tests/fixtures/lib/documents.md is docs/governance/documents.md at koine 0efdaeba.
 
@@ -88,8 +89,10 @@ describe('the tables of docs/governance/metadata.md', () => {
     expect(adrKeyWarnings(text, without('koine'))).toEqual(['ADR-0099: front matter projects names an unknown project koine']);
     expect(adrKeyWarnings(adr('').replace('projects: [koine]', 'projects: [koine, gui]'), PAGE)).toEqual([
       'ADR-0099: front matter projects names an unknown project gui']);
-    // The old repository keys are aliases (DD-149); a name every object has is no alias.
+    // Only the first column of the project key table: an old repository key is no alias (DD-149, OD-D185
+    // question 11; koine/0.3/A01/T00 batch 2), nor is a name every object has.
     expect(adrKeyWarnings(adr('').replace('projects: [koine]', 'projects: [koine, casxi-build, constructor, toString]'), PAGE)).toEqual([
+      'ADR-0099: front matter projects names an unknown project casxi-build',
       'ADR-0099: front matter projects names an unknown project constructor',
       'ADR-0099: front matter projects names an unknown project toString']);
   });

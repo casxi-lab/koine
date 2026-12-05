@@ -50,18 +50,6 @@ describe('the extractor on the sample tree', () => {
     expect(texts(found)).toEqual(texts(expected));
     expect(allSame(compareFacts(expected, found))).toBe(true);
   });
-
-  it('reads code-unmatched in both directions in the three groups', () => {
-    const found = extractorFacts(core.entities, core.diagnostics, rules.rules)['code-unmatched'];
-    expect(found.map(t => t.join(' ')).sort()).toEqual([
-      'docs/research/kosmo-target/c-controls.md C02 reverse',
-      'docs/research/kosmo-target/c-controls.md C03 forward',
-      'docs/research/krepi-target/ko-objects.md KO03 reverse',
-      'docs/research/krepi-target/ko-objects.md KO04 forward',
-      'docs/research/kyto-target/s-display.md S02 reverse',
-      'docs/research/kyto-target/s-display.md S03 forward',
-    ]);
-  });
 });
 
 describe('extractorFacts', () => {
@@ -104,33 +92,13 @@ describe('extractorFacts', () => {
     expect([f['od-open'], f['od-decided']]).toEqual([[['kyto', 'OD-M01']], []]);
   });
 
-  it('reads the overview verdicts and the two directions of research-code-unmatched by their messages', () => {
+  it('reads the overview verdicts by their diagnostics', () => {
     const ds = [
       diag('readme-record-link', 'x', 'progress/README.md', 9),
       diag('readme-state-stale', 'x', 'progress/README.md', 13),
       diag('readme-no-stage-table', 'x', 'progress/README.md'),
-      diag('research-code-unmatched', 'docs/research/kyto-target/s-display.md: codes lists S03, but there is no code entry scope:kyto:S03', 'docs/research/kyto-target/s-display.md'),
-      diag('research-code-unmatched', 'docs/research/kyto-target/s-display.md: the code table links S02 to this file (scope:kyto:S02 → docs/research/kyto-target/s-display.md#s02), but codes does not list it', 'docs/research/kyto-target/s-display.md'),
-      diag('research-code-unmatched', 'docs/research/kyto-target/s-display.md: codes lists S05, but there is no code entry scope:kyto:S05', 'docs/research/kyto-target/s-display.md'),
-      diag('scope-duplicate', 'plans/kyto-target-scope.md: scope:kyto:S05 appears twice', 'plans/kyto-target-scope.md'),
-      diag('research-code-unmatched', 'docs/research/cas-target/a.md: codes lists A1, but there is no code entry scope:kalyx:A1', 'docs/research/cas-target/a.md'),
-      // krepi's code table: a second row of KO03 is dropped at the join (join-duplicate-id at the code table page).
-      diag('research-code-unmatched', 'docs/research/krepi-target/ko-objects.md: the code table links KO03 to this file (scope:krepi:KO03 → docs/research/krepi-target/ko-objects.md#ko03-端口), but codes does not list it', 'docs/research/krepi-target/ko-objects.md'),
-      diag('join-duplicate-id', 'scope:krepi:KO03 (scope-item) from plans duplicates an entity of kind scope-item; the first is kept', 'plans/krepi-target-codes.md', 12),
-      diag('research-code-unmatched', 'docs/research/krepi-target/ko-objects.md: codes lists KO04, but there is no code entry scope:krepi:KO04', 'docs/research/krepi-target/ko-objects.md'),
-      diag('research-code-unmatched', 'docs/research/krepi-target/ko-objects.md: the code table links KO05 to this file (scope:krepi:KO05 → docs/research/krepi-target/ko-objects.md#ko05), but codes does not list it', 'docs/research/krepi-target/ko-objects.md'),
-      diag('join-duplicate-id', 'scope:krepi:KO05 (scope-item) from plans duplicates an entity of kind scope-item; the first is kept', 'plans/krepi-target-scope.md', 3),
     ];
-    const f = extractorFacts([], ds, groups);
-    expect(f.overview).toEqual([[9, 'record-link'], [13, 'state-stale']]);
-    // S05 and KO03 are listed twice in their code tables; KO05's duplicate is not a code table row; the CAS
-    // group has no code table.
-    expect(f['code-unmatched']).toEqual([
-      ['docs/research/kyto-target/s-display.md', 'S03', 'forward'],
-      ['docs/research/kyto-target/s-display.md', 'S02', 'reverse'],
-      ['docs/research/krepi-target/ko-objects.md', 'KO04', 'forward'],
-      ['docs/research/krepi-target/ko-objects.md', 'KO05', 'reverse'],
-    ]);
+    expect(extractorFacts([], ds, groups).overview).toEqual([[9, 'record-link'], [13, 'state-stale']]);
   });
 
   it('takes the ADR status, the lifecycles and the sample events from the page, as it gives them', () => {
@@ -157,13 +125,13 @@ describe('the comparison', () => {
     const [a, b] = sides();
     a.deps = [['t1', 'd1'], ['t2', 'd2'], ['t1', 'd1']];
     b.deps = [['t2', 'd2'], ['t1', 'd1']];
-    a['research-codes'] = [['f', ['A1', 'A2']]];
-    b['research-codes'] = [['f', ['A1', 'A2']]];
+    a.anchors = [['f', ['a1', 'a2']]];
+    b.anchors = [['f', ['a1', 'a2']]];
     const c = compareFacts(a, b);
     expect(allSame(c)).toBe(true);
     expect(c.find(i => i.item === 'deps')).toMatchObject({ python: 2, extractor: 2 });
-    expect(comparisonLines(c).at(-1)).toBe('items that differ: 0 of 19');
-    expect(comparisonLines(c)).toHaveLength(20);
+    expect(comparisonLines(c).at(-1)).toBe('items that differ: 0 of 16');
+    expect(comparisonLines(c)).toHaveLength(17);
   });
 
   it('lists the tuples only one side gives, item by item, and counts the items that differ', () => {
@@ -172,21 +140,21 @@ describe('the comparison', () => {
     b.queue = [['kyto@0.1', 1, 'kyto/0.1/H00/T00'], ['kyto@0.1', 3, 'kyto/0.1/H00/T01']];
     b.overview = [[7, 'record-link']];
     // A list inside a tuple is compared in order.
-    a['research-codes'] = [['f', ['A1', 'A2']]];
-    b['research-codes'] = [['f', ['A2', 'A1']]];
+    a.anchors = [['f', ['a1', 'a2']]];
+    b.anchors = [['f', ['a2', 'a1']]];
     const c = compareFacts(a, b);
     expect(allSame(c)).toBe(false);
     const lines = comparisonLines(c);
     expect(lines).toContain('queue: python 2, extractor 2, only python 1, only extractor 1');
     expect(lines).toContain('overview: python 0, extractor 1, only python 0, only extractor 1');
     expect(lines).toContain('stage-tasks: python 0, extractor 0, only python 0, only extractor 0');
-    expect(lines.slice(19)).toEqual([
+    expect(lines.slice(16)).toEqual([
       '  queue: only python: ["kyto@0.1",2,"kyto/0.1/H00/T01"]',
       '  queue: only extractor: ["kyto@0.1",3,"kyto/0.1/H00/T01"]',
       '  overview: only extractor: [7,"record-link"]',
-      '  research-codes: only python: ["f",["A1","A2"]]',
-      '  research-codes: only extractor: ["f",["A2","A1"]]',
-      'items that differ: 3 of 19',
+      '  anchors: only python: ["f",["a1","a2"]]',
+      '  anchors: only extractor: ["f",["a2","a1"]]',
+      'items that differ: 3 of 16',
     ]);
   });
 

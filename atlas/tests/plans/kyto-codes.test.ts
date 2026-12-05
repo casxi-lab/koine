@@ -1,6 +1,6 @@
 // kyto's code catalogue (plans/kyto-target-scope.md ## 代码目录) read as code entries, and the
-// `codes` of the target research matched to them in both directions (sources/plans-scope.ts: parseKytoScope,
-// researchCodes; the krepi and kosmo groups with SYNTHETIC catalogues at the end). Fixtures (tests/fixtures/plans/), copied from koine at 0523d760:
+// `codes` of the target research matched to them in both directions (sources/plans-scope.ts parseKytoScope;
+// sources/front-matter.ts; the krepi and kosmo groups are in tests/records/docs-front-matter.test.ts). Fixtures (tests/fixtures/plans/), copied from koine at 0523d760:
 // - kyto-target-scope-codes-excerpt.md: plans/kyto-target-scope.md lines 1 and 90 (the title and
 //   ## 条目), 94–95, 110, 112 and 124 (the 条目 table header and the rows HIL 首版, HIL 的 CM5 板型
 //   and HIL 工具的验证与维护), 126, 128, 130, 132 and 134–138 (## 代码目录, its lead, the S domain
@@ -14,11 +14,14 @@
 
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import type { Diagnostic, Entity } from '../../shared/model.ts';
+import type { Diagnostic } from '../../shared/model.ts';
 import { parseCtx } from '../../extractor/lib/context.ts';
 import type { ResearchGroup } from '../../extractor/lib/metadata.ts';
-import { parseDoc } from '../../extractor/sources/docs.ts';
-import { parseKosmoScope, parseKrepiCodes, parseKytoScope, researchCodes, scopeRelations } from '../../extractor/sources/plans-scope.ts';
+import { parseKosmoScope, parseKytoScope, scopeRelations } from '../../extractor/sources/plans-scope.ts';
+import { parsePlans } from '../../extractor/sources/plans.ts';
+import { parseTableSpec, tableSpec, withTableSpec, type TableSpec } from '../../extractor/lib/spec.ts';
+import { SPEC_PAGE_TEXT } from '../lib/spec-setup.ts';
+import { check } from '../records/front-matter-harness.ts';
 
 const SHA = '0523d76030d9318b69f775311dbe602d131a3954';
 const ctx = parseCtx(SHA);
@@ -134,141 +137,80 @@ describe('kyto code catalogue (## 代码目录)', () => {
   });
 });
 
-describe('kyto target research codes against the code entries', () => {
+describe('kyto target research codes against the code table', () => {
+  // The checks moved to sources/front-matter.ts (koine/0.3/A01/T00 batch 2): the code table is the section the
+  // group's 代码表 cell links (DD-158), a code what kyto's code shapes match (DD-149).
   const groups: ResearchGroup[] = [
     { dir: 'docs/research/kosmo-target/', project: 'kosmo', codeTable: { path: 'plans/kosmo-target-scope.md', anchor: '代码目录' } },
     { dir: 'docs/research/kyto-target/', project: 'kyto', codeTable: { path: SCOPE, anchor: '代码目录' } },
   ];
-  const doc = (text: string, path = RESEARCH): Entity => parseDoc(path, text, ctx, undefined, { researchGroups: groups }).doc;
-  const entries = (text = catalogue) => parseKytoScope(text, SCOPE, ctx).items;
-  const all = (docs: Entity[], items: Entity[] = entries()) => researchCodes(docs, items, groups).map(d => {
-    expect([d.level, d.code, d.src?.path]).toEqual(['warning', 'research-code-unmatched', RESEARCH]);
-    return d.message;
-  });
-  // The codes of the file against the entries (one direction). The excerpt's catalogue also links S12 to
-  // s-display.md, whose excerpt does not list it: the other direction, tested on its own below.
-  const unmatched = (docs: Entity[], items: Entity[] = entries()) => all(docs, items).filter(m => m.includes(': codes lists '));
-  const S12 = `${RESEARCH}: the code table links S12 to this file (scope:kyto:S12 → ${RESEARCH}#s12-户外可读显示变体), but codes does not list it`;
+  const all = (text: string, table = catalogue, gs = groups) => check({ [RESEARCH]: text, [SCOPE]: table }, { rules: { researchGroups: gs } })
+    .filter(d => d.code === 'research-code-unmatched').map(d => d.message.replace(`${RESEARCH}:`, ''));
+  const S12 = /^1: the code table of kyto \(plans\/kyto-target-scope\.md:\d+\) links S12 to this document, but codes does not list it$/;
 
-  it('maps each code of the file to the entry that links its section', () => {
-    expect(unmatched([doc(research)])).toEqual([]);
+  it('maps each code of the file to the row that links its section', () => {
+    expect(all(research)).toEqual([expect.stringMatching(S12)]);
     // A level-2 heading is a code section too.
-    expect(unmatched([doc(edit(research, ['### S01 ', '## S01 ']))])).toEqual([]);
+    expect(all(edit(research, ['### S01 ', '## S01 ']))).toEqual([expect.stringMatching(S12)]);
   });
 
-  it('reports a code without an entry', () => {
-    // S04 is listed twice: one warning per file and code.
-    const text = edit(research, ['codes: [S01, S02, S03]', 'codes: [S01, S02, S03, S04, S04]'], ['### S03 分辨率、像素格式与刷新、局部更新', '### S03 分辨率、像素格式与刷新、局部更新\n\n### S04 背光与亮度控制']);
-    expect(unmatched([doc(text)])).toEqual([`${RESEARCH}: codes lists S04, but there is no code entry scope:kyto:S04`]);
+  it('reports a code without a row', () => {
+    const text = edit(research, ['codes: [S01, S02, S03]', 'codes: [S01, S02, S03, S04]'], ['### S03 分辨率、像素格式与刷新、局部更新', '### S03 分辨率、像素格式与刷新、局部更新\n\n### S04 背光与亮度控制']);
+    expect(all(text)).toContain('1: codes: S04 is missing from the code table of kyto (plans/kyto-target-scope.md#代码目录)');
   });
 
-  it('reports an entry that links another file, another anchor or no research section', () => {
-    const items = entries(edit(catalogue,
+  it('reports a row that links another file or another anchor, and a code row without a link', () => {
+    const table = edit(catalogue,
       ['| [S01](../docs/research/kyto-target/s-display.md#s01-', '| [S01](../docs/research/kyto-target/k-keyboard.md#s01-'],
       ['s-display.md#s02-显示接口与驱动路径)', 's-display.md#s02-显示接口)'],
-      ['| [S03](../docs/research/kyto-target/s-display.md#s03-分辨率像素格式与刷新局部更新) |', '| S03 |'],
-    ));
-    expect(unmatched([doc(research)], items)).toEqual([
-      `${RESEARCH}: codes lists S01, but scope:kyto:S01 links another file (docs/research/kyto-target/k-keyboard.md#s01-屏的类型与技术取舍)`,
-      `${RESEARCH}: codes lists S02, but scope:kyto:S02 links another anchor (${RESEARCH}#s02-显示接口, the section is #s02-显示接口与驱动路径)`,
-      `${RESEARCH}: codes lists S03, but scope:kyto:S03 links no research section`,
-    ]);
+      ['| [S03](../docs/research/kyto-target/s-display.md#s03-分辨率像素格式与刷新局部更新) |', '| S03 |']);
+    const found = all(research, table);
+    expect(found).toContainEqual(expect.stringMatching(/^1: codes: the code table entry of S01 \(plans\/kyto-target-scope\.md:\d+\) links docs\/research\/kyto-target\/k-keyboard\.md#s01-屏的类型与技术取舍, not the section S01 of this document$/));
+    expect(found).toContainEqual(expect.stringMatching(/^1: codes: the code table entry of S02 .* links docs\/research\/kyto-target\/s-display\.md#s02-显示接口, not the section S02/));
+    expect(found).toContain('1: codes: S03 is missing from the code table of kyto (plans/kyto-target-scope.md#代码目录)');
   });
 
   it('reports a code the file has no section for', () => {
-    // S12's entry links s-display.md#s12-户外可读显示变体; the excerpt has no S12 heading.
-    const text = edit(research, ['codes: [S01, S02, S03]', 'codes: [S01, S02, S03, S12]']);
-    expect(unmatched([doc(text)])).toEqual([`${RESEARCH}: codes lists S12, but the file has no section for S12 (a level-2 or level-3 heading that starts with it)`]);
+    // Listing S12 ends the other direction; its row then links a section the file lacks.
+    const s12 = all(edit(research, ['codes: [S01, S02, S03]', 'codes: [S01, S02, S03, S12]']));
+    expect(s12).toContain('1: codes lists S12, but the body has no code section S12');
+    expect(s12.filter(m => S12.test(m))).toEqual([]);
     // A level-4 heading is no code section, nor is a heading whose first word only begins with the code.
     const deeper = edit(research, ['### S02 显示接口与驱动路径', '#### S02 显示接口与驱动路径'], ['### S03 分辨率', '### S03x 分辨率']);
-    expect(unmatched([doc(deeper)])).toEqual(['S02', 'S03'].map(c => `${RESEARCH}: codes lists ${c}, but the file has no section for ${c} (a level-2 or level-3 heading that starts with it)`));
-  });
-
-  it('reports an entry that links the file with a code that codes does not list (the other direction)', () => {
-    // Once per code, whichever anchor the entry links; an entry whose code is listed is not reported.
-    expect(all([doc(research)])).toEqual([S12]);
-    const s02 = entries(edit(catalogue, ['s-display.md#s02-显示接口与驱动路径)', 's-display.md#s02-别的)']));
-    const without = edit(research, ['codes: [S01, S02, S03]', 'codes: [S01, S03]'], ['### S02 显示接口与驱动路径', '### S04 显示接口与驱动路径']);
-    expect(all([doc(without)], s02).filter(m => !m.includes(': codes lists '))).toEqual([
-      `${RESEARCH}: the code table links S02 to this file (scope:kyto:S02 → ${RESEARCH}#s02-别的), but codes does not list it`, S12]);
-    // Listing S12 removes the warning of this direction and gives one of the other (the file has no section for it).
-    expect(all([doc(edit(research, ['codes: [S01, S02, S03]', 'codes: [S01, S02, S03, S12]']))])).toEqual([
-      `${RESEARCH}: codes lists S12, but the file has no section for S12 (a level-2 or level-3 heading that starts with it)`]);
-    // Entries of another project's catalogue are not this file's entries.
-    expect(all([doc(research)], [...entries(), ...parseKosmoScope('# kosmo 目标全集\n', 'plans/kosmo-target-scope.md', ctx).items])).toEqual([S12]);
+    expect(all(deeper).filter(m => m.includes('body has no'))).toEqual(['S02', 'S03'].map(c => `1: codes lists ${c}, but the body has no code section ${c}`));
   });
 
   it('checks a group only when the group table gives it a code table', () => {
-    const off = doc(edit(research, ['codes: [S01, S02, S03]', 'codes: [S01, S99]']));
-    expect(unmatched([off])).toHaveLength(1);
-    expect(researchCodes([off], entries(), undefined)).toEqual([]);
-    expect(researchCodes([off], entries(), groups.filter(g => g.project !== 'kyto'))).toEqual([]);
+    const off = edit(research, ['codes: [S01, S02, S03]', 'codes: [S01, S99]']);
+    expect(all(off).filter(m => m.includes('S99 is missing'))).toHaveLength(1);
     const noTable = groups.map(g => (g.project === 'kyto' ? { dir: g.dir, project: g.project } : g));
-    expect(researchCodes([off], entries(), noTable)).toEqual([]);
+    expect(all(off, catalogue, noTable).filter(m => m.includes('code table'))).toEqual([]);
   });
 });
 
-// D3 of koine/0.2/A00/T01, K6 and K7 (0.1's DD-113): docs/governance/metadata.md#代码 ("与代码表") holds
-// for the three groups with a code table, and scripts/check_metadata.py (check_codes) checks the krepi
-// and kosmo groups as it checks kyto's, in both directions. SYNTHETIC catalogues in the shapes the parsers read
-// (parseKrepiCodes: plans/krepi-target-codes.md; parseKosmoScope: plans/kosmo-target-scope.md).
-describe('krepi and kosmo target research codes against the code entries', () => {
-  const KREPI = 'docs/research/krepi-target/ko-objects.md';
-  const KOSMO = 'docs/research/kosmo-target/c-controls.md';
-  const groups: ResearchGroup[] = [
-    { dir: 'docs/research/krepi-target/', project: 'krepi', codeTable: { path: 'plans/krepi-target-codes.md', anchor: '代码目录' } },
-    { dir: 'docs/research/kosmo-target/', project: 'kosmo', codeTable: { path: 'plans/kosmo-target-scope.md', anchor: '代码目录' } },
-    { dir: 'docs/research/kyto-target/', project: 'kyto', codeTable: { path: SCOPE, anchor: '代码目录' } },
-    { dir: 'docs/research/cas-target/', project: 'kalyx' },
-  ];
-  const krepiCodes = parseKrepiCodes(['# krepi 目标全集：代码目录', '', '## 代码目录', '', '### KO 内核对象', '',
-    '| 代码 | 名称 | 所挂条目 | 验证等级 | 落点 |', '| --- | --- | --- | --- | --- |',
-    '| [KO01](../docs/research/krepi-target/ko-objects.md#ko01-对象接入) | 对象接入 | — | — | 0.2 |',
-    '| [KO02](../docs/research/krepi-target/ko-objects.md#ko02-线程对象) | 线程对象 | — | — | 0.2 |', ''].join('\n'),
-  'plans/krepi-target-codes.md', ctx).items.map(i => i.code);
-  const kosmoCodes = parseKosmoScope(['# kosmo 目标全集', '', '## 代码目录', '', '### C 控件', '',
-    '| 代码 | 名称 | 落点 |', '| --- | --- | --- |',
-    '| [C01](../docs/research/kosmo-target/c-controls.md#c01-基础控件集) | 基础控件集 | 0.1 |', ''].join('\n'),
-  'plans/kosmo-target-scope.md', ctx).items;
-  const items = [...krepiCodes, ...kosmoCodes, ...parseKytoScope(catalogue, SCOPE, ctx).items];
-  const research = (path: string, codes: string[], sections: string[]) => parseDoc(path,
-    `---\nkind: research\ndate: 2026-11-16\ncodes: [${codes.join(', ')}]\n---\n\n# 目标域\n\n## 子功能\n\n${sections.map(t => `### ${t}\n\n甲。\n`).join('\n')}`,
-    ctx, undefined, { researchGroups: groups }).doc;
-  const messages = (docs: Entity[]) => researchCodes(docs, items, groups).map(d => {
-    expect([d.level, d.code]).toEqual(['warning', 'research-code-unmatched']);
-    return d.message;
+// DD-149: a code of a code catalogue is what the code shapes of its project's row in the project key table match
+// (lib/vocab.ts codeShape), not a pattern of the extractor's own; a shape changed in the page alone is read.
+describe('code shapes from the project key table', () => {
+  const kosmo = ['# kosmo 目标全集', '', '## 代码目录', '', '### C 控件', '', '| 代码 | 名称 | 落点 |', '| --- | --- | --- |',
+    '| [C1](../docs/research/kosmo-target/c-controls.md#c1-基础控件集) | 基础控件集 | 0.1 |', ''].join('\n');
+  const codes = (spec?: TableSpec) => withTableSpec(spec ?? tableSpec(), () => parseKosmoScope(kosmo, 'plans/kosmo-target-scope.md', ctx));
+  it('reads a kosmo code by the shape the page gives it', () => {
+    // [A-Z]{1}[0-9]{2}: C1 is no code.
+    expect(codesOf(codes().items)).toEqual([]);
+    expect(codes().diagnostics.map(d => d.code)).toContain('scope-code');
+    const page = SPEC_PAGE_TEXT.replace('| `kosmo` | kosmo | `UD` | `U` | `F`、`P`、`V` | `[A-Z]{1}[0-9]{2}` |', '| `kosmo` | kosmo | `UD` | `U` | `F`、`P`、`V` | `[A-Z]{1}[0-9]{1,2}` |');
+    expect(page).not.toBe(SPEC_PAGE_TEXT);
+    expect(codesOf(codes(parseTableSpec(page, ctx).spec).items)).toEqual(['C1']);
   });
+});
 
-  it('accepts codes whose entries link their sections', () => {
-    expect(krepiCodes.map(i => i.id)).toEqual(['scope:krepi:KO01', 'scope:krepi:KO02']);
-    expect(messages([research(KREPI, ['KO01', 'KO02'], ['KO01 对象接入', 'KO02 线程对象'])])).toEqual([]);
-    expect(messages([research(KOSMO, ['C01'], ['C01 基础控件集'])])).toEqual([]);
-  });
-
-  it('K6: reports a krepi code that the code table does not list or links elsewhere', () => {
-    expect(messages([research(KREPI, ['KO01', 'KO02', 'KO03'], ['KO01 对象接入', 'KO02 线程对象', 'KO03 新对象'])])).toEqual([
-      `${KREPI}: codes lists KO03, but there is no code entry scope:krepi:KO03`]);
-    expect(messages([research(KREPI, ['KO01', 'KO02'], ['KO01 对象接入', 'KO02 线程'])])).toEqual([
-      `${KREPI}: codes lists KO02, but scope:krepi:KO02 links another anchor (${KREPI}#ko02-线程对象, the section is #ko02-线程)`]);
-  });
-
-  it('K7: reports a kosmo code that the code table does not list or links elsewhere', () => {
-    expect(messages([research(KOSMO, ['C01', 'C02'], ['C01 基础控件集', 'C02 布局'])])).toEqual([
-      `${KOSMO}: codes lists C02, but there is no code entry scope:kosmo:C02`]);
-    const moved = 'docs/research/kosmo-target/c-other.md';
-    expect(messages([research(moved, ['C01'], ['C01 基础控件集'])])).toEqual([
-      `${moved}: codes lists C01, but scope:kosmo:C01 links another file (${KOSMO}#c01-基础控件集)`]);
-  });
-
-  it('reports a krepi or kosmo entry that links the file with a code that codes does not list', () => {
-    expect(messages([research(KREPI, ['KO01'], ['KO01 对象接入'])])).toEqual([
-      `${KREPI}: the code table links KO02 to this file (scope:krepi:KO02 → ${KREPI}#ko02-线程对象), but codes does not list it`]);
-    expect(messages([research(KOSMO, ['C02'], ['C02 布局'])])).toEqual([
-      `${KOSMO}: codes lists C02, but there is no code entry scope:kosmo:C02`,
-      `${KOSMO}: the code table links C01 to this file (scope:kosmo:C01 → ${KOSMO}#c01-基础控件集), but codes does not list it`]);
-  });
-
-  it('leaves the CAS group, which has no code table, to the body', () => {
-    expect(messages([research('docs/research/cas-target/j-optimization.md', ['J1'], ['J9 别的'])])).toEqual([]);
+// DD-158: the krepi code catalogue is read whether or not plans/krepi-target-scope.md is there.
+describe('the krepi code catalogue without the scope page', () => {
+  it('reads the codes and still reports the missing page', () => {
+    const codes = ['# krepi 目标全集：代码目录', '', '## 代码目录', '', '### KO 内核对象', '', '| 代码 | 名称 | 所挂条目 | 验证等级 | 落点 |', '| --- | --- | --- | --- | --- |',
+      '| [KO01](../docs/research/krepi-target/ko-objects.md#ko01-对象接入) | 对象接入 | — | — | 0.2 |', ''].join('\n');
+    const part = parsePlans({ 'plans/krepi-target-codes.md': codes }, ctx);
+    expect(part.entities.filter(e => e.kind === 'scope-item' && e.project === 'krepi').map(e => e.id)).toEqual(['scope:krepi:KO01']);
+    expect(part.diagnostics.filter(d => d.code === 'plan-missing').map(d => d.message)).toContain('plans/krepi-target-scope.md is missing');
   });
 });

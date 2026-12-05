@@ -1,6 +1,7 @@
 // Setup of every test file (vitest.config.ts setupFiles): the table spec, the metadata rules and the
 // identifier keys that parsers see outside an extractor run, read from tests/fixtures/lib/metadata.md
-// (koine's docs/governance/metadata.md beside this atlas/). A run (extractor/main.ts buildBundle)
+// (koine's docs/governance/metadata.md as koine@5de7af56 has it, koine/0.3/A01/T00 batch 1, before the
+// ## 台账 section and T55–T60 of koine#886; scripts/fixtures/parsers/tree holds the same page). A run (extractor/main.ts buildBundle)
 // reads its own from the repository it reads, and restores these after.
 
 import { readFileSync } from 'node:fs';

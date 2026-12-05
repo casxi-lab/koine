@@ -186,7 +186,7 @@ export function joinStagePlan(text: string, path: string, pages: readonly Milest
  * (milestonePages): the plan is then read joined with them (joinStagePlan), and the source of
  * each entity and diagnostic is the page its line comes from.
  */
-export function parseStagePlan(text: string, path: string, ctx: ParseCtx, pages: readonly MilestonePage[] = []): StagePlan | undefined {
+export function parseStagePlan(text: string, path: string, ctx: ParseCtx, pages: readonly MilestonePage[] = [], closed = false): StagePlan | undefined {
   const live = STAGE_FILE.exec(path);
   const fm = live ?? ARCHIVED_STAGE_FILE.exec(path);
   if (!fm) return undefined;
@@ -199,12 +199,12 @@ export function parseStagePlan(text: string, path: string, ctx: ParseCtx, pages:
       const b = where(endLine);
       return ctx.src(a.path, a.line, b && b.path === a.path ? b.line : undefined, anchor);
     };
-    const out = parseStage(parseMd(joined.text), path, fm[1] as ProjectId, fm[2], { ...ctx, src }, line => where(line)?.path ?? path);
+    const out = parseStage(parseMd(joined.text), path, fm[1] as ProjectId, fm[2], { ...ctx, src }, line => where(line)?.path ?? path, closed);
     out.diagnostics.push(...joined.diagnostics);
     return out;
   }
   const doc = parseMd(text);
-  const out = parseStage(doc, path, fm[1] as ProjectId, fm[2], ctx);
+  const out = parseStage(doc, path, fm[1] as ProjectId, fm[2], ctx, undefined, closed);
   if (live) return out;
   out.archived = archiveFacts(doc, path, out.project, out.stage);
   out.diagnostics = summarizeArchived(out.diagnostics);
@@ -245,7 +245,7 @@ function archiveFacts(doc: MdDoc, path: string, project: string, stage: string):
 }
 
 /** `pathAt` names the page a line of a joined plan comes from, for the messages (the path otherwise). */
-function parseStage(doc: MdDoc, path: string, project: ProjectId, stage: string, ctx: ParseCtx, pathAt?: (line?: number) => string): StagePlan {
+function parseStage(doc: MdDoc, path: string, project: ProjectId, stage: string, ctx: ParseCtx, pathAt?: (line?: number) => string, closed = false): StagePlan {
   const version = `${project}@${stage}`;
   const out: StagePlan = {
     project, stage, version, path, title: doc.title,
@@ -257,8 +257,9 @@ function parseStage(doc: MdDoc, path: string, project: ProjectId, stage: string,
     const w = parseWorkId(id);
     return w !== undefined && w.project === project && w.stage === stage;
   };
-  // A frozen plan (plans/archive/, by its original path) is read with the old headers of lib/legacy.ts too.
-  const legacy = ARCHIVED_STAGE_FILE.test(path);
+  // A frozen plan (plans/archive/, by its original path) and the plan of a closed stage (`closed`: a version
+  // before the project's current one, parsePlans) are read with the old headers of lib/legacy.ts too.
+  const legacy = closed || ARCHIVED_STAGE_FILE.test(path);
   const names = (type: string) => tableSpec()?.names(type).join(' | ') ?? type;
 
   // ---- milestone tables (definitions) ----
