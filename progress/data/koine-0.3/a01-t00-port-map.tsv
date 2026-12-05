@@ -27,7 +27,7 @@ no	name	kind	batch	diagnostic	level	vitest	difference
 26	Document.criterion_ref	function	2	front-matter-value	error	tests/records/front-matter.test.ts	-
 27	Document.artifact_ref	function	3	front-matter-value	error	tests/records/front-matter.test.ts	DD-194
 28	Document.document_ref	function	3	front-matter-value	error	tests/records/front-matter.test.ts	DD-194
-29	Document.successor_ref	function	2	doc-front-matter-value	error	tests/records/docs-front-matter.test.ts	-
+29	Document.successor_ref	function	2	doc-front-matter-value	error	tests/records/docs-front-matter.test.ts	发现编号照项目键表（含 ED、DS；Python 不认）
 30	Document.context_ref	function	3	record-context	error	tests/records/front-matter.test.ts	三处路径核对对已合并的记录按加入它的提交判断（0.3 的 DD-194，计划变更 OD-D225）；DD-194
 31	Document.pattern_ref	function	2	front-matter-value	error	tests/records/front-matter.test.ts	-
 32	Document.enum_ref	function	2	front-matter-value	error	tests/records/front-matter.test.ts	-
@@ -40,7 +40,7 @@ no	name	kind	batch	diagnostic	level	vitest	difference
 39	Document.check_reopened	function	2	record-criteria-reopened	error	tests/records/front-matter.test.ts	-
 40	Document.check_relations	function	3	adr-later-change	error	tests/adrs/adrs.test.ts	要加注记的关系由 relations 反推，抽取器不再从注记补出关系（D4，推断清单第 21 项中注记一部分）；relations 的键与种类
 41	check_value	function	2	front-matter-value;doc-front-matter-value	error	tests/records/front-matter.test.ts	各种类可用的键照 T22–T25（recordSchemas 等）；context、artifacts、basis、relations 四个分支与 context 的项数留在 Python（批 3）
-42	concrete_values	function	2	template-front-matter	error	tests/records/front-matter.test.ts	日期照解析层的 dates 认（D3）
+42	concrete_values	function	2	template-front-matter	error	tests/records/front-matter.test.ts	日期照解析层的 dates 认（D3）；模板值中 ED-、DS- 编号也算具体编号（项目键表；Python 不认）
 43	parse	function	3	front-matter-invalid	error	tests/records/front-matter.test.ts	按 YAML 1.2 读（D3）：不加引号的日期照解析层的 dates 认，判定同 1.1；抽取器现为 warning（record-front-matter-invalid），移植后为 error；PyYAML（1.1）；D3
 44	parse.mapping	function	3	front-matter-invalid	error	tests/records/front-matter.test.ts	按 YAML 1.2 读（D3）：不加引号的日期照解析层的 dates 认，判定同 1.1；抽取器现为 warning（record-front-matter-invalid），移植后为 error；重复的键
 45	original_path	function	2	-	-	-	不移植：抽取器已有 lib/archive.ts originalPath；仍为批 3 的判定所用

@@ -113,6 +113,12 @@ describe('the four kinds', () => {
     }
   });
 
+  it('successor takes the finding prefixes of the project key table, ED and DS too', () => {
+    // A difference from scripts/check_metadata.py, which knew KD, CD, UD, MD and DD only (port map row 29).
+    accepted({ 'docs/architecture/a.md': page('kind: architecture\nprojects: [krepi]\nlifecycle: legacy\nsuccessor: [DS-12, ED-05, KD-12]\n') });
+    rejected({ 'docs/architecture/a.md': page('kind: architecture\nprojects: [krepi]\nlifecycle: legacy\nsuccessor: [XD-12]\n') }, "'XD-12' is neither a document");
+  });
+
   it('successor forms', () => {
     accepted({
       'archive/docs/proposals/moved.md': '---\nkind: proposal\nstatus: superseded\ndecided_by: [ADR-0001]\n---\n\n# 甲\n',
