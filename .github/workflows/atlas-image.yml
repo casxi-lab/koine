@@ -2,15 +2,15 @@ name: Test, build and publish the server image
 
 # The atlas site lives in atlas/ of casxi-lab/koine (casxi-build ADR-0054). Publication needs the
 # repository variables of the homelab-build casxi-atlas Step 3 bootstrap (GAR repository, keyless
-# publisher bound to main and this workflow); pull requests only test and build. Runs only when atlas/
-# or this file changes.
+# publisher bound to main and this workflow); pull requests only test and build. Runs only when atlas/,
+# this file or docs/governance/metadata.md changes (the image carries the ledger spec built from it).
 
 on:
   pull_request:
-    paths: ['atlas/**', '.github/workflows/atlas-image.yml']
+    paths: ['atlas/**', '.github/workflows/atlas-image.yml', 'docs/governance/metadata.md']
   push:
     branches: [main]
-    paths: ['atlas/**', '.github/workflows/atlas-image.yml']
+    paths: ['atlas/**', '.github/workflows/atlas-image.yml', 'docs/governance/metadata.md']
   workflow_dispatch:
 
 permissions:
@@ -62,6 +62,8 @@ jobs:
       - name: Smoke-test the server on the built site
         working-directory: atlas/deploy
         run: python3 smoke-container.py --local --site ../dist
+      - name: Write the ledger spec of this commit into the image
+        run: npm run -s ledger:spec -- --out deploy/atlas_server/ledger_spec.json
       - uses: docker/setup-buildx-action@37fe631027851001ddb9b187196cc803df7f5f0e # v4.3.0
       # Publication runs on main only once the Step 3 bootstrap has set every repository variable;
       # until then main builds and smoke-tests the image like a pull request and says why it stops.

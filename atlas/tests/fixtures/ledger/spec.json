@@ -1,0 +1,1293 @@
+{
+  "version": 1,
+  "limits": {
+    "eventBytes": 16384,
+    "batchEvents": 100,
+    "noteChars": 300,
+    "depth": 32
+  },
+  "chainKeys": [
+    "seq",
+    "prev",
+    "hash"
+  ],
+  "zeroHash": "0000000000000000000000000000000000000000000000000000000000000000",
+  "findingKind": "^finding\\.[a-z][a-z.-]*$",
+  "mainEvents": [
+    {
+      "type": "cutover"
+    },
+    {
+      "type": "rollback"
+    },
+    {
+      "type": "genesis",
+      "fact": "id.floor"
+    }
+  ],
+  "shapes": {
+    "eventId": "^[A-Za-z0-9][A-Za-z0-9._:-]{7,127}$",
+    "sig": "^[A-Za-z0-9+/]{85}[AQgw]==$",
+    "sha256": "^[0-9a-f]{64}$",
+    "commit": "^[0-9a-f]{40}$",
+    "criterion": "^D[1-9][0-9]*$",
+    "recordPath": "^progress/history/[a-z][a-z0-9-]*/[^/]+\\.md$",
+    "stage": "^[0-9]+\\.[0-9]+$",
+    "location": "^[a-z][a-z0-9-]*@[0-9a-f]{7,40}:[^:\\x00-\\x20\\x7f\\x85\\xa0\\u1680\\u2000-\\u200a\\u2028\\u2029\\u202f\\u205f\\u3000\\ufeff]+:[0-9]+(?:[-–][0-9]+)?$",
+    "fact": "^(?!id\\.floor$)[a-z][a-z0-9._-]*$",
+    "project": "^(?:build|krepi|kalyx|kosmo|kyto|kamp|krino|kyklo|kyma|ktema|koine|system|cas)$",
+    "task": "^(?:krepi/[0-9]+\\.[0-9]+/[FPV][0-9]{2}|kalyx/[0-9]+\\.[0-9]+/[FPV][0-9]{2}|kosmo/[0-9]+\\.[0-9]+/[FPV][0-9]{2}|kyto/[0-9]+\\.[0-9]+/[EMH][0-9]{2}|koine/[0-9]+\\.[0-9]+/[GCAX][0-9]{2})/T[0-9]{2}$",
+    "criterionRef": "^(?:krepi/[0-9]+\\.[0-9]+/[FPV][0-9]{2}|kalyx/[0-9]+\\.[0-9]+/[FPV][0-9]{2}|kosmo/[0-9]+\\.[0-9]+/[FPV][0-9]{2}|kyto/[0-9]+\\.[0-9]+/[EMH][0-9]{2}|koine/[0-9]+\\.[0-9]+/[GCAX][0-9]{2})/T[0-9]{2}#D[1-9][0-9]*$",
+    "finding": "^(?:KD|CD|UD|MD|ED|DD|DS)-[0-9]+$",
+    "decision": "^OD-(?:K|C|U|M|D)[0-9]+$",
+    "prefix": "^(?:CD|DD|DS|ED|KD|MD|OD-C|OD-D|OD-K|OD-M|OD-U|UD)$"
+  },
+  "envelope": {
+    "id": [
+      {
+        "t": "shape",
+        "shape": "eventId"
+      },
+      true
+    ],
+    "type": [
+      {
+        "t": "str"
+      },
+      true
+    ],
+    "project": [
+      {
+        "t": "shape",
+        "shape": "project"
+      },
+      true
+    ],
+    "subject": [
+      {
+        "t": "str"
+      },
+      true
+    ],
+    "expect": [
+      {
+        "t": "int",
+        "min": 0
+      },
+      true
+    ],
+    "mode": [
+      {
+        "t": "enum",
+        "of": [
+          "derived",
+          "shadow",
+          "ledger"
+        ]
+      },
+      true
+    ],
+    "source": [
+      {
+        "t": "enum",
+        "of": [
+          "session",
+          "importer",
+          "reconciler",
+          "exporter",
+          "transcribed"
+        ]
+      },
+      true
+    ],
+    "actor": [
+      {
+        "t": "obj",
+        "fields": {
+          "session": [
+            {
+              "t": "enum",
+              "of": [
+                "project",
+                "task"
+              ]
+            },
+            true
+          ],
+          "label": [
+            {
+              "t": "str"
+            },
+            true
+          ],
+          "role": [
+            {
+              "t": "enum",
+              "of": [
+                "proof"
+              ]
+            },
+            false
+          ]
+        }
+      },
+      true
+    ],
+    "at": [
+      {
+        "t": "datetime"
+      },
+      true
+    ],
+    "payload": [
+      {
+        "t": "anyobj"
+      },
+      true
+    ],
+    "note": [
+      {
+        "t": "str",
+        "max": 300
+      },
+      false
+    ],
+    "corrects": [
+      {
+        "t": "int",
+        "min": 1
+      },
+      false
+    ],
+    "sig": [
+      {
+        "t": "shape",
+        "shape": "sig"
+      },
+      true
+    ]
+  },
+  "kinds": {
+    "batch.open": {
+      "subject": [
+        "task"
+      ],
+      "payload": {
+        "t": "obj",
+        "fields": {
+          "batch": [
+            {
+              "t": "int",
+              "min": 1
+            },
+            true
+          ],
+          "criteria": [
+            {
+              "t": "list",
+              "of": {
+                "t": "shape",
+                "shape": "criterion"
+              },
+              "min": 0
+            },
+            true
+          ],
+          "agents": [
+            {
+              "t": "oneof",
+              "of": [
+                {
+                  "t": "obj",
+                  "fields": {
+                    "writers": [
+                      {
+                        "t": "int",
+                        "min": 0
+                      },
+                      true
+                    ],
+                    "reviewers": [
+                      {
+                        "t": "int",
+                        "min": 0
+                      },
+                      true
+                    ],
+                    "verifiers": [
+                      {
+                        "t": "int",
+                        "min": 0
+                      },
+                      true
+                    ]
+                  }
+                },
+                {
+                  "t": "obj",
+                  "fields": {
+                    "total": [
+                      {
+                        "t": "int",
+                        "min": 1
+                      },
+                      true
+                    ]
+                  }
+                }
+              ]
+            },
+            false
+          ]
+        }
+      }
+    },
+    "batch.phase": {
+      "subject": [
+        "task"
+      ],
+      "payload": {
+        "t": "obj",
+        "fields": {
+          "batch": [
+            {
+              "t": "int",
+              "min": 1
+            },
+            true
+          ],
+          "phase": [
+            {
+              "t": "enum",
+              "of": [
+                "opened",
+                "implementing",
+                "review",
+                "fixing",
+                "verifying",
+                "awaiting-owner",
+                "ready",
+                "recording"
+              ]
+            },
+            true
+          ],
+          "round": [
+            {
+              "t": "int",
+              "min": 1
+            },
+            false
+          ],
+          "edge": [
+            {
+              "t": "enum",
+              "of": [
+                "out",
+                "back"
+              ]
+            },
+            false
+          ]
+        }
+      }
+    },
+    "task.stop": {
+      "subject": [
+        "task"
+      ],
+      "payload": {
+        "t": "obj",
+        "fields": {
+          "rule": [
+            {
+              "t": "int",
+              "min": 1
+            },
+            true
+          ],
+          "record": [
+            {
+              "t": "str"
+            },
+            true
+          ],
+          "until": [
+            {
+              "t": "str"
+            },
+            true
+          ]
+        }
+      }
+    },
+    "task.resume": {
+      "subject": [
+        "task"
+      ],
+      "payload": {
+        "t": "obj",
+        "fields": {
+          "basis": [
+            {
+              "t": "str"
+            },
+            true
+          ]
+        }
+      }
+    },
+    "task.pause": {
+      "subject": [
+        "task"
+      ],
+      "payload": {
+        "t": "oneof",
+        "of": [
+          {
+            "t": "obj",
+            "fields": {
+              "decision": [
+                {
+                  "t": "shape",
+                  "shape": "decision"
+                },
+                true
+              ],
+              "record": [
+                {
+                  "t": "str"
+                },
+                true
+              ]
+            }
+          },
+          {
+            "t": "obj",
+            "fields": {
+              "file": [
+                {
+                  "t": "str"
+                },
+                true
+              ],
+              "sha256": [
+                {
+                  "t": "shape",
+                  "shape": "sha256"
+                },
+                true
+              ],
+              "record": [
+                {
+                  "t": "str"
+                },
+                true
+              ]
+            }
+          }
+        ]
+      }
+    },
+    "task.unpause": {
+      "subject": [
+        "task"
+      ],
+      "payload": {
+        "t": "oneof",
+        "of": [
+          {
+            "t": "obj",
+            "fields": {
+              "decision": [
+                {
+                  "t": "shape",
+                  "shape": "decision"
+                },
+                true
+              ],
+              "record": [
+                {
+                  "t": "str"
+                },
+                true
+              ]
+            }
+          },
+          {
+            "t": "obj",
+            "fields": {
+              "file": [
+                {
+                  "t": "str"
+                },
+                true
+              ],
+              "sha256": [
+                {
+                  "t": "shape",
+                  "shape": "sha256"
+                },
+                true
+              ],
+              "record": [
+                {
+                  "t": "str"
+                },
+                true
+              ]
+            }
+          }
+        ]
+      }
+    },
+    "wait.set": {
+      "subject": [
+        "task"
+      ],
+      "payload": {
+        "t": "obj",
+        "fields": {
+          "reason": [
+            {
+              "t": "enum",
+              "of": [
+                "owner-decision",
+                "after-decision",
+                "counterpart",
+                "not-run",
+                "prerequisite",
+                "merge",
+                "ci"
+              ]
+            },
+            true
+          ],
+          "criteria": [
+            {
+              "t": "list",
+              "of": {
+                "t": "shape",
+                "shape": "criterion"
+              },
+              "min": 0
+            },
+            true
+          ],
+          "on": [
+            {
+              "t": "str"
+            },
+            true
+          ],
+          "until": [
+            {
+              "t": "str"
+            },
+            true
+          ]
+        }
+      }
+    },
+    "wait.clear": {
+      "subject": [
+        "task"
+      ],
+      "payload": {
+        "t": "obj",
+        "fields": {
+          "reason": [
+            {
+              "t": "enum",
+              "of": [
+                "owner-decision",
+                "after-decision",
+                "counterpart",
+                "not-run",
+                "prerequisite",
+                "merge",
+                "ci"
+              ]
+            },
+            true
+          ],
+          "criteria": [
+            {
+              "t": "list",
+              "of": {
+                "t": "shape",
+                "shape": "criterion"
+              },
+              "min": 0
+            },
+            false
+          ],
+          "on": [
+            {
+              "t": "str"
+            },
+            false
+          ],
+          "until": [
+            {
+              "t": "str"
+            },
+            false
+          ]
+        }
+      }
+    },
+    "slots.set": {
+      "subject": [
+        "project"
+      ],
+      "payload": {
+        "t": "obj",
+        "fields": {
+          "slots": [
+            {
+              "t": "int",
+              "min": 1
+            },
+            true
+          ],
+          "decision": [
+            {
+              "t": "shape",
+              "shape": "decision"
+            },
+            true
+          ],
+          "date": [
+            {
+              "t": "date"
+            },
+            true
+          ]
+        }
+      }
+    },
+    "slot.assign": {
+      "subject": [
+        "task"
+      ],
+      "payload": {
+        "t": "obj",
+        "fields": {
+          "decision": [
+            {
+              "t": "shape",
+              "shape": "decision"
+            },
+            true
+          ]
+        }
+      }
+    },
+    "slot.release": {
+      "subject": [
+        "task"
+      ],
+      "payload": {
+        "t": "obj",
+        "fields": {
+          "decision": [
+            {
+              "t": "shape",
+              "shape": "decision"
+            },
+            true
+          ]
+        }
+      }
+    },
+    "decision.open": {
+      "subject": [
+        "decision"
+      ],
+      "payload": {
+        "t": "obj",
+        "fields": {
+          "question": [
+            {
+              "t": "str"
+            },
+            true
+          ],
+          "options": [
+            {
+              "t": "list",
+              "of": {
+                "t": "str"
+              },
+              "min": 1
+            },
+            true
+          ],
+          "tasks": [
+            {
+              "t": "list",
+              "of": {
+                "t": "shape",
+                "shape": "task"
+              },
+              "min": 0
+            },
+            true
+          ],
+          "criteria": [
+            {
+              "t": "list",
+              "of": {
+                "t": "shape",
+                "shape": "criterionRef"
+              },
+              "min": 0
+            },
+            true
+          ],
+          "asked_by": [
+            {
+              "t": "str"
+            },
+            true
+          ]
+        }
+      }
+    },
+    "decision.answer": {
+      "subject": [
+        "decision"
+      ],
+      "payload": {
+        "t": "obj",
+        "fields": {
+          "answer": [
+            {
+              "t": "str"
+            },
+            true
+          ],
+          "answered_by": [
+            {
+              "t": "str"
+            },
+            true
+          ],
+          "file": [
+            {
+              "t": "str"
+            },
+            true
+          ],
+          "sha256": [
+            {
+              "t": "shape",
+              "shape": "sha256"
+            },
+            true
+          ]
+        }
+      }
+    },
+    "id.lease": {
+      "subject": [
+        "prefix"
+      ],
+      "payload": {
+        "t": "obj",
+        "fields": {
+          "from": [
+            {
+              "t": "int",
+              "min": 1
+            },
+            true
+          ],
+          "to": [
+            {
+              "t": "int",
+              "min": 1
+            },
+            true
+          ]
+        }
+      }
+    },
+    "id.return": {
+      "subject": [
+        "prefix"
+      ],
+      "payload": {
+        "t": "obj",
+        "fields": {
+          "from": [
+            {
+              "t": "int",
+              "min": 1
+            },
+            true
+          ],
+          "to": [
+            {
+              "t": "int",
+              "min": 1
+            },
+            true
+          ]
+        }
+      }
+    },
+    "id.void": {
+      "subject": [
+        "prefix"
+      ],
+      "payload": {
+        "t": "obj",
+        "fields": {
+          "from": [
+            {
+              "t": "int",
+              "min": 1
+            },
+            true
+          ],
+          "to": [
+            {
+              "t": "int",
+              "min": 1
+            },
+            true
+          ]
+        }
+      }
+    },
+    "finding.*": {
+      "subject": [
+        "finding"
+      ],
+      "payload": {
+        "t": "anyobj"
+      }
+    },
+    "notice.send": {
+      "subject": [
+        "task",
+        "project"
+      ],
+      "payload": {
+        "t": "obj",
+        "fields": {
+          "to": [
+            {
+              "t": "list",
+              "of": {
+                "t": "shape",
+                "shape": "project"
+              },
+              "min": 1
+            },
+            true
+          ],
+          "about": [
+            {
+              "t": "str"
+            },
+            true
+          ],
+          "kind": [
+            {
+              "t": "enum",
+              "of": [
+                "shared-page",
+                "pre-merge",
+                "consult",
+                "cutover",
+                "prerequisite",
+                "criterion"
+              ]
+            },
+            true
+          ]
+        }
+      }
+    },
+    "notice.ack": {
+      "subject": [
+        "project"
+      ],
+      "payload": {
+        "t": "obj",
+        "fields": {
+          "notice": [
+            {
+              "t": "int",
+              "min": 1
+            },
+            true
+          ],
+          "from": [
+            {
+              "t": "shape",
+              "shape": "project"
+            },
+            true
+          ],
+          "summary": [
+            {
+              "t": "str"
+            },
+            true
+          ]
+        }
+      }
+    },
+    "cutover": {
+      "subject": [
+        "project"
+      ],
+      "payload": {
+        "t": "obj",
+        "fields": {
+          "stage": [
+            {
+              "t": "shape",
+              "shape": "stage"
+            },
+            true
+          ],
+          "commit": [
+            {
+              "t": "shape",
+              "shape": "commit"
+            },
+            true
+          ],
+          "deadline": [
+            {
+              "t": "date"
+            },
+            true
+          ]
+        }
+      }
+    },
+    "rollback": {
+      "subject": [
+        "project"
+      ],
+      "payload": {
+        "t": "obj",
+        "fields": {
+          "stage": [
+            {
+              "t": "shape",
+              "shape": "stage"
+            },
+            true
+          ],
+          "commit": [
+            {
+              "t": "shape",
+              "shape": "commit"
+            },
+            true
+          ]
+        }
+      }
+    },
+    "genesis": {
+      "subject": [
+        "project"
+      ],
+      "payload": {
+        "t": "oneof",
+        "of": [
+          {
+            "t": "obj",
+            "fields": {
+              "fact": [
+                {
+                  "t": "enum",
+                  "of": [
+                    "id.floor"
+                  ]
+                },
+                true
+              ],
+              "value": [
+                {
+                  "t": "obj",
+                  "fields": {
+                    "prefix": [
+                      {
+                        "t": "shape",
+                        "shape": "prefix"
+                      },
+                      true
+                    ],
+                    "max": [
+                      {
+                        "t": "int",
+                        "min": 0
+                      },
+                      true
+                    ]
+                  }
+                },
+                true
+              ],
+              "source": [
+                {
+                  "t": "shape",
+                  "shape": "location"
+                },
+                true
+              ]
+            }
+          },
+          {
+            "t": "obj",
+            "fields": {
+              "fact": [
+                {
+                  "t": "shape",
+                  "shape": "fact"
+                },
+                true
+              ],
+              "value": [
+                {
+                  "t": "anyobj"
+                },
+                true
+              ],
+              "source": [
+                {
+                  "t": "shape",
+                  "shape": "location"
+                },
+                true
+              ]
+            }
+          }
+        ]
+      }
+    },
+    "claim.propose": {
+      "subject": [
+        "task",
+        "finding"
+      ],
+      "payload": {
+        "t": "obj",
+        "fields": {
+          "claim": [
+            {
+              "t": "enum",
+              "of": [
+                "start",
+                "checked",
+                "unchecked",
+                "progress",
+                "close",
+                "finding",
+                "merged"
+              ]
+            },
+            true
+          ],
+          "record": [
+            {
+              "t": "shape",
+              "shape": "recordPath"
+            },
+            true
+          ],
+          "values": [
+            {
+              "t": "obj",
+              "open": true,
+              "fields": {
+                "criteria_checked": [
+                  {
+                    "t": "list",
+                    "of": {
+                      "t": "shape",
+                      "shape": "criterion"
+                    },
+                    "min": 0
+                  },
+                  false
+                ],
+                "criteria_progress": [
+                  {
+                    "t": "map",
+                    "key": "criterion",
+                    "of": {
+                      "t": "str"
+                    }
+                  },
+                  false
+                ],
+                "verdict": [
+                  {
+                    "t": "str"
+                  },
+                  false
+                ]
+              }
+            },
+            true
+          ]
+        }
+      }
+    },
+    "claim.confirm": {
+      "subject": [
+        "task",
+        "finding"
+      ],
+      "payload": {
+        "t": "obj",
+        "fields": {
+          "claim": [
+            {
+              "t": "enum",
+              "of": [
+                "start",
+                "checked",
+                "unchecked",
+                "progress",
+                "close",
+                "finding",
+                "merged"
+              ]
+            },
+            true
+          ],
+          "record": [
+            {
+              "t": "shape",
+              "shape": "recordPath"
+            },
+            true
+          ],
+          "values": [
+            {
+              "t": "obj",
+              "open": true,
+              "fields": {
+                "criteria_checked": [
+                  {
+                    "t": "list",
+                    "of": {
+                      "t": "shape",
+                      "shape": "criterion"
+                    },
+                    "min": 0
+                  },
+                  false
+                ],
+                "criteria_progress": [
+                  {
+                    "t": "map",
+                    "key": "criterion",
+                    "of": {
+                      "t": "str"
+                    }
+                  },
+                  false
+                ],
+                "verdict": [
+                  {
+                    "t": "str"
+                  },
+                  false
+                ]
+              }
+            },
+            true
+          ],
+          "commit": [
+            {
+              "t": "shape",
+              "shape": "commit"
+            },
+            true
+          ]
+        }
+      }
+    },
+    "claim.reject": {
+      "subject": [
+        "task",
+        "finding"
+      ],
+      "payload": {
+        "t": "obj",
+        "fields": {
+          "claim": [
+            {
+              "t": "enum",
+              "of": [
+                "start",
+                "checked",
+                "unchecked",
+                "progress",
+                "close",
+                "finding",
+                "merged"
+              ]
+            },
+            true
+          ],
+          "record": [
+            {
+              "t": "shape",
+              "shape": "recordPath"
+            },
+            true
+          ],
+          "values": [
+            {
+              "t": "obj",
+              "open": true,
+              "fields": {
+                "criteria_checked": [
+                  {
+                    "t": "list",
+                    "of": {
+                      "t": "shape",
+                      "shape": "criterion"
+                    },
+                    "min": 0
+                  },
+                  false
+                ],
+                "criteria_progress": [
+                  {
+                    "t": "map",
+                    "key": "criterion",
+                    "of": {
+                      "t": "str"
+                    }
+                  },
+                  false
+                ],
+                "verdict": [
+                  {
+                    "t": "str"
+                  },
+                  false
+                ]
+              }
+            },
+            true
+          ],
+          "reason": [
+            {
+              "t": "str"
+            },
+            true
+          ]
+        }
+      }
+    },
+    "record.merged": {
+      "subject": [
+        "recordPath"
+      ],
+      "payload": {
+        "t": "obj",
+        "fields": {
+          "commit": [
+            {
+              "t": "shape",
+              "shape": "commit"
+            },
+            true
+          ]
+        }
+      }
+    }
+  },
+  "modes": [
+    "derived",
+    "shadow",
+    "ledger"
+  ],
+  "phases": [
+    "opened",
+    "implementing",
+    "review",
+    "fixing",
+    "verifying",
+    "awaiting-owner",
+    "ready",
+    "recording"
+  ],
+  "waitReasons": {
+    "owner-decision": {
+      "written": true,
+      "blocked": false
+    },
+    "after-decision": {
+      "written": true,
+      "blocked": false
+    },
+    "counterpart": {
+      "written": true,
+      "blocked": false
+    },
+    "not-in-slot": {
+      "written": false,
+      "blocked": true
+    },
+    "owner-pause": {
+      "written": false,
+      "blocked": true
+    },
+    "stopped": {
+      "written": false,
+      "blocked": true
+    },
+    "not-run": {
+      "written": true,
+      "blocked": true
+    },
+    "prerequisite": {
+      "written": true,
+      "blocked": true
+    },
+    "merge": {
+      "written": true,
+      "blocked": false
+    },
+    "ci": {
+      "written": true,
+      "blocked": false
+    }
+  },
+  "prefixes": {
+    "KD": "krepi",
+    "OD-K": "krepi",
+    "CD": "kalyx",
+    "OD-C": "kalyx",
+    "UD": "kosmo",
+    "OD-U": "kosmo",
+    "MD": "kyto",
+    "OD-M": "kyto",
+    "ED": "kyma",
+    "DD": "koine",
+    "OD-D": "koine",
+    "DS": "system"
+  },
+  "work": {
+    "planned": "PLANNED",
+    "active": "IN PROGRESS",
+    "blocked": "BLOCKED",
+    "complete": "COMPLETE",
+    "verdict": "NOT RUN"
+  }
+}

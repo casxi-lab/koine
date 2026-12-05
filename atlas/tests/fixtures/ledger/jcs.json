@@ -1,0 +1,116 @@
+[
+  {
+    "name": "keys sorted by UTF-16 code unit",
+    "value": {
+      "9": 0,
+      "10": 0,
+      "b": 1,
+      "a": {
+        "d": [
+          3,
+          2,
+          1
+        ],
+        "c": null
+      },
+      "B": true,
+      "_": false
+    },
+    "jcs": "{\"10\":0,\"9\":0,\"B\":true,\"_\":false,\"a\":{\"c\":null,\"d\":[3,2,1]},\"b\":1}",
+    "sha256": "8636b9cd80b25d4165d996972ca59ed2b38c04ddb6d67df4c0ede37d181535c2"
+  },
+  {
+    "name": "non-ASCII keys of the BMP",
+    "value": {
+      "中": 1,
+      "é": 2,
+      "z": 3,
+      "Ā": 4
+    },
+    "jcs": "{\"z\":3,\"é\":2,\"Ā\":4,\"中\":1}",
+    "sha256": "5f772ef6f4a8f473712aafa31e9e70fe53b8b02aa936e8309acc0501561c2b94"
+  },
+  {
+    "name": "strings: controls, quotes, backslash, line separators, DEL",
+    "value": {
+      "s": "a\"b\\c\n\t\r\b\f\u0001\u001f  /"
+    },
+    "jcs": "{\"s\":\"a\\\"b\\\\c\\n\\t\\r\\b\\f\\u0001\\u001f  /\"}",
+    "sha256": "dc889c26c91839f5f521cb26b8742f81a386644ccc1f16af33ae62d27af1e9fd"
+  },
+  {
+    "name": "strings: CJK and a character above the BMP",
+    "value": {
+      "s": "台账 𝄞 ok"
+    },
+    "jcs": "{\"s\":\"台账 𝄞 ok\"}",
+    "sha256": "e1b71ab95b57389beaf6fceff46138637ed607fc7be4131ed36d0a6fe3599539"
+  },
+  {
+    "name": "integers at the limits",
+    "value": {
+      "max": 9007199254740991,
+      "min": -9007199254740991,
+      "zero": 0,
+      "neg": -7
+    },
+    "jcs": "{\"max\":9007199254740991,\"min\":-9007199254740991,\"neg\":-7,\"zero\":0}",
+    "sha256": "f83aa6c73be26828dc4f9431b95fb09e49ae3b274ff1e122e395c436e2ea59c9"
+  },
+  {
+    "name": "empty containers",
+    "value": {
+      "a": [],
+      "o": {},
+      "s": ""
+    },
+    "jcs": "{\"a\":[],\"o\":{},\"s\":\"\"}",
+    "sha256": "c127f9b3c6f4233b3976f8e2d54486ab15f9a46cfa50fc14ae6d0787d1ac2917"
+  },
+  {
+    "name": "nested lists",
+    "value": [
+      [
+        1,
+        [
+          2,
+          [
+            3,
+            {}
+          ]
+        ]
+      ],
+      "x"
+    ],
+    "jcs": "[[1,[2,[3,{}]]],\"x\"]",
+    "sha256": "733301b58d6d564de0b2dd20c5fd321d9f1a35a41ca882cc6f6bc6fb6c5cc0c5"
+  },
+  {
+    "name": "a fraction",
+    "value": {
+      "x": 1.5
+    },
+    "error": true
+  },
+  {
+    "name": "an integer beyond 2^53",
+    "value": {
+      "x": 9007199254740992
+    },
+    "error": true
+  },
+  {
+    "name": "a key above the BMP",
+    "value": {
+      "𝄞": 1
+    },
+    "error": true
+  },
+  {
+    "name": "a lone surrogate",
+    "value": {
+      "s": "a\ud800b"
+    },
+    "error": true
+  }
+]
