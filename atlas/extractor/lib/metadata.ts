@@ -140,6 +140,17 @@ export interface MetadataRules {
   reopenedKeys?: ReadonlySet<string>;
   /** The four document kinds (the kind row of the field tables). */
   fourKinds?: readonly string[];
+  /**
+   * The keys each kind requires, `kind` aside: a record kind's 必填的键 cell outside parentheses (the
+   * header's own keys, a "同 `x`" clause taking kind x's, a "加 …" clause adding, a clause with 恰有一个 or
+   * a condition (… 时) requiring none), the ADR and proposal keys whose 必填 is 是, and the fields of the
+   * four kinds whose 适用 names the whole kind and whose 必填 is 是.
+   */
+  requiredKeys?: ReadonlyMap<string, ReadonlySet<string>>;
+  /** The keys of a relation (the relations row of the ADR key table) and those of them it requires (not 可选的). */
+  relationKeys?: { all: ReadonlySet<string>; required: readonly string[] };
+  /** The relation types whose related ADR carries a note (被关系的 ADR 要加注记 is 是, T21). */
+  notedRelations?: ReadonlySet<string>;
 }
 
 const firstCells = (t: MdTable) => t.rows.map(r => (r.plain[0] ?? '').replace(/`/g, '').trim()).filter(x => x !== '');
@@ -187,14 +198,29 @@ export function parseMetadataRules(text: string, ctx: ParseCtx): { rules: Metada
   };
   // T19: 键, 必填, 值.
   const adrKeys = table('T19', 'ADR key');
+  const required = new Map<string, Set<string>>();
+  // The keys of a key table (T19, T20) whose 必填 cell is 是.
+  const requiredOf = (t: MdTable, id: string) => {
+    const c = spec?.index(id, 1, t.headers) ?? -1;
+    return new Set(t.rows.filter(r => c !== -1 && (r.plain[c] ?? '').trim() === '是').map(r => (r.cells[0] ?? '').replace(/`/g, '').trim()).filter(k => k !== 'kind'));
+  };
   if (adrKeys) {
     rules.adrKeys = new Set(firstCells(adrKeys));
     rules.adrStatus = enumerate([adrKeys], 'T19', 2, 'status', 'ADR key table', ADR_STATUS_MEMBERS);
+    required.set('adr', requiredOf(adrKeys, 'T19'));
+    const c = spec?.index('T19', 2, adrKeys.headers) ?? -1;
+    const row = adrKeys.rows.filter(r => (r.cells[0] ?? '').replace(/`/g, '').trim() === 'relations').at(-1);
+    const cell = row && c !== -1 ? row.cells[c] ?? '' : '';
+    const entry = cell.includes('：') ? cell.slice(cell.indexOf('：') + 1) : '';
+    const names = ticked(entry);
+    if (names.length > 0) rules.relationKeys = { all: new Set(names), required: names.filter(n => !entry.includes(`可选的 \`${n}\``)) };
+    else diagnostics.push(diag('warning', 'metadata-rules-unread', `${METADATA_PAGE}: the ADR key table gives no keys of relations; relations are not checked`, ctx.src(METADATA_PAGE, row?.line ?? adrKeys.line)));
   }
   // T20: 键, 必填, 值.
   const proposalKeys = table('T20', 'proposal key');
   if (proposalKeys) {
     rules.proposalKeys = new Set(firstCells(proposalKeys));
+    required.set('proposal', requiredOf(proposalKeys, 'T20'));
     const statusRow = proposalKeys.rows.filter(r => (r.cells[0] ?? '').replace(/`/g, '').trim() === 'status').at(-1);
     const c = spec?.index('T20', 2, proposalKeys.headers) ?? -1;
     const read = statusRow && c !== -1 ? enumeration(statusRow.cells[c] ?? '') : [];
@@ -202,7 +228,11 @@ export function parseMetadataRules(text: string, ctx: ParseCtx): { rules: Metada
     else diagnostics.push(diag('warning', 'metadata-rules-unread', `${METADATA_PAGE}: the proposal key table gives no values of status; front matter status of a proposal is not checked`, ctx.src(METADATA_PAGE, statusRow?.line ?? proposalKeys.line)));
   }
   const types = table('T21', 'ADR relation type');
-  if (types) rules.adrRelationTypes = new Set(firstCells(types));
+  if (types) {
+    rules.adrRelationTypes = new Set(firstCells(types));
+    const c = spec?.index('T21', 2, types.headers) ?? -1;
+    rules.notedRelations = new Set(types.rows.filter(r => c !== -1 && (r.plain[c] ?? '').trim() === '是').map(r => (r.cells[0] ?? '').replace(/`/g, '').trim()));
+  }
   const kinds = table('T22', 'record kind');
   if (kinds) rules.recordKinds = new Set(firstCells(kinds));
   const common = table('T23', 'common record key');
@@ -222,7 +252,10 @@ export function parseMetadataRules(text: string, ctx: ParseCtx): { rules: Metada
     if (braces) rules.reopenedKeys = new Set(braces[1].split(',').map(k => k.trim()).filter(k => k !== ''));
     else diagnostics.push(diag('warning', 'metadata-rules-unread', `${METADATA_PAGE}: the table of record keys by kind gives no keys of criteria_reopened; criteria_reopened is not checked`, ctx.src(METADATA_PAGE, reopenedRow?.line ?? some.line)));
   }
-  if (kinds && common && some) rules.recordSchemas = recordSchemas(kinds, common, some, spec);
+  if (kinds && common && some) {
+    rules.recordSchemas = recordSchemas(kinds, common, some, spec);
+    for (const [k, keys] of recordRequired(kinds, spec)) required.set(k, keys);
+  }
   // T25 (two tables): 键, 适用, 必填, 值.
   const fieldTables = tablesOf('T25');
   if (fieldTables.tables.length === 2) {
@@ -251,6 +284,19 @@ export function parseMetadataRules(text: string, ctx: ParseCtx): { rules: Metada
     const fourKinds = enumeration(kindCell);
     if (fourKinds.length > 0) rules.fourKinds = fourKinds;
     else diagnostics.push(diag('warning', 'metadata-rules-unread', `${METADATA_PAGE}: the field tables give no values of kind; the front matter of the four kinds is not checked`, ctx.src(METADATA_PAGE, fieldTables.line)));
+    // A field is required of a kind when its 适用 names the whole kind and its 必填 is 是.
+    const whole: Record<string, string[]> = { 四类: ['research', 'architecture', 'governance', 'product'], 研究: ['research'], 架构: ['architecture'], 治理: ['governance'], 产品: ['product'] };
+    for (const k of fourKinds) required.set(k, new Set());
+    for (const t of fieldTables.tables) {
+      const [scopeCol, reqCol] = [1, 2].map(i => spec!.index('T25', i, t.headers));
+      for (const row of t.rows) {
+        const key = (row.plain[0] ?? '').replace(/`/g, '').trim();
+        if (!key || key === 'kind' || reqCol === -1 || (row.plain[reqCol] ?? '').trim() !== '是') continue;
+        for (const term of (scopeCol === -1 ? '' : row.plain[scopeCol] ?? '').split(/[、与和，,]/).map(x => x.trim())) {
+          for (const k of whole[term] ?? []) required.get(k)?.add(key);
+        }
+      }
+    }
   } else if (spec?.type('T25')) {
     drift(`field (two ${fieldTables.where})`, fieldTables.line);
   }
@@ -271,6 +317,7 @@ export function parseMetadataRules(text: string, ctx: ParseCtx): { rules: Metada
     }
     rules.researchGroups = found;
   }
+  if (required.size > 0) rules.requiredKeys = required;
   // T27: the first columns of the repository key table and the project key table.
   if (spec && spec.repoKeys.length > 0) rules.repoKeys = spec.repoKeys.map(k => k.key);
   if (spec && spec.projectKeys.length > 0) rules.projectKeys = spec.projectKeys.map(k => k.key);
@@ -313,6 +360,32 @@ function recordSchemas(kinds: MdTable, common: MdTable, some: MdTable, spec: Tab
     }
     rowKeys.set(kind, own);
     out.set(kind, new Set(['kind', ...commonKeys, ...(byKind.get(kind) ?? []), ...own]));
+  }
+  return out;
+}
+
+/**
+ * The keys each record kind requires, `kind` aside, as scripts/check_metadata.py's read_rules read them:
+ * the keys the 必填的键 header names (`date`), and the clauses of the kind's cell outside parentheses.
+ */
+function recordRequired(kinds: MdTable, spec: TableSpec | undefined): Map<string, Set<string>> {
+  const col = spec?.index('T22', 2, kinds.headers) ?? -1;
+  const base = col === -1 ? [] : ticked(kinds.headersRaw[col] ?? '').filter(k => k !== 'kind');
+  const out = new Map<string, Set<string>>();
+  for (const row of kinds.rows) {
+    const kind = (row.cells[0] ?? '').replace(/`/g, '').trim();
+    if (!kind) continue;
+    const keys = new Set<string>(base);
+    const cell = (col === -1 ? '' : row.cells[col] ?? '').replace(/（[^）]*）/g, '');
+    for (const raw of cell.split('，')) {
+      const clause = raw.trim();
+      const names = ticked(clause);
+      if (clause.startsWith('同 ')) out.get(names[0] ?? '')?.forEach(k => keys.add(k));
+      else if (clause.startsWith('加 ')) names.forEach(k => keys.add(k));
+      else if (clause.includes('恰有一个') || clause.split('`')[0].includes('时')) continue;
+      else names.forEach(k => keys.add(k));
+    }
+    out.set(kind, keys);
   }
   return out;
 }

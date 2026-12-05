@@ -40,7 +40,7 @@ import { extractAdrs } from './sources/adrs.ts';
 import { extractComponents } from './sources/components.ts';
 import { extractContracts } from './sources/contracts.ts';
 import { extractDocs } from './sources/docs.ts';
-import { extractFrontMatter } from './sources/front-matter.ts';
+import { extractFrontMatter, recordSizeLines } from './sources/front-matter.ts';
 import { extractPlans } from './sources/plans.ts';
 import { extractRecords } from './sources/records.ts';
 import { extractStatus, pageMeta, parseStatusPage, type FindingX, type OwnerDecisionX, type StatusPart } from './sources/status.ts';
@@ -273,6 +273,11 @@ export async function sync(argv: readonly string[], env: NodeJS.ProcessEnv = pro
     console.log(`  total            ${kb(manifest.files.reduce((s, f) => s + f.bytes, 0))}`);
     console.log('\ndiagnostics:');
     for (const line of diagnosticSummary(out.core.diagnostics)) console.log(`  ${line}`);
+    const sizes = recordSizeLines(out.core.diagnostics);
+    if (sizes.length > 0) {
+      console.log('\nrecords over 8 KiB (TS-19; the rule\'s warning, info here):');
+      for (const line of sizes) console.log(`  ${line}`);
+    }
     const errors: Diagnostic[] = out.core.diagnostics.filter(d => d.level === 'error');
     for (const d of errors) console.error(`error: ${d.code}: ${d.message}${d.src ? ` (${d.src.path}${d.src.line ? `:${d.src.line}` : ''})` : ''}`);
     timings.push(['total', performance.now() - started]);

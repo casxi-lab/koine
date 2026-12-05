@@ -4,7 +4,7 @@
 //
 //   four-kinds  the front matter fields of the research, architecture, governance and product
 //               documents that can be filled in mechanically (kind, date, baseline, codes), read as
-//               koine's scripts/check_metadata.py reads them (docs/governance/metadata.md#研究架构治理与产品)
+//               koine's scripts/check_metadata.py read them (docs/governance/metadata.md#研究架构治理与产品)
 //   assignees   the 承接任务 cell of every row of the two findings tables of each current stage
 //               status page, from 建议归属 (docs/governance/metadata.md#计划与状态页的表); on a page
 //               that has the column, whether the cell as written matches it
@@ -87,10 +87,10 @@ export function parseCandidatesArgs(argv: readonly string[]): CandidatesOptions 
 }
 
 // ------------------------------------------------------------------------------------------------
-// Reading the documents as check-docs.py and check_metadata.py do
+// Reading the documents as check-docs.py does and check_metadata.py did (until koine/0.3/A01/T00 batch 3)
 
 /**
- * The lines of a document as check-docs.py hands them to check_metadata.py: the front matter (from
+ * The lines of a document as check-docs.py handed them to check_metadata.py: the front matter (from
  * a first line `---` to the next line `---`) and fenced code blocks become empty lines, so line n is
  * still element n - 1.
  */
@@ -139,7 +139,7 @@ export function headingAnchors(prose: readonly string[]): Map<number, string> {
   return out;
 }
 
-// The readings of docs/governance/metadata.md#页首的行与对应的字段 and #代码, as check_metadata.py writes them.
+// The readings of docs/governance/metadata.md#页首的行与对应的字段 and #代码, as check_metadata.py wrote them.
 /** The date line: the first non-empty line of the lead opens with a label ending in 日期, a full-width colon and a date. */
 const DATE_LINE = /^(?:- )?[^\s：]*日期：(\d{4}-\d{2}-\d{2})/u;
 /** A commit in the lead: `@` and 7–40 hexadecimal digits, in backticks or not; followed by `:` it quotes a file. */
@@ -357,7 +357,7 @@ async function documentRows(inp: Input, doc: Doc, docRules: DocumentRules | unde
     if (typeof table === 'string') problems.push(table);
     else {
       const page = group.codeTable.path;
-      // Each code once, with the anchor of its last section (as check_metadata.py compares them).
+      // Each code once, with the anchor of its last section (as check_metadata.py compared them).
       const anchorOf = new Map(sections.map(s => [s.code, s.anchor]));
       for (const [code, anchor] of anchorOf) {
         const entries = table.get(code) ?? [];

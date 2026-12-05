@@ -57,7 +57,7 @@ const FILES: Record<string, string> = {
   ]),
   'plans/krepi-0.2.md': stagePlan('0.2', [['krepi/0.2/F00/T00', '—']]),
   'progress/projects/krepi-0.2.md': statusPage('0.2', [['krepi/0.2/F00/T00', 'PLANNED', '—']]),
-  'docs/governance/g.md': '# G\n\nThe rules.\n', 'templates/task-start.md': '---\nkind: start\ncontext: []\n---\n\n# 开工记录\n',
+  'docs/governance/g.md': '# G\n\nThe rules.\n', 'templates/task-start.md': '---\nkind: start\ndate: "待填写"\ntask: "待填写"\nbaseline: ["待填写"]\ncontext: []\n---\n\n# 开工记录\n',
   'docs/other.md': '# Other\n',
 };
 /** The routine documents of a krepi 0.1 task at C. */

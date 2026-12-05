@@ -2,20 +2,21 @@
 
 The comparison (atlas/ci/compare.ts, the step "两个解析器的比较" of the job extractor in .github/workflows/check.yml)
 reads one koine commit twice: this module reads it with the parsers of check-docs.py, check_krepi_stages.py and
-check_metadata.py of the same commit, and atlas/ reads the extractor's bundle of it. Each comparison item is a set
-of tuples, and the two sides must give the same set for every item. The 16 items, their tuples and where each side
-takes them from are listed in atlas/README.md (Use, "Comparing the two parsers"); ITEMS keeps their order.
+heading_anchors.py of the same commit, and atlas/ reads the extractor's bundle of it. Each comparison item is a set
+of tuples, and the two sides must give the same set for every item. The 13 items, their tuples and where each side
+takes them from are listed in atlas/README.md (Use, "Comparing the two parsers"); ITEMS keeps their order. The three
+items of the front matter rules (metadata-kinds, metadata-keys, metadata-enums) went with check_metadata.py in
+koine/0.3/A01/T00 batch 3: the extractor alone reads those rules, and its tests on the checker's cases replace them.
 
-This module only reads: it imports the parsing functions of the three check modules and walks their loops without
-changing what they judge (validate_stages, finding_tables, validate_overview, heading_anchors, read_rules). The
+This module only reads: it imports the parsing functions of the check modules and walks their loops without
+changing what they judge (validate_stages, finding_tables, validate_overview, heading_anchors). The
 owner-decision tables have no reader in the checks; they are read here as docs/governance/metadata.md#计划与状态页的表
 writes them, the numbers only and without checks.
 
 Usage: python -I -B scripts/parser_facts.py <koine tree> [--out <file>]
 
 Writes {"items": {<item>: [<tuple>, ...]}} as JSON to the file or to stdout, each tuple a JSON array, in the order the
-tree is read; the comparison treats each item as a set. Exit 0 when the tree was read, 1 when it cannot be (no
-docs/governance/metadata.md, or a table of that page that read_rules cannot read), 2 on a usage error. Run with -I,
+tree is read; the comparison treats each item as a set. Exit 0 when the tree was read, 2 on a usage error. Run with -I,
 the module puts its own directory first on the import path, so that the check modules are those next to it.
 """
 from __future__ import annotations
@@ -29,22 +30,16 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 check_docs = __import__("check-docs")
 import check_krepi_stages as ks  # noqa: E402
-import check_metadata as cm  # noqa: E402
 from heading_anchors import heading_anchors  # noqa: E402
 
 ITEMS = ("stage-milestones", "stage-tasks", "deps", "queue", "cancelled", "work-milestones", "work-tasks",
-         "findings", "finding-assignees", "od-open", "od-decided", "overview", "metadata-kinds", "metadata-keys",
-         "metadata-enums", "anchors")
+         "findings", "finding-assignees", "od-open", "od-decided", "overview", "anchors")
 # The projects whose stage plans are compared (koine/0.2/A00/T01 start record, D1): the frozen CAS and kyma are not.
 PROJECTS = (ks.KREPI, ks.KALYX, ks.KOSMO, ks.KYTO, ks.KOINE)
 OD_SECTION = re.compile(r"(?m)^##[ \t]+待负责人决定[ \t]*$")
 OD_OPEN = ["编号", "待决定事项"]
 OD_DECIDED = ["编号", "决定日期"]
 OVERVIEW_ERROR = re.compile(r"progress/README\.md:(\d+): (.*)")
-
-
-class Unreadable(Exception):
-    """The tree cannot be read (the message says why)."""
 
 
 def overview_verdict(message: str) -> str | None:
@@ -165,42 +160,17 @@ def overview_facts(root: Path, docs: dict[Path, str], facts: dict[str, list]) ->
             facts["overview"].append([int(found[1]), verdict])
 
 
-def metadata_facts(meta: cm.Rules, facts: dict[str, list]) -> None:
-    """The kinds, keys and enumerated values check_metadata.py reads from docs/governance/metadata.md."""
-    facts["metadata-kinds"] = [["record-kind", kind] for kind in sorted(meta.record_kinds)]
-    keys = [["adr", key] for key in sorted(meta.schemas["adr"].allowed)]
-    keys += [["record", key] for key in sorted(set().union(*(meta.schemas[k].allowed for k in meta.record_kinds)))]
-    keys += [[kind, key] for kind in meta.four_kinds for key in sorted(meta.schemas[kind].allowed)]
-    facts["metadata-keys"] = keys
-    enums = [["relation-type", value] for value in meta.relation_types]
-    enums += [["repo-key", value] for value in meta.repos]
-    enums += [["research-group", f"{group}={project}:{page or '-'}"]
-              for group, (project, page, _) in meta.target_groups.items()]
-    enums += [["adr-status", value] for value in meta.adr_status]
-    enums += [["lifecycle", value] for value in meta.lifecycles]
-    enums += [["sample-event", value] for value in meta.sample_events]
-    enums += [["project-key", value] for value in meta.project_keys]
-    facts["metadata-enums"] = enums
-
-
 def facts(root: Path) -> dict[str, list]:
-    """The tuples of every comparison item for the koine tree at `root`; raises Unreadable."""
+    """The tuples of every comparison item for the koine tree at `root`."""
     root = root.resolve()
     files = check_docs.documents(root)
     texts = {path.resolve(): path.read_text() for path in files}
     errors: list[str] = []
     docs = {path.resolve(): check_docs.prose(texts[path.resolve()], path.relative_to(root), errors)
             for path in files}
-    guide = (root / cm.GUIDE).resolve()
-    if guide not in docs:
-        raise Unreadable(f"{cm.GUIDE} is missing")
-    meta, problems = cm.read_rules(docs[guide])
-    if meta is None or problems:
-        raise Unreadable("; ".join(problems) or f"{cm.GUIDE} cannot be read")
     out: dict[str, list] = {item: [] for item in ITEMS}
     stage_facts(root, docs, out)
     overview_facts(root, docs, out)
-    metadata_facts(meta, out)
     for path in sorted(docs):
         found = heading_anchors(docs[path])
         out["anchors"].append([path.relative_to(root).as_posix(), [found[number] for number in sorted(found)]])
@@ -212,12 +182,7 @@ def main(argv: list[str]) -> int:
     if len(argv) not in (1, 3) or (len(argv) == 3 and argv[1] != "--out") or not Path(argv[0]).is_dir():
         print(usage, file=sys.stderr)
         return 2
-    try:
-        result = facts(Path(argv[0]))
-    except Unreadable as e:
-        print(f"parser_facts: {argv[0]}: {e}", file=sys.stderr)
-        return 1
-    text = json.dumps({"items": result}, ensure_ascii=False) + "\n"
+    text = json.dumps({"items": facts(Path(argv[0]))}, ensure_ascii=False) + "\n"
     if len(argv) == 3:
         Path(argv[2]).write_text(text)
     else:
