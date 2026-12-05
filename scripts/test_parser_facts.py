@@ -5,10 +5,11 @@ appended (so that check-docs.py does not read them as documents of this reposito
 temporary directory. scripts/fixtures/parsers/expected.json holds the tuples both sides must give for it; atlas/'s test
 of the extractor's side (atlas/tests/ci/facts.test.ts) compares the extractor's bundle of the same tree with the same
 file (guardrail 8 of plans/koine.md). The tree has at least one tuple for every item, and one sample each of the known
-differences of the start record's D3 (K1-K8, R1, R2): see the notes in the sample pages. The three code items
-(code-table, research-codes, code-unmatched) were taken out with check_codes, which the extractor checks now
-(koine/0.3/A01/T00 batch 2, D5); the tree keeps their sample pages, which the other items read. The three items of the
-front matter rules (metadata-kinds, metadata-keys, metadata-enums) went with check_metadata.py in batch 3.
+differences of the start record's D3 (K1-K8, R1, R2): see the notes in the sample pages. The koine 0.1 sample stage
+queues eleven tasks, so that the queue item has positions of two digits (DD-160 of koine 0.2, koine/0.3/A01/T01 D2).
+The three code items (code-table, research-codes, code-unmatched) were taken out with check_codes, which the extractor
+checks now (koine/0.3/A01/T00 batch 2, D5); the tree keeps their sample pages, which the other items read. The three
+items of the front matter rules (metadata-kinds, metadata-keys, metadata-enums) went with check_metadata.py in batch 3.
 """
 from __future__ import annotations
 

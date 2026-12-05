@@ -1,0 +1,737 @@
+// The checks of the stage plans and status pages that koine/0.3/A01/T01 batch 1 moved from
+// scripts/check_krepi_stages.py (the reading of the plans, the dependency graph and the entries of guardrail 9;
+// progress/data/koine-0.3/a01-t01-port-map.tsv names each Python function and test and where it went). Every
+// judgment is an error, as the checker's were, with the checker's message; the codes are below.
+//
+// Five projects use the stage format, each checked on its own with its prefix and streams (PROJECTS): krepi,
+// kalyx and kosmo (F, P, V), kyto (E, M, H) and koine (G, C, A, X). For a project <p>, every stage plan
+// plans/<p>-<x.y>.md and its status page progress/projects/<p>-<x.y>.md are read; a stage split by milestone
+// (ADR-0066) adds the milestone pages <p>-<x.y>-<m>.md beside both, in the order of the milestone rows of the
+// index plan, whose rows count as the stage's (the sections stay on the index pages).
+//
+// The tables are read by the table spec (lib/spec.ts, docs/governance/metadata.md#表类型): on a plan page the
+// rows of the milestone, task and cancelled-task tables (T01, T02, T05) whose first cell starts with "<p>/" are
+// definitions, or cancellations within the `## 取消的任务` section of the index plan; on a status page the rows
+// of the status tables (T08, T09) are status rows; the queue is the first T04 table of `## 推进队列`
+// (plans-stage.ts queueTable, the one reading of DD-169); checkpoints are the rows of the T03 tables of
+// `## 版本检查点`. A table is of a type by its header wherever it stands on the page (the section of the spec's
+// summary table is the gate's, koine/0.3/A00/T02); the plan of a closed stage is read with the old headers of
+// lib/legacy.ts too. The checker read every table row that starts with an ID: rows of other tables are no
+// longer definitions or status rows (the port map lists it).
+//
+// - Pages (`stage-page-missing`, `stage-page-unpaired`, `stage-page-row`, `stage-page-undefined`): every stage
+//   has its status page; a milestone page comes in a pair, holds the task rows of its milestone and names a
+//   milestone the stage plan defines.
+// - IDs and definitions (`stage-id-invalid`, `stage-id-stage`, `stage-definition-duplicate`,
+//   `stage-definition-row`, `stage-parent-missing`): a row's ID is the project's and of the stage of its file,
+//   defined once, in a row of six cells (a task) or three (a milestone), and a task's milestone is defined.
+// - Cancellations (`stage-cancellation-row`, `stage-cancellation-duplicate`, `stage-cancelled-defined`,
+//   `stage-dep-cancelled`, `stage-status-cancelled`, `stage-queue-cancelled`, `stage-cancelled-named`,
+//   `stage-range-cancelled`): a row of four cells naming a task of the stage, once; the ID is not defined,
+//   depended on, given a status row, queued or named outside the cancelled-task tables (the stage plan's
+//   section and krepi's `### 作废编号` of the retired ID ledger), history and decisions.
+// - Dependencies (`stage-dep-undefined`, `stage-dep-later`, `stage-dep-foreign`, `stage-dep-performance`,
+//   `stage-dep-cycle`): defined, of the same or an earlier stage, no other project's ID in kyto's and koine's
+//   dependency cells, feature and verification work not waiting on performance work, no cycle.
+// - Status rows (`stage-status-row`, `stage-status-duplicate`, `stage-status-note`, `stage-status-unpassed`,
+//   `stage-status-undefined`, `stage-status-missing`, `stage-complete-dependency`): four cells with a work state
+//   and a result of the spec's words, one row per ID, a note of at most STATUS_NOTE_LIMIT characters (TS-19),
+//   COMPLETE with PASS or QUALIFIED (or FAILED in P work), an ID the plan defines, a row for every milestone,
+//   COMPLETE only when its dependencies (a milestone's: its tasks) are.
+// - The queue (`stage-queue-missing`, `stage-queue-position`, `stage-queue-foreign`, `stage-queue-duplicate`,
+//   `stage-queue-unqueued`, `stage-queue-order`, `stage-queue-dependency`; TS-17): positions from 1 without gaps,
+//   each task of the stage once, after the unfinished tasks it depends on (a milestone reference standing for
+//   its tasks).
+// - Checkpoints (`stage-checkpoint-tags`, `stage-checkpoint-row`, `stage-checkpoint-overlap`,
+//   `stage-checkpoint-positions`, `stage-checkpoint-missing`, `stage-checkpoint-order`,
+//   `stage-checkpoint-reserved`; ADR-0019): tags in order, rows of five cells, a partition of the stage's tasks
+//   closed under dependencies, the positions of each checkpoint's tasks, the reserved tasks of the `**SR：` rule
+//   in the last checkpoint.
+// - Guardrails 2 and 9 (`stage-handoffs`, `stage-depth`, `stage-depth-unstated`): a task receives at most
+//   HANDOFF_LIMIT cross-milestone handoffs (rows of other milestones whose 不含 cell names it); the chain of
+//   unfinished tasks is at most the limit the project's delivery plan states ("链深上限为 N"), DEPTH_LIMITS when
+//   the page is not there. The counts (stages, milestones, tasks, depth, handoffs, BLOCKED tasks and their
+//   downstream, cancelled tasks, checkpoints) are `StageCounts`.
+// - References in every document outside history and decisions (`stage-reference-undefined`,
+//   `stage-range-invalid`, `stage-range-undefined`): an ID of the project and the members of a range are defined;
+//   kyto's retired IDs (`stage-retired`) only in the history, decisions, archive, research and proposals
+//   directories (the current kyto proposals excepted) and the ID migration ledgers.
+//
+// `checkStages` is pure (the Markdown documents in, diagnostics and counts out); `extractStages` reads koine at the
+// commit of the run. The status rows and "下一步" of the current status pages, the findings registers and the
+// reserved tasks against "下一步" stay with the checker until batch 2 of koine/0.3/A01/T01, the progress overview
+// and the retired ledger until batch 3.
+
+import type { Diagnostic, Entity, ProjectId, Project, Version } from '../../shared/model.ts';
+import { parseMd, type MdDoc } from '../../parse/md.ts';
+import { diag, emptyPart, isMarkdownDocument, type ExtractCtx, type ParseCtx, type Part } from '../lib/context.ts';
+import { bindTable, historyRun } from '../lib/spec.ts';
+import { proseLines } from './front-matter.ts';
+import { queueTable } from './plans-stage.ts';
+
+/** A project in the stage format. */
+export interface StageProject {
+  name: ProjectId;
+  /** Its stream letters. */
+  streams: string;
+  /** The depth limit when its delivery plan plans/<p>.md is not read. */
+  depthLimit: number;
+  /** How messages name the depth guardrail of the delivery plan. */
+  depthRule: string;
+  /** Pages that keep cancelled IDs besides the stage plans: the path and the heading of the section. */
+  cancelledTables: readonly { path: string; heading: string; depth: number }[];
+  /** Whether a dependency cell names only this project's IDs (cross-project prerequisites in the criteria). */
+  ownDependenciesOnly: boolean;
+  /** Patterns of retired IDs (anchored) and why each is retired. */
+  retired: readonly { pattern: RegExp; reason: string }[];
+}
+
+const WORK = new Set(['PLANNED', 'IN PROGRESS', 'BLOCKED', 'COMPLETE']);
+const RESULT = new Set(['NOT RUN', 'PASS', 'FAILED', 'QUALIFIED']);
+/** Cells of a task row and a milestone row (task-scoping 任务行). */
+export const TASK_COLUMNS = 6;
+export const MILESTONE_COLUMNS = 3;
+export const CANCELLED_COLUMNS = 4;
+export const CHECKPOINT_COLUMNS = 5;
+/** TS-19: a status note links to history instead of narrating it. */
+export const STATUS_NOTE_LIMIT = 300;
+/** Guardrail 2. */
+export const HANDOFF_LIMIT = 3;
+/** The limit of guardrail 9 the delivery plan states. */
+const DEPTH_TEXT = /链深上限为\s*(\d+)/;
+const CHECKPOINT_TAG = /^v\d+\.\d+\.\d+(?:-dev\.\d+)?$/;
+const POSITIONS = /#(\d+)(?:–#(\d+))?/g;
+/** The rule that names a stage's reserved tasks (共用判据 SR). */
+const RESERVED_RULE = /^\*\*SR：.*$/;
+/** Directories and files where retired IDs are kept (history, decisions, archive, dated research and proposals). */
+const RETIRED_EXEMPT = new Set(['history', 'decisions', 'archive', 'research', 'proposals']);
+const RETIRED_LEDGER = 'id-migration';
+/** The current kyto proposals (plans/kyto.md): not exempt. */
+const RETIRED_CURRENT = 'kyto-';
+/** A word boundary of an ID: ASCII only, so that an ID next to Chinese text is read whole. */
+const B = '(?<![0-9A-Za-z_])';
+const E = '(?![0-9A-Za-z_])';
+
+/** The stream letters of each project (plans/<p>.md). */
+export const STREAMS: Readonly<Record<string, string>> = { krepi: 'FPV', kalyx: 'FPV', kosmo: 'FPV', kyto: 'EMH', koine: 'ACGX' };
+const LETTERS = [...new Set(Object.values(STREAMS).join(''))].sort().join('');
+/** An ID of any project, anchored: stage major, minor, stream, milestone number, task number. */
+const IDENT = new RegExp(`^[a-z]+/(\\d+)\\.(\\d+)/([${LETTERS}])(\\d{2})(?:/T(\\d{2}))?$`);
+/** An ID of any project in running text; group 1 is its prefix. */
+const ANY_REFERENCE = new RegExp(`${B}([a-z]+)/\\d+\\.\\d+/[${LETTERS}]\\d{2}(?:/T\\d{2})?${E}`, 'g');
+
+export const LEDGER = 'plans/krepi-id-migration.md';
+
+/** The projects and what each sets (the checker's Project; the limits are the values when each was founded). */
+export const PROJECTS: readonly StageProject[] = [
+  // krepi's cancelled IDs before the ledger retired stay in its 作废编号 table (ADR-0071).
+  { name: 'krepi', streams: STREAMS.krepi, depthLimit: 19, depthRule: 'guardrail 9', cancelledTables: [{ path: LEDGER, heading: '作废编号', depth: 3 }], ownDependenciesOnly: false, retired: [] },
+  { name: 'kalyx', streams: STREAMS.kalyx, depthLimit: 12, depthRule: 'the depth guardrail', cancelledTables: [], ownDependenciesOnly: false, retired: [] },
+  { name: 'kosmo', streams: STREAMS.kosmo, depthLimit: 12, depthRule: 'the depth guardrail', cancelledTables: [], ownDependenciesOnly: false, retired: [] },
+  // kyto writes cross-project prerequisites in the criteria; kyma's IDs and its own of other streams are void (ADR-0036).
+  {
+    name: 'kyto', streams: STREAMS.kyto, depthLimit: 4, depthRule: 'the depth guardrail', cancelledTables: [], ownDependenciesOnly: true, retired: [
+      { pattern: new RegExp(`${B}kyma/\\d+\\.\\d+/[A-Z]\\d{2}(?:/T\\d{2})?${E}`, 'g'),
+        reason: 'kyma IDs are void since kyma was merged into kyto (ADR-0036); new IDs: progress/history/kyto/2026-11-10-reinstantiation.md' },
+      { pattern: new RegExp(`${B}kyto/\\d+\\.\\d+/(?![${STREAMS.kyto}])[A-Z]\\d{2}(?:/T\\d{2})?${E}`, 'g'),
+        reason: 'kyto uses only the E, M and H streams (plans/kyto.md)' },
+    ],
+  },
+  { name: 'koine', streams: STREAMS.koine, depthLimit: 6, depthRule: 'the depth guardrail', cancelledTables: [], ownDependenciesOnly: true, retired: [] },
+];
+
+/** What the checks count for one project (the checker's <p>_stage… counts; written by batch 2, D3). */
+export interface StageCounts {
+  stages: number;
+  milestones: number;
+  tasks: number;
+  depth: number;
+  handoffs: number;
+  blocked: number;
+  cancelled: number;
+  checkpoints: number;
+  /** The unfinished tasks that wait on each BLOCKED task, directly or transitively. */
+  downstream: Record<string, number>;
+}
+
+export interface StagesInput {
+  /** The Markdown documents (isMarkdownDocument) by path, as written. */
+  files: ReadonlyMap<string, string>;
+  /** The plans of closed stages (read with the old headers too). */
+  closed?: ReadonlySet<string>;
+  /** The projects to check (all of PROJECTS by default). */
+  projects?: readonly ProjectId[];
+}
+
+export interface StagesResult {
+  diagnostics: Diagnostic[];
+  counts: Map<ProjectId, StageCounts>;
+}
+
+/** The regular expressions of one project. */
+interface Grammar {
+  ident: RegExp;
+  reference: () => RegExp;
+  range: () => RegExp;
+}
+
+function grammar(p: StageProject): Grammar {
+  const s = p.streams;
+  return {
+    ident: new RegExp(`^${p.name}/(\\d+)\\.(\\d+)/([${s}])(\\d{2})(?:/T(\\d{2}))?$`),
+    reference: () => new RegExp(`${B}${p.name}/\\d+\\.\\d+/[${s}]\\d{2}(?:/T\\d{2})?${E}`, 'g'),
+    // A range names its first member in full and its last by the last segment or in full with the same parent;
+    // either side may be in backticks.
+    range: () => new RegExp(`${B}(${p.name}/\\d+\\.\\d+/[${s}]\\d{2}(?:/T\\d{2})?)\`?–\`?((?:${p.name}/\\d+\\.\\d+/(?:[${s}]\\d{2}/)?)?[${s}T]\\d{2})${E}`, 'g'),
+  };
+}
+
+/** A cell as the checker read it: trimmed, backticks at either end removed. */
+const bare = (cell: string) => cell.trim().replace(/^`+|`+$/g, '');
+
+/** The members of the range start–end, or undefined when it is invalid. */
+export function rangeMembers(start: string, end: string): string[] | undefined {
+  const cut = start.lastIndexOf('/');
+  const prefix = start.slice(0, cut), first = start.slice(cut + 1);
+  let last = end;
+  if (end.includes('/')) {
+    const at = end.lastIndexOf('/');
+    if (end.slice(0, at) !== prefix) return undefined;
+    last = end.slice(at + 1);
+  }
+  const a = Number(first.slice(1)), b = Number(last.slice(1));
+  if (first[0] !== last[0] || a > b) return undefined;
+  const out: string[] = [];
+  for (let n = a; n <= b; n++) out.push(`${prefix}/${first[0]}${String(n).padStart(2, '0')}`);
+  return out;
+}
+
+/** IDs of the project named in `text`, the members of valid ranges included. */
+function references(text: string, g: Grammar): Set<string> {
+  const named = new Set([...text.matchAll(g.reference())].map(m => m[0]));
+  for (const m of text.matchAll(g.range())) for (const id of rangeMembers(m[1], m[2]) ?? []) named.add(id);
+  return named;
+}
+
+const stageOf = (id: string): [number, number] => {
+  const m = IDENT.exec(id)!;
+  return [Number(m[1]), Number(m[2])];
+};
+const stageLabel = (id: string) => stageOf(id).join('.');
+const laterStage = (a: string, b: string) => {
+  const [x, y] = [stageOf(a), stageOf(b)];
+  return x[0] > y[0] || (x[0] === y[0] && x[1] > y[1]);
+};
+const isTask = (id: string) => IDENT.exec(id)?.[5] !== undefined;
+const parentOf = (id: string) => id.slice(0, id.lastIndexOf('/'));
+const sorted = (xs: Iterable<string>) => [...xs].sort();
+
+/** The [first, last] lines of the section under a heading, up to the next heading of the same or a higher level. */
+function sectionSpan(lines: readonly string[], depth: number, title: string): [number, number] | undefined {
+  const at = lines.findIndex(l => new RegExp(`^#{${depth}}[ \\t]+${title}[ \\t]*$`).test(l));
+  if (at === -1) return undefined;
+  const stop = new RegExp(`^#{1,${depth}}(?:\\s|$)`);
+  for (let i = at + 1; i < lines.length; i++) if (stop.test(lines[i])) return [at + 1, i];
+  return [at + 1, lines.length];
+}
+
+/** The text without the lines of `span`. */
+function outside(lines: readonly string[], span: [number, number] | undefined): string {
+  return span ? [...lines.slice(0, span[0] - 1), ...lines.slice(span[1])].join('\n') : lines.join('\n');
+}
+
+/** A table row: its line and cells as the checker read them. */
+interface Row {
+  line: number;
+  cells: string[];
+}
+
+/** The rows of the tables of `types` on the page, in document order. */
+function typedRows(doc: MdDoc, types: readonly string[], legacy: boolean): Row[] {
+  return doc.tables().filter(t => bindTable(t, types, legacy)).flatMap(t => t.rows.map(r => ({ line: r.line, cells: r.cells.map(bare) })));
+}
+
+/** One page of a stage: the plan or the status page, the index (milestone undefined) or a milestone's. */
+interface StagePage {
+  kind: 'plan' | 'state';
+  milestone?: string;
+  path: string;
+}
+
+const MILESTONE_PAGE = /^([a-z]+-\d+\.\d+)-([a-z]\d{2})\.md$/;
+
+/**
+ * The pages of the stage whose plan is `plan`: the index plan and status page, then the milestone pages of the
+ * documents (milestone the last segment upper-cased), in the order of the milestone rows of the index plan and,
+ * after those, of the milestone.
+ */
+function stagePages(files: ReadonlyMap<string, string>, docs: ReadonlyMap<string, MdDoc>, plan: string, legacy: boolean): { plan: StagePage[]; state: StagePage[] } {
+  const name = plan.slice('plans/'.length);
+  const stem = name.replace(/\.md$/, '');
+  const dirs = { plan: 'plans', state: 'progress/projects' } as const;
+  const pages: { plan: Map<string, string>; state: Map<string, string> } = { plan: new Map(), state: new Map() };
+  for (const path of files.keys()) {
+    const cut = path.lastIndexOf('/');
+    const m = MILESTONE_PAGE.exec(path.slice(cut + 1));
+    if (!m || m[1] !== stem) continue;
+    for (const kind of ['plan', 'state'] as const) if (path.slice(0, cut) === dirs[kind]) pages[kind].set(m[2].toUpperCase(), path);
+  }
+  const index = docs.get(plan);
+  const order = index ? typedRows(index, ['T01', 'T02', 'T05'], legacy).map(r => r.cells[0]).filter(id => IDENT.test(id) && !isTask(id)).map(id => id.slice(id.lastIndexOf('/') + 1)) : [];
+  const place = (m: string) => (order.includes(m) ? order.indexOf(m) : order.length);
+  const byPlace = (a: string, b: string) => place(a) - place(b) || (a < b ? -1 : a > b ? 1 : 0);
+  return {
+    plan: [{ kind: 'plan', path: plan }, ...[...pages.plan.keys()].sort(byPlace).map(m => ({ kind: 'plan' as const, milestone: m, path: pages.plan.get(m)! }))],
+    state: [{ kind: 'state', path: `progress/projects/${name}` }, ...[...pages.state.keys()].sort(byPlace).map(m => ({ kind: 'state' as const, milestone: m, path: pages.state.get(m)! }))],
+  };
+}
+
+/**
+ * The pages of the stage whose plan is `plan` (plans/<p>-<x.y>.md) in `files`, as [milestone, path] (the index pages
+ * first, milestone undefined; the checker's stage_documents).
+ */
+export function stageDocuments(files: ReadonlyMap<string, string>, plan: string, legacy = false): { plan: [string | undefined, string][]; state: [string | undefined, string][] } {
+  const text = files.get(plan);
+  const pages = stagePages(files, new Map(text === undefined ? [] : [[plan, parseMd(text)]]), plan, legacy);
+  return { plan: pages.plan.map(x => [x.milestone, x.path]), state: pages.state.map(x => [x.milestone, x.path]) };
+}
+
+/** Where a judgment points: a path and maybe a line. */
+type At = { path: string; line?: number };
+
+/** Check the stage plans and status pages of one project; push its diagnostics, return its counts. */
+function checkProject(p: StageProject, input: StagesInput, docs: ReadonlyMap<string, MdDoc>, prose: ReadonlyMap<string, string[]>, ctx: ParseCtx, out: Diagnostic[]): StageCounts {
+  const g = grammar(p);
+  const name = p.name;
+  const report = (code: string, message: string, at?: At) => out.push(diag('error', code, message, at ? ctx.src(at.path, at.line) : undefined));
+  const definitions = new Map<string, string[]>();
+  const definedAt = new Map<string, At>();
+  const exclusions = new Map<string, Set<string>>();
+  const states = new Map<string, string>();
+  const stateAt = new Map<string, At>();
+  const queues = new Map<string, { path: string; entries: { line: number; place: string; id: string }[] }>();
+  const plans = new Map<string, string>();
+  const positions = new Map<string, Map<string, number>>();
+  const cancelled = new Map<string, string>();
+  const allowed = new Map<string, [number, number] | undefined>();
+  const pageMilestones: { id: string; path: string }[] = [];
+  const stages: string[] = [];
+  const stageFile = new RegExp(`^plans/${name}-(\\d+)\\.(\\d+)\\.md$`);
+
+  for (const plan of sorted([...input.files.keys()].filter(k => stageFile.test(k)))) {
+    const m = stageFile.exec(plan)!;
+    const stage: [number, number] = [Number(m[1]), Number(m[2])];
+    const label = `${m[1]}.${m[2]}`;
+    stages.push(label);
+    const legacy = input.closed?.has(plan) ?? false;
+    const pages = stagePages(input.files, docs, plan, legacy);
+    const split = { plan: new Set(pages.plan.flatMap(x => x.milestone ?? [])), state: new Set(pages.state.flatMap(x => x.milestone ?? [])) };
+    for (const [kind, other] of [['plan', 'state'], ['state', 'plan']] as const) {
+      for (const milestone of sorted([...split[kind]].filter(x => !split[other].has(x)))) {
+        const page = pages[kind].find(x => x.milestone === milestone)!.path;
+        report('stage-page-unpaired', `${page}: the milestone page of ${name}/${label}/${milestone} has no ${other} page beside the ${other === 'state' ? 'status page' : 'stage plan'} (ADR-0066)`, { path: page });
+      }
+    }
+    for (const x of [...pages.plan.slice(1), ...pages.state.slice(1)]) pageMilestones.push({ id: `${name}/${label}/${x.milestone}`, path: x.path });
+    for (const page of [...pages.plan, ...pages.state]) {
+      const doc = docs.get(page.path);
+      if (!doc) {
+        report('stage-page-missing', `missing ${name} stage ${page.kind}: ${page.path}`, { path: plan });
+        continue;
+      }
+      const index = page.milestone === undefined;
+      const span = page.kind === 'plan' && index ? sectionSpan(prose.get(page.path)!, 2, '取消的任务') : undefined;
+      if (page.kind === 'plan' && index) allowed.set(page.path, span);
+      const rows = page.kind === 'plan' ? typedRows(doc, ['T01', 'T02', 'T05'], legacy) : typedRows(doc, ['T08', 'T09'], legacy);
+      for (const { line, cells } of rows) {
+        if (cells.length === 0 || !cells[0].startsWith(`${name}/`)) continue;
+        const id = cells[0];
+        const at = { path: page.path, line };
+        if (!index) {
+          const w = g.ident.exec(id);
+          if (!w || w[5] === undefined || `${w[3]}${w[4]}` !== page.milestone) {
+            report('stage-page-row', `${page.path}:${line}: ${id} is not a task of ${name}/${label}/${page.milestone}; a milestone page holds the task rows of its milestone (ADR-0066)`, at);
+            continue;
+          }
+        }
+        if (span && span[0] <= line && line <= span[1]) {
+          const w = g.ident.exec(id);
+          if (!w || w[5] === undefined || Number(w[1]) !== stage[0] || Number(w[2]) !== stage[1] || cells.length !== CANCELLED_COLUMNS) {
+            report('stage-cancellation-row', `${page.path}:${line}: invalid ${name} stage cancellation row`, at);
+          } else if (cancelled.has(id)) {
+            report('stage-cancellation-duplicate', `${page.path}:${line}: duplicate ${name} stage cancellation ${id}`, at);
+          } else {
+            cancelled.set(id, `${page.path}:${line}`);
+          }
+          continue;
+        }
+        const w = g.ident.exec(id);
+        if (!w) {
+          report('stage-id-invalid', `${page.path}:${line}: invalid ${name} stage ID ${id}`, at);
+          continue;
+        }
+        if (Number(w[1]) !== stage[0] || Number(w[2]) !== stage[1]) {
+          report('stage-id-stage', `${page.path}:${line}: ${id} does not belong to stage ${label}`, at);
+          continue;
+        }
+        const task = w[5] !== undefined;
+        if (page.kind === 'plan') {
+          if (definitions.has(id)) report('stage-definition-duplicate', `${page.path}:${line}: duplicate ${name} stage definition ${id}`, at);
+          if (cells.length !== (task ? TASK_COLUMNS : MILESTONE_COLUMNS)) {
+            report('stage-definition-row', `${page.path}:${line}: invalid ${name} stage definition row`, at);
+            continue;
+          }
+          const deps = task ? [...cells[2].matchAll(g.reference())].map(x => x[0]) : [];
+          definitions.set(id, deps);
+          definedAt.set(id, at);
+          if (task && p.ownDependenciesOnly) {
+            const others = new Set([...cells[2].matchAll(ANY_REFERENCE)].filter(x => x[1] !== name && !retired(x[0], p)).map(x => x[0]));
+            for (const other of sorted(others)) {
+              report('stage-dep-foreign', `${page.path}:${line}: ${id} names ${other} in its dependency cell; cross-project prerequisites belong in the criteria`, at);
+            }
+          }
+          if (task) exclusions.set(id, references(cells[4], g));
+          if (p.streams.includes('P') && 'FV'.includes(w[3]) && deps.some(dep => IDENT.exec(dep)![3] === 'P')) {
+            report('stage-dep-performance', `${id}: ${w[3] === 'F' ? 'feature' : 'verification'} work depends on a performance task`, at);
+          }
+        } else {
+          if (states.has(id)) report('stage-status-duplicate', `${page.path}:${line}: duplicate ${name} stage state ${id}`, at);
+          if (cells.length !== 4 || !WORK.has(cells[1]) || !RESULT.has(cells[2])) {
+            report('stage-status-row', `${page.path}:${line}: invalid ${name} stage status row`, at);
+            continue;
+          }
+          states.set(id, cells[1]);
+          stateAt.set(id, at);
+          const length = [...cells[3]].length;
+          if (length > STATUS_NOTE_LIMIT) report('stage-status-note', `${page.path}:${line}: status note for ${id} has ${length} characters, limit ${STATUS_NOTE_LIMIT}`, at);
+          // A finished performance experiment may reject its candidate (FAILED in P work).
+          const rejected = w[3] === 'P' && cells[2] === 'FAILED';
+          if (cells[1] === 'COMPLETE' && cells[2] !== 'PASS' && cells[2] !== 'QUALIFIED' && !rejected) {
+            report('stage-status-unpassed', `${id}: COMPLETE without a scoped passing result`, at);
+          }
+        }
+      }
+      if (!index) continue;
+      if (page.kind === 'plan') {
+        plans.set(label, page.path);
+        const { section, table } = queueTable(doc, legacy);
+        if (!section) report('stage-queue-missing', `${page.path}: missing ${name} stage progress queue`, { path: page.path });
+        else {
+          const entries: { line: number; place: string; id: string }[] = [];
+          if (table) {
+            for (const row of table.t.rows) {
+              const place = table.b.col(0) === -1 ? undefined : row.cells[table.b.col(0)];
+              const id = table.b.col(1) === -1 ? undefined : row.cells[table.b.col(1)];
+              if (place === undefined || id === undefined || !/^\d+$/.test(bare(place))) continue;
+              entries.push({ line: row.line, place: bare(place), id: bare(id) });
+            }
+          }
+          queues.set(label, { path: page.path, entries });
+        }
+      }
+    }
+  }
+
+  for (const id of sorted([...cancelled.keys()].filter(x => definitions.has(x)))) {
+    report('stage-cancelled-defined', `${id}: cancelled ${name} stage ID is defined again (${cancelled.get(id)})`, definedAt.get(id));
+  }
+  const milestones = new Set([...definitions.keys()].filter(x => !isTask(x)));
+  for (const { id, path } of pageMilestones) {
+    if (!milestones.has(id)) report('stage-page-undefined', `${path}: milestone page of ${id}, which no milestone row of the stage plan defines (ADR-0066)`, { path });
+  }
+  const tasks = new Set([...definitions.keys()].filter(x => !milestones.has(x)));
+  for (const id of sorted(tasks)) {
+    const parent = parentOf(id);
+    if (!milestones.has(parent)) report('stage-parent-missing', `${id}: missing ${name} stage parent milestone`, definedAt.get(id));
+    else definitions.get(parent)!.push(id);
+  }
+  for (const [id, deps] of definitions) {
+    for (const dep of deps) {
+      if (cancelled.has(dep)) report('stage-dep-cancelled', `${id}: depends on cancelled ${name} stage ID ${dep}`, definedAt.get(id));
+      else if (!definitions.has(dep)) report('stage-dep-undefined', `${id}: undefined ${name} stage dependency ${dep}`, definedAt.get(id));
+      else if (laterStage(dep, id)) report('stage-dep-later', `${id}: depends on later stage ${dep}`, definedAt.get(id));
+    }
+  }
+  for (const id of sorted([...states.keys()].filter(x => !definitions.has(x)))) {
+    if (cancelled.has(id)) report('stage-status-cancelled', `${id}: cancelled ${name} stage ID has a status row`, stateAt.get(id));
+    else report('stage-status-undefined', `undefined ${name} stage state ID ${id}`, stateAt.get(id));
+  }
+  for (const id of sorted([...milestones].filter(x => !states.has(x)))) {
+    report('stage-status-missing', `${id}: ${name} stage milestone missing from current status`, definedAt.get(id));
+  }
+  for (const [id, state] of states) {
+    if (state !== 'COMPLETE') continue;
+    for (const dep of definitions.get(id) ?? []) {
+      if ((states.get(dep) ?? 'PLANNED') !== 'COMPLETE') report('stage-complete-dependency', `${id}: COMPLETE but ${name} stage dependency ${dep} is not COMPLETE`, stateAt.get(id));
+    }
+  }
+
+  // Cross-milestone handoffs a task receives, one per naming row (guardrail 2).
+  const received = new Map<string, Set<string>>([...tasks].map(t => [t, new Set<string>()]));
+  for (const [source, named] of exclusions) {
+    for (const target of named) if (received.has(target) && parentOf(target) !== parentOf(source)) received.get(target)!.add(source);
+  }
+  for (const target of sorted(received.keys())) {
+    const from = received.get(target)!;
+    if (from.size > HANDOFF_LIMIT) report('stage-handoffs', `${target}: receives ${from.size} cross-milestone handoffs, limit ${HANDOFF_LIMIT} (${sorted(from).join(', ')})`, definedAt.get(target));
+  }
+
+  // Cycles, in the order the plans define the IDs.
+  const visited = new Set<string>();
+  const active: string[] = [];
+  let cyclic = false;
+  const visit = (id: string): void => {
+    if (active.includes(id)) {
+      cyclic = true;
+      const cycle = [...active.slice(active.indexOf(id)), id];
+      report('stage-dep-cycle', `${name} stage dependency cycle: ${cycle.join(' -> ')}`, definedAt.get(id));
+      return;
+    }
+    if (visited.has(id)) return;
+    active.push(id);
+    for (const dep of definitions.get(id) ?? []) visit(dep);
+    active.pop();
+    visited.add(id);
+  };
+  for (const id of definitions.keys()) visit(id);
+
+  /** The tasks a reference stands for: a milestone means all of its tasks. */
+  const closure = (id: string): string[] => {
+    const defs = definitions.get(id);
+    if (!defs) return [];
+    return isTask(id) ? [id] : [...new Set(defs.filter(isTask))];
+  };
+
+  for (const [label, { path, entries }] of queues) {
+    const stageTasks = new Set([...tasks].filter(t => stageLabel(t) === label));
+    const position = new Map<string, number>();
+    positions.set(label, position);
+    entries.forEach(({ line, place, id }, i) => {
+      const expected = i + 1;
+      const at = { path, line };
+      if (Number(place) !== expected) report('stage-queue-position', `${path}:${line}: queue position ${place}, expected ${expected}`, at);
+      if (cancelled.has(id)) report('stage-queue-cancelled', `${path}:${line}: queue entry ${id} is cancelled`, at);
+      else if (!stageTasks.has(id)) report('stage-queue-foreign', `${path}:${line}: queue entry ${id} is not a stage ${label} task`, at);
+      else if (position.has(id)) report('stage-queue-duplicate', `${path}:${line}: duplicate queue entry ${id}`, at);
+      else position.set(id, expected);
+    });
+    for (const id of sorted([...stageTasks].filter(t => !position.has(t)))) report('stage-queue-unqueued', `${id}: missing from the stage ${label} progress queue`, definedAt.get(id));
+    for (const [id, place] of position) {
+      for (const dep of definitions.get(id)!) {
+        for (const needed of sorted(closure(dep))) {
+          if (states.get(needed) === 'COMPLETE' || !tasks.has(needed)) continue;
+          const at = position.get(needed);
+          if (at !== undefined) {
+            if (at > place) report('stage-queue-order', `${id}: queued before its dependency ${needed}`, definedAt.get(id));
+          } else if (stageLabel(needed) !== stageLabel(id)) {
+            report('stage-queue-dependency', `${id}: depends on ${needed}, which is neither COMPLETE nor queued`, definedAt.get(id));
+          }
+        }
+      }
+    }
+  }
+
+  // Version checkpoints (ADR-0019): a partition of the stage's tasks, closed under dependencies.
+  let checkpointCount = 0;
+  for (const [label, path] of plans) {
+    const doc = docs.get(path)!;
+    const section = doc.section('版本检查点', 2);
+    if (!section) continue;
+    const legacy = input.closed?.has(path) ?? false;
+    const found = doc.tables(section).filter(t => bindTable(t, 'T03', legacy))
+      .flatMap(t => t.rows.map(r => ({ line: r.line, cells: r.cells.map(bare) }))).filter(r => r.cells.length > 0 && CHECKPOINT_TAG.test(r.cells[0]));
+    checkpointCount += found.length;
+    const tags = [...found.slice(1).map((_, i) => `v${label}.0-dev.${i + 1}`), `v${label}.0`];
+    if (found.length > 0 && found.map(r => r.cells[0]).join('\n') !== tags.join('\n')) {
+      report('stage-checkpoint-tags', `${path}: version checkpoint tags are not ${tags.join(', ')} in this order`, { path, line: section.line });
+    }
+    const stageTasks = new Set([...tasks].filter(t => stageLabel(t) === label));
+    const owner = new Map<string, number>();
+    found.forEach(({ line, cells }, index) => {
+      const at = { path, line };
+      if (cells.length !== CHECKPOINT_COLUMNS) {
+        report('stage-checkpoint-row', `${path}:${line}: invalid version checkpoint row`, at);
+        return;
+      }
+      const members = new Set([...references(cells[2], g)].flatMap(closure).filter(t => stageTasks.has(t)));
+      for (const id of sorted([...members].filter(x => owner.has(x)))) {
+        report('stage-checkpoint-overlap', `${path}:${line}: ${id} belongs to checkpoints ${found[owner.get(id)!].cells[0]} and ${cells[0]}`, at);
+      }
+      for (const id of members) if (!owner.has(id)) owner.set(id, index);
+      const places = new Set<number | undefined>();
+      for (const x of cells[3].matchAll(POSITIONS)) for (let n = Number(x[1]); n <= Number(x[2] ?? x[1]); n++) places.add(n);
+      const queued = new Set([...members].map(id => positions.get(label)?.get(id)));
+      if (places.size !== queued.size || [...places].some(n => !queued.has(n))) {
+        report('stage-checkpoint-positions', `${path}:${line}: queue positions of checkpoint ${cells[0]} do not match its tasks`, at);
+      }
+    });
+    for (const id of sorted([...stageTasks].filter(t => !owner.has(t)))) report('stage-checkpoint-missing', `${id}: missing from the stage ${label} version checkpoints`, definedAt.get(id));
+    for (const id of sorted(owner.keys())) {
+      const index = owner.get(id)!;
+      for (const needed of sorted(new Set(definitions.get(id)!.flatMap(closure)))) {
+        if ((owner.get(needed) ?? -1) > index) {
+          report('stage-checkpoint-order', `${id}: checkpoint ${found[index].cells[0]} depends on ${needed} of the later checkpoint ${found[owner.get(needed)!].cells[0]}`, definedAt.get(id));
+        }
+      }
+    }
+    const rule = prose.get(path)!.find(l => RESERVED_RULE.test(l));
+    for (const id of sorted([...(rule ? references(rule, g) : [])].filter(x => owner.has(x)))) {
+      if (owner.get(id) !== found.length - 1) report('stage-checkpoint-reserved', `${id}: reserved task is not in the last version checkpoint`, definedAt.get(id));
+    }
+  }
+
+  // The depth counts unfinished tasks only, the task itself included (guardrail 9).
+  const depth = new Map<string, number>();
+  const chain = (id: string): number => {
+    if (!depth.has(id)) {
+      depth.set(id, 0);
+      let below = 0;
+      for (const dep of definitions.get(id)!) for (const needed of closure(dep)) below = Math.max(below, chain(needed));
+      depth.set(id, states.get(id) === 'COMPLETE' ? 0 : below + 1);
+    }
+    return depth.get(id)!;
+  };
+  let limit = p.depthLimit;
+  const overview = `plans/${name}.md`;
+  if (input.files.has(overview)) {
+    const stated = DEPTH_TEXT.exec(prose.get(overview)!.join('\n'));
+    if (stated) limit = Number(stated[1]);
+    else report('stage-depth-unstated', `${overview}: ${p.depthRule} does not state the dependency depth limit (链深上限为 N)`, { path: overview });
+  }
+  let longest = 0;
+  if (!cyclic) for (const t of tasks) longest = Math.max(longest, chain(t));
+  if (longest > limit) {
+    const first = (xs: readonly string[]) => xs.reduce((best, x) => (chain(x) > chain(best) ? x : best));
+    const critical = [first(sorted(tasks))];
+    for (;;) {
+      const below = definitions.get(critical.at(-1)!)!.flatMap(dep => sorted(closure(dep))).filter(x => (depth.get(x) ?? 0) > 0);
+      if (below.length === 0) break;
+      critical.push(first(below));
+    }
+    report('stage-depth', `${name} stage dependency depth ${longest} exceeds the limit ${limit}: ${[...critical].reverse().join(' -> ')}`, definedAt.get(critical[0]));
+  }
+
+  // The unfinished tasks that wait on each BLOCKED task, directly or transitively (guardrail 9).
+  const dependents = new Map<string, Set<string>>([...tasks].map(t => [t, new Set<string>()]));
+  for (const id of tasks) {
+    for (const dep of definitions.get(id)!) for (const needed of closure(dep)) if (needed !== id) dependents.get(needed)!.add(id);
+  }
+  const downstream: Record<string, number> = {};
+  for (const id of sorted([...tasks].filter(t => states.get(t) === 'BLOCKED'))) {
+    const waiting = new Set<string>();
+    const pending = [id];
+    while (pending.length > 0) {
+      for (const child of dependents.get(pending.pop()!)!) {
+        if (waiting.has(child)) continue;
+        waiting.add(child);
+        pending.push(child);
+      }
+    }
+    downstream[id] = [...waiting].filter(c => c !== id && states.get(c) !== 'COMPLETE').length;
+  }
+
+  // References in every document: retired IDs, then cancelled and undefined IDs and ranges outside history and decisions.
+  for (const t of p.cancelledTables) {
+    const lines = prose.get(t.path);
+    if (lines) allowed.set(t.path, sectionSpan(lines, t.depth, t.heading));
+  }
+  for (const [path, lines] of prose) {
+    const parts = path.split('/');
+    if (p.retired.length > 0 && !retiredExempt(path)) {
+      lines.forEach((text, i) => {
+        for (const r of p.retired) {
+          for (const id of sorted(new Set([...text.matchAll(r.pattern)].map(x => x[0])))) report('stage-retired', `${path}:${i + 1}: retired ID ${id}; ${r.reason}`, { path, line: i + 1 });
+        }
+      });
+    }
+    if (parts.includes('history') || parts.includes('decisions')) continue;
+    const body = lines.join('\n');
+    const lineOf = (needle: string) => {
+      const at = lines.findIndex(l => l.includes(needle));
+      return { path, ...(at === -1 ? {} : { line: at + 1 }) };
+    };
+    const rest = outside(lines, allowed.get(path));
+    for (const id of sorted(new Set([...rest.matchAll(g.reference())].map(x => x[0]).filter(x => cancelled.has(x))))) {
+      report('stage-cancelled-named', `${path}: cancelled ${name} stage ID ${id} is named outside the cancelled-task tables`, lineOf(id));
+    }
+    for (const id of sorted(new Set([...body.matchAll(g.reference())].map(x => x[0])))) {
+      if (!definitions.has(id) && !cancelled.has(id)) report('stage-reference-undefined', `${path}: undefined ${name} stage reference ${id}`, lineOf(id));
+    }
+    for (const x of body.matchAll(g.range())) {
+      const members = rangeMembers(x[1], x[2]);
+      if (!members) {
+        report('stage-range-invalid', `${path}: invalid ${name} stage ID range ${x[1]}–${x[2]}`, lineOf(x[1]));
+        continue;
+      }
+      for (const id of members) {
+        if (cancelled.has(id)) report('stage-range-cancelled', `${path}: range contains cancelled ${name} stage ID ${id}`, lineOf(x[1]));
+        else if (!definitions.has(id)) report('stage-range-undefined', `${path}: range contains undefined ${name} stage ID ${id}`, lineOf(x[1]));
+      }
+    }
+  }
+
+  return {
+    stages: stages.length, milestones: milestones.size, tasks: tasks.size, depth: longest,
+    handoffs: Math.max(0, ...[...received.values()].map(s => s.size)), blocked: Object.keys(downstream).length,
+    cancelled: cancelled.size, checkpoints: checkpointCount, downstream,
+  };
+}
+
+/** Whether `id` is an ID the project retires. */
+function retired(id: string, p: StageProject): boolean {
+  return p.retired.some(r => new RegExp(`^(?:${r.pattern.source})$`).test(id));
+}
+
+/** Whether the file at `path` may name retired IDs. */
+export function retiredExempt(path: string): boolean {
+  const parts = path.split('/');
+  const name = parts.at(-1)!;
+  const exempt = new Set(parts.filter(x => RETIRED_EXEMPT.has(x)));
+  if (name.startsWith(RETIRED_CURRENT)) exempt.delete('proposals');
+  return exempt.size > 0 || name.includes(RETIRED_LEDGER);
+}
+
+/** The checks of every project of PROJECTS on `input` (each project on its own). */
+export function checkStages(input: StagesInput, ctx: ParseCtx): StagesResult {
+  const docs = new Map<string, MdDoc>();
+  const prose = new Map<string, string[]>();
+  for (const path of sorted(input.files.keys())) {
+    const text = input.files.get(path)!;
+    prose.set(path, proseLines(text));
+    if (/^(?:plans|progress\/projects)\/[^/]+\.md$/.test(path)) docs.set(path, parseMd(text));
+  }
+  const diagnostics: Diagnostic[] = [];
+  const counts = new Map<ProjectId, StageCounts>();
+  for (const p of PROJECTS.filter(x => !input.projects || input.projects.includes(x.name))) counts.set(p.name, checkProject(p, input, docs, prose, ctx, diagnostics));
+  return { diagnostics, counts };
+}
+
+/**
+ * The plans of the closed stages: a version before its project's current one (the version table and
+ * progress/README.md, as sources/plans.ts reads them), from the entities of the plans.
+ */
+export function closedStagePlans(entities: readonly Entity[]): Set<string> {
+  const versions = entities.filter((e): e is Version => e.kind === 'version');
+  const order = new Map(versions.map(v => [v.id, v.order]));
+  const out = new Set<string>();
+  for (const p of entities.filter((e): e is Project => e.kind === 'project')) {
+    const now = p.currentVersion !== undefined ? order.get(p.currentVersion) : undefined;
+    if (now === undefined) continue;
+    for (const v of versions) if (v.project === p.id && v.order < now && v.plan) out.add(v.plan);
+  }
+  return out;
+}
+
+/** The checks on koine at the commit of the run (not on a head read as history, checked by the checker of its time). */
+export async function extractStages(ctx: ExtractCtx, closed: ReadonlySet<string>): Promise<Part> {
+  const part = emptyPart();
+  if (historyRun()) return part;
+  const paths = (await ctx.snap.listMarkdown()).filter(isMarkdownDocument);
+  const texts = await Promise.all(paths.map(path => ctx.snap.readText(path)));
+  const files = new Map<string, string>();
+  paths.forEach((path, i) => {
+    if (texts[i] !== undefined) files.set(path, texts[i]!);
+  });
+  part.diagnostics.push(...checkStages({ files, closed }, ctx).diagnostics);
+  return part;
+}

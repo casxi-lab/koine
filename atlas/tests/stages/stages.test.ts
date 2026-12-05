@@ -1,0 +1,728 @@
+// The stage checks moved from scripts/check_krepi_stages.py (extractor/sources/stages.ts; koine/0.3/A01/T01 batch 1):
+// the cases of scripts/test_krepi_stages.py that batch 1 ports, by class and name (FixtureStages, KoineStages,
+// SplitStages, RepositoryStages; progress/data/koine-0.3/a01-t01-port-map.tsv), on the same fixtures
+// (tests/stages/fixture.ts). Each case checks one project, as the checker's validate_<p>_stages did. Differences:
+// the version checkpoint tables of the cases have the header of T03 (the checker's fixture wrote `要求` for its last
+// column, which the spec does not read as a checkpoint table); RepositoryStages reads this checkout's pages.
+
+import { readFileSync, readdirSync } from 'node:fs';
+import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { describe, expect, it } from 'vitest';
+import { parseCtx, isMarkdownDocument } from '../../extractor/lib/context.ts';
+import { checkStages, rangeMembers, retiredExempt, stageDocuments, type StageCounts } from '../../extractor/sources/stages.ts';
+import type { ProjectId } from '../../shared/model.ts';
+import {
+  DEPTH_LIMIT, FIXTURE_MIGRATION, FIXTURE_OVERVIEW, FIXTURE_PLAN, FIXTURE_STATE, HANDOFF_LIMIT, KOINE_FIXTURE_OVERVIEW, KOINE_FIXTURE_PLAN,
+  KOINE_FIXTURE_STATE, KOINE_OVERVIEW, KOINE_PLAN, KOINE_STATE, MIGRATION, OVERVIEW, PLAN, README, SPLIT_FIXTURE_PLAN, SPLIT_FIXTURE_PLAN_F00,
+  SPLIT_FIXTURE_PLAN_V00, SPLIT_FIXTURE_STATE, SPLIT_FIXTURE_STATE_F00, SPLIT_FIXTURE_STATE_V00, SPLIT_PLAN_F00, SPLIT_PLAN_V00, SPLIT_README,
+  SPLIT_STATE_F00, SPLIT_STATE_V00, STATE,
+} from './fixture.ts';
+
+const ctx = parseCtx('0'.repeat(40));
+
+/** Fixture files and the project the checks run for (the checker's Fixture). */
+class Tree {
+  readonly files: Map<string, string>;
+
+  constructor(entries: readonly (readonly [string, string])[], readonly project: ProjectId) {
+    this.files = new Map(entries.map(([p, t]) => [p, t]));
+  }
+
+  write(path: string, text: string): void {
+    this.files.set(path, text);
+  }
+
+  remove(path: string): void {
+    this.files.delete(path);
+  }
+
+  replace(path: string, old: string, text: string): void {
+    const now = this.files.get(path) ?? '';
+    expect(now, `${path} holds ${old}`).toContain(old);
+    this.files.set(path, now.replace(old, () => text));
+  }
+
+  result(project: ProjectId = this.project): { errors: string[]; counts: StageCounts; levels: string[] } {
+    const r = checkStages({ files: this.files, projects: [project] }, ctx);
+    return { errors: r.diagnostics.map(d => d.message), counts: r.counts.get(project)!, levels: r.diagnostics.map(d => d.level) };
+  }
+
+  errors(project?: ProjectId): string[] {
+    return this.result(project).errors;
+  }
+
+  assertError(text: string, project?: ProjectId): void {
+    const errors = this.errors(project);
+    expect(errors.some(e => e.includes(text)), `${text} in\n${errors.join('\n')}`).toBe(true);
+  }
+}
+
+const counts = (c: Partial<StageCounts>): StageCounts => ({
+  stages: 0, milestones: 0, tasks: 0, depth: 0, handoffs: 0, blocked: 0, cancelled: 0, checkpoints: 0, downstream: {}, ...c,
+});
+
+/** The krepi stage of the checker's FixtureStages. */
+function fixture(): Tree {
+  return new Tree([[PLAN, FIXTURE_PLAN], [STATE, FIXTURE_STATE], [OVERVIEW, FIXTURE_OVERVIEW], [MIGRATION, FIXTURE_MIGRATION]], 'krepi');
+}
+
+/** Add a milestone whose tasks are [dependencies, exclusions] cells, queued after the fixture tasks. */
+function addMilestone(t: Tree, milestone: string, tasks: [string, string][]): void {
+  t.replace(PLAN, '| krepi/0.1/V00 | 证明 | 本节任务全部 COMPLETE |\n', `| krepi/0.1/V00 | 证明 | 本节任务全部 COMPLETE |\n| ${milestone} | 补充 | 本节任务全部 COMPLETE |\n`);
+  const rows = tasks.map(([deps, excluded], n) => `| ${milestone}/T${String(n).padStart(2, '0')} | 补充 | ${deps} | D1：交付 | ${excluded} | S |\n`).join('');
+  t.replace(PLAN, '| D1：布局 | — | M |\n', `| D1：布局 | — | M |\n${rows}`);
+  const queue = tasks.map((_, n) => `| ${5 + n} | \`${milestone}/T${String(n).padStart(2, '0')}\` | 补充 |\n`).join('');
+  t.replace(PLAN, '| 4 | `krepi/0.1/F00/T02` | CI |\n', `| 4 | \`krepi/0.1/F00/T02\` | CI |\n${queue}`);
+  t.replace(STATE, '| krepi/0.1/V00 | PLANNED | NOT RUN | 证明 |\n', `| krepi/0.1/V00 | PLANNED | NOT RUN | 证明 |\n| ${milestone} | PLANNED | NOT RUN | 补充 |\n`);
+}
+
+/** Add `length` tasks, each depending on the previous one, after krepi/0.1/F00/T02 (depth 3). */
+function addChain(t: Tree, length: number): void {
+  const previous = ['`krepi/0.1/F00/T02`', ...Array.from({ length: length - 1 }, (_, n) => `\`krepi/0.1/V01/T${String(n).padStart(2, '0')}\``)];
+  addMilestone(t, 'krepi/0.1/V01', previous.map(dep => [dep, '—']));
+}
+
+function block(t: Tree, id: string): void {
+  t.replace(STATE, '| 队列第 1 位 |\n', `| 队列第 1 位 |\n| ${id} | BLOCKED | NOT RUN | 等待授权 |\n`);
+}
+
+/** Let krepi/0.1/V00/T00 depend on the whole krepi/0.1/F00 milestone, queued after its tasks. */
+function expandVerificationDependency(t: Tree): void {
+  t.replace(PLAN, '| 证明工程 | `krepi/0.1/F00/T01` |', '| 证明工程 | `krepi/0.1/F00` |');
+  t.replace(PLAN, '| 3 | `krepi/0.1/V00/T00` | 证明工程 |\n| 4 | `krepi/0.1/F00/T02` | CI |', '| 3 | `krepi/0.1/F00/T02` | CI |\n| 4 | `krepi/0.1/V00/T00` | 证明工程 |');
+}
+
+/** Add a version checkpoint table of [tag, tasks, positions] rows (the header of T03) and mark krepi/0.1/F00/T02 as reserved. */
+function addCheckpoints(t: Tree, rows: [string, string, string][]): void {
+  const table = rows.map(([tag, tasks, places]) => `| \`${tag}\` | 版本 | ${tasks} | ${places} | — |\n`).join('');
+  t.replace(PLAN, '## 推进队列\n', `## 版本检查点\n\n| 版本（标签） | 标题 | 任务 | 队列位次 | 检查点门之外的要求 |\n| --- | --- | --- | --- | --- |\n${table}\n`
+    + '**SR：预留任务的规则**（适用 `krepi/0.1/F00/T02`）\n\n## 推进队列\n');
+}
+
+const CHECKPOINTS: [string, string, string][] = [
+  ['v0.1.0-dev.1', '`krepi/0.1/F00/T00`–`krepi/0.1/F00/T01`', '#1–#2'],
+  ['v0.1.0', '`krepi/0.1/V00`、`krepi/0.1/F00/T02`', '#3–#4'],
+];
+
+describe('FixtureStages', () => {
+  it('fixture is valid', () => {
+    const r = fixture().result();
+    expect(r.errors).toEqual([]);
+    expect(r.counts).toEqual(counts({ stages: 1, milestones: 2, tasks: 4, depth: 3, cancelled: 1 }));
+  });
+
+  it('completed tasks leave the dependency chain', () => {
+    const t = fixture();
+    t.replace(STATE, '| krepi/0.1/F00/T00 | IN PROGRESS | NOT RUN |', '| krepi/0.1/F00/T00 | COMPLETE | PASS |');
+    expect(t.result().counts.depth).toBe(2);
+  });
+
+  it('milestone dependency counts all its tasks in depth', () => {
+    const t = fixture();
+    expandVerificationDependency(t);
+    const r = t.result();
+    expect(r.errors).toEqual([]);
+    expect(r.counts.depth).toBe(4);
+  });
+
+  it('dependency depth at the limit', () => {
+    const t = fixture();
+    addChain(t, DEPTH_LIMIT - 3);
+    const r = t.result();
+    expect(r.errors).toEqual([]);
+    expect(r.counts.depth).toBe(DEPTH_LIMIT);
+  });
+
+  it('dependency depth over the limit', () => {
+    const t = fixture();
+    addChain(t, DEPTH_LIMIT - 2);
+    const chain = ['krepi/0.1/F00/T00', 'krepi/0.1/F00/T01', 'krepi/0.1/F00/T02', ...Array.from({ length: DEPTH_LIMIT - 2 }, (_, n) => `krepi/0.1/V01/T${String(n).padStart(2, '0')}`)];
+    t.assertError(`krepi stage dependency depth ${DEPTH_LIMIT + 1} exceeds the limit ${DEPTH_LIMIT}: ${chain.join(' -> ')}`);
+    // Finished tasks leave the chain.
+    t.replace(STATE, '| krepi/0.1/F00/T00 | IN PROGRESS | NOT RUN |', '| krepi/0.1/F00/T00 | COMPLETE | PASS |');
+    const r = t.result();
+    expect(r.errors).toEqual([]);
+    expect(r.counts.depth).toBe(DEPTH_LIMIT);
+  });
+
+  it('depth limit is read from guardrail 9', () => {
+    const t = fixture();
+    addChain(t, DEPTH_LIMIT - 2);
+    t.replace(OVERVIEW, `链深上限为 ${DEPTH_LIMIT}`, `链深上限为 ${DEPTH_LIMIT + 1}`);
+    const r = t.result();
+    expect(r.errors).toEqual([]);
+    expect(r.counts.depth).toBe(DEPTH_LIMIT + 1);
+    t.replace(OVERVIEW, `链深上限为 ${DEPTH_LIMIT + 1}`, '链深没有上限');
+    t.assertError('plans/krepi.md: guardrail 9 does not state the dependency depth limit');
+  });
+
+  it('cross milestone handoffs within limit', () => {
+    const t = fixture();
+    const target = '`krepi/0.1/F00/T02`';
+    // A row naming the task twice counts once.
+    addMilestone(t, 'krepi/0.1/V01', [...Array.from({ length: HANDOFF_LIMIT - 1 }, (): [string, string] => ['—', target]), ['—', `${target}；${target}`]]);
+    // Exclusions within the task's own milestone are not handoffs.
+    t.replace(PLAN, '| D1：初始提交 | — |', `| D1：初始提交 | ${target} |`);
+    const r = t.result();
+    expect(r.errors).toEqual([]);
+    expect(r.counts.handoffs).toBe(HANDOFF_LIMIT);
+  });
+
+  it('too many cross milestone handoffs', () => {
+    const t = fixture();
+    const target = '`krepi/0.1/F00/T02`';
+    addMilestone(t, 'krepi/0.1/V01', Array.from({ length: HANDOFF_LIMIT }, (): [string, string] => ['—', target]));
+    t.replace(PLAN, '| D1：布局 | — |', `| D1：布局 | ${target} |`);
+    t.assertError(`krepi/0.1/F00/T02: receives ${HANDOFF_LIMIT + 1} cross-milestone handoffs, limit ${HANDOFF_LIMIT}`);
+  });
+
+  it('blocked tasks report their downstream tasks', () => {
+    const t = fixture();
+    t.replace(STATE, '| krepi/0.1/F00/T00 | IN PROGRESS |', '| krepi/0.1/F00/T00 | BLOCKED |');
+    block(t, 'krepi/0.1/F00/T01');
+    const r = t.result();
+    expect(r.errors).toEqual([]);
+    expect(r.counts.blocked).toBe(2);
+    expect(r.counts.downstream).toEqual({ 'krepi/0.1/F00/T00': 3, 'krepi/0.1/F00/T01': 2 });
+  });
+
+  it('blocked downstream expands milestone references', () => {
+    const t = fixture();
+    expandVerificationDependency(t);
+    block(t, 'krepi/0.1/F00/T02');
+    const r = t.result();
+    expect(r.errors).toEqual([]);
+    expect(r.counts.downstream['krepi/0.1/F00/T02']).toBe(1);
+  });
+
+  it('blocked milestones and other states are not reported', () => {
+    const t = fixture();
+    t.replace(STATE, '| krepi/0.1/V00 | PLANNED |', '| krepi/0.1/V00 | BLOCKED |');
+    const r = t.result();
+    expect(r.errors).toEqual([]);
+    expect(r.counts.blocked).toBe(0);
+    expect(r.counts.downstream).toEqual({});
+  });
+
+  it('cancelled rows are not definitions', () => {
+    const r = fixture().result();
+    expect(r.errors).toEqual([]);
+    expect(r.counts.tasks).toBe(4);
+    expect(r.counts.cancelled).toBe(1);
+  });
+
+  it('cancelled row has four columns', () => {
+    const t = fixture();
+    // A row of three cells in a table of four: the table stays a cancelled-task table.
+    t.replace(PLAN, '| krepi/0.1/V00/T01 | 2026-11-03 | 旧证明目标 | `krepi/0.1/V00/T00` |', '| krepi/0.1/V00/T01 | 2026-11-03 | 旧证明目标 |');
+    t.assertError('invalid krepi stage cancellation row');
+  });
+
+  it('cancelled id is not defined again', () => {
+    const t = fixture();
+    t.replace(PLAN, '| krepi/0.1/F00/T02 | CI', '| krepi/0.1/V00/T01 | CI');
+    t.assertError('krepi/0.1/V00/T01: cancelled krepi stage ID is defined again');
+  });
+
+  it('cancelled id is not a dependency', () => {
+    const t = fixture();
+    t.replace(PLAN, '| 证明工程 | `krepi/0.1/F00/T01` |', '| 证明工程 | `krepi/0.1/V00/T01` |');
+    t.assertError('krepi/0.1/V00/T00: depends on cancelled krepi stage ID krepi/0.1/V00/T01');
+  });
+
+  it('cancelled id is not queued', () => {
+    const t = fixture();
+    t.replace(PLAN, '| 4 | `krepi/0.1/F00/T02` | CI |\n', '| 4 | `krepi/0.1/F00/T02` | CI |\n| 5 | `krepi/0.1/V00/T01` | 旧证明目标 |\n');
+    t.assertError('queue entry krepi/0.1/V00/T01 is cancelled');
+  });
+
+  it('cancelled id has no status row', () => {
+    const t = fixture();
+    block(t, 'krepi/0.1/V00/T01');
+    t.assertError('krepi/0.1/V00/T01: cancelled krepi stage ID has a status row');
+  });
+
+  it('cancelled id is named only in the cancelled tables', () => {
+    const t = fixture();
+    t.replace(OVERVIEW, '首个任务为 `krepi/0.1/F00/T00`', '首个任务为 `krepi/0.1/V00/T01`');
+    t.assertError('plans/krepi.md: cancelled krepi stage ID krepi/0.1/V00/T01 is named outside the cancelled-task tables');
+  });
+
+  it('cancelled id outside the migration table', () => {
+    const t = fixture();
+    t.replace(MIGRATION, '### 新增编号\n\n无。', '### 新增编号\n\n继任 krepi/0.1/V00/T01 的任务。');
+    t.assertError('plans/krepi-id-migration.md: cancelled krepi stage ID krepi/0.1/V00/T01 is named outside the cancelled-task tables');
+  });
+
+  it('cancellation after the retirement is only in the stage plan', () => {
+    // Since the ledger retired (ADR-0071) a cancellation is registered only in the stage plan; the ledger's table
+    // keeps the IDs registered before.
+    const t = fixture();
+    t.replace(PLAN, '| krepi/0.1/V00/T01 | 2026-11-03 | 旧证明目标 | `krepi/0.1/V00/T00` |\n',
+      '| krepi/0.1/V00/T01 | 2026-11-03 | 旧证明目标 | `krepi/0.1/V00/T00` |\n| krepi/0.1/F00/T03 | 2026-11-30 | 旧 CI | `krepi/0.1/F00/T02` |\n');
+    const r = t.result();
+    expect(r.errors).toEqual([]);
+    expect(r.counts.cancelled).toBe(2);
+    t.replace(OVERVIEW, '首个任务为 `krepi/0.1/F00/T00`', '首个任务为 `krepi/0.1/F00/T03`');
+    t.assertError('plans/krepi.md: cancelled krepi stage ID krepi/0.1/F00/T03 is named outside');
+  });
+
+  it('range must not contain cancelled ids', () => {
+    const t = fixture();
+    t.replace(OVERVIEW, 'krepi/0.1/F00/T00–T02', 'krepi/0.1/V00/T00–T01');
+    t.assertError('plans/krepi.md: range contains cancelled krepi stage ID krepi/0.1/V00/T01');
+  });
+
+  it('cancelled id next to chinese text', () => {
+    // IDs are delimited by ASCII only.
+    const t = fixture();
+    t.replace(OVERVIEW, '首个任务为 `krepi/0.1/F00/T00`', '首个任务为krepi/0.1/V00/T01作废');
+    t.assertError('plans/krepi.md: cancelled krepi stage ID krepi/0.1/V00/T01 is named outside the cancelled-task tables');
+  });
+
+  it('undefined reference next to chinese text', () => {
+    const t = fixture();
+    t.replace(OVERVIEW, '首个任务为 `krepi/0.1/F00/T00`', '首个任务为 krepi/0.1/F00/T07的');
+    t.assertError('undefined krepi stage reference krepi/0.1/F00/T07');
+  });
+
+  it('range next to chinese text', () => {
+    const t = fixture();
+    t.replace(OVERVIEW, '基座为 krepi/0.1/F00/T00–T02。', '基座为krepi/0.1/V00/T00–T01三行。');
+    t.assertError('plans/krepi.md: range contains cancelled krepi stage ID krepi/0.1/V00/T01');
+  });
+
+  it('full form range members are checked', () => {
+    const t = fixture();
+    t.replace(OVERVIEW, 'krepi/0.1/F00/T00–T02', '`krepi/0.1/V00/T00`–`krepi/0.1/V00/T01`');
+    t.assertError('plans/krepi.md: range contains cancelled krepi stage ID krepi/0.1/V00/T01');
+  });
+
+  it('full form range shares its parent', () => {
+    const t = fixture();
+    t.replace(OVERVIEW, 'krepi/0.1/F00/T00–T02', 'krepi/0.1/F00/T00–krepi/0.1/V00/T02');
+    t.assertError('invalid krepi stage ID range krepi/0.1/F00/T00–krepi/0.1/V00/T02');
+    expect(rangeMembers('krepi/0.1/F00/T00', 'krepi/0.1/V00/T02')).toBeUndefined();
+    expect(rangeMembers('krepi/0.1/F00/T08', 'T10')).toEqual(['krepi/0.1/F00/T08', 'krepi/0.1/F00/T09', 'krepi/0.1/F00/T10']);
+  });
+
+  it('cancelled section without blank line before next heading', () => {
+    const t = fixture();
+    const row = '| krepi/0.1/V00/T01 | 2026-11-03 | 旧证明目标 | `krepi/0.1/V00/T00` |\n';
+    t.replace(PLAN, row, `${row}## 附注\n\n无。\n`);
+    expect(t.errors()).toEqual([]);
+  });
+
+  it('handoffs count range members', () => {
+    const t = fixture();
+    addMilestone(t, 'krepi/0.1/V01', Array.from({ length: HANDOFF_LIMIT + 1 }, (): [string, string] => ['—', 'krepi/0.1/F00/T00–T02']));
+    t.assertError(`krepi/0.1/F00/T01: receives ${HANDOFF_LIMIT + 1} cross-milestone handoffs, limit ${HANDOFF_LIMIT}`);
+  });
+
+  it('history may name cancelled ids', () => {
+    const t = fixture();
+    t.write('progress/history/krepi/2026-11-03-note.md', '# 记录\n\n取消 krepi/0.1/V00/T01。\n');
+    expect(t.errors()).toEqual([]);
+  });
+
+  it('identifier must match its stage', () => {
+    const t = fixture();
+    t.replace(PLAN, '| krepi/0.1/F00 | 基座', '| krepi/0.2/F00 | 基座');
+    t.assertError('does not belong to stage 0.1');
+  });
+
+  it('invalid identifier', () => {
+    // krepi, kalyx and kosmo use the F, P and V streams; E, M and H are kyto's.
+    const t = fixture();
+    t.replace(PLAN, '| krepi/0.1/F00/T02 | CI', '| krepi/0.1/M00/T02 | CI');
+    t.replace(PLAN, '| krepi/0.1/V00/T00 | 证明工程', '| krepi/0.1/E00/T00 | 证明工程');
+    t.assertError('plans/krepi-0.1.md:12: invalid krepi stage ID krepi/0.1/M00/T02');
+    t.assertError('plans/krepi-0.1.md:13: invalid krepi stage ID krepi/0.1/E00/T00');
+  });
+
+  it('duplicate definition', () => {
+    const t = fixture();
+    t.replace(PLAN, '| krepi/0.1/F00/T02 | CI', '| krepi/0.1/F00/T01 | CI');
+    t.assertError('duplicate krepi stage definition krepi/0.1/F00/T01');
+  });
+
+  it('task rows have six columns', () => {
+    const t = fixture();
+    t.replace(PLAN, '| D1：required 检查 | — | M |', '| D1：required 检查 |');
+    t.assertError('invalid krepi stage definition row');
+  });
+
+  it('unknown dependency', () => {
+    const t = fixture();
+    t.replace(PLAN, '| 证明工程 | `krepi/0.1/F00/T01` |', '| 证明工程 | `krepi/0.1/V99/T00` |');
+    t.assertError('undefined krepi stage dependency krepi/0.1/V99/T00');
+  });
+
+  it('later stage dependency is rejected', () => {
+    const t = fixture();
+    t.write('plans/krepi-0.2.md', '# 0.2\n\n| ID | 成果 | 关闭条件 |\n| --- | --- | --- |\n| krepi/0.2/F00 | 后续 | — |\n\n## 推进队列\n');
+    t.write('progress/projects/krepi-0.2.md', '# 0.2 状态\n\n| ID | 工作状态 | 验证结果 | 说明 |\n| --- | --- | --- | --- |\n| krepi/0.2/F00 | PLANNED | NOT RUN | — |\n');
+    t.replace(PLAN, '| 证明工程 | `krepi/0.1/F00/T01` |', '| 证明工程 | `krepi/0.2/F00` |');
+    t.assertError('krepi/0.1/V00/T00: depends on later stage krepi/0.2/F00');
+  });
+
+  it('verification must not wait for performance', () => {
+    const t = fixture();
+    t.replace(PLAN, '| krepi/0.1/V00 | 证明 | 本节任务全部 COMPLETE |', '| krepi/0.1/V00 | 证明 | 本节任务全部 COMPLETE |\n| krepi/0.1/P00 | 性能 | — |');
+    t.replace(STATE, '| krepi/0.1/V00 | PLANNED | NOT RUN | 证明 |', '| krepi/0.1/V00 | PLANNED | NOT RUN | 证明 |\n| krepi/0.1/P00 | PLANNED | NOT RUN | 性能 |');
+    t.replace(PLAN, '| 证明工程 | `krepi/0.1/F00/T01` |', '| 证明工程 | `krepi/0.1/P00` |');
+    t.assertError('verification work depends on a performance task');
+  });
+
+  it('cycle', () => {
+    const t = fixture();
+    t.replace(PLAN, '| 仓库 | — |', '| 仓库 | `krepi/0.1/F00/T02` |');
+    t.assertError('krepi stage dependency cycle');
+  });
+
+  it('missing state file', () => {
+    const t = fixture();
+    t.remove(STATE);
+    t.assertError('missing krepi stage state: progress/projects/krepi-0.1.md');
+  });
+
+  it('missing milestone state', () => {
+    const t = fixture();
+    t.replace(STATE, '| krepi/0.1/V00 | PLANNED | NOT RUN | 证明 |\n', '');
+    t.assertError('krepi/0.1/V00: krepi stage milestone missing from current status');
+  });
+
+  it('undefined state', () => {
+    const t = fixture();
+    t.replace(STATE, '| krepi/0.1/F00/T00 | IN PROGRESS |', '| krepi/0.1/F00/T09 | IN PROGRESS |');
+    t.assertError('undefined krepi stage state ID krepi/0.1/F00/T09');
+  });
+
+  it('invalid status', () => {
+    const t = fixture();
+    t.replace(STATE, '| krepi/0.1/F00 | IN PROGRESS | NOT RUN |', '| krepi/0.1/F00 | STARTED | NOT RUN |');
+    t.assertError('invalid krepi stage status row');
+  });
+
+  it('status note limit', () => {
+    const t = fixture();
+    t.replace(STATE, '| 队列第 1 位 |', `| ${'记'.repeat(301)} |`);
+    t.assertError('status note for krepi/0.1/F00/T00 has 301 characters, limit 300');
+  });
+
+  it('complete requires passing result', () => {
+    const t = fixture();
+    t.replace(STATE, '| krepi/0.1/F00/T00 | IN PROGRESS | NOT RUN |', '| krepi/0.1/F00/T00 | COMPLETE | NOT RUN |');
+    t.assertError('krepi/0.1/F00/T00: COMPLETE without a scoped passing result');
+  });
+
+  it('milestone completion requires all tasks', () => {
+    const t = fixture();
+    t.replace(STATE, '| krepi/0.1/F00 | IN PROGRESS | NOT RUN |', '| krepi/0.1/F00 | COMPLETE | PASS |');
+    t.assertError('COMPLETE but krepi stage dependency krepi/0.1/F00/T00 is not COMPLETE');
+  });
+
+  it('missing queue', () => {
+    const t = fixture();
+    t.replace(PLAN, '## 推进队列', '## 顺序');
+    t.assertError('missing krepi stage progress queue');
+  });
+
+  it('queue lists every task', () => {
+    const t = fixture();
+    t.replace(PLAN, '| 4 | `krepi/0.1/F00/T02` | CI |\n', '');
+    t.assertError('krepi/0.1/F00/T02: missing from the stage 0.1 progress queue');
+  });
+
+  it('queue rejects duplicates and gaps', () => {
+    const t = fixture();
+    t.replace(PLAN, '| 4 | `krepi/0.1/F00/T02` |', '| 5 | `krepi/0.1/F00/T01` |');
+    t.assertError('queue position 5, expected 4');
+    t.assertError('duplicate queue entry krepi/0.1/F00/T01');
+  });
+
+  it('queue rejects milestones and foreign ids', () => {
+    const t = fixture();
+    t.replace(PLAN, '| 4 | `krepi/0.1/F00/T02` |', '| 4 | `krepi/0.1/F00` |');
+    t.assertError('queue entry krepi/0.1/F00 is not a stage 0.1 task');
+  });
+
+  it('queue order follows dependencies', () => {
+    const t = fixture();
+    t.replace(PLAN, '| 2 | `krepi/0.1/F00/T01` | 工具链 |\n| 3 | `krepi/0.1/V00/T00` |', '| 2 | `krepi/0.1/V00/T00` | 工具链 |\n| 3 | `krepi/0.1/F00/T01` |');
+    t.assertError('krepi/0.1/V00/T00: queued before its dependency krepi/0.1/F00/T01');
+  });
+
+  it('completed dependency may follow', () => {
+    const t = fixture();
+    t.replace(PLAN, '| 1 | `krepi/0.1/F00/T00` | 仓库 |\n| 2 | `krepi/0.1/F00/T01` |', '| 1 | `krepi/0.1/F00/T01` | 仓库 |\n| 2 | `krepi/0.1/F00/T00` |');
+    t.assertError('krepi/0.1/F00/T01: queued before its dependency krepi/0.1/F00/T00');
+    t.replace(STATE, '| krepi/0.1/F00/T00 | IN PROGRESS | NOT RUN |', '| krepi/0.1/F00/T00 | COMPLETE | PASS |');
+    expect(t.errors()).toEqual([]);
+  });
+
+  it('milestone dependency expands to its tasks', () => {
+    const t = fixture();
+    t.replace(PLAN, '| 证明工程 | `krepi/0.1/F00/T01` |', '| 证明工程 | `krepi/0.1/F00` |');
+    t.assertError('krepi/0.1/V00/T00: queued before its dependency krepi/0.1/F00/T02');
+  });
+
+  it('undefined reference', () => {
+    const t = fixture();
+    t.replace(OVERVIEW, '`krepi/0.1/F00/T00`', '`krepi/0.1/F07/T00`');
+    t.assertError('undefined krepi stage reference krepi/0.1/F07/T00');
+  });
+
+  it('history may name retired ids', () => {
+    const t = fixture();
+    t.write('progress/history/krepi/2026-11-03-note.md', '# 记录\n\nkrepi/0.1/F07/T00\n');
+    expect(t.errors()).toEqual([]);
+  });
+
+  it('invalid range', () => {
+    const t = fixture();
+    t.replace(OVERVIEW, 'krepi/0.1/F00/T00–T02', 'krepi/0.1/F00/T02–T00');
+    t.assertError('invalid krepi stage ID range krepi/0.1/F00/T02–T00');
+  });
+
+  it('range members must exist', () => {
+    const t = fixture();
+    t.replace(OVERVIEW, 'krepi/0.1/F00/T00–T02', 'krepi/0.1/F00/T00–T03');
+    t.assertError('range contains undefined krepi stage ID krepi/0.1/F00/T03');
+  });
+
+  it('version checkpoints', () => {
+    const t = fixture();
+    addCheckpoints(t, CHECKPOINTS);
+    const r = t.result();
+    expect(r.errors).toEqual([]);
+    expect(r.counts.checkpoints).toBe(2);
+  });
+
+  it('checkpoints partition the tasks', () => {
+    const t = fixture();
+    addCheckpoints(t, [['v0.1.0-dev.1', '`krepi/0.1/F00/T00`–`krepi/0.1/F00/T01`', '#1–#2'], ['v0.1.0', '`krepi/0.1/F00/T01`–`krepi/0.1/F00/T02`', '#2、#4']]);
+    t.assertError('krepi/0.1/F00/T01 belongs to checkpoints v0.1.0-dev.1 and v0.1.0');
+    t.assertError('krepi/0.1/V00/T00: missing from the stage 0.1 version checkpoints');
+  });
+
+  it('checkpoint depends only on earlier checkpoints', () => {
+    const t = fixture();
+    addCheckpoints(t, [['v0.1.0-dev.1', '`krepi/0.1/F00/T00`、`krepi/0.1/V00/T00`', '#1、#3'], ['v0.1.0', '`krepi/0.1/F00/T01`–`krepi/0.1/F00/T02`', '#2、#4']]);
+    t.assertError('krepi/0.1/V00/T00: checkpoint v0.1.0-dev.1 depends on krepi/0.1/F00/T01 of the later checkpoint v0.1.0');
+  });
+
+  it('checkpoint positions match the queue', () => {
+    const t = fixture();
+    addCheckpoints(t, [CHECKPOINTS[0], ['v0.1.0', '`krepi/0.1/V00/T00`、`krepi/0.1/F00/T02`', '#3']]);
+    t.assertError('queue positions of checkpoint v0.1.0 do not match its tasks');
+  });
+
+  it('checkpoint tags follow the stage version', () => {
+    const t = fixture();
+    addCheckpoints(t, [['v0.1.0-dev.2', CHECKPOINTS[0][1], CHECKPOINTS[0][2]], ['v0.2.0', CHECKPOINTS[1][1], CHECKPOINTS[1][2]]]);
+    t.assertError('version checkpoint tags are not v0.1.0-dev.1, v0.1.0 in this order');
+  });
+
+  it('reserved tasks are in the last checkpoint', () => {
+    const t = fixture();
+    addCheckpoints(t, [['v0.1.0-dev.1', '`krepi/0.1/F00/T00`–`krepi/0.1/F00/T02`', '#1–#2、#4'], ['v0.1.0', '`krepi/0.1/V00/T00`', '#3']]);
+    t.assertError('krepi/0.1/F00/T02: reserved task is not in the last version checkpoint');
+  });
+
+  it('other plan files are not stages', () => {
+    const t = fixture();
+    t.write('plans/krepi-target-scope.md', '# 目标全集\n\n| krepi/0.1/F00/T00 | 承接 |\n');
+    expect(t.errors()).toEqual([]);
+  });
+});
+
+describe('KoineStages', () => {
+  const koine = () => new Tree([[KOINE_PLAN, KOINE_FIXTURE_PLAN], [KOINE_STATE, KOINE_FIXTURE_STATE], [KOINE_OVERVIEW, KOINE_FIXTURE_OVERVIEW]], 'koine');
+
+  it('fixture is valid', () => {
+    const r = koine().result();
+    expect(r.errors).toEqual([]);
+    // G00/T00 hands the move to C00/T00 in its 不含 cell.
+    expect(r.counts).toEqual(counts({ stages: 1, milestones: 3, tasks: 3, depth: 2, handoffs: 1 }));
+  });
+
+  it('streams are g c a and x', () => {
+    // A row with another stream letter is not a koine ID; an X milestone is.
+    const t = koine();
+    t.replace(KOINE_PLAN, '| koine/0.1/C00 | 回填与归档 |', '| koine/0.1/F00 | 回填与归档 |');
+    t.assertError('plans/koine-0.1.md:7: invalid koine stage ID koine/0.1/F00');
+    t.replace(KOINE_PLAN, '| koine/0.1/F00 | 回填与归档 |', '| koine/0.1/C00 | 回填与归档 |');
+    t.replace(KOINE_PLAN, '| koine/0.1/C00 | 回填与归档 | 本节任务全部 COMPLETE |\n', '| koine/0.1/C00 | 回填与归档 | 本节任务全部 COMPLETE |\n| koine/0.1/X00 | 外部文档 | 本节任务全部 COMPLETE |\n');
+    t.replace(KOINE_STATE, '| koine/0.1/C00 | PLANNED | NOT RUN | 回填与归档 |\n', '| koine/0.1/C00 | PLANNED | NOT RUN | 回填与归档 |\n| koine/0.1/X00 | PLANNED | NOT RUN | 外部文档 |\n');
+    const r = t.result();
+    expect(r.errors).toEqual([]);
+    expect(r.counts.milestones).toBe(4);
+  });
+
+  it('cross project prerequisites are not dependencies', () => {
+    const t = koine();
+    t.replace(KOINE_PLAN, '| koine/0.1/A00/T00 | CI | — |', '| koine/0.1/A00/T00 | CI | `krepi/0.1/F00/T02` |');
+    t.assertError('koine/0.1/A00/T00 names krepi/0.1/F00/T02 in its dependency cell; cross-project prerequisites belong in the criteria');
+  });
+
+  it('queue follows dependencies', () => {
+    const t = koine();
+    t.replace(KOINE_PLAN, '| 2 | `koine/0.1/G00/T00` | 类别与生命周期 |\n| 3 | `koine/0.1/C00/T00` | 归档迁移 |\n', '| 2 | `koine/0.1/C00/T00` | 归档迁移 |\n| 3 | `koine/0.1/G00/T00` | 类别与生命周期 |\n');
+    t.assertError('koine/0.1/C00/T00: queued before its dependency koine/0.1/G00/T00');
+  });
+
+  it('projects are checked independently', () => {
+    // The krepi checks report the krepi task that a koine criterion names; a koine ID in a krepi page is checked by
+    // the koine checks.
+    const t = koine();
+    t.assertError('plans/koine-0.1.md: undefined krepi stage reference krepi/0.1/F00/T02', 'krepi');
+    expect(t.errors()).toEqual([]);
+    t.write(OVERVIEW, '# krepi\n\n文档的切片由koine/0.1/A01/T01交付。\n');
+    t.assertError('plans/krepi.md: undefined koine stage reference koine/0.1/A01/T01');
+  });
+});
+
+describe('SplitStages', () => {
+  // ADR-0066 decisions 2–5 (DD-176 of koine/0.2/A01/T02): a stage split by milestone reads as its index pages and its
+  // milestone pages, with the counts of the same stage unsplit (FixtureStages).
+  const split = () => new Tree([
+    [PLAN, SPLIT_FIXTURE_PLAN], [SPLIT_PLAN_F00, SPLIT_FIXTURE_PLAN_F00], [SPLIT_PLAN_V00, SPLIT_FIXTURE_PLAN_V00], [STATE, SPLIT_FIXTURE_STATE],
+    [SPLIT_STATE_F00, SPLIT_FIXTURE_STATE_F00], [SPLIT_STATE_V00, SPLIT_FIXTURE_STATE_V00], [OVERVIEW, FIXTURE_OVERVIEW], [MIGRATION, FIXTURE_MIGRATION],
+    [README, SPLIT_README],
+  ], 'krepi');
+
+  it('split stage reads as the unsplit one', () => {
+    const r = split().result();
+    expect(r.errors).toEqual([]);
+    expect(r.counts).toEqual(counts({ stages: 1, milestones: 2, tasks: 4, depth: 3, cancelled: 1 }));
+  });
+
+  it('stage documents follow the milestone rows', () => {
+    const t = split();
+    expect(stageDocuments(t.files, PLAN)).toEqual({
+      plan: [[undefined, PLAN], ['F00', SPLIT_PLAN_F00], ['V00', SPLIT_PLAN_V00]],
+      state: [[undefined, STATE], ['F00', SPLIT_STATE_F00], ['V00', SPLIT_STATE_V00]],
+    });
+    // The milestone rows of the index plan give the order, not the file names.
+    const rows = '| krepi/0.1/F00 | 基座 | 本节任务全部 COMPLETE |\n| krepi/0.1/V00 | 证明 | 本节任务全部 COMPLETE |\n';
+    t.replace(PLAN, rows, rows.split('\n').slice(0, 2).reverse().map(l => `${l}\n`).join(''));
+    expect(stageDocuments(t.files, PLAN).plan.map(([m]) => m)).toEqual([undefined, 'V00', 'F00']);
+  });
+
+  it('a task on a milestone page is defined', () => {
+    const t = split();
+    t.remove(SPLIT_PLAN_V00);
+    t.assertError('queue entry krepi/0.1/V00/T00 is not a stage 0.1 task');
+  });
+
+  it('a milestone page holds the task rows of its milestone', () => {
+    const t = split();
+    const row = '| krepi/0.1/F00/T02 | CI | `krepi/0.1/F00/T01` | D1：required 检查 | — | M |\n';
+    t.replace(SPLIT_PLAN_F00, row, '');
+    t.replace(SPLIT_PLAN_V00, '| krepi/0.1/V00/T00 |', `${row}| krepi/0.1/V00/T00 |`);
+    t.assertError(`${SPLIT_PLAN_V00}:7: krepi/0.1/F00/T02 is not a task of krepi/0.1/V00; a milestone page holds the task rows of its milestone (ADR-0066)`);
+    // A milestone row belongs to the index page.
+    t.replace(SPLIT_STATE_V00, '| krepi/0.1/V00/T00 |', '| krepi/0.1/V00 | PLANNED | NOT RUN | 证明 |\n| krepi/0.1/V00/T00 |');
+    t.assertError(`${SPLIT_STATE_V00}:7: krepi/0.1/V00 is not a task of krepi/0.1/V00`);
+  });
+
+  it('milestone pages come in pairs', () => {
+    const t = split();
+    t.remove(SPLIT_STATE_V00);
+    t.assertError(`${SPLIT_PLAN_V00}: the milestone page of krepi/0.1/V00 has no state page beside the status page (ADR-0066)`);
+    t.write(SPLIT_STATE_V00, SPLIT_FIXTURE_STATE_V00);
+    t.remove(SPLIT_PLAN_F00);
+    t.assertError(`${SPLIT_STATE_F00}: the milestone page of krepi/0.1/F00 has no plan page beside the stage plan (ADR-0066)`);
+  });
+
+  it('a milestone page names a defined milestone', () => {
+    const t = split();
+    t.write('plans/krepi-0.1-f01.md', '# krepi/0.1/F01 补充\n');
+    t.write('progress/projects/krepi-0.1-f01.md', '# krepi/0.1/F01 补充\n');
+    t.assertError('plans/krepi-0.1-f01.md: milestone page of krepi/0.1/F01, which no milestone row of the stage plan defines (ADR-0066)');
+    t.assertError('progress/projects/krepi-0.1-f01.md: milestone page of krepi/0.1/F01');
+    // The pages of another stage are not this stage's.
+    t.remove('plans/krepi-0.1-f01.md');
+    t.remove('progress/projects/krepi-0.1-f01.md');
+    t.write('plans/krepi-0.2-f00.md', '# 另一阶段的里程碑页\n');
+    expect(t.errors()).toEqual([]);
+  });
+
+  it('sections are read on the index page', () => {
+    const t = split();
+    const queue = SPLIT_FIXTURE_PLAN.slice(SPLIT_FIXTURE_PLAN.indexOf('## 推进队列'), SPLIT_FIXTURE_PLAN.indexOf('## 取消的任务'));
+    t.replace(PLAN, queue, '');
+    t.write(SPLIT_PLAN_F00, `${t.files.get(SPLIT_PLAN_F00)}\n${queue}`);
+    t.assertError(`${PLAN}: missing krepi stage progress queue`);
+  });
+});
+
+describe('the queue (DD-160, DD-169)', () => {
+  it('reads positions of two digits', () => {
+    // Positions 5–12: a reader that misses two-digit positions reports V01/T05–T07 unqueued.
+    const t = fixture();
+    addMilestone(t, 'krepi/0.1/V01', Array.from({ length: 8 }, (): [string, string] => ['—', '—']));
+    expect(t.errors()).toEqual([]);
+    t.replace(PLAN, '| 11 | `krepi/0.1/V01/T06` |', '| 13 | `krepi/0.1/V01/T06` |');
+    t.replace(PLAN, '| 12 | `krepi/0.1/V01/T07` | 补充 |\n', '');
+    expect(t.errors()).toEqual(['plans/krepi-0.1.md:38: queue position 13, expected 11', 'krepi/0.1/V01/T07: missing from the stage 0.1 progress queue']);
+  });
+
+  it('reads the queue as the first table of type T04 in its section, and judges it at error level', () => {
+    const t = fixture();
+    // A table of another header in the section is not the queue: its rows are neither entries nor gaps.
+    t.replace(PLAN, '## 推进队列\n\n', '## 推进队列\n\n| 序 | 说明 |\n| --- | --- |\n| 1 | 计划变更 |\n\n');
+    expect(t.errors()).toEqual([]);
+    t.replace(PLAN, '| 2 | `krepi/0.1/F00/T01` | 工具链 |\n| 3 | `krepi/0.1/V00/T00` |', '| 2 | `krepi/0.1/V00/T00` | 工具链 |\n| 3 | `krepi/0.1/F00/T01` |');
+    t.replace(PLAN, '| 4 | `krepi/0.1/F00/T02` |', '| 5 | `krepi/0.1/F00/T02` |');
+    const r = t.result();
+    expect(r.errors).toEqual(['plans/krepi-0.1.md:26: queue position 5, expected 4', 'krepi/0.1/V00/T00: queued before its dependency krepi/0.1/F00/T01']);
+    expect(r.levels).toEqual(['error', 'error']);
+  });
+});
+
+describe('every judgment', () => {
+  it('is an error with a code of its own and the checker\'s message', () => {
+    const t = fixture();
+    t.replace(PLAN, '| 4 | `krepi/0.1/F00/T02` |', '| 5 | `krepi/0.1/F00/T01` |');
+    t.replace(STATE, '| krepi/0.1/V00 | PLANNED | NOT RUN | 证明 |\n', '');
+    const r = checkStages({ files: t.files, projects: ['krepi'] }, ctx).diagnostics;
+    expect(r.map(d => [d.level, d.code, d.src?.path, d.src?.line])).toEqual([
+      ['error', 'stage-status-missing', PLAN, 6],
+      ['error', 'stage-queue-position', PLAN, 22],
+      ['error', 'stage-queue-duplicate', PLAN, 22],
+      ['error', 'stage-queue-unqueued', PLAN, 12],
+    ]);
+  });
+
+  it('keeps retired IDs where history is kept', () => {
+    expect(['progress/history/kyto/x.md', 'docs/decisions/0036-x.md', 'plans/archive/kyma-0.1.md', 'docs/research/kosmo-target/x.md',
+      'docs/proposals/kosmo-x.md', 'plans/krepi-id-migration.md'].map(retiredExempt)).toEqual([true, true, true, true, true, true]);
+    expect(['docs/proposals/kyto-keyboard.md', 'docs/history.md', 'docs/governance/tracking.md'].map(retiredExempt)).toEqual([false, false, false]);
+  });
+});
+
+describe('RepositoryStages', () => {
+  // This checkout's stage plans and status pages (plans/*.md, progress/projects/*.md and the overview, as the checker's
+  // test read them) satisfy the checks, each project with tasks.
+  const KOINE = fileURLToPath(new URL('../../../', import.meta.url));
+  const files = new Map<string, string>();
+  for (const dir of ['plans', 'progress/projects']) {
+    for (const name of readdirSync(join(KOINE, dir)).sort()) {
+      const path = `${dir}/${name}`;
+      if (isMarkdownDocument(path)) files.set(path, readFileSync(join(KOINE, path), 'utf8'));
+    }
+  }
+  files.set('progress/README.md', readFileSync(join(KOINE, 'progress/README.md'), 'utf8'));
+
+  for (const [name, project] of [['current stage files are valid', 'krepi'], ['current kalyx stage files are valid', 'kalyx'],
+    ['current kosmo stage files are valid', 'kosmo'], ['current kyto stage files are valid', 'kyto'], ['current koine stage files are valid', 'koine']] as const) {
+    it(name, () => {
+      const r = checkStages({ files, projects: [project] }, ctx);
+      expect(r.diagnostics.map(d => d.message)).toEqual([]);
+      expect(r.counts.get(project)!.tasks).toBeGreaterThan(0);
+    });
+  }
+});

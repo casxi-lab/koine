@@ -7,7 +7,7 @@ repo-missing	-	repository casxi-system not found at <work>/repos/casxi-system	DD
 plan-missing	casxi-build:plans/roadmap.md	plans/roadmap.md is missing	DD-115	2026-11-25
 plan-missing	casxi-build:docs/product/capabilities.md	docs/product/capabilities.md is missing	DD-115	2026-11-25
 plan-missing	casxi-build:docs/architecture/interfaces.md	docs/architecture/interfaces.md is missing	DD-115	2026-11-25
+finding-assignee-format	casxi-build:progress/projects/koine-0.2.md	DD-#: 承接任务 is — or backticked task ids separated by 、, not "`koine／#.#/G#/T#`"	DD-115	2026-11-25
 readme-missing	casxi-build:progress/README.md	progress/README.md does not exist	DD-115	2026-11-25
-finding-assignee-unknown	casxi-build:progress/projects/koine-0.2.md	DD-#: 承接任务 names koine/#.#/G#/T#, which no stage plan defines	DD-115	2026-11-25
 join-dangling-ref	-	finding.sourceRecord: # ids that are not entities, e.g. progress/history/koine/#-#-#-#.#-instantiation.md, progress/history/koine/#-#-#-a#-t#-start.md	DD-115	2026-11-25
 join-dangling-ref	-	finding.version: # ids that are not entities, e.g. koine@#.#	DD-115	2026-11-25

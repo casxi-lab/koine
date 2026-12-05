@@ -44,7 +44,7 @@ export const SPEC_PAGE = 'docs/governance/metadata.md';
 /** The types the extractor reads; a missing or unreadable one is reported once (`spec-type-unread`). */
 export const READ_TYPES = [
   'T01', 'T02', 'T03', 'T04', 'T05', 'T06', 'T07', 'T08', 'T09', 'T11', 'T12', 'T13', 'T14', 'T15', 'T16', 'T17', 'T18',
-  'T19', 'T20', 'T21', 'T22', 'T23', 'T24', 'T25', 'T26', 'T27', 'T28', 'T29', 'T31', 'T32', 'T33', 'T35', 'T36', 'T37',
+  'T19', 'T20', 'T21', 'T22', 'T23', 'T24', 'T25', 'T26', 'T27', 'T28', 'T29', 'T30', 'T31', 'T32', 'T33', 'T35', 'T36', 'T37',
   'T39', 'T41', 'T54', 'L01', 'L02', 'L03', 'L04', 'L05', 'L06', 'L07', 'L08', 'L09', 'L10', 'L11',
 ] as const;
 

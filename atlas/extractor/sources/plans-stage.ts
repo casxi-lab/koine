@@ -82,6 +82,19 @@ function typed(tables: readonly MdTable[], type: string, legacy: boolean): { t: 
 /** Raw cell of the type's column `i`, or undefined. */
 const colCell = (b: BoundTable, row: MdRow, i: number) => (b.col(i) === -1 ? undefined : row.cells[b.col(i)]);
 
+/**
+ * The progress queue of a stage plan: the first table of type T04 (lib/spec.ts; old headers too when
+ * `legacy`) in its `## 推进队列` section, undefined without one; `section` is undefined when the plan
+ * has no such section. The one reading of the queue: the entities here and the queue checks of
+ * sources/stages.ts take it (DD-169, koine/0.3/A01/T01 D2).
+ */
+export function queueTable(doc: MdDoc, legacy: boolean): { section?: MdSection; table?: { t: MdTable; b: BoundTable } } {
+  const section = doc.section('推进队列', 2);
+  if (!section) return {};
+  const table = typed(doc.tables(section), 'T04', legacy)[0];
+  return table ? { section, table } : { section };
+}
+
 /** A milestone page of a split stage plan (MILESTONE_PLAN_FILE) and its text. */
 export interface MilestonePage {
   path: string;
@@ -455,30 +468,24 @@ function parseStage(doc: MdDoc, path: string, project: ProjectId, stage: string,
   if (hasCycle(out.tasks)) d('error', 'plan-dep-cycle', 'the dependency graph has a cycle');
 
   // ---- progress queue ----
-  const queueSec = doc.section('推进队列', 2);
+  // The positions, entries, order and the unqueued tasks are judged by sources/stages.ts on the same table
+  // (queueTable), at the level of the checker it replaced (DD-169, koine/0.3/A01/T01 batch 1).
+  const { section: queueSec, table: queue } = queueTable(doc, legacy);
   const queueOf = new Map<string, number>();
   const queueCheckpoint = new Map<string, { tag: string; line: number }>();
   if (!queueSec) d('error', 'plan-no-queue', 'no ## 推进队列 section');
   else {
     // T04: 位次, Task ID, 预留, 检查点, 线, 目标 (each variant has some of them).
-    const queue = typed(doc.tables(queueSec), 'T04', legacy)[0];
     if (!queue) d('error', 'plan-no-queue', `no queue table (one of the T04 headers: ${(tableSpec()?.type('T04')?.headers.slice(1) ?? []).map(h => `| ${h.join(' | ')} |`).join(', ')})`, queueSec.line);
     else {
       const { t: qt, b: qb } = queue;
-      let expected = 1;
       for (const row of qt.rows) {
         const place = stripTicks(colCell(qb, row, 0) ?? '');
         if (!/^\d+$/.test(place)) continue;    // P0, P1: plan changes, not tasks
         const n = Number(place);
-        if (n !== expected) d('warning', 'plan-queue-gap', `queue position ${n}, expected ${expected}`, row.line);
-        expected = n + 1;
         const id = stripTicks(colCell(qb, row, 1) ?? '');
         const task = byId.get(id);
-        if (!task) {
-          d('error', 'plan-queue-unknown', `queue entry ${id} is ${cancelledIds.has(id) ? 'cancelled' : 'not a stage task'}`, row.line);
-          continue;
-        }
-        if (queueOf.has(id)) d('error', 'plan-queue-duplicate', `${id} queued twice`, row.line);
+        if (!task) continue;
         queueOf.set(id, n);
         task.queue = n;
         const goal = colCell(qb, row, 5);
@@ -491,13 +498,6 @@ function parseStage(doc: MdDoc, path: string, project: ProjectId, stage: string,
         if (line !== undefined && stripTicks(line) !== '' && !NONE.test(stripTicks(line))) task.queueLine = stripTicks(line);
         const cp = colCell(qb, row, 3);
         if (cp !== undefined && !NONE.test(cp.trim())) queueCheckpoint.set(id, { tag: stripTicks(cp), line: row.line });
-      }
-      for (const t of out.tasks) if (!queueOf.has(t.id)) d('error', 'plan-queue-missing', `${t.id} is not in the queue`, t.src?.line);
-      for (const t of out.tasks) {
-        for (const dep of t.deps) {
-          const a = queueOf.get(t.id), b = queueOf.get(dep);
-          if (a !== undefined && b !== undefined && b > a) d('info', 'plan-queue-order', `${t.id} (#${a}) is queued before its dependency ${dep} (#${b})`, t.src?.line);
-        }
       }
     }
   }
