@@ -10,7 +10,7 @@
 
 | ID | 工作状态 | 验证结果 | 说明 |
 | --- | --- | --- | --- |
-| koine/0.3/G00 | IN PROGRESS | NOT RUN | 规格、字段与台账（决策）；6 个任务；T00–T03、T05 COMPLETE |
+| koine/0.3/G00 | IN PROGRESS | NOT RUN | 规格、字段与台账（决策）；6 个任务；T00–T03、T05 COMPLETE；T04 IN PROGRESS |
 | koine/0.3/G01 | COMPLETE | PASS | 组织级的 Actions 设置；1 个任务；T00 COMPLETE |
 | koine/0.3/A00 | IN PROGRESS | NOT RUN | 解析层与门；3 个任务；T00、T01 COMPLETE |
 | koine/0.3/A01 | IN PROGRESS | NOT RUN | 单一解析器；4 个任务；T00 IN PROGRESS |
@@ -30,7 +30,7 @@
 | koine/0.3/G00/T01 | COMPLETE | PASS | D1–D6 勾选；ADR-0081；[开工](../history/koine/2026-12-04-g00-t01-start.md)、[批 1](../history/koine/2026-12-04-g00-t01-batch1.md)、[关闭](../history/koine/2026-12-04-g00-t01-close.md)；0.2 的 [DD-172](koine-0.2.md#已处置) 与 0.3 的 [DD-202](#已处置) RESOLVED；登记 DD-205–DD-209；预算 M，≤3 批，用 2 |
 | koine/0.3/G00/T02 | COMPLETE | PASS | D1–D6 勾选；ADR-0079；[开工](../history/koine/2026-12-03-g00-t02-start.md)、[批 1](../history/koine/2026-12-03-g00-t02-batch1.md)、[关闭](../history/koine/2026-12-04-g00-t02-close.md)、[计划变更](../history/koine/2026-12-04-g00-t02-plan-change.md)；登记 DD-190–DD-192；预算 3 批，用 2 |
 | koine/0.3/G00/T03 | COMPLETE | PASS | D1–D6 勾选；ADR-0082；[开工](../history/koine/2026-12-04-g00-t03-start.md)、[批 1](../history/koine/2026-12-05-g00-t03-batch1.md)、[关闭](../history/koine/2026-12-05-g00-t03-close.md)；0.2 的 [DD-151](koine-0.2.md#发现登记) 的规则一侧（由 `koine/0.3/A01/T01` 关闭）；预算 M，≤3 批，用 2 |
-| koine/0.3/G00/T04 | PLANNED | NOT RUN | 未开工 |
+| koine/0.3/G00/T04 | IN PROGRESS | NOT RUN | 已开工，未勾选；[开工](../history/koine/2026-12-05-g00-t04-start.md)；预算 M，≤2 批，用 0 |
 | koine/0.3/G01/T00 | COMPLETE | PASS | D1–D6 勾选；[开工](../history/koine/2026-12-03-g01-t00-start.md)、[关闭](../history/koine/2026-12-03-g01-t00-close.md)；0.2 的 [DD-178–DD-181](koine-0.2.md#已处置) RESOLVED；预算 1 批，用 1 |
 | koine/0.3/A00/T00 | COMPLETE | PASS | D1–D6 勾选；[开工](../history/koine/2026-12-03-a00-t00-start.md)、[批 1](../history/koine/2026-12-03-a00-t00-batch1.md)、[关闭](../history/koine/2026-12-04-a00-t00-close.md)；计划变更：[D5](../history/koine/2026-12-03-a00-t00-plan-change.md)、[D2](../history/koine/2026-12-04-a00-t00-plan-change.md)；预算 M，≤3 个 PR，用 2 |
 | koine/0.3/A00/T01 | COMPLETE | PASS | D1–D4 勾选（D4 7/7）；批 1 koine#883（koine@`4376c39f`），探测 koine#905、koine#906 被挡；[开工](../history/koine/2026-12-04-a00-t01-start.md)、[计划变更](../history/koine/2026-12-04-a00-t01-plan-change.md)、[关闭](../history/koine/2026-12-05-a00-t01-close.md)；登记 DD-195、DD-196、DD-200；预算 S，1 个 `atlas/` 的 PR，用 1 |
@@ -71,7 +71,7 @@
 
 1. `koine/0.3/A01/T00`（活动，已开工）：批 3，D1、D4、D5、D6；剩余预算 M，≤3 个 `atlas/` 的 PR，用 2。
 2. `koine/0.3/A05/T00`（活动，已开工）：批 2，D3；剩余预算 L，≤5 个 `atlas/` 的 PR，用 1。
-3. `koine/0.3/G00/T04`（活动，未开工）：本批判据待开工记录；剩余预算 M，≤2 批，用 0。
+3. `koine/0.3/G00/T04`（活动，已开工）：批 1，D1；剩余预算 M，≤2 批，用 0。
 4. `koine/0.3/C00/T05`（活动，已开工）：批 1，D1–D3；剩余预算 M，≤3 批，用 0。
 
 ## 待负责人决定
@@ -167,6 +167,7 @@
 | OD-D246 | 2026-12-05 | `koine/0.3/G00/T01` 批 2 再告知后 krepi 对第 8 题“轮结论取最严的”有异议，问落实，选推荐项“有复核者时取它那一项”：仍是每个视角一项、不另写合成项；一轮有复核者（合成者）时它那一项带 `lens: recheck`，轮结论取它，没有复核者的取最严的，各项目都适用（另两项为“照最严，krepi 改复核规则”“回到推荐项：另写一项轮结论”） | [`koine/0.3/G00/T01` 关闭记录](../history/koine/2026-12-04-g00-t01-close.md#负责人的决定) |
 | OD-D247 | 2026-12-05 | `koine/0.3/G00/T01` 批 2 以问题工具问批准 ADR-0081（koine#907，head koine@`34032e07`），选推荐项“批准”（另两项为“要改某些决策后再批准”“暂缓”） | [`koine/0.3/G00/T01` 关闭记录](../history/koine/2026-12-04-g00-t01-close.md#负责人的决定) |
 | OD-D248 | 2026-12-05 | `koine/0.3/G00/T03` 批 1 之后以问题工具先问比较提案第 7、6 题（只涉及 koine 的已关闭阶段），都选推荐项：第 7 题，已关闭 koine 阶段的 11 条 DEFERRED 解除时在台账新登记一条、来源写原编号与决定编号，不改计划（另两项为“把这 11 条也导入台账”“只在切换前照现行在原页移回”）；第 6 题，已关闭阶段导入的 20 条 OPEN 原号导入，台账与站点都标出，站点一项给 `koine/0.3/A05/T02` 的计划变更随批 2 的 ADR 附上（另两项为“原号导入，只在台账标”“在 0.3 重新登记新号”） | [`koine/0.3/G00/T03` 批 1 记录](../history/koine/2026-12-05-g00-t03-batch1.md#负责人的决定) |
+| OD-D249 | 2026-12-05 | 开工与开批前问代理数（ADR-0076 决策 30），四题都选推荐项“写作 1 + 复核 1”，改正时加核对 1 名：第 1 题 `koine/0.3/G00/T04` 开工（另两项为“写作 1，协调会话自查”“先不开”），第 2 题 `koine/0.3/C00/T05` 批 1（另两项为“写作 2 + 复核 1”“先不开”），第 3 题 `koine/0.3/A05/T00` 批 2、第 4 题 `koine/0.3/A01/T00` 批 3（另两项都为“写作 1 + 复核 2”“先不开”） | [`koine/0.3/G00/T04` 开工记录](../history/koine/2026-12-05-g00-t04-start.md#负责人的决定) |
 | OD-D250 | 2026-12-05 | `koine/0.3/G00/T03` 征询之后的第二批题面一次问四题，都选推荐项：第 1 题第 1–5、8 题一并照推荐，含四个项目征询补的写法（另一项为“逐题问我”）；第 2 题决定依据认 OD 号与回答文件编号（另两项为“只认 OD 号”“按项目各定”）；第 3 题加一种“补记”事件（另一项为“只写在记录里”）；第 4 题同一 PR 新建任务行又挂发现时，合并之后由项目会话补写（另一项为“随记录待证、合并时生效”） | [ADR-0082](../../docs/decisions/0082-koine-findings-ledger.md) 依据 4；[`koine/0.3/G00/T03` 关闭记录](../history/koine/2026-12-05-g00-t03-close.md#负责人的决定) |
 | OD-D251 | 2026-12-05 | `koine/0.3/G00/T03` 批 2 开批前问代理数（ADR-0076 决策 30），选推荐项“写作 1 + 复核 1”：批 1 的写作者接着写，复核 1 名，改正时加核对 1 名（另两项为“写作 1 + 复核 2”“先不开”） | [`koine/0.3/G00/T03` 关闭记录](../history/koine/2026-12-05-g00-t03-close.md#负责人的决定) |
 
