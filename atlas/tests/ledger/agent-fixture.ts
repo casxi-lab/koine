@@ -1,0 +1,100 @@
+// Test helpers for the guards and the ledger agent (koine/0.3/A05/T00 batch 2): the fixture's ledger
+// spec, events to replay, sample plan views and effectivity tables, and an in-memory stand-in for the
+// server's ledger paths that keeps its rules (atlas/deploy/README.md, Ledger: the chain, `expect` per
+// group, idempotent ids, the lease quote) and can go unreachable. The Python server's own tests are
+// atlas/deploy/tests/test_ledger.py; these stand-ins keep the agent's tests in one process.
+
+import { readFileSync } from 'node:fs';
+import { eventHash } from '../../ledger/hash.ts';
+import { freeRun } from '../../ledger/fixtures.ts';
+import { Unreachable, type LedgerServer, type PostAnswer } from '../../ledger/agent/server.ts';
+import type { LedgerState, PlanView } from '../../shared/ledger/guards.ts';
+import { jcs } from '../../shared/ledger/jcs.ts';
+import { ZERO_HASH } from '../../shared/ledger/kinds.ts';
+import { groupOf, groupOfEvent, replay, type LedgerEvent } from '../../shared/ledger/projection.ts';
+import type { LedgerSpec } from '../../shared/ledger/spec.ts';
+
+export const spec = JSON.parse(readFileSync(new URL('../fixtures/ledger/spec.json', import.meta.url), 'utf8')) as LedgerSpec;
+
+export const A = 'koine/0.3/A05/T00';
+export const ACTOR = { session: 'project', label: 'calculator-12' };
+
+let n = 0;
+/** A stored-looking event for replays (seq given; the rest filled as a session would). */
+export function stored(seq: number, type: string, subject: string, payload: Record<string, unknown>, o: Partial<LedgerEvent> = {}): LedgerEvent {
+  return { seq, id: `fixture-${String(++n).padStart(6, '0')}`, type, project: 'koine', subject, mode: 'shadow', source: 'session', actor: ACTOR, at: '2026-12-05T10:00:00Z', payload, ...o };
+}
+
+/** A plan view that answers from sets (koine/0.3/A03/T01 writes the real one). */
+export function samplePlan(o: { slots?: string[]; complete?: string[]; merged?: string[]; closed?: string[] } = {}): PlanView {
+  const has = (xs: string[] | undefined, x: string) => (xs ?? []).includes(x);
+  return {
+    inActiveSlot: t => has(o.slots, t),
+    dependenciesComplete: t => has(o.complete, t),
+    previousRecordMerged: t => has(o.merged, t),
+    stageClosed: p => has(o.closed, p),
+  };
+}
+
+export const sampleEffectivity = (rows: Record<string, LedgerState>) => (p: string): LedgerState | undefined => (Object.hasOwn(rows, p) ? rows[p] : undefined);
+
+/** The server's ledger paths in memory. `online = false` makes every call Unreachable. */
+export class FakeServer implements LedgerServer {
+  events: LedgerEvent[] = [];
+  online = true;
+  posted: string[] = [];
+
+  private head(): { seq: number; hash: string } {
+    const last = this.events[this.events.length - 1];
+    return last ? { seq: last.seq, hash: last.hash as string } : { seq: 0, hash: ZERO_HASH };
+  }
+
+  private gate(): void {
+    if (!this.online) throw new Unreachable('offline');
+  }
+
+  /** Store an event as the server would, bypassing the agent (another writer's event). */
+  inject(ev: Record<string, unknown>): LedgerEvent {
+    const h = this.head();
+    const s = { ...ev, seq: h.seq + 1, prev: h.hash } as unknown as LedgerEvent;
+    s.hash = eventHash(s);
+    this.events.push(s);
+    return s;
+  }
+
+  async post(events: readonly Record<string, unknown>[]): Promise<PostAnswer> {
+    this.gate();
+    const results = [];
+    for (const [i, ev] of events.entries()) {
+      const same = this.events.find(e => e.id === ev.id);
+      if (same) {
+        const { seq: _s, prev: _p, hash: _h, ...body } = same;
+        if (jcs(body) !== jcs(ev)) return { status: 409, results: [...results, { index: i, status: 409, error: 'id already stored with other content' }], ...this.head() };
+        results.push({ index: i, status: 200, seq: same.seq, hash: same.hash as string });
+        continue;
+      }
+      const p = replay(spec, this.events);
+      const g = p.groups[groupOfEvent(spec, ev as unknown as LedgerEvent)];
+      const last = Object.hasOwn(g.subjects, ev.subject as string) ? g.subjects[ev.subject as string] : 0;
+      if (ev.expect !== last) return { status: 409, results: [...results, { index: i, status: 409, error: `expect ${String(ev.expect)} is stale: ${last}` }], ...this.head() };
+      const s = this.inject(ev);
+      this.posted.push(String(ev.id));
+      results.push({ index: i, status: 201, seq: s.seq, hash: s.hash as string });
+    }
+    return { status: 200, results, ...this.head() };
+  }
+
+  async quote(prefix: string, mode: string) {
+    this.gate();
+    const p = replay(spec, this.events);
+    const group = groupOf(mode);
+    const [from, until] = freeRun(p, group, prefix);
+    const g = p.groups[group];
+    return { prefix, mode, from, until, expect: Object.hasOwn(g.subjects, prefix) ? g.subjects[prefix] : 0 };
+  }
+
+  async after(seq: number) {
+    this.gate();
+    return { seq: this.head().seq, events: this.events.filter(e => e.seq > seq) };
+  }
+}

@@ -15,7 +15,7 @@ import {
 } from '../../ledger/fixtures.ts';
 import { parseCtx } from '../../extractor/lib/context.ts';
 import { parseTableSpec } from '../../extractor/lib/spec.ts';
-import { ledgerSpec } from '../../ledger/spec-json.ts';
+import { kindsWithResults, ledgerSpec } from '../../ledger/spec-json.ts';
 import { tableSpec } from '../../extractor/lib/spec.ts';
 import { JcsError, jcs } from '../../shared/ledger/jcs.ts';
 import { ENVELOPE, KINDS, kindOf } from '../../shared/ledger/kinds.ts';
@@ -47,8 +47,9 @@ describe('the fixture files are what the code gives', () => {
 });
 
 describe('ledger spec', () => {
-  it('carries the definition of kinds.ts unchanged', () => {
-    expect(fileSpec.kinds).toEqual(KINDS);
+  it('carries the definition of kinds.ts unchanged, the claims\' result made the spec\'s results but NOT RUN', () => {
+    expect(fileSpec.kinds).toEqual(kindsWithResults(['PASS', 'FAILED', 'QUALIFIED']));
+    expect(kindsWithResults(['PASS'])['batch.open']).toEqual(KINDS['batch.open']);
     expect(fileSpec.envelope).toEqual(ENVELOPE);
   });
   it('takes project keys, prefixes and letters from the table spec, not from constants', () => {
@@ -57,7 +58,7 @@ describe('ledger spec', () => {
     expect(new RegExp(spec.shapes.task).test('kyto/0.1/E00/T03')).toBe(true);
     expect(new RegExp(spec.shapes.task).test('kyto/0.1/F00/T03')).toBe(false);
     expect(new RegExp(spec.shapes.project).test('ktema')).toBe(true);
-    expect(spec.work).toEqual({ planned: 'PLANNED', active: 'IN PROGRESS', blocked: 'BLOCKED', complete: 'COMPLETE', verdict: 'NOT RUN' });
+    expect(spec.work).toEqual({ planned: 'PLANNED', active: 'IN PROGRESS', blocked: 'BLOCKED', complete: 'COMPLETE', result: 'NOT RUN' });
   });
   it('fails when the table spec lacks a work state the projection names', () => {
     const t = tableSpec()!;
@@ -76,7 +77,7 @@ describe('ledger spec', () => {
     // it, so a change to the key tables or the enumerations that breaks the ledger spec fails here.
     const page = readFileSync(new URL('../../../docs/governance/metadata.md', import.meta.url), 'utf8');
     const real = ledgerSpec(parseTableSpec(page, parseCtx('0'.repeat(40))).spec!);
-    expect(real.kinds).toEqual(KINDS);
+    expect(real.kinds).toEqual(kindsWithResults(['PASS', 'FAILED', 'QUALIFIED']));
     for (const p of ['koine', 'krepi', 'kalyx', 'kosmo', 'kyto']) expect(Object.values(real.prefixes)).toContain(p);
     expect(new RegExp(real.shapes.task).test('koine/0.3/A05/T00')).toBe(true);
   });
@@ -184,6 +185,35 @@ describe('projection', () => {
   it('criteria have three states: checked, pending and rejected; a later confirm clears a rejection', () => {
     const t = replay(fileSpec, events).groups.main.tasks['koine/0.3/A05/T00'];
     expect([t.checked, t.pending, t.rejected]).toEqual([['D1', 'D3'], [], ['D2']]);
+  });
+  it('a count keyed by a criterion reference is the named task\'s; a close claim carries the result (DD-209)', () => {
+    const g = replay(fileSpec, events).groups.main;
+    expect(g.tasks['koine/0.3/A05/T00'].progress).toEqual({ D1: '41/41', D5: '1/6' });
+    expect(g.tasks['koine/0.3/A05/T01'].progress).toEqual({ D2: '3/9' });
+    expect(g.tasks['koine/0.3/A05/T00'].result).toBe('PASS');
+    expect(Object.keys(g.tasks['koine/0.3/A05/T01'])).not.toContain('verdict');
+  });
+  it('a shadow trial\'s acknowledgement of a notice in main stays in the shadow group, dropped at the cutover; criteria_others marks the task each names (review M7, verification N2)', () => {
+    const p = replay(fileSpec, events);
+    expect(p.groups.main.notices['46'].acked).toEqual([]);
+    expect(p.groups.shadow.acks['46']).toEqual(['krepi']);
+    const cut = { seq: events.length + 1, type: 'cutover', project: 'krepi', subject: 'krepi', mode: 'shadow', payload: { stage: '0.1', commit: 'c'.repeat(40), deadline: '2027-01-04' } } as LedgerEvent;
+    const after = replay(fileSpec, [...events, cut]);
+    expect(Object.keys(after.groups.shadow.acks)).toEqual([]);
+    expect(after.groups.main.notices['46'].acked).toEqual([]);
+    expect(p.groups.main.tasks['koine/0.3/A05/T01'].checked).toEqual(['D1']);
+    expect(p.groups.main.tasks['koine/0.3/A05/T00'].checked).toEqual(['D1', 'D3']);
+  });
+  it('a project\'s trial acknowledgements of other projects\' shadow notices go at its cutover (verification r2)', () => {
+    const ev = (seq: number, type: string, subject: string, payload: Record<string, unknown>, project: string) => ({ seq, type, project, subject, mode: 'shadow', payload }) as LedgerEvent;
+    const events2 = [
+      ev(1, 'notice.send', 'koine', { to: ['krepi', 'kalyx'], about: 'a', kind: 'consult' }, 'koine'),
+      ev(2, 'notice.ack', 'krepi', { notice: 1, from: 'krepi', summary: 's' }, 'krepi'),
+      ev(3, 'notice.ack', 'kalyx', { notice: 1, from: 'kalyx', summary: 's' }, 'kalyx'),
+    ];
+    expect(replay(fileSpec, events2).groups.shadow.notices['1'].acked).toEqual(['kalyx', 'krepi']);
+    const cut = ev(4, 'cutover', 'krepi', { stage: '0.1', commit: 'c'.repeat(40), deadline: '2027-01-04' }, 'krepi');
+    expect(replay(fileSpec, [...events2, cut]).groups.shadow.notices['1'].acked).toEqual(['kalyx']);
   });
   it('replaying events.json gives projection.json', () => {
     expect(jcs(replay(fileSpec, events))).toBe(fixture.final);
