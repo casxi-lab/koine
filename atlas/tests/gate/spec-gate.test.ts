@@ -1,0 +1,343 @@
+// The gate on tables and cells (extractor/spec-gate.ts, koine/0.3/A00/T02 D1) and its parts: the
+// TSV dialect (extractor/lib/tsv.ts), the three cells (extractor/lib/three-cells.ts) and the ledger
+// snapshots of the CI entry (ci/main.ts ledgerGate). The spec is tests/fixtures/spec-gate/metadata.md
+// (koine's docs/governance/metadata.md as koine@593e2a72 has it, with T55–T61) and documents.md the
+// same commit's; pages are written here. The mechanism runs on invented repositories with injected
+// commit dates; the ledger on a repository whose origin/ledger is set by update-ref.
+
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import type { Entity } from '../../shared/model.ts';
+import { ledgerGate } from '../../ci/main.ts';
+import { createContext, parseCtx } from '../../extractor/lib/context.ts';
+import { landingProblems, prerequisiteProblems, readThreeCellWords } from '../../extractor/lib/three-cells.ts';
+import { badEscape, readTsv, tsvList, tsvValue } from '../../extractor/lib/tsv.ts';
+import {
+  closedStage, rootTsvProblems, rulesFromTexts, snapshotProblems, snapshotTargets, SPEC_GATE_FROM, specGate, tableProblems,
+  trackingEnumeration, typesOn, UNMIGRATED_PAGES, type GateRules,
+} from '../../extractor/spec-gate.ts';
+import { parseMd } from '../../parse/md.ts';
+import { commitFiles, git, initRepo, tempDir } from '../lib/temp-repo.ts';
+
+const FIX = fileURLToPath(new URL('../fixtures/spec-gate/', import.meta.url));
+const SPEC = readFileSync(join(FIX, 'metadata.md'), 'utf8');
+const DOCS = readFileSync(join(FIX, 'documents.md'), 'utf8');
+const README = [
+  '# 进度总览', '', '## 已启动项目', '',
+  '| Project | 工作状态 | 当前权威记录 |', '| --- | --- | --- |',
+  '| casξ · koine | IN PROGRESS | [koine 0.3 状态](projects/koine-0.3.md) |',
+  '| casξ · krepi | IN PROGRESS | [krepi 0.1 状态](projects/krepi-0.1.md) |', '',
+].join('\n');
+const ENTITIES = [
+  { kind: 'task', id: 'koine/0.3/A00/T02', work: 'IN PROGRESS', project: 'koine' },
+  { kind: 'task', id: 'koine/0.3/A00/T01', work: 'COMPLETE', project: 'koine' },
+  { kind: 'task', id: 'koine/0.3/A00/T09', work: 'CANCELLED', project: 'koine' },
+  { kind: 'milestone', id: 'koine/0.3/A00', project: 'koine' },
+  { kind: 'version', id: 'koine/0.3', project: 'koine', version: '0.3' },
+  { kind: 'version', id: 'koine/0.4', project: 'koine', version: '0.4' },
+] as unknown as Entity[];
+const pctx = parseCtx('0'.repeat(40));
+const rules = (): GateRules => rulesFromTexts({ spec: SPEC, documents: DOCS, readme: README }, ENTITIES, pctx)!;
+const show = (ps: { code: string; line: number; message: string }[]) => ps.map(p => `${p.line} ${p.code} ${p.message}`);
+
+describe('where the spec places its types', () => {
+  const r = rules();
+
+  it('reads the summary: path patterns, document categories, ledger files and the pre-migration headers', () => {
+    expect(r.places.get('T02')!.patterns.map(p => p.source)).toEqual(['^plans\\/[a-z]+-\\d+\\.\\d+\\.md$', '^plans\\/[a-z]+-\\d+\\.\\d+-[a-z]\\d{2}\\.md$']);
+    expect(r.places.get('T01')).toMatchObject({ patterns: [], category: 'stage-plan' });
+    expect(r.places.get('T13')).toMatchObject({ patterns: [], category: 'status' });
+    // T06's pattern is in a parenthetical (before the migration only kyto): the category places it.
+    expect(r.places.get('T06')).toMatchObject({ patterns: [], category: 'stage-plan' });
+    expect(r.places.get('T56')).toMatchObject({ patterns: [], ledgerFile: 'tasks.tsv' });
+    expect(r.places.get('T61')?.ledgerFile).toBe('findings.tsv');
+    expect(r.places.get('T04')!.preMigration).toEqual([['位次', 'Task ID', '线', '目标']]);
+    expect(r.places.get('T16')!.preMigration).toEqual([['Project', '工作状态', '当前权威记录']]);
+  });
+
+  it('places types on pages, and not on records, ADRs or archived material', () => {
+    expect(typesOn('plans/koine-0.3.md', r)).toEqual(expect.arrayContaining(['T01', 'T02', 'T04', 'T06']));
+    expect(typesOn('progress/projects/koine-0.3.md', r)).toEqual(expect.arrayContaining(['T08', 'T09', 'T12', 'T13', 'T14', 'T54']));
+    expect(typesOn('plans/kyto.md', r)).toContain('T18');
+    expect(typesOn('docs/governance/metadata.md', r)).toEqual(expect.arrayContaining(['T19', 'T22', 'T27']));
+    expect(typesOn('progress/history/koine/2026-12-05-x.md', r)).toEqual([]);
+    expect(typesOn('docs/decisions/0081-koine-record-fields.md', r)).toEqual([]);
+    expect(typesOn('archive/plans/archive/kyma-0.1.md', r)).toEqual([]);
+  });
+
+  it('knows the pages of closed stages from the overview, and the 41 pages not yet migrated', () => {
+    expect(closedStage('progress/projects/koine-0.2.md', r.currentStatus)).toBe(true);
+    expect(closedStage('plans/koine-0.2.md', r.currentStatus)).toBe(true);
+    expect(closedStage('plans/koine-0.3.md', r.currentStatus)).toBe(false);
+    expect(closedStage('plans/krepi-0.1-f00.md', r.currentStatus)).toBe(false);
+    expect(closedStage('plans/kalyx-0.1.md', r.currentStatus)).toBe(false); // no current page named for kalyx here
+    expect(UNMIGRATED_PAGES.size).toBe(41);
+    expect([...UNMIGRATED_PAGES].filter(p => p.startsWith('plans/krepi-0.1-'))).toHaveLength(19);
+    expect(UNMIGRATED_PAGES.has('progress/README.md')).toBe(true);
+    expect(UNMIGRATED_PAGES.has('progress/projects/koine-0.3.md')).toBe(false);
+  });
+
+  it('is not judged before its effective day is written', () => {
+    expect(SPEC_GATE_FROM).toBeUndefined();
+  });
+});
+
+const QUEUE = ['# p', '', '## 推进队列', '', '| 位次 | Task ID | 线 | 目标 |', '| --- | --- | --- | --- |', '| P0 | — | — | 实例化 |', '| 1 | `koine/0.3/A00/T01` | A1 | x |', '| 2 | `koine/0.3/A00/T02` | A1 | y | z |', ''].join('\n');
+
+describe('tables: structure only (pages not yet migrated, closed stages)', () => {
+  const r = rules();
+
+  it('takes the variants written before the migration and judges only the cells per row', () => {
+    expect(show(tableProblems('plans/koine-0.3.md', parseMd(QUEUE), r, true))).toEqual(['9 spec-table-cells T04: the row has 5 cells, the header 4']);
+  });
+
+  it('does not take a pre-migration header on a migrated page: a table in the section with its first column is reported', () => {
+    expect(show(tableProblems('plans/koine-0.3.md', parseMd(QUEUE), r, false))).toEqual([
+      "5 spec-table-header the table in 推进队列 is no T04 (阶段计划：推进队列): its header is not the type's columns or a variant",
+    ]);
+  });
+
+  it('takes old headers of lib/legacy.ts on closed pages', () => {
+    const page = ['# s', '', '## 发现登记', '', '| 编号 | 日期 | 状态 | 来源 | 发现 | 建议归属 |', '| --- | --- | --- | --- | --- | --- |', '| CD-01 | 2026-11-01 | OPEN | x | y | z |', ''].join('\n');
+    expect(tableProblems('progress/projects/koine-0.2.md', parseMd(page), r, true)).toEqual([]);
+  });
+});
+
+const STATUS = [
+  '# koine 0.3', '', '## 任务', '',
+  '| ID | 工作状态 | 验证结果 | 说明 |', '| --- | --- | --- | --- |',
+  '| koine/0.3/A00/T01 | COMPLETE | NOT RUN | x |',
+  '| koine/0.3/A00/T02 | DONE | NOT RUN | x |',
+  '| koine/0.3/A00/T07 | PLANNED | NOT RUN | x |', '',
+  '## 活动位数', '', '| 活动位数 | 决定 | 日期 | ', '| --- | --- | --- |', '| 0 | — | 2026-12-32 |', '',
+  '## 待负责人决定', '', '| 编号 | 待决定事项 | 涉及的任务与判据 | 推荐默认值与决定前的处理 |', '| --- | --- | --- | --- |', '| OD-Q01 | a | b | c |', '',
+  '### 已决定', '', '| 编号 | 决定日期 | 结论 | 记入 |', '| --- | --- | --- | --- |', '| OD-D257 | 2026-12-05 | x | [记录](../history/x.md) |', '| OD-D258 | 2026-12-05 | x | 同上 |', '| OD-D259 | 2026-12-05 |  | 自存 |', '',
+  '## 发现登记', '', '| 编号 | 日期 | 状态 | 来源 | 发现 | 建议归属 | 承接任务 |', '| --- | --- | --- | --- | --- | --- | --- |',
+  '| DD-212 | 2026-12-05 | OPEN | x | （中）y | z | `koine/0.3/A00/T02` |', '| DD-213 | 2026-12-05 | RESOLVED | x | （中）y | z | koine/0.3/A00 |', '',
+  '### 已处置', '', '| 编号 | 日期 | 状态 | 来源 | 发现 | 建议归属 | 承接任务 |', '| --- | --- | --- | --- | --- | --- | --- |', '| DD-206 | 2026-12-05 | OPEN | x | y | z | — |', '',
+].join('\n');
+
+describe('tables: full', () => {
+  const r = rules();
+
+  it('judges required cells, value types and the type-specific readings on a current status page', () => {
+    expect(show(tableProblems('progress/projects/koine-0.3.md', parseMd(STATUS), r, false))).toEqual([
+      '7 spec-cell-constraint T09: koine/0.3/A00/T01 is COMPLETE with NOT RUN',
+      '8 spec-cell-value T09: column 工作状态 (工作状态): "DONE" is not one of PLANNED, IN PROGRESS, BLOCKED, COMPLETE',
+      '9 spec-cell-value T09: column ID (任务编号): koine/0.3/A00/T07 is not defined in a stage plan',
+      '15 spec-cell-value T54: column 日期 (日期): "2026-12-32" is not a calendar day YYYY-MM-DD',
+      '15 spec-cell-constraint T54: 活动位数 is 0',
+      '21 spec-cell-value T12: column 编号 (决定编号): "OD-Q01" is not a decision number',
+      '28 spec-cell-value T13: column 记入 (链接): “同上” is not read: write the value',
+      '29 spec-cell-required T13: column 结论 is required and empty',
+      '29 spec-cell-value T13: column 记入 (链接): no Markdown link',
+      '36 spec-cell-value T14: column 承接任务 (编号列表): "koine/0.3/A00" is not backticked',
+      '36 spec-cell-constraint T14: state RESOLVED outside the sub-table 已处置',
+      '42 spec-cell-constraint T14: state OPEN in the sub-table 已处置',
+    ]);
+  });
+
+  it('judges only the rows of the lines given, the whole table when its header line is given', () => {
+    const doc = parseMd(STATUS);
+    expect(show(tableProblems('progress/projects/koine-0.3.md', doc, r, false, new Set([8, 28]))).map(s => s.split(' ')[0])).toEqual(['8', '28']);
+    expect(tableProblems('progress/projects/koine-0.3.md', doc, r, false, new Set([5])).map(p => p.line)).toEqual([7, 8, 9]);
+  });
+
+  it('reads “—” as none only where the spec writes it, the version table as the versions’ definition, key names as written', () => {
+    const docs = ['# d', '', '## 类别表', '', '| 类别 | 名称 | 路径规则 | 不含 | 默认生命周期 |', '| --- | --- | --- | --- | --- |', '| `entry` | 入口页 | `README.md` | — | `active` |', '| `x` | x | — | — | `nope` |', ''].join('\n');
+    expect(show(tableProblems('docs/governance/documents.md', parseMd(docs), r, false))).toEqual([
+      '8 spec-cell-value T28: column 类别 (类别键): "x" is not a category key',
+      '8 spec-cell-value T28: column 路径规则 (路径规则): “—” is not a value of 路径规则 in a required column',
+      '8 spec-cell-value T28: column 默认生命周期 (生命周期): "nope" is not one of active, reference, legacy',
+    ]);
+    const versions = ['# k', '', '## 版本', '', '| 版本 | 主题 | 要点 | 配对与外部前提 | 计划与状态 |', '| --- | --- | --- | --- | --- |',
+      '| 0.3 | a | b | — | [0.3](koine-0.3.md) |', '| 1.0 之后 | a | b | — | [x](x.md) |', '| 0.3 | a | b | — | [0.3](koine-0.3.md) |', ''].join('\n');
+    expect(show(tableProblems('plans/koine.md', parseMd(versions), r, false))).toEqual(['9 spec-cell-constraint T18: version 0.3 is in the table twice']);
+    const kinds = ['# m', '', '## 历史记录', '', '| `kind` | 记录 | 必填的键（`kind`、`date` 之外） | 另可用的键 | 模板 |', '| --- | --- | --- | --- | --- |',
+      '| `plan-change` | x | — | — | — |', '| `Bad` | x | — | — | — |', ''].join('\n');
+    expect(show(tableProblems('docs/governance/metadata.md', parseMd(kinds), r, false))).toEqual(['8 spec-cell-value T22: column kind (键名): "`Bad`" is not a backticked key name']);
+  });
+
+  it('reports a table with a type’s header outside the type’s section', () => {
+    const page = ['# m', '', '## 别处', '', '| 键 | 值 |', '| --- | --- |', '| `a` | b |', ''].join('\n');
+    expect(show(tableProblems('docs/governance/metadata.md', parseMd(page), r, false)).map(s => s.split(' ').slice(0, 2).join(' '))).toEqual(['5 spec-table-section']);
+  });
+});
+
+describe('the three cells', () => {
+  const w = readThreeCellWords(SPEC)!;
+  const code = (s: string) => /^[A-Z]\d{2}$/.test(s);
+
+  it('reads the word lists of the section', () => {
+    expect(w.landingWords).toEqual(['浮动', '待定', '不排', '每版门', '规则', '不承接']);
+    expect(w.lines).toEqual(['横握', '翻盖', '共用', '采集盒']);
+    expect(w.positions).toEqual(['队首', '首个里程碑', '门冻结']);
+  });
+
+  it('takes the landing items, parts and parentheticals the grammar writes', () => {
+    for (const ok of ['0.3', '0.2–0.4', '1.0 之后', '0.3 起', '浮动', '0.3 队首', '并入 S09、A13', '0.3、0.4', '0.3、并入 S09', '—',
+      '0.3：服务端（koine/0.3/A05/T00）；0.4：看板（前提：K01）', '横握 0.3：首版；翻盖 0.4：次版', '0.2：载板〔表外〕']) {
+      expect(landingProblems(ok, w, code)).toEqual([]);
+    }
+    expect(landingProblems('0.3 版', w, code)).toHaveLength(1);
+    expect(landingProblems('0.3：服务端（koine/0.3）', w, code)[0]).toMatch(/parenthetical/);
+    expect(landingProblems('', w, code)).toEqual(['the landing cell is empty']);
+  });
+
+  it('takes the references of a prerequisite cell after 前提： and 见', () => {
+    const isRef = (s: string) => /^koine\/0\.3\/[A-Z]\d{2}(?:\/T\d{2})?$/.test(s);
+    expect(prerequisiteProblems('—', isRef)).toEqual([]);
+    expect(prerequisiteProblems('前提：koine/0.3/A00/T02、kyto「CM5 载板首版」；见 koine/0.3/A05', isRef)).toEqual([]);
+    expect(prerequisiteProblems('前提：某件事', isRef)).toEqual(['"某件事" after 前提： is no reference']);
+  });
+});
+
+describe('the TSV dialect', () => {
+  it('takes \\\\, \\t, \\n, \\r and \\; after pairing \\\\, and \\- only as a whole field', () => {
+    expect([badEscape('a\\\\.b'), badEscape('a\\tb'), badEscape('\\-'), badEscape('a\\-b'), badEscape('\\d+'), badEscape('end\\')]).toEqual([undefined, undefined, undefined, '\\-', '\\d', '\\ at the end']);
+    expect([tsvValue('-'), tsvValue('\\-'), tsvValue('a\\tb')]).toEqual([undefined, '-', 'a\tb']);
+    expect(tsvList('a;b\\;c')).toEqual(['a', 'b;c']);
+  });
+
+  it('reports the header, blank lines, field counts, empty fields and the ends of lines', () => {
+    const { problems } = readTsv('﻿a\tB\n1\t2\n\n3\n4\t\n5\t6', undefined);
+    expect(problems.map(p => `${p.line} ${p.problem}`)).toEqual([
+      '1 the file starts with a byte order mark', '0 the file does not end with LF', '1 header "B" is not ASCII snake_case',
+      '3 blank line', '4 1 fields, the header has 2', '5 field B is empty (an empty value is written -)',
+    ]);
+    expect(readTsv('a\tb\n1\t\\x\n2\t\\y\n', new Set([3])).problems.map(p => p.line)).toEqual([3]);
+  });
+
+  it('judges the root TSVs by the type’s columns and value types', () => {
+    const r = rules();
+    const ok = 'code\tsource\tmessage\tfinding\tdate\nrepo-missing\t-\tm\tDD-01\t2026-12-01\n';
+    expect(rootTsvProblems('T41', ok, r)).toEqual([]);
+    const bad = 'code\tsource\tmessage\tfinding\tdate\nrepo-missing\t-\tm\tXX-1\t2026-13-01\n';
+    expect(show(rootTsvProblems('T41', bad, r))).toEqual([
+      '2 spec-cell-value T41: column finding (发现编号): "XX-1" is not a finding number',
+      '2 spec-cell-value T41: column date (日期): "2026-13-01" is not a calendar day YYYY-MM-DD',
+    ]);
+    expect(show(rootTsvProblems('T41', 'code\tsource\n', r))[0]).toMatch(/spec-table-header T41: the header is not code source message finding date/);
+  });
+});
+
+describe('the two enumerations', () => {
+  it('reads tracking.md’s values of a dimension', () => {
+    const t = '| 维度 | 值 | 含义 |\n| --- | --- | --- |\n| 工作状态 | PLANNED / IN PROGRESS / BLOCKED / COMPLETE | x |\n';
+    expect(trackingEnumeration(t, '工作状态')).toEqual(['PLANNED', 'IN PROGRESS', 'BLOCKED', 'COMPLETE']);
+    expect(trackingEnumeration(t, '验证结果')).toBeUndefined();
+  });
+});
+
+describe('ledger snapshots', () => {
+  const r = rules();
+  const TASKS = '`task`\t`work_state`\t`verdict`\t`start`\t`batch`\t`phase`\t`round`\t`wait`\t`wait_on`\t`until`\t`slot`\t`criteria_checked`\t`criteria_pending`\t`seq`\n'.replace(/`/g, '');
+  const goodTasks = `${TASKS}koine/0.3/A00/T02\tIN PROGRESS\tNOT RUN\t生效\t1\t-\t-\t-\t-\t-\t是\tD1;D2\t-\t12\n`;
+  const goodSlots = 'slots\tdecision\tdate\tseq\n4\t-\t2026-12-04\t-\n';
+  const badSlots = 'slots\tdecision\tdate\tseq\nfour\tOD-X\t2026-12-04\t-\n';
+
+  it('reads only the files of current stage directories', () => {
+    const paths = ['snapshot/koine-0.3/tasks.tsv', 'snapshot/koine-0.3/slots.tsv', 'snapshot/koine-0.2/tasks.tsv', 'snapshot/koine-0.3/status.md', 'HEAD.json'];
+    expect(snapshotTargets(paths, r.currentStatus, r.places)).toEqual([{ path: 'snapshot/koine-0.3/tasks.tsv', type: 'T56' }, { path: 'snapshot/koine-0.3/slots.tsv', type: 'T60' }]);
+  });
+
+  it('judges a snapshot by the dialect, the header and the value types, list items one by one', () => {
+    expect(snapshotProblems('T56', goodTasks, r)).toEqual([]);
+    expect(show(snapshotProblems('T60', badSlots, r))).toEqual([
+      '2 ledger-snapshot-value T60: column slots (整数): "four" is not a non-negative integer',
+      '2 ledger-snapshot-value T60: column decision (决定编号): "OD-X" is not a decision number',
+    ]);
+    expect(show(snapshotProblems('T60', 'slots\tdate\n4\t2026-12-04\n', r))[0]).toMatch(/ledger-snapshot-header/);
+  });
+
+  describe('in the CI entry, on a repository', () => {
+    const tmp = tempDir('spec-gate-ledger');
+    const repo = join(tmp.dir, 'koine');
+    let rev = '';
+    beforeAll(() => {
+      initRepo(repo, 'https://github.com/casxi-lab/koine.git');
+      rev = commitFiles(repo, { 'docs/governance/metadata.md': SPEC, 'docs/governance/documents.md': DOCS, 'progress/README.md': README }, 'main', '2026-12-10T12:00:00Z');
+    });
+    afterAll(() => tmp.remove());
+    const now = new Date('2026-12-10T20:00:00Z');
+    const setLedger = (files: Record<string, string>) => {
+      git(repo, 'checkout', '--quiet', '--orphan', `ledger-${Object.keys(files).length}-${Math.random().toString(36).slice(2, 6)}`);
+      git(repo, 'rm', '-rq', '--cached', '--ignore-unmatch', '.');
+      const sha = commitFiles(repo, files, 'export', '2026-12-10T12:00:00Z');
+      git(repo, 'update-ref', 'refs/remotes/origin/ledger', sha);
+      git(repo, 'checkout', '--quiet', '-f', 'main');
+    };
+
+    it('is not judged before the day, and without the branch says so in one info line', () => {
+      expect(ledgerGate(repo, rev, ENTITIES, process.env, { now, from: undefined })).toEqual({ lines: ['ledger snapshots: not judged (SPEC_GATE_FROM is not written yet)'], failed: false });
+      expect(ledgerGate(repo, rev, ENTITIES, process.env, { now, from: '2026-12-11' }).failed).toBe(false);
+      expect(ledgerGate(repo, rev, ENTITIES, process.env, { now, from: '2026-12-10' })).toEqual({ lines: ['info: the ledger branch origin/ledger does not exist; its snapshots are not judged'], failed: false });
+    });
+
+    it('passes snapshots that follow the spec, with files missing and an old stage’s directory not read', () => {
+      setLedger({ 'snapshot/koine-0.3/tasks.tsv': goodTasks, 'snapshot/koine-0.3/slots.tsv': goodSlots, 'snapshot/koine-0.2/slots.tsv': badSlots });
+      const res = ledgerGate(repo, rev, ENTITIES, process.env, { now, from: '2026-12-10' });
+      expect(res.failed).toBe(false);
+      expect(res.lines[0]).toMatch(/: 2 file\(s\) of the current stages$/);
+    });
+
+    it('fails on a snapshot that does not', () => {
+      setLedger({ 'snapshot/koine-0.3/slots.tsv': badSlots });
+      const res = ledgerGate(repo, rev, ENTITIES, process.env, { now, from: '2026-12-10' });
+      expect(res.failed).toBe(true);
+      expect(res.lines.slice(1)).toEqual([
+        'error: ledger-snapshot-value: T60: column slots (整数): "four" is not a non-negative integer (ledger:snapshot/koine-0.3/slots.tsv:2)',
+        'error: ledger-snapshot-value: T60: column decision (决定编号): "OD-X" is not a decision number (ledger:snapshot/koine-0.3/slots.tsv:2)',
+      ]);
+    });
+  });
+});
+
+describe('the mechanism, on an invented repository', () => {
+  const tmp = tempDir('spec-gate');
+  const root = join(tmp.dir, 'repos');
+  const build = join(root, 'casxi-build');
+  const FROM = '2026-12-10';
+  let after = '', early = '';
+  const cacheBefore = process.env.ATLAS_CACHE;
+  const base = { 'docs/governance/metadata.md': SPEC, 'docs/governance/documents.md': DOCS, 'progress/README.md': README, 'progress/projects/koine-0.3.md': STATUS.replace('| OD-D258 | 2026-12-05 | x | 同上 |\n', '') };
+
+  beforeAll(() => {
+    process.env.ATLAS_CACHE = 'off';
+    initRepo(build, 'https://github.com/casxi-lab/koine.git');
+    const first = commitFiles(build, base, 'before', '2026-12-10T08:00:00Z');
+    const changed = { 'progress/projects/koine-0.3.md': base['progress/projects/koine-0.3.md'].replace('| OD-D257 | 2026-12-05 | x | [记录](../history/x.md) |', '| OD-D257 | 2026-12-05 | x | [记录](../history/x.md) |\n| OD-D260 | 2026-12-05 | y | 自存 |') };
+    after = commitFiles(build, changed, 'after', '2026-12-10T08:00:00Z');
+    git(build, 'checkout', '--quiet', '-b', 'early', first);
+    early = commitFiles(build, changed, 'early', '2026-12-10T07:59:59Z');
+    git(build, 'checkout', '--quiet', 'main');
+  });
+
+  afterAll(() => {
+    if (cacheBefore === undefined) delete process.env.ATLAS_CACHE;
+    else process.env.ATLAS_CACHE = cacheBefore;
+    tmp.remove();
+  });
+
+  async function gate(rev: string, from?: string) {
+    const opened = await createContext({ keys: ['casxi-build'], env: { CASXI_REPOS: root }, revs: { 'casxi-build': rev } });
+    try {
+      return await specGate(opened.ctx!, ENTITIES, from === undefined ? {} : { from });
+    } finally {
+      opened.close();
+    }
+  }
+
+  it('judges the rows a commit adds or changes, not the rest of the page', async () => {
+    const ds = await gate(after, FROM);
+    expect(ds.map(d => `${d.src?.path}:${d.src?.line} ${d.code}`)).toEqual(['progress/projects/koine-0.3.md:28 spec-cell-value']);
+    expect(ds[0].level).toBe('error');
+  });
+
+  it('judges nothing before the day, or while SPEC_GATE_FROM is not written', async () => {
+    expect(await gate(early, FROM)).toEqual([]);
+    expect(await gate(after)).toEqual([]);
+  });
+});
