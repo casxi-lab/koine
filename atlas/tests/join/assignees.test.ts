@@ -122,31 +122,44 @@ describe('the 承接任务 cells (S1–S6)', () => {
     expect(p.diagnostics.map(d => d.code)).toEqual([]);
   });
 
-  it('S2: a koine page with the old columns is read as the old register (the check script reports it)', () => {
-    const p = parsePage(statusPage([row('DD-01', 'OPEN', null, `\`${C0}\` 承接`)], [], OLD_HEADER));
+  // The header is the table spec's (T14, docs/governance/metadata.md#表类型); the older six columns are
+  // read only on a page that is not current (a closed stage's, archived, or a version in history).
+  const legacyPage = (text: string, path = KOINE_PAGE) => parseStatusPage(text, sourceRef('casxi-build', SHA, path), { legacy: true });
+
+  it('S2: a koine page with the old columns is read as the old register only when the page is not current', () => {
+    const text = statusPage([row('DD-01', 'OPEN', null, `\`${C0}\` 承接`)], [], OLD_HEADER);
+    const current = parsePage(text);
+    expect(current.findings).toEqual([]);
+    expect(current.diagnostics.map(d => d.code)).toEqual(['table-header-drift', 'table-header-drift']);
+    const p = legacyPage(text);
     expect(p.findings.map(f => [f.id, f.assignees, f.ownerTasks])).toEqual([['DD-01', undefined, [C0]]]);
     expect(p.page.assigneeColumn).toBe(false);
     expect(p.diagnostics.map(d => d.code)).toEqual([]);
   });
 
-  it('S3: a krepi page is read with either header', () => {
+  it('S3: a krepi page is read with the new header, and with the old one when it is not current', () => {
     for (const [header, assignee, want] of [[OLD_HEADER, null, undefined], [NEW_HEADER, '—', []]] as const) {
-      const p = parsePage(statusPage([row('KD-01', 'OPEN', assignee)], [], header), KREPI_PAGE);
+      const p = legacyPage(statusPage([row('KD-01', 'OPEN', assignee)], [], header), KREPI_PAGE);
       expect(p.findings[0].assignees).toEqual(want);
       expect(p.diagnostics.map(d => d.code)).toEqual([]);
     }
+    expect(parsePage(statusPage([row('KD-01', 'OPEN', '—')]), KREPI_PAGE).findings[0].assignees).toEqual([]);
   });
 
-  it('S4: two tables with other columns are each read by their own header', () => {
-    const p = parsePage(statusPage([row('DD-01', 'OPEN', `\`${C0}\``)], [row('DD-02', 'RESOLVED', null, `\`${A0}\` 已处置`)], NEW_HEADER, OLD_HEADER));
+  it('S4: two tables with other columns are each read by their own header (a page that is not current)', () => {
+    const text = statusPage([row('DD-01', 'OPEN', `\`${C0}\``)], [row('DD-02', 'RESOLVED', null, `\`${A0}\` 已处置`)], NEW_HEADER, OLD_HEADER);
+    const p = legacyPage(text);
     expect(p.findings.map(f => [f.id, f.assignees, f.ownerTasks])).toEqual([['DD-01', [C0], [C0]], ['DD-02', undefined, [A0]]]);
     // The first table decides the page.
     expect(p.page.assigneeColumn).toBe(true);
+    // A current page reads the table with the spec's header only.
+    expect(parsePage(text).findings.map(f => f.id)).toEqual(['DD-01']);
   });
 
-  it('a header that is none of the three is still a variant', () => {
+  it('a header the spec does not give is no findings table: it is not read, and said so', () => {
     const p = parsePage(statusPage([], [], '| 编号 | 日期 | 状态 | 发现 | 建议归属 | 承接 |\n| --- | --- | --- | --- | --- | --- |\n'));
-    expect(p.diagnostics.map(d => d.code)).toEqual(['table-header-variant', 'table-header-variant']);
+    expect(p.findings).toEqual([]);
+    expect(p.diagnostics.map(d => d.code)).toEqual(['table-header-drift', 'table-header-drift']);
   });
 
   it('S5, S6: spaces, bare ids, other separators, — with ids, an empty cell, a milestone, a range, a task named twice', () => {

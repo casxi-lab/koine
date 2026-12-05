@@ -3,6 +3,7 @@
 import type {
   Core, Doc, Edge, Entity, EntityId, EntityKind, ProjectId, RepoInfo,
 } from '@shared/model';
+import { configureIds } from '../../shared/ids.ts';
 
 /** The entity type(s) of a kind. ('record' and 'adr' also match Doc, whose kind can be either.) */
 export type EntityOfKind<K extends EntityKind> = Extract<Entity, { kind: K }>;
@@ -88,6 +89,8 @@ function orderedChildren(e: Entity): EntityId[] | undefined {
 }
 
 export function buildAtlas(core: Core): Atlas {
+  // The identifier grammar takes its keys from the bundle (the table spec the extractor read).
+  if (core.ids) configureIds(core.ids);
   const repos = new Map(core.repos.map(r => [r.key, r]));
   const byId = new Map<EntityId, Entity>();
   const docs = new Map<EntityId, Doc>();

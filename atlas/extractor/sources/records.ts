@@ -26,7 +26,9 @@ import { BUILD, diag, emptyPart, firstParentHistory, type ExtractCtx, type Parse
 import type { GitCommit } from '../lib/git.ts';
 import { DELETED_REPOS } from '../lib/repos.ts';
 import { parseMd, plainText, type MdDoc, type MdHeading } from '../../parse/md.ts';
-import { enumerated, readMetadataRules, type MetadataRules } from '../lib/metadata.ts';
+import { batchKinds, enumerated, readMetadataRules, type MetadataRules } from '../lib/metadata.ts';
+import { tableSpec } from '../lib/spec.ts';
+import { vocab } from '../lib/vocab.ts';
 import { githubRefs, maskUrls, parseDoc, resolveDocLink } from './docs.ts';
 import { checkRecordArtifacts, confirmCandidates, gitArtifacts } from '../artifacts.ts';
 
@@ -163,11 +165,17 @@ export interface RecordResult {
   candidates?: ArtifactCandidate[];
 }
 
-export const RECORD_KINDS: readonly RecordKind[] = [
-  'start', 'batch', 'close', 'stop', 'decision', 'plan-change', 'owner-pause', 'founding', 'instantiation',
-  'checkpoint', 'sample', 'maintenance', 'review', 'reply', 'directive', 'ledger', 'evidence',
-];
-const KIND_SET = new Set<string>(RECORD_KINDS);
+/**
+ * The members of the model's RecordKind (the compiler keeps them equal to the type): the kinds a
+ * record can be read as. Which kinds front matter may name is the page's (MetadataRules.recordKinds,
+ * docs/governance/metadata.md T22); a kind the model has no member for is read as derived.
+ */
+const RECORD_KIND_MEMBERS = {
+  start: true, batch: true, close: true, stop: true, decision: true, 'plan-change': true, 'owner-pause': true, founding: true,
+  instantiation: true, checkpoint: true, sample: true, maintenance: true, review: true, reply: true, directive: true, ledger: true,
+  evidence: true,
+} satisfies Record<RecordKind, true>;
+const KIND_SET = new Set<string>(Object.keys(RECORD_KIND_MEMBERS));
 /** Kinds the extractor derives itself (a ledger page, an evidence file); never front matter values. */
 const DERIVED_KINDS = new Set<RecordKind>(['ledger', 'evidence']);
 /** Kinds about one task's execution (the task comes from the H1 or the header). */
@@ -181,8 +189,8 @@ const TASK_SLUG = /^([a-z])(\d{2})-t(\d{2})(?:-(.+))?$/;
 const MILESTONE_SLUG = /^([a-z])(\d{2})-(?!t\d{2}(?:-|$))/;
 const NEW_DIRS = new Set(['krepi', 'kalyx', 'kosmo', 'kyto', 'koine', 'kyma']);
 const LEGACY_DIRS = new Set(['system', 'cas']);
-/** Repository keys PR and commit ids may name (lib/repos.ts REPO_KEYS and DELETED_REPOS plus ktema). */
-const KNOWN_REPOS = new Set(['casxi-build', 'krepi', 'kalyx', 'kosmo', 'kyto', 'kamp', 'krino', 'kyklo', 'kyma', 'ktema', 'casxi-cas', 'casxi-system', 'casxi-atlas', 'koine']);
+/** Whether `name` is a repository key PR and commit ids may name (the spec's repository key table). */
+const isRepoKey = (name: string) => vocab().ids.repos.includes(name);
 /** Repository of each project key. */
 export const PROJECT_REPO: Record<string, string> = {
   krepi: 'krepi', kalyx: 'kalyx', kosmo: 'kosmo', kyto: 'kyto', koine: BUILD, kyma: 'kyma', kamp: 'kamp', krino: 'krino',
@@ -300,8 +308,8 @@ const QUEUE_BEFORE = /(?:位次|队列)(?:为|是|中)?(?:第)?\s*$|[A-Z]\d{2}\/
 
 const LIST_ITEM = /^(\s*)(?:[-*+]|\d{1,3}[.)])\s+(.*)$/;
 
-/** Kinds that are a numbered batch of their task (Batch.kind). */
-const BATCH_KINDS = new Set<RecordKind>(['batch', 'close', 'stop', 'decision']);
+/** Whether a kind is a numbered batch of its task (Batch.kind): the kinds with a `batch` key (lib/metadata.ts batchKinds). */
+const isBatchKind = (kind: string) => batchKinds().has(kind);
 
 /**
  * Labels of the items that state what a batch delivered: "交付", "交付（批 1）", "合并", "仓库/提交",
@@ -620,8 +628,27 @@ export function parseDayValue(value: string): { day: Day; end?: Day } | undefine
 
 // ---- findings and owner decisions ----
 
-const FINDING_ID = '(?:(?:KD|CD|UD|MD|DD)-\\d{2,3}|OD-[KCUMD]?\\d{2,3})';
-const ID_TOKEN = new RegExp(`${NB}(${FINDING_ID})(?:\\s*–\\s*(${FINDING_ID}|\\d{2,3}))?${NA}`, 'g');
+/**
+ * A finding or owner decision number: the finding prefixes and decision letters of the spec's
+ * project key table (a decision number may have no letter: lib/legacy.ts). Built once per spec.
+ */
+const idMemo = new WeakMap<object, { id: string; token: RegExp; def: RegExp; finding: RegExp }>();
+function findingIds(): { id: string; token: RegExp; def: RegExp; finding: RegExp } {
+  const v = vocab();
+  let m = idMemo.get(v);
+  if (!m) {
+    const or = (xs: readonly string[]) => (xs.length > 0 ? xs.join('|') : '(?!)');
+    const id = `(?:(?:${or(v.ids.findings)})-\\d{2,3}|OD-(?:${or(v.ids.decisions)})?\\d{2,3})`;
+    m = {
+      id,
+      token: new RegExp(`${NB}(${id})(?:\\s*–\\s*(${id}|\\d{2,3}))?${NA}`, 'g'),
+      def: new RegExp(`^(?:\\*\\*)?(${id})(?:\\*\\*)?\\s*(（[^）]*）)?\\s*[：:]`),
+      finding: new RegExp(`^(?:${or(v.ids.findings)})-`),
+    };
+    idMemo.set(v, m);
+  }
+  return m;
+}
 
 /** "KD-142"–"KD-144" (or "144") → KD-142, KD-143, KD-144. */
 export function expandFindingRange(a: string, b?: string): string[] {
@@ -639,7 +666,7 @@ export function expandFindingRange(a: string, b?: string): string[] {
 interface IdTok { ids: string[]; start: number; end: number }
 
 function idTokens(s: string): IdTok[] {
-  return [...s.matchAll(ID_TOKEN)].map(m => ({ ids: expandFindingRange(m[1], m[2]), start: m.index!, end: m.index! + m[0].length }));
+  return [...s.matchAll(findingIds().token)].map(m => ({ ids: expandFindingRange(m[1], m[2]), start: m.index!, end: m.index! + m[0].length }));
 }
 
 const RUN_GAP = /^[\s、，,与和及以`*]*$/;
@@ -763,7 +790,6 @@ function classifyFindingText(text: string, pure?: 'register' | 'resolve', summar
   return acts;
 }
 
-const FINDINGS_ONLY = /^(?:KD|CD|UD|MD|DD)-/;
 
 /** Findings first (KD, CD, UD, MD), then owner decisions; numbers in numeric order. */
 function byFindingId(a: string, b: string): number {
@@ -1033,7 +1059,7 @@ class RecordReader {
         // The text after a link's URL is the PR's context: end after the closing parenthesis.
         const close = this.lines[n - 1].indexOf(')', g.index);
         // A link to a koine PR names a casxi-build PR, as `koine#N` does (normRepo).
-        if (m && KNOWN_REPOS.has(m[1])) explicit.push({ id: `${normRepo(m[1])}#${m[2]}`, repo: normRepo(m[1]), n: Number(m[2]), line: n, col: g.index, end: close >= 0 ? close + 1 : g.index, inferred: false });
+        if (m && isRepoKey(m[1])) explicit.push({ id: `${normRepo(m[1])}#${m[2]}`, repo: normRepo(m[1]), n: Number(m[2]), line: n, col: g.index, end: close >= 0 ? close + 1 : g.index, inferred: false });
       }
       const lineBare: { n: number; start: number; end: number; pr: boolean; queue: boolean }[] = [];
       for (const r of scanRefs(masked, { bareNumbers: true })) {
@@ -1163,7 +1189,7 @@ class RecordReader {
     }
     const sb = this.sectionBatch(n);
     if (sb !== undefined && otherBatch(String(sb))) return 'mention';
-    if (t.startsWith('|')) return BATCH_KINDS.has(kind) ? this.tablePrRole(h, batch) : 'mention';
+    if (t.startsWith('|')) return isBatchKind(kind) ? this.tablePrRole(h, batch) : 'mention';
     const chain = this.itemChain(n);
     const at = chain.findIndex(it => !!it.label && DELIVERY_LABEL.test(it.label));
     if (at < 0) return 'mention';
@@ -1228,7 +1254,7 @@ class RecordReader {
       }
       // A batch, close or decision record that names no PR of its own was delivered by the PR that
       // adds it (TS-03: casxi-build work goes with its record; an ADR with its decision record).
-      if (!self && own.length === 0 && kind !== 'stop' && BATCH_KINDS.has(kind)) self = true;
+      if (!self && own.length === 0 && kind !== 'stop' && isBatchKind(kind)) self = true;
     }
     return { own, mentioned, self };
   }
@@ -1330,7 +1356,7 @@ class RecordReader {
           const cellOf = (col: number) => (raw.slice(0, col).match(/(?<!\\)\|/g)?.length ?? 0) - 1;
           const pr = prCol >= 0 ? hits.find(h => h.line === row.line && cellOf(h.col) === prCol) : undefined;
           const name = repoCol >= 0 ? plainText(row.cells[repoCol] ?? '').trim().replace(/^(?:casxi-lab|erthoaers)\//, '') : '';
-          const repo = KNOWN_REPOS.has(name) ? normRepo(name) : PROJECT_REPO[name] ?? pr?.repo ?? this.repo;
+          const repo = isRepoKey(name) ? normRepo(name) : PROJECT_REPO[name] ?? pr?.repo ?? this.repo;
           out.push({ repo, sha, line: row.line, col: raw.indexOf(sha), ...(pr ? { pr } : {}), delivery: true });
         }
       }
@@ -1507,7 +1533,7 @@ class RecordReader {
     const ownShas = new Set([...mergeOf.values()].flat());
     // Only a record that did the work pins its files to its merge: a start record's commits are
     // context ("生成器已在 main 上（krepi #18 → `71af8f7`）").
-    const works = BATCH_KINDS.has(kind) || kind === 'directive';
+    const works = isBatchKind(kind) || kind === 'directive';
     const recordSha = (repo: string) => (works && repo !== BUILD && mergeOf.get(repo)?.length === 1 ? mergeOf.get(repo)![0] : undefined);
     const candidates: ArtifactCandidate[] = [];
     const candidate = (path: string, text: string, at: number, line: number) => {
@@ -1600,8 +1626,10 @@ class RecordReader {
       }
     }
     // Tables `| 文件 @ `sha` | … |` and `| 文件（`docs/domains/` 下） | SHA-256 |`.
+    // The data directory's file table (T39) and a record's tables of files start with its first column.
+    const fileColumn = tableSpec()?.name('T39', 0);
     for (const t of this.md.tables()) {
-      if (/^文件/.test(t.headers[0] ?? '')) {
+      if (fileColumn !== undefined && (t.headers[0] ?? '').startsWith(fileColumn)) {
         const head = t.headersRaw[0];
         const sha = /`([0-9a-f]{7,40})`/.exec(head)?.[1];
         // The directory: "（`docs/domains/` 下）" in the header, else "`docs/domains/x/` 下" in the
@@ -1630,7 +1658,7 @@ class RecordReader {
       if (repoCol < 0 || shaCol < 0 || fileCol < 0) continue;
       for (const row of t.rows) {
         const name = plainText(row.cells[repoCol] ?? '').trim().replace(/^(?:casxi-lab|erthoaers)\//, '');
-        const repo = KNOWN_REPOS.has(name) ? normRepo(name) : PROJECT_REPO[name];
+        const repo = isRepoKey(name) ? normRepo(name) : PROJECT_REPO[name];
         const sha = /([0-9a-f]{7,40})/.exec(row.cells[shaCol] ?? '')?.[1];
         if (!repo || repo === BUILD) continue;
         for (const m of (row.cells[fileCol] ?? '').matchAll(/`([^`\s]+)`/g)) {
@@ -1709,7 +1737,7 @@ class RecordReader {
     const owner: FindingOwner = { project: this.info.project, task };
     let line = 0;
     const take = (acts: FindingActs) => {
-      const ids = acts.registered.filter(id => FINDINGS_ONLY.test(id));
+      const ids = acts.registered.filter(id => findingIds().finding.test(id));
       registered.push(...ids);
       resolved.push(...acts.resolved);
       if (several && ids.length > 0) {
@@ -1718,7 +1746,7 @@ class RecordReader {
       }
     };
     const stack: { indent: number; region: boolean; registerCtx: boolean }[] = [];
-    const DEF = new RegExp(`^(?:\\*\\*)?(${FINDING_ID})(?:\\*\\*)?\\s*(（[^）]*）)?\\s*[：:]`);
+    const DEF = findingIds().def;
     for (const n of this.body()) {
       const raw = this.masked[n - 1];
       const t = raw.trim();
@@ -1889,7 +1917,7 @@ class RecordReader {
    * The last statement of the record wins.
    */
   budgetStated(kind: RecordKind): { used: number; limit?: number; text: Md } | undefined {
-    if (this.legacy || !(BATCH_KINDS.has(kind) || kind === 'directive')) return undefined;
+    if (this.legacy || !(isBatchKind(kind) || kind === 'directive')) return undefined;
     let found: { used: number; limit?: number; text: Md } | undefined;
     const sentence = (t: string, at: number) => {
       const start = Math.max(t.lastIndexOf('。', at - 1), t.lastIndexOf('；', at - 1)) + 1;

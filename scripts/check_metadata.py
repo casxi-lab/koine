@@ -45,7 +45,7 @@ the four kinds that is not frozen material needs front matter; the add date of a
 read from git.
 
 The kinds, the keys each kind allows and requires, the enumerated values, the repository and project keys, the
-relation types and the target groups are read from the tables and sentences of docs/governance/metadata.md
+relation types and the target groups are read from the tables of docs/governance/metadata.md
 (read_rules), the page that states them; this module keeps no copy. A table that cannot be read is an error that names
 it, and nothing else is checked then.
 
@@ -249,7 +249,7 @@ def enumeration(cell: str) -> tuple[str, ...]:
 
 def read_rules(text: str) -> tuple[Rules | None, list[str]]:
     """The rules of docs/governance/metadata.md (its prose: front matter and fenced code are empty lines). Returns
-    (None, errors) when a table or sentence is missing; each error names it."""
+    (None, errors) when a table is missing; each error names it."""
     rules = Rules()
     errors: list[str] = []
 
@@ -265,18 +265,12 @@ def read_rules(text: str) -> tuple[Rules | None, list[str]]:
     def rows_of(body, column: int) -> dict[str, str]:
         return {key(cells): cells[column] for _, cells in body if len(cells) > column}
 
-    def sentence(label: str, what: str) -> tuple[str, ...]:
-        span = section_span(text, re.compile(r"(?m)^##[ \t]+引用的写法[ \t]*$"))
-        body = "\n".join(text.splitlines()[span[0] - 1:span[1]]) if span else ""
-        found = re.search(rf"(?m)^{label}(?:（[^）\n]*）)?：([^。\n]*)。", body) or re.search(
-            rf"{label}(?:（[^）\n]*）)?：([^。\n]*)。", body)
-        if not found or not TOKEN.findall(found[1]):
-            errors.append(f"{GUIDE}: no {what} sentence ({label}：… under ## 引用的写法)")
-            return ()
-        return tuple(TOKEN.findall(found[1]))
-
-    rules.repos = sentence("仓库键", "repository key")
-    rules.project_keys = sentence("项目键", "project key")
+    # The repository and project keys: the first columns of the two key tables (ADR-0078 decision 5).
+    repo_keys = table("引用的写法", ["仓库键", "仓库", "用于"], "repository key")
+    rules.repos = tuple(key(cells) for _, cells in repo_keys if key(cells))
+    project_keys = table("引用的写法", ["项目键", "项目", "发现编号的前缀", "决定编号的字母", "主线字母", "代码的形状"],
+                         "project key")
+    rules.project_keys = tuple(key(cells) for _, cells in project_keys if key(cells))
 
     adr = table("ADR", ["键", "必填", "值"], "ADR key")
     adr_values = rows_of(adr, 2)

@@ -32,11 +32,12 @@ import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
 import type { Core, Diagnostic, Entity } from '../shared/model.ts';
-import { BUILD } from '../extractor/lib/context.ts';
+import { BUILD, parseCtx } from '../extractor/lib/context.ts';
 import { isEntryPoint } from '../extractor/lib/entry.ts';
 import { REPO_KEYS } from '../extractor/lib/repos.ts';
 import { sync } from '../extractor/main.ts';
-import { compareWarnings, comparisonLines, definedFindings, matches, parseRegister, REGISTER } from './warnings.ts';
+import { compareWarnings, comparisonLines, definedFindings, matches, parseRegister, REGISTER, REGISTER_TYPE } from './warnings.ts';
+import { parseTableSpec, SPEC_PAGE } from '../extractor/lib/spec.ts';
 
 const ATLAS = fileURLToPath(new URL('..', import.meta.url));
 
@@ -192,7 +193,10 @@ export async function ciExtract(argv: readonly string[], env: NodeJS.ProcessEnv 
   }
 
   const text = registerAt(checkout, opts.rev, env);
-  const register = typeof text === 'string' ? parseRegister(text) : { rows: [], problems: [text.problem] };
+  // The register's columns are the table spec's at the same revision (docs/governance/metadata.md, T41).
+  const page = fileAt(checkout, opts.rev, SPEC_PAGE, env);
+  const columns = typeof page === 'string' ? parseTableSpec(page, parseCtx(opts.rev)).spec?.names(REGISTER_TYPE) ?? [] : [];
+  const register = typeof text === 'string' ? parseRegister(text, columns) : { rows: [], problems: [text.problem] };
   if (register.problems.length > 0) {
     for (const p of register.problems) say(`${REGISTER} at ${opts.rev}: ${p}`);
     say(`${REGISTER} cannot be read, so the warnings are not compared; exit 1`);
@@ -205,8 +209,13 @@ export async function ciExtract(argv: readonly string[], env: NodeJS.ProcessEnv 
 
 /** The register's text at `rev` of `checkout` (`git show`, not the working tree), or why it cannot be read. */
 export function registerAt(checkout: string, rev: string, env: NodeJS.ProcessEnv = process.env): string | { problem: string } {
+  return fileAt(checkout, rev, REGISTER, env);
+}
+
+/** The text of `path` at `rev` of `checkout` (`git show`, not the working tree), or why it cannot be read. */
+function fileAt(checkout: string, rev: string, path: string, env: NodeJS.ProcessEnv): string | { problem: string } {
   try {
-    return execFileSync('git', ['show', '--no-textconv', `${rev}:${REGISTER}`], { cwd: checkout, env: { ...env, GIT_OPTIONAL_LOCKS: '0' }, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'], maxBuffer: 1 << 24 });
+    return execFileSync('git', ['show', '--no-textconv', `${rev}:${path}`], { cwd: checkout, env: { ...env, GIT_OPTIONAL_LOCKS: '0' }, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'], maxBuffer: 1 << 24 });
   } catch (e) {
     const stderr = String((e as { stderr?: unknown }).stderr ?? '');
     const last = stderr.split('\n').map(l => l.trim()).filter(Boolean).at(-1);

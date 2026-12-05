@@ -4,7 +4,7 @@
 // stage status page), 2 (usage, no bundle) and 3 (any other failure); the same output on every run.
 //
 // Inputs: a bundle built here and written to a temporary directory, with the rules pages
-// tests/fixtures/lib/metadata.md (koine 10790da4) and tests/fixtures/lib/documents.md (koine
+// tests/fixtures/lib/metadata.md (koine's docs/governance/metadata.md beside atlas/) and tests/fixtures/lib/documents.md (koine
 // 0efdaeba) as its texts; invented repositories (tests/lib/temp-repo.ts) as the checkouts.
 
 import { execFile } from 'node:child_process';
@@ -98,7 +98,8 @@ function documents(variant: Variant = {}): DocSpec[] {
     '## X03 横切三',
     '',
   ].join('\n');
-  const metadata = variant.noRepoKeys ? METADATA.split('\n').filter(l => !l.startsWith('仓库键：')).join('\n') : METADATA;
+  // Without the repository key table (its header is not T27's columns any more).
+  const metadata = variant.noRepoKeys ? METADATA.replace('| 仓库键 | 仓库 | 用于 |', '| 仓库的键 | 仓库 | 用于 |') : METADATA;
   return [
     { path: 'docs/governance/metadata.md', category: 'governance', lifecycle: 'active', text: metadata },
     ...(variant.noDocumentsPage ? [] : [{ path: 'docs/governance/documents.md', category: 'governance', lifecycle: 'active', text: DOCUMENTS }]),
@@ -350,7 +351,7 @@ describe('four-kinds', () => {
     expect(baseline('docs/research/krepi-target/b-empty.md')).toBeUndefined();
   });
 
-  it('writes ?@ without the 仓库键 sentence, and reads kind from the bundle without documents.md', async () => {
+  it('writes ?@ without the repository key table, and reads kind from the bundle without documents.md', async () => {
     const other = writeBundle(join(tmp.dir, 'variant'), { noRepoKeys: true, noDocumentsPage: true });
     const r = await candidates(['four-kinds', '--json', '--data', other], env());
     expect([r.code, r.stderr]).toEqual([0, '']);

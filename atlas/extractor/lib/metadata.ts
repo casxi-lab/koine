@@ -1,20 +1,22 @@
 // The tables of koine's docs/governance/metadata.md, read at the commit the extractor reads. The
-// page is the only source of the front matter keys the extractor knows: atlas keeps no copy.
+// page is the only source of the front matter keys the extractor knows: atlas keeps no copy. Each
+// table is found as the page's table spec (lib/spec.ts, read from the same text) gives its type:
+// the header and the section of the summary table.
 //
-// - `## ADR`: the key table (`| 键 | 必填 | 值 |`), with the values of `status`, and the relation
-//   types (`| type | … |`).
-// - `## 历史记录`: the record kinds (`| kind | … |`), the keys every kind may have (`| 键 | 值 |`) and
-//   those of some kinds (`| 键 | 种类 | 值 |`), with the values of a sample record's `event`.
-// - `## 研究、架构、治理与产品`: the two field tables (`| 键 | 适用 | 必填 | 值 |`) of the research,
-//   architecture, governance and product documents, with the values of `lifecycle`, and the
-//   target-research groups (`| 目录 | 项目 | 代码表 |`).
-// - `## 引用的写法`: the repository keys (the 仓库键 sentence) and the project keys (the 项目键
-//   sentence, the values of `projects`).
+// - `## ADR`: the key table (T19), with the values of `status`, and the relation types (T21).
+// - `## 历史记录`: the record kinds (T22), the keys every kind may have (T23) and those of some
+//   kinds (T24), with the values of a sample record's `event` and the kinds that have a `batch`
+//   (those of a criteria line).
+// - `## 研究、架构、治理与产品`: the two field tables (T25) of the research, architecture,
+//   governance and product documents, with the values of `lifecycle`, and the target-research
+//   groups (T26).
+// - `## 引用的写法`: the repository keys and the project keys (the values of `projects`), the first
+//   columns of the two key tables (T27).
 //
 // Each table is read on its own: a table that is not where the page puts it is reported
-// (`table-header-drift`) and only what depends on it goes unchecked. Without the page (a commit
-// before it) nothing here is known; the extractor then does not check those keys and says so once
-// (`metadata-rules-missing`).
+// (`table-header-drift`), and a type the spec lacks is (lib/spec.ts `spec-type-unread`); only what
+// depends on it goes unchecked. Without the page (a commit before it) nothing here is known; the
+// extractor then does not check those keys and says so once (`metadata-rules-missing`).
 //
 // The values of the three enumerated keys (`status`, `lifecycle`, `event`) are the page's only:
 // the extractor keeps no list of them, and without the page or the row it writes none of them from
@@ -22,12 +24,15 @@
 // the model's type (shared/model.ts) does not have is an error (`metadata-value-untyped`) and is
 // not written into any entity: a new value needs the type and the site changed with the page.
 
+import { AsyncLocalStorage } from 'node:async_hooks';
 import { posix } from 'node:path';
 import type { Adr, Diagnostic, HistoryRecord, Lifecycle, ProjectId } from '../../shared/model.ts';
 import { diag, type ExtractCtx, type ParseCtx } from './context.ts';
-import { parseMd, type MdDoc, type MdRow, type MdTable } from '../../parse/md.ts';
+import { parseMd, type MdRow, type MdTable } from '../../parse/md.ts';
+import { enumeration, historyRun, parseTableSpec, readTableSpec, SPEC_PAGE, tableSpec } from './spec.ts';
 
-export const METADATA_PAGE = 'docs/governance/metadata.md';
+export const METADATA_PAGE = SPEC_PAGE;
+export { enumeration };
 
 /** A sample record's `event` (the model's HistoryRecord). */
 export type SampleEvent = NonNullable<HistoryRecord['event']>;
@@ -51,12 +56,6 @@ export interface Enumeration<T extends string> {
 const ADR_STATUS_MEMBERS = { proposed: true, accepted: true, superseded: true, 'partially-superseded': true, redirect: true } satisfies Record<Adr['status'], true>;
 const LIFECYCLE_MEMBERS = { active: true, reference: true, legacy: true, frozen: true, archived: true } satisfies Record<Lifecycle, true>;
 const SAMPLE_EVENT_MEMBERS = { ordered: true, arrived: true, unboxed: true } satisfies Record<SampleEvent, true>;
-
-/** The values a cell enumerates at its start (`a`、`b` 或 `c`), as scripts/check_metadata.py's `enumeration` reads them. */
-export function enumeration(cell: string): string[] {
-  const m = /^`[^`]+`(?:(?:、|\s*或\s*)`[^`]+`)*/.exec(cell);
-  return m ? [...m[0].matchAll(/`([^`]+)`/g)].map(x => x[1]) : [];
-}
 
 /** Whether `value` is one of an enumeration's values (never without the enumeration). */
 export function enumerated<T extends string>(e: Enumeration<T> | undefined, value: unknown): value is T {
@@ -115,10 +114,12 @@ export interface MetadataRules {
   docFields?: readonly DocFieldRule[];
   /** Target-research groups. */
   researchGroups?: readonly ResearchGroup[];
-  /** The repository keys (the 仓库键 sentence under `## 引用的写法`), as the page lists them. */
+  /** The repository keys (the first column of the repository key table), as the page lists them. */
   repoKeys?: readonly string[];
-  /** The project keys, the values of `projects` (the 项目键 sentence under `## 引用的写法`), as the page lists them. */
+  /** The project keys, the values of `projects` (the first column of the project key table), as the page lists them. */
   projectKeys?: readonly string[];
+  /** The kinds whose records have a `batch` (the 种类 of its row in the table of keys by kind): those of a criteria line. */
+  batchKinds?: ReadonlySet<string>;
   /** The `status` of an ADR's front matter (the status row of the ADR key table). */
   adrStatus?: Enumeration<Adr['status']>;
   /** The `lifecycle` field of a research, architecture, governance or product document (the lifecycle row of the field tables). */
@@ -134,19 +135,29 @@ export function parseMetadataRules(text: string, ctx: ParseCtx): { rules: Metada
   const doc = parseMd(text);
   const diagnostics: Diagnostic[] = [];
   const rules: MetadataRules = {};
+  // The page's own spec; a page without one (a commit before ADR-0078, read as history) is read by the run's.
+  const spec = parseTableSpec(text, ctx).spec ?? tableSpec();
   const drift = (what: string, line?: number) =>
     diagnostics.push(diag('warning', 'table-header-drift', `${METADATA_PAGE}: no ${what} table`, ctx.src(METADATA_PAGE, line)));
-  const table = (doc: MdDoc, section: string, headers: string[], what: string): MdTable | undefined => {
-    const s = doc.section(section, 2);
-    const t = s ? doc.tables(s).find(x => x.headers.join('|') === headers.join('|')) : undefined;
-    if (!t) drift(`${what} (| ${headers.join(' | ')} | under ## ${section})`, s?.line);
-    return t;
+  // The tables of type `id` in the section the summary table names (none when the spec lacks the type).
+  const tablesOf = (id: string): { tables: MdTable[]; line?: number; where: string } => {
+    const type = spec?.type(id);
+    if (!spec || !type) return { tables: [], where: id };
+    const s = type.section ? doc.section(type.section.title, type.section.depth) : undefined;
+    const where = `${id} (| ${type.headers[0].join(' | ')} |${type.section ? ` under ${'#'.repeat(type.section.depth)} ${type.section.title}` : ''})`;
+    return { tables: s ? doc.tables(s).filter(t => spec.is(id, t.headers)) : [], line: s?.line, where };
   };
-  // The 值 cell of the last row of `key` in `tables` (as the checker's dict of rows has it).
-  const enumerate = <T extends string>(tables: readonly MdTable[], key: string, what: string, members: Record<T, true>): Enumeration<T> | undefined => {
+  const table = (id: string, what: string): MdTable | undefined => {
+    const found = tablesOf(id);
+    if (found.tables.length === 0 && spec?.type(id)) drift(`${what} ${found.where}`, found.line);
+    return found.tables[0];
+  };
+  // The 值 cell (column `valueCol` of type `id`) of the last row of `key` in `tables` (as the checker's dict of rows has it).
+  const enumerate = <T extends string>(tables: readonly MdTable[], id: string, valueCol: number, key: string, what: string, members: Record<T, true>): Enumeration<T> | undefined => {
     let found: { row: MdRow; cell: string } | undefined;
     for (const t of tables) {
-      for (const row of t.rows) if ((row.cells[0] ?? '').replace(/`/g, '').trim() === key) found = { row, cell: t.get(row, '值') ?? '' };
+      const c = spec?.index(id, valueCol, t.headers) ?? -1;
+      for (const row of t.rows) if ((row.cells[0] ?? '').replace(/`/g, '').trim() === key) found = { row, cell: c === -1 ? '' : row.cells[c] ?? '' };
     }
     const read = found ? enumeration(found.cell) : [];
     if (read.length === 0) {
@@ -160,29 +171,37 @@ export function parseMetadataRules(text: string, ctx: ParseCtx): { rules: Metada
     }
     return { read, values };
   };
-  const adrKeys = table(doc, 'ADR', ['键', '必填', '值'], 'ADR key');
+  // T19: 键, 必填, 值.
+  const adrKeys = table('T19', 'ADR key');
   if (adrKeys) {
     rules.adrKeys = new Set(firstCells(adrKeys));
-    rules.adrStatus = enumerate([adrKeys], 'status', 'ADR key table', ADR_STATUS_MEMBERS);
+    rules.adrStatus = enumerate([adrKeys], 'T19', 2, 'status', 'ADR key table', ADR_STATUS_MEMBERS);
   }
-  const types = table(doc, 'ADR', ['type', '正文中的说法', '被关系的 ADR 要加注记'], 'ADR relation type');
+  const types = table('T21', 'ADR relation type');
   if (types) rules.adrRelationTypes = new Set(firstCells(types));
-  const kindSection = doc.section('历史记录', 2);
-  const kinds = kindSection ? doc.tables(kindSection).find(t => t.headers[0] === 'kind') : undefined;
+  const kinds = table('T22', 'record kind');
   if (kinds) rules.recordKinds = new Set(firstCells(kinds));
-  else drift('record kind (| kind | … | under ## 历史记录)', kindSection?.line);
-  const common = table(doc, '历史记录', ['键', '值'], 'common record key');
-  const some = table(doc, '历史记录', ['键', '种类', '值'], 'record key by kind');
+  const common = table('T23', 'common record key');
+  // T24: 键, 种类, 值.
+  const some = table('T24', 'record key by kind');
   if (common && some) rules.recordKeys = new Set([...firstCells(common), ...firstCells(some)]);
-  if (some) rules.sampleEvent = enumerate([some], 'event', 'table of record keys by kind', SAMPLE_EVENT_MEMBERS);
-  const fieldSection = doc.section('研究、架构、治理与产品', 2);
-  const fieldTables = fieldSection ? doc.tables(fieldSection).filter(t => t.headers.join('|') === '键|适用|必填|值') : [];
-  if (fieldTables.length === 2) {
+  if (some) {
+    rules.sampleEvent = enumerate([some], 'T24', 2, 'event', 'table of record keys by kind', SAMPLE_EVENT_MEMBERS);
+    const kindsCol = spec?.index('T24', 1, some.headers) ?? -1;
+    const batchRow = some.rows.filter(r => (r.cells[0] ?? '').replace(/`/g, '').trim() === 'batch').at(-1);
+    const batchKinds = batchRow && kindsCol !== -1 ? [...(batchRow.cells[kindsCol] ?? '').matchAll(/`([^`]+)`/g)].map(m => m[1]) : [];
+    if (batchKinds.length > 0) rules.batchKinds = new Set(batchKinds);
+    else diagnostics.push(diag('warning', 'metadata-rules-unread', `${METADATA_PAGE}: the table of record keys by kind gives no kinds of batch; no record is read as a batch`, ctx.src(METADATA_PAGE, batchRow?.line ?? some.line)));
+  }
+  // T25 (two tables): 键, 适用, 必填, 值.
+  const fieldTables = tablesOf('T25');
+  if (fieldTables.tables.length === 2) {
     const fields: DocFieldRule[] = [];
-    for (const t of fieldTables) {
+    for (const t of fieldTables.tables) {
+      const scopeCol = spec!.index('T25', 1, t.headers);
       for (const row of t.rows) {
         const key = (row.plain[0] ?? '').replace(/`/g, '').trim();
-        const terms = (t.getPlain(row, '适用') ?? '').split(/[、与和，,]/).map(x => x.trim()).filter(x => x !== '');
+        const terms = (scopeCol === -1 ? '' : row.plain[scopeCol] ?? '').split(/[、与和，,]/).map(x => x.trim()).filter(x => x !== '');
         const scopes = new Set<DocScope>();
         for (const term of terms) {
           const s = SCOPE_TERMS[term];
@@ -193,32 +212,30 @@ export function parseMetadataRules(text: string, ctx: ParseCtx): { rules: Metada
       }
     }
     rules.docFields = fields;
-    rules.lifecycle = enumerate(fieldTables, 'lifecycle', 'field tables', LIFECYCLE_MEMBERS);
-  } else {
-    drift('field (two | 键 | 适用 | 必填 | 值 | tables under ## 研究、架构、治理与产品)', fieldSection?.line);
+    rules.lifecycle = enumerate(fieldTables.tables, 'T25', 3, 'lifecycle', 'field tables', LIFECYCLE_MEMBERS);
+  } else if (spec?.type('T25')) {
+    drift(`field (two ${fieldTables.where})`, fieldTables.line);
   }
-  const groups = table(doc, '研究、架构、治理与产品', ['目录', '项目', '代码表'], 'target-research group');
+  // T26: 目录, 项目, 代码表.
+  const groups = table('T26', 'target-research group');
   if (groups) {
     const found: ResearchGroup[] = [];
+    const [dirCol, projectCol, codeCol] = [0, 1, 2].map(i => spec!.index('T26', i, groups.headers));
     for (const row of groups.rows) {
-      const dir = (groups.getPlain(row, '目录') ?? '').replace(/`/g, '').trim();
-      const project = (groups.getPlain(row, '项目') ?? '').replace(/`/g, '').trim();
+      const dir = (row.plain[dirCol] ?? '').replace(/`/g, '').trim();
+      const project = (row.plain[projectCol] ?? '').replace(/`/g, '').trim();
       if (!/^docs\/research\/[^/]+\/$/.test(dir) || !/^[a-z]+$/.test(project)) {
         diagnostics.push(diag('warning', 'metadata-rules-unread', `${METADATA_PAGE}: target-research group row "${dir}" | "${project}" is not a docs/research/<dir>/ directory and a project key`, ctx.src(METADATA_PAGE, row.line)));
         continue;
       }
-      const codeTable = codeTableOf(groups, row);
+      const codeTable = codeTableOf(codeCol, row);
       found.push({ dir, project: project as ProjectId, ...(codeTable ? { codeTable } : {}) });
     }
     rules.researchGroups = found;
   }
-  const refs = doc.section('引用的写法', 2);
-  const keyLine = refs ? doc.lines.slice(refs.line, refs.endLine).find(l => l.startsWith('仓库键：')) : undefined;
-  const keys = [...(/^仓库键：([^。]*)。/.exec(keyLine ?? '')?.[1] ?? '').matchAll(/`([a-z][a-z0-9-]*)`/g)].map(m => m[1]);
-  if (keys.length > 0) rules.repoKeys = keys;
-  const refsText = refs ? doc.lines.slice(refs.line, refs.endLine).join('\n') : '';
-  const projectKeys = [...(/项目键(?:（[^）\n]*）)?：([^。\n]*)。/.exec(refsText)?.[1] ?? '').matchAll(/`([a-z][a-z0-9-]*)`/g)].map(m => m[1]);
-  if (projectKeys.length > 0) rules.projectKeys = projectKeys;
+  // T27: the first columns of the repository key table and the project key table.
+  if (spec && spec.repoKeys.length > 0) rules.repoKeys = spec.repoKeys.map(k => k.key);
+  if (spec && spec.projectKeys.length > 0) rules.projectKeys = spec.projectKeys.map(k => k.key);
   return { rules, diagnostics };
 }
 
@@ -230,9 +247,8 @@ const decode = (s: string) => {
   }
 };
 
-/** The koine page and anchor of the first relative link of a group row's 代码表 cell that names a section. */
-function codeTableOf(t: MdTable, row: MdRow): { path: string; anchor: string } | undefined {
-  const cell = t.col('代码表');
+/** The koine page and anchor of the first relative link of a group row's 代码表 cell (column `cell`) that names a section. */
+function codeTableOf(cell: number, row: MdRow): { path: string; anchor: string } | undefined {
   for (const l of row.links) {
     if (l.cell !== cell || /^[a-z][a-z0-9+.-]*:/i.test(l.url)) continue;
     const hash = l.url.indexOf('#');
@@ -244,6 +260,32 @@ function codeTableOf(t: MdTable, row: MdRow): { path: string; anchor: string } |
   return undefined;
 }
 
+const run = new AsyncLocalStorage<{ rules?: MetadataRules }>();
+let outside: MetadataRules | undefined;
+
+/** Run `fn` with `rules` as the run's rules (the page at the head; main.ts buildBundle). */
+export function withMetadataRules<T>(rules: MetadataRules | undefined, fn: () => T): T {
+  return run.run({ rules }, fn);
+}
+
+/** The rules of the current run; outside a run, the ones `useMetadataRulesOutsideRuns` installed. */
+export function metadataRules(): MetadataRules | undefined {
+  const box = run.getStore();
+  return box ? box.rules : outside;
+}
+
+/** Install the rules readers see outside a run (tests and tools that call a reader directly). */
+export function useMetadataRulesOutsideRuns(rules: MetadataRules | undefined): void {
+  outside = rules;
+}
+
+const NO_KINDS: ReadonlySet<string> = new Set();
+
+/** The record kinds of a criteria line (MetadataRules.batchKinds) of the run; none without the page. */
+export function batchKinds(): ReadonlySet<string> {
+  return metadataRules()?.batchKinds ?? NO_KINDS;
+}
+
 const memo = new WeakMap<ExtractCtx, Promise<{ rules?: MetadataRules; diagnostics: Diagnostic[] }>>();
 
 /**
@@ -253,9 +295,18 @@ const memo = new WeakMap<ExtractCtx, Promise<{ rules?: MetadataRules; diagnostic
 export function readMetadataRules(ctx: ExtractCtx): Promise<{ rules?: MetadataRules; diagnostics: Diagnostic[] }> {
   let p = memo.get(ctx);
   if (!p) {
-    p = ctx.snap.readText(METADATA_PAGE).then(text => text === undefined
-      ? { diagnostics: [diag('info', 'metadata-rules-missing', `${METADATA_PAGE} is not at this commit: front matter keys of records, ADRs and documents are not checked`, ctx.src(METADATA_PAGE))] }
-      : parseMetadataRules(text, ctx));
+    p = (async () => {
+      const text = await ctx.snap.readText(METADATA_PAGE);
+      if (text !== undefined) return parseMetadataRules(text, ctx);
+      // A head read as history (lib/spec.ts) that predates the page takes the main head's rules.
+      const run = historyRun() ? await readTableSpec(ctx) : undefined;
+      const main = run?.history && run.mainHead ? await ctx.build.readFile(run.mainHead, METADATA_PAGE) : undefined;
+      if (main !== undefined) {
+        const read = parseMetadataRules(main, ctx);
+        return { ...read, diagnostics: [diag('info', 'metadata-rules-missing', `${METADATA_PAGE} is not at this commit: the rules of the main head ${run!.mainHead!.slice(0, 8)} are read`, ctx.src(METADATA_PAGE)), ...read.diagnostics] };
+      }
+      return { diagnostics: [diag('info', 'metadata-rules-missing', `${METADATA_PAGE} is not at this commit: front matter keys of records, ADRs and documents are not checked`, ctx.src(METADATA_PAGE))] };
+    })();
     memo.set(ctx, p);
   }
   return p;

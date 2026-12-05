@@ -8,7 +8,7 @@
 // reference page, on a legacy page, a reference definition, a GitHub link at a branch).
 //
 // Fixtures: tests/fixtures/lib/documents.md is docs/governance/documents.md at koine 0efdaeba; the
-// lifecycles a category or a field can give are those of tests/fixtures/lib/metadata.md (koine 10790da4).
+// lifecycles a category or a field can give are those of tests/fixtures/lib/metadata.md (the page beside atlas/).
 
 import { readFileSync, rmSync } from 'node:fs';
 import { join } from 'node:path';

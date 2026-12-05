@@ -32,6 +32,11 @@
 // (its regular expressions, Python's `\b` and `\d` included), so that its figures can be compared;
 // the start records' koine citations pinned to a commit (DD-144) are read besides, as the same
 // paths unpinned.
+//
+// A commit S or C before the table spec of koine's docs/governance/metadata.md (ADR-0078) has no
+// spec of its own: the extractor reads it as history, with the spec of koine's main head at the
+// time of the run and the old headers of extractor/lib/legacy.ts (extractor/lib/spec.ts), so a
+// replay of old commits depends on that table covering their headers.
 
 import { spawn } from 'node:child_process';
 import { createHash } from 'node:crypto';

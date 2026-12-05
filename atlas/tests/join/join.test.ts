@@ -312,6 +312,8 @@ describe('join', () => {
     return input({
       plans: [
         project({ versions: ['krepi@0.1'], currentVersion: 'krepi@0.1' }),
+        // The frozen System: its findings (DS-) and decisions are archived namespaces (lib/vocab.ts).
+        project({ id: 'system', project: 'system', title: 'system', displayName: 'casxi · System', state: 'frozen', repo: { owner: 'erthoaers', name: 'casxi-system' } }),
         version({ checkpoints: ['krepi@v0.1.0'] }),
         { id: 'krepi@v0.1.0', kind: 'checkpoint', title: 'v0.1.0', project: 'krepi', version: 'krepi@0.1', tag: 'v0.1.0', order: 0, tasks: tasks.map(t => t.id), src: at(PLAN, 3) } satisfies Checkpoint,
         milestone({ tasks: tasks.map(t => t.id) }),
@@ -627,7 +629,8 @@ describe('ticks outside criteria lines, findings by section, frozen versions', (
 
   it('reports dangling references by place and reason', () => {
     const exists = (id: string) => id === 'kyto@0.1';
-    expect(['krepi#0', 'system/M17/T03', 'DS-01', 'kyto/0.1/F00/T01', 'KD-82', 'nothing'].map(id => missingReason(id, exists)))
+    // System is frozen (Project.state): DS- and OD-NN are its archived namespaces.
+    expect(['krepi#0', 'system/M17/T03', 'DS-01', 'kyto/0.1/F00/T01', 'KD-82', 'nothing'].map(id => missingReason(id, exists, new Set(['system']))))
       .toEqual(['pr', 'archived', 'archived', 'retired', 'unregistered', 'unknown']);
     const t = task(1, { deps: ['system/M17/T03'], prs: ['krepi#7'], findings: ['KD-99'], criteria: [] });
     const ds = checkReferences([project(), version({ milestones: [] }), t], [{ from: t.id, to: 'krepi/0.1/F09/T09', kind: 'depends', structured: true }],
@@ -941,6 +944,8 @@ describe('three-digit owner-decision ids (OD-D108)', () => {
   });
 
   it('takes a letterless three-digit owner decision as an archived System id, not a four-digit one (missingReason)', () => {
-    expect(['OD-01', 'OD-100', 'OD-1000', 'OD-D104'].map(id => missingReason(id, () => false))).toEqual(['archived', 'archived', 'unknown', 'unknown']);
+    // A number without a letter is the frozen System's (lib/legacy.ts), archived while System is.
+    expect(['OD-01', 'OD-100', 'OD-1000', 'OD-D104'].map(id => missingReason(id, () => false, new Set(['system'])))).toEqual(['archived', 'archived', 'unknown', 'unknown']);
+    expect(missingReason('OD-01', () => false)).toBe('unknown');
   });
 });
