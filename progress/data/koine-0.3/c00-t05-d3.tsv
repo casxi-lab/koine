@@ -31,8 +31,8 @@ krepi	OD-K33	krepi-78;krepi-79;krepi-80	转出的回答文件 number 中有（�
 krepi	OD-K32	krepi-75	转出的回答文件 number 中有（主文件第 75 项明写 OD-K32）
 krepi	OD-K31	krepi-v01-t00-proof-owner-answers-2026-11-18-3;krepi-v01-t00-proof-owner-answers-2026-11-18-9	转出的回答文件 number 中有（2026-11-18 按实测读；2026-11-19 放宽到 22,000）
 krepi	OD-K30	krepi-v01-t00-owner-answers-2026-11-18-kd190-1;krepi-v01-t00-owner-answers-2026-11-18-kd190-2	转出的回答文件 number 中有（KD-190、KD-186 两题；krepi/v01-t00/batch2/owner-answers-2026-11-18.md 第 6 项记的是同一次（候选重复））
-krepi	OD-K28	-	原文在冻结清单之外：krepi/v00-t05/batch4/decisions-2026-11-14.md 第 4、5 项（SHA-256 以 aeaf88f4 开头），不在 D1，不转；交协调会话定
-krepi	OD-K27	-	原文在冻结清单之外：krepi/v00-t05/batch3/decisions-2026-11-14.md 第 4 项（SHA-256 以 e6f10341 开头），不在 D1，不转；交协调会话定
+krepi	OD-K28	krepi-v00-t05-batch4-decisions-2026-11-14-4;krepi-v00-t05-batch4-decisions-2026-11-14-5	转出的回答文件 number 中有（krepi/v00-t05/batch4/decisions-2026-11-14.md 第 4 项明写 OD-K28，第 5 项是状态页一行“同日另确认”的纳入范围（批 1 计划变更纳入））
+krepi	OD-K27	krepi-v00-t05-batch3-decisions-2026-11-14-4	转出的回答文件 number 中有（krepi/v00-t05/batch3/decisions-2026-11-14.md 第 4 项明写 OD-K27（批 1 计划变更纳入））
 kalyx	OD-C02	kalyx-0.2-v01-t00-STATUS-9;kalyx-0.2-v01-t00-STATUS-10	转出的回答文件 number 中有（start/d3-readings.tsv）
 kalyx	OD-C03	kalyx-dd61-slot-check-STATE-1	转出的回答文件 number 中有（start/d3-readings.tsv）
 kalyx	OD-C04	kalyx-0.2-v02-t01-start-ANSWERS-2;kalyx-0.2-v02-t01-start-ANSWERS-4	转出的回答文件 number 中有（状态页一行所列第 4、6 题）
