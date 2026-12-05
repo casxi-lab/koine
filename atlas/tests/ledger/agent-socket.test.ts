@@ -99,6 +99,16 @@ describe('the socket serves only the owner (row 50)', () => {
     expect(await ask(sock, { op: 'status' })).toMatchObject({ ok: false, code: 'peer-unknown' });
     expect(seen).toEqual([]);
   });
+  it('replaces a socket an earlier run left, and nothing else', async () => {
+    const { sock } = await serve(() => ({ uid: process.getuid!(), gid: 0, pid: 0 }));
+    servers.splice(0).forEach(s => s.close());
+    servers.push(await listen({ path: sock, owner: process.getuid!(), readPeer: () => ({ uid: process.getuid!(), gid: 0, pid: 0 }), handle: async () => ({ ok: true }) }));
+    expect(await ask(sock, {})).toEqual({ ok: true });
+    const file = path.join(tmp(), 'f');
+    writeFileSync(file, 'x');
+    await expect(listen({ path: file, owner: 0, readPeer: () => ({ uid: 0, gid: 0, pid: 0 }), handle: async () => ({}) })).rejects.toThrow(/not a socket/);
+    expect(readFileSync(file, 'utf8')).toBe('x');
+  });
   it('the socket file has mode 0660', async () => {
     const { sock } = await serve(() => ({ uid: process.getuid!(), gid: 0, pid: 0 }));
     expect((await import('node:fs')).statSync(sock).mode & 0o777).toBe(0o660);

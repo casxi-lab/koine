@@ -6,7 +6,7 @@
 // reason, and no request is read. The descriptor comes from Node's private `_handle.fd`
 // (tests/ledger/agent-socket.test.ts pins it). Then one request, one JSON line each way.
 
-import { chmodSync, existsSync, unlinkSync } from 'node:fs';
+import { chmodSync, lstatSync, unlinkSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import net from 'node:net';
 import { fileURLToPath } from 'node:url';
@@ -43,8 +43,16 @@ export interface SocketOptions {
 
 const MAX_REQUEST = 4 << 20;
 
-export function listen(o: SocketOptions): Promise<net.Server> {
-  if (existsSync(o.path)) unlinkSync(o.path);
+export async function listen(o: SocketOptions): Promise<net.Server> {
+  // A socket left by an earlier run is replaced; anything else at the path is a mistake in the config.
+  let old;
+  try {
+    old = lstatSync(o.path);
+  } catch {
+    old = undefined;
+  }
+  if (old && !old.isSocket()) throw new Error(`${o.path} exists and is not a socket`);
+  if (old) unlinkSync(o.path);
   const server = net.createServer(socket => {
     let peer: PeerCred;
     try {
