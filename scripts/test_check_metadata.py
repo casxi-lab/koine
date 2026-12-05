@@ -290,7 +290,7 @@ class MetadataChecks(Harness):
             (BATCH + "date_end: 2026-11-20\n", "date_end is later than date"),
             (BATCH + "artifacts: [plans/missing.md]\n", "neither repo@sha:path"),
             (BATCH + "artifacts: [casxi-build:plans/krepi-0.1.md]\n", "write files of this repository as repository paths"),
-            (BATCH + "denominators: {D3: 8}\n", "unknown keys for kind batch: denominators"),
+            (BATCH + "context: [plans/krepi-0.1.md]\n", "unknown keys for kind batch: context"),
             (BATCH.replace("kind: batch", "kind: maintenance"), "kind 'maintenance' is not used here"),
         )
         for front, fragment in cases:
