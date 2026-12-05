@@ -1,0 +1,29 @@
+no	projects	location	disposition	where
+1	kyto	koine@d795676b:progress/data/koine-0.3/ledger-consult-850.tsv:3	采纳	ADR-0080 决策 1、20：样件登记留在指向页作例外节，由 kyto 的样件记录改（OD-D203 第 9 题）；koine/0.3/C01/T02 D3 照写
+2	kyto	koine@d795676b:progress/data/koine-0.3/ledger-consult-850.tsv:4	采纳	ADR-0080 决策 8：owner-decision（占位）与 prerequisite（BLOCKED、离开活动位）分开；读法表 TS-07 第 8 项、TS-18 kyto 两格；函数由 koine/0.3/A03/T01 D2
+3	kyto	koine@d795676b:progress/data/koine-0.3/ledger-consult-850.tsv:5	被取代	ADR-0079 取消硬件线，kyto 的活动位为前 N 个（OD-D207 的串行规则）；ADR-0080 决策 30 的 TS-17 一格；函数由 koine/0.3/A03/T01 D2
+4	kyto	koine@d795676b:progress/data/koine-0.3/ledger-consult-850.tsv:12	采纳	ADR-0080 决策 9：只有规则或判据要求的告知进台账，实验台与 ktema 的约定照旧只走消息
+5	kyto	koine@d795676b:progress/data/koine-0.3/ledger-consult-850.tsv:13	改写	ADR-0080 决策 15：原文只认回答文件（OD-D197 第 7 题的更正）；decisions.md 的旧批由 koine/0.3/C00/T05 转换
+6	kyto	koine@d795676b:progress/data/koine-0.3/ledger-consult-850.tsv:14	采纳	ADR-0080 决策 33：koine 交付计划“共享页面”定义与“共享页面的改动”一条（本 PR 改）
+7	krepi	koine@d795676b:progress/data/koine-0.3/ledger-consult-850.tsv:17	采纳	ADR-0080 决策 13：只有会话写，0.3 中即项目会话，代理只起草（OD-D197 第 6 题）
+8	krepi	koine@d795676b:progress/data/koine-0.3/ledger-consult-850.tsv:18	采纳	ADR-0080 决策 4：追加的一节可以作证（OD-D203 第 15 题）；review 种类的两键由 koine/0.3/G00/T01
+9	krepi	koine@d795676b:progress/data/koine-0.3/ledger-consult-850.tsv:19	采纳	ADR-0080 决策 20：两表与“下一步”在指向页各留标题与一句，页首“每周运行”一行是例外；koine/0.3/C01/T04 D3 照写
+10	krepi	koine@d795676b:progress/data/koine-0.3/ledger-consult-850.tsv:22	采纳	ADR-0080 决策 31：项目会话的交接说明写租约的状态（跟踪约定“交接说明”，本 PR 改）
+11	krepi	koine@d795676b:progress/data/koine-0.3/ledger-consult-850.tsv:27	采纳	ADR-0080 决策 9：SendMessage 仍是渠道，台账记 notice.send 与 notice.ack（OD-D203 第 3 题）
+12	krepi	koine@d795676b:progress/data/koine-0.3/ledger-consult-850.tsv:28	采纳	ADR-0080 决策 30：TS-19 各格读作事件的 note 不超过 300 字、记录体量照旧；TS-08 各格低级发现进台账（ADR-0076 决策 32）
+13	kalyx	koine@d795676b:progress/data/koine-0.3/ledger-consult-850.tsv:31	采纳	ADR-0080 决策 14：koine 的 worktree 以目录名开头的项目键加 - 认项目；台账代理由 koine/0.3/A05/T00 D3 实施
+14	kalyx	koine@d795676b:progress/data/koine-0.3/ledger-consult-850.tsv:33	采纳	ADR-0080 决策 31：交接说明写台账代理的待发队列为空
+15	kalyx	koine@d795676b:progress/data/koine-0.3/ledger-consult-850.tsv:40	承接	批 1 提案与批 2 征询稿都写明交 koine/0.3/G00/T01（其 D5），kalyx 倾向不计入
+16	kalyx	koine@d795676b:progress/data/koine-0.3/ledger-consult-850.tsv:41	采纳	ADR-0080 决策 20：到达预警一段留在 ## 版本检查点（检查点表之后），已开工清单由台账推出、在 kalyx 的切换 PR 删去，krepi 改位次照旧由其计划变更 PR 改；koine/0.3/C01/T01 D3 照写
+17	kalyx	koine@d795676b:progress/data/koine-0.3/ledger-consult-850.tsv:43	采纳	ADR-0080 决策 8、13：等证明会话记 counterpart（on 为 kalyx:proof），事件由项目会话代写、带 role: proof（OD-D214 第 4 题）
+18	kosmo	koine@d795676b:progress/data/koine-0.3/ledger-consult-850.tsv:46	采纳	ADR-0080 决策 14：同第 13 行
+19	kosmo	koine@d795676b:progress/data/koine-0.3/ledger-consult-850.tsv:47	采纳	ADR-0080 决策 14：不在 worktree 中的目录拒绝，每次调用回到 Calculator/ 的会话先进入 worktree
+20	kosmo	koine@d795676b:progress/data/koine-0.3/ledger-consult-850.tsv:48	改写	ADR-0080 决策 15：回答文件的格式写进 metadata.md“负责人的回答文件”（过渡格式加 source）；不以 decisions.md 一节代替
+21	kosmo	koine@d795676b:progress/data/koine-0.3/ledger-consult-850.tsv:58	采纳	ADR-0080 决策 13：同第 7 行
+22	kosmo	koine@d795676b:progress/data/koine-0.3/ledger-consult-850.tsv:61	采纳	ADR-0080 决策 10：8 个节点与写的时机（OD-D203 第 4 题）
+23	krepi	koine@d795676b:progress/data/koine-0.3/ledger-review-notes.tsv:4	采纳	ADR-0080 决策 22、27：documents.md“入口可达”加已切换项目一条，含 krepi 拆分阶段的里程碑指向页（OD-D198 第 11 题）
+24	koine	koine@d795676b:progress/data/koine-0.3/ledger-review-notes.tsv:5	采纳	ADR-0080 决策 17：引用别的项目的号只核对它已在台账中或不大于导入时的下限，不要求属本项目；koine/0.3/A05/T01 D3 实施
+25	koine	koine@d795676b:progress/data/koine-0.3/ledger-review-notes.tsv:12	采纳	ADR-0080 决策 25：koine 再次切换的任务行含试点，C01/T01–T04 的合并条件读最近一次试点，C01/T00 未勾的判据移到新任务行
+26	koine	koine@d795676b:progress/data/koine-0.3/ledger-review-notes.tsv:17	采纳	ADR-0080 决策 27：metadata.md“历史记录”中 criteria_reopened 一段加切换之后由对账器推出（本 PR 改）
+27	koine	koine@d795676b:progress/data/koine-0.3/ledger-review-notes.tsv:18	采纳	ADR-0080 决策 26：代表 PR 以探测分支为基，在本机或测试仓库跑 required 作业的命令，台账引用一步用测试服务的导出与测试公钥
+28	kalyx;kosmo;krepi;kyto	koine@d795676b:progress/data/koine-0.3/ledger-review-notes.tsv:20	采纳	ADR-0080 决策 20：选留在指向页（OD-D203 第 9 题），“不改”核对与渲染页核对的例外写进 metadata.md“指向页”

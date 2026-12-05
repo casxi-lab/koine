@@ -2046,6 +2046,15 @@ class NextSteps(Fixture, unittest.TestCase):
         self.replace(ROWS_STATE, '`koine/0.2/A00/T01`：D1–D3、D5；', '`koine/0.2/A00/T01`（纯等待负责人决定）：批 2，D4；')
         self.assertEqual(self.errors(), [])
 
+    def test_an_item_may_check_no_criterion(self):
+        # ADR-0080 decision 29 (0.3's DD-183): a batch that checks no criterion writes "批 n，不勾判据".
+        self.replace(ROWS_STATE, '`koine/0.2/A00/T01`（活动，已开工）：批 1，D1；', '`koine/0.2/A00/T01`（活动，已开工）：批 2，不勾判据；')
+        self.assertEqual(self.errors(), [])
+        self.replace(ROWS_STATE, '：批 2，不勾判据；', '：不勾判据；')
+        self.assertEqual(self.errors(), [
+            f"{ROWS_STATE}:{self.line('1. ')}: 下一步 item 1 is not n. `<Task ID>`（<tags>）：<criteria>；剩余预算 "
+            f"<size>，<cap>，用 <n>。 {ROWS_RULE}"])
+
     def test_a_section_without_items_or_an_introduction(self):
         self.replace(ROWS_STATE, '按 [推进队列](../../plans/koine-0.2.md#推进队列) 与 TS-17 投影，活动位是前 3 个可执行条目；P0 不是任务。\n\n', '')
         self.assertEqual(self.errors(), [])
