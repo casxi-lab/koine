@@ -7,7 +7,10 @@
 //   the directory belongs to the agent's user, its group holds only the owner's user, mode 0750, so
 //   the owner's user may connect but not replace the socket);
 // - a TMPDIR that is not its own directory with mode 0700 (defence in depth: nothing the agent or a
-//   library puts there is open to the owner's user).
+//   library puts there is open to the owner's user);
+// - a config file or a native module (`peercred.node`) that is not a regular file of root or the
+//   agent, or that group or others may write: the config names the module the agent loads, the
+//   owner's uid and where the token goes, so its integrity is the code's (review N1).
 
 import { closeSync, constants, fstatSync, lstatSync, openSync, readFileSync, type Stats } from 'node:fs';
 
@@ -43,6 +46,14 @@ export function checkSocketDir(dir: string, uid = process.getuid!(), stat: Stat 
   if (!s.isDirectory()) throw new SecretError(`${dir} is not a directory`);
   if (s.uid !== uid) throw new SecretError(`${dir} belongs to uid ${s.uid}, not to the agent's uid ${uid}`);
   if ((s.mode & 0o022) !== 0) throw new SecretError(`${dir} has mode ${(s.mode & 0o777).toString(8)}: group or others may write it`);
+}
+
+/** Check an installed file (the config, `peercred.node`): a regular file, not a link, of root or the agent, written by no one else. */
+export function checkInstalledFile(file: string, uid = process.getuid!(), stat: Stat = lstatSync): void {
+  const s = stat(file);
+  if (!s.isFile()) throw new SecretError(`${file} is not a regular file`);
+  if (s.uid !== 0 && s.uid !== uid) throw new SecretError(`${file} belongs to uid ${s.uid}, neither root nor the agent's uid ${uid}`);
+  if ((s.mode & 0o022) !== 0) throw new SecretError(`${file} has mode ${(s.mode & 0o777).toString(8)}: group or others may write it`);
 }
 
 /** Check the agent's TMPDIR: set, a directory of its own, mode 0700 (no right for group or others). */

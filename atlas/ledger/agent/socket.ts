@@ -9,16 +9,18 @@
 import { chmodSync, lstatSync, unlinkSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import net from 'node:net';
+import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 export interface PeerCred { uid: number; gid: number; pid: number }
 export type ReadPeer = (fd: number) => PeerCred;
 
-/** Where `npm run -s native:build` puts the module. */
+/** Where `npm run -s native:build` puts the module in a checkout (tests; the installed agent's config names it). */
 export const PEERCRED_PATH = fileURLToPath(new URL('../../native/peercred/build/Release/peercred.node', import.meta.url));
 
-/** The module's `peercred` (throws when it is not built). */
-export function loadPeercred(file = PEERCRED_PATH): ReadPeer {
+/** The module's `peercred`, from an absolute path (a bare name would be looked up in node_modules). */
+export function loadPeercred(file: string): ReadPeer {
+  if (!path.isAbsolute(file)) throw new Error(`peercred ${JSON.stringify(file)} is not an absolute path`);
   const mod = createRequire(import.meta.url)(file) as { peercred: ReadPeer };
   return mod.peercred;
 }

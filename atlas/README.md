@@ -1169,8 +1169,9 @@ and their projection.
   stopped, paused, closed, result, criteria checked, pending and rejected, progress (a count keyed
   by a criterion reference is the named task's, as are `criteria_others`), work state),
   decisions, leases per prefix (a floor and segments leased, returned or void), notices (one per
-  seq) and their acknowledgements (an acknowledgement finds its notice in main first, then in its
-  own group, and is recorded there), slot counts and cutovers. A cutover drops what the shadow group holds of the
+  seq) and their acknowledgements (recorded in the acknowledgement's own group: a shadow trial's
+  acknowledgement of a notice in main goes to the shadow group's `acks`, which a cutover drops, so
+  main's `acked` comes from main's acknowledgements only), slot counts and cutovers. A cutover drops what the shadow group holds of the
   project; a rollback raises each of its prefixes' floor to the largest number ever leased. Maps
   keyed by what events carry have no prototype and lists are sorted by code point, as in Python. The
   server keeps the same projection; replaying the events and applying them one by one give the same
@@ -1221,8 +1222,10 @@ The server's storage, endpoints and tokens are in [deploy/README.md](deploy/READ
   socket: it reads the peer's uid in the `connection` callback, before any await, with the native
   module below, and serves only the owner's uid. `secrets.ts` refuses a secret that is not a regular
   file of the agent's user with mode 0600 or narrower, and a socket directory group or others may
-  write, and a TMPDIR that is not its own 0700 directory. `koine-main.ts` reads the ledger spec and
-  the effectivity table from `origin/main` of the agent's own koine clone and fetches it on a timer.
+  write, a TMPDIR that is not its own 0700 directory, and a config or `peercred.node` that is not a
+  regular file of root or the agent, or that others may write. `koine-main.ts` reads the ledger spec
+  and the effectivity table from `origin/main` of the agent's own koine clone; it fetches on a timer,
+  asynchronously and with a time limit, and reads again only when `origin/main` moved.
   `main.ts` is the process; `npm run -s ledger:agent -- <out.mjs>` bundles it into one file with the
   locked esbuild (`ledger/agent/bundle.mjs`), which runs with only Node and the native module
   (`node <out.mjs> --config <file>`; the installation is in

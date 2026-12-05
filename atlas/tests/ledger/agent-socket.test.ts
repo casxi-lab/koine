@@ -54,7 +54,7 @@ describe('the native module (row 50)', () => {
     if (required) expect(built).toBe(true);
   });
   it.skipIf(!built)('reads the peer of a Unix socket connection: this process\'s own uid', async () => {
-    const read = loadPeercred();
+    const read = loadPeercred(PEERCRED_PATH);
     const got: number[] = [];
     const { sock, seen } = await serve(fd => {
       const c = read(fd);
@@ -67,7 +67,7 @@ describe('the native module (row 50)', () => {
     expect(got[1]).toBe(process.platform === 'darwin' || process.platform === 'linux' ? process.pid : got[1]);
   });
   it.skipIf(!built)('throws on what is not a connected Unix socket', () => {
-    const read = loadPeercred();
+    const read = loadPeercred(PEERCRED_PATH);
     expect(() => read(-1)).toThrow(/not a file descriptor/);
     const d = tmp();
     const fd = openSync(path.join(d, 'f'), 'w');
@@ -116,7 +116,7 @@ describe('the socket serves only the owner (row 50)', () => {
     expect((await import('node:fs')).statSync(sock).mode & 0o777).toBe(0o660);
   });
   it.skipIf(!built || process.env.LEDGER_PEER_SUDO !== '1')('a client running as nobody is refused for its uid (CI, sudo)', async () => {
-    const { dir, sock, seen } = await serve(loadPeercred(), process.getuid!(), 0o666);
+    const { dir, sock, seen } = await serve(loadPeercred(PEERCRED_PATH), process.getuid!(), 0o666);
     chmodSync(dir, 0o755);
     const client = path.join(dir, 'client.mjs');
     writeFileSync(client, [
