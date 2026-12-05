@@ -1,0 +1,50 @@
+criterion	no	part	projects	subject	location	note
+D1	1	task	kalyx	kalyx/0.1/F00/T01	koine@3942d0bf:plans/kalyx-0.1.md:95	预算格“S；1 PR”；开工提交上 COMPLETE；窗口内最早的一份记录 progress/history/kalyx/2026-11-06-f00-t01-start.md（start）
+D1	2	task	kalyx	kalyx/0.1/F00/T02	koine@3942d0bf:plans/kalyx-0.1.md:96	预算格“S；1 PR”；开工提交上 COMPLETE；窗口内最早的一份记录 progress/history/kalyx/2026-11-06-f00-t02.md（close）
+D1	3	task	kalyx	kalyx/0.1/F00/T03	koine@3942d0bf:plans/kalyx-0.1.md:97	预算格“S；1 PR”；开工提交上 COMPLETE；窗口内最早的一份记录 progress/history/kalyx/2026-11-07-f00-t03-start.md（start）
+D1	4	task	kalyx	kalyx/0.1/F01/T01	koine@3942d0bf:plans/kalyx-0.1.md:110	预算格“S；1 PR”；开工提交上 COMPLETE；窗口内最早的一份记录 progress/history/kalyx/2026-11-06-f01-t01-start.md（start）
+D1	5	task	kalyx	kalyx/0.1/F01/T03	koine@3942d0bf:plans/kalyx-0.1.md:112	预算格“S；1 PR”；开工提交上 COMPLETE；窗口内最早的一份记录 progress/history/kalyx/2026-11-06-f01-t03-start.md（start）
+D1	6	task	kalyx	kalyx/0.1/F02/T01	koine@3942d0bf:plans/kalyx-0.1.md:127	预算格“S；1 PR”；开工提交上 COMPLETE；窗口内最早的一份记录 progress/history/kalyx/2026-11-07-f02-t01-start.md（start）
+D1	7	task	kalyx	kalyx/0.1/F02/T02	koine@3942d0bf:plans/kalyx-0.1.md:128	预算格“S；1 PR”；开工提交上 COMPLETE；窗口内最早的一份记录 progress/history/kalyx/2026-11-07-f02-t02-start.md（start）
+D1	8	task	kalyx	kalyx/0.1/F02/T04	koine@3942d0bf:plans/kalyx-0.1.md:130	预算格“S；1 PR”；开工提交上 COMPLETE；窗口内最早的一份记录 progress/history/kalyx/2026-11-07-f02-t04-start.md（start）
+D1	9	task	kalyx	kalyx/0.2/F01/T00	koine@3942d0bf:plans/kalyx-0.2.md:177	预算格“S；1 PR”；开工提交上 COMPLETE；窗口内最早的一份记录 progress/history/kalyx/2026-11-10-f01-t00-start.md（start）
+D1	10	task	kalyx	kalyx/0.2/F01/T02	koine@3942d0bf:plans/kalyx-0.2.md:179	预算格“S；1 PR”；开工提交上 COMPLETE；窗口内最早的一份记录 progress/history/kalyx/2026-11-12-f01-t02-start.md（start）
+D1	11	task	kalyx	kalyx/0.2/F03/T03	koine@3942d0bf:plans/kalyx-0.2.md:213	预算格“S；1 PR”；开工提交上 COMPLETE；窗口内最早的一份记录 progress/history/kalyx/2026-11-15-f03-t03-start.md（start）
+D1	12	task	kalyx	kalyx/0.2/F05/T01	koine@3942d0bf:plans/kalyx-0.2.md:243	预算格“S；1 PR”；开工提交上 COMPLETE；窗口内最早的一份记录 progress/history/kalyx/2026-11-30-f05-t01-start.md（start）
+D1	13	task	kalyx	kalyx/0.2/V00/T01	koine@3942d0bf:plans/kalyx-0.2.md:297	预算格“S；1 PR（koine）”；开工提交上 COMPLETE；窗口内最早的一份记录 progress/history/kalyx/2026-11-10-v00-t01-start.md（start）
+D1	14	task	koine	koine/0.1/A00/T00	koine@3942d0bf:plans/koine-0.1.md:162	预算格“S；1 批（D4 的验证 PR 不合并，不计入）”；开工提交上 COMPLETE；窗口内最早的一份记录 progress/history/koine/2026-11-18-a00-t00-start.md（start）
+D1	15	task	koine	koine/0.1/A01/T03	koine@3942d0bf:plans/koine-0.1.md:176	预算格“S；1 个 `atlas/` 的 PR”；开工提交上 COMPLETE；窗口内最早的一份记录 progress/history/koine/2026-11-24-a01-t03-start.md（start）
+D1	16	task	koine	koine/0.1/A01/T05	koine@3942d0bf:plans/koine-0.1.md:178	预算格“S；1 批”；开工提交上 COMPLETE；窗口内最早的一份记录 progress/history/koine/2026-11-20-a01-t05-start.md（start）
+D1	17	task	koine	koine/0.1/A02/T02	koine@3942d0bf:plans/koine-0.1.md:190	预算格“S；1 个 `atlas/` 的 PR”；开工提交上 COMPLETE；窗口内最早的一份记录 progress/history/koine/2026-11-22-a02-t02-start.md（start）
+D1	18	task	koine	koine/0.1/A02/T03	koine@3942d0bf:plans/koine-0.1.md:191	预算格“S；1 个 `atlas/` 的 PR”；开工提交上 COMPLETE；窗口内最早的一份记录 progress/history/koine/2026-11-24-a02-t03-start.md（start）
+D1	19	task	koine	koine/0.1/A02/T04	koine@3942d0bf:plans/koine-0.1.md:192	预算格“S；1 个 `atlas/` 的 PR”；开工提交上 COMPLETE；窗口内最早的一份记录 progress/history/koine/2026-11-22-a02-t04-start.md（start）
+D1	20	task	koine	koine/0.1/C00/T04	koine@3942d0bf:plans/koine-0.1.md:208	预算格“S；1 批”；开工提交上 COMPLETE；窗口内最早的一份记录 progress/history/koine/2026-11-22-c00-t04-start.md（start）
+D1	21	task	koine	koine/0.2/A01/T03	koine@3942d0bf:plans/koine-0.2.md:156	预算格“S；1 个 `atlas/` 的 PR”；开工提交上 COMPLETE；窗口内最早的一份记录 progress/history/koine/2026-12-01-a01-t03-start.md（start）
+D1	22	task	koine	koine/0.2/C00/T00	koine@3942d0bf:plans/koine-0.2.md:170	预算格“S；1 个 `atlas/` 的 PR（拆分与改写同一 PR，ADR-0066 决策 7；读法先由 `koine/0.2/A01/T02` 合并，OD-D157）”；开工提交上 COMPLETE；窗口内最早的一份记录 progress/history/koine/2026-12-02-c00-t00-start.md（start）
+D1	23	task	koine	koine/0.3/A00/T01	koine@3942d0bf:plans/koine-0.3.md:268	预算格“S；1 个 `atlas/` 的 PR（探测 PR 不计入）”；开工提交上 COMPLETE；窗口内最早的一份记录 progress/history/koine/2026-12-04-a00-t01-start.md（start）
+D1	24	task	koine	koine/0.3/G01/T00	koine@3942d0bf:plans/koine-0.3.md:255	预算格“S；1 批（记录与交付计划的 PR；设置的写入不计入）”；开工提交上 COMPLETE；窗口内最早的一份记录 progress/history/koine/2026-12-03-g01-t00-start.md（start）
+D1	25	task	kosmo	kosmo/0.1/F00/T05	koine@3942d0bf:plans/kosmo-0.1.md:211	预算格“S；1 PR”；开工提交上 COMPLETE；窗口内最早的一份记录 progress/history/kosmo/2026-11-25-f00-t05-start.md（start）
+D1	26	task	kosmo	kosmo/0.1/F00/T06	koine@3942d0bf:plans/kosmo-0.1.md:212	预算格“S；1 PR”；开工提交上 COMPLETE；窗口内最早的一份记录 progress/history/kosmo/2026-11-30-f00-t06-start.md（start）
+D1	27	task	kosmo	kosmo/0.1/F02/T00	koine@3942d0bf:plans/kosmo-0.1.md:237	预算格“S；1 PR”；开工提交上 COMPLETE；窗口内最早的一份记录 progress/history/kosmo/2026-11-18-f02-t00-start.md（start）
+D1	28	task	kosmo	kosmo/0.1/F03/T01	koine@3942d0bf:plans/kosmo-0.1.md:251	预算格“S；1 PR”；开工提交上 COMPLETE；窗口内最早的一份记录 progress/history/kosmo/2026-11-23-f03-t01-start.md（start）
+D1	29	task	kosmo	kosmo/0.1/F03/T02	koine@3942d0bf:plans/kosmo-0.1.md:252	预算格“S；1 PR”；开工提交上 COMPLETE；窗口内最早的一份记录 progress/history/kosmo/2026-11-23-f03-t02-start.md（start）
+D1	30	task	kosmo	kosmo/0.1/F04/T01	koine@3942d0bf:plans/kosmo-0.1.md:265	预算格“S；1 PR（kosmo 文档；koine 的登记随记录 PR，不另计）”；开工提交上 COMPLETE；窗口内最早的一份记录 progress/history/kosmo/2026-11-23-f04-t01-start.md（start）
+D1	31	task	kosmo	kosmo/0.1/F04/T02	koine@3942d0bf:plans/kosmo-0.1.md:266	预算格“S；1 批（只改 koine）”；开工提交上 COMPLETE；窗口内最早的一份记录 progress/history/kosmo/2026-11-11-f04-t02-start.md（start）
+D1	32	task	kosmo	kosmo/0.1/F04/T04	koine@3942d0bf:plans/kosmo-0.1.md:268	预算格“S；1 PR（kosmo 文档；koine 的登记随记录 PR，不另计）”；开工提交上 COMPLETE；窗口内最早的一份记录 progress/history/kosmo/2026-11-16-f04-t04-start.md（start）
+D1	33	task	krepi	krepi/0.1/F00/T05	koine@3942d0bf:plans/krepi-0.1-f00.md:21	预算格“S；1 PR”；开工提交上 COMPLETE；窗口内最早的一份记录 progress/history/krepi/2026-11-20-f00-t05-start.md（start）
+D1	34	task	krepi	krepi/0.1/F00/T08	koine@3942d0bf:plans/krepi-0.1-f00.md:19	预算格“S；三仓与组织的设置改动合计按 1 个 PR 计，不开实现仓库 PR（探测 PR 至多 2 个，不合并，不计）”；开工提交上 COMPLETE；窗口内最早的一份记录 progress/history/krepi/2026-11-09-f00-t08-start.md（start）
+D1	35	task	krepi	krepi/0.1/F01/T02	koine@3942d0bf:plans/krepi-0.1-f01.md:15	预算格“S；krepi 1 个 PR（koine 的提案、探测记录与 ADR 不计）”；开工提交上 COMPLETE；窗口内最早的一份记录 progress/history/krepi/2026-11-08-f01-t02-start.md（start）
+D1	36	task	krepi	krepi/0.1/F01/T03	koine@3942d0bf:plans/krepi-0.1-f01.md:17	预算格“S；krepi 1 个 PR（koine 的提案与 ADR 不计）”；开工提交上 COMPLETE；窗口内最早的一份记录 progress/history/krepi/2026-11-09-f01-t03-start.md（start）
+D1	37	task	krepi	krepi/0.1/F01/T04	koine@3942d0bf:plans/krepi-0.1-f01.md:18	预算格“S；krepi 1 个 PR（koine 的提案与 ADR 不计）”；开工提交上 COMPLETE；窗口内最早的一份记录 progress/history/krepi/2026-11-15-f01-t04-start.md（start）
+D1	38	task	krepi	krepi/0.1/V00/T12	koine@3942d0bf:plans/krepi-0.1-v00.md:18	预算格“S；krepi 1 个 PR，完整门 ≤2 次”；开工提交上 COMPLETE；窗口内最早的一份记录 progress/history/krepi/2026-11-15-v00-t12-start.md（start）
+D1	39	task	krepi	krepi/0.1/V00/T13	koine@3942d0bf:plans/krepi-0.1-v00.md:19	预算格“S；krepi 1 个 PR，完整门 ≤2 次”；开工提交上 COMPLETE；窗口内最早的一份记录 progress/history/krepi/2026-11-22-v00-t13-start.md（start）
+D4	1	cell	krepi	TS-06	koine@3942d0bf:docs/governance/task-scoping.md:76	现为该项目的读法，1106 B；含台账一句“开工是待证的宣称，开工记录合入 main 才生效”
+D4	2	cell	kalyx	TS-06	koine@3942d0bf:docs/governance/task-scoping.md:76	现为该项目的读法，733 B；含台账一句“开工是待证的宣称，开工记录合入 main 才生效”
+D4	3	cell	kosmo	TS-06	koine@3942d0bf:docs/governance/task-scoping.md:76	现为该项目的读法，651 B；含台账一句“开工是待证的宣称，开工记录合入 main 才生效”
+D4	4	cell	kyto	TS-06	koine@3942d0bf:docs/governance/task-scoping.md:76	现为该项目的读法，812 B；含台账一句“开工是待证的宣称，开工记录合入 main 才生效”
+D4	5	cell	koine	TS-06	koine@3942d0bf:docs/governance/task-scoping.md:76	现为该项目的读法，1115 B；含台账一句“开工是待证的宣称，开工记录合入 main 才生效”
+D4	6	cell	krepi	TS-09	koine@3942d0bf:docs/governance/task-scoping.md:82	现为“照原文（ADR-0017 决策 12）”
+D4	7	cell	kalyx	TS-09	koine@3942d0bf:docs/governance/task-scoping.md:82	现为“照原文（ADR-0024 决策 7）”
+D4	8	cell	kosmo	TS-09	koine@3942d0bf:docs/governance/task-scoping.md:82	现为“照原文（ADR-0030 决策 2）”
+D4	9	cell	kyto	TS-09	koine@3942d0bf:docs/governance/task-scoping.md:82	现为“照原文（ADR-0031 决策 12）”
+D4	10	cell	koine	TS-09	koine@3942d0bf:docs/governance/task-scoping.md:82	现为“照原文（ADR-0054 决策 1）”
