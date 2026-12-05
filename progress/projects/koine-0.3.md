@@ -52,7 +52,7 @@
 | koine/0.3/C00/T02 | PLANNED | NOT RUN | 未开工；承接 0.2 的 [DD-168](koine-0.2.md#发现登记) 中 kyto 的提案头与 0.3 的 [DD-195](#发现登记)；[计划变更](../history/koine/2026-12-03-ledger-plan-change.md)改写，[计划变更](../history/koine/2026-12-03-c00-t02-t04-plan-change.md)加 1 批 |
 | koine/0.3/C00/T03 | PLANNED | NOT RUN | 未开工；承接 0.2 的 [DD-168](koine-0.2.md#发现登记) 中 kosmo 的提案头与 0.3 的 [DD-195](#发现登记)；[计划变更](../history/koine/2026-12-03-ledger-plan-change.md)改写 |
 | koine/0.3/C00/T04 | PLANNED | NOT RUN | 未开工；承接 0.2 的 [DD-168](koine-0.2.md#发现登记) 中 krepi 的提案头与 0.3 的 [DD-195](#发现登记)；[计划变更](../history/koine/2026-12-03-ledger-plan-change.md)改写，[计划变更](../history/koine/2026-12-03-c00-t02-t04-plan-change.md)加 1 批、并入跨项目条目表 |
-| koine/0.3/C00/T05 | IN PROGRESS | NOT RUN | 已开工，未勾选；[开工](../history/koine/2026-12-04-c00-t05-start.md)；[计划变更](../history/koine/2026-12-04-c00-t05-plan-change.md)新增，[计划变更](../history/koine/2026-12-04-c00-t05-d5-plan-change.md)改 D5 |
+| koine/0.3/C00/T05 | IN PROGRESS | NOT RUN | D1、D2 勾选；[开工](../history/koine/2026-12-04-c00-t05-start.md)、[批 1](../history/koine/2026-12-05-c00-t05-batch1.md)；[计划变更](../history/koine/2026-12-04-c00-t05-plan-change.md)新增，[计划变更](../history/koine/2026-12-04-c00-t05-d5-plan-change.md)改 D5 |
 | koine/0.3/C01/T00 | PLANNED | NOT RUN | 未开工；承接 0.3 的 [DD-199、DD-201](#发现登记)；[计划变更](../history/koine/2026-12-03-ledger-plan-change.md)新增，[计划变更](../history/koine/2026-12-04-c00-t05-plan-change.md)加依赖 `koine/0.3/C00/T05` |
 | koine/0.3/C01/T01 | PLANNED | NOT RUN | 未开工；[计划变更](../history/koine/2026-12-03-ledger-plan-change.md)新增 |
 | koine/0.3/C01/T02 | PLANNED | NOT RUN | 未开工；[计划变更](../history/koine/2026-12-03-ledger-plan-change.md)新增 |
@@ -73,7 +73,7 @@
 2. `koine/0.3/A05/T00`（活动，已开工）：批 2，D3；剩余预算 L，≤5 个 `atlas/` 的 PR，用 1。
 3. `koine/0.3/G00/T03`（纯等待负责人决定）：批 2，D2–D6；剩余预算 M，≤3 批，用 1。
 4. `koine/0.3/G00/T04`（活动，未开工）：本批判据待开工记录；剩余预算 M，≤2 批，用 0。
-5. `koine/0.3/C00/T05`（活动，已开工）：批 1，D1–D3；剩余预算 M，≤3 批，用 0。
+5. `koine/0.3/C00/T05`（活动，已开工）：批 2，D3–D5；剩余预算 M，≤3 批，用 1。
 
 ## 待负责人决定
 
