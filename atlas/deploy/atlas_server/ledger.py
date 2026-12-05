@@ -8,11 +8,14 @@ as atlas/shared/ledger/validate.ts does. The projection is the one of
 atlas/shared/ledger/projection.ts; tests/fixtures/ledger/ holds the samples both sides must answer
 byte for byte alike (JCS, form, chain, projection).
 
-Storage: one sqlite3 file in WAL mode with synchronous=FULL. Every write goes through one writer
-thread; readers (the lease quote, the long poll, the state) read the in-memory projection under a
-lock, or the file through their own read-only connection. At start the whole chain is re-hashed and
-a mismatch stops the server; the projection is then the replay of the stored events, and each new
-event is applied to it as it is stored (the two give the same JCS text).
+Storage: one sqlite3 file in WAL mode with synchronous=FULL, created only when asked (`init`).
+Every write goes through one writer thread; readers (the lease quote, the long poll, the state)
+read the in-memory projection under a lock, or the file through their own read-only connection.
+At start every stored event is checked for its form under the current spec and the whole chain is
+re-hashed; any mismatch stops the server with the seq. The projection is then the replay of the
+stored events, and each new event is applied to it as it is stored (the two give the same JCS
+text). An event that is stored but cannot be applied (a bug) marks the ledger broken: it answers
+503 to every later write, lease and state until a restart, which then names the event.
 """
 
 import copy
@@ -24,9 +27,7 @@ import sqlite3
 import threading
 from pathlib import Path
 
-CHAIN_KEYS = ("seq", "prev", "hash")
-ZERO_HASH = "0" * 64
-MAX_SAFE = 2 ** 53 - 1
+MAX_SAFE = 2 ** 53 - 1  # ADR-0078 decision 9: JCS takes integers within ±2^53 only
 WAIT_LIMIT = 500
 
 
@@ -106,9 +107,12 @@ def _no_float(text):
     raise ValueError(f"{text} is not an integer")
 
 
-def parse_json(data):
-    """JSON text as the ledger reads it: numbers with a fraction, an exponent, NaN or Infinity are refused."""
-    return json.loads(data, parse_float=_no_float, parse_constant=_no_float)
+def parse_json(text):
+    """JSON text (a str, or bytes in strict UTF-8 without a BOM) as the ledger reads it: numbers with a
+    fraction, an exponent, NaN or Infinity are refused."""
+    if isinstance(text, (bytes, bytearray)):
+        text = bytes(text).decode("utf-8")
+    return json.loads(text, parse_float=_no_float, parse_constant=_no_float)
 
 
 # --- the spec and the form --------------------------------------------------------------------
@@ -124,6 +128,10 @@ class LedgerSpec:
         self.prefixes = data["prefixes"]
         self.work = data["work"]
         self.wait_reasons = data["waitReasons"]
+        self.chain_keys = tuple(data["chainKeys"])
+        self.zero_hash = data["zeroHash"]
+        self.finding_kind = re.compile(data["findingKind"])
+        self.main_events = data["mainEvents"]
         self.shapes = {name: re.compile(rx) for name, rx in data["shapes"].items()}
 
     def kind_of(self, type_):
@@ -131,7 +139,7 @@ class LedgerSpec:
             return None
         if type_ in self.kinds and type_ != "finding.*":
             return self.kinds[type_]
-        return self.kinds["finding.*"] if re.fullmatch(r"finding\.[a-z][a-z.-]*", type_) else None
+        return self.kinds["finding.*"] if self.finding_kind.fullmatch(type_) else None
 
     def is_shape(self, name, value):
         return isinstance(value, str) and self.shapes[name].fullmatch(value) is not None
@@ -140,7 +148,7 @@ class LedgerSpec:
 def load_spec(path):
     try:
         return LedgerSpec(json.loads(Path(path).read_text(encoding="utf-8")))
-    except (OSError, ValueError, KeyError) as e:
+    except (OSError, ValueError, KeyError, TypeError, re.error) as e:
         raise LedgerError(f"cannot read the ledger spec {path}: {e}") from None
 
 
@@ -161,6 +169,19 @@ def _valid_date(s):
 def _valid_datetime(s):
     m = re.fullmatch(r"([0-9]{4}-[0-9]{2}-[0-9]{2})T([0-9]{2}):([0-9]{2}):([0-9]{2})Z", s)
     return bool(m) and _valid_date(m.group(1)) and int(m.group(2)) < 24 and int(m.group(3)) < 60 and int(m.group(4)) < 60
+
+
+def deeper_than(value, limit):
+    """Whether objects and lists nest deeper than `limit` in `value` (validate.ts's deeperThan; no recursion)."""
+    stack = [(value, 1)]
+    while stack:
+        v, d = stack.pop()
+        if not isinstance(v, (dict, list)):
+            continue
+        if d > limit:
+            return True
+        stack.extend((c, d + 1) for c in (v if isinstance(v, list) else v.values()))
+    return False
 
 
 def type_error(spec, t, value, path):
@@ -195,15 +216,26 @@ def type_error(spec, t, value, path):
     if k == "obj":
         if not isinstance(value, dict):
             return f"{path} is not an object"
-        for key in sorted(value):
-            if key not in t["fields"]:
-                return f"{path} has an unknown key {key}"
+        if not t.get("open"):
+            for key in sorted(value):
+                if key not in t["fields"]:
+                    return f"{path} has an unknown key {key}"
         for key, (ft, req) in t["fields"].items():
             if key not in value:
                 if req:
                     return f"{path} lacks {key}"
                 continue
             e = type_error(spec, ft, value[key], f"{path}.{key}")
+            if e:
+                return e
+        return None
+    if k == "map":
+        if not isinstance(value, dict):
+            return f"{path} is not an object"
+        for key, v in value.items():
+            if not spec.is_shape(t["key"], key):
+                return f"{path} has a key that is not a {t['key']}"
+            e = type_error(spec, t["of"], v, f"{path}.{key}")
             if e:
                 return e
         return None
@@ -224,7 +256,9 @@ def validate_event(spec, ev, chain=False):
     """Why an event is refused for its form, as (status, message), or None; validate.ts's validateEvent."""
     if not isinstance(ev, dict):
         return 400, "an event is a JSON object"
-    body = {k: v for k, v in ev.items() if k not in CHAIN_KEYS}
+    if deeper_than(ev, spec.limits["depth"]):
+        return 400, f"objects and lists nest deeper than {spec.limits['depth']}"
+    body = {k: v for k, v in ev.items() if k not in spec.chain_keys}
     try:
         text = jcs(body)
     except JcsError as e:
@@ -235,7 +269,7 @@ def validate_event(spec, ev, chain=False):
     if isinstance(note, str) and len(note) > spec.limits["noteChars"]:
         return 413, f"note is longer than {spec.limits['noteChars']} characters"
     for key in sorted(ev):
-        if key in CHAIN_KEYS:
+        if key in spec.chain_keys:
             if not chain:
                 return 400, f"{key} is the server's"
         elif key not in spec.envelope:
@@ -281,6 +315,16 @@ def group_of(mode):
     return "shadow" if mode == "shadow" else "main"
 
 
+def group_of_event(spec, ev):
+    """The group an event acts on: main for the spec's mainEvents (a cutover, a rollback, a floor), else by its mode."""
+    payload = ev.get("payload")
+    fact = payload.get("fact") if isinstance(payload, dict) else None
+    for m in spec.main_events:
+        if m["type"] == ev.get("type") and ("fact" not in m or m["fact"] == fact):
+            return "main"
+    return group_of(ev.get("mode"))
+
+
 def _str_list(v):
     return [x for x in v if isinstance(x, str)] if isinstance(v, list) else []
 
@@ -298,7 +342,7 @@ def _task(spec, g, task_id):
         g["tasks"][task_id] = {
             "start": "none", "batch": None, "phase": None, "round": None, "wait": None, "slot": None,
             "stopped": False, "paused": False, "closed": False, "verdict": spec.work["verdict"],
-            "checked": [], "pending": [], "progress": {}, "work": spec.work["planned"], "seq": 0,
+            "checked": [], "pending": [], "rejected": [], "progress": {}, "work": spec.work["planned"], "seq": 0,
         }
     return g["tasks"][task_id]
 
@@ -360,7 +404,7 @@ def _drop_shadow(spec, p, project):
 
 def apply_event(spec, p, ev):
     """Apply one stored event (projection.ts's applyEvent)."""
-    g = p["groups"][group_of(ev["mode"])]
+    g = p["groups"][group_of_event(spec, ev)]
     pl = ev["payload"]
     g["subjects"][ev["subject"]] = ev["seq"]
     p["seq"] = ev["seq"]
@@ -407,8 +451,7 @@ def apply_event(spec, p, ev):
     elif typ == "cutover":
         g["cutovers"][ev["subject"]] = {"state": "cutover", "stage": pl["stage"], "commit": pl["commit"],
                                         "deadline": _str_or_none(pl.get("deadline")), "seq": ev["seq"]}
-        if g is p["groups"]["main"]:
-            _drop_shadow(spec, p, ev["subject"])
+        _drop_shadow(spec, p, ev["subject"])
     elif typ == "rollback":
         g["cutovers"][ev["subject"]] = {"state": "rollback", "stage": pl["stage"], "commit": pl["commit"],
                                         "deadline": None, "seq": ev["seq"]}
@@ -436,11 +479,14 @@ def apply_event(spec, p, ev):
         elif claim == "checked":
             if verb == "propose":
                 t["pending"] = _sorted_unique([*t["pending"], *crit])
+                t["rejected"] = [c for c in t["rejected"] if c not in crit]
             if verb == "confirm":
                 t["pending"] = [c for c in t["pending"] if c not in crit]
+                t["rejected"] = [c for c in t["rejected"] if c not in crit]
                 t["checked"] = _sorted_unique([*t["checked"], *crit])
             if verb == "reject":
                 t["pending"] = [c for c in t["pending"] if c not in crit]
+                t["rejected"] = _sorted_unique([*t["rejected"], *crit])
         elif claim == "progress" and verb == "confirm" and isinstance(v.get("criteria_progress"), dict):
             for key, x in v["criteria_progress"].items():
                 if isinstance(x, str):
@@ -492,6 +538,21 @@ def quote_range(p, group, prefix):
     return n, None
 
 
+def return_error(p, group, prefix, start, end):
+    """Why numbers cannot be returned: each of start..end must be leased in the group (not void, returned or never leased)."""
+    lease = p["groups"][group]["leases"].get(prefix)
+    n = start
+    for s in sorted(lease["segments"] if lease else [], key=lambda s: s["from"]):
+        if s["to"] < n or s["from"] > end:
+            continue
+        if s["from"] > n or s["state"] != "leased":
+            break
+        n = s["to"] + 1
+        if n > end:
+            return None
+    return f"{prefix} {start}–{end} is not all leased in {group}: only leased numbers can be returned"
+
+
 def lease_overlap(p, group, prefix, start, end):
     if start <= _floor(p, prefix):
         return f"{prefix}{start} is not above the floor {_floor(p, prefix)}"
@@ -519,23 +580,32 @@ CREATE TABLE IF NOT EXISTS events (
 
 
 class Ledger:
-    """The events of one sqlite3 file and their projection; every write on one writer thread."""
+    """The events of one sqlite3 file and their projection; every write on one writer thread.
 
-    def __init__(self, path, spec, wait_hook=None):
+    `init`: create the file when it does not exist (otherwise a missing file is an error, so an
+    unmounted volume does not start a new chain). `waiter(cond, predicate, timeout)` waits for a long
+    poll (default: cond.wait_for); `wait_hook` is called when a poll starts to wait. Both for tests.
+    """
+
+    def __init__(self, path, spec, init=False, wait_hook=None, waiter=None):
         self.path = Path(path)
         self.spec = spec
-        self.wait_hook = wait_hook  # called when a long poll starts to wait (tests)
+        self.init = init
+        self.wait_hook = wait_hook
+        self.waiter = waiter or (lambda cond, predicate, timeout: cond.wait_for(predicate, timeout))
         self._cond = threading.Condition()
         self._jobs = queue.Queue()
         self._projection = empty_projection()
-        self._head = (0, ZERO_HASH)
+        self._head = (0, spec.zero_hash)
         self._closed = False
+        self._broken = None
         self._ready = threading.Event()
         self._error = None
         self._writer = threading.Thread(target=self._run, name="ledger-writer", daemon=True)
         self._writer.start()
         self._ready.wait()
         if self._error is not None:
+            self._writer.join()
             raise self._error
 
     @property
@@ -545,17 +615,24 @@ class Ledger:
     # writer thread
 
     def _run(self):
+        conn = None
         try:
+            if not self.init and str(self.path) != ":memory:" and not self.path.exists():
+                raise LedgerError(f"the ledger {self.path} does not exist; pass --ledger-init to create it")
             conn = sqlite3.connect(self.path, isolation_level=None, check_same_thread=True)
-            conn.execute("PRAGMA journal_mode=WAL")
+            mode = conn.execute("PRAGMA journal_mode=WAL").fetchone()[0]
+            if str(mode).lower() != "wal":
+                raise LedgerError(f"the ledger {self.path} cannot use WAL (journal mode {mode})")
             conn.execute("PRAGMA synchronous=FULL")
             conn.execute(SCHEMA)
             self._load(conn)
-        except (sqlite3.Error, LedgerError, ValueError, KeyError) as e:
+        except Exception as e:  # anything at start stops the server with a reason, never a hang
             self._error = e if isinstance(e, LedgerError) else LedgerError(f"cannot open the ledger {self.path}: {e}")
-            self._ready.set()
+            if conn is not None:
+                conn.close()
             return
-        self._ready.set()
+        finally:
+            self._ready.set()
         while True:
             job = self._jobs.get()
             if job is None:
@@ -569,18 +646,31 @@ class Ledger:
         conn.close()
 
     def _load(self, conn):
-        prev, events = ZERO_HASH, []
+        prev, events = self.spec.zero_hash, []
         for seq, prev_col, hash_col, body in conn.execute("SELECT seq, prev, hash, body FROM events ORDER BY seq"):
-            ev = parse_json(body)
-            if seq != len(events) + 1 or ev.get("seq") != seq:
+            where = f"the ledger {self.path} at seq {seq}"
+            try:
+                ev = parse_json(body)
+            except ValueError as e:
+                raise LedgerError(f"{where}: the stored body is not JSON ({e})") from None
+            refusal = validate_event(self.spec, ev, chain=True)
+            if refusal:
+                raise LedgerError(f"{where}: the stored event does not fit the ledger spec: {refusal[1]}")
+            if seq != len(events) + 1 or ev["seq"] != seq:
                 raise LedgerError(f"the ledger {self.path} skips to seq {seq}")
-            if prev_col != prev or ev.get("prev") != prev:
-                raise LedgerError(f"the ledger {self.path} breaks its chain at seq {seq}: prev")
-            if hash_col != ev.get("hash") or event_hash(ev) != hash_col:
-                raise LedgerError(f"the ledger {self.path} breaks its chain at seq {seq}: hash")
+            if prev_col != prev or ev["prev"] != prev:
+                raise LedgerError(f"{where}: the chain breaks (prev)")
+            if hash_col != ev["hash"] or event_hash(ev) != hash_col:
+                raise LedgerError(f"{where}: the chain breaks (hash)")
             prev = hash_col
             events.append(ev)
-        self._projection = replay(self.spec, events)
+        p = empty_projection()
+        for ev in events:
+            try:
+                apply_event(self.spec, p, ev)
+            except Exception as e:
+                raise LedgerError(f"the ledger {self.path} at seq {ev['seq']}: the projection fails ({type(e).__name__})") from None
+        self._projection = p
         self._head = (len(events), prev)
 
     def _call(self, fn, *args):
@@ -601,25 +691,31 @@ class Ledger:
         refusal = validate_event(self.spec, ev, chain)
         if refusal:
             raise Refused(*refusal)
-        body = {k: v for k, v in ev.items() if k not in CHAIN_KEYS}
+        keys = self.spec.chain_keys
+        body = {k: v for k, v in ev.items() if k not in keys}
         row = conn.execute("SELECT seq, hash, body FROM events WHERE id = ?", (ev["id"],)).fetchone()
         if row is not None:
             stored = parse_json(row[2])
-            if jcs({k: v for k, v in stored.items() if k not in CHAIN_KEYS}) == jcs(body):
+            if jcs({k: v for k, v in stored.items() if k not in keys}) == jcs(body):
                 return {"status": 200, "seq": row[0], "hash": row[1], "duplicate": True}
             raise Refused(409, f"id {ev['id']} is already the id of seq {row[0]} with other content")
         p = self._projection
-        group = group_of(ev["mode"])
+        group = group_of_event(self.spec, ev)
         last = p["groups"][group]["subjects"].get(ev["subject"], 0)
         if ev["expect"] != last:
             raise Refused(409, f"stale expect {ev['expect']}: the last event of {ev['subject']} ({group}) is seq {last}")
         seq, prev = self._head[0] + 1, self._head[1]
         if "corrects" in ev and ev["corrects"] >= seq:
             raise Refused(409, f"corrects {ev['corrects']}: no such event")
+        pl = ev["payload"]
         if ev["type"] == "id.lease":
-            overlap = lease_overlap(p, group, ev["subject"], ev["payload"]["from"], ev["payload"]["to"])
+            overlap = lease_overlap(p, group, ev["subject"], pl["from"], pl["to"])
             if overlap:
                 raise Refused(409, overlap)
+        if ev["type"] == "id.return":
+            refused = return_error(p, group, ev["subject"], pl["from"], pl["to"])
+            if refused:
+                raise Refused(409, refused)
         stored = {**body, "seq": seq, "prev": prev}
         stored["hash"] = event_hash(stored)
         if chain and (ev["seq"] != seq or ev["prev"] != prev or ev["hash"] != stored["hash"]):
@@ -635,26 +731,42 @@ class Ledger:
             conn.execute("ROLLBACK")
             raise
         with self._cond:
-            apply_event(self.spec, self._projection, stored)
             self._head = (seq, stored["hash"])
-            self._cond.notify_all()
+            try:
+                apply_event(self.spec, self._projection, stored)
+            except Exception as e:
+                self._broken = f"seq {seq} is stored but its projection failed ({type(e).__name__})"
+                raise Refused(503, f"the ledger is broken: {self._broken}; restart the server") from None
+            finally:
+                self._cond.notify_all()
         return {"status": 201, "seq": seq, "hash": stored["hash"]}
 
     def _submit(self, conn, events, chain):
         results = []
         for i, ev in enumerate(events):
             ident = ev.get("id") if isinstance(ev, dict) else None
+            if self._broken:
+                raise Refused(503, f"the ledger is broken: {self._broken}; restart the server")
             try:
                 results.append({"index": i, "id": ident, **self._store_one(conn, ev, chain)})
             except Refused as e:
                 results.append({"index": i, "id": ident, "status": e.status, "error": str(e)})
+                for j in range(i + 1, len(events)):
+                    later = events[j]
+                    results.append({"index": j, "id": later.get("id") if isinstance(later, dict) else None,
+                                    "skipped": True})
                 return e.status, results
         return 200, results
 
     # callers
 
+    def _usable(self):
+        if self._broken:
+            raise Refused(503, f"the ledger is broken: {self._broken}; restart the server")
+
     def submit(self, events, chain=False):
-        """Store events in order; stops at the first refusal. Returns (status, results)."""
+        """Store events in order; stops at the first refusal (the rest are marked skipped). Returns (status, results)."""
+        self._usable()
         if not isinstance(events, list) or not events:
             raise Refused(400, "events is a non-empty list")
         if len(events) > self.spec.limits["batchEvents"]:
@@ -665,6 +777,7 @@ class Ledger:
         return self._call(self._pragmas)
 
     def quote(self, prefix, mode):
+        self._usable()
         if not self.spec.is_shape("prefix", prefix):
             raise Refused(400, "prefix is not a lease prefix")
         if mode not in self.spec.data["modes"]:
@@ -680,6 +793,7 @@ class Ledger:
             return {"seq": self._head[0], "hash": self._head[1]}
 
     def state(self):
+        self._usable()
         with self._cond:
             return {"seq": self._head[0], "hash": self._head[1], "projection": copy.deepcopy(self._projection)}
 
@@ -701,7 +815,7 @@ class Ledger:
             if self._head[0] <= after and timeout > 0 and not self._closed:
                 if self.wait_hook:
                     self.wait_hook()
-                self._cond.wait_for(lambda: self._head[0] > after or self._closed, timeout)
+                self.waiter(self._cond, lambda: self._head[0] > after or self._closed, timeout)
             head = self._head[0]
         return {"seq": head, "events": self.events_after(after, limit) if head > after else []}
 

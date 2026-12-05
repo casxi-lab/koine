@@ -7,7 +7,14 @@ import type { KindDef, LedgerType } from './kinds.ts';
 
 export interface LedgerSpec {
   version: 1;
-  limits: { eventBytes: number; batchEvents: number; noteChars: number; idChars: number };
+  limits: { eventBytes: number; batchEvents: number; noteChars: number; depth: number };
+  /** The server's keys of a stored event, and the `prev` of the first event. */
+  chainKeys: string[];
+  zeroHash: string;
+  /** The pattern of the kinds that fall under `finding.*`. */
+  findingKind: string;
+  /** The events that act on the main group whatever their mode. */
+  mainEvents: { type: string; fact?: string }[];
   /** Regular expressions (anchored) by name: the fixed ones of kinds.ts and the ones built from the project key table. */
   shapes: Record<string, string>;
   envelope: Record<string, [LedgerType, boolean]>;

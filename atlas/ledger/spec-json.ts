@@ -4,7 +4,7 @@
 // states and verdict, which atlas does not copy (ADR-0078 decision 23). `npm run ledger:spec`
 // writes it for the server image (scripts/write-ledger-spec.ts).
 
-import { ENVELOPE, FIXED_SHAPES, KINDS, LIMITS, MODES, PHASES, WAIT_REASONS } from '../shared/ledger/kinds.ts';
+import { CHAIN_KEYS, ENVELOPE, FINDING_KIND, FIXED_SHAPES, KINDS, LIMITS, MAIN_EVENTS, MODES, PHASES, WAIT_REASONS, ZERO_HASH } from '../shared/ledger/kinds.ts';
 import type { LedgerSpec } from '../shared/ledger/spec.ts';
 import type { TableSpec } from '../extractor/lib/spec.ts';
 
@@ -34,6 +34,10 @@ export function ledgerSpec(spec: TableSpec): LedgerSpec {
   return {
     version: 1,
     limits: { ...LIMITS },
+    chainKeys: [...CHAIN_KEYS],
+    zeroHash: ZERO_HASH,
+    findingKind: FINDING_KIND,
+    mainEvents: MAIN_EVENTS,
     shapes: {
       ...FIXED_SHAPES,
       project: `^${alt(keys.map(k => k.key))}$`,

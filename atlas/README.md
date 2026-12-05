@@ -1113,11 +1113,20 @@ and their projection.
   `docs/governance/metadata.md` beside `atlas/`); the image workflow writes
   `deploy/atlas_server/ledger_spec.json` from the commit it builds, so the image carries its own.
 - `shared/ledger/validate.ts` and the server (`deploy/atlas_server/ledger.py`) read only the
-  ledger spec and check an event in the same order: not an object, outside JCS (400); larger than
-  16 KiB as JCS, or a note longer than 300 characters (code points) (413); an unknown key, a key the
-  server fills (`seq`, `prev`, `hash`, except in an import), the envelope, the kind (`finding.<name>`
-  falls under `finding.*`), the subject's shape and the payload (400). Signatures are checked for
-  their form only (64 bytes in canonical base64); the server never verifies them.
+  ledger spec (the chain keys, the first `prev`, the `finding.<name>` pattern and the limits too)
+  and check an event in the same order: not an object, objects and lists nested deeper than 32 (the
+  event itself is 1; checked without recursion, so nothing deeper is ever walked), outside JCS
+  (400); larger than 16 KiB as JCS in UTF-8 bytes, or a note longer than 300 characters (code
+  points) (413); an unknown key, a key the server fills (`seq`, `prev`, `hash`, except when
+  rebuilding), the envelope, the kind (`finding.<name>` falls under `finding.*`), the subject's shape
+  and the payload (400). An event's `id` is 8 to 128 characters of `A–Z a–z 0–9 . _ : -`, the first
+  alphanumeric. Signatures are checked for their form only (64 bytes in canonical base64); the server
+  never verifies them.
+- What the projection reads has a form: a genesis `id.floor` carries `{prefix, max}` (a lease prefix
+  and an integer ≥ 0), other facts any object; every genesis names its source line
+  (`<key>@<commit>:<path>:<line>`); a claim's `values` may hold any of the record's keys, but
+  `criteria_checked` is a list of criterion keys, `criteria_progress` maps criterion keys to text
+  and `verdict` is text.
 - `shared/ledger/jcs.ts`: RFC 8785 (JCS) with the exactly locked `canonicalize` package, refusing
   numbers that are not integers within ±2^53 and keys above U+FFFF (ADR-0078 decision 9); the server
   writes the same bytes with the Python standard library and refuses JSON numbers written with a
@@ -1125,19 +1134,27 @@ and their projection.
 - The chain (`ledger/hash.ts`, and the server): `hash` is the SHA-256 (lowercase hex) of the JCS
   text of the event without `hash`; the first event's `prev` is 64 zeros.
 - `shared/ledger/projection.ts`: the projection of the events in seq order, in two groups (`shadow`
-  for mode `shadow`, `main` for the rest): the last seq of each subject (what `expect` is checked
-  against, within the event's group), tasks (start, batch, phase and round, wait, slot, stopped,
-  paused, closed, verdict, checked and pending criteria, progress, work state), decisions, leases
-  per prefix (a floor and segments leased, returned or void), notices and their acknowledgements,
-  slot counts and cutovers. A cutover drops what the shadow group holds of the project; a rollback
-  raises each of its prefixes' floor to the largest number ever leased. The server keeps the same
-  projection; replaying the events and applying them one by one give the same JCS text.
+  for mode `shadow`, `main` for the rest; a cutover, a rollback and a genesis `id.floor` act on main
+  whatever their mode, the spec's `mainEvents`): the last seq of each subject (what `expect` is
+  checked against, within the event's group), tasks (start, batch, phase and round, wait, slot,
+  stopped, paused, closed, verdict, criteria checked, pending and rejected, progress, work state),
+  decisions, leases per prefix (a floor and segments leased, returned or void), notices and their
+  acknowledgements, slot counts and cutovers. A cutover drops what the shadow group holds of the
+  project; a rollback raises each of its prefixes' floor to the largest number ever leased. Maps
+  keyed by what events carry have no prototype and lists are sorted by code point, as in Python. The
+  server keeps the same projection; replaying the events and applying them one by one give the same
+  JCS text.
 - Samples: `tests/fixtures/ledger/` holds the ledger spec of `tests/fixtures/lib/metadata.md`, JCS
-  cases, form cases with the status each was written for, a chain of stored events over every kind
-  and the JCS text of their projection (after each event and at the end). `npm run ledger:fixtures`
-  rewrites them from the code (`ledger/fixtures.ts`); `tests/ledger/ledger.test.ts` fails when they
-  differ, and the server's tests (`deploy/tests/test_ledger.py`) read the same files, so the two
-  languages agree byte for byte.
+  cases, form cases with the status each was written for, a chain of stored events over every kind,
+  a 400-event chain drawn by a fixed-seed generator (every kind, both groups, cutovers and rollbacks
+  of every mode, returned and void numbers, text above ASCII and the BMP), each with the JCS text of
+  its projection (after each event and at the end), events the form check refuses replayed directly
+  (`__proto__` keys, criteria above the BMP and in U+E000–U+FFFF), and strings in code point order.
+  `npm run ledger:fixtures` rewrites them from the code (`ledger/fixtures.ts`);
+  `tests/ledger/ledger.test.ts` fails when they differ, and the server's tests
+  (`deploy/tests/test_ledger.py`) read the same files, so the two languages agree byte for byte. The
+  one ledger test that reads a page of the checkout builds the ledger spec from koine's own
+  `docs/governance/metadata.md`, the page the image is built from.
 
 The server's storage, endpoints and tokens are in [deploy/README.md](deploy/README.md#ledger).
 

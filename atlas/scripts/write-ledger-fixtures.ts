@@ -8,7 +8,7 @@ import { readFileSync, writeFileSync, mkdirSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { parseCtx } from '../extractor/lib/context.ts';
 import { parseTableSpec } from '../extractor/lib/spec.ts';
-import { eventChain, fixtureText, jcsCases, projectionFixture, validateCases } from '../ledger/fixtures.ts';
+import { edgeFixture, eventChain, fixtureText, linesFixtureText, jcsCases, projectionFixture, randomChain, RANDOM_COUNT, RANDOM_SEED, sortFixture, validateCases } from '../ledger/fixtures.ts';
 import { ledgerSpec } from '../ledger/spec-json.ts';
 
 const dir = fileURLToPath(new URL('../tests/fixtures/ledger/', import.meta.url));
@@ -24,6 +24,14 @@ const files: Record<string, unknown> = {
   'validate.json': validateCases(spec),
   'events.json': events,
   'projection.json': projectionFixture(spec, events),
+  'random.json': (() => {
+    const chain = randomChain(spec);
+    return { seed: RANDOM_SEED, count: RANDOM_COUNT, events: chain, ...projectionFixture(spec, chain) };
+  })(),
+  'projection-edge.json': edgeFixture(spec),
+  'sort.json': sortFixture(),
 };
-for (const [name, value] of Object.entries(files)) writeFileSync(dir + name, fixtureText(value));
+for (const [name, value] of Object.entries(files)) {
+  writeFileSync(dir + name, name === 'random.json' ? linesFixtureText(value as Record<string, unknown>) : fixtureText(value));
+}
 console.log(`wrote ${Object.keys(files).join(', ')} to ${dir}`);

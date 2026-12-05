@@ -2,15 +2,15 @@ name: Test, build and publish the server image
 
 # The atlas site lives in atlas/ of casxi-lab/koine (casxi-build ADR-0054). Publication needs the
 # repository variables of the homelab-build casxi-atlas Step 3 bootstrap (GAR repository, keyless
-# publisher bound to main and this workflow); pull requests only test and build. Runs only when atlas/
-# or this file changes.
+# publisher bound to main and this workflow); pull requests only test and build. Runs only when atlas/,
+# this file or docs/governance/metadata.md changes (the image carries the ledger spec built from it).
 
 on:
   pull_request:
-    paths: ['atlas/**', '.github/workflows/atlas-image.yml']
+    paths: ['atlas/**', '.github/workflows/atlas-image.yml', 'docs/governance/metadata.md']
   push:
     branches: [main]
-    paths: ['atlas/**', '.github/workflows/atlas-image.yml']
+    paths: ['atlas/**', '.github/workflows/atlas-image.yml', 'docs/governance/metadata.md']
   workflow_dispatch:
 
 permissions:

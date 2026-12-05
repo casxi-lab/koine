@@ -1752,6 +1752,636 @@
     "status": 413
   },
   {
+    "name": "event over 16 KiB in bytes, not in characters",
+    "event": {
+      "id": "fixture-task.resume-koine_0.3_A05_T00",
+      "type": "task.resume",
+      "project": "koine",
+      "subject": "koine/0.3/A05/T00",
+      "expect": 0,
+      "mode": "ledger",
+      "source": "session",
+      "actor": {
+        "session": "project",
+        "label": "calculator-12"
+      },
+      "at": "2026-12-05T04:00:00Z",
+      "payload": {
+        "basis": "台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台"
+      },
+      "sig": "hQU9Dice3hjSnCxk2UWc9m2emAvwiv9vVGeFMEwB6sL/cgirBVRfTFunrDUtT6azl//yPhTo8kPW8Jw3sMWvTw=="
+    },
+    "status": 413
+  },
+  {
+    "name": "objects and lists nested 32 deep",
+    "event": {
+      "id": "fixture-finding.register-DD-205",
+      "type": "finding.register",
+      "project": "koine",
+      "subject": "DD-205",
+      "expect": 0,
+      "mode": "ledger",
+      "source": "session",
+      "actor": {
+        "session": "project",
+        "label": "calculator-12"
+      },
+      "at": "2026-12-05T04:00:00Z",
+      "payload": {
+        "x": [
+          [
+            [
+              [
+                [
+                  [
+                    [
+                      [
+                        [
+                          [
+                            [
+                              [
+                                [
+                                  [
+                                    [
+                                      [
+                                        [
+                                          [
+                                            [
+                                              [
+                                                [
+                                                  [
+                                                    [
+                                                      [
+                                                        [
+                                                          [
+                                                            [
+                                                              [
+                                                                [
+                                                                  []
+                                                                ]
+                                                              ]
+                                                            ]
+                                                          ]
+                                                        ]
+                                                      ]
+                                                    ]
+                                                  ]
+                                                ]
+                                              ]
+                                            ]
+                                          ]
+                                        ]
+                                      ]
+                                    ]
+                                  ]
+                                ]
+                              ]
+                            ]
+                          ]
+                        ]
+                      ]
+                    ]
+                  ]
+                ]
+              ]
+            ]
+          ]
+        ]
+      },
+      "sig": "UHUj6id1wabsMzAeEC3n8Ayi5OTlLUzDxnYxNKuZI9iK9SkC8ILMTXrwZxon/OJ1zbSlx+fUQ7lnQLH9fdTf0A=="
+    },
+    "status": 0
+  },
+  {
+    "name": "objects and lists nested 33 deep",
+    "event": {
+      "id": "fixture-finding.register-DD-205",
+      "type": "finding.register",
+      "project": "koine",
+      "subject": "DD-205",
+      "expect": 0,
+      "mode": "ledger",
+      "source": "session",
+      "actor": {
+        "session": "project",
+        "label": "calculator-12"
+      },
+      "at": "2026-12-05T04:00:00Z",
+      "payload": {
+        "x": [
+          [
+            [
+              [
+                [
+                  [
+                    [
+                      [
+                        [
+                          [
+                            [
+                              [
+                                [
+                                  [
+                                    [
+                                      [
+                                        [
+                                          [
+                                            [
+                                              [
+                                                [
+                                                  [
+                                                    [
+                                                      [
+                                                        [
+                                                          [
+                                                            [
+                                                              [
+                                                                [
+                                                                  [
+                                                                    []
+                                                                  ]
+                                                                ]
+                                                              ]
+                                                            ]
+                                                          ]
+                                                        ]
+                                                      ]
+                                                    ]
+                                                  ]
+                                                ]
+                                              ]
+                                            ]
+                                          ]
+                                        ]
+                                      ]
+                                    ]
+                                  ]
+                                ]
+                              ]
+                            ]
+                          ]
+                        ]
+                      ]
+                    ]
+                  ]
+                ]
+              ]
+            ]
+          ]
+        ]
+      },
+      "sig": "UHUj6id1wabsMzAeEC3n8Ayi5OTlLUzDxnYxNKuZI9iK9SkC8ILMTXrwZxon/OJ1zbSlx+fUQ7lnQLH9fdTf0A=="
+    },
+    "status": 400
+  },
+  {
+    "name": "objects and lists nested 64 deep",
+    "event": {
+      "id": "fixture-finding.register-DD-205",
+      "type": "finding.register",
+      "project": "koine",
+      "subject": "DD-205",
+      "expect": 0,
+      "mode": "ledger",
+      "source": "session",
+      "actor": {
+        "session": "project",
+        "label": "calculator-12"
+      },
+      "at": "2026-12-05T04:00:00Z",
+      "payload": {
+        "x": [
+          [
+            [
+              [
+                [
+                  [
+                    [
+                      [
+                        [
+                          [
+                            [
+                              [
+                                [
+                                  [
+                                    [
+                                      [
+                                        [
+                                          [
+                                            [
+                                              [
+                                                [
+                                                  [
+                                                    [
+                                                      [
+                                                        [
+                                                          [
+                                                            [
+                                                              [
+                                                                [
+                                                                  [
+                                                                    [
+                                                                      [
+                                                                        [
+                                                                          [
+                                                                            [
+                                                                              [
+                                                                                [
+                                                                                  [
+                                                                                    [
+                                                                                      [
+                                                                                        [
+                                                                                          [
+                                                                                            [
+                                                                                              [
+                                                                                                [
+                                                                                                  [
+                                                                                                    [
+                                                                                                      [
+                                                                                                        [
+                                                                                                          [
+                                                                                                            [
+                                                                                                              [
+                                                                                                                [
+                                                                                                                  [
+                                                                                                                    [
+                                                                                                                      [
+                                                                                                                        [
+                                                                                                                          [
+                                                                                                                            [
+                                                                                                                              [
+                                                                                                                                [
+                                                                                                                                  []
+                                                                                                                                ]
+                                                                                                                              ]
+                                                                                                                            ]
+                                                                                                                          ]
+                                                                                                                        ]
+                                                                                                                      ]
+                                                                                                                    ]
+                                                                                                                  ]
+                                                                                                                ]
+                                                                                                              ]
+                                                                                                            ]
+                                                                                                          ]
+                                                                                                        ]
+                                                                                                      ]
+                                                                                                    ]
+                                                                                                  ]
+                                                                                                ]
+                                                                                              ]
+                                                                                            ]
+                                                                                          ]
+                                                                                        ]
+                                                                                      ]
+                                                                                    ]
+                                                                                  ]
+                                                                                ]
+                                                                              ]
+                                                                            ]
+                                                                          ]
+                                                                        ]
+                                                                      ]
+                                                                    ]
+                                                                  ]
+                                                                ]
+                                                              ]
+                                                            ]
+                                                          ]
+                                                        ]
+                                                      ]
+                                                    ]
+                                                  ]
+                                                ]
+                                              ]
+                                            ]
+                                          ]
+                                        ]
+                                      ]
+                                    ]
+                                  ]
+                                ]
+                              ]
+                            ]
+                          ]
+                        ]
+                      ]
+                    ]
+                  ]
+                ]
+              ]
+            ]
+          ]
+        ]
+      },
+      "sig": "UHUj6id1wabsMzAeEC3n8Ayi5OTlLUzDxnYxNKuZI9iK9SkC8ILMTXrwZxon/OJ1zbSlx+fUQ7lnQLH9fdTf0A=="
+    },
+    "status": 400
+  },
+  {
+    "name": "genesis id.floor with a prefix __proto__",
+    "event": {
+      "id": "fixture-genesis-koine",
+      "type": "genesis",
+      "project": "koine",
+      "subject": "koine",
+      "expect": 0,
+      "mode": "derived",
+      "source": "importer",
+      "actor": {
+        "session": "project",
+        "label": "calculator-12"
+      },
+      "at": "2026-12-05T04:00:00Z",
+      "payload": {
+        "fact": "id.floor",
+        "value": {
+          "prefix": "__proto__",
+          "max": 204
+        },
+        "source": "koine@c0ffee00:progress/projects/koine-0.3.md:160"
+      },
+      "sig": "SnXbx+adVKuhH6Az0O5x1XC/3teXR071USVkcCRBZOuQSLNtcSK0iO+5ux9s6LAVxalbujKqIvr+ZX+3ftnlpg=="
+    },
+    "status": 400
+  },
+  {
+    "name": "genesis id.floor with a negative max",
+    "event": {
+      "id": "fixture-genesis-koine",
+      "type": "genesis",
+      "project": "koine",
+      "subject": "koine",
+      "expect": 0,
+      "mode": "derived",
+      "source": "importer",
+      "actor": {
+        "session": "project",
+        "label": "calculator-12"
+      },
+      "at": "2026-12-05T04:00:00Z",
+      "payload": {
+        "fact": "id.floor",
+        "value": {
+          "prefix": "DD",
+          "max": -1
+        },
+        "source": "koine@c0ffee00:progress/projects/koine-0.3.md:160"
+      },
+      "sig": "SnXbx+adVKuhH6Az0O5x1XC/3teXR071USVkcCRBZOuQSLNtcSK0iO+5ux9s6LAVxalbujKqIvr+ZX+3ftnlpg=="
+    },
+    "status": 400
+  },
+  {
+    "name": "genesis id.floor with another value",
+    "event": {
+      "id": "fixture-genesis-koine",
+      "type": "genesis",
+      "project": "koine",
+      "subject": "koine",
+      "expect": 0,
+      "mode": "derived",
+      "source": "importer",
+      "actor": {
+        "session": "project",
+        "label": "calculator-12"
+      },
+      "at": "2026-12-05T04:00:00Z",
+      "payload": {
+        "fact": "id.floor",
+        "value": {
+          "prefix": "DD",
+          "max": 1,
+          "extra": 1
+        },
+        "source": "koine@c0ffee00:progress/projects/koine-0.3.md:160"
+      },
+      "sig": "SnXbx+adVKuhH6Az0O5x1XC/3teXR071USVkcCRBZOuQSLNtcSK0iO+5ux9s6LAVxalbujKqIvr+ZX+3ftnlpg=="
+    },
+    "status": 400
+  },
+  {
+    "name": "genesis of another fact with any value",
+    "event": {
+      "id": "fixture-genesis-koine",
+      "type": "genesis",
+      "project": "koine",
+      "subject": "koine",
+      "expect": 0,
+      "mode": "derived",
+      "source": "importer",
+      "actor": {
+        "session": "project",
+        "label": "calculator-12"
+      },
+      "at": "2026-12-05T04:00:00Z",
+      "payload": {
+        "fact": "task.row",
+        "value": {
+          "anything": [
+            1
+          ]
+        },
+        "source": "koine@c0ffee00:progress/projects/koine-0.3.md:160"
+      },
+      "sig": "SnXbx+adVKuhH6Az0O5x1XC/3teXR071USVkcCRBZOuQSLNtcSK0iO+5ux9s6LAVxalbujKqIvr+ZX+3ftnlpg=="
+    },
+    "status": 0
+  },
+  {
+    "name": "genesis source not a pinned line",
+    "event": {
+      "id": "fixture-genesis-koine",
+      "type": "genesis",
+      "project": "koine",
+      "subject": "koine",
+      "expect": 0,
+      "mode": "derived",
+      "source": "importer",
+      "actor": {
+        "session": "project",
+        "label": "calculator-12"
+      },
+      "at": "2026-12-05T04:00:00Z",
+      "payload": {
+        "fact": "id.floor",
+        "value": {
+          "prefix": "DD",
+          "max": 204
+        },
+        "source": "progress/projects/koine-0.3.md"
+      },
+      "sig": "SnXbx+adVKuhH6Az0O5x1XC/3teXR071USVkcCRBZOuQSLNtcSK0iO+5ux9s6LAVxalbujKqIvr+ZX+3ftnlpg=="
+    },
+    "status": 400
+  },
+  {
+    "name": "claim values with other keys of the record",
+    "event": {
+      "id": "fixture-claim.propose-koine_0.3_A05_T00",
+      "type": "claim.propose",
+      "project": "koine",
+      "subject": "koine/0.3/A05/T00",
+      "expect": 0,
+      "mode": "ledger",
+      "source": "session",
+      "actor": {
+        "session": "project",
+        "label": "calculator-12"
+      },
+      "at": "2026-12-05T04:00:00Z",
+      "payload": {
+        "claim": "start",
+        "record": "progress/history/koine/2026-12-04-a05-t00-start.md",
+        "values": {
+          "closes": true,
+          "batch": 1
+        }
+      },
+      "sig": "VTY4Qa/RhA5WJ8s3/ielcNnWshhiT7CyWQpPVjpogxXCn9zGB3i78KfYHG3OkAgGPebrhcdl+jb0YlPtwYADOA=="
+    },
+    "status": 0
+  },
+  {
+    "name": "claim criteria_checked above the BMP",
+    "event": {
+      "id": "fixture-claim.propose-koine_0.3_A05_T00",
+      "type": "claim.propose",
+      "project": "koine",
+      "subject": "koine/0.3/A05/T00",
+      "expect": 0,
+      "mode": "ledger",
+      "source": "session",
+      "actor": {
+        "session": "project",
+        "label": "calculator-12"
+      },
+      "at": "2026-12-05T04:00:00Z",
+      "payload": {
+        "claim": "start",
+        "record": "progress/history/koine/2026-12-04-a05-t00-start.md",
+        "values": {
+          "criteria_checked": [
+            "𝄞"
+          ]
+        }
+      },
+      "sig": "VTY4Qa/RhA5WJ8s3/ielcNnWshhiT7CyWQpPVjpogxXCn9zGB3i78KfYHG3OkAgGPebrhcdl+jb0YlPtwYADOA=="
+    },
+    "status": 400
+  },
+  {
+    "name": "claim criteria_checked in U+E000–U+FFFF",
+    "event": {
+      "id": "fixture-claim.propose-koine_0.3_A05_T00",
+      "type": "claim.propose",
+      "project": "koine",
+      "subject": "koine/0.3/A05/T00",
+      "expect": 0,
+      "mode": "ledger",
+      "source": "session",
+      "actor": {
+        "session": "project",
+        "label": "calculator-12"
+      },
+      "at": "2026-12-05T04:00:00Z",
+      "payload": {
+        "claim": "start",
+        "record": "progress/history/koine/2026-12-04-a05-t00-start.md",
+        "values": {
+          "criteria_checked": [
+            ""
+          ]
+        }
+      },
+      "sig": "VTY4Qa/RhA5WJ8s3/ielcNnWshhiT7CyWQpPVjpogxXCn9zGB3i78KfYHG3OkAgGPebrhcdl+jb0YlPtwYADOA=="
+    },
+    "status": 400
+  },
+  {
+    "name": "claim criteria_progress keyed __proto__",
+    "event": {
+      "id": "fixture-claim.confirm-koine_0.3_A05_T00",
+      "type": "claim.confirm",
+      "project": "koine",
+      "subject": "koine/0.3/A05/T00",
+      "expect": 0,
+      "mode": "ledger",
+      "source": "reconciler",
+      "actor": {
+        "session": "project",
+        "label": "calculator-12"
+      },
+      "at": "2026-12-05T04:00:00Z",
+      "payload": {
+        "claim": "start",
+        "record": "progress/history/koine/2026-12-04-a05-t00-start.md",
+        "values": {
+          "criteria_progress": {
+            "__proto__": "x",
+            "D1": "1/2"
+          }
+        },
+        "commit": "c0ffee0000000000000000000000000000000000"
+      },
+      "sig": "DPuZpbMYGO4N+uXItxewqMdZMX/TyfIKTq91BQeshFJ0Yr23wVEcvx+wZYwfx2zpe90SBRJuorC81bocKyPNUg=="
+    },
+    "status": 400
+  },
+  {
+    "name": "claim criteria_progress with a number",
+    "event": {
+      "id": "fixture-claim.confirm-koine_0.3_A05_T00",
+      "type": "claim.confirm",
+      "project": "koine",
+      "subject": "koine/0.3/A05/T00",
+      "expect": 0,
+      "mode": "ledger",
+      "source": "reconciler",
+      "actor": {
+        "session": "project",
+        "label": "calculator-12"
+      },
+      "at": "2026-12-05T04:00:00Z",
+      "payload": {
+        "claim": "start",
+        "record": "progress/history/koine/2026-12-04-a05-t00-start.md",
+        "values": {
+          "criteria_progress": {
+            "D1": 1
+          }
+        },
+        "commit": "c0ffee0000000000000000000000000000000000"
+      },
+      "sig": "DPuZpbMYGO4N+uXItxewqMdZMX/TyfIKTq91BQeshFJ0Yr23wVEcvx+wZYwfx2zpe90SBRJuorC81bocKyPNUg=="
+    },
+    "status": 400
+  },
+  {
+    "name": "lease prefix __proto__",
+    "event": {
+      "id": "fixture-id.lease-DD",
+      "type": "id.lease",
+      "project": "koine",
+      "subject": "__proto__",
+      "expect": 0,
+      "mode": "ledger",
+      "source": "session",
+      "actor": {
+        "session": "project",
+        "label": "calculator-12"
+      },
+      "at": "2026-12-05T04:00:00Z",
+      "payload": {
+        "from": 205,
+        "to": 214
+      },
+      "sig": "PP5GNDufhagtIS6JJckeSuzdGRYIUivTX1snhDQ0Hj9sxLRj23CcYPONrFLl3AR4ewl2b8C4UaYYXaSBlWgGgg=="
+    },
+    "status": 400
+  },
+  {
     "name": "batch.phase round 0",
     "event": {
       "id": "fixture-batch.phase-koine_0.3_A05_T00",

@@ -16,9 +16,14 @@
 //   { t: 'shape', shape: name }      a string matching the named shape (a regular expression)
 //   { t: 'date' } / { t: 'datetime' } YYYY-MM-DD / YYYY-MM-DDTHH:MM:SSZ, a real calendar day
 //   { t: 'list', of: type, min?: n } a list
-//   { t: 'obj', fields: { name: [type, required] } }  an object with exactly these keys at most
-//   { t: 'anyobj' }                  any object
+//   { t: 'obj', fields: { name: [type, required] }, open? }  an object with these keys (other keys
+//                                    only when open: they are not read)
+//   { t: 'map', key: shape, of: type } an object whose keys have the shape and whose values the type
+//   { t: 'anyobj' }                  any object (stored, never read by the projection)
 //   { t: 'oneof', of: [type, ...] }  one of the alternatives (the first that fits)
+//
+// Before any of this, an event nests at most LIMITS.depth objects and lists (the event itself is 1),
+// so neither side recurses deeply.
 
 export type LedgerType =
   | { t: 'str'; max?: number }
@@ -28,7 +33,8 @@ export type LedgerType =
   | { t: 'date' }
   | { t: 'datetime' }
   | { t: 'list'; of: LedgerType; min?: number }
-  | { t: 'obj'; fields: Record<string, [LedgerType, boolean]> }
+  | { t: 'obj'; fields: Record<string, [LedgerType, boolean]>; open?: boolean }
+  | { t: 'map'; key: string; of: LedgerType }
   | { t: 'anyobj' }
   | { t: 'oneof'; of: LedgerType[] };
 
@@ -45,8 +51,11 @@ const list = (of: LedgerType, min = 0): LedgerType => ({ t: 'list', of, min });
 const obj = (fields: Record<string, [LedgerType, boolean]>): LedgerType => ({ t: 'obj', fields });
 const en = (...of: string[]): LedgerType => ({ t: 'enum', of });
 
-/** Limits (超量, D2): an event's JCS form, events per request, the note in code points. */
-export const LIMITS = { eventBytes: 16384, batchEvents: 100, noteChars: 300, idChars: 128 } as const;
+/**
+ * Limits (超量, D2): an event's JCS form in UTF-8 bytes, events per request, the note in code points,
+ * and how deep objects and lists nest in one event (the event itself is depth 1).
+ */
+export const LIMITS = { eventBytes: 16384, batchEvents: 100, noteChars: 300, depth: 32 } as const;
 
 /** `mode` (三种模式) and `source` (事件的键). */
 export const MODES = ['derived', 'shadow', 'ledger'] as const;
@@ -86,12 +95,32 @@ export const FIXED_SHAPES: Record<string, string> = {
   criterion: '^D[1-9][0-9]*$',
   recordPath: '^progress/history/[a-z][a-z0-9-]*/[^/]+\\.md$',
   stage: '^[0-9]+\\.[0-9]+$',
+  /** A pinned line (引用的写法): repository key, commit, path and line or lines. */
+  location: '^[a-z][a-z0-9-]*@[0-9a-f]{7,40}:[^:\\s]+:[0-9]+(?:–[0-9]+)?$',
+  /** A genesis fact other than `id.floor`. */
+  fact: '^(?!id\\.floor$)[a-z][a-z0-9._-]*$',
 };
+
+/** Kinds `finding.<name>` fall under `finding.*`. */
+export const FINDING_KIND = '^finding\\.[a-z][a-z.-]*$';
+
+/** The events that act on the main group whatever their mode (a cutover, a rollback, a floor). */
+export const MAIN_EVENTS: { type: string; fact?: string }[] = [{ type: 'cutover' }, { type: 'rollback' }, { type: 'genesis', fact: 'id.floor' }];
 
 const answerFile = obj({ decision: [shape('decision'), true], record: [str, true] });
 const answerFileByPath = obj({ file: [str, true], sha256: [shape('sha256'), true], record: [str, true] });
 const range = obj({ from: [pos, true], to: [pos, true] });
-const claimBase = { claim: [en(...CLAIMS), true], record: [shape('recordPath'), true], values: [{ t: 'anyobj' }, true] } as Record<string, [LedgerType, boolean]>;
+// The claimed values: the record's keys; the projection reads only these three, so only they have a form.
+const claimValues: LedgerType = {
+  t: 'obj',
+  open: true,
+  fields: {
+    criteria_checked: [list(shape('criterion')), false],
+    criteria_progress: [{ t: 'map', key: 'criterion', of: str }, false],
+    verdict: [str, false],
+  },
+};
+const claimBase = { claim: [en(...CLAIMS), true], record: [shape('recordPath'), true], values: [claimValues, true] } as Record<string, [LedgerType, boolean]>;
 
 /** The kinds (事件 种类表, ADR-0080 decision 6). `finding.*` is any kind under `finding.`. */
 export const KINDS: Record<string, KindDef> = {
@@ -150,9 +179,15 @@ export const KINDS: Record<string, KindDef> = {
   'notice.ack': { subject: ['project'], payload: obj({ notice: [pos, true], from: [shape('project'), true], summary: [str, true] }) },
   cutover: { subject: ['project'], payload: obj({ stage: [shape('stage'), true], commit: [shape('commit'), true], deadline: [{ t: 'date' }, true] }) },
   rollback: { subject: ['project'], payload: obj({ stage: [shape('stage'), true], commit: [shape('commit'), true] }) },
-  // The facts the importer derives (koine/0.3/A05/T02). The one fact this ledger reads itself is
-  // `id.floor` (编号与租约 的下限): `value` is { prefix, max }.
-  genesis: { subject: ['project'], payload: obj({ fact: [str, true], value: [{ t: 'anyobj' }, true], source: [str, true] }) },
+  // The facts the importer derives (koine/0.3/A05/T02), each with the line it was read from. The one
+  // fact this ledger reads itself is `id.floor` (编号与租约 的下限): `value` is { prefix, max }.
+  genesis: {
+    subject: ['project'],
+    payload: { t: 'oneof', of: [
+      obj({ fact: [en('id.floor'), true], value: [obj({ prefix: [shape('prefix'), true], max: [{ t: 'int', min: 0 }, true] }), true], source: [shape('location'), true] }),
+      obj({ fact: [shape('fact'), true], value: [{ t: 'anyobj' }, true], source: [shape('location'), true] }),
+    ] },
+  },
   'claim.propose': { subject: ['task', 'finding'], payload: obj({ ...claimBase }) },
   'claim.confirm': { subject: ['task', 'finding'], payload: obj({ ...claimBase, commit: [shape('commit'), true] }) },
   'claim.reject': { subject: ['task', 'finding'], payload: obj({ ...claimBase, reason: [str, true] }) },
@@ -183,5 +218,5 @@ export const ZERO_HASH = '0'.repeat(64);
 /** The kind definition of a type, `finding.<name>` under `finding.*`. */
 export function kindOf(type: string, kinds: Record<string, KindDef> = KINDS): KindDef | undefined {
   if (Object.hasOwn(kinds, type) && type !== 'finding.*') return kinds[type];
-  return /^finding\.[a-z][a-z.-]*$/.test(type) ? kinds['finding.*'] : undefined;
+  return new RegExp(FINDING_KIND).test(type) ? kinds['finding.*'] : undefined;
 }

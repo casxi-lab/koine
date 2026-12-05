@@ -26,6 +26,7 @@ import os
 import re
 import shutil
 import signal
+import sqlite3
 import sys
 import threading
 import time
@@ -348,6 +349,14 @@ def make_upload_handler(store, token, commit, log=log_line, ledger=None, ledger_
             except (Refused, ledger_mod.Refused) as e:
                 log(f"ledger refused {e.status} {e}")
                 return self.json(e.status, {"error": str(e), **ledger.head()}, close=True)
+            except sqlite3.Error as e:  # the store failed: no detail goes out or into the log
+                full = "full" in str(e).lower()
+                log(f"ledger store error {type(e).__name__}")
+                return self.json(507 if full else 503, {"error": "the ledger store failed" + (": the disk is full" if full else "")},
+                                 close=True)
+            except Exception as e:  # a bug: answer, never drop the connection
+                log(f"ledger error {type(e).__name__}")
+                return self.json(500, {"error": "internal error"}, close=True)
             self.json(code, value)
 
         def ledger_body(self, limit):
@@ -361,10 +370,10 @@ def make_upload_handler(store, token, commit, log=log_line, ledger=None, ledger_
                 raise Refused(411, "Content-Length is required") from None
             if length > limit:
                 raise Refused(413, f"the body is larger than {limit} bytes")
-            try:
+            try:  # strict UTF-8, no BOM, no UTF-16 or UTF-32
                 value = ledger_mod.parse_json(self.rfile.read(length))
             except (ValueError, UnicodeDecodeError, RecursionError):
-                raise Refused(400, "the body is not JSON with integer numbers") from None
+                raise Refused(400, "the body is not UTF-8 JSON with integer numbers") from None
             if not isinstance(value, dict):
                 raise Refused(400, "the body is a JSON object")
             return value
@@ -372,9 +381,9 @@ def make_upload_handler(store, token, commit, log=log_line, ledger=None, ledger_
         def ledger_events(self):
             limits = ledger.spec.limits
             body = self.ledger_body(limits["batchEvents"] * limits["eventBytes"] + 65536)
-            if set(body) - {"events", "import"} or not isinstance(body.get("import", False), bool):
-                raise Refused(400, "the body is {\"events\": [...]} with an optional boolean \"import\"")
-            status, results = ledger.submit(body.get("events"), bool(body.get("import", False)))
+            if set(body) - {"events", "rebuild"} or not isinstance(body.get("rebuild", False), bool):
+                raise Refused(400, "the body is {\"events\": [...]} with an optional boolean \"rebuild\"")
+            status, results = ledger.submit(body.get("events"), bool(body.get("rebuild", False)))
             stored = [r["seq"] for r in results if r.get("status") == 201]
             refused = [r["status"] for r in results if r.get("status", 0) >= 400]
             if stored or refused:
@@ -480,11 +489,11 @@ def make_servers(site, store, token, commit, bind="127.0.0.1", port=8080, upload
     return servers
 
 
-def open_ledger(db, token_file, spec_file, upload_token):
+def open_ledger(db, token_file, spec_file, upload_token, init=False):
     """The ledger of `db` and its token, or (None, None) without one."""
     if db is None:
-        if token_file is not None:
-            raise SystemExit("--ledger-token-file needs --ledger-db")
+        if token_file is not None or init:
+            raise SystemExit("--ledger-token-file and --ledger-init need --ledger-db")
         return None, None
     if token_file is None:
         raise SystemExit("--ledger-db needs --ledger-token-file")
@@ -492,7 +501,7 @@ def open_ledger(db, token_file, spec_file, upload_token):
     if ledger_token == upload_token:
         raise SystemExit("the ledger token must differ from the upload token")
     try:
-        return ledger_mod.Ledger(db, ledger_mod.load_spec(spec_file or LEDGER_SPEC)), ledger_token
+        return ledger_mod.Ledger(db, ledger_mod.load_spec(spec_file or LEDGER_SPEC), init=init), ledger_token
     except ledger_mod.LedgerError as e:
         raise SystemExit(str(e)) from None
 
@@ -501,12 +510,13 @@ LEDGER_SPEC = Path(__file__).resolve().parent / "ledger_spec.json"
 
 
 def serve(site_dir, data_dir, bind="127.0.0.1", port=8080, upload_port=8081, token_file=None,
-          commit=None, auth_header=AUTH_HEADER, ledger_db=None, ledger_token_file=None, ledger_spec=None):
+          commit=None, auth_header=AUTH_HEADER, ledger_db=None, ledger_token_file=None, ledger_spec=None,
+          ledger_init=False):
     if not auth_header:
         raise SystemExit("--auth-header must name the login proxy's user header")
     commit = commit or os.environ.get("ATLAS_COMMIT") or "unknown"
     site, store, token = Site(site_dir), Store(data_dir), read_token(token_file)
-    ledger, ledger_token = open_ledger(ledger_db, ledger_token_file, ledger_spec, token)
+    ledger, ledger_token = open_ledger(ledger_db, ledger_token_file, ledger_spec, token, ledger_init)
     servers = make_servers(site, store, token, commit, bind, port, upload_port, auth_header, ledger=ledger,
                            ledger_token=ledger_token)
     stop = threading.Event()
