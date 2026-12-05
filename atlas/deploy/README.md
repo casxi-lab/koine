@@ -192,7 +192,8 @@ the owner's approval. The template and the steps:
    `socket`, `owner` (the owner's uid), `worktrees` (the real path of
    `…/projects/calculator/worktrees`), `server` (the upload port's URL, https; http only on the
    loopback, since the ledger token travels in a header; its ledger paths need their own Gateway
-   routes), `tokenFile`, `keyFile`, `state` (the agent's directory for its mirror and queues),
+   routes), `tokenFile`, `keyFile`, `state` (the agent's own directory for its mirror and queues, mode
+   0700: the agent refuses to start otherwise, since whoever writes them steers its guards),
    `koine` (that clone), `fetchMinutes` and `peercred` (the installed `peercred.node`, an absolute
    path; there is no default).
 5. `launchd/ledger-agent.plist` (`UserName` the agent's user, `KeepAlive`, `TMPDIR` the directory of

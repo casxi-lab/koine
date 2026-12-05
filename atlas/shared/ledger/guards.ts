@@ -265,7 +265,9 @@ export function guard(ctx: GuardContext, ev: GuardEvent): GuardRefusal | null {
       // page, only the claims no evidence key carries: the verification result (`close`) and a
       // finding's disposition (ABSORBED, DEFERRED, refused at the start; `finding`). Starts, checks and
       // COMPLETE are replayed from the records (宣称与证据键, 切换之前的记录; ADR-0080 decision 4,
-      // ADR-0076 decision 11).
+      // ADR-0076 decision 11). A `close` confirm also closes the task, so the importer writes it only
+      // for tasks COMPLETE on the pinned status page; the guard cannot see that page, and
+      // koine/0.3/A05/T02 settles at its start how the importer reads a result (verification r2, L4).
       if (ev.source === 'importer' && ev.mode === 'derived' && (ev.payload.claim === 'close' || ev.payload.claim === 'finding')) return null;
       return ev.source === 'reconciler' ? null : refuse('reconciler-only', `only the reconciler writes ${ev.type}`);
     case 'claim.reject':

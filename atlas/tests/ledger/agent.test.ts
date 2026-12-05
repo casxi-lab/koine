@@ -255,9 +255,25 @@ describe('review 1: the queue and the order of checks (M1, M3, L1–L3)', () => 
     expect(id).toMatch(/^agent-test-/);
     // Sent before a crash that came before it was dequeued: the server holds an event with that id.
     s.server.inject({ id, type: 'notice.send', project: 'koine', subject: 'koine', mode: 'shadow', source: 'session', actor: ACTOR, at: '2026-12-05T11:00:00Z', payload: send.payload, expect: 0, sig: 'A'.repeat(86) + '==' });
-    await s.agent.handle({ op: 'flush', cwd: KOINE, actor: ACTOR });
+    const flushed = await s.agent.handle({ op: 'flush', cwd: KOINE, actor: ACTOR });
+    expect(flushed.rejected).toEqual([]); // dequeued as stored, not sent again and refused (verification r2, L2)
     expect(s.server.events.map(e => e.id)).toEqual([id]);
     expect(s.deps.store.project('koine').queue).toEqual([]);
+  });
+  it('another event under a reused id is not taken for stored: posted, refused by the server, and told (verification r2, L1)', async () => {
+    const s = setup();
+    const other = { type: 'task.resume', project: 'koine', subject: A, mode: 'shadow', source: 'session', actor: ACTOR, at: '2026-12-05T11:00:00Z', payload: { basis: 'b' }, expect: 0, sig: 'A'.repeat(86) + '==' };
+    // signed, queued offline
+    s.server.online = false;
+    await submit(s.agent, KOINE, [{ type: 'wait.set', subject: A, id: 'reused-000001', payload: { reason: 'ci', criteria: [], on: 'x', until: 'y' } }]);
+    s.server.online = true;
+    s.server.inject({ ...other, id: 'reused-000001' });
+    expect((await s.agent.handle({ op: 'status', cwd: KOINE, actor: ACTOR })).rejected).toMatchObject([{ id: 'reused-000001', code: 'server-409' }]);
+    // unsigned, queued outside a worktree
+    s.server.inject({ ...other, id: 'reused-000002', expect: 1 });
+    await submit(s.agent, '/w/repos/koine', [{ type: 'notice.send', subject: 'koine', project: 'koine', id: 'reused-000002', payload: { to: ['krepi'], about: 'a', kind: 'consult' } }]);
+    expect((await s.agent.handle({ op: 'flush', cwd: KOINE, actor: ACTOR })).rejected).toMatchObject([{ id: 'reused-000002', code: 'server-409' }]);
+    expect(s.server.events.map(e => e.type)).toEqual(['task.resume', 'task.resume']);
   });
   it('what a session wrote goes to the log as JSON strings (verification L-d)', async () => {
     const lines: string[] = [];

@@ -393,6 +393,18 @@ class Robustness(LedgerCase):
         self.assertEqual(g["tasks"][TASK]["result"], "PASS")
         self.assertNotIn("verdict", g["tasks"][TASK])
 
+    def test_shadow_acks_go_with_the_acknowledging_project(self):  # row 26 (batch 2 verification r2)
+        def ev(seq, typ, subject, payload, project):
+            return {"seq": seq, "type": typ, "project": project, "subject": subject, "mode": "shadow", "payload": payload}
+        events = [
+            ev(1, "notice.send", "koine", {"to": ["krepi", "kalyx"], "about": "a", "kind": "consult"}, "koine"),
+            ev(2, "notice.ack", "krepi", {"notice": 1, "from": "krepi", "summary": "s"}, "krepi"),
+            ev(3, "notice.ack", "kalyx", {"notice": 1, "from": "kalyx", "summary": "s"}, "kalyx"),
+        ]
+        self.assertEqual(L.replay(SPEC, events)["groups"]["shadow"]["notices"]["1"]["acked"], ["kalyx", "krepi"])
+        cut = ev(4, "cutover", "krepi", {"stage": "0.1", "commit": "c" * 40, "deadline": "2027-01-04"}, "krepi")
+        self.assertEqual(L.replay(SPEC, [*events, cut])["groups"]["shadow"]["notices"]["1"]["acked"], ["kalyx"])
+
     def test_cross_group_ack_and_criteria_others(self):  # rows 26, 29 (batch 2 review 1 M7, verification N2)
         events = load("events.json")
         g = L.replay(SPEC, events)["groups"]

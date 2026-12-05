@@ -13,7 +13,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { afterEach, describe, expect, it } from 'vitest';
 import { followMain, KoineMain, type MainPages } from '../../ledger/agent/koine-main.ts';
-import { checkInstalledFile, checkTmpDir } from '../../ledger/agent/secrets.ts';
+import { checkInstalledFile, checkPrivateDir, checkTmpDir } from '../../ledger/agent/secrets.ts';
 import { checkServerUrl, httpServer, Unreachable } from '../../ledger/agent/server.ts';
 import { loadPeercred, PEERCRED_PATH } from '../../ledger/agent/socket.ts';
 
@@ -145,7 +145,14 @@ describe('the installed files (verification N1)', () => {
   });
 });
 
-describe('the agent\'s TMPDIR (H1)', () => {
+describe('the agent\'s TMPDIR (H1) and state directory (verification r2, L3)', () => {
+  it('the state directory is its own, mode 0700', () => {
+    const d = tmp();
+    chmodSync(d, 0o700);
+    expect(() => checkPrivateDir(d, 'state')).not.toThrow();
+    chmodSync(d, 0o750);
+    expect(() => checkPrivateDir(d, 'state')).toThrow(/state .* not 700/);
+  });
   it('is its own directory with mode 0700', () => {
     const d = tmp();
     chmodSync(d, 0o700);
@@ -159,7 +166,7 @@ describe('the agent\'s TMPDIR (H1)', () => {
 
 describe('the bundled agent (H1)', () => {
   /** Bundle the agent, write its secrets and config, start it; resolve once it listens or exits. */
-  async function start(o: { tmpMode: number; owner: number; configMode?: number; peercred?: string | null }) {
+  async function start(o: { tmpMode: number; owner: number; configMode?: number; peercred?: string | null; stateMode?: number }) {
     const d = tmp();
     const bundle = path.join(d, 'ledger-agent.mjs');
     const out = execFileSync(process.execPath, [path.join(ATLAS, 'ledger', 'agent', 'bundle.mjs'), bundle], { encoding: 'utf8', cwd: ATLAS });
@@ -178,6 +185,10 @@ describe('the bundled agent (H1)', () => {
     const agentTmp = path.join(d, 't');
     mkdirSync(agentTmp);
     chmodSync(agentTmp, o.tmpMode);
+    if (o.stateMode !== undefined) {
+      mkdirSync(path.join(d, 'state'));
+      chmodSync(path.join(d, 'state'), o.stateMode);
+    }
     const config = path.join(d, 'config.json');
     writeFileSync(config, JSON.stringify({
       socket: path.join(sockDir, 's'), owner: o.owner, worktrees: '/w/worktrees', server: 'http://127.0.0.1:9',
@@ -232,6 +243,9 @@ describe('the bundled agent (H1)', () => {
     expect(none.err()).toMatch(/no absolute path for peercred/);
     const relative = await start({ tmpMode: 0o700, owner: process.getuid!(), peercred: 'native/peercred/build/Release/peercred.node' });
     expect(relative.state).toBe(1);
+    const state = await start({ tmpMode: 0o700, owner: process.getuid!(), stateMode: 0o755 });
+    expect(state.state).toBe(1);
+    expect(state.err()).toMatch(/state .* has mode 755, not 700/);
   }, 120000);
   it('the same commit gives the same bundle from atlas/ and from the repository root (verification L-c)', () => {
     const d = tmp();

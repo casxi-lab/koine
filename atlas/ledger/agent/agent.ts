@@ -22,6 +22,7 @@
 
 import { randomUUID, type KeyObject } from 'node:crypto';
 import { guard, mayTake, numberSubject, type GuardContext, type GuardEvent, type GuardRefusal, type LedgerState, type PlanView } from '../../shared/ledger/guards.ts';
+import { jcs } from '../../shared/ledger/jcs.ts';
 import { groupOf, groupOfEvent, replay, type LedgerEvent, type Projection } from '../../shared/ledger/projection.ts';
 import type { LedgerSpec } from '../../shared/ledger/spec.ts';
 import { validateEvent } from '../../shared/ledger/validate.ts';
@@ -59,6 +60,17 @@ const isObj = (v: unknown): v is Record<string, unknown> => v !== null && typeof
 const fail = (code: string, reason: string): Answer => ({ ok: false, code, reason, rejected: [] });
 const refused = (x: Signed | GuardRefusal): x is GuardRefusal => !('sig' in x);
 const SIG_PLACEHOLDER = `${'A'.repeat(86)}==`;
+
+/** Whether a stored event is this signed one: the same JCS text once the server's keys are taken away. */
+function sameSigned(stored: LedgerEvent, ev: Record<string, unknown>): boolean {
+  const { seq: _s, prev: _p, hash: _h, ...body } = stored;
+  return jcs(body) === jcs(ev);
+}
+
+/** Whether a stored event comes from this unsigned draft: the same type, subject and payload. */
+function sameDraft(stored: LedgerEvent, draft: Record<string, unknown>): boolean {
+  return stored.type === draft.type && stored.subject === draft.subject && jcs(stored.payload) === jcs(draft.payload);
+}
 
 export class Agent {
   private readonly d: AgentDeps;
@@ -217,8 +229,10 @@ export class Agent {
     for (const e of entries) {
       const ev = e.event as Signed;
       // Stored already (the server kept it, the answer was lost): it leaves the queue as stored, not
-      // judged again on a state that holds it (verification L-b).
-      if (this.storedIds().has(ev.id)) {
+      // judged again on a state that holds it (verification L-b). Only the same event, though: another
+      // event under a reused id is posted, and the server's 409 is told (verification r2, L1).
+      const same = this.storedById().get(ev.id);
+      if (same && sameSigned(same, ev)) {
         this.drop(e.project, e.order);
         continue;
       }
@@ -236,9 +250,9 @@ export class Agent {
     }
   }
 
-  /** The ids the mirror holds. */
-  private storedIds(): Set<string> {
-    return new Set(this.d.store.mirror().map(ev => String(ev.id)));
+  /** The mirror's events by id. */
+  private storedById(): Map<string, LedgerEvent> {
+    return new Map(this.d.store.mirror().map(ev => [String(ev.id), ev]));
   }
 
   private drop(project: string, order: number): void {
@@ -341,7 +355,8 @@ export class Agent {
     const waiting = (this.d.store.project(project).queue as Entry[]).filter((e): e is Entry & { signed: false } => !e.signed);
     if (waiting.length > 0) await this.sync();
     for (const e of waiting) {
-      if (typeof e.draft.id === 'string' && this.storedIds().has(e.draft.id)) {
+      const same = typeof e.draft.id === 'string' ? this.storedById().get(e.draft.id) : undefined;
+      if (same && sameDraft(same, e.draft)) {
         this.drop(project, e.order); // sent before a crash took the agent down before it was dequeued
         continue;
       }

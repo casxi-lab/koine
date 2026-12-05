@@ -204,6 +204,17 @@ describe('projection', () => {
     expect(p.groups.main.tasks['koine/0.3/A05/T01'].checked).toEqual(['D1']);
     expect(p.groups.main.tasks['koine/0.3/A05/T00'].checked).toEqual(['D1', 'D3']);
   });
+  it('a project\'s trial acknowledgements of other projects\' shadow notices go at its cutover (verification r2)', () => {
+    const ev = (seq: number, type: string, subject: string, payload: Record<string, unknown>, project: string) => ({ seq, type, project, subject, mode: 'shadow', payload }) as LedgerEvent;
+    const events2 = [
+      ev(1, 'notice.send', 'koine', { to: ['krepi', 'kalyx'], about: 'a', kind: 'consult' }, 'koine'),
+      ev(2, 'notice.ack', 'krepi', { notice: 1, from: 'krepi', summary: 's' }, 'krepi'),
+      ev(3, 'notice.ack', 'kalyx', { notice: 1, from: 'kalyx', summary: 's' }, 'kalyx'),
+    ];
+    expect(replay(fileSpec, events2).groups.shadow.notices['1'].acked).toEqual(['kalyx', 'krepi']);
+    const cut = ev(4, 'cutover', 'krepi', { stage: '0.1', commit: 'c'.repeat(40), deadline: '2027-01-04' }, 'krepi');
+    expect(replay(fileSpec, [...events2, cut]).groups.shadow.notices['1'].acked).toEqual(['kalyx']);
+  });
   it('replaying events.json gives projection.json', () => {
     expect(jcs(replay(fileSpec, events))).toBe(fixture.final);
   });

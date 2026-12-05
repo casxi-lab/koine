@@ -400,6 +400,9 @@ def _drop_shadow(spec, p, project):
     for k in list(s["notices"]):
         if s["notices"][k]["project"] == project:
             del s["notices"][k]
+        elif project in s["notices"][k]["acked"]:
+            # The project's trial acknowledgements of other projects' shadow notices go too.
+            s["notices"][k]["acked"] = [f for f in s["notices"][k]["acked"] if f != project]
     for k in list(s["acks"]):
         left = [f for f in s["acks"][k] if f != project]
         if left:

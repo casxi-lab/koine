@@ -7,18 +7,18 @@
 // The config is JSON: socket (its directory must be the agent's, not writable by group or others),
 // owner (the owner's uid), worktrees (their root's real path), server (the upload port's URL, https
 // or http on the loopback), tokenFile and keyFile (the ledger token; the Ed25519 signing key,
-// PKCS #8 PEM; both 0600, the agent's), state (its directory), koine (the agent's own koine clone,
+// PKCS #8 PEM; both 0600, the agent's), state (its own 0700 directory), koine (the agent's own koine clone,
 // fetched every fetchMinutes, default 5), peercred (the installed native module, an absolute path;
 // no default). TMPDIR must be the agent's own 0700 directory; the config and peercred.node must be
 // regular files of root or the agent that no one else may write. Until koine/0.3/A03/T01 wires the plan view and the active slots, the
 // guards that need them refuse with `plan-unknown`.
 
-import { readFileSync } from 'node:fs';
+import { mkdirSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import type { PlanView } from '../../shared/ledger/guards.ts';
 import { Agent } from './agent.ts';
 import { followMain, KoineMain } from './koine-main.ts';
-import { checkInstalledFile, checkSocketDir, checkTmpDir, readSecret } from './secrets.ts';
+import { checkInstalledFile, checkPrivateDir, checkSocketDir, checkTmpDir, readSecret } from './secrets.ts';
 import { httpServer } from './server.ts';
 import { privateKey } from './sign.ts';
 import { listen, loadPeercred } from './socket.ts';
@@ -49,6 +49,9 @@ async function main(): Promise<void> {
     log(`ledger agent: fetching koine failed, reading the clone as it is: ${JSON.stringify((e as Error).message)}`);
   }
   let main = await koine.read();
+  // The state directory: the agent's own, 0700 (made so when new), before anything in it is read.
+  mkdirSync(String(c.state), { recursive: true, mode: 0o700 });
+  checkPrivateDir(String(c.state), 'state');
   const agent = new Agent({
     spec: main.spec, store: new Store(String(c.state)), server, key, worktrees: String(c.worktrees), plan: UNWIRED,
     effectivity: p => main.effectivity.get(p), now: () => `${new Date().toISOString().slice(0, 19)}Z`, log,

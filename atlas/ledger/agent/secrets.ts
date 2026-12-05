@@ -7,7 +7,8 @@
 //   the directory belongs to the agent's user, its group holds only the owner's user, mode 0750, so
 //   the owner's user may connect but not replace the socket);
 // - a TMPDIR that is not its own directory with mode 0700 (defence in depth: nothing the agent or a
-//   library puts there is open to the owner's user);
+//   library puts there is open to the owner's user), and a state directory likewise (its mirror and
+//   queues are not keyed: whoever writes them steers the guards);
 // - a config file or a native module (`peercred.node`) that is not a regular file of root or the
 //   agent, or that group or others may write: the config names the module the agent loads, the
 //   owner's uid and where the token goes, so its integrity is the code's (review N1).
@@ -56,11 +57,16 @@ export function checkInstalledFile(file: string, uid = process.getuid!(), stat: 
   if ((s.mode & 0o022) !== 0) throw new SecretError(`${file} has mode ${(s.mode & 0o777).toString(8)}: group or others may write it`);
 }
 
+/** Check a private directory of the agent (`what` names it in the message): its own, mode 0700 (no right for group or others). */
+export function checkPrivateDir(dir: string, what: string, uid = process.getuid!(), stat: Stat = lstatSync): void {
+  const s = stat(dir);
+  if (!s.isDirectory()) throw new SecretError(`${what} ${dir} is not a directory`);
+  if (s.uid !== uid) throw new SecretError(`${what} ${dir} belongs to uid ${s.uid}, not to the agent's uid ${uid}`);
+  if ((s.mode & 0o077) !== 0) throw new SecretError(`${what} ${dir} has mode ${(s.mode & 0o777).toString(8)}, not 700`);
+}
+
 /** Check the agent's TMPDIR: set, a directory of its own, mode 0700 (no right for group or others). */
 export function checkTmpDir(dir: string | undefined, uid = process.getuid!(), stat: Stat = lstatSync): void {
   if (!dir) throw new SecretError('TMPDIR is not set (the plist sets it to the agent\'s own 0700 directory)');
-  const s = stat(dir);
-  if (!s.isDirectory()) throw new SecretError(`TMPDIR ${dir} is not a directory`);
-  if (s.uid !== uid) throw new SecretError(`TMPDIR ${dir} belongs to uid ${s.uid}, not to the agent's uid ${uid}`);
-  if ((s.mode & 0o077) !== 0) throw new SecretError(`TMPDIR ${dir} has mode ${(s.mode & 0o777).toString(8)}, not 700`);
+  checkPrivateDir(dir, 'TMPDIR', uid, stat);
 }

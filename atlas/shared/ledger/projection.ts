@@ -161,7 +161,11 @@ function dropShadow(spec: LedgerSpec, p: Projection, project: string): void {
     const m = s[key] as Record<string, unknown>;
     for (const k of Object.keys(m)) if (ownerOf(spec, k) === project) delete m[k];
   }
-  for (const [k, n] of Object.entries(s.notices)) if (n.project === project) delete s.notices[k];
+  for (const [k, n] of Object.entries(s.notices)) {
+    if (n.project === project) delete s.notices[k];
+    // The project's trial acknowledgements of other projects' shadow notices go too.
+    else if (n.acked.includes(project)) n.acked = n.acked.filter(f => f !== project);
+  }
   for (const [k, from] of Object.entries(s.acks)) {
     const left = from.filter(f => f !== project);
     if (left.length === 0) delete s.acks[k];
