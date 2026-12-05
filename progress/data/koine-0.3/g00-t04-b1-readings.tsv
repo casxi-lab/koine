@@ -1,0 +1,40 @@
+no	task	unit	records	kinds	bytes	record_prs	field_prs	koine_prs	tasks_only	note
+1	kalyx/0.1/F00/T01	PR	2	start:1;close:1	4594	koine#200;koine#201	-	2	0	-
+2	kalyx/0.1/F00/T02	PR	1	close:1	2181	koine#205	-	1	0	没有开工记录
+3	kalyx/0.1/F00/T03	PR	2	start:1;close:1	4952	koine#233;koine#234	-	2	0	-
+4	kalyx/0.1/F01/T01	PR	2	start:1;close:1	5962	koine#202;koine#203	-	2	0	-
+5	kalyx/0.1/F01/T03	PR	2	start:1;close:1	9426	koine#208;koine#210	-	2	0	-
+6	kalyx/0.1/F02/T01	PR	2	start:1;close:1	8162	koine#223;koine#225	-	2	0	-
+7	kalyx/0.1/F02/T02	PR	2	start:1;close:1	6771	koine#226;koine#228	-	2	0	-
+8	kalyx/0.1/F02/T04	PR	2	start:1;close:1	5757	koine#235;koine#237	-	2	0	-
+9	kalyx/0.2/F01/T00	PR	2	start:1;close:1	5429	koine#315;koine#316	-	2	0	-
+10	kalyx/0.2/F01/T02	PR	2	start:1;close:1	8328	koine#337;koine#346	-	2	0	-
+11	kalyx/0.2/F03/T03	PR	2	start:1;close:1	10161	koine#440;koine#444	-	2	0	-
+12	kalyx/0.2/F05/T01	PR	2	start:1;close:1	6903	koine#772;koine#773	-	2	0	-
+13	kalyx/0.2/V00/T01	PR	2	start:1;close:1	11473	koine#315;koine#316	-	2	0	-
+14	koine/0.1/A00/T00	批	2	start:1;close:1	14689	koine#479;koine#488	koine#479;koine#482	3	0	-
+15	koine/0.1/A01/T03	atlas/ 的 PR	2	start:1;close:1	59706	koine#647;koine#651	koine#650	3	0	-
+16	koine/0.1/A01/T05	批	2	start:1;close:1	16765	koine#563;koine#566	-	2	2	-
+17	koine/0.1/A02/T02	atlas/ 的 PR	2	start:1;close:1	39578	koine#608;koine#614	koine#613	3	2	-
+18	koine/0.1/A02/T03	atlas/ 的 PR	2	start:1;close:1	47515	koine#653;koine#656	koine#655	3	1	-
+19	koine/0.1/A02/T04	atlas/ 的 PR	2	start:1;close:1	34948	koine#601;koine#605	koine#604	3	3	-
+20	koine/0.1/C00/T04	批	2	start:1;close:1	36103	koine#607;koine#610	-	2	1	-
+21	koine/0.2/A01/T03	atlas/ 的 PR	3	start:1;batch:1;close:1	72833	koine#803;koine#810;koine#812	-	3	1	批次类记录 2 份
+22	koine/0.2/C00/T00	atlas/ 的 PR	4	start:1;batch:1;stop:1;close:1	51422	koine#820;koine#824;koine#832;koine#835	-	4	3	批次类记录 3 份
+23	koine/0.3/A00/T01	atlas/ 的 PR	2	start:1;close:1	20856	koine#879;koine#913	koine#883;koine#905;koine#906	5	1	-
+24	koine/0.3/G01/T00	批	2	start:1;close:1	17599	koine#860;koine#863	-	2	0	-
+25	kosmo/0.1/F00/T05	PR	2	start:1;close:1	9804	koine#675;koine#678	-	2	1	-
+26	kosmo/0.1/F00/T06	PR	2	start:1;close:1	8822	koine#767;koine#768	-	2	1	-
+27	kosmo/0.1/F02/T00	PR	2	start:1;close:1	16924	koine#486;koine#538	-	2	0	-
+28	kosmo/0.1/F03/T01	PR	2	start:1;close:1	10966	koine#640;koine#643	-	2	0	-
+29	kosmo/0.1/F03/T02	PR	2	start:1;close:1	11194	koine#628;koine#630	-	2	0	-
+30	kosmo/0.1/F04/T01	PR	3	start:1;batch:1;close:1	11747	koine#631;koine#632;koine#633	-	3	0	批次类记录 2 份
+31	kosmo/0.1/F04/T02	批	3	start:1;batch:1;close:1	16465	koine#327;koine#328	-	2	2	批次类记录 2 份
+32	kosmo/0.1/F04/T04	PR	3	start:1;batch:1;close:1	17045	koine#457;koine#458;koine#459	-	3	0	批次类记录 2 份
+33	krepi/0.1/F00/T05	PR	2	start:1;close:1	14885	koine#556;koine#559	-	2	1	-
+34	krepi/0.1/F00/T08	PR	3	start:1;batch:1;close:1	73182	koine#277;koine#280;koine#288	-	3	0	批次类记录 2 份
+35	krepi/0.1/F01/T02	PR	5	start:1;batch:2;decision:1;close:1	96085	koine#255;koine#258;koine#264;koine#273;koine#275	-	5	2	批次类记录 4 份
+36	krepi/0.1/F01/T03	PR	5	start:1;batch:2;decision:1;close:1	127988	koine#278;koine#281;koine#282;koine#284;koine#286	-	5	1	批次类记录 4 份
+37	krepi/0.1/F01/T04	PR	5	start:1;batch:2;decision:1;close:1	44636	koine#430;koine#433;koine#439;koine#442;koine#446	-	5	4	批次类记录 4 份
+38	krepi/0.1/V00/T12	PR	2	start:1;close:1	20354	koine#424;koine#427	-	2	1	-
+39	krepi/0.1/V00/T13	PR	2	start:1;close:1	81728	koine#612;koine#623	-	2	1	-
