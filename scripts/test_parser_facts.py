@@ -5,8 +5,9 @@ appended (so that check-docs.py does not read them as documents of this reposito
 temporary directory. scripts/fixtures/parsers/expected.json holds the tuples both sides must give for it; atlas/'s test
 of the extractor's side (atlas/tests/ci/facts.test.ts) compares the extractor's bundle of the same tree with the same
 file (guardrail 8 of plans/koine.md). The tree has at least one tuple for every item, and one sample each of the known
-differences of the start record's D3 (K1-K8, R1, R2) and of DD-142 (the reverse of code-unmatched in the three
-groups): see the notes in the sample pages.
+differences of the start record's D3 (K1-K8, R1, R2): see the notes in the sample pages. The three code items
+(code-table, research-codes, code-unmatched) were taken out with check_codes, which the extractor checks now
+(koine/0.3/A01/T00 batch 2, D5); the tree keeps their sample pages, which the other items read.
 """
 from __future__ import annotations
 
@@ -61,26 +62,6 @@ class SampleTree(unittest.TestCase):
         for item, tuples in as_sets(found).items():
             with self.subTest(item=item):
                 self.assertEqual(tuples, expected[item])
-
-    def test_code_unmatched_has_both_directions_in_the_three_groups(self) -> None:
-        # DD-142: the reverse of docs/governance/metadata.md#代码 ("与代码表") in the krepi, kosmo and kyto groups.
-        found = {tuple(t) for t in parser_facts.facts(self.root)["code-unmatched"]}
-        self.assertEqual(found, {
-            ("docs/research/krepi-target/ko-objects.md", "KO04", "forward"),
-            ("docs/research/krepi-target/ko-objects.md", "KO03", "reverse"),
-            ("docs/research/kosmo-target/c-controls.md", "C03", "forward"),
-            ("docs/research/kosmo-target/c-controls.md", "C02", "reverse"),
-            ("docs/research/kyto-target/s-display.md", "S03", "forward"),
-            ("docs/research/kyto-target/s-display.md", "S02", "reverse"),
-        })
-
-    def test_a_code_the_table_lists_twice_is_in_neither_direction(self) -> None:
-        page = self.root / "plans/krepi-target-codes.md"
-        row = "| [KO03](../docs/research/krepi-target/ko-objects.md#ko03-端口) | 端口 | — | — | 0.2 |"
-        page.write_text(page.read_text().replace(row, f"{row}\n{row}"))
-        found = parser_facts.facts(self.root)
-        self.assertNotIn(["docs/research/krepi-target/ko-objects.md", "KO03", "reverse"], found["code-unmatched"])
-        self.assertEqual(sum(t[1] == "KO03" for t in found["code-table"]), 2)
 
     def test_command_line(self) -> None:
         out = Path(self.directory.name) / "facts.json"

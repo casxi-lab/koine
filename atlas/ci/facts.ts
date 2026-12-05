@@ -20,13 +20,6 @@
 //   row and from a `### 已决定` row;
 // - overview: the diagnostics readme-record-link, readme-state-value and readme-state-stale at
 //   progress/README.md, as (line, verdict);
-// - code-table, research-codes, code-unmatched: the code entries of the groups of metadata.md that
-//   have a code table, the `codes` of the domain documents of those groups, and the diagnostics
-//   research-code-unmatched as (file, code, direction): "codes lists <code>, but" is forward, "the
-//   code table links <code> to this file" is reverse; a code the code table lists twice is in
-//   neither, as in parser_facts.py: the extractor reports it as `scope-duplicate` (the kosmo and
-//   kyto code tables) or, for krepi's code table, which the extractor does not check for repeated
-//   codes, as `join-duplicate-id` of the scope item at the code table page;
 // - metadata-kinds, metadata-keys, metadata-enums: parseMetadataRules on metadata.md (the ADR
 //   status, the lifecycles and the sample events as the page enumerates them, values outside the
 //   model's types included);
@@ -39,8 +32,8 @@ import type { Diagnostic, Entity } from '../shared/model.ts';
 /** The comparison items, in their order (scripts/parser_facts.py ITEMS). */
 export const ITEMS = [
   'stage-milestones', 'stage-tasks', 'deps', 'queue', 'cancelled', 'work-milestones', 'work-tasks',
-  'findings', 'finding-assignees', 'od-open', 'od-decided', 'overview', 'code-table', 'research-codes',
-  'code-unmatched', 'metadata-kinds', 'metadata-keys', 'metadata-enums', 'anchors',
+  'findings', 'finding-assignees', 'od-open', 'od-decided', 'overview', 'metadata-kinds', 'metadata-keys',
+  'metadata-enums', 'anchors',
 ] as const;
 export type Item = (typeof ITEMS)[number];
 
@@ -55,11 +48,6 @@ const STAGE_PLAN_PAGE = /^plans\/([a-z]+)-(\d+\.\d+)(?:-[a-z]\d{2})?\.md$/;
 /** The four kinds of docs/governance/metadata.md#研究架构治理与产品, as metadata-keys names them. */
 const FOUR_KINDS = ['research', 'architecture', 'governance', 'product'] as const;
 const OVERVIEW_VERDICTS = new Set(['record-link', 'state-value', 'state-stale']);
-const FORWARD = /^\S+: codes lists (\S+), but /;
-const REVERSE = /^\S+: the code table links (\S+) to this file /;
-const DUPLICATE = /: scope:([a-z]+):(\S+) appears twice$/;
-/** join-duplicate-id (extractor/join.ts) of a second code entry of one code, kept out like DUPLICATE. */
-const JOINED_DUPLICATE = /^scope:([a-z]+):(\S+) \(scope-item\) from \S+ duplicates an entity of kind scope-item; /;
 
 /** An empty set of facts. */
 export function emptyFacts(): Facts {
@@ -127,34 +115,6 @@ export function extractorFacts(entities: readonly Entity[], diagnostics: readonl
     if (d.src?.repo !== BUILD || d.src.path !== 'progress/README.md' || !d.code.startsWith('readme-')) continue;
     const verdict = d.code.slice('readme-'.length);
     if (OVERVIEW_VERDICTS.has(verdict)) f.overview.push([d.src.line ?? null, verdict]);
-  }
-
-  const groups = (rules.researchGroups ?? []).filter(g => g.codeTable);
-  const tabled = new Set<string>(groups.map(g => g.project));
-  const groupOf = (path: string) => groups.find(g => path.startsWith(g.dir) && !path.slice(g.dir.length).includes('/'));
-  for (const e of es) {
-    if (e.kind === 'scope-item' && fromBuild(e) && tabled.has(e.project) && e.code && e.research) {
-      f['code-table'].push([e.project, e.code, e.research.path, e.research.anchor ?? '']);
-    }
-    if (e.kind === 'doc' && fromBuild(e) && e.fields?.codes !== undefined && groupOf(e.src?.path ?? '')) {
-      f['research-codes'].push([e.src!.path, e.fields.codes]);
-    }
-  }
-  const duplicated = new Set<string>();
-  for (const d of diagnostics) {
-    const m = d.code === 'scope-duplicate' ? DUPLICATE.exec(d.message)
-      : d.code === 'join-duplicate-id' && groups.some(g => g.codeTable?.path === d.src?.path) ? JOINED_DUPLICATE.exec(d.message)
-        : null;
-    if (m) duplicated.add(`${m[1]}:${m[2]}`);
-  }
-  for (const d of diagnostics) {
-    if (d.code !== 'research-code-unmatched' || d.src?.repo !== BUILD) continue;
-    const forward = FORWARD.exec(d.message);
-    const reverse = forward ? null : REVERSE.exec(d.message);
-    const group = groupOf(d.src.path);
-    const code = (forward ?? reverse)?.[1];
-    if (!code || !group || duplicated.has(`${group.project}:${code}`)) continue;
-    f['code-unmatched'].push([d.src.path, code, forward ? 'forward' : 'reverse']);
   }
 
   f['metadata-kinds'] = [...(rules.recordKinds ?? [])].map(k => ['record-kind', k]);

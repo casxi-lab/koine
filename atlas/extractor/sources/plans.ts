@@ -85,12 +85,7 @@ export function parsePlans(files: Readonly<Record<string, string>>, ctx: ParseCt
   const known = opts.known ? new Set([...opts.known, ...Object.keys(files)]) : undefined;
   const d = part.diagnostics;
 
-  // Stage plans and project plans.
-  const stages: StagePlan[] = [];
-  for (const path of Object.keys(files).filter(p => STAGE_FILE.test(p) || ARCHIVED_STAGE_FILE.test(p)).sort()) {
-    const s = parseStagePlan(files[path], path, ctx, milestonePages(files, path));
-    if (s) stages.push(s);
-  }
+  // Project plans, then the stage plans: a closed stage is read with the old headers too.
   const plans: ProjectPlan[] = [];
   for (const p of STAGED) {
     const path = `plans/${p}.md`;
@@ -103,6 +98,24 @@ export function parsePlans(files: Readonly<Record<string, string>>, ctx: ParseCt
     if (plan) plans.push(plan);
   }
   const facts = parseProjects(files[PLAN_SOURCES.readme], files[PLAN_SOURCES.repositories], plans, ctx, opts.repos);
+
+  // A closed stage: its version row comes before the project's current version in the version table
+  // (progress/README.md names the current one); its plan keeps the headers it was written with (lib/legacy.ts).
+  const rowOrder = new Map(plans.flatMap(p => p.versions.map(v => [v.id, v.order] as const)));
+  const current = new Map(facts.projects.map(p => [p.id, p.currentVersion]));
+  const closed = (path: string): boolean => {
+    const m = STAGE_FILE.exec(path);
+    if (!m) return false;
+    const now = current.get(m[1] as ProjectId);
+    const at = rowOrder.get(`${m[1]}@${m[2]}`);
+    const cur = now !== undefined ? rowOrder.get(now) : undefined;
+    return at !== undefined && cur !== undefined && at < cur;
+  };
+  const stages: StagePlan[] = [];
+  for (const path of Object.keys(files).filter(p => STAGE_FILE.test(p) || ARCHIVED_STAGE_FILE.test(p)).sort()) {
+    const s = parseStagePlan(files[path], path, ctx, milestonePages(files, path), closed(path));
+    if (s) stages.push(s);
+  }
 
   // Versions: join stage plans into the version rows.
   const versions = new Map<EntityId, PlanVersion>();
@@ -143,8 +156,9 @@ export function parsePlans(files: Readonly<Record<string, string>>, ctx: ParseCt
   const open = (p: string) => plans.find(x => x.project === p)?.versions.find(v => /起$/.test(v.version))?.id;
   const versionOrder = (p: string) => (plans.find(x => x.project === p)?.versions ?? []).slice().sort((a, b) => a.order - b.order).map(v => v.id);
   const scopeParsers: Record<string, () => ReturnType<typeof parseKrepiScope> | undefined> = {
-    krepi: () => files[scopeOf('krepi')] !== undefined
-      ? parseKrepiScope(files[scopeOf('krepi')], scopeOf('krepi'), ctx,
+    // The krepi code catalogue is read whether or not the scope page is there (DD-158).
+    krepi: () => files[scopeOf('krepi')] !== undefined || files[KREPI_TARGET_CODES] !== undefined
+      ? parseKrepiScope(files[scopeOf('krepi')] ?? '', scopeOf('krepi'), ctx,
         Object.fromEntries(Object.entries(files).filter(([p]) => KREPI_TARGET_PAGE.test(p))), files[KREPI_TARGET_CODES], opts.legacy)
       : undefined,
     kalyx: () => files[scopeOf('kalyx')] !== undefined ? parseKalyxScope(files[scopeOf('kalyx')], scopeOf('kalyx'), ctx, files[PLAN_SOURCES.casArchiveScope]) : undefined,
@@ -154,6 +168,7 @@ export function parsePlans(files: Readonly<Record<string, string>>, ctx: ParseCt
   };
   for (const p of ACTIVE) {
     const r = scopeParsers[p]();
+    if (r && files[scopeOf(p)] === undefined && !notYetFounded(files, p)) d.push(diag('warning', 'plan-missing', `${scopeOf(p)} is missing`, ctx.src(scopeOf(p))));
     if (!r) {
       if (!notYetFounded(files, p)) d.push(diag('warning', 'plan-missing', `${scopeOf(p)} is missing`, ctx.src(scopeOf(p))));
       continue;

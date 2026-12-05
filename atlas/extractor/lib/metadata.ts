@@ -29,7 +29,7 @@ import { posix } from 'node:path';
 import type { Adr, Diagnostic, HistoryRecord, Lifecycle, ProjectId } from '../../shared/model.ts';
 import { diag, type ExtractCtx, type ParseCtx } from './context.ts';
 import { parseMd, type MdRow, type MdTable } from '../../parse/md.ts';
-import { enumeration, historyRun, parseTableSpec, readTableSpec, SPEC_PAGE, tableSpec } from './spec.ts';
+import { enumeration, historyRun, parseTableSpec, readTableSpec, SPEC_PAGE, tableSpec, type TableSpec } from './spec.ts';
 
 export const METADATA_PAGE = SPEC_PAGE;
 export { enumeration };
@@ -126,6 +126,20 @@ export interface MetadataRules {
   lifecycle?: Enumeration<Lifecycle>;
   /** The `event` of a sample record's front matter (the event row of the table of keys by kind). */
   sampleEvent?: Enumeration<SampleEvent>;
+  /** Proposal front matter keys (T20). */
+  proposalKeys?: ReadonlySet<string>;
+  /** The `status` of a proposal's front matter (the status row of the proposal key table). */
+  proposalStatus?: readonly string[];
+  /**
+   * The keys each record kind allows (`kind` included): the common keys, the keys the table of keys by
+   * kind gives the kind, and those its row of the kind table names, a "同 `x`" clause taking kind x's
+   * (set only when the three tables are read).
+   */
+  recordSchemas?: ReadonlyMap<string, ReadonlySet<string>>;
+  /** The keys of an entry of `criteria_reopened` (the `{…}` of its row in the table of keys by kind). */
+  reopenedKeys?: ReadonlySet<string>;
+  /** The four document kinds (the kind row of the field tables). */
+  fourKinds?: readonly string[];
 }
 
 const firstCells = (t: MdTable) => t.rows.map(r => (r.plain[0] ?? '').replace(/`/g, '').trim()).filter(x => x !== '');
@@ -177,6 +191,16 @@ export function parseMetadataRules(text: string, ctx: ParseCtx): { rules: Metada
     rules.adrKeys = new Set(firstCells(adrKeys));
     rules.adrStatus = enumerate([adrKeys], 'T19', 2, 'status', 'ADR key table', ADR_STATUS_MEMBERS);
   }
+  // T20: 键, 必填, 值.
+  const proposalKeys = table('T20', 'proposal key');
+  if (proposalKeys) {
+    rules.proposalKeys = new Set(firstCells(proposalKeys));
+    const statusRow = proposalKeys.rows.filter(r => (r.cells[0] ?? '').replace(/`/g, '').trim() === 'status').at(-1);
+    const c = spec?.index('T20', 2, proposalKeys.headers) ?? -1;
+    const read = statusRow && c !== -1 ? enumeration(statusRow.cells[c] ?? '') : [];
+    if (read.length > 0) rules.proposalStatus = read;
+    else diagnostics.push(diag('warning', 'metadata-rules-unread', `${METADATA_PAGE}: the proposal key table gives no values of status; front matter status of a proposal is not checked`, ctx.src(METADATA_PAGE, statusRow?.line ?? proposalKeys.line)));
+  }
   const types = table('T21', 'ADR relation type');
   if (types) rules.adrRelationTypes = new Set(firstCells(types));
   const kinds = table('T22', 'record kind');
@@ -192,7 +216,13 @@ export function parseMetadataRules(text: string, ctx: ParseCtx): { rules: Metada
     const batchKinds = batchRow && kindsCol !== -1 ? [...(batchRow.cells[kindsCol] ?? '').matchAll(/`([^`]+)`/g)].map(m => m[1]) : [];
     if (batchKinds.length > 0) rules.batchKinds = new Set(batchKinds);
     else diagnostics.push(diag('warning', 'metadata-rules-unread', `${METADATA_PAGE}: the table of record keys by kind gives no kinds of batch; no record is read as a batch`, ctx.src(METADATA_PAGE, batchRow?.line ?? some.line)));
+    const valueCol = spec?.index('T24', 2, some.headers) ?? -1;
+    const reopenedRow = some.rows.filter(r => (r.cells[0] ?? '').replace(/`/g, '').trim() === 'criteria_reopened').at(-1);
+    const braces = reopenedRow && valueCol !== -1 ? /`\{([^}`]*)\}`/.exec(reopenedRow.cells[valueCol] ?? '') : null;
+    if (braces) rules.reopenedKeys = new Set(braces[1].split(',').map(k => k.trim()).filter(k => k !== ''));
+    else diagnostics.push(diag('warning', 'metadata-rules-unread', `${METADATA_PAGE}: the table of record keys by kind gives no keys of criteria_reopened; criteria_reopened is not checked`, ctx.src(METADATA_PAGE, reopenedRow?.line ?? some.line)));
   }
+  if (kinds && common && some) rules.recordSchemas = recordSchemas(kinds, common, some, spec);
   // T25 (two tables): 键, 适用, 必填, 值.
   const fieldTables = tablesOf('T25');
   if (fieldTables.tables.length === 2) {
@@ -213,6 +243,14 @@ export function parseMetadataRules(text: string, ctx: ParseCtx): { rules: Metada
     }
     rules.docFields = fields;
     rules.lifecycle = enumerate(fieldTables.tables, 'T25', 3, 'lifecycle', 'field tables', LIFECYCLE_MEMBERS);
+    let kindCell = '';
+    for (const t of fieldTables.tables) {
+      const c = spec!.index('T25', 3, t.headers);
+      for (const row of t.rows) if ((row.cells[0] ?? '').replace(/`/g, '').trim() === 'kind' && c !== -1) kindCell = row.cells[c] ?? '';
+    }
+    const fourKinds = enumeration(kindCell);
+    if (fourKinds.length > 0) rules.fourKinds = fourKinds;
+    else diagnostics.push(diag('warning', 'metadata-rules-unread', `${METADATA_PAGE}: the field tables give no values of kind; the front matter of the four kinds is not checked`, ctx.src(METADATA_PAGE, fieldTables.line)));
   } else if (spec?.type('T25')) {
     drift(`field (two ${fieldTables.where})`, fieldTables.line);
   }
@@ -237,6 +275,46 @@ export function parseMetadataRules(text: string, ctx: ParseCtx): { rules: Metada
   if (spec && spec.repoKeys.length > 0) rules.repoKeys = spec.repoKeys.map(k => k.key);
   if (spec && spec.projectKeys.length > 0) rules.projectKeys = spec.projectKeys.map(k => k.key);
   return { rules, diagnostics };
+}
+
+const ticked = (cell: string) => [...cell.matchAll(/`([^`]+)`/g)].map(m => m[1]);
+
+/**
+ * The keys each record kind allows (T22 kinds, T23 common keys, T24 keys by kind): the common keys, the
+ * kind's keys of T24 (a 种类 cell "同上" repeats the row above), and the keys its 必填的键 and 另可用的键
+ * cells name outside parentheses; a "同 `x`" clause adds kind x's keys (a kind listed above it).
+ */
+function recordSchemas(kinds: MdTable, common: MdTable, some: MdTable, spec: TableSpec | undefined): Map<string, Set<string>> {
+  const commonKeys = firstCells(common);
+  const byKind = new Map<string, Set<string>>();
+  const kindsCol = spec?.index('T24', 1, some.headers) ?? -1;
+  let previous: string[] = [];
+  for (const row of some.rows) {
+    const cell = kindsCol === -1 ? '' : (row.plain[kindsCol] ?? '').trim();
+    const named = cell === '同上' ? previous : ticked(kindsCol === -1 ? '' : row.cells[kindsCol] ?? '');
+    previous = named;
+    const key = (row.cells[0] ?? '').replace(/`/g, '').trim();
+    for (const k of named) (byKind.get(k) ?? byKind.set(k, new Set()).get(k)!).add(key);
+  }
+  const [requiredCol, optionalCol] = [2, 3].map(i => spec?.index('T22', i, kinds.headers) ?? -1);
+  const rowKeys = new Map<string, Set<string>>();
+  const out = new Map<string, Set<string>>();
+  for (const row of kinds.rows) {
+    const kind = (row.cells[0] ?? '').replace(/`/g, '').trim();
+    if (!kind) continue;
+    const own = new Set<string>();
+    for (const col of [requiredCol, optionalCol]) {
+      const cell = (col === -1 ? '' : row.cells[col] ?? '').replace(/（[^）]*）/g, '');
+      for (const clause of cell.split('，')) {
+        const names = ticked(clause);
+        if (clause.trim().startsWith('同 ')) rowKeys.get(names[0] ?? '')?.forEach(k => own.add(k));
+        else names.forEach(k => own.add(k));
+      }
+    }
+    rowKeys.set(kind, own);
+    out.set(kind, new Set(['kind', ...commonKeys, ...(byKind.get(kind) ?? []), ...own]));
+  }
+  return out;
 }
 
 const decode = (s: string) => {

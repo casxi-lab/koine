@@ -14,20 +14,19 @@
 //   kosmo's (name, domain, research section, the 拆分的代码 cell as text) but without versions: 落点 is
 //   kept as written and 归属 is not read (parseKytoCodes).
 //
-// Each code in the `codes` field of a domain document of a target-research group with a code table
-// (krepi, kosmo and kyto) must be the code entry that links the file's section for it, and each code
-// entry that links the file must have its code in `codes`, else `research-code-unmatched`
-// (researchCodes, on the bundle's documents).
+// A code is what the project's code shapes in the project key table match (lib/vocab.ts codeShape,
+// DD-149). The `codes` of the target research against the code tables are checked with the rest of
+// front matter (sources/front-matter.ts).
 //
 // Relations (scopeRelations, krepiCrossProject): 「name」 references in 前提 cells and the krepi
 // 跨项目条目 table become target-scope edges between scope items, tasks and milestones.
 
 import { posix } from 'node:path';
-import type { Diagnostic, Edge, Entity, EntityId, Md, ProjectId, ScopeCodePart, ScopeItem } from '../../shared/model.ts';
+import type { Diagnostic, Edge, EntityId, Md, ProjectId, ScopeCodePart, ScopeItem } from '../../shared/model.ts';
 import { parseWorkId, scanRefs } from '../../shared/ids.ts';
 import { diag, type ParseCtx } from '../lib/context.ts';
 import { parseMd, type MdDoc, type MdSection, type MdTable } from '../../parse/md.ts';
-import { docScopeOf, type ResearchGroup } from '../lib/metadata.ts';
+import { codeShape } from '../lib/vocab.ts';
 import { bindTable, cellAt, headerText, tableSpec, typedTables, type BoundTable } from '../lib/spec.ts';
 import { cell, KREPI_TARGET_CODES, KREPI_TARGET_PAGE, NONE, plain, splitTop, uniq } from './plans-util.ts';
 
@@ -73,7 +72,6 @@ function item(project: ProjectId, key: string, title: string, fields: Partial<Pl
 
 const prereqs = (raw: string | undefined): Md[] => (raw && !NONE.test(raw.trim()) ? splitTop(raw, '；') : []);
 
-const KREPI_CODE = /(?<![0-9A-Za-z])[A-Z]{2}\d{2}(?![0-9A-Za-z])/g;
 /** Labels of the krepi 代码 cell whose codes land in no numbered version. */
 const UNPLACED_PARTS = new Set(['浮动', '待定', '不排']);
 
@@ -164,7 +162,7 @@ export function parseKrepiScope(text: string, path: string, ctx: ParseCtx, pages
  */
 export function krepiCodeParts(raw: Md, home?: EntityId): { label: string; version?: EntityId; codes: string[] }[] {
   const out: { label: string; version?: EntityId; codes: string[] }[] = [];
-  const codesOf = (s: string) => uniq([...s.matchAll(KREPI_CODE)].map(m => m[0]));
+  const codesOf = (s: string) => uniq([...s.matchAll(codeShape('krepi', true))].map(m => m[0]));
   for (const seg of splitTop(plain(raw), '。')) {
     const m = /^([^：（）]{1,8})：\s*([\s\S]*)$/.exec(seg);
     if (!m) continue;
@@ -207,7 +205,7 @@ export function parseKrepiCodes(text: string, path: string, ctx: ParseCtx): { it
     const domain = t.section?.title;
     for (const row of t.rows) {
       const code = plain(cellAt(b, row, 0) ?? '');
-      if (!/^[A-Z]{2}\d{2}$/.test(code)) {
+      if (!codeShape('krepi').test(code)) {
         diagnostics.push(diag('warning', 'scope-code', `${path}: ${JSON.stringify(code)} is not a code`, ctx.src(path, row.line)));
         continue;
       }
@@ -244,7 +242,7 @@ export function parseKrepiCodes(text: string, path: string, ctx: ParseCtx): { it
     const lb = listTable!.b;
     const v = /^(\d+\.\d+)$/.exec(plain(cellAt(lb, row, 0) ?? ''))?.[1];
     if (!v) continue;
-    const listed = uniq([...plain(cellAt(lb, row, 1) ?? '').matchAll(KREPI_CODE)].map(m => m[0])).sort();
+    const listed = uniq([...plain(cellAt(lb, row, 1) ?? '').matchAll(codeShape('krepi', true))].map(m => m[0])).sort();
     const placed = items.filter(c => c.code.versions.includes(`krepi@${v}`)).map(c => c.code.code!).sort();
     const stated = Number(plain(cellAt(lb, row, 2) ?? ''));
     if (listed.join() !== placed.join() || (stated && stated !== listed.length)) {
@@ -375,7 +373,7 @@ export function parseKytoCodes(doc: MdDoc, path: string, ctx: ParseCtx): ScopePa
     const domain = t.section?.title;
     for (const row of t.rows) {
       const code = plain(row.cells[0] ?? '');
-      if (!/^[A-Z]\d{2}$/.test(code)) {
+      if (!codeShape('kyto').test(code)) {
         out.diagnostics.push(diag('warning', 'scope-code', `${path}: ${JSON.stringify(code)} is not a code`, ctx.src(path, row.line)));
         continue;
       }
@@ -397,58 +395,6 @@ export function parseKytoCodes(doc: MdDoc, path: string, ctx: ParseCtx): ScopePa
     }
   }
   checkTotal(doc, out, path, ctx);
-  return out;
-}
-
-/**
- * The `codes` of the target research against the code entries (docs/governance/metadata.md#代码,
- * "与代码表"): for each domain document of a target-research group of docs/governance/metadata.md
- * whose 代码表 cell links a code table (`groups` with `codeTable`: krepi, kosmo and kyto), each code C
- * of its `codes` field must be the entry `scope:<project>:C` whose research link is this file at the
- * anchor of the file's section for C (its first level-2 or level-3 heading that starts with C, by the
- * Doc's heading anchors). Every (file, code) that is not is one warning `research-code-unmatched` at
- * the file, saying why: no such entry, no such section in the file, or the entry links no research
- * section, another file or another anchor. The other direction is checked too: each code entry of the
- * group whose research link is this file (any anchor) must have its code in `codes`, else one warning
- * `research-code-unmatched` per (file, code), "<file>: the code table links <code> to this file
- * (<entry> → <link>), but codes does not list it". The two messages are what ci/facts.ts reads as the
- * two directions of the comparison item code-unmatched, so their start is kept as it is. A group
- * without a code table (the CAS target research) is not checked; without the group table (`groups`
- * undefined) nothing is.
- */
-export function researchCodes(docs: readonly Entity[], entities: readonly Entity[], groups: readonly ResearchGroup[] | undefined): Diagnostic[] {
-  const out: Diagnostic[] = [];
-  const tabled = new Set((groups ?? []).filter(g => g.codeTable).map(g => g.project));
-  if (tabled.size === 0) return out;
-  const codes = new Map<EntityId, ScopeItem>();
-  for (const e of entities) if (e.kind === 'scope-item' && tabled.has(e.project) && e.code) codes.set(e.id, e);
-  for (const d of docs) {
-    if (d.kind !== 'doc' || !d.fields?.codes) continue;
-    const at = docScopeOf(d.id, groups);
-    if (at.scope !== 'research-domain' || !at.project || !tabled.has(at.project)) continue;
-    for (const code of uniq(d.fields.codes)) {
-      const id = scopeId(at.project, code);
-      const entry = codes.get(id);
-      const section = d.headings.find(h => (h.depth === 2 || h.depth === 3) && (h.text === code || h.text.startsWith(`${code} `)));
-      const link = entry?.research ? `${entry.research.path}${entry.research.anchor ? `#${entry.research.anchor}` : ''}` : '';
-      const why = !entry ? `there is no code entry ${id}`
-        : !section ? `the file has no section for ${code} (a level-2 or level-3 heading that starts with it)`
-          : !entry.research ? `${id} links no research section`
-            : entry.research.path !== d.id ? `${id} links another file (${link})`
-              : entry.research.anchor !== section.anchor ? `${id} links another anchor (${link}, the section is #${section.anchor})`
-                : undefined;
-      if (why) out.push(diag('warning', 'research-code-unmatched', `${d.path}: codes lists ${code}, but ${why}`, d.src));
-    }
-    const listed = new Set(d.fields.codes);
-    const linked = new Set<string>();
-    for (const entry of codes.values()) {
-      const code = entry.code;
-      if (entry.project !== at.project || !code || entry.research?.path !== d.id || listed.has(code) || linked.has(code)) continue;
-      linked.add(code);
-      const link = `${entry.research.path}${entry.research.anchor ? `#${entry.research.anchor}` : ''}`;
-      out.push(diag('warning', 'research-code-unmatched', `${d.path}: the code table links ${code} to this file (${entry.id} → ${link}), but codes does not list it`, d.src));
-    }
-  }
   return out;
 }
 
@@ -554,7 +500,7 @@ function parseCodeScope(project: ProjectId, text: string, path: string, ctx: Par
     const l03 = b.type === 'L03';
     for (const row of t.rows) {
       const code = plain(row.cells[0] ?? '');
-      if (!/^[A-Z]\d{2}$/.test(code)) {
+      if (!codeShape(project).test(code)) {
         out.diagnostics.push(diag('warning', 'scope-code', `${path}: ${JSON.stringify(code)} is not a code`, ctx.src(path, row.line)));
         continue;
       }

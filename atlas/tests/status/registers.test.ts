@@ -265,6 +265,9 @@ describe('register tables of another header (T12, T13, T11, T15)', () => {
     expect(read(page('## 版本检查点', '| 版本（标签） | 标签 | 收据 |', '| `v0.3.0` | 未打 | — |')).checkpoints.map(c => c.tag)).toEqual(['v0.3.0']);
     const samples = read(page('## 样件登记', '| 样件（型号） | 依据 | 数量 | 状态 | 记录 | 单价 |', '| CM5 | 授权 | 1 | 已到货 | — | 9 |'));
     expect([samples.samples, drift(samples).map(([level]) => level)]).toEqual([[], ['warning']]);
+    // The same table as T15 writes it is read, and nothing is reported (the batch 1 verification's item 4).
+    const t15 = read(page('## 样件登记', '| 样件（型号） | 依据 | 数量 | 状态 | 记录 |', '| CM5 | 授权 | 1 | 已到货 | — |'));
+    expect([t15.samples.map(x => x.title), drift(t15)]).toEqual([['CM5'], []]);
   });
 
   it('takes only the project keys the model has from the overview (ktema is no project of the site)', () => {

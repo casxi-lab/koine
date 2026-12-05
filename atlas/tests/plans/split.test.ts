@@ -92,3 +92,18 @@ describe('a stage plan split by milestone', () => {
     expect(part.diagnostics.filter(d => d.level === 'error')).toEqual([]);
   });
 });
+
+// A closed stage's plan keeps the headers it was written with (the old writings of lib/legacy.ts), as a frozen plan
+// does; the plan of the current stage is read by the spec only (koine/0.3/A01/T00 batch 2, batch 1 review L1).
+describe('a closed stage plan', () => {
+  const text = ['# krepi 0.1', '', '| ID | 名称 | 退出条件 |', '| --- | --- | --- |', '| krepi/0.1/F00 | 基座 | 全部 COMPLETE |', '',
+    '## krepi/0.1/F00 基座', '', '| Task ID | 成果 | 验收依赖 | 必须验证的行为 |', '| --- | --- | --- | --- |', '| krepi/0.1/F00/T00 | 甲 | — | D1：乙 |', ''].join('\n');
+  it('reads an old task table header only when the stage is closed', () => {
+    const current = parseStagePlan(text, PLAN, ctx)!;
+    expect(current.tasks.map(t => t.id)).toEqual([]);
+    expect(current.diagnostics.map(d => d.code)).toContain('plan-no-task-table');
+    const closed = parseStagePlan(text, PLAN, ctx, [], true)!;
+    expect(closed.tasks.map(t => t.id)).toEqual(['krepi/0.1/F00/T00']);
+    expect(closed.diagnostics.map(d => d.code)).not.toContain('plan-no-task-table');
+  });
+});
