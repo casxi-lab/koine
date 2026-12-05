@@ -44,15 +44,15 @@ ADR-0071 复核条件第 3 条 (c)	since_SIZE_FROM_over_16KiB	0	0	文件名日�
 3 KB（D5）	kalyx_start_records	36	-	progress/history/kalyx/ 的开工记录
 3 KB（D5）	kalyx_over_3072	16	-	整个文件超过 3,072 字节的份数
 3 KB（D5）	kalyx_body_over_3072	1	-	去掉 YAML 头之后超过 3,072 字节的份数
-3 KB（D5）	kalyx_head_bytes_median	246	-	YAML 头（含两行 ---）字节数的中位数
+3 KB（D5）	kalyx_head_bytes_median	231	-	YAML 头（含两行 ---）字节数的中位数；偶数份取两中值的平均，.5 向上取整
 3 KB（D5）	kalyx_head_bytes_max	1699	-	-
 3 KB（D5）	kosmo_start_records	27	-	progress/history/kosmo/ 的开工记录
 3 KB（D5）	kosmo_over_3072	8	-	整个文件超过 3,072 字节的份数
 3 KB（D5）	kosmo_body_over_3072	8	-	去掉 YAML 头之后超过 3,072 字节的份数
-3 KB（D5）	kosmo_head_bytes_median	705	-	YAML 头（含两行 ---）字节数的中位数
+3 KB（D5）	kosmo_head_bytes_median	705	-	YAML 头（含两行 ---）字节数的中位数；偶数份取两中值的平均，.5 向上取整
 3 KB（D5）	kosmo_head_bytes_max	1275	-	-
 3 KB（D5）	kyto_start_records	11	-	progress/history/kyto/ 的开工记录
 3 KB（D5）	kyto_over_3072	3	-	整个文件超过 3,072 字节的份数
 3 KB（D5）	kyto_body_over_3072	0	-	去掉 YAML 头之后超过 3,072 字节的份数
-3 KB（D5）	kyto_head_bytes_median	322	-	YAML 头（含两行 ---）字节数的中位数
+3 KB（D5）	kyto_head_bytes_median	322	-	YAML 头（含两行 ---）字节数的中位数；偶数份取两中值的平均，.5 向上取整
 3 KB（D5）	kyto_head_bytes_max	1648	-	-
