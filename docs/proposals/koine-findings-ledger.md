@@ -4,7 +4,7 @@ status: decided
 task: koine/0.3/G00/T03
 batch: 1
 criteria: [D2, D3, D4, D5]
-decided_by: ADR-0082
+decided_by: [ADR-0082]
 ---
 
 # 发现在台账中：比较提案
