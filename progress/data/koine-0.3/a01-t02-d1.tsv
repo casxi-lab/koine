@@ -1,0 +1,127 @@
+no	kind	name	location	group	rule	batch	note
+1	function	documents	koine@92369afa:scripts/check-docs.py:45–48	入口	docs/decisions/0074-koine-data-layer.md	3	不移植：入口，留给 `koine/0.3/A01/T03` 删去（D4）
+2	function	split_front_matter	koine@92369afa:scripts/check-docs.py:51–60	入口	docs/decisions/0074-koine-data-layer.md	3	不移植：入口，留给 `koine/0.3/A01/T03` 删去（D4）
+3	function	blank_front_matter	koine@92369afa:scripts/check-docs.py:63–68	数学式	CONTRIBUTING.md#数学式	1	只为数学式的输入服务；`FrontMatterBlank` 两例也测它，随 `tests/test_check_docs.py` 删去（批 3，D4）
+4	function	prose	koine@92369afa:scripts/check-docs.py:71–96	页面形状	CONTRIBUTING.md#提交前检查	3	尾随空格与未闭合的代码块两项判定移植；函数留作入口（冻结材料的检查与他任务的测试也读它），留给 `koine/0.3/A01/T03` 删去（D4）
+5	function	anchors	koine@92369afa:scripts/check-docs.py:99–101	链接与锚点	docs/governance/documents.md#链接的目标	1	-
+6	function	table_rows	koine@92369afa:scripts/check-docs.py:104–107	System 的计划与状态（冻结材料）	docs/governance/documents.md#冻结清单	3	System 的计划、状态与能力表共用
+7	function	validate_decisions	koine@92369afa:scripts/check-docs.py:115–132	ADR、能力与接口的编号	docs/governance/metadata.md#adr	3	-
+8	function	validate	koine@92369afa:scripts/check-docs.py:135–338	入口	docs/decisions/0074-koine-data-layer.md	3	其中各项判定照所在组移植、在该批删去；函数留作入口，留给 `koine/0.3/A01/T03` 删去（D4）
+9	function	validate.visit	koine@92369afa:scripts/check-docs.py:235–245	System 的计划与状态（冻结材料）	docs/governance/documents.md#冻结清单	3	-
+10	function	main	koine@92369afa:scripts/check-docs.py:341–352	入口	docs/decisions/0074-koine-data-layer.md	3	不移植：入口，留给 `koine/0.3/A01/T03` 删去（D4）
+11	function	_character_class	koine@92369afa:scripts/heading_anchors.py:91–97	标题锚点	docs/decisions/0074-koine-data-layer.md	1	-
+12	function	code_content	koine@92369afa:scripts/heading_anchors.py:116–118	标题锚点	docs/decisions/0074-koine-data-layer.md	1	-
+13	function	heading_text	koine@92369afa:scripts/heading_anchors.py:121–136	标题锚点	docs/decisions/0074-koine-data-layer.md	1	-
+14	function	heading_text.hold	koine@92369afa:scripts/heading_anchors.py:125–127	标题锚点	docs/decisions/0074-koine-data-layer.md	1	-
+15	function	slug	koine@92369afa:scripts/heading_anchors.py:139–141	标题锚点	docs/decisions/0074-koine-data-layer.md	1	-
+16	function	Slugger.__init__	koine@92369afa:scripts/heading_anchors.py:147–148	标题锚点	docs/decisions/0074-koine-data-layer.md	1	-
+17	function	Slugger.slug	koine@92369afa:scripts/heading_anchors.py:150–156	标题锚点	docs/decisions/0074-koine-data-layer.md	1	-
+18	function	heading_anchors	koine@92369afa:scripts/heading_anchors.py:159–167	标题锚点	docs/decisions/0074-koine-data-layer.md	1	K04 的 Python 一侧（parser_facts.py）也调用：K04 的 `anchors` 项同批删去
+19	function	Rule.__init__	koine@92369afa:scripts/check_documents.py:62–67	文档类别与入口可达	docs/governance/documents.md#检查	2	-
+20	function	Rule.matches	koine@92369afa:scripts/check_documents.py:69–70	文档类别与入口可达	docs/governance/documents.md#检查	2	-
+21	function	glob_match	koine@92369afa:scripts/check_documents.py:73–81	文档类别与入口可达	docs/governance/documents.md#检查	2	-
+22	function	glob_match.match	koine@92369afa:scripts/check_documents.py:75–80	文档类别与入口可达	docs/governance/documents.md#检查	2	-
+23	function	matches_any	koine@92369afa:scripts/check_documents.py:84–85	文档类别与入口可达	docs/governance/documents.md#检查	2	-
+24	function	normalise	koine@92369afa:scripts/check_documents.py:88–90	文档类别与入口可达	docs/governance/documents.md#检查	2	-
+25	function	cells	koine@92369afa:scripts/check_documents.py:93–97	文档类别与入口可达	docs/governance/documents.md#检查	2	-
+26	function	table	koine@92369afa:scripts/check_documents.py:100–112	文档类别与入口可达	docs/governance/documents.md#检查	2	-
+27	function	patterns	koine@92369afa:scripts/check_documents.py:115–128	文档类别与入口可达	docs/governance/documents.md#检查	2	-
+28	function	load_rules	koine@92369afa:scripts/check_documents.py:131–163	文档类别与入口可达	docs/governance/documents.md#检查	2	-
+29	function	categorise	koine@92369afa:scripts/check_documents.py:166–169	文档类别与入口可达	docs/governance/documents.md#检查	2	-
+30	function	is_frozen_material	koine@92369afa:scripts/check_documents.py:172–175	文档类别与入口可达	docs/governance/documents.md#检查	2	-
+31	function	lifecycle	koine@92369afa:scripts/check_documents.py:178–188	文档类别与入口可达	docs/governance/documents.md#检查	2	-
+32	function	tracked_files	koine@92369afa:scripts/check_documents.py:191–210	文档类别与入口可达	docs/governance/documents.md#检查	2	-
+33	function	outside_repository	koine@92369afa:scripts/check_documents.py:213–232	链接与锚点	docs/governance/documents.md#链接的目标	1	-
+34	function	link_targets	koine@92369afa:scripts/check_documents.py:235–253	文档类别与入口可达	docs/governance/documents.md#检查	2	-
+35	function	unreachable_files	koine@92369afa:scripts/check_documents.py:256–264	文档类别与入口可达	docs/governance/documents.md#检查	2	-
+36	function	validate_documents	koine@92369afa:scripts/check_documents.py:267–309	文档类别与入口可达	docs/governance/documents.md#检查	2	-
+37	function	repository_files	koine@92369afa:scripts/check_citations.py:47–63	行引用	docs/governance/metadata.md#引用的写法	3	-
+38	function	resolve	koine@92369afa:scripts/check_citations.py:66–76	行引用	docs/governance/metadata.md#引用的写法	3	-
+39	function	citations	koine@92369afa:scripts/check_citations.py:79–97	行引用	docs/governance/metadata.md#引用的写法	3	-
+40	function	read_known	koine@92369afa:scripts/check_citations.py:100–120	行引用	docs/governance/metadata.md#引用的写法	3	-
+41	function	validate_citations	koine@92369afa:scripts/check_citations.py:123–161	行引用	docs/governance/metadata.md#引用的写法	3	-
+42	function	mask	koine@92369afa:scripts/check_math.py:22–24	数学式	CONTRIBUTING.md#数学式	1	-
+43	function	disallowed	koine@92369afa:scripts/check_math.py:27–30	数学式	CONTRIBUTING.md#数学式	1	-
+44	function	units	koine@92369afa:scripts/check_math.py:33–35	数学式	CONTRIBUTING.md#数学式	1	-
+45	function	inline_formulas	koine@92369afa:scripts/check_math.py:38–44	数学式	CONTRIBUTING.md#数学式	1	-
+46	function	inline_math_errors	koine@92369afa:scripts/check_math.py:47–82	数学式	CONTRIBUTING.md#数学式	1	-
+47	function	punctuation	koine@92369afa:scripts/check_math.py:85–86	数学式	CONTRIBUTING.md#数学式	1	-
+48	function	emphasis_errors	koine@92369afa:scripts/check_math.py:89–125	数学式	CONTRIBUTING.md#数学式	1	-
+49	function	check_math	koine@92369afa:scripts/check_math.py:128–186	数学式	CONTRIBUTING.md#数学式	1	-
+50	function	check_math.spend	koine@92369afa:scripts/check_math.py:136–143	数学式	CONTRIBUTING.md#数学式	1	-
+51	function	check_math.flush	koine@92369afa:scripts/check_math.py:145–147	数学式	CONTRIBUTING.md#数学式	1	-
+52	test	Slugs.test_the_anchors_links_use	koine@92369afa:scripts/test_heading_anchors.py:46–53	标题锚点	docs/decisions/0074-koine-data-layer.md	1	-
+53	test	Slugs.test_characters_github_slugger_drops	koine@92369afa:scripts/test_heading_anchors.py:55–62	标题锚点	docs/decisions/0074-koine-data-layer.md	1	-
+54	test	Slugs.test_repeated_anchors_skip_used_ones	koine@92369afa:scripts/test_heading_anchors.py:64–70	标题锚点	docs/decisions/0074-koine-data-layer.md	1	-
+55	test	HeadingText.test_angle_brackets_that_are_no_tag_stay	koine@92369afa:scripts/test_heading_anchors.py:74–78	标题锚点	docs/decisions/0074-koine-data-layer.md	1	-
+56	test	HeadingText.test_html_is_dropped	koine@92369afa:scripts/test_heading_anchors.py:80–82	标题锚点	docs/decisions/0074-koine-data-layer.md	1	-
+57	test	HeadingText.test_links_code_and_escapes	koine@92369afa:scripts/test_heading_anchors.py:84–89	标题锚点	docs/decisions/0074-koine-data-layer.md	1	-
+58	test	SharedAlgorithm.test_check_docs_uses_it	koine@92369afa:scripts/test_heading_anchors.py:93–95	标题锚点	docs/decisions/0074-koine-data-layer.md	1	-
+59	test	SharedAlgorithm.test_the_headings_of_this_repository	koine@92369afa:scripts/test_heading_anchors.py:97–103	标题锚点	docs/decisions/0074-koine-data-layer.md	1	-
+60	test	GlobRules.test_single_and_double_star	koine@92369afa:scripts/test_check_documents.py:69–84	文档类别与入口可达	docs/governance/documents.md#检查	2	-
+61	test	RulesPage.test_repository_rules_page_parses	koine@92369afa:scripts/test_check_documents.py:88–95	文档类别与入口可达	docs/governance/documents.md#检查	2	-
+62	test	RulesPage.test_repository_frozen_list_keeps_the_shared_founding_record_in_place	koine@92369afa:scripts/test_check_documents.py:97–107	文档类别与入口可达	docs/governance/documents.md#检查	2	-
+63	test	RulesPage.test_separator_row_is_not_a_category	koine@92369afa:scripts/test_check_documents.py:109–114	文档类别与入口可达	docs/governance/documents.md#检查	2	-
+64	test	RulesPage.test_invalid_rows_are_rejected	koine@92369afa:scripts/test_check_documents.py:116–137	文档类别与入口可达	docs/governance/documents.md#检查	2	-
+65	test	Categories.test_every_file_matches_exactly_one_category	koine@92369afa:scripts/test_check_documents.py:141–150	文档类别与入口可达	docs/governance/documents.md#检查	2	-
+66	test	Categories.test_unmatched_excluded_and_doubly_matched_files_are_errors	koine@92369afa:scripts/test_check_documents.py:152–158	文档类别与入口可达	docs/governance/documents.md#检查	2	-
+67	test	Categories.test_archive_directory_keeps_categories_and_holds_only_frozen_material	koine@92369afa:scripts/test_check_documents.py:160–168	文档类别与入口可达	docs/governance/documents.md#检查	2	-
+68	test	Categories.test_frozen_entry_without_files_is_an_error	koine@92369afa:scripts/test_check_documents.py:170–177	文档类别与入口可达	docs/governance/documents.md#检查	2	-
+69	test	Categories.test_lifecycle_order	koine@92369afa:scripts/test_check_documents.py:179–185	文档类别与入口可达	docs/governance/documents.md#检查	2	-
+70	test	Categories.test_missing_rules_page	koine@92369afa:scripts/test_check_documents.py:187–190	文档类别与入口可达	docs/governance/documents.md#检查	2	-
+71	test	Categories.test_tracked_files_in_git	koine@92369afa:scripts/test_check_documents.py:192–204	文档类别与入口可达	docs/governance/documents.md#检查	2	-
+72	test	Categories.test_tracked_files_outside_git	koine@92369afa:scripts/test_check_documents.py:206–211	文档类别与入口可达	docs/governance/documents.md#检查	2	-
+73	test	Reachability.test_links_directories_and_html_attributes	koine@92369afa:scripts/test_check_documents.py:215–222	文档类别与入口可达	docs/governance/documents.md#检查	2	-
+74	test	Reachability.test_only_reachable_markdown_counts_and_markdown_is_not_judged	koine@92369afa:scripts/test_check_documents.py:224–229	文档类别与入口可达	docs/governance/documents.md#检查	2	-
+75	test	Reachability.test_errors_since_the_switch	koine@92369afa:scripts/test_check_documents.py:231–243	文档类别与入口可达	docs/governance/documents.md#检查	2	-
+76	test	LinkTargets.test_outside_repository	koine@92369afa:scripts/test_check_documents.py:247–257	链接与锚点	docs/governance/documents.md#链接的目标	1	-
+77	test	LinkTargets.test_check_docs_rejects_links_outside_the_repository	koine@92369afa:scripts/test_check_documents.py:259–276	链接与锚点	docs/governance/documents.md#链接的目标	1	-
+78	test	LinkTargets.test_check_docs_reports_document_warnings_and_errors	koine@92369afa:scripts/test_check_documents.py:278–288	文档类别与入口可达	docs/governance/documents.md#检查	2	-
+79	test	Citations.test_unpinned_citation_in_prose_is_reported	koine@92369afa:scripts/test_check_citations.py:67–71	行引用	docs/governance/metadata.md#引用的写法	3	-
+80	test	Citations.test_inline_code_and_tables_are_read	koine@92369afa:scripts/test_check_citations.py:73–76	行引用	docs/governance/metadata.md#引用的写法	3	-
+81	test	Citations.test_ranges_with_either_dash	koine@92369afa:scripts/test_check_citations.py:78–80	行引用	docs/governance/metadata.md#引用的写法	3	-
+82	test	Citations.test_relative_paths_resolve_like_links	koine@92369afa:scripts/test_check_citations.py:82–84	行引用	docs/governance/metadata.md#引用的写法	3	-
+83	test	Citations.test_root_names_this_repository_keys_atlas_and_archive	koine@92369afa:scripts/test_check_citations.py:86–93	行引用	docs/governance/metadata.md#引用的写法	3	-
+84	test	Citations.test_history_records_and_decisions_are_checked_too	koine@92369afa:scripts/test_check_citations.py:95–97	行引用	docs/governance/metadata.md#引用的写法	3	-
+85	test	Citations.test_pinned_citations_are_not_reported	koine@92369afa:scripts/test_check_citations.py:101–103	行引用	docs/governance/metadata.md#引用的写法	3	-
+86	test	Citations.test_continuation_follows_its_citation	koine@92369afa:scripts/test_check_citations.py:105–106	行引用	docs/governance/metadata.md#引用的写法	3	-
+87	test	Citations.test_other_repositories_and_aliases_are_not_reported	koine@92369afa:scripts/test_check_citations.py:108–109	行引用	docs/governance/metadata.md#引用的写法	3	-
+88	test	Citations.test_anchors_and_links_are_not_citations	koine@92369afa:scripts/test_check_citations.py:111–113	行引用	docs/governance/metadata.md#引用的写法	3	-
+89	test	Citations.test_unresolvable_paths_are_not_this_repositorys_files	koine@92369afa:scripts/test_check_citations.py:115–116	行引用	docs/governance/metadata.md#引用的写法	3	-
+90	test	Citations.test_fenced_blocks_and_front_matter_are_skipped	koine@92369afa:scripts/test_check_citations.py:118–122	行引用	docs/governance/metadata.md#引用的写法	3	-
+91	test	Citations.test_listed_citations_pair_by_file_and_text_not_line	koine@92369afa:scripts/test_check_citations.py:124–128	行引用	docs/governance/metadata.md#引用的写法	3	-
+92	test	Citations.test_pairs_are_counted	koine@92369afa:scripts/test_check_citations.py:132–136	行引用	docs/governance/metadata.md#引用的写法	3	-
+93	test	Citations.test_stale_entries_are_reported	koine@92369afa:scripts/test_check_citations.py:138–143	行引用	docs/governance/metadata.md#引用的写法	3	-
+94	test	Citations.test_a_renumbered_citation_is_stale_and_new	koine@92369afa:scripts/test_check_citations.py:145–150	行引用	docs/governance/metadata.md#引用的写法	3	-
+95	test	Citations.test_counts	koine@92369afa:scripts/test_check_citations.py:152–156	行引用	docs/governance/metadata.md#引用的写法	3	-
+96	test	Citations.test_without_the_known_list_every_citation_is_reported	koine@92369afa:scripts/test_check_citations.py:160–166	行引用	docs/governance/metadata.md#引用的写法	3	-
+97	test	Citations.test_the_known_list_format	koine@92369afa:scripts/test_check_citations.py:168–178	行引用	docs/governance/metadata.md#引用的写法	3	-
+98	test	Citations.test_citations_returns_line_text_and_target	koine@92369afa:scripts/test_check_citations.py:180–183	行引用	docs/governance/metadata.md#引用的写法	3	-
+99	test	Repository.test_the_committed_known_list_parses	koine@92369afa:scripts/test_check_citations.py:187–191	行引用	docs/governance/metadata.md#引用的写法	3	-
+100	test	Repository.test_check_docs_runs_the_check	koine@92369afa:scripts/test_check_citations.py:193–194	行引用	docs/governance/metadata.md#引用的写法	3	-
+101	test	InlineMath.test_accepts_markdown_safe_math	koine@92369afa:scripts/test_check_math.py:8–16	数学式	CONTRIBUTING.md#数学式	1	-
+102	test	InlineMath.test_rejects_unsafe_math	koine@92369afa:scripts/test_check_math.py:18–37	数学式	CONTRIBUTING.md#数学式	1	-
+103	test	Emphasis.test_rejects_underscores_that_github_pairs	koine@92369afa:scripts/test_check_math.py:44–51	数学式	CONTRIBUTING.md#数学式	1	-
+104	test	Emphasis.test_accepts_underscores_that_github_keeps	koine@92369afa:scripts/test_check_math.py:53–64	数学式	CONTRIBUTING.md#数学式	1	-
+105	test	GitHubRenderer.test_rejects_disallowed_macros	koine@92369afa:scripts/test_check_math.py:68–72	数学式	CONTRIBUTING.md#数学式	1	-
+106	test	GitHubRenderer.test_limits_the_rendering_budget	koine@92369afa:scripts/test_check_math.py:74–80	数学式	CONTRIBUTING.md#数学式	1	-
+107	test	Blocks.test_checks_math_blocks_and_skips_code	koine@92369afa:scripts/test_check_math.py:84–86	数学式	CONTRIBUTING.md#数学式	1	-
+108	test	Blocks.test_rejects_math_blocks_in_list_items	koine@92369afa:scripts/test_check_math.py:88–90	数学式	CONTRIBUTING.md#数学式	1	-
+109	test	Blocks.test_rejects_unicode_in_math_blocks	koine@92369afa:scripts/test_check_math.py:92–93	数学式	CONTRIBUTING.md#数学式	1	-
+110	test	PlanningChecks.test_independent_verification_with_bidirectional_task_dependencies	koine@92369afa:tests/test_check_docs.py:76–79	System 的计划与状态（冻结材料）	docs/governance/documents.md#冻结清单	3	-
+111	test	PlanningChecks.test_wrong_task_parent_is_rejected_in_both_namespaces	koine@92369afa:tests/test_check_docs.py:81–86	System 的计划与状态（冻结材料）	docs/governance/documents.md#冻结清单	3	-
+112	test	PlanningChecks.test_undefined_dependencies_and_prose_references	koine@92369afa:tests/test_check_docs.py:88–97	System 的计划与状态（冻结材料）	docs/governance/documents.md#冻结清单	3	-
+113	test	PlanningChecks.test_cross_namespace_dependency_cycle_is_rejected	koine@92369afa:tests/test_check_docs.py:99–102	System 的计划与状态（冻结材料）	docs/governance/documents.md#冻结清单	3	-
+114	test	PlanningChecks.test_completed_task_requires_completed_dependency	koine@92369afa:tests/test_check_docs.py:104–106	System 的计划与状态（冻结材料）	docs/governance/documents.md#冻结清单	3	-
+115	test	PlanningChecks.test_completed_verification_milestone_requires_all_owned_tasks	koine@92369afa:tests/test_check_docs.py:108–111	System 的计划与状态（冻结材料）	docs/governance/documents.md#冻结清单	3	-
+116	test	PlanningChecks.test_missing_undefined_duplicate_and_invalid_verification_states	koine@92369afa:tests/test_check_docs.py:113–125	System 的计划与状态（冻结材料）	docs/governance/documents.md#冻结清单	3	-
+117	test	PlanningChecks.test_status_note_length_is_limited	koine@92369afa:tests/test_check_docs.py:127–135	System 的计划与状态（冻结材料）	docs/governance/documents.md#冻结清单	3	-
+118	test	PlanningChecks.test_duplicate_verification_definition_is_rejected	koine@92369afa:tests/test_check_docs.py:137–139	System 的计划与状态（冻结材料）	docs/governance/documents.md#冻结清单	3	-
+119	test	PlanningChecks.test_valid_verification_task_and_milestone_ranges	koine@92369afa:tests/test_check_docs.py:141–145	System 的计划与状态（冻结材料）	docs/governance/documents.md#冻结清单	3	-
+120	test	PlanningChecks.test_invalid_and_missing_verification_range_members	koine@92369afa:tests/test_check_docs.py:147–159	System 的计划与状态（冻结材料）	docs/governance/documents.md#冻结清单	3	-
+121	test	PlanningChecks.test_exact_historical_decision_redirect	koine@92369afa:tests/test_check_docs.py:162–181	ADR、能力与接口的编号	docs/governance/metadata.md#adr	3	-
+122	test	PlanningChecks.test_unknown_decision_alias_cannot_hide_duplicate_identity	koine@92369afa:tests/test_check_docs.py:183–185	ADR、能力与接口的编号	docs/governance/metadata.md#adr	3	-
+123	test	PlanningChecks.test_links_outside_the_repository_are_rejected	koine@92369afa:tests/test_check_docs.py:187–201	链接与锚点	docs/governance/documents.md#链接的目标	1	-
+124	test	FrontMatterBlank.test_split_and_blank_keep_line_numbers	koine@92369afa:tests/test_check_docs.py:208–218	入口	docs/decisions/0074-koine-data-layer.md	3	不移植：测的是入口与 `blank_front_matter`，随 `tests/test_check_docs.py` 删去（批 3，D4）
+125	test	FrontMatterBlank.test_fixtures_keep_their_line_numbers	koine@92369afa:tests/test_check_docs.py:220–230	入口	docs/decisions/0074-koine-data-layer.md	3	不移植：测的是入口与 `blank_front_matter`，随 `tests/test_check_docs.py` 删去（批 3，D4）
+126	k04	anchors	koine@92369afa:scripts/parser_facts.py:174–176	K04 的 anchors 项	docs/decisions/0074-koine-data-layer.md	1	`koine/0.3/A01/T01` D4 交来；删去 heading_anchors.py 的同一 PR 从 K04 删去，由回归与 DD-147 的用例取代
