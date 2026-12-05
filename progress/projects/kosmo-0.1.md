@@ -58,7 +58,7 @@
 | kosmo/0.1/F07/T01 | PLANNED | NOT RUN | 未开工；`v0.1.0` |
 | kosmo/0.1/F08/T00 | PLANNED | NOT RUN | 未开工；`v0.1.0` |
 | kosmo/0.1/F08/T01 | COMPLETE | PASS | D1–D6 勾选（D2 24、D4 5）；kosmo#48 → kosmo@9ec9682、kosmo#50 → kosmo@b1ceaeb；登记 UD-109–UD-112；PR 用 2/3；[开工](../history/kosmo/2026-12-01-f08-t01-start.md)、[批 1](../history/kosmo/2026-12-01-f08-t01-batch1.md)、[结案](../history/kosmo/2026-12-04-f08-t01-close.md) |
-| kosmo/0.1/F08/T02 | IN PROGRESS | NOT RUN | 已开工（批 1）；D1 分母 24（N=12）；PR 预算 M，≤3 PR，用 0；拒绝纳入 UD-109；[开工](../history/kosmo/2026-12-04-f08-t02-start.md) |
+| kosmo/0.1/F08/T02 | IN PROGRESS | NOT RUN | 批 1 已并（kosmo#51 → kosmo@9d904421）；D1（24/24）、D2 勾选；D4 方向负例与 D5 `surface.md` 已交；PR 预算 M，≤3 PR，用 1；拒绝纳入 UD-109；[开工](../history/kosmo/2026-12-04-f08-t02-start.md)、[批 1](../history/kosmo/2026-12-04-f08-t02-batch1.md) |
 | kosmo/0.1/F08/T03 | PLANNED | NOT RUN | 未开工；`v0.1.0`；建议归本任务的发现：UD-41（末一处） |
 | kosmo/0.1/F08/T04 | PLANNED | NOT RUN | 未开工；`v0.1.0` |
 | kosmo/0.1/F08/T05 | PLANNED | NOT RUN | 未开工；`v0.1.0` |
@@ -79,7 +79,7 @@
 
 按 [推进队列](../../plans/kosmo-0.1.md#推进队列) 投影（TS-17）；活动位是队列中前 3 个可执行条目，线数见 [kosmo 交付计划](../../plans/kosmo.md#任务行与执行)。
 
-1. `kosmo/0.1/F08/T02`（活动，已开工）：批 1，D1、D2；剩余预算 M，≤3 PR，用 0。
+1. `kosmo/0.1/F08/T02`（活动，已开工）：批 2，D3、D4、D5、D6；剩余预算 M，≤3 PR，用 1。
 2. `kosmo/0.1/F08/T00`（活动，未开工）：本批判据待开工记录；剩余预算 M，≤3 PR，用 0。
 
 ## 待负责人决定
