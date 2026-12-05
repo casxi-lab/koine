@@ -7,6 +7,7 @@ import { afterAll, describe, expect, it } from 'vitest';
 import type { Checkpoint, Edge, Entity, Milestone, Project, ScopeItem, Task } from '../../shared/model.ts';
 import { createContext, parseCtx } from '../../extractor/lib/context.ts';
 import { GitRepo } from '../../extractor/lib/git.ts';
+import { tableSpec, withTableSpec } from '../../extractor/lib/spec.ts';
 import { isRepo, repoDir } from '../../extractor/lib/repos.ts';
 import { extractPlans, parsePlans, planPaths, type PlanVersion } from '../../extractor/sources/plans.ts';
 
@@ -39,7 +40,8 @@ describe.skipIf(!isRepo(BUILD_DIR))('plans of casxi-build at c7bdb98', async () 
     const want = new Set(planPaths(all));
     const files: Record<string, string> = {};
     for (const e of entries) if (want.has(e.path)) files[e.path] = (await repo.readBlob(e.blob))!;
-    const part = parsePlans(files, parseCtx(PINNED), { known: all });
+    // c7bdb98 predates the table spec: its plans are history, read with the old headers too (lib/spec.ts).
+    const part = withTableSpec(tableSpec(), () => parsePlans(files, parseCtx(PINNED), { known: all, legacy: true }), true);
     const es = part.entities;
 
     // Stage plans archived with their project are frozen versions (cas 0.5, kyma 0.1), counted apart.
@@ -80,7 +82,8 @@ describe.skipIf(!isRepo(BUILD_DIR))('plans of casxi-build at c7bdb98', async () 
     expect(of(es, 'capability')).toHaveLength(23);
     expect(of(es, 'interface')).toHaveLength(26);
     expect(of(es, 'stage').map(s => s.id)).toEqual(['R00', 'R01', 'R02', 'R03', 'R04', 'R05', 'R06']);
-    expect(of<Project>(es, 'project').map(p => p.id)).toEqual(['krepi', 'kalyx', 'kosmo', 'kyto', 'system', 'cas', 'kyma', 'kamp', 'krino', 'kyklo', 'build']);
+    // In the order of the project key table.
+    expect(of<Project>(es, 'project').map(p => p.id)).toEqual(['build', 'krepi', 'kalyx', 'kosmo', 'kyto', 'kamp', 'krino', 'kyklo', 'kyma', 'system', 'cas']);
     const versions = of<PlanVersion>(es, 'version');
     expect(versions.filter(v => v.instantiated).map(v => v.id)).toEqual(['krepi@0.1', 'kalyx@0.1', 'kalyx@0.2', 'kosmo@0.1', 'kyto@0.1', 'cas@0.5', 'kyma@0.1']);
     expect(versions.filter(v => v.phase === 'frozen').map(v => [v.id, v.plan, v.statusPage])).toEqual([

@@ -31,6 +31,7 @@ import { isEntryPoint } from '../extractor/lib/entry.ts';
 import { GitRepo } from '../extractor/lib/git.ts';
 import { parseMd } from '../parse/md.ts';
 import { docScopeOf, METADATA_PAGE, parseMetadataRules, type MetadataRules, type ResearchGroup } from '../extractor/lib/metadata.ts';
+import { parseTableSpec, withTableSpec } from '../extractor/lib/spec.ts';
 import { isRepo, REPO_KEYS, repoDir } from '../extractor/lib/repos.ts';
 import { createSlugger } from '../parse/slug.ts';
 import { assigneesOf, ownerTaskSplit, workIds } from '../extractor/sources/status.ts';
@@ -379,7 +380,9 @@ async function documentRows(inp: Input, doc: Doc, docRules: DocumentRules | unde
 
 async function fourKinds(inp: Input): Promise<CandidateRow[]> {
   const ctx = parseCtx(inp.core.repos.find(r => r.key === 'casxi-build')?.head ?? '');
-  const docRules = await rulesPage(inp, DOCUMENTS_PAGE, t => parseDocumentRules(t, ctx).rules);
+  // documents.md's tables are found by the table spec of metadata.md (extractor/lib/spec.ts).
+  const spec = await rulesPage(inp, METADATA_PAGE, t => parseTableSpec(t, ctx).spec);
+  const docRules = await rulesPage(inp, DOCUMENTS_PAGE, t => withTableSpec(spec, () => parseDocumentRules(t, ctx).rules));
   const meta = await rulesPage(inp, METADATA_PAGE, t => parseMetadataRules(t, ctx).rules);
   const docs = inp.core.entities.filter((e): e is Doc => isDoc(e) && e.kind === 'doc' && FOUR_KINDS.has(e.category ?? '')
     && !(e.lifecycle && HIDDEN_LIFECYCLES.has(e.lifecycle)))

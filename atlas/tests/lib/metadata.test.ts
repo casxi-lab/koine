@@ -5,7 +5,8 @@
 // record's `event`; a value taken out of the page's cell is no longer written into the entity, and
 // a value the model's type does not have is an error.
 //
-// Fixtures: tests/fixtures/lib/metadata.md is docs/governance/metadata.md at koine 10790da4;
+// Fixtures: tests/fixtures/lib/metadata.md is koine's docs/governance/metadata.md beside this atlas/
+// (the table spec, ADR-0078; its tables are found as the spec gives them);
 // tests/fixtures/lib/documents.md is docs/governance/documents.md at koine 0efdaeba.
 
 import { readFileSync } from 'node:fs';
@@ -66,12 +67,14 @@ describe('the tables of docs/governance/metadata.md', () => {
     ]);
   });
 
-  it('reads the project keys from the 项目键 sentence (koine/0.2/A00/T01 D3, R2)', () => {
+  it('reads the project keys from the first column of the project key table (ADR-0078 decision 5, R2)', () => {
     expect(rulesOf(PAGE).rules.projectKeys).toEqual([
       'build', 'krepi', 'kalyx', 'kosmo', 'kyto', 'kamp', 'krino', 'kyklo', 'kyma', 'ktema', 'koine', 'system', 'cas',
     ]);
-    const sentence = PAGE.split('\n').find(l => l.includes('项目键（`projects` 的值）：'))!;
-    expect(rulesOf(PAGE.replace(sentence, sentence.replace('项目键（`projects` 的值）：', '项目的键：'))).rules.projectKeys).toBeUndefined();
+    // The table's header is not T27's columns: no table, no keys.
+    expect(rulesOf(PAGE.replace('| 项目键 | 项目 |', '| 项目的键 | 项目 |')).rules.projectKeys).toBeUndefined();
+    // The two sentences that listed the keys before the tables are gone; the page has the keys once.
+    expect(PAGE).not.toMatch(/^仓库键：|项目键（`projects` 的值）：/m);
   });
 
   it('R2: an ADR may name every project key of the page, ktema too, and no other', () => {
@@ -79,9 +82,8 @@ describe('the tables of docs/governance/metadata.md', () => {
     // ktema is a project key of the page (the checker's) though no project of the site: no warning, no project.
     expect(adrKeyWarnings(text, PAGE)).toEqual([]);
     expect(parseAdr(text, ADR_PATH, ctx, rulesOf(PAGE).rules).adr.projects).toEqual(['koine']);
-    const sentence = PAGE.split('\n').find(l => l.includes('项目键（`projects` 的值）：'))!;
-    const [head, tail] = sentence.split('项目键（');
-    const without = (key: string) => PAGE.replace(sentence, `${head}项目键（${tail.replace(`、\`${key}\``, '')}`);
+    // A row of the project key table taken out (its rows start "| `<key>` | <name> |").
+    const without = (key: string) => withoutRow(`| \`${key}\` | ${key} |`);
     expect(adrKeyWarnings(text, without('ktema'))).toEqual(['ADR-0099: front matter projects names an unknown project ktema']);
     expect(adrKeyWarnings(text, without('koine'))).toEqual(['ADR-0099: front matter projects names an unknown project koine']);
     expect(adrKeyWarnings(adr('').replace('projects: [koine]', 'projects: [koine, gui]'), PAGE)).toEqual([
@@ -92,15 +94,15 @@ describe('the tables of docs/governance/metadata.md', () => {
       'ADR-0099: front matter projects names an unknown project toString']);
   });
 
-  it('reads a code table only from a link to a section, and the keys only from the 仓库键 sentence', () => {
+  it('reads a code table only from a link to a section, and the keys only from the repository key table', () => {
     const krepi = '| `docs/research/krepi-target/` | `krepi` | [krepi 代码目录](../../plans/krepi-target-codes.md#代码目录) 一节 |';
     const noAnchor = rulesOf(PAGE.replace(krepi, '| `docs/research/krepi-target/` | `krepi` | [krepi 代码目录](../../plans/krepi-target-codes.md) |'));
     expect(noAnchor.diagnostics).toEqual([]);
     expect(noAnchor.rules.researchGroups![0]).toEqual({ dir: 'docs/research/krepi-target/', project: 'krepi' });
     const encoded = rulesOf(PAGE.replace(krepi, '| `docs/research/krepi-target/` | `krepi` | [x](https://example.org/a#b)、[y](../../plans/krepi-target-codes.md#%E4%BB%A3%E7%A0%81%E7%9B%AE%E5%BD%95) |'));
     expect(encoded.rules.researchGroups![0].codeTable).toEqual({ path: 'plans/krepi-target-codes.md', anchor: '代码目录' });
-    const keys = PAGE.split('\n').find(l => l.startsWith('仓库键：'))!;
-    expect(rulesOf(PAGE.replace(keys, keys.replace('仓库键：', '仓库的键：'))).rules.repoKeys).toBeUndefined();
+    expect(rulesOf(PAGE).rules.repoKeys).toHaveLength(14);
+    expect(rulesOf(PAGE.replace('| 仓库键 | 仓库 | 用于 |', '| 仓库的键 | 仓库 | 用于 |')).rules.repoKeys).toBeUndefined();
   });
 
   it('knows a record key only when the page\'s table has it', () => {

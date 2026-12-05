@@ -10,7 +10,7 @@
 
 | ID | 工作状态 | 验证结果 | 说明 |
 | --- | --- | --- | --- |
-| koine/0.3/G00 | IN PROGRESS | NOT RUN | 规格、字段与台账（决策）；6 个任务；T00、T02、T05 COMPLETE |
+| koine/0.3/G00 | IN PROGRESS | NOT RUN | 规格、字段与台账（决策）；6 个任务；T00、T02、T05 COMPLETE；T01 IN PROGRESS |
 | koine/0.3/G01 | COMPLETE | PASS | 组织级的 Actions 设置；1 个任务；T00 COMPLETE |
 | koine/0.3/A00 | IN PROGRESS | NOT RUN | 解析层与门；3 个任务；T00 COMPLETE；T01 IN PROGRESS |
 | koine/0.3/A01 | IN PROGRESS | NOT RUN | 单一解析器；4 个任务；T00 IN PROGRESS |
@@ -27,7 +27,7 @@
 | --- | --- | --- | --- |
 | koine/0.3/G00/T00 | COMPLETE | PASS | D1–D6 勾选；ADR-0078；[开工](../history/koine/2026-12-03-g00-t00-start.md)、[批 1](../history/koine/2026-12-03-g00-t00-batch1.md)、[关闭](../history/koine/2026-12-03-g00-t00-close.md)、[计划变更](../history/koine/2026-12-03-c00-t02-t04-plan-change.md)；0.2 的 DD-148、DD-149、DD-158、DD-159 的规则一侧；登记 DD-186；预算 3 批，用 2 |
 | koine/0.3/G00/T05 | COMPLETE | PASS | D1–D6 勾选；ADR-0080；[开工](../history/koine/2026-12-03-g00-t05-start.md)、[批 1](../history/koine/2026-12-03-g00-t05-batch1.md)、[关闭](../history/koine/2026-12-04-g00-t05-close.md)；0.2 的 [DD-167](koine-0.2.md#发现登记) 与 0.3 的 [DD-183](#发现登记) 的规则一侧（由 `koine/0.3/A03/T01` 关闭）；预算 4 批，用 2 |
-| koine/0.3/G00/T01 | PLANNED | NOT RUN | 未开工；承接 0.2 的 [DD-166、DD-170、DD-172](koine-0.2.md#发现登记) 与 0.1 的 [DD-18](koine-0.1.md#发现登记)；[计划变更](../history/koine/2026-12-03-ledger-plan-change.md)改写 |
+| koine/0.3/G00/T01 | IN PROGRESS | NOT RUN | 已开工，未勾选；[开工](../history/koine/2026-12-04-g00-t01-start.md)；登记 DD-202；承接 0.2 的 [DD-166、DD-170、DD-172](koine-0.2.md#发现登记) 与 0.1 的 [DD-18](koine-0.1.md#发现登记)；预算 M，≤3 批，用 0 |
 | koine/0.3/G00/T02 | COMPLETE | PASS | D1–D6 勾选；ADR-0079；[开工](../history/koine/2026-12-03-g00-t02-start.md)、[批 1](../history/koine/2026-12-03-g00-t02-batch1.md)、[关闭](../history/koine/2026-12-04-g00-t02-close.md)、[计划变更](../history/koine/2026-12-04-g00-t02-plan-change.md)；登记 DD-190–DD-192；预算 3 批，用 2 |
 | koine/0.3/G00/T03 | PLANNED | NOT RUN | 未开工；承接 0.2 的 [DD-151](koine-0.2.md#发现登记)；[计划变更](../history/koine/2026-12-03-ledger-plan-change.md)改写 |
 | koine/0.3/G00/T04 | PLANNED | NOT RUN | 未开工 |
@@ -70,7 +70,7 @@
 按 [推进队列](../../plans/koine-0.3.md#推进队列) 与任务边界规则 [读法表](../../docs/governance/task-scoping.md#读法表) koine 一列的 TS-17 一格投影，活动位是队列中前 N 个可执行条目（N 见 [活动位数](#活动位数) 一节）；P0 不是任务，其余条目依赖未满足或在前 N 个之后。
 
 1. `koine/0.3/A00/T01`（活动，已开工）：批 1，D1–D4；剩余预算 S，1 个 `atlas/` 的 PR，用 0。
-2. `koine/0.3/G00/T01`（活动，未开工）：本批判据待开工记录；剩余预算 M，≤3 批，用 0。
+2. `koine/0.3/G00/T01`（活动，已开工）：批 1，D1；剩余预算 M，≤3 批，用 0。
 3. `koine/0.3/A01/T00`（活动，已开工）：批 1，D1–D3；剩余预算 M，≤3 个 `atlas/` 的 PR，用 0。
 4. `koine/0.3/A05/T00`（活动，已开工）：批 1，D1、D2；剩余预算 L，≤5 个 `atlas/` 的 PR，用 0。
 
@@ -140,6 +140,7 @@
 | OD-D219 | 2026-12-04 | `koine/0.3/G00/T05` 批 2 复核意见 4 之后以问题工具问一题，选推荐项“照规则让出，开工记录先合并”：本任务关闭合并后，排在前面的条目依赖满足，`koine/0.3/C00/T05` 照规则让出活动位，它的开工记录与清单先合并，已开工的记 BLOCKED、解除条件“回到活动位”，不加并行（另两项为“把 koine 的活动位数调到 6”“计划变更把 C00/T05 提到 G00/T01 之前”） | [`koine/0.3/G00/T05` 关闭记录](../history/koine/2026-12-04-g00-t05-close.md) 的“审查” |
 | OD-D220 | 2026-12-04 | 开工前问代理数（ADR-0076 决策 30）：`koine/0.3/A01/T00` 写作 1 + 复核 1（推荐项；另两项为“写作 2 + 复核 1”“先不开工”） | [`koine/0.3/A01/T00` 开工记录](../history/koine/2026-12-04-a01-t00-start.md#负责人的决定) |
 | OD-D221 | 2026-12-04 | `koine/0.3/G00/T05` 批 2 第三次核对之后以问题工具问两题，都选推荐项：批准 ADR-0080，全部照写作者的定，含核对报告列出的 24 条设计定与协调会话定的低级改法，由接手的写作者变基到 koine@`40990c91` 并改正、核对 1 名通过后开 PR（另两项为“批准，但几条要改”“先不批，逐条问我”）；批准写入 `ledger` 规则集（目标 `refs/heads/ledger`；禁止删除与非快进、限制创建与更新；绕过只有部署密钥，始终；`enforcement` 为 `active`；main 的规则集 27544034 不动），改正轮核对通过之后、开 PR 之前写入并回读，回读的 SHA-256 与要点写进关闭记录（另两项为“批准，现在就写”“不写，改为批次记录”） | [ADR-0080](../../docs/decisions/0080-koine-ledger-rules.md) 依据 9；[`koine/0.3/G00/T05` 关闭记录](../history/koine/2026-12-04-g00-t05-close.md) 的“负责人的决定”与 D5 |
+| OD-D222 | 2026-12-04 | `koine/0.3/G00/T01` 开工前问代理数（ADR-0076 决策 30），选推荐项“写作 1 + 复核 1”：写作者写开工记录（D1 盘点推断清单记录一侧各项），复核 1 名，改正时加核对 1 名（另两项为“写作 2 + 复核 1”“先不开工”） | [`koine/0.3/G00/T01` 开工记录](../history/koine/2026-12-04-g00-t01-start.md#负责人的决定) |
 | OD-D223 | 2026-12-04 | `koine/0.3/C00/T05` 开工记录第 4 轮，写作者指出 koine-01 下 5 次提问工具作答的原文在 `owner-questions*.json` 中（按任务行的文件名判据不在 D1），续作文件另有记载，照 OD-D217 字面两头都不转之后，以问题工具问一题，选推荐项“从续作文件的记载转，并逐份查 27 份”：不改计划，这几次作答照续作文件的记载计入，`note` 写 JSON 原文的路径与 SHA-256；逐份看四个目录的 `owner-questions*.json`，有所选而 D1 中哪里都没转的同样从记载转，连记载也没有的登一条发现（另两项为“把含所选的 owner-questions*.json 纳入 D1”“不转，登记发现”） | [`koine/0.3/C00/T05` 开工记录](../history/koine/2026-12-04-c00-t05-start.md#负责人的决定) |
 | OD-D224 | 2026-12-04 | `koine/0.3/C00/T05` 开工记录第 5 轮，写作者指出任务行 D5 写“关闭时照 D1 的清单重算各原文件的 SHA-256，全部相同”，而有的原文开工后还在追加（kyto 主文件第 145 批）或整段改写（kosmo 续作文件）之后，以问题工具问一题，选推荐项“计划变更：D5 改读开工快照”：D5 改为复算各原文开工快照的 SHA-256，全部与清单相同；只往后追加的原文另核现文件开头与快照逐字节相同；仍在改写的续作文件只复算快照；计划变更记录随开工 PR 提交，本题回答即批准（另两项为“不改计划，把快照读法写进开工记录”“照字面，不符就停”） | [计划变更记录](../history/koine/2026-12-04-c00-t05-d5-plan-change.md)、[`koine/0.3/C00/T05` 开工记录](../history/koine/2026-12-04-c00-t05-start.md#负责人的决定) |
 | OD-D225 | 2026-12-04 | `koine/0.3/A01/T00` 开工复核之后以问题工具问一题，选推荐项：DD-194 并入本任务、走计划变更，D1 加一句“三处路径核对对已合并的记录按加入它的提交判断”，规则页三行与开工记录一条写明这一读法、三个再导出模块删去，判据条数、分母与预算都不变（另两项为“照现行读法移植，留占位”“照写作者现稿”） | [计划变更记录](../history/koine/2026-12-04-a01-t00-plan-change.md)、[`koine/0.3/A01/T00` 开工记录](../history/koine/2026-12-04-a01-t00-start.md#负责人的决定) |
@@ -165,6 +166,7 @@
 | DD-199 | 2026-12-04 | OPEN | `koine/0.3/C00/T05` [开工](../history/koine/2026-12-04-c00-t05-start.md#不含)（核对第 3 轮 V3-4） | （中）有几次负责人的决定不在任何项目的决定两表里，导入器照两表读会漏：kosmo 的 OD-U01、U02、U04、U05 写在 kosmo 0.1 状态页“待负责人决定”一节的导言里（`koine@5e596427:progress/projects/kosmo-0.1.md:87`），“推荐默认”“规则推出”各条的照写接受只记在 kosmo 立项记录 `progress/history/kosmo/2026-11-08-founding.md` 里；kyto（含已并入的 kyma）立项时的回答也只在立项记录 `progress/history/kyma/2026-11-08-founding.md` 里（`koine@5e596427:progress/projects/kyto-0.1.md:57`），设计稿 `hardware-line-2026-11-08/` 只是转述；C00/T05 照任务行只转项目组工件目录中的回答原文，不转这些 | `koine/0.3/C01/T00` 写明这些导言中的决定与照写接受怎样导入（读导言与立项记录，或在导入前补进决定两表），kosmo 的切换任务照此核对 | `koine/0.3/C01/T00` |
 | DD-200 | 2026-12-04 | OPEN | `koine/0.3/A00/T01` 批 1（改正轮核对中 1） | （中）抽取器读 ADR“基线：”的 `BASELINE_RE`（`koine@913bf36c:atlas/extractor/sources/adrs.ts:924`）只认写在反引号中的提交号（koine@`abc1234`），不认 `仓库键@提交`（`koine@abc1234`），也不认整段写在行内代码中的写法；门对 `main@` 建议的改法（`koine@913bf36c:atlas/extractor/gate.ts:99`）写出的正是不带反引号的形式，照它改写的基线站点不再读出，也没有诊断 | 读新结构时照规格读基线：认 `仓库键@提交`，提交号可在反引号中，整段也可在行内代码中，样例写成在修复前失败的用例；由 `koine/0.3/A02/T00`（读新结构）开工时纳入或拒绝，不交预留行 `koine/0.3/A04/T00`；在此之前 ADR 与计划变更记录的模板把提交号写在反引号中（`koine/0.3/A00/T01` 批 1） | `koine/0.3/A02/T00` |
 | DD-201 | 2026-12-04 | OPEN | `koine/0.3/C00/T05` [开工](../history/koine/2026-12-04-c00-t05-start.md#不含)（核对第 4、5 轮） | （中）项目组工件目录中有这类原文：负责人的作答原文不在 C00/T05 的 D1（不在 koine 的四个目录内，不按 D1 的判据列），续作文件与交接说明中也没有记载，照 OD-D217、OD-D223 都不转，导入器只读转出的回答文件，会漏掉；现有两份：`casxi-atlas-2026-11-11/decisions.md`（SHA-256 `59081751a4ff5c066730f4f738c6b348dcdc5071abe711784fcc29f7dc98e052`，2026-11-11–12 负责人对 casxi-atlas 与文档元数据的要求与提问作答，5 批 18 题）；`antigravity-control/NOTES.md`（SHA-256 `fad3177e31445afe43a81c393e1c7a81f1af85438d295738f6382330e301afba`）第 3 行“做一次实测 (Recommended)”（1 题；同文件第 24 行的另一题有记载，已转） | `koine/0.3/C01/T00` 导入时定怎样处理（作为 koine 的回答原文另转，或写明不导入及理由） | `koine/0.3/C01/T00` |
+| DD-202 | 2026-12-04 | OPEN | `koine/0.3/G00/T01` [开工](../history/koine/2026-12-04-g00-t01-start.md#冻结判据)（复核 1 意见 4） | （中）任务行 D5 中“同时提醒 kyto 线 0.1 的 DD-100 尚未另登”一句的前提已过时：koine#845 合入时 DD-100 已 TRANSFERRED（kyto 另登 MD-37，koine#846），提醒没有对象；判据的其余部分不受影响 | 本任务不发这一提醒，征询稿写一句 DD-100 已 TRANSFERRED（MD-37）；由本任务的关闭记录记 RESOLVED（`resolves`）；在此之前有计划变更改到这一行的，随之删去这一句；不是文档结构变化引起的，不归预留行 | `koine/0.3/G00/T01` |
 | DD-203 | 2026-12-04 | OPEN | `koine/0.3/A05/T00` [开工](../history/koine/2026-12-04-a05-t00-start.md)（复核 1 意见 6） | （中）台账代理的 socket 由写入工具连接；写入工具连接之前不核对 socket 及其目录的属主，路径配错或目录权限被改时，会把事件草稿交给不是台账代理的进程 | 写入工具连接之前以 `lstat` 核对 socket 的属主是台账代理的用户、所在目录负责人的 uid 写不了，不符即拒并报因，样例写成用例；或在连接之后以同一模块取 `LOCAL_PEERCRED`，核对对端 uid 是台账代理的用户（无竞态），由 `koine/0.3/A03/T01` 开工时取舍；由写台账操作命令的 `koine/0.3/A03/T01` 实施 | `koine/0.3/A03/T01` |
 | DD-204 | 2026-12-04 | OPEN | `koine/0.3/A05/T00` [开工](../history/koine/2026-12-04-a05-t00-start.md)（复核 1 意见 8） | （中）OD-D232 第 2 题定建导出密钥之前在 main 的规则集（27544034）加“须经 PR”，ADR-0076 决策 8 的“main 的规则集不变”一句不再成立，ADR 中没有注记；写入的做法也未写定 | 本任务批 4 的部署事项清单写明：PUT 会替换整个 `rules`，连原三条（`deletion`、`non_fast_forward`、`required_status_checks`：strict，`check` 与 `extractor`，integration_id 15368）与新加的 `pull_request`（`required_approving_review_count` 为 0，准许 merge 方式）一起交，`bypass_actors` 仍为空，回读逐条核对四条；残余是导出密钥仍能推已开 PR 的 head 分支与建标签，合并时钉住 head（`--match-head-commit`），定时复核列出非预期的分支时也列标签（由 `koine/0.3/A05/T01` 开工时纳入或拒绝）；main 最近 400 个第一父提交都是 PR 的合并，加这一条不影响现行流程。写入设置时经负责人批准，给 ADR-0076 加“后续变更”注记或另写 ADR | `koine/0.3/A05/T00`、`koine/0.3/A05/T01` |
 

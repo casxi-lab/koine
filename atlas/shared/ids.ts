@@ -13,7 +13,6 @@ const STAGED = `(?:krepi|kalyx|kosmo|kyto|koine|kyma)/\\d+\\.\\d+/[A-Z]\\d{2}(?:
 const SYSTEM = `system/[MV]\\d{2}(?:/T\\d{2})?`;
 const CAS = `cas/(?:\\d+\\.\\d+/)?[MFPV]\\d{2}(?:/T\\d{2})?`;
 const WORK = `(?:${STAGED}|${SYSTEM}|${CAS})`;
-const REPOS = 'casxi-build|casxi-cas|casxi-system|casxi-atlas|koine|krepi|kalyx|kosmo|kyto|kyma|kamp|krino|kyklo|ktema|build|system';
 
 export interface WorkId {
   id: string;
@@ -93,8 +92,6 @@ export interface Ref {
 const RE_RANGE = new RegExp(`${NB}(${WORK})\`?–\`?((?:${WORK})|[A-Z]\\d{2}|T\\d{2})${NA}`, 'g');
 const RE_WORK = new RegExp(`${NB}${WORK}${NA}`, 'g');
 const RE_ADR = new RegExp(`${NB}ADR-(\\d{4})${NA}`, 'g');
-const RE_FINDING = new RegExp(`${NB}(?:KD|CD|UD|MD|DD)-\\d{2,3}${NA}`, 'g');
-const RE_OD = new RegExp(`${NB}OD-[KCUMD]?\\d{2,3}${NA}`, 'g');
 const RE_CAP = new RegExp(`${NB}CAP-\\d{2}${NA}`, 'g');
 const RE_IF = new RegExp(`${NB}IF-\\d{2}${NA}`, 'g');
 const RE_STAGE = new RegExp(`${NB}R0[0-6]${NA}`, 'g');
@@ -102,20 +99,68 @@ const RE_STAGE = new RegExp(`${NB}R0[0-6]${NA}`, 'g');
 // list names by their last segment ("FDT-R01–R10", "`TRM-R01`–`R05`", "CTX-R01、R02、R03",
 // "FLD-R01 至 R04 与 R12", "POWER-R05/R06"): no member is a roadmap stage.
 const RE_REQUIREMENT = new RegExp(`${NB}[A-Z][0-9A-Z]*-R\\d{2,3}${NA}(?:\`?(?:–|、|/|\\s*(?:至|与)\\s*)\`?R\\d{2,3}${NA})*`, 'g');
-// "krepi PR #34", "krepi #34", "krepi#34", "casxi-build #319"; and bare "PR #314" / "#314" (casxi-build).
-export const RE_PR_REPO = new RegExp(`${NB}(${REPOS})(?: PR)? ?#(\\d+)${NA}`, 'g');
 const RE_PR_BARE = new RegExp(`(?<![0-9A-Za-z_/#-])(?:PR )?#(\\d{1,4})${NA}`, 'g');
-// "krepi@`dc973a0`", "krepi@dc973a0", "main@`c7bdb98`" (repository from context).
-const RE_COMMIT = new RegExp(`${NB}(${REPOS}|main)@\`?([0-9a-f]{7,40})\`?${NA}`, 'g');
-// The repository written before `main@` ("krepi main@…", "`casxi-lab/kyto` 的 main@…", "kalyx
-// origin/main@…"): a name (an owner prefix such as `casxi-lab/` before it is allowed), then only
-// whitespace, backticks, "的" and "origin/" up to `main@`.
-export const RE_MAIN_REPO = new RegExp(`${NB}(${REPOS})(?:\\s|\`|的|origin/)+$`);
 
 // koine is casxi-build transferred and renamed (casxi-build ADR-0054): one repository, one PR and commit
 // sequence, so its references keep the casxi-build ids that 3,900 earlier references already use.
+// `build` and `system` are the old short names of casxi-build and casxi-system in the text.
 const REPO_ALIAS: Record<string, string> = { build: 'casxi-build', system: 'casxi-system', koine: 'casxi-build' };
 export const normRepo = (r: string) => REPO_ALIAS[r] ?? r;
+
+/**
+ * The keys the grammar takes from the table spec (koine's docs/governance/metadata.md: the
+ * repository key table and the project key table). The extractor reads them at the commit it reads
+ * and writes them into the bundle (`Core.ids`); the site and the commands that read a bundle
+ * configure the grammar from there (`configureIds`). Before that no repository key, finding prefix
+ * or decision letter is known, and no such reference is found.
+ */
+export interface IdKeys {
+  /** Repository keys (the repository key table's first column). */
+  repos: string[];
+  /** Finding number prefixes (KD, …: the project key table's 发现编号的前缀). */
+  findings: string[];
+  /** Decision number letters (K, …: its 决定编号的字母). */
+  decisions: string[];
+}
+
+const NONE = '(?!)';
+const alt = (xs: readonly string[]) => (xs.length > 0 ? [...xs].sort((a, b) => b.length - a.length || a.localeCompare(b)).map(x => x.replace(/[.*+?^${}()|[\]\\-]/g, '\\$&')).join('|') : NONE);
+
+let keys: IdKeys = { repos: [], findings: [], decisions: [] };
+let RE_FINDING = /(?!)/g;
+let RE_OD = /(?!)/g;
+let FINDING_KIND = /(?!)/;
+// "krepi PR #34", "krepi #34", "krepi#34", "casxi-build #319"; and bare "PR #314" / "#314" (casxi-build).
+// Exported (with RE_MAIN_REPO) for the gate (extractor/gate.ts): ES module bindings are live, so an
+// importer reads the pattern configureIds last set.
+export let RE_PR_REPO = /(?!)/g;
+// "krepi@`dc973a0`", "krepi@dc973a0", "main@`c7bdb98`" (repository from context).
+let RE_COMMIT = /(?!)/g;
+// The repository written before `main@` ("krepi main@…", "`casxi-lab/kyto` 的 main@…", "kalyx
+// origin/main@…"): a name (an owner prefix such as `casxi-lab/` before it is allowed), then only
+// whitespace, backticks, "的" and "origin/" up to `main@`.
+export let RE_MAIN_REPO = /(?!)/;
+
+/**
+ * Set the keys (the repository keys with the old short names of REPO_ALIAS, the finding prefixes and
+ * the decision letters). A decision number may also have no letter: the frozen System's and krepi's
+ * numbers before its migration (the extractor's table of old writings, extractor/lib/legacy.ts).
+ */
+export function configureIds(k: IdKeys): void {
+  keys = { repos: [...k.repos], findings: [...k.findings], decisions: [...k.decisions] };
+  const repos = alt([...new Set([...keys.repos, ...Object.keys(REPO_ALIAS)])]);
+  RE_FINDING = new RegExp(`${NB}(?:${alt(keys.findings)})-\\d{2,3}${NA}`, 'g');
+  RE_OD = new RegExp(`${NB}OD-(?:${alt(keys.decisions)})?\\d{2,3}${NA}`, 'g');
+  FINDING_KIND = new RegExp(`^(?:${alt(keys.findings)})-\\d+$`);
+  RE_PR_REPO = new RegExp(`${NB}(${repos})(?: PR)? ?#(\\d+)${NA}`, 'g');
+  RE_COMMIT = new RegExp(`${NB}(${repos}|main)@\`?([0-9a-f]{7,40})\`?${NA}`, 'g');
+  RE_MAIN_REPO = new RegExp(`${NB}(${repos})(?:\\s|\`|的|origin/)+$`);
+}
+
+/** The keys in use (a copy). */
+export function idKeys(): IdKeys {
+  return { repos: [...keys.repos], findings: [...keys.findings], decisions: [...keys.decisions] };
+}
 
 function overlaps(taken: [number, number][], s: number, e: number) {
   return taken.some(([a, b]) => s < b && e > a);
@@ -191,7 +236,7 @@ export function scanRefs(text: string, opts: { prRepo?: string; mainRepo?: strin
 export function kindOfId(id: string): string {
   if (/^ADR-\d{4}#/.test(id)) return 'decision';
   if (/^ADR-\d{4}$/.test(id)) return 'adr';
-  if (/^(KD|CD|UD|MD|DD)-\d+$/.test(id)) return 'finding';
+  if (FINDING_KIND.test(id)) return 'finding';
   if (/^OD-/.test(id)) return 'owner-decision';
   if (/^CAP-/.test(id)) return 'capability';
   if (/^IF-/.test(id)) return 'interface';

@@ -15,7 +15,9 @@ import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import { checkoutTop, ciExtract, CLONED, cloneArgs, diagnosticLine, githubCloneUrl, parseCiArgs, registerAt, UsageError } from '../../ci/main.ts';
-import { keyText, parseRegister, REGISTER } from '../../ci/warnings.ts';
+import { keyText, parseRegister, REGISTER, REGISTER_TYPE } from '../../ci/warnings.ts';
+import { tableSpec } from '../../extractor/lib/spec.ts';
+import { SPEC_PAGE_TEXT } from '../lib/spec-setup.ts';
 import type { Core, Diagnostic, Entity } from '../../shared/model.ts';
 import { commitFiles, git, GIT_ENV, initRepo, tempDir } from '../lib/temp-repo.ts';
 
@@ -38,7 +40,9 @@ const literal = (text: string) => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 const fixture = (name: string) => readFileSync(new URL(`../fixtures/ci/${name}`, import.meta.url), 'utf8');
 /** The work directory of the CI job, as in the samples' messages. */
 const RUNNER = '/home/runner/work/_temp/atlas-ci';
-const sampleRows = parseRegister(fixture(REGISTER)).rows;
+/** The register's columns, as the table spec gives them (T41). */
+const COLUMNS = tableSpec()!.names(REGISTER_TYPE);
+const sampleRows = parseRegister(fixture(REGISTER), COLUMNS).rows;
 
 /**
  * An extractor that writes a bundle of the samples `diagnostics` and `findings` (file names in
@@ -61,7 +65,8 @@ beforeAll(() => {
   // Keep the invented repositories' parses out of the shared parse cache.
   process.env.ATLAS_CACHE = 'off';
   initRepo(koine, 'https://github.com/casxi-lab/koine.git');
-  A = commitFiles(koine, { 'README.md': '# koine\n' }, 'first');
+  // The page of the table spec: the register's header and the tables the extractor reads.
+  A = commitFiles(koine, { 'README.md': '# koine\n', 'docs/governance/metadata.md': SPEC_PAGE_TEXT }, 'first');
   C = commitFiles(koine, { [REGISTER]: fixture(REGISTER), 'progress/projects/koine-0.2.md': fixture('koine-0.2-findings.md') }, 'a register and a findings register');
   D = commitFiles(koine, { [REGISTER]: fixture('register-invented.tsv') }, 'the warnings of the invented koine');
   B = commitFiles(koine, { 'docs/decisions/0001-sample.md': '# Not an ADR title\n' }, 'an ADR the extractor cannot read');
@@ -255,8 +260,9 @@ describe('npm run ci-extract', () => {
     const repos = join(work, 'repos');
     expect(readFileSync(calls, 'utf8').trim().split('\n')).toEqual([
       ...CLONED.map(key => `GIT_TERMINAL_PROMPT=0 -c credential.helper= clone --quiet --no-checkout https://github.com/casxi-lab/${key}.git ${join(repos, key)}`),
-      // Then the register at the revision.
+      // Then the register at the revision, and the table spec there (its header, T41).
       `GIT_TERMINAL_PROMPT=1 show --no-textconv ${C}:${REGISTER}`,
+      `GIT_TERMINAL_PROMPT=1 show --no-textconv ${C}:docs/governance/metadata.md`,
     ]);
     for (const key of CLONED) {
       expect(run.log, key).toContainEqual(expect.stringMatching(new RegExp(`^ci-extract: cloned ${key} from ${literal(githubCloneUrl(key))} `)));
@@ -277,7 +283,7 @@ describe('npm run ci-extract', () => {
 
     const warnings = bundleWarnings(work);
     expect(warnings.filter(d => d.code === 'repo-missing').map(d => d.message)).toEqual(PRIVATE.map(key => `repository ${key} not found at ${join(work, 'repos', key)}`));
-    const rows = parseRegister(fixture('register-invented.tsv')).rows;
+    const rows = parseRegister(fixture('register-invented.tsv'), COLUMNS).rows;
     const at = run.log.indexOf(`ci-extract: warning diagnostics: ${rows.length}`);
     expect(at).toBeGreaterThan(0);
     expect(run.log.slice(at + 1)).toEqual([
@@ -298,7 +304,7 @@ describe('npm run ci-extract', () => {
     const work = newWork();
     const run = await captured(() => ciExtract(['--rev', C, '--work', work], viaGithub(), { checkout: koine }));
     expect(run.result).toBe(1);
-    const own = parseRegister(fixture('register-invented.tsv')).rows.filter(r => r.code !== 'repo-missing');
+    const own = parseRegister(fixture('register-invented.tsv'), COLUMNS).rows.filter(r => r.code !== 'repo-missing');
     const at = run.log.indexOf('ci-extract: the extractor exited 0');
     expect(run.log.slice(at + 1)).toEqual([
       `ci-extract: extractor-warnings.tsv at ${C}: 6 row(s); warning diagnostics: 12`,

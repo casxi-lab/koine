@@ -10,6 +10,7 @@ import { readFileSync } from 'node:fs';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { Snapshot, sourceRef, type ExtractCtx } from '../../extractor/lib/context.ts';
 import { GitRepo } from '../../extractor/lib/git.ts';
+import { tableSpec, withTableSpec } from '../../extractor/lib/spec.ts';
 import { isRepo, repoDir } from '../../extractor/lib/repos.ts';
 import {
   extractStatus, odTitle, pageMeta, parseProgressReadme, parseStatusPage, resolveLink, targetId,
@@ -19,7 +20,8 @@ import { withSlowClock } from '../lib/clock.ts';
 
 const SHA = 'c7bdb985e364e31b0faf4fe334e566c271d4307e';
 const fixture = (name: string) => readFileSync(new URL(`../fixtures/status/${name}`, import.meta.url), 'utf8');
-const page = (name: string, path: string): StatusPage => parseStatusPage(fixture(name), sourceRef('casxi-build', SHA, path));
+// The fixtures are versions of pages at earlier commits: read with the old headers too (lib/legacy.ts).
+const page = (name: string, path: string): StatusPage => parseStatusPage(fixture(name), sourceRef('casxi-build', SHA, path), { legacy: true });
 const notInfo = (p: { diagnostics: { level: string }[] }) => p.diagnostics.filter(d => d.level !== 'info');
 const od = (p: StatusPage, id: string) => p.ownerDecisions.find(o => o.id === id) as OwnerDecisionX;
 const finding = (p: StatusPage, id: string) => p.findings.find(f => f.id === id) as FindingX;
@@ -376,7 +378,7 @@ describe('historical and future formats', () => {
       '暂无。kyma 并入 kyto 的 ADR 草案登记在 [kyto 0.1 状态](../projects/kyto-0.1.md#待负责人决定) 的 OD-M01。',
       '',
     ].join('\n');
-    const p = parseStatusPage(text, sourceRef('casxi-build', SHA, 'progress/archive/kyma-0.1.md'));
+    const p = parseStatusPage(text, sourceRef('casxi-build', SHA, 'progress/archive/kyma-0.1.md'), { legacy: true });
     expect(p.ownerDecisions).toEqual([]);
     expect(p.diagnostics).toEqual([]);
   });
@@ -408,7 +410,7 @@ describe('historical and future formats', () => {
   });
 
   it('takes project and stage from the options over the path', () => {
-    const p = parseStatusPage(fixture('kyto-0.1.md'), sourceRef('casxi-build', SHA, 'snapshot.md'), { project: 'kyto', stage: '0.1', registers: false });
+    const p = parseStatusPage(fixture('kyto-0.1.md'), sourceRef('casxi-build', SHA, 'snapshot.md'), { project: 'kyto', stage: '0.1', registers: false, legacy: true });
     expect(p.page.version).toBe('kyto@0.1');
     expect(p.status.size).toBe(18);
     expect(p.findings).toEqual([]);
@@ -449,7 +451,7 @@ describe('progress/README.md', () => {
   });
 
   it('reads the first README version (M00–M06, 实际记录, free-text results)', () => {
-    const r = parseProgressReadme(fixture('progress-README-0164816.md'), sourceRef('casxi-build', SHA, 'progress/README.md'));
+    const r = parseProgressReadme(fixture('progress-README-0164816.md'), sourceRef('casxi-build', SHA, 'progress/README.md'), true);
     expect(r.projects).toEqual([]);
     expect(r.diagnostics.map(d => d.code)).toEqual(['readme-no-project-table']);
     expect(r.stages.map(s => [s.key, s.legacyKey, s.work, s.result])).toEqual([
@@ -479,8 +481,9 @@ describe.skipIf(!isRepo(BUILD_DIR))('extractStatus on casxi-build at c7bdb98', (
       build, buildHead: SHA, repos: { 'casxi-build': build }, infos: [], snap,
       src: (path, line, endLine, anchor) => snap.src(path, line, endLine, anchor),
     };
-    // No limit on the time: it depends on the machine's load (lib/clock.ts).
-    r = await withSlowClock(() => extractStatus(ctx));
+    // No limit on the time: it depends on the machine's load (lib/clock.ts). c7bdb98 predates the
+    // table spec: its pages are history, read with the old headers too (lib/spec.ts).
+    r = await withSlowClock(() => withTableSpec(tableSpec(), () => extractStatus(ctx), true));
   });
   afterAll(() => build.close());
 

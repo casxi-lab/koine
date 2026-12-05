@@ -8,7 +8,8 @@ finding, owner decision, record, document and PR.
 
 - Design: [docs/design.md](docs/design.md)
 - Data contract: [shared/model.ts](shared/model.ts)
-- Metadata rules (front matter keys, register columns): koine's
+- Metadata rules (front matter keys, register columns) and the table spec (the headers of every
+  table the extractor reads, the value types' enumerations, the repository and project keys): koine's
   [docs/governance/metadata.md](../docs/governance/metadata.md), read at the commit the extractor reads
 - Document categories and lifecycles: koine's
   [docs/governance/documents.md](../docs/governance/documents.md), read at the commit the extractor reads
@@ -147,6 +148,53 @@ npm run sync -- --worktree /path/to/koine-worktree --out /path/to/scratch/data
 - Exit status: 0 on success; 1 when koine cannot be read or an error diagnostic remains; 2 on a
   usage error (an unknown option or repository, a repository given twice, `--worktree` with
   `--ref casxi-build=…`).
+- The table spec, read from koine at the commit read, never kept here (`extractor/lib/spec.ts`):
+  the `## 表类型` section of `docs/governance/metadata.md` (the summary table, each type's column
+  table `| 列 | 值类型 | 必填 | 说明 |` and the variants its lead writes as backticked `a|b|c` strings
+  after its word 变体 (a header written before it is the column list's);
+  a column name may give another name in `（或“X”）` or `（<project> 为“X”）`), the enumerations of
+  its value types (工作状态, 验证结果, 发现状态, 样件状态) and the repository and project key
+  tables of `## 引用的写法` (the columns of T27, split at its row keys). Every reader finds its
+  tables by the spec: a table is of a type when its header, cell by cell, is the type's column
+  list or one of its variants; columns are taken by their position in the column list, so a
+  header renamed in the page alone is read under its new name. Work states, verification results,
+  finding states and sample states are the spec's (`extractor/lib/vocab.ts`; CANCELLED, the state
+  of a cancelled task, and the AWAITING-OWNER spellings of older registers are the extractor's
+  own); finding prefixes and decision letters are the project key table's (ED and DS too), and
+  the numbers of a frozen or archived project (`Project.state`), with decision numbers without a
+  letter, are archived namespaces: their register rows are not entities. The spec of a run is the
+  one at the head read (`--ref`, `--worktree`): `buildBundle` runs the extractors with it, and the
+  bundle carries its keys (`Core.ids`), from which the site, `slice` and `query` configure the
+  identifier grammar (`shared/ids.ts` `configureIds`; before that no repository key, finding
+  prefix or decision letter is known). A head whose page has no `## 表类型` section (a commit before
+  ADR-0078, as `--ref` or `replay` read them) is history: it is read with the spec of the
+  repository's main head (`origin/main`, else `main`) and every page with the old headers below,
+  and, when the head has no `metadata.md` at all, with the main head's metadata rules; the one info
+  `spec-missing` says so. Without a spec there either, no table of a type is read (the same info).
+  Diagnostics: a type the
+  extractor reads that the page lacks or cannot be read, or a key table that is not there, is one
+  `spec-type-unread` (warning), and that type's tables are not read; a project key that the
+  model's `ProjectId` lacks (ktema) is the info `spec-key-untyped`, and nothing is read as its.
+  The old headers of history, frozen and archived material, closed stages and earlier versions of
+  the target scopes are listed in `extractor/lib/legacy.ts` (the table of old writings: each
+  entry's type and the pages it is read on) and read only on pages that are not current (and on
+  every page of a head read as history): the archived status pages, a project's status pages other than the one the overview's row links
+  first, the versions the timeline replays and the historical register rows, and the frozen stage
+  plans; the parsers take a `legacy` option for a version given to them (`StatusPageOptions`,
+  `PlansOptions`, `parseProgressReadme`). The timeline's page cache is keyed by the spec's
+  fingerprint and the old writings' digest too. A change of the spec that renames or replaces a
+  header history still writes the old way adds the old header to `extractor/lib/legacy.ts` in the
+  same change: a commit before the spec (as `--ref` and `npm run replay` read them) is read with the
+  spec of the main head at the time of the run, and history only through that table. The stage
+  plans of closed stages are read by the spec only (the old writings serve the frozen plans of
+  `plans/archive/`): a spec change that renames a column of T01–T07 while a closed stage's plan keeps
+  the old header leaves that table unread; for T01–T04 the plan reports `plan-no-milestone-table`,
+  `plan-no-task-table`, `plan-no-checkpoint-table` or `plan-no-queue`, and the rows of T05–T07 are
+  not read, with no diagnostic. Status registers that are not read are reported
+  too: on a status page, a table under `## 发现登记`, `## 待负责人决定` (its `### 已决定` included),
+  `## 版本检查点` or `## 样件登记` (the sections the summary table names for T14, T12, T11 and T15)
+  whose header is not that section's type (T13 too under `## 待负责人决定`) is `table-header-drift`
+  (warning) and not read; a page that is not current accepts the old headers there as well.
 - Rules read from koine at the commit read, never kept here: the front matter kinds and keys of
   history records and ADRs, the ADR relation types, the fields of the research, architecture,
   governance and product documents and the target-research groups are the tables of koine's
@@ -329,7 +377,7 @@ job `extractor` fails on any of them:
 | --- | --- | --- |
 | `gate-bare-pr` | a `#<number>` that no repository key precedes (`#12`, `PR #12`, `kalyx PR #59`), or a PR reference that `RE_PR_REPO` (`shared/ids.ts`) reads in a repository and that is not written `<key>#<number>` (`kalyx PR#59`, `build#12`, the `build#145` of `homelab-build#145`) | the line on the new side |
 | `gate-bare-main` | `main@<commit>` (7 to 40 lowercase hexadecimal digits, maybe in backticks), whatever repository name is written before it (`koine main@…` and `origin/main@…` too) | the line on the new side |
-| `gate-keys-missing` | a PR reference `RE_PR_REPO` reads, when `metadata.md` gives no repository keys at the commit (the 仓库键 sentence that `extractor/lib/metadata.ts` reads), so it cannot be judged | the line on the new side |
+| `gate-keys-missing` | a PR reference `RE_PR_REPO` reads, when `metadata.md` gives no repository keys at the commit (the first column of its repository key table, which `extractor/lib/metadata.ts` reads by the table spec), so it cannot be judged | the line on the new side |
 | `gate-base-missing` | the lines cannot be read: the first parent of the commit read is not in the repository (a shallow clone), or a working tree's HEAD contains no commit of origin/main's first-parent chain (no K) | none |
 
 - Messages: the reference as written and what to write instead, `"kalyx PR #59" is not written
@@ -412,8 +460,9 @@ npm run -s ci-extract -- --rev "$(git rev-parse HEAD)" --work /path/to/scratch/c
   pins as written.
 - Warning register: `extractor-warnings.tsv` at the top level of koine, read at `<rev>` with
   `git show <rev>:extractor-warnings.tsv` (never from the working tree, so commit a change to it
-  before a local run). It is a TSV file: UTF-8, tab-separated, the header line `code`, `source`,
-  `message`, `finding`, `date`, no comment or blank lines, `-` for an empty value; one row per
+  before a local run). It is a TSV file: UTF-8, tab-separated, the header line of the five columns
+  the table spec gives it (T41 of `docs/governance/metadata.md`, read at `<rev>` too: `code`,
+  `source`, `message`, `finding`, `date`), no comment or blank lines, `-` for an empty value; one row per
   warning, so a warning that occurs twice has two rows. The first three columns identify a
   warning (`ci/warnings.ts`):
   - `code`: the diagnostic code;
@@ -432,7 +481,7 @@ npm run -s ci-extract -- --rev "$(git rev-parse HEAD)" --work /path/to/scratch/c
   diagnostics are not compared. It fails on a warning that no row pairs with (unregistered,
   including the `repo-missing` of a public repository whose clone failed), on a row that no
   warning pairs with (stale) and on a row whose finding is not defined. The register cannot be
-  read when it is not at `<rev>`, its first line is not that header, a row does not have five
+  read when it is not at `<rev>`, the spec there gives no such header, its first line is not that header, a row does not have five
   fields, or a `date` is not a calendar day; the problems are listed and nothing is compared.
   Nothing is compared either when the extractor exits with a status other than 0.
 - Output: one line per step (`ci-extract: …`, with each clone's time), the extractor's own output,
@@ -910,7 +959,7 @@ npm run -s candidates -- four-kinds --json --data /path/to/scratch/data
   - `baseline` (research whose lead names commits): the lead's snapshot commits, in the order first
     written, each once: `@` and 7–40 hexadecimal digits, in backticks or not, not followed by `:`
     (that is a quotation `repo@commit:path`, left out). An item is `<key>@<commit>` when the
-    repository key nearest before the commit on its line (the keys of the 仓库键 sentence of
+    repository key nearest before the commit on its line (the keys of the repository key table of
     koine's `docs/governance/metadata.md`) and the local checkouts agree: the commit is in exactly
     one checkout, and that is the checkout of the key (`koine` and `casxi-build` are the koine
     checkout); otherwise the item is `?@<commit>` and the basis says why.
@@ -996,8 +1045,11 @@ tree, with the types in [shared/parse.ts](shared/parse.ts) (`ParsedWorkspace`, v
 
 - every file: `path`, `blob` (git's blob id of the content read), `bytes`, `tracked` (in the index)
   and `kind`;
-- a `.md` file (`markdown`): `frontMatter` (the mapping, or the error and its line, and the YAML
-  features the metadata rules forbid), `headings` (depth, plain text, raw text, lines, anchor,
+- a `.md` file (`markdown`): `frontMatter` (the mapping, or the error and its line, the YAML
+  features the metadata rules forbid, and `dates`: the top-level keys whose value is a date written
+  without quotes, a plain `YYYY-MM-DD` that is a calendar day, which YAML 1.1 reads as a date and
+  1.2 as a string; a quoted one is a string under both, see koine's
+  `docs/governance/metadata.md#块的写法`), `headings` (depth, plain text, raw text, lines, anchor,
   setext or not; headings in block quotes and list items included), `sections` (from the headings
   of the top level), `tables` (header and rows, each cell as written and as plain text, lines,
   enclosing section), `links` (inline, autolinks and resolved references: target, text, raw text,
