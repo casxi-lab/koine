@@ -6,9 +6,10 @@
 //   declared for the project, while the session wrote from outside any worktree), the numbers taken
 //   from the leases and not yet used, and the refusals the session has not yet been told about.
 // Files are replaced whole through a temporary file, fsync'd, then renamed, so a crash leaves the old
-// or the new content; the mirror is a JSONL file appended to and fsync'd, a torn last line dropped.
+// or the new content; the mirror is a JSONL file appended to and fsync'd; at load a torn last line
+// is cut off, and any other bad line stops the agent.
 
-import { closeSync, existsSync, fsyncSync, mkdirSync, openSync, readFileSync, readdirSync, renameSync, writeSync } from 'node:fs';
+import { closeSync, existsSync, fsyncSync, mkdirSync, openSync, readFileSync, readdirSync, renameSync, truncateSync, writeSync } from 'node:fs';
 import path from 'node:path';
 import { ZERO_HASH } from '../../shared/ledger/kinds.ts';
 import type { LedgerEvent } from '../../shared/ledger/projection.ts';
@@ -56,19 +57,23 @@ export class Store {
     this.dir = dir;
     mkdirSync(path.join(dir, 'projects'), { recursive: true, mode: 0o700 });
     const file = this.mirrorFile();
-    if (existsSync(file)) {
-      for (const line of readFileSync(file, 'utf8').split('\n')) {
-        if (line === '') continue;
-        let ev: LedgerEvent;
-        try {
-          ev = JSON.parse(line) as LedgerEvent;
-        } catch {
-          break; // a torn last line: the append did not finish
-        }
-        this.check(ev);
-        this.events.push(ev);
+    if (!existsSync(file)) return;
+    const text = readFileSync(file, 'utf8');
+    // Every append ends with a newline; text after the last one is a torn append, cut off so the next
+    // append starts a line of its own. A bad line before it is damage, and the agent does not start.
+    const end = text.lastIndexOf('\n') + 1;
+    if (end < text.length) truncateSync(file, Buffer.byteLength(text.slice(0, end), 'utf8'));
+    const lines = text.slice(0, end).split('\n').slice(0, -1);
+    lines.forEach((line, i) => {
+      let ev: LedgerEvent;
+      try {
+        ev = JSON.parse(line) as LedgerEvent;
+      } catch {
+        throw new Error(`the mirror's line ${i + 1} is not JSON: the mirror is damaged`);
       }
-    }
+      this.check(ev);
+      this.events.push(ev);
+    });
   }
 
   private mirrorFile(): string {

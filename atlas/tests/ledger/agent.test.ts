@@ -271,6 +271,20 @@ describe('leases and the mirror (rows 63–65)', () => {
     writeFileSync(file, readFileSync(file, 'utf8').replace('"basis":"b"', '"basis":"c"'));
     expect(() => new Store(s.dir)).toThrow(/hash does not match/);
   });
+  it('a torn last line is cut off at load, so later events are kept; a bad line before it stops the agent (review M5)', async () => {
+    const s = setup();
+    await submit(s.agent, KOINE, [resume()]);
+    const file = path.join(s.dir, 'mirror.jsonl');
+    const whole = readFileSync(file, 'utf8');
+    writeFileSync(file, `${whole}{"seq":2,"ty`);
+    const store = new Store(s.dir);
+    expect(readFileSync(file, 'utf8')).toBe(whole);
+    const agent = new Agent({ ...s.deps, store });
+    await submit(agent, KOINE, [resume(), resume()]);
+    expect(new Store(s.dir).head().seq).toBe(3);
+    writeFileSync(file, `{"broken"\n${readFileSync(file, 'utf8')}`);
+    expect(() => new Store(s.dir)).toThrow(/line 1 is not JSON/);
+  });
 });
 
 describe('acknowledgements (row 67)', () => {
