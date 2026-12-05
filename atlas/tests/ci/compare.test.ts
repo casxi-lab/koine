@@ -103,7 +103,7 @@ describe('npm run ci-compare options', () => {
 });
 
 describe('npm run ci-compare', () => {
-  it.skipIf(!existsSync(VENV))('compares the 19 items of the commit, not of the working tree, and exits 0 when all are the same', async () => {
+  it.skipIf(!existsSync(VENV))('compares the 16 items of the commit, not of the working tree, and exits 0 when all are the same', async () => {
     // A change in the working tree that the commit does not have: the commit is read.
     writeFileSync(join(checkout, 'plans', 'kyto-0.1.md'), '# 别的\n');
     try {
@@ -111,8 +111,8 @@ describe('npm run ci-compare', () => {
       const r = await run(['--rev', S, '--data', data, '--work', work], {}, VENV);
       expect(r.result, r.log.join('\n')).toBe(0);
       for (const item of ITEMS) expect(r.log.some(l => l.startsWith(`ci-compare: ${item}: python `) && l.endsWith('only python 0, only extractor 0'))).toBe(true);
-      expect(r.log).toContain('ci-compare: items that differ: 0 of 19');
-      expect(r.log.at(-1)).toBe('ci-compare: all 19 items are the same on both sides');
+      expect(r.log).toContain('ci-compare: items that differ: 0 of 16');
+      expect(r.log.at(-1)).toBe('ci-compare: all 16 items are the same on both sides');
       expect(existsSync(join(work, 'tree', READER))).toBe(true);
       expect(readFileSync(join(work, 'tree', 'plans', 'kyto-0.1.md'), 'utf8')).toMatch(/^# kyto 0\.1 阶段里程碑/);
     } finally {
@@ -137,7 +137,7 @@ describe('npm run ci-compare', () => {
     expect(r.log).toContain('ci-compare: overview: python 5, extractor 4, only python 1, only extractor 0');
     expect(r.log).toContain('ci-compare:   deps: only extractor: ["krepi/0.1/F00/T01","krepi/0.1/V00/T00"]');
     expect(r.log).toContain('ci-compare:   overview: only python: [99,"record-link"]');
-    expect(r.log).toContain('ci-compare: items that differ: 2 of 19');
+    expect(r.log).toContain('ci-compare: items that differ: 2 of 16');
     expect(r.log.at(-1)).toBe('ci-compare: an item differs; exit 1');
   });
 

@@ -179,18 +179,19 @@ npm run sync -- --worktree /path/to/koine-worktree --out /path/to/scratch/data
   the target scopes are listed in `extractor/lib/legacy.ts` (the table of old writings: each
   entry's type and the pages it is read on) and read only on pages that are not current (and on
   every page of a head read as history): the archived status pages, a project's status pages other than the one the overview's row links
-  first, the versions the timeline replays and the historical register rows, and the frozen stage
-  plans; the parsers take a `legacy` option for a version given to them (`StatusPageOptions`,
+  first, the versions the timeline replays and the historical register rows, and the frozen and
+  closed stage plans; the parsers take a `legacy` option for a version given to them (`StatusPageOptions`,
   `PlansOptions`, `parseProgressReadme`). The timeline's page cache is keyed by the spec's
   fingerprint and the old writings' digest too. A change of the spec that renames or replaces a
   header history still writes the old way adds the old header to `extractor/lib/legacy.ts` in the
   same change: a commit before the spec (as `--ref` and `npm run replay` read them) is read with the
   spec of the main head at the time of the run, and history only through that table. The stage
-  plans of closed stages are read by the spec only (the old writings serve the frozen plans of
-  `plans/archive/`): a spec change that renames a column of T01–T07 while a closed stage's plan keeps
-  the old header leaves that table unread; for T01–T04 the plan reports `plan-no-milestone-table`,
-  `plan-no-task-table`, `plan-no-checkpoint-table` or `plan-no-queue`, and the rows of T05–T07 are
-  not read, with no diagnostic. Status registers that are not read are reported
+  plan of a closed stage (a version before the project's current one in the version table, the
+  current one as `progress/README.md` names it) is read with the old writings too, as the frozen
+  plans of `plans/archive/` are; the plan of the current stage is read by the spec only, where an
+  unread table of T01–T04 reports `plan-no-milestone-table`, `plan-no-task-table`,
+  `plan-no-checkpoint-table` or `plan-no-queue` and the rows of T05–T07 are not read, with no
+  diagnostic. Status registers that are not read are reported
   too: on a status page, a table under `## 发现登记`, `## 待负责人决定` (its `### 已决定` included),
   `## 版本检查点` or `## 样件登记` (the sections the summary table names for T14, T12, T11 and T15)
   whose header is not that section's type (T13 too under `## 待负责人决定`) is `table-header-drift`
@@ -230,18 +231,44 @@ npm run sync -- --worktree /path/to/koine-worktree --out /path/to/scratch/data
   (`scope-code`), a code read before (`scope-duplicate`), a code cell that links no file under
   `docs/research/` (`scope-code-research`, read without research). A section without such a table
   is one `table-header-drift`, a stated total (清单共 N 个代码) other than the codes read
-  `scope-count-mismatch`; a commit without the section has no codes and nothing reported. Each
-  code in the `codes` field of a domain document of the kyto target-research group must be the
-  code entry whose research link is the file's section for that code (its first level-2 or
-  level-3 heading that starts with the code); else the warning `research-code-unmatched` at the
-  file, one per file and code (no such entry, no such section, or the entry links no research
-  section, another file or another anchor). The other direction is checked too: a code entry of
-  the group whose research link is the file (any anchor) and whose code `codes` does not list is
-  the same warning, one per file and code (`<file>: the code table links <code> to this file (…),
-  but codes does not list it`). The krepi and kosmo groups are checked the same way against their
-  code entries; a group whose 代码表 cell links no section (the CAS target research) is not, nor is
-  anything without the group table. The two messages start as the comparison of the two parsers
-  reads them (below), so keep their start when you change them.
+  `scope-count-mismatch`; a commit without the section has no codes and nothing reported. A code is
+  what the shapes of its project's row of the project key table match (column 代码的形状, DD-149;
+  `extractor/lib/vocab.ts` `codeShape`), in every code catalogue and in the code checks of front
+  matter (below). krepi's code catalogue (`plans/krepi-target-codes.md`) is read whether or not
+  `plans/krepi-target-scope.md` is there (DD-158); a missing scope page is still `plan-missing`.
+- Front matter checks moved from `scripts/check_metadata.py` (`extractor/sources/front-matter.ts`;
+  koine/0.3/A01/T00 batch 2; each Python function and test and where it went is in
+  `progress/data/koine-0.3/a01-t00-port-map.tsv`), all errors, on every Markdown file outside
+  `atlas/` and `node_modules/` at the head read (not on a head read as history):
+  `front-matter-required`, a file without front matter where it is required (every numbered ADR,
+  proposals other than `cas-*.md`, dated records in the record directories of `progress/history/`,
+  the templates other than the frozen CAS proposal record, and the research, architecture,
+  governance and product pages the category table places that are not frozen material);
+  `front-matter-place`, front matter anywhere else (the historical decision alias, frozen material,
+  other files); a file in the archive directory is placed by its original path.
+  `front-matter-value` (`doc-front-matter-value` on the four kinds): a value against
+  `docs/governance/metadata.md#引用的写法` and the value cells of the field tables, for the keys the
+  document's kind allows (record kinds from the kind table, the common keys and the keys by kind;
+  ADRs and proposals from their key tables; the four kinds from the two field tables) once its kind
+  is one used in its place: task and milestone IDs defined in the stage plans and their milestone
+  pages (a cancelled ID, an archived CAS ID only in history and ADRs; a System ID of the System plan
+  archive; kyto's retired IDs only where history is kept), existing ADRs, criteria, PR, commit and
+  tag references of the repository keys, finding and decision numbers of the project key table (ED
+  and DS too), project keys, the enumerations (ADR and proposal status, lifecycle, sample event), an
+  unquoted date (`dates` of the parse layer), counts and positive integers.
+  `template-front-matter`: a template value that looks like a concrete identifier, reference or
+  date, a template context entry that is a path. On the four kinds: lifecycle only where it differs
+  from the category's default, successor with lifecycle legacy and in its forms, research in a
+  target group directory, topical research with projects and the others without, the date line and
+  the snapshot commits of the lead against date and baseline; `research-code-unmatched`: the codes
+  of a target group's domain document against its code sections (level 2 or 3, in order, once each,
+  of its own domain) and against the group's code table, the section its 代码表 cell links, read
+  whatever other page exists (DD-158), in both directions. `record-criteria-reopened`: the entries
+  of criteria_reopened, and across a task's records that a reopened criterion was checked up to
+  after_batch and checked again by a later batch before a close. The parse, the kind and the keys,
+  the criteria line, the paths of artifacts, basis and context, relations, the record size and the
+  date checks of records and ADRs stay in `scripts/check_metadata.py` until batch 3; a document whose
+  kind is missing or not used in its place gets no value check here.
 - Categories and lifecycles are read from the category table and the frozen list of koine's
   `docs/governance/documents.md` (`extractor/lib/documents.ts`), with the page's path rules: globs
   matched segment by segment (`*` within a segment, a leading dot too; `**` any number of segments;
@@ -524,7 +551,7 @@ npm run -s ci-compare -- --rev "$(git rev-parse HEAD)" --data /path/to/scratch/c
   (`ci/facts.ts`); and compares the two sides item by item. A tuple is a JSON array; an item is the
   same when the two sets are equal (order and repeats do not matter, the order inside a tuple
   does).
-- Items: 19, fixed by koine's tracking (the same list in `ci/facts.ts` and `scripts/parser_facts.py`,
+- Items: 16, fixed by koine's tracking (the same list in `ci/facts.ts` and `scripts/parser_facts.py`,
   `ITEMS`). The stages are the stage plans `plans/<project>-<x.y>.md` of
   krepi, kalyx, kosmo, kyto and koine (not the frozen CAS and kyma) and their status pages
   `progress/projects/<project>-<x.y>.md`; a stage split by milestone (ADR-0066) adds the
@@ -546,25 +573,21 @@ npm run -s ci-compare -- --rev "$(git rev-parse HEAD)" --data /path/to/scratch/c
   | `od-open` | (project, decision) | rows of the 编号 \| 待决定事项 tables under 待负责人决定 | `owner-decision` entities present, from an open row |
   | `od-decided` | (project, decision) | rows of the 编号 \| 决定日期 tables there (已决定) | the same, from a 已决定 row |
   | `overview` | (line, verdict) | `validate_overview`'s errors on `progress/README.md`: `record-link`, `state-value`, `state-stale` | the diagnostics `readme-record-link`, `readme-state-value`, `readme-state-stale` there |
-  | `code-table` | (project, code, file, anchor) | `Context.code_table` of the groups with a code table | code `scope-item` entities with a research link, same groups |
-  | `research-codes` | (file, codes) | `codes` of the domain documents of those groups | the document's `fields.codes` |
-  | `code-unmatched` | (file, code, `forward` or `reverse`) | `check_codes`: a code of `codes` the code table does not give the file's section for (`forward`); a code-table row that links the file with a code `codes` lacks (`reverse`) | `research-code-unmatched`, by the start of its message (`codes lists <code>, but` or `the code table links <code> to this file`) |
   | `metadata-kinds` | (`record-kind`, kind) | `read_rules` on `metadata.md` | `parseMetadataRules` |
   | `metadata-keys` | (kind, key) | the keys of `adr`, `record` (all record kinds) and the four kinds | the same tables (`adrKeys`, `recordKeys`, `docFields` by 适用) |
   | `metadata-enums` | (enumeration, value) | relation types, repository keys, groups, ADR status, lifecycles, sample events, project keys, from the page | the same, from the page (ADR status, lifecycles and sample events as the 值 cells enumerate them, values outside the model's types included) |
   | `anchors` | (file, heading anchors in order) | `heading_anchors` of every Markdown file check-docs reads | the `headings` of every koine file of the bundle |
 
-  A code that the code table lists more than once is in neither direction of `code-unmatched` (each
-  side reports it as such: check_codes's "lists N times"; the extractor's `scope-duplicate` for the
-  kosmo and kyto code tables, and for krepi's, which it does not check for repeated codes,
-  `join-duplicate-id` of the scope item at `plans/krepi-target-codes.md`).
+  The three code items (`code-table`, `research-codes`, `code-unmatched`) were taken out with
+  `check_codes`, whose judgement the extractor makes itself now (`research-code-unmatched`, above;
+  koine/0.3/A01/T00 batch 2, D5).
 - Output: one line per step (`ci-compare: …`), Python's last lines of standard error when it fails
   and the extractor side's `metadata.md` diagnostics, the time both sides took, then one line per
   item (`ci-compare: <item>: python <n>, extractor <n>, only python <n>, only extractor <n>`), then
   each tuple only one side gives (`ci-compare:   <item>: only python: <tuple>`), then `ci-compare:
-  items that differ: <n> of 19` and a last line that says why the run fails or that all items are
+  items that differ: <n> of 16` and a last line that says why the run fails or that all items are
   the same.
-- Exit status: 0 when all 19 items are the same; 1 when an item differs, the tree cannot be
+- Exit status: 0 when all 16 items are the same; 1 when an item differs, the tree cannot be
   extracted (a revision that does not resolve), the Python side exits with a status other than 0
   or its output cannot be read, or there is no bundle; the steps that can still run do, so one run
   reports every failure. 1 also when `atlas/` is in no git checkout. 2 on a usage error (an unknown
