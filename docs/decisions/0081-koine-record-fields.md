@@ -1,6 +1,6 @@
 ---
 kind: adr
-date: 2026-12-04
+date: 2026-12-05
 status: accepted
 projects: [koine, krepi, kalyx, kosmo, kyto]
 relations:
@@ -15,15 +15,15 @@ relations:
   - {type: applies, adr: ADR-0066, part: "重新确定复核条件末条的适用：复核 ADR-0056 的 20 项上限与截断次序，结论不改"}
   - {type: applies, adr: ADR-0071, part: "重新确定复核条件第 3 条的适用：复核读法表 koine 一列 TS-19 一格，结论不改"}
 delivers: ["koine/0.3/G00/T01#D2", "koine/0.3/G00/T01#D3", "koine/0.3/G00/T01#D4"]
-concludes: [OD-D237, OD-D239, OD-D240, OD-D241, OD-D243, OD-D246]
+concludes: [OD-D237, OD-D239, OD-D240, OD-D241, OD-D243, OD-D246, OD-D247]
 basis: [docs/proposals/koine-record-fields.md, progress/history/koine/2026-12-04-g00-t01-start.md, progress/history/koine/2026-12-04-g00-t01-batch1.md]
 ---
 
 # ADR-0081：记录中的机器事实与证据键（S01）：缺键即无、各种类的新键、三条复核与生效
 
-- 日期：〔批准日〕（America/Los_Angeles）；负责人的决定作于 2026-12-04 至〔批准日〕。批准时由协调会话把本条、YAML 头的 `date`（暂写 2026-12-04）与 ADR-0076、ADR-0080 页首注记的日期一并改为批准日。
+- 日期：2026-12-05（America/Los_Angeles）；负责人的决定作于 2026-12-04 至 2026-12-05。
 - 编号：0081。写作时 koine@`e985dfbd`（koine#899 的合并提交）上最大的编号是 0080；koine 没有开着的 PR，origin 的分支与其他 koine worktree 中没有占用 0081 的草稿（2026-12-05T07:24Z 查）。检查脚本要求编号连续，开 PR 与合并前再查一次，先合并者取号；被占时本 ADR 顺延，同一 PR 替换全部引用。
-- 状态：已采纳（负责人〔批准日〕以〔OD 编号〕批准；经负责人批准后合并，批准的编号与日期在合并前补入）。
+- 状态：已采纳（负责人 2026-12-05 以 OD-D247 批准，依据 10；经负责人批准后合并）。
   - 标“负责人已定”的各条直接来自依据中的回答，写明题号。
   - 标“规则推出”的各条由回答、任务行或现行规则推出，所依的写在标签里。
   - 标“<项目>的答复”的是征询中该项目所提、经采纳的写法。
@@ -39,7 +39,8 @@ basis: [docs/proposals/koine-record-fields.md, progress/history/koine/2026-12-04
   7. OD-D243（`art:owner-answers-od-d243.json`，`6f3e5556…`，07:04:52Z 之前）：OD-D241 第 3 题的落实，选写作者的候选 1“ADR 修订决策 4，回填可晚于导入”（推荐项）。
   8. OD-D246（`art:owner-answers-od-d246.json`，`2aafdecd…`，08:21:38Z 之前）：krepi 对再告知第 1 条（第 8 题的轮结论取最严的）有异议，问第 8 题的落实，选“有复核者时取它那一项 (Recommended)”：仍是每个视角一项、不另写合成项；一轮有复核者（合成者）时，它那一项带 `lens: recheck`，轮结论取它；没有复核者的取最严的；各项目都适用（另两项为“照最严，krepi 改复核规则”“回到推荐项：另写一项轮结论”）。
   9. 再告知四个项目的答复 `art:b2/redistribute/replies/`（kalyx、kosmo 无异议；krepi、kyto 各有请写明之处），处置在 `art:b2/redistribute/dispositions.md`。
-  10. 0.2 的 DD-166、DD-170、DD-172，0.1 的 DD-18（任务行点名），0.3 的 DD-202（开工记录）。
+  10. OD-D247（`art:owner-answers-od-d247.json`，`65ac111a…`，08:53:36Z 之前）：批准本 ADR，选“批准 (Recommended)”（另两项为“要改某些决策后再批准”“暂缓”）；题面 `art:b2/adr-approval-question.md`（`a4b88f20…`），koine#907 的 head koine@`34032e07`。
+  11. 0.2 的 DD-166、DD-170、DD-172，0.1 的 DD-18（任务行点名），0.3 的 DD-202（开工记录）。
 - 关系：
   - 修订 ADR-0080 决策 4 的一句与 ADR-0076 决策 3 中的两处（决策 27），两份的页首注记随本 PR 加入；
   - 落实 ADR-0080 决策 3、4 交本任务的部分，ADR-0074 决策 4、13 对记录的部分，ADR-0076 决策 23 所列的键与决策 30 的一句；
