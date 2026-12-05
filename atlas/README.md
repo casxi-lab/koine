@@ -49,6 +49,7 @@ npm run ledger:spec -- --out <file>   # the ledger spec the server reads (see Le
 npm run ledger:fixtures               # rewrite the ledger's cross-language samples (see Ledger)
 npm run -s native:build               # build the ledger agent's native peer check (see Ledger)
 npm run -s ledger:agent -- <out.mjs>  # bundle the ledger agent into one file for installing (see Ledger)
+npm run -s ledger:test-service -- --dir <new dir>  # the server, the agent and the export on this machine (see Ledger)
 npm run dev       # local site
 npm test          # parser tests
 npm run build     # static build in dist/
@@ -1274,6 +1275,66 @@ The server's storage, endpoints and tokens are in [deploy/README.md](deploy/READ
   server answers in the test's own process never waits for a client with `spawnSync` (the event loop
   would stop and neither side would answer); these cases start processes asynchronously, kill them
   at a time limit, and each has its own timeout.
+
+### Export and the key directory
+
+The agent exports the ledger to koine's `ledger` branch (koine's `metadata.md`, 导出、对账与重建 and
+台账导出的文件; ADR-0076 decisions 6, 8 and 9), in `ledger/export/`:
+
+- `exporter.ts`: `tick()` runs on a timer of 1 to 30 seconds (`startExport`; the agent's config
+  `export.everySeconds`, default 10). It loads what the branch holds (each line of `events/*.jsonl`
+  must be the JCS text of the next event of the chain, and `HEAD.json` must name the last), compares
+  the branch's head with the agent's mirror, reads the events after it from the server up to the
+  mirror's head (each must be the event the agent stored), checks the chain and the signatures, and
+  writes the events that pass in one commit: their JCS lines appended to
+  `events/<UTC date of the export>.jsonl` (so the files in name order and their lines are the events
+  in seq order), the snapshots that changed and `HEAD.json` (`seq`, `hash`, `reconciled_through`,
+  0 until the reconciler of koine/0.3/A05/T01, and `exported_at`). Alarms go to the log, with what came
+  from outside quoted as JSON, and to the agent's `status` answer (`export`: state, head, alarm). A
+  broken chain, a bad signature, a server whose events differ from the agent's, a branch that does
+  not load and a refused push pause the export until the agent restarts; an event no key of main
+  covers holds it, tried again each tick, so it goes out once the key's PR is merged.
+- `verify.ts`: the chain from the exported head (next seq, `prev`, recomputed `hash`) and the
+  Ed25519 signature with the key directory's key for the event's seq; the events before the first
+  failure are exported, that one and the rest are not.
+- `snapshot.ts`: `snapshot/<project>-<stage>/` from the projection's main group (the shadow group's
+  trial writes are only in the events): `tasks.tsv` (T56: the tasks of the plan, with events or not;
+  the plan view and the active-slot function are injected, koine/0.3/A03/T01, and the file is not
+  written while they answer undefined), `decisions.tsv`, `leases.tsv`, `notices.tsv` (T57–T59) and
+  `slots.tsv` (T60, after a `slots.set`) in the directory of the project's current stage (the
+  effectivity table's 阶段), and `status.md` from the injected renderer (koine/0.3/A05/T02), written
+  only when its first lines say 由台账生成，非权威. The columns and their order are those of T56–T60 in
+  the `metadata.md` the agent read on main; a column the export does not know leaves that table out,
+  with a note. T56's `wait` shows one value: `owner-pause`, else `stopped` (with the stop's
+  `until`), else the set wait (with its `on` and `until`), else `not-in-slot` for a started task
+  without a slot (whose work state then reads BLOCKED). A snapshot is written only when it changed.
+  `tsv.ts` is the dialect of the data files (`-` for empty, `\-`, the escapes, lists joined by `;`).
+- `repo.ts`: the export's own clone of koine. A batch is one commit built without a checkout
+  (`hash-object`, a private index, `commit-tree`, the author and date from the config and the
+  injected clock), pushed as `<commit>:refs/heads/ledger` and nothing else: no `+`, no force, no tags.
+  The branch's first commit has no parent, so it holds no `.github/` and starts no workflow; main's
+  workflows run on pushes to main only.
+- `keys.ts`: the public key directory `atlas/ledger/keys/` on main. `keys.tsv` (columns `key`,
+  `first_seq`, `last_seq`, `note`, in the dialect of the data files) has one row per key, in seq
+  order: the first starts at seq 1, each next one right after the previous `last_seq`, and only the
+  last (the key in use) leaves `last_seq` as `-`. Each row's key is `<key>.pem`, the Ed25519 public
+  key as SPKI PEM; nothing else is in the directory. An event is verified with the key whose range
+  holds its seq, so old events keep their old key after a change. This commit holds only the header:
+  the keys come with the PR the owner approves after the agent is installed (koine/0.3/C01/T00, batch
+  1). A change of key flushes the agent's queue, closes the old row at the last seq it signed and adds
+  the new row in one PR. The agent reads the directory with the rest of main (`koine-main.ts`).
+
+`npm run -s ledger:test-service -- --dir <new dir> [--state <project>:<stage>:<state> …] [--worktrees
+<dir>] [--every <seconds>]` (`ledger/test-service.ts`) starts, on this machine, the server with a new
+ledger, the agent with a test key and the export to a temporary koine in `<dir>` (short: the
+socket is `<dir>/sock/s`): `origin.git`, whose main holds this checkout's `metadata.md`, `tracking.md`
+with the `--state` rows in its effectivity table (default `koine:0.3:影子`) and the test key's
+directory, and whose `ledger` the export pushes to. When everything listens it prints one JSON line
+(`socket`, `server`, `pages`, `origin`, `export`, `owner`, `worktrees`); the writing tool then runs in a
+worktree under `--worktrees` (default: the worktrees root above this checkout). SIGINT or SIGTERM
+stops it; the directory stays. It needs python3, git and the native module. Tests:
+`tests/ledger/export.test.ts` (each case exports to a temporary bare repository) and
+`test-service.test.ts`.
 
 ## Deployment
 

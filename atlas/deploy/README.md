@@ -205,9 +205,23 @@ the owner's approval. The template and the steps:
    root and writable by no one else, so none of them can be renamed and replaced.
 6. Check it twice: another user is refused at the directory's permissions; root, which passes them,
    is refused by the uid check (`peer-uid`).
+7. The export (what it does: [../README.md](../README.md#export-and-the-key-directory)): a second,
+   bare clone of koine for the export, the agent's own directory with mode 0700 (the agent refuses to
+   start otherwise), whose `origin` takes pushes with the export's deploy key, the only deploy key
+   of the `ledger` ruleset (koine's `metadata.md`, 导出、对账与重建); the key lives in the agent's
+   ssh configuration, readable by the agent's user only. In the config, `export`: `repo` (that clone,
+   an absolute path), `everySeconds` (1 to 30, default 10), and optionally `name` and `email` for the
+   commits' author. The agent verifies every event with the key directory `atlas/ledger/keys/` of its
+   koine clone's main, so the public half of the signing key of step 1 goes into that directory by a
+   PR the owner approves (koine/0.3/C01/T00, batch 1) before anything is exported; until it is merged
+   the export holds with the alarm `no-key`. `status` on the socket shows the export's state and
+   alarm; a paused export (a broken chain, a bad signature, a server that differs from the agent's
+   mirror, a branch that does not load, a refused push) resumes only when the agent restarts, after
+   the cause is understood (rebuilding the server from the branch is koine/0.3/A05/T00 D5).
 
 Until koine/0.3/A03/T01 wires the plan view and the active slots, the guards that need them refuse
-with `plan-unknown`; the agent is not deployed before this task closes.
+with `plan-unknown` and the export writes no `tasks.tsv`; the agent is not deployed before this task
+closes.
 
 ## Pusher
 

@@ -1,0 +1,213 @@
+// The snapshots the export writes under `snapshot/<project>-<stage>/` on the `ledger` branch
+// (koine's docs/governance/metadata.md, 导出、对账与重建 and T56–T60; inventory rows 70–72): from the
+// projection's main group (the shadow group's trial writes are for comparison, 三种模式; they are in
+// the exported events) and a few values the projection does not keep (Extras: when a decision was
+// asked and answered, the `until` of a stop).
+// - tasks.tsv (T56): one row per task with events, and per task of the plan without events
+//   (PLANNED, NOT RUN); the plan's tasks and the `slot` column come from the injected plan view and
+//   active-slot function (koine/0.3/A03/T01 wires the real ones). While they answer undefined the
+//   file is not written.
+// - decisions.tsv (T57), leases.tsv (T58), notices.tsv (T59) and slots.tsv (T60, only after a
+//   `slots.set`): in the directory of the project's current stage, from the effectivity table (T55).
+// - status.md: the page the injected renderer gives (koine/0.3/A05/T02 writes it), written only when
+//   its head says that the ledger generated it and it is not authoritative.
+// The columns of each table and their order are those of T56–T60 in the metadata.md the agent read
+// on main (inventory row 70: no second list of columns); the constants below are only the columns
+// the export knows how to fill. A column of main it does not know leaves that table unwritten, with
+// a note, until the export learns it.
+// The `wait` of T56 (verification L-f of batch 2): stopping and pausing leave a set wait in place,
+// so one value is shown, the first of: `owner-pause` (only the owner lifts it), `stopped` (with the
+// stop's `until`), the set wait (with its `on` and `until`), `not-in-slot` (started, not complete,
+// no slot: the work state then reads BLOCKED, as 等待原因 says).
+
+import { splitNumber } from '../../shared/ledger/guards.ts';
+import { byCodePoint, groupOfEvent, type Group, type LedgerEvent, type Projection, type TaskState } from '../../shared/ledger/projection.ts';
+import type { LedgerSpec } from '../../shared/ledger/spec.ts';
+import { tsvTable, type Cell } from './tsv.ts';
+
+/** The columns the export fills, per table type. */
+export const T56 = ['task', 'work_state', 'verdict', 'start', 'batch', 'phase', 'round', 'wait', 'wait_on', 'until', 'slot', 'criteria_checked', 'criteria_pending', 'seq'] as const;
+export const T57 = ['id', 'state', 'asked_at', 'answered_at', 'tasks', 'criteria', 'answer_file', 'sha256', 'recorded_in', 'seq'] as const;
+export const T58 = ['prefix', 'from', 'to', 'next', 'state', 'seq'] as const;
+export const T59 = ['seq', 'kind', 'about', 'to', 'acked'] as const;
+export const T60 = ['slots', 'decision', 'date', 'seq'] as const;
+
+/** The marker the head of a rendered page must carry (导出、对账与重建). */
+export const RENDER_MARK = '由台账生成，非权威';
+
+export type SnapshotType = 'T56' | 'T57' | 'T58' | 'T59' | 'T60';
+export const KNOWN: Record<SnapshotType, readonly string[]> = { T56, T57, T58, T59, T60 };
+
+export interface ExportView {
+  /** The columns of a table type in main's metadata.md, in order. */
+  columns(type: SnapshotType): readonly string[];
+  /** The current stage of each project in the effectivity table (T55, 阶段). */
+  stages: ReadonlyMap<string, string>;
+  /** The tasks of a project's stage in the plan; undefined while unwired. */
+  planTasks(project: string, stage: string): readonly string[] | undefined;
+  /** Whether a task holds an active slot by TS-17; undefined while unwired. */
+  inActiveSlot(task: string): boolean | undefined;
+  /** The status page rendered from a stage's tables (file name → text); undefined while unwired. */
+  render?(project: string, stage: string, tables: ReadonlyMap<string, string>): string | undefined;
+}
+
+/** What the snapshots need beyond the projection: per main-group subject. */
+export class Extras {
+  readonly asked = new Map<string, string>();
+  readonly answered = new Map<string, string>();
+  readonly stopUntil = new Map<string, string | null>();
+
+  apply(spec: LedgerSpec, ev: LedgerEvent): void {
+    if (groupOfEvent(spec, ev) !== 'main') return;
+    const at = typeof ev.at === 'string' ? ev.at : '';
+    const pl = ev.payload;
+    if (ev.type === 'decision.open') this.asked.set(ev.subject, at);
+    if (ev.type === 'decision.answer') this.answered.set(ev.subject, at);
+    if (ev.type === 'task.stop') this.stopUntil.set(ev.subject, typeof pl.until === 'string' ? pl.until : null);
+    if (ev.type === 'task.resume') this.stopUntil.delete(ev.subject);
+  }
+}
+
+const own = <T>(m: Record<string, T>, k: string): T | undefined => (Object.hasOwn(m, k) ? m[k] : undefined);
+
+/** Order of numbered subjects: by prefix, then by number. */
+function byNumber(a: string, b: string): number {
+  const x = splitNumber(a), y = splitNumber(b);
+  if (x && y && x.prefix === y.prefix) return x.n - y.n;
+  return byCodePoint(a, b);
+}
+
+const START: Record<TaskState['start'], string> = { none: '', pending: '待证', effective: '生效' };
+
+type Row = Record<string, Cell>;
+const row = (type: SnapshotType, cells: readonly Cell[]): Row => Object.fromEntries(KNOWN[type].map((c, i) => [c, cells[i]]));
+
+/** A table in main's column order; undefined (with a note) when main has a column the export does not know. */
+function table(view: ExportView, type: SnapshotType, rows: readonly Row[], notes: string[], file: string): string | undefined {
+  const header = view.columns(type);
+  const unknown = header.filter(c => !KNOWN[type].includes(c));
+  if (header.length === 0 || unknown.length > 0) {
+    notes.push(`${file}: ${header.length === 0 ? `main's metadata.md has no ${type}` : `the export does not know ${type}'s column ${unknown.join(', ')}`}; not written`);
+    return undefined;
+  }
+  return tsvTable(header, rows.map(r => header.map(c => r[c])));
+}
+
+/** A T56 row for a task; undefined when the slot is not known. */
+function taskRow(spec: LedgerSpec, view: ExportView, extras: Extras, task: string, t: TaskState | undefined): Row | undefined {
+  const slot = t?.slot === 'assign' ? true : t?.slot === 'release' ? false : view.inActiveSlot(task);
+  if (slot === undefined) return undefined;
+  if (!t) return row('T56', [task, spec.work.planned, spec.work.result, '', null, null, null, null, null, null, slot ? '是' : '否', [], [], 0]);
+  let wait: [string, string | null, string | null] | undefined;
+  if (t.paused) wait = ['owner-pause', null, null];
+  else if (t.stopped) wait = ['stopped', null, extras.stopUntil.get(task) ?? null];
+  else if (t.wait) wait = [t.wait.reason, t.wait.on, t.wait.until];
+  else if (t.start === 'effective' && !t.closed && !slot) wait = ['not-in-slot', null, null];
+  const work = wait?.[0] === 'not-in-slot' ? spec.work.blocked : t.work;
+  return row('T56', [task, work, t.result, START[t.start], t.batch, t.phase, t.round, wait?.[0], wait?.[1], wait?.[2], slot ? '是' : '否', t.checked, t.pending, t.seq]);
+}
+
+/** T56 of a project's stage; undefined while the plan or the slot function is unwired. */
+function tasksRows(spec: LedgerSpec, view: ExportView, extras: Extras, g: Group, project: string, stage: string): Row[] | undefined {
+  const plan = view.planTasks(project, stage);
+  if (plan === undefined) return undefined;
+  const prefix = `${project}/${stage}/`;
+  const ids = [...new Set([...plan, ...Object.keys(g.tasks).filter(k => k.startsWith(prefix))])].sort(byCodePoint);
+  const rows: Row[] = [];
+  for (const id of ids) {
+    const r = taskRow(spec, view, extras, id, own(g.tasks, id));
+    if (!r) return undefined;
+    rows.push(r);
+  }
+  return rows;
+}
+
+function decisionsRows(spec: LedgerSpec, extras: Extras, g: Group, project: string): Row[] {
+  const ids = Object.keys(g.decisions).filter(id => {
+    const n = splitNumber(id);
+    return n !== undefined && own(spec.prefixes, n.prefix) === project;
+  }).sort(byNumber);
+  return ids.map(id => {
+    const d = g.decisions[id];
+    return row('T57', [id, d.state === 'answered' ? '已决定' : '待决', extras.asked.get(id), extras.answered.get(id), d.tasks, d.criteria, d.file, d.sha256, null, d.seq]);
+  });
+}
+
+function leasesRows(spec: LedgerSpec, g: Group, project: string): Row[] {
+  const used = new Map<string, number[]>();
+  for (const subject of Object.keys(g.subjects)) {
+    const n = splitNumber(subject);
+    if (n) used.set(n.prefix, [...(used.get(n.prefix) ?? []), n.n]);
+  }
+  const rows: Row[] = [];
+  for (const prefix of Object.keys(g.leases).filter(p => own(spec.prefixes, p) === project).sort(byCodePoint)) {
+    for (const s of g.leases[prefix].segments) {
+      if (s.state === 'returned') rows.push(row('T58', [prefix, s.from, s.to, null, '交还', s.seq]));
+      else if (s.state === 'void') rows.push(row('T58', [prefix, s.from, s.to, null, '作废', s.seq]));
+      else {
+        const inside = (used.get(prefix) ?? []).filter(n => n >= s.from && n <= s.to);
+        const next = inside.length ? Math.max(...inside) + 1 : s.from;
+        rows.push(row('T58', [prefix, s.from, s.to, next > s.to ? null : next, next > s.to ? '用尽' : '在用', s.seq]));
+      }
+    }
+  }
+  return rows;
+}
+
+function noticesRows(g: Group, project: string): Row[] {
+  const ns = Object.values(g.notices).filter(n => n.project === project).sort((a, b) => a.seq - b.seq);
+  return ns.map(n => row('T59', [n.seq, n.kind, n.about, n.to, n.acked]));
+}
+
+function slotsRows(g: Group, project: string): Row[] | undefined {
+  const s = own(g.slots, project);
+  return s ? [row('T60', [s.slots, s.decision, s.date, s.seq])] : undefined;
+}
+
+export interface SnapshotResult {
+  /** Path on the ledger branch → text. */
+  files: Map<string, string>;
+  /** What was left out, for the agent's status and log: unwired plan views, refused pages. */
+  notes: string[];
+}
+
+/** Every snapshot file of the projection's main group. */
+export function snapshotFiles(spec: LedgerSpec, p: Projection, extras: Extras, view: ExportView): SnapshotResult {
+  const g = p.groups.main;
+  const files = new Map<string, string>();
+  const notes: string[] = [];
+  const stages = new Map<string, Set<string>>();
+  for (const [project, stage] of view.stages) stages.set(project, new Set([stage]));
+  for (const id of Object.keys(g.tasks)) {
+    const [project, stage] = id.split('/');
+    if (!stages.has(project)) stages.set(project, new Set());
+    stages.get(project)!.add(stage);
+  }
+  for (const project of [...stages.keys()].sort(byCodePoint)) {
+    for (const stage of [...stages.get(project)!].sort(byCodePoint)) {
+      const dir = `snapshot/${project}-${stage}`;
+      const tables = new Map<string, string>();
+      const put = (name: string, type: SnapshotType, rows: Row[]) => {
+        const text = table(view, type, rows, notes, `${dir}/${name}`);
+        if (text !== undefined) tables.set(name, text);
+      };
+      const tasks = tasksRows(spec, view, extras, g, project, stage);
+      if (tasks === undefined) notes.push(`${dir}/tasks.tsv: the plan view or the active-slot function is not wired; not written`);
+      else put('tasks.tsv', 'T56', tasks);
+      if (view.stages.get(project) === stage) {
+        put('decisions.tsv', 'T57', decisionsRows(spec, extras, g, project));
+        put('leases.tsv', 'T58', leasesRows(spec, g, project));
+        put('notices.tsv', 'T59', noticesRows(g, project));
+        const slots = slotsRows(g, project);
+        if (slots !== undefined) put('slots.tsv', 'T60', slots);
+        const page = view.render?.(project, stage, tables);
+        if (page !== undefined) {
+          if (page.split('\n').slice(0, 5).some(l => l.includes(RENDER_MARK))) tables.set('status.md', page);
+          else notes.push(`${dir}/status.md: the rendered page does not say ${RENDER_MARK} at its head; not written`);
+        }
+      }
+      for (const [name, text] of tables) files.set(`${dir}/${name}`, text);
+    }
+  }
+  return { files, notes };
+}

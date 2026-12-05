@@ -1,0 +1,540 @@
+// The export of the ledger to koine's `ledger` branch (koine/0.3/A05/T00 batch 3, D4; inventory rows
+// 69–78 and 80): the branch's files, the checks before an event leaves, the snapshots and the
+// timer. The exports push to a temporary bare repository made in each case; git runs as child
+// processes, so every case that runs the export has its own time limit, and the directories go
+// after each case. The test service (row 79) is in test-service.test.ts.
+
+import { execFileSync } from 'node:child_process';
+import { generateKeyPairSync, type KeyObject } from 'node:crypto';
+import { mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { parse as parseYaml } from 'yaml';
+import { parseCtx } from '../../extractor/lib/context.ts';
+import { parseTableSpec } from '../../extractor/lib/spec.ts';
+import { Agent } from '../../ledger/agent/agent.ts';
+import { KoineMain } from '../../ledger/agent/koine-main.ts';
+import { signEvent } from '../../ledger/agent/sign.ts';
+import { Store } from '../../ledger/agent/store.ts';
+import { Exporter, MAX_EVERY_MS, startExport, type ExporterDeps } from '../../ledger/export/exporter.ts';
+import { KEYS_DIR, KeyDirectory, parseKeyDirectory, publicPem } from '../../ledger/export/keys.ts';
+import { LedgerRepo } from '../../ledger/export/repo.ts';
+import { Extras, KNOWN, RENDER_MARK, snapshotFiles, type ExportView, type SnapshotType } from '../../ledger/export/snapshot.ts';
+import { tsvCell, tsvTable } from '../../ledger/export/tsv.ts';
+import { verifyRun } from '../../ledger/export/verify.ts';
+import { eventHash } from '../../ledger/hash.ts';
+import { withEffectivity } from '../../ledger/test-service.ts';
+import { jcs } from '../../shared/ledger/jcs.ts';
+import { ZERO_HASH } from '../../shared/ledger/kinds.ts';
+import { replay, type LedgerEvent } from '../../shared/ledger/projection.ts';
+import { A, ACTOR, FakeServer, samplePlan, spec } from './agent-fixture.ts';
+
+const ATLAS = fileURLToPath(new URL('../../', import.meta.url));
+const ROOT = path.resolve(ATLAS, '..');
+const LIMIT = { timeout: 20_000 };
+const dirs: string[] = [];
+afterEach(() => {
+  vi.useRealTimers();
+  for (const d of dirs.splice(0)) rmSync(d, { recursive: true, force: true });
+});
+const tmp = () => {
+  const d = mkdtempSync(path.join(tmpdir(), 'lx-'));
+  dirs.push(d);
+  return d;
+};
+
+const GIT_ENV = { ...process.env, GIT_AUTHOR_NAME: 't', GIT_AUTHOR_EMAIL: 't@example.invalid', GIT_COMMITTER_NAME: 't', GIT_COMMITTER_EMAIL: 't@example.invalid' };
+const git = (cwd: string, ...args: string[]) => execFileSync('git', ['-C', cwd, ...args], { encoding: 'utf8', env: GIT_ENV });
+
+/** The columns of T56–T60 in this checkout's metadata.md (the export reads them from main). */
+const table = parseTableSpec(readFileSync(path.join(ROOT, 'docs', 'governance', 'metadata.md'), 'utf8'), parseCtx('0'.repeat(40))).spec!;
+const COLUMNS = Object.fromEntries(Object.keys(KNOWN).map(t => [t, table.names(t)])) as Record<SnapshotType, string[]>;
+
+// --- events, keys and the remote ---------------------------------------------------------------
+
+let n = 0;
+interface Body { type: string; subject: string; payload: Record<string, unknown>; mode?: string; at?: string; project?: string }
+const body = (b: Body): Record<string, unknown> => ({
+  id: `export-${String(++n).padStart(6, '0')}`, type: b.type, project: b.project ?? 'koine', subject: b.subject, expect: 0, mode: b.mode ?? 'ledger', source: 'session',
+  actor: ACTOR, at: b.at ?? '2026-12-05T10:00:00Z', payload: b.payload,
+});
+
+/** Signed, chained events after `head`, as the server stores them. */
+function sealed(key: KeyObject, bodies: Body[], head: { seq: number; hash: string } = { seq: 0, hash: ZERO_HASH }): LedgerEvent[] {
+  const out: LedgerEvent[] = [];
+  let h = head;
+  for (const b of bodies) {
+    const e = body(b);
+    const ev = { ...e, sig: signEvent(key, e), seq: h.seq + 1, prev: h.hash } as unknown as LedgerEvent;
+    ev.hash = eventHash(ev);
+    out.push(ev);
+    h = { seq: ev.seq, hash: ev.hash as string };
+  }
+  return out;
+}
+
+const notice = (about: string, o: Partial<Body> = {}): Body => ({ type: 'notice.send', subject: 'koine', payload: { to: ['kalyx'], about, kind: 'consult' }, ...o });
+
+function keyDir(rows: [string, number, number | null, KeyObject][]): KeyDirectory {
+  const files = new Map<string, string>([['keys.tsv', `key\tfirst_seq\tlast_seq\tnote\n${rows.map(([k, a, b]) => `${k}\t${a}\t${b ?? '-'}\t-\n`).join('')}`]]);
+  for (const [k, , , key] of rows) files.set(`${k}.pem`, publicPem(key));
+  return parseKeyDirectory(files);
+}
+
+/** A koine "origin" (main, a tag and another branch) and the export's bare clone of it. */
+function remote() {
+  const d = tmp();
+  const seed = path.join(d, 'seed');
+  mkdirSync(seed);
+  git(seed, 'init', '-q', '-b', 'main');
+  writeFileSync(path.join(seed, 'README.md'), '# koine\n');
+  git(seed, 'add', '-A');
+  git(seed, 'commit', '-q', '-m', 'main');
+  git(seed, 'tag', 'v1');
+  git(seed, 'branch', 'other');
+  execFileSync('git', ['clone', '-q', '--bare', seed, path.join(d, 'origin.git')], { env: GIT_ENV });
+  execFileSync('git', ['clone', '-q', '--bare', path.join(d, 'origin.git'), path.join(d, 'export')], { env: GIT_ENV });
+  return { origin: path.join(d, 'origin.git'), clone: path.join(d, 'export') };
+}
+
+const refs = (repo: string) => git(repo, 'for-each-ref', '--format=%(refname) %(objectname)');
+const show = (repo: string, file: string) => git(repo, 'show', `ledger:${file}`);
+
+const view = (o: Partial<ExportView> = {}): ExportView => ({
+  columns: t => COLUMNS[t], stages: new Map([['koine', '0.3']]), planTasks: () => [A], inActiveSlot: t => t === A, ...o,
+});
+
+function setup(o: Partial<ExporterDeps> & { key?: KeyObject } = {}) {
+  const { privateKey } = generateKeyPairSync('ed25519');
+  const key = o.key ?? privateKey;
+  const server = new FakeServer();
+  const { origin, clone } = remote();
+  const logs: string[] = [];
+  let clock = '2026-12-05T10:00:00Z';
+  const deps: ExporterDeps = {
+    spec: () => spec, keys: () => keyDir([['k1', 1, null, key]]), view: () => view(), server, mirror: () => server.events,
+    repo: new LedgerRepo(clone, { identity: { name: 'export', email: 'export@example.invalid' }, timeoutMs: 15_000 }),
+    now: () => clock, reconciledThrough: () => 0, log: m => logs.push(m), ...o,
+  };
+  const add = (bodies: Body[]) => {
+    const last = server.events[server.events.length - 1];
+    server.events.push(...sealed(key, bodies, last ? { seq: last.seq, hash: last.hash as string } : undefined));
+  };
+  return { key, server, origin, deps, logs, exporter: new Exporter(deps), add, at: (t: string) => (clock = t) };
+}
+
+// --- the branch ---------------------------------------------------------------------------------
+
+describe('the ledger branch (rows 69, 73, 77, 80)', () => {
+  it('a tick with new events is one commit: the JSONL lines are the events\' JCS text, HEAD.json names the head', LIMIT, async () => {
+    const s = setup();
+    s.add([notice('koine#1'), notice('koine#2'), notice('koine#3')]);
+    expect((await s.exporter.tick()).state).toBe('exported');
+    expect(git(s.origin, 'rev-list', '--count', 'ledger').trim()).toBe('1');
+    expect(show(s.origin, 'events/2026-12-05.jsonl')).toBe(s.server.events.map(e => `${jcs(e)}\n`).join(''));
+    expect(show(s.origin, 'HEAD.json')).toBe(`${jcs({ seq: 3, hash: s.server.events[2].hash, reconciled_through: 0, exported_at: '2026-12-05T10:00:00Z' })}\n`);
+    expect((await s.exporter.tick()).state).toBe('idle'); // nothing new: no commit
+    expect(git(s.origin, 'rev-list', '--count', 'ledger').trim()).toBe('1');
+    s.add([notice('koine#4'), notice('koine#5')]);
+    s.at('2026-12-05T10:00:20Z');
+    expect((await s.exporter.tick()).head.seq).toBe(5);
+    expect(git(s.origin, 'rev-list', '--count', 'ledger').trim()).toBe('2');
+    // Only appended: the first three lines are as they were.
+    expect(show(s.origin, 'events/2026-12-05.jsonl')).toBe(s.server.events.map(e => `${jcs(e)}\n`).join(''));
+    expect(JSON.parse(show(s.origin, 'HEAD.json'))).toMatchObject({ seq: 5, exported_at: '2026-12-05T10:00:20Z' });
+    expect(git(s.origin, 'log', '-1', '--format=%s|%an|%at', 'ledger').trim()).toBe(`ledger: export seq 4-5|export|${Date.parse('2026-12-05T10:00:20Z') / 1000}`);
+  });
+  it('a new UTC day starts a new file: the files in name order, their lines in order, are the events in seq order', LIMIT, async () => {
+    const s = setup();
+    s.add([notice('koine#1')]);
+    s.at('2026-12-05T23:59:50Z');
+    await s.exporter.tick();
+    s.add([notice('koine#2', { at: '2026-12-05T23:59:59Z' })]);
+    s.at('2026-12-06T00:00:10Z');
+    await s.exporter.tick();
+    const files = git(s.origin, 'ls-tree', '--name-only', 'ledger', 'events/').trim().split('\n');
+    expect(files).toEqual(['events/2026-12-05.jsonl', 'events/2026-12-06.jsonl']);
+    expect(files.map(f => show(s.origin, f)).join('')).toBe(s.server.events.map(e => `${jcs(e)}\n`).join(''));
+  });
+  it('pushes refs/heads/ledger only, as a fast-forward: main, the tag and the other branch stay; a push that is not one is refused', LIMIT, async () => {
+    const s = setup();
+    const before = refs(s.origin);
+    s.add([notice('koine#1')]);
+    await s.exporter.tick();
+    const after = refs(s.origin).split('\n').filter(l => !l.startsWith('refs/heads/ledger '));
+    expect(after.join('\n').trimEnd()).toBe(before.trimEnd());
+    const repo = new LedgerRepo(path.join(path.dirname(s.origin), 'export'), { identity: { name: 'x', email: 'x@example.invalid' } });
+    const orphan = await repo.commit(null, new Map([['HEAD.json', '{}\n']]), 'not a fast-forward', '2026-12-05T10:00:00Z');
+    expect(await repo.push(orphan)).toBe('rejected');
+    expect(JSON.parse(show(s.origin, 'HEAD.json')).seq).toBe(1);
+  });
+  it('a refused push raises an alarm and pauses the export', LIMIT, async () => {
+    const s = setup();
+    s.deps.repo.push = async () => 'rejected';
+    s.add([notice('koine#1')]);
+    const st = await s.exporter.tick();
+    expect(st).toMatchObject({ state: 'paused', alarm: { code: 'push-rejected' } });
+    s.add([notice('koine#2')]);
+    expect((await s.exporter.tick()).state).toBe('paused');
+    expect(s.logs.filter(l => l.includes('ALARM push-rejected'))).toHaveLength(1);
+  });
+  it('the branch starts without a parent and holds no .github/; main\'s workflows run on pushes to main only (row 80)', LIMIT, async () => {
+    const s = setup();
+    s.add([notice('koine#1')]);
+    await s.exporter.tick();
+    expect(git(s.origin, 'rev-list', '--max-parents=0', 'ledger').trim()).toBe(git(s.origin, 'rev-parse', 'ledger').trim());
+    expect(git(s.origin, 'ls-tree', '--name-only', 'ledger').trim().split('\n').sort()).toEqual(['HEAD.json', 'events', 'snapshot']);
+    const flows = readdirSync(path.join(ROOT, '.github', 'workflows')).filter(f => /\.ya?ml$/.test(f));
+    expect(flows.length).toBeGreaterThan(0);
+    for (const f of flows) {
+      const on = (parseYaml(readFileSync(path.join(ROOT, '.github', 'workflows', f), 'utf8')) as { on: Record<string, unknown> | string | string[] }).on;
+      const triggers = typeof on === 'string' ? { [on]: null } : Array.isArray(on) ? Object.fromEntries(on.map(t => [t, null])) : on;
+      expect(Object.keys(triggers), f).not.toContain('create');
+      if ('push' in triggers) expect((triggers.push as { branches?: string[] } | null)?.branches, f).toEqual(['main']);
+    }
+  });
+  it('a branch that does not load (a line that is not its JCS text) pauses the export', LIMIT, async () => {
+    const s = setup();
+    s.add([notice('koine#1')]);
+    await s.exporter.tick();
+    // Someone rewrites the line with spaces and pushes it as a fast-forward.
+    const work = path.join(path.dirname(s.origin), 'w');
+    execFileSync('git', ['clone', '-q', '-b', 'ledger', s.origin, work], { env: GIT_ENV });
+    writeFileSync(path.join(work, 'events', '2026-12-05.jsonl'), `${JSON.stringify(s.server.events[0], null, 1).replace(/\n/g, '')}\n`);
+    git(work, 'commit', '-qam', 'edit');
+    git(work, 'push', '-q', 'origin', 'ledger');
+    s.add([notice('koine#2')]);
+    expect(await s.exporter.tick()).toMatchObject({ state: 'paused', alarm: { code: 'branch' } });
+  });
+});
+
+// --- verified before it leaves --------------------------------------------------------------------
+
+describe('verified before it leaves (rows 75, 76, 78)', () => {
+  it('a forged signature is not exported: the events before it are; then an alarm, in the log and the status, and the export pauses', LIMIT, async () => {
+    const s = setup();
+    s.add([notice('koine#1'), notice('koine#2')]);
+    const { privateKey: other } = generateKeyPairSync('ed25519');
+    const last = s.server.events[1];
+    s.server.events.push(...sealed(other, [notice('koine#3')], { seq: 2, hash: last.hash as string }));
+    const st = await s.exporter.tick();
+    expect(st).toMatchObject({ state: 'paused', head: { seq: 2 }, alarm: { code: 'signature', seq: 3 } });
+    expect(JSON.parse(show(s.origin, 'HEAD.json')).seq).toBe(2);
+    expect(s.logs.some(l => l.startsWith('ledger exporter: ALARM signature at seq 3: '))).toBe(true);
+    s.add([notice('koine#4')]);
+    expect((await s.exporter.tick()).head.seq).toBe(2);
+  });
+  it('a broken chain is not exported: a changed event no longer has its hash', LIMIT, async () => {
+    const s = setup();
+    s.add([notice('koine#1'), notice('koine#2')]);
+    (s.server.events[1].payload as Record<string, unknown>).about = 'koine#9';
+    expect(await s.exporter.tick()).toMatchObject({ state: 'paused', head: { seq: 1 }, alarm: { code: 'chain', seq: 2 } });
+  });
+  it('the chain checks: the next seq, prev and hash (unit)', () => {
+    const { privateKey } = generateKeyPairSync('ed25519');
+    const keys = keyDir([['k1', 1, null, privateKey]]);
+    const evs = sealed(privateKey, [notice('a'), notice('b'), notice('c')]);
+    expect(verifyRun(evs, { seq: 0, hash: ZERO_HASH }, keys)).toEqual({ valid: evs });
+    expect(verifyRun([evs[0], evs[2]], { seq: 0, hash: ZERO_HASH }, keys).failure).toMatchObject({ seq: 2, code: 'chain' });
+    expect(verifyRun(evs.slice(1), { seq: 1, hash: 'f'.repeat(64) }, keys).failure).toMatchObject({ seq: 2, code: 'chain', reason: expect.stringMatching(/prev/) });
+    expect(verifyRun([{ ...evs[0], sig: evs[1].sig }], { seq: 0, hash: ZERO_HASH }, keys).failure).toMatchObject({ code: 'chain', reason: expect.stringMatching(/hash/) });
+    const { sig: _s, ...unsigned } = evs[0];
+    const noSig = { ...unsigned, hash: eventHash(unsigned) } as LedgerEvent;
+    expect(verifyRun([noSig], { seq: 0, hash: ZERO_HASH }, keys).failure).toMatchObject({ code: 'signature' });
+  });
+  it('a server whose chain is not the agent\'s is not exported (mirror-mismatch), nor is a branch whose head is not the agent\'s', LIMIT, async () => {
+    const s = setup();
+    s.add([notice('koine#1'), notice('koine#2')]);
+    const mine = sealed(s.key, [notice('koine#1'), notice('koine#other')]);
+    expect(await new Exporter({ ...s.deps, mirror: () => mine }).tick()).toMatchObject({ state: 'paused', alarm: { code: 'mirror-mismatch' } });
+    expect(git(s.origin, 'branch', '--list', 'ledger').trim()).toBe('');
+    // The branch holds 1–2; an agent whose stored seq 2 differs pauses before reading the server.
+    await s.exporter.tick();
+    const st = await new Exporter({ ...s.deps, mirror: () => [s.server.events[0], mine[1]] }).tick();
+    expect(st).toMatchObject({ state: 'paused', alarm: { code: 'mirror-mismatch', seq: 2 } });
+  });
+  it('only what the agent stored goes out: events past the mirror\'s head wait for it', LIMIT, async () => {
+    const s = setup();
+    s.add([notice('koine#1'), notice('koine#2'), notice('koine#3')]);
+    const mirror = s.server.events.slice(0, 2);
+    const ex = new Exporter({ ...s.deps, mirror: () => mirror });
+    expect((await ex.tick()).head.seq).toBe(2);
+    mirror.push(s.server.events[2]);
+    expect((await ex.tick()).head.seq).toBe(3);
+  });
+  it('an event no key covers is held, tried again each tick, and goes out once main has the key', LIMIT, async () => {
+    const { privateKey: k1 } = generateKeyPairSync('ed25519');
+    const { privateKey: k2 } = generateKeyPairSync('ed25519');
+    let keys = keyDir([['k1', 1, 2, k1]]);
+    const s = setup({ key: k1, keys: () => keys });
+    s.add([notice('koine#1'), notice('koine#2')]);
+    s.server.events.push(...sealed(k2, [notice('koine#3')], { seq: 2, hash: s.server.events[1].hash as string }));
+    expect(await s.exporter.tick()).toMatchObject({ state: 'held', head: { seq: 2 }, alarm: { code: 'no-key', seq: 3 } });
+    expect(await s.exporter.tick()).toMatchObject({ state: 'held', alarm: { code: 'no-key' } });
+    expect(s.logs.filter(l => l.includes('ALARM no-key'))).toHaveLength(1); // once while it stands
+    keys = keyDir([['k1', 1, 2, k1], ['k2', 3, null, k2]]);
+    const st = await s.exporter.tick();
+    expect(st).toMatchObject({ state: 'exported', head: { seq: 3 } });
+    expect(st.alarm).toBeUndefined();
+  });
+  it('after a change of key the old events verify with the old key, the new ones with the new; the old key past its range does not (row 78)', () => {
+    const { privateKey: k1 } = generateKeyPairSync('ed25519');
+    const { privateKey: k2 } = generateKeyPairSync('ed25519');
+    const keys = keyDir([['k1', 1, 2, k1], ['k2', 3, null, k2]]);
+    const old = sealed(k1, [notice('a'), notice('b')]);
+    const head = { seq: 2, hash: old[1].hash as string };
+    expect(verifyRun([...old, ...sealed(k2, [notice('c'), notice('d')], head)], { seq: 0, hash: ZERO_HASH }, keys).failure).toBeUndefined();
+    expect(verifyRun([...old, ...sealed(k1, [notice('c')], head)], { seq: 0, hash: ZERO_HASH }, keys).failure).toMatchObject({ seq: 3, code: 'signature', reason: expect.stringMatching(/key k2/) });
+  });
+  it('a key directory that does not load raises an alarm and holds the export', LIMIT, async () => {
+    const s = setup({ keys: () => new Error('keys.tsv line 2: there is no k1.pem') });
+    s.add([notice('koine#1')]);
+    expect(await s.exporter.tick()).toMatchObject({ state: 'held', alarm: { code: 'keys' } });
+  });
+  it('alarms and failures quote their text as JSON: one line each, whatever it holds (batch 2\'s L-d)', LIMIT, async () => {
+    const s = setup({ keys: () => new Error('bad\nledger exporter: ALARM forged') });
+    s.add([notice('koine#1')]);
+    await s.exporter.tick();
+    const failing = setup();
+    failing.deps.repo.fetchTip = async () => {
+      throw new Error('fatal\nledger exporter: forged');
+    };
+    expect((await failing.exporter.tick()).state).toBe('held');
+    expect((await failing.exporter.tick()).state).toBe('held'); // logged once while it fails
+    const lines = [...s.logs, ...failing.logs];
+    expect(lines).toHaveLength(2);
+    for (const l of lines) {
+      expect(l).not.toContain('\n');
+      expect(l).toContain('\\nledger exporter: ');
+    }
+  });
+});
+
+describe('the key directory atlas/ledger/keys/ (row 78)', () => {
+  it('keys.tsv and one SPKI PEM per row; ranges from seq 1, contiguous, only the last open', () => {
+    const { privateKey: k1 } = generateKeyPairSync('ed25519');
+    const { privateKey: k2 } = generateKeyPairSync('ed25519');
+    const dir = keyDir([['agent-2026-12', 1, 40, k1], ['agent-2027-01', 41, null, k2]]);
+    expect(dir.keyFor(1)?.key).toBe('agent-2026-12');
+    expect(dir.keyFor(40)?.key).toBe('agent-2026-12');
+    expect(dir.keyFor(41)?.key).toBe('agent-2027-01');
+    expect(dir.keyFor(9999)?.key).toBe('agent-2027-01');
+    const pem = publicPem(k1);
+    const files = (index: string, extra: Record<string, string> = { 'k.pem': pem }) => new Map(Object.entries({ 'keys.tsv': `key\tfirst_seq\tlast_seq\tnote\n${index}`, ...extra }));
+    expect(() => parseKeyDirectory(files('k\t2\t-\t-\n'))).toThrow(/first_seq is 2, not 1/);
+    expect(() => parseKeyDirectory(files('k\t1\t-\t-\nj\t2\t-\t-\n', { 'k.pem': pem, 'j.pem': pem }))).toThrow(/only the last key/);
+    expect(() => parseKeyDirectory(files('k\t1\t5\t-\nj\t7\t-\t-\n', { 'k.pem': pem, 'j.pem': pem }))).toThrow(/first_seq is 7, not 6/);
+    expect(() => parseKeyDirectory(files('j\t1\t-\t-\n'))).toThrow(/no j\.pem/);
+    expect(() => parseKeyDirectory(files('k\t1\t-\t-\n', { 'k.pem': pem, 'old.pem': pem }))).toThrow(/old\.pem is neither/);
+    const { publicKey: rsa } = generateKeyPairSync('rsa', { modulusLength: 1024 });
+    expect(() => parseKeyDirectory(files('k\t1\t-\t-\n', { 'k.pem': rsa.export({ type: 'spki', format: 'pem' }) as string }))).toThrow(/not an Ed25519 public key/);
+    expect(() => parseKeyDirectory(new Map([['keys.tsv', 'key\tfirst\n']]))).toThrow(/header/);
+  });
+  it('the agent reads the key directory, the stages and the snapshot columns from its koine clone\'s main (koine-main.ts)', LIMIT, async () => {
+    const d = tmp();
+    const origin = path.join(d, 'origin');
+    mkdirSync(path.join(origin, 'docs', 'governance'), { recursive: true });
+    mkdirSync(path.join(origin, KEYS_DIR), { recursive: true });
+    writeFileSync(path.join(origin, 'docs', 'governance', 'metadata.md'), readFileSync(path.join(ROOT, 'docs', 'governance', 'metadata.md')));
+    writeFileSync(path.join(origin, 'docs', 'governance', 'tracking.md'), withEffectivity(readFileSync(path.join(ROOT, 'docs', 'governance', 'tracking.md'), 'utf8'), ['| koine | 0.3 | 影子 |']));
+    const { privateKey } = generateKeyPairSync('ed25519');
+    writeFileSync(path.join(origin, KEYS_DIR, 'keys.tsv'), 'key\tfirst_seq\tlast_seq\tnote\nk\t1\t-\t-\n');
+    writeFileSync(path.join(origin, KEYS_DIR, 'k.pem'), publicPem(privateKey));
+    git(d, 'init', '-q', '-b', 'main', origin);
+    git(origin, 'add', '-A');
+    git(origin, 'commit', '-q', '-m', 'main');
+    execFileSync('git', ['clone', '-q', origin, path.join(d, 'clone')], { env: GIT_ENV });
+    const main = await new KoineMain(path.join(d, 'clone')).read();
+    expect([...main.stages]).toEqual([['koine', '0.3']]);
+    expect(main.keys).toBeInstanceOf(KeyDirectory);
+    expect((main.keys as KeyDirectory).keyFor(1)?.key).toBe('k');
+    expect(main.columns.T56).toEqual([...KNOWN.T56]);
+    writeFileSync(path.join(origin, KEYS_DIR, 'stray.pem'), publicPem(privateKey));
+    git(origin, 'add', '-A');
+    git(origin, 'commit', '-q', '-m', 'a stray key');
+    git(path.join(d, 'clone'), 'fetch', '-q', 'origin');
+    expect((await new KoineMain(path.join(d, 'clone')).read()).keys).toBeInstanceOf(Error);
+  });
+  it('the directory on this commit holds the format and no key yet (the keys come with koine/0.3/C01/T00)', () => {
+    const d = path.join(ROOT, KEYS_DIR);
+    const files = new Map(readdirSync(d).map(f => [f, readFileSync(path.join(d, f), 'utf8')]));
+    expect([...files.keys()]).toEqual(['keys.tsv']);
+    expect(parseKeyDirectory(files).ranges).toEqual([]);
+  });
+});
+
+// --- snapshots ----------------------------------------------------------------------------------
+
+describe('snapshots (rows 70–72)', () => {
+  const t1 = 'koine/0.3/A05/T01';
+  const t2 = 'koine/0.3/A05/T02';
+  const t3 = 'koine/0.3/A03/T01';
+  const files = (evs: LedgerEvent[], v: ExportView = view()) => {
+    const extras = new Extras();
+    for (const e of evs) extras.apply(spec, e);
+    return snapshotFiles(spec, replay(spec, evs), extras, v);
+  };
+  const rows = (text: string) => text.trimEnd().split('\n').map(l => l.split('\t'));
+  const { privateKey } = generateKeyPairSync('ed25519');
+  const ans = { decision: 'OD-D249', file: 'koine-03/a.json', sha256: 'a'.repeat(64) };
+
+  it('the columns are those of T56–T60 in main\'s metadata.md, in its order; a column the export does not know leaves the table out', () => {
+    expect(COLUMNS).toEqual(Object.fromEntries(Object.entries(KNOWN).map(([k, v]) => [k, [...v]])));
+    const evs = sealed(privateKey, [notice('koine#1')]);
+    const reordered = files(evs, view({ columns: t => (t === 'T59' ? ['about', 'seq', 'kind', 'to', 'acked'] : COLUMNS[t]) }));
+    expect(reordered.files.get('snapshot/koine-0.3/notices.tsv')).toBe('about\tseq\tkind\tto\tacked\nkoine#1\t1\tconsult\tkalyx\t-\n');
+    const unknown = files(evs, view({ columns: t => (t === 'T59' ? [...COLUMNS.T59, 'channel'] : COLUMNS[t]) }));
+    expect(unknown.files.has('snapshot/koine-0.3/notices.tsv')).toBe(false);
+    expect(unknown.notes).toContain("snapshot/koine-0.3/notices.tsv: the export does not know T59's column channel; not written");
+  });
+  it('T56: every task of the plan, with events or not; slot from the slot function unless the owner assigned or released it', () => {
+    const evs = sealed(privateKey, [
+      { type: 'claim.confirm', subject: A, payload: { claim: 'start', record: 'progress/history/koine/x.md', commit: 'c'.repeat(40), values: {} } },
+      { type: 'batch.open', subject: A, payload: { batch: 3, criteria: ['D4'] } },
+      { type: 'batch.phase', subject: A, payload: { batch: 3, phase: 'review', round: 1, edge: 'out' } },
+      { type: 'claim.confirm', subject: A, payload: { claim: 'checked', record: 'progress/history/koine/x.md', commit: 'c'.repeat(40), values: { criteria_checked: ['D1', 'D2'] } } },
+      { type: 'claim.propose', subject: A, payload: { claim: 'checked', record: 'progress/history/koine/y.md', values: { criteria_checked: ['D3'] } } },
+      { type: 'slot.assign', subject: t2, payload: { decision: 'OD-D250' } },
+    ]);
+    const out = files(evs, view({ planTasks: () => [A, t1, t2], inActiveSlot: t => t === A }));
+    expect(rows(out.files.get('snapshot/koine-0.3/tasks.tsv')!)).toEqual([
+      [...KNOWN.T56],
+      [A, 'IN PROGRESS', 'NOT RUN', '生效', '3', 'review', '1', '-', '-', '-', '是', 'D1;D2', 'D3', '5'],
+      [t1, 'PLANNED', 'NOT RUN', '-', '-', '-', '-', '-', '-', '-', '否', '-', '-', '0'],
+      [t2, 'PLANNED', 'NOT RUN', '-', '-', '-', '-', '-', '-', '-', '是', '-', '-', '6'],
+    ]);
+  });
+  it('T56 wait (batch 2\'s L-f): owner-pause, then stopped with its until, then the set wait, then not-in-slot (BLOCKED)', () => {
+    const start = (t: string) => ({ type: 'claim.confirm', subject: t, payload: { claim: 'start', record: 'progress/history/koine/x.md', commit: 'c'.repeat(40), values: {} } });
+    const wait = (t: string) => ({ type: 'wait.set', subject: t, payload: { reason: 'counterpart', criteria: ['D4'], on: 'kalyx', until: 'kalyx answers' } });
+    const evs = sealed(privateKey, [
+      start(A), wait(A), { type: 'task.stop', subject: A, payload: { rule: 2, record: 'progress/history/koine/s.md', until: 'the owner decides' } },
+      start(t1), wait(t1), { type: 'task.stop', subject: t1, payload: { rule: 2, record: 'progress/history/koine/s.md', until: 'x' } }, { type: 'task.pause', subject: t1, payload: ans },
+      start(t2), wait(t2),
+      start(t3),
+    ]);
+    const out = rows(files(evs, view({ planTasks: () => [], inActiveSlot: t => t !== t3 })).files.get('snapshot/koine-0.3/tasks.tsv')!);
+    const of = (t: string) => out.find(r => r[0] === t)!.slice(1, 10);
+    expect(of(A)).toEqual(['BLOCKED', 'NOT RUN', '生效', '-', '-', '-', 'stopped', '-', 'the owner decides']);
+    expect(of(t1)).toEqual(['BLOCKED', 'NOT RUN', '生效', '-', '-', '-', 'owner-pause', '-', '-']);
+    expect(of(t2)).toEqual(['IN PROGRESS', 'NOT RUN', '生效', '-', '-', '-', 'counterpart', 'kalyx', 'kalyx answers']);
+    expect(of(t3)).toEqual(['BLOCKED', 'NOT RUN', '生效', '-', '-', '-', 'not-in-slot', '-', '-']);
+    // Resumed and unpaused: the set wait shows again.
+    const more = sealed(privateKey, [{ type: 'task.resume', subject: A, payload: { basis: 'b' } }], { seq: evs.length, hash: evs[evs.length - 1].hash as string });
+    const back = rows(files([...evs, ...more], view({ planTasks: () => [], inActiveSlot: () => true })).files.get('snapshot/koine-0.3/tasks.tsv')!);
+    expect(back.find(r => r[0] === A)!.slice(7, 10)).toEqual(['counterpart', 'kalyx', 'kalyx answers']);
+  });
+  it('T56 is left out, with a note, while the plan view or the slot function answers undefined (koine/0.3/A03/T01 wires them)', () => {
+    const evs = sealed(privateKey, [{ type: 'batch.open', subject: A, payload: { batch: 1, criteria: ['D1'] } }]);
+    for (const v of [view({ planTasks: () => undefined }), view({ inActiveSlot: () => undefined })]) {
+      const out = files(evs, v);
+      expect(out.files.has('snapshot/koine-0.3/tasks.tsv')).toBe(false);
+      expect(out.notes).toContain('snapshot/koine-0.3/tasks.tsv: the plan view or the active-slot function is not wired; not written');
+      expect(out.files.has('snapshot/koine-0.3/notices.tsv')).toBe(true);
+    }
+  });
+  it('T57–T60: decisions with when they were asked and answered, lease segments, notices with acknowledgements, slots', () => {
+    const evs = sealed(privateKey, [
+      { type: 'id.lease', subject: 'OD-D', payload: { from: 251, to: 260 } },
+      { type: 'id.lease', subject: 'DD', payload: { from: 210, to: 211 } },
+      { type: 'decision.open', subject: 'OD-D251', payload: { question: 'q', options: ['a', 'b'], tasks: [A], criteria: [`${A}#D4`], asked_by: 'calculator-12' }, at: '2026-12-05T11:00:00Z' },
+      { type: 'decision.answer', subject: 'OD-D251', payload: { answer: 'a', answered_by: 'owner', file: 'koine-03/od-d251.json', sha256: 'b'.repeat(64) }, at: '2026-12-05T12:00:00Z' },
+      { type: 'decision.open', subject: 'OD-D252', payload: { question: 'q2', options: ['a'], tasks: [], criteria: [], asked_by: 'calculator-12' }, at: '2026-12-05T13:00:00Z' },
+      { type: 'finding.open', subject: 'DD-210', payload: {} },
+      { type: 'finding.open', subject: 'DD-211', payload: {} },
+      { type: 'id.lease', subject: 'OD-D', payload: { from: 261, to: 263 } },
+      { type: 'id.void', subject: 'OD-D', payload: { from: 262, to: 263 } },
+      { type: 'notice.send', subject: 'koine', payload: { to: ['kalyx', 'kosmo'], about: 'koine#920', kind: 'shared-page' } },
+      { type: 'notice.ack', subject: 'koine', payload: { notice: 10, from: 'kalyx', summary: 'ok' }, project: 'kalyx' },
+      { type: 'slots.set', subject: 'koine', payload: { slots: 4, decision: 'OD-D251', date: '2026-12-05' } },
+    ]);
+    const out = files(evs);
+    expect(rows(out.files.get('snapshot/koine-0.3/decisions.tsv')!)).toEqual([
+      [...KNOWN.T57],
+      ['OD-D251', '已决定', '2026-12-05T11:00:00Z', '2026-12-05T12:00:00Z', A, `${A}#D4`, 'koine-03/od-d251.json', 'b'.repeat(64), '-', '4'],
+      ['OD-D252', '待决', '2026-12-05T13:00:00Z', '-', '-', '-', '-', '-', '-', '5'],
+    ]);
+    expect(rows(out.files.get('snapshot/koine-0.3/leases.tsv')!)).toEqual([
+      [...KNOWN.T58],
+      ['DD', '210', '211', '-', '用尽', '2'],
+      ['OD-D', '251', '260', '253', '在用', '1'],
+      ['OD-D', '261', '261', '261', '在用', '8'],
+      ['OD-D', '262', '263', '-', '作废', '9'],
+    ]);
+    expect(out.files.get('snapshot/koine-0.3/notices.tsv')).toBe('seq\tkind\tabout\tto\tacked\n10\tshared-page\tkoine#920\tkalyx;kosmo\tkalyx\n');
+    expect(out.files.get('snapshot/koine-0.3/slots.tsv')).toBe('slots\tdecision\tdate\tseq\n4\tOD-D251\t2026-12-05\t12\n');
+  });
+  it('the shadow group\'s trial writes are not in the snapshots (only in the events)', () => {
+    const out = files(sealed(privateKey, [notice('koine#1', { mode: 'shadow' })]));
+    expect(out.files.get('snapshot/koine-0.3/notices.tsv')).toBe('seq\tkind\tabout\tto\tacked\n');
+  });
+  it('the rendered page: written when its head carries the marker, else left out with a note (row 72; the renderer is koine/0.3/A05/T02\'s)', () => {
+    const evs = sealed(privateKey, [notice('koine#1')]);
+    const seen: string[][] = [];
+    const ok = files(evs, view({ render: (p, st, t) => (seen.push([p, st, ...t.keys()]), `# koine 0.3\n\n> ${RENDER_MARK}。\n`) }));
+    expect(ok.files.get('snapshot/koine-0.3/status.md')).toContain(RENDER_MARK);
+    expect(seen).toEqual([['koine', '0.3', 'tasks.tsv', 'decisions.tsv', 'leases.tsv', 'notices.tsv']]);
+    const bad = files(evs, view({ render: () => '# koine 0.3\n' }));
+    expect(bad.files.has('snapshot/koine-0.3/status.md')).toBe(false);
+    expect(bad.notes.some(n => n.startsWith('snapshot/koine-0.3/status.md:'))).toBe(true);
+  });
+  it('the TSV dialect: `-` for empty, `\\-` for a lone -, escapes, lists joined by ; (数据文件)', () => {
+    expect([tsvCell(undefined), tsvCell(null), tsvCell(''), tsvCell('-'), tsvCell(0), tsvCell([])]).toEqual(['-', '-', '-', '\\-', '0', '-']);
+    expect(tsvCell('a\tb\nc\\d\re')).toBe('a\\tb\\nc\\\\d\\re');
+    expect(tsvCell(['x;y', '-', 'z'])).toBe('x\\;y;\\-;z');
+    expect(tsvTable(['a', 'b'], [['x', 1]])).toBe('a\tb\nx\t1\n');
+    expect(() => tsvTable(['a'], [['x', 'y']])).toThrow(/cells/);
+    expect(() => tsvCell(-1)).toThrow();
+  });
+  it('a snapshot is rewritten only when it changes (row 74)', LIMIT, async () => {
+    const s = setup();
+    s.add([{ type: 'decision.open', subject: 'OD-D251', payload: { question: 'q', options: ['a'], tasks: [], criteria: [], asked_by: 'x' } }, notice('koine#1')]);
+    await s.exporter.tick();
+    s.add([notice('koine#2')]);
+    await s.exporter.tick();
+    expect(git(s.origin, 'diff', '--name-only', 'ledger~1', 'ledger').trim().split('\n')).toEqual(['HEAD.json', 'events/2026-12-05.jsonl', 'snapshot/koine-0.3/notices.tsv']);
+  });
+});
+
+// --- the timer and the agent --------------------------------------------------------------------
+
+describe('at most 30 seconds (row 74) and the agent\'s status (row 75)', () => {
+  it('startExport ticks every interval of 1 to 30 seconds; others are refused', () => {
+    vi.useFakeTimers();
+    let ticks = 0;
+    const stop = startExport({ tick: async () => (ticks++, { state: 'idle', head: { seq: 0, hash: ZERO_HASH }, notes: [] }) }, MAX_EVERY_MS);
+    vi.advanceTimersByTime(90_000);
+    expect(ticks).toBe(3);
+    stop();
+    vi.advanceTimersByTime(60_000);
+    expect(ticks).toBe(3);
+    expect(() => startExport({ tick: async () => ({ state: 'idle', head: { seq: 0, hash: ZERO_HASH }, notes: [] }) }, 31_000)).toThrow(/1 to 30 seconds/);
+    expect(() => startExport({ tick: async () => ({ state: 'idle', head: { seq: 0, hash: ZERO_HASH }, notes: [] }) }, 500)).toThrow(/1 to 30 seconds/);
+  });
+  it('with an injected clock: each tick exports what came since the last one, in one commit, stamped with that clock', LIMIT, async () => {
+    const s = setup();
+    for (const [i, t] of ['2026-12-05T10:00:00Z', '2026-12-05T10:00:30Z', '2026-12-05T10:01:00Z'].entries()) {
+      s.add([notice(`koine#${2 * i + 1}`), notice(`koine#${2 * i + 2}`)]);
+      s.at(t);
+      await s.exporter.tick();
+    }
+    const at = (t: string) => Date.parse(t) / 1000;
+    expect(git(s.origin, 'log', '--format=%s|%ct', 'ledger').trim().split('\n')).toEqual([
+      `ledger: export seq 5-6|${at('2026-12-05T10:01:00Z')}`, `ledger: export seq 3-4|${at('2026-12-05T10:00:30Z')}`, `ledger: export seq 1-2|${at('2026-12-05T10:00:00Z')}`,
+    ]);
+  });
+  it('the agent\'s `status` carries the export\'s state and alarm', LIMIT, async () => {
+    const s = setup();
+    const { privateKey } = generateKeyPairSync('ed25519');
+    const agent = new Agent({
+      spec, store: new Store(tmp()), server: s.server, key: privateKey, worktrees: '/w/worktrees', plan: samplePlan(), effectivity: () => undefined,
+      now: () => '2026-12-05T10:00:00Z', exportStatus: () => s.exporter.status(),
+    });
+    s.add([notice('koine#1')]);
+    await s.exporter.tick();
+    const a = await agent.handle({ op: 'status', cwd: '/w/worktrees/koine/0.3-x', actor: ACTOR });
+    expect(a).toMatchObject({ ok: true, export: { state: 'exported', head: { seq: 1 } } });
+  });
+});

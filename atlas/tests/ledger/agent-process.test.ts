@@ -23,10 +23,16 @@ const ROOT = path.resolve(ATLAS, '..');
 const built = existsSync(PEERCRED_PATH);
 const dirs: string[] = [];
 const children: ChildProcess[] = [];
-afterEach(() => {
-  for (const c of children.splice(0)) if (c.exitCode === null && c.signalCode === null) c.kill('SIGKILL');
+afterEach(async () => {
+  // The started agents are killed and waited for (at most 5 s each) before their directories go.
+  await Promise.all(children.splice(0).map(c => new Promise<void>(resolve => {
+    if (c.exitCode !== null || c.signalCode !== null) return resolve();
+    const timer = setTimeout(resolve, 5000);
+    c.once('exit', () => (clearTimeout(timer), resolve()));
+    c.kill('SIGKILL');
+  })));
   for (const d of dirs.splice(0)) rmSync(d, { recursive: true, force: true });
-});
+}, 20_000);
 /** A case that runs git or opens a socket fails at this limit instead of waiting on. */
 const LIMIT = { timeout: 20_000 };
 const tmp = () => {
@@ -83,7 +89,7 @@ describe('the agent\'s own koine clone (M4, verification N3)', () => {
       git(origin, 'commit', '-q', '-am', 'docs: kalyx cut over');
       for (let i = 0; i < 100 && !seen.some(m => m.effectivity.get('kalyx') === '台账'); i++) await new Promise(r => setTimeout(r, 50));
     } finally {
-      stop();
+      await stop(); // a fetch under way writes into the clone, which afterEach removes
     }
     expect(seen.some(m => m.effectivity.get('kalyx') === '台账')).toBe(true);
     expect(reads).toBe(1);

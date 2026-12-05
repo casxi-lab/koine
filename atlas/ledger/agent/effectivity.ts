@@ -11,8 +11,15 @@ import { parseMd } from '../../parse/md.ts';
 
 const STATES: readonly string[] = ['影子', '台账', '已回退'];
 
+export interface EffectivityRow { project: string; stage: string; state: LedgerState }
+
 /** Project key → state, from the texts of tracking.md and metadata.md. */
 export function parseEffectivity(tracking: string, metadata: string): Map<string, LedgerState> {
+  return new Map(effectivityRows(tracking, metadata).map(r => [r.project, r.state]));
+}
+
+/** The rows of the effectivity table: project, its current stage (阶段) and state. */
+export function effectivityRows(tracking: string, metadata: string): EffectivityRow[] {
   const { spec } = parseTableSpec(metadata, parseCtx('0'.repeat(40)));
   if (!spec) throw new Error('metadata.md gives no table spec');
   const doc = parseMd(tracking);
@@ -20,12 +27,14 @@ export function parseEffectivity(tracking: string, metadata: string): Map<string
   if (!section) throw new Error('tracking.md has no 台账生效表 section');
   const found = withTableSpec(spec, () => typedTables(doc.tables(section), 'T55'))[0];
   if (!found) throw new Error('tracking.md has no T55 table under 台账生效表');
-  const out = new Map<string, LedgerState>();
+  const out: EffectivityRow[] = [];
   for (const row of found.t.rows) {
     const project = (plainAt(found.b, row, 0) ?? '').trim();
+    const stage = (plainAt(found.b, row, 1) ?? '').trim();
     const state = (plainAt(found.b, row, 2) ?? '').trim();
     if (!STATES.includes(state)) throw new Error(`tracking.md: ${project} has state ${JSON.stringify(state)}`);
-    out.set(project, state as LedgerState);
+    if (!/^[0-9]+\.[0-9]+$/.test(stage)) throw new Error(`tracking.md: ${project} has stage ${JSON.stringify(stage)}`);
+    out.push({ project, stage, state: state as LedgerState });
   }
   return out;
 }

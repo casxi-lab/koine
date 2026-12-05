@@ -1,6 +1,7 @@
 // What the ledger agent reads from koine's main (inventory row 58 and the ledger spec): the table
-// spec of docs/governance/metadata.md, from which the ledger spec is built, and the effectivity table
-// of docs/governance/tracking.md. They come from the agent's own clone of koine, which its user owns
+// spec of docs/governance/metadata.md, from which the ledger spec is built, the effectivity table
+// of docs/governance/tracking.md, and the public key directory atlas/ledger/keys/ the export
+// verifies signatures with (batch 3, inventory row 78). They come from the agent's own clone of koine, which its user owns
 // and the owner's user cannot write (so a session cannot move `origin/main`). The agent fetches it on
 // a timer with the system's git and reads both pages again when `origin/main` moved (`followMain`).
 //
@@ -13,9 +14,21 @@ import { parseTableSpec } from '../../extractor/lib/spec.ts';
 import type { LedgerState } from '../../shared/ledger/guards.ts';
 import type { LedgerSpec } from '../../shared/ledger/spec.ts';
 import { ledgerSpec } from '../spec-json.ts';
-import { parseEffectivity } from './effectivity.ts';
+import { KEYS_DIR, parseKeyDirectory, type KeyDirectory } from '../export/keys.ts';
+import { KNOWN, type SnapshotType } from '../export/snapshot.ts';
+import { effectivityRows } from './effectivity.ts';
 
-export interface MainPages { spec: LedgerSpec; effectivity: Map<string, LedgerState>; commit: string }
+export interface MainPages {
+  spec: LedgerSpec;
+  effectivity: Map<string, LedgerState>;
+  /** Project → its current stage, from the same table. */
+  stages: Map<string, string>;
+  /** The key directory, or why it does not load. */
+  keys: KeyDirectory | Error;
+  /** The columns of the snapshot tables T56–T60 in metadata.md, in order. */
+  columns: Record<SnapshotType, string[]>;
+  commit: string;
+}
 
 export class KoineMain {
   private readonly repo: string;
@@ -47,28 +60,47 @@ export class KoineMain {
     return (await this.run(['rev-parse', 'origin/main'])).trim();
   }
 
-  /** The ledger spec and the effectivity table of `origin/main` (or of `commit`), and its commit. */
+  /** The key directory at a commit (its files read with git), or why it does not load. */
+  private async keys(at: string): Promise<KeyDirectory | Error> {
+    try {
+      const names = (await this.run(['ls-tree', '--name-only', '-z', at, `${KEYS_DIR}/`])).split('\0').filter(Boolean);
+      const files = new Map<string, string>();
+      for (const n of names) files.set(n.slice(KEYS_DIR.length + 1), await this.run(['show', `${at}:${n}`]));
+      return parseKeyDirectory(files);
+    } catch (e) {
+      return e as Error;
+    }
+  }
+
+  /** The ledger spec, the effectivity table and the key directory of `origin/main` (or of `commit`), and its commit. */
   async read(commit?: string): Promise<MainPages> {
     const at = commit ?? (await this.head());
     const metadata = await this.run(['show', `${at}:docs/governance/metadata.md`]);
     const tracking = await this.run(['show', `${at}:docs/governance/tracking.md`]);
     const { spec: table } = parseTableSpec(metadata, parseCtx(at));
     if (!table) throw new Error(`metadata.md at ${at} gives no table spec`);
-    return { spec: ledgerSpec(table), effectivity: parseEffectivity(tracking, metadata), commit: at };
+    const rows = effectivityRows(tracking, metadata);
+    return {
+      spec: ledgerSpec(table), effectivity: new Map(rows.map(r => [r.project, r.state])), stages: new Map(rows.map(r => [r.project, r.stage])),
+      keys: await this.keys(at), commit: at,
+      columns: Object.fromEntries(Object.keys(KNOWN).map(t => [t, table.names(t)])) as Record<SnapshotType, string[]>,
+    };
   }
 }
 
 /**
  * Fetch every `everyMs` and, when `origin/main` moved past `since`, read main again and hand the
- * reading to `apply`. One round at a time; returns a function that stops it.
+ * reading to `apply`. One round at a time; returns a function that stops it and resolves once the
+ * round under way (a fetch writes into the clone) has ended.
  */
-export function followMain(koine: Pick<KoineMain, 'fetch' | 'head' | 'read'>, since: string, apply: (m: MainPages) => void, everyMs: number, log?: (m: string) => void): () => void {
+export function followMain(koine: Pick<KoineMain, 'fetch' | 'head' | 'read'>, since: string, apply: (m: MainPages) => void, everyMs: number, log?: (m: string) => void): () => Promise<void> {
   let last = since;
   let busy = false;
+  let round: Promise<void> = Promise.resolve();
   const timer = setInterval(() => {
     if (busy) return;
     busy = true;
-    void (async () => {
+    round = (async () => {
       try {
         await koine.fetch();
         const head = await koine.head();
@@ -85,5 +117,8 @@ export function followMain(koine: Pick<KoineMain, 'fetch' | 'head' | 'read'>, si
     })();
   }, everyMs);
   timer.unref();
-  return () => clearInterval(timer);
+  return () => {
+    clearInterval(timer);
+    return round;
+  };
 }
