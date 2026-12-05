@@ -4,6 +4,7 @@
 
 import type { Capability, Diagnostic, Md, Stage } from '../../shared/model.ts';
 import { diag, type ParseCtx } from '../lib/context.ts';
+import { cellAt, headerText, typedTables } from '../lib/spec.ts';
 import { parseMd } from '../../parse/md.ts';
 import { plain } from './plans-util.ts';
 
@@ -16,21 +17,23 @@ export function parseRoadmap(text: string, path: string, ctx: ParseCtx): { stage
   const doc = parseMd(text);
   const diagnostics: Diagnostic[] = [];
   const stages: Stage[] = [];
-  const t = doc.findTable({ headers: ['阶段', '交付目标', '仓库启动/依赖', '验收边界'] });
-  if (!t) {
-    diagnostics.push(diag('error', 'table-header-drift', `${path}: no | 阶段 | 交付目标 | 仓库启动/依赖 | 验收边界 | table`, ctx.src(path)));
+  // T33: 阶段, 交付目标, 仓库启动/依赖, 验收边界.
+  const found = typedTables(doc.tables(), 'T33')[0];
+  if (!found) {
+    diagnostics.push(diag('error', 'table-header-drift', `${path}: no ${headerText('T33')} table`, ctx.src(path)));
     return { stages, diagnostics };
   }
+  const { t, b } = found;
   for (const row of t.rows) {
-    const m = /^(R0[0-6])\s+(.+)$/.exec(plain(t.get(row, '阶段') ?? ''));
+    const m = /^(R0[0-6])\s+(.+)$/.exec(plain(cellAt(b, row, 0) ?? ''));
     if (!m) {
       diagnostics.push(diag('warning', 'roadmap-row', `${path}: row ${JSON.stringify(row.plain[0])} is not a stage`, ctx.src(path, row.line)));
       continue;
     }
-    const goal = t.get(row, '交付目标') ?? '';
+    const goal = cellAt(b, row, 1) ?? '';
     stages.push({
       id: m[1], kind: 'stage', title: m[2], key: m[1], summary: goal, goal,
-      start: t.get(row, '仓库启动/依赖') ?? '', acceptance: t.get(row, '验收边界') ?? '',
+      start: cellAt(b, row, 2) ?? '', acceptance: cellAt(b, row, 3) ?? '',
       work: 'PLANNED', result: 'NOT RUN', evidence: '', versions: [], src: ctx.src(path, row.line),
     });
   }
@@ -74,19 +77,21 @@ export function parseInterfaces(text: string, path: string, ctx: ParseCtx): { in
   const doc = parseMd(text);
   const diagnostics: Diagnostic[] = [];
   const out: PlanCapability[] = [];
-  const t = doc.findTable({ headers: ['ID', '参与项目', '需要明确的约定'] });
-  if (!t) {
-    diagnostics.push(diag('error', 'table-header-drift', `${path}: no | ID | 参与项目 | 需要明确的约定 | … | table`, ctx.src(path)));
+  // T35: ID, 参与项目, 需要明确的约定, 最迟确定阶段.
+  const found = typedTables(doc.tables(), 'T35')[0];
+  if (!found) {
+    diagnostics.push(diag('error', 'table-header-drift', `${path}: no ${headerText('T35')} table`, ctx.src(path)));
     return { interfaces: out, diagnostics };
   }
+  const { t, b } = found;
   for (const row of t.rows) {
-    const m = /^(IF-\d{2})\s+(.+)$/.exec(plain(t.get(row, 'ID') ?? ''));
+    const m = /^(IF-\d{2})\s+(.+)$/.exec(plain(cellAt(b, row, 0) ?? ''));
     if (!m) continue;
-    const text = t.get(row, '需要明确的约定') ?? '';
-    const deadline = t.get(row, '最迟确定阶段');
+    const text = cellAt(b, row, 2) ?? '';
+    const deadline = cellAt(b, row, 3);
     out.push({
       id: m[1], kind: 'interface', key: m[1], title: m[2], text, summary: text,
-      group: plain(t.get(row, '参与项目') ?? ''), ...(deadline ? { acceptance: deadline } : {}), src: ctx.src(path, row.line),
+      group: plain(cellAt(b, row, 1) ?? ''), ...(deadline ? { acceptance: deadline } : {}), src: ctx.src(path, row.line),
     });
   }
   checkContiguous(out.map(c => c.key), 'IF', 22, path, ctx, diagnostics);

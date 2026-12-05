@@ -53,6 +53,7 @@ export function markdownFacts(text: string): MarkdownFacts {
     if (fm.error !== undefined) frontMatter.error = fm.error;
     if (fm.errorLine !== undefined) frontMatter.errorLine = fm.errorLine;
     if (fm.warnings !== undefined) frontMatter.warnings = fm.warnings;
+    if (fm.dates !== undefined) frontMatter.dates = fm.dates;
   }
 
   const headingIndex = new Map(doc.headings.map((h, i) => [h, i]));

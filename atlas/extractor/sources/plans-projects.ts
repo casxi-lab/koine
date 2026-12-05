@@ -8,6 +8,8 @@ import type {
 import { scanRefs } from '../../shared/ids.ts';
 import { diag, type ParseCtx } from '../lib/context.ts';
 import { parseMd } from '../../parse/md.ts';
+import { cellAt, headerText, typedTables } from '../lib/spec.ts';
+import { vocab } from '../lib/vocab.ts';
 import { cell, NONE, plain, resolvePath, splitTop, STAGE_FILE, stripTicks } from './plans-util.ts';
 
 /** A version with the fields the model does not have yet (see model_requests). */
@@ -60,15 +62,15 @@ export function parseProjectPlan(text: string, path: string, ctx: ParseCtx, know
     out.repo = { owner: head[3], name: head[4] };
   } else d('info', 'plan-project-header', 'no "项目键 …，显示名 …，实现仓库 …" sentence');
 
-  const tables = doc.findTables({ headers: h => (h[0] === '版本' || h[0] === '阶段') && h.includes('主题') && h.includes('计划与状态') });
-  const t = tables[0];
-  if (!t) {
-    d('error', 'plan-no-version-table', 'no version table (| 版本 | 主题 | … | 计划与状态 |)');
+  // T18: 版本 (krepi: 阶段), 主题, 内容 (or 要点), 对应跨项目阶段, 阶段门, 配对与外部前提, 计划与状态; one of its variants.
+  const found = typedTables(doc.tables(), 'T18')[0];
+  if (!found) {
+    d('error', 'plan-no-version-table', `no version table (${headerText('T18')}, or a variant)`);
     return out;
   }
+  const { t, b } = found;
   const c = {
-    v: 0, theme: t.col('主题'), contents: t.col(/^(内容|要点)$/), stages: t.col('对应跨项目阶段'),
-    gate: t.col('阶段门'), rel: t.col('配对与外部前提'), plan: t.col('计划与状态'),
+    v: 0, theme: b.col(1), contents: b.col(2), stages: b.col(3), gate: b.col(4), rel: b.col(5), plan: b.col(6),
   };
   let prevPlan: { plan?: string; status?: string; cell: string } | undefined;
   t.rows.forEach((row, order) => {
@@ -153,11 +155,13 @@ export function parseRelations(raw: Md, from: EntityId, project: ProjectId, path
 
 // ---- projects ----
 
-const NAME_TO_PROJECT: Record<string, ProjectId> = {
-  krepi: 'krepi', kalyx: 'kalyx', kosmo: 'kosmo', kyto: 'kyto', koine: 'koine', kyma: 'kyma', kamp: 'kamp', krino: 'krino', kyklo: 'kyklo',
-  'casxi-build': 'build', 'casxi-system': 'system', 'casxi-cas': 'cas', system: 'system', cas: 'cas',
-};
-export const PROJECT_ORDER: ProjectId[] = ['krepi', 'kalyx', 'kosmo', 'kyto', 'koine', 'system', 'cas', 'kyma', 'kamp', 'krino', 'kyklo', 'build'];
+/** Repositories whose name is not their project's key (the spec's key tables do not pair them). */
+const REPO_PROJECT: Record<string, ProjectId> = { 'casxi-build': 'build', 'casxi-system': 'system', 'casxi-cas': 'cas' };
+
+/** The project a product name, a repository name or a project key names: a key of the spec's project key table (lib/vocab.ts). */
+function projectOfName(name: string): ProjectId | undefined {
+  return REPO_PROJECT[name] ?? vocab().projects.find(p => p === name);
+}
 
 export interface ProjectFacts {
   projects: Project[];
@@ -192,38 +196,42 @@ export function parseProjects(
   // Product names and repositories.
   if (repositories) {
     const doc = parseMd(repositories);
-    const names = doc.findTable({ headers: ['产品名', '是什么', '仓库'] });
-    if (!names) diags.push(diag('warning', 'table-header-drift', `${REPOS}: no 产品名 table`, ctx.src(REPOS)));
-    for (const row of names?.rows ?? []) {
-      const key = NAME_TO_PROJECT[plain(names!.get(row, '产品名') ?? '')];
+    // T31: 产品名, 是什么, 仓库, 登记方式.
+    const nameTable = typedTables(doc.tables(), 'T31')[0];
+    if (!nameTable) diags.push(diag('warning', 'table-header-drift', `${REPOS}: no 产品名 table (${headerText('T31')})`, ctx.src(REPOS)));
+    for (const row of nameTable?.t.rows ?? []) {
+      const nb = nameTable!.b;
+      const key = projectOfName(plain(cellAt(nb, row, 0) ?? ''));
       if (!key) continue;
       const p = get(key);
-      const what = names!.get(row, '是什么') ?? '';
+      const what = cellAt(nb, row, 1) ?? '';
       p.role = roleOf(plain(what).replace(/（[^）]*）/g, ''));
       p.summary = what;
       p.src ??= ctx.src(REPOS, row.line);
-      const reg = plain(names!.get(row, '登记方式') ?? '');
+      const reg = plain(cellAt(nb, row, 3) ?? '');
       const succ = /接替冻结的 ([\w/-]+)/.exec(reg);
       if (succ) {
-        const from = NAME_TO_PROJECT[succ[1].split('/').pop()!];
+        const from = projectOfName(succ[1].split('/').pop()!);
         if (from) successors.push({ from, to: key, label: `接替冻结的 ${succ[1]}`, src: ctx.src(REPOS, row.line) });
       }
     }
-    const repoTable = doc.findTable({ headers: ['仓库', '职责', '创建状态'] });
-    if (!repoTable) diags.push(diag('warning', 'table-header-drift', `${REPOS}: no 仓库 table`, ctx.src(REPOS)));
-    for (const row of repoTable?.rows ?? []) {
+    // T32: 仓库, 职责, 本仓测试/验证, 创建触发点, 创建状态.
+    const repoTyped = typedTables(doc.tables(), 'T32')[0];
+    if (!repoTyped) diags.push(diag('warning', 'table-header-drift', `${REPOS}: no 仓库 table (${headerText('T32')})`, ctx.src(REPOS)));
+    for (const row of repoTyped?.t.rows ?? []) {
+      const rb = repoTyped!.b;
       // The repository is the cell's first code span; a former name after it (`casxi-lab/koine`（原
       // `casxi-build`）) that is a project's names the project of the row: the coordination project
       // `build` keeps the repository it was renamed to (koine's own comes from its plan).
-      const cell = repoTable!.get(row, '仓库') ?? '';
+      const cell = cellAt(rb, row, 0) ?? '';
       const full = /`([^`]+)`/.exec(cell)?.[1].trim() ?? stripTicks(cell);
       const former = /（原\s*`([^`]+)`）/.exec(cell)?.[1].trim();
       const [owner, name] = full.includes('/') ? full.split('/') : ['', full];
-      const key = (former ? NAME_TO_PROJECT[former.split('/').pop()!] : undefined) ?? NAME_TO_PROJECT[name];
+      const key = (former ? projectOfName(former.split('/').pop()!) : undefined) ?? projectOfName(name);
       if (!key) continue;
       const p = get(key);
-      const state = plain(repoTable!.get(row, '创建状态') ?? '');
-      const duty = repoTable!.get(row, '职责') ?? '';
+      const state = plain(cellAt(rb, row, 4) ?? '');
+      const duty = cellAt(rb, row, 1) ?? '';
       // "private（MIT），转公开须负责人授权": the first clause decides; private before public.
       const head = state.split(/[；，]转公开/)[0];
       const visibility = /私有|private/.test(head) ? 'private' : /公开|public/.test(head) ? 'public' : undefined;
@@ -236,7 +244,7 @@ export function parseProjects(
       if (p.state === 'frozen' || p.state === 'archived') {
         // The freeze commit: `<repository key>@<commit>` (T32 of docs/governance/metadata.md), or
         // `main@<commit>` as the rows written before it have it, else a full SHA in backticks.
-        const sha = FROZEN_COMMIT.exec(`${duty} ${repoTable!.get(row, '创建状态')}`)?.[1]
+        const sha = FROZEN_COMMIT.exec(`${duty} ${cellAt(rb, row, 4)}`)?.[1]
           ?? /`([0-9a-f]{40})`/.exec(duty)?.[1];
         if (sha) p.frozenAt = { ...(p.frozenAt ?? { day: '' }), ref: sha.slice(0, 7) };
       }
@@ -247,17 +255,19 @@ export function parseProjects(
   // Launch states, current pages and frozen predecessors.
   if (readme) {
     const doc = parseMd(readme);
-    const t = doc.findTable({ headers: ['Project', '工作状态', '当前权威记录'] });
-    if (!t) diags.push(diag('warning', 'table-header-drift', `${README}: no 已启动项目 table`, ctx.src(README)));
-    for (const row of t?.rows ?? []) {
-      const name = plain(t!.get(row, 'Project') ?? '');
-      const key = NAME_TO_PROJECT[name.split(/\s+/).pop() ?? ''];
+    // T16: Project, 状态, 工作状态, 日期, 继任, 仓库, 当前权威记录 (or its variant before the migration).
+    const projectTyped = typedTables(doc.tables(), 'T16')[0];
+    if (!projectTyped) diags.push(diag('warning', 'table-header-drift', `${README}: no 已启动项目 table (${headerText('T16')})`, ctx.src(README)));
+    for (const row of projectTyped?.t.rows ?? []) {
+      const pb = projectTyped!.b;
+      const name = plain(cellAt(pb, row, 0) ?? '');
+      const key = projectOfName(name.split(/\s+/).pop() ?? '');
       if (!key) continue;
       const p = get(key);
       p.displayName = name;
-      const work = plain(t!.get(row, '工作状态') ?? '');
+      const work = plain(cellAt(pb, row, 2) ?? '');
       p.state = work === 'PLANNED' ? 'planned' : 'active';
-      const rec = row.links.find(l => l.cell === t!.col('当前权威记录'));
+      const rec = row.links.find(l => l.cell === pb.col(6));
       const page = rec ? resolvePath(README, rec.url) : undefined;
       const m = page ? /^progress\/projects\/([a-z]+)-(\d+\.\d+)\.md$/.exec(page) : null;
       if (m) p.currentVersion = `${m[1]}@${m[2]}`;
@@ -266,7 +276,7 @@ export function parseProjects(
     doc.lines.forEach((line, i) => {
       const m = /^(casxi|casξ) · (\S+) 于 (\d{4}-\d{2}-\d{2}) (冻结|并入)/.exec(line);
       if (!m) return;
-      const key = NAME_TO_PROJECT[m[2].toLowerCase()];
+      const key = projectOfName(m[2].toLowerCase());
       if (!key) return;
       const p = get(key);
       const sentence = line.slice(0, line.indexOf('。') === -1 ? undefined : line.indexOf('。'));
@@ -295,7 +305,7 @@ export function parseProjects(
   }
 
   const projects: Project[] = [];
-  for (const id of PROJECT_ORDER) {
+  for (const id of vocab().projects) {
     const x = acc.get(id);
     if (!x) continue;
     const info = repos.find(r => r.key === (x.repo?.name ?? '') || (id === 'build' && r.key === 'casxi-build'));

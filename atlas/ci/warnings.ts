@@ -28,8 +28,9 @@ import type { Diagnostic, Entity } from '../shared/model.ts';
 /** Path of the register in koine, from its top level. */
 export const REGISTER = 'extractor-warnings.tsv';
 
-/** The register's columns, in order. */
-export const REGISTER_COLUMNS = ['code', 'source', 'message', 'finding', 'date'] as const;
+/** The table type of the register in the table spec (docs/governance/metadata.md#表类型): its columns
+ *  are, by position, the code, the source, the message, the finding and the date. */
+export const REGISTER_TYPE = 'T41';
 
 /** How a warning is identified: the first three columns of a row. */
 export interface WarningKey {
@@ -57,24 +58,28 @@ export function isDay(value: string): boolean {
 }
 
 /**
- * The rows of the register `text`, or why it cannot be read: a header other than the five
- * columns, a row with another number of fields, or a date that is not a day. Every problem is
- * listed; rows are returned only when there is none.
+ * The rows of the register `text`, or why it cannot be read: a header other than `columns` (the
+ * register's columns as the table spec gives them, REGISTER_TYPE), a row with another number of
+ * fields, or a date that is not a day. Every problem is listed; rows are returned only when there
+ * is none. Without the five columns (a spec that lacks the type) the register cannot be read.
  */
-export function parseRegister(text: string): { rows: RegisterRow[]; problems: string[] } {
+export function parseRegister(text: string, columns: readonly string[]): { rows: RegisterRow[]; problems: string[] } {
+  if (columns.length !== 5) {
+    return { rows: [], problems: [`the table spec gives no header of five columns for the register (${REGISTER_TYPE})`] };
+  }
   const lines = text.split('\n');
   if (lines.at(-1) === '') lines.pop();
   const header = lines[0] ?? '';
-  if (header !== REGISTER_COLUMNS.join('\t')) {
-    return { rows: [], problems: [`line 1 is ${JSON.stringify(header)}, not the header ${REGISTER_COLUMNS.join(', ')} separated by tabs`] };
+  if (header !== columns.join('\t')) {
+    return { rows: [], problems: [`line 1 is ${JSON.stringify(header)}, not the header ${columns.join(', ')} separated by tabs`] };
   }
   const rows: RegisterRow[] = [];
   const problems: string[] = [];
   lines.slice(1).forEach((raw, i) => {
     const line = i + 2;
     const fields = raw.split('\t');
-    if (fields.length !== REGISTER_COLUMNS.length) {
-      problems.push(`line ${line} has ${fields.length} field(s), not ${REGISTER_COLUMNS.length}`);
+    if (fields.length !== columns.length) {
+      problems.push(`line ${line} has ${fields.length} field(s), not ${columns.length}`);
       return;
     }
     const [code, source, message, finding, date] = fields;

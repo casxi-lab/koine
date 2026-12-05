@@ -17,6 +17,7 @@ import type { ReplayActive } from '../../shared/replay.ts';
 import type { Slice } from '../../shared/slice.ts';
 import { activeEntries, replay, type ReplayRun } from '../../replay/main.ts';
 import { slice } from '../../slice/main.ts';
+import { SPEC_PAGE_TEXT } from '../lib/spec-setup.ts';
 import { commitFiles, git, initRepo, tempDir } from '../lib/temp-repo.ts';
 
 const T = (n: number) => `krepi/0.1/F00/T0${n}`;
@@ -24,9 +25,9 @@ const text = (lines: string[]) => `${lines.join('\n')}\n`;
 
 const PROJECT_PLAN = text([
   '# krepi 交付计划', '', '## 版本', '',
-  '| 版本 | 主题 | 内容 | 计划与状态 |', '| --- | --- | --- | --- |',
-  '| 0.1 | 一 | 二 | [0.1 阶段计划](krepi-0.1.md)、[0.1 阶段状态](../progress/projects/krepi-0.1.md) |',
-  '| 0.2 | 三 | 四 | [0.2 阶段计划](krepi-0.2.md)、[0.2 阶段状态](../progress/projects/krepi-0.2.md) |',
+  '| 版本 | 主题 | 内容 | 配对与外部前提 | 计划与状态 |', '| --- | --- | --- | --- | --- |',
+  '| 0.1 | 一 | 二 | — | [0.1 阶段计划](krepi-0.1.md)、[0.1 阶段状态](../progress/projects/krepi-0.1.md) |',
+  '| 0.2 | 三 | 四 | — | [0.2 阶段计划](krepi-0.2.md)、[0.2 阶段状态](../progress/projects/krepi-0.2.md) |',
 ]);
 /** A stage plan of milestone F00 with `rows` (Task ID, deps) in queue order, and `lead` before the tables. */
 const stagePlan = (version: string, rows: [string, string][], lead: string[] = []) => text([
@@ -44,6 +45,8 @@ const statusPage = (version: string, rows: [string, string, string][]) => text([
 
 /** The files of the one commit, C. */
 const FILES: Record<string, string> = {
+  // The table spec (docs/governance/metadata.md#表类型): the extractor reads the plan and status tables by it.
+  'docs/governance/metadata.md': SPEC_PAGE_TEXT,
   'AGENTS.md': '# AGENTS\n', 'README.md': '# koine\n', 'CONTRIBUTING.md': '# Contributing\n', 'plans/krepi.md': PROJECT_PLAN,
   'plans/krepi-0.1.md': stagePlan('0.1', [
     [T(0), '—'], [T(1), `\`${T(0)}\``], [T(2), `\`${T(3)}\``], [T(3), '—'], [T(4), '—'], [T(5), '—'], [T(6), '—'], [T(7), '—'],
@@ -58,7 +61,7 @@ const FILES: Record<string, string> = {
   'docs/other.md': '# Other\n',
 };
 /** The routine documents of a krepi 0.1 task at C. */
-const ROUTINE = ['AGENTS.md', 'CONTRIBUTING.md', 'README.md', 'docs/governance/g.md', 'plans/krepi-0.1.md', 'plans/krepi.md', 'progress/projects/krepi-0.1.md', 'templates/task-start.md'];
+const ROUTINE = ['AGENTS.md', 'CONTRIBUTING.md', 'README.md', 'docs/governance/g.md', 'docs/governance/metadata.md', 'plans/krepi-0.1.md', 'plans/krepi.md', 'progress/projects/krepi-0.1.md', 'templates/task-start.md'];
 
 const tmp = tempDir('replay-active');
 const root = join(tmp.dir, 'repos');

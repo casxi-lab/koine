@@ -25,11 +25,10 @@ import { ARCHIVE_DIR, originalPath } from './archive.ts';
 import { diag, type ExtractCtx, type ParseCtx } from './context.ts';
 import { parseMd, type MdTable } from '../../parse/md.ts';
 import { readMetadataRules } from './metadata.ts';
+import { cellAt, headerText, typedTables } from './spec.ts';
 
 export const DOCUMENTS_PAGE = 'docs/governance/documents.md';
 
-const CATEGORY_HEADER = ['类别', '名称', '路径规则', '不含', '默认生命周期'];
-const FROZEN_HEADER = ['组', '路径规则', '依据'];
 
 /** One row of the category table. */
 export interface CategoryRule {
@@ -135,10 +134,8 @@ const matchesAny = (path: string, patterns: readonly string[]) => patterns.some(
 /** The backticked patterns of a cell (`—` for none). */
 const patternsOf = (cell: string) => [...cell.matchAll(/`([^`]+)`/g)].map(m => m[1]);
 
-/** The body rows of the first table whose header is `header` (raw header cells, backticks dropped). */
-function tableOf(tables: readonly MdTable[], header: readonly string[]): MdTable | undefined {
-  return tables.find(t => t.headersRaw.map(h => h.replace(/`/g, '').trim()).join('|') === header.join('|'));
-}
+/** The first table of `tables` of type `type` (the table spec, lib/spec.ts), bound. */
+const tableOf = (tables: readonly MdTable[], type: string) => typedTables(tables, type)[0];
 
 /**
  * Parse the page (its text at one commit); undefined rules when either table is missing.
@@ -146,28 +143,31 @@ function tableOf(tables: readonly MdTable[], header: readonly string[]): MdTable
  */
 export function parseDocumentRules(text: string, ctx: ParseCtx, lifecycles: ReadonlySet<Lifecycle> = new Set()): { rules?: DocumentRules; diagnostics: Diagnostic[] } {
   const tables = parseMd(text).tables();
-  const categories = tableOf(tables, CATEGORY_HEADER);
-  const frozen = tableOf(tables, FROZEN_HEADER);
-  if (!categories || !frozen) {
-    const what = [!categories ? `the category table (| ${CATEGORY_HEADER.join(' | ')} |)` : '', !frozen ? `the frozen list (| ${FROZEN_HEADER.join(' | ')} |)` : '']
+  // T28: 类别, 名称, 路径规则, 不含, 默认生命周期; T29: 组, 路径规则, 依据.
+  const categoryTable = tableOf(tables, 'T28');
+  const frozenTable = tableOf(tables, 'T29');
+  const categories = categoryTable?.t, frozen = frozenTable?.t;
+  if (!categoryTable || !frozenTable || !categories || !frozen) {
+    const what = [!categories ? `the category table (${headerText('T28')})` : '', !frozen ? `the frozen list (${headerText('T29')})` : '']
       .filter(Boolean).join(' and ');
     return { diagnostics: [diag('info', 'documents-rules-missing', `${DOCUMENTS_PAGE} has no ${what}: documents get no category or lifecycle`, ctx.src(DOCUMENTS_PAGE))] };
   }
   const rules: DocumentRules = { categories: [], frozen: [], lifecycles };
+  const cb = categoryTable.b, fb = frozenTable.b;
   for (const row of categories.rows) {
-    if (row.cells.length !== CATEGORY_HEADER.length) continue;
-    const lifecycle = row.cells[4].replace(/`/g, '').trim();
+    if (row.cells.length !== categories.headers.length) continue;
+    const lifecycle = (cellAt(cb, row, 4) ?? '').replace(/`/g, '').trim();
     rules.categories.push({
-      key: row.cells[0].replace(/`/g, '').trim(),
-      patterns: patternsOf(row.cells[2]),
-      exclusions: patternsOf(row.cells[3]),
+      key: (cellAt(cb, row, 0) ?? '').replace(/`/g, '').trim(),
+      patterns: patternsOf(cellAt(cb, row, 2) ?? ''),
+      exclusions: patternsOf(cellAt(cb, row, 3) ?? ''),
       ...(lifecycles.has(lifecycle as Lifecycle) ? { lifecycle: lifecycle as Lifecycle } : {}),
       line: row.line,
     });
   }
   for (const row of frozen.rows) {
-    if (row.cells.length !== FROZEN_HEADER.length) continue;
-    rules.frozen.push({ group: row.cells[0].trim(), patterns: patternsOf(row.cells[1]), line: row.line });
+    if (row.cells.length !== frozen.headers.length) continue;
+    rules.frozen.push({ group: (cellAt(fb, row, 0) ?? '').trim(), patterns: patternsOf(cellAt(fb, row, 1) ?? ''), line: row.line });
   }
   return { rules, diagnostics: [] };
 }

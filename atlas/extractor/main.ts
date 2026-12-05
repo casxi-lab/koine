@@ -25,12 +25,15 @@
 import { resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
+import { configureIds, idKeys, type IdKeys } from '../shared/ids.ts';
 import type { Checkpoint, Diagnostic, Entity, Milestone, Task, Time, Version } from '../shared/model.ts';
 import { checkTaskArtifacts, gitArtifacts } from './artifacts.ts';
 import { bareRefGate } from './gate.ts';
-import { BUILD, createContext, sourceRef, type ExtractCtx } from './lib/context.ts';
+import { BUILD, createContext, diag, sourceRef, type ExtractCtx } from './lib/context.ts';
 import { isEntryPoint } from './lib/entry.ts';
-import { readMetadataRules } from './lib/metadata.ts';
+import { readMetadataRules, withMetadataRules } from './lib/metadata.ts';
+import { readTableSpec, SPEC_PAGE, withTableSpec } from './lib/spec.ts';
+import { archivedProjects, liveIds, vocab } from './lib/vocab.ts';
 import { REPO_KEYS } from './lib/repos.ts';
 import { diagnosticSummary, join, type HistoricalRegisters, type JoinOutput } from './join.ts';
 import { extractAdrs } from './sources/adrs.ts';
@@ -45,8 +48,6 @@ import { buildTimeline, laTime, type TimelineResult } from './timeline.ts';
 import { writeBundle } from './write.ts';
 
 const ROOT = fileURLToPath(new URL('..', import.meta.url));
-const FINDING_ID = /^(KD|CD|UD|MD|DD)-\d{2,3}$/;
-const OD_ID = /^OD-[KCUMD]\d{2,3}$/;
 
 export type Timing = [label: string, ms: number];
 
@@ -61,16 +62,18 @@ async function timed<T>(timings: Timing[], label: string, fn: () => Promise<T>):
 
 /**
  * Findings and owner decisions whose rows were deleted from the status pages: parse the page as
- * it was just before the deleting commit (its first parent) and take the row.
+ * it was just before the deleting commit (its first parent), old headers included, and take the
+ * row. Only numbers of projects that are not frozen or archived (`archived`; lib/vocab.ts liveIds).
  */
-export async function readHistoricalRegisters(ctx: ExtractCtx, timeline: TimelineResult, status: StatusPart): Promise<HistoricalRegisters> {
+export async function readHistoricalRegisters(ctx: ExtractCtx, timeline: TimelineResult, status: StatusPart, archived: ReadonlySet<string> = new Set()): Promise<HistoricalRegisters> {
+  const live = liveIds(archived);
   const present = new Set(status.entities.map(e => e.id));
   const order = timeline.timeline.commits.map(c => c.sha);
   const index = new Map(order.map((sha, i) => [sha, i]));
   const groups = new Map<string, { page: string; parent: string; ids: string[] }>();
   for (const [id, r] of Object.entries(timeline.registerTimes)) {
     if (present.has(id) || !r.removedIn || !r.page) continue;
-    if (!(r.kind === 'finding' ? FINDING_ID : OD_ID).test(id)) continue;
+    if (!(r.kind === 'finding' ? live.finding : live.decision).test(id)) continue;
     const i = index.get(r.removedIn.commit);
     if (i === undefined || i === 0) continue;
     const parent = order[i - 1];
@@ -84,7 +87,7 @@ export async function readHistoricalRegisters(ctx: ExtractCtx, timeline: Timelin
     const text = await ctx.build.readFile(g.parent, g.page);
     const meta = pageMeta(g.page);
     if (text === undefined || !meta) return;
-    const page = parseStatusPage(text, sourceRef(ctx.build.key, g.parent, g.page), meta);
+    const page = parseStatusPage(text, sourceRef(ctx.build.key, g.parent, g.page), { ...meta, legacy: true });
     for (const id of g.ids) {
       const f = page.findings.find(x => x.id === id);
       if (f) out.findings.push(f);
@@ -98,8 +101,33 @@ export async function readHistoricalRegisters(ctx: ExtractCtx, timeline: Timelin
   return out;
 }
 
-/** Run every extractor on `ctx` (concurrently), read the historical register rows and join. */
+/**
+ * Run every extractor on `ctx` (concurrently), read the historical register rows and join, with the
+ * table spec and the metadata rules read at `ctx`'s head (lib/spec.ts, lib/metadata.ts) as the
+ * run's, and shared/ids.ts configured from the spec for the run (the keys it had before are
+ * restored after).
+ */
 export async function buildBundle(ctx: ExtractCtx, opts: { generatedAt: Time; diagnostics?: Diagnostic[]; timings?: Timing[] }): Promise<JoinOutput> {
+  const spec = await readTableSpec(ctx);
+  const ids = spec.spec ? vocab(spec.spec).ids : undefined;
+  const before = idKeys();
+  configureIds(ids ?? { repos: [], findings: [], decisions: [] });
+  try {
+    // A project key of the key table that the model's ProjectId lacks: nothing is read as its (lib/vocab.ts).
+    const untyped = spec.spec ? vocab(spec.spec).untypedProjects : [];
+    const specDiagnostics = [...spec.diagnostics, ...untyped.map(k => diag('info', 'spec-key-untyped',
+      `project key ${k} of the project key table is not in the model's ProjectId (shared/model.ts); no entity is read as its`, ctx.src(SPEC_PAGE)))];
+    return await withTableSpec(spec.spec, async () => {
+      // metadata.md's tables, found by the run's spec when the page has none of its own (a head read as history).
+      const rules = await readMetadataRules(ctx);
+      return withMetadataRules(rules.rules, () => extractAndJoin(ctx, opts, specDiagnostics, ids));
+    }, spec.history);
+  } finally {
+    configureIds(before);
+  }
+}
+
+async function extractAndJoin(ctx: ExtractCtx, opts: { generatedAt: Time; diagnostics?: Diagnostic[]; timings?: Timing[] }, specDiagnostics: Diagnostic[], ids: IdKeys | undefined): Promise<JoinOutput> {
   const timings = opts.timings ?? [];
   const [plans, status, adrs, records, docs, components, contracts, timeline] = await timed(timings, 'extract (concurrent)', () => Promise.all([
     timed(timings, '  plans', () => extractPlans(ctx)),
@@ -111,13 +139,14 @@ export async function buildBundle(ctx: ExtractCtx, opts: { generatedAt: Time; di
     timed(timings, '  contracts', () => extractContracts(ctx)),
     timed(timings, '  timeline', () => buildTimeline(ctx)),
   ]));
-  const history = await timed(timings, 'historical register rows', () => readHistoricalRegisters(ctx, timeline, status));
+  const history = await timed(timings, 'historical register rows', () => readHistoricalRegisters(ctx, timeline, status, archivedProjects(plans.entities)));
   const rules = await readMetadataRules(ctx);
   // The research documents and the code entries come from two extractors; the join merges the warnings.
   const codeDiagnostics = researchCodes(docs.part.entities, plans.entities, rules.rules?.researchGroups);
   const out = await timed(timings, 'join + search', async () => join({
     generatedAt: opts.generatedAt, repos: ctx.infos, plans, status, adrs, records, docs, components, contracts, timeline, history,
-    diagnostics: [...(opts.diagnostics ?? []), ...rules.diagnostics, ...codeDiagnostics],
+    diagnostics: [...(opts.diagnostics ?? []), ...specDiagnostics, ...rules.diagnostics, ...codeDiagnostics],
+    ...(ids ? { ids } : {}),
   }));
   // Unpinned task artifacts against the task's last merge (artifacts.ts; the join is pure).
   out.core.diagnostics.push(...await timed(timings, 'task artifacts', () => checkTaskArtifacts(out.core.entities, gitArtifacts(ctx))));

@@ -18,7 +18,11 @@ import { createContext, firstParentHistory } from '../../extractor/lib/context.t
 import { GitRepo } from '../../extractor/lib/git.ts';
 import { branchBase, mergeLines } from '../../extractor/lib/history.ts';
 import { buildBundle } from '../../extractor/main.ts';
+import { SPEC_PAGE_TEXT } from '../lib/spec-setup.ts';
 import { commitFiles, git, initRepo, tempDir, writeFiles } from '../lib/temp-repo.ts';
+
+/** The table spec's page (docs/governance/metadata.md#表类型): the extractor reads the status tables by it. */
+const SPEC = 'docs/governance/metadata.md';
 
 const PAGE = 'progress/projects/koine-0.1.md';
 const TASK = (n: number) => `koine/0.1/A00/T0${n}`;
@@ -140,7 +144,7 @@ describe('a branch commit changes the status page main changed after the branch 
   const DATA = 'progress/data/koine-0.1/a00-t00-batch1.tsv';
   beforeAll(() => {
     initRepo(s.build, 'https://github.com/casxi-lab/koine.git');
-    commitFiles(s.build, { 'README.md': '# koine\n', [PAGE]: page(['PLANNED', 'PLANNED', 'PLANNED']) }, 'first');
+    commitFiles(s.build, { 'README.md': '# koine\n', [SPEC]: SPEC_PAGE_TEXT, [PAGE]: page(['PLANNED', 'PLANNED', 'PLANNED']) }, 'first');
     s.merges[5] = pr(s.build, 5, { 'docs/five.md': '# five\n' });
     git(s.build, 'worktree', 'add', '--quiet', '-b', 'work', s.wt, 'main');
     s.merges[20] = pr(s.build, 20, { [PAGE]: page(['PLANNED', 'PLANNED', 'COMPLETE']) });
@@ -233,13 +237,15 @@ describe('a branch commit changes the status page main changed after the branch 
       archived('record.tasks', 1, TASK(0)),
       'timeline.burnup: 1 ids that are not entities, e.g. koine@0.1',
     ];
+    // Of the 92 unresolved mentions, 89 are the ids the table spec's page (tests/fixtures/lib/metadata.md, a copy of
+    // docs/governance/metadata.md) mentions; refreshing the copy changes the count.
     expect(dd78(wt.core.diagnostics)).toEqual({
-      'join-backlink-unresolved': { n: 1, messages: ['3 mentioned ids are not entities (backlinks dropped)'] },
+      'join-backlink-unresolved': { n: 1, messages: ['92 mentioned ids are not entities (backlinks dropped)'] },
       'join-dangling-ref': { n: 5, messages: common },
       'record-pr-implausible': { n: 0, messages: [] },
     });
     expect(dd78(merged.core.diagnostics)).toEqual({
-      'join-backlink-unresolved': { n: 1, messages: ['3 mentioned ids are not entities (backlinks dropped)'] },
+      'join-backlink-unresolved': { n: 1, messages: ['92 mentioned ids are not entities (backlinks dropped)'] },
       'join-dangling-ref': { n: 6, messages: [...common, archived('pr.tasks', 1, TASK(0))].sort() },
       'record-pr-implausible': { n: 0, messages: [] },
     });
@@ -250,7 +256,7 @@ describe('a branch merges main in twice; the first merge resolved a conflict on 
   const s = sample('two');
   beforeAll(() => {
     initRepo(s.build, 'https://github.com/casxi-lab/koine.git');
-    commitFiles(s.build, { 'README.md': '# koine\n', [PAGE]: page(['PLANNED', 'PLANNED', 'PLANNED', 'PLANNED']) }, 'first');
+    commitFiles(s.build, { 'README.md': '# koine\n', [SPEC]: SPEC_PAGE_TEXT, [PAGE]: page(['PLANNED', 'PLANNED', 'PLANNED', 'PLANNED']) }, 'first');
     s.merges[5] = pr(s.build, 5, { 'docs/five.md': '# five\n' });
     git(s.build, 'worktree', 'add', '--quiet', '-b', 'work', s.wt, 'main');
     s.own.push(commitFiles(s.wt, { [PAGE]: page(['IN PROGRESS', 'PLANNED', 'PLANNED', 'PLANNED']) }, 'start T00'));
@@ -293,7 +299,7 @@ describe('the branch and main add rows to the same table; the merge of main orde
   const duplicates = (core: Core) => core.diagnostics.filter(d => d.code === 'od-duplicate').map(d => d.message).sort();
   beforeAll(() => {
     initRepo(s.build, 'https://github.com/casxi-lab/koine.git');
-    commitFiles(s.build, { 'README.md': '# koine\n', [PAGE]: odPage('PLANNED', [10]) }, 'first');
+    commitFiles(s.build, { 'README.md': '# koine\n', [SPEC]: SPEC_PAGE_TEXT, [PAGE]: odPage('PLANNED', [10]) }, 'first');
     s.merges[5] = pr(s.build, 5, { 'docs/five.md': '# five\n' });
     git(s.build, 'worktree', 'add', '--quiet', '-b', 'work', s.wt, 'main');
     s.own.push(commitFiles(s.wt, { [PAGE]: odPage('PLANNED', [10, 12, 14]) }, 'register OD-D12 and OD-D14'));

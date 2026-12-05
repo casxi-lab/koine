@@ -32,6 +32,8 @@ import { BUILD, diag, emptyPart, firstParentHistory, sourceRef, type ExtractCtx,
 import { splitFrontMatter } from '../parse/frontmatter.ts';
 import { cached, ZERO_SHA, type GitChange, type GitCommit, type GitRepo } from './lib/git.ts';
 import { isTrackedPage } from './lib/history.ts';
+import { bindTable, LEGACY_FINGERPRINT, tableSpec, type BoundTable } from './lib/spec.ts';
+import { vocab } from './lib/vocab.ts';
 import { parseMd, plainText, type MdRow, type MdTable } from '../parse/md.ts';
 import { commitUrl, prUrl } from './lib/repos.ts';
 import { inheritSameAs, odTitle, proseState, sameAsOf } from './sources/status.ts';
@@ -206,21 +208,12 @@ export interface PageSnapshot {
   diagnostics: SnapDiagnostic[];
 }
 
-const WORK_TOKEN = /^(PLANNED|IN PROGRESS|BLOCKED|COMPLETE|CANCELLED)(?![A-Za-z_])/;
-const RESULT_TOKEN = /^(NOT RUN|PASS|FAILED|QUALIFIED)(?![A-Za-z_])/;
-const ID_HEADERS = ['ID', 'Task ID', '引用', '阶段'];
-const NOTE_HEADERS = ['说明', '当前范围与缺口', '证据与边界', '判据与证据'];
 /** Work ids over the whole history (system/M04 and cas/M02 have no stage). */
 const HISTORY_ID = /^(?:cas|system|krepi|kalyx|kosmo|kyto|koine|kyma)(?:\/\d+\.\d+)?\/[A-Z]\d{2}(?:\/T\d{2})?$/;
 const STAGE_CELL = /^(R\d{2})(?:\s|$)/;
-const FINDING_ID = /^(?:KD|CD|UD|MD|DD|ED|DS)-\d{2,3}$/;
 const OD_ID = /^OD-[A-Z]?\d{2,3}$/;
 const DAY_RE = /^\d{4}-\d{2}-\d{2}$/;
 const TAG_RE = /^v\d+\.\d+\.\d+(?:-[0-9A-Za-z.]+)?$/;
-const FINDING_STATE_COLUMN: Record<string, FindingState> = {
-  OPEN: 'open', ABSORBED: 'absorbed', RESOLVED: 'resolved', TRANSFERRED: 'transferred', DEFERRED: 'deferred',
-  'AWAITING-OWNER': 'awaiting-owner', AWAITING_OWNER: 'awaiting-owner', 'AWAITING OWNER': 'awaiting-owner',
-};
 
 const unticked = (s: string) => s.replace(/`/g, '').trim();
 
@@ -234,20 +227,15 @@ export function proseFindingState(owner: string): FindingState | undefined {
   return proseState(owner);
 }
 
-function headerIndex(t: MdTable, names: string[]): number {
-  for (const n of names) {
-    const i = t.headers.findIndex(h => h.trim() === n);
-    if (i !== -1) return i;
-  }
-  return -1;
-}
-
 /**
- * Parse the registers of one status page version: milestone/task/R-stage status rows, findings,
- * owner decisions and version checkpoints. Pure; `text` is any commit's version of the page.
+ * Parse the registers of one status page version: milestone/task/R-stage status rows (T08, T09,
+ * T17), findings (T14), owner decisions (T12, T13) and version checkpoints (T11), with the old
+ * headers of lib/legacy.ts (a version in history). Pure; `text` is any commit's version of the page,
+ * read with the run's table spec (lib/spec.ts).
  */
 export function parseStatusSnapshot(text: string): PageSnapshot {
   const doc = parseMd(text);
+  const v = vocab();
   const snap: PageSnapshot = { rows: [], findings: [], ods: [], checkpoints: [], diagnostics: [] };
   const d = (level: Diagnostic['level'], code: string, message: string, line?: number) =>
     snap.diagnostics.push(line !== undefined ? { level, code, message, line } : { level, code, message });
@@ -258,19 +246,16 @@ export function parseStatusSnapshot(text: string): PageSnapshot {
     }
   };
 
+  const plainOf = (b: BoundTable, row: MdRow, i: number) => (b.col(i) === -1 ? undefined : row.plain[b.col(i)]);
   for (const t of doc.tables()) {
     const hs = t.headers.map(h => h.trim());
-    const workCol = hs.indexOf('工作状态');
-    const resultCol = hs.findIndex(h => h.startsWith('验证结果'));
 
-    if (workCol !== -1 && resultCol !== -1) {
-      const idCol = headerIndex(t, ID_HEADERS);
-      if (idCol === -1) {
-        d('info', 'status-table-no-id-column', `status table without an ID column (${hs.join(' | ')})`, t.line);
-        continue;
-      }
-      const stages = hs[idCol] === '阶段';
-      const noteCol = headerIndex(t, NOTE_HEADERS);
+    // Status rows: the id, 工作状态, 验证结果 and 说明 of T08 and T09 (the R stages of T17: no note column).
+    const st = bindTable(t, ['T08', 'T09', 'T17'], true);
+    if (st) {
+      const idCol = st.col(0), workCol = st.col(1), resultCol = st.col(2);
+      const stages = st.type === 'T17';
+      const noteCol = stages ? -1 : st.col(3);
       for (const row of t.rows) {
         width(t, row);
         const idPlain = unticked(row.plain[idCol] ?? '');
@@ -293,8 +278,8 @@ export function parseStatusSnapshot(text: string): PageSnapshot {
         seenRows.add(id);
         const workPlain = unticked(row.plain[workCol] ?? '');
         const resultPlain = unticked(row.plain[resultCol] ?? '');
-        const work = WORK_TOKEN.exec(workPlain)?.[1] as Work | undefined;
-        const result = RESULT_TOKEN.exec(resultPlain)?.[1] as Result | undefined;
+        const work = v.workToken.exec(workPlain)?.[1] as Work | undefined;
+        const result = v.resultToken.exec(resultPlain)?.[1] as Result | undefined;
         if (!work) d('warning', 'status-vocabulary', `${id}: 工作状态 "${excerpt(workPlain, 40)}" is not in the vocabulary`, row.line);
         if (!result) d('warning', 'status-vocabulary', `${id}: ${hs[resultCol]} "${excerpt(resultPlain, 40)}" is not in the vocabulary`, row.line);
         // Early pages (`验证结果与验收条件`) keep the condition after the token; it is the note there.
@@ -309,13 +294,15 @@ export function parseStatusSnapshot(text: string): PageSnapshot {
       continue;
     }
 
-    if (hs.includes('编号') && hs.includes('发现') && hs.includes('建议归属')) {
+    // T14: 编号, 日期, 状态, 来源, 发现, 建议归属, 承接任务.
+    const fb = bindTable(t, 'T14', true);
+    if (fb) {
       const resolvedTable = t.sectionPath.some(s => s.trim() === '已处置');
-      const stateCol = hs.indexOf('状态');
+      const stateCol = fb.col(2);
       for (const row of t.rows) {
         width(t, row);
-        const id = unticked(t.getPlain(row, '编号') ?? '');
-        if (!FINDING_ID.test(id)) {
+        const id = unticked(plainOf(fb, row, 0) ?? '');
+        if (!v.findingId.test(id)) {
           d('info', 'finding-bad-id', `finding id "${excerpt(id, 40)}"`, row.line);
           continue;
         }
@@ -328,17 +315,17 @@ export function parseStatusSnapshot(text: string): PageSnapshot {
         let stateSource: SnapFinding['stateSource'] = 'none';
         if (stateCol !== -1) {
           stateSource = 'column';
-          const v = unticked(row.plain[stateCol] ?? '').toUpperCase();
-          state = FINDING_STATE_COLUMN[v] ?? 'unknown';
-          if (state === 'unknown') d('warning', 'finding-state-vocabulary', `${id}: 状态 "${excerpt(v, 30)}" is not in the vocabulary`, row.line);
+          const value = unticked(row.plain[stateCol] ?? '').toUpperCase();
+          state = v.findingStates[value] ?? 'unknown';
+          if (state === 'unknown') d('warning', 'finding-state-vocabulary', `${id}: 状态 "${excerpt(value, 30)}" is not in the vocabulary`, row.line);
         } else {
-          const p = proseFindingState(t.getPlain(row, '建议归属') ?? '');
+          const p = proseFindingState(plainOf(fb, row, 5) ?? '');
           if (p) { state = p; stateSource = 'prose'; }
           else if (resolvedTable) { state = 'resolved'; stateSource = 'prose'; }
         }
-        const day = (t.getPlain(row, '日期') ?? '').trim();
-        const f: SnapFinding = { id, state, stateSource, text: excerpt(t.getPlain(row, '发现') ?? ''), line: row.line };
-        const same = sameAsOf(t.getPlain(row, '建议归属') ?? '');
+        const day = (plainOf(fb, row, 1) ?? '').trim();
+        const f: SnapFinding = { id, state, stateSource, text: excerpt(plainOf(fb, row, 4) ?? ''), line: row.line };
+        const same = sameAsOf(plainOf(fb, row, 5) ?? '');
         if (same.length > 0) f.sameAs = same;
         if (DAY_RE.test(day)) f.day = day;
         snap.findings.push(f);
@@ -346,11 +333,14 @@ export function parseStatusSnapshot(text: string): PageSnapshot {
       continue;
     }
 
+    // T12 (编号, 待决定事项, 涉及的任务与判据, 推荐默认值与决定前的处理); T13 (编号, 决定日期, 结论, 记入) under 已决定.
     const decidedTable = t.sectionPath.some(s => s.trim() === '已决定');
-    if (hs.includes('编号') && (hs.includes('待决定事项') || (decidedTable && hs.includes('结论')))) {
+    const ob = bindTable(t, decidedTable ? ['T12', 'T13'] : 'T12', true);
+    if (ob) {
+      const open = ob.type === 'T12';
       for (const row of t.rows) {
         width(t, row);
-        const id = unticked(t.getPlain(row, '编号') ?? '');
+        const id = unticked(plainOf(ob, row, 0) ?? '');
         if (!OD_ID.test(id)) {
           d('info', 'od-bad-id', `owner decision id "${excerpt(id, 40)}"`, row.line);
           continue;
@@ -360,11 +350,11 @@ export function parseStatusSnapshot(text: string): PageSnapshot {
           continue;
         }
         seenOds.add(id);
-        const text = t.getPlain(row, '待决定事项') ?? t.getPlain(row, '结论') ?? '';
+        const text = plainOf(ob, row, open ? 1 : 2) ?? '';
         const od: SnapOd = { id, state: decidedTable ? 'decided' : 'open', text: excerpt(text), line: row.line };
-        if (!decidedTable && hs.includes('待决定事项')) {
-          const concernsCol = hs.findIndex(h => /^涉及/.test(h)), recCol = hs.findIndex(h => /决定前的处理$/.test(h));
-          od.question = t.get(row, '待决定事项') ?? '';
+        if (!decidedTable && open) {
+          const concernsCol = ob.col(2), recCol = ob.col(3);
+          od.question = ob.col(1) === -1 ? '' : row.cells[ob.col(1)] ?? '';
           od.concerns = concernsCol !== -1 ? row.cells[concernsCol] ?? '' : '';
           if (recCol !== -1 && row.cells[recCol] !== undefined) od.recommendation = row.cells[recCol];
           od.title = odTitle(text || id);
@@ -374,18 +364,20 @@ export function parseStatusSnapshot(text: string): PageSnapshot {
       continue;
     }
 
-    if (hs.includes('版本（标签）') && hs.includes('标签')) {
+    // T11: 版本（标签）, 标签, 收据.
+    const cb = bindTable(t, 'T11', true);
+    if (cb) {
       for (const row of t.rows) {
         width(t, row);
-        const tag = unticked(t.getPlain(row, '版本（标签）') ?? '');
+        const tag = unticked(plainOf(cb, row, 0) ?? '');
         if (!TAG_RE.test(tag)) {
           d('info', 'checkpoint-bad-tag', `checkpoint "${excerpt(tag, 40)}" is not a version tag`, row.line);
           continue;
         }
         if (seenTags.has(tag)) continue;
         seenTags.add(tag);
-        const cell = t.get(row, '标签') ?? '';
-        const plain = unticked(t.getPlain(row, '标签') ?? '');
+        const cell = cb.col(1) === -1 ? '' : row.cells[cb.col(1)] ?? '';
+        const plain = unticked(plainOf(cb, row, 1) ?? '');
         const c: SnapCheckpoint = { tag, cell, line: row.line };
         if (!plain.startsWith('未打')) {
           const m = /→\s*([0-9a-f]{7,40})(?![0-9A-Za-z_])/.exec(plain);
@@ -616,8 +608,6 @@ const RECORD_PROJECT: Record<string, ProjectId> = {
   krepi: 'krepi', kalyx: 'kalyx', kosmo: 'kosmo', kyto: 'kyto', koine: 'koine', kyma: 'kyma', system: 'system', cas: 'cas',
   maintenance: 'build', roadmap: 'build',
 };
-const FINDING_PROJECT: Record<string, ProjectId> = { KD: 'krepi', CD: 'kalyx', UD: 'kosmo', MD: 'kyto', DD: 'koine', ED: 'kyma', DS: 'system' };
-const OD_PROJECT: Record<string, ProjectId> = { K: 'krepi', C: 'kalyx', U: 'kosmo', M: 'kyto', D: 'koine', E: 'kyma', '': 'system' };
 const KIND_ORDER: Record<ChangeEvent['kind'], number> = {
   'version-instantiated': 0, 'plan-changed': 1, 'adr-added': 2, 'adr-amended': 3, 'record-added': 4,
   'task-added': 5, 'milestone-status': 6, 'task-status': 7, 'task-removed': 8, 'checkpoint-tagged': 9,
@@ -953,7 +943,7 @@ export async function replayHistory(log: GitCommit[], io: ReplayIO, opts: Replay
       // Findings.
       for (const id of [...affected.findings].sort()) {
         const b = before.findings.get(id), a = union.get('findings', id);
-        const project = FINDING_PROJECT[id.slice(0, 2)] ?? (a ? pageProject(a.page) : undefined);
+        const project = vocab().findingProjects.get(id.slice(0, 2)) ?? (a ? pageProject(a.page) : undefined);
         const reg = (out.registerTimes[id] ??= { kind: 'finding', states: [] });
         if (a) reg.page = a.page;
         if (a && !b) {
@@ -975,7 +965,7 @@ export async function replayHistory(log: GitCommit[], io: ReplayIO, opts: Replay
       for (const id of [...affected.ods].sort()) {
         const b = before.ods.get(id), a = union.get('ods', id);
         const pageProj = (a ?? b) ? pageProject((a ?? b)!.page) : undefined;
-        const project = pageProj ?? OD_PROJECT[/^OD-([A-Z]?)/.exec(id)?.[1] ?? ''];
+        const project = pageProj ?? vocab().decisionProjects.get(/^OD-([A-Z]?)/.exec(id)?.[1] ?? '');
         const reg = (out.registerTimes[id] ??= { kind: 'owner-decision', states: [] });
         if (a) reg.page = a.page;
         if (a && a.item.state === 'open' && a.item.question !== undefined) {
@@ -1180,7 +1170,8 @@ export function gitReplayIO(repo: GitRepo): ReplayIO {
     page(blob, path) {
       let p = pages.get(blob);
       if (!p) {
-        p = cached('timeline-page', blob, TIMELINE_PARSER_VERSION, async () => {
+        // The page is read with the run's spec and the old headers of lib/legacy.ts: both key the cache.
+        p = cached('timeline-page', blob, `${TIMELINE_PARSER_VERSION}:${tableSpec()?.fingerprint ?? 'no-spec'}:${LEGACY_FINGERPRINT}`, async () => {
           const text = await repo.readBlob(blob);
           if (text === undefined) return { ...empty, diagnostics: [{ level: 'warning' as const, code: 'timeline-blob-missing', message: `blob ${blob} of ${path} is missing` }] };
           try {

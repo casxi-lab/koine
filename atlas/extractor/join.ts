@@ -37,8 +37,10 @@ import type {
   Phase, Project, PullRequest, RepoInfo, ScopeItem, SearchDoc, Stage, StatusCounts, Tag, Task, Time, Timeline,
   Version, Work,
 } from '../shared/model.ts';
-import { parseWorkId, scanRefs } from '../shared/ids.ts';
+import { parseWorkId, scanRefs, type IdKeys } from '../shared/ids.ts';
 import { diag } from './lib/context.ts';
+import { batchKinds } from './lib/metadata.ts';
+import { archivedId, archivedProjects, liveIds, vocab } from './lib/vocab.ts';
 import { componentIndex, taskComponents } from './component-refs.ts';
 import type { AdrsPart } from './sources/adrs.ts';
 import type { ComponentsResult } from './sources/components.ts';
@@ -74,6 +76,8 @@ export interface JoinInput {
   history?: HistoricalRegisters;
   /** Diagnostics of the run itself (repository context). */
   diagnostics?: Diagnostic[];
+  /** The keys of shared/ids.ts the run read from the table spec (Core.ids). */
+  ids?: IdKeys;
 }
 
 export interface JoinOutput {
@@ -84,10 +88,6 @@ export interface JoinOutput {
   shards: Record<string, DocShard>;
 }
 
-const WORKS: readonly Work[] = ['PLANNED', 'IN PROGRESS', 'BLOCKED', 'COMPLETE', 'CANCELLED'];
-const BATCH_KINDS = new Set(['batch', 'close', 'stop', 'decision']);
-const FINDING_ID = /^(KD|CD|UD|MD|DD)-\d{2,3}$/;
-const OD_ID = /^OD-[KCUMD]\d{2,3}$/;
 
 const uniq = <T>(xs: Iterable<T>): T[] => [...new Set(xs)];
 
@@ -652,7 +652,7 @@ export function join(input: JoinInput): JoinOutput {
       else note('warning', 'join-status-missing', `${w.id} has no row on its status page`, w.src);
       continue;
     }
-    if (!WORKS.includes(s.work)) continue;
+    if (!vocab().works.includes(s.work)) continue;
     w.work = s.work;
     w.result = s.result;
     if (s.note) w.note = s.note;
@@ -771,7 +771,7 @@ export function join(input: JoinInput): JoinOutput {
     const batches: Batch[] = [];
     const addedAtOf = new Map(primary.map(r => [r.id, r.addedAt ?? '']));
     for (const r of primary) {
-      if (!BATCH_KINDS.has(r.recordKind)) continue;
+      if (!batchKinds().has(r.recordKind)) continue;
       if (r.batch === undefined) {
         note('info', 'join-batch-unnumbered', `${r.id}: ${r.recordKind} record of ${t.id} has no batch number; not listed as a batch`, r.src);
         continue;
@@ -827,7 +827,7 @@ export function join(input: JoinInput): JoinOutput {
     // PRs: implementation PRs of the task's own records, the casxi-build PRs that added any of its
     // records, and PRs whose branch, title or records map to the task.
     t.prs = uniq([
-      ...ownPrs(t.id, primary.filter(r => BATCH_KINDS.has(r.recordKind)).flatMap(r => r.prs)).filter(id => !prById.get(id) || prById.get(id)!.repo !== 'casxi-build'),
+      ...ownPrs(t.id, primary.filter(r => batchKinds().has(r.recordKind)).flatMap(r => r.prs)).filter(id => !prById.get(id) || prById.get(id)!.repo !== 'casxi-build'),
       ...rs.flatMap(r => (r.addedBy ? [r.addedBy] : [])),
       ...(prsOfTask.get(t.id) ?? []),
     ]).sort(byPrTime);
@@ -906,10 +906,12 @@ export function join(input: JoinInput): JoinOutput {
   // ---- 4. findings and owner decisions ------------------------------------------------------
   const reg = input.timeline.registerTimes;
   const history2 = structuredClone(input.history ?? { findings: [], ownerDecisions: [] });
+  // The numbers of projects that are not frozen or archived (lib/vocab.ts); the others' rows are not entities.
+  const live = liveIds(archivedProjects(input.plans.entities as readonly { kind: string; id: string; state?: string }[]));
   let skippedArchived = 0;
   for (const f of history2.findings) {
     if (byId.has(f.id)) continue;
-    if (!FINDING_ID.test(f.id)) { skippedArchived++; continue; }
+    if (!live.finding.test(f.id)) { skippedArchived++; continue; }
     const r = reg[f.id];
     // A deleted row is resolved, unless it last said where it went (absorbed, transferred) or that
     // it is deferred; one that waited for the owner was settled by the deletion (KD-30, removed by
@@ -925,14 +927,14 @@ export function join(input: JoinInput): JoinOutput {
   for (const id of Object.keys(reg)) {
     if (byId.has(id)) continue;
     const r = reg[id];
-    if (r.kind === 'finding' && FINDING_ID.test(id) && r.removedIn) {
+    if (r.kind === 'finding' && live.finding.test(id) && r.removedIn) {
       note('warning', 'join-finding-history-missing', `${id} was deleted from ${r.page ?? 'a status page'} but its last row was not read`);
-    } else if (!FINDING_ID.test(id) && !OD_ID.test(id)) {
+    } else if (!live.finding.test(id) && !live.decision.test(id)) {
       skippedArchived++;
     }
   }
   for (const od of history2.ownerDecisions) {
-    if (byId.has(od.id) || !OD_ID.test(od.id)) continue;
+    if (byId.has(od.id) || !live.decision.test(od.id)) continue;
     const e: OwnerDecisionX = { ...od, present: false, state: 'decided' } as OwnerDecisionX;
     (e as OwnerDecision).stateSource = 'history';
     byId.set(e.id, e);
@@ -1345,6 +1347,7 @@ export function join(input: JoinInput): JoinOutput {
     entities,
     edges,
     diagnostics: allDiagnostics,
+    ...(input.ids ? { ids: input.ids } : {}),
   };
   return { core, timeline, backlinks: outBacklinks, searchDocs, shards };
 }
@@ -1375,13 +1378,24 @@ export function retargetEvent(ev: ChangeEvent, exists: (id: EntityId) => boolean
   return to ? { ...ev, entity: to, subject: ev.entity } : ev;
 }
 
-/** Why a reference names no entity (decides the diagnostic's level). */
-export function missingReason(id: EntityId, exists: (id: EntityId) => boolean): 'pr' | 'archived' | 'retired' | 'unregistered' | 'unknown' {
+const liveMemo = new WeakMap<ReadonlySet<string>, RegExp>();
+const liveFinding = (archived: ReadonlySet<string>): RegExp => {
+  let re = liveMemo.get(archived);
+  if (!re) liveMemo.set(archived, (re = liveIds(archived).finding));
+  return re;
+};
+
+/**
+ * Why a reference names no entity (decides the diagnostic's level). `archived`: the frozen and
+ * archived projects, whose findings and decisions (and decision numbers without a letter, System's)
+ * are archived namespaces (lib/vocab.ts).
+ */
+export function missingReason(id: EntityId, exists: (id: EntityId) => boolean, archived: ReadonlySet<string> = new Set()): 'pr' | 'archived' | 'retired' | 'unregistered' | 'unknown' {
   if (/^[a-z-]+#\d+$/.test(id)) return 'pr';                   // not merged, or a repository not read
   const w = parseWorkId(id.replace(/#D\d+$/, ''));              // a criterion by its task
   if (w) return w.stage && exists(`${w.project}@${w.stage}`) ? 'retired' : 'archived';
-  if (/^(?:DS-\d+|OD-\d{2,3})$/.test(id)) return 'archived';      // System registers (progress/archive/system.md)
-  if (/^(?:KD|CD|UD|MD|DD)-\d{2,3}$/.test(id)) return 'unregistered';
+  if (archivedId(id, archived)) return 'archived';               // e.g. System registers (progress/archive/system.md)
+  if (liveFinding(archived).test(id)) return 'unregistered';
   return 'unknown';
 }
 
@@ -1457,11 +1471,12 @@ function refsOf(e: Entity): Refs {
 export function checkReferences(entities: readonly Entity[], edges: readonly Edge[], timeline: Timeline, backlinks: Backlinks): Diagnostic[] {
   const ids = new Set(entities.map(e => e.id));
   const exists = (id: EntityId) => ids.has(id);
+  const archived = archivedProjects(entities as readonly { kind: string; id: string; state?: string }[]);
   const found = new Map<string, { where: string; reason: ReturnType<typeof missingReason>; ids: Set<EntityId>; strict: boolean }>();
   const check = (where: string, list: (EntityId | undefined)[], strict = false) => {
     for (const id of list) {
       if (!id || ids.has(id)) continue;
-      const reason = missingReason(id, exists);
+      const reason = missingReason(id, exists, archived);
       const k = `${where}\u0000${reason}`;
       const f = found.get(k) ?? found.set(k, { where, reason, ids: new Set(), strict }).get(k)!;
       f.ids.add(id);
@@ -1531,7 +1546,7 @@ export function prOwners(
   const owners = new Map<EntityId, { task: EntityId; key: string }>();
   for (const [id, task] of fromNotes) owners.set(id, { task, key: '' });
   for (const r of records) {
-    if (!r.task || !BATCH_KINDS.has(r.recordKind)) continue;
+    if (!r.task || !batchKinds().has(r.recordKind)) continue;
     const key = `${String((r.addedAt && Date.parse(r.addedAt)) || 9e15).padStart(16, '0')}\u0000${recordOrder(r)}`;
     for (const id of r.prs) {
       const pr = prOf(id);
@@ -1647,7 +1662,7 @@ export function fillFromRow(od: OwnerDecision, row: NonNullable<RegisterTimes['l
   return filled;
 }
 
-const workOfCell = (cell: string | undefined): Work | undefined => WORKS.find(w => cell?.split('/')[0].trim() === w);
+const workOfCell = (cell: string | undefined): Work | undefined => vocab().works.find(w => cell?.split('/')[0].trim() === w);
 
 /**
  * Mark the task events that are a task's start and close (ChangeEvent.marks; the timeline's and the
