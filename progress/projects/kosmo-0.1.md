@@ -59,7 +59,7 @@
 | kosmo/0.1/F08/T00 | COMPLETE | PASS | D1–D6 勾选（D1 6/6、D3 10/10、D4 18/18、D5 6/6）；kosmo#53 → `kosmo@4cc0f458`、kosmo#54 → `kosmo@a82cfcf9`；PR 用 2/3；[开工](../history/kosmo/2026-12-05-f08-t00-start.md)、[批 1](../history/kosmo/2026-12-05-f08-t00-batch1.md)、[结案](../history/kosmo/2026-12-05-f08-t00-close.md) |
 | kosmo/0.1/F08/T01 | COMPLETE | PASS | D1–D6 勾选（D2 24、D4 5）；kosmo#48 → kosmo@9ec9682、kosmo#50 → kosmo@b1ceaeb；登记 UD-109–UD-112；PR 用 2/3；[开工](../history/kosmo/2026-12-01-f08-t01-start.md)、[批 1](../history/kosmo/2026-12-01-f08-t01-batch1.md)、[结案](../history/kosmo/2026-12-04-f08-t01-close.md) |
 | kosmo/0.1/F08/T02 | COMPLETE | PASS | D1–D6 勾选（D1 24/24）；kosmo#51 → kosmo@9d904421、kosmo#52 → kosmo@d68e4403；拒绝 UD-109；PR 用 2/3；[开工](../history/kosmo/2026-12-04-f08-t02-start.md)、[批 1](../history/kosmo/2026-12-04-f08-t02-batch1.md)、[结案](../history/kosmo/2026-12-04-f08-t02-close.md) |
-| kosmo/0.1/F08/T03 | IN PROGRESS | PASS | D1 勾选（`6/6`+`SE01`/`CL01`，`UD-111` 落地）；D3 端口/套件（`10/10`）、`WindowPolicy`、`ServerConformance` 17/17、`deps` `8/2/0/16` 完成；kosmo#55 → `kosmo@eaacfc65`；PR 用 1/4；[开工](../history/kosmo/2026-12-05-f08-t03-start.md)、[批 1](../history/kosmo/2026-12-05-f08-t03-batch1.md) |
+| kosmo/0.1/F08/T03 | IN PROGRESS | PASS | D1–D2 勾选（D1 `6/6`、D2 `12/12`+`FC01`/`UD-41`）；D3 端口/循环/模糊完成；kosmo#55→`kosmo@eaacfc65`、kosmo#56→`kosmo@9ce311ec`；PR 用 2/4；[开工](../history/kosmo/2026-12-05-f08-t03-start.md)、[批 1](../history/kosmo/2026-12-05-f08-t03-batch1.md)、[批 2](../history/kosmo/2026-12-05-f08-t03-batch2.md) |
 | kosmo/0.1/F08/T04 | PLANNED | NOT RUN | 未开工；`v0.1.0` |
 | kosmo/0.1/F08/T05 | PLANNED | NOT RUN | 未开工；`v0.1.0` |
 | kosmo/0.1/F09/T00 | PLANNED | NOT RUN | 未开工；`v0.1.0` |
@@ -79,7 +79,7 @@
 
 按 [推进队列](../../plans/kosmo-0.1.md#推进队列) 投影（TS-17）；活动位是队列中前 3 个可执行条目，线数见 [kosmo 交付计划](../../plans/kosmo.md#任务行与执行)。
 
-1. `kosmo/0.1/F08/T03`（活动，已开工）：批 2，D2、D3；剩余预算 M，≤4 PR，用 1。
+1. `kosmo/0.1/F08/T03`（活动，已开工）：批 3，D3、D4、D5、D6；剩余预算 M，≤4 PR，用 2。
 
 ## 待负责人决定
 
