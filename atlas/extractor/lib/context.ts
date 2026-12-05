@@ -89,6 +89,11 @@ const IGNORED = new Set(['.git', '.venv', 'artifacts', 'work', '__pycache__', 'n
  *  repository (casxi-build ADR-0054), which have their own checks. */
 const NOT_DOCUMENTS = new Set(['atlas']);
 
+/** Whether `path` is a Markdown document as check-docs.py reads them: `*.md`, outside atlas/ and the IGNORED segments. */
+export function isMarkdownDocument(path: string): boolean {
+  return path.endsWith('.md') && !path.split('/').some(s => IGNORED.has(s)) && !NOT_DOCUMENTS.has(path.split('/')[0]);
+}
+
 /** One repository at one commit: committed files only. */
 export class Snapshot {
   private tree?: Promise<GitTreeEntry[]>;
@@ -125,7 +130,7 @@ export class Snapshot {
 
   /** `*.md` paths starting with `prefix`, sorted, without artifacts/, work/, .venv/ (as check-docs.py). */
   async listMarkdown(prefix = ''): Promise<string[]> {
-    return (await this.list(prefix)).filter(p => p.endsWith('.md') && !p.split('/').some(s => IGNORED.has(s)) && !NOT_DOCUMENTS.has(p.split('/')[0]));
+    return (await this.list(prefix)).filter(isMarkdownDocument);
   }
 
   /**

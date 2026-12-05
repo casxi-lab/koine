@@ -438,6 +438,28 @@ describe('projects', () => {
     expect(p('kyma')).toMatchObject({ frozenAt: { day: '2026-11-10', ref: '3dd6dd9', adr: 'ADR-0036' }, successor: 'kyto', repo: { archived: true } });
     expect(facts.successors.map(s => `${s.from}→${s.to}`)).toEqual(['system→krepi', 'cas→kalyx', 'kyma→kyto']);
   });
+
+  it('reads the freeze commit written with the repository key, as with main@', () => {
+    // metadata.md T32: the 创建状态 of a frozen repository writes `<repository key>@<commit>`.
+    const keyed = fixture('repositories-excerpt.md').replace('（main@ec8305c）', '（`casxi-system@ec8305c`）').replace('main@`3dd6dd9`', 'kyma@`3dd6dd9`');
+    expect([keyed.includes('main@ec8305c'), keyed.includes('main@`3dd6dd9`')]).toEqual([false, false]);
+    const read = parseProjects(fixture('progress-README.md'), keyed, plans, ctx, []);
+    const q = (id: string) => read.projects.find(x => x.id === id)!;
+    expect([q('system').frozenAt, q('kyma').frozenAt]).toEqual([p('system').frozenAt, p('kyma').frozenAt]);
+    expect([q('system').frozenAt?.ref, q('kyma').frozenAt?.ref]).toEqual(['ec8305c', '3dd6dd9']);
+  });
+
+  it('does not take a pinned citation <repository>@<commit>:<path> for the freeze commit', () => {
+    // Citations before the freeze commit in 职责, and the only commit of kyma's 创建状态.
+    const cited = fixture('repositories-excerpt.md')
+      .replace('冻结的 System 原型树；', '冻结的 System 原型树（见 casxi-system@1234567:README.md 与 `krepi@abcdef0`:docs/x.md:3）；')
+      .replace('main@`3dd6dd9`', '见 `kyma@3dd6dd9:README.md`');
+    expect(cited).not.toBe(fixture('repositories-excerpt.md'));
+    const read = parseProjects(fixture('progress-README.md'), cited, plans, ctx, []);
+    const q = (id: string) => read.projects.find(x => x.id === id)!;
+    expect(q('system').frozenAt).toEqual(p('system').frozenAt);
+    expect(q('kyma').frozenAt).toEqual({ day: '2026-11-10', adr: 'ADR-0036' });
+  });
 });
 
 describe('target scopes', () => {

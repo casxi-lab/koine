@@ -204,6 +204,85 @@ export function parseLog(out: string): GitCommit[] {
   return commits;
 }
 
+/** One file of a diff on its new side, with the lines the diff adds to it (`parseLineDiff`). */
+export interface DiffFile {
+  /** Path on the new side. */
+  path: string;
+  /** Mode on the new side (`100644`, `100755`, `120000`, …). */
+  mode: string;
+  /** The added lines in order: 1-based line number on the new side, and text without the line break. */
+  added: { line: number; text: string }[];
+}
+
+/** The lines a diff adds and deletes (`GitRepo.lineDiff`). */
+export interface LineDiff {
+  /** The files the diff adds lines to, in the diff's order. */
+  files: DiffFile[];
+  /** The text of every line the diff deletes, of every file, in the diff's order. */
+  deleted: string[];
+}
+
+/** A path of a `---` or `+++` line of a patch (after the four characters), without its prefix; undefined for /dev/null. */
+function patchPath(field: string, prefix: string): string | undefined {
+  // git ends a name that has a space with a tab, and C-quotes one with a special character.
+  const raw = unquotePath(field.endsWith('\t') ? field.slice(0, -1) : field);
+  if (raw === '/dev/null') return undefined;
+  return raw.startsWith(prefix) ? raw.slice(prefix.length) : raw;
+}
+
+const HUNK = /^@@ -\d+(?:,(\d+))? \+(\d+)(?:,(\d+))? @@/;
+
+/**
+ * Parse the patch of `git diff --unified=0 --src-prefix=a/ --dst-prefix=b/`: each hunk's lines are
+ * read by the counts of its header, so a deleted or added line that looks like a header is still
+ * a line. A file whose new side is /dev/null (deleted) adds nothing; a binary file and one only
+ * renamed or changed in mode have no hunks.
+ */
+export function parseLineDiff(out: string): LineDiff {
+  const files: DiffFile[] = [];
+  const deleted: string[] = [];
+  let path: string | undefined, mode = '', file: DiffFile | undefined;
+  let del = 0, add = 0, next = 0;
+  const lines = out.split('\n');
+  if (lines.at(-1) === '') lines.pop();
+  for (const l of lines) {
+    if (del > 0 || add > 0) {
+      if (l.startsWith('\\')) continue;   // \ No newline at end of file
+      if (l.startsWith('-') && del > 0) {
+        deleted.push(l.slice(1));
+        del--;
+      } else if (l.startsWith('+') && add > 0) {
+        file!.added.push({ line: next++, text: l.slice(1) });
+        add--;
+      } else {
+        throw new Error(`git diff: a hunk ends early at ${JSON.stringify(l)}`);
+      }
+      continue;
+    }
+    if (l.startsWith('diff --git ')) {
+      path = undefined;
+      mode = '';
+      file = undefined;
+      continue;
+    }
+    const m = /^(?:new file mode|new mode) (\d{6})$/.exec(l) ?? /^index [0-9a-f]+\.\.[0-9a-f]+ (\d{6})$/.exec(l);
+    if (m) mode = m[1];
+    else if (l.startsWith('+++ ')) path = patchPath(l.slice(4), 'b/');
+    const h = HUNK.exec(l);
+    if (!h) continue;
+    del = h[1] === undefined ? 1 : Number(h[1]);
+    add = h[3] === undefined ? 1 : Number(h[3]);
+    next = Number(h[2]);
+    if (add > 0 && file === undefined) {
+      if (path === undefined) throw new Error(`git diff: a hunk adds lines to no file at ${JSON.stringify(l)}`);
+      file = { path, mode, added: [] };
+      files.push(file);
+    }
+  }
+  if (del > 0 || add > 0) throw new Error('git diff: the output ends inside a hunk');
+  return { files, deleted };
+}
+
 interface Pending {
   spec: string;
   resolve: (v: { type: string; data: Buffer } | undefined) => void;
@@ -532,6 +611,24 @@ export class GitRepo {
       out.push({ path: fields[i + 1], status: s === 'A' ? 'A' : s === 'D' ? 'D' : 'M' });
     }
     return out;
+  }
+
+  /**
+   * The lines `git diff -M` adds and deletes from commit `from` to commit `to`, or without `to` to
+   * the working tree whose top level is `dir` (the files in its index at their working-tree
+   * versions, read without the file system monitor; untracked files are not in it). It runs the
+   * plumbing `git diff-tree -r -p` or `git diff-index -p`, which give the patch `git diff` gives
+   * but never refresh or write the index (`git diff` against the working tree does). The patch is
+   * read with zero context lines and fixed options (myers with the indent heuristic, prefixes `a/`
+   * and `b/`, no external diff or text conversion), so the user's configuration does not change it.
+   */
+  async lineDiff(from: string, to?: string): Promise<LineDiff> {
+    const options = ['-p', '-M', '--unified=0', '--inter-hunk-context=0', '--no-color', '--no-ext-diff', '--no-textconv', '--no-relative',
+      '--diff-algorithm=myers', '--indent-heuristic', '--src-prefix=a/', '--dst-prefix=b/', '--end-of-options'];
+    const args = to === undefined
+      ? ['-c', 'core.fsmonitor=false', 'diff-index', ...options, from, '--']
+      : ['diff-tree', '-r', ...options, from, to, '--'];
+    return parseLineDiff(await this.run(args));
   }
 
   /**

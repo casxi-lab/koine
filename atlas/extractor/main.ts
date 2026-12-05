@@ -12,7 +12,8 @@
 //    the last page version that held each row, parsed with the status parser.
 // 4. Check the kyto target research's `codes` against the kyto code entries
 //    (sources/plans-scope.ts), join (extractor/join.ts, pure), check the tasks' unpinned artifacts
-//    against git (extractor/artifacts.ts) and write public/data/ (extractor/write.ts).
+//    against git (extractor/artifacts.ts), check the lines the commit read adds for bare PR and
+//    commit references (extractor/gate.ts) and write public/data/ (extractor/write.ts).
 //
 // Prints the repository heads, timings per stage, entity counts per stage plan and a diagnostics
 // summary by level and code. Exit code 1 when casxi-build cannot be read or any error diagnostic
@@ -26,6 +27,7 @@ import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
 import type { Checkpoint, Diagnostic, Entity, Milestone, Task, Time, Version } from '../shared/model.ts';
 import { checkTaskArtifacts, gitArtifacts } from './artifacts.ts';
+import { bareRefGate } from './gate.ts';
 import { BUILD, createContext, sourceRef, type ExtractCtx } from './lib/context.ts';
 import { isEntryPoint } from './lib/entry.ts';
 import { readMetadataRules } from './lib/metadata.ts';
@@ -119,6 +121,8 @@ export async function buildBundle(ctx: ExtractCtx, opts: { generatedAt: Time; di
   }));
   // Unpinned task artifacts against the task's last merge (artifacts.ts; the join is pure).
   out.core.diagnostics.push(...await timed(timings, 'task artifacts', () => checkTaskArtifacts(out.core.entities, gitArtifacts(ctx))));
+  // The lines this commit (or working tree) adds, against the rule for PR and commit references (gate.ts).
+  out.core.diagnostics.push(...await timed(timings, 'bare-reference gate', () => bareRefGate(ctx)));
   return out;
 }
 

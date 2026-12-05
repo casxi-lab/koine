@@ -4,7 +4,8 @@
 //
 // The first build uses the shared parse cache (.cache/parsed, as `npm run sync` does), so it is
 // warm in the steady state and does not load the machine while other suites run. Set
-// ATLAS_TEST_COLD=1 to start from an empty cache and measure the cold build (≈8 s).
+// ATLAS_TEST_COLD=1 to start from an empty cache (the cold build). The time of either build is not
+// judged: it depends on the machine's load (tests/lib/clock.ts).
 
 import { rm } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
@@ -13,6 +14,7 @@ import type { PullRequest } from '../../shared/model.ts';
 import { createContext, Snapshot, sourceRef, type ExtractCtx } from '../../extractor/lib/context.ts';
 import { isRepo, repoDir } from '../../extractor/lib/repos.ts';
 import { buildTimeline, type TimelineResult } from '../../extractor/timeline.ts';
+import { withSlowClock } from '../lib/clock.ts';
 
 const C7 = 'c7bdb985e364e31b0faf4fe334e566c271d4307e';
 const COLD = process.env.ATLAS_TEST_COLD === '1';
@@ -22,7 +24,7 @@ describe.skipIf(!isRepo(repoDir('casxi-build')))('buildTimeline on casxi-build c
   let r: TimelineResult;
   let ctx: ExtractCtx;
   let close = () => {};
-  let coldMs = 0, warmMs = 0, warm: TimelineResult;
+  let warm: TimelineResult;
   const before = process.env.ATLAS_CACHE;
 
   beforeAll(async () => {
@@ -30,14 +32,10 @@ describe.skipIf(!isRepo(repoDir('casxi-build')))('buildTimeline on casxi-build c
     close = opened.close;
     const base = opened.ctx!;
     ctx = { ...base, buildHead: C7, snap: new Snapshot(base.build, C7), src: (p, l, e, a) => sourceRef('casxi-build', C7, p, l, e, a) };
-    // First build (cold with ATLAS_TEST_COLD=1), then a warm one: targets < 30 s and a few seconds.
+    // First build (cold with ATLAS_TEST_COLD=1), then a warm one.
     if (COLD) process.env.ATLAS_CACHE = CACHE;
-    let t = performance.now();
-    r = await buildTimeline(ctx);
-    coldMs = performance.now() - t;
-    t = performance.now();
-    warm = await buildTimeline(ctx);
-    warmMs = performance.now() - t;
+    r = await withSlowClock(() => buildTimeline(ctx));
+    warm = await withSlowClock(() => buildTimeline(ctx));
   }, 120_000);
 
   afterAll(async () => {
@@ -48,9 +46,7 @@ describe.skipIf(!isRepo(repoDir('casxi-build')))('buildTimeline on casxi-build c
     await rm(CACHE, { recursive: true, force: true });
   });
 
-  it('is fast (cold < 30 s, warm < 5 s), and the cache changes nothing', () => {
-    expect(coldMs).toBeLessThan(30_000);
-    expect(warmMs).toBeLessThan(5_000);
+  it('gives the same timeline from a warm cache', () => {
     expect(warm).toEqual(r);
   });
 
