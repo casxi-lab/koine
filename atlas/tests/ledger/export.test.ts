@@ -17,7 +17,7 @@ import { Agent } from '../../ledger/agent/agent.ts';
 import { KoineMain } from '../../ledger/agent/koine-main.ts';
 import { signEvent } from '../../ledger/agent/sign.ts';
 import { Store } from '../../ledger/agent/store.ts';
-import { Exporter, MAX_EVERY_MS, startExport, type ExporterDeps } from '../../ledger/export/exporter.ts';
+import { Exporter, MAX_EVERY_MS, startExport, strayPath, type ExporterDeps } from '../../ledger/export/exporter.ts';
 import { KEYS_DIR, KeyDirectory, parseKeyDirectory, publicPem } from '../../ledger/export/keys.ts';
 import { LedgerRepo } from '../../ledger/export/repo.ts';
 import { Extras, KNOWN, RENDER_MARK, snapshotFiles, type ExportView, type SnapshotType } from '../../ledger/export/snapshot.ts';
@@ -27,7 +27,8 @@ import { eventHash } from '../../ledger/hash.ts';
 import { withEffectivity } from '../../ledger/test-service.ts';
 import { jcs } from '../../shared/ledger/jcs.ts';
 import { ZERO_HASH } from '../../shared/ledger/kinds.ts';
-import { replay, type LedgerEvent } from '../../shared/ledger/projection.ts';
+import { replay, type LedgerEvent, type TaskState } from '../../shared/ledger/projection.ts';
+import { shownWait, shownWork } from '../../shared/ledger/wait.ts';
 import { A, ACTOR, FakeServer, samplePlan, spec } from './agent-fixture.ts';
 
 const ATLAS = fileURLToPath(new URL('../../', import.meta.url));
@@ -212,6 +213,75 @@ describe('the ledger branch (rows 69, 73, 77, 80)', () => {
     git(work, 'push', '-q', 'origin', 'ledger');
     s.add([notice('koine#2')]);
     expect(await s.exporter.tick()).toMatchObject({ state: 'paused', alarm: { code: 'branch' } });
+  });
+  it('a clock set back across midnight appends to the last file, so names stay in seq order and the branch loads (review M1)', LIMIT, async () => {
+    const s = setup();
+    s.at('2026-12-06T00:00:10Z');
+    s.add([notice('koine#1')]);
+    await s.exporter.tick();
+    s.at('2026-12-05T23:59:50Z');
+    s.add([notice('koine#2')]);
+    await s.exporter.tick();
+    expect(git(s.origin, 'ls-tree', '--name-only', 'ledger', 'events/').trim()).toBe('events/2026-12-06.jsonl');
+    s.add([notice('koine#3')]);
+    expect(await new Exporter({ ...s.deps }).tick()).toMatchObject({ state: 'exported', head: { seq: 3 } });
+    expect(show(s.origin, 'events/2026-12-06.jsonl')).toBe(s.server.events.map(e => `${jcs(e)}\n`).join(''));
+  });
+  it('a branch whose file names are out of seq order still loads: the events are taken in seq order (review M1)', LIMIT, async () => {
+    const s = setup();
+    s.at('2026-12-06T00:00:10Z');
+    s.add([notice('koine#1'), notice('koine#2')]);
+    s.deps.mirror = () => s.server.events.slice(0, 1);
+    const one = new Exporter({ ...s.deps });
+    await one.tick();
+    // As an export before the fix would have left it: seq 2 in a file named for the day before.
+    const work = path.join(path.dirname(s.origin), 'w');
+    execFileSync('git', ['clone', '-q', '-b', 'ledger', s.origin, work], { env: GIT_ENV });
+    writeFileSync(path.join(work, 'events', '2026-12-05.jsonl'), `${jcs(s.server.events[1])}\n`);
+    writeFileSync(path.join(work, 'HEAD.json'), `${jcs({ seq: 2, hash: s.server.events[1].hash, reconciled_through: 0, exported_at: '2026-12-05T23:59:50Z' })}\n`);
+    git(work, 'add', '-A');
+    git(work, 'commit', '-qm', 'seq 2 under an earlier name');
+    git(work, 'push', '-q', 'origin', 'ledger');
+    s.deps.mirror = () => s.server.events;
+    s.add([notice('koine#3')]);
+    expect(await new Exporter({ ...s.deps }).tick()).toMatchObject({ state: 'exported', head: { seq: 3 } });
+    expect(await new Exporter({ ...s.deps }).tick()).toMatchObject({ state: 'idle', head: { seq: 3 } });
+  });
+  it('anything on the branch the export does not write pauses it: a pushed .github/ is not carried on (review M2)', LIMIT, async () => {
+    for (const [file, text] of [['.github/workflows/x.yml', 'on: push\n'], ['snapshot/koine-0.3/other.tsv', 'a\n'], ['README.md', '# x\n']]) {
+      const s = setup();
+      s.add([notice('koine#1')]);
+      await s.exporter.tick();
+      const work = path.join(path.dirname(s.origin), 'w');
+      execFileSync('git', ['clone', '-q', '-b', 'ledger', s.origin, work], { env: GIT_ENV });
+      mkdirSync(path.dirname(path.join(work, file)), { recursive: true });
+      writeFileSync(path.join(work, file), text);
+      git(work, 'add', '-A');
+      git(work, 'commit', '-qm', 'add a file');
+      git(work, 'push', '-q', 'origin', 'ledger');
+      s.add([notice('koine#2')]);
+      const st = await s.exporter.tick();
+      expect(st, file).toMatchObject({ state: 'paused', head: { seq: 1 }, alarm: { code: 'branch', reason: expect.stringContaining(JSON.stringify(file)) } });
+      expect(JSON.parse(show(s.origin, 'HEAD.json')).seq).toBe(1);
+    }
+    expect(strayPath('HEAD.json', '100644')).toBeUndefined();
+    expect(strayPath('events/2026-12-05.jsonl', '100644')).toBeUndefined();
+    for (const f of ['tasks.tsv', 'decisions.tsv', 'leases.tsv', 'notices.tsv', 'slots.tsv', 'status.md']) expect(strayPath(`snapshot/koine-0.3/${f}`, '100644')).toBeUndefined();
+    expect(strayPath('events/2026-12-05.jsonl', '120000')).toMatch(/mode 120000/);
+    expect(strayPath('events/x.jsonl', '100644')).toMatch(/not a file the export writes/);
+    expect(strayPath('snapshot/koine/tasks.tsv', '100644')).toMatch(/not a file the export writes/);
+  });
+  it('a HEAD.json that is not JSON pauses the export, as a branch that does not load (review L1)', LIMIT, async () => {
+    const s = setup();
+    s.add([notice('koine#1')]);
+    await s.exporter.tick();
+    const work = path.join(path.dirname(s.origin), 'w');
+    execFileSync('git', ['clone', '-q', '-b', 'ledger', s.origin, work], { env: GIT_ENV });
+    writeFileSync(path.join(work, 'HEAD.json'), '{seq: 1}\n');
+    git(work, 'commit', '-qam', 'break HEAD.json');
+    git(work, 'push', '-q', 'origin', 'ledger');
+    s.add([notice('koine#2')]);
+    expect(await s.exporter.tick()).toMatchObject({ state: 'paused', alarm: { code: 'branch', reason: 'HEAD.json is not JSON' } });
   });
 });
 
@@ -471,6 +541,16 @@ describe('snapshots (rows 70–72)', () => {
     expect(out.files.get('snapshot/koine-0.3/notices.tsv')).toBe('seq\tkind\tabout\tto\tacked\n10\tshared-page\tkoine#920\tkalyx;kosmo\tkalyx\n');
     expect(out.files.get('snapshot/koine-0.3/slots.tsv')).toBe('slots\tdecision\tdate\tseq\n4\tOD-D251\t2026-12-05\t12\n');
   });
+  it('T58\'s next skips the numbers the agent handed to sessions and no event names yet (review L2)', () => {
+    const evs = sealed(privateKey, [
+      { type: 'id.lease', subject: 'OD-D', payload: { from: 251, to: 255 } },
+      { type: 'decision.open', subject: 'OD-D251', payload: { question: 'q', options: ['a'], tasks: [], criteria: [], asked_by: 'x' } },
+    ]);
+    const next = (taken: number[]) => rows(files(evs, view({ taken: p => (p === 'OD-D' ? taken : []) })).files.get('snapshot/koine-0.3/leases.tsv')!)[1].slice(3, 5);
+    expect(next([])).toEqual(['252', '在用']);
+    expect(next([252, 253])).toEqual(['254', '在用']);
+    expect(next([252, 253, 254, 255])).toEqual(['-', '用尽']);
+  });
   it('the shadow group\'s trial writes are not in the snapshots (only in the events)', () => {
     const out = files(sealed(privateKey, [notice('koine#1', { mode: 'shadow' })]));
     expect(out.files.get('snapshot/koine-0.3/notices.tsv')).toBe('seq\tkind\tabout\tto\tacked\n');
@@ -500,6 +580,33 @@ describe('snapshots (rows 70–72)', () => {
     s.add([notice('koine#2')]);
     await s.exporter.tick();
     expect(git(s.origin, 'diff', '--name-only', 'ledger~1', 'ledger').trim().split('\n')).toEqual(['HEAD.json', 'events/2026-12-05.jsonl', 'snapshot/koine-0.3/notices.tsv']);
+  });
+});
+
+// --- the shown wait ------------------------------------------------------------------------------
+
+describe('the wait a task shows: one function in atlas/shared/ledger for the export and koine/0.3/A03/T01 (review L4)', () => {
+  const base = replay(spec, []).groups.main;
+  const t = (o: Partial<TaskState>): TaskState => ({
+    start: 'effective', batch: null, phase: null, round: null, wait: null, slot: null, stopped: false, paused: false, closed: false,
+    result: 'NOT RUN', checked: [], pending: [], rejected: [], progress: {}, work: 'IN PROGRESS', seq: 1, ...o,
+  });
+  const set = { reason: 'counterpart', criteria: [], on: 'kalyx', until: 'kalyx answers' };
+  it('owner-pause, then stopped with its until, then the set wait, then not-in-slot; nothing for a task that waits for nothing', () => {
+    expect(Object.keys(base.tasks)).toEqual([]);
+    expect(shownWait(t({ paused: true, stopped: true, wait: set }), { inSlot: true, stopUntil: 'x' })).toEqual({ reason: 'owner-pause', on: null, until: null });
+    expect(shownWait(t({ stopped: true, wait: set }), { inSlot: true, stopUntil: 'x' })).toEqual({ reason: 'stopped', on: null, until: 'x' });
+    expect(shownWait(t({ wait: set }), { inSlot: false, stopUntil: null })).toEqual({ reason: 'counterpart', on: 'kalyx', until: 'kalyx answers' });
+    expect(shownWait(t({}), { inSlot: false, stopUntil: null })).toEqual({ reason: 'not-in-slot', on: null, until: null });
+    expect(shownWait(t({}), { inSlot: true, stopUntil: null })).toBeNull();
+    expect(shownWait(t({ start: 'pending' }), { inSlot: false, stopUntil: null })).toBeNull();
+    expect(shownWait(t({ closed: true }), { inSlot: false, stopUntil: null })).toBeNull();
+  });
+  it('the work state reads BLOCKED for a wait that blocks (the spec\'s waitReasons), else the projection\'s', () => {
+    expect(shownWork(spec, t({}), { reason: 'not-in-slot', on: null, until: null })).toBe('BLOCKED');
+    expect(shownWork(spec, t({}), { reason: 'counterpart', on: 'kalyx', until: null })).toBe('IN PROGRESS');
+    expect(shownWork(spec, t({ work: 'IN PROGRESS' }), null)).toBe('IN PROGRESS');
+    expect(shownWork(spec, t({ closed: true, work: 'COMPLETE' }), { reason: 'not-in-slot', on: null, until: null })).toBe('COMPLETE');
   });
 });
 

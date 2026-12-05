@@ -89,16 +89,16 @@ export class LedgerRepo {
     return (await this.run(['cat-file', 'blob', `${commit}:${file}`])).out;
   }
 
-  /** The blob ids of the files under `dir` at a commit (path → id). */
-  async blobs(commit: string | null, dir: string): Promise<Map<string, string>> {
-    const m = new Map<string, string>();
+  /** Every entry of a commit's tree, recursively: path → mode, type and object id (none without a commit). */
+  async entries(commit: string | null): Promise<Map<string, { mode: string; type: string; id: string }>> {
+    const m = new Map<string, { mode: string; type: string; id: string }>();
     if (!commit) return m;
-    const { out } = await this.run(['ls-tree', '-r', '-z', commit, '--', dir]);
+    const { out } = await this.run(['ls-tree', '-r', '-z', '--full-tree', commit]);
     for (const entry of out.split('\0')) {
       const tab = entry.indexOf('\t');
       if (tab === -1) continue;
-      const [, type, id] = entry.slice(0, tab).split(' ');
-      if (type === 'blob') m.set(entry.slice(tab + 1), id);
+      const [mode, type, id] = entry.slice(0, tab).split(' ');
+      m.set(entry.slice(tab + 1), { mode, type, id });
     }
     return m;
   }

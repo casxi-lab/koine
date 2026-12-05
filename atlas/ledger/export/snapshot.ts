@@ -15,14 +15,15 @@
 // on main (inventory row 70: no second list of columns); the constants below are only the columns
 // the export knows how to fill. A column of main it does not know leaves that table unwritten, with
 // a note, until the export learns it.
-// The `wait` of T56 (verification L-f of batch 2): stopping and pausing leave a set wait in place,
-// so one value is shown, the first of: `owner-pause` (only the owner lifts it), `stopped` (with the
-// stop's `until`), the set wait (with its `on` and `until`), `not-in-slot` (started, not complete,
-// no slot: the work state then reads BLOCKED, as 等待原因 says).
+// The `wait` of T56 (verification L-f of batch 2) is shownWait of atlas/shared/ledger/wait.ts, the
+// one copy koine/0.3/A03/T01 uses too: `owner-pause`, else `stopped` (with the stop's `until`), else
+// the set wait, else `not-in-slot` (then BLOCKED). The `next` of T58 skips the numbers the agent
+// handed to sessions and no event names yet (review L2; injected as `taken`).
 
 import { splitNumber } from '../../shared/ledger/guards.ts';
 import { byCodePoint, groupOfEvent, type Group, type LedgerEvent, type Projection, type TaskState } from '../../shared/ledger/projection.ts';
 import type { LedgerSpec } from '../../shared/ledger/spec.ts';
+import { shownWait, shownWork } from '../../shared/ledger/wait.ts';
 import { tsvTable, type Cell } from './tsv.ts';
 
 /** The columns the export fills, per table type. */
@@ -49,6 +50,8 @@ export interface ExportView {
   inActiveSlot(task: string): boolean | undefined;
   /** The status page rendered from a stage's tables (file name → text); undefined while unwired. */
   render?(project: string, stage: string, tables: ReadonlyMap<string, string>): string | undefined;
+  /** The numbers of a prefix the agent handed to sessions and no event names yet (the store's `taken`). */
+  taken?(prefix: string): readonly number[];
 }
 
 /** What the snapshots need beyond the projection: per main-group subject. */
@@ -98,13 +101,8 @@ function taskRow(spec: LedgerSpec, view: ExportView, extras: Extras, task: strin
   const slot = t?.slot === 'assign' ? true : t?.slot === 'release' ? false : view.inActiveSlot(task);
   if (slot === undefined) return undefined;
   if (!t) return row('T56', [task, spec.work.planned, spec.work.result, '', null, null, null, null, null, null, slot ? '是' : '否', [], [], 0]);
-  let wait: [string, string | null, string | null] | undefined;
-  if (t.paused) wait = ['owner-pause', null, null];
-  else if (t.stopped) wait = ['stopped', null, extras.stopUntil.get(task) ?? null];
-  else if (t.wait) wait = [t.wait.reason, t.wait.on, t.wait.until];
-  else if (t.start === 'effective' && !t.closed && !slot) wait = ['not-in-slot', null, null];
-  const work = wait?.[0] === 'not-in-slot' ? spec.work.blocked : t.work;
-  return row('T56', [task, work, t.result, START[t.start], t.batch, t.phase, t.round, wait?.[0], wait?.[1], wait?.[2], slot ? '是' : '否', t.checked, t.pending, t.seq]);
+  const wait = shownWait(t, { inSlot: slot, stopUntil: extras.stopUntil.get(task) ?? null });
+  return row('T56', [task, shownWork(spec, t, wait), t.result, START[t.start], t.batch, t.phase, t.round, wait?.reason, wait?.on, wait?.until, slot ? '是' : '否', t.checked, t.pending, t.seq]);
 }
 
 /** T56 of a project's stage; undefined while the plan or the slot function is unwired. */
@@ -133,7 +131,7 @@ function decisionsRows(spec: LedgerSpec, extras: Extras, g: Group, project: stri
   });
 }
 
-function leasesRows(spec: LedgerSpec, g: Group, project: string): Row[] {
+function leasesRows(spec: LedgerSpec, view: ExportView, g: Group, project: string): Row[] {
   const used = new Map<string, number[]>();
   for (const subject of Object.keys(g.subjects)) {
     const n = splitNumber(subject);
@@ -145,7 +143,7 @@ function leasesRows(spec: LedgerSpec, g: Group, project: string): Row[] {
       if (s.state === 'returned') rows.push(row('T58', [prefix, s.from, s.to, null, '交还', s.seq]));
       else if (s.state === 'void') rows.push(row('T58', [prefix, s.from, s.to, null, '作废', s.seq]));
       else {
-        const inside = (used.get(prefix) ?? []).filter(n => n >= s.from && n <= s.to);
+        const inside = [...(used.get(prefix) ?? []), ...(view.taken?.(prefix) ?? [])].filter(n => n >= s.from && n <= s.to);
         const next = inside.length ? Math.max(...inside) + 1 : s.from;
         rows.push(row('T58', [prefix, s.from, s.to, next > s.to ? null : next, next > s.to ? '用尽' : '在用', s.seq]));
       }
@@ -196,7 +194,7 @@ export function snapshotFiles(spec: LedgerSpec, p: Projection, extras: Extras, v
       else put('tasks.tsv', 'T56', tasks);
       if (view.stages.get(project) === stage) {
         put('decisions.tsv', 'T57', decisionsRows(spec, extras, g, project));
-        put('leases.tsv', 'T58', leasesRows(spec, g, project));
+        put('leases.tsv', 'T58', leasesRows(spec, view, g, project));
         put('notices.tsv', 'T59', noticesRows(g, project));
         const slots = slotsRows(g, project);
         if (slots !== undefined) put('slots.tsv', 'T60', slots);

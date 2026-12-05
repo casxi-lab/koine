@@ -70,7 +70,10 @@ async function main(): Promise<void> {
     checkPrivateDir(ex.repo, 'export.repo');
     const repo = new LedgerRepo(ex.repo, { identity: { name: String(ex.name ?? 'atlas ledger export'), email: String(ex.email ?? 'ledger-export@koine.invalid') } });
     // Until koine/0.3/A03/T01 and koine/0.3/A05/T02: no plan view, no active slots, no renderer.
-    const view = (): ExportView => ({ columns: t => main.columns[t], stages: main.stages, planTasks: () => undefined, inActiveSlot: () => undefined });
+    const view = (): ExportView => ({
+      columns: t => main.columns[t], stages: main.stages, planTasks: () => undefined, inActiveSlot: () => undefined,
+      taken: prefix => store.projects().flatMap(p => store.project(p).taken[prefix] ?? []),
+    });
     exporter = new Exporter({
       spec: () => main.spec, keys: () => main.keys, view, server, mirror: () => store.mirror(), repo, now, reconciledThrough: () => 0, log,
     });

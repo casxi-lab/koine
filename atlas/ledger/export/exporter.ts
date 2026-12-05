@@ -5,18 +5,21 @@
 //
 // A tick:
 // 1. reads the remote `ledger` (repo.ts) and, when it moved or at the first tick, loads what it holds:
-//    every line of events/*.jsonl in file order must be the JCS text of the next event, the chain must
-//    hold, and HEAD.json must name the last one;
+//    nothing but the export's own files (review M2: a `.github/` someone pushed would otherwise be
+//    carried into every export, and pushing the branch would start it), every line of events/*.jsonl
+//    the JCS text of an event, the events in seq order a chain without a gap, and HEAD.json naming
+//    the last one;
 // 2. compares the exported head with the agent's mirror (the chain the agent stored): the mirror's
 //    event at the exported seq must have the exported hash;
 // 3. reads the events after the exported head from the server, up to the mirror's head, and each must
 //    be the mirror's event at its seq: a server whose chain differs from the agent's is not exported
 //    (mirror-mismatch);
 // 4. checks the chain and each signature against the key directory of koine's main (verify.ts);
-// 5. writes the events that passed: their JCS lines appended to events/<UTC date of the export>.jsonl
-//    (so the files in name order and their lines in order are the events in seq order), the snapshots
-//    that changed (snapshot.ts) and HEAD.json (seq, hash, reconciled_through, exported_at); one
-//    commit, pushed as a fast-forward.
+// 5. writes the events that passed: their JCS lines appended to events/<date>.jsonl, the date being
+//    the later of the export's UTC date and the last events file's (review M1: a clock set back never
+//    makes a name that sorts before the last one; so the files in name order and their lines in order
+//    are the events in seq order), the snapshots that changed (snapshot.ts) and HEAD.json (seq, hash,
+//    reconciled_through, exported_at); one commit, pushed as a fast-forward.
 //
 // Alarms go to the log (what came from the server or a session as JSON strings, so it cannot forge a
 // line; batch 2's verification L-d) and to the status the agent answers with. A broken chain, a bad
@@ -67,7 +70,16 @@ export interface ExporterDeps {
 
 const PAUSING: ReadonlySet<AlarmCode> = new Set(['chain', 'signature', 'mirror-mismatch', 'branch', 'push-rejected']);
 const EVENTS_DIR = 'events';
-const EVENTS_FILE = /^events\/[0-9]{4}-[0-9]{2}-[0-9]{2}\.jsonl$/;
+const EVENTS_FILE = /^events\/([0-9]{4}-[0-9]{2}-[0-9]{2})\.jsonl$/;
+/** The files the export writes under snapshot/ (snapshot.ts). */
+export const SNAPSHOT_FILE = /^snapshot\/[a-z][a-z0-9-]*-[0-9]+\.[0-9]+\/(?:tasks|decisions|leases|notices|slots)\.tsv$|^snapshot\/[a-z][a-z0-9-]*-[0-9]+\.[0-9]+\/status\.md$/;
+
+/** Why a path may not be on the ledger branch (undefined when the export writes such a file). */
+export function strayPath(file: string, mode: string): string | undefined {
+  if (mode !== '100644') return `${JSON.stringify(file)} has mode ${mode}, not a plain file`;
+  if (file === 'HEAD.json' || EVENTS_FILE.test(file) || SNAPSHOT_FILE.test(file)) return undefined;
+  return `${JSON.stringify(file)} is not a file the export writes`;
+}
 
 class BranchError extends Error {}
 
@@ -75,6 +87,8 @@ export class Exporter {
   private readonly d: ExporterDeps;
   private tip: string | null | undefined;
   private events: LedgerEvent[] = [];
+  /** The latest date of an events file on the branch ('' when there is none). */
+  private lastDate = '';
   private st: ExportStatus = { state: 'starting', head: { seq: 0, hash: ZERO_HASH }, notes: [] };
   private readonly told = new Set<string>();
   private failure: string | undefined;
@@ -129,10 +143,16 @@ export class Exporter {
   private async load(tip: string | null): Promise<void> {
     const events: LedgerEvent[] = [];
     let head: Head = { seq: 0, hash: ZERO_HASH };
+    let lastDate = '';
     if (tip) {
-      const files = [...(await this.d.repo.blobs(tip, EVENTS_DIR)).keys()].sort();
+      const entries = await this.d.repo.entries(tip);
+      for (const [file, e] of entries) {
+        const stray = strayPath(file, e.mode);
+        if (stray) throw new BranchError(`the ledger branch holds ${stray}`);
+      }
+      const files = [...entries.keys()].filter(f => EVENTS_FILE.test(f)).sort();
       for (const file of files) {
-        if (!EVENTS_FILE.test(file)) throw new BranchError(`the ledger branch holds ${JSON.stringify(file)}, which is no events file`);
+        lastDate = EVENTS_FILE.exec(file)![1];
         const text = (await this.d.repo.read(tip, file)) ?? '';
         if (!text.endsWith('\n')) throw new BranchError(`${file} does not end with LF`);
         for (const line of text.slice(0, -1).split('\n')) {
@@ -143,16 +163,27 @@ export class Exporter {
             throw new BranchError(`${file}: a line is not JSON`);
           }
           if (jcs(ev) !== line) throw new BranchError(`${file}: the line of seq ${JSON.stringify(ev.seq)} is not its JCS text`);
-          if (ev.seq !== head.seq + 1 || ev.prev !== head.hash || ev.hash !== eventHash(ev)) throw new BranchError(`${file}: the chain breaks at seq ${head.seq + 1}`);
           events.push(ev);
-          head = { seq: ev.seq, hash: ev.hash as string };
         }
       }
-      const h = JSON.parse((await this.d.repo.read(tip, 'HEAD.json')) ?? 'null') as Record<string, unknown> | null;
+      // In seq order whatever the files' names (a branch written before review M1 may have a name out
+      // of order); then the chain must hold from the first event without a gap.
+      events.sort((a, b) => (typeof a.seq === 'number' && typeof b.seq === 'number' ? a.seq - b.seq : 0));
+      for (const ev of events) {
+        if (ev.seq !== head.seq + 1 || ev.prev !== head.hash || ev.hash !== eventHash(ev)) throw new BranchError(`the chain of the exported events breaks at seq ${head.seq + 1}`);
+        head = { seq: ev.seq, hash: ev.hash as string };
+      }
+      let h: Record<string, unknown> | null;
+      try {
+        h = JSON.parse((await this.d.repo.read(tip, 'HEAD.json')) ?? 'null') as Record<string, unknown> | null;
+      } catch {
+        throw new BranchError('HEAD.json is not JSON');
+      }
       if (!h || h.seq !== head.seq || h.hash !== head.hash) throw new BranchError(`HEAD.json does not name the last exported event (seq ${head.seq})`);
     }
     this.tip = tip;
     this.events = events;
+    this.lastDate = lastDate;
     this.st.head = head;
   }
 
@@ -208,17 +239,19 @@ export class Exporter {
     }
     const last = batch[batch.length - 1];
     const changes = new Map<string, string>();
-    const file = `${EVENTS_DIR}/${now.slice(0, 10)}.jsonl`;
+    const date = now.slice(0, 10) > this.lastDate ? now.slice(0, 10) : this.lastDate;
+    const file = `${EVENTS_DIR}/${date}.jsonl`;
     const before = this.tip ? ((await this.d.repo.read(this.tip, file)) ?? '') : '';
     changes.set(file, before + batch.map(ev => `${jcs(ev)}\n`).join(''));
     const snap = snapshotFiles(spec, p, extras, this.d.view());
-    const old = await this.d.repo.blobs(this.tip ?? null, 'snapshot');
-    for (const [path, text] of snap.files) if (old.get(path) !== blobId(text)) changes.set(path, text);
+    const old = await this.d.repo.entries(this.tip ?? null);
+    for (const [path, text] of snap.files) if (old.get(path)?.id !== blobId(text)) changes.set(path, text);
     changes.set('HEAD.json', `${jcs({ seq: last.seq, hash: last.hash, reconciled_through: this.d.reconciledThrough(), exported_at: now })}\n`);
     const commit = await this.d.repo.commit(this.tip ?? null, changes, `ledger: export seq ${batch[0].seq}-${last.seq}`, now);
     if ((await this.d.repo.push(commit)) === 'rejected') return this.alarm('push-rejected', `the push of ${commit} to ledger was refused: it is not a fast-forward of what the export read`);
     this.tip = commit;
     this.events = [...this.events, ...batch];
+    this.lastDate = date;
     this.st = { state: 'exported', head: { seq: last.seq, hash: last.hash as string }, notes: snap.notes };
     for (const n of snap.notes) this.say(`ledger exporter: ${n}`);
     return true;

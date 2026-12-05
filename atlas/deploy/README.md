@@ -206,15 +206,26 @@ the owner's approval. The template and the steps:
 6. Check it twice: another user is refused at the directory's permissions; root, which passes them,
    is refused by the uid check (`peer-uid`).
 7. The export (what it does: [../README.md](../README.md#export-and-the-key-directory)): a second,
-   bare clone of koine for the export, the agent's own directory with mode 0700 (the agent refuses to
-   start otherwise), whose `origin` takes pushes with the export's deploy key, the only deploy key
-   of the `ledger` ruleset (koine's `metadata.md`, 导出、对账与重建); the key lives in the agent's
-   ssh configuration, readable by the agent's user only. In the config, `export`: `repo` (that clone,
+   bare clone of koine for the export (`git clone --bare`, not `--mirror`: with
+   `remote.origin.mirror` set, git refuses the export's push of one refspec), the agent's own
+   directory with mode 0700 (the agent refuses to start otherwise), whose `origin` takes pushes with
+   the export's deploy key, the only deploy key of the `ledger` ruleset (koine's `metadata.md`,
+   导出、对账与重建). The agent's user has no home under `/Users` and launchd gives it no terminal,
+   so the clone names its ssh: `git -C <clone> config core.sshCommand "ssh -i <deploy key> -o
+   IdentitiesOnly=yes -o UserKnownHostsFile=<known_hosts> -o StrictHostKeyChecking=yes"`, with the
+   deploy key readable by the agent's user only and `<known_hosts>` holding GitHub's published host
+   keys, owned by root (an unknown host key then fails the push at once instead of asking). In the
+   config, `export`: `repo` (that clone,
    an absolute path), `everySeconds` (1 to 30, default 10), and optionally `name` and `email` for the
    commits' author. The agent verifies every event with the key directory `atlas/ledger/keys/` of its
    koine clone's main, so the public half of the signing key of step 1 goes into that directory by a
    PR the owner approves (koine/0.3/C01/T00, batch 1) before anything is exported; until it is merged
-   the export holds with the alarm `no-key`. `status` on the socket shows the export's state and
+   the export holds with the alarm `no-key`. A change of the signing key: stop the writes (no
+   session writes, `flush` until nothing waits, then stop the agent), read the server's head seq (the last event the old
+   key signed), then one PR the owner approves closes the old row of `keys.tsv` at that seq and adds
+   the new key's row from the next seq with its `.pem`; only after it is merged, install the new
+   private key and start the agent again (before, the old row is still open, and an event signed with the
+   new key would fail its check and pause the export). `status` on the socket shows the export's state and
    alarm; a paused export (a broken chain, a bad signature, a server that differs from the agent's
    mirror, a branch that does not load, a refused push) resumes only when the agent restarts, after
    the cause is understood (rebuilding the server from the branch is koine/0.3/A05/T00 D5).

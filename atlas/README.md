@@ -1286,14 +1286,19 @@ The agent exports the ledger to koine's `ledger` branch (koine's `metadata.md`, 
   must be the JCS text of the next event of the chain, and `HEAD.json` must name the last), compares
   the branch's head with the agent's mirror, reads the events after it from the server up to the
   mirror's head (each must be the event the agent stored), checks the chain and the signatures, and
-  writes the events that pass in one commit: their JCS lines appended to
-  `events/<UTC date of the export>.jsonl` (so the files in name order and their lines are the events
-  in seq order), the snapshots that changed and `HEAD.json` (`seq`, `hash`, `reconciled_through`,
+  writes the events that pass in one commit: their JCS lines appended to `events/<date>.jsonl`, the
+  later of the export's UTC date and the last file's (so a clock set back never makes a name that
+  sorts first; the files in name order and their lines are the events in seq order, and a branch
+  whose names are not is still loaded in seq order), the snapshots that changed and `HEAD.json`
+  (`seq`, `hash`, `reconciled_through`,
   0 until the reconciler of koine/0.3/A05/T01, and `exported_at`). Alarms go to the log, with what came
   from outside quoted as JSON, and to the agent's `status` answer (`export`: state, head, alarm). A
   broken chain, a bad signature, a server whose events differ from the agent's, a branch that does
   not load and a refused push pause the export until the agent restarts; an event no key of main
-  covers holds it, tried again each tick, so it goes out once the key's PR is merged.
+  covers holds it, tried again each tick, so it goes out once the key's PR is merged. A branch that
+  holds anything the export does not write (a `.github/` pushed onto it would otherwise be carried on
+  and started by each push), a mode other than a plain file, or a `HEAD.json` that is not JSON does
+  not load.
 - `verify.ts`: the chain from the exported head (next seq, `prev`, recomputed `hash`) and the
   Ed25519 signature with the key directory's key for the event's seq; the events before the first
   failure are exported, that one and the rest are not.
@@ -1305,9 +1310,12 @@ The agent exports the ledger to koine's `ledger` branch (koine's `metadata.md`, 
   effectivity table's 阶段), and `status.md` from the injected renderer (koine/0.3/A05/T02), written
   only when its first lines say 由台账生成，非权威. The columns and their order are those of T56–T60 in
   the `metadata.md` the agent read on main; a column the export does not know leaves that table out,
-  with a note. T56's `wait` shows one value: `owner-pause`, else `stopped` (with the stop's
-  `until`), else the set wait (with its `on` and `until`), else `not-in-slot` for a started task
-  without a slot (whose work state then reads BLOCKED). A snapshot is written only when it changed.
+  with a note. T56's `wait` shows one value, from `shownWait` of `shared/ledger/wait.ts` (the one
+  copy, for koine/0.3/A03/T01's active slots and next step too): `owner-pause`, else `stopped` (with
+  the stop's `until`), else the set wait (with its `on` and `until`), else `not-in-slot` for a started
+  task without a slot (whose work state then reads BLOCKED). T58's `next` skips the numbers the agent
+  handed to sessions that no event names yet (the store's `taken`). A snapshot is written only when it
+  changed.
   `tsv.ts` is the dialect of the data files (`-` for empty, `\-`, the escapes, lists joined by `;`).
 - `repo.ts`: the export's own clone of koine. A batch is one commit built without a checkout
   (`hash-object`, a private index, `commit-tree`, the author and date from the config and the
