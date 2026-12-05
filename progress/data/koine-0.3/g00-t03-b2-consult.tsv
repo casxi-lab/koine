@@ -1,0 +1,59 @@
+project	ref	point	disposition	where	tasks
+krepi	1	属性、五种事件与四种宣称写得下 krepi 现有流转的大部分（两表 335 行复核）	已符	照提案	-
+krepi	1.1	不改状态与承接任务的补记没有对应事件，请加 finding.note	负责人定	OD-D250 第 3 题；ADR-0082 决策 2	-
+krepi	1.2	同一 PR 新建任务行又挂发现，PR 合并之前写不进	负责人定	OD-D250 第 4 题；ADR-0082 决策 8；finding.assign 的守卫补“承接任务在计划中有定义”	-
+krepi	1.3	纳入也可由计划变更（键表允许 absorbs 用于 plan-change）	采纳	ADR-0082 决策 3	-
+krepi	1.4	resolves 可作用于 OPEN 与 DEFERRED，重复列出不生效、不报错	采纳	ADR-0082 决策 3	-
+krepi	1.5	defers 的触发条件可写进数据文件；reopen 可接下一阶段的任务、stage 不变	采纳	ADR-0082 决策 14	-
+krepi	1.6	切换之后承接任务只写本项目的任务，别的项目的事走转出	采纳	ADR-0082 决策 6、22；metadata.md 承接任务列一条	-
+krepi	2	第 1 题选 A；krepi 现在的接收 7 条次序同 A	已符	OD-D250 第 1 题	-
+krepi	2.1	krepi 的 5 条转出先记 TRANSFERRED、对方后登记，与提案所说的先例相反；混合期原行留 OPEN、写待接收	采纳	ADR-0082 决策 5	-
+krepi	2.2	导入的 from_id 7 条、to_id 5 条；DD-178–DD-181 的新号在导入之前补写到 krepi 页上；告知式的并行登记不填 from_id	采纳	ADR-0082 决策 18（只取候选表中经确认的值）；补写是 krepi 自己的页	koine/0.3/C01/T04
+krepi	2.3	部分转出、一转多与拒收各写一句	采纳	ADR-0082 决策 5；T61 的 to_project、to_id 为列表	-
+krepi	3	第 2 题选 A；krepi 不带 task 而处置过发现的只有计划变更 6 份、24 条	已符	OD-D250 第 1 题	-
+krepi	3.1	决定编号只认 OD-K，负责人第 n 项不算	负责人定	OD-D250 第 2 题；ADR-0082 决策 7	-
+krepi	3.2	切换之后承接任务只写本项目的任务	采纳	同 1.6	-
+krepi	3.3	重放切换之前已合并的记录不套新守卫，否则驳回 19 次处置与 KD-66	采纳	ADR-0082 决策 6	koine/0.3/A05/T01
+krepi	3.4	带 task 一侧挡住顺带改正与登记后自己处置，krepi 先改归或登记时写本任务；krepi#100 一类改由 review 处置	已符	照提案	-
+krepi	4	第 3 题选 A；不选 C（建议归属中 54 行级别字样口径宽）；措辞类的未分级可直接进集中处置	采纳	ADR-0082 决策 11	-
+krepi	5	第 4 题选 A；写明低级行的形式、当场判定不改的写法、模板与 skill 中“不编号”一句随之改	采纳	ADR-0082 决策 12；批次记录模板	koine/0.3/A03/T01
+krepi	5.1	确认者判为属实的意见不取号；每周运行记录与检查点切换后都写 findings	采纳	ADR-0082 决策 12	-
+krepi	6	第 5 题选 A；逐条清单长时写数据文件；review 不写 defers；改实现仓库的 PR 照该项目现行规则	采纳	ADR-0082 决策 13	-
+krepi	6.1	读法表 TS-17 的 krepi 一格补一句“集中处置不占位”	已符	ADR-0082 决策 13 与 metadata.md 发现一节写明不占位；读法表不改	-
+krepi	7	第 8 题选 A；没有 koine 不知道的链接；导入补 to_id；行内相对链接改基	采纳	ADR-0082 决策 18、19	koine/0.3/A05/T02
+krepi	8	每周运行记录照第 2 题 A 可直接 resolves；“本记录自己登记的”按同一份记录（含追加的一节）判	采纳	ADR-0082 决策 6	-
+krepi	8.1	KD-238、KD-335 头中漏写 findings，随差异清单回填	承接	C00/T04 的差异清单	koine/0.3/C00/T04
+krepi	9	13 条补记录归为 review 合用；补证不要求承接为空（KD-27、70、71）	采纳	ADR-0082 决策 6	-
+krepi	10	确认在 C01/T04 的候选确认 1 批之内；候选表每行带出处、取值来源与需人看的原因；10 类要人看的写法	采纳	ADR-0082 决策 18	koine/0.3/A05/T02;koine/0.3/C01/T04
+krepi	10.1	承接为“—”的是 93 行（KD-239 的转义竖线使读数分错一格），合计 201 宜重跑	采纳	关闭记录的（低）一行；提案改为 202	-
+kyto	1	属性与事件写得下 kyto 的全部流转；登记与处置同一 PR 而没有记录的，切换后写 finding.open 加 review 记录	采纳	ADR-0082 决策 6（本记录自己登记的）	-
+kyto	2	第 1 题选 A（kyto-150）；现行接收与 A 一致	已符	OD-D250 第 1 题	-
+kyto	3	第 2 题选 A（kyto-150）；不带 task 而处置过发现的有计划变更 4 份与维护记录 1 份	已符	OD-D250 第 1 题	-
+kyto	3.1	决定编号认 kyto-<批号> 或“第 N 批”	负责人定	OD-D250 第 2 题；ADR-0082 决策 7（认 kyto-<批号>，“第 N 批”不认）	-
+kyto	3.2	MD-20、MD-38 两条 RESOLVED 没有记录作证，切换时写 review 补记录	采纳	ADR-0082 决策 6（补证对五个项目都适用）	koine/0.3/C01/T02
+kyto	3.3	承接为空的 OPEN 11 条，开工纳入前先改归	已符	照提案	-
+kyto	4	第 3 题选 A（kyto-150）	已符	OD-D250 第 1 题	-
+kyto	5	第 4 题选 A（kyto-150）；kyto 至今没有写过低级发现	已符	OD-D250 第 1 题	-
+kyto	6	第 5 题选 A（kyto-150）；到期没有可处置的发现就不写记录	采纳	ADR-0082 决策 13	-
+kyto	7	第 8 题选 A；kyto、ktema 中没有依赖锚点的链接	已符	OD-D250 第 1 题	-
+kyto	8	导入：已处置行的建议归属不推断；旧 resolves 有三种含义，状态照页；MD-20、MD-38；承接“—”导入为空	采纳	ADR-0082 决策 18	koine/0.3/A05/T02;koine/0.3/C00/T02
+kyto	9	精简规则一句读作进台账；3 KB 与 8 KB 不受实质影响	已符	照提案	-
+kosmo	1	属性与事件写得下 kosmo 的全部流转；部分处置以改归缩减承接任务，登记即处置以登记加同一 PR 的 resolves	已符	ADR-0082 决策 2、6	-
+kosmo	2	第 1 题选 A；UD-25 是 krepi 登记之后才记 TRANSFERRED	已符	OD-D250 第 1 题	-
+kosmo	3	第 2 题选 A；种类与实例同提案；UD-63、UD-34 承接为空；UD-18 以后先改归	已符	OD-D250 第 1 题	-
+kosmo	4	第 3 题选 A	已符	OD-D250 第 1 题	-
+kosmo	5	第 4 题选 A	已符	OD-D250 第 1 题	-
+kosmo	6	第 5 题选 A；与 TS-17 kosmo 一格兼容	已符	OD-D250 第 1 题	-
+kosmo	7	第 8 题选 A；kosmo 仓库中没有依赖锚点的链接	已符	OD-D250 第 1 题	-
+kosmo	8	导入的四类解析要点：节导言来源、复合来源格、承接任务列的几种实情、UD-25 的转出只在文字中	采纳	ADR-0082 决策 18	koine/0.3/A05/T02;koine/0.3/C01/T03
+kosmo	9	精简规则一句读作进台账；3 KB 与 8 KB 无实质影响	已符	照提案	-
+kalyx	1	属性与事件写得下 kalyx 的全部流转；部分处置以改归调整	已符	ADR-0082 决策 2	-
+kalyx	2	第 1 题选 A；CD-58 接收 DD-198 与 A 一致	已符	OD-D250 第 1 题	-
+kalyx	3	第 2 题选 A；不带 task 而处置过发现的是计划变更与实例化	已符	OD-D250 第 1 题	-
+kalyx	4	第 3 题选 A	已符	OD-D250 第 1 题	-
+kalyx	5	第 4 题选 A	已符	OD-D250 第 1 题	-
+kalyx	6	第 5 题选 A	已符	OD-D250 第 1 题	-
+kalyx	7	第 8 题选 A；kalyx 仓库中没有依赖锚点的链接	已符	OD-D250 第 1 题	-
+kalyx	8	kalyx 0.1 不导入、页面不改写	已符	照提案	-
+kalyx	9	开工提交之后 kalyx 0.2 两表已变，切换时以冻结的切换提交为准	采纳	ADR-0082 决策 15（照导入器钉住的提交读）	koine/0.3/A05/T02
+kalyx	10	精简规则一句读作进台账；体量影响可控	已符	照提案	-
