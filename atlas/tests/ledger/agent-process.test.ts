@@ -2,9 +2,10 @@
 // `npm run -s ledger:agent` makes starts with only Node, itself and the native module, checks its
 // TMPDIR, and refuses a peer that is not the owner; the agent's own koine clone is fetched and read
 // again; the server's URL and the client's back-off. The bundle cases need the native module (see
-// agent-socket.test.ts) and skip without it, except where LEDGER_NATIVE_REQUIRED=1.
+// agent-socket.test.ts) and skip without it, except where LEDGER_NATIVE_REQUIRED=1. Every case that
+// starts a process or opens a socket has its own time limit, and what it started is killed after it.
 
-import { execFileSync, spawn } from 'node:child_process';
+import { type ChildProcess, execFileSync, spawn } from 'node:child_process';
 import { generateKeyPairSync } from 'node:crypto';
 import { chmodSync, cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import net from 'node:net';
@@ -21,9 +22,13 @@ const ATLAS = fileURLToPath(new URL('../../', import.meta.url));
 const ROOT = path.resolve(ATLAS, '..');
 const built = existsSync(PEERCRED_PATH);
 const dirs: string[] = [];
+const children: ChildProcess[] = [];
 afterEach(() => {
+  for (const c of children.splice(0)) if (c.exitCode === null && c.signalCode === null) c.kill('SIGKILL');
   for (const d of dirs.splice(0)) rmSync(d, { recursive: true, force: true });
 });
+/** A case that runs git or opens a socket fails at this limit instead of waiting on. */
+const LIMIT = { timeout: 20_000 };
 const tmp = () => {
   const d = mkdtempSync(path.join(tmpdir(), 'lp-'));
   dirs.push(d);
@@ -50,7 +55,7 @@ function koineClone(rows = '') {
 }
 
 describe('the agent\'s own koine clone (M4, verification N3)', () => {
-  it('reads main\'s ledger spec and effectivity table; a change on origin shows after a fetch only', async () => {
+  it('reads main\'s ledger spec and effectivity table; a change on origin shows after a fetch only', LIMIT, async () => {
     const { origin, clone } = koineClone();
     const k = new KoineMain(clone);
     const first = await k.read();
@@ -64,23 +69,26 @@ describe('the agent\'s own koine clone (M4, verification N3)', () => {
     expect([...second.effectivity]).toEqual([['koine', '影子']]);
     expect(second.commit).not.toBe(first.commit);
   });
-  it('follows main on a timer, reading again only when origin/main moved', async () => {
+  it('follows main on a timer, reading again only when origin/main moved', LIMIT, async () => {
     const { origin, clone } = koineClone();
     const k = new KoineMain(clone);
     let reads = 0;
     const counted = { fetch: () => k.fetch(), head: () => k.head(), read: (c?: string) => (reads++, k.read(c)) };
     const seen: MainPages[] = [];
     const stop = followMain(counted, await k.head(), m => seen.push(m), 30);
-    await new Promise(r => setTimeout(r, 400));
-    expect(reads).toBe(0); // main did not move: nothing read again
-    writeFileSync(path.join(origin, 'docs', 'governance', 'tracking.md'), TRACKING('| kalyx | 0.2 | 台账 |\n'));
-    git(origin, 'commit', '-q', '-am', 'docs: kalyx cut over');
-    for (let i = 0; i < 100 && !seen.some(m => m.effectivity.get('kalyx') === '台账'); i++) await new Promise(r => setTimeout(r, 50));
-    stop();
+    try {
+      await new Promise(r => setTimeout(r, 400));
+      expect(reads).toBe(0); // main did not move: nothing read again
+      writeFileSync(path.join(origin, 'docs', 'governance', 'tracking.md'), TRACKING('| kalyx | 0.2 | 台账 |\n'));
+      git(origin, 'commit', '-q', '-am', 'docs: kalyx cut over');
+      for (let i = 0; i < 100 && !seen.some(m => m.effectivity.get('kalyx') === '台账'); i++) await new Promise(r => setTimeout(r, 50));
+    } finally {
+      stop();
+    }
     expect(seen.some(m => m.effectivity.get('kalyx') === '台账')).toBe(true);
     expect(reads).toBe(1);
   });
-  it('a hanging git holds neither the event loop nor the next requests, and is killed at its time limit', async () => {
+  it('a hanging git holds neither the event loop nor the next requests, and is killed at its time limit', LIMIT, async () => {
     const { clone } = koineClone();
     const d = tmp();
     const fake = path.join(d, 'git');
@@ -165,7 +173,7 @@ describe('the agent\'s TMPDIR (H1) and state directory (verification r2, L3)', (
 });
 
 describe('the bundled agent (H1)', () => {
-  /** Bundle the agent, write its secrets and config, start it; resolve once it listens or exits. */
+  /** Bundle the agent, write its secrets and config, start it; resolve once it listens or exits, or after 15 s ('no answer', killed). */
   async function start(o: { tmpMode: number; owner: number; configMode?: number; peercred?: string | null; stateMode?: number }) {
     const d = tmp();
     const bundle = path.join(d, 'ledger-agent.mjs');
@@ -197,17 +205,24 @@ describe('the bundled agent (H1)', () => {
     }));
     chmodSync(config, o.configMode ?? 0o644);
     // Only Node and the bundle: no node_modules beside it, run from the bundle's directory.
-    const child = spawn(process.execPath, [bundle, '--config', config], { cwd: d, env: { PATH: '/usr/bin:/bin', TMPDIR: agentTmp } });
+    const child = spawn(process.execPath, [bundle, '--config', config], { cwd: d, env: { PATH: '/usr/bin:/bin', TMPDIR: agentTmp }, stdio: ['ignore', 'ignore', 'pipe'] });
+    children.push(child);
     let err = '';
     child.stderr.setEncoding('utf8');
-    const ready = new Promise<'listening' | number>(resolve => {
+    let timer: NodeJS.Timeout | undefined;
+    const ready = new Promise<'listening' | 'no answer' | number>(resolve => {
       child.stderr.on('data', x => {
         err += x;
         if (err.includes('listening on')) resolve('listening');
       });
       child.on('exit', code => resolve(code ?? -1));
+      timer = setTimeout(() => {
+        child.kill('SIGKILL');
+        resolve('no answer');
+      }, 15_000);
     });
     const state = await ready;
+    clearTimeout(timer);
     return { child, state, err: () => err, sock: path.join(sockDir, 's') };
   }
 
@@ -219,6 +234,7 @@ describe('the bundled agent (H1)', () => {
         const c = net.createConnection(a.sock);
         let data = '';
         c.setEncoding('utf8');
+        c.setTimeout(5000, () => c.destroy(new Error('no answer from the agent within 5 s')));
         c.on('connect', () => c.write(`${JSON.stringify({ op: 'status' })}\n`));
         c.on('data', x => (data += x));
         c.on('end', () => resolve(data));

@@ -145,14 +145,15 @@ jobs:
         run: npm run -s native:build
 
       # LEDGER_NATIVE_REQUIRED：原生模块的用例不得因模块缺失而跳过；LEDGER_PEER_SUDO：以 sudo -n 用
-      # nobody 运行客户端，核对台账代理的 socket 因 uid 拒绝它。
+      # nobody 运行客户端，核对台账代理的 socket 因 uid 拒绝它。--reporter=verbose：每个用例结束时各出一行，
+      # 运行挂住时日志里能看到最后结束的是哪一例。
       - name: atlas/ 的单元测试
         if: ${{ !cancelled() && steps.npm.outcome == 'success' && steps.range.outputs.atlas_tests == 'true' }}
         working-directory: atlas
         env:
           LEDGER_NATIVE_REQUIRED: "1"
           LEDGER_PEER_SUDO: "1"
-        run: npx vitest run
+        run: npx vitest run --reporter=verbose
 
       - name: atlas/deploy 的服务器与推送程序测试
         if: ${{ !cancelled() && steps.range.outputs.atlas == 'true' }}

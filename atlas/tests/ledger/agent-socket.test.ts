@@ -4,8 +4,13 @@
 // SO_PEERCRED branch on Linux (CI builds it before the unit tests and sets LEDGER_NATIVE_REQUIRED=1,
 // so a missing module fails there instead of skipping). With LEDGER_PEER_SUDO=1 (CI) a client run as
 // `nobody` through `sudo -n` must be refused for its uid.
+//
+// The server under test answers in this process, so a client run here must never be waited for
+// synchronously: a spawnSync holds the event loop, the server never accepts, and both wait for good
+// (the hang of the first CI run of koine#920). Clients run through `run` below, which kills them
+// at a time limit; every case here that opens a socket or starts a process has its own timeout.
 
-import { spawnSync } from 'node:child_process';
+import { type ChildProcess, spawn } from 'node:child_process';
 import { chmodSync, closeSync, existsSync, mkdirSync, mkdtempSync, openSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import net from 'node:net';
 import { tmpdir } from 'node:os';
@@ -18,7 +23,9 @@ const built = existsSync(PEERCRED_PATH);
 const required = process.env.LEDGER_NATIVE_REQUIRED === '1';
 const dirs: string[] = [];
 const servers: net.Server[] = [];
+const children: ChildProcess[] = [];
 afterEach(() => {
+  for (const c of children.splice(0)) if (c.exitCode === null && c.signalCode === null) c.kill('SIGKILL');
   for (const s of servers.splice(0)) s.close();
   for (const d of dirs.splice(0)) rmSync(d, { recursive: true, force: true });
 });
@@ -28,17 +35,61 @@ const tmp = () => {
   return d;
 };
 
-/** Send one request line on the socket, read the answer line. */
+/** A case that opens a socket or starts a process fails at this limit instead of waiting on. */
+const LIMIT = { timeout: 20_000 };
+
+/** Send one request line on the socket, read the answer line; fail if none comes within 5 s. */
 function ask(sock: string, request: unknown): Promise<Record<string, unknown>> {
   return new Promise((resolve, reject) => {
     const c = net.createConnection(sock);
     let data = '';
     c.setEncoding('utf8');
+    c.setTimeout(5000, () => c.destroy(new Error(`no answer on ${sock} within 5 s`)));
     c.on('connect', () => c.write(`${JSON.stringify(request)}\n`));
     c.on('data', d => (data += d));
-    c.on('end', () => resolve(JSON.parse(data) as Record<string, unknown>));
+    c.on('end', () => {
+      try {
+        resolve(JSON.parse(data) as Record<string, unknown>);
+      } catch {
+        reject(new Error(`not one JSON answer: ${JSON.stringify(data)}`));
+      }
+    });
     c.on('error', reject);
   });
+}
+
+/** Run a command without holding the event loop; SIGTERM it after `ms` (sudo passes that on). */
+function run(file: string, args: string[], ms = 10_000): Promise<{ status: number | null; pid: number | undefined; stdout: string; stderr: string }> {
+  return new Promise((resolve, reject) => {
+    const child = spawn(file, args, { stdio: ['ignore', 'pipe', 'pipe'] });
+    children.push(child);
+    let stdout = '';
+    let stderr = '';
+    child.stdout.setEncoding('utf8').on('data', (x: string) => (stdout += x));
+    child.stderr.setEncoding('utf8').on('data', (x: string) => (stderr += x));
+    const timer = setTimeout(() => {
+      stderr += `(killed after ${ms} ms)`;
+      child.kill('SIGTERM');
+    }, ms);
+    child.on('error', e => (clearTimeout(timer), reject(e)));
+    child.on('close', status => (clearTimeout(timer), resolve({ status, pid: child.pid, stdout, stderr })));
+  });
+}
+
+/** A client script for another process: one request, the answer on stdout; exit 3 on a socket error, 4 after 8 s without an answer. */
+function clientScript(dir: string) {
+  const client = path.join(dir, 'client.mjs');
+  writeFileSync(client, [
+    "import net from 'node:net';",
+    "setTimeout(() => { console.error('no answer within 8 s'); process.exit(4); }, 8000).unref();",
+    'const c = net.createConnection(process.argv[2]);',
+    "let d = ''; c.setEncoding('utf8');",
+    "c.on('connect', () => c.write(JSON.stringify({ op: 'status' }) + '\\n'));",
+    "c.on('data', x => (d += x)); c.on('end', () => process.stdout.write(d));",
+    "c.on('error', e => { console.error(e.message); process.exit(3); });",
+  ].join('\n'));
+  chmodSync(client, 0o644);
+  return client;
 }
 
 async function serve(readPeer: ReadPeer, owner = process.getuid!(), mode?: number) {
@@ -53,7 +104,7 @@ describe('the native module (row 50)', () => {
   it('is built where CI requires it', () => {
     if (required) expect(built).toBe(true);
   });
-  it.skipIf(!built)('reads the peer of a Unix socket connection: this process\'s own uid', async () => {
+  it.skipIf(!built)('reads the peer of a Unix socket connection: this process\'s own uid', LIMIT, async () => {
     const read = loadPeercred(PEERCRED_PATH);
     const got: number[] = [];
     const { sock, seen } = await serve(fd => {
@@ -77,7 +128,7 @@ describe('the native module (row 50)', () => {
       closeSync(fd);
     }
   });
-  it('the descriptor comes from the connection\'s private _handle.fd (pinned here); a fd that is not an integer is refused', async () => {
+  it('the descriptor comes from the connection\'s private _handle.fd (pinned here); a fd that is not an integer is refused', LIMIT, async () => {
     const fds: unknown[] = [];
     const { sock } = await serve(fd => (fds.push(fd), { uid: process.getuid!(), gid: 0, pid: 0 }));
     await ask(sock, {});
@@ -86,22 +137,38 @@ describe('the native module (row 50)', () => {
     const fake = { _handle: { fd: Number.NaN } } as unknown as net.Socket;
     expect(() => peerOf(fake, () => ({ uid: 0, gid: 0, pid: 0 }))).toThrow(/no file descriptor/);
   });
+  it.skipIf(!built)('reads the peer in another process: the client\'s uid and pid (no sudo; the path the nobody case takes)', LIMIT, async () => {
+    const read = loadPeercred(PEERCRED_PATH);
+    const got: number[] = [];
+    const { dir, sock, seen } = await serve(fd => {
+      const c = read(fd);
+      got.push(c.uid, c.pid);
+      return c;
+    });
+    const r = await run(process.execPath, [clientScript(dir), sock]);
+    expect(r.status, r.stderr).toBe(0);
+    expect(JSON.parse(r.stdout)).toMatchObject({ ok: true });
+    expect(seen).toEqual([{ op: 'status' }]);
+    expect(got[0]).toBe(process.getuid!());
+    expect(got[1]).toBe(r.pid);
+    expect(r.pid).not.toBe(process.pid);
+  });
 });
 
 describe('the socket serves only the owner (row 50)', () => {
-  it('another uid is refused for its uid, before any request is read', async () => {
+  it('another uid is refused for its uid, before any request is read', LIMIT, async () => {
     const { sock, seen } = await serve(() => ({ uid: 4242, gid: 20, pid: 1 }));
     expect(await ask(sock, { op: 'status' })).toMatchObject({ ok: false, code: 'peer-uid', uid: 4242 });
     expect(seen).toEqual([]);
   });
-  it('a failure to read the peer refuses the connection', async () => {
+  it('a failure to read the peer refuses the connection', LIMIT, async () => {
     const { sock, seen } = await serve(() => {
       throw new Error('EVERSION');
     });
     expect(await ask(sock, { op: 'status' })).toMatchObject({ ok: false, code: 'peer-unknown' });
     expect(seen).toEqual([]);
   });
-  it('replaces a socket an earlier run left, and nothing else', async () => {
+  it('replaces a socket an earlier run left, and nothing else', LIMIT, async () => {
     const { sock } = await serve(() => ({ uid: process.getuid!(), gid: 0, pid: 0 }));
     servers.splice(0).forEach(s => s.close());
     servers.push(await listen({ path: sock, owner: process.getuid!(), readPeer: () => ({ uid: process.getuid!(), gid: 0, pid: 0 }), handle: async () => ({ ok: true }) }));
@@ -111,29 +178,23 @@ describe('the socket serves only the owner (row 50)', () => {
     await expect(listen({ path: file, owner: 0, readPeer: () => ({ uid: 0, gid: 0, pid: 0 }), handle: async () => ({}) })).rejects.toThrow(/not a socket/);
     expect(readFileSync(file, 'utf8')).toBe('x');
   });
-  it('the socket file has mode 0660', async () => {
+  it('the socket file has mode 0660', LIMIT, async () => {
     const { sock } = await serve(() => ({ uid: process.getuid!(), gid: 0, pid: 0 }));
     expect((await import('node:fs')).statSync(sock).mode & 0o777).toBe(0o660);
   });
-  it.skipIf(!built || process.env.LEDGER_PEER_SUDO !== '1')('a client running as nobody is refused for its uid (CI, sudo)', async () => {
+  it.skipIf(!built || process.env.LEDGER_PEER_SUDO !== '1')('a client running as nobody is refused for its uid (CI, sudo)', LIMIT, async () => {
     const { dir, sock, seen } = await serve(loadPeercred(PEERCRED_PATH), process.getuid!(), 0o666);
+    // nobody must reach the socket: the directory is opened to others, its parents are tmpdir()'s
+    // (/tmp on CI). A socket nobody cannot reach fails as exit 3 with the error, not as a hang.
     chmodSync(dir, 0o755);
-    const client = path.join(dir, 'client.mjs');
-    writeFileSync(client, [
-      "import net from 'node:net';",
-      'const c = net.createConnection(process.argv[2]);',
-      "let d = ''; c.setEncoding('utf8');",
-      "c.on('connect', () => c.write(JSON.stringify({ op: 'status' }) + '\\n'));",
-      "c.on('data', x => (d += x)); c.on('end', () => process.stdout.write(d));",
-      "c.on('error', e => { console.error(e.message); process.exit(3); });",
-    ].join('\n'));
-    chmodSync(client, 0o644);
-    const r = spawnSync('sudo', ['-n', '-u', 'nobody', process.execPath, client, sock], { encoding: 'utf8' });
-    expect(r.status, r.stderr).toBe(0);
-    const answer = JSON.parse(r.stdout) as Record<string, unknown>;
-    const nobody = Number(spawnSync('id', ['-u', 'nobody'], { encoding: 'utf8' }).stdout.trim());
-    expect(answer).toMatchObject({ ok: false, code: 'peer-uid', uid: nobody });
+    const client = clientScript(dir);
+    const id = await run('id', ['-u', 'nobody']);
+    expect(id.status, id.stderr).toBe(0);
+    const nobody = Number(id.stdout.trim());
     expect(nobody).not.toBe(process.getuid!());
+    const r = await run('sudo', ['-n', '-u', 'nobody', process.execPath, client, sock]);
+    expect(r.status, r.stderr).toBe(0);
+    expect(JSON.parse(r.stdout)).toMatchObject({ ok: false, code: 'peer-uid', uid: nobody });
     expect(seen).toEqual([]);
   });
 });

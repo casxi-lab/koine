@@ -1242,7 +1242,10 @@ The server's storage, endpoints and tokens are in [deploy/README.md](deploy/READ
   `agent-process.test.ts` (the bundle started as installed, the koine clone, the server client). The
   native cases skip when the module is not built, except where `LEDGER_NATIVE_REQUIRED=1`, as in CI,
   which also runs a client as `nobody` through `sudo -n` (`LEDGER_PEER_SUDO=1`). On macOS the
-  socket path must stay under 104 bytes, so run these tests with a short `TMPDIR`.
+  socket path must stay under 104 bytes, so run these tests with a short `TMPDIR`. A test whose
+  server answers in the test's own process never waits for a client with `spawnSync` (the event loop
+  would stop and neither side would answer); these cases start processes asynchronously, kill them
+  at a time limit, and each has its own timeout.
 
 ## Deployment
 
