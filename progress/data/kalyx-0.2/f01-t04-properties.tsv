@@ -1,0 +1,10 @@
+id	variant	display	mask_dec	mask_bin	witness_classes	non_exhaustive	reserved_excluded	note
+P01	Complex	complex	63	0b111111	zero, pos_int, neg_int, pos_nonint_real, neg_nonint_real, nonreal_complex	yes	pi, i, undefined	Property::ALL[0]；全集 $\mathbb{C}$ 全部 6 个不相交见证类；FromStr/Display 精确小写，未知串报 FaultKind::Syntax（无 span）
+P02	Real	real	31	0b011111	zero, pos_int, neg_int, pos_nonint_real, neg_nonint_real	yes	pi, i, undefined	Property::ALL[1]；实数集 $\mathbb{R}$
+P03	Integer	integer	7	0b000111	zero, pos_int, neg_int	yes	pi, i, undefined	Property::ALL[2]；整数集 $\mathbb{Z}$
+P04	Positive	positive	10	0b001010	pos_int, pos_nonint_real	yes	pi, i, undefined	Property::ALL[3]；正实数 $\mathbb{R}_{>0}$
+P05	Negative	negative	20	0b010100	neg_int, neg_nonint_real	yes	pi, i, undefined	Property::ALL[4]；负实数 $\mathbb{R}_{<0}$
+P06	Nonnegative	nonnegative	11	0b001011	zero, pos_int, pos_nonint_real	yes	pi, i, undefined	Property::ALL[5]；非负实数 $\mathbb{R}_{\ge 0}$
+P07	Nonpositive	nonpositive	21	0b010101	zero, neg_int, neg_nonint_real	yes	pi, i, undefined	Property::ALL[6]；非正实数 $\mathbb{R}_{\le 0}$
+P08	Zero	zero	1	0b000001	zero	yes	pi, i, undefined	Property::ALL[7]；零 $\{0\}$
+P09	Nonzero	nonzero	62	0b111110	pos_int, neg_int, pos_nonint_real, neg_nonint_real, nonreal_complex	yes	pi, i, undefined	Property::ALL[8]；非零复数 $\mathbb{C} \setminus \{0\}$
