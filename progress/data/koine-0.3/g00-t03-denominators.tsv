@@ -43,14 +43,14 @@ D1	41	anchor	koine	progress/projects/koine-0.1.md#发现登记	koine@e83d89c5:do
 D1	42	anchor	koine	progress/projects/koine-0.3.md#发现登记	koine@e83d89c5:docs/proposals/koine-table-spec.md:299	link；不可改写（proposal）
 D1	43	anchor	krepi	progress/projects/krepi-0.1.md#发现登记	koine@e83d89c5:docs/proposals/krepi-object-abi-vm-execution.md:471	link；不可改写（proposal）
 D1	44	anchor	krepi	progress/projects/krepi-0.1.md#发现登记	koine@e83d89c5:docs/proposals/krepi-object-abi-vm-execution.md:490	link；不可改写（proposal）
-D1	45	anchor	krepi	progress/projects/krepi-0.1.md#发现登记	koine@e83d89c5:docs/proposals/krepi-threat-model-integrity.md:570	text；不可改写（proposal）
+D1	45	anchor	krepi	progress/projects/krepi-0.1.md#发现登记	koine@e83d89c5:docs/proposals/krepi-threat-model-integrity.md:570	link；不可改写（proposal）
 D1	46	anchor	kosmo	progress/projects/kosmo-0.1.md#发现登记	koine@e83d89c5:docs/research/kosmo-target/h-desktop-environment.md:431	link；不可改写（research）
 D1	47	anchor	kosmo	progress/projects/kosmo-0.1.md#发现登记	koine@e83d89c5:docs/research/kosmo-target/h-desktop-environment.md:509	link；不可改写（research）
 D1	48	anchor	kosmo	progress/projects/kosmo-0.1.md#发现登记	koine@e83d89c5:docs/research/kosmo-target/h-desktop-environment.md:698	link；不可改写（research）
 D1	49	anchor	kyto	progress/projects/kyto-0.1.md#发现登记	koine@e83d89c5:docs/research/kyto-target/k-keyboard.md:62	link；不可改写（research）
 D1	50	anchor	kalyx	progress/projects/kalyx-0.2.md#发现登记	koine@e83d89c5:plans/kalyx.md:27	link；可改写（plan）
-D1	51	anchor	koine	progress/projects/koine-0.1.md#发现登记	koine@e83d89c5:plans/koine-0.2.md:5	link；可改写（plan）
-D1	52	anchor	koine	progress/projects/koine-0.2.md#发现登记	koine@e83d89c5:plans/koine-0.2.md:119	link；可改写（plan）
+D1	51	anchor	koine	progress/projects/koine-0.1.md#发现登记	koine@e83d89c5:plans/koine-0.2.md:5	link；不可改写（plan）
+D1	52	anchor	koine	progress/projects/koine-0.2.md#发现登记	koine@e83d89c5:plans/koine-0.2.md:119	link；不可改写（plan）
 D1	53	anchor	koine	progress/projects/koine-0.2.md#发现登记	koine@e83d89c5:plans/koine-0.3.md:5	link；可改写（plan）
 D1	54	anchor	koine	progress/projects/koine-0.1.md#发现登记	koine@e83d89c5:plans/koine-0.3.md:5	link；可改写（plan）
 D1	55	anchor	koine	progress/projects/koine-0.3.md#发现登记	koine@e83d89c5:plans/koine.md:69	link；可改写（plan）
@@ -279,7 +279,7 @@ D1	277	daily	koine	发现两表	koine@e83d89c5:progress/projects/koine-0.3.md:15
 D1	278	daily	kosmo	发现两表	koine@e83d89c5:progress/projects/kosmo-0.1.md:157	ADR-0074 复核条件第 4 条：2026-12-01（SEVERITY_FROM 前一日，作基数）起每个 America/Los_Angeles 日取 main 第一父链上当日最后一个提交（该页存在之日），读两表数据行的行数与字节，逐日写差；末日为批 1 读数所用的 main 提交之日
 D1	279	daily	krepi	发现两表	koine@e83d89c5:progress/projects/krepi-0.1.md:127	ADR-0074 复核条件第 4 条：2026-12-01（SEVERITY_FROM 前一日，作基数）起每个 America/Los_Angeles 日取 main 第一父链上当日最后一个提交（该页存在之日），读两表数据行的行数与字节，逐日写差；末日为批 1 读数所用的 main 提交之日
 D1	280	daily	kyto	发现两表	koine@e83d89c5:progress/projects/kyto-0.1.md:74	ADR-0074 复核条件第 4 条：2026-12-01（SEVERITY_FROM 前一日，作基数）起每个 America/Los_Angeles 日取 main 第一父链上当日最后一个提交（该页存在之日），读两表数据行的行数与字节，逐日写差；末日为批 1 读数所用的 main 提交之日
-D1	281	inference	-	第 9 项（发现一侧）：发现的登记与处置	koine@e83d89c5:progress/data/koine-0.3/instantiation-inferences.tsv:10	记录一侧由 koine/0.3/G00/T01 D1 拆为 g00-t01-record-facts.tsv 第 17–19 行；本任务写发现一侧的去向
+D1	281	inference	-	第 9 项（发现一侧）：发现的登记与处置	koine@e83d89c5:progress/data/koine-0.3/instantiation-inferences.tsv:10	记录一侧由 koine/0.3/G00/T01 D1 拆为 g00-t01-record-facts.tsv 的 no 17–19；本任务写发现一侧的去向
 D1	282	inference	-	第 17 项：发现登记的拒绝、改归、转移、同上与来源	koine@e83d89c5:progress/data/koine-0.3/instantiation-inferences.tsv:18	写去向
 D4	1	page	krepi	当前阶段状态页的发现两表	koine@e83d89c5:progress/projects/krepi-0.1.md:127	整页两表的全部行在导入范围内
 D4	2	page	kalyx	当前阶段状态页的发现两表	koine@e83d89c5:progress/projects/kalyx-0.2.md:118	整页两表的全部行在导入范围内
