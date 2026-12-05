@@ -1,0 +1,308 @@
+criterion	no	part	projects	subject	location	note
+D1	1	registry	krepi	发现登记（上表）	koine@e83d89c5:progress/projects/krepi-0.1.md:127	表的数据行（首格为发现编号的行，表头与分隔行不计）：行数、UTF-8 字节（含行末换行）、含 Markdown 行内链接的行数与行内链接数
+D1	2	registry	krepi	已处置（子表）	koine@e83d89c5:progress/projects/krepi-0.1.md:252	表的数据行（首格为发现编号的行，表头与分隔行不计）：行数、UTF-8 字节（含行末换行）、含 Markdown 行内链接的行数与行内链接数
+D1	3	registry	kalyx	发现登记（上表）	koine@e83d89c5:progress/projects/kalyx-0.2.md:118	表的数据行（首格为发现编号的行，表头与分隔行不计）：行数、UTF-8 字节（含行末换行）、含 Markdown 行内链接的行数与行内链接数
+D1	4	registry	kalyx	已处置（子表）	koine@e83d89c5:progress/projects/kalyx-0.2.md:157	表的数据行（首格为发现编号的行，表头与分隔行不计）：行数、UTF-8 字节（含行末换行）、含 Markdown 行内链接的行数与行内链接数
+D1	5	registry	kosmo	发现登记（上表）	koine@e83d89c5:progress/projects/kosmo-0.1.md:157	表的数据行（首格为发现编号的行，表头与分隔行不计）：行数、UTF-8 字节（含行末换行）、含 Markdown 行内链接的行数与行内链接数
+D1	6	registry	kosmo	已处置（子表）	koine@e83d89c5:progress/projects/kosmo-0.1.md:218	表的数据行（首格为发现编号的行，表头与分隔行不计）：行数、UTF-8 字节（含行末换行）、含 Markdown 行内链接的行数与行内链接数
+D1	7	registry	kyto	发现登记（上表）	koine@e83d89c5:progress/projects/kyto-0.1.md:74	表的数据行（首格为发现编号的行，表头与分隔行不计）：行数、UTF-8 字节（含行末换行）、含 Markdown 行内链接的行数与行内链接数
+D1	8	registry	kyto	已处置（子表）	koine@e83d89c5:progress/projects/kyto-0.1.md:98	表的数据行（首格为发现编号的行，表头与分隔行不计）：行数、UTF-8 字节（含行末换行）、含 Markdown 行内链接的行数与行内链接数
+D1	9	registry	koine	发现登记（上表）	koine@e83d89c5:progress/projects/koine-0.3.md:156	表的数据行（首格为发现编号的行，表头与分隔行不计）：行数、UTF-8 字节（含行末换行）、含 Markdown 行内链接的行数与行内链接数
+D1	10	registry	koine	已处置（子表）	koine@e83d89c5:progress/projects/koine-0.3.md:176	表的数据行（首格为发现编号的行，表头与分隔行不计）：行数、UTF-8 字节（含行末换行）、含 Markdown 行内链接的行数与行内链接数
+D1	11	anchor	kyma	archive/progress/archive/kyma-0.1.md#发现登记	koine@e83d89c5:archive/plans/archive/kyma.md:25	link；不可改写（archived）
+D1	12	anchor	system	archive/progress/archive/system.md#发现登记	koine@e83d89c5:archive/progress/history/system/2026-11-03-m20-t04-pi5-delete.md:83	link；不可改写（archived）
+D1	13	anchor	koine	progress/projects/koine-0.1.md#发现登记	koine@e83d89c5:docs/architecture/pi5-network-boot.md:10	link；可改写（architecture）
+D1	14	anchor	koine	progress/projects/koine-0.1.md#发现登记	koine@e83d89c5:docs/architecture/pi5-relay-control.md:10	link；可改写（architecture）
+D1	15	anchor	krepi	progress/projects/krepi-0.1.md#发现登记	koine@e83d89c5:docs/decisions/0021-krepi-object-abi-vm-execution.md:99	link；不可改写（decision）
+D1	16	anchor	kalyx	progress/projects/kalyx-0.2.md#发现登记	koine@e83d89c5:docs/decisions/0028-kalyx-0.2-instantiation.md:79	link；不可改写（decision）
+D1	17	anchor	krepi	progress/projects/krepi-0.1.md#发现登记	koine@e83d89c5:docs/decisions/0032-krepi-kernel-crate-layout.md:14	link；不可改写（decision）
+D1	18	anchor	krepi	progress/projects/krepi-0.1.md#发现登记	koine@e83d89c5:docs/decisions/0033-kosmo-long-term-plan.md:48	link；不可改写（decision）
+D1	19	anchor	krepi	progress/projects/krepi-0.1.md#发现登记	koine@e83d89c5:docs/decisions/0034-krepi-process-posix-linux-baseline.md:172	link；不可改写（decision）
+D1	20	anchor	krepi	progress/projects/krepi-0.1.md#发现登记	koine@e83d89c5:docs/decisions/0035-krepi-storage-boot-device-trust.md:190	link；不可改写（decision）
+D1	21	anchor	kyto	progress/projects/kyto-0.1.md#发现登记	koine@e83d89c5:docs/decisions/0041-kyto-long-term-plan.md:343	link；不可改写（decision）
+D1	22	anchor	kyto	progress/projects/kyto-0.1.md#已处置	koine@e83d89c5:docs/decisions/0050-kyto-dwc2-device-port.md:19	link；不可改写（decision）
+D1	23	anchor	krepi	progress/projects/krepi-0.1.md#发现登记	koine@e83d89c5:docs/decisions/0052-krepi-long-term-plan.md:43	link；不可改写（decision）
+D1	24	anchor	koine	progress/projects/koine-0.1.md#发现登记	koine@e83d89c5:docs/decisions/0055-koine-document-categories-lifecycle.md:31	link；不可改写（decision）
+D1	25	anchor	koine	progress/projects/koine-0.1.md#发现登记	koine@e83d89c5:docs/decisions/0058-koine-architecture-split.md:131	link；不可改写（decision）
+D1	26	anchor	krepi	progress/projects/krepi-0.1.md#发现登记	koine@e83d89c5:docs/decisions/0068-krepi-fast-line-jobs.md:32	link；不可改写（decision）
+D1	27	anchor	koine	progress/projects/koine-0.2.md#发现登记	koine@e83d89c5:docs/decisions/0070-koine-line-citations.md:99	link；不可改写（decision）
+D1	28	anchor	koine	progress/projects/koine-0.2.md#发现登记	koine@e83d89c5:docs/decisions/0074-koine-data-layer.md:81	link；不可改写（decision）
+D1	29	anchor	koine	progress/projects/koine-0.2.md#发现登记	koine@e83d89c5:docs/decisions/0075-koine-org-actions-landing-grammar.md:21	link；不可改写（decision）
+D1	30	anchor	koine	progress/projects/koine-0.3.md#发现登记	koine@e83d89c5:docs/decisions/0076-koine-ledger-task-board.md:167	link；不可改写（decision）
+D1	31	anchor	koine	progress/projects/koine-0.1.md#发现登记	koine@e83d89c5:docs/governance/documents.md:62	link；可改写（governance）
+D1	32	anchor	kosmo	progress/projects/kosmo-0.1.md#发现登记	koine@e83d89c5:docs/governance/submodules.md:29	link；可改写（governance）
+D1	33	anchor	krepi	progress/projects/krepi-0.1.md#发现登记	koine@e83d89c5:docs/governance/task-scoping.md:40	link；可改写（governance）
+D1	34	anchor	krepi	progress/projects/krepi-0.1.md#发现登记	koine@e83d89c5:docs/governance/task-scoping.md:81	link；可改写（governance）
+D1	35	anchor	kalyx	progress/projects/kalyx-0.2.md#发现登记	koine@e83d89c5:docs/governance/task-scoping.md:81	link；可改写（governance）
+D1	36	anchor	kosmo	progress/projects/kosmo-0.1.md#发现登记	koine@e83d89c5:docs/governance/task-scoping.md:81	link；可改写（governance）
+D1	37	anchor	kyto	progress/projects/kyto-0.1.md#发现登记	koine@e83d89c5:docs/governance/task-scoping.md:81	link；可改写（governance）
+D1	38	anchor	koine	progress/projects/koine-0.1.md#发现登记	koine@e83d89c5:docs/governance/tracking.md:63	link；可改写（governance）
+D1	39	anchor	koine	progress/projects/koine-0.2.md#发现登记	koine@e83d89c5:docs/proposals/koine-line-citations.md:68	link；不可改写（proposal）
+D1	40	anchor	koine	progress/projects/koine-0.2.md#发现登记	koine@e83d89c5:docs/proposals/koine-line-citations.md:97	link；不可改写（proposal）
+D1	41	anchor	koine	progress/projects/koine-0.1.md#发现登记	koine@e83d89c5:docs/proposals/koine-process-rules.md:27	link；不可改写（proposal）
+D1	42	anchor	koine	progress/projects/koine-0.3.md#发现登记	koine@e83d89c5:docs/proposals/koine-table-spec.md:299	link；不可改写（proposal）
+D1	43	anchor	krepi	progress/projects/krepi-0.1.md#发现登记	koine@e83d89c5:docs/proposals/krepi-object-abi-vm-execution.md:471	link；不可改写（proposal）
+D1	44	anchor	krepi	progress/projects/krepi-0.1.md#发现登记	koine@e83d89c5:docs/proposals/krepi-object-abi-vm-execution.md:490	link；不可改写（proposal）
+D1	45	anchor	krepi	progress/projects/krepi-0.1.md#发现登记	koine@e83d89c5:docs/proposals/krepi-threat-model-integrity.md:570	text；不可改写（proposal）
+D1	46	anchor	kosmo	progress/projects/kosmo-0.1.md#发现登记	koine@e83d89c5:docs/research/kosmo-target/h-desktop-environment.md:431	link；不可改写（research）
+D1	47	anchor	kosmo	progress/projects/kosmo-0.1.md#发现登记	koine@e83d89c5:docs/research/kosmo-target/h-desktop-environment.md:509	link；不可改写（research）
+D1	48	anchor	kosmo	progress/projects/kosmo-0.1.md#发现登记	koine@e83d89c5:docs/research/kosmo-target/h-desktop-environment.md:698	link；不可改写（research）
+D1	49	anchor	kyto	progress/projects/kyto-0.1.md#发现登记	koine@e83d89c5:docs/research/kyto-target/k-keyboard.md:62	link；不可改写（research）
+D1	50	anchor	kalyx	progress/projects/kalyx-0.2.md#发现登记	koine@e83d89c5:plans/kalyx.md:27	link；可改写（plan）
+D1	51	anchor	koine	progress/projects/koine-0.1.md#发现登记	koine@e83d89c5:plans/koine-0.2.md:5	link；可改写（plan）
+D1	52	anchor	koine	progress/projects/koine-0.2.md#发现登记	koine@e83d89c5:plans/koine-0.2.md:119	link；可改写（plan）
+D1	53	anchor	koine	progress/projects/koine-0.2.md#发现登记	koine@e83d89c5:plans/koine-0.3.md:5	link；可改写（plan）
+D1	54	anchor	koine	progress/projects/koine-0.1.md#发现登记	koine@e83d89c5:plans/koine-0.3.md:5	link；可改写（plan）
+D1	55	anchor	koine	progress/projects/koine-0.3.md#发现登记	koine@e83d89c5:plans/koine.md:69	link；可改写（plan）
+D1	56	anchor	kosmo	progress/projects/kosmo-0.1.md#发现登记	koine@e83d89c5:plans/kosmo.md:112	link；可改写（plan）
+D1	57	anchor	kyto	progress/projects/kyto-0.1.md#发现登记	koine@e83d89c5:plans/krepi-id-migration.md:1216	link；不可改写（ledger）
+D1	58	anchor	krepi	progress/projects/krepi-0.1.md#发现登记	koine@e83d89c5:plans/krepi-id-migration.md:1493	link；不可改写（ledger）
+D1	59	anchor	krepi	progress/projects/krepi-0.1.md#发现登记	koine@e83d89c5:plans/krepi-id-migration.md:1689	link；不可改写（ledger）
+D1	60	anchor	kyto	progress/projects/kyto-0.1.md#发现登记	koine@e83d89c5:plans/kyto.md:71	link；可改写（plan）
+D1	61	anchor	koine	progress/projects/koine-0.1.md#发现登记	koine@e83d89c5:progress/data/koine-0.2/README.md:53	link；不可改写（data）
+D1	62	anchor	kalyx	progress/projects/kalyx-0.2.md#发现登记	koine@e83d89c5:progress/history/kalyx/2026-11-13-v02-t00-batch1.md:58	link；不可改写（record）
+D1	63	anchor	kalyx	progress/projects/kalyx-0.2.md#发现登记	koine@e83d89c5:progress/history/kalyx/2026-11-14-v01-t00-batch1.md:65	link；不可改写（record）
+D1	64	anchor	kalyx	progress/projects/kalyx-0.2.md#发现登记	koine@e83d89c5:progress/history/kalyx/2026-11-14-v01-t00-batch3.md:45	link；不可改写（record）
+D1	65	anchor	kalyx	progress/projects/kalyx-0.2.md#发现登记	koine@e83d89c5:progress/history/kalyx/2026-11-14-v01-t00-close.md:77	link；不可改写（record）
+D1	66	anchor	kalyx	progress/projects/kalyx-0.2.md#发现登记	koine@e83d89c5:progress/history/kalyx/2026-11-14-v01-t00-p06-plan-change.md:24	link；不可改写（record）
+D1	67	anchor	kalyx	progress/projects/kalyx-0.2.md#发现登记	koine@e83d89c5:progress/history/kalyx/2026-11-14-v01-t00-plan-change.md:28	link；不可改写（record）
+D1	68	anchor	kalyx	progress/projects/kalyx-0.2.md#发现登记	koine@e83d89c5:progress/history/kalyx/2026-11-14-v02-t00-close.md:60	link；不可改写（record）
+D1	69	anchor	koine	progress/projects/koine-0.1.md#发现登记	koine@e83d89c5:progress/history/kalyx/2026-11-21-slot-check-plan-change.md:12	link；不可改写（record）
+D1	70	anchor	kalyx	progress/projects/kalyx-0.2.md#发现登记	koine@e83d89c5:progress/history/kalyx/2026-11-24-v02-t01-batch1.md:56	link；不可改写（record）
+D1	71	anchor	kalyx	progress/projects/kalyx-0.2.md#发现登记	koine@e83d89c5:progress/history/kalyx/2026-11-26-v03-t00-batch1.md:65	link；不可改写（record）
+D1	72	anchor	kalyx	progress/projects/kalyx-0.2.md#发现登记	koine@e83d89c5:progress/history/kalyx/2026-11-27-v03-t00-close.md:77	link；不可改写（record）
+D1	73	anchor	kalyx	progress/projects/kalyx-0.2.md#已处置	koine@e83d89c5:progress/history/kalyx/2026-11-30-f03-t04-plan-change.md:12	link；不可改写（record）
+D1	74	anchor	kalyx	progress/projects/kalyx-0.2.md#已处置	koine@e83d89c5:progress/history/kalyx/2026-11-30-f03-t05-plan-change.md:12	link；不可改写（record）
+D1	75	anchor	kalyx	progress/projects/kalyx-0.2.md#发现登记	koine@e83d89c5:progress/history/kalyx/2026-12-01-f03-t05-batch1.md:88	link；不可改写（record）
+D1	76	anchor	kalyx	progress/projects/kalyx-0.2.md#已处置	koine@e83d89c5:progress/history/kalyx/2026-12-04-f03-t06-batch1.md:38	link；不可改写（record）
+D1	77	anchor	kalyx	progress/projects/kalyx-0.2.md#已处置	koine@e83d89c5:progress/history/kalyx/2026-12-04-f04-t00-batch1.md:63	link；不可改写（record）
+D1	78	anchor	kalyx	progress/projects/kalyx-0.2.md#已处置	koine@e83d89c5:progress/history/kalyx/2026-12-04-f04-t00-close.md:34	link；不可改写（record）
+D1	79	anchor	kalyx	progress/projects/kalyx-0.2.md#已处置	koine@e83d89c5:progress/history/kalyx/2026-12-04-f04-t00-close.md:53	link；不可改写（record）
+D1	80	anchor	koine	progress/projects/koine-0.1.md#已处置	koine@e83d89c5:progress/history/koine/2026-11-18-a02-t01-batch1.md:48	link；不可改写（record）
+D1	81	anchor	koine	progress/projects/koine-0.1.md#已处置	koine@e83d89c5:progress/history/koine/2026-11-18-a02-t01-batch2.md:44	link；不可改写（record）
+D1	82	anchor	koine	progress/projects/koine-0.1.md#发现登记	koine@e83d89c5:progress/history/koine/2026-11-18-a02-t01-start.md:13	link；不可改写（record）
+D1	83	anchor	koine	progress/projects/koine-0.1.md#发现登记	koine@e83d89c5:progress/history/koine/2026-11-18-a02-t01-start.md:84	link；不可改写（record）
+D1	84	anchor	koine	progress/projects/koine-0.1.md#发现登记	koine@e83d89c5:progress/history/koine/2026-11-18-g00-t01-start.md:55	link；不可改写（record）
+D1	85	anchor	koine	progress/projects/koine-0.1.md#发现登记	koine@e83d89c5:progress/history/koine/2026-11-19-a01-t01-start.md:71	link；不可改写（record）
+D1	86	anchor	koine	progress/projects/koine-0.1.md#已处置	koine@e83d89c5:progress/history/koine/2026-11-19-a02-t01-batch3.md:41	link；不可改写（record）
+D1	87	anchor	koine	progress/projects/koine-0.1.md#已处置	koine@e83d89c5:progress/history/koine/2026-11-19-a02-t01-batch4.md:51	link；不可改写（record）
+D1	88	anchor	koine	progress/projects/koine-0.1.md#已处置	koine@e83d89c5:progress/history/koine/2026-11-19-a02-t01-batch5.md:40	link；不可改写（record）
+D1	89	anchor	koine	progress/projects/koine-0.1.md#已处置	koine@e83d89c5:progress/history/koine/2026-11-19-a02-t01-batch6.md:38	link；不可改写（record）
+D1	90	anchor	koine	progress/projects/koine-0.1.md#发现登记	koine@e83d89c5:progress/history/koine/2026-11-19-g00-t03-start.md:57	link；不可改写（record）
+D1	91	anchor	koine	progress/projects/koine-0.1.md#发现登记	koine@e83d89c5:progress/history/koine/2026-11-20-a01-t05-plan-change.md:20	link；不可改写（record）
+D1	92	anchor	krepi	progress/projects/krepi-0.1.md#发现登记	koine@e83d89c5:progress/history/koine/2026-11-20-a01-t05-start.md:62	link；不可改写（record）
+D1	93	anchor	koine	progress/projects/koine-0.1.md#发现登记	koine@e83d89c5:progress/history/koine/2026-11-20-a02-t00-start.md:102	link；不可改写（record）
+D1	94	anchor	koine	progress/projects/koine-0.1.md#发现登记	koine@e83d89c5:progress/history/koine/2026-11-21-a02-t00-batch2.md:56	link；不可改写（record）
+D1	95	anchor	koine	progress/projects/koine-0.1.md#已处置	koine@e83d89c5:progress/history/koine/2026-11-21-a02-t00-batch2.md:56	link；不可改写（record）
+D1	96	anchor	koine	progress/projects/koine-0.1.md#发现登记	koine@e83d89c5:progress/history/koine/2026-11-21-a02-t00-close.md:62	link；不可改写（record）
+D1	97	anchor	koine	progress/projects/koine-0.1.md#已处置	koine@e83d89c5:progress/history/koine/2026-11-21-a02-t00-close.md:67	link；不可改写（record）
+D1	98	anchor	koine	progress/projects/koine-0.1.md#发现登记	koine@e83d89c5:progress/history/koine/2026-11-21-g02-t00-start.md:56	link；不可改写（record）
+D1	99	anchor	koine	progress/projects/koine-0.1.md#已处置	koine@e83d89c5:progress/history/koine/2026-11-22-a01-t02-start.md:170	link；不可改写（record）
+D1	100	anchor	koine	progress/projects/koine-0.1.md#已处置	koine@e83d89c5:progress/history/koine/2026-11-22-a02-t02-close.md:80	link；不可改写（record）
+D1	101	anchor	koine	progress/projects/koine-0.1.md#已处置	koine@e83d89c5:progress/history/koine/2026-11-22-a02-t04-close.md:74	link；不可改写（record）
+D1	102	anchor	koine	progress/projects/koine-0.1.md#发现登记	koine@e83d89c5:progress/history/koine/2026-11-22-c00-t02-start.md:21	context；不可改写（record）
+D1	103	anchor	krepi	progress/projects/krepi-0.1.md#发现登记	koine@e83d89c5:progress/history/koine/2026-11-22-c00-t02-start.md:26	context；不可改写（record）
+D1	104	anchor	kalyx	progress/projects/kalyx-0.2.md#发现登记	koine@e83d89c5:progress/history/koine/2026-11-22-c00-t02-start.md:27	context；不可改写（record）
+D1	105	anchor	kosmo	progress/projects/kosmo-0.1.md#发现登记	koine@e83d89c5:progress/history/koine/2026-11-22-c00-t02-start.md:28	context；不可改写（record）
+D1	106	anchor	kyto	progress/projects/kyto-0.1.md#发现登记	koine@e83d89c5:progress/history/koine/2026-11-22-c00-t02-start.md:29	context；不可改写（record）
+D1	107	anchor	koine	progress/projects/koine-0.1.md#已处置	koine@e83d89c5:progress/history/koine/2026-11-22-c00-t04-close.md:141	link；不可改写（record）
+D1	108	anchor	koine	progress/projects/koine-0.1.md#已处置	koine@e83d89c5:progress/history/koine/2026-11-22-c00-t04-start.md:17	context；不可改写（record）
+D1	109	anchor	koine	progress/projects/koine-0.1.md#已处置	koine@e83d89c5:progress/history/koine/2026-11-22-g02-t00-batch2.md:60	link；不可改写（record）
+D1	110	anchor	koine	progress/projects/koine-0.1.md#发现登记	koine@e83d89c5:progress/history/koine/2026-11-23-c00-t01-start.md:30	context；不可改写（record）
+D1	111	anchor	koine	progress/projects/koine-0.1.md#已处置	koine@e83d89c5:progress/history/koine/2026-11-24-a01-t03-start.md:168	link；不可改写（record）
+D1	112	anchor	koine	progress/projects/koine-0.1.md#已处置	koine@e83d89c5:progress/history/koine/2026-11-24-a02-t01-close.md:33	link；不可改写（record）
+D1	113	anchor	koine	progress/projects/koine-0.1.md#已处置	koine@e83d89c5:progress/history/koine/2026-11-25-a00-t00-start.md:36	link；不可改写（record）
+D1	114	anchor	koine	progress/projects/koine-0.1.md#已处置	koine@e83d89c5:progress/history/koine/2026-11-25-a00-t00-start.md:36	link；不可改写（record）；同行第 2 处
+D1	115	anchor	koine	progress/projects/koine-0.2.md#发现登记	koine@e83d89c5:progress/history/koine/2026-11-25-a00-t00-start.md:119	link；不可改写（record）
+D1	116	anchor	koine	progress/projects/koine-0.2.md#发现登记	koine@e83d89c5:progress/history/koine/2026-11-25-g00-t00-batch1.md:21	link；不可改写（record）
+D1	117	anchor	koine	progress/projects/koine-0.2.md#发现登记	koine@e83d89c5:progress/history/koine/2026-11-25-g00-t00-close.md:25	link；不可改写（record）
+D1	118	anchor	koine	progress/projects/koine-0.1.md#已处置	koine@e83d89c5:progress/history/koine/2026-11-25-g00-t00-start.md:37	link；不可改写（record）
+D1	119	anchor	koine	progress/projects/koine-0.1.md#已处置	koine@e83d89c5:progress/history/koine/2026-11-25-g00-t02-start.md:38	link；不可改写（record）
+D1	120	anchor	koine	progress/projects/koine-0.1.md#已处置	koine@e83d89c5:progress/history/koine/2026-11-25-g00-t02-start.md:38	link；不可改写（record）；同行第 2 处
+D1	121	anchor	koine	progress/projects/koine-0.2.md#已处置	koine@e83d89c5:progress/history/koine/2026-11-25-g00-t02-start.md:38	link；不可改写（record）
+D1	122	anchor	koine	progress/projects/koine-0.2.md#发现登记	koine@e83d89c5:progress/history/koine/2026-11-25-g00-t02-start.md:131	link；不可改写（record）
+D1	123	anchor	koine	progress/projects/koine-0.2.md#发现登记	koine@e83d89c5:progress/history/koine/2026-11-28-a00-t01-batch1.md:22	link；不可改写（record）
+D1	124	anchor	koine	progress/projects/koine-0.2.md#发现登记	koine@e83d89c5:progress/history/koine/2026-11-28-a00-t01-batch2.md:21	link；不可改写（record）
+D1	125	anchor	koine	progress/projects/koine-0.2.md#发现登记	koine@e83d89c5:progress/history/koine/2026-11-28-a00-t01-close.md:91	link；不可改写（record）
+D1	126	anchor	koine	progress/projects/koine-0.1.md#已处置	koine@e83d89c5:progress/history/koine/2026-11-28-a00-t01-start.md:38	link；不可改写（record）
+D1	127	anchor	koine	progress/projects/koine-0.2.md#发现登记	koine@e83d89c5:progress/history/koine/2026-11-28-a00-t01-start.md:123	link；不可改写（record）
+D1	128	anchor	koine	progress/projects/koine-0.2.md#发现登记	koine@e83d89c5:progress/history/koine/2026-11-28-dd142-dd143-plan-change.md:12	link；不可改写（record）
+D1	129	anchor	koine	progress/projects/koine-0.1.md#已处置	koine@e83d89c5:progress/history/koine/2026-11-28-g00-t01-start.md:38	link；不可改写（record）
+D1	130	anchor	koine	progress/projects/koine-0.1.md#已处置	koine@e83d89c5:progress/history/koine/2026-11-28-g00-t01-start.md:38	link；不可改写（record）；同行第 2 处
+D1	131	anchor	koine	progress/projects/koine-0.2.md#已处置	koine@e83d89c5:progress/history/koine/2026-11-28-g00-t01-start.md:38	link；不可改写（record）
+D1	132	anchor	koine	progress/projects/koine-0.2.md#发现登记	koine@e83d89c5:progress/history/koine/2026-11-28-g00-t01-start.md:146	link；不可改写（record）
+D1	133	anchor	koine	progress/projects/koine-0.2.md#发现登记	koine@e83d89c5:progress/history/koine/2026-11-28-g00-t02-batch1.md:21	link；不可改写（record）
+D1	134	anchor	koine	progress/projects/koine-0.2.md#发现登记	koine@e83d89c5:progress/history/koine/2026-11-28-g00-t02-close.md:26	link；不可改写（record）
+D1	135	anchor	koine	progress/projects/koine-0.2.md#发现登记	koine@e83d89c5:progress/history/koine/2026-11-30-a01-t00-batch1.md:23	link；不可改写（record）
+D1	136	anchor	koine	progress/projects/koine-0.2.md#发现登记	koine@e83d89c5:progress/history/koine/2026-11-30-a01-t00-batch1.md:75	link；不可改写（record）
+D1	137	anchor	koine	progress/projects/koine-0.2.md#发现登记	koine@e83d89c5:progress/history/koine/2026-11-30-a01-t00-batch2.md:37	link；不可改写（record）
+D1	138	anchor	koine	progress/projects/koine-0.2.md#发现登记	koine@e83d89c5:progress/history/koine/2026-11-30-a01-t00-batch2.md:90	link；不可改写（record）
+D1	139	anchor	koine	progress/projects/koine-0.2.md#发现登记	koine@e83d89c5:progress/history/koine/2026-11-30-a01-t00-start.md:134	link；不可改写（record）
+D1	140	anchor	koine	progress/projects/koine-0.2.md#发现登记	koine@e83d89c5:progress/history/koine/2026-11-30-g00-t01-b1-plan-change.md:12	link；不可改写（record）
+D1	141	anchor	koine	progress/projects/koine-0.1.md#已处置	koine@e83d89c5:progress/history/koine/2026-11-30-g00-t01-close.md:23	text；不可改写（record）
+D1	142	anchor	koine	progress/projects/koine-0.1.md#已处置	koine@e83d89c5:progress/history/koine/2026-11-30-g00-t01-close.md:45	text；不可改写（record）
+D1	143	anchor	koine	progress/projects/koine-0.2.md#发现登记	koine@e83d89c5:progress/history/koine/2026-11-30-g00-t01-close.md:77	link；不可改写（record）
+D1	144	anchor	koine	progress/projects/koine-0.2.md#发现登记	koine@e83d89c5:progress/history/koine/2026-11-30-g01-t00-start.md:181	link；不可改写（record）
+D1	145	anchor	koine	progress/projects/koine-0.2.md#发现登记	koine@e83d89c5:progress/history/koine/2026-12-01-a01-t03-batch1.md:117	link；不可改写（record）
+D1	146	anchor	koine	progress/projects/koine-0.2.md#已处置	koine@e83d89c5:progress/history/koine/2026-12-01-a01-t03-batch1.md:118	link；不可改写（record）
+D1	147	anchor	koine	progress/projects/koine-0.2.md#已处置	koine@e83d89c5:progress/history/koine/2026-12-02-a01-t02-batch1.md:38	link；不可改写（record）
+D1	148	anchor	koine	progress/projects/koine-0.2.md#已处置	koine@e83d89c5:progress/history/koine/2026-12-02-a01-t02-batch2.md:38	link；不可改写（record）
+D1	149	anchor	koine	progress/projects/koine-0.2.md#已处置	koine@e83d89c5:progress/history/koine/2026-12-02-a01-t02-batch3.md:41	link；不可改写（record）
+D1	150	anchor	koine	progress/projects/koine-0.2.md#已处置	koine@e83d89c5:progress/history/koine/2026-12-02-a01-t02-close.md:32	link；不可改写（record）
+D1	151	anchor	koine	progress/projects/koine-0.2.md#发现登记	koine@e83d89c5:progress/history/koine/2026-12-02-a01-t02-start.md:21	link；不可改写（record）
+D1	152	anchor	koine	progress/projects/koine-0.2.md#发现登记	koine@e83d89c5:progress/history/koine/2026-12-02-c00-t00-close.md:62	link；不可改写（record）
+D1	153	anchor	koine	progress/projects/koine-0.2.md#发现登记	koine@e83d89c5:progress/history/koine/2026-12-02-c00-t00-stop.md:64	link；不可改写（record）
+D1	154	anchor	koine	progress/projects/koine-0.2.md#已处置	koine@e83d89c5:progress/history/koine/2026-12-03-a00-t00-start.md:36	link；不可改写（record）
+D1	155	anchor	koine	progress/projects/koine-0.3.md#已处置	koine@e83d89c5:progress/history/koine/2026-12-03-a00-t00-start.md:95	link；不可改写（record）
+D1	156	anchor	koine	progress/projects/koine-0.3.md#已处置	koine@e83d89c5:progress/history/koine/2026-12-03-a04-t00-batch1.md:38	link；不可改写（record）
+D1	157	anchor	koine	progress/projects/koine-0.3.md#已处置	koine@e83d89c5:progress/history/koine/2026-12-03-a04-t00-batch2.md:36	link；不可改写（record）
+D1	158	anchor	koine	progress/projects/koine-0.3.md#发现登记	koine@e83d89c5:progress/history/koine/2026-12-03-g00-t00-batch1.md:22	link；不可改写（record）
+D1	159	anchor	koine	progress/projects/koine-0.2.md#发现登记	koine@e83d89c5:progress/history/koine/2026-12-03-g00-t00-start.md:38	link；不可改写（record）
+D1	160	anchor	koine	progress/projects/koine-0.2.md#发现登记	koine@e83d89c5:progress/history/koine/2026-12-03-ledger-plan-change.md:33	link；不可改写（record）
+D1	161	anchor	koine	progress/projects/koine-0.3.md#发现登记	koine@e83d89c5:progress/history/koine/2026-12-04-a00-t00-close.md:24	link；不可改写（record）
+D1	162	anchor	koine	progress/projects/koine-0.3.md#已处置	koine@e83d89c5:progress/history/koine/2026-12-04-a00-t01-start.md:35	link；不可改写（record）
+D1	163	anchor	koine	progress/projects/koine-0.3.md#发现登记	koine@e83d89c5:progress/history/koine/2026-12-04-a00-t01-start.md:61	link；不可改写（record）
+D1	164	anchor	koine	progress/projects/koine-0.3.md#发现登记	koine@e83d89c5:progress/history/koine/2026-12-04-a00-t01-start.md:61	link；不可改写（record）；同行第 2 处
+D1	165	anchor	koine	progress/projects/koine-0.2.md#已处置	koine@e83d89c5:progress/history/koine/2026-12-04-a01-t00-start.md:38	link；不可改写（record）
+D1	166	anchor	koine	progress/projects/koine-0.3.md#已处置	koine@e83d89c5:progress/history/koine/2026-12-04-a01-t00-start.md:38	link；不可改写（record）
+D1	167	anchor	koine	progress/projects/koine-0.3.md#已处置	koine@e83d89c5:progress/history/koine/2026-12-04-a04-t00-batch3.md:53	link；不可改写（record）
+D1	168	anchor	koine	progress/projects/koine-0.3.md#发现登记	koine@e83d89c5:progress/history/koine/2026-12-04-a05-t00-start.md:27	link；不可改写（record）
+D1	169	anchor	koine	progress/projects/koine-0.3.md#发现登记	koine@e83d89c5:progress/history/koine/2026-12-04-g00-t02-close.md:23	link；不可改写（record）
+D1	170	anchor	kosmo	progress/projects/kosmo-0.1.md#发现登记	koine@e83d89c5:progress/history/kosmo/2026-11-09-kalyx-reply.md:12	link；不可改写（record）
+D1	171	anchor	kosmo	progress/projects/kosmo-0.1.md#发现登记	koine@e83d89c5:progress/history/kosmo/2026-11-11-f04-t02-batch1.md:90	link；不可改写（record）
+D1	172	anchor	krepi	progress/projects/krepi-0.1.md#发现登记	koine@e83d89c5:progress/history/kosmo/2026-11-13-krepi-b38-reply.md:13	link；不可改写（record）
+D1	173	anchor	krepi	progress/projects/krepi-0.1.md#已处置	koine@e83d89c5:progress/history/kosmo/2026-11-14-f00-t04-close.md:30	link；不可改写（record）
+D1	174	anchor	kosmo	progress/projects/kosmo-0.1.md#发现登记	koine@e83d89c5:progress/history/kosmo/2026-11-20-f02-t01-batch1.md:79	link；不可改写（record）
+D1	175	anchor	kosmo	progress/projects/kosmo-0.1.md#发现登记	koine@e83d89c5:progress/history/kosmo/2026-11-20-f02-t01-close.md:74	link；不可改写（record）
+D1	176	anchor	koine	progress/projects/koine-0.1.md#发现登记	koine@e83d89c5:progress/history/kosmo/2026-11-21-koine-dd61-reply.md:10	link；不可改写（record）
+D1	177	anchor	kosmo	progress/projects/kosmo-0.1.md#发现登记	koine@e83d89c5:progress/history/kosmo/2026-11-21-koine-dd61-reply.md:19	link；不可改写（record）
+D1	178	anchor	krepi	progress/projects/krepi-0.1.md#发现登记	koine@e83d89c5:progress/history/krepi/2026-11-09-f00-t06-batch2.md:51	link；不可改写（record）
+D1	179	anchor	krepi	progress/projects/krepi-0.1.md#发现登记	koine@e83d89c5:progress/history/krepi/2026-11-09-f00-t06-batch3.md:43	link；不可改写（record）
+D1	180	anchor	krepi	progress/projects/krepi-0.1.md#发现登记	koine@e83d89c5:progress/history/krepi/2026-11-09-f00-t06-close.md:77	link；不可改写（record）
+D1	181	anchor	krepi	progress/projects/krepi-0.1.md#发现登记	koine@e83d89c5:progress/history/krepi/2026-11-09-f01-t03-decisions.md:65	link；不可改写（record）
+D1	182	anchor	krepi	progress/projects/krepi-0.1.md#发现登记	koine@e83d89c5:progress/history/krepi/2026-11-09-f02-t00-batch2.md:66	link；不可改写（record）
+D1	183	anchor	kyto	progress/projects/kyto-0.1.md#发现登记	koine@e83d89c5:progress/history/krepi/2026-11-10-f00-t04-split.md:98	link；不可改写（record）
+D1	184	anchor	krepi	progress/projects/krepi-0.1.md#发现登记	koine@e83d89c5:progress/history/krepi/2026-11-10-f00-t08-close.md:65	link；不可改写（record）
+D1	185	anchor	krepi	progress/projects/krepi-0.1.md#发现登记	koine@e83d89c5:progress/history/krepi/2026-11-11-f04-t08-batch1.md:93	link；不可改写（record）
+D1	186	anchor	krepi	progress/projects/krepi-0.1.md#发现登记	koine@e83d89c5:progress/history/krepi/2026-11-12-f04-t08-batch2.md:181	link；不可改写（record）
+D1	187	anchor	krepi	progress/projects/krepi-0.1.md#发现登记	koine@e83d89c5:progress/history/krepi/2026-11-12-f04-t08-close.md:148	link；不可改写（record）
+D1	188	anchor	krepi	progress/projects/krepi-0.1.md#发现登记	koine@e83d89c5:progress/history/krepi/2026-11-20-f02-t01-batch1.md:225	link；不可改写（record）
+D1	189	anchor	krepi	progress/projects/krepi-0.1.md#发现登记	koine@e83d89c5:progress/history/krepi/2026-11-20-f02-t01-batch1.md:240	link；不可改写（record）
+D1	190	anchor	krepi	progress/projects/krepi-0.1.md#发现登记	koine@e83d89c5:progress/history/krepi/2026-11-21-f02-t01-batch2.md:245	link；不可改写（record）
+D1	191	anchor	krepi	progress/projects/krepi-0.1.md#发现登记	koine@e83d89c5:progress/history/krepi/2026-11-22-f02-t01-close.md:147	link；不可改写（record）
+D1	192	anchor	krepi	progress/projects/krepi-0.1.md#发现登记	koine@e83d89c5:progress/history/krepi/2026-11-22-f02-t01-close.md:239	link；不可改写（record）
+D1	193	anchor	krepi	progress/projects/krepi-0.1.md#发现登记	koine@e83d89c5:progress/history/krepi/2026-11-22-v00-t13-close.md:234	link；不可改写（record）
+D1	194	anchor	krepi	progress/projects/krepi-0.1.md#发现登记	koine@e83d89c5:progress/history/krepi/2026-11-24-v01-t01-stop.md:133	link；不可改写（record）
+D1	195	anchor	krepi	progress/projects/krepi-0.1.md#发现登记	koine@e83d89c5:progress/history/krepi/2026-11-25-v01-t01-batch3.md:162	link；不可改写（record）
+D1	196	anchor	kalyx	progress/projects/kalyx-0.2.md#发现登记	koine@e83d89c5:progress/history/krepi/2026-11-26-v00-t15-batch2.md:260	link；不可改写（record）
+D1	197	anchor	krepi	progress/projects/krepi-0.1.md#发现登记	koine@e83d89c5:progress/history/krepi/2026-11-26-v00-t15-batch2.md:260	link；不可改写（record）
+D1	198	anchor	krepi	progress/projects/krepi-0.1.md#发现登记	koine@e83d89c5:progress/history/krepi/2026-11-26-v00-t15-check-limit-plan-change.md:12	link；不可改写（record）
+D1	199	anchor	krepi	progress/projects/krepi-0.1.md#发现登记	koine@e83d89c5:progress/history/krepi/2026-11-27-f00-t09-plan-change.md:17	link；不可改写（record）
+D1	200	anchor	krepi	progress/projects/krepi-0.1.md#发现登记	koine@e83d89c5:progress/history/krepi/2026-12-01-f03-t00-batch1.md:211	link；不可改写（record）
+D1	201	anchor	kyto	progress/projects/kyto-0.1.md#发现登记	koine@e83d89c5:progress/history/kyto/2026-11-11-form-platform-plan-change.md:167	link；不可改写（record）
+D1	202	anchor	krepi	progress/projects/krepi-0.1.md#发现登记	koine@e83d89c5:progress/history/kyto/2026-11-11-form-platform-plan-change.md:168	link；不可改写（record）
+D1	203	anchor	kyto	progress/projects/kyto-0.1.md#发现登记	koine@e83d89c5:progress/history/kyto/2026-11-17-krepi-renumber-plan-change.md:99	link；不可改写（record）
+D1	204	anchor	krepi	progress/projects/krepi-0.1.md#发现登记	koine@e83d89c5:progress/history/maintenance/2026-11-08-kamp-krino-kyklo-repositories.md:110	link；不可改写（record）
+D1	205	anchor	koine	progress/projects/koine-0.2.md#已处置	koine@e83d89c5:progress/history/maintenance/2026-12-01-commit-msg-blank-line.md:16	link；不可改写（record）
+D1	206	anchor	koine	progress/projects/koine-0.2.md#发现登记	koine@e83d89c5:progress/history/maintenance/2026-12-01-data-layer-findings.md:10	link；不可改写（record）
+D1	207	anchor	kalyx	progress/projects/kalyx-0.2.md#发现登记	koine@e83d89c5:progress/projects/kalyx-0.1.md:76	link；不可改写（status）
+D1	208	anchor	kalyx	progress/projects/kalyx-0.1.md#发现登记	koine@e83d89c5:progress/projects/kalyx-0.2.md:38	link；当前状态页（status）
+D1	209	anchor	kalyx	progress/projects/kalyx-0.1.md#发现登记	koine@e83d89c5:progress/projects/kalyx-0.2.md:46	link；当前状态页（status）
+D1	210	anchor	koine	progress/projects/koine-0.1.md#发现登记	koine@e83d89c5:progress/projects/kalyx-0.2.md:102	link；当前状态页（status）
+D1	211	anchor	kalyx	progress/projects/kalyx-0.1.md#发现登记	koine@e83d89c5:progress/projects/kalyx-0.2.md:120	link；当前状态页（status）
+D1	212	anchor	krepi	progress/projects/krepi-0.1.md#发现登记	koine@e83d89c5:progress/projects/koine-0.1.md:173	link；不可改写（status）
+D1	213	anchor	krepi	progress/projects/krepi-0.1.md#发现登记	koine@e83d89c5:progress/projects/koine-0.1.md:177	link；不可改写（status）
+D1	214	anchor	koine	progress/projects/koine-0.1.md#已处置	koine@e83d89c5:progress/projects/koine-0.2.md:27	link；不可改写（status）
+D1	215	anchor	koine	progress/projects/koine-0.1.md#发现登记	koine@e83d89c5:progress/projects/koine-0.2.md:151	link；不可改写（status）
+D1	216	anchor	koine	progress/projects/koine-0.1.md#已处置	koine@e83d89c5:progress/projects/koine-0.2.md:184	link；不可改写（status）
+D1	217	anchor	koine	progress/projects/koine-0.2.md#发现登记	koine@e83d89c5:progress/projects/koine-0.3.md:29	link；当前状态页（status）
+D1	218	anchor	koine	progress/projects/koine-0.3.md#发现登记	koine@e83d89c5:progress/projects/koine-0.3.md:29	link；当前状态页（status）
+D1	219	anchor	koine	progress/projects/koine-0.2.md#发现登记	koine@e83d89c5:progress/projects/koine-0.3.md:30	link；当前状态页（status）
+D1	220	anchor	koine	progress/projects/koine-0.1.md#发现登记	koine@e83d89c5:progress/projects/koine-0.3.md:30	link；当前状态页（status）
+D1	221	anchor	koine	progress/projects/koine-0.2.md#发现登记	koine@e83d89c5:progress/projects/koine-0.3.md:32	link；当前状态页（status）
+D1	222	anchor	koine	progress/projects/koine-0.2.md#已处置	koine@e83d89c5:progress/projects/koine-0.3.md:34	link；当前状态页（status）
+D1	223	anchor	koine	progress/projects/koine-0.2.md#发现登记	koine@e83d89c5:progress/projects/koine-0.3.md:36	link；当前状态页（status）
+D1	224	anchor	koine	progress/projects/koine-0.3.md#已处置	koine@e83d89c5:progress/projects/koine-0.3.md:36	link；当前状态页（status）
+D1	225	anchor	koine	progress/projects/koine-0.2.md#发现登记	koine@e83d89c5:progress/projects/koine-0.3.md:37	link；当前状态页（status）
+D1	226	anchor	koine	progress/projects/koine-0.2.md#发现登记	koine@e83d89c5:progress/projects/koine-0.3.md:38	link；当前状态页（status）
+D1	227	anchor	koine	progress/projects/koine-0.2.md#已处置	koine@e83d89c5:progress/projects/koine-0.3.md:38	link；当前状态页（status）
+D1	228	anchor	koine	progress/projects/koine-0.3.md#已处置	koine@e83d89c5:progress/projects/koine-0.3.md:38	link；当前状态页（status）
+D1	229	anchor	koine	progress/projects/koine-0.2.md#发现登记	koine@e83d89c5:progress/projects/koine-0.3.md:39	link；当前状态页（status）
+D1	230	anchor	koine	progress/projects/koine-0.2.md#发现登记	koine@e83d89c5:progress/projects/koine-0.3.md:40	link；当前状态页（status）
+D1	231	anchor	koine	progress/projects/koine-0.2.md#发现登记	koine@e83d89c5:progress/projects/koine-0.3.md:41	link；当前状态页（status）
+D1	232	anchor	koine	progress/projects/koine-0.2.md#发现登记	koine@e83d89c5:progress/projects/koine-0.3.md:42	link；当前状态页（status）
+D1	233	anchor	koine	progress/projects/koine-0.1.md#发现登记	koine@e83d89c5:progress/projects/koine-0.3.md:42	link；当前状态页（status）
+D1	234	anchor	koine	progress/projects/koine-0.3.md#发现登记	koine@e83d89c5:progress/projects/koine-0.3.md:42	link；当前状态页（status）
+D1	235	anchor	koine	progress/projects/koine-0.2.md#发现登记	koine@e83d89c5:progress/projects/koine-0.3.md:43	link；当前状态页（status）
+D1	236	anchor	koine	progress/projects/koine-0.1.md#发现登记	koine@e83d89c5:progress/projects/koine-0.3.md:43	link；当前状态页（status）
+D1	237	anchor	koine	progress/projects/koine-0.3.md#发现登记	koine@e83d89c5:progress/projects/koine-0.3.md:43	link；当前状态页（status）
+D1	238	anchor	koine	progress/projects/koine-0.2.md#发现登记	koine@e83d89c5:progress/projects/koine-0.3.md:44	link；当前状态页（status）
+D1	239	anchor	koine	progress/projects/koine-0.2.md#发现登记	koine@e83d89c5:progress/projects/koine-0.3.md:45	link；当前状态页（status）
+D1	240	anchor	koine	progress/projects/koine-0.3.md#发现登记	koine@e83d89c5:progress/projects/koine-0.3.md:45	link；当前状态页（status）
+D1	241	anchor	koine	progress/projects/koine-0.2.md#发现登记	koine@e83d89c5:progress/projects/koine-0.3.md:50	link；当前状态页（status）
+D1	242	anchor	koine	progress/projects/koine-0.3.md#发现登记	koine@e83d89c5:progress/projects/koine-0.3.md:50	link；当前状态页（status）
+D1	243	anchor	koine	progress/projects/koine-0.2.md#发现登记	koine@e83d89c5:progress/projects/koine-0.3.md:51	link；当前状态页（status）
+D1	244	anchor	koine	progress/projects/koine-0.3.md#发现登记	koine@e83d89c5:progress/projects/koine-0.3.md:51	link；当前状态页（status）
+D1	245	anchor	koine	progress/projects/koine-0.2.md#发现登记	koine@e83d89c5:progress/projects/koine-0.3.md:52	link；当前状态页（status）
+D1	246	anchor	koine	progress/projects/koine-0.3.md#发现登记	koine@e83d89c5:progress/projects/koine-0.3.md:52	link；当前状态页（status）
+D1	247	anchor	koine	progress/projects/koine-0.2.md#发现登记	koine@e83d89c5:progress/projects/koine-0.3.md:53	link；当前状态页（status）
+D1	248	anchor	koine	progress/projects/koine-0.3.md#发现登记	koine@e83d89c5:progress/projects/koine-0.3.md:53	link；当前状态页（status）
+D1	249	anchor	koine	progress/projects/koine-0.2.md#发现登记	koine@e83d89c5:progress/projects/koine-0.3.md:54	link；当前状态页（status）
+D1	250	anchor	koine	progress/projects/koine-0.3.md#发现登记	koine@e83d89c5:progress/projects/koine-0.3.md:54	link；当前状态页（status）
+D1	251	anchor	koine	progress/projects/koine-0.3.md#发现登记	koine@e83d89c5:progress/projects/koine-0.3.md:56	link；当前状态页（status）
+D1	252	anchor	koine	progress/projects/koine-0.1.md#发现登记	koine@e83d89c5:progress/projects/koine-0.3.md:158	link；当前状态页（status）
+D1	253	anchor	koine	progress/projects/koine-0.2.md#发现登记	koine@e83d89c5:progress/projects/koine-0.3.md:158	link；当前状态页（status）
+D1	254	anchor	krepi	progress/projects/krepi-0.1.md#发现登记	koine@e83d89c5:progress/projects/kosmo-0.1.md:232	link；当前状态页（status）
+D1	255	anchor	kalyx	progress/projects/kalyx-0.2.md#发现登记	koine@e83d89c5:progress/projects/krepi-0.1.md:212	link；当前状态页（status）
+D1	256	anchor	kosmo	progress/projects/kosmo-0.1.md#发现登记	koine@e83d89c5:progress/projects/krepi-0.1.md:316	link；当前状态页（status）
+D1	257	anchor	kalyx	progress/projects/kalyx-0.2.md#发现登记	koine@e83d89c5:progress/projects/krepi-0.1.md:366	link；当前状态页（status）
+D1	258	anchor	kyto	progress/projects/kyto-0.1.md#发现登记	koine@e83d89c5:progress/projects/krepi-0.1.md:367	link；当前状态页（status）
+D1	259	anchor	kyto	progress/projects/kyto-0.1.md#发现登记	koine@e83d89c5:progress/projects/krepi-0.1.md:375	link；当前状态页（status）
+D1	260	anchor	krepi	progress/projects/krepi-0.1.md#发现登记	koine@e83d89c5:progress/projects/kyto-0.1.md:104	link；当前状态页（status）
+D1	261	anchor	koine	progress/projects/koine-0.1.md#已处置	koine@e83d89c5:tools/skills/koine-line/SKILL.md:41	link；可改写（tool）
+D1	262	anchor	kosmo	progress/projects/kosmo-0.1.md#发现登记	koine@e83d89c5:tools/skills/koine-plan-change/SKILL.md:17	link；可改写（tool）
+D1	263	anchor	kyto	progress/projects/kyto-0.1.md#发现登记	koine@e83d89c5:tools/skills/koine-plan-change/SKILL.md:17	link；可改写（tool）
+D1	264	anchor	kosmo	progress/projects/kosmo-0.1.md#发现登记	koine@e83d89c5:tools/skills/koine-record/SKILL.md:12	link；可改写（tool）
+D1	265	anchor	kyto	progress/projects/kyto-0.1.md#发现登记	koine@e83d89c5:tools/skills/koine-record/SKILL.md:12	link；可改写（tool）
+D1	266	anchor	koine	progress/projects/koine-0.1.md#发现登记	koine@e83d89c5:tools/skills/koine-review/SKILL.md:10	link；可改写（tool）
+D1	267	anchor	koine	progress/projects/koine-0.1.md#发现登记	koine@e83d89c5:tools/skills/koine-review/SKILL.md:13	link；可改写（tool）
+D1	268	anchor	koine	progress/projects/koine-0.1.md#发现登记	koine@e83d89c5:tools/skills/koine-review/SKILL.md:14	link；可改写（tool）
+D1	269	anchor	koine	progress/projects/koine-0.1.md#发现登记	koine@e83d89c5:tools/skills/koine-review/SKILL.md:15	link；可改写（tool）
+D1	270	weekly	krepi	发现（KD）	koine@e83d89c5:progress/data/koine-0.3/g00-t05-work-facts.tsv:38	照所钉的 koine/0.3/G00/T05 D1 一行的读法在本提交上重读（各阶段状态页含已关闭阶段与里程碑页，发现两表的“日期”一格，2026-11-02 起的整周与本提交所在的不满一周），逐周与该行对照；状态页不记由哪个会话登记，按项目计（koine/0.3/G00/T02 的计划变更对“各线”的改读）
+D1	271	weekly	kalyx	发现（CD）	koine@e83d89c5:progress/data/koine-0.3/g00-t05-work-facts.tsv:40	照所钉的 koine/0.3/G00/T05 D1 一行的读法在本提交上重读（各阶段状态页含已关闭阶段与里程碑页，发现两表的“日期”一格，2026-11-02 起的整周与本提交所在的不满一周），逐周与该行对照；状态页不记由哪个会话登记，按项目计（koine/0.3/G00/T02 的计划变更对“各线”的改读）
+D1	272	weekly	kosmo	发现（UD）	koine@e83d89c5:progress/data/koine-0.3/g00-t05-work-facts.tsv:42	照所钉的 koine/0.3/G00/T05 D1 一行的读法在本提交上重读（各阶段状态页含已关闭阶段与里程碑页，发现两表的“日期”一格，2026-11-02 起的整周与本提交所在的不满一周），逐周与该行对照；状态页不记由哪个会话登记，按项目计（koine/0.3/G00/T02 的计划变更对“各线”的改读）
+D1	273	weekly	kyto	发现（MD）	koine@e83d89c5:progress/data/koine-0.3/g00-t05-work-facts.tsv:44	照所钉的 koine/0.3/G00/T05 D1 一行的读法在本提交上重读（各阶段状态页含已关闭阶段与里程碑页，发现两表的“日期”一格，2026-11-02 起的整周与本提交所在的不满一周），逐周与该行对照；状态页不记由哪个会话登记，按项目计（koine/0.3/G00/T02 的计划变更对“各线”的改读）
+D1	274	weekly	koine	发现（DD）	koine@e83d89c5:progress/data/koine-0.3/g00-t05-work-facts.tsv:46	照所钉的 koine/0.3/G00/T05 D1 一行的读法在本提交上重读（各阶段状态页含已关闭阶段与里程碑页，发现两表的“日期”一格，2026-11-02 起的整周与本提交所在的不满一周），逐周与该行对照；状态页不记由哪个会话登记，按项目计（koine/0.3/G00/T02 的计划变更对“各线”的改读）
+D1	275	daily	kalyx	发现两表	koine@e83d89c5:progress/projects/kalyx-0.2.md:118	ADR-0074 复核条件第 4 条：2026-12-01（SEVERITY_FROM 前一日，作基数）起每个 America/Los_Angeles 日取 main 第一父链上当日最后一个提交（该页存在之日），读两表数据行的行数与字节，逐日写差；末日为批 1 读数所用的 main 提交之日
+D1	276	daily	koine	发现两表	koine@e83d89c5:progress/projects/koine-0.2.md:149	ADR-0074 复核条件第 4 条：2026-12-01（SEVERITY_FROM 前一日，作基数）起每个 America/Los_Angeles 日取 main 第一父链上当日最后一个提交（该页存在之日），读两表数据行的行数与字节，逐日写差；末日为批 1 读数所用的 main 提交之日
+D1	277	daily	koine	发现两表	koine@e83d89c5:progress/projects/koine-0.3.md:156	ADR-0074 复核条件第 4 条：2026-12-01（SEVERITY_FROM 前一日，作基数）起每个 America/Los_Angeles 日取 main 第一父链上当日最后一个提交（该页存在之日），读两表数据行的行数与字节，逐日写差；末日为批 1 读数所用的 main 提交之日
+D1	278	daily	kosmo	发现两表	koine@e83d89c5:progress/projects/kosmo-0.1.md:157	ADR-0074 复核条件第 4 条：2026-12-01（SEVERITY_FROM 前一日，作基数）起每个 America/Los_Angeles 日取 main 第一父链上当日最后一个提交（该页存在之日），读两表数据行的行数与字节，逐日写差；末日为批 1 读数所用的 main 提交之日
+D1	279	daily	krepi	发现两表	koine@e83d89c5:progress/projects/krepi-0.1.md:127	ADR-0074 复核条件第 4 条：2026-12-01（SEVERITY_FROM 前一日，作基数）起每个 America/Los_Angeles 日取 main 第一父链上当日最后一个提交（该页存在之日），读两表数据行的行数与字节，逐日写差；末日为批 1 读数所用的 main 提交之日
+D1	280	daily	kyto	发现两表	koine@e83d89c5:progress/projects/kyto-0.1.md:74	ADR-0074 复核条件第 4 条：2026-12-01（SEVERITY_FROM 前一日，作基数）起每个 America/Los_Angeles 日取 main 第一父链上当日最后一个提交（该页存在之日），读两表数据行的行数与字节，逐日写差；末日为批 1 读数所用的 main 提交之日
+D1	281	inference	-	第 9 项（发现一侧）：发现的登记与处置	koine@e83d89c5:progress/data/koine-0.3/instantiation-inferences.tsv:10	记录一侧由 koine/0.3/G00/T01 D1 拆为 g00-t01-record-facts.tsv 第 17–19 行；本任务写发现一侧的去向
+D1	282	inference	-	第 17 项：发现登记的拒绝、改归、转移、同上与来源	koine@e83d89c5:progress/data/koine-0.3/instantiation-inferences.tsv:18	写去向
+D4	1	page	krepi	当前阶段状态页的发现两表	koine@e83d89c5:progress/projects/krepi-0.1.md:127	整页两表的全部行在导入范围内
+D4	2	page	kalyx	当前阶段状态页的发现两表	koine@e83d89c5:progress/projects/kalyx-0.2.md:118	整页两表的全部行在导入范围内
+D4	3	page	kosmo	当前阶段状态页的发现两表	koine@e83d89c5:progress/projects/kosmo-0.1.md:157	整页两表的全部行在导入范围内
+D4	4	page	kyto	当前阶段状态页的发现两表	koine@e83d89c5:progress/projects/kyto-0.1.md:74	整页两表的全部行在导入范围内
+D4	5	page	koine	当前阶段状态页的发现两表	koine@e83d89c5:progress/projects/koine-0.3.md:156	整页两表的全部行在导入范围内
+D4	6	open	koine	DD-18	koine@e83d89c5:progress/projects/koine-0.1.md:141	已关闭阶段上表中 OPEN 的发现，在导入范围内；该页其余各行不导入
+D4	7	open	koine	DD-112	koine@e83d89c5:progress/projects/koine-0.1.md:142	已关闭阶段上表中 OPEN 的发现，在导入范围内；该页其余各行不导入
+D4	8	open	koine	DD-121	koine@e83d89c5:progress/projects/koine-0.2.md:155	已关闭阶段上表中 OPEN 的发现，在导入范围内；该页其余各行不导入
+D4	9	open	koine	DD-147	koine@e83d89c5:progress/projects/koine-0.2.md:156	已关闭阶段上表中 OPEN 的发现，在导入范围内；该页其余各行不导入
+D4	10	open	koine	DD-148	koine@e83d89c5:progress/projects/koine-0.2.md:157	已关闭阶段上表中 OPEN 的发现，在导入范围内；该页其余各行不导入
+D4	11	open	koine	DD-150	koine@e83d89c5:progress/projects/koine-0.2.md:158	已关闭阶段上表中 OPEN 的发现，在导入范围内；该页其余各行不导入
+D4	12	open	koine	DD-151	koine@e83d89c5:progress/projects/koine-0.2.md:159	已关闭阶段上表中 OPEN 的发现，在导入范围内；该页其余各行不导入
+D4	13	open	koine	DD-153	koine@e83d89c5:progress/projects/koine-0.2.md:160	已关闭阶段上表中 OPEN 的发现，在导入范围内；该页其余各行不导入
+D4	14	open	koine	DD-156	koine@e83d89c5:progress/projects/koine-0.2.md:161	已关闭阶段上表中 OPEN 的发现，在导入范围内；该页其余各行不导入
+D4	15	open	koine	DD-159	koine@e83d89c5:progress/projects/koine-0.2.md:162	已关闭阶段上表中 OPEN 的发现，在导入范围内；该页其余各行不导入
+D4	16	open	koine	DD-160	koine@e83d89c5:progress/projects/koine-0.2.md:163	已关闭阶段上表中 OPEN 的发现，在导入范围内；该页其余各行不导入
+D4	17	open	koine	DD-162	koine@e83d89c5:progress/projects/koine-0.2.md:164	已关闭阶段上表中 OPEN 的发现，在导入范围内；该页其余各行不导入
+D4	18	open	koine	DD-163	koine@e83d89c5:progress/projects/koine-0.2.md:165	已关闭阶段上表中 OPEN 的发现，在导入范围内；该页其余各行不导入
+D4	19	open	koine	DD-166	koine@e83d89c5:progress/projects/koine-0.2.md:166	已关闭阶段上表中 OPEN 的发现，在导入范围内；该页其余各行不导入
+D4	20	open	koine	DD-167	koine@e83d89c5:progress/projects/koine-0.2.md:167	已关闭阶段上表中 OPEN 的发现，在导入范围内；该页其余各行不导入
+D4	21	open	koine	DD-168	koine@e83d89c5:progress/projects/koine-0.2.md:168	已关闭阶段上表中 OPEN 的发现，在导入范围内；该页其余各行不导入
+D4	22	open	koine	DD-169	koine@e83d89c5:progress/projects/koine-0.2.md:169	已关闭阶段上表中 OPEN 的发现，在导入范围内；该页其余各行不导入
+D4	23	open	koine	DD-170	koine@e83d89c5:progress/projects/koine-0.2.md:170	已关闭阶段上表中 OPEN 的发现，在导入范围内；该页其余各行不导入
+D4	24	open	koine	DD-172	koine@e83d89c5:progress/projects/koine-0.2.md:171	已关闭阶段上表中 OPEN 的发现，在导入范围内；该页其余各行不导入
+D4	25	open	koine	DD-182	koine@e83d89c5:progress/projects/koine-0.2.md:172	已关闭阶段上表中 OPEN 的发现，在导入范围内；该页其余各行不导入
