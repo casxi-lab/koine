@@ -620,6 +620,11 @@ class Ledger:
             if not self.init and str(self.path) != ":memory:" and not self.path.exists():
                 raise LedgerError(f"the ledger {self.path} does not exist; pass --ledger-init to create it")
             conn = sqlite3.connect(self.path, isolation_level=None, check_same_thread=True)
+            # A ledger is a file that holds the events table: an empty file, or a database without the
+            # table, is a new ledger, created only when asked (read before anything is written).
+            has_table = conn.execute("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'events'").fetchone()
+            if has_table is None and not self.init:
+                raise LedgerError(f"the ledger {self.path} holds no events table; pass --ledger-init to create it")
             mode = conn.execute("PRAGMA journal_mode=WAL").fetchone()[0]
             if str(mode).lower() != "wal":
                 raise LedgerError(f"the ledger {self.path} cannot use WAL (journal mode {mode})")
@@ -728,7 +733,8 @@ class Ledger:
                          (seq, ev["id"], prev, stored["hash"], ev["expect"], ev["mode"], ev["type"], ev["subject"], text))
             conn.execute("COMMIT")
         except BaseException:
-            conn.execute("ROLLBACK")
+            if conn.in_transaction:  # sqlite has already rolled back after SQLITE_FULL and some others
+                conn.execute("ROLLBACK")
             raise
         with self._cond:
             self._head = (seq, stored["hash"])

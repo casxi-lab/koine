@@ -95,8 +95,12 @@ export const FIXED_SHAPES: Record<string, string> = {
   criterion: '^D[1-9][0-9]*$',
   recordPath: '^progress/history/[a-z][a-z0-9-]*/[^/]+\\.md$',
   stage: '^[0-9]+\\.[0-9]+$',
-  /** A pinned line (引用的写法): repository key, commit, path and line or lines. */
-  location: '^[a-z][a-z0-9-]*@[0-9a-f]{7,40}:[^:\\s]+:[0-9]+(?:–[0-9]+)?$',
+  /**
+   * A pinned line (引用的写法): repository key, commit, path and line or lines (`-` or `–`). The path
+   * excludes `:`, controls, spaces and the other white space by explicit ranges, which JavaScript and
+   * Python read alike (their `\\s` differ).
+   */
+  location: '^[a-z][a-z0-9-]*@[0-9a-f]{7,40}:[^:\\x00-\\x20\\x7f\\x85\\xa0\\u1680\\u2000-\\u200a\\u2028\\u2029\\u202f\\u205f\\u3000\\ufeff]+:[0-9]+(?:[-–][0-9]+)?$',
   /** A genesis fact other than `id.floor`. */
   fact: '^(?!id\\.floor$)[a-z][a-z0-9._-]*$',
 };

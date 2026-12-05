@@ -1124,7 +1124,8 @@ and their projection.
   never verifies them.
 - What the projection reads has a form: a genesis `id.floor` carries `{prefix, max}` (a lease prefix
   and an integer ≥ 0), other facts any object; every genesis names its source line
-  (`<key>@<commit>:<path>:<line>`); a claim's `values` may hold any of the record's keys, but
+  (`<key>@<commit>:<path>:<line>`, lines also `<a>-<b>` or `<a>–<b>`, the path without `:`, controls
+  or white space, written as explicit ranges both languages read alike); a claim's `values` may hold any of the record's keys, but
   `criteria_checked` is a list of criterion keys, `criteria_progress` maps criterion keys to text
   and `verdict` is text.
 - `shared/ledger/jcs.ts`: RFC 8785 (JCS) with the exactly locked `canonicalize` package, refusing

@@ -2217,6 +2217,222 @@
     "status": 400
   },
   {
+    "name": "genesis source with a line range written -",
+    "event": {
+      "id": "fixture-genesis-koine",
+      "type": "genesis",
+      "project": "koine",
+      "subject": "koine",
+      "expect": 0,
+      "mode": "derived",
+      "source": "importer",
+      "actor": {
+        "session": "project",
+        "label": "calculator-12"
+      },
+      "at": "2026-12-05T04:00:00Z",
+      "payload": {
+        "fact": "id.floor",
+        "value": {
+          "prefix": "DD",
+          "max": 204
+        },
+        "source": "koine@c0ffee00:progress/projects/koine-0.3.md:1-3"
+      },
+      "sig": "SnXbx+adVKuhH6Az0O5x1XC/3teXR071USVkcCRBZOuQSLNtcSK0iO+5ux9s6LAVxalbujKqIvr+ZX+3ftnlpg=="
+    },
+    "status": 0
+  },
+  {
+    "name": "genesis source with a line range written –",
+    "event": {
+      "id": "fixture-genesis-koine",
+      "type": "genesis",
+      "project": "koine",
+      "subject": "koine",
+      "expect": 0,
+      "mode": "derived",
+      "source": "importer",
+      "actor": {
+        "session": "project",
+        "label": "calculator-12"
+      },
+      "at": "2026-12-05T04:00:00Z",
+      "payload": {
+        "fact": "id.floor",
+        "value": {
+          "prefix": "DD",
+          "max": 204
+        },
+        "source": "koine@c0ffee00:progress/projects/koine-0.3.md:1–3"
+      },
+      "sig": "SnXbx+adVKuhH6Az0O5x1XC/3teXR071USVkcCRBZOuQSLNtcSK0iO+5ux9s6LAVxalbujKqIvr+ZX+3ftnlpg=="
+    },
+    "status": 0
+  },
+  {
+    "name": "genesis source with a path outside ASCII",
+    "event": {
+      "id": "fixture-genesis-koine",
+      "type": "genesis",
+      "project": "koine",
+      "subject": "koine",
+      "expect": 0,
+      "mode": "derived",
+      "source": "importer",
+      "actor": {
+        "session": "project",
+        "label": "calculator-12"
+      },
+      "at": "2026-12-05T04:00:00Z",
+      "payload": {
+        "fact": "id.floor",
+        "value": {
+          "prefix": "DD",
+          "max": 204
+        },
+        "source": "koine@c0ffee00:文档/台账.md:7"
+      },
+      "sig": "SnXbx+adVKuhH6Az0O5x1XC/3teXR071USVkcCRBZOuQSLNtcSK0iO+5ux9s6LAVxalbujKqIvr+ZX+3ftnlpg=="
+    },
+    "status": 0
+  },
+  {
+    "name": "genesis source path with U+0085",
+    "event": {
+      "id": "fixture-genesis-koine",
+      "type": "genesis",
+      "project": "koine",
+      "subject": "koine",
+      "expect": 0,
+      "mode": "derived",
+      "source": "importer",
+      "actor": {
+        "session": "project",
+        "label": "calculator-12"
+      },
+      "at": "2026-12-05T04:00:00Z",
+      "payload": {
+        "fact": "id.floor",
+        "value": {
+          "prefix": "DD",
+          "max": 204
+        },
+        "source": "koine@c0ffee00:ab.md:1"
+      },
+      "sig": "SnXbx+adVKuhH6Az0O5x1XC/3teXR071USVkcCRBZOuQSLNtcSK0iO+5ux9s6LAVxalbujKqIvr+ZX+3ftnlpg=="
+    },
+    "status": 400
+  },
+  {
+    "name": "genesis source path with U+001C",
+    "event": {
+      "id": "fixture-genesis-koine",
+      "type": "genesis",
+      "project": "koine",
+      "subject": "koine",
+      "expect": 0,
+      "mode": "derived",
+      "source": "importer",
+      "actor": {
+        "session": "project",
+        "label": "calculator-12"
+      },
+      "at": "2026-12-05T04:00:00Z",
+      "payload": {
+        "fact": "id.floor",
+        "value": {
+          "prefix": "DD",
+          "max": 204
+        },
+        "source": "koine@c0ffee00:a\u001cb.md:1"
+      },
+      "sig": "SnXbx+adVKuhH6Az0O5x1XC/3teXR071USVkcCRBZOuQSLNtcSK0iO+5ux9s6LAVxalbujKqIvr+ZX+3ftnlpg=="
+    },
+    "status": 400
+  },
+  {
+    "name": "genesis source path with U+001F",
+    "event": {
+      "id": "fixture-genesis-koine",
+      "type": "genesis",
+      "project": "koine",
+      "subject": "koine",
+      "expect": 0,
+      "mode": "derived",
+      "source": "importer",
+      "actor": {
+        "session": "project",
+        "label": "calculator-12"
+      },
+      "at": "2026-12-05T04:00:00Z",
+      "payload": {
+        "fact": "id.floor",
+        "value": {
+          "prefix": "DD",
+          "max": 204
+        },
+        "source": "koine@c0ffee00:a\u001fb.md:1"
+      },
+      "sig": "SnXbx+adVKuhH6Az0O5x1XC/3teXR071USVkcCRBZOuQSLNtcSK0iO+5ux9s6LAVxalbujKqIvr+ZX+3ftnlpg=="
+    },
+    "status": 400
+  },
+  {
+    "name": "genesis source path with U+FEFF",
+    "event": {
+      "id": "fixture-genesis-koine",
+      "type": "genesis",
+      "project": "koine",
+      "subject": "koine",
+      "expect": 0,
+      "mode": "derived",
+      "source": "importer",
+      "actor": {
+        "session": "project",
+        "label": "calculator-12"
+      },
+      "at": "2026-12-05T04:00:00Z",
+      "payload": {
+        "fact": "id.floor",
+        "value": {
+          "prefix": "DD",
+          "max": 204
+        },
+        "source": "koine@c0ffee00:a﻿b.md:1"
+      },
+      "sig": "SnXbx+adVKuhH6Az0O5x1XC/3teXR071USVkcCRBZOuQSLNtcSK0iO+5ux9s6LAVxalbujKqIvr+ZX+3ftnlpg=="
+    },
+    "status": 400
+  },
+  {
+    "name": "genesis source path with a space",
+    "event": {
+      "id": "fixture-genesis-koine",
+      "type": "genesis",
+      "project": "koine",
+      "subject": "koine",
+      "expect": 0,
+      "mode": "derived",
+      "source": "importer",
+      "actor": {
+        "session": "project",
+        "label": "calculator-12"
+      },
+      "at": "2026-12-05T04:00:00Z",
+      "payload": {
+        "fact": "id.floor",
+        "value": {
+          "prefix": "DD",
+          "max": 204
+        },
+        "source": "koine@c0ffee00:a b.md:1"
+      },
+      "sig": "SnXbx+adVKuhH6Az0O5x1XC/3teXR071USVkcCRBZOuQSLNtcSK0iO+5ux9s6LAVxalbujKqIvr+ZX+3ftnlpg=="
+    },
+    "status": 400
+  },
+  {
     "name": "claim values with other keys of the record",
     "event": {
       "id": "fixture-claim.propose-koine_0.3_A05_T00",
@@ -2879,7 +3095,7 @@
     "status": 400
   },
   {
-    "name": "chain keys in an import",
+    "name": "chain keys in a rebuild",
     "event": {
       "id": "fixture-batch.open-koine_0.3_A05_T00",
       "type": "batch.open",
@@ -2914,7 +3130,7 @@
     "chain": true
   },
   {
-    "name": "import without hash",
+    "name": "rebuild without hash",
     "event": {
       "id": "fixture-batch.open-koine_0.3_A05_T00",
       "type": "batch.open",

@@ -195,7 +195,21 @@ TOUCH_ICONS = ("/apple-touch-icon.png", "/apple-touch-icon-precomposed.png")
 OPEN_FILES = {"/login": "/login.html", "/manifest.webmanifest": "/manifest.webmanifest"}
 
 
-def make_pages_handler(site, store, auth_header=AUTH_HEADER, ledger=None):
+def ledger_failure(e, log):
+    """The status and answer of a ledger call that raised: a refusal keeps its status; a store error is
+    503 (507 when the disk is full); anything else is a bug, 500. The log names the class only."""
+    if isinstance(e, (Refused, ledger_mod.Refused)):
+        log(f"ledger refused {e.status} {e}")
+        return e.status, {"error": str(e)}
+    if isinstance(e, sqlite3.Error):
+        full = getattr(e, "sqlite_errorname", "") == "SQLITE_FULL" or "full" in str(e).lower()
+        log(f"ledger store error {type(e).__name__}")
+        return (507, {"error": "the ledger store failed: the disk is full"}) if full else (503, {"error": "the ledger store failed"})
+    log(f"ledger error {type(e).__name__}")
+    return 500, {"error": "internal error"}
+
+
+def make_pages_handler(site, store, auth_header=AUTH_HEADER, ledger=None, log=log_line):
     common = {"Content-Security-Policy": site.csp, "Referrer-Policy": "no-referrer",
               "X-Content-Type-Options": "nosniff"}
 
@@ -234,7 +248,11 @@ def make_pages_handler(site, store, auth_header=AUTH_HEADER, ledger=None):
                 cur = store.current()
                 return self.json(200, {"pusher": store.pusher_status(), "current": cur.summary() if cur else None})
             if path == LEDGER_STATE and ledger is not None:
-                return self.json(200, ledger.state())
+                try:
+                    return self.json(200, ledger.state())
+                except Exception as e:  # a broken ledger (503) or a bug (500): answer in JSON, never drop
+                    code, value = ledger_failure(e, log)
+                    return self.json(code, value, close=True)
             if path.startswith("/api/"):
                 return self.json(404, {"error": "not found"})
             f = site.files.get(path)
@@ -346,17 +364,9 @@ def make_upload_handler(store, token, commit, log=log_line, ledger=None, ledger_
                                  close=True)
             try:
                 code, value = handler()
-            except (Refused, ledger_mod.Refused) as e:
-                log(f"ledger refused {e.status} {e}")
-                return self.json(e.status, {"error": str(e), **ledger.head()}, close=True)
-            except sqlite3.Error as e:  # the store failed: no detail goes out or into the log
-                full = "full" in str(e).lower()
-                log(f"ledger store error {type(e).__name__}")
-                return self.json(507 if full else 503, {"error": "the ledger store failed" + (": the disk is full" if full else "")},
-                                 close=True)
-            except Exception as e:  # a bug: answer, never drop the connection
-                log(f"ledger error {type(e).__name__}")
-                return self.json(500, {"error": "internal error"}, close=True)
+            except Exception as e:  # every ledger path answers in JSON, never drops the connection
+                code, value = ledger_failure(e, log)
+                return self.json(code, {**value, **ledger.head()}, close=True)
             self.json(code, value)
 
         def ledger_body(self, limit):
@@ -481,7 +491,7 @@ def make_servers(site, store, token, commit, bind="127.0.0.1", port=8080, upload
     """The two bound servers (not yet serving); port 0 picks a free port."""
     if ledger is not None and (not ledger_token or ledger_token == token):
         raise SystemExit("the ledger needs its own token, different from the upload token")
-    servers = (ThreadingHTTPServer((bind, port), make_pages_handler(site, store, auth_header, ledger)),
+    servers = (ThreadingHTTPServer((bind, port), make_pages_handler(site, store, auth_header, ledger, log)),
                ThreadingHTTPServer((bind, upload_port),
                                    make_upload_handler(store, token, commit, log, ledger, ledger_token)))
     for s in servers:

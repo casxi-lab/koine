@@ -974,5 +974,88 @@
     "seq": 41,
     "prev": "69500e526625b5c0423f8fa09a0b80a92bb01290a02f31a8501ce2caa798d57a",
     "hash": "8925f55ebaae1194ea4ef90116b2b74b6b5428c5072ba61ff0feb951e5d1a635"
+  },
+  {
+    "id": "fixture-chain-042",
+    "type": "claim.propose",
+    "project": "koine",
+    "subject": "koine/0.3/A05/T00",
+    "expect": 41,
+    "mode": "ledger",
+    "source": "session",
+    "actor": {
+      "session": "project",
+      "label": "calculator-12"
+    },
+    "at": "2026-12-05T04:41:00Z",
+    "payload": {
+      "claim": "checked",
+      "record": "progress/history/koine/2026-12-06-a05-t00-batch1.md",
+      "values": {
+        "criteria_checked": [
+          "D3"
+        ]
+      }
+    },
+    "sig": "NJLf07YFWJmAXvRYHRWX/NtpX5PLckDoDpJ+t4mGv2gaVTTEjvDC8iiBxlSQPiAlAXHnwcBVIL0EYzP34sKaxg==",
+    "seq": 42,
+    "prev": "8925f55ebaae1194ea4ef90116b2b74b6b5428c5072ba61ff0feb951e5d1a635",
+    "hash": "3d6c01fc9cbcbcd802417e0fda6502ed2ea399cc1512956500c8b5242d85ab83"
+  },
+  {
+    "id": "fixture-chain-043",
+    "type": "claim.reject",
+    "project": "koine",
+    "subject": "koine/0.3/A05/T00",
+    "expect": 42,
+    "mode": "ledger",
+    "source": "reconciler",
+    "actor": {
+      "session": "project",
+      "label": "calculator-12"
+    },
+    "at": "2026-12-05T04:42:00Z",
+    "payload": {
+      "claim": "checked",
+      "record": "progress/history/koine/2026-12-06-a05-t00-batch1.md",
+      "values": {
+        "criteria_checked": [
+          "D3"
+        ]
+      },
+      "reason": "记录未合并"
+    },
+    "sig": "GyM3u3g09lBamzmsX/b34kdZElBwbhnDTrCZkGQdSis9TYxGUxuaAoyZ/QUoR2/6qDUgcRaHjKzCfzslusGKWg==",
+    "seq": 43,
+    "prev": "3d6c01fc9cbcbcd802417e0fda6502ed2ea399cc1512956500c8b5242d85ab83",
+    "hash": "84748f60617ee9d5b2bbc90bec27e33302a423cfba6f9e8840a1cfe6537fb8c1"
+  },
+  {
+    "id": "fixture-chain-044",
+    "type": "claim.confirm",
+    "project": "koine",
+    "subject": "koine/0.3/A05/T00",
+    "expect": 43,
+    "mode": "ledger",
+    "source": "reconciler",
+    "actor": {
+      "session": "project",
+      "label": "calculator-12"
+    },
+    "at": "2026-12-05T04:43:00Z",
+    "payload": {
+      "claim": "checked",
+      "record": "progress/history/koine/2026-12-07-a05-t00-batch2.md",
+      "values": {
+        "criteria_checked": [
+          "D3"
+        ]
+      },
+      "commit": "c0ffee0000000000000000000000000000000000"
+    },
+    "sig": "Yl2lHwbxaiqNQysBOZYdOfLEbbCShndeSKcw1oV699avoLcuK3qv3bVAsdXI7fZgjHnDAN9rLuotxo2GDbo/HA==",
+    "seq": 44,
+    "prev": "84748f60617ee9d5b2bbc90bec27e33302a423cfba6f9e8840a1cfe6537fb8c1",
+    "hash": "4e8da20ea6c3df82871cbed2b83b3720be681a4e533e28116ec9397df1a5f913"
   }
 ]

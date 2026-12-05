@@ -173,16 +173,17 @@ describe('projection', () => {
       ev(3, 'id.lease', 'DD', { from: 21, to: 30 }, 'shadow'),
       ev(4, 'rollback', 'koine', { stage: '0.3', commit: 'c'.repeat(40) }, 'shadow'),
       ev(5, 'cutover', 'koine', { stage: '0.3', commit: 'c'.repeat(40), deadline: '2027-01-04' }, 'shadow'),
+      ev(6, 'genesis', 'koine', { fact: 'id.floor', value: { prefix: 'DD', max: 40 }, source: 's' }, 'shadow'),
     ]);
-    expect(p.groups.main.leases.DD.floor).toBe(20);
+    expect(p.groups.main.leases.DD.floor).toBe(40);
     expect(p.groups.main.cutovers.koine.state).toBe('cutover');
     expect(Object.keys(p.groups.shadow.cutovers)).toEqual([]);
     expect(Object.keys(p.groups.shadow.leases)).toEqual([]);
-    expect(p.groups.main.subjects.koine).toBe(5);
+    expect(p.groups.main.subjects.koine).toBe(6);
   });
-  it('criteria have three states: checked, pending and rejected', () => {
+  it('criteria have three states: checked, pending and rejected; a later confirm clears a rejection', () => {
     const t = replay(fileSpec, events).groups.main.tasks['koine/0.3/A05/T00'];
-    expect([t.checked, t.pending, t.rejected]).toEqual([['D1'], [], ['D2']]);
+    expect([t.checked, t.pending, t.rejected]).toEqual([['D1', 'D3'], [], ['D2']]);
   });
   it('replaying events.json gives projection.json', () => {
     expect(jcs(replay(fileSpec, events))).toBe(fixture.final);

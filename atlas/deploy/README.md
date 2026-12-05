@@ -106,8 +106,9 @@ to `/data` (and nothing to `/tmp`).
 
 With `--ledger-db <file> --ledger-token-file <file>` the server also keeps the ledger
 (`atlas_server/ledger.py`; the form, chain and projection are in [../README.md](../README.md#ledger)).
-Without `--ledger-db` there is no ledger and its paths are `404`. The file must exist unless
-`--ledger-init` is given (once, on a new volume), so an unmounted volume never starts a new chain.
+Without `--ledger-db` there is no ledger and its paths are `404`. A file that holds no `events`
+table (missing, empty, or another database) is a new ledger, created only with `--ledger-init`
+(once, on a new volume), so an unmounted volume or an empty file never starts a new chain.
 `--ledger-spec` names the ledger spec (default `atlas_server/ledger_spec.json`, which the image
 carries). The ledger token must have at least 32 characters and differ from the upload token, else
 the server does not start; neither token opens the other's paths. The ledger's paths on port 8081

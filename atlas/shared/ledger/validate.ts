@@ -115,7 +115,7 @@ export function typeError(spec: LedgerSpec, type: LedgerType, value: unknown, pa
 
 /**
  * Why an event is refused for its form (undefined when it is not). `chain`: the event carries seq,
- * prev and hash (an import from the export, D2); a writer's events must not.
+ * prev and hash (a rebuild from the export, D2); a writer's events must not.
  */
 export function validateEvent(spec: LedgerSpec, ev: unknown, chain = false): Refusal | undefined {
   if (!isObj(ev)) return { status: 400, error: 'an event is a JSON object' };

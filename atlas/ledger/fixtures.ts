@@ -9,8 +9,8 @@
 // - projection.json: the JCS text of their projection, and the SHA-256 of the projection after
 //   each event;
 // - random.json: a chain of RANDOM_COUNT events drawn by a fixed-seed generator (every kind, both
-//   groups, cutovers and rollbacks in any mode, returned and void numbers, text above ASCII and
-//   above the BMP), with the same two projection readings;
+//   groups, each main event (cutover, rollback, genesis id.floor) in each mode, returned and void
+//   numbers, text above ASCII and above the BMP), with the same two projection readings;
 // - projection-edge.json: events the form check would refuse (`__proto__` keys, criteria above the
 //   BMP and in U+E000–U+FFFF), replayed directly: the two projections must still agree;
 // - sort.json: strings and their order by code point (Python's order, which the projection uses).
@@ -174,6 +174,14 @@ export function validateCases(spec: LedgerSpec): ValidateCase[] {
     ['genesis id.floor with another value', mutate(base[21], e => ((e.payload as Record<string, unknown>).value = { prefix: 'DD', max: 1, extra: 1 })), 400],
     ['genesis of another fact with any value', mutate(base[21], e => Object.assign(e.payload as object, { fact: 'task.row', value: { anything: [1] } })), 0],
     ['genesis source not a pinned line', mutate(base[21], e => ((e.payload as Record<string, unknown>).source = 'progress/projects/koine-0.3.md')), 400],
+    ['genesis source with a line range written -', mutate(base[21], e => ((e.payload as Record<string, unknown>).source = 'koine@c0ffee00:progress/projects/koine-0.3.md:1-3')), 0],
+    ['genesis source with a line range written –', mutate(base[21], e => ((e.payload as Record<string, unknown>).source = 'koine@c0ffee00:progress/projects/koine-0.3.md:1–3')), 0],
+    ['genesis source with a path outside ASCII', mutate(base[21], e => ((e.payload as Record<string, unknown>).source = 'koine@c0ffee00:文档/台账.md:7')), 0],
+    ['genesis source path with U+0085', mutate(base[21], e => ((e.payload as Record<string, unknown>).source = 'koine@c0ffee00:a\u0085b.md:1')), 400],
+    ['genesis source path with U+001C', mutate(base[21], e => ((e.payload as Record<string, unknown>).source = 'koine@c0ffee00:a\u001cb.md:1')), 400],
+    ['genesis source path with U+001F', mutate(base[21], e => ((e.payload as Record<string, unknown>).source = 'koine@c0ffee00:a\u001fb.md:1')), 400],
+    ['genesis source path with U+FEFF', mutate(base[21], e => ((e.payload as Record<string, unknown>).source = 'koine@c0ffee00:a\ufeffb.md:1')), 400],
+    ['genesis source path with a space', mutate(base[21], e => ((e.payload as Record<string, unknown>).source = 'koine@c0ffee00:a b.md:1')), 400],
     ['claim values with other keys of the record', mutate(base[22], e => ((e.payload as Record<string, unknown>).values = { closes: true, batch: 1 })), 0],
     ['claim criteria_checked above the BMP', mutate(base[22], e => ((e.payload as Record<string, unknown>).values = { criteria_checked: ['\u{1d11e}'] })), 400],
     ['claim criteria_checked in U+E000–U+FFFF', mutate(base[22], e => ((e.payload as Record<string, unknown>).values = { criteria_checked: ['\ue000'] })), 400],
@@ -201,8 +209,8 @@ export function validateCases(spec: LedgerSpec): ValidateCase[] {
     ['claim.confirm without commit', mutate(base[23], e => delete (e.payload as Record<string, unknown>).commit), 400],
     ['claim.reject without reason', mutate(base[24], e => delete (e.payload as Record<string, unknown>).reason), 400],
     ['record.merged subject not a record path', mutate(base[25], e => (e.subject = 'docs/a.md')), 400],
-    ['chain keys in an import', mutate(open, e => Object.assign(e, { seq: 1, prev: ZERO_HASH, hash: ZERO_HASH })), 0, true],
-    ['import without hash', mutate(open, e => Object.assign(e, { seq: 1, prev: ZERO_HASH })), 400, true],
+    ['chain keys in a rebuild', mutate(open, e => Object.assign(e, { seq: 1, prev: ZERO_HASH, hash: ZERO_HASH })), 0, true],
+    ['rebuild without hash', mutate(open, e => Object.assign(e, { seq: 1, prev: ZERO_HASH })), 400, true],
   ];
   for (const [name, event, status, chain] of bad) cases.push({ name, event, status, ...(chain ? { chain } : {}) });
   cases.push({ name: 'not an object', event: [1], status: 400 });
@@ -262,6 +270,10 @@ export function eventChain(spec: LedgerSpec): LedgerEvent[] {
     ['rollback', 'koine', { stage: '0.3', commit: COMMIT }],
     ['batch.phase', A, { batch: 1, phase: 'ready' }, { corrects: 9, note: '更正第 9 个事件的阶段' }],
     ['claim.confirm', A, { claim: 'close', record: 'progress/history/koine/2026-12-08-a05-t00-close.md', values: { verdict: 'PASS' }, commit: COMMIT }, { source: 'reconciler' }],
+    // a criterion rejected, then confirmed by a later record: it leaves the rejected state
+    ['claim.propose', A, { claim: 'checked', record: b1, values: { criteria_checked: ['D3'] } }],
+    ['claim.reject', A, { claim: 'checked', record: b1, values: { criteria_checked: ['D3'] }, reason: '记录未合并' }, { source: 'reconciler' }],
+    ['claim.confirm', A, { claim: 'checked', record: 'progress/history/koine/2026-12-07-a05-t00-batch2.md', values: { criteria_checked: ['D3'] }, commit: COMMIT }, { source: 'reconciler' }],
   ];
   const events: LedgerEvent[] = [];
   const p = emptyProjection();
@@ -304,7 +316,7 @@ export const linesFixtureText = (v: Record<string, unknown>): string =>
 
 // --- the fixed-seed generator (random.json) ------------------------------------------------------
 
-export const RANDOM_SEED = 20261205;
+export const RANDOM_SEED = 20261206;
 export const RANDOM_COUNT = 400;
 
 /** mulberry32: a small deterministic generator; the same seed gives the same events on every machine. */
@@ -323,6 +335,9 @@ const TASKS = ['koine/0.3/A05/T00', 'koine/0.3/A05/T01', 'koine/0.3/G00/T03', 'k
 const PROJECTS = ['koine', 'krepi', 'kalyx', 'kosmo', 'kyto'];
 const TEXTS = ['依据 OD-D236', 'krepi 已读 ✓', 'emoji 😀 and 𝄞', 'private  and ￿', 'plain ascii', '台账 — 第 2 批', 'ü é ñ ß'];
 const CRITERIA = ['D1', 'D2', 'D3', 'D4', 'D5', 'D6'];
+const MODES = ['ledger', 'shadow', 'derived'];
+/** A main event's name in the coverage declaration: `cutover`, `rollback`, `genesis id.floor`. */
+const mainKey = (m: { type: string; fact?: string }) => (m.fact === undefined ? m.type : `${m.type} ${m.fact}`);
 const KIND_WEIGHTS: [string, number][] = [
   ['batch.open', 4], ['batch.phase', 8], ['task.stop', 2], ['task.resume', 2], ['task.pause', 2], ['task.unpause', 2],
   ['wait.set', 4], ['wait.clear', 3], ['slots.set', 2], ['slot.assign', 2], ['slot.release', 2], ['decision.open', 4],
@@ -473,16 +488,20 @@ export function randomChain(spec: LedgerSpec, seed = RANDOM_SEED, count = RANDOM
         else subject = project;
         payload = { to: PROJECTS.filter(() => chance(0.5)).concat(project === 'koine' ? 'krepi' : 'koine'), about: `koine#${int(800, 999)}`, kind: pick(NOTICE_KINDS) };
         break;
-      // A cutover or rollback of any mode acts on main (the spec's mainEvents): draw the mode evenly.
-      case 'cutover': subject = project; mode = pick(['ledger', 'shadow', 'derived']); payload = { stage: '0.3', commit: hex40(), deadline: `2027-01-0${int(1, 9)}` }; break;
-      case 'rollback': subject = project; mode = pick(['ledger', 'shadow', 'derived']); payload = { stage: '0.3', commit: hex40() }; break;
+      // A cutover, a rollback or an id.floor of any mode acts on main (the spec's mainEvents): draw
+      // the mode evenly.
+      case 'cutover': subject = project; mode = pick(MODES); payload = { stage: '0.3', commit: hex40(), deadline: `2027-01-0${int(1, 9)}` }; break;
+      case 'rollback': subject = project; mode = pick(MODES); payload = { stage: '0.3', commit: hex40() }; break;
       case 'genesis':
         subject = project;
         source = 'importer';
-        if (chance(0.7)) mode = 'derived';
-        payload = chance(0.5)
-          ? { fact: 'id.floor', value: { prefix: pick(prefixesOf(project)), max: int(0, 300) }, source: location() }
-          : { fact: pick(['task.row', 'decision.row', 'finding.row']), value: { text: pick(TEXTS) }, source: location() };
+        if (chance(0.5)) {
+          mode = pick(MODES);
+          payload = { fact: 'id.floor', value: { prefix: pick(prefixesOf(project)), max: int(0, 300) }, source: location() };
+        } else {
+          if (chance(0.7)) mode = 'derived';
+          payload = { fact: pick(['task.row', 'decision.row', 'finding.row']), value: { text: pick(TEXTS) }, source: location() };
+        }
         break;
       case 'claim.propose':
       case 'claim.confirm':
@@ -523,9 +542,13 @@ export function randomChain(spec: LedgerSpec, seed = RANDOM_SEED, count = RANDOM
     events.push(ev as LedgerEvent);
     seen.add(type.startsWith('finding.') ? 'finding.*' : type);
     seen.add(`${type}:${mode}`);
+    const main = spec.mainEvents.find(m => m.type === type && (m.fact === undefined || m.fact === payload.fact));
+    if (main) seen.add(`${mainKey(main)}:${mode}`);
     if ([...JSON.stringify(ev)].some(ch => ch.codePointAt(0)! > 0xffff)) seen.add('above the BMP');
   }
-  const missing = [...Object.keys(spec.kinds), 'cutover:shadow', 'rollback:shadow', 'id.lease:shadow', 'id.return:shadow', 'id.void:ledger', 'above the BMP'].filter(k => !seen.has(k));
+  // every main event of the spec in each of the three modes
+  const modes = spec.mainEvents.flatMap(m => MODES.map(md => `${mainKey(m)}:${md}`));
+  const missing = [...Object.keys(spec.kinds), ...modes, 'id.lease:shadow', 'id.return:shadow', 'id.void:ledger', 'above the BMP'].filter(k => !seen.has(k));
   if (missing.length > 0) throw new Error(`the random chain lacks ${missing.join(', ')}`);
   return events;
 }

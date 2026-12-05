@@ -152,7 +152,7 @@ class StoreTests(LedgerCase):
         finally:
             conn.close()
 
-    def test_import_of_the_fixture_chain_matches_each_step(self):  # rows 37, 44, 89
+    def test_rebuild_of_the_fixture_chain_matches_each_step(self):  # rows 37, 44, 89
         steps = load("projection.json")["steps"]
         for i, e in enumerate(load("events.json")):
             self.store(e, chain=True)
@@ -236,7 +236,7 @@ class StoreTests(LedgerCase):
         self.assertEqual([r.get("status") for r in results], [201, 409, None])
         self.assertTrue(results[2]["skipped"])
 
-    def test_chain_import_refusals(self):  # row 44
+    def test_chain_rebuild_refusals(self):  # row 44
         e = ev("task.resume", TASK, {"basis": "x"})
         good = {**e, "seq": 1, "prev": SPEC.zero_hash}
         good["hash"] = L.event_hash(good)
@@ -284,7 +284,7 @@ class StoreTests(LedgerCase):
 
 
 class Robustness(LedgerCase):
-    def test_random_chain_imports_step_by_step_and_restarts(self):  # row 37 (M6): the fixed-seed sequence
+    def test_random_chain_rebuilds_step_by_step_and_restarts(self):  # row 37 (M6): the fixed-seed sequence
         random = load("random.json")
         for i, e in enumerate(random["events"]):
             self.store(e, chain=True)
@@ -382,8 +382,59 @@ class Robustness(LedgerCase):
             L.Ledger(":memory:", SPEC, init=True)
 
     def test_three_states_of_criteria(self):  # row 37 (L8)
+        # D3 is rejected and then confirmed by a later record: it leaves the rejected state (V5)
         t = L.replay(SPEC, load("events.json"))["groups"]["main"]["tasks"][TASK]
-        self.assertEqual((t["checked"], t["pending"], t["rejected"]), (["D1"], [], ["D2"]))
+        self.assertEqual((t["checked"], t["pending"], t["rejected"]), (["D1", "D3"], [], ["D2"]))
+
+    def test_a_file_without_the_events_table_needs_init(self):  # row 31 (V4)
+        for name, prep in (("empty file", lambda p: p.write_bytes(b"")),
+                           ("database without the table", lambda p: sqlite3.connect(p).execute("CREATE TABLE other (x)").connection.commit())):
+            with self.subTest(name):
+                path = Path(self.tmp.name) / f"{name.replace(' ', '-')}.sqlite3"
+                prep(path)
+                with self.assertRaisesRegex(L.LedgerError, "no events table; pass --ledger-init"):
+                    L.Ledger(path, SPEC)
+                L.Ledger(path, SPEC, init=True).close()
+                L.Ledger(path, SPEC).close()  # created once, it opens without the flag
+
+    def test_a_full_store_answers_507_and_stays_usable(self):  # row 38 (V2), through the real store
+        pages = self.ledger._call(lambda conn: conn.execute("PRAGMA page_count").fetchone()[0])
+        self.ledger._call(lambda conn: conn.execute(f"PRAGMA max_page_count={pages + 2}").fetchone())
+        tmp = Path(self.tmp.name)
+        (tmp / "site").mkdir()
+        (tmp / "site" / "index.html").write_text("<!doctype html><title>a</title>")
+        logs = []
+        page_srv, upload = make_servers(Site(tmp / "site"), Store(tmp / "volume"), TOKEN, COMMIT, port=0, upload_port=0,
+                                        log=logs.append, ledger=self.ledger, ledger_token=LEDGER_TOKEN)
+        for srv in (page_srv, upload):
+            threading.Thread(target=srv.serve_forever, daemon=True).start()
+        try:
+            answers = []
+            for i in range(40):
+                body = json.dumps({"events": [ev("task.resume", TASK, {"basis": "台" * 1500}, expect=self.ledger.head()["seq"])]}).encode()
+                c = http.client.HTTPConnection("127.0.0.1", upload.server_port, timeout=60)
+                try:
+                    c.request("POST", "/api/ledger/events", body, {"Content-Length": str(len(body)), "Authorization": f"Bearer {LEDGER_TOKEN}"})
+                    r = c.getresponse()
+                    answers.append((r.status, json.loads(r.read())))
+                finally:
+                    c.close()
+                if r.status != 200:
+                    break
+            status, answer = answers[-1]
+            self.assertEqual(status, 507, answers)
+            self.assertIn("disk is full", answer["error"])
+            self.assertIsNone(self.ledger._broken)
+            head = self.ledger.head()["seq"]
+            self.assertEqual(head, len(answers) - 1)
+            self.assertEqual(json.loads(self.ledger.projection_text())["seq"], head)
+            self.ledger._call(lambda conn: conn.execute("PRAGMA max_page_count=1073741823").fetchone())
+            self.store(ev("task.resume", TASK, {"basis": "small"}, expect=head))
+            self.assertTrue(any("store error" in line for line in logs))
+        finally:
+            for srv in (page_srv, upload):
+                srv.shutdown()
+                srv.server_close()
 
 
 class Numbers(LedgerCase):
@@ -438,6 +489,19 @@ class Numbers(LedgerCase):
         shadow = self.ledger.state()["projection"]["groups"]["shadow"]["leases"]
         self.assertEqual(sorted(shadow), ["KD"])  # koine's trial leases are dropped, krepi's stay
         self.assertEqual(self.ledger.quote("DD", "shadow")["from"], 215)
+
+    def test_returned_numbers_cannot_be_returned_again_nor_across_a_gap(self):  # rows 24, 68 (V5)
+        self.lease("OD-D", 1, 10)
+        self.put(ev("id.return", "OD-D", {"from": 1, "to": 4}))
+        again = ev("id.return", "OD-D", {"from": 1, "to": 4}, expect=self.subject_seq("OD-D"))
+        self.assertIn("only leased numbers", self.refused(again, 409))
+        self.lease("OD-D", 11, 15)
+        self.lease("OD-D", 31, 35)  # 16–30 are free: a gap
+        self.put(ev("id.return", "OD-D", {"from": 13, "to": 14}))  # within one lease
+        across = ev("id.return", "OD-D", {"from": 15, "to": 31}, expect=self.subject_seq("OD-D"))
+        self.assertIn("only leased numbers", self.refused(across, 409))
+        adjacent = ev("id.return", "OD-D", {"from": 9, "to": 12}, expect=self.subject_seq("OD-D"))
+        self.store(adjacent)  # two adjacent leases, no gap: allowed
 
     def test_only_leased_numbers_are_returned(self):  # rows 24, 68 (M4)
         self.lease("OD-D", 1, 10)
@@ -578,7 +642,7 @@ class Endpoints(unittest.TestCase):
         stray["hash"] = L.event_hash(stray)
         self.assertEqual(self.s.post("/api/ledger/events", {"events": [stray], "rebuild": True})[0], 409)
         self.assertEqual(self.s.post("/api/ledger/events", {"events": [stray], "rebuild": "yes"})[0], 400)
-        self.assertEqual(self.s.post("/api/ledger/events", {"events": [stray], "import": True})[0], 400)
+        self.assertEqual(self.s.post("/api/ledger/events", {"events": [stray], "import": True})[0], 400)  # the old key
         c = http.client.HTTPConnection("127.0.0.1", self.s.upload.server_port, timeout=60)
         try:  # the length alone is refused, before the body is read
             c.putrequest("POST", "/api/ledger/events")
@@ -677,6 +741,30 @@ class Endpoints(unittest.TestCase):
                 self.assertEqual(got, status)
                 self.assertNotIn("secret", json.dumps(answer))
         self.assertFalse(any("secret" in line for line in self.s.logs))
+
+    def test_a_broken_ledger_answers_503_on_every_path(self):  # rows 38–41 (V1), through HTTP
+        real = L.apply_event
+
+        def failing(spec, p, e):
+            raise TypeError("simulated")
+
+        L.apply_event = failing
+        try:
+            status, body = self.s.post("/api/ledger/events", {"events": [ev("task.resume", TASK, {"basis": "x"})]})
+        finally:
+            L.apply_event = real
+        self.assertEqual(status, 503)
+        later = ev("task.resume", TASK, {"basis": "y"}, expect=1)
+        for name, (got, answer) in (
+            ("write", self.s.post("/api/ledger/events", {"events": [later]})),
+            ("rebuild", self.s.post("/api/ledger/events", {"events": [later], "rebuild": True})),
+            ("lease", self.s.post("/api/ledger/lease", {"prefix": "DD", "mode": "ledger"})),
+            ("state", self.s.call(self.s.pages, "GET", "/api/ledger/state", headers={"X-authentik-username": "o"})),
+        ):
+            with self.subTest(name):
+                self.assertEqual(got, 503, answer)
+                self.assertIn("broken", answer["error"])
+        self.assertEqual(self.s.get("/api/ledger/wait?after=0&timeout=0")[0], 200)  # reading the file still works
 
     def test_state(self):  # row 41
         self.s.post("/api/ledger/events", {"events": [ev("batch.open", TASK, {"batch": 1, "criteria": ["D1"]})]})
