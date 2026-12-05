@@ -1,0 +1,7 @@
+id	operation	input	expected	work	storage	note
+B01	`roots`	`(x^2 - 2)^2 * (x - 1)`	`root(-2 + x^2, (-4, 0)); multiplicity: 2; 1; multiplicity: 1; root(-2 + x^2, (5/4, 3/2)); multiplicity: 2`（数学等价区间）	实测	实测	混合重根、精确有理根与无理根；工作量/存储恰足通过、少 1 得 `ResourceLimit`；$1..=K$ 取消得 `Cancelled`；失败与取消后输入与 `Context::retained()` 不变
+B02	`count-roots`	`(x - 1)^2 * (x + 1)`，`lower = -1`，`upper = 1`	`distinct: 2; with multiplicity: 3`	实测	实测	闭区间含端点重根计数；工作量/存储恰足通过、少 1 得 `ResourceLimit`；$1..=K$ 取消与回滚不变
+B03	`refine`	`x^2 - 2`，`width = 1/1000`	两无理根区间宽度均 `<= 1/1000`	实测	实测	二分细化代表例；工作量/存储恰足通过、少 1 得 `ResourceLimit`；$1..=K$ 取消与回滚不变
+B04	`count-roots`（`legendre-128`）	`tests/fixtures/root-count-work.tsv` 第 1 行（$P_{128}$ 在 $[-1, 1]$）	足够限额得 `distinct: 128; with multiplicity: 128`，收紧 `max_work`/`max_nodes`/`max_integer_bits` 得 `ResourceLimit`，不 panic	实测	实测	D5 显式要求：`P_128` Sturm 序列构造在系数膨胀前预检；$1..=K$ 取消与回滚不变
+B05	`count-roots`（`chebyshev-u-128`）	`tests/fixtures/root-count-work.tsv` 第 2 行（$U_{128}$ 在 $[0, 0]$）	足够限额得 `distinct: 0; with multiplicity: 0`，收紧 `max_work`/`max_nodes`/`max_integer_bits` 得 `ResourceLimit`，不 panic	实测	实测	D5 显式要求：`U_128` Sturm 序列构造在系数膨胀前预检；$1..=K$ 取消与回滚不变
+B06	Sturm 系数膨胀预检（`ResourceLimit`）	收紧 `max_integer_bits = 64` 下的 Sturm 序列构造（高次或大整数系数多项式，如放大系数的二次以上无平方多项式）	`ResourceLimit(IntegerBits)`，在系数增长前拒绝、不 panic，输入与 `Context::retained()` 不变	实测	实测	D5 显式要求：验证 Sturm 伪余式与缩放步骤在增长前执行位数预检

@@ -1,0 +1,3 @@
+id	status	decision	change	place	test	criterion
+CD-43	已纳入（OD-C18 A2）	随 `F06/T00` 批 1（级 2 PR）将 `kalyx@455d5e4:docs/components/command/contract.md:930–931` 的 “whose completeness is unsolved, such as an incomplete list of roots” 改为 “whose completeness is partial or unsolved, such as an incomplete list of roots”，并与 `krepi` 会话告知同步	仅修订措辞与架构一致，不改变 Table 1 语义	`kalyx@455d5e4:docs/components/command/contract.md:930–931`	T18	D3、D4
+CD-15	保持 OPEN（OD-C18：续加 E47–E49）	按负责人 2026-11-12“严格到底，全部登记”，本行新增的隐含约定入口（`roots` 升序与精确点/开区间归一化、`count-roots` 闭端点与可选无界、`refine` 宽度闭界）记为 E47–E49 并入 `f01-t02-cd15.tsv`，新契约规则处交叉引用	新加 E47–E49，不改代码回显方式（保持与 `cli_cases.tsv` 兼容）	`progress/data/kalyx-0.2/f01-t02-cd15.tsv`、实根契约	-	D1、D2、D4

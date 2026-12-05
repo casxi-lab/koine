@@ -1,0 +1,13 @@
+file	line	id	command	args	kind	expected	disposition	category	note
+`vectors/cli_cases.tsv`	188	equations/count-roots-in-closed-interval	count-roots	`(x-1)^2*(x+1)\t-1\t1`	ok	`distinct: 2\nwith multiplicity: 3`	replay	-	闭区间 `[-1, 1]`，解析期望并与 `Answer::RootCount` 结构比较
+`vectors/cli_cases.tsv`	189	equations/count-roots-missing-bound-is-a-usage-error	count-roots	`x\t0`	usage	-	usage	c7	退出码 2 用法错误，`slices.rs` 记 `Disposition::Usage`
+`vectors/cli_cases.tsv`	190	equations/count-roots-rejects-reversed-bounds	count-roots	`x\t1\t-1`	InvalidInterval	-	replay	-	倒序区间报 `FaultKind::InvalidInterval`（`OD-C18` A1 前移至 `F06/T00`）
+`vectors/cli_cases.tsv`	191	equations/count-roots-unbounded-succeeds	count-roots	`x^2-2\t-inf\tinf`	ok	`distinct: 2\nwith multiplicity: 2`	replay	-	ADR-0038 Q11(5)：`-inf`/`inf` 映射为省略 `lower`/`upper` 可选角色，结构比较 `Answer::RootCount`
+`vectors/cli_cases.tsv`	216	equations/refine-rejects-zero-width	refine	`x^2-2\t0`	InvalidInterval	-	replay	-	非正细化宽度报 `FaultKind::InvalidInterval`（`OD-C18` A1 前移至 `F06/T00`）
+`vectors/cli_cases.tsv`	217	equations/refine-roots-succeeds	refine	`x^2-2\t1/1000`	ok	`root(x^2 - 2, (-1449/1024, -181/128)); multiplicity: 1\nroot(x^2 - 2, (181/128, 1449/1024)); multiplicity: 1`	replay	-	解析期望并核对互异根、重数、定义多项式与区间宽度 `<= 1/1000`
+`vectors/cli_cases.tsv`	222	equations/roots-lists-simple-rational-root	roots	`(t^2-2)^2*(t-1)\t--var\tt`	ok	`root(t^2 - 2, (-4, 0)); multiplicity: 2\n1; multiplicity: 1\nroot(t^2 - 2, (5/4, 3/2)); multiplicity: 2`	replay	-	带 `--var t`；解析期望并按重数与精确比较核对
+`vectors/cli_cases.tsv`	223	equations/roots-names-irrational-roots-by-polynomial	roots	`(t^2-2)^2*(t-1)\t--var\tt`	ok	`root(t^2 - 2, (-4, 0)); multiplicity: 2\n1; multiplicity: 1\nroot(t^2 - 2, (5/4, 3/2)); multiplicity: 2`	replay	-	带 `--var t`；同 222，结构/数学相等
+`vectors/cli_cases.tsv`	224	equations/roots-of-polynomial-without-real-roots	roots	`x^2+1`	ok	`[]`	replay	-	无实根返回空 `RealRoots`
+`vectors/cli_cases.tsv`	225	equations/roots-prints-three-roots	roots	`(t^2-2)^2*(t-1)\t--var\tt`	ok	`root(t^2 - 2, (-4, 0)); multiplicity: 2\n1; multiplicity: 1\nroot(t^2 - 2, (5/4, 3/2)); multiplicity: 2`	replay	-	带 `--var t`；同 222，结构/数学相等
+`vectors/cli_cases.tsv`	226	equations/roots-rejects-polynomial-division	roots	`x/x`	NotPolynomial	-	replay	-	有理分式 `x/x` 报 `FaultKind::NotPolynomial`
+`vectors/cli_cases.tsv`	227	equations/roots-rejects-zero-polynomial	roots	`0`	OutsideDomain	-	replay	-	零多项式报 `FaultKind::OutsideDomain`（`InfiniteRoots` 去向）
