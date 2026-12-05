@@ -1,7 +1,7 @@
 ---
 kind: adr
 date: 2026-12-05
-status: proposed
+status: accepted
 projects: [koine, krepi, kalyx, kosmo, kyto]
 relations:
   - {type: partially-supersedes, adr: ADR-0073, part: "决策 6、7（分级与低级不登记）：内容由本 ADR 决策 10、12、20 承接，复核条件第 1 条的结论"}
@@ -15,15 +15,15 @@ relations:
   - {type: extends, adr: ADR-0078, part: "值类型表加“严重度”，表类型加 T61"}
   - {type: consistent-with, adr: ADR-0081, part: "absorbs、rejects、defers、resolves 的键与决策 27 的补记录"}
 delivers: ["koine/0.3/G00/T03#D2", "koine/0.3/G00/T03#D3", "koine/0.3/G00/T03#D4", "koine/0.3/G00/T03#D5"]
-concludes: [OD-D248, OD-D250]
+concludes: [OD-D248, OD-D250, OD-D255]
 basis: [docs/proposals/koine-findings-ledger.md, progress/history/koine/2026-12-04-g00-t03-start.md, progress/history/koine/2026-12-05-g00-t03-batch1.md]
 ---
 
 # ADR-0082：发现在台账中（S04）：事件与守卫、分级与集中处置、导入与读法
 
 - 日期：2026-12-05（America/Los_Angeles）；负责人的决定作于 2026-12-05。
-- 编号：0082。写作时 koine@`3942d0bf`（koine#913 的合并提交）上最大的编号是 0081；koine 没有开着的 PR，origin 的分支与其他 koine worktree 中没有占用 0082 的草稿（2026-12-05T10:40Z 查）。检查脚本要求编号连续，开 PR 与合并前再查一次，先合并者取号。
-- 状态：提议（待负责人批准；批准后改为已采纳再合并）。
+- 编号：0082。写作时 koine@`3942d0bf`（koine#913 的合并提交）上最大的编号是 0081；koine 没有开着的 PR，origin 的分支与其他 koine worktree 中没有占用 0082 的草稿（2026-12-05T10:40Z 查）。检查脚本要求编号连续，开 PR 与合并前再查一次，先合并者取号；批准后再查（2026-12-05T11:57Z）：开着的 koine PR 只有 koine#916，origin 的分支与其他 koine worktree 中没有别的 0082。
+- 状态：已采纳（负责人 2026-12-05 以 OD-D255 批准，依据 6；经负责人批准后合并）。
   - 标“负责人已定”的各条直接来自依据中的回答，写明题号。
   - 标“规则推出”的各条由回答、任务行或现行规则推出，所依的写在标签里。
   - 标“<项目>的答复”的是征询中该项目所提、经采纳的写法。
@@ -34,6 +34,8 @@ basis: [docs/proposals/koine-findings-ledger.md, progress/history/koine/2026-12-
   2. 四个项目的征询答复 `art:b1/consult/replies/`（kalyx、kosmo、krepi、kyto 各一份），逐点的处置在附表 [`g00-t03-b2-consult.tsv`](../../progress/data/koine-0.3/g00-t03-b2-consult.tsv)；第 1–5、8 题四个项目都选推荐项（kyto 由其负责人以 `kyto-150` 作答）。
   3. OD-D248（`art:owner-answers-od-d248.json`，SHA-256 `6720e6a8…`，09:17:59Z 之前）：第 7 题“解除时在台账新登记一条 (Recommended)”；第 6 题“原号导入，台账与站点都标 (Recommended)”。
   4. OD-D250（`art:owner-answers-od-d250.json`，`7ec39cf9…`，10:19:12Z 之前；协调会话照问时原文补全了题面与选项说明，初版另存 `owner-answers-od-d250.v1.json`）：第 1 题“一并照推荐 (Recommended)”，问的是“第 1–5、8 题……这六题一并照推荐定吗？”，即第 1–5、8 题照推荐，含征询补的写法（`art:b1/questions.md` 第二批），所选项的说明写明第 8 题的推荐项要给 `koine/0.3/A05/T02` 做一次计划变更、与第 6 题那一句并进同一份，细节在 ADR 送审时再看；第 2 题“OD 号与回答文件编号都认 (Recommended)”；第 3 题“加一种‘补记’事件 (Recommended)”；第 4 题“合并之后由项目会话补写 (Recommended)”。
+  5. 再告知四个项目的答复 `art:b2/redistribute/replies/`（kalyx、kosmo、krepi、kyto 各一份），9 条与读法表 TS-08 一格都无异议；krepi 请在导入的候选表生成之前告知 DD-178–DD-181 的补写与 13 条补记录的时点，kyto 的 MD-20、MD-38 补记录至迟在 `koine/0.3/C01/T02` 的候选确认之前合并。
+  6. OD-D255（`art:owner-answers-od-d255.json`，`4aaa7a5e…`，11:55:38Z 之前）：批准本 ADR 与给 `koine/0.3/A05/T02` 的计划变更，选“批准 (Recommended)”（另两项为“要改某些决策后再批准”“暂缓”）；题面 `art:b2/adr-approval-question.md`（`449e8cdd…`，问时压缩为同义的一题），koine#916 的 head koine@`fac5e3ce`。
 - 关系：部分取代 [ADR-0073](0073-koine-record-size.md)（替代范围为决策 6、7），ADR-0073 的状态改为部分取代；修订 [ADR-0042](0042-document-metadata.md) 决策 16、[ADR-0056](0056-koine-context-and-assignees.md) 决策 7–12 的承接任务列与 [ADR-0066](0066-koine-page-split-review.md) 决策 3；四份 ADR 的正文不改，页首“后续变更”的注记随本 PR 加入。落实 [ADR-0080](0080-koine-ledger-rules.md) 决策 4、6、24、35 交本任务的事项、[ADR-0076](0076-koine-ledger-task-board.md) 决策 11、32 与 [ADR-0074](0074-koine-data-layer.md) 决策 10（S04）；扩展 ADR-0054 决策 2 的例外（ADR-0076 决策 14 的延伸）与 [ADR-0078](0078-koine-table-spec.md) 的值类型与表类型；与 [ADR-0081](0081-koine-record-fields.md) 的证据键一致。
 - 基线：koine@`3942d0bf`。
 - 公开性：本 ADR 与所改的页都在私有的 koine 仓库中；kyto、krepi 的公开仓库不写进本 ADR 的内容。
