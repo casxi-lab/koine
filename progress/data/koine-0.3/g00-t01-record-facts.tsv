@@ -23,7 +23,7 @@ no	part	subject	fact	kinds	key_now	location	readers	route	tasks	basis
 22	inference	第 10 项 (c)	判据行文字中的计数进度（低置信，如“由 9/93 增至 21/93”）	batch;close;stop;decision	criteria_progress	koine@dc716bbc:progress/data/koine-0.3/instantiation-inferences.tsv:11	koine@dc716bbc:atlas/extractor/sources/records.ts:509;koine@dc716bbc:atlas/extractor/join.ts:160	已有键	koine/0.3/A02/T01	以 criteria_progress 为准；多任务记录中其他任务的计数随 (b)
 23	inference	第 10 项 (d)	判据行中的“任务 COMPLETE”读作关闭	close	closes	koine@dc716bbc:progress/data/koine-0.3/instantiation-inferences.tsv:11	koine@dc716bbc:atlas/extractor/sources/records.ts:413	已有键	koine/0.3/A02/T01	以 closes 为准
 24	inference	第 11 项 (a)	开工记录“分母清单”一节的总数与分项（“共 N 项”）	start	denominators	koine@dc716bbc:progress/data/koine-0.3/instantiation-inferences.tsv:12	koine@dc716bbc:atlas/extractor/sources/records.ts:1830;koine@dc716bbc:atlas/extractor/join.ts:160	已有键	koine/0.3/A02/T01	以 denominators 为准
-25	inference	第 11 项 (b)	计划变更之后的分母：只写在该次计划变更记录（迁移对照）的正文	plan-change	-	koine@dc716bbc:progress/data/koine-0.3/instantiation-inferences.tsv:12	-	改为键	koine/0.3/A02/T01	任务行“分母的变更”；宣称 progress 的分母照它（本表第 41 行）
+25	inference	第 11 项 (b)	计划变更之后的分母：只写在该次计划变更记录（迁移对照）的正文	plan-change	-	koine@dc716bbc:progress/data/koine-0.3/instantiation-inferences.tsv:12	-	改为键	koine/0.3/A02/T01	任务行“分母的变更”；宣称 progress 的分母照它（本表 no 42）
 26	inference	第 12 项 (a)	记录写的预算用量：“预算…用 N”“已用完”等，取最后一句	batch;close;stop;decision;directive	-	koine@dc716bbc:progress/data/koine-0.3/instantiation-inferences.tsv:13	koine@dc716bbc:atlas/extractor/sources/records.ts:1891	改为键	koine/0.3/G00/T02;koine/0.3/A02/T01	任务行“预算用量与单位”；0.1 的 DD-18：单位取规格的预算单位枚举
 27	inference	第 12 项 (b)	计数口径：按预算格的措辞判 components、build 或 with-build	-	-	koine@dc716bbc:progress/data/koine-0.3/instantiation-inferences.tsv:13	koine@dc716bbc:atlas/extractor/join.ts:227	规则推出	koine/0.3/G00/T02;koine/0.3/A02/T01	由计划页预算格首子句的单位推出（koine/0.3/G00/T02 已写定，g00-t02-plan-facts.tsv 的 U22）；记录一侧的单位随 (a)
 28	inference	第 12 项 (c)	计入预算的 PR：各批的 PR 按口径筛出、已合并的	batch;close;stop;decision	prs	koine@dc716bbc:progress/data/koine-0.3/instantiation-inferences.tsv:13	koine@dc716bbc:atlas/extractor/join.ts:227	改为键	koine/0.3/G00/T02;koine/0.3/A02/T01	任务行“计入预算的 PR”；prs 另含不计入的 PR（如只记录负责人决定的 PR）
@@ -33,17 +33,18 @@ no	part	subject	fact	kinds	key_now	location	readers	route	tasks	basis
 32	inference	第 24 项 (b)	koine PR 属于哪个任务：分支名、标题与所加记录的任务	-	-	koine@dc716bbc:progress/data/koine-0.3/instantiation-inferences.tsv:25	koine@dc716bbc:atlas/extractor/timeline.ts:522	规则推出	koine/0.3/A02/T01	加入记录的 PR 属于该记录的 task（哪个 PR 加入了记录由 git 得到）；分支名与标题的推断删去
 33	claim	start	开工记录的种类 kind: start	start	kind	koine@dc716bbc:docs/governance/metadata.md:469	-	已有键	koine/0.3/A05/T01	ADR-0080 决策 2、3
 34	claim	start	所开工的任务 task	start	task	koine@dc716bbc:docs/governance/metadata.md:469	-	已有键	koine/0.3/A05/T01	ADR-0080 决策 2、3
-35	claim	checked	勾选的判据 criteria_checked	batch;close;stop;decision	criteria_checked	koine@dc716bbc:docs/governance/metadata.md:470	-	已有键	koine/0.3/A05/T01	多任务记录逐任务的勾选见第 21 行
+35	claim	checked	勾选的判据 criteria_checked	batch;close;stop;decision	criteria_checked	koine@dc716bbc:docs/governance/metadata.md:470	-	已有键	koine/0.3/A05/T01	多任务记录逐任务的勾选见本表 no 21
 36	claim	checked	与待证的宣称一致的 task 与 batch	batch;close;stop;decision	task;batch	koine@dc716bbc:docs/governance/metadata.md:470	-	已有键	koine/0.3/A05/T01	ADR-0080 决策 3
 37	claim	unchecked	本批未勾选的次数 criteria_unchecked	batch;close;stop;decision	criteria_unchecked	koine@dc716bbc:docs/governance/metadata.md:471	-	已有键	koine/0.3/A05/T01	ADR-0080 决策 3
 38	claim	unchecked	与待证的宣称一致的 task 与 batch	batch;close;stop;decision	task;batch	koine@dc716bbc:docs/governance/metadata.md:471	-	已有键	koine/0.3/A05/T01	ADR-0080 决策 3
 39	claim	progress	计数进度 criteria_progress	batch;close;stop;decision	criteria_progress	koine@dc716bbc:docs/governance/metadata.md:472	-	已有键	koine/0.3/A05/T01	ADR-0080 决策 3
-40	claim	progress	分母：开工记录的 denominators	start	denominators	koine@dc716bbc:docs/governance/metadata.md:472	-	已有键	koine/0.3/A05/T01	ADR-0080 决策 3
-41	claim	progress	分母：计划变更之后照该次计划变更记录	plan-change	-	koine@dc716bbc:docs/governance/metadata.md:472	-	改为键	koine/0.3/A05/T01	同第 25 行（任务行“分母的变更”）
-42	claim	close	关闭 closes: true	close	closes	koine@dc716bbc:docs/governance/metadata.md:473	-	已有键	koine/0.3/A05/T01	ADR-0080 决策 3
-43	claim	close	验证结果	close	-	koine@dc716bbc:docs/governance/metadata.md:473	-	改为键	koine/0.3/A05/T01	任务行“关闭记录的验证结果”；切换之前的由导入器照状态页读出（ADR-0080 决策 4）
-44	claim	finding	处置的发现与决定项 resolves	全部	resolves	koine@dc716bbc:docs/governance/metadata.md:474	-	已有键	koine/0.3/A05/T01	ADR-0080 决策 3
-45	claim	finding	开工时纳入（ABSORBED）absorbs，带理由	start	-	koine@dc716bbc:docs/governance/metadata.md:474	-	改为键	koine/0.3/A05/T01	任务行“开工记录的纳入与拒绝（absorbs、rejects，带理由）”
-46	claim	finding	开工时拒绝 rejects，带理由	start	-	koine@dc716bbc:docs/governance/metadata.md:474	-	改为键	koine/0.3/A05/T01	同上
-47	claim	finding	延后（DEFERRED）defers，带触发条件	start	-	koine@dc716bbc:docs/governance/metadata.md:474	-	改为键	koine/0.3/A05/T01	任务行“与延后（defers，带触发条件）”；适用种类由 D2 定
-48	claim	merged	记录的路径与合并提交	全部	-	koine@dc716bbc:docs/governance/metadata.md:475	-	规则推出	koine/0.3/A05/T01	对账器读 main 的第一父历史，不设键
+40	claim	progress	与待证的宣称一致的 task 与 batch	batch;close;stop;decision	task;batch	koine@dc716bbc:docs/governance/metadata.md:472	-	已有键	koine/0.3/A05/T01	ADR-0080 决策 3
+41	claim	progress	分母：开工记录的 denominators	start	denominators	koine@dc716bbc:docs/governance/metadata.md:472	-	已有键	koine/0.3/A05/T01	ADR-0080 决策 3
+42	claim	progress	分母：计划变更之后照该次计划变更记录	plan-change	-	koine@dc716bbc:docs/governance/metadata.md:472	-	改为键	koine/0.3/A05/T01	同本表 no 25（任务行“分母的变更”）
+43	claim	close	关闭 closes: true	close	closes	koine@dc716bbc:docs/governance/metadata.md:473	-	已有键	koine/0.3/A05/T01	ADR-0080 决策 3
+44	claim	close	验证结果	close	-	koine@dc716bbc:docs/governance/metadata.md:473	-	改为键	koine/0.3/A05/T01	任务行“关闭记录的验证结果”；切换之前的由导入器照状态页读出（ADR-0080 决策 4）
+45	claim	finding	处置的发现与决定项 resolves	全部	resolves	koine@dc716bbc:docs/governance/metadata.md:474	-	已有键	koine/0.3/A05/T01	ADR-0080 决策 3
+46	claim	finding	开工时纳入（ABSORBED）absorbs，带理由	start	-	koine@dc716bbc:docs/governance/metadata.md:474	-	改为键	koine/0.3/A05/T01	任务行“开工记录的纳入与拒绝（absorbs、rejects，带理由）”
+47	claim	finding	开工时拒绝 rejects，带理由	start	-	koine@dc716bbc:docs/governance/metadata.md:474	-	改为键	koine/0.3/A05/T01	同上
+48	claim	finding	延后（DEFERRED）defers，带触发条件	start	-	koine@dc716bbc:docs/governance/metadata.md:474	-	改为键	koine/0.3/A05/T01	任务行“与延后（defers，带触发条件）”；适用种类由 D2 定
+49	claim	merged	记录的路径与合并提交	全部	-	koine@dc716bbc:docs/governance/metadata.md:475	-	规则推出	koine/0.3/A05/T01	对账器读 main 的第一父历史，不设键
