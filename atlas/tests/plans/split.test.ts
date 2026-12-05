@@ -107,3 +107,27 @@ describe('a closed stage plan', () => {
     expect(closed.diagnostics.map(d => d.code)).not.toContain('plan-no-task-table');
   });
 });
+
+// The whole path (batch 2 review L1): parsePlans takes the current version from progress/README.md and the order of the
+// versions from the version table; the plan of an earlier stage reads an old task table header, the current one does not.
+describe('closed stages in parsePlans', () => {
+  const plans = (name: string) => readFileSync(new URL(`../fixtures/plans/${name}`, import.meta.url), 'utf8');
+  const stage = (v: string) => ['# krepi ' + v, '', '| ID | 名称 | 退出条件 |', '| --- | --- | --- |', `| krepi/${v}/F00 | 基座 | 全部 COMPLETE |`, '',
+    `## krepi/${v}/F00 基座`, '', '| Task ID | 成果 | 验收依赖 | 必须验证的行为 |', '| --- | --- | --- | --- |', `| krepi/${v}/F00/T00 | 甲 | — | D1：乙 |`, ''].join('\n');
+  it('reads the old header of the stage before the current one only', () => {
+    const readme = plans('progress-README.md');
+    expect(readme).toContain('[krepi 0.1 状态](projects/krepi-0.1.md)');
+    const files = {
+      'plans/krepi.md': plans('krepi.md'),
+      'progress/README.md': readme.replace('[krepi 0.1 状态](projects/krepi-0.1.md)', '[krepi 0.2 状态](projects/krepi-0.2.md)'),
+      'plans/krepi-0.1.md': stage('0.1'),
+      'plans/krepi-0.2.md': stage('0.2'),
+    };
+    const part = parsePlans(files, ctx);
+    const tasks = part.entities.filter(e => e.kind === 'task').map(e => e.id);
+    expect(tasks).toContain('krepi/0.1/F00/T00');
+    expect(tasks).not.toContain('krepi/0.2/F00/T00');
+    const noTable = part.diagnostics.filter(d => d.code === 'plan-no-task-table').map(d => d.src?.path);
+    expect(noTable).toEqual(['plans/krepi-0.2.md']);
+  });
+});

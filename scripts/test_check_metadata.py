@@ -599,6 +599,24 @@ class MetadataChecks(Harness):
         self.assertRejected(f"basis: '{frozen}' is not an existing file")
         self.assertRejected(f"artifacts: '{proposal}' is neither")
 
+    def test_before_the_move_nothing_changes(self):
+        # The batch-3 part of the test that batch 2 of koine/0.3/A01/T00 moved to the extractor (atlas/tests/records/
+        # front-matter.test.ts): the paths of basis and artifacts at their original paths are judged as without the
+        # archive rule, also beside an archive directory with other moved files. Batch 3 moves this part too.
+        self.write("docs/decisions/0002-second.md", adr(ADR_FRONT + "basis: [archive/plans/archive/system.md, plans/missing.md]\n"))
+        self.write(RECORD, record(BATCH + "artifacts: [progress/history/system/2026-10-26-x.md, plans/archive/missing.md]\n"))
+        self.write("progress/history/system/2026-10-26-x.md", "# System 记录\n")
+        self.write("archive/progress/history/cas/2026-10-27-y.md", "# CAS 记录\n")
+        self.write("archive/plans/archive/cas.md", "# CAS 计划归档\n")
+        errors, warnings = self.run_check()
+        with (mock.patch.object(check_metadata, "normalise", lambda path: path),
+              mock.patch.object(check_metadata, "ARCHIVE", "no-archive/")):
+            self.assertEqual(self.run_check(), (errors, warnings))
+        self.assertEqual(len(errors), 2, errors)
+        for fragment in ("docs/decisions/0002-second.md:1: basis: 'plans/missing.md' is not an existing file",
+                         f"{RECORD}:1: artifacts: 'plans/archive/missing.md' is neither"):
+            self.assertTrue(any(error.startswith(fragment) for error in errors), (fragment, errors))
+
 
 # Research, architecture, governance and product pages (ADR-0057). The rules page places them by category and
 # lists the frozen material; it is a governance page itself and, since the backfill of koine/0.1/C00/T01, carries
