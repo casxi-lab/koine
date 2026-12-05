@@ -1,0 +1,49 @@
+reading	location	type	column	value	note
+cell	koine@60e34d26:docs/governance/metadata.md:168	T22	模板	同上	不是链接
+cell	koine@60e34d26:docs/governance/metadata.md:169	T22	模板	同上	不是链接
+cell	koine@60e34d26:docs/governance/metadata.md:170	T22	模板	同上	不是链接
+cell	koine@60e34d26:docs/governance/metadata.md:172	T22	模板	同上	不是链接
+cell	koine@60e34d26:plans/kalyx.md:43	T18	计划与状态	同上	不是链接
+cell	koine@60e34d26:plans/kalyx.md:44	T18	计划与状态	同上	不是链接
+cell	koine@60e34d26:plans/kalyx.md:45	T18	计划与状态	同上	不是链接
+cell	koine@60e34d26:plans/kalyx.md:46	T18	计划与状态	同上	不是链接
+cell	koine@60e34d26:plans/kalyx.md:47	T18	计划与状态	同上	不是链接
+cell	koine@60e34d26:plans/kalyx.md:48	T18	计划与状态	同上	不是链接
+cell	koine@60e34d26:plans/koine.md:85	T18	计划与状态	同上	不是链接
+cell	koine@60e34d26:plans/koine.md:86	T18	计划与状态	同上	不是链接
+cell	koine@60e34d26:plans/kosmo.md:126	T18	计划与状态	同上	不是链接
+cell	koine@60e34d26:plans/kosmo.md:127	T18	计划与状态	同上	不是链接
+cell	koine@60e34d26:plans/kosmo.md:128	T18	计划与状态	同上	不是链接
+cell	koine@60e34d26:plans/kosmo.md:129	T18	计划与状态	同上	不是链接
+cell	koine@60e34d26:plans/kosmo.md:130	T18	计划与状态	同上	不是链接
+cell	koine@60e34d26:plans/kosmo.md:131	T18	计划与状态	同上	不是链接
+cell	koine@60e34d26:plans/kosmo.md:132	T18	计划与状态	同上	不是链接
+cell	koine@60e34d26:plans/kyto.md:86	T18	计划与状态	同上	不是链接
+cell	koine@60e34d26:plans/kyto.md:87	T18	计划与状态	同上	不是链接
+cell	koine@60e34d26:plans/kyto.md:88	T18	计划与状态	同上	不是链接
+cell	koine@60e34d26:plans/kyto.md:89	T18	计划与状态	同上	不是链接
+cell	koine@60e34d26:plans/kyto.md:90	T18	计划与状态	同上	不是链接
+cell	koine@60e34d26:plans/kyto.md:91	T18	计划与状态	目标全集，只登记，不分配版本	不是链接
+cell	koine@60e34d26:progress/projects/koine-0.3.md:149	T13	记入	协调会话自存，koine-03/handoff/（owner-answers-od-d228.json）	不是链接
+cell	koine@60e34d26:progress/projects/koine-0.3.md:150	T13	记入	协调会话自存，koine-03/handoff/（owner-answers-od-d229.json）	不是链接
+cell	koine@60e34d26:docs/governance/metadata.md:64	T27	仓库键	`casxi-build`	键名含 -，不合 snake_case；照 OD-D257 第 4 题门不报（DD-212）
+cell	koine@60e34d26:docs/governance/metadata.md:74	T27	仓库键	`casxi-cas`	键名含 -，不合 snake_case；照 OD-D257 第 4 题门不报（DD-212）
+cell	koine@60e34d26:docs/governance/metadata.md:75	T27	仓库键	`casxi-system`	键名含 -，不合 snake_case；照 OD-D257 第 4 题门不报（DD-212）
+cell	koine@60e34d26:docs/governance/metadata.md:76	T27	仓库键	`casxi-atlas`	键名含 -，不合 snake_case；照 OD-D257 第 4 题门不报（DD-212）
+cell	koine@60e34d26:docs/governance/metadata.md:119	T21	type	`partially-supersedes`	键名含 -，不合 snake_case；照 OD-D257 第 4 题门不报（DD-212）
+cell	koine@60e34d26:docs/governance/metadata.md:127	T21	type	`consistent-with`	键名含 -，不合 snake_case；照 OD-D257 第 4 题门不报（DD-212）
+cell	koine@60e34d26:docs/governance/metadata.md:171	T22	kind	`plan-change`	键名含 -，不合 snake_case；照 OD-D257 第 4 题门不报（DD-212）
+cell	koine@60e34d26:docs/governance/metadata.md:172	T22	kind	`owner-pause`	键名含 -，不合 snake_case；照 OD-D257 第 4 题门不报（DD-212）
+data-file	koine@60e34d26:progress/data/kosmo-0.1/f08-t00-d1-objects.tsv:1	T39	列	README id、kind、interface_id、name、opcode_dir、counted、roundtrip_target、source（列表）；文件第 1 行 id、kind、interface_id、name、opcode_dir、counted、roundtrip_target、source（列表）	表头写了“（列表）”
+data-file	koine@60e34d26:progress/data/kosmo-0.1/f08-t00-d2-bounds.tsv:1	T39	列	README id、criterion、counted、category、item、value_or_rule、check、source（列表）；文件第 1 行 id、criterion、counted、category、item、value_or_rule、check、source（列表）	表头写了“（列表）”
+data-file	koine@60e34d26:progress/data/kosmo-0.1/f08-t00-d3-negotiation.tsv:1	T39	列	README id、criterion、counted、kind、case、expected、check、source（列表）；文件第 1 行 id、criterion、counted、kind、case、expected、check、source（列表）	表头写了“（列表）”
+data-file	koine@60e34d26:progress/data/kosmo-0.1/f08-t00-d4-conformance.tsv:1	T39	列	README id、criterion、counted、kind、object_or_area、requirement、skeleton_side、check、source（列表）；文件第 1 行 id、criterion、counted、kind、object_or_area、requirement、skeleton_side、check、source（列表）	表头写了“（列表）”
+data-file	koine@60e34d26:progress/data/kosmo-0.1/f08-t00-d5-docs.tsv:1	T39	列	README id、criterion、counted、item、location（列表）、change、check、batch（列表）、source（列表）；文件第 1 行 id、criterion、counted、item、location（列表）、change、check、batch（列表）、source（列表）	表头写了“（列表）”
+data-file	koine@60e34d26:progress/data/kosmo-0.1/f08-t00-readings.tsv:1	T39	列	README id、criterion、counted、item、reading、source（列表）；文件第 1 行 id、criterion、counted、item、reading、source（列表）	表头写了“（列表）”
+data-file	koine@60e34d26:progress/data/kosmo-0.1/f08-t03-d1-sessions.tsv:1	T39	列	README id、criterion、counted、kind、case、expected、check、source（列表）；文件第 1 行 id、criterion、counted、kind、case、expected、check、source（列表）	表头写了“（列表）”
+data-file	koine@60e34d26:progress/data/kosmo-0.1/f08-t03-d2-input.tsv:1	T39	列	README id、criterion、counted、kind、case、expected、check、source（列表）；文件第 1 行 id、criterion、counted、kind、case、expected、check、source（列表）	表头写了“（列表）”
+data-file	koine@60e34d26:progress/data/kosmo-0.1/f08-t03-d3-ports.tsv:1	T39	列	README id、criterion、counted、kind、port_or_area、positive、negative_or_behavior、check、source（列表）；文件第 1 行 id、criterion、counted、kind、port_or_area、positive、negative_or_behavior、check、source（列表）	表头写了“（列表）”
+data-file	koine@60e34d26:progress/data/kosmo-0.1/f08-t03-d4-headless.tsv:1	T39	列	README id、criterion、counted、kind、item、rule_or_params、expected、check、source（列表）；文件第 1 行 id、criterion、counted、kind、item、rule_or_params、expected、check、source（列表）	表头写了“（列表）”
+data-file	koine@60e34d26:progress/data/kosmo-0.1/f08-t03-d5-docs.tsv:1	T39	列	README id、criterion、counted、item、location（列表）、change、check、batch（列表）、source（列表）；文件第 1 行 id、criterion、counted、item、location（列表）、change、check、batch（列表）、source（列表）	表头写了“（列表）”
+data-file	koine@60e34d26:progress/data/kosmo-0.1/f08-t03-readings.tsv:1	T39	列	README id、criterion、counted、item、reading、source（列表）；文件第 1 行 id、criterion、counted、item、reading、source（列表）	表头写了“（列表）”
+data-file	koine@60e34d26:progress/data/krepi-0.1/findings-cleanup-plan-change.tsv:1	T39	列	README class、file、place、before、after；文件第 1 行 class、file、place、before、after、basis	文件多出 basis
