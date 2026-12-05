@@ -15,7 +15,7 @@ Python 3.11+ standard library only, for both the server and the pusher.
 
 | Path | What |
 |---|---|
-| `atlas_server/` | the server: `bundle.py` (bundle rules, shared with the pusher), `store.py` (bundles on the volume), `server.py` (both listeners) |
+| `atlas_server/` | the server: `bundle.py` (bundle rules, shared with the pusher), `store.py` (bundles on the volume), `ledger.py` (the ledger, below), `server.py` (both listeners) |
 | `atlas_pusher/` | the pusher; not in the image |
 | `Dockerfile`, `Dockerfile.dockerignore` | the image: `dist/` and `atlas_server/` on `python:3.13-slim` pinned by digest |
 | `smoke-container.py` | the image's smoke test (also `--local` against a process) |
@@ -87,7 +87,8 @@ it is generated, so a lost volume is a re-push.
 
 The repository's `.github/workflows/atlas-image.yml` runs the server and pusher tests, `npm ci`, both
 typechecks, `vitest`, `vite build` (asserting no `dist/data`), the smoke test against a local
-process, then builds the `linux/amd64` image with `ATLAS_COMMIT=$GITHUB_SHA`, smoke-tests it
+process, writes the ledger spec of its commit to `atlas_server/ledger_spec.json`
+(`npm run ledger:spec`; the build fails without it, and the file is not committed), then builds the `linux/amd64` image with `ATLAS_COMMIT=$GITHUB_SHA`, smoke-tests it
 read-only as uid 10001 with all capabilities dropped, and on `main` publishes it by digest as the
 image `atlas` in the GAR repository `atlas` (`…-docker.pkg.dev/<project>/atlas/atlas`). Publication
 needs the repository variables of the GCP bootstrap (`GAR_REPOSITORY` names the GAR repository).
@@ -100,6 +101,49 @@ npx vite build && cd deploy && python3 smoke-container.py --local --site ../dist
 The base image is `python:3.13-slim` at the digest the homelab delivery gate already pins; change it
 deliberately. The image reads the token from `/run/secrets/atlas/upload-token` and writes only
 to `/data` (and nothing to `/tmp`).
+
+## Ledger
+
+With `--ledger-db <file> --ledger-token-file <file>` the server also keeps the ledger
+(`atlas_server/ledger.py`; the form, chain and projection are in [../README.md](../README.md#ledger)).
+Without `--ledger-db` there is no ledger and its paths are `404`. `--ledger-spec` names the ledger
+spec (default `atlas_server/ledger_spec.json`, which the image carries). The ledger token must have
+at least 32 characters and differ from the upload token, else the server does not start; neither
+token opens the other's paths.
+
+```sh
+python3 -m atlas_server serve --site ../dist --data /data --token-file /run/secrets/atlas/upload-token \
+  --ledger-db /data/ledger.sqlite3 --ledger-token-file /run/secrets/atlas/ledger-token
+```
+
+**Storage.** One sqlite3 file in WAL mode with `synchronous=FULL`, table `events` (`seq` primary key,
+`id` unique, `prev`, `hash`, `expect`, `mode`, `type`, `subject` and `body`, the event's JCS text);
+every write goes through one writer thread. At start the whole chain is re-hashed (seq without gaps,
+each `prev` the hash before, each `hash` recomputed) and a mismatch stops the server; the projection
+is then the replay of the stored events.
+
+**Endpoints.** On the upload port, with `Authorization: Bearer <ledger token>` (constant-time
+comparison; else `401`; other methods `405`):
+
+| Request | Answer |
+|---|---|
+| `POST /api/ledger/events` `{"events": [...]}` (1 to 100 events) | the events stored in order, each with `seq` and `hash` (`201` each, `200` for a duplicate); stops at the first refusal; `200`, or the first refusal's status, with `results` and the head (`seq`, `hash`) |
+| same with `"import": true` | each event carries `seq`, `prev` and `hash`, which must continue the chain (rebuilding from the export) |
+| `POST /api/ledger/lease` `{"prefix": "DD", "mode": "ledger"}` | `from` (the first number a lease may take: above the floor, past leased and void numbers, returned numbers first), `until` (the end of that free run, `null` when open) and `expect` (the prefix's last seq in the mode's group); writes nothing — the agent signs an `id.lease` and posts it with that `expect` |
+| `GET /api/ledger/wait?after=<seq>&timeout=<s>` | the events after `after` (up to 500), at once when there are some, else when one is stored or after `timeout` seconds (0 to 60, default 25) |
+
+On the pages port, behind the login like every page: `GET /api/ledger/state`, the head and the
+projection.
+
+| Refusal | Status |
+|---|---|
+| the body is not a JSON object with integer numbers; an event's form (envelope, kind, subject, payload, a key the server fills) | `400` |
+| a body without `Content-Length` | `411` |
+| more than 100 events, a body over 100 × 16 KiB + 64 KiB, an event over 16 KiB as JCS, a note over 300 characters | `413` |
+| an `id` already stored with other content; a stale `expect`; `corrects` naming no event; a lease that is not above the floor or overlaps leased or void numbers; an import that does not continue the chain | `409` |
+
+The server checks form, the chain, `expect` and idempotency only: it never verifies signatures and
+judges no rule (an event against a guard but right in form is stored).
 
 ## Pusher
 

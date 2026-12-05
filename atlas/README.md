@@ -45,6 +45,8 @@ npm run replay -- --active krepi --work <dir>  # the must-read of krepi's active
 npm run -s parse -- --out <file>     # the parse layer's facts of this working tree (see Parse layer)
 npm run candidates -- four-kinds      # backfill values, from public/data/
 npm run contracts:golden              # rewrite the contract reader's golden samples (see below)
+npm run ledger:spec -- --out <file>   # the ledger spec the server reads (see Ledger)
+npm run ledger:fixtures               # rewrite the ledger's cross-language samples (see Ledger)
 npm run dev       # local site
 npm test          # parser tests
 npm run build     # static build in dist/
@@ -1095,6 +1097,49 @@ by the blob, the version and the kind; `ATLAS_CACHE` moves or disables it); `par
 lists and parses a working tree (`parseWorkspace`, which also takes content held in memory instead
 of the working tree's) and gives the changed files between two commits (`changedFiles`); the
 command is `parse/main.ts`. The samples of the tests are in `tests/fixtures/parse/`.
+
+## Ledger
+
+The ledger holds the work-state facts as events (koine's docs/governance/metadata.md, `## 台账`;
+ADR-0076, ADR-0080). This part of atlas is the server's side: the form of the events, their chain
+and their projection.
+
+- `shared/ledger/kinds.ts` is the one definition of the envelope, the event kinds and their
+  payloads (form only: the guards of the state transitions are separate). `ledger/spec-json.ts`
+  makes it one JSON value, the ledger spec, together with what the table spec of `metadata.md`
+  gives: the project keys, the finding prefixes and decision letters (the lease prefixes), the main
+  lines that make a task number, the work states and the verdict. atlas copies none of these.
+  `npm run ledger:spec -- [--metadata <metadata.md>] --out <file>` writes it (default: koine's
+  `docs/governance/metadata.md` beside `atlas/`); the image workflow writes
+  `deploy/atlas_server/ledger_spec.json` from the commit it builds, so the image carries its own.
+- `shared/ledger/validate.ts` and the server (`deploy/atlas_server/ledger.py`) read only the
+  ledger spec and check an event in the same order: not an object, outside JCS (400); larger than
+  16 KiB as JCS, or a note longer than 300 characters (code points) (413); an unknown key, a key the
+  server fills (`seq`, `prev`, `hash`, except in an import), the envelope, the kind (`finding.<name>`
+  falls under `finding.*`), the subject's shape and the payload (400). Signatures are checked for
+  their form only (64 bytes in canonical base64); the server never verifies them.
+- `shared/ledger/jcs.ts`: RFC 8785 (JCS) with the exactly locked `canonicalize` package, refusing
+  numbers that are not integers within ±2^53 and keys above U+FFFF (ADR-0078 decision 9); the server
+  writes the same bytes with the Python standard library and refuses JSON numbers written with a
+  fraction or an exponent.
+- The chain (`ledger/hash.ts`, and the server): `hash` is the SHA-256 (lowercase hex) of the JCS
+  text of the event without `hash`; the first event's `prev` is 64 zeros.
+- `shared/ledger/projection.ts`: the projection of the events in seq order, in two groups (`shadow`
+  for mode `shadow`, `main` for the rest): the last seq of each subject (what `expect` is checked
+  against, within the event's group), tasks (start, batch, phase and round, wait, slot, stopped,
+  paused, closed, verdict, checked and pending criteria, progress, work state), decisions, leases
+  per prefix (a floor and segments leased, returned or void), notices and their acknowledgements,
+  slot counts and cutovers. A cutover drops what the shadow group holds of the project; a rollback
+  raises each of its prefixes' floor to the largest number ever leased. The server keeps the same
+  projection; replaying the events and applying them one by one give the same JCS text.
+- Samples: `tests/fixtures/ledger/` holds the ledger spec of `tests/fixtures/lib/metadata.md`, JCS
+  cases, form cases with the status each was written for, a chain of stored events over every kind
+  and the JCS text of their projection (after each event and at the end). `npm run ledger:fixtures`
+  rewrites them from the code (`ledger/fixtures.ts`); `tests/ledger/ledger.test.ts` fails when they
+  differ, and the server's tests (`deploy/tests/test_ledger.py`) read the same files, so the two
+  languages agree byte for byte.
+
+The server's storage, endpoints and tokens are in [deploy/README.md](deploy/README.md#ledger).
 
 ## Deployment
 

@@ -1,0 +1,978 @@
+[
+  {
+    "id": "fixture-chain-001",
+    "type": "genesis",
+    "project": "koine",
+    "subject": "koine",
+    "expect": 0,
+    "mode": "derived",
+    "source": "importer",
+    "actor": {
+      "session": "project",
+      "label": "calculator-12"
+    },
+    "at": "2026-12-05T04:00:00Z",
+    "payload": {
+      "fact": "id.floor",
+      "value": {
+        "prefix": "DD",
+        "max": 204
+      },
+      "source": "koine@9bfc435a:progress/projects/koine-0.3.md:171"
+    },
+    "sig": "Y7X4OFbiUyiBEowK6GPyMtFjZcfND/6H86ZhDyuK5o4H7y64OuLfnQmo/oi9v3MP/tIIftBisN4sf5jQHv2AKg==",
+    "seq": 1,
+    "prev": "0000000000000000000000000000000000000000000000000000000000000000",
+    "hash": "5b293b285622cf4bbeb39f2995496bab93c606a63b6f90530509666ee1c7fa6e"
+  },
+  {
+    "id": "fixture-chain-002",
+    "type": "genesis",
+    "project": "koine",
+    "subject": "koine",
+    "expect": 1,
+    "mode": "derived",
+    "source": "importer",
+    "actor": {
+      "session": "project",
+      "label": "calculator-12"
+    },
+    "at": "2026-12-05T04:01:00Z",
+    "payload": {
+      "fact": "id.floor",
+      "value": {
+        "prefix": "OD-D",
+        "max": 235
+      },
+      "source": "koine@9bfc435a:progress/projects/koine-0.3.md:152"
+    },
+    "sig": "p8heFuJNkhTxIoIN7ssA9KbDAQ1T4rOwEAlcG5nez+3wTCcea8YUjD93RoK2cSDaADWjEA+Rqq2NAb53PAULsg==",
+    "seq": 2,
+    "prev": "5b293b285622cf4bbeb39f2995496bab93c606a63b6f90530509666ee1c7fa6e",
+    "hash": "13dc8536554acee3c350c48e0b6546f3c95ee5be1d64a737f8c2501d11538c9b"
+  },
+  {
+    "id": "fixture-chain-003",
+    "type": "genesis",
+    "project": "koine",
+    "subject": "koine",
+    "expect": 2,
+    "mode": "derived",
+    "source": "importer",
+    "actor": {
+      "session": "project",
+      "label": "calculator-12"
+    },
+    "at": "2026-12-05T04:02:00Z",
+    "payload": {
+      "fact": "task.row",
+      "value": {
+        "task": "koine/0.3/A05/T00"
+      },
+      "source": "koine@9bfc435a:progress/projects/koine-0.3.md:47"
+    },
+    "sig": "TTAcUaE8PNk3PtMKt09j9N/3BvRUuQzWvcLrcp55ca+2xI9eROQWhn+hk/zypWE01Rw/1cxncZfU+wccRAeIGA==",
+    "seq": 3,
+    "prev": "13dc8536554acee3c350c48e0b6546f3c95ee5be1d64a737f8c2501d11538c9b",
+    "hash": "93d2b35e90bf742e7ca78ec0bac4180fcef6403deaf73ef0387098c41d49fe8b"
+  },
+  {
+    "id": "fixture-chain-004",
+    "type": "claim.propose",
+    "project": "koine",
+    "subject": "koine/0.3/A05/T00",
+    "expect": 0,
+    "mode": "ledger",
+    "source": "session",
+    "actor": {
+      "session": "project",
+      "label": "calculator-12"
+    },
+    "at": "2026-12-05T04:03:00Z",
+    "payload": {
+      "claim": "start",
+      "record": "progress/history/koine/2026-12-04-a05-t00-start.md",
+      "values": {}
+    },
+    "sig": "6Kb3ULuvige76w2b8IKgi7KyA1drLzF8psac/X1l49O5Yd7ELRWJJutoBl16ghBtIYMV5dNW4JG2qAEoytERYg==",
+    "seq": 4,
+    "prev": "93d2b35e90bf742e7ca78ec0bac4180fcef6403deaf73ef0387098c41d49fe8b",
+    "hash": "5c443490a255467dd270bf07dc2b4605deebecc7e4b5db4f5ed924a77adccc43"
+  },
+  {
+    "id": "fixture-chain-005",
+    "type": "claim.confirm",
+    "project": "koine",
+    "subject": "koine/0.3/A05/T00",
+    "expect": 4,
+    "mode": "ledger",
+    "source": "reconciler",
+    "actor": {
+      "session": "project",
+      "label": "calculator-12"
+    },
+    "at": "2026-12-05T04:04:00Z",
+    "payload": {
+      "claim": "start",
+      "record": "progress/history/koine/2026-12-04-a05-t00-start.md",
+      "values": {},
+      "commit": "c0ffee0000000000000000000000000000000000"
+    },
+    "sig": "4FuRgZg2JPWUmmcGmErutk2uCZ2LnDboq13qLDhYewnguKfF2GarvGkBB9TLYkDLd3zvBRy8Kp+INlctPKG8OQ==",
+    "seq": 5,
+    "prev": "5c443490a255467dd270bf07dc2b4605deebecc7e4b5db4f5ed924a77adccc43",
+    "hash": "26e9ee8acdf71ca6e91259cc505b6fd00bf5697280cdf59892f13ff35844f379"
+  },
+  {
+    "id": "fixture-chain-006",
+    "type": "record.merged",
+    "project": "koine",
+    "subject": "progress/history/koine/2026-12-04-a05-t00-start.md",
+    "expect": 0,
+    "mode": "ledger",
+    "source": "reconciler",
+    "actor": {
+      "session": "project",
+      "label": "calculator-12"
+    },
+    "at": "2026-12-05T04:05:00Z",
+    "payload": {
+      "commit": "c0ffee0000000000000000000000000000000000"
+    },
+    "sig": "cN2qS7Mwnor4HVOu8CWR7zpVwQNrOa/PRVhXqmF+xNfUoNcEdK+S5g8ymwOLkzjtSfP6xWT8i7xczloQDRZxzQ==",
+    "seq": 6,
+    "prev": "26e9ee8acdf71ca6e91259cc505b6fd00bf5697280cdf59892f13ff35844f379",
+    "hash": "9aef15fde38792ce9b289652bc134a4da1badf0d835af1fa0eaac069195bfc97"
+  },
+  {
+    "id": "fixture-chain-007",
+    "type": "batch.open",
+    "project": "koine",
+    "subject": "koine/0.3/A05/T00",
+    "expect": 5,
+    "mode": "ledger",
+    "source": "session",
+    "actor": {
+      "session": "project",
+      "label": "calculator-12"
+    },
+    "at": "2026-12-05T04:06:00Z",
+    "payload": {
+      "batch": 1,
+      "criteria": [
+        "D1",
+        "D2"
+      ],
+      "agents": {
+        "total": 2
+      }
+    },
+    "sig": "ZDRlhTHIOPRhv9da6vbjL7c9nq3pSKVJATd+U6DmLwTWSnJ0oZw7A5gS4YeLKUCkBAMDT5pRXRugeD/PxBS37g==",
+    "seq": 7,
+    "prev": "9aef15fde38792ce9b289652bc134a4da1badf0d835af1fa0eaac069195bfc97",
+    "hash": "aa39499b10d65fb5d7e5a868822b516d1188b557d13f9e8c3be4dd2bc73f5662"
+  },
+  {
+    "id": "fixture-chain-008",
+    "type": "batch.phase",
+    "project": "koine",
+    "subject": "koine/0.3/A05/T00",
+    "expect": 7,
+    "mode": "ledger",
+    "source": "session",
+    "actor": {
+      "session": "project",
+      "label": "calculator-12"
+    },
+    "at": "2026-12-05T04:07:00Z",
+    "payload": {
+      "batch": 1,
+      "phase": "implementing"
+    },
+    "sig": "XyXw5pNGPEZJIpGnuXh3zO8JioxRQGxTRk83fleVKsbgrvxR/PGUaP8vWMqsZ+wTarnWjxZ6jS5uhdRMXCgqQQ==",
+    "seq": 8,
+    "prev": "aa39499b10d65fb5d7e5a868822b516d1188b557d13f9e8c3be4dd2bc73f5662",
+    "hash": "ff4d25c1993c8795b0ad05f21d68507f618a4b0907b021cac839a60332374604"
+  },
+  {
+    "id": "fixture-chain-009",
+    "type": "batch.phase",
+    "project": "koine",
+    "subject": "koine/0.3/A05/T00",
+    "expect": 8,
+    "mode": "ledger",
+    "source": "session",
+    "actor": {
+      "session": "project",
+      "label": "calculator-12"
+    },
+    "at": "2026-12-05T04:08:00Z",
+    "payload": {
+      "batch": 1,
+      "phase": "review",
+      "round": 1,
+      "edge": "out"
+    },
+    "sig": "sqFOeDbEtuY/bQnb+G4NCnuO3quSS+n7XFn6J+o609i9D5N2vKZJlFI943SLMY5FhrlVJD0r2aSTcs7wovqRVg==",
+    "seq": 9,
+    "prev": "ff4d25c1993c8795b0ad05f21d68507f618a4b0907b021cac839a60332374604",
+    "hash": "c500cae4926aa05ff94b033d1adae18b8e422eff63c621ecbeaed77ce6bb46b6"
+  },
+  {
+    "id": "fixture-chain-010",
+    "type": "wait.set",
+    "project": "koine",
+    "subject": "koine/0.3/A05/T00",
+    "expect": 9,
+    "mode": "ledger",
+    "source": "session",
+    "actor": {
+      "session": "project",
+      "label": "calculator-12"
+    },
+    "at": "2026-12-05T04:09:00Z",
+    "payload": {
+      "reason": "ci",
+      "criteria": [],
+      "on": "koine#893",
+      "until": "CI 结果"
+    },
+    "sig": "hz+l/f+o5jdLvDWnO5R57GmiCpa5rco1R7K9Af2XFRPETjuVlUUFBRhHh4OG4YzkVMu0zdpMtWZG9NKwx2/kZw==",
+    "seq": 10,
+    "prev": "c500cae4926aa05ff94b033d1adae18b8e422eff63c621ecbeaed77ce6bb46b6",
+    "hash": "b51a7f40d268a82893b36c7fb37c98a9822f39be43eb23f6ffc2bc6604f0e72a"
+  },
+  {
+    "id": "fixture-chain-011",
+    "type": "wait.clear",
+    "project": "koine",
+    "subject": "koine/0.3/A05/T00",
+    "expect": 10,
+    "mode": "ledger",
+    "source": "session",
+    "actor": {
+      "session": "project",
+      "label": "calculator-12"
+    },
+    "at": "2026-12-05T04:10:00Z",
+    "payload": {
+      "reason": "ci"
+    },
+    "sig": "1HAj/hAIOIjQpAIap4bQVfeqMn2B5Yn7cBIzIYy5jhCEkOn/kZib4NhD63+ko5LhqlaSB4zVEshB7y2GcJCT6Q==",
+    "seq": 11,
+    "prev": "b51a7f40d268a82893b36c7fb37c98a9822f39be43eb23f6ffc2bc6604f0e72a",
+    "hash": "02eb64f7f882e4031336af270f9c9c3d26136b5ac9884cc59ff548397b4309b6"
+  },
+  {
+    "id": "fixture-chain-012",
+    "type": "id.lease",
+    "project": "koine",
+    "subject": "DD",
+    "expect": 0,
+    "mode": "ledger",
+    "source": "session",
+    "actor": {
+      "session": "project",
+      "label": "calculator-12"
+    },
+    "at": "2026-12-05T04:11:00Z",
+    "payload": {
+      "from": 205,
+      "to": 214
+    },
+    "sig": "b4D91HzXgEMXrgULLeSJfHfmlcqa0z0Tzxdl5Uz8sGCt772cM5EMVJ25G5xROvb7EA4iNvSnSD2J7M87F6wDeg==",
+    "seq": 12,
+    "prev": "02eb64f7f882e4031336af270f9c9c3d26136b5ac9884cc59ff548397b4309b6",
+    "hash": "33ebc4853948e0b593db9281db9d63f8c48eba151fa80ae24ef51b2e4c756a1a"
+  },
+  {
+    "id": "fixture-chain-013",
+    "type": "id.return",
+    "project": "koine",
+    "subject": "DD",
+    "expect": 12,
+    "mode": "ledger",
+    "source": "session",
+    "actor": {
+      "session": "project",
+      "label": "calculator-12"
+    },
+    "at": "2026-12-05T04:12:00Z",
+    "payload": {
+      "from": 210,
+      "to": 214
+    },
+    "sig": "GWQZmTX1tkAaUW6G0XBo16NOlxOniWMue5PhSLPh9Y56KOR/FpEdmSO+8Cp8fVK3GajRuJqT3z1fQUNO15XZWg==",
+    "seq": 13,
+    "prev": "33ebc4853948e0b593db9281db9d63f8c48eba151fa80ae24ef51b2e4c756a1a",
+    "hash": "225d383829546860fdebd1a3a4450cb8c0ecd1427a3f6b95f7e6ef23cd4ceb2f"
+  },
+  {
+    "id": "fixture-chain-014",
+    "type": "id.lease",
+    "project": "koine",
+    "subject": "OD-D",
+    "expect": 0,
+    "mode": "ledger",
+    "source": "session",
+    "actor": {
+      "session": "project",
+      "label": "calculator-12"
+    },
+    "at": "2026-12-05T04:13:00Z",
+    "payload": {
+      "from": 236,
+      "to": 245
+    },
+    "sig": "PXmEmZqKnKynIQN6mD30QpmgUuniKmi41xcOtXvF4SLQDeUxnVo02o6gYHsqy8RDganeVujY67g+9hPNMcy/fw==",
+    "seq": 14,
+    "prev": "225d383829546860fdebd1a3a4450cb8c0ecd1427a3f6b95f7e6ef23cd4ceb2f",
+    "hash": "1b3af917d08df3edd0399ac976c488cdbf61c217baa09758d65c9046a7875ce6"
+  },
+  {
+    "id": "fixture-chain-015",
+    "type": "id.void",
+    "project": "koine",
+    "subject": "OD-D",
+    "expect": 14,
+    "mode": "ledger",
+    "source": "session",
+    "actor": {
+      "session": "project",
+      "label": "calculator-12"
+    },
+    "at": "2026-12-05T04:14:00Z",
+    "payload": {
+      "from": 243,
+      "to": 245
+    },
+    "sig": "2OoApohKPHSy/Am3751sSG3lw2vQ+cvu7fCRur8OYzkAU4GkK7p7FiDeGT9qICvCARvRdYbrLvaSutb9woApnQ==",
+    "seq": 15,
+    "prev": "1b3af917d08df3edd0399ac976c488cdbf61c217baa09758d65c9046a7875ce6",
+    "hash": "589127f7d27ca32cb4928aa4daf8465455ee2911474fcc5e95de40d0a9f7ebf0"
+  },
+  {
+    "id": "fixture-chain-016",
+    "type": "decision.open",
+    "project": "koine",
+    "subject": "OD-D236",
+    "expect": 0,
+    "mode": "ledger",
+    "source": "session",
+    "actor": {
+      "session": "project",
+      "label": "calculator-12"
+    },
+    "at": "2026-12-05T04:15:00Z",
+    "payload": {
+      "question": "批 2 用几名代理？",
+      "options": [
+        "写作 1 + 复核 1",
+        "写作 1 + 复核 2"
+      ],
+      "tasks": [
+        "koine/0.3/A05/T00"
+      ],
+      "criteria": [
+        "koine/0.3/A05/T00#D3"
+      ],
+      "asked_by": "calculator-12"
+    },
+    "sig": "IoflSl1YT2KGTgx7afwm8P5aRvusbcJb28HFHGEpPlRVZQ8LGMWEq+VPP12oWvh8dhlwhNv+fM7zCqh/dt2YgA==",
+    "seq": 16,
+    "prev": "589127f7d27ca32cb4928aa4daf8465455ee2911474fcc5e95de40d0a9f7ebf0",
+    "hash": "25da02b41dad7948946c78672d1ff6640d43f863a9f8be31c583453368e4c726"
+  },
+  {
+    "id": "fixture-chain-017",
+    "type": "decision.answer",
+    "project": "koine",
+    "subject": "OD-D236",
+    "expect": 16,
+    "mode": "ledger",
+    "source": "transcribed",
+    "actor": {
+      "session": "project",
+      "label": "calculator-12"
+    },
+    "at": "2026-12-05T04:16:00Z",
+    "payload": {
+      "answer": "写作 1 + 复核 1",
+      "answered_by": "owner",
+      "file": "koine-03/a05-t00/owner-answers-od-d236.json",
+      "sha256": "abababababababababababababababababababababababababababababababab"
+    },
+    "sig": "0QocI4OpSLwoRP56hhOAGVbCeLff76gxrULOR/Kl8mbaJD/pmCqiG7mb1Hlx3Unszc9+LVioRgwsQ5mTkutKYA==",
+    "seq": 17,
+    "prev": "25da02b41dad7948946c78672d1ff6640d43f863a9f8be31c583453368e4c726",
+    "hash": "13f8f9ef43c841da883ce3628293593c5a3ac7661894a4f7724ca53e14a4940f"
+  },
+  {
+    "id": "fixture-chain-018",
+    "type": "finding.register",
+    "project": "koine",
+    "subject": "DD-205",
+    "expect": 0,
+    "mode": "ledger",
+    "source": "session",
+    "actor": {
+      "session": "project",
+      "label": "calculator-12"
+    },
+    "at": "2026-12-05T04:17:00Z",
+    "payload": {
+      "severity": "中"
+    },
+    "sig": "qdx5JpxurFfomnyUKXXQhnBoVdTv+FK8RTwW7cJkpZZDqp41UQZgkxDSHPFMFCbi9wic4/+0hYNHHQSFsmju1A==",
+    "seq": 18,
+    "prev": "13f8f9ef43c841da883ce3628293593c5a3ac7661894a4f7724ca53e14a4940f",
+    "hash": "d00ab60276e101f55d8f090a8ae54cd8e5b651f1bfab9678ef475493d9e0ec32"
+  },
+  {
+    "id": "fixture-chain-019",
+    "type": "notice.send",
+    "project": "koine",
+    "subject": "koine/0.3/A05/T00",
+    "expect": 11,
+    "mode": "ledger",
+    "source": "session",
+    "actor": {
+      "session": "project",
+      "label": "calculator-12"
+    },
+    "at": "2026-12-05T04:18:00Z",
+    "payload": {
+      "to": [
+        "kalyx",
+        "krepi"
+      ],
+      "about": "koine#893",
+      "kind": "pre-merge"
+    },
+    "sig": "HHqYInbitotDP9ost+CKqenBuYomRg+XTnSu4R6tEETHxjlovhH031lyuIb6+uyBkCTJrZ6iEh7D/1vXQL5T0w==",
+    "seq": 19,
+    "prev": "d00ab60276e101f55d8f090a8ae54cd8e5b651f1bfab9678ef475493d9e0ec32",
+    "hash": "f320adce8698324d56ab2590d4684f302b0e6f7f2f7544fb39bacbd6037e9993"
+  },
+  {
+    "id": "fixture-chain-020",
+    "type": "notice.ack",
+    "project": "krepi",
+    "subject": "krepi",
+    "expect": 0,
+    "mode": "ledger",
+    "source": "session",
+    "actor": {
+      "session": "project",
+      "label": "calculator-12"
+    },
+    "at": "2026-12-05T04:19:00Z",
+    "payload": {
+      "notice": 19,
+      "from": "krepi",
+      "summary": "已读，无异议"
+    },
+    "sig": "SajXtiWk52V4SBbluAMR/xcD+b2SpQC//yyF+m0W0myKVwQ+yCul6iCtJkopsZiXj3qyZ96TJBwVJZSZlMv4jA==",
+    "seq": 20,
+    "prev": "f320adce8698324d56ab2590d4684f302b0e6f7f2f7544fb39bacbd6037e9993",
+    "hash": "9f08ddf6dda8d579931346f7f229100b4cfe2bcbac440356a5d1458433d23bd5"
+  },
+  {
+    "id": "fixture-chain-021",
+    "type": "notice.ack",
+    "project": "koine",
+    "subject": "kalyx",
+    "expect": 0,
+    "mode": "ledger",
+    "source": "transcribed",
+    "actor": {
+      "session": "project",
+      "label": "calculator-12"
+    },
+    "at": "2026-12-05T04:20:00Z",
+    "payload": {
+      "notice": 19,
+      "from": "kalyx",
+      "summary": "由发方转录"
+    },
+    "sig": "obfzfE+uuR5RdE07XXPQb1gtM8VYrsH9XuPnVom26y5Ty+PMcmTpjB4u58+EXM00A+w22Yl3yfNhZZcJ/kxvTA==",
+    "seq": 21,
+    "prev": "9f08ddf6dda8d579931346f7f229100b4cfe2bcbac440356a5d1458433d23bd5",
+    "hash": "991004facf721bd80bd3c0bda9121b3273a073e5c126bb58b04454848a46c83e"
+  },
+  {
+    "id": "fixture-chain-022",
+    "type": "claim.propose",
+    "project": "koine",
+    "subject": "koine/0.3/A05/T00",
+    "expect": 19,
+    "mode": "ledger",
+    "source": "session",
+    "actor": {
+      "session": "project",
+      "label": "calculator-12"
+    },
+    "at": "2026-12-05T04:21:00Z",
+    "payload": {
+      "claim": "checked",
+      "record": "progress/history/koine/2026-12-06-a05-t00-batch1.md",
+      "values": {
+        "criteria_checked": [
+          "D1",
+          "D2"
+        ]
+      }
+    },
+    "sig": "NsGcODebaNpeTbtxlfGDok9uLXVMS04++aqJ5NzuVlg9BP4VmrCndR+7zBpqxJoS3yUIa1dJy8iTazOe20P2ag==",
+    "seq": 22,
+    "prev": "991004facf721bd80bd3c0bda9121b3273a073e5c126bb58b04454848a46c83e",
+    "hash": "d8820b685923507651ea735c432bb1b611abb1dcc5c4efde956e2632a15b0014"
+  },
+  {
+    "id": "fixture-chain-023",
+    "type": "claim.reject",
+    "project": "koine",
+    "subject": "koine/0.3/A05/T00",
+    "expect": 22,
+    "mode": "ledger",
+    "source": "reconciler",
+    "actor": {
+      "session": "project",
+      "label": "calculator-12"
+    },
+    "at": "2026-12-05T04:22:00Z",
+    "payload": {
+      "claim": "checked",
+      "record": "progress/history/koine/2026-12-06-a05-t00-batch1.md",
+      "values": {
+        "criteria_checked": [
+          "D2"
+        ]
+      },
+      "reason": "记录中 D2 未勾"
+    },
+    "sig": "VrTxTkAWtNb5QQ5jsdj91PPCvkm7b4Zj3Nqid57Xbf8gWoBp4CBILeCXUBxqvnfi8ofiLK3NORfNLxnYdDIiUw==",
+    "seq": 23,
+    "prev": "d8820b685923507651ea735c432bb1b611abb1dcc5c4efde956e2632a15b0014",
+    "hash": "5704e718615dafe01cc50e65db55f2b257267479733f13917a7fe005b8aefd23"
+  },
+  {
+    "id": "fixture-chain-024",
+    "type": "claim.confirm",
+    "project": "koine",
+    "subject": "koine/0.3/A05/T00",
+    "expect": 23,
+    "mode": "ledger",
+    "source": "reconciler",
+    "actor": {
+      "session": "project",
+      "label": "calculator-12"
+    },
+    "at": "2026-12-05T04:23:00Z",
+    "payload": {
+      "claim": "checked",
+      "record": "progress/history/koine/2026-12-06-a05-t00-batch1.md",
+      "values": {
+        "criteria_checked": [
+          "D1"
+        ]
+      },
+      "commit": "c0ffee0000000000000000000000000000000000"
+    },
+    "sig": "R3b99HCvQ+5kdx4wMCwICk4YD6ZZT9tjUj2dPkggZPcd5dqumYryV5MCe0xWe3puRf35LSYNNa4H7Hwx/kfAyA==",
+    "seq": 24,
+    "prev": "5704e718615dafe01cc50e65db55f2b257267479733f13917a7fe005b8aefd23",
+    "hash": "175c67c43cef99524f64c6bf971becbc1111a9bee76a148aed4027564381d101"
+  },
+  {
+    "id": "fixture-chain-025",
+    "type": "claim.confirm",
+    "project": "koine",
+    "subject": "koine/0.3/A05/T00",
+    "expect": 24,
+    "mode": "ledger",
+    "source": "reconciler",
+    "actor": {
+      "session": "project",
+      "label": "calculator-12"
+    },
+    "at": "2026-12-05T04:24:00Z",
+    "payload": {
+      "claim": "progress",
+      "record": "progress/history/koine/2026-12-06-a05-t00-batch1.md",
+      "values": {
+        "criteria_progress": {
+          "D1": "41/41"
+        }
+      },
+      "commit": "c0ffee0000000000000000000000000000000000"
+    },
+    "sig": "d/A+UJt05nNvILH24tst8zJHqAAF6NnbXRJbHJ68a2NM1Fx6lCxPdZxYrZPUInuQcKWPjwZFqILuhNddGLITCg==",
+    "seq": 25,
+    "prev": "175c67c43cef99524f64c6bf971becbc1111a9bee76a148aed4027564381d101",
+    "hash": "cece0adb481d3d2d6a84707f7c8223524d8a6aa3916e9032d541a058ec53d0b1"
+  },
+  {
+    "id": "fixture-chain-026",
+    "type": "task.stop",
+    "project": "koine",
+    "subject": "koine/0.3/A05/T00",
+    "expect": 25,
+    "mode": "ledger",
+    "source": "session",
+    "actor": {
+      "session": "project",
+      "label": "calculator-12"
+    },
+    "at": "2026-12-05T04:25:00Z",
+    "payload": {
+      "rule": 6,
+      "record": "progress/history/koine/2026-12-07-a05-t00-stop.md",
+      "until": "负责人决定"
+    },
+    "sig": "KJ0HQOTuv+ARbZmTYhpyleEXbOCk4evvHsW3Ys/pvdrL//ufoxieTr9TKQ9RPp7kHaqaTaayjUHeK3KNzu1hdg==",
+    "seq": 26,
+    "prev": "cece0adb481d3d2d6a84707f7c8223524d8a6aa3916e9032d541a058ec53d0b1",
+    "hash": "183a4f1e9c4024c50550b27cb3a668dfb87d8dac696b9870def315990704362e"
+  },
+  {
+    "id": "fixture-chain-027",
+    "type": "task.resume",
+    "project": "koine",
+    "subject": "koine/0.3/A05/T00",
+    "expect": 26,
+    "mode": "ledger",
+    "source": "session",
+    "actor": {
+      "session": "project",
+      "label": "calculator-12"
+    },
+    "at": "2026-12-05T04:26:00Z",
+    "payload": {
+      "basis": "OD-D236"
+    },
+    "sig": "UabX10cv6pJE+1qsftxAsaRftqkcaoRGqlOsyadBWqIW9DcG7aL80tR6xHPVjZZRAeB2fGvJUk4oJ7YZLz7DuQ==",
+    "seq": 27,
+    "prev": "183a4f1e9c4024c50550b27cb3a668dfb87d8dac696b9870def315990704362e",
+    "hash": "cd682e36887e29d3f8f00fc18a716df82122403cc4847693f46d63510b7b6458"
+  },
+  {
+    "id": "fixture-chain-028",
+    "type": "task.pause",
+    "project": "krepi",
+    "subject": "krepi/0.1/F03/T05",
+    "expect": 0,
+    "mode": "ledger",
+    "source": "session",
+    "actor": {
+      "session": "project",
+      "label": "calculator-12"
+    },
+    "at": "2026-12-05T04:27:00Z",
+    "payload": {
+      "decision": "OD-K40",
+      "record": "progress/history/krepi/2026-12-05-pause.md"
+    },
+    "sig": "r0vYp7SU13GAHrEfRT027kiEniQlrnCHmDipIT34ccr5zCIgIbg0zW9c3SG0RnbaTH7QRRWitp7qyx9fKDZyEQ==",
+    "seq": 28,
+    "prev": "cd682e36887e29d3f8f00fc18a716df82122403cc4847693f46d63510b7b6458",
+    "hash": "216a85659ddb0be665a65e6c9e5d8e49339d7a9d114cbdf129d7ecf3f8bba49a"
+  },
+  {
+    "id": "fixture-chain-029",
+    "type": "slots.set",
+    "project": "koine",
+    "subject": "koine",
+    "expect": 3,
+    "mode": "ledger",
+    "source": "session",
+    "actor": {
+      "session": "project",
+      "label": "calculator-12"
+    },
+    "at": "2026-12-05T04:28:00Z",
+    "payload": {
+      "slots": 4,
+      "decision": "OD-D202",
+      "date": "2026-12-04"
+    },
+    "sig": "zJgN3MFrZfmkHFOSDHN/ws0A+kuoAL5JdrFqdNPtUzuTHOiVXkbuHqf7IHelGepDdPWGZr35mlXlR01zlkh5Aw==",
+    "seq": 29,
+    "prev": "216a85659ddb0be665a65e6c9e5d8e49339d7a9d114cbdf129d7ecf3f8bba49a",
+    "hash": "5c47a1e6ab1586d749bf3a9ed8d2d3161c5fca5fd15eb9fdfa13fd29e75e026e"
+  },
+  {
+    "id": "fixture-chain-030",
+    "type": "slot.assign",
+    "project": "krepi",
+    "subject": "krepi/0.1/F03/T05",
+    "expect": 28,
+    "mode": "ledger",
+    "source": "session",
+    "actor": {
+      "session": "project",
+      "label": "calculator-12"
+    },
+    "at": "2026-12-05T04:29:00Z",
+    "payload": {
+      "decision": "OD-K40"
+    },
+    "sig": "cea88Z7O39H63btk/txirGSGHE0eSiXbO+Eh6OFgzuXDic5GX4AuNxYY8x4fVokP6JgE90VmpRDv7XT1KEkOAA==",
+    "seq": 30,
+    "prev": "5c47a1e6ab1586d749bf3a9ed8d2d3161c5fca5fd15eb9fdfa13fd29e75e026e",
+    "hash": "5a58d8c2d1edd69cbd19334079bdb88b34b1170d18c1ad185b9540541dccd836"
+  },
+  {
+    "id": "fixture-chain-031",
+    "type": "slot.release",
+    "project": "krepi",
+    "subject": "krepi/0.1/F03/T05",
+    "expect": 30,
+    "mode": "ledger",
+    "source": "session",
+    "actor": {
+      "session": "project",
+      "label": "calculator-12"
+    },
+    "at": "2026-12-05T04:30:00Z",
+    "payload": {
+      "decision": "OD-K40"
+    },
+    "sig": "KjoLV7VQ7WHKDo4sBHpyBluKriGoa40Y7OgCu5hImsLvW0HfY4yWz9DD9NhHJfpeKLlOPfBjODkCjGmH1pPJkw==",
+    "seq": 31,
+    "prev": "5a58d8c2d1edd69cbd19334079bdb88b34b1170d18c1ad185b9540541dccd836",
+    "hash": "133d4d2b36c8fac9c2dbcf5e0b7abedcd69235d66566d85015a62c8c40f98f4e"
+  },
+  {
+    "id": "fixture-chain-032",
+    "type": "task.unpause",
+    "project": "krepi",
+    "subject": "krepi/0.1/F03/T05",
+    "expect": 31,
+    "mode": "ledger",
+    "source": "session",
+    "actor": {
+      "session": "project",
+      "label": "calculator-12"
+    },
+    "at": "2026-12-05T04:31:00Z",
+    "payload": {
+      "file": "krepi/owner-answers-krepi-347.json",
+      "sha256": "abababababababababababababababababababababababababababababababab",
+      "record": "progress/history/krepi/2026-12-05-pause.md"
+    },
+    "sig": "NRQJt8tWSeQCL1PfAjkKXxkrqHupcz4fYaCLIGkOtgmueGpZBu3Tn5vPqJEad1/vzbK1TDwpM8ZyaJWAt+LdDg==",
+    "seq": 32,
+    "prev": "133d4d2b36c8fac9c2dbcf5e0b7abedcd69235d66566d85015a62c8c40f98f4e",
+    "hash": "31b35664bd9e20daecd175e89563d2ca802de1e1e67628bbf30fa7278a35ca9e"
+  },
+  {
+    "id": "fixture-chain-033",
+    "type": "id.lease",
+    "project": "krepi",
+    "subject": "KD",
+    "expect": 0,
+    "mode": "shadow",
+    "source": "session",
+    "actor": {
+      "session": "project",
+      "label": "calculator-12"
+    },
+    "at": "2026-12-05T04:32:00Z",
+    "payload": {
+      "from": 300,
+      "to": 309
+    },
+    "sig": "QCRzDNwjqIBEuONmECEIhTaVRN/cidh4eo9Z6FkQaMGtWFLEtAKix1aSCazKPM8uFHryAVuxZWCiD57c5Sy5Sg==",
+    "seq": 33,
+    "prev": "31b35664bd9e20daecd175e89563d2ca802de1e1e67628bbf30fa7278a35ca9e",
+    "hash": "9c7fb90a868ceb5949819076637121e1c2730e65d563ce5e7ca91e674da342c6"
+  },
+  {
+    "id": "fixture-chain-034",
+    "type": "batch.open",
+    "project": "krepi",
+    "subject": "krepi/0.1/F03/T05",
+    "expect": 0,
+    "mode": "shadow",
+    "source": "session",
+    "actor": {
+      "session": "project",
+      "label": "calculator-12"
+    },
+    "at": "2026-12-05T04:33:00Z",
+    "payload": {
+      "batch": 2,
+      "criteria": [
+        "D1"
+      ]
+    },
+    "sig": "zNjF6fuzexUdm7uSJ5Zyr0+EZ6U2dNMawdfpJ9zaxHC4KehPeN2/A8aGaHn8UAKQEyQJhKpz6xtDs/U5mrkL6w==",
+    "seq": 34,
+    "prev": "9c7fb90a868ceb5949819076637121e1c2730e65d563ce5e7ca91e674da342c6",
+    "hash": "dd081f0b1c2e4ec67448a461c4f3118a8a75315e14e4ba695594cfb6e8dd3600"
+  },
+  {
+    "id": "fixture-chain-035",
+    "type": "id.lease",
+    "project": "koine",
+    "subject": "DD",
+    "expect": 0,
+    "mode": "shadow",
+    "source": "session",
+    "actor": {
+      "session": "project",
+      "label": "calculator-12"
+    },
+    "at": "2026-12-05T04:34:00Z",
+    "payload": {
+      "from": 215,
+      "to": 224
+    },
+    "sig": "R7KKchPzcBO0xxNEiqNlknijkP3KKP+1Ud0Odu9Li6Si1o5g/Q5YXmjUb2fh425JCWIRy+LPTV2JMBDjskQxoQ==",
+    "seq": 35,
+    "prev": "dd081f0b1c2e4ec67448a461c4f3118a8a75315e14e4ba695594cfb6e8dd3600",
+    "hash": "e32b8a76701b007c4e1cb6580933344445a7153a558e15537eddc71c504be2be"
+  },
+  {
+    "id": "fixture-chain-036",
+    "type": "batch.open",
+    "project": "koine",
+    "subject": "koine/0.3/A05/T00",
+    "expect": 0,
+    "mode": "shadow",
+    "source": "session",
+    "actor": {
+      "session": "project",
+      "label": "calculator-12"
+    },
+    "at": "2026-12-05T04:35:00Z",
+    "payload": {
+      "batch": 2,
+      "criteria": [
+        "D3"
+      ]
+    },
+    "sig": "sRhg1UP6TDJXm1YBadgZxUxO127CsiRJhI1rKkpzrTMAku3rbh7DYqL9tnWigrfyOn1wjoT6tdTEt5+5FT3T4g==",
+    "seq": 36,
+    "prev": "e32b8a76701b007c4e1cb6580933344445a7153a558e15537eddc71c504be2be",
+    "hash": "8040163a99e9fd46e06a6bc82be31630ca2f447b2760f7eff941c7dd07a44144"
+  },
+  {
+    "id": "fixture-chain-037",
+    "type": "cutover",
+    "project": "koine",
+    "subject": "koine",
+    "expect": 29,
+    "mode": "ledger",
+    "source": "session",
+    "actor": {
+      "session": "project",
+      "label": "calculator-12"
+    },
+    "at": "2026-12-05T04:36:00Z",
+    "payload": {
+      "stage": "0.3",
+      "commit": "c0ffee0000000000000000000000000000000000",
+      "deadline": "2027-01-04"
+    },
+    "sig": "4+M24DNwWDkxRQwKDclSv5X2t5l9ZE+IA7Z9VBs/8joCNy55XagqOxpdpc68IowKDgCX0IbbCvDcDeulZ4eB1A==",
+    "seq": 37,
+    "prev": "8040163a99e9fd46e06a6bc82be31630ca2f447b2760f7eff941c7dd07a44144",
+    "hash": "e73792195d81ecf3f9b37faf9aac70eaec818fac6bf20c6f11ad77371874e125"
+  },
+  {
+    "id": "fixture-chain-038",
+    "type": "id.lease",
+    "project": "koine",
+    "subject": "DD",
+    "expect": 13,
+    "mode": "ledger",
+    "source": "session",
+    "actor": {
+      "session": "project",
+      "label": "calculator-12"
+    },
+    "at": "2026-12-05T04:37:00Z",
+    "payload": {
+      "from": 210,
+      "to": 219
+    },
+    "sig": "vjQgZnpvJRb3xLzDGW+H+NunKkeIZ+B+jiKpok+9VnDDOB9+q5n2XpwBJPHP7I/1jbjWRYU3hiTZcHcVfjEs6w==",
+    "seq": 38,
+    "prev": "e73792195d81ecf3f9b37faf9aac70eaec818fac6bf20c6f11ad77371874e125",
+    "hash": "a9205059e62546279f241d424494e4b71fbe49b2cd2d563fe475dcb5107e120b"
+  },
+  {
+    "id": "fixture-chain-039",
+    "type": "rollback",
+    "project": "koine",
+    "subject": "koine",
+    "expect": 37,
+    "mode": "ledger",
+    "source": "session",
+    "actor": {
+      "session": "project",
+      "label": "calculator-12"
+    },
+    "at": "2026-12-05T04:38:00Z",
+    "payload": {
+      "stage": "0.3",
+      "commit": "c0ffee0000000000000000000000000000000000"
+    },
+    "sig": "7tSaeh8m1nLX7wSk5GFMEqK7oZZ9lFEphskJPxVt0O+Fskg480sVxdnBJNZoIa5pC7EhZZ7/6PXr9ifQwyLVlQ==",
+    "seq": 39,
+    "prev": "a9205059e62546279f241d424494e4b71fbe49b2cd2d563fe475dcb5107e120b",
+    "hash": "98163eb5ad1b17fd6404393000983db5ebfc0cd79fce7ee50a19d8583178a3a7"
+  },
+  {
+    "id": "fixture-chain-040",
+    "type": "batch.phase",
+    "project": "koine",
+    "subject": "koine/0.3/A05/T00",
+    "expect": 27,
+    "mode": "ledger",
+    "source": "session",
+    "actor": {
+      "session": "project",
+      "label": "calculator-12"
+    },
+    "at": "2026-12-05T04:39:00Z",
+    "payload": {
+      "batch": 1,
+      "phase": "ready"
+    },
+    "sig": "+aAwqa1SSP6XzwGM70yB3h37v6ZcM1xmUB1dq711c45WtKm0km6da3IvJC3pYXBfu6969D7lypvC0UuWeTVAGw==",
+    "corrects": 9,
+    "note": "更正第 9 个事件的阶段",
+    "seq": 40,
+    "prev": "98163eb5ad1b17fd6404393000983db5ebfc0cd79fce7ee50a19d8583178a3a7",
+    "hash": "69500e526625b5c0423f8fa09a0b80a92bb01290a02f31a8501ce2caa798d57a"
+  },
+  {
+    "id": "fixture-chain-041",
+    "type": "claim.confirm",
+    "project": "koine",
+    "subject": "koine/0.3/A05/T00",
+    "expect": 40,
+    "mode": "ledger",
+    "source": "reconciler",
+    "actor": {
+      "session": "project",
+      "label": "calculator-12"
+    },
+    "at": "2026-12-05T04:40:00Z",
+    "payload": {
+      "claim": "close",
+      "record": "progress/history/koine/2026-12-08-a05-t00-close.md",
+      "values": {
+        "verdict": "PASS"
+      },
+      "commit": "c0ffee0000000000000000000000000000000000"
+    },
+    "sig": "jSwPOaatzqK08qp4lgHa7uBc3LAk7zdYcCcGqtW8oKcBF6wMiSZev5+LL06F/wKwXpHjHAFF+8Vwh9E2Tjj92Q==",
+    "seq": 41,
+    "prev": "69500e526625b5c0423f8fa09a0b80a92bb01290a02f31a8501ce2caa798d57a",
+    "hash": "8925f55ebaae1194ea4ef90116b2b74b6b5428c5072ba61ff0feb951e5d1a635"
+  }
+]
