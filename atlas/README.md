@@ -214,7 +214,7 @@ npm run sync -- --worktree /path/to/koine-worktree --out /path/to/scratch/data
   is checked against its category either way. A target-research document belongs to its group's
   project (`docs/research/cas-target/` to kalyx).
 - The values of three front matter keys are the page's too, read from the start of the 值 cell of
-  the key's row as `scripts/check_metadata.py` reads it (backticked values joined by `、` or `或`):
+  the key's row as `scripts/check_metadata.py` read it (backticked values joined by `、` or `或`):
   an ADR's `status` (the ADR key table), the `lifecycle` of a research, architecture, governance or
   product document (the field tables; also the values a category's default lifecycle of
   `documents.md` can take) and a sample record's `event` (the table of record keys by kind). A
@@ -241,7 +241,8 @@ npm run sync -- --worktree /path/to/koine-worktree --out /path/to/scratch/data
   matter (below). krepi's code catalogue (`plans/krepi-target-codes.md`) is read whether or not
   `plans/krepi-target-scope.md` is there (DD-158); a missing scope page is still `plan-missing`.
 - Front matter checks moved from `scripts/check_metadata.py` (`extractor/sources/front-matter.ts`;
-  koine/0.3/A01/T00 batch 2; each Python function and test and where it went is in
+  koine/0.3/A01/T00 batches 2 and 3, batch 3 deleting the script and its tests; each Python function
+  and test and where it went is in
   `progress/data/koine-0.3/a01-t00-port-map.tsv`), all errors, on every Markdown file outside
   `atlas/` and `node_modules/` at the head read (not on a head read as history):
   `front-matter-required`, a file without front matter where it is required (every numbered ADR,
@@ -269,10 +270,37 @@ npm run sync -- --worktree /path/to/koine-worktree --out /path/to/scratch/data
   of its own domain) and against the group's code table, the section its 代码表 cell links, read
   whatever other page exists (DD-158), in both directions. `record-criteria-reopened`: the entries
   of criteria_reopened, and across a task's records that a reopened criterion was checked up to
-  after_batch and checked again by a later batch before a close. The parse, the kind and the keys,
-  the criteria line, the paths of artifacts, basis and context, relations, the record size and the
-  date checks of records and ADRs stay in `scripts/check_metadata.py` until batch 3; a document whose
-  kind is missing or not used in its place gets no value check here.
+  after_batch and checked again by a later batch before a close. Batch 3 added the rest:
+  `front-matter-invalid`, the block: closed, at line 1 without a byte-order mark or anything before
+  it, written as `metadata.md#块的写法` allows (no `$`, backtick or Markdown link, no YAML comment,
+  anchor, alias, tag, directive or document marker, no nested block mapping, block scalar or single
+  quote, plain values ASCII tokens, a mapping of snake_case keys, no key twice; YAML 1.2, unquoted
+  dates as the parse layer's `dates`). `front-matter-kind`, `front-matter-key`,
+  `front-matter-required`: a kind used in the document's place, the keys its tables allow, the keys
+  their 必填 cells require (T22's parenthesised additions of ADR-0081 are not required; the keys
+  ADR-0081 added are checked as keys only), exactly one of `criteria_checked` and
+  `criteria_unchecked` in the kinds that have a `batch`. `front-matter-layout` and
+  `record-criteria-line`: the lines after the block, and the criteria line of
+  `metadata.md#批次记录` (`本批勾选：Dk…` or `本批未勾选（第 n 次）`, no spaces in the keys; the two
+  legacy shapes only in records dated before `REQUIRED_FROM`) against the criteria keys; the record
+  reader reads the same grammar (a line outside it ticks nothing). `front-matter-path` and
+  `record-context`: the paths of this repository in `artifacts`, an ADR's `basis` and a start
+  record's `context` exist at the first-parent commit that last changed one of these three keys (or
+  added the document; DD-194, OD-D254: a change of other keys, such as a backfill, does not move
+  it), in the working tree when the three keys are not committed as read, an archived
+  file under its original path; context entries' forms, anchors, lines, baseline commits and the
+  limit of 20. A local `--worktree` run judges at the branch's commits: a file main deleted after
+  the branch left it is reported by CI, which reads the merge ref. `adr-later-change`: the relation types and keys of `relations`, and the target of a
+  revises, reinterprets, supersedes or partially-supersedes relation (the noted column of the
+  relation type table) names the relating ADR in its 后续变更 bullet or section; a note adds no
+  relation (`adrs.ts`; a note no relation matches is the info `adr-later-change-unmatched`).
+  `front-matter-value` also: a record's `date` is its file name's, `date_end` later, `context` only
+  from `CONTEXT_FROM`, an ADR's `date` its 日期 bullet's. `record-size`: a dated record from
+  `SIZE_FROM` on above 16 KiB is an error, above 8 KiB an info (the checker's warning, which does
+  not block a merge); `npm run sync`, and so the log of ci-extract, lists each such record after
+  the diagnostics as `path: N bytes`. A document whose kind is missing or not used in its place
+  gets no value check here. Locally, `npm run sync -- --worktree ..` and then
+  `npm run -s query -- diagnostics <path>` show a file's front matter diagnostics.
 - Categories and lifecycles are read from the category table and the frozen list of koine's
   `docs/governance/documents.md` (`extractor/lib/documents.ts`), with the page's path rules: globs
   matched segment by segment (`*` within a segment, a leading dot too; `**` any number of segments;
@@ -549,13 +577,12 @@ npm run -s ci-compare -- --rev "$(git rev-parse HEAD)" --data /path/to/scratch/c
 - Steps: it extracts the tree of `<rev>` into `<work>/tree` (`git archive <rev>`, then `tar`; never
   the working tree); runs `.venv/bin/python -I -B <work>/tree/scripts/parser_facts.py <work>/tree
   --out <work>/python.json`, the reading module of the same commit, which imports the parsing
-  functions of that commit's `check-docs.py`, `check_krepi_stages.py` and `check_metadata.py`
-  without changing what they judge; reads `<data>/core.json` and parses
-  `<work>/tree/docs/governance/metadata.md` with the extractor's `parseMetadataRules`
-  (`ci/facts.ts`); and compares the two sides item by item. A tuple is a JSON array; an item is the
+  functions of that commit's `check-docs.py`, `check_krepi_stages.py` and `heading_anchors.py`
+  without changing what they judge; reads `<data>/core.json` (`ci/facts.ts`); and compares the
+  two sides item by item. A tuple is a JSON array; an item is the
   same when the two sets are equal (order and repeats do not matter, the order inside a tuple
   does).
-- Items: 16, fixed by koine's tracking (the same list in `ci/facts.ts` and `scripts/parser_facts.py`,
+- Items: 13, fixed by koine's tracking (the same list in `ci/facts.ts` and `scripts/parser_facts.py`,
   `ITEMS`). The stages are the stage plans `plans/<project>-<x.y>.md` of
   krepi, kalyx, kosmo, kyto and koine (not the frozen CAS and kyma) and their status pages
   `progress/projects/<project>-<x.y>.md`; a stage split by milestone (ADR-0066) adds the
@@ -577,21 +604,21 @@ npm run -s ci-compare -- --rev "$(git rev-parse HEAD)" --data /path/to/scratch/c
   | `od-open` | (project, decision) | rows of the 编号 \| 待决定事项 tables under 待负责人决定 | `owner-decision` entities present, from an open row |
   | `od-decided` | (project, decision) | rows of the 编号 \| 决定日期 tables there (已决定) | the same, from a 已决定 row |
   | `overview` | (line, verdict) | `validate_overview`'s errors on `progress/README.md`: `record-link`, `state-value`, `state-stale` | the diagnostics `readme-record-link`, `readme-state-value`, `readme-state-stale` there |
-  | `metadata-kinds` | (`record-kind`, kind) | `read_rules` on `metadata.md` | `parseMetadataRules` |
-  | `metadata-keys` | (kind, key) | the keys of `adr`, `record` (all record kinds) and the four kinds | the same tables (`adrKeys`, `recordKeys`, `docFields` by 适用) |
-  | `metadata-enums` | (enumeration, value) | relation types, repository keys, groups, ADR status, lifecycles, sample events, project keys, from the page | the same, from the page (ADR status, lifecycles and sample events as the 值 cells enumerate them, values outside the model's types included) |
   | `anchors` | (file, heading anchors in order) | `heading_anchors` of every Markdown file check-docs reads | the `headings` of every koine file of the bundle |
 
   The three code items (`code-table`, `research-codes`, `code-unmatched`) were taken out with
   `check_codes`, whose judgement the extractor makes itself now (`research-code-unmatched`, above;
-  koine/0.3/A01/T00 batch 2, D5).
-- Output: one line per step (`ci-compare: …`), Python's last lines of standard error when it fails
-  and the extractor side's `metadata.md` diagnostics, the time both sides took, then one line per
+  koine/0.3/A01/T00 batch 2, D5); the three items of the front matter rules (`metadata-kinds`,
+  `metadata-keys`, `metadata-enums`) with `scripts/check_metadata.py` (batch 3, D5): the extractor
+  alone reads those rules, and the tests of its front matter checks on the checker's cases
+  (`tests/records/`, `tests/lib/metadata.test.ts`) replace them.
+- Output: one line per step (`ci-compare: …`), Python's last lines of standard error when it fails,
+  the time both sides took, then one line per
   item (`ci-compare: <item>: python <n>, extractor <n>, only python <n>, only extractor <n>`), then
   each tuple only one side gives (`ci-compare:   <item>: only python: <tuple>`), then `ci-compare:
-  items that differ: <n> of 16` and a last line that says why the run fails or that all items are
+  items that differ: <n> of 13` and a last line that says why the run fails or that all items are
   the same.
-- Exit status: 0 when all 16 items are the same; 1 when an item differs, the tree cannot be
+- Exit status: 0 when all 13 items are the same; 1 when an item differs, the tree cannot be
   extracted (a revision that does not resolve), the Python side exits with a status other than 0
   or its output cannot be read, or there is no bundle; the steps that can still run do, so one run
   reports every failure. 1 also when `atlas/` is in no git checkout. 2 on a usage error (an unknown
@@ -1000,9 +1027,9 @@ npm run -s candidates -- four-kinds --json --data /path/to/scratch/data
     this document that it lacks.
     A group whose 代码表 cell links no section is read like the CAS group, from the body only, and
     a linked page or section missing from the bundle makes the codes `?`. The groups and tables
-    come from `metadata.md`, from which `check_metadata.py` reads them too.
-  - The text is read as `scripts/check_metadata.py` reads it: front matter and fenced code blocks
-    are blank lines. The fields to be filled in by people (`lifecycle`, `successor`, `projects`) are
+    come from `metadata.md`, from which the front matter checks read them too.
+  - The text is read as `scripts/check_metadata.py` read it (deleted in koine/0.3/A01/T00
+    batch 3): front matter and fenced code blocks are blank lines. The fields to be filled in by people (`lifecycle`, `successor`, `projects`) are
     not given.
 - `assignees`: every row of the findings register and its 已处置 table of each current stage status
   page (the status page of each project's current version), by page path, then line; `--page`
@@ -1060,13 +1087,14 @@ the slice, replay and candidates commands and the scripts parse through them. So
 match lines of the text themselves to read facts from the prose (the record reader in
 `extractor/sources/records.ts` and the record heads of `extractor/timeline.ts`); they are to be
 replaced by fields. The candidates command reads lines as the repository's `scripts/check-docs.py`
-and `scripts/check_metadata.py` do, on purpose, since its figures are compared with theirs: it
+does and `scripts/check_metadata.py` did (until koine/0.3/A01/T00 batch 3), on purpose, since its
+figures were compared with theirs: it
 blanks the front matter and fenced code line by line, and finds the heading lines, the lead of a
 page and the rows of code tables by their lines. The site's renderer (`src/components/markdown/`)
 renders with react-markdown and rehype-katex, with the syntax of `syntax.ts` and the anchors of
-`text.ts` and `slug.ts`. `extractor/lib/md.ts`, `frontmatter.ts` and `slug.ts`, where these modules
-were, only re-export them, so that the paths earlier records name stay valid; code imports `parse/`
-(the same test checks it). `parse/` also gives the syntax facts of every file of a koine working
+`text.ts` and `slug.ts`. Code imports `parse/` (the same test checks it); `extractor/lib/md.ts`,
+`frontmatter.ts` and `slug.ts`, where these modules were, are gone: the records that name them are
+judged at the commit that last changed their front matter (DD-194, `extractor/sources/front-matter.ts`). `parse/` also gives the syntax facts of every file of a koine working
 tree, with the types in [shared/parse.ts](shared/parse.ts) (`ParsedWorkspace`, versioned by
 `PARSE_VERSION`):
 

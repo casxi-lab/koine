@@ -1,7 +1,6 @@
 // The extractor's side of the two-parser comparison (ci/compare.ts, `npm run ci-compare`): the
-// comparison items read from the bundle the extractor wrote for one koine commit and from that
-// commit's docs/governance/metadata.md; and the comparison of each item with the tuples koine's
-// scripts/parser_facts.py reads from the same commit.
+// comparison items read from the bundle the extractor wrote for one koine commit; and the
+// comparison of each item with the tuples koine's scripts/parser_facts.py reads from the same commit.
 //
 // Each item is a set of tuples (JSON arrays); the two sides match on an item when the sets are
 // equal. The items, their tuples and where each side takes them from are listed in README.md
@@ -20,20 +19,19 @@
 //   row and from a `### 已决定` row;
 // - overview: the diagnostics readme-record-link, readme-state-value and readme-state-stale at
 //   progress/README.md, as (line, verdict);
-// - metadata-kinds, metadata-keys, metadata-enums: parseMetadataRules on metadata.md (the ADR
-//   status, the lifecycles and the sample events as the page enumerates them, values outside the
-//   model's types included);
 // - anchors: the heading anchors of every koine Markdown file of the bundle.
+//
+// The three items of the front matter rules (metadata-kinds, metadata-keys, metadata-enums) went
+// with scripts/check_metadata.py in koine/0.3/A01/T00 batch 3: the extractor alone reads those
+// rules, and the tests of its front matter checks on the checker's cases replace them.
 
-import { BUILD, parseCtx } from '../extractor/lib/context.ts';
-import { parseMetadataRules, type MetadataRules } from '../extractor/lib/metadata.ts';
+import { BUILD } from '../extractor/lib/context.ts';
 import type { Diagnostic, Entity } from '../shared/model.ts';
 
 /** The comparison items, in their order (scripts/parser_facts.py ITEMS). */
 export const ITEMS = [
   'stage-milestones', 'stage-tasks', 'deps', 'queue', 'cancelled', 'work-milestones', 'work-tasks',
-  'findings', 'finding-assignees', 'od-open', 'od-decided', 'overview', 'metadata-kinds', 'metadata-keys',
-  'metadata-enums', 'anchors',
+  'findings', 'finding-assignees', 'od-open', 'od-decided', 'overview', 'anchors',
 ] as const;
 export type Item = (typeof ITEMS)[number];
 
@@ -45,8 +43,6 @@ export const COMPARED_PROJECTS = ['krepi', 'kalyx', 'kosmo', 'kyto', 'koine'] as
 
 /** A stage plan plans/<project>-<x.y>.md, or a milestone page of one split by milestone (ADR-0066). */
 const STAGE_PLAN_PAGE = /^plans\/([a-z]+)-(\d+\.\d+)(?:-[a-z]\d{2})?\.md$/;
-/** The four kinds of docs/governance/metadata.md#研究架构治理与产品, as metadata-keys names them. */
-const FOUR_KINDS = ['research', 'architecture', 'governance', 'product'] as const;
 const OVERVIEW_VERDICTS = new Set(['record-link', 'state-value', 'state-stale']);
 
 /** An empty set of facts. */
@@ -72,11 +68,8 @@ function pageStage(project: string, path: string | undefined): string | undefine
   return m && m[1] === project ? `${project}@${m[2]}` : undefined;
 }
 
-/**
- * The extractor's side: the items read from the bundle (`entities`, `diagnostics`) and the
- * metadata rules `rules` (parseMetadataRules on the same commit's docs/governance/metadata.md).
- */
-export function extractorFacts(entities: readonly Entity[], diagnostics: readonly Diagnostic[], rules: MetadataRules): Facts {
+/** The extractor's side: the items read from the bundle (`entities`, `diagnostics`). */
+export function extractorFacts(entities: readonly Entity[], diagnostics: readonly Diagnostic[]): Facts {
   const f = emptyFacts();
   const es = entities as readonly Loose[];
   const fromBuild = (e: { src?: { repo?: string } }) => e.src?.repo === BUILD;
@@ -117,38 +110,11 @@ export function extractorFacts(entities: readonly Entity[], diagnostics: readonl
     if (OVERVIEW_VERDICTS.has(verdict)) f.overview.push([d.src.line ?? null, verdict]);
   }
 
-  f['metadata-kinds'] = [...(rules.recordKinds ?? [])].map(k => ['record-kind', k]);
-  const keys: unknown[][] = [
-    ...[...(rules.adrKeys ?? [])].map(k => ['adr', k]),
-    ...[...(rules.recordKeys ?? [])].map(k => ['record', k]),
-  ];
-  for (const field of rules.docFields ?? []) {
-    for (const kind of FOUR_KINDS) {
-      const applies = kind === 'research' ? field.scopes.some(s => s.startsWith('research')) : (field.scopes as string[]).includes(kind);
-      if (applies) keys.push([kind, field.key]);
-    }
-  }
-  f['metadata-keys'] = keys;
-  f['metadata-enums'] = [
-    ...[...(rules.adrRelationTypes ?? [])].map(t => ['relation-type', t]),
-    ...(rules.repoKeys ?? []).map(k => ['repo-key', k]),
-    ...(rules.researchGroups ?? []).map(g => ['research-group', `${g.dir.replace(/^docs\/research\//, '').replace(/\/$/, '')}=${g.project}:${g.codeTable?.path ?? '-'}`]),
-    ...(rules.adrStatus?.read ?? []).map(v => ['adr-status', v]),
-    ...(rules.lifecycle?.read ?? []).map(v => ['lifecycle', v]),
-    ...(rules.sampleEvent?.read ?? []).map(v => ['sample-event', v]),
-    ...(rules.projectKeys ?? []).map(k => ['project-key', k]),
-  ];
-
   for (const e of es) {
     const headings = (e as { headings?: { anchor: string }[] }).headings;
     if (headings && fromBuild(e)) f.anchors.push([e.src!.path, headings.map(h => h.anchor)]);
   }
   return f;
-}
-
-/** parseMetadataRules on the text of docs/governance/metadata.md at `sha`, with its diagnostics. */
-export function metadataRules(text: string, sha: string) {
-  return parseMetadataRules(text, parseCtx(sha));
 }
 
 /** The comparison of one item. */

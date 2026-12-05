@@ -30,6 +30,7 @@ import { batchKinds, enumerated, readMetadataRules, type MetadataRules } from '.
 import { tableSpec } from '../lib/spec.ts';
 import { vocab } from '../lib/vocab.ts';
 import { githubRefs, maskUrls, parseDoc, resolveDocLink } from './docs.ts';
+import { CHECKED_LINE, UNCHECKED_LINE } from './front-matter.ts';
 import { checkRecordArtifacts, confirmCandidates, gitArtifacts } from '../artifacts.ts';
 
 // ---- types ----
@@ -396,8 +397,8 @@ function itemLabel(content: string): { label: string; rest: string } | undefined
 
 // ---- the criteria line (TS-09) ----
 
-const CHECKED_LINE = /^本批勾选：\s*(D\d+(?:\s*–\s*D\d+)?(?:\s*、\s*D\d+(?:\s*–\s*D\d+)?)*)/;
-const UNCHECKED_N = /^本批未勾选（第\s*(\d+)\s*次）/;
+// The grammar of docs/governance/metadata.md#批次记录, as the front matter checks read it (koine/0.3/A01/T00
+// D4; 0.2's DD-169): a line that does not follow it is the error record-criteria-line there.
 const UNCHECKED_ANY = /^本批未勾选/;
 
 export interface CriteriaLine {
@@ -411,7 +412,6 @@ export interface CriteriaLine {
   closes: boolean;
   /** Free prose after the grammar (counter progress), plus the paragraph after the H1 when atTop. */
   prose: string;
-  parsed: boolean;
 }
 
 /**
@@ -433,11 +433,10 @@ export function findCriteriaLine(lines: readonly string[], bodyLine = 1): Criter
     let checked: string[] = [];
     let unchecked: number | undefined;
     let uncounted = false;
-    let parsed = true;
     const c = CHECKED_LINE.exec(t);
-    const u = UNCHECKED_N.exec(t);
+    const u = UNCHECKED_LINE.exec(t);
     if (c) {
-      checked = expandCriteria(c[1].replace(/\s+/g, ''));
+      checked = expandCriteria(c[1]);
       prose = t.slice(c[0].length);
     } else if (u) {
       unchecked = Number(u[1]);
@@ -445,8 +444,6 @@ export function findCriteriaLine(lines: readonly string[], bodyLine = 1): Criter
     } else if (UNCHECKED_ANY.test(t)) {
       uncounted = true;
       prose = t.replace(/^本批未勾选(?:判据)?/, '');
-    } else {
-      parsed = false;
     }
     if (atTop) {
       // The paragraph right after the H1 continues the line (krepi: "D4 推进 18/36 …").
@@ -456,7 +453,7 @@ export function findCriteriaLine(lines: readonly string[], bodyLine = 1): Criter
       const next = lines[k - 1]?.trim() ?? '';
       if (next && !/^[-*+|#>]/.test(next) && /D\d/.test(next)) prose += `\n${next}`;
     }
-    return { line: n, text: t, atTop, checked, unchecked, uncounted, closes: /任务\s*COMPLETE/.test(t), prose, parsed };
+    return { line: n, text: t, atTop, checked, unchecked, uncounted, closes: /任务\s*COMPLETE/.test(t), prose };
   }
   return undefined;
 }
@@ -2072,7 +2069,6 @@ class RecordReader {
     let progress: Record<string, string> = {};
     const looseProgress: string[] = [];
     if (crit) {
-      if (!crit.parsed) this.warn('warning', 'record-criteria-unparsed', `criteria line not in the TS-09 grammar: ${crit.text.slice(0, 60)}`, crit.line);
       checked = crit.checked;
       unchecked = crit.unchecked;
       this.extraCriteria = checked;

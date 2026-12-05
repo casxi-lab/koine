@@ -10,8 +10,7 @@
 //    <work>/tree --out <work>/python.json`, the reading module of the same commit, and read its
 //    output.
 // 3. Extractor side: read `<data>/core.json` (the bundle ci-extract wrote for the same commit,
-//    `<its work directory>/data`) and parse `<work>/tree/docs/governance/metadata.md` with
-//    parseMetadataRules (ci/facts.ts extractorFacts).
+//    `<its work directory>/data`; ci/facts.ts extractorFacts).
 // 4. Log one line per item (the two sizes and the numbers of tuples only one side gives), then
 //    each tuple only one side gives, then the number of items that differ.
 //
@@ -29,9 +28,8 @@ import { join, resolve } from 'node:path';
 import { parseArgs } from 'node:util';
 import type { Core } from '../shared/model.ts';
 import { isEntryPoint } from '../extractor/lib/entry.ts';
-import { METADATA_PAGE } from '../extractor/lib/metadata.ts';
 import { checkoutTop } from './main.ts';
-import { allSame, compareFacts, comparisonLines, extractorFacts, ITEMS, metadataRules, parsePythonFacts, type Facts } from './facts.ts';
+import { allSame, compareFacts, comparisonLines, extractorFacts, ITEMS, parsePythonFacts, type Facts } from './facts.ts';
 
 const USAGE = 'usage: npm run -s ci-compare -- --rev <commit> --data <bundle directory> --work <new or empty directory>';
 /** The reading module of the Python side, from the top level of koine. */
@@ -172,17 +170,7 @@ export async function ciCompare(argv: readonly string[], env: NodeJS.ProcessEnv 
     failures.push('there is no bundle');
   }
   let extractorSide: Facts | undefined;
-  if (core && extracted === undefined) {
-    let text: string | undefined;
-    try {
-      text = readFileSync(join(tree, METADATA_PAGE), 'utf8');
-    } catch {
-      say(`extractor side: ${METADATA_PAGE} is not at ${opts.rev}; the metadata items are empty`);
-    }
-    const { rules, diagnostics } = text === undefined ? { rules: {}, diagnostics: [] } : metadataRules(text, opts.rev);
-    for (const d of diagnostics) say(`extractor side: ${d.code}: ${d.message}`);
-    extractorSide = extractorFacts(core.entities, core.diagnostics, rules);
-  }
+  if (core && extracted === undefined) extractorSide = extractorFacts(core.entities, core.diagnostics);
   say(`read in ${((performance.now() - started) / 1000).toFixed(2)} s`);
 
   if (pythonFacts && extractorSide) {

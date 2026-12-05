@@ -38,7 +38,7 @@ import { originalPath } from '../lib/archive.ts';
 import { BUILD, diag, emptyPart, firstParentHistory, sourceRef, type ExtractCtx, type ParseCtx, type Part } from '../lib/context.ts';
 import type { GitCommit } from '../lib/git.ts';
 import { parseMd, plainText, type HeaderBullet, type MdDoc, type MdListItem, type MdSection } from '../../parse/md.ts';
-import { enumerated, readMetadataRules, type MetadataRules } from '../lib/metadata.ts';
+import { enumerated, metadataRules, readMetadataRules, type MetadataRules } from '../lib/metadata.ts';
 import { vocab } from '../lib/vocab.ts';
 
 /** Bump when the parse result changes shape or meaning (cache keys, consumers). */
@@ -1457,16 +1457,17 @@ function compareRelations(id: EntityId, fm: AdrRelationX[], prose: AdrRelationX[
 // ---------------------------------------------------------------------------------------------
 // All ADRs: numbering, noted relations, inbound, edges
 
-const NOTE_TYPES: AdrRelationType[] = ['revises', 'supersedes', 'partially-supersedes', 'reinterprets'];
-
 /**
- * Join parsed ADRs: check numbering (contiguous 0001…N, as check-docs.py), add relations that
- * only a target's 后续变更 records, mark relations whose target notes them, compute inbound
- * relations, emit `adr` edges (label = relation type) and report relation targets that do not
- * exist and revisions the target's 后续变更 does not mention.
+ * Join parsed ADRs: check numbering (contiguous 0001…N, as check-docs.py), mark relations whose
+ * target notes them, compute inbound relations, emit `adr` edges (label = relation type) and
+ * report relation targets that do not exist. A note no relation matches is info; an ADR without
+ * front matter whose revision the target's 后续变更 does not mention is info (with front matter,
+ * the error adr-later-change of sources/front-matter.ts covers it).
  */
 export function linkAdrs(parsed: ParsedAdr[], ctx?: { src?: (path: string, line?: number) => SourceRef }): Part {
   const part = emptyPart();
+  // The relation types whose target notes the relating ADR: the relation type table's 要加注记 column (T21), none without it.
+  const noted: ReadonlySet<string> = metadataRules()?.notedRelations ?? new Set();
   const numbered = parsed.filter(p => p.adr.status !== 'redirect');
   const byId = new Map(numbered.map(p => [p.adr.id, p.adr]));
   const srcOf = (a: AdrX, line?: number): SourceRef | undefined => (a.src ? { ...a.src, ...(line ? { line } : {}) } : ctx?.src?.(a.path, line));
@@ -1478,18 +1479,16 @@ export function linkAdrs(parsed: ParsedAdr[], ctx?: { src?: (path: string, line?
     part.diagnostics.push(diag('error', 'adr-numbering', `ADR numbers must be unique and contiguous from 0001 (${dup.length > 0 ? `duplicates ${dup.join(', ')}` : `gap at ${pad4(gap + 1)}`})`));
   }
 
-  // Relations a target's later-change note records.
+  // A target's later-change note marks the relation the relating ADR states; it adds none (koine/0.3/A01/T00
+  // D4: the relations that need a note come from relations, and a missing note is the error adr-later-change
+  // of the front matter checks, sources/front-matter.ts).
   for (const p of numbered) {
     for (const n of p.notedRelations) {
       const from = byId.get(n.from);
       if (!from) continue;
       const same = from.relations.find(r => r.to === n.to && r.type === n.type);
       if (same) { same.noted = true; continue; }
-      if (from.fromFrontMatter) {
-        part.diagnostics.push(diag('info', 'adr-later-change-unmatched', `${n.to}: 后续变更 notes ${n.type} by ${n.from}, which its front matter does not list`, srcOf(p.adr, n.line)));
-        continue;
-      }
-      from.relations.push({ ...n, noted: true });
+      part.diagnostics.push(diag('info', 'adr-later-change-unmatched', `${n.to}: 后续变更 notes ${n.type} by ${n.from}, which ${from.fromFrontMatter ? 'its front matter does not list' : 'it does not state'}`, srcOf(p.adr, n.line)));
     }
   }
 
@@ -1497,16 +1496,15 @@ export function linkAdrs(parsed: ParsedAdr[], ctx?: { src?: (path: string, line?
     a.relations = dropShadowed(a.relations);
     for (const r of a.relations) {
       const target = byId.get(r.to);
-      // Where the relation is written: this ADR, or the ADR whose later-change note states it.
-      const at = srcOf((r.notedIn && byId.get(r.notedIn)) || a, r.line);
+      const at = srcOf(a, r.line);
       if (!target) {
         part.diagnostics.push(diag('warning', 'adr-relation-target-missing', `${a.id}: ${r.type} ${r.to}, which does not exist`, at));
         continue;
       }
-      if (NOTE_TYPES.includes(r.type)) {
+      if (noted.has(r.type)) {
         const mentioned = (target.laterChanges ?? '').includes(a.id) || target.laterChangeEntries.some(e => e.adrs.includes(a.id));
         if (mentioned) r.noted = true;
-        else part.diagnostics.push(diag('info', 'adr-later-change-missing', `${target.id}: ${a.id} ${r.type} it, but its 后续变更 does not say so`, srcOf(target)));
+        else if (!a.fromFrontMatter) part.diagnostics.push(diag('info', 'adr-later-change-missing', `${target.id}: ${a.id} ${r.type} it, but its 后续变更 does not say so`, srcOf(target)));
       }
       target.inbound.push(r);
       part.edges.push({ from: a.id, to: r.to, kind: 'adr', label: r.type, structured: r.structured, ...(at ? { src: at } : {}) } satisfies Edge);
