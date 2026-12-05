@@ -88,4 +88,4 @@ no	criteria	part	item	location	by	batches	check	note
 87	D1	server	下限：某项目导入时各前缀以该项目提及的最大号为下限，影子期随连续镜像更新，回退之后以台账中分配过的最大号（含作废）为下限；`/lease` 给出的下一段不低于下限	koine@dc716bbc:docs/governance/metadata.md:539	本任务	1	用例	下限由 `koine/0.3/A05/T02` 的导入器与镜像写入；复核 1 意见 4
 88	D1	server	影子模式：`mode: shadow` 的投影与其余分开；试写的租号不占号、不进已分配区间，切换时丢弃	koine@dc716bbc:docs/governance/metadata.md:461	本任务	1	用例	守卫照同一模式的投影判（第 66 行）；复核 1 意见 4
 89	D1	server	JCS：Node 一侧用精确锁定的现成包，服务端的 Python 标准库在 ADR-0078 决策 9 的两个限定下写出同样的字节	koine@dc716bbc:docs/decisions/0078-koine-table-spec.md:61	本任务	1	同一组样例两边逐字节相同的用例（`hash` 由 Python 算，签名与导出前验链由 Node 做）	包在批 1 选定、写进 `package-lock.json`；复核 1 意见 4
-90	D3	agent	`source` 由台账代理按来源的通道填：socket 上的会话只得 `session`（`decision.answer` 为 `transcribed`），不得 `importer`、`reconciler`、`exporter`；导入器、对账器与导出器在台账代理的进程内，或经负责人的 uid 连不到的通道	koine@dc716bbc:docs/governance/metadata.md:428	本任务	2	会话冒充三种来源各一用例	复核 1 意见 4
+90	D3	agent	`source` 由台账代理按来源的通道填：socket 上的会话只得 `session` 或 `transcribed`（`decision.answer`；认出的项目为所回告知发方的 `notice.ack`，第 67 行），不得 `importer`、`reconciler`、`exporter`；导入器、对账器与导出器在台账代理的进程内，或经负责人的 uid 连不到的通道	koine@dc716bbc:docs/governance/metadata.md:428	本任务	2	会话冒充三种来源各一用例	复核 1 意见 4
