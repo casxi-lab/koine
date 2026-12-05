@@ -16,7 +16,8 @@
 //   stopped, paused, closed, result (the verification result), the criteria checked, pending and
 //   rejected, progress, work state, seq;
 // - decisions, leases (per prefix: the floor and painted segments leased, returned or void), notices
-//   (keyed by the seq of their notice.send), slots (per project), cutovers (per project).
+//   (keyed by the seq of their notice.send), slots (per project), cutovers (per project), and the
+//   acknowledgements the group holds of notices in the other group (the shadow group's of main's).
 //
 // Maps keyed by what events carry have no prototype, and lists are sorted by code point, as Python
 // sorts them, so no key or order differs between the two sides.
@@ -56,6 +57,8 @@ export interface Group {
   notices: Record<string, Notice>;
   slots: Record<string, Slots>;
   cutovers: Record<string, Cutover>;
+  /** Acknowledgements this group holds of notices it does not (the shadow group's trial acknowledgements of notices in main), by the notice's seq. */
+  acks: Record<string, string[]>;
 }
 export interface Projection { seq: number; groups: { main: Group; shadow: Group } }
 
@@ -73,7 +76,7 @@ export interface LedgerEvent {
 /** A map without a prototype: a key such as `__proto__` is an own key, as in Python. */
 const dict = <T>(): Record<string, T> => Object.create(null) as Record<string, T>;
 
-const emptyGroup = (): Group => ({ subjects: dict(), tasks: dict(), decisions: dict(), leases: dict(), notices: dict(), slots: dict(), cutovers: dict() });
+const emptyGroup = (): Group => ({ subjects: dict(), tasks: dict(), decisions: dict(), leases: dict(), notices: dict(), slots: dict(), cutovers: dict(), acks: dict() });
 export const emptyProjection = (): Projection => ({ seq: 0, groups: { main: emptyGroup(), shadow: emptyGroup() } });
 
 export const groupOf = (mode: string): 'main' | 'shadow' => (mode === 'shadow' ? 'shadow' : 'main');
@@ -159,6 +162,11 @@ function dropShadow(spec: LedgerSpec, p: Projection, project: string): void {
     for (const k of Object.keys(m)) if (ownerOf(spec, k) === project) delete m[k];
   }
   for (const [k, n] of Object.entries(s.notices)) if (n.project === project) delete s.notices[k];
+  for (const [k, from] of Object.entries(s.acks)) {
+    const left = from.filter(f => f !== project);
+    if (left.length === 0) delete s.acks[k];
+    else s.acks[k] = left;
+  }
 }
 
 /** A checked claim's verb on criteria of task `t`: proposed (pending), confirmed (checked) or rejected. */
@@ -230,11 +238,14 @@ export function applyEvent(spec: LedgerSpec, p: Projection, ev: LedgerEvent): vo
       g.notices[String(ev.seq)] = { kind: pl.kind as string, about: pl.about as string, to: sortedUnique(strList(pl.to)), acked: [], project: ev.project, seq: ev.seq };
       break;
     case 'notice.ack': {
-      // A notice is one by its seq: the acknowledgement finds it in main first, then in its own group,
-      // and is recorded where the notice is (a recipient in its shadow period acknowledges a notice a
-      // project already on the ledger sent).
-      const n = own(p.groups.main.notices, String(pl.notice)) ?? own(g.notices, String(pl.notice));
+      // A notice is one by its seq; an acknowledgement is recorded in its own group: on the notice when
+      // the group holds it, else (a shadow trial acknowledging a notice in main) in the group's acks,
+      // which a cutover drops. Main's `acked` comes from main's acknowledgements only: the shadow is for
+      // comparison (三种模式).
+      const key = String(pl.notice);
+      const n = own(g.notices, key);
       if (n) n.acked = sortedUnique([...n.acked, pl.from as string]);
+      else if (g !== p.groups.main && Object.hasOwn(p.groups.main.notices, key)) g.acks[key] = sortedUnique([...(own(g.acks, key) ?? []), pl.from as string]);
       break;
     }
     case 'cutover':

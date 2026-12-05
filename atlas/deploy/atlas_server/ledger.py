@@ -304,7 +304,7 @@ def validate_event(spec, ev, chain=False):
 # --- the projection (projection.ts) -----------------------------------------------------------
 
 def _empty_group():
-    return {"subjects": {}, "tasks": {}, "decisions": {}, "leases": {}, "notices": {}, "slots": {}, "cutovers": {}}
+    return {"subjects": {}, "tasks": {}, "decisions": {}, "leases": {}, "notices": {}, "slots": {}, "cutovers": {}, "acks": {}}
 
 
 def empty_projection():
@@ -400,6 +400,12 @@ def _drop_shadow(spec, p, project):
     for k in list(s["notices"]):
         if s["notices"][k]["project"] == project:
             del s["notices"][k]
+    for k in list(s["acks"]):
+        left = [f for f in s["acks"][k] if f != project]
+        if left:
+            s["acks"][k] = left
+        else:
+            del s["acks"][k]
 
 
 def _mark(t, verb, crit):
@@ -459,12 +465,14 @@ def apply_event(spec, p, ev):
         g["notices"][str(ev["seq"])] = {"kind": pl["kind"], "about": pl["about"], "to": _sorted_unique(_str_list(pl.get("to"))),
                                         "acked": [], "project": ev["project"], "seq": ev["seq"]}
     elif typ == "notice.ack":
-        # One notice per seq: found in main first, then in the acknowledgement's own group (projection.ts).
-        n = p["groups"]["main"]["notices"].get(str(pl["notice"]))
-        if n is None:
-            n = g["notices"].get(str(pl["notice"]))
+        # Recorded in the acknowledgement's own group: on the notice, or a shadow trial's of a notice in
+        # main in the group's acks (projection.ts); main's acked comes from main's acknowledgements only.
+        key = str(pl["notice"])
+        n = g["notices"].get(key)
         if n is not None:
             n["acked"] = _sorted_unique([*n["acked"], pl["from"]])
+        elif g is not p["groups"]["main"] and key in p["groups"]["main"]["notices"]:
+            g["acks"][key] = _sorted_unique([*g["acks"].get(key, []), pl["from"]])
     elif typ == "cutover":
         g["cutovers"][ev["subject"]] = {"state": "cutover", "stage": pl["stage"], "commit": pl["commit"],
                                         "deadline": _str_or_none(pl.get("deadline")), "seq": ev["seq"]}

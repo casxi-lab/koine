@@ -282,7 +282,7 @@ export function eventChain(spec: LedgerSpec): LedgerEvent[] {
     ['claim.propose', A, { claim: 'checked', record: b1, values: { criteria_checked: ['D3'] } }],
     ['claim.reject', A, { claim: 'checked', record: b1, values: { criteria_checked: ['D3'] }, reason: '记录未合并' }, { source: 'reconciler' }],
     ['claim.confirm', A, { claim: 'checked', record: 'progress/history/koine/2026-12-07-a05-t00-batch2.md', values: { criteria_checked: ['D3'] }, commit: COMMIT }, { source: 'reconciler' }],
-    // a notice sent in main, acknowledged by a recipient in its shadow period: recorded on the notice in main (seq 46)
+    // a notice sent in main (seq 46), acknowledged by a recipient's shadow trial: kept in the shadow group's acks, not on main's notice
     ['notice.send', A, { to: ['krepi'], about: 'koine#913', kind: 'consult' }],
     ['notice.ack', 'krepi', { notice: 46, from: 'krepi', summary: '影子期的回执' }, { mode: 'shadow', project: 'krepi' }],
     // another task's criterion in a record of A (criteria_others, ADR-0081 decision 9): marked on that task

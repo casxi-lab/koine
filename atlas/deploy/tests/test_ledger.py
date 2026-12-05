@@ -393,10 +393,16 @@ class Robustness(LedgerCase):
         self.assertEqual(g["tasks"][TASK]["result"], "PASS")
         self.assertNotIn("verdict", g["tasks"][TASK])
 
-    def test_cross_group_ack_and_criteria_others(self):  # rows 26, 29 (batch 2 review 1, M2 and M7)
-        g = L.replay(SPEC, load("events.json"))["groups"]
-        self.assertEqual(g["main"]["notices"]["46"]["acked"], ["krepi"])
-        self.assertNotIn("46", g["shadow"]["notices"])
+    def test_cross_group_ack_and_criteria_others(self):  # rows 26, 29 (batch 2 review 1 M7, verification N2)
+        events = load("events.json")
+        g = L.replay(SPEC, events)["groups"]
+        self.assertEqual(g["main"]["notices"]["46"]["acked"], [])
+        self.assertEqual(g["shadow"]["acks"], {"46": ["krepi"]})
+        cut = {"seq": len(events) + 1, "type": "cutover", "project": "krepi", "subject": "krepi", "mode": "shadow",
+               "payload": {"stage": "0.1", "commit": "c" * 40, "deadline": "2027-01-04"}}
+        after = L.replay(SPEC, [*events, cut])["groups"]
+        self.assertEqual(after["shadow"]["acks"], {})
+        self.assertEqual(after["main"]["notices"]["46"]["acked"], [])
         self.assertEqual(g["main"]["tasks"]["koine/0.3/A05/T01"]["checked"], ["D1"])
         self.assertEqual(g["main"]["tasks"][TASK]["checked"], ["D1", "D3"])
 

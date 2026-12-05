@@ -193,10 +193,14 @@ describe('projection', () => {
     expect(g.tasks['koine/0.3/A05/T00'].result).toBe('PASS');
     expect(Object.keys(g.tasks['koine/0.3/A05/T01'])).not.toContain('verdict');
   });
-  it('an acknowledgement from another group is recorded on the notice in main; criteria_others marks the task each names (review M2, M7)', () => {
+  it('a shadow trial\'s acknowledgement of a notice in main stays in the shadow group, dropped at the cutover; criteria_others marks the task each names (review M7, verification N2)', () => {
     const p = replay(fileSpec, events);
-    expect(p.groups.main.notices['46'].acked).toEqual(['krepi']);
-    expect(Object.keys(p.groups.shadow.notices)).not.toContain('46');
+    expect(p.groups.main.notices['46'].acked).toEqual([]);
+    expect(p.groups.shadow.acks['46']).toEqual(['krepi']);
+    const cut = { seq: events.length + 1, type: 'cutover', project: 'krepi', subject: 'krepi', mode: 'shadow', payload: { stage: '0.1', commit: 'c'.repeat(40), deadline: '2027-01-04' } } as LedgerEvent;
+    const after = replay(fileSpec, [...events, cut]);
+    expect(Object.keys(after.groups.shadow.acks)).toEqual([]);
+    expect(after.groups.main.notices['46'].acked).toEqual([]);
     expect(p.groups.main.tasks['koine/0.3/A05/T01'].checked).toEqual(['D1']);
     expect(p.groups.main.tasks['koine/0.3/A05/T00'].checked).toEqual(['D1', 'D3']);
   });
