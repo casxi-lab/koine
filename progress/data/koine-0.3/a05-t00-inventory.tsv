@@ -48,8 +48,8 @@ no	criteria	part	item	location	by	batches	check	note
 47	D2	reject	超量：一个事件的 JCS 超过 16 KiB、一次超过 100 个事件、`note` 超过 300 个字符	koine@dc716bbc:plans/koine-0.3.md:324	本任务	1	413；用例	前两个上限为设计定
 48	D3	agent	单独的系统用户：签名私钥、台账口令与导出密钥只有它能读	koine@dc716bbc:plans/koine-0.3.md:324	本任务	2	启动时拒绝属主不对或权限宽于 0600 的密钥文件；用例	-
 49	D3	agent	Node 进程，launchd 常驻：plist 模板（`UserName`、`KeepAlive`），仓库不安装	koine@dc716bbc:plans/koine-0.3.md:324	本任务	2	模板与安装步骤写进 `atlas/deploy/README.md`	安装是部署事项
-50	D3	agent	本机 socket 以 `LOCAL_PEERCRED` 核对对端	koine@dc716bbc:plans/koine-0.3.md:324	本任务	2	待负责人定（开工记录“负责人的决定”）	Node 内建没有取法
-51	D3	agent	对端进程的工作目录：由写入工具报出实路径	koine@dc716bbc:plans/koine-0.3.md:324	本任务	2	用例	单独的用户读不到负责人的进程的工作目录（要 root）；读法随上一行定
+50	D3	agent	本机 socket 以 `LOCAL_PEERCRED` 核对对端	koine@dc716bbc:plans/koine-0.3.md:324	本任务	2	仓库内的 N-API 模块 `atlas/native/peercred/` 取 `LOCAL_PEERCRED`，对端 uid 不是负责人的即拒；Linux 的 CI 测 `SO_PEERCRED` 一支与包装，macOS 一支在本机经 heavy.sh 跑、结果写进批次记录	OD-D232 第 1 题；以 `npm run -s native:build` 编译，安装脚本对一切包照旧禁止；取 fd 靠私有的 `_handle.fd`，用例钉住
+51	D3	agent	对端进程的工作目录：由写入工具报出实路径	koine@dc716bbc:plans/koine-0.3.md:324	本任务	2	用例	残余：单独的用户读不到负责人的进程的工作目录（要 root），`LOCAL_PEERCRED` 只给 uid 与组；OD-D232 第 1 题之下照旧
 52	D3	project	实现仓库在 `worktrees/<仓库>/` 下的 worktree 归该仓库的项目	koine@dc716bbc:docs/governance/metadata.md:547	本任务	2	用例	-
 53	D3	project	koine 的 worktree：目录名以项目键加 `-` 开头的归该项目，其余归 koine	koine@dc716bbc:docs/governance/metadata.md:547	本任务	2	用例（`kalyx-0.2-cd57`、`kosmo-f08-t01-b2`、`0.3-a05-t00`）	kalyx 1a、kosmo 1 (a)：koine@dc716bbc:progress/data/koine-0.3/ledger-consult-850.tsv:31、:46
 54	D3	project	拒绝：主 checkout、`Calculator/` 等不在 worktree 中的目录，与从 `tools/skills/` 或 `skills-live` 运行	koine@dc716bbc:docs/governance/metadata.md:547	本任务	2	用例	-
