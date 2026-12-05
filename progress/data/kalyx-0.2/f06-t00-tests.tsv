@@ -1,0 +1,22 @@
+id	criterion	kind	test	place	check
+T01	D1	property	isolated_roots_are_disjoint_unique_and_bracket_exact_roots	`tests/real_roots.rs`	1,000 组固定种子随机多项式：根列表区间两两不交、严格升序、有理根确为零点、无理根开区间恰含定义多项式唯一实根（独立 Sturm/符号校验）
+T02	D1	property	root_multiplicities_match_yun_squarefree_decomposition	`tests/real_roots.rs`	重数与 `kalyx/0.2/F04/T00` 的 `yun_squarefree` 无平方分解一致，1 次分量与命中二分中点均归一化为精确有理根 `[r, r]`
+T03	D1	property	count_real_roots_matches_independent_sign_variation_count	`tests/real_roots.rs`	`count_real_roots` 在开、闭、半无界与点区间上的 `distinct` 与 `with_multiplicity` 与独立符号变化/逐根计数一致
+T04	D1	positive	refine_shrinks_intervals_within_requested_width_bound	`tests/real_roots.rs`	`RealRoots::refine` 与 `RealRoot::refine` 将无理根区间缩至给定界以内（≥2 例，覆盖多宽度与有理点保持不变）
+T05	D1	positive	endpoint_comparisons_use_corrected_rational_compare	`tests/real_roots.rs`	大分子分母有理端点比较与 `RealRoot::compare` 经 `kalyx/0.2/F01/T00` 修正后的 `Rational::compare` 正常完成，无交叉乘积溢出
+T06	D2	negative	internal_self_check_failure_maps_to_fault_internal	`src/real_roots/tests.rs`	crate 内单元测试：构造自检不变式失败情形，断言返回 `Err(Fault(FaultKind::Internal))` 而非 panic（1 例）
+T07	D2	positive	legitimate_method_giveup_maps_to_settled_not_applicable	`src/real_roots/tests.rs`	crate 内单元测试：方法合法放弃辅助路径返回 `Ok(Settled::State(MathState::NotApplicable))`（1 例，`OD-C18` A3）
+T08	D2	negative	zero_polynomial_reports_outside_domain_for_roots_and_counts	`tests/real_roots.rs`	零多项式对 `isolate_real_roots`、`roots`、`count_real_roots`（含点区间 `[1, 1]`）与 `count-roots` 报 `FaultKind::OutsideDomain`（`InfiniteRoots` 去向）
+T09	D2	negative	invalid_interval_reports_for_reversed_bounds_and_nonpositive_width	`tests/real_roots.rs`、`tests/command.rs`	`OD-C18` A1：倒序区间端点（`count_real_roots`/`count-roots`）与非正细化宽度（`refine` 0 与负宽）报 `FaultKind::InvalidInterval`（各 ≥1 例）
+T10	D2	positive	real_roots_fixture_192_rows_match_expected	`tests/real_roots.rs`	搬运并逐行对照 `tests/fixtures/real-roots.tsv`（192 行：互异根数、总重数、区间根集合与精确根分离匹配）
+T11	D2	positive	root_count_work_fixture_2_rows_match_expected	`tests/real_roots.rs`	搬运并对照 `tests/fixtures/root-count-work.tsv`（2 行：`legendre-128` 得 128/128、`chebyshev-u-128` 得 0/0）
+T12	D3	cr	roots_passes_through_completeness_and_yun_squarefree	`src/real_roots/tests.rs`、`tests/real_roots.rs`	CR：经公开入口调用 `roots`/`isolate_real_roots` 核对经过 `Completeness`（办法 (a) `RealRoots::completeness()`）与 `yun_squarefree`（办法 (b) 模块级 `#[cfg(test)]` 计数或等价核对）；组件表 `Completeness` 首个生产调用者写为根列表
+T13	D4	positive	command_entry_positive_examples_for_roots_count_roots_and_refine	`tests/command.rs`	CS：经 `execute` 调用 `roots`、`count-roots`（含省略 `lower`/`upper`）与 `refine` 各 ≥1 个正例
+T14	D4	negative	command_entry_negative_examples_for_roots_count_roots_and_refine	`tests/command.rs`	CS：经 `execute` 调用三命令各 ≥1 个负例（缺/未知角色、倒序区间、零/负宽度、零多项式、`NotPolynomial`、`UnknownSymbol` 等）
+T15	D4	slice	real_roots_slice_replays_12_cli_cases_without_pending	`tests/slices.rs`	CS：启用 `real_roots` 切片（`vectors/cli_cases.tsv` 12 行：11 行比对无差异 + 1 行 `usage` `c7`，`library.tsv`/`root_calls.tsv` 各 0 行），待启用切片数减 1
+T16	D4	display	roots_and_root_count_display_deterministically_and_charge_output_bytes	`tests/command.rs`	CS：P0 显示测试：`roots` 与 `root-count` 两次运行与不同构造次序输出字节相同，按输出字节计费，超 `max_output_bytes` 得 `ResourceLimit` 且无部分输出
+T17	D4	roundtrip	roots_and_root_count_display_grammar_parses_back	`tests/command.rs`	CS：`roots` 与 `root-count` 单行 ASCII 显示文法解析/读回并结构相等（值模型与编码延至 0.3 X7）
+T18	D4	check	value_kinds_public_enums_root_names_and_cd43_checks_pass	`src/command/tests.rs`、`tests/root_names.rs`	CS + CD-43（`OD-C18` A2）：`docs/semantics.md` 值种类表、`api/public-enums.txt`、`api/root-names.txt`、操作名索引与 `kalyx@455d5e4:docs/components/command/contract.md:930–931` 措辞检查通过
+T19	D5	rb	representative_real_roots_inputs_succeed_at_exact_limits_and_fail_one_below	`tests/real_roots.rs`	RB：代表输入 B01–B06 恰足通过、工作量或存储少 1 时得 `ResourceLimit`（核对结构化 `LimitId`），失败后输入与 `Context::retained()` 不变、不写半行；B04–B06 核对 `P_128`/`U_128` Sturm 系数膨胀预检不 panic
+T20	D5	rb	cancellation_at_every_charge_point_of_real_roots_commands	`tests/real_roots.rs`	RB：代表输入 B01–B05 第 1 至第 $K$ 次计费处各注入取消得 `Cancelled`，取消后输入与 `Context::retained()` 不变
+T21	D5	rb	seeded_random_real_roots_requests_never_panic	`tests/random_requests.rs`、`tests/real_roots.rs`	RB：1,000 组固定种子随机请求覆盖 `roots`、`count-roots`、`refine` 经 `execute` 不 panic（全部实现为显式迭代，无原生栈递归）

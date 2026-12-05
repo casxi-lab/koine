@@ -1,0 +1,3 @@
+kind	level	component	line	condition	scope	display_rule	display_test	reading	roundtrip_test	encoding	note
+roots	答案（`Answer::Roots`）	实根与代数数	answer	无	无	契约“Display”一节：空列表为 `[]`；非空为单行 `entry; entry; ...`，有理根写 `<rational>; multiplicity: <N>`，无理根写 `root(<poly>, (<lower>, <upper>)); multiplicity: <N>`（Printable ASCII）	T16	显示文法（无输入写法）	T17	值模型与编码在 0.3（X5/X7）	`roots` 与 `refine` 命令的根列表结果；保留 ADR-0038 单个根格式并可直接写进 `answer` 行而不转义
+root-count	答案（`Answer::RootCount`）	实根与代数数	answer	无	无	契约“Display”一节：单行 `distinct: <N>; with multiplicity: <M>`（Printable ASCII）	T16	显示文法（无输入写法）	T17	值模型与编码在 0.3（X5/X7）	`count-roots` 命令的根计数结果；单行格式与 `divrem`/`gcdex` 一致，可直接写进 `answer` 行而不转义
