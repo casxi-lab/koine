@@ -13,7 +13,7 @@
 | koine/0.3/G00 | IN PROGRESS | NOT RUN | 规格、字段与台账（决策）；6 个任务；T00–T03、T05 COMPLETE；T04 IN PROGRESS |
 | koine/0.3/G01 | COMPLETE | PASS | 组织级的 Actions 设置；1 个任务；T00 COMPLETE |
 | koine/0.3/A00 | IN PROGRESS | NOT RUN | 解析层与门；3 个任务；T00、T01 COMPLETE |
-| koine/0.3/A01 | IN PROGRESS | NOT RUN | 单一解析器；4 个任务；T00 COMPLETE |
+| koine/0.3/A01 | IN PROGRESS | NOT RUN | 单一解析器；4 个任务；T00 COMPLETE；T01 IN PROGRESS |
 | koine/0.3/A02 | PLANNED | NOT RUN | 抽取器按字段读；2 个任务 |
 | koine/0.3/A03 | PLANNED | NOT RUN | 写入工具与 skill；2 个任务 |
 | koine/0.3/A04 | PLANNED | NOT RUN | 预留；1 个任务 |
@@ -36,7 +36,7 @@
 | koine/0.3/A00/T01 | COMPLETE | PASS | D1–D4 勾选（D4 7/7）；批 1 koine#883（koine@`4376c39f`），探测 koine#905、koine#906 被挡；[开工](../history/koine/2026-12-04-a00-t01-start.md)、[计划变更](../history/koine/2026-12-04-a00-t01-plan-change.md)、[关闭](../history/koine/2026-12-05-a00-t01-close.md)；登记 DD-195、DD-196、DD-200；预算 S，1 个 `atlas/` 的 PR，用 1 |
 | koine/0.3/A00/T02 | PLANNED | NOT RUN | 未开工；承接 0.2 的 [DD-170](koine-0.2.md#发现登记) 与 0.3 的 [DD-206](#发现登记)；[计划变更](../history/koine/2026-12-03-ledger-plan-change.md)改写 |
 | koine/0.3/A01/T00 | COMPLETE | PASS | D1–D6 勾选；[开工](../history/koine/2026-12-04-a01-t00-start.md)、[关闭](../history/koine/2026-12-05-a01-t00-close.md)；计划变更 [12-04](../history/koine/2026-12-04-a01-t00-plan-change.md)、[12-05](../history/koine/2026-12-05-a01-t00-plan-change.md)；承接 0.2 的 [DD-169](koine-0.2.md#发现登记)；预算 M，≤3 个 `atlas/` 的 PR，用 3 |
-| koine/0.3/A01/T01 | PLANNED | NOT RUN | 未开工；承接 0.2 的 [DD-148、DD-150、DD-151、DD-159、DD-160、DD-169](koine-0.2.md#发现登记)；[计划变更](../history/koine/2026-12-03-ledger-plan-change.md)小改 |
+| koine/0.3/A01/T01 | IN PROGRESS | NOT RUN | 已开工，未勾选；[开工](../history/koine/2026-12-05-a01-t01-start.md)；纳入 0.2 的 [DD-148、DD-150、DD-151、DD-159、DD-160](koine-0.2.md#已处置) 与 [DD-169](koine-0.2.md#发现登记) 的四处；[计划变更](../history/koine/2026-12-03-ledger-plan-change.md)小改；预算 M，≤3 个 `atlas/` 的 PR，用 0 |
 | koine/0.3/A01/T02 | PLANNED | NOT RUN | 未开工；承接 0.2 的 [DD-147、DD-156、DD-169](koine-0.2.md#发现登记)；[计划变更](../history/koine/2026-12-03-ledger-plan-change.md)小改 |
 | koine/0.3/A01/T03 | PLANNED | NOT RUN | 未开工；承接 0.2 的 [DD-153、DD-169、DD-182](koine-0.2.md#发现登记) |
 | koine/0.3/A02/T00 | PLANNED | NOT RUN | 未开工；承接 0.2 的 [DD-121、DD-166、DD-168](koine-0.2.md#发现登记)、0.1 的 [DD-112](koine-0.1.md#发现登记) 与 0.3 的 [DD-186、DD-200、DD-205、DD-211](#发现登记)；[计划变更](../history/koine/2026-12-03-ledger-plan-change.md)改写 |
@@ -72,7 +72,7 @@
 1. `koine/0.3/A05/T00`（活动，已开工）：批 3，D4；剩余预算 L，≤5 个 `atlas/` 的 PR，用 2。
 2. `koine/0.3/A00/T02`（活动，未开工）：本批判据待开工记录；剩余预算 M，≤2 个 `atlas/` 的 PR，用 0。
 3. `koine/0.3/G00/T04`（纯等待负责人决定）：批 2，D2–D6；剩余预算 M，≤2 批，用 1。
-4. `koine/0.3/A01/T01`（活动，未开工）：本批判据待开工记录；剩余预算 M，≤3 个 `atlas/` 的 PR，用 0。
+4. `koine/0.3/A01/T01`（活动，已开工）：批 1，不勾判据；剩余预算 M，≤3 个 `atlas/` 的 PR，用 0。
 5. `koine/0.3/A01/T02`（活动，未开工）：本批判据待开工记录；剩余预算 M，≤3 个 `atlas/` 的 PR，用 0。
 
 ## 待负责人决定
@@ -175,6 +175,7 @@
 | OD-D253 | 2026-12-05 | `koine/0.3/C00/T05` 批 1 写作者交回计划变更条文（koine@`d90aed64`：只扩大 D1、D2 的分母，N 241→250、M 2,114→2,167，D3 届时 147/147，不另写停止记录）之后，以问题工具问一题，选推荐项“批准”：照条文写进批 1 的 PR；M 照 krepi 确认的粒度在 2,166–2,177 之间定，写作者改为确认的值后转完新增的作答、勾 D1–D3，不再另问负责人（另两项为“等 krepi 确认后再批”“要改某处后再批”） | [计划变更记录](../history/koine/2026-12-05-c00-t05-d1-plan-change.md) |
 | OD-D254 | 2026-12-05 | `koine/0.3/A01/T00` 批 3 复核 1 的 H1 之后以问题工具问一题，选推荐项：三处路径核对（DD-194）对已合并的记录取最后一次改动 `artifacts`、`basis`、`context` 任一键的提交判断，只改别的键不动判点；本任务批 3 的 PR 附计划变更，改任务行 D1 一句与规则页一段，开工记录不改，判据条数、分母与预算都不变（另两项为“照任务行：加入它的提交”“最后改动 YAML 头的提交”） | [计划变更记录](../history/koine/2026-12-05-a01-t00-plan-change.md) |
 | OD-D255 | 2026-12-05 | `koine/0.3/G00/T03` 批 2 以问题工具问批准 ADR-0082 与给 `koine/0.3/A05/T02` 的计划变更（koine#916，head koine@`fac5e3ce`），选推荐项“批准”（另两项为“要改某些决策后再批准”“暂缓”） | [ADR-0082](../../docs/decisions/0082-koine-findings-ledger.md) 依据 6；[`koine/0.3/G00/T03` 关闭记录](../history/koine/2026-12-05-g00-t03-close.md#负责人的决定) |
+| OD-D256 | 2026-12-05 | 开工与开批前问代理数（ADR-0076 决策 30），四题都选推荐项“写作 1 + 复核 1”，改正时加核对 1 名：第 1 题 `koine/0.3/A05/T00` 批 3（另两项为“写作 1 + 复核 2”“先不开”），第 2 题 `koine/0.3/A00/T02` 开工、第 4 题 `koine/0.3/A01/T01` 开工（另两项都为“写作 1，协调会话自查”“先不开”），第 3 题 `koine/0.3/G00/T04` 批 1（另两项为“写作 2 + 复核 1”“先不开”） | [`koine/0.3/A01/T01` 开工记录](../history/koine/2026-12-05-a01-t01-start.md#负责人的决定) |
 
 ## 发现登记
 
