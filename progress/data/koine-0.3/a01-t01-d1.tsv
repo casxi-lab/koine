@@ -1,0 +1,291 @@
+no	kind	name	location	group	rule	batch	note
+1	function	_link_text	koine@60e34d26:scripts/check_krepi_stages.py:209–220	进度总览	docs/governance/metadata.md#t16-进度总览项目表	3	-
+2	function	Project.__init__	koine@60e34d26:scripts/check_krepi_stages.py:308–337	依赖图与入口（护栏 9）	plans/koine.md#护栏	1	只为 Python 结构服务的构造函数
+3	function	rows	koine@60e34d26:scripts/check_krepi_stages.py:363–366	阶段计划的读取	docs/governance/metadata.md#计划与状态页的表	1	K04 的 Python 一侧（parser_facts.py）也调用，随最后一个调用者删去（批 3）
+4	function	range_members	koine@60e34d26:scripts/check_krepi_stages.py:369–378	阶段计划的读取	docs/governance/metadata.md#计划与状态页的表	1	-
+5	function	references	koine@60e34d26:scripts/check_krepi_stages.py:381–386	阶段计划的读取	docs/governance/metadata.md#计划与状态页的表	1	-
+6	function	retired	koine@60e34d26:scripts/check_krepi_stages.py:389–391	阶段计划的读取	docs/governance/metadata.md#计划与状态页的表	1	-
+7	function	retired_exempt	koine@60e34d26:scripts/check_krepi_stages.py:394–399	阶段计划的读取	docs/governance/metadata.md#计划与状态页的表	1	-
+8	function	stage_of	koine@60e34d26:scripts/check_krepi_stages.py:402–404	阶段计划的读取	docs/governance/metadata.md#计划与状态页的表	1	-
+9	function	is_task	koine@60e34d26:scripts/check_krepi_stages.py:407–408	阶段计划的读取	docs/governance/metadata.md#计划与状态页的表	1	K04 的 Python 一侧（parser_facts.py）也调用，随最后一个调用者删去（批 3）
+10	function	section_span	koine@60e34d26:scripts/check_krepi_stages.py:411–422	阶段计划的读取	docs/governance/metadata.md#计划与状态页的表	1	K04 的 Python 一侧（parser_facts.py）也调用，随最后一个调用者删去（批 3）
+11	function	outside	koine@60e34d26:scripts/check_krepi_stages.py:425–430	阶段计划的读取	docs/governance/metadata.md#计划与状态页的表	1	-
+12	function	stage_documents	koine@60e34d26:scripts/check_krepi_stages.py:433–456	阶段计划的读取	docs/governance/metadata.md#计划与状态页的表	1	K04 的 Python 一侧（parser_facts.py）也调用，随最后一个调用者删去（批 3）
+13	function	stage_documents.place	koine@60e34d26:scripts/check_krepi_stages.py:452–453	阶段计划的读取	docs/governance/metadata.md#计划与状态页的表	1	-
+14	function	unarchived	koine@60e34d26:scripts/check_krepi_stages.py:459–461	阶段计划的读取	docs/governance/metadata.md#计划与状态页的表	1	-
+15	function	ledger_normal	koine@60e34d26:scripts/check_krepi_stages.py:464–485	旧编号对照的锁	docs/decisions/0071-koine-krepi-ledger-retirement.md	3	-
+16	function	ledger_normal.link	koine@60e34d26:scripts/check_krepi_stages.py:471–476	旧编号对照的锁	docs/decisions/0071-koine-krepi-ledger-retirement.md	3	-
+17	function	ledger_normal.code	koine@60e34d26:scripts/check_krepi_stages.py:478–479	旧编号对照的锁	docs/decisions/0071-koine-krepi-ledger-retirement.md	3	-
+18	function	ledger_digest	koine@60e34d26:scripts/check_krepi_stages.py:488–490	旧编号对照的锁	docs/decisions/0071-koine-krepi-ledger-retirement.md	3	-
+19	function	check_ledger	koine@60e34d26:scripts/check_krepi_stages.py:493–509	旧编号对照的锁	docs/decisions/0071-koine-krepi-ledger-retirement.md	3	-
+20	function	cells_of	koine@60e34d26:scripts/check_krepi_stages.py:512–514	发现登记	docs/governance/metadata.md#t14-状态页发现登记与已处置	2	K04 的 Python 一侧（parser_facts.py）也调用，随最后一个调用者删去（批 3）
+21	function	finding_tables	koine@60e34d26:scripts/check_krepi_stages.py:517–543	发现登记	docs/governance/metadata.md#t14-状态页发现登记与已处置	2	K04 的 Python 一侧（parser_facts.py）也调用，随最后一个调用者删去（批 3）
+22	function	entry_date	koine@60e34d26:scripts/check_krepi_stages.py:546–554	发现登记	docs/governance/metadata.md#t14-状态页发现登记与已处置	2	-
+23	function	next_step_tasks	koine@60e34d26:scripts/check_krepi_stages.py:557–562	“下一步”与活动位	docs/governance/metadata.md#t10-状态页下一步	2	-
+24	function	check_register	koine@60e34d26:scripts/check_krepi_stages.py:565–628	发现登记	docs/governance/metadata.md#t14-状态页发现登记与已处置	2	-
+25	function	note_tasks	koine@60e34d26:scripts/check_krepi_stages.py:631–638	“下一步”与活动位	docs/governance/metadata.md#t10-状态页下一步	2	-
+26	function	note_task_text	koine@60e34d26:scripts/check_krepi_stages.py:641–652	“下一步”与活动位	docs/governance/metadata.md#t10-状态页下一步	2	-
+27	function	derived_milestone	koine@60e34d26:scripts/check_krepi_stages.py:655–665	状态行与里程碑行	docs/governance/metadata.md#t08-状态页里程碑的状态行	2	-
+28	function	milestone_note	koine@60e34d26:scripts/check_krepi_stages.py:668–691	状态行与里程碑行	docs/governance/metadata.md#t08-状态页里程碑的状态行	2	-
+29	function	slot_count	koine@60e34d26:scripts/check_krepi_stages.py:694–718	“下一步”与活动位	docs/governance/metadata.md#t10-状态页下一步	2	-
+30	function	check_next_steps	koine@60e34d26:scripts/check_krepi_stages.py:721–781	“下一步”与活动位	docs/governance/metadata.md#t10-状态页下一步	2	-
+31	function	check_status_page	koine@60e34d26:scripts/check_krepi_stages.py:784–815	状态行与里程碑行	docs/governance/metadata.md#t08-状态页里程碑的状态行	2	-
+32	function	queue_entries	koine@60e34d26:scripts/check_krepi_stages.py:818–828	阶段计划的读取	docs/governance/metadata.md#计划与状态页的表	1	K04 的 Python 一侧（parser_facts.py）也调用，随最后一个调用者删去（批 3）
+33	function	validate_stages	koine@60e34d26:scripts/check_krepi_stages.py:831–1206	依赖图与入口（护栏 9）	plans/koine.md#护栏	1	-
+34	function	validate_stages.visit	koine@60e34d26:scripts/check_krepi_stages.py:1005–1017	依赖图与入口（护栏 9）	plans/koine.md#护栏	1	-
+35	function	validate_stages.task_closure	koine@60e34d26:scripts/check_krepi_stages.py:1022–1026	依赖图与入口（护栏 9）	plans/koine.md#护栏	1	-
+36	function	validate_stages.chain	koine@60e34d26:scripts/check_krepi_stages.py:1098–1103	依赖图与入口（护栏 9）	plans/koine.md#护栏	1	-
+37	function	validate_krepi_stages	koine@60e34d26:scripts/check_krepi_stages.py:1209–1210	依赖图与入口（护栏 9）	plans/koine.md#护栏	1	check-docs 的入口调用
+38	function	validate_kalyx_stages	koine@60e34d26:scripts/check_krepi_stages.py:1213–1214	依赖图与入口（护栏 9）	plans/koine.md#护栏	1	check-docs 的入口调用
+39	function	validate_kosmo_stages	koine@60e34d26:scripts/check_krepi_stages.py:1217–1218	依赖图与入口（护栏 9）	plans/koine.md#护栏	1	check-docs 的入口调用
+40	function	validate_kyto_stages	koine@60e34d26:scripts/check_krepi_stages.py:1221–1222	依赖图与入口（护栏 9）	plans/koine.md#护栏	1	check-docs 的入口调用
+41	function	validate_koine_stages	koine@60e34d26:scripts/check_krepi_stages.py:1225–1226	依赖图与入口（护栏 9）	plans/koine.md#护栏	1	check-docs 的入口调用
+42	function	normal_label	koine@60e34d26:scripts/check_krepi_stages.py:1229–1231	进度总览	docs/governance/metadata.md#t16-进度总览项目表	3	-
+43	function	overview_link	koine@60e34d26:scripts/check_krepi_stages.py:1234–1248	进度总览	docs/governance/metadata.md#t16-进度总览项目表	3	-
+44	function	overview_table	koine@60e34d26:scripts/check_krepi_stages.py:1251–1284	进度总览	docs/governance/metadata.md#t16-进度总览项目表	3	-
+45	function	current_status_pages	koine@60e34d26:scripts/check_krepi_stages.py:1287–1289	进度总览	docs/governance/metadata.md#t16-进度总览项目表	3	-
+46	function	validate_overview	koine@60e34d26:scripts/check_krepi_stages.py:1292–1322	进度总览	docs/governance/metadata.md#t16-进度总览项目表	3	K04 的 Python 一侧（parser_facts.py）也调用，随最后一个调用者删去（批 3）
+47	function	cells	koine@60e34d26:scripts/check_readings.py:35–37	读法表的形状	docs/governance/task-scoping.md#读法表	1	-
+48	function	section_lines	koine@60e34d26:scripts/check_readings.py:40–53	读法表的形状	docs/governance/task-scoping.md#读法表	1	-
+49	function	tables	koine@60e34d26:scripts/check_readings.py:56–68	读法表的形状	docs/governance/task-scoping.md#读法表	1	-
+50	function	check_reading_table	koine@60e34d26:scripts/check_readings.py:71–113	读法表的形状	docs/governance/task-scoping.md#读法表	1	-
+51	function	validate_readings	koine@60e34d26:scripts/check_readings.py:116–126	读法表的形状	docs/governance/task-scoping.md#读法表	1	-
+52	function	overview_verdict	koine@60e34d26:scripts/parser_facts.py:45–53	K04 的 Python 一侧	docs/decisions/0074-koine-data-layer.md	3	K04 退役（D4）
+53	function	owner_decisions	koine@60e34d26:scripts/parser_facts.py:56–83	K04 的 Python 一侧	docs/decisions/0074-koine-data-layer.md	3	K04 退役（D4）
+54	function	stage_facts	koine@60e34d26:scripts/parser_facts.py:86–150	K04 的 Python 一侧	docs/decisions/0074-koine-data-layer.md	3	K04 退役（D4）
+55	function	overview_facts	koine@60e34d26:scripts/parser_facts.py:153–160	K04 的 Python 一侧	docs/decisions/0074-koine-data-layer.md	3	K04 退役（D4）
+56	function	facts	koine@60e34d26:scripts/parser_facts.py:163–177	K04 的 Python 一侧	docs/decisions/0074-koine-data-layer.md	3	K04 退役（D4）
+57	function	main	koine@60e34d26:scripts/parser_facts.py:180–190	K04 的 Python 一侧	docs/decisions/0074-koine-data-layer.md	3	K04 退役（D4）
+58	test	FixtureStages.test_fixture_is_valid	koine@60e34d26:scripts/test_krepi_stages.py:360–366	阶段计划的读取	docs/governance/metadata.md#计划与状态页的表	1	-
+59	test	FixtureStages.test_completed_tasks_leave_the_dependency_chain	koine@60e34d26:scripts/test_krepi_stages.py:368–370	阶段计划的读取	docs/governance/metadata.md#计划与状态页的表	1	-
+60	test	FixtureStages.test_milestone_dependency_counts_all_its_tasks_in_depth	koine@60e34d26:scripts/test_krepi_stages.py:372–376	阶段计划的读取	docs/governance/metadata.md#计划与状态页的表	1	-
+61	test	FixtureStages.test_dependency_depth_at_the_limit	koine@60e34d26:scripts/test_krepi_stages.py:378–382	阶段计划的读取	docs/governance/metadata.md#计划与状态页的表	1	-
+62	test	FixtureStages.test_dependency_depth_over_the_limit	koine@60e34d26:scripts/test_krepi_stages.py:384–394	阶段计划的读取	docs/governance/metadata.md#计划与状态页的表	1	-
+63	test	FixtureStages.test_depth_limit_is_read_from_guardrail_9	koine@60e34d26:scripts/test_krepi_stages.py:396–403	阶段计划的读取	docs/governance/metadata.md#计划与状态页的表	1	-
+64	test	FixtureStages.test_cross_milestone_handoffs_within_limit	koine@60e34d26:scripts/test_krepi_stages.py:405–413	阶段计划的读取	docs/governance/metadata.md#计划与状态页的表	1	-
+65	test	FixtureStages.test_too_many_cross_milestone_handoffs	koine@60e34d26:scripts/test_krepi_stages.py:415–420	阶段计划的读取	docs/governance/metadata.md#计划与状态页的表	1	-
+66	test	FixtureStages.test_blocked_tasks_report_their_downstream_tasks	koine@60e34d26:scripts/test_krepi_stages.py:422–429	阶段计划的读取	docs/governance/metadata.md#计划与状态页的表	1	-
+67	test	FixtureStages.test_blocked_downstream_expands_milestone_references	koine@60e34d26:scripts/test_krepi_stages.py:431–436	阶段计划的读取	docs/governance/metadata.md#计划与状态页的表	1	-
+68	test	FixtureStages.test_blocked_milestones_and_other_states_are_not_reported	koine@60e34d26:scripts/test_krepi_stages.py:438–443	阶段计划的读取	docs/governance/metadata.md#计划与状态页的表	1	-
+69	test	FixtureStages.test_cancelled_rows_are_not_definitions	koine@60e34d26:scripts/test_krepi_stages.py:445–449	阶段计划的读取	docs/governance/metadata.md#计划与状态页的表	1	-
+70	test	FixtureStages.test_cancelled_row_has_four_columns	koine@60e34d26:scripts/test_krepi_stages.py:451–454	阶段计划的读取	docs/governance/metadata.md#计划与状态页的表	1	-
+71	test	FixtureStages.test_cancelled_id_is_not_defined_again	koine@60e34d26:scripts/test_krepi_stages.py:456–458	阶段计划的读取	docs/governance/metadata.md#计划与状态页的表	1	-
+72	test	FixtureStages.test_cancelled_id_is_not_a_dependency	koine@60e34d26:scripts/test_krepi_stages.py:460–462	阶段计划的读取	docs/governance/metadata.md#计划与状态页的表	1	-
+73	test	FixtureStages.test_cancelled_id_is_not_queued	koine@60e34d26:scripts/test_krepi_stages.py:464–467	阶段计划的读取	docs/governance/metadata.md#计划与状态页的表	1	-
+74	test	FixtureStages.test_cancelled_id_has_no_status_row	koine@60e34d26:scripts/test_krepi_stages.py:469–471	阶段计划的读取	docs/governance/metadata.md#计划与状态页的表	1	-
+75	test	FixtureStages.test_cancelled_id_is_named_only_in_the_cancelled_tables	koine@60e34d26:scripts/test_krepi_stages.py:473–476	阶段计划的读取	docs/governance/metadata.md#计划与状态页的表	1	-
+76	test	FixtureStages.test_cancelled_id_outside_the_migration_table	koine@60e34d26:scripts/test_krepi_stages.py:478–481	阶段计划的读取	docs/governance/metadata.md#计划与状态页的表	1	-
+77	test	FixtureStages.test_cancellation_after_the_retirement_is_only_in_the_stage_plan	koine@60e34d26:scripts/test_krepi_stages.py:483–493	阶段计划的读取	docs/governance/metadata.md#计划与状态页的表	1	-
+78	test	FixtureStages.test_range_must_not_contain_cancelled_ids	koine@60e34d26:scripts/test_krepi_stages.py:495–497	阶段计划的读取	docs/governance/metadata.md#计划与状态页的表	1	-
+79	test	FixtureStages.test_cancelled_id_next_to_chinese_text	koine@60e34d26:scripts/test_krepi_stages.py:499–503	阶段计划的读取	docs/governance/metadata.md#计划与状态页的表	1	-
+80	test	FixtureStages.test_undefined_reference_next_to_chinese_text	koine@60e34d26:scripts/test_krepi_stages.py:505–507	阶段计划的读取	docs/governance/metadata.md#计划与状态页的表	1	-
+81	test	FixtureStages.test_range_next_to_chinese_text	koine@60e34d26:scripts/test_krepi_stages.py:509–511	阶段计划的读取	docs/governance/metadata.md#计划与状态页的表	1	-
+82	test	FixtureStages.test_full_form_range_members_are_checked	koine@60e34d26:scripts/test_krepi_stages.py:513–515	阶段计划的读取	docs/governance/metadata.md#计划与状态页的表	1	-
+83	test	FixtureStages.test_full_form_range_shares_its_parent	koine@60e34d26:scripts/test_krepi_stages.py:517–519	阶段计划的读取	docs/governance/metadata.md#计划与状态页的表	1	-
+84	test	FixtureStages.test_cancelled_section_without_blank_line_before_next_heading	koine@60e34d26:scripts/test_krepi_stages.py:521–524	阶段计划的读取	docs/governance/metadata.md#计划与状态页的表	1	-
+85	test	FixtureStages.test_handoffs_count_range_members	koine@60e34d26:scripts/test_krepi_stages.py:526–529	阶段计划的读取	docs/governance/metadata.md#计划与状态页的表	1	-
+86	test	FixtureStages.test_history_may_name_cancelled_ids	koine@60e34d26:scripts/test_krepi_stages.py:531–533	阶段计划的读取	docs/governance/metadata.md#计划与状态页的表	1	-
+87	test	FixtureStages.test_identifier_must_match_its_stage	koine@60e34d26:scripts/test_krepi_stages.py:535–537	阶段计划的读取	docs/governance/metadata.md#计划与状态页的表	1	-
+88	test	FixtureStages.test_invalid_identifier	koine@60e34d26:scripts/test_krepi_stages.py:539–544	阶段计划的读取	docs/governance/metadata.md#计划与状态页的表	1	-
+89	test	FixtureStages.test_duplicate_definition	koine@60e34d26:scripts/test_krepi_stages.py:546–548	阶段计划的读取	docs/governance/metadata.md#计划与状态页的表	1	-
+90	test	FixtureStages.test_task_rows_have_six_columns	koine@60e34d26:scripts/test_krepi_stages.py:550–552	阶段计划的读取	docs/governance/metadata.md#计划与状态页的表	1	-
+91	test	FixtureStages.test_unknown_dependency	koine@60e34d26:scripts/test_krepi_stages.py:554–556	阶段计划的读取	docs/governance/metadata.md#计划与状态页的表	1	-
+92	test	FixtureStages.test_later_stage_dependency_is_rejected	koine@60e34d26:scripts/test_krepi_stages.py:558–564	阶段计划的读取	docs/governance/metadata.md#计划与状态页的表	1	-
+93	test	FixtureStages.test_verification_must_not_wait_for_performance	koine@60e34d26:scripts/test_krepi_stages.py:566–572	阶段计划的读取	docs/governance/metadata.md#计划与状态页的表	1	-
+94	test	FixtureStages.test_cycle	koine@60e34d26:scripts/test_krepi_stages.py:574–576	阶段计划的读取	docs/governance/metadata.md#计划与状态页的表	1	-
+95	test	FixtureStages.test_missing_state_file	koine@60e34d26:scripts/test_krepi_stages.py:578–580	阶段计划的读取	docs/governance/metadata.md#计划与状态页的表	1	-
+96	test	FixtureStages.test_missing_milestone_state	koine@60e34d26:scripts/test_krepi_stages.py:582–584	阶段计划的读取	docs/governance/metadata.md#计划与状态页的表	1	-
+97	test	FixtureStages.test_undefined_state	koine@60e34d26:scripts/test_krepi_stages.py:586–588	阶段计划的读取	docs/governance/metadata.md#计划与状态页的表	1	-
+98	test	FixtureStages.test_invalid_status	koine@60e34d26:scripts/test_krepi_stages.py:590–592	阶段计划的读取	docs/governance/metadata.md#计划与状态页的表	1	-
+99	test	FixtureStages.test_status_note_limit	koine@60e34d26:scripts/test_krepi_stages.py:594–596	阶段计划的读取	docs/governance/metadata.md#计划与状态页的表	1	-
+100	test	FixtureStages.test_complete_requires_passing_result	koine@60e34d26:scripts/test_krepi_stages.py:598–600	阶段计划的读取	docs/governance/metadata.md#计划与状态页的表	1	-
+101	test	FixtureStages.test_milestone_completion_requires_all_tasks	koine@60e34d26:scripts/test_krepi_stages.py:602–604	阶段计划的读取	docs/governance/metadata.md#计划与状态页的表	1	-
+102	test	FixtureStages.test_missing_queue	koine@60e34d26:scripts/test_krepi_stages.py:606–608	阶段计划的读取	docs/governance/metadata.md#计划与状态页的表	1	-
+103	test	FixtureStages.test_queue_lists_every_task	koine@60e34d26:scripts/test_krepi_stages.py:610–612	阶段计划的读取	docs/governance/metadata.md#计划与状态页的表	1	-
+104	test	FixtureStages.test_queue_rejects_duplicates_and_gaps	koine@60e34d26:scripts/test_krepi_stages.py:614–618	阶段计划的读取	docs/governance/metadata.md#计划与状态页的表	1	-
+105	test	FixtureStages.test_queue_rejects_milestones_and_foreign_ids	koine@60e34d26:scripts/test_krepi_stages.py:620–622	阶段计划的读取	docs/governance/metadata.md#计划与状态页的表	1	-
+106	test	FixtureStages.test_queue_order_follows_dependencies	koine@60e34d26:scripts/test_krepi_stages.py:624–627	阶段计划的读取	docs/governance/metadata.md#计划与状态页的表	1	-
+107	test	FixtureStages.test_completed_dependency_may_follow	koine@60e34d26:scripts/test_krepi_stages.py:629–634	阶段计划的读取	docs/governance/metadata.md#计划与状态页的表	1	-
+108	test	FixtureStages.test_milestone_dependency_expands_to_its_tasks	koine@60e34d26:scripts/test_krepi_stages.py:636–638	阶段计划的读取	docs/governance/metadata.md#计划与状态页的表	1	-
+109	test	FixtureStages.test_undefined_reference	koine@60e34d26:scripts/test_krepi_stages.py:640–642	阶段计划的读取	docs/governance/metadata.md#计划与状态页的表	1	-
+110	test	FixtureStages.test_history_may_name_retired_ids	koine@60e34d26:scripts/test_krepi_stages.py:644–646	阶段计划的读取	docs/governance/metadata.md#计划与状态页的表	1	-
+111	test	FixtureStages.test_invalid_range	koine@60e34d26:scripts/test_krepi_stages.py:648–650	阶段计划的读取	docs/governance/metadata.md#计划与状态页的表	1	-
+112	test	FixtureStages.test_range_members_must_exist	koine@60e34d26:scripts/test_krepi_stages.py:652–654	阶段计划的读取	docs/governance/metadata.md#计划与状态页的表	1	-
+113	test	FixtureStages.test_version_checkpoints	koine@60e34d26:scripts/test_krepi_stages.py:659–663	阶段计划的读取	docs/governance/metadata.md#计划与状态页的表	1	-
+114	test	FixtureStages.test_checkpoints_partition_the_tasks	koine@60e34d26:scripts/test_krepi_stages.py:665–672	阶段计划的读取	docs/governance/metadata.md#计划与状态页的表	1	-
+115	test	FixtureStages.test_checkpoint_depends_only_on_earlier_checkpoints	koine@60e34d26:scripts/test_krepi_stages.py:674–678	阶段计划的读取	docs/governance/metadata.md#计划与状态页的表	1	-
+116	test	FixtureStages.test_checkpoint_positions_match_the_queue	koine@60e34d26:scripts/test_krepi_stages.py:680–682	阶段计划的读取	docs/governance/metadata.md#计划与状态页的表	1	-
+117	test	FixtureStages.test_checkpoint_tags_follow_the_stage_version	koine@60e34d26:scripts/test_krepi_stages.py:684–686	阶段计划的读取	docs/governance/metadata.md#计划与状态页的表	1	-
+118	test	FixtureStages.test_reserved_tasks_are_in_the_last_checkpoint	koine@60e34d26:scripts/test_krepi_stages.py:688–691	阶段计划的读取	docs/governance/metadata.md#计划与状态页的表	1	-
+119	test	FixtureStages.test_other_plan_files_are_not_stages	koine@60e34d26:scripts/test_krepi_stages.py:693–695	阶段计划的读取	docs/governance/metadata.md#计划与状态页的表	1	-
+120	test	KalyxStages.test_fixture_is_valid	koine@60e34d26:scripts/test_krepi_stages.py:730–736	各项目的计划与状态页	docs/governance/metadata.md#计划与状态页的表	2	-
+121	test	KalyxStages.test_projects_are_checked_independently	koine@60e34d26:scripts/test_krepi_stages.py:738–751	各项目的计划与状态页	docs/governance/metadata.md#计划与状态页的表	2	-
+122	test	KalyxStages.test_dependency_depth_at_the_limit	koine@60e34d26:scripts/test_krepi_stages.py:753–757	各项目的计划与状态页	docs/governance/metadata.md#计划与状态页的表	2	-
+123	test	KalyxStages.test_dependency_depth_over_the_limit	koine@60e34d26:scripts/test_krepi_stages.py:759–763	各项目的计划与状态页	docs/governance/metadata.md#计划与状态页的表	2	-
+124	test	KalyxStages.test_depth_limit_is_read_from_the_overview	koine@60e34d26:scripts/test_krepi_stages.py:765–770	各项目的计划与状态页	docs/governance/metadata.md#计划与状态页的表	2	-
+125	test	KalyxStages.test_default_depth_limit_without_the_overview	koine@60e34d26:scripts/test_krepi_stages.py:772–777	各项目的计划与状态页	docs/governance/metadata.md#计划与状态页的表	2	-
+126	test	KalyxStages.test_task_rows_have_six_columns	koine@60e34d26:scripts/test_krepi_stages.py:779–781	各项目的计划与状态页	docs/governance/metadata.md#计划与状态页的表	2	-
+127	test	KalyxStages.test_streams_are_f_p_and_v	koine@60e34d26:scripts/test_krepi_stages.py:783–791	各项目的计划与状态页	docs/governance/metadata.md#计划与状态页的表	2	-
+128	test	KalyxStages.test_status_note_limit	koine@60e34d26:scripts/test_krepi_stages.py:793–795	各项目的计划与状态页	docs/governance/metadata.md#计划与状态页的表	2	-
+129	test	KalyxStages.test_cancellation_is_not_a_work_state	koine@60e34d26:scripts/test_krepi_stages.py:797–799	各项目的计划与状态页	docs/governance/metadata.md#计划与状态页的表	2	-
+130	test	KalyxStages.test_queue_lists_every_task	koine@60e34d26:scripts/test_krepi_stages.py:801–803	各项目的计划与状态页	docs/governance/metadata.md#计划与状态页的表	2	-
+131	test	KalyxStages.test_queue_order_follows_dependencies	koine@60e34d26:scripts/test_krepi_stages.py:805–808	各项目的计划与状态页	docs/governance/metadata.md#计划与状态页的表	2	-
+132	test	KalyxStages.test_too_many_cross_milestone_handoffs	koine@60e34d26:scripts/test_krepi_stages.py:810–813	各项目的计划与状态页	docs/governance/metadata.md#计划与状态页的表	2	-
+133	test	KalyxStages.test_cancelled_id_is_named_only_in_its_section	koine@60e34d26:scripts/test_krepi_stages.py:815–818	各项目的计划与状态页	docs/governance/metadata.md#计划与状态页的表	2	-
+134	test	KalyxStages.test_krepi_cancelled_tables_do_not_admit_kalyx_ids	koine@60e34d26:scripts/test_krepi_stages.py:820–825	各项目的计划与状态页	docs/governance/metadata.md#计划与状态页的表	2	-
+135	test	KalyxStages.test_cancelled_id_is_not_queued_or_given_a_status_row	koine@60e34d26:scripts/test_krepi_stages.py:827–835	各项目的计划与状态页	docs/governance/metadata.md#计划与状态页的表	2	-
+136	test	KalyxStages.test_later_stages_have_no_identifiers_yet	koine@60e34d26:scripts/test_krepi_stages.py:837–841	各项目的计划与状态页	docs/governance/metadata.md#计划与状态页的表	2	-
+137	test	KalyxStages.test_missing_state_file	koine@60e34d26:scripts/test_krepi_stages.py:843–845	各项目的计划与状态页	docs/governance/metadata.md#计划与状态页的表	2	-
+138	test	KosmoStages.test_fixture_is_valid	koine@60e34d26:scripts/test_krepi_stages.py:877–883	各项目的计划与状态页	docs/governance/metadata.md#计划与状态页的表	2	-
+139	test	KosmoStages.test_projects_are_checked_independently	koine@60e34d26:scripts/test_krepi_stages.py:885–896	各项目的计划与状态页	docs/governance/metadata.md#计划与状态页的表	2	-
+140	test	KosmoStages.test_dependency_depth_at_the_limit	koine@60e34d26:scripts/test_krepi_stages.py:898–902	各项目的计划与状态页	docs/governance/metadata.md#计划与状态页的表	2	-
+141	test	KosmoStages.test_dependency_depth_over_the_limit	koine@60e34d26:scripts/test_krepi_stages.py:904–907	各项目的计划与状态页	docs/governance/metadata.md#计划与状态页的表	2	-
+142	test	KosmoStages.test_depth_limit_is_read_from_the_overview	koine@60e34d26:scripts/test_krepi_stages.py:909–914	各项目的计划与状态页	docs/governance/metadata.md#计划与状态页的表	2	-
+143	test	KosmoStages.test_queue_order_follows_dependencies	koine@60e34d26:scripts/test_krepi_stages.py:916–921	各项目的计划与状态页	docs/governance/metadata.md#计划与状态页的表	2	-
+144	test	KosmoStages.test_queue_lists_every_task	koine@60e34d26:scripts/test_krepi_stages.py:923–925	各项目的计划与状态页	docs/governance/metadata.md#计划与状态页的表	2	-
+145	test	KosmoStages.test_checkpoint_covers_the_stage	koine@60e34d26:scripts/test_krepi_stages.py:927–931	各项目的计划与状态页	docs/governance/metadata.md#计划与状态页的表	2	-
+146	test	KosmoStages.test_too_many_cross_milestone_handoffs	koine@60e34d26:scripts/test_krepi_stages.py:933–937	各项目的计划与状态页	docs/governance/metadata.md#计划与状态页的表	2	-
+147	test	KosmoStages.test_status_note_limit	koine@60e34d26:scripts/test_krepi_stages.py:939–941	各项目的计划与状态页	docs/governance/metadata.md#计划与状态页的表	2	-
+148	test	KosmoStages.test_target_scope_is_not_a_stage	koine@60e34d26:scripts/test_krepi_stages.py:943–947	各项目的计划与状态页	docs/governance/metadata.md#计划与状态页的表	2	-
+149	test	KosmoStages.test_missing_state_file	koine@60e34d26:scripts/test_krepi_stages.py:949–951	各项目的计划与状态页	docs/governance/metadata.md#计划与状态页的表	2	-
+150	test	KytoStages.test_fixture_is_valid	koine@60e34d26:scripts/test_krepi_stages.py:971–977	各项目的计划与状态页	docs/governance/metadata.md#计划与状态页的表	2	-
+151	test	KytoStages.test_projects_are_checked_independently	koine@60e34d26:scripts/test_krepi_stages.py:979–987	各项目的计划与状态页	docs/governance/metadata.md#计划与状态页的表	2	-
+152	test	KytoStages.test_cross_project_prerequisites_are_not_dependencies	koine@60e34d26:scripts/test_krepi_stages.py:989–996	各项目的计划与状态页	docs/governance/metadata.md#计划与状态页的表	2	-
+153	test	KytoStages.test_cross_project_range_in_the_dependency_cell	koine@60e34d26:scripts/test_krepi_stages.py:998–1004	各项目的计划与状态页	docs/governance/metadata.md#计划与状态页的表	2	-
+154	test	KytoStages.test_prerequisites_that_wait_on_each_other_belong_in_the_criteria	koine@60e34d26:scripts/test_krepi_stages.py:1006–1015	各项目的计划与状态页	docs/governance/metadata.md#计划与状态页的表	2	-
+155	test	KytoStages.test_dependency_depth_at_the_limit	koine@60e34d26:scripts/test_krepi_stages.py:1017–1021	各项目的计划与状态页	docs/governance/metadata.md#计划与状态页的表	2	-
+156	test	KytoStages.test_dependency_depth_over_the_limit	koine@60e34d26:scripts/test_krepi_stages.py:1023–1026	各项目的计划与状态页	docs/governance/metadata.md#计划与状态页的表	2	-
+157	test	KytoStages.test_depth_limit_is_read_from_the_overview	koine@60e34d26:scripts/test_krepi_stages.py:1028–1033	各项目的计划与状态页	docs/governance/metadata.md#计划与状态页的表	2	-
+158	test	KytoStages.test_default_depth_limit_without_the_overview	koine@60e34d26:scripts/test_krepi_stages.py:1035–1040	各项目的计划与状态页	docs/governance/metadata.md#计划与状态页的表	2	-
+159	test	KytoStages.test_queue_order_follows_dependencies	koine@60e34d26:scripts/test_krepi_stages.py:1042–1045	各项目的计划与状态页	docs/governance/metadata.md#计划与状态页的表	2	-
+160	test	KytoStages.test_queue_lists_every_task	koine@60e34d26:scripts/test_krepi_stages.py:1047–1049	各项目的计划与状态页	docs/governance/metadata.md#计划与状态页的表	2	-
+161	test	KytoStages.test_task_rows_in_other_tables_are_definitions	koine@60e34d26:scripts/test_krepi_stages.py:1051–1055	各项目的计划与状态页	docs/governance/metadata.md#计划与状态页的表	2	-
+162	test	KytoStages.test_milestone_needs_a_status_row	koine@60e34d26:scripts/test_krepi_stages.py:1057–1059	各项目的计划与状态页	docs/governance/metadata.md#计划与状态页的表	2	-
+163	test	KytoStages.test_missing_state_file	koine@60e34d26:scripts/test_krepi_stages.py:1061–1063	各项目的计划与状态页	docs/governance/metadata.md#计划与状态页的表	2	-
+164	test	KytoStages.test_streams_are_e_m_and_h	koine@60e34d26:scripts/test_krepi_stages.py:1065–1073	各项目的计划与状态页	docs/governance/metadata.md#计划与状态页的表	2	-
+165	test	KytoStages.test_other_stream_letters_are_retired	koine@60e34d26:scripts/test_krepi_stages.py:1075–1082	各项目的计划与状态页	docs/governance/metadata.md#计划与状态页的表	2	-
+166	test	KytoStages.test_retired_ids_outside_the_kept_plans_and_records	koine@60e34d26:scripts/test_krepi_stages.py:1084–1093	各项目的计划与状态页	docs/governance/metadata.md#计划与状态页的表	2	-
+167	test	KytoStages.test_retired_ids_of_each_stream_and_level	koine@60e34d26:scripts/test_krepi_stages.py:1095–1105	各项目的计划与状态页	docs/governance/metadata.md#计划与状态页的表	2	-
+168	test	KytoStages.test_retired_ids_in_the_kept_plans_and_records	koine@60e34d26:scripts/test_krepi_stages.py:1107–1115	各项目的计划与状态页	docs/governance/metadata.md#计划与状态页的表	2	-
+169	test	KytoStages.test_current_kyto_proposals_name_no_retired_ids	koine@60e34d26:scripts/test_krepi_stages.py:1117–1124	各项目的计划与状态页	docs/governance/metadata.md#计划与状态页的表	2	-
+170	test	KytoStages.test_retired_kyma_id_in_the_dependency_cell	koine@60e34d26:scripts/test_krepi_stages.py:1126–1132	各项目的计划与状态页	docs/governance/metadata.md#计划与状态页的表	2	-
+171	test	KoineStages.test_fixture_is_valid	koine@60e34d26:scripts/test_krepi_stages.py:1142–1149	阶段计划的读取	docs/governance/metadata.md#计划与状态页的表	1	-
+172	test	KoineStages.test_streams_are_g_c_a_and_x	koine@60e34d26:scripts/test_krepi_stages.py:1151–1163	阶段计划的读取	docs/governance/metadata.md#计划与状态页的表	1	-
+173	test	KoineStages.test_cross_project_prerequisites_are_not_dependencies	koine@60e34d26:scripts/test_krepi_stages.py:1165–1168	阶段计划的读取	docs/governance/metadata.md#计划与状态页的表	1	-
+174	test	KoineStages.test_queue_follows_dependencies	koine@60e34d26:scripts/test_krepi_stages.py:1170–1173	阶段计划的读取	docs/governance/metadata.md#计划与状态页的表	1	-
+175	test	KoineStages.test_projects_are_checked_independently	koine@60e34d26:scripts/test_krepi_stages.py:1175–1183	阶段计划的读取	docs/governance/metadata.md#计划与状态页的表	1	-
+176	test	KoineFindings.test_valid_cells	koine@60e34d26:scripts/test_krepi_stages.py:1244–1250	发现登记	docs/governance/metadata.md#t14-状态页发现登记与已处置	2	-
+177	test	KoineFindings.test_pages_outside_the_legacy_list_need_the_column	koine@60e34d26:scripts/test_krepi_stages.py:1252–1255	发现登记	docs/governance/metadata.md#t14-状态页发现登记与已处置	2	-
+178	test	KoineFindings.test_both_tables_have_the_same_columns	koine@60e34d26:scripts/test_krepi_stages.py:1257–1260	发现登记	docs/governance/metadata.md#t14-状态页发现登记与已处置	2	-
+179	test	KoineFindings.test_other_columns_are_rejected	koine@60e34d26:scripts/test_krepi_stages.py:1262–1264	发现登记	docs/governance/metadata.md#t14-状态页发现登记与已处置	2	-
+180	test	KoineFindings.test_cell_format	koine@60e34d26:scripts/test_krepi_stages.py:1266–1274	发现登记	docs/governance/metadata.md#t14-状态页发现登记与已处置	2	-
+181	test	KoineFindings.test_cell_tasks_are_defined	koine@60e34d26:scripts/test_krepi_stages.py:1276–1288	发现登记	docs/governance/metadata.md#t14-状态页发现登记与已处置	2	-
+182	test	KoineFindings.test_runnable_reserved_task_takes_the_active_slot	koine@60e34d26:scripts/test_krepi_stages.py:1290–1299	发现登记	docs/governance/metadata.md#t14-状态页发现登记与已处置	2	-
+183	test	KoineFindings.test_reserved_task_waiting_on_a_dependency_is_not_listed	koine@60e34d26:scripts/test_krepi_stages.py:1301–1305	发现登记	docs/governance/metadata.md#t14-状态页发现登记与已处置	2	-
+184	test	KoineFindings.test_idle_reserved_task_is_not_listed	koine@60e34d26:scripts/test_krepi_stages.py:1307–1316	发现登记	docs/governance/metadata.md#t14-状态页发现登记与已处置	2	-
+185	test	KoineFindings.test_disposed_findings_leave_the_reserved_task_idle	koine@60e34d26:scripts/test_krepi_stages.py:1318–1328	发现登记	docs/governance/metadata.md#t14-状态页发现登记与已处置	2	-
+186	test	KoineFindings.test_reserved_task_in_progress_is_listed	koine@60e34d26:scripts/test_krepi_stages.py:1330–1340	发现登记	docs/governance/metadata.md#t14-状态页发现登记与已处置	2	-
+187	test	KoineFindings.test_states_match_their_tables	koine@60e34d26:scripts/test_krepi_stages.py:1344–1359	发现登记	docs/governance/metadata.md#t14-状态页发现登记与已处置	2	-
+188	test	KoineFindings.test_new_entries_are_high_or_medium	koine@60e34d26:scripts/test_krepi_stages.py:1361–1380	发现登记	docs/governance/metadata.md#t14-状态页发现登记与已处置	2	-
+189	test	KoineFindings.test_reassigned_open_entry_stays_open	koine@60e34d26:scripts/test_krepi_stages.py:1382–1389	发现登记	docs/governance/metadata.md#t14-状态页发现登记与已处置	2	-
+190	test	KoineFindings.test_released_deferred_entry_moves_back_open	koine@60e34d26:scripts/test_krepi_stages.py:1391–1406	发现登记	docs/governance/metadata.md#t14-状态页发现登记与已处置	2	-
+191	test	KoineFindings.test_old_columns_are_checked_for_states_too	koine@60e34d26:scripts/test_krepi_stages.py:1408–1412	发现登记	docs/governance/metadata.md#t14-状态页发现登记与已处置	2	-
+192	test	KrepiFindings.test_legacy_pages_accept_both_headers	koine@60e34d26:scripts/test_krepi_stages.py:1428–1437	发现登记	docs/governance/metadata.md#t14-状态页发现登记与已处置	2	-
+193	test	KrepiFindings.test_runnable_krepi_reserved_task_waits_for_its_position	koine@60e34d26:scripts/test_krepi_stages.py:1439–1442	发现登记	docs/governance/metadata.md#t14-状态页发现登记与已处置	2	-
+194	test	KrepiFindings.test_example_in_the_text_does_not_assign	koine@60e34d26:scripts/test_krepi_stages.py:1444–1452	发现登记	docs/governance/metadata.md#t14-状态页发现登记与已处置	2	-
+195	test	KrepiFindings.test_old_header_is_not_computed	koine@60e34d26:scripts/test_krepi_stages.py:1454–1459	发现登记	docs/governance/metadata.md#t14-状态页发现登记与已处置	2	-
+196	test	OverviewStates.test_fixture_is_valid	koine@60e34d26:scripts/test_krepi_stages.py:1513–1514	进度总览	docs/governance/metadata.md#t16-进度总览项目表	3	-
+197	test	OverviewStates.test_casxi_build_467_regression	koine@60e34d26:scripts/test_krepi_stages.py:1516–1524	进度总览	docs/governance/metadata.md#t16-进度总览项目表	3	-
+198	test	OverviewStates.test_started_page_written_planned	koine@60e34d26:scripts/test_krepi_stages.py:1526–1529	进度总览	docs/governance/metadata.md#t16-进度总览项目表	3	-
+199	test	OverviewStates.test_planned_page_written_in_progress	koine@60e34d26:scripts/test_krepi_stages.py:1531–1535	进度总览	docs/governance/metadata.md#t16-进度总览项目表	3	-
+200	test	OverviewStates.test_a_third_value_is_an_error	koine@60e34d26:scripts/test_krepi_stages.py:1537–1545	进度总览	docs/governance/metadata.md#t16-进度总览项目表	3	-
+201	test	OverviewStates.test_the_first_link_names_a_status_page	koine@60e34d26:scripts/test_krepi_stages.py:1547–1555	进度总览	docs/governance/metadata.md#t16-进度总览项目表	3	-
+202	test	OverviewStates.test_k1_a_page_without_status_rows_gives_planned	koine@60e34d26:scripts/test_krepi_stages.py:1559–1566	进度总览	docs/governance/metadata.md#t16-进度总览项目表	3	-
+203	test	OverviewStates.test_k2_text_after_the_state_is_a_third_value	koine@60e34d26:scripts/test_krepi_stages.py:1568–1572	进度总览	docs/governance/metadata.md#t16-进度总览项目表	3	-
+204	test	OverviewStates.test_k3_an_autolink_is_the_first_link	koine@60e34d26:scripts/test_krepi_stages.py:1574–1590	进度总览	docs/governance/metadata.md#t16-进度总览项目表	3	-
+205	test	OverviewStates.test_k4_a_reference_link_is_the_first_link	koine@60e34d26:scripts/test_krepi_stages.py:1592–1628	进度总览	docs/governance/metadata.md#t16-进度总览项目表	3	-
+206	test	OverviewStates.test_k5_a_status_page_has_its_stage_plan	koine@60e34d26:scripts/test_krepi_stages.py:1630–1640	进度总览	docs/governance/metadata.md#t16-进度总览项目表	3	-
+207	test	OverviewStates.test_rows_keep_three_cells	koine@60e34d26:scripts/test_krepi_stages.py:1642–1644	进度总览	docs/governance/metadata.md#t16-进度总览项目表	3	-
+208	test	OverviewStates.test_the_project_table_is_required	koine@60e34d26:scripts/test_krepi_stages.py:1646–1649	进度总览	docs/governance/metadata.md#t16-进度总览项目表	3	-
+209	test	OverviewStates.test_without_the_overview_nothing_is_checked	koine@60e34d26:scripts/test_krepi_stages.py:1651–1653	进度总览	docs/governance/metadata.md#t16-进度总览项目表	3	-
+210	test	OverviewStates.test_check_docs_runs_the_check	koine@60e34d26:scripts/test_krepi_stages.py:1655–1656	进度总览	docs/governance/metadata.md#t16-进度总览项目表	3	-
+211	test	LedgerRetirement.test_appended_section	koine@60e34d26:scripts/test_krepi_stages.py:1673–1675	旧编号对照的锁	docs/decisions/0071-koine-krepi-ledger-retirement.md	3	-
+212	test	LedgerRetirement.test_table_cell_changed	koine@60e34d26:scripts/test_krepi_stages.py:1677–1679	旧编号对照的锁	docs/decisions/0071-koine-krepi-ledger-retirement.md	3	-
+213	test	LedgerRetirement.test_line_number_changed	koine@60e34d26:scripts/test_krepi_stages.py:1681–1683	旧编号对照的锁	docs/decisions/0071-koine-krepi-ledger-retirement.md	3	-
+214	test	LedgerRetirement.test_anchor_changed	koine@60e34d26:scripts/test_krepi_stages.py:1685–1687	旧编号对照的锁	docs/decisions/0071-koine-krepi-ledger-retirement.md	3	-
+215	test	LedgerRetirement.test_link_to_another_file	koine@60e34d26:scripts/test_krepi_stages.py:1689–1691	旧编号对照的锁	docs/decisions/0071-koine-krepi-ledger-retirement.md	3	-
+216	test	LedgerRetirement.test_line_deleted	koine@60e34d26:scripts/test_krepi_stages.py:1693–1695	旧编号对照的锁	docs/decisions/0071-koine-krepi-ledger-retirement.md	3	-
+217	test	LedgerRetirement.test_message_gives_the_diff_command	koine@60e34d26:scripts/test_krepi_stages.py:1697–1700	旧编号对照的锁	docs/decisions/0071-koine-krepi-ledger-retirement.md	3	-
+218	test	LedgerRetirement.test_both_places	koine@60e34d26:scripts/test_krepi_stages.py:1702–1706	旧编号对照的锁	docs/decisions/0071-koine-krepi-ledger-retirement.md	3	-
+219	test	LedgerRetirement.test_neither_place	koine@60e34d26:scripts/test_krepi_stages.py:1708–1712	旧编号对照的锁	docs/decisions/0071-koine-krepi-ledger-retirement.md	3	-
+220	test	LedgerRetirement.test_unchanged	koine@60e34d26:scripts/test_krepi_stages.py:1716–1717	旧编号对照的锁	docs/decisions/0071-koine-krepi-ledger-retirement.md	3	-
+221	test	LedgerRetirement.test_link_target_moved_into_archive	koine@60e34d26:scripts/test_krepi_stages.py:1719–1721	旧编号对照的锁	docs/decisions/0071-koine-krepi-ledger-retirement.md	3	-
+222	test	LedgerRetirement.test_code_span_path_moved_into_archive	koine@60e34d26:scripts/test_krepi_stages.py:1723–1727	旧编号对照的锁	docs/decisions/0071-koine-krepi-ledger-retirement.md	3	-
+223	test	LedgerRetirement.test_citations_pinned	koine@60e34d26:scripts/test_krepi_stages.py:1729–1732	旧编号对照的锁	docs/decisions/0071-koine-krepi-ledger-retirement.md	3	-
+224	test	LedgerRetirement.test_page_moved_into_archive	koine@60e34d26:scripts/test_krepi_stages.py:1734–1743	旧编号对照的锁	docs/decisions/0071-koine-krepi-ledger-retirement.md	3	-
+225	test	LedgerRetirement.test_root_without_stage_plans	koine@60e34d26:scripts/test_krepi_stages.py:1745–1749	旧编号对照的锁	docs/decisions/0071-koine-krepi-ledger-retirement.md	3	-
+226	test	LedgerRetirement.test_normal_form	koine@60e34d26:scripts/test_krepi_stages.py:1751–1758	旧编号对照的锁	docs/decisions/0071-koine-krepi-ledger-retirement.md	3	-
+227	test	StatusRows.test_fixture_is_valid	koine@60e34d26:scripts/test_krepi_stages.py:1839–1840	状态行与里程碑行	docs/governance/metadata.md#t08-状态页里程碑的状态行	2	-
+228	test	StatusRows.test_only_current_pages_outside_the_transition_constant_are_checked	koine@60e34d26:scripts/test_krepi_stages.py:1842–1852	状态行与里程碑行	docs/governance/metadata.md#t08-状态页里程碑的状态行	2	-
+229	test	StatusRows.test_the_constant_lists_the_pages_not_yet_rewritten	koine@60e34d26:scripts/test_krepi_stages.py:1854–1857	状态行与里程碑行	docs/governance/metadata.md#t08-状态页里程碑的状态行	2	-
+230	test	StatusRows.test_a_task_note_names_no_queue_position	koine@60e34d26:scripts/test_krepi_stages.py:1859–1873	状态行与里程碑行	docs/governance/metadata.md#t08-状态页里程碑的状态行	2	-
+231	test	StatusRows.test_the_milestone_work_state_is_derived	koine@60e34d26:scripts/test_krepi_stages.py:1875–1878	状态行与里程碑行	docs/governance/metadata.md#t08-状态页里程碑的状态行	2	-
+232	test	StatusRows.test_every_task_planned_or_complete	koine@60e34d26:scripts/test_krepi_stages.py:1880–1887	状态行与里程碑行	docs/governance/metadata.md#t08-状态页里程碑的状态行	2	-
+233	test	StatusRows.test_a_task_without_a_status_row_is_planned	koine@60e34d26:scripts/test_krepi_stages.py:1889–1894	状态行与里程碑行	docs/governance/metadata.md#t08-状态页里程碑的状态行	2	-
+234	test	StatusRows.test_the_result_is_derived	koine@60e34d26:scripts/test_krepi_stages.py:1896–1906	状态行与里程碑行	docs/governance/metadata.md#t08-状态页里程碑的状态行	2	-
+235	test	StatusRows.test_the_note_writes_the_tasks_of_each_state	koine@60e34d26:scripts/test_krepi_stages.py:1908–1934	状态行与里程碑行	docs/governance/metadata.md#t08-状态页里程碑的状态行	2	-
+236	test	StatusRows.test_the_name_may_be_the_whole_outcome	koine@60e34d26:scripts/test_krepi_stages.py:1936–1945	状态行与里程碑行	docs/governance/metadata.md#t08-状态页里程碑的状态行	2	-
+237	test	StatusRows.test_runs_of_three_and_blocked_tasks	koine@60e34d26:scripts/test_krepi_stages.py:1947–1971	状态行与里程碑行	docs/governance/metadata.md#t08-状态页里程碑的状态行	2	-
+238	test	StatusRows.test_note_task_text_writes_runs_of_three	koine@60e34d26:scripts/test_krepi_stages.py:1973–1976	状态行与里程碑行	docs/governance/metadata.md#t08-状态页里程碑的状态行	2	-
+239	test	PerformanceMilestone.test_failed_milestone	koine@60e34d26:scripts/test_krepi_stages.py:2014–2027	阶段计划的读取	docs/governance/metadata.md#计划与状态页的表	1	-
+240	test	NextSteps.test_fixture_is_valid	koine@60e34d26:scripts/test_krepi_stages.py:2040–2041	“下一步”与活动位	docs/governance/metadata.md#t10-状态页下一步	2	-
+241	test	NextSteps.test_items_may_leave_out_the_tags_and_name_criteria_keys	koine@60e34d26:scripts/test_krepi_stages.py:2043–2047	“下一步”与活动位	docs/governance/metadata.md#t10-状态页下一步	2	-
+242	test	NextSteps.test_an_item_may_check_no_criterion	koine@60e34d26:scripts/test_krepi_stages.py:2049–2056	“下一步”与活动位	docs/governance/metadata.md#t10-状态页下一步	2	-
+243	test	NextSteps.test_a_section_without_items_or_an_introduction	koine@60e34d26:scripts/test_krepi_stages.py:2058–2063	“下一步”与活动位	docs/governance/metadata.md#t10-状态页下一步	2	-
+244	test	NextSteps.test_the_introduction_is_one_sentence	koine@60e34d26:scripts/test_krepi_stages.py:2065–2069	“下一步”与活动位	docs/governance/metadata.md#t10-状态页下一步	2	-
+245	test	NextSteps.test_the_introduction_is_one_paragraph	koine@60e34d26:scripts/test_krepi_stages.py:2071–2079	“下一步”与活动位	docs/governance/metadata.md#t10-状态页下一步	2	-
+246	test	NextSteps.test_nothing_after_the_list	koine@60e34d26:scripts/test_krepi_stages.py:2081–2092	“下一步”与活动位	docs/governance/metadata.md#t10-状态页下一步	2	-
+247	test	NextSteps.test_the_shape_of_an_item	koine@60e34d26:scripts/test_krepi_stages.py:2094–2108	“下一步”与活动位	docs/governance/metadata.md#t10-状态页下一步	2	-
+248	test	NextSteps.test_a_budget_with_two_caps_gives_both_uses	koine@60e34d26:scripts/test_krepi_stages.py:2110–2123	“下一步”与活动位	docs/governance/metadata.md#t10-状态页下一步	2	-
+249	test	NextSteps.test_tags_numbers_and_tasks	koine@60e34d26:scripts/test_krepi_stages.py:2125–2135	“下一步”与活动位	docs/governance/metadata.md#t10-状态页下一步	2	-
+250	test	NextSteps.test_at_most_five_items	koine@60e34d26:scripts/test_krepi_stages.py:2137–2146	“下一步”与活动位	docs/governance/metadata.md#t10-状态页下一步	2	-
+251	test	ActiveSlotCount.test_without_the_section_three_slots_and_two_more	koine@60e34d26:scripts/test_krepi_stages.py:2216–2222	“下一步”与活动位	docs/governance/metadata.md#t54-状态页活动位数	2	-
+252	test	ActiveSlotCount.test_the_section_gives_the_number_of_slots	koine@60e34d26:scripts/test_krepi_stages.py:2224–2233	“下一步”与活动位	docs/governance/metadata.md#t54-状态页活动位数	2	-
+253	test	ActiveSlotCount.test_a_section_without_one_row_of_a_positive_integer	koine@60e34d26:scripts/test_krepi_stages.py:2235–2247	“下一步”与活动位	docs/governance/metadata.md#t54-状态页活动位数	2	-
+254	test	ActiveSlotCount.test_no_tag_names_a_line	koine@60e34d26:scripts/test_krepi_stages.py:2249–2256	“下一步”与活动位	docs/governance/metadata.md#t54-状态页活动位数	2	-
+255	test	ActiveSlotCount.test_items_outside_the_active_slots	koine@60e34d26:scripts/test_krepi_stages.py:2258–2263	“下一步”与活动位	docs/governance/metadata.md#t54-状态页活动位数	2	-
+256	test	ActiveSlotCount.test_the_waiting_tags_are_koine_s	koine@60e34d26:scripts/test_krepi_stages.py:2265–2277	“下一步”与活动位	docs/governance/metadata.md#t54-状态页活动位数	2	-
+257	test	ActiveSlotCount.test_a_kyto_page_with_the_section	koine@60e34d26:scripts/test_krepi_stages.py:2279–2284	“下一步”与活动位	docs/governance/metadata.md#t54-状态页活动位数	2	-
+258	test	SplitStages.test_split_stage_reads_as_the_unsplit_one	koine@60e34d26:scripts/test_krepi_stages.py:2369–2374	阶段计划的读取	docs/governance/metadata.md#计划与状态页的表	1	-
+259	test	SplitStages.test_stage_documents_follow_the_milestone_rows	koine@60e34d26:scripts/test_krepi_stages.py:2376–2386	阶段计划的读取	docs/governance/metadata.md#计划与状态页的表	1	-
+260	test	SplitStages.test_a_task_on_a_milestone_page_is_defined	koine@60e34d26:scripts/test_krepi_stages.py:2388–2390	阶段计划的读取	docs/governance/metadata.md#计划与状态页的表	1	-
+261	test	SplitStages.test_a_milestone_page_holds_the_task_rows_of_its_milestone	koine@60e34d26:scripts/test_krepi_stages.py:2392–2401	阶段计划的读取	docs/governance/metadata.md#计划与状态页的表	1	-
+262	test	SplitStages.test_milestone_pages_come_in_pairs	koine@60e34d26:scripts/test_krepi_stages.py:2403–2410	阶段计划的读取	docs/governance/metadata.md#计划与状态页的表	1	-
+263	test	SplitStages.test_a_milestone_page_names_a_defined_milestone	koine@60e34d26:scripts/test_krepi_stages.py:2412–2422	阶段计划的读取	docs/governance/metadata.md#计划与状态页的表	1	-
+264	test	SplitStages.test_sections_are_read_on_the_index_page	koine@60e34d26:scripts/test_krepi_stages.py:2424–2429	阶段计划的读取	docs/governance/metadata.md#计划与状态页的表	1	-
+265	test	SplitStages.test_status_rows_on_milestone_pages_are_checked	koine@60e34d26:scripts/test_krepi_stages.py:2431–2438	阶段计划的读取	docs/governance/metadata.md#计划与状态页的表	1	-
+266	test	SplitStages.test_the_overview_reads_the_milestone_pages	koine@60e34d26:scripts/test_krepi_stages.py:2440–2446	阶段计划的读取	docs/governance/metadata.md#计划与状态页的表	1	-
+267	test	RepositoryStages.test_current_stage_files_are_valid	koine@60e34d26:scripts/test_krepi_stages.py:2462–2463	阶段计划的读取	docs/governance/metadata.md#计划与状态页的表	1	-
+268	test	RepositoryStages.test_ledger_reads_the_same_in_check_docs	koine@60e34d26:scripts/test_krepi_stages.py:2465–2471	阶段计划的读取	docs/governance/metadata.md#计划与状态页的表	1	-
+269	test	RepositoryStages.test_current_kalyx_stage_files_are_valid	koine@60e34d26:scripts/test_krepi_stages.py:2473–2474	阶段计划的读取	docs/governance/metadata.md#计划与状态页的表	1	-
+270	test	RepositoryStages.test_current_kosmo_stage_files_are_valid	koine@60e34d26:scripts/test_krepi_stages.py:2476–2477	阶段计划的读取	docs/governance/metadata.md#计划与状态页的表	1	-
+271	test	RepositoryStages.test_current_kyto_stage_files_are_valid	koine@60e34d26:scripts/test_krepi_stages.py:2479–2480	阶段计划的读取	docs/governance/metadata.md#计划与状态页的表	1	-
+272	test	RepositoryStages.test_current_koine_stage_files_are_valid	koine@60e34d26:scripts/test_krepi_stages.py:2482–2483	阶段计划的读取	docs/governance/metadata.md#计划与状态页的表	1	-
+273	test	Shape.test_accepts_the_exact_table	koine@60e34d26:scripts/test_check_readings.py:36–37	读法表的形状	docs/governance/task-scoping.md#读法表	1	-
+274	test	Shape.test_accepts_text_after_the_table_and_a_later_section	koine@60e34d26:scripts/test_check_readings.py:39–40	读法表的形状	docs/governance/task-scoping.md#读法表	1	-
+275	test	Shape.test_rejects_a_missing_row	koine@60e34d26:scripts/test_check_readings.py:42–44	读法表的形状	docs/governance/task-scoping.md#读法表	1	-
+276	test	Shape.test_rejects_an_extra_or_duplicate_row	koine@60e34d26:scripts/test_check_readings.py:46–49	读法表的形状	docs/governance/task-scoping.md#读法表	1	-
+277	test	Shape.test_rejects_rows_out_of_order	koine@60e34d26:scripts/test_check_readings.py:51–54	读法表的形状	docs/governance/task-scoping.md#读法表	1	-
+278	test	Shape.test_rejects_a_missing_column	koine@60e34d26:scripts/test_check_readings.py:56–65	读法表的形状	docs/governance/task-scoping.md#读法表	1	-
+279	test	Shape.test_rejects_columns_out_of_order	koine@60e34d26:scripts/test_check_readings.py:67–69	读法表的形状	docs/governance/task-scoping.md#读法表	1	-
+280	test	Shape.test_rejects_an_empty_cell	koine@60e34d26:scripts/test_check_readings.py:71–77	读法表的形状	docs/governance/task-scoping.md#读法表	1	-
+281	test	Shape.test_rejects_a_wrong_label	koine@60e34d26:scripts/test_check_readings.py:79–87	读法表的形状	docs/governance/task-scoping.md#读法表	1	-
+282	test	Shape.test_rejects_a_missing_section_or_table	koine@60e34d26:scripts/test_check_readings.py:89–93	读法表的形状	docs/governance/task-scoping.md#读法表	1	-
+283	test	Shape.test_error_lines_point_into_the_page	koine@60e34d26:scripts/test_check_readings.py:95–101	读法表的形状	docs/governance/task-scoping.md#读法表	1	-
+284	test	Repository.test_the_rules_page_has_the_table	koine@60e34d26:scripts/test_check_readings.py:105–107	读法表的形状	docs/governance/task-scoping.md#读法表	1	-
+285	test	Repository.test_without_the_rules_page_nothing_is_checked	koine@60e34d26:scripts/test_check_readings.py:109–111	读法表的形状	docs/governance/task-scoping.md#读法表	1	-
+286	test	Repository.test_check_docs_runs_the_check	koine@60e34d26:scripts/test_check_readings.py:113–123	读法表的形状	docs/governance/task-scoping.md#读法表	1	-
+287	test	SampleTree.test_expected_covers_every_item	koine@60e34d26:scripts/test_parser_facts.py:55–57	K04 的 Python 一侧	docs/decisions/0074-koine-data-layer.md	3	-
+288	test	SampleTree.test_facts_are_the_expected_tuples	koine@60e34d26:scripts/test_parser_facts.py:59–65	K04 的 Python 一侧	docs/decisions/0074-koine-data-layer.md	3	-
+289	test	SampleTree.test_command_line	koine@60e34d26:scripts/test_parser_facts.py:67–77	K04 的 Python 一侧	docs/decisions/0074-koine-data-layer.md	3	-
+290	test	SampleTree.test_usage	koine@60e34d26:scripts/test_parser_facts.py:79–84	K04 的 Python 一侧	docs/decisions/0074-koine-data-layer.md	3	-
