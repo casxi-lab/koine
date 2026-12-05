@@ -26,14 +26,14 @@ cell	koine@60e34d26:plans/kyto.md:90	T18	计划与状态	同上	不是链接
 cell	koine@60e34d26:plans/kyto.md:91	T18	计划与状态	目标全集，只登记，不分配版本	不是链接
 cell	koine@60e34d26:progress/projects/koine-0.3.md:149	T13	记入	协调会话自存，koine-03/handoff/（owner-answers-od-d228.json）	不是链接
 cell	koine@60e34d26:progress/projects/koine-0.3.md:150	T13	记入	协调会话自存，koine-03/handoff/（owner-answers-od-d229.json）	不是链接
-cell	koine@60e34d26:docs/governance/metadata.md:64	T27	仓库键	`casxi-build`	键名含 -，不合 snake_case；照 OD-D257 第 4 题的推荐项门不报（DD-214）
-cell	koine@60e34d26:docs/governance/metadata.md:74	T27	仓库键	`casxi-cas`	键名含 -，不合 snake_case；照 OD-D257 第 4 题的推荐项门不报（DD-214）
-cell	koine@60e34d26:docs/governance/metadata.md:75	T27	仓库键	`casxi-system`	键名含 -，不合 snake_case；照 OD-D257 第 4 题的推荐项门不报（DD-214）
-cell	koine@60e34d26:docs/governance/metadata.md:76	T27	仓库键	`casxi-atlas`	键名含 -，不合 snake_case；照 OD-D257 第 4 题的推荐项门不报（DD-214）
-cell	koine@60e34d26:docs/governance/metadata.md:119	T21	type	`partially-supersedes`	键名含 -，不合 snake_case；照 OD-D257 第 4 题的推荐项门不报（DD-214）
-cell	koine@60e34d26:docs/governance/metadata.md:127	T21	type	`consistent-with`	键名含 -，不合 snake_case；照 OD-D257 第 4 题的推荐项门不报（DD-214）
-cell	koine@60e34d26:docs/governance/metadata.md:171	T22	kind	`plan-change`	键名含 -，不合 snake_case；照 OD-D257 第 4 题的推荐项门不报（DD-214）
-cell	koine@60e34d26:docs/governance/metadata.md:172	T22	kind	`owner-pause`	键名含 -，不合 snake_case；照 OD-D257 第 4 题的推荐项门不报（DD-214）
+cell	koine@60e34d26:docs/governance/metadata.md:64	T27	仓库键	`casxi-build`	键名含 -，不合 snake_case；照 OD-D257 第 4 题门不报（DD-212）
+cell	koine@60e34d26:docs/governance/metadata.md:74	T27	仓库键	`casxi-cas`	键名含 -，不合 snake_case；照 OD-D257 第 4 题门不报（DD-212）
+cell	koine@60e34d26:docs/governance/metadata.md:75	T27	仓库键	`casxi-system`	键名含 -，不合 snake_case；照 OD-D257 第 4 题门不报（DD-212）
+cell	koine@60e34d26:docs/governance/metadata.md:76	T27	仓库键	`casxi-atlas`	键名含 -，不合 snake_case；照 OD-D257 第 4 题门不报（DD-212）
+cell	koine@60e34d26:docs/governance/metadata.md:119	T21	type	`partially-supersedes`	键名含 -，不合 snake_case；照 OD-D257 第 4 题门不报（DD-212）
+cell	koine@60e34d26:docs/governance/metadata.md:127	T21	type	`consistent-with`	键名含 -，不合 snake_case；照 OD-D257 第 4 题门不报（DD-212）
+cell	koine@60e34d26:docs/governance/metadata.md:171	T22	kind	`plan-change`	键名含 -，不合 snake_case；照 OD-D257 第 4 题门不报（DD-212）
+cell	koine@60e34d26:docs/governance/metadata.md:172	T22	kind	`owner-pause`	键名含 -，不合 snake_case；照 OD-D257 第 4 题门不报（DD-212）
 data-file	koine@60e34d26:progress/data/kosmo-0.1/f08-t00-d1-objects.tsv:1	T39	列	README id、kind、interface_id、name、opcode_dir、counted、roundtrip_target、source（列表）；文件第 1 行 id、kind、interface_id、name、opcode_dir、counted、roundtrip_target、source（列表）	表头写了“（列表）”
 data-file	koine@60e34d26:progress/data/kosmo-0.1/f08-t00-d2-bounds.tsv:1	T39	列	README id、criterion、counted、category、item、value_or_rule、check、source（列表）；文件第 1 行 id、criterion、counted、category、item、value_or_rule、check、source（列表）	表头写了“（列表）”
 data-file	koine@60e34d26:progress/data/kosmo-0.1/f08-t00-d3-negotiation.tsv:1	T39	列	README id、criterion、counted、kind、case、expected、check、source（列表）；文件第 1 行 id、criterion、counted、kind、case、expected、check、source（列表）	表头写了“（列表）”
