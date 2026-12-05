@@ -306,6 +306,70 @@ describe('the ledger branch (rows 69, 73, 77, 80)', () => {
       expect((await s.exporter.tick()).alarm, file).toBeUndefined();
     }
   });
+  it('after a project moves to its next stage, the old stage\'s files keep their last content, without an alarm; after a restart too, with or without the record', LIMIT, async () => {
+    const store = new Store(tmp());
+    let stage = '0.3';
+    const stageView = () => view({ stages: new Map([['koine', stage]]), planTasks: (_p, st) => (st === '0.3' ? [A] : []) });
+    const s = setup({ view: stageView, written: { load: () => store.exportWritten(), save: w => store.saveExportWritten(w) } });
+    s.add([{ type: 'decision.open', subject: 'OD-D251', payload: { question: 'q', options: ['a'], tasks: [], criteria: [], asked_by: 'x' } }, notice('koine#1')]);
+    await s.exporter.tick();
+    const files = (dir: string) => git(s.origin, 'ls-tree', '-r', '--name-only', 'ledger', `snapshot/${dir}/`).trim().split('\n').filter(Boolean);
+    const old = Object.fromEntries(files('koine-0.3').map(f => [f, show(s.origin, f)]));
+    expect(Object.keys(old)).toEqual(['snapshot/koine-0.3/decisions.tsv', 'snapshot/koine-0.3/leases.tsv', 'snapshot/koine-0.3/notices.tsv', 'snapshot/koine-0.3/tasks.tsv']);
+    expect(Object.keys(store.exportWritten()!)).toEqual(Object.keys(old));
+    stage = '0.4';
+    s.add([notice('koine#2')]);
+    const st = await s.exporter.tick();
+    expect(st).toMatchObject({ state: 'exported', head: { seq: 3 } });
+    expect(st.alarm).toBeUndefined();
+    expect(Object.fromEntries(files('koine-0.3').map(f => [f, show(s.origin, f)]))).toEqual(old);
+    expect(files('koine-0.4')).toEqual(['snapshot/koine-0.4/decisions.tsv', 'snapshot/koine-0.4/leases.tsv', 'snapshot/koine-0.4/notices.tsv', 'snapshot/koine-0.4/tasks.tsv']);
+    expect(show(s.origin, 'snapshot/koine-0.4/notices.tsv')).toContain('koine#2');
+    expect(s.logs.filter(l => l.includes('ALARM'))).toEqual([]);
+    // A restart reads the record: the next batch raises nothing either.
+    s.add([notice('koine#3')]);
+    const again = new Exporter({ ...s.deps });
+    expect((await again.tick()).alarm).toBeUndefined();
+    expect(Object.fromEntries(files('koine-0.3').map(f => [f, show(s.origin, f)]))).toEqual(old);
+    // Without the record (a new installation): the files on the branch are taken as the export's own, said once in the log.
+    s.add([notice('koine#4')]);
+    const fresh = new Exporter({ ...s.deps, written: undefined });
+    expect((await fresh.tick()).alarm).toBeUndefined();
+    expect(s.logs.filter(l => l.includes('no record of the snapshot files this export wrote'))).toHaveLength(1);
+    expect(files('koine-0.3')).toEqual(Object.keys(old));
+    expect(s.logs.filter(l => l.includes('ALARM'))).toEqual([]);
+  });
+  it('a file of the export\'s old stage changed by someone else is taken out, with the alarm', LIMIT, async () => {
+    let stage = '0.3';
+    const s = setup({ view: () => view({ stages: new Map([['koine', stage]]), planTasks: () => [] }) });
+    s.add([notice('koine#1')]);
+    await s.exporter.tick();
+    stage = '0.4';
+    s.add([notice('koine#2')]);
+    await s.exporter.tick();
+    const work = path.join(path.dirname(s.origin), 'w');
+    execFileSync('git', ['clone', '-q', '-b', 'ledger', s.origin, work], { env: GIT_ENV });
+    writeFileSync(path.join(work, 'snapshot', 'koine-0.3', 'notices.tsv'), 'seq\tkind\tabout\tto\tacked\n9\tconsult\tmade up\tkalyx\t-\n');
+    git(work, 'commit', '-qam', 'change an old snapshot');
+    git(work, 'push', '-q', 'origin', 'ledger');
+    s.add([notice('koine#3')]);
+    expect(await s.exporter.tick()).toMatchObject({ state: 'exported', alarm: { code: 'snapshot-removed', reason: expect.stringContaining('"snapshot/koine-0.3/notices.tsv"') } });
+    expect(git(s.origin, 'ls-tree', '-r', '--name-only', 'ledger').trim().split('\n')).toContain('snapshot/koine-0.3/decisions.tsv');
+    expect(git(s.origin, 'ls-tree', '-r', '--name-only', 'ledger').trim().split('\n')).not.toContain('snapshot/koine-0.3/notices.tsv');
+  });
+  it('a table the export stops writing keeps its last content, without an alarm (a column main added that it does not know)', LIMIT, async () => {
+    let columns = COLUMNS.T59;
+    const s = setup({ view: () => view({ columns: t => (t === 'T59' ? columns : COLUMNS[t]) }) });
+    s.add([notice('koine#1')]);
+    await s.exporter.tick();
+    const before = show(s.origin, 'snapshot/koine-0.3/notices.tsv');
+    columns = [...COLUMNS.T59, 'channel'];
+    s.add([notice('koine#2')]);
+    const st = await s.exporter.tick();
+    expect(st.alarm).toBeUndefined();
+    expect(st.notes).toContain("snapshot/koine-0.3/notices.tsv: the export does not know T59's column channel; not written");
+    expect(show(s.origin, 'snapshot/koine-0.3/notices.tsv')).toBe(before);
+  });
   it('a HEAD.json that is not JSON pauses the export, as a branch that does not load (review L1)', LIMIT, async () => {
     const s = setup();
     s.add([notice('koine#1')]);

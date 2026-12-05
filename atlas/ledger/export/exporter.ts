@@ -22,9 +22,16 @@
 //    reconciled_through, exported_at); one commit, pushed as a fast-forward.
 //
 // Alarms go to the log (what came from the server or a session as JSON strings, so it cannot forge a
-// line; batch 2's verification L-d) and to the status the agent answers with. A batch takes out what
-// is under snapshot/ and the export does not write (verification R3-L1), with the alarm
-// `snapshot-removed`, and goes on. A broken chain, a bad
+// line; batch 2's verification L-d) and to the status the agent answers with.
+//
+// Snapshot files the export wrote and no longer writes (the T57–T60 files and the page of a stage
+// that is no longer the project's current one, or a table it stops writing) keep their last
+// content: the rules say only that snapshots are rewritten when they change. What the export wrote
+// is kept as path → blob id in the agent's state (`written`, read again after a restart); without
+// that record (a new installation, a lost state) the first batch takes the snapshot files on the
+// branch as the export's own and says so in the log. A file under snapshot/ that the record does not
+// hold, or holds with other content, and that this batch does not write, is taken out of the commit
+// with the alarm `snapshot-removed` (verification R3-L1), and the export goes on. A broken chain, a bad
 // signature, a mirror mismatch, a branch that does not load and a refused push pause the export
 // until the agent restarts; an event no key of main covers yet holds it (it is tried again each tick,
 // so it goes out once the key's PR is merged); an unreachable server or a failing git is tried again.
@@ -54,6 +61,12 @@ export interface ExportStatus {
   notes: string[];
 }
 
+/** Where the export keeps what it wrote under snapshot/ (path → blob id); load gives undefined before the first record. */
+export interface WrittenStore {
+  load(): Record<string, string> | undefined;
+  save(written: Record<string, string>): void;
+}
+
 export interface ExporterDeps {
   spec(): LedgerSpec;
   /** The key directory of koine's main, or why it does not load. */
@@ -67,6 +80,8 @@ export interface ExporterDeps {
   now(): string;
   /** The seq up to which the reconciler confirmed (koine/0.3/A05/T01); 0 until it is merged. */
   reconciledThrough(): number;
+  /** The record of what the export wrote under snapshot/ (the agent's state); kept in memory only without it. */
+  written?: WrittenStore;
   log?(message: string): void;
 }
 
@@ -91,6 +106,8 @@ export class Exporter {
   private events: LedgerEvent[] = [];
   /** The latest date of an events file on the branch ('' when there is none). */
   private lastDate = '';
+  /** What the export wrote under snapshot/: path → blob id; undefined while there is no record. */
+  private written: Map<string, string> | undefined;
   private st: ExportStatus = { state: 'starting', head: { seq: 0, hash: ZERO_HASH }, notes: [] };
   private readonly told = new Set<string>();
   private failure: string | undefined;
@@ -98,6 +115,8 @@ export class Exporter {
 
   constructor(deps: ExporterDeps) {
     this.d = deps;
+    const w = deps.written?.load();
+    this.written = w ? new Map(Object.entries(w)) : undefined;
   }
 
   status(): ExportStatus {
@@ -256,19 +275,29 @@ export class Exporter {
     const snap = snapshotFiles(spec, p, extras, this.d.view());
     const old = await this.d.repo.entries(this.tip ?? null);
     for (const [path, text] of snap.files) if (old.get(path)?.id !== blobId(text)) changes.set(path, text);
-    // What is under snapshot/ and this export does not write goes (R3-L1): a file pushed under a name
-    // the export may write (a status page without the marker, a tasks.tsv while T56 is not wired, a
-    // slots.tsv before any slots.set) is not carried on as if the ledger had made it.
-    const removals = [...old.keys()].filter(f => f.startsWith('snapshot/') && !snap.files.has(f)).sort();
+    const onBranch = [...old].filter(([f]) => f.startsWith('snapshot/'));
+    let written = this.written;
+    if (!written) {
+      // No record of what the export wrote: the snapshot files on the branch are taken as its own.
+      written = new Map(onBranch.map(([f, e]) => [f, e.id]));
+      if (written.size > 0) this.d.log?.(`ledger exporter: no record of the snapshot files this export wrote; the ${written.size} on the branch are taken as its own`);
+    }
+    // Not written in this batch: the export's own files keep their last content; anything else goes
+    // (R3-L1): a file pushed under a name the export may write is not carried on as the ledger's.
+    const removals = onBranch.filter(([f, e]) => !snap.files.has(f) && written!.get(f) !== e.id).map(([f]) => f).sort();
     changes.set('HEAD.json', `${jcs({ seq: last.seq, hash: last.hash, reconciled_through: this.d.reconciledThrough(), exported_at: now })}\n`);
     const commit = await this.d.repo.commit(this.tip ?? null, changes, `ledger: export seq ${batch[0].seq}-${last.seq}`, now, removals);
     if ((await this.d.repo.push(commit)) === 'rejected') return this.alarm('push-rejected', `the push of ${commit} to ledger was refused: it is not a fast-forward of what the export read`);
     this.tip = commit;
     this.events = [...this.events, ...batch];
     this.lastDate = date;
+    const next = new Map([...written].filter(([f]) => !removals.includes(f) && old.has(f)));
+    for (const [f, text] of snap.files) next.set(f, blobId(text));
+    this.written = next;
+    this.d.written?.save(Object.fromEntries([...next].sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0))));
     this.st = { state: 'exported', head: { seq: last.seq, hash: last.hash as string }, notes: snap.notes };
     for (const n of snap.notes) this.say(`ledger exporter: ${n}`);
-    if (removals.length > 0) this.warn('snapshot-removed', `the ledger branch held snapshot files this export does not write: ${removals.map(f => JSON.stringify(f)).join(', ')}`);
+    if (removals.length > 0) this.warn('snapshot-removed', `the ledger branch held snapshot files this export did not write: ${removals.map(f => JSON.stringify(f)).join(', ')}`);
     return true;
   }
 }

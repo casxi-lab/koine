@@ -1298,10 +1298,14 @@ The agent exports the ledger to koine's `ledger` branch (koine's `metadata.md`, 
   covers holds it, tried again each tick, so it goes out once the key's PR is merged. A branch that
   holds anything the export does not write (a `.github/` pushed onto it would otherwise be carried on
   and started by each push), a mode other than a plain file, or a `HEAD.json` that is not JSON does
-  not load, nor does a line of an events file that is not one JSON object in its JCS text. A batch
-  takes out what is under `snapshot/` and the export does not write (a file pushed under a name it may
-  write, such as a `status.md` without the marker), with the alarm `snapshot-removed`; the export goes
-  on.
+  not load, nor does a line of an events file that is not one JSON object in its JCS text. Snapshot
+  files the export wrote and no longer writes (the tables and page of a stage that is no longer the
+  project's current one, or a table it stops writing) keep their last content. What it wrote is
+  recorded as path → blob id in the agent's state (`export-written.json`), read again after a
+  restart; without the record the first batch takes the snapshot files on the branch as its own and
+  says so in the log. A batch takes out what else is under `snapshot/` and it does not write (a file
+  pushed under a name it may write, such as a `status.md` without the marker, or one of its own files
+  changed by someone else), with the alarm `snapshot-removed`; the export goes on.
 - `verify.ts`: the chain from the exported head (next seq, `prev`, recomputed `hash`) and the
   Ed25519 signature with the key directory's key for the event's seq; the events before the first
   failure are exported, that one and the rest are not.

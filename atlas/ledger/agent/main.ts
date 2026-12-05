@@ -76,6 +76,7 @@ async function main(): Promise<void> {
     });
     exporter = new Exporter({
       spec: () => main.spec, keys: () => main.keys, view, server, mirror: () => store.mirror(), repo, now, reconciledThrough: () => 0, log,
+      written: { load: () => store.exportWritten(), save: w => store.saveExportWritten(w) },
     });
   }
   const agent = new Agent({
