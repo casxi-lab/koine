@@ -13,8 +13,8 @@
 // 已回退, so its mode is shadow, yet its floor is main's. In each group:
 // - subjects: the seq of each subject's last event (what `expect` is checked against);
 // - tasks: start (none, pending, effective), batch, phase and round, wait, slot (assign, release),
-//   stopped, paused, closed, verdict, the criteria checked, pending and rejected, progress, work
-//   state, seq;
+//   stopped, paused, closed, result (the verification result), the criteria checked, pending and
+//   rejected, progress, work state, seq;
 // - decisions, leases (per prefix: the floor and painted segments leased, returned or void), notices
 //   (keyed by the seq of their notice.send), slots (per project), cutovers (per project).
 //
@@ -36,7 +36,7 @@ export interface TaskState {
   stopped: boolean;
   paused: boolean;
   closed: boolean;
-  verdict: string;
+  result: string;
   checked: string[];
   pending: string[];
   rejected: string[];
@@ -106,7 +106,7 @@ function task(spec: LedgerSpec, g: Group, id: string): TaskState {
   if (!Object.hasOwn(g.tasks, id)) {
     g.tasks[id] = {
       start: 'none', batch: null, phase: null, round: null, wait: null, slot: null, stopped: false, paused: false, closed: false,
-      verdict: spec.work.verdict, checked: [], pending: [], rejected: [], progress: dict(), work: spec.work.planned, seq: 0,
+      result: spec.work.result, checked: [], pending: [], rejected: [], progress: dict(), work: spec.work.planned, seq: 0,
     };
   }
   return g.tasks[id];
@@ -264,10 +264,16 @@ export function applyEvent(spec: LedgerSpec, p: Projection, ev: LedgerEvent): vo
           t.rejected = sortedUnique([...t.rejected, ...crit]);
         }
       } else if (pl.claim === 'progress' && verb === 'confirm' && isObj(v.criteria_progress)) {
-        for (const [k, x] of Object.entries(v.criteria_progress)) if (typeof x === 'string') t.progress[k] = x;
+        // A criterion key counts for the subject; a criterion reference for the task it names.
+        for (const [k, x] of Object.entries(v.criteria_progress)) {
+          if (typeof x !== 'string') continue;
+          const hash = k.lastIndexOf('#');
+          if (hash === -1) t.progress[k] = x;
+          else if (new RegExp(spec.shapes.task).test(k.slice(0, hash))) task(spec, g, k.slice(0, hash)).progress[k.slice(hash + 1)] = x;
+        }
       } else if (pl.claim === 'close' && verb === 'confirm') {
         t.closed = true;
-        if (typeof v.verdict === 'string') t.verdict = v.verdict;
+        if (typeof v.result === 'string') t.result = v.result;
       }
       break;
     }

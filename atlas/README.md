@@ -1132,7 +1132,8 @@ and their projection.
   payloads (form only: the guards of the state transitions are separate). `ledger/spec-json.ts`
   makes it one JSON value, the ledger spec, together with what the table spec of `metadata.md`
   gives: the project keys, the finding prefixes and decision letters (the lease prefixes), the main
-  lines that make a task number, the work states and the verdict. atlas copies none of these.
+  lines that make a task number, the work states and the verification result. atlas copies none of
+  these.
   `npm run ledger:spec -- [--metadata <metadata.md>] --out <file>` writes it (default: koine's
   `docs/governance/metadata.md` beside `atlas/`); the image workflow writes
   `deploy/atlas_server/ledger_spec.json` from the commit it builds, so the image carries its own.
@@ -1150,8 +1151,9 @@ and their projection.
   and an integer ≥ 0), other facts any object; every genesis names its source line
   (`<key>@<commit>:<path>:<line>`, lines also `<a>-<b>` or `<a>–<b>`, the path without `:`, controls
   or white space, written as explicit ranges both languages read alike); a claim's `values` may hold any of the record's keys, but
-  `criteria_checked` is a list of criterion keys, `criteria_progress` maps criterion keys to text
-  and `verdict` is text.
+  `criteria_checked` is a list of criterion keys, `criteria_progress` maps criterion keys (or, for
+  another task's count, criterion references; ADR-0081 decision 9) to text and `result` (the
+  verification result, decision 17) is text.
 - `shared/ledger/jcs.ts`: RFC 8785 (JCS) with the exactly locked `canonicalize` package, refusing
   numbers that are not integers within ±2^53 and keys above U+FFFF (ADR-0078 decision 9); the server
   writes the same bytes with the Python standard library and refuses JSON numbers written with a
@@ -1162,7 +1164,8 @@ and their projection.
   for mode `shadow`, `main` for the rest; a cutover, a rollback and a genesis `id.floor` act on main
   whatever their mode, the spec's `mainEvents`): the last seq of each subject (what `expect` is
   checked against, within the event's group), tasks (start, batch, phase and round, wait, slot,
-  stopped, paused, closed, verdict, criteria checked, pending and rejected, progress, work state),
+  stopped, paused, closed, result, criteria checked, pending and rejected, progress (a count keyed
+  by a criterion reference is the named task's), work state),
   decisions, leases per prefix (a floor and segments leased, returned or void), notices and their
   acknowledgements, slot counts and cutovers. A cutover drops what the shadow group holds of the
   project; a rollback raises each of its prefixes' floor to the largest number ever leased. Maps

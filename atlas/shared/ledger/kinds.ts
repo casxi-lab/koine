@@ -6,7 +6,7 @@
 //
 // The definition is written once, here; ledger/spec-json.ts turns it, together with what the
 // table spec of metadata.md gives (project keys, finding prefixes, decision letters, the work
-// states and verdicts; ADR-0078 decision 23), into the JSON the Python server reads, so the two
+// states and verification results; ADR-0078 decision 23), into the JSON the Python server reads, so the two
 // languages read one form (validate.ts and atlas/deploy/atlas_server/ledger.py interpret it).
 //
 // A type is a plain JSON value:
@@ -126,14 +126,17 @@ export const MAIN_EVENTS: { type: string; fact?: string }[] = [{ type: 'cutover'
 const answerFile = obj({ decision: [shape('decision'), true], record: [str, true] });
 const answerFileByPath = obj({ file: [str, true], sha256: [shape('sha256'), true], record: [str, true] });
 const range = obj({ from: [pos, true], to: [pos, true] });
-// The claimed values: the record's keys; the projection reads only these three, so only they have a form.
+// The claimed values: the record's keys (ADR-0081); the projection reads only these three, so only
+// they have a form. `criteria_progress` is keyed by the task's own criterion keys or, for another
+// task's count, by criterion references (ADR-0081 decision 9); `result` is the close record's
+// verification result (decision 17).
 const claimValues: LedgerType = {
   t: 'obj',
   open: true,
   fields: {
     criteria_checked: [list(shape('criterion')), false],
-    criteria_progress: [{ t: 'map', key: 'criterion', of: str }, false],
-    verdict: [str, false],
+    criteria_progress: [{ t: 'map', key: 'progressKey', of: str }, false],
+    result: [str, false],
   },
 };
 const claimBase = { claim: [en(...CLAIMS), true], record: [shape('recordPath'), true], values: [claimValues, true] } as Record<string, [LedgerType, boolean]>;

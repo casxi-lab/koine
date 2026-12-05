@@ -2575,6 +2575,64 @@
     "status": 400
   },
   {
+    "name": "claim criteria_progress keyed by a criterion reference",
+    "event": {
+      "id": "fixture-claim.confirm-koine_0.3_A05_T00",
+      "type": "claim.confirm",
+      "project": "koine",
+      "subject": "koine/0.3/A05/T00",
+      "expect": 0,
+      "mode": "ledger",
+      "source": "reconciler",
+      "actor": {
+        "session": "project",
+        "label": "calculator-12"
+      },
+      "at": "2026-12-05T04:00:00Z",
+      "payload": {
+        "claim": "start",
+        "record": "progress/history/koine/2026-12-04-a05-t00-start.md",
+        "values": {
+          "criteria_progress": {
+            "koine/0.3/A05/T01#D2": "3/9"
+          }
+        },
+        "commit": "c0ffee0000000000000000000000000000000000"
+      },
+      "sig": "DPuZpbMYGO4N+uXItxewqMdZMX/TyfIKTq91BQeshFJ0Yr23wVEcvx+wZYwfx2zpe90SBRJuorC81bocKyPNUg=="
+    },
+    "status": 0
+  },
+  {
+    "name": "claim criteria_progress keyed by a reference to no task",
+    "event": {
+      "id": "fixture-claim.confirm-koine_0.3_A05_T00",
+      "type": "claim.confirm",
+      "project": "koine",
+      "subject": "koine/0.3/A05/T00",
+      "expect": 0,
+      "mode": "ledger",
+      "source": "reconciler",
+      "actor": {
+        "session": "project",
+        "label": "calculator-12"
+      },
+      "at": "2026-12-05T04:00:00Z",
+      "payload": {
+        "claim": "start",
+        "record": "progress/history/koine/2026-12-04-a05-t00-start.md",
+        "values": {
+          "criteria_progress": {
+            "koine/0.3/Z05/T01#D2": "3/9"
+          }
+        },
+        "commit": "c0ffee0000000000000000000000000000000000"
+      },
+      "sig": "DPuZpbMYGO4N+uXItxewqMdZMX/TyfIKTq91BQeshFJ0Yr23wVEcvx+wZYwfx2zpe90SBRJuorC81bocKyPNUg=="
+    },
+    "status": 400
+  },
+  {
     "name": "lease prefix __proto__",
     "event": {
       "id": "fixture-id.lease-DD",

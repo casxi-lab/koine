@@ -28,6 +28,6 @@ export interface LedgerSpec {
   prefixes: Record<string, string>;
   /** Lease prefix → the numbers one `id.lease` takes (编号与租约, 大小); a prefix without a size is not leased. */
   leaseSizes: Record<string, number>;
-  /** The work states and the verdict a projected task takes, from the spec's enumerations. */
-  work: { planned: string; active: string; blocked: string; complete: string; verdict: string };
+  /** The work states and the verification result a projected task takes, from the spec's enumerations. */
+  work: { planned: string; active: string; blocked: string; complete: string; result: string };
 }

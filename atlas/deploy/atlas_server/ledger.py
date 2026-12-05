@@ -341,7 +341,7 @@ def _task(spec, g, task_id):
     if task_id not in g["tasks"]:
         g["tasks"][task_id] = {
             "start": "none", "batch": None, "phase": None, "round": None, "wait": None, "slot": None,
-            "stopped": False, "paused": False, "closed": False, "verdict": spec.work["verdict"],
+            "stopped": False, "paused": False, "closed": False, "result": spec.work["result"],
             "checked": [], "pending": [], "rejected": [], "progress": {}, "work": spec.work["planned"], "seq": 0,
         }
     return g["tasks"][task_id]
@@ -488,13 +488,20 @@ def apply_event(spec, p, ev):
                 t["pending"] = [c for c in t["pending"] if c not in crit]
                 t["rejected"] = _sorted_unique([*t["rejected"], *crit])
         elif claim == "progress" and verb == "confirm" and isinstance(v.get("criteria_progress"), dict):
+            # A criterion key counts for the subject; a criterion reference for the task it names.
             for key, x in v["criteria_progress"].items():
-                if isinstance(x, str):
+                if not isinstance(x, str):
+                    continue
+                if "#" not in key:
                     t["progress"][key] = x
+                else:
+                    other, crit = key.rsplit("#", 1)
+                    if spec.is_shape("task", other):
+                        _task(spec, g, other)["progress"][crit] = x
         elif claim == "close" and verb == "confirm":
             t["closed"] = True
-            if isinstance(v.get("verdict"), str):
-                t["verdict"] = v["verdict"]
+            if isinstance(v.get("result"), str):
+                t["result"] = v["result"]
     if t is not None:
         t["work"] = _work_of(spec, t)
         t["seq"] = ev["seq"]

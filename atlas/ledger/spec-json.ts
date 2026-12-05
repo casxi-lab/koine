@@ -1,7 +1,7 @@
 // The ledger spec (shared/ledger/spec.ts) from the definition in shared/ledger/kinds.ts and the
 // table spec of koine's docs/governance/metadata.md (extractor/lib/spec.ts): the project keys, the
 // finding prefixes, the decision letters, the main lines that make a task number, and the work
-// states and verdict, which atlas does not copy (ADR-0078 decision 23). `npm run ledger:spec`
+// states and verification result, which atlas does not copy (ADR-0078 decision 23). `npm run ledger:spec`
 // writes it for the server image (scripts/write-ledger-spec.ts).
 
 import { CHAIN_KEYS, ENVELOPE, FINDING_KIND, FIXED_SHAPES, KINDS, LEASE_SIZES, LIMITS, MAIN_EVENTS, MODES, PHASES, WAIT_REASONS, ZERO_HASH } from '../shared/ledger/kinds.ts';
@@ -45,6 +45,7 @@ export function ledgerSpec(spec: TableSpec): LedgerSpec {
       project: `^${alt(keys.map(k => k.key))}$`,
       task: `^${task}$`,
       criterionRef: `^${task}#D[1-9][0-9]*$`,
+      progressKey: `^(?:D[1-9][0-9]*|${task}#D[1-9][0-9]*)$`,
       finding: `^${alt(findings)}-[0-9]+$`,
       decision: `^OD-${alt(letters)}[0-9]+$`,
       prefix: `^${alt(Object.keys(prefixes).sort())}$`,
@@ -62,7 +63,7 @@ export function ledgerSpec(spec: TableSpec): LedgerSpec {
       active: member(spec, '工作状态', 'IN PROGRESS'),
       blocked: member(spec, '工作状态', 'BLOCKED'),
       complete: member(spec, '工作状态', 'COMPLETE'),
-      verdict: member(spec, '验证结果', 'NOT RUN'),
+      result: member(spec, '验证结果', 'NOT RUN'),
     },
   };
 }

@@ -57,7 +57,7 @@ describe('ledger spec', () => {
     expect(new RegExp(spec.shapes.task).test('kyto/0.1/E00/T03')).toBe(true);
     expect(new RegExp(spec.shapes.task).test('kyto/0.1/F00/T03')).toBe(false);
     expect(new RegExp(spec.shapes.project).test('ktema')).toBe(true);
-    expect(spec.work).toEqual({ planned: 'PLANNED', active: 'IN PROGRESS', blocked: 'BLOCKED', complete: 'COMPLETE', verdict: 'NOT RUN' });
+    expect(spec.work).toEqual({ planned: 'PLANNED', active: 'IN PROGRESS', blocked: 'BLOCKED', complete: 'COMPLETE', result: 'NOT RUN' });
   });
   it('fails when the table spec lacks a work state the projection names', () => {
     const t = tableSpec()!;
@@ -184,6 +184,13 @@ describe('projection', () => {
   it('criteria have three states: checked, pending and rejected; a later confirm clears a rejection', () => {
     const t = replay(fileSpec, events).groups.main.tasks['koine/0.3/A05/T00'];
     expect([t.checked, t.pending, t.rejected]).toEqual([['D1', 'D3'], [], ['D2']]);
+  });
+  it('a count keyed by a criterion reference is the named task\'s; a close claim carries the result (DD-209)', () => {
+    const g = replay(fileSpec, events).groups.main;
+    expect(g.tasks['koine/0.3/A05/T00'].progress).toEqual({ D1: '41/41', D5: '1/6' });
+    expect(g.tasks['koine/0.3/A05/T01'].progress).toEqual({ D2: '3/9' });
+    expect(g.tasks['koine/0.3/A05/T00'].result).toBe('PASS');
+    expect(Object.keys(g.tasks['koine/0.3/A05/T01'])).not.toContain('verdict');
   });
   it('replaying events.json gives projection.json', () => {
     expect(jcs(replay(fileSpec, events))).toBe(fixture.final);

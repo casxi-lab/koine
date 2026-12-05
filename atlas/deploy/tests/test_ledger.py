@@ -386,6 +386,13 @@ class Robustness(LedgerCase):
         t = L.replay(SPEC, load("events.json"))["groups"]["main"]["tasks"][TASK]
         self.assertEqual((t["checked"], t["pending"], t["rejected"]), (["D1", "D3"], [], ["D2"]))
 
+    def test_counts_by_criterion_reference_and_the_result(self):  # row 29 (DD-209)
+        g = L.replay(SPEC, load("events.json"))["groups"]["main"]
+        self.assertEqual(g["tasks"][TASK]["progress"], {"D1": "41/41", "D5": "1/6"})
+        self.assertEqual(g["tasks"]["koine/0.3/A05/T01"]["progress"], {"D2": "3/9"})
+        self.assertEqual(g["tasks"][TASK]["result"], "PASS")
+        self.assertNotIn("verdict", g["tasks"][TASK])
+
     def test_a_file_without_the_events_table_needs_init(self):  # row 31 (V4)
         for name, prep in (("empty file", lambda p: p.write_bytes(b"")),
                            ("database without the table", lambda p: sqlite3.connect(p).execute("CREATE TABLE other (x)").connection.commit())):
