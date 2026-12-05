@@ -1,0 +1,279 @@
+// The guards of the ledger's state transitions (ADR-0076 decision 4: one copy, here, which the
+// writing tool, the ledger agent and the review workflow all call): whether an event that is right
+// in form may happen now. The rules are koine's docs/governance/metadata.md, `## 台账`: the 守卫的要点
+// column of the kinds table (事件), 编号与租约, 写入者 and 告知与回执; koine/0.3/A05/T00 batch 2 writes
+// them (its inventory, rows 15–30, 56, 67 and 68). The server judges none of this (it checks form,
+// chain, expect and idempotency only); `finding.*` waits for koine/0.3/G00/T03.
+//
+// A guard reads the state the event would act on: the projection of the stored events, with the
+// events still waiting in the agent's queue applied after them (`state`), and what the ledger does not
+// hold, through injected functions: the plan view and active slots (koine/0.3/A03/T01; tests use
+// sample functions) and the effectivity table (T55, read from main). A function that does not know
+// (`undefined`, e.g. before koine/0.3/A03/T01 wires the real one) refuses rather than guesses.
+//
+// No rule the pages do not write is added here (the start record's stop condition): task.resume,
+// task.pause, task.unpause, wait.clear and notice.send have no guard.
+
+import { groupOfEvent, ownerOf, type Group, type Projection } from './projection.ts';
+import type { LedgerSpec } from './spec.ts';
+
+/** What the plan and the active slots say (koine/0.3/A03/T01); `undefined` when not known. */
+export interface PlanView {
+  /** The task holds an active slot (TS-17, or a slot.assign). */
+  inActiveSlot(task: string): boolean | undefined;
+  /** Every acceptance dependency of the task is effective COMPLETE. */
+  dependenciesComplete(task: string): boolean | undefined;
+  /** The task's last record (the start record or the last batch's) is merged. */
+  previousRecordMerged(task: string): boolean | undefined;
+  /** The project's stage is closed (the stage gate's close record is merged). */
+  stageClosed(project: string): boolean | undefined;
+}
+
+/** A row's state in the effectivity table (T55, 台账状态); undefined: the project has no row. */
+export type LedgerState = '影子' | '台账' | '已回退';
+
+/** An event as the guards read it: what the agent has filled in, before signing. */
+export interface GuardEvent {
+  type: string;
+  project: string;
+  subject: string;
+  mode: string;
+  source: string;
+  actor: { session: string; label: string; role?: string };
+  payload: Record<string, unknown>;
+}
+
+export interface GuardContext {
+  spec: LedgerSpec;
+  /** The stored events' projection, with the queued events applied after them. */
+  state: Projection;
+  plan: PlanView;
+  effectivity(project: string): LedgerState | undefined;
+  /** The project the agent recognised for the writer; undefined for the agent's own sources (importer, reconciler, exporter). */
+  writer?: string;
+  /** Subjects of the events waiting in the queue (not the one judged, nor signed ones written after it). */
+  queuedSubjects?: readonly string[];
+  /** Numbers taken from the leases and handed to sessions, not yet named by an event (as subjects, `DD-12`). */
+  taken?: readonly string[];
+}
+
+/** A refusal: a code a program can tell apart, and the reason for people. */
+export interface GuardRefusal {
+  code: string;
+  reason: string;
+}
+
+const refuse = (code: string, reason: string): GuardRefusal => ({ code, reason });
+const own = <T>(m: Record<string, T>, k: string): T | undefined => (Object.hasOwn(m, k) ? m[k] : undefined);
+
+/** The number subject of a prefix: `DD-12` for a finding prefix, `OD-D12` for a decision prefix. */
+export const numberSubject = (prefix: string, n: number): string => (prefix.startsWith('OD-') ? `${prefix}${n}` : `${prefix}-${n}`);
+
+/** The prefix and number of a finding or decision subject. */
+export function splitNumber(subject: string): { prefix: string; n: number } | undefined {
+  const m = /^(OD-[A-Z])([0-9]+)$/.exec(subject) ?? /^([A-Z]+)-([0-9]+)$/.exec(subject);
+  return m ? { prefix: m[1], n: Number(m[2]) } : undefined;
+}
+
+/** The events that take a new number (写入者: the finding's registration, decision.open, id.lease). */
+export function takesNewNumber(spec: LedgerSpec, g: Group, ev: GuardEvent): boolean {
+  if (ev.type === 'decision.open' || ev.type === 'id.lease') return true;
+  return new RegExp(spec.findingKind).test(ev.type) && !Object.hasOwn(g.subjects, ev.subject);
+}
+
+const tri = (v: boolean | undefined, what: string): GuardRefusal | undefined =>
+  v === undefined ? refuse('plan-unknown', `${what} is not known (the plan view is not wired)`) : undefined;
+
+function taskGuards(ctx: GuardContext, g: Group, ev: GuardEvent): GuardRefusal | null {
+  const t = own(g.tasks, ev.subject);
+  const pl = ev.payload;
+  switch (ev.type) {
+    case 'batch.open': {
+      if (t?.start !== 'effective') return refuse('start-not-effective', `${ev.subject} has no effective start`);
+      const merged = ctx.plan.previousRecordMerged(ev.subject);
+      const unknown = tri(merged, `whether ${ev.subject}'s last record is merged`);
+      if (unknown) return unknown;
+      if (!merged) return refuse('record-unmerged', `${ev.subject}'s last record is not merged`);
+      const next = (t.batch ?? 0) + 1;
+      if (pl.batch !== next) return refuse('batch-not-next', `${ev.subject}'s next batch is ${next}, not ${String(pl.batch)}`);
+      const slot = ctx.plan.inActiveSlot(ev.subject);
+      return tri(slot, `whether ${ev.subject} holds an active slot`) ?? (slot ? null : refuse('not-in-slot', `${ev.subject} holds no active slot`));
+    }
+    case 'batch.phase':
+      return t && t.batch === pl.batch ? null : refuse('batch-not-open', `batch ${String(pl.batch)} of ${ev.subject} is not open`);
+    case 'task.stop':
+      if (t?.start !== 'effective') return refuse('start-not-effective', `${ev.subject} has no effective start`);
+      return t.closed ? refuse('task-complete', `${ev.subject} is COMPLETE`) : null;
+    case 'wait.set':
+      // One wait reason at a time; a stop and a pause bring theirs (stopped, owner-pause).
+      if (t?.stopped) return refuse('task-stopped', `${ev.subject} is stopped (its wait reason is stopped)`);
+      if (t?.paused) return refuse('task-paused', `${ev.subject} is paused (its wait reason is owner-pause)`);
+      return t?.wait ? refuse('wait-set', `${ev.subject} already waits (${t.wait.reason}); clear it first`) : null;
+    case 'slot.assign':
+    case 'slot.release':
+      return answered(g, pl.decision);
+    default:
+      return null;
+  }
+}
+
+function answered(g: Group, decision: unknown): GuardRefusal | null {
+  const d = typeof decision === 'string' ? own(g.decisions, decision) : undefined;
+  return d?.state === 'answered' ? null : refuse('decision-unanswered', `${String(decision)} is not answered`);
+}
+
+/** Whether `n` lies in a leased segment of the prefix in group `g`. */
+function leased(g: Group, prefix: string, n: number): boolean {
+  return (own(g.leases, prefix)?.segments ?? []).some(s => s.state === 'leased' && s.from <= n && n <= s.to);
+}
+
+/** Whether `n` is taken for a new lease in group `g`: leased or void in main, or in `g` itself (as the server's quote counts). */
+function allocated(ctx: GuardContext, g: Group, prefix: string, n: number): boolean {
+  const groups = g === ctx.state.groups.main ? [g] : [ctx.state.groups.main, g];
+  return groups.some(x => (own(x.leases, prefix)?.segments ?? []).some(s => s.state !== 'returned' && s.from <= n && n <= s.to));
+}
+
+function numberGuards(ctx: GuardContext, g: Group, ev: GuardEvent): GuardRefusal | null {
+  const pl = ev.payload;
+  const from = pl.from as number, to = pl.to as number;
+  switch (ev.type) {
+    case 'id.lease': {
+      // As many numbers as the table gives; fewer only where the free run ends (returned numbers go
+      // first, and a returned tail may be shorter than a lease).
+      const size = own(ctx.spec.leaseSizes, ev.subject);
+      if (size === undefined) return refuse('no-lease-size', `${ev.subject} has no lease size`);
+      const n = to - from + 1;
+      if (n === size || (n < size && allocated(ctx, g, ev.subject, to + 1))) return null;
+      return refuse('lease-size', `a lease of ${ev.subject} takes ${size} numbers, or fewer up to the end of a free run; not ${n}`);
+    }
+    case 'id.return': {
+      // Only the unused tail of the holder's current lease, with nothing of the prefix waiting (inventory row 68).
+      const seg = (own(g.leases, ev.subject)?.segments ?? []).find(s => s.state === 'leased' && s.from <= from && to === s.to);
+      if (!seg) return refuse('not-a-leased-tail', `${from}–${to} is not the tail of a leased segment of ${ev.subject}`);
+      const queued = new Set(ctx.queuedSubjects ?? []);
+      if ([...queued].some(s => s === ev.subject || splitNumber(s)?.prefix === ev.subject)) {
+        return refuse('prefix-queued', `events of ${ev.subject} are waiting in the queue`);
+      }
+      const taken = new Set(ctx.taken ?? []);
+      for (let n = from; n <= to; n++) {
+        const s = numberSubject(ev.subject, n);
+        if (Object.hasOwn(g.subjects, s) || queued.has(s) || taken.has(s)) return refuse('number-used', `${s} is used or handed out`);
+      }
+      return null;
+    }
+    case 'id.void': {
+      const closed = ctx.plan.stageClosed(ev.project);
+      const rolledBack = own(ctx.state.groups.main.cutovers, ev.project)?.state === 'rollback';
+      if (rolledBack || closed) return null;
+      return tri(closed, `whether ${ev.project}'s stage is closed`) ?? refuse('void-too-early', `numbers are void only after ${ev.project}'s stage closes or rolls back`);
+    }
+    case 'decision.open': {
+      const num = splitNumber(ev.subject);
+      return num && leased(g, num.prefix, num.n) ? null : refuse('number-not-leased', `${ev.subject} is not in ${ev.project}'s lease`);
+    }
+    case 'decision.answer': {
+      if (own(g.decisions, ev.subject)?.state !== 'open') return refuse('decision-not-open', `${ev.subject} was not asked, or is answered`);
+      return ev.source === 'transcribed' ? null : refuse('source-not-transcribed', 'an answer is transcribed');
+    }
+    case 'slots.set':
+      return answered(g, pl.decision);
+    default:
+      return null;
+  }
+}
+
+function noticeAck(ctx: GuardContext, g: Group, ev: GuardEvent): GuardRefusal | null {
+  const pl = ev.payload;
+  // The notice by its seq: in main first, then in the acknowledgement's own group (as the projection reads it).
+  const n = own(ctx.state.groups.main.notices, String(pl.notice)) ?? own(g.notices, String(pl.notice));
+  if (!n) return refuse('no-such-notice', `no notice ${String(pl.notice)}`);
+  if (!n.to.includes(pl.from as string)) return refuse('not-a-recipient', `${String(pl.from)} is not among the notice's recipients`);
+  if (ev.subject !== pl.from) return refuse('ack-subject', 'an acknowledgement is about the recipient\'s project key (its `from`)');
+  if (ctx.writer === undefined) return null;
+  // The recipient writes it itself; in 0.3 the sender may transcribe it (inventory row 67); no one else.
+  if (ev.source === 'transcribed') return ctx.writer === n.project ? null : refuse('not-the-sender', `${ctx.writer} did not send notice ${String(pl.notice)}`);
+  return ctx.writer === pl.from ? null : refuse('third-party-ack', `${ctx.writer} is neither the recipient nor, transcribing, the sender`);
+}
+
+/** The rules on who writes (写入者, inventory rows 55 and 56), before the kind's guard. */
+function writerRules(ctx: GuardContext, g: Group, ev: GuardEvent): GuardRefusal | null {
+  if (ev.actor.role === 'proof' && ev.actor.session !== 'project') return refuse('proof-not-by-project', 'a proof session\'s events are written by the project session');
+  if (takesNewNumber(ctx.spec, g, ev)) {
+    if (ev.actor.role === 'proof') return refuse('proof-takes-no-number', 'a proof session takes no number');
+    if (ev.actor.session !== 'project') return refuse('not-project-session', `${ev.type} takes a new number: only the project session writes it`);
+  }
+  if (ctx.writer === undefined) return null;
+  if (ev.project !== ctx.writer) return refuse('other-project', `the event is ${ev.project}'s, the writer is ${ctx.writer}'s`);
+  if (ev.type !== 'notice.ack' && ownerOf(ctx.spec, ev.subject) !== ctx.writer) return refuse('other-project-subject', `${ev.subject} is not ${ctx.writer}'s`);
+  return null;
+}
+
+/**
+ * Whether a session may take a number of `prefix` from the lease (编号与租约, 写入者): only the project
+ * session, which holds the project's lease, never a proof session, and only of the project's prefixes.
+ */
+export function mayTake(spec: LedgerSpec, project: string, actor: { session: string; role?: string }, prefix: unknown): GuardRefusal | null {
+  if (typeof prefix !== 'string' || !Object.hasOwn(spec.prefixes, prefix)) return refuse('not-a-prefix', `${String(prefix)} is not a lease prefix`);
+  if (actor.role === 'proof') return refuse('proof-takes-no-number', 'a proof session takes no number');
+  if (actor.session !== 'project') return refuse('not-project-session', 'numbers are taken by the project session, which holds the lease');
+  if (spec.prefixes[prefix] !== project) return refuse('other-project-subject', `${prefix} is not ${project}'s`);
+  return null;
+}
+
+/** Whether `ev` may happen now: null, or why not. */
+export function guard(ctx: GuardContext, ev: GuardEvent): GuardRefusal | null {
+  const g = ctx.state.groups[groupOfEvent(ctx.spec, ev)];
+  const w = writerRules(ctx, g, ev);
+  if (w) return w;
+  const pl = ev.payload;
+  switch (ev.type) {
+    case 'batch.open':
+    case 'batch.phase':
+    case 'task.stop':
+    case 'wait.set':
+    case 'slot.assign':
+    case 'slot.release':
+      return taskGuards(ctx, g, ev);
+    case 'id.lease':
+    case 'id.return':
+    case 'id.void':
+    case 'decision.open':
+    case 'decision.answer':
+    case 'slots.set':
+      return numberGuards(ctx, g, ev);
+    case 'notice.ack':
+      return noticeAck(ctx, g, ev);
+    case 'cutover':
+    case 'rollback': {
+      const want: LedgerState = ev.type === 'cutover' ? '台账' : '已回退';
+      const row = ctx.effectivity(ev.subject);
+      return row === want ? null : refuse('effectivity', `${ev.type} needs ${ev.subject}'s row in the effectivity table to read ${want}, it reads ${row ?? 'nothing'}`);
+    }
+    case 'genesis':
+      return ev.source === 'importer' ? null : refuse('importer-only', 'only the importer writes genesis');
+    case 'claim.propose': {
+      if (pl.claim !== 'start') return null;
+      const deps = ctx.plan.dependenciesComplete(ev.subject);
+      const unknown = tri(deps, `whether ${ev.subject}'s dependencies are COMPLETE`);
+      if (unknown) return unknown;
+      if (!deps) return refuse('dependencies-incomplete', `an acceptance dependency of ${ev.subject} is not effective COMPLETE`);
+      const slot = ctx.plan.inActiveSlot(ev.subject);
+      return tri(slot, `whether ${ev.subject} holds an active slot`) ?? (slot ? null : refuse('not-in-slot', `${ev.subject} holds no active slot`));
+    }
+    case 'claim.confirm':
+      // Before a project's cutover the importer writes, as effective ones read from the pinned status
+      // page, only the claims no evidence key carries: the verification result (`close`) and a
+      // finding's disposition (ABSORBED, DEFERRED, refused at the start; `finding`). Starts, checks and
+      // COMPLETE are replayed from the records (宣称与证据键, 切换之前的记录; ADR-0080 decision 4,
+      // ADR-0076 decision 11). A `close` confirm also closes the task, so the importer writes it only
+      // for tasks COMPLETE on the pinned status page; the guard cannot see that page, and
+      // koine/0.3/A05/T02 settles at its start how the importer reads a result (verification r2, L4).
+      if (ev.source === 'importer' && ev.mode === 'derived' && (ev.payload.claim === 'close' || ev.payload.claim === 'finding')) return null;
+      return ev.source === 'reconciler' ? null : refuse('reconciler-only', `only the reconciler writes ${ev.type}`);
+    case 'claim.reject':
+    case 'record.merged':
+      return ev.source === 'reconciler' ? null : refuse('reconciler-only', `only the reconciler writes ${ev.type}`);
+    default:
+      return null;
+  }
+}

@@ -22,8 +22,12 @@ export interface LedgerSpec {
   modes: string[];
   phases: string[];
   waitReasons: Record<string, { written: boolean; blocked: boolean }>;
+  /** The project keys, in the order of the project key table. */
+  projects: string[];
   /** Lease prefix (finding prefix, or `OD-` and the decision letter) → project key. */
   prefixes: Record<string, string>;
-  /** The work states and the verdict a projected task takes, from the spec's enumerations. */
-  work: { planned: string; active: string; blocked: string; complete: string; verdict: string };
+  /** Lease prefix → the numbers one `id.lease` takes (编号与租约, 大小); a prefix without a size is not leased. */
+  leaseSizes: Record<string, number>;
+  /** The work states and the verification result a projected task takes, from the spec's enumerations. */
+  work: { planned: string; active: string; blocked: string; complete: string; result: string };
 }

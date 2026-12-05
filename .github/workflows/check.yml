@@ -3,8 +3,9 @@
 # 每次都运行：按 requirements.txt 以 --require-hashes 装 .venv，运行 scripts/check-docs.py、对本次
 # 改动的 git diff --check 与 scripts/ 下的 test_*.py；Node.js 与 atlas/ 的 npm ci 也每次都装。atlas/、
 # 本文件、scripts/（含两个解析器共用的样例集 scripts/fixtures/parsers/）或 docs/governance/metadata.md
-# 有改动时另运行 atlas/ 的类型检查与单元测试；atlas/ 或本文件有改动时另运行 atlas/deploy 的服务器与
-# 推送程序测试。镜像的构建、冒烟与发布仍由 atlas-image.yml 承担，本文件不调用它。
+# 有改动时另运行 atlas/ 的类型检查与单元测试（之前以 npm run -s native:build 编译台账代理的原生模块，
+# 单元测试要求它在，并以 nobody 运行一个客户端，核对它因 uid 被拒）；atlas/ 或本文件有改动时另运行
+# atlas/deploy 的服务器与推送程序测试。镜像的构建、冒烟与发布仍由 atlas-image.yml 承担，本文件不调用它。
 # 作业 extractor 每次都运行 atlas/ 的抽取器（入口 atlas/ci/main.ts）：PR 上读 GitHub 为它建的测试合并
 # 提交（github.sha，第一父为 main 的头，第二父为 PR 的 head），推送时读推送到 main 的提交；另以匿名
 # 克隆读四个公开的组件仓库。error 级诊断为 0，且 warning 与所读提交上仓库根的登记表
@@ -136,10 +137,23 @@ jobs:
         working-directory: atlas
         run: npm run typecheck
 
+      # 台账代理的原生模块（atlas/native/peercred，Linux 一支为 SO_PEERCRED）：只由这一步编译，安装脚本
+      # 照旧对一切包关闭；用 npm 自带的 node-gyp 与所装 Node 的头文件，不下载。
+      - name: atlas/ 的原生模块
+        if: ${{ !cancelled() && steps.npm.outcome == 'success' && steps.range.outputs.atlas_tests == 'true' }}
+        working-directory: atlas
+        run: npm run -s native:build
+
+      # LEDGER_NATIVE_REQUIRED：原生模块的用例不得因模块缺失而跳过；LEDGER_PEER_SUDO：以 sudo -n 用
+      # nobody 运行客户端，核对台账代理的 socket 因 uid 拒绝它。--reporter=verbose：每个用例结束时各出一行，
+      # 运行挂住时日志里能看到最后结束的是哪一例。
       - name: atlas/ 的单元测试
         if: ${{ !cancelled() && steps.npm.outcome == 'success' && steps.range.outputs.atlas_tests == 'true' }}
         working-directory: atlas
-        run: npx vitest run
+        env:
+          LEDGER_NATIVE_REQUIRED: "1"
+          LEDGER_PEER_SUDO: "1"
+        run: npx vitest run --reporter=verbose
 
       - name: atlas/deploy 的服务器与推送程序测试
         if: ${{ !cancelled() && steps.range.outputs.atlas == 'true' }}

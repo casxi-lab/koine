@@ -23,7 +23,9 @@
     "slice:golden": "tsx scripts/write-slice-golden.ts",
     "contracts:golden": "tsx scripts/write-contract-golden.ts",
     "ledger:spec": "tsx scripts/write-ledger-spec.ts",
-    "ledger:fixtures": "tsx scripts/write-ledger-fixtures.ts"
+    "ledger:fixtures": "tsx scripts/write-ledger-fixtures.ts",
+    "native:build": "node native/peercred/build.mjs",
+    "ledger:agent": "node ledger/agent/bundle.mjs"
   },
   "engines": {
     "node": ">=24"
@@ -80,6 +82,7 @@
     "@types/react": "19.3.0",
     "@types/react-dom": "19.3.0",
     "@vitejs/plugin-react": "6.3.0",
+    "esbuild": "0.28.2",
     "mdast-util-to-string": "4.0.0",
     "remark-parse": "11.0.0",
     "tailwindcss": "4.3.5",

@@ -386,6 +386,38 @@ class Robustness(LedgerCase):
         t = L.replay(SPEC, load("events.json"))["groups"]["main"]["tasks"][TASK]
         self.assertEqual((t["checked"], t["pending"], t["rejected"]), (["D1", "D3"], [], ["D2"]))
 
+    def test_counts_by_criterion_reference_and_the_result(self):  # row 29 (DD-209)
+        g = L.replay(SPEC, load("events.json"))["groups"]["main"]
+        self.assertEqual(g["tasks"][TASK]["progress"], {"D1": "41/41", "D5": "1/6"})
+        self.assertEqual(g["tasks"]["koine/0.3/A05/T01"]["progress"], {"D2": "3/9"})
+        self.assertEqual(g["tasks"][TASK]["result"], "PASS")
+        self.assertNotIn("verdict", g["tasks"][TASK])
+
+    def test_shadow_acks_go_with_the_acknowledging_project(self):  # row 26 (batch 2 verification r2)
+        def ev(seq, typ, subject, payload, project):
+            return {"seq": seq, "type": typ, "project": project, "subject": subject, "mode": "shadow", "payload": payload}
+        events = [
+            ev(1, "notice.send", "koine", {"to": ["krepi", "kalyx"], "about": "a", "kind": "consult"}, "koine"),
+            ev(2, "notice.ack", "krepi", {"notice": 1, "from": "krepi", "summary": "s"}, "krepi"),
+            ev(3, "notice.ack", "kalyx", {"notice": 1, "from": "kalyx", "summary": "s"}, "kalyx"),
+        ]
+        self.assertEqual(L.replay(SPEC, events)["groups"]["shadow"]["notices"]["1"]["acked"], ["kalyx", "krepi"])
+        cut = ev(4, "cutover", "krepi", {"stage": "0.1", "commit": "c" * 40, "deadline": "2027-01-04"}, "krepi")
+        self.assertEqual(L.replay(SPEC, [*events, cut])["groups"]["shadow"]["notices"]["1"]["acked"], ["kalyx"])
+
+    def test_cross_group_ack_and_criteria_others(self):  # rows 26, 29 (batch 2 review 1 M7, verification N2)
+        events = load("events.json")
+        g = L.replay(SPEC, events)["groups"]
+        self.assertEqual(g["main"]["notices"]["46"]["acked"], [])
+        self.assertEqual(g["shadow"]["acks"], {"46": ["krepi"]})
+        cut = {"seq": len(events) + 1, "type": "cutover", "project": "krepi", "subject": "krepi", "mode": "shadow",
+               "payload": {"stage": "0.1", "commit": "c" * 40, "deadline": "2027-01-04"}}
+        after = L.replay(SPEC, [*events, cut])["groups"]
+        self.assertEqual(after["shadow"]["acks"], {})
+        self.assertEqual(after["main"]["notices"]["46"]["acked"], [])
+        self.assertEqual(g["main"]["tasks"]["koine/0.3/A05/T01"]["checked"], ["D1"])
+        self.assertEqual(g["main"]["tasks"][TASK]["checked"], ["D1", "D3"])
+
     def test_a_file_without_the_events_table_needs_init(self):  # row 31 (V4)
         for name, prep in (("empty file", lambda p: p.write_bytes(b"")),
                            ("database without the table", lambda p: sqlite3.connect(p).execute("CREATE TABLE other (x)").connection.commit())):
