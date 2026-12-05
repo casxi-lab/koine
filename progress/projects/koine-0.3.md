@@ -27,7 +27,7 @@
 | --- | --- | --- | --- |
 | koine/0.3/G00/T00 | COMPLETE | PASS | D1–D6 勾选；ADR-0078；[开工](../history/koine/2026-12-03-g00-t00-start.md)、[批 1](../history/koine/2026-12-03-g00-t00-batch1.md)、[关闭](../history/koine/2026-12-03-g00-t00-close.md)、[计划变更](../history/koine/2026-12-03-c00-t02-t04-plan-change.md)；0.2 的 DD-148、DD-149、DD-158、DD-159 的规则一侧；登记 DD-186；预算 3 批，用 2 |
 | koine/0.3/G00/T05 | COMPLETE | PASS | D1–D6 勾选；ADR-0080；[开工](../history/koine/2026-12-03-g00-t05-start.md)、[批 1](../history/koine/2026-12-03-g00-t05-batch1.md)、[关闭](../history/koine/2026-12-04-g00-t05-close.md)；0.2 的 [DD-167](koine-0.2.md#发现登记) 与 0.3 的 [DD-183](#发现登记) 的规则一侧（由 `koine/0.3/A03/T01` 关闭）；预算 4 批，用 2 |
-| koine/0.3/G00/T01 | IN PROGRESS | NOT RUN | 已开工，未勾选；[开工](../history/koine/2026-12-04-g00-t01-start.md)；登记 DD-202；承接 0.2 的 [DD-166、DD-170、DD-172](koine-0.2.md#发现登记) 与 0.1 的 [DD-18](koine-0.1.md#发现登记)；预算 M，≤3 批，用 0 |
+| koine/0.3/G00/T01 | IN PROGRESS | NOT RUN | 批 1 勾选 D1，纯等待负责人决定；[开工](../history/koine/2026-12-04-g00-t01-start.md)、[批 1](../history/koine/2026-12-04-g00-t01-batch1.md)；登记 DD-202；承接 0.2 的 [DD-166、DD-170、DD-172](koine-0.2.md#发现登记) 与 0.1 的 [DD-18](koine-0.1.md#发现登记)；预算 M，≤3 批，用 1 |
 | koine/0.3/G00/T02 | COMPLETE | PASS | D1–D6 勾选；ADR-0079；[开工](../history/koine/2026-12-03-g00-t02-start.md)、[批 1](../history/koine/2026-12-03-g00-t02-batch1.md)、[关闭](../history/koine/2026-12-04-g00-t02-close.md)、[计划变更](../history/koine/2026-12-04-g00-t02-plan-change.md)；登记 DD-190–DD-192；预算 3 批，用 2 |
 | koine/0.3/G00/T03 | PLANNED | NOT RUN | 未开工；承接 0.2 的 [DD-151](koine-0.2.md#发现登记)；[计划变更](../history/koine/2026-12-03-ledger-plan-change.md)改写 |
 | koine/0.3/G00/T04 | PLANNED | NOT RUN | 未开工 |
@@ -70,9 +70,10 @@
 按 [推进队列](../../plans/koine-0.3.md#推进队列) 与任务边界规则 [读法表](../../docs/governance/task-scoping.md#读法表) koine 一列的 TS-17 一格投影，活动位是队列中前 N 个可执行条目（N 见 [活动位数](#活动位数) 一节）；P0 不是任务，其余条目依赖未满足或在前 N 个之后。
 
 1. `koine/0.3/A00/T01`（活动，已开工）：批 1，D1–D4；剩余预算 S，1 个 `atlas/` 的 PR，用 0。
-2. `koine/0.3/G00/T01`（活动，已开工）：批 1，D1；剩余预算 M，≤3 批，用 0。
+2. `koine/0.3/G00/T01`（纯等待负责人决定）：批 2，D2–D6；剩余预算 M，≤3 批，用 1。
 3. `koine/0.3/A01/T00`（活动，已开工）：批 2，D1、D2、D4、D5；剩余预算 M，≤3 个 `atlas/` 的 PR，用 1。
 4. `koine/0.3/A05/T00`（活动，已开工）：批 1，D1、D2；剩余预算 L，≤5 个 `atlas/` 的 PR，用 0。
+5. `koine/0.3/G00/T03`（活动，未开工）：本批判据待开工记录；剩余预算 M，≤3 批，用 0。
 
 ## 待负责人决定
 
@@ -150,6 +151,7 @@
 | OD-D231 | 2026-12-04 | `koine/0.3/A05/T00` 开工前问代理数（ADR-0076 决策 30），选推荐项：写作 1 + 复核 1，改正时加核对 1（另两项为“写作 1 + 复核 2”“先不开工”） | [`koine/0.3/A05/T00` 开工记录](../history/koine/2026-12-04-a05-t00-start.md#负责人的决定) |
 | OD-D232 | 2026-12-04 | `koine/0.3/A05/T00` 开工记录写成之后以问题工具问两题：第 1 题 D3 的对端核对选“照字面，加一个原生模块”（不是推荐项；推荐项为“改计划：用 socket 的目录与文件权限”，另一项为“照字面，用实验性 node:ffi”），不改计划；第 2 题 main 规则集的残余选推荐项“建导出密钥前加‘须经 PR’”，写进部署事项清单（另两项为“接受残余，登一条发现”“暂不定，批 4 再问”） | [`koine/0.3/A05/T00` 开工记录](../history/koine/2026-12-04-a05-t00-start.md#负责人的决定) |
 | OD-D233 | 2026-12-04 | `koine/0.3/A05/T00` 的原生模块选推荐项“仓库内自带 N-API 模块”（另两项为“用现成模块 peercred 1.1.2”“改回计划：socket 目录与文件权限”） | [`koine/0.3/A05/T00` 开工记录](../history/koine/2026-12-04-a05-t00-start.md#负责人的决定) |
+| OD-D234 | 2026-12-04 | `koine/0.3/G00/T01` 批 1 开批前问代理数（ADR-0076 决策 30），选推荐项“写作 1 + 复核 1”：写作者写比较提案与 D3 的读数，复核 1 名，改正时加核对 1 名（另两项为“写作 2 + 复核 1”“先不开”） | [`koine/0.3/G00/T01` 批 1 记录](../history/koine/2026-12-04-g00-t01-batch1.md#负责人的决定) |
 
 ## 发现登记
 
