@@ -1,0 +1,580 @@
+// The ledger's cross-language samples under tests/fixtures/ledger/ (`npm run ledger:fixtures`
+// writes them, tests/ledger/ledger.test.ts checks the files equal what this module gives, and
+// atlas/deploy/tests/test_ledger.py checks the Python server against the same files):
+// - spec.json: the ledger spec of tests/fixtures/lib/metadata.md;
+// - jcs.json: values and their JCS text and SHA-256, or the refusal;
+// - validate.json: events and the status the form check gives (0 accepted, 400 or 413), each the
+//   status the case was written for (validateCases throws when the TypeScript check disagrees);
+// - events.json: a chain of stored events over every kind, with seq, prev and hash;
+// - projection.json: the JCS text of their projection, and the SHA-256 of the projection after
+//   each event;
+// - random.json: a chain of RANDOM_COUNT events drawn by a fixed-seed generator (every kind, both
+//   groups, each main event (cutover, rollback, genesis id.floor) in each mode, returned and void
+//   numbers, text above ASCII and above the BMP), with the same two projection readings;
+// - projection-edge.json: events the form check would refuse (`__proto__` keys, criteria above the
+//   BMP and in U+E000–U+FFFF), replayed directly: the two projections must still agree;
+// - sort.json: strings and their order by code point (Python's order, which the projection uses).
+
+import { createHash } from 'node:crypto';
+import { JcsError, jcs } from '../shared/ledger/jcs.ts';
+import { ZERO_HASH } from '../shared/ledger/kinds.ts';
+import { NOTICE_KINDS, PHASES, WAIT_REASONS } from '../shared/ledger/kinds.ts';
+import { applyEvent, byCodePoint, emptyProjection, groupOf, groupOfEvent, replay, type LedgerEvent, type Projection } from '../shared/ledger/projection.ts';
+import type { LedgerSpec } from '../shared/ledger/spec.ts';
+import { validateEvent } from '../shared/ledger/validate.ts';
+import { eventHash } from './hash.ts';
+
+const sha256 = (s: string) => createHash('sha256').update(s, 'utf8').digest('hex');
+const sig = (seed: string) => createHash('sha512').update(seed).digest('base64');
+const COMMIT = 'c0ffee'.padEnd(40, '0');
+const SHA = 'ab'.repeat(32);
+
+export interface JcsCase { name: string; value: unknown; jcs?: string; sha256?: string; error?: boolean }
+
+export function jcsCases(): JcsCase[] {
+  const cases: [string, unknown][] = [
+    ['keys sorted by UTF-16 code unit', { b: 1, a: { d: [3, 2, 1], c: null }, B: true, _: false, '10': 0, '9': 0 }],
+    ['non-ASCII keys of the BMP', { 中: 1, é: 2, z: 3, Ā: 4 }],
+    ['strings: controls, quotes, backslash, line separators, DEL', { s: 'a"b\\c\n\t\r\b\f\u0001\u001f  \u007f/' }],
+    ['strings: CJK and a character above the BMP', { s: '台账 𝄞 ok' }],
+    ['integers at the limits', { max: 2 ** 53 - 1, min: -(2 ** 53 - 1), zero: 0, neg: -7 }],
+    ['empty containers', { a: [], o: {}, s: '' }],
+    ['nested lists', [[1, [2, [3, {}]]], 'x']],
+  ];
+  const refused: [string, unknown][] = [
+    ['a fraction', { x: 1.5 }],
+    ['an integer beyond 2^53', { x: 2 ** 53 }],
+    ['a key above the BMP', { '𝄞': 1 }],
+    ['a lone surrogate', { s: 'a\ud800b' }],
+  ];
+  return [
+    ...cases.map(([name, value]) => {
+      const text = jcs(value);
+      return { name, value, jcs: text, sha256: sha256(text) };
+    }),
+    ...refused.map(([name, value]) => {
+      try {
+        jcs(value);
+      } catch (e) {
+        if (e instanceof JcsError) return { name, value, error: true };
+        throw e;
+      }
+      throw new Error(`jcs case "${name}" was not refused`);
+    }),
+  ];
+}
+
+/** A writer's event of `type` with `payload`, valid in form. */
+export function writerEvent(type: string, subject: string, payload: Record<string, unknown>, extra: Record<string, unknown> = {}): Record<string, unknown> {
+  const id = `fixture-${type}-${subject}`.replace(/[^A-Za-z0-9._:-]/g, '_').slice(0, 120);
+  return {
+    id, type, project: 'koine', subject, expect: 0, mode: 'ledger', source: 'session',
+    actor: { session: 'project', label: 'calculator-12' }, at: '2026-12-05T04:00:00Z', payload, sig: sig(id), ...extra,
+  };
+}
+
+const T = 'koine/0.3/A05/T00';
+/** One valid event of each kind. */
+export function baseEvents(): Record<string, unknown>[] {
+  return [
+    writerEvent('batch.open', T, { batch: 1, criteria: ['D1', 'D2'], agents: { writers: 1, reviewers: 1, verifiers: 0 } }),
+    writerEvent('batch.phase', T, { batch: 1, phase: 'review', round: 1, edge: 'out' }),
+    writerEvent('task.stop', T, { rule: 6, record: 'progress/history/koine/2026-12-05-a05-t00-stop.md', until: '负责人决定' }),
+    writerEvent('task.resume', T, { basis: 'OD-D236' }),
+    writerEvent('task.pause', T, { decision: 'OD-D236', record: 'progress/history/koine/2026-12-05-pause.md' }),
+    writerEvent('task.unpause', T, { file: 'koine-03/owner-answers-od-d237.json', sha256: SHA, record: 'progress/history/koine/2026-12-05-pause.md' }),
+    writerEvent('wait.set', T, { reason: 'owner-decision', criteria: ['D3'], on: 'OD-D236', until: '回答登记' }),
+    writerEvent('wait.clear', T, { reason: 'owner-decision' }),
+    writerEvent('slots.set', 'koine', { slots: 4, decision: 'OD-D202', date: '2026-12-04' }),
+    writerEvent('slot.assign', T, { decision: 'OD-D236' }),
+    writerEvent('slot.release', T, { decision: 'OD-D236' }),
+    writerEvent('decision.open', 'OD-D236', { question: '批 1 用几名代理？', options: ['写作 1 + 复核 1', '先不开'], tasks: [T], criteria: [`${T}#D3`], asked_by: 'calculator-12' }),
+    writerEvent('decision.answer', 'OD-D236', { answer: '写作 1 + 复核 1', answered_by: 'owner', file: 'koine-03/owner-answers-od-d236.json', sha256: SHA }, { source: 'transcribed' }),
+    writerEvent('id.lease', 'DD', { from: 205, to: 214 }),
+    writerEvent('id.return', 'DD', { from: 210, to: 214 }),
+    writerEvent('id.void', 'OD-D', { from: 240, to: 242 }),
+    writerEvent('finding.register', 'DD-205', { severity: 'medium', text: 'x' }),
+    writerEvent('notice.send', T, { to: ['krepi', 'kalyx'], about: 'koine#893', kind: 'pre-merge' }),
+    writerEvent('notice.ack', 'krepi', { notice: 18, from: 'krepi', summary: '已读' }),
+    writerEvent('cutover', 'koine', { stage: '0.3', commit: COMMIT, deadline: '2027-01-04' }),
+    writerEvent('rollback', 'koine', { stage: '0.3', commit: COMMIT }),
+    writerEvent('genesis', 'koine', { fact: 'id.floor', value: { prefix: 'DD', max: 204 }, source: `koine@${COMMIT.slice(0, 8)}:progress/projects/koine-0.3.md:160` }, { source: 'importer', mode: 'derived' }),
+    writerEvent('claim.propose', T, { claim: 'start', record: 'progress/history/koine/2026-12-04-a05-t00-start.md', values: {} }),
+    writerEvent('claim.confirm', T, { claim: 'start', record: 'progress/history/koine/2026-12-04-a05-t00-start.md', values: {}, commit: COMMIT }, { source: 'reconciler' }),
+    writerEvent('claim.reject', T, { claim: 'checked', record: 'progress/history/koine/2026-12-06-a05-t00-batch1.md', values: { criteria_checked: ['D1'] }, reason: '记录未合并' }, { source: 'reconciler' }),
+    writerEvent('record.merged', 'progress/history/koine/2026-12-04-a05-t00-start.md', { commit: COMMIT }, { source: 'reconciler' }),
+  ];
+}
+
+export interface ValidateCase { name: string; event: unknown; chain?: boolean; status: 0 | 400 | 413 }
+
+/** Lists nested `n` deep. */
+const nest = (n: number): unknown => {
+  let v: unknown = [];
+  for (let i = 1; i < n; i++) v = [v];
+  return v;
+};
+
+const mutate = (ev: Record<string, unknown>, f: (e: Record<string, unknown>) => void): Record<string, unknown> => {
+  const e = structuredClone(ev);
+  f(e);
+  return e;
+};
+
+export function validateCases(spec: LedgerSpec): ValidateCase[] {
+  const base = baseEvents();
+  const lease = base.find(e => e.type === 'id.lease')!;
+  const open = base[0];
+  const cases: ValidateCase[] = base.map(e => ({ name: `valid ${e.type as string}`, event: e, status: 0 }));
+  const bad: [string, Record<string, unknown>, 0 | 400 | 413, boolean?][] = [
+    ['writer sends seq', mutate(open, e => (e.seq = 1)), 400],
+    ['writer sends hash', mutate(open, e => (e.hash = ZERO_HASH)), 400],
+    ['unknown envelope key', mutate(open, e => (e.extra = 1)), 400],
+    ['missing sig', mutate(open, e => delete e.sig), 400],
+    ['sig of 63 bytes', mutate(open, e => (e.sig = 'A'.repeat(84) + 'A=')), 400],
+    ['sig not canonical base64', mutate(open, e => (e.sig = 'A'.repeat(85) + 'B==')), 400],
+    ['unknown type', mutate(open, e => (e.type = 'batch.close')), 400],
+    ['finding kind with a bad name', mutate(base[16], e => (e.type = 'finding.')), 400],
+    ['project not a key', mutate(open, e => (e.project = 'nope')), 400],
+    ['subject not a task', mutate(open, e => (e.subject = 'koine/0.3/A05')), 400],
+    ['task of a line the project lacks', mutate(open, e => (e.subject = 'koine/0.3/F05/T00')), 400],
+    ['negative expect', mutate(open, e => (e.expect = -1)), 400],
+    ['mode outside the three', mutate(open, e => (e.mode = 'live')), 400],
+    ['source outside the five', mutate(open, e => (e.source = 'agent')), 400],
+    ['actor with an extra key', mutate(open, e => ((e.actor as Record<string, unknown>).line = 'A2')), 400],
+    ['actor role other than proof', mutate(open, e => ((e.actor as Record<string, unknown>).role = 'review')), 400],
+    ['at not UTC', mutate(open, e => (e.at = '2026-12-05T04:00:00+08:00')), 400],
+    ['at on a day that does not exist', mutate(open, e => (e.at = '2026-02-29T00:00:00Z')), 400],
+    ['payload not an object', mutate(open, e => (e.payload = [])), 400],
+    ['payload lacks a key', mutate(open, e => delete (e.payload as Record<string, unknown>).criteria), 400],
+    ['payload with an unknown key', mutate(open, e => ((e.payload as Record<string, unknown>).x = 1)), 400],
+    ['agents of neither form', mutate(open, e => ((e.payload as Record<string, unknown>).agents = { writers: 1 })), 400],
+    ['criterion key not D<n>', mutate(open, e => ((e.payload as Record<string, unknown>).criteria = ['D0'])), 400],
+    ['phase outside the eight', mutate(base[1], e => ((e.payload as Record<string, unknown>).phase = 'merging')), 400],
+    ['wait reason not written by wait.set', mutate(base[6], e => ((e.payload as Record<string, unknown>).reason = 'stopped')), 400],
+    ['slots date that does not exist', mutate(base[8], e => ((e.payload as Record<string, unknown>).date = '2026-13-01')), 400],
+    ['decision of a letter no project has', mutate(base[11], e => (e.subject = 'OD-Z1')), 400],
+    ['lease to before from', mutate(lease, e => ((e.payload as Record<string, unknown>).to = 200)), 400],
+    ['lease prefix of no project', mutate(lease, e => (e.subject = 'ZZ')), 400],
+    ['notice to an empty list', mutate(base[17], e => ((e.payload as Record<string, unknown>).to = [])), 400],
+    ['cutover commit abbreviated', mutate(base[19], e => ((e.payload as Record<string, unknown>).commit = 'c0ffee00')), 400],
+    ['claim of an unknown kind', mutate(base[22], e => ((e.payload as Record<string, unknown>).claim = 'reopen')), 400],
+    ['corrects zero', mutate(open, e => (e.corrects = 0)), 400],
+    ['a fraction', mutate(open, e => (e.expect = 0.5)), 400],
+    ['note of 300 characters', mutate(open, e => (e.note = '台'.repeat(300))), 0],
+    ['note of 301 characters', mutate(open, e => (e.note = '台'.repeat(301))), 413],
+    ['note of 300 characters above the BMP', mutate(open, e => (e.note = '𝄞'.repeat(300))), 0],
+    ['event over 16 KiB', mutate(base[11], e => ((e.payload as Record<string, unknown>).question = 'x'.repeat(16400))), 413],
+    ['event over 16 KiB in bytes, not in characters', mutate(base[3], e => ((e.payload as Record<string, unknown>).basis = '台'.repeat(6000))), 413],
+    ['objects and lists nested 32 deep', mutate(base[16], e => (e.payload = { x: nest(30) })), 0],
+    ['objects and lists nested 33 deep', mutate(base[16], e => (e.payload = { x: nest(31) })), 400],
+    ['objects and lists nested 64 deep', mutate(base[16], e => (e.payload = { x: nest(62) })), 400],
+    ['genesis id.floor with a prefix __proto__', mutate(base[21], e => ((e.payload as Record<string, Record<string, unknown>>).value.prefix = '__proto__')), 400],
+    ['genesis id.floor with a negative max', mutate(base[21], e => ((e.payload as Record<string, Record<string, unknown>>).value.max = -1)), 400],
+    ['genesis id.floor with another value', mutate(base[21], e => ((e.payload as Record<string, unknown>).value = { prefix: 'DD', max: 1, extra: 1 })), 400],
+    ['genesis of another fact with any value', mutate(base[21], e => Object.assign(e.payload as object, { fact: 'task.row', value: { anything: [1] } })), 0],
+    ['genesis source not a pinned line', mutate(base[21], e => ((e.payload as Record<string, unknown>).source = 'progress/projects/koine-0.3.md')), 400],
+    ['genesis source with a line range written -', mutate(base[21], e => ((e.payload as Record<string, unknown>).source = 'koine@c0ffee00:progress/projects/koine-0.3.md:1-3')), 0],
+    ['genesis source with a line range written –', mutate(base[21], e => ((e.payload as Record<string, unknown>).source = 'koine@c0ffee00:progress/projects/koine-0.3.md:1–3')), 0],
+    ['genesis source with a path outside ASCII', mutate(base[21], e => ((e.payload as Record<string, unknown>).source = 'koine@c0ffee00:文档/台账.md:7')), 0],
+    ['genesis source path with U+0085', mutate(base[21], e => ((e.payload as Record<string, unknown>).source = 'koine@c0ffee00:a\u0085b.md:1')), 400],
+    ['genesis source path with U+001C', mutate(base[21], e => ((e.payload as Record<string, unknown>).source = 'koine@c0ffee00:a\u001cb.md:1')), 400],
+    ['genesis source path with U+001F', mutate(base[21], e => ((e.payload as Record<string, unknown>).source = 'koine@c0ffee00:a\u001fb.md:1')), 400],
+    ['genesis source path with U+FEFF', mutate(base[21], e => ((e.payload as Record<string, unknown>).source = 'koine@c0ffee00:a\ufeffb.md:1')), 400],
+    ['genesis source path with a space', mutate(base[21], e => ((e.payload as Record<string, unknown>).source = 'koine@c0ffee00:a b.md:1')), 400],
+    ['claim values with other keys of the record', mutate(base[22], e => ((e.payload as Record<string, unknown>).values = { closes: true, batch: 1 })), 0],
+    ['claim criteria_checked above the BMP', mutate(base[22], e => ((e.payload as Record<string, unknown>).values = { criteria_checked: ['\u{1d11e}'] })), 400],
+    ['claim criteria_checked in U+E000–U+FFFF', mutate(base[22], e => ((e.payload as Record<string, unknown>).values = { criteria_checked: ['\ue000'] })), 400],
+    ['claim criteria_progress keyed __proto__', mutate(base[23], e => ((e.payload as Record<string, unknown>).values = JSON.parse('{"criteria_progress":{"__proto__":"x","D1":"1/2"}}'))), 400],
+    ['claim criteria_progress with a number', mutate(base[23], e => ((e.payload as Record<string, unknown>).values = { criteria_progress: { D1: 1 } })), 400],
+    ['lease prefix __proto__', mutate(lease, e => (e.subject = '__proto__')), 400],
+    ['batch.phase round 0', mutate(base[1], e => ((e.payload as Record<string, unknown>).round = 0)), 400],
+    ['batch.phase edge outside out and back', mutate(base[1], e => ((e.payload as Record<string, unknown>).edge = 'in')), 400],
+    ['task.stop rule 0', mutate(base[2], e => ((e.payload as Record<string, unknown>).rule = 0)), 400],
+    ['task.resume without basis', mutate(base[3], e => delete (e.payload as Record<string, unknown>).basis), 400],
+    ['task.pause with both a decision and a file', mutate(base[4], e => ((e.payload as Record<string, unknown>).file = 'x.json')), 400],
+    ['task.unpause sha256 not hex', mutate(base[5], e => ((e.payload as Record<string, unknown>).sha256 = 'XY'.repeat(32))), 400],
+    ['wait.clear with an unknown key', mutate(base[7], e => ((e.payload as Record<string, unknown>).since = 'x')), 400],
+    ['slot.assign decision not a decision', mutate(base[9], e => ((e.payload as Record<string, unknown>).decision = 'DD-1')), 400],
+    ['slot.release without decision', mutate(base[10], e => delete (e.payload as Record<string, unknown>).decision), 400],
+    ['decision.open without options', mutate(base[11], e => ((e.payload as Record<string, unknown>).options = [])), 400],
+    ['decision.answer sha256 too short', mutate(base[12], e => ((e.payload as Record<string, unknown>).sha256 = 'ab')), 400],
+    ['id.return from 0', mutate(base[14], e => ((e.payload as Record<string, unknown>).from = 0)), 400],
+    ['id.void without to', mutate(base[15], e => delete (e.payload as Record<string, unknown>).to), 400],
+    ['finding payload not an object', mutate(base[16], e => (e.payload = 'x')), 400],
+    ['notice.ack notice 0', mutate(base[18], e => ((e.payload as Record<string, unknown>).notice = 0)), 400],
+    ['notice.ack subject not a project', mutate(base[18], e => (e.subject = 'koine/0.3/A05/T00')), 400],
+    ['rollback with a deadline', mutate(base[20], e => ((e.payload as Record<string, unknown>).deadline = '2027-01-04')), 400],
+    ['genesis value not an object', mutate(base[21], e => ((e.payload as Record<string, unknown>).value = 204)), 400],
+    ['claim.confirm without commit', mutate(base[23], e => delete (e.payload as Record<string, unknown>).commit), 400],
+    ['claim.reject without reason', mutate(base[24], e => delete (e.payload as Record<string, unknown>).reason), 400],
+    ['record.merged subject not a record path', mutate(base[25], e => (e.subject = 'docs/a.md')), 400],
+    ['chain keys in a rebuild', mutate(open, e => Object.assign(e, { seq: 1, prev: ZERO_HASH, hash: ZERO_HASH })), 0, true],
+    ['rebuild without hash', mutate(open, e => Object.assign(e, { seq: 1, prev: ZERO_HASH })), 400, true],
+  ];
+  for (const [name, event, status, chain] of bad) cases.push({ name, event, status, ...(chain ? { chain } : {}) });
+  cases.push({ name: 'not an object', event: [1], status: 400 });
+  for (const c of cases) {
+    const r = validateEvent(spec, c.event, c.chain ?? false);
+    const got = r ? r.status : 0;
+    if (got !== c.status) throw new Error(`validate case "${c.name}": written for ${c.status}, the check gives ${got} (${r?.error ?? 'accepted'})`);
+  }
+  return cases;
+}
+
+/** A chain of stored events over every kind (their own seq, prev and hash; `expect` as the server checks it). */
+export function eventChain(spec: LedgerSpec): LedgerEvent[] {
+  const A = 'koine/0.3/A05/T00';
+  const B = 'krepi/0.1/F03/T05';
+  const start = 'progress/history/koine/2026-12-04-a05-t00-start.md';
+  const b1 = 'progress/history/koine/2026-12-06-a05-t00-batch1.md';
+  const steps: [string, string, Record<string, unknown>, Record<string, unknown>?][] = [
+    ['genesis', 'koine', { fact: 'id.floor', value: { prefix: 'DD', max: 204 }, source: 'koine@9bfc435a:progress/projects/koine-0.3.md:171' }, { mode: 'derived', source: 'importer' }],
+    ['genesis', 'koine', { fact: 'id.floor', value: { prefix: 'OD-D', max: 235 }, source: 'koine@9bfc435a:progress/projects/koine-0.3.md:152' }, { mode: 'derived', source: 'importer' }],
+    ['genesis', 'koine', { fact: 'task.row', value: { task: A }, source: 'koine@9bfc435a:progress/projects/koine-0.3.md:47' }, { mode: 'derived', source: 'importer' }],
+    ['claim.propose', A, { claim: 'start', record: start, values: {} }],
+    ['claim.confirm', A, { claim: 'start', record: start, values: {}, commit: COMMIT }, { source: 'reconciler' }],
+    ['record.merged', start, { commit: COMMIT }, { source: 'reconciler' }],
+    ['batch.open', A, { batch: 1, criteria: ['D1', 'D2'], agents: { total: 2 } }],
+    ['batch.phase', A, { batch: 1, phase: 'implementing' }],
+    ['batch.phase', A, { batch: 1, phase: 'review', round: 1, edge: 'out' }],
+    ['wait.set', A, { reason: 'ci', criteria: [], on: 'koine#893', until: 'CI 结果' }],
+    ['wait.clear', A, { reason: 'ci' }],
+    ['id.lease', 'DD', { from: 205, to: 214 }],
+    ['id.return', 'DD', { from: 210, to: 214 }],
+    ['id.lease', 'OD-D', { from: 236, to: 245 }],
+    ['id.void', 'OD-D', { from: 243, to: 245 }],
+    ['decision.open', 'OD-D236', { question: '批 2 用几名代理？', options: ['写作 1 + 复核 1', '写作 1 + 复核 2'], tasks: [A], criteria: [`${A}#D3`], asked_by: 'calculator-12' }],
+    ['decision.answer', 'OD-D236', { answer: '写作 1 + 复核 1', answered_by: 'owner', file: 'koine-03/a05-t00/owner-answers-od-d236.json', sha256: SHA }, { source: 'transcribed' }],
+    ['finding.register', 'DD-205', { severity: '中' }],
+    ['notice.send', A, { to: ['kalyx', 'krepi'], about: 'koine#893', kind: 'pre-merge' }],
+    ['notice.ack', 'krepi', { notice: 19, from: 'krepi', summary: '已读，无异议' }, { project: 'krepi' }],
+    ['notice.ack', 'kalyx', { notice: 19, from: 'kalyx', summary: '由发方转录' }, { source: 'transcribed' }],
+    ['claim.propose', A, { claim: 'checked', record: b1, values: { criteria_checked: ['D1', 'D2'] } }],
+    ['claim.reject', A, { claim: 'checked', record: b1, values: { criteria_checked: ['D2'] }, reason: '记录中 D2 未勾' }, { source: 'reconciler' }],
+    ['claim.confirm', A, { claim: 'checked', record: b1, values: { criteria_checked: ['D1'] }, commit: COMMIT }, { source: 'reconciler' }],
+    ['claim.confirm', A, { claim: 'progress', record: b1, values: { criteria_progress: { D1: '41/41' } }, commit: COMMIT }, { source: 'reconciler' }],
+    ['task.stop', A, { rule: 6, record: 'progress/history/koine/2026-12-07-a05-t00-stop.md', until: '负责人决定' }],
+    ['task.resume', A, { basis: 'OD-D236' }],
+    ['task.pause', B, { decision: 'OD-K40', record: 'progress/history/krepi/2026-12-05-pause.md' }, { project: 'krepi' }],
+    ['slots.set', 'koine', { slots: 4, decision: 'OD-D202', date: '2026-12-04' }],
+    ['slot.assign', B, { decision: 'OD-K40' }, { project: 'krepi' }],
+    ['slot.release', B, { decision: 'OD-K40' }, { project: 'krepi' }],
+    ['task.unpause', B, { file: 'krepi/owner-answers-krepi-347.json', sha256: SHA, record: 'progress/history/krepi/2026-12-05-pause.md' }, { project: 'krepi' }],
+    ['id.lease', 'KD', { from: 300, to: 309 }, { mode: 'shadow', project: 'krepi' }],
+    ['batch.open', B, { batch: 2, criteria: ['D1'] }, { mode: 'shadow', project: 'krepi' }],
+    ['id.lease', 'DD', { from: 215, to: 224 }, { mode: 'shadow' }],
+    ['batch.open', A, { batch: 2, criteria: ['D3'] }, { mode: 'shadow' }],
+    ['cutover', 'koine', { stage: '0.3', commit: COMMIT, deadline: '2027-01-04' }],
+    ['id.lease', 'DD', { from: 210, to: 219 }],
+    ['rollback', 'koine', { stage: '0.3', commit: COMMIT }],
+    ['batch.phase', A, { batch: 1, phase: 'ready' }, { corrects: 9, note: '更正第 9 个事件的阶段' }],
+    ['claim.confirm', A, { claim: 'close', record: 'progress/history/koine/2026-12-08-a05-t00-close.md', values: { verdict: 'PASS' }, commit: COMMIT }, { source: 'reconciler' }],
+    // a criterion rejected, then confirmed by a later record: it leaves the rejected state
+    ['claim.propose', A, { claim: 'checked', record: b1, values: { criteria_checked: ['D3'] } }],
+    ['claim.reject', A, { claim: 'checked', record: b1, values: { criteria_checked: ['D3'] }, reason: '记录未合并' }, { source: 'reconciler' }],
+    ['claim.confirm', A, { claim: 'checked', record: 'progress/history/koine/2026-12-07-a05-t00-batch2.md', values: { criteria_checked: ['D3'] }, commit: COMMIT }, { source: 'reconciler' }],
+  ];
+  const events: LedgerEvent[] = [];
+  const p = emptyProjection();
+  let prev = ZERO_HASH;
+  steps.forEach(([type, subject, payload, extra], i) => {
+    const w = writerEvent(type, subject, payload, extra);
+    w.id = `fixture-chain-${String(i + 1).padStart(3, '0')}`;
+    w.sig = sig(w.id as string);
+    w.at = `2026-12-05T04:${String(i).padStart(2, '0')}:00Z`;
+    w.expect = p.groups[groupOf(w.mode as string)].subjects[subject] ?? 0;
+    const ev = { ...w, seq: i + 1, prev } as Record<string, unknown>;
+    ev.hash = eventHash(ev);
+    prev = ev.hash as string;
+    applyEvent(spec, p, ev as LedgerEvent);
+    events.push(ev as LedgerEvent);
+  });
+  return events;
+}
+
+export interface ProjectionFixture { final: string; steps: string[] }
+
+export function projectionFixture(spec: LedgerSpec, events: readonly LedgerEvent[]): ProjectionFixture {
+  const p = emptyProjection();
+  const steps: string[] = [];
+  for (const ev of events) {
+    applyEvent(spec, p, ev);
+    steps.push(sha256(jcs(p)));
+  }
+  return { final: jcs(p), steps };
+}
+
+/** The text of a fixture file. */
+export const fixtureText = (v: unknown): string => `${JSON.stringify(v, null, 2)}\n`;
+
+/** The text of a large fixture: an object whose lists hold one item per line. */
+export const linesFixtureText = (v: Record<string, unknown>): string =>
+  `{\n${Object.entries(v)
+    .map(([k, x]) => (Array.isArray(x) ? `  ${JSON.stringify(k)}: [\n${x.map(e => `    ${JSON.stringify(e)}`).join(',\n')}\n  ]` : `  ${JSON.stringify(k)}: ${JSON.stringify(x)}`))
+    .join(',\n')}\n}\n`;
+
+// --- the fixed-seed generator (random.json) ------------------------------------------------------
+
+export const RANDOM_SEED = 20261206;
+export const RANDOM_COUNT = 400;
+
+/** mulberry32: a small deterministic generator; the same seed gives the same events on every machine. */
+function prng(seed: number): () => number {
+  let a = seed >>> 0;
+  return () => {
+    a = (a + 0x6d2b79f5) >>> 0;
+    let t = a;
+    t = Math.imul(t ^ (t >>> 15), t | 1);
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+const TASKS = ['koine/0.3/A05/T00', 'koine/0.3/A05/T01', 'koine/0.3/G00/T03', 'krepi/0.1/F03/T05', 'kalyx/0.2/F04/T00', 'kosmo/0.1/F08/T02', 'kyto/0.1/E00/T03'];
+const PROJECTS = ['koine', 'krepi', 'kalyx', 'kosmo', 'kyto'];
+const TEXTS = ['依据 OD-D236', 'krepi 已读 ✓', 'emoji 😀 and 𝄞', 'private  and ￿', 'plain ascii', '台账 — 第 2 批', 'ü é ñ ß'];
+const CRITERIA = ['D1', 'D2', 'D3', 'D4', 'D5', 'D6'];
+const MODES = ['ledger', 'shadow', 'derived'];
+/** A main event's name in the coverage declaration: `cutover`, `rollback`, `genesis id.floor`. */
+const mainKey = (m: { type: string; fact?: string }) => (m.fact === undefined ? m.type : `${m.type} ${m.fact}`);
+const KIND_WEIGHTS: [string, number][] = [
+  ['batch.open', 4], ['batch.phase', 8], ['task.stop', 2], ['task.resume', 2], ['task.pause', 2], ['task.unpause', 2],
+  ['wait.set', 4], ['wait.clear', 3], ['slots.set', 2], ['slot.assign', 2], ['slot.release', 2], ['decision.open', 4],
+  ['decision.answer', 4], ['id.lease', 8], ['id.return', 4], ['id.void', 3], ['finding.register', 3], ['notice.send', 4],
+  ['notice.ack', 5], ['cutover', 2], ['rollback', 2], ['genesis', 4], ['claim.propose', 6], ['claim.confirm', 6],
+  ['claim.reject', 3], ['record.merged', 3],
+];
+
+/** The first number a lease may take in `group`, and the end of that free run (the server's quote). */
+export function freeRun(p: Projection, group: 'main' | 'shadow', prefix: string): [number, number | null] {
+  const main = Object.hasOwn(p.groups.main.leases, prefix) ? p.groups.main.leases[prefix] : undefined;
+  const segs = (group === 'main' ? [main] : [main, Object.hasOwn(p.groups.shadow.leases, prefix) ? p.groups.shadow.leases[prefix] : undefined])
+    .flatMap(l => (l ? l.segments.filter(s => s.state !== 'returned') : []))
+    .sort((a, b) => a.from - b.from);
+  let n = (main?.floor ?? 0) + 1;
+  for (const s of segs) {
+    if (s.to < n) continue;
+    if (s.from <= n) {
+      n = s.to + 1;
+      continue;
+    }
+    return [n, s.from - 1];
+  }
+  return [n, null];
+}
+
+export function randomChain(spec: LedgerSpec, seed = RANDOM_SEED, count = RANDOM_COUNT): LedgerEvent[] {
+  const rnd = prng(seed);
+  const int = (a: number, b: number) => a + Math.floor(rnd() * (b - a + 1));
+  const pick = <T>(xs: readonly T[]): T => xs[Math.floor(rnd() * xs.length)];
+  const chance = (q: number) => rnd() < q;
+  const subset = <T>(xs: readonly T[]): T[] => xs.filter(() => chance(0.4));
+  const total = KIND_WEIGHTS.reduce((n, [, w]) => n + w, 0);
+  const kindPick = () => {
+    let r = rnd() * total;
+    for (const [k, w] of KIND_WEIGHTS) if ((r -= w) < 0) return k;
+    return KIND_WEIGHTS[0][0];
+  };
+  const prefixesOf = (project: string) => Object.keys(spec.prefixes).filter(k => spec.prefixes[k] === project).sort(byCodePoint);
+  const letterPrefix = (project: string) => prefixesOf(project).find(k => k.startsWith('OD-'))!;
+  const findingPrefix = (project: string) => prefixesOf(project).find(k => !k.startsWith('OD-'))!;
+  const decision = (project: string) => `${letterPrefix(project)}${int(1, 300)}`;
+  const record = (project: string) => `progress/history/${project}/2026-12-0${int(1, 9)}-r${int(1, 40)}.md`;
+  const hex40 = () => Array.from({ length: 40 }, () => '0123456789abcdef'[int(0, 15)]).join('');
+  const location = () => `koine@${hex40().slice(0, 8)}:progress/projects/koine-0.3.md:${int(1, 400)}`;
+  const writtenWaits = Object.keys(WAIT_REASONS).filter(k => WAIT_REASONS[k].written);
+  const p = emptyProjection();
+  const events: LedgerEvent[] = [];
+  const seen = new Set<string>();
+  let prev = ZERO_HASH;
+  while (events.length < count) {
+    let type = kindPick();
+    let mode = chance(0.25) ? 'shadow' : chance(0.1) ? 'derived' : 'ledger';
+    let source = 'session';
+    let project = pick(PROJECTS);
+    let subject = '';
+    let payload: Record<string, unknown> = {};
+    const onTask = () => {
+      subject = pick(TASKS);
+      project = subject.split('/')[0];
+    };
+    const leasedTail = (): [string, number, number] | undefined => {
+      const g = p.groups[groupOf(mode)];
+      const options = prefixesOf(project).flatMap(px => (Object.hasOwn(g.leases, px) ? g.leases[px].segments : []).filter(s => s.state === 'leased').map(s => [px, s] as const));
+      if (options.length === 0) return undefined;
+      const [px, s] = pick(options);
+      return [px, int(s.from, s.to), s.to];
+    };
+    switch (type) {
+      case 'batch.open':
+        onTask();
+        payload = { batch: int(1, 4), criteria: subset(CRITERIA) };
+        if (chance(0.5)) payload.agents = chance(0.5) ? { writers: int(0, 2), reviewers: int(0, 2), verifiers: int(0, 1) } : { total: int(1, 4) };
+        break;
+      case 'batch.phase': {
+        onTask();
+        const phase = pick(PHASES);
+        payload = { batch: int(1, 4), phase };
+        if (phase === 'review') payload.round = int(1, 3);
+        if (chance(0.5)) payload.edge = pick(['out', 'back']);
+        break;
+      }
+      case 'task.stop': onTask(); payload = { rule: int(1, 9), record: record(project), until: pick(TEXTS) }; break;
+      case 'task.resume': onTask(); payload = { basis: pick(TEXTS) }; break;
+      case 'task.pause':
+      case 'task.unpause':
+        onTask();
+        payload = chance(0.5) ? { decision: decision(project), record: record(project) } : { file: `${project}/owner-answers-${int(1, 99)}.json`, sha256: SHA, record: record(project) };
+        break;
+      case 'wait.set': onTask(); payload = { reason: pick(writtenWaits), criteria: subset(CRITERIA), on: pick(TEXTS), until: pick(TEXTS) }; break;
+      case 'wait.clear': onTask(); payload = { reason: pick(writtenWaits) }; break;
+      case 'slots.set': subject = project; payload = { slots: int(1, 6), decision: decision(project), date: `2026-12-0${int(1, 9)}` }; break;
+      case 'slot.assign':
+      case 'slot.release': onTask(); payload = { decision: decision(project) }; break;
+      case 'decision.open': {
+        subject = decision(project);
+        const tasks = subset(TASKS);
+        payload = { question: pick(TEXTS), options: [pick(TEXTS), pick(TEXTS)], tasks, criteria: tasks.map(t => `${t}#${pick(CRITERIA)}`), asked_by: 'calculator-12' };
+        break;
+      }
+      case 'decision.answer':
+        subject = decision(project);
+        source = 'transcribed';
+        payload = { answer: pick(TEXTS), answered_by: 'owner', file: `${project}/owner-answers-${int(1, 99)}.json`, sha256: SHA };
+        break;
+      case 'id.return':
+      case 'id.void': {
+        const tail = leasedTail();
+        if (tail) {
+          [subject, payload] = [tail[0], { from: tail[1], to: tail[2] }];
+          break;
+        }
+        type = 'id.lease';
+      }
+      // falls through: nothing leased yet in this group
+      case 'id.lease': {
+        subject = pick(prefixesOf(project));
+        const [from, until] = freeRun(p, groupOf(mode), subject);
+        const to = from + int(0, 9);
+        payload = { from, to: until === null ? to : Math.min(to, until) };
+        break;
+      }
+      case 'finding.register':
+        subject = `${findingPrefix(project)}-${int(1, 400)}`;
+        payload = { severity: pick(['高', '中', '低']), text: pick(TEXTS), nested: { list: [1, { deep: [pick(TEXTS)] }] } };
+        break;
+      case 'notice.ack': {
+        const g = p.groups[groupOf(mode)];
+        const notices = Object.keys(g.notices).sort(byCodePoint).map(k => g.notices[k]);
+        if (notices.length > 0) {
+          const n = pick(notices);
+          const from = pick(n.to);
+          subject = from;
+          payload = { notice: n.seq, from, summary: pick(TEXTS) };
+          if (chance(0.5) && n.project !== from) {
+            project = n.project;
+            source = 'transcribed';
+          } else {
+            project = from;
+          }
+          break;
+        }
+        type = 'notice.send';
+      }
+      // falls through: no notice yet in this group
+      case 'notice.send':
+        if (chance(0.5)) onTask();
+        else subject = project;
+        payload = { to: PROJECTS.filter(() => chance(0.5)).concat(project === 'koine' ? 'krepi' : 'koine'), about: `koine#${int(800, 999)}`, kind: pick(NOTICE_KINDS) };
+        break;
+      // A cutover, a rollback or an id.floor of any mode acts on main (the spec's mainEvents): draw
+      // the mode evenly.
+      case 'cutover': subject = project; mode = pick(MODES); payload = { stage: '0.3', commit: hex40(), deadline: `2027-01-0${int(1, 9)}` }; break;
+      case 'rollback': subject = project; mode = pick(MODES); payload = { stage: '0.3', commit: hex40() }; break;
+      case 'genesis':
+        subject = project;
+        source = 'importer';
+        if (chance(0.5)) {
+          mode = pick(MODES);
+          payload = { fact: 'id.floor', value: { prefix: pick(prefixesOf(project)), max: int(0, 300) }, source: location() };
+        } else {
+          if (chance(0.7)) mode = 'derived';
+          payload = { fact: pick(['task.row', 'decision.row', 'finding.row']), value: { text: pick(TEXTS) }, source: location() };
+        }
+        break;
+      case 'claim.propose':
+      case 'claim.confirm':
+      case 'claim.reject': {
+        if (chance(0.85)) onTask();
+        else subject = `${findingPrefix(project)}-${int(1, 400)}`;
+        const claim = pick(['start', 'checked', 'checked', 'progress', 'close', 'unchecked', 'finding', 'merged']);
+        const values: Record<string, unknown> =
+          claim === 'checked' ? { criteria_checked: subset(CRITERIA) }
+          : claim === 'progress' ? { criteria_progress: { [pick(CRITERIA)]: `${int(0, 9)}/9` } }
+          : claim === 'close' ? { verdict: pick(['PASS', 'FAILED', 'QUALIFIED']), closes: true }
+          : {};
+        payload = { claim, record: record(project), values };
+        if (type !== 'claim.propose') source = 'reconciler';
+        if (type === 'claim.confirm') payload.commit = hex40();
+        if (type === 'claim.reject') payload.reason = pick(TEXTS);
+        break;
+      }
+      case 'record.merged': subject = record(project); source = 'reconciler'; payload = { commit: hex40() }; break;
+    }
+    const i = events.length;
+    const w: Record<string, unknown> = {
+      id: `random-${seed}-${String(i + 1).padStart(4, '0')}`, type, project, subject, expect: 0, mode, source,
+      actor: { session: chance(0.8) ? 'project' : 'task', label: `calculator-${int(1, 20)}`, ...(chance(0.1) ? { role: 'proof' } : {}) },
+      at: `2026-12-${String(5 + Math.floor(i / 1440)).padStart(2, '0')}T${String(Math.floor((i % 1440) / 60)).padStart(2, '0')}:${String(i % 60).padStart(2, '0')}:00Z`,
+      payload,
+    };
+    if (chance(0.15)) w.note = pick(TEXTS);
+    if (i > 0 && chance(0.05)) w.corrects = int(1, i);
+    w.sig = sig(w.id as string);
+    w.expect = p.groups[groupOfEvent(spec, w as unknown as LedgerEvent)].subjects[subject] ?? 0;
+    const r = validateEvent(spec, w);
+    if (r) throw new Error(`random event ${i + 1} (${type}) is refused: ${r.error}`);
+    const ev = { ...w, seq: i + 1, prev } as Record<string, unknown>;
+    ev.hash = eventHash(ev);
+    prev = ev.hash as string;
+    applyEvent(spec, p, ev as LedgerEvent);
+    events.push(ev as LedgerEvent);
+    seen.add(type.startsWith('finding.') ? 'finding.*' : type);
+    seen.add(`${type}:${mode}`);
+    const main = spec.mainEvents.find(m => m.type === type && (m.fact === undefined || m.fact === payload.fact));
+    if (main) seen.add(`${mainKey(main)}:${mode}`);
+    if ([...JSON.stringify(ev)].some(ch => ch.codePointAt(0)! > 0xffff)) seen.add('above the BMP');
+  }
+  // every main event of the spec in each of the three modes
+  const modes = spec.mainEvents.flatMap(m => MODES.map(md => `${mainKey(m)}:${md}`));
+  const missing = [...Object.keys(spec.kinds), ...modes, 'id.lease:shadow', 'id.return:shadow', 'id.void:ledger', 'above the BMP'].filter(k => !seen.has(k));
+  if (missing.length > 0) throw new Error(`the random chain lacks ${missing.join(', ')}`);
+  return events;
+}
+
+// --- events the form check refuses, replayed directly (projection-edge.json) ---------------------
+
+export function edgeEvents(): LedgerEvent[] {
+  const T = 'koine/0.3/A05/T00';
+  const rec = 'progress/history/koine/x.md';
+  const base = { project: 'koine', expect: 0, source: 'reconciler', actor: { session: 'project', label: 'x' }, at: '2026-12-05T00:00:00Z', sig: 'A'.repeat(86) + '==' };
+  const raw: Record<string, unknown>[] = [
+    { ...base, type: 'genesis', subject: 'koine', mode: 'derived', source: 'importer', payload: { fact: 'id.floor', value: { prefix: '__proto__', max: 5 }, source: 's' } },
+    { ...base, type: 'claim.propose', subject: T, mode: 'ledger', payload: { claim: 'checked', record: rec, values: { criteria_checked: ['', '\u{1d11e}', 'D1', '', '￿', 'D10', 'D2'] } } },
+    { ...base, type: 'claim.reject', subject: T, mode: 'ledger', payload: { claim: 'checked', record: rec, values: { criteria_checked: [''] }, reason: 'r' } },
+    { ...base, type: 'claim.confirm', subject: T, mode: 'ledger', payload: { claim: 'progress', record: rec, values: { criteria_progress: JSON.parse('{"__proto__":"x","D1":"1/2"}') }, commit: 'c'.repeat(40) } },
+    { ...base, type: 'notice.send', subject: 'koine', mode: 'ledger', payload: { to: ['\u{1d11e}', '', 'krepi'], about: 'a', kind: 'consult' } },
+  ];
+  return raw.map((e, i) => ({ ...e, id: `edge-${i + 1}`, seq: i + 1 }) as unknown as LedgerEvent);
+}
+
+export const edgeFixture = (spec: LedgerSpec) => {
+  const events = edgeEvents();
+  return { events, final: jcs(replay(spec, events)) };
+};
+
+export const sortFixture = () => {
+  const input = ['D2', '￿', '\u{1d11e}', '', 'D10', '', '__proto__', 'D1', 'a', 'é', '中', '\u{10ffff}', 'Z'];
+  return { input, sorted: [...input].sort(byCodePoint) };
+};

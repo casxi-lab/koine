@@ -1,0 +1,3173 @@
+[
+  {
+    "name": "valid batch.open",
+    "event": {
+      "id": "fixture-batch.open-koine_0.3_A05_T00",
+      "type": "batch.open",
+      "project": "koine",
+      "subject": "koine/0.3/A05/T00",
+      "expect": 0,
+      "mode": "ledger",
+      "source": "session",
+      "actor": {
+        "session": "project",
+        "label": "calculator-12"
+      },
+      "at": "2026-12-05T04:00:00Z",
+      "payload": {
+        "batch": 1,
+        "criteria": [
+          "D1",
+          "D2"
+        ],
+        "agents": {
+          "writers": 1,
+          "reviewers": 1,
+          "verifiers": 0
+        }
+      },
+      "sig": "hERP+hZa9kW5OSyXwEhTbNr8X1iy41102U/jrCk6/O4hpZgJU9tIJtjaD7SH+HPBqs9WZNXWBzI5zEWgQeZqgQ=="
+    },
+    "status": 0
+  },
+  {
+    "name": "valid batch.phase",
+    "event": {
+      "id": "fixture-batch.phase-koine_0.3_A05_T00",
+      "type": "batch.phase",
+      "project": "koine",
+      "subject": "koine/0.3/A05/T00",
+      "expect": 0,
+      "mode": "ledger",
+      "source": "session",
+      "actor": {
+        "session": "project",
+        "label": "calculator-12"
+      },
+      "at": "2026-12-05T04:00:00Z",
+      "payload": {
+        "batch": 1,
+        "phase": "review",
+        "round": 1,
+        "edge": "out"
+      },
+      "sig": "tKu69LBkyey/oX0d4ieccjWRvjKUaNgPWczAtcCNd8k92cYt4uTtZDB3y8cCFTWEys2GaSBl9Ad56UEX6vB8rw=="
+    },
+    "status": 0
+  },
+  {
+    "name": "valid task.stop",
+    "event": {
+      "id": "fixture-task.stop-koine_0.3_A05_T00",
+      "type": "task.stop",
+      "project": "koine",
+      "subject": "koine/0.3/A05/T00",
+      "expect": 0,
+      "mode": "ledger",
+      "source": "session",
+      "actor": {
+        "session": "project",
+        "label": "calculator-12"
+      },
+      "at": "2026-12-05T04:00:00Z",
+      "payload": {
+        "rule": 6,
+        "record": "progress/history/koine/2026-12-05-a05-t00-stop.md",
+        "until": "负责人决定"
+      },
+      "sig": "6olJ/utEHaKFZf5ivVPYeVnh+XFCaKCQ8NyNJExV8AZb1q2NX2X/ZVqJMsy7CxKIGjBDdRUHcWlJBtQTCTnSGQ=="
+    },
+    "status": 0
+  },
+  {
+    "name": "valid task.resume",
+    "event": {
+      "id": "fixture-task.resume-koine_0.3_A05_T00",
+      "type": "task.resume",
+      "project": "koine",
+      "subject": "koine/0.3/A05/T00",
+      "expect": 0,
+      "mode": "ledger",
+      "source": "session",
+      "actor": {
+        "session": "project",
+        "label": "calculator-12"
+      },
+      "at": "2026-12-05T04:00:00Z",
+      "payload": {
+        "basis": "OD-D236"
+      },
+      "sig": "hQU9Dice3hjSnCxk2UWc9m2emAvwiv9vVGeFMEwB6sL/cgirBVRfTFunrDUtT6azl//yPhTo8kPW8Jw3sMWvTw=="
+    },
+    "status": 0
+  },
+  {
+    "name": "valid task.pause",
+    "event": {
+      "id": "fixture-task.pause-koine_0.3_A05_T00",
+      "type": "task.pause",
+      "project": "koine",
+      "subject": "koine/0.3/A05/T00",
+      "expect": 0,
+      "mode": "ledger",
+      "source": "session",
+      "actor": {
+        "session": "project",
+        "label": "calculator-12"
+      },
+      "at": "2026-12-05T04:00:00Z",
+      "payload": {
+        "decision": "OD-D236",
+        "record": "progress/history/koine/2026-12-05-pause.md"
+      },
+      "sig": "VIxcU1CXCkDKWnwjzeINTT8y7mSztsZuAeZNITCAqrccBPyfc8FiOLCrw3Vrt5IfWXNJUzjdek7isIATuijWLA=="
+    },
+    "status": 0
+  },
+  {
+    "name": "valid task.unpause",
+    "event": {
+      "id": "fixture-task.unpause-koine_0.3_A05_T00",
+      "type": "task.unpause",
+      "project": "koine",
+      "subject": "koine/0.3/A05/T00",
+      "expect": 0,
+      "mode": "ledger",
+      "source": "session",
+      "actor": {
+        "session": "project",
+        "label": "calculator-12"
+      },
+      "at": "2026-12-05T04:00:00Z",
+      "payload": {
+        "file": "koine-03/owner-answers-od-d237.json",
+        "sha256": "abababababababababababababababababababababababababababababababab",
+        "record": "progress/history/koine/2026-12-05-pause.md"
+      },
+      "sig": "fXzHktYGaN3sGJmvcGblamrBZYAPw3s0eJoS5UDO0SPpkwpbN3JkEQM5StBANwBU0nnOMeNyyZqFYboRhA4Dlw=="
+    },
+    "status": 0
+  },
+  {
+    "name": "valid wait.set",
+    "event": {
+      "id": "fixture-wait.set-koine_0.3_A05_T00",
+      "type": "wait.set",
+      "project": "koine",
+      "subject": "koine/0.3/A05/T00",
+      "expect": 0,
+      "mode": "ledger",
+      "source": "session",
+      "actor": {
+        "session": "project",
+        "label": "calculator-12"
+      },
+      "at": "2026-12-05T04:00:00Z",
+      "payload": {
+        "reason": "owner-decision",
+        "criteria": [
+          "D3"
+        ],
+        "on": "OD-D236",
+        "until": "回答登记"
+      },
+      "sig": "s5dt6X+wk27WcFLrlrypMyB4F5HVGeCoOcxNHqiJqPEu0YZwoCEd1aeQ0wDEPN8c+eWW3LU3yzQTgn16TlW6Cg=="
+    },
+    "status": 0
+  },
+  {
+    "name": "valid wait.clear",
+    "event": {
+      "id": "fixture-wait.clear-koine_0.3_A05_T00",
+      "type": "wait.clear",
+      "project": "koine",
+      "subject": "koine/0.3/A05/T00",
+      "expect": 0,
+      "mode": "ledger",
+      "source": "session",
+      "actor": {
+        "session": "project",
+        "label": "calculator-12"
+      },
+      "at": "2026-12-05T04:00:00Z",
+      "payload": {
+        "reason": "owner-decision"
+      },
+      "sig": "kJWsbIPyvRtausHvU9huLmY8hKPj1zHp7+81AvDTeajWTrxHliOYJP/oVPLqVnIFMX7gM75MWBEVvkyxZyfA1g=="
+    },
+    "status": 0
+  },
+  {
+    "name": "valid slots.set",
+    "event": {
+      "id": "fixture-slots.set-koine",
+      "type": "slots.set",
+      "project": "koine",
+      "subject": "koine",
+      "expect": 0,
+      "mode": "ledger",
+      "source": "session",
+      "actor": {
+        "session": "project",
+        "label": "calculator-12"
+      },
+      "at": "2026-12-05T04:00:00Z",
+      "payload": {
+        "slots": 4,
+        "decision": "OD-D202",
+        "date": "2026-12-04"
+      },
+      "sig": "x2b/DxU+6qRT1tpsAB25W287DWiMzJodTqhYFLgXsFsrCOLYgARa380VhxVMwAYAtM/hyXQdp7Ylk2RcTfJ03w=="
+    },
+    "status": 0
+  },
+  {
+    "name": "valid slot.assign",
+    "event": {
+      "id": "fixture-slot.assign-koine_0.3_A05_T00",
+      "type": "slot.assign",
+      "project": "koine",
+      "subject": "koine/0.3/A05/T00",
+      "expect": 0,
+      "mode": "ledger",
+      "source": "session",
+      "actor": {
+        "session": "project",
+        "label": "calculator-12"
+      },
+      "at": "2026-12-05T04:00:00Z",
+      "payload": {
+        "decision": "OD-D236"
+      },
+      "sig": "C+7QULhLR1MybPkOP70GEgV+i9gyaW54cZbO3f8mwgETUmGrLCKqKfYHvSzVCAxXuzRmC3kNxrAHF14w2bkTKA=="
+    },
+    "status": 0
+  },
+  {
+    "name": "valid slot.release",
+    "event": {
+      "id": "fixture-slot.release-koine_0.3_A05_T00",
+      "type": "slot.release",
+      "project": "koine",
+      "subject": "koine/0.3/A05/T00",
+      "expect": 0,
+      "mode": "ledger",
+      "source": "session",
+      "actor": {
+        "session": "project",
+        "label": "calculator-12"
+      },
+      "at": "2026-12-05T04:00:00Z",
+      "payload": {
+        "decision": "OD-D236"
+      },
+      "sig": "isrR+KPIE94BJTO8in0z1j9pXQNUpyUUfteCK064y/b6pozE6xozXXnWtCnLU7GHppT0ed2EfA9+y4BPTN82uQ=="
+    },
+    "status": 0
+  },
+  {
+    "name": "valid decision.open",
+    "event": {
+      "id": "fixture-decision.open-OD-D236",
+      "type": "decision.open",
+      "project": "koine",
+      "subject": "OD-D236",
+      "expect": 0,
+      "mode": "ledger",
+      "source": "session",
+      "actor": {
+        "session": "project",
+        "label": "calculator-12"
+      },
+      "at": "2026-12-05T04:00:00Z",
+      "payload": {
+        "question": "批 1 用几名代理？",
+        "options": [
+          "写作 1 + 复核 1",
+          "先不开"
+        ],
+        "tasks": [
+          "koine/0.3/A05/T00"
+        ],
+        "criteria": [
+          "koine/0.3/A05/T00#D3"
+        ],
+        "asked_by": "calculator-12"
+      },
+      "sig": "jGePDYzXsxNKlq/5QeNXhDMdbBOU1X6GzP7EP9gKFbwnOJg0NsIfUdNocQdn5vqmFr7kiJWaZZY25kF06fPALg=="
+    },
+    "status": 0
+  },
+  {
+    "name": "valid decision.answer",
+    "event": {
+      "id": "fixture-decision.answer-OD-D236",
+      "type": "decision.answer",
+      "project": "koine",
+      "subject": "OD-D236",
+      "expect": 0,
+      "mode": "ledger",
+      "source": "transcribed",
+      "actor": {
+        "session": "project",
+        "label": "calculator-12"
+      },
+      "at": "2026-12-05T04:00:00Z",
+      "payload": {
+        "answer": "写作 1 + 复核 1",
+        "answered_by": "owner",
+        "file": "koine-03/owner-answers-od-d236.json",
+        "sha256": "abababababababababababababababababababababababababababababababab"
+      },
+      "sig": "xmtPQNDoMuRqTECSFmkbQVnbuozDDZlhv2HRD362EC2HPEmh4pii/Wyvg2Yvo4WdAbtN36RniqKTbGD1peX6xw=="
+    },
+    "status": 0
+  },
+  {
+    "name": "valid id.lease",
+    "event": {
+      "id": "fixture-id.lease-DD",
+      "type": "id.lease",
+      "project": "koine",
+      "subject": "DD",
+      "expect": 0,
+      "mode": "ledger",
+      "source": "session",
+      "actor": {
+        "session": "project",
+        "label": "calculator-12"
+      },
+      "at": "2026-12-05T04:00:00Z",
+      "payload": {
+        "from": 205,
+        "to": 214
+      },
+      "sig": "PP5GNDufhagtIS6JJckeSuzdGRYIUivTX1snhDQ0Hj9sxLRj23CcYPONrFLl3AR4ewl2b8C4UaYYXaSBlWgGgg=="
+    },
+    "status": 0
+  },
+  {
+    "name": "valid id.return",
+    "event": {
+      "id": "fixture-id.return-DD",
+      "type": "id.return",
+      "project": "koine",
+      "subject": "DD",
+      "expect": 0,
+      "mode": "ledger",
+      "source": "session",
+      "actor": {
+        "session": "project",
+        "label": "calculator-12"
+      },
+      "at": "2026-12-05T04:00:00Z",
+      "payload": {
+        "from": 210,
+        "to": 214
+      },
+      "sig": "ls/tZs6m0du4Jv9pfdpfzF8yuK9Fkj4Yh+qyY4n9gpx4BF/FSGia6/gSoS3hMY97wdo6li70xWXIGUcWjg8Nww=="
+    },
+    "status": 0
+  },
+  {
+    "name": "valid id.void",
+    "event": {
+      "id": "fixture-id.void-OD-D",
+      "type": "id.void",
+      "project": "koine",
+      "subject": "OD-D",
+      "expect": 0,
+      "mode": "ledger",
+      "source": "session",
+      "actor": {
+        "session": "project",
+        "label": "calculator-12"
+      },
+      "at": "2026-12-05T04:00:00Z",
+      "payload": {
+        "from": 240,
+        "to": 242
+      },
+      "sig": "xASmJBpDsaQYvTg7wtc4TKnAcJL+QerKj9mqcT6TIvqJuEKUBZW8QQLVt0T2HiOcTvxgB1yWs8bIw9/iHBU4cw=="
+    },
+    "status": 0
+  },
+  {
+    "name": "valid finding.register",
+    "event": {
+      "id": "fixture-finding.register-DD-205",
+      "type": "finding.register",
+      "project": "koine",
+      "subject": "DD-205",
+      "expect": 0,
+      "mode": "ledger",
+      "source": "session",
+      "actor": {
+        "session": "project",
+        "label": "calculator-12"
+      },
+      "at": "2026-12-05T04:00:00Z",
+      "payload": {
+        "severity": "medium",
+        "text": "x"
+      },
+      "sig": "UHUj6id1wabsMzAeEC3n8Ayi5OTlLUzDxnYxNKuZI9iK9SkC8ILMTXrwZxon/OJ1zbSlx+fUQ7lnQLH9fdTf0A=="
+    },
+    "status": 0
+  },
+  {
+    "name": "valid notice.send",
+    "event": {
+      "id": "fixture-notice.send-koine_0.3_A05_T00",
+      "type": "notice.send",
+      "project": "koine",
+      "subject": "koine/0.3/A05/T00",
+      "expect": 0,
+      "mode": "ledger",
+      "source": "session",
+      "actor": {
+        "session": "project",
+        "label": "calculator-12"
+      },
+      "at": "2026-12-05T04:00:00Z",
+      "payload": {
+        "to": [
+          "krepi",
+          "kalyx"
+        ],
+        "about": "koine#893",
+        "kind": "pre-merge"
+      },
+      "sig": "/Qn1EB+DmSW0ov5sUaoRa/2Z+6aHD02muAgdOgNfKYrsDPyaa+sGWyIKZY1ETPgtmz3atukDWFWlG4OEbVWrcg=="
+    },
+    "status": 0
+  },
+  {
+    "name": "valid notice.ack",
+    "event": {
+      "id": "fixture-notice.ack-krepi",
+      "type": "notice.ack",
+      "project": "koine",
+      "subject": "krepi",
+      "expect": 0,
+      "mode": "ledger",
+      "source": "session",
+      "actor": {
+        "session": "project",
+        "label": "calculator-12"
+      },
+      "at": "2026-12-05T04:00:00Z",
+      "payload": {
+        "notice": 18,
+        "from": "krepi",
+        "summary": "已读"
+      },
+      "sig": "hAUqwSwOfaxivuawmqhldoK01Kj8i4oGNxjrZOQ8DRXRzfEIKeG6083SzdLVlhaVKlLw3jwv752z9XwIsQssMQ=="
+    },
+    "status": 0
+  },
+  {
+    "name": "valid cutover",
+    "event": {
+      "id": "fixture-cutover-koine",
+      "type": "cutover",
+      "project": "koine",
+      "subject": "koine",
+      "expect": 0,
+      "mode": "ledger",
+      "source": "session",
+      "actor": {
+        "session": "project",
+        "label": "calculator-12"
+      },
+      "at": "2026-12-05T04:00:00Z",
+      "payload": {
+        "stage": "0.3",
+        "commit": "c0ffee0000000000000000000000000000000000",
+        "deadline": "2027-01-04"
+      },
+      "sig": "k12mSavjJ5s4q5dPHZ56SGQxxGkxKJWB59Up2ORrzwDUKeBgNLC6k4rlaWM57h/wvf+GPRfCavyej9JLivy3kg=="
+    },
+    "status": 0
+  },
+  {
+    "name": "valid rollback",
+    "event": {
+      "id": "fixture-rollback-koine",
+      "type": "rollback",
+      "project": "koine",
+      "subject": "koine",
+      "expect": 0,
+      "mode": "ledger",
+      "source": "session",
+      "actor": {
+        "session": "project",
+        "label": "calculator-12"
+      },
+      "at": "2026-12-05T04:00:00Z",
+      "payload": {
+        "stage": "0.3",
+        "commit": "c0ffee0000000000000000000000000000000000"
+      },
+      "sig": "ad29RuEiDYaWqHYLwtOY5yCbBkQtpIE1UcGqEpWcB8JoHqbRrJfuWZcaVzaMjRwrLTbZ3Jf7OuaP3xO/G6HEhg=="
+    },
+    "status": 0
+  },
+  {
+    "name": "valid genesis",
+    "event": {
+      "id": "fixture-genesis-koine",
+      "type": "genesis",
+      "project": "koine",
+      "subject": "koine",
+      "expect": 0,
+      "mode": "derived",
+      "source": "importer",
+      "actor": {
+        "session": "project",
+        "label": "calculator-12"
+      },
+      "at": "2026-12-05T04:00:00Z",
+      "payload": {
+        "fact": "id.floor",
+        "value": {
+          "prefix": "DD",
+          "max": 204
+        },
+        "source": "koine@c0ffee00:progress/projects/koine-0.3.md:160"
+      },
+      "sig": "SnXbx+adVKuhH6Az0O5x1XC/3teXR071USVkcCRBZOuQSLNtcSK0iO+5ux9s6LAVxalbujKqIvr+ZX+3ftnlpg=="
+    },
+    "status": 0
+  },
+  {
+    "name": "valid claim.propose",
+    "event": {
+      "id": "fixture-claim.propose-koine_0.3_A05_T00",
+      "type": "claim.propose",
+      "project": "koine",
+      "subject": "koine/0.3/A05/T00",
+      "expect": 0,
+      "mode": "ledger",
+      "source": "session",
+      "actor": {
+        "session": "project",
+        "label": "calculator-12"
+      },
+      "at": "2026-12-05T04:00:00Z",
+      "payload": {
+        "claim": "start",
+        "record": "progress/history/koine/2026-12-04-a05-t00-start.md",
+        "values": {}
+      },
+      "sig": "VTY4Qa/RhA5WJ8s3/ielcNnWshhiT7CyWQpPVjpogxXCn9zGB3i78KfYHG3OkAgGPebrhcdl+jb0YlPtwYADOA=="
+    },
+    "status": 0
+  },
+  {
+    "name": "valid claim.confirm",
+    "event": {
+      "id": "fixture-claim.confirm-koine_0.3_A05_T00",
+      "type": "claim.confirm",
+      "project": "koine",
+      "subject": "koine/0.3/A05/T00",
+      "expect": 0,
+      "mode": "ledger",
+      "source": "reconciler",
+      "actor": {
+        "session": "project",
+        "label": "calculator-12"
+      },
+      "at": "2026-12-05T04:00:00Z",
+      "payload": {
+        "claim": "start",
+        "record": "progress/history/koine/2026-12-04-a05-t00-start.md",
+        "values": {},
+        "commit": "c0ffee0000000000000000000000000000000000"
+      },
+      "sig": "DPuZpbMYGO4N+uXItxewqMdZMX/TyfIKTq91BQeshFJ0Yr23wVEcvx+wZYwfx2zpe90SBRJuorC81bocKyPNUg=="
+    },
+    "status": 0
+  },
+  {
+    "name": "valid claim.reject",
+    "event": {
+      "id": "fixture-claim.reject-koine_0.3_A05_T00",
+      "type": "claim.reject",
+      "project": "koine",
+      "subject": "koine/0.3/A05/T00",
+      "expect": 0,
+      "mode": "ledger",
+      "source": "reconciler",
+      "actor": {
+        "session": "project",
+        "label": "calculator-12"
+      },
+      "at": "2026-12-05T04:00:00Z",
+      "payload": {
+        "claim": "checked",
+        "record": "progress/history/koine/2026-12-06-a05-t00-batch1.md",
+        "values": {
+          "criteria_checked": [
+            "D1"
+          ]
+        },
+        "reason": "记录未合并"
+      },
+      "sig": "I2QLsp95iLhs7QP+HS6dKw4Mi/t/gEzeT8n9NFSlTpbWrU4wQBmJonvBSAHOgYgu1qwRg9ATKTZTY27K6QoNig=="
+    },
+    "status": 0
+  },
+  {
+    "name": "valid record.merged",
+    "event": {
+      "id": "fixture-record.merged-progress_history_koine_2026-12-04-a05-t00-start.md",
+      "type": "record.merged",
+      "project": "koine",
+      "subject": "progress/history/koine/2026-12-04-a05-t00-start.md",
+      "expect": 0,
+      "mode": "ledger",
+      "source": "reconciler",
+      "actor": {
+        "session": "project",
+        "label": "calculator-12"
+      },
+      "at": "2026-12-05T04:00:00Z",
+      "payload": {
+        "commit": "c0ffee0000000000000000000000000000000000"
+      },
+      "sig": "J/QoSOJNACsRW9/tyDhq0zkAh1EKs9Ny4iYxaj4sn9N3S15Dpojy0xr0ZOcZF5mdMLz6txQfISzLnSm5LfE7/g=="
+    },
+    "status": 0
+  },
+  {
+    "name": "writer sends seq",
+    "event": {
+      "id": "fixture-batch.open-koine_0.3_A05_T00",
+      "type": "batch.open",
+      "project": "koine",
+      "subject": "koine/0.3/A05/T00",
+      "expect": 0,
+      "mode": "ledger",
+      "source": "session",
+      "actor": {
+        "session": "project",
+        "label": "calculator-12"
+      },
+      "at": "2026-12-05T04:00:00Z",
+      "payload": {
+        "batch": 1,
+        "criteria": [
+          "D1",
+          "D2"
+        ],
+        "agents": {
+          "writers": 1,
+          "reviewers": 1,
+          "verifiers": 0
+        }
+      },
+      "sig": "hERP+hZa9kW5OSyXwEhTbNr8X1iy41102U/jrCk6/O4hpZgJU9tIJtjaD7SH+HPBqs9WZNXWBzI5zEWgQeZqgQ==",
+      "seq": 1
+    },
+    "status": 400
+  },
+  {
+    "name": "writer sends hash",
+    "event": {
+      "id": "fixture-batch.open-koine_0.3_A05_T00",
+      "type": "batch.open",
+      "project": "koine",
+      "subject": "koine/0.3/A05/T00",
+      "expect": 0,
+      "mode": "ledger",
+      "source": "session",
+      "actor": {
+        "session": "project",
+        "label": "calculator-12"
+      },
+      "at": "2026-12-05T04:00:00Z",
+      "payload": {
+        "batch": 1,
+        "criteria": [
+          "D1",
+          "D2"
+        ],
+        "agents": {
+          "writers": 1,
+          "reviewers": 1,
+          "verifiers": 0
+        }
+      },
+      "sig": "hERP+hZa9kW5OSyXwEhTbNr8X1iy41102U/jrCk6/O4hpZgJU9tIJtjaD7SH+HPBqs9WZNXWBzI5zEWgQeZqgQ==",
+      "hash": "0000000000000000000000000000000000000000000000000000000000000000"
+    },
+    "status": 400
+  },
+  {
+    "name": "unknown envelope key",
+    "event": {
+      "id": "fixture-batch.open-koine_0.3_A05_T00",
+      "type": "batch.open",
+      "project": "koine",
+      "subject": "koine/0.3/A05/T00",
+      "expect": 0,
+      "mode": "ledger",
+      "source": "session",
+      "actor": {
+        "session": "project",
+        "label": "calculator-12"
+      },
+      "at": "2026-12-05T04:00:00Z",
+      "payload": {
+        "batch": 1,
+        "criteria": [
+          "D1",
+          "D2"
+        ],
+        "agents": {
+          "writers": 1,
+          "reviewers": 1,
+          "verifiers": 0
+        }
+      },
+      "sig": "hERP+hZa9kW5OSyXwEhTbNr8X1iy41102U/jrCk6/O4hpZgJU9tIJtjaD7SH+HPBqs9WZNXWBzI5zEWgQeZqgQ==",
+      "extra": 1
+    },
+    "status": 400
+  },
+  {
+    "name": "missing sig",
+    "event": {
+      "id": "fixture-batch.open-koine_0.3_A05_T00",
+      "type": "batch.open",
+      "project": "koine",
+      "subject": "koine/0.3/A05/T00",
+      "expect": 0,
+      "mode": "ledger",
+      "source": "session",
+      "actor": {
+        "session": "project",
+        "label": "calculator-12"
+      },
+      "at": "2026-12-05T04:00:00Z",
+      "payload": {
+        "batch": 1,
+        "criteria": [
+          "D1",
+          "D2"
+        ],
+        "agents": {
+          "writers": 1,
+          "reviewers": 1,
+          "verifiers": 0
+        }
+      }
+    },
+    "status": 400
+  },
+  {
+    "name": "sig of 63 bytes",
+    "event": {
+      "id": "fixture-batch.open-koine_0.3_A05_T00",
+      "type": "batch.open",
+      "project": "koine",
+      "subject": "koine/0.3/A05/T00",
+      "expect": 0,
+      "mode": "ledger",
+      "source": "session",
+      "actor": {
+        "session": "project",
+        "label": "calculator-12"
+      },
+      "at": "2026-12-05T04:00:00Z",
+      "payload": {
+        "batch": 1,
+        "criteria": [
+          "D1",
+          "D2"
+        ],
+        "agents": {
+          "writers": 1,
+          "reviewers": 1,
+          "verifiers": 0
+        }
+      },
+      "sig": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA="
+    },
+    "status": 400
+  },
+  {
+    "name": "sig not canonical base64",
+    "event": {
+      "id": "fixture-batch.open-koine_0.3_A05_T00",
+      "type": "batch.open",
+      "project": "koine",
+      "subject": "koine/0.3/A05/T00",
+      "expect": 0,
+      "mode": "ledger",
+      "source": "session",
+      "actor": {
+        "session": "project",
+        "label": "calculator-12"
+      },
+      "at": "2026-12-05T04:00:00Z",
+      "payload": {
+        "batch": 1,
+        "criteria": [
+          "D1",
+          "D2"
+        ],
+        "agents": {
+          "writers": 1,
+          "reviewers": 1,
+          "verifiers": 0
+        }
+      },
+      "sig": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAB=="
+    },
+    "status": 400
+  },
+  {
+    "name": "unknown type",
+    "event": {
+      "id": "fixture-batch.open-koine_0.3_A05_T00",
+      "type": "batch.close",
+      "project": "koine",
+      "subject": "koine/0.3/A05/T00",
+      "expect": 0,
+      "mode": "ledger",
+      "source": "session",
+      "actor": {
+        "session": "project",
+        "label": "calculator-12"
+      },
+      "at": "2026-12-05T04:00:00Z",
+      "payload": {
+        "batch": 1,
+        "criteria": [
+          "D1",
+          "D2"
+        ],
+        "agents": {
+          "writers": 1,
+          "reviewers": 1,
+          "verifiers": 0
+        }
+      },
+      "sig": "hERP+hZa9kW5OSyXwEhTbNr8X1iy41102U/jrCk6/O4hpZgJU9tIJtjaD7SH+HPBqs9WZNXWBzI5zEWgQeZqgQ=="
+    },
+    "status": 400
+  },
+  {
+    "name": "finding kind with a bad name",
+    "event": {
+      "id": "fixture-finding.register-DD-205",
+      "type": "finding.",
+      "project": "koine",
+      "subject": "DD-205",
+      "expect": 0,
+      "mode": "ledger",
+      "source": "session",
+      "actor": {
+        "session": "project",
+        "label": "calculator-12"
+      },
+      "at": "2026-12-05T04:00:00Z",
+      "payload": {
+        "severity": "medium",
+        "text": "x"
+      },
+      "sig": "UHUj6id1wabsMzAeEC3n8Ayi5OTlLUzDxnYxNKuZI9iK9SkC8ILMTXrwZxon/OJ1zbSlx+fUQ7lnQLH9fdTf0A=="
+    },
+    "status": 400
+  },
+  {
+    "name": "project not a key",
+    "event": {
+      "id": "fixture-batch.open-koine_0.3_A05_T00",
+      "type": "batch.open",
+      "project": "nope",
+      "subject": "koine/0.3/A05/T00",
+      "expect": 0,
+      "mode": "ledger",
+      "source": "session",
+      "actor": {
+        "session": "project",
+        "label": "calculator-12"
+      },
+      "at": "2026-12-05T04:00:00Z",
+      "payload": {
+        "batch": 1,
+        "criteria": [
+          "D1",
+          "D2"
+        ],
+        "agents": {
+          "writers": 1,
+          "reviewers": 1,
+          "verifiers": 0
+        }
+      },
+      "sig": "hERP+hZa9kW5OSyXwEhTbNr8X1iy41102U/jrCk6/O4hpZgJU9tIJtjaD7SH+HPBqs9WZNXWBzI5zEWgQeZqgQ=="
+    },
+    "status": 400
+  },
+  {
+    "name": "subject not a task",
+    "event": {
+      "id": "fixture-batch.open-koine_0.3_A05_T00",
+      "type": "batch.open",
+      "project": "koine",
+      "subject": "koine/0.3/A05",
+      "expect": 0,
+      "mode": "ledger",
+      "source": "session",
+      "actor": {
+        "session": "project",
+        "label": "calculator-12"
+      },
+      "at": "2026-12-05T04:00:00Z",
+      "payload": {
+        "batch": 1,
+        "criteria": [
+          "D1",
+          "D2"
+        ],
+        "agents": {
+          "writers": 1,
+          "reviewers": 1,
+          "verifiers": 0
+        }
+      },
+      "sig": "hERP+hZa9kW5OSyXwEhTbNr8X1iy41102U/jrCk6/O4hpZgJU9tIJtjaD7SH+HPBqs9WZNXWBzI5zEWgQeZqgQ=="
+    },
+    "status": 400
+  },
+  {
+    "name": "task of a line the project lacks",
+    "event": {
+      "id": "fixture-batch.open-koine_0.3_A05_T00",
+      "type": "batch.open",
+      "project": "koine",
+      "subject": "koine/0.3/F05/T00",
+      "expect": 0,
+      "mode": "ledger",
+      "source": "session",
+      "actor": {
+        "session": "project",
+        "label": "calculator-12"
+      },
+      "at": "2026-12-05T04:00:00Z",
+      "payload": {
+        "batch": 1,
+        "criteria": [
+          "D1",
+          "D2"
+        ],
+        "agents": {
+          "writers": 1,
+          "reviewers": 1,
+          "verifiers": 0
+        }
+      },
+      "sig": "hERP+hZa9kW5OSyXwEhTbNr8X1iy41102U/jrCk6/O4hpZgJU9tIJtjaD7SH+HPBqs9WZNXWBzI5zEWgQeZqgQ=="
+    },
+    "status": 400
+  },
+  {
+    "name": "negative expect",
+    "event": {
+      "id": "fixture-batch.open-koine_0.3_A05_T00",
+      "type": "batch.open",
+      "project": "koine",
+      "subject": "koine/0.3/A05/T00",
+      "expect": -1,
+      "mode": "ledger",
+      "source": "session",
+      "actor": {
+        "session": "project",
+        "label": "calculator-12"
+      },
+      "at": "2026-12-05T04:00:00Z",
+      "payload": {
+        "batch": 1,
+        "criteria": [
+          "D1",
+          "D2"
+        ],
+        "agents": {
+          "writers": 1,
+          "reviewers": 1,
+          "verifiers": 0
+        }
+      },
+      "sig": "hERP+hZa9kW5OSyXwEhTbNr8X1iy41102U/jrCk6/O4hpZgJU9tIJtjaD7SH+HPBqs9WZNXWBzI5zEWgQeZqgQ=="
+    },
+    "status": 400
+  },
+  {
+    "name": "mode outside the three",
+    "event": {
+      "id": "fixture-batch.open-koine_0.3_A05_T00",
+      "type": "batch.open",
+      "project": "koine",
+      "subject": "koine/0.3/A05/T00",
+      "expect": 0,
+      "mode": "live",
+      "source": "session",
+      "actor": {
+        "session": "project",
+        "label": "calculator-12"
+      },
+      "at": "2026-12-05T04:00:00Z",
+      "payload": {
+        "batch": 1,
+        "criteria": [
+          "D1",
+          "D2"
+        ],
+        "agents": {
+          "writers": 1,
+          "reviewers": 1,
+          "verifiers": 0
+        }
+      },
+      "sig": "hERP+hZa9kW5OSyXwEhTbNr8X1iy41102U/jrCk6/O4hpZgJU9tIJtjaD7SH+HPBqs9WZNXWBzI5zEWgQeZqgQ=="
+    },
+    "status": 400
+  },
+  {
+    "name": "source outside the five",
+    "event": {
+      "id": "fixture-batch.open-koine_0.3_A05_T00",
+      "type": "batch.open",
+      "project": "koine",
+      "subject": "koine/0.3/A05/T00",
+      "expect": 0,
+      "mode": "ledger",
+      "source": "agent",
+      "actor": {
+        "session": "project",
+        "label": "calculator-12"
+      },
+      "at": "2026-12-05T04:00:00Z",
+      "payload": {
+        "batch": 1,
+        "criteria": [
+          "D1",
+          "D2"
+        ],
+        "agents": {
+          "writers": 1,
+          "reviewers": 1,
+          "verifiers": 0
+        }
+      },
+      "sig": "hERP+hZa9kW5OSyXwEhTbNr8X1iy41102U/jrCk6/O4hpZgJU9tIJtjaD7SH+HPBqs9WZNXWBzI5zEWgQeZqgQ=="
+    },
+    "status": 400
+  },
+  {
+    "name": "actor with an extra key",
+    "event": {
+      "id": "fixture-batch.open-koine_0.3_A05_T00",
+      "type": "batch.open",
+      "project": "koine",
+      "subject": "koine/0.3/A05/T00",
+      "expect": 0,
+      "mode": "ledger",
+      "source": "session",
+      "actor": {
+        "session": "project",
+        "label": "calculator-12",
+        "line": "A2"
+      },
+      "at": "2026-12-05T04:00:00Z",
+      "payload": {
+        "batch": 1,
+        "criteria": [
+          "D1",
+          "D2"
+        ],
+        "agents": {
+          "writers": 1,
+          "reviewers": 1,
+          "verifiers": 0
+        }
+      },
+      "sig": "hERP+hZa9kW5OSyXwEhTbNr8X1iy41102U/jrCk6/O4hpZgJU9tIJtjaD7SH+HPBqs9WZNXWBzI5zEWgQeZqgQ=="
+    },
+    "status": 400
+  },
+  {
+    "name": "actor role other than proof",
+    "event": {
+      "id": "fixture-batch.open-koine_0.3_A05_T00",
+      "type": "batch.open",
+      "project": "koine",
+      "subject": "koine/0.3/A05/T00",
+      "expect": 0,
+      "mode": "ledger",
+      "source": "session",
+      "actor": {
+        "session": "project",
+        "label": "calculator-12",
+        "role": "review"
+      },
+      "at": "2026-12-05T04:00:00Z",
+      "payload": {
+        "batch": 1,
+        "criteria": [
+          "D1",
+          "D2"
+        ],
+        "agents": {
+          "writers": 1,
+          "reviewers": 1,
+          "verifiers": 0
+        }
+      },
+      "sig": "hERP+hZa9kW5OSyXwEhTbNr8X1iy41102U/jrCk6/O4hpZgJU9tIJtjaD7SH+HPBqs9WZNXWBzI5zEWgQeZqgQ=="
+    },
+    "status": 400
+  },
+  {
+    "name": "at not UTC",
+    "event": {
+      "id": "fixture-batch.open-koine_0.3_A05_T00",
+      "type": "batch.open",
+      "project": "koine",
+      "subject": "koine/0.3/A05/T00",
+      "expect": 0,
+      "mode": "ledger",
+      "source": "session",
+      "actor": {
+        "session": "project",
+        "label": "calculator-12"
+      },
+      "at": "2026-12-05T04:00:00+08:00",
+      "payload": {
+        "batch": 1,
+        "criteria": [
+          "D1",
+          "D2"
+        ],
+        "agents": {
+          "writers": 1,
+          "reviewers": 1,
+          "verifiers": 0
+        }
+      },
+      "sig": "hERP+hZa9kW5OSyXwEhTbNr8X1iy41102U/jrCk6/O4hpZgJU9tIJtjaD7SH+HPBqs9WZNXWBzI5zEWgQeZqgQ=="
+    },
+    "status": 400
+  },
+  {
+    "name": "at on a day that does not exist",
+    "event": {
+      "id": "fixture-batch.open-koine_0.3_A05_T00",
+      "type": "batch.open",
+      "project": "koine",
+      "subject": "koine/0.3/A05/T00",
+      "expect": 0,
+      "mode": "ledger",
+      "source": "session",
+      "actor": {
+        "session": "project",
+        "label": "calculator-12"
+      },
+      "at": "2026-02-29T00:00:00Z",
+      "payload": {
+        "batch": 1,
+        "criteria": [
+          "D1",
+          "D2"
+        ],
+        "agents": {
+          "writers": 1,
+          "reviewers": 1,
+          "verifiers": 0
+        }
+      },
+      "sig": "hERP+hZa9kW5OSyXwEhTbNr8X1iy41102U/jrCk6/O4hpZgJU9tIJtjaD7SH+HPBqs9WZNXWBzI5zEWgQeZqgQ=="
+    },
+    "status": 400
+  },
+  {
+    "name": "payload not an object",
+    "event": {
+      "id": "fixture-batch.open-koine_0.3_A05_T00",
+      "type": "batch.open",
+      "project": "koine",
+      "subject": "koine/0.3/A05/T00",
+      "expect": 0,
+      "mode": "ledger",
+      "source": "session",
+      "actor": {
+        "session": "project",
+        "label": "calculator-12"
+      },
+      "at": "2026-12-05T04:00:00Z",
+      "payload": [],
+      "sig": "hERP+hZa9kW5OSyXwEhTbNr8X1iy41102U/jrCk6/O4hpZgJU9tIJtjaD7SH+HPBqs9WZNXWBzI5zEWgQeZqgQ=="
+    },
+    "status": 400
+  },
+  {
+    "name": "payload lacks a key",
+    "event": {
+      "id": "fixture-batch.open-koine_0.3_A05_T00",
+      "type": "batch.open",
+      "project": "koine",
+      "subject": "koine/0.3/A05/T00",
+      "expect": 0,
+      "mode": "ledger",
+      "source": "session",
+      "actor": {
+        "session": "project",
+        "label": "calculator-12"
+      },
+      "at": "2026-12-05T04:00:00Z",
+      "payload": {
+        "batch": 1,
+        "agents": {
+          "writers": 1,
+          "reviewers": 1,
+          "verifiers": 0
+        }
+      },
+      "sig": "hERP+hZa9kW5OSyXwEhTbNr8X1iy41102U/jrCk6/O4hpZgJU9tIJtjaD7SH+HPBqs9WZNXWBzI5zEWgQeZqgQ=="
+    },
+    "status": 400
+  },
+  {
+    "name": "payload with an unknown key",
+    "event": {
+      "id": "fixture-batch.open-koine_0.3_A05_T00",
+      "type": "batch.open",
+      "project": "koine",
+      "subject": "koine/0.3/A05/T00",
+      "expect": 0,
+      "mode": "ledger",
+      "source": "session",
+      "actor": {
+        "session": "project",
+        "label": "calculator-12"
+      },
+      "at": "2026-12-05T04:00:00Z",
+      "payload": {
+        "batch": 1,
+        "criteria": [
+          "D1",
+          "D2"
+        ],
+        "agents": {
+          "writers": 1,
+          "reviewers": 1,
+          "verifiers": 0
+        },
+        "x": 1
+      },
+      "sig": "hERP+hZa9kW5OSyXwEhTbNr8X1iy41102U/jrCk6/O4hpZgJU9tIJtjaD7SH+HPBqs9WZNXWBzI5zEWgQeZqgQ=="
+    },
+    "status": 400
+  },
+  {
+    "name": "agents of neither form",
+    "event": {
+      "id": "fixture-batch.open-koine_0.3_A05_T00",
+      "type": "batch.open",
+      "project": "koine",
+      "subject": "koine/0.3/A05/T00",
+      "expect": 0,
+      "mode": "ledger",
+      "source": "session",
+      "actor": {
+        "session": "project",
+        "label": "calculator-12"
+      },
+      "at": "2026-12-05T04:00:00Z",
+      "payload": {
+        "batch": 1,
+        "criteria": [
+          "D1",
+          "D2"
+        ],
+        "agents": {
+          "writers": 1
+        }
+      },
+      "sig": "hERP+hZa9kW5OSyXwEhTbNr8X1iy41102U/jrCk6/O4hpZgJU9tIJtjaD7SH+HPBqs9WZNXWBzI5zEWgQeZqgQ=="
+    },
+    "status": 400
+  },
+  {
+    "name": "criterion key not D<n>",
+    "event": {
+      "id": "fixture-batch.open-koine_0.3_A05_T00",
+      "type": "batch.open",
+      "project": "koine",
+      "subject": "koine/0.3/A05/T00",
+      "expect": 0,
+      "mode": "ledger",
+      "source": "session",
+      "actor": {
+        "session": "project",
+        "label": "calculator-12"
+      },
+      "at": "2026-12-05T04:00:00Z",
+      "payload": {
+        "batch": 1,
+        "criteria": [
+          "D0"
+        ],
+        "agents": {
+          "writers": 1,
+          "reviewers": 1,
+          "verifiers": 0
+        }
+      },
+      "sig": "hERP+hZa9kW5OSyXwEhTbNr8X1iy41102U/jrCk6/O4hpZgJU9tIJtjaD7SH+HPBqs9WZNXWBzI5zEWgQeZqgQ=="
+    },
+    "status": 400
+  },
+  {
+    "name": "phase outside the eight",
+    "event": {
+      "id": "fixture-batch.phase-koine_0.3_A05_T00",
+      "type": "batch.phase",
+      "project": "koine",
+      "subject": "koine/0.3/A05/T00",
+      "expect": 0,
+      "mode": "ledger",
+      "source": "session",
+      "actor": {
+        "session": "project",
+        "label": "calculator-12"
+      },
+      "at": "2026-12-05T04:00:00Z",
+      "payload": {
+        "batch": 1,
+        "phase": "merging",
+        "round": 1,
+        "edge": "out"
+      },
+      "sig": "tKu69LBkyey/oX0d4ieccjWRvjKUaNgPWczAtcCNd8k92cYt4uTtZDB3y8cCFTWEys2GaSBl9Ad56UEX6vB8rw=="
+    },
+    "status": 400
+  },
+  {
+    "name": "wait reason not written by wait.set",
+    "event": {
+      "id": "fixture-wait.set-koine_0.3_A05_T00",
+      "type": "wait.set",
+      "project": "koine",
+      "subject": "koine/0.3/A05/T00",
+      "expect": 0,
+      "mode": "ledger",
+      "source": "session",
+      "actor": {
+        "session": "project",
+        "label": "calculator-12"
+      },
+      "at": "2026-12-05T04:00:00Z",
+      "payload": {
+        "reason": "stopped",
+        "criteria": [
+          "D3"
+        ],
+        "on": "OD-D236",
+        "until": "回答登记"
+      },
+      "sig": "s5dt6X+wk27WcFLrlrypMyB4F5HVGeCoOcxNHqiJqPEu0YZwoCEd1aeQ0wDEPN8c+eWW3LU3yzQTgn16TlW6Cg=="
+    },
+    "status": 400
+  },
+  {
+    "name": "slots date that does not exist",
+    "event": {
+      "id": "fixture-slots.set-koine",
+      "type": "slots.set",
+      "project": "koine",
+      "subject": "koine",
+      "expect": 0,
+      "mode": "ledger",
+      "source": "session",
+      "actor": {
+        "session": "project",
+        "label": "calculator-12"
+      },
+      "at": "2026-12-05T04:00:00Z",
+      "payload": {
+        "slots": 4,
+        "decision": "OD-D202",
+        "date": "2026-13-01"
+      },
+      "sig": "x2b/DxU+6qRT1tpsAB25W287DWiMzJodTqhYFLgXsFsrCOLYgARa380VhxVMwAYAtM/hyXQdp7Ylk2RcTfJ03w=="
+    },
+    "status": 400
+  },
+  {
+    "name": "decision of a letter no project has",
+    "event": {
+      "id": "fixture-decision.open-OD-D236",
+      "type": "decision.open",
+      "project": "koine",
+      "subject": "OD-Z1",
+      "expect": 0,
+      "mode": "ledger",
+      "source": "session",
+      "actor": {
+        "session": "project",
+        "label": "calculator-12"
+      },
+      "at": "2026-12-05T04:00:00Z",
+      "payload": {
+        "question": "批 1 用几名代理？",
+        "options": [
+          "写作 1 + 复核 1",
+          "先不开"
+        ],
+        "tasks": [
+          "koine/0.3/A05/T00"
+        ],
+        "criteria": [
+          "koine/0.3/A05/T00#D3"
+        ],
+        "asked_by": "calculator-12"
+      },
+      "sig": "jGePDYzXsxNKlq/5QeNXhDMdbBOU1X6GzP7EP9gKFbwnOJg0NsIfUdNocQdn5vqmFr7kiJWaZZY25kF06fPALg=="
+    },
+    "status": 400
+  },
+  {
+    "name": "lease to before from",
+    "event": {
+      "id": "fixture-id.lease-DD",
+      "type": "id.lease",
+      "project": "koine",
+      "subject": "DD",
+      "expect": 0,
+      "mode": "ledger",
+      "source": "session",
+      "actor": {
+        "session": "project",
+        "label": "calculator-12"
+      },
+      "at": "2026-12-05T04:00:00Z",
+      "payload": {
+        "from": 205,
+        "to": 200
+      },
+      "sig": "PP5GNDufhagtIS6JJckeSuzdGRYIUivTX1snhDQ0Hj9sxLRj23CcYPONrFLl3AR4ewl2b8C4UaYYXaSBlWgGgg=="
+    },
+    "status": 400
+  },
+  {
+    "name": "lease prefix of no project",
+    "event": {
+      "id": "fixture-id.lease-DD",
+      "type": "id.lease",
+      "project": "koine",
+      "subject": "ZZ",
+      "expect": 0,
+      "mode": "ledger",
+      "source": "session",
+      "actor": {
+        "session": "project",
+        "label": "calculator-12"
+      },
+      "at": "2026-12-05T04:00:00Z",
+      "payload": {
+        "from": 205,
+        "to": 214
+      },
+      "sig": "PP5GNDufhagtIS6JJckeSuzdGRYIUivTX1snhDQ0Hj9sxLRj23CcYPONrFLl3AR4ewl2b8C4UaYYXaSBlWgGgg=="
+    },
+    "status": 400
+  },
+  {
+    "name": "notice to an empty list",
+    "event": {
+      "id": "fixture-notice.send-koine_0.3_A05_T00",
+      "type": "notice.send",
+      "project": "koine",
+      "subject": "koine/0.3/A05/T00",
+      "expect": 0,
+      "mode": "ledger",
+      "source": "session",
+      "actor": {
+        "session": "project",
+        "label": "calculator-12"
+      },
+      "at": "2026-12-05T04:00:00Z",
+      "payload": {
+        "to": [],
+        "about": "koine#893",
+        "kind": "pre-merge"
+      },
+      "sig": "/Qn1EB+DmSW0ov5sUaoRa/2Z+6aHD02muAgdOgNfKYrsDPyaa+sGWyIKZY1ETPgtmz3atukDWFWlG4OEbVWrcg=="
+    },
+    "status": 400
+  },
+  {
+    "name": "cutover commit abbreviated",
+    "event": {
+      "id": "fixture-cutover-koine",
+      "type": "cutover",
+      "project": "koine",
+      "subject": "koine",
+      "expect": 0,
+      "mode": "ledger",
+      "source": "session",
+      "actor": {
+        "session": "project",
+        "label": "calculator-12"
+      },
+      "at": "2026-12-05T04:00:00Z",
+      "payload": {
+        "stage": "0.3",
+        "commit": "c0ffee00",
+        "deadline": "2027-01-04"
+      },
+      "sig": "k12mSavjJ5s4q5dPHZ56SGQxxGkxKJWB59Up2ORrzwDUKeBgNLC6k4rlaWM57h/wvf+GPRfCavyej9JLivy3kg=="
+    },
+    "status": 400
+  },
+  {
+    "name": "claim of an unknown kind",
+    "event": {
+      "id": "fixture-claim.propose-koine_0.3_A05_T00",
+      "type": "claim.propose",
+      "project": "koine",
+      "subject": "koine/0.3/A05/T00",
+      "expect": 0,
+      "mode": "ledger",
+      "source": "session",
+      "actor": {
+        "session": "project",
+        "label": "calculator-12"
+      },
+      "at": "2026-12-05T04:00:00Z",
+      "payload": {
+        "claim": "reopen",
+        "record": "progress/history/koine/2026-12-04-a05-t00-start.md",
+        "values": {}
+      },
+      "sig": "VTY4Qa/RhA5WJ8s3/ielcNnWshhiT7CyWQpPVjpogxXCn9zGB3i78KfYHG3OkAgGPebrhcdl+jb0YlPtwYADOA=="
+    },
+    "status": 400
+  },
+  {
+    "name": "corrects zero",
+    "event": {
+      "id": "fixture-batch.open-koine_0.3_A05_T00",
+      "type": "batch.open",
+      "project": "koine",
+      "subject": "koine/0.3/A05/T00",
+      "expect": 0,
+      "mode": "ledger",
+      "source": "session",
+      "actor": {
+        "session": "project",
+        "label": "calculator-12"
+      },
+      "at": "2026-12-05T04:00:00Z",
+      "payload": {
+        "batch": 1,
+        "criteria": [
+          "D1",
+          "D2"
+        ],
+        "agents": {
+          "writers": 1,
+          "reviewers": 1,
+          "verifiers": 0
+        }
+      },
+      "sig": "hERP+hZa9kW5OSyXwEhTbNr8X1iy41102U/jrCk6/O4hpZgJU9tIJtjaD7SH+HPBqs9WZNXWBzI5zEWgQeZqgQ==",
+      "corrects": 0
+    },
+    "status": 400
+  },
+  {
+    "name": "a fraction",
+    "event": {
+      "id": "fixture-batch.open-koine_0.3_A05_T00",
+      "type": "batch.open",
+      "project": "koine",
+      "subject": "koine/0.3/A05/T00",
+      "expect": 0.5,
+      "mode": "ledger",
+      "source": "session",
+      "actor": {
+        "session": "project",
+        "label": "calculator-12"
+      },
+      "at": "2026-12-05T04:00:00Z",
+      "payload": {
+        "batch": 1,
+        "criteria": [
+          "D1",
+          "D2"
+        ],
+        "agents": {
+          "writers": 1,
+          "reviewers": 1,
+          "verifiers": 0
+        }
+      },
+      "sig": "hERP+hZa9kW5OSyXwEhTbNr8X1iy41102U/jrCk6/O4hpZgJU9tIJtjaD7SH+HPBqs9WZNXWBzI5zEWgQeZqgQ=="
+    },
+    "status": 400
+  },
+  {
+    "name": "note of 300 characters",
+    "event": {
+      "id": "fixture-batch.open-koine_0.3_A05_T00",
+      "type": "batch.open",
+      "project": "koine",
+      "subject": "koine/0.3/A05/T00",
+      "expect": 0,
+      "mode": "ledger",
+      "source": "session",
+      "actor": {
+        "session": "project",
+        "label": "calculator-12"
+      },
+      "at": "2026-12-05T04:00:00Z",
+      "payload": {
+        "batch": 1,
+        "criteria": [
+          "D1",
+          "D2"
+        ],
+        "agents": {
+          "writers": 1,
+          "reviewers": 1,
+          "verifiers": 0
+        }
+      },
+      "sig": "hERP+hZa9kW5OSyXwEhTbNr8X1iy41102U/jrCk6/O4hpZgJU9tIJtjaD7SH+HPBqs9WZNXWBzI5zEWgQeZqgQ==",
+      "note": "台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台"
+    },
+    "status": 0
+  },
+  {
+    "name": "note of 301 characters",
+    "event": {
+      "id": "fixture-batch.open-koine_0.3_A05_T00",
+      "type": "batch.open",
+      "project": "koine",
+      "subject": "koine/0.3/A05/T00",
+      "expect": 0,
+      "mode": "ledger",
+      "source": "session",
+      "actor": {
+        "session": "project",
+        "label": "calculator-12"
+      },
+      "at": "2026-12-05T04:00:00Z",
+      "payload": {
+        "batch": 1,
+        "criteria": [
+          "D1",
+          "D2"
+        ],
+        "agents": {
+          "writers": 1,
+          "reviewers": 1,
+          "verifiers": 0
+        }
+      },
+      "sig": "hERP+hZa9kW5OSyXwEhTbNr8X1iy41102U/jrCk6/O4hpZgJU9tIJtjaD7SH+HPBqs9WZNXWBzI5zEWgQeZqgQ==",
+      "note": "台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台"
+    },
+    "status": 413
+  },
+  {
+    "name": "note of 300 characters above the BMP",
+    "event": {
+      "id": "fixture-batch.open-koine_0.3_A05_T00",
+      "type": "batch.open",
+      "project": "koine",
+      "subject": "koine/0.3/A05/T00",
+      "expect": 0,
+      "mode": "ledger",
+      "source": "session",
+      "actor": {
+        "session": "project",
+        "label": "calculator-12"
+      },
+      "at": "2026-12-05T04:00:00Z",
+      "payload": {
+        "batch": 1,
+        "criteria": [
+          "D1",
+          "D2"
+        ],
+        "agents": {
+          "writers": 1,
+          "reviewers": 1,
+          "verifiers": 0
+        }
+      },
+      "sig": "hERP+hZa9kW5OSyXwEhTbNr8X1iy41102U/jrCk6/O4hpZgJU9tIJtjaD7SH+HPBqs9WZNXWBzI5zEWgQeZqgQ==",
+      "note": "𝄞𝄞𝄞𝄞𝄞𝄞𝄞𝄞𝄞𝄞𝄞𝄞𝄞𝄞𝄞𝄞𝄞𝄞𝄞𝄞𝄞𝄞𝄞𝄞𝄞𝄞𝄞𝄞𝄞𝄞𝄞𝄞𝄞𝄞𝄞𝄞𝄞𝄞𝄞𝄞𝄞𝄞𝄞𝄞𝄞𝄞𝄞𝄞𝄞𝄞𝄞𝄞𝄞𝄞𝄞𝄞𝄞𝄞𝄞𝄞𝄞𝄞𝄞𝄞𝄞𝄞𝄞𝄞𝄞𝄞𝄞𝄞𝄞𝄞𝄞𝄞𝄞𝄞𝄞𝄞𝄞𝄞𝄞𝄞𝄞𝄞𝄞𝄞𝄞𝄞𝄞𝄞𝄞𝄞𝄞𝄞𝄞𝄞𝄞𝄞𝄞𝄞𝄞𝄞𝄞𝄞𝄞𝄞𝄞𝄞𝄞𝄞𝄞𝄞𝄞𝄞𝄞𝄞𝄞𝄞𝄞𝄞𝄞𝄞𝄞𝄞𝄞𝄞𝄞𝄞𝄞𝄞𝄞𝄞𝄞𝄞𝄞𝄞𝄞𝄞𝄞𝄞𝄞𝄞𝄞𝄞𝄞𝄞𝄞𝄞𝄞𝄞𝄞𝄞𝄞𝄞𝄞𝄞𝄞𝄞𝄞𝄞𝄞𝄞𝄞𝄞𝄞𝄞𝄞𝄞𝄞𝄞𝄞𝄞𝄞𝄞𝄞𝄞𝄞𝄞𝄞𝄞𝄞𝄞𝄞𝄞𝄞𝄞𝄞𝄞𝄞𝄞𝄞𝄞𝄞𝄞𝄞𝄞𝄞𝄞𝄞𝄞𝄞𝄞𝄞𝄞𝄞𝄞𝄞𝄞𝄞𝄞𝄞𝄞𝄞𝄞𝄞𝄞𝄞𝄞𝄞𝄞𝄞𝄞𝄞𝄞𝄞𝄞𝄞𝄞𝄞𝄞𝄞𝄞𝄞𝄞𝄞𝄞𝄞𝄞𝄞𝄞𝄞𝄞𝄞𝄞𝄞𝄞𝄞𝄞𝄞𝄞𝄞𝄞𝄞𝄞𝄞𝄞𝄞𝄞𝄞𝄞𝄞𝄞𝄞𝄞𝄞𝄞𝄞𝄞𝄞𝄞𝄞𝄞𝄞𝄞𝄞𝄞𝄞𝄞𝄞𝄞𝄞𝄞𝄞𝄞𝄞𝄞𝄞𝄞𝄞𝄞𝄞𝄞𝄞𝄞𝄞𝄞𝄞𝄞"
+    },
+    "status": 0
+  },
+  {
+    "name": "event over 16 KiB",
+    "event": {
+      "id": "fixture-decision.open-OD-D236",
+      "type": "decision.open",
+      "project": "koine",
+      "subject": "OD-D236",
+      "expect": 0,
+      "mode": "ledger",
+      "source": "session",
+      "actor": {
+        "session": "project",
+        "label": "calculator-12"
+      },
+      "at": "2026-12-05T04:00:00Z",
+      "payload": {
+        "question": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+        "options": [
+          "写作 1 + 复核 1",
+          "先不开"
+        ],
+        "tasks": [
+          "koine/0.3/A05/T00"
+        ],
+        "criteria": [
+          "koine/0.3/A05/T00#D3"
+        ],
+        "asked_by": "calculator-12"
+      },
+      "sig": "jGePDYzXsxNKlq/5QeNXhDMdbBOU1X6GzP7EP9gKFbwnOJg0NsIfUdNocQdn5vqmFr7kiJWaZZY25kF06fPALg=="
+    },
+    "status": 413
+  },
+  {
+    "name": "event over 16 KiB in bytes, not in characters",
+    "event": {
+      "id": "fixture-task.resume-koine_0.3_A05_T00",
+      "type": "task.resume",
+      "project": "koine",
+      "subject": "koine/0.3/A05/T00",
+      "expect": 0,
+      "mode": "ledger",
+      "source": "session",
+      "actor": {
+        "session": "project",
+        "label": "calculator-12"
+      },
+      "at": "2026-12-05T04:00:00Z",
+      "payload": {
+        "basis": "台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台台"
+      },
+      "sig": "hQU9Dice3hjSnCxk2UWc9m2emAvwiv9vVGeFMEwB6sL/cgirBVRfTFunrDUtT6azl//yPhTo8kPW8Jw3sMWvTw=="
+    },
+    "status": 413
+  },
+  {
+    "name": "objects and lists nested 32 deep",
+    "event": {
+      "id": "fixture-finding.register-DD-205",
+      "type": "finding.register",
+      "project": "koine",
+      "subject": "DD-205",
+      "expect": 0,
+      "mode": "ledger",
+      "source": "session",
+      "actor": {
+        "session": "project",
+        "label": "calculator-12"
+      },
+      "at": "2026-12-05T04:00:00Z",
+      "payload": {
+        "x": [
+          [
+            [
+              [
+                [
+                  [
+                    [
+                      [
+                        [
+                          [
+                            [
+                              [
+                                [
+                                  [
+                                    [
+                                      [
+                                        [
+                                          [
+                                            [
+                                              [
+                                                [
+                                                  [
+                                                    [
+                                                      [
+                                                        [
+                                                          [
+                                                            [
+                                                              [
+                                                                [
+                                                                  []
+                                                                ]
+                                                              ]
+                                                            ]
+                                                          ]
+                                                        ]
+                                                      ]
+                                                    ]
+                                                  ]
+                                                ]
+                                              ]
+                                            ]
+                                          ]
+                                        ]
+                                      ]
+                                    ]
+                                  ]
+                                ]
+                              ]
+                            ]
+                          ]
+                        ]
+                      ]
+                    ]
+                  ]
+                ]
+              ]
+            ]
+          ]
+        ]
+      },
+      "sig": "UHUj6id1wabsMzAeEC3n8Ayi5OTlLUzDxnYxNKuZI9iK9SkC8ILMTXrwZxon/OJ1zbSlx+fUQ7lnQLH9fdTf0A=="
+    },
+    "status": 0
+  },
+  {
+    "name": "objects and lists nested 33 deep",
+    "event": {
+      "id": "fixture-finding.register-DD-205",
+      "type": "finding.register",
+      "project": "koine",
+      "subject": "DD-205",
+      "expect": 0,
+      "mode": "ledger",
+      "source": "session",
+      "actor": {
+        "session": "project",
+        "label": "calculator-12"
+      },
+      "at": "2026-12-05T04:00:00Z",
+      "payload": {
+        "x": [
+          [
+            [
+              [
+                [
+                  [
+                    [
+                      [
+                        [
+                          [
+                            [
+                              [
+                                [
+                                  [
+                                    [
+                                      [
+                                        [
+                                          [
+                                            [
+                                              [
+                                                [
+                                                  [
+                                                    [
+                                                      [
+                                                        [
+                                                          [
+                                                            [
+                                                              [
+                                                                [
+                                                                  [
+                                                                    []
+                                                                  ]
+                                                                ]
+                                                              ]
+                                                            ]
+                                                          ]
+                                                        ]
+                                                      ]
+                                                    ]
+                                                  ]
+                                                ]
+                                              ]
+                                            ]
+                                          ]
+                                        ]
+                                      ]
+                                    ]
+                                  ]
+                                ]
+                              ]
+                            ]
+                          ]
+                        ]
+                      ]
+                    ]
+                  ]
+                ]
+              ]
+            ]
+          ]
+        ]
+      },
+      "sig": "UHUj6id1wabsMzAeEC3n8Ayi5OTlLUzDxnYxNKuZI9iK9SkC8ILMTXrwZxon/OJ1zbSlx+fUQ7lnQLH9fdTf0A=="
+    },
+    "status": 400
+  },
+  {
+    "name": "objects and lists nested 64 deep",
+    "event": {
+      "id": "fixture-finding.register-DD-205",
+      "type": "finding.register",
+      "project": "koine",
+      "subject": "DD-205",
+      "expect": 0,
+      "mode": "ledger",
+      "source": "session",
+      "actor": {
+        "session": "project",
+        "label": "calculator-12"
+      },
+      "at": "2026-12-05T04:00:00Z",
+      "payload": {
+        "x": [
+          [
+            [
+              [
+                [
+                  [
+                    [
+                      [
+                        [
+                          [
+                            [
+                              [
+                                [
+                                  [
+                                    [
+                                      [
+                                        [
+                                          [
+                                            [
+                                              [
+                                                [
+                                                  [
+                                                    [
+                                                      [
+                                                        [
+                                                          [
+                                                            [
+                                                              [
+                                                                [
+                                                                  [
+                                                                    [
+                                                                      [
+                                                                        [
+                                                                          [
+                                                                            [
+                                                                              [
+                                                                                [
+                                                                                  [
+                                                                                    [
+                                                                                      [
+                                                                                        [
+                                                                                          [
+                                                                                            [
+                                                                                              [
+                                                                                                [
+                                                                                                  [
+                                                                                                    [
+                                                                                                      [
+                                                                                                        [
+                                                                                                          [
+                                                                                                            [
+                                                                                                              [
+                                                                                                                [
+                                                                                                                  [
+                                                                                                                    [
+                                                                                                                      [
+                                                                                                                        [
+                                                                                                                          [
+                                                                                                                            [
+                                                                                                                              [
+                                                                                                                                [
+                                                                                                                                  []
+                                                                                                                                ]
+                                                                                                                              ]
+                                                                                                                            ]
+                                                                                                                          ]
+                                                                                                                        ]
+                                                                                                                      ]
+                                                                                                                    ]
+                                                                                                                  ]
+                                                                                                                ]
+                                                                                                              ]
+                                                                                                            ]
+                                                                                                          ]
+                                                                                                        ]
+                                                                                                      ]
+                                                                                                    ]
+                                                                                                  ]
+                                                                                                ]
+                                                                                              ]
+                                                                                            ]
+                                                                                          ]
+                                                                                        ]
+                                                                                      ]
+                                                                                    ]
+                                                                                  ]
+                                                                                ]
+                                                                              ]
+                                                                            ]
+                                                                          ]
+                                                                        ]
+                                                                      ]
+                                                                    ]
+                                                                  ]
+                                                                ]
+                                                              ]
+                                                            ]
+                                                          ]
+                                                        ]
+                                                      ]
+                                                    ]
+                                                  ]
+                                                ]
+                                              ]
+                                            ]
+                                          ]
+                                        ]
+                                      ]
+                                    ]
+                                  ]
+                                ]
+                              ]
+                            ]
+                          ]
+                        ]
+                      ]
+                    ]
+                  ]
+                ]
+              ]
+            ]
+          ]
+        ]
+      },
+      "sig": "UHUj6id1wabsMzAeEC3n8Ayi5OTlLUzDxnYxNKuZI9iK9SkC8ILMTXrwZxon/OJ1zbSlx+fUQ7lnQLH9fdTf0A=="
+    },
+    "status": 400
+  },
+  {
+    "name": "genesis id.floor with a prefix __proto__",
+    "event": {
+      "id": "fixture-genesis-koine",
+      "type": "genesis",
+      "project": "koine",
+      "subject": "koine",
+      "expect": 0,
+      "mode": "derived",
+      "source": "importer",
+      "actor": {
+        "session": "project",
+        "label": "calculator-12"
+      },
+      "at": "2026-12-05T04:00:00Z",
+      "payload": {
+        "fact": "id.floor",
+        "value": {
+          "prefix": "__proto__",
+          "max": 204
+        },
+        "source": "koine@c0ffee00:progress/projects/koine-0.3.md:160"
+      },
+      "sig": "SnXbx+adVKuhH6Az0O5x1XC/3teXR071USVkcCRBZOuQSLNtcSK0iO+5ux9s6LAVxalbujKqIvr+ZX+3ftnlpg=="
+    },
+    "status": 400
+  },
+  {
+    "name": "genesis id.floor with a negative max",
+    "event": {
+      "id": "fixture-genesis-koine",
+      "type": "genesis",
+      "project": "koine",
+      "subject": "koine",
+      "expect": 0,
+      "mode": "derived",
+      "source": "importer",
+      "actor": {
+        "session": "project",
+        "label": "calculator-12"
+      },
+      "at": "2026-12-05T04:00:00Z",
+      "payload": {
+        "fact": "id.floor",
+        "value": {
+          "prefix": "DD",
+          "max": -1
+        },
+        "source": "koine@c0ffee00:progress/projects/koine-0.3.md:160"
+      },
+      "sig": "SnXbx+adVKuhH6Az0O5x1XC/3teXR071USVkcCRBZOuQSLNtcSK0iO+5ux9s6LAVxalbujKqIvr+ZX+3ftnlpg=="
+    },
+    "status": 400
+  },
+  {
+    "name": "genesis id.floor with another value",
+    "event": {
+      "id": "fixture-genesis-koine",
+      "type": "genesis",
+      "project": "koine",
+      "subject": "koine",
+      "expect": 0,
+      "mode": "derived",
+      "source": "importer",
+      "actor": {
+        "session": "project",
+        "label": "calculator-12"
+      },
+      "at": "2026-12-05T04:00:00Z",
+      "payload": {
+        "fact": "id.floor",
+        "value": {
+          "prefix": "DD",
+          "max": 1,
+          "extra": 1
+        },
+        "source": "koine@c0ffee00:progress/projects/koine-0.3.md:160"
+      },
+      "sig": "SnXbx+adVKuhH6Az0O5x1XC/3teXR071USVkcCRBZOuQSLNtcSK0iO+5ux9s6LAVxalbujKqIvr+ZX+3ftnlpg=="
+    },
+    "status": 400
+  },
+  {
+    "name": "genesis of another fact with any value",
+    "event": {
+      "id": "fixture-genesis-koine",
+      "type": "genesis",
+      "project": "koine",
+      "subject": "koine",
+      "expect": 0,
+      "mode": "derived",
+      "source": "importer",
+      "actor": {
+        "session": "project",
+        "label": "calculator-12"
+      },
+      "at": "2026-12-05T04:00:00Z",
+      "payload": {
+        "fact": "task.row",
+        "value": {
+          "anything": [
+            1
+          ]
+        },
+        "source": "koine@c0ffee00:progress/projects/koine-0.3.md:160"
+      },
+      "sig": "SnXbx+adVKuhH6Az0O5x1XC/3teXR071USVkcCRBZOuQSLNtcSK0iO+5ux9s6LAVxalbujKqIvr+ZX+3ftnlpg=="
+    },
+    "status": 0
+  },
+  {
+    "name": "genesis source not a pinned line",
+    "event": {
+      "id": "fixture-genesis-koine",
+      "type": "genesis",
+      "project": "koine",
+      "subject": "koine",
+      "expect": 0,
+      "mode": "derived",
+      "source": "importer",
+      "actor": {
+        "session": "project",
+        "label": "calculator-12"
+      },
+      "at": "2026-12-05T04:00:00Z",
+      "payload": {
+        "fact": "id.floor",
+        "value": {
+          "prefix": "DD",
+          "max": 204
+        },
+        "source": "progress/projects/koine-0.3.md"
+      },
+      "sig": "SnXbx+adVKuhH6Az0O5x1XC/3teXR071USVkcCRBZOuQSLNtcSK0iO+5ux9s6LAVxalbujKqIvr+ZX+3ftnlpg=="
+    },
+    "status": 400
+  },
+  {
+    "name": "genesis source with a line range written -",
+    "event": {
+      "id": "fixture-genesis-koine",
+      "type": "genesis",
+      "project": "koine",
+      "subject": "koine",
+      "expect": 0,
+      "mode": "derived",
+      "source": "importer",
+      "actor": {
+        "session": "project",
+        "label": "calculator-12"
+      },
+      "at": "2026-12-05T04:00:00Z",
+      "payload": {
+        "fact": "id.floor",
+        "value": {
+          "prefix": "DD",
+          "max": 204
+        },
+        "source": "koine@c0ffee00:progress/projects/koine-0.3.md:1-3"
+      },
+      "sig": "SnXbx+adVKuhH6Az0O5x1XC/3teXR071USVkcCRBZOuQSLNtcSK0iO+5ux9s6LAVxalbujKqIvr+ZX+3ftnlpg=="
+    },
+    "status": 0
+  },
+  {
+    "name": "genesis source with a line range written –",
+    "event": {
+      "id": "fixture-genesis-koine",
+      "type": "genesis",
+      "project": "koine",
+      "subject": "koine",
+      "expect": 0,
+      "mode": "derived",
+      "source": "importer",
+      "actor": {
+        "session": "project",
+        "label": "calculator-12"
+      },
+      "at": "2026-12-05T04:00:00Z",
+      "payload": {
+        "fact": "id.floor",
+        "value": {
+          "prefix": "DD",
+          "max": 204
+        },
+        "source": "koine@c0ffee00:progress/projects/koine-0.3.md:1–3"
+      },
+      "sig": "SnXbx+adVKuhH6Az0O5x1XC/3teXR071USVkcCRBZOuQSLNtcSK0iO+5ux9s6LAVxalbujKqIvr+ZX+3ftnlpg=="
+    },
+    "status": 0
+  },
+  {
+    "name": "genesis source with a path outside ASCII",
+    "event": {
+      "id": "fixture-genesis-koine",
+      "type": "genesis",
+      "project": "koine",
+      "subject": "koine",
+      "expect": 0,
+      "mode": "derived",
+      "source": "importer",
+      "actor": {
+        "session": "project",
+        "label": "calculator-12"
+      },
+      "at": "2026-12-05T04:00:00Z",
+      "payload": {
+        "fact": "id.floor",
+        "value": {
+          "prefix": "DD",
+          "max": 204
+        },
+        "source": "koine@c0ffee00:文档/台账.md:7"
+      },
+      "sig": "SnXbx+adVKuhH6Az0O5x1XC/3teXR071USVkcCRBZOuQSLNtcSK0iO+5ux9s6LAVxalbujKqIvr+ZX+3ftnlpg=="
+    },
+    "status": 0
+  },
+  {
+    "name": "genesis source path with U+0085",
+    "event": {
+      "id": "fixture-genesis-koine",
+      "type": "genesis",
+      "project": "koine",
+      "subject": "koine",
+      "expect": 0,
+      "mode": "derived",
+      "source": "importer",
+      "actor": {
+        "session": "project",
+        "label": "calculator-12"
+      },
+      "at": "2026-12-05T04:00:00Z",
+      "payload": {
+        "fact": "id.floor",
+        "value": {
+          "prefix": "DD",
+          "max": 204
+        },
+        "source": "koine@c0ffee00:ab.md:1"
+      },
+      "sig": "SnXbx+adVKuhH6Az0O5x1XC/3teXR071USVkcCRBZOuQSLNtcSK0iO+5ux9s6LAVxalbujKqIvr+ZX+3ftnlpg=="
+    },
+    "status": 400
+  },
+  {
+    "name": "genesis source path with U+001C",
+    "event": {
+      "id": "fixture-genesis-koine",
+      "type": "genesis",
+      "project": "koine",
+      "subject": "koine",
+      "expect": 0,
+      "mode": "derived",
+      "source": "importer",
+      "actor": {
+        "session": "project",
+        "label": "calculator-12"
+      },
+      "at": "2026-12-05T04:00:00Z",
+      "payload": {
+        "fact": "id.floor",
+        "value": {
+          "prefix": "DD",
+          "max": 204
+        },
+        "source": "koine@c0ffee00:a\u001cb.md:1"
+      },
+      "sig": "SnXbx+adVKuhH6Az0O5x1XC/3teXR071USVkcCRBZOuQSLNtcSK0iO+5ux9s6LAVxalbujKqIvr+ZX+3ftnlpg=="
+    },
+    "status": 400
+  },
+  {
+    "name": "genesis source path with U+001F",
+    "event": {
+      "id": "fixture-genesis-koine",
+      "type": "genesis",
+      "project": "koine",
+      "subject": "koine",
+      "expect": 0,
+      "mode": "derived",
+      "source": "importer",
+      "actor": {
+        "session": "project",
+        "label": "calculator-12"
+      },
+      "at": "2026-12-05T04:00:00Z",
+      "payload": {
+        "fact": "id.floor",
+        "value": {
+          "prefix": "DD",
+          "max": 204
+        },
+        "source": "koine@c0ffee00:a\u001fb.md:1"
+      },
+      "sig": "SnXbx+adVKuhH6Az0O5x1XC/3teXR071USVkcCRBZOuQSLNtcSK0iO+5ux9s6LAVxalbujKqIvr+ZX+3ftnlpg=="
+    },
+    "status": 400
+  },
+  {
+    "name": "genesis source path with U+FEFF",
+    "event": {
+      "id": "fixture-genesis-koine",
+      "type": "genesis",
+      "project": "koine",
+      "subject": "koine",
+      "expect": 0,
+      "mode": "derived",
+      "source": "importer",
+      "actor": {
+        "session": "project",
+        "label": "calculator-12"
+      },
+      "at": "2026-12-05T04:00:00Z",
+      "payload": {
+        "fact": "id.floor",
+        "value": {
+          "prefix": "DD",
+          "max": 204
+        },
+        "source": "koine@c0ffee00:a﻿b.md:1"
+      },
+      "sig": "SnXbx+adVKuhH6Az0O5x1XC/3teXR071USVkcCRBZOuQSLNtcSK0iO+5ux9s6LAVxalbujKqIvr+ZX+3ftnlpg=="
+    },
+    "status": 400
+  },
+  {
+    "name": "genesis source path with a space",
+    "event": {
+      "id": "fixture-genesis-koine",
+      "type": "genesis",
+      "project": "koine",
+      "subject": "koine",
+      "expect": 0,
+      "mode": "derived",
+      "source": "importer",
+      "actor": {
+        "session": "project",
+        "label": "calculator-12"
+      },
+      "at": "2026-12-05T04:00:00Z",
+      "payload": {
+        "fact": "id.floor",
+        "value": {
+          "prefix": "DD",
+          "max": 204
+        },
+        "source": "koine@c0ffee00:a b.md:1"
+      },
+      "sig": "SnXbx+adVKuhH6Az0O5x1XC/3teXR071USVkcCRBZOuQSLNtcSK0iO+5ux9s6LAVxalbujKqIvr+ZX+3ftnlpg=="
+    },
+    "status": 400
+  },
+  {
+    "name": "claim values with other keys of the record",
+    "event": {
+      "id": "fixture-claim.propose-koine_0.3_A05_T00",
+      "type": "claim.propose",
+      "project": "koine",
+      "subject": "koine/0.3/A05/T00",
+      "expect": 0,
+      "mode": "ledger",
+      "source": "session",
+      "actor": {
+        "session": "project",
+        "label": "calculator-12"
+      },
+      "at": "2026-12-05T04:00:00Z",
+      "payload": {
+        "claim": "start",
+        "record": "progress/history/koine/2026-12-04-a05-t00-start.md",
+        "values": {
+          "closes": true,
+          "batch": 1
+        }
+      },
+      "sig": "VTY4Qa/RhA5WJ8s3/ielcNnWshhiT7CyWQpPVjpogxXCn9zGB3i78KfYHG3OkAgGPebrhcdl+jb0YlPtwYADOA=="
+    },
+    "status": 0
+  },
+  {
+    "name": "claim criteria_checked above the BMP",
+    "event": {
+      "id": "fixture-claim.propose-koine_0.3_A05_T00",
+      "type": "claim.propose",
+      "project": "koine",
+      "subject": "koine/0.3/A05/T00",
+      "expect": 0,
+      "mode": "ledger",
+      "source": "session",
+      "actor": {
+        "session": "project",
+        "label": "calculator-12"
+      },
+      "at": "2026-12-05T04:00:00Z",
+      "payload": {
+        "claim": "start",
+        "record": "progress/history/koine/2026-12-04-a05-t00-start.md",
+        "values": {
+          "criteria_checked": [
+            "𝄞"
+          ]
+        }
+      },
+      "sig": "VTY4Qa/RhA5WJ8s3/ielcNnWshhiT7CyWQpPVjpogxXCn9zGB3i78KfYHG3OkAgGPebrhcdl+jb0YlPtwYADOA=="
+    },
+    "status": 400
+  },
+  {
+    "name": "claim criteria_checked in U+E000–U+FFFF",
+    "event": {
+      "id": "fixture-claim.propose-koine_0.3_A05_T00",
+      "type": "claim.propose",
+      "project": "koine",
+      "subject": "koine/0.3/A05/T00",
+      "expect": 0,
+      "mode": "ledger",
+      "source": "session",
+      "actor": {
+        "session": "project",
+        "label": "calculator-12"
+      },
+      "at": "2026-12-05T04:00:00Z",
+      "payload": {
+        "claim": "start",
+        "record": "progress/history/koine/2026-12-04-a05-t00-start.md",
+        "values": {
+          "criteria_checked": [
+            ""
+          ]
+        }
+      },
+      "sig": "VTY4Qa/RhA5WJ8s3/ielcNnWshhiT7CyWQpPVjpogxXCn9zGB3i78KfYHG3OkAgGPebrhcdl+jb0YlPtwYADOA=="
+    },
+    "status": 400
+  },
+  {
+    "name": "claim criteria_progress keyed __proto__",
+    "event": {
+      "id": "fixture-claim.confirm-koine_0.3_A05_T00",
+      "type": "claim.confirm",
+      "project": "koine",
+      "subject": "koine/0.3/A05/T00",
+      "expect": 0,
+      "mode": "ledger",
+      "source": "reconciler",
+      "actor": {
+        "session": "project",
+        "label": "calculator-12"
+      },
+      "at": "2026-12-05T04:00:00Z",
+      "payload": {
+        "claim": "start",
+        "record": "progress/history/koine/2026-12-04-a05-t00-start.md",
+        "values": {
+          "criteria_progress": {
+            "__proto__": "x",
+            "D1": "1/2"
+          }
+        },
+        "commit": "c0ffee0000000000000000000000000000000000"
+      },
+      "sig": "DPuZpbMYGO4N+uXItxewqMdZMX/TyfIKTq91BQeshFJ0Yr23wVEcvx+wZYwfx2zpe90SBRJuorC81bocKyPNUg=="
+    },
+    "status": 400
+  },
+  {
+    "name": "claim criteria_progress with a number",
+    "event": {
+      "id": "fixture-claim.confirm-koine_0.3_A05_T00",
+      "type": "claim.confirm",
+      "project": "koine",
+      "subject": "koine/0.3/A05/T00",
+      "expect": 0,
+      "mode": "ledger",
+      "source": "reconciler",
+      "actor": {
+        "session": "project",
+        "label": "calculator-12"
+      },
+      "at": "2026-12-05T04:00:00Z",
+      "payload": {
+        "claim": "start",
+        "record": "progress/history/koine/2026-12-04-a05-t00-start.md",
+        "values": {
+          "criteria_progress": {
+            "D1": 1
+          }
+        },
+        "commit": "c0ffee0000000000000000000000000000000000"
+      },
+      "sig": "DPuZpbMYGO4N+uXItxewqMdZMX/TyfIKTq91BQeshFJ0Yr23wVEcvx+wZYwfx2zpe90SBRJuorC81bocKyPNUg=="
+    },
+    "status": 400
+  },
+  {
+    "name": "lease prefix __proto__",
+    "event": {
+      "id": "fixture-id.lease-DD",
+      "type": "id.lease",
+      "project": "koine",
+      "subject": "__proto__",
+      "expect": 0,
+      "mode": "ledger",
+      "source": "session",
+      "actor": {
+        "session": "project",
+        "label": "calculator-12"
+      },
+      "at": "2026-12-05T04:00:00Z",
+      "payload": {
+        "from": 205,
+        "to": 214
+      },
+      "sig": "PP5GNDufhagtIS6JJckeSuzdGRYIUivTX1snhDQ0Hj9sxLRj23CcYPONrFLl3AR4ewl2b8C4UaYYXaSBlWgGgg=="
+    },
+    "status": 400
+  },
+  {
+    "name": "batch.phase round 0",
+    "event": {
+      "id": "fixture-batch.phase-koine_0.3_A05_T00",
+      "type": "batch.phase",
+      "project": "koine",
+      "subject": "koine/0.3/A05/T00",
+      "expect": 0,
+      "mode": "ledger",
+      "source": "session",
+      "actor": {
+        "session": "project",
+        "label": "calculator-12"
+      },
+      "at": "2026-12-05T04:00:00Z",
+      "payload": {
+        "batch": 1,
+        "phase": "review",
+        "round": 0,
+        "edge": "out"
+      },
+      "sig": "tKu69LBkyey/oX0d4ieccjWRvjKUaNgPWczAtcCNd8k92cYt4uTtZDB3y8cCFTWEys2GaSBl9Ad56UEX6vB8rw=="
+    },
+    "status": 400
+  },
+  {
+    "name": "batch.phase edge outside out and back",
+    "event": {
+      "id": "fixture-batch.phase-koine_0.3_A05_T00",
+      "type": "batch.phase",
+      "project": "koine",
+      "subject": "koine/0.3/A05/T00",
+      "expect": 0,
+      "mode": "ledger",
+      "source": "session",
+      "actor": {
+        "session": "project",
+        "label": "calculator-12"
+      },
+      "at": "2026-12-05T04:00:00Z",
+      "payload": {
+        "batch": 1,
+        "phase": "review",
+        "round": 1,
+        "edge": "in"
+      },
+      "sig": "tKu69LBkyey/oX0d4ieccjWRvjKUaNgPWczAtcCNd8k92cYt4uTtZDB3y8cCFTWEys2GaSBl9Ad56UEX6vB8rw=="
+    },
+    "status": 400
+  },
+  {
+    "name": "task.stop rule 0",
+    "event": {
+      "id": "fixture-task.stop-koine_0.3_A05_T00",
+      "type": "task.stop",
+      "project": "koine",
+      "subject": "koine/0.3/A05/T00",
+      "expect": 0,
+      "mode": "ledger",
+      "source": "session",
+      "actor": {
+        "session": "project",
+        "label": "calculator-12"
+      },
+      "at": "2026-12-05T04:00:00Z",
+      "payload": {
+        "rule": 0,
+        "record": "progress/history/koine/2026-12-05-a05-t00-stop.md",
+        "until": "负责人决定"
+      },
+      "sig": "6olJ/utEHaKFZf5ivVPYeVnh+XFCaKCQ8NyNJExV8AZb1q2NX2X/ZVqJMsy7CxKIGjBDdRUHcWlJBtQTCTnSGQ=="
+    },
+    "status": 400
+  },
+  {
+    "name": "task.resume without basis",
+    "event": {
+      "id": "fixture-task.resume-koine_0.3_A05_T00",
+      "type": "task.resume",
+      "project": "koine",
+      "subject": "koine/0.3/A05/T00",
+      "expect": 0,
+      "mode": "ledger",
+      "source": "session",
+      "actor": {
+        "session": "project",
+        "label": "calculator-12"
+      },
+      "at": "2026-12-05T04:00:00Z",
+      "payload": {},
+      "sig": "hQU9Dice3hjSnCxk2UWc9m2emAvwiv9vVGeFMEwB6sL/cgirBVRfTFunrDUtT6azl//yPhTo8kPW8Jw3sMWvTw=="
+    },
+    "status": 400
+  },
+  {
+    "name": "task.pause with both a decision and a file",
+    "event": {
+      "id": "fixture-task.pause-koine_0.3_A05_T00",
+      "type": "task.pause",
+      "project": "koine",
+      "subject": "koine/0.3/A05/T00",
+      "expect": 0,
+      "mode": "ledger",
+      "source": "session",
+      "actor": {
+        "session": "project",
+        "label": "calculator-12"
+      },
+      "at": "2026-12-05T04:00:00Z",
+      "payload": {
+        "decision": "OD-D236",
+        "record": "progress/history/koine/2026-12-05-pause.md",
+        "file": "x.json"
+      },
+      "sig": "VIxcU1CXCkDKWnwjzeINTT8y7mSztsZuAeZNITCAqrccBPyfc8FiOLCrw3Vrt5IfWXNJUzjdek7isIATuijWLA=="
+    },
+    "status": 400
+  },
+  {
+    "name": "task.unpause sha256 not hex",
+    "event": {
+      "id": "fixture-task.unpause-koine_0.3_A05_T00",
+      "type": "task.unpause",
+      "project": "koine",
+      "subject": "koine/0.3/A05/T00",
+      "expect": 0,
+      "mode": "ledger",
+      "source": "session",
+      "actor": {
+        "session": "project",
+        "label": "calculator-12"
+      },
+      "at": "2026-12-05T04:00:00Z",
+      "payload": {
+        "file": "koine-03/owner-answers-od-d237.json",
+        "sha256": "XYXYXYXYXYXYXYXYXYXYXYXYXYXYXYXYXYXYXYXYXYXYXYXYXYXYXYXYXYXYXYXY",
+        "record": "progress/history/koine/2026-12-05-pause.md"
+      },
+      "sig": "fXzHktYGaN3sGJmvcGblamrBZYAPw3s0eJoS5UDO0SPpkwpbN3JkEQM5StBANwBU0nnOMeNyyZqFYboRhA4Dlw=="
+    },
+    "status": 400
+  },
+  {
+    "name": "wait.clear with an unknown key",
+    "event": {
+      "id": "fixture-wait.clear-koine_0.3_A05_T00",
+      "type": "wait.clear",
+      "project": "koine",
+      "subject": "koine/0.3/A05/T00",
+      "expect": 0,
+      "mode": "ledger",
+      "source": "session",
+      "actor": {
+        "session": "project",
+        "label": "calculator-12"
+      },
+      "at": "2026-12-05T04:00:00Z",
+      "payload": {
+        "reason": "owner-decision",
+        "since": "x"
+      },
+      "sig": "kJWsbIPyvRtausHvU9huLmY8hKPj1zHp7+81AvDTeajWTrxHliOYJP/oVPLqVnIFMX7gM75MWBEVvkyxZyfA1g=="
+    },
+    "status": 400
+  },
+  {
+    "name": "slot.assign decision not a decision",
+    "event": {
+      "id": "fixture-slot.assign-koine_0.3_A05_T00",
+      "type": "slot.assign",
+      "project": "koine",
+      "subject": "koine/0.3/A05/T00",
+      "expect": 0,
+      "mode": "ledger",
+      "source": "session",
+      "actor": {
+        "session": "project",
+        "label": "calculator-12"
+      },
+      "at": "2026-12-05T04:00:00Z",
+      "payload": {
+        "decision": "DD-1"
+      },
+      "sig": "C+7QULhLR1MybPkOP70GEgV+i9gyaW54cZbO3f8mwgETUmGrLCKqKfYHvSzVCAxXuzRmC3kNxrAHF14w2bkTKA=="
+    },
+    "status": 400
+  },
+  {
+    "name": "slot.release without decision",
+    "event": {
+      "id": "fixture-slot.release-koine_0.3_A05_T00",
+      "type": "slot.release",
+      "project": "koine",
+      "subject": "koine/0.3/A05/T00",
+      "expect": 0,
+      "mode": "ledger",
+      "source": "session",
+      "actor": {
+        "session": "project",
+        "label": "calculator-12"
+      },
+      "at": "2026-12-05T04:00:00Z",
+      "payload": {},
+      "sig": "isrR+KPIE94BJTO8in0z1j9pXQNUpyUUfteCK064y/b6pozE6xozXXnWtCnLU7GHppT0ed2EfA9+y4BPTN82uQ=="
+    },
+    "status": 400
+  },
+  {
+    "name": "decision.open without options",
+    "event": {
+      "id": "fixture-decision.open-OD-D236",
+      "type": "decision.open",
+      "project": "koine",
+      "subject": "OD-D236",
+      "expect": 0,
+      "mode": "ledger",
+      "source": "session",
+      "actor": {
+        "session": "project",
+        "label": "calculator-12"
+      },
+      "at": "2026-12-05T04:00:00Z",
+      "payload": {
+        "question": "批 1 用几名代理？",
+        "options": [],
+        "tasks": [
+          "koine/0.3/A05/T00"
+        ],
+        "criteria": [
+          "koine/0.3/A05/T00#D3"
+        ],
+        "asked_by": "calculator-12"
+      },
+      "sig": "jGePDYzXsxNKlq/5QeNXhDMdbBOU1X6GzP7EP9gKFbwnOJg0NsIfUdNocQdn5vqmFr7kiJWaZZY25kF06fPALg=="
+    },
+    "status": 400
+  },
+  {
+    "name": "decision.answer sha256 too short",
+    "event": {
+      "id": "fixture-decision.answer-OD-D236",
+      "type": "decision.answer",
+      "project": "koine",
+      "subject": "OD-D236",
+      "expect": 0,
+      "mode": "ledger",
+      "source": "transcribed",
+      "actor": {
+        "session": "project",
+        "label": "calculator-12"
+      },
+      "at": "2026-12-05T04:00:00Z",
+      "payload": {
+        "answer": "写作 1 + 复核 1",
+        "answered_by": "owner",
+        "file": "koine-03/owner-answers-od-d236.json",
+        "sha256": "ab"
+      },
+      "sig": "xmtPQNDoMuRqTECSFmkbQVnbuozDDZlhv2HRD362EC2HPEmh4pii/Wyvg2Yvo4WdAbtN36RniqKTbGD1peX6xw=="
+    },
+    "status": 400
+  },
+  {
+    "name": "id.return from 0",
+    "event": {
+      "id": "fixture-id.return-DD",
+      "type": "id.return",
+      "project": "koine",
+      "subject": "DD",
+      "expect": 0,
+      "mode": "ledger",
+      "source": "session",
+      "actor": {
+        "session": "project",
+        "label": "calculator-12"
+      },
+      "at": "2026-12-05T04:00:00Z",
+      "payload": {
+        "from": 0,
+        "to": 214
+      },
+      "sig": "ls/tZs6m0du4Jv9pfdpfzF8yuK9Fkj4Yh+qyY4n9gpx4BF/FSGia6/gSoS3hMY97wdo6li70xWXIGUcWjg8Nww=="
+    },
+    "status": 400
+  },
+  {
+    "name": "id.void without to",
+    "event": {
+      "id": "fixture-id.void-OD-D",
+      "type": "id.void",
+      "project": "koine",
+      "subject": "OD-D",
+      "expect": 0,
+      "mode": "ledger",
+      "source": "session",
+      "actor": {
+        "session": "project",
+        "label": "calculator-12"
+      },
+      "at": "2026-12-05T04:00:00Z",
+      "payload": {
+        "from": 240
+      },
+      "sig": "xASmJBpDsaQYvTg7wtc4TKnAcJL+QerKj9mqcT6TIvqJuEKUBZW8QQLVt0T2HiOcTvxgB1yWs8bIw9/iHBU4cw=="
+    },
+    "status": 400
+  },
+  {
+    "name": "finding payload not an object",
+    "event": {
+      "id": "fixture-finding.register-DD-205",
+      "type": "finding.register",
+      "project": "koine",
+      "subject": "DD-205",
+      "expect": 0,
+      "mode": "ledger",
+      "source": "session",
+      "actor": {
+        "session": "project",
+        "label": "calculator-12"
+      },
+      "at": "2026-12-05T04:00:00Z",
+      "payload": "x",
+      "sig": "UHUj6id1wabsMzAeEC3n8Ayi5OTlLUzDxnYxNKuZI9iK9SkC8ILMTXrwZxon/OJ1zbSlx+fUQ7lnQLH9fdTf0A=="
+    },
+    "status": 400
+  },
+  {
+    "name": "notice.ack notice 0",
+    "event": {
+      "id": "fixture-notice.ack-krepi",
+      "type": "notice.ack",
+      "project": "koine",
+      "subject": "krepi",
+      "expect": 0,
+      "mode": "ledger",
+      "source": "session",
+      "actor": {
+        "session": "project",
+        "label": "calculator-12"
+      },
+      "at": "2026-12-05T04:00:00Z",
+      "payload": {
+        "notice": 0,
+        "from": "krepi",
+        "summary": "已读"
+      },
+      "sig": "hAUqwSwOfaxivuawmqhldoK01Kj8i4oGNxjrZOQ8DRXRzfEIKeG6083SzdLVlhaVKlLw3jwv752z9XwIsQssMQ=="
+    },
+    "status": 400
+  },
+  {
+    "name": "notice.ack subject not a project",
+    "event": {
+      "id": "fixture-notice.ack-krepi",
+      "type": "notice.ack",
+      "project": "koine",
+      "subject": "koine/0.3/A05/T00",
+      "expect": 0,
+      "mode": "ledger",
+      "source": "session",
+      "actor": {
+        "session": "project",
+        "label": "calculator-12"
+      },
+      "at": "2026-12-05T04:00:00Z",
+      "payload": {
+        "notice": 18,
+        "from": "krepi",
+        "summary": "已读"
+      },
+      "sig": "hAUqwSwOfaxivuawmqhldoK01Kj8i4oGNxjrZOQ8DRXRzfEIKeG6083SzdLVlhaVKlLw3jwv752z9XwIsQssMQ=="
+    },
+    "status": 400
+  },
+  {
+    "name": "rollback with a deadline",
+    "event": {
+      "id": "fixture-rollback-koine",
+      "type": "rollback",
+      "project": "koine",
+      "subject": "koine",
+      "expect": 0,
+      "mode": "ledger",
+      "source": "session",
+      "actor": {
+        "session": "project",
+        "label": "calculator-12"
+      },
+      "at": "2026-12-05T04:00:00Z",
+      "payload": {
+        "stage": "0.3",
+        "commit": "c0ffee0000000000000000000000000000000000",
+        "deadline": "2027-01-04"
+      },
+      "sig": "ad29RuEiDYaWqHYLwtOY5yCbBkQtpIE1UcGqEpWcB8JoHqbRrJfuWZcaVzaMjRwrLTbZ3Jf7OuaP3xO/G6HEhg=="
+    },
+    "status": 400
+  },
+  {
+    "name": "genesis value not an object",
+    "event": {
+      "id": "fixture-genesis-koine",
+      "type": "genesis",
+      "project": "koine",
+      "subject": "koine",
+      "expect": 0,
+      "mode": "derived",
+      "source": "importer",
+      "actor": {
+        "session": "project",
+        "label": "calculator-12"
+      },
+      "at": "2026-12-05T04:00:00Z",
+      "payload": {
+        "fact": "id.floor",
+        "value": 204,
+        "source": "koine@c0ffee00:progress/projects/koine-0.3.md:160"
+      },
+      "sig": "SnXbx+adVKuhH6Az0O5x1XC/3teXR071USVkcCRBZOuQSLNtcSK0iO+5ux9s6LAVxalbujKqIvr+ZX+3ftnlpg=="
+    },
+    "status": 400
+  },
+  {
+    "name": "claim.confirm without commit",
+    "event": {
+      "id": "fixture-claim.confirm-koine_0.3_A05_T00",
+      "type": "claim.confirm",
+      "project": "koine",
+      "subject": "koine/0.3/A05/T00",
+      "expect": 0,
+      "mode": "ledger",
+      "source": "reconciler",
+      "actor": {
+        "session": "project",
+        "label": "calculator-12"
+      },
+      "at": "2026-12-05T04:00:00Z",
+      "payload": {
+        "claim": "start",
+        "record": "progress/history/koine/2026-12-04-a05-t00-start.md",
+        "values": {}
+      },
+      "sig": "DPuZpbMYGO4N+uXItxewqMdZMX/TyfIKTq91BQeshFJ0Yr23wVEcvx+wZYwfx2zpe90SBRJuorC81bocKyPNUg=="
+    },
+    "status": 400
+  },
+  {
+    "name": "claim.reject without reason",
+    "event": {
+      "id": "fixture-claim.reject-koine_0.3_A05_T00",
+      "type": "claim.reject",
+      "project": "koine",
+      "subject": "koine/0.3/A05/T00",
+      "expect": 0,
+      "mode": "ledger",
+      "source": "reconciler",
+      "actor": {
+        "session": "project",
+        "label": "calculator-12"
+      },
+      "at": "2026-12-05T04:00:00Z",
+      "payload": {
+        "claim": "checked",
+        "record": "progress/history/koine/2026-12-06-a05-t00-batch1.md",
+        "values": {
+          "criteria_checked": [
+            "D1"
+          ]
+        }
+      },
+      "sig": "I2QLsp95iLhs7QP+HS6dKw4Mi/t/gEzeT8n9NFSlTpbWrU4wQBmJonvBSAHOgYgu1qwRg9ATKTZTY27K6QoNig=="
+    },
+    "status": 400
+  },
+  {
+    "name": "record.merged subject not a record path",
+    "event": {
+      "id": "fixture-record.merged-progress_history_koine_2026-12-04-a05-t00-start.md",
+      "type": "record.merged",
+      "project": "koine",
+      "subject": "docs/a.md",
+      "expect": 0,
+      "mode": "ledger",
+      "source": "reconciler",
+      "actor": {
+        "session": "project",
+        "label": "calculator-12"
+      },
+      "at": "2026-12-05T04:00:00Z",
+      "payload": {
+        "commit": "c0ffee0000000000000000000000000000000000"
+      },
+      "sig": "J/QoSOJNACsRW9/tyDhq0zkAh1EKs9Ny4iYxaj4sn9N3S15Dpojy0xr0ZOcZF5mdMLz6txQfISzLnSm5LfE7/g=="
+    },
+    "status": 400
+  },
+  {
+    "name": "chain keys in a rebuild",
+    "event": {
+      "id": "fixture-batch.open-koine_0.3_A05_T00",
+      "type": "batch.open",
+      "project": "koine",
+      "subject": "koine/0.3/A05/T00",
+      "expect": 0,
+      "mode": "ledger",
+      "source": "session",
+      "actor": {
+        "session": "project",
+        "label": "calculator-12"
+      },
+      "at": "2026-12-05T04:00:00Z",
+      "payload": {
+        "batch": 1,
+        "criteria": [
+          "D1",
+          "D2"
+        ],
+        "agents": {
+          "writers": 1,
+          "reviewers": 1,
+          "verifiers": 0
+        }
+      },
+      "sig": "hERP+hZa9kW5OSyXwEhTbNr8X1iy41102U/jrCk6/O4hpZgJU9tIJtjaD7SH+HPBqs9WZNXWBzI5zEWgQeZqgQ==",
+      "seq": 1,
+      "prev": "0000000000000000000000000000000000000000000000000000000000000000",
+      "hash": "0000000000000000000000000000000000000000000000000000000000000000"
+    },
+    "status": 0,
+    "chain": true
+  },
+  {
+    "name": "rebuild without hash",
+    "event": {
+      "id": "fixture-batch.open-koine_0.3_A05_T00",
+      "type": "batch.open",
+      "project": "koine",
+      "subject": "koine/0.3/A05/T00",
+      "expect": 0,
+      "mode": "ledger",
+      "source": "session",
+      "actor": {
+        "session": "project",
+        "label": "calculator-12"
+      },
+      "at": "2026-12-05T04:00:00Z",
+      "payload": {
+        "batch": 1,
+        "criteria": [
+          "D1",
+          "D2"
+        ],
+        "agents": {
+          "writers": 1,
+          "reviewers": 1,
+          "verifiers": 0
+        }
+      },
+      "sig": "hERP+hZa9kW5OSyXwEhTbNr8X1iy41102U/jrCk6/O4hpZgJU9tIJtjaD7SH+HPBqs9WZNXWBzI5zEWgQeZqgQ==",
+      "seq": 1,
+      "prev": "0000000000000000000000000000000000000000000000000000000000000000"
+    },
+    "status": 400,
+    "chain": true
+  },
+  {
+    "name": "not an object",
+    "event": [
+      1
+    ],
+    "status": 400
+  }
+]

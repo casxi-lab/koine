@@ -1,0 +1,138 @@
+{
+  "events": [
+    {
+      "project": "koine",
+      "expect": 0,
+      "source": "importer",
+      "actor": {
+        "session": "project",
+        "label": "x"
+      },
+      "at": "2026-12-05T00:00:00Z",
+      "sig": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA==",
+      "type": "genesis",
+      "subject": "koine",
+      "mode": "derived",
+      "payload": {
+        "fact": "id.floor",
+        "value": {
+          "prefix": "__proto__",
+          "max": 5
+        },
+        "source": "s"
+      },
+      "id": "edge-1",
+      "seq": 1
+    },
+    {
+      "project": "koine",
+      "expect": 0,
+      "source": "reconciler",
+      "actor": {
+        "session": "project",
+        "label": "x"
+      },
+      "at": "2026-12-05T00:00:00Z",
+      "sig": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA==",
+      "type": "claim.propose",
+      "subject": "koine/0.3/A05/T00",
+      "mode": "ledger",
+      "payload": {
+        "claim": "checked",
+        "record": "progress/history/koine/x.md",
+        "values": {
+          "criteria_checked": [
+            "",
+            "𝄞",
+            "D1",
+            "",
+            "￿",
+            "D10",
+            "D2"
+          ]
+        }
+      },
+      "id": "edge-2",
+      "seq": 2
+    },
+    {
+      "project": "koine",
+      "expect": 0,
+      "source": "reconciler",
+      "actor": {
+        "session": "project",
+        "label": "x"
+      },
+      "at": "2026-12-05T00:00:00Z",
+      "sig": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA==",
+      "type": "claim.reject",
+      "subject": "koine/0.3/A05/T00",
+      "mode": "ledger",
+      "payload": {
+        "claim": "checked",
+        "record": "progress/history/koine/x.md",
+        "values": {
+          "criteria_checked": [
+            ""
+          ]
+        },
+        "reason": "r"
+      },
+      "id": "edge-3",
+      "seq": 3
+    },
+    {
+      "project": "koine",
+      "expect": 0,
+      "source": "reconciler",
+      "actor": {
+        "session": "project",
+        "label": "x"
+      },
+      "at": "2026-12-05T00:00:00Z",
+      "sig": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA==",
+      "type": "claim.confirm",
+      "subject": "koine/0.3/A05/T00",
+      "mode": "ledger",
+      "payload": {
+        "claim": "progress",
+        "record": "progress/history/koine/x.md",
+        "values": {
+          "criteria_progress": {
+            "__proto__": "x",
+            "D1": "1/2"
+          }
+        },
+        "commit": "cccccccccccccccccccccccccccccccccccccccc"
+      },
+      "id": "edge-4",
+      "seq": 4
+    },
+    {
+      "project": "koine",
+      "expect": 0,
+      "source": "reconciler",
+      "actor": {
+        "session": "project",
+        "label": "x"
+      },
+      "at": "2026-12-05T00:00:00Z",
+      "sig": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA==",
+      "type": "notice.send",
+      "subject": "koine",
+      "mode": "ledger",
+      "payload": {
+        "to": [
+          "𝄞",
+          "",
+          "krepi"
+        ],
+        "about": "a",
+        "kind": "consult"
+      },
+      "id": "edge-5",
+      "seq": 5
+    }
+  ],
+  "final": "{\"groups\":{\"main\":{\"cutovers\":{},\"decisions\":{},\"leases\":{\"__proto__\":{\"floor\":5,\"segments\":[]}},\"notices\":{\"5\":{\"about\":\"a\",\"acked\":[],\"kind\":\"consult\",\"project\":\"koine\",\"seq\":5,\"to\":[\"krepi\",\"\",\"𝄞\"]}},\"slots\":{},\"subjects\":{\"koine\":5,\"koine/0.3/A05/T00\":4},\"tasks\":{\"koine/0.3/A05/T00\":{\"batch\":null,\"checked\":[],\"closed\":false,\"paused\":false,\"pending\":[\"\",\"D1\",\"D10\",\"D2\",\"￿\",\"𝄞\"],\"phase\":null,\"progress\":{\"D1\":\"1/2\",\"__proto__\":\"x\"},\"rejected\":[\"\"],\"round\":null,\"seq\":4,\"slot\":null,\"start\":\"none\",\"stopped\":false,\"verdict\":\"NOT RUN\",\"wait\":null,\"work\":\"PLANNED\"}}},\"shadow\":{\"cutovers\":{},\"decisions\":{},\"leases\":{},\"notices\":{},\"slots\":{},\"subjects\":{},\"tasks\":{}}},\"seq\":5}"
+}

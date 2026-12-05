@@ -6,10 +6,15 @@ Pages: the built site with history-routing fallback to index.html, and the curre
 the header is what the outpost adds after a login. Data files are served gzip-compressed when
 the client accepts it and revalidated by ETag; hashed assets are cached as immutable.
 
-Upload: only PUT /api/bundle, with a bearer token compared in constant time. The body is a gzip
+Upload: PUT /api/bundle, with a bearer token compared in constant time. The body is a gzip
 tar of the bundle (bundle.py); an empty body only asks for the server's state, and an empty body
 with X-Atlas-Activate: <id> makes a kept bundle current again. Every answer to a valid token
 names the server's build commit and schema, the current bundle and the kept ones.
+
+Ledger (ledger.py, when the server runs with one): on the upload port POST /api/ledger/events,
+POST /api/ledger/lease and GET /api/ledger/wait with the ledger token, which must differ from the
+upload token; neither token opens the other's paths. On the pages port GET /api/ledger/state, the
+read-only projection, behind the same login as every page.
 """
 
 import base64
@@ -21,13 +26,15 @@ import os
 import re
 import shutil
 import signal
+import sqlite3
 import sys
 import threading
 import time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
-from urllib.parse import unquote, urlsplit
+from urllib.parse import parse_qs, unquote, urlsplit
 
+from . import ledger as ledger_mod
 from .bundle import CHUNK, MANIFEST, Refused, is_data_path
 from .store import Store
 
@@ -47,6 +54,11 @@ INLINE_SCRIPT = re.compile(r"<script\b(?![^>]*\bsrc\s*=)[^>]*>(.*?)</script\s*>"
 DATA_PREFIX = "/data/"
 MAX_REPORT = 4096
 ASSETS_PREFIX = "/assets/"
+LEDGER_POST = ("/api/ledger/events", "/api/ledger/lease")
+LEDGER_WAIT = "/api/ledger/wait"
+LEDGER_STATE = "/api/ledger/state"
+WAIT_DEFAULT, WAIT_MAX = 25, 60
+LEASE_BODY = 1024
 
 
 def log_line(message):
@@ -183,7 +195,21 @@ TOUCH_ICONS = ("/apple-touch-icon.png", "/apple-touch-icon-precomposed.png")
 OPEN_FILES = {"/login": "/login.html", "/manifest.webmanifest": "/manifest.webmanifest"}
 
 
-def make_pages_handler(site, store, auth_header=AUTH_HEADER):
+def ledger_failure(e, log):
+    """The status and answer of a ledger call that raised: a refusal keeps its status; a store error is
+    503 (507 when the disk is full); anything else is a bug, 500. The log names the class only."""
+    if isinstance(e, (Refused, ledger_mod.Refused)):
+        log(f"ledger refused {e.status} {e}")
+        return e.status, {"error": str(e)}
+    if isinstance(e, sqlite3.Error):
+        full = getattr(e, "sqlite_errorname", "") == "SQLITE_FULL" or "full" in str(e).lower()
+        log(f"ledger store error {type(e).__name__}")
+        return (507, {"error": "the ledger store failed: the disk is full"}) if full else (503, {"error": "the ledger store failed"})
+    log(f"ledger error {type(e).__name__}")
+    return 500, {"error": "internal error"}
+
+
+def make_pages_handler(site, store, auth_header=AUTH_HEADER, ledger=None, log=log_line):
     common = {"Content-Security-Policy": site.csp, "Referrer-Policy": "no-referrer",
               "X-Content-Type-Options": "nosniff"}
 
@@ -221,6 +247,12 @@ def make_pages_handler(site, store, auth_header=AUTH_HEADER):
                 # The pusher's last report and the bundle being served, for the site's banner.
                 cur = store.current()
                 return self.json(200, {"pusher": store.pusher_status(), "current": cur.summary() if cur else None})
+            if path == LEDGER_STATE and ledger is not None:
+                try:
+                    return self.json(200, ledger.state())
+                except Exception as e:  # a broken ledger (503) or a bug (500): answer in JSON, never drop
+                    code, value = ledger_failure(e, log)
+                    return self.json(code, value, close=True)
             if path.startswith("/api/"):
                 return self.json(404, {"error": "not found"})
             f = site.files.get(path)
@@ -288,8 +320,10 @@ def make_pages_handler(site, store, auth_header=AUTH_HEADER):
     return Pages
 
 
-def make_upload_handler(store, token, commit, log=log_line):
+def make_upload_handler(store, token, commit, log=log_line, ledger=None, ledger_token=None):
     expected = f"Bearer {token}".encode()
+    ledger_expected = f"Bearer {ledger_token}".encode() if ledger is not None else None
+    ledger_paths = (*LEDGER_POST, LEDGER_WAIT) if ledger is not None else ()
 
     class Upload(_Base):
         timeout = 120
@@ -299,16 +333,91 @@ def make_upload_handler(store, token, commit, log=log_line):
 
         def do_GET(self):
             self.ignore_body()
-            if urlsplit(self.path).path == "/api/health":
+            path = urlsplit(self.path).path
+            if path == "/api/health":
                 return self.json(200, {"ok": True})
+            if path == LEDGER_WAIT and ledger is not None:
+                return self.ledger_call(self.ledger_wait)
+            self.refuse()
+
+        def do_POST(self):
+            path = urlsplit(self.path).path
+            if path in LEDGER_POST and ledger is not None:
+                return self.ledger_call(self.ledger_events if path == LEDGER_POST[0] else self.ledger_lease)
             self.refuse()
 
         def refuse(self):
-            if urlsplit(self.path).path == "/api/bundle":
+            path = urlsplit(self.path).path
+            if path == "/api/bundle":
                 return self.json(405, {"error": "method not allowed"}, {"Allow": "PUT"}, close=True)
+            if path in ledger_paths:
+                allow = "GET" if path == LEDGER_WAIT else "POST"
+                return self.json(405, {"error": "method not allowed"}, {"Allow": allow}, close=True)
             self.json(404, {"error": "not found"}, close=True)
 
-        do_HEAD = do_POST = do_DELETE = do_PATCH = do_OPTIONS = refuse
+        do_HEAD = do_DELETE = do_PATCH = do_OPTIONS = refuse
+
+        def ledger_call(self, handler):
+            sent = self.headers.get("Authorization", "").encode("utf-8", "surrogateescape")
+            if not hmac.compare_digest(sent, ledger_expected):
+                return self.json(401, {"error": "a valid ledger token is required"}, {"WWW-Authenticate": "Bearer"},
+                                 close=True)
+            try:
+                code, value = handler()
+            except Exception as e:  # every ledger path answers in JSON, never drops the connection
+                code, value = ledger_failure(e, log)
+                return self.json(code, {**value, **ledger.head()}, close=True)
+            self.json(code, value)
+
+        def ledger_body(self, limit):
+            if "chunked" in self.headers.get("Transfer-Encoding", "").lower():
+                raise Refused(411, "Content-Length is required")
+            try:
+                length = int(self.headers.get("Content-Length", ""))
+                if length < 0:
+                    raise ValueError
+            except ValueError:
+                raise Refused(411, "Content-Length is required") from None
+            if length > limit:
+                raise Refused(413, f"the body is larger than {limit} bytes")
+            try:  # strict UTF-8, no BOM, no UTF-16 or UTF-32
+                value = ledger_mod.parse_json(self.rfile.read(length))
+            except (ValueError, UnicodeDecodeError, RecursionError):
+                raise Refused(400, "the body is not UTF-8 JSON with integer numbers") from None
+            if not isinstance(value, dict):
+                raise Refused(400, "the body is a JSON object")
+            return value
+
+        def ledger_events(self):
+            limits = ledger.spec.limits
+            body = self.ledger_body(limits["batchEvents"] * limits["eventBytes"] + 65536)
+            if set(body) - {"events", "rebuild"} or not isinstance(body.get("rebuild", False), bool):
+                raise Refused(400, "the body is {\"events\": [...]} with an optional boolean \"rebuild\"")
+            status, results = ledger.submit(body.get("events"), bool(body.get("rebuild", False)))
+            stored = [r["seq"] for r in results if r.get("status") == 201]
+            refused = [r["status"] for r in results if r.get("status", 0) >= 400]
+            if stored or refused:
+                span = f" seq {stored[0]}–{stored[-1]}" if stored else ""
+                tail = f" refused {refused[0]}" if refused else ""
+                log(f"ledger stored {len(stored)}{span}{tail}")
+            return status, {"results": results, **ledger.head()}
+
+        def ledger_lease(self):
+            body = self.ledger_body(LEASE_BODY)
+            if set(body) != {"prefix", "mode"}:
+                raise Refused(400, "the body is {\"prefix\": ..., \"mode\": ...}")
+            return 200, ledger.quote(body["prefix"], body["mode"])
+
+        def ledger_wait(self):
+            query = parse_qs(urlsplit(self.path).query, keep_blank_values=True)
+            try:
+                after = int(query["after"][0])
+                timeout = int(query.get("timeout", [str(WAIT_DEFAULT)])[0])
+                if after < 0 or not 0 <= timeout <= WAIT_MAX:
+                    raise ValueError
+            except (KeyError, ValueError):
+                raise Refused(400, f"after is a seq ≥ 0 and timeout 0 to {WAIT_MAX} seconds") from None
+            return 200, ledger.wait(after, timeout)
 
         def do_PUT(self):
             if urlsplit(self.path).path != "/api/bundle":
@@ -378,34 +487,63 @@ def read_token(path):
 
 
 def make_servers(site, store, token, commit, bind="127.0.0.1", port=8080, upload_port=8081,
-                 auth_header=AUTH_HEADER, log=log_line):
+                 auth_header=AUTH_HEADER, log=log_line, ledger=None, ledger_token=None):
     """The two bound servers (not yet serving); port 0 picks a free port."""
-    servers = (ThreadingHTTPServer((bind, port), make_pages_handler(site, store, auth_header)),
-               ThreadingHTTPServer((bind, upload_port), make_upload_handler(store, token, commit, log)))
+    if ledger is not None and (not ledger_token or ledger_token == token):
+        raise SystemExit("the ledger needs its own token, different from the upload token")
+    servers = (ThreadingHTTPServer((bind, port), make_pages_handler(site, store, auth_header, ledger, log)),
+               ThreadingHTTPServer((bind, upload_port),
+                                   make_upload_handler(store, token, commit, log, ledger, ledger_token)))
     for s in servers:
         s.daemon_threads = True
     return servers
 
 
+def open_ledger(db, token_file, spec_file, upload_token, init=False):
+    """The ledger of `db` and its token, or (None, None) without one."""
+    if db is None:
+        if token_file is not None or init:
+            raise SystemExit("--ledger-token-file and --ledger-init need --ledger-db")
+        return None, None
+    if token_file is None:
+        raise SystemExit("--ledger-db needs --ledger-token-file")
+    ledger_token = read_token(token_file)
+    if ledger_token == upload_token:
+        raise SystemExit("the ledger token must differ from the upload token")
+    try:
+        return ledger_mod.Ledger(db, ledger_mod.load_spec(spec_file or LEDGER_SPEC), init=init), ledger_token
+    except ledger_mod.LedgerError as e:
+        raise SystemExit(str(e)) from None
+
+
+LEDGER_SPEC = Path(__file__).resolve().parent / "ledger_spec.json"
+
+
 def serve(site_dir, data_dir, bind="127.0.0.1", port=8080, upload_port=8081, token_file=None,
-          commit=None, auth_header=AUTH_HEADER):
+          commit=None, auth_header=AUTH_HEADER, ledger_db=None, ledger_token_file=None, ledger_spec=None,
+          ledger_init=False):
     if not auth_header:
         raise SystemExit("--auth-header must name the login proxy's user header")
     commit = commit or os.environ.get("ATLAS_COMMIT") or "unknown"
     site, store, token = Site(site_dir), Store(data_dir), read_token(token_file)
-    servers = make_servers(site, store, token, commit, bind, port, upload_port, auth_header)
+    ledger, ledger_token = open_ledger(ledger_db, ledger_token_file, ledger_spec, token, ledger_init)
+    servers = make_servers(site, store, token, commit, bind, port, upload_port, auth_header, ledger=ledger,
+                           ledger_token=ledger_token)
     stop = threading.Event()
     for sig in (signal.SIGTERM, signal.SIGINT):
         signal.signal(sig, lambda *_: stop.set())
     for s in servers:
         threading.Thread(target=s.serve_forever, daemon=True).start()
     cur = store.current()
+    ledger_note = f"{ledger_db} seq {ledger.head()['seq']}" if ledger else "off"
     log_line(f"atlas {commit[:12]} schema {store.schema}: pages on {bind}:{servers[0].server_port}, "
              f"upload on {bind}:{servers[1].server_port}, data {data_dir}, site {len(site.files)} files, "
-             f"bundle {cur.id if cur else 'none'}")
+             f"bundle {cur.id if cur else 'none'}, ledger {ledger_note}")
     while not stop.wait(1):
         pass
     for s in servers:
         s.shutdown()
         s.server_close()
+    if ledger is not None:
+        ledger.close()
     log_line("stopped")

@@ -1,0 +1,64 @@
+// The ledger spec (shared/ledger/spec.ts) from the definition in shared/ledger/kinds.ts and the
+// table spec of koine's docs/governance/metadata.md (extractor/lib/spec.ts): the project keys, the
+// finding prefixes, the decision letters, the main lines that make a task number, and the work
+// states and verdict, which atlas does not copy (ADR-0078 decision 23). `npm run ledger:spec`
+// writes it for the server image (scripts/write-ledger-spec.ts).
+
+import { CHAIN_KEYS, ENVELOPE, FINDING_KIND, FIXED_SHAPES, KINDS, LIMITS, MAIN_EVENTS, MODES, PHASES, WAIT_REASONS, ZERO_HASH } from '../shared/ledger/kinds.ts';
+import type { LedgerSpec } from '../shared/ledger/spec.ts';
+import type { TableSpec } from '../extractor/lib/spec.ts';
+
+const esc = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+const alt = (xs: readonly string[]) => `(?:${xs.map(esc).join('|')})`;
+
+/** The enumeration member named `name`, which the spec must give. */
+function member(spec: TableSpec, valueType: string, name: string): string {
+  if (!spec.enumeration(valueType).includes(name)) throw new Error(`the table spec's ${valueType} has no ${name}`);
+  return name;
+}
+
+export function ledgerSpec(spec: TableSpec): LedgerSpec {
+  const keys = spec.projectKeys;
+  if (keys.length === 0) throw new Error('the table spec gives no project keys');
+  const staged = keys.filter(k => k.streams.length > 0);
+  const task = staged.length
+    ? `(?:${staged.map(k => `${esc(k.key)}/[0-9]+\\.[0-9]+/[${k.streams.join('')}][0-9]{2}`).join('|')})/T[0-9]{2}`
+    : '(?!)';
+  const findings = keys.filter(k => k.findingPrefix).map(k => k.findingPrefix!);
+  const letters = keys.filter(k => k.decisionLetter).map(k => k.decisionLetter!);
+  const prefixes: Record<string, string> = {};
+  for (const k of keys) {
+    if (k.findingPrefix) prefixes[k.findingPrefix] = k.key;
+    if (k.decisionLetter) prefixes[`OD-${k.decisionLetter}`] = k.key;
+  }
+  return {
+    version: 1,
+    limits: { ...LIMITS },
+    chainKeys: [...CHAIN_KEYS],
+    zeroHash: ZERO_HASH,
+    findingKind: FINDING_KIND,
+    mainEvents: MAIN_EVENTS,
+    shapes: {
+      ...FIXED_SHAPES,
+      project: `^${alt(keys.map(k => k.key))}$`,
+      task: `^${task}$`,
+      criterionRef: `^${task}#D[1-9][0-9]*$`,
+      finding: `^${alt(findings)}-[0-9]+$`,
+      decision: `^OD-${alt(letters)}[0-9]+$`,
+      prefix: `^${alt(Object.keys(prefixes).sort())}$`,
+    },
+    envelope: ENVELOPE,
+    kinds: KINDS,
+    modes: [...MODES],
+    phases: [...PHASES],
+    waitReasons: WAIT_REASONS,
+    prefixes,
+    work: {
+      planned: member(spec, '工作状态', 'PLANNED'),
+      active: member(spec, '工作状态', 'IN PROGRESS'),
+      blocked: member(spec, '工作状态', 'BLOCKED'),
+      complete: member(spec, '工作状态', 'COMPLETE'),
+      verdict: member(spec, '验证结果', 'NOT RUN'),
+    },
+  };
+}

@@ -21,7 +21,9 @@
     "parse": "tsx parse/main.ts",
     "candidates": "tsx candidates/main.ts",
     "slice:golden": "tsx scripts/write-slice-golden.ts",
-    "contracts:golden": "tsx scripts/write-contract-golden.ts"
+    "contracts:golden": "tsx scripts/write-contract-golden.ts",
+    "ledger:spec": "tsx scripts/write-ledger-spec.ts",
+    "ledger:fixtures": "tsx scripts/write-ledger-fixtures.ts"
   },
   "engines": {
     "node": ">=24"
@@ -35,6 +37,7 @@
     "@radix-ui/react-tooltip": "1.4.1",
     "@tanstack/react-virtual": "3.14.26",
     "@xyflow/react": "12.12.1",
+    "canonicalize": "5.1.0",
     "class-variance-authority": "0.7.1",
     "clsx": "2.1.1",
     "cmdk": "1.1.1",

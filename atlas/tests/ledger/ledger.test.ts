@@ -1,0 +1,218 @@
+// The ledger's form, JCS, chain and projection on the TypeScript side (koine/0.3/A05/T00 batch 1,
+// D1; the server's side is atlas/deploy/tests/test_ledger.py). The samples under
+// tests/fixtures/ledger/ are what ledger/fixtures.ts gives (`npm run ledger:fixtures`); the Python
+// tests read the same files, so the two languages agree byte for byte.
+//
+// Fixtures: tests/fixtures/ledger/*.json; the ledger spec of tests/fixtures/lib/metadata.md.
+
+import { createHash } from 'node:crypto';
+import { readFileSync } from 'node:fs';
+import { describe, expect, it } from 'vitest';
+import { chainError, eventHash } from '../../ledger/hash.ts';
+import {
+  edgeFixture, eventChain, fixtureText, jcsCases, linesFixtureText, projectionFixture, randomChain, RANDOM_COUNT, RANDOM_SEED, sortFixture,
+  validateCases, writerEvent, type JcsCase, type ValidateCase,
+} from '../../ledger/fixtures.ts';
+import { parseCtx } from '../../extractor/lib/context.ts';
+import { parseTableSpec } from '../../extractor/lib/spec.ts';
+import { ledgerSpec } from '../../ledger/spec-json.ts';
+import { tableSpec } from '../../extractor/lib/spec.ts';
+import { JcsError, jcs } from '../../shared/ledger/jcs.ts';
+import { ENVELOPE, KINDS, kindOf } from '../../shared/ledger/kinds.ts';
+import { applyEvent, byCodePoint, emptyProjection, paint, replay, type LedgerEvent } from '../../shared/ledger/projection.ts';
+import type { LedgerSpec } from '../../shared/ledger/spec.ts';
+import { deeperThan, validateEvent } from '../../shared/ledger/validate.ts';
+
+const read = (name: string) => readFileSync(new URL(`../fixtures/ledger/${name}`, import.meta.url), 'utf8');
+const spec = ledgerSpec(tableSpec()!);
+const fileSpec = JSON.parse(read('spec.json')) as LedgerSpec;
+const events = JSON.parse(read('events.json')) as LedgerEvent[];
+
+describe('the fixture files are what the code gives', () => {
+  it('spec.json is the ledger spec of the fixture metadata.md (one definition, read by the server)', () => {
+    expect(read('spec.json')).toBe(fixtureText(spec));
+  });
+  it('jcs.json, validate.json, events.json and projection.json', () => {
+    expect(read('jcs.json')).toBe(fixtureText(jcsCases()));
+    expect(read('validate.json')).toBe(fixtureText(validateCases(spec)));
+    expect(read('events.json')).toBe(fixtureText(eventChain(spec)));
+    expect(read('projection.json')).toBe(fixtureText(projectionFixture(spec, eventChain(spec))));
+  });
+  it('random.json, projection-edge.json and sort.json', () => {
+    const chain = randomChain(spec);
+    expect(read('random.json')).toBe(linesFixtureText({ seed: RANDOM_SEED, count: RANDOM_COUNT, events: chain, ...projectionFixture(spec, chain) }));
+    expect(read('projection-edge.json')).toBe(fixtureText(edgeFixture(spec)));
+    expect(read('sort.json')).toBe(fixtureText(sortFixture()));
+  });
+});
+
+describe('ledger spec', () => {
+  it('carries the definition of kinds.ts unchanged', () => {
+    expect(fileSpec.kinds).toEqual(KINDS);
+    expect(fileSpec.envelope).toEqual(ENVELOPE);
+  });
+  it('takes project keys, prefixes and letters from the table spec, not from constants', () => {
+    expect(spec.prefixes.DD).toBe('koine');
+    expect(spec.prefixes['OD-K']).toBe('krepi');
+    expect(new RegExp(spec.shapes.task).test('kyto/0.1/E00/T03')).toBe(true);
+    expect(new RegExp(spec.shapes.task).test('kyto/0.1/F00/T03')).toBe(false);
+    expect(new RegExp(spec.shapes.project).test('ktema')).toBe(true);
+    expect(spec.work).toEqual({ planned: 'PLANNED', active: 'IN PROGRESS', blocked: 'BLOCKED', complete: 'COMPLETE', verdict: 'NOT RUN' });
+  });
+  it('fails when the table spec lacks a work state the projection names', () => {
+    const t = tableSpec()!;
+    const lacking = Object.create(t) as typeof t;
+    lacking.enumeration = (vt: string) => (vt === '工作状态' ? ['PLANNED', 'COMPLETE'] : t.enumeration(vt));
+    expect(() => ledgerSpec(lacking)).toThrow(/IN PROGRESS/);
+  });
+  it('carries the chain keys, the first prev, the finding kinds, the main events and the depth limit', () => {
+    expect(spec.chainKeys).toEqual(['seq', 'prev', 'hash']);
+    expect(spec.zeroHash).toBe('0'.repeat(64));
+    expect(spec.mainEvents.map(m => m.type)).toEqual(['cutover', 'rollback', 'genesis']);
+    expect(spec.limits.depth).toBe(32);
+  });
+  it('builds from the repository\'s own metadata.md (the page the image workflow reads)', () => {
+    // The one test that reads a page of this checkout rather than a fixture: the image is built from
+    // it, so a change to the key tables or the enumerations that breaks the ledger spec fails here.
+    const page = readFileSync(new URL('../../../docs/governance/metadata.md', import.meta.url), 'utf8');
+    const real = ledgerSpec(parseTableSpec(page, parseCtx('0'.repeat(40))).spec!);
+    expect(real.kinds).toEqual(KINDS);
+    for (const p of ['koine', 'krepi', 'kalyx', 'kosmo', 'kyto']) expect(Object.values(real.prefixes)).toContain(p);
+    expect(new RegExp(real.shapes.task).test('koine/0.3/A05/T00')).toBe(true);
+  });
+  it('reads finding.<name> under finding.*', () => {
+    expect(kindOf('finding.register')).toBe(KINDS['finding.*']);
+    expect(kindOf('finding.*')).toBeUndefined();
+    expect(kindOf('finding.')).toBeUndefined();
+  });
+});
+
+describe('JCS', () => {
+  const cases = JSON.parse(read('jcs.json')) as JcsCase[];
+  it.each(cases.filter(c => !c.error).map(c => [c.name, c] as const))('%s', (_, c) => {
+    expect(jcs(c.value)).toBe(c.jcs);
+  });
+  it.each(cases.filter(c => c.error).map(c => [c.name, c] as const))('refuses %s', (_, c) => {
+    expect(() => jcs(c.value)).toThrow(JcsError);
+  });
+});
+
+describe('form (validate.json)', () => {
+  const cases = JSON.parse(read('validate.json')) as ValidateCase[];
+  it('covers every kind of kinds.ts with a valid event', () => {
+    const valid = new Set(cases.filter(c => c.status === 0).map(c => (c.event as { type: string }).type.replace(/^finding\..*/, 'finding.*')));
+    expect([...valid].filter(t => Object.hasOwn(KINDS, t)).sort()).toEqual(Object.keys(KINDS).sort());
+  });
+  it.each(cases.map(c => [c.name, c] as const))('%s', (_, c) => {
+    expect(validateEvent(fileSpec, c.event, c.chain ?? false)?.status ?? 0).toBe(c.status);
+  });
+  it('refuses nesting far beyond the limit without recursing (5000 and 50000 deep)', () => {
+    for (const n of [5000, 50000]) {
+      let v: unknown = [];
+      for (let i = 0; i < n; i++) v = [v];
+      expect(deeperThan(v, 32)).toBe(true);
+      expect(validateEvent(fileSpec, writerEvent('finding.register', 'DD-1', { x: v }))?.status).toBe(400);
+    }
+  });
+});
+
+describe('chain', () => {
+  it('events.json holds every kind', () => {
+    const kinds = new Set(events.map(e => (kindOf(e.type) === KINDS['finding.*'] ? 'finding.*' : e.type)));
+    expect([...kinds].sort()).toEqual(Object.keys(KINDS).sort());
+  });
+  it('each event of events.json hashes to its hash and links to the one before', () => {
+    expect(chainError(events)).toBeUndefined();
+    for (const ev of events) expect(eventHash(ev)).toBe(ev.hash);
+  });
+  it('a changed byte, a skipped seq or a broken prev is found', () => {
+    const changed = structuredClone(events);
+    (changed[3].payload as Record<string, unknown>).record = 'progress/history/koine/x.md';
+    expect(chainError(changed)).toMatch(/event 4: hash/);
+    expect(chainError(events.slice(1))).toMatch(/seq/);
+    const relinked = structuredClone(events);
+    relinked[5].prev = relinked[3].hash;
+    expect(chainError(relinked)).toMatch(/event 6: prev/);
+  });
+});
+
+describe('projection', () => {
+  const fixture = JSON.parse(read('projection.json')) as { final: string; steps: string[] };
+  const random = JSON.parse(read('random.json')) as { events: LedgerEvent[]; final: string; steps: string[] };
+  it('the fixed-seed chain (random.json): one by one, each step is the replay of the prefix and its recorded hash', () => {
+    expect(chainError(random.events)).toBeUndefined();
+    const p = emptyProjection();
+    random.events.forEach((ev, i) => {
+      applyEvent(fileSpec, p, ev);
+      const text = jcs(p);
+      expect(createHash('sha256').update(text).digest('hex')).toBe(random.steps[i]);
+      if (i % 50 === 49) expect(jcs(replay(fileSpec, random.events.slice(0, i + 1)))).toBe(text);
+    });
+    expect(jcs(p)).toBe(random.final);
+    expect(jcs(replay(fileSpec, random.events))).toBe(random.final);
+  });
+  it('events the form check refuses still project as Python projects them, without touching Object.prototype', () => {
+    const edge = JSON.parse(read('projection-edge.json')) as { events: LedgerEvent[]; final: string };
+    expect(jcs(replay(fileSpec, edge.events))).toBe(edge.final);
+    expect(Object.hasOwn(Object.prototype, 'floor')).toBe(false);
+    const p = replay(fileSpec, edge.events);
+    expect(Object.keys(p.groups.main.leases)).toEqual(['__proto__']);
+    expect(Object.keys(p.groups.main.tasks['koine/0.3/A05/T00'].progress).sort()).toEqual(['D1', '__proto__']);
+  });
+  it('sorts by code point (sort.json), as Python does', () => {
+    const sort = JSON.parse(read('sort.json')) as { input: string[]; sorted: string[] };
+    expect([...sort.input].sort(byCodePoint)).toEqual(sort.sorted);
+    expect(sort.sorted.indexOf('\ue000')).toBeLessThan(sort.sorted.indexOf('\u{1d11e}'));
+  });
+  it('a cutover, a rollback and an id.floor act on main whatever their mode', () => {
+    const ev = (seq: number, type: string, subject: string, payload: Record<string, unknown>, mode: string) =>
+      ({ seq, type, project: 'koine', subject, mode, payload }) as LedgerEvent;
+    const p = replay(fileSpec, [
+      ev(1, 'genesis', 'koine', { fact: 'id.floor', value: { prefix: 'DD', max: 10 }, source: 's' }, 'shadow'),
+      ev(2, 'id.lease', 'DD', { from: 11, to: 20 }, 'ledger'),
+      ev(3, 'id.lease', 'DD', { from: 21, to: 30 }, 'shadow'),
+      ev(4, 'rollback', 'koine', { stage: '0.3', commit: 'c'.repeat(40) }, 'shadow'),
+      ev(5, 'cutover', 'koine', { stage: '0.3', commit: 'c'.repeat(40), deadline: '2027-01-04' }, 'shadow'),
+      ev(6, 'genesis', 'koine', { fact: 'id.floor', value: { prefix: 'DD', max: 40 }, source: 's' }, 'shadow'),
+    ]);
+    expect(p.groups.main.leases.DD.floor).toBe(40);
+    expect(p.groups.main.cutovers.koine.state).toBe('cutover');
+    expect(Object.keys(p.groups.shadow.cutovers)).toEqual([]);
+    expect(Object.keys(p.groups.shadow.leases)).toEqual([]);
+    expect(p.groups.main.subjects.koine).toBe(6);
+  });
+  it('criteria have three states: checked, pending and rejected; a later confirm clears a rejection', () => {
+    const t = replay(fileSpec, events).groups.main.tasks['koine/0.3/A05/T00'];
+    expect([t.checked, t.pending, t.rejected]).toEqual([['D1', 'D3'], [], ['D2']]);
+  });
+  it('replaying events.json gives projection.json', () => {
+    expect(jcs(replay(fileSpec, events))).toBe(fixture.final);
+  });
+  it('applying events one by one gives the same text as replaying the prefix', () => {
+    const p = emptyProjection();
+    events.forEach((ev, i) => {
+      applyEvent(fileSpec, p, ev);
+      expect(jcs(p)).toBe(jcs(replay(fileSpec, events.slice(0, i + 1))));
+    });
+  });
+  it('a cutover drops what the shadow group holds of the project, and nothing else', () => {
+    const p = replay(fileSpec, events);
+    expect(Object.keys(p.groups.shadow.leases)).toEqual(['KD']);
+    expect(Object.keys(p.groups.shadow.tasks)).toEqual(['krepi/0.1/F03/T05']);
+  });
+  it('a rollback raises the floor to the largest number ever leased, voided included', () => {
+    const p = replay(fileSpec, events);
+    expect(p.groups.main.leases.DD.floor).toBe(219);
+    expect(p.groups.main.leases['OD-D'].floor).toBe(245);
+  });
+  it('paint keeps segments sorted and disjoint', () => {
+    let s = paint([], 1, 10, 'leased', 1);
+    s = paint(s, 4, 6, 'returned', 2);
+    s = paint(s, 5, 12, 'leased', 3);
+    expect(s).toEqual([
+      { from: 1, to: 3, state: 'leased', seq: 1 },
+      { from: 4, to: 4, state: 'returned', seq: 2 },
+      { from: 5, to: 12, state: 'leased', seq: 3 },
+    ]);
+  });
+});
