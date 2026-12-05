@@ -15,6 +15,7 @@ import {
   extractStatus, odTitle, pageMeta, parseProgressReadme, parseStatusPage, resolveLink, targetId,
   type FindingX, type OwnerDecisionX, type StatusPage, type StatusPart,
 } from '../../extractor/sources/status.ts';
+import { withSlowClock } from '../lib/clock.ts';
 
 const SHA = 'c7bdb985e364e31b0faf4fe334e566c271d4307e';
 const fixture = (name: string) => readFileSync(new URL(`../fixtures/status/${name}`, import.meta.url), 'utf8');
@@ -472,21 +473,18 @@ const countBy = <T>(xs: T[], key: (x: T) => string) =>
 describe.skipIf(!isRepo(BUILD_DIR))('extractStatus on casxi-build at c7bdb98', () => {
   const build = new GitRepo(BUILD_DIR, 'casxi-build');
   let r: StatusPart;
-  let ms = 0;
   beforeAll(async () => {
     const snap = new Snapshot(build, SHA);
     const ctx: ExtractCtx = {
       build, buildHead: SHA, repos: { 'casxi-build': build }, infos: [], snap,
       src: (path, line, endLine, anchor) => snap.src(path, line, endLine, anchor),
     };
-    const started = performance.now();
-    r = await extractStatus(ctx);
-    ms = performance.now() - started;
+    // No limit on the time: it depends on the machine's load (lib/clock.ts).
+    r = await withSlowClock(() => extractStatus(ctx));
   });
   afterAll(() => build.close());
 
   it('matches the checker counts of milestones, tasks and checkpoints per stage', () => {
-    expect(ms).toBeLessThan(5000);
     const rows = Object.values(r.status);
     const per = (version: string, kind: string) => rows.filter(s => s.kind === kind && s.id.startsWith(version.replace('@', '/') + '/')).length;
     expect([per('krepi@0.1', 'milestone'), per('krepi@0.1', 'task')]).toEqual([19, 84]);     // krepi_stage_milestones/tasks

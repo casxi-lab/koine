@@ -103,14 +103,14 @@ const RE_STAGE = new RegExp(`${NB}R0[0-6]${NA}`, 'g');
 // "FLD-R01 至 R04 与 R12", "POWER-R05/R06"): no member is a roadmap stage.
 const RE_REQUIREMENT = new RegExp(`${NB}[A-Z][0-9A-Z]*-R\\d{2,3}${NA}(?:\`?(?:–|、|/|\\s*(?:至|与)\\s*)\`?R\\d{2,3}${NA})*`, 'g');
 // "krepi PR #34", "krepi #34", "krepi#34", "casxi-build #319"; and bare "PR #314" / "#314" (casxi-build).
-const RE_PR_REPO = new RegExp(`${NB}(${REPOS})(?: PR)? ?#(\\d+)${NA}`, 'g');
+export const RE_PR_REPO = new RegExp(`${NB}(${REPOS})(?: PR)? ?#(\\d+)${NA}`, 'g');
 const RE_PR_BARE = new RegExp(`(?<![0-9A-Za-z_/#-])(?:PR )?#(\\d{1,4})${NA}`, 'g');
 // "krepi@`dc973a0`", "krepi@dc973a0", "main@`c7bdb98`" (repository from context).
 const RE_COMMIT = new RegExp(`${NB}(${REPOS}|main)@\`?([0-9a-f]{7,40})\`?${NA}`, 'g');
 // The repository written before `main@` ("krepi main@…", "`casxi-lab/kyto` 的 main@…", "kalyx
 // origin/main@…"): a name (an owner prefix such as `casxi-lab/` before it is allowed), then only
 // whitespace, backticks, "的" and "origin/" up to `main@`.
-const RE_MAIN_REPO = new RegExp(`${NB}(${REPOS})(?:\\s|\`|的|origin/)+$`);
+export const RE_MAIN_REPO = new RegExp(`${NB}(${REPOS})(?:\\s|\`|的|origin/)+$`);
 
 // koine is casxi-build transferred and renamed (casxi-build ADR-0054): one repository, one PR and commit
 // sequence, so its references keep the casxi-build ids that 3,900 earlier references already use.

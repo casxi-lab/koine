@@ -45,10 +45,14 @@ export function writeFiles(dir: string, files: Record<string, string>): void {
   }
 }
 
-/** Write `files`, stage everything and commit; returns the commit's full SHA. */
-export function commitFiles(dir: string, files: Record<string, string>, message: string): string {
+/**
+ * Write `files`, stage everything and commit; returns the commit's full SHA. `date` (ISO 8601)
+ * replaces the fixed author and committer date.
+ */
+export function commitFiles(dir: string, files: Record<string, string>, message: string, date?: string): string {
   writeFiles(dir, files);
   git(dir, 'add', '--all');
-  git(dir, 'commit', '--quiet', '--no-verify', '-m', message);
+  const env = date === undefined ? GIT_ENV : { ...GIT_ENV, GIT_AUTHOR_DATE: date, GIT_COMMITTER_DATE: date };
+  execFileSync('git', ['commit', '--quiet', '--no-verify', '-m', message], { cwd: dir, env, encoding: 'utf8' });
   return git(dir, 'rev-parse', 'HEAD').trim();
 }

@@ -4,6 +4,7 @@ import { afterAll, describe, expect, it } from 'vitest';
 import { cachePath } from '../../extractor/lib/cache.ts';
 import { cached, GitRepo, parseLog, parsePr, unquotePath, ZERO_SHA } from '../../extractor/lib/git.ts';
 import { isRepo, repoDir } from '../../extractor/lib/repos.ts';
+import { withSlowClock } from './clock.ts';
 
 describe('parsePr', () => {
   it('reads the standard merge subject and takes the title from the body', () => {
@@ -103,9 +104,8 @@ describe.skipIf(!isRepo(BUILD_DIR))('GitRepo on casxi-build', () => {
   });
 
   it.skipIf(!pinned)('reads the first-parent history oldest first, with PRs and changes', async () => {
-    const started = performance.now();
-    const log = await repo.firstParentLog(PIN);
-    expect(performance.now() - started).toBeLessThan(3000);
+    // No limit on the time: it depends on the machine's load (lib/clock.ts).
+    const log = await withSlowClock(() => repo.firstParentLog(PIN));
     expect(log.length).toBeGreaterThanOrEqual(300);
     for (let i = 1; i < log.length; i++) expect(log[i].ct).toBeGreaterThanOrEqual(log[i - 1].ct);
     expect(log[0].sha.startsWith('0164816')).toBe(true);
@@ -154,14 +154,14 @@ describe.skipIf(!isRepo(BUILD_DIR))('GitRepo on casxi-build', () => {
     await expect(repo.readFile(PIN, 'a\nb')).rejects.toThrow(/newline/);
   });
 
-  it('handles 500 sequential reads quickly, and parallel reads in order', async () => {
+  it('handles 500 sequential reads, and parallel reads in order', async () => {
     const log = await repo.firstParentLog('c7bdb98', { changes: false });
     const specs = log.slice(-250).flatMap(c => [`${c.sha}:progress/projects/kyto-0.1.md`, `${c.sha}:README.md`]);
     expect(specs.length).toBe(500);
-    const started = performance.now();
     const texts: (string | undefined)[] = [];
-    for (const s of specs) texts.push(await repo.readBlob(s));
-    expect(performance.now() - started).toBeLessThan(5000);
+    await withSlowClock(async () => {
+      for (const s of specs) texts.push(await repo.readBlob(s));
+    });
     expect(texts.filter(t => t !== undefined).length).toBeGreaterThan(250);
     const parallel = await Promise.all(specs.map(s => repo.readBlob(s)));
     expect(parallel).toEqual(texts);

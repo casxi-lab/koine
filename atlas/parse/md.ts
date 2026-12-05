@@ -114,6 +114,17 @@ export interface HeaderBullet {
   endLine: number;
 }
 
+/**
+ * A run of the text from index `start` of line `line` to index `end` (exclusive) of line `endLine`:
+ * lines 1-based, indices 0-based in the line's text (UTF-16 code units, as `MdDoc.lines` holds it).
+ */
+export interface MdRange {
+  line: number;
+  start: number;
+  endLine: number;
+  end: number;
+}
+
 /** A block of the top level of the document. */
 export interface MdBlock {
   /** The mdast node type: `heading`, `paragraph`, `table`, `list`, `blockquote`, `code`, `html`, … */
@@ -199,6 +210,8 @@ export class MdDoc {
   readonly root: Root;
   /** Original lines (1-based line n is lines[n - 1]). */
   readonly lines: string[];
+  /** Line of the front matter's closing `---` (the block spans lines 1 to it); 0 without a block. */
+  readonly frontMatterEnd: number;
   readonly headings: MdHeading[] = [];
   /** Heading anchors plus explicit `<a id|name="…">` anchors. */
   readonly anchors = new Set<string>();
@@ -214,6 +227,7 @@ export class MdDoc {
     this.text = text;
     this.lines = text.split('\n').map(l => (l.endsWith('\r') ? l.slice(0, -1) : l));
     const span = frontMatterSpan(text);
+    this.frontMatterEnd = span ? span.endLine : 0;
     this.source = span ? '\n'.repeat(span.endLine) + text.slice(span.bodyStart) : text;
     this.root = processor.parse(this.source);
     this.index();
@@ -407,6 +421,44 @@ export class MdDoc {
       if (/^(`{3}|~{3})/.test(this.source.slice(at, at + 3))) {
         out.push({ line: n.position.start.line, endLine: n.position.end.line });
       }
+    });
+    return out;
+  }
+
+  /**
+   * The lines of the blocks of these types at any depth (`code`: fenced and indented code blocks;
+   * `blockquote`: block quotes), each block from its first line to its last: a fenced block with its
+   * fences, a block quote with its lazy continuation lines.
+   */
+  blockLines(...types: ('code' | 'blockquote')[]): Set<number> {
+    const want = new Set<string>(types);
+    const out = new Set<number>();
+    walk(this.root, n => {
+      if (!want.has(n.type) || !n.position) return;
+      for (let l = n.position.start.line; l <= n.position.end.line; l++) out.add(l);
+    });
+    return out;
+  }
+
+  /** The inline code spans (at any depth, table cells too), each with its backticks, in document order. */
+  codeSpans(): MdRange[] {
+    const starts: number[] = [0];
+    for (let i = 0; i < this.source.length; i++) if (this.source[i] === '\n') starts.push(i + 1);
+    // An offset of `source` as a line and an index in it (after the front matter, its lines are the text's).
+    const at = (offset: number): [number, number] => {
+      let lo = 0, hi = starts.length - 1;
+      while (lo < hi) {
+        const mid = (lo + hi + 1) >> 1;
+        if (starts[mid] <= offset) lo = mid;
+        else hi = mid - 1;
+      }
+      return [lo + 1, offset - starts[lo]];
+    };
+    const out: MdRange[] = [];
+    walk(this.root, n => {
+      if (n.type !== 'inlineCode' || n.position?.start.offset === undefined || n.position.end.offset === undefined) return;
+      const [line, start] = at(n.position.start.offset), [endLine, end] = at(n.position.end.offset);
+      out.push({ line, start, endLine, end });
     });
     return out;
   }
