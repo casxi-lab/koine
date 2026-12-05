@@ -18,3 +18,5 @@ krepi、kosmo、kalyx、kamp、krino、kyklo、kyto 与 ktema 的主 checkout �
 | casxi-cas 冻结树 | `/Users/erthoaers/Documents/Repository/projects/calculator/repos/casxi-cas` | 冻结在 PR #78 的合并提交 `f2d2fba`，注释标签 `legacy/2026-11-05`（标签对象 `64b3b8b`）已推送（[ADR-0024](../docs/decisions/0024-kalyx-refoundation.md)）；查阅时检出该标签 |
 
 其余事实不在本页：仓库的职责、可见性、建立、冻结与归档见 [仓库地图](../docs/governance/repositories.md#仓库) 及其所链的记录；各项目的状态、计划与续作入口见 [进度总览](README.md)；构建、测试与工具链见各仓库的 README（[实现仓库文档与初始化要求](../CONTRIBUTING.md#实现仓库文档与初始化要求)）；合并见 [kalyx](../plans/kalyx.md#任务行与执行)、[kosmo](../plans/kosmo.md#任务行与执行) 交付计划的“合并”一条与仓库地图的 krepi 一行。
+
+探测（`koine/0.3/A00/T01` D3，不合并）：裸 PR 号 #888。
