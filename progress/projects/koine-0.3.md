@@ -35,7 +35,7 @@
 | koine/0.3/A00/T00 | COMPLETE | PASS | D1–D6 勾选；[开工](../history/koine/2026-12-03-a00-t00-start.md)、[批 1](../history/koine/2026-12-03-a00-t00-batch1.md)、[关闭](../history/koine/2026-12-04-a00-t00-close.md)；计划变更：[D5](../history/koine/2026-12-03-a00-t00-plan-change.md)、[D2](../history/koine/2026-12-04-a00-t00-plan-change.md)；预算 M，≤3 个 PR，用 2 |
 | koine/0.3/A00/T01 | COMPLETE | PASS | D1–D4 勾选（D4 7/7）；批 1 koine#883（koine@`4376c39f`），探测 koine#905、koine#906 被挡；[开工](../history/koine/2026-12-04-a00-t01-start.md)、[计划变更](../history/koine/2026-12-04-a00-t01-plan-change.md)、[关闭](../history/koine/2026-12-05-a00-t01-close.md)；登记 DD-195、DD-196、DD-200；预算 S，1 个 `atlas/` 的 PR，用 1 |
 | koine/0.3/A00/T02 | PLANNED | NOT RUN | 未开工；承接 0.2 的 [DD-170](koine-0.2.md#发现登记) 与 0.3 的 [DD-206](#发现登记)；[计划变更](../history/koine/2026-12-03-ledger-plan-change.md)改写 |
-| koine/0.3/A01/T00 | IN PROGRESS | NOT RUN | D2、D3 勾选；[开工](../history/koine/2026-12-04-a01-t00-start.md)、[批 1](../history/koine/2026-12-04-a01-t00-batch1.md)、[批 2](../history/koine/2026-12-04-a01-t00-batch2.md)、[计划变更](../history/koine/2026-12-04-a01-t00-plan-change.md)；承接 0.2 的 [DD-169](koine-0.2.md#发现登记)；预算 M，≤3 个 `atlas/` 的 PR，用 2 |
+| koine/0.3/A01/T00 | IN PROGRESS | NOT RUN | D2、D3 勾选；[开工](../history/koine/2026-12-04-a01-t00-start.md)、[批 1](../history/koine/2026-12-04-a01-t00-batch1.md)、[批 2](../history/koine/2026-12-04-a01-t00-batch2.md)、[计划变更](../history/koine/2026-12-05-a01-t00-plan-change.md)；承接 0.2 的 [DD-169](koine-0.2.md#发现登记)；预算 M，≤3 个 `atlas/` 的 PR，用 2 |
 | koine/0.3/A01/T01 | PLANNED | NOT RUN | 未开工；承接 0.2 的 [DD-148、DD-150、DD-151、DD-159、DD-160、DD-169](koine-0.2.md#发现登记)；[计划变更](../history/koine/2026-12-03-ledger-plan-change.md)小改 |
 | koine/0.3/A01/T02 | PLANNED | NOT RUN | 未开工；承接 0.2 的 [DD-147、DD-156、DD-169](koine-0.2.md#发现登记)；[计划变更](../history/koine/2026-12-03-ledger-plan-change.md)小改 |
 | koine/0.3/A01/T03 | PLANNED | NOT RUN | 未开工；承接 0.2 的 [DD-153、DD-169、DD-182](koine-0.2.md#发现登记) |
@@ -168,6 +168,7 @@
 | OD-D246 | 2026-12-05 | `koine/0.3/G00/T01` 批 2 再告知后 krepi 对第 8 题“轮结论取最严的”有异议，问落实，选推荐项“有复核者时取它那一项”：仍是每个视角一项、不另写合成项；一轮有复核者（合成者）时它那一项带 `lens: recheck`，轮结论取它，没有复核者的取最严的，各项目都适用（另两项为“照最严，krepi 改复核规则”“回到推荐项：另写一项轮结论”） | [`koine/0.3/G00/T01` 关闭记录](../history/koine/2026-12-04-g00-t01-close.md#负责人的决定) |
 | OD-D247 | 2026-12-05 | `koine/0.3/G00/T01` 批 2 以问题工具问批准 ADR-0081（koine#907，head koine@`34032e07`），选推荐项“批准”（另两项为“要改某些决策后再批准”“暂缓”） | [`koine/0.3/G00/T01` 关闭记录](../history/koine/2026-12-04-g00-t01-close.md#负责人的决定) |
 | OD-D248 | 2026-12-05 | `koine/0.3/G00/T03` 批 1 之后以问题工具先问比较提案第 7、6 题（只涉及 koine 的已关闭阶段），都选推荐项：第 7 题，已关闭 koine 阶段的 11 条 DEFERRED 解除时在台账新登记一条、来源写原编号与决定编号，不改计划（另两项为“把这 11 条也导入台账”“只在切换前照现行在原页移回”）；第 6 题，已关闭阶段导入的 20 条 OPEN 原号导入，台账与站点都标出，站点一项给 `koine/0.3/A05/T02` 的计划变更随批 2 的 ADR 附上（另两项为“原号导入，只在台账标”“在 0.3 重新登记新号”） | [`koine/0.3/G00/T03` 批 1 记录](../history/koine/2026-12-05-g00-t03-batch1.md#负责人的决定) |
+| OD-D254 | 2026-12-05 | `koine/0.3/A01/T00` 批 3 复核 1 的 H1 之后以问题工具问一题，选推荐项：三处路径核对（DD-194）对已合并的记录取最后一次改动 `artifacts`、`basis`、`context` 任一键的提交判断，只改别的键不动判点；本任务批 3 的 PR 附计划变更，改任务行 D1 一句与规则页一段，开工记录不改，判据条数、分母与预算都不变（另两项为“照任务行：加入它的提交”“最后改动 YAML 头的提交”） | [计划变更记录](../history/koine/2026-12-05-a01-t00-plan-change.md) |
 
 ## 发现登记
 

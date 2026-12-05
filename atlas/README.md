@@ -283,8 +283,9 @@ npm run sync -- --worktree /path/to/koine-worktree --out /path/to/scratch/data
   legacy shapes only in records dated before `REQUIRED_FROM`) against the criteria keys; the record
   reader reads the same grammar (a line outside it ticks nothing). `front-matter-path` and
   `record-context`: the paths of this repository in `artifacts`, an ADR's `basis` and a start
-  record's `context` exist at the first-parent commit that last changed the document's front matter
-  (or added it; DD-194), in the working tree when the block is not committed as read, an archived
+  record's `context` exist at the first-parent commit that last changed one of these three keys (or
+  added the document; DD-194, OD-D254: a change of other keys, such as a backfill, does not move
+  it), in the working tree when the three keys are not committed as read, an archived
   file under its original path; context entries' forms, anchors, lines, baseline commits and the
   limit of 20. `adr-later-change`: the relation types and keys of `relations`, and the target of a
   revises, reinterprets, supersedes or partially-supersedes relation (the noted column of the
@@ -293,8 +294,10 @@ npm run sync -- --worktree /path/to/koine-worktree --out /path/to/scratch/data
   `front-matter-value` also: a record's `date` is its file name's, `date_end` later, `context` only
   from `CONTEXT_FROM`, an ADR's `date` its 日期 bullet's. `record-size`: a dated record from
   `SIZE_FROM` on above 16 KiB is an error, above 8 KiB an info (the checker's warning, which does
-  not block a merge). A document whose kind is missing or not used in its place gets no value
-  check here.
+  not block a merge); `npm run sync`, and so the log of ci-extract, lists each such record after
+  the diagnostics as `path: N bytes`. A document whose kind is missing or not used in its place
+  gets no value check here. Locally, `npm run sync -- --worktree ..` and then
+  `npm run -s query -- diagnostics <path>` show a file's front matter diagnostics.
 - Categories and lifecycles are read from the category table and the frozen list of koine's
   `docs/governance/documents.md` (`extractor/lib/documents.ts`), with the page's path rules: globs
   matched segment by segment (`*` within a segment, a leading dot too; `**` any number of segments;

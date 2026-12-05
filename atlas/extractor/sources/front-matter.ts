@@ -15,9 +15,10 @@
 //   metadata.md#批次记录 (CHECKED_LINE, UNCHECKED_LINE; two legacy shapes before REQUIRED_FROM), an
 //   empty line and the title; the line agrees with criteria_checked or criteria_unchecked.
 // - Paths (`front-matter-path`; `record-context` for context, error): artifacts, basis and the context
-//   entries of this repository exist at the first-parent commit that last changed the document's front
-//   matter, or added it (DD-194; the working tree for a block not committed as read), archived files
-//   under their original paths; a context entry's anchors, lines, baseline commits and the limit.
+//   entries of this repository exist at the first-parent commit that last changed one of these three
+//   keys, or added the document (DD-194, OD-D254; the working tree when they are not committed as
+//   read), archived files under their original paths; a context entry's anchors, lines, baseline
+//   commits and the limit.
 // - Relations (`adr-later-change`, error): the relation types and keys of relations, and the target of
 //   a noted type (T21) names the relating ADR in its 后续变更 (inference list item 21).
 // - Dates (`front-matter-value`, error): a record's date is its file name's and date_end later; an
@@ -115,9 +116,9 @@ export interface FrontMatterInput {
   /** Every file of koine (not only Markdown), for the paths a value names; the Markdown files' paths without it. */
   allPaths?: ReadonlySet<string>;
   /**
-   * The files of koine at the commit that last changed a document's front matter on the first-parent
-   * history of the commit read (DD-194): the paths of its artifacts, basis and context are judged there.
-   * Undefined for a document whose front matter is not committed as read (the working tree): `allPaths`.
+   * The files of koine at the commit that last changed a document's artifacts, basis or context on the
+   * first-parent history of the commit read, or added it (DD-194, OD-D254): those paths are judged there.
+   * Undefined for a document whose three keys are not committed as read (the working tree): `allPaths`.
    */
   treeAt?: (path: string) => ReadonlySet<string> | undefined;
 }
@@ -972,6 +973,17 @@ function recordSize(path: string, text: string): Diagnostic['level'] | undefined
 }
 
 /**
+ * The records the size check names, one line each as the run's log writes them (`path: N bytes`, with
+ * the level when it is an error), so that the rule's warning above 8 KiB shows which record in the
+ * logs of sync and ci-extract (TS-19, OD-D237), though the diagnostic is info.
+ */
+export function recordSizeLines(diagnostics: readonly Diagnostic[]): string[] {
+  return diagnostics.filter(d => d.code === 'record-size')
+    .map(d => `${d.src?.path ?? '?'}: ${/has (\d+) bytes/.exec(d.message)?.[1] ?? '?'} bytes${d.level === 'error' ? ' (error, more than 16 KiB)' : ''}`)
+    .sort();
+}
+
+/**
  * The checks of front matter (docs/governance/metadata.md) of every Markdown file of `input.files`
  * outside atlas/ and node_modules (scripts/check-docs.py's documents).
  */
@@ -1155,23 +1167,36 @@ function blockOf(text: string | undefined): string | undefined {
   return span ? text!.slice(span.rawStart, span.rawEnd) : undefined;
 }
 
+/** The keys whose paths of this repository must exist (DD-194, OD-D254). */
+const PATH_KEYS = ['artifacts', 'basis', 'context'] as const;
+
+/** The values of the three path keys of a front matter block, as one comparable text (the block itself when it does not parse). */
+function pathKeys(block: string | undefined): string | undefined {
+  if (block === undefined) return undefined;
+  const data = splitFrontMatter(`---\n${block}---\n`).data;
+  return data ? JSON.stringify(PATH_KEYS.map(k => data[k] ?? null)) : block;
+}
+
 /**
- * DD-194: for each document whose front matter names paths (artifacts, basis, context), the files of
- * koine at the commit of the first-parent history read that last changed its front matter (the commit
- * that added it when it never changed). A document whose front matter in the working tree read
- * differs from the one committed at HEAD is judged in the working tree (no entry).
+ * DD-194 as OD-D254 reads it: for each document whose front matter names paths (artifacts, basis,
+ * context), the files of koine at the commit of the first-parent history read that last changed one
+ * of these three keys, or added the document when none did. The history is walked from the newest
+ * commit back, following a rename to the old path; a change of other keys (a backfill of
+ * criteria_checked, an ADR's status) does not move the commit. A document whose three keys in the
+ * working tree read differ from those committed at HEAD, or that is not committed, is judged in the
+ * working tree (no entry).
  */
 async function committedTrees(ctx: ExtractCtx, files: ReadonlyMap<string, string>): Promise<Map<string, ReadonlySet<string>>> {
   const out = new Map<string, ReadonlySet<string>>();
   const wanted = [...files].filter(([, t]) => /^(artifacts|basis|context):/m.test(blockOf(t) ?? '')).map(([p]) => p);
   if (wanted.length === 0) return out;
-  const log = await firstParentHistory(ctx);
-  const blobs = new Map<string, Promise<string | undefined>>();
-  const block = (sha: string) => {
+  const log = [...await firstParentHistory(ctx)].reverse();
+  const keysOf = new Map<string, Promise<string | undefined>>();
+  const keys = (sha: string) => {
     if (sha === ZERO_SHA) return Promise.resolve(undefined);
-    let b = blobs.get(sha);
-    if (!b) blobs.set(sha, b = ctx.build.readBlob(sha).then(blockOf));
-    return b;
+    let k = keysOf.get(sha);
+    if (!k) keysOf.set(sha, k = ctx.build.readBlob(sha).then(t => pathKeys(blockOf(t))));
+    return k;
   };
   const trees = new Map<string, Promise<ReadonlySet<string>>>();
   const tree = (sha: string) => {
@@ -1182,16 +1207,14 @@ async function committedTrees(ctx: ExtractCtx, files: ReadonlyMap<string, string
   for (const path of wanted) {
     if (ctx.snap.worktree) {
       const committed = await ctx.build.readFile(ctx.buildHead, path);
-      if (committed === undefined || blockOf(committed) !== blockOf(files.get(path))) continue;
+      if (committed === undefined || pathKeys(blockOf(committed)) !== pathKeys(blockOf(files.get(path)))) continue;
     }
     let at = path;
     let found: string | undefined;
     for (const c of log) {
       const ch = c.changes.find(x => x.path === at && x.status !== 'D');
       if (!ch) continue;
-      const now = await block(ch.blob);
-      const before = ch.oldBlob === ZERO_SHA ? undefined : await block(ch.oldBlob);
-      if (ch.status === 'A' || now !== before) {
+      if (ch.status === 'A' || ch.status === 'C' || await keys(ch.blob) !== await keys(ch.oldBlob)) {
         found = c.sha;
         break;
       }

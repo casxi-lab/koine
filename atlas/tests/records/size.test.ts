@@ -5,7 +5,7 @@
 
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { SIZE_FROM } from '../../extractor/sources/front-matter.ts';
+import { recordSizeLines, SIZE_FROM } from '../../extractor/sources/front-matter.ts';
 import { ADR_FRONT, adr, BATCH, check, record } from './front-matter-harness.ts';
 
 const REMEDY = 'write one line of evidence per criterion, move long tables and frozen lists to a data file under progress/data/ '
@@ -37,6 +37,16 @@ describe('the size of a record', () => {
       'templates/batch-record.md': `---\nkind: batch\ndate: "待填写"\ntask: "待填写"\nbatch: "待填写"\ncriteria_checked: ["待填写"]\n---\n\n本批勾选：待填写\n\n# 批次记录\n\n${'甲'.repeat(6000)}\n`,
       'docs/decisions/0002-second.md': `${adr(ADR_FRONT)}${'乙'.repeat(6000)}\n`,
     }).filter(d => d.code === 'record-size')).toEqual([]);
+  });
+
+  it('names each record over 8 KiB in the log, with its size', () => {
+    // M1 of the batch-3 review: the info is counted in the summary; these lines say which records (sync and ci-extract).
+    const a = sized(SIZE_FROM, 8193);
+    const b = sized(SIZE_FROM, 16385);
+    const big = { ...b, path: b.path.replace('batch1', 'batch2') };
+    const found = check({ [a.path]: a.text, [big.path]: big.text.replace('batch: 1', 'batch: 2') });
+    expect(recordSizeLines(found)).toEqual([`${a.path}: 8193 bytes`, `${big.path}: 16385 bytes (error, more than 16 KiB)`]);
+    expect(recordSizeLines([])).toEqual([]);
   });
 
   it('size and severity take effect on the same day', () => {

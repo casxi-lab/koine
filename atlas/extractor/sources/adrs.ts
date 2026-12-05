@@ -38,7 +38,7 @@ import { originalPath } from '../lib/archive.ts';
 import { BUILD, diag, emptyPart, firstParentHistory, sourceRef, type ExtractCtx, type ParseCtx, type Part } from '../lib/context.ts';
 import type { GitCommit } from '../lib/git.ts';
 import { parseMd, plainText, type HeaderBullet, type MdDoc, type MdListItem, type MdSection } from '../../parse/md.ts';
-import { enumerated, readMetadataRules, type MetadataRules } from '../lib/metadata.ts';
+import { enumerated, metadataRules, readMetadataRules, type MetadataRules } from '../lib/metadata.ts';
 import { vocab } from '../lib/vocab.ts';
 
 /** Bump when the parse result changes shape or meaning (cache keys, consumers). */
@@ -1457,8 +1457,6 @@ function compareRelations(id: EntityId, fm: AdrRelationX[], prose: AdrRelationX[
 // ---------------------------------------------------------------------------------------------
 // All ADRs: numbering, noted relations, inbound, edges
 
-const NOTE_TYPES: AdrRelationType[] = ['revises', 'supersedes', 'partially-supersedes', 'reinterprets'];
-
 /**
  * Join parsed ADRs: check numbering (contiguous 0001…N, as check-docs.py), mark relations whose
  * target notes them, compute inbound relations, emit `adr` edges (label = relation type) and
@@ -1468,6 +1466,8 @@ const NOTE_TYPES: AdrRelationType[] = ['revises', 'supersedes', 'partially-super
  */
 export function linkAdrs(parsed: ParsedAdr[], ctx?: { src?: (path: string, line?: number) => SourceRef }): Part {
   const part = emptyPart();
+  // The relation types whose target notes the relating ADR: the relation type table's 要加注记 column (T21), none without it.
+  const noted: ReadonlySet<string> = metadataRules()?.notedRelations ?? new Set();
   const numbered = parsed.filter(p => p.adr.status !== 'redirect');
   const byId = new Map(numbered.map(p => [p.adr.id, p.adr]));
   const srcOf = (a: AdrX, line?: number): SourceRef | undefined => (a.src ? { ...a.src, ...(line ? { line } : {}) } : ctx?.src?.(a.path, line));
@@ -1501,7 +1501,7 @@ export function linkAdrs(parsed: ParsedAdr[], ctx?: { src?: (path: string, line?
         part.diagnostics.push(diag('warning', 'adr-relation-target-missing', `${a.id}: ${r.type} ${r.to}, which does not exist`, at));
         continue;
       }
-      if (NOTE_TYPES.includes(r.type)) {
+      if (noted.has(r.type)) {
         const mentioned = (target.laterChanges ?? '').includes(a.id) || target.laterChangeEntries.some(e => e.adrs.includes(a.id));
         if (mentioned) r.noted = true;
         else if (!a.fromFrontMatter) part.diagnostics.push(diag('info', 'adr-later-change-missing', `${target.id}: ${a.id} ${r.type} it, but its 后续变更 does not say so`, srcOf(target)));

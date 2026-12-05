@@ -14,7 +14,7 @@ no	name	kind	batch	diagnostic	level	vitest	difference
 13	blank_front_matter	function	3	-	-	-	不移植：同上，移入 check-docs.py（D5）
 14	anchored_span	function	2	research-code-unmatched	error	tests/records/docs-front-matter.test.ts	代码表的节；照组表“代码表”一格所链的节读（DD-158）
 15	Context.__init__	function	3	-	-	-	不移植：只为 Python 结构服务的构造函数；仓库事实由抽取器的实体与 git 读取给出
-16	Context.exists	function	3	front-matter-path	error	tests/records/front-matter.test.ts	DD-194：已提交的记录与 ADR 按第一父链上最后改动其 YAML 头的提交（或加入它的提交）的树判断，YAML 头未提交或与 HEAD 不同的按工作树
+16	Context.exists	function	3	front-matter-path	error	tests/records/front-matter.test.ts	DD-194：已提交的记录与 ADR 按第一父链上最后改动 artifacts、basis、context 任一键的提交（三个键没改过的即加入它的提交）的树判断，只改别的键不动判点，三个键未提交或与 HEAD 不同的按工作树（OD-D254）
 17	Context.prose	function	3	-	-	-	不移植：正文由解析层给出（YAML 头与围栏代码块换成空行）
 18	Context.default_lifecycle	function	2	doc-front-matter-value	error	tests/records/docs-front-matter.test.ts	-
 19	Context.code_table	function	2	research-code-unmatched	error	tests/records/docs-front-matter.test.ts	照组表的链接读（DD-158）；代码的行只认该组项目“代码的形状”的代码（项目键表，DD-149，取代 CODE_ROW）
@@ -25,10 +25,10 @@ no	name	kind	batch	diagnostic	level	vitest	difference
 24	Document.task_ref	function	2	front-matter-value	error	tests/records/front-matter.test.ts	编号的项目与主线字母取项目键表；kyto 作废的编号仍是代码中的规则
 25	Document.adr_ref	function	2	front-matter-value	error	tests/records/front-matter.test.ts	另供 check_relations（批 3），函数随它删去
 26	Document.criterion_ref	function	2	front-matter-value	error	tests/records/front-matter.test.ts	-
-27	Document.artifact_ref	function	3	front-matter-value;front-matter-path	error	tests/records/front-matter.test.ts	写法为 front-matter-value，本仓库的路径不存在为 front-matter-path；DD-194：已提交的记录与 ADR 按第一父链上最后改动其 YAML 头的提交（或加入它的提交）的树判断，YAML 头未提交或与 HEAD 不同的按工作树
-28	Document.document_ref	function	3	front-matter-value;front-matter-path	error	tests/records/front-matter.test.ts	写法为 front-matter-value，本仓库的路径不存在为 front-matter-path；DD-194：已提交的记录与 ADR 按第一父链上最后改动其 YAML 头的提交（或加入它的提交）的树判断，YAML 头未提交或与 HEAD 不同的按工作树
+27	Document.artifact_ref	function	3	front-matter-value;front-matter-path	error	tests/records/front-matter.test.ts	写法为 front-matter-value，本仓库的路径不存在为 front-matter-path；DD-194：已提交的记录与 ADR 按第一父链上最后改动 artifacts、basis、context 任一键的提交（三个键没改过的即加入它的提交）的树判断，只改别的键不动判点，三个键未提交或与 HEAD 不同的按工作树（OD-D254）
+28	Document.document_ref	function	3	front-matter-value;front-matter-path	error	tests/records/front-matter.test.ts	写法为 front-matter-value，本仓库的路径不存在为 front-matter-path；DD-194：已提交的记录与 ADR 按第一父链上最后改动 artifacts、basis、context 任一键的提交（三个键没改过的即加入它的提交）的树判断，只改别的键不动判点，三个键未提交或与 HEAD 不同的按工作树（OD-D254）
 29	Document.successor_ref	function	2	doc-front-matter-value	error	tests/records/docs-front-matter.test.ts	发现编号照项目键表（含 ED、DS；Python 不认）
-30	Document.context_ref	function	3	record-context	error	tests/records/front-matter.test.ts	DD-194：已提交的记录与 ADR 按第一父链上最后改动其 YAML 头的提交（或加入它的提交）的树判断，YAML 头未提交或与 HEAD 不同的按工作树；context 的条目照 record-context
+30	Document.context_ref	function	3	record-context	error	tests/records/front-matter.test.ts	DD-194：已提交的记录与 ADR 按第一父链上最后改动 artifacts、basis、context 任一键的提交（三个键没改过的即加入它的提交）的树判断，只改别的键不动判点，三个键未提交或与 HEAD 不同的按工作树（OD-D254）；context 的条目照 record-context
 31	Document.pattern_ref	function	2	front-matter-value	error	tests/records/front-matter.test.ts	-
 32	Document.enum_ref	function	2	front-matter-value	error	tests/records/front-matter.test.ts	-
 33	Document.meta_enum_ref	function	2	front-matter-value	error	tests/records/front-matter.test.ts	提案的 status 取 T20（批 2 起读）
@@ -88,7 +88,7 @@ no	name	kind	batch	diagnostic	level	vitest	difference
 87	MetadataChecks.test_a_task_on_a_milestone_page_is_defined	test	2	front-matter-value	error	tests/records/front-matter.test.ts > a task on a milestone page is defined	-
 88	MetadataChecks.test_plan_change_reopens_checked_criteria	test	2	record-criteria-reopened	error	tests/records/front-matter.test.ts > plan change reopens checked criteria	-
 89	MetadataChecks.test_context_entries	test	3	record-context	error	tests/records/front-matter.test.ts > context entries	三处路径核对对已合并的记录按加入它的提交判断（0.3 的 DD-194，计划变更 OD-D225）
-90	MetadataChecks.test_context_is_optional_from_its_date_and_absent_before	test	3	record-context	error	tests/records/front-matter.test.ts > context is optional from its date and absent before	DD-194：已提交的记录与 ADR 按第一父链上最后改动其 YAML 头的提交（或加入它的提交）的树判断，YAML 头未提交或与 HEAD 不同的按工作树；Python 的用例把 CONTEXT_FROM 改为 2026-11-20，这里照抽取器的常量（2026-11-19）取前一日
+90	MetadataChecks.test_context_is_optional_from_its_date_and_absent_before	test	3	record-context	error	tests/records/front-matter.test.ts > context is optional from its date and absent before	DD-194：已提交的记录与 ADR 按第一父链上最后改动 artifacts、basis、context 任一键的提交（三个键没改过的即加入它的提交）的树判断，只改别的键不动判点，三个键未提交或与 HEAD 不同的按工作树（OD-D254）；Python 的用例把 CONTEXT_FROM 改为 2026-11-20，这里照抽取器的常量（2026-11-19）取前一日
 91	MetadataChecks.test_record_size_from_its_date	test	3	record-size	error;info	tests/records/size.test.ts > record size from its date	超过 16 KiB 为 error；8 KiB 的警告照规则不挡合并，移为 info（不受 warning 门约束），是与 Python 的差异
 92	MetadataChecks.test_size_and_severity_take_effect_on_the_same_day	test	3	record-size	error;info	tests/records/size.test.ts > size and severity take effect on the same day	超过 16 KiB 为 error；8 KiB 的警告照规则不挡合并，移为 info（不受 warning 门约束），是与 Python 的差异
 93	MetadataChecks.test_context_only_in_start_records	test	3	record-context	error	tests/records/front-matter.test.ts > context only in start records	三处路径核对对已合并的记录按加入它的提交判断（0.3 的 DD-194，计划变更 OD-D225）
@@ -105,7 +105,7 @@ no	name	kind	batch	diagnostic	level	vitest	difference
 104	MetadataChecks.test_templates	test	3	front-matter-required;front-matter-kind;record-criteria-line	error	tests/records/templates.test.ts > templates	批 2 移入的断言在“assertions moved from …”一组，余下的随批 3 移入
 105	MetadataChecks.test_archived_files_are_placed_by_their_original_path	test	2	front-matter-place	error	tests/records/front-matter.test.ts > archived files are placed by their original path	-
 106	MetadataChecks.test_archived_files_keep_the_front_matter_rules_of_their_original_path	test	3	front-matter-kind	error	tests/records/front-matter.test.ts > adrs, records and proposals > archived files keep the front matter rules of their original path	批 2 移入的断言在“assertions moved from …”一组的同名用例，余下的随批 3 移入
-107	MetadataChecks.test_path_values_name_archived_files_by_their_original_path	test	3	front-matter-path	error	tests/records/front-matter.test.ts > path values name archived files by their original path	basis 与 artifacts 的路径核对；DD-194：已提交的记录与 ADR 按第一父链上最后改动其 YAML 头的提交（或加入它的提交）的树判断，YAML 头未提交或与 HEAD 不同的按工作树
+107	MetadataChecks.test_path_values_name_archived_files_by_their_original_path	test	3	front-matter-path	error	tests/records/front-matter.test.ts > path values name archived files by their original path	basis 与 artifacts 的路径核对；DD-194：已提交的记录与 ADR 按第一父链上最后改动 artifacts、basis、context 任一键的提交（三个键没改过的即加入它的提交）的树判断，只改别的键不动判点，三个键未提交或与 HEAD 不同的按工作树（OD-D254）
 108	MetadataChecks.test_before_the_move_nothing_changes	test	2	front-matter-place;front-matter-required	error	tests/records/front-matter.test.ts > before the move nothing changes	用例另断言了批 3 的 basis、artifacts 两条与有无归档规则结果相同：批 2 在 Python 保留只含这几条的精简用例（同名），批 3 移入
 109	FourKindChecks.test_valid_blocks_of_the_four_kinds	test	2	doc-front-matter-value	error	tests/records/docs-front-matter.test.ts > valid blocks of the four kinds	-
 110	FourKindChecks.test_date_line_in_utc_or_missing	test	2	doc-front-matter-value	error	tests/records/docs-front-matter.test.ts > date line in utc or missing	-
@@ -134,6 +134,6 @@ no	name	kind	batch	diagnostic	level	vitest	difference
 133	RulesFromThePage.test_values_added_to_the_page_alone_are_known	test	3	front-matter-value;doc-front-matter-value	error	tests/records/docs-front-matter.test.ts > values added to the page alone are known	整个用例只断言已移植的判定，批 2 整个移入（D1 清单的批为 3）
 134	RulesFromThePage.test_a_group_added_to_the_page_alone_is_known	test	3	research-code-unmatched;doc-front-matter-value	error	tests/records/docs-front-matter.test.ts > a group added to the page alone is known, with its code shape (DD-149)	整个用例只断言已移植的判定，批 2 整个移入（D1 清单的批为 3）；新组的项目另要在项目键表写“代码的形状”（DD-149）
 135	RulesFromThePage.test_a_table_the_page_lacks_is_named	test	3	table-header-drift;spec-type-unread	warning	tests/lib/metadata.test.ts > a table the page lacks is named	Python 读不出一张表即报 error、整份不检查；抽取器报 warning（关系种类表由规则读出时报，项目键表由表规格报），只该表与依赖它的判定不读
-136	RulesFromThePage.test_without_the_page_nothing_is_checked	test	3	metadata-rules-missing	info	tests/lib/metadata.test.ts > without the page nothing is checked	Python 报 error；抽取器报 info，什么都不核对
+136	RulesFromThePage.test_without_the_page_nothing_is_checked	test	3	metadata-rules-missing	info	tests/lib/metadata.test.ts > without the page nothing is checked	Python 报 error；抽取器报 info metadata-rules-missing，YAML 头的检查都跳过；读当前头时没有 metadata.md 也是只报 info、跳过（删 metadata.md 时 check-docs 的链接检查先报错，风险小）
 137	NoAddDates.test_committed_uncommitted_and_shallow_alike	test	2	front-matter-required	error	tests/records/front-matter.test.ts > committed uncommitted and shallow alike	抽取器不读文件的加入日期，用例只核对没有 YAML 头的四类文档都报
 138	FixtureDocuments.test_fixtures	test	3	front-matter-invalid	error	tests/records/front-matter.test.ts > fixtures	样例移入 atlas/tests/fixtures/four-kinds/；植入的错误改在 YAML 头中（Python 植在正文、由 check-docs 报出所在行），正文行号不变的核对随两个函数移入 tests/test_check_docs.py（test_fixtures_keep_their_line_numbers）
