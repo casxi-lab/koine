@@ -1,0 +1,36 @@
+id	kind	interface_id	name	opcode_dir	counted	roundtrip_target	source（列表）
+O01	object	1	Session	C<->S（请求0..=5；事件0..=3；10条消息）	yes	-	koine@1b353cb4:docs/decisions/0051-kosmo-display-stack.md:106「3. **Session（接口 1）** ……」;koine@1b353cb4:docs/decisions/0051-kosmo-display-stack.md:342「对象 6 个；消息 23 种：Session 10」
+O02	object	2	Buffer	C<->S（请求0；事件0；2条消息）	yes	-	koine@1b353cb4:docs/decisions/0051-kosmo-display-stack.md:131「4. **Buffer（接口 2）** ……」;koine@1b353cb4:docs/decisions/0051-kosmo-display-stack.md:342「Buffer 2」
+O03	object	3	Surface	C->S（请求0..=1；0事件；2条消息）	yes	-	koine@1b353cb4:docs/decisions/0051-kosmo-display-stack.md:146「5. **Surface（接口 3）** ……」;koine@1b353cb4:docs/decisions/0051-kosmo-display-stack.md:342「Surface 2」
+O04	object	4	AppView	C<->S（请求0；事件0；2条消息）	yes	-	koine@1b353cb4:docs/decisions/0051-kosmo-display-stack.md:157「6. **AppView（接口 4）** ……」;koine@1b353cb4:docs/decisions/0051-kosmo-display-stack.md:342「AppView 2」
+O05	object	5	Seat	C->S（请求0..=1；0事件；2条消息）	yes	-	koine@1b353cb4:docs/decisions/0051-kosmo-display-stack.md:165「7. **Seat（接口 5）** ……」;koine@1b353cb4:docs/decisions/0051-kosmo-display-stack.md:342「Seat 2」
+O06	object	6	Keyboard	C<->S（请求0；事件0..=3；5条消息）	yes	-	koine@1b353cb4:docs/decisions/0051-kosmo-display-stack.md:172「8. **Keyboard（接口 6）** ……」;koine@1b353cb4:docs/decisions/0051-kosmo-display-stack.md:342「Keyboard 5」
+M01	message	1	Session.Hello	C->S Call req#0	no	1个编解码往返用例（major、session_version、queued_before==0）	koine@1b353cb4:docs/decisions/0051-kosmo-display-stack.md:114「`Hello` | 客户端 → 服务器 | 调用 | `major: u16`；`session_version: u32`」
+M02	message	1	Session.Welcome	S->C Reply(Hello) evt#0	no	1个编解码往返用例（epoch、formats、output_w/h、session_version、interfaces段）	koine@1b353cb4:docs/decisions/0051-kosmo-display-stack.md:115「`Welcome` | 服务器 → 客户端 | `Hello` 的回复」
+M03	message	1	Session.Reply	S->C Reply(Call) evt#1	no	1个编解码往返用例（status、detail）	koine@1b353cb4:docs/decisions/0051-kosmo-display-stack.md:116「`Reply` | 服务器 → 客户端 | 其余调用的回复 | `status: u16`」
+M04	message	1	Session.Bind	C->S Call req#1	no	1个编解码往返用例（queued_before、interface、version、new_id）	koine@1b353cb4:docs/decisions/0051-kosmo-display-stack.md:117「`Bind` | 客户端 → 服务器 | 调用 | `interface: u16`、`version: u32`、`new_id: u32`」
+M05	message	1	Session.CreateBuffer	C->S Call req#2	no	1个编解码往返用例（queued_before、new_id、version、BufferDesc 4字段）	koine@1b353cb4:docs/decisions/0051-kosmo-display-stack.md:118「`CreateBuffer` | 客户端 → 服务器 | 调用 | `new_id: u32`、`version: u32`；`width`、`height`、`stride: u32`；`format: u16`」
+M06	message	1	Session.CreateSurface	C->S Call req#3	no	1个编解码往返用例（queued_before、new_id、version）	koine@1b353cb4:docs/decisions/0051-kosmo-display-stack.md:119「`CreateSurface` | 客户端 → 服务器 | 调用 | `new_id: u32`、`version: u32`」
+M07	message	1	Session.CreateAppView	C->S Call req#4	no	1个编解码往返用例（queued_before、new_id、version、surface）	koine@1b353cb4:docs/decisions/0051-kosmo-display-stack.md:120「`CreateAppView` | 客户端 → 服务器 | 调用 | `new_id: u32`、`version: u32`、`surface: u32`」
+M08	message	1	Session.Ping	S->C Event evt#2	no	1个编解码往返用例（serial）	koine@1b353cb4:docs/decisions/0051-kosmo-display-stack.md:121「`Ping` | 服务器 → 客户端 | 队列（普通事件） | `serial: u32`」
+M09	message	1	Session.Pong	C->S Queued req#5	no	1个编解码往返用例（serial）	koine@1b353cb4:docs/decisions/0051-kosmo-display-stack.md:122「`Pong` | 客户端 → 服务器 | 队列 | `serial: u32`」
+M10	message	1	Session.Violation	S->C Event(reserved) evt#3	no	1个编解码往返用例（reason、opcode、object）	koine@1b353cb4:docs/decisions/0051-kosmo-display-stack.md:123「`Violation` | 服务器 → 客户端 | 队列（预留槽） | `reason: u16`」
+M11	message	2	Buffer.Destroy	C->S Queued req#0	no	1个编解码往返用例（空参数体）	koine@1b353cb4:docs/decisions/0051-kosmo-display-stack.md:141「`Destroy` | 客户端 → 服务器 | 队列 | —」
+M12	message	2	Buffer.Released	S->C Event(reserved) evt#0	no	1个编解码往返用例（commit_seq）	koine@1b353cb4:docs/decisions/0051-kosmo-display-stack.md:142「`Released` | 服务器 → 客户端 | 队列（预留槽） | `commit_seq: u64`」
+M13	message	3	Surface.Commit	C->S Queued req#0	no	1个编解码往返用例（seq、buffer、damage段含空与多矩形）	koine@1b353cb4:docs/decisions/0051-kosmo-display-stack.md:149「提交是一条消息：`Commit { seq: u64, buffer: u32, damage }`」
+M14	message	3	Surface.Destroy	C->S Queued req#1	no	1个编解码往返用例（空参数体）	koine@1b353cb4:docs/decisions/0051-kosmo-display-stack.md:155「`Destroy`（客户端 → 服务器，队列」
+M15	message	4	AppView.Configure	S->C Event evt#0	no	1个编解码往返用例（width、height）	koine@1b353cb4:docs/decisions/0051-kosmo-display-stack.md:162「事件 `Configure { width: u32, height: u32 }`」
+M16	message	4	AppView.Destroy	C->S Queued req#0	no	1个编解码往返用例（空参数体）	koine@1b353cb4:docs/decisions/0051-kosmo-display-stack.md:163「消息：`Configure`（服务器 → 客户端）；`Destroy`（客户端 → 服务器，队列）。」
+M17	message	5	Seat.GetKeyboard	C->S Call req#0	no	1个编解码往返用例（queued_before、new_id、version）	koine@1b353cb4:docs/decisions/0051-kosmo-display-stack.md:169「消息：`GetKeyboard { new_id, version }`（调用」
+M18	message	5	Seat.Destroy	C->S Queued req#1	no	1个编解码往返用例（空参数体）	koine@1b353cb4:docs/decisions/0051-kosmo-display-stack.md:169「`Destroy`（队列，一并销毁其 Keyboard）。」
+M19	message	6	Keyboard.Enter	S->C Event evt#0	no	1个编解码往返用例（surface、epoch、gen，28B）	koine@1b353cb4:docs/decisions/0051-kosmo-display-stack.md:182「`Enter` | 普通事件 | `surface: u32`、`epoch: u64`、`gen: u64`」
+M20	message	6	Keyboard.Leave	S->C Event evt#1	no	1个编解码往返用例（surface、epoch、gen，28B）	koine@1b353cb4:docs/decisions/0051-kosmo-display-stack.md:183「`Leave` | 普通事件 | `surface`、`epoch`、`gen`」
+M21	message	6	Keyboard.Key	S->C Event evt#2	no	1个编解码往返用例（Char/Named、mods、action、synthetic=>Release、time，64B）	koine@1b353cb4:docs/decisions/0051-kosmo-display-stack.md:184「`Key` | 普通事件 | `surface`、`epoch`、`gen`；`usage_page: u16`」
+M22	message	6	Keyboard.Overflow	S->C Event(reserved) evt#3	no	1个编解码往返用例（空参数体）	koine@1b353cb4:docs/decisions/0051-kosmo-display-stack.md:185「`Overflow` | 预留槽 | 无字段（决策 13）」
+M23	message	6	Keyboard.Destroy	C->S Queued req#0	no	1个编解码往返用例（空参数体）	koine@1b353cb4:docs/decisions/0051-kosmo-display-stack.md:187「另有请求 `Destroy`（客户端 → 服务器，队列）。」
+R01	reserved	7	EmbeddedView	excluded（0.2只预留）	no	-	koine@1b353cb4:docs/decisions/0051-kosmo-display-stack.md:337「接口号 7 EmbeddedView、8 Pointer、9 Touch、10 TextInput、11 ImeSession」
+R02	reserved	8	Pointer	excluded（0.2只预留）	no	-	koine@1b353cb4:docs/decisions/0051-kosmo-display-stack.md:337「8 Pointer」
+R03	reserved	9	Touch	excluded（0.2只预留）	no	-	koine@1b353cb4:docs/decisions/0051-kosmo-display-stack.md:337「9 Touch」
+R04	reserved	10	TextInput	excluded（0.2只预留）	no	-	koine@1b353cb4:docs/decisions/0051-kosmo-display-stack.md:337「10 TextInput」
+R05	reserved	11	ImeSession	excluded（0.2只预留）	no	-	koine@1b353cb4:docs/decisions/0051-kosmo-display-stack.md:337「11 ImeSession」
+EXT	excluded	0x0100..=0x01FF	ShellExtension	excluded（由F09/T00加入）	no	-	koine@1b353cb4:docs/decisions/0051-kosmo-display-stack.md:321「扩展的接口号在 `0x0100`–`0x01FF`，由 `kosmo/0.1/F09/T00` 从 `0x0100` 起依次分配」
