@@ -261,9 +261,12 @@ export function guard(ctx: GuardContext, ev: GuardEvent): GuardRefusal | null {
       return tri(slot, `whether ${ev.subject} holds an active slot`) ?? (slot ? null : refuse('not-in-slot', `${ev.subject} holds no active slot`));
     }
     case 'claim.confirm':
-      // Before a project's cutover the importer writes the claims records do not carry as effective
-      // ones, from the pinned status page (宣称与证据键, 切换之前的记录; ADR-0080 decision 4).
-      if (ev.source === 'importer' && ev.mode === 'derived') return null;
+      // Before a project's cutover the importer writes, as effective ones read from the pinned status
+      // page, only the claims no evidence key carries: the verification result (`close`) and a
+      // finding's disposition (ABSORBED, DEFERRED, refused at the start; `finding`). Starts, checks and
+      // COMPLETE are replayed from the records (宣称与证据键, 切换之前的记录; ADR-0080 decision 4,
+      // ADR-0076 decision 11).
+      if (ev.source === 'importer' && ev.mode === 'derived' && (ev.payload.claim === 'close' || ev.payload.claim === 'finding')) return null;
       return ev.source === 'reconciler' ? null : refuse('reconciler-only', `only the reconciler writes ${ev.type}`);
     case 'claim.reject':
     case 'record.merged':

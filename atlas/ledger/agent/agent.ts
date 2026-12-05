@@ -165,7 +165,8 @@ export class Agent {
   }
 
   private reject(project: string, ev: Record<string, unknown>, code: string, reason: string): void {
-    this.d.log?.(`ledger agent: refused ${String(ev.id)} (${String(ev.type)} ${String(ev.subject)}): ${code}`);
+    // What a session wrote goes to the log as JSON strings, so it cannot forge a line (verification L-d).
+    this.d.log?.(`ledger agent: refused ${JSON.stringify(String(ev.id))} (${JSON.stringify(String(ev.type))} ${JSON.stringify(String(ev.subject))}): ${JSON.stringify(code)}`);
     this.edit(project, s => s.rejections.push({ id: String(ev.id), type: String(ev.type), subject: String(ev.subject), code, reason, at: this.d.now() }));
   }
 
@@ -215,6 +216,12 @@ export class Agent {
     if (entries.length === 0 || !(await this.sync())) return;
     for (const e of entries) {
       const ev = e.event as Signed;
+      // Stored already (the server kept it, the answer was lost): it leaves the queue as stored, not
+      // judged again on a state that holds it (verification L-b).
+      if (this.storedIds().has(ev.id)) {
+        this.drop(e.project, e.order);
+        continue;
+      }
       const writer = SESSION_SOURCES.has(ev.source) ? ev.project : undefined;
       const why = guard(this.context(replay(this.d.spec, this.d.store.mirror()), writer, e), ev as unknown as GuardEvent);
       if (why) {
@@ -227,6 +234,11 @@ export class Agent {
       this.drop(e.project, e.order);
       if (r.status === 'refused') this.reject(e.project, ev, r.code, r.reason);
     }
+  }
+
+  /** The ids the mirror holds. */
+  private storedIds(): Set<string> {
+    return new Set(this.d.store.mirror().map(ev => String(ev.id)));
   }
 
   private drop(project: string, order: number): void {
@@ -316,7 +328,9 @@ export class Agent {
       if (typeof d.project !== 'string' || !this.d.spec.projects.includes(d.project)) return fail('no-declared-project', 'outside a worktree a draft declares its project');
     }
     const outcomes: Outcome[] = (events as Draft[]).map((d, i) => {
-      this.enqueue(d.project!, { signed: false, draft: d as unknown as Record<string, unknown>, actor: { ...actor }, at: this.d.now() });
+      // The id is given now, so a draft sent once is known again after a crash (verification L-a).
+      const draft = { ...d, id: d.id ?? (this.d.newId ?? randomUUID)() };
+      this.enqueue(d.project!, { signed: false, draft: draft as unknown as Record<string, unknown>, actor: { ...actor }, at: this.d.now() });
       return { index: i, status: 'queued' };
     });
     return { ok: true, outcomes, rejected: [] };
@@ -325,7 +339,12 @@ export class Agent {
   /** In a worktree of `project`: the unsigned drafts declared for it are now recognised, judged, signed and sent. */
   private async signDeclared(project: string): Promise<void> {
     const waiting = (this.d.store.project(project).queue as Entry[]).filter((e): e is Entry & { signed: false } => !e.signed);
+    if (waiting.length > 0) await this.sync();
     for (const e of waiting) {
+      if (typeof e.draft.id === 'string' && this.storedIds().has(e.draft.id)) {
+        this.drop(project, e.order); // sent before a crash took the agent down before it was dequeued
+        continue;
+      }
       // The entry leaves the queue only with a result: sent, queued signed, or refused and told (review L1).
       const ev = this.prepare(project, e.actor as unknown as Actor, e.draft as unknown as Draft, e.at, project, undefined, e);
       if (refused(ev)) {

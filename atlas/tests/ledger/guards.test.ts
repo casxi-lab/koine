@@ -177,8 +177,12 @@ describe('notices, cutovers and the agent\'s own sources (rows 26–30, 67)', ()
     const confirm = { type: 'claim.confirm', subject: A, payload: { claim: 'checked', record: 'progress/history/koine/x.md', values: {}, commit: COMMIT } };
     expect(judge([], confirm)).toBe('reconciler-only');
     expect(judge([], { ...confirm, source: 'reconciler' }, { writer: undefined })).toBeNull();
-    // Before the cutover the importer writes effective claims the records do not carry (review M3).
-    expect(judge([], { ...confirm, source: 'importer', mode: 'derived' }, { writer: undefined })).toBeNull();
+    // Before the cutover the importer writes effective claims no evidence key carries: the result and a
+    // finding's disposition (review M3, narrowed by verification L-e); a check is replayed from records.
+    const as = (claim: string) => ({ ...confirm, source: 'importer', mode: 'derived', payload: { ...confirm.payload, claim } });
+    expect(judge([], as('close'), { writer: undefined })).toBeNull();
+    expect(judge([], { ...as('finding'), subject: 'DD-300' }, { writer: undefined })).toBeNull();
+    for (const claim of ['checked', 'start', 'progress', 'unchecked', 'merged']) expect(judge([], as(claim), { writer: undefined })).toBe('reconciler-only');
     expect(judge([], { ...confirm, source: 'importer', mode: 'shadow' }, { writer: undefined })).toBe('reconciler-only');
     expect(judge([], { ...confirm, type: 'claim.reject', source: 'importer', mode: 'derived', payload: { ...confirm.payload, reason: 'r' } }, { writer: undefined })).toBe('reconciler-only');
     expect(judge([], { ...confirm, type: 'claim.reject', payload: { ...confirm.payload, reason: 'r' } })).toBe('reconciler-only');

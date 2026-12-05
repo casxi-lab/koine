@@ -233,9 +233,43 @@ describe('review 1: the queue and the order of checks (M1, M3, L1–L3)', () => 
     expect(s.server.events).toMatchObject([{ type: 'notice.send' }]);
     expect(s.deps.store.project('koine').queue).toEqual([]);
   });
+  it('a queued event the server already stored (its answer lost) leaves the queue as stored, not refused (verification L-b)', async () => {
+    const s = setup();
+    s.server.online = false;
+    const wait = { type: 'wait.set', subject: A, payload: { reason: 'ci', criteria: [], on: 'x', until: 'y' } };
+    await submit(s.agent, KOINE, [wait]);
+    const queued = s.deps.store.project('koine').queue[0];
+    s.server.online = true;
+    s.server.inject(queued.signed ? queued.event : {});
+    const answer = await s.agent.handle({ op: 'status', cwd: KOINE, actor: ACTOR });
+    expect(answer.rejected).toEqual([]);
+    expect(s.server.events).toHaveLength(1);
+    expect(s.deps.store.project('koine').queue).toEqual([]);
+  });
+  it('a draft queued outside a worktree has its id at once; one already stored is not sent twice (verification L-a)', async () => {
+    const s = setup();
+    const send = { type: 'notice.send', subject: 'koine', project: 'koine', payload: { to: ['krepi'], about: 'koine#901', kind: 'consult' } };
+    await submit(s.agent, '/w/repos/koine', [send]);
+    const entry = s.deps.store.project('koine').queue[0];
+    const id = entry.signed ? '' : String(entry.draft.id);
+    expect(id).toMatch(/^agent-test-/);
+    // Sent before a crash that came before it was dequeued: the server holds an event with that id.
+    s.server.inject({ id, type: 'notice.send', project: 'koine', subject: 'koine', mode: 'shadow', source: 'session', actor: ACTOR, at: '2026-12-05T11:00:00Z', payload: send.payload, expect: 0, sig: 'A'.repeat(86) + '==' });
+    await s.agent.handle({ op: 'flush', cwd: KOINE, actor: ACTOR });
+    expect(s.server.events.map(e => e.id)).toEqual([id]);
+    expect(s.deps.store.project('koine').queue).toEqual([]);
+  });
+  it('what a session wrote goes to the log as JSON strings (verification L-d)', async () => {
+    const lines: string[] = [];
+    const s = setup({ log: m => lines.push(m) });
+    await submit(s.agent, '/w/repos/koine', [{ type: 'notice.send', subject: 'koine', project: 'koine', id: 'bad\nforged line', payload: { to: ['krepi'], about: 'a', kind: 'consult' } }]);
+    await s.agent.handle({ op: 'flush', cwd: KOINE, actor: ACTOR });
+    expect(lines.some(l => l.includes('"bad\\nforged line"'))).toBe(true);
+    expect(lines.every(l => !l.includes('\n'))).toBe(true);
+  });
   it('the importer\'s effective claims before a cutover are stored (M3); a proof session takes no number (L8)', async () => {
     const s = setup();
-    const out = await s.agent.submitInternal('importer', { session: 'project', label: 'importer' }, [{ project: 'kosmo', type: 'claim.confirm', subject: 'kosmo/0.1/F08/T02', payload: { claim: 'checked', record: 'progress/history/kosmo/x.md', values: { criteria_checked: ['D1'] }, commit: 'c'.repeat(40) } }]);
+    const out = await s.agent.submitInternal('importer', { session: 'project', label: 'importer' }, [{ project: 'kosmo', type: 'claim.confirm', subject: 'kosmo/0.1/F08/T02', payload: { claim: 'close', record: 'progress/history/kosmo/x.md', values: { result: 'PASS' }, commit: 'c'.repeat(40) } }]);
     expect(out).toMatchObject([{ status: 'stored' }]);
     expect(await s.agent.handle({ op: 'take', cwd: KOINE, actor: { ...ACTOR, role: 'proof' }, prefix: 'OD-D' })).toMatchObject({ ok: false, code: 'proof-takes-no-number' });
   });
