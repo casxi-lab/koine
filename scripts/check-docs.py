@@ -1,9 +1,10 @@
 #!/usr/bin/env python3
-"""Validate local Markdown navigation, Casxi planning references, document front matter and categories,
-the shape of the TS reading table (check_readings.py) and the "path:line" citations (check_citations.py).
+"""Validate local Markdown navigation, Casxi planning references, document categories, the shape of the
+TS reading table (check_readings.py) and the "path:line" citations (check_citations.py).
 
-Only the front matter check (check_metadata.py) needs a third-party package, PyYAML, pinned with hashes
-in requirements.txt and installed into the repository's .venv (ADR-0042).
+The front matter of documents is checked by the extractor of atlas/ (atlas/extractor/sources/front-matter.ts,
+the extractor job of CI; koine/0.3/A01/T00 batch 3). This script only blanks the block, so that line numbers
+stay those of the file.
 """
 
 from __future__ import annotations
@@ -23,11 +24,12 @@ from heading_anchors import heading_anchors
 from check_krepi_stages import (validate_kalyx_stages, validate_koine_stages, validate_kosmo_stages,
                                  validate_krepi_stages, validate_kyto_stages, validate_overview)
 from check_math import check_math
-from check_metadata import blank_front_matter, split_front_matter, validate_metadata
 from check_readings import validate_readings
 
 
 IGNORED = {".git", ".venv", "artifacts", "work", "__pycache__", "node_modules"}
+# The line that opens and closes the YAML front matter (docs/governance/metadata.md#块的写法).
+DELIMITER = "---"
 # Top-level directories that are not documents: atlas/ holds the tracker's code and test fixtures (copies of
 # documents), checked by its own tests and English implementation rules (ADR-0054 decision 10).
 NOT_DOCUMENTS = {"atlas"}
@@ -46,11 +48,31 @@ def documents(root: Path) -> list[Path]:
                   if not IGNORED.intersection(parts := path.relative_to(root).parts) and parts[0] not in NOT_DOCUMENTS)
 
 
+def split_front_matter(text: str) -> tuple[list[str] | None, int]:
+    """Return the lines between the delimiters and the number of file lines the block occupies
+    (both delimiters included), or (None, 0) when the text has no closed front matter."""
+    lines = text.splitlines()
+    if not lines or lines[0] != DELIMITER:
+        return None, 0
+    for index in range(1, len(lines)):
+        if lines[index] == DELIMITER:
+            return lines[1:index], index + 1
+    return None, 0
+
+
+def blank_front_matter(text: str) -> str:
+    """Replace the front matter by as many empty lines, so that body line numbers stay the same."""
+    _, size = split_front_matter(text)
+    if not size:
+        return text
+    return "\n" * size + "".join(text.splitlines(keepends=True)[size:])
+
+
 def prose(text: str, path: Path, errors: list[str]) -> str:
     """Remove the front matter and fenced examples before parsing links, headings, or identifiers.
 
     Front matter lines become empty lines, so that line numbers stay those of the file; the block itself
-    is validated by check_metadata.py."""
+    is checked by the extractor (atlas/extractor/sources/front-matter.ts)."""
     result = []
     fence = None
     _, block = split_front_matter(text)
@@ -305,10 +327,6 @@ def validate(root: Path, warnings: list[str] | None = None) -> tuple[list[str], 
     errors.extend(overview_errors)
     record_errors, record_counts = validate_cas_records(root, docs)
     errors.extend(record_errors)
-    metadata_errors, metadata_warnings, metadata_counts = validate_metadata(root, texts, docs)
-    errors.extend(metadata_errors)
-    if warnings is not None:
-        warnings.extend(metadata_warnings)
     # Unpinned "path:line" citations of this repository's files outside the known list (ADR-0070).
     citation_errors, citation_counts = validate_citations(root, docs)
     errors.extend(citation_errors)
@@ -316,7 +334,7 @@ def validate(root: Path, warnings: list[str] | None = None) -> tuple[list[str], 
                     "milestones": len(milestone_ids), "tasks": len(task_ids),
                     "capabilities": len(capability_ids), "interfaces": len(interface_ids),
                     **cas_counts, **stage_counts, **krepi_counts, **kalyx_counts, **kosmo_counts,
-                    **kyto_counts, **koine_counts, **overview_counts, **record_counts, **metadata_counts,
+                    **kyto_counts, **koine_counts, **overview_counts, **record_counts,
                     **document_counts, **reading_counts, **citation_counts}
 
 

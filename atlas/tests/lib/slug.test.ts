@@ -32,7 +32,7 @@ describe('slug', () => {
   });
 });
 
-// koine's scripts/heading_anchors.py, which check-docs.py and check_metadata.py use, keeps the code
+// koine's scripts/heading_anchors.py, which check-docs.py uses, keeps the code
 // points github-slugger drops as a list of ranges (REMOVED). It must be this github-slugger's set:
 // every code point is checked against regex.js (the whole of it, surrogate pairs included).
 const PY_ANCHORS = new URL('../../../scripts/heading_anchors.py', import.meta.url);

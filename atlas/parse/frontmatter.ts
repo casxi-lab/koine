@@ -142,3 +142,45 @@ export function splitFrontMatter(text: string): FrontMatter {
     ...(dates.length > 0 ? { dates } : {}),
   };
 }
+
+/** A YAML construct of a block that docs/governance/metadata.md#块的写法 restricts, at its file line (the block starts on line 2). */
+export interface BlockNode {
+  what: 'alias' | 'anchor' | 'tag' | 'nested-block-map' | 'block-scalar' | 'single-quoted' | 'plain' | 'comment';
+  line: number;
+  /** The source text of a plain scalar that is not a key. */
+  source?: string;
+}
+
+/**
+ * The restricted constructs of a block's YAML source `raw`, in document order and then its comments
+ * (a `#` outside every scalar), for sources/front-matter.ts. `raw` is expected to parse.
+ */
+export function blockNodes(raw: string): BlockNode[] {
+  const doc = parseDocument(raw, { prettyErrors: false, uniqueKeys: true, keepSourceTokens: true });
+  const lineOf = (offset: number) => raw.slice(0, offset).split('\n').length + 1;
+  const out: BlockNode[] = [];
+  const spans: [number, number][] = [];
+  visit(doc, (key, node) => {
+    if (isAlias(node)) {
+      out.push({ what: 'alias', line: lineOf(node.range?.[0] ?? 0) });
+      return;
+    }
+    if (!isNode(node)) return;
+    const line = lineOf(node.range?.[0] ?? 0);
+    if (node.anchor) out.push({ what: 'anchor', line });
+    if (node.tag) out.push({ what: 'tag', line });
+    if (isMap(node) && !node.flow && node !== doc.contents) out.push({ what: 'nested-block-map', line });
+    if (isScalar(node)) {
+      spans.push([node.range?.[0] ?? 0, node.range?.[1] ?? 0]);
+      if (node.type === Scalar.BLOCK_LITERAL || node.type === Scalar.BLOCK_FOLDED) out.push({ what: 'block-scalar', line });
+      else if (node.type === Scalar.QUOTE_SINGLE) out.push({ what: 'single-quoted', line });
+      else if (node.type === Scalar.PLAIN && key !== 'key') {
+        out.push({ what: 'plain', line, source: typeof node.source === 'string' ? node.source : String(node.value) });
+      }
+    }
+  });
+  for (let i = 0; i < raw.length; i++) {
+    if (raw[i] === '#' && !spans.some(([a, b]) => a <= i && i < b)) out.push({ what: 'comment', line: lineOf(i) });
+  }
+  return out;
+}

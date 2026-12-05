@@ -4,8 +4,8 @@
 // numbers, marks, `-`, `_` and spaces), turns spaces into `-` and appends `-1`, `-2`, … to repeated
 // slugs within one document. github-slugger implements exactly that; feed it the heading's plain
 // text (code spans keep their content, link and emphasis markup is gone, HTML is dropped), which is
-// what parse/md.ts passes. koine's scripts/heading_anchors.py, which check-docs.py and
-// check_metadata.py use, computes the same anchors from the raw heading line with a copy of
+// what parse/md.ts passes. koine's scripts/heading_anchors.py, which check-docs.py uses, computes
+// the same anchors from the raw heading line with a copy of
 // github-slugger's set of dropped code points (tests/lib/slug.test.ts checks that copy, and every
 // anchor link in casxi-build).
 

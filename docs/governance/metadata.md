@@ -30,12 +30,14 @@ check-docs 在标题计数、数学式、链接、表宽与编号引用的检查
 | PR | 仓库键、`#`、编号 | `krepi#34`、`casxi-build#319` | 格式 |
 | 提交 | 仓库键、`@`、7–40 位小写十六进制 | `krepi@dc973a0` | 格式 |
 | 标签 | 仓库键、`@`、标签名 | `kalyx@v0.1.0` | 格式 |
-| 制品 | 其他仓库：仓库键、可选的 `@` 提交、`:`、路径；本仓库（koine，原 casxi-build）：仓库内路径 | `krepi@dc973a0:docs/security.md`、`plans/kyto.md` | 本仓库的路径须存在 |
-| 文档 | 本仓库（koine，原 casxi-build）内路径 | `progress/history/krepi/2026-11-10-f03-t09-start.md` | 须存在 |
+| 制品 | 其他仓库：仓库键、可选的 `@` 提交、`:`、路径；本仓库（koine，原 casxi-build）：仓库内路径 | `krepi@dc973a0:docs/security.md`、`plans/kyto.md` | 本仓库的路径须存在，照下文“须存在的读法” |
+| 文档 | 本仓库（koine，原 casxi-build）内路径 | `progress/history/krepi/2026-11-10-f03-t09-start.md` | 须存在，ADR 的 `basis` 照下文“须存在的读法” |
 | 行号引文 | 钉提交的制品加 `:行` 或行段 `:起–止`（`-` 也认）：`仓库@提交:路径:行`；同一文件的下一处可只写 `:行`（续引） | `koine@8977aa64:plans/koine-0.2.md:120`、`krepi@dc973a0:docs/security.md:10–12` | 指向本仓库文件而不钉提交的是错误，[已知清单](../../citations-known.tsv) 所列的除外；见下文“行号引文” |
-| 上下文条目 | 开工记录 `context` 的一项：本仓库写仓库内路径（含 `atlas/`），其他仓库写仓库键、`@` 提交、`:`、路径；都可在之后写 `#` 与 Markdown 标题的锚点，或写 `:行`、`:起–止`（二者不同时写）；本仓库的条目写行号时写作 `koine@提交:路径:行` | `docs/decisions/0042-document-metadata.md`、`krepi@e099b40:docs/formal-verification.md#test-vectors` | 本仓库的路径须存在；`仓库@提交` 须是 `baseline` 中的一项；见 [开工记录](#开工记录) |
+| 上下文条目 | 开工记录 `context` 的一项：本仓库写仓库内路径（含 `atlas/`），其他仓库写仓库键、`@` 提交、`:`、路径；都可在之后写 `#` 与 Markdown 标题的锚点，或写 `:行`、`:起–止`（二者不同时写）；本仓库的条目写行号时写作 `koine@提交:路径:行` | `docs/decisions/0042-document-metadata.md`、`krepi@e099b40:docs/formal-verification.md#test-vectors` | 本仓库的路径须存在，照下文“须存在的读法”；`仓库@提交` 须是 `baseline` 中的一项；见 [开工记录](#开工记录) |
 | 日期 | `YYYY-MM-DD`，America/Los_Angeles | `2026-11-10` | 不加引号 |
 | 台账事实 | 有编号的写编号；没有编号的写 `台账#<seq>`；钉原文写 `koine@<ledger 分支的提交>:events/<UTC 日期>.jsonl:<行>` 或渲染页的 `koine@<提交>:snapshot/<项目>-<阶段>/<文件>:<行>`；记录的 YAML 头只写编号，不写 seq （ADR-0076 决策 8，[ADR-0080](../decisions/0080-koine-ledger-rules.md) 决策 28） | `台账#1024` | 格式；自 `koine/0.3/A05/T02` 起由抽取器解析 |
+
+**须存在的读法**（0.3 的 DD-194，`koine/0.3/A01/T00` 批 3）。记录的 `artifacts`、ADR 的 `basis` 与开工记录 `context` 中本仓库的路径，在已提交的记录与 ADR 中按所读提交的第一父链上最后改动该文件 YAML 头的提交判断：没改过的即加入它的提交，合并后又改过的（如 ADR 被取代时改 `status`）取最后那次；YAML 头还没有提交或与 HEAD 不同的按工作树判断。所以记录合并之后删去或改名的文件不使它出错。四类文档的 `successor` 是现行页的值，仍按工作树判断；迁入归档目录的文件照旧按原路径认。
 
 仓库键与项目键（`projects` 的值）是本节末尾的 [仓库键表](#仓库键表) 与 [项目键表](#项目键表) 首列的值（[ADR-0078](../decisions/0078-koine-table-spec.md) 决策 5）。仓库键按被引用对象的时间取：协调仓库转移改名为 `casxi-lab/koine` 之前的 PR 与提交写 `casxi-build`（并入之前的工具写 `casxi-atlas`），之后的写 `koine`；已有记录与 ADR 中的引用不改写（[ADR-0054](../decisions/0054-koine-project.md) 决策 1；[维护记录](../../progress/history/maintenance/2026-11-17-koine-keys.md)）。
 
@@ -259,9 +261,9 @@ denominators: {D3: 16}
 
 `context` 列出开工前要读、而任务切片的必读层（`koine/0.1/A01/T01` D1）不给出的文件或节，如 ADR、提案、研究、架构与治理页，以及实现仓库的契约、需求、架构与约定；任务行、状态行与依赖任务的记录由切片给出，不列。没有可列的不写这个键（[ADR-0056](../decisions/0056-koine-context-and-assignees.md) 决策 1–6）：
 
-- **本仓库的文件。** 仓库内路径，含 `atlas/` 下的文件，不以 `/` 开头、不含 `..`；文件须存在，迁入归档目录的按原路径认（[归档目录](documents.md#归档目录)）。不写成 `koine@提交:路径`：开工时本仓库的提交已在 `baseline` 中；只有写行号时写 `koine@提交:路径:行`（下一条）。项目组工件目录中的本机文件不在任何仓库中，不列，照旧在正文写行内路径（[链接的目标](documents.md#链接的目标)）。
+- **本仓库的文件。** 仓库内路径，含 `atlas/` 下的文件，不以 `/` 开头、不含 `..`；文件须存在，照 [引用的写法](#引用的写法) 中“须存在的读法”按最后改动这份记录 YAML 头的提交判断，迁入归档目录的按原路径认（[归档目录](documents.md#归档目录)）。不写成 `koine@提交:路径`：开工时本仓库的提交已在 `baseline` 中；只有写行号时写 `koine@提交:路径:行`（下一条）。项目组工件目录中的本机文件不在任何仓库中，不列，照旧在正文写行内路径（[链接的目标](documents.md#链接的目标)）。
 - **其他仓库的文件。** `仓库@提交:路径`，`仓库@提交` 须恰是 `baseline` 中的一项：提交只写在 `baseline` 与正文的“基线”一条。检查不核对文件是否存在。
-- **锚点与行号。** 路径之后可以写 `#` 与锚点：GitHub 由 Markdown 标题生成的锚点，与正文链接的 `#` 部分相同，只用于 `.md` 文件，检查不核对它存在。含中文的条目整项加双引号。也可以不写锚点而写行号 `:行` 或行段 `:起–止`（含 `–` 的条目整项加双引号），锚点与行号不同时写：其他仓库的条目写在 `仓库@提交:路径` 之后；本仓库的条目写作 `koine@提交:路径:行`，`koine@提交`（转移改名之前的提交写 `casxi-build@提交`）须恰是 `baseline` 中的一项，文件须存在。抽取器与切片读得出行段（0.2 的 DD-145）：写了行段的条目在切片中展开为所钉提交上的那几行，该提交上文件的行数不足时列为指针（[ADR-0070](../decisions/0070-koine-line-citations.md) 决策 4，修订 ADR-0056 决策 2、3）。
+- **锚点与行号。** 路径之后可以写 `#` 与锚点：GitHub 由 Markdown 标题生成的锚点，与正文链接的 `#` 部分相同，只用于 `.md` 文件，检查不核对它存在。含中文的条目整项加双引号。也可以不写锚点而写行号 `:行` 或行段 `:起–止`（含 `–` 的条目整项加双引号），锚点与行号不同时写：其他仓库的条目写在 `仓库@提交:路径` 之后；本仓库的条目写作 `koine@提交:路径:行`，`koine@提交`（转移改名之前的提交写 `casxi-build@提交`）须恰是 `baseline` 中的一项，文件须存在（读法同上一条）。抽取器与切片读得出行段（0.2 的 DD-145）：写了行段的条目在切片中展开为所钉提交上的那几行，该提交上文件的行数不足时列为指针（[ADR-0070](../decisions/0070-koine-line-citations.md) 决策 4，修订 ADR-0056 决策 2、3）。
 - **多少。** 至多 20 项，不重复；大的 Markdown 文件写要读的节，不写整份。要读的字节由切片报告。
 - **行段的写法。** 大的非 Markdown 文件（源码、CI 工作流、配置等）写行段，不整份列出；`progress/data/` 下要整份读的冻结表照分母清单一节整份列出。只是建议，不核对（负责人 2026-12-04 定，OD-D239 第 1 题；[ADR-0081](../decisions/0081-koine-record-fields.md) 决策 23）。
 - **“简称”一行。** 正文照旧可写，只作正文引文的缩写；它所指、开工前要读的文件列进 `context`。
@@ -1476,4 +1478,4 @@ python3 -m venv .venv
 .venv/bin/python -m pip install --require-hashes -r requirements.txt
 ```
 
-`requirements.txt` 锁定版本，并列出源码包与本机及 Linux 主机所用 wheel 的哈希；升级时版本与全部哈希在同一个 PR 中改。PyYAML 没装而仓库中有 YAML 头时，check-docs 失败并给出上面的安装命令。修改本页的规则或 `scripts/check_metadata.py` 时，另运行 `.venv/bin/python scripts/test_check_metadata.py`。其中研究、架构与治理各一份加了 YAML 头的副本在 [`scripts/fixtures/four-kinds/`](../../scripts/fixtures/four-kinds/)，以 `.md.txt` 为后缀，不算仓库的文档；测试把它们放回原路径，在临时仓库中运行 check-docs，核对 YAML 头被换成空行之后正文的行号不变、检查通过（ADR-0057 决策 20）。
+`requirements.txt` 锁定版本，并列出源码包与本机及 Linux 主机所用 wheel 的哈希；升级时版本与全部哈希在同一个 PR 中改。PyYAML 没装而仓库中有 YAML 头时，check-docs 失败并给出上面的安装命令。修改本页的规则或 `scripts/check_metadata.py` 时，另运行 `.venv/bin/python scripts/test_check_metadata.py`。其中研究、架构与治理各一份加了 YAML 头的副本在 [`atlas/tests/fixtures/four-kinds/`](../../atlas/tests/fixtures/four-kinds/)（`koine/0.3/A01/T00` 批 3 从 `scripts/fixtures/four-kinds/` 移来），以 `.md.txt` 为后缀，不算仓库的文档；抽取器的测试把它们放回原路径，核对 YAML 头通过检查，`tests/test_check_docs.py` 核对 YAML 头被换成空行之后正文的行号不变（ADR-0057 决策 20）。

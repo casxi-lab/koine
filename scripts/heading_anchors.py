@@ -1,7 +1,7 @@
-"""GitHub's anchors of Markdown headings, as check-docs.py and check_metadata.py compute them.
+"""GitHub's anchors of Markdown headings, as check-docs.py computes them.
 
 docs/governance/metadata.md writes heading anchors as "GitHub 由 Markdown 标题生成的锚点", and atlas/ computes them with
-github-slugger (atlas/extractor/lib/slug.ts). This module computes the same anchors from the heading lines of a prose
+github-slugger (atlas/parse/slug.ts). This module computes the same anchors from the heading lines of a prose
 body (check-docs.py's prose: front matter and fenced code blocks are empty lines):
 
 - The heading text is what GitHub renders: inline links and images keep their text, code spans their content,

@@ -96,7 +96,7 @@ export interface ProjectKey {
 
 const plainKey = (s: string) => s.replace(/`/g, '').trim();
 
-/** The values a cell enumerates at its start (`a`、`b` 或 `c`), as scripts/check_metadata.py's `enumeration` reads them. */
+/** The values a cell enumerates at its start (`a`、`b` 或 `c`), as scripts/check_metadata.py's `enumeration` read them. */
 export function enumeration(cell: string): string[] {
   const m = /^`[^`]+`(?:(?:、|\s*或\s*)`[^`]+`)*/.exec(cell);
   return m ? [...m[0].matchAll(/`([^`]+)`/g)].map(x => x[1]) : [];

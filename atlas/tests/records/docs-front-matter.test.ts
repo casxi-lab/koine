@@ -276,3 +276,25 @@ describe('assertions moved from the four-kind tests that stay until batch 3', ()
     expect(codes({ [path]: doc, 'plans/kamp-codes.md': '# kamp 代码\n\n## 代码\n\n| 代码 | 名称 |\n| --- | --- |\n| [KA01](../docs/research/kamp-target/ka-apps.md#ka01-应用) | 应用 |\n' })).toEqual([]);
   });
 });
+
+// koine/0.3/A01/T00 batch 3: the rest of FourKindChecks (scripts/test_check_metadata.py), the kinds and keys of the
+// four kinds; the template is in templates.test.ts.
+describe('kinds and keys of the four kinds', () => {
+  it('kind follows the category', () => {
+    rejected({ 'docs/research/x.md': page('kind: architecture\nprojects: [krepi]\n') }, "front-matter-kind docs/research/x.md:1: kind 'architecture' is not used here; expected research");
+  });
+
+  it('keys outside the field table', () => {
+    rejected({ 'docs/architecture/a.md': page('kind: architecture\nprojects: [krepi]\ncodes: [KO01]\n') }, 'front-matter-key docs/architecture/a.md:1: unknown keys for kind architecture: codes');
+    rejected({ 'docs/architecture/a.md': page('kind: architecture\nprojects: [krepi]\ndate: 2026-11-16\n') }, 'unknown keys for kind architecture: date');
+    rejected({ [KO]: research(`${KO_FRONT}title: "对象"\nstatus: open\n`) }, 'unknown keys for kind research: status, title');
+  });
+
+  it('research date', () => {
+    rejected({ [KO]: research(KO_FRONT.replace('date: 2026-11-16\n', '')) }, `front-matter-required ${KO}:1: missing keys for kind research: date`);
+  });
+
+  it('projects', () => {
+    rejected({ 'docs/architecture/a.md': page('kind: architecture\n') }, 'front-matter-required docs/architecture/a.md:1: missing keys for kind architecture: projects');
+  });
+});

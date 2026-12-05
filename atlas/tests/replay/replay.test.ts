@@ -50,19 +50,34 @@ const plan = (tasks: number[]) => text([
 ]);
 const STATUS = text(['# krepi 0.1 阶段状态', '', '| Task ID | 状态 | 结果 | 说明 |', '| --- | --- | --- | --- |',
   ...[0, 1, 2, 3, 4].map(n => `| ${T(n)} | PLANNED | NOT RUN | — |`)]);
-const record = (kind: string, task: string, body: string[], fm: string[] = []) =>
-  text(['---', `kind: ${kind}`, 'date: 2026-11-02', `task: ${task}`, ...fm, '---', '', `# ${kind} record of ${task}`, '', ...body]);
+/**
+ * A record dated `date` (its file name's date) whose front matter passes the checks of
+ * sources/front-matter.ts: a close or decision record has a batch, a criterion and the criteria line.
+ */
+const record = (kind: string, task: string, body: string[], fm: string[] = [], date = '2026-11-02') => {
+  const batch = kind === 'close' || kind === 'decision';
+  return text(['---', `kind: ${kind}`, `date: ${date}`, `task: ${task}`, ...(batch ? ['batch: 1', 'criteria_checked: [D1]'] : []),
+    ...(kind === 'close' ? ['closes: true'] : []), ...fm, '---', '', ...(batch ? ['本批勾选：D1', ''] : []), `# ${kind} record of ${task}`, '', ...body]);
+};
+/** An ADR with the front matter and 日期 bullet the checks need. */
+const adr = (n: number, title: string) =>
+  `---\nkind: adr\ndate: 2026-11-01\nstatus: accepted\nprojects: [krepi]\n---\n\n# ADR-000${n}：${title}\n\n- 日期：2026-11-01。\n`;
+
+/** The start template, with the placeholders of its required keys. */
+const START_TEMPLATE = '---\nkind: start\ndate: "待填写"\ntask: "待填写"\nbaseline: ["待填写"]\ncontext: []\n---\n\n# 开工记录\n';
+/** A start record needs a baseline; one that names no krepi commit (the koine commit is not read). */
+const NO_BASELINE = 'baseline: [koine@0000000]';
 
 /** The files of the first commit. */
 const BASE: Record<string, string> = {
   // The table spec (docs/governance/metadata.md#表类型): the extractor reads the plan and status tables by it.
   'docs/governance/metadata.md': SPEC_PAGE_TEXT,
   'AGENTS.md': '# AGENTS\n', 'README.md': '# koine\n', 'plans/krepi.md': PROJECT_PLAN, 'plans/krepi-0.1.md': plan([0, 1, 2, 4]),
-  'progress/projects/krepi-0.1.md': STATUS, 'docs/decisions/0001-a.md': '---\nkind: decision\n---\n\n# ADR-0001：a\n',
-  'docs/decisions/0002-b.md': '---\nkind: decision\n---\n\n# ADR-0002：b\n', 'docs/architecture/a.md': '# A\n\nArch.\n',
+  'progress/projects/krepi-0.1.md': STATUS, 'docs/decisions/0001-a.md': adr(1, 'a'),
+  'docs/decisions/0002-b.md': adr(2, 'b'), 'docs/architecture/a.md': '# A\n\nArch.\n',
   // A proposal carries front matter (sources/front-matter.ts).
   'docs/proposals/p.md': '---\nkind: proposal\nstatus: open\n---\n\n# P\n', 'docs/other.md': '# Other\n', 'docs/governance/g.md': '# G\n',
-  'templates/task-start.md': '---\nkind: start\ncontext: []\n---\n\n# 开工记录\n',
+  'templates/task-start.md': START_TEMPLATE,
 };
 const T00_START = `${H}/2026-11-02-f00-t00-start.md`;
 const t00Start = (k1: string, k2: string, ks: string, other: string) => record('start', T(0), [
@@ -74,8 +89,8 @@ const t00Start = (k1: string, k2: string, ks: string, other: string) => record('
 const T01_START = `${H}/2026-11-04-f00-t01-start.md`;
 const T01_START_TEXT = record('start', T(1), [
   `- 依赖：\`${T00_START}\`；决定：[决定](2026-11-03-f00-t01-decision.md)。`, '- 见 [架构](../../../docs/architecture/a.md) 与 ADR-0002。',
-  '- krepi 中的 `docs/w.md`（这份记录没有 `baseline`）。',
-]);
+  '- krepi 中的 `docs/w.md`（这份记录的 `baseline` 没有 krepi 的提交）。',
+], ['baseline: [koine@0000000]'], '2026-11-04');
 
 const tmp = tempDir('replay');
 const root = join(tmp.dir, 'repos');
@@ -98,8 +113,8 @@ beforeAll(() => {
   const step = (name: string, files: Record<string, string>) => { commits[name] = commitFiles(koine, files, name); };
   step('base', BASE);
   step('t00-start', { [T00_START]: t00Start(K1, K2, KS, 'docs/other.md'), 'docs/new.md': '# new\n' });
-  step('t00-close', { [`${H}/2026-11-03-f00-t00-close.md`]: record('close', T(0), ['Closed.']) });
-  step('t01-decision', { [`${H}/2026-11-03-f00-t01-decision.md`]: record('decision', T(1), ['Decided.']) });
+  step('t00-close', { [`${H}/2026-11-03-f00-t00-close.md`]: record('close', T(0), ['Closed.'], [], '2026-11-03') });
+  step('t01-decision', { [`${H}/2026-11-03-f00-t01-decision.md`]: record('decision', T(1), ['Decided.'], [], '2026-11-03') });
   // T01's start record comes on a side branch, merged after main has moved on: A is off the
   // first-parent chain, and S is A's parent, not the merge's first parent.
   git(koine, 'checkout', '--quiet', '-b', 't01');
@@ -107,14 +122,14 @@ beforeAll(() => {
   git(koine, 'checkout', '--quiet', 'main');
   step('main-moves', { 'docs/unrelated.md': '# Unrelated\n' });
   git(koine, 'merge', '--quiet', '--no-ff', '-m', 'merge t01', 't01');
-  step('t01-close', { [`${H}/2026-11-05-f00-t01-close.md`]: record('close', T(1), ['Closed.']) });
-  step('t02-start', { [`${H}/2026-11-05-f00-t02-start.md`]: record('start', T(2), ['ADR-0001.']) });
-  step('t03-start', { 'plans/krepi-0.1.md': plan([0, 1, 2, 3, 4]), [`${H}/2026-11-06-f00-t03-start.md`]: record('start', T(3), ['ADR-0001.']) });
-  step('t03-close', { [`${H}/2026-11-06-f00-t03-close.md`]: record('close', T(3), ['Closed.']) });
+  step('t01-close', { [`${H}/2026-11-05-f00-t01-close.md`]: record('close', T(1), ['Closed.'], [], '2026-11-05') });
+  step('t02-start', { [`${H}/2026-11-05-f00-t02-start.md`]: record('start', T(2), ['ADR-0001.'], [NO_BASELINE], '2026-11-05') });
+  step('t03-start', { 'plans/krepi-0.1.md': plan([0, 1, 2, 3, 4]), [`${H}/2026-11-06-f00-t03-start.md`]: record('start', T(3), ['ADR-0001.'], [NO_BASELINE], '2026-11-06') });
+  step('t03-close', { [`${H}/2026-11-06-f00-t03-close.md`]: record('close', T(3), ['Closed.'], [], '2026-11-06') });
   // T04: the start record later by path is added first.
-  step('t04-start-b', { [`${H}/2026-11-08-f00-t04-start.md`]: record('start', T(4), ['Second.']) });
-  step('t04-start-a', { [`${H}/2026-11-07-f00-t04-start.md`]: record('start', T(4), [`见 [另一份](2026-11-08-f00-t04-start.md) 与 ADR-0001。`]) });
-  step('t04-close', { [`${H}/2026-11-09-f00-t04-close.md`]: record('close', T(4), ['Closed.']) });
+  step('t04-start-b', { [`${H}/2026-11-08-f00-t04-start.md`]: record('start', T(4), ['Second.'], [NO_BASELINE], '2026-11-08') });
+  step('t04-start-a', { [`${H}/2026-11-07-f00-t04-start.md`]: record('start', T(4), [`见 [另一份](2026-11-08-f00-t04-start.md) 与 ADR-0001。`], [NO_BASELINE], '2026-11-07') });
+  step('t04-close', { [`${H}/2026-11-09-f00-t04-close.md`]: record('close', T(4), ['Closed.'], [], '2026-11-09') });
   // T01's start record is removed and added again: A is still the oldest commit that adds it.
   git(koine, 'rm', '--quiet', T01_START);
   step('t01-start-removed', {});

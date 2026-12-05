@@ -18,7 +18,10 @@ import { docScopeOf, enumeration, parseMetadataRules, readMetadataRules } from '
 import { parseAdr } from '../../extractor/sources/adrs.ts';
 import { extractDocs, parseDoc } from '../../extractor/sources/docs.ts';
 import { parseRecord } from '../../extractor/sources/records.ts';
+import { extractFrontMatter } from '../../extractor/sources/front-matter.ts';
+import { parseTableSpec } from '../../extractor/lib/spec.ts';
 import type { Doc } from '../../shared/model.ts';
+import { ADR_FRONT, adr as adrOf, BATCH, check, DOCUMENT_RULES, REAL_PAGE, RECORD, record } from '../records/front-matter-harness.ts';
 
 const SHA = '0123456789abcdef0123456789abcdef01234567';
 const ctx = parseCtx(SHA);
@@ -311,5 +314,100 @@ describe('research, architecture, governance and product documents', () => {
     expect(w('docs/product/x.md', 'kind: product\nprojects: [kyto]\nowner: x\n')).toEqual([['doc-front-matter-key', 'docs/product/x.md: front matter key owner is not a field of product']]);
     // Without the tables the keys are not checked; kind still is.
     expect(parseDoc('docs/product/x.md', '---\nkind: governance\nowner: x\n---\n\n# x\n', ctx).diagnostics.map(d => d.code)).toEqual(['doc-front-matter-kind']);
+  });
+});
+
+// koine/0.3/A01/T00 batch 3: RulesFromThePage of scripts/test_check_metadata.py (D4 of koine/0.2/A00/T01, Y04) for the
+// front matter checks that moved to sources/front-matter.ts: the kinds, keys and values come from the rules page,
+// so a key added there alone is known, a table missing there is named, and without the page nothing is checked.
+describe('the front matter checks read the rules page', () => {
+  const FRONT_MATTER = readFileSync(new URL('../../extractor/sources/front-matter.ts', import.meta.url), 'utf8');
+
+  it('no key tables in the module', () => {
+    // No array literal of the module lists two values of one of the page's enumerations or lists. Two subsets taken by
+    // other rules are not copies of a table (D2 of the start record): the record directories (RECORD_DIRS) and this
+    // repository's two keys (THIS_REPOSITORY).
+    const { rules } = rulesOf(REAL_PAGE);
+    const lists: Record<string, readonly string[]> = {
+      'ADR status': [...rules.adrStatus!.values], 'proposal status': [...rules.proposalStatus!], 'relation types': [...rules.adrRelationTypes!],
+      'noted relations': [...rules.notedRelations!], 'relation keys': [...rules.relationKeys!.all], 'reopened keys': [...rules.reopenedKeys!],
+      'record kinds': [...rules.recordKinds!], 'sample events': [...rules.sampleEvent!.values], 'four kinds': [...rules.fourKinds!],
+      lifecycles: [...rules.lifecycle!.values], 'repository keys': [...rules.repoKeys!], 'project keys': [...rules.projectKeys!],
+    };
+    const arrays = FRONT_MATTER.split('\n').filter(line => !/^(export )?const (RECORD_DIRS|THIS_REPOSITORY) = /.test(line))
+      .flatMap(line => [...line.matchAll(/\[([^\]]*)\]/g)].map(m => m[1]));
+    const found = arrays.flatMap(a => Object.entries(lists).filter(([, values]) => values.filter(v => a.includes(`'${v}'`)).length >= 2).map(([name]) => `${name}: [${a}]`));
+    expect(found).toEqual([]);
+  });
+
+  it('the page gives what the constants gave', () => {
+    const { rules, diagnostics } = rulesOf(REAL_PAGE);
+    expect(diagnostics).toEqual([]);
+    expect(rules.repoKeys).toHaveLength(14);
+    expect(rules.projectKeys).toHaveLength(13);
+    expect(rules.projectKeys).toContain('ktema');
+    expect([...rules.adrStatus!.values]).toEqual(['proposed', 'accepted', 'superseded', 'partially-superseded']);
+    expect([...rules.proposalStatus!]).toEqual(['open', 'decided', 'superseded', 'withdrawn']);
+    expect(rules.adrRelationTypes!.size).toBe(14);
+    expect([...rules.notedRelations!]).toEqual(['revises', 'reinterprets', 'supersedes', 'partially-supersedes']);
+    expect([[...rules.relationKeys!.all], rules.relationKeys!.required]).toEqual([['type', 'adr', 'part'], ['type', 'adr']]);
+    expect([...rules.reopenedKeys!]).toEqual(['task', 'after_batch', 'criteria']);
+    expect([...rules.batchKinds!]).toEqual(['batch', 'close', 'stop', 'decision']);
+    expect([...rules.sampleEvent!.values]).toEqual(['ordered', 'arrived', 'unboxed']);
+    expect([...rules.fourKinds!]).toEqual(['research', 'architecture', 'governance', 'product']);
+    expect([...rules.lifecycle!.values]).toEqual(['active', 'reference', 'legacy']);
+    expect(rules.researchGroups!.map(g => [g.dir, g.project, g.codeTable?.path, g.codeTable?.anchor])).toEqual([
+      ['docs/research/krepi-target/', 'krepi', 'plans/krepi-target-codes.md', '代码目录'],
+      ['docs/research/kosmo-target/', 'kosmo', 'plans/kosmo-target-scope.md', '代码目录'],
+      ['docs/research/kyto-target/', 'kyto', 'plans/kyto-target-scope.md', '代码目录'],
+      ['docs/research/cas-target/', 'kalyx', undefined, undefined],
+    ]);
+    expect(rules.recordKinds!.size).toBe(17);
+    expect(rules.recordSchemas!.size).toBe(17);
+    // The required keys: 必填 of the key tables; T22's parenthesised additions ("自生效日起另加 …", ADR-0081) are not required.
+    const required = (kind: string) => [...rules.requiredKeys!.get(kind)!].sort();
+    expect(required('close')).toEqual(['batch', 'closes', 'date', 'task']);
+    expect(required('plan-change')).toEqual(['date']);
+    expect(required('research')).toEqual(['date']);
+    expect(required('architecture')).toEqual(['projects']);
+    expect(rules.recordSchemas!.get('plan-change')!.has('criteria_reopened')).toBe(true);
+    expect(rules.docFields!.find(f => f.key === 'codes')!.scopes.every(s => s.startsWith('research'))).toBe(true);
+  });
+
+  it('a key added to the page alone is known', () => {
+    // An ADR, a history record and an architecture page that use a key the page does not have yet.
+    const files = {
+      'docs/decisions/0002-second.md': adrOf(`${ADR_FRONT}reviewers: [KD-12]\n`), [RECORD]: record(`${BATCH}audience: [KD-12]\n`),
+      'docs/governance/documents.md': DOCUMENT_RULES, 'docs/architecture/a.md': '---\nkind: architecture\nprojects: [krepi]\nowner: koine\n---\n\n# 页\n\n本页写甲。\n',
+    };
+    expect(check(files, { page: PAGE }).map(d => `${d.code} ${d.message}`).sort()).toEqual([
+      'front-matter-key docs/architecture/a.md:1: unknown keys for kind architecture: owner',
+      'front-matter-key docs/decisions/0002-second.md:1: unknown keys for kind adr: reviewers',
+      `front-matter-key ${RECORD}:1: unknown keys for kind batch: audience`,
+    ]);
+    const successor = PAGE.split('\n').find(l => l.startsWith('| `successor` | 四类 |'))!;
+    const page = [
+      ['| `basis` | 否 | “依据”中本仓库的记录与提案（文档路径） |', '| `reviewers` | 否 | 审阅者 |'],
+      ['| `resolves` | 本记录解决的发现与负责人决定项 |', '| `audience` | 读者 |'],
+      [successor, '| `owner` | 架构 | 否 | 负责的项目 |'],
+    ].reduce((text, [after, row]) => text.replace(`${after}\n`, `${after}\n${row}\n`), PAGE);
+    expect(check(files, { page })).toEqual([]);
+  });
+
+  it('a table the page lacks is named', () => {
+    const page = PAGE.replace('| `type` | 正文中的说法 | 被关系的 ADR 要加注记 |', '| `type` | 说法 | 注记 |').replace('| 项目键 | 项目 |', '| 项目的键 | 项目 |');
+    const { rules, diagnostics } = rulesOf(page);
+    // The relation type table is named by the rules, the project key table by the table spec (lib/spec.ts).
+    expect(diagnostics.map(d => [d.level, d.code, d.message.match(/T21/)?.[0]])).toEqual([['warning', 'table-header-drift', 'T21']]);
+    expect(parseTableSpec(page, ctx).diagnostics.map(d => [d.level, d.code, d.message.split(' (')[0]])).toEqual([
+      ['warning', 'spec-type-unread', 'docs/governance/metadata.md: no project key table']]);
+    expect([rules.adrRelationTypes, rules.notedRelations, rules.projectKeys]).toEqual([undefined, undefined, undefined]);
+    // What depends on the two tables is not checked: an unknown relation type and project key pass.
+    expect(check({ 'docs/decisions/0002-second.md': adrOf(`${ADR_FRONT.replace('[build]', '[nobody]')}relations:\n  - {type: amends, adr: ADR-0001}\n`) }, { page })).toEqual([]);
+  });
+
+  it('without the page nothing is checked', async () => {
+    const missing = { snap: { readText: async () => undefined }, src: ctx.src } as unknown as ExtractCtx;
+    expect((await extractFrontMatter(missing)).diagnostics).toEqual([]);
   });
 });

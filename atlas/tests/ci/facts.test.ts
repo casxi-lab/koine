@@ -7,15 +7,14 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
-import { allSame, compareFacts, comparisonLines, emptyFacts, extractorFacts, ITEMS, metadataRules, parsePythonFacts, tupleText, type Facts } from '../../ci/facts.ts';
+import { allSame, compareFacts, comparisonLines, emptyFacts, extractorFacts, ITEMS, parsePythonFacts, tupleText, type Facts } from '../../ci/facts.ts';
 import type { Core, Diagnostic, Entity } from '../../shared/model.ts';
 import { tempDir } from '../lib/temp-repo.ts';
-import { expectedText, extractSample, sampleFiles, sampleRepo } from './parsers-fixture.ts';
+import { expectedText, extractSample, sampleRepo } from './parsers-fixture.ts';
 
 const tmp = tempDir('facts');
 let core: Core;
 let code = -1;
-let rules: ReturnType<typeof metadataRules>;
 const expected = parsePythonFacts(expectedText()) as Facts;
 
 beforeAll(async () => {
@@ -29,7 +28,6 @@ beforeAll(async () => {
     quiet.mockRestore();
     warn.mockRestore();
   }
-  rules = metadataRules(sampleFiles()['docs/governance/metadata.md'], rev);
 });
 
 afterAll(() => tmp.remove());
@@ -38,15 +36,14 @@ afterAll(() => tmp.remove());
 const texts = (f: Facts) => Object.fromEntries(ITEMS.map(i => [i, f[i].map(tupleText).sort()]));
 
 describe('the extractor on the sample tree', () => {
-  it('writes a bundle, and the page gives every table the metadata items read', () => {
+  it('writes a bundle', () => {
     expect(code).toBe(0);
-    expect(rules.diagnostics).toEqual([]);
   });
 
   it('gives the tuples of expected.json for every item', () => {
     expect('problem' in expected).toBe(false);
     expect(ITEMS.filter(i => expected[i].length === 0)).toEqual([]);
-    const found = extractorFacts(core.entities, core.diagnostics, rules.rules);
+    const found = extractorFacts(core.entities, core.diagnostics);
     expect(texts(found)).toEqual(texts(expected));
     expect(allSame(compareFacts(expected, found))).toBe(true);
   });
@@ -55,10 +52,6 @@ describe('the extractor on the sample tree', () => {
 describe('extractorFacts', () => {
   const src = (path: string, line?: number) => ({ repo: 'casxi-build', path, sha: 'x', ...(line ? { line } : {}) });
   const diag = (code: string, message: string, path: string, line?: number): Diagnostic => ({ level: 'warning', code, message, src: src(path, line) });
-  const groups = { researchGroups: [
-    { dir: 'docs/research/kyto-target/', project: 'kyto' as const, codeTable: { path: 'plans/kyto-target-scope.md', anchor: '代码目录' } },
-    { dir: 'docs/research/krepi-target/', project: 'krepi' as const, codeTable: { path: 'plans/krepi-target-codes.md', anchor: '代码目录' } },
-  ] };
 
   it('takes stages from the five projects\' stage plans only, and their status pages', () => {
     const es = [
@@ -78,8 +71,8 @@ describe('extractorFacts', () => {
       { id: 'plans/koine-0.9.md', kind: 'doc', project: 'koine', src: src('plans/koine-0.9.md') },
       { id: 'DD-90', kind: 'finding', project: 'koine', version: 'koine@0.9', number: 'DD-90', state: 'deferred', present: true, src: src('progress/projects/koine-0.9.md') },
     ] as unknown as Entity[];
-    expect(extractorFacts(empty, [], {}).findings).toEqual([['koine@0.9', 'DD-90', 'DEFERRED']]);
-    const f = extractorFacts(es, [], {});
+    expect(extractorFacts(empty, []).findings).toEqual([['koine@0.9', 'DD-90', 'DEFERRED']]);
+    const f = extractorFacts(es, []);
     expect(f['stage-milestones']).toEqual([['kyto@0.1', 'kyto/0.1/H00']]);
     expect(f['stage-tasks']).toEqual([['kyto@0.1', 'kyto/0.1/H00/T00']]);
     expect(f.cancelled).toEqual([['kyto@0.1', 'kyto/0.1/H00/T09']]);
@@ -98,23 +91,7 @@ describe('extractorFacts', () => {
       diag('readme-state-stale', 'x', 'progress/README.md', 13),
       diag('readme-no-stage-table', 'x', 'progress/README.md'),
     ];
-    expect(extractorFacts([], ds, groups).overview).toEqual([[9, 'record-link'], [13, 'state-stale']]);
-  });
-
-  it('takes the ADR status, the lifecycles and the sample events from the page, as it gives them', () => {
-    const enums = (r: Parameters<typeof extractorFacts>[2]) => extractorFacts([], [], r)['metadata-enums'].map(t => t.join(' '))
-      .filter(t => /^(adr-status|lifecycle|sample-event) /.test(t));
-    expect(enums(rules.rules)).toEqual([
-      'adr-status proposed', 'adr-status accepted', 'adr-status superseded', 'adr-status partially-superseded',
-      'lifecycle active', 'lifecycle reference', 'lifecycle legacy',
-      'sample-event ordered', 'sample-event arrived', 'sample-event unboxed',
-    ]);
-    // A value the page takes out is gone; one outside the model's types is still compared (the
-    // extractor reports it as an error and writes it nowhere). Without the page there are none.
-    const page = sampleFiles()['docs/governance/metadata.md']
-      .replace('`ordered`、`arrived` 或 `unboxed`', '`ordered` 或 `returned`');
-    expect(enums(metadataRules(page, 'x').rules).filter(t => t.startsWith('sample-event'))).toEqual(['sample-event ordered', 'sample-event returned']);
-    expect(enums({})).toEqual([]);
+    expect(extractorFacts([], ds).overview).toEqual([[9, 'record-link'], [13, 'state-stale']]);
   });
 });
 
@@ -130,8 +107,8 @@ describe('the comparison', () => {
     const c = compareFacts(a, b);
     expect(allSame(c)).toBe(true);
     expect(c.find(i => i.item === 'deps')).toMatchObject({ python: 2, extractor: 2 });
-    expect(comparisonLines(c).at(-1)).toBe('items that differ: 0 of 16');
-    expect(comparisonLines(c)).toHaveLength(17);
+    expect(comparisonLines(c).at(-1)).toBe('items that differ: 0 of 13');
+    expect(comparisonLines(c)).toHaveLength(14);
   });
 
   it('lists the tuples only one side gives, item by item, and counts the items that differ', () => {
@@ -148,13 +125,13 @@ describe('the comparison', () => {
     expect(lines).toContain('queue: python 2, extractor 2, only python 1, only extractor 1');
     expect(lines).toContain('overview: python 0, extractor 1, only python 0, only extractor 1');
     expect(lines).toContain('stage-tasks: python 0, extractor 0, only python 0, only extractor 0');
-    expect(lines.slice(16)).toEqual([
+    expect(lines.slice(13)).toEqual([
       '  queue: only python: ["kyto@0.1",2,"kyto/0.1/H00/T01"]',
       '  queue: only extractor: ["kyto@0.1",3,"kyto/0.1/H00/T01"]',
       '  overview: only extractor: [7,"record-link"]',
       '  anchors: only python: ["f",["a1","a2"]]',
       '  anchors: only extractor: ["f",["a2","a1"]]',
-      'items that differ: 3 of 16',
+      'items that differ: 3 of 13',
     ]);
   });
 
