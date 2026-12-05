@@ -39,6 +39,7 @@ import { BUILD, diag, emptyPart, firstParentHistory, sourceRef, type ExtractCtx,
 import type { GitCommit } from '../lib/git.ts';
 import { parseMd, plainText, type HeaderBullet, type MdDoc, type MdListItem, type MdSection } from '../../parse/md.ts';
 import { enumerated, readMetadataRules, type MetadataRules } from '../lib/metadata.ts';
+import { vocab } from '../lib/vocab.ts';
 
 /** Bump when the parse result changes shape or meaning (cache keys, consumers). */
 export const ADR_PARSER_VERSION = 1;
@@ -355,8 +356,6 @@ const TITLE_PROJECTS: [RegExp, ProjectId][] = [
   [/\bCAS\b|casxi-cas/, 'cas'], [/\bSystem\b|casxi-system/, 'system'],
 ];
 const FROZEN: ProjectId[] = ['system', 'cas', 'kyma'];
-const PROJECT_IDS: ProjectId[] = ['krepi', 'kalyx', 'kosmo', 'kyto', 'koine', 'system', 'cas', 'kyma', 'kamp', 'krino', 'kyklo', 'build'];
-const PROJECT_ALIASES: Record<string, ProjectId> = { 'casxi-system': 'system', 'casxi-cas': 'cas', 'casxi-build': 'build' };
 
 /**
  * Projects of ADR-0001–0009, whose titles do not name one (survey table A: "SYS → kyto, krepi"
@@ -379,11 +378,6 @@ export function titleProjects(title: string): ProjectId[] {
   }
   found.sort((a, b) => Number(FROZEN.includes(a.p)) - Number(FROZEN.includes(b.p)) || a.at - b.at);
   return found.map(f => f.p);
-}
-
-function normProject(p: string): ProjectId | undefined {
-  const k = PROJECT_ALIASES[p] ?? p;
-  return (PROJECT_IDS as string[]).includes(k) ? (k as ProjectId) : undefined;
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -1179,11 +1173,12 @@ function readFrontMatter(md: MdDoc, adr: EntityId, srcf: SrcFn, diagnostics: Dia
   if (projects) {
     out.projects = [];
     for (const p of projects) {
-      // The project keys are metadata.md's (its project key table; PROJECT_IDS only for a commit whose page
-      // has none). A key there that is no ProjectId (ktema) is known and gives the ADR no project. The aliases are
-      // PROJECT_ALIASES's own keys (not the names an object inherits, such as constructor).
-      const known = rules?.projectKeys ? rules.projectKeys.includes(p) || Object.hasOwn(PROJECT_ALIASES, p) : normProject(p) !== undefined;
-      const n = normProject(p);
+      // The project keys are the first column of metadata.md's project key table (the run's spec for a
+      // commit whose page has none); a former repository key is no alias (DD-149, OD-D185 question 11). A key
+      // there that is no ProjectId (ktema) is known and gives the ADR no project.
+      const projectIds = vocab().projects as readonly string[];
+      const known = (rules?.projectKeys ?? projectIds).includes(p);
+      const n = projectIds.includes(p) ? (p as ProjectId) : undefined;
       if (!known) warn(`projects names an unknown project ${p}`);
       else if (n) out.projects.push(n);
     }
@@ -1443,8 +1438,8 @@ function bodyProjects(md: MdDoc, delivers: EntityId[]): ProjectId[] {
   if (sec) {
     for (const r of scanRefs(sec.body, { bareNumbers: false })) {
       if (r.kind !== 'work') continue;
-      const p = normProject(r.id.split('/')[0]);
-      if (p) counts.set(p, (counts.get(p) ?? 0) + 1);
+      const p = r.id.split('/')[0];
+      if ((vocab().projects as readonly string[]).includes(p)) counts.set(p as ProjectId, (counts.get(p as ProjectId) ?? 0) + 1);
     }
   }
   return [...counts.entries()].filter(([, n]) => n >= BODY_PROJECT_MIN).sort((a, b) => b[1] - a[1]).map(([p]) => p);

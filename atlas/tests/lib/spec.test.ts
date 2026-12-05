@@ -58,8 +58,8 @@ describe('the table spec of docs/governance/metadata.md', () => {
     expect(spec!.type('T06')!.headers).toEqual([['等待的判据', '前提', '关系', '未满足时'], ['等待的判据', '前提', '未满足时']]);
     expect(spec!.type('T16')!.headers).toEqual([['Project', '状态', '工作状态', '日期', '继任', '仓库', '当前权威记录'], ['Project', '工作状态', '当前权威记录']]);
     expect(spec!.type('T18')!.headers).toHaveLength(4);
-    // T20 (the proposals' key table) has no reader in atlas.
-    expect(READ_TYPES).not.toContain('T20');
+    // T20 (the proposals' key table) is read since batch 2 (the keys and status of a proposal's front matter).
+    expect(READ_TYPES).toContain('T20');
     expect(spec!.type('T19')!.section).toEqual({ depth: 2, title: 'ADR' });
     expect(spec!.type('T27')!.rowKeys).toEqual(['仓库键', '项目键']);
   });

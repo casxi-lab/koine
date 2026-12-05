@@ -16,12 +16,9 @@
 // spec is read with the spec of the main head at the time of the run, so this table also has to
 // cover every header such a head writes that the current spec does not give.
 //
-// Not yet covered: the stage plans of closed stages (plans/<p>-<x.y>.md of a stage that is not the
-// current one) are read by the spec only; only the frozen plans of plans/archive/ get this table. A
-// spec change that renames a column of T01–T07 while a closed stage's plan keeps the old header
-// would leave that table unread: for T01–T04 the plan reports plan-no-milestone-table,
-// plan-no-task-table, plan-no-checkpoint-table or plan-no-queue; the rows of T05–T07 are not read,
-// with no diagnostic. Telling a closed stage from its version table is left to a later batch.
+// Closed stages: the plan of a stage whose version comes before the project's current one (the version
+// table and progress/README.md, sources/plans.ts) is read with this table too, as the frozen plans of
+// plans/archive/ are (koine/0.3/A01/T00 batch 2; batch 1 review L1).
 
 /** An old header of a table type. */
 export interface LegacyHeader {

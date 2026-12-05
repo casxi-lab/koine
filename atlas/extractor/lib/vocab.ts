@@ -131,3 +131,14 @@ export function archivedId(id: string, archived: ReadonlySet<string>, v: Vocab =
   const f = /^([A-Z]{2})-\d+$/.exec(id);
   return f !== null && archived.has(v.findingProjects.get(f[1]) ?? '');
 }
+
+/**
+ * A code of `project` (the shapes of its row in the project key table, column 代码的形状; DD-149):
+ * anchored when `find` is false, else a global search delimited by ASCII letters and digits. Without
+ * shapes (no spec, or "—") it matches nothing.
+ */
+export function codeShape(project: string, find = false, spec: TableSpec | undefined = tableSpec()): RegExp {
+  const shapes = spec?.projectKeys.find(p => p.key === project)?.codeShapes ?? [];
+  const any = shapes.length > 0 ? shapes.map(x => `(?:${x})`).join('|') : '(?!)';
+  return find ? new RegExp(`(?<![0-9A-Za-z])(?:${any})(?![0-9A-Za-z])`, 'g') : new RegExp(`^(?:${any})$`);
+}

@@ -7,6 +7,8 @@
 # lockfile first):
 #   docker build -f deploy/Dockerfile --build-arg ATLAS_COMMIT="$(git rev-parse HEAD)" .
 # deploy/Dockerfile.dockerignore admits only deploy/atlas_server/ and dist/ without dist/data/.
+# deploy/atlas_server/ledger_spec.json, the ledger spec of the commit built, is written before the
+# build (`npm run ledger:spec -- --out deploy/atlas_server/ledger_spec.json`; not committed).
 
 # python:3.13-slim at the digest the homelab delivery gate has pinned since 2026-09-13
 # (homelab infrastructure/delivery/gate/pipeline-image.yaml); change it deliberately.
@@ -21,7 +23,7 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
 WORKDIR /app
 COPY deploy/atlas_server/ atlas_server/
 COPY dist/ site/
-RUN test -f site/index.html && test ! -e site/data \
+RUN test -f site/index.html && test ! -e site/data && test -f atlas_server/ledger_spec.json \
     && useradd --uid 10001 --no-create-home --shell /usr/sbin/nologin app \
     && mkdir /data && chown 10001:10001 /data
 

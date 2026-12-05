@@ -80,28 +80,6 @@
     [12, "state-value"],
     [13, "state-stale"]
   ],
-  "code-table": [
-    ["krepi", "KO01", "docs/research/krepi-target/ko-objects.md", "ko01-对象接入"],
-    ["krepi", "KO02", "docs/research/krepi-target/ko-objects.md", "ko02-线程"],
-    ["krepi", "KO03", "docs/research/krepi-target/ko-objects.md", "ko03-端口"],
-    ["kosmo", "C01", "docs/research/kosmo-target/c-controls.md", "c01-基础控件集"],
-    ["kosmo", "C02", "docs/research/kosmo-target/c-controls.md", "c02-布局"],
-    ["kyto", "S01", "docs/research/kyto-target/s-display.md", "s01-屏的类型"],
-    ["kyto", "S02", "docs/research/kyto-target/s-display.md", "s02-显示接口"]
-  ],
-  "research-codes": [
-    ["docs/research/kosmo-target/c-controls.md", ["C01", "C03"]],
-    ["docs/research/krepi-target/ko-objects.md", ["KO01", "KO02", "KO04"]],
-    ["docs/research/kyto-target/s-display.md", ["S01", "S03"]]
-  ],
-  "code-unmatched": [
-    ["docs/research/kosmo-target/c-controls.md", "C03", "forward"],
-    ["docs/research/kosmo-target/c-controls.md", "C02", "reverse"],
-    ["docs/research/krepi-target/ko-objects.md", "KO04", "forward"],
-    ["docs/research/krepi-target/ko-objects.md", "KO03", "reverse"],
-    ["docs/research/kyto-target/s-display.md", "S03", "forward"],
-    ["docs/research/kyto-target/s-display.md", "S02", "reverse"]
-  ],
   "metadata-kinds": [
     ["record-kind", "batch"],
     ["record-kind", "checkpoint"],

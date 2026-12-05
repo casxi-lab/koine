@@ -32,6 +32,7 @@ import { GitRepo } from '../extractor/lib/git.ts';
 import { parseMd } from '../parse/md.ts';
 import { docScopeOf, METADATA_PAGE, parseMetadataRules, type MetadataRules, type ResearchGroup } from '../extractor/lib/metadata.ts';
 import { parseTableSpec, withTableSpec } from '../extractor/lib/spec.ts';
+import { codeShape } from '../extractor/lib/vocab.ts';
 import { isRepo, REPO_KEYS, repoDir } from '../extractor/lib/repos.ts';
 import { createSlugger } from '../parse/slug.ts';
 import { assigneesOf, ownerTaskSplit, workIds } from '../extractor/sources/status.ts';
@@ -143,10 +144,13 @@ export function headingAnchors(prose: readonly string[]): Map<number, string> {
 const DATE_LINE = /^(?:- )?[^\s：]*日期：(\d{4}-\d{2}-\d{2})/u;
 /** A commit in the lead: `@` and 7–40 hexadecimal digits, in backticks or not; followed by `:` it quotes a file. */
 const LEAD_COMMIT = /@`?([0-9a-f]{7,40})(?![0-9A-Za-z_])`?(:?)/g;
-/** A code section: a level-2 or level-3 heading whose text starts with a code. */
-const CODE_HEADING = /^(#{2,3}) ([A-Z]{1,2}[0-9]{1,2})(?: |$)/;
-/** A row of a code table that links a code. */
-const CODE_ROW = /^\| \[([A-Z]{1,2}[0-9]{1,2})\]\(<?([^)\s>]+)>?\) \|/;
+/**
+ * A code section: a level-2 or level-3 heading whose text starts with a code, a word that the code
+ * shapes of the group's project match (the project key table, DD-149; extractor/lib/vocab.ts codeShape).
+ */
+const SECTION_HEADING = /^(#{2,3}) (\S+)(?: |$)/;
+/** A row of a code table that links a word, a code when the code shapes match it. */
+const LINK_ROW = /^\| \[([^\]\s]+)\]\(<?([^)\s>]+)>?\) \|/;
 
 const FOUR_KINDS: ReadonlySet<string> = new Set(['research', 'architecture', 'governance', 'product']);
 
@@ -243,7 +247,7 @@ const checkoutOf = (key: string): string | undefined =>
 interface CodeEntry { line: number; path: string; anchor: string }
 
 /** The rows of a group's code table: code → the rows that link it, with the file and anchor linked. */
-async function codeTable(inp: Input, table: NonNullable<ResearchGroup['codeTable']>): Promise<Map<string, CodeEntry[]> | string> {
+async function codeTable(inp: Input, table: NonNullable<ResearchGroup['codeTable']>, project: string): Promise<Map<string, CodeEntry[]> | string> {
   const doc = inp.docs.get(table.path);
   if (!doc) return `the code table ${table.path} is not in the bundle`;
   const prose = proseLines(await inp.linesOf(doc));
@@ -255,8 +259,8 @@ async function codeTable(inp: Input, table: NonNullable<ResearchGroup['codeTable
   for (let n = start + 1; n <= prose.length; n++) {
     const line = prose[n - 1];
     if (new RegExp(`^#{1,${level}}\\s`).test(line)) break;
-    const m = CODE_ROW.exec(line);
-    if (!m) continue;
+    const m = LINK_ROW.exec(line);
+    if (!m || !codeShape(project).test(m[1])) continue;
     const hash = m[2].indexOf('#');
     const target = hash === -1 ? m[2] : m[2].slice(0, hash);
     const path = posix.normalize(posix.join(posix.dirname(table.path), decode(target)));
@@ -330,8 +334,8 @@ async function documentRows(inp: Input, doc: Doc, docRules: DocumentRules | unde
   const anchors = headingAnchors(prose);
   const sections: { line: number; code: string; anchor: string }[] = [];
   prose.forEach((l, i) => {
-    const m = CODE_HEADING.exec(l);
-    if (m) sections.push({ line: i + 1, code: m[2], anchor: anchors.get(i + 1) ?? '' });
+    const m = SECTION_HEADING.exec(l);
+    if (m && codeShape(group.project).test(m[2])) sections.push({ line: i + 1, code: m[2], anchor: anchors.get(i + 1) ?? '' });
   });
   const problems: string[] = [];
   const prefix = posix.basename(target).split('-')[0].toUpperCase();
@@ -346,7 +350,7 @@ async function documentRows(inp: Input, doc: Doc, docRules: DocumentRules | unde
   if (group.codeTable) {
     let t = tables.get(group.codeTable.path);
     if (!t) {
-      t = codeTable(inp, group.codeTable);
+      t = codeTable(inp, group.codeTable, group.project);
       tables.set(group.codeTable.path, t);
     }
     const table = await t;
@@ -391,7 +395,8 @@ async function fourKinds(inp: Input): Promise<CandidateRow[]> {
   const tables = new Map<string, Promise<Map<string, CodeEntry[]> | string>>();
   try {
     const rows: CandidateRow[] = [];
-    for (const d of docs) rows.push(...await documentRows(inp, d, docRules, meta, checkouts, tables));
+    // The code shapes are the project key table's (the spec of the bundle's metadata.md).
+    for (const d of docs) rows.push(...await withTableSpec(spec, () => documentRows(inp, d, docRules, meta, checkouts, tables)));
     return rows;
   } finally {
     checkouts.close();

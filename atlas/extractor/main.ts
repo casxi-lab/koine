@@ -40,8 +40,8 @@ import { extractAdrs } from './sources/adrs.ts';
 import { extractComponents } from './sources/components.ts';
 import { extractContracts } from './sources/contracts.ts';
 import { extractDocs } from './sources/docs.ts';
+import { extractFrontMatter } from './sources/front-matter.ts';
 import { extractPlans } from './sources/plans.ts';
-import { researchCodes } from './sources/plans-scope.ts';
 import { extractRecords } from './sources/records.ts';
 import { extractStatus, pageMeta, parseStatusPage, type FindingX, type OwnerDecisionX, type StatusPart } from './sources/status.ts';
 import { buildTimeline, laTime, type TimelineResult } from './timeline.ts';
@@ -141,11 +141,11 @@ async function extractAndJoin(ctx: ExtractCtx, opts: { generatedAt: Time; diagno
   ]));
   const history = await timed(timings, 'historical register rows', () => readHistoricalRegisters(ctx, timeline, status, archivedProjects(plans.entities)));
   const rules = await readMetadataRules(ctx);
-  // The research documents and the code entries come from two extractors; the join merges the warnings.
-  const codeDiagnostics = researchCodes(docs.part.entities, plans.entities, rules.rules?.researchGroups);
+  // The checks of front matter moved from scripts/check_metadata.py (sources/front-matter.ts).
+  const frontMatter = await timed(timings, 'front matter', () => extractFrontMatter(ctx));
   const out = await timed(timings, 'join + search', async () => join({
     generatedAt: opts.generatedAt, repos: ctx.infos, plans, status, adrs, records, docs, components, contracts, timeline, history,
-    diagnostics: [...(opts.diagnostics ?? []), ...specDiagnostics, ...rules.diagnostics, ...codeDiagnostics],
+    diagnostics: [...(opts.diagnostics ?? []), ...specDiagnostics, ...rules.diagnostics, ...frontMatter.diagnostics],
     ...(ids ? { ids } : {}),
   }));
   // Unpinned task artifacts against the task's last merge (artifacts.ts; the join is pure).

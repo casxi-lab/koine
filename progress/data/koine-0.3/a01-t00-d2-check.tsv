@@ -1,0 +1,85 @@
+no	path	spec	batch	check	evidence
+1	atlas/ci/warnings.ts	T41	1	删去，改读规格	常量 REGISTER_COLUMNS 已删；登记表的表头按 T41 读（REGISTER_TYPE，ci/main.ts 读所读提交的规格）（人工核对）
+2	atlas/extractor/lib/documents.ts	T28	1	删去，改读规格	常量 CATEGORY_HEADER 已删；开工提交上的行都已改写
+3	atlas/extractor/lib/documents.ts	T29	1	删去，改读规格	常量 FROZEN_HEADER 已删；开工提交上的行都已改写
+4	atlas/extractor/lib/metadata.ts	T19	1	删去，改读规格	开工提交上的行都已改写
+5	atlas/extractor/lib/metadata.ts	T21	1	删去，改读规格	开工提交上的行都已改写
+6	atlas/extractor/lib/metadata.ts	T22	1	删去，改读规格	开工提交上的行已改为 table('T22', …)；范围内未改的一行读的正是这张按规格找到的表（人工核对）
+7	atlas/extractor/lib/metadata.ts	T23	1	删去，改读规格	开工提交上的行都已改写
+8	atlas/extractor/lib/metadata.ts	T24	1	删去，改读规格	开工提交上的行都已改写
+9	atlas/extractor/lib/metadata.ts	T25	1	删去，改读规格	开工提交上的行都已改写
+10	atlas/extractor/lib/metadata.ts	T26	1	删去，改读规格	开工提交上的行都已改写
+11	atlas/extractor/lib/metadata.ts	仓库键表	1	删去，改读规格	开工提交上的行都已改写
+12	atlas/extractor/lib/metadata.ts	项目键表	1	删去，改读规格	开工提交上的行都已改写
+13	atlas/extractor/sources/plans-catalog.ts	T33	1	删去，改读规格	开工提交上的行都已改写
+14	atlas/extractor/sources/plans-catalog.ts	T35	1	删去，改读规格	开工提交上的行都已改写
+15	atlas/extractor/sources/plans-projects.ts	T18	1	删去，改读规格	T18 的表头常量已删，改按 bindTable 读；范围内未改的是通用代码（return、括号）（人工核对）
+16	atlas/extractor/sources/plans-projects.ts	T31	1	删去，改读规格	开工提交上的行都已改写
+17	atlas/extractor/sources/plans-projects.ts	T32	1	删去，改读规格	开工提交上的行都已改写
+18	atlas/extractor/sources/plans-projects.ts	T16	1	删去，改读规格	开工提交上的行都已改写
+19	atlas/extractor/sources/plans-projects.ts	项目键表	1	删去，改读规格	常量 NAME_TO_PROJECT、PROJECT_ORDER 已删，项目键照 vocab().projects；范围内未改的一行是括号（人工核对）
+20	atlas/extractor/sources/plans-scope.ts	L10	1	删去，改读规格	开工提交上的行都已改写
+21	atlas/extractor/sources/plans-scope.ts	L01	1	删去，改读规格	开工提交上的行都已改写
+22	atlas/extractor/sources/plans-scope.ts	L07	1	删去，改读规格	开工提交上的行都已改写
+23	atlas/extractor/sources/plans-scope.ts	T37	1	删去，改读规格	开工提交上的行都已改写
+24	atlas/extractor/sources/plans-scope.ts	L11	1	删去，改读规格	L11 的表头常量已删，改按 typedTables 读；范围内未改的一行是通用代码（人工核对）
+25	atlas/extractor/sources/plans-scope.ts	L04	1	删去，改读规格	常量 KYTO_CODE_HEADERS 已删，表头取 headerText('L04')；范围内未改的是循环与诊断的写法（人工核对）
+26	atlas/extractor/sources/plans-scope.ts	L05	1	删去，改读规格	开工提交上的行都已改写
+27	atlas/extractor/sources/plans-scope.ts	L06	1	删去，改读规格	开工提交上的行都已改写
+28	atlas/extractor/sources/plans-scope.ts	L09	1	删去，改读规格	开工提交上的行都已改写
+29	atlas/extractor/sources/plans-scope.ts	L08	1	删去，改读规格	开工提交上的行都已改写
+30	atlas/extractor/sources/plans-scope.ts	L02	1	删去，改读规格	常量 CODE_TABLE_HEADERS 已删；开工提交上的行都已改写
+31	atlas/extractor/sources/plans-scope.ts	L03	1	删去，改读规格	常量 CODE_TABLE_HEADERS 已删；开工提交上的行都已改写
+32	atlas/extractor/sources/plans-scope.ts	T36	1	删去，改读规格	常量 CROSS_PROJECT_HEADERS 已删；开工提交上的行都已改写
+33	atlas/extractor/sources/plans-scope.ts	项目键表 代码的形状	2	删去，改读规格	常量 KREPI_CODE 已删；开工提交上的行都已改写
+34	atlas/extractor/sources/plans-stage.ts	T02	1	删去，改读规格	常量 TASK_HEADERS 已删；开工提交上的行都已改写
+35	atlas/extractor/sources/plans-stage.ts	T01	1	删去，改读规格	常量 MILESTONE_HEADERS 已删；开工提交上的行都已改写
+36	atlas/extractor/sources/plans-stage.ts	T03	1	删去，改读规格	常量 CHECKPOINT_HEADERS 已删；开工提交上的行都已改写
+37	atlas/extractor/sources/plans-stage.ts	T05	1	删去，改读规格	常量 CANCELLED_HEADERS 已删；开工提交上的行都已改写
+38	atlas/extractor/sources/plans-stage.ts	T04	1	删去，改读规格	开工提交上的行都已改写
+39	atlas/extractor/sources/plans-stage.ts	T06	1	删去，改读规格	开工提交上的行都已改写
+40	atlas/extractor/sources/plans-stage.ts	T07	1	删去，改读规格	开工提交上的行都已改写
+41	atlas/extractor/sources/records.ts	T39	1	删去，改读规格	开工提交上的行都已改写
+42	atlas/extractor/sources/records.ts	T22 kind	1	删去，改读规格	常量 RECORD_KINDS 已删；开工提交上的行都已改写
+43	atlas/extractor/sources/records.ts	T24 batch 的种类	1	删去，改读规格	常量 BATCH_KINDS 已删；开工提交上的行都已改写
+44	atlas/extractor/sources/records.ts	仓库键表	1	删去，改读规格	常量 KNOWN_REPOS 已删；开工提交上的行都已改写
+45	atlas/extractor/sources/records.ts	项目键表 发现编号的前缀	1	删去，改读规格	常量 FINDING_ID、FINDINGS_ONLY 已删；开工提交上的行都已改写
+46	atlas/extractor/sources/records.ts	项目键表 决定编号的字母	1	删去，改读规格	常量 FINDING_ID 已删；开工提交上的行都已改写
+47	atlas/extractor/sources/status.ts	T08	1	删去，改读规格	常量 ID_HEADERS 已删，T08 按 bindTable 读；范围内未改的两行取节锚点与表头文字（人工核对）
+48	atlas/extractor/sources/status.ts	T09	1	删去，改读规格	同上（T09）（人工核对）
+49	atlas/extractor/sources/status.ts	T11	1	删去，改读规格	开工提交上的行都已改写
+50	atlas/extractor/sources/status.ts	T54	1	删去，改读规格	开工提交上的行都已改写
+51	atlas/extractor/sources/status.ts	T12	1	删去，改读规格	T12 的表头常量已删，按 typed(ctx, ['T12','T13']) 读；范围内未改的两行取节锚点与表头文字（人工核对）
+52	atlas/extractor/sources/status.ts	T13	1	删去，改读规格	开工提交上的行都已改写
+53	atlas/extractor/sources/status.ts	T14	1	删去，改读规格	常量 FINDING_HEADERS 已删，T14 按 bindTable 读；范围内未改的是括号与表头文字（人工核对）
+54	atlas/extractor/sources/status.ts	T15	1	删去，改读规格	开工提交上的行都已改写
+55	atlas/extractor/sources/status.ts	T16	1	删去，改读规格	开工提交上的行都已改写
+56	atlas/extractor/sources/status.ts	T17	1	删去，改读规格	开工提交上的行都已改写
+57	atlas/extractor/sources/status.ts	工作状态	1	删去，改读规格	常量 WORK_TOKEN 已删；开工提交上的行都已改写
+58	atlas/extractor/sources/status.ts	验证结果	1	删去，改读规格	常量 RESULT_TOKEN 已删；开工提交上的行都已改写
+59	atlas/extractor/sources/status.ts	样件状态	1	删去，改读规格	常量 SAMPLE_STATES 已删；开工提交上的行都已改写
+60	atlas/extractor/sources/status.ts	发现状态	1	删去，改读规格	常量 FINDING_STATES 已删；开工提交上的行都已改写
+61	atlas/extractor/sources/status.ts	项目键表	1	删去，改读规格	常量 PROJECT_IDS 已删；开工提交上的行都已改写
+62	atlas/extractor/sources/status.ts	项目键表 发现编号的前缀	1	删去，改读规格	常量 FINDING_PROJECT、FINDING_REFS 已删；开工提交上的行都已改写
+63	atlas/extractor/timeline.ts	T08	1	删去，改读规格	常量 ID_HEADERS、NOTE_HEADERS 已删；开工提交上的行都已改写
+64	atlas/extractor/timeline.ts	T09	1	删去，改读规格	常量 ID_HEADERS、NOTE_HEADERS 已删；开工提交上的行都已改写
+65	atlas/extractor/timeline.ts	T14	1	删去，改读规格	开工提交上的行都已改写
+66	atlas/extractor/timeline.ts	T12	1	删去，改读规格	开工提交上的行都已改写
+67	atlas/extractor/timeline.ts	T13	1	删去，改读规格	开工提交上的行都已改写
+68	atlas/extractor/timeline.ts	T11	1	删去，改读规格	开工提交上的行都已改写
+69	atlas/extractor/timeline.ts	工作状态	1	删去，改读规格	常量 WORK_TOKEN 已删；开工提交上的行都已改写
+70	atlas/extractor/timeline.ts	验证结果	1	删去，改读规格	常量 RESULT_TOKEN 已删；开工提交上的行都已改写
+71	atlas/extractor/timeline.ts	发现状态	1	删去，改读规格	常量 FINDING_STATE_COLUMN 已删；开工提交上的行都已改写
+72	atlas/extractor/timeline.ts	项目键表 发现编号的前缀	1	删去，改读规格	常量 FINDING_ID、FINDING_PROJECT 已删；开工提交上的行都已改写
+73	atlas/extractor/timeline.ts	项目键表 决定编号的字母	1	删去，改读规格	常量 OD_PROJECT 已删；开工提交上的行都已改写
+74	atlas/extractor/join.ts	工作状态	1	删去，改读规格	常量 WORKS 已删；开工提交上的行都已改写
+75	atlas/extractor/join.ts	T24 batch 的种类	1	删去，改读规格	常量 BATCH_KINDS 已删；开工提交上的行都已改写
+76	atlas/extractor/join.ts	项目键表 发现编号的前缀	1	删去，改读规格	常量 FINDING_ID 已删；开工提交上的行都已改写
+77	atlas/extractor/join.ts	项目键表 决定编号的字母	1	删去，改读规格	常量 OD_ID 已删；开工提交上的行都已改写
+78	atlas/extractor/main.ts	项目键表 发现编号的前缀	1	删去，改读规格	常量 FINDING_ID 已删；开工提交上的行都已改写
+79	atlas/extractor/main.ts	项目键表 决定编号的字母	1	删去，改读规格	常量 OD_ID 已删；开工提交上的行都已改写
+80	atlas/extractor/sources/adrs.ts	项目键表	2	删去，改读规格	常量 PROJECT_IDS、PROJECT_ALIASES 已删；开工提交上的行都已改写
+81	atlas/shared/ids.ts	仓库键表	1	删去，改读规格	常量 REPOS 已删，仓库键由 configureIds 照仓库键表设置（批 1）（人工核对）
+82	atlas/shared/ids.ts	项目键表 发现编号的前缀	1	删去，改读规格	RE_FINDING 改为 configureIds 照项目键表的前缀构造的变量（批 1），不是常量（人工核对）
+83	atlas/shared/ids.ts	项目键表 决定编号的字母	1	删去，改读规格	RE_OD 改为 configureIds 照项目键表的字母构造的变量（批 1），不是常量（人工核对）
+84	atlas/candidates/main.ts	项目键表 代码的形状	2	删去，改读规格	CODE_HEADING、CODE_ROW 改为不含代码形状的 SECTION_HEADING、LINK_ROW，代码照 codeShape（项目键表的代码的形状）（人工核对）

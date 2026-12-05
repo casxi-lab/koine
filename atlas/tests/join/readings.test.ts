@@ -68,7 +68,9 @@ beforeAll(async () => {
       `- 合并为 main@\`${koine1.slice(0, 7)}\`。`,
       `- 依据：koine@\`${koine1.slice(0, 8)}\`:${RESEARCH}#控件 与 [归档的记录](https://github.com/casxi-lab/koine/blob/${koine1}/${CAS_RECORD})。`, '',
     ].join('\n'),
-    [CLOSE]: ['# 关闭记录：koine/0.1/G00/T00', '', '- 本批勾选：D1。', ''].join('\n'),
+    // Front matter without a batch (the key a close record needs): the extractor still reports the batch missing.
+    [CLOSE]: ['---', 'kind: close', 'date: 2026-11-30', 'task: koine/0.1/G00/T00', 'criteria_checked: [D1]', 'closes: true', '---', '',
+      '# 关闭记录：koine/0.1/G00/T00', '', '- 本批勾选：D1。', ''].join('\n'),
     [REPOSITORIES]: [
       '# 仓库', '', '## 产品名', '',
       '| 产品名 | 是什么 | 仓库 | 登记方式 |', '| --- | --- | --- | --- |',

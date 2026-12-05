@@ -3,13 +3,13 @@
 The comparison (atlas/ci/compare.ts, the step "两个解析器的比较" of the job extractor in .github/workflows/check.yml)
 reads one koine commit twice: this module reads it with the parsers of check-docs.py, check_krepi_stages.py and
 check_metadata.py of the same commit, and atlas/ reads the extractor's bundle of it. Each comparison item is a set
-of tuples, and the two sides must give the same set for every item. The 19 items, their tuples and where each side
+of tuples, and the two sides must give the same set for every item. The 16 items, their tuples and where each side
 takes them from are listed in atlas/README.md (Use, "Comparing the two parsers"); ITEMS keeps their order.
 
 This module only reads: it imports the parsing functions of the three check modules and walks their loops without
-changing what they judge (validate_stages, finding_tables, validate_overview, Context.code_table, check_codes,
-heading_anchors, read_rules). The owner-decision tables have no reader in the checks; they are read here as
-docs/governance/metadata.md#计划与状态页的表 writes them, the numbers only and without checks.
+changing what they judge (validate_stages, finding_tables, validate_overview, heading_anchors, read_rules). The
+owner-decision tables have no reader in the checks; they are read here as docs/governance/metadata.md#计划与状态页的表
+writes them, the numbers only and without checks.
 
 Usage: python -I -B scripts/parser_facts.py <koine tree> [--out <file>]
 
@@ -30,21 +30,16 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 check_docs = __import__("check-docs")
 import check_krepi_stages as ks  # noqa: E402
 import check_metadata as cm  # noqa: E402
+from heading_anchors import heading_anchors  # noqa: E402
 
 ITEMS = ("stage-milestones", "stage-tasks", "deps", "queue", "cancelled", "work-milestones", "work-tasks",
-         "findings", "finding-assignees", "od-open", "od-decided", "overview", "code-table", "research-codes",
-         "code-unmatched", "metadata-kinds", "metadata-keys", "metadata-enums", "anchors")
+         "findings", "finding-assignees", "od-open", "od-decided", "overview", "metadata-kinds", "metadata-keys",
+         "metadata-enums", "anchors")
 # The projects whose stage plans are compared (koine/0.2/A00/T01 start record, D1): the frozen CAS and kyma are not.
 PROJECTS = (ks.KREPI, ks.KALYX, ks.KOSMO, ks.KYTO, ks.KOINE)
 OD_SECTION = re.compile(r"(?m)^##[ \t]+待负责人决定[ \t]*$")
 OD_OPEN = ["编号", "待决定事项"]
 OD_DECIDED = ["编号", "决定日期"]
-_CODE = r"[A-Z]{1,2}[0-9]{1,2}"
-# The two directions of code-unmatched, by check_codes's messages: a code of codes that the code table does not
-# give this file's section for (forward), and a row of the code table that links this file with a code that codes
-# lacks (reverse). A code the table lists more than once is in neither: check_codes reports it as such.
-FORWARD = re.compile(rf"codes: (?:({_CODE}) is missing from the code table|the code table entry of ({_CODE}) \()")
-REVERSE = re.compile(rf"the code table of \S+ \(\S+\) links ({_CODE}) to this document, but codes does not list it")
 OVERVIEW_ERROR = re.compile(r"progress/README\.md:(\d+): (.*)")
 
 
@@ -170,45 +165,6 @@ def overview_facts(root: Path, docs: dict[Path, str], facts: dict[str, list]) ->
             facts["overview"].append([int(found[1]), verdict])
 
 
-def code_facts(root: Path, texts: dict[Path, str], docs: dict[Path, str], meta: cm.Rules,
-               facts: dict[str, list]) -> None:
-    """The code tables, the codes of the target research and check_codes's judgement of the two directions."""
-    rules, _ = cm.document_rules(root)
-    ctx = cm.Context(root, texts, docs, rules, meta)
-    for group, (project, page, _) in meta.target_groups.items():
-        if page is None:
-            continue
-        for code, entries in ctx.code_table(group).items():
-            for _, linked, anchor in entries:
-                facts["code-table"].append([project, code, linked, anchor])
-    for path in sorted(texts):
-        relative = path.relative_to(root)
-        if relative.parts[:2] != ("docs", "research") or len(relative.parts) != 4:
-            continue
-        group = relative.parts[2]
-        if group not in meta.target_groups or meta.target_groups[group][1] is None:
-            continue
-        block, _ = cm.split_front_matter(texts[path])
-        data, _ = cm.parse(block, relative) if block is not None else (None, [])
-        if not isinstance(data, dict) or "codes" not in data:
-            continue
-        facts["research-codes"].append([relative.as_posix(), data["codes"]])
-        doc = cm.Document(ctx, relative, "research", data, False, None)
-        cm.check_codes(doc, docs[path], group)
-        table = ctx.code_table(group)
-        seen: set[tuple[str, str]] = set()
-        for message in doc.errors:
-            if found := FORWARD.search(message):
-                code, direction = found[1] or found[2], "forward"
-            elif (found := REVERSE.search(message)) and len(table.get(found[1], [])) == 1:
-                code, direction = found[1], "reverse"
-            else:
-                continue
-            if (code, direction) not in seen:
-                seen.add((code, direction))
-                facts["code-unmatched"].append([relative.as_posix(), code, direction])
-
-
 def metadata_facts(meta: cm.Rules, facts: dict[str, list]) -> None:
     """The kinds, keys and enumerated values check_metadata.py reads from docs/governance/metadata.md."""
     facts["metadata-kinds"] = [["record-kind", kind] for kind in sorted(meta.record_kinds)]
@@ -244,10 +200,9 @@ def facts(root: Path) -> dict[str, list]:
     out: dict[str, list] = {item: [] for item in ITEMS}
     stage_facts(root, docs, out)
     overview_facts(root, docs, out)
-    code_facts(root, texts, docs, meta, out)
     metadata_facts(meta, out)
     for path in sorted(docs):
-        found = cm.heading_anchors(docs[path])
+        found = heading_anchors(docs[path])
         out["anchors"].append([path.relative_to(root).as_posix(), [found[number] for number in sorted(found)]])
     return out
 

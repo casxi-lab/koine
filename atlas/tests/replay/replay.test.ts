@@ -60,7 +60,8 @@ const BASE: Record<string, string> = {
   'AGENTS.md': '# AGENTS\n', 'README.md': '# koine\n', 'plans/krepi.md': PROJECT_PLAN, 'plans/krepi-0.1.md': plan([0, 1, 2, 4]),
   'progress/projects/krepi-0.1.md': STATUS, 'docs/decisions/0001-a.md': '---\nkind: decision\n---\n\n# ADR-0001：a\n',
   'docs/decisions/0002-b.md': '---\nkind: decision\n---\n\n# ADR-0002：b\n', 'docs/architecture/a.md': '# A\n\nArch.\n',
-  'docs/proposals/p.md': '# P\n', 'docs/other.md': '# Other\n', 'docs/governance/g.md': '# G\n',
+  // A proposal carries front matter (sources/front-matter.ts).
+  'docs/proposals/p.md': '---\nkind: proposal\nstatus: open\n---\n\n# P\n', 'docs/other.md': '# Other\n', 'docs/governance/g.md': '# G\n',
   'templates/task-start.md': '---\nkind: start\ncontext: []\n---\n\n# 开工记录\n',
 };
 const T00_START = `${H}/2026-11-02-f00-t00-start.md`;
