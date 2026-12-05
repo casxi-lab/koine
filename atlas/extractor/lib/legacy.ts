@@ -19,8 +19,9 @@
 // Not yet covered: the stage plans of closed stages (plans/<p>-<x.y>.md of a stage that is not the
 // current one) are read by the spec only; only the frozen plans of plans/archive/ get this table. A
 // spec change that renames a column of T01–T07 while a closed stage's plan keeps the old header
-// would make that plan report plan-no-milestone-table, plan-no-task-table, plan-no-queue or
-// plan-no-checkpoint-table. Telling a closed stage from its version table is left to a later batch.
+// would leave that table unread: for T01–T04 the plan reports plan-no-milestone-table,
+// plan-no-task-table, plan-no-checkpoint-table or plan-no-queue; the rows of T05–T07 are not read,
+// with no diagnostic. Telling a closed stage from its version table is left to a later batch.
 
 /** An old header of a table type. */
 export interface LegacyHeader {

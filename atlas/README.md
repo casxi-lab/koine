@@ -150,7 +150,8 @@ npm run sync -- --worktree /path/to/koine-worktree --out /path/to/scratch/data
   `--ref casxi-build=…`).
 - The table spec, read from koine at the commit read, never kept here (`extractor/lib/spec.ts`):
   the `## 表类型` section of `docs/governance/metadata.md` (the summary table, each type's column
-  table `| 列 | 值类型 | 必填 | 说明 |` and the variants its lead writes as backticked `a|b|c` strings;
+  table `| 列 | 值类型 | 必填 | 说明 |` and the variants its lead writes as backticked `a|b|c` strings
+  after its word 变体 (a header written before it is the column list's);
   a column name may give another name in `（或“X”）` or `（<project> 为“X”）`), the enumerations of
   its value types (工作状态, 验证结果, 发现状态, 样件状态) and the repository and project key
   tables of `## 引用的写法` (the columns of T27, split at its row keys). Every reader finds its
@@ -187,8 +188,9 @@ npm run sync -- --worktree /path/to/koine-worktree --out /path/to/scratch/data
   spec of the main head at the time of the run, and history only through that table. The stage
   plans of closed stages are read by the spec only (the old writings serve the frozen plans of
   `plans/archive/`): a spec change that renames a column of T01–T07 while a closed stage's plan keeps
-  the old header makes that plan report `plan-no-milestone-table`, `plan-no-task-table`,
-  `plan-no-queue` or `plan-no-checkpoint-table`. Status registers that are not read are reported
+  the old header leaves that table unread; for T01–T04 the plan reports `plan-no-milestone-table`,
+  `plan-no-task-table`, `plan-no-checkpoint-table` or `plan-no-queue`, and the rows of T05–T07 are
+  not read, with no diagnostic. Status registers that are not read are reported
   too: on a status page, a table under `## 发现登记`, `## 待负责人决定` (its `### 已决定` included),
   `## 版本检查点` or `## 样件登记` (the sections the summary table names for T14, T12, T11 and T15)
   whose header is not that section's type (T13 too under `## 待负责人决定`) is `table-header-drift`
