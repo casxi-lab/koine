@@ -59,11 +59,11 @@ criteria: [D2, D3, D4, D5]
 
 ### 第 2 题：处置的守卫
 
-“只能处置分给本任务的发现”（[宣称与证据键](../governance/metadata.md#宣称与证据键)）在台账中怎样判，以及不带 `task` 的记录能处置哪些发现（ADR-0080 决策 4）。开工提交上，不带 `task` 而处置过发现的记录有计划变更、实例化、答复（kosmo 的 UD-14、UD-18）、审查（kosmo 的 UD-34）、维护记录（MD-19、DD-164）与检查点（UD-63）；立项只处置过决定，krepi 的每周运行记录（`kind: review`）现在没有 `resolves`，ADR-0080 决策 4 允许它写。
+“只能处置分给本任务的发现”（[宣称与证据键](../governance/metadata.md#宣称与证据键)）在台账中怎样判，以及不带 `task` 的记录能处置哪些发现（ADR-0080 决策 4）。开工提交上，不带 `task` 而处置过发现的记录有计划变更、实例化、答复（kosmo 的 UD-14、UD-18）、审查（kosmo 的 UD-34）、维护记录（MD-19、DD-164）与检查点（UD-63）；立项只处置过决定，krepi 的每周运行记录（`kind: review`）现在没有 `resolves`，ADR-0080 决策 4 允许它写。另有一类补记录：koine#907 中 ADR-0081 的草稿决策 27 定，krepi 状态页上已是 RESOLVED、却没有任何记录列出的 13 条，由 krepi 另写 `kind: review`、不写 `task` 的补记录，`resolves` 列这 13 条，“能处置哪些发现由本任务定，定之前照此写”。
 
 | | A（推荐）：按种类分 | B：只认带任务的记录与计划变更 | C：只要求同一项目 |
 | --- | --- | --- | --- |
-| 做法 | 带 `task` 的记录只能处置承接任务含该任务的发现（`absorbs`、`rejects` 只在开工记录；多任务记录照 `koine/0.3/G00/T01` 定的写法逐任务判）；不带 `task` 的记录只能处置本项目的发现：`plan-change` 与 `instantiation` 须在正文写负责人的决定编号为据；`review`、`reply`、`maintenance` 与 `checkpoint` 只能处置承接任务为空的、或本记录自己登记的发现；其余种类（`founding`、`directive`、`owner-pause`、`integration`、`sample`、`step`）不能处置；跨项目一律不能处置（koine 不关闭其他项目的发现） | 只认带 `task` 的记录（同 A）与计划变更、实例化（须写决定编号）；`review`、`reply`、维护记录不能处置 | 记录只能处置本项目的发现，不看承接任务 |
+| 做法 | 带 `task` 的记录只能处置承接任务含该任务的发现（`absorbs`、`rejects` 只在开工记录；多任务记录照 `koine/0.3/G00/T01` 定的写法逐任务判）；不带 `task` 的记录只能处置本项目的发现：`plan-change` 与 `instantiation` 须在正文写负责人的决定编号为据；`review`、`reply`、`maintenance` 与 `checkpoint` 只能处置承接任务为空的、或本记录自己登记的发现（如 kosmo 审查记录处置 UD-34），另外 `review` 可以作补记录，为切换之前状态页上已是 RESOLVED、而没有任何记录列出的发现补证（krepi 的 13 条），正文逐条写处置它的 PR 或提交；其余种类（`founding`、`directive`、`owner-pause`、`integration`、`sample`、`step`）不能处置；跨项目一律不能处置（koine 不关闭其他项目的发现） | 只认带 `task` 的记录（同 A）与计划变更、实例化（须写决定编号）；`review`、`reply`、维护记录不能处置 | 记录只能处置本项目的发现，不看承接任务 |
 | 理由与代价 | 合现行的做法，也合 ADR-0080 决策 4 让 `review` 写 `resolves`；代价：守卫要读记录的目录与种类；`review` 要处置有承接任务的发现，先以 `finding.assign` 清空承接任务；反过来，带 `task` 的记录（含开工时的 `absorbs`）不能处置承接任务为空的发现，要先改归，开工提交上这样的 OPEN 行 87 条（kosmo 45、kalyx 21、kyto 11、krepi 9、koine 1）；跨项目处置现行有先例（kosmo 的长期规划记录处置过 KD-66），A 之下不再可以 | 守卫最简单；代价：krepi 每周运行记录的处置要改挂到任务的记录或计划变更 | 最宽；代价：任何记录都能关掉别的任务承接的发现，“分给本任务”形同虚设 |
 | 影响 | 五个项目；krepi 的每周运行记录照常 | 五个项目；krepi 要改每周运行记录的写法 | 五个项目 |
 
