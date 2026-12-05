@@ -77,12 +77,14 @@ describe('the native module (row 50)', () => {
       closeSync(fd);
     }
   });
-  it('the descriptor comes from the connection\'s private _handle.fd (pinned here)', async () => {
+  it('the descriptor comes from the connection\'s private _handle.fd (pinned here); a fd that is not an integer is refused', async () => {
     const fds: unknown[] = [];
     const { sock } = await serve(fd => (fds.push(fd), { uid: process.getuid!(), gid: 0, pid: 0 }));
     await ask(sock, {});
     expect(typeof fds[0]).toBe('number');
     expect(() => peerOf(new net.Socket(), () => ({ uid: 0, gid: 0, pid: 0 }))).toThrow(/no file descriptor/);
+    const fake = { _handle: { fd: Number.NaN } } as unknown as net.Socket;
+    expect(() => peerOf(fake, () => ({ uid: 0, gid: 0, pid: 0 }))).toThrow(/no file descriptor/);
   });
 });
 
@@ -152,7 +154,7 @@ describe('secrets and the socket directory (row 48)', () => {
     chmodSync(f, 0o600);
     const link = path.join(d, 'link');
     symlinkSync(f, link);
-    expect(() => readSecret(link)).toThrow(/not a regular file/);
+    expect(() => readSecret(link)).toThrow(/not a regular file \(a symbolic link\)/);
     expect(() => readSecret(f, process.getuid!(), fake({ uid: process.getuid!() + 1, mode: 0o100600 }))).toThrow(/belongs to uid/);
   });
   it('the socket directory is the agent\'s, writable by neither group nor others', () => {
@@ -172,7 +174,7 @@ describe('the launchd template (row 49)', () => {
     const plist = readFileSync(new URL('../../deploy/launchd/ledger-agent.plist', import.meta.url), 'utf8');
     expect(plist).toMatch(/<key>UserName<\/key><string>@USER@<\/string>/);
     expect(plist).toMatch(/<key>KeepAlive<\/key><true\/>/);
-    expect(plist).toMatch(/<string>--import<\/string><string>tsx<\/string>\s*<string>@ATLAS@\/ledger\/agent\/main\.ts<\/string>/);
+    expect(plist).toMatch(/<string>@NODE@<\/string>\s*<string>@AGENT@<\/string>/);
     const readme = readFileSync(new URL('../../deploy/README.md', import.meta.url), 'utf8');
     expect(readme).toContain('launchd/ledger-agent.plist');
     expect(readme).toContain('launchctl bootstrap system');

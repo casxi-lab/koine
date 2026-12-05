@@ -2,6 +2,10 @@
 // read a lease quote, read the events after a seq. `Unreachable` is homelab not answering (no
 // connection, a timeout, or a 5xx: the store failed or the ledger is broken) — the agent then queues;
 // any other answer is the server's word on the events.
+//
+// The ledger token travels in a header, so the URL must be https, or http on the loopback only.
+// After an unreachable answer the client backs off: for `backoffMs` every call is unreachable at
+// once, without a connection, so an offline agent answers sessions quickly.
 
 import type { LedgerEvent } from '../../shared/ledger/projection.ts';
 
@@ -17,21 +21,49 @@ export interface LedgerServer {
   after(seq: number): Promise<{ seq: number; events: LedgerEvent[] }>;
 }
 
+export interface HttpOptions {
+  timeoutMs?: number;
+  backoffMs?: number;
+  fetch?: typeof fetch;
+  now?: () => number;
+}
+
+const LOOPBACK = new Set(['127.0.0.1', '[::1]', 'localhost']);
+
+/** Throws unless the URL is https, or http on the loopback. */
+export function checkServerUrl(base: string): URL {
+  const u = new URL(base);
+  if (u.protocol === 'https:' || (u.protocol === 'http:' && LOOPBACK.has(u.hostname))) return u;
+  throw new Error(`the ledger server ${base} is neither https nor on the loopback: the token would travel in clear`);
+}
+
 /** The server at `base` (the upload port's URL), with the ledger token. */
-export function httpServer(base: string, token: string, timeoutMs = 15000): LedgerServer {
+export function httpServer(base: string, token: string, o: HttpOptions = {}): LedgerServer {
+  checkServerUrl(base);
+  const timeoutMs = o.timeoutMs ?? 5000;
+  const backoffMs = o.backoffMs ?? 30000;
+  const get = o.fetch ?? fetch;
+  const now = o.now ?? Date.now;
+  let downUntil = 0;
   async function call(method: string, path: string, body?: unknown): Promise<{ status: number; value: Record<string, unknown> }> {
+    if (now() < downUntil) throw new Unreachable('the ledger server did not answer a moment ago');
     let res: Response;
     try {
-      res = await fetch(new URL(path, base), {
+      res = await get(new URL(path, base), {
         method,
         headers: { authorization: `Bearer ${token}`, ...(body === undefined ? {} : { 'content-type': 'application/json' }) },
         body: body === undefined ? undefined : JSON.stringify(body),
         signal: AbortSignal.timeout(timeoutMs),
       });
     } catch (e) {
+      downUntil = now() + backoffMs;
       throw new Unreachable(`the ledger server does not answer: ${(e as Error).message}`);
     }
-    if (res.status >= 500) throw new Unreachable(`the ledger server answers ${res.status}`);
+    if (res.status >= 500) {
+      downUntil = now() + backoffMs;
+      throw new Unreachable(`the ledger server answers ${res.status}`);
+    }
+    downUntil = 0;
     const value = (await res.json()) as Record<string, unknown>;
     return { status: res.status, value };
   }

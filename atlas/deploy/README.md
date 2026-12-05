@@ -164,22 +164,33 @@ the owner's approval. The template and the steps:
    and the owner's user. Only the agent's user reads its secrets: the Ed25519 signing key (PKCS #8
    PEM) and the ledger token, each a regular file of its own with mode 0600 (the agent refuses to
    start otherwise).
-2. As root, the agent's own copy of `atlas/` from a pinned commit (not a worktree), owned by root or
-   the agent's user and not writable by the owner's user: `npm ci --ignore-scripts`, then
-   `npm run -s native:build` (record the SHA-256 of `native/peercred/build/Release/peercred.node`),
-   and a Node runtime outside the Homebrew prefix, named by absolute path; `git` and `ssh` are the
-   system's (`PATH` holds only the system directories).
+2. Build it, as root, from a checkout at the pinned commit (not a worktree, not the owner's):
+   `npm ci --ignore-scripts`, `npm run -s native:build` and `npm run -s ledger:agent -- <out>`, which
+   bundles the agent into one ES module with the locked esbuild. Install the bundle and
+   `native/peercred/build/Release/peercred.node` in a directory root owns, and record the SHA-256 of
+   both (`ledger:agent` prints the bundle's). At run time the agent needs only these two files and a
+   Node runtime outside the Homebrew prefix, named by absolute path: no `node_modules`, no
+   devDependencies, no transpiler and so no cache another user could fill. `git` and `ssh` are the
+   system's (`PATH` holds only the system directories). The build checkout is not needed afterwards.
 3. The socket's directory, made by root: owned by the agent's user, its group the one of step 1,
    mode 0750 (the agent refuses to start when group or others may write it); the agent creates the
-   socket in it with mode 0660.
-4. The config, a JSON file the agent's user reads: `socket`, `owner` (the owner's uid), `worktrees`
-   (the real path of `…/projects/calculator/worktrees`), `server` (the upload port's URL; its ledger
-   paths need their own Gateway routes), `tokenFile`, `keyFile`, `state` (the agent's directory for
-   its mirror and queues) and `koine` (a koine checkout whose `origin/main` gives the ledger spec and
-   the effectivity table; the agent reads it with `git -c safe.directory=…`).
-5. `launchd/ledger-agent.plist` (`UserName` the agent's user, `KeepAlive`): replace its placeholders,
-   copy it as root to `/Library/LaunchDaemons/casxi.ledger-agent.plist` (root:wheel, 0644), then
-   `launchctl bootstrap system /Library/LaunchDaemons/casxi.ledger-agent.plist`.
+   socket in it with mode 0660. Its TMPDIR: a directory of the agent's user with mode 0700 (the agent
+   refuses to start otherwise).
+4. The agent's own clone of koine, owned by the agent's user and not writable by the owner's, so no
+   session can move its `origin/main`; the agent fetches it with the system's git every
+   `fetchMinutes` (default 5) and reads the ledger spec and the effectivity table again from
+   `origin/main` (it needs a read-only credential for the repository, or a separate launchd job of
+   the agent's user that fetches). Then the config, a JSON file the agent's user reads: `socket`,
+   `owner` (the owner's uid), `worktrees` (the real path of `…/projects/calculator/worktrees`),
+   `server` (the upload port's URL, https; http only on the loopback, since the ledger token travels
+   in a header; its ledger paths need their own Gateway routes), `tokenFile`, `keyFile`, `state` (the
+   agent's directory for its mirror and queues), `koine` (that clone), `fetchMinutes` and `peercred`
+   (the installed `peercred.node`).
+5. `launchd/ledger-agent.plist` (`UserName` the agent's user, `KeepAlive`, `TMPDIR` the directory of
+   step 3, the bundle run by the Node of step 2): replace its placeholders, copy it as root to
+   `/Library/LaunchDaemons/casxi.ledger-agent.plist` (root:wheel, 0644), then
+   `launchctl bootstrap system /Library/LaunchDaemons/casxi.ledger-agent.plist`. A new commit means
+   building and installing the bundle again (the lease sizes, among others, are the installed code's).
 6. Check it twice: another user is refused at the directory's permissions; root, which passes them,
    is refused by the uid check (`peer-uid`).
 

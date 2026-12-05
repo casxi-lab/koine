@@ -48,6 +48,7 @@ npm run contracts:golden              # rewrite the contract reader's golden sam
 npm run ledger:spec -- --out <file>   # the ledger spec the server reads (see Ledger)
 npm run ledger:fixtures               # rewrite the ledger's cross-language samples (see Ledger)
 npm run -s native:build               # build the ledger agent's native peer check (see Ledger)
+npm run -s ledger:agent -- <out.mjs>  # bundle the ledger agent into one file for installing (see Ledger)
 npm run dev       # local site
 npm test          # parser tests
 npm run build     # static build in dist/
@@ -1218,8 +1219,13 @@ The server's storage, endpoints and tokens are in [deploy/README.md](deploy/READ
   socket: it reads the peer's uid in the `connection` callback, before any await, with the native
   module below, and serves only the owner's uid. `secrets.ts` refuses a secret that is not a regular
   file of the agent's user with mode 0600 or narrower, and a socket directory group or others may
-  write. `main.ts` is the process (`node --import tsx ledger/agent/main.ts --config <file>`; the
-  installation is in [deploy/README.md](deploy/README.md#ledger-agent)).
+  write, and a TMPDIR that is not its own 0700 directory. `koine-main.ts` reads the ledger spec and
+  the effectivity table from `origin/main` of the agent's own koine clone and fetches it on a timer.
+  `main.ts` is the process; `npm run -s ledger:agent -- <out.mjs>` bundles it into one file with the
+  locked esbuild (`ledger/agent/bundle.mjs`), which runs with only Node and the native module
+  (`node <out.mjs> --config <file>`; the installation is in
+  [deploy/README.md](deploy/README.md#ledger-agent)). The server's URL must be https, or http on the
+  loopback; after homelab does not answer, the client backs off for 30 seconds.
 - `native/peercred/` is the in-repo N-API module that reads the peer's credentials of a Unix socket
   (`LOCAL_PEERCRED` and, for the log, `LOCAL_PEERPID` on macOS; `SO_PEERCRED` on Linux, for CI).
   `npm run -s native:build` builds it with the node-gyp npm carries against the running Node's own
@@ -1227,9 +1233,10 @@ The server's storage, endpoints and tokens are in [deploy/README.md](deploy/READ
   tools) and Python 3. Install scripts stay off (`npm ci --ignore-scripts`); the module is not in
   `package-lock.json`, and only this explicit step builds it.
 - Tests: `tests/ledger/guards.test.ts`, `agent.test.ts` (with an in-memory stand-in for the server's
-  ledger paths, `agent-fixture.ts`) and `agent-socket.test.ts` (the native module and the socket; it
-  skips the native cases when the module is not built, except where `LEDGER_NATIVE_REQUIRED=1`, as in
-  CI, and runs a client as `nobody` through `sudo -n` where `LEDGER_PEER_SUDO=1`). On macOS the
+  ledger paths, `agent-fixture.ts`), `agent-socket.test.ts` (the native module and the socket) and
+  `agent-process.test.ts` (the bundle started as installed, the koine clone, the server client). The
+  native cases skip when the module is not built, except where `LEDGER_NATIVE_REQUIRED=1`, as in CI,
+  which also runs a client as `nobody` through `sudo -n` (`LEDGER_PEER_SUDO=1`). On macOS the
   socket path must stay under 104 bytes, so run these tests with a short `TMPDIR`.
 
 ## Deployment

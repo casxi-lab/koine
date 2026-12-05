@@ -411,6 +411,13 @@ export class Agent {
     })) as Promise<Outcome[]>;
   }
 
+  /** Take the ledger spec of a newer main (after a fetch of the agent's koine clone), between requests. */
+  setSpec(spec: LedgerSpec): void {
+    this.tail = this.tail.then(() => {
+      this.d.spec = spec;
+    });
+  }
+
   /** Read what the mirror lacks (at start, and on a timer); false when homelab is unreachable. */
   refresh(): Promise<boolean> {
     const run = this.tail.then(async () => {

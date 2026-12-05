@@ -26,7 +26,7 @@ export function loadPeercred(file = PEERCRED_PATH): ReadPeer {
 /** The peer of a connection, read now, synchronously; throws when the connection has no descriptor. */
 export function peerOf(socket: net.Socket, read: ReadPeer): PeerCred {
   const fd = (socket as unknown as { _handle?: { fd?: unknown } })._handle?.fd;
-  if (typeof fd !== 'number' || fd < 0) throw new Error('the connection has no file descriptor');
+  if (typeof fd !== 'number' || !Number.isInteger(fd) || fd < 0) throw new Error('the connection has no file descriptor');
   return read(fd);
 }
 

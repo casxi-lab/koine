@@ -1,10 +1,9 @@
 // The effectivity table (台账生效表, T55, in koine's docs/governance/tracking.md) and the mode the
 // agent fills in (三种模式; inventory row 58): a project the table does not hold takes only the
 // importer's `derived` events (sessions preview only); 影子 and 已回退 are `shadow`, 台账 is
-// `ledger`. The table is read from main (the agent's checkout of koine, `origin/main`), with the
-// table spec of main's metadata.md, so its columns are the spec's (ADR-0078 decision 23).
+// `ledger`. The table is read with the table spec of the same metadata.md, so its columns are the
+// spec's (ADR-0078 decision 23); koine-main.ts reads both pages from main.
 
-import { execFileSync } from 'node:child_process';
 import { parseCtx } from '../../extractor/lib/context.ts';
 import { parseTableSpec, plainAt, typedTables, withTableSpec } from '../../extractor/lib/spec.ts';
 import type { LedgerState } from '../../shared/ledger/guards.ts';
@@ -29,12 +28,6 @@ export function parseEffectivity(tracking: string, metadata: string): Map<string
     out.set(project, state as LedgerState);
   }
   return out;
-}
-
-/** The table on main of the koine checkout at `repo` (the agent's user reads it through git). */
-export function mainEffectivity(repo: string): Map<string, LedgerState> {
-  const show = (p: string) => execFileSync('git', ['-c', `safe.directory=${repo}`, '-C', repo, 'show', `origin/main:${p}`], { encoding: 'utf8', maxBuffer: 64 << 20 });
-  return parseEffectivity(show('docs/governance/tracking.md'), show('docs/governance/metadata.md'));
 }
 
 /** The mode of an event from `source` for a project in `state`; undefined: not written (sessions only preview). */

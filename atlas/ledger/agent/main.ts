@@ -1,28 +1,26 @@
 // The ledger agent's process (launchd keeps it running as its own user; deploy/launchd/ledger-agent.plist
-// and atlas/deploy/README.md, Ledger agent). Node runs it with the locked tsx loader (the extractor's
-// table spec reader, which it shares, is not plain type-stripped TypeScript), from atlas/ with its
-// node_modules and the built native module:
-//   node --import tsx ledger/agent/main.ts --config <file>
+// and atlas/deploy/README.md, Ledger agent). It is installed as one file: `npm run -s ledger:agent
+// -- <out.mjs>` bundles this entry with the locked esbuild (ledger/agent/bundle.mjs), so at run time
+// only Node, that file and the native module are needed, each with its SHA-256 recorded; no
+// node_modules and no transpiler cache:
+//   node <ledger-agent.mjs> --config <file>
 // The config is JSON: socket (its directory must be the agent's, not writable by group or others),
-// owner (the owner's uid), worktrees (their root's real path), server (the upload port's URL),
-// tokenFile and keyFile (the ledger token; the Ed25519 signing key, PKCS #8 PEM; both 0600, the
-// agent's), state (its directory), koine (a koine checkout whose origin/main gives the ledger spec,
-// from metadata.md, and the effectivity table). Until koine/0.3/A03/T01 wires the plan view and the
-// active slots, guards that need them refuse with `plan-unknown`.
+// owner (the owner's uid), worktrees (their root's real path), server (the upload port's URL, https
+// or http on the loopback), tokenFile and keyFile (the ledger token; the Ed25519 signing key,
+// PKCS #8 PEM; both 0600, the agent's), state (its directory), koine (the agent's own koine clone,
+// fetched every fetchMinutes, default 5), peercred (the built native module). TMPDIR must be the
+// agent's own 0700 directory. Until koine/0.3/A03/T01 wires the plan view and the active slots, the
+// guards that need them refuse with `plan-unknown`.
 
 import { readFileSync } from 'node:fs';
-import { execFileSync } from 'node:child_process';
 import path from 'node:path';
-import { parseCtx } from '../../extractor/lib/context.ts';
-import { parseTableSpec } from '../../extractor/lib/spec.ts';
-import type { LedgerState, PlanView } from '../../shared/ledger/guards.ts';
-import { ledgerSpec } from '../spec-json.ts';
+import type { PlanView } from '../../shared/ledger/guards.ts';
 import { Agent } from './agent.ts';
-import { mainEffectivity } from './effectivity.ts';
-import { checkSocketDir, readSecret } from './secrets.ts';
+import { followMain, KoineMain } from './koine-main.ts';
+import { checkSocketDir, checkTmpDir, readSecret } from './secrets.ts';
 import { httpServer } from './server.ts';
 import { privateKey } from './sign.ts';
-import { listen, loadPeercred } from './socket.ts';
+import { listen, loadPeercred, PEERCRED_PATH } from './socket.ts';
 import { Store } from './store.ts';
 
 const log = (m: string) => console.error(`${new Date().toISOString().slice(0, 19)}Z ${m}`);
@@ -31,29 +29,33 @@ const UNWIRED: PlanView = { inActiveSlot: () => undefined, dependenciesComplete:
 
 async function main(): Promise<void> {
   const i = process.argv.indexOf('--config');
-  if (i === -1 || !process.argv[i + 1]) throw new Error('usage: node --import tsx ledger/agent/main.ts --config <file>');
+  if (i === -1 || !process.argv[i + 1]) throw new Error('usage: node <ledger-agent.mjs> --config <file>');
   const c = JSON.parse(readFileSync(process.argv[i + 1], 'utf8')) as Record<string, string | number>;
-  const repo = String(c.koine);
-  const metadata = execFileSync('git', ['-c', `safe.directory=${repo}`, '-C', repo, 'show', 'origin/main:docs/governance/metadata.md'], { encoding: 'utf8', maxBuffer: 64 << 20 });
-  const { spec: table } = parseTableSpec(metadata, parseCtx('0'.repeat(40)));
-  if (!table) throw new Error('main\'s metadata.md gives no table spec');
-  const spec = ledgerSpec(table);
+  checkTmpDir(process.env.TMPDIR);
   checkSocketDir(path.dirname(String(c.socket)));
   const key = privateKey(readSecret(String(c.keyFile)));
   const token = readSecret(String(c.tokenFile));
-  let cached: { at: number; table: Map<string, LedgerState> } | undefined;
-  const effectivity = (project: string) => {
-    if (!cached || Date.now() - cached.at > 60_000) cached = { at: Date.now(), table: mainEffectivity(repo) };
-    return cached.table.get(project);
-  };
+  const server = httpServer(String(c.server), token);
+  const readPeer = loadPeercred(c.peercred === undefined ? PEERCRED_PATH : String(c.peercred));
+  const koine = new KoineMain(String(c.koine));
+  try {
+    koine.fetch();
+  } catch (e) {
+    log(`ledger agent: fetching koine failed, reading the clone as it is: ${(e as Error).message}`);
+  }
+  let main = koine.read();
   const agent = new Agent({
-    spec, store: new Store(String(c.state)), server: httpServer(String(c.server), token), key,
-    worktrees: String(c.worktrees), plan: UNWIRED, effectivity, now: () => `${new Date().toISOString().slice(0, 19)}Z`, log,
+    spec: main.spec, store: new Store(String(c.state)), server, key, worktrees: String(c.worktrees), plan: UNWIRED,
+    effectivity: p => main.effectivity.get(p), now: () => `${new Date().toISOString().slice(0, 19)}Z`, log,
   });
-  await agent.refresh();
+  followMain(koine, m => {
+    main = m;
+    agent.setSpec(m.spec);
+  }, Number(c.fetchMinutes ?? 5) * 60_000, log);
+  await agent.refresh().catch(e => log(`ledger agent: refresh failed: ${(e as Error).message}`));
   setInterval(() => void agent.refresh().catch(e => log(`ledger agent: refresh failed: ${(e as Error).message}`)), 60_000);
-  await listen({ path: String(c.socket), owner: Number(c.owner), readPeer: loadPeercred(), handle: r => agent.handle(r), log });
-  log(`ledger agent: listening on ${String(c.socket)}`);
+  await listen({ path: String(c.socket), owner: Number(c.owner), readPeer, handle: r => agent.handle(r), log });
+  log(`ledger agent: listening on ${String(c.socket)} (koine main ${main.commit.slice(0, 8)})`);
 }
 
 main().catch(e => {

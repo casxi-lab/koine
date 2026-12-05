@@ -24,7 +24,8 @@
     "contracts:golden": "tsx scripts/write-contract-golden.ts",
     "ledger:spec": "tsx scripts/write-ledger-spec.ts",
     "ledger:fixtures": "tsx scripts/write-ledger-fixtures.ts",
-    "native:build": "node native/peercred/build.mjs"
+    "native:build": "node native/peercred/build.mjs",
+    "ledger:agent": "node ledger/agent/bundle.mjs"
   },
   "engines": {
     "node": ">=24"
