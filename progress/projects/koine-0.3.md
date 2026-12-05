@@ -10,7 +10,7 @@
 
 | ID | 工作状态 | 验证结果 | 说明 |
 | --- | --- | --- | --- |
-| koine/0.3/G00 | IN PROGRESS | NOT RUN | 规格、字段与台账（决策）；6 个任务；T00、T01、T02、T05 COMPLETE |
+| koine/0.3/G00 | IN PROGRESS | NOT RUN | 规格、字段与台账（决策）；6 个任务；T00、T01、T02、T05 COMPLETE；T03 IN PROGRESS |
 | koine/0.3/G01 | COMPLETE | PASS | 组织级的 Actions 设置；1 个任务；T00 COMPLETE |
 | koine/0.3/A00 | IN PROGRESS | NOT RUN | 解析层与门；3 个任务；T00 COMPLETE；T01 IN PROGRESS |
 | koine/0.3/A01 | IN PROGRESS | NOT RUN | 单一解析器；4 个任务；T00 IN PROGRESS |
@@ -29,7 +29,7 @@
 | koine/0.3/G00/T05 | COMPLETE | PASS | D1–D6 勾选；ADR-0080；[开工](../history/koine/2026-12-03-g00-t05-start.md)、[批 1](../history/koine/2026-12-03-g00-t05-batch1.md)、[关闭](../history/koine/2026-12-04-g00-t05-close.md)；0.2 的 [DD-167](koine-0.2.md#发现登记) 与 0.3 的 [DD-183](#发现登记) 的规则一侧（由 `koine/0.3/A03/T01` 关闭）；预算 4 批，用 2 |
 | koine/0.3/G00/T01 | COMPLETE | PASS | D1–D6 勾选；ADR-0081；[开工](../history/koine/2026-12-04-g00-t01-start.md)、[批 1](../history/koine/2026-12-04-g00-t01-batch1.md)、[关闭](../history/koine/2026-12-04-g00-t01-close.md)；0.2 的 [DD-172](koine-0.2.md#已处置) 与 0.3 的 [DD-202](#已处置) RESOLVED；登记 DD-205–DD-209；预算 M，≤3 批，用 2 |
 | koine/0.3/G00/T02 | COMPLETE | PASS | D1–D6 勾选；ADR-0079；[开工](../history/koine/2026-12-03-g00-t02-start.md)、[批 1](../history/koine/2026-12-03-g00-t02-batch1.md)、[关闭](../history/koine/2026-12-04-g00-t02-close.md)、[计划变更](../history/koine/2026-12-04-g00-t02-plan-change.md)；登记 DD-190–DD-192；预算 3 批，用 2 |
-| koine/0.3/G00/T03 | PLANNED | NOT RUN | 未开工；承接 0.2 的 [DD-151](koine-0.2.md#发现登记)；[计划变更](../history/koine/2026-12-03-ledger-plan-change.md)改写 |
+| koine/0.3/G00/T03 | IN PROGRESS | NOT RUN | 已开工，未勾选；[开工](../history/koine/2026-12-04-g00-t03-start.md)；承接 0.2 的 [DD-151](koine-0.2.md#发现登记)；预算 M，≤3 批，用 0 |
 | koine/0.3/G00/T04 | PLANNED | NOT RUN | 未开工 |
 | koine/0.3/G01/T00 | COMPLETE | PASS | D1–D6 勾选；[开工](../history/koine/2026-12-03-g01-t00-start.md)、[关闭](../history/koine/2026-12-03-g01-t00-close.md)；0.2 的 [DD-178–DD-181](koine-0.2.md#已处置) RESOLVED；预算 1 批，用 1 |
 | koine/0.3/A00/T00 | COMPLETE | PASS | D1–D6 勾选；[开工](../history/koine/2026-12-03-a00-t00-start.md)、[批 1](../history/koine/2026-12-03-a00-t00-batch1.md)、[关闭](../history/koine/2026-12-04-a00-t00-close.md)；计划变更：[D5](../history/koine/2026-12-03-a00-t00-plan-change.md)、[D2](../history/koine/2026-12-04-a00-t00-plan-change.md)；预算 M，≤3 个 PR，用 2 |
@@ -72,7 +72,7 @@
 1. `koine/0.3/A00/T01`（活动，已开工）：批 1，D1–D4；剩余预算 S，1 个 `atlas/` 的 PR，用 0。
 2. `koine/0.3/A01/T00`（活动，已开工）：批 3，D1、D4、D5、D6；剩余预算 M，≤3 个 `atlas/` 的 PR，用 2。
 3. `koine/0.3/A05/T00`（活动，已开工）：批 1，D1、D2；剩余预算 L，≤5 个 `atlas/` 的 PR，用 0。
-4. `koine/0.3/G00/T03`（活动，未开工）：本批判据待开工记录；剩余预算 M，≤3 批，用 0。
+4. `koine/0.3/G00/T03`（活动，已开工）：批 1，D1；剩余预算 M，≤3 批，用 0。
 
 ## 待负责人决定
 
@@ -153,6 +153,7 @@
 | OD-D234 | 2026-12-04 | `koine/0.3/G00/T01` 批 1 开批前问代理数（ADR-0076 决策 30），选推荐项“写作 1 + 复核 1”：写作者写比较提案与 D3 的读数，复核 1 名，改正时加核对 1 名（另两项为“写作 2 + 复核 1”“先不开”） | [`koine/0.3/G00/T01` 批 1 记录](../history/koine/2026-12-04-g00-t01-batch1.md#负责人的决定) |
 | OD-D236 | 2026-12-04 | `koine/0.3/A01/T00` 批 2 开批前问代理数（ADR-0076 决策 30），选推荐项“写作 1 + 复核 1”：写作者移植第二组判定与 D2 余下 3 处，复核 1 名，改正时加核对 1 名（另两项为“写作 1 + 复核 2”“先不开”） | [`koine/0.3/A01/T00` 批 2 记录](../history/koine/2026-12-04-a01-t00-batch2.md#负责人的决定) |
 | OD-D237 | 2026-12-04 | `koine/0.3/G00/T01` 批 1 比较提案第 12 题（读法表 koine 一列 TS-19 一格，ADR-0071 复核条件第 3 条）先问，选推荐项“不改”：照原文，超过 8 KiB 给警告，超过 16 KiB 是错误（另两项为“警告线改为 12 KiB”“去掉警告，只留 16 KiB”） | [`koine/0.3/G00/T01` 关闭记录](../history/koine/2026-12-04-g00-t01-close.md#负责人的决定) |
+| OD-D238 | 2026-12-04 | `koine/0.3/G00/T03` 开工前问代理数（ADR-0076 决策 30），选推荐项“写作 1 + 复核 1”：写作者写开工记录，复核 1 名，改正时加核对 1 名（另两项为“先不开工”“写作 1 + 复核 2”） | [`koine/0.3/G00/T03` 开工记录](../history/koine/2026-12-04-g00-t03-start.md#负责人的决定) |
 | OD-D239 | 2026-12-04 | `koine/0.3/G00/T01` 征询之后的第二批题面第一次：第 1–7、10、11、13 题一并照推荐（推荐项）；第 9 题（开工记录的 3 KB）kalyx、kosmo、kyto 三问都选“YAML 头整体不计”，kalyx、kosmo 两问不是推荐项（推荐项为“新设的键不计入”，另一项为“整份照旧计入”），kyto 一问是推荐项 | [`koine/0.3/G00/T01` 关闭记录](../history/koine/2026-12-04-g00-t01-close.md#负责人的决定) |
 | OD-D240 | 2026-12-04 | 同一题面第二次：第 8 题选“每个视角一项，不写合成结论”（不是推荐项；推荐项为“同一轮可写几项，另取一轮结论”，另一项为“每轮只写一项（合成结论）”）；第 15 题“记所确认的那一轮”、第 16 题“写所看的提交，草稿写 SHA-256”、第 14 题“只在属于某个任务时写”都是推荐项 | [`koine/0.3/G00/T01` 关闭记录](../history/koine/2026-12-04-g00-t01-close.md#负责人的决定) |
 | OD-D241 | 2026-12-04 | 同一题面第三次：第 17 题“只写 koine 仓库内的数据文件”、第 18 题“加有则写的 gate_runs_used”、第 20 题“写在冻结它的那一批的记录”都是推荐项；第 19 题选“回填进记录的头”（不是推荐项；推荐项为“导入时照状态页读出”，另一项为“不补”），落实见 OD-D243 | [`koine/0.3/G00/T01` 关闭记录](../history/koine/2026-12-04-g00-t01-close.md#负责人的决定) |
