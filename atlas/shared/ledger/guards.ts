@@ -51,8 +51,10 @@ export interface GuardContext {
   effectivity(project: string): LedgerState | undefined;
   /** The project the agent recognised for the writer; undefined for the agent's own sources (importer, reconciler, exporter). */
   writer?: string;
-  /** Subjects of the events waiting in the queue that `state` does not hold (unsigned ones, declared for a project). */
+  /** Subjects of the events waiting in the queue (not the one judged, nor signed ones written after it). */
   queuedSubjects?: readonly string[];
+  /** Numbers taken from the leases and handed to sessions, not yet named by an event (as subjects, `DD-12`). */
+  taken?: readonly string[];
 }
 
 /** A refusal: a code a program can tell apart, and the reason for people. */
@@ -103,6 +105,9 @@ function taskGuards(ctx: GuardContext, g: Group, ev: GuardEvent): GuardRefusal |
       if (t?.start !== 'effective') return refuse('start-not-effective', `${ev.subject} has no effective start`);
       return t.closed ? refuse('task-complete', `${ev.subject} is COMPLETE`) : null;
     case 'wait.set':
+      // One wait reason at a time; a stop and a pause bring theirs (stopped, owner-pause).
+      if (t?.stopped) return refuse('task-stopped', `${ev.subject} is stopped (its wait reason is stopped)`);
+      if (t?.paused) return refuse('task-paused', `${ev.subject} is paused (its wait reason is owner-pause)`);
       return t?.wait ? refuse('wait-set', `${ev.subject} already waits (${t.wait.reason}); clear it first`) : null;
     case 'slot.assign':
     case 'slot.release':
@@ -149,9 +154,10 @@ function numberGuards(ctx: GuardContext, g: Group, ev: GuardEvent): GuardRefusal
       if ([...queued].some(s => s === ev.subject || splitNumber(s)?.prefix === ev.subject)) {
         return refuse('prefix-queued', `events of ${ev.subject} are waiting in the queue`);
       }
+      const taken = new Set(ctx.taken ?? []);
       for (let n = from; n <= to; n++) {
         const s = numberSubject(ev.subject, n);
-        if (Object.hasOwn(g.subjects, s) || queued.has(s)) return refuse('number-used', `${s} is used`);
+        if (Object.hasOwn(g.subjects, s) || queued.has(s) || taken.has(s)) return refuse('number-used', `${s} is used or handed out`);
       }
       return null;
     }
@@ -191,10 +197,25 @@ function noticeAck(ctx: GuardContext, g: Group, ev: GuardEvent): GuardRefusal | 
 /** The rules on who writes (写入者, inventory rows 55 and 56), before the kind's guard. */
 function writerRules(ctx: GuardContext, g: Group, ev: GuardEvent): GuardRefusal | null {
   if (ev.actor.role === 'proof' && ev.actor.session !== 'project') return refuse('proof-not-by-project', 'a proof session\'s events are written by the project session');
-  if (takesNewNumber(ctx.spec, g, ev) && ev.actor.session !== 'project') return refuse('not-project-session', `${ev.type} takes a new number: only the project session writes it`);
+  if (takesNewNumber(ctx.spec, g, ev)) {
+    if (ev.actor.role === 'proof') return refuse('proof-takes-no-number', 'a proof session takes no number');
+    if (ev.actor.session !== 'project') return refuse('not-project-session', `${ev.type} takes a new number: only the project session writes it`);
+  }
   if (ctx.writer === undefined) return null;
   if (ev.project !== ctx.writer) return refuse('other-project', `the event is ${ev.project}'s, the writer is ${ctx.writer}'s`);
   if (ev.type !== 'notice.ack' && ownerOf(ctx.spec, ev.subject) !== ctx.writer) return refuse('other-project-subject', `${ev.subject} is not ${ctx.writer}'s`);
+  return null;
+}
+
+/**
+ * Whether a session may take a number of `prefix` from the lease (编号与租约, 写入者): only the project
+ * session, which holds the project's lease, never a proof session, and only of the project's prefixes.
+ */
+export function mayTake(spec: LedgerSpec, project: string, actor: { session: string; role?: string }, prefix: unknown): GuardRefusal | null {
+  if (typeof prefix !== 'string' || !Object.hasOwn(spec.prefixes, prefix)) return refuse('not-a-prefix', `${String(prefix)} is not a lease prefix`);
+  if (actor.role === 'proof') return refuse('proof-takes-no-number', 'a proof session takes no number');
+  if (actor.session !== 'project') return refuse('not-project-session', 'numbers are taken by the project session, which holds the lease');
+  if (spec.prefixes[prefix] !== project) return refuse('other-project-subject', `${prefix} is not ${project}'s`);
   return null;
 }
 
@@ -239,6 +260,10 @@ export function guard(ctx: GuardContext, ev: GuardEvent): GuardRefusal | null {
       return tri(slot, `whether ${ev.subject} holds an active slot`) ?? (slot ? null : refuse('not-in-slot', `${ev.subject} holds no active slot`));
     }
     case 'claim.confirm':
+      // Before a project's cutover the importer writes the claims records do not carry as effective
+      // ones, from the pinned status page (宣称与证据键, 切换之前的记录; ADR-0080 decision 4).
+      if (ev.source === 'importer' && ev.mode === 'derived') return null;
+      return ev.source === 'reconciler' ? null : refuse('reconciler-only', `only the reconciler writes ${ev.type}`);
     case 'claim.reject':
     case 'record.merged':
       return ev.source === 'reconciler' ? null : refuse('reconciler-only', `only the reconciler writes ${ev.type}`);

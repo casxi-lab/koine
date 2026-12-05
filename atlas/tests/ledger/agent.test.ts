@@ -197,6 +197,50 @@ describe('offline (rows 59–62)', () => {
   });
 });
 
+describe('review 1: the queue and the order of checks (M1, M3, L1–L3)', () => {
+  it('a return queued offline is posted later: the queue it is judged against leaves it out (M1)', async () => {
+    const s = setup();
+    expect(await s.agent.handle({ op: 'take', cwd: KOINE, actor: ACTOR, prefix: 'OD-D' })).toMatchObject({ number: 'OD-D1' });
+    s.server.online = false;
+    expect(await submit(s.agent, KOINE, [{ type: 'id.return', subject: 'OD-D', payload: { from: 6, to: 10 } }])).toMatchObject({ ok: true, outcomes: [{ status: 'queued' }] });
+    s.server.online = true;
+    const answer = await s.agent.handle({ op: 'status', cwd: KOINE, actor: ACTOR });
+    expect(answer.rejected).toEqual([]);
+    expect(s.server.events.map(e => e.type)).toEqual(['id.lease', 'id.return']);
+  });
+  it('numbers handed to a session are not returned (L2)', async () => {
+    const s = setup();
+    for (let i = 0; i < 7; i++) await s.agent.handle({ op: 'take', cwd: KOINE, actor: ACTOR, prefix: 'OD-D' });
+    expect(await submit(s.agent, KOINE, [{ type: 'id.return', subject: 'OD-D', payload: { from: 7, to: 10 } }])).toMatchObject({ outcomes: [{ code: 'number-used' }] });
+    expect(await submit(s.agent, KOINE, [{ type: 'id.return', subject: 'OD-D', payload: { from: 8, to: 10 } }])).toMatchObject({ ok: true });
+  });
+  it('the form is checked before the guards (L3)', async () => {
+    const s = setup();
+    expect(await submit(s.agent, KOINE, [{ type: 'id.return', subject: 'OD-D', payload: { from: 'x', to: 10 } }])).toMatchObject({ outcomes: [{ code: 'form-400' }] });
+  });
+  it('an unsigned draft leaves the queue only with a result (L1)', async () => {
+    const s = setup();
+    const send = { type: 'notice.send', subject: 'koine', project: 'koine', payload: { to: ['krepi'], about: 'koine#901', kind: 'consult' } };
+    await submit(s.agent, '/w/repos/koine', [send]);
+    const post = s.server.post.bind(s.server);
+    s.server.post = async () => {
+      throw new Error('boom');
+    };
+    await expect(s.agent.handle({ op: 'flush', cwd: KOINE, actor: ACTOR })).rejects.toThrow('boom');
+    expect(s.deps.store.project('koine').queue).toMatchObject([{ signed: false }]);
+    s.server.post = post;
+    await s.agent.handle({ op: 'flush', cwd: KOINE, actor: ACTOR });
+    expect(s.server.events).toMatchObject([{ type: 'notice.send' }]);
+    expect(s.deps.store.project('koine').queue).toEqual([]);
+  });
+  it('the importer\'s effective claims before a cutover are stored (M3); a proof session takes no number (L8)', async () => {
+    const s = setup();
+    const out = await s.agent.submitInternal('importer', { session: 'project', label: 'importer' }, [{ project: 'kosmo', type: 'claim.confirm', subject: 'kosmo/0.1/F08/T02', payload: { claim: 'checked', record: 'progress/history/kosmo/x.md', values: { criteria_checked: ['D1'] }, commit: 'c'.repeat(40) } }]);
+    expect(out).toMatchObject([{ status: 'stored' }]);
+    expect(await s.agent.handle({ op: 'take', cwd: KOINE, actor: { ...ACTOR, role: 'proof' }, prefix: 'OD-D' })).toMatchObject({ ok: false, code: 'proof-takes-no-number' });
+  });
+});
+
 describe('leases and the mirror (rows 63–65)', () => {
   it('leases and queues are the project\'s, not the session\'s: a second session goes on with the numbers left (row 63)', async () => {
     const s = setup();

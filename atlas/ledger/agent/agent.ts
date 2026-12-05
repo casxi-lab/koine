@@ -21,7 +21,7 @@
 // (`submitInternal`; koine/0.3/A05/T01, T02 and batch 3), out of the owner's reach.
 
 import { randomUUID, type KeyObject } from 'node:crypto';
-import { guard, numberSubject, type GuardContext, type GuardEvent, type GuardRefusal, type LedgerState, type PlanView } from '../../shared/ledger/guards.ts';
+import { guard, mayTake, numberSubject, type GuardContext, type GuardEvent, type GuardRefusal, type LedgerState, type PlanView } from '../../shared/ledger/guards.ts';
 import { groupOf, groupOfEvent, replay, type LedgerEvent, type Projection } from '../../shared/ledger/projection.ts';
 import type { LedgerSpec } from '../../shared/ledger/spec.ts';
 import { validateEvent } from '../../shared/ledger/validate.ts';
@@ -58,6 +58,7 @@ const SESSION_SOURCES = new Set(['session', 'transcribed']);
 const isObj = (v: unknown): v is Record<string, unknown> => v !== null && typeof v === 'object' && !Array.isArray(v);
 const fail = (code: string, reason: string): Answer => ({ ok: false, code, reason, rejected: [] });
 const refused = (x: Signed | GuardRefusal): x is GuardRefusal => !('sig' in x);
+const SIG_PLACEHOLDER = `${'A'.repeat(86)}==`;
 
 export class Agent {
   private readonly d: AgentDeps;
@@ -128,12 +129,26 @@ export class Agent {
     return replay(this.d.spec, [...this.d.store.mirror(), ...queued]);
   }
 
-  private queuedSubjects(): string[] {
-    return this.d.store.projects().flatMap(p => this.d.store.project(p).queue.map(e => String(e.signed ? e.event.subject : e.draft.subject)));
+  /**
+   * Subjects of what waits in the queue, without the entry being judged (`self`) and, when that one is
+   * signed, without the signed entries written after it: those are judged in their turn (review M1).
+   */
+  private queuedSubjects(self?: Entry): string[] {
+    return this.d.store.projects().flatMap(p => (this.d.store.project(p).queue as Entry[])
+      .filter(e => !self || (e.order !== self.order && !(self.signed && e.signed && e.order > self.order)))
+      .map(e => String(e.signed ? e.event.subject : e.draft.subject)));
   }
 
-  private context(state: Projection, writer: string | undefined): GuardContext {
-    return { spec: this.d.spec, state, plan: this.d.plan, effectivity: p => this.d.effectivity(p), writer, queuedSubjects: this.queuedSubjects() };
+  /** Numbers taken from the leases and handed to sessions, not yet named by an event (review L2). */
+  private takenSubjects(): string[] {
+    return this.d.store.projects().flatMap(p => Object.entries(this.d.store.project(p).taken).flatMap(([prefix, ns]) => ns.map(n => numberSubject(prefix, n))));
+  }
+
+  private context(state: Projection, writer: string | undefined, self?: Entry): GuardContext {
+    return {
+      spec: this.d.spec, state, plan: this.d.plan, effectivity: p => this.d.effectivity(p), writer,
+      queuedSubjects: this.queuedSubjects(self), taken: this.takenSubjects(),
+    };
   }
 
   private edit(project: string, f: (s: ProjectState) => void): void {
@@ -201,7 +216,7 @@ export class Agent {
     for (const e of entries) {
       const ev = e.event as Signed;
       const writer = SESSION_SOURCES.has(ev.source) ? ev.project : undefined;
-      const why = guard(this.context(replay(this.d.spec, this.d.store.mirror()), writer), ev as unknown as GuardEvent);
+      const why = guard(this.context(replay(this.d.spec, this.d.store.mirror()), writer, e), ev as unknown as GuardEvent);
       if (why) {
         this.drop(e.project, e.order);
         this.reject(e.project, ev, why.code, why.reason);
@@ -228,8 +243,8 @@ export class Agent {
     return 'session';
   }
 
-  /** The draft completed, judged and signed; or why not. */
-  private prepare(project: string, actor: Actor, d: Draft, at: string, writer: string | undefined, forcedSource?: string): Signed | GuardRefusal {
+  /** The draft completed, checked for form, judged and signed; or why not. `self`: the queue entry it comes from. */
+  private prepare(project: string, actor: Actor, d: Draft, at: string, writer: string | undefined, forcedSource?: string, self?: Entry): Signed | GuardRefusal {
     if (!isObj(d) || typeof d.type !== 'string' || typeof d.subject !== 'string' || !isObj(d.payload)) return { code: 'bad-draft', reason: 'a draft has type, subject and payload' };
     if (d.project !== undefined && d.project !== project) return { code: 'other-project', reason: `the draft is declared for ${String(d.project)}, the worktree is ${project}'s` };
     const source = forcedSource ?? this.source(project, d);
@@ -243,11 +258,12 @@ export class Agent {
       ...(d.note === undefined ? {} : { note: d.note }), ...(d.corrects === undefined ? {} : { corrects: d.corrects }),
     };
     draft.expect = d.expect ?? state.groups[groupOfEvent(this.d.spec, draft as unknown as GuardEvent)].subjects[d.subject] ?? 0;
-    const why = guard(this.context(state, writer), draft as unknown as GuardEvent);
+    // The form first (with a placeholder signature), so the guards read a payload of the right form (review L3).
+    const form = validateEvent(this.d.spec, { ...draft, sig: SIG_PLACEHOLDER });
+    if (form) return { code: `form-${form.status}`, reason: form.error };
+    const why = guard(this.context(state, writer, self), draft as unknown as GuardEvent);
     if (why) return why;
-    const ev = { ...draft, sig: signEvent(this.d.key, draft) } as unknown as Signed;
-    const form = validateEvent(this.d.spec, ev);
-    return form ? { code: `form-${form.status}`, reason: form.error } : ev;
+    return { ...draft, sig: signEvent(this.d.key, draft) } as unknown as Signed;
   }
 
   /** Post a signed event, or queue it when homelab is unreachable or events already wait. */
@@ -310,13 +326,15 @@ export class Agent {
   private async signDeclared(project: string): Promise<void> {
     const waiting = (this.d.store.project(project).queue as Entry[]).filter((e): e is Entry & { signed: false } => !e.signed);
     for (const e of waiting) {
-      this.drop(project, e.order);
-      const ev = this.prepare(project, e.actor as unknown as Actor, e.draft as unknown as Draft, e.at, project);
+      // The entry leaves the queue only with a result: sent, queued signed, or refused and told (review L1).
+      const ev = this.prepare(project, e.actor as unknown as Actor, e.draft as unknown as Draft, e.at, project, undefined, e);
       if (refused(ev)) {
+        this.drop(project, e.order);
         this.reject(project, { id: e.draft.id ?? '-', type: e.draft.type, subject: e.draft.subject }, ev.code, ev.reason);
         continue;
       }
       const o = await this.send(project, ev);
+      this.drop(project, e.order);
       if (o.status === 'refused') this.reject(project, ev, o.code!, o.reason!);
     }
   }
@@ -329,9 +347,9 @@ export class Agent {
    * refuses with `lease-exhausted`. With one left after taking, it leases the next segment if it can.
    */
   private async take(project: string, actor: Actor, prefix: unknown): Promise<Answer> {
-    if (typeof prefix !== 'string' || !Object.hasOwn(this.d.spec.prefixes, prefix)) return fail('bad-request', 'prefix is not a lease prefix');
-    if (actor.session !== 'project') return fail('not-project-session', 'numbers are taken by the project session, which holds the lease');
-    if (this.d.spec.prefixes[prefix] !== project) return fail('other-project-subject', `${prefix} is not ${project}'s`);
+    const may = mayTake(this.d.spec, project, actor, prefix);
+    if (may) return fail(may.code, may.reason);
+    if (typeof prefix !== 'string') return fail('bad-request', 'prefix is not a lease prefix');
     const mode = modeFor(this.d.effectivity(project), 'session');
     if (!mode) return fail('not-effective', `${project} is not in the effectivity table`);
     this.prune(project, prefix, mode);

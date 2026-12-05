@@ -5,7 +5,7 @@
 
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { guard, numberSubject, splitNumber, type GuardContext, type GuardEvent } from '../../shared/ledger/guards.ts';
+import { guard, mayTake, numberSubject, splitNumber, type GuardContext, type GuardEvent } from '../../shared/ledger/guards.ts';
 import { LEASE_SIZES } from '../../shared/ledger/kinds.ts';
 import { replay, type LedgerEvent } from '../../shared/ledger/projection.ts';
 import { A, samplePlan, sampleEffectivity, spec, stored } from './agent-fixture.ts';
@@ -65,6 +65,13 @@ describe('task guards (inventory rows 15–17, 19–21)', () => {
     expect(judge(waiting, wait)).toBe('wait-set');
     expect(judge([...waiting, stored(2, 'wait.clear', A, { reason: 'merge' })], wait)).toBeNull();
   });
+  it('wait.set: not on a stopped or paused task, whose stop or pause is its wait reason (review M6)', () => {
+    const wait = { type: 'wait.set', subject: A, payload: { reason: 'ci', criteria: [], on: 'x', until: 'y' } };
+    const stop = stored(3, 'task.stop', A, { rule: 2, record: 'r', until: 'u' });
+    expect(judge([...started, stop], wait)).toBe('task-stopped');
+    expect(judge([...started, stop, stored(4, 'task.resume', A, { basis: 'b' })], wait)).toBeNull();
+    expect(judge([stored(1, 'task.pause', A, { decision: 'OD-D236', record: 'r' })], wait)).toBe('task-paused');
+  });
   it('slots.set, slot.assign and slot.release: the decision is answered', () => {
     const asked = [...leasedDD, stored(2, 'decision.open', 'OD-D236', { question: 'q', options: ['a'], tasks: [], criteria: [], asked_by: 'x' })];
     const answered = [...asked, stored(3, 'decision.answer', 'OD-D236', { answer: 'a', answered_by: 'owner', file: 'f', sha256: 'ab'.repeat(32) }, { source: 'transcribed' })];
@@ -107,6 +114,7 @@ describe('decisions and numbers (rows 22–24, 68)', () => {
     expect(judge([...leased, stored(2, 'finding.register', 'DD-217', { text: 't' })], ret(215, 219))).toBe('number-used');
     expect(judge(leased, ret(215, 219), { queuedSubjects: ['DD-216'] })).toBe('prefix-queued');
     expect(judge(leased, ret(215, 219), { queuedSubjects: ['DD'] })).toBe('prefix-queued');
+    expect(judge(leased, ret(215, 219), { taken: ['DD-218'] })).toBe('number-used'); // handed to a session (review L2)
     expect(judge([...leased, stored(2, 'id.void', 'DD', { from: 215, to: 219 })], ret(215, 219))).toBe('not-a-leased-tail');
   });
   it('id.void: only after the stage closes or the project rolls back', () => {
@@ -164,6 +172,10 @@ describe('notices, cutovers and the agent\'s own sources (rows 26–30, 67)', ()
     const confirm = { type: 'claim.confirm', subject: A, payload: { claim: 'checked', record: 'progress/history/koine/x.md', values: {}, commit: COMMIT } };
     expect(judge([], confirm)).toBe('reconciler-only');
     expect(judge([], { ...confirm, source: 'reconciler' }, { writer: undefined })).toBeNull();
+    // Before the cutover the importer writes effective claims the records do not carry (review M3).
+    expect(judge([], { ...confirm, source: 'importer', mode: 'derived' }, { writer: undefined })).toBeNull();
+    expect(judge([], { ...confirm, source: 'importer', mode: 'shadow' }, { writer: undefined })).toBe('reconciler-only');
+    expect(judge([], { ...confirm, type: 'claim.reject', source: 'importer', mode: 'derived', payload: { ...confirm.payload, reason: 'r' } }, { writer: undefined })).toBe('reconciler-only');
     expect(judge([], { ...confirm, type: 'claim.reject', payload: { ...confirm.payload, reason: 'r' } })).toBe('reconciler-only');
     expect(judge([], { type: 'record.merged', subject: 'progress/history/koine/x.md', payload: { commit: COMMIT } })).toBe('reconciler-only');
   });
@@ -188,5 +200,16 @@ describe('who writes (rows 55, 56)', () => {
     expect(judge([stored(1, 'finding.register', 'DD-300', {})], { type: 'finding.update', subject: 'DD-300', actor: task, payload: {} })).toBeNull();
     expect(judge([], { type: 'task.resume', subject: A, actor: { session: 'task', label: 't', role: 'proof' }, payload: { basis: 'b' } })).toBe('proof-not-by-project');
     expect(judge([], { type: 'task.resume', subject: A, actor: { session: 'project', label: 'p', role: 'proof' }, payload: { basis: 'b' } })).toBeNull();
+    // A proof session takes no number, even written by the project session (review L8).
+    const proof = { session: 'project', label: 'p', role: 'proof' };
+    expect(judge(leasedDD, { type: 'decision.open', subject: 'OD-D236', actor: proof, payload: { question: 'q', options: ['a'], tasks: [], criteria: [], asked_by: 'x' } })).toBe('proof-takes-no-number');
+    expect(judge([], { type: 'id.lease', subject: 'DD', actor: proof, payload: { from: 1, to: 10 } })).toBe('proof-takes-no-number');
+  });
+  it('taking a number: the project session, not a proof session, the project\'s prefix (review L4, L8)', () => {
+    expect(mayTake(spec, 'koine', { session: 'project' }, 'OD-D')).toBeNull();
+    expect(mayTake(spec, 'koine', { session: 'task' }, 'OD-D')?.code).toBe('not-project-session');
+    expect(mayTake(spec, 'koine', { session: 'project', role: 'proof' }, 'OD-D')?.code).toBe('proof-takes-no-number');
+    expect(mayTake(spec, 'koine', { session: 'project' }, 'KD')?.code).toBe('other-project-subject');
+    expect(mayTake(spec, 'koine', { session: 'project' }, 'XX')?.code).toBe('not-a-prefix');
   });
 });
