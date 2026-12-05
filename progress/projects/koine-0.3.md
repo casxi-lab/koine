@@ -52,7 +52,7 @@
 | koine/0.3/C00/T02 | PLANNED | NOT RUN | 未开工；承接 0.2 的 [DD-168](koine-0.2.md#发现登记) 中 kyto 的提案头与 0.3 的 [DD-195](#发现登记)；[计划变更](../history/koine/2026-12-03-ledger-plan-change.md)改写，[计划变更](../history/koine/2026-12-03-c00-t02-t04-plan-change.md)加 1 批 |
 | koine/0.3/C00/T03 | PLANNED | NOT RUN | 未开工；承接 0.2 的 [DD-168](koine-0.2.md#发现登记) 中 kosmo 的提案头与 0.3 的 [DD-195](#发现登记)；[计划变更](../history/koine/2026-12-03-ledger-plan-change.md)改写 |
 | koine/0.3/C00/T04 | PLANNED | NOT RUN | 未开工；承接 0.2 的 [DD-168](koine-0.2.md#发现登记) 中 krepi 的提案头与 0.3 的 [DD-195](#发现登记)；[计划变更](../history/koine/2026-12-03-ledger-plan-change.md)改写，[计划变更](../history/koine/2026-12-03-c00-t02-t04-plan-change.md)加 1 批、并入跨项目条目表 |
-| koine/0.3/C00/T05 | BLOCKED | NOT RUN | 批 1 勾选 D1–D3；不在活动位（TS-18，照 OD-D219）：`koine/0.3/A01/T00` 关闭后前 N 个可执行条目在它之前；解除条件：回到活动位；[开工](../history/koine/2026-12-04-c00-t05-start.md)、[批 1](../history/koine/2026-12-05-c00-t05-batch1.md)、[计划变更](../history/koine/2026-12-05-c00-t05-d1-plan-change.md)
+| koine/0.3/C00/T05 | BLOCKED | NOT RUN | 批 1 勾选 D1–D3；不在活动位（TS-18，照 OD-D219）：`koine/0.3/A01/T00` 关闭后前 N 个可执行条目在它之前；解除条件：回到活动位；[开工](../history/koine/2026-12-04-c00-t05-start.md)、[批 1](../history/koine/2026-12-05-c00-t05-batch1.md)、[计划变更](../history/koine/2026-12-05-c00-t05-d1-plan-change.md) |
 | koine/0.3/C01/T00 | PLANNED | NOT RUN | 未开工；承接 0.3 的 [DD-199、DD-201、DD-210](#发现登记)；[计划变更](../history/koine/2026-12-03-ledger-plan-change.md)新增，[计划变更](../history/koine/2026-12-04-c00-t05-plan-change.md)加依赖 `koine/0.3/C00/T05` |
 | koine/0.3/C01/T01 | PLANNED | NOT RUN | 未开工；[计划变更](../history/koine/2026-12-03-ledger-plan-change.md)新增 |
 | koine/0.3/C01/T02 | PLANNED | NOT RUN | 未开工；[计划变更](../history/koine/2026-12-03-ledger-plan-change.md)新增 |
