@@ -1,0 +1,362 @@
+// The ledger agent (koine/0.3/A05/T00 batch 2, D3; inventory rows 51–65, 67, 68 and 90): project
+// recognition, the fields it fills in, signing, the offline queue, numbers from the leases and the
+// local mirror. The server is the in-memory stand-in of agent-fixture.ts; the socket and the native
+// module are in agent-socket.test.ts.
+
+import { generateKeyPairSync } from 'node:crypto';
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import path from 'node:path';
+import { afterEach, describe, expect, it } from 'vitest';
+import { Agent, type AgentDeps, type Answer } from '../../ledger/agent/agent.ts';
+import { modeFor, parseEffectivity } from '../../ledger/agent/effectivity.ts';
+import { signEvent, verifyEvent } from '../../ledger/agent/sign.ts';
+import { Store } from '../../ledger/agent/store.ts';
+import { recognise } from '../../ledger/agent/worktree.ts';
+import { validateEvent } from '../../shared/ledger/validate.ts';
+import { A, ACTOR, FakeServer, samplePlan, sampleEffectivity, spec } from './agent-fixture.ts';
+
+const W = '/w/worktrees';
+const KOINE = `${W}/koine/0.3-a05-t00-b2`;
+const KRYPI = `${W}/krepi/v02-t01`;
+const KALYX = `${W}/kalyx/f04-t00`;
+const KYTO = `${W}/kyto/e00-t03`;
+const dirs: string[] = [];
+afterEach(() => {
+  for (const d of dirs.splice(0)) rmSync(d, { recursive: true, force: true });
+});
+
+function setup(o: Partial<AgentDeps> = {}) {
+  const dir = mkdtempSync(path.join(tmpdir(), 'ledger-agent-'));
+  dirs.push(dir);
+  const server = new FakeServer();
+  const { privateKey, publicKey } = generateKeyPairSync('ed25519');
+  let t = 0;
+  let id = 0;
+  const deps: AgentDeps = {
+    spec, store: new Store(dir), server, key: privateKey, worktrees: W,
+    plan: samplePlan({ slots: [A], complete: [A], merged: [A] }),
+    effectivity: sampleEffectivity({ koine: '影子', krepi: '影子', kyto: '影子', kalyx: '台账' }),
+    now: () => `2026-12-05T11:${String(t++ % 60).padStart(2, '0')}:00Z`,
+    newId: () => `agent-test-${String(++id).padStart(6, '0')}`,
+    ...o,
+  };
+  return { dir, server, deps, agent: new Agent(deps), publicKey };
+}
+
+const submit = (agent: Agent, cwd: string, events: unknown[], actor: Record<string, unknown> = ACTOR): Promise<Answer> => agent.handle({ op: 'submit', cwd, actor, events });
+const resume = (subject = A) => ({ type: 'task.resume', subject, payload: { basis: 'b' } });
+
+describe('which project (rows 51–54)', () => {
+  const projects = spec.projects;
+  it('the reported directory is absolute and normalised (row 51)', () => {
+    expect(recognise('worktrees/koine/x', W, projects)).toMatchObject({ kind: 'refused', code: 'cwd-not-absolute' });
+    expect(recognise(`${W}/koine/x/../y`, W, projects)).toMatchObject({ kind: 'refused', code: 'cwd-not-normal' });
+    expect(recognise(`${W}/koine/x/`, W, projects)).toMatchObject({ kind: 'refused', code: 'cwd-not-normal' });
+    expect(recognise(`${W}//koine/x`, W, projects)).toMatchObject({ kind: 'refused', code: 'cwd-not-normal' });
+    expect(recognise(42, W, projects)).toMatchObject({ kind: 'refused', code: 'cwd-not-absolute' });
+  });
+  it('an implementation repository\'s worktree is its project; one of no project is refused (row 52)', () => {
+    expect(recognise(`${W}/kalyx/f04-t00/src`, W, projects)).toMatchObject({ kind: 'project', project: 'kalyx' });
+    expect(recognise(`${W}/krepi/v02-t01`, W, projects)).toMatchObject({ kind: 'project', project: 'krepi' });
+    expect(recognise(`${W}/casxi-cas/x`, W, projects)).toMatchObject({ kind: 'refused', code: 'no-project' });
+  });
+  it('a koine worktree by its name\'s project prefix, else koine (row 53)', () => {
+    expect(recognise(`${W}/koine/kalyx-0.2-cd57`, W, projects)).toMatchObject({ project: 'kalyx' });
+    expect(recognise(`${W}/koine/kosmo-f08-t01-b2/atlas`, W, projects)).toMatchObject({ project: 'kosmo' });
+    expect(recognise(`${W}/koine/0.3-a05-t00`, W, projects)).toMatchObject({ project: 'koine' });
+  });
+  it('main checkouts and Calculator/ are outside; tools/skills/ and skills-live are refused (row 54)', () => {
+    expect(recognise('/w/repos/koine', W, projects)).toEqual({ kind: 'outside' });
+    expect(recognise('/Users/o/Documents/Calculator', W, projects)).toEqual({ kind: 'outside' });
+    expect(recognise(`${W}/koine`, W, projects)).toEqual({ kind: 'outside' });
+    expect(recognise(`${W}/koine/skills-live`, W, projects)).toMatchObject({ kind: 'refused', code: 'skills' });
+    expect(recognise(`${W}/koine/0.3-x/tools/skills/koine-line`, W, projects)).toMatchObject({ kind: 'refused', code: 'skills' });
+  });
+  it('the agent refuses task events from outside a worktree and from tools/skills/', async () => {
+    const { agent } = setup();
+    expect(await submit(agent, '/w/repos/koine', [resume()])).toMatchObject({ ok: false, code: 'not-in-worktree' });
+    expect(await submit(agent, `${W}/koine/skills-live`, [resume()])).toMatchObject({ ok: false, code: 'skills' });
+  });
+});
+
+describe('what the agent fills in (rows 55–58, 90)', () => {
+  it('project, mode, source, actor, at, id and expect; the event is right in form and signed (rows 57, 58)', async () => {
+    const { agent, server, publicKey } = setup();
+    expect(await submit(agent, KOINE, [resume(), resume()])).toMatchObject({ ok: true, project: 'koine', outcomes: [{ status: 'stored', seq: 1 }, { status: 'stored', seq: 2 }] });
+    const [a, b] = server.events;
+    expect(a).toMatchObject({ project: 'koine', mode: 'shadow', source: 'session', actor: ACTOR, at: '2026-12-05T11:00:00Z', expect: 0, id: 'agent-test-000001' });
+    expect(b.expect).toBe(1);
+    expect(validateEvent(spec, a, true)).toBeUndefined();
+    expect(verifyEvent(publicKey, a)).toBe(true);
+    const changed = { ...a, payload: { basis: 'c' } };
+    expect(verifyEvent(publicKey, changed)).toBe(false);
+    const flipped = { ...a, sig: `${(a.sig as string)[0] === 'A' ? 'B' : 'A'}${(a.sig as string).slice(1)}` };
+    expect(verifyEvent(publicKey, flipped)).toBe(false);
+  });
+  it('the mode follows the effectivity table (row 58)', async () => {
+    expect([modeFor(undefined, 'session'), modeFor('影子', 'session'), modeFor('已回退', 'session'), modeFor('台账', 'session')]).toEqual([undefined, 'shadow', 'shadow', 'ledger']);
+    expect([modeFor(undefined, 'importer'), modeFor('影子', 'importer'), modeFor('台账', 'importer')]).toEqual(['derived', 'derived', undefined]);
+    const { agent, server } = setup();
+    await submit(agent, KALYX, [resume('kalyx/0.2/F04/T00')]);
+    expect(server.events[0].mode).toBe('ledger');
+    expect(await submit(agent, `${W}/kosmo/f08-t00`, [resume('kosmo/0.1/F08/T02')])).toMatchObject({ ok: false, outcomes: [{ status: 'refused', code: 'not-effective' }] });
+    const imported = await agent.submitInternal('importer', { session: 'project', label: 'importer' }, [{ project: 'kosmo', type: 'genesis', subject: 'kosmo', payload: { fact: 'id.floor', value: { prefix: 'UD', max: 70 }, source: 'koine@3942d0bf:progress/projects/kosmo-0.1.md:1' } }]);
+    expect(imported).toMatchObject([{ status: 'stored' }]);
+    expect(server.events[1]).toMatchObject({ mode: 'derived', source: 'importer' });
+    expect(await agent.submitInternal('importer', { session: 'project', label: 'importer' }, [{ project: 'kalyx', type: 'genesis', subject: 'kalyx', payload: { fact: 'x', value: {}, source: 'koine@3942d0bf:a.md:1' } }])).toMatchObject([{ code: 'not-effective' }]);
+  });
+  it('reads the effectivity table of tracking.md with the spec of metadata.md (row 58)', () => {
+    const metadata = readFileSync(new URL('../../../docs/governance/metadata.md', import.meta.url), 'utf8');
+    const tracking = '# x\n\n## 台账生效表\n\n| 项目 | 阶段 | 状态 |\n| --- | --- | --- |\n| koine | 0.3 | 影子 |\n| `kalyx` | 0.2 | 台账 |\n| kosmo | 0.1 | 已回退 |\n';
+    expect([...parseEffectivity(tracking, metadata)]).toEqual([['koine', '影子'], ['kalyx', '台账'], ['kosmo', '已回退']]);
+    expect(() => parseEffectivity(tracking.replace('影子', '切换中'), metadata)).toThrow(/state/);
+    expect(parseEffectivity(readFileSync(new URL('../../../docs/governance/tracking.md', import.meta.url), 'utf8'), metadata).size).toBe(0);
+  });
+  it('a session cannot write as the importer, the reconciler or the exporter (row 90)', async () => {
+    const { agent, server } = setup();
+    for (const source of ['importer', 'reconciler', 'exporter']) {
+      expect(await submit(agent, KOINE, [{ ...resume(), source }])).toMatchObject({ ok: false, outcomes: [{ status: 'refused', code: 'source-not-allowed' }] });
+    }
+    expect(await submit(agent, KOINE, [{ ...resume(), source: 'transcribed' }])).toMatchObject({ outcomes: [{ code: 'source-not-allowed' }] });
+    expect(server.events).toEqual([]);
+  });
+  it('the declared project and the subject are the worktree\'s (row 55)', async () => {
+    const { agent } = setup();
+    expect(await submit(agent, KOINE, [{ ...resume(), project: 'kalyx' }])).toMatchObject({ outcomes: [{ code: 'other-project' }] });
+    expect(await submit(agent, KOINE, [resume('kalyx/0.2/F04/T00')])).toMatchObject({ outcomes: [{ code: 'other-project-subject' }] });
+  });
+  it('new numbers only from the project session; a proof session\'s events through the project session (row 56)', async () => {
+    const { agent } = setup();
+    const task = { session: 'task', label: 't' };
+    expect(await agent.handle({ op: 'take', cwd: KOINE, actor: task, prefix: 'OD-D' })).toMatchObject({ ok: false, code: 'not-project-session' });
+    expect(await submit(agent, KOINE, [{ type: 'finding.register', subject: 'DD-300', payload: {} }], task)).toMatchObject({ outcomes: [{ code: 'not-project-session' }] });
+    expect(await submit(agent, KOINE, [resume()], { ...task, role: 'proof' })).toMatchObject({ outcomes: [{ code: 'proof-not-by-project' }] });
+    expect(await submit(agent, KOINE, [resume()], { ...ACTOR, role: 'proof' })).toMatchObject({ ok: true });
+  });
+  it('the guards of atlas/shared decide (row 66): a second wait is refused with their code', async () => {
+    const { agent } = setup();
+    const wait = { type: 'wait.set', subject: A, payload: { reason: 'ci', criteria: [], on: 'koine#901', until: 'CI' } };
+    expect(await submit(agent, KOINE, [wait, wait, resume()])).toMatchObject({ ok: false, outcomes: [{ status: 'stored' }, { status: 'refused', code: 'wait-set' }, { status: 'skipped' }] });
+  });
+});
+
+describe('offline (rows 59–62)', () => {
+  it('queues signed events with their expect while homelab is unreachable, keeps them across a restart, posts them in order (row 59)', async () => {
+    const s = setup();
+    s.server.online = false;
+    expect(await submit(s.agent, KOINE, [resume(), resume()])).toMatchObject({ ok: true, outcomes: [{ status: 'queued' }, { status: 'queued' }], waiting: 2 });
+    const queue = s.deps.store.project('koine').queue;
+    expect(queue.map(e => (e.signed ? e.event.expect : -1))).toEqual([0, 1]);
+    const again = new Agent({ ...s.deps, store: new Store(s.dir) });
+    s.server.online = true;
+    expect(await again.refresh()).toBe(true);
+    expect(s.server.posted).toEqual(['agent-test-000001', 'agent-test-000002']);
+    expect(new Store(s.dir).project('koine').queue).toEqual([]);
+  });
+  it('judges queued events again on the server\'s state; a refused one is dropped and the session told, never rewritten (row 60)', async () => {
+    const s = setup();
+    s.server.online = false;
+    const wait = { type: 'wait.set', subject: A, payload: { reason: 'ci', criteria: [], on: 'x', until: 'y' } };
+    await submit(s.agent, KOINE, [wait]);
+    await submit(s.agent, KOINE, [resume('koine/0.3/A05/T01')]);
+    s.server.online = true;
+    // Meanwhile the ledger holds a wait on A and an event on T01 the queued ones did not expect.
+    s.server.inject({ id: 'other-000001', type: 'wait.set', project: 'koine', subject: A, mode: 'shadow', source: 'session', actor: ACTOR, at: '2026-12-05T11:30:00Z', payload: wait.payload, expect: 0, sig: 'A'.repeat(86) + '==' });
+    s.server.inject({ id: 'other-000002', type: 'task.pause', project: 'koine', subject: 'koine/0.3/A05/T01', mode: 'shadow', source: 'session', actor: ACTOR, at: '2026-12-05T11:30:00Z', payload: { decision: 'OD-D236', record: 'r' }, expect: 0, sig: 'A'.repeat(86) + '==' });
+    const answer = await s.agent.handle({ op: 'status', cwd: KOINE, actor: ACTOR });
+    expect(answer.rejected.map(r => [r.type, r.code])).toEqual([['wait.set', 'wait-set'], ['task.resume', 'server-409']]);
+    expect(s.server.posted).toEqual([]);
+    expect((await s.agent.handle({ op: 'status', cwd: KOINE, actor: ACTOR })).rejected).toEqual([]);
+  });
+  it('numbers of the lease are used offline as online (row 61)', async () => {
+    const s = setup();
+    expect(await s.agent.handle({ op: 'take', cwd: KOINE, actor: ACTOR, prefix: 'OD-D' })).toMatchObject({ ok: true, number: 'OD-D1' });
+    s.server.online = false;
+    const take = await s.agent.handle({ op: 'take', cwd: KOINE, actor: ACTOR, prefix: 'OD-D' });
+    expect(take).toMatchObject({ ok: true, number: 'OD-D2' });
+    const open = { type: 'decision.open', subject: 'OD-D2', payload: { question: 'q', options: ['a'], tasks: [A], criteria: [], asked_by: 'calculator-12' } };
+    expect(await submit(s.agent, KOINE, [open])).toMatchObject({ ok: true, outcomes: [{ status: 'queued' }] });
+    // Nothing of OD-D may be returned while its events wait (row 68).
+    expect(await submit(s.agent, KOINE, [{ type: 'id.return', subject: 'OD-D', payload: { from: 5, to: 10 } }])).toMatchObject({ outcomes: [{ code: 'prefix-queued' }] });
+    s.server.online = true;
+    await s.agent.refresh();
+    expect(s.server.events.map(e => [e.type, e.subject])).toEqual([['id.lease', 'OD-D'], ['decision.open', 'OD-D2']]);
+  });
+  it('outside a worktree, events of no task wait unsigned under their project, sent from that project\'s worktree only (row 62)', async () => {
+    const s = setup();
+    const send = { type: 'notice.send', subject: 'koine', project: 'koine', payload: { to: ['krepi'], about: 'koine#901', kind: 'consult' } };
+    expect(await submit(s.agent, '/w/repos/koine', [send])).toMatchObject({ ok: true, outcomes: [{ status: 'queued' }] });
+    expect(await submit(s.agent, '/w/repos/koine', [{ ...send, project: undefined }])).toMatchObject({ ok: false, code: 'no-declared-project' });
+    expect(s.deps.store.project('koine').queue).toMatchObject([{ signed: false }]);
+    await s.agent.handle({ op: 'flush', cwd: KRYPI, actor: ACTOR });
+    expect(s.server.events).toEqual([]);
+    await s.agent.handle({ op: 'flush', cwd: KOINE, actor: ACTOR });
+    expect(s.server.events).toMatchObject([{ type: 'notice.send', project: 'koine', mode: 'shadow', source: 'session' }]);
+    expect(s.deps.store.project('koine').queue).toEqual([]);
+  });
+});
+
+describe('review 1: the queue and the order of checks (M1, M3, L1–L3)', () => {
+  it('a return queued offline is posted later: the queue it is judged against leaves it out (M1)', async () => {
+    const s = setup();
+    expect(await s.agent.handle({ op: 'take', cwd: KOINE, actor: ACTOR, prefix: 'OD-D' })).toMatchObject({ number: 'OD-D1' });
+    s.server.online = false;
+    expect(await submit(s.agent, KOINE, [{ type: 'id.return', subject: 'OD-D', payload: { from: 6, to: 10 } }])).toMatchObject({ ok: true, outcomes: [{ status: 'queued' }] });
+    s.server.online = true;
+    const answer = await s.agent.handle({ op: 'status', cwd: KOINE, actor: ACTOR });
+    expect(answer.rejected).toEqual([]);
+    expect(s.server.events.map(e => e.type)).toEqual(['id.lease', 'id.return']);
+  });
+  it('numbers handed to a session are not returned (L2)', async () => {
+    const s = setup();
+    for (let i = 0; i < 7; i++) await s.agent.handle({ op: 'take', cwd: KOINE, actor: ACTOR, prefix: 'OD-D' });
+    expect(await submit(s.agent, KOINE, [{ type: 'id.return', subject: 'OD-D', payload: { from: 7, to: 10 } }])).toMatchObject({ outcomes: [{ code: 'number-used' }] });
+    expect(await submit(s.agent, KOINE, [{ type: 'id.return', subject: 'OD-D', payload: { from: 8, to: 10 } }])).toMatchObject({ ok: true });
+  });
+  it('the form is checked before the guards (L3)', async () => {
+    const s = setup();
+    expect(await submit(s.agent, KOINE, [{ type: 'id.return', subject: 'OD-D', payload: { from: 'x', to: 10 } }])).toMatchObject({ outcomes: [{ code: 'form-400' }] });
+  });
+  it('an unsigned draft leaves the queue only with a result (L1)', async () => {
+    const s = setup();
+    const send = { type: 'notice.send', subject: 'koine', project: 'koine', payload: { to: ['krepi'], about: 'koine#901', kind: 'consult' } };
+    await submit(s.agent, '/w/repos/koine', [send]);
+    const post = s.server.post.bind(s.server);
+    s.server.post = async () => {
+      throw new Error('boom');
+    };
+    await expect(s.agent.handle({ op: 'flush', cwd: KOINE, actor: ACTOR })).rejects.toThrow('boom');
+    expect(s.deps.store.project('koine').queue).toMatchObject([{ signed: false }]);
+    s.server.post = post;
+    await s.agent.handle({ op: 'flush', cwd: KOINE, actor: ACTOR });
+    expect(s.server.events).toMatchObject([{ type: 'notice.send' }]);
+    expect(s.deps.store.project('koine').queue).toEqual([]);
+  });
+  it('a queued event the server already stored (its answer lost) leaves the queue as stored, not refused (verification L-b)', async () => {
+    const s = setup();
+    s.server.online = false;
+    const wait = { type: 'wait.set', subject: A, payload: { reason: 'ci', criteria: [], on: 'x', until: 'y' } };
+    await submit(s.agent, KOINE, [wait]);
+    const queued = s.deps.store.project('koine').queue[0];
+    s.server.online = true;
+    s.server.inject(queued.signed ? queued.event : {});
+    const answer = await s.agent.handle({ op: 'status', cwd: KOINE, actor: ACTOR });
+    expect(answer.rejected).toEqual([]);
+    expect(s.server.events).toHaveLength(1);
+    expect(s.deps.store.project('koine').queue).toEqual([]);
+  });
+  it('a draft queued outside a worktree has its id at once; one already stored is not sent twice (verification L-a)', async () => {
+    const s = setup();
+    const send = { type: 'notice.send', subject: 'koine', project: 'koine', payload: { to: ['krepi'], about: 'koine#901', kind: 'consult' } };
+    await submit(s.agent, '/w/repos/koine', [send]);
+    const entry = s.deps.store.project('koine').queue[0];
+    const id = entry.signed ? '' : String(entry.draft.id);
+    expect(id).toMatch(/^agent-test-/);
+    // Sent before a crash that came before it was dequeued: the server holds an event with that id.
+    s.server.inject({ id, type: 'notice.send', project: 'koine', subject: 'koine', mode: 'shadow', source: 'session', actor: ACTOR, at: '2026-12-05T11:00:00Z', payload: send.payload, expect: 0, sig: 'A'.repeat(86) + '==' });
+    const flushed = await s.agent.handle({ op: 'flush', cwd: KOINE, actor: ACTOR });
+    expect(flushed.rejected).toEqual([]); // dequeued as stored, not sent again and refused (verification r2, L2)
+    expect(s.server.events.map(e => e.id)).toEqual([id]);
+    expect(s.deps.store.project('koine').queue).toEqual([]);
+  });
+  it('another event under a reused id is not taken for stored: posted, refused by the server, and told (verification r2, L1)', async () => {
+    const s = setup();
+    const other = { type: 'task.resume', project: 'koine', subject: A, mode: 'shadow', source: 'session', actor: ACTOR, at: '2026-12-05T11:00:00Z', payload: { basis: 'b' }, expect: 0, sig: 'A'.repeat(86) + '==' };
+    // signed, queued offline
+    s.server.online = false;
+    await submit(s.agent, KOINE, [{ type: 'wait.set', subject: A, id: 'reused-000001', payload: { reason: 'ci', criteria: [], on: 'x', until: 'y' } }]);
+    s.server.online = true;
+    s.server.inject({ ...other, id: 'reused-000001' });
+    expect((await s.agent.handle({ op: 'status', cwd: KOINE, actor: ACTOR })).rejected).toMatchObject([{ id: 'reused-000001', code: 'server-409' }]);
+    // unsigned, queued outside a worktree
+    s.server.inject({ ...other, id: 'reused-000002', expect: 1 });
+    await submit(s.agent, '/w/repos/koine', [{ type: 'notice.send', subject: 'koine', project: 'koine', id: 'reused-000002', payload: { to: ['krepi'], about: 'a', kind: 'consult' } }]);
+    expect((await s.agent.handle({ op: 'flush', cwd: KOINE, actor: ACTOR })).rejected).toMatchObject([{ id: 'reused-000002', code: 'server-409' }]);
+    expect(s.server.events.map(e => e.type)).toEqual(['task.resume', 'task.resume']);
+  });
+  it('what a session wrote goes to the log as JSON strings (verification L-d)', async () => {
+    const lines: string[] = [];
+    const s = setup({ log: m => lines.push(m) });
+    await submit(s.agent, '/w/repos/koine', [{ type: 'notice.send', subject: 'koine', project: 'koine', id: 'bad\nforged line', payload: { to: ['krepi'], about: 'a', kind: 'consult' } }]);
+    await s.agent.handle({ op: 'flush', cwd: KOINE, actor: ACTOR });
+    expect(lines.some(l => l.includes('"bad\\nforged line"'))).toBe(true);
+    expect(lines.every(l => !l.includes('\n'))).toBe(true);
+  });
+  it('the importer\'s effective claims before a cutover are stored (M3); a proof session takes no number (L8)', async () => {
+    const s = setup();
+    const out = await s.agent.submitInternal('importer', { session: 'project', label: 'importer' }, [{ project: 'kosmo', type: 'claim.confirm', subject: 'kosmo/0.1/F08/T02', payload: { claim: 'close', record: 'progress/history/kosmo/x.md', values: { result: 'PASS' }, commit: 'c'.repeat(40) } }]);
+    expect(out).toMatchObject([{ status: 'stored' }]);
+    expect(await s.agent.handle({ op: 'take', cwd: KOINE, actor: { ...ACTOR, role: 'proof' }, prefix: 'OD-D' })).toMatchObject({ ok: false, code: 'proof-takes-no-number' });
+  });
+});
+
+describe('leases and the mirror (rows 63–65)', () => {
+  it('leases and queues are the project\'s, not the session\'s: a second session goes on with the numbers left (row 63)', async () => {
+    const s = setup();
+    expect(await s.agent.handle({ op: 'take', cwd: KOINE, actor: { session: 'project', label: 'calculator-12' }, prefix: 'DD' })).toMatchObject({ number: 'DD-1' });
+    expect(await s.agent.handle({ op: 'take', cwd: `${W}/koine/0.3-g00-t03`, actor: { session: 'project', label: 'calculator-7' }, prefix: 'DD' })).toMatchObject({ number: 'DD-2' });
+    expect(s.deps.store.project('koine').taken).toEqual({ DD: [1, 2] });
+    expect(s.deps.store.projects()).toEqual(['koine']);
+  });
+  it('when the lease is used up and homelab unreachable, taking a number is refused with lease-exhausted (row 64)', async () => {
+    const s = setup();
+    s.server.online = false;
+    expect(await s.agent.handle({ op: 'take', cwd: KOINE, actor: ACTOR, prefix: 'OD-D' })).toMatchObject({ ok: false, code: 'lease-exhausted' });
+    s.server.online = true;
+    for (let i = 1; i <= 9; i++) await s.agent.handle({ op: 'take', cwd: KOINE, actor: ACTOR, prefix: 'OD-D' });
+    // Ten numbers a lease; with one left the agent leased the next segment.
+    expect(s.server.events.filter(e => e.type === 'id.lease').map(e => e.payload)).toEqual([{ from: 1, to: 10 }, { from: 11, to: 20 }]);
+    s.server.online = false;
+    for (let i = 10; i <= 20; i++) expect(await s.agent.handle({ op: 'take', cwd: KOINE, actor: ACTOR, prefix: 'OD-D' })).toMatchObject({ number: `OD-D${i}` });
+    expect(await s.agent.handle({ op: 'take', cwd: KOINE, actor: ACTOR, prefix: 'OD-D' })).toMatchObject({ ok: false, code: 'lease-exhausted' });
+  });
+  it('the mirror holds the stored events and the head, survives a restart, and refuses a broken chain (row 65)', async () => {
+    const s = setup();
+    await submit(s.agent, KOINE, [resume(), resume()]);
+    expect(s.deps.store.head()).toEqual({ seq: 2, hash: s.server.events[1].hash });
+    const again = new Store(s.dir);
+    expect(again.mirror().map(e => e.seq)).toEqual([1, 2]);
+    const file = path.join(s.dir, 'mirror.jsonl');
+    writeFileSync(file, readFileSync(file, 'utf8').replace('"basis":"b"', '"basis":"c"'));
+    expect(() => new Store(s.dir)).toThrow(/hash does not match/);
+  });
+  it('a torn last line is cut off at load, so later events are kept; a bad line before it stops the agent (review M5)', async () => {
+    const s = setup();
+    await submit(s.agent, KOINE, [resume()]);
+    const file = path.join(s.dir, 'mirror.jsonl');
+    const whole = readFileSync(file, 'utf8');
+    writeFileSync(file, `${whole}{"seq":2,"ty`);
+    const store = new Store(s.dir);
+    expect(readFileSync(file, 'utf8')).toBe(whole);
+    const agent = new Agent({ ...s.deps, store });
+    await submit(agent, KOINE, [resume(), resume()]);
+    expect(new Store(s.dir).head().seq).toBe(3);
+    writeFileSync(file, `{"broken"\n${readFileSync(file, 'utf8')}`);
+    expect(() => new Store(s.dir)).toThrow(/line 1 is not JSON/);
+  });
+});
+
+describe('acknowledgements (row 67)', () => {
+  it('the recipient writes it; the sender may transcribe it; a third party may not', async () => {
+    const s = setup();
+    await submit(s.agent, KOINE, [{ type: 'notice.send', subject: A, payload: { to: ['krepi'], about: 'koine#901', kind: 'pre-merge' } }]);
+    const ack = { type: 'notice.ack', subject: 'krepi', payload: { notice: 1, from: 'krepi', summary: 's' } };
+    expect(await submit(s.agent, KRYPI, [ack])).toMatchObject({ ok: true });
+    expect(s.server.events[1]).toMatchObject({ project: 'krepi', source: 'session' });
+    expect(await submit(s.agent, KOINE, [ack])).toMatchObject({ ok: true });
+    expect(s.server.events[2]).toMatchObject({ project: 'koine', source: 'transcribed' });
+    expect(await submit(s.agent, KYTO, [ack])).toMatchObject({ ok: false, outcomes: [{ code: 'not-the-sender' }] });
+  });
+});
+
+describe('signatures (row 57)', () => {
+  it('cover the JCS text without seq, prev, hash and sig', () => {
+    const { privateKey, publicKey } = generateKeyPairSync('ed25519');
+    const ev = { id: 'x-00000001', type: 'task.resume', payload: { basis: 'b' } };
+    const sig = signEvent(privateKey, ev);
+    expect(sig).toMatch(new RegExp(spec.shapes.sig));
+    expect(verifyEvent(publicKey, { ...ev, sig, seq: 9, prev: '0'.repeat(64), hash: 'f'.repeat(64) })).toBe(true);
+    expect(verifyEvent(publicKey, { ...ev, id: 'x-00000002', sig })).toBe(false);
+  });
+});

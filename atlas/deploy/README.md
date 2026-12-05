@@ -153,6 +153,62 @@ projection.
 The server checks form, the chain, `expect` and idempotency only: it never verifies signatures and
 judges no rule (an event against a guard but right in form is stored).
 
+## Ledger agent
+
+The ledger agent is the only writer of the ledger: sessions reach it through the writing tool on a
+local socket (what it does: [../README.md](../README.md#guards-and-the-ledger-agent)). The repository
+installs nothing; installing it is a deployment item (koine/0.3/A05/T00, batch 4's list) and takes
+the owner's approval. The template and the steps:
+
+1. A system user for the agent (no login shell, no home in `/Users`), and a group that holds only it
+   and the owner's user. Only the agent's user reads its secrets: the Ed25519 signing key (PKCS #8
+   PEM) and the ledger token, each a regular file of its own with mode 0600 (the agent refuses to
+   start otherwise).
+2. Build it as root with an official Node build of version 24 or later that root owns (not
+   Homebrew's: its Node loads libraries the owner's user owns), called by absolute path, with the npm
+   it carries, and `PATH` holding only the system directories and that Node's `bin`. Check first
+   that `otool -L <node>` lists only `/usr/lib` and `/System` libraries, and record the Node's
+   SHA-256. In a checkout at the pinned commit (not a worktree, not the owner's): `npm ci
+   --ignore-scripts`, `npm run -s native:build` and `npm run -s ledger:agent -- <out>`, which bundles
+   the agent into one ES module with esbuild (a devDependency locked exactly; the same commit gives
+   the same bundle from any directory). Install the bundle and
+   `native/peercred/build/Release/peercred.node` in a directory root owns, and record the SHA-256 of
+   both (`ledger:agent` prints the bundle's). At run time the agent needs only these two files and
+   that Node: no `node_modules`, no devDependencies, no transpiler and so no cache another user could
+   fill. `git` and `ssh` are the system's. The build checkout is not needed afterwards.
+3. The socket's directory, made by root: owned by the agent's user, its group the one of step 1,
+   mode 0750 (the agent refuses to start when group or others may write it); the agent creates the
+   socket in it with mode 0660. Its TMPDIR: a directory of the agent's user with mode 0700 (the agent
+   refuses to start otherwise). Its log (`@LOG@` of the plist) in a directory of the agent's own.
+4. The agent's own clone of koine, owned by the agent's user and not writable by the owner's, so no
+   session can move its `origin/main`; the agent fetches it with the system's git every
+   `fetchMinutes` (default 5; asynchronously, with a time limit, so a stalled fetch never holds the
+   socket) and reads the ledger spec and the effectivity table again when `origin/main` moved (it
+   needs a read-only credential for the repository, or a separate launchd job of the agent's user
+   that fetches). Then the config, a JSON file owned by root (0644, or the agent's user with 0600),
+   in a directory the owner's user cannot write: the agent refuses to start when the config or
+   `peercred.node` is not a regular file of root or the agent, or when group or others may write
+   it, for the config names the module the agent loads, the owner and where the token goes. Its keys:
+   `socket`, `owner` (the owner's uid), `worktrees` (the real path of
+   `…/projects/calculator/worktrees`), `server` (the upload port's URL, https; http only on the
+   loopback, since the ledger token travels in a header; its ledger paths need their own Gateway
+   routes), `tokenFile`, `keyFile`, `state` (the agent's own directory for its mirror and queues, mode
+   0700: the agent refuses to start otherwise, since whoever writes them steers its guards),
+   `koine` (that clone), `fetchMinutes` and `peercred` (the installed `peercred.node`, an absolute
+   path; there is no default).
+5. `launchd/ledger-agent.plist` (`UserName` the agent's user, `KeepAlive`, `TMPDIR` the directory of
+   step 3, the bundle run by the Node of step 2): replace its placeholders, copy it as root to
+   `/Library/LaunchDaemons/casxi.ledger-agent.plist` (root:wheel, 0644), then
+   `launchctl bootstrap system /Library/LaunchDaemons/casxi.ledger-agent.plist`. A new commit means
+   building and installing the bundle again (the lease sizes, among others, are the installed code's).
+   Every directory above the bundle, `peercred.node`, the config, the Node and the plist is owned by
+   root and writable by no one else, so none of them can be renamed and replaced.
+6. Check it twice: another user is refused at the directory's permissions; root, which passes them,
+   is refused by the uid check (`peer-uid`).
+
+Until koine/0.3/A03/T01 wires the plan view and the active slots, the guards that need them refuse
+with `plan-unknown`; the agent is not deployed before this task closes.
+
 ## Pusher
 
 ```sh

@@ -13,10 +13,11 @@
 // 已回退, so its mode is shadow, yet its floor is main's. In each group:
 // - subjects: the seq of each subject's last event (what `expect` is checked against);
 // - tasks: start (none, pending, effective), batch, phase and round, wait, slot (assign, release),
-//   stopped, paused, closed, verdict, the criteria checked, pending and rejected, progress, work
-//   state, seq;
+//   stopped, paused, closed, result (the verification result), the criteria checked, pending and
+//   rejected, progress, work state, seq;
 // - decisions, leases (per prefix: the floor and painted segments leased, returned or void), notices
-//   (keyed by the seq of their notice.send), slots (per project), cutovers (per project).
+//   (keyed by the seq of their notice.send), slots (per project), cutovers (per project), and the
+//   acknowledgements the group holds of notices in the other group (the shadow group's of main's).
 //
 // Maps keyed by what events carry have no prototype, and lists are sorted by code point, as Python
 // sorts them, so no key or order differs between the two sides.
@@ -36,7 +37,7 @@ export interface TaskState {
   stopped: boolean;
   paused: boolean;
   closed: boolean;
-  verdict: string;
+  result: string;
   checked: string[];
   pending: string[];
   rejected: string[];
@@ -56,6 +57,8 @@ export interface Group {
   notices: Record<string, Notice>;
   slots: Record<string, Slots>;
   cutovers: Record<string, Cutover>;
+  /** Acknowledgements this group holds of notices it does not (the shadow group's trial acknowledgements of notices in main), by the notice's seq. */
+  acks: Record<string, string[]>;
 }
 export interface Projection { seq: number; groups: { main: Group; shadow: Group } }
 
@@ -73,7 +76,7 @@ export interface LedgerEvent {
 /** A map without a prototype: a key such as `__proto__` is an own key, as in Python. */
 const dict = <T>(): Record<string, T> => Object.create(null) as Record<string, T>;
 
-const emptyGroup = (): Group => ({ subjects: dict(), tasks: dict(), decisions: dict(), leases: dict(), notices: dict(), slots: dict(), cutovers: dict() });
+const emptyGroup = (): Group => ({ subjects: dict(), tasks: dict(), decisions: dict(), leases: dict(), notices: dict(), slots: dict(), cutovers: dict(), acks: dict() });
 export const emptyProjection = (): Projection => ({ seq: 0, groups: { main: emptyGroup(), shadow: emptyGroup() } });
 
 export const groupOf = (mode: string): 'main' | 'shadow' => (mode === 'shadow' ? 'shadow' : 'main');
@@ -106,7 +109,7 @@ function task(spec: LedgerSpec, g: Group, id: string): TaskState {
   if (!Object.hasOwn(g.tasks, id)) {
     g.tasks[id] = {
       start: 'none', batch: null, phase: null, round: null, wait: null, slot: null, stopped: false, paused: false, closed: false,
-      verdict: spec.work.verdict, checked: [], pending: [], rejected: [], progress: dict(), work: spec.work.planned, seq: 0,
+      result: spec.work.result, checked: [], pending: [], rejected: [], progress: dict(), work: spec.work.planned, seq: 0,
     };
   }
   return g.tasks[id];
@@ -158,7 +161,33 @@ function dropShadow(spec: LedgerSpec, p: Projection, project: string): void {
     const m = s[key] as Record<string, unknown>;
     for (const k of Object.keys(m)) if (ownerOf(spec, k) === project) delete m[k];
   }
-  for (const [k, n] of Object.entries(s.notices)) if (n.project === project) delete s.notices[k];
+  for (const [k, n] of Object.entries(s.notices)) {
+    if (n.project === project) delete s.notices[k];
+    // The project's trial acknowledgements of other projects' shadow notices go too.
+    else if (n.acked.includes(project)) n.acked = n.acked.filter(f => f !== project);
+  }
+  for (const [k, from] of Object.entries(s.acks)) {
+    const left = from.filter(f => f !== project);
+    if (left.length === 0) delete s.acks[k];
+    else s.acks[k] = left;
+  }
+}
+
+/** A checked claim's verb on criteria of task `t`: proposed (pending), confirmed (checked) or rejected. */
+function mark(t: TaskState, verb: string, crit: string[]): void {
+  if (verb === 'propose') {
+    t.pending = sortedUnique([...t.pending, ...crit]);
+    t.rejected = without(t.rejected, crit);
+  }
+  if (verb === 'confirm') {
+    t.pending = without(t.pending, crit);
+    t.rejected = without(t.rejected, crit);
+    t.checked = sortedUnique([...t.checked, ...crit]);
+  }
+  if (verb === 'reject') {
+    t.pending = without(t.pending, crit);
+    t.rejected = sortedUnique([...t.rejected, ...crit]);
+  }
 }
 
 /** Apply one stored event (its seq must be the next). */
@@ -213,8 +242,14 @@ export function applyEvent(spec: LedgerSpec, p: Projection, ev: LedgerEvent): vo
       g.notices[String(ev.seq)] = { kind: pl.kind as string, about: pl.about as string, to: sortedUnique(strList(pl.to)), acked: [], project: ev.project, seq: ev.seq };
       break;
     case 'notice.ack': {
-      const n = own(g.notices, String(pl.notice));
+      // A notice is one by its seq; an acknowledgement is recorded in its own group: on the notice when
+      // the group holds it, else (a shadow trial acknowledging a notice in main) in the group's acks,
+      // which a cutover drops. Main's `acked` comes from main's acknowledgements only: the shadow is for
+      // comparison (三种模式).
+      const key = String(pl.notice);
+      const n = own(g.notices, key);
       if (n) n.acked = sortedUnique([...n.acked, pl.from as string]);
+      else if (g !== p.groups.main && Object.hasOwn(p.groups.main.notices, key)) g.acks[key] = sortedUnique([...(own(g.acks, key) ?? []), pl.from as string]);
       break;
     }
     case 'cutover':
@@ -250,24 +285,23 @@ export function applyEvent(spec: LedgerSpec, p: Projection, ev: LedgerEvent): vo
         if (verb === 'confirm') t.start = 'effective';
         if (verb === 'reject' && t.start === 'pending') t.start = 'none';
       } else if (pl.claim === 'checked') {
-        if (verb === 'propose') {
-          t.pending = sortedUnique([...t.pending, ...crit]);
-          t.rejected = without(t.rejected, crit);
-        }
-        if (verb === 'confirm') {
-          t.pending = without(t.pending, crit);
-          t.rejected = without(t.rejected, crit);
-          t.checked = sortedUnique([...t.checked, ...crit]);
-        }
-        if (verb === 'reject') {
-          t.pending = without(t.pending, crit);
-          t.rejected = sortedUnique([...t.rejected, ...crit]);
+        mark(t, verb, crit);
+        // Other tasks' criteria (`criteria_others`, criterion references): marked on the task each names.
+        for (const ref of strList(v.criteria_others)) {
+          const hash = ref.lastIndexOf('#');
+          if (hash !== -1 && new RegExp(spec.shapes.task).test(ref.slice(0, hash))) mark(task(spec, g, ref.slice(0, hash)), verb, [ref.slice(hash + 1)]);
         }
       } else if (pl.claim === 'progress' && verb === 'confirm' && isObj(v.criteria_progress)) {
-        for (const [k, x] of Object.entries(v.criteria_progress)) if (typeof x === 'string') t.progress[k] = x;
+        // A criterion key counts for the subject; a criterion reference for the task it names.
+        for (const [k, x] of Object.entries(v.criteria_progress)) {
+          if (typeof x !== 'string') continue;
+          const hash = k.lastIndexOf('#');
+          if (hash === -1) t.progress[k] = x;
+          else if (new RegExp(spec.shapes.task).test(k.slice(0, hash))) task(spec, g, k.slice(0, hash)).progress[k.slice(hash + 1)] = x;
+        }
       } else if (pl.claim === 'close' && verb === 'confirm') {
         t.closed = true;
-        if (typeof v.verdict === 'string') t.verdict = v.verdict;
+        if (typeof v.result === 'string') t.result = v.result;
       }
       break;
     }

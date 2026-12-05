@@ -1,0 +1,224 @@
+// The guards of atlas/shared/ledger/guards.ts (koine/0.3/A05/T00 batch 2, D3): the 守卫的要点 column
+// of the kinds table, rows 15–30 of the inventory, and the rules on who writes (rows 55, 56), the
+// acknowledgement's subject (row 67) and the return of numbers (row 68). The plan view and the
+// effectivity table are sample functions (koine/0.3/A03/T01 and main's T55 give the real ones).
+
+import { readFileSync } from 'node:fs';
+import { describe, expect, it } from 'vitest';
+import { guard, mayTake, numberSubject, splitNumber, type GuardContext, type GuardEvent } from '../../shared/ledger/guards.ts';
+import { LEASE_SIZES } from '../../shared/ledger/kinds.ts';
+import { replay, type LedgerEvent } from '../../shared/ledger/projection.ts';
+import { A, samplePlan, sampleEffectivity, spec, stored } from './agent-fixture.ts';
+
+const B = 'koine/0.3/A05/T01';
+const COMMIT = 'c'.repeat(40);
+
+/** The guards' answer for `ev` after `events`, as koine's writer unless `writer` says otherwise. */
+function judge(events: LedgerEvent[], ev: Partial<GuardEvent> & { type: string; subject: string; payload: Record<string, unknown> }, o: Partial<GuardContext> = {}): string | null {
+  const ctx: GuardContext = {
+    spec, state: replay(spec, events), plan: samplePlan({ slots: [A], complete: [A], merged: [A] }),
+    effectivity: sampleEffectivity({ koine: '影子', kalyx: '台账', kosmo: '已回退' }), writer: 'koine', ...o,
+  };
+  const full: GuardEvent = { project: 'koine', mode: 'shadow', source: 'session', actor: { session: 'project', label: 'x' }, ...ev };
+  return guard(ctx, full)?.code ?? null;
+}
+
+const started = [
+  stored(1, 'claim.propose', A, { claim: 'start', record: 'progress/history/koine/x.md', values: {} }),
+  stored(2, 'claim.confirm', A, { claim: 'start', record: 'progress/history/koine/x.md', values: {}, commit: COMMIT }, { source: 'reconciler' }),
+];
+const leasedDD = [stored(1, 'id.lease', 'OD-D', { from: 236, to: 245 })];
+
+describe('task guards (inventory rows 15–17, 19–21)', () => {
+  it('batch.open: an effective start, the last record merged, the next batch, an active slot', () => {
+    const open = { type: 'batch.open', subject: A, payload: { batch: 1, criteria: ['D3'] } };
+    expect(judge([], open)).toBe('start-not-effective');
+    expect(judge(started, open)).toBeNull();
+    expect(judge(started, open, { plan: samplePlan({ slots: [A] }) })).toBe('record-unmerged');
+    expect(judge(started, { ...open, payload: { batch: 2, criteria: ['D3'] } })).toBe('batch-not-next');
+    expect(judge(started, open, { plan: samplePlan({ merged: [A] }) })).toBe('not-in-slot');
+    const after1 = [...started, stored(3, 'batch.open', A, { batch: 1, criteria: ['D1'] })];
+    expect(judge(after1, { ...open, payload: { batch: 2, criteria: ['D3'] } })).toBeNull();
+    expect(judge(after1, open)).toBe('batch-not-next');
+  });
+  it('a plan view that does not know refuses rather than guesses', () => {
+    const unknown = { inActiveSlot: () => undefined, dependenciesComplete: () => undefined, previousRecordMerged: () => undefined, stageClosed: () => undefined };
+    expect(judge(started, { type: 'batch.open', subject: A, payload: { batch: 1, criteria: [] } }, { plan: unknown })).toBe('plan-unknown');
+  });
+  it('batch.phase: the batch is open', () => {
+    const phase = { type: 'batch.phase', subject: A, payload: { batch: 1, phase: 'review', round: 1, edge: 'out' } };
+    expect(judge(started, phase)).toBe('batch-not-open');
+    expect(judge([...started, stored(3, 'batch.open', A, { batch: 1, criteria: [] })], phase)).toBeNull();
+  });
+  it('task.stop: an effective start, not COMPLETE; task.resume has no guard', () => {
+    const stop = { type: 'task.stop', subject: A, payload: { rule: 2, record: 'r', until: 'u' } };
+    expect(judge([], stop)).toBe('start-not-effective');
+    expect(judge(started, stop)).toBeNull();
+    const closed = [...started, stored(3, 'claim.confirm', A, { claim: 'close', record: 'progress/history/koine/c.md', values: {}, commit: COMMIT }, { source: 'reconciler' })];
+    expect(judge(closed, stop)).toBe('task-complete');
+    expect(judge([], { type: 'task.resume', subject: A, payload: { basis: 'b' } })).toBeNull();
+  });
+  it('wait.set: one wait reason at a time', () => {
+    const wait = { type: 'wait.set', subject: A, payload: { reason: 'ci', criteria: [], on: 'koine#901', until: 'CI' } };
+    const waiting = [stored(1, 'wait.set', A, { reason: 'merge', criteria: [], on: 'x', until: 'y' })];
+    expect(judge([], wait)).toBeNull();
+    expect(judge(waiting, wait)).toBe('wait-set');
+    expect(judge([...waiting, stored(2, 'wait.clear', A, { reason: 'merge' })], wait)).toBeNull();
+  });
+  it('wait.set: not on a stopped or paused task, whose stop or pause is its wait reason (review M6)', () => {
+    const wait = { type: 'wait.set', subject: A, payload: { reason: 'ci', criteria: [], on: 'x', until: 'y' } };
+    const stop = stored(3, 'task.stop', A, { rule: 2, record: 'r', until: 'u' });
+    expect(judge([...started, stop], wait)).toBe('task-stopped');
+    expect(judge([...started, stop, stored(4, 'task.resume', A, { basis: 'b' })], wait)).toBeNull();
+    expect(judge([stored(1, 'task.pause', A, { decision: 'OD-D236', record: 'r' })], wait)).toBe('task-paused');
+  });
+  it('slots.set, slot.assign and slot.release: the decision is answered', () => {
+    const asked = [...leasedDD, stored(2, 'decision.open', 'OD-D236', { question: 'q', options: ['a'], tasks: [], criteria: [], asked_by: 'x' })];
+    const answered = [...asked, stored(3, 'decision.answer', 'OD-D236', { answer: 'a', answered_by: 'owner', file: 'f', sha256: 'ab'.repeat(32) }, { source: 'transcribed' })];
+    for (const [type, subject, payload] of [['slots.set', 'koine', { slots: 4, decision: 'OD-D236', date: '2026-12-05' }], ['slot.assign', A, { decision: 'OD-D236' }], ['slot.release', A, { decision: 'OD-D236' }]] as const) {
+      expect(judge(asked, { type, subject, payload })).toBe('decision-unanswered');
+      expect(judge(answered, { type, subject, payload })).toBeNull();
+    }
+  });
+});
+
+describe('decisions and numbers (rows 22–24, 68)', () => {
+  it('decision.open: the number is in the project\'s lease', () => {
+    const open = { type: 'decision.open', subject: 'OD-D236', payload: { question: 'q', options: ['a'], tasks: [], criteria: [], asked_by: 'x' } };
+    expect(judge([], open)).toBe('number-not-leased');
+    expect(judge(leasedDD, open)).toBeNull();
+    expect(judge(leasedDD, { ...open, subject: 'OD-D246' })).toBe('number-not-leased');
+  });
+  it('decision.answer: only to a question asked, transcribed', () => {
+    const answer = { type: 'decision.answer', subject: 'OD-D236', payload: { answer: 'a', answered_by: 'owner', file: 'f', sha256: 'ab'.repeat(32) }, source: 'transcribed' };
+    expect(judge(leasedDD, answer)).toBe('decision-not-open');
+    const asked = [...leasedDD, stored(2, 'decision.open', 'OD-D236', { question: 'q', options: ['a'], tasks: [], criteria: [], asked_by: 'x' })];
+    expect(judge(asked, answer)).toBeNull();
+    expect(judge(asked, { ...answer, source: 'session' })).toBe('source-not-transcribed');
+  });
+  it('id.lease: by the project session, as many numbers as the table gives, fewer only where the free run ends', () => {
+    const lease = (from: number, to: number) => ({ type: 'id.lease', subject: 'DD', payload: { from, to } });
+    expect(judge([], lease(210, 219))).toBeNull();
+    expect(judge([], lease(210, 214))).toBe('lease-size');
+    expect(judge([], lease(210, 225))).toBe('lease-size');
+    expect(judge([], { ...lease(210, 219), actor: { session: 'task', label: 'x' } })).toBe('not-project-session');
+    const returned = [stored(1, 'id.lease', 'DD', { from: 210, to: 219 }), stored(2, 'id.return', 'DD', { from: 217, to: 219 }), stored(3, 'id.lease', 'DD', { from: 220, to: 229 })];
+    expect(judge(returned, lease(217, 219))).toBeNull(); // the returned tail, up to 220 which is leased
+    expect(judge([], { type: 'id.lease', subject: 'ED', project: 'kyma', payload: { from: 1, to: 10 } }, { writer: 'kyma' })).toBe('no-lease-size');
+  });
+  it('id.return: only the unused tail of a leased segment, with nothing of the prefix queued (row 68)', () => {
+    const ret = (from: number, to: number) => ({ type: 'id.return', subject: 'DD', payload: { from, to } });
+    const leased = [stored(1, 'id.lease', 'DD', { from: 210, to: 219 })];
+    expect(judge(leased, ret(215, 219))).toBeNull();
+    expect(judge(leased, ret(215, 218))).toBe('not-a-leased-tail');
+    expect(judge([...leased, stored(2, 'finding.register', 'DD-217', { text: 't' })], ret(215, 219))).toBe('number-used');
+    expect(judge(leased, ret(215, 219), { queuedSubjects: ['DD-216'] })).toBe('prefix-queued');
+    expect(judge(leased, ret(215, 219), { queuedSubjects: ['DD'] })).toBe('prefix-queued');
+    expect(judge(leased, ret(215, 219), { taken: ['DD-218'] })).toBe('number-used'); // handed to a session (review L2)
+    expect(judge([...leased, stored(2, 'id.void', 'DD', { from: 215, to: 219 })], ret(215, 219))).toBe('not-a-leased-tail');
+  });
+  it('id.void: only after the stage closes or the project rolls back', () => {
+    const v = { type: 'id.void', subject: 'DD', payload: { from: 215, to: 219 } };
+    expect(judge([], v)).toBe('void-too-early');
+    expect(judge([], v, { plan: samplePlan({ closed: ['koine'] }) })).toBeNull();
+    expect(judge([stored(1, 'rollback', 'koine', { stage: '0.3', commit: COMMIT })], v)).toBeNull();
+  });
+  it('numbers of a prefix: subjects and the other way round', () => {
+    expect(numberSubject('DD', 12)).toBe('DD-12');
+    expect(numberSubject('OD-D', 12)).toBe('OD-D12');
+    expect(splitNumber('OD-K7')).toEqual({ prefix: 'OD-K', n: 7 });
+    expect(splitNumber('CD-40')).toEqual({ prefix: 'CD', n: 40 });
+  });
+  it('LEASE_SIZES is the size table of metadata.md (编号与租约)', () => {
+    const page = readFileSync(new URL('../../../docs/governance/metadata.md', import.meta.url), 'utf8');
+    const rows = page.slice(page.indexOf('- **大小**')).split('\n').filter(l => /^\| `/.test(l)).slice(0, 3);
+    const table: Record<string, number> = {};
+    for (const row of rows) {
+      const [prefixes, count] = row.split('|').slice(1, 3);
+      for (const p of prefixes.match(/`[^`]+`/g)!) table[p.slice(1, -1)] = Number(/^\s*([0-9]+)/.exec(count)![1]);
+    }
+    expect(table).toEqual(LEASE_SIZES);
+    expect(spec.leaseSizes).toEqual(LEASE_SIZES);
+  });
+});
+
+describe('notices, cutovers and the agent\'s own sources (rows 26–30, 67)', () => {
+  const sent = [stored(1, 'notice.send', A, { to: ['kalyx', 'kosmo'], about: 'koine#901', kind: 'pre-merge' })];
+  const ack = (from: string, source = 'session') => ({ type: 'notice.ack', subject: from, project: from, source, payload: { notice: 1, from, summary: 's' } });
+  it('notice.ack: the recipient writes it, or in 0.3 the sender transcribes it; no third party (row 67)', () => {
+    expect(judge(sent, ack('kalyx'), { writer: 'kalyx' })).toBeNull();
+    expect(judge(sent, { ...ack('kalyx', 'transcribed'), project: 'koine' }, { writer: 'koine' })).toBeNull();
+    expect(judge(sent, { ...ack('kalyx'), project: 'kosmo' }, { writer: 'kosmo' })).toBe('third-party-ack');
+    expect(judge(sent, { ...ack('kalyx', 'transcribed'), project: 'kosmo' }, { writer: 'kosmo' })).toBe('not-the-sender');
+    expect(judge(sent, ack('krepi'), { writer: 'krepi' })).toBe('not-a-recipient');
+    expect(judge([], ack('kalyx'), { writer: 'kalyx' })).toBe('no-such-notice');
+    expect(judge(sent, { ...ack('kalyx'), subject: 'koine' }, { writer: 'kalyx' })).toBe('ack-subject');
+  });
+  it('an acknowledgement finds the notice in main first: a recipient in its shadow period acknowledges a notice sent on the ledger (review M2)', () => {
+    const inMain = [stored(1, 'notice.send', A, { to: ['kalyx'], about: 'koine#901', kind: 'pre-merge' }, { mode: 'ledger' })];
+    expect(judge(inMain, { ...ack('kalyx'), mode: 'shadow' }, { writer: 'kalyx' })).toBeNull();
+    expect(judge(inMain, { ...ack('kalyx'), mode: 'ledger' }, { writer: 'kalyx' })).toBeNull();
+  });
+  it('notice.send has no guard', () => {
+    expect(judge([], { type: 'notice.send', subject: 'koine', payload: { to: ['kalyx'], about: 'x', kind: 'consult' } })).toBeNull();
+  });
+  it('cutover and rollback follow the effectivity table', () => {
+    const cut = (subject: string) => ({ type: 'cutover', subject, project: subject, payload: { stage: '0.2', commit: COMMIT, deadline: '2027-01-04' } });
+    expect(judge([], cut('kalyx'), { writer: 'kalyx' })).toBeNull();
+    expect(judge([], cut('koine'))).toBe('effectivity');
+    const back = { type: 'rollback', subject: 'kosmo', project: 'kosmo', payload: { stage: '0.1', commit: COMMIT } };
+    expect(judge([], back, { writer: 'kosmo' })).toBeNull();
+    expect(judge([], { ...back, subject: 'kalyx', project: 'kalyx' }, { writer: 'kalyx' })).toBe('effectivity');
+  });
+  it('genesis only by the importer; claim.confirm, claim.reject and record.merged only by the reconciler', () => {
+    const gen = { type: 'genesis', subject: 'koine', payload: { fact: 'id.floor', value: { prefix: 'DD', max: 209 }, source: 'koine@3942d0bf:progress/projects/koine-0.3.md:1' } };
+    expect(judge([], gen)).toBe('importer-only');
+    expect(judge([], { ...gen, source: 'importer', mode: 'derived' }, { writer: undefined })).toBeNull();
+    const confirm = { type: 'claim.confirm', subject: A, payload: { claim: 'checked', record: 'progress/history/koine/x.md', values: {}, commit: COMMIT } };
+    expect(judge([], confirm)).toBe('reconciler-only');
+    expect(judge([], { ...confirm, source: 'reconciler' }, { writer: undefined })).toBeNull();
+    // Before the cutover the importer writes effective claims no evidence key carries: the result and a
+    // finding's disposition (review M3, narrowed by verification L-e); a check is replayed from records.
+    const as = (claim: string) => ({ ...confirm, source: 'importer', mode: 'derived', payload: { ...confirm.payload, claim } });
+    expect(judge([], as('close'), { writer: undefined })).toBeNull();
+    expect(judge([], { ...as('finding'), subject: 'DD-300' }, { writer: undefined })).toBeNull();
+    for (const claim of ['checked', 'start', 'progress', 'unchecked', 'merged']) expect(judge([], as(claim), { writer: undefined })).toBe('reconciler-only');
+    expect(judge([], { ...confirm, source: 'importer', mode: 'shadow' }, { writer: undefined })).toBe('reconciler-only');
+    expect(judge([], { ...confirm, type: 'claim.reject', source: 'importer', mode: 'derived', payload: { ...confirm.payload, reason: 'r' } }, { writer: undefined })).toBe('reconciler-only');
+    expect(judge([], { ...confirm, type: 'claim.reject', payload: { ...confirm.payload, reason: 'r' } })).toBe('reconciler-only');
+    expect(judge([], { type: 'record.merged', subject: 'progress/history/koine/x.md', payload: { commit: COMMIT } })).toBe('reconciler-only');
+  });
+  it('claim.propose of a start: dependencies effective COMPLETE and an active slot; other claims have no guard here', () => {
+    const start = { type: 'claim.propose', subject: B, payload: { claim: 'start', record: 'progress/history/koine/s.md', values: {} } };
+    expect(judge([], start, { plan: samplePlan({ slots: [B] }) })).toBe('dependencies-incomplete');
+    expect(judge([], start, { plan: samplePlan({ complete: [B] }) })).toBe('not-in-slot');
+    expect(judge([], start, { plan: samplePlan({ complete: [B], slots: [B] }) })).toBeNull();
+    expect(judge([], { ...start, payload: { ...start.payload, claim: 'checked', values: { criteria_checked: ['D3'] } } })).toBeNull();
+  });
+});
+
+describe('who writes (rows 55, 56)', () => {
+  it('the event and its subject are the writer\'s project', () => {
+    expect(judge([], { type: 'task.resume', subject: A, project: 'kalyx', payload: { basis: 'b' } })).toBe('other-project');
+    expect(judge([], { type: 'task.resume', subject: 'kalyx/0.2/F04/T00', payload: { basis: 'b' } })).toBe('other-project-subject');
+  });
+  it('new numbers only by the project session; a proof session\'s events by the project session', () => {
+    const task = { session: 'task', label: 't' };
+    expect(judge(leasedDD, { type: 'decision.open', subject: 'OD-D236', actor: task, payload: { question: 'q', options: ['a'], tasks: [], criteria: [], asked_by: 'x' } })).toBe('not-project-session');
+    expect(judge([], { type: 'finding.register', subject: 'DD-300', actor: task, payload: {} })).toBe('not-project-session');
+    expect(judge([stored(1, 'finding.register', 'DD-300', {})], { type: 'finding.update', subject: 'DD-300', actor: task, payload: {} })).toBeNull();
+    expect(judge([], { type: 'task.resume', subject: A, actor: { session: 'task', label: 't', role: 'proof' }, payload: { basis: 'b' } })).toBe('proof-not-by-project');
+    expect(judge([], { type: 'task.resume', subject: A, actor: { session: 'project', label: 'p', role: 'proof' }, payload: { basis: 'b' } })).toBeNull();
+    // A proof session takes no number, even written by the project session (review L8).
+    const proof = { session: 'project', label: 'p', role: 'proof' };
+    expect(judge(leasedDD, { type: 'decision.open', subject: 'OD-D236', actor: proof, payload: { question: 'q', options: ['a'], tasks: [], criteria: [], asked_by: 'x' } })).toBe('proof-takes-no-number');
+    expect(judge([], { type: 'id.lease', subject: 'DD', actor: proof, payload: { from: 1, to: 10 } })).toBe('proof-takes-no-number');
+  });
+  it('taking a number: the project session, not a proof session, the project\'s prefix (review L4, L8)', () => {
+    expect(mayTake(spec, 'koine', { session: 'project' }, 'OD-D')).toBeNull();
+    expect(mayTake(spec, 'koine', { session: 'task' }, 'OD-D')?.code).toBe('not-project-session');
+    expect(mayTake(spec, 'koine', { session: 'project', role: 'proof' }, 'OD-D')?.code).toBe('proof-takes-no-number');
+    expect(mayTake(spec, 'koine', { session: 'project' }, 'KD')?.code).toBe('other-project-subject');
+    expect(mayTake(spec, 'koine', { session: 'project' }, 'XX')?.code).toBe('not-a-prefix');
+  });
+});

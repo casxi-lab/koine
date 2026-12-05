@@ -1,10 +1,11 @@
 // The ledger spec (shared/ledger/spec.ts) from the definition in shared/ledger/kinds.ts and the
 // table spec of koine's docs/governance/metadata.md (extractor/lib/spec.ts): the project keys, the
 // finding prefixes, the decision letters, the main lines that make a task number, and the work
-// states and verdict, which atlas does not copy (ADR-0078 decision 23). `npm run ledger:spec`
+// states and verification result, which atlas does not copy (ADR-0078 decision 23). `npm run ledger:spec`
 // writes it for the server image (scripts/write-ledger-spec.ts).
 
-import { CHAIN_KEYS, ENVELOPE, FINDING_KIND, FIXED_SHAPES, KINDS, LIMITS, MAIN_EVENTS, MODES, PHASES, WAIT_REASONS, ZERO_HASH } from '../shared/ledger/kinds.ts';
+import { CHAIN_KEYS, ENVELOPE, FINDING_KIND, FIXED_SHAPES, KINDS, LEASE_SIZES, LIMITS, MAIN_EVENTS, MODES, PHASES, WAIT_REASONS, ZERO_HASH } from '../shared/ledger/kinds.ts';
+import type { KindDef, LedgerType } from '../shared/ledger/kinds.ts';
 import type { LedgerSpec } from '../shared/ledger/spec.ts';
 import type { TableSpec } from '../extractor/lib/spec.ts';
 
@@ -15,6 +16,17 @@ const alt = (xs: readonly string[]) => `(?:${xs.map(esc).join('|')})`;
 function member(spec: TableSpec, valueType: string, name: string): string {
   if (!spec.enumeration(valueType).includes(name)) throw new Error(`the table spec's ${valueType} has no ${name}`);
   return name;
+}
+
+/** The kinds with the claims' `result` made one of `results` (the spec's verification results but NOT RUN). */
+export function kindsWithResults(results: readonly string[]): Record<string, KindDef> {
+  const kinds = JSON.parse(JSON.stringify(KINDS)) as Record<string, KindDef>;
+  for (const k of ['claim.propose', 'claim.confirm', 'claim.reject']) {
+    const payload = kinds[k].payload as { t: 'obj'; fields: Record<string, [LedgerType, boolean]> };
+    const values = payload.fields.values[0] as { t: 'obj'; fields: Record<string, [LedgerType, boolean]> };
+    values.fields.result = [{ t: 'enum', of: [...results] }, false];
+  }
+  return kinds;
 }
 
 export function ledgerSpec(spec: TableSpec): LedgerSpec {
@@ -31,6 +43,8 @@ export function ledgerSpec(spec: TableSpec): LedgerSpec {
     if (k.findingPrefix) prefixes[k.findingPrefix] = k.key;
     if (k.decisionLetter) prefixes[`OD-${k.decisionLetter}`] = k.key;
   }
+  const unknown = Object.keys(LEASE_SIZES).filter(p => !Object.hasOwn(prefixes, p));
+  if (unknown.length > 0) throw new Error(`lease sizes for prefixes the table spec does not give: ${unknown.join(', ')}`);
   return {
     version: 1,
     limits: { ...LIMITS },
@@ -43,22 +57,25 @@ export function ledgerSpec(spec: TableSpec): LedgerSpec {
       project: `^${alt(keys.map(k => k.key))}$`,
       task: `^${task}$`,
       criterionRef: `^${task}#D[1-9][0-9]*$`,
+      progressKey: `^(?:D[1-9][0-9]*|${task}#D[1-9][0-9]*)$`,
       finding: `^${alt(findings)}-[0-9]+$`,
       decision: `^OD-${alt(letters)}[0-9]+$`,
       prefix: `^${alt(Object.keys(prefixes).sort())}$`,
     },
     envelope: ENVELOPE,
-    kinds: KINDS,
+    kinds: kindsWithResults(spec.enumeration('验证结果').filter(r => r !== member(spec, '验证结果', 'NOT RUN'))),
     modes: [...MODES],
     phases: [...PHASES],
     waitReasons: WAIT_REASONS,
+    projects: keys.map(k => k.key),
     prefixes,
+    leaseSizes: { ...LEASE_SIZES },
     work: {
       planned: member(spec, '工作状态', 'PLANNED'),
       active: member(spec, '工作状态', 'IN PROGRESS'),
       blocked: member(spec, '工作状态', 'BLOCKED'),
       complete: member(spec, '工作状态', 'COMPLETE'),
-      verdict: member(spec, '验证结果', 'NOT RUN'),
+      result: member(spec, '验证结果', 'NOT RUN'),
     },
   };
 }

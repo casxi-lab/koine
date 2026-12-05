@@ -38,6 +38,7 @@
     "project": "^(?:build|krepi|kalyx|kosmo|kyto|kamp|krino|kyklo|kyma|ktema|koine|system|cas)$",
     "task": "^(?:krepi/[0-9]+\\.[0-9]+/[FPV][0-9]{2}|kalyx/[0-9]+\\.[0-9]+/[FPV][0-9]{2}|kosmo/[0-9]+\\.[0-9]+/[FPV][0-9]{2}|kyto/[0-9]+\\.[0-9]+/[EMH][0-9]{2}|koine/[0-9]+\\.[0-9]+/[GCAX][0-9]{2})/T[0-9]{2}$",
     "criterionRef": "^(?:krepi/[0-9]+\\.[0-9]+/[FPV][0-9]{2}|kalyx/[0-9]+\\.[0-9]+/[FPV][0-9]{2}|kosmo/[0-9]+\\.[0-9]+/[FPV][0-9]{2}|kyto/[0-9]+\\.[0-9]+/[EMH][0-9]{2}|koine/[0-9]+\\.[0-9]+/[GCAX][0-9]{2})/T[0-9]{2}#D[1-9][0-9]*$",
+    "progressKey": "^(?:D[1-9][0-9]*|(?:krepi/[0-9]+\\.[0-9]+/[FPV][0-9]{2}|kalyx/[0-9]+\\.[0-9]+/[FPV][0-9]{2}|kosmo/[0-9]+\\.[0-9]+/[FPV][0-9]{2}|kyto/[0-9]+\\.[0-9]+/[EMH][0-9]{2}|koine/[0-9]+\\.[0-9]+/[GCAX][0-9]{2})/T[0-9]{2}#D[1-9][0-9]*)$",
     "finding": "^(?:KD|CD|UD|MD|ED|DD|DS)-[0-9]+$",
     "decision": "^OD-(?:K|C|U|M|D)[0-9]+$",
     "prefix": "^(?:CD|DD|DS|ED|KD|MD|OD-C|OD-D|OD-K|OD-M|OD-U|UD)$"
@@ -1020,19 +1021,35 @@
                   },
                   false
                 ],
+                "criteria_others": [
+                  {
+                    "t": "list",
+                    "of": {
+                      "t": "shape",
+                      "shape": "criterionRef"
+                    },
+                    "min": 0
+                  },
+                  false
+                ],
                 "criteria_progress": [
                   {
                     "t": "map",
-                    "key": "criterion",
+                    "key": "progressKey",
                     "of": {
                       "t": "str"
                     }
                   },
                   false
                 ],
-                "verdict": [
+                "result": [
                   {
-                    "t": "str"
+                    "t": "enum",
+                    "of": [
+                      "PASS",
+                      "FAILED",
+                      "QUALIFIED"
+                    ]
                   },
                   false
                 ]
@@ -1089,19 +1106,35 @@
                   },
                   false
                 ],
+                "criteria_others": [
+                  {
+                    "t": "list",
+                    "of": {
+                      "t": "shape",
+                      "shape": "criterionRef"
+                    },
+                    "min": 0
+                  },
+                  false
+                ],
                 "criteria_progress": [
                   {
                     "t": "map",
-                    "key": "criterion",
+                    "key": "progressKey",
                     "of": {
                       "t": "str"
                     }
                   },
                   false
                 ],
-                "verdict": [
+                "result": [
                   {
-                    "t": "str"
+                    "t": "enum",
+                    "of": [
+                      "PASS",
+                      "FAILED",
+                      "QUALIFIED"
+                    ]
                   },
                   false
                 ]
@@ -1165,19 +1198,35 @@
                   },
                   false
                 ],
+                "criteria_others": [
+                  {
+                    "t": "list",
+                    "of": {
+                      "t": "shape",
+                      "shape": "criterionRef"
+                    },
+                    "min": 0
+                  },
+                  false
+                ],
                 "criteria_progress": [
                   {
                     "t": "map",
-                    "key": "criterion",
+                    "key": "progressKey",
                     "of": {
                       "t": "str"
                     }
                   },
                   false
                 ],
-                "verdict": [
+                "result": [
                   {
-                    "t": "str"
+                    "t": "enum",
+                    "of": [
+                      "PASS",
+                      "FAILED",
+                      "QUALIFIED"
+                    ]
                   },
                   false
                 ]
@@ -1269,6 +1318,21 @@
       "blocked": false
     }
   },
+  "projects": [
+    "build",
+    "krepi",
+    "kalyx",
+    "kosmo",
+    "kyto",
+    "kamp",
+    "krino",
+    "kyklo",
+    "kyma",
+    "ktema",
+    "koine",
+    "system",
+    "cas"
+  ],
   "prefixes": {
     "KD": "krepi",
     "OD-K": "krepi",
@@ -1283,11 +1347,23 @@
     "OD-D": "koine",
     "DS": "system"
   },
+  "leaseSizes": {
+    "KD": 10,
+    "UD": 10,
+    "DD": 10,
+    "OD-D": 10,
+    "CD": 5,
+    "MD": 5,
+    "OD-K": 3,
+    "OD-C": 3,
+    "OD-U": 3,
+    "OD-M": 3
+  },
   "work": {
     "planned": "PLANNED",
     "active": "IN PROGRESS",
     "blocked": "BLOCKED",
     "complete": "COMPLETE",
-    "verdict": "NOT RUN"
+    "result": "NOT RUN"
   }
 }
