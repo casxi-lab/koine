@@ -16,7 +16,7 @@
 | kalyx/0.2/F03 | COMPLETE | PASS | 系数域：整数、素域与多项式环；7 个任务；T00–T06 COMPLETE |
 | kalyx/0.2/F04 | IN PROGRESS | NOT RUN | 有理数域上的精确代数；3 个任务；T00 COMPLETE |
 | kalyx/0.2/F05 | IN PROGRESS | NOT RUN | 数域与 Completeness 类型；2 个任务；T01 COMPLETE |
-| kalyx/0.2/F06 | IN PROGRESS | NOT RUN | 实根与代数数；4 个任务；T00 IN PROGRESS |
+| kalyx/0.2/F06 | IN PROGRESS | NOT RUN | 实根与代数数；4 个任务；T00 COMPLETE |
 | kalyx/0.2/F07 | PLANNED | NOT RUN | 不等式；1 个任务 |
 | kalyx/0.2/F08 | PLANNED | NOT RUN | 0.2 收尾：差异接受、冻结清单与版本号；1 个任务 |
 | kalyx/0.2/V00 | IN PROGRESS | NOT RUN | 证明工程：照抄的门、校准与 A3 结论；3 个任务；T00、T01 COMPLETE |
@@ -55,7 +55,7 @@
 | kalyx/0.2/F04/T02 | PLANNED | NOT RUN | 未开工 |
 | kalyx/0.2/F05/T00 | PLANNED | NOT RUN | 未开工 |
 | kalyx/0.2/F05/T01 | COMPLETE | PASS | D1–D3 勾选；kalyx #55（main `0906e1a`），CI 46563901586；PR 用 1/1；登记 CD-43–CD-45；[开工](../history/kalyx/2026-11-30-f05-t01-start.md)、[结案](../history/kalyx/2026-11-30-f05-t01-close.md) |
-| kalyx/0.2/F06/T00 | IN PROGRESS | NOT RUN | D1–D4 勾选；批 2 kalyx#74（`kalyx@1b1a637`）交付命令/切片；PR 用 2/3；待批 3 D5；[开工](../history/kalyx/2026-12-05-f06-t00-start.md)、[计划变更](../history/kalyx/2026-12-05-f06-t00-plan-change.md)、[批 1](../history/kalyx/2026-12-05-f06-t00-batch1.md)、[批 2](../history/kalyx/2026-12-05-f06-t00-batch2.md) |
+| kalyx/0.2/F06/T00 | COMPLETE | PASS | D1–D5 勾选；kalyx#73、kalyx#74、kalyx#75（kalyx@538d946），收口 47566007477；PR 用 3/3；[开工](../history/kalyx/2026-12-05-f06-t00-start.md)、[批 1](../history/kalyx/2026-12-05-f06-t00-batch1.md)、[批 2](../history/kalyx/2026-12-05-f06-t00-batch2.md)、[结案](../history/kalyx/2026-12-05-f06-t00-close.md) |
 | kalyx/0.2/F06/T01 | PLANNED | NOT RUN | 未开工 |
 | kalyx/0.2/F06/T02 | PLANNED | NOT RUN | 未开工 |
 | kalyx/0.2/F06/T03 | PLANNED | NOT RUN | 未开工 |
@@ -85,7 +85,6 @@ krepi 到达预警的条件见 [推进队列](../../plans/kalyx-0.2.md#推进队
 
 1. `kalyx/0.2/F01/T04`（活动，未开工）：本批判据待开工记录；剩余预算 M，≤3 PR，用 0。
 2. `kalyx/0.2/F04/T01`（活动，未开工）：本批判据待开工记录；剩余预算 M，≤4 PR，用 0。
-3. `kalyx/0.2/F06/T00`（活动，已开工）：批 3，D5；剩余预算 M，≤3 PR，用 2。
 
 ## 待负责人决定
 
