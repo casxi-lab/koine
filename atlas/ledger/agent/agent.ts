@@ -11,7 +11,9 @@
 //                                                      corrects, id
 //   { op: 'take', cwd, actor, prefix }                 the next number of the project's lease
 //   { op: 'flush', cwd, actor }                        post what waits, now
-//   { op: 'status', cwd, actor }                       what waits, and refusals not yet told
+//   { op: 'status', cwd, actor }                       what waits, refusals not yet told, the koine
+//                                                      main commit the agent read, and the export's
+//                                                      state and alarm (batch 3)
 // Every answer carries `rejected`: queued events of the project refused when they were posted later
 // (inventory row 60), each told once.
 //
@@ -45,12 +47,16 @@ export interface AgentDeps {
   now(): string;
   newId?(): string;
   log?(message: string): void;
+  /** The export's state, for `status` (ledger/export/exporter.ts). */
+  exportStatus?(): unknown;
+  /** The koine main commit whose spec, effectivity table and keys the agent uses, for `status`. */
+  koineMain?(): string;
 }
 
 export interface Actor { session: string; label: string; role?: string }
 export interface Draft { type: string; subject: string; payload: Record<string, unknown>; project?: string; source?: string; expect?: number; note?: string; corrects?: number; id?: string }
 export interface Outcome { index: number; id?: string; status: 'stored' | 'queued' | 'refused' | 'skipped'; seq?: number; code?: string; reason?: string }
-export interface Answer { ok: boolean; code?: string; reason?: string; project?: string; outcomes?: Outcome[]; number?: string; waiting?: number; rejected: Rejection[] }
+export interface Answer { ok: boolean; code?: string; reason?: string; project?: string; outcomes?: Outcome[]; number?: string; waiting?: number; rejected: Rejection[]; koine?: string; export?: unknown }
 
 type Signed = Record<string, unknown> & { id: string; type: string; project: string; subject: string; mode: string; source: string; payload: Record<string, unknown> };
 type Entry = QueueEntry & { order: number };
@@ -110,8 +116,10 @@ export class Agent {
         answer = await this.take(project, a, req.prefix);
         break;
       case 'flush':
-      case 'status':
         answer = { ok: true, project, rejected: [] };
+        break;
+      case 'status':
+        answer = { ok: true, project, rejected: [], ...(this.d.koineMain ? { koine: this.d.koineMain() } : {}), ...(this.d.exportStatus ? { export: this.d.exportStatus() } : {}) };
         break;
       default:
         return fail('bad-request', `no operation ${String(req.op)}`);

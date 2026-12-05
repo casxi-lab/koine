@@ -1,0 +1,13 @@
+no	criterion	tests
+69	D4	atlas/tests/ledger/export.test.ts:131;atlas/tests/ledger/export.test.ts:149;atlas/tests/ledger/export.test.ts:204;atlas/tests/ledger/test-service.test.ts:73;atlas/tests/ledger/export.test.ts:217;atlas/tests/ledger/export.test.ts:230;atlas/tests/ledger/export.test.ts:274
+70	D4	atlas/tests/ledger/export.test.ts:555;atlas/tests/ledger/export.test.ts:610;atlas/tests/ledger/export.test.ts:651;atlas/tests/ledger/export.test.ts:665;atlas/tests/ledger/export.test.ts:509;atlas/tests/ledger/export.test.ts:641;atlas/tests/ledger/export.test.ts:288;atlas/tests/ledger/export.test.ts:309;atlas/tests/ledger/export.test.ts:342;atlas/tests/ledger/export.test.ts:360
+71	D4	atlas/tests/ledger/export.test.ts:564;atlas/tests/ledger/export.test.ts:581;atlas/tests/ledger/export.test.ts:601;atlas/tests/ledger/export.test.ts:555;atlas/tests/ledger/export.test.ts:692;atlas/tests/ledger/export.test.ts:713;atlas/tests/ledger/export.test.ts:702
+72	D4	atlas/tests/ledger/export.test.ts:655;atlas/tests/ledger/export.test.ts:288;atlas/tests/ledger/export.test.ts:309
+73	D4	atlas/tests/ledger/export.test.ts:131;atlas/tests/ledger/test-service.test.ts:73;atlas/tests/ledger/export.test.ts:373
+74	D4	atlas/tests/ledger/export.test.ts:724;atlas/tests/ledger/export.test.ts:736;atlas/tests/ledger/export.test.ts:131;atlas/tests/ledger/export.test.ts:673
+75	D4	atlas/tests/ledger/export.test.ts:390;atlas/tests/ledger/export.test.ts:403;atlas/tests/ledger/export.test.ts:409;atlas/tests/ledger/export.test.ts:441;atlas/tests/ledger/export.test.ts:465;atlas/tests/ledger/export.test.ts:470;atlas/tests/ledger/export.test.ts:748
+76	D4	atlas/tests/ledger/export.test.ts:421;atlas/tests/ledger/export.test.ts:432
+77	D4	atlas/tests/ledger/export.test.ts:161;atlas/tests/ledger/export.test.ts:173;atlas/tests/ledger/export.test.ts:131;atlas/tests/ledger/test-service.test.ts:73
+78	D4	atlas/tests/ledger/export.test.ts:490;atlas/tests/ledger/export.test.ts:456;atlas/tests/ledger/export.test.ts:441;atlas/tests/ledger/export.test.ts:509;atlas/tests/ledger/export.test.ts:534
+79	D4	atlas/tests/ledger/test-service.test.ts:73;atlas/tests/ledger/test-service.test.ts:67
+80	D4	atlas/tests/ledger/export.test.ts:183;atlas/tests/ledger/export.test.ts:250
