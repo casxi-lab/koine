@@ -2,12 +2,12 @@ no	kind	name	location	group	rule	batch	note
 1	function	documents	koine@92369afa:scripts/check-docs.py:45–48	入口	docs/decisions/0074-koine-data-layer.md	3	不移植：入口，留给 `koine/0.3/A01/T03` 删去（D4）
 2	function	split_front_matter	koine@92369afa:scripts/check-docs.py:51–60	入口	docs/decisions/0074-koine-data-layer.md	3	不移植：入口，留给 `koine/0.3/A01/T03` 删去（D4）
 3	function	blank_front_matter	koine@92369afa:scripts/check-docs.py:63–68	数学式	CONTRIBUTING.md#数学式	1	只为数学式的输入服务；`FrontMatterBlank` 两例也测它，随 `tests/test_check_docs.py` 删去（批 3，D4）
-4	function	prose	koine@92369afa:scripts/check-docs.py:71–96	页面形状	CONTRIBUTING.md#提交前检查	3	尾随空格与未闭合的代码块两项判定移植；函数留作入口（冻结材料的检查与他任务的测试也读它），留给 `koine/0.3/A01/T03` 删去（D4）
+4	function	prose	koine@92369afa:scripts/check-docs.py:71–96	页面形状	CONTRIBUTING.md#提交前检查	3	判定 2 种（批 3）：`trailing whitespace`、`unclosed code fence`；函数留作入口（冻结材料的检查与他任务的测试也读它），留给 `koine/0.3/A01/T03` 删去（D4）
 5	function	anchors	koine@92369afa:scripts/check-docs.py:99–101	链接与锚点	docs/governance/documents.md#链接的目标	1	-
-6	function	table_rows	koine@92369afa:scripts/check-docs.py:104–107	System 的计划与状态（冻结材料）	docs/governance/documents.md#冻结清单	3	System 的计划、状态与能力表共用
-7	function	validate_decisions	koine@92369afa:scripts/check-docs.py:115–132	ADR、能力与接口的编号	docs/governance/metadata.md#adr	3	-
-8	function	validate	koine@92369afa:scripts/check-docs.py:135–338	入口	docs/decisions/0074-koine-data-layer.md	3	其中各项判定照所在组移植、在该批删去；函数留作入口，留给 `koine/0.3/A01/T03` 删去（D4）
-9	function	validate.visit	koine@92369afa:scripts/check-docs.py:235–245	System 的计划与状态（冻结材料）	docs/governance/documents.md#冻结清单	3	-
+6	function	table_rows	koine@92369afa:scripts/check-docs.py:104–107	System 编号的定义与引用	docs/governance/documents.md#冻结清单	3	System 的计划、状态与能力表共用
+7	function	validate_decisions	koine@92369afa:scripts/check-docs.py:115–132	ADR、能力与接口的编号	docs/governance/metadata.md#adr	3	判定 2 种（批 3）：`historical decision alias …`、`decision identities must be unique/contiguous …`
+8	function	validate	koine@92369afa:scripts/check-docs.py:135–338	入口	docs/decisions/0074-koine-data-layer.md	3	判定 25 种，照所在组移植、在该批删去。链接与锚点（批 1）：`undefined reference label`、`… leaves the repository`、`missing link target`、`missing anchor`，以及链接目标中文档之外的 `.md` 也经 `prose` 判；目标的解析、连通图与传给 `validate_documents` 的 `seen` 留到批 2。入口可达（批 2）：Markdown 的 `not reachable through links from README.md`。页面形状（批 3）：`expected exactly one document title`、`table has … cells`。System 编号（批 3）：`missing archived System plan or state file`（Python 随后提前返回，其后的检查都不跑；抽取器不照此跳过，列为差异）、`duplicate definition`、`missing parent milestone`、`undefined dependency`、`duplicate state`、`undefined state ID`、`invalid status row`、`status note … limit`、`COMPLETE without a passing scoped result`、`milestone missing from current status`、`COMPLETE but dependency … is not COMPLETE`、`undefined plan reference`、`invalid ID range`、`range contains undefined ID`、`legacy work-package reference`。编号（批 3）：`capability definitions …`、`interface definitions …`。函数留作入口，留给 `koine/0.3/A01/T03` 删去（D4）
+9	function	validate.visit	koine@92369afa:scripts/check-docs.py:235–245	System 编号的定义与引用	docs/governance/documents.md#冻结清单	3	-
 10	function	main	koine@92369afa:scripts/check-docs.py:341–352	入口	docs/decisions/0074-koine-data-layer.md	3	不移植：入口，留给 `koine/0.3/A01/T03` 删去（D4）
 11	function	_character_class	koine@92369afa:scripts/heading_anchors.py:91–97	标题锚点	docs/decisions/0074-koine-data-layer.md	1	-
 12	function	code_content	koine@92369afa:scripts/heading_anchors.py:116–118	标题锚点	docs/decisions/0074-koine-data-layer.md	1	-
@@ -108,17 +108,17 @@ no	kind	name	location	group	rule	batch	note
 107	test	Blocks.test_checks_math_blocks_and_skips_code	koine@92369afa:scripts/test_check_math.py:84–86	数学式	CONTRIBUTING.md#数学式	1	-
 108	test	Blocks.test_rejects_math_blocks_in_list_items	koine@92369afa:scripts/test_check_math.py:88–90	数学式	CONTRIBUTING.md#数学式	1	-
 109	test	Blocks.test_rejects_unicode_in_math_blocks	koine@92369afa:scripts/test_check_math.py:92–93	数学式	CONTRIBUTING.md#数学式	1	-
-110	test	PlanningChecks.test_independent_verification_with_bidirectional_task_dependencies	koine@92369afa:tests/test_check_docs.py:76–79	System 的计划与状态（冻结材料）	docs/governance/documents.md#冻结清单	3	-
-111	test	PlanningChecks.test_wrong_task_parent_is_rejected_in_both_namespaces	koine@92369afa:tests/test_check_docs.py:81–86	System 的计划与状态（冻结材料）	docs/governance/documents.md#冻结清单	3	-
-112	test	PlanningChecks.test_undefined_dependencies_and_prose_references	koine@92369afa:tests/test_check_docs.py:88–97	System 的计划与状态（冻结材料）	docs/governance/documents.md#冻结清单	3	-
-113	test	PlanningChecks.test_cross_namespace_dependency_cycle_is_rejected	koine@92369afa:tests/test_check_docs.py:99–102	System 的计划与状态（冻结材料）	docs/governance/documents.md#冻结清单	3	-
-114	test	PlanningChecks.test_completed_task_requires_completed_dependency	koine@92369afa:tests/test_check_docs.py:104–106	System 的计划与状态（冻结材料）	docs/governance/documents.md#冻结清单	3	-
-115	test	PlanningChecks.test_completed_verification_milestone_requires_all_owned_tasks	koine@92369afa:tests/test_check_docs.py:108–111	System 的计划与状态（冻结材料）	docs/governance/documents.md#冻结清单	3	-
-116	test	PlanningChecks.test_missing_undefined_duplicate_and_invalid_verification_states	koine@92369afa:tests/test_check_docs.py:113–125	System 的计划与状态（冻结材料）	docs/governance/documents.md#冻结清单	3	-
-117	test	PlanningChecks.test_status_note_length_is_limited	koine@92369afa:tests/test_check_docs.py:127–135	System 的计划与状态（冻结材料）	docs/governance/documents.md#冻结清单	3	-
-118	test	PlanningChecks.test_duplicate_verification_definition_is_rejected	koine@92369afa:tests/test_check_docs.py:137–139	System 的计划与状态（冻结材料）	docs/governance/documents.md#冻结清单	3	-
-119	test	PlanningChecks.test_valid_verification_task_and_milestone_ranges	koine@92369afa:tests/test_check_docs.py:141–145	System 的计划与状态（冻结材料）	docs/governance/documents.md#冻结清单	3	-
-120	test	PlanningChecks.test_invalid_and_missing_verification_range_members	koine@92369afa:tests/test_check_docs.py:147–159	System 的计划与状态（冻结材料）	docs/governance/documents.md#冻结清单	3	-
+110	test	PlanningChecks.test_independent_verification_with_bidirectional_task_dependencies	koine@92369afa:tests/test_check_docs.py:76–79	System 编号的定义与引用	docs/governance/documents.md#冻结清单	3	-
+111	test	PlanningChecks.test_wrong_task_parent_is_rejected_in_both_namespaces	koine@92369afa:tests/test_check_docs.py:81–86	System 编号的定义与引用	docs/governance/documents.md#冻结清单	3	-
+112	test	PlanningChecks.test_undefined_dependencies_and_prose_references	koine@92369afa:tests/test_check_docs.py:88–97	System 编号的定义与引用	docs/governance/documents.md#冻结清单	3	-
+113	test	PlanningChecks.test_cross_namespace_dependency_cycle_is_rejected	koine@92369afa:tests/test_check_docs.py:99–102	System 编号的定义与引用	docs/governance/documents.md#冻结清单	3	-
+114	test	PlanningChecks.test_completed_task_requires_completed_dependency	koine@92369afa:tests/test_check_docs.py:104–106	System 编号的定义与引用	docs/governance/documents.md#冻结清单	3	-
+115	test	PlanningChecks.test_completed_verification_milestone_requires_all_owned_tasks	koine@92369afa:tests/test_check_docs.py:108–111	System 编号的定义与引用	docs/governance/documents.md#冻结清单	3	-
+116	test	PlanningChecks.test_missing_undefined_duplicate_and_invalid_verification_states	koine@92369afa:tests/test_check_docs.py:113–125	System 编号的定义与引用	docs/governance/documents.md#冻结清单	3	-
+117	test	PlanningChecks.test_status_note_length_is_limited	koine@92369afa:tests/test_check_docs.py:127–135	System 编号的定义与引用	docs/governance/documents.md#冻结清单	3	-
+118	test	PlanningChecks.test_duplicate_verification_definition_is_rejected	koine@92369afa:tests/test_check_docs.py:137–139	System 编号的定义与引用	docs/governance/documents.md#冻结清单	3	-
+119	test	PlanningChecks.test_valid_verification_task_and_milestone_ranges	koine@92369afa:tests/test_check_docs.py:141–145	System 编号的定义与引用	docs/governance/documents.md#冻结清单	3	-
+120	test	PlanningChecks.test_invalid_and_missing_verification_range_members	koine@92369afa:tests/test_check_docs.py:147–159	System 编号的定义与引用	docs/governance/documents.md#冻结清单	3	-
 121	test	PlanningChecks.test_exact_historical_decision_redirect	koine@92369afa:tests/test_check_docs.py:162–181	ADR、能力与接口的编号	docs/governance/metadata.md#adr	3	-
 122	test	PlanningChecks.test_unknown_decision_alias_cannot_hide_duplicate_identity	koine@92369afa:tests/test_check_docs.py:183–185	ADR、能力与接口的编号	docs/governance/metadata.md#adr	3	-
 123	test	PlanningChecks.test_links_outside_the_repository_are_rejected	koine@92369afa:tests/test_check_docs.py:187–201	链接与锚点	docs/governance/documents.md#链接的目标	1	-
