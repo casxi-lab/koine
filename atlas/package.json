@@ -25,7 +25,8 @@
     "ledger:spec": "tsx scripts/write-ledger-spec.ts",
     "ledger:fixtures": "tsx scripts/write-ledger-fixtures.ts",
     "native:build": "node native/peercred/build.mjs",
-    "ledger:agent": "node ledger/agent/bundle.mjs"
+    "ledger:agent": "node ledger/agent/bundle.mjs",
+    "ledger:test-service": "tsx ledger/test-service.ts"
   },
   "engines": {
     "node": ">=24"

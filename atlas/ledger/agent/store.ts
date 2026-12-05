@@ -128,6 +128,16 @@ export class Store {
     writeWhole(this.projectFile(project), `${JSON.stringify(state)}\n`);
   }
 
+  /** What the export wrote under snapshot/ on the ledger branch (path → blob id); undefined before its first batch. */
+  exportWritten(): Record<string, string> | undefined {
+    const file = path.join(this.dir, 'export-written.json');
+    return existsSync(file) ? (JSON.parse(readFileSync(file, 'utf8')) as Record<string, string>) : undefined;
+  }
+
+  saveExportWritten(written: Record<string, string>): void {
+    writeWhole(path.join(this.dir, 'export-written.json'), `${JSON.stringify(written)}\n`);
+  }
+
   /** The projects that have a state file. */
   projects(): string[] {
     return readdirSync(path.join(this.dir, 'projects')).filter(f => f.endsWith('.json')).map(f => f.slice(0, -'.json'.length)).sort();
