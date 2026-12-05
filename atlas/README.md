@@ -287,7 +287,8 @@ npm run sync -- --worktree /path/to/koine-worktree --out /path/to/scratch/data
   added the document; DD-194, OD-D254: a change of other keys, such as a backfill, does not move
   it), in the working tree when the three keys are not committed as read, an archived
   file under its original path; context entries' forms, anchors, lines, baseline commits and the
-  limit of 20. `adr-later-change`: the relation types and keys of `relations`, and the target of a
+  limit of 20. A local `--worktree` run judges at the branch's commits: a file main deleted after
+  the branch left it is reported by CI, which reads the merge ref. `adr-later-change`: the relation types and keys of `relations`, and the target of a
   revises, reinterprets, supersedes or partially-supersedes relation (the noted column of the
   relation type table) names the relating ADR in its 后续变更 bullet or section; a note adds no
   relation (`adrs.ts`; a note no relation matches is the info `adr-later-change-unmatched`).
