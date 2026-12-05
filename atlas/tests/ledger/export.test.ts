@@ -11,7 +11,6 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { parse as parseYaml } from 'yaml';
 import { parseCtx } from '../../extractor/lib/context.ts';
 import { parseTableSpec } from '../../extractor/lib/spec.ts';
 import { Agent } from '../../ledger/agent/agent.ts';
@@ -189,10 +188,16 @@ describe('the ledger branch (rows 69, 73, 77, 80)', () => {
     const flows = readdirSync(path.join(ROOT, '.github', 'workflows')).filter(f => /\.ya?ml$/.test(f));
     expect(flows.length).toBeGreaterThan(0);
     for (const f of flows) {
-      const on = (parseYaml(readFileSync(path.join(ROOT, '.github', 'workflows', f), 'utf8')) as { on: Record<string, unknown> | string | string[] }).on;
-      const triggers = typeof on === 'string' ? { [on]: null } : Array.isArray(on) ? Object.fromEntries(on.map(t => [t, null])) : on;
-      expect(Object.keys(triggers), f).not.toContain('create');
-      if ('push' in triggers) expect((triggers.push as { branches?: string[] } | null)?.branches, f).toEqual(['main']);
+      // The top-level `on:` block, read as lines (YAML is parsed only in parse/): its triggers are the
+      // keys indented by two spaces; a `push` has `branches: [main]` right under it.
+      const lines = readFileSync(path.join(ROOT, '.github', 'workflows', f), 'utf8').split('\n');
+      const at = lines.indexOf('on:');
+      expect(at, f).toBeGreaterThan(-1);
+      const block = lines.slice(at + 1, lines.findIndex((l, i) => i > at && /^[^\s#]/.test(l)));
+      const triggers = block.filter(l => /^ {2}[a-z_]+:/.test(l)).map(l => l.trim().split(':')[0]);
+      expect(triggers, f).not.toContain('create');
+      const push = block.findIndex(l => l === '  push:');
+      if (push !== -1) expect(block[push + 1], f).toBe('    branches: [main]');
     }
   });
   it('a branch that does not load (a line that is not its JCS text) pauses the export', LIMIT, async () => {
