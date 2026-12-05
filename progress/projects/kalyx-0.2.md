@@ -49,7 +49,7 @@
 | kalyx/0.2/F03/T03 | COMPLETE | PASS | D1–D4 勾选；kalyx #49（main `af0d54d`），CI 43810127152、43812817840；PR 用 1/1；[开工](../history/kalyx/2026-11-15-f03-t03-start.md)、[结案](../history/kalyx/2026-11-15-f03-t03-close.md) |
 | kalyx/0.2/F03/T04 | COMPLETE | PASS | D1–D4 勾选；kalyx #56、#58（main `4e04876`），CI 46598263148；N38 被杀死；PR 用 2/3；纳入 CD-12、CD-21；[开工](../history/kalyx/2026-11-30-f03-t04-start.md)、[批 1](../history/kalyx/2026-11-30-f03-t04-batch1.md)、[结案](../history/kalyx/2026-11-30-f03-t04-close.md) |
 | kalyx/0.2/F03/T05 | COMPLETE | PASS | D1–D6 勾选；kalyx #60、#62、#63、#65、#66（main `ef55802`），收口运行 46777718446；PR 用 5/5，完整门 1/1；纳入 CD-13、CD-16、CD-32（OD-C11–OD-C13）；登记 CD-49、CD-52、CD-55、CD-56；[开工](../history/kalyx/2026-11-30-f03-t05-start.md)、[结案](../history/kalyx/2026-12-01-f03-t05-close.md) |
-| kalyx/0.2/F03/T06 | IN PROGRESS | NOT RUN | D1–D2 勾选；kalyx#70（kalyx@c7246c5）；待批 2（D3、D4）；PR 用 1/4（M，级 1）；OD-C17 纳入 CD-37、CD-39，CD-38 复用 OutsideDomain；登记 CD-59；[开工](../history/kalyx/2026-12-04-f03-t06-start.md)、[批 1](../history/kalyx/2026-12-04-f03-t06-batch1.md) |
+| kalyx/0.2/F03/T06 | IN PROGRESS | NOT RUN | D1–D4 勾选；kalyx#70、kalyx#71（`f22e797`）；待批 3；PR 用 2/4；CD-37/39 纳入，CD-38 部分处置，CD-59 登记；[开工](../history/kalyx/2026-12-04-f03-t06-start.md)、[批 1](../history/kalyx/2026-12-04-f03-t06-batch1.md)、[批 2](../history/kalyx/2026-12-04-f03-t06-batch2.md) |
 | kalyx/0.2/F04/T00 | COMPLETE | PASS | D1–D6 勾选；kalyx#67、kalyx#68、kalyx#69（kalyx@0b88541），收口运行 47472919844；PR 用 3/3；纳入 CD-56；[开工](../history/kalyx/2026-12-04-f04-t00-start.md)、[批 1](../history/kalyx/2026-12-04-f04-t00-batch1.md)、[批 2](../history/kalyx/2026-12-04-f04-t00-batch2.md)、[结案](../history/kalyx/2026-12-04-f04-t00-close.md) |
 | kalyx/0.2/F04/T01 | PLANNED | NOT RUN | 未开工 |
 | kalyx/0.2/F04/T02 | PLANNED | NOT RUN | 未开工 |
@@ -84,7 +84,7 @@ krepi 到达预警的条件见 [推进队列](../../plans/kalyx-0.2.md#推进队
 按 [推进队列](../../plans/kalyx-0.2.md#推进队列) 投影（TS-17）；活动位是队列中前 3 个可执行条目。
 
 1. `kalyx/0.2/F01/T04`（活动，未开工）：本批判据待开工记录；剩余预算 M，≤3 PR，用 0。
-2. `kalyx/0.2/F03/T06`（活动，已开工）：批 2，D3、D4；剩余预算 M，≤4 PR，用 1。
+2. `kalyx/0.2/F03/T06`（活动，已开工）：批 3，D5、D6；剩余预算 M，≤4 PR，用 2。
 3. `kalyx/0.2/F04/T01`（活动，未开工）：本批判据待开工记录；剩余预算 M，≤4 PR，用 0。
 
 ## 待负责人决定
