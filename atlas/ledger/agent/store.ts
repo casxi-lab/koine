@@ -1,0 +1,130 @@
+// What the ledger agent keeps on its own disk (inventory rows 59, 62, 63 and 65):
+// - the local mirror: every stored event, in seq order, and so the head (seq and hash) — the guards
+//   and (batch 3) the export compare against it; an event joins only if it continues the chain;
+// - per project, not per session (a session that takes over goes on with what is left): the queue of
+//   events waiting to be sent (signed, with their `expect`, while homelab is unreachable; or unsigned,
+//   declared for the project, while the session wrote from outside any worktree), the numbers taken
+//   from the leases and not yet used, and the refusals the session has not yet been told about.
+// Files are replaced whole through a temporary file, fsync'd, then renamed, so a crash leaves the old
+// or the new content; the mirror is a JSONL file appended to and fsync'd, a torn last line dropped.
+
+import { closeSync, existsSync, fsyncSync, mkdirSync, openSync, readFileSync, readdirSync, renameSync, writeSync } from 'node:fs';
+import path from 'node:path';
+import { ZERO_HASH } from '../../shared/ledger/kinds.ts';
+import type { LedgerEvent } from '../../shared/ledger/projection.ts';
+import { eventHash } from '../hash.ts';
+
+/** One waiting event: `signed` with the event as it will be posted, or unsigned, the writer's draft and context. */
+export type QueueEntry =
+  | { signed: true; event: Record<string, unknown> }
+  | { signed: false; draft: Record<string, unknown>; actor: Record<string, unknown>; at: string };
+
+export interface Rejection { id: string; type: string; subject: string; code: string; reason: string; at: string }
+
+export interface ProjectState {
+  queue: QueueEntry[];
+  /** Numbers taken from the leases (by prefix) and not yet the subject of an event. */
+  taken: Record<string, number[]>;
+  rejections: Rejection[];
+}
+
+const emptyProject = (): ProjectState => ({ queue: [], taken: {}, rejections: [] });
+
+function writeWhole(file: string, text: string): void {
+  const tmp = `${file}.tmp`;
+  const fd = openSync(tmp, 'w', 0o600);
+  try {
+    writeSync(fd, text);
+    fsyncSync(fd);
+  } finally {
+    closeSync(fd);
+  }
+  renameSync(tmp, file);
+  const dir = openSync(path.dirname(file), 'r');
+  try {
+    fsyncSync(dir);
+  } finally {
+    closeSync(dir);
+  }
+}
+
+export class Store {
+  readonly dir: string;
+  private events: LedgerEvent[] = [];
+
+  constructor(dir: string) {
+    this.dir = dir;
+    mkdirSync(path.join(dir, 'projects'), { recursive: true, mode: 0o700 });
+    const file = this.mirrorFile();
+    if (existsSync(file)) {
+      for (const line of readFileSync(file, 'utf8').split('\n')) {
+        if (line === '') continue;
+        let ev: LedgerEvent;
+        try {
+          ev = JSON.parse(line) as LedgerEvent;
+        } catch {
+          break; // a torn last line: the append did not finish
+        }
+        this.check(ev);
+        this.events.push(ev);
+      }
+    }
+  }
+
+  private mirrorFile(): string {
+    return path.join(this.dir, 'mirror.jsonl');
+  }
+
+  /** The stored events, in seq order. */
+  mirror(): readonly LedgerEvent[] {
+    return this.events;
+  }
+
+  /** The head of the mirror: the last seq (0 when empty) and its hash. */
+  head(): { seq: number; hash: string } {
+    const last = this.events[this.events.length - 1];
+    return last ? { seq: last.seq, hash: last.hash as string } : { seq: 0, hash: ZERO_HASH };
+  }
+
+  private check(ev: LedgerEvent): void {
+    const head = this.head();
+    if (ev.seq !== head.seq + 1) throw new Error(`the mirror holds seq ${head.seq}; event ${ev.seq} does not follow it`);
+    if (ev.prev !== head.hash) throw new Error(`event ${ev.seq}: prev is not the mirror's head`);
+    if (ev.hash !== eventHash(ev)) throw new Error(`event ${ev.seq}: hash does not match`);
+  }
+
+  /** Add stored events (they must continue the mirror's chain). */
+  append(events: readonly LedgerEvent[]): void {
+    if (events.length === 0) return;
+    const fd = openSync(this.mirrorFile(), 'a', 0o600);
+    try {
+      for (const ev of events) {
+        this.check(ev);
+        writeSync(fd, `${JSON.stringify(ev)}\n`);
+        this.events.push(ev);
+      }
+      fsyncSync(fd);
+    } finally {
+      closeSync(fd);
+    }
+  }
+
+  private projectFile(project: string): string {
+    if (!/^[a-z][a-z0-9-]*$/.test(project)) throw new Error(`not a project key: ${project}`);
+    return path.join(this.dir, 'projects', `${project}.json`);
+  }
+
+  project(project: string): ProjectState {
+    const file = this.projectFile(project);
+    return existsSync(file) ? (JSON.parse(readFileSync(file, 'utf8')) as ProjectState) : emptyProject();
+  }
+
+  saveProject(project: string, state: ProjectState): void {
+    writeWhole(this.projectFile(project), `${JSON.stringify(state)}\n`);
+  }
+
+  /** The projects that have a state file. */
+  projects(): string[] {
+    return readdirSync(path.join(this.dir, 'projects')).filter(f => f.endsWith('.json')).map(f => f.slice(0, -'.json'.length)).sort();
+  }
+}

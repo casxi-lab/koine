@@ -23,7 +23,8 @@
     "slice:golden": "tsx scripts/write-slice-golden.ts",
     "contracts:golden": "tsx scripts/write-contract-golden.ts",
     "ledger:spec": "tsx scripts/write-ledger-spec.ts",
-    "ledger:fixtures": "tsx scripts/write-ledger-fixtures.ts"
+    "ledger:fixtures": "tsx scripts/write-ledger-fixtures.ts",
+    "native:build": "node native/peercred/build.mjs"
   },
   "engines": {
     "node": ">=24"

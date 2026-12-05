@@ -108,6 +108,18 @@ export const FIXED_SHAPES: Record<string, string> = {
 /** Kinds `finding.<name>` fall under `finding.*`. */
 export const FINDING_KIND = '^finding\\.[a-z][a-z.-]*$';
 
+/**
+ * Numbers per lease (编号与租约, 大小: how many numbers one `id.lease` takes, by the prefix's busiest
+ * day). A segment has exactly this many numbers; more numbers at once are several segments. The
+ * guards read it from the spec; tests/ledger/guards.test.ts checks it against the table in
+ * metadata.md, which is not a typed table (ADR-0078 decision 23 does not cover it).
+ */
+export const LEASE_SIZES: Record<string, number> = {
+  KD: 10, UD: 10, DD: 10, 'OD-D': 10,
+  CD: 5, MD: 5,
+  'OD-K': 3, 'OD-C': 3, 'OD-U': 3, 'OD-M': 3,
+};
+
 /** The events that act on the main group whatever their mode (a cutover, a rollback, a floor). */
 export const MAIN_EVENTS: { type: string; fact?: string }[] = [{ type: 'cutover' }, { type: 'rollback' }, { type: 'genesis', fact: 'id.floor' }];
 

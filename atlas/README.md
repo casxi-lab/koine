@@ -47,6 +47,7 @@ npm run candidates -- four-kinds      # backfill values, from public/data/
 npm run contracts:golden              # rewrite the contract reader's golden samples (see below)
 npm run ledger:spec -- --out <file>   # the ledger spec the server reads (see Ledger)
 npm run ledger:fixtures               # rewrite the ledger's cross-language samples (see Ledger)
+npm run -s native:build               # build the ledger agent's native peer check (see Ledger)
 npm run dev       # local site
 npm test          # parser tests
 npm run build     # static build in dist/
@@ -1181,6 +1182,52 @@ and their projection.
   `docs/governance/metadata.md`, the page the image is built from.
 
 The server's storage, endpoints and tokens are in [deploy/README.md](deploy/README.md#ledger).
+
+### Guards and the ledger agent
+
+- `shared/ledger/guards.ts` holds the guards of the state transitions, the one copy the writing
+  tool, the ledger agent and the review workflow call (ADR-0076 decision 4): `guard(ctx, event)`
+  answers null or a refusal with a code and a reason. It reads the projection of the stored events
+  with the queued ones applied after them, and, through injected functions, the plan view and the
+  active slots (`PlanView`, koine/0.3/A03/T01; a function that answers `undefined` refuses with
+  `plan-unknown`) and the effectivity table. It applies the 守卫的要点 column of the kinds table, the
+  rules on who writes (the event and its subject are the writer's project; new numbers only from the
+  project session; a proof session's events through the project session), the acknowledgement's
+  subject (the recipient's key; in 0.3 the sender may transcribe it) and the return of numbers (only
+  the unused tail of a leased segment, nothing of the prefix waiting). A lease takes the numbers the
+  size table of `编号与租约` gives (`LEASE_SIZES` in `kinds.ts`, checked against the page), fewer only
+  where the free run ends. Kinds the page gives no guard have none.
+- `ledger/agent/` is the ledger agent, the only writer: `worktree.ts` recognises the project from the
+  working directory the writing tool reports (absolute and normalised; `worktrees/<repository>/<topic>`;
+  a koine worktree by its name's project prefix, else koine; main checkouts and `Calculator/` are
+  outside; `tools/skills/` and `skills-live` are refused); `agent.ts` fills in `project`, `mode` (from
+  the effectivity table, `effectivity.ts`), `source` (by channel: a session gets `session`, or
+  `transcribed` for an answer and for an acknowledgement the sender transcribes), `actor`, `at`, `id`
+  and `expect`, judges the event with the guards, signs it (`sign.ts`: Ed25519 over the JCS text
+  without `seq`, `prev`, `hash` and `sig`) and posts it, or queues it while homelab is unreachable;
+  queued events are judged again on the server's state before they are posted, and a refused one is
+  dropped and its session told (`rejected` in the next answer). Outside a worktree, events of no task
+  wait unsigned under the project they declare, until a request from that project's worktree.
+  `store.ts` keeps the local mirror (the stored events and the head) and, per project, the queue,
+  the numbers taken from the leases and the refusals not yet told; `take` hands out the next number of
+  the project's lease, leases the next segment when one number is left and homelab answers, and
+  refuses with `lease-exhausted` when none is left and homelab does not. `socket.ts` serves the local
+  socket: it reads the peer's uid in the `connection` callback, before any await, with the native
+  module below, and serves only the owner's uid. `secrets.ts` refuses a secret that is not a regular
+  file of the agent's user with mode 0600 or narrower, and a socket directory group or others may
+  write. `main.ts` is the process (`node --import tsx ledger/agent/main.ts --config <file>`; the
+  installation is in [deploy/README.md](deploy/README.md#ledger-agent)).
+- `native/peercred/` is the in-repo N-API module that reads the peer's credentials of a Unix socket
+  (`LOCAL_PEERCRED` and, for the log, `LOCAL_PEERPID` on macOS; `SO_PEERCRED` on Linux, for CI).
+  `npm run -s native:build` builds it with the node-gyp npm carries against the running Node's own
+  headers (`--nodedir`, nothing downloaded); it needs a C compiler (on macOS the Xcode command line
+  tools) and Python 3. Install scripts stay off (`npm ci --ignore-scripts`); the module is not in
+  `package-lock.json`, and only this explicit step builds it.
+- Tests: `tests/ledger/guards.test.ts`, `agent.test.ts` (with an in-memory stand-in for the server's
+  ledger paths, `agent-fixture.ts`) and `agent-socket.test.ts` (the native module and the socket; it
+  skips the native cases when the module is not built, except where `LEDGER_NATIVE_REQUIRED=1`, as in
+  CI, and runs a client as `nobody` through `sudo -n` where `LEDGER_PEER_SUDO=1`). On macOS the
+  socket path must stay under 104 bytes, so run these tests with a short `TMPDIR`.
 
 ## Deployment
 

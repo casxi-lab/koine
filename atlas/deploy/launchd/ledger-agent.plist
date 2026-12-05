@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!-- TEMPLATE, not installed: the repository installs nothing (installing the agent is a deployment
+     item, deploy/README.md, Ledger agent). The ledger agent as a system daemon running as its own
+     user, kept alive. Replace @USER@ (the agent's system user), @NODE@ (the absolute path of the
+     Node runtime the agent's user owns or root owns, not a Homebrew prefix), @ATLAS@ (the agent's
+     own copy of atlas/, built from a pinned commit, not a worktree), @CONFIG@ (its config file) and
+     @LOG@, copy it as root to /Library/LaunchDaemons/casxi.ledger-agent.plist (root:wheel, 0644),
+     then
+       launchctl bootstrap system /Library/LaunchDaemons/casxi.ledger-agent.plist -->
+<plist version="1.0">
+<dict>
+  <key>Label</key><string>casxi.ledger-agent</string>
+  <key>UserName</key><string>@USER@</string>
+  <key>ProgramArguments</key>
+  <array>
+    <string>@NODE@</string>
+    <string>--import</string><string>tsx</string>
+    <string>@ATLAS@/ledger/agent/main.ts</string>
+    <string>--config</string><string>@CONFIG@</string>
+  </array>
+  <key>WorkingDirectory</key><string>@ATLAS@</string>
+  <key>EnvironmentVariables</key>
+  <dict>
+    <key>PATH</key><string>/usr/bin:/bin:/usr/sbin:/sbin</string>
+  </dict>
+  <key>KeepAlive</key><true/>
+  <key>RunAtLoad</key><true/>
+  <key>Umask</key><integer>63</integer>
+  <key>StandardOutPath</key><string>@LOG@</string>
+  <key>StandardErrorPath</key><string>@LOG@</string>
+</dict>
+</plist>

@@ -1269,6 +1269,21 @@
       "blocked": false
     }
   },
+  "projects": [
+    "build",
+    "krepi",
+    "kalyx",
+    "kosmo",
+    "kyto",
+    "kamp",
+    "krino",
+    "kyklo",
+    "kyma",
+    "ktema",
+    "koine",
+    "system",
+    "cas"
+  ],
   "prefixes": {
     "KD": "krepi",
     "OD-K": "krepi",
@@ -1282,6 +1297,18 @@
     "DD": "koine",
     "OD-D": "koine",
     "DS": "system"
+  },
+  "leaseSizes": {
+    "KD": 10,
+    "UD": 10,
+    "DD": 10,
+    "OD-D": 10,
+    "CD": 5,
+    "MD": 5,
+    "OD-K": 3,
+    "OD-C": 3,
+    "OD-U": 3,
+    "OD-M": 3
   },
   "work": {
     "planned": "PLANNED",

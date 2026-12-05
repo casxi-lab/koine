@@ -1,0 +1,424 @@
+// The ledger agent (ADR-0076 decisions 5 and 6; koine's docs/governance/metadata.md, `## 台账`, 写入者
+// and 编号与租约; koine/0.3/A05/T00 D3): the only writer of the ledger. Sessions reach it through the
+// writing tool on the local socket (socket.ts checks that the peer is the owner's user); it
+// recognises the project from the reported working directory, fills in `project`, `mode`, `source`,
+// `at`, `id` and `expect`, judges the event with the guards of atlas/shared (the one copy, which it
+// only calls; inventory row 66), signs it and posts it, or queues it while homelab is unreachable.
+//
+// Requests (one JSON object each; the writing tool of koine/0.3/A03/T01 sends them):
+//   { op: 'submit', cwd, actor, events: [draft, …] }   drafts: type, subject, payload, and optionally
+//                                                      project (declared), source, expect, note,
+//                                                      corrects, id
+//   { op: 'take', cwd, actor, prefix }                 the next number of the project's lease
+//   { op: 'flush', cwd, actor }                        post what waits, now
+//   { op: 'status', cwd, actor }                       what waits, and refusals not yet told
+// Every answer carries `rejected`: queued events of the project refused when they were posted later
+// (inventory row 60), each told once.
+//
+// The source follows the channel (inventory row 90): on the socket a session gets `session`, or
+// `transcribed` for a `decision.answer` and for a `notice.ack` the sender transcribes; never
+// `importer`, `reconciler` or `exporter`, whose writers run inside the agent's process
+// (`submitInternal`; koine/0.3/A05/T01, T02 and batch 3), out of the owner's reach.
+
+import { randomUUID, type KeyObject } from 'node:crypto';
+import { guard, numberSubject, type GuardContext, type GuardEvent, type GuardRefusal, type LedgerState, type PlanView } from '../../shared/ledger/guards.ts';
+import { groupOf, groupOfEvent, replay, type LedgerEvent, type Projection } from '../../shared/ledger/projection.ts';
+import type { LedgerSpec } from '../../shared/ledger/spec.ts';
+import { validateEvent } from '../../shared/ledger/validate.ts';
+import { modeFor } from './effectivity.ts';
+import { Unreachable, type LedgerServer } from './server.ts';
+import { signEvent } from './sign.ts';
+import type { ProjectState, QueueEntry, Rejection, Store } from './store.ts';
+import { recognise } from './worktree.ts';
+
+export interface AgentDeps {
+  spec: LedgerSpec;
+  store: Store;
+  server: LedgerServer;
+  key: KeyObject;
+  /** The real path of the worktrees' root (`…/projects/calculator/worktrees`). */
+  worktrees: string;
+  plan: PlanView;
+  effectivity(project: string): LedgerState | undefined;
+  /** The time, `YYYY-MM-DDTHH:MM:SSZ` (injected, 护栏 8). */
+  now(): string;
+  newId?(): string;
+  log?(message: string): void;
+}
+
+export interface Actor { session: string; label: string; role?: string }
+export interface Draft { type: string; subject: string; payload: Record<string, unknown>; project?: string; source?: string; expect?: number; note?: string; corrects?: number; id?: string }
+export interface Outcome { index: number; id?: string; status: 'stored' | 'queued' | 'refused' | 'skipped'; seq?: number; code?: string; reason?: string }
+export interface Answer { ok: boolean; code?: string; reason?: string; project?: string; outcomes?: Outcome[]; number?: string; waiting?: number; rejected: Rejection[] }
+
+type Signed = Record<string, unknown> & { id: string; type: string; project: string; subject: string; mode: string; source: string; payload: Record<string, unknown> };
+type Entry = QueueEntry & { order: number };
+
+const SESSION_SOURCES = new Set(['session', 'transcribed']);
+const isObj = (v: unknown): v is Record<string, unknown> => v !== null && typeof v === 'object' && !Array.isArray(v);
+const fail = (code: string, reason: string): Answer => ({ ok: false, code, reason, rejected: [] });
+const refused = (x: Signed | GuardRefusal): x is GuardRefusal => !('sig' in x);
+
+export class Agent {
+  private readonly d: AgentDeps;
+  private tail: Promise<unknown> = Promise.resolve();
+
+  constructor(deps: AgentDeps) {
+    this.d = deps;
+  }
+
+  /** One request at a time, in arrival order. */
+  handle(request: unknown): Promise<Answer> {
+    const run = this.tail.then(() => this.dispatch(request));
+    this.tail = run.catch(() => undefined);
+    return run;
+  }
+
+  private async dispatch(req: unknown): Promise<Answer> {
+    if (!isObj(req)) return fail('bad-request', 'a request is a JSON object');
+    const actor = req.actor;
+    if (!isObj(actor) || typeof actor.session !== 'string' || typeof actor.label !== 'string') return fail('bad-request', 'the request has no actor');
+    const where = recognise(req.cwd, this.d.worktrees, this.d.spec.projects);
+    if (where.kind === 'refused') return fail(where.code, where.reason);
+    const a = actor as unknown as Actor;
+    if (where.kind === 'outside') {
+      if (req.op !== 'submit') return fail('not-in-worktree', 'the writer is in no worktree');
+      return this.queueOutside(a, req.events);
+    }
+    const project = where.project;
+    await this.flushSigned();
+    await this.signDeclared(project);
+    let answer: Answer;
+    switch (req.op) {
+      case 'submit':
+        answer = await this.submit(project, a, req.events);
+        break;
+      case 'take':
+        answer = await this.take(project, a, req.prefix);
+        break;
+      case 'flush':
+      case 'status':
+        answer = { ok: true, project, rejected: [] };
+        break;
+      default:
+        return fail('bad-request', `no operation ${String(req.op)}`);
+    }
+    answer.waiting = this.d.store.project(project).queue.length;
+    answer.rejected = this.tell(project);
+    return answer;
+  }
+
+  // --- state ---------------------------------------------------------------------------------
+
+  private signedEntries(): (Entry & { signed: true; project: string })[] {
+    return this.d.store.projects()
+      .flatMap(p => (this.d.store.project(p).queue as Entry[]).filter((e): e is Entry & { signed: true } => e.signed).map(e => ({ ...e, project: p })))
+      .sort((x, y) => x.order - y.order);
+  }
+
+  private nextOrder(): number {
+    const all = this.d.store.projects().flatMap(p => (this.d.store.project(p).queue as Entry[]).map(e => e.order));
+    return all.length ? Math.max(...all) + 1 : 1;
+  }
+
+  /** The stored events with the signed queued ones after them, each at the seq it will take (the agent is the only writer). */
+  private working(): Projection {
+    const head = this.d.store.head().seq;
+    const queued = this.signedEntries().map((e, i) => ({ ...e.event, seq: head + 1 + i }) as LedgerEvent);
+    return replay(this.d.spec, [...this.d.store.mirror(), ...queued]);
+  }
+
+  private queuedSubjects(): string[] {
+    return this.d.store.projects().flatMap(p => this.d.store.project(p).queue.map(e => String(e.signed ? e.event.subject : e.draft.subject)));
+  }
+
+  private context(state: Projection, writer: string | undefined): GuardContext {
+    return { spec: this.d.spec, state, plan: this.d.plan, effectivity: p => this.d.effectivity(p), writer, queuedSubjects: this.queuedSubjects() };
+  }
+
+  private edit(project: string, f: (s: ProjectState) => void): void {
+    const s = this.d.store.project(project);
+    f(s);
+    this.d.store.saveProject(project, s);
+  }
+
+  private tell(project: string): Rejection[] {
+    const s = this.d.store.project(project);
+    if (s.rejections.length === 0) return [];
+    this.edit(project, x => (x.rejections = []));
+    return s.rejections;
+  }
+
+  private reject(project: string, ev: Record<string, unknown>, code: string, reason: string): void {
+    this.d.log?.(`ledger agent: refused ${String(ev.id)} (${String(ev.type)} ${String(ev.subject)}): ${code}`);
+    this.edit(project, s => s.rejections.push({ id: String(ev.id), type: String(ev.type), subject: String(ev.subject), code, reason, at: this.d.now() }));
+  }
+
+  /** Read the events the mirror lacks; false when homelab is unreachable. */
+  private async sync(): Promise<boolean> {
+    try {
+      for (;;) {
+        const r = await this.d.server.after(this.d.store.head().seq);
+        if (r.events.length === 0) return true;
+        this.d.store.append(r.events);
+      }
+    } catch (e) {
+      if (e instanceof Unreachable) return false;
+      throw e;
+    }
+  }
+
+  // --- posting -------------------------------------------------------------------------------
+
+  /** Post one signed event; 'unreachable' leaves it to the caller to queue. */
+  private async post(ev: Signed): Promise<{ status: 'stored'; seq: number } | { status: 'refused'; code: string; reason: string } | { status: 'unreachable' }> {
+    let ans;
+    try {
+      ans = await this.d.server.post([ev]);
+    } catch (e) {
+      if (e instanceof Unreachable) return { status: 'unreachable' };
+      throw e;
+    }
+    const r = ans.results[0];
+    if (!r || (r.status !== 201 && r.status !== 200)) return { status: 'refused', code: `server-${r?.status ?? ans.status}`, reason: r?.error ?? ans.error ?? 'refused' };
+    await this.sync();
+    return { status: 'stored', seq: r.seq! };
+  }
+
+  private enqueue(project: string, entry: QueueEntry): void {
+    const order = this.nextOrder();
+    this.edit(project, s => s.queue.push({ ...entry, order } as Entry));
+  }
+
+  /**
+   * Post what waits signed, in the order it was written (inventory rows 59 and 60): first read what
+   * the server holds, then judge each event again on that state; one the guards now refuse, or the
+   * server refuses (a stale `expect`), is dropped and its project's session told — never rewritten.
+   */
+  private async flushSigned(): Promise<void> {
+    const entries = this.signedEntries();
+    if (entries.length === 0 || !(await this.sync())) return;
+    for (const e of entries) {
+      const ev = e.event as Signed;
+      const writer = SESSION_SOURCES.has(ev.source) ? ev.project : undefined;
+      const why = guard(this.context(replay(this.d.spec, this.d.store.mirror()), writer), ev as unknown as GuardEvent);
+      if (why) {
+        this.drop(e.project, e.order);
+        this.reject(e.project, ev, why.code, why.reason);
+        continue;
+      }
+      const r = await this.post(ev);
+      if (r.status === 'unreachable') return;
+      this.drop(e.project, e.order);
+      if (r.status === 'refused') this.reject(e.project, ev, r.code, r.reason);
+    }
+  }
+
+  private drop(project: string, order: number): void {
+    this.edit(project, s => (s.queue = (s.queue as Entry[]).filter(x => x.order !== order)));
+  }
+
+  // --- completing, judging and signing -----------------------------------------------------
+
+  private source(project: string, d: Draft): string | GuardRefusal {
+    if (d.source !== undefined && !SESSION_SOURCES.has(d.source)) return { code: 'source-not-allowed', reason: `a session cannot write as ${d.source}` };
+    if (d.type === 'decision.answer') return 'transcribed';
+    if (d.type === 'notice.ack') return isObj(d.payload) && d.payload.from === project ? 'session' : 'transcribed';
+    if (d.source === 'transcribed') return { code: 'source-not-allowed', reason: `${d.type} is not transcribed` };
+    return 'session';
+  }
+
+  /** The draft completed, judged and signed; or why not. */
+  private prepare(project: string, actor: Actor, d: Draft, at: string, writer: string | undefined, forcedSource?: string): Signed | GuardRefusal {
+    if (!isObj(d) || typeof d.type !== 'string' || typeof d.subject !== 'string' || !isObj(d.payload)) return { code: 'bad-draft', reason: 'a draft has type, subject and payload' };
+    if (d.project !== undefined && d.project !== project) return { code: 'other-project', reason: `the draft is declared for ${String(d.project)}, the worktree is ${project}'s` };
+    const source = forcedSource ?? this.source(project, d);
+    if (typeof source !== 'string') return source;
+    const mode = modeFor(this.d.effectivity(project), source);
+    if (!mode) return { code: 'not-effective', reason: `${project} is not in the effectivity table as a project that takes ${source} events` };
+    const state = this.working();
+    const draft: Record<string, unknown> = {
+      id: d.id ?? (this.d.newId ?? randomUUID)(), type: d.type, project, subject: d.subject, expect: 0, mode, source,
+      actor: { session: actor.session, label: actor.label, ...(actor.role === undefined ? {} : { role: actor.role }) }, at, payload: d.payload,
+      ...(d.note === undefined ? {} : { note: d.note }), ...(d.corrects === undefined ? {} : { corrects: d.corrects }),
+    };
+    draft.expect = d.expect ?? state.groups[groupOfEvent(this.d.spec, draft as unknown as GuardEvent)].subjects[d.subject] ?? 0;
+    const why = guard(this.context(state, writer), draft as unknown as GuardEvent);
+    if (why) return why;
+    const ev = { ...draft, sig: signEvent(this.d.key, draft) } as unknown as Signed;
+    const form = validateEvent(this.d.spec, ev);
+    return form ? { code: `form-${form.status}`, reason: form.error } : ev;
+  }
+
+  /** Post a signed event, or queue it when homelab is unreachable or events already wait. */
+  private async send(project: string, ev: Signed): Promise<Outcome> {
+    if (this.signedEntries().length > 0) {
+      this.enqueue(project, { signed: true, event: ev });
+      return { index: 0, id: ev.id, status: 'queued' };
+    }
+    const r = await this.post(ev);
+    if (r.status === 'unreachable') {
+      this.enqueue(project, { signed: true, event: ev });
+      return { index: 0, id: ev.id, status: 'queued' };
+    }
+    if (r.status === 'refused') return { index: 0, id: ev.id, status: 'refused', code: r.code, reason: r.reason };
+    return { index: 0, id: ev.id, status: 'stored', seq: r.seq };
+  }
+
+  private async submit(project: string, actor: Actor, events: unknown): Promise<Answer> {
+    if (!Array.isArray(events) || events.length === 0 || events.length > this.d.spec.limits.batchEvents) return fail('bad-request', `events is a list of 1 to ${this.d.spec.limits.batchEvents} drafts`);
+    const outcomes: Outcome[] = [];
+    let stopped = false;
+    for (let i = 0; i < events.length; i++) {
+      if (stopped) {
+        outcomes.push({ index: i, status: 'skipped' });
+        continue;
+      }
+      const ev = this.prepare(project, actor, events[i] as Draft, this.d.now(), project);
+      if (refused(ev)) {
+        outcomes.push({ index: i, status: 'refused', code: ev.code, reason: ev.reason });
+        stopped = true;
+        continue;
+      }
+      const o = await this.send(project, ev);
+      outcomes.push({ ...o, index: i });
+      if (o.status === 'refused') stopped = true;
+    }
+    return { ok: !stopped, project, outcomes, rejected: [] };
+  }
+
+  /**
+   * Outside any worktree (inventory row 62): events of no task wait unsigned, unjudged, under the
+   * project they declare; task events are refused.
+   */
+  private queueOutside(actor: Actor, events: unknown): Answer {
+    if (!Array.isArray(events) || events.length === 0) return fail('bad-request', 'events is a list of drafts');
+    const task = new RegExp(this.d.spec.shapes.task);
+    for (const d of events as Draft[]) {
+      if (!isObj(d) || typeof d.subject !== 'string' || typeof d.type !== 'string' || !isObj(d.payload)) return fail('bad-draft', 'a draft has type, subject and payload');
+      if (task.test(d.subject) || d.type.startsWith('claim.') || d.type === 'record.merged') return fail('not-in-worktree', `${d.type} ${d.subject} is written from the task's worktree`);
+      if (typeof d.project !== 'string' || !this.d.spec.projects.includes(d.project)) return fail('no-declared-project', 'outside a worktree a draft declares its project');
+    }
+    const outcomes: Outcome[] = (events as Draft[]).map((d, i) => {
+      this.enqueue(d.project!, { signed: false, draft: d as unknown as Record<string, unknown>, actor: { ...actor }, at: this.d.now() });
+      return { index: i, status: 'queued' };
+    });
+    return { ok: true, outcomes, rejected: [] };
+  }
+
+  /** In a worktree of `project`: the unsigned drafts declared for it are now recognised, judged, signed and sent. */
+  private async signDeclared(project: string): Promise<void> {
+    const waiting = (this.d.store.project(project).queue as Entry[]).filter((e): e is Entry & { signed: false } => !e.signed);
+    for (const e of waiting) {
+      this.drop(project, e.order);
+      const ev = this.prepare(project, e.actor as unknown as Actor, e.draft as unknown as Draft, e.at, project);
+      if (refused(ev)) {
+        this.reject(project, { id: e.draft.id ?? '-', type: e.draft.type, subject: e.draft.subject }, ev.code, ev.reason);
+        continue;
+      }
+      const o = await this.send(project, ev);
+      if (o.status === 'refused') this.reject(project, ev, o.code!, o.reason!);
+    }
+  }
+
+  // --- numbers ---------------------------------------------------------------------------------
+
+  /**
+   * The next number of the project's lease of `prefix` (编号与租约; inventory rows 61, 63, 64): taken
+   * offline as online; when none is left the agent leases a segment, which needs homelab — offline it
+   * refuses with `lease-exhausted`. With one left after taking, it leases the next segment if it can.
+   */
+  private async take(project: string, actor: Actor, prefix: unknown): Promise<Answer> {
+    if (typeof prefix !== 'string' || !Object.hasOwn(this.d.spec.prefixes, prefix)) return fail('bad-request', 'prefix is not a lease prefix');
+    if (actor.session !== 'project') return fail('not-project-session', 'numbers are taken by the project session, which holds the lease');
+    if (this.d.spec.prefixes[prefix] !== project) return fail('other-project-subject', `${prefix} is not ${project}'s`);
+    const mode = modeFor(this.d.effectivity(project), 'session');
+    if (!mode) return fail('not-effective', `${project} is not in the effectivity table`);
+    this.prune(project, prefix, mode);
+    let free = this.free(project, prefix, mode);
+    if (free.length === 0) {
+      const leased = await this.lease(project, actor, prefix, mode);
+      if (leased !== true) return { ...leased, rejected: [] };
+      free = this.free(project, prefix, mode);
+      if (free.length === 0) return fail('lease-exhausted', `no number of ${prefix} is left`);
+    }
+    const n = free[0];
+    this.edit(project, s => (s.taken[prefix] = [...(s.taken[prefix] ?? []), n].sort((x, y) => x - y)));
+    if (free.length - 1 <= 1) await this.lease(project, actor, prefix, mode);
+    return { ok: true, project, number: numberSubject(prefix, n), rejected: [] };
+  }
+
+  /** Forget taken numbers that events now name. */
+  private prune(project: string, prefix: string, mode: string): void {
+    const g = this.working().groups[groupOf(mode)];
+    const taken = this.d.store.project(project).taken[prefix] ?? [];
+    const left = taken.filter(n => !Object.hasOwn(g.subjects, numberSubject(prefix, n)));
+    if (left.length !== taken.length) this.edit(project, s => (s.taken[prefix] = left));
+  }
+
+  /** The leased numbers of `prefix` no event names and no one has taken, ascending. */
+  private free(project: string, prefix: string, mode: string): number[] {
+    const g = this.working().groups[groupOf(mode)];
+    const taken = new Set(this.d.store.project(project).taken[prefix] ?? []);
+    const queued = new Set(this.queuedSubjects());
+    const out: number[] = [];
+    const segs = Object.hasOwn(g.leases, prefix) ? g.leases[prefix].segments : [];
+    for (const s of segs) {
+      if (s.state !== 'leased') continue;
+      for (let n = s.from; n <= s.to; n++) {
+        const subj = numberSubject(prefix, n);
+        if (!taken.has(n) && !Object.hasOwn(g.subjects, subj) && !queued.has(subj)) out.push(n);
+      }
+    }
+    return out;
+  }
+
+  /** Lease the next segment of `prefix` (a quote, then a signed `id.lease`); true, or why not. */
+  private async lease(project: string, actor: Actor, prefix: string, mode: string): Promise<true | { ok: false; code: string; reason: string }> {
+    let q;
+    try {
+      if (this.signedEntries().length > 0) throw new Unreachable('events wait');
+      q = await this.d.server.quote(prefix, mode);
+    } catch (e) {
+      if (e instanceof Unreachable) return { ok: false, code: 'lease-exhausted', reason: `no number of ${prefix} is left and the ledger server is unreachable` };
+      throw e;
+    }
+    const size = this.d.spec.leaseSizes[prefix];
+    const to = q.until === null ? q.from + size - 1 : Math.min(q.from + size - 1, q.until);
+    const ev = this.prepare(project, actor, { type: 'id.lease', subject: prefix, payload: { from: q.from, to }, expect: q.expect }, this.d.now(), project);
+    if (refused(ev)) return { ok: false, code: ev.code, reason: ev.reason };
+    const o = await this.send(project, ev);
+    if (o.status === 'refused') return { ok: false, code: o.code!, reason: o.reason! };
+    if (o.status === 'queued') return { ok: false, code: 'lease-exhausted', reason: `the lease of ${prefix} waits to be posted` };
+    return true;
+  }
+
+  // --- the agent's own sources ---------------------------------------------------------------
+
+  /** Events of the importer, reconciler or exporter, which run in the agent's process (no socket, no project recognition). */
+  async submitInternal(source: 'importer' | 'reconciler' | 'exporter', actor: Actor, drafts: (Draft & { project: string })[]): Promise<Outcome[]> {
+    return (this.tail = this.tail.then(async () => {
+      const out: Outcome[] = [];
+      for (let i = 0; i < drafts.length; i++) {
+        const ev = this.prepare(drafts[i].project, actor, drafts[i], this.d.now(), undefined, source);
+        if (refused(ev)) {
+          out.push({ index: i, status: 'refused', code: ev.code, reason: ev.reason });
+          break;
+        }
+        out.push({ ...(await this.send(drafts[i].project, ev)), index: i });
+      }
+      return out;
+    })) as Promise<Outcome[]>;
+  }
+
+  /** Read what the mirror lacks (at start, and on a timer); false when homelab is unreachable. */
+  refresh(): Promise<boolean> {
+    const run = this.tail.then(async () => {
+      const ok = await this.sync();
+      if (ok) await this.flushSigned();
+      return ok;
+    });
+    this.tail = run.catch(() => undefined);
+    return run;
+  }
+}

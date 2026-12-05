@@ -4,7 +4,7 @@
 // states and verdict, which atlas does not copy (ADR-0078 decision 23). `npm run ledger:spec`
 // writes it for the server image (scripts/write-ledger-spec.ts).
 
-import { CHAIN_KEYS, ENVELOPE, FINDING_KIND, FIXED_SHAPES, KINDS, LIMITS, MAIN_EVENTS, MODES, PHASES, WAIT_REASONS, ZERO_HASH } from '../shared/ledger/kinds.ts';
+import { CHAIN_KEYS, ENVELOPE, FINDING_KIND, FIXED_SHAPES, KINDS, LEASE_SIZES, LIMITS, MAIN_EVENTS, MODES, PHASES, WAIT_REASONS, ZERO_HASH } from '../shared/ledger/kinds.ts';
 import type { LedgerSpec } from '../shared/ledger/spec.ts';
 import type { TableSpec } from '../extractor/lib/spec.ts';
 
@@ -31,6 +31,8 @@ export function ledgerSpec(spec: TableSpec): LedgerSpec {
     if (k.findingPrefix) prefixes[k.findingPrefix] = k.key;
     if (k.decisionLetter) prefixes[`OD-${k.decisionLetter}`] = k.key;
   }
+  const unknown = Object.keys(LEASE_SIZES).filter(p => !Object.hasOwn(prefixes, p));
+  if (unknown.length > 0) throw new Error(`lease sizes for prefixes the table spec does not give: ${unknown.join(', ')}`);
   return {
     version: 1,
     limits: { ...LIMITS },
@@ -52,7 +54,9 @@ export function ledgerSpec(spec: TableSpec): LedgerSpec {
     modes: [...MODES],
     phases: [...PHASES],
     waitReasons: WAIT_REASONS,
+    projects: keys.map(k => k.key),
     prefixes,
+    leaseSizes: { ...LEASE_SIZES },
     work: {
       planned: member(spec, '工作状态', 'PLANNED'),
       active: member(spec, '工作状态', 'IN PROGRESS'),

@@ -153,6 +153,39 @@ projection.
 The server checks form, the chain, `expect` and idempotency only: it never verifies signatures and
 judges no rule (an event against a guard but right in form is stored).
 
+## Ledger agent
+
+The ledger agent is the only writer of the ledger: sessions reach it through the writing tool on a
+local socket (what it does: [../README.md](../README.md#guards-and-the-ledger-agent)). The repository
+installs nothing; installing it is a deployment item (koine/0.3/A05/T00, batch 4's list) and takes
+the owner's approval. The template and the steps:
+
+1. A system user for the agent (no login shell, no home in `/Users`), and a group that holds only it
+   and the owner's user. Only the agent's user reads its secrets: the Ed25519 signing key (PKCS #8
+   PEM) and the ledger token, each a regular file of its own with mode 0600 (the agent refuses to
+   start otherwise).
+2. As root, the agent's own copy of `atlas/` from a pinned commit (not a worktree), owned by root or
+   the agent's user and not writable by the owner's user: `npm ci --ignore-scripts`, then
+   `npm run -s native:build` (record the SHA-256 of `native/peercred/build/Release/peercred.node`),
+   and a Node runtime outside the Homebrew prefix, named by absolute path; `git` and `ssh` are the
+   system's (`PATH` holds only the system directories).
+3. The socket's directory, made by root: owned by the agent's user, its group the one of step 1,
+   mode 0750 (the agent refuses to start when group or others may write it); the agent creates the
+   socket in it with mode 0660.
+4. The config, a JSON file the agent's user reads: `socket`, `owner` (the owner's uid), `worktrees`
+   (the real path of `…/projects/calculator/worktrees`), `server` (the upload port's URL; its ledger
+   paths need their own Gateway routes), `tokenFile`, `keyFile`, `state` (the agent's directory for
+   its mirror and queues) and `koine` (a koine checkout whose `origin/main` gives the ledger spec and
+   the effectivity table; the agent reads it with `git -c safe.directory=…`).
+5. `launchd/ledger-agent.plist` (`UserName` the agent's user, `KeepAlive`): replace its placeholders,
+   copy it as root to `/Library/LaunchDaemons/casxi.ledger-agent.plist` (root:wheel, 0644), then
+   `launchctl bootstrap system /Library/LaunchDaemons/casxi.ledger-agent.plist`.
+6. Check it twice: another user is refused at the directory's permissions; root, which passes them,
+   is refused by the uid check (`peer-uid`).
+
+Until koine/0.3/A03/T01 wires the plan view and the active slots, the guards that need them refuse
+with `plan-unknown`; the agent is not deployed before this task closes.
+
 ## Pusher
 
 ```sh
