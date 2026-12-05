@@ -1,0 +1,91 @@
+no	criteria	part	item	location	by	batches	check	note
+1	D1	envelope	`seq`、`prev`、`hash` 由服务端填：`seq` 递增不复用；`prev` 为前一事件的 `hash`，第一个事件为 64 个 0；`hash` 为本事件除 `hash` 以外各键的 JCS 序列化的 SHA-256（小写十六进制）	koine@dc716bbc:docs/governance/metadata.md:421	本任务	1	写入者带这三键即拒；启动时重算全链，不符即报错退出；用例	第一个 `prev` 与摘要的算法为设计定
+2	D1	envelope	`id` 唯一：同一 `id` 同内容再交，回原 `seq`、不新增事件；同 `id` 异内容拒	koine@dc716bbc:docs/governance/metadata.md:422	本任务	1	用例（同第 45 行）	-
+3	D1	envelope	`type` 属种类表（第 15–30 行）	koine@dc716bbc:docs/governance/metadata.md:423	本任务	1	未知种类拒；用例	-
+4	D1	envelope	`project` 由台账代理填，须为项目键表中的键	koine@dc716bbc:docs/governance/metadata.md:424	本任务	1	非项目键拒；用例	认法在第 52–55 行；项目键表经 `koine/0.3/A01/T00` 的规格读取取得，不另写常量
+5	D1	envelope	`subject` 照种类表的主体：任务编号、发现编号、决定编号、编号前缀、项目键，`record.merged` 为记录的路径	koine@dc716bbc:docs/governance/metadata.md:425	本任务	1	形状不符拒；用例	-
+6	D1	envelope	`expect` 为非负整数，等于该主体最后一个事件的 `seq`（没有时为 0），过时即拒	koine@dc716bbc:docs/governance/metadata.md:426	本任务	1	用例（同第 46 行）	-
+7	D1	envelope	`mode` 取 `derived`、`shadow`、`ledger`	koine@dc716bbc:docs/governance/metadata.md:427	本任务	1	枚举；用例	台账代理怎样取值见第 58 行
+8	D1	envelope	`source` 取 `session`、`importer`、`reconciler`、`exporter`、`transcribed`	koine@dc716bbc:docs/governance/metadata.md:428	本任务	1	枚举；用例	台账代理怎样填见第 90 行
+9	D1	envelope	`actor` 为对象：`session`（`project` 或 `task`）、`label`，可选的 `role`（`proof`）	koine@dc716bbc:docs/governance/metadata.md:429	本任务	1	缺键或多键拒；用例	-
+10	D1	envelope	`at` 为 UTC 时刻 `YYYY-MM-DDTHH:MM:SSZ`	koine@dc716bbc:docs/governance/metadata.md:430	本任务	1	形状不符拒；用例	时间从注入的值读（AT）
+11	D1	envelope	`payload` 为 JSON 对象，照该种类的载荷（第 15–30 行）	koine@dc716bbc:docs/governance/metadata.md:431	本任务	1	缺必填键、多键或类型不符拒；用例	-
+12	D1	envelope	`note` 可选，不超过 300 个字符	koine@dc716bbc:docs/governance/metadata.md:432	本任务	1	超长拒（同第 47 行）；用例	Python 与 TypeScript 都按 Unicode 码点计
+13	D1	envelope	`corrects` 可选，只在更正时，为已有事件的 `seq`	koine@dc716bbc:docs/governance/metadata.md:433	本任务	1	所指不存在拒；用例	-
+14	D1	envelope	`sig` 为 64 字节的 base64；服务端只核对形式，不验签	koine@dc716bbc:docs/governance/metadata.md:434	本任务	1	形式不符拒；形式对而值错的被收下（第 35 行）；用例	验签在导出前（第 75 行）与 `koine/0.3/A05/T01`
+15	D1;D3	kind	`batch.open`：载荷 `batch`、`criteria`、可选的 `agents`（`writers`、`reviewers`、`verifiers` 或只 `total`）；守卫：开工已生效、上一份记录已合并、批号连续、在活动位上	koine@dc716bbc:docs/governance/metadata.md:440	本任务;koine/0.3/A03/T01	1;2	载荷与每项守卫各有用例；活动位以注入的函数判，用例用样例函数	活动位函数由 `koine/0.3/A03/T01` 写
+16	D1;D3	kind	`batch.phase`：载荷 `batch`、`phase`（批内阶段 8 值）、可选的 `round`、`edge`（`out`、`back`）；守卫：批已开	koine@dc716bbc:docs/governance/metadata.md:441	本任务	1;2	同上	-
+17	D1;D3	kind	`task.stop`、`task.resume`：停止 `rule`、`record`、`until`，解除 `basis`；守卫：停止时开工已生效、未 COMPLETE	koine@dc716bbc:docs/governance/metadata.md:442	本任务	1;2	同上	-
+18	D1	kind	`task.pause`、`task.unpause`：`decision`，没有时为回答文件的 `file` 与 `sha256`；`record`	koine@dc716bbc:docs/governance/metadata.md:443	本任务	1	载荷用例	规则页的守卫为“—”，不另加
+19	D1;D3	kind	`wait.set`、`wait.clear`：`reason`（会话写的 7 个值）、`criteria`、`on`、`until`；守卫：同一任务同时只有一个等待原因	koine@dc716bbc:docs/governance/metadata.md:444	本任务	1;2	同上	-
+20	D1;D3	kind	`slots.set`：`slots`（正整数）、`decision`、`date`；守卫：决定已回答	koine@dc716bbc:docs/governance/metadata.md:445	本任务	1;2	同上	-
+21	D1;D3	kind	`slot.assign`、`slot.release`：`decision`；守卫：只记负责人另行指定与让出	koine@dc716bbc:docs/governance/metadata.md:446	本任务	1;2	同上	-
+22	D1;D3	kind	`decision.open`：`question`、`options`（推荐在前）、`tasks`、`criteria`（可为空）、`asked_by`；守卫：号在本项目的租约中	koine@dc716bbc:docs/governance/metadata.md:447	本任务	1;2	同上	写者限项目会话见第 56 行
+23	D1;D3	kind	`decision.answer`：`answer`、`answered_by`、`file`、`sha256`；守卫：只对已提问的号，`source` 为 `transcribed`	koine@dc716bbc:docs/governance/metadata.md:448	本任务	1;2	同上	-
+24	D1;D3	kind	`id.lease`、`id.return`、`id.void`：`from`、`to`；守卫：写者为项目会话；每段的号数照编号与租约的表；`id.void` 只在阶段关闭或回退之后；服务端：与已分配的区间不重叠（交还的号段不计）	koine@dc716bbc:docs/governance/metadata.md:449	本任务	1;2	同上；与已分配的区间重叠拒	`id.return` 见第 68 行
+25	D1	kind	`finding.*`：载荷与守卫由 `koine/0.3/G00/T03` 定；服务端只核对信封与 `payload` 为对象	koine@dc716bbc:docs/governance/metadata.md:450	本任务;koine/0.3/G00/T03;koine/0.3/A03/T01	1	信封用例	载荷与守卫随 `koine/0.3/G00/T03` 的 ADR 由 `koine/0.3/A03/T01` 补
+26	D1;D3	kind	`notice.send`、`notice.ack`：告知 `to`、`about`、`kind`（6 值），回执 `notice`、`from`、`summary`；守卫：回执只对已有的告知，`from` 在其 `to` 中	koine@dc716bbc:docs/governance/metadata.md:451	本任务	1;2	同上	回执的主体见第 67 行
+27	D1;D3	kind	`cutover`、`rollback`：`stage`、`commit`，`cutover` 另有 `deadline`；守卫：照台账生效表	koine@dc716bbc:docs/governance/metadata.md:452	本任务	1;2	同上；生效表以样例读	-
+28	D1;D3	kind	`genesis`：导入的事实与出处；守卫：只由导入器写	koine@dc716bbc:docs/governance/metadata.md:453	本任务	1;2	同上	导入器由 `koine/0.3/A05/T02` 写
+29	D1;D3	kind	`claim.propose`、`claim.confirm`、`claim.reject`：`claim`（7 种）、`record` 与所宣称的键值，确认另有 `commit`，驳回另有 `reason`；守卫：开工的提出要验收依赖都已生效 COMPLETE、在活动位上，确认与驳回只由对账器写	koine@dc716bbc:docs/governance/metadata.md:454	本任务;koine/0.3/A03/T01	1;2	同上；计划视图与活动位函数经注入	对账器由 `koine/0.3/A05/T01` 写
+30	D1;D3	kind	`record.merged`：`commit`；守卫：只由对账器写	koine@dc716bbc:docs/governance/metadata.md:455	本任务	1;2	同上	-
+31	D1	server	sqlite3 以 WAL 运行	koine@dc716bbc:plans/koine-0.3.md:324	本任务	1	启动后回读 `PRAGMA journal_mode` 为 `wal`；用例	-
+32	D1	server	`synchronous=FULL`	koine@dc716bbc:plans/koine-0.3.md:324	本任务	1	回读 `PRAGMA synchronous` 为 2；用例	-
+33	D1	server	单个写线程：一切写入经同一线程	koine@dc716bbc:plans/koine-0.3.md:324	本任务	1	多线程并发提交，`seq` 连续无缺；用例	-
+34	D1	server	事件表含 `seq`、`id`（唯一约束）、`prev`、`hash`、`expect`、`mode` 与 JCS 原文	koine@dc716bbc:plans/koine-0.3.md:324	本任务	1	表结构用例	-
+35	D1	server	只核对格式、签名的形式、链、并发与幂等；不验签、不做规则判定	koine@dc716bbc:docs/decisions/0076-koine-ledger-task-board.md:98	本任务	1	形式对而签名值错、或格式对而违反守卫的事件都被收下；用例	-
+36	D1	server	种类与载荷的形式只写一份：在 `atlas/shared` 中定义，生成的 JSON 随镜像打包，服务端读它	koine@dc716bbc:docs/decisions/0076-koine-ledger-task-board.md:98	本任务	1	用例核对生成的 JSON 与 TypeScript 的定义一致	设计定：免得两种语言各写一份
+37	D1	server	投影由事件重放与增量维护的结果逐字节相同	koine@dc716bbc:plans/koine-0.3.md:324	本任务	1	固定种子生成的事件序列，两种做法的投影摘要相同；同一样例上 `atlas/shared` 的投影（守卫与 T56–T60 用）与服务端的规范化输出逐字节相同；用例	投影照 ADR-0076 决策 4：任务（开工、批与阶段、等待、工作状态）、判据三态、决定、租约、告知；发现的投影随 `finding.*` 的载荷由 `koine/0.3/A03/T01` 补
+38	D2	api	`POST /api/ledger/events`（上传端口）：按序交一个或几个事件，逐个回 `seq` 或拒因	koine@dc716bbc:plans/koine-0.3.md:324	本任务	1	用例	-
+39	D2	api	`POST /api/ledger/lease`（上传端口）：读出该前缀下一段可分配的号与该前缀最后的 `seq`，不写事件；台账代理据此签 `id.lease`、带 `expect` 经上一行交	koine@dc716bbc:plans/koine-0.3.md:324	本任务	1	用例；并发见第 85 行	设计定
+40	D2	api	`GET /api/ledger/wait`（上传端口）：长轮询，有 `after` 之后的事件即回，否则到时限回空	koine@dc716bbc:plans/koine-0.3.md:324	本任务	1	注入时钟的用例	-
+41	D2	api	`GET /api/ledger/state`（页面端口，要 authentik 的头）：只读的投影	koine@dc716bbc:plans/koine-0.3.md:324	本任务	1	无头 401、非 GET 405；用例	-
+42	D2	api	台账口令与推送口令分开：两个口令文件，两者相同则不启动；推送口令不能写台账，台账口令不能传数据包	koine@dc716bbc:plans/koine-0.3.md:324	本任务	1	用例	-
+43	D2	reject	形式不符（信封或载荷）	koine@dc716bbc:plans/koine-0.3.md:324	本任务	1	400；用例	-
+44	D2	reject	链断：带 `seq`、`prev`、`hash` 的导入（重建）中不相接	koine@dc716bbc:plans/koine-0.3.md:324	本任务	1	409；用例	会话的写入不带这三键（第 1 行）
+45	D2	reject	重放：已收的 `id` 再交，不新增事件；同 `id` 异内容拒	koine@dc716bbc:plans/koine-0.3.md:324	本任务	1	200 回原 `seq` 与 409；用例	-
+46	D2	reject	过时的 `expect`	koine@dc716bbc:plans/koine-0.3.md:324	本任务	1	409；用例	-
+47	D2	reject	超量：一个事件的 JCS 超过 16 KiB、一次超过 100 个事件、`note` 超过 300 个字符	koine@dc716bbc:plans/koine-0.3.md:324	本任务	1	413；用例	前两个上限为设计定；约束 `koine/0.3/A05/T02` 的创世事件：一个事实一个事件、导入时分批
+48	D3	agent	单独的系统用户：签名私钥、台账口令与导出密钥只有它能读	koine@dc716bbc:plans/koine-0.3.md:324	本任务	2	启动时拒绝属主不对或权限宽于 0600 的密钥文件；用例	socket 的目录与权限见开工记录 D3，代码的完整性见 D6
+49	D3	agent	Node 进程，launchd 常驻：plist 模板（`UserName`、`KeepAlive`），仓库不安装	koine@dc716bbc:plans/koine-0.3.md:324	本任务	2	模板与安装步骤写进 `atlas/deploy/README.md`	安装是部署事项
+50	D3	agent	本机 socket 以 `LOCAL_PEERCRED` 核对对端	koine@dc716bbc:plans/koine-0.3.md:324	本任务	2	仓库内的 N-API 模块 `atlas/native/peercred/` 取 `LOCAL_PEERCRED`，对端 uid 不是负责人的即拒；在 `connection` 回调中、任何 await 之前同步取，异常、没有 fd、`cr_version` 不符都拒；Linux 的 CI 测 `SO_PEERCRED` 一支与包装，并以 `sudo -u nobody` 跑客户端测被拒；macOS 一支在本机经 heavy.sh 跑、结果写进批次记录	OD-D232 第 1 题；以 `npm run -s native:build` 编译，安装脚本对一切包照旧禁止；取 fd 靠私有的 `_handle.fd`，用例钉住
+51	D3	agent	对端进程的工作目录：由写入工具报出实路径	koine@dc716bbc:plans/koine-0.3.md:324	本任务	2	报出的路径须是绝对、规范化的路径（没有 `.`、`..`），并在 `worktrees/<仓库>/<主题>` 之下，否则拒；用例	残余：单独的用户读不到负责人的进程的工作目录（要 root），`LOCAL_PEERCRED` 只给 uid 与组；OD-D232 第 1 题之下照旧
+52	D3	project	实现仓库在 `worktrees/<仓库>/` 下的 worktree 归该仓库的项目	koine@dc716bbc:docs/governance/metadata.md:547	本任务	2	用例	-
+53	D3	project	koine 的 worktree：目录名以项目键加 `-` 开头的归该项目，其余归 koine	koine@dc716bbc:docs/governance/metadata.md:547	本任务	2	用例（`kalyx-0.2-cd57`、`kosmo-f08-t01-b2`、`0.3-a05-t00`）	kalyx 1a、kosmo 1 (a)：koine@dc716bbc:progress/data/koine-0.3/ledger-consult-850.tsv:31、:46
+54	D3	project	拒绝：主 checkout、`Calculator/` 等不在 worktree 中的目录，与从 `tools/skills/` 或 `skills-live` 运行	koine@dc716bbc:docs/governance/metadata.md:547	本任务	2	用例	-
+55	D3	project	拒绝：`actor` 与认出的项目不同，或写别的项目的主体	koine@dc716bbc:docs/governance/metadata.md:547	本任务	2	用例	`notice.ack` 的转录见第 67 行
+56	D3	agent	取新号的事件只收项目会话的；证明会话的事件由项目会话代写，`actor.role` 为 `proof`	koine@dc716bbc:docs/governance/metadata.md:545	本任务	2	用例	-
+57	D3	agent	签名：Ed25519（`node:crypto`），对 JCS 规范化的其余键（`seq`、`prev`、`hash` 除外）	koine@dc716bbc:docs/governance/metadata.md:548	本任务	2	签名可由公钥验出；改一个字节即验不过；用例	-
+58	D3	agent	`mode` 照 main 上的台账生效表（T55）填：没有该行的项目只收导入器的 `derived`，“影子”“已回退”为 `shadow`，“台账”为 `ledger`	koine@dc716bbc:docs/governance/metadata.md:461	本任务	2	以样例生效表的用例	-
+59	D3	queue	离线待发：homelab 不可达时签好的事件连同 `expect` 落盘排队，重启不丢，恢复后按写入次序补交	koine@dc716bbc:docs/governance/metadata.md:549	本任务	2	用例	-
+60	D3	queue	补交前在 `atlas/shared` 的守卫上按服务端当时的状态重算，不合的驳回并通知会话，不静默改写	koine@dc716bbc:docs/governance/metadata.md:549	本任务	2	冲突的用例	-
+61	D3	queue	租约内的号离线照常使用	koine@dc716bbc:docs/governance/metadata.md:549	本任务	2	用例	-
+62	D3	queue	不在 worktree 中时，不属任务的事件进待发队列，不认项目、不签名，按声明的项目分开；下次在 worktree 中运行时只补交与该 worktree 认出的项目相同的条目	koine@dc716bbc:docs/governance/metadata.md:547	本任务	2	用例	kosmo 三 E：koine@dc716bbc:progress/data/koine-0.3/g00-t05-b2-consult.tsv:40
+63	D3	queue	租约与待发队列按项目存在台账代理中，不按会话；接手的会话接着用剩下的号	koine@dc716bbc:docs/decisions/0080-koine-ledger-rules.md:70	本任务	2	用例	kalyx 1b：koine@dc716bbc:progress/data/koine-0.3/ledger-consult-850.tsv:32
+64	D3	queue	租约用尽而 homelab 不可达时，以可判的拒因拒绝取号	koine@dc716bbc:docs/governance/metadata.md:537	本任务;koine/0.3/A03/T01	2	用例	krepi 5：koine@dc716bbc:progress/data/koine-0.3/g00-t05-b2-consult.tsv:7；报“租约用尽”的提示在写入工具
+65	D3	agent	本地镜像：存已收的事件与链头，供守卫与导出比对	koine@dc716bbc:plans/koine-0.3.md:324	本任务	2	用例	-
+66	D3	agent	守卫只在 `atlas/shared` 的一份代码中，写入工具、台账代理与复核工作流共用	koine@dc716bbc:docs/decisions/0076-koine-ledger-task-board.md:98	本任务	2	台账代理只经该模块判；审查核对	-
+67	D3	delegated	`notice.ack` 的主体：收方的项目键（与 `from` 相同）；0.3 中由发方转录时（`source: transcribed`），所回告知须由认出的项目发出	koine@dc716bbc:docs/decisions/0080-koine-ledger-rules.md:62	本任务	2	收方自写、发方转录、第三方写各一用例	写定的理由见开工记录
+68	D1;D3	delegated	`id.return` 交还的号可再分配：只交还持有者当前租约中未用的尾段，且台账代理的待发队列中没有该前缀的事件；该前缀下一次 `id.lease` 先分交还的号；“未用”指台账、待发队列与本地镜像中都没有以该号为主体的事件	koine@dc716bbc:docs/decisions/0080-koine-ledger-rules.md:62	本任务	1;2	用例；T58 把交还的尾段另立一行	写定的理由见开工记录
+69	D4	export	`events/<UTC 日期>.jsonl`：只追加，每行为该事件的 JCS 序列化	koine@dc716bbc:docs/governance/metadata.md:580	本任务	3	逐字节核对；用例	方言：koine@dc716bbc:docs/governance/metadata.md:743
+70	D4	export	快照 `snapshot/<项目>-<阶段>/` 中 T57 决定、T58 租约、T59 告知、T60 活动位数，照数据文件的方言	koine@dc716bbc:docs/governance/metadata.md:580	本任务	3	用例	列照所读 main 上 `metadata.md` 的 T57–T60，不另写常量
+71	D4	export	快照 T56 任务：由事件得出的列；计划中有而台账无事件的任务与 `slot` 列由计划视图与活动位函数给出，经注入	koine@dc716bbc:docs/governance/metadata.md:1237	本任务;koine/0.3/A03/T01	3	以样例计划与样例函数的用例	真实的计划视图与活动位函数由 `koine/0.3/A03/T01` 接上
+72	D4	export	同格式渲染的状态页：导出调用渲染的接口	koine@dc716bbc:docs/governance/metadata.md:580	本任务;koine/0.3/A05/T02	3	以样例渲染器的用例	渲染器由 `koine/0.3/A05/T02` 写
+73	D4	export	`HEAD.json`：`seq`、`hash`、`reconciled_through`、导出时刻	koine@dc716bbc:docs/governance/metadata.md:580	本任务	3	用例	对账器合并之前 `reconciled_through` 为 0
+74	D4	export	有新事件时 ≤30 秒一批、一个提交；快照只在变化时重写	koine@dc716bbc:docs/governance/metadata.md:580	本任务	3	注入时钟的用例	-
+75	D4	export	导出前逐条验签（公钥目录）、验链；不合的不导出并报警	koine@dc716bbc:plans/koine-0.3.md:324	本任务	3	伪造签名与断链各一用例	报警写进台账代理的日志与状态
+76	D4	export	与台账代理所存的链头比对，不符时暂停导出	koine@dc716bbc:plans/koine-0.3.md:324	本任务	3	用例	-
+77	D4	export	只快进推送 `ledger`，不碰别的 ref；测试对本机的临时仓库导出	koine@dc716bbc:plans/koine-0.3.md:324	本任务	3	用例	-
+78	D4	export	公钥目录 `atlas/ledger/keys/` 与文件格式写定，换钥后旧事件以旧公钥验	koine@dc716bbc:plans/koine-0.3.md:324	本任务	3	用例只用测试密钥	公钥本身由 `koine/0.3/C01/T00` 第 1 批入 main
+79	D4	export	测试服务：一条命令在本机起服务端、台账代理与导出（临时库、测试密钥、临时仓库）	koine@dc716bbc:plans/koine-0.3.md:304	本任务	3	`koine/0.3/A03/T01` D5 与 `koine/0.3/A05/T01` D5 照用；用法写进 `atlas/README.md`	-
+80	D4	export	推送 `ledger` 不触发工作流	koine@dc716bbc:docs/governance/metadata.md:580	本任务	3	核对 `.github/workflows/` 的 `push` 只对 main	-
+81	D5	rebuild	重建：清空库后从导出分支读事件，保留 `seq` 与 `hash`，逐条验链	koine@dc716bbc:plans/koine-0.3.md:324	本任务	4	用例	-
+82	D5	rebuild	重建之后补台账代理的待发队列与本地镜像中导出之后的事件	koine@dc716bbc:docs/decisions/0076-koine-ledger-task-board.md:111	本任务	4	用例	-
+83	D5	rebuild	重建前后投影摘要相同	koine@dc716bbc:plans/koine-0.3.md:324	本任务	4	用例	-
+84	D5	rebuild	大样例：生成的样例上量一次重建的用时，写入关闭记录，目标 ≤30 分钟	koine@dc716bbc:plans/koine-0.3.md:324	本任务	4	经 heavy.sh 在本机运行；样例的规模与依据写入关闭记录	-
+85	D5	rebuild	编号租约的两个并发请求不撞号	koine@dc716bbc:plans/koine-0.3.md:324	本任务	1	用例	-
+86	D5	rebuild	服务端与导出分支不一致时从导出分支重建	koine@dc716bbc:docs/governance/metadata.md:582	本任务	4	以不一致的样例触发重建的用例	-
+87	D1	server	下限：某项目导入时各前缀以该项目提及的最大号为下限，影子期随连续镜像更新，回退之后以台账中分配过的最大号（含作废）为下限；`/lease` 给出的下一段不低于下限	koine@dc716bbc:docs/governance/metadata.md:539	本任务	1	用例	下限由 `koine/0.3/A05/T02` 的导入器与镜像写入；复核 1 意见 4
+88	D1	server	影子模式：`mode: shadow` 的投影与其余分开；试写的租号不占号、不进已分配区间，切换时丢弃	koine@dc716bbc:docs/governance/metadata.md:461	本任务	1	用例	守卫照同一模式的投影判（第 66 行）；复核 1 意见 4
+89	D1	server	JCS：Node 一侧用精确锁定的现成包，服务端的 Python 标准库在 ADR-0078 决策 9 的两个限定下写出同样的字节	koine@dc716bbc:docs/decisions/0078-koine-table-spec.md:61	本任务	1	同一组样例两边逐字节相同的用例（`hash` 由 Python 算，签名与导出前验链由 Node 做）	包在批 1 选定、写进 `package-lock.json`；复核 1 意见 4
+90	D3	agent	`source` 由台账代理按来源的通道填：socket 上的会话只得 `session` 或 `transcribed`（`decision.answer`；认出的项目为所回告知发方的 `notice.ack`，第 67 行），不得 `importer`、`reconciler`、`exporter`；导入器、对账器与导出器在台账代理的进程内，或经负责人的 uid 连不到的通道	koine@dc716bbc:docs/governance/metadata.md:428	本任务	2	会话冒充三种来源各一用例	复核 1 意见 4
