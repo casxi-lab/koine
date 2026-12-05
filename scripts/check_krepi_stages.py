@@ -181,9 +181,10 @@ TABLE_RULE = re.compile(r"\|(?:\s*:?-{3,}:?\s*\|)+")
 # A 承接任务 cell: — or backticked task IDs of any project, separated by 、 without spaces.
 ASSIGNEE = rf"`(?:{'|'.join(STREAMS)})/\d+\.\d+/[{LETTERS}]\d{{2}}/T\d{{2}}`"
 ASSIGNEES = re.compile(rf"—|{ASSIGNEE}(?:、{ASSIGNEE})*")
-# Entries dated SEVERITY_FROM or later (the day after the merge of ADR-0073, as check_metadata.SIZE_FROM) are high or
-# medium findings: the 发现 cell starts with （高） or （中）. Low findings are one line in the record and are not
-# registered (ADR-0073 decisions 6 and 7); earlier entries are not graded, the data-layer version (0.3) moves them.
+# Entries dated SEVERITY_FROM or later (the day after the merge of ADR-0073, as SIZE_FROM of
+# atlas/extractor/sources/front-matter.ts) are high or medium findings: the 发现 cell starts with （高） or （中）. Low
+# findings are one line in the record and are not registered (ADR-0073 decisions 6 and 7); earlier entries are not
+# graded, the data-layer version (0.3) moves them.
 SEVERITY_FROM = datetime.date(2026, 12, 2)
 SEVERITY = ("（高）", "（中）")
 ENTRY_DATE = re.compile(r"([0-9]{4})-([0-9]{2})-([0-9]{2})")

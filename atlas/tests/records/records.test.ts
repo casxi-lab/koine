@@ -77,6 +77,17 @@ describe('helpers', () => {
     expect(findCriteriaLine(['---', 'kind: batch', '---', '', '本批勾选：D2', '', '# x'], 4)).toMatchObject({ line: 5, checked: ['D2'] });
   });
 
+  it('reads the criteria line by the grammar of metadata.md#批次记录 only (koine/0.3/A01/T00 D4)', () => {
+    // A space ends the keys and a comma is not the grammar (the error is record-criteria-line, sources/front-matter.ts);
+    // before, spaces around the keys, 、 and – were allowed and each of these lines ticked D1 and D2 or D1–D3.
+    for (const [line, checked] of [['本批勾选： D1', []], ['本批勾选：D1,D2', []], ['本批勾选：D1 、D2', ['D1']], ['本批勾选：D1 – D3', ['D1']]] as const) {
+      expect(findCriteriaLine(['# x', '', line])).toMatchObject({ checked, unchecked: undefined });
+    }
+    expect(findCriteriaLine(['# x', '', '本批未勾选（第 2 次）'])).toMatchObject({ unchecked: 2 });
+    expect(findCriteriaLine(['# x', '', '本批未勾选（第2次）'])).toMatchObject({ unchecked: undefined, uncounted: true });
+    expect(findCriteriaLine(['# x', '', '本批勾选：D1–D3、D5（计数）'])).toMatchObject({ checked: ['D1', 'D2', 'D3', 'D5'] });
+  });
+
   it('reads counter progress after a criterion', () => {
     expect(parseProgress('。D3 完成 context 的 8 项（8/16），D4 完成 PR 1 的改动范围核对（1/2），D1 未推进。')).toEqual({ D3: '8/16', D4: '1/2' });
     expect(parseProgress('；推进计数型判据 D1（文件 1/5、辅助条目 4/22、移植记录 3/8）与 D2（7/128）。')).toEqual({ D1: '1/5、4/22、3/8', D2: '7/128' });

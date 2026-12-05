@@ -432,12 +432,13 @@ const RELATIONS: Record<number, [string, string][]> = {
   32: [['supplements', 'ADR-0019'], ['keeps', 'ADR-0023'], ['keeps', 'ADR-0028']],
   34: [['within', 'ADR-0005'], ['within', 'ADR-0007'], ['within', 'ADR-0009'], ['within', 'ADR-0020'], ['within', 'ADR-0021'],
     ['within', 'ADR-0022'], ['reinterprets', 'ADR-0021'], ['reinterprets', 'ADR-0020']],
-  39: [['revises', 'ADR-0004'], ['revises', 'ADR-0031'], ['revises', 'ADR-0036'], ['supplements', 'ADR-0036'], ['partially-supersedes', 'ADR-0036']],
+  // ADR-0036's 后续变更 also notes partially-supersedes by ADR-0039; a note adds no relation (koine/0.3/A01/T00 D4).
+  39: [['revises', 'ADR-0004'], ['revises', 'ADR-0031'], ['revises', 'ADR-0036'], ['supplements', 'ADR-0036']],
 };
 
 /** Survey "derived inbound edges" table (sources only). */
 const INBOUND: Record<number, number[]> = {
-  2: [17, 31, 36], 3: [4, 5, 6, 7, 33], 4: [5, 39], 13: [15, 16, 17], 25: [26, 27, 28, 37, 38], 30: [31, 33], 31: [33, 36, 39],
+  2: [17, 31, 36], 3: [4, 5, 7, 33], 4: [5, 39], 13: [15, 16, 17], 25: [26, 27, 28, 37, 38], 30: [31, 33], 31: [33, 36, 39],
   36: [39], 37: [38], 18: [19, 21, 22, 23, 24, 29, 31, 36],
 };
 
@@ -535,10 +536,17 @@ describe.skipIf(!isRepo(BUILD_DIR))('extractAdrs on casxi-build at c7bdb98', () 
     expect([...byN.values()].filter(a => a.delivers.length > 0).map(a => a.number)).toEqual(Object.keys(DELIVERS).map(Number));
     for (const [n, ods] of Object.entries(CONCLUDES)) expect(byN.get(Number(n))!.concludes).toEqual(ods);
     expect([...byN.values()].filter(a => a.concludes.length > 0).map(a => a.number)).toEqual(Object.keys(CONCLUDES).map(Number));
-    // Relations other ADRs' later-change notes add.
-    expect(byN.get(2)!.relations.map(x => [x.type, x.to, x.source, x.notedIn, x.line])).toEqual([['supplements', 'ADR-0001', 'later-changes', 'ADR-0001', 6]]);
-    expect(r.edges.find(e => e.from === 'ADR-0002')!.src).toEqual(expect.objectContaining({ path: 'docs/decisions/0001-multi-repository.md', line: 6 }));
-    expect(byN.get(6)!.relations.map(x => [x.type, x.to, x.part ?? ''])).toEqual([['supplements', 'ADR-0005', ''], ['supplements', 'ADR-0003', '第 3 项']]);
+    // A later-change note adds no relation (koine/0.3/A01/T00 D4); one the relating ADR does not state is info at the note.
+    expect(byN.get(2)!.relations).toEqual([]);
+    expect(r.edges.some(e => e.from === 'ADR-0002')).toBe(false);
+    const unmatched = r.diagnostics.filter(d => d.code === 'adr-later-change-unmatched');
+    expect(unmatched.map(d => d.message)).toEqual(expect.arrayContaining([
+      'ADR-0001: 后续变更 notes supplements by ADR-0002, which it does not state',
+      'ADR-0003: 后续变更 notes supplements by ADR-0006, which it does not state',
+      'ADR-0036: 后续变更 notes partially-supersedes by ADR-0039, which it does not state',
+    ]));
+    expect(unmatched.find(d => d.message.startsWith('ADR-0001:'))!.src).toEqual(expect.objectContaining({ path: 'docs/decisions/0001-multi-repository.md', line: 6 }));
+    expect(byN.get(6)!.relations.map(x => [x.type, x.to, x.part ?? ''])).toEqual([['supplements', 'ADR-0005', '']]);
     // Every edge is one relation; edges carry the relation type.
     expect(r.edges).toHaveLength([...byN.values()].reduce((n, a) => n + a.relations.length, 0));
     expect(r.edges.every(e => e.kind === 'adr' && e.label && e.structured === false && e.src?.line)).toBe(true);

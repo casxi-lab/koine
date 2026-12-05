@@ -60,13 +60,12 @@ class PlanningChecks(unittest.TestCase):
         # The System plan and state live in the archives since the refoundation (ADR-0017 decision 1).
         self.write("archive/plans/archive/system.md", self.plan)
         self.write("archive/progress/archive/system.md", self.state)
-        # These fixtures isolate System M/V rules. CAS tracks and stages, the front matter and the document
-        # categories have their own suites in scripts/ (test_cas_tracks.py, test_cas_stages.py,
-        # test_check_metadata.py and test_check_documents.py); the complete repository check still executes
-        # all validators together.
+        # These fixtures isolate System M/V rules. CAS tracks and stages and the document categories have their
+        # own suites in scripts/ (test_cas_tracks.py, test_cas_stages.py and test_check_documents.py); the front
+        # matter is checked by the extractor of atlas/; the complete repository check still executes all
+        # validators together.
         with mock.patch.object(CHECK, "validate_cas_tracks", return_value=([], {})), \
                 mock.patch.object(CHECK, "validate_cas_stages", return_value=([], {})), \
-                mock.patch.object(CHECK, "validate_metadata", return_value=([], [], {})), \
                 mock.patch.object(CHECK, "validate_documents", return_value=([], [], {})):
             return CHECK.validate(self.root)
 
@@ -200,6 +199,35 @@ class PlanningChecks(unittest.TestCase):
         self.assertIn(str(target), flagged[0])
         self.assertIn(f"../{self.root.name}/README.md", flagged[1])
         self.assertFalse(any("missing link target" in error for error in errors), errors)
+
+
+class FrontMatterBlank(unittest.TestCase):
+    """split_front_matter and blank_front_matter, which moved here from check_metadata.py (koine/0.3/A01/T00 batch 3):
+    the block becomes empty lines, so that the body keeps the line numbers of the file."""
+
+    def test_split_and_blank_keep_line_numbers(self):
+        text = "---\nkind: adr\nstatus: accepted\n---\n\n# 标题\n"
+        self.assertEqual(CHECK.split_front_matter(text), (["kind: adr", "status: accepted"], 4))
+        self.assertEqual(CHECK.split_front_matter("# 标题\n---\n"), (None, 0))
+        self.assertEqual(CHECK.split_front_matter("---\nkind: adr\n"), (None, 0))
+        blanked = CHECK.blank_front_matter(text)
+        self.assertEqual(blanked.splitlines()[5], "# 标题")
+        self.assertEqual(blanked.count("\n"), text.count("\n"))
+        body = CHECK.prose(text + "```\n# 例\n```\n", Path("x.md"), [])
+        self.assertEqual(body.splitlines()[:6], ["", "", "", "", "", "# 标题"])
+        self.assertNotIn("# 例", body)
+
+    def test_fixtures_keep_their_line_numbers(self):
+        # The three four-kind fixtures of ADR-0057 decision 20 (atlas/tests/fixtures/four-kinds/, where the extractor's
+        # tests check their front matter): blanked, each keeps its body lines at the same numbers.
+        fixtures = sorted((ROOT / "atlas/tests/fixtures/four-kinds").glob("*.md.txt"))
+        self.assertEqual(len(fixtures), 3)
+        for path in fixtures:
+            with self.subTest(fixture=path.name):
+                text = path.read_text()
+                block, size = CHECK.split_front_matter(text)
+                self.assertIsNotNone(block)
+                self.assertEqual(CHECK.blank_front_matter(text).splitlines(), [""] * size + text.splitlines()[size:])
 
 
 if __name__ == "__main__":

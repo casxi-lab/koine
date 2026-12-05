@@ -96,14 +96,15 @@ describe.skipIf(!available)('the joined bundle at casxi-build f0b5f3e', () => {
   it('ADR-0039: relations, PR #323, one entity with the document fields', () => {
     const a = get<Adr>('ADR-0039');
     expect(a.pr).toBe('casxi-build#323');
+    // ADR-0036's 后续变更 note of partially-supersedes adds no relation (koine/0.3/A01/T00 D4).
     expect(a.relations.map(r => `${r.type} ${r.to}`)).toEqual([
-      'revises ADR-0004', 'revises ADR-0031', 'revises ADR-0036', 'supplements ADR-0036', 'partially-supersedes ADR-0036',
+      'revises ADR-0004', 'revises ADR-0031', 'revises ADR-0036', 'supplements ADR-0036',
     ]);
     expect(a.path).toBe('docs/decisions/0039-kyto-form-families-and-cm5-platform.md');
     expect(out.shards[a.contentShard!]['ADR-0039']).toMatch(/^# ADR-0039/);
     expect(byId.has(a.path!)).toBe(false);
     const inbound = out.core.edges.filter(e => e.kind === 'adr' && e.to === 'ADR-0036' && e.from === 'ADR-0039').map(e => e.label).sort();
-    expect(inbound).toEqual(['partially-supersedes', 'revises', 'supplements']);
+    expect(inbound).toEqual(['revises', 'supplements']);
     expect(get<Adr>('ADR-0036').inbound.some(r => r.from === 'ADR-0039')).toBe(true);
     // The alias stub keeps its path as id.
     expect(get<Adr>('docs/decisions/0008-native-runtime-providers.md')).toMatchObject({ kind: 'adr', status: 'redirect', redirectTo: 'ADR-0009' });

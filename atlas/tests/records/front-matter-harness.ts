@@ -3,6 +3,7 @@
 // (without front matter: `adrRequiredFrom` 2, as the Python tests patched ADR_REQUIRED_FROM), the rules
 // of the fixture metadata.md (tests/lib/spec-setup.ts) and, for the four kinds, a category table.
 
+import { readFileSync } from 'node:fs';
 import type { Diagnostic } from '../../shared/model.ts';
 import { parseCtx } from '../../extractor/lib/context.ts';
 import { parseDocumentRules, type DocumentRules } from '../../extractor/lib/documents.ts';
@@ -14,6 +15,8 @@ import { SPEC_PAGE_TEXT } from '../lib/spec-setup.ts';
 
 export const ctx = parseCtx('0'.repeat(40));
 export const RULES: MetadataRules = parseMetadataRules(SPEC_PAGE_TEXT, ctx).rules;
+/** This repository's rules page, as scripts/test_check_metadata.py read it (RULES_PAGE_TEXT); the four-kind fixtures and the templates follow it. */
+export const REAL_PAGE = readFileSync(new URL('../../../docs/governance/metadata.md', import.meta.url), 'utf8');
 
 export const PLAN = `# krepi 0.1
 
@@ -40,15 +43,16 @@ export const SYSTEM = `# System 计划归档
 | system/M05/T05 | 等待 | — | 契约 |
 `;
 
-export function adr(front: string | undefined, number = 2, date = '2026-11-20'): string {
+export function adr(front: string | undefined, number = 2, date = '2026-11-20', later = '暂无。'): string {
   const head = front !== undefined ? `---\n${front}---\n\n` : '';
   const n = String(number).padStart(4, '0');
-  return `${head}# ADR-${n}：第 ${number} 份\n\n- 日期：${date}（America/Los_Angeles）。\n- 后续变更：暂无。\n\n## 决策\n\n1. **甲。** 乙。\n`;
+  return `${head}# ADR-${n}：第 ${number} 份\n\n- 日期：${date}（America/Los_Angeles）。\n- 后续变更：${later}\n\n## 决策\n\n1. **甲。** 乙。\n`;
 }
 
-export function record(front: string | undefined, line: string | undefined = '本批勾选：D1', title = '# 批次记录：krepi/0.1/F00/T01 批 1'): string {
+/** A record: front matter (none if undefined), the criteria line (none if null) and the title. */
+export function record(front: string | undefined, line: string | null = '本批勾选：D1', title = '# 批次记录：krepi/0.1/F00/T01 批 1'): string {
   const head = front !== undefined ? `---\n${front}---\n\n` : '';
-  return `${head}${line !== undefined ? `${line}\n\n` : ''}${title}\n\n- 日期：2026-11-20。\n`;
+  return `${head}${line !== null ? `${line}\n\n` : ''}${title}\n\n- 日期：2026-11-20。\n`;
 }
 
 export const BATCH = 'kind: batch\ndate: 2026-11-20\ntask: krepi/0.1/F00/T01\nbatch: 1\ncriteria_checked: [D1]\n';
@@ -90,6 +94,8 @@ export function base(): Record<string, string> {
 
 export interface CheckOptions {
   rules?: Partial<MetadataRules>;
+  /** A rules page to read the rules from instead of the fixture page (`rules` still goes over them). */
+  page?: string;
   /** The category table; `null` for a repository without one (no file is one of the four kinds then). */
   documents?: DocumentRules | null;
   adrRequiredFrom?: number;
@@ -105,7 +111,8 @@ export function check(files: Record<string, string | undefined>, opts: CheckOpti
     else all.set(p, t);
   }
   const documents = opts.documents === null ? undefined : opts.documents ?? DOCUMENTS;
-  return checkFrontMatter({ files: all, rules: { ...RULES, ...opts.rules }, ...(documents ? { documents } : {}), ...(opts.spec ? { spec: opts.spec } : {}), adrRequiredFrom: opts.adrRequiredFrom ?? 2 }, ctx);
+  const rules = opts.page !== undefined ? parseMetadataRules(opts.page, ctx).rules : RULES;
+  return checkFrontMatter({ files: all, rules: { ...rules, ...opts.rules }, ...(documents ? { documents } : {}), ...(opts.spec ? { spec: opts.spec } : {}), adrRequiredFrom: opts.adrRequiredFrom ?? 2 }, ctx);
 }
 
 /** The messages of `check`, as "code message". */

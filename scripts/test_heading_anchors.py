@@ -1,4 +1,5 @@
-"""Regression checks for GitHub's heading anchors (heading_anchors.py), which check-docs.py and check_metadata.py share:
+"""Regression checks for GitHub's heading anchors (heading_anchors.py), which check-docs.py uses (check_metadata.py shared it
+until koine/0.3/A01/T00 batch 3 removed that module):
 the characters github-slugger drops, text in angle brackets that is no HTML tag, and the suffixes of repeated anchors
 (koine/0.2/A00/T01 D3: K8, the anchor algorithm of 0.1's DD-110, and R1)."""
 from __future__ import annotations
@@ -7,7 +8,6 @@ import importlib.util
 from pathlib import Path
 import unittest
 
-import check_metadata
 import heading_anchors
 from heading_anchors import Slugger, heading_text, slug
 
@@ -37,9 +37,9 @@ REAL = {
 
 
 def anchors_of(relative: str) -> tuple[set[str], set[str]]:
-    """The heading anchors check_metadata.py and the anchors check-docs.py give a file of this repository."""
+    """The heading anchors of heading_anchors.py and the anchors check-docs.py give a file of this repository."""
     body = _check_docs.prose((ROOT / relative).read_text(), Path(relative), [])
-    return set(check_metadata.heading_anchors(body).values()), _check_docs.anchors(body)
+    return set(heading_anchors.heading_anchors(body).values()), _check_docs.anchors(body)
 
 
 class Slugs(unittest.TestCase):
@@ -90,8 +90,7 @@ class HeadingText(unittest.TestCase):
 
 
 class SharedAlgorithm(unittest.TestCase):
-    def test_check_docs_and_check_metadata_use_it(self):
-        self.assertIs(check_metadata.heading_anchors, heading_anchors.heading_anchors)
+    def test_check_docs_uses_it(self):
         body = '# 甲\n\n<a id="x"></a>\n\n## ① 乙\n\n## ① 乙\n\n## -乙-1\n'
         self.assertEqual(_check_docs.anchors(body), {"甲", "x", "-乙", "-乙-1", "-乙-1-1"})
 

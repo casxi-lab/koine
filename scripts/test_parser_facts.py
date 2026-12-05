@@ -7,7 +7,8 @@ of the extractor's side (atlas/tests/ci/facts.test.ts) compares the extractor's 
 file (guardrail 8 of plans/koine.md). The tree has at least one tuple for every item, and one sample each of the known
 differences of the start record's D3 (K1-K8, R1, R2): see the notes in the sample pages. The three code items
 (code-table, research-codes, code-unmatched) were taken out with check_codes, which the extractor checks now
-(koine/0.3/A01/T00 batch 2, D5); the tree keeps their sample pages, which the other items read.
+(koine/0.3/A01/T00 batch 2, D5); the tree keeps their sample pages, which the other items read. The three items of the
+front matter rules (metadata-kinds, metadata-keys, metadata-enums) went with check_metadata.py in batch 3.
 """
 from __future__ import annotations
 
@@ -75,22 +76,12 @@ class SampleTree(unittest.TestCase):
         self.assertEqual((run.returncode, run.stderr), (0, ""))
         self.assertEqual(json.loads(isolated.read_text()), json.loads(out.read_text()))
 
-    def test_usage_and_unreadable_trees(self) -> None:
+    def test_usage(self) -> None:
         with redirect_stderr(io.StringIO()) as err:
             self.assertEqual(parser_facts.main([]), 2)
             self.assertEqual(parser_facts.main([str(self.root), "--output", "x"]), 2)
             self.assertEqual(parser_facts.main([str(self.root / "missing")]), 2)
         self.assertIn("usage:", err.getvalue())
-        (self.root / "docs/governance/metadata.md").unlink()
-        with redirect_stderr(io.StringIO()) as err:
-            self.assertEqual(parser_facts.main([str(self.root)]), 1)
-        self.assertIn("docs/governance/metadata.md is missing", err.getvalue())
-
-    def test_a_table_the_rules_cannot_read(self) -> None:
-        page = self.root / "docs/governance/metadata.md"
-        page.write_text(page.read_text().replace("| 键 | 必填 | 值 |", "| 键名 | 必填 | 值 |", 1))
-        with self.assertRaises(parser_facts.Unreadable):
-            parser_facts.facts(self.root)
 
 
 if __name__ == "__main__":

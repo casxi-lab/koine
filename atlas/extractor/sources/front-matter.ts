@@ -1,6 +1,30 @@
-// The checks of front matter that koine/0.3/A01/T00 batch 2 moved from scripts/check_metadata.py
-// (docs/governance/metadata.md, ADR-0042, ADR-0057; the port map
+// The checks of front matter that koine/0.3/A01/T00 batches 2 and 3 moved from scripts/check_metadata.py, which
+// batch 3 deleted (docs/governance/metadata.md, ADR-0042, ADR-0057; the port map
 // progress/data/koine-0.3/a01-t00-port-map.tsv names each Python function and test and where it went):
+//
+// - The block (`front-matter-invalid`, error): where it starts (closed, at line 1, no byte-order mark),
+//   the writing metadata.md#块的写法 allows (no $, backtick or Markdown link; no comment, anchor, alias,
+//   tag, directive or document marker; no nested block mapping, block scalar or single quote; plain
+//   values ASCII tokens; a mapping with snake_case keys, none twice), read with YAML 1.2 (parse/).
+// - Kinds and keys (`front-matter-kind`, `front-matter-key`, `front-matter-required`, error): a kind used
+//   in the document's place, the keys its tables allow, the keys their 必填 cells require (T22's
+//   parenthesised additions, ADR-0081, are not required) and exactly one of criteria_checked and
+//   criteria_unchecked in the kinds of a criteria line. Keys ADR-0081 added are checked as keys only.
+// - The lines after the block (`front-matter-layout`; `record-criteria-line` in the kinds of a
+//   criteria line, error): an empty line and the title, or an empty line, the criteria line of
+//   metadata.md#批次记录 (CHECKED_LINE, UNCHECKED_LINE; two legacy shapes before REQUIRED_FROM), an
+//   empty line and the title; the line agrees with criteria_checked or criteria_unchecked.
+// - Paths (`front-matter-path`; `record-context` for context, error): artifacts, basis and the context
+//   entries of this repository exist at the first-parent commit that last changed one of these three
+//   keys, or added the document (DD-194, OD-D254; the working tree when they are not committed as
+//   read), archived files under their original paths; a context entry's anchors, lines, baseline
+//   commits and the limit.
+// - Relations (`adr-later-change`, error): the relation types and keys of relations, and the target of
+//   a noted type (T21) names the relating ADR in its 后续变更 (inference list item 21).
+// - Dates (`front-matter-value`, error): a record's date is its file name's and date_end later; an
+//   ADR's date is its 日期 bullet's; context only in start records from CONTEXT_FROM.
+// - Size (`record-size`): a dated record from SIZE_FROM on above 16 KiB is an error, above 8 KiB info
+//   (the rule's warning does not block a merge, TS-19).
 //
 // - Where front matter is used and required (`front-matter-place`, `front-matter-required`, error):
 //   ADRs (docs/decisions/NNNN-*.md, not the historical alias), proposals (docs/proposals/*.md except
@@ -21,10 +45,8 @@
 //   the records of a task, that a reopened criterion was checked up to after_batch and checked again
 //   before a close.
 //
-// Still in scripts/check_metadata.py until batch 3: the parse of the block, its kind and keys, the
-// criteria line, the paths of artifacts, basis and context, relations and their later-change notes,
-// the record size and the date checks of records and ADRs. A document whose kind is missing or not
-// used in its place gets no value check here (the kind check reports it).
+// A document whose kind is missing or not used in its place gets no value check (the kind check
+// reports it); an ADR with errors of its own is not checked for later-change notes.
 //
 // `checkFrontMatter` is pure (files, rules and the spec in, diagnostics out); `extractFrontMatter`
 // reads koine at the commit of the run.
@@ -32,9 +54,10 @@
 import { posix } from 'node:path';
 import type { Diagnostic } from '../../shared/model.ts';
 import { parseMd, type MdDoc } from '../../parse/md.ts';
-import { frontMatterSpan, splitFrontMatter, type FrontMatter } from '../../parse/frontmatter.ts';
+import { blockNodes, frontMatterSpan, splitFrontMatter, type BlockNode, type FrontMatter } from '../../parse/frontmatter.ts';
 import { ARCHIVE_DIR, originalPath } from '../lib/archive.ts';
-import { diag, emptyPart, type ExtractCtx, type ParseCtx, type Part } from '../lib/context.ts';
+import { diag, emptyPart, firstParentHistory, type ExtractCtx, type ParseCtx, type Part } from '../lib/context.ts';
+import { ZERO_SHA } from '../lib/git.ts';
 import { categoriesOf, isFrozenMaterial, readDocumentRules, type DocumentRules } from '../lib/documents.ts';
 import { METADATA_PAGE, readMetadataRules, type MetadataRules, type ResearchGroup } from '../lib/metadata.ts';
 import { historyRun, tableSpec, type TableSpec } from '../lib/spec.ts';
@@ -90,6 +113,14 @@ export interface FrontMatterInput {
   spec?: TableSpec;
   /** ADR_REQUIRED_FROM, for tests that keep an ADR without front matter. */
   adrRequiredFrom?: number;
+  /** Every file of koine (not only Markdown), for the paths a value names; the Markdown files' paths without it. */
+  allPaths?: ReadonlySet<string>;
+  /**
+   * The files of koine at the commit that last changed a document's artifacts, basis or context on the
+   * first-parent history of the commit read, or added it (DD-194, OD-D254): those paths are judged there.
+   * Undefined for a document whose three keys are not committed as read (the working tree): `allPaths`.
+   */
+  treeAt?: (path: string) => ReadonlySet<string> | undefined;
 }
 
 /** The patterns that take the spec's keys. */
@@ -220,6 +251,7 @@ interface Facts {
   system: Set<string>;
   adrs: Set<number>;
   files: Set<string>;
+  allPaths: ReadonlySet<string>;
   codeTables: Map<string, Map<string, { line: number; linked: string; anchor: string }[]>>;
 }
 
@@ -257,13 +289,23 @@ function facts(input: FrontMatterInput, g: Grammar): Facts {
     const m = p.startsWith('docs/decisions/') && p.split('/').length === 3 ? ADR_FILE.exec(posix.basename(p)) : null;
     if (m && posix.basename(p) !== DECISION_ALIAS) adrs.add(Number(m[1]));
   }
-  return { defined, cancelled, system, adrs, files: new Set(input.files.keys()), codeTables: new Map() };
+  const files = new Set(input.files.keys());
+  return { defined, cancelled, system, adrs, files, allPaths: input.allPaths ?? files, codeTables: new Map() };
 }
 
 /** Whether a value names a Markdown file of this repository (at its path or in the archive directory). */
-function exists(f: Facts, value: string): boolean {
+/** Directories whose files no value names (as scripts/check_metadata.py's IGNORED). */
+const IGNORED = new Set(['.git', '.venv', 'artifacts', 'work', '__pycache__', 'node_modules']);
+
+/** Whether a value names a file of this repository in `files` (at its path or in the archive directory, ADR-0055 decision 16). */
+function existsIn(files: ReadonlySet<string>, value: string): boolean {
   const parts = value.split('/');
-  return value !== '' && !value.startsWith('/') && !parts.includes('..') && (f.files.has(value) || f.files.has(`${ARCHIVE_DIR}${value}`));
+  return value !== '' && !value.startsWith('/') && !parts.includes('..') && !IGNORED.has(parts[0]) && (files.has(value) || files.has(`${ARCHIVE_DIR}${value}`));
+}
+
+/** Whether a value names a file of the working tree (successor, a current page's value). */
+function exists(f: Facts, value: string): boolean {
+  return existsIn(f.allPaths, value);
 }
 
 /**
@@ -621,9 +663,329 @@ function allowedKeys(kind: string, rules: MetadataRules): ReadonlySet<string> | 
   return rules.recordSchemas?.get(kind);
 }
 
+// ---- the block, kinds and keys, the criteria line, paths, relations and size (batch 3) ----
+
+/** The first file-name day for which records needed front matter (ADR-0042); earlier ones keep two legacy shapes. */
+export const REQUIRED_FROM = '2026-11-13';
+/** The first day of the context key of start records (ADR-0056). */
+export const CONTEXT_FROM = '2026-11-19';
+/** Records dated from this day on are measured (TS-19, ADR-0073). */
+export const SIZE_FROM = '2026-12-02';
+export const SIZE_WARNING = 8 * 1024;
+export const SIZE_LIMIT = 16 * 1024;
+/** At most this many context entries (ADR-0056). */
+export const CONTEXT_LIMIT = 20;
+const KEY_NAME = /^[a-z][a-z0-9_]*$/;
+/** A plain (unquoted) scalar is an ASCII token: an identifier, reference, path, date or number. */
+const PLAIN_TOKEN = /^[A-Za-z0-9_./@#:-]+$/;
+/** The criteria line of TS-09 (docs/governance/metadata.md#批次记录; also what sources/records.ts reads). */
+export const CHECKED_LINE = /^本批勾选：(D\d+(?:[、–]D\d+)*)(?=$|[。，；（ ])/;
+export const UNCHECKED_LINE = /^本批未勾选（第 (\d+) 次）/;
+/** What records before ADR-0042 sometimes say instead (REQUIRED_FROM), with criteria_unchecked. */
+const LEGACY_UNCHECKED = '本批未勾选判据';
+/** A stop record before ADR-0042 that ticked nothing may say so in this header bullet instead of a criteria line. */
+const LEGACY_STOP_BULLET = /^- 已勾选判据：无(?=$|[。，；（ ])/;
+const CONTEXT_OTHER = /^([a-z][a-z0-9-]*)(?:@([^:]*))?:(.+)$/s;
+const CONTEXT_LINES = /:(\d+)(?:[-–](\d+))?$/;
+const CONTEXT_ANCHOR = /^[^\s#]+$/;
+const HEX_COMMIT = /^[0-9a-f]{7,40}$/;
+const THIS_REPOSITORY = ['casxi-build', 'koine'];
+
+type Coded = { code: string; line: number; message: string };
+
+/** The day of a dated record's file name. */
+function fileDay(path: string): string | undefined {
+  const m = DATED_FILE.exec(posix.basename(path));
+  return m ? `${m[1]}-${m[2]}-${m[3]}` : undefined;
+}
+
+const NODE_MESSAGES: Record<Exclude<BlockNode['what'], 'plain'>, string> = {
+  alias: 'front matter uses a YAML alias',
+  anchor: 'front matter uses a YAML anchor',
+  tag: 'front matter uses a YAML tag',
+  'nested-block-map': 'nested block mappings are not used; write a flow mapping where the field table allows one',
+  'block-scalar': 'block scalars are not used; prose belongs in the body',
+  'single-quoted': 'quote strings with double quotes',
+  comment: 'front matter contains a YAML comment',
+};
+
+/** Where front matter is written in a way docs/governance/metadata.md#块的写法 does not use (scripts/check_metadata.py's parse). */
+function blockProblems(fm: FrontMatter): { line: number; message: string }[] {
+  const raw = fm.raw ?? '';
+  const out: { line: number; message: string }[] = [];
+  raw.split('\n').forEach((l, i) => {
+    for (const [token, what] of [['$', 'a dollar sign'], ['`', 'a backtick'], ['](', 'a Markdown link']] as const) {
+      if (l.includes(token)) out.push({ line: i + 2, message: `front matter contains ${what}; prose belongs in the body` });
+    }
+  });
+  if (fm.error === 'front matter is not a mapping') return [...out, { line: 2, message: 'front matter must be a mapping' }];
+  if (fm.error) {
+    const error = /^Map keys must be unique/.test(fm.error) ? `duplicate key (${fm.error})` : fm.error;
+    return [...out, { line: fm.errorLine ?? 1, message: `front matter is not valid YAML: ${error}` }];
+  }
+  raw.split('\n').forEach((l, i) => {
+    if (/^%/.test(l)) out.push({ line: i + 2, message: 'front matter uses a YAML directive' });
+    if (/^\.\.\.(\s|$)/.test(l)) out.push({ line: i + 2, message: 'front matter uses a YAML documentend' });
+  });
+  for (const n of blockNodes(raw)) {
+    if (n.what === 'plain') {
+      if (!PLAIN_TOKEN.test(n.source ?? '')) out.push({ line: n.line, message: `'${n.source}' is not an ASCII token; write it in double quotes` });
+    } else out.push({ line: n.line, message: NODE_MESSAGES[n.what] });
+  }
+  if (out.length > 0) return out;
+  const bad = Object.keys(fm.data ?? {}).filter(k => !KEY_NAME.test(k));
+  return bad.length > 0 ? [{ line: 2, message: `keys are ASCII snake_case: ${bad.map(k => `'${k}'`).join(', ')}` }] : [];
+}
+
+/** The text of the header bullet `- <label>：` (with its continuation lines) between the H1 and the first level-2 heading. */
+function headerBullet(lines: readonly string[], label: string): string | undefined {
+  let collected: string[] | undefined;
+  let seenTitle = false;
+  for (const line of lines) {
+    if (line.startsWith('# ')) {
+      seenTitle = true;
+      continue;
+    }
+    if (!seenTitle) continue;
+    if (line.startsWith('## ')) break;
+    if (line.startsWith('- ')) {
+      if (collected) break;
+      if (line.startsWith(`- ${label}：`)) collected = [line];
+    } else if (collected) collected.push(line);
+  }
+  return collected?.join('\n');
+}
+
+/** Whether an ADR's 后续变更 header bullet or closing section names ADR-`number`. */
+function laterChangeNote(text: string, number: number): boolean {
+  const bullet = headerBullet(proseLines(text), '后续变更') ?? '';
+  const section = /^## 后续变更\s*$([\s\S]*?)(?=^## |(?![\s\S]))/m.exec(text);
+  return `${bullet}${section ? section[1] : ''}`.includes(`ADR-${String(number).padStart(4, '0')}`);
+}
+
 /**
- * The batch-2 checks of every Markdown file of `input.files` outside atlas/ and node_modules
- * (scripts/check-docs.py's documents).
+ * The lines after the block: an empty line, the criteria line and an empty line for the kinds of a
+ * criteria line (those of `batch`), then the H1; else an empty line and the H1. The criteria line is
+ * metadata.md#批次记录's, with its two legacy shapes for records dated before REQUIRED_FROM.
+ */
+function checkLayout(doc: Doc, place: string, text: string, size: number, criteria: boolean): Coded[] {
+  const out: Coded[] = [];
+  const lines = text.split(/\r?\n/);
+  const after = lines.slice(size);
+  const expected = criteria ? 4 : 2;
+  const before = (fileDay(doc.path) ?? '9999') < REQUIRED_FROM;
+  if (criteria && after[0] === '' && after.length > 1 && after[1].startsWith('# ') && doc.kind === 'stop' && place === 'record' && before
+    && LEGACY_STOP_BULLET.test(headerBullet(proseLines(text), '已勾选判据') ?? '')) {
+    if (doc.data.criteria_unchecked === undefined) out.push({ code: 'record-criteria-line', line: size + 1, message: 'the 已勾选判据：无 bullet stands for the criteria line only with criteria_unchecked' });
+    return out;
+  }
+  if (after.length < expected || after[0] !== '' || !after[expected - 1].startsWith('# ')) {
+    const layout = expected === 4 ? 'an empty line, the criteria line, an empty line and the title' : 'an empty line and the title';
+    out.push({ code: criteria ? 'record-criteria-line' : 'front-matter-layout', line: size + 1, message: `the front matter is followed by ${layout}` });
+    return out;
+  }
+  if (!criteria) return out;
+  const line = after[1];
+  const number = size + 2;
+  const say = (message: string, at = number) => out.push({ code: 'record-criteria-line', line: at, message });
+  if (after[2] !== '') say('the criteria line is followed by an empty line', number + 1);
+  if (place === 'template') {
+    if (!line.startsWith('本批勾选：') && !line.startsWith('本批未勾选')) say('the criteria line starts with 本批勾选： or 本批未勾选');
+    return out;
+  }
+  const checked = doc.data.criteria_checked;
+  const unchecked = doc.data.criteria_unchecked;
+  const c = CHECKED_LINE.exec(line);
+  if (c) {
+    const keys: string[] = [];
+    for (const part of c[1].split('、')) {
+      const [first, last] = part.split('–');
+      const low = Number(first.slice(1));
+      const high = Number((last ?? first).slice(1));
+      if (low > high) say(`invalid criteria range ${part}`);
+      for (let n = low; n <= high; n++) keys.push(`D${n}`);
+    }
+    const ok = Array.isArray(checked) && checked.every(k => typeof k === 'string') && new Set(keys).size === keys.length
+      && new Set(keys).size === new Set(checked).size && keys.every(k => checked.includes(k));
+    if (!ok) say(`the criteria line ticks ${keys.join(', ')} but criteria_checked is ${shownList(checked)}`);
+    return out;
+  }
+  const u = UNCHECKED_LINE.exec(line);
+  if (u) {
+    if (unchecked !== Number(u[1])) say(`the criteria line says 本批未勾选（第 ${u[1]} 次） but criteria_unchecked is ${shown(unchecked)}`);
+    return out;
+  }
+  if (line.startsWith(LEGACY_UNCHECKED) && before && unchecked !== undefined) return out;
+  say('the first line after the front matter is the criteria line: 本批勾选：Dk… or 本批未勾选（第 n 次） (TS-09)');
+  return out;
+}
+
+const shownList = (v: unknown) => (Array.isArray(v) ? `[${v.map(shown).join(', ')}]` : shown(v));
+
+/** One entry of a start record's context (ADR-0056 decisions 2 and 3, ADR-0070 decision 4); `files` are those of the record's commit (DD-194). */
+function contextRef(doc: Doc, v: unknown, files: ReadonlySet<string>): string | undefined {
+  if (typeof v !== 'string') return `${shown(v)} is not a context entry (a repository path or repo@commit:path, as a string)`;
+  const hash = v.indexOf('#');
+  const target0 = hash === -1 ? v : v.slice(0, hash);
+  const anchor = hash === -1 ? undefined : v.slice(hash + 1);
+  if (anchor !== undefined && !CONTEXT_ANCHOR.test(anchor)) return `${shown(v)}: the anchor after # is a heading anchor without spaces`;
+  let target = target0;
+  const lines = CONTEXT_LINES.exec(target);
+  if (lines) {
+    if (anchor !== undefined) return `${shown(v)}: an entry names lines or a section, not both`;
+    const first = Number(lines[1]);
+    const last = Number(lines[2] ?? lines[1]);
+    if (first < 1 || last < first) return `${shown(v)}: the lines are a line number or an ascending range`;
+    target = target.slice(0, lines.index);
+  }
+  const other = CONTEXT_OTHER.exec(target);
+  let path: string;
+  if (other) {
+    const [, repo, commit, p] = other;
+    path = p;
+    if (!(doc.input.rules.repoKeys ?? []).includes(repo)) return `${shown(v)}: ${repo} is not a repository key`;
+    if (THIS_REPOSITORY.includes(repo) && !lines) return `${shown(v)}: write files of this repository as repository paths; pin a commit only to name lines`;
+    if (commit === undefined) {
+      return THIS_REPOSITORY.includes(repo) ? `${shown(v)}: write lines of this repository's file as ${repo}@commit:path:lines` : `${shown(v)}: write another repository's file as repo@commit:path`;
+    }
+    if (!HEX_COMMIT.test(commit)) return `${shown(v)}: the commit is 7–40 lowercase hexadecimal digits`;
+    const baseline = doc.data.baseline;
+    if (!Array.isArray(baseline) || !baseline.includes(`${repo}@${commit}`)) return `${shown(v)}: ${repo}@${commit} is not one of baseline`;
+    if (path.startsWith('/') || path.split('/').includes('..') || path.endsWith('/')) return `${shown(v)}: the path is a file path inside ${repo}`;
+    if (THIS_REPOSITORY.includes(repo) && !existsIn(files, path)) return `${shown(v)}: ${path} is not an existing file of this repository`;
+  } else {
+    path = target;
+    if (path.startsWith('/') || path.split('/').includes('..')) return `${shown(v)} is not a path inside this repository`;
+    if (path.endsWith('/')) return `${shown(v)} names a directory; list its files`;
+    if (lines) return `${shown(v)}: write lines of this repository's file as koine@commit:path:lines, the commit one of baseline`;
+    if (!existsIn(files, path)) return `${shown(v)} is not an existing file of this repository`;
+  }
+  if (anchor !== undefined && !path.endsWith('.md')) return `${shown(v)}: anchors are used only with Markdown files`;
+  return undefined;
+}
+
+/** One artifact: another repository's file, a file of this repository pinned to a commit, or a path of this repository in `files`. */
+function artifactRef(doc: Doc, v: unknown, files: ReadonlySet<string>): string | undefined {
+  if (typeof v !== 'string') return `${shown(v)} is not an artifact reference`;
+  const m = doc.g.artifact.exec(v);
+  if (m) return !THIS_REPOSITORY.includes(m[1]) || v.split(':', 1)[0].includes('@') ? undefined : `${shown(v)}: write files of this repository as repository paths`;
+  return existsIn(files, v) ? undefined : `${shown(v)} is neither repo@sha:path, repo:path nor an existing file of this repository`;
+}
+
+/** relations: a non-empty list of flow mappings {type, adr, part} (the ADR key table and T21). */
+function checkRelations(doc: Doc, value: unknown, template: boolean, number: number | undefined): string[] {
+  const out: string[] = [];
+  const rules = doc.input.rules;
+  if (!Array.isArray(value) || (value.length === 0 && !template)) return ['relations must be a non-empty list'];
+  const keys = rules.relationKeys;
+  for (const entry of value) {
+    if (entry === null || typeof entry !== 'object' || Array.isArray(entry)) {
+      out.push('relations: each entry is a flow mapping {type, adr, part}');
+      continue;
+    }
+    const e = entry as Record<string, unknown>;
+    if (keys) {
+      const unknown = Object.keys(e).filter(k => !keys.all.has(k)).sort();
+      if (unknown.length > 0) out.push(`relations: unknown keys ${unknown.join(', ')}`);
+      if (!keys.required.every(k => k in e)) out.push(`relations: each entry has ${keys.required.join(' and ')}`);
+    }
+    if (template) continue;
+    if ('type' in e && rules.adrRelationTypes && !(typeof e.type === 'string' && rules.adrRelationTypes.has(e.type))) out.push(`relations: ${shown(e.type)} is not a relation type`);
+    if ('adr' in e) {
+      const problem = doc.adrRef(e.adr);
+      if (problem) out.push(`relations: ${problem}`);
+      else if (Number(String(e.adr).slice(4)) === number) out.push('relations: an ADR does not relate to itself');
+    }
+    if ('part' in e && !(typeof e.part === 'string' && e.part.trim() !== '')) out.push('relations: part is a non-empty string');
+  }
+  return out;
+}
+
+/** The kind, keys and layout of one document with front matter, its batch-3 values, and the rules of its place. */
+function checkDocument(doc: Doc, place: string, text: string, size: number, files: ReadonlySet<string>): Coded[] {
+  const out: Coded[] = [];
+  const say = (code: string, message: string, line = 1) => out.push({ code, line, message });
+  const { data, kind } = doc;
+  const rules = doc.input.rules;
+  const template = place === 'template';
+  const allowed = allowedKeys(kind, rules);
+  if (allowed) {
+    const unknown = Object.keys(data).filter(k => k !== 'kind' && !allowed.has(k)).sort();
+    if (unknown.length > 0) say('front-matter-key', `unknown keys for kind ${kind}: ${unknown.join(', ')}`);
+  }
+  const required = rules.requiredKeys?.get(kind);
+  if (required) {
+    const missing = [...required].filter(k => !(k in data)).sort();
+    if (missing.length > 0) say('front-matter-required', `missing keys for kind ${kind}: ${missing.join(', ')}`);
+  }
+  const criteria = (rules.batchKinds ?? new Set()).has(kind);
+  if (criteria) {
+    const present = ['criteria_checked', 'criteria_unchecked'].filter(k => k in data);
+    if (present.length !== 1 && !(template && present.length > 0)) say('front-matter-key', 'exactly one of criteria_checked and criteria_unchecked is given (TS-09)');
+  }
+  out.push(...checkLayout(doc, place, text, size, criteria));
+  const number = place === 'adr' ? Number(posix.basename(doc.path).slice(0, 4)) : undefined;
+  if (template) {
+    if ('relations' in data) for (const m of checkRelations(doc, data.relations, true, number)) say('adr-later-change', m);
+    return out;
+  }
+  const keep = (key: string) => key in data && (!allowed || allowed.has(key));
+  const list = (key: string, code: string | ((message: string) => string), item: (v: unknown) => string | undefined) => {
+    const before = doc.errors.length;
+    doc.list(key, data[key], item);
+    for (const e of doc.errors.splice(before)) say(typeof code === 'string' ? code : code(e.message), e.message, e.line);
+  };
+  // A path of this repository that does not exist (where DD-194 reads it) is front-matter-path; the shape of a value front-matter-value.
+  const path = (message: string) => (/(?:is not|nor) an existing file/.test(message) ? 'front-matter-path' : 'front-matter-value');
+  if (keep('artifacts')) list('artifacts', path, v => artifactRef(doc, v, files));
+  if (keep('basis')) list('basis', path, v => (typeof v === 'string' && existsIn(files, v) ? undefined : `${shown(v)} is not an existing file`));
+  if (keep('context')) {
+    list('context', 'record-context', v => contextRef(doc, v, files));
+    if (Array.isArray(data.context) && data.context.length > CONTEXT_LIMIT) say('record-context', `context lists ${data.context.length} entries; at most ${CONTEXT_LIMIT}`);
+  }
+  if (keep('relations')) for (const m of checkRelations(doc, data.relations, false, number)) say('adr-later-change', m);
+  const dates = doc.fm.dates ?? [];
+  if (place === 'record') {
+    const day = fileDay(doc.path)!;
+    if (dates.includes('date') && data.date !== day) say('front-matter-value', `date must be the file name's date ${day}`);
+    if (dates.includes('date') && dates.includes('date_end') && String(data.date_end) <= String(data.date)) say('front-matter-value', 'date_end is later than date');
+    if (kind === 'start' && 'context' in data && day < CONTEXT_FROM) say('record-context', `context is used in start records dated ${CONTEXT_FROM} or later; earlier ones are not backfilled (ADR-0056)`);
+  }
+  if (kind === 'adr') {
+    const stated = /\d{4}-\d{2}-\d{2}/.exec(headerBullet(proseLines(text), '日期') ?? '');
+    if (!stated) say('front-matter-value', 'the ADR has no 日期 header bullet with a date');
+    else if (dates.includes('date') && data.date !== stated[0]) say('front-matter-value', `date ${String(data.date)} differs from the 日期 bullet (${stated[0]})`);
+  }
+  if (kind === 'proposal') {
+    if (data.status === 'decided' && !(Array.isArray(data.decided_by) && data.decided_by.length > 0)) say('front-matter-value', 'a decided proposal names the ADRs in decided_by');
+    if (Array.isArray(data.decided_by) && data.decided_by.length > 0 && data.status !== 'decided' && data.status !== 'superseded') say('front-matter-value', 'decided_by is given only for decided or superseded proposals');
+    if (('batch' in data || 'criteria' in data) && !('task' in data)) say('front-matter-value', 'batch and criteria are given only with task');
+  }
+  return out;
+}
+
+/** The size of a dated record (TS-19, ADR-0073): from SIZE_FROM on, more than SIZE_LIMIT bytes is an error, more than SIZE_WARNING an info (the warning of the rule does not block a merge). */
+function recordSize(path: string, text: string): Diagnostic['level'] | undefined {
+  const day = fileDay(path);
+  if (!day || day < SIZE_FROM) return undefined;
+  const size = Buffer.byteLength(text, 'utf8');
+  return size > SIZE_LIMIT ? 'error' : size > SIZE_WARNING ? 'info' : undefined;
+}
+
+/**
+ * The records the size check names, one line each as the run's log writes them (`path: N bytes`, with
+ * the level when it is an error), so that the rule's warning above 8 KiB shows which record in the
+ * logs of sync and ci-extract (TS-19, OD-D237), though the diagnostic is info.
+ */
+export function recordSizeLines(diagnostics: readonly Diagnostic[]): string[] {
+  return diagnostics.filter(d => d.code === 'record-size')
+    .map(d => `${d.src?.path ?? '?'}: ${/has (\d+) bytes/.exec(d.message)?.[1] ?? '?'} bytes${d.level === 'error' ? ' (error, more than 16 KiB)' : ''}`)
+    .sort();
+}
+
+/**
+ * The checks of front matter (docs/governance/metadata.md) of every Markdown file of `input.files`
+ * outside atlas/ and node_modules (scripts/check-docs.py's documents).
  */
 export function checkFrontMatter(input: FrontMatterInput, ctx: ParseCtx): Diagnostic[] {
   const rules = input.rules;
@@ -632,7 +994,10 @@ export function checkFrontMatter(input: FrontMatterInput, ctx: ParseCtx): Diagno
   const f = facts(input, g);
   const fourKinds = rules.fourKinds ?? [];
   const records: Doc[] = [];
+  const adrs: { doc: Doc; number: number }[] = [];
   const at = (path: string, line: number) => ctx.src(path, line);
+  const push = (level: Diagnostic['level'], code: string, path: string, line: number, message: string) =>
+    out.push(diag(level, code, `${path}:${line}: ${message}`, at(path, line)));
   for (const path of [...input.files.keys()].sort()) {
     if (path.startsWith('atlas/') || path.split('/').includes('node_modules')) continue;
     const text = input.files.get(path)!;
@@ -640,13 +1005,17 @@ export function checkFrontMatter(input: FrontMatterInput, ctx: ParseCtx): Diagno
     if (place === 'other') place = fourKindPlace(path, input.documents, fourKinds) ?? 'other';
     const span = frontMatterSpan(text);
     if (!span) {
-      // An unclosed block, a byte-order mark or lines before the block are the parse's (scripts/check_metadata.py until batch 3).
-      if (span === null || text.startsWith('﻿---') || text.split('\n').find(l => l.trim() !== '') === '---') continue;
-      const adr = place === 'adr' && Number(posix.basename(path).slice(0, 4)) >= (input.adrRequiredFrom ?? ADR_REQUIRED_FROM);
-      if (adr || place === 'proposal' || place === 'record' || place === 'template') {
-        out.push(diag('error', 'front-matter-required', `${path}: missing front matter (ADR-0042; see ${METADATA_PAGE})`, at(path, 1)));
-      } else if (fourKinds.includes(place)) {
-        out.push(diag('error', 'front-matter-required', `${path}: missing front matter (ADR-0057; see ${METADATA_PAGE}#哪里必需)`, at(path, 1)));
+      const first = text.split(/\r?\n/)[0];
+      if (span === null) push('error', 'front-matter-invalid', path, 1, 'unclosed front matter');
+      else if (first !== '---' && first.replace(/^﻿/, '') === '---') push('error', 'front-matter-invalid', path, 1, 'front matter starts at line 1 without a byte-order mark');
+      else if (text.split(/\r?\n/).find(l => l.trim() !== '') === '---') push('error', 'front-matter-invalid', path, 1, 'front matter starts at line 1; nothing precedes it');
+      else {
+        const adr = place === 'adr' && Number(posix.basename(path).slice(0, 4)) >= (input.adrRequiredFrom ?? ADR_REQUIRED_FROM);
+        if (adr || place === 'proposal' || place === 'record' || place === 'template') {
+          out.push(diag('error', 'front-matter-required', `${path}: missing front matter (ADR-0042; see ${METADATA_PAGE})`, at(path, 1)));
+        } else if (fourKinds.includes(place)) {
+          out.push(diag('error', 'front-matter-required', `${path}: missing front matter (ADR-0057; see ${METADATA_PAGE}#哪里必需)`, at(path, 1)));
+        }
       }
       continue;
     }
@@ -666,10 +1035,22 @@ export function checkFrontMatter(input: FrontMatterInput, ctx: ParseCtx): Diagno
       continue;
     }
     const fm = splitFrontMatter(text);
-    if (!fm.data || fm.error) continue;
+    const problems = blockProblems(fm);
+    for (const p of problems) push('error', 'front-matter-invalid', path, p.line, p.message);
+    if (problems.length > 0 || !fm.data) continue;
     const kind = fm.data.kind;
-    if (typeof kind !== 'string' || !allowedKinds(place, path, rules).has(kind)) continue;
+    if (kind === undefined) {
+      push('error', 'front-matter-kind', path, 1, 'front matter has no kind');
+      continue;
+    }
+    const kinds = allowedKinds(place, path, rules);
+    if (typeof kind !== 'string' || !kinds.has(kind)) {
+      push('error', 'front-matter-kind', path, 1, `kind ${shown(kind)} is not used here; expected ${[...kinds].sort().join(', ')}`);
+      continue;
+    }
     const doc = new Doc(path, kind, fm.data, fm, input, f, g);
+    const files = input.treeAt?.(path) ?? f.allPaths;
+    const coded = checkDocument(doc, place, text, span.endLine, files);
     const four = fourKinds.includes(kind);
     const code = place === 'template' ? 'template-front-matter' : four ? 'doc-front-matter-value' : 'front-matter-value';
     let codeErrors: { line: number; message: string }[] = [];
@@ -694,10 +1075,33 @@ export function checkFrontMatter(input: FrontMatterInput, ctx: ParseCtx): Diagno
       }
       if (four) codeErrors = checkFourKind(doc, text);
     }
-    for (const e of doc.errors) out.push(diag('error', code, `${path}:${e.line}: ${e.message}`, at(path, e.line)));
-    for (const e of codeErrors) out.push(diag('error', 'research-code-unmatched', `${path}:${e.line}: ${e.message}`, at(path, e.line)));
-    for (const e of reopened) out.push(diag('error', 'record-criteria-reopened', `${path}:${e.line}: ${e.message}`, at(path, e.line)));
-    if (place === 'record') records.push(Object.assign(doc, { valueErrors: doc.errors.length + reopened.length }));
+    for (const e of coded) push('error', e.code, path, e.line, e.message);
+    for (const e of doc.errors) push('error', code, path, e.line, e.message);
+    for (const e of codeErrors) push('error', 'research-code-unmatched', path, e.line, e.message);
+    for (const e of reopened) push('error', 'record-criteria-reopened', path, e.line, e.message);
+    const errors = coded.length + doc.errors.length + codeErrors.length + reopened.length;
+    if (place === 'record') {
+      records.push(Object.assign(doc, { valueErrors: doc.errors.length + reopened.length }));
+      const size = recordSize(path, text);
+      if (size) push(size, 'record-size', path, 1, `the record has ${Buffer.byteLength(text, 'utf8')} bytes, more than ${size === 'error' ? `${SIZE_LIMIT} (16 KiB)` : `${SIZE_WARNING} (8 KiB)`}; write one line of evidence per criterion, move long tables and frozen lists to a data file under progress/data/ and leave run details to the PR (TS-19, ADR-0073; ${METADATA_PAGE}#历史记录)`);
+    }
+    if (kind === 'adr' && errors === 0) adrs.push({ doc, number: Number(posix.basename(path).slice(0, 4)) });
+  }
+  // The notes of the relations that require one (T21): the related ADR's 后续变更 names the relating ADR (D4; inference list item 21).
+  const noted = rules.notedRelations ?? new Set<string>();
+  const adrText = new Map<number, string>();
+  for (const [p, t] of input.files) {
+    const m = p.startsWith('docs/decisions/') && p.split('/').length === 3 ? ADR_FILE.exec(posix.basename(p)) : null;
+    if (m && posix.basename(p) !== DECISION_ALIAS) adrText.set(Number(m[1]), t);
+  }
+  for (const { doc, number } of adrs) {
+    for (const entry of Array.isArray(doc.data.relations) ? doc.data.relations as Record<string, unknown>[] : []) {
+      const target = Number(String(entry.adr).slice(4));
+      const text = adrText.get(target);
+      if (typeof entry.type !== 'string' || !noted.has(entry.type) || text === undefined || laterChangeNote(text, number)) continue;
+      const own = `ADR-${String(number).padStart(4, '0')}`;
+      push('error', 'adr-later-change', doc.path, 1, `${String(entry.adr)} has no 后续变更 note naming ${own} (${entry.type}); add the note to its 后续变更 bullet in the same PR`);
+    }
   }
   out.push(...reopenedCriteria(records, rules, ctx));
   return out;
@@ -751,6 +1155,72 @@ export async function extractFrontMatter(ctx: ExtractCtx): Promise<Part> {
   paths.forEach((p, i) => {
     if (texts[i] !== undefined) files.set(p, texts[i]!);
   });
-  part.diagnostics.push(...checkFrontMatter({ files, rules, ...(documents.rules ? { documents: documents.rules } : {}) }, ctx));
+  const allPaths = new Set(await ctx.snap.list());
+  const trees = await committedTrees(ctx, files);
+  part.diagnostics.push(...checkFrontMatter({ files, rules, ...(documents.rules ? { documents: documents.rules } : {}), allPaths, treeAt: p => trees.get(p) }, ctx));
   return part;
+}
+
+/** The raw block of a text's front matter, or undefined. */
+function blockOf(text: string | undefined): string | undefined {
+  const span = text === undefined ? undefined : frontMatterSpan(text);
+  return span ? text!.slice(span.rawStart, span.rawEnd) : undefined;
+}
+
+/** The keys whose paths of this repository must exist (DD-194, OD-D254). */
+const PATH_KEYS = ['artifacts', 'basis', 'context'] as const;
+
+/** The values of the three path keys of a front matter block, as one comparable text (the block itself when it does not parse). */
+function pathKeys(block: string | undefined): string | undefined {
+  if (block === undefined) return undefined;
+  const data = splitFrontMatter(`---\n${block}---\n`).data;
+  return data ? JSON.stringify(PATH_KEYS.map(k => data[k] ?? null)) : block;
+}
+
+/**
+ * DD-194 as OD-D254 reads it: for each document whose front matter names paths (artifacts, basis,
+ * context), the files of koine at the commit of the first-parent history read that last changed one
+ * of these three keys, or added the document when none did. The history is walked from the newest
+ * commit back, following a rename to the old path; a change of other keys (a backfill of
+ * criteria_checked, an ADR's status) does not move the commit. A document whose three keys in the
+ * working tree read differ from those committed at HEAD, or that is not committed, is judged in the
+ * working tree (no entry).
+ */
+async function committedTrees(ctx: ExtractCtx, files: ReadonlyMap<string, string>): Promise<Map<string, ReadonlySet<string>>> {
+  const out = new Map<string, ReadonlySet<string>>();
+  const wanted = [...files].filter(([, t]) => /^(artifacts|basis|context):/m.test(blockOf(t) ?? '')).map(([p]) => p);
+  if (wanted.length === 0) return out;
+  const log = [...await firstParentHistory(ctx)].reverse();
+  const keysOf = new Map<string, Promise<string | undefined>>();
+  const keys = (sha: string) => {
+    if (sha === ZERO_SHA) return Promise.resolve(undefined);
+    let k = keysOf.get(sha);
+    if (!k) keysOf.set(sha, k = ctx.build.readBlob(sha).then(t => pathKeys(blockOf(t))));
+    return k;
+  };
+  const trees = new Map<string, Promise<ReadonlySet<string>>>();
+  const tree = (sha: string) => {
+    let t = trees.get(sha);
+    if (!t) trees.set(sha, t = ctx.build.lsTree(sha).then(es => new Set(es.map(e => e.path))));
+    return t;
+  };
+  for (const path of wanted) {
+    if (ctx.snap.worktree) {
+      const committed = await ctx.build.readFile(ctx.buildHead, path);
+      if (committed === undefined || pathKeys(blockOf(committed)) !== pathKeys(blockOf(files.get(path)))) continue;
+    }
+    let at = path;
+    let found: string | undefined;
+    for (const c of log) {
+      const ch = c.changes.find(x => x.path === at && x.status !== 'D');
+      if (!ch) continue;
+      if (ch.status === 'A' || ch.status === 'C' || await keys(ch.blob) !== await keys(ch.oldBlob)) {
+        found = c.sha;
+        break;
+      }
+      if (ch.oldPath) at = ch.oldPath;
+    }
+    if (found) out.set(path, await tree(found));
+  }
+  return out;
 }

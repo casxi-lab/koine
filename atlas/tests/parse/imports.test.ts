@@ -27,7 +27,7 @@ const RENDER_PACKAGES = ['react-markdown', 'rehype-katex'];
 const RENDERER = 'src/components/markdown/MarkdownView.tsx';
 /** This file names the packages as data. */
 const SELF = 'tests/parse/imports.test.ts';
-/** The modules that moved into parse/: their old paths only re-export them, for earlier records. */
+/** The old paths of the modules that moved into parse/: gone since koine/0.3/A01/T00 batch 3 (DD-194); no code imports them. */
 const OLD_PATHS = new Set(['extractor/lib/md', 'extractor/lib/frontmatter', 'extractor/lib/slug']);
 
 /** Whether `rel` (a path under atlas/, `/`-separated) is a source file the scan reads. */

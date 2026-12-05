@@ -9,7 +9,7 @@
 // - A link pinned to a koine commit (`koine@<commit>:<path>`, a GitHub link at a commit) is a
 //   backlink of the document it names, a current one or an archived one, with the commit.
 // - A record whose batch number is in its front matter only has no `record-batch-missing`; one
-//   without a batch number anywhere still has it. The coordination project `build` takes its
+//   without a batch number anywhere still has it (and the error front-matter-required, the one error). The coordination project `build` takes its
 //   source and repository from the repository table's row of casxi-lab/koine (原 `casxi-build`).
 // The sample tree is koine's scripts/fixtures/parsers/tree/ (tests/ci/parsers-fixture.ts) plus the
 // files below. No network.
@@ -68,9 +68,10 @@ beforeAll(async () => {
       `- 合并为 main@\`${koine1.slice(0, 7)}\`。`,
       `- 依据：koine@\`${koine1.slice(0, 8)}\`:${RESEARCH}#控件 与 [归档的记录](https://github.com/casxi-lab/koine/blob/${koine1}/${CAS_RECORD})。`, '',
     ].join('\n'),
-    // Front matter without a batch (the key a close record needs): the extractor still reports the batch missing.
+    // Front matter without a batch (the key a close record needs): the extractor still reports the batch missing,
+    // and the front matter checks report the key (front-matter-required, the one error of the run).
     [CLOSE]: ['---', 'kind: close', 'date: 2026-11-30', 'task: koine/0.1/G00/T00', 'criteria_checked: [D1]', 'closes: true', '---', '',
-      '# 关闭记录：koine/0.1/G00/T00', '', '- 本批勾选：D1。', ''].join('\n'),
+      '本批勾选：D1', '', '# 关闭记录：koine/0.1/G00/T00', '', '- 本批勾选：D1。', ''].join('\n'),
     [REPOSITORIES]: [
       '# 仓库', '', '## 产品名', '',
       '| 产品名 | 是什么 | 仓库 | 登记方式 |', '| --- | --- | --- | --- |',
@@ -99,9 +100,11 @@ const from = (target: string, doc: string) => (backlinks[target] ?? []).filter(b
 const diagnostics = (code: string, path: string) => core.diagnostics.filter((d: Diagnostic) => d.code === code && d.src?.path === path);
 
 describe('the four readings, through the whole extractor', () => {
-  it('extracts without errors', () => {
-    expect(code).toBe(0);
-    expect(core.diagnostics.filter(d => d.level === 'error')).toEqual([]);
+  it('extracts with one error, the close record\'s missing batch', () => {
+    expect(code).toBe(1);
+    expect(core.diagnostics.filter(d => d.level === 'error').map(d => `${d.code} ${d.message}`)).toEqual([
+      `front-matter-required ${CLOSE}:1: missing keys for kind close: batch`,
+    ]);
   });
 
   it('reads main@ in a frozen tree\'s record as that tree\'s commit, and a koine commit as koine\'s', () => {
