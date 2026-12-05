@@ -35,7 +35,7 @@
 | koine/0.3/A00/T00 | COMPLETE | PASS | D1–D6 勾选；[开工](../history/koine/2026-12-03-a00-t00-start.md)、[批 1](../history/koine/2026-12-03-a00-t00-batch1.md)、[关闭](../history/koine/2026-12-04-a00-t00-close.md)；计划变更：[D5](../history/koine/2026-12-03-a00-t00-plan-change.md)、[D2](../history/koine/2026-12-04-a00-t00-plan-change.md)；预算 M，≤3 个 PR，用 2 |
 | koine/0.3/A00/T01 | IN PROGRESS | NOT RUN | 已开工，未勾选；[开工](../history/koine/2026-12-04-a00-t01-start.md)、[计划变更](../history/koine/2026-12-04-a00-t01-plan-change.md)；登记 DD-195、DD-196；预算 S，1 个 `atlas/` 的 PR，用 0；承接 0.2 的 [DD-163](koine-0.2.md#发现登记)（D2），纳入 0.3 的 [DD-189、DD-193](#已处置)（D4） |
 | koine/0.3/A00/T02 | PLANNED | NOT RUN | 未开工；承接 0.2 的 [DD-170](koine-0.2.md#发现登记)；[计划变更](../history/koine/2026-12-03-ledger-plan-change.md)改写 |
-| koine/0.3/A01/T00 | IN PROGRESS | NOT RUN | D3 勾选；[开工](../history/koine/2026-12-04-a01-t00-start.md)、[批 1](../history/koine/2026-12-04-a01-t00-batch1.md)；承接 0.2 的 [DD-169](koine-0.2.md#发现登记)，纳入 0.2 的 [DD-149、DD-158](koine-0.2.md#已处置) 与 0.3 的 [DD-194](#已处置)（[计划变更](../history/koine/2026-12-04-a01-t00-plan-change.md)）；预算 M，≤3 个 `atlas/` 的 PR，用 1 |
+| koine/0.3/A01/T00 | IN PROGRESS | NOT RUN | D2、D3 勾选；[开工](../history/koine/2026-12-04-a01-t00-start.md)、[批 1](../history/koine/2026-12-04-a01-t00-batch1.md)、[批 2](../history/koine/2026-12-04-a01-t00-batch2.md)、[计划变更](../history/koine/2026-12-04-a01-t00-plan-change.md)；承接 0.2 的 [DD-169](koine-0.2.md#发现登记)；预算 M，≤3 个 `atlas/` 的 PR，用 2 |
 | koine/0.3/A01/T01 | PLANNED | NOT RUN | 未开工；承接 0.2 的 [DD-148、DD-150、DD-151、DD-159、DD-160、DD-169](koine-0.2.md#发现登记)；[计划变更](../history/koine/2026-12-03-ledger-plan-change.md)小改 |
 | koine/0.3/A01/T02 | PLANNED | NOT RUN | 未开工；承接 0.2 的 [DD-147、DD-156、DD-169](koine-0.2.md#发现登记)；[计划变更](../history/koine/2026-12-03-ledger-plan-change.md)小改 |
 | koine/0.3/A01/T03 | PLANNED | NOT RUN | 未开工；承接 0.2 的 [DD-153、DD-169、DD-182](koine-0.2.md#发现登记) |
@@ -70,7 +70,7 @@
 按 [推进队列](../../plans/koine-0.3.md#推进队列) 与任务边界规则 [读法表](../../docs/governance/task-scoping.md#读法表) koine 一列的 TS-17 一格投影，活动位是队列中前 N 个可执行条目（N 见 [活动位数](#活动位数) 一节）；P0 不是任务，其余条目依赖未满足或在前 N 个之后。
 
 1. `koine/0.3/A00/T01`（活动，已开工）：批 1，D1–D4；剩余预算 S，1 个 `atlas/` 的 PR，用 0。
-2. `koine/0.3/A01/T00`（活动，已开工）：批 2，D1、D2、D4、D5；剩余预算 M，≤3 个 `atlas/` 的 PR，用 1。
+2. `koine/0.3/A01/T00`（活动，已开工）：批 3，D1、D4、D5、D6；剩余预算 M，≤3 个 `atlas/` 的 PR，用 2。
 3. `koine/0.3/A05/T00`（活动，已开工）：批 1，D1、D2；剩余预算 L，≤5 个 `atlas/` 的 PR，用 0。
 4. `koine/0.3/G00/T03`（活动，未开工）：本批判据待开工记录；剩余预算 M，≤3 批，用 0。
 
@@ -151,6 +151,7 @@
 | OD-D232 | 2026-12-04 | `koine/0.3/A05/T00` 开工记录写成之后以问题工具问两题：第 1 题 D3 的对端核对选“照字面，加一个原生模块”（不是推荐项；推荐项为“改计划：用 socket 的目录与文件权限”，另一项为“照字面，用实验性 node:ffi”），不改计划；第 2 题 main 规则集的残余选推荐项“建导出密钥前加‘须经 PR’”，写进部署事项清单（另两项为“接受残余，登一条发现”“暂不定，批 4 再问”） | [`koine/0.3/A05/T00` 开工记录](../history/koine/2026-12-04-a05-t00-start.md#负责人的决定) |
 | OD-D233 | 2026-12-04 | `koine/0.3/A05/T00` 的原生模块选推荐项“仓库内自带 N-API 模块”（另两项为“用现成模块 peercred 1.1.2”“改回计划：socket 目录与文件权限”） | [`koine/0.3/A05/T00` 开工记录](../history/koine/2026-12-04-a05-t00-start.md#负责人的决定) |
 | OD-D234 | 2026-12-04 | `koine/0.3/G00/T01` 批 1 开批前问代理数（ADR-0076 决策 30），选推荐项“写作 1 + 复核 1”：写作者写比较提案与 D3 的读数，复核 1 名，改正时加核对 1 名（另两项为“写作 2 + 复核 1”“先不开”） | [`koine/0.3/G00/T01` 批 1 记录](../history/koine/2026-12-04-g00-t01-batch1.md#负责人的决定) |
+| OD-D236 | 2026-12-04 | `koine/0.3/A01/T00` 批 2 开批前问代理数（ADR-0076 决策 30），选推荐项“写作 1 + 复核 1”：写作者移植第二组判定与 D2 余下 3 处，复核 1 名，改正时加核对 1 名（另两项为“写作 1 + 复核 2”“先不开”） | [`koine/0.3/A01/T00` 批 2 记录](../history/koine/2026-12-04-a01-t00-batch2.md#负责人的决定) |
 | OD-D237 | 2026-12-04 | `koine/0.3/G00/T01` 批 1 比较提案第 12 题（读法表 koine 一列 TS-19 一格，ADR-0071 复核条件第 3 条）先问，选推荐项“不改”：照原文，超过 8 KiB 给警告，超过 16 KiB 是错误（另两项为“警告线改为 12 KiB”“去掉警告，只留 16 KiB”） | [`koine/0.3/G00/T01` 关闭记录](../history/koine/2026-12-04-g00-t01-close.md#负责人的决定) |
 | OD-D239 | 2026-12-04 | `koine/0.3/G00/T01` 征询之后的第二批题面第一次：第 1–7、10、11、13 题一并照推荐（推荐项）；第 9 题（开工记录的 3 KB）kalyx、kosmo、kyto 三问都选“YAML 头整体不计”，kalyx、kosmo 两问不是推荐项（推荐项为“新设的键不计入”，另一项为“整份照旧计入”），kyto 一问是推荐项 | [`koine/0.3/G00/T01` 关闭记录](../history/koine/2026-12-04-g00-t01-close.md#负责人的决定) |
 | OD-D240 | 2026-12-04 | 同一题面第二次：第 8 题选“每个视角一项，不写合成结论”（不是推荐项；推荐项为“同一轮可写几项，另取一轮结论”，另一项为“每轮只写一项（合成结论）”）；第 15 题“记所确认的那一轮”、第 16 题“写所看的提交，草稿写 SHA-256”、第 14 题“只在属于某个任务时写”都是推荐项 | [`koine/0.3/G00/T01` 关闭记录](../history/koine/2026-12-04-g00-t01-close.md#负责人的决定) |

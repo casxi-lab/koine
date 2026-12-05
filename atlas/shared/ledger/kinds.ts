@@ -1,0 +1,226 @@
+// The ledger's event kinds and the form of their envelope and payloads: the one definition of the
+// rules in koine's docs/governance/metadata.md, `## 台账` (事件, 三种模式, 等待原因, 批内阶段, 告知与回执,
+// 编号与租约; ADR-0080 decisions 5–14). Everything here is form, not rule judgment: the server only
+// checks the form (ADR-0076 decision 4), the guards of the state transitions are elsewhere in
+// atlas/shared (koine/0.3/A05/T00 batch 2 and koine/0.3/A03/T01).
+//
+// The definition is written once, here; ledger/spec-json.ts turns it, together with what the
+// table spec of metadata.md gives (project keys, finding prefixes, decision letters, the work
+// states and verdicts; ADR-0078 decision 23), into the JSON the Python server reads, so the two
+// languages read one form (validate.ts and atlas/deploy/atlas_server/ledger.py interpret it).
+//
+// A type is a plain JSON value:
+//   { t: 'str', max?: n }            a non-empty string (max in code points)
+//   { t: 'int', min: n }             an integer ≥ min (within ±2^53, ADR-0078 decision 9)
+//   { t: 'enum', of: [...] }         one of the strings
+//   { t: 'shape', shape: name }      a string matching the named shape (a regular expression)
+//   { t: 'date' } / { t: 'datetime' } YYYY-MM-DD / YYYY-MM-DDTHH:MM:SSZ, a real calendar day
+//   { t: 'list', of: type, min?: n } a list
+//   { t: 'obj', fields: { name: [type, required] }, open? }  an object with these keys (other keys
+//                                    only when open: they are not read)
+//   { t: 'map', key: shape, of: type } an object whose keys have the shape and whose values the type
+//   { t: 'anyobj' }                  any object (stored, never read by the projection)
+//   { t: 'oneof', of: [type, ...] }  one of the alternatives (the first that fits)
+//
+// Before any of this, an event nests at most LIMITS.depth objects and lists (the event itself is 1),
+// so neither side recurses deeply.
+
+export type LedgerType =
+  | { t: 'str'; max?: number }
+  | { t: 'int'; min: number }
+  | { t: 'enum'; of: string[] }
+  | { t: 'shape'; shape: string }
+  | { t: 'date' }
+  | { t: 'datetime' }
+  | { t: 'list'; of: LedgerType; min?: number }
+  | { t: 'obj'; fields: Record<string, [LedgerType, boolean]>; open?: boolean }
+  | { t: 'map'; key: string; of: LedgerType }
+  | { t: 'anyobj' }
+  | { t: 'oneof'; of: LedgerType[] };
+
+export interface KindDef {
+  /** Shapes the subject may have (one of them). */
+  subject: string[];
+  payload: LedgerType;
+}
+
+const str: LedgerType = { t: 'str' };
+const pos: LedgerType = { t: 'int', min: 1 };
+const shape = (s: string): LedgerType => ({ t: 'shape', shape: s });
+const list = (of: LedgerType, min = 0): LedgerType => ({ t: 'list', of, min });
+const obj = (fields: Record<string, [LedgerType, boolean]>): LedgerType => ({ t: 'obj', fields });
+const en = (...of: string[]): LedgerType => ({ t: 'enum', of });
+
+/**
+ * Limits (超量, D2): an event's JCS form in UTF-8 bytes, events per request, the note in code points,
+ * and how deep objects and lists nest in one event (the event itself is depth 1).
+ */
+export const LIMITS = { eventBytes: 16384, batchEvents: 100, noteChars: 300, depth: 32 } as const;
+
+/** `mode` (三种模式) and `source` (事件的键). */
+export const MODES = ['derived', 'shadow', 'ledger'] as const;
+export const SOURCES = ['session', 'importer', 'reconciler', 'exporter', 'transcribed'] as const;
+
+/** Batch phases (批内阶段), in order. */
+export const PHASES = ['opened', 'implementing', 'review', 'fixing', 'verifying', 'awaiting-owner', 'ready', 'recording'] as const;
+
+/**
+ * Wait reasons (等待原因): written by `wait.set` or derived; `blocked` is the table's 记 BLOCKED
+ * column. `not-in-slot`, `owner-pause` and `stopped` are not written by `wait.set`.
+ */
+export const WAIT_REASONS: Record<string, { written: boolean; blocked: boolean }> = {
+  'owner-decision': { written: true, blocked: false },
+  'after-decision': { written: true, blocked: false },
+  counterpart: { written: true, blocked: false },
+  'not-in-slot': { written: false, blocked: true },
+  'owner-pause': { written: false, blocked: true },
+  stopped: { written: false, blocked: true },
+  'not-run': { written: true, blocked: true },
+  prerequisite: { written: true, blocked: true },
+  merge: { written: true, blocked: false },
+  ci: { written: true, blocked: false },
+};
+const WRITTEN_WAITS = Object.keys(WAIT_REASONS).filter(k => WAIT_REASONS[k].written);
+
+/** Notice kinds (告知与回执) and claims (宣称与证据键). */
+export const NOTICE_KINDS = ['shared-page', 'pre-merge', 'consult', 'cutover', 'prerequisite', 'criterion'] as const;
+export const CLAIMS = ['start', 'checked', 'unchecked', 'progress', 'close', 'finding', 'merged'] as const;
+
+/** Shapes the spec does not give; the ones built from the project key table are in spec-json.ts. */
+export const FIXED_SHAPES: Record<string, string> = {
+  eventId: '^[A-Za-z0-9][A-Za-z0-9._:-]{7,127}$',
+  sig: '^[A-Za-z0-9+/]{85}[AQgw]==$',
+  sha256: '^[0-9a-f]{64}$',
+  commit: '^[0-9a-f]{40}$',
+  criterion: '^D[1-9][0-9]*$',
+  recordPath: '^progress/history/[a-z][a-z0-9-]*/[^/]+\\.md$',
+  stage: '^[0-9]+\\.[0-9]+$',
+  /**
+   * A pinned line (引用的写法): repository key, commit, path and line or lines (`-` or `–`). The path
+   * excludes `:`, controls, spaces and the other white space by explicit ranges, which JavaScript and
+   * Python read alike (their `\\s` differ).
+   */
+  location: '^[a-z][a-z0-9-]*@[0-9a-f]{7,40}:[^:\\x00-\\x20\\x7f\\x85\\xa0\\u1680\\u2000-\\u200a\\u2028\\u2029\\u202f\\u205f\\u3000\\ufeff]+:[0-9]+(?:[-–][0-9]+)?$',
+  /** A genesis fact other than `id.floor`. */
+  fact: '^(?!id\\.floor$)[a-z][a-z0-9._-]*$',
+};
+
+/** Kinds `finding.<name>` fall under `finding.*`. */
+export const FINDING_KIND = '^finding\\.[a-z][a-z.-]*$';
+
+/** The events that act on the main group whatever their mode (a cutover, a rollback, a floor). */
+export const MAIN_EVENTS: { type: string; fact?: string }[] = [{ type: 'cutover' }, { type: 'rollback' }, { type: 'genesis', fact: 'id.floor' }];
+
+const answerFile = obj({ decision: [shape('decision'), true], record: [str, true] });
+const answerFileByPath = obj({ file: [str, true], sha256: [shape('sha256'), true], record: [str, true] });
+const range = obj({ from: [pos, true], to: [pos, true] });
+// The claimed values: the record's keys; the projection reads only these three, so only they have a form.
+const claimValues: LedgerType = {
+  t: 'obj',
+  open: true,
+  fields: {
+    criteria_checked: [list(shape('criterion')), false],
+    criteria_progress: [{ t: 'map', key: 'criterion', of: str }, false],
+    verdict: [str, false],
+  },
+};
+const claimBase = { claim: [en(...CLAIMS), true], record: [shape('recordPath'), true], values: [claimValues, true] } as Record<string, [LedgerType, boolean]>;
+
+/** The kinds (事件 种类表, ADR-0080 decision 6). `finding.*` is any kind under `finding.`. */
+export const KINDS: Record<string, KindDef> = {
+  'batch.open': {
+    subject: ['task'],
+    payload: obj({
+      batch: [pos, true],
+      criteria: [list(shape('criterion')), true],
+      agents: [{ t: 'oneof', of: [
+        obj({ writers: [{ t: 'int', min: 0 }, true], reviewers: [{ t: 'int', min: 0 }, true], verifiers: [{ t: 'int', min: 0 }, true] }),
+        obj({ total: [pos, true] }),
+      ] }, false],
+    }),
+  },
+  'batch.phase': {
+    subject: ['task'],
+    payload: obj({ batch: [pos, true], phase: [en(...PHASES), true], round: [pos, false], edge: [en('out', 'back'), false] }),
+  },
+  'task.stop': { subject: ['task'], payload: obj({ rule: [pos, true], record: [str, true], until: [str, true] }) },
+  'task.resume': { subject: ['task'], payload: obj({ basis: [str, true] }) },
+  'task.pause': { subject: ['task'], payload: { t: 'oneof', of: [answerFile, answerFileByPath] } },
+  'task.unpause': { subject: ['task'], payload: { t: 'oneof', of: [answerFile, answerFileByPath] } },
+  'wait.set': {
+    subject: ['task'],
+    payload: obj({ reason: [en(...WRITTEN_WAITS), true], criteria: [list(shape('criterion')), true], on: [str, true], until: [str, true] }),
+  },
+  'wait.clear': {
+    subject: ['task'],
+    payload: obj({ reason: [en(...WRITTEN_WAITS), true], criteria: [list(shape('criterion')), false], on: [str, false], until: [str, false] }),
+  },
+  'slots.set': { subject: ['project'], payload: obj({ slots: [pos, true], decision: [shape('decision'), true], date: [{ t: 'date' }, true] }) },
+  'slot.assign': { subject: ['task'], payload: obj({ decision: [shape('decision'), true] }) },
+  'slot.release': { subject: ['task'], payload: obj({ decision: [shape('decision'), true] }) },
+  'decision.open': {
+    subject: ['decision'],
+    payload: obj({
+      question: [str, true],
+      options: [list(str, 1), true],
+      tasks: [list(shape('task')), true],
+      criteria: [list(shape('criterionRef')), true],
+      asked_by: [str, true],
+    }),
+  },
+  'decision.answer': {
+    subject: ['decision'],
+    payload: obj({ answer: [str, true], answered_by: [str, true], file: [str, true], sha256: [shape('sha256'), true] }),
+  },
+  'id.lease': { subject: ['prefix'], payload: range },
+  'id.return': { subject: ['prefix'], payload: range },
+  'id.void': { subject: ['prefix'], payload: range },
+  'finding.*': { subject: ['finding'], payload: { t: 'anyobj' } },
+  'notice.send': {
+    subject: ['task', 'project'],
+    payload: obj({ to: [list(shape('project'), 1), true], about: [str, true], kind: [en(...NOTICE_KINDS), true] }),
+  },
+  'notice.ack': { subject: ['project'], payload: obj({ notice: [pos, true], from: [shape('project'), true], summary: [str, true] }) },
+  cutover: { subject: ['project'], payload: obj({ stage: [shape('stage'), true], commit: [shape('commit'), true], deadline: [{ t: 'date' }, true] }) },
+  rollback: { subject: ['project'], payload: obj({ stage: [shape('stage'), true], commit: [shape('commit'), true] }) },
+  // The facts the importer derives (koine/0.3/A05/T02), each with the line it was read from. The one
+  // fact this ledger reads itself is `id.floor` (编号与租约 的下限): `value` is { prefix, max }.
+  genesis: {
+    subject: ['project'],
+    payload: { t: 'oneof', of: [
+      obj({ fact: [en('id.floor'), true], value: [obj({ prefix: [shape('prefix'), true], max: [{ t: 'int', min: 0 }, true] }), true], source: [shape('location'), true] }),
+      obj({ fact: [shape('fact'), true], value: [{ t: 'anyobj' }, true], source: [shape('location'), true] }),
+    ] },
+  },
+  'claim.propose': { subject: ['task', 'finding'], payload: obj({ ...claimBase }) },
+  'claim.confirm': { subject: ['task', 'finding'], payload: obj({ ...claimBase, commit: [shape('commit'), true] }) },
+  'claim.reject': { subject: ['task', 'finding'], payload: obj({ ...claimBase, reason: [str, true] }) },
+  'record.merged': { subject: ['recordPath'], payload: obj({ commit: [shape('commit'), true] }) },
+};
+
+/** The envelope (事件的键, ADR-0080 decision 5): what a writer sends; seq, prev and hash are the server's. */
+export const ENVELOPE: Record<string, [LedgerType, boolean]> = {
+  id: [shape('eventId'), true],
+  type: [str, true],
+  project: [shape('project'), true],
+  subject: [str, true],
+  expect: [{ t: 'int', min: 0 }, true],
+  mode: [en(...MODES), true],
+  source: [en(...SOURCES), true],
+  actor: [obj({ session: [en('project', 'task'), true], label: [str, true], role: [en('proof'), false] }), true],
+  at: [{ t: 'datetime' }, true],
+  payload: [{ t: 'anyobj' }, true],
+  note: [{ t: 'str', max: LIMITS.noteChars }, false],
+  corrects: [pos, false],
+  sig: [shape('sig'), true],
+};
+
+/** The server's keys of a stored event. */
+export const CHAIN_KEYS = ['seq', 'prev', 'hash'] as const;
+export const ZERO_HASH = '0'.repeat(64);
+
+/** The kind definition of a type, `finding.<name>` under `finding.*`. */
+export function kindOf(type: string, kinds: Record<string, KindDef> = KINDS): KindDef | undefined {
+  if (Object.hasOwn(kinds, type) && type !== 'finding.*') return kinds[type];
+  return new RegExp(FINDING_KIND).test(type) ? kinds['finding.*'] : undefined;
+}
