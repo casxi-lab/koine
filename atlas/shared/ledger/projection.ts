@@ -161,6 +161,23 @@ function dropShadow(spec: LedgerSpec, p: Projection, project: string): void {
   for (const [k, n] of Object.entries(s.notices)) if (n.project === project) delete s.notices[k];
 }
 
+/** A checked claim's verb on criteria of task `t`: proposed (pending), confirmed (checked) or rejected. */
+function mark(t: TaskState, verb: string, crit: string[]): void {
+  if (verb === 'propose') {
+    t.pending = sortedUnique([...t.pending, ...crit]);
+    t.rejected = without(t.rejected, crit);
+  }
+  if (verb === 'confirm') {
+    t.pending = without(t.pending, crit);
+    t.rejected = without(t.rejected, crit);
+    t.checked = sortedUnique([...t.checked, ...crit]);
+  }
+  if (verb === 'reject') {
+    t.pending = without(t.pending, crit);
+    t.rejected = sortedUnique([...t.rejected, ...crit]);
+  }
+}
+
 /** Apply one stored event (its seq must be the next). */
 export function applyEvent(spec: LedgerSpec, p: Projection, ev: LedgerEvent): void {
   const g = p.groups[groupOfEvent(spec, ev)];
@@ -213,7 +230,10 @@ export function applyEvent(spec: LedgerSpec, p: Projection, ev: LedgerEvent): vo
       g.notices[String(ev.seq)] = { kind: pl.kind as string, about: pl.about as string, to: sortedUnique(strList(pl.to)), acked: [], project: ev.project, seq: ev.seq };
       break;
     case 'notice.ack': {
-      const n = own(g.notices, String(pl.notice));
+      // A notice is one by its seq: the acknowledgement finds it in main first, then in its own group,
+      // and is recorded where the notice is (a recipient in its shadow period acknowledges a notice a
+      // project already on the ledger sent).
+      const n = own(p.groups.main.notices, String(pl.notice)) ?? own(g.notices, String(pl.notice));
       if (n) n.acked = sortedUnique([...n.acked, pl.from as string]);
       break;
     }
@@ -250,18 +270,11 @@ export function applyEvent(spec: LedgerSpec, p: Projection, ev: LedgerEvent): vo
         if (verb === 'confirm') t.start = 'effective';
         if (verb === 'reject' && t.start === 'pending') t.start = 'none';
       } else if (pl.claim === 'checked') {
-        if (verb === 'propose') {
-          t.pending = sortedUnique([...t.pending, ...crit]);
-          t.rejected = without(t.rejected, crit);
-        }
-        if (verb === 'confirm') {
-          t.pending = without(t.pending, crit);
-          t.rejected = without(t.rejected, crit);
-          t.checked = sortedUnique([...t.checked, ...crit]);
-        }
-        if (verb === 'reject') {
-          t.pending = without(t.pending, crit);
-          t.rejected = sortedUnique([...t.rejected, ...crit]);
+        mark(t, verb, crit);
+        // Other tasks' criteria (`criteria_others`, criterion references): marked on the task each names.
+        for (const ref of strList(v.criteria_others)) {
+          const hash = ref.lastIndexOf('#');
+          if (hash !== -1 && new RegExp(spec.shapes.task).test(ref.slice(0, hash))) mark(task(spec, g, ref.slice(0, hash)), verb, [ref.slice(hash + 1)]);
         }
       } else if (pl.claim === 'progress' && verb === 'confirm' && isObj(v.criteria_progress)) {
         // A criterion key counts for the subject; a criterion reference for the task it names.

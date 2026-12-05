@@ -1152,9 +1152,10 @@ and their projection.
   and an integer ≥ 0), other facts any object; every genesis names its source line
   (`<key>@<commit>:<path>:<line>`, lines also `<a>-<b>` or `<a>–<b>`, the path without `:`, controls
   or white space, written as explicit ranges both languages read alike); a claim's `values` may hold any of the record's keys, but
-  `criteria_checked` is a list of criterion keys, `criteria_progress` maps criterion keys (or, for
-  another task's count, criterion references; ADR-0081 decision 9) to text and `result` (the
-  verification result, decision 17) is text.
+  `criteria_checked` is a list of criterion keys, `criteria_others` a list of criterion references
+  (other tasks' criteria), `criteria_progress` maps criterion keys (or, for another task's count,
+  criterion references; ADR-0081 decision 9) to text, and `result` (the verification result,
+  decision 17) is one of the spec's results other than NOT RUN.
 - `shared/ledger/jcs.ts`: RFC 8785 (JCS) with the exactly locked `canonicalize` package, refusing
   numbers that are not integers within ±2^53 and keys above U+FFFF (ADR-0078 decision 9); the server
   writes the same bytes with the Python standard library and refuses JSON numbers written with a
@@ -1166,9 +1167,10 @@ and their projection.
   whatever their mode, the spec's `mainEvents`): the last seq of each subject (what `expect` is
   checked against, within the event's group), tasks (start, batch, phase and round, wait, slot,
   stopped, paused, closed, result, criteria checked, pending and rejected, progress (a count keyed
-  by a criterion reference is the named task's), work state),
-  decisions, leases per prefix (a floor and segments leased, returned or void), notices and their
-  acknowledgements, slot counts and cutovers. A cutover drops what the shadow group holds of the
+  by a criterion reference is the named task's, as are `criteria_others`), work state),
+  decisions, leases per prefix (a floor and segments leased, returned or void), notices (one per
+  seq) and their acknowledgements (an acknowledgement finds its notice in main first, then in its
+  own group, and is recorded there), slot counts and cutovers. A cutover drops what the shadow group holds of the
   project; a rollback raises each of its prefixes' floor to the largest number ever leased. Maps
   keyed by what events carry have no prototype and lists are sorted by code point, as in Python. The
   server keeps the same projection; replaying the events and applying them one by one give the same

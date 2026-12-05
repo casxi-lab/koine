@@ -402,6 +402,20 @@ def _drop_shadow(spec, p, project):
             del s["notices"][k]
 
 
+def _mark(t, verb, crit):
+    """A checked claim's verb on criteria of task t (projection.ts's mark)."""
+    if verb == "propose":
+        t["pending"] = _sorted_unique([*t["pending"], *crit])
+        t["rejected"] = [c for c in t["rejected"] if c not in crit]
+    if verb == "confirm":
+        t["pending"] = [c for c in t["pending"] if c not in crit]
+        t["rejected"] = [c for c in t["rejected"] if c not in crit]
+        t["checked"] = _sorted_unique([*t["checked"], *crit])
+    if verb == "reject":
+        t["pending"] = [c for c in t["pending"] if c not in crit]
+        t["rejected"] = _sorted_unique([*t["rejected"], *crit])
+
+
 def apply_event(spec, p, ev):
     """Apply one stored event (projection.ts's applyEvent)."""
     g = p["groups"][group_of_event(spec, ev)]
@@ -445,7 +459,10 @@ def apply_event(spec, p, ev):
         g["notices"][str(ev["seq"])] = {"kind": pl["kind"], "about": pl["about"], "to": _sorted_unique(_str_list(pl.get("to"))),
                                         "acked": [], "project": ev["project"], "seq": ev["seq"]}
     elif typ == "notice.ack":
-        n = g["notices"].get(str(pl["notice"]))
+        # One notice per seq: found in main first, then in the acknowledgement's own group (projection.ts).
+        n = p["groups"]["main"]["notices"].get(str(pl["notice"]))
+        if n is None:
+            n = g["notices"].get(str(pl["notice"]))
         if n is not None:
             n["acked"] = _sorted_unique([*n["acked"], pl["from"]])
     elif typ == "cutover":
@@ -477,16 +494,13 @@ def apply_event(spec, p, ev):
             if verb == "reject" and t["start"] == "pending":
                 t["start"] = "none"
         elif claim == "checked":
-            if verb == "propose":
-                t["pending"] = _sorted_unique([*t["pending"], *crit])
-                t["rejected"] = [c for c in t["rejected"] if c not in crit]
-            if verb == "confirm":
-                t["pending"] = [c for c in t["pending"] if c not in crit]
-                t["rejected"] = [c for c in t["rejected"] if c not in crit]
-                t["checked"] = _sorted_unique([*t["checked"], *crit])
-            if verb == "reject":
-                t["pending"] = [c for c in t["pending"] if c not in crit]
-                t["rejected"] = _sorted_unique([*t["rejected"], *crit])
+            _mark(t, verb, crit)
+            # Other tasks' criteria (criteria_others, criterion references): marked on the task each names.
+            for ref in _str_list(v.get("criteria_others")):
+                if "#" in ref:
+                    other, c = ref.rsplit("#", 1)
+                    if spec.is_shape("task", other):
+                        _mark(_task(spec, g, other), verb, [c])
         elif claim == "progress" and verb == "confirm" and isinstance(v.get("criteria_progress"), dict):
             # A criterion key counts for the subject; a criterion reference for the task it names.
             for key, x in v["criteria_progress"].items():

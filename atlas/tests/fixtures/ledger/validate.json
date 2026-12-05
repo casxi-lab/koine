@@ -2575,6 +2575,118 @@
     "status": 400
   },
   {
+    "name": "claim result NOT RUN",
+    "event": {
+      "id": "fixture-claim.confirm-koine_0.3_A05_T00",
+      "type": "claim.confirm",
+      "project": "koine",
+      "subject": "koine/0.3/A05/T00",
+      "expect": 0,
+      "mode": "ledger",
+      "source": "reconciler",
+      "actor": {
+        "session": "project",
+        "label": "calculator-12"
+      },
+      "at": "2026-12-05T04:00:00Z",
+      "payload": {
+        "claim": "start",
+        "record": "progress/history/koine/2026-12-04-a05-t00-start.md",
+        "values": {
+          "result": "NOT RUN"
+        },
+        "commit": "c0ffee0000000000000000000000000000000000"
+      },
+      "sig": "DPuZpbMYGO4N+uXItxewqMdZMX/TyfIKTq91BQeshFJ0Yr23wVEcvx+wZYwfx2zpe90SBRJuorC81bocKyPNUg=="
+    },
+    "status": 400
+  },
+  {
+    "name": "claim result QUALIFIED",
+    "event": {
+      "id": "fixture-claim.confirm-koine_0.3_A05_T00",
+      "type": "claim.confirm",
+      "project": "koine",
+      "subject": "koine/0.3/A05/T00",
+      "expect": 0,
+      "mode": "ledger",
+      "source": "reconciler",
+      "actor": {
+        "session": "project",
+        "label": "calculator-12"
+      },
+      "at": "2026-12-05T04:00:00Z",
+      "payload": {
+        "claim": "start",
+        "record": "progress/history/koine/2026-12-04-a05-t00-start.md",
+        "values": {
+          "result": "QUALIFIED"
+        },
+        "commit": "c0ffee0000000000000000000000000000000000"
+      },
+      "sig": "DPuZpbMYGO4N+uXItxewqMdZMX/TyfIKTq91BQeshFJ0Yr23wVEcvx+wZYwfx2zpe90SBRJuorC81bocKyPNUg=="
+    },
+    "status": 0
+  },
+  {
+    "name": "claim criteria_others with a reference",
+    "event": {
+      "id": "fixture-claim.confirm-koine_0.3_A05_T00",
+      "type": "claim.confirm",
+      "project": "koine",
+      "subject": "koine/0.3/A05/T00",
+      "expect": 0,
+      "mode": "ledger",
+      "source": "reconciler",
+      "actor": {
+        "session": "project",
+        "label": "calculator-12"
+      },
+      "at": "2026-12-05T04:00:00Z",
+      "payload": {
+        "claim": "start",
+        "record": "progress/history/koine/2026-12-04-a05-t00-start.md",
+        "values": {
+          "criteria_others": [
+            "koine/0.3/A05/T01#D1"
+          ]
+        },
+        "commit": "c0ffee0000000000000000000000000000000000"
+      },
+      "sig": "DPuZpbMYGO4N+uXItxewqMdZMX/TyfIKTq91BQeshFJ0Yr23wVEcvx+wZYwfx2zpe90SBRJuorC81bocKyPNUg=="
+    },
+    "status": 0
+  },
+  {
+    "name": "claim criteria_others with a bare criterion key",
+    "event": {
+      "id": "fixture-claim.confirm-koine_0.3_A05_T00",
+      "type": "claim.confirm",
+      "project": "koine",
+      "subject": "koine/0.3/A05/T00",
+      "expect": 0,
+      "mode": "ledger",
+      "source": "reconciler",
+      "actor": {
+        "session": "project",
+        "label": "calculator-12"
+      },
+      "at": "2026-12-05T04:00:00Z",
+      "payload": {
+        "claim": "start",
+        "record": "progress/history/koine/2026-12-04-a05-t00-start.md",
+        "values": {
+          "criteria_others": [
+            "D1"
+          ]
+        },
+        "commit": "c0ffee0000000000000000000000000000000000"
+      },
+      "sig": "DPuZpbMYGO4N+uXItxewqMdZMX/TyfIKTq91BQeshFJ0Yr23wVEcvx+wZYwfx2zpe90SBRJuorC81bocKyPNUg=="
+    },
+    "status": 400
+  },
+  {
     "name": "claim criteria_progress keyed by a criterion reference",
     "event": {
       "id": "fixture-claim.confirm-koine_0.3_A05_T00",

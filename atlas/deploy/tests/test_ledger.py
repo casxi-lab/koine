@@ -393,6 +393,13 @@ class Robustness(LedgerCase):
         self.assertEqual(g["tasks"][TASK]["result"], "PASS")
         self.assertNotIn("verdict", g["tasks"][TASK])
 
+    def test_cross_group_ack_and_criteria_others(self):  # rows 26, 29 (batch 2 review 1, M2 and M7)
+        g = L.replay(SPEC, load("events.json"))["groups"]
+        self.assertEqual(g["main"]["notices"]["46"]["acked"], ["krepi"])
+        self.assertNotIn("46", g["shadow"]["notices"])
+        self.assertEqual(g["main"]["tasks"]["koine/0.3/A05/T01"]["checked"], ["D1"])
+        self.assertEqual(g["main"]["tasks"][TASK]["checked"], ["D1", "D3"])
+
     def test_a_file_without_the_events_table_needs_init(self):  # row 31 (V4)
         for name, prep in (("empty file", lambda p: p.write_bytes(b"")),
                            ("database without the table", lambda p: sqlite3.connect(p).execute("CREATE TABLE other (x)").connection.commit())):

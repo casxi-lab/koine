@@ -1021,6 +1021,17 @@
                   },
                   false
                 ],
+                "criteria_others": [
+                  {
+                    "t": "list",
+                    "of": {
+                      "t": "shape",
+                      "shape": "criterionRef"
+                    },
+                    "min": 0
+                  },
+                  false
+                ],
                 "criteria_progress": [
                   {
                     "t": "map",
@@ -1033,7 +1044,12 @@
                 ],
                 "result": [
                   {
-                    "t": "str"
+                    "t": "enum",
+                    "of": [
+                      "PASS",
+                      "FAILED",
+                      "QUALIFIED"
+                    ]
                   },
                   false
                 ]
@@ -1090,6 +1106,17 @@
                   },
                   false
                 ],
+                "criteria_others": [
+                  {
+                    "t": "list",
+                    "of": {
+                      "t": "shape",
+                      "shape": "criterionRef"
+                    },
+                    "min": 0
+                  },
+                  false
+                ],
                 "criteria_progress": [
                   {
                     "t": "map",
@@ -1102,7 +1129,12 @@
                 ],
                 "result": [
                   {
-                    "t": "str"
+                    "t": "enum",
+                    "of": [
+                      "PASS",
+                      "FAILED",
+                      "QUALIFIED"
+                    ]
                   },
                   false
                 ]
@@ -1166,6 +1198,17 @@
                   },
                   false
                 ],
+                "criteria_others": [
+                  {
+                    "t": "list",
+                    "of": {
+                      "t": "shape",
+                      "shape": "criterionRef"
+                    },
+                    "min": 0
+                  },
+                  false
+                ],
                 "criteria_progress": [
                   {
                     "t": "map",
@@ -1178,7 +1221,12 @@
                 ],
                 "result": [
                   {
-                    "t": "str"
+                    "t": "enum",
+                    "of": [
+                      "PASS",
+                      "FAILED",
+                      "QUALIFIED"
+                    ]
                   },
                   false
                 ]

@@ -154,6 +154,11 @@ describe('notices, cutovers and the agent\'s own sources (rows 26–30, 67)', ()
     expect(judge([], ack('kalyx'), { writer: 'kalyx' })).toBe('no-such-notice');
     expect(judge(sent, { ...ack('kalyx'), subject: 'koine' }, { writer: 'kalyx' })).toBe('ack-subject');
   });
+  it('an acknowledgement finds the notice in main first: a recipient in its shadow period acknowledges a notice sent on the ledger (review M2)', () => {
+    const inMain = [stored(1, 'notice.send', A, { to: ['kalyx'], about: 'koine#901', kind: 'pre-merge' }, { mode: 'ledger' })];
+    expect(judge(inMain, { ...ack('kalyx'), mode: 'shadow' }, { writer: 'kalyx' })).toBeNull();
+    expect(judge(inMain, { ...ack('kalyx'), mode: 'ledger' }, { writer: 'kalyx' })).toBeNull();
+  });
   it('notice.send has no guard', () => {
     expect(judge([], { type: 'notice.send', subject: 'koine', payload: { to: ['kalyx'], about: 'x', kind: 'consult' } })).toBeNull();
   });

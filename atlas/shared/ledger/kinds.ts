@@ -126,15 +126,17 @@ export const MAIN_EVENTS: { type: string; fact?: string }[] = [{ type: 'cutover'
 const answerFile = obj({ decision: [shape('decision'), true], record: [str, true] });
 const answerFileByPath = obj({ file: [str, true], sha256: [shape('sha256'), true], record: [str, true] });
 const range = obj({ from: [pos, true], to: [pos, true] });
-// The claimed values: the record's keys (ADR-0081); the projection reads only these three, so only
-// they have a form. `criteria_progress` is keyed by the task's own criterion keys or, for another
-// task's count, by criterion references (ADR-0081 decision 9); `result` is the close record's
-// verification result (decision 17).
+// The claimed values: the record's keys (ADR-0081); the projection reads only these four, so only
+// they have a form. `criteria_others` lists other tasks' criteria as criterion references, and
+// `criteria_progress` is keyed by the task's own criterion keys or, for another task's count, by
+// criterion references (ADR-0081 decision 9); `result` is the close record's verification result
+// (decision 17): ledger/spec-json.ts makes it one of the spec's results other than NOT RUN.
 const claimValues: LedgerType = {
   t: 'obj',
   open: true,
   fields: {
     criteria_checked: [list(shape('criterion')), false],
+    criteria_others: [list(shape('criterionRef')), false],
     criteria_progress: [{ t: 'map', key: 'progressKey', of: str }, false],
     result: [str, false],
   },

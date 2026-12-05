@@ -15,7 +15,7 @@ import {
 } from '../../ledger/fixtures.ts';
 import { parseCtx } from '../../extractor/lib/context.ts';
 import { parseTableSpec } from '../../extractor/lib/spec.ts';
-import { ledgerSpec } from '../../ledger/spec-json.ts';
+import { kindsWithResults, ledgerSpec } from '../../ledger/spec-json.ts';
 import { tableSpec } from '../../extractor/lib/spec.ts';
 import { JcsError, jcs } from '../../shared/ledger/jcs.ts';
 import { ENVELOPE, KINDS, kindOf } from '../../shared/ledger/kinds.ts';
@@ -47,8 +47,9 @@ describe('the fixture files are what the code gives', () => {
 });
 
 describe('ledger spec', () => {
-  it('carries the definition of kinds.ts unchanged', () => {
-    expect(fileSpec.kinds).toEqual(KINDS);
+  it('carries the definition of kinds.ts unchanged, the claims\' result made the spec\'s results but NOT RUN', () => {
+    expect(fileSpec.kinds).toEqual(kindsWithResults(['PASS', 'FAILED', 'QUALIFIED']));
+    expect(kindsWithResults(['PASS'])['batch.open']).toEqual(KINDS['batch.open']);
     expect(fileSpec.envelope).toEqual(ENVELOPE);
   });
   it('takes project keys, prefixes and letters from the table spec, not from constants', () => {
@@ -76,7 +77,7 @@ describe('ledger spec', () => {
     // it, so a change to the key tables or the enumerations that breaks the ledger spec fails here.
     const page = readFileSync(new URL('../../../docs/governance/metadata.md', import.meta.url), 'utf8');
     const real = ledgerSpec(parseTableSpec(page, parseCtx('0'.repeat(40))).spec!);
-    expect(real.kinds).toEqual(KINDS);
+    expect(real.kinds).toEqual(kindsWithResults(['PASS', 'FAILED', 'QUALIFIED']));
     for (const p of ['koine', 'krepi', 'kalyx', 'kosmo', 'kyto']) expect(Object.values(real.prefixes)).toContain(p);
     expect(new RegExp(real.shapes.task).test('koine/0.3/A05/T00')).toBe(true);
   });
@@ -191,6 +192,13 @@ describe('projection', () => {
     expect(g.tasks['koine/0.3/A05/T01'].progress).toEqual({ D2: '3/9' });
     expect(g.tasks['koine/0.3/A05/T00'].result).toBe('PASS');
     expect(Object.keys(g.tasks['koine/0.3/A05/T01'])).not.toContain('verdict');
+  });
+  it('an acknowledgement from another group is recorded on the notice in main; criteria_others marks the task each names (review M2, M7)', () => {
+    const p = replay(fileSpec, events);
+    expect(p.groups.main.notices['46'].acked).toEqual(['krepi']);
+    expect(Object.keys(p.groups.shadow.notices)).not.toContain('46');
+    expect(p.groups.main.tasks['koine/0.3/A05/T01'].checked).toEqual(['D1']);
+    expect(p.groups.main.tasks['koine/0.3/A05/T00'].checked).toEqual(['D1', 'D3']);
   });
   it('replaying events.json gives projection.json', () => {
     expect(jcs(replay(fileSpec, events))).toBe(fixture.final);

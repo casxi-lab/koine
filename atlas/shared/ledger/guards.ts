@@ -184,7 +184,8 @@ function numberGuards(ctx: GuardContext, g: Group, ev: GuardEvent): GuardRefusal
 
 function noticeAck(ctx: GuardContext, g: Group, ev: GuardEvent): GuardRefusal | null {
   const pl = ev.payload;
-  const n = own(g.notices, String(pl.notice));
+  // The notice by its seq: in main first, then in the acknowledgement's own group (as the projection reads it).
+  const n = own(ctx.state.groups.main.notices, String(pl.notice)) ?? own(g.notices, String(pl.notice));
   if (!n) return refuse('no-such-notice', `no notice ${String(pl.notice)}`);
   if (!n.to.includes(pl.from as string)) return refuse('not-a-recipient', `${String(pl.from)} is not among the notice's recipients`);
   if (ev.subject !== pl.from) return refuse('ack-subject', 'an acknowledgement is about the recipient\'s project key (its `from`)');

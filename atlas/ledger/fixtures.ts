@@ -187,6 +187,10 @@ export function validateCases(spec: LedgerSpec): ValidateCase[] {
     ['claim criteria_checked in U+E000–U+FFFF', mutate(base[22], e => ((e.payload as Record<string, unknown>).values = { criteria_checked: ['\ue000'] })), 400],
     ['claim criteria_progress keyed __proto__', mutate(base[23], e => ((e.payload as Record<string, unknown>).values = JSON.parse('{"criteria_progress":{"__proto__":"x","D1":"1/2"}}'))), 400],
     ['claim criteria_progress with a number', mutate(base[23], e => ((e.payload as Record<string, unknown>).values = { criteria_progress: { D1: 1 } })), 400],
+    ['claim result NOT RUN', mutate(base[23], e => ((e.payload as Record<string, unknown>).values = { result: 'NOT RUN' })), 400],
+    ['claim result QUALIFIED', mutate(base[23], e => ((e.payload as Record<string, unknown>).values = { result: 'QUALIFIED' })), 0],
+    ['claim criteria_others with a reference', mutate(base[23], e => ((e.payload as Record<string, unknown>).values = { criteria_others: ['koine/0.3/A05/T01#D1'] })), 0],
+    ['claim criteria_others with a bare criterion key', mutate(base[23], e => ((e.payload as Record<string, unknown>).values = { criteria_others: ['D1'] })), 400],
     ['claim criteria_progress keyed by a criterion reference', mutate(base[23], e => ((e.payload as Record<string, unknown>).values = { criteria_progress: { 'koine/0.3/A05/T01#D2': '3/9' } })), 0],
     ['claim criteria_progress keyed by a reference to no task', mutate(base[23], e => ((e.payload as Record<string, unknown>).values = { criteria_progress: { 'koine/0.3/Z05/T01#D2': '3/9' } })), 400],
     ['lease prefix __proto__', mutate(lease, e => (e.subject = '__proto__')), 400],
@@ -278,6 +282,12 @@ export function eventChain(spec: LedgerSpec): LedgerEvent[] {
     ['claim.propose', A, { claim: 'checked', record: b1, values: { criteria_checked: ['D3'] } }],
     ['claim.reject', A, { claim: 'checked', record: b1, values: { criteria_checked: ['D3'] }, reason: '记录未合并' }, { source: 'reconciler' }],
     ['claim.confirm', A, { claim: 'checked', record: 'progress/history/koine/2026-12-07-a05-t00-batch2.md', values: { criteria_checked: ['D3'] }, commit: COMMIT }, { source: 'reconciler' }],
+    // a notice sent in main, acknowledged by a recipient in its shadow period: recorded on the notice in main (seq 46)
+    ['notice.send', A, { to: ['krepi'], about: 'koine#913', kind: 'consult' }],
+    ['notice.ack', 'krepi', { notice: 46, from: 'krepi', summary: '影子期的回执' }, { mode: 'shadow', project: 'krepi' }],
+    // another task's criterion in a record of A (criteria_others, ADR-0081 decision 9): marked on that task
+    ['claim.propose', A, { claim: 'checked', record: b1, values: { criteria_checked: [], criteria_others: ['koine/0.3/A05/T01#D1'] } }],
+    ['claim.confirm', A, { claim: 'checked', record: b1, values: { criteria_checked: [], criteria_others: ['koine/0.3/A05/T01#D1'] }, commit: COMMIT }, { source: 'reconciler' }],
   ];
   const events: LedgerEvent[] = [];
   const p = emptyProjection();

@@ -5,6 +5,7 @@
 // writes it for the server image (scripts/write-ledger-spec.ts).
 
 import { CHAIN_KEYS, ENVELOPE, FINDING_KIND, FIXED_SHAPES, KINDS, LEASE_SIZES, LIMITS, MAIN_EVENTS, MODES, PHASES, WAIT_REASONS, ZERO_HASH } from '../shared/ledger/kinds.ts';
+import type { KindDef, LedgerType } from '../shared/ledger/kinds.ts';
 import type { LedgerSpec } from '../shared/ledger/spec.ts';
 import type { TableSpec } from '../extractor/lib/spec.ts';
 
@@ -15,6 +16,17 @@ const alt = (xs: readonly string[]) => `(?:${xs.map(esc).join('|')})`;
 function member(spec: TableSpec, valueType: string, name: string): string {
   if (!spec.enumeration(valueType).includes(name)) throw new Error(`the table spec's ${valueType} has no ${name}`);
   return name;
+}
+
+/** The kinds with the claims' `result` made one of `results` (the spec's verification results but NOT RUN). */
+export function kindsWithResults(results: readonly string[]): Record<string, KindDef> {
+  const kinds = JSON.parse(JSON.stringify(KINDS)) as Record<string, KindDef>;
+  for (const k of ['claim.propose', 'claim.confirm', 'claim.reject']) {
+    const payload = kinds[k].payload as { t: 'obj'; fields: Record<string, [LedgerType, boolean]> };
+    const values = payload.fields.values[0] as { t: 'obj'; fields: Record<string, [LedgerType, boolean]> };
+    values.fields.result = [{ t: 'enum', of: [...results] }, false];
+  }
+  return kinds;
 }
 
 export function ledgerSpec(spec: TableSpec): LedgerSpec {
@@ -51,7 +63,7 @@ export function ledgerSpec(spec: TableSpec): LedgerSpec {
       prefix: `^${alt(Object.keys(prefixes).sort())}$`,
     },
     envelope: ENVELOPE,
-    kinds: KINDS,
+    kinds: kindsWithResults(spec.enumeration('验证结果').filter(r => r !== member(spec, '验证结果', 'NOT RUN'))),
     modes: [...MODES],
     phases: [...PHASES],
     waitReasons: WAIT_REASONS,
