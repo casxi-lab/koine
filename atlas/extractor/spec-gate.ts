@@ -419,6 +419,27 @@ function isRef(s: string, r: GateRules): boolean {
   return new RegExp(`^(?:${r.spec.repoKeys.map(k => k.key).join('|')})@v\\d+\\.\\d+\\.0(?:-dev\\.\\d+)?$`).test(x);
 }
 
+/**
+ * Whether `s` (as written, a code span allowed) is a reference a prerequisite cell may write after
+ * its relation word (三格的文法, 前提: 判据级前提与所等的 ADR、授权写“前提：”，只为说明出处的写“见”):
+ * a reference of 引用的写法 (isRef), a code, an ADR (`ADR-0080`, maybe followed by 决策 n) or a
+ * decision number; after 见 also a repository path (a file name with a letter extension, maybe with
+ * #anchor or :line), a Markdown link
+ * and a pinned citation `<repository key>@<commit>:<path>[:<line>]`.
+ */
+function isPrerequisiteRef(s: string, relation: '前提' | '见', r: GateRules): boolean {
+  const x = unticked(s);
+  if (isRef(x, r) || isCode(x, undefined, r)) return true;
+  if (/^ADR-\d{4}(?: ?决策 ?\d+(?:–\d+)?)?$/.test(x)) return true;
+  const letters = r.spec.projectKeys.flatMap(p => (p.decisionLetter ? [p.decisionLetter] : [])).join('');
+  if (new RegExp(`^OD-[${letters}]?\\d{2,3}$`).test(x)) return true;
+  if (relation !== '见') return false;
+  if (/^\[[^\]]+\]\([^()\s]+\)$/.test(s.trim())) return true;
+  const line = '(?::\\d+(?:[–-]\\d+)?)?';
+  if (new RegExp(`^(?:${r.spec.repoKeys.map(k => k.key).join('|')})@[0-9a-f]{7,40}:[^\\s:]+${line}$`).test(x)) return true;
+  return new RegExp(`^(?!/)(?!.*(?:^|/)\\.\\.(?:/|$))[\\w./-]+\\.[A-Za-z][A-Za-z0-9]*(?:#\\S+)?${line}$`).test(x);
+}
+
 const validDay = (s: string) => {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(s)) return false;
   const d = new Date(`${s}T00:00:00Z`);
@@ -526,7 +547,8 @@ export function cellProblem(vt: string, raw: string, plain: string, required: bo
       return p.length > 0 ? p.join('; ') : undefined;
     }
     case '前提': {
-      const p = prerequisiteProblems(plain, s => isRef(s, r) || isCode(s, undefined, r), projectKeys(r));
+      // Read as written (links and code spans kept), a line break being a space.
+      const p = prerequisiteProblems(raw.replace(/<br\s*\/?>/gi, ' '), (s, relation) => isPrerequisiteRef(s, relation, r), projectKeys(r));
       return p.length > 0 ? p.join('; ') : undefined;
     }
     case '条目引用':
@@ -598,8 +620,11 @@ function constraintProblems(id: string, t: MdTable, row: MdTable['rows'][number]
 /**
  * Why a budget cell's first clause (before the first ； outside brackets) is not
  * `<规模>，<上限> <单位>` (T02's 预算 column): the scales the column's 说明 cell enumerates after 规模
- * (`note`, as written), an upper bound `≤N` or `N`, a unit of the value type 预算单位, and maybe the
- * composition in brackets right after it. Undefined when it is.
+ * (`note`, as written), an upper bound `≤N` or `N`, maybe the measure word 个, a unit of the value
+ * type 预算单位 (“L，≤5 个 `atlas/` 的 PR”, the example of ADR-0079 decision 10), and maybe the
+ * composition in brackets right after it. A clause the migration only joined with ， (“，不计入实例化预算”,
+ * ADR-0079 decision 10: most rows only change the separator after the scale) is for people and not
+ * read. Undefined when it is.
  */
 export function budgetProblem(cell: string, note: string, r: Pick<GateRules, 'spec'>): string | undefined {
   const first = splitOutside(cell.trim(), '；')[0];
@@ -607,8 +632,18 @@ export function budgetProblem(cell: string, note: string, r: Pick<GateRules, 'sp
   const units = r.spec.enumeration('预算单位');
   const esc = (xs: readonly string[]) => xs.map(x => x.replace(/[.*+?^${}()|[\]\\/]/g, '\\$&')).join('|');
   if (scales.length === 0 || units.length === 0) return undefined;
-  const re = new RegExp(`^(?:${esc(scales)})，≤?\\d+ (?:${esc(units)})(?:（.*）)?$`);
-  return re.test(first) ? undefined : `"${first}" is not written <规模>，<上限> <单位> (规模 ${scales.join('、')}; 单位 ${units.join('、')})`;
+  const head = new RegExp(`^(?:${esc(scales)})，≤?\\d+ (?:个 )?(?:${esc(units)})(?=（|，|$)`).exec(first);
+  let rest = head ? first.slice(head[0].length) : undefined;
+  // The composition in brackets right after the unit (nested brackets kept), then nothing or a ，-clause.
+  if (rest?.startsWith('（')) {
+    let depth = 0, end = -1;
+    for (let i = 0; i < rest.length && end === -1; i++) {
+      if (rest[i] === '（') depth++;
+      else if (rest[i] === '）' && --depth === 0) end = i;
+    }
+    rest = end === -1 ? undefined : rest.slice(end + 1);
+  }
+  return rest !== undefined && (rest === '' || rest.startsWith('，')) ? undefined : `"${first}" is not written <规模>，<上限> <单位> (规模 ${scales.join('、')}; 单位 ${units.join('、')})`;
 }
 
 /** The problems of a root TSV of type `id` (T40, T41) in `lines` (every line when omitted). */

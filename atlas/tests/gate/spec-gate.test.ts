@@ -223,20 +223,39 @@ describe('tables: full', () => {
 
   it('judges T02 after its migration: dependencies of the task’s project and the budget’s first clause', () => {
     const plan = page('# koine 0.3', '', '### koine/0.3/A00 门', '', '| Task ID | 交付物 | 验收依赖 | 完成判据 | 不含 | 预算 |', '| --- | --- | --- | --- | --- | --- |',
-      '| `koine/0.3/A00/T02` | x | `koine/0.3/A00/T01` | D1：x | — | M，≤2 atlas/ 的 PR；完整门 |',
+      '| `koine/0.3/A00/T02` | x | `koine/0.3/A00/T01` | D1：x | — | M，≤2 个 `atlas/` 的 PR；用尽按 TS-07 停止 |',
       '| `koine/0.3/A00/T02` | x | `koine/0.3/A00/T01` | D1：x | — | S，1 PR（krepi；koine 的提案与 ADR 不计）；评审按级 1 |',
       '| `koine/0.3/A00/T02` | x | `koine/0.3/A00` | D1：x | — | S，1 批（只改 koine） |',
       '| `koine/0.3/A00/T02` | x | `koine/0.3/A00/T01` | D1：x | — | M；≤4 PR；评审按级 1 |',
-      '| `koine/0.3/A00/T02` | x | `koine/0.3/A00/T01` | D1：x | — | M，≤2 个 PR |',
-      '| `koine/0.3/A00/T02` | x | `kyto/0.1/E00/T00` | D1：x | — | XL，1 PR |');
+      '| `koine/0.3/A00/T02` | x | `koine/0.3/A00/T01` | D1：x | — | L，≤5 个 `atlas/` 的 PR；用尽按 TS-07 停止 |',
+      '| `koine/0.3/A00/T02` | x | `kyto/0.1/E00/T00` | D1：x | — | XL，1 PR |',
+      '| `koine/0.3/A00/T02` | x | `koine/0.3/A00/T01` | D1：x | — | M，≤2 PR 与 1 批 |');
     expect(show(tableProblems('plans/koine-0.3.md', parseMd(plan), r, false))).toEqual([
       '10 spec-cell-constraint T02: 预算 "M" is not written <规模>，<上限> <单位> (规模 S、M、L; 单位 PR、批、atlas/ 的 PR)',
-      '11 spec-cell-constraint T02: 预算 "M，≤2 个 PR" is not written <规模>，<上限> <单位> (规模 S、M、L; 单位 PR、批、atlas/ 的 PR)',
       '12 spec-cell-value T02: column 验收依赖 (编号列表): kyto/0.1/E00/T00 is not defined in a stage plan',
       '12 spec-cell-constraint T02: 验收依赖 kyto/0.1/E00/T00 is not of koine',
       '12 spec-cell-constraint T02: 预算 "XL，1 PR" is not written <规模>，<上限> <单位> (规模 S、M、L; 单位 PR、批、atlas/ 的 PR)',
+      '13 spec-cell-constraint T02: 预算 "M，≤2 PR 与 1 批" is not written <规模>，<上限> <单位> (规模 S、M、L; 单位 PR、批、atlas/ 的 PR)',
     ]);
     expect(budgetProblem('S，1 PR（krepi；koine 的提案与 ADR 不计）；完整门', r.places.get('T02')!.rawNotes[5], r)).toBeUndefined();
+  });
+
+  it('takes the 15 budget cells of koine 0.3 written “≤N 个 `atlas/` 的 PR”, migrated as ADR-0079 decision 10 says', () => {
+    // koine@35a993db:plans/koine-0.3.md:267–269, 279–282, 292, 293, 303, 304, 314, 324–326, the ； after the scale made ，.
+    const cells = [
+      'M；≤3 个 `atlas/` 的 PR（探测 PR 不计入）；用尽按 TS-07 停止', 'S；1 个 `atlas/` 的 PR（探测 PR 不计入）；用尽按 TS-07 停止',
+      'M；≤2 个 `atlas/` 的 PR（探测 PR 不计入）；用尽按 TS-07 停止', 'M；≤3 个 `atlas/` 的 PR；用尽按 TS-07 停止', 'M；≤3 个 `atlas/` 的 PR；用尽按 TS-07 停止',
+      'M；≤3 个 `atlas/` 的 PR；用尽按 TS-07 停止', 'M；≤3 个 `atlas/` 的 PR（探测 PR 与规则集的写入不计入）；用尽按 TS-07 停止', 'L；≤5 个 `atlas/` 的 PR；用尽按 TS-07 停止',
+      'M；≤4 个 `atlas/` 的 PR；用尽按 TS-07 停止', 'M；≤3 个 `atlas/` 的 PR（探测 PR 不计入）；用尽按 TS-07 停止', 'M；≤4 个 `atlas/` 的 PR（探测 PR 不计入）；用尽按 TS-07 停止',
+      'L；≤8 个 `atlas/` 的 PR（每个条目 1 个），不计入实例化预算；用尽按 TS-07 停止', 'L；≤5 个 `atlas/` 的 PR；用尽按 TS-07 停止',
+      'M；≤3 个 `atlas/` 的 PR（探测 PR 不计入）；用尽按 TS-07 停止', 'M；≤3 个 `atlas/` 的 PR；用尽按 TS-07 停止',
+    ];
+    const plan = page('# koine 0.3', '', '### koine/0.3/A00 门', '', '| Task ID | 交付物 | 验收依赖 | 完成判据 | 不含 | 预算 |', '| --- | --- | --- | --- | --- | --- |',
+      ...cells.map(c => `| \`koine/0.3/A00/T02\` | x | \`koine/0.3/A00/T01\` | D1：x | — | ${c.replace('；', '，')} |`));
+    expect(tableProblems('plans/koine-0.3.md', parseMd(plan), r, false)).toEqual([]);
+    // As written before the migration, each is reported.
+    const before = plan.replace(/\| ([SML])，/g, '| $1；');
+    expect(tableProblems('plans/koine-0.3.md', parseMd(before), r, false)).toHaveLength(15);
   });
 
   it('judges T04’s ranks over every row, T05’s cancelled ids by shape and project', () => {
@@ -267,6 +286,20 @@ describe('tables: full', () => {
     ]);
     const whole = page('# kalyx', '', '### 整体落点', '', '| 版本 | 代码 | 个数 |', '| --- | --- | --- |', '| 0.3 | A01、A02（`kalyx/0.3/F01`） | 2 |', '| 0.4 | A03 | 3 |');
     expect(show(tableProblems('plans/kalyx-target-scope.md', parseMd(whole), r, false))).toEqual(['8 spec-cell-constraint L09: 个数 3, 1 codes listed']);
+  });
+
+  it('takes ADRs, decisions and, after 见, paths, links and pinned citations in a prerequisite cell', () => {
+    const row = (pre: string) => `| 条目 | x | 本版：KO01。 | x | — | ${pre} | 未实例化 |`;
+    const items = page('# krepi 0.2', '', '| 条目 | 内容 | 代码 | 覆盖需求 | 承接的旧任务 | 前提与待决定 | 状态 |', '| --- | --- | --- | --- | --- | --- | --- |',
+      row('前提：ADR-0080 决策 3、OD-K18；见 [跟踪约定](tracking.md#工作状态与验证结果)'),
+      row('见 `koine@60e34d26:docs/governance/metadata.md:633`、docs/governance/metadata.md#值类型、`plans/krepi.md:12–14`'),
+      row('前提：krepi「见闻」；参见 别处，另见 别处'),
+      row('前提：[跟踪约定](tracking.md)'),
+      row('前提：决策 3；见 某处、../x.md'));
+    expect(show(tableProblems('plans/krepi-target-v0.2.md', parseMd(items), r, false))).toEqual([
+      '8 spec-cell-value L10: column 前提与待决定 (前提): "[跟踪约定](tracking.md)" after 前提： is no reference',
+      '9 spec-cell-value L10: column 前提与待决定 (前提): "决策 3" after 前提： is no reference; "某处" after 见 is no reference; "../x.md" after 见 is no reference',
+    ]);
   });
 
   it('reads the code catalogue’s landing as a subset of its split parts’ versions (krepi: without 〔表外〕 parts)', () => {
@@ -362,6 +395,13 @@ describe('the three cells', () => {
     expect(prerequisiteProblems('前提：koine/0.3/A00/T02；收到调用时可见，靠次序保证；征询意见之后（见 koine/0.3/A05）再定', isRef, projects)).toEqual([]);
     // A relation word in a bracket reads up to the bracket's end.
     expect(prerequisiteProblems('两项（见 kyto「HIL 输入注入与显示采集」一栏）', isRef, projects)).toEqual([]);
+    // Relation words are read outside names and code spans.
+    expect(prerequisiteProblems('前提：krepi「见闻」', isRef, projects)).toEqual([]);
+    expect(prerequisiteProblems('前提：koine/0.3/A00/T02；`见` 一字、`前提：` 二字不是关系词', isRef, projects)).toEqual([]);
+    // The relation word goes with each reference.
+    const seen: string[] = [];
+    prerequisiteProblems('前提：a；见 b', (s, relation) => (seen.push(`${relation} ${s}`), true), projects);
+    expect(seen).toEqual(['前提 a', '见 b']);
   });
 });
 

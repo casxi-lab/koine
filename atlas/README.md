@@ -507,7 +507,7 @@ then on, like the bare-reference gate, a commit committed before that day is not
 | `spec-table-section` | a table with a type's header on the type's page, outside the type's section | the header line |
 | `spec-cell-required` | a required cell is empty | the row |
 | `spec-cell-value` | a cell is not of its column's value type (the value-type table of the start record; enumerations, shapes and key tables read from the spec; work ids against the stage plans the bundle has; the three cells by `extractor/lib/three-cells.ts`) | the row |
-| `spec-cell-constraint` | a reading of the type the start record writes (T04 ranks from 1 over every row, T02 dependencies of the task id's project and the budget's first clause `<规模>，<上限> <单位>`, T09 COMPLETE with PASS or QUALIFIED, T14 assignees and states by sub-table, T16 work state by project state, T18 versions and the key-name columns once per table, T37 and L09 counts, T54 not 0, the code catalogue's landing a subset of its split parts' versions) | the row (the subset: the catalogue row, or the split row when only it changed) |
+| `spec-cell-constraint` | a reading of the type the start record writes (T04 ranks from 1 over every row, T02 dependencies of the task id's project and the budget's first clause `<规模>，<上限> <单位>` (个 allowed before the unit, a ，-clause after it read by people), T09 COMPLETE with PASS or QUALIFIED, T14 assignees and states by sub-table, T16 work state by project state, T18 versions and the key-name columns once per table, T37 and L09 counts, T54 not 0, the code catalogue's landing a subset of its split parts' versions) | the row (the subset: the catalogue row, or the split row when only it changed) |
 | `spec-tsv-dialect` | a root TSV (T40, T41) breaks the data-file dialect (`extractor/lib/tsv.ts`): a data row on an added or changed line, or the header and the file as a whole (a byte order mark, CR, no LF at the end) whenever the file changes | the line (0: the file) |
 | `spec-enum-mismatch` | 工作状态 or 验证结果 enumerate other values on `metadata.md` than on `docs/governance/tracking.md`, when either page changed | none |
 
@@ -527,8 +527,11 @@ then on, like the bare-reference gate, a commit committed before that day is not
   judged in full, without those variants. The three cells follow `extractor/lib/three-cells.ts`,
   which reads the landing words, lines, position words, relative positions and segment heads of the
   section 三格的文法 and takes the project keys of the spec's project key table: separators are read
-  outside brackets, krepi's entry table code cells by segments, and a code catalogue's landing must
-  be a subset of its split parts' versions (krepi's 〔表外〕 parts left out).
+  outside brackets, krepi's entry table code cells by segments, a code catalogue's landing must
+  be a subset of its split parts' versions (krepi's 〔表外〕 parts left out), and a prerequisite cell's
+  relation words 前提： and 见 are read outside names 「…」 and code spans, 见 only with no letter or
+  digit right before it; the references after them are those of 引用的写法, codes, ADRs (maybe with
+  决策 n) and decision numbers, after 见 also paths, Markdown links and pinned citations.
 - The ledger snapshots (T56–T61) are not read by `npm run sync`: the CI entry reads them (below).
 
 `npm run ci-extract` is the extractor check of the repository's CI (the job `extractor` of

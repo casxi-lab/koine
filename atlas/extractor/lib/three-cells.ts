@@ -62,9 +62,9 @@ export function readThreeCellWords(specText: string, projects: readonly string[]
   };
 }
 
-const OPEN = '（(「', CLOSE = '）)」';
+const OPEN = '（(「[', CLOSE = '）)」]';
 
-/** The index of the first `sep` in `s` outside brackets (（…）, (…), 「…」) and code spans, or -1. */
+/** The index of the first `sep` in `s` outside brackets (（…）, (…), 「…」, […]) and code spans, or -1. */
 export function indexOutside(s: string, sep: string): number {
   let depth = 0, code = false;
   for (let i = 0; i < s.length; i++) {
@@ -311,13 +311,6 @@ export function landingVersions(cell: string, w: ThreeCellWords, codeShape: (c: 
   return out;
 }
 
-/**
- * The reasons a prerequisite cell (前提) is not written as the grammar says: “—” or clauses separated
- * by ；; the references after 前提： or 见 (up to the next ，。 outside brackets, the bracket the
- * relation word is in, or the clause's end), 、-separated outside brackets, are work ids, criterion
- * references, tags or entry references. 见 is the relation word only where no letter or digit comes
- * right before it (not in 可见, 意见).
- */
 /** The index of the first closing bracket in `s` that no bracket of `s` opens (the end of the bracket `s` starts in), or `s.length`. */
 function closingBracket(s: string): number {
   let depth = 0, code = false;
@@ -330,18 +323,44 @@ function closingBracket(s: string): number {
   return s.length;
 }
 
-export function prerequisiteProblems(cell: string, isRef: (s: string) => boolean, projects: readonly string[]): string[] {
+/** Whether index `at` of `s` is inside a name 「…」 or a code span. */
+function inNameOrCode(s: string, at: number): boolean {
+  let names = 0, code = false;
+  for (let i = 0; i < at; i++) {
+    const c = s[i];
+    if (c === '`') code = !code;
+    else if (!code && c === '「') names++;
+    else if (!code && c === '」') names = Math.max(0, names - 1);
+  }
+  return code || names > 0;
+}
+
+/** The relation word before the references a prerequisite cell's `isRef` is asked about. */
+export type Relation = '前提' | '见';
+
+/**
+ * The reasons a prerequisite cell (前提) is not written as the grammar says: “—” or clauses separated
+ * by ；; the references after 前提： or 见 (up to the next ，。 outside brackets, the bracket the
+ * relation word is in, or the clause's end), 、-separated outside brackets, are references `isRef`
+ * takes for that relation word (work ids, criterion references, tags, ADRs and decisions; after 见
+ * also paths, links and pinned citations) or entry references. The relation words are read outside
+ * names 「…」 and code spans, and 见 only where no letter or digit comes right before it (so not in
+ * 可见, 意见, nor in 参见, 另见, 详见).
+ */
+export function prerequisiteProblems(cell: string, isRef: (s: string, relation: Relation) => boolean, projects: readonly string[]): string[] {
   const text = cell.trim();
   if (text === '—') return [];
   if (text === '') return ['the prerequisite cell is empty (write —)'];
   const out: string[] = [];
   for (const clause of splitOutside(text, '；')) {
     for (const m of clause.matchAll(/前提：|(?<![\p{L}\p{N}])见 ?/gu)) {
+      if (inNameOrCode(clause, m.index!)) continue;
+      const relation: Relation = m[0].startsWith('见') ? '见' : '前提';
       let rest = clause.slice(m.index! + m[0].length);
       const end = Math.min(...['，', '。'].map(sep => indexOutside(rest, sep)).filter(i => i !== -1), closingBracket(rest), rest.length);
       rest = rest.slice(0, end);
-      for (const ref of splitOutside(rest, '、').map(s => s.replace(/`/g, '')).filter(Boolean)) {
-        if (!isRef(ref) && !isEntryRef(ref, projects)) out.push(`"${ref}" after ${m[0].startsWith('见') ? '见' : '前提：'} is no reference`);
+      for (const ref of splitOutside(rest, '、').filter(Boolean)) {
+        if (!isRef(ref, relation) && !isEntryRef(ref.replace(/`/g, ''), projects)) out.push(`"${ref.replace(/`/g, '')}" after ${relation === '见' ? '见' : '前提：'} is no reference`);
       }
     }
   }
