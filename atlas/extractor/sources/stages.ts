@@ -49,9 +49,9 @@
 //   in the last checkpoint.
 // - Guardrails 2 and 9 (`stage-handoffs`, `stage-depth`, `stage-depth-unstated`): a task receives at most
 //   HANDOFF_LIMIT cross-milestone handoffs (rows of other milestones whose 不含 cell names it); the chain of
-//   unfinished tasks is at most the limit the project's delivery plan states ("链深上限为 N"), DEPTH_LIMITS when
-//   the page is not there. The counts (stages, milestones, tasks, depth, handoffs, BLOCKED tasks and their
-//   downstream, cancelled tasks, checkpoints) are `StageCounts`.
+//   unfinished tasks is at most the limit the project's delivery plan states ("链深上限为 N"), the depthLimit of
+//   PROJECTS when the page is not there. The counts (stages, milestones, tasks, depth, handoffs, BLOCKED tasks and
+//   their downstream, cancelled tasks, checkpoints) are `StageCounts`.
 // - References in every document outside history and decisions (`stage-reference-undefined`,
 //   `stage-range-invalid`, `stage-range-undefined`): an ID of the project and the members of a range are defined;
 //   kyto's retired IDs (`stage-retired`) only in the history, decisions, archive, research and proposals
