@@ -29,6 +29,7 @@ import { configureIds, idKeys, type IdKeys } from '../shared/ids.ts';
 import type { Checkpoint, Diagnostic, Entity, Milestone, Task, Time, Version } from '../shared/model.ts';
 import { checkTaskArtifacts, gitArtifacts } from './artifacts.ts';
 import { bareRefGate } from './gate.ts';
+import { specGate } from './spec-gate.ts';
 import { BUILD, createContext, diag, sourceRef, type ExtractCtx } from './lib/context.ts';
 import { isEntryPoint } from './lib/entry.ts';
 import { readMetadataRules, withMetadataRules } from './lib/metadata.ts';
@@ -152,6 +153,8 @@ async function extractAndJoin(ctx: ExtractCtx, opts: { generatedAt: Time; diagno
   out.core.diagnostics.push(...await timed(timings, 'task artifacts', () => checkTaskArtifacts(out.core.entities, gitArtifacts(ctx))));
   // The lines this commit (or working tree) adds, against the rule for PR and commit references (gate.ts).
   out.core.diagnostics.push(...await timed(timings, 'bare-reference gate', () => bareRefGate(ctx)));
+  // The same lines against the table spec (spec-gate.ts; judged from SPEC_GATE_FROM on).
+  out.core.diagnostics.push(...await timed(timings, 'spec gate', () => specGate(ctx, out.core.entities)));
   return out;
 }
 
