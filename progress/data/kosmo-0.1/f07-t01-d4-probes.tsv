@@ -1,0 +1,17 @@
+probe_id	criterion	counted	category	crate_name	entry	probe_name	process	batch	source
+P01	D4	yes	会话	kosmo-server	ServerCore::open_session	kosmo-server::open_session	server	2	koine@57c777d3:plans/kosmo-0.1.md:311;kosmo@0d033de4:display/server/src/session.rs:620
+P02	D4	yes	视图树	kosmo-scene	Tree::step（kosmo-server 调用点计入）	kosmo-scene::step	server	2	koine@57c777d3:plans/kosmo-0.1.md:311;kosmo@0d033de4:display/server/src/session.rs:1296,1868;kosmo@0d033de4:CONTRIBUTING.md:1439
+P03	D4	yes	焦点代次	kosmo-focus	Focus::step（kosmo-server 调用点计入）	kosmo-focus::step	server	2	koine@57c777d3:plans/kosmo-0.1.md:311;kosmo@0d033de4:display/server/src/session.rs:1311,2371;kosmo@0d033de4:CONTRIBUTING.md:1439
+P04	D4	yes	缓冲	kosmo-surface	Surfaces::step（kosmo-server 调用点计入）	kosmo-surface::step	server	2	koine@57c777d3:plans/kosmo-0.1.md:311;kosmo@0d033de4:display/server/src/session.rs:1067,1142;kosmo@0d033de4:CONTRIBUTING.md:1439
+P05	D4	yes	合成	kosmo-compositor	OutputFrameState::step_slice	kosmo-compositor::step_slice	server	2	koine@57c777d3:plans/kosmo-0.1.md:311;kosmo@0d033de4:display/compositor/src/budget.rs:204
+P06	D4	yes	键位表与重复（键位表）	kosmo-server	Keymap::lookup	kosmo-server::keymap_lookup	server	2	koine@57c777d3:plans/kosmo-0.1.md:311;kosmo@0d033de4:display/server/src/keymap.rs:428
+P07	D4	yes	键位表与重复（重复定时）	kosmo-server	InputPipeline::tick_timers	kosmo-server::tick_timers	server	2	koine@57c777d3:plans/kosmo-0.1.md:311;kosmo@0d033de4:display/server/src/input.rs:324
+P08	D4	yes	无头后端	kosmo-server-headless	ServerRunner::run_until_idle	kosmo-server-headless::run_until_idle	server	2	koine@57c777d3:plans/kosmo-0.1.md:311;kosmo@0d033de4:display/server-headless/src/runner.rs:131
+P09	D4	yes	设备端口（显示）	kosmo-server-headless	HeadlessDisplayDevice::commit	kosmo-server-headless::display_commit	server	2	koine@57c777d3:plans/kosmo-0.1.md:311;kosmo@0d033de4:display/server-headless/src/host.rs:483
+P10	D4	yes	设备端口（输入）	kosmo-server-headless	HeadlessInputDevice::take_records	kosmo-server-headless::input_take_records	server	2	koine@57c777d3:plans/kosmo-0.1.md:311;kosmo@0d033de4:display/server-headless/src/host.rs:654
+P11	D4	yes	客户端传输	kosmo-client	HostClientTransport::call	kosmo-client::call	client	2	koine@57c777d3:plans/kosmo-0.1.md:311;koine@57c777d3:progress/projects/kosmo-0.1.md:169;kosmo@0d033de4:framework/client/src/host.rs:293
+P12	D4	yes	客户端传输（显示服务器后端）	kosmo-backend-display	DisplayBackend::present	kosmo-backend-display::present	client	2	koine@57c777d3:plans/kosmo-0.1.md:311;koine@57c777d3:progress/projects/kosmo-0.1.md:169;kosmo@0d033de4:framework/backend-display/src/lib.rs:749
+M01	D4	no	display/ 探针寄宿	kosmo-compositor	probes 模块与 probe! 宏（D2，0 外部包，经 kosmo-server -> kosmo-server-headless 再导出，0 新 display/ 内部边）	-	server	2	kosmo@0d033de4:CONTRIBUTING.md:1437-1445;kosmo@0d033de4:layout.toml:49
+M02	D4	no	服务端探针回读	kosmo-server-headless	逐步模式新增只读命令 CMD_GET_PROBES = 7（无 call-probes 特性时返 count = 0）	-	server	2	koine@57c777d3:docs/decisions/0051-kosmo-display-stack.md:1646;kosmo@0d033de4:display/server-headless/src/main.rs:20-24
+M03	D4	no	PROBE_PASSES 与边数	xtask	PROBE_PASSES 新增 display 并更新 framework（kosmo-client/kosmo-backend-display 可选 kosmo-testkit，kosmo-client 保持 0 直接外部依赖）；DESKTOP_INTERNAL_EDGES 56->58	-	both	2	kosmo@0d033de4:xtask/src/check.rs:45-51,774-787;kosmo@0d033de4:xtask/src/deps/tests.rs:90
+M04	D4	no	跨进程调用关系测试	kosmo-calc	desktop/calc/tests/display_call_relations.rs 合并服务端与客户端探针断言 P01–P12 全在调用链上（不改动 F07/T00 call_relations.rs）	-	both	2	koine@57c777d3:plans/kosmo-0.1.md:311;kosmo@0d033de4:desktop/calc/tests/call_relations.rs:70
