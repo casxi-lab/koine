@@ -1,8 +1,10 @@
-// The export of the ledger to koine's `ledger` branch (koine/0.3/A05/T00 batch 3, D4; inventory rows
-// 69–78 and 80): the branch's files, the checks before an event leaves, the snapshots and the
-// timer. The exports push to a temporary bare repository made in each case; git runs as child
-// processes, so every case that runs the export has its own time limit, and the directories go
-// after each case. The test service (row 79) is in test-service.test.ts.
+// The export of the ledger to koine's `ledger` branch (koine/0.3/A05/T00 batches 3 and 4, D4; inventory
+// rows 69–78, 80 and the plan change's 91): the branch's files, the checks before an event leaves, the
+// snapshots (T61 through an injected findings projection, batch 4) and the timer, and how often the
+// remote is read (batch 4, verification R3-L5 of batch 3). The exports push to a temporary bare
+// repository made in each case; git runs as child processes, so every case that runs the export has
+// its own time limit, and the directories go after each case. The test service (row 79) is in
+// test-service.test.ts.
 
 import { execFileSync } from 'node:child_process';
 import { generateKeyPairSync, type KeyObject } from 'node:crypto';
@@ -17,17 +19,18 @@ import { Agent } from '../../ledger/agent/agent.ts';
 import { KoineMain } from '../../ledger/agent/koine-main.ts';
 import { signEvent } from '../../ledger/agent/sign.ts';
 import { Store } from '../../ledger/agent/store.ts';
-import { Exporter, MAX_EVERY_MS, startExport, strayPath, type ExporterDeps } from '../../ledger/export/exporter.ts';
+import { strayPath } from '../../ledger/export/branch.ts';
+import { Exporter, MAX_EVERY_MS, startExport, type ExporterDeps } from '../../ledger/export/exporter.ts';
 import { KEYS_DIR, KeyDirectory, parseKeyDirectory, publicPem } from '../../ledger/export/keys.ts';
 import { LedgerRepo } from '../../ledger/export/repo.ts';
-import { Extras, KNOWN, RENDER_MARK, snapshotFiles, type ExportView, type SnapshotType } from '../../ledger/export/snapshot.ts';
+import { Extras, KNOWN, RENDER_MARK, snapshotFiles, type ExportView, type FindingRow, type FindingsInput, type SnapshotType } from '../../ledger/export/snapshot.ts';
 import { tsvCell, tsvTable } from '../../ledger/export/tsv.ts';
 import { verifyRun } from '../../ledger/export/verify.ts';
 import { eventHash } from '../../ledger/hash.ts';
 import { withEffectivity } from '../../ledger/test-service.ts';
 import { jcs } from '../../shared/ledger/jcs.ts';
 import { ZERO_HASH } from '../../shared/ledger/kinds.ts';
-import { replay, type LedgerEvent, type TaskState } from '../../shared/ledger/projection.ts';
+import { groupOfEvent, replay, type LedgerEvent, type TaskState } from '../../shared/ledger/projection.ts';
 import { shownWait, shownWork, stopUntilOf, stopUntils } from '../../shared/ledger/wait.ts';
 import { A, ACTOR, FakeServer, samplePlan, spec } from './agent-fixture.ts';
 
@@ -48,7 +51,7 @@ const tmp = () => {
 const GIT_ENV = { ...process.env, GIT_AUTHOR_NAME: 't', GIT_AUTHOR_EMAIL: 't@example.invalid', GIT_COMMITTER_NAME: 't', GIT_COMMITTER_EMAIL: 't@example.invalid' };
 const git = (cwd: string, ...args: string[]) => execFileSync('git', ['-C', cwd, ...args], { encoding: 'utf8', env: GIT_ENV });
 
-/** The columns of T56–T60 in this checkout's metadata.md (the export reads them from main). */
+/** The columns of T56–T61 in this checkout's metadata.md (the export reads them from main). */
 const table = parseTableSpec(readFileSync(path.join(ROOT, 'docs', 'governance', 'metadata.md'), 'utf8'), parseCtx('0'.repeat(40))).spec!;
 const COLUMNS = Object.fromEntries(Object.keys(KNOWN).map(t => [t, table.names(t)])) as Record<SnapshotType, string[]>;
 
@@ -105,6 +108,28 @@ const show = (repo: string, file: string) => git(repo, 'show', `ledger:${file}`)
 const view = (o: Partial<ExportView> = {}): ExportView => ({
   columns: t => COLUMNS[t], stages: new Map([['koine', '0.3']]), planTasks: () => [A], inActiveSlot: t => t === A, ...o,
 });
+
+/** A finding as `finding.open` (its payload is koine/0.3/G00/T03's; the export reads it only through the injected projection). */
+const finding = (id: string, o: Partial<Body> = {}): Body => ({
+  type: 'finding.open', subject: id,
+  payload: { stage: 'koine/0.3', date: '2026-12-05', severity: '中', origin: 'koine/0.3/A05/T00 批 4', text: `finding ${id}`, suggestion: 'koine/0.3/A03/T01', assignees: [A] },
+  ...o,
+});
+
+/**
+ * A sample findings projection (koine/0.3/A03/T01 writes the real one): one row per `finding.open` of
+ * the project in the main group; `seen` gets each input it was given.
+ */
+const sampleFindings = (seen: FindingsInput[] = []) => (project: string, input: FindingsInput): FindingRow[] => {
+  seen.push(input);
+  return input.events.filter(e => e.type === 'finding.open' && e.project === project && groupOfEvent(spec, e) === 'main').map(e => {
+    const pl = e.payload as Record<string, string & string[]>;
+    return {
+      id: e.subject, stage: pl.stage, date: pl.date, severity: pl.severity, state: 'OPEN', origin: pl.origin, assignees: pl.assignees,
+      to_project: [], to_id: [], from_id: null, pending: null, text: pl.text, suggestion: pl.suggestion, seq: e.seq,
+    };
+  });
+};
 
 function setup(o: Partial<ExporterDeps> & { key?: KeyObject } = {}) {
   const { privateKey } = generateKeyPairSync('ed25519');
@@ -386,6 +411,109 @@ describe('the ledger branch (rows 69, 73, 77, 80)', () => {
 
 // --- verified before it leaves --------------------------------------------------------------------
 
+describe('T61 on the branch (row 91; the plan change of 2026-12-05, DD-213)', () => {
+  it('the export writes findings.tsv from the injected findings projection, and the branch check knows it: a restarted export loads the branch and goes on', LIMIT, async () => {
+    const s = setup({ view: () => view({ findings: sampleFindings() }) });
+    s.add([finding('DD-210'), finding('DD-9')]);
+    expect(await s.exporter.tick()).toMatchObject({ state: 'exported', head: { seq: 2 } });
+    expect(show(s.origin, 'snapshot/koine-0.3/findings.tsv')).toBe([
+      COLUMNS.T61.join('\t'),
+      ['DD-9', 'koine/0.3', '2026-12-05', '中', 'OPEN', 'koine/0.3/A05/T00 批 4', A, '-', '-', '-', '-', 'finding DD-9', 'koine/0.3/A03/T01', '2'].join('\t'),
+      ['DD-210', 'koine/0.3', '2026-12-05', '中', 'OPEN', 'koine/0.3/A05/T00 批 4', A, '-', '-', '-', '-', 'finding DD-210', 'koine/0.3/A03/T01', '1'].join('\t'),
+    ].join('\n') + '\n');
+    expect(strayPath('snapshot/koine-0.3/findings.tsv', '100644')).toBeUndefined();
+    expect(strayPath('snapshot/koine-0.3/finding.tsv', '100644')).toMatch(/is not a file the export writes/);
+    s.add([finding('DD-211')]);
+    expect(await new Exporter({ ...s.deps }).tick()).toMatchObject({ state: 'exported', head: { seq: 3 } });
+    expect(show(s.origin, 'snapshot/koine-0.3/findings.tsv').trimEnd().split('\n').map(l => l.split('\t')[0])).toEqual(['id', 'DD-9', 'DD-210', 'DD-211']);
+  });
+  it('without the findings projection (until koine/0.3/A03/T01 wires it) the branch holds no findings.tsv, and the status says why', LIMIT, async () => {
+    const s = setup();
+    s.add([finding('DD-210')]);
+    const st = await s.exporter.tick();
+    expect(st.notes).toContain('snapshot/koine-0.3/findings.tsv: the findings projection is not wired; not written');
+    expect(git(s.origin, 'ls-tree', '--name-only', 'ledger', 'snapshot/koine-0.3/').trim().split('\n')).not.toContain('snapshot/koine-0.3/findings.tsv');
+  });
+});
+
+describe('how often the remote is read (batch 4; verification R3-L5 of batch 3)', () => {
+  /** The git subcommands the export runs, from now on. */
+  const counting = (repo: LedgerRepo) => {
+    const calls: string[] = [];
+    const run = repo.run.bind(repo);
+    repo.run = (args, o) => (calls.push(args[0]), run(args, o));
+    return calls;
+  };
+  it('with nothing new the remote is read only every 5 minutes, not at each tick; new events go at once; git fetches only when the remote moved', LIMIT, async () => {
+    const s = setup();
+    const calls = counting(s.deps.repo);
+    s.add([notice('koine#1')]);
+    expect((await s.exporter.tick()).state).toBe('exported');
+    expect(calls.filter(c => c === 'ls-remote')).toHaveLength(1);
+    calls.length = 0;
+    for (const t of ['2026-12-05T10:00:10Z', '2026-12-05T10:04:59Z']) {
+      s.at(t);
+      expect((await s.exporter.tick()).state).toBe('idle');
+    }
+    expect(calls).toEqual([]);
+    s.at('2026-12-05T10:05:01Z');
+    expect((await s.exporter.tick()).state).toBe('idle');
+    expect(calls).toEqual(['ls-remote', 'rev-parse']); // the remote is what the export pushed: no fetch
+    // Someone else moves the remote (a commit with the same files): seen at the next read, which a new event brings at once.
+    const tip = git(s.origin, 'rev-parse', 'ledger').trim();
+    const moved = git(s.origin, 'commit-tree', `${tip}^{tree}`, '-p', tip, '-m', 'moved').trim();
+    git(s.origin, 'update-ref', 'refs/heads/ledger', moved);
+    calls.length = 0;
+    s.at('2026-12-05T10:05:05Z');
+    expect((await s.exporter.tick()).state).toBe('idle');
+    expect(calls).toEqual([]);
+    s.add([notice('koine#2')]);
+    s.at('2026-12-05T10:05:06Z');
+    expect(await s.exporter.tick()).toMatchObject({ state: 'exported', head: { seq: 2 } });
+    expect(calls.filter(c => c === 'ls-remote' || c === 'fetch')).toEqual(['ls-remote', 'fetch']);
+    expect(git(s.origin, 'rev-parse', 'ledger^').trim()).toBe(moved);
+  });
+  it('a held export reads the remote at each tick and is idle as soon as the mirror catches up (batch 4, review L2)', LIMIT, async () => {
+    const s = setup();
+    s.add([notice('koine#1'), notice('koine#2')]);
+    await s.exporter.tick();
+    // A restarted export whose mirror is behind the branch: held until it catches up.
+    let mirror = s.server.events.slice(0, 1);
+    const e = new Exporter({ ...s.deps, mirror: () => mirror });
+    const calls = counting(s.deps.repo);
+    expect((await e.tick()).state).toBe('held');
+    s.at('2026-12-05T10:00:10Z');
+    expect((await e.tick()).state).toBe('held');
+    mirror = s.server.events;
+    s.at('2026-12-05T10:00:20Z');
+    expect(await e.tick()).toMatchObject({ state: 'idle', head: { seq: 2 } });
+    expect(calls.filter(c => c === 'ls-remote')).toHaveLength(3);
+  });
+  it('the interval is the export\'s remoteEveryMs', LIMIT, async () => {
+    const s = setup({ remoteEveryMs: 1000 });
+    const calls = counting(s.deps.repo);
+    s.add([notice('koine#1')]);
+    await s.exporter.tick();
+    calls.length = 0;
+    s.at('2026-12-05T10:00:02Z');
+    await s.exporter.tick();
+    expect(calls.filter(c => c === 'ls-remote')).toHaveLength(1);
+  });
+  it('a clock whose date is before the last events file\'s is said in the log, once', LIMIT, async () => {
+    const s = setup();
+    s.at('2026-12-06T00:00:10Z');
+    s.add([notice('koine#1')]);
+    await s.exporter.tick();
+    for (const [i, t] of ['2026-12-05T23:59:50Z', '2026-12-05T23:59:55Z'].entries()) {
+      s.at(t);
+      s.add([notice(`koine#${i + 2}`)]);
+      expect((await s.exporter.tick()).state).toBe('exported');
+    }
+    expect(s.logs.filter(l => l.includes("the clock's date 2026-12-05 is before the last events file's (2026-12-06)"))).toHaveLength(1);
+    expect(git(s.origin, 'ls-tree', '--name-only', 'ledger', 'events/').trim()).toBe('events/2026-12-06.jsonl');
+  });
+});
+
 describe('verified before it leaves (rows 75, 76, 78)', () => {
   it('a forged signature is not exported: the events before it are; then an alarm, in the log and the status, and the export pauses', LIMIT, async () => {
     const s = setup();
@@ -541,7 +669,7 @@ describe('the key directory atlas/ledger/keys/ (row 78)', () => {
 
 // --- snapshots ----------------------------------------------------------------------------------
 
-describe('snapshots (rows 70–72)', () => {
+describe('snapshots (rows 70–72 and 91)', () => {
   const t1 = 'koine/0.3/A05/T01';
   const t2 = 'koine/0.3/A05/T02';
   const t3 = 'koine/0.3/A03/T01';
@@ -552,7 +680,7 @@ describe('snapshots (rows 70–72)', () => {
   const { privateKey } = generateKeyPairSync('ed25519');
   const ans = { decision: 'OD-D249', file: 'koine-03/a.json', sha256: 'a'.repeat(64) };
 
-  it('the columns are those of T56–T60 in main\'s metadata.md, in its order; a column the export does not know leaves the table out', () => {
+  it('the columns are those of T56–T61 in main\'s metadata.md, in its order; a column the export does not know leaves the table out', () => {
     expect(COLUMNS).toEqual(Object.fromEntries(Object.entries(KNOWN).map(([k, v]) => [k, [...v]])));
     const evs = sealed(privateKey, [notice('koine#1')]);
     const reordered = files(evs, view({ columns: t => (t === 'T59' ? ['about', 'seq', 'kind', 'to', 'acked'] : COLUMNS[t]) }));
@@ -661,6 +789,44 @@ describe('snapshots (rows 70–72)', () => {
     const bad = files(evs, view({ render: () => '# koine 0.3\n' }));
     expect(bad.files.has('snapshot/koine-0.3/status.md')).toBe(false);
     expect(bad.notes.some(n => n.startsWith('snapshot/koine-0.3/status.md:'))).toBe(true);
+  });
+  it('T61 (row 91): one row per finding of the injected projection, by number, in the current stage\'s directory; the projection reads the main group and the exported events', () => {
+    const evs = sealed(privateKey, [
+      { type: 'batch.open', subject: 'koine/0.2/A00/T00', payload: { batch: 1, criteria: ['D1'] } },
+      finding('DD-210'), finding('DD-9'), finding('DD-300', { mode: 'shadow' }), finding('UD-5', { project: 'kosmo' }),
+    ]);
+    const seen: FindingsInput[] = [];
+    const out = snapshotFiles(spec, replay(spec, evs), Extras.from(spec, evs), view({ planTasks: () => [], inActiveSlot: () => true, findings: sampleFindings(seen) }), evs);
+    expect(rows(out.files.get('snapshot/koine-0.3/findings.tsv')!).map(r => [r[0], r[1], r[4], r[13]])).toEqual([['id', 'stage', 'state', 'seq'], ['DD-9', 'koine/0.3', 'OPEN', '3'], ['DD-210', 'koine/0.3', 'OPEN', '2']]);
+    expect(rows(out.files.get('snapshot/koine-0.3/findings.tsv')!)[0]).toEqual(COLUMNS.T61);
+    expect(out.files.has('snapshot/koine-0.2/findings.tsv')).toBe(false); // the old stage has T56 only
+    expect(out.files.has('snapshot/koine-0.2/tasks.tsv')).toBe(true);
+    expect(seen).toHaveLength(1);
+    expect(seen[0].events).toBe(evs);
+    expect(jcs(seen[0].group)).toBe(jcs(replay(spec, evs).groups.main));
+  });
+  it('T61 lists: to_id keeps the order of to_project, and a project that has not received the finding is - there, written \\- (batch 4, review L3)', () => {
+    const evs = sealed(privateKey, [finding('DD-210')]);
+    const transferred = (project: string, input: FindingsInput) => sampleFindings()(project, input).map(r => ({ ...r, to_project: ['krepi', 'kosmo'], to_id: ['KD-1', '-'] }));
+    const out = snapshotFiles(spec, replay(spec, evs), Extras.from(spec, evs), view({ findings: transferred }), evs);
+    const [header, row] = rows(out.files.get('snapshot/koine-0.3/findings.tsv')!);
+    expect(row[header.indexOf('to_project')]).toBe('krepi;kosmo');
+    expect(row[header.indexOf('to_id')]).toBe('KD-1;\\-');
+  });
+  it('T61 is left out, with a note, while the findings projection is unwired, when main has no T61, or when main\'s T61 has a column the export does not know', () => {
+    const evs = sealed(privateKey, [finding('DD-210')]);
+    const of = (v: ExportView) => snapshotFiles(spec, replay(spec, evs), Extras.from(spec, evs), v, evs);
+    const unwired = of(view());
+    expect(unwired.files.has('snapshot/koine-0.3/findings.tsv')).toBe(false);
+    expect(unwired.notes).toContain('snapshot/koine-0.3/findings.tsv: the findings projection is not wired; not written');
+    const none = of(view({ findings: sampleFindings(), columns: t => (t === 'T61' ? [] : COLUMNS[t]) }));
+    expect(none.files.has('snapshot/koine-0.3/findings.tsv')).toBe(false);
+    expect(none.notes).toContain("snapshot/koine-0.3/findings.tsv: main's metadata.md has no T61; not written");
+    const more = of(view({ findings: sampleFindings(), columns: t => (t === 'T61' ? [...COLUMNS.T61, 'grade_basis'] : COLUMNS[t]) }));
+    expect(more.files.has('snapshot/koine-0.3/findings.tsv')).toBe(false);
+    expect(more.notes).toContain("snapshot/koine-0.3/findings.tsv: the export does not know T61's column grade_basis; not written");
+    const reordered = of(view({ findings: sampleFindings(), columns: t => (t === 'T61' ? ['seq', ...COLUMNS.T61.filter(c => c !== 'seq')] : COLUMNS[t]) }));
+    expect(rows(reordered.files.get('snapshot/koine-0.3/findings.tsv')!)[1].slice(0, 2)).toEqual(['1', 'DD-210']);
   });
   it('the TSV dialect: `-` for empty, `\\-` for a lone -, escapes, lists joined by ; (数据文件)', () => {
     expect([tsvCell(undefined), tsvCell(null), tsvCell(''), tsvCell('-'), tsvCell(0), tsvCell([])]).toEqual(['-', '-', '-', '\\-', '0', '-']);

@@ -78,7 +78,9 @@ export class LedgerRepo {
     const { out } = await this.run(['ls-remote', this.remote, LEDGER_REF]);
     const sha = out.split('\t')[0].trim();
     if (!sha) return null;
-    await this.run(['fetch', '--quiet', '--no-tags', this.remote, `+${LEDGER_REF}:refs/remotes/${this.remote}/ledger`]);
+    // Fetched only when the remote moved past what the clone already has.
+    const local = (await this.run(['rev-parse', '--verify', '-q', `refs/remotes/${this.remote}/ledger`], { ok: [1] })).out.trim();
+    if (local !== sha) await this.run(['fetch', '--quiet', '--no-tags', this.remote, `+${LEDGER_REF}:refs/remotes/${this.remote}/ledger`]);
     return sha;
   }
 

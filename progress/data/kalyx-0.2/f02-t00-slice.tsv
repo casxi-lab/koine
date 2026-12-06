@@ -1,0 +1,18 @@
+file	lines	rows	id_or_group	command	args_or_scope	kind	expected	disposition	category	note
+`vectors/cli_cases.tsv`	389	1	symbolic/fexpr-rejects-log-of-zero	fexpr	`{}\tlog(0)`	OutsideDomain	-	replay	-	空作用域 `{}` 下 `log(0)` 报 `FaultKind::OutsideDomain`
+`vectors/cli_cases.tsv`	390	1	symbolic/fexpr-simplifies-under-real-assumption	fexpr	`{x:real}\tsqrt(x^2)`	ok	`abs(x) assuming {x:real}`	difference	c9	冻结树按作用域自动改写为 `abs(x)`；kalyx `fexpr` 保持 `sqrt(x^2)`（作用域改写归 `F02/T01` `f-refine`），记入 `differences.tsv`（`c9`）
+`vectors/cli_cases.tsv`	391	1	symbolic/fexpr-work-limit	fexpr	`{}\tsin(x)\t--work\t0`	ResourceLimit	-	replay	-	`max_work=0` 下报 `ResourceLimit(Field(max_work))`
+`vectors/cli_cases.tsv`	392	1	symbolic/simplify-collects-like-terms	simplify	`2*x+3*x+y`	ok	`5*x + y`	replay	-	同类项合并，规范形结构相等
+`vectors/cli_cases.tsv`	393	1	symbolic/simplify-rejects-symbolic-denominator	simplify	`x/x`	Unsupported	-	difference	c3	冻结树报 `UnsupportedSymbolic`（映射为 `Unsupported`）；kalyx 保留负指数见证得值 `0*x^(-1) + 1`，记入 `differences.tsv`（`c3`）
+`vectors/cli_cases.tsv`	394	1	symbolic/simplify-rejects-zero-times-division-by-zero	simplify	`0*(1/0)`	DivisionByZero	-	replay	-	严格求值下 `0*(1/0)` 报 `FaultKind::DivisionByZero`
+`vectors/cli_cases.tsv`	395	1	symbolic/simplify-variable-option-is-a-usage-error	simplify	`x\t--var\tx`	usage	-	usage	c7	退出码 2 用法错误，`tests/slices.rs` 记 `Disposition::Usage`（`c7`）
+`vectors/library.tsv`	8–12543	372	operation=parse, limits=max_work=1000000, cancelled=no	fexpr	`scope in {none, real, pos, neg}（93 输入 × 4）`	mixed	见向量列	replay_with_differences	c1–c9	全额预算按默认 `Limits` 重放比对（372 行），差异逐条入 `differences.tsv`
+`vectors/library.tsv`	9–12544	372	operation=parse, limits=max_work=0, cancelled=no	fexpr	`scope in {none, real, pos, neg}（93 输入 × 4）`	ResourceLimit	-	replay	-	`max_work=0` 重放比对（372 行），核对 `ResourceLimit(Field(max_work))`
+`vectors/library.tsv`	15–12550	372	operation=parse, cancelled=yes	fexpr	`scope in {none, real, pos, neg}（93 输入 × 4）`	Cancelled	-	replay	-	预置取消标志重放比对（372 行），核对 `Cancelled`
+`vectors/library.tsv`	10–12549	1860	operation=parse, other max_work budgets, cancelled=no	fexpr	`scope in {none, real, pos, neg}（93 输入 × 4 × 5 档）`	mixed	-	budget	c5	中间预算档位在 `tests/slices.rs` 记 `Disposition::Budget`（1,860 行，预登记归 `c5`，不逐行写 `differences.tsv`）
+`vectors/library.tsv`	2–12439	93	operation=simplify, limits=max_work=1000000, cancelled=no	simplify	`scope=none（93 输入）`	mixed	见向量列	replay_with_differences	c1–c9	全额预算按默认 `Limits` 重放比对（93 行），差异逐条入 `differences.tsv`
+`vectors/library.tsv`	3–12440	93	operation=simplify, limits=max_work=0, cancelled=no	simplify	`scope=none（93 输入）`	ResourceLimit	-	replay	-	`max_work=0` 重放比对（93 行），核对 `ResourceLimit(Field(max_work))`
+`vectors/library.tsv`	7–12446	93	operation=simplify, cancelled=yes	simplify	`scope=none（93 输入）`	Cancelled	-	replay	-	预置取消标志重放比对（93 行），核对 `Cancelled`
+`vectors/library.tsv`	4–12445	390	operation=simplify, other max_work budgets, cancelled=no	simplify	`scope=none（非 0/非 1M 预算档）`	mixed	-	budget	c5	中间预算档位在 `tests/slices.rs` 记 `Disposition::Budget`（390 行，预登记归 `c5`）
+`vectors/root_calls.tsv`	2–82	81	request=parse, scope=none（none_parse_01..81）	fexpr	`81 个根调用源表达式，无 scope 操作数`	mixed	见向量列	replay_with_differences	c1–c9	`root_call` 接通 `request == "parse"` 构造 `fexpr` 请求重放比对（81 行），差异逐条入 `differences.tsv`
+`vectors/root_calls.tsv`	893–973	81	request=parse, scope=real（real_parse_01..81）	fexpr	`81 个根调用源表达式，scope = "x: real"`	mixed	见向量列	replay_with_differences	c1–c9	`root_call` 构造带 `scope = "x: real"` 的 `fexpr` 请求重放比对（81 行），差异逐条入 `differences.tsv`
