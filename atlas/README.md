@@ -50,6 +50,9 @@ npm run ledger:fixtures               # rewrite the ledger's cross-language samp
 npm run -s native:build               # build the ledger agent's native peer check (see Ledger)
 npm run -s ledger:agent -- <out.mjs>  # bundle the ledger agent into one file for installing (see Ledger)
 npm run -s ledger:test-service -- --dir <new dir>  # the server, the agent and the export on this machine (see Ledger)
+npm run -s ledger:rebuild -- --repo <clone> --server <url> --token-file <file>  # rebuild the ledger from the ledger branch (see Rebuild)
+npm run -s ledger:rebuild:bundle -- <out.mjs>  # bundle the rebuild into one file for installing (see Rebuild)
+npm run -s ledger:bench -- --dir <new dir>  # time a rebuild on a large generated sample (see Rebuild)
 npm run dev       # local site
 npm test          # parser tests
 npm run build     # static build in dist/
@@ -491,6 +494,49 @@ job `extractor` fails on any of them:
   tree with `npm run sync -- --worktree ..`. Before `BARE_REFS_FROM` the commit is not judged,
   while `--worktree` judges it.
 
+The same lines are judged against the table spec of `docs/governance/metadata.md` (表类型) by the
+gate on tables and cells (`extractor/spec-gate.ts`, koine/0.3/A00/T02 D1); the readings it applies
+are frozen in that task's start record and its two tables `a00-t02-d1-types.tsv` and
+`a00-t02-d1-value-types.tsv` (`progress/data/koine-0.3/`), for the ledger snapshots as the plan
+change `progress/history/koine/2026-12-05-a00-t02-d1-plan-change.md` reads them. It judges nothing until its constant
+`SPEC_GATE_FROM` is written (koine/0.3/A00/T02 batch 2, the day after that task's last merge); from
+then on, like the bare-reference gate, a commit committed before that day is not judged, and
+`--worktree` is. Its diagnostics are errors:
+
+| Code | When | Source |
+| --- | --- | --- |
+| `spec-table-cells` | a row of a table of a type has a different number of cells from the header | the row |
+| `spec-table-header` | a table directly in a type's own section (the summary's 节, one heading), with the type's first column, whose header is neither the type's columns nor a variant (a root TSV: its first line is not the type's columns) | the header line |
+| `spec-table-section` | a table with a type's header on the type's page, outside the type's section | the header line |
+| `spec-cell-required` | a required cell is empty | the row |
+| `spec-cell-value` | a cell is not of its column's value type (the value-type table of the start record; enumerations, shapes and key tables read from the spec; work ids against the stage plans the bundle has; the three cells by `extractor/lib/three-cells.ts`) | the row |
+| `spec-cell-constraint` | a reading of the type the start record writes (T04 ranks from 1 over every row, T02 dependencies of the task id's project and the budget's first clause `<规模>，<上限> <单位>` (个 allowed before the unit, a ，-clause after it read by people), T09 COMPLETE with PASS or QUALIFIED, T14 assignees and states by sub-table, T16 work state by project state, T18 versions and the key-name columns once per table, T37 and L09 counts, T54 not 0, the code catalogue's landing a subset of its split parts' versions) | the row (the subset: the catalogue row, or the split row when only it changed) |
+| `spec-tsv-dialect` | a root TSV (T40, T41) breaks the data-file dialect (`extractor/lib/tsv.ts`): a data row on an added or changed line, or the header and the file as a whole (a byte order mark, CR, no LF at the end) whenever the file changes | the line (0: the file) |
+| `spec-enum-mismatch` | 工作状态 or 验证结果 enumerate other values on `metadata.md` than on `docs/governance/tracking.md`, when either page changed | none |
+
+- Which tables: a type is on the pages its summary row's 所在页 cell names, by the backticked path
+  patterns outside parentheses, else by the name of a document category of
+  `docs/governance/documents.md` (阶段计划, 状态页, …) the cell starts with; records, ADRs, frozen and
+  archived material are on no such page. A table is of a type by its header (通则); one whose header
+  line is added or changed is judged whole, else only its added and changed rows.
+  A type whose row key (行的键) names two of its columns is two tables split at those columns (T27:
+  the repository and project key tables).
+- How: the tables `UNMIGRATED_PAGES` lists by page and type (41 pages with the types not yet
+  migrated on each, so `progress/README.md`'s T17 beside T16 is judged in full; each batch of
+  koine/0.3/C00 removes the pages it migrates) and every table on the pages of closed stages (a stage
+  plan or status page whose stage is not its project's current one, by the first links of
+  `progress/README.md`) are judged by header and cells per row only, the variants written “迁移之前”
+  and the old headers of `extractor/lib/legacy.ts` counting as headers there; every other table is
+  judged in full, without those variants. The three cells follow `extractor/lib/three-cells.ts`,
+  which reads the landing words, lines, position words, relative positions and segment heads of the
+  section 三格的文法 and takes the project keys of the spec's project key table: separators are read
+  outside brackets, krepi's entry table code cells by segments, a code catalogue's landing must
+  be a subset of its split parts' versions (krepi's 〔表外〕 parts left out), and a prerequisite cell's
+  relation words 前提： and 见 are read outside names 「…」 and code spans, 见 only with no letter or
+  digit right before it; the references after them are those of 引用的写法, codes, ADRs (maybe with
+  决策 n) and decision numbers, after 见 also paths, Markdown links and pinned citations.
+- The ledger snapshots (T56–T61) are not read by `npm run sync`: the CI entry reads them (below).
+
 `npm run ci-extract` is the extractor check of the repository's CI (the job `extractor` of
 `.github/workflows/check.yml`, which gives the commit it was started for and a new directory under
 the runner's temporary directory). It reads koine at one commit of the checkout that holds this
@@ -553,10 +599,29 @@ npm run -s ci-extract -- --rev "$(git rev-parse HEAD)" --work /path/to/scratch/c
   finding, each followed by its items (`unregistered: <code>\t<source>\t<message>`, the identity
   as a row would write it; `stale: extractor-warnings.tsv:<line>: …`; `undefined finding:
   extractor-warnings.tsv:<line>: <finding> …`), and a last line that says whether they match.
-- Exit status: 0 when the bundle is written without error diagnostics and its warnings match the
-  register; 1 when koine cannot be read at `<rev>` (a revision that does not resolve is
-  `repo-ref-missing`), an error diagnostic remains, no bundle was written, the register cannot be
-  read, or the warnings do not match it; any other failure (git, the file system) ends with
+- Ledger snapshots (koine/0.3/A00/T02 D1, `ledgerGate` of `ci/main.ts`): after the comparison,
+  from `SPEC_GATE_FROM` on (the day the run starts, America/Los_Angeles; before the constant is
+  written, one line says it is not judged), the entry reads `origin/ledger` as the checkout has it
+  when the run starts. Without that branch it logs one info line and goes on. With it, it reads the
+  snapshot files that are there under each project's current stage directory
+  (`snapshot/<project>-<stage>/`, the stages of `progress/README.md` at `<rev>`; a missing file is
+  not a problem, the directories of other stages are not read) against the table spec at `<rev>`:
+  the data-file dialect, the header (T56–T61's columns) and each cell's value type, a list column
+  item by item after its escapes are resolved (an item `\-` is the value `-`, in T61's `to_id` a
+  finding not yet received); a required cell may be `-` where its 说明 cell enumerates `-` (T56's
+  `start`), and ids are judged by shape and project only (a pull request that cancels or renumbers a
+  task is read before the export rewrites the snapshot; OD-D269 question 2). Each problem is a line
+  `ci-extract: error: ledger-snapshot-<dialect|header|value>: … (ledger:<path>:<line>)`. A run on
+  another day may read another head of the branch, so `ci-extract --rev <old commit>` need not give
+  what it gave before; `npm run sync` never reads it. The current stage of a project is the one of
+  `progress/README.md` at `<rev>`, while the export writes the stage of the tracking rules' ledger
+  table (T55): around a change of stage the two can differ, and the directory the export writes is
+  then not read until both name the same stage.
+- Exit status: 0 when the bundle is written without error diagnostics, its warnings match the
+  register and the ledger snapshots have no problem; 1 when koine cannot be read at `<rev>` (a
+  revision that does not resolve is `repo-ref-missing`), an error diagnostic remains, no bundle was
+  written, the register cannot be read, the warnings do not match it, or a ledger snapshot has a
+  problem; any other failure (git, the file system) ends with
   Node's status 1 and a stack trace. 1 also when `atlas/` is in no git checkout. 2 on a usage
   error (an unknown option, `--rev` or `--work` missing, empty or given twice, or a work directory
   that exists and is not an empty directory), before anything is created or cloned.
@@ -1240,7 +1305,11 @@ The server's storage, endpoints and tokens are in [deploy/README.md](deploy/READ
   the effectivity table, `effectivity.ts`), `source` (by channel: a session gets `session`, or
   `transcribed` for an answer and for an acknowledgement the sender transcribes), `actor`, `at`, `id`
   and `expect`, judges the event with the guards, signs it (`sign.ts`: Ed25519 over the JCS text
-  without `seq`, `prev`, `hash` and `sig`) and posts it, or queues it while homelab is unreachable;
+  without `seq`, `prev`, `hash` and `sig`) and posts it, or queues it while homelab is unreachable.
+  It signs only with the key that the key directory of its koine clone's main names for the next seq
+  (the one after its mirror's head; with no key in the directory yet, or one that does not load, it
+  signs, and the export holds): otherwise the write is refused with `key-not-in-use`, and drafts
+  queued outside a worktree wait unsigned (a change of key, deploy/README.md, Ledger agent);
   queued events are judged again on the server's state before they are posted, and a refused one is
   dropped and its session told (`rejected` in the next answer). Outside a worktree, events of no task
   wait unsigned under the project they declare, until a request from that project's worktree.
@@ -1282,14 +1351,18 @@ The agent exports the ledger to koine's `ledger` branch (koine's `metadata.md`, 
 台账导出的文件; ADR-0076 decisions 6, 8 and 9), in `ledger/export/`:
 
 - `exporter.ts`: `tick()` runs on a timer of 1 to 30 seconds (`startExport`; the agent's config
-  `export.everySeconds`, default 10). It loads what the branch holds (each line of `events/*.jsonl`
+  `export.everySeconds`, default 10). It reads the remote `ledger` (`ls-remote`, and a fetch only
+  when it moved; with nothing new to export and the export not held, only every 5 minutes,
+  `remoteEveryMs`), loads what the
+  branch holds when it moved (`branch.ts`: each line of `events/*.jsonl`
   must be the JCS text of the next event of the chain, and `HEAD.json` must name the last), compares
   the branch's head with the agent's mirror, reads the events after it from the server up to the
   mirror's head (each must be the event the agent stored), checks the chain and the signatures, and
   writes the events that pass in one commit: their JCS lines appended to `events/<date>.jsonl`, the
   later of the export's UTC date and the last file's (so a clock set back never makes a name that
   sorts first; the files in name order and their lines are the events in seq order, and a branch
-  whose names are not is still loaded in seq order), the snapshots that changed and `HEAD.json`
+  whose names are not is still loaded in seq order; a clock behind the last file's date is said in
+  the log), the snapshots that changed and `HEAD.json`
   (`seq`, `hash`, `reconciled_through`,
   0 until the reconciler of koine/0.3/A05/T01, and `exported_at`). Alarms go to the log, with what came
   from outside quoted as JSON, and to the agent's `status` answer (`export`: state, head, alarm). A
@@ -1314,8 +1387,11 @@ The agent exports the ledger to koine's `ledger` branch (koine's `metadata.md`, 
   the plan view and the active-slot function are injected, koine/0.3/A03/T01, and the file is not
   written while they answer undefined), `decisions.tsv`, `leases.tsv`, `notices.tsv` (T57–T59) and
   `slots.tsv` (T60, after a `slots.set`) in the directory of the project's current stage (the
-  effectivity table's 阶段), and `status.md` from the injected renderer (koine/0.3/A05/T02), written
-  only when its first lines say 由台账生成，非权威. The columns and their order are those of T56–T60 in
+  effectivity table's 阶段), `findings.tsv` there too (T61: one row per finding of the project, of
+  earlier stages too, by number, from the injected findings projection, which reads the main group and
+  the exported events; koine/0.3/A03/T01 writes and wires it, and until then the file is not
+  written), and `status.md` from the injected renderer (koine/0.3/A05/T02), written
+  only when its first lines say 由台账生成，非权威. The columns and their order are those of T56–T61 in
   the `metadata.md` the agent read on main; a column the export does not know leaves that table out,
   with a note. T56's `wait` shows one value, from `shownWait` of `shared/ledger/wait.ts` (the one
   copy, for koine/0.3/A03/T01's active slots and next step too): `owner-pause`, else `stopped` (with
@@ -1350,6 +1426,51 @@ worktree under `--worktrees` (default: the worktrees root above this checkout). 
 stops it; the directory stays. It needs python3, git and the native module. Tests:
 `tests/ledger/export.test.ts` (each case exports to a temporary bare repository) and
 `test-service.test.ts`.
+
+### Rebuild
+
+The events on the `ledger` branch are what counts; a server that differs from them is rebuilt from
+them (koine's `metadata.md`, 导出、对账与重建; the steps in production:
+[deploy/README.md](deploy/README.md#rebuilding-the-ledger)):
+
+```sh
+npm run -s ledger:rebuild -- --repo <export clone> --server <upload URL> --token-file <ledger token> [--ref <ref>] \
+  [--mirror <agent state dir>] [--koine <koine clone> | --metadata <metadata.md> | --spec <ledger spec JSON>] [--check]
+npm run -s ledger:rebuild:bundle -- [<out.mjs>]   # the same as one file, for installing beside the agent
+```
+
+`ledger/rebuild.ts` reads the branch (`--ref`, default the clone's `refs/remotes/origin/ledger`)
+as the export loads it (`ledger/export/branch.ts`) and, with `--mirror`, the agent's
+`mirror.jsonl`: its events up to the branch's head must be the branch's, and those after it must
+continue the chain. The ledger spec (for the projection) is that of `origin/main` in a koine clone
+(`--koine`, the agent's), of a `metadata.md`, a spec JSON, or else of this checkout's `metadata.md`;
+beside an installed bundle there is no checkout, so one of the three is named. `--check` compares
+them with every event of the server: `same` (exit 0); `ahead` (exit 3) when the server holds them
+and more after them (without `--mirror`, the export's normal lag reads so too): no rebuild; else
+`different` (exit 1) with the first seq that differs. Without `--check` the server must hold no
+event (a new ledger file, `--ledger-init`): the events are posted in order, 100 a request, with
+`"rebuild": true`, so the server keeps their seq, prev and hash and checks the chain; then each is
+read back and must be the one posted (the check, event by event), and the digest of the
+projection (the SHA-256 of its JCS text) is printed as a summary. It prints one JSON line
+(`rebuilt`, `branch`, `mirrorAfter`, `seq`, `digestBefore`, `digestAfter`, `ms`); exit 1 on any
+refusal or difference, 2 on bad usage. The projection is compared, not the snapshots: T58's `next`
+comes from the agent's handed-out numbers. `npm run -s ledger:rebuild:bundle` bundles it with the
+locked esbuild as `ledger:agent` does the agent (`ledger/agent/bundle.mjs --rebuild`), so it runs
+with only Node: `node <out.mjs> <the same options>`.
+
+`npm run -s ledger:bench -- --dir <new dir> [--count <n>] [--seed <n>]` (`ledger/bench.ts`, run
+through the heavy-jobs lock) times it on a generated sample (default 500,000 events of the
+fixtures' fixed-seed generator, one a minute, signed with a key made for the run): the branch as the
+export leaves it (a file per day), a restarted export loading it, the agent's replay of its mirror,
+one more event exported, and the rebuild into a new ledger of the server on the loopback. It prints
+the times, the size and the peak memory as JSON (also `<dir>/bench.json`). What it measures is this
+machine: the server commits each event in a transaction of its own, so a rebuild waits for one
+`fsync` per event, and macOS's `fsync` without `F_FULLFSYNC` does not flush the disk's cache; on
+another disk, or a replicated volume, the time differs (deploy/README.md, Rebuilding the ledger).
+`ledger/local-server.ts` starts the server with a new ledger on the loopback for the test service,
+the bench and the tests. Tests: `tests/ledger/rebuild.test.ts` (the server on the loopback: a
+deleted ledger rebuilt from the branch and the mirror with the same projection, as the server
+itself reports it; the bundle run with only Node).
 
 ## Deployment
 

@@ -19,6 +19,11 @@
 //    working tree) and compare it with the warning diagnostics (ci/warnings.ts); log the counts
 //    and each unregistered warning, stale row and row with an undefined finding. Exit 0 when they
 //    match, else 1; 1 also when there is no bundle or the register cannot be read.
+// 6. The ledger snapshots (`ledgerGate`, koine/0.3/A00/T02 D1): from SPEC_GATE_FROM on (the day the
+//    run starts, America/Los_Angeles), when the checkout has `origin/ledger`, the snapshot files of
+//    each project's current stage directory at its head against the table spec at `<rev>` (T56–T61:
+//    dialect, header, value types); a problem is an error line and exit 1. Without the branch, one
+//    info line. `npm run sync` never reads the branch.
 //
 // An exception (git failing) ends the process with Node's status 1 and a stack trace. Exit code 2
 // on a usage error (an unknown option, `--rev` or `--work` missing, empty or given twice, or a
@@ -38,6 +43,9 @@ import { REPO_KEYS } from '../extractor/lib/repos.ts';
 import { sync } from '../extractor/main.ts';
 import { compareWarnings, comparisonLines, definedFindings, matches, parseRegister, REGISTER, REGISTER_TYPE } from './warnings.ts';
 import { parseTableSpec, SPEC_PAGE } from '../extractor/lib/spec.ts';
+import { rulesFromTexts, snapshotProblems, snapshotTargets, SPEC_GATE_FROM } from '../extractor/spec-gate.ts';
+import { laDay } from '../extractor/timeline.ts';
+import type { Day } from '../shared/model.ts';
 
 const ATLAS = fileURLToPath(new URL('..', import.meta.url));
 
@@ -204,7 +212,46 @@ export async function ciExtract(argv: readonly string[], env: NodeJS.ProcessEnv 
   }
   const comparison = compareWarnings(register.rows, bundle.diagnostics, definedFindings(bundle.entities), opts.work);
   for (const line of comparisonLines(comparison, opts.rev)) console.log(line);
-  return matches(comparison) ? 0 : 1;
+  const ledger = ledgerGate(checkout, opts.rev, bundle.entities, env);
+  for (const line of ledger.lines) say(line);
+  return matches(comparison) && !ledger.failed ? 0 : 1;
+}
+
+/**
+ * The ledger snapshots of step 6: at `origin/ledger` of `checkout` as the run finds it, the files of
+ * each project's current stage directory (`snapshot/<project>-<stage>/`, the stages of
+ * progress/README.md at `rev`) that are there, against the table spec at `rev`. `now` and `from`
+ * replace the clock and SPEC_GATE_FROM (tests).
+ */
+export function ledgerGate(checkout: string, rev: string, entities: readonly Entity[], env: NodeJS.ProcessEnv = process.env, opts: { now?: Date; from?: Day } = {}): { lines: string[]; failed: boolean } {
+  const from = 'from' in opts ? opts.from : SPEC_GATE_FROM;
+  if (from === undefined) return { lines: ['ledger snapshots: not judged (SPEC_GATE_FROM is not written yet)'], failed: false };
+  const today = laDay(Math.floor((opts.now ?? new Date()).getTime() / 1000));
+  if (today < from) return { lines: [`ledger snapshots: not judged before ${from} (today ${today})`], failed: false };
+  const git = (...args: string[]) => execFileSync('git', ['-C', checkout, ...args], { encoding: 'utf8', env, stdio: ['ignore', 'pipe', 'ignore'] });
+  let head: string;
+  try {
+    head = git('rev-parse', '--verify', '--quiet', 'origin/ledger^{commit}').trim();
+  } catch {
+    return { lines: ['info: the ledger branch origin/ledger does not exist; its snapshots are not judged'], failed: false };
+  }
+  const text = (path: string) => {
+    const t = fileAt(checkout, rev, path, env);
+    return typeof t === 'string' ? t : undefined;
+  };
+  const rules = rulesFromTexts({ spec: text(SPEC_PAGE), documents: text('docs/governance/documents.md'), readme: text('progress/README.md') }, entities, parseCtx(rev));
+  if (!rules) return { lines: [`ledger snapshots: ${SPEC_PAGE} at ${rev} gives no table spec; not judged`], failed: false };
+  const paths = git('ls-tree', '-r', '--name-only', head, '--', 'snapshot').split('\n').filter(Boolean);
+  const targets = snapshotTargets(paths, rules.currentStatus, rules.places);
+  const lines = [`ledger snapshots at origin/ledger ${head.slice(0, 8)}: ${targets.length} file(s) of the current stages`];
+  let failed = false;
+  for (const t of targets) {
+    for (const p of snapshotProblems(t.type, git('show', `${head}:${t.path}`), rules)) {
+      failed = true;
+      lines.push(`error: ${p.code}: ${p.message} (ledger:${t.path}:${p.line})`);
+    }
+  }
+  return { lines, failed };
 }
 
 /** The register's text at `rev` of `checkout` (`git show`, not the working tree), or why it cannot be read. */

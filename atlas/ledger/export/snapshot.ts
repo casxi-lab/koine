@@ -1,5 +1,5 @@
 // The snapshots the export writes under `snapshot/<project>-<stage>/` on the `ledger` branch
-// (koine's docs/governance/metadata.md, 导出、对账与重建 and T56–T60; inventory rows 70–72): from the
+// (koine's docs/governance/metadata.md, 导出、对账与重建 and T56–T61; inventory rows 70–72 and 91): from the
 // projection's main group (the shadow group's trial writes are for comparison, 三种模式; they are in
 // the exported events) and a few values the projection does not keep (Extras: when a decision was
 // asked and answered; the `until` of a stop, read by stopUntils of atlas/shared/ledger/wait.ts).
@@ -9,9 +9,14 @@
 //   file is not written.
 // - decisions.tsv (T57), leases.tsv (T58), notices.tsv (T59) and slots.tsv (T60, only after a
 //   `slots.set`): in the directory of the project's current stage, from the effectivity table (T55).
+// - findings.tsv (T61; the plan change of 2026-12-05, DD-213, row 91): in the directory of the
+//   project's current stage, one row per finding the injected findings projection gives for the
+//   project, from the main group and the exported events (all its findings, of earlier stages too,
+//   ADR-0082 decision 9), ordered by number; koine/0.3/A03/T01 writes the projection, in
+//   atlas/shared, and wires it. While it answers undefined the file is not written.
 // - status.md: the page the injected renderer gives (koine/0.3/A05/T02 writes it), written only when
 //   its head says that the ledger generated it and it is not authoritative.
-// The columns of each table and their order are those of T56–T60 in the metadata.md the agent read
+// The columns of each table and their order are those of T56–T61 in the metadata.md the agent read
 // on main (inventory row 70: no second list of columns); the constants below are only the columns
 // the export knows how to fill. A column of main it does not know leaves that table unwritten, with
 // a note, until the export learns it.
@@ -32,12 +37,30 @@ export const T57 = ['id', 'state', 'asked_at', 'answered_at', 'tasks', 'criteria
 export const T58 = ['prefix', 'from', 'to', 'next', 'state', 'seq'] as const;
 export const T59 = ['seq', 'kind', 'about', 'to', 'acked'] as const;
 export const T60 = ['slots', 'decision', 'date', 'seq'] as const;
+export const T61 = ['id', 'stage', 'date', 'severity', 'state', 'origin', 'assignees', 'to_project', 'to_id', 'from_id', 'pending', 'text', 'suggestion', 'seq'] as const;
 
 /** The marker the head of a rendered page must carry (导出、对账与重建). */
 export const RENDER_MARK = '由台账生成，非权威';
 
-export type SnapshotType = 'T56' | 'T57' | 'T58' | 'T59' | 'T60';
-export const KNOWN: Record<SnapshotType, readonly string[]> = { T56, T57, T58, T59, T60 };
+export type SnapshotType = 'T56' | 'T57' | 'T58' | 'T59' | 'T60' | 'T61';
+export const KNOWN: Record<SnapshotType, readonly string[]> = { T56, T57, T58, T59, T60, T61 };
+
+/**
+ * A row of T61 as the findings projection gives it: column → cell, lists as arrays. `to_id` keeps the
+ * order of `to_project`, one item per project: a project that has not received the finding yet is
+ * `'-'` there (written `\-`), never `''` or a missing item (tsv.ts leaves out empty items, which would
+ * shift the pairs).
+ */
+export type FindingRow = Readonly<Record<string, Cell>>;
+
+/**
+ * What the findings projection reads: the projection's main group and the exported events in seq
+ * order (both groups). The rows come from the findings of the shared projection in `group`
+ * (koine/0.3/A03/T01 D1 adds them to atlas/shared, the server alike); `events` only supply values
+ * the projection does not keep, as Extras does for T57. Not a second projection built from the
+ * events: the judgement is in one place (ADR-0076 decision 4).
+ */
+export interface FindingsInput { group: Group; events: readonly LedgerEvent[] }
 
 export interface ExportView {
   /** The columns of a table type in main's metadata.md, in order. */
@@ -52,6 +75,8 @@ export interface ExportView {
   render?(project: string, stage: string, tables: ReadonlyMap<string, string>): string | undefined;
   /** The numbers of a prefix the agent handed to sessions and no event names yet (the store's `taken`). */
   taken?(prefix: string): readonly number[];
+  /** The rows of T61 for a project, from the shared projection's findings (FindingsInput); undefined while unwired (koine/0.3/A03/T01 wires it). */
+  findings?(project: string, input: FindingsInput): readonly FindingRow[] | undefined;
 }
 
 /** What the snapshots need beyond the projection: per main-group subject. */
@@ -172,8 +197,15 @@ export interface SnapshotResult {
   notes: string[];
 }
 
-/** Every snapshot file of the projection's main group. */
-export function snapshotFiles(spec: LedgerSpec, p: Projection, extras: Extras, view: ExportView): SnapshotResult {
+/** The T61 rows of a project, ordered by finding number; undefined while unwired. */
+function findingsRows(view: ExportView, project: string, input: FindingsInput): Row[] | undefined {
+  const rows = view.findings?.(project, input);
+  if (rows === undefined) return undefined;
+  return [...rows].map(r => ({ ...r }) as Row).sort((a, b) => byNumber(String(a.id ?? ''), String(b.id ?? '')));
+}
+
+/** Every snapshot file of the projection's main group (`events`: the exported events in seq order, for the findings projection). */
+export function snapshotFiles(spec: LedgerSpec, p: Projection, extras: Extras, view: ExportView, events: readonly LedgerEvent[] = []): SnapshotResult {
   const g = p.groups.main;
   const files = new Map<string, string>();
   const notes: string[] = [];
@@ -201,6 +233,9 @@ export function snapshotFiles(spec: LedgerSpec, p: Projection, extras: Extras, v
         put('notices.tsv', 'T59', noticesRows(g, project));
         const slots = slotsRows(g, project);
         if (slots !== undefined) put('slots.tsv', 'T60', slots);
+        const findings = findingsRows(view, project, { group: g, events });
+        if (findings === undefined) notes.push(`${dir}/findings.tsv: the findings projection is not wired; not written`);
+        else put('findings.tsv', 'T61', findings);
         const page = view.render?.(project, stage, tables);
         if (page !== undefined) {
           if (page.split('\n').slice(0, 5).some(l => l.includes(RENDER_MARK))) tables.set('status.md', page);

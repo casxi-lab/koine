@@ -22,12 +22,13 @@
 // `importer`, `reconciler` or `exporter`, whose writers run inside the agent's process
 // (`submitInternal`; koine/0.3/A05/T01, T02 and batch 3), out of the owner's reach.
 
-import { randomUUID, type KeyObject } from 'node:crypto';
+import { createPublicKey, randomUUID, type KeyObject } from 'node:crypto';
 import { guard, mayTake, numberSubject, type GuardContext, type GuardEvent, type GuardRefusal, type LedgerState, type PlanView } from '../../shared/ledger/guards.ts';
 import { jcs } from '../../shared/ledger/jcs.ts';
 import { groupOf, groupOfEvent, replay, type LedgerEvent, type Projection } from '../../shared/ledger/projection.ts';
 import type { LedgerSpec } from '../../shared/ledger/spec.ts';
 import { validateEvent } from '../../shared/ledger/validate.ts';
+import type { KeyDirectory } from '../export/keys.ts';
 import { modeFor } from './effectivity.ts';
 import { Unreachable, type LedgerServer } from './server.ts';
 import { signEvent } from './sign.ts';
@@ -51,6 +52,8 @@ export interface AgentDeps {
   exportStatus?(): unknown;
   /** The koine main commit whose spec, effectivity table and keys the agent uses, for `status`. */
   koineMain?(): string;
+  /** The key directory of koine's main (batch 3); the agent signs only with the key it names for the next seq (batch 4, R3-L4). */
+  keys?(): KeyDirectory | Error;
 }
 
 export interface Actor { session: string; label: string; role?: string }
@@ -297,7 +300,29 @@ export class Agent {
     if (form) return { code: `form-${form.status}`, reason: form.error };
     const why = guard(this.context(state, writer, self), draft as unknown as GuardEvent);
     if (why) return why;
+    const keyed = this.keyInUse();
+    if (keyed) return keyed;
     return { ...draft, sig: signEvent(this.d.key, draft) } as unknown as Signed;
+  }
+
+  /**
+   * Refuse to sign unless the key main's key directory names for the next seq (the one after the
+   * mirror's head) is this agent's key (verification R3-L4 of batch 3): after a change of key, an
+   * agent still on the old key, or restarted on the new one before its clone read the merged
+   * directory, would sign events the export then verifies with another key and pauses on. A directory
+   * with no key yet, or one that does not load, does not stop the writes: the export only holds then.
+   * Events already signed and queued are not signed again; the next seq is the mirror's, a lower
+   * bound while events wait.
+   */
+  private keyInUse(): GuardRefusal | undefined {
+    const dir = this.d.keys?.();
+    if (!dir || dir instanceof Error || dir.ranges.length === 0) return undefined;
+    const next = this.d.store.mirror().length + 1;
+    const range = dir.keyFor(next);
+    if (!range) return { code: 'key-not-in-use', reason: `main's key directory names no key for seq ${next}` };
+    const mine = createPublicKey(this.d.key).export({ type: 'spki', format: 'der' });
+    if (Buffer.compare(mine, range.public.export({ type: 'spki', format: 'der' })) === 0) return undefined;
+    return { code: 'key-not-in-use', reason: `the agent's signing key is not ${range.key}, the key main's key directory names for seq ${next}` };
   }
 
   /** Post a signed event, or queue it when homelab is unreachable or events already wait. */
@@ -370,6 +395,7 @@ export class Agent {
       }
       // The entry leaves the queue only with a result: sent, queued signed, or refused and told (review L1).
       const ev = this.prepare(project, e.actor as unknown as Actor, e.draft as unknown as Draft, e.at, project, undefined, e);
+      if (refused(ev) && ev.code === 'key-not-in-use') return; // drafts wait, unsigned, until the key is the one in use
       if (refused(ev)) {
         this.drop(project, e.order);
         this.reject(project, { id: e.draft.id ?? '-', type: e.draft.type, subject: e.draft.subject }, ev.code, ev.reason);

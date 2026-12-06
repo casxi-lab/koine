@@ -157,7 +157,7 @@ export function unpairedLines(diff: LineDiff, reads: (path: string, mode: string
 }
 
 /** The parents and the committer time of a commit, from its object (so a shallow clone's cut-off parents are still named). */
-async function commitHeader(repo: GitRepo, sha: string): Promise<{ parents: string[]; time: number } | undefined> {
+export async function commitHeader(repo: GitRepo, sha: string): Promise<{ parents: string[]; time: number } | undefined> {
   const o = await repo.readObject(sha);
   if (!o || o.type !== 'commit') return undefined;
   const text = o.data.toString('utf8');
