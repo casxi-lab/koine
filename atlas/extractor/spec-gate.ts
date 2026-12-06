@@ -3,29 +3,34 @@
 // changes, by the mechanism of the bare-reference gate (gate.ts: `lineDiff` against the first
 // parent, lines moved as they are not judged, `--worktree` against K). The frozen readings are the
 // start record's (progress/history/koine/2026-12-05-a00-t02-start.md, D1) and its two tables
-// progress/data/koine-0.3/a00-t02-d1-types.tsv and a00-t02-d1-value-types.tsv.
+// progress/data/koine-0.3/a00-t02-d1-types.tsv and a00-t02-d1-value-types.tsv, as the plan change
+// progress/history/koine/2026-12-05-a00-t02-d1-plan-change.md reads them for the ledger snapshots.
 //
 // - Effective day: SPEC_GATE_FROM; until it is written (koine/0.3/A00/T02 batch 2) nothing is judged.
 //   A commit committed before it is not judged (`--worktree` has no such date).
 // - Which tables: on a page the summary table (总表) places a type on (its 所在页 cell: the backticked
 //   path patterns outside parentheses, else the document category of docs/governance/documents.md
-//   whose name the cell starts with), a table whose header is one of the type's. Records, ADRs,
-//   frozen and archived material are on no such page. When the summary gives the type one section
-//   (`## …`), a table of that header outside it is `spec-table-section`, and a table inside it whose
-//   header is no type's is `spec-table-header`. A table whose header line is added or changed is
-//   judged whole, else only its added and changed rows.
-// - How: on the pages of UNMIGRATED_PAGES (the pages not yet migrated, koine/0.3/C00) and of closed
-//   stages, only the header (the type's columns, its variants, the variants written “迁移之前” and
-//   the old headers of lib/legacy.ts) and the number of cells per row (`spec-table-cells`); on the
-//   other pages the header without the pre-migration variants, the cells per row, required cells
-//   (`spec-cell-required`), each cell by its value type (`spec-cell-value`) and the type-specific
-//   readings (`spec-cell-constraint`), the three cells by lib/three-cells.ts. The status-row,
-//   finding and decision tables (T08, T09, T12–T14) are judged as the spec writes them today.
+//   whose name the cell starts with), a table whose header is one of the type's; a type whose row key
+//   (行的键) names two columns (T27: 仓库键；项目键) is two tables, split at those columns, as
+//   lib/spec.ts reads the key tables. Records, ADRs, frozen and archived material are on no such
+//   page. When the summary gives the type one section (`## …`), a table of that header outside it is
+//   `spec-table-section`, and a table inside it whose header is no type's is `spec-table-header`. A
+//   table whose header line is added or changed is judged whole, else only its added and changed rows.
+// - How: the types UNMIGRATED_PAGES lists for a page (the pages and types not yet migrated,
+//   koine/0.3/C00) and every type on the pages of closed stages are judged by the header (the type's
+//   columns, its variants, the variants written “迁移之前” and the old headers of lib/legacy.ts) and
+//   the number of cells per row (`spec-table-cells`) only; every other table by the header without
+//   the pre-migration variants, the cells per row, required cells (`spec-cell-required`), each cell by
+//   its value type (`spec-cell-value`) and the type-specific readings (`spec-cell-constraint`, key
+//   names and versions once per table among them), the three cells by lib/three-cells.ts, with the
+//   code catalogue's landing a subset of its split parts' versions. The status-row, finding and
+//   decision tables (T08, T09, T12–T14) are judged as the spec writes them today.
 // - The root TSVs T40 and T41: header equal to the type's columns, the dialect of lib/tsv.ts on the
 //   added and changed lines, and their value types.
 // - The enumerations of 工作状态 and 验证结果 are the same on this page and docs/governance/tracking.md
 //   (`spec-enum-mismatch`), judged when either page changes.
-// - The ledger snapshots T56–T61 are not read here: ci/main.ts reads them (`ledgerSnapshotGate`).
+// - The ledger snapshots T56–T61 are not read here: ci/main.ts reads them (`ledgerGate`) with
+//   `snapshotProblems`, the ids in them by shape and project only (OD-D269 question 2).
 
 import { parseMd, type MdDoc, type MdTable } from '../parse/md.ts';
 import type { Day, Diagnostic, Entity } from '../shared/model.ts';
@@ -33,9 +38,11 @@ import { commitHeader, unpairedLines } from './gate.ts';
 import { diag, type ExtractCtx, type ParseCtx } from './lib/context.ts';
 import { categoriesOf, isFrozenMaterial, parseDocumentRules, type DocumentRules } from './lib/documents.ts';
 import { LEGACY_HEADERS } from './lib/legacy.ts';
-import { parseTableSpec, readTableSpec, SPEC_PAGE, withTableSpec, type TableSpec, type TableType } from './lib/spec.ts';
-import { landingProblems, prerequisiteProblems, isEntryRef, readThreeCellWords, type ThreeCellWords } from './lib/three-cells.ts';
-import { readTsv } from './lib/tsv.ts';
+import { enumeration, parseTableSpec, readTableSpec, SPEC_PAGE, withTableSpec, type TableSpec, type TableType } from './lib/spec.ts';
+import {
+  entryCodeProblems, isEntryRef, landingProblems, landingVersions, prerequisiteProblems, readThreeCellWords, splitOutside, type ThreeCellWords,
+} from './lib/three-cells.ts';
+import { readTsv, tsvItems, tsvValue } from './lib/tsv.ts';
 import { parseProgressReadme } from './sources/status.ts';
 import { laDay } from './timeline.ts';
 
@@ -46,18 +53,34 @@ import { laDay } from './timeline.ts';
 export const SPEC_GATE_FROM: Day | undefined = undefined;
 
 /**
- * The pages not yet migrated (the start record's D1 list, progress/data/koine-0.3/a00-t02-d1-pages.tsv,
- * 41 pages): judged by header and cells per row only. Each batch of koine/0.3/C00/T00–T04 removes
- * the pages it migrates, in the same pull request.
+ * The pages not yet migrated and, for each, the types on it not yet migrated (the start record's D1
+ * list, progress/data/koine-0.3/a00-t02-d1-pages.tsv, 41 pages with its `types` column): those
+ * tables are judged by header and cells per row only, the other tables of the page in full (on
+ * progress/README.md T16 only, so T17 in full). Each batch of koine/0.3/C00/T00–T04 removes the
+ * pages it migrates, in the same pull request.
  */
-export const UNMIGRATED_PAGES: ReadonlySet<string> = new Set([
-  'plans/kalyx-0.2.md', 'plans/koine-0.3.md', 'plans/kosmo-0.1.md', 'plans/krepi-0.1.md', 'plans/kyto-0.1.md',
-  ...['f00', 'f01', 'f02', 'f03', 'f04', 'f05', 'f06', 'v00', 'v01', 'v02', 'v03', 'v04', 'v05', 'v06', 'v07', 'v08', 'v09', 'v10', 'v11'].map(m => `plans/krepi-0.1-${m}.md`),
-  'plans/kalyx-target-scope.md', 'plans/koine-target-scope.md', 'plans/kosmo-target-scope.md',
-  'plans/krepi-target-codes.md', 'plans/krepi-target-scope.md',
-  ...['0.2', '0.3', '0.4', '0.5', '0.6', '0.7', '0.8', '0.9', '1.0', '1.1'].map(v => `plans/krepi-target-v${v}.md`),
-  'plans/kyto-target-scope.md', 'progress/README.md',
+export const UNMIGRATED_PAGES: ReadonlyMap<string, readonly string[]> = new Map<string, readonly string[]>([
+  ['plans/kalyx-0.2.md', ['T01', 'T02', 'T03', 'T04']],
+  ['plans/koine-0.3.md', ['T01', 'T02', 'T04']],
+  ['plans/kosmo-0.1.md', ['T01', 'T02', 'T03', 'T04', 'T07']],
+  ['plans/krepi-0.1.md', ['T01', 'T03', 'T04', 'T05']],
+  ['plans/kyto-0.1.md', ['T01', 'T02', 'T04', 'T06']],
+  ...['f00', 'f01', 'f02', 'f03', 'f04', 'f05', 'f06', 'v00', 'v01', 'v02', 'v03', 'v04', 'v05', 'v06', 'v07', 'v08', 'v09', 'v10', 'v11']
+    .map((m): [string, readonly string[]] => [`plans/krepi-0.1-${m}.md`, ['T02']]),
+  ['plans/kalyx-target-scope.md', ['L05', 'L06', 'L08', 'L09']],
+  ['plans/koine-target-scope.md', ['L03', 'L07']],
+  ['plans/kosmo-target-scope.md', ['L02', 'L07']],
+  ['plans/krepi-target-codes.md', ['T37', 'L01', 'L07']],
+  ['plans/krepi-target-scope.md', ['T36', 'L10']],
+  ...['0.2', '0.3', '0.4', '0.5', '0.6', '0.7', '0.8', '0.9', '1.0', '1.1'].map((v): [string, readonly string[]] => [`plans/krepi-target-v${v}.md`, ['L10']]),
+  ['plans/kyto-target-scope.md', ['L04', 'L07', 'L11']],
+  ['progress/README.md', ['T16']],
 ]);
+
+/** Whether tables of type `id` on `path` are judged by header and cells per row only: listed for the page in UNMIGRATED_PAGES, or a page of a closed stage. */
+export function structureOnly(path: string, id: string, currentStatus: ReadonlySet<string>): boolean {
+  return (UNMIGRATED_PAGES.get(path)?.includes(id) ?? false) || closedStage(path, currentStatus);
+}
 
 /** Where the spec places a type, and what the gate reads from its subsection beyond lib/spec.ts. */
 export interface TypePlace {
@@ -67,8 +90,10 @@ export interface TypePlace {
   category?: string;
   /** Headers written as before the migration (“迁移之前” / “迁移（…）之前”). */
   preMigration: string[][];
-  /** The 说明 cell of each column, in order. */
+  /** The 说明 cell of each column, in order (plain text). */
   notes: string[];
+  /** The same cells as written (backticks kept): their enumerations (`enumeration`). */
+  rawNotes: string[];
   /** The ledger snapshot file name (`tasks.tsv`) for the types of the `ledger` branch. */
   ledgerFile?: string;
 }
@@ -109,6 +134,7 @@ export function readTypePlaces(specText: string, categories: ReadonlyMap<string,
       ...(snapshot || paths.length > 0 || !category ? {} : { category: categories.get(category) }),
       preMigration: pre,
       notes: (cols?.rows ?? []).map(r => (r.plain[3] ?? '').trim()),
+      rawNotes: (cols?.rows ?? []).map(r => (r.cells[3] ?? '').trim()),
       ...(snapshot ? { ledgerFile: snapshot.split('/').pop() } : {}),
     });
   }
@@ -180,10 +206,24 @@ export function typesOn(path: string, r: Pick<GateRules, 'places' | 'documents'>
 
 const eqHeader = (a: readonly string[], b: readonly string[]) => a.length === b.length && a.every((x, i) => x.trim() === b[i].trim());
 
+/**
+ * The column lists of the tables a type is written as: one, or, when its row key (行的键) names two
+ * or more of its columns (T27: 仓库键；项目键), the slices of its column list that start at those
+ * columns (as lib/spec.ts reads the two key tables).
+ */
+export function columnLists(t: TableType): string[][] {
+  const names = t.columns.map(c => c.name);
+  const starts = t.rowKeys.map(k => names.indexOf(k)).filter(i => i !== -1).sort((a, b) => a - b);
+  if (starts.length < 2 || starts[0] !== 0) return [names];
+  return starts.map((a, j) => names.slice(a, starts[j + 1] ?? names.length));
+}
+
 /** Whether `headers` is a header of type `t` in the mode: full (no pre-migration variants) or structure (those and the old headers too). */
 function headerOf(t: TableType, place: TypePlace | undefined, headers: readonly string[], structure: boolean): boolean {
   const hs = headers.map(h => h.trim());
   if (hs.length === t.columns.length && t.columns.every((c, i) => hs[i] === c.name || c.alts.includes(hs[i]))) return true;
+  const lists = columnLists(t);
+  if (lists.length > 1 && lists.some(l => eqHeader(l, hs))) return true;
   const pre = place?.preMigration ?? [];
   if (t.headers.slice(1).some(v => eqHeader(v, hs) && (structure || !pre.some(p => eqHeader(p, v))))) return true;
   if (!structure) return false;
@@ -207,21 +247,28 @@ export interface SpecProblem {
 /** The project a page belongs to, from its path (`plans/<p>-…`, `progress/projects/<p>-…`). */
 const projectOf = (path: string) => /^(?:plans|progress\/projects)\/([a-z]+)[-.]/.exec(path)?.[1];
 
+/** The code catalogue types (落点 of each code) and the split code types (落点 of each part) whose landings the subset reading compares. */
+const CATALOGUE_TYPES = ['L01', 'L02', 'L03', 'L04'];
+const SPLIT_TYPES = ['L07'];
+
 /**
  * The problems of the tables of `doc` (at `path`) in `lines` (every line when omitted): see the head of
- * this module. `structure`: judge headers and cells per row only.
+ * this module. `structure`: judge headers and cells per row only, for every type (a boolean) or for
+ * the types it says (by default `structureOnly`: UNMIGRATED_PAGES and closed stages).
  */
-export function tableProblems(path: string, doc: MdDoc, r: GateRules, structure: boolean, lines?: ReadonlySet<number>): SpecProblem[] {
+export function tableProblems(path: string, doc: MdDoc, r: GateRules, structure: boolean | ((type: string) => boolean) = id => structureOnly(path, id, r.currentStatus), lines?: ReadonlySet<number>): SpecProblem[] {
   const out: SpecProblem[] = [];
   const ids = typesOn(path, r);
   if (ids.length === 0) return out;
+  const only = typeof structure === 'boolean' ? () => structure : structure;
+  /** The tables of the subset reading, judged in full: code → row line and landing cell. */
+  const catalogue = new Map<string, { line: number; cell: string; id: string }>(), split = new Map<string, { line: number; cell: string }>();
   for (const t of doc.tables()) {
     const touched = !lines || lines.has(t.line) || t.rows.some(x => lines.has(x.line));
-    if (!touched) continue;
     const whole = !lines || lines.has(t.line);
     const cands = ids.filter(id => {
       const type = r.spec.type(id);
-      return type && headerOf(type, r.places.get(id), t.headers, structure);
+      return type && headerOf(type, r.places.get(id), t.headers, only(id));
     });
     if (cands.length === 0) {
       // A table directly in a type's own section, with the type's first column, whose header is no type's.
@@ -236,26 +283,46 @@ export function tableProblems(path: string, doc: MdDoc, r: GateRules, structure:
     const placed = cands.filter(id => inSection(doc, t, r.spec.type(id)!.section));
     const id = placed.find(x => r.spec.type(x)!.section) ?? placed[0];
     if (!id) {
-      if (whole) out.push({ code: 'spec-table-section', line: t.line, message: `a table with the header of ${cands[0]} (${r.spec.type(cands[0])!.name}) outside its section ${r.spec.type(cands[0])!.section!.title}` });
+      if (whole && touched) out.push({ code: 'spec-table-section', line: t.line, message: `a table with the header of ${cands[0]} (${r.spec.type(cands[0])!.name}) outside its section ${r.spec.type(cands[0])!.section!.title}` });
       continue;
     }
     const type = r.spec.type(id)!;
     const place = r.places.get(id);
+    const structural = only(id);
     const n = t.headers.length;
     const colOf = (i: number) => r.spec.index(id, i, t.headers);
-    const seenVersions = new Set<string>();
-    let rank = 0;
-    for (const row of t.rows) {
-      if (lines && !whole && !lines.has(row.line)) {
-        if (id === 'T04') rank++;
-        continue;
+    // The subset reading compares rows of two tables, the unchanged ones too.
+    if (!structural && (CATALOGUE_TYPES.includes(id) || SPLIT_TYPES.includes(id))) {
+      const landing = type.columns.findIndex(c => c.valueType === '落点');
+      for (const row of t.rows) {
+        if (row.cells.length !== n || landing === -1 || colOf(landing) === -1) continue;
+        const code = unticked(row.plain[colOf(0)] ?? '');
+        const cell = (row.plain[colOf(landing)] ?? '').trim();
+        if (CATALOGUE_TYPES.includes(id)) catalogue.set(code, { line: row.line, cell, id });
+        else split.set(code, { line: row.line, cell });
       }
+    }
+    if (!touched) continue;
+    // Values that a table holds once (T18's versions, the key-name columns), counted on every row.
+    const counts = new Map<number, Map<string, number>>();
+    if (!structural) {
+      type.columns.forEach((c, i) => {
+        if (!(c.valueType === '键名' || (id === 'T18' && i === 0)) || colOf(i) === -1) return;
+        const m = new Map<string, number>();
+        for (const row of t.rows) {
+          const v = unticked(row.plain[colOf(i)] ?? '');
+          if (row.cells.length === n && v !== '') m.set(v, (m.get(v) ?? 0) + 1);
+        }
+        counts.set(i, m);
+      });
+    }
+    t.rows.forEach((row, index) => {
+      if (lines && !whole && !lines.has(row.line)) return;
       if (row.cells.length !== n) {
         out.push({ code: 'spec-table-cells', line: row.line, message: `${id}: the row has ${row.cells.length} cells, the header ${n}` });
-        continue;
+        return;
       }
-      if (id === 'T04') rank++;
-      if (structure) continue;
+      if (structural) return;
       type.columns.forEach((c, i) => {
         const at = colOf(i);
         if (at === -1) return;
@@ -269,12 +336,42 @@ export function tableProblems(path: string, doc: MdDoc, r: GateRules, structure:
         const ctx: CellCtx = { id, column: c.name, note, project: projectOf(path), rules: r, links: row.links.filter(l => l.cell === at).length };
         const why = cellProblem(c.valueType, raw, plain, c.required, ctx);
         if (why) out.push({ code: 'spec-cell-value', line: row.line, message: `${id}: column ${c.name} (${c.valueType}): ${why}` });
-        if (id === 'T18' && i === 0) {
-          if (seenVersions.has(plain)) out.push({ code: 'spec-cell-constraint', line: row.line, message: `T18: version ${plain} is in the table twice` });
-          seenVersions.add(plain);
+        const v = unticked(plain);
+        if ((counts.get(i)?.get(v) ?? 0) > 1) {
+          out.push({ code: 'spec-cell-constraint', line: row.line, message: id === 'T18' && i === 0 ? `T18: version ${v} is in the table twice` : `${id}: key ${v} of column ${c.name} is in the table twice` });
         }
       });
-      if (!structure) for (const p of constraintProblems(id, t, row, colOf, rank, r)) out.push({ code: 'spec-cell-constraint', line: row.line, message: p });
+      // T04's ranks run over every row of the table: the k-th row is rank k.
+      for (const p of constraintProblems(id, t, row, colOf, index + 1, r)) out.push({ code: 'spec-cell-constraint', line: row.line, message: p });
+    });
+  }
+  for (const p of subsetProblems(path, catalogue, split, r, lines)) out.push(p);
+  return out;
+}
+
+/**
+ * The subset reading of 三格的文法 (代码目录与拆分的代码): a code's catalogue landing lists a subset of
+ * the union of its split parts' versions; krepi's catalogue lists only the versions its scale counts,
+ * so its parts marked 〔表外〕 are left out of the union. Judged when either row is in `lines`
+ * (reported at the catalogue row when it is, else at the split row).
+ */
+function subsetProblems(path: string, catalogue: ReadonlyMap<string, { line: number; cell: string; id: string }>, split: ReadonlyMap<string, { line: number; cell: string }>, r: GateRules, lines?: ReadonlySet<number>): SpecProblem[] {
+  const out: SpecProblem[] = [];
+  const project = projectOf(path);
+  if (!r.words || !project) return out;
+  const shape = (s: string) => isCode(s, project, r);
+  for (const [code, cat] of catalogue) {
+    const parts = split.get(code);
+    if (!parts) continue;
+    if (lines && !lines.has(cat.line) && !lines.has(parts.line)) continue;
+    const mentioned = [...`${cat.cell} ${parts.cell}`.matchAll(/(?<![0-9.])\d+\.\d+(?![0-9.])/g)].map(m => m[0]);
+    const universe = [...new Set([...(r.defs.versions.get(project) ?? []), ...mentioned])];
+    const listed = landingVersions(cat.cell, r.words, shape, universe);
+    const union = landingVersions(parts.cell, r.words, shape, universe, project === 'krepi');
+    const extra = [...listed].filter(v => !union.has(v));
+    if (extra.length > 0) {
+      const line = !lines || lines.has(cat.line) ? cat.line : parts.line;
+      out.push({ code: 'spec-cell-constraint', line, message: `${cat.id}: ${code} lands in ${extra.join('、')} in the code catalogue (line ${cat.line}), which no ${project === 'krepi' ? 'part not marked 〔表外〕' : 'part'} of its split row (line ${parts.line}) lands in` });
     }
   }
   return out;
@@ -287,6 +384,8 @@ interface CellCtx {
   project?: string;
   rules: GateRules;
   links: number;
+  /** Ids by shape and project only, not by their definitions (the ledger snapshots, OD-D269 question 2). */
+  shapeOnly?: boolean;
 }
 
 const unticked = (s: string) => s.replace(/`/g, '').trim();
@@ -339,13 +438,15 @@ export function cellProblem(vt: string, raw: string, plain: string, required: bo
       return undefined;
     case '任务编号': {
       if (!taskShape(r).test(v)) return `"${v}" is not a task id`;
-      if (c.id === 'T05' && c.column === r.spec.name('T05', 0)) return undefined;
+      if (c.shapeOnly) return undefined;
+      // T05's cancelled ids are no longer defined: shape and project only (the page's project).
+      if (c.id === 'T05' && c.column === r.spec.name('T05', 0)) return !c.project || v.startsWith(`${c.project}/`) ? undefined : `${v} is not a task of ${c.project}`;
       if (r.defs.cancelled.has(v)) return `${v} is cancelled`;
       return r.defs.tasks.has(v) ? undefined : `${v} is not defined in a stage plan`;
     }
     case '里程碑编号':
       if (!milestoneShape(r).test(v)) return `"${v}" is not a milestone id`;
-      return r.defs.milestones.has(v) ? undefined : `${v} is not defined in a stage plan`;
+      return c.shapeOnly || r.defs.milestones.has(v) ? undefined : `${v} is not defined in a stage plan`;
     case '编号列表': {
       if (/^—（[^（）]*）$/.test(v)) return undefined;
       const sep = /“；”/.test(c.note) ? /[、；]/ : /、/;
@@ -356,9 +457,9 @@ export function cellProblem(vt: string, raw: string, plain: string, required: bo
         const ids = range ? [`${range[1]}${range[2]}`, `${range[1]}${range[3]}`] : [id];
         for (const x of ids) {
           if (taskShape(r).test(x)) {
-            if (!r.defs.tasks.has(x) && !r.defs.cancelled.has(x)) return `${x} is not defined in a stage plan`;
+            if (!c.shapeOnly && !r.defs.tasks.has(x) && !r.defs.cancelled.has(x)) return `${x} is not defined in a stage plan`;
           } else if (milestoneShape(r).test(x)) {
-            if (!r.defs.milestones.has(x)) return `${x} is not defined in a stage plan`;
+            if (!c.shapeOnly && !r.defs.milestones.has(x)) return `${x} is not defined in a stage plan`;
           } else return `"${id}" is not a task or milestone id`;
         }
       }
@@ -368,6 +469,7 @@ export function cellProblem(vt: string, raw: string, plain: string, required: bo
       return /^D\d+(?:(?:–|、)D\d+)*$/.test(v) ? undefined : `"${v}" is not a criterion key`;
     case '判据引用': {
       const m = /^(.+)#D\d+$/.exec(v);
+      if (c.shapeOnly) return m && taskShape(r).test(m[1]) ? undefined : `"${v}" is not a criterion reference`;
       return m && r.defs.tasks.has(m[1]) ? undefined : `"${v}" is not a criterion reference of a defined task`;
     }
     case '发现编号': {
@@ -404,7 +506,7 @@ export function cellProblem(vt: string, raw: string, plain: string, required: bo
     case '代码列表':
       return parenless(plain).split('、').every(x => isCode(x.trim(), c.project, r)) ? undefined : `"${v}" is not a list of codes`;
     case '引用列表':
-      return parenless(plain).split('、').every(x => isRef(x, r) || isEntryRef(x)) ? undefined : `"${v}" is not a list of references`;
+      return splitOutside(parenless(plain), '、').every(x => isRef(x, r) || isEntryRef(x, projectKeys(r))) ? undefined : `"${v}" is not a list of references`;
     case '键名':
       // OD-D257 question 4: the key-name columns are definitions, read as written (DD-212).
       return /^`[a-z0-9_-]+`$/.test(raw) ? undefined : `"${raw}" is not a backticked key name`;
@@ -418,16 +520,18 @@ export function cellProblem(vt: string, raw: string, plain: string, required: bo
       return raw.split('、').every(x => /^`[a-z][a-z0-9_]*`(?:（列表）)?$/.test(x.trim())) ? undefined : 'column names are backticked snake_case, separated by 、, a list column followed by （列表）';
     case '落点': {
       if (!r.words) return undefined;
-      const p = landingProblems(plain, r.words, s => isCode(s, c.project, r));
+      const shape = (s: string) => isCode(s, c.project, r);
+      // krepi's entry tables write the code cell by segments; krepi's split codes may attach entries to a part.
+      const p = c.id === 'L10' ? entryCodeProblems(plain, r.words, shape) : landingProblems(plain, r.words, shape, { entryNotes: c.id === 'L07' && c.project === 'krepi' });
       return p.length > 0 ? p.join('; ') : undefined;
     }
     case '前提': {
-      const p = prerequisiteProblems(plain, s => isRef(s, r) || isCode(s, undefined, r));
+      const p = prerequisiteProblems(plain, s => isRef(s, r) || isCode(s, undefined, r), projectKeys(r));
       return p.length > 0 ? p.join('; ') : undefined;
     }
     case '条目引用':
       if (c.id === 'L01' && /^(?:每版例行|不挂条目|写进 ADR-\d{4} 决策 \d+|并入 )/.test(v)) return undefined;
-      return v.split('；').every(x => isEntryRef(x)) ? undefined : `"${v}" is not an entry reference`;
+      return splitOutside(v, '；').every(x => isEntryRef(x, projectKeys(r))) ? undefined : `"${v}" is not an entry reference`;
     default: {
       // Enumerations (写法 starting with backticked values); a value type whose values are patterns (标签) is above.
       const values = r.spec.enumeration(vt);
@@ -453,6 +557,8 @@ function constraintProblems(id: string, t: MdTable, row: MdTable['rows'][number]
     for (const x of parenless(row.cells[colOf(2)] ?? '').split('、').map(unticked).filter(s => s && s !== '—')) {
       if (task && !x.startsWith(`${task}/`)) out.push(`T02: 验收依赖 ${x} is not of ${task}`);
     }
+    const why = budgetProblem(row.plain[colOf(5)] ?? '', r.places.get('T02')?.rawNotes[5] ?? '', r);
+    if (colOf(5) !== -1 && why) out.push(`T02: 预算 ${why}`);
   }
   if (id === 'T09') {
     const work = cell(1), result = cell(2), tid = cell(0) ?? '';
@@ -474,7 +580,8 @@ function constraintProblems(id: string, t: MdTable, row: MdTable['rows'][number]
   }
   if (id === 'T16') {
     const state = cell(1), work = cell(2);
-    if (state === '进行' && work !== 'PLANNED' && work !== 'IN PROGRESS' && work !== '见台账') out.push(`T16: a project in 进行 has work state ${work}`);
+    if (state === '进行' && work !== 'PLANNED' && work !== 'IN PROGRESS' && work !== '见台账') out.push(`T16: a project in 进行 has work state ${work || '(empty)'}`);
+    if (state !== undefined && state !== '进行' && work !== undefined && work !== '—') out.push(`T16: a project in ${state} has work state ${work || '(empty)'}, not —`);
   }
   if (id === 'T37' || id === 'L09') {
     const codes = parenless(row.plain[colOf(1)] ?? '').split('、').filter(x => x.trim());
@@ -486,6 +593,22 @@ function constraintProblems(id: string, t: MdTable, row: MdTable['rows'][number]
     if (n !== undefined && /^\d+$/.test(n) && Number(n) === 0) out.push('T54: 活动位数 is 0');
   }
   return out;
+}
+
+/**
+ * Why a budget cell's first clause (before the first ； outside brackets) is not
+ * `<规模>，<上限> <单位>` (T02's 预算 column): the scales the column's 说明 cell enumerates after 规模
+ * (`note`, as written), an upper bound `≤N` or `N`, a unit of the value type 预算单位, and maybe the
+ * composition in brackets right after it. Undefined when it is.
+ */
+export function budgetProblem(cell: string, note: string, r: Pick<GateRules, 'spec'>): string | undefined {
+  const first = splitOutside(cell.trim(), '；')[0];
+  const scales = enumeration(/规模\s*(`.*)$/.exec(note)?.[1] ?? '');
+  const units = r.spec.enumeration('预算单位');
+  const esc = (xs: readonly string[]) => xs.map(x => x.replace(/[.*+?^${}()|[\]\\/]/g, '\\$&')).join('|');
+  if (scales.length === 0 || units.length === 0) return undefined;
+  const re = new RegExp(`^(?:${esc(scales)})，≤?\\d+ (?:${esc(units)})(?:（.*）)?$`);
+  return re.test(first) ? undefined : `"${first}" is not written <规模>，<上限> <单位> (规模 ${scales.join('、')}; 单位 ${units.join('、')})`;
 }
 
 /** The problems of a root TSV of type `id` (T40, T41) in `lines` (every line when omitted). */
@@ -539,7 +662,7 @@ function rulesWithSpec(texts: Required<Pick<RuleTexts, 'spec'>> & RuleTexts, ent
   const documents = texts.documents === undefined ? undefined : parseDocumentRules(texts.documents, pctx).rules;
   const overview = texts.readme === undefined ? undefined : parseProgressReadme(texts.readme, pctx.src('progress/README.md'));
   const currentStatus = new Set((overview?.projects ?? []).flatMap(p => (p.statusPage ? [p.statusPage] : [])));
-  const words = readThreeCellWords(texts.spec);
+  const words = readThreeCellWords(texts.spec, s.projectKeys.map(p => p.key));
   return {
     spec: s, places: readTypePlaces(texts.spec, names), ...(documents ? { documents } : {}), ...(words ? { words } : {}),
     defs: definitionsOf(entities, names.values()), currentStatus,
@@ -574,8 +697,7 @@ export async function judgePages(ctx: ExtractCtx, r: GateRules, lines: ReadonlyM
       continue;
     }
     if (!path.endsWith('.md')) continue;
-    const structure = UNMIGRATED_PAGES.has(path) || closedStage(path, r.currentStatus);
-    push(path, tableProblems(path, parseMd(text), r, structure, set));
+    push(path, tableProblems(path, parseMd(text), r, id => structureOnly(path, id, r.currentStatus), set));
   }
   // The two enumerations of 工作状态 and 验证结果, when either page changed.
   if (lines.has(SPEC_PAGE) || lines.has('docs/governance/tracking.md')) {
@@ -628,31 +750,42 @@ export function snapshotTargets(paths: readonly string[], currentStatus: Readonl
   return out;
 }
 
-/** The problems of one ledger snapshot file of type `id`: the dialect, the header and each cell's value type. */
+/**
+ * The problems of one ledger snapshot file of type `id`: the dialect (list columns, those whose 说明
+ * cell says 列表, item by item), the header and each cell's value type, a list column item by item
+ * after its escapes are resolved (lib/tsv.ts `tsvItems`, `tsvValue`). A required cell may be `-`
+ * when its 说明 cell enumerates `-` as a value (T56 `start`); an item `-` (written `\-`) of T61's
+ * `to_id` is a finding not yet received. Ids are judged by shape and project only, not against the
+ * stage plans of the commit read (OD-D269 question 2: a pull request that cancels or renumbers a
+ * task is read before the export rewrites the snapshot).
+ */
 export function snapshotProblems(id: string, text: string, r: GateRules): SpecProblem[] {
   const out: SpecProblem[] = [];
-  const { table, problems } = readTsv(text);
+  const type = r.spec.type(id);
+  const place = r.places.get(id);
+  const isList = (i: number) => /列表/.test(place?.notes[i] ?? '');
+  const lists = new Set((type?.columns ?? []).flatMap((c, i) => (isList(i) ? [unticked(c.name)] : [])));
+  const { table, problems } = readTsv(text, undefined, lists);
   for (const p of problems) out.push({ code: 'ledger-snapshot-dialect', line: p.line, message: `${id}: ${p.problem}` });
   const names = r.spec.names(id).map(unticked);
-  if (!eqHeader(table.header, names)) {
+  if (!type || !eqHeader(table.header, names)) {
     out.push({ code: 'ledger-snapshot-header', line: 1, message: `${id}: the header is not ${names.join(' ')}` });
     return out;
   }
-  const type = r.spec.type(id)!;
   for (const row of table.rows) {
     type.columns.forEach((c, i) => {
       const f = row.fields[i];
       if (f === undefined) return;
       if (f === '-') {
-        if (c.required) out.push({ code: 'ledger-snapshot-value', line: row.line, message: `${id}: column ${c.name} is required and empty` });
+        if (c.required && !enumeration(place?.rawNotes[i] ?? '').includes('-')) out.push({ code: 'ledger-snapshot-value', line: row.line, message: `${id}: column ${c.name} is required and empty` });
         return;
       }
-      const note = r.places.get(id)?.notes[i] ?? '';
-      const list = /列表/.test(note);
-      const items = list ? f.split(/(?<!\\);/) : [f];
+      const note = place?.notes[i] ?? '';
+      const items = isList(i) ? tsvItems(f) : [f];
       for (const item of items) {
-        if (id === 'T61' && c.name.replace(/`/g, '') === 'to_id' && item === '-') continue;
-        const why = cellProblem(c.valueType, item, item, false, { id, column: c.name, note, rules: r, links: 0 });
+        const value = tsvValue(item) ?? item;
+        if (id === 'T61' && unticked(c.name) === 'to_id' && value === '-') continue;
+        const why = cellProblem(c.valueType, value, value, false, { id, column: c.name, note, rules: r, links: 0, shapeOnly: true });
         if (why) out.push({ code: 'ledger-snapshot-value', line: row.line, message: `${id}: column ${c.name} (${c.valueType}): ${why}` });
       }
     });

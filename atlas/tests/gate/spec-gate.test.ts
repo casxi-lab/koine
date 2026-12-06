@@ -2,8 +2,9 @@
 // TSV dialect (extractor/lib/tsv.ts), the three cells (extractor/lib/three-cells.ts) and the ledger
 // snapshots of the CI entry (ci/main.ts ledgerGate). The spec is tests/fixtures/spec-gate/metadata.md
 // (koine's docs/governance/metadata.md as koine@593e2a72 has it, with T55–T61) and documents.md the
-// same commit's; pages are written here. The mechanism runs on invented repositories with injected
-// commit dates; the ledger on a repository whose origin/ledger is set by update-ref.
+// same commit's; pages are written here, snapshots also by the export's own writer
+// (ledger/export/tsv.ts). The mechanism runs on invented repositories with injected commit dates;
+// the ledger on a repository whose origin/ledger is set by update-ref.
 
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -12,11 +13,14 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import type { Entity } from '../../shared/model.ts';
 import { ledgerGate } from '../../ci/main.ts';
 import { createContext, parseCtx } from '../../extractor/lib/context.ts';
-import { landingProblems, prerequisiteProblems, readThreeCellWords } from '../../extractor/lib/three-cells.ts';
-import { badEscape, readTsv, tsvList, tsvValue } from '../../extractor/lib/tsv.ts';
 import {
-  closedStage, rootTsvProblems, rulesFromTexts, snapshotProblems, snapshotTargets, SPEC_GATE_FROM, specGate, tableProblems,
-  trackingEnumeration, typesOn, UNMIGRATED_PAGES, type GateRules,
+  entryCodeProblems, isEntryRef, landingProblems, landingVersions, prerequisiteProblems, readThreeCellWords,
+} from '../../extractor/lib/three-cells.ts';
+import { badEscape, readTsv, tsvItems, tsvList, tsvValue } from '../../extractor/lib/tsv.ts';
+import { tsvTable } from '../../ledger/export/tsv.ts';
+import {
+  budgetProblem, closedStage, columnLists, rootTsvProblems, rulesFromTexts, snapshotProblems, snapshotTargets, SPEC_GATE_FROM, specGate,
+  structureOnly, tableProblems, trackingEnumeration, typesOn, UNMIGRATED_PAGES, type GateRules,
 } from '../../extractor/spec-gate.ts';
 import { parseMd } from '../../parse/md.ts';
 import { commitFiles, git, initRepo, tempDir } from '../lib/temp-repo.ts';
@@ -41,6 +45,7 @@ const ENTITIES = [
 const pctx = parseCtx('0'.repeat(40));
 const rules = (): GateRules => rulesFromTexts({ spec: SPEC, documents: DOCS, readme: README }, ENTITIES, pctx)!;
 const show = (ps: { code: string; line: number; message: string }[]) => ps.map(p => `${p.line} ${p.code} ${p.message}`);
+const page = (...lines: string[]) => [...lines, ''].join('\n');
 
 describe('where the spec places its types', () => {
   const r = rules();
@@ -67,16 +72,28 @@ describe('where the spec places its types', () => {
     expect(typesOn('archive/plans/archive/kyma-0.1.md', r)).toEqual([]);
   });
 
-  it('knows the pages of closed stages from the overview, and the 41 pages not yet migrated', () => {
+  it('knows the pages of closed stages from the overview, and the 41 pages not yet migrated with their types', () => {
     expect(closedStage('progress/projects/koine-0.2.md', r.currentStatus)).toBe(true);
     expect(closedStage('plans/koine-0.2.md', r.currentStatus)).toBe(true);
     expect(closedStage('plans/koine-0.3.md', r.currentStatus)).toBe(false);
     expect(closedStage('plans/krepi-0.1-f00.md', r.currentStatus)).toBe(false);
     expect(closedStage('plans/kalyx-0.1.md', r.currentStatus)).toBe(false); // no current page named for kalyx here
     expect(UNMIGRATED_PAGES.size).toBe(41);
-    expect([...UNMIGRATED_PAGES].filter(p => p.startsWith('plans/krepi-0.1-'))).toHaveLength(19);
-    expect(UNMIGRATED_PAGES.has('progress/README.md')).toBe(true);
+    expect([...UNMIGRATED_PAGES.keys()].filter(p => p.startsWith('plans/krepi-0.1-'))).toHaveLength(19);
+    expect(UNMIGRATED_PAGES.get('progress/README.md')).toEqual(['T16']);
+    expect(UNMIGRATED_PAGES.get('plans/krepi-target-codes.md')).toEqual(['T37', 'L01', 'L07']);
     expect(UNMIGRATED_PAGES.has('progress/projects/koine-0.3.md')).toBe(false);
+    // By page and type: the overview's T17 and koine 0.3's T05 are judged in full, closed stages by structure.
+    expect(structureOnly('progress/README.md', 'T16', r.currentStatus)).toBe(true);
+    expect(structureOnly('progress/README.md', 'T17', r.currentStatus)).toBe(false);
+    expect(structureOnly('plans/koine-0.3.md', 'T04', r.currentStatus)).toBe(true);
+    expect(structureOnly('plans/koine-0.3.md', 'T05', r.currentStatus)).toBe(false);
+    expect(structureOnly('plans/koine-0.2.md', 'T05', r.currentStatus)).toBe(true);
+  });
+
+  it('splits a type whose row key names two columns into two tables (T27)', () => {
+    expect(columnLists(r.spec.type('T27')!)).toEqual([['仓库键', '仓库', '用于'], ['项目键', '项目', '发现编号的前缀', '决定编号的字母', '主线字母', '代码的形状']]);
+    expect(columnLists(r.spec.type('T26')!)).toEqual([['目录', '项目', '代码表']]);
   });
 
   it('is not judged before its effective day is written', () => {
@@ -154,7 +171,9 @@ describe('tables: full', () => {
     ]);
     const versions = ['# k', '', '## 版本', '', '| 版本 | 主题 | 要点 | 配对与外部前提 | 计划与状态 |', '| --- | --- | --- | --- | --- |',
       '| 0.3 | a | b | — | [0.3](koine-0.3.md) |', '| 1.0 之后 | a | b | — | [x](x.md) |', '| 0.3 | a | b | — | [0.3](koine-0.3.md) |', ''].join('\n');
-    expect(show(tableProblems('plans/koine.md', parseMd(versions), r, false))).toEqual(['9 spec-cell-constraint T18: version 0.3 is in the table twice']);
+    expect(show(tableProblems('plans/koine.md', parseMd(versions), r, false))).toEqual(['7 spec-cell-constraint T18: version 0.3 is in the table twice', '9 spec-cell-constraint T18: version 0.3 is in the table twice']);
+    // A changed row is judged against the rows that did not change.
+    expect(show(tableProblems('plans/koine.md', parseMd(versions), r, false, new Set([9])))).toEqual(['9 spec-cell-constraint T18: version 0.3 is in the table twice']);
     const kinds = ['# m', '', '## 历史记录', '', '| `kind` | 记录 | 必填的键（`kind`、`date` 之外） | 另可用的键 | 模板 |', '| --- | --- | --- | --- | --- |',
       '| `plan-change` | x | — | — | — |', '| `Bad` | x | — | — | — |', ''].join('\n');
     expect(show(tableProblems('docs/governance/metadata.md', parseMd(kinds), r, false))).toEqual(['8 spec-cell-value T22: column kind (键名): "`Bad`" is not a backticked key name']);
@@ -164,16 +183,162 @@ describe('tables: full', () => {
     const page = ['# m', '', '## 别处', '', '| 键 | 值 |', '| --- | --- |', '| `a` | b |', ''].join('\n');
     expect(show(tableProblems('docs/governance/metadata.md', parseMd(page), r, false)).map(s => s.split(' ').slice(0, 2).join(' '))).toEqual(['5 spec-table-section']);
   });
+
+  it('reads T27 as its two key tables, each key name once per table', () => {
+    const keys = page('# m', '', '## 引用的写法', '', '### 仓库键表', '',
+      '| 仓库键 | 仓库 | 用于 |', '| --- | --- | --- |', '| `koine` | `casxi-lab/koine` | — |', '| `casxi-build` | `erthoaers/casxi-build` | x |', '| `Bad` | x | — |', '| `koine` | y | — |', '',
+      '### 项目键表', '', '| 项目键 | 项目 | 发现编号的前缀 | 决定编号的字母 | 主线字母 | 代码的形状 |', '| --- | --- | --- | --- | --- | --- |',
+      '| `koine` | koine | `DD` | `D` | `G`、`C` | `[A-Z]{1}[0-9]{2}` |', '| `build` | 规则 | — | — | — | — |');
+    expect(show(tableProblems('docs/governance/metadata.md', parseMd(keys), r, false))).toEqual([
+      '9 spec-cell-constraint T27: key koine of column 仓库键 is in the table twice',
+      '11 spec-cell-value T27: column 仓库键 (键名): "`Bad`" is not a backticked key name',
+      '12 spec-cell-constraint T27: key koine of column 仓库键 is in the table twice',
+    ]);
+    // A changed row is judged against the rows that did not change.
+    expect(show(tableProblems('docs/governance/metadata.md', parseMd(keys), r, false, new Set([12])))).toEqual(['12 spec-cell-constraint T27: key koine of column 仓库键 is in the table twice']);
+  });
+
+  it('judges the overview’s T17 in full while its T16 is in the constant', () => {
+    const overview = page('# 进度总览', '', '## 已启动项目', '', '| Project | 工作状态 | 当前权威记录 |', '| --- | --- | --- |', '| casξ · koine | DONE | x |', '',
+      '## 跨项目阶段', '', '| 阶段 | 工作状态 | 验证结果 | 范围与证据入口 |', '| --- | --- | --- | --- |', '| R00 x | DONE | NOT RUN | x |');
+    expect(show(tableProblems('progress/README.md', parseMd(overview), r))).toEqual([
+      '13 spec-cell-value T17: column 工作状态 (工作状态): "DONE" is not one of PLANNED, IN PROGRESS, BLOCKED, COMPLETE',
+    ]);
+  });
+
+  it('judges T16 after its migration: 见台账, PLANNED or IN PROGRESS in 进行, “—” elsewhere', () => {
+    const overview = page('# 进度总览', '', '## 已启动项目', '', '| Project | 状态 | 工作状态 | 日期 | 继任 | 仓库 | 当前权威记录 |', '| --- | --- | --- | --- | --- | --- | --- |',
+      '| casξ · koine | 进行 | 见台账 | 2026-11-17 | — | koine | [koine 0.3](projects/koine-0.3.md) |',
+      '| casξ · krepi | 进行 | IN PROGRESS | 2026-11-03 | — | krepi | [krepi 0.1](projects/krepi-0.1.md) |',
+      '| casξ · kyma | 归档 | — | 2026-11-08 | kyto | kyma | [x](x.md) |',
+      '| casξ · kosmo | 进行 | COMPLETE | 2026-11-08 | — | kosmo | [x](x.md) |',
+      '| casξ · kamp | 只建仓 | PLANNED | 2026-11-08 | — | kamp | [x](x.md) |',
+      '| casξ · kalyx | 进行 | — | 2026-11-08 | — | kalyx | [x](x.md) |');
+    expect(show(tableProblems('progress/README.md', parseMd(overview), r, false))).toEqual([
+      '10 spec-cell-constraint T16: a project in 进行 has work state COMPLETE',
+      '11 spec-cell-constraint T16: a project in 只建仓 has work state PLANNED, not —',
+      '12 spec-cell-constraint T16: a project in 进行 has work state —',
+    ]);
+  });
+
+  it('judges T02 after its migration: dependencies of the task’s project and the budget’s first clause', () => {
+    const plan = page('# koine 0.3', '', '### koine/0.3/A00 门', '', '| Task ID | 交付物 | 验收依赖 | 完成判据 | 不含 | 预算 |', '| --- | --- | --- | --- | --- | --- |',
+      '| `koine/0.3/A00/T02` | x | `koine/0.3/A00/T01` | D1：x | — | M，≤2 atlas/ 的 PR；完整门 |',
+      '| `koine/0.3/A00/T02` | x | `koine/0.3/A00/T01` | D1：x | — | S，1 PR（krepi；koine 的提案与 ADR 不计）；评审按级 1 |',
+      '| `koine/0.3/A00/T02` | x | `koine/0.3/A00` | D1：x | — | S，1 批（只改 koine） |',
+      '| `koine/0.3/A00/T02` | x | `koine/0.3/A00/T01` | D1：x | — | M；≤4 PR；评审按级 1 |',
+      '| `koine/0.3/A00/T02` | x | `koine/0.3/A00/T01` | D1：x | — | M，≤2 个 PR |',
+      '| `koine/0.3/A00/T02` | x | `kyto/0.1/E00/T00` | D1：x | — | XL，1 PR |');
+    expect(show(tableProblems('plans/koine-0.3.md', parseMd(plan), r, false))).toEqual([
+      '10 spec-cell-constraint T02: 预算 "M" is not written <规模>，<上限> <单位> (规模 S、M、L; 单位 PR、批、atlas/ 的 PR)',
+      '11 spec-cell-constraint T02: 预算 "M，≤2 个 PR" is not written <规模>，<上限> <单位> (规模 S、M、L; 单位 PR、批、atlas/ 的 PR)',
+      '12 spec-cell-value T02: column 验收依赖 (编号列表): kyto/0.1/E00/T00 is not defined in a stage plan',
+      '12 spec-cell-constraint T02: 验收依赖 kyto/0.1/E00/T00 is not of koine',
+      '12 spec-cell-constraint T02: 预算 "XL，1 PR" is not written <规模>，<上限> <单位> (规模 S、M、L; 单位 PR、批、atlas/ 的 PR)',
+    ]);
+    expect(budgetProblem('S，1 PR（krepi；koine 的提案与 ADR 不计）；完整门', r.places.get('T02')!.rawNotes[5], r)).toBeUndefined();
+  });
+
+  it('judges T04’s ranks over every row, T05’s cancelled ids by shape and project', () => {
+    const plan = page('# koine 0.3', '', '## 推进队列', '', '| 位次 | Task ID | 目标 |', '| --- | --- | --- |',
+      '| 1 | `koine/0.3/A00/T01` | x |', '| 2 | `koine/0.3/A00/T02` | y | z |', '| 4 | `koine/0.3/A00/T02` | y |', '',
+      '## 取消的任务', '', '| 取消的 ID | 取消日期 | 原范围 | 继任 |', '| --- | --- | --- | --- |',
+      '| `koine/0.3/A00/T09` | 2026-12-01 | x | `koine/0.3/A00/T02` |', '| `koine/0.3/A00/T99` | 2026-12-01 | x | — |',
+      '| `krepi/0.1/F00/T09` | 2026-12-01 | x | — |', '| `koine/0.3/A00` | 2026-12-01 | x | — |');
+    expect(show(tableProblems('plans/koine-0.3.md', parseMd(plan), r, false))).toEqual([
+      '8 spec-table-cells T04: the row has 4 cells, the header 3',
+      '9 spec-cell-constraint T04: rank 4 is not 3 (ranks run from 1 without gaps)',
+      '17 spec-cell-value T05: column 取消的 ID (任务编号): krepi/0.1/F00/T09 is not a task of koine',
+      '18 spec-cell-value T05: column 取消的 ID (任务编号): "koine/0.3/A00" is not a task id',
+    ]);
+  });
+
+  it('takes “无逐个代码的表” in T26, the four special values of L01’s 所挂条目, and judges T37 and L09 counts', () => {
+    const groups = page('# m', '', '## 研究、架构、治理与产品', '', '| 目录 | 项目 | 代码表 |', '| --- | --- | --- |',
+      '| `docs/research/x/` | `krepi` | 无逐个代码的表 |', '| `docs/research/y/` | `kyto` | 无 |');
+    expect(show(tableProblems('docs/governance/metadata.md', parseMd(groups), r, false))).toEqual(['8 spec-cell-value T26: column 代码表 (链接): no Markdown link']);
+    const codes = page('# krepi 目标全集', '', '## 代码目录', '', '### KO 内核对象', '', '| 代码 | 名称 | 所挂条目 | 验证等级 | 落点 |', '| --- | --- | --- | --- | --- |',
+      '| KO01 | n | 每版例行（x） | A3 | 0.2 |', '| KO02 | n | 不挂条目（x） | A3 | 0.2 |', '| KO03 | n | 写进 ADR-0052 决策 3 | A3 | 0.2 |', '| KO04 | n | 并入 KO01 | A3 | — |',
+      '| KO05 | n | krepi「内存对象 v2」 | A3 | 0.2 |', '| KO06 | n | 某个条目 | A3 | 0.2 |', '',
+      '## 代码清单', '', '| 版本 | 代码 | 个数 |', '| --- | --- | --- |', '| 0.2 | KO01、KO02、KO03 | 3 |', '| 0.3 | KO05 | 2 |');
+    expect(show(tableProblems('plans/krepi-target-codes.md', parseMd(codes), r, false))).toEqual([
+      '14 spec-cell-value L01: column 所挂条目 (条目引用): "某个条目" is not an entry reference',
+      '21 spec-cell-constraint T37: 个数 2, 1 codes listed',
+    ]);
+    const whole = page('# kalyx', '', '### 整体落点', '', '| 版本 | 代码 | 个数 |', '| --- | --- | --- |', '| 0.3 | A01、A02（`kalyx/0.3/F01`） | 2 |', '| 0.4 | A03 | 3 |');
+    expect(show(tableProblems('plans/kalyx-target-scope.md', parseMd(whole), r, false))).toEqual(['8 spec-cell-constraint L09: 个数 3, 1 codes listed']);
+  });
+
+  it('reads the code catalogue’s landing as a subset of its split parts’ versions (krepi: without 〔表外〕 parts)', () => {
+    const codes = page('# krepi 目标全集', '', '## 代码目录', '', '### KO 内核对象', '', '| 代码 | 名称 | 所挂条目 | 验证等级 | 落点 |', '| --- | --- | --- | --- | --- |',
+      '| KO08 | n | krepi「线程」 | A3 | 0.2、0.7 |', '| KO25 | n | krepi「证明」 | A3 | 0.5、0.8 |', '| KO26 | n | krepi「证明」 | A3 | 0.3 |', '',
+      '## 拆分的代码', '', '| 代码 | 名称 | 各部分的落点 |', '| --- | --- | --- |',
+      '| KO08 | n | 0.2：a（krepi「线程」本版）；0.7：b（krepi「线程」余部） |',
+      '| KO25 | n | 0.5：a（krepi「证明」先行；krepi「证明二」本版）；0.8：b（krepi「证明」余部）〔表外〕 |',
+      '| KO26 | n | 0.2：a；0.4：b |');
+    expect(show(tableProblems('plans/krepi-target-codes.md', parseMd(codes), r, false))).toEqual([
+      '10 spec-cell-constraint L01: KO25 lands in 0.8 in the code catalogue (line 10), which no part not marked 〔表外〕 of its split row (line 18) lands in',
+      '11 spec-cell-constraint L01: KO26 lands in 0.3 in the code catalogue (line 11), which no part not marked 〔表外〕 of its split row (line 19) lands in',
+    ]);
+    // Judged when the split row alone changes, at that row; not when neither row does.
+    expect(show(tableProblems('plans/krepi-target-codes.md', parseMd(codes), r, false, new Set([19]))).map(s => s.split(' ').slice(0, 3).join(' '))).toEqual(['19 spec-cell-constraint L01:']);
+    expect(tableProblems('plans/krepi-target-codes.md', parseMd(codes), r, false, new Set([17]))).toEqual([]);
+    // Ranges and 起 are expanded; outside krepi a 〔表外〕 part counts.
+    const kosmo = page('# kosmo 目标全集', '', '## 代码目录', '', '### S 显示', '', '| 代码 | 名称 | 落点 |', '| --- | --- | --- |', '| S01 | n | 0.3、0.5 |', '',
+      '## 拆分的代码', '', '| 代码 | 名称 | 各部分的落点 |', '| --- | --- | --- |', '| S01 | n | 0.2–0.4：a；0.5 起：b |');
+    expect(tableProblems('plans/kosmo-target-scope.md', parseMd(kosmo), r, false)).toEqual([]);
+  });
 });
 
 describe('the three cells', () => {
-  const w = readThreeCellWords(SPEC)!;
+  const projects = rules().spec.projectKeys.map(p => p.key);
+  const w = readThreeCellWords(SPEC, projects)!;
   const code = (s: string) => /^[A-Z]\d{2}$/.test(s);
+  const krepiCode = (s: string) => /^[A-Z]{2}\d{2}$/.test(s);
 
-  it('reads the word lists of the section', () => {
+  it('reads the word lists of the section, and takes the project keys it is given', () => {
     expect(w.landingWords).toEqual(['浮动', '待定', '不排', '每版门', '规则', '不承接']);
     expect(w.lines).toEqual(['横握', '翻盖', '共用', '采集盒']);
     expect(w.positions).toEqual(['队首', '首个里程碑', '门冻结']);
+    expect(w.relative).toEqual(['本版', '先行', '余部']);
+    expect(w.segmentHeads).toEqual(['本版', '先行部分', '余部']);
+    // The project keys are the spec's (lib/spec.ts), not a list of this module.
+    expect(projects).toContain('kamp');
+    expect(isEntryRef('kamp「仓库」', projects)).toBe(true);
+    expect(isEntryRef('kamp「仓库」', ['krepi'])).toBe(false);
+    expect(landingProblems('0.3：x（kamp/0.1/F00）', { ...w, projects: ['krepi'] }, code)[0]).toMatch(/parenthetical/);
+    expect(landingProblems('0.3：x（kamp/0.1/F00）', w, code)).toEqual([]);
+  });
+
+  it('splits parts at ； outside brackets: krepi’s attached entries with their relative positions', () => {
+    // koine@24c2e7c2:plans/krepi-target-codes.md:550 (KO25), with the project names the migration adds.
+    const ko25 = '0.5：创建通路改写的证明（krepi「证明：内存、页表、设备与 DMA」先行；krepi「证明：二进制对应与发布声明」先行；krepi「证明：创建通路、调度调整与关机复位入口」本版）；0.7：解释器装载与推后余项的证明（krepi「证明：新内核入口」本版）';
+    expect(landingProblems(ko25, w, krepiCode, { entryNotes: true })).toEqual([]);
+    expect(landingProblems('0.3：x（krepi「A」本版；krepi「B」余部）〔表外〕；0.4：y（krepi/0.4/F00/T01）（krepi「A」先行）', w, krepiCode, { entryNotes: true })).toEqual([]);
+    expect(landingProblems('0.2：x（krepi「A」）', w, krepiCode, { entryNotes: true })).toEqual([
+      '"krepi「A」" in a part\'s attached entries is not an entry reference with a relative position (本版、先行、余部)',
+    ]);
+    // Outside krepi's split codes such a bracket is part of the part name.
+    expect(landingProblems('0.2：x（krepi「A」）', w, krepiCode)).toEqual([]);
+  });
+
+  it('reads krepi’s entry table code cells by segments', () => {
+    for (const ok of ['本版：KO02、KO03（部分名）。余部：0.3（KI05、KI15、KM03）；0.5（KS07）。', '本版：BP07、DV23（授权状态机与授权表的证明）、FV05。余部：0.3（DV23（寄存器与中断控制器站点的证明）〔表外〕）。',
+      '浮动：BP12（翻盖载板的 overlay）、BP14。余部：1.1（BP14、QE24）。', '本版：PW11〔表外〕、PW12。先行部分：0.2（KO17）；0.3。', '待定：SL11、SL16', '—']) {
+      expect(entryCodeProblems(ok, w, krepiCode)).toEqual([]);
+    }
+    expect(entryCodeProblems('后续：KO01。', w, krepiCode)[0]).toMatch(/does not start with a segment head/);
+    expect(entryCodeProblems('本版 KO01', w, krepiCode)[0]).toMatch(/does not start with a segment head/);
+    expect(entryCodeProblems('本版：KO1。', w, krepiCode)).toEqual(['"KO1" is not a code (maybe followed by its part name in brackets and 〔表外〕)']);
+    expect(entryCodeProblems('余部：0.3 版（KO01）。', w, krepiCode)[0]).toMatch(/is no landing item/);
+    expect(entryCodeProblems('本版：。', w, krepiCode)).toEqual(['segment "本版：" is empty']);
+  });
+
+  it('gives the versions a landing cell lands in', () => {
+    const u = ['0.1', '0.2', '0.3', '0.4', '0.5'];
+    expect([...landingVersions('0.2–0.4、0.5 队首', w, code, u)]).toEqual(['0.2', '0.3', '0.4', '0.5']);
+    expect([...landingVersions('0.3 起', w, code, u)]).toEqual(['0.3', '0.4', '0.5']);
+    expect([...landingVersions('0.2：a；0.4：b〔表外〕；浮动：c；1.0 之后：d', w, code, u, true)]).toEqual(['0.2', '1.0 之后']);
   });
 
   it('takes the landing items, parts and parentheticals the grammar writes', () => {
@@ -188,17 +353,29 @@ describe('the three cells', () => {
 
   it('takes the references of a prerequisite cell after 前提： and 见', () => {
     const isRef = (s: string) => /^koine\/0\.3\/[A-Z]\d{2}(?:\/T\d{2})?$/.test(s);
-    expect(prerequisiteProblems('—', isRef)).toEqual([]);
-    expect(prerequisiteProblems('前提：koine/0.3/A00/T02、kyto「CM5 载板首版」；见 koine/0.3/A05', isRef)).toEqual([]);
-    expect(prerequisiteProblems('前提：某件事', isRef)).toEqual(['"某件事" after 前提： is no reference']);
+    expect(prerequisiteProblems('—', isRef, projects)).toEqual([]);
+    expect(prerequisiteProblems('前提：koine/0.3/A00/T02、kyto「CM5 载板首版」；见 koine/0.3/A05', isRef, projects)).toEqual([]);
+    // An entry name with 、 is one reference.
+    expect(prerequisiteProblems('第一段：前提：krepi「线程、等待、上调与用户拷贝」、koine/0.3/A00/T02，其余照旧', isRef, projects)).toEqual([]);
+    expect(prerequisiteProblems('前提：某件事', isRef, projects)).toEqual(['"某件事" after 前提： is no reference']);
+    // 见 inside a word (可见, 意见) is no relation word.
+    expect(prerequisiteProblems('前提：koine/0.3/A00/T02；收到调用时可见，靠次序保证；征询意见之后（见 koine/0.3/A05）再定', isRef, projects)).toEqual([]);
+    // A relation word in a bracket reads up to the bracket's end.
+    expect(prerequisiteProblems('两项（见 kyto「HIL 输入注入与显示采集」一栏）', isRef, projects)).toEqual([]);
   });
 });
 
 describe('the TSV dialect', () => {
-  it('takes \\\\, \\t, \\n, \\r and \\; after pairing \\\\, and \\- only as a whole field', () => {
+  it('takes \\\\, \\t, \\n, \\r and \\; after pairing \\\\, and \\- only as a whole field or list item', () => {
     expect([badEscape('a\\\\.b'), badEscape('a\\tb'), badEscape('\\-'), badEscape('a\\-b'), badEscape('\\d+'), badEscape('end\\')]).toEqual([undefined, undefined, undefined, '\\-', '\\d', '\\ at the end']);
+    expect([badEscape('KD-07;\\-'), badEscape('KD-07;\\-', true), badEscape('a\\-;b', true)]).toEqual(['\\-', undefined, '\\-']);
     expect([tsvValue('-'), tsvValue('\\-'), tsvValue('a\\tb')]).toEqual([undefined, '-', 'a\tb']);
     expect(tsvList('a;b\\;c')).toEqual(['a', 'b;c']);
+    // The items are split after the \\ pairs: `a\\;b` is `a\` and `b`, `a\\\;b` one item `a\;b`.
+    expect(tsvItems('a\\\\;b')).toEqual(['a\\\\', 'b']);
+    expect(tsvList('a\\\\;b')).toEqual(['a\\', 'b']);
+    expect(tsvList('a\\\\\\;b')).toEqual(['a\\;b']);
+    expect(tsvList('-')).toEqual([]);
   });
 
   it('reports the header, blank lines, field counts, empty fields and the ends of lines', () => {
@@ -220,6 +397,9 @@ describe('the TSV dialect', () => {
       '2 spec-cell-value T41: column date (日期): "2026-13-01" is not a calendar day YYYY-MM-DD',
     ]);
     expect(show(rootTsvProblems('T41', 'code\tsource\n', r))[0]).toMatch(/spec-table-header T41: the header is not code source message finding date/);
+    expect(show(rootTsvProblems('T41', 'code\tsource\tmessage\tfinding\tdate\nrepo-missing\t\\q\tm\tDD-01\t2026-12-01\n', r))).toEqual([
+      '2 spec-tsv-dialect T41: field source has the escape \\q, which the dialect does not know',
+    ]);
   });
 });
 
@@ -250,6 +430,40 @@ describe('ledger snapshots', () => {
       '2 ledger-snapshot-value T60: column decision (决定编号): "OD-X" is not a decision number',
     ]);
     expect(show(snapshotProblems('T60', 'slots\tdate\n4\t2026-12-04\n', r))[0]).toMatch(/ledger-snapshot-header/);
+    expect(show(snapshotProblems('T60', 'slots\tdecision\tdate\tseq\n4\t\\x\t2026-12-04\t-\n', r))).toEqual([
+      '2 ledger-snapshot-dialect T60: field decision has the escape \\x, which the dialect does not know',
+      '2 ledger-snapshot-value T60: column decision (决定编号): "\\x" is not a decision number',
+    ]);
+  });
+
+  // The columns of T56 and T61 as the export writes them (ledger/export/tsv.ts).
+  const T56 = ['task', 'work_state', 'verdict', 'start', 'batch', 'phase', 'round', 'wait', 'wait_on', 'until', 'slot', 'criteria_checked', 'criteria_pending', 'seq'];
+  const T61 = ['id', 'stage', 'date', 'severity', 'state', 'origin', 'assignees', 'to_project', 'to_id', 'from_id', 'pending', 'text', 'suggestion', 'seq'];
+  const planned = (task: string) => [task, 'PLANNED', 'NOT RUN', '', null, null, null, null, null, null, '否', [], [], 0];
+
+  it('takes a planned task without events as the export writes it: start is -, which T56 enumerates', () => {
+    const text = tsvTable(T56, [['koine/0.3/A00/T02', 'IN PROGRESS', 'NOT RUN', '生效', 1, null, null, null, null, null, '是', ['D1'], [], 12], planned('koine/0.3/A00/T01')]);
+    expect(text.split('\n')[2]).toBe('koine/0.3/A00/T01\tPLANNED\tNOT RUN\t-\t-\t-\t-\t-\t-\t-\t否\t-\t-\t0');
+    expect(snapshotProblems('T56', text, r)).toEqual([]);
+    // Another required column written - is still reported.
+    expect(show(snapshotProblems('T56', text.replace('\tPLANNED\t', '\t-\t'), r))).toEqual(['3 ledger-snapshot-value T56: column work_state is required and empty']);
+  });
+
+  it('judges the ids of a snapshot by shape and project only, so a cancelled or renumbered task does not stop a pull request', () => {
+    const text = tsvTable(T56, [planned('koine/0.3/A00/T09'), planned('koine/0.3/A00/T99'), planned('koine/0.3/A00'), planned('nope/0.3/A00/T01')]);
+    expect(show(snapshotProblems('T56', text, r))).toEqual([
+      '4 ledger-snapshot-value T56: column task (任务编号): "koine/0.3/A00" is not a task id',
+      '5 ledger-snapshot-value T56: column task (任务编号): "nope/0.3/A00/T01" is not a task id',
+    ]);
+  });
+
+  it('reads T61’s to_id as the export writes it: an item \\- is a finding not yet received', () => {
+    const row = (toId: string[]) => ['DD-212', 'koine/0.3', '2026-12-05', '中', 'OPEN', 'x', ['koine/0.3/A00/T99'], ['kalyx', 'kosmo'], toId, null, null, 'y', null, 3];
+    const text = tsvTable(T61, [row(['KD-07', '-']), row(['-', 'UD-74']), row(['KD-07', 'K-1'])]);
+    expect(text.split('\n')[1]).toContain('\tKD-07;\\-\t');
+    expect(show(snapshotProblems('T61', text, r))).toEqual(['4 ledger-snapshot-value T61: column to_id (发现编号): "K-1" is not a finding number']);
+    // The bare - of the spec's 说明 cell is taken too.
+    expect(snapshotProblems('T61', text.replace('KD-07;\\-', 'KD-07;-'), r)).toEqual(snapshotProblems('T61', text, r));
   });
 
   describe('in the CI entry, on a repository', () => {
@@ -300,9 +514,13 @@ describe('the mechanism, on an invented repository', () => {
   const root = join(tmp.dir, 'repos');
   const build = join(root, 'casxi-build');
   const FROM = '2026-12-10';
-  let after = '', early = '';
+  let after = '', early = '', enumSame = '', enumOther = '';
   const cacheBefore = process.env.ATLAS_CACHE;
-  const base = { 'docs/governance/metadata.md': SPEC, 'docs/governance/documents.md': DOCS, 'progress/README.md': README, 'progress/projects/koine-0.3.md': STATUS.replace('| OD-D258 | 2026-12-05 | x | 同上 |\n', '') };
+  const tracking = (work: string) => page('# 跟踪约定', '', '## 工作状态与验证结果', '', '| 维度 | 值 | 含义 |', '| --- | --- | --- |', `| 工作状态 | ${work} | x |`, '| 验证结果 | NOT RUN / PASS / FAILED / QUALIFIED | x |');
+  const base = {
+    'docs/governance/metadata.md': SPEC, 'docs/governance/documents.md': DOCS, 'progress/README.md': README, 'progress/projects/koine-0.3.md': STATUS.replace('| OD-D258 | 2026-12-05 | x | 同上 |\n', ''),
+    'docs/governance/tracking.md': tracking('PLANNED / IN PROGRESS / BLOCKED / COMPLETE'),
+  };
 
   beforeAll(() => {
     process.env.ATLAS_CACHE = 'off';
@@ -312,6 +530,10 @@ describe('the mechanism, on an invented repository', () => {
     after = commitFiles(build, changed, 'after', '2026-12-10T08:00:00Z');
     git(build, 'checkout', '--quiet', '-b', 'early', first);
     early = commitFiles(build, changed, 'early', '2026-12-10T07:59:59Z');
+    git(build, 'checkout', '--quiet', '-b', 'enum-same', first);
+    enumSame = commitFiles(build, { 'docs/governance/tracking.md': `${tracking('PLANNED / IN PROGRESS / BLOCKED / COMPLETE')}\n另一段。\n` }, 'enum same', '2026-12-10T08:00:00Z');
+    git(build, 'checkout', '--quiet', '-b', 'enum-other', first);
+    enumOther = commitFiles(build, { 'docs/governance/tracking.md': tracking('PLANNED / IN PROGRESS / COMPLETE') }, 'enum other', '2026-12-10T08:00:00Z');
     git(build, 'checkout', '--quiet', 'main');
   });
 
@@ -339,5 +561,13 @@ describe('the mechanism, on an invented repository', () => {
   it('judges nothing before the day, or while SPEC_GATE_FROM is not written', async () => {
     expect(await gate(early, FROM)).toEqual([]);
     expect(await gate(after)).toEqual([]);
+  });
+
+  it('compares the two enumerations when tracking.md changes: the same values pass, others are spec-enum-mismatch', async () => {
+    expect(await gate(enumSame, FROM)).toEqual([]);
+    const ds = await gate(enumOther, FROM);
+    expect(ds.map(d => `${d.code} ${d.message}`)).toEqual([
+      'spec-enum-mismatch 工作状态: docs/governance/metadata.md gives PLANNED, IN PROGRESS, BLOCKED, COMPLETE, docs/governance/tracking.md PLANNED, IN PROGRESS, COMPLETE',
+    ]);
   });
 });

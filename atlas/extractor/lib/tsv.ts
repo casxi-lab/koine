@@ -1,10 +1,12 @@
 // The TSV dialect of koine's data files (docs/governance/metadata.md, section 数据文件; ADR-0078):
 // UTF-8 without a byte order mark; lines end with LF and so does the file; line 1 is the header and
 // there are no comment or blank lines; fields are separated by tabs and every line has as many as
-// the header; an empty value is `-` (a literal `-` is `\-`); inside a field `\\`, `\t`, `\n` and
-// `\r` (and `\;` inside a list item) are the only escapes, any other backslash sequence is an error.
-// The header is ASCII snake_case without repeats. Used by the gate (extractor/spec-gate.ts) for the
-// files the spec gives this dialect: the root TSVs (T40, T41) and the ledger snapshots (T56–T61).
+// the header; an empty value is `-` (a value that is exactly `-` is `\-`, also as an item of a list);
+// inside a field `\\`, `\t`, `\n` and `\r` (and `\;` inside a list item) are the only escapes, any
+// other backslash sequence is an error. A list field's items are separated by `;`, read after the
+// `\\` pairs (so `a\\;b` is the two items `a\` and `b`). The header is ASCII snake_case without
+// repeats. Used by the gate (extractor/spec-gate.ts) for the files the spec gives this dialect: the
+// root TSVs (T40, T41) and the ledger snapshots (T56–T61).
 
 /** One problem of a TSV text, at a 1-based line (0: the file as a whole). */
 export interface TsvProblem {
@@ -18,15 +20,44 @@ export interface TsvTable {
   rows: { line: number; fields: string[] }[];
 }
 
-/** An escape the dialect does not know in `field`: its text, or undefined. `\\` is consumed as a pair first. */
-export function badEscape(field: string): string | undefined {
+/**
+ * The raw items of a list field: split at each `;` that is not escaped, the `\\` pairs read first
+ * (escapes not resolved). `-` (empty) has none.
+ */
+export function tsvItems(field: string): string[] {
+  if (field === '-') return [];
+  const out: string[] = [];
+  let cur = '';
   for (let i = 0; i < field.length; i++) {
-    if (field[i] !== '\\') continue;
-    const next = field[i + 1];
-    if (next === undefined) return '\\ at the end';
-    if (next === '-' && field !== '\\-') return '\\-';
-    if (!'\\tnr;-'.includes(next)) return `\\${next}`;
-    i++;
+    const c = field[i];
+    if (c === '\\' && i + 1 < field.length) {
+      cur += c + field[i + 1];
+      i++;
+    } else if (c === ';') {
+      out.push(cur);
+      cur = '';
+    } else cur += c;
+  }
+  out.push(cur);
+  return out;
+}
+
+/**
+ * An escape the dialect does not know in `field`: its text, or undefined. `\\` is consumed as a pair
+ * first. `\-` is an escape only as the whole value: the field, or with `list` (a list column) one
+ * whole item.
+ */
+export function badEscape(field: string, list = false): string | undefined {
+  const values = list ? tsvItems(field) : [field];
+  for (const value of values) {
+    for (let i = 0; i < value.length; i++) {
+      if (value[i] !== '\\') continue;
+      const next = value[i + 1];
+      if (next === undefined) return '\\ at the end';
+      if (next === '-' && value !== '\\-') return '\\-';
+      if (!'\\tnr;-'.includes(next)) return `\\${next}`;
+      i++;
+    }
   }
   return undefined;
 }
@@ -34,9 +65,10 @@ export function badEscape(field: string): string | undefined {
 /**
  * The rows of a TSV text and the problems of its dialect. `lines`, when given, limits the checks of
  * data rows to those lines (a changed file: only new and changed lines are judged); the header and
- * the file as a whole are always checked.
+ * the file as a whole are always checked. `lists`: the list columns by header name (their escapes
+ * are judged item by item).
  */
-export function readTsv(text: string, lines?: ReadonlySet<number>): { table: TsvTable; problems: TsvProblem[] } {
+export function readTsv(text: string, lines?: ReadonlySet<number>, lists: ReadonlySet<string> = new Set()): { table: TsvTable; problems: TsvProblem[] } {
   const problems: TsvProblem[] = [];
   if (text.startsWith('﻿')) problems.push({ line: 1, problem: 'the file starts with a byte order mark' });
   if (text.includes('\r')) problems.push({ line: 0, problem: 'a line ends with CR (lines end with LF only)' });
@@ -64,7 +96,7 @@ export function readTsv(text: string, lines?: ReadonlySet<number>): { table: Tsv
     if (fields.length !== header.length) problems.push({ line, problem: `${fields.length} fields, the header has ${header.length}` });
     fields.forEach((f, j) => {
       if (f === '') problems.push({ line, problem: `field ${header[j] ?? j + 1} is empty (an empty value is written -)` });
-      const bad = badEscape(f);
+      const bad = badEscape(f, lists.has(header[j] ?? ''));
       if (bad) problems.push({ line, problem: `field ${header[j] ?? j + 1} has the escape ${bad}, which the dialect does not know` });
     });
   }
@@ -77,8 +109,7 @@ export function tsvValue(field: string): string | undefined {
   return field.replace(/\\([\\tnr;-])/g, (_, c: string) => ({ '\\': '\\', t: '\t', n: '\n', r: '\r', ';': ';', '-': '-' })[c]!);
 }
 
-/** The items of a list field (`;`-separated, `\;` inside an item). */
+/** The items of a list field with the escapes resolved (`tsvItems`, then `tsvValue`); `-` has none. */
 export function tsvList(field: string): string[] {
-  if (field === '-') return [];
-  return field.split(/(?<!\\);/).map(x => tsvValue(x) ?? '');
+  return tsvItems(field).map(x => tsvValue(x) ?? '');
 }
