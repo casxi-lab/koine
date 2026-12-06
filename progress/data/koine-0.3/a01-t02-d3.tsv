@@ -1,0 +1,10 @@
+no	kind	measure	value
+1	count	markdown	1447
+2	count	links	22722
+3	count	anchors	8868
+4	error	undefined reference label	0
+5	error	is an absolute path or leaves the repository	0
+6	error	missing link target	0
+7	error	missing anchor	0
+8	error	not reachable through links from README.md (Markdown)	0
+9	count	document_unreachable	0
