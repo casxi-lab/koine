@@ -35,6 +35,7 @@ import type { ProjectId } from '../../shared/model.ts';
 import { parseMd, type MdDoc } from '../../parse/md.ts';
 import { bindTable, tableSpec } from '../lib/spec.ts';
 import { sectionSpan, typedRows } from './stage-read.ts';
+import { ASSIGNEE_CELL } from './status.ts';
 
 /** The progress overview, whose project table names the current stage status page of each project. */
 export const OVERVIEW_PAGE = 'progress/README.md';
@@ -59,11 +60,6 @@ const SEVERITY = ['（高）', '（中）'];
 const OPEN_STATE = 'OPEN';
 const DISPOSED_STATES = ['ABSORBED', 'RESOLVED', 'TRANSFERRED', 'DEFERRED'];
 const ENTRY_DATE = /^([0-9]{4})-([0-9]{2})-([0-9]{2})$/;
-/** The projects of a stage and the letters of their streams (a 承接任务 cell names tasks of any of them). */
-const ASSIGNEE_PROJECTS = ['krepi', 'kalyx', 'kosmo', 'kyto', 'koine'];
-const ASSIGNEE_LETTERS = 'ACEFGHMPVX';
-const ASSIGNEE = `\`(?:${ASSIGNEE_PROJECTS.join('|')})/\\d+\\.\\d+/[${ASSIGNEE_LETTERS}]\\d{2}/T\\d{2}\``;
-const ASSIGNEES = new RegExp(`^(?:—|${ASSIGNEE}(?:、${ASSIGNEE})*)$`);
 /** Koine's reserved task takes an active slot ahead of the queue (the TS-17 cell of koine's column). */
 const RESERVED_PRIORITY = new Set<string>(['koine']);
 const WORK = new Set(['PLANNED', 'IN PROGRESS', 'BLOCKED', 'COMPLETE']);
@@ -88,6 +84,12 @@ const NEXT_ITEM = /^\d+\.\s+`([^`]+)`/gm;
 const NEXT_LIST_ITEM = /^\d+\.\s/;
 /** 下一步 lists at most N + NEXT_EXTRA items (TS-17); N is INITIAL_SLOTS without the 活动位数 section (ADR-0079 decision 2). */
 export const NEXT_EXTRA = 2;
+/**
+ * The number of active slots of a stage whose status page has no `## 活动位数` section (T54): the initial value 3 of
+ * ADR-0079 decision 2. koine 0.3's initial value, 4, is written in the section of its page (decision 14); the other
+ * current pages have no section until the owner changes their N, and take 3. A page that has the section gives its own
+ * (StatusPageInfo.slots). The one value of the extractor: the active slots of join.ts take it too.
+ */
 export const INITIAL_SLOTS = 3;
 const SLOT_COUNT = /^[1-9][0-9]*$/;
 
@@ -140,12 +142,16 @@ export function findingTables(doc: MdDoc): FindingTable[] {
   }));
 }
 
-/** The date of a 日期 cell written as YYYY-MM-DD, or undefined when it is not a valid date. */
+/**
+ * The date of a 日期 cell written as YYYY-MM-DD, or undefined when it is not a valid date: the years 1–9999 as written,
+ * as the checker's datetime.date takes them (setUTCFullYear, not Date.UTC, which reads the years 0–99 as 1900–1999).
+ */
 export function entryDate(cell: string): string | undefined {
   const m = ENTRY_DATE.exec(cell);
   if (!m) return undefined;
   const [y, mo, d] = [Number(m[1]), Number(m[2]), Number(m[3])];
-  const at = new Date(Date.UTC(y, mo - 1, d));
+  const at = new Date(0);
+  at.setUTCFullYear(y, mo - 1, d);
   if (y < 1 || at.getUTCFullYear() !== y || at.getUTCMonth() !== mo - 1 || at.getUTCDate() !== d) return undefined;
   return cell;
 }
@@ -343,7 +349,7 @@ export interface StagePagesInput {
   definitions: ReadonlyMap<string, readonly string[]>;
   cancelled: ReadonlyMap<string, string>;
   tasks: ReadonlySet<string>;
-  /** ID → work state of its first valid status row. */
+  /** ID → work state of its last valid status row. */
   states: ReadonlyMap<string, string>;
   /** The tasks a reference stands for (a milestone: its tasks). */
   closure: (id: string) => string[];
@@ -438,7 +444,7 @@ export function checkRegister(path: string, doc: MdDoc, p: PageProject, definiti
       if (cells.length !== FINDING_HEADER.length) continue;
       const at = { path, line };
       const cell = cells.at(-1)!;
-      if (!ASSIGNEES.test(cell)) {
+      if (!ASSIGNEE_CELL.test(cell)) {
         report('finding-assignee-format', `${path}:${line}: 承接任务 of ${cells[0]} is — or backticked task IDs separated by 、, not ${pyRepr(cell)}`, at);
         continue;
       }

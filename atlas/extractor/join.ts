@@ -49,6 +49,7 @@ import type { DocsExtract } from './sources/docs.ts';
 import type { ParsedRecord, RecordExtra, StatedTick } from './sources/records.ts';
 import { workIds, type CheckpointStatus, type FindingX, type NextItem, type OwnerDecisionX, type StatusPart } from './sources/status.ts';
 import type { Part } from './lib/context.ts';
+import { INITIAL_SLOTS } from './sources/stage-pages.ts';
 import type { RegisterTimes, TimelineResult } from './timeline.ts';
 import { buildSearch, SEARCH_BUDGET } from './search.ts';
 
@@ -361,14 +362,6 @@ export function versionPhase(opts: {
   if (c && c.complete + c.inProgress + c.blocked > 0) return 'active';
   return opts.instantiated ? 'planned' : 'future';
 }
-
-/**
- * The number of active slots of a stage whose status page has no `## 活动位数` section (T54): the
- * initial value 3 of ADR-0079 decision 2. koine 0.3's initial value, 4, is written in the section
- * of its page (decision 14); the other current pages have no section until the owner changes their
- * N, and take 3. A page that has the section gives its own (StatusPageInfo.slots).
- */
-export const INITIAL_SLOTS = 3;
 
 /** A decision task koine passes over (TS-17, koine's cell): its status note says one of these. */
 const KOINE_WAITS = /纯等待负责人决定|决定后收尾/;

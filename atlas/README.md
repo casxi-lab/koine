@@ -424,7 +424,7 @@ npm run sync -- --worktree /path/to/koine-worktree --out /path/to/scratch/data
   (`active-slot-mismatch`): the first N runnable items of the queue, N being the one row of the
   table in the `## 活动位数` section of the stage's status page (T54 of
   `docs/governance/metadata.md`, ADR-0079 decision 2; `StatusPageInfo.slots`), and 3, the initial
-  value, where the page has no such section (`INITIAL_SLOTS` in `extractor/join.ts`). A section
+  value, where the page has no such section (`INITIAL_SLOTS` in `extractor/sources/stage-pages.ts`). A section
   without one row of a positive integer counts as none (on a current page the stage checks report it,
   the error `slot-count-unparsed`).
   In other projects a task waiting on the owner holds its slot, whatever its status note says.

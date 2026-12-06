@@ -1179,8 +1179,11 @@ const ACTIVE_DIRS = /^progress\/history\/(krepi|kalyx|kosmo|kyto|koine)\//;
 /** A task id in a 承接任务 cell: backticked, of a project with stages (kyma ids are retired, ADR-0036). */
 const STAGE_STREAMS = Object.entries(STREAMS).filter(([p]) => p !== 'kyma');
 const ASSIGNEE = `\`(?:${STAGE_STREAMS.map(([p]) => p).join('|')})/\\d+\\.\\d+/[${[...new Set(STAGE_STREAMS.map(([, l]) => l).join(''))].join('')}]\\d{2}/T\\d{2}\``;
-/** A 承接任务 cell (docs/governance/metadata.md#计划与状态页的表): — or task ids joined by 、 without spaces. */
-const ASSIGNEE_CELL = new RegExp(`^(?:—|${ASSIGNEE}(?:、${ASSIGNEE})*)$`);
+/**
+ * A 承接任务 cell (docs/governance/metadata.md#计划与状态页的表): — or task ids joined by 、 without spaces; the one pattern
+ * of the cell, which the stage checks judge by too (sources/stage-pages.ts, error `finding-assignee-format`).
+ */
+export const ASSIGNEE_CELL = new RegExp(`^(?:—|${ASSIGNEE}(?:、${ASSIGNEE})*)$`);
 
 /**
  * The tasks of a 承接任务 cell as written, or a problem and none when the cell is not — or backticked task ids

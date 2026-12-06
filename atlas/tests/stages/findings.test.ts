@@ -6,7 +6,7 @@
 // state of an entry against its table is judged in a whole run of the extractor, once (tests/stages/bundle.test.ts).
 
 import { describe, expect, it } from 'vitest';
-import { LEGACY_FINDING_HEADER, SEVERITY_FROM } from '../../extractor/sources/stage-pages.ts';
+import { entryDate, LEGACY_FINDING_HEADER, SEVERITY_FROM } from '../../extractor/sources/stage-pages.ts';
 import {
   FIXTURE_MIGRATION, FIXTURE_OVERVIEW, FIXTURE_PLAN, FIXTURE_STATE, KOINE_FIXTURE_OVERVIEW, KOINE_FIXTURE_PLAN, KOINE_FIXTURE_STATE, KOINE_OVERVIEW,
   KOINE_PLAN, KOINE_STATE, MIGRATION, OVERVIEW, PLAN, STATE,
@@ -296,5 +296,26 @@ describe('KrepiFindings', () => {
     const t = krepi();
     page(t, nextSteps('krepi/0.1/F00/T00'), register([finding('KD-01', { assignee: null })], [], OLD_HEADER));
     legacy(STATE, () => expect(t.errors()).toEqual([]));
+  });
+});
+
+describe('entry dates of the first century', () => {
+  // Review 1 L1 of koine/0.3/A01/T01 batch 2: the checker's datetime.date takes the years 1–9999 as written, so an entry
+  // dated 0099-12-03 is a valid date before SEVERITY_FROM and is not reported; year 0 is no date. (Date.UTC reads the years
+  // 0–99 as 1900–1999.)
+  const koine = () => new Tree([[KOINE_PLAN, KOINE_FIXTURE_PLAN], [KOINE_STATE, KOINE_FIXTURE_STATE], [KOINE_OVERVIEW, KOINE_FIXTURE_OVERVIEW]], 'koine');
+
+  it('reads the years 1–99 as written', () => {
+    expect(['0099-12-03', '0001-01-01', '0004-02-29', '0100-12-31'].map(entryDate)).toEqual(['0099-12-03', '0001-01-01', '0004-02-29', '0100-12-31']);
+    expect(['0000-01-01', '0099-02-29', '0100-02-29'].map(entryDate)).toEqual([undefined, undefined, undefined]);
+  });
+
+  it('reports no entry dated 0099-12-03, and one dated 0000-12-03', () => {
+    const t = koine();
+    t.append(KOINE_STATE, register([finding('DD-01', { date: '0099-12-03' })]));
+    expect(t.errors()).toEqual([]);
+    const u = koine();
+    u.append(KOINE_STATE, register([finding('DD-01', { date: '0000-12-03' })]));
+    u.assertError("DD-01 has the 日期 '0000-12-03'; write a valid date as YYYY-MM-DD");
   });
 });
