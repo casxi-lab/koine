@@ -240,14 +240,17 @@ and takes the owner's approval. The template and the steps:
    holding it, the export reads the remote `ledger` every 5 minutes, and fetches only when it moved.
 8. The reconciler (what it does: [../README.md](../README.md#reconciler)): in the config,
    `reconcile`: `since` (the commit of main to start after, the import's, koine/0.3/A05/T02; 40 hex
-   digits), `everySeconds` (default 60: `git ls-remote` of main through the koine clone of step 4,
-   fetching only when main moved), and `github`: `repo` (`casxi-lab/koine`) and `tokenFile`, a
-   fine-grained personal access token the owner makes for the koine repository only, with the
-   repository permission Pull requests: Read and nothing else, a regular file of the agent's user with
-   mode 0600 like the ledger token ([Deployment items](#deployment-items), item 8). Without `github`
-   the reconciler does not reject the claims of pull requests closed without a merge. Its state is
-   `reconcile.json` in the agent's state directory; `status` shows it (the last commit reconciled,
-   the alarm and the last hourly check).
+   digits), `everySeconds` (a whole number from 10 to 3600, default 60: `git ls-remote` of main
+   through the koine clone of step 4, fetching only when main moved), and `github`: `repo`
+   (`casxi-lab/koine`) and `tokenFile`, the fine-grained personal access token of
+   [Deployment items](#deployment-items), item 8, a regular file of the agent's user with mode 0600
+   like the ledger token. Without `github` the reconciler does not reject the claims of pull requests
+   closed without a merge. At its first start (and whenever `reconcile.json` is missing) it primes:
+   it walks main's first-parent history from the root to `since` (about a thousand commits, read
+   with git, nothing written) for the denominators the records froze and where each decision was
+   first recorded, then reconciles from `since`. Its state is `reconcile.json` in the agent's state
+   directory; `status` shows it (the last commit reconciled, the alarms by source: `git`, `main`,
+   `github`, `self-check`, and the last hourly check).
 
 Until koine/0.3/A03/T01 wires the plan view and the active slots, the guards that need them refuse
 with `plan-unknown` and the export writes no `tasks.tsv`; until it wires the findings projection,
@@ -355,12 +358,17 @@ koine/0.3/C01/T00; none is a criterion of a koine task. The `ledger` ruleset is 
    over the network from a branch as large as the close record's sample (`npm run -s ledger:bench`
    leaves one, and its spec, in its `--dir` and `tests/fixtures/ledger/`); the time and the count
    are recorded where the deployment is, and the file is removed afterwards.
-8. **The reconciler's GitHub token.** A fine-grained personal access token for the koine repository
-   only, with Pull requests: Read and nothing else (OD-D279, question 3; koine/0.3/A05/T01), so the
-   reconciler can tell a pull request closed without a merge; installed as a regular file of the
-   agent's user with mode 0600 and named by `reconcile.github.tokenFile` (step 8 of
-   [Ledger agent](#ledger-agent)), with `reconcile.since` the import's commit. It expires on GitHub's
-   schedule: a token that fails is an alarm in `status`, never a rejection, and is renewed the same way.
+8. **The reconciler's GitHub token.** A fine-grained personal access token (OD-D279, question 3;
+   koine/0.3/A05/T01), so the reconciler can tell a pull request closed without a merge. koine is a
+   private repository of the organization casxi-lab: the token's resource owner is that organization,
+   which must allow fine-grained personal access tokens and may hold the request until an owner of
+   the organization approves it. Repository access: the koine repository only; repository
+   permissions: Pull requests: Read, and Metadata: Read, which GitHub adds to every fine-grained token;
+   nothing else. Installed as a regular file of the agent's user with mode 0600 and named by
+   `reconcile.github.tokenFile` (step 8 of [Ledger agent](#ledger-agent)), with `reconcile.since` the
+   import's commit. Its expiry date, set when it is made, is written where the deployment is recorded
+   (as for item 7), and the token is renewed before then the same way; a token that fails is an alarm
+   in `status` (`github`), never a rejection.
 
 The writing tool's check of the socket's owner before it connects is koine/0.3/A03/T01's (DD-203).
 
