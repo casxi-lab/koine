@@ -14,7 +14,7 @@
 | kalyx/0.2/F01 | COMPLETE | PASS | 项核心扩展、函数注册表与证据类型；5 个任务；T00–T04 COMPLETE |
 | kalyx/0.2/F02 | IN PROGRESS | NOT RUN | 函数表达式；6 个任务；T00 COMPLETE |
 | kalyx/0.2/F03 | COMPLETE | PASS | 系数域：整数、素域与多项式环；7 个任务；T00–T06 COMPLETE |
-| kalyx/0.2/F04 | IN PROGRESS | NOT RUN | 有理数域上的精确代数；3 个任务；T00 COMPLETE |
+| kalyx/0.2/F04 | IN PROGRESS | NOT RUN | 有理数域上的精确代数；3 个任务；T00 COMPLETE；T01 IN PROGRESS |
 | kalyx/0.2/F05 | IN PROGRESS | NOT RUN | 数域与 Completeness 类型；2 个任务；T01 COMPLETE |
 | kalyx/0.2/F06 | IN PROGRESS | NOT RUN | 实根与代数数；4 个任务；T00 COMPLETE |
 | kalyx/0.2/F07 | PLANNED | NOT RUN | 不等式；1 个任务 |
@@ -51,7 +51,7 @@
 | kalyx/0.2/F03/T05 | COMPLETE | PASS | D1–D6 勾选；kalyx #60、#62、#63、#65、#66（main `ef55802`），收口运行 46777718446；PR 用 5/5，完整门 1/1；纳入 CD-13、CD-16、CD-32（OD-C11–OD-C13）；登记 CD-49、CD-52、CD-55、CD-56；[开工](../history/kalyx/2026-11-30-f03-t05-start.md)、[结案](../history/kalyx/2026-12-01-f03-t05-close.md) |
 | kalyx/0.2/F03/T06 | COMPLETE | PASS | D1–D6 勾选；kalyx#70、kalyx#71、kalyx#72（`455d5e4`），收口 47500418500；PR 用 3/4；CD-37/39 纳入，CD-38/59；[开工](../history/kalyx/2026-12-04-f03-t06-start.md)、[批 1](../history/kalyx/2026-12-04-f03-t06-batch1.md)、[批 2](../history/kalyx/2026-12-04-f03-t06-batch2.md)、[结案](../history/kalyx/2026-12-05-f03-t06-close.md) |
 | kalyx/0.2/F04/T00 | COMPLETE | PASS | D1–D6 勾选；kalyx#67、kalyx#68、kalyx#69（kalyx@0b88541），收口运行 47472919844；PR 用 3/3；纳入 CD-56；[开工](../history/kalyx/2026-12-04-f04-t00-start.md)、[批 1](../history/kalyx/2026-12-04-f04-t00-batch1.md)、[批 2](../history/kalyx/2026-12-04-f04-t00-batch2.md)、[结案](../history/kalyx/2026-12-04-f04-t00-close.md) |
-| kalyx/0.2/F04/T01 | PLANNED | NOT RUN | 未开工 |
+| kalyx/0.2/F04/T01 | IN PROGRESS | NOT RUN | 已开工（OD-C20）；批 1 待启（D1、D2）；PR 0/4；[开工](../history/kalyx/2026-12-06-f04-t01-start.md) |
 | kalyx/0.2/F04/T02 | PLANNED | NOT RUN | 未开工 |
 | kalyx/0.2/F05/T00 | PLANNED | NOT RUN | 未开工 |
 | kalyx/0.2/F05/T01 | COMPLETE | PASS | D1–D3 勾选；kalyx #55（main `0906e1a`），CI 46563901586；PR 用 1/1；登记 CD-43–CD-45；[开工](../history/kalyx/2026-11-30-f05-t01-start.md)、[结案](../history/kalyx/2026-11-30-f05-t01-close.md) |
@@ -77,13 +77,13 @@
 | --- | --- | --- |
 | `v0.2.0` | 未打 | — |
 
-krepi 到达预警的条件见 [推进队列](../../plans/kalyx-0.2.md#推进队列)。截至本页更新时都未触发：kalyx 0.2 已开工 `kalyx/0.2/F00/T00`、`kalyx/0.2/V00/T00`、`kalyx/0.2/F00/T02`、`kalyx/0.2/F00/T01`、`kalyx/0.2/V00/T01`、`kalyx/0.2/F01/T00`、`kalyx/0.2/F03/T00`、`kalyx/0.2/F03/T01`、`kalyx/0.2/F01/T01`、`kalyx/0.2/F01/T02`、`kalyx/0.2/F03/T02`、`kalyx/0.2/F00/T03`、`kalyx/0.2/V02/T00`、`kalyx/0.2/V01/T00`、`kalyx/0.2/F03/T03`、`kalyx/0.2/V02/T01`、`kalyx/0.2/V03/T00`、`kalyx/0.2/F03/T04`、`kalyx/0.2/F01/T03`、`kalyx/0.2/F05/T01`、`kalyx/0.2/F03/T05`、`kalyx/0.2/F04/T00`、`kalyx/0.2/F03/T06`、`kalyx/0.2/F06/T00`、`kalyx/0.2/F01/T04` 与 `kalyx/0.2/F02/T00`，开工时各核对一次；`krepi/0.1/F04/T07`（krepi 推进队列第 84 位）与 `krepi/0.1/F06/T00`（第 88 位）未开工，锁定 `v0.3.0` 的 `krepi/0.1/F06/T01` 在第 89 位。
+krepi 到达预警的条件见 [推进队列](../../plans/kalyx-0.2.md#推进队列)。截至本页更新时都未触发：kalyx 0.2 已开工 `kalyx/0.2/F00/T00`、`kalyx/0.2/V00/T00`、`kalyx/0.2/F00/T02`、`kalyx/0.2/F00/T01`、`kalyx/0.2/V00/T01`、`kalyx/0.2/F01/T00`、`kalyx/0.2/F03/T00`、`kalyx/0.2/F03/T01`、`kalyx/0.2/F01/T01`、`kalyx/0.2/F01/T02`、`kalyx/0.2/F03/T02`、`kalyx/0.2/F00/T03`、`kalyx/0.2/V02/T00`、`kalyx/0.2/V01/T00`、`kalyx/0.2/F03/T03`、`kalyx/0.2/V02/T01`、`kalyx/0.2/V03/T00`、`kalyx/0.2/F03/T04`、`kalyx/0.2/F01/T03`、`kalyx/0.2/F05/T01`、`kalyx/0.2/F03/T05`、`kalyx/0.2/F04/T00`、`kalyx/0.2/F03/T06`、`kalyx/0.2/F06/T00`、`kalyx/0.2/F01/T04`、`kalyx/0.2/F02/T00` 与 `kalyx/0.2/F04/T01`，开工时各核对一次；`krepi/0.1/F04/T07`（krepi 推进队列第 84 位）与 `krepi/0.1/F06/T00`（第 88 位）未开工，锁定 `v0.3.0` 的 `krepi/0.1/F06/T01` 在第 89 位。
 
 ## 下一步
 
 按 [推进队列](../../plans/kalyx-0.2.md#推进队列) 投影（TS-17）；活动位是队列中前 3 个可执行条目。
 
-1. `kalyx/0.2/F04/T01`（活动，未开工）：本批判据待开工记录；剩余预算 M，≤4 PR，用 0。
+1. `kalyx/0.2/F04/T01`（活动，已开工）：批 1，D1、D2；剩余预算 M，≤4 PR，用 0。
 2. `kalyx/0.2/F02/T01`（活动，未开工）：本批判据待开工记录；剩余预算 M，≤4 PR，用 0。
 
 ## 待负责人决定
@@ -115,6 +115,7 @@ krepi 到达预警的条件见 [推进队列](../../plans/kalyx-0.2.md#推进队
 | OD-C17 | 2026-12-04 | `kalyx/0.2/F03/T06` 开工 4 题（均取推荐项）：A1（CD-38）复用已有 `FaultKind::OutsideDomain` 处理块序分割 `first > n`、指数向量长度不对与求值的值数不对，不改 `ErrorKind`/`FaultKind` 与 0.3 `DimensionMismatch` 排期，按级 1 评审并在 `docs/components/multivariate/contract.md` 写明供 `kalyx/0.2/F04/T02` 沿用，`CD-38` 保留 `OPEN` 承接 `kalyx/0.2/F04/T02`；A2（CD-37）在 `docs/components/multivariate/contract.md` 写明 D6 所指 A2 规格不含偏导、求值/代入、存储公式/限额/计费及 `CoefficientRing` 的 `measure`/`same_parent`/`VariableMismatch`（推迟至 0.3 实例化定去向），保持 M / ≤4 PR / 级 1；A3（CD-39）同改 `docs/components/polynomials/contract.md` Scope Excluded 中过时的多元环与单项式序归属句；A4 开工子代理配额定为 2（起草 1 + 只读核验 1） | [开工记录](../history/kalyx/2026-12-04-f03-t06-start.md) |
 | OD-C18 | 2026-12-05 | `kalyx/0.2/F06/T00` 开工 4 题（均取推荐项）：A1 经计划变更将 `FaultKind::InvalidInterval` 从 `kalyx/0.2/F07/T00` 前移至 `kalyx/0.2/F06/T00`（触及 `ErrorKind`/`FaultKind` 的 PR 按级 2 评审，核对表写入 PR），使 `real_roots` 切片 12 行零临时偏差；A2 纳入 `CD-43`，随 `F06/T00` 批 1 修正 `kalyx@455d5e4:docs/components/command/contract.md:930–931` 措辞（“partial or unsolved”，与级 2 评审合并处理）并告知 `krepi` 会话；A3 确认在 `yun_squarefree` 无平方分量上隔离（一次分量及命中中点为精确有理 `[r, r]`，其余为严格开区间 `(l, u)`），公开返回 `Result<RealRoots>`，`Internal`/`NotApplicable` 由 crate 内各 1 例核对；A4 清理 `F03/T06` 与起草 `F06/T00` 开工记录/计划变更一步批准 2 个子代理（1 起草 + 1 独立只读核验） | [开工记录](../history/kalyx/2026-12-05-f06-t00-start.md)、[计划变更](../history/kalyx/2026-12-05-f06-t00-plan-change.md)（回答文件 `kalyx-20261205T0930Z`） |
 | OD-C19 | 2026-12-05 | `kalyx/0.2/F02/T00` 开工 3 题（均取推荐项）：① O6 维持现行方案 A（`eval` 对不含自由符号的规范项含闭的形式节点原样返回规范 `Term` 的 `value` 行，不返 `Unevaluated`），且纳入 `CD-26`（`substitute(u, x1 = v1, ...)` 中被绑定名在 `u` 内不计为自由符号，右侧 `v_i` 中符号计为自由，`derivative` 中 `u` 内 `x` 仍计为自由仅跳变量位 1；契约与代码先行，`Eval.lean` 对齐留给 `kalyx/0.2/V00/T02`）；② 新增公开模块 `functions`（`FunctionValue`、`Answer::FunctionValue`、`answer` 行 `kind = function-value`），契约 `docs/components/functions/contract.md` 需求前缀用 `FEX-R01..`，`tests/slices.rs` 启用 `function_expressions` 3,814 行全量重放（`root_calls` `parse` 接通 `fexpr`），差异逐条写入 `differences.tsv` 并按 `c1`–`c9` 标注；③ 按 4+1 批推进（批 1 级 2 项核心条件与 `Formal` / 批 2 级 2 单一文法与 `CD-50` / 批 3 级 1 `functions` 与契约 / 批 4 级 1 命令、切片、`CD-17` T48 与 RB，留 1 PR 余量），纳入 `CD-17` T48、`CD-47`、`CD-50`，开工阶段批准 2 个子代理（1 起草 + 1 只读核验） | [开工记录](../history/kalyx/2026-12-05-f02-t00-start.md)（回答文件 `kalyx-20261206T0134Z`） |
+| OD-C20 | 2026-12-06 | `kalyx/0.2/F04/T01` 开工 4 题（均取推荐项）：Q1 确定升序好素数取至多 3 个好素数择优，契约设上限 `FACTOR_MAX_PRIMES = 512` 且 $p \le 65{,}537$（保 Berlekamp $O(p)$ 分裂步有界）；独立不可约判定阈 $d_0 = 5$；重组最坏情形与素数上限由 `max_work` 截止报 `ResourceLimit(Work)`，`FactorizationFailure` 自检失败报 `Internal`、合法放弃返 `MathState::NotApplicable`；Q2 续写 `docs/components/algebra/contract.md`（`ALG-R08..`）；`Factorization`、`PartialFractions`、`RationalFunction` 3 个新值种类采用单行可见 ASCII 并入 `docs/semantics.md` 值种类表；`univariate_factorization` 7 行中 1 条 `usage` 行按 OD-C16 以 `Disposition::Usage` 跳过不入 `differences.tsv`；`CD-15` 续加 E50–E51（`factor`/`apart` 规范化与排序约定）；Q3 crate 内 `IrreducibleCertificate`（仅受检路径构造）放 `src/coefficient/`（证明目标模块，PR 附子集核对表），按 3 + 1 批推进（批 1 证书、Berlekamp/Hensel/重组、`factor` 库层与 `factorization.tsv` 320 行；批 2 单变量有理函数值、部分分式、`apart` 库层与 `partial_fractions.tsv` 64 行；批 3 命令面 `factor`/`apart`、7 行切片、CR/CS/RB 与结案审计；留 1 PR 余量），全部按级 1 评审（不增 `ErrorKind`/`FaultKind`）；Q4 开工阶段批准 2 个子代理（1 起草 + 1 独立只读核验），批 1 另行请示 | [开工记录](../history/kalyx/2026-12-06-f04-t01-start.md)（回答号 `kalyx-20261206T1116Z`） |
 
 ## 发现登记
 

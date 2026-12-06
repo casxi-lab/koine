@@ -1,0 +1,4 @@
+kind	level	component	line	condition	scope	display_rule	display_test	reading	roundtrip_test	encoding	note
+factorization	答案（`Answer::Factorization`）	有理数域上精确代数	answer	无	无	契约“Display”一节：单行可见 ASCII，`c*(f_1)^m_1*...`（常数外提与首一不可约因子，零与常数直接写值）	T16	显示文法（无输入写法）	T16	值模型与编码在 0.3（X5/X7）	`factor` 命令的完全分解结果；单行可见 ASCII，按输出字节计费，无输入往返文法（X7 延 0.3）
+partial-fractions	答案（`Answer::PartialFractions`）	有理数域上精确代数	answer	有（空时 `true`）	无	契约“Display”一节：单行可见 ASCII，`polynomial: <q>; terms: (<n_1>)/(<b_1>)^<e_1>, ...`（无真分式项写 `none`），保留域条件在 `answer` 行条件栏写出	T16	显示文法（无输入写法）	T16	值模型与编码在 0.3（X5/X7）	`apart` 命令的部分分式结果；单行可见 ASCII，保留分母与可去空洞条件，按输出字节计费，无输入往返文法（X7 延 0.3）
+rational-function	答案（`Answer::RationalFunction`）	有理数域上精确代数	answer	有（空时 `true`）	无	契约“Display”一节：单行可见 ASCII，`(<num>)/(<den>)`（分母为 1 时写 `<num>`），保留域条件在 `answer` 行条件栏写出	T16	显示文法（无输入写法）	T16	值模型与编码在 0.3（X5/X7）	单变量有理函数值（不依赖 $K(t)$，`PartialFractions::recompose` 的返回类型）；单行可见 ASCII，按输出字节计费，无输入往返文法（X7 延 0.3）
