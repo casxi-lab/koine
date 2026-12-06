@@ -1,0 +1,8 @@
+file	line	id	command	args	kind	expected	disposition	category	note
+`vectors/cli_cases.tsv`	10	algebra/apart-rejects-zero-divisor	apart	`1/0`	DivisionByZero	-	replay	-	分母恒零，期望 `FaultKind::DivisionByZero`
+`vectors/cli_cases.tsv`	11	algebra/apart-separates-polynomial-part	apart	`(x+1)/(x-1)`	ok	`polynomial: 1\nterms:\n  (2)/(x - 1)^1\ndomain: (x - 1) != 0`	replay	-	单操作数，解析期望并与 `Answer::PartialFractions` 的多项式部分、真分式项及保留条件结构比较
+`vectors/cli_cases.tsv`	69	algebra/factor-difference-of-fourth-powers	factor	`t^4-1\t--var\tt`	ok	`(t - 1)*(t + 1)*(t^2 + 1)`	replay	-	单操作数加 `--var t`，解析期望并与 `Answer::Factorization` 结构比较
+`vectors/cli_cases.tsv`	70	algebra/factor-keeps-content-and-repeated-linear-factors	factor	`(2*x+1)^2*(3*x-2)^3`	ok	`108*(x - 2/3)^3*(x + 1/2)^2`	replay	-	单操作数，首项系数外提与重复一次因子，解析期望并与 `Answer::Factorization` 结构比较
+`vectors/cli_cases.tsv`	71	algebra/factor-missing-variable-name-is-a-usage-error	factor	`x\t--var`	usage	-	usage	c7	退出码 2 用法错误，按 OD-C16/OD-C20 在 `tests/slices.rs` 记 `Disposition::Usage`、不入 `differences.tsv`
+`vectors/cli_cases.tsv`	72	algebra/factor-rejects-invalid-variable	factor	`x\t--var\tbad-name`	Syntax	-	replay	-	非法变量名，期望 `FaultKind::Syntax`
+`vectors/cli_cases.tsv`	73	algebra/factor-rejects-polynomial-division	factor	`x/x`	NotPolynomial	-	replay	-	分式输入非多项式，期望 `FaultKind::NotPolynomial`
