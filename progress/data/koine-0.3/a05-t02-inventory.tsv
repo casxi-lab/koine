@@ -1,0 +1,134 @@
+no	criterion	part	item	location	by	batch	check	note
+1	D1	import	钉住的提交：导入器为每个项目读一个钉住的提交（不读工作树），每个创世事件带出处 `koine@<提交>:<路径>:<行>`	docs/decisions/0076-koine-ledger-task-board.md:116	本任务	1	同一提交重跑得逐字节相同的事件	开工提交之后 kalyx 0.2 两表已变，切换时以冻结的切换提交为准（`g00-t03-b2-consult.tsv` kalyx 9）
+2	D1	import	状态行：当前阶段状态页 `## 里程碑`、`## 任务` 的行（T08、T09；krepi 含里程碑页）各一个创世事件	plans/koine-0.3.md:338	本任务	1	五个项目的样例	一个事实一个事件，分批交，每批 ≤100 个、每个 ≤16 KiB（`a05-t00-inventory.tsv` no 47）
+3	D1	import	决定两表：`## 待负责人决定` 与 `### 已决定`（T12、T13）的行各一个创世事件	plans/koine-0.3.md:338	本任务	1	用例	切换前没有涉及的任务与判据两列，留空，切换 PR 合并后由项目会话以更正事件补写
+4	D1	import	发现两表：`## 发现登记` 与 `### 已处置`（T14）的全部行各一个创世事件，属性照 T61 各列	docs/governance/metadata.md:550	本任务	1	用例	-
+5	D1	import	发现的状态照钉住的页；ABSORBED、DEFERRED 与开工时拒绝之分照页读出，作 `source: importer` 的已生效宣称，出处写行；RESOLVED 由重放记录的 `resolves` 推出	docs/governance/metadata.md:520	本任务	1	用例	-
+6	D1	import	页上不是 RESOLVED 而在旧 `resolves` 中的照页取状态；页上 RESOLVED 而没有记录列出的停在 OPEN，候选表写“等补记录”，渲染页对照中的差异以此为去向	docs/decisions/0082-koine-findings-ledger.md:81	本任务	1	用例（kyto 的 16 条 ABSORBED 与 MD-26 一类）	-
+7	D1	import	严重度：日期早于 `SEVERITY_FROM` 而无分级前缀的行写 `未分级`，不读“建议归属”中的级别字样	docs/governance/metadata.md:527	本任务	1	用例	-
+8	D1	import	已关闭的 koine 0.1、0.2：上表中 OPEN 的发现原号导入，`stage` 写原阶段，标“来自已关闭阶段”；已处置的行与 11 条 DEFERRED 不导入	docs/decisions/0082-koine-findings-ledger.md:78	本任务	1	用例	`koine/0.3/G00/T03` 所定（ADR-0082 决策 15–17）
+9	D1	import	候选表：每行带出处、取值来源与“需人看的原因”；只照列取值，不从“建议归属”“来源”的文字推事件；`from_id`、`to_id` 取经该项目确认的值；节导言写的来源照现有读法读出、标为取值来源	docs/decisions/0082-koine-findings-ledger.md:81	本任务	1	用例：kosmo 的节导言来源、复合来源格与承接任务列，kyto 的承接“—”导入为空	`g00-t03-b2-consult.tsv` kosmo 8、kyto 8、krepi 10（确认在 `koine/0.3/C01/T04` 的 1 批内）
+10	D1	import	行内的相对链接按原页位置改基；导入时补全已转出条目的 `to_id`	docs/decisions/0082-koine-findings-ledger.md:82	本任务	1	用例	`g00-t03-b2-consult.tsv` krepi 7
+11	D1	import	开工、勾选与 COMPLETE 不从页读，由对账器重放该阶段全部已合并的记录得出，再与页的勾选对照，差异逐条写去向	docs/decisions/0076-koine-ledger-task-board.md:116	本任务;koine/0.3/A05/T01	1	用例	调用 `koine/0.3/A05/T01` 的重放（其盘点 no 14），合并之前经注入（`ledger-review-notes.tsv` 第 9 行）
+12	D1	import	验证结果（`close`）照页读出作 `source: importer` 的已生效宣称，只对钉住页上已 COMPLETE 的任务写	progress/history/koine/2026-12-05-a05-t00-batch2.md:54	本任务	1	用例	守卫的核对：待负责人定（第 4 题）
+13	D1	import	停止与暂停记录：当前 BLOCKED 的任务各一个创世事件，`record` 写记录路径；没有证据键的 `rule`、`until`、`decision` 留“—”、进候选表	plans/koine-0.3.md:338	本任务	1	用例	不从正文读（AT）；判定不了的值照 ADR-0076 决策 11 转该线确认
+14	D1	import	各前缀已用的最大号：该项目各页（含已关闭阶段）、记录、ADR 与数据文件中提及的最大号，作租约的下限	docs/governance/metadata.md:609	本任务	1	用例：只在 ADR 与记录中出现的号也计	下限由 `koine/0.3/A05/T00` 盘点 no 87 的服务端读
+15	D1	import	七节以外的节（版本检查点、样件登记、krepi 页首“每周运行”一行）不导入，留在指向页；渲染页不复制，对照跳过	docs/governance/metadata.md:657	本任务	1	用例	`g00-t05-b2-consult.tsv` krepi 1
+16	D1	import	活动位数（T54）一个 `slots.set` 的创世事件，作 T60 的初值	progress/history/koine/2026-12-05-a05-t00-batch3.md:75	本任务	1	用例	待负责人定（第 2 题）
+17	D1	import	等待：koine 决策任务“下一步”注中的“纯等待负责人决定”“决定后收尾”写 `wait.set`；其余等待进候选表	docs/governance/metadata.md:418	本任务	1	用例	待负责人定（第 3 题）
+18	D1	render	渲染器：由台账渲染同格式的状态页，前 5 行有“由台账生成，非权威”，经 `render` 注入导出	progress/data/koine-0.3/a05-t00-inventory.tsv:73	本任务	1	用例：导出写 `status.md`	`koine/0.3/A05/T00` 批 3 记录“交给别的任务”
+19	D1	render	渲染页与原页逐行相等（去掉写法差异后脚本比较），差异逐条写去向	plans/koine-0.3.md:338	本任务	1	五个项目的样例上差异为 0	比较的范围与写法差异：待负责人定（第 2 题）；`ledger-consult-850.tsv` krepi 4 第 1 点
+20	D1	render	五个项目各一份入库样例（krepi 含拆分后的索引页与里程碑页），导入、渲染与对照都在样例上跑	plans/koine-0.3.md:338	本任务	1	样例在 `atlas/tests/fixtures/`	护栏 8
+21	D1	import	写明导入的脚本、输入与输出的 SHA-256	plans/koine-0.3.md:338	本任务	1	命令的输出带 SHA-256；用例	-
+22	D1	import	判定不了的值转该线确认，未确认的留“—”，登记 koine 的 DD	docs/decisions/0076-koine-ledger-task-board.md:116	本任务	1	用例：候选表列出	-
+23	D2	mirror	每次 main 合并之后对未切换的项目重导，只发差异事件（`derived`）	plans/koine-0.3.md:338	本任务	1	用例：改一行只发一个事件	设计定：在台账代理内，随对账器的 main 轮询触发（`koine/0.3/A05/T01` 盘点 no 3）
+24	D2	mirror	重导时更新各前缀已用的最大号（导入的下限）	docs/governance/metadata.md:609	本任务	1	用例	`ledger-consult-850.tsv` kosmo 2 第 3 句
+25	D2	mirror	已切换的项目不镜像	plans/koine-0.3.md:338	本任务	1	用例	-
+26	D2	mirror	切换 PR 合并的提交仍对该项目重导一次（含该 PR 登记的号），之后才写 `cutover`	progress/data/koine-0.3/ledger-review-notes.tsv:6	本任务	1	用例	`ledger-review-notes.tsv` 第 6 行
+27	D2	mirror	“已回退”同“影子”：回退之后恢复镜像	docs/decisions/0076-koine-ledger-task-board.md:118	本任务	1	用例	-
+28	D3	read	抽取器按各提交上台账生效表的状态，对已切换的项目在切换提交之后读导出、之前读页，回退之后读页	plans/koine-0.3.md:338	本任务	2	用例	-
+29	D3	read	切片同上	plans/koine-0.3.md:338	本任务	2	用例	-
+30	D3	read	回放同上	plans/koine-0.3.md:338	本任务	2	用例	-
+31	D3	read	跨切换的样例读出同一实体	plans/koine-0.3.md:338	本任务	2	用例	-
+32	D3	read	指向页只受“不改”的核对：抽取器不从已切换项目的指向页读七节	plans/koine-0.3.md:338	本任务	2	用例	“不改”的核对在门（`koine/0.3/A05/T01` D3）
+33	D3	read	计划中有、导出中还没有的任务与里程碑读作 PLANNED、NOT RUN	plans/koine-0.3.md:338	本任务	2	用例：新建任务的计划变更 PR 与新阶段的实例化 PR 都通过	-
+34	D3	read	样例中有状态为“台账”的项目	plans/koine-0.3.md:338	本任务	2	样例	ADR-0076 决策 10
+35	D3	read	旧阶段 `snapshot/<项目>-<阶段>/` 的快照的读法（DD-214）	progress/projects/koine-0.3.md:227	本任务	2	用例	待负责人定（第 1 题）
+36	D3	ref	抽取器解析 `台账#seq` 与导出分支的行引用	docs/governance/metadata.md:38	本任务	2	用例	-
+37	D3	ref	门的裸 `#N` 规则不报 `台账#<seq>`	plans/koine-0.3.md:338	本任务	2	用例	`gate-bare-pr`
+38	D3	site	站点加“待证”“驳回”两态	docs/decisions/0076-koine-ledger-task-board.md:123	本任务	2	端到端（AT）	-
+39	D3	site	站点的来源标记（`台账#seq` 或提交）	docs/decisions/0076-koine-ledger-task-board.md:123	本任务	2	端到端	-
+40	D3	site	`/quality` 台账诊断：对账不符	plans/koine-0.3.md:338	本任务;koine/0.3/A05/T01	2	用例	设计定：取 `koine/0.3/A05/T01` 自检与定时复核的诊断，不另实现
+41	D3	site	`/quality` 台账诊断：被驳回的宣称	plans/koine-0.3.md:338	本任务	2	用例	-
+42	D3	site	`/quality` 台账诊断：待证过久而 PR 已关闭	plans/koine-0.3.md:338	本任务	2	用例	-
+43	D3	site	`/quality` 台账诊断：导出滞后	plans/koine-0.3.md:338	本任务	2	用例	-
+44	D3	site	`/quality` 台账诊断：影子差异	plans/koine-0.3.md:338	本任务	2	用例	差异取 D4 的日报
+45	D3	site	`/quality` 台账诊断：未关联的 PR	plans/koine-0.3.md:338	本任务	2	用例	-
+46	D3	site	已关闭 koine 阶段页的导入 OPEN 行旁标“在台账”并链接台账条目	docs/decisions/0082-koine-findings-ledger.md:79	本任务	2	用例	OD-D248 第 6 题
+47	D3	site	链接文字含发现编号、目标是已切换项目指向页两节的链接改链到台账条目	docs/decisions/0082-koine-findings-ledger.md:82	本任务	2	用例	OD-D250 第 1 题
+48	D3	scan	`work-milestones`：K04 比较项：状态行的工作状态（A01/T01 D4 退役）	atlas/ci/facts.ts:91	本任务	2	K04 仍在时对已切换项目两侧都不取；用例	k04
+49	D3	scan	`work-tasks`：K04 比较项：状态行的工作状态（A01/T01 D4 退役）	atlas/ci/facts.ts:91	本任务	2	K04 仍在时对已切换项目两侧都不取；用例	k04
+50	D3	scan	`findings`：K04 比较项：发现（A01/T01 D4 退役）	atlas/ci/facts.ts:99	本任务	2	K04 仍在时对已切换项目两侧都不取；用例	k04
+51	D3	scan	`finding-assignees`：K04 比较项：承接任务（A01/T01 D4 退役）	atlas/ci/facts.ts:100	本任务	2	K04 仍在时对已切换项目两侧都不取；用例	k04
+52	D3	scan	`od-open`：K04 比较项：待决定（A01/T01 D4 退役）	atlas/ci/facts.ts:102	本任务	2	K04 仍在时对已切换项目两侧都不取；用例	k04
+53	D3	scan	`od-decided`：K04 比较项：已决定（A01/T01 D4 退役）	atlas/ci/facts.ts:103	本任务	2	K04 仍在时对已切换项目两侧都不取；用例	k04
+54	D3	scan	`overview`：K04 比较项：总览的判定（A01/T01 D4 退役）	atlas/ci/facts.ts:110	本任务	2	K04 仍在时对已切换项目两侧都不取；用例	k04
+55	D3	scan	`join-finding-late-claim`：T14 登记行对记录	atlas/extractor/join.ts:626	本任务	2	已切换项目改对渲染页判；用例	finding
+56	D3	scan	`join-status-missing`：计划中有而无状态行	atlas/extractor/join.ts:652	本任务	2	导出中还没有的读作 PLANNED、NOT RUN，不报；用例	status-row
+57	D3	scan	`join-status-unknown`：T08/T09 状态行	atlas/extractor/join.ts:665	本任务	2	已切换项目改对渲染页判；用例	status-row
+58	D3	scan	`join-finding-history-missing`：T14 的历史（回放）	atlas/extractor/join.ts:931	本任务	2	回放在切换提交之后读导出；用例	history
+59	D3	scan	`join-finding-source-record`：T14 来源格对记录	atlas/extractor/join.ts:1012	本任务	2	已切换项目改对渲染页判；用例	finding
+60	D3	scan	`join-od-decider-unconfirmed`：T13 记入格对 ADR	atlas/extractor/join.ts:1105	本任务	2	已切换项目改对渲染页判；用例	decision
+61	D3	scan	`active-slot-mismatch`：T10 对 TS-17（受检的镜像）	atlas/extractor/join.ts:1173	本任务	2	已切换项目不再核对（受检的镜像）；用例	next
+62	D3	scan	`active-slot-mismatch`：预留行：T10 对 T14 承接任务列	atlas/extractor/join.ts:1176	本任务	2	已切换项目改对渲染页判；用例	reserved
+63	D3	scan	`active-slot-mismatch`：T10 对 TS-17（受检的镜像）	atlas/extractor/join.ts:1178	本任务	2	已切换项目不再核对（受检的镜像）；用例	next
+64	D3	scan	`active-slot-mismatch`：预留行：T09 对 T10	atlas/extractor/join.ts:1180	本任务	2	已切换项目改对渲染页判；用例	reserved
+65	D3	scan	`finding-assignee-unknown`：T14 承接任务列对计划	atlas/extractor/join.ts:1189	本任务	2	已切换项目改对渲染页判；用例	finding
+66	D3	scan	`join-project-state-derived`：T16 工作状态对各版本	atlas/extractor/join.ts:1219	本任务	2	已切换项目照 T16 的写法（`见台账`）核对；用例	overview
+67	D3	scan	`join-current-version`：T16 第一个链接所指的版本	atlas/extractor/join.ts:1227	本任务	2	已切换项目照 T16 的写法（`见台账`）核对；用例	overview
+68	D3	scan	`join-dangling-ref`：引用对发现、决定实体（实体读自状态页）	atlas/extractor/join.ts:1498	本任务	2	编号对导出的实体解析；用例	reference
+69	D3	scan	`stage-page-row`：里程碑状态页上的任务状态行（计划一侧同码）	atlas/extractor/sources/stages.ts:353	本任务	2	已切换项目改对渲染页判；用例	status-row
+70	D3	scan	`stage-id-invalid`：状态行的编号（计划一侧同码）	atlas/extractor/sources/stages.ts:370	本任务	2	已切换项目改对渲染页判；用例	status-row
+71	D3	scan	`stage-id-stage`：状态行的编号属本阶段（计划一侧同码）	atlas/extractor/sources/stages.ts:374	本任务	2	已切换项目改对渲染页判；用例	status-row
+72	D3	scan	`stage-status-duplicate`：T08/T09 状态行	atlas/extractor/sources/stages.ts:398	本任务	2	已切换项目改对渲染页判；用例	status-row
+73	D3	scan	`stage-status-row`：T08/T09 状态行	atlas/extractor/sources/stages.ts:400	本任务	2	已切换项目改对渲染页判；用例	status-row
+74	D3	scan	`stage-status-note`：T08/T09 说明格的字数（TS-19）	atlas/extractor/sources/stages.ts:406	本任务	2	已切换项目改对渲染页判；用例	status-row
+75	D3	scan	`stage-status-unpassed`：T08/T09 状态行	atlas/extractor/sources/stages.ts:410	本任务	2	已切换项目改对渲染页判；用例	status-row
+76	D3	scan	`stage-status-cancelled`：T08/T09 状态行	atlas/extractor/sources/stages.ts:456	本任务	2	已切换项目改对渲染页判；用例	status-row
+77	D3	scan	`stage-status-undefined`：T08/T09 状态行	atlas/extractor/sources/stages.ts:457	本任务	2	已切换项目改对渲染页判；用例	status-row
+78	D3	scan	`stage-status-missing`：里程碑缺状态行	atlas/extractor/sources/stages.ts:460	本任务	2	已切换项目改对渲染页判；用例	status-row
+79	D3	scan	`stage-complete-dependency`：里程碑行对任务（受检的镜像）；任务一支对依赖	atlas/extractor/sources/stages.ts:465	本任务	2	已切换项目不再核对（受检的镜像）；用例	mirror
+80	D3	scan	`stage-queue-order`：推进队列，以状态行的 COMPLETE 为输入	atlas/extractor/sources/stages.ts:525	本任务	2	已切换项目以导出的工作状态为输入；用例	status-input
+81	D3	scan	`stage-queue-dependency`：推进队列，以状态行的 COMPLETE 为输入	atlas/extractor/sources/stages.ts:527	本任务	2	已切换项目以导出的工作状态为输入；用例	status-input
+82	D3	scan	`stage-depth`：链深，以状态行的 COMPLETE 为输入	atlas/extractor/sources/stages.ts:611	本任务	2	已切换项目以导出的工作状态为输入；用例	status-input
+83	D3	scan	`table-header-drift`：状态页上各类表的表头（含 T08、T09、T12–T14）	atlas/extractor/sources/status.ts:655	本任务	2	已切换项目改对渲染页判；用例	page
+84	D3	scan	`table-row-width`：状态页上各类表的格数（含 T08、T09、T12–T14）	atlas/extractor/sources/status.ts:666	本任务	2	已切换项目改对渲染页判；用例	page
+85	D3	scan	`status-header-variant`：状态表表头的变体	atlas/extractor/sources/status.ts:691	本任务	2	已切换项目改对渲染页判；用例	page
+86	D3	scan	`status-bad-id`：T08/T09 状态行	atlas/extractor/sources/status.ts:698	本任务	2	已切换项目改对渲染页判；用例	status-row
+87	D3	scan	`status-foreign-id`：T08/T09 状态行	atlas/extractor/sources/status.ts:702	本任务	2	已切换项目改对渲染页判；用例	status-row
+88	D3	scan	`status-vocabulary`：T08/T09 状态行	atlas/extractor/sources/status.ts:707	本任务	2	已切换项目改对渲染页判；用例	status-row
+89	D3	scan	`status-result-unparsed`：T08/T09 状态行	atlas/extractor/sources/status.ts:713	本任务	2	已切换项目改对渲染页判；用例	status-row
+90	D3	scan	`status-free-text`：T08/T09 状态行	atlas/extractor/sources/status.ts:717	本任务	2	已切换项目改对渲染页判；用例	status-row
+91	D3	scan	`status-duplicate`：T08/T09 状态行	atlas/extractor/sources/status.ts:733	本任务	2	已切换项目改对渲染页判；用例	status-row
+92	D3	scan	`slot-count-unparsed`：T54 活动位数	atlas/extractor/sources/status.ts:863	本任务	2	已切换项目改对渲染页判；用例	slots
+93	D3	scan	`next-item-unparsed`：T10 下一步（受检的镜像）	atlas/extractor/sources/status.ts:882	本任务	2	已切换项目不再核对（受检的镜像）；用例	next
+94	D3	scan	`od-duplicate`：T12/T13 决定	atlas/extractor/sources/status.ts:969	本任务	2	已切换项目改对渲染页判；用例	decision
+95	D3	scan	`od-bad-id`：T12/T13 决定	atlas/extractor/sources/status.ts:986	本任务	2	已切换项目改对渲染页判；用例	decision
+96	D3	scan	`od-bad-id`：T12/T13 决定	atlas/extractor/sources/status.ts:1009	本任务	2	已切换项目改对渲染页判；用例	decision
+97	D3	scan	`od-bad-day`：T13 已决定的日期	atlas/extractor/sources/status.ts:1020	本任务	2	已切换项目改对渲染页判；用例	decision
+98	D3	scan	`finding-bad-id`：T14 发现	atlas/extractor/sources/status.ts:1225	本任务	2	已切换项目改对渲染页判；用例	finding
+99	D3	scan	`finding-duplicate`：T14 发现	atlas/extractor/sources/status.ts:1230	本任务	2	已切换项目改对渲染页判；用例	finding
+100	D3	scan	`finding-prefix-project`：T14 发现	atlas/extractor/sources/status.ts:1236	本任务	2	已切换项目改对渲染页判；用例	finding
+101	D3	scan	`finding-bad-day`：T14 发现	atlas/extractor/sources/status.ts:1239	本任务	2	已切换项目改对渲染页判；用例	finding
+102	D3	scan	`finding-state-vocabulary`：T14 发现的状态	atlas/extractor/sources/status.ts:1253	本任务	2	已切换项目改对渲染页判；用例	finding
+103	D3	scan	`finding-assignee-format`：T14 承接任务列	atlas/extractor/sources/status.ts:1268	本任务	2	已切换项目改对渲染页判；用例	finding
+104	D3	scan	`readme-unknown-project`：T16 该项目一行的项目名	atlas/extractor/sources/status.ts:1439	本任务	2	已切换项目照 T16 的写法（`见台账`）核对；用例	overview
+105	D3	scan	`status-vocabulary`：T16 该项目一行的工作状态	atlas/extractor/sources/status.ts:1443	本任务	2	已切换项目照 T16 的写法（`见台账`）核对；用例	overview
+106	D3	scan	`status-duplicate`：T08/T09 状态行	atlas/extractor/sources/status.ts:1601	本任务	2	已切换项目改对渲染页判；用例	status-row
+107	D3	scan	`next-unknown-task`：T10 下一步对状态行（受检的镜像）	atlas/extractor/sources/status.ts:1622	本任务	2	已切换项目不再核对（受检的镜像）；用例	next
+108	D3	scan	`readme-record-link`：T16 该项目一行的第一个链接	atlas/extractor/sources/status.ts:1656	本任务	2	已切换项目照 T16 的写法（`见台账`）核对；用例	overview
+109	D3	scan	`readme-state-value`：T16 该项目一行的工作状态对状态行	atlas/extractor/sources/status.ts:1670	本任务	2	已切换项目照 T16 的写法（`见台账`）核对；用例	overview
+110	D3	scan	`readme-state-stale`：T16 该项目一行的工作状态对状态行	atlas/extractor/sources/status.ts:1675	本任务	2	已切换项目照 T16 的写法（`见台账`）核对；用例	overview
+111	D3	scan	`readme-state-stale`：T16 该项目一行的工作状态对状态行	atlas/extractor/sources/status.ts:1678	本任务	2	已切换项目照 T16 的写法（`见台账`）核对；用例	overview
+112	D3	scan	`table-row-width`：历史版本的表格数（回放）	atlas/extractor/timeline.ts:245	本任务	2	回放在切换提交之后读导出；用例	history
+113	D3	scan	`status-row-id`：历史版本的状态行（回放）	atlas/extractor/timeline.ts:271	本任务	2	回放在切换提交之后读导出；用例	history
+114	D3	scan	`status-row-duplicate`：历史版本的状态行（回放）	atlas/extractor/timeline.ts:275	本任务	2	回放在切换提交之后读导出；用例	history
+115	D3	scan	`status-vocabulary`：历史版本的状态行（回放）	atlas/extractor/timeline.ts:283	本任务	2	回放在切换提交之后读导出；用例	history
+116	D3	scan	`status-vocabulary`：历史版本的状态行（回放）	atlas/extractor/timeline.ts:284	本任务	2	回放在切换提交之后读导出；用例	history
+117	D3	scan	`finding-bad-id`：历史版本的发现（回放）	atlas/extractor/timeline.ts:306	本任务	2	回放在切换提交之后读导出；用例	history
+118	D3	scan	`finding-duplicate`：历史版本的发现（回放）	atlas/extractor/timeline.ts:310	本任务	2	回放在切换提交之后读导出；用例	history
+119	D3	scan	`finding-state-vocabulary`：历史版本的发现（回放）	atlas/extractor/timeline.ts:320	本任务	2	回放在切换提交之后读导出；用例	history
+120	D3	scan	`od-bad-id`：历史版本的决定（回放）	atlas/extractor/timeline.ts:345	本任务	2	回放在切换提交之后读导出；用例	history
+121	D3	scan	`od-duplicate`：历史版本的决定（回放）	atlas/extractor/timeline.ts:349	本任务	2	回放在切换提交之后读导出；用例	history
+122	D3	scan	开工之后由 `koine/0.3/A01/T01` 移植进 `atlas/` 的同类核对	progress/data/koine-0.3/ledger-review-notes.tsv:2	本任务	2	批 2 开批时在基提交上重跑扫描	待负责人定（第 5 题）
+123	D4	shadow	一个命令在同一提交上比较“抽取器读页”与“抽取器读导出”的实体、边与“下一步”	plans/koine-0.3.md:338	本任务	3	用例	“下一步”经注入的函数，`koine/0.3/A03/T01` 接上之前为样例函数
+124	D4	shadow	出日报：差异逐条，带 SHA-256	plans/koine-0.3.md:338	本任务	3	用例	每日一份（ADR-0076 决策 11）
+125	D4	shadow	用法写进 `atlas/README.md`	plans/koine-0.3.md:338	本任务	3	审查	-
+126	D5	rollback	回退命令按台账把某项目的状态页渲染回现行格式	docs/governance/metadata.md:672	本任务	3	用例	-
+127	D5	rollback	作废该项目未用的租约（`id.void`）	plans/koine-0.3.md:338	本任务	3	测试服务上的用例	-
+128	D5	rollback	把台账中各前缀分配过的最大号（含作废）作为在 git 上取号的下限写进渲染页	plans/koine-0.3.md:338	本任务	3	用例	-
+129	D5	rollback	渲染页链接该项目在切换期间合并的记录（入口可达照现行规则）	plans/koine-0.3.md:338	本任务	3	用例	-
+130	D5	rollback	五个项目各一份样例渲染后与原页逐行相等（去掉写法差异与取号下限一行后比较）	plans/koine-0.3.md:338	本任务	3	差异为 0	写法差异同第 2 题
+131	D6	notes	`ledger-review-notes.tsv` 第 2 行（L1）：开工之后移植的同类核对	progress/data/koine-0.3/ledger-review-notes.tsv:2	本任务	2	随 D3 一行处置	待负责人定（第 5 题）
+132	D6	notes	`ledger-review-notes.tsv` 第 6 行（L5）：切换 PR 的重导与 `cutover` 的先后	progress/data/koine-0.3/ledger-review-notes.tsv:6	本任务	1	随 D2 一行处置	-
+133	D6	notes	`ledger-review-notes.tsv` 第 9 行（低 1）：宣称由 `koine/0.3/A05/T01` 的对账器重放	progress/data/koine-0.3/ledger-review-notes.tsv:9	本任务	1	随 D1 一行处置	-
