@@ -19,7 +19,7 @@ import { decideMerge, emptyCarry, NO_TABLE, pendingClaims, type ReconcilePlan } 
 import { CliGit, type ReconcileGit } from '../../ledger/reconcile/git.ts';
 import type { ClosedPull, PullsReader } from '../../ledger/reconcile/github.ts';
 import { githubPulls, RateLimited } from '../../ledger/reconcile/github.ts';
-import { readMerge, recompute, reconcileEveryMs, Reconciler, RECONCILER_ACTOR, TableReader, type ReconcilerDeps, type ReconcileState } from '../../ledger/reconcile/reconcile.ts';
+import { readMerge, recompute, reconcileEveryMs, Reconciler, RECONCILER_ACTOR, SELF_CHECK_MS, TableReader, type ReconcilerDeps, type ReconcileState } from '../../ledger/reconcile/reconcile.ts';
 import { Extras, KNOWN, snapshotFiles, type ExportView } from '../../ledger/export/snapshot.ts';
 import { isOld, readRecord } from '../../ledger/reconcile/records.ts';
 import { dispositionGuard, hasDecisionBasis, type FindingView, type LedgerState } from '../../shared/ledger/guards.ts';
@@ -198,6 +198,13 @@ function world(o: WorldOptions = {}) {
   /** The self-check reads these events instead of the mirror (a ledger changed behind the agent). */
   const tamper = (evs: LedgerEvent[] | undefined) => (tampered = evs);
   return { m, since, server, store, agent, rc, deps, publicKey, propose, written, brief, projection, logs, state: () => saved, plan, table, tamper };
+}
+
+/** The same reconciler with its state lost (reconcile.json gone): a new one on the same main, agent and ledger. */
+function lost(w: ReturnType<typeof world>) {
+  let again: ReconcileState | undefined;
+  const rc = new Reconciler({ ...w.deps, state: { load: () => again, save: s => (again = JSON.parse(JSON.stringify(s)) as ReconcileState) } });
+  return { rc, state: () => again };
 }
 
 const startRec = (task = A, extra: Record<string, unknown> = {}) => rec({ kind: 'start', date: '2026-12-04', task, baseline: ['koine@3191947d'], ...extra });
@@ -407,6 +414,29 @@ describe('pull requests closed without a merge (no 7; review 1 L4)', () => {
     expect((e2 as RateLimited).until('2026-12-06T10:00:00Z')).toBe('2026-12-06T11:00:00Z');
     await expect(limited(403, {}).closedUnmerged(undefined)).rejects.toThrow('GitHub /repos/casxi-lab/koine/pulls: 403');
   });
+  it('the GitHub reader pages: a full page of 100 asks for the next, up to a page that reaches before the last close; a pull request\'s files page too (no 7)', async () => {
+    const at = (m: number) => `2026-12-06T${String(9 + Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}:00Z`;
+    const list = '/repos/casxi-lab/koine/pulls?state=closed&sort=updated&direction=desc&per_page=100&page=';
+    const files = '/repos/casxi-lab/koine/pulls/150/files?per_page=100&page=';
+    const many = Array.from({ length: 100 }, (_, i) => `progress/history/koine/2026-12-06-f${i}.md`);
+    const pages: Record<string, unknown> = {
+      // page 1: 100 merged pull requests, newest first; page 2: one closed without a merge, then one before the last close
+      [`${list}1`]: Array.from({ length: 100 }, (_, i) => ({ number: 300 - i, closed_at: at(200 - i), merged_at: at(200 - i), updated_at: at(200 - i) })),
+      [`${list}2`]: [{ number: 150, closed_at: at(50), merged_at: null, updated_at: at(50) }, { number: 149, closed_at: '2026-12-06T07:00:00Z', merged_at: null, updated_at: '2026-12-06T07:00:00Z' }],
+      [`${files}1`]: many.map(filename => ({ filename })),
+      [`${files}2`]: [{ filename: START }],
+    };
+    const asked: string[] = [];
+    const f = (async (url: string) => {
+      const u = new URL(url);
+      asked.push(u.pathname + u.search);
+      const body = pages[u.pathname + u.search];
+      return { ok: body !== undefined, status: body === undefined ? 404 : 200, headers: new Headers(), json: async () => body };
+    }) as unknown as typeof fetch;
+    const r = githubPulls({ repo: 'casxi-lab/koine', token: 'tok', fetch: f });
+    expect(await r.closedUnmerged(ROOT_TIME)).toEqual([{ number: 150, closedAt: at(50), files: [...many, START] }]);
+    expect(asked).toEqual([`${list}1`, `${list}2`, `${files}1`, `${files}2`]);
+  });
 });
 
 describe('old records and the backfill (no 8, DD-208; OD-D279 question 2)', () => {
@@ -549,6 +579,18 @@ describe('plan changes (no 10, 11, 29; review 1 L1)', () => {
     expect(payload(reopen!).values).toEqual({ criteria_reopened: [{ task: A, after_batch: 1, criteria: ['D3'] }] });
     expect(w.projection().groups.shadow.tasks[A].checked).toEqual(['D1', 'D2']);
   });
+  it('V5 (N2): after_batch is compared with the highest batch that checked a criterion, not the last merged', LIMIT, async () => {
+    const w = world();
+    const B3 = 'progress/history/koine/2026-12-06-a05-t00-batch3.md';
+    w.m.merge({ [B1]: batchRec(A, 1, { criteria_checked: ['D1', 'D2'] }) });
+    w.m.merge({ [B3]: batchRec(A, 3, { criteria_checked: ['D2'] }) });
+    w.m.merge({ [B2]: batchRec(A, 2, { criteria_checked: ['D2'] }) }); // batch 2's record merges after batch 3's
+    w.m.merge({ [pc]: rec({ kind: 'plan-change', date: '2026-12-06', task: A, tasks: [A], criteria_reopened: [{ task: A, after_batch: 2, criteria: ['D2'] }] }) });
+    await w.rc.tick();
+    expect(w.state()?.checkedBy[A]).toEqual({ D1: 1, D2: 3 });
+    expect(w.projection().groups.shadow.tasks[A].checked).toEqual(['D1', 'D2']);
+    expect(w.written().some(e => payload(e).claim === 'merged')).toBe(false);
+  });
 });
 
 describe('the guards when the record merges (no 13, 14, 34; review 1 H2)', () => {
@@ -652,6 +694,8 @@ describe('the hourly self-check and the replay (no 14, 15; review 1 L8)', () => 
     w.tamper(undefined);
     expect((await w.rc.selfCheck()).ok).toBe(true);
     expect(w.state()?.alarms['self-check']).toBeUndefined();
+    // every hour: the agent's timer takes this interval (ledger/agent/main.ts)
+    expect(SELF_CHECK_MS).toBe(3_600_000);
   });
   it('commits reconciled before a project\'s cutover are computed again without the new guards (the table on their first parents)', LIMIT, async () => {
     const w = world({ effectivity: { koine: '影子' }, complete: [], slots: [] });
@@ -687,7 +731,7 @@ describe('the hourly self-check and the replay (no 14, 15; review 1 L8)', () => 
   });
 });
 
-describe('the state: HEAD.json, the prime, the ids and the alarms (no 16; review 1 M1, M3, L2, L3, L5)', () => {
+describe('the state: HEAD.json, the prime, a lost state, the ids and the alarms (no 16; review 1 M1, M3, L2, L3, L5; verification 1 N1)', () => {
   it('reconciled_through is 0 before the reconciler starts, and for an export the last commit whose events it holds (L3)', LIMIT, async () => {
     const w = world();
     expect(w.rc.reconciledThrough()).toBe(w.since);
@@ -728,6 +772,84 @@ describe('the state: HEAD.json, the prime, the ids and the alarms (no 16; review
     await fresh.tick();
     expect(w.written()).toHaveLength(n);
     expect([fresh.reconciledThrough(), fresh.recordedIn('OD-D276')]).toEqual([w.rc.reconciledThrough(), START]);
+  });
+  it('V1 (N1): the state lost after the cutover: rebuilt from the ledger as the self-check computes it, nothing judged again on today\'s ledger; it goes on after', LIMIT, async () => {
+    const CLOSE_A = 'progress/history/koine/2026-12-06-a05-t00-close.md';
+    // A holds a slot until the ledger holds it closed (as an active-slot function would answer)
+    const planAt = (_c: string, state: Projection): ReconcilePlan => {
+      const t = state.groups.main.tasks;
+      return { ...samplePlan({ slots: [A, B], complete: [A, B] }), inActiveSlot: task => !(Object.hasOwn(t, task) && t[task].closed), criteria: () => ['D1'], cancelled: () => false };
+    };
+    const w = world({ effectivity: { koine: '台账' }, planAt });
+    w.propose(A, 'start', START, {}, 'ledger');
+    w.m.merge({ [START]: startRec(A) });
+    await w.rc.tick();
+    w.m.merge({ [CLOSE_A]: rec({ kind: 'close', date: '2026-12-06', task: A, batch: 1, closes: true, result: 'PASS', criteria_checked: ['D1'] }) });
+    await w.rc.tick();
+    expect(w.projection().groups.main.tasks[A]).toMatchObject({ start: 'effective', closed: true });
+    const n = w.written().length;
+    const f = lost(w);
+    expect((await f.rc.tick()).stopped).toBeUndefined();
+    expect(w.written()).toHaveLength(n);
+    expect(f.state()).toMatchObject({ restored: true, through: w.rc.reconciledThrough(), held: [], checkedBy: { [A]: { D1: 1 } } });
+    expect((await f.rc.selfCheck()).problems).toEqual([]);
+    const next = 'progress/history/koine/2026-12-06-a05-t01-batch1.md';
+    w.m.merge({ [next]: batchRec(B, 1, { criteria_checked: ['D1'] }) });
+    await f.rc.tick();
+    expect(w.brief().slice(n)).toEqual([['claim.confirm', B, 'checked'], ['record.merged', next, null]]);
+  });
+  it('V2 (N1): the state lost after a held close was confirmed at a later commit, or while one is held: rebuilt with the held closes, no close confirmed twice', LIMIT, async () => {
+    const close = 'progress/history/koine/2026-12-06-a05-t00-close.md';
+    const w = world({ criteria: { [A]: ['D1', 'D2'] } });
+    w.m.merge({ [B1]: batchRec(A, 1, { criteria_checked: ['D1'] }) });
+    w.m.merge({ [close]: rec({ kind: 'close', date: '2026-12-06', task: A, batch: 3, closes: true, result: 'PASS', criteria_checked: [] }) });
+    await w.rc.tick();
+    w.m.merge({ [B2]: batchRec(A, 2, { criteria_checked: ['D2'] }) });
+    await w.rc.tick();
+    expect(w.projection().groups.shadow.tasks[A]).toMatchObject({ closed: true });
+    const n = w.written().length;
+    const f = lost(w);
+    await f.rc.tick();
+    expect(w.written()).toHaveLength(n);
+    expect((await f.rc.selfCheck()).problems).toEqual([]);
+    // lost while the close is held: the rebuilt state holds it, and the batch merged later confirms it once
+    const h = world({ criteria: { [A]: ['D1', 'D2'] } });
+    h.m.merge({ [B1]: batchRec(A, 1, { criteria_checked: ['D1'] }) });
+    const c = h.m.merge({ [close]: rec({ kind: 'close', date: '2026-12-06', task: A, batch: 3, closes: true, result: 'PASS', criteria_checked: [] }) });
+    await h.rc.tick();
+    const g = lost(h);
+    await g.rc.tick();
+    expect(g.state()?.held).toEqual([{ commit: c, record: close, subject: A, values: { result: 'PASS' } }]);
+    h.m.merge({ [B2]: batchRec(A, 2, { criteria_checked: ['D2'] }) });
+    await g.rc.tick();
+    expect(h.written().filter(e => payload(e).claim === 'close')).toHaveLength(1);
+    expect(h.projection().groups.shadow.tasks[A]).toMatchObject({ closed: true, result: 'PASS' });
+  });
+  it('V3 (N1): the state lost: until it is rebuilt the export is told nothing (it keeps its last reconciled_through), then the last commit reconciled', LIMIT, async () => {
+    const w = world();
+    const c = w.m.merge({ [START]: startRec(A) });
+    await w.rc.tick();
+    const last = w.server.events.length;
+    expect(w.rc.reconciledThrough(last)).toBe(c);
+    const f = lost(w);
+    expect(f.rc.reconciledThrough(last)).toBeUndefined();
+    await f.rc.tick();
+    expect(f.rc.reconciledThrough(last)).toBe(c);
+  });
+  it('the state lost after main was rewritten: the ledger holds events of commits not on main, so the state is not rebuilt (state-lost)', LIMIT, async () => {
+    const w = world();
+    w.m.merge({ [START]: startRec(A) });
+    await w.rc.tick();
+    const n = w.written().length;
+    git(w.m.work, 'reset', '-q', '--hard', w.since);
+    git(w.m.work, 'push', '-q', '--force', 'origin', 'main');
+    w.m.merge({ [B1]: batchRec(A, 1, { criteria_checked: ['D1'] }) });
+    const f = lost(w);
+    expect((await f.rc.tick()).stopped).toBe('state-lost');
+    expect(f.state()?.alarms.main).toMatchObject({ code: 'state-lost' });
+    expect(f.rc.reconciledThrough(n)).toBeUndefined();
+    expect((await f.rc.tick()).stopped).toBe('state-lost');
+    expect(w.written()).toHaveLength(n);
   });
   it('R9 (M1): a refusal in the middle of a commit, then a retry: the ids come from the content, so the confirmation is written', LIMIT, async () => {
     const w = world();

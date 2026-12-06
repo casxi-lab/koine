@@ -5,7 +5,10 @@
 // - At its first start (and after its state is lost) it primes: it walks main's first-parent history
 //   from the root to its start (the import's commit) and keeps what carries regardless of the ledger
 //   (the frozen denominators, where each decision is recorded, which batch checked each criterion),
-//   writing nothing (review 1, M3). Closes held before the start are the import's (A05/T02).
+//   writing nothing (review 1, M3). Closes held before the start are the import's (A05/T02). When the
+//   ledger already holds its events (the state lost), it then rebuilds the state as `recompute`
+//   computes it, up to the last commit whose events the ledger holds, writing nothing (verification
+//   1, N1).
 // - Every minute (0.3: `git ls-remote`, inventory row 3) it asks whether main moved; only then it
 //   fetches the agent's clone and walks the first-parent history from the last commit it reconciled
 //   to main's head, one commit at a time: the records and ADRs each adds or changes are read
@@ -61,6 +64,8 @@ export interface ReconcileState extends Carry {
   /** Whether the prime (the root to `start`) is done; `base` is the carry it gave, the self-check's start. */
   primed?: boolean;
   base?: Carry;
+  /** Whether the state is rebuilt from the ledger's events after the prime (or there was nothing to rebuild). */
+  restored?: boolean;
   /** The commits reconciled not yet known to be exported, oldest first (the first is the last one known). */
   marks: Mark[];
   /** The `closed_at` of the last closed pull request handled, and the numbers handled at that time. */
@@ -108,6 +113,9 @@ export interface TickResult {
   stopped?: string;
 }
 
+/** The self-check's interval (inventory row 15): every hour. */
+export const SELF_CHECK_MS = 3_600_000;
+
 /** `reconcile.everySeconds` (default 60, inventory row 3): a whole number of seconds from 10 to 3600. */
 export function reconcileEveryMs(value: unknown): number {
   const s = value === undefined ? 60 : value;
@@ -118,6 +126,8 @@ export function reconcileEveryMs(value: unknown): number {
 const TRACKING = 'docs/governance/tracking.md';
 const METADATA = 'docs/governance/metadata.md';
 const MARKS = 500;
+/** A reconciler event's id names its commit (decide.ts, draftIds); the pull-request rejections' do not. */
+const COMMIT_ID = /^rc-([0-9a-f]{12})-/;
 
 /** The effectivity table on a commit's first parent (H1): its tracking.md read with its metadata.md. */
 export class TableReader {
@@ -187,6 +197,7 @@ export class Reconciler {
       this.s.marks ??= [{ commit: this.s.through, seq: 0 }];
       this.s.alarms ??= {};
       this.s.checkedBy ??= {};
+      if (this.s.primed && this.s.restored === undefined) this.s.restored = true;
     }
     this.tables = new TableReader(d.git);
   }
@@ -200,13 +211,15 @@ export class Reconciler {
 
   /**
    * HEAD.json's `reconciled_through` for an export that reaches `seq` (L3): the last commit whose
-   * events are all at or below it; 0 before the reconciler starts. Without `seq`, the last commit
-   * reconciled. The export asks with growing seqs, so marks before the answer are let go.
+   * events are all at or below it; 0 before the reconciler starts; undefined while a fresh state is
+   * not yet primed and rebuilt (the export keeps what it wrote last; N1, V3). Without `seq`, the last
+   * commit reconciled. The export asks with growing seqs, so marks before the answer are let go.
    */
-  reconciledThrough(seq?: number): string | number {
+  reconciledThrough(seq?: number): string | number | undefined {
     const s = this.s;
     if (!s) return 0;
     if (seq === undefined) return s.through;
+    if (!s.primed || !s.restored) return undefined;
     let events: readonly LedgerEvent[] | undefined;
     for (let i = s.marks.length - 1; i >= 0; i--) {
       const m = s.marks[i];
@@ -237,6 +250,8 @@ export class Reconciler {
 
   private alarm(source: AlarmSource, code: string, reason: string): void {
     if (!this.s) return;
+    const was = this.s.alarms[source];
+    if (was?.code === code && was.reason === reason) return; // raised already: not logged again each round
     this.s.alarms[source] = { code, reason, at: this.d.now() };
     this.d.log?.(`ledger reconciler: ${JSON.stringify(code)} ${JSON.stringify(reason)}`);
     this.save();
@@ -254,6 +269,10 @@ export class Reconciler {
     this.busy = true;
     try {
       if (!this.s.primed && !(await this.prime())) return { reconciled: 0, closed: 0, stopped: 'git' };
+      if (!this.s.restored) {
+        const stopped = await this.restore();
+        if (stopped) return { reconciled: 0, closed: 0, stopped };
+      }
       const r = await this.followMain();
       const closed = r.stopped ? 0 : await this.closedPulls();
       return { ...r, closed };
@@ -277,6 +296,70 @@ export class Reconciler {
     this.clear('git');
     this.save();
     return true;
+  }
+
+  /**
+   * After the prime of a fresh state: when the ledger holds this reconciler's events already (the
+   * state lost), the state is rebuilt as `recompute` computes it, writing nothing, from the start to
+   * the last commit of main's first-parent history whose events the ledger holds: each commit on the
+   * ledger as it was before that commit's first event, giving the carry (the held closes and the
+   * batches that checked included) and the marks; reconciling goes on after that commit (N1).
+   * Events of commits not on that history (main rewritten, another start) stop it: `state-lost`.
+   */
+  private async restore(): Promise<string | undefined> {
+    const s = this.s!;
+    // The ledger as the server holds it: read through the agent, which syncs its mirror first.
+    let events: readonly LedgerEvent[] = [];
+    const read = await this.d.write(evs => ((events = evs), []));
+    if (read === 'busy') return 'busy';
+    const ours = new Set<string>();
+    for (const e of events) {
+      const m = COMMIT_ID.exec(String(e.id ?? ''));
+      if (m) ours.add(m[1]);
+    }
+    let rebuilt: Awaited<ReturnType<typeof recomputeState>> | undefined;
+    let through = s.start;
+    try {
+      if (ours.size > 0) {
+        // main as the remote has it now (the clone may be behind)
+        const remote = await this.d.git.remoteMain();
+        let head = await this.d.git.head();
+        if (head !== remote) {
+          await this.d.git.fetch();
+          head = await this.d.git.head();
+        }
+        const commits = await this.d.git.firstParents(s.start, head);
+        const found = { commits, missing: [...ours].filter(h => !commits.some(c => c.startsWith(h))) };
+        if (found.missing.length > 0) {
+          this.alarm('main', 'state-lost', `the ledger holds the reconciler's events of ${found.missing.length} commit(s) not on main's first-parent history after ${s.start.slice(0, 8)} (main rewritten, or another start), e.g. ${found.missing[0]}: the state is not rebuilt`);
+          return 'state-lost';
+        }
+        through = [...found.commits].reverse().find(c => ours.has(c.slice(0, 12)))!;
+        rebuilt = await recomputeState({
+          spec: this.d.spec(), git: this.d.git, events, planAt: (c, st) => this.d.planAt(c, st), findingsAt: st => this.d.findingsAt(st),
+          effectiveDay: this.d.effectiveDay(), start: s.start, through, base: s.base, tables: this.tables,
+        });
+      }
+    } catch (e) {
+      this.alarm('git', 'git', `rebuilding the state: ${message(e)}`);
+      return 'git';
+    }
+    if (rebuilt?.hold) {
+      this.alarm('main', rebuilt.hold.code, rebuilt.hold.reason);
+      return rebuilt.hold.code;
+    }
+    if (rebuilt) {
+      Object.assign(s, copyCarry(rebuilt.carry), { through, marks: rebuilt.marks.slice(-MARKS) });
+      this.d.log?.(`ledger reconciler: the state rebuilt from the ledger up to ${through.slice(0, 8)}`);
+      if (rebuilt.problems.length > 0) {
+        s.check = { at: this.d.now(), ok: false, problems: rebuilt.problems.slice(0, 20) };
+        this.alarm('self-check', 'self-check', `${rebuilt.problems.length} difference(s); first: ${rebuilt.problems[0]}`);
+      }
+    }
+    s.restored = true;
+    this.clear('git');
+    this.save();
+    return undefined;
   }
 
   private async followMain(): Promise<TickResult> {
@@ -485,7 +568,6 @@ export interface RecomputeInput {
 
 const comparable = (e: { type: string; project: string; subject: string; mode: string; payload: unknown }) =>
   jcs({ type: e.type, project: e.project, subject: e.subject, mode: e.mode, payload: e.payload });
-const COMMIT_ID = /^rc-([0-9a-f]{12})-/;
 
 /**
  * The reconciler's events computed again from main (start, through], each commit's on the ledger as it
@@ -494,9 +576,19 @@ const COMMIT_ID = /^rc-([0-9a-f]{12})-/;
  * pull-request rejections are not from main and are not compared. Returns the differences.
  */
 export async function recompute(r: RecomputeInput): Promise<string[]> {
+  return (await recomputeState(r)).problems;
+}
+
+/**
+ * recompute, also giving what it computed: the carry after `through` and the marks (each commit and
+ * the seq its events reach; one without events, its predecessor's), from which a lost state is rebuilt
+ * (N1); `hold` when a commit cannot be computed again.
+ */
+export async function recomputeState(r: RecomputeInput): Promise<{ problems: string[]; carry: Carry; marks: Mark[]; hold?: { code: string; reason: string } }> {
   const problems: string[] = [];
   const tables = r.tables ?? new TableReader(r.git);
   let carry = r.base ? copyCarry(r.base) : emptyCarry();
+  const marks: Mark[] = [{ commit: r.start, seq: 0 }];
   const commits = await r.git.firstParents(r.start, r.through);
   const byCommit = new Map<string, LedgerEvent[]>();
   for (const e of r.events) {
@@ -519,9 +611,10 @@ export async function recompute(r: RecomputeInput): Promise<string[]> {
     const d = decideMerge({ spec: r.spec, pending, state, table, plan: r.planAt(commit, state), findings: r.findingsAt(state) }, input, carry);
     if (d.kind === 'hold') {
       problems.push(`${commit.slice(0, 8)}: cannot be computed again (${d.code}: ${d.reason})`);
-      break;
+      return { problems, carry, marks, hold: { code: d.code, reason: d.reason } };
     }
     carry = d.carry;
+    marks.push({ commit, seq: actual.length > 0 ? actual[actual.length - 1].seq : marks[marks.length - 1].seq });
     const want = d.drafts.map(comparable);
     const got = actual.map(e => comparable(e));
     for (let k = 0; k < Math.max(want.length, got.length); k++) {
@@ -531,7 +624,7 @@ export async function recompute(r: RecomputeInput): Promise<string[]> {
       }
     }
   }
-  return problems;
+  return { problems, carry, marks };
 }
 
 /** For a commit that wrote nothing: the seq of a later commit's first event, else after the last event. */

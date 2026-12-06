@@ -76,7 +76,7 @@ export interface Carry {
   denominators: Record<string, Record<string, number>>;
   /** Decision → where it is recorded (a record's `resolves`, an ADR's `concludes`; DD-222, OD-D287). */
   recorded: Record<string, string>;
-  /** task → criterion key → the batch of the latest record that checked it (a start record's is 0; L1). */
+  /** task → criterion key → the highest batch of the records that checked it (a start record's is 0; L1, N2). */
   checkedBy: Record<string, Record<string, number>>;
 }
 
@@ -195,11 +195,15 @@ function freeze(carry: Carry, r: RecordReading): void {
   for (const [t, d] of Object.entries(r.denominators)) carry.denominators[t] = { ...(carry.denominators[t] ?? {}), ...d };
 }
 
-/** The batch that checked each criterion of the record's own task (criteria_others carry no batch of the other task). */
+/**
+ * The highest batch that checked each criterion of the record's own task (batch numbers order records,
+ * not merges; verification 1, N2); criteria_others carry no batch of the other task.
+ */
 function noteChecks(carry: Carry, r: RecordReading): void {
   for (const c of r.claims) {
     if (c.claim !== 'checked' || c.subject !== r.task) continue;
-    for (const k of strList(c.values.criteria_checked)) (carry.checkedBy[c.subject] ??= {})[k] = r.batch ?? 0;
+    const by = (carry.checkedBy[c.subject] ??= {});
+    for (const k of strList(c.values.criteria_checked)) by[k] = Math.max(Object.hasOwn(by, k) ? by[k] : -1, r.batch ?? 0);
   }
 }
 

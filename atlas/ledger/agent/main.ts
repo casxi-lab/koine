@@ -24,7 +24,7 @@
 // a fetch of the koine clone only when it moved), and github (repo, `owner/name`, and tokenFile: a
 // fine-grained token of the agent's user for koine only, Metadata and Pull requests: Read; 0600, the
 // agent's), for pull requests closed without a merge. At its first start it primes from the root of
-// main to since; it reads the effectivity table of each commit it reconciles from that commit's first
+// main to since (and rebuilds a lost state from the ledger's events); it reads the effectivity table of each commit it reconciles from that commit's first
 // parent, not from main's head. The reconciler checks itself every hour; its state and alarms are in
 // the answer to `status`, HEAD.json's `reconciled_through` is its last commit whose events the export
 // has written, and T57's `recorded_in` is where it found each decision first recorded (records'
@@ -49,7 +49,7 @@ import { SPEC_GATE_FROM } from '../../extractor/spec-gate.ts';
 import type { ReconcilePlan } from '../reconcile/decide.ts';
 import { CliGit } from '../reconcile/git.ts';
 import { githubPulls } from '../reconcile/github.ts';
-import { reconcileEveryMs, Reconciler, RECONCILER_ACTOR, type ReconcileState } from '../reconcile/reconcile.ts';
+import { reconcileEveryMs, Reconciler, RECONCILER_ACTOR, SELF_CHECK_MS, type ReconcileState } from '../reconcile/reconcile.ts';
 
 const log = (m: string) => console.error(`${new Date().toISOString().slice(0, 19)}Z ${m}`);
 
@@ -97,7 +97,7 @@ async function main(): Promise<void> {
       recordedIn: d => reconciler?.recordedIn(d),
     });
     exporter = new Exporter({
-      spec: () => main.spec, keys: () => main.keys, view, server, mirror: () => store.mirror(), repo, now, reconciledThrough: seq => reconciler?.reconciledThrough(seq) ?? 0, log,
+      spec: () => main.spec, keys: () => main.keys, view, server, mirror: () => store.mirror(), repo, now, reconciledThrough: seq => (reconciler ? reconciler.reconciledThrough(seq) : 0), log,
       written: { load: () => store.exportWritten(), save: w => store.saveExportWritten(w) },
     });
   }
@@ -120,7 +120,7 @@ async function main(): Promise<void> {
       since: rc.since, now, log,
     });
     setInterval(() => void reconciler!.tick().catch(e => log(`ledger reconciler: ${(e as Error).message}`)), every).unref();
-    setInterval(() => void reconciler!.selfCheck().catch(e => log(`ledger reconciler: self-check failed: ${(e as Error).message}`)), 3_600_000).unref();
+    setInterval(() => void reconciler!.selfCheck().catch(e => log(`ledger reconciler: self-check failed: ${(e as Error).message}`)), SELF_CHECK_MS).unref();
   }
   followMain(koine, main.commit, m => {
     main = m;
