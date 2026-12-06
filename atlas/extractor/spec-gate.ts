@@ -43,7 +43,7 @@ import {
   entryCodeProblems, isEntryRef, landingProblems, landingVersions, prerequisiteProblems, readThreeCellWords, splitOutside, type ThreeCellWords,
 } from './lib/three-cells.ts';
 import { readTsv, tsvItems, tsvValue } from './lib/tsv.ts';
-import { dataDir, dataFileProblems, readRecordRules, recordDay, recordProblems, registeredFiles, registerProblems, type RecordRules } from './record-gate.ts';
+import { dataDir, dataFileProblems, datedRecordDay, readRecordRules, recordProblems, registeredFiles, registerProblems, type RecordRules } from './record-gate.ts';
 import { parseProgressReadme } from './sources/status.ts';
 import { laDay } from './timeline.ts';
 
@@ -789,7 +789,7 @@ export async function judgePages(ctx: ExtractCtx, r: GateRules, lines: ReadonlyM
       continue;
     }
     if (!path.endsWith('.md')) continue;
-    if (recordDay(path)) {
+    if (datedRecordDay(path)) {
       // D2 and D3's declarations.
       if (opts.from !== undefined) push(path, await recordProblems({ path, text, ...(set ? { lines: set } : {}), read }, opts.from, r));
       continue;
@@ -830,8 +830,11 @@ export async function specGate(ctx: ExtractCtx, entities: readonly Entity[], opt
   }
   const r = await gateRules(ctx, entities);
   if (!r) return [];
-  const changed = unpairedLines(await ctx.build.lineDiff(base, head), (path, mode) => (mode === '' || mode === '100644' || mode === '100755') && !path.startsWith('atlas/') && (path.endsWith('.md') || path.endsWith('.tsv')));
-  return judgePages(ctx, r, changed, { from, isNew: async path => (await ctx.build.readFile(base, path)) === undefined });
+  const diff = await ctx.build.lineDiff(base, head);
+  const changed = unpairedLines(diff, (path, mode) => (mode === '' || mode === '100644' || mode === '100755') && !path.startsWith('atlas/') && (path.endsWith('.md') || path.endsWith('.tsv')));
+  // A file renamed from one of the first parent is a changed file, not a new one (git diff -M).
+  const renamed = new Set(diff.files.filter(f => f.from !== undefined).map(f => f.path));
+  return judgePages(ctx, r, changed, { from, isNew: async path => !renamed.has(path) && (await ctx.build.readFile(base, path)) === undefined });
 }
 
 /** The ledger snapshot files a check reads: `snapshot/<project>-<stage>/<file>` of the current stages only. */

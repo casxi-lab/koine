@@ -29,7 +29,8 @@
 // on a usage error (an unknown option, `--rev` or `--work` missing, empty or given twice, or a
 // work directory that exists and is not an empty directory), before anything is created. The
 // work directory must be new or empty so that the bundle and the clones are this run's. The clone
-// source and the extractor can be replaced (CiDeps) so that tests run without network access.
+// source, the extractor and the clock of step 6 can be replaced (CiDeps) so that tests run without
+// network access and on given days.
 
 import { execFile, execFileSync } from 'node:child_process';
 import { existsSync, mkdirSync, readFileSync, readdirSync, statSync, symlinkSync } from 'node:fs';
@@ -104,6 +105,8 @@ export interface CiDeps {
   cloneUrl?: (key: string) => string;
   /** The extractor, called as `npm run sync -- <argv>` with `env`; default extractor/main.ts sync. */
   extract?: (argv: readonly string[], env: NodeJS.ProcessEnv) => Promise<number>;
+  /** The clock of step 6 (the day against SPEC_GATE_FROM); default the time the step runs. */
+  now?: Date;
 }
 
 /** Top level of the git checkout that holds `dir`, or undefined when it is in none. */
@@ -212,7 +215,7 @@ export async function ciExtract(argv: readonly string[], env: NodeJS.ProcessEnv 
   }
   const comparison = compareWarnings(register.rows, bundle.diagnostics, definedFindings(bundle.entities), opts.work);
   for (const line of comparisonLines(comparison, opts.rev)) console.log(line);
-  const ledger = ledgerGate(checkout, opts.rev, bundle.entities, env);
+  const ledger = ledgerGate(checkout, opts.rev, bundle.entities, env, deps.now ? { now: deps.now } : {});
   for (const line of ledger.lines) say(line);
   return matches(comparison) && !ledger.failed ? 0 : 1;
 }

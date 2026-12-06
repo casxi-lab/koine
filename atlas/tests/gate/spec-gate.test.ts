@@ -426,6 +426,12 @@ describe('the TSV dialect', () => {
       '3 blank line', '4 1 fields, the header has 2', '5 field B is empty (an empty value is written -)',
     ]);
     expect(readTsv('a\tb\n1\t\\x\n2\t\\y\n', new Set([3])).problems.map(p => p.line)).toEqual([3]);
+    // A CR is a problem of its line: of the header always, of a data row when the row is judged.
+    const cr = 'a\tb\r\n1\t2\r\n3\t4\n';
+    expect(readTsv(cr, undefined).problems.filter(p => /CR/.test(p.problem)).map(p => `${p.line} ${p.problem}`)).toEqual([
+      '1 the line has a CR (lines end with LF only)', '2 the line has a CR (lines end with LF only)',
+    ]);
+    expect(readTsv('a\tb\n1\t2\r\n3\t4\n', new Set([3])).problems).toEqual([]);
   });
 
   it('judges the root TSVs by the type’s columns and value types', () => {

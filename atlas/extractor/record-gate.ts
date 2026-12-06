@@ -9,16 +9,18 @@
 //   - the keys ADR-0081 made required from the effective day (`spec-record-required`): those the
 //     必填的键 cell of the kind table (T22) adds in its bracket after 自生效日起另加 (start
 //     `batches`, batch `budget_used`, close `budget_used` and `result`), and `reviews` where that cell
-//     names it, read as OD-D257 question 3 decided: batch and close records always, stop and decision
-//     records when `merges` is not empty or the task's budget unit is 批 (the first clause of its task
-//     row's budget cell; when that page's T02 is in the transition constant the unit is not read and
-//     only `merges` counts);
+//     names it, read as OD-D257 question 3 decided: batch and close records always (REVIEWS_ALWAYS),
+//     stop and decision records (REVIEWS_WHEN) when `merges` is not empty or the task's budget unit is
+//     批 (the first clause of its task row's budget cell; when that page's T02 is in the transition
+//     constant the unit is not read and only `merges` counts);
 //   - the values of the keys ADR-0081 added or widened (`spec-record-value`), by the key tables'
 //     shapes, `reviews` taking 审查角色 and 审查结论; the two declaration keys are D3's;
 //   - DD-206 (`spec-record-unmentioned`): when a line of `absorbs`, `rejects` or `defers` is added or
 //     changed, each finding they list occurs in the body, in a file of this repository the body
 //     links, or in a data file `artifacts` lists, in any section.
-//   The keys and values the extractor already checked (sources/front-matter.ts) are not judged again.
+//   A key's lines run from its line to the next top-level key, so an item added to a block list is a
+//   change of its key. The keys and values the extractor already checked (sources/front-matter.ts)
+//   are not judged again.
 // - Declarations (D3, `spec-record-declaration`): when a line of `artifact_rows` or `artifact_sha256`
 //   of such a record is added or changed, each path is in `artifacts`, a data file of this repository
 //   that exists at the commit read, with that many data rows (the header aside) and that SHA-256 of
@@ -27,9 +29,10 @@
 //   the header equal to the 列 cell of its row in the directory README's file table (T39,
 //   `spec-data-header`); a new file whole, also by the general column names' value types
 //   (`spec-data-value`: `task`, `tasks`, `id` defined, `date`, `sha256`, `path`, `location`, `count`,
-//   `rows`; any other column is text); a changed file by its header and the dialect of its added and
-//   changed lines only (OD-D280: the value types only judge new files, so frozen evidence and the
-//   files still maintained are not held by the general column names, plan change
+//   `rows`, “—” being a value; any other column is text); a changed file, or one renamed from a file
+//   of the first parent, by its header and the dialect of its added and changed lines only (OD-D280,
+//   kept by OD-D283: the value types only judge new files, so frozen evidence and the files still
+//   maintained are not held by the general column names, plan change
 //   progress/history/koine/2026-12-06-a00-t02-d3-plan-change.md). A row of a README's file table that
 //   is added or changed is compared with its file's line 1 (`spec-data-register`). Files the commit
 //   does not change are not judged.
@@ -54,11 +57,15 @@ export interface RecordRules {
   results: readonly string[];
 }
 
-/**
- * The kinds that require `reviews` in every record (OD-D257 question 3, the start record's D2): the
- * other kinds whose 必填的键 cell names it require it when `merges` is not empty or the budget unit is 批.
- */
+/** The kinds that require `reviews` in every record (OD-D257 question 3, the start record's D2). */
 export const REVIEWS_ALWAYS: ReadonlySet<string> = new Set(['batch', 'close']);
+
+/**
+ * The kinds that require `reviews` when `merges` is not empty or the task's budget unit is 批 (OD-D257
+ * question 3). A kind whose 必填的键 cell names `reviews` and that is in neither set is not judged on
+ * it: the tests read koine's page and fail on such a kind, so that its reading is decided first.
+ */
+export const REVIEWS_WHEN: ReadonlySet<string> = new Set(['stop', 'decision']);
 
 const unticked = (s: string) => s.replace(/`/g, '').trim();
 
@@ -90,8 +97,11 @@ export function readRecordRules(specText: string, spec: GateRules['spec']): Reco
 /** A dated record of a record directory, and its file name's day. */
 const DATED_RECORD = new RegExp(`^progress/history/(?:${RECORD_DIRS.join('|')})/(\\d{4}-\\d{2}-\\d{2})-[a-z0-9][a-z0-9.-]*\\.md$`);
 
-/** The file name's day of a dated record of a record directory, or undefined. */
-export function recordDay(path: string): Day | undefined {
+/**
+ * The file name's day of a dated record of a record directory, or undefined (gate.ts's `recordDay` is
+ * that of any file under progress/history/, archived ones too).
+ */
+export function datedRecordDay(path: string): Day | undefined {
   return DATED_RECORD.exec(path)?.[1] as Day | undefined;
 }
 
@@ -100,12 +110,20 @@ export function isDataFile(path: string): boolean {
   return /^progress\/data\/[^/]+\/[^/]+\.tsv$/.test(path) || path === 'citations-known.tsv' || path === 'extractor-warnings.tsv';
 }
 
-/** The file line of each top-level key of a front matter block (the block starts on line 2). */
-function keyLines(raw: string): Map<string, number> {
-  const out = new Map<string, number>();
+/**
+ * The file lines of each top-level key of a front matter block (the block starts on line 2 and its
+ * closing `---` is on `end`): from the key's line to the line before the next top-level key or the
+ * closing line, so a block list's items and a flow mapping's continued lines belong to their key.
+ */
+function keyRanges(raw: string, end: number): Map<string, { from: number; to: number }> {
+  const out = new Map<string, { from: number; to: number }>();
+  let last: { from: number; to: number } | undefined;
   raw.split('\n').forEach((l, i) => {
     const m = /^([a-z][a-z0-9_]*):/.exec(l);
-    if (m && !out.has(m[1])) out.set(m[1], i + 2);
+    if (!m) return;
+    if (last) last.to = i + 1;
+    last = { from: i + 2, to: end - 1 };
+    if (!out.has(m[1])) out.set(m[1], last);
   });
   return out;
 }
@@ -244,7 +262,7 @@ export interface RecordInput {
  */
 export async function recordProblems(input: RecordInput, from: Day, r: GateRules): Promise<SpecProblem[]> {
   const out: SpecProblem[] = [];
-  const day = recordDay(input.path);
+  const day = datedRecordDay(input.path);
   if (!day || day < from || !r.records) return out;
   if (input.lines && input.lines.size === 0) return out;
   const fm = splitFrontMatter(input.text);
@@ -252,8 +270,16 @@ export async function recordProblems(input: RecordInput, from: Day, r: GateRules
   if (!data || typeof data.kind !== 'string') return out;
   const rr = r.records;
   const kind = data.kind;
-  const at = keyLines(fm.raw ?? '');
-  const changed = (key: string) => at.has(key) && (!input.lines || input.lines.has(at.get(key)!));
+  const ranges = keyRanges(fm.raw ?? '', fm.endLine ?? 1);
+  const at = new Map([...ranges].map(([k, v]) => [k, v.from]));
+  // A key is changed when any of its lines is (M1 of batch 2's review: a block list's added item too).
+  const changed = (key: string) => {
+    const range = ranges.get(key);
+    if (!range) return false;
+    if (!input.lines) return true;
+    for (let l = range.from; l <= range.to; l++) if (input.lines.has(l)) return true;
+    return false;
+  };
   // Required from the effective day.
   for (const key of rr.requiredFrom.get(kind) ?? []) {
     if (data[key] === undefined) out.push({ code: 'spec-record-required', line: 1, message: `a ${kind} record from ${from} on has no ${key} (ADR-0081, required from the effective day)` });
@@ -262,7 +288,7 @@ export async function recordProblems(input: RecordInput, from: Day, r: GateRules
     const merges = Array.isArray(data.merges) && data.merges.length > 0;
     const unit = taskUnit(data.task, r);
     if (REVIEWS_ALWAYS.has(kind)) out.push({ code: 'spec-record-required', line: 1, message: `a ${kind} record from ${from} on has no reviews (OD-D257 question 3: batch and close records always)` });
-    else if (merges || unit === '批') out.push({ code: 'spec-record-required', line: 1, message: `a ${kind} record from ${from} on has no reviews, and ${merges ? 'merges is not empty' : 'its task\'s budget unit is 批'} (OD-D257 question 3)` });
+    else if (REVIEWS_WHEN.has(kind) && (merges || unit === '批')) out.push({ code: 'spec-record-required', line: 1, message: `a ${kind} record from ${from} on has no reviews, and ${merges ? 'merges is not empty' : 'its task\'s budget unit is 批'} (OD-D257 question 3)` });
   }
   // The values of the new keys.
   for (const key of NEW_KEYS) {
@@ -357,6 +383,8 @@ const GENERAL: Record<string, string> = { task: '任务编号', tasks: '任务�
 function generalProblem(column: string, value: string, r: GateRules): string | undefined {
   const vt = GENERAL[column];
   if (!vt) return undefined;
+  // “—” is a value, not empty (metadata.md#数据文件): no general column takes it.
+  if (value === '—') return '"—" is a value, not empty (an empty value is written -)';
   if (vt === 'sha256') return HEX64.test(value) ? undefined : `"${value}" is not 64 lowercase hexadecimal digits`;
   if (vt === 'location') return /^(?:[a-z][a-z0-9-]*@[0-9a-f]{7,40}:)?[^\s:]+:\d+(?:[-–]\d+)?$/.test(value) ? undefined : `"${value}" is not path:line or repo@commit:path:line`;
   if (vt === 'id') {

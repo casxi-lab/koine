@@ -127,6 +127,11 @@ describe('the patch reader', () => {
     expect(parseLineDiff(patch)).toEqual({ files: [{ path: 'sp ace.md', mode: '100644', added: [{ line: 2, text: 'B' }, { line: 3, text: 'c' }] }], deleted: ['b'] });
   });
 
+  it('names the old path of a file the diff renames and changes', () => {
+    const patch = 'diff --git a/old.tsv b/new.tsv\nsimilarity index 80%\nrename from old.tsv\nrename to new.tsv\nindex 1111111..2222222 100644\n--- a/old.tsv\n+++ b/new.tsv\n@@ -5,0 +6 @@\n+5\n';
+    expect(parseLineDiff(patch)).toEqual({ files: [{ path: 'new.tsv', from: 'old.tsv', mode: '100644', added: [{ line: 6, text: '5' }] }], deleted: [] });
+  });
+
   it('rejects a patch that ends inside a hunk', () => {
     expect(() => parseLineDiff('diff --git a/x b/x\n--- a/x\n+++ b/x\n@@ -1 +1,2 @@\n-a\n+b\n')).toThrow(/ends inside a hunk/);
   });

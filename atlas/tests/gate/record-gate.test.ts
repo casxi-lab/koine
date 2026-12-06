@@ -13,7 +13,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import type { Entity } from '../../shared/model.ts';
 import { createContext, parseCtx } from '../../extractor/lib/context.ts';
 import {
-  dataFileProblems, newKeyProblem, recordDay, recordProblems, registeredFiles, registerProblems, REVIEWS_ALWAYS,
+  dataFileProblems, datedRecordDay, newKeyProblem, recordProblems, registeredFiles, registerProblems, REVIEWS_ALWAYS, REVIEWS_WHEN,
 } from '../../extractor/record-gate.ts';
 import { budgetUnit, rulesFromTexts, specGate, type GateRules } from '../../extractor/spec-gate.ts';
 import { commitFiles, git, initRepo, tempDir } from '../lib/temp-repo.ts';
@@ -31,6 +31,8 @@ const ENTITIES = [
   task('koine/0.3/A00/T02', 'plans/koine-0.3.md', 'M；≤2 个 `atlas/` 的 PR'),
   task('kyto/0.2/E00/T00', 'plans/kyto-0.2.md', 'S，1 批（只改 kyto）；用尽按 TS-07 停止'),
   task('kyto/0.2/E00/T01', 'plans/kyto-0.2.md', 'S，1 PR；用尽按 TS-07 停止'),
+  // On a page of UNMIGRATED_PAGES (T02 listed): its unit is not read, though its first clause is migrated.
+  task('kyto/0.1/E00/T05', 'plans/kyto-0.1.md', 'S，1 批'),
   { kind: 'task', id: 'koine/0.3/A00/T09', work: 'CANCELLED', project: 'koine' },
   { kind: 'finding', id: 'DD-212', project: 'koine' },
   { kind: 'owner-decision', id: 'OD-D257', project: 'koine' },
@@ -53,12 +55,21 @@ describe('the record rules the spec gives', () => {
     expect([...r.records!.reviewKinds].sort()).toEqual(['batch', 'close', 'decision', 'stop']);
     expect(r.records!.results).toEqual(['PASS', 'FAILED', 'QUALIFIED']);
     expect([...REVIEWS_ALWAYS]).toEqual(['batch', 'close']);
+    expect([...REVIEWS_WHEN]).toEqual(['stop', 'decision']);
+  });
+
+  it('has a reading of reviews for every kind koine\'s page requires it of (OD-D257 question 3)', () => {
+    // koine's own docs/governance/metadata.md: a kind added there that names reviews in its 必填的键
+    // cell (koine#948's single, say) fails here until its reading is decided.
+    const page = readFileSync(new URL('../../../docs/governance/metadata.md', import.meta.url), 'utf8');
+    const live = rulesFromTexts({ spec: page, documents: DOCS, readme: README }, ENTITIES, pctx)!;
+    expect([...live.records!.reviewKinds].filter(k => !REVIEWS_ALWAYS.has(k) && !REVIEWS_WHEN.has(k))).toEqual([]);
   });
 
   it('knows the dated records and reads a budget unit only from a migrated first clause', () => {
-    expect(recordDay('progress/history/koine/2026-12-07-a00-t02-close.md')).toBe('2026-12-07');
-    expect(recordDay('progress/history/cas/2026-12-07-x.md')).toBeUndefined();
-    expect(recordDay('progress/data/koine-0.3/x.tsv')).toBeUndefined();
+    expect(datedRecordDay('progress/history/koine/2026-12-07-a00-t02-close.md')).toBe('2026-12-07');
+    expect(datedRecordDay('progress/history/cas/2026-12-07-x.md')).toBeUndefined();
+    expect(datedRecordDay('progress/data/koine-0.3/x.tsv')).toBeUndefined();
     expect([budgetUnit('S，1 批（只改 kyto）；用尽', r), budgetUnit('M，≤2 个 atlas/ 的 PR', r), budgetUnit('M；≤2 PR', r)]).toEqual(['批', 'atlas/ 的 PR', undefined]);
   });
 });
@@ -80,6 +91,11 @@ describe('records from the effective day (D2)', () => {
     expect(await judge('progress/history/koine/2026-12-08-a00-t02-close.md', close)).toEqual([
       '1 spec-record-required a close record from 2026-12-07 on has no result (ADR-0081, required from the effective day)',
     ]);
+    // A close record without reviews: required in every one (OD-D257 question 3).
+    const closeNoReviews = record(['kind: close', 'date: 2026-12-08', 'task: koine/0.3/A00/T02', 'batch: 2', 'closes: true', 'criteria_checked: [D2]', 'budget_used: 2', 'result: PASS']);
+    expect(await judge('progress/history/koine/2026-12-08-a00-t02-close.md', closeNoReviews)).toEqual([
+      '1 spec-record-required a close record from 2026-12-07 on has no reviews (OD-D257 question 3: batch and close records always)',
+    ]);
     const start = record(['kind: start', 'date: 2026-12-08', 'task: koine/0.3/A00/T02', 'baseline: [koine@abcdef12]']);
     expect(await judge('progress/history/koine/2026-12-08-x-start.md', start)).toEqual([
       '1 spec-record-required a start record from 2026-12-07 on has no batches (ADR-0081, required from the effective day)',
@@ -95,8 +111,13 @@ describe('records from the effective day (D2)', () => {
     expect(await judge('progress/history/kyto/2026-12-08-e00-t00-stop.md', stop('kyto/0.2/E00/T00', false))).toEqual([
       '1 spec-record-required a stop record from 2026-12-07 on has no reviews, and its task\'s budget unit is 批 (OD-D257 question 3)',
     ]);
-    // A task whose plan page is in the transition constant: the unit is not read, only merges counts.
+    // A task whose plan page is in the transition constant: the unit is not read, only merges counts,
+    // also when its first clause is written as migrated (S，1 批).
     expect(await judge('progress/history/koine/2026-12-08-a00-t02-decision.md', stop('koine/0.3/A00/T02', false).replace('kind: stop', 'kind: decision'))).toEqual([]);
+    expect(await judge('progress/history/kyto/2026-12-08-e00-t05-stop.md', stop('kyto/0.1/E00/T05', false))).toEqual([]);
+    expect(await judge('progress/history/kyto/2026-12-08-e00-t05-stop.md', stop('kyto/0.1/E00/T05', true))).toEqual([
+      '1 spec-record-required a stop record from 2026-12-07 on has no reviews, and merges is not empty (OD-D257 question 3)',
+    ]);
   });
 
   it('judges the values of the keys ADR-0081 added or widened', async () => {
@@ -119,6 +140,9 @@ describe('records from the effective day (D2)', () => {
     expect(newKeyProblem('reviews', [{ round: 1, role: 'verify', commit: 'koine@abcdef12', verdict: 'pass', sha256: SHA, lens: 'recheck', pr: 'koine#954' }], r, r.records!)).toBeUndefined();
     expect(newKeyProblem('batches', { 2: [] }, r, r.records!)).toBeUndefined();
     expect(newKeyProblem('gate_runs_used', 0, r, r.records!)).toBeUndefined();
+    // 0 is a value, not a missing key.
+    const zero = record(['kind: batch', 'date: 2026-12-08', 'task: koine/0.3/A00/T02', 'batch: 1', 'criteria_checked: [D1]', 'budget_used: 0', REVIEWS]);
+    expect(await judge('progress/history/koine/2026-12-08-a00-t02-batch1.md', zero)).toEqual([]);
   });
 
   it('finds the ids of absorbs, rejects and defers in the body, a linked file or a data file of artifacts (DD-206), when their lines change', async () => {
@@ -132,6 +156,13 @@ describe('records from the effective day (D2)', () => {
     ]);
     // Only when a line of the three keys is added or changed (here the title only).
     expect(await judge('progress/history/koine/2026-12-08-x-start.md', text, new Set([14]), read)).toEqual([]);
+    // A block list: an item added on a line of its own is a change of its key; a change of the body alone is not.
+    const block = record(['kind: start', 'date: 2026-12-08', 'task: koine/0.3/A00/T02', 'baseline: [koine@abcdef12]', 'batches: {1: [D1]}',
+      'absorbs:', '  - DD-212', '  - DD-299', 'defers: [DD-214]'], 'DD-212、DD-214。');
+    expect(await judge('progress/history/koine/2026-12-08-x-start.md', block, new Set([9]), read)).toEqual([
+      '7 spec-record-unmentioned absorbs: DD-299 occurs neither in the body, nor in a file of this repository the body links, nor in a data file of artifacts (DD-206)',
+    ]);
+    expect(await judge('progress/history/koine/2026-12-08-x-start.md', block, new Set([13]), read)).toEqual([]);
   });
 
   it('checks the declarations of artifact_rows and artifact_sha256 against the files, when their lines change', async () => {
@@ -153,6 +184,11 @@ describe('records from the effective day (D2)', () => {
     ]);
     // Only when a line of the declarations is added or changed.
     expect(await judge('progress/history/koine/2026-12-08-a00-t02-batch2.md', bad, new Set([2]), read)).toEqual([]);
+    // A flow mapping continued on the next line: a change there is a change of its key.
+    const wrapped = record([...head, 'artifacts: [progress/data/koine-0.3/a.tsv]', 'artifact_rows: {', '  progress/data/koine-0.3/a.tsv: 3}']);
+    expect(await judge('progress/history/koine/2026-12-08-a00-t02-batch2.md', wrapped, new Set([11]), read)).toEqual([
+      '10 spec-record-declaration artifact_rows: progress/data/koine-0.3/a.tsv: declares 3 data rows, the file has 2',
+    ]);
   });
 });
 
@@ -185,6 +221,22 @@ describe('data files and their register (D3)', () => {
       '4 spec-data-value column task: "koine/0.3/A00" is not a task id',
       '4 spec-data-value column location: "plans/x.md" is not path:line or repo@commit:path:line',
     ]));
+  });
+
+  it('reads “—” as a value and a list column of the register item by item in a new file', () => {
+    const text = ['id\ttask\ttasks\tdate\tsha256\tlocation\tcount\tnote', '—\t—\tkoine/0.3/A00/T02;koine/0.3/A99\t—\t—\t—\t—\t—', ''].join('\n');
+    const dash = '"—" is a value, not empty (an empty value is written -)';
+    expect(show(dataFileProblems('progress/data/koine-0.3/a.tsv', text, reg[0], r))).toEqual([
+      `2 spec-data-value column id: ${dash}`, `2 spec-data-value column task: ${dash}`,
+      '2 spec-data-value column tasks: "koine/0.3/A99" is not a task id',
+      `2 spec-data-value column date: ${dash}`, `2 spec-data-value column sha256: ${dash}`, `2 spec-data-value column location: ${dash}`,
+      `2 spec-data-value column count: ${dash}`,
+    ]);
+    // A column the register writes （列表） is a list too: its items are judged one by one.
+    const listed = registeredFiles(README_TABLE.replace('`path`、`rows`', '`path`（列表）、`rows`'), 'progress/data/koine-0.3', r)[1];
+    expect(show(dataFileProblems('progress/data/koine-0.3/b.tsv', 'path\trows\nok.md;/abs\t2\n', listed, r))).toEqual([
+      '2 spec-data-value column path: "/abs" is not a repository path',
+    ]);
   });
 
   it('judges a changed data file by its header and the dialect of its changed lines, not the general columns (OD-D280)', () => {
@@ -229,17 +281,21 @@ describe('the mechanism, on an invented repository', () => {
   const base = {
     'docs/governance/metadata.md': SPEC, 'docs/governance/documents.md': DOCS, 'progress/README.md': README,
     'progress/data/koine-0.3/README.md': readmeData, 'progress/data/koine-0.3/a.tsv': 'id\tdate\nDD-212\t2026-12-01\nOD-D257\tx\n',
+    'progress/data/koine-0.3/old.tsv': 'id\tdate\n1\t2026-12-01\n2\t2026-12-02\n3\t2026-12-03\n4\t2026-12-04\n',
   };
   let commit = '';
   beforeAll(() => {
     process.env.ATLAS_CACHE = 'off';
     initRepo(build, 'https://github.com/casxi-lab/koine.git');
     commitFiles(build, base, 'before', '2026-12-08T08:00:00Z');
+    // old.tsv renamed to new.tsv with a line added (git diff -M pairs them).
+    git(build, 'mv', 'progress/data/koine-0.3/old.tsv', 'progress/data/koine-0.3/new.tsv');
     commit = commitFiles(build, {
+      'progress/data/koine-0.3/new.tsv': `${base['progress/data/koine-0.3/old.tsv']}5\t\\q\n`,
       'progress/history/koine/2026-12-08-a00-t02-batch2.md': record(['kind: batch', 'date: 2026-12-08', 'task: koine/0.3/A00/T02', 'batch: 2', 'criteria_checked: [D2]'], '本批勾选：D2', '', '# 批次记录'),
       'progress/data/koine-0.3/a.tsv': 'id\tdate\nDD-212\t2026-12-01\nOD-D257\tx\nDD-212\t2026-13-01\nDD-212\t\\q\n',
       'progress/data/koine-0.3/c.tsv': 'id\nDD-212\n',
-      'progress/data/koine-0.3/README.md': `${readmeData.trimEnd()}\n| [d.tsv](d.tsv) | x | \`id\`、\`date\` | y |\n`,
+      'progress/data/koine-0.3/README.md': `${readmeData.trimEnd()}\n| [d.tsv](d.tsv) | x | \`id\`、\`date\` | y |\n| [new.tsv](new.tsv) | x | \`id\`、\`date\` | y |\n`,
       'progress/data/koine-0.3/d.tsv': 'id\tdate\nDD-212\t2026-13-01\n',
     }, 'after', '2026-12-08T09:00:00Z');
     git(build, 'log', '--oneline', '-1');
@@ -260,6 +316,8 @@ describe('the mechanism, on an invented repository', () => {
         'progress/data/koine-0.3/c.tsv:1 spec-data-header',
         // d.tsv new and registered by the changed README row: whole, by the general columns too.
         'progress/data/koine-0.3/d.tsv:2 spec-data-value',
+        // new.tsv renamed from old.tsv with a line added: a changed file, only the dialect of line 6 (its ids are not judged).
+        'progress/data/koine-0.3/new.tsv:6 spec-data-dialect',
         'progress/history/koine/2026-12-08-a00-t02-batch2.md:1 spec-record-required',
         'progress/history/koine/2026-12-08-a00-t02-batch2.md:1 spec-record-required',
       ]);
