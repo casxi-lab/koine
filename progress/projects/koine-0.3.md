@@ -37,7 +37,7 @@
 | koine/0.3/A00/T02 | IN PROGRESS | NOT RUN | 已开工，未勾选；[开工](../history/koine/2026-12-05-a00-t02-start.md)、[计划变更](../history/koine/2026-12-05-a00-t02-plan-change.md)；0.2 的 [DD-170](koine-0.2.md#已处置) 与 0.3 的 [DD-206](#已处置) ABSORBED；登记 DD-212；预算 M，≤2 个 `atlas/` 的 PR，用 0 |
 | koine/0.3/A01/T00 | COMPLETE | PASS | D1–D6 勾选；[开工](../history/koine/2026-12-04-a01-t00-start.md)、[关闭](../history/koine/2026-12-05-a01-t00-close.md)；计划变更 [12-04](../history/koine/2026-12-04-a01-t00-plan-change.md)、[12-05](../history/koine/2026-12-05-a01-t00-plan-change.md)；承接 0.2 的 [DD-169](koine-0.2.md#发现登记)；预算 M，≤3 个 `atlas/` 的 PR，用 3 |
 | koine/0.3/A01/T01 | IN PROGRESS | NOT RUN | 已开工，未勾选；[开工](../history/koine/2026-12-05-a01-t01-start.md)；纳入 0.2 的 [DD-148、DD-150、DD-151、DD-159、DD-160](koine-0.2.md#已处置) 与 [DD-169](koine-0.2.md#发现登记) 的四处；[计划变更](../history/koine/2026-12-03-ledger-plan-change.md)小改；预算 M，≤3 个 `atlas/` 的 PR，用 0 |
-| koine/0.3/A01/T02 | BLOCKED | NOT RUN | 已开工，未勾选；不在活动位（TS-18，照 OD-D219 的先例）：`koine/0.3/A05/T00` 关闭后前 N 个可执行条目在它之前；解除条件：回到活动位；[开工](../history/koine/2026-12-05-a01-t02-start.md)；纳入 0.2 的 [DD-147、DD-156](koine-0.2.md#已处置) 与 [DD-169](koine-0.2.md#发现登记) 的一处；[计划变更](../history/koine/2026-12-03-ledger-plan-change.md)小改；预算 M，≤3 个 `atlas/` 的 PR，用 0 |
+| koine/0.3/A01/T02 | BLOCKED | NOT RUN | 已开工，未勾选；不在活动位（TS-18，OD-D273）：`koine/0.3/A05/T00` 关闭后前 N 个可执行条目在它之前；解除条件：回到活动位；[开工](../history/koine/2026-12-05-a01-t02-start.md)；纳入 0.2 的 [DD-147、DD-156](koine-0.2.md#已处置) 与 [DD-169](koine-0.2.md#发现登记) 的一处；[计划变更](../history/koine/2026-12-03-ledger-plan-change.md)小改；预算 M，≤3 个 `atlas/` 的 PR，用 0 |
 | koine/0.3/A01/T03 | PLANNED | NOT RUN | 未开工；承接 0.2 的 [DD-153、DD-169、DD-182](koine-0.2.md#发现登记) |
 | koine/0.3/A02/T00 | PLANNED | NOT RUN | 未开工；承接 0.2 的 [DD-121、DD-166、DD-168](koine-0.2.md#发现登记)、0.1 的 [DD-112](koine-0.1.md#发现登记) 与 0.3 的 [DD-186、DD-200、DD-205、DD-211](#发现登记)；[计划变更](../history/koine/2026-12-03-ledger-plan-change.md)改写 |
 | koine/0.3/A02/T01 | PLANNED | NOT RUN | 未开工；承接 0.2 的 [DD-163、DD-166、DD-168](koine-0.2.md#发现登记)、0.1 的 [DD-18、DD-112](koine-0.1.md#发现登记) 与 0.3 的 [DD-186、DD-196](#发现登记)；[计划变更](../history/koine/2026-12-03-ledger-plan-change.md)改写 |
@@ -74,7 +74,7 @@
 3. `koine/0.3/A05/T02`（活动，未开工）：本批判据待开工记录；剩余预算 M，≤3 个 `atlas/` 的 PR，用 0。
 4. `koine/0.3/A03/T01`（活动，未开工）：本批判据待开工记录；剩余预算 M，≤4 个 `atlas/` 的 PR，用 0。
 5. `koine/0.3/G00/T04`（纯等待负责人决定）：批 2，D2–D6；剩余预算 M，≤2 批，用 1。
-6. `koine/0.3/A01/T01`（活动，已开工）：批 1，不勾判据；剩余预算 M，≤3 个 `atlas/` 的 PR，用 0。
+6. `koine/0.3/A01/T01`（活动，已开工）：批 1，不勾判据；剩余预算 M，≤3 个 `atlas/` 的 PR，用 0；批 1 合并之后让出（OD-D273）。
 
 ## 待负责人决定
 
@@ -180,6 +180,7 @@
 | OD-D257 | 2026-12-05 | `koine/0.3/A00/T02` 开工时以问题工具问四题：第 1 题选推荐项，DD-206 并入 D2、走计划变更（另两项为“开工时拒绝，改交 `koine/0.3/A05/T01`”“延后”）；第 2 题 T56–T61（`ledger` 分支的快照）选“作业 extractor 读 ledger 分支”，分支存在时核对其头上的快照、不合报 error（不是推荐项；推荐项为“只写判定与样例，运行处登记发现”，另一项为“整个改交 `koine/0.3/A05/T00`”）；第 3 题选推荐项，`reviews` 在批次与关闭记录一律必填，停止与决定记录在 `merges` 非空或预算单位为批时必填（另两项为“四种都只在 `merges` 非空时必填”“门不判有无，只判写了的形状”）；第 4 题选推荐项，键名的列照现值读，只判反引号、小写字母、数字、`_`、`-` 与同表不重复，登记 DD-212（另两项为“改‘键名’的写法，容许 `-`”“照规格报 error”）；回答文件 `doc-governance-2026-11-17/koine-03/a00-t02/owner-answers-od-d257.json`，SHA-256 `7b936eccabc13e25f93f4b04ed1bc1747c5d5e881670506d17ca3c963a130139` | [`koine/0.3/A00/T02` 开工记录](../history/koine/2026-12-05-a00-t02-start.md#负责人的决定)、[计划变更记录](../history/koine/2026-12-05-a00-t02-plan-change.md) |
 | OD-D258 | 2026-12-05 | 开工前问代理数（ADR-0076 决策 30），选推荐项“写作 1 + 复核 1”：`koine/0.3/A01/T02` 开工，写作者写开工记录与去处清单，复核 1 名，改正时加核对 1 名（另两项为“写作 1，协调会话自查”“先不开”） | [`koine/0.3/A01/T02` 开工记录](../history/koine/2026-12-05-a01-t02-start.md#负责人的决定) |
 | OD-D263 | 2026-12-05 | `koine/0.3/A05/T00` 批 4 开批前的计划变更（DD-213）选推荐项“导出在本任务并改 A03/T01”：本任务 D4 加 T61 发现快照的导出一侧（第 91 行，D4 分母 12→13、重开），`koine/0.3/A03/T01` 的 D1 加发现的投影并接上导出的注入（另两项为“改交 A03/T01”“本任务自己补投影”）；回答文件 `doc-governance-2026-11-17/koine-03/a05-t00/b4/owner-answers-od-d263.json`，SHA-256 `9b1c7238f170c596133fdd6e0932c1a30feb21f97b378f3a0f35e2a6afabf665` | [计划变更记录](../history/koine/2026-12-05-a05-t00-dd213-plan-change.md) |
+| OD-D273 | 2026-12-05 | `koine/0.3/A05/T00` 关闭之后的活动位数（`koine/0.3/A01/T01`、`koine/0.3/A01/T02` 让出），以问题工具问一题，选推荐项“保持 4”：活动位为 `koine/0.3/A00/T02`、`koine/0.3/A05/T01`、`koine/0.3/A05/T02` 与 `koine/0.3/A03/T01`，`koine/0.3/A01/T02` 记 BLOCKED（解除条件“回到活动位”），`koine/0.3/A01/T01` 在批 1 合并之后让出（另两项为“改为 5”“改为 6”）；回答文件 `doc-governance-2026-11-17/koine-03/owner-answers-od-d273.json`，SHA-256 `913629ee18c57e13ec7e75e4d0ef1be20a8db4870c241eedd09e4b700affb7be` | [`koine/0.3/A05/T00` 关闭记录](../history/koine/2026-12-05-a05-t00-close.md#负责人的决定) |
 
 ## 发现登记
 
