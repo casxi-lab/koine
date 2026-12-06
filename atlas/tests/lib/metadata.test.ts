@@ -352,7 +352,7 @@ describe('the front matter checks read the rules page', () => {
     expect([...rules.notedRelations!]).toEqual(['revises', 'reinterprets', 'supersedes', 'partially-supersedes']);
     expect([[...rules.relationKeys!.all], rules.relationKeys!.required]).toEqual([['type', 'adr', 'part'], ['type', 'adr']]);
     expect([...rules.reopenedKeys!]).toEqual(['task', 'after_batch', 'criteria']);
-    expect([...rules.batchKinds!]).toEqual(['batch', 'close', 'stop', 'decision']);
+    expect([...rules.batchKinds!]).toEqual(['batch', 'close', 'stop', 'decision', 'single']);
     expect([...rules.sampleEvent!.values]).toEqual(['ordered', 'arrived', 'unboxed']);
     expect([...rules.fourKinds!]).toEqual(['research', 'architecture', 'governance', 'product']);
     expect([...rules.lifecycle!.values]).toEqual(['active', 'reference', 'legacy']);
@@ -362,8 +362,8 @@ describe('the front matter checks read the rules page', () => {
       ['docs/research/kyto-target/', 'kyto', 'plans/kyto-target-scope.md', '代码目录'],
       ['docs/research/cas-target/', 'kalyx', undefined, undefined],
     ]);
-    expect(rules.recordKinds!.size).toBe(17);
-    expect(rules.recordSchemas!.size).toBe(17);
+    expect(rules.recordKinds!.size).toBe(18);
+    expect(rules.recordSchemas!.size).toBe(18);
     // The required keys: 必填 of the key tables; T22's parenthesised additions ("自生效日起另加 …", ADR-0081) are not required.
     const required = (kind: string) => [...rules.requiredKeys!.get(kind)!].sort();
     expect(required('close')).toEqual(['batch', 'closes', 'date', 'task']);
