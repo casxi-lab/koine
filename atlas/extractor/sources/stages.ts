@@ -57,10 +57,13 @@
 //   kyto's retired IDs (`stage-retired`) only in the history, decisions, archive, research and proposals
 //   directories (the current kyto proposals excepted) and the ID migration ledgers.
 //
+// - The status pages (sources/stage-pages.ts, batch 2): the findings register of each status page and its reserved
+//   tasks against "下一步", and the status rows and "下一步" of the current status pages; they run after the checks
+//   above and before the references, in the checker's order.
+//
 // `checkStages` is pure (the Markdown documents in, diagnostics and counts out); `extractStages` reads koine at the
-// commit of the run. The status rows and "下一步" of the current status pages, the findings registers and the
-// reserved tasks against "下一步" stay with the checker until batch 2 of koine/0.3/A01/T01, the progress overview
-// and the retired ledger until batch 3.
+// commit of the run. The progress overview and the retired ledger stay with the checker until batch 3 of
+// koine/0.3/A01/T01.
 
 import type { Diagnostic, Entity, ProjectId, Project, Version } from '../../shared/model.ts';
 import { parseMd, type MdDoc } from '../../parse/md.ts';
@@ -68,6 +71,8 @@ import { diag, emptyPart, isMarkdownDocument, type ExtractCtx, type ParseCtx, ty
 import { bindTable, historyRun } from '../lib/spec.ts';
 import { proseLines } from './front-matter.ts';
 import { queueTable } from './plans-stage.ts';
+import { bare, sectionSpan, typedRows } from './stage-read.ts';
+import { checkStagePages, currentStatusPages, type StageRead } from './stage-pages.ts';
 
 /** A project in the stage format. */
 export interface StageProject {
@@ -186,9 +191,6 @@ function grammar(p: StageProject): Grammar {
   };
 }
 
-/** A cell as the checker read it: trimmed, backticks at either end removed. */
-const bare = (cell: string) => cell.trim().replace(/^`+|`+$/g, '');
-
 /** The members of the range start–end, or undefined when it is invalid. */
 export function rangeMembers(start: string, end: string): string[] | undefined {
   const cut = start.lastIndexOf('/');
@@ -226,29 +228,9 @@ const isTask = (id: string) => IDENT.exec(id)?.[5] !== undefined;
 const parentOf = (id: string) => id.slice(0, id.lastIndexOf('/'));
 const sorted = (xs: Iterable<string>) => [...xs].sort();
 
-/** The [first, last] lines of the section under a heading, up to the next heading of the same or a higher level. */
-function sectionSpan(lines: readonly string[], depth: number, title: string): [number, number] | undefined {
-  const at = lines.findIndex(l => new RegExp(`^#{${depth}}[ \\t]+${title}[ \\t]*$`).test(l));
-  if (at === -1) return undefined;
-  const stop = new RegExp(`^#{1,${depth}}(?:\\s|$)`);
-  for (let i = at + 1; i < lines.length; i++) if (stop.test(lines[i])) return [at + 1, i];
-  return [at + 1, lines.length];
-}
-
 /** The text without the lines of `span`. */
 function outside(lines: readonly string[], span: [number, number] | undefined): string {
   return span ? [...lines.slice(0, span[0] - 1), ...lines.slice(span[1])].join('\n') : lines.join('\n');
-}
-
-/** A table row: its line and cells as the checker read them. */
-interface Row {
-  line: number;
-  cells: string[];
-}
-
-/** The rows of the tables of `types` on the page, in document order. */
-function typedRows(doc: MdDoc, types: readonly string[], legacy: boolean): Row[] {
-  return doc.tables().filter(t => bindTable(t, types, legacy)).flatMap(t => t.rows.map(r => ({ line: r.line, cells: r.cells.map(bare) })));
 }
 
 /** One page of a stage: the plan or the status page, the index (milestone undefined) or a milestone's. */
@@ -300,7 +282,7 @@ export function stageDocuments(files: ReadonlyMap<string, string>, plan: string,
 type At = { path: string; line?: number };
 
 /** Check the stage plans and status pages of one project; push its diagnostics, return its counts. */
-function checkProject(p: StageProject, input: StagesInput, docs: ReadonlyMap<string, MdDoc>, prose: ReadonlyMap<string, string[]>, ctx: ParseCtx, out: Diagnostic[]): StageCounts {
+function checkProject(p: StageProject, input: StagesInput, docs: ReadonlyMap<string, MdDoc>, prose: ReadonlyMap<string, string[]>, current: ReadonlySet<string>, ctx: ParseCtx, out: Diagnostic[]): StageCounts {
   const g = grammar(p);
   const name = p.name;
   const report = (code: string, message: string, at?: At) => out.push(diag('error', code, message, at ? ctx.src(at.path, at.line) : undefined));
@@ -316,6 +298,7 @@ function checkProject(p: StageProject, input: StagesInput, docs: ReadonlyMap<str
   const allowed = new Map<string, [number, number] | undefined>();
   const pageMilestones: { id: string; path: string }[] = [];
   const stages: string[] = [];
+  const stageReads: StageRead[] = [];
   const stageFile = new RegExp(`^plans/${name}-(\\d+)\\.(\\d+)\\.md$`);
 
   for (const plan of sorted([...input.files.keys()].filter(k => stageFile.test(k)))) {
@@ -325,6 +308,8 @@ function checkProject(p: StageProject, input: StagesInput, docs: ReadonlyMap<str
     stages.push(label);
     const legacy = input.closed?.has(plan) ?? false;
     const pages = stagePages(input.files, docs, plan, legacy);
+    const read: StageRead = { label, parts: [] };
+    stageReads.push(read);
     const split = { plan: new Set(pages.plan.flatMap(x => x.milestone ?? [])), state: new Set(pages.state.flatMap(x => x.milestone ?? [])) };
     for (const [kind, other] of [['plan', 'state'], ['state', 'plan']] as const) {
       for (const milestone of sorted([...split[kind]].filter(x => !split[other].has(x)))) {
@@ -340,6 +325,8 @@ function checkProject(p: StageProject, input: StagesInput, docs: ReadonlyMap<str
         continue;
       }
       const index = page.milestone === undefined;
+      if (page.kind === 'state') read.parts.push(page.path);
+      if (index) read[page.kind] = page.path;
       const span = page.kind === 'plan' && index ? sectionSpan(prose.get(page.path)!, 2, '取消的任务') : undefined;
       if (page.kind === 'plan' && index) allowed.set(page.path, span);
       const rows = page.kind === 'plan' ? typedRows(doc, ['T01', 'T02', 'T05'], legacy) : typedRows(doc, ['T08', 'T09'], legacy);
@@ -630,6 +617,13 @@ function checkProject(p: StageProject, input: StagesInput, docs: ReadonlyMap<str
     downstream[id] = [...waiting].filter(c => c !== id && states.get(c) !== 'COMPLETE').length;
   }
 
+  // The status pages: the status rows and 下一步 of the current ones, the findings register of each and its reserved tasks
+  // against 下一步 (sources/stage-pages.ts).
+  checkStagePages({
+    project: { name, ident: g.ident }, stages: stageReads, definitions, cancelled, tasks, states, closure,
+    references: text => references(text, g), docs, prose, current, report,
+  });
+
   // References in every document: retired IDs, then cancelled and undefined IDs and ranges outside history and decisions.
   for (const t of p.cancelledTables) {
     const lines = prose.get(t.path);
@@ -702,7 +696,8 @@ export function checkStages(input: StagesInput, ctx: ParseCtx): StagesResult {
   }
   const diagnostics: Diagnostic[] = [];
   const counts = new Map<ProjectId, StageCounts>();
-  for (const p of PROJECTS.filter(x => !input.projects || input.projects.includes(x.name))) counts.set(p.name, checkProject(p, input, docs, prose, ctx, diagnostics));
+  const current = currentStatusPages(input.files);
+  for (const p of PROJECTS.filter(x => !input.projects || input.projects.includes(x.name))) counts.set(p.name, checkProject(p, input, docs, prose, current, ctx, diagnostics));
   return { diagnostics, counts };
 }
 
@@ -722,16 +717,37 @@ export function closedStagePlans(entities: readonly Entity[]): Set<string> {
   return out;
 }
 
-/** The checks on koine at the commit of the run (not on a head read as history, checked by the checker of its time). */
-export async function extractStages(ctx: ExtractCtx, closed: ReadonlySet<string>): Promise<Part> {
+/**
+ * The counts of each project as scripts/check-docs.py printed them (`<p>_stages=1`, …, `<p>_stage_downstream[<ID>]=n`;
+ * koine/0.3/A01/T01 D3), one line per project in the order of PROJECTS.
+ */
+export function stageCountLines(counts: ReadonlyMap<ProjectId, StageCounts>): string[] {
+  return PROJECTS.filter(p => counts.has(p.name)).map(p => {
+    const c = counts.get(p.name)!;
+    const n = p.name;
+    const keys: [string, number][] = [
+      [`${n}_stages`, c.stages], [`${n}_stage_milestones`, c.milestones], [`${n}_stage_tasks`, c.tasks], [`${n}_stage_depth`, c.depth],
+      [`${n}_stage_handoffs`, c.handoffs], [`${n}_stage_blocked`, c.blocked], [`${n}_stage_cancelled`, c.cancelled],
+      [`${n}_stage_checkpoints`, c.checkpoints], ...Object.entries(c.downstream).map(([id, v]): [string, number] => [`${n}_stage_downstream[${id}]`, v]),
+    ];
+    return keys.map(([k, v]) => `${k}=${v}`).join(', ');
+  });
+}
+
+/**
+ * The checks on koine at the commit of the run (not on a head read as history, checked by the checker of its time),
+ * and the counts of each project (stageCountLines; none on a head read as history).
+ */
+export async function extractStages(ctx: ExtractCtx, closed: ReadonlySet<string>): Promise<{ part: Part; counts: string[] }> {
   const part = emptyPart();
-  if (historyRun()) return part;
+  if (historyRun()) return { part, counts: [] };
   const paths = (await ctx.snap.listMarkdown()).filter(isMarkdownDocument);
   const texts = await Promise.all(paths.map(path => ctx.snap.readText(path)));
   const files = new Map<string, string>();
   paths.forEach((path, i) => {
     if (texts[i] !== undefined) files.set(path, texts[i]!);
   });
-  part.diagnostics.push(...checkStages({ files, closed }, ctx).diagnostics);
-  return part;
+  const result = checkStages({ files, closed }, ctx);
+  part.diagnostics.push(...result.diagnostics);
+  return { part, counts: stageCountLines(result.counts) };
 }

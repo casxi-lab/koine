@@ -37,16 +37,22 @@ const texts = (f: Facts) => Object.fromEntries(ITEMS.map(i => [i, f[i].map(tuple
 
 describe('the extractor on the sample tree', () => {
   it('writes a bundle', () => {
-    // The sample is no consistent koine, and the stage checks (extractor/sources/stages.ts) say so, the run exiting 1:
-    // its metadata.md is koine's page, naming koine's and krepi's IDs, and its kyto and koine stages have no milestone
-    // status rows (the koine status page has no status rows at all, a sample of the overview item). No other error.
+    // The sample is no consistent koine, and the stage checks (extractor/sources/stages.ts, stage-pages.ts) say so, the
+    // run exiting 1: its metadata.md is koine's page, naming koine's and krepi's IDs; its kyto and koine stages have no
+    // milestone status rows (the koine status page has no status rows at all, a sample of the overview item); and the
+    // current pages of kalyx 0.2 and kyto 0.1 write their milestone notes and kyto's 下一步 item short (the checker
+    // reported the same on the sample, koine/0.3/A01/T01 batch 2). No other error.
     expect(code).toBe(1);
     const errors = core.diagnostics.filter(d => d.level === 'error');
-    expect(errors.filter(d => !d.code.startsWith('stage-'))).toEqual([]);
-    expect(new Set(errors.map(d => d.code))).toEqual(new Set(['stage-reference-undefined', 'stage-range-undefined', 'stage-status-missing']));
-    expect(errors.filter(d => d.code !== 'stage-status-missing').every(d => d.src?.path === 'docs/governance/metadata.md')).toBe(true);
+    expect(new Set(errors.map(d => d.code))).toEqual(new Set([
+      'stage-reference-undefined', 'stage-range-undefined', 'stage-status-missing', 'stage-milestone-note', 'next-step-shape',
+    ]));
+    expect(errors.filter(d => d.code.startsWith('stage-r')).every(d => d.src?.path === 'docs/governance/metadata.md')).toBe(true);
     expect(errors.filter(d => d.code === 'stage-status-missing').map(d => d.message)).toEqual([
       'kyto/0.1/E00: kyto stage milestone missing from current status', 'koine/0.1/G00: koine stage milestone missing from current status',
+    ]);
+    expect(errors.filter(d => d.code === 'stage-milestone-note' || d.code === 'next-step-shape').map(d => `${d.src?.path}:${d.src?.line}`)).toEqual([
+      'progress/projects/kalyx-0.2.md:9', 'progress/projects/kyto-0.1.md:9', 'progress/projects/kyto-0.1.md:20',
     ]);
   });
 

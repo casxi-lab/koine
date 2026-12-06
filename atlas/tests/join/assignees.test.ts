@@ -3,7 +3,9 @@
 // KrepiFindings cases) state them for the check script: the cells are read by sources/status.ts,
 // the reserved rows come from the stage plan's SR line (sources/plans-stage.ts) and the join
 // computes whether they are runnable and cross-checks 下一步. Where the script reports an error, the
-// extractor gives a warning (finding-assignee-format, finding-assignee-unknown, active-slot-mismatch);
+// extractor gives a warning (active-slot-mismatch); the cells themselves are judged by the stage checks, the script's
+// judgments that koine/0.3/A01/T01 batch 2 moved (sources/stage-pages.ts, errors finding-assignee-format and
+// finding-assignee-unknown, tests/stages/findings.test.ts), so the reader and the join only read them;
 // where the script's rule is one the extractor does not apply (the pages of LEGACY_FINDING_HEADER,
 // S2 and S4), the test says what the extractor reads instead. Every page, plan and entity is invented.
 
@@ -168,12 +170,14 @@ describe('the 承接任务 cells (S1–S6)', () => {
     ];
     for (const cell of cells) {
       const p = parsePage(statusPage([row('DD-01', 'OPEN', cell)]));
-      expect(codes(p.diagnostics)).toEqual([`DD-01: 承接任务 is — or backticked task ids separated by 、, not ${JSON.stringify(cell)}`]);
+      // The stage checks report the cell (finding-assignee-format); the reader does not repeat it.
+      expect(codes(p.diagnostics)).toEqual([]);
       // A cell that is not well formed names no task: it makes no reserved row runnable.
       expect(p.findings[0].assignees).toEqual([]);
     }
     const twice = parsePage(statusPage([row('DD-03', 'OPEN', `\`${C0}\`、\`${C0}\``)]));
-    expect(codes(twice.diagnostics)).toEqual([`DD-03: 承接任务 names ${C0} twice`]);
+    expect(codes(twice.diagnostics)).toEqual([]);
+    expect(twice.findings[0].assignees).toEqual([]);
   });
 
   it('S6 and the cross-project check: an undefined task and a cancelled one, of this project or another', () => {
@@ -185,11 +189,9 @@ describe('the 承接任务 cells (S1–S6)', () => {
       finding('DD-05', KOINE_PAGE, { ...assigned(['koine/0.1/C00/T08']), present: false }),
     ];
     const out = join(input(tasks, fs, [next(A0, 1, KOINE_PAGE), next(G0, 2, KOINE_PAGE)], [pageInfo(KOINE_PAGE, true)]));
-    expect(codes(out.core.diagnostics)).toEqual([
-      'DD-01: 承接任务 names koine/0.1/C00/T09, which no stage plan defines',
-      'DD-02: 承接任务 names koine/0.1/C00/T05, a cancelled task',
-      'DD-03: 承接任务 names kyto/0.1/E09/T09, which no stage plan defines',
-    ]);
+    // The stage checks report them: koine's IDs as finding-assignee-unknown, kyto's as kyto's undefined reference
+    // (stage-reference-undefined); the join does not repeat it.
+    expect(codes(out.core.diagnostics)).toEqual([]);
   });
 });
 

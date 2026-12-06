@@ -102,7 +102,7 @@ export interface NextItem {
    * `离开活动位`, `未满足`, `…后进入活动位`, `…后可执行`, `BLOCKED` → false; otherwise undefined.
    */
   active?: boolean;
-  /** `进行中` → true, `未开工` → false. */
+  /** The tag `已开工` → true, `未开工` → false (the values of the 注 of T10; 0.2's DD-169). */
   started?: boolean;
   queue?: number;                // `第 N 位`
   budget?: Budget;
@@ -168,7 +168,8 @@ export interface StatusPageInfo {
   /**
    * The number of active slots N (TS-17, ADR-0079 decision 2): the one row of the table in the
    * `## 活动位数` section (T54), a positive integer; absent without the section (the join takes the
-   * initial value) or when the section has no such row (warning `slot-count-unparsed`).
+   * initial value) or when the section has no such row (sources/stage-pages.ts reports it on a current page,
+   * error `slot-count-unparsed`).
    */
   slots?: number;
 }
@@ -850,21 +851,17 @@ function splitTags(tags: string): string[] {
 /**
  * The 活动位数 of a status page (T54 of docs/governance/metadata.md; ADR-0079 decision 2): the
  * `## 活动位数` section holds one table of T54's header with one row, whose first cell is a positive
- * integer. Undefined without the section. A section without exactly one such row gives the warning
- * `slot-count-unparsed`, and the page counts as having none (the initial value).
+ * integer. Undefined without the section, and when the section has no such row: the page counts as having none
+ * (the initial value); on a current page sources/stage-pages.ts reports it (error `slot-count-unparsed`, the checker's
+ * judgment, koine/0.3/A01/T01 batch 2).
  */
 function parseSlotCount(ctx: PageCtx): number | undefined {
-  const { doc, at, diagnostics } = ctx;
+  const { doc } = ctx;
   const section = doc.allSections().find(s => s.depth === 2 && s.title === '活动位数');
   if (!section) return undefined;
   const rows = typed(ctx, 'T54', section).flatMap(({ t, b }) => t.rows.map(row => ({ b, row })));
   const cell = rows.length === 1 ? plainOfCol(rows[0].b, rows[0].row, 0)?.trim() : undefined;
-  if (cell === undefined || !/^[1-9]\d*$/.test(cell)) {
-    diagnostics.push(diag('warning', 'slot-count-unparsed',
-      `活动位数 is not one row of a ${tableSpec()?.names('T54').join('|') || 'T54'} table with a positive integer (T54); the initial value is taken`,
-      at(section.line, undefined, section.anchor)));
-    return undefined;
-  }
+  if (cell === undefined || !/^[1-9]\d*$/.test(cell)) return undefined;
   return Number(cell);
 }
 
@@ -895,7 +892,7 @@ function parseNext(ctx: PageCtx): NextItem[] {
     const tags = splitTags(tagsRaw);
     const q = /第 ?(\d+) ?位/.exec(tagsRaw);
     const active = classifyActive(tagsRaw);
-    const started = /进行中/.test(tagsRaw) ? true : /未开工/.test(tagsRaw) ? false : undefined;
+    const started = tags.includes('已开工') ? true : tags.includes('未开工') ? false : undefined;
     const { budget, used } = parseNextBudget(body);
     out.push({
       task: w.id, ordinal: item.number ?? out.length + 1, raw, tags, tagsRaw, body,
@@ -1182,12 +1179,15 @@ const ACTIVE_DIRS = /^progress\/history\/(krepi|kalyx|kosmo|kyto|koine)\//;
 /** A task id in a 承接任务 cell: backticked, of a project with stages (kyma ids are retired, ADR-0036). */
 const STAGE_STREAMS = Object.entries(STREAMS).filter(([p]) => p !== 'kyma');
 const ASSIGNEE = `\`(?:${STAGE_STREAMS.map(([p]) => p).join('|')})/\\d+\\.\\d+/[${[...new Set(STAGE_STREAMS.map(([, l]) => l).join(''))].join('')}]\\d{2}/T\\d{2}\``;
-/** A 承接任务 cell (docs/governance/metadata.md#计划与状态页的表): — or task ids joined by 、 without spaces. */
-const ASSIGNEE_CELL = new RegExp(`^(?:—|${ASSIGNEE}(?:、${ASSIGNEE})*)$`);
+/**
+ * A 承接任务 cell (docs/governance/metadata.md#计划与状态页的表): — or task ids joined by 、 without spaces; the one pattern
+ * of the cell, which the stage checks judge by too (sources/stage-pages.ts, error `finding-assignee-format`).
+ */
+export const ASSIGNEE_CELL = new RegExp(`^(?:—|${ASSIGNEE}(?:、${ASSIGNEE})*)$`);
 
 /**
- * The tasks of a 承接任务 cell as written, or a warning (`finding-assignee-format`) and none when the
- * cell is not — or backticked task ids joined by 、, or names a task twice.
+ * The tasks of a 承接任务 cell as written, or a problem and none when the cell is not — or backticked task ids
+ * joined by 、, or names a task twice (sources/stage-pages.ts reports it, error `finding-assignee-format`).
  */
 export function assigneesOf(cell: string): { tasks: EntityId[]; problem?: string } {
   const v = cell.trim();
@@ -1209,8 +1209,9 @@ function parseFindings(ctx: PageCtx): { findings: FindingX[]; assigneeColumn?: b
   // A table of the section whose header is not T14's is not read (the early registers are, on a page
   // that is not current: lib/legacy.ts).
   reportDrift(ctx, ['T14']);
-  // T14: 编号, 日期, 状态, 来源, 发现, 建议归属, 承接任务 (the early registers of lib/legacy.ts lack some).
-  for (const { t, b } of typed(ctx, 'T14')) {
+  // T14: 编号, 日期, 状态, 来源, 发现, 建议归属, 承接任务 (the early registers of lib/legacy.ts lack some), only in the
+  // `## 发现登记` section and its `### 已处置` (the spec's T14; 0.2's DD-169).
+  for (const { t, b } of section ? typed(ctx, 'T14', section) : []) {
     const anchor = (section && section.contains(t.line) ? section.anchor : t.section?.anchor) ?? '';
     const resolvedTable = t.sectionPath.some(s => s === '已处置');
     const stateCol = b.col(2);
@@ -1235,8 +1236,9 @@ function parseFindings(ctx: PageCtx): { findings: FindingX[]; assigneeColumn?: b
       if (prefixProject && prefixProject !== ctx.project) {
         diagnostics.push(diag('warning', 'finding-prefix-project', `${number} is registered on a ${ctx.project} page`, src));
       }
+      // The 日期 cell, the state against its table and the 承接任务 cell are judged by sources/stage-pages.ts (errors
+      // finding-date, finding-state-table, finding-assignee-format; koine/0.3/A01/T01 batch 2, 0.2's DD-151).
       const day = (plainOfCol(b, row, 1) ?? '').trim();
-      if (b.col(1) !== -1 && !DAY.test(day)) diagnostics.push(diag('warning', 'finding-bad-day', `${number}: 日期 "${day}"`, src));
       const text = textCol !== -1 ? row.cells[textCol] : '';
       const owner = cellOf(b, row, 5) ?? '';
       const ownerPlain = plainOfCol(b, row, 5) ?? '';
@@ -1246,12 +1248,8 @@ function parseFindings(ctx: PageCtx): { findings: FindingX[]; assigneeColumn?: b
       if (stateCol !== -1) {
         stateSource = 'column';
         const value = row.plain[stateCol].replace(/`/g, '').trim().toUpperCase();
-        const mapped = v.findingStates[value];
-        if (mapped) state = mapped;
-        else {
-          state = 'unknown';
-          diagnostics.push(diag('warning', 'finding-state-vocabulary', `${number}: 状态 "${row.plain[stateCol]}" is not in the vocabulary`, src));
-        }
+        // AWAITING-OWNER is no state of the spec: only a page read with the old headers knows it (lib/legacy.ts).
+        state = (ctx.legacy ? v.legacyFindingStates : v.findingStates)[value] ?? 'unknown';
       } else {
         // A row of `### 已处置` without a 状态 column is resolved (as timeline.ts reads it).
         const p = proseState(ownerPlain) ?? (resolvedTable ? 'resolved' : undefined);
@@ -1264,9 +1262,7 @@ function parseFindings(ctx: PageCtx): { findings: FindingX[]; assigneeColumn?: b
       const split = ownerTaskSplit(owner);
       let assignees: EntityId[] | undefined;
       if (assigneeCol !== -1) {
-        const a = assigneesOf(row.cells[assigneeCol] ?? '');
-        if (a.problem) diagnostics.push(diag('warning', 'finding-assignee-format', `${number}: 承接任务 ${a.problem}`, src));
-        assignees = a.tasks;
+        assignees = assigneesOf(row.cells[assigneeCol] ?? '').tasks;
       }
       // With the column, it alone names the tasks that handle the finding; 建议归属 still says which declined it.
       const owners = assignees ?? split.owners;

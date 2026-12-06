@@ -260,7 +260,8 @@ describe('krepi 0.1 status page (excerpt)', () => {
   it('classifies the active slots of 下一步', () => {
     expect(p.checkpoints.map(c => c.tag)).toEqual(['v0.1.0-dev.1', 'v0.1.0-dev.2', 'v0.1.0-dev.3', 'v0.1.0-dev.4', 'v0.1.0']);
     expect(p.next.map(n => [n.task, n.queue, n.active, n.started ?? null])).toEqual([
-      ['krepi/0.1/F04/T08', 20, true, true],
+      // The old page writes 进行中; only the 注 of T10, 已开工 and 未开工, give `started` (0.2's DD-169).
+      ['krepi/0.1/F04/T08', 20, true, null],
       ['krepi/0.1/V00/T07', 22, true, false],        // "随 … 关闭进入活动位"
       ['krepi/0.1/F00/T04', 23, false, null],        // "负责人暂停记 BLOCKED … 不占活动位"
       ['krepi/0.1/F01/T04', 25, true, false],        // "在活动位"
@@ -335,8 +336,10 @@ describe('historical and future formats', () => {
       work: 'COMPLETE', findingEvents: [{ finding: 'MD-21', event: 'registered' }, { finding: 'MD-22', event: 'registered' }],
     }));
     expect(p.status.get('kyto/0.2/H00/T02')).toEqual(expect.objectContaining({ result: 'NOT RUN', resultText: 'DONE' }));
+    // A 状态 that is no value of the spec is the stage checks' error against its table (finding-state-table,
+    // sources/stage-pages.ts); the reader does not repeat it.
     expect(p.diagnostics.map(d => [d.level, d.code])).toEqual([
-      ['warning', 'status-result-unparsed'], ['info', 'next-item-unparsed'], ['warning', 'finding-state-vocabulary'],
+      ['warning', 'status-result-unparsed'], ['info', 'next-item-unparsed'],
     ]);
 
     expect(p.next.map(n => [n.task, n.active, n.body])).toEqual([

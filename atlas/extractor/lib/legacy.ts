@@ -75,6 +75,16 @@ export const LEGACY_HEADERS: readonly LegacyHeader[] = [
 ];
 
 /**
+ * 发现状态 values that only the old registers wrote, as they spelled them: AWAITING-OWNER is no value of the spec, so a
+ * current page that writes it has an entry in the wrong table (sources/stage-pages.ts, 0.2's DD-169); the readers of
+ * pages with the old headers (history, closed stages) take it as awaiting-owner (lib/vocab.ts legacyFindingStates).
+ */
+export const LEGACY_FINDING_STATES: readonly { value: string; state: 'awaiting-owner' }[] = [
+  { value: 'AWAITING-OWNER', state: 'awaiting-owner' }, { value: 'AWAITING_OWNER', state: 'awaiting-owner' },
+  { value: 'AWAITING OWNER', state: 'awaiting-owner' },
+];
+
+/**
  * Decision numbers outside the project key table: the frozen projects' old numbers, read only in
  * their archived material (`archive/` and the history of the pages archived there). A number
  * without a letter elsewhere (krepi's numbers before its migration, in ADRs, research and plans) is
