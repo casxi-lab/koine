@@ -6,8 +6,8 @@
 // progress/data/koine-0.3/a00-t02-d1-types.tsv and a00-t02-d1-value-types.tsv, as the plan change
 // progress/history/koine/2026-12-05-a00-t02-d1-plan-change.md reads them for the ledger snapshots.
 //
-// - Effective day: SPEC_GATE_FROM; until it is written (koine/0.3/A00/T02 batch 2) nothing is judged.
-//   A commit committed before it is not judged (`--worktree` has no such date).
+// - Effective day: SPEC_GATE_FROM, written by koine/0.3/A00/T02 batch 2 (the day after its merge). A
+//   commit committed before it (America/Los_Angeles) is not judged (`--worktree` has no such date).
 // - Which tables: on a page the summary table (总表) places a type on (its 所在页 cell: the backticked
 //   path patterns outside parentheses, else the document category of docs/governance/documents.md
 //   whose name the cell starts with), a table whose header is one of the type's; a type whose row key
@@ -49,9 +49,12 @@ import { laDay } from './timeline.ts';
 
 /**
  * The first day (America/Los_Angeles) the gate judges: the day after the merge of koine/0.3/A00/T02's
- * last pull request, written there (its start record, 生效日与告知). Undefined: not judged yet.
+ * last pull request (its start record, 生效日与告知: written before the merge as the day after the
+ * expected merge day, changed in the same pull request when the merge falls on another day). Commits
+ * committed on or after it are judged, and records (D2, D3's declarations) whose file name starts
+ * with it or a later day; the ledger snapshots from the day a CI run starts.
  */
-export const SPEC_GATE_FROM: Day | undefined = undefined;
+export const SPEC_GATE_FROM: Day = '2026-12-08';
 
 /**
  * The pages not yet migrated and, for each, the types on it not yet migrated (the start record's D1
@@ -810,11 +813,10 @@ export async function judgePages(ctx: ExtractCtx, r: GateRules, lines: ReadonlyM
 
 /**
  * The gate's diagnostics on koine as `ctx` reads it (see the head of this module). `from` replaces
- * SPEC_GATE_FROM (tests); without either, nothing is judged.
+ * SPEC_GATE_FROM (tests).
  */
 export async function specGate(ctx: ExtractCtx, entities: readonly Entity[], opts: { from?: Day } = {}): Promise<Diagnostic[]> {
   const from = opts.from ?? SPEC_GATE_FROM;
-  if (from === undefined) return [];
   let base: string, head: string | undefined;
   if (ctx.snap.worktree) {
     if (!ctx.branch) return []; // the bare-reference gate reports gate-base-missing

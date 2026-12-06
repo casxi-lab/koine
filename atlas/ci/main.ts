@@ -224,8 +224,7 @@ export async function ciExtract(argv: readonly string[], env: NodeJS.ProcessEnv 
  * replace the clock and SPEC_GATE_FROM (tests).
  */
 export function ledgerGate(checkout: string, rev: string, entities: readonly Entity[], env: NodeJS.ProcessEnv = process.env, opts: { now?: Date; from?: Day } = {}): { lines: string[]; failed: boolean } {
-  const from = 'from' in opts ? opts.from : SPEC_GATE_FROM;
-  if (from === undefined) return { lines: ['ledger snapshots: not judged (SPEC_GATE_FROM is not written yet)'], failed: false };
+  const from = opts.from ?? SPEC_GATE_FROM;
   const today = laDay(Math.floor((opts.now ?? new Date()).getTime() / 1000));
   if (today < from) return { lines: [`ledger snapshots: not judged before ${from} (today ${today})`], failed: false };
   const git = (...args: string[]) => execFileSync('git', ['-C', checkout, ...args], { encoding: 'utf8', env, stdio: ['ignore', 'pipe', 'ignore'] });

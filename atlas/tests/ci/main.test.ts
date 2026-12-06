@@ -17,6 +17,8 @@ import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest
 import { checkoutTop, ciExtract, CLONED, cloneArgs, diagnosticLine, githubCloneUrl, parseCiArgs, registerAt, UsageError } from '../../ci/main.ts';
 import { keyText, parseRegister, REGISTER, REGISTER_TYPE } from '../../ci/warnings.ts';
 import { tableSpec } from '../../extractor/lib/spec.ts';
+import { SPEC_GATE_FROM } from '../../extractor/spec-gate.ts';
+import { laDay } from '../../extractor/timeline.ts';
 import { SPEC_PAGE_IN_REPOS, withoutStageIds } from '../lib/spec-setup.ts';
 import type { Core, Diagnostic, Entity } from '../../shared/model.ts';
 import { commitFiles, git, GIT_ENV, initRepo, tempDir } from '../lib/temp-repo.ts';
@@ -43,6 +45,13 @@ const RUNNER = '/home/runner/work/_temp/atlas-ci';
 /** The register's columns, as the table spec gives them (T41). */
 const COLUMNS = tableSpec()!.names(REGISTER_TYPE);
 const sampleRows = parseRegister(fixture(REGISTER), COLUMNS).rows;
+/** Whether step 6 reads the ledger branch today (from SPEC_GATE_FROM on, by the clock). */
+const ledgerRead = () => laDay(Math.floor(Date.now() / 1000)) >= SPEC_GATE_FROM;
+/** Step 6's line by the clock: not judged before SPEC_GATE_FROM; from it on, the invented checkouts have no origin/ledger. */
+function ledgerLine(): string {
+  const today = laDay(Math.floor(Date.now() / 1000));
+  return `ci-extract: ${ledgerRead() ? 'info: the ledger branch origin/ledger does not exist; its snapshots are not judged' : `ledger snapshots: not judged before ${SPEC_GATE_FROM} (today ${today})`}`;
+}
 
 /**
  * An extractor that writes a bundle of the samples `diagnostics` and `findings` (file names in
@@ -265,6 +274,8 @@ describe('npm run ci-extract', () => {
       // Then the register at the revision, and the table spec there (its header, T41).
       `GIT_TERMINAL_PROMPT=1 show --no-textconv ${C}:${REGISTER}`,
       `GIT_TERMINAL_PROMPT=1 show --no-textconv ${C}:docs/governance/metadata.md`,
+      // From SPEC_GATE_FROM on, step 6 looks for the ledger branch.
+      ...(ledgerRead() ? [`GIT_TERMINAL_PROMPT=1 -C ${koine} rev-parse --verify --quiet origin/ledger^{commit}`] : []),
     ]);
     for (const key of CLONED) {
       expect(run.log, key).toContainEqual(expect.stringMatching(new RegExp(`^ci-extract: cloned ${key} from ${literal(githubCloneUrl(key))} `)));
@@ -296,7 +307,7 @@ describe('npm run ci-extract', () => {
       'ci-extract: stale rows: 0',
       'ci-extract: rows with an undefined finding: 0',
       'ci-extract: the warnings match extractor-warnings.tsv',
-      'ci-extract: ledger snapshots: not judged (SPEC_GATE_FROM is not written yet)',
+      ledgerLine(),
     ]);
     expect(run.log).toContain(`warning: repo-missing: repository kamp not found at ${join(work, 'repos', 'kamp')}`);
   });
@@ -317,7 +328,7 @@ describe('npm run ci-extract', () => {
       `stale: extractor-warnings.tsv:7: ${keyText(sampleRows[5])}`,
       'ci-extract: rows with an undefined finding: 0',
       expect.stringMatching(/^ci-extract: the warnings do not match extractor-warnings\.tsv; /),
-      'ci-extract: ledger snapshots: not judged (SPEC_GATE_FROM is not written yet)',
+      ledgerLine(),
     ]);
   });
 
@@ -387,7 +398,7 @@ describe('the warning register in npm run ci-extract', () => {
       'ci-extract: stale rows: 0',
       'ci-extract: rows with an undefined finding: 0',
       'ci-extract: the warnings match extractor-warnings.tsv',
-      'ci-extract: ledger snapshots: not judged (SPEC_GATE_FROM is not written yet)',
+      ledgerLine(),
     ]);
   });
 

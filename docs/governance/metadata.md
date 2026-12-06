@@ -239,7 +239,7 @@ basis: [progress/history/krepi/2026-11-11-f04-t08-start.md]
 
 **追加的一节**（ADR-0080 决策 4；[ADR-0081](../decisions/0081-koine-record-fields.md) 决策 19）。已合并的记录（如每周运行记录）后来追加一节时，正文只在末尾加一节，原有各行不动；`findings`、`resolves` 这类列表键只在末尾加项，不删、不改次序；标量键不改。追加的值以追加 PR 的合并提交确认，追加不触发新的必填。每周运行记录追加之后将超过 16 KiB 时，另开一份以该次查看日期命名的记录，范围写“接上一份”。
 
-**新键的生效**（任务行 `koine/0.3/G00/T01` D4；[ADR-0081](../decisions/0081-koine-record-fields.md) 决策 26、27）。上面两张键表中由 ADR-0081 新设或扩大种类的键，标“自生效日起必填”的，对文件名日期不早于生效日（`koine/0.3/A00/T02` 合并日的次日，即其最后一个 PR 合并日的次日，A00/T02 D2）的记录由门核对；此前有则写，现行检查（含 `koine/0.3/A01/T00` 移进抽取器的部分）对新键只核对它是键表中的键，已有键（如 `baseline`、`denominators`、`criteria_checked`）照旧核对值的形状。更早的带头记录由 `koine/0.3/C00/T00`–`koine/0.3/C00/T04` 按差异清单只回填头、不改正文，冻结项目 kyma 与 maintenance 目录中的随 koine 一批；已关闭的任务不回填 `budget_used`、`budget_prs`。回填的旧记录不产生新宣称，生效日之前只在正文的判据勾选除外：它回填进头的 PR 合并时由对账器确认，可以晚于导入（负责人 2026-12-04 定，OD-D241 第 3 题，经 OD-D243 落实）。
+**新键的生效**（任务行 `koine/0.3/G00/T01` D4；[ADR-0081](../decisions/0081-koine-record-fields.md) 决策 26、27）。上面两张键表中由 ADR-0081 新设或扩大种类的键，标“自生效日起必填”的，对文件名日期不早于生效日（`koine/0.3/A00/T02` 最后一个 PR 合并日的次日，即 `atlas/extractor/spec-gate.ts` 中的常量 `SPEC_GATE_FROM`）的记录，在新增或改动时由门核对（`atlas/extractor/record-gate.ts`，A00/T02 D2）；其中 `reviews` 照 OD-D257 第 3 题读：批次与关闭记录一律必填，停止与决定记录在 `merges` 非空或任务行预算格首子句的单位为 `批` 时必填（任务所在的计划页还在过渡常量 `UNMIGRATED_PAGES` 中时不读单位，只看 `merges`）；此前有则写，现行检查（含 `koine/0.3/A01/T00` 移进抽取器的部分）对新键只核对它是键表中的键，已有键（如 `baseline`、`denominators`、`criteria_checked`）照旧核对值的形状。更早的带头记录由 `koine/0.3/C00/T00`–`koine/0.3/C00/T04` 按差异清单只回填头、不改正文，冻结项目 kyma 与 maintenance 目录中的随 koine 一批；已关闭的任务不回填 `budget_used`、`budget_prs`。回填的旧记录不产生新宣称，生效日之前只在正文的判据勾选除外：它回填进头的 PR 合并时由对账器确认，可以晚于导入（负责人 2026-12-04 定，OD-D241 第 3 题，经 OD-D243 落实）。
 
 **体量**（TS-19，[ADR-0073](../decisions/0073-koine-record-size.md) 决策 1–4）。文件名日期不早于 `SIZE_FROM` 的记录按整个文件的字节数（UTF-8，含 YAML 头）核对：超过 8 KiB（8,192）给警告，超过 16 KiB（16,384）是错误；更早的记录不核对、不改写。日期都按 America/Los_Angeles（上文日期一行）。警告只出现在 check-docs 的输出与 CI 日志中，不挡合并。写法：
 
@@ -657,7 +657,7 @@ ADR-0076 决策 1 的三类事实落到页与节（ADR-0080 决策 1）：
 
 ## 表类型
 
-本节是 koine 文档中有机器读者的表与数据文件的规格（[ADR-0078](../decisions/0078-koine-table-spec.md)；比较提案 [`koine-table-spec.md`](../proposals/koine-table-spec.md)，盘点 [`g00-t00-table-types.tsv`](../../progress/data/koine-0.3/g00-t00-table-types.tsv)）。抽取器自 `koine/0.3/A01/T00` 起读本节，`atlas/` 中重复本节的常量随之删去；表与单元格（含三格）的门由 `koine/0.3/A00/T02` 实施，自它合并日的次日起只挡新写的内容与改动的行；在此之前本节只是规则文字，现行检查照旧。盘点中不入规格的表（没有机器读者的，冻结与归档材料，记录与 ADR 的正文）不受本节约束。
+本节是 koine 文档中有机器读者的表与数据文件的规格（[ADR-0078](../decisions/0078-koine-table-spec.md)；比较提案 [`koine-table-spec.md`](../proposals/koine-table-spec.md)，盘点 [`g00-t00-table-types.tsv`](../../progress/data/koine-0.3/g00-t00-table-types.tsv)）。抽取器自 `koine/0.3/A01/T00` 起读本节，`atlas/` 中重复本节的常量随之删去；表与单元格（含三格）的门由 `koine/0.3/A00/T02` 实施（`atlas/extractor/spec-gate.ts`；诊断代码与用法见 [atlas/README.md](../../atlas/README.md#use)），自它最后一个 PR 合并日的次日，即该模块中的常量 `SPEC_GATE_FROM`，起只挡新写的内容与改动的行：提交日期早于它的不判（读工作树时没有这一条）；还没迁移的页与其中的类型列在过渡常量 `UNMIGRATED_PAGES` 中，只核对表头与每行格数，`koine/0.3/C00` 每迁一批，同一 PR 从中删去迁过的页。`ledger` 分支的快照（T56–T61）不经 PR，不限新写的行：自 `SPEC_GATE_FROM`（按 CI 运行之日）起，CI 入口读运行时 `origin/ledger` 的头，核对各项目当前阶段目录中已有的快照文件，其中的编号只核对形状与项目（OD-D269 第 2 题）。生效日之前本节只是规则文字，现行检查照旧。盘点中不入规格的表（没有机器读者的，冻结与归档材料，记录与 ADR 的正文）不受本节约束。
 
 ### 通则
 
@@ -792,7 +792,8 @@ koine 仓库 `progress/data/<阶段>/` 下的 TSV（ADR-0073 决策 3 的长表�
 - **列表列。** 各项以 `;` 分隔，不加空格；新文件即使沿用旧文件的列名，也照本方言（kosmo 线的答复）。
 - **表头的登记。** 表头是 ASCII 的 `snake_case`，一个文件中不重复；各数据目录 `README.md` 的文件表（T39）为登记：“列”格以反引号列名按次序写全，列表列在列名之后紧接“（列表）”，门核对它与文件第 1 行逐列相同（OD-D185 第 4 题）。
 - **通用列名。** 下列列名在任何数据文件中照所列的值类型：`task` 任务编号，`tasks` 任务编号的列表，`id` 发现编号或决定编号，`date` 日期，`sha256` 64 位小写十六进制，`path` 路径，`location` 写作 `路径:行` 或 `仓库@提交:路径:行`，`count` 与 `rows` 整数；其余列名为文字。
-- **已有文件。** 是冻结的证据，不迁、不改写（0.3 计划的“不含”）；门只核对新文件与改动的行。
+- **已有文件。** 是冻结的证据，不迁、不改写（0.3 计划的“不含”）。
+- **由门核对。** 自 `SPEC_GATE_FROM`（见 [表类型](#表类型) 页首）起由门核对（`atlas/extractor/record-gate.ts`，`koine/0.3/A00/T02` D3），未改动的文件不核对：新增的文件整份核对，含通用列名的值类型（`task`、`tasks`、`id` 的编号须有定义）；改动的已有文件只核对表头与新增、改动的行的方言，不核对通用列名的值类型（负责人 2026-12-06 定，OD-D280）；文件表（T39）的行新增或改动时与所指文件的第 1 行对照；文件名日期不早于它的记录中 `artifact_rows`、`artifact_sha256` 的行新增或改动时与所指文件对照（行数不含表头，SHA-256 为整个文件的）。
 
 ### 台账导出的文件
 

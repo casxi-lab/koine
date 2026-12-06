@@ -22,6 +22,7 @@ import {
   budgetProblem, closedStage, columnLists, rootTsvProblems, rulesFromTexts, snapshotProblems, snapshotTargets, SPEC_GATE_FROM, specGate,
   structureOnly, tableProblems, trackingEnumeration, typesOn, UNMIGRATED_PAGES, type GateRules,
 } from '../../extractor/spec-gate.ts';
+import { laDay } from '../../extractor/timeline.ts';
 import { parseMd } from '../../parse/md.ts';
 import { commitFiles, git, initRepo, tempDir } from '../lib/temp-repo.ts';
 
@@ -96,8 +97,8 @@ describe('where the spec places its types', () => {
     expect(columnLists(r.spec.type('T26')!)).toEqual([['目录', '项目', '代码表']]);
   });
 
-  it('is not judged before its effective day is written', () => {
-    expect(SPEC_GATE_FROM).toBeUndefined();
+  it('is judged from its effective day, the day after batch 2 of koine/0.3/A00/T02 is expected to merge', () => {
+    expect(SPEC_GATE_FROM).toBe('2026-12-08');
   });
 });
 
@@ -524,10 +525,14 @@ describe('ledger snapshots', () => {
       git(repo, 'checkout', '--quiet', '-f', 'main');
     };
 
-    it('is not judged before the day, and without the branch says so in one info line', () => {
-      expect(ledgerGate(repo, rev, ENTITIES, process.env, { now, from: undefined })).toEqual({ lines: ['ledger snapshots: not judged (SPEC_GATE_FROM is not written yet)'], failed: false });
-      expect(ledgerGate(repo, rev, ENTITIES, process.env, { now, from: '2026-12-11' }).failed).toBe(false);
-      expect(ledgerGate(repo, rev, ENTITIES, process.env, { now, from: '2026-12-10' })).toEqual({ lines: ['info: the ledger branch origin/ledger does not exist; its snapshots are not judged'], failed: false });
+    it('is not judged before the day (SPEC_GATE_FROM by default), and without the branch says so in one info line', () => {
+      const none = { lines: ['info: the ledger branch origin/ledger does not exist; its snapshots are not judged'], failed: false };
+      // SPEC_GATE_FROM is a December day: its first second in Los Angeles (PST) is 08:00:00Z.
+      const first = new Date(`${SPEC_GATE_FROM}T08:00:00Z`), before = new Date(first.getTime() - 1000);
+      expect(ledgerGate(repo, rev, ENTITIES, process.env, { now: before })).toEqual({ lines: [`ledger snapshots: not judged before ${SPEC_GATE_FROM} (today ${laDay(before.getTime() / 1000)})`], failed: false });
+      expect(ledgerGate(repo, rev, ENTITIES, process.env, { now: first })).toEqual(none);
+      expect(ledgerGate(repo, rev, ENTITIES, process.env, { now, from: '2026-12-11' })).toEqual({ lines: ['ledger snapshots: not judged before 2026-12-11 (today 2026-12-10)'], failed: false });
+      expect(ledgerGate(repo, rev, ENTITIES, process.env, { now, from: '2026-12-10' })).toEqual(none);
     });
 
     it('passes snapshots that follow the spec, with files missing and an old stage’s directory not read', () => {
@@ -554,7 +559,7 @@ describe('the mechanism, on an invented repository', () => {
   const root = join(tmp.dir, 'repos');
   const build = join(root, 'casxi-build');
   const FROM = '2026-12-10';
-  let after = '', early = '', enumSame = '', enumOther = '';
+  let after = '', early = '', dayBefore = '', dayOf = '', enumSame = '', enumOther = '';
   const cacheBefore = process.env.ATLAS_CACHE;
   const tracking = (work: string) => page('# 跟踪约定', '', '## 工作状态与验证结果', '', '| 维度 | 值 | 含义 |', '| --- | --- | --- |', `| 工作状态 | ${work} | x |`, '| 验证结果 | NOT RUN / PASS / FAILED / QUALIFIED | x |');
   const base = {
@@ -570,6 +575,11 @@ describe('the mechanism, on an invented repository', () => {
     after = commitFiles(build, changed, 'after', '2026-12-10T08:00:00Z');
     git(build, 'checkout', '--quiet', '-b', 'early', first);
     early = commitFiles(build, changed, 'early', '2026-12-10T07:59:59Z');
+    // SPEC_GATE_FROM is a December day: its first second in Los Angeles (PST) is 08:00:00Z.
+    git(build, 'checkout', '--quiet', '-b', 'day-before', first);
+    dayBefore = commitFiles(build, changed, 'day before', `${SPEC_GATE_FROM}T07:59:59Z`);
+    git(build, 'checkout', '--quiet', '-b', 'day-of', first);
+    dayOf = commitFiles(build, changed, 'day of', `${SPEC_GATE_FROM}T08:00:00Z`);
     git(build, 'checkout', '--quiet', '-b', 'enum-same', first);
     enumSame = commitFiles(build, { 'docs/governance/tracking.md': `${tracking('PLANNED / IN PROGRESS / BLOCKED / COMPLETE')}\n另一段。\n` }, 'enum same', '2026-12-10T08:00:00Z');
     git(build, 'checkout', '--quiet', '-b', 'enum-other', first);
@@ -598,9 +608,10 @@ describe('the mechanism, on an invented repository', () => {
     expect(ds[0].level).toBe('error');
   });
 
-  it('judges nothing before the day, or while SPEC_GATE_FROM is not written', async () => {
+  it('judges nothing before the day; without one given, from SPEC_GATE_FROM', async () => {
     expect(await gate(early, FROM)).toEqual([]);
-    expect(await gate(after)).toEqual([]);
+    expect(await gate(dayBefore)).toEqual([]);
+    expect((await gate(dayOf)).map(d => `${d.src?.path}:${d.src?.line} ${d.code}`)).toEqual(['progress/projects/koine-0.3.md:28 spec-cell-value']);
   });
 
   it('compares the two enumerations when tracking.md changes: the same values pass, others are spec-enum-mismatch', async () => {
