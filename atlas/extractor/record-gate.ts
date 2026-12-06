@@ -418,4 +418,3 @@ export async function registerProblems(readme: string, dir: string, r: GateRules
 export function dataDir(path: string): string | undefined {
   return /^(progress\/data\/[^/]+)\/[^/]+$/.exec(path)?.[1];
 }
-
