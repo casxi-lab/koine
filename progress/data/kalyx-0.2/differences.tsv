@@ -1,1 +1,193 @@
 file	id	task	category	expected	observed	finding	acceptance
+vectors/cli_cases.tsv	symbolic/fexpr-simplifies-under-real-assumption	kalyx/0.2/F02/T00	c9	ok abs(x) assuming {x:real}	ok sqrt(x^2) assuming {x: real}	-	-
+vectors/cli_cases.tsv	symbolic/simplify-rejects-symbolic-denominator	kalyx/0.2/F02/T00	c3	Unsupported	ok x*x^(-1)	-	-
+vectors/library.tsv	i02_neg_parse_w1000000	kalyx/0.2/F02/T00	c4	ok (-1)^(1/2)	NonIntegerExponent	-	-
+vectors/library.tsv	i02_none_parse_w1000000	kalyx/0.2/F02/T00	c4	ok (-1)^(1/2)	NonIntegerExponent	-	-
+vectors/library.tsv	i02_pos_parse_w1000000	kalyx/0.2/F02/T00	c4	ok (-1)^(1/2)	NonIntegerExponent	-	-
+vectors/library.tsv	i02_real_parse_w1000000	kalyx/0.2/F02/T00	c4	ok (-1)^(1/2)	NonIntegerExponent	-	-
+vectors/library.tsv	i03_neg_parse_w1000000	kalyx/0.2/F02/T00	c4	ok (-1)^(x)	NonIntegerExponent	-	-
+vectors/library.tsv	i03_none_parse_w1000000	kalyx/0.2/F02/T00	c4	ok (-1)^(x)	NonIntegerExponent	-	-
+vectors/library.tsv	i03_none_simplify_w1000000	kalyx/0.2/F02/T00	c2	Unsupported	NonIntegerExponent	-	-
+vectors/library.tsv	i03_pos_parse_w1000000	kalyx/0.2/F02/T00	c4	ok (-1)^(x)	NonIntegerExponent	-	-
+vectors/library.tsv	i03_real_parse_w1000000	kalyx/0.2/F02/T00	c4	ok (-1)^(x)	NonIntegerExponent	-	-
+vectors/library.tsv	i05_neg_parse_w1000000	kalyx/0.2/F02/T00	c4	ok ((1 + (x)^(2)))^(1/3)	NonIntegerExponent	-	-
+vectors/library.tsv	i05_none_parse_w1000000	kalyx/0.2/F02/T00	c4	ok ((1 + (x)^(2)))^(1/3)	NonIntegerExponent	-	-
+vectors/library.tsv	i05_pos_parse_w1000000	kalyx/0.2/F02/T00	c4	ok ((1 + (x)^(2)))^(1/3)	NonIntegerExponent	-	-
+vectors/library.tsv	i05_real_parse_w1000000	kalyx/0.2/F02/T00	c4	ok ((1 + (x)^(2)))^(1/3)	NonIntegerExponent	-	-
+vectors/library.tsv	i06_neg_parse_w1000000	kalyx/0.2/F02/T00	c4	ok ((1 + (2*(x)^(2))))^(1/3)	NonIntegerExponent	-	-
+vectors/library.tsv	i06_none_parse_w1000000	kalyx/0.2/F02/T00	c4	ok ((1 + (2*(x)^(2))))^(1/3)	NonIntegerExponent	-	-
+vectors/library.tsv	i06_pos_parse_w1000000	kalyx/0.2/F02/T00	c4	ok ((1 + (2*(x)^(2))))^(1/3)	NonIntegerExponent	-	-
+vectors/library.tsv	i06_real_parse_w1000000	kalyx/0.2/F02/T00	c4	ok ((1 + (2*(x)^(2))))^(1/3)	NonIntegerExponent	-	-
+vectors/library.tsv	i07_neg_parse_w1000000	kalyx/0.2/F02/T00	c4	ok ((1 + (3*(x)^(2))))^(1/3)	NonIntegerExponent	-	-
+vectors/library.tsv	i07_none_parse_w1000000	kalyx/0.2/F02/T00	c4	ok ((1 + (3*(x)^(2))))^(1/3)	NonIntegerExponent	-	-
+vectors/library.tsv	i07_pos_parse_w1000000	kalyx/0.2/F02/T00	c4	ok ((1 + (3*(x)^(2))))^(1/3)	NonIntegerExponent	-	-
+vectors/library.tsv	i07_real_parse_w1000000	kalyx/0.2/F02/T00	c4	ok ((1 + (3*(x)^(2))))^(1/3)	NonIntegerExponent	-	-
+vectors/library.tsv	i12_neg_parse_w1000000	kalyx/0.2/F02/T00	c2	OutsideDomain	DivisionByZero	-	-
+vectors/library.tsv	i12_none_parse_w1000000	kalyx/0.2/F02/T00	c2	OutsideDomain	DivisionByZero	-	-
+vectors/library.tsv	i12_pos_parse_w1000000	kalyx/0.2/F02/T00	c2	OutsideDomain	DivisionByZero	-	-
+vectors/library.tsv	i12_real_parse_w1000000	kalyx/0.2/F02/T00	c2	OutsideDomain	DivisionByZero	-	-
+vectors/library.tsv	i14_none_parse_w1000000	kalyx/0.2/F02/T00	-	ok ((-1 + x))^(-1) where is_nonzero((-1 + x))	ok (-1 + x)^(-1)	CD-62	-
+vectors/library.tsv	i14_none_simplify_w1000000	kalyx/0.2/F02/T00	c3	Unsupported	ok (-1 + x)^(-1)	-	-
+vectors/library.tsv	i14_pos_parse_w1000000	kalyx/0.2/F02/T00	-	ok ((-1 + x))^(-1) where is_nonzero((-1 + x))	ok (-1 + x)^(-1) assuming {x: positive}	CD-62	-
+vectors/library.tsv	i14_real_parse_w1000000	kalyx/0.2/F02/T00	-	ok ((-1 + x))^(-1) where is_nonzero((-1 + x))	ok (-1 + x)^(-1) assuming {x: real}	CD-62	-
+vectors/library.tsv	i15_neg_parse_w1000000	kalyx/0.2/F02/T00	c2	OutsideDomain	DivisionByZero	-	-
+vectors/library.tsv	i15_none_parse_w1000000	kalyx/0.2/F02/T00	c2	OutsideDomain	DivisionByZero	-	-
+vectors/library.tsv	i15_pos_parse_w1000000	kalyx/0.2/F02/T00	c2	OutsideDomain	DivisionByZero	-	-
+vectors/library.tsv	i15_real_parse_w1000000	kalyx/0.2/F02/T00	c2	OutsideDomain	DivisionByZero	-	-
+vectors/library.tsv	i16_neg_parse_w1000000	kalyx/0.2/F02/T00	c9	ok (-1*x)	ok abs(x) assuming {x: negative}	-	-
+vectors/library.tsv	i16_none_simplify_w1000000	kalyx/0.2/F02/T00	c1	Syntax	ok abs(x)	-	-
+vectors/library.tsv	i16_pos_parse_w1000000	kalyx/0.2/F02/T00	c9	ok x	ok abs(x) assuming {x: positive}	-	-
+vectors/library.tsv	i17_neg_parse_w1000000	kalyx/0.2/F02/T00	c9	ok (-1*x)	ok abs(x) assuming {x: negative}	-	-
+vectors/library.tsv	i17_none_simplify_w1000000	kalyx/0.2/F02/T00	c1	Syntax	ok abs(x)	-	-
+vectors/library.tsv	i17_pos_parse_w1000000	kalyx/0.2/F02/T00	c9	ok x	ok abs(x) assuming {x: positive}	-	-
+vectors/library.tsv	i18_neg_parse_w1000000	kalyx/0.2/F02/T00	c9	ok acos(cos(x)) where and(cos(x) <= 1, cos(x) >= -1)	ok acos(cos(x)) where and(cos(x) <= 1, cos(x) >= -1, is_real(cos(x))) assuming {x: negative}	-	-
+vectors/library.tsv	i18_none_simplify_w1000000	kalyx/0.2/F02/T00	c1	Syntax	ok acos(cos(x))	-	-
+vectors/library.tsv	i18_pos_parse_w1000000	kalyx/0.2/F02/T00	c9	ok acos(cos(x)) where and(cos(x) <= 1, cos(x) >= -1)	ok acos(cos(x)) where and(cos(x) <= 1, cos(x) >= -1, is_real(cos(x))) assuming {x: positive}	-	-
+vectors/library.tsv	i18_real_parse_w1000000	kalyx/0.2/F02/T00	c9	ok acos(cos(x)) where and(cos(x) <= 1, cos(x) >= -1)	ok acos(cos(x)) where and(cos(x) <= 1, cos(x) >= -1, is_real(cos(x))) assuming {x: real}	-	-
+vectors/library.tsv	i19_neg_parse_w1000000	kalyx/0.2/F02/T00	c9	ok asin(sin(x)) where and(sin(x) <= 1, sin(x) >= -1)	ok asin(sin(x)) where and(sin(x) <= 1, sin(x) >= -1, is_real(sin(x))) assuming {x: negative}	-	-
+vectors/library.tsv	i19_none_simplify_w1000000	kalyx/0.2/F02/T00	c1	Syntax	ok asin(sin(x))	-	-
+vectors/library.tsv	i19_pos_parse_w1000000	kalyx/0.2/F02/T00	c9	ok asin(sin(x)) where and(sin(x) <= 1, sin(x) >= -1)	ok asin(sin(x)) where and(sin(x) <= 1, sin(x) >= -1, is_real(sin(x))) assuming {x: positive}	-	-
+vectors/library.tsv	i19_real_parse_w1000000	kalyx/0.2/F02/T00	c9	ok asin(sin(x)) where and(sin(x) <= 1, sin(x) >= -1)	ok asin(sin(x)) where and(sin(x) <= 1, sin(x) >= -1, is_real(sin(x))) assuming {x: real}	-	-
+vectors/library.tsv	i20_neg_parse_w1000000	kalyx/0.2/F02/T00	-	ok atan(tan(x)) where is_nonzero(cos(x))	ok atan(tan(x)) where and(cos(x) != 0, is_real(tan(x))) assuming {x: negative}	CD-60	-
+vectors/library.tsv	i20_none_parse_w1000000	kalyx/0.2/F02/T00	-	ok atan(tan(x)) where and(is_nonzero(cos(x)), is_real(tan(x)))	ok atan(tan(x)) where and(cos(x) != 0, is_real(tan(x)))	CD-60	-
+vectors/library.tsv	i20_none_simplify_w1000000	kalyx/0.2/F02/T00	c1	Syntax	ok atan(tan(x))	-	-
+vectors/library.tsv	i20_pos_parse_w1000000	kalyx/0.2/F02/T00	-	ok atan(tan(x)) where is_nonzero(cos(x))	ok atan(tan(x)) where and(cos(x) != 0, is_real(tan(x))) assuming {x: positive}	CD-60	-
+vectors/library.tsv	i20_real_parse_w1000000	kalyx/0.2/F02/T00	-	ok atan(tan(x)) where is_nonzero(cos(x))	ok atan(tan(x)) where and(cos(x) != 0, is_real(tan(x))) assuming {x: real}	CD-60	-
+vectors/library.tsv	i21_none_simplify_w1000000	kalyx/0.2/F02/T00	c1	Syntax	ok cos(x - 2*x^2)	-	-
+vectors/library.tsv	i22_none_simplify_w1000000	kalyx/0.2/F02/T00	c1	Syntax	ok cos(2*x - x^2)	-	-
+vectors/library.tsv	i23_none_simplify_w1000000	kalyx/0.2/F02/T00	c1	Syntax	ok cos(2*x - 2*x^2)	-	-
+vectors/library.tsv	i24_none_simplify_w1000000	kalyx/0.2/F02/T00	c1	Syntax	ok cos(2*x - 3*x^2)	-	-
+vectors/library.tsv	i25_none_simplify_w1000000	kalyx/0.2/F02/T00	c1	Syntax	ok cos(3*x - x^2)	-	-
+vectors/library.tsv	i26_none_simplify_w1000000	kalyx/0.2/F02/T00	c1	Syntax	ok cos(x + x^2)	-	-
+vectors/library.tsv	i27_none_simplify_w1000000	kalyx/0.2/F02/T00	c1	Syntax	ok cos(2*x)	-	-
+vectors/library.tsv	i28_none_simplify_w1000000	kalyx/0.2/F02/T00	c1	Syntax	ok cos(2*x + 3*x^2)	-	-
+vectors/library.tsv	i29_none_simplify_w1000000	kalyx/0.2/F02/T00	c1	Syntax	ok cos(3*x + x^2)	-	-
+vectors/library.tsv	i30_none_simplify_w1000000	kalyx/0.2/F02/T00	c1	Syntax	ok cos(3*x + 2*x^2)	-	-
+vectors/library.tsv	i31_none_simplify_w1000000	kalyx/0.2/F02/T00	c1	Syntax	ok exp(-x + x^2)	-	-
+vectors/library.tsv	i32_none_simplify_w1000000	kalyx/0.2/F02/T00	c1	Syntax	ok exp(-x + 3*x^2)	-	-
+vectors/library.tsv	i33_none_simplify_w1000000	kalyx/0.2/F02/T00	c1	Syntax	ok exp(-x + 3*x^2)*sin(x)	-	-
+vectors/library.tsv	i34_none_simplify_w1000000	kalyx/0.2/F02/T00	c1	Syntax	ok exp(-2*x + 2*x^2)*sin(x)	-	-
+vectors/library.tsv	i35_none_simplify_w1000000	kalyx/0.2/F02/T00	c1	Syntax	ok exp(-3*x + 2*x^2)	-	-
+vectors/library.tsv	i36_none_simplify_w1000000	kalyx/0.2/F02/T00	c1	Syntax	ok exp(-3*x + 2*x^2)*sin(x)	-	-
+vectors/library.tsv	i37_none_simplify_w1000000	kalyx/0.2/F02/T00	c1	Syntax	ok exp(-3*x + 3*x^2)*sin(x)	-	-
+vectors/library.tsv	i38_none_simplify_w1000000	kalyx/0.2/F02/T00	c1	Syntax	ok exp(x + x^2)	-	-
+vectors/library.tsv	i39_none_simplify_w1000000	kalyx/0.2/F02/T00	c1	Syntax	ok exp(x + 2*x^2)	-	-
+vectors/library.tsv	i40_none_simplify_w1000000	kalyx/0.2/F02/T00	c1	Syntax	ok exp(x + 2*x^2)*sin(x)	-	-
+vectors/library.tsv	i41_none_simplify_w1000000	kalyx/0.2/F02/T00	c1	Syntax	ok exp(x + 3*x^2)*sin(x)	-	-
+vectors/library.tsv	i42_none_simplify_w1000000	kalyx/0.2/F02/T00	c1	Syntax	ok exp(2*x + x^2)*sin(x)	-	-
+vectors/library.tsv	i43_none_simplify_w1000000	kalyx/0.2/F02/T00	c1	Syntax	ok exp(2*x + 2*x^2)	-	-
+vectors/library.tsv	i44_none_simplify_w1000000	kalyx/0.2/F02/T00	c1	Syntax	ok exp(2*x + 2*x^2)*sin(x)	-	-
+vectors/library.tsv	i45_none_simplify_w1000000	kalyx/0.2/F02/T00	c1	Syntax	ok exp(2*x + 3*x^2)	-	-
+vectors/library.tsv	i46_none_simplify_w1000000	kalyx/0.2/F02/T00	c1	Syntax	ok exp(2*x + 3*x^2)*sin(x)	-	-
+vectors/library.tsv	i47_none_simplify_w1000000	kalyx/0.2/F02/T00	c1	Syntax	ok exp(3*x + x^2)	-	-
+vectors/library.tsv	i48_none_simplify_w1000000	kalyx/0.2/F02/T00	c1	Syntax	ok exp(3*x + 3*x^2)*sin(x)	-	-
+vectors/library.tsv	i49_neg_parse_w1000000	kalyx/0.2/F02/T00	-	ok x	ok exp(log(x)) where x != 0 assuming {x: negative}	CD-61	-
+vectors/library.tsv	i49_none_parse_w1000000	kalyx/0.2/F02/T00	-	ok x where is_nonzero(x)	ok exp(log(x)) where x != 0	CD-61	-
+vectors/library.tsv	i49_none_simplify_w1000000	kalyx/0.2/F02/T00	c1	Syntax	ok exp(log(x))	-	-
+vectors/library.tsv	i49_pos_parse_w1000000	kalyx/0.2/F02/T00	-	ok x	ok exp(log(x)) where x != 0 assuming {x: positive}	CD-61	-
+vectors/library.tsv	i49_real_parse_w1000000	kalyx/0.2/F02/T00	-	ok x where is_nonzero(x)	ok exp(log(x)) where x != 0 assuming {x: real}	CD-61	-
+vectors/library.tsv	i50_none_simplify_w1000000	kalyx/0.2/F02/T00	c1	Syntax	ok exp(-sin(x - x^2))	-	-
+vectors/library.tsv	i51_none_simplify_w1000000	kalyx/0.2/F02/T00	c1	Syntax	ok exp(-sin(2*x - 2*x^2))	-	-
+vectors/library.tsv	i52_none_simplify_w1000000	kalyx/0.2/F02/T00	c1	Syntax	ok exp(sin(x + 2*x^2))	-	-
+vectors/library.tsv	i53_none_simplify_w1000000	kalyx/0.2/F02/T00	c1	Syntax	ok exp(sin(2*x + x^2))	-	-
+vectors/library.tsv	i54_none_simplify_w1000000	kalyx/0.2/F02/T00	c1	Syntax	ok exp(sin(2*x + 2*x^2))	-	-
+vectors/library.tsv	i55_none_simplify_w1000000	kalyx/0.2/F02/T00	c1	Syntax	ok exp(sin(2*x + 3*x^2))	-	-
+vectors/library.tsv	i56_none_simplify_w1000000	kalyx/0.2/F02/T00	c1	Syntax	ok exp(sin(3*x + 2*x^2))	-	-
+vectors/library.tsv	i57_none_simplify_w1000000	kalyx/0.2/F02/T00	c1	Syntax	ok exp(sin(3*x + 3*x^2))	-	-
+vectors/library.tsv	i58_none_simplify_w1000000	kalyx/0.2/F02/T00	c1	Syntax	ok exp(x)*exp(1 + x)	-	-
+vectors/library.tsv	i61_neg_parse_w1000000	kalyx/0.2/F02/T00	c9	ok log((1 + (x)^(2)))	ok log(1 + x^2) where 1 + x^2 != 0 assuming {x: negative}	-	-
+vectors/library.tsv	i61_none_parse_w1000000	kalyx/0.2/F02/T00	-	ok log((1 + (x)^(2))) where is_nonzero((1 + (x)^(2)))	ok log(1 + x^2) where 1 + x^2 != 0	CD-60	-
+vectors/library.tsv	i61_none_simplify_w1000000	kalyx/0.2/F02/T00	c1	Syntax	ok log(1 + x^2)	-	-
+vectors/library.tsv	i61_pos_parse_w1000000	kalyx/0.2/F02/T00	c9	ok log((1 + (x)^(2)))	ok log(1 + x^2) where 1 + x^2 != 0 assuming {x: positive}	-	-
+vectors/library.tsv	i61_real_parse_w1000000	kalyx/0.2/F02/T00	c9	ok log((1 + (x)^(2)))	ok log(1 + x^2) where 1 + x^2 != 0 assuming {x: real}	-	-
+vectors/library.tsv	i62_neg_parse_w1000000	kalyx/0.2/F02/T00	c9	ok log((1 + (2*(x)^(2))))	ok log(1 + 2*x^2) where 1 + 2*x^2 != 0 assuming {x: negative}	-	-
+vectors/library.tsv	i62_none_parse_w1000000	kalyx/0.2/F02/T00	-	ok log((1 + (2*(x)^(2)))) where is_nonzero((1 + (2*(x)^(2))))	ok log(1 + 2*x^2) where 1 + 2*x^2 != 0	CD-60	-
+vectors/library.tsv	i62_none_simplify_w1000000	kalyx/0.2/F02/T00	c1	Syntax	ok log(1 + 2*x^2)	-	-
+vectors/library.tsv	i62_pos_parse_w1000000	kalyx/0.2/F02/T00	c9	ok log((1 + (2*(x)^(2))))	ok log(1 + 2*x^2) where 1 + 2*x^2 != 0 assuming {x: positive}	-	-
+vectors/library.tsv	i62_real_parse_w1000000	kalyx/0.2/F02/T00	c9	ok log((1 + (2*(x)^(2))))	ok log(1 + 2*x^2) where 1 + 2*x^2 != 0 assuming {x: real}	-	-
+vectors/library.tsv	i63_neg_parse_w1000000	kalyx/0.2/F02/T00	c9	ok log((1 + (3*(x)^(2))))	ok log(1 + 3*x^2) where 1 + 3*x^2 != 0 assuming {x: negative}	-	-
+vectors/library.tsv	i63_none_parse_w1000000	kalyx/0.2/F02/T00	-	ok log((1 + (3*(x)^(2)))) where is_nonzero((1 + (3*(x)^(2))))	ok log(1 + 3*x^2) where 1 + 3*x^2 != 0	CD-60	-
+vectors/library.tsv	i63_none_simplify_w1000000	kalyx/0.2/F02/T00	c1	Syntax	ok log(1 + 3*x^2)	-	-
+vectors/library.tsv	i63_pos_parse_w1000000	kalyx/0.2/F02/T00	c9	ok log((1 + (3*(x)^(2))))	ok log(1 + 3*x^2) where 1 + 3*x^2 != 0 assuming {x: positive}	-	-
+vectors/library.tsv	i63_real_parse_w1000000	kalyx/0.2/F02/T00	c9	ok log((1 + (3*(x)^(2))))	ok log(1 + 3*x^2) where 1 + 3*x^2 != 0 assuming {x: real}	-	-
+vectors/library.tsv	i64_neg_parse_w1000000	kalyx/0.2/F02/T00	-	ok x	ok log(exp(x)) where exp(x) != 0 assuming {x: negative}	CD-61	-
+vectors/library.tsv	i64_none_parse_w1000000	kalyx/0.2/F02/T00	-	ok log(exp(x))	ok log(exp(x)) where exp(x) != 0	CD-61	-
+vectors/library.tsv	i64_none_simplify_w1000000	kalyx/0.2/F02/T00	c1	Syntax	ok log(exp(x))	-	-
+vectors/library.tsv	i64_pos_parse_w1000000	kalyx/0.2/F02/T00	-	ok x	ok log(exp(x)) where exp(x) != 0 assuming {x: positive}	CD-61	-
+vectors/library.tsv	i64_real_parse_w1000000	kalyx/0.2/F02/T00	-	ok x	ok log(exp(x)) where exp(x) != 0 assuming {x: real}	CD-61	-
+vectors/library.tsv	i65_none_simplify_w1000000	kalyx/0.2/F02/T00	-	Syntax	OutsideDomain	CD-65	-
+vectors/library.tsv	i66_none_simplify_w1000000	kalyx/0.2/F02/T00	c1	Syntax	ok x	-	-
+vectors/library.tsv	i67_none_simplify_w1000000	kalyx/0.2/F02/T00	c1	Syntax	ok sqrt(x)	-	-
+vectors/library.tsv	i68_none_simplify_w1000000	kalyx/0.2/F02/T00	c1	Syntax	ok rootn(x, 3)	-	-
+vectors/library.tsv	i69_neg_parse_w1000000	kalyx/0.2/F02/T00	-	OutsideDomain	ok rootn(x, x) where and(x >= 1, is_integer(x)) assuming {x: negative}	CD-65	-
+vectors/library.tsv	i69_none_parse_w1000000	kalyx/0.2/F02/T00	c1	Unsupported	ok rootn(x, x) where and(x >= 1, is_integer(x))	-	-
+vectors/library.tsv	i69_none_simplify_w1000000	kalyx/0.2/F02/T00	c1	Syntax	ok rootn(x, x)	-	-
+vectors/library.tsv	i69_pos_parse_w1000000	kalyx/0.2/F02/T00	c1	Unsupported	ok rootn(x, x) where and(x >= 1, is_integer(x)) assuming {x: positive}	-	-
+vectors/library.tsv	i69_real_parse_w1000000	kalyx/0.2/F02/T00	c1	Unsupported	ok rootn(x, x) where and(x >= 1, is_integer(x)) assuming {x: real}	-	-
+vectors/library.tsv	i70_none_simplify_w1000000	kalyx/0.2/F02/T00	c1	Syntax	ok -sin(2*x - x^2)	-	-
+vectors/library.tsv	i71_none_simplify_w1000000	kalyx/0.2/F02/T00	c1	Syntax	ok -sin(2*x - 2*x^2)	-	-
+vectors/library.tsv	i72_none_simplify_w1000000	kalyx/0.2/F02/T00	c1	Syntax	ok -sin(2*x - 3*x^2)	-	-
+vectors/library.tsv	i73_none_simplify_w1000000	kalyx/0.2/F02/T00	c1	Syntax	ok -sin(3*x - 2*x^2)	-	-
+vectors/library.tsv	i74_none_simplify_w1000000	kalyx/0.2/F02/T00	c1	Syntax	ok -sin(3*x - 3*x^2)	-	-
+vectors/library.tsv	i75_none_simplify_w1000000	kalyx/0.2/F02/T00	c1	Syntax	ok sin(x + x^2)	-	-
+vectors/library.tsv	i76_none_simplify_w1000000	kalyx/0.2/F02/T00	c1	Syntax	ok sin(x + 2*x^2)	-	-
+vectors/library.tsv	i77_none_simplify_w1000000	kalyx/0.2/F02/T00	c1	Syntax	ok sin(x + 3*x^2)	-	-
+vectors/library.tsv	i78_none_simplify_w1000000	kalyx/0.2/F02/T00	c1	Syntax	ok sin(2*x + x^2)	-	-
+vectors/library.tsv	i79_none_simplify_w1000000	kalyx/0.2/F02/T00	c1	Syntax	ok sin(2*x + 3*x^2)	-	-
+vectors/library.tsv	i80_none_simplify_w1000000	kalyx/0.2/F02/T00	c1	Syntax	ok sin(3*x + x^2)	-	-
+vectors/library.tsv	i81_none_simplify_w1000000	kalyx/0.2/F02/T00	c1	Syntax	ok sin(x + y)	-	-
+vectors/library.tsv	i83_none_simplify_w1000000	kalyx/0.2/F02/T00	c1	Syntax	ok sqrt(-x)	-	-
+vectors/library.tsv	i84_none_simplify_w1000000	kalyx/0.2/F02/T00	c1	Syntax	ok sqrt(1 + x^2)	-	-
+vectors/library.tsv	i85_none_simplify_w1000000	kalyx/0.2/F02/T00	c1	Syntax	ok sqrt(1 + 2*x^2)	-	-
+vectors/library.tsv	i86_none_simplify_w1000000	kalyx/0.2/F02/T00	c1	Syntax	ok sqrt(1 + 3*x^2)	-	-
+vectors/library.tsv	i87_none_simplify_w1000000	kalyx/0.2/F02/T00	c1	Syntax	ok sqrt(rootn(x, 3)^2)	-	-
+vectors/library.tsv	i87_pos_parse_w1000000	kalyx/0.2/F02/T00	c9	ok rootn(x, 3)	ok sqrt(rootn(x, 3)^2) assuming {x: positive}	-	-
+vectors/library.tsv	i88_neg_parse_w1000000	kalyx/0.2/F02/T00	c9	ok (-1*x)	ok sqrt(x^2) assuming {x: negative}	-	-
+vectors/library.tsv	i88_none_simplify_w1000000	kalyx/0.2/F02/T00	c1	Syntax	ok sqrt(x^2)	-	-
+vectors/library.tsv	i88_pos_parse_w1000000	kalyx/0.2/F02/T00	c9	ok x	ok sqrt(x^2) assuming {x: positive}	-	-
+vectors/library.tsv	i88_real_parse_w1000000	kalyx/0.2/F02/T00	c9	ok abs(x)	ok sqrt(x^2) assuming {x: real}	-	-
+vectors/library.tsv	i89_neg_parse_w1000000	kalyx/0.2/F02/T00	-	ok (tan(x)*(cos(x))^(-1)) where is_nonzero(cos(x))	ok cos(x)^(-1)*tan(x) where cos(x) != 0 assuming {x: negative}	CD-60	-
+vectors/library.tsv	i89_none_parse_w1000000	kalyx/0.2/F02/T00	-	ok (tan(x)*(cos(x))^(-1)) where is_nonzero(cos(x))	ok cos(x)^(-1)*tan(x) where cos(x) != 0	CD-60	-
+vectors/library.tsv	i89_none_simplify_w1000000	kalyx/0.2/F02/T00	c1	Syntax	ok cos(x)^(-1)*tan(x)	-	-
+vectors/library.tsv	i89_pos_parse_w1000000	kalyx/0.2/F02/T00	-	ok (tan(x)*(cos(x))^(-1)) where is_nonzero(cos(x))	ok cos(x)^(-1)*tan(x) where cos(x) != 0 assuming {x: positive}	CD-60	-
+vectors/library.tsv	i89_real_parse_w1000000	kalyx/0.2/F02/T00	-	ok (tan(x)*(cos(x))^(-1)) where is_nonzero(cos(x))	ok cos(x)^(-1)*tan(x) where cos(x) != 0 assuming {x: real}	CD-60	-
+vectors/library.tsv	i93_neg_parse_w1000000	kalyx/0.2/F02/T00	c4	ok (x)^(1/2)	NonIntegerExponent	-	-
+vectors/library.tsv	i93_none_parse_w1000000	kalyx/0.2/F02/T00	c4	ok (x)^(1/2)	NonIntegerExponent	-	-
+vectors/library.tsv	i93_pos_parse_w1000000	kalyx/0.2/F02/T00	c4	ok (x)^(1/2)	NonIntegerExponent	-	-
+vectors/library.tsv	i93_real_parse_w1000000	kalyx/0.2/F02/T00	c4	ok (x)^(1/2)	NonIntegerExponent	-	-
+vectors/root_calls.tsv	none_parse_33	kalyx/0.2/F02/T00	-	ok (rootn(x, 3))^(-3) where is_nonzero(rootn(x, 3))	ok rootn(x, 3)^(-3)	CD-62	-
+vectors/root_calls.tsv	none_parse_38	kalyx/0.2/F02/T00	-	ok rootn(x, 3) where is_nonzero(rootn(x, 3))	ok exp(log(rootn(x, 3))) where rootn(x, 3) != 0	CD-61	-
+vectors/root_calls.tsv	none_parse_39	kalyx/0.2/F02/T00	-	ok log(rootn(x, 3)) where is_nonzero(rootn(x, 3))	ok log(rootn(x, 3)) where rootn(x, 3) != 0	CD-60	-
+vectors/root_calls.tsv	none_parse_46	kalyx/0.2/F02/T00	-	ok piecewise(x > 0, rootn(x, 3), sqrt((-1*x))) where is_real(x)	ok piecewise(x > 0, rootn(x, 3), sqrt(-x)) where or(x > 0, not(x > 0))	CD-64	-
+vectors/root_calls.tsv	none_parse_47	kalyx/0.2/F02/T00	-	ok piecewise(is_nonzero(x), 1, 0)	Syntax	CD-63	-
+vectors/root_calls.tsv	none_parse_48	kalyx/0.2/F02/T00	-	ok piecewise(and(offcut(x), is_nonzero((-1 + rootn(x, 3)))), 1, 0) where or(and(is_nonzero((-1 + rootn(x, 3))), offcut(x)), not(and(offcut(x), is_nonzero((-1 + rootn(x, 3))))))	Syntax	CD-63	-
+vectors/root_calls.tsv	none_parse_55	kalyx/0.2/F02/T00	c1	Unsupported	ok rootn(x, y) where and(y >= 1, is_integer(y))	-	-
+vectors/root_calls.tsv	none_parse_64	kalyx/0.2/F02/T00	-	OutsideDomain	Syntax	CD-65	-
+vectors/root_calls.tsv	none_parse_68	kalyx/0.2/F02/T00	-	ok cos(x)	ok cos(2*pi + x)	CD-61	-
+vectors/root_calls.tsv	none_parse_69	kalyx/0.2/F02/T00	-	ok tan(x) where is_nonzero(cos(x))	ok tan(x) where cos(x) != 0	CD-60	-
+vectors/root_calls.tsv	none_parse_74	kalyx/0.2/F02/T00	-	ok log(x) where is_nonzero(x)	ok log(x) where x != 0	CD-60	-
+vectors/root_calls.tsv	none_parse_76	kalyx/0.2/F02/T00	-	ok log(exp(x))	ok log(exp(x)) where exp(x) != 0	CD-61	-
+vectors/root_calls.tsv	none_parse_77	kalyx/0.2/F02/T00	-	ok x where is_nonzero(x)	ok exp(log(x)) where x != 0	CD-61	-
+vectors/root_calls.tsv	none_parse_79	kalyx/0.2/F02/T00	-	ok x where and(x <= 1, x >= -1, is_real(x))	ok sin(asin(x)) where and(x <= 1, x >= -1, is_real(x))	CD-61	-
+vectors/root_calls.tsv	none_parse_80	kalyx/0.2/F02/T00	c4	ok (x)^(1/3)	NonIntegerExponent	-	-
+vectors/root_calls.tsv	none_parse_81	kalyx/0.2/F02/T00	c4	ok (x)^(y) where is_nonzero(x)	NonIntegerExponent	-	-
+vectors/root_calls.tsv	real_parse_20	kalyx/0.2/F02/T00	c9	ok abs(x) assuming {x:real}	ok sqrt(x^2) assuming {x: real}	-	-
+vectors/root_calls.tsv	real_parse_26	kalyx/0.2/F02/T00	c9	ok abs(x) assuming {x:real}	ok sqrt(x^2) assuming {x: real}	-	-
+vectors/root_calls.tsv	real_parse_33	kalyx/0.2/F02/T00	-	ok (rootn(x, 3))^(-3) where is_nonzero(rootn(x, 3)) assuming {x:real}	ok rootn(x, 3)^(-3) assuming {x: real}	CD-62	-
+vectors/root_calls.tsv	real_parse_38	kalyx/0.2/F02/T00	-	ok rootn(x, 3) where is_nonzero(rootn(x, 3)) assuming {x:real}	ok exp(log(rootn(x, 3))) where rootn(x, 3) != 0 assuming {x: real}	CD-61	-
+vectors/root_calls.tsv	real_parse_39	kalyx/0.2/F02/T00	-	ok log(rootn(x, 3)) where is_nonzero(rootn(x, 3)) assuming {x:real}	ok log(rootn(x, 3)) where rootn(x, 3) != 0 assuming {x: real}	CD-60	-
+vectors/root_calls.tsv	real_parse_46	kalyx/0.2/F02/T00	-	ok piecewise(x > 0, rootn(x, 3), sqrt((-1*x))) assuming {x:real}	ok piecewise(x > 0, rootn(x, 3), sqrt(-x)) where or(x > 0, not(x > 0)) assuming {x: real}	CD-64	-
+vectors/root_calls.tsv	real_parse_47	kalyx/0.2/F02/T00	-	ok piecewise(is_nonzero(x), 1, 0) assuming {x:real}	Syntax	CD-63	-
+vectors/root_calls.tsv	real_parse_48	kalyx/0.2/F02/T00	-	ok piecewise(is_nonzero((-1 + rootn(x, 3))), 1, 0) assuming {x:real}	Syntax	CD-63	-
+vectors/root_calls.tsv	real_parse_55	kalyx/0.2/F02/T00	c1	Unsupported	ok rootn(x, y) where and(y >= 1, is_integer(y)) assuming {x: real}	-	-
+vectors/root_calls.tsv	real_parse_64	kalyx/0.2/F02/T00	-	OutsideDomain	Syntax	CD-65	-
+vectors/root_calls.tsv	real_parse_68	kalyx/0.2/F02/T00	-	ok cos(x) assuming {x:real}	ok cos(2*pi + x) assuming {x: real}	CD-61	-
+vectors/root_calls.tsv	real_parse_69	kalyx/0.2/F02/T00	-	ok tan(x) where is_nonzero(cos(x)) assuming {x:real}	ok tan(x) where cos(x) != 0 assuming {x: real}	CD-60	-
+vectors/root_calls.tsv	real_parse_70	kalyx/0.2/F02/T00	c9	ok asin(x) where and(x <= 1, x >= -1) assuming {x:real}	ok asin(x) where and(x <= 1, x >= -1, is_real(x)) assuming {x: real}	-	-
+vectors/root_calls.tsv	real_parse_72	kalyx/0.2/F02/T00	c9	ok atan(x) assuming {x:real}	ok atan(x) where is_real(x) assuming {x: real}	-	-
+vectors/root_calls.tsv	real_parse_74	kalyx/0.2/F02/T00	-	ok log(x) where is_nonzero(x) assuming {x:real}	ok log(x) where x != 0 assuming {x: real}	CD-60	-
+vectors/root_calls.tsv	real_parse_76	kalyx/0.2/F02/T00	-	ok x assuming {x:real}	ok log(exp(x)) where exp(x) != 0 assuming {x: real}	CD-61	-
+vectors/root_calls.tsv	real_parse_77	kalyx/0.2/F02/T00	-	ok x where is_nonzero(x) assuming {x:real}	ok exp(log(x)) where x != 0 assuming {x: real}	CD-61	-
+vectors/root_calls.tsv	real_parse_79	kalyx/0.2/F02/T00	-	ok x where and(x <= 1, x >= -1) assuming {x:real}	ok sin(asin(x)) where and(x <= 1, x >= -1, is_real(x)) assuming {x: real}	CD-61	-
+vectors/root_calls.tsv	real_parse_80	kalyx/0.2/F02/T00	c4	ok (x)^(1/3) assuming {x:real}	NonIntegerExponent	-	-
+vectors/root_calls.tsv	real_parse_81	kalyx/0.2/F02/T00	c4	ok (x)^(y) where is_nonzero(x) assuming {x:real}	NonIntegerExponent	-	-
