@@ -132,7 +132,84 @@
       },
       "id": "edge-5",
       "seq": 5
+    },
+    {
+      "project": "koine",
+      "expect": 0,
+      "source": "reconciler",
+      "actor": {
+        "session": "project",
+        "label": "x"
+      },
+      "at": "2026-12-05T00:00:00Z",
+      "sig": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA==",
+      "type": "claim.confirm",
+      "subject": "koine/0.3/A05/T00",
+      "mode": "ledger",
+      "payload": {
+        "claim": "checked",
+        "record": "progress/history/koine/x.md",
+        "values": {
+          "criteria_checked": [
+            "D1",
+            "D2",
+            "𝄞"
+          ]
+        },
+        "commit": "cccccccccccccccccccccccccccccccccccccccc"
+      },
+      "id": "edge-6",
+      "seq": 6
+    },
+    {
+      "project": "koine",
+      "expect": 0,
+      "source": "reconciler",
+      "actor": {
+        "session": "project",
+        "label": "x"
+      },
+      "at": "2026-12-05T00:00:00Z",
+      "sig": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA==",
+      "type": "claim.confirm",
+      "subject": "koine/0.3/A05/T00",
+      "mode": "ledger",
+      "payload": {
+        "claim": "merged",
+        "record": "progress/history/koine/x.md",
+        "values": {
+          "criteria_reopened": [
+            "D1",
+            null,
+            [
+              "koine/0.3/A05/T00"
+            ],
+            {
+              "task": "koine/0.3/A05/T01",
+              "criteria": [
+                "D1"
+              ]
+            },
+            {
+              "task": "koine/0.3/A05/T00",
+              "criteria": [
+                "D2",
+                3,
+                null,
+                "𝄞"
+              ]
+            },
+            {
+              "task": "koine/0.3/A05/T00",
+              "criteria": "D1"
+            }
+          ]
+        },
+        "commit": "cccccccccccccccccccccccccccccccccccccccc"
+      },
+      "id": "edge-7",
+      "seq": 7
     }
   ],
-  "final": "{\"groups\":{\"main\":{\"acks\":{},\"cutovers\":{},\"decisions\":{},\"leases\":{\"__proto__\":{\"floor\":5,\"segments\":[]}},\"notices\":{\"5\":{\"about\":\"a\",\"acked\":[],\"kind\":\"consult\",\"project\":\"koine\",\"seq\":5,\"to\":[\"krepi\",\"\",\"𝄞\"]}},\"slots\":{},\"subjects\":{\"koine\":5,\"koine/0.3/A05/T00\":4},\"tasks\":{\"koine/0.3/A05/T00\":{\"batch\":null,\"checked\":[],\"closed\":false,\"paused\":false,\"pending\":[\"\",\"D1\",\"D10\",\"D2\",\"￿\",\"𝄞\"],\"phase\":null,\"progress\":{\"D1\":\"1/2\",\"__proto__\":\"x\"},\"rejected\":[\"\"],\"result\":\"NOT RUN\",\"round\":null,\"seq\":4,\"slot\":null,\"start\":\"none\",\"stopped\":false,\"wait\":null,\"work\":\"PLANNED\"}}},\"shadow\":{\"acks\":{},\"cutovers\":{},\"decisions\":{},\"leases\":{},\"notices\":{},\"slots\":{},\"subjects\":{},\"tasks\":{}}},\"seq\":5}"
+  "final": "{\"groups\":{\"main\":{\"acks\":{},\"cutovers\":{},\"decisions\":{},\"leases\":{\"__proto__\":{\"floor\":5,\"segments\":[]}},\"notices\":{\"5\":{\"about\":\"a\",\"acked\":[],\"kind\":\"consult\",\"project\":\"koine\",\"seq\":5,\"to\":[\"krepi\",\"\",\"𝄞\"]}},\"slots\":{},\"subjects\":{\"koine\":5,\"koine/0.3/A05/T00\":7},\"tasks\":{\"koine/0.3/A05/T00\":{\"batch\":null,\"checked\":[\"D1\"],\"closed\":false,\"paused\":false,\"pending\":[\"\",\"D10\",\"￿\"],\"phase\":null,\"progress\":{\"D1\":\"1/2\",\"__proto__\":\"x\"},\"rejected\":[\"\"],\"result\":\"NOT RUN\",\"round\":null,\"seq\":7,\"slot\":null,\"start\":\"none\",\"stopped\":false,\"wait\":null,\"work\":\"PLANNED\"}}},\"shadow\":{\"acks\":{},\"cutovers\":{},\"decisions\":{},\"leases\":{},\"notices\":{},\"slots\":{},\"subjects\":{},\"tasks\":{}}},\"seq\":7}"
 }

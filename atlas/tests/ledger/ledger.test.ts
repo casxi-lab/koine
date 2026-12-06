@@ -183,8 +183,21 @@ describe('projection', () => {
     expect(p.groups.main.subjects.koine).toBe(6);
   });
   it('criteria have three states: checked, pending and rejected; a later confirm clears a rejection', () => {
-    const t = replay(fileSpec, events).groups.main.tasks['koine/0.3/A05/T00'];
+    // before the last event, the plan change's reopen
+    const t = replay(fileSpec, events.slice(0, -1)).groups.main.tasks['koine/0.3/A05/T00'];
     expect([t.checked, t.pending, t.rejected]).toEqual([['D1', 'D3'], [], ['D2']]);
+  });
+  it('a reopen confirmed by the reconciler takes the criteria it names back to unchecked, only on the task it is about (koine/0.3/A05/T01 inventory no 11, 29)', () => {
+    const last = events[events.length - 1];
+    expect([last.type, (last.payload as Record<string, unknown>).claim]).toEqual(['claim.confirm', 'merged']);
+    const g = replay(fileSpec, events).groups.main;
+    expect(g.tasks['koine/0.3/A05/T00'].checked).toEqual(['D3']);
+    expect(g.tasks['koine/0.3/A05/T00'].rejected).toEqual(['D2']);
+    expect(g.tasks['koine/0.3/A05/T01'].checked).toEqual(['D1']);
+    // checked again by a later record
+    const again = { ...events[events.length - 2], seq: events.length + 1 } as LedgerEvent;
+    const again2 = { ...again, payload: { claim: 'checked', record: 'progress/history/koine/2026-12-08-a05-t00-batch3.md', values: { criteria_checked: ['D1'] }, commit: 'c'.repeat(40) } } as LedgerEvent;
+    expect(replay(fileSpec, [...events, again2]).groups.main.tasks['koine/0.3/A05/T00'].checked).toEqual(['D1', 'D3']);
   });
   it('a count keyed by a criterion reference is the named task\'s; a close claim carries the result (DD-209)', () => {
     const g = replay(fileSpec, events).groups.main;
@@ -202,7 +215,7 @@ describe('projection', () => {
     expect(Object.keys(after.groups.shadow.acks)).toEqual([]);
     expect(after.groups.main.notices['46'].acked).toEqual([]);
     expect(p.groups.main.tasks['koine/0.3/A05/T01'].checked).toEqual(['D1']);
-    expect(p.groups.main.tasks['koine/0.3/A05/T00'].checked).toEqual(['D1', 'D3']);
+    expect(replay(fileSpec, events.slice(0, -1)).groups.main.tasks['koine/0.3/A05/T00'].checked).toEqual(['D1', 'D3']);
   });
   it('a project\'s trial acknowledgements of other projects\' shadow notices go at its cutover (verification r2)', () => {
     const ev = (seq: number, type: string, subject: string, payload: Record<string, unknown>, project: string) => ({ seq, type, project, subject, mode: 'shadow', payload }) as LedgerEvent;
