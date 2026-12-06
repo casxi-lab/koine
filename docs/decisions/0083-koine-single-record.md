@@ -1,7 +1,7 @@
 ---
 kind: adr
 date: 2026-12-05
-status: proposed
+status: accepted
 projects: [koine, krepi, kalyx, kosmo, kyto]
 relations:
   - {type: implements, adr: ADR-0074, part: "决策 2、9 的 S05：S 级任务只写一份记录"}
@@ -12,15 +12,15 @@ relations:
   - {type: extends, adr: ADR-0054, part: "决策 2 的例外延伸到 S 级任务的单份记录"}
   - {type: consistent-with, adr: ADR-0076, part: "决策 3：宣称以合并的记录为证"}
 delivers: ["koine/0.3/G00/T04#D2", "koine/0.3/G00/T04#D3", "koine/0.3/G00/T04#D4", "koine/0.3/G00/T04#D5"]
-concludes: [OD-D261, OD-D262]
+concludes: [OD-D261, OD-D262, OD-D272]
 basis: [docs/proposals/koine-single-record.md, progress/history/koine/2026-12-05-g00-t04-start.md, progress/history/koine/2026-12-05-g00-t04-batch1.md]
 ---
 
 # ADR-0083：S 级任务的单份记录（S05）：种类与键、冻结的位置、宣称与体量
 
 - 日期：2026-12-05（America/Los_Angeles）；负责人的决定作于 2026-12-05。
-- 编号：0083。写作时 koine@`a9b2a6fb`（koine#935 的合并提交）上最大的编号是 0082；origin 的分支与本机其他 koine worktree 中没有占用 0083 的草稿（2026-12-06T00:14Z 查，main 已到 koine@`4042b76a`；改正时 07:04Z 再查，main 为 koine@`8c47a51a`，结论相同）。检查脚本要求编号连续，开 PR 与合并前再查一次，先合并者取号。
-- 状态：待负责人批准（批准之后改为已采纳，再合并）。
+- 编号：0083。写作时 koine@`a9b2a6fb`（koine#935 的合并提交）上最大的编号是 0082；origin 的分支与本机其他 koine worktree 中没有占用 0083 的草稿（2026-12-06T00:14Z 查，main 已到 koine@`4042b76a`；改正时 07:04Z、合并前 16:57Z 再查，main 依次为 koine@`8c47a51a`、koine@`6e2a975b`，结论相同）。检查脚本要求编号连续，开 PR 与合并前再查一次，先合并者取号。
+- 状态：已采纳（负责人 2026-12-06 以 OD-D272 批准，依据 6；经负责人批准后合并）。
   - 标“负责人已定”的各条直接来自依据中的回答，写明题号。
   - 标“规则推出”的各条由回答、任务行或现行规则推出，所依的写在标签里。
   - 标“<项目>的答复”的是征询中该项目所提、经采纳的写法。
@@ -36,6 +36,7 @@ basis: [docs/proposals/koine-single-record.md, progress/history/koine/2026-12-05
      - 第 4 题 N2“开工就写两份 (Recommended)”。
   4. OD-D262（`art:b2/owner-answers-od-d262.json`，`63d47428…`，23:55:13Z 之前）：第 1 题读法表 TS-06 五格“一并照加 (Recommended)”，第 2 题 TS-09 五格“一并照加 (Recommended)”。第 1 题问时的题干是草稿 `art:b2/questions.md`（`6f265b8d…`）的压缩，内容上只略去共同一句中的“，之后照本格其余部分”半句；格照草稿的文字写，保留这半句（与决策 9 一致；krepi 一格是 krepi 给的原文，本来就有），这一读法随批准本 ADR 确认。
   5. 读数更正的核实：`art:b2/scripts/b2_start_plan_changes.py`（`83c3921b…`）与输出 `art:b2/b2-start-plan-changes.txt`（`eb4d0719…`）。
+  6. OD-D272（`art:b2/owner-answers-od-d272.json`，`0a85a506…`，2026-12-06T16:55:45Z 作答）：批准本 ADR 与给 `koine/0.3/A03/T00` 的计划变更，选“批准 (Recommended)”（另两项为“要改某些决策再批准”“暂缓”）；题面 `art:b2/approve-question.md`（`f3afdae0…`，问时压缩为同义的一题），koine#948 的 head koine@`6b75da41`。
 - 关系：
   - 落实 [ADR-0074](0074-koine-data-layer.md) 决策 2、9 的 S05。
   - 修订 [ADR-0080](0080-koine-ledger-rules.md) 决策 2（决策 4、5）与 [ADR-0073](0073-koine-record-size.md) 决策 1（决策 17）。
