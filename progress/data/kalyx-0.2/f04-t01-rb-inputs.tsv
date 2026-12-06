@@ -1,0 +1,8 @@
+id	operation	input	expected	work	storage	note
+B01	`factor`	`t^4 - 1`（`--var t`）	`(t - 1)*(t + 1)*(t^2 + 1)`	实测	实测	首一四次可约多项式，覆盖非默认变量名与二次不可约因子
+B02	`factor`	`(2*x + 1)^2*(3*x - 2)^3`	`108*(x - 2/3)^3*(x + 1/2)^2`	实测	实测	非首一含重复一次因子，覆盖 Yun 无平方与有理首项系数提取
+B03	`factor`	`x^4 - 10*x^2 + 1`	`(x^4 - 10*x^2 + 1)`	实测	实测	高次不可约 Swinnerton-Dyer 输入，覆盖 Berlekamp、Hensel 提升与子集重组
+B04	`factor`（Berlekamp $d^2$ 单元预留边界）	调高 `max_work`/`max_degree` 并收紧 `max_nodes`/`max_storage_bytes` 至 $d^2$ 单元需求之下的高次无平方多项式	`ResourceLimit`（`Nodes` 或 `StorageBytes`），分配前拒绝、不 panic，输入与 `retained()` 不变	实测	实测	覆盖 D2 提前至 0.2 的 Berlekamp $d^2$ 单元预留边界
+B05	`apart`	`(x + 1)/(x - 1)`	`polynomial: 1; terms: (2)/(x - 1)^1`（条件 `(x - 1) != 0`）	实测	实测	含非零多项式部分与简单一次极点
+B06	`apart`	`(2*x^3 + x + 1)/((x - 1)^2*(x^2 + 1))`	`polynomial: 0; terms: (3/2)/(x - 1)^1, (2)/(x - 1)^2, (1/2*x + 1/2)/(x^2 + 1)^1`（条件 `(x - 1) != 0` 与 `(x^2 + 1) != 0`）	实测	实测	覆盖重复一次分母因子与二次不可约分母因子
+B07	`apart`	`((x + 1)/(x - 1))*(x - 11)/(x - 11)`	`polynomial: 1; terms: (2)/(x - 1)^1`（保留空洞条件 `(x - 11) != 0` 与 `(x - 1) != 0`）	实测	实测	覆盖约分后的可去奇点空洞条件保留

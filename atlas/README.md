@@ -305,6 +305,45 @@ npm run sync -- --worktree /path/to/koine-worktree --out /path/to/scratch/data
   the diagnostics as `path: N bytes`. A document whose kind is missing or not used in its place
   gets no value check here. Locally, `npm run sync -- --worktree ..` and then
   `npm run -s query -- diagnostics <path>` show a file's front matter diagnostics.
+- Stage checks moved from `scripts/check_krepi_stages.py` (`extractor/sources/stages.ts`; koine/0.3/A01/T01
+  batch 1, which ported the reading of the stage plans, the dependency graph and guardrail 9; each Python function
+  and test and where it went is in `progress/data/koine-0.3/a01-t01-port-map.tsv`), all errors with the checker's
+  messages, on the Markdown documents at the head read (not on a head read as history), for krepi, kalyx, kosmo, kyto
+  and koine, each on its own with its prefix and streams. Every stage plan `plans/<p>-<x.y>.md` and its status page
+  are read, with the milestone pages of a split stage (ADR-0066) in the order of the index plan's milestone rows. The
+  tables are taken by the spec wherever they stand on the page: on a plan page the rows of T01, T02 and T05 whose first
+  cell starts with `<p>/` are definitions, or cancellations within the index plan's `## 取消的任务`; on a status page the
+  rows of T08 and T09 are status rows; the queue is the first T04 table of `## 推进队列` (the one reading of the queue,
+  `queueTable`, which the stage plan reader takes too); checkpoints are the rows of the T03 tables of `## 版本检查点`; a
+  closed stage's pages are read with the old writings too. The checker read every table row that starts with an ID.
+  `stage-page-missing`, `stage-page-unpaired`, `stage-page-row`, `stage-page-undefined`: a stage's status page, the
+  pairs of milestone pages, their rows and milestones. `stage-id-invalid`, `stage-id-stage`,
+  `stage-definition-duplicate`, `stage-definition-row`, `stage-parent-missing`: IDs of the project and of the stage of
+  their file, defined once in rows of six (task) or three (milestone) cells, under a defined milestone.
+  `stage-cancellation-row`, `stage-cancellation-duplicate`, `stage-cancelled-defined`, `stage-dep-cancelled`,
+  `stage-status-cancelled`, `stage-queue-cancelled`, `stage-cancelled-named`, `stage-range-cancelled`: a cancelled task
+  is a row of four cells, once, then never defined, depended on, given a status row, queued or named outside the
+  cancelled-task tables (and krepi's `### 作废编号` of `plans/krepi-id-migration.md`), history and decisions.
+  `stage-dep-undefined`, `stage-dep-later`, `stage-dep-foreign` (kyto and koine), `stage-dep-performance`,
+  `stage-dep-cycle`: the dependency cells. `stage-status-row`, `stage-status-duplicate`, `stage-status-note`,
+  `stage-status-unpassed`, `stage-status-undefined`, `stage-status-missing`, `stage-complete-dependency`: status rows of
+  four cells and the spec's words, one per ID, notes of at most 300 characters, COMPLETE with PASS or QUALIFIED (FAILED
+  in P work), every milestone with a row, COMPLETE only after its dependencies. `stage-queue-missing`,
+  `stage-queue-position`, `stage-queue-foreign`, `stage-queue-duplicate`, `stage-queue-unqueued`, `stage-queue-order`,
+  `stage-queue-dependency`: the queue (TS-17) lists each task of the stage once, from position 1 without a gap, after
+  the unfinished tasks it depends on. Before, the stage plan reader judged the queue too, a gap as the warning
+  `plan-queue-gap` and an order against a dependency as the info `plan-queue-order` (DD-169); it reports only
+  `plan-no-queue` now. `stage-checkpoint-tags`, `stage-checkpoint-row`, `stage-checkpoint-overlap`,
+  `stage-checkpoint-positions`, `stage-checkpoint-missing`, `stage-checkpoint-order`, `stage-checkpoint-reserved`: the
+  version checkpoints (ADR-0019). `stage-handoffs`, `stage-depth`, `stage-depth-unstated`: guardrails 2 and 9, the
+  depth limit read from "链深上限为 N" of `plans/<p>.md`. `stage-reference-undefined`, `stage-range-invalid`,
+  `stage-range-undefined`: the IDs and ranges every document outside history and decisions names; `stage-retired`:
+  kyto's retired IDs outside the history, decisions, archive, research and proposals directories (the current kyto
+  proposals excepted) and the ID migration ledgers. The checks of the status rows and 下一步 of the current status
+  pages, of the findings registers and of the progress overview stay in `scripts/check_krepi_stages.py` until batches 2
+  and 3 of that task. `reading-table` (`extractor/sources/readings.ts`, from `scripts/check_readings.py`, deleted in
+  the same batch): the shape of the TS reading table of `docs/governance/task-scoping.md` (one `## 读法表` section with
+  one table, the header of T30, a delimiter row, the 23 row labels in order, no empty cell).
 - Categories and lifecycles are read from the category table and the frozen list of koine's
   `docs/governance/documents.md` (`extractor/lib/documents.ts`), with the page's path rules: globs
   matched segment by segment (`*` within a segment, a leading dot too; `**` any number of segments;
@@ -494,6 +533,49 @@ job `extractor` fails on any of them:
   tree with `npm run sync -- --worktree ..`. Before `BARE_REFS_FROM` the commit is not judged,
   while `--worktree` judges it.
 
+The same lines are judged against the table spec of `docs/governance/metadata.md` (表类型) by the
+gate on tables and cells (`extractor/spec-gate.ts`, koine/0.3/A00/T02 D1); the readings it applies
+are frozen in that task's start record and its two tables `a00-t02-d1-types.tsv` and
+`a00-t02-d1-value-types.tsv` (`progress/data/koine-0.3/`), for the ledger snapshots as the plan
+change `progress/history/koine/2026-12-05-a00-t02-d1-plan-change.md` reads them. It judges nothing until its constant
+`SPEC_GATE_FROM` is written (koine/0.3/A00/T02 batch 2, the day after that task's last merge); from
+then on, like the bare-reference gate, a commit committed before that day is not judged, and
+`--worktree` is. Its diagnostics are errors:
+
+| Code | When | Source |
+| --- | --- | --- |
+| `spec-table-cells` | a row of a table of a type has a different number of cells from the header | the row |
+| `spec-table-header` | a table directly in a type's own section (the summary's 节, one heading), with the type's first column, whose header is neither the type's columns nor a variant (a root TSV: its first line is not the type's columns) | the header line |
+| `spec-table-section` | a table with a type's header on the type's page, outside the type's section | the header line |
+| `spec-cell-required` | a required cell is empty | the row |
+| `spec-cell-value` | a cell is not of its column's value type (the value-type table of the start record; enumerations, shapes and key tables read from the spec; work ids against the stage plans the bundle has; the three cells by `extractor/lib/three-cells.ts`) | the row |
+| `spec-cell-constraint` | a reading of the type the start record writes (T04 ranks from 1 over every row, T02 dependencies of the task id's project and the budget's first clause `<规模>，<上限> <单位>` (个 allowed before the unit, a ，-clause after it read by people), T09 COMPLETE with PASS or QUALIFIED, T14 assignees and states by sub-table, T16 work state by project state, T18 versions and the key-name columns once per table, T37 and L09 counts, T54 not 0, the code catalogue's landing a subset of its split parts' versions) | the row (the subset: the catalogue row, or the split row when only it changed) |
+| `spec-tsv-dialect` | a root TSV (T40, T41) breaks the data-file dialect (`extractor/lib/tsv.ts`): a data row on an added or changed line, or the header and the file as a whole (a byte order mark, CR, no LF at the end) whenever the file changes | the line (0: the file) |
+| `spec-enum-mismatch` | 工作状态 or 验证结果 enumerate other values on `metadata.md` than on `docs/governance/tracking.md`, when either page changed | none |
+
+- Which tables: a type is on the pages its summary row's 所在页 cell names, by the backticked path
+  patterns outside parentheses, else by the name of a document category of
+  `docs/governance/documents.md` (阶段计划, 状态页, …) the cell starts with; records, ADRs, frozen and
+  archived material are on no such page. A table is of a type by its header (通则); one whose header
+  line is added or changed is judged whole, else only its added and changed rows.
+  A type whose row key (行的键) names two of its columns is two tables split at those columns (T27:
+  the repository and project key tables).
+- How: the tables `UNMIGRATED_PAGES` lists by page and type (41 pages with the types not yet
+  migrated on each, so `progress/README.md`'s T17 beside T16 is judged in full; each batch of
+  koine/0.3/C00 removes the pages it migrates) and every table on the pages of closed stages (a stage
+  plan or status page whose stage is not its project's current one, by the first links of
+  `progress/README.md`) are judged by header and cells per row only, the variants written “迁移之前”
+  and the old headers of `extractor/lib/legacy.ts` counting as headers there; every other table is
+  judged in full, without those variants. The three cells follow `extractor/lib/three-cells.ts`,
+  which reads the landing words, lines, position words, relative positions and segment heads of the
+  section 三格的文法 and takes the project keys of the spec's project key table: separators are read
+  outside brackets, krepi's entry table code cells by segments, a code catalogue's landing must
+  be a subset of its split parts' versions (krepi's 〔表外〕 parts left out), and a prerequisite cell's
+  relation words 前提： and 见 are read outside names 「…」 and code spans, 见 only with no letter or
+  digit right before it; the references after them are those of 引用的写法, codes, ADRs (maybe with
+  决策 n) and decision numbers, after 见 also paths, Markdown links and pinned citations.
+- The ledger snapshots (T56–T61) are not read by `npm run sync`: the CI entry reads them (below).
+
 `npm run ci-extract` is the extractor check of the repository's CI (the job `extractor` of
 `.github/workflows/check.yml`, which gives the commit it was started for and a new directory under
 the runner's temporary directory). It reads koine at one commit of the checkout that holds this
@@ -556,10 +638,29 @@ npm run -s ci-extract -- --rev "$(git rev-parse HEAD)" --work /path/to/scratch/c
   finding, each followed by its items (`unregistered: <code>\t<source>\t<message>`, the identity
   as a row would write it; `stale: extractor-warnings.tsv:<line>: …`; `undefined finding:
   extractor-warnings.tsv:<line>: <finding> …`), and a last line that says whether they match.
-- Exit status: 0 when the bundle is written without error diagnostics and its warnings match the
-  register; 1 when koine cannot be read at `<rev>` (a revision that does not resolve is
-  `repo-ref-missing`), an error diagnostic remains, no bundle was written, the register cannot be
-  read, or the warnings do not match it; any other failure (git, the file system) ends with
+- Ledger snapshots (koine/0.3/A00/T02 D1, `ledgerGate` of `ci/main.ts`): after the comparison,
+  from `SPEC_GATE_FROM` on (the day the run starts, America/Los_Angeles; before the constant is
+  written, one line says it is not judged), the entry reads `origin/ledger` as the checkout has it
+  when the run starts. Without that branch it logs one info line and goes on. With it, it reads the
+  snapshot files that are there under each project's current stage directory
+  (`snapshot/<project>-<stage>/`, the stages of `progress/README.md` at `<rev>`; a missing file is
+  not a problem, the directories of other stages are not read) against the table spec at `<rev>`:
+  the data-file dialect, the header (T56–T61's columns) and each cell's value type, a list column
+  item by item after its escapes are resolved (an item `\-` is the value `-`, in T61's `to_id` a
+  finding not yet received); a required cell may be `-` where its 说明 cell enumerates `-` (T56's
+  `start`), and ids are judged by shape and project only (a pull request that cancels or renumbers a
+  task is read before the export rewrites the snapshot; OD-D269 question 2). Each problem is a line
+  `ci-extract: error: ledger-snapshot-<dialect|header|value>: … (ledger:<path>:<line>)`. A run on
+  another day may read another head of the branch, so `ci-extract --rev <old commit>` need not give
+  what it gave before; `npm run sync` never reads it. The current stage of a project is the one of
+  `progress/README.md` at `<rev>`, while the export writes the stage of the tracking rules' ledger
+  table (T55): around a change of stage the two can differ, and the directory the export writes is
+  then not read until both name the same stage.
+- Exit status: 0 when the bundle is written without error diagnostics, its warnings match the
+  register and the ledger snapshots have no problem; 1 when koine cannot be read at `<rev>` (a
+  revision that does not resolve is `repo-ref-missing`), an error diagnostic remains, no bundle was
+  written, the register cannot be read, the warnings do not match it, or a ledger snapshot has a
+  problem; any other failure (git, the file system) ends with
   Node's status 1 and a stack trace. 1 also when `atlas/` is in no git checkout. 2 on a usage
   error (an unknown option, `--rev` or `--work` missing, empty or given twice, or a work directory
   that exists and is not an empty directory), before anything is created or cloned.

@@ -10,7 +10,10 @@
 //    cached on disk by blob SHA (lib/cache.ts), so a warm run reads little.
 // 3. Read the register rows that exist only in git history (findings deleted from a status page):
 //    the last page version that held each row, parsed with the status parser.
-// 4. Check the kyto target research's `codes` against the kyto code entries
+// 4. Check front matter (sources/front-matter.ts), the stage plans and status pages of the five projects
+//    (sources/stages.ts) and the shape of the TS reading table (sources/readings.ts): the checks moved from
+//    scripts/ (koine/0.3/A01/T00, koine/0.3/A01/T01).
+// 5. Check the kyto target research's `codes` against the kyto code entries
 //    (sources/plans-scope.ts), join (extractor/join.ts, pure), check the tasks' unpinned artifacts
 //    against git (extractor/artifacts.ts), check the lines the commit read adds for bare PR and
 //    commit references (extractor/gate.ts) and write public/data/ (extractor/write.ts).
@@ -29,6 +32,7 @@ import { configureIds, idKeys, type IdKeys } from '../shared/ids.ts';
 import type { Checkpoint, Diagnostic, Entity, Milestone, Task, Time, Version } from '../shared/model.ts';
 import { checkTaskArtifacts, gitArtifacts } from './artifacts.ts';
 import { bareRefGate } from './gate.ts';
+import { specGate } from './spec-gate.ts';
 import { BUILD, createContext, diag, sourceRef, type ExtractCtx } from './lib/context.ts';
 import { isEntryPoint } from './lib/entry.ts';
 import { readMetadataRules, withMetadataRules } from './lib/metadata.ts';
@@ -42,7 +46,9 @@ import { extractContracts } from './sources/contracts.ts';
 import { extractDocs } from './sources/docs.ts';
 import { extractFrontMatter, recordSizeLines } from './sources/front-matter.ts';
 import { extractPlans } from './sources/plans.ts';
+import { extractReadings } from './sources/readings.ts';
 import { extractRecords } from './sources/records.ts';
+import { closedStagePlans, extractStages } from './sources/stages.ts';
 import { extractStatus, pageMeta, parseStatusPage, type FindingX, type OwnerDecisionX, type StatusPart } from './sources/status.ts';
 import { buildTimeline, laTime, type TimelineResult } from './timeline.ts';
 import { writeBundle } from './write.ts';
@@ -143,15 +149,21 @@ async function extractAndJoin(ctx: ExtractCtx, opts: { generatedAt: Time; diagno
   const rules = await readMetadataRules(ctx);
   // The checks of front matter moved from scripts/check_metadata.py (sources/front-matter.ts).
   const frontMatter = await timed(timings, 'front matter', () => extractFrontMatter(ctx));
+  // The checks of the stage plans and the reading table moved from scripts/check_krepi_stages.py and
+  // scripts/check_readings.py (sources/stages.ts, sources/readings.ts).
+  const stages = await timed(timings, 'stage checks', () => extractStages(ctx, closedStagePlans(plans.entities)));
+  const readings = await extractReadings(ctx);
   const out = await timed(timings, 'join + search', async () => join({
     generatedAt: opts.generatedAt, repos: ctx.infos, plans, status, adrs, records, docs, components, contracts, timeline, history,
-    diagnostics: [...(opts.diagnostics ?? []), ...specDiagnostics, ...rules.diagnostics, ...frontMatter.diagnostics],
+    diagnostics: [...(opts.diagnostics ?? []), ...specDiagnostics, ...rules.diagnostics, ...frontMatter.diagnostics, ...stages.diagnostics, ...readings.diagnostics],
     ...(ids ? { ids } : {}),
   }));
   // Unpinned task artifacts against the task's last merge (artifacts.ts; the join is pure).
   out.core.diagnostics.push(...await timed(timings, 'task artifacts', () => checkTaskArtifacts(out.core.entities, gitArtifacts(ctx))));
   // The lines this commit (or working tree) adds, against the rule for PR and commit references (gate.ts).
   out.core.diagnostics.push(...await timed(timings, 'bare-reference gate', () => bareRefGate(ctx)));
+  // The same lines against the table spec (spec-gate.ts; judged from SPEC_GATE_FROM on).
+  out.core.diagnostics.push(...await timed(timings, 'spec gate', () => specGate(ctx, out.core.entities)));
   return out;
 }
 
