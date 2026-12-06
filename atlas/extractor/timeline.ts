@@ -316,7 +316,7 @@ export function parseStatusSnapshot(text: string): PageSnapshot {
         if (stateCol !== -1) {
           stateSource = 'column';
           const value = unticked(row.plain[stateCol] ?? '').toUpperCase();
-          state = v.findingStates[value] ?? 'unknown';
+          state = v.legacyFindingStates[value] ?? 'unknown';
           if (state === 'unknown') d('warning', 'finding-state-vocabulary', `${id}: 状态 "${excerpt(value, 30)}" is not in the vocabulary`, row.line);
         } else {
           const p = proseFindingState(plainOf(fb, row, 5) ?? '');

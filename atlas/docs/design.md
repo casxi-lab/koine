@@ -20,9 +20,10 @@ UI language: Chinese (labels as in koine). Code, comments and repo docs: English
   index or a working tree (`GIT_OPTIONAL_LOCKS=0`, so not even an index refresh).
 - Detailed format specifications (exact headings, columns, regexes, counts, edge cases) are in the
   survey files: `$REPOSITORY_ROOT/projects/calculator/artifacts/casxi-atlas-survey/{plans,status,adrs,history,git,components,governance,homelab,oldviz}.md`.
-  Read the one for your module before writing a parser. The koine checker
-  `scripts/check_krepi_stages.py` encodes the authoritative ID, range and table rules; port its
-  logic (IDs use ASCII look-arounds, ranges use EN DASH, cells split on unescaped `|`).
+  Read the one for your module before writing a parser. The ID, range and table rules of the stage
+  format are judged by `extractor/sources/stages.ts` and `stage-pages.ts` (ported from koine's
+  `scripts/check_krepi_stages.py` by koine/0.3/A01/T01); a parser follows them (IDs use ASCII
+  look-arounds, ranges use EN DASH, cells split on unescaped `|`).
 - Front matter (koine's `docs/governance/metadata.md`, the only source of the keys, kinds and
   relation types the extractor knows: `extractor/lib/metadata.ts` reads its tables at the commit
   read) is preferred when present; otherwise derive.
@@ -158,7 +159,7 @@ Visual language (from the old timeline, fixed per the dataviz method):
 ## 5. Quality gates
 
 - `npm run typecheck`, `npm test` (parsers on real fixtures), `npm run build`.
-- `npm run sync` must produce zero `error` diagnostics on koine `origin/main`, and its counts
-  must match the koine checker (`check-docs.py` prints them): krepi 19 milestones / 84 tasks /
-  5 checkpoints, kalyx 0.1 3/15, kalyx 0.2 13/40, kosmo 10/36/2, kyto 4/14/0 (as of `c7bdb98`).
+- `npm run sync` must produce zero `error` diagnostics on koine `origin/main`; it prints the stage
+  counts under “stage counts”, in the keys `scripts/check-docs.py` printed before koine/0.3/A01/T01
+  batch 2 (D3 of that task compared them at koine@60e34d26).
 - `npm run e2e`: every route renders without console errors at 390×844 and 1440×900, light and dark.

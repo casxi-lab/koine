@@ -3,9 +3,9 @@
 // included): more than 16 KiB is the error record-size; more than 8 KiB was the checker's warning, which does not
 // block a merge (TS-19), and is info here (a difference the port map lists); earlier records are not measured.
 
-import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { recordSizeLines, SIZE_FROM } from '../../extractor/sources/front-matter.ts';
+import { SEVERITY_FROM } from '../../extractor/sources/stage-pages.ts';
 import { ADR_FRONT, adr, BATCH, check, record } from './front-matter-harness.ts';
 
 const REMEDY = 'write one line of evidence per criterion, move long tables and frozen lists to a data file under progress/data/ '
@@ -50,10 +50,8 @@ describe('the size of a record', () => {
   });
 
   it('size and severity take effect on the same day', () => {
-    // ADR-0073 decision 2: SIZE_FROM and SEVERITY_FROM of scripts/check_krepi_stages.py are the day after the merge
-    // and change together.
-    const source = readFileSync(new URL('../../../scripts/check_krepi_stages.py', import.meta.url), 'utf8');
-    const m = /^SEVERITY_FROM = datetime\.date\((\d{4}), (\d{1,2}), (\d{1,2})\)$/m.exec(source)!;
-    expect(`${m[1]}-${m[2].padStart(2, '0')}-${m[3].padStart(2, '0')}`).toBe(SIZE_FROM);
+    // ADR-0073 decision 2: SIZE_FROM and SEVERITY_FROM (sources/stage-pages.ts since koine/0.3/A01/T01 batch 2, before
+    // in scripts/check_krepi_stages.py) are the day after the merge and change together.
+    expect(SEVERITY_FROM).toBe(SIZE_FROM);
   });
 });
