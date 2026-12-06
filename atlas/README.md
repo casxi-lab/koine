@@ -339,9 +339,27 @@ npm run sync -- --worktree /path/to/koine-worktree --out /path/to/scratch/data
   depth limit read from "链深上限为 N" of `plans/<p>.md`. `stage-reference-undefined`, `stage-range-invalid`,
   `stage-range-undefined`: the IDs and ranges every document outside history and decisions names; `stage-retired`:
   kyto's retired IDs outside the history, decisions, archive, research and proposals directories (the current kyto
-  proposals excepted) and the ID migration ledgers. The checks of the status rows and 下一步 of the current status
-  pages, of the findings registers and of the progress overview stay in `scripts/check_krepi_stages.py` until batches 2
-  and 3 of that task. `reading-table` (`extractor/sources/readings.ts`, from `scripts/check_readings.py`, deleted in
+  proposals excepted) and the ID migration ledgers. The status pages (`extractor/sources/stage-pages.ts`, batch 2):
+  `finding-register`, `finding-state-table`, `finding-date`, `finding-severity`, `finding-assignee-format`,
+  `finding-assignee-unknown`: the findings register of each status page, the tables of `## 发现登记` whose header starts
+  with 编号, 日期 and 状态 (after `### 已处置` the disposed table), with the columns of T14 (the old columns only on the
+  closed kalyx 0.1 page, `LEGACY_FINDING_HEADER`), OPEN in the open table and ABSORBED, RESOLVED, TRANSFERRED or DEFERRED
+  under `### 已处置`, a valid YYYY-MM-DD 日期, （高） or （中） at the start of 发现 from `SEVERITY_FROM` on, and a 承接任务
+  cell of — or backticked task IDs separated by 、, each once, this project's defined and not cancelled (the reader of
+  the status pages and the join no longer warn about these, and AWAITING-OWNER is a state only on a page read with the
+  old writings, DD-169). `reserved-next-step`: on a page with the 承接任务 column the reserved tasks of the plan's
+  `**SR：` rule against the first task ID of each 下一步 item (IN PROGRESS starts an item; PLANNED without an OPEN entry
+  that names it starts none; in koine a PLANNED one that an OPEN entry names, its dependencies COMPLETE, starts one).
+  On the current stage status pages (the first link of the record cell of each row of the overview's project table,
+  T16, with their milestone pages; the transition constant `UNREWRITTEN_STATUS_PAGES` is empty):
+  `stage-status-queue-position` (a task row's note names no queue position), `stage-milestone-state` and
+  `stage-milestone-note` (a milestone row as its tasks give it), `next-step-shape` (下一步: at most one sentence before
+  the list, nothing after it, items of the rule's shape numbered from 1 with the tags of T10, the waiting tags only in
+  koine, at most N + 2 items) and `slot-count-unparsed` (a `## 活动位数` section without one T54 row of a positive
+  integer; it was the status page reader's warning). The progress overview and the retired ledger stay in
+  `scripts/check_krepi_stages.py` until batch 3. `npm run sync` prints the counts of these checks after the stage plans,
+  one line per project in the keys `scripts/check-docs.py` printed (`krepi_stages=1, krepi_stage_milestones=19, …,
+  kyto_stage_downstream[kyto/0.1/E00/T00]=0`; koine/0.3/A01/T01 D3). `reading-table` (`extractor/sources/readings.ts`, from `scripts/check_readings.py`, deleted in
   the same batch): the shape of the TS reading table of `docs/governance/task-scoping.md` (one `## 读法表` section with
   one table, the header of T30, a delimiter row, the 23 row labels in order, no empty cell).
 - Categories and lifecycles are read from the category table and the frozen list of koine's
@@ -393,8 +411,9 @@ npm run sync -- --worktree /path/to/koine-worktree --out /path/to/scratch/data
   the same path.
 - Findings registers: the 承接任务 column, where a table has it, names the tasks that handle a
   finding (`Finding.assignees`, then also `ownerTasks`); a cell that is not `—` or backticked task
-  ids joined by `、` is the warning `finding-assignee-format` and names none, an id no stage plan
-  defines (or a cancelled task) is the warning `finding-assignee-unknown`. Without the column the
+  ids joined by `、` names none (the stage checks report it, the error `finding-assignee-format`, and an id
+  of the page's project no stage plan defines or a cancelled one, `finding-assignee-unknown`; another
+  project's id is that project's undefined reference). Without the column the
   tasks are read from 建议归属. A reserved row is a task its stage plan's `**SR：` line names
   (`Task.reserved`); while PLANNED it is runnable only when a finding it handles is open: by the
   column of an OPEN row of its own status page where that page has the column
@@ -406,7 +425,8 @@ npm run sync -- --worktree /path/to/koine-worktree --out /path/to/scratch/data
   table in the `## 活动位数` section of the stage's status page (T54 of
   `docs/governance/metadata.md`, ADR-0079 decision 2; `StatusPageInfo.slots`), and 3, the initial
   value, where the page has no such section (`INITIAL_SLOTS` in `extractor/join.ts`). A section
-  without one row of a positive integer is the warning `slot-count-unparsed` and counts as none.
+  without one row of a positive integer counts as none (on a current page the stage checks report it,
+  the error `slot-count-unparsed`).
   In other projects a task waiting on the owner holds its slot, whatever its status note says.
   koine reads the queue as the TS-17 cell of koine's column in the task-scoping reading table
   says: a runnable reserved row takes a slot ahead of the queue, also while it runs; the first

@@ -107,13 +107,21 @@ export async function readHistoricalRegisters(ctx: ExtractCtx, timeline: Timelin
   return out;
 }
 
+/** The options of buildBundle; `stageCounts` receives the counts of the stage checks (stageCountLines). */
+export interface BundleOptions {
+  generatedAt: Time;
+  diagnostics?: Diagnostic[];
+  timings?: Timing[];
+  stageCounts?: string[];
+}
+
 /**
  * Run every extractor on `ctx` (concurrently), read the historical register rows and join, with the
  * table spec and the metadata rules read at `ctx`'s head (lib/spec.ts, lib/metadata.ts) as the
  * run's, and shared/ids.ts configured from the spec for the run (the keys it had before are
  * restored after).
  */
-export async function buildBundle(ctx: ExtractCtx, opts: { generatedAt: Time; diagnostics?: Diagnostic[]; timings?: Timing[] }): Promise<JoinOutput> {
+export async function buildBundle(ctx: ExtractCtx, opts: BundleOptions): Promise<JoinOutput> {
   const spec = await readTableSpec(ctx);
   const ids = spec.spec ? vocab(spec.spec).ids : undefined;
   const before = idKeys();
@@ -133,7 +141,7 @@ export async function buildBundle(ctx: ExtractCtx, opts: { generatedAt: Time; di
   }
 }
 
-async function extractAndJoin(ctx: ExtractCtx, opts: { generatedAt: Time; diagnostics?: Diagnostic[]; timings?: Timing[] }, specDiagnostics: Diagnostic[], ids: IdKeys | undefined): Promise<JoinOutput> {
+async function extractAndJoin(ctx: ExtractCtx, opts: BundleOptions, specDiagnostics: Diagnostic[], ids: IdKeys | undefined): Promise<JoinOutput> {
   const timings = opts.timings ?? [];
   const [plans, status, adrs, records, docs, components, contracts, timeline] = await timed(timings, 'extract (concurrent)', () => Promise.all([
     timed(timings, '  plans', () => extractPlans(ctx)),
@@ -151,7 +159,8 @@ async function extractAndJoin(ctx: ExtractCtx, opts: { generatedAt: Time; diagno
   const frontMatter = await timed(timings, 'front matter', () => extractFrontMatter(ctx));
   // The checks of the stage plans and the reading table moved from scripts/check_krepi_stages.py and
   // scripts/check_readings.py (sources/stages.ts, sources/readings.ts).
-  const stages = await timed(timings, 'stage checks', () => extractStages(ctx, closedStagePlans(plans.entities)));
+  const { part: stages, counts: stageCounts } = await timed(timings, 'stage checks', () => extractStages(ctx, closedStagePlans(plans.entities)));
+  opts.stageCounts?.push(...stageCounts);
   const readings = await extractReadings(ctx);
   const out = await timed(timings, 'join + search', async () => join({
     generatedAt: opts.generatedAt, repos: ctx.infos, plans, status, adrs, records, docs, components, contracts, timeline, history,
@@ -263,7 +272,8 @@ export async function sync(argv: readonly string[], env: NodeJS.ProcessEnv = pro
     if (opts.worktree !== undefined) console.log(`${BUILD} read from the working tree ${opts.worktree} (history from its HEAD)`);
 
     const generatedAt = laTime(Math.floor(Date.now() / 1000));
-    const out = await buildBundle(ctx, { generatedAt, diagnostics: opened.diagnostics, timings });
+    const stageCounts: string[] = [];
+    const out = await buildBundle(ctx, { generatedAt, diagnostics: opened.diagnostics, timings, stageCounts });
     const manifest = await timed(timings, 'write', () => writeBundle(outDir, out, { generatedAt, repos: ctx.infos }));
 
     const tally = (keys: string[]) => {
@@ -278,6 +288,10 @@ export async function sync(argv: readonly string[], env: NodeJS.ProcessEnv = pro
     console.log(`backlinks ${Object.keys(out.backlinks).length} targets, search ${out.searchDocs.length} documents, ${Object.keys(out.shards).length} shards`);
     console.log('\nstage plans:');
     for (const line of countsByStage(out.core.entities)) console.log(`  ${line}`);
+    if (stageCounts.length > 0) {
+      console.log('\nstage counts (the keys of scripts/check-docs.py; koine/0.3/A01/T01 D3):');
+      for (const line of stageCounts) console.log(`  ${line}`);
+    }
     console.log('\nfiles:');
     for (const f of manifest.files.filter(f => !f.file.startsWith('docs/'))) console.log(`  ${f.file.padEnd(16)} ${kb(f.bytes)}`);
     const shardFiles = manifest.files.filter(f => f.file.startsWith('docs/'));

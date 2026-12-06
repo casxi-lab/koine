@@ -1181,14 +1181,9 @@ export function join(input: JoinInput): JoinOutput {
       }
     }
   }
-  // 承接任务 names tasks the stage plans of any project define (cancelled ones are not defined).
-  const defined = new Set(tasks.filter(t => t.work !== 'CANCELLED').map(t => t.id));
-  for (const f of findings) {
-    if (!f.present) continue;
-    for (const id of f.assignees ?? []) {
-      if (!defined.has(id)) note('warning', 'finding-assignee-unknown', `${f.id}: 承接任务 names ${id}, ${get(id, 'task') ? 'a cancelled task' : 'which no stage plan defines'}`, f.src);
-    }
-  }
+  // A 承接任务 cell that names a task no stage plan defines, or a cancelled one, is judged by sources/stage-pages.ts for
+  // its own project (error finding-assignee-unknown) and as running text by the other project's stage checks
+  // (stage-reference-undefined, stage-cancelled-named; koine/0.3/A01/T01 batch 2).
 
   const projects = all<Project>('project');
   for (const v of versions) {

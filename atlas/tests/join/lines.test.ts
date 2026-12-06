@@ -219,14 +219,15 @@ describe('N from the 活动位数 section (T54)', () => {
     expect(up.r.mismatches).toEqual([`${up.q.runnable[3]}: 下一步 says not in an active slot, TS-17 over the queue gives active`]);
   });
 
-  it('a section without one row of a positive integer: a warning and the initial value', () => {
+  it('a section without one row of a positive integer: the initial value (the stage checks report the section)', () => {
     const body = '| 活动位数 | 决定 | 日期 |\n| --- | --- | --- |';
     for (const written of [`${body}\n| 0 | — | 2026-12-04 |`, `${body}\n| 四 | — | 2026-12-04 |`, `${body}\n| 4 | — | 2026-12-04 |\n| 5 | — | 2026-12-05 |`, '4']) {
       const q = queueOf('kosmo', '0.1', 'F');
       const work = { [q.T(0)]: 'COMPLETE' };
       const r = run('kosmo', '0.1', plan('kosmo', '0.1', q.rows), page('kosmo', '0.1', ids(q.rows), work, nextFor(q.runnable, 3), { slots: written }));
       expect([r.slots, r.computed, r.mismatches]).toEqual([undefined, sorted(q.runnable.slice(0, 3)), []]);
-      expect(r.warnings).toEqual(['slot-count-unparsed: 活动位数 is not one row of a 活动位数|决定|日期 table with a positive integer (T54); the initial value is taken']);
+      // The error slot-count-unparsed is the stage checks' on a current page (sources/stage-pages.ts, tests/stages/next-steps.test.ts).
+      expect(r.warnings).toEqual([]);
     }
   });
 });

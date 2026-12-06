@@ -68,7 +68,8 @@ beforeAll(() => {
   // The page of the table spec: the register's header and the tables the extractor reads.
   A = commitFiles(koine, { 'README.md': '# koine\n', 'docs/governance/metadata.md': SPEC_PAGE_IN_REPOS }, 'first');
   // The findings register with its koine IDs written as SPEC_PAGE_IN_REPOS writes them: no stage plan of the invented koine
-  // defines them, and an undefined ID is an error of the stage checks (extractor/sources/stages.ts).
+  // defines them, and an undefined ID is an error of the stage checks (extractor/sources/stages.ts). Without the stage
+  // plan the stage checks do not read the register (sources/stage-pages.ts), as the checker did not.
   C = commitFiles(koine, { [REGISTER]: fixture(REGISTER), 'progress/projects/koine-0.2.md': withoutStageIds(fixture('koine-0.2-findings.md')) }, 'a register and a findings register');
   D = commitFiles(koine, { [REGISTER]: fixture('register-invented.tsv') }, 'the warnings of the invented koine');
   B = commitFiles(koine, { 'docs/decisions/0001-sample.md': '# Not an ADR title\n' }, 'an ADR the extractor cannot read');
@@ -303,14 +304,14 @@ describe('npm run ci-extract', () => {
 
   it('fails on the warnings of another register, each listed: unregistered and stale', async () => {
     // At C the register is the copy of koine's: the invented koine gives the five repo-missing
-    // warnings it registers, not its search-budget warning, and seven warnings of its own.
+    // warnings it registers, not its search-budget warning, and six warnings of its own.
     const work = newWork();
     const run = await captured(() => ciExtract(['--rev', C, '--work', work], viaGithub(), { checkout: koine }));
     expect(run.result).toBe(1);
     const own = parseRegister(fixture('register-invented.tsv'), COLUMNS).rows.filter(r => r.code !== 'repo-missing');
     const at = run.log.indexOf('ci-extract: the extractor exited 0');
     expect(run.log.slice(at + 1)).toEqual([
-      `ci-extract: extractor-warnings.tsv at ${C}: 6 row(s); warning diagnostics: 12`,
+      `ci-extract: extractor-warnings.tsv at ${C}: 6 row(s); warning diagnostics: 11`,
       `ci-extract: unregistered warnings: ${own.length}`,
       ...own.map(r => `unregistered: ${keyText(r)}`),
       'ci-extract: stale rows: 1',
