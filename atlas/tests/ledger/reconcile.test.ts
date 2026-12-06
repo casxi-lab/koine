@@ -440,6 +440,15 @@ describe('the hourly self-check and the replay (no 14, 15)', () => {
     expect(tampered).toHaveLength(1);
     expect(tampered[0]).toMatch(/event 2: the ledger holds .*4\/4.*main gives .*1\/4/);
   });
+  it('commits reconciled before a project\'s cutover are computed again without the new guards (their events\' mode tells)', LIMIT, async () => {
+    const rows: Record<string, LedgerState> = { koine: '影子' };
+    const w = world({ effectivity: rows, complete: [], slots: [] });
+    w.m.merge({ [START]: startRec(A) });
+    await w.rc.tick();
+    expect(w.brief()[0]).toEqual(['claim.confirm', A, 'start']);
+    rows.koine = '台账'; // the cutover
+    expect((await w.rc.selfCheck()).problems).toEqual([]);
+  });
   it('the replay of a range serves the import: readMerge and decideMerge from an empty ledger give the claims of every record', LIMIT, async () => {
     const m = new Main();
     const since = m.head();
@@ -538,6 +547,17 @@ describe('the evidence keys (宣称与证据键; no 17–34)', () => {
     expect(conf).toMatchObject({ payload: { record: close, values: { result: 'PASS' }, commit: c } });
     expect(w.projection().groups.shadow.tasks[A]).toMatchObject({ closed: true, result: 'PASS' });
     expect(w.state()?.held).toEqual([]);
+  });
+  it('a close is judged after its commit\'s other records: one that checks the last criterion comes later in path order (no 22)', LIMIT, async () => {
+    const w = world({ criteria: { [B]: ['D1', 'D2'] } });
+    const close = 'progress/history/koine/2026-12-06-a05-t01-a-close.md';
+    w.m.merge({
+      [close]: rec({ kind: 'close', date: '2026-12-06', task: B, batch: 2, closes: true, result: 'QUALIFIED', criteria_checked: ['D1'] }),
+      'progress/history/koine/2026-12-06-a05-t01-batch1.md': batchRec(B, 1, { criteria_checked: ['D2'] }),
+    });
+    await w.rc.tick();
+    expect(w.brief().map(x => x[2])).toEqual(['checked', null, 'checked', null, 'close']);
+    expect(w.projection().groups.shadow.tasks[B]).toMatchObject({ closed: true, result: 'QUALIFIED' });
   });
   it('a finding\'s disposition: resolves (OPEN or DEFERRED; listed again it confirms again and fails nothing), absorbs, rejects, defers (no 23–26)', LIMIT, async () => {
     const w = world();

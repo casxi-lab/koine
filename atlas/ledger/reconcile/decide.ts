@@ -219,10 +219,8 @@ export function decideMerge(ctx: DecideContext, input: MergeInput, carryIn: Carr
       }
       if (c.claim === 'close') {
         if (p && jcs(p.values) !== jcs(values)) reject(project, c.subject, c.claim, r.path, p.values, 'the merged record carries other values');
-        const ready = closeReady(c.subject, input.plan);
-        if (ready === undefined) return hold({ code: 'plan-unknown', reason: `the criteria of ${c.subject} are not known (the plan view is not wired)` });
-        if (ready) confirm(project, c.subject, c.claim, r.path, values);
-        else carry.held.push({ commit: input.commit, record: r.path, subject: c.subject, values });
+        // Judged after the commit's other records (one of them may check the last criteria).
+        carry.held.push({ commit: input.commit, record: r.path, subject: c.subject, values });
         continue;
       }
       if (p && jcs(p.values) !== jcs(values)) reject(project, c.subject, c.claim, r.path, p.values, 'the merged record carries other values');
@@ -259,16 +257,16 @@ export function decideMerge(ctx: DecideContext, input: MergeInput, carryIn: Carr
   }
   for (const a of [...input.adrs].sort((x, y) => (x.path < y.path ? -1 : 1))) for (const d of a.concludes) carry.recorded[d] = a.path;
 
-  // Closes held from earlier commits: confirmed once every criterion is effective.
+  // Held closes, from earlier commits and this one: confirmed once every criterion is effective.
   const stillHeld: Held[] = [];
-  for (const h of carryIn.held) {
-    if (!inRange(ctx, h.subject) || !carry.held.some(x => x.record === h.record && x.subject === h.subject)) continue;
+  for (const h of carry.held) {
+    if (!inRange(ctx, h.subject)) continue;
     const ready = closeReady(h.subject, input.plan);
     if (ready === undefined) return hold({ code: 'plan-unknown', reason: `the criteria of ${h.subject} are not known (the plan view is not wired)` });
     if (ready) confirm(ownerOf(spec, h.subject)!, h.subject, 'close', h.record, h.values, h.commit);
     else stillHeld.push(h);
   }
-  carry.held = [...stillHeld, ...carry.held.filter(x => !carryIn.held.some(h => h.record === x.record && h.subject === x.subject))];
+  carry.held = stillHeld;
 
   return { kind: 'write', drafts: drafts.map((d, i) => ({ ...d, id: `rc-${short}-${String(i + 1).padStart(3, '0')}` })), carry };
 }

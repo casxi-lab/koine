@@ -198,7 +198,7 @@ export class Reconciler {
         return { reconciled: n, closed: 0, stopped: 'refused' };
       }
       Object.assign(s, carry!, { through: commit });
-      delete s.alarm;
+      if (s.alarm?.code !== 'self-check') delete s.alarm;
       this.save();
       n++;
     }
@@ -316,7 +316,14 @@ export async function recompute(r: RecomputeInput): Promise<string[]> {
     const firstSeq = actual.length > 0 ? actual[0].seq : nextSeqAfter(r.events, commits, commit);
     const before = r.events.filter(e => e.seq < firstSeq);
     const input = await readMerge(r.spec, r.git, commit, r.planAt(commit), r.effectiveDay);
-    const d = decideMerge({ spec: r.spec, events: before, state: replay(r.spec, before), effectivity: r.effectivity, stage: r.stage, findings: r.findings }, input, carry);
+    // A project's state when the commit was reconciled, from the mode of its events then (a later
+    // cutover does not apply the guards to commits reconciled before it); else the table's.
+    const effectivity = (p: string): LedgerState | undefined => {
+      const e = actual.find(x => x.project === p);
+      if (!e) return r.effectivity(p);
+      return e.mode === 'ledger' ? '台账' : '影子';
+    };
+    const d = decideMerge({ spec: r.spec, events: before, state: replay(r.spec, before), effectivity, stage: r.stage, findings: r.findings }, input, carry);
     if (d.kind === 'hold') {
       problems.push(`${commit.slice(0, 8)}: cannot be computed again (${d.code}: ${d.reason})`);
       break;
