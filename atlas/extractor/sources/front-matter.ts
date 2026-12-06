@@ -213,7 +213,7 @@ export function researchPlace(path: string, groups: readonly ResearchGroup[]): {
 }
 
 /** The lines of a text with the front matter and fenced code blanked (as check-docs's prose), 1-based by index + 1. */
-function proseLines(text: string): string[] {
+export function proseLines(text: string): string[] {
   const lines = text.split(/\r?\n/);
   const span = frontMatterSpan(text);
   if (span) for (let i = 0; i < span.endLine && i < lines.length; i++) lines[i] = '';

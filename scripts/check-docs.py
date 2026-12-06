@@ -1,10 +1,12 @@
 #!/usr/bin/env python3
-"""Validate local Markdown navigation, Casxi planning references, document categories, the shape of the
-TS reading table (check_readings.py) and the "path:line" citations (check_citations.py).
+"""Validate local Markdown navigation, Casxi planning references, document categories and the "path:line" citations
+(check_citations.py).
 
 The front matter of documents is checked by the extractor of atlas/ (atlas/extractor/sources/front-matter.ts,
 the extractor job of CI; koine/0.3/A01/T00 batch 3). This script only blanks the block, so that line numbers
-stay those of the file.
+stay those of the file. The shape of the TS reading table and the stage plans' reading, dependency graph and guardrail
+9 are checked by the extractor too (atlas/extractor/sources/readings.ts and stages.ts; koine/0.3/A01/T01 batch 1);
+check_krepi_stages.py still makes its judgments until batches 2 and 3 of that task delete them.
 """
 
 from __future__ import annotations
@@ -24,7 +26,6 @@ from heading_anchors import heading_anchors
 from check_krepi_stages import (validate_kalyx_stages, validate_koine_stages, validate_kosmo_stages,
                                  validate_krepi_stages, validate_kyto_stages, validate_overview)
 from check_math import check_math
-from check_readings import validate_readings
 
 
 IGNORED = {".git", ".venv", "artifacts", "work", "__pycache__", "node_modules"}
@@ -304,9 +305,6 @@ def validate(root: Path, warnings: list[str] | None = None) -> tuple[list[str], 
     if len(interface_ids) < 22 or set(interface_ids) != {f"IF-{number:02}" for number in range(1, len(interface_ids) + 1)}:
         errors.append("interface definitions must be unique/contiguous and retain IF-01 through IF-22")
     errors.extend(validate_decisions(root, docs))
-    # The TS reading table of docs/governance/task-scoping.md (ADR-0059).
-    reading_errors, reading_counts = validate_readings(root, docs)
-    errors.extend(reading_errors)
 
     cas_errors, cas_counts = validate_cas_tracks(root, docs)
     errors.extend(cas_errors)
@@ -335,7 +333,7 @@ def validate(root: Path, warnings: list[str] | None = None) -> tuple[list[str], 
                     "capabilities": len(capability_ids), "interfaces": len(interface_ids),
                     **cas_counts, **stage_counts, **krepi_counts, **kalyx_counts, **kosmo_counts,
                     **kyto_counts, **koine_counts, **overview_counts, **record_counts,
-                    **document_counts, **reading_counts, **citation_counts}
+                    **document_counts, **citation_counts}
 
 
 def main() -> int:

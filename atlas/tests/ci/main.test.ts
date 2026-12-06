@@ -17,7 +17,7 @@ import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest
 import { checkoutTop, ciExtract, CLONED, cloneArgs, diagnosticLine, githubCloneUrl, parseCiArgs, registerAt, UsageError } from '../../ci/main.ts';
 import { keyText, parseRegister, REGISTER, REGISTER_TYPE } from '../../ci/warnings.ts';
 import { tableSpec } from '../../extractor/lib/spec.ts';
-import { SPEC_PAGE_TEXT } from '../lib/spec-setup.ts';
+import { SPEC_PAGE_IN_REPOS, withoutStageIds } from '../lib/spec-setup.ts';
 import type { Core, Diagnostic, Entity } from '../../shared/model.ts';
 import { commitFiles, git, GIT_ENV, initRepo, tempDir } from '../lib/temp-repo.ts';
 
@@ -66,8 +66,10 @@ beforeAll(() => {
   process.env.ATLAS_CACHE = 'off';
   initRepo(koine, 'https://github.com/casxi-lab/koine.git');
   // The page of the table spec: the register's header and the tables the extractor reads.
-  A = commitFiles(koine, { 'README.md': '# koine\n', 'docs/governance/metadata.md': SPEC_PAGE_TEXT }, 'first');
-  C = commitFiles(koine, { [REGISTER]: fixture(REGISTER), 'progress/projects/koine-0.2.md': fixture('koine-0.2-findings.md') }, 'a register and a findings register');
+  A = commitFiles(koine, { 'README.md': '# koine\n', 'docs/governance/metadata.md': SPEC_PAGE_IN_REPOS }, 'first');
+  // The findings register with its koine IDs written as SPEC_PAGE_IN_REPOS writes them: no stage plan of the invented koine
+  // defines them, and an undefined ID is an error of the stage checks (extractor/sources/stages.ts).
+  C = commitFiles(koine, { [REGISTER]: fixture(REGISTER), 'progress/projects/koine-0.2.md': withoutStageIds(fixture('koine-0.2-findings.md')) }, 'a register and a findings register');
   D = commitFiles(koine, { [REGISTER]: fixture('register-invented.tsv') }, 'the warnings of the invented koine');
   B = commitFiles(koine, { 'docs/decisions/0001-sample.md': '# Not an ADR title\n' }, 'an ADR the extractor cannot read');
   E = commitFiles(koine, { [REGISTER]: fixture('register-bad-rows.tsv') }, 'a register that cannot be read');
