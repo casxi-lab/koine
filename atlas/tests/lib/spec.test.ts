@@ -21,7 +21,8 @@ import { parseStatusSnapshot } from '../../extractor/timeline.ts';
 import { configureIds, idKeys, kindOfId, RE_MAIN_REPO, RE_PR_REPO, scanRefs } from '../../shared/ids.ts';
 import { lineBareRefs } from '../../extractor/gate.ts';
 import type { Core, Sample } from '../../shared/model.ts';
-import { SPEC_PAGE_TEXT } from './spec-setup.ts';
+import { parseMetadataRules } from '../../extractor/lib/metadata.ts';
+import { SPEC_PAGE_IN_REPOS, SPEC_PAGE_TEXT } from './spec-setup.ts';
 import { commitFiles, git, initRepo, tempDir } from './temp-repo.ts';
 
 const SHA = '0123456789abcdef0123456789abcdef01234567';
@@ -41,6 +42,13 @@ const samples = (text: string, spec: TableSpec) =>
   withTableSpec(spec, () => parseStatusPage(text, sourceRef('casxi-build', SHA, 'progress/projects/kyto-0.1.md')).samples);
 
 describe('the table spec of docs/governance/metadata.md', () => {
+  it('is the same on the page the invented repositories commit, without the stage IDs it names', () => {
+    expect(SPEC_PAGE_IN_REPOS).not.toBe(SPEC_PAGE_TEXT);
+    expect(SPEC_PAGE_IN_REPOS).not.toMatch(/(?<![0-9A-Za-z_])(?:krepi|kalyx|kosmo|kyto|koine)\/\d+\.\d+\/[A-Z]\d{2}/);
+    expect(specOf(SPEC_PAGE_IN_REPOS).spec!.fingerprint).toBe(SPEC.fingerprint);
+    expect(JSON.stringify(parseMetadataRules(SPEC_PAGE_IN_REPOS, ctx).rules)).toBe(JSON.stringify(parseMetadataRules(SPEC_PAGE_TEXT, ctx).rules));
+  });
+
   it('reads every type of the summary table with its column list and variants, and the types the extractor reads', () => {
     const { spec, diagnostics } = specOf(SPEC_PAGE_TEXT);
     expect(diagnostics).toEqual([]);

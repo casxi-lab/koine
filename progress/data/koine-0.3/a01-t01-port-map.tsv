@@ -1,0 +1,291 @@
+no	name	kind	batch	diagnostic	level	vitest	difference
+1	_link_text	function	3	-	-	-	计划：总览第一个链接照解析层，删去（DD-150）
+2	Project.__init__	function	1	-	-	-	不移植：只为 Python 结构服务的构造函数；五个项目的前缀、主线、链深的缺省上限与规则名、取消表、只认本项目的依赖与作废编号在 stages.ts 的 PROJECTS；随 validate_stages 删去（批 3）
+3	rows	function	1	stage-id-invalid;stage-id-stage;stage-definition-duplicate;stage-definition-row;stage-cancellation-row;stage-status-row;stage-status-duplicate	error	tests/stages/stages.test.ts	表照规格读（D1）：计划页只读 T01、T02、T05 的行，状态页只读 T08、T09 的行，表在页上何处都照表头认；Python 读页上每张表（含没有分隔行的表行）首格以本项目前缀起的行（stages.ts typedRows，经解析层与 lib/spec.ts 的 bindTable）；反过来，解析层认作表行、Python 的 rows() 不认的行（行首或行尾没有 |、行首 1–3 个空格、列表或引用块中的表；行尾有空白的同样，另由 check-docs 报 trailing whitespace），抽取器读、Python 不读；真实数据上没有这种行；K04 的 Python 一侧（parser_facts.py）也调用，随最后一个调用者删去（批 3）
+4	range_members	function	1	stage-range-invalid;stage-range-undefined;stage-range-cancelled	error	tests/stages/stages.test.ts > FixtureStages > full form range shares its parent	rangeMembers；随批 2 删去（D5）
+5	references	function	1	stage-handoffs;stage-checkpoint-overlap;stage-checkpoint-missing;stage-checkpoint-reserved	error	tests/stages/stages.test.ts > FixtureStages > handoffs count range members	随批 2 删去（D5）
+6	retired	function	1	stage-dep-foreign;stage-retired	error	tests/stages/stages.test.ts	作废编号的用例在批 2（KytoStages）；随批 2 删去（D5）
+7	retired_exempt	function	1	stage-retired	error	tests/stages/stages.test.ts > every judgment > keeps retired IDs where history is kept	retiredExempt；随批 2 删去（D5）
+8	stage_of	function	1	stage-dep-later;stage-queue-dependency	error	tests/stages/stages.test.ts > FixtureStages > later stage dependency is rejected	随批 2 删去（D5）
+9	is_task	function	1	stage-parent-missing;stage-page-row	error	tests/stages/stages.test.ts	K04 的 Python 一侧（parser_facts.py）也调用，随最后一个调用者删去（批 3）
+10	section_span	function	1	stage-cancellation-row;stage-cancelled-named;stage-queue-missing;stage-checkpoint-tags	error	tests/stages/stages.test.ts > FixtureStages > cancelled section without blank line before next heading	取消的任务与作废编号两节的行段照 Python 的写法（stages.ts sectionSpan）；推进队列与版本检查点两节取解析层的节（setext 标题也认，Python 只认 ATX）；K04 的 Python 一侧（parser_facts.py）也调用，随最后一个调用者删去（批 3）
+11	outside	function	1	stage-cancelled-named	error	tests/stages/stages.test.ts > FixtureStages > cancelled id is named only in the cancelled tables	随批 2 删去（D5）
+12	stage_documents	function	1	stage-page-missing;stage-page-unpaired;stage-page-row;stage-page-undefined	error	tests/stages/stages.test.ts > SplitStages > stage documents follow the milestone rows	stageDocuments；里程碑的次序取索引计划 T01、T02、T05 的里程碑行（Python 取页上任一表）；K04 的 Python 一侧（parser_facts.py）也调用，随最后一个调用者删去（批 3）
+13	stage_documents.place	function	1	stage-page-unpaired	error	tests/stages/stages.test.ts > SplitStages > stage documents follow the milestone rows	随 `stage_documents` 删去（批 3）
+14	unarchived	function	3	ledger-retired	error	tests/stages/ledger.test.ts	计划
+15	ledger_normal	function	3	ledger-retired	error	tests/stages/ledger.test.ts	计划：常量 LEDGER_SHA256 与规范化照移植，不改判法
+16	ledger_normal.link	function	3	ledger-retired	error	tests/stages/ledger.test.ts	计划
+17	ledger_normal.code	function	3	ledger-retired	error	tests/stages/ledger.test.ts	计划
+18	ledger_digest	function	3	ledger-retired	error	tests/stages/ledger.test.ts	计划
+19	check_ledger	function	3	ledger-retired	error	tests/stages/ledger.test.ts	计划
+20	cells_of	function	2	finding-register	error	tests/status/registers.test.ts	计划；K04 的 Python 一侧（parser_facts.py）也调用，随最后一个调用者删去（批 3）
+21	finding_tables	function	2	finding-register	error	tests/status/registers.test.ts	计划：发现表照规格 T14 认（DD-169 一处）；K04 的 Python 一侧（parser_facts.py）也调用，随最后一个调用者删去（批 3）
+22	entry_date	function	2	finding-date	error	tests/status/registers.test.ts	计划
+23	next_step_tasks	function	2	reserved-next-step	error	tests/stages/stages.test.ts	计划
+24	check_register	function	2	finding-register;finding-state-table;finding-date;finding-severity;finding-assignee-format;finding-assignee-unknown;reserved-next-step	error	tests/status/registers.test.ts	计划：子表与状态的一致只判一次（DD-151）；AWAITING-OWNER 在现行页上是错误（DD-169 一处）；抽取器原有的 warning finding-* 照 Python 提为 error
+25	note_tasks	function	2	stage-milestone-note	error	tests/stages/stages.test.ts	计划
+26	note_task_text	function	2	stage-milestone-note	error	tests/stages/stages.test.ts	计划
+27	derived_milestone	function	2	stage-milestone-state	error	tests/stages/stages.test.ts	计划
+28	milestone_note	function	2	stage-milestone-note	error	tests/stages/stages.test.ts	计划
+29	slot_count	function	2	slot-count-unparsed	error	tests/stages/stages.test.ts	计划：抽取器原有的 warning slot-count-unparsed 照 Python 提为 error
+30	check_next_steps	function	2	next-step-shape	error	tests/stages/stages.test.ts	计划：started 照“下一步”注的取值“已开工”“未开工”读（DD-169 一处）
+31	check_status_page	function	2	stage-status-queue-position;stage-milestone-state;stage-milestone-note	error	tests/stages/stages.test.ts	计划
+32	queue_entries	function	1	stage-queue-missing;stage-queue-position;stage-queue-cancelled;stage-queue-foreign;stage-queue-duplicate;stage-queue-unqueued;stage-queue-order;stage-queue-dependency	error	tests/stages/stages.test.ts > the queue (DD-160, DD-169) > reads the queue as the first table of type T04 in its section, and judges it at error level	DD-169 一处：推进队列照规格 T04 认，节中第一张 T04 表（plans-stage.ts queueTable，实体与判定共用一个读法），Python 读节中各表首格为数字的行；级别照 Python 为 error：plans-stage.ts 原有的 warning plan-queue-gap、info plan-queue-order 与 error plan-queue-unknown、plan-queue-duplicate、plan-queue-missing 删去，位次、条目（取消、非本阶段任务、重复）、未排队、次序与依赖的判定只在 stages.ts（stage-queue-*）；plans-stage.ts 只留 plan-no-queue（没有这一节，或节中没有 T04 表），没有这一节时与 stage-queue-missing 同报 error，节中没有 T04 表时与每个任务的 stage-queue-unqueued 同报（这一重复登为中级发现，见批次记录）；K04 的 Python 一侧（parser_facts.py）也调用，随最后一个调用者删去（批 3）
+33	validate_stages	function	1	stage-*（共 50 个代码，见 atlas/README.md）	error	tests/stages/stages.test.ts	入口：checkStages，五个项目各自检查（StagesInput.projects）；状态页的状态行与“下一步”、发现登记、预留行与“下一步”（批 2）、旧编号对照的锁（批 3）不在本批；表照规格读（第 3 行）；消息照 Python，ID 为主的消息另给出定义行的位置；编号与位次的数字只认 ASCII（Python 的 \d 另认其他文字的十进制数字），行只在 \n 与 \r\n 处分（Python 的 splitlines 另在 \v、\f、\x1c–\x1e、\x85、\u2028、\u2029 处分）；调用批 2、3 的检查，与五个入口随批 3 删去；其中各项目 51 例断言的判定随批 2 删去（D5）
+34	validate_stages.visit	function	1	stage-dep-cycle	error	tests/stages/stages.test.ts > FixtureStages > cycle	环照定义的次序遍历，里程碑的任务照编号排（Python 照集合的次序），所列的环可能起点不同；回归按环中的编号集比较；随批 2 删去（D5）
+35	validate_stages.task_closure	function	1	stage-queue-order;stage-queue-dependency;stage-checkpoint-overlap;stage-checkpoint-order;stage-depth	error	tests/stages/stages.test.ts > FixtureStages > milestone dependency expands to its tasks	随批 2 删去（D5）
+36	validate_stages.chain	function	1	stage-depth	error	tests/stages/stages.test.ts > FixtureStages > dependency depth over the limit	随批 2 删去（D5）
+37	validate_krepi_stages	function	1	stage-*（共 50 个代码，见 atlas/README.md）	error	tests/stages/stages.test.ts > RepositoryStages > current stage files are valid	入口：checkStages 的 projects 为该项目；check-docs 的入口调用，随 `validate_stages` 在批 3 删去（D5）
+38	validate_kalyx_stages	function	1	stage-*（共 50 个代码，见 atlas/README.md）	error	tests/stages/stages.test.ts > RepositoryStages > current kalyx stage files are valid	入口：checkStages 的 projects 为该项目；check-docs 的入口调用，随 `validate_stages` 在批 3 删去（D5）
+39	validate_kosmo_stages	function	1	stage-*（共 50 个代码，见 atlas/README.md）	error	tests/stages/stages.test.ts > RepositoryStages > current kosmo stage files are valid	入口：checkStages 的 projects 为该项目；check-docs 的入口调用，随 `validate_stages` 在批 3 删去（D5）
+40	validate_kyto_stages	function	1	stage-*（共 50 个代码，见 atlas/README.md）	error	tests/stages/stages.test.ts > RepositoryStages > current kyto stage files are valid	入口：checkStages 的 projects 为该项目；check-docs 的入口调用，随 `validate_stages` 在批 3 删去（D5）
+41	validate_koine_stages	function	1	stage-*（共 50 个代码，见 atlas/README.md）	error	tests/stages/stages.test.ts > RepositoryStages > current koine stage files are valid	入口：checkStages 的 projects 为该项目；check-docs 的入口调用，随 `validate_stages` 在批 3 删去（D5）
+42	normal_label	function	3	readme-record-link	error	tests/plans/readme.test.ts	计划
+43	overview_link	function	3	readme-record-link	error	tests/plans/readme.test.ts	计划：第一个链接照解析层（DD-150）
+44	overview_table	function	3	readme-record-link;readme-state-value;readme-state-stale	error	tests/plans/readme.test.ts	计划
+45	current_status_pages	function	3	stage-status-queue-position;next-step-shape	error	tests/stages/stages.test.ts	计划
+46	validate_overview	function	3	readme-record-link;readme-state-value;readme-state-stale	error	tests/plans/readme.test.ts	计划：状态行照规格 T08、T09（DD-148）；抽取器原有的 warning 照 Python 提为 error；计数 overview_rows（5）不再给出；K04 的 Python 一侧（parser_facts.py）也调用，随最后一个调用者删去（批 3）
+47	cells	function	1	reading-table	error	tests/readings/readings.test.ts	照 Python 按行读（readings.ts 的标题、连续表行与 cells），不经解析层，留给以后统一；本批删去
+48	section_lines	function	1	reading-table	error	tests/readings/readings.test.ts > Shape > rejects a missing section or table	照 Python 按行读（readings.ts 的标题、连续表行与 cells），不经解析层，留给以后统一；本批删去
+49	tables	function	1	reading-table	error	tests/readings/readings.test.ts > Shape > rejects a missing section or table	照 Python 按行读（readings.ts 的标题、连续表行与 cells），不经解析层，留给以后统一；本批删去
+50	check_reading_table	function	1	reading-table	error	tests/readings/readings.test.ts	表头取规格 T30 的列（Python 为常量 HEADER），规格没有 T30 时不核对表头；行标签仍为常量 ROWS；照 Python 按行读（readings.ts 的标题、连续表行与 cells），不经解析层，留给以后统一；本批删去
+51	validate_readings	function	1	reading-table	error	tests/readings/readings.test.ts > Repository > the extractor runs the check	计数 reading_rows（开工提交上 23）不再给出（D1：不是计划变更的检查，不在 D3 之内）；本批删去
+52	overview_verdict	function	3	-	-	-	不移植：K04 退役（D4）
+53	owner_decisions	function	3	-	-	-	不移植：K04 退役（D4）
+54	stage_facts	function	3	-	-	-	不移植：K04 退役（D4）
+55	overview_facts	function	3	-	-	-	不移植：K04 退役（D4）
+56	facts	function	3	-	-	-	不移植：K04 退役（D4）
+57	main	function	3	-	-	-	不移植：K04 退役（D4）
+58	FixtureStages.test_fixture_is_valid	test	1	-	-	tests/stages/stages.test.ts > FixtureStages > fixture is valid	计数由 checkStages 的 counts 给出（StageCounts）；写进 sync 的输出是批 2 的 D3
+59	FixtureStages.test_completed_tasks_leave_the_dependency_chain	test	1	-	-	tests/stages/stages.test.ts > FixtureStages > completed tasks leave the dependency chain	计数由 checkStages 的 counts 给出（StageCounts）；写进 sync 的输出是批 2 的 D3
+60	FixtureStages.test_milestone_dependency_counts_all_its_tasks_in_depth	test	1	-	-	tests/stages/stages.test.ts > FixtureStages > milestone dependency counts all its tasks in depth	计数由 checkStages 的 counts 给出（StageCounts）；写进 sync 的输出是批 2 的 D3
+61	FixtureStages.test_dependency_depth_at_the_limit	test	1	-	-	tests/stages/stages.test.ts > FixtureStages > dependency depth at the limit	计数由 checkStages 的 counts 给出（StageCounts）；写进 sync 的输出是批 2 的 D3
+62	FixtureStages.test_dependency_depth_over_the_limit	test	1	stage-depth	error	tests/stages/stages.test.ts > FixtureStages > dependency depth over the limit	-
+63	FixtureStages.test_depth_limit_is_read_from_guardrail_9	test	1	stage-depth-unstated	error	tests/stages/stages.test.ts > FixtureStages > depth limit is read from guardrail 9	-
+64	FixtureStages.test_cross_milestone_handoffs_within_limit	test	1	-	-	tests/stages/stages.test.ts > FixtureStages > cross milestone handoffs within limit	计数由 checkStages 的 counts 给出（StageCounts）；写进 sync 的输出是批 2 的 D3
+65	FixtureStages.test_too_many_cross_milestone_handoffs	test	1	stage-handoffs	error	tests/stages/stages.test.ts > FixtureStages > too many cross milestone handoffs	-
+66	FixtureStages.test_blocked_tasks_report_their_downstream_tasks	test	1	-	-	tests/stages/stages.test.ts > FixtureStages > blocked tasks report their downstream tasks	计数由 checkStages 的 counts 给出（StageCounts）；写进 sync 的输出是批 2 的 D3
+67	FixtureStages.test_blocked_downstream_expands_milestone_references	test	1	-	-	tests/stages/stages.test.ts > FixtureStages > blocked downstream expands milestone references	计数由 checkStages 的 counts 给出（StageCounts）；写进 sync 的输出是批 2 的 D3
+68	FixtureStages.test_blocked_milestones_and_other_states_are_not_reported	test	1	-	-	tests/stages/stages.test.ts > FixtureStages > blocked milestones and other states are not reported	计数由 checkStages 的 counts 给出（StageCounts）；写进 sync 的输出是批 2 的 D3
+69	FixtureStages.test_cancelled_rows_are_not_definitions	test	1	-	-	tests/stages/stages.test.ts > FixtureStages > cancelled rows are not definitions	计数由 checkStages 的 counts 给出（StageCounts）；写进 sync 的输出是批 2 的 D3
+70	FixtureStages.test_cancelled_row_has_four_columns	test	1	stage-cancellation-row	error	tests/stages/stages.test.ts > FixtureStages > cancelled row has four columns	-
+71	FixtureStages.test_cancelled_id_is_not_defined_again	test	1	stage-cancelled-defined	error	tests/stages/stages.test.ts > FixtureStages > cancelled id is not defined again	-
+72	FixtureStages.test_cancelled_id_is_not_a_dependency	test	1	stage-dep-cancelled	error	tests/stages/stages.test.ts > FixtureStages > cancelled id is not a dependency	-
+73	FixtureStages.test_cancelled_id_is_not_queued	test	1	stage-queue-cancelled	error	tests/stages/stages.test.ts > FixtureStages > cancelled id is not queued	-
+74	FixtureStages.test_cancelled_id_has_no_status_row	test	1	stage-status-cancelled	error	tests/stages/stages.test.ts > FixtureStages > cancelled id has no status row	-
+75	FixtureStages.test_cancelled_id_is_named_only_in_the_cancelled_tables	test	1	stage-cancelled-named	error	tests/stages/stages.test.ts > FixtureStages > cancelled id is named only in the cancelled tables	-
+76	FixtureStages.test_cancelled_id_outside_the_migration_table	test	1	stage-cancelled-named	error	tests/stages/stages.test.ts > FixtureStages > cancelled id outside the migration table	-
+77	FixtureStages.test_cancellation_after_the_retirement_is_only_in_the_stage_plan	test	1	stage-cancelled-named	error	tests/stages/stages.test.ts > FixtureStages > cancellation after the retirement is only in the stage plan	-
+78	FixtureStages.test_range_must_not_contain_cancelled_ids	test	1	stage-range-cancelled	error	tests/stages/stages.test.ts > FixtureStages > range must not contain cancelled ids	-
+79	FixtureStages.test_cancelled_id_next_to_chinese_text	test	1	stage-cancelled-named	error	tests/stages/stages.test.ts > FixtureStages > cancelled id next to chinese text	-
+80	FixtureStages.test_undefined_reference_next_to_chinese_text	test	1	stage-reference-undefined	error	tests/stages/stages.test.ts > FixtureStages > undefined reference next to chinese text	-
+81	FixtureStages.test_range_next_to_chinese_text	test	1	stage-range-cancelled	error	tests/stages/stages.test.ts > FixtureStages > range next to chinese text	-
+82	FixtureStages.test_full_form_range_members_are_checked	test	1	stage-range-cancelled	error	tests/stages/stages.test.ts > FixtureStages > full form range members are checked	-
+83	FixtureStages.test_full_form_range_shares_its_parent	test	1	stage-range-invalid	error	tests/stages/stages.test.ts > FixtureStages > full form range shares its parent	-
+84	FixtureStages.test_cancelled_section_without_blank_line_before_next_heading	test	1	-	-	tests/stages/stages.test.ts > FixtureStages > cancelled section without blank line before next heading	-
+85	FixtureStages.test_handoffs_count_range_members	test	1	stage-handoffs	error	tests/stages/stages.test.ts > FixtureStages > handoffs count range members	-
+86	FixtureStages.test_history_may_name_cancelled_ids	test	1	stage-cancelled-named	error	tests/stages/stages.test.ts > FixtureStages > history may name cancelled ids	-
+87	FixtureStages.test_identifier_must_match_its_stage	test	1	stage-id-stage	error	tests/stages/stages.test.ts > FixtureStages > identifier must match its stage	-
+88	FixtureStages.test_invalid_identifier	test	1	stage-id-invalid	error	tests/stages/stages.test.ts > FixtureStages > invalid identifier	-
+89	FixtureStages.test_duplicate_definition	test	1	stage-definition-duplicate	error	tests/stages/stages.test.ts > FixtureStages > duplicate definition	-
+90	FixtureStages.test_task_rows_have_six_columns	test	1	stage-definition-row	error	tests/stages/stages.test.ts > FixtureStages > task rows have six columns	-
+91	FixtureStages.test_unknown_dependency	test	1	stage-dep-undefined	error	tests/stages/stages.test.ts > FixtureStages > unknown dependency	-
+92	FixtureStages.test_later_stage_dependency_is_rejected	test	1	stage-dep-later	error	tests/stages/stages.test.ts > FixtureStages > later stage dependency is rejected	-
+93	FixtureStages.test_verification_must_not_wait_for_performance	test	1	stage-dep-performance	error	tests/stages/stages.test.ts > FixtureStages > verification must not wait for performance	-
+94	FixtureStages.test_cycle	test	1	stage-dep-cycle	error	tests/stages/stages.test.ts > FixtureStages > cycle	-
+95	FixtureStages.test_missing_state_file	test	1	stage-page-missing	error	tests/stages/stages.test.ts > FixtureStages > missing state file	-
+96	FixtureStages.test_missing_milestone_state	test	1	stage-status-missing	error	tests/stages/stages.test.ts > FixtureStages > missing milestone state	-
+97	FixtureStages.test_undefined_state	test	1	stage-status-undefined	error	tests/stages/stages.test.ts > FixtureStages > undefined state	-
+98	FixtureStages.test_invalid_status	test	1	stage-status-row	error	tests/stages/stages.test.ts > FixtureStages > invalid status	-
+99	FixtureStages.test_status_note_limit	test	1	stage-status-note	error	tests/stages/stages.test.ts > FixtureStages > status note limit	-
+100	FixtureStages.test_complete_requires_passing_result	test	1	stage-status-unpassed	error	tests/stages/stages.test.ts > FixtureStages > complete requires passing result	-
+101	FixtureStages.test_milestone_completion_requires_all_tasks	test	1	stage-complete-dependency	error	tests/stages/stages.test.ts > FixtureStages > milestone completion requires all tasks	-
+102	FixtureStages.test_missing_queue	test	1	stage-queue-missing	error	tests/stages/stages.test.ts > FixtureStages > missing queue	-
+103	FixtureStages.test_queue_lists_every_task	test	1	stage-queue-unqueued	error	tests/stages/stages.test.ts > FixtureStages > queue lists every task	-
+104	FixtureStages.test_queue_rejects_duplicates_and_gaps	test	1	stage-queue-position;stage-queue-duplicate	error	tests/stages/stages.test.ts > FixtureStages > queue rejects duplicates and gaps	-
+105	FixtureStages.test_queue_rejects_milestones_and_foreign_ids	test	1	stage-queue-foreign	error	tests/stages/stages.test.ts > FixtureStages > queue rejects milestones and foreign ids	-
+106	FixtureStages.test_queue_order_follows_dependencies	test	1	stage-queue-order	error	tests/stages/stages.test.ts > FixtureStages > queue order follows dependencies	-
+107	FixtureStages.test_completed_dependency_may_follow	test	1	stage-queue-order	error	tests/stages/stages.test.ts > FixtureStages > completed dependency may follow	-
+108	FixtureStages.test_milestone_dependency_expands_to_its_tasks	test	1	stage-queue-order	error	tests/stages/stages.test.ts > FixtureStages > milestone dependency expands to its tasks	-
+109	FixtureStages.test_undefined_reference	test	1	stage-reference-undefined	error	tests/stages/stages.test.ts > FixtureStages > undefined reference	-
+110	FixtureStages.test_history_may_name_retired_ids	test	1	stage-reference-undefined	error	tests/stages/stages.test.ts > FixtureStages > history may name retired ids	-
+111	FixtureStages.test_invalid_range	test	1	stage-range-invalid	error	tests/stages/stages.test.ts > FixtureStages > invalid range	-
+112	FixtureStages.test_range_members_must_exist	test	1	stage-range-undefined	error	tests/stages/stages.test.ts > FixtureStages > range members must exist	-
+113	FixtureStages.test_version_checkpoints	test	1	-	-	tests/stages/stages.test.ts > FixtureStages > version checkpoints	样例的版本检查点表照规格 T03 写表头（末列“检查点门之外的要求”）：Python 的样例末列写“要求”，不是 T03，抽取器不读作检查点表（回归另以规格表头的同一样例复算，两边相同）；计数由 checkStages 的 counts 给出（StageCounts）；写进 sync 的输出是批 2 的 D3
+114	FixtureStages.test_checkpoints_partition_the_tasks	test	1	stage-checkpoint-overlap;stage-checkpoint-missing	error	tests/stages/stages.test.ts > FixtureStages > checkpoints partition the tasks	样例的版本检查点表照规格 T03 写表头（末列“检查点门之外的要求”）：Python 的样例末列写“要求”，不是 T03，抽取器不读作检查点表（回归另以规格表头的同一样例复算，两边相同）
+115	FixtureStages.test_checkpoint_depends_only_on_earlier_checkpoints	test	1	stage-checkpoint-order	error	tests/stages/stages.test.ts > FixtureStages > checkpoint depends only on earlier checkpoints	样例的版本检查点表照规格 T03 写表头（末列“检查点门之外的要求”）：Python 的样例末列写“要求”，不是 T03，抽取器不读作检查点表（回归另以规格表头的同一样例复算，两边相同）
+116	FixtureStages.test_checkpoint_positions_match_the_queue	test	1	stage-checkpoint-positions	error	tests/stages/stages.test.ts > FixtureStages > checkpoint positions match the queue	样例的版本检查点表照规格 T03 写表头（末列“检查点门之外的要求”）：Python 的样例末列写“要求”，不是 T03，抽取器不读作检查点表（回归另以规格表头的同一样例复算，两边相同）
+117	FixtureStages.test_checkpoint_tags_follow_the_stage_version	test	1	stage-checkpoint-tags	error	tests/stages/stages.test.ts > FixtureStages > checkpoint tags follow the stage version	样例的版本检查点表照规格 T03 写表头（末列“检查点门之外的要求”）：Python 的样例末列写“要求”，不是 T03，抽取器不读作检查点表（回归另以规格表头的同一样例复算，两边相同）
+118	FixtureStages.test_reserved_tasks_are_in_the_last_checkpoint	test	1	stage-checkpoint-reserved	error	tests/stages/stages.test.ts > FixtureStages > reserved tasks are in the last checkpoint	样例的版本检查点表照规格 T03 写表头（末列“检查点门之外的要求”）：Python 的样例末列写“要求”，不是 T03，抽取器不读作检查点表（回归另以规格表头的同一样例复算，两边相同）
+119	FixtureStages.test_other_plan_files_are_not_stages	test	1	-	-	tests/stages/stages.test.ts > FixtureStages > other plan files are not stages	-
+120	KalyxStages.test_fixture_is_valid	test	2	stage-*（批 1 的判定）	error	tests/stages/stages.test.ts > KalyxStages > fixture is valid	计划：断言批 1 的判定（已在 stages.ts，回归已含这些用例的输入），用例随批 2 移入
+121	KalyxStages.test_projects_are_checked_independently	test	2	stage-*（批 1 的判定）	error	tests/stages/stages.test.ts > KalyxStages > projects are checked independently	计划：断言批 1 的判定（已在 stages.ts，回归已含这些用例的输入），用例随批 2 移入
+122	KalyxStages.test_dependency_depth_at_the_limit	test	2	stage-*（批 1 的判定）	error	tests/stages/stages.test.ts > KalyxStages > dependency depth at the limit	计划：断言批 1 的判定（已在 stages.ts，回归已含这些用例的输入），用例随批 2 移入
+123	KalyxStages.test_dependency_depth_over_the_limit	test	2	stage-*（批 1 的判定）	error	tests/stages/stages.test.ts > KalyxStages > dependency depth over the limit	计划：断言批 1 的判定（已在 stages.ts，回归已含这些用例的输入），用例随批 2 移入
+124	KalyxStages.test_depth_limit_is_read_from_the_overview	test	2	stage-*（批 1 的判定）	error	tests/stages/stages.test.ts > KalyxStages > depth limit is read from the overview	计划：断言批 1 的判定（已在 stages.ts，回归已含这些用例的输入），用例随批 2 移入
+125	KalyxStages.test_default_depth_limit_without_the_overview	test	2	stage-*（批 1 的判定）	error	tests/stages/stages.test.ts > KalyxStages > default depth limit without the overview	计划：断言批 1 的判定（已在 stages.ts，回归已含这些用例的输入），用例随批 2 移入
+126	KalyxStages.test_task_rows_have_six_columns	test	2	stage-*（批 1 的判定）	error	tests/stages/stages.test.ts > KalyxStages > task rows have six columns	计划：断言批 1 的判定（已在 stages.ts，回归已含这些用例的输入），用例随批 2 移入
+127	KalyxStages.test_streams_are_f_p_and_v	test	2	stage-*（批 1 的判定）	error	tests/stages/stages.test.ts > KalyxStages > streams are f p and v	计划：断言批 1 的判定（已在 stages.ts，回归已含这些用例的输入），用例随批 2 移入
+128	KalyxStages.test_status_note_limit	test	2	stage-*（批 1 的判定）	error	tests/stages/stages.test.ts > KalyxStages > status note limit	计划：断言批 1 的判定（已在 stages.ts，回归已含这些用例的输入），用例随批 2 移入
+129	KalyxStages.test_cancellation_is_not_a_work_state	test	2	stage-*（批 1 的判定）	error	tests/stages/stages.test.ts > KalyxStages > cancellation is not a work state	计划：断言批 1 的判定（已在 stages.ts，回归已含这些用例的输入），用例随批 2 移入
+130	KalyxStages.test_queue_lists_every_task	test	2	stage-*（批 1 的判定）	error	tests/stages/stages.test.ts > KalyxStages > queue lists every task	计划：断言批 1 的判定（已在 stages.ts，回归已含这些用例的输入），用例随批 2 移入
+131	KalyxStages.test_queue_order_follows_dependencies	test	2	stage-*（批 1 的判定）	error	tests/stages/stages.test.ts > KalyxStages > queue order follows dependencies	计划：断言批 1 的判定（已在 stages.ts，回归已含这些用例的输入），用例随批 2 移入
+132	KalyxStages.test_too_many_cross_milestone_handoffs	test	2	stage-*（批 1 的判定）	error	tests/stages/stages.test.ts > KalyxStages > too many cross milestone handoffs	计划：断言批 1 的判定（已在 stages.ts，回归已含这些用例的输入），用例随批 2 移入
+133	KalyxStages.test_cancelled_id_is_named_only_in_its_section	test	2	stage-*（批 1 的判定）	error	tests/stages/stages.test.ts > KalyxStages > cancelled id is named only in its section	计划：断言批 1 的判定（已在 stages.ts，回归已含这些用例的输入），用例随批 2 移入
+134	KalyxStages.test_krepi_cancelled_tables_do_not_admit_kalyx_ids	test	2	stage-*（批 1 的判定）	error	tests/stages/stages.test.ts > KalyxStages > krepi cancelled tables do not admit kalyx ids	计划：断言批 1 的判定（已在 stages.ts，回归已含这些用例的输入），用例随批 2 移入
+135	KalyxStages.test_cancelled_id_is_not_queued_or_given_a_status_row	test	2	stage-*（批 1 的判定）	error	tests/stages/stages.test.ts > KalyxStages > cancelled id is not queued or given a status row	计划：断言批 1 的判定（已在 stages.ts，回归已含这些用例的输入），用例随批 2 移入
+136	KalyxStages.test_later_stages_have_no_identifiers_yet	test	2	stage-*（批 1 的判定）	error	tests/stages/stages.test.ts > KalyxStages > later stages have no identifiers yet	计划：断言批 1 的判定（已在 stages.ts，回归已含这些用例的输入），用例随批 2 移入
+137	KalyxStages.test_missing_state_file	test	2	stage-*（批 1 的判定）	error	tests/stages/stages.test.ts > KalyxStages > missing state file	计划：断言批 1 的判定（已在 stages.ts，回归已含这些用例的输入），用例随批 2 移入
+138	KosmoStages.test_fixture_is_valid	test	2	stage-*（批 1 的判定）	error	tests/stages/stages.test.ts > KosmoStages > fixture is valid	计划：断言批 1 的判定（已在 stages.ts，回归已含这些用例的输入），用例随批 2 移入
+139	KosmoStages.test_projects_are_checked_independently	test	2	stage-*（批 1 的判定）	error	tests/stages/stages.test.ts > KosmoStages > projects are checked independently	计划：断言批 1 的判定（已在 stages.ts，回归已含这些用例的输入），用例随批 2 移入
+140	KosmoStages.test_dependency_depth_at_the_limit	test	2	stage-*（批 1 的判定）	error	tests/stages/stages.test.ts > KosmoStages > dependency depth at the limit	计划：断言批 1 的判定（已在 stages.ts，回归已含这些用例的输入），用例随批 2 移入
+141	KosmoStages.test_dependency_depth_over_the_limit	test	2	stage-*（批 1 的判定）	error	tests/stages/stages.test.ts > KosmoStages > dependency depth over the limit	计划：断言批 1 的判定（已在 stages.ts，回归已含这些用例的输入），用例随批 2 移入
+142	KosmoStages.test_depth_limit_is_read_from_the_overview	test	2	stage-*（批 1 的判定）	error	tests/stages/stages.test.ts > KosmoStages > depth limit is read from the overview	计划：断言批 1 的判定（已在 stages.ts，回归已含这些用例的输入），用例随批 2 移入
+143	KosmoStages.test_queue_order_follows_dependencies	test	2	stage-*（批 1 的判定）	error	tests/stages/stages.test.ts > KosmoStages > queue order follows dependencies	计划：断言批 1 的判定（已在 stages.ts，回归已含这些用例的输入），用例随批 2 移入
+144	KosmoStages.test_queue_lists_every_task	test	2	stage-*（批 1 的判定）	error	tests/stages/stages.test.ts > KosmoStages > queue lists every task	计划：断言批 1 的判定（已在 stages.ts，回归已含这些用例的输入），用例随批 2 移入
+145	KosmoStages.test_checkpoint_covers_the_stage	test	2	stage-*（批 1 的判定）	error	tests/stages/stages.test.ts > KosmoStages > checkpoint covers the stage	计划：断言批 1 的判定（已在 stages.ts，回归已含这些用例的输入），用例随批 2 移入
+146	KosmoStages.test_too_many_cross_milestone_handoffs	test	2	stage-*（批 1 的判定）	error	tests/stages/stages.test.ts > KosmoStages > too many cross milestone handoffs	计划：断言批 1 的判定（已在 stages.ts，回归已含这些用例的输入），用例随批 2 移入
+147	KosmoStages.test_status_note_limit	test	2	stage-*（批 1 的判定）	error	tests/stages/stages.test.ts > KosmoStages > status note limit	计划：断言批 1 的判定（已在 stages.ts，回归已含这些用例的输入），用例随批 2 移入
+148	KosmoStages.test_target_scope_is_not_a_stage	test	2	stage-*（批 1 的判定）	error	tests/stages/stages.test.ts > KosmoStages > target scope is not a stage	计划：断言批 1 的判定（已在 stages.ts，回归已含这些用例的输入），用例随批 2 移入
+149	KosmoStages.test_missing_state_file	test	2	stage-*（批 1 的判定）	error	tests/stages/stages.test.ts > KosmoStages > missing state file	计划：断言批 1 的判定（已在 stages.ts，回归已含这些用例的输入），用例随批 2 移入
+150	KytoStages.test_fixture_is_valid	test	2	stage-*（批 1 的判定）	error	tests/stages/stages.test.ts > KytoStages > fixture is valid	计划：断言批 1 的判定（已在 stages.ts，回归已含这些用例的输入），用例随批 2 移入
+151	KytoStages.test_projects_are_checked_independently	test	2	stage-*（批 1 的判定）	error	tests/stages/stages.test.ts > KytoStages > projects are checked independently	计划：断言批 1 的判定（已在 stages.ts，回归已含这些用例的输入），用例随批 2 移入
+152	KytoStages.test_cross_project_prerequisites_are_not_dependencies	test	2	stage-*（批 1 的判定）	error	tests/stages/stages.test.ts > KytoStages > cross project prerequisites are not dependencies	计划：断言批 1 的判定（已在 stages.ts，回归已含这些用例的输入），用例随批 2 移入
+153	KytoStages.test_cross_project_range_in_the_dependency_cell	test	2	stage-*（批 1 的判定）	error	tests/stages/stages.test.ts > KytoStages > cross project range in the dependency cell	计划：断言批 1 的判定（已在 stages.ts，回归已含这些用例的输入），用例随批 2 移入
+154	KytoStages.test_prerequisites_that_wait_on_each_other_belong_in_the_criteria	test	2	stage-*（批 1 的判定）	error	tests/stages/stages.test.ts > KytoStages > prerequisites that wait on each other belong in the criteria	计划：断言批 1 的判定（已在 stages.ts，回归已含这些用例的输入），用例随批 2 移入
+155	KytoStages.test_dependency_depth_at_the_limit	test	2	stage-*（批 1 的判定）	error	tests/stages/stages.test.ts > KytoStages > dependency depth at the limit	计划：断言批 1 的判定（已在 stages.ts，回归已含这些用例的输入），用例随批 2 移入
+156	KytoStages.test_dependency_depth_over_the_limit	test	2	stage-*（批 1 的判定）	error	tests/stages/stages.test.ts > KytoStages > dependency depth over the limit	计划：断言批 1 的判定（已在 stages.ts，回归已含这些用例的输入），用例随批 2 移入
+157	KytoStages.test_depth_limit_is_read_from_the_overview	test	2	stage-*（批 1 的判定）	error	tests/stages/stages.test.ts > KytoStages > depth limit is read from the overview	计划：断言批 1 的判定（已在 stages.ts，回归已含这些用例的输入），用例随批 2 移入
+158	KytoStages.test_default_depth_limit_without_the_overview	test	2	stage-*（批 1 的判定）	error	tests/stages/stages.test.ts > KytoStages > default depth limit without the overview	计划：断言批 1 的判定（已在 stages.ts，回归已含这些用例的输入），用例随批 2 移入
+159	KytoStages.test_queue_order_follows_dependencies	test	2	stage-*（批 1 的判定）	error	tests/stages/stages.test.ts > KytoStages > queue order follows dependencies	计划：断言批 1 的判定（已在 stages.ts，回归已含这些用例的输入），用例随批 2 移入
+160	KytoStages.test_queue_lists_every_task	test	2	stage-*（批 1 的判定）	error	tests/stages/stages.test.ts > KytoStages > queue lists every task	计划：断言批 1 的判定（已在 stages.ts，回归已含这些用例的输入），用例随批 2 移入
+161	KytoStages.test_task_rows_in_other_tables_are_definitions	test	2	stage-*（批 1 的判定）	error	tests/stages/stages.test.ts > KytoStages > task rows in other tables are definitions	计划：表照规格读，不是 T01、T02 的表行不是定义（回归中唯一的差异，批 1 已如此）
+162	KytoStages.test_milestone_needs_a_status_row	test	2	stage-*（批 1 的判定）	error	tests/stages/stages.test.ts > KytoStages > milestone needs a status row	计划：断言批 1 的判定（已在 stages.ts，回归已含这些用例的输入），用例随批 2 移入
+163	KytoStages.test_missing_state_file	test	2	stage-*（批 1 的判定）	error	tests/stages/stages.test.ts > KytoStages > missing state file	计划：断言批 1 的判定（已在 stages.ts，回归已含这些用例的输入），用例随批 2 移入
+164	KytoStages.test_streams_are_e_m_and_h	test	2	stage-*（批 1 的判定）	error	tests/stages/stages.test.ts > KytoStages > streams are e m and h	计划：断言批 1 的判定（已在 stages.ts，回归已含这些用例的输入），用例随批 2 移入
+165	KytoStages.test_other_stream_letters_are_retired	test	2	stage-*（批 1 的判定）	error	tests/stages/stages.test.ts > KytoStages > other stream letters are retired	计划：断言批 1 的判定（已在 stages.ts，回归已含这些用例的输入），用例随批 2 移入
+166	KytoStages.test_retired_ids_outside_the_kept_plans_and_records	test	2	stage-*（批 1 的判定）	error	tests/stages/stages.test.ts > KytoStages > retired ids outside the kept plans and records	计划：断言批 1 的判定（已在 stages.ts，回归已含这些用例的输入），用例随批 2 移入
+167	KytoStages.test_retired_ids_of_each_stream_and_level	test	2	stage-*（批 1 的判定）	error	tests/stages/stages.test.ts > KytoStages > retired ids of each stream and level	计划：断言批 1 的判定（已在 stages.ts，回归已含这些用例的输入），用例随批 2 移入
+168	KytoStages.test_retired_ids_in_the_kept_plans_and_records	test	2	stage-*（批 1 的判定）	error	tests/stages/stages.test.ts > KytoStages > retired ids in the kept plans and records	计划：断言批 1 的判定（已在 stages.ts，回归已含这些用例的输入），用例随批 2 移入
+169	KytoStages.test_current_kyto_proposals_name_no_retired_ids	test	2	stage-*（批 1 的判定）	error	tests/stages/stages.test.ts > KytoStages > current kyto proposals name no retired ids	计划：断言批 1 的判定（已在 stages.ts，回归已含这些用例的输入），用例随批 2 移入
+170	KytoStages.test_retired_kyma_id_in_the_dependency_cell	test	2	stage-*（批 1 的判定）	error	tests/stages/stages.test.ts > KytoStages > retired kyma id in the dependency cell	计划：断言批 1 的判定（已在 stages.ts，回归已含这些用例的输入），用例随批 2 移入
+171	KoineStages.test_fixture_is_valid	test	1	-	-	tests/stages/stages.test.ts > KoineStages > fixture is valid	计数由 checkStages 的 counts 给出（StageCounts）；写进 sync 的输出是批 2 的 D3
+172	KoineStages.test_streams_are_g_c_a_and_x	test	1	stage-id-invalid	error	tests/stages/stages.test.ts > KoineStages > streams are g c a and x	-
+173	KoineStages.test_cross_project_prerequisites_are_not_dependencies	test	1	stage-dep-foreign	error	tests/stages/stages.test.ts > KoineStages > cross project prerequisites are not dependencies	-
+174	KoineStages.test_queue_follows_dependencies	test	1	stage-queue-order	error	tests/stages/stages.test.ts > KoineStages > queue follows dependencies	-
+175	KoineStages.test_projects_are_checked_independently	test	1	stage-reference-undefined	error	tests/stages/stages.test.ts > KoineStages > projects are checked independently	-
+176	KoineFindings.test_valid_cells	test	2	finding-register;finding-state-table;finding-date;finding-severity;finding-assignee-format;finding-assignee-unknown;reserved-next-step	error	tests/status/registers.test.ts > KoineFindings > valid cells	计划
+177	KoineFindings.test_pages_outside_the_legacy_list_need_the_column	test	2	finding-register;finding-state-table;finding-date;finding-severity;finding-assignee-format;finding-assignee-unknown;reserved-next-step	error	tests/status/registers.test.ts > KoineFindings > pages outside the legacy list need the column	计划
+178	KoineFindings.test_both_tables_have_the_same_columns	test	2	finding-register;finding-state-table;finding-date;finding-severity;finding-assignee-format;finding-assignee-unknown;reserved-next-step	error	tests/status/registers.test.ts > KoineFindings > both tables have the same columns	计划
+179	KoineFindings.test_other_columns_are_rejected	test	2	finding-register;finding-state-table;finding-date;finding-severity;finding-assignee-format;finding-assignee-unknown;reserved-next-step	error	tests/status/registers.test.ts > KoineFindings > other columns are rejected	计划
+180	KoineFindings.test_cell_format	test	2	finding-register;finding-state-table;finding-date;finding-severity;finding-assignee-format;finding-assignee-unknown;reserved-next-step	error	tests/status/registers.test.ts > KoineFindings > cell format	计划
+181	KoineFindings.test_cell_tasks_are_defined	test	2	finding-register;finding-state-table;finding-date;finding-severity;finding-assignee-format;finding-assignee-unknown;reserved-next-step	error	tests/status/registers.test.ts > KoineFindings > cell tasks are defined	计划
+182	KoineFindings.test_runnable_reserved_task_takes_the_active_slot	test	2	finding-register;finding-state-table;finding-date;finding-severity;finding-assignee-format;finding-assignee-unknown;reserved-next-step	error	tests/status/registers.test.ts > KoineFindings > runnable reserved task takes the active slot	计划
+183	KoineFindings.test_reserved_task_waiting_on_a_dependency_is_not_listed	test	2	finding-register;finding-state-table;finding-date;finding-severity;finding-assignee-format;finding-assignee-unknown;reserved-next-step	error	tests/status/registers.test.ts > KoineFindings > reserved task waiting on a dependency is not listed	计划
+184	KoineFindings.test_idle_reserved_task_is_not_listed	test	2	finding-register;finding-state-table;finding-date;finding-severity;finding-assignee-format;finding-assignee-unknown;reserved-next-step	error	tests/status/registers.test.ts > KoineFindings > idle reserved task is not listed	计划
+185	KoineFindings.test_disposed_findings_leave_the_reserved_task_idle	test	2	finding-register;finding-state-table;finding-date;finding-severity;finding-assignee-format;finding-assignee-unknown;reserved-next-step	error	tests/status/registers.test.ts > KoineFindings > disposed findings leave the reserved task idle	计划
+186	KoineFindings.test_reserved_task_in_progress_is_listed	test	2	finding-register;finding-state-table;finding-date;finding-severity;finding-assignee-format;finding-assignee-unknown;reserved-next-step	error	tests/status/registers.test.ts > KoineFindings > reserved task in progress is listed	计划
+187	KoineFindings.test_states_match_their_tables	test	2	finding-register;finding-state-table;finding-date;finding-severity;finding-assignee-format;finding-assignee-unknown;reserved-next-step	error	tests/status/registers.test.ts > KoineFindings > states match their tables	计划
+188	KoineFindings.test_new_entries_are_high_or_medium	test	2	finding-register;finding-state-table;finding-date;finding-severity;finding-assignee-format;finding-assignee-unknown;reserved-next-step	error	tests/status/registers.test.ts > KoineFindings > new entries are high or medium	计划
+189	KoineFindings.test_reassigned_open_entry_stays_open	test	2	finding-register;finding-state-table;finding-date;finding-severity;finding-assignee-format;finding-assignee-unknown;reserved-next-step	error	tests/status/registers.test.ts > KoineFindings > reassigned open entry stays open	计划
+190	KoineFindings.test_released_deferred_entry_moves_back_open	test	2	finding-register;finding-state-table;finding-date;finding-severity;finding-assignee-format;finding-assignee-unknown;reserved-next-step	error	tests/status/registers.test.ts > KoineFindings > released deferred entry moves back open	计划
+191	KoineFindings.test_old_columns_are_checked_for_states_too	test	2	finding-register;finding-state-table;finding-date;finding-severity;finding-assignee-format;finding-assignee-unknown;reserved-next-step	error	tests/status/registers.test.ts > KoineFindings > old columns are checked for states too	计划
+192	KrepiFindings.test_legacy_pages_accept_both_headers	test	2	finding-register;finding-state-table;finding-date;finding-severity;finding-assignee-format;finding-assignee-unknown;reserved-next-step	error	tests/status/registers.test.ts > KrepiFindings > legacy pages accept both headers	计划
+193	KrepiFindings.test_runnable_krepi_reserved_task_waits_for_its_position	test	2	finding-register;finding-state-table;finding-date;finding-severity;finding-assignee-format;finding-assignee-unknown;reserved-next-step	error	tests/status/registers.test.ts > KrepiFindings > runnable krepi reserved task waits for its position	计划
+194	KrepiFindings.test_example_in_the_text_does_not_assign	test	2	finding-register;finding-state-table;finding-date;finding-severity;finding-assignee-format;finding-assignee-unknown;reserved-next-step	error	tests/status/registers.test.ts > KrepiFindings > example in the text does not assign	计划
+195	KrepiFindings.test_old_header_is_not_computed	test	2	finding-register;finding-state-table;finding-date;finding-severity;finding-assignee-format;finding-assignee-unknown;reserved-next-step	error	tests/status/registers.test.ts > KrepiFindings > old header is not computed	计划
+196	OverviewStates.test_fixture_is_valid	test	3	readme-record-link;readme-state-value;readme-state-stale	error	tests/plans/readme.test.ts > OverviewStates > fixture is valid	计划
+197	OverviewStates.test_casxi_build_467_regression	test	3	readme-record-link;readme-state-value;readme-state-stale	error	tests/plans/readme.test.ts > OverviewStates > casxi build 467 regression	计划
+198	OverviewStates.test_started_page_written_planned	test	3	readme-record-link;readme-state-value;readme-state-stale	error	tests/plans/readme.test.ts > OverviewStates > started page written planned	计划
+199	OverviewStates.test_planned_page_written_in_progress	test	3	readme-record-link;readme-state-value;readme-state-stale	error	tests/plans/readme.test.ts > OverviewStates > planned page written in progress	计划
+200	OverviewStates.test_a_third_value_is_an_error	test	3	readme-record-link;readme-state-value;readme-state-stale	error	tests/plans/readme.test.ts > OverviewStates > a third value is an error	计划
+201	OverviewStates.test_the_first_link_names_a_status_page	test	3	readme-record-link;readme-state-value;readme-state-stale	error	tests/plans/readme.test.ts > OverviewStates > the first link names a status page	计划
+202	OverviewStates.test_k1_a_page_without_status_rows_gives_planned	test	3	readme-record-link;readme-state-value;readme-state-stale	error	tests/plans/readme.test.ts > OverviewStates > k1 a page without status rows gives planned	计划
+203	OverviewStates.test_k2_text_after_the_state_is_a_third_value	test	3	readme-record-link;readme-state-value;readme-state-stale	error	tests/plans/readme.test.ts > OverviewStates > k2 text after the state is a third value	计划
+204	OverviewStates.test_k3_an_autolink_is_the_first_link	test	3	readme-record-link;readme-state-value;readme-state-stale	error	tests/plans/readme.test.ts > OverviewStates > k3 an autolink is the first link	计划
+205	OverviewStates.test_k4_a_reference_link_is_the_first_link	test	3	readme-record-link;readme-state-value;readme-state-stale	error	tests/plans/readme.test.ts > OverviewStates > k4 a reference link is the first link	计划
+206	OverviewStates.test_k5_a_status_page_has_its_stage_plan	test	3	readme-record-link;readme-state-value;readme-state-stale	error	tests/plans/readme.test.ts > OverviewStates > k5 a status page has its stage plan	计划
+207	OverviewStates.test_rows_keep_three_cells	test	3	readme-record-link;readme-state-value;readme-state-stale	error	tests/plans/readme.test.ts > OverviewStates > rows keep three cells	计划
+208	OverviewStates.test_the_project_table_is_required	test	3	readme-record-link;readme-state-value;readme-state-stale	error	tests/plans/readme.test.ts > OverviewStates > the project table is required	计划
+209	OverviewStates.test_without_the_overview_nothing_is_checked	test	3	readme-record-link;readme-state-value;readme-state-stale	error	tests/plans/readme.test.ts > OverviewStates > without the overview nothing is checked	计划
+210	OverviewStates.test_check_docs_runs_the_check	test	3	readme-record-link;readme-state-value;readme-state-stale	error	tests/plans/readme.test.ts > OverviewStates > check docs runs the check	计划
+211	LedgerRetirement.test_appended_section	test	3	ledger-retired	error	tests/stages/ledger.test.ts > LedgerRetirement > appended section	计划
+212	LedgerRetirement.test_table_cell_changed	test	3	ledger-retired	error	tests/stages/ledger.test.ts > LedgerRetirement > table cell changed	计划
+213	LedgerRetirement.test_line_number_changed	test	3	ledger-retired	error	tests/stages/ledger.test.ts > LedgerRetirement > line number changed	计划
+214	LedgerRetirement.test_anchor_changed	test	3	ledger-retired	error	tests/stages/ledger.test.ts > LedgerRetirement > anchor changed	计划
+215	LedgerRetirement.test_link_to_another_file	test	3	ledger-retired	error	tests/stages/ledger.test.ts > LedgerRetirement > link to another file	计划
+216	LedgerRetirement.test_line_deleted	test	3	ledger-retired	error	tests/stages/ledger.test.ts > LedgerRetirement > line deleted	计划
+217	LedgerRetirement.test_message_gives_the_diff_command	test	3	ledger-retired	error	tests/stages/ledger.test.ts > LedgerRetirement > message gives the diff command	计划
+218	LedgerRetirement.test_both_places	test	3	ledger-retired	error	tests/stages/ledger.test.ts > LedgerRetirement > both places	计划
+219	LedgerRetirement.test_neither_place	test	3	ledger-retired	error	tests/stages/ledger.test.ts > LedgerRetirement > neither place	计划
+220	LedgerRetirement.test_unchanged	test	3	ledger-retired	error	tests/stages/ledger.test.ts > LedgerRetirement > unchanged	计划
+221	LedgerRetirement.test_link_target_moved_into_archive	test	3	ledger-retired	error	tests/stages/ledger.test.ts > LedgerRetirement > link target moved into archive	计划
+222	LedgerRetirement.test_code_span_path_moved_into_archive	test	3	ledger-retired	error	tests/stages/ledger.test.ts > LedgerRetirement > code span path moved into archive	计划
+223	LedgerRetirement.test_citations_pinned	test	3	ledger-retired	error	tests/stages/ledger.test.ts > LedgerRetirement > citations pinned	计划
+224	LedgerRetirement.test_page_moved_into_archive	test	3	ledger-retired	error	tests/stages/ledger.test.ts > LedgerRetirement > page moved into archive	计划
+225	LedgerRetirement.test_root_without_stage_plans	test	3	ledger-retired	error	tests/stages/ledger.test.ts > LedgerRetirement > root without stage plans	计划
+226	LedgerRetirement.test_normal_form	test	3	ledger-retired	error	tests/stages/ledger.test.ts > LedgerRetirement > normal form	计划
+227	StatusRows.test_fixture_is_valid	test	2	stage-status-queue-position;stage-milestone-state;stage-milestone-note	error	tests/stages/stages.test.ts > StatusRows > fixture is valid	计划
+228	StatusRows.test_only_current_pages_outside_the_transition_constant_are_checked	test	2	stage-status-queue-position;stage-milestone-state;stage-milestone-note	error	tests/stages/stages.test.ts > StatusRows > only current pages outside the transition constant are checked	计划
+229	StatusRows.test_the_constant_lists_the_pages_not_yet_rewritten	test	2	stage-status-queue-position;stage-milestone-state;stage-milestone-note	error	tests/stages/stages.test.ts > StatusRows > the constant lists the pages not yet rewritten	计划
+230	StatusRows.test_a_task_note_names_no_queue_position	test	2	stage-status-queue-position;stage-milestone-state;stage-milestone-note	error	tests/stages/stages.test.ts > StatusRows > a task note names no queue position	计划
+231	StatusRows.test_the_milestone_work_state_is_derived	test	2	stage-status-queue-position;stage-milestone-state;stage-milestone-note	error	tests/stages/stages.test.ts > StatusRows > the milestone work state is derived	计划
+232	StatusRows.test_every_task_planned_or_complete	test	2	stage-status-queue-position;stage-milestone-state;stage-milestone-note	error	tests/stages/stages.test.ts > StatusRows > every task planned or complete	计划
+233	StatusRows.test_a_task_without_a_status_row_is_planned	test	2	stage-status-queue-position;stage-milestone-state;stage-milestone-note	error	tests/stages/stages.test.ts > StatusRows > a task without a status row is planned	计划
+234	StatusRows.test_the_result_is_derived	test	2	stage-status-queue-position;stage-milestone-state;stage-milestone-note	error	tests/stages/stages.test.ts > StatusRows > the result is derived	计划
+235	StatusRows.test_the_note_writes_the_tasks_of_each_state	test	2	stage-status-queue-position;stage-milestone-state;stage-milestone-note	error	tests/stages/stages.test.ts > StatusRows > the note writes the tasks of each state	计划
+236	StatusRows.test_the_name_may_be_the_whole_outcome	test	2	stage-status-queue-position;stage-milestone-state;stage-milestone-note	error	tests/stages/stages.test.ts > StatusRows > the name may be the whole outcome	计划
+237	StatusRows.test_runs_of_three_and_blocked_tasks	test	2	stage-status-queue-position;stage-milestone-state;stage-milestone-note	error	tests/stages/stages.test.ts > StatusRows > runs of three and blocked tasks	计划
+238	StatusRows.test_note_task_text_writes_runs_of_three	test	2	stage-status-queue-position;stage-milestone-state;stage-milestone-note	error	tests/stages/stages.test.ts > StatusRows > note task text writes runs of three	计划
+239	PerformanceMilestone.test_failed_milestone	test	2	stage-milestone-state	error	tests/stages/stages.test.ts > PerformanceMilestone > failed milestone	计划
+240	NextSteps.test_fixture_is_valid	test	2	next-step-shape	error	tests/stages/stages.test.ts > NextSteps > fixture is valid	计划
+241	NextSteps.test_items_may_leave_out_the_tags_and_name_criteria_keys	test	2	next-step-shape	error	tests/stages/stages.test.ts > NextSteps > items may leave out the tags and name criteria keys	计划
+242	NextSteps.test_an_item_may_check_no_criterion	test	2	next-step-shape	error	tests/stages/stages.test.ts > NextSteps > an item may check no criterion	计划
+243	NextSteps.test_a_section_without_items_or_an_introduction	test	2	next-step-shape	error	tests/stages/stages.test.ts > NextSteps > a section without items or an introduction	计划
+244	NextSteps.test_the_introduction_is_one_sentence	test	2	next-step-shape	error	tests/stages/stages.test.ts > NextSteps > the introduction is one sentence	计划
+245	NextSteps.test_the_introduction_is_one_paragraph	test	2	next-step-shape	error	tests/stages/stages.test.ts > NextSteps > the introduction is one paragraph	计划
+246	NextSteps.test_nothing_after_the_list	test	2	next-step-shape	error	tests/stages/stages.test.ts > NextSteps > nothing after the list	计划
+247	NextSteps.test_the_shape_of_an_item	test	2	next-step-shape	error	tests/stages/stages.test.ts > NextSteps > the shape of an item	计划
+248	NextSteps.test_a_budget_with_two_caps_gives_both_uses	test	2	next-step-shape	error	tests/stages/stages.test.ts > NextSteps > a budget with two caps gives both uses	计划
+249	NextSteps.test_tags_numbers_and_tasks	test	2	next-step-shape	error	tests/stages/stages.test.ts > NextSteps > tags numbers and tasks	计划
+250	NextSteps.test_at_most_five_items	test	2	next-step-shape	error	tests/stages/stages.test.ts > NextSteps > at most five items	计划
+251	ActiveSlotCount.test_without_the_section_three_slots_and_two_more	test	2	next-step-shape;slot-count-unparsed	error	tests/stages/stages.test.ts > ActiveSlotCount > without the section three slots and two more	计划
+252	ActiveSlotCount.test_the_section_gives_the_number_of_slots	test	2	next-step-shape;slot-count-unparsed	error	tests/stages/stages.test.ts > ActiveSlotCount > the section gives the number of slots	计划
+253	ActiveSlotCount.test_a_section_without_one_row_of_a_positive_integer	test	2	next-step-shape;slot-count-unparsed	error	tests/stages/stages.test.ts > ActiveSlotCount > a section without one row of a positive integer	计划
+254	ActiveSlotCount.test_no_tag_names_a_line	test	2	next-step-shape;slot-count-unparsed	error	tests/stages/stages.test.ts > ActiveSlotCount > no tag names a line	计划
+255	ActiveSlotCount.test_items_outside_the_active_slots	test	2	next-step-shape;slot-count-unparsed	error	tests/stages/stages.test.ts > ActiveSlotCount > items outside the active slots	计划
+256	ActiveSlotCount.test_the_waiting_tags_are_koine_s	test	2	next-step-shape;slot-count-unparsed	error	tests/stages/stages.test.ts > ActiveSlotCount > the waiting tags are koine s	计划
+257	ActiveSlotCount.test_a_kyto_page_with_the_section	test	2	next-step-shape;slot-count-unparsed	error	tests/stages/stages.test.ts > ActiveSlotCount > a kyto page with the section	计划
+258	SplitStages.test_split_stage_reads_as_the_unsplit_one	test	1	-	-	tests/stages/stages.test.ts > SplitStages > split stage reads as the unsplit one	计数由 checkStages 的 counts 给出（StageCounts）；写进 sync 的输出是批 2 的 D3
+259	SplitStages.test_stage_documents_follow_the_milestone_rows	test	1	-	-	tests/stages/stages.test.ts > SplitStages > stage documents follow the milestone rows	用例改为测 stageDocuments（Python 测 stage_documents）
+260	SplitStages.test_a_task_on_a_milestone_page_is_defined	test	1	stage-queue-foreign	error	tests/stages/stages.test.ts > SplitStages > a task on a milestone page is defined	-
+261	SplitStages.test_a_milestone_page_holds_the_task_rows_of_its_milestone	test	1	stage-page-row	error	tests/stages/stages.test.ts > SplitStages > a milestone page holds the task rows of its milestone	-
+262	SplitStages.test_milestone_pages_come_in_pairs	test	1	stage-page-unpaired	error	tests/stages/stages.test.ts > SplitStages > milestone pages come in pairs	-
+263	SplitStages.test_a_milestone_page_names_a_defined_milestone	test	1	stage-page-undefined	error	tests/stages/stages.test.ts > SplitStages > a milestone page names a defined milestone	-
+264	SplitStages.test_sections_are_read_on_the_index_page	test	1	stage-queue-missing	error	tests/stages/stages.test.ts > SplitStages > sections are read on the index page	-
+265	SplitStages.test_status_rows_on_milestone_pages_are_checked	test	2	stage-status-queue-position;stage-milestone-note	error	tests/stages/stages.test.ts > SplitStages > status rows on milestone pages are checked	计划
+266	SplitStages.test_the_overview_reads_the_milestone_pages	test	3	readme-record-link;readme-state-value;readme-state-stale	error	tests/stages/stages.test.ts > SplitStages > the overview reads the milestone pages	计划
+267	RepositoryStages.test_current_stage_files_are_valid	test	1	stage-*（共 50 个代码，见 atlas/README.md）	error	tests/stages/stages.test.ts > RepositoryStages > current stage files are valid	读本 checkout 的 plans/、progress/projects/ 与进度总览（同 Python 的用例）
+268	RepositoryStages.test_ledger_reads_the_same_in_check_docs	test	3	ledger-retired	error	tests/stages/ledger.test.ts > RepositoryStages > ledger reads the same in check docs	计划
+269	RepositoryStages.test_current_kalyx_stage_files_are_valid	test	1	stage-*（共 50 个代码，见 atlas/README.md）	error	tests/stages/stages.test.ts > RepositoryStages > current kalyx stage files are valid	读本 checkout 的 plans/、progress/projects/ 与进度总览（同 Python 的用例）
+270	RepositoryStages.test_current_kosmo_stage_files_are_valid	test	1	stage-*（共 50 个代码，见 atlas/README.md）	error	tests/stages/stages.test.ts > RepositoryStages > current kosmo stage files are valid	读本 checkout 的 plans/、progress/projects/ 与进度总览（同 Python 的用例）
+271	RepositoryStages.test_current_kyto_stage_files_are_valid	test	1	stage-*（共 50 个代码，见 atlas/README.md）	error	tests/stages/stages.test.ts > RepositoryStages > current kyto stage files are valid	读本 checkout 的 plans/、progress/projects/ 与进度总览（同 Python 的用例）
+272	RepositoryStages.test_current_koine_stage_files_are_valid	test	1	stage-*（共 50 个代码，见 atlas/README.md）	error	tests/stages/stages.test.ts > RepositoryStages > current koine stage files are valid	读本 checkout 的 plans/、progress/projects/ 与进度总览（同 Python 的用例）
+273	Shape.test_accepts_the_exact_table	test	1	reading-table	error	tests/readings/readings.test.ts > Shape > accepts the exact table	-
+274	Shape.test_accepts_text_after_the_table_and_a_later_section	test	1	reading-table	error	tests/readings/readings.test.ts > Shape > accepts text after the table and a later section	-
+275	Shape.test_rejects_a_missing_row	test	1	reading-table	error	tests/readings/readings.test.ts > Shape > rejects a missing row	-
+276	Shape.test_rejects_an_extra_or_duplicate_row	test	1	reading-table	error	tests/readings/readings.test.ts > Shape > rejects an extra or duplicate row	-
+277	Shape.test_rejects_rows_out_of_order	test	1	reading-table	error	tests/readings/readings.test.ts > Shape > rejects rows out of order	-
+278	Shape.test_rejects_a_missing_column	test	1	reading-table	error	tests/readings/readings.test.ts > Shape > rejects a missing column	表头取规格 T30 的列
+279	Shape.test_rejects_columns_out_of_order	test	1	reading-table	error	tests/readings/readings.test.ts > Shape > rejects columns out of order	表头取规格 T30 的列
+280	Shape.test_rejects_an_empty_cell	test	1	reading-table	error	tests/readings/readings.test.ts > Shape > rejects an empty cell	-
+281	Shape.test_rejects_a_wrong_label	test	1	reading-table	error	tests/readings/readings.test.ts > Shape > rejects a wrong label: TS-7	Python 的 subTest 拆为四个用例（rejects a wrong label: …）
+282	Shape.test_rejects_a_missing_section_or_table	test	1	reading-table	error	tests/readings/readings.test.ts > Shape > rejects a missing section or table	-
+283	Shape.test_error_lines_point_into_the_page	test	1	reading-table	error	tests/readings/readings.test.ts > Shape > error lines point into the page	另核诊断的级别、代码与出处的行
+284	Repository.test_the_rules_page_has_the_table	test	1	reading-table	error	tests/readings/readings.test.ts > Repository > the rules page has the table	读本 checkout 的规则页
+285	Repository.test_without_the_rules_page_nothing_is_checked	test	1	reading-table	error	tests/readings/readings.test.ts > Repository > without the rules page nothing is checked	-
+286	Repository.test_check_docs_runs_the_check	test	1	reading-table	error	tests/readings/readings.test.ts > Repository > the extractor runs the check	改为抽取器运行该检查（extractReadings）；计数 reading_rows 不再给出
+287	SampleTree.test_expected_covers_every_item	test	3	-	-	-	不移植：K04 退役（D4），样例集删去或转为解析层的测试
+288	SampleTree.test_facts_are_the_expected_tuples	test	3	-	-	-	不移植：K04 退役（D4），样例集删去或转为解析层的测试
+289	SampleTree.test_command_line	test	3	-	-	-	不移植：K04 退役（D4），样例集删去或转为解析层的测试
+290	SampleTree.test_usage	test	3	-	-	-	不移植：K04 退役（D4），样例集删去或转为解析层的测试

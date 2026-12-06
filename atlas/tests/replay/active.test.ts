@@ -17,7 +17,7 @@ import type { ReplayActive } from '../../shared/replay.ts';
 import type { Slice } from '../../shared/slice.ts';
 import { activeEntries, replay, type ReplayRun } from '../../replay/main.ts';
 import { slice } from '../../slice/main.ts';
-import { SPEC_PAGE_TEXT } from '../lib/spec-setup.ts';
+import { SPEC_PAGE_IN_REPOS } from '../lib/spec-setup.ts';
 import { commitFiles, git, initRepo, tempDir } from '../lib/temp-repo.ts';
 
 const T = (n: number) => `krepi/0.1/F00/T0${n}`;
@@ -28,6 +28,8 @@ const PROJECT_PLAN = text([
   '| 版本 | 主题 | 内容 | 配对与外部前提 | 计划与状态 |', '| --- | --- | --- | --- | --- |',
   '| 0.1 | 一 | 二 | — | [0.1 阶段计划](krepi-0.1.md)、[0.1 阶段状态](../progress/projects/krepi-0.1.md) |',
   '| 0.2 | 三 | 四 | — | [0.2 阶段计划](krepi-0.2.md)、[0.2 阶段状态](../progress/projects/krepi-0.2.md) |',
+  // Guardrail 9, which the stage checks read (extractor/sources/stages.ts).
+  '', '链深只计未完成任务、含自身，链深上限为 13。',
 ]);
 /** A stage plan of milestone F00 with `rows` (Task ID, deps) in queue order, and `lead` before the tables. */
 const stagePlan = (version: string, rows: [string, string][], lead: string[] = []) => text([
@@ -38,18 +40,21 @@ const stagePlan = (version: string, rows: [string, string][], lead: string[] = [
   ...rows.map(([id, deps]) => `| ${id} | 交付 | ${deps} | D1：写。 | — | S；1 PR |`), '',
   '## 推进队列', '', '| 位次 | Task ID | 目标 |', '| --- | --- | --- |', ...rows.map(([id], i) => `| ${i + 1} | \`${id}\` | 第 ${i + 1} |`),
 ]);
+/** A status page: the milestone's status row (the stage checks want one), then the tasks' `rows` (ID, work state, note). */
 const statusPage = (version: string, rows: [string, string, string][]) => text([
-  `# krepi ${version} 阶段状态`, '', '## 任务', '', '| ID | 工作状态 | 验证结果 | 说明 |', '| --- | --- | --- | --- |',
+  `# krepi ${version} 阶段状态`, '', '## 里程碑', '', '| ID | 工作状态 | 验证结果 | 说明 |', '| --- | --- | --- | --- |',
+  `| krepi/${version}/F00 | ${rows.every(([, work]) => work === 'PLANNED') ? 'PLANNED' : 'IN PROGRESS'} | NOT RUN | 基座 |`, '',
+  '## 任务', '', '| ID | 工作状态 | 验证结果 | 说明 |', '| --- | --- | --- | --- |',
   ...rows.map(([id, work, note]) => `| ${id} | ${work} | ${work === 'COMPLETE' ? 'PASS' : 'NOT RUN'} | ${note} |`),
 ]);
 
 /** The files of the one commit, C. */
 const FILES: Record<string, string> = {
   // The table spec (docs/governance/metadata.md#表类型): the extractor reads the plan and status tables by it.
-  'docs/governance/metadata.md': SPEC_PAGE_TEXT,
+  'docs/governance/metadata.md': SPEC_PAGE_IN_REPOS,
   'AGENTS.md': '# AGENTS\n', 'README.md': '# koine\n', 'CONTRIBUTING.md': '# Contributing\n', 'plans/krepi.md': PROJECT_PLAN,
   'plans/krepi-0.1.md': stagePlan('0.1', [
-    [T(0), '—'], [T(1), `\`${T(0)}\``], [T(2), `\`${T(3)}\``], [T(3), '—'], [T(4), '—'], [T(5), '—'], [T(6), '—'], [T(7), '—'],
+    [T(0), '—'], [T(1), `\`${T(0)}\``], [T(2), `\`${T(1)}\``], [T(3), '—'], [T(4), '—'], [T(5), '—'], [T(6), '—'], [T(7), '—'],
   ], ['', `**SR：预留任务**：\`${T(4)}\` 是预留行，有归属它、尚未处置的发现时才可执行。`]),
   'progress/projects/krepi-0.1.md': statusPage('0.1', [
     [T(0), 'COMPLETE', '—'], [T(1), 'IN PROGRESS', '批 1'], [T(2), 'PLANNED', '—'], [T(3), 'BLOCKED', '按 TS-07 第 1 项停止，预算用尽'],

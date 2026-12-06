@@ -102,7 +102,9 @@ const diagnostics = (code: string, path: string) => core.diagnostics.filter((d: 
 describe('the four readings, through the whole extractor', () => {
   it('extracts with one error, the close record\'s missing batch', () => {
     expect(code).toBe(1);
-    expect(core.diagnostics.filter(d => d.level === 'error').map(d => `${d.code} ${d.message}`)).toEqual([
+    // The stage checks (extractor/sources/stages.ts) report what the sample tree is not: a consistent koine (its
+    // metadata.md names koine's IDs, two of its stages have no milestone status rows); tests/ci/facts.test.ts lists them.
+    expect(core.diagnostics.filter(d => d.level === 'error' && !d.code.startsWith('stage-')).map(d => `${d.code} ${d.message}`)).toEqual([
       `front-matter-required ${CLOSE}:1: missing keys for kind close: batch`,
     ]);
   });
