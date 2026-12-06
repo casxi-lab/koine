@@ -175,9 +175,10 @@ and takes the owner's approval. The template and the steps:
    the same bundle from any directory), and `npm run -s ledger:rebuild:bundle -- <out>`, which
    bundles the rebuild the same way ([Rebuilding the ledger](#rebuilding-the-ledger)). Install the
    bundles and `native/peercred/build/Release/peercred.node` in a directory root owns, and record the
-   SHA-256 of each (the two bundle commands print theirs). At run time the agent needs only these two files and
-   that Node: no `node_modules`, no devDependencies, no transpiler and so no cache another user could
-   fill. `git` and `ssh` are the system's. The build checkout is not needed afterwards.
+   SHA-256 of each (the two bundle commands print theirs). At run time the agent needs only its
+   bundle, `peercred.node` and that Node, and the rebuild only its bundle and that Node: no
+   `node_modules`, no devDependencies, no transpiler and so no cache another user could fill. `git`
+   and `ssh` are the system's. The build checkout is not needed afterwards.
 3. The socket's directory, made by root: owned by the agent's user, its group the one of step 1,
    mode 0750 (the agent refuses to start when group or others may write it); the agent creates the
    socket in it with mode 0660. Its TMPDIR: a directory of the agent's user with mode 0700 (the agent
@@ -271,7 +272,9 @@ sudo -u <agent user> env -i PATH=/usr/bin:/bin TMPDIR=<agent tmp> <node> <dir>/l
 ```
 
 1. Stop the agent (`launchctl bootout system/casxi.ledger-agent`), so its mirror and queue hold
-   still; then `git -C <export clone> fetch origin +refs/heads/ledger:refs/remotes/origin/ledger`
+   still; then fetch, as the agent's user too (the export's clone and its deploy key are the
+   agent's alone, step 7 of [Ledger agent](#ledger-agent)),
+   `sudo -u <agent user> env -i PATH=/usr/bin:/bin git -C <export clone> fetch origin +refs/heads/ledger:refs/remotes/origin/ledger`
    (the ref the rebuild reads by default), so it is GitHub's `ledger`.
 2. Compare, with `--check`. `same` (exit 0): nothing to rebuild. `ahead` (exit 3): the server holds
    the branch's and the mirror's events and more after them (the agent stopped before its mirror
