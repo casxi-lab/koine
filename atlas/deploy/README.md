@@ -249,10 +249,12 @@ rollback, a change, a lost volume) is rebuilt from the branch, keeping every seq
 from the agent's mirror for what it stored after the branch's head; the agent then posts its queue.
 The target is 30 minutes (RTO); the time on a large sample is in koine/0.3/A05/T00's close record
 (`npm run -s ledger:bench`, [../README.md](../README.md#rebuild)). The steps, on the Mac, as the
-agent's user (it reads the agent's state and the ledger token):
+agent's user (it reads the agent's state, the export's clone and the ledger token), with
+`ledger:rebuild` run in a checkout of koine at the installed commit after `npm ci --ignore-scripts`:
 
 1. Stop the agent (`launchctl bootout system/casxi.ledger-agent`), so its mirror and queue hold
-   still; then fetch the export's clone, so its `refs/remotes/origin/ledger` is GitHub's.
+   still; then `git -C <export clone> fetch origin +refs/heads/ledger:refs/remotes/origin/ledger`
+   (the ref the rebuild reads by default), so it is GitHub's `ledger`.
 2. Compare: `npm run -s ledger:rebuild -- --repo <export clone> --server <upload URL> --token-file
    <ledger token> --mirror <agent state> --check` says `same` (exit 0) or the first seq where the
    server differs (exit 1). A branch that does not load as the export loads it, or a mirror that
