@@ -19,7 +19,7 @@ import {
   SPLIT_FIXTURE_PLAN_V00, SPLIT_FIXTURE_STATE, SPLIT_FIXTURE_STATE_F00, SPLIT_FIXTURE_STATE_V00, SPLIT_PLAN_F00, SPLIT_PLAN_V00, SPLIT_README,
   SPLIT_STATE_F00, SPLIT_STATE_V00, STATE,
 } from './fixture.ts';
-import { counts, ctx, Tree } from './tree.ts';
+import { counts, ctx, LEDGER_DIGEST, Tree } from './tree.ts';
 
 /** The krepi stage of the checker's FixtureStages. */
 function fixture(): Tree {
@@ -647,7 +647,7 @@ describe('every judgment', () => {
     const t = fixture();
     t.replace(PLAN, '| 4 | `krepi/0.1/F00/T02` |', '| 5 | `krepi/0.1/F00/T01` |');
     t.replace(STATE, '| krepi/0.1/V00 | PLANNED | NOT RUN | 证明 |\n', '');
-    const r = checkStages({ files: t.files, projects: ['krepi'] }, ctx).diagnostics;
+    const r = checkStages({ files: t.files, projects: ['krepi'], ledgerDigest: LEDGER_DIGEST }, ctx).diagnostics;
     expect(r.map(d => [d.level, d.code, d.src?.path, d.src?.line])).toEqual([
       ['error', 'stage-status-missing', PLAN, 6],
       ['error', 'stage-queue-position', PLAN, 22],
@@ -666,7 +666,7 @@ describe('every judgment', () => {
 describe('judgments no checker case reaches', () => {
   // Five judgments of the checker that no case of test_krepi_stages.py asserted: each is reported, and the correct
   // writing next to it is not (review 1 of batch 1, M2).
-  const judged = (t: Tree) => checkStages({ files: t.files, projects: [t.project] }, ctx).diagnostics.map(d => [d.code, d.message]);
+  const judged = (t: Tree) => checkStages({ files: t.files, projects: [t.project], ledgerDigest: LEDGER_DIGEST }, ctx).diagnostics.map(d => [d.code, d.message]);
 
   it('cancels a task once', () => {
     const t = fixture();

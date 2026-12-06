@@ -30,7 +30,7 @@ projects: [build, koine]
 | `record` | 历史记录 | `progress/history/*.md`、`progress/history/*/*.md` | — | `reference` |
 | `data` | 数据表 | `progress/data/*/*` | — | `reference` |
 | `template` | 模板 | `templates/*.md` | — | `active` |
-| `check` | 检查脚本与测试 | `scripts/*.py`、`tests/*.py`、`scripts/fixtures/**` | — | `active` |
+| `check` | 检查脚本与测试 | `scripts/*.py`、`tests/*.py` | — | `active` |
 | `tool` | 本机工具 | `tools/*/**` | — | `active` |
 | `repo-config` | 仓库配置 | `.gitignore`、`.githooks/*`、`requirements.txt`、`extractor-warnings.tsv`、`citations-known.tsv`、`.github/workflows/*.yml` | — | `active` |
 | `asset` | 图像资源 | `.github/assets/*` | — | `active` |

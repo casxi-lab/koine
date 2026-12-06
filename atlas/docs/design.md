@@ -21,8 +21,8 @@ UI language: Chinese (labels as in koine). Code, comments and repo docs: English
 - Detailed format specifications (exact headings, columns, regexes, counts, edge cases) are in the
   survey files: `$REPOSITORY_ROOT/projects/calculator/artifacts/casxi-atlas-survey/{plans,status,adrs,history,git,components,governance,homelab,oldviz}.md`.
   Read the one for your module before writing a parser. The ID, range and table rules of the stage
-  format are judged by `extractor/sources/stages.ts` and `stage-pages.ts` (ported from koine's
-  `scripts/check_krepi_stages.py` by koine/0.3/A01/T01); a parser follows them (IDs use ASCII
+  format are judged by `extractor/sources/stages.ts`, `stage-pages.ts` and `id-ledger.ts` (ported from
+  koine's `scripts/check_krepi_stages.py` by koine/0.3/A01/T01); a parser follows them (IDs use ASCII
   look-arounds, ranges use EN DASH, cells split on unescaped `|`).
 - Front matter (koine's `docs/governance/metadata.md`, the only source of the keys, kinds and
   relation types the extractor knows: `extractor/lib/metadata.ts` reads its tables at the commit
@@ -80,8 +80,6 @@ candidates/main.ts     candidates command: backfill values of the four document 
 ci/main.ts             CI entry of the extractor: koine at one commit of this checkout, the public
                        component repositories cloned anonymously, the warnings listed and compared
                        with koine's warning register at that commit (ci/warnings.ts)
-ci/compare.ts          CI entry of the comparison of the two parsers: the comparison items koine's
-                       scripts/parser_facts.py and the bundle give for one commit (ci/facts.ts)
 scripts/               fixture bundle for the site, golden samples of the slice command and of the
                        contract reader (write-slice-golden.ts, write-contract-golden.ts)
 tests/                 vitest unit tests, fixtures copied from real docs
