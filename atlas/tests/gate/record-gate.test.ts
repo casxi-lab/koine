@@ -187,12 +187,19 @@ describe('data files and their register (D3)', () => {
     ]));
   });
 
-  it('judges a changed data file by its header and changed lines; a file without a register row or with another header is reported', () => {
-    const text = 'path\trows\n/abs\tx\nok.md\t2\n';
-    expect(show(dataFileProblems('progress/data/koine-0.3/b.tsv', text, reg[1], r, new Set([3])))).toEqual([]);
-    expect(show(dataFileProblems('progress/data/koine-0.3/b.tsv', text, reg[1], r, new Set([2])))).toEqual([
+  it('judges a changed data file by its header and the dialect of its changed lines, not the general columns (OD-D280)', () => {
+    const text = 'path\trows\n/abs\tx\nok.md\t\\q\n';
+    // As a new file, every line by the general columns too.
+    expect(show(dataFileProblems('progress/data/koine-0.3/b.tsv', text, reg[1], r))).toEqual([
+      '3 spec-data-dialect field rows has the escape \\q, which the dialect does not know',
       '2 spec-data-value column path: "/abs" is not a repository path',
       '2 spec-data-value column rows: "x" is not a non-negative integer',
+      '3 spec-data-value column rows: "\\q" is not a non-negative integer',
+    ]);
+    // Changed: the dialect of the changed lines only; the value types of the general columns are not judged.
+    expect(show(dataFileProblems('progress/data/koine-0.3/b.tsv', text, reg[1], r, new Set([2])))).toEqual([]);
+    expect(show(dataFileProblems('progress/data/koine-0.3/b.tsv', text, reg[1], r, new Set([3])))).toEqual([
+      '3 spec-data-dialect field rows has the escape \\q, which the dialect does not know',
     ]);
     expect(show(dataFileProblems('progress/data/koine-0.3/c.tsv', 'x\n1\n', undefined, r, new Set([2])))).toEqual([
       '1 spec-data-header progress/data/koine-0.3/c.tsv has no row in the file table of progress/data/koine-0.3/README.md',
@@ -230,8 +237,10 @@ describe('the mechanism, on an invented repository', () => {
     commitFiles(build, base, 'before', '2026-12-08T08:00:00Z');
     commit = commitFiles(build, {
       'progress/history/koine/2026-12-08-a00-t02-batch2.md': record(['kind: batch', 'date: 2026-12-08', 'task: koine/0.3/A00/T02', 'batch: 2', 'criteria_checked: [D2]'], '本批勾选：D2', '', '# 批次记录'),
-      'progress/data/koine-0.3/a.tsv': 'id\tdate\nDD-212\t2026-12-01\nOD-D257\tx\nDD-212\t2026-13-01\n',
+      'progress/data/koine-0.3/a.tsv': 'id\tdate\nDD-212\t2026-12-01\nOD-D257\tx\nDD-212\t2026-13-01\nDD-212\t\\q\n',
       'progress/data/koine-0.3/c.tsv': 'id\nDD-212\n',
+      'progress/data/koine-0.3/README.md': `${readmeData.trimEnd()}\n| [d.tsv](d.tsv) | x | \`id\`、\`date\` | y |\n`,
+      'progress/data/koine-0.3/d.tsv': 'id\tdate\nDD-212\t2026-13-01\n',
     }, 'after', '2026-12-08T09:00:00Z');
     git(build, 'log', '--oneline', '-1');
   });
@@ -241,13 +250,16 @@ describe('the mechanism, on an invented repository', () => {
     tmp.remove();
   });
 
-  it('judges a new record from the day, a changed data file by its changed lines and a new one whole', async () => {
+  it('judges a new record from the day, a changed data file by its header and changed lines’ dialect, a new one whole', async () => {
     const opened = await createContext({ keys: ['casxi-build'], env: { CASXI_REPOS: root }, revs: { 'casxi-build': commit } });
     try {
       const ds = await specGate(opened.ctx!, ENTITIES, { from: FROM });
       expect(ds.map(d => `${d.src?.path}:${d.src?.line} ${d.code}`).sort()).toEqual([
-        'progress/data/koine-0.3/a.tsv:4 spec-data-value',
+        // a.tsv changed: line 4's bad date is not judged (OD-D280), line 5's escape is.
+        'progress/data/koine-0.3/a.tsv:5 spec-data-dialect',
         'progress/data/koine-0.3/c.tsv:1 spec-data-header',
+        // d.tsv new and registered by the changed README row: whole, by the general columns too.
+        'progress/data/koine-0.3/d.tsv:2 spec-data-value',
         'progress/history/koine/2026-12-08-a00-t02-batch2.md:1 spec-record-required',
         'progress/history/koine/2026-12-08-a00-t02-batch2.md:1 spec-record-required',
       ]);

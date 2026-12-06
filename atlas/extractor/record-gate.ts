@@ -23,13 +23,16 @@
 //   of such a record is added or changed, each path is in `artifacts`, a data file of this repository
 //   that exists at the commit read, with that many data rows (the header aside) and that SHA-256 of
 //   the whole file.
-// - Data files (D3): a TSV of progress/data/<dir>/: a new one whole, a changed one by its header and
-//   its added and changed lines: the dialect (lib/tsv.ts, `spec-data-dialect`), the header equal to
-//   the 列 cell of its row in the directory README's file table (T39, `spec-data-header`), and the
-//   general column names' value types (`spec-data-value`: `task`, `tasks`, `id` defined, `date`,
-//   `sha256`, `path`, `location`, `count`, `rows`; any other column is text). A row of a README's file
-//   table that is added or changed is compared with its file's line 1 (`spec-data-register`).
-//   Files the commit does not change are not judged.
+// - Data files (D3): a TSV of progress/data/<dir>/: the dialect (lib/tsv.ts, `spec-data-dialect`) and
+//   the header equal to the 列 cell of its row in the directory README's file table (T39,
+//   `spec-data-header`); a new file whole, also by the general column names' value types
+//   (`spec-data-value`: `task`, `tasks`, `id` defined, `date`, `sha256`, `path`, `location`, `count`,
+//   `rows`; any other column is text); a changed file by its header and the dialect of its added and
+//   changed lines only (OD-D280: the value types only judge new files, so frozen evidence and the
+//   files still maintained are not held by the general column names, plan change
+//   progress/history/koine/2026-12-06-a00-t02-d3-plan-change.md). A row of a README's file table that
+//   is added or changed is compared with its file's line 1 (`spec-data-register`). Files the commit
+//   does not change are not judged.
 
 import { createHash } from 'node:crypto';
 import { posix } from 'node:path';
@@ -367,7 +370,9 @@ function generalProblem(column: string, value: string, r: GateRules): string | u
 
 /**
  * The problems of a data file at `path` (D3): `text` its content, `register` its row in the README's
- * file table (undefined: none), `lines` the added and changed lines (undefined: a new file, every line).
+ * file table (undefined: none), `lines` the added and changed lines (undefined: a new file, every line,
+ * the general columns' value types too; given: a changed file, the dialect of those lines and the
+ * header only, OD-D280).
  */
 export function dataFileProblems(path: string, text: string, register: Registered | undefined, r: GateRules, lines?: ReadonlySet<number>): SpecProblem[] {
   const out: SpecProblem[] = [];
@@ -378,8 +383,8 @@ export function dataFileProblems(path: string, text: string, register: Registere
   else if (register.columns.join('\t') !== table.header.join('\t')) {
     out.push({ code: 'spec-data-header', line: 1, message: `the header is ${table.header.join(' ')}, the README's file table registers ${register.columns.join(' ')}` });
   }
-  for (const row of table.rows) {
-    if (lines && !lines.has(row.line)) continue;
+  // OD-D280: the general columns' value types only in a new file.
+  for (const row of lines ? [] : table.rows) {
     table.header.forEach((column, i) => {
       const f = row.fields[i];
       if (f === undefined || f === '-') return;
