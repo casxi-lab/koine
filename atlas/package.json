@@ -28,6 +28,7 @@
     "ledger:agent": "node ledger/agent/bundle.mjs",
     "ledger:test-service": "tsx ledger/test-service.ts",
     "ledger:rebuild": "tsx ledger/rebuild.ts",
+    "ledger:rebuild:bundle": "node ledger/agent/bundle.mjs --rebuild",
     "ledger:bench": "tsx ledger/bench.ts"
   },
   "engines": {

@@ -2,31 +2,40 @@
 // koine's docs/governance/metadata.md, 导出、对账与重建: the exported events as verified on the branch
 // are what counts, and a server that differs from them is rebuilt from them):
 //
-//   npm run -s ledger:rebuild -- --repo <clone> --server <upload URL> --token-file <file>
-//                                [--ref <ref>] [--mirror <agent state dir>] [--metadata <metadata.md>] [--check]
+//   npm run -s ledger:rebuild -- --repo <clone> --server <upload URL> --token-file <file> [--ref <ref>]
+//     [--mirror <agent state dir>] [--koine <agent's koine clone> | --metadata <metadata.md> | --spec <JSON>] [--check]
+//
+// Installed, it runs as one file the way the agent does (`npm run -s ledger:rebuild:bundle`,
+// ledger/agent/bundle.mjs): `<node> ledger-rebuild.mjs <the same options>`, with no node_modules and
+// no transpiler (atlas/deploy/README.md, Rebuilding the ledger).
 //
 // It reads the branch (`--ref`, default the clone's refs/remotes/origin/ledger, else ledger) as the
 // export loads it (export/branch.ts: only the export's files, JCS lines, the chain, HEAD.json), and,
 // with --mirror, the agent's mirror (mirror.jsonl in its state directory): its events up to the
 // branch's head must be the branch's, and those after it (stored on the server, not yet exported)
-// must continue the chain (row 82).
-// - --check: reads every event of the server and says whether the server holds exactly that chain;
-//   at the first difference it names the seq and exits 1 (row 86: then rebuild).
+// must continue the chain (row 82). The ledger spec, for the projection, is that of the agent's koine
+// clone's main (--koine), of a metadata.md, a ledger spec JSON, or this checkout's metadata.md.
+// - --check: reads every event of the server and compares: `same` (exit 0); `ahead` (exit 3) when
+//   the server holds that chain and more after it (the agent stopped before its mirror caught up, or,
+//   without --mirror, the export's normal lag): no rebuild, the agent reads up first; else
+//   `different` (exit 1) with the first seq that differs (row 86: then rebuild).
 // - otherwise: the server must hold no event (start it on a new ledger file, --ledger-init); the
 //   events are posted in order, at most 100 a request, with "rebuild": true, so they keep their seq,
 //   prev and hash and the server checks the chain (row 81); then every event is read back, page by
-//   page, and must be the one posted, and the digest of the projection replayed from what the server
-//   holds (the SHA-256 of its JCS text) equals the one of the events posted (row 83). The projection
-//   is compared through its digest, never a snapshot file: T58's `next` depends on the agent's
+//   page, and must be the one posted (JCS text, event by event: this is the check), and the digest
+//   of the projection replayed from what the server returned (the SHA-256 of its JCS text) is printed
+//   beside the one of the events posted as a summary to compare later (row 83). The projection is
+//   compared through its digest, never a snapshot file: T58's `next` depends on the agent's
 //   handed-out numbers (batch 3, design decision 14).
 // The agent is stopped while this runs (its mirror and queue must not move); started again, it
 // reads the server into its mirror (now the same) and posts what waits in its queue (row 82;
 // atlas/deploy/README.md, Rebuilding the ledger). Run it as the agent's user, which reads the
 // agent's state and the ledger token.
 //
-// Prints one JSON line with the counts and the digests. Exit codes: 0 done, 1 refused or different,
-// 2 usage.
+// Prints one JSON line with the counts and the digests. Exit codes: 0 done or same, 1 refused or
+// different, 2 usage, 3 ahead.
 
+import { execFileSync } from 'node:child_process';
 import { existsSync, readFileSync, realpathSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -95,8 +104,10 @@ export interface RebuildResult { posted: number; seq: number; digestBefore: stri
 
 /**
  * Post `events` (the branch's, then the mirror's after it) into an empty server and check what it then
- * holds: read back page by page (nothing kept but the projection), each event the one posted, and
- * the digest of the projection replayed from them the digest of the events posted.
+ * holds: read back page by page (nothing kept but the projection), each event must be the one posted,
+ * by its JCS text. The two digests (of the projection of the events posted and of those read back)
+ * then agree as a matter of course; they are the summary printed and compared later, not a second
+ * check. The projection the server itself keeps is compared in the tests (`GET /api/ledger/state`).
  */
 export async function rebuild(spec: LedgerSpec, server: Pick<LedgerServer, 'after' | 'rebuild'>, events: readonly LedgerEvent[], batch = 100): Promise<RebuildResult> {
   if (!server.rebuild) throw new Error('the server client cannot rebuild');
@@ -129,20 +140,42 @@ export async function rebuild(spec: LedgerSpec, server: Pick<LedgerServer, 'afte
   return { posted: events.length, seq: n, digestBefore, digestAfter };
 }
 
-/** The ledger spec of a metadata.md. */
-export function specOf(metadataFile: string): LedgerSpec {
-  const { spec } = parseTableSpec(readFileSync(metadataFile, 'utf8'), parseCtx('0'.repeat(40)));
-  if (!spec) throw new Error(`${metadataFile} gives no table spec`);
+/** The ledger spec of a metadata.md's text. */
+function specOfText(text: string, where: string, commit = '0'.repeat(40)): LedgerSpec {
+  const { spec } = parseTableSpec(text, parseCtx(commit));
+  if (!spec) throw new Error(`${where} gives no table spec`);
   return ledgerSpec(spec);
 }
 
+/** The ledger spec of a metadata.md. */
+export const specOf = (metadataFile: string): LedgerSpec => specOfText(readFileSync(metadataFile, 'utf8'), metadataFile);
+
+/** The ledger spec of `origin/main` in a koine clone (the agent's, as the agent reads it). */
+export function specOfKoine(clone: string): LedgerSpec {
+  const git = (...args: string[]) => execFileSync('git', ['-C', clone, ...args], { encoding: 'utf8', maxBuffer: 64 << 20, timeout: 60_000, env: { ...process.env, GIT_TERMINAL_PROMPT: '0' } });
+  const commit = git('rev-parse', 'origin/main').trim();
+  return specOfText(git('show', `${commit}:docs/governance/metadata.md`), `${clone} origin/main`, commit);
+}
+
+/** How the server's events compare with the branch's and the mirror's. */
+export function compare(events: readonly LedgerEvent[], held: readonly LedgerEvent[]): { check: 'same' | 'ahead' | 'different'; firstDifference: number | null } {
+  const differ = firstDifference(events, held);
+  if (differ === undefined) return { check: 'same', firstDifference: null };
+  if (differ === events.length + 1 && held.length > events.length) return { check: 'ahead', firstDifference: null };
+  return { check: 'different', firstDifference: differ };
+}
+
 async function main(): Promise<number> {
-  const { values } = parseArgs({ options: { repo: { type: 'string' }, ref: { type: 'string' }, server: { type: 'string' }, 'token-file': { type: 'string' }, mirror: { type: 'string' }, metadata: { type: 'string' }, spec: { type: 'string' }, check: { type: 'boolean' } } });
-  if (!values.repo || !values.server || !values['token-file']) {
-    console.error('usage: npm run -s ledger:rebuild -- --repo <clone> --server <upload URL> --token-file <file> [--ref <ref>] [--mirror <agent state dir>] [--metadata <metadata.md> | --spec <ledger spec JSON>] [--check]');
+  const { values } = parseArgs({ options: { repo: { type: 'string' }, ref: { type: 'string' }, server: { type: 'string' }, 'token-file': { type: 'string' }, mirror: { type: 'string' }, koine: { type: 'string' }, metadata: { type: 'string' }, spec: { type: 'string' }, check: { type: 'boolean' } } });
+  const sources = [values.koine, values.metadata, values.spec].filter(v => v !== undefined).length;
+  // This checkout's metadata.md, when there is one (not beside an installed bundle).
+  const checkout = fileURLToPath(new URL('../../docs/governance/metadata.md', import.meta.url));
+  if (!values.repo || !values.server || !values['token-file'] || sources > 1 || (sources === 0 && !existsSync(checkout))) {
+    console.error('usage: npm run -s ledger:rebuild -- --repo <clone> --server <upload URL> --token-file <file> [--ref <ref>] [--mirror <agent state dir>] [--koine <koine clone> | --metadata <metadata.md> | --spec <ledger spec JSON>] [--check]');
     return 2;
   }
-  const spec = values.spec ? (JSON.parse(readFileSync(values.spec, 'utf8')) as LedgerSpec) : specOf(values.metadata ?? fileURLToPath(new URL('../../docs/governance/metadata.md', import.meta.url)));
+  const spec = values.spec ? (JSON.parse(readFileSync(values.spec, 'utf8')) as LedgerSpec)
+    : values.koine ? specOfKoine(values.koine) : specOf(values.metadata ?? checkout);
   const repo = new LedgerRepo(values.repo, { identity: { name: 'rebuild', email: 'rebuild@koine.invalid' } });
   let ref = values.ref;
   if (!ref) ref = (await repo.run(['rev-parse', '--verify', '-q', 'refs/remotes/origin/ledger'], { ok: [1] })).out.trim() ? 'refs/remotes/origin/ledger' : 'ledger';
@@ -153,9 +186,9 @@ async function main(): Promise<number> {
   const server = httpServer(values.server, readSecret(values['token-file']), { timeoutMs: 60_000 });
   if (values.check) {
     const held = await serverEvents(server);
-    const differ = firstDifference(events, held);
-    console.log(JSON.stringify({ check: differ === undefined ? 'same' : 'different', firstDifference: differ ?? null, branch: branch.head.seq, mirrorAfter: extra.length, server: held.length }));
-    return differ === undefined ? 0 : 1;
+    const c = compare(events, held);
+    console.log(JSON.stringify({ ...c, branch: branch.head.seq, mirrorAfter: extra.length, server: held.length }));
+    return c.check === 'same' ? 0 : c.check === 'ahead' ? 3 : 1;
   }
   const started = Date.now();
   const r = await rebuild(spec, server, events);

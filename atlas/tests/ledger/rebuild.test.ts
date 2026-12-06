@@ -7,7 +7,7 @@
 
 import { execFile, execFileSync, type ChildProcess } from 'node:child_process';
 import { generateKeyPairSync, type KeyObject } from 'node:crypto';
-import { mkdtempSync, rmSync } from 'node:fs';
+import { copyFileSync, mkdirSync, mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -21,7 +21,7 @@ import { LedgerRepo } from '../../ledger/export/repo.ts';
 import { randomChain } from '../../ledger/fixtures.ts';
 import { eventHash } from '../../ledger/hash.ts';
 import { startLedgerServer, stopProcess, type LocalServer } from '../../ledger/local-server.ts';
-import { digestOf, firstDifference, mirrorAfter, projectionDigest, readMirror, rebuild, serverEvents } from '../../ledger/rebuild.ts';
+import { compare, digestOf, firstDifference, mirrorAfter, projectionDigest, readMirror, rebuild, serverEvents } from '../../ledger/rebuild.ts';
 import { ZERO_HASH } from '../../shared/ledger/kinds.ts';
 import type { LedgerEvent } from '../../shared/ledger/projection.ts';
 import { A, ACTOR, FakeServer, samplePlan, sampleEffectivity, spec } from './agent-fixture.ts';
@@ -95,14 +95,17 @@ async function stateDigest(s: LocalServer): Promise<{ seq: number; digest: strin
   return { seq: v.seq, digest: digestOf(v.projection) };
 }
 
-/** Run the rebuild's CLI; its exit code and output (60 s at most). */
-function cli(args: string[]): Promise<{ code: number; out: string; err: string }> {
+/** Run a command; its exit code and output (60 s at most). */
+function run(cmd: string, args: string[], o: { cwd: string; env?: NodeJS.ProcessEnv }): Promise<{ code: number; out: string; err: string }> {
   return new Promise(resolve => {
-    execFile(TSX, ['ledger/rebuild.ts', ...args], { cwd: ATLAS, encoding: 'utf8', timeout: 60_000 }, (e, out, err) => {
+    execFile(cmd, args, { cwd: o.cwd, env: o.env ?? process.env, encoding: 'utf8', timeout: 60_000 }, (e, out, err) => {
       resolve({ code: e ? (typeof e.code === 'number' ? e.code : 1) : 0, out, err });
     });
   });
 }
+
+/** Run the rebuild's CLI from this checkout (tsx); its exit code and output (60 s at most). */
+const cli = (args: string[]) => run(TSX, ['ledger/rebuild.ts', ...args], { cwd: ATLAS });
 
 /** `other`'s events chained again after `before` (their bodies as they are). */
 function rechainAfter(before: readonly LedgerEvent[], other: readonly LedgerEvent[]): LedgerEvent[] {
@@ -123,6 +126,15 @@ describe('the rebuild\'s parts (rows 81–83)', () => {
     expect(firstDifference(events, [...events.slice(0, 2), { ...events[2], note: 'x' }, ...events.slice(3)])).toBe(3);
     expect(projectionDigest(spec, events)).toBe(projectionDigest(spec, JSON.parse(JSON.stringify(events)) as LedgerEvent[]));
     expect(projectionDigest(spec, events)).not.toBe(projectionDigest(spec, events.slice(0, 4)));
+  });
+  it('--check\'s three answers: same; ahead when the server holds the chain and more after it; else different at the first seq (batch 4, review L1)', () => {
+    const { events } = chain(6);
+    const other = chain(6).events;
+    expect(compare(events, events)).toEqual({ check: 'same', firstDifference: null });
+    expect(compare(events.slice(0, 4), events)).toEqual({ check: 'ahead', firstDifference: null });
+    expect(compare(events, events.slice(0, 4))).toEqual({ check: 'different', firstDifference: 5 });
+    expect(compare(events.slice(0, 4), [...events.slice(0, 2), ...other.slice(2)])).toEqual({ check: 'different', firstDifference: 3 });
+    expect(compare([], [])).toEqual({ check: 'same', firstDifference: null });
   });
   it('the mirror after the branch\'s head must continue its chain; a mirror that differs before it is refused (row 82)', () => {
     const { events } = chain(6);
@@ -230,6 +242,41 @@ describe('against the atlas server (rows 81–83, 86)', () => {
     const check = await cli(['--repo', clone, '--server', after.upload, '--token-file', after.ledgerTokenFile, '--spec', SPEC_FILE, '--mirror', state, '--check']);
     expect(check.code).toBe(0);
     expect(JSON.parse(check.out)).toMatchObject({ check: 'same', branch: 300, mirrorAfter: 20, server: 320 });
+    // Without the mirror the server is ahead of the branch (the export's lag): not a reason to rebuild (review L1).
+    const ahead = await cli(['--repo', clone, '--server', after.upload, '--token-file', after.ledgerTokenFile, '--spec', SPEC_FILE, '--check']);
+    expect(ahead.code).toBe(3);
+    expect(JSON.parse(ahead.out)).toMatchObject({ check: 'ahead', firstDifference: null, branch: 300, mirrorAfter: 0, server: 320 });
+  });
+  it('bundled into one file, the rebuild runs with only Node (no node_modules, no transpiler) and reads the ledger spec from the agent\'s koine clone (batch 4, review M1)', { timeout: 90_000 }, async () => {
+    const d = tmp();
+    const bundle = path.join(d, 'bin', 'ledger-rebuild.mjs');
+    const out = await run(process.execPath, [path.join(ATLAS, 'ledger', 'agent', 'bundle.mjs'), '--rebuild', bundle], { cwd: ATLAS });
+    expect(out.code, out.err).toBe(0);
+    expect(out.out).toMatch(/ledger-rebuild\.mjs [0-9a-f]{64}\n$/);
+    // The agent's koine clone: main holds the metadata.md whose table spec the fixtures' ledger spec comes from.
+    const seed = path.join(d, 'seed');
+    mkdirSync(path.join(seed, 'docs', 'governance'), { recursive: true });
+    copyFileSync(path.join(ATLAS, 'tests', 'fixtures', 'lib', 'metadata.md'), path.join(seed, 'docs', 'governance', 'metadata.md'));
+    execFileSync('git', ['init', '-q', '-b', 'main', seed], { env: GIT_ENV });
+    execFileSync('git', ['-C', seed, 'add', '-A'], { env: GIT_ENV });
+    execFileSync('git', ['-C', seed, 'commit', '-qm', 'main'], { env: GIT_ENV });
+    execFileSync('git', ['clone', '-q', seed, path.join(d, 'koine')], { env: GIT_ENV });
+    const { events } = chain(120);
+    const { clone } = await branchOf(events);
+    const s = await server(path.join(d, 'server'));
+    const agentTmp = path.join(d, 'tmp');
+    mkdirSync(agentTmp, { mode: 0o700 });
+    const opts = { cwd: path.join(d, 'bin'), env: { PATH: '/usr/bin:/bin', TMPDIR: agentTmp } };
+    const args = ['--repo', clone, '--server', s.upload, '--token-file', s.ledgerTokenFile, '--koine', path.join(d, 'koine')];
+    const r = await run(process.execPath, [bundle, ...args], opts);
+    expect(r.code, r.err).toBe(0);
+    expect(JSON.parse(r.out)).toMatchObject({ rebuilt: 120, branch: 120, seq: 120, digestAfter: projectionDigest(spec, events) });
+    expect(await stateDigest(s)).toEqual({ seq: 120, digest: projectionDigest(spec, events) });
+    expect((await run(process.execPath, [bundle, ...args, '--check'], opts)).code).toBe(0);
+    // Beside an installed bundle there is no checkout's metadata.md: the spec must be named.
+    const usage = await run(process.execPath, [bundle, '--repo', clone, '--server', s.upload, '--token-file', s.ledgerTokenFile, '--check'], opts);
+    expect(usage.code).toBe(2);
+    expect(usage.err).toMatch(/usage: .*--koine <koine clone>/);
   });
   it('a server whose chain is not the branch\'s is found by --check, and a new ledger rebuilt from the branch holds the branch\'s (row 86)', { timeout: 90_000 }, async () => {
     const { events } = chain(300);
