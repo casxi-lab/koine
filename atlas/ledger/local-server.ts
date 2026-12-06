@@ -1,0 +1,84 @@
+// Processes of the ledger's tools on this machine (the test service, the rebuild's tests and the
+// bench): start a process and wait for a line on its stderr, and start the atlas server with a new
+// ledger on the loopback (temporary ports, a new ledger file, its own tokens). Nothing here waits on
+// a process synchronously; every wait has a time limit.
+
+import { spawn, type ChildProcess } from 'node:child_process';
+import { randomBytes } from 'node:crypto';
+import { chmodSync, mkdirSync, writeFileSync } from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const ATLAS = fileURLToPath(new URL('..', import.meta.url));
+
+/** A file only its owner may read. */
+export function secretFile(file: string, text: string): string {
+  writeFileSync(file, text, { mode: 0o600 });
+  chmodSync(file, 0o600);
+  return file;
+}
+
+/** Start `cmd`; resolve with the first match of `ready` in its stderr, reject if it exits first or after `ms`. */
+export function startProcess(name: string, cmd: string, args: string[], o: { cwd: string; env: NodeJS.ProcessEnv; quiet?: boolean }, ready: RegExp, ms = 60_000): Promise<{ child: ChildProcess; match: RegExpMatchArray }> {
+  return new Promise((resolve, reject) => {
+    const child = spawn(cmd, args, { cwd: o.cwd, env: o.env, stdio: ['ignore', 'ignore', 'pipe'] });
+    let seen = '';
+    let done = false;
+    const timer = setTimeout(() => {
+      done = true;
+      child.kill('SIGKILL');
+      reject(new Error(`${name} did not get ready within ${ms} ms:\n${seen}`));
+    }, ms);
+    child.stderr!.setEncoding('utf8').on('data', (x: string) => {
+      if (!o.quiet) for (const line of x.split('\n').filter(Boolean)) process.stderr.write(`${name}: ${line}\n`);
+      if (done) return;
+      seen += x;
+      const m = seen.match(ready);
+      if (m) {
+        done = true;
+        clearTimeout(timer);
+        resolve({ child, match: m });
+      }
+    });
+    child.on('exit', code => {
+      if (done) return;
+      done = true;
+      clearTimeout(timer);
+      reject(new Error(`${name} exited ${code} before it was ready:\n${seen}`));
+    });
+  });
+}
+
+export interface LocalServer {
+  child: ChildProcess;
+  /** The upload port's URL (the ledger's write paths). */
+  upload: string;
+  /** The pages port's URL. */
+  pages: string;
+  ledgerTokenFile: string;
+  ledgerToken: string;
+}
+
+/** The atlas server with a new ledger (`<dir>/ledger.db`, made with --ledger-init) under the ledger spec `spec`. */
+export async function startLedgerServer(o: { dir: string; spec: string; quiet?: boolean }): Promise<LocalServer> {
+  for (const d of ['site', 'data']) mkdirSync(path.join(o.dir, d), { recursive: true, mode: 0o700 });
+  writeFileSync(path.join(o.dir, 'site', 'index.html'), '<!doctype html><title>ledger</title>\n');
+  const uploadToken = secretFile(path.join(o.dir, 'upload-token'), randomBytes(24).toString('hex'));
+  const ledgerToken = randomBytes(24).toString('hex');
+  const ledgerTokenFile = secretFile(path.join(o.dir, 'ledger-token'), ledgerToken);
+  const { child, match } = await startProcess('server', 'python3', [
+    '-m', 'atlas_server', 'serve', '--site', path.join(o.dir, 'site'), '--data', path.join(o.dir, 'data'), '--bind', '127.0.0.1', '--port', '0', '--upload-port', '0',
+    '--token-file', uploadToken, '--ledger-db', path.join(o.dir, 'ledger.db'), '--ledger-token-file', ledgerTokenFile, '--ledger-spec', o.spec, '--ledger-init',
+  ], { cwd: path.join(ATLAS, 'deploy'), env: { ...process.env, PYTHONDONTWRITEBYTECODE: '1' }, quiet: o.quiet }, /pages on 127\.0\.0\.1:([0-9]+), upload on 127\.0\.0\.1:([0-9]+)/);
+  return { child, pages: `http://127.0.0.1:${match[1]}`, upload: `http://127.0.0.1:${match[2]}`, ledgerTokenFile, ledgerToken };
+}
+
+/** Stop a child: SIGTERM, then SIGKILL after `ms`; resolves when it has exited. */
+export function stopProcess(c: ChildProcess, ms = 5000): Promise<void> {
+  return new Promise(resolve => {
+    if (c.exitCode !== null || c.signalCode !== null) return resolve();
+    const timer = setTimeout(() => c.kill('SIGKILL'), ms);
+    c.once('exit', () => (clearTimeout(timer), resolve()));
+    c.kill('SIGTERM');
+  });
+}

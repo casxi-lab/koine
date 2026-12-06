@@ -20,8 +20,8 @@
 // stops both; if one of them exits, the other is stopped and the service exits 1. Needs python3,
 // git and the native module (`npm run -s native:build`).
 
-import { execFileSync, spawn, type ChildProcess } from 'node:child_process';
-import { generateKeyPairSync, randomBytes } from 'node:crypto';
+import { execFileSync, type ChildProcess } from 'node:child_process';
+import { generateKeyPairSync } from 'node:crypto';
 import { chmodSync, cpSync, existsSync, mkdirSync, readdirSync, readFileSync, realpathSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -29,6 +29,7 @@ import { parseArgs } from 'node:util';
 import { parseCtx } from '../extractor/lib/context.ts';
 import { parseTableSpec } from '../extractor/lib/spec.ts';
 import { publicPem } from './export/keys.ts';
+import { secretFile, startLedgerServer, startProcess } from './local-server.ts';
 import { fixtureText } from './fixtures.ts';
 import { PEERCRED_PATH } from './agent/socket.ts';
 import { ledgerSpec } from './spec-json.ts';
@@ -59,43 +60,6 @@ const git = (cwd: string, ...args: string[]) => execFileSync('git', args, {
   env: { ...process.env, GIT_AUTHOR_NAME: 'test service', GIT_AUTHOR_EMAIL: 'test-service@koine.invalid', GIT_COMMITTER_NAME: 'test service', GIT_COMMITTER_EMAIL: 'test-service@koine.invalid' },
 });
 
-function secret(file: string, text: string): string {
-  writeFileSync(file, text, { mode: 0o600 });
-  chmodSync(file, 0o600);
-  return file;
-}
-
-/** Start `cmd`; resolve with the first match of `ready` in its stderr, reject if it exits first or after `ms`. */
-function start(name: string, cmd: string, args: string[], o: { cwd: string; env: NodeJS.ProcessEnv }, ready: RegExp, ms = 60_000): Promise<{ child: ChildProcess; match: RegExpMatchArray }> {
-  return new Promise((resolve, reject) => {
-    const child = spawn(cmd, args, { cwd: o.cwd, env: o.env, stdio: ['ignore', 'ignore', 'pipe'] });
-    let seen = '';
-    let done = false;
-    const timer = setTimeout(() => {
-      done = true;
-      child.kill('SIGKILL');
-      reject(new Error(`${name} did not get ready within ${ms} ms:\n${seen}`));
-    }, ms);
-    child.stderr!.setEncoding('utf8').on('data', (x: string) => {
-      for (const line of x.split('\n').filter(Boolean)) process.stderr.write(`${name}: ${line}\n`);
-      if (done) return;
-      seen += x;
-      const m = seen.match(ready);
-      if (m) {
-        done = true;
-        clearTimeout(timer);
-        resolve({ child, match: m });
-      }
-    });
-    child.on('exit', code => {
-      if (done) return;
-      done = true;
-      clearTimeout(timer);
-      reject(new Error(`${name} exited ${code} before it was ready:\n${seen}`));
-    });
-  });
-}
-
 async function main(): Promise<void> {
   const { values } = parseArgs({ options: { dir: { type: 'string' }, state: { type: 'string', multiple: true }, worktrees: { type: 'string' }, every: { type: 'string' } } });
   if (!values.dir) usage('--dir is required');
@@ -111,15 +75,12 @@ async function main(): Promise<void> {
 
   mkdirSync(dir, { recursive: true, mode: 0o700 });
   chmodSync(dir, 0o700);
-  for (const d of ['tmp', 'site', 'data']) mkdirSync(path.join(dir, d), { mode: 0o700 });
+  mkdirSync(path.join(dir, 'tmp'), { mode: 0o700 });
   chmodSync(path.join(dir, 'tmp'), 0o700);
   mkdirSync(path.join(dir, 'sock'));
   chmodSync(path.join(dir, 'sock'), 0o750);
-  writeFileSync(path.join(dir, 'site', 'index.html'), '<!doctype html><title>ledger test service</title>\n');
-  const uploadToken = secret(path.join(dir, 'upload-token'), randomBytes(24).toString('hex'));
-  const ledgerToken = secret(path.join(dir, 'ledger-token'), randomBytes(24).toString('hex'));
   const { privateKey } = generateKeyPairSync('ed25519');
-  const keyFile = secret(path.join(dir, 'key.pem'), privateKey.export({ type: 'pkcs8', format: 'pem' }) as string);
+  const keyFile = secretFile(path.join(dir, 'key.pem'), privateKey.export({ type: 'pkcs8', format: 'pem' }) as string);
 
   // The temporary koine: main with this checkout's pages, the --state rows and the test key.
   const metadata = readFileSync(path.join(ROOT, 'docs', 'governance', 'metadata.md'), 'utf8');
@@ -171,26 +132,23 @@ async function main(): Promise<void> {
   };
 
   try {
-    const server = await start('server', 'python3', [
-      '-m', 'atlas_server', 'serve', '--site', path.join(dir, 'site'), '--data', path.join(dir, 'data'), '--bind', '127.0.0.1', '--port', '0', '--upload-port', '0',
-      '--token-file', uploadToken, '--ledger-db', path.join(dir, 'ledger.db'), '--ledger-token-file', ledgerToken, '--ledger-spec', path.join(dir, 'spec.json'), '--ledger-init',
-    ], { cwd: path.join(ATLAS, 'deploy'), env: { ...process.env, PYTHONDONTWRITEBYTECODE: '1' } }, /pages on 127\.0\.0\.1:([0-9]+), upload on 127\.0\.0\.1:([0-9]+)/);
+    const server = await startLedgerServer({ dir, spec: path.join(dir, 'spec.json') });
     watch('server', server.child);
-    const [, pages, upload] = server.match;
+    const ledgerToken = server.ledgerTokenFile;
     const bundle = path.join(dir, 'agent.mjs');
     execFileSync(process.execPath, [path.join(ATLAS, 'ledger', 'agent', 'bundle.mjs'), bundle], { cwd: ATLAS, stdio: ['ignore', 'ignore', 'inherit'] });
     const socket = path.join(dir, 'sock', 's');
     const config = path.join(dir, 'config.json');
     writeFileSync(config, JSON.stringify({
-      socket, owner: process.getuid!(), worktrees, server: `http://127.0.0.1:${upload}`, tokenFile: ledgerToken, keyFile,
+      socket, owner: process.getuid!(), worktrees, server: server.upload, tokenFile: ledgerToken, keyFile,
       state: path.join(dir, 'state'), koine: path.join(dir, 'koine'), peercred: PEERCRED_PATH,
       export: { repo: path.join(dir, 'export'), everySeconds: every, name: 'test service export', email: 'test-service@koine.invalid' },
     }, null, 2));
     chmodSync(config, 0o644);
-    const agent = await start('agent', process.execPath, [bundle, '--config', config], { cwd: dir, env: { PATH: process.env.PATH ?? '/usr/bin:/bin', TMPDIR: path.join(dir, 'tmp') } }, /listening on /);
+    const agent = await startProcess('agent', process.execPath, [bundle, '--config', config], { cwd: dir, env: { PATH: process.env.PATH ?? '/usr/bin:/bin', TMPDIR: path.join(dir, 'tmp') } }, /listening on /);
     watch('agent', agent.child);
     process.stdout.write(`${JSON.stringify({
-      ready: true, socket, server: `http://127.0.0.1:${upload}`, pages: `http://127.0.0.1:${pages}`, origin: path.join(dir, 'origin.git'), export: path.join(dir, 'export'),
+      ready: true, socket, server: server.upload, pages: server.pages, origin: path.join(dir, 'origin.git'), export: path.join(dir, 'export'),
       owner: process.getuid!(), worktrees,
     })}\n`);
   } catch (e) {
