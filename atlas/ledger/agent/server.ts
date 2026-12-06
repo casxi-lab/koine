@@ -1,7 +1,8 @@
 // The ledger agent's side of the server's ledger paths (atlas/deploy/README.md, Ledger): post events,
-// read a lease quote, read the events after a seq. `Unreachable` is homelab not answering (no
-// connection, a timeout, or a 5xx: the store failed or the ledger is broken) — the agent then queues;
-// any other answer is the server's word on the events.
+// read a lease quote, read the events after a seq; and, for the rebuild (ledger/rebuild.ts), post
+// stored events with their seq, prev and hash into an empty ledger (`"rebuild": true`).
+// `Unreachable` is homelab not answering (no connection, a timeout, or a 5xx: the store failed or
+// the ledger is broken) — the agent then queues; any other answer is the server's word on the events.
 //
 // The ledger token travels in a header, so the URL must be https, or http on the loopback only.
 // After an unreachable answer the client backs off: for `backoffMs` every call is unreachable at
@@ -17,6 +18,8 @@ export interface Quote { prefix: string; mode: string; from: number; until: numb
 
 export interface LedgerServer {
   post(events: readonly Record<string, unknown>[]): Promise<PostAnswer>;
+  /** Post stored events that continue the server's chain (seq, prev and hash kept). */
+  rebuild?(events: readonly Record<string, unknown>[]): Promise<PostAnswer>;
   quote(prefix: string, mode: string): Promise<Quote>;
   after(seq: number): Promise<{ seq: number; events: LedgerEvent[] }>;
 }
@@ -70,6 +73,10 @@ export function httpServer(base: string, token: string, o: HttpOptions = {}): Le
   return {
     async post(events) {
       const { status, value } = await call('POST', '/api/ledger/events', { events });
+      return { status, results: (value.results as PostResult[]) ?? [], seq: value.seq as number, hash: value.hash as string, error: value.error as string | undefined };
+    },
+    async rebuild(events) {
+      const { status, value } = await call('POST', '/api/ledger/events', { events, rebuild: true });
       return { status, results: (value.results as PostResult[]) ?? [], seq: value.seq as number, hash: value.hash as string, error: value.error as string | undefined };
     },
     async quote(prefix, mode) {

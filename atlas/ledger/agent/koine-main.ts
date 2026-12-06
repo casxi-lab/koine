@@ -1,7 +1,9 @@
 // What the ledger agent reads from koine's main (inventory row 58 and the ledger spec): the table
 // spec of docs/governance/metadata.md, from which the ledger spec is built, the effectivity table
-// of docs/governance/tracking.md, and the public key directory atlas/ledger/keys/ the export
-// verifies signatures with (batch 3, inventory row 78). They come from the agent's own clone of koine, which its user owns
+// of docs/governance/tracking.md, the public key directory atlas/ledger/keys/ the export verifies
+// signatures with and the agent signs only with the key in use of (batch 3, inventory row 78; batch
+// 4, verification R3-L4 of batch 3), and the columns of the snapshot tables T56–T61. They come from
+// the agent's own clone of koine, which its user owns
 // and the owner's user cannot write (so a session cannot move `origin/main`). The agent fetches it on
 // a timer with the system's git and reads both pages again when `origin/main` moved (`followMain`).
 //
@@ -25,7 +27,7 @@ export interface MainPages {
   stages: Map<string, string>;
   /** The key directory, or why it does not load. */
   keys: KeyDirectory | Error;
-  /** The columns of the snapshot tables T56–T60 in metadata.md, in order. */
+  /** The columns of the snapshot tables T56–T61 in metadata.md, in order. */
   columns: Record<SnapshotType, string[]>;
   commit: string;
 }

@@ -5,6 +5,10 @@
 // Prints the file and its SHA-256, which the installation records; the same commit gives the same
 // bundle from any working directory, so a second person can rebuild and compare. Default output:
 // .cache/ledger-agent/ledger-agent.mjs (ignored by git).
+// `npm run -s ledger:rebuild:bundle -- [<out.mjs>]` (`--rebuild`) bundles the rebuild
+// (ledger/rebuild.ts) the same way, installed beside the agent's bundle and run as the agent's user
+// with the same Node (atlas/deploy/README.md, Rebuilding the ledger); default output
+// .cache/ledger-rebuild/ledger-rebuild.mjs.
 import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
@@ -12,12 +16,17 @@ import { fileURLToPath } from 'node:url';
 import { build } from 'esbuild';
 
 const atlas = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
-const out = path.resolve(process.argv[2] ?? path.join(atlas, '.cache', 'ledger-agent', 'ledger-agent.mjs'));
+const args = process.argv.slice(2);
+const rebuild = args[0] === '--rebuild';
+if (rebuild) args.shift();
+const name = rebuild ? 'ledger-rebuild' : 'ledger-agent';
+const entry = rebuild ? path.join(atlas, 'ledger', 'rebuild.ts') : path.join(atlas, 'ledger', 'agent', 'main.ts');
+const out = path.resolve(args[0] ?? path.join(atlas, '.cache', name, `${name}.mjs`));
 await build({
   // atlas/ as the working directory, so the bundle (whose comments name the sources by path) is the
   // same from wherever it is built.
   absWorkingDir: atlas,
-  entryPoints: [path.join(atlas, 'ledger', 'agent', 'main.ts')],
+  entryPoints: [entry],
   bundle: true,
   platform: 'node',
   format: 'esm',
