@@ -9,8 +9,8 @@
 //    (review M2: a `.github/` someone pushed would otherwise be carried into every export, and
 //    pushing the branch would start it), every line of events/*.jsonl the JCS text of an event, the
 //    events in seq order a chain without a gap, and HEAD.json naming the last one. While the mirror
-//    holds nothing past the exported head, the remote is read only every `remoteEveryMs` (default
-//    5 minutes; verification R3-L5 of batch 3), not at every tick;
+//    holds nothing past the exported head and the export is not held, the remote is read only every
+//    `remoteEveryMs` (default 5 minutes; verification R3-L5 of batch 3), not at every tick;
 // 2. compares the exported head with the agent's mirror (the chain the agent stored): the mirror's
 //    event at the exported seq must have the exported hash;
 // 3. reads the events after the exported head from the server, up to the mirror's head, and each must
@@ -174,10 +174,11 @@ export class Exporter {
     // Nothing new since the last batch: the remote is looked at only every few minutes, not at every
     // tick (verification R3-L5 of batch 3: at a tick every 10 seconds, an ls-remote and a fetch to
     // GitHub 8,640 times a day each). A remote changed meanwhile is found at the next check, or by the
-    // next push, which a moved branch refuses.
+    // next push, which a moved branch refuses. A held export (waiting for the mirror, a key, the
+    // server or git) goes the whole round at each tick, so it leaves `held` as soon as it can.
     const now = Date.parse(this.d.now());
-    if (this.tip !== undefined && this.d.mirror().length === this.st.head.seq && now - this.lastRemote < (this.d.remoteEveryMs ?? 300_000)) {
-      if (this.st.state !== 'held') this.st.state = 'idle';
+    if (this.tip !== undefined && this.st.state !== 'held' && this.d.mirror().length === this.st.head.seq && now - this.lastRemote < (this.d.remoteEveryMs ?? 300_000)) {
+      this.st.state = 'idle';
       return this.status();
     }
     const tip = await this.d.repo.fetchTip();

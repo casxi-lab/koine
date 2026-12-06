@@ -473,6 +473,22 @@ describe('how often the remote is read (batch 4; verification R3-L5 of batch 3)'
     expect(calls.filter(c => c === 'ls-remote' || c === 'fetch')).toEqual(['ls-remote', 'fetch']);
     expect(git(s.origin, 'rev-parse', 'ledger^').trim()).toBe(moved);
   });
+  it('a held export reads the remote at each tick and is idle as soon as the mirror catches up (batch 4, review L2)', LIMIT, async () => {
+    const s = setup();
+    s.add([notice('koine#1'), notice('koine#2')]);
+    await s.exporter.tick();
+    // A restarted export whose mirror is behind the branch: held until it catches up.
+    let mirror = s.server.events.slice(0, 1);
+    const e = new Exporter({ ...s.deps, mirror: () => mirror });
+    const calls = counting(s.deps.repo);
+    expect((await e.tick()).state).toBe('held');
+    s.at('2026-12-05T10:00:10Z');
+    expect((await e.tick()).state).toBe('held');
+    mirror = s.server.events;
+    s.at('2026-12-05T10:00:20Z');
+    expect(await e.tick()).toMatchObject({ state: 'idle', head: { seq: 2 } });
+    expect(calls.filter(c => c === 'ls-remote')).toHaveLength(3);
+  });
   it('the interval is the export\'s remoteEveryMs', LIMIT, async () => {
     const s = setup({ remoteEveryMs: 1000 });
     const calls = counting(s.deps.repo);
@@ -788,6 +804,14 @@ describe('snapshots (rows 70–72 and 91)', () => {
     expect(seen).toHaveLength(1);
     expect(seen[0].events).toBe(evs);
     expect(jcs(seen[0].group)).toBe(jcs(replay(spec, evs).groups.main));
+  });
+  it('T61 lists: to_id keeps the order of to_project, and a project that has not received the finding is - there, written \\- (batch 4, review L3)', () => {
+    const evs = sealed(privateKey, [finding('DD-210')]);
+    const transferred = (project: string, input: FindingsInput) => sampleFindings()(project, input).map(r => ({ ...r, to_project: ['krepi', 'kosmo'], to_id: ['KD-1', '-'] }));
+    const out = snapshotFiles(spec, replay(spec, evs), Extras.from(spec, evs), view({ findings: transferred }), evs);
+    const [header, row] = rows(out.files.get('snapshot/koine-0.3/findings.tsv')!);
+    expect(row[header.indexOf('to_project')]).toBe('krepi;kosmo');
+    expect(row[header.indexOf('to_id')]).toBe('KD-1;\\-');
   });
   it('T61 is left out, with a note, while the findings projection is unwired, when main has no T61, or when main\'s T61 has a column the export does not know', () => {
     const evs = sealed(privateKey, [finding('DD-210')]);

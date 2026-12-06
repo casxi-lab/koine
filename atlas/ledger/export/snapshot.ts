@@ -45,10 +45,21 @@ export const RENDER_MARK = '由台账生成，非权威';
 export type SnapshotType = 'T56' | 'T57' | 'T58' | 'T59' | 'T60' | 'T61';
 export const KNOWN: Record<SnapshotType, readonly string[]> = { T56, T57, T58, T59, T60, T61 };
 
-/** A row of T61 as the findings projection gives it: column → cell (lists as arrays). */
+/**
+ * A row of T61 as the findings projection gives it: column → cell, lists as arrays. `to_id` keeps the
+ * order of `to_project`, one item per project: a project that has not received the finding yet is
+ * `'-'` there (written `\-`), never `''` or a missing item (tsv.ts leaves out empty items, which would
+ * shift the pairs).
+ */
 export type FindingRow = Readonly<Record<string, Cell>>;
 
-/** What the findings projection reads: the projection's main group and the exported events in seq order (both groups). */
+/**
+ * What the findings projection reads: the projection's main group and the exported events in seq
+ * order (both groups). The rows come from the findings of the shared projection in `group`
+ * (koine/0.3/A03/T01 D1 adds them to atlas/shared, the server alike); `events` only supply values
+ * the projection does not keep, as Extras does for T57. Not a second projection built from the
+ * events: the judgement is in one place (ADR-0076 decision 4).
+ */
 export interface FindingsInput { group: Group; events: readonly LedgerEvent[] }
 
 export interface ExportView {
@@ -64,7 +75,7 @@ export interface ExportView {
   render?(project: string, stage: string, tables: ReadonlyMap<string, string>): string | undefined;
   /** The numbers of a prefix the agent handed to sessions and no event names yet (the store's `taken`). */
   taken?(prefix: string): readonly number[];
-  /** The rows of T61 for a project; undefined while unwired (koine/0.3/A03/T01 wires it). */
+  /** The rows of T61 for a project, from the shared projection's findings (FindingsInput); undefined while unwired (koine/0.3/A03/T01 wires it). */
   findings?(project: string, input: FindingsInput): readonly FindingRow[] | undefined;
 }
 
