@@ -2,46 +2,74 @@
 // 宣称与证据键 and 导出、对账与重建): it runs in the ledger agent's process (its events have
 // `source: reconciler` and the agent signs them) and follows koine's main.
 //
+// - At its first start (and after its state is lost) it primes: it walks main's first-parent history
+//   from the root to its start (the import's commit) and keeps what carries regardless of the ledger
+//   (the frozen denominators, where each decision is recorded, which batch checked each criterion),
+//   writing nothing (review 1, M3). Closes held before the start are the import's (A05/T02).
 // - Every minute (0.3: `git ls-remote`, inventory row 3) it asks whether main moved; only then it
 //   fetches the agent's clone and walks the first-parent history from the last commit it reconciled
-//   (`reconciled_through`, which the export writes into HEAD.json) to main's head, one commit at a
-//   time: the records and ADRs each adds or changes are read (records.ts), and decide.ts gives the
-//   events, which the agent signs and posts in turn with the sessions' requests. A commit it cannot
-//   decide (the plan view does not know), or whose events are refused, stops it there, with an alarm.
+//   to main's head, one commit at a time: the records and ADRs each adds or changes are read
+//   (records.ts), the effectivity table on the commit's first parent gives each project's state and
+//   stage (H1), and decide.ts gives the events, on the plan and findings views of the ledger as it is
+//   (H2), which the agent signs and posts in turn with the sessions' requests. A commit it cannot
+//   decide (the plan view does not know), whose events are refused, or a main that no longer holds
+//   the last commit reconciled (rewritten, L2) stops it there, with an alarm.
 // - Pull requests closed without a merge (github.ts, OD-D279 question 3): a pending claim of a record
 //   such a pull request changed, proposed before it closed, with no open pull request changing the
 //   record, is rejected.
 // - Every hour (inventory row 15) it checks that the claims can be computed again from main: from its
-//   start (the import's commit) to `reconciled_through`, it computes each commit's events on the ledger
-//   as it was before that commit's first event, and compares them with the events the ledger holds
-//   (`recompute`). The same function serves the import (koine/0.3/A05/T02) and the periodic review (D4).
+//   start (with the primed carry) to the last commit reconciled, it computes each commit's events on
+//   the ledger as it was before that commit's first event, and compares them with the events the
+//   ledger holds (`recompute`, keeping the projection as it goes, L8). The same function serves the
+//   import (koine/0.3/A05/T02) and the periodic review (D4).
 //
 // What it keeps is its own file in the agent's state directory: where it started and reached, the
-// last pull request handled, the closes held, the frozen denominators, where each decision is
-// recorded (DD-222), the alarm and the last check.
+// seq each commit's events reach (HEAD.json's `reconciled_through` is the last commit whose events
+// the export has written, L3), the last pull requests handled, the closes held, the frozen
+// denominators, where each decision is recorded (DD-222), the alarms (one per source, L5) and the
+// last check.
 
 import type { Actor, Outcome } from '../agent/agent.ts';
-import type { FindingView, LedgerState } from '../../shared/ledger/guards.ts';
+import { effectivityReader } from '../agent/effectivity.ts';
+import type { FindingView } from '../../shared/ledger/guards.ts';
 import { hasDecisionBasis } from '../../shared/ledger/guards.ts';
 import { jcs } from '../../shared/ledger/jcs.ts';
-import { replay, type LedgerEvent } from '../../shared/ledger/projection.ts';
+import { applyEvent, emptyProjection, replay, type LedgerEvent, type Projection } from '../../shared/ledger/projection.ts';
 import type { LedgerSpec } from '../../shared/ledger/spec.ts';
 import { splitFrontMatter } from '../../parse/frontmatter.ts';
-import { decideMerge, emptyCarry, pendingClaims, type Carry, type MergeInput, type ReconcileDraft, type ReconcilePlan } from './decide.ts';
+import {
+  advanceCarry, applyPending, copyCarry, decideMerge, draftIds, emptyCarry, NO_TABLE, pendingClaims,
+  type Carry, type CommitTable, type MergeInput, type Pending, type ReconcileDraft, type ReconcilePlan,
+} from './decide.ts';
 import type { ReconcileGit } from './git.ts';
-import type { PullsReader } from './github.ts';
+import { RateLimited, type PullsReader } from './github.ts';
 import { adrConcludes, isOld, readHead, readRecord } from './records.ts';
 
 export const RECONCILER_ACTOR: Actor = { session: 'project', label: 'ledger-reconciler' };
 
+export type AlarmSource = 'git' | 'main' | 'github' | 'self-check';
+export interface Alarm { code: string; reason: string; at: string }
+
+/** A reconciled commit and the seq its events reach (`id`: the last of them, while it waits in the agent's queue). */
+export interface Mark { commit: string; seq?: number; id?: string }
+
 export interface ReconcileState extends Carry {
   /** The commit reconciling started after (the import's commit). */
   start: string;
-  /** The last first-parent commit of main reconciled (HEAD.json's `reconciled_through`). */
+  /** The last first-parent commit of main reconciled. */
   through: string;
-  /** The `closed_at` of the last closed pull request handled. */
+  /** Whether the prime (the root to `start`) is done; `base` is the carry it gave, the self-check's start. */
+  primed?: boolean;
+  base?: Carry;
+  /** The commits reconciled not yet known to be exported, oldest first (the first is the last one known). */
+  marks: Mark[];
+  /** The `closed_at` of the last closed pull request handled, and the numbers handled at that time. */
   closedAt?: string;
-  alarm?: { code: string; reason: string; at: string };
+  closedDone?: number[];
+  /** GitHub asked to wait until then. */
+  pullsAfter?: string;
+  /** One alarm per source: `git` (reading the clone), `main` (a commit that stops it), `github`, `self-check`. */
+  alarms: Partial<Record<AlarmSource, Alarm>>;
   check?: { at: string; ok: boolean; problems: string[] };
 }
 
@@ -59,10 +87,10 @@ export interface ReconcilerDeps {
   events(): readonly LedgerEvent[];
   /** Sign and post computed drafts in turn with the sessions (Agent.runInternal). */
   write(compute: (events: readonly LedgerEvent[]) => ReconcileDraft[] | undefined): Promise<'busy' | 'held' | Outcome[]>;
-  planAt(commit: string): ReconcilePlan;
-  findings: FindingView;
-  effectivity(project: string): LedgerState | undefined;
-  stage(project: string): string | undefined;
+  /** The plan view at a commit, on the ledger's projection then (koine/0.3/A03/T01 wires it; H2). */
+  planAt(commit: string, state: Projection): ReconcilePlan;
+  /** The findings view on the ledger's projection then (koine/0.3/A03/T01 wires it; H2). */
+  findingsAt(state: Projection): FindingView;
   /** The first day of the new keys (`SPEC_GATE_FROM`); undefined while it is not written. */
   effectiveDay(): string | undefined;
   state: StateFile;
@@ -80,8 +108,38 @@ export interface TickResult {
   stopped?: string;
 }
 
+/** `reconcile.everySeconds` (default 60, inventory row 3): a whole number of seconds from 10 to 3600. */
+export function reconcileEveryMs(value: unknown): number {
+  const s = value === undefined ? 60 : value;
+  if (typeof s !== 'number' || !Number.isInteger(s) || s < 10 || s > 3600) throw new Error(`reconcile.everySeconds is a whole number from 10 to 3600, not ${JSON.stringify(s)}`);
+  return s * 1000;
+}
+
+const TRACKING = 'docs/governance/tracking.md';
+const METADATA = 'docs/governance/metadata.md';
+const MARKS = 500;
+
+/** The effectivity table on a commit's first parent (H1): its tracking.md read with its metadata.md. */
+export class TableReader {
+  private readonly rows = effectivityReader();
+
+  constructor(private readonly git: ReconcileGit) {}
+
+  /** No first parent, or no 台账生效表 section on it: no project has a row. A table that does not read throws. */
+  async at(commit: string): Promise<CommitTable> {
+    const parent = await this.git.parent(commit);
+    if (parent === undefined) return NO_TABLE;
+    const tracking = await this.git.show(parent, TRACKING);
+    if (tracking === undefined || !/^## 台账生效表[ \t]*$/m.test(tracking)) return NO_TABLE;
+    const metadata = await this.git.show(parent, METADATA);
+    if (metadata === undefined) return NO_TABLE;
+    const byProject = new Map(this.rows(tracking, metadata).map(r => [r.project, r]));
+    return { effectivity: p => byProject.get(p)?.state, stage: p => byProject.get(p)?.stage };
+  }
+}
+
 /** The records and ADRs one commit adds or changes, read at the commit and (when changed) at its first parent. */
-export async function readMerge(spec: LedgerSpec, git: ReconcileGit, commit: string, plan: ReconcilePlan, effectiveDay: string | undefined): Promise<MergeInput> {
+export async function readMerge(spec: LedgerSpec, git: ReconcileGit, commit: string, effectiveDay: string | undefined): Promise<MergeInput> {
   const changes = await git.changes(commit);
   const parent = await git.parent(commit);
   const readings: MergeInput['readings'] = [];
@@ -89,41 +147,86 @@ export async function readMerge(spec: LedgerSpec, git: ReconcileGit, commit: str
   for (const c of changes) {
     const text = await git.show(commit, c.path);
     if (text === undefined) continue;
+    const was = c.status === 'M' && parent ? await git.show(parent, c.from ?? c.path) : undefined;
     if (c.path.startsWith('docs/decisions/')) {
-      adrs.push({ path: c.path, concludes: adrConcludes(spec, readHead(text)) });
+      // Only what the ADR concludes that its first parent's did not (OD-D287).
+      const had = adrConcludes(spec, readHead(was));
+      adrs.push({ path: c.path, concludes: adrConcludes(spec, readHead(text)).filter(d => !had.includes(d)) });
       continue;
     }
     if (!new RegExp(spec.shapes.recordPath).test(c.path)) continue;
     const head = readHead(text);
     if (!head) continue;
-    let before: Record<string, unknown> | undefined;
-    if (c.status === 'M' && parent) before = readHead(await git.show(parent, c.path)) ?? {};
+    const before = c.status === 'M' && parent ? (readHead(was) ?? {}) : undefined;
     const r = readRecord(spec, c.path, head, before, isOld(c.path, effectiveDay));
-    readings.push({ ...r, basis: hasDecisionBasis(spec, r.dir, splitFrontMatter(text).body) });
+    readings.push({ ...r, basis: hasDecisionBasis(spec, r.project, splitFrontMatter(text).body) });
   }
-  return { commit, readings, adrs, plan };
+  return { commit, readings, adrs };
 }
+
+/** What carries from the root to `start` (the prime, M3): the commits' readings, nothing written. */
+export async function primeCarry(spec: LedgerSpec, git: ReconcileGit, start: string, effectiveDay: string | undefined): Promise<Carry> {
+  let carry = emptyCarry();
+  for (const commit of await git.firstParents(undefined, start)) carry = advanceCarry(await readMerge(spec, git, commit, effectiveDay), carry);
+  return carry;
+}
+
+const freshState = (since: string): ReconcileState => ({ start: since, through: since, ...emptyCarry(), marks: [{ commit: since, seq: 0 }], alarms: {} });
+const lastSeq = (events: readonly LedgerEvent[]) => events[events.length - 1]?.seq ?? 0;
+const message = (e: unknown) => (e as Error).message;
 
 export class Reconciler {
   private s: ReconcileState | undefined;
   private busy = false;
+  private readonly tables: TableReader;
 
   constructor(private readonly d: ReconcilerDeps) {
     this.s = d.state.load();
-    if (!this.s && d.since) this.s = { start: d.since, through: d.since, ...emptyCarry() };
+    if (!this.s && d.since) this.s = freshState(d.since);
+    if (this.s) {
+      this.s.marks ??= [{ commit: this.s.through, seq: 0 }];
+      this.s.alarms ??= {};
+      this.s.checkedBy ??= {};
+    }
+    this.tables = new TableReader(d.git);
   }
 
-  /** The state (a copy), for status and the export. */
-  status(): ReconcileState | undefined {
-    return this.s ? (JSON.parse(JSON.stringify(this.s)) as ReconcileState) : undefined;
+  /** The state (a copy, without the primed carry), for status. */
+  status(): Omit<ReconcileState, 'base'> | undefined {
+    if (!this.s) return undefined;
+    const { base: _base, ...rest } = this.s;
+    return JSON.parse(JSON.stringify(rest)) as Omit<ReconcileState, 'base'>;
   }
 
-  /** HEAD.json's `reconciled_through`: the last commit reconciled, 0 before the reconciler starts. */
-  reconciledThrough(): string | number {
-    return this.s?.through ?? 0;
+  /**
+   * HEAD.json's `reconciled_through` for an export that reaches `seq` (L3): the last commit whose
+   * events are all at or below it; 0 before the reconciler starts. Without `seq`, the last commit
+   * reconciled. The export asks with growing seqs, so marks before the answer are let go.
+   */
+  reconciledThrough(seq?: number): string | number {
+    const s = this.s;
+    if (!s) return 0;
+    if (seq === undefined) return s.through;
+    let events: readonly LedgerEvent[] | undefined;
+    for (let i = s.marks.length - 1; i >= 0; i--) {
+      const m = s.marks[i];
+      if (m.seq === undefined && m.id !== undefined) {
+        events ??= this.d.events();
+        const found = events.find(e => e.id === m.id);
+        if (found) {
+          m.seq = found.seq;
+          delete m.id;
+        }
+      }
+      if (m.seq !== undefined && m.seq <= seq) {
+        s.marks.splice(0, i);
+        return m.commit;
+      }
+    }
+    return 0;
   }
 
-  /** Where a decision is recorded (DD-222): a record's path, an ADR's, or undefined. */
+  /** Where a decision is recorded (DD-222, OD-D287): a record's path, an ADR's, or undefined. */
   recordedIn(decision: string): string | undefined {
     return this.s && Object.hasOwn(this.s.recorded, decision) ? this.s.recorded[decision] : undefined;
   }
@@ -132,18 +235,25 @@ export class Reconciler {
     if (this.s) this.d.state.save(this.s);
   }
 
-  private alarm(code: string, reason: string): void {
+  private alarm(source: AlarmSource, code: string, reason: string): void {
     if (!this.s) return;
-    this.s.alarm = { code, reason, at: this.d.now() };
+    this.s.alarms[source] = { code, reason, at: this.d.now() };
     this.d.log?.(`ledger reconciler: ${JSON.stringify(code)} ${JSON.stringify(reason)}`);
     this.save();
   }
 
-  /** One round: main, then closed pull requests. One round at a time. */
+  private clear(source: AlarmSource): void {
+    if (this.s?.alarms[source] === undefined) return;
+    delete this.s.alarms[source];
+    this.save();
+  }
+
+  /** One round: the prime when not done, main, then closed pull requests. One round at a time. */
   async tick(): Promise<TickResult> {
     if (!this.s || this.busy) return { reconciled: 0, closed: 0 };
     this.busy = true;
     try {
+      if (!this.s.primed && !(await this.prime())) return { reconciled: 0, closed: 0, stopped: 'git' };
       const r = await this.followMain();
       const closed = r.stopped ? 0 : await this.closedPulls();
       return { ...r, closed };
@@ -152,34 +262,70 @@ export class Reconciler {
     }
   }
 
+  private async prime(): Promise<boolean> {
+    const s = this.s!;
+    let carry: Carry;
+    try {
+      // The clone may not hold the start yet (a fresh clone, an import merged after its last fetch).
+      if (!(await this.d.git.has(s.start))) await this.d.git.fetch();
+      carry = await primeCarry(this.d.spec(), this.d.git, s.start, this.d.effectiveDay());
+    } catch (e) {
+      this.alarm('git', 'git', `the prime (the root to ${s.start.slice(0, 8)}): ${message(e)}`);
+      return false;
+    }
+    Object.assign(s, copyCarry(carry), { base: carry, primed: true });
+    this.clear('git');
+    this.save();
+    return true;
+  }
+
   private async followMain(): Promise<TickResult> {
     const s = this.s!;
+    const spec = this.d.spec();
     let head: string;
+    let commits: string[];
     try {
       const remote = await this.d.git.remoteMain();
-      if (s.alarm?.code === 'git') {
-        delete s.alarm;
-        this.save();
+      if (remote === s.through) {
+        this.clear('git');
+        return { reconciled: 0, closed: 0 };
       }
-      if (remote === s.through) return { reconciled: 0, closed: 0 };
       head = await this.d.git.head();
       if (head !== remote) {
         await this.d.git.fetch();
         head = await this.d.git.head();
       }
+      if (!(await this.d.git.isAncestor(s.through, head))) {
+        this.clear('git');
+        this.alarm('main', 'main-rewritten', `${s.through.slice(0, 8)}, the last commit reconciled, is not on main (${head.slice(0, 8)}) any more: main was rewritten, and the reconciler stays there`);
+        return { reconciled: 0, closed: 0, stopped: 'main-rewritten' };
+      }
+      commits = await this.d.git.firstParents(s.through, head);
     } catch (e) {
-      this.alarm('git', (e as Error).message);
+      this.alarm('git', 'git', message(e));
       return { reconciled: 0, closed: 0, stopped: 'git' };
     }
-    const commits = await this.d.git.firstParents(s.through, head);
     let n = 0;
     for (const commit of commits) {
-      const plan = this.d.planAt(commit);
-      const input = await readMerge(this.d.spec(), this.d.git, commit, plan, this.d.effectiveDay());
+      let input: MergeInput;
+      try {
+        input = await readMerge(spec, this.d.git, commit, this.d.effectiveDay());
+      } catch (e) {
+        this.alarm('git', 'git', `${commit.slice(0, 8)}: ${message(e)}`);
+        return { reconciled: n, closed: 0, stopped: 'git' };
+      }
+      let table: CommitTable;
+      try {
+        table = await this.tables.at(commit);
+      } catch (e) {
+        this.alarm('main', 'effectivity', `${commit.slice(0, 8)}: the effectivity table on its first parent does not read: ${message(e)}`);
+        return { reconciled: n, closed: 0, stopped: 'effectivity' };
+      }
       let carry: Carry | undefined;
       let held: { code: string; reason: string } | undefined;
       const out = await this.d.write(events => {
-        const d = decideMerge(this.context(events), input, s);
+        const state = replay(spec, events);
+        const d = decideMerge({ spec, pending: pendingClaims(events), state, table, plan: this.d.planAt(commit, state), findings: this.d.findingsAt(state) }, input, s);
         if (d.kind === 'hold') {
           held = d;
           return undefined;
@@ -189,46 +335,72 @@ export class Reconciler {
       });
       if (out === 'busy') return { reconciled: n, closed: 0, stopped: 'busy' };
       if (out === 'held') {
-        this.alarm(held!.code, held!.reason);
+        this.alarm('main', held!.code, held!.reason);
         return { reconciled: n, closed: 0, stopped: held!.code };
       }
       const refused = out.find(o => o.status === 'refused');
       if (refused) {
-        this.alarm(refused.code ?? 'refused', `${commit.slice(0, 8)}: ${refused.reason ?? ''}`);
+        this.alarm('main', refused.code ?? 'refused', `${commit.slice(0, 8)}: ${refused.reason ?? ''}`);
         return { reconciled: n, closed: 0, stopped: 'refused' };
       }
+      const queued = out.filter(o => o.status === 'queued');
+      const mark: Mark = queued.length > 0 ? { commit, id: queued[queued.length - 1].id } : { commit, seq: lastSeq(this.d.events()) };
       Object.assign(s, carry!, { through: commit });
-      if (s.alarm?.code !== 'self-check') delete s.alarm;
+      s.marks.push(mark);
+      if (s.marks.length > MARKS) s.marks.splice(0, s.marks.length - MARKS);
+      delete s.alarms.main;
       this.save();
       n++;
     }
+    this.clear('git');
     return { reconciled: n, closed: 0 };
-  }
-
-  private context(events: readonly LedgerEvent[]) {
-    return { spec: this.d.spec(), events, state: replay(this.d.spec(), events), effectivity: this.d.effectivity, stage: this.d.stage, findings: this.d.findings };
   }
 
   /** Pending claims of records changed by pull requests closed without a merge: rejected (inventory row 7). */
   private async closedPulls(): Promise<number> {
     const s = this.s!;
-    if (!this.d.pulls) return 0;
+    const pulls = this.d.pulls;
+    if (!pulls) return 0;
+    if (s.pullsAfter !== undefined && this.d.now() < s.pullsAfter) return 0;
+    const waitOr = (e: unknown, what: string): number => {
+      if (e instanceof RateLimited) {
+        s.pullsAfter = e.until(this.d.now());
+        this.d.log?.(`ledger reconciler: ${e.message}; asking again after ${s.pullsAfter}`);
+        this.save();
+      } else {
+        this.alarm('github', 'github', `${what}: ${message(e)}`);
+      }
+      return 0;
+    };
+    if (s.closedAt === undefined) {
+      // From the start's time: pull requests closed before the import are the import's.
+      try {
+        s.closedAt = await this.d.git.commitTime(s.start);
+      } catch (e) {
+        this.alarm('git', 'git', message(e));
+        return 0;
+      }
+      s.closedDone = [];
+      this.save();
+    }
     let closed;
     try {
-      closed = await this.d.pulls.closedUnmerged(s.closedAt);
+      closed = await pulls.closedUnmerged(s.closedAt);
     } catch (e) {
-      this.alarm('github', (e as Error).message);
-      return 0;
+      return waitOr(e, 'closed pull requests');
     }
+    delete s.pullsAfter;
+    this.clear('github');
     let open: Set<string> | undefined;
     let n = 0;
     for (const pr of closed) {
+      if (pr.closedAt < s.closedAt! || (pr.closedAt === s.closedAt && (s.closedDone ?? []).includes(pr.number))) continue;
       // The candidates come from the ledger as the agent reads it now; the open pull requests' files
       // are asked for only when there is a candidate, then the round is computed again.
       for (;;) {
         let needOpen = false;
         const out = await this.d.write(events => {
-          const drafts: ReconcileDraft[] = [];
+          const drafts: Omit<ReconcileDraft, 'id'>[] = [];
           for (const p of pendingClaims(events).values()) {
             if (!pr.files.includes(p.record) || p.at === '' || p.at >= pr.closedAt) continue;
             if (open === undefined) {
@@ -236,31 +408,31 @@ export class Reconciler {
               return undefined;
             }
             if (open.has(p.record)) continue;
-            drafts.push({
-              id: `rc-pr${pr.number}-${String(drafts.length + 1).padStart(3, '0')}`, type: 'claim.reject', project: p.project, subject: p.subject,
-              payload: { claim: p.claim, record: p.record, values: p.values, reason: `the pull request koine#${pr.number} was closed without merging` },
-            });
+            drafts.push(closedReject(p, pr.number));
           }
-          return drafts;
+          return draftIds(`rc-pr${pr.number}`, drafts);
         });
         if (out === 'held' && needOpen) {
           try {
-            open = await this.d.pulls.openFiles();
+            open = await pulls.openFiles();
           } catch (e) {
-            this.alarm('github', (e as Error).message);
-            return n;
+            return n + waitOr(e, 'open pull requests');
           }
           continue;
         }
         if (out === 'busy' || out === 'held') return n;
         const refused = out.find(o => o.status === 'refused');
         if (refused) {
-          this.alarm(refused.code ?? 'refused', `koine#${pr.number}: ${refused.reason ?? ''}`);
+          this.alarm('github', refused.code ?? 'refused', `koine#${pr.number}: ${refused.reason ?? ''}`);
           return n;
         }
         break;
       }
-      s.closedAt = pr.closedAt;
+      if (pr.closedAt !== s.closedAt) {
+        s.closedAt = pr.closedAt;
+        s.closedDone = [];
+      }
+      (s.closedDone ??= []).push(pr.number);
       this.save();
       n++;
     }
@@ -268,72 +440,93 @@ export class Reconciler {
   }
 
   /**
-   * The hourly check (inventory row 15): the claims computed again from main, from the start to
-   * `reconciled_through`, compared with the ledger's. Problems are an error in the log and the status;
-   * the project session registers a DD.
+   * The hourly check (inventory row 15): the claims computed again from main, from the start (with the
+   * primed carry) to the last commit reconciled, compared with the ledger's. Problems are an error in
+   * the log and the status; the project session registers a DD.
    */
   async selfCheck(): Promise<{ ok: boolean; problems: string[] }> {
-    if (!this.s) return { ok: true, problems: [] };
+    const s = this.s;
+    if (!s || !s.primed) return { ok: true, problems: [] };
     const problems = await recompute({
-      spec: this.d.spec(), git: this.d.git, events: this.d.events(), planAt: c => this.d.planAt(c), findings: this.d.findings,
-      effectivity: this.d.effectivity, stage: this.d.stage, effectiveDay: this.d.effectiveDay(), start: this.s.start, through: this.s.through,
+      spec: this.d.spec(), git: this.d.git, events: this.d.events(), planAt: (c, st) => this.d.planAt(c, st), findingsAt: st => this.d.findingsAt(st),
+      effectiveDay: this.d.effectiveDay(), start: s.start, through: s.through, base: s.base, tables: this.tables,
     });
-    this.s.check = { at: this.d.now(), ok: problems.length === 0, problems: problems.slice(0, 20) };
-    if (problems.length > 0) this.alarm('self-check', `${problems.length} difference(s); first: ${problems[0]}`);
-    else this.save();
+    s.check = { at: this.d.now(), ok: problems.length === 0, problems: problems.slice(0, 20) };
+    if (problems.length > 0) this.alarm('self-check', 'self-check', `${problems.length} difference(s); first: ${problems[0]}`);
+    else {
+      delete s.alarms['self-check'];
+      this.save();
+    }
     return { ok: problems.length === 0, problems };
   }
+}
+
+/** The rejection of a pending claim whose pull request closed without a merge. */
+function closedReject(p: Pending, number: number): Omit<ReconcileDraft, 'id'> {
+  return {
+    type: 'claim.reject', project: p.project, subject: p.subject, mode: p.group === 'shadow' ? 'shadow' : 'ledger',
+    payload: { claim: p.claim, record: p.record, values: p.values, reason: `the pull request koine#${number} was closed without merging` },
+  };
 }
 
 export interface RecomputeInput {
   spec: LedgerSpec;
   git: ReconcileGit;
   events: readonly LedgerEvent[];
-  planAt(commit: string): ReconcilePlan;
-  findings: FindingView;
-  effectivity(project: string): LedgerState | undefined;
-  stage(project: string): string | undefined;
+  planAt(commit: string, state: Projection): ReconcilePlan;
+  findingsAt(state: Projection): FindingView;
   effectiveDay: string | undefined;
   start: string;
   through: string;
+  /** The carry at `start` (the prime); empty when not given. */
+  base?: Carry;
+  tables?: TableReader;
 }
 
-const comparable = (e: { type: string; project: string; subject: string; payload: unknown }) => jcs({ type: e.type, project: e.project, subject: e.subject, payload: e.payload });
+const comparable = (e: { type: string; project: string; subject: string; mode: string; payload: unknown }) =>
+  jcs({ type: e.type, project: e.project, subject: e.subject, mode: e.mode, payload: e.payload });
+const COMMIT_ID = /^rc-([0-9a-f]{12})-/;
 
 /**
  * The reconciler's events computed again from main (start, through], each commit's on the ledger as it
  * was before that commit's first event, and compared with the events the ledger holds for the commit
- * (their ids carry it). The pull-request rejections are not from main and are not compared. Returns
- * the differences.
+ * (their ids carry it). The projection and the pending claims are kept as the events go (L8). The
+ * pull-request rejections are not from main and are not compared. Returns the differences.
  */
 export async function recompute(r: RecomputeInput): Promise<string[]> {
   const problems: string[] = [];
-  let carry = emptyCarry();
+  const tables = r.tables ?? new TableReader(r.git);
+  let carry = r.base ? copyCarry(r.base) : emptyCarry();
   const commits = await r.git.firstParents(r.start, r.through);
-  for (const commit of commits) {
-    const prefix = `rc-${commit.slice(0, 12)}-`;
-    const actual = r.events.filter(e => String(e.id ?? '').startsWith(prefix));
-    const firstSeq = actual.length > 0 ? actual[0].seq : nextSeqAfter(r.events, commits, commit);
-    const before = r.events.filter(e => e.seq < firstSeq);
-    const input = await readMerge(r.spec, r.git, commit, r.planAt(commit), r.effectiveDay);
-    // A project's state when the commit was reconciled, from the mode of its events then (a later
-    // cutover does not apply the guards to commits reconciled before it); else the table's.
-    const effectivity = (p: string): LedgerState | undefined => {
-      const e = actual.find(x => x.project === p);
-      if (!e) return r.effectivity(p);
-      return e.mode === 'ledger' ? '台账' : '影子';
-    };
-    const d = decideMerge({ spec: r.spec, events: before, state: replay(r.spec, before), effectivity, stage: r.stage, findings: r.findings }, input, carry);
+  const byCommit = new Map<string, LedgerEvent[]>();
+  for (const e of r.events) {
+    const m = COMMIT_ID.exec(String(e.id ?? ''));
+    if (m) byCommit.set(m[1], [...(byCommit.get(m[1]) ?? []), e]);
+  }
+  const state = emptyProjection();
+  const pending = new Map<string, Pending>();
+  let next = 0;
+  for (const [i, commit] of commits.entries()) {
+    const actual = byCommit.get(commit.slice(0, 12)) ?? [];
+    const firstSeq = actual.length > 0 ? actual[0].seq : nextSeqAfter(r.events, byCommit, commits.slice(i + 1));
+    while (next < r.events.length && r.events[next].seq < firstSeq) {
+      applyEvent(r.spec, state, r.events[next]);
+      applyPending(pending, r.events[next]);
+      next++;
+    }
+    const input = await readMerge(r.spec, r.git, commit, r.effectiveDay);
+    const table = await tables.at(commit);
+    const d = decideMerge({ spec: r.spec, pending, state, table, plan: r.planAt(commit, state), findings: r.findingsAt(state) }, input, carry);
     if (d.kind === 'hold') {
       problems.push(`${commit.slice(0, 8)}: cannot be computed again (${d.code}: ${d.reason})`);
       break;
     }
     carry = d.carry;
     const want = d.drafts.map(comparable);
-    const got = actual.map(comparable);
-    for (let i = 0; i < Math.max(want.length, got.length); i++) {
-      if (want[i] !== got[i]) {
-        problems.push(`${commit.slice(0, 8)} event ${i + 1}: the ledger holds ${got[i] ?? 'nothing'}, main gives ${want[i] ?? 'nothing'}`);
+    const got = actual.map(e => comparable(e));
+    for (let k = 0; k < Math.max(want.length, got.length); k++) {
+      if (want[k] !== got[k]) {
+        problems.push(`${commit.slice(0, 8)} event ${k + 1}: the ledger holds ${got[k] ?? 'nothing'}, main gives ${want[k] ?? 'nothing'}`);
         break;
       }
     }
@@ -341,11 +534,11 @@ export async function recompute(r: RecomputeInput): Promise<string[]> {
   return problems;
 }
 
-/** For a commit that wrote nothing: the seq of the next commit's first event, else after the last event. */
-function nextSeqAfter(events: readonly LedgerEvent[], commits: string[], commit: string): number {
-  for (const later of commits.slice(commits.indexOf(commit) + 1)) {
-    const first = events.find(e => String(e.id ?? '').startsWith(`rc-${later.slice(0, 12)}-`));
+/** For a commit that wrote nothing: the seq of a later commit's first event, else after the last event. */
+function nextSeqAfter(events: readonly LedgerEvent[], byCommit: Map<string, LedgerEvent[]>, later: string[]): number {
+  for (const c of later) {
+    const first = byCommit.get(c.slice(0, 12))?.[0];
     if (first) return first.seq;
   }
-  return (events[events.length - 1]?.seq ?? 0) + 1;
+  return lastSeq(events) + 1;
 }

@@ -22,8 +22,14 @@
 // dated before that day (an old record, OD-D279 question 2; every record while the day is not yet
 // written) claims only new checks (`criteria_checked`, `criteria_others`: ADR-0081 decision 27)
 // and new items of its list keys (追加的一节).
+//
+// A record's project is its history directory's; a maintenance record's is the project of the
+// numbers it lists (its findings and decisions; ADR-0082 decision 6: one project, the prefixes
+// alike), and koine's when it lists none or numbers of several projects (设计定: the maintenance
+// directory is koine's; the guard refuses the dispositions of a record of several, review 1 H3).
 
 import { jcs } from '../../shared/ledger/jcs.ts';
+import { ownerOf } from '../../shared/ledger/projection.ts';
 import type { LedgerSpec } from '../../shared/ledger/spec.ts';
 import { splitFrontMatter } from '../../parse/frontmatter.ts';
 
@@ -44,8 +50,14 @@ export interface RecordReading {
   path: string;
   kind?: string;
   task?: string;
-  /** The project of the record's history directory. */
+  /** The record's `batch` (a start record's is 0). */
+  batch?: number;
+  /** The record's history directory (`progress/history/<dir>/`). */
   dir: string;
+  /** The record's project: the directory's, or a maintenance record's by its numbers (see above). */
+  project: string;
+  /** A maintenance record's: the projects of the numbers it lists, sorted. */
+  owners?: string[];
   claims: ClaimDraft[];
   reopen: ReopenEntry[];
   /** A plan change's `tasks`. */
@@ -101,7 +113,7 @@ export function splitRef(spec: LedgerSpec, ref: string): { task: string; crit: s
 }
 
 /** Everything a head claims, as if the record were new. */
-function claimsOf(spec: LedgerSpec, head: Head): Omit<RecordReading, 'path' | 'dir'> {
+function claimsOf(spec: LedgerSpec, head: Head): Omit<RecordReading, 'path' | 'dir' | 'project' | 'owners'> {
   const kind = str(head.kind);
   const taskShape = new RegExp(spec.shapes.task);
   const task = str(head.task) !== undefined && taskShape.test(head.task as string) ? (head.task as string) : undefined;
@@ -163,11 +175,22 @@ function claimsOf(spec: LedgerSpec, head: Head): Omit<RecordReading, 'path' | 'd
     }
   }
 
+  const batch = kind === 'start' ? 0 : typeof head.batch === 'number' ? head.batch : undefined;
   return {
-    kind, task, claims, reopen, denominators, decisions,
+    kind, task, batch, claims, reopen, denominators, decisions,
     tasks: strList(head.tasks).filter(t => taskShape.test(t)),
     findings: strList(head.findings),
   };
+}
+
+const MAINTENANCE = 'maintenance';
+
+/** The record's project, and for a maintenance record the projects of the numbers it lists. */
+function projectOf(spec: LedgerSpec, dir: string, all: Omit<RecordReading, 'path' | 'dir' | 'project' | 'owners'>): { project: string; owners?: string[] } {
+  if (dir !== MAINTENANCE) return { project: dir };
+  const numbers = [...all.claims.filter(c => c.claim === 'finding').map(c => c.subject), ...all.decisions];
+  const owners = [...new Set(numbers.map(n => ownerOf(spec, n)).filter((p): p is string => p !== undefined))].sort();
+  return { project: owners.length === 1 ? owners[0] : 'koine', owners };
 }
 
 const keyOf = (c: ClaimDraft) => `${c.subject}\u0000${c.claim}`;
@@ -179,7 +202,8 @@ const keyOf = (c: ClaimDraft) => `${c.subject}\u0000${c.claim}`;
 export function readRecord(spec: LedgerSpec, path: string, head: Head, before?: Head, old = false): RecordReading {
   const dir = path.split('/')[2] ?? '';
   const now = claimsOf(spec, head);
-  if (!before) return { path, dir, ...now };
+  const who = projectOf(spec, dir, now);
+  if (!before) return { path, dir, ...who, ...now };
   const was = claimsOf(spec, before);
   const prev = new Map(was.claims.map(c => [keyOf(c), c]));
   const claims: ClaimDraft[] = [];
@@ -200,13 +224,13 @@ export function readRecord(spec: LedgerSpec, path: string, head: Head, before?: 
   }
   const hadReopen = new Set(was.reopen.map(r => jcs(r.entry)));
   return {
-    path, dir, ...now, claims,
+    path, dir, ...who, ...now, claims,
     reopen: old ? [] : now.reopen.filter(r => !hadReopen.has(jcs(r.entry))),
     decisions: now.decisions.filter(d => !was.decisions.includes(d)),
   };
 }
 
-/** The decision numbers an ADR's head concludes (`concludes`), where it is recorded (DD-222). */
+/** The decision numbers an ADR's head concludes (`concludes`), where it may be recorded (DD-222, OD-D287). */
 export function adrConcludes(spec: LedgerSpec, head: Head | undefined): string[] {
   const decisionShape = new RegExp(spec.shapes.decision);
   return strList(head?.concludes).filter(d => decisionShape.test(d));

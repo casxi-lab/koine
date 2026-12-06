@@ -81,8 +81,11 @@ export interface ExporterDeps {
   repo: LedgerRepo;
   /** The time, `YYYY-MM-DDTHH:MM:SSZ` (injected, 护栏 8). */
   now(): string;
-  /** The last commit of main the reconciler reconciled (koine/0.3/A05/T01, ledger/reconcile/); 0 before it starts. */
-  reconciledThrough(): string | number;
+  /**
+   * The last commit of main the reconciler reconciled whose events are all at or below `seq`, the
+   * last seq this export writes (koine/0.3/A05/T01, ledger/reconcile/; review 1, L3); 0 before it starts.
+   */
+  reconciledThrough(seq: number): string | number;
   /** The record of what the export wrote under snapshot/ (the agent's state); kept in memory only without it. */
   written?: WrittenStore;
   /** While nothing is new, how often the remote `ledger` is looked at (default 5 minutes; verification R3-L5 of batch 3). */
@@ -248,7 +251,7 @@ export class Exporter {
     // Not written in this batch: the export's own files keep their last content; anything else goes
     // (R3-L1): a file pushed under a name the export may write is not carried on as the ledger's.
     const removals = onBranch.filter(([f, e]) => !snap.files.has(f) && written!.get(f) !== e.id).map(([f]) => f).sort();
-    changes.set('HEAD.json', `${jcs({ seq: last.seq, hash: last.hash, reconciled_through: this.d.reconciledThrough(), exported_at: now })}\n`);
+    changes.set('HEAD.json', `${jcs({ seq: last.seq, hash: last.hash, reconciled_through: this.d.reconciledThrough(last.seq), exported_at: now })}\n`);
     const commit = await this.d.repo.commit(this.tip ?? null, changes, `ledger: export seq ${batch[0].seq}-${last.seq}`, now, removals);
     if ((await this.d.repo.push(commit)) === 'rejected') return this.alarm('push-rejected', `the push of ${commit} to ledger was refused: it is not a fast-forward of what the export read`);
     this.tip = commit;

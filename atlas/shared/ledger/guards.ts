@@ -245,8 +245,13 @@ export interface Disposition {
   /** The record's `kind` and `task`. */
   kind?: string;
   task?: string;
-  /** The project of the record's history directory (`progress/history/<project>/`). */
+  /**
+   * The record's project: its history directory's (`progress/history/<project>/`); for a maintenance
+   * record, the project of the numbers it lists (ADR-0082 decision 6).
+   */
   dir: string;
+  /** A maintenance record's: the projects of the numbers it lists (one, or the record is refused). */
+  owners?: readonly string[];
   /** The numbers the record registers (`findings`). */
   findings: readonly string[];
   /** The record's body names a decision of its project as the basis (an OD number or an answer number; 决定编号的写法). */
@@ -264,6 +269,10 @@ const NO_TASK_REGISTERED = new Set(['review', 'reply', 'maintenance', 'checkpoin
  * findings view does not know the assignees.
  */
 export function dispositionGuard(spec: LedgerSpec, view: FindingView, d: Disposition): GuardRefusal | null {
+  // A maintenance record disposes of one project's findings: its project is the prefixes' (ADR-0082 decision 6).
+  if (d.owners !== undefined && d.owners.length > 1) {
+    return refuse('mixed-projects', `a maintenance record disposes of one project's findings; its numbers are ${d.owners.join(', ')}'s`);
+  }
   if (ownerOf(spec, d.finding) !== d.dir) return refuse('cross-project', `${d.finding} is not ${d.dir}'s: no project disposes of another's findings`);
   if (d.kind === 'step') return refuse('step-disposes', 'a step record disposes of no finding');
   const assignees = view.assignees(d.finding);
@@ -283,14 +292,27 @@ export function dispositionGuard(spec: LedgerSpec, view: FindingView, d: Disposi
 }
 
 /**
+ * The shape of each project's answer number (koine's metadata.md, 负责人的回答文件, 何时、放在哪里):
+ * krepi numbers its items (`krepi-<n>`), kyto its batches (`kyto-<N>`), kalyx and kosmo write a UTC
+ * time (`kalyx-20261204T0915Z`); koine's answer number is its OD number, so it has no other shape.
+ */
+const ANSWER_NUMBER: Record<string, string> = {
+  krepi: 'krepi-[0-9]+',
+  kyto: 'kyto-[0-9]+',
+  kalyx: 'kalyx-[0-9]{8}T[0-9]{4}(?:[0-9]{2})?Z',
+  kosmo: 'kosmo-[0-9]{8}T[0-9]{4}(?:[0-9]{2})?Z',
+};
+
+/**
  * Whether a body names a decision of the project as a basis (决定编号的写法): an OD number with the
- * project's decision letter, or an answer number `<project>-<n>` (ADR-0082 decision 7). Only the
- * writing is checked, never the answer file.
+ * project's decision letter, or the project's answer number in its own shape (ADR-0082 decision 7).
+ * Only the writing is checked, never the answer file.
  */
 export function hasDecisionBasis(spec: LedgerSpec, project: string, body: string): boolean {
   const letters = Object.entries(spec.prefixes).filter(([p, k]) => k === project && p.startsWith('OD-')).map(([p]) => p.slice(3));
   const od = letters.length > 0 && new RegExp(`(?<![A-Za-z0-9-])OD-(?:${letters.join('|')})[0-9]+(?![0-9])`).test(body);
-  const answer = new RegExp(`(?<![A-Za-z0-9-])${project}-[0-9][0-9TZ]*(?![A-Za-z0-9.])`).test(body);
+  const shape = Object.hasOwn(ANSWER_NUMBER, project) ? ANSWER_NUMBER[project] : undefined;
+  const answer = shape !== undefined && new RegExp(`(?<![A-Za-z0-9-])${shape}(?![A-Za-z0-9.-])`).test(body);
   return od || answer;
 }
 

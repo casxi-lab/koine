@@ -20,14 +20,17 @@
 // mirror; its state and alarm are in the answer to `status`.
 //
 // With `reconcile` in the config (koine/0.3/A05/T01, ledger/reconcile/): since (the commit to start
-// after, the import's; 40 hex digits), everySeconds (default 60: `git ls-remote` of main, a fetch of
-// the koine clone only when it moved), and github (repo, `owner/name`, and tokenFile: a fine-grained
-// token of the agent's user for koine only, Pull requests: Read; 0600, the agent's), for pull requests
-// closed without a merge. The reconciler checks itself every hour; its state and alarm are in the
-// answer to `status`, HEAD.json's `reconciled_through` is its last commit, and T57's `recorded_in`
-// is where it found each decision recorded (records' `resolves`, ADRs' `concludes`). Until
-// koine/0.3/A03/T01 wires the plan view and the findings view, it holds at the first commit that needs
-// them, with the alarm `plan-unknown`.
+// after, the import's; 40 hex digits), everySeconds (10 to 3600, default 60: `git ls-remote` of main,
+// a fetch of the koine clone only when it moved), and github (repo, `owner/name`, and tokenFile: a
+// fine-grained token of the agent's user for koine only, Metadata and Pull requests: Read; 0600, the
+// agent's), for pull requests closed without a merge. At its first start it primes from the root of
+// main to since; it reads the effectivity table of each commit it reconciles from that commit's first
+// parent, not from main's head. The reconciler checks itself every hour; its state and alarms are in
+// the answer to `status`, HEAD.json's `reconciled_through` is its last commit whose events the export
+// has written, and T57's `recorded_in` is where it found each decision first recorded (records'
+// `resolves`, ADRs' `concludes`). Until koine/0.3/A03/T01 wires the plan view and the findings view
+// (on the ledger's projection at each commit), it holds at the first commit that needs them, with the
+// alarm `plan-unknown`.
 
 import { mkdirSync, readFileSync } from 'node:fs';
 import path from 'node:path';
@@ -46,7 +49,7 @@ import { SPEC_GATE_FROM } from '../../extractor/spec-gate.ts';
 import type { ReconcilePlan } from '../reconcile/decide.ts';
 import { CliGit } from '../reconcile/git.ts';
 import { githubPulls } from '../reconcile/github.ts';
-import { Reconciler, RECONCILER_ACTOR, type ReconcileState } from '../reconcile/reconcile.ts';
+import { reconcileEveryMs, Reconciler, RECONCILER_ACTOR, type ReconcileState } from '../reconcile/reconcile.ts';
 
 const log = (m: string) => console.error(`${new Date().toISOString().slice(0, 19)}Z ${m}`);
 
@@ -94,7 +97,7 @@ async function main(): Promise<void> {
       recordedIn: d => reconciler?.recordedIn(d),
     });
     exporter = new Exporter({
-      spec: () => main.spec, keys: () => main.keys, view, server, mirror: () => store.mirror(), repo, now, reconciledThrough: () => reconciler?.reconciledThrough() ?? 0, log,
+      spec: () => main.spec, keys: () => main.keys, view, server, mirror: () => store.mirror(), repo, now, reconciledThrough: seq => reconciler?.reconciledThrough(seq) ?? 0, log,
       written: { load: () => store.exportWritten(), save: w => store.saveExportWritten(w) },
     });
   }
@@ -106,16 +109,16 @@ async function main(): Promise<void> {
   const rc = c.reconcile as unknown as Record<string, unknown> | undefined;
   if (rc !== undefined) {
     if (typeof rc !== 'object' || rc === null || typeof rc.since !== 'string' || !/^[0-9a-f]{40}$/.test(rc.since)) throw new Error('reconcile.since is not a commit');
+    const every = reconcileEveryMs(rc.everySeconds);
     const gh = rc.github as Record<string, unknown> | undefined;
     const pulls = gh === undefined ? undefined : githubPulls({ repo: String(gh.repo), token: readSecret(String(gh.tokenFile)).trim() });
     reconciler = new Reconciler({
       spec: () => main.spec, git: new CliGit(String(c.koine)), pulls, events: () => store.mirror(),
-      write: compute => agent.runInternal('reconciler', RECONCILER_ACTOR, compute), planAt: () => UNWIRED_AT, findings: { assignees: () => undefined },
-      effectivity: p => main.effectivity.get(p), stage: p => main.stages.get(p), effectiveDay: () => SPEC_GATE_FROM,
+      write: compute => agent.runInternal('reconciler', RECONCILER_ACTOR, compute), planAt: () => UNWIRED_AT, findingsAt: () => ({ assignees: () => undefined }),
+      effectiveDay: () => SPEC_GATE_FROM,
       state: { load: () => store.reconcileState() as ReconcileState | undefined, save: st => store.saveReconcileState(st) },
       since: rc.since, now, log,
     });
-    const every = Number(rc.everySeconds ?? 60) * 1000;
     setInterval(() => void reconciler!.tick().catch(e => log(`ledger reconciler: ${(e as Error).message}`)), every).unref();
     setInterval(() => void reconciler!.selfCheck().catch(e => log(`ledger reconciler: self-check failed: ${(e as Error).message}`)), 3_600_000).unref();
   }

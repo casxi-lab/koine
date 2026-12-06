@@ -287,12 +287,14 @@ export class Agent {
   }
 
   /** The draft completed, checked for form, judged and signed; or why not. `self`: the queue entry it comes from. */
-  private prepare(project: string, actor: Actor, d: Draft, at: string, writer: string | undefined, forcedSource?: string, self?: Entry): Signed | GuardRefusal {
+  private prepare(project: string, actor: Actor, d: Draft, at: string, writer: string | undefined, forcedSource?: string, self?: Entry, forcedMode?: string): Signed | GuardRefusal {
     if (!isObj(d) || typeof d.type !== 'string' || typeof d.subject !== 'string' || !isObj(d.payload)) return { code: 'bad-draft', reason: 'a draft has type, subject and payload' };
     if (d.project !== undefined && d.project !== project) return { code: 'other-project', reason: `the draft is declared for ${String(d.project)}, the worktree is ${project}'s` };
     const source = forcedSource ?? this.source(project, d);
     if (typeof source !== 'string') return source;
-    const mode = modeFor(this.d.effectivity(project), source);
+    // The reconciler gives the mode of the commit it reconciles (shadow or ledger); everyone else's follows the table on main.
+    if (forcedMode !== undefined && (source !== 'reconciler' || (forcedMode !== 'shadow' && forcedMode !== 'ledger'))) return { code: 'bad-draft', reason: `${source} cannot give the mode ${forcedMode}` };
+    const mode = forcedMode ?? modeFor(this.d.effectivity(project), source);
     if (!mode) return { code: 'not-effective', reason: `${project} is not in the effectivity table as a project that takes ${source} events` };
     const state = this.working();
     const draft: Record<string, unknown> = {
@@ -505,12 +507,15 @@ export class Agent {
 
   /**
    * The reconciler's write (koine/0.3/A05/T01 D1): in turn with the requests, read what the mirror
-   * lacks, compute the drafts from the mirror, and sign and post them with the given source. `busy`
-   * while signed events wait to be posted or homelab is unreachable, so drafts are never computed on a
-   * state the server does not hold; `held` when `compute` answers undefined (it does not know). A draft
-   * whose id is stored already is skipped (written before a restart).
+   * lacks, compute the drafts from the mirror, and sign and post them with the given source and the
+   * mode each draft gives (the reconciler's, from the effectivity table on the commit's first parent;
+   * review 1, H1). `busy` while signed events wait to be posted or homelab is unreachable, so drafts
+   * are never computed on a state the server does not hold; `held` when `compute` answers undefined
+   * (it does not know). A draft whose id is stored already with the same content is skipped (written
+   * before a restart); under the same id with other content it is refused (`id-conflict`), and the
+   * drafts after it are not written (review 1, M1).
    */
-  runInternal(source: 'reconciler', actor: Actor, compute: (events: readonly LedgerEvent[]) => (Draft & { project: string; id: string })[] | undefined): Promise<'busy' | 'held' | Outcome[]> {
+  runInternal(source: 'reconciler', actor: Actor, compute: (events: readonly LedgerEvent[]) => (Draft & { project: string; id: string; mode?: string })[] | undefined): Promise<'busy' | 'held' | Outcome[]> {
     const run = this.tail.then(async (): Promise<'busy' | 'held' | Outcome[]> => {
       if (this.signedEntries().length > 0 || !(await this.sync())) return 'busy';
       const drafts = compute(this.d.store.mirror());
@@ -518,8 +523,17 @@ export class Agent {
       const stored = this.storedById();
       const out: Outcome[] = [];
       for (let i = 0; i < drafts.length; i++) {
-        if (stored.has(drafts[i].id)) continue;
-        const ev = this.prepare(drafts[i].project, actor, drafts[i], this.d.now(), undefined, source);
+        const same = stored.get(drafts[i].id);
+        if (same) {
+          const d = drafts[i];
+          if (sameDraft(same, d as unknown as Record<string, unknown>) && same.project === d.project && (d.mode === undefined || same.mode === d.mode)) {
+            out.push({ index: i, id: d.id, status: 'skipped', seq: same.seq });
+            continue;
+          }
+          out.push({ index: i, id: d.id, status: 'refused', code: 'id-conflict', reason: `${d.id} is stored with other content (seq ${same.seq})` });
+          break;
+        }
+        const ev = this.prepare(drafts[i].project, actor, drafts[i], this.d.now(), undefined, source, undefined, drafts[i].mode);
         if (refused(ev)) {
           out.push({ index: i, id: drafts[i].id, status: 'refused', code: ev.code, reason: ev.reason });
           break;

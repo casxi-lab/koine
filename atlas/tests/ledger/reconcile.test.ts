@@ -1,29 +1,30 @@
 // The reconciler (koine/0.3/A05/T01 batch 1: D1 and D2; the start record's inventory,
-// progress/data/koine-0.3/a05-t01-inventory.tsv, rows no 1–34). Main is a temporary repository whose
-// commits merge pull requests the way GitHub does (`--no-ff`, the first parent is main); the
-// reconciler reads its own clone, and writes through the real ledger agent (its runInternal) into the
-// in-memory stand-in of the server's ledger paths (agent-fixture.ts). Sessions' pending claims are
-// stored straight into that stand-in, as another writer's.
+// progress/data/koine-0.3/a05-t01-inventory.tsv, rows no 1–34; review 1's probes R1–R10). Main is a
+// temporary repository whose commits merge pull requests the way GitHub does (`--no-ff`, the first
+// parent is main), with koine's own metadata.md and a tracking.md whose effectivity table (T55) the
+// tests change by merges; the reconciler reads its own clone, and writes through the real ledger agent
+// (its runInternal) into the in-memory stand-in of the server's ledger paths (agent-fixture.ts).
+// Sessions' pending claims are stored straight into that stand-in, as another writer's.
 
 import { execFileSync } from 'node:child_process';
 import { generateKeyPairSync } from 'node:crypto';
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
 import { Agent } from '../../ledger/agent/agent.ts';
 import { verifyEvent } from '../../ledger/agent/sign.ts';
 import { Store } from '../../ledger/agent/store.ts';
-import { decideMerge, emptyCarry, pendingClaims, type ReconcilePlan } from '../../ledger/reconcile/decide.ts';
+import { decideMerge, emptyCarry, NO_TABLE, pendingClaims, type ReconcilePlan } from '../../ledger/reconcile/decide.ts';
 import { CliGit, type ReconcileGit } from '../../ledger/reconcile/git.ts';
 import type { ClosedPull, PullsReader } from '../../ledger/reconcile/github.ts';
-import { githubPulls } from '../../ledger/reconcile/github.ts';
-import { readMerge, recompute, Reconciler, RECONCILER_ACTOR, type ReconcileState } from '../../ledger/reconcile/reconcile.ts';
+import { githubPulls, RateLimited } from '../../ledger/reconcile/github.ts';
+import { readMerge, recompute, reconcileEveryMs, Reconciler, RECONCILER_ACTOR, TableReader, type ReconcilerDeps, type ReconcileState } from '../../ledger/reconcile/reconcile.ts';
 import { Extras, KNOWN, snapshotFiles, type ExportView } from '../../ledger/export/snapshot.ts';
 import { isOld, readRecord } from '../../ledger/reconcile/records.ts';
-import { dispositionGuard, hasDecisionBasis, type LedgerState } from '../../shared/ledger/guards.ts';
-import { replay, type LedgerEvent } from '../../shared/ledger/projection.ts';
-import { A, ACTOR, FakeServer, sampleEffectivity, samplePlan, spec } from './agent-fixture.ts';
+import { dispositionGuard, hasDecisionBasis, type FindingView, type LedgerState } from '../../shared/ledger/guards.ts';
+import { replay, type LedgerEvent, type Projection } from '../../shared/ledger/projection.ts';
+import { A, ACTOR, FakeServer, samplePlan, spec } from './agent-fixture.ts';
 
 const LIMIT = { timeout: 30_000 };
 const dirs: string[] = [];
@@ -44,6 +45,15 @@ const K = 'krepi/0.1/F03/T05';
 const START = 'progress/history/koine/2026-12-04-a05-t00-start.md';
 const B1 = 'progress/history/koine/2026-12-05-a05-t00-batch1.md';
 const B2 = 'progress/history/koine/2026-12-05-a05-t00-batch2.md';
+const KSTART = 'progress/history/krepi/2026-12-05-f03-t05-start.md';
+const STAGES: Record<string, string> = { koine: '0.3', krepi: '0.1' };
+/** The root commit's time: pull requests closed before it are the import's (L4). */
+const ROOT_TIME = '2026-12-06T08:00:00Z';
+
+const METADATA = readFileSync(new URL('../../../docs/governance/metadata.md', import.meta.url), 'utf8');
+/** tracking.md with the effectivity table (T55) only. */
+const tracking = (rows: Record<string, LedgerState>, stages: Record<string, string>) =>
+  ['# 跟踪约定', '', '## 台账生效表', '', '| 项目 | 阶段 | 状态 |', '| --- | --- | --- |', ...Object.entries(rows).map(([p, s]) => `| ${p} | ${stages[p] ?? '0.1'} | ${s} |`), ''].join('\n');
 
 /** A record's text: its YAML head (each value as JSON, which YAML reads alike) and a body. */
 const rec = (head: Record<string, unknown>, body = '# 记录\n') => `---\n${Object.entries(head).map(([k, v]) => `${k}: ${JSON.stringify(v)}`).join('\n')}\n---\n\n${body}`;
@@ -54,7 +64,7 @@ class Main {
   readonly origin: string;
   readonly clone: string;
   private n = 0;
-  constructor() {
+  constructor(rows?: Record<string, LedgerState>, stages: Record<string, string> = STAGES) {
     const d = tmp();
     this.origin = path.join(d, 'origin.git');
     this.work = path.join(d, 'work');
@@ -62,9 +72,9 @@ class Main {
     execFileSync('git', ['init', '-q', '--bare', '-b', 'main', this.origin], { env: GIT_ENV });
     execFileSync('git', ['clone', '-q', this.origin, this.work], { env: GIT_ENV, stdio: 'ignore' });
     git(this.work, 'checkout', '-q', '-b', 'main');
-    this.write({ 'README.md': 'koine\n' });
+    this.write({ 'README.md': 'koine\n', 'docs/governance/metadata.md': METADATA, ...(rows ? { 'docs/governance/tracking.md': tracking(rows, stages) } : {}) });
     git(this.work, 'add', '-A');
-    git(this.work, 'commit', '-q', '-m', 'root');
+    execFileSync('git', ['-C', this.work, 'commit', '-q', '-m', 'root'], { env: { ...GIT_ENV, GIT_AUTHOR_DATE: ROOT_TIME, GIT_COMMITTER_DATE: ROOT_TIME } });
     git(this.work, 'push', '-q', 'origin', 'main');
     execFileSync('git', ['clone', '-q', this.origin, this.clone], { env: GIT_ENV, stdio: 'ignore' });
   }
@@ -77,17 +87,33 @@ class Main {
   head(): string {
     return git(this.work, 'rev-parse', 'main');
   }
-  /** A pull request that adds or changes these files, merged with `--no-ff`; returns the merge commit. */
-  merge(files: Record<string, string>): string {
+  /** A pull request that changes the work tree as `change` does, merged with `--no-ff`; returns the merge commit. */
+  private pr(change: () => void): string {
     const branch = `pr-${++this.n}`;
     git(this.work, 'checkout', '-q', '-b', branch, 'main');
-    this.write(files);
+    change();
     git(this.work, 'add', '-A');
     git(this.work, 'commit', '-q', '-m', `change ${this.n}`);
     git(this.work, 'checkout', '-q', 'main');
     git(this.work, 'merge', '-q', '--no-ff', '-m', `Merge pull request #${this.n}`, branch);
     git(this.work, 'push', '-q', 'origin', 'main');
     return this.head();
+  }
+  /** A pull request that adds or changes these files. */
+  merge(files: Record<string, string>): string {
+    return this.pr(() => this.write(files));
+  }
+  /** A pull request that renames a file (and may change it). */
+  rename(from: string, to: string, text?: string): string {
+    return this.pr(() => {
+      mkdirSync(path.dirname(path.join(this.work, to)), { recursive: true });
+      git(this.work, 'mv', from, to);
+      if (text !== undefined) writeFileSync(path.join(this.work, to), text);
+    });
+  }
+  /** A pull request that changes the effectivity table (an import, a cutover, a new stage). */
+  table(rows: Record<string, LedgerState>, stages: Record<string, string> = STAGES): string {
+    return this.merge({ 'docs/governance/tracking.md': tracking(rows, stages) });
   }
   /** A commit straight on main. */
   direct(files: Record<string, string>): string {
@@ -100,21 +126,31 @@ class Main {
 }
 
 interface WorldOptions {
+  /** The effectivity table at the start (the root commit's); tests change it with `w.m.table`. */
   effectivity?: Record<string, LedgerState>;
+  stages?: Record<string, string>;
   slots?: string[];
   complete?: string[];
   criteria?: Record<string, string[]>;
   cancelled?: string[];
   planUnknown?: boolean;
   assignees?: Record<string, string[]>;
+  /** The views on the ledger's state (H2); they replace the sample plan and assignees. */
+  planAt?: (commit: string, state: Projection) => ReconcilePlan;
+  findingsAt?: (state: Projection) => FindingView;
   effectiveDay?: string;
   pulls?: PullsReader;
   git?: (g: ReconcileGit) => ReconcileGit;
+  /** Merges before the reconciler's start (the prime, M3). */
+  before?: (m: Main) => void;
+  now?: () => string;
 }
 
 /** The reconciler on a temporary main, writing through a real agent into the stand-in ledger. */
 function world(o: WorldOptions = {}) {
-  const m = new Main();
+  const rows = { ...(o.effectivity ?? { koine: '影子', krepi: '影子' }) } as Record<string, LedgerState>;
+  const m = new Main(rows, { ...STAGES, ...o.stages });
+  o.before?.(m);
   const since = m.head();
   const dir = tmp();
   const server = new FakeServer();
@@ -122,25 +158,28 @@ function world(o: WorldOptions = {}) {
   const store = new Store(path.join(dir, 'state'));
   let t = 0;
   let id = 0;
-  const now = () => `2026-12-06T10:${String(t++ % 60).padStart(2, '0')}:00Z`;
-  const effectivity = sampleEffectivity(o.effectivity ?? { koine: '影子', krepi: '影子' });
+  const now = o.now ?? (() => `2026-12-06T10:${String(t++ % 60).padStart(2, '0')}:00Z`);
+  // The agent's own table is main's head's (sessions' mode); the reconciler's is each commit's first parent's.
+  const head = { rows };
   const agent = new Agent({
-    spec, store, server, key: privateKey, worktrees: '/w/worktrees', plan: samplePlan(), effectivity, now,
+    spec, store, server, key: privateKey, worktrees: '/w/worktrees', plan: samplePlan(), effectivity: p => (Object.hasOwn(head.rows, p) ? head.rows[p] : undefined), now,
     newId: () => `agent-rc-${String(++id).padStart(6, '0')}`,
   });
   const plan: ReconcilePlan = o.planUnknown
     ? { inActiveSlot: () => undefined, dependenciesComplete: () => undefined, previousRecordMerged: () => undefined, stageClosed: () => undefined, criteria: () => undefined, cancelled: () => undefined }
     : { ...samplePlan({ slots: o.slots ?? [A, B], complete: o.complete ?? [A, B] }), criteria: task => o.criteria?.[task], cancelled: task => (o.cancelled ?? []).includes(task) };
   let saved: ReconcileState | undefined;
+  let tampered: LedgerEvent[] | undefined;
   const logs: string[] = [];
   const cli = new CliGit(m.clone);
-  const rc = new Reconciler({
-    spec: () => spec, git: o.git ? o.git(cli) : cli, pulls: o.pulls, events: () => store.mirror(),
-    write: compute => agent.runInternal('reconciler', RECONCILER_ACTOR, compute), planAt: () => plan,
-    findings: { assignees: f => o.assignees?.[f] }, effectivity, stage: p => ({ koine: '0.3', krepi: '0.1' } as Record<string, string>)[p],
+  const deps: ReconcilerDeps = {
+    spec: () => spec, git: o.git ? o.git(cli) : cli, pulls: o.pulls, events: () => tampered ?? store.mirror(),
+    write: compute => agent.runInternal('reconciler', RECONCILER_ACTOR, compute),
+    planAt: o.planAt ?? (() => plan), findingsAt: o.findingsAt ?? (() => ({ assignees: f => o.assignees?.[f] })),
     effectiveDay: () => o.effectiveDay, state: { load: () => saved, save: s => (saved = JSON.parse(JSON.stringify(s)) as ReconcileState) },
     since, now, log: x => logs.push(x),
-  });
+  };
+  const rc = new Reconciler(deps);
   let at = 0;
   /** A session's pending claim, stored as another writer's (its `at` before any later close). */
   const propose = (subject: string, claim: string, record: string, values: Record<string, unknown>, mode = 'shadow', project = 'koine') =>
@@ -151,27 +190,37 @@ function world(o: WorldOptions = {}) {
   const written = () => server.events.filter(e => e.source === 'reconciler');
   const brief = () => written().map(e => [e.type, e.subject, (e.payload as Record<string, unknown>).claim ?? null]);
   const projection = () => replay(spec, server.events);
-  return { m, since, server, store, agent, rc, publicKey, propose, written, brief, projection, logs, state: () => saved, plan };
+  /** A pull request that changes the table, as the agent's own main then reads it. */
+  const table = (r: Record<string, LedgerState>, stages: Record<string, string> = STAGES) => {
+    head.rows = { ...r };
+    return m.table(r, stages);
+  };
+  /** The self-check reads these events instead of the mirror (a ledger changed behind the agent). */
+  const tamper = (evs: LedgerEvent[] | undefined) => (tampered = evs);
+  return { m, since, server, store, agent, rc, deps, publicKey, propose, written, brief, projection, logs, state: () => saved, plan, table, tamper };
 }
 
 const startRec = (task = A, extra: Record<string, unknown> = {}) => rec({ kind: 'start', date: '2026-12-04', task, baseline: ['koine@3191947d'], ...extra });
 const batchRec = (task: string, batch: number, extra: Record<string, unknown>) => rec({ kind: 'batch', date: '2026-12-05', task, batch, ...extra });
+const payload = (e: LedgerEvent) => e.payload as Record<string, unknown>;
 
 // --- D1: the reconciler -----------------------------------------------------------------------
 
 describe('following main (no 1–3)', () => {
-  it('walks the first-parent history from reconciled_through, one commit at a time; one round can cross several merges (no 1)', LIMIT, async () => {
+  it('walks the first-parent history from reconciled_through, one commit at a time; one round can cross several merges, and a commit straight on main is read the same (no 1)', LIMIT, async () => {
     const w = world();
     const c1 = w.m.merge({ [START]: startRec() });
     expect((await w.rc.tick()).reconciled).toBe(1);
     expect(w.rc.reconciledThrough()).toBe(c1);
     const c2 = w.m.merge({ [B1]: batchRec(A, 1, { criteria_checked: ['D1'] }) });
-    const c3 = w.m.direct({ [B2]: batchRec(A, 2, { criteria_checked: ['D2'] }) });
+    const c3 = w.m.merge({ [B2]: batchRec(A, 2, { criteria_checked: ['D2'] }) });
     expect((await w.rc.tick()).reconciled).toBe(2);
     expect(w.rc.reconciledThrough()).toBe(c3);
+    const c4 = w.m.direct({ 'progress/history/koine/2026-12-06-a05-t00-batch3.md': batchRec(A, 3, { criteria_checked: ['D3'] }) });
+    expect((await w.rc.tick()).reconciled).toBe(1);
     // each event names the commit that merged its record
-    const commits = w.written().filter(e => e.type === 'record.merged').map(e => (e.payload as Record<string, string>).commit);
-    expect(commits).toEqual([c1, c2, c3]);
+    const commits = w.written().filter(e => e.type === 'record.merged').map(e => payload(e).commit);
+    expect(commits).toEqual([c1, c2, c3, c4]);
     // nothing new: nothing written
     const n = w.written().length;
     expect((await w.rc.tick()).reconciled).toBe(0);
@@ -189,14 +238,15 @@ describe('following main (no 1–3)', () => {
     w.m.merge({ [B1]: batchRec(A, 1, { criteria_checked: ['D1'] }).replace('# 记录', '本批勾选：D1–D6') });
     await w.rc.tick();
     expect(w.brief().slice(4)).toEqual([['claim.confirm', A, 'checked'], ['record.merged', B1, null]]);
-    expect((w.written()[4].payload as Record<string, unknown>).values).toEqual({ criteria_checked: ['D1'] });
+    expect(payload(w.written()[4]).values).toEqual({ criteria_checked: ['D1'] });
   });
-  it('asks with ls-remote each round and fetches only when main moved (no 3)', LIMIT, async () => {
+  it('asks with ls-remote each round and fetches only when main moved; every 60 seconds unless the config says otherwise (no 3)', LIMIT, async () => {
     const calls: string[] = [];
     const w = world({
       git: g => ({
         remoteMain: () => (calls.push('ls-remote'), g.remoteMain()), fetch: () => (calls.push('fetch'), g.fetch()), head: () => g.head(),
         firstParents: (a, b) => g.firstParents(a, b), changes: c => g.changes(c), show: (c, p) => g.show(c, p), parent: c => g.parent(c),
+        isAncestor: (a, b) => g.isAncestor(a, b), commitTime: c => g.commitTime(c), has: c => g.has(c),
       }),
     });
     await w.rc.tick();
@@ -206,6 +256,9 @@ describe('following main (no 1–3)', () => {
     expect(calls).toEqual(['ls-remote', 'ls-remote', 'fetch']);
     await w.rc.tick();
     expect(calls).toEqual(['ls-remote', 'ls-remote', 'fetch', 'ls-remote']);
+    expect(reconcileEveryMs(undefined)).toBe(60_000);
+    expect(reconcileEveryMs(10)).toBe(10_000);
+    for (const bad of ['60', 0.5, 5, 7200, Number.NaN]) expect(() => reconcileEveryMs(bad)).toThrow(/whole number from 10 to 3600/);
   });
 });
 
@@ -254,37 +307,49 @@ describe('confirming, rejecting and inferring (no 4–6, 12)', () => {
     const c2 = w.m.merge({ [weekly]: rec({ ...head, resolves: ['DD-205', 'DD-206'] }, '# 记录\n\n## 追加\n') });
     const c3 = w.m.merge({ [weekly]: rec({ ...head, resolves: ['DD-205', 'DD-206', 'DD-207'] }, '# 记录\n\n## 追加\n\n## 再追加\n') });
     await w.rc.tick();
-    const merged = w.written().filter(e => e.type === 'record.merged').map(e => (e.payload as Record<string, string>).commit);
+    const merged = w.written().filter(e => e.type === 'record.merged').map(e => payload(e).commit);
     expect(merged).toEqual([c1, c2, c3]);
     // only the new values, each confirmed with the commit that appended it; old ones not again
-    const finds = w.written().filter(e => e.type === 'claim.confirm').map(e => [e.subject, (e.payload as Record<string, string>).commit]);
+    const finds = w.written().filter(e => e.type === 'claim.confirm').map(e => [e.subject, payload(e).commit]);
     expect(finds).toEqual([['DD-205', c1], ['DD-206', c2], ['DD-207', c3]]);
   });
 });
 
-describe('pull requests closed without a merge (no 7)', () => {
+describe('pull requests closed without a merge (no 7; review 1 L4)', () => {
   const pulls = (closed: ClosedPull[], open: string[] = []): PullsReader & { asked: (string | undefined)[] } => {
     const asked: (string | undefined)[] = [];
     return {
       asked,
-      closedUnmerged: async since => (asked.push(since), closed.filter(p => since === undefined || p.closedAt > since)),
+      closedUnmerged: async since => (asked.push(since), closed.filter(p => since === undefined || p.closedAt >= since)),
       openFiles: async () => new Set(open),
     };
   };
-  it('rejects a pending claim of a record the closed pull request changed, proposed before it closed, unless an open one changes the record; then reads after the last close', LIMIT, async () => {
+  it('rejects a pending claim of a record the closed pull request changed, proposed before it closed, unless an open one changes the record; reads from the start\'s time, then from the last close', LIMIT, async () => {
     const p = pulls([{ number: 950, closedAt: '2026-12-06T09:30:00Z', files: [START, B1, B2] }], [B2]);
     const w = world({ pulls: p });
     w.propose(A, 'start', START, {}); // 09:01
     w.propose(A, 'checked', B2, { criteria_checked: ['D2'] }); // 09:02, but an open pull request changes B2
     await w.rc.tick();
     expect(w.written()).toHaveLength(1);
-    expect(w.written()[0]).toMatchObject({ type: 'claim.reject', subject: A, payload: { claim: 'start', record: START, reason: 'the pull request koine#950 was closed without merging' } });
+    expect(w.written()[0]).toMatchObject({ type: 'claim.reject', subject: A, mode: 'shadow', payload: { claim: 'start', record: START, reason: 'the pull request koine#950 was closed without merging' } });
     expect(w.state()?.closedAt).toBe('2026-12-06T09:30:00Z');
     await w.rc.tick();
-    expect(p.asked).toEqual([undefined, '2026-12-06T09:30:00Z']);
+    expect(p.asked).toEqual([ROOT_TIME, '2026-12-06T09:30:00Z']);
     expect(w.written()).toHaveLength(1);
   });
-  it('a claim proposed after the close (the record reopened in a new pull request) is not rejected; a refused token is an alarm, not a rejection', LIMIT, async () => {
+  it('a pull request closed in the same second as the last one handled is not missed, and the handled one is not read again', LIMIT, async () => {
+    const closed: ClosedPull[] = [{ number: 960, closedAt: '2026-12-06T09:30:00Z', files: [START] }];
+    const w = world({ pulls: pulls(closed) });
+    w.propose(A, 'start', START, {});
+    w.propose(A, 'checked', B1, { criteria_checked: ['D1'] });
+    await w.rc.tick();
+    expect(w.written().map(e => payload(e).reason)).toEqual(['the pull request koine#960 was closed without merging']);
+    closed.push({ number: 961, closedAt: '2026-12-06T09:30:00Z', files: [B1] });
+    await w.rc.tick();
+    expect(w.written().map(e => payload(e).reason)).toEqual(['the pull request koine#960 was closed without merging', 'the pull request koine#961 was closed without merging']);
+    expect(w.state()).toMatchObject({ closedAt: '2026-12-06T09:30:00Z', closedDone: [960, 961] });
+  });
+  it('a claim proposed after the close (the record reopened in a new pull request) is not rejected; a refused token is an alarm, not a rejection; a rate limit waits', LIMIT, async () => {
     const p = pulls([{ number: 951, closedAt: '2026-12-06T08:00:00Z', files: [START] }]);
     const w = world({ pulls: p });
     w.propose(A, 'start', START, {}); // 09:01, after the close
@@ -295,9 +360,21 @@ describe('pull requests closed without a merge (no 7)', () => {
     w2.propose(A, 'start', START, {});
     await w2.rc.tick();
     expect(w2.written()).toHaveLength(0);
-    expect(w2.state()?.alarm).toMatchObject({ code: 'github' });
+    expect(w2.state()?.alarms.github).toMatchObject({ code: 'github' });
+    let clock = '2026-12-06T10:00:00Z';
+    let asks = 0;
+    const limited: PullsReader = { closedUnmerged: async () => { asks++; throw new RateLimited(120, undefined); }, openFiles: async () => new Set() };
+    const w3 = world({ pulls: limited, now: () => clock });
+    await w3.rc.tick();
+    expect(w3.state()?.pullsAfter).toBe('2026-12-06T10:02:00Z');
+    expect(w3.state()?.alarms).toEqual({});
+    await w3.rc.tick();
+    expect(asks).toBe(1);
+    clock = '2026-12-06T10:03:00Z';
+    await w3.rc.tick();
+    expect(asks).toBe(2);
   });
-  it('the GitHub reader keeps closed pull requests without a merge after the last one handled, with their files, oldest first', async () => {
+  it('the GitHub reader keeps closed pull requests without a merge at or after the last close handled, with their files, oldest first; a rate limit is RateLimited', async () => {
     const pages: Record<string, unknown> = {
       '/repos/casxi-lab/koine/pulls?state=closed&sort=updated&direction=desc&per_page=100&page=1': [
         { number: 3, closed_at: '2026-12-06T10:00:00Z', merged_at: null, updated_at: '2026-12-06T10:00:00Z' },
@@ -312,14 +389,23 @@ describe('pull requests closed without a merge (no 7)', () => {
       const u = new URL(url);
       seen.push((init.headers as Record<string, string>).authorization);
       const body = pages[u.pathname + u.search];
-      return { ok: body !== undefined, status: body === undefined ? 404 : 200, json: async () => body };
+      return { ok: body !== undefined, status: body === undefined ? 404 : 200, headers: new Headers(), json: async () => body };
     }) as unknown as typeof fetch;
     const r = githubPulls({ repo: 'casxi-lab/koine', token: 'tok', fetch: f });
     expect(await r.closedUnmerged('2026-12-06T07:00:00Z')).toEqual([
       { number: 1, closedAt: '2026-12-06T08:00:00Z', files: [B1] }, { number: 3, closedAt: '2026-12-06T10:00:00Z', files: [START] },
     ]);
-    expect(await r.closedUnmerged('2026-12-06T08:00:00Z')).toEqual([{ number: 3, closedAt: '2026-12-06T10:00:00Z', files: [START] }]);
+    expect((await r.closedUnmerged('2026-12-06T08:00:00Z')).map(p => p.number)).toEqual([1, 3]);
+    expect((await r.closedUnmerged('2026-12-06T08:00:01Z')).map(p => p.number)).toEqual([3]);
     expect(seen.every(h => h === 'Bearer tok')).toBe(true);
+    const limited = (status: number, headers: Record<string, string>) =>
+      githubPulls({ repo: 'casxi-lab/koine', token: 'tok', fetch: (async () => ({ ok: false, status, headers: new Headers(headers), json: async () => ({}) })) as unknown as typeof fetch });
+    const e1 = await limited(429, { 'retry-after': '30' }).closedUnmerged(undefined).catch(e => e);
+    expect(e1).toBeInstanceOf(RateLimited);
+    expect((e1 as RateLimited).until('2026-12-06T10:00:00Z')).toBe('2026-12-06T10:00:30Z');
+    const e2 = await limited(403, { 'x-ratelimit-remaining': '0', 'x-ratelimit-reset': String(Date.parse('2026-12-06T11:00:00Z') / 1000) }).closedUnmerged(undefined).catch(e => e);
+    expect((e2 as RateLimited).until('2026-12-06T10:00:00Z')).toBe('2026-12-06T11:00:00Z');
+    await expect(limited(403, {}).closedUnmerged(undefined)).rejects.toThrow('GitHub /repos/casxi-lab/koine/pulls: 403');
   });
 });
 
@@ -333,7 +419,7 @@ describe('old records and the backfill (no 8, DD-208; OD-D279 question 2)', () =
     const c = w.m.merge({ [old]: rec({ kind: 'batch', date: '2026-11-20', task: A, batch: 1, criteria_checked: ['D1'] }, '# 批次记录\n\n本批勾选：D1\n') });
     await w.rc.tick();
     expect(w.brief()).toEqual([['claim.confirm', A, 'checked'], ['record.merged', old, null]]);
-    expect((w.written()[0].payload as Record<string, unknown>).commit).toBe(c);
+    expect(payload(w.written()[0]).commit).toBe(c);
     expect(isOld(old, undefined)).toBe(true); // before the day is written, every record is old
   });
   it('an old start record whose head is backfilled infers no start; a record dated on or after the day is reconciled in full', () => {
@@ -350,7 +436,7 @@ describe('the import\'s range (no 9)', () => {
   it('nothing is written for a project without a row in the effectivity table, nor for a task of another stage', LIMIT, async () => {
     const w = world({ effectivity: { koine: '影子' } });
     w.m.merge({
-      'progress/history/krepi/2026-12-05-f03-t05-start.md': startRec(K),
+      [KSTART]: startRec(K),
       'progress/history/koine/2026-11-20-a05-t00-start.md': startRec('koine/0.2/A05/T00'),
     });
     await w.rc.tick();
@@ -359,7 +445,64 @@ describe('the import\'s range (no 9)', () => {
   });
 });
 
-describe('plan changes (no 10, 11, 29)', () => {
+describe('the effectivity table of the commit reconciled (review 1 H1)', () => {
+  it('R1: a new stage merged later changes nothing for the commits before it: the self-check finds no difference; a commit after it reads the new stage', LIMIT, async () => {
+    const w = world();
+    w.m.merge({ [START]: startRec(A) });
+    await w.rc.tick();
+    expect(w.brief()[0]).toEqual(['claim.confirm', A, 'start']);
+    w.table({ koine: '影子', krepi: '影子' }, { koine: '0.4', krepi: '0.1' }); // a later instantiation of koine 0.4
+    w.m.merge({ [B1]: batchRec(A, 1, { criteria_checked: ['D1'] }) });
+    await w.rc.tick();
+    // A is of 0.3, the table on that merge's first parent gives 0.4: only the record is merged
+    expect(w.brief().slice(2)).toEqual([['record.merged', B1, null]]);
+    expect((await w.rc.selfCheck()).problems).toEqual([]);
+    expect(w.state()?.alarms['self-check']).toBeUndefined();
+  });
+  it('R2: a record merged before the cutover and reconciled after it is replayed without the guards, in shadow; one merged with the cutover too; one after it is judged (ledger)', LIMIT, async () => {
+    const w = world({ effectivity: { koine: '影子' }, complete: [], slots: [] });
+    w.m.merge({ [START]: startRec(A) }); // merged while koine is 影子
+    // the cutover pull request, which also merges a record: its first parent still reads 影子
+    w.m.merge({ 'docs/governance/tracking.md': tracking({ koine: '台账' }, STAGES), 'progress/history/koine/2026-12-04-a05-t01-start.md': startRec(B) });
+    w.m.merge({ 'progress/history/koine/2026-12-06-a05-t02-start.md': startRec('koine/0.3/A05/T02') });
+    await w.rc.tick(); // the agent's own main reads 台账 already
+    const starts = w.written().filter(e => payload(e).claim === 'start').map(e => [e.type, e.subject, e.mode]);
+    expect(starts).toEqual([
+      ['claim.confirm', A, 'shadow'], ['claim.confirm', B, 'shadow'], ['claim.reject', 'koine/0.3/A05/T02', 'ledger'],
+    ]);
+    expect((await w.rc.selfCheck()).problems).toEqual([]);
+  });
+  it('R4: a project imported after a commit: its earlier records stay out of range, also for the self-check; its records after the import are reconciled', LIMIT, async () => {
+    const w = world({ effectivity: { koine: '影子' } });
+    w.m.merge({ [KSTART]: startRec(K) });
+    await w.rc.tick();
+    expect(w.written()).toEqual([]);
+    w.table({ koine: '影子', krepi: '影子' }); // krepi's import adds its row
+    w.m.merge({ 'progress/history/krepi/2026-12-06-f03-t05-batch1.md': batchRec(K, 1, { criteria_checked: ['D1'] }) });
+    await w.rc.tick();
+    expect(w.brief()).toEqual([['claim.confirm', K, 'checked'], ['record.merged', 'progress/history/krepi/2026-12-06-f03-t05-batch1.md', null]]);
+    expect((await w.rc.selfCheck()).problems).toEqual([]);
+  });
+  it('the table reader: no first parent or no table section, no rows; a table that does not read stops the round with an alarm', LIMIT, async () => {
+    const m = new Main(undefined);
+    const g = new CliGit(m.clone);
+    const c1 = m.merge({ [START]: startRec(A) }); // no tracking.md on its first parent
+    const c2 = m.table({ koine: '台账' });
+    const c3 = m.merge({ [B1]: batchRec(A, 1, {}) });
+    execFileSync('git', ['-C', m.clone, 'fetch', '-q', 'origin'], { env: GIT_ENV });
+    const r = new TableReader(g);
+    expect((await r.at(c1)).effectivity('koine')).toBeUndefined();
+    expect((await r.at(c2)).effectivity('koine')).toBeUndefined();
+    expect([(await r.at(c3)).effectivity('koine'), (await r.at(c3)).stage('koine')]).toEqual(['台账', '0.3']);
+    const w = world();
+    w.m.merge({ 'docs/governance/tracking.md': tracking({ koine: '影子' }, STAGES).replace('影子', '切换中') });
+    w.m.merge({ [START]: startRec(A) });
+    expect((await w.rc.tick()).stopped).toBe('effectivity');
+    expect(w.state()?.alarms.main).toMatchObject({ code: 'effectivity' });
+  });
+});
+
+describe('plan changes (no 10, 11, 29; review 1 L1)', () => {
   const pc = 'progress/history/koine/2026-12-06-a05-t00-plan-change.md';
   it('the pending claims of a task the plan cancels are rejected; the plan view not knowing holds the commit, with an alarm', LIMIT, async () => {
     const w = world({ cancelled: [B] });
@@ -374,23 +517,41 @@ describe('plan changes (no 10, 11, 29)', () => {
     expect(r.stopped).toBe('plan-unknown');
     expect(u.written()).toEqual([]);
     expect(u.rc.reconciledThrough()).toBe(before);
-    expect(u.state()?.alarm?.code).toBe('plan-unknown');
+    expect(u.state()?.alarms.main?.code).toBe('plan-unknown');
   });
   it('criteria_reopened: the reconciler confirms the record for each task it names, and the criteria are unchecked until a later record checks them again', LIMIT, async () => {
     const w = world();
     w.m.merge({ [B1]: batchRec(A, 1, { criteria_checked: ['D1', 'D2'] }) });
     w.m.merge({ [pc]: rec({ kind: 'plan-change', date: '2026-12-06', task: A, tasks: [A], criteria_reopened: [{ task: A, after_batch: 1, criteria: ['D2'] }] }) });
     await w.rc.tick();
-    const reopen = w.written().find(e => (e.payload as Record<string, unknown>).claim === 'merged');
+    const reopen = w.written().find(e => payload(e).claim === 'merged');
     expect(reopen).toMatchObject({ type: 'claim.confirm', subject: A, payload: { record: pc, values: { criteria_reopened: [{ task: A, after_batch: 1, criteria: ['D2'] }] } } });
     expect(w.projection().groups.shadow.tasks[A].checked).toEqual(['D1']);
     w.m.merge({ [B2]: batchRec(A, 2, { criteria_checked: ['D2'] }) });
     await w.rc.tick();
     expect(w.projection().groups.shadow.tasks[A].checked).toEqual(['D1', 'D2']);
   });
+  it('R8: a plan change reopening D2 and the batch that checks D2 again, in one merge: the reopen comes first and D2 stays checked', LIMIT, async () => {
+    const w = world();
+    w.m.merge({ [B1]: batchRec(A, 1, { criteria_checked: ['D1', 'D2'] }) });
+    w.m.merge({ [pc]: rec({ kind: 'plan-change', date: '2026-12-06', task: A, tasks: [A], criteria_reopened: [{ task: A, after_batch: 1, criteria: ['D2'] }] }), [B2]: batchRec(A, 2, { criteria_checked: ['D2'] }) });
+    await w.rc.tick();
+    expect(w.projection().groups.shadow.tasks[A].checked).toEqual(['D1', 'D2']);
+    expect((await w.rc.selfCheck()).problems).toEqual([]);
+  });
+  it('after_batch is read: a criterion a later batch checked again in an earlier merge is not reopened; the others are', LIMIT, async () => {
+    const w = world();
+    w.m.merge({ [B1]: batchRec(A, 1, { criteria_checked: ['D1', 'D2', 'D3'] }) });
+    w.m.merge({ [B2]: batchRec(A, 2, { criteria_checked: ['D2'] }) }); // batch 2 merges before the plan change
+    w.m.merge({ [pc]: rec({ kind: 'plan-change', date: '2026-12-06', task: A, tasks: [A], criteria_reopened: [{ task: A, after_batch: 1, criteria: ['D2', 'D3'] }] }) });
+    await w.rc.tick();
+    const reopen = w.written().find(e => payload(e).claim === 'merged');
+    expect(payload(reopen!).values).toEqual({ criteria_reopened: [{ task: A, after_batch: 1, criteria: ['D3'] }] });
+    expect(w.projection().groups.shadow.tasks[A].checked).toEqual(['D1', 'D2']);
+  });
 });
 
-describe('the guards when the record merges (no 13, 14, 34)', () => {
+describe('the guards when the record merges (no 13, 14, 34; review 1 H2)', () => {
   it('after the cutover: a start whose dependencies are not COMPLETE is rejected, pending or not; the self-check then finds no difference', LIMIT, async () => {
     const w = world({ effectivity: { koine: '台账' }, complete: [] });
     w.propose(A, 'start', START, {}, 'ledger');
@@ -413,10 +574,57 @@ describe('the guards when the record merges (no 13, 14, 34)', () => {
     await shadow.rc.tick();
     expect(shadow.brief()).toEqual([['claim.confirm', A, 'start'], ['record.merged', START, null]]);
   });
+  const DEP = 'koine/0.3/A04/T00';
+  /** A plan view on the ledger's state: A's dependency DEP is COMPLETE once the ledger holds it closed. */
+  const depPlan = (calls?: [string, number][]) => (commit: string, state: Projection): ReconcilePlan => {
+    calls?.push([commit, state.seq]);
+    const t = state.groups.main.tasks;
+    return {
+      ...samplePlan({ slots: [A, B] }), criteria: () => undefined, cancelled: () => false,
+      dependenciesComplete: task => (task === A ? Object.hasOwn(t, DEP) && t[DEP].closed : true),
+    };
+  };
+  it('the start\'s dependency becomes COMPLETE after the start merged: the rejection stands, and the self-check finds no difference', LIMIT, async () => {
+    const w = world({ effectivity: { koine: '台账' }, planAt: depPlan() });
+    w.m.merge({ [START]: startRec(A) });
+    await w.rc.tick();
+    expect(w.brief()[0]).toEqual(['claim.reject', A, 'start']);
+    // DEP closes later in the ledger
+    w.server.inject({
+      id: 'session-dep-close', type: 'claim.confirm', project: 'koine', subject: DEP, expect: 0, mode: 'ledger', source: 'reconciler', actor: RECONCILER_ACTOR,
+      at: '2026-12-06T11:00:00Z', payload: { claim: 'close', record: 'progress/history/koine/2026-12-06-a04-t00-close.md', values: { result: 'PASS' }, commit: 'f'.repeat(40) }, sig: `${'A'.repeat(86)}==`,
+    });
+    await w.agent.refresh();
+    expect(replay(spec, w.store.mirror()).groups.main.tasks[DEP].closed).toBe(true);
+    expect((await w.rc.selfCheck()).problems).toEqual([]);
+  });
+  it('R3: a finding reassigned after its disposition merged: the confirmation stands, and the self-check finds no difference', LIMIT, async () => {
+    let transfer = Number.POSITIVE_INFINITY;
+    const findingsAt = (state: Projection): FindingView => ({ assignees: f => (f === 'DD-204' ? (state.seq >= transfer ? [B] : [A]) : undefined) });
+    const w = world({ effectivity: { koine: '台账' }, findingsAt });
+    w.m.merge({ [B1]: batchRec(A, 1, { resolves: ['DD-204'] }) });
+    await w.rc.tick();
+    expect(w.written()[0]).toMatchObject({ type: 'claim.confirm', subject: 'DD-204' });
+    transfer = w.server.inject({
+      id: 'session-transfer', type: 'finding.transfer', project: 'koine', subject: 'DD-204', expect: 0, mode: 'ledger', source: 'session', actor: ACTOR,
+      at: '2026-12-06T11:00:00Z', payload: { to: [B] }, sig: `${'A'.repeat(86)}==`,
+    }).seq;
+    await w.agent.refresh();
+    expect(w.store.mirror().some(e => e.seq === transfer)).toBe(true);
+    expect((await w.rc.selfCheck()).problems).toEqual([]);
+  });
+  it('the plan view is asked at each commit on the ledger as it was before that commit\'s events', LIMIT, async () => {
+    const calls: [string, number][] = [];
+    const w = world({ effectivity: { koine: '台账' }, planAt: depPlan(calls) });
+    const c1 = w.m.merge({ [START]: startRec(A) });
+    const c2 = w.m.merge({ 'progress/history/koine/2026-12-04-a05-t01-start.md': startRec(B) });
+    await w.rc.tick();
+    expect(calls).toEqual([[c1, 0], [c2, 2]]);
+  });
 });
 
-describe('the hourly self-check and the replay (no 14, 15)', () => {
-  it('computes each commit\'s events again from main and finds none different; a changed event is a difference and an alarm', LIMIT, async () => {
+describe('the hourly self-check and the replay (no 14, 15; review 1 L8)', () => {
+  it('computes each commit\'s events again from main and finds none different; a changed event is a difference, an alarm and in the status', LIMIT, async () => {
     const w = world({ criteria: { [A]: ['D1', 'D2'] } });
     w.propose(A, 'checked', B1, { criteria_checked: ['D1'] });
     w.m.merge({ [START]: startRec(A, { denominators: { D2: 4 } }) });
@@ -427,63 +635,176 @@ describe('the hourly self-check and the replay (no 14, 15)', () => {
     expect(w.state()?.check).toMatchObject({ ok: true });
     // the same check from the outside, as the import and the review run it
     const again = await recompute({
-      spec, git: new CliGit(w.m.clone), events: w.server.events, planAt: () => w.plan, findings: { assignees: () => undefined },
-      effectivity: sampleEffectivity({ koine: '影子' }), stage: () => '0.3', effectiveDay: undefined, start: w.since, through: w.rc.reconciledThrough() as string,
+      spec, git: new CliGit(w.m.clone), events: w.server.events, planAt: () => w.plan, findingsAt: () => ({ assignees: () => undefined }),
+      effectiveDay: undefined, start: w.since, through: w.rc.reconciledThrough() as string, base: w.state()?.base,
     });
     expect(again).toEqual([]);
     // an event changed in the ledger (a forged value) is found
-    const i = w.server.events.findIndex(e => e.source === 'reconciler' && (e.payload as Record<string, unknown>).claim === 'progress');
-    w.server.events[i] = { ...w.server.events[i], payload: { ...(w.server.events[i].payload as object), values: { criteria_progress: { D2: '4/4' } } } } as LedgerEvent;
-    const tampered = await recompute({
-      spec, git: new CliGit(w.m.clone), events: w.server.events, planAt: () => w.plan, findings: { assignees: () => undefined },
-      effectivity: sampleEffectivity({ koine: '影子' }), stage: () => '0.3', effectiveDay: undefined, start: w.since, through: w.rc.reconciledThrough() as string,
-    });
-    expect(tampered).toHaveLength(1);
-    expect(tampered[0]).toMatch(/event 2: the ledger holds .*4\/4.*main gives .*1\/4/);
+    const events = w.store.mirror().map(e => ({ ...e }));
+    const i = events.findIndex(e => e.source === 'reconciler' && payload(e).claim === 'progress');
+    events[i] = { ...events[i], payload: { ...payload(events[i]), values: { criteria_progress: { D2: '4/4' } } } };
+    w.tamper(events);
+    const r = await w.rc.selfCheck();
+    expect(r.problems).toHaveLength(1);
+    expect(r.problems[0]).toMatch(/event 2: the ledger holds .*4\/4.*main gives .*1\/4/);
+    expect(w.state()?.alarms['self-check']).toMatchObject({ code: 'self-check' });
+    expect(w.rc.status()).toMatchObject({ check: { ok: false }, alarms: { 'self-check': { code: 'self-check' } } });
+    w.tamper(undefined);
+    expect((await w.rc.selfCheck()).ok).toBe(true);
+    expect(w.state()?.alarms['self-check']).toBeUndefined();
   });
-  it('commits reconciled before a project\'s cutover are computed again without the new guards (their events\' mode tells)', LIMIT, async () => {
-    const rows: Record<string, LedgerState> = { koine: '影子' };
-    const w = world({ effectivity: rows, complete: [], slots: [] });
+  it('commits reconciled before a project\'s cutover are computed again without the new guards (the table on their first parents)', LIMIT, async () => {
+    const w = world({ effectivity: { koine: '影子' }, complete: [], slots: [] });
     w.m.merge({ [START]: startRec(A) });
     await w.rc.tick();
     expect(w.brief()[0]).toEqual(['claim.confirm', A, 'start']);
-    rows.koine = '台账'; // the cutover
+    w.table({ koine: '台账' }); // the cutover
+    await w.rc.tick();
     expect((await w.rc.selfCheck()).problems).toEqual([]);
   });
   it('the replay of a range serves the import: readMerge and decideMerge from an empty ledger give the claims of every record', LIMIT, async () => {
-    const m = new Main();
+    const m = new Main({ koine: '影子' });
     const since = m.head();
     m.merge({ [START]: startRec(A) });
     const c = m.merge({ [B1]: batchRec(A, 1, { criteria_checked: ['D1'] }) });
     const g = new CliGit(m.clone);
     execFileSync('git', ['-C', m.clone, 'fetch', '-q', 'origin'], { env: GIT_ENV });
     const plan: ReconcilePlan = { ...samplePlan(), criteria: () => undefined, cancelled: () => false };
-    const ctx = { spec, events: [] as LedgerEvent[], state: replay(spec, []), effectivity: sampleEffectivity({ koine: '影子' }), stage: () => '0.3', findings: { assignees: () => undefined } };
+    const tables = new TableReader(g);
     let carry = emptyCarry();
     const all: string[] = [];
     for (const commit of await g.firstParents(since, c)) {
-      const d = decideMerge(ctx, await readMerge(spec, g, commit, plan, undefined), carry);
+      const state = replay(spec, []);
+      const d = decideMerge({ spec, pending: new Map(), state, table: await tables.at(commit), plan, findings: { assignees: () => undefined } }, await readMerge(spec, g, commit, undefined), carry);
       if (d.kind !== 'write') throw new Error('held');
       carry = d.carry;
       all.push(...d.drafts.map(x => `${x.type} ${x.subject}`));
     }
     expect(all).toEqual([`claim.confirm ${A}`, `record.merged ${START}`, `claim.confirm ${A}`, `record.merged ${B1}`]);
+    // without a table nothing is in range
+    const none = decideMerge({ spec, pending: new Map(), state: replay(spec, []), table: NO_TABLE, plan, findings: { assignees: () => undefined } }, await readMerge(spec, g, c, undefined), emptyCarry());
+    expect(none).toMatchObject({ kind: 'write', drafts: [] });
   });
 });
 
-describe('HEAD.json and the state (no 16)', () => {
-  it('reconciled_through is 0 before the reconciler starts and its last commit after', LIMIT, async () => {
+describe('the state: HEAD.json, the prime, the ids and the alarms (no 16; review 1 M1, M3, L2, L3, L5)', () => {
+  it('reconciled_through is 0 before the reconciler starts, and for an export the last commit whose events it holds (L3)', LIMIT, async () => {
     const w = world();
     expect(w.rc.reconciledThrough()).toBe(w.since);
-    const none = new Reconciler({
-      spec: () => spec, git: new CliGit(w.m.clone), events: () => [], write: async () => [], planAt: () => w.plan, findings: { assignees: () => undefined },
-      effectivity: () => undefined, stage: () => undefined, effectiveDay: () => undefined, state: { load: () => undefined, save: () => undefined }, now: () => 'x',
-    });
+    const none = new Reconciler({ ...w.deps, state: { load: () => undefined, save: () => undefined }, since: undefined });
     expect(none.reconciledThrough()).toBe(0);
-    const c = w.m.merge({ [START]: startRec() });
+    expect(none.reconciledThrough(5)).toBe(0);
+    const c = w.m.merge({ [START]: startRec() }); // two events: seq 1 and 2
     await w.rc.tick();
     expect(w.rc.reconciledThrough()).toBe(c);
     expect(w.state()?.through).toBe(c);
+    expect([w.rc.reconciledThrough(0), w.rc.reconciledThrough(1)]).toEqual([w.since, w.since]);
+    expect(w.rc.reconciledThrough(2)).toBe(c);
+    const c2 = w.m.merge({ [B1]: batchRec(A, 1, {}) }); // seq 3
+    await w.rc.tick();
+    expect([w.rc.reconciledThrough(2), w.rc.reconciledThrough(3)]).toEqual([c, c2]);
+  });
+  it('the prime (M3): from the root to the start it keeps the frozen denominators and where decisions are recorded, writing nothing; again after the state is lost', LIMIT, async () => {
+    const adr = 'docs/decisions/0084-x.md';
+    const w = world({
+      before: m => {
+        m.merge({ [START]: startRec(A, { denominators: { D1: 16 }, resolves: ['OD-D276'] }) });
+        m.merge({ [adr]: rec({ status: '已接受', concludes: ['OD-D280'] }) });
+      },
+    });
+    await w.rc.tick();
+    expect(w.written()).toEqual([]);
+    expect(w.state()).toMatchObject({ primed: true, denominators: { [A]: { D1: 16 } }, recorded: { 'OD-D276': START, 'OD-D280': adr } });
+    w.m.merge({ [B1]: batchRec(A, 1, { criteria_progress: { D1: '5/99' }, resolves: ['OD-D276', 'OD-D281'] }) });
+    await w.rc.tick();
+    const progress = w.written().find(e => payload(e).claim === 'progress');
+    expect(payload(progress!).values).toEqual({ criteria_progress: { D1: '5/16' } });
+    expect([w.rc.recordedIn('OD-D276'), w.rc.recordedIn('OD-D281')]).toEqual([START, B1]);
+    expect((await w.rc.selfCheck()).problems).toEqual([]);
+    // the state lost: primed again from the root, the same events found stored, nothing new written
+    const n = w.written().length;
+    let again: ReconcileState | undefined;
+    const fresh = new Reconciler({ ...w.deps, state: { load: () => again, save: s => (again = JSON.parse(JSON.stringify(s)) as ReconcileState) } });
+    await fresh.tick();
+    expect(w.written()).toHaveLength(n);
+    expect([fresh.reconciledThrough(), fresh.recordedIn('OD-D276')]).toEqual([w.rc.reconciledThrough(), START]);
+  });
+  it('R9 (M1): a refusal in the middle of a commit, then a retry: the ids come from the content, so the confirmation is written', LIMIT, async () => {
+    const w = world();
+    w.propose(A, 'checked', B1, { criteria_checked: ['D1', 'D2'] });
+    w.m.merge({ [B1]: batchRec(A, 1, { criteria_checked: ['D1'] }) });
+    const post = w.server.post.bind(w.server);
+    let refuseOnce = true;
+    w.server.post = async (events: readonly Record<string, unknown>[]) => {
+      if (refuseOnce && events.some(e => e.type === 'claim.confirm')) {
+        refuseOnce = false;
+        return { status: 409, results: [{ index: 0, status: 409, error: 'refused once' }], seq: w.server.events.length, hash: '' } as never;
+      }
+      return post(events);
+    };
+    const first = await w.rc.tick();
+    const alarm = w.state()?.alarms.main;
+    await w.rc.tick();
+    expect(w.brief()).toEqual([['claim.reject', A, 'checked'], ['claim.confirm', A, 'checked'], ['record.merged', B1, null]]);
+    expect(w.projection().groups.shadow.tasks[A].checked).toEqual(['D1']);
+    expect([first.stopped, alarm?.code, w.state()?.alarms.main]).toEqual(['refused', 'server-409', undefined]);
+  });
+  it('an id stored with other content stops the write with an alarm (id-conflict); with the same content it is skipped', LIMIT, async () => {
+    const w = world();
+    const draft = { id: 'rc-000000000000-0000000000000001', type: 'record.merged', project: 'koine', subject: START, mode: 'shadow', payload: { commit: 'a'.repeat(40) } };
+    expect(await w.agent.runInternal('reconciler', RECONCILER_ACTOR, () => [draft])).toMatchObject([{ status: 'stored' }]);
+    expect(await w.agent.runInternal('reconciler', RECONCILER_ACTOR, () => [draft])).toMatchObject([{ status: 'skipped', seq: 1 }]);
+    expect(await w.agent.runInternal('reconciler', RECONCILER_ACTOR, () => [{ ...draft, payload: { commit: 'b'.repeat(40) } }, draft])).toEqual([
+      { index: 0, id: draft.id, status: 'refused', code: 'id-conflict', reason: `${draft.id} is stored with other content (seq 1)` },
+    ]);
+    expect(w.server.events).toHaveLength(1);
+  });
+  it('R7 (L2): main rewritten, the last commit reconciled no longer on it: an alarm, and nothing more is reconciled', LIMIT, async () => {
+    const w = world();
+    w.m.merge({ [START]: startRec(A) });
+    await w.rc.tick();
+    const n = w.written().length;
+    git(w.m.work, 'reset', '-q', '--hard', w.since);
+    git(w.m.work, 'push', '-q', '--force', 'origin', 'main');
+    w.m.merge({ [START]: startRec(A) });
+    expect((await w.rc.tick()).stopped).toBe('main-rewritten');
+    expect(w.written()).toHaveLength(n);
+    expect(w.state()?.alarms.main).toMatchObject({ code: 'main-rewritten' });
+  });
+  it('a git failure while walking is an alarm in the status, cleared by the next good round; a renamed record claims only what is new (L2)', LIMIT, async () => {
+    let fail = false;
+    const w = world({
+      git: g => ({
+        remoteMain: () => g.remoteMain(), fetch: () => g.fetch(), head: () => g.head(), firstParents: (a, b) => g.firstParents(a, b),
+        changes: c => (fail ? Promise.reject(new Error('git diff-tree: broken')) : g.changes(c)), show: (c, p) => g.show(c, p), parent: c => g.parent(c),
+        isAncestor: (a, b) => g.isAncestor(a, b), commitTime: c => g.commitTime(c), has: c => g.has(c),
+      }),
+    });
+    const weekly = 'progress/history/koine/2026-12-06-weekly.md';
+    await w.rc.tick(); // primed
+    w.m.merge({ [weekly]: rec({ kind: 'review', date: '2026-12-06', resolves: ['DD-205'] }) });
+    fail = true;
+    expect((await w.rc.tick()).stopped).toBe('git');
+    expect(w.rc.status()?.alarms.git).toMatchObject({ code: 'git', reason: expect.stringContaining('git diff-tree: broken') });
+    fail = false;
+    await w.rc.tick();
+    expect(w.state()?.alarms.git).toBeUndefined();
+    const moved = 'progress/history/koine/2026-12-06-weekly-review.md';
+    w.m.rename(weekly, moved, rec({ kind: 'review', date: '2026-12-06', resolves: ['DD-205', 'DD-206'] }));
+    await w.rc.tick();
+    expect(w.brief().slice(2)).toEqual([['claim.confirm', 'DD-206', 'finding'], ['record.merged', moved, null]]);
+  });
+  it('the alarms are kept per source (L5): the self-check\'s stays while main moves on and GitHub fails', LIMIT, async () => {
+    const failing: PullsReader = { closedUnmerged: async () => { throw new Error('GitHub /repos/x/pulls: 401'); }, openFiles: async () => new Set() };
+    const w = world({ pulls: failing });
+    w.m.merge({ [START]: startRec(A) });
+    await w.rc.tick();
+    w.tamper([]);
+    await w.rc.selfCheck();
+    w.tamper(undefined);
+    w.m.merge({ [B1]: batchRec(A, 1, {}) });
+    await w.rc.tick();
+    expect(Object.keys(w.state()!.alarms).sort()).toEqual(['github', 'self-check']);
   });
 });
 
@@ -500,10 +821,15 @@ describe('the evidence keys (宣称与证据键; no 17–34)', () => {
   it('checked: criteria_checked, with the task and batch of the pending claim (no 18)', LIMIT, async () => {
     const w = world();
     w.propose(A, 'checked', B1, { criteria_checked: ['D1', 'D2'] });
+    w.propose(A, 'checked', B2, { criteria_checked: ['D3'] }); // the same task's batch 2: another record
+    w.propose(B, 'checked', B1, { criteria_checked: ['D1', 'D2'] }); // another task, the same record
     w.m.merge({ [B1]: batchRec(A, 1, { criteria_checked: ['D1', 'D2'] }) });
     await w.rc.tick();
-    expect(w.brief()[0]).toEqual(['claim.confirm', A, 'checked']);
+    expect(w.written()[0]).toMatchObject({ type: 'claim.confirm', subject: A, payload: { claim: 'checked', record: B1 } });
     expect(w.projection().groups.shadow.tasks[A].checked).toEqual(['D1', 'D2']);
+    // batch 2's claim waits for its record; the other task's claim on this record is rejected
+    expect([...pendingClaims(w.server.events).values()].map(p => [p.subject, p.record])).toEqual([[A, B2]]);
+    expect(w.written().find(e => e.type === 'claim.reject')).toMatchObject({ subject: B, payload: { reason: 'the merged record does not carry it' } });
   });
   it('a record of several tasks: criteria_others marks the task each reference names; without a task, one claim per named task (no 19)', LIMIT, async () => {
     const w = world();
@@ -529,9 +855,19 @@ describe('the evidence keys (宣称与证据键; no 17–34)', () => {
     w.m.merge({ [pc]: rec({ kind: 'plan-change', date: '2026-12-06', task: A, tasks: [A], denominators: { D1: 18, [`${B}#D2`]: 7 } }, 'OD-D282') });
     w.m.merge({ 'progress/history/koine/2026-12-06-a05-t00-batch3.md': batchRec(A, 3, { criteria_progress: { D1: '18/16', [`${B}#D2`]: '2/9' } }) });
     await w.rc.tick();
-    const counts = w.written().filter(e => (e.payload as Record<string, unknown>).claim === 'progress').map(e => ((e.payload as Record<string, Record<string, unknown>>).values.criteria_progress));
+    const counts = w.written().filter(e => payload(e).claim === 'progress').map(e => (payload(e).values as Record<string, unknown>).criteria_progress);
     expect(counts).toEqual([{ D1: '5/16' }, { D1: '9/16', D2: '1/3' }, { D1: '18/18', [`${B}#D2`]: '2/7' }]);
     expect(w.projection().groups.shadow.tasks[B].progress).toEqual({ D2: '2/7' });
+  });
+  it('progress: a pending claim is compared with the record\'s own values, then confirmed with the frozen denominator (L6)', LIMIT, async () => {
+    const w = world();
+    w.m.merge({ [START]: startRec(A, { denominators: { D1: 16 } }) });
+    w.propose(A, 'progress', B1, { criteria_progress: { D1: '5/99' } });
+    w.m.merge({ [B1]: batchRec(A, 1, { criteria_progress: { D1: '5/99' } }) });
+    await w.rc.tick();
+    expect(w.written().some(e => e.type === 'claim.reject')).toBe(false);
+    expect(payload(w.written().find(e => payload(e).claim === 'progress')!).values).toEqual({ criteria_progress: { D1: '5/16' } });
+    expect(pendingClaims(w.server.events).size).toBe(0);
   });
   it('close: closes and result, effective when every criterion is; held until a later record checks the rest (no 22)', LIMIT, async () => {
     const w = world({ criteria: { [A]: ['D1', 'D2'] } });
@@ -539,12 +875,12 @@ describe('the evidence keys (宣称与证据键; no 17–34)', () => {
     w.m.merge({ [B1]: batchRec(A, 1, { criteria_checked: ['D1'] }) });
     const c = w.m.merge({ [close]: rec({ kind: 'close', date: '2026-12-06', task: A, batch: 3, closes: true, result: 'PASS', criteria_checked: [] }) });
     await w.rc.tick();
-    expect(w.written().some(e => (e.payload as Record<string, unknown>).claim === 'close')).toBe(false);
+    expect(w.written().some(e => payload(e).claim === 'close')).toBe(false);
     expect(w.state()?.held).toHaveLength(1);
     // batch 2's record merges after the close (batch numbers do not order merges)
     w.m.merge({ [B2]: batchRec(A, 2, { criteria_checked: ['D2'] }) });
     await w.rc.tick();
-    const conf = w.written().find(e => (e.payload as Record<string, unknown>).claim === 'close');
+    const conf = w.written().find(e => payload(e).claim === 'close');
     expect(conf).toMatchObject({ payload: { record: close, values: { result: 'PASS' }, commit: c } });
     expect(w.projection().groups.shadow.tasks[A]).toMatchObject({ closed: true, result: 'PASS' });
     expect(w.state()?.held).toEqual([]);
@@ -560,19 +896,21 @@ describe('the evidence keys (宣称与证据键; no 17–34)', () => {
     expect(w.brief().map(x => x[2])).toEqual(['checked', null, 'checked', null, 'close']);
     expect(w.projection().groups.shadow.tasks[B]).toMatchObject({ closed: true, result: 'QUALIFIED' });
   });
-  it('a finding\'s disposition: resolves (OPEN or DEFERRED; listed again it confirms again and fails nothing), absorbs, rejects, defers (no 23–26)', LIMIT, async () => {
+  it('a finding\'s disposition: resolves (listed again it confirms again and fails nothing), absorbs, rejects, defers (no 23–26)', LIMIT, async () => {
     const w = world();
     w.m.merge({ [START]: startRec(A, { absorbs: ['DD-204'], rejects: ['DD-217'], defers: ['DD-210'], resolves: ['DD-209', 'OD-D276'] }) });
-    w.m.merge({ [B1]: batchRec(A, 1, { resolves: ['DD-209'], absorbs: ['DD-211'] }) }); // absorbs is not read from a batch record
+    const c = w.m.merge({ [B1]: batchRec(A, 1, { resolves: ['DD-209'], absorbs: ['DD-211'] }) }); // absorbs is not read from a batch record
     await w.rc.tick();
-    const disp = w.written().filter(e => (e.payload as Record<string, unknown>).claim === 'finding').map(e => [e.subject, (e.payload as Record<string, unknown>).values]);
+    const disp = w.written().filter(e => payload(e).claim === 'finding').map(e => [e.subject, payload(e).values]);
     expect(disp).toEqual([
       ['DD-209', { resolves: ['DD-209'] }], ['DD-204', { absorbs: ['DD-204'] }], ['DD-217', { rejects: ['DD-217'] }], ['DD-210', { defers: ['DD-210'] }],
       ['DD-209', { resolves: ['DD-209'] }],
     ]);
+    // listed again: no alarm, the reconciler goes on (OPEN, DEFERRED and RESOLVED are the findings projection's, koine/0.3/A03/T01)
+    expect([w.rc.reconciledThrough(), w.state()?.alarms]).toEqual([c, {}]);
     expect(w.rc.recordedIn('OD-D276')).toBe(START);
   });
-  it('the guards of a disposition after the cutover: assigned to the record\'s task; without a task by kind and basis; never across projects (no 27)', () => {
+  it('the guards of a disposition after the cutover: assigned to the record\'s task; without a task by kind and basis; a maintenance record by its numbers\' project; never across projects (no 27)', () => {
     const view = { assignees: (id: string) => ({ 'DD-204': [A], 'DD-210': [] } as Record<string, string[]>)[id] };
     const d = (o: Partial<Parameters<typeof dispositionGuard>[2]>) => dispositionGuard(spec, view, { dir: 'koine', findings: [], basis: false, finding: 'DD-204', ...o });
     expect(d({ kind: 'batch', task: A })).toBeNull();
@@ -586,19 +924,49 @@ describe('the evidence keys (宣称与证据键; no 17–34)', () => {
     expect(d({ kind: 'founding' })?.code).toBe('kind-cannot-dispose');
     expect(d({ kind: 'batch', task: A, finding: 'KD-12' })?.code).toBe('cross-project');
     expect(d({ kind: 'batch', task: A, finding: 'DD-999' })?.code).toBe('plan-unknown');
-    // the basis is a decision of the project, written as an OD number or an answer number, nothing freer
+    expect(d({ kind: 'maintenance', owners: ['koine'], finding: 'DD-210' })).toBeNull();
+    expect(d({ kind: 'maintenance', owners: ['koine', 'kyto'], finding: 'DD-210' })?.code).toBe('mixed-projects');
+    // the basis is a decision of the project, written as an OD number or its answer number, nothing freer
     expect(hasDecisionBasis(spec, 'koine', '负责人以 OD-D282 第 2 题定')).toBe(true);
     expect(hasDecisionBasis(spec, 'koine', '负责人 OD-K40 定')).toBe(false);
     expect(hasDecisionBasis(spec, 'kyto', '照 kyto-150 的回答')).toBe(true);
     expect(hasDecisionBasis(spec, 'koine', '负责人第 3 项')).toBe(false);
     expect(hasDecisionBasis(spec, 'koine', 'koine-0.3 的计划')).toBe(false);
   });
+  it('R5 (M2): each project\'s answer number in its own shape; koine\'s is its OD number only', () => {
+    expect(hasDecisionBasis(spec, 'koine', '回答文件 `doc-governance-2026-11-17/koine-03/a05-t01/owner-answers.json`')).toBe(false);
+    expect(hasDecisionBasis(spec, 'koine', '见 koine-03 的工件')).toBe(false);
+    expect(hasDecisionBasis(spec, 'krepi', '负责人 krepi-349 定')).toBe(true);
+    expect(hasDecisionBasis(spec, 'krepi', '见 krepi-0.1 的计划')).toBe(false);
+    expect(hasDecisionBasis(spec, 'kyto', '照 kyto-150')).toBe(true);
+    expect(hasDecisionBasis(spec, 'kalyx', '回答 kalyx-20261204T0915Z')).toBe(true);
+    expect(hasDecisionBasis(spec, 'kalyx', 'worktree kalyx-0.2-cd57')).toBe(false);
+    expect(hasDecisionBasis(spec, 'kosmo', '回答 kosmo-20261201T080000Z')).toBe(true);
+    expect(hasDecisionBasis(spec, 'kosmo', 'kosmo-12')).toBe(false);
+  });
   it('a disposition refused by the guard after the cutover is rejected, also without a pending claim', LIMIT, async () => {
     const w = world({ effectivity: { koine: '台账' }, assignees: { 'DD-204': [B] } });
     w.m.merge({ [B1]: batchRec(A, 1, { resolves: ['DD-204'] }) });
     await w.rc.tick();
-    expect(w.written()[0]).toMatchObject({ type: 'claim.reject', subject: 'DD-204', payload: { claim: 'finding' } });
+    expect(w.written()[0]).toMatchObject({ type: 'claim.reject', subject: 'DD-204', mode: 'ledger', payload: { claim: 'finding' } });
     expect((w.written()[0].payload as Record<string, string>).reason).toMatch(/^not-assigned/);
+  });
+  it('R10 (H3): a maintenance record is reconciled in the project of its numbers; one of several projects is refused after the cutover', LIMIT, async () => {
+    const mnt = 'progress/history/maintenance/2026-12-06-x.md';
+    const w = world();
+    w.m.merge({ [mnt]: rec({ kind: 'maintenance', date: '2026-12-06', resolves: ['DD-210', 'OD-D152'] }) });
+    await w.rc.tick();
+    expect(w.written().map(e => [e.type, e.project, e.subject])).toEqual([['claim.confirm', 'koine', 'DD-210'], ['record.merged', 'koine', mnt]]);
+    expect(w.rc.recordedIn('OD-D152')).toBe(mnt);
+    const l = world({ effectivity: { koine: '台账', kyto: '台账' }, stages: { kyto: '0.1' }, assignees: { 'DD-210': [], 'MD-19': [] } });
+    const mixed = 'progress/history/maintenance/2026-12-06-y.md';
+    l.m.merge({ [mnt]: rec({ kind: 'maintenance', date: '2026-12-06', resolves: ['DD-210'] }) });
+    l.m.merge({ [mixed]: rec({ kind: 'maintenance', date: '2026-12-06', resolves: ['DD-211', 'MD-19'] }) });
+    await l.rc.tick();
+    expect(l.written().map(e => [e.type, e.project, e.subject, (payload(e).reason as string | undefined)?.split(':')[0] ?? null])).toEqual([
+      ['claim.confirm', 'koine', 'DD-210', null], ['record.merged', 'koine', mnt, null],
+      ['claim.reject', 'koine', 'DD-211', 'mixed-projects'], ['claim.reject', 'kyto', 'MD-19', 'mixed-projects'], ['record.merged', 'koine', mixed, null],
+    ]);
   });
   it('one batch, two records: each is evidence for its own keys (no 31); batch 2\'s record merged before batch 1\'s (no 32)', LIMIT, async () => {
     const w = world();
@@ -606,7 +974,7 @@ describe('the evidence keys (宣称与证据键; no 17–34)', () => {
     w.m.merge({ [B2]: batchRec(A, 2, { criteria_checked: ['D3'] }) });
     w.m.merge({ [B1]: batchRec(A, 1, { criteria_checked: ['D1'] }), [b1b]: batchRec(A, 1, { criteria_checked: ['D2'] }) });
     await w.rc.tick();
-    const checks = w.written().filter(e => (e.payload as Record<string, unknown>).claim === 'checked').map(e => [(e.payload as Record<string, unknown>).record, (e.payload as Record<string, Record<string, unknown>>).values.criteria_checked]);
+    const checks = w.written().filter(e => payload(e).claim === 'checked').map(e => [payload(e).record, (payload(e).values as Record<string, unknown>).criteria_checked]);
     // in a commit, records in path order
     expect(checks).toEqual([[B2, ['D3']], [b1b, ['D2']], [B1, ['D1']]]);
     expect(w.projection().groups.shadow.tasks[A].checked).toEqual(['D1', 'D2', 'D3']);
@@ -619,7 +987,7 @@ describe('the evidence keys (宣称与证据键; no 17–34)', () => {
   });
 });
 
-describe('where a decision is recorded (DD-222; OD-D284: derived, not stored, written into T57 by the export)', () => {
+describe('where a decision is recorded (DD-222; OD-D284: derived, not stored, written into T57 by the export; OD-D287: the first wins)', () => {
   const pc = 'progress/history/koine/2026-12-06-g00-t04-plan-change.md';
   const adr = 'docs/decisions/0084-x.md';
   /** Three decisions, recorded in a record with a task, a record without one, and an ADR. */
@@ -638,6 +1006,17 @@ describe('where a decision is recorded (DD-222; OD-D284: derived, not stored, wr
     expect(w.rc.recordedIn('OD-D1')).toBeUndefined();
     // not stored in the ledger: no event names where a decision is recorded
     expect(w.written().some(e => JSON.stringify(e.payload).includes('OD-D27'))).toBe(false);
+  });
+  it('R6: the first record or ADR that lists a decision keeps it; an ADR changed later takes nothing back; within one merge the ADR comes first; an ADR\'s new items only', LIMIT, async () => {
+    const w = world();
+    const adr2 = 'docs/decisions/0085-y.md';
+    w.m.merge({ [adr]: rec({ concludes: ['OD-D276'] }) });
+    w.m.merge({ [START]: startRec(A, { resolves: ['OD-D276', 'OD-D290'] }) });
+    w.m.merge({ [adr]: rec({ concludes: ['OD-D276'] }, '# x\n\n## 后续变更\n') });
+    w.m.merge({ [adr2]: rec({ concludes: ['OD-D290', 'OD-D291'] }), [B1]: batchRec(A, 1, { resolves: ['OD-D291', 'OD-D292'] }) });
+    w.m.merge({ [adr]: rec({ concludes: ['OD-D276', 'OD-D292', 'OD-D293'] }) });
+    await w.rc.tick();
+    expect(['OD-D276', 'OD-D290', 'OD-D291', 'OD-D292', 'OD-D293'].map(d => w.rc.recordedIn(d))).toEqual([adr, START, adr2, B1, adr]);
   });
   it('the export writes it into T57\'s recorded_in through the injection; a decision recorded nowhere keeps `-`', LIMIT, async () => {
     const w = world();
@@ -662,17 +1041,25 @@ describe('where a decision is recorded (DD-222; OD-D284: derived, not stored, wr
 });
 
 describe('the clone\'s git', () => {
-  it('a root commit\'s records are all added; a file a commit does not hold is undefined', LIMIT, async () => {
+  it('a root commit\'s records are all added; a file a commit does not hold is undefined; the commit time; ancestry', LIMIT, async () => {
     const d = tmp();
     execFileSync('git', ['init', '-q', '-b', 'main', d], { env: GIT_ENV });
     mkdirSync(path.join(d, 'progress/history/koine'), { recursive: true });
     writeFileSync(path.join(d, START), startRec());
     git(d, 'add', '-A');
-    git(d, 'commit', '-q', '-m', 'root');
+    execFileSync('git', ['-C', d, 'commit', '-q', '-m', 'root'], { env: { ...GIT_ENV, GIT_COMMITTER_DATE: ROOT_TIME } });
     const g = new CliGit(d);
     const root = git(d, 'rev-parse', 'HEAD');
     expect(await g.parent(root)).toBeUndefined();
     expect(await g.changes(root)).toEqual([{ path: START, status: 'A' }]);
     expect(await g.show(root, 'no/such.md')).toBeUndefined();
+    expect(await g.commitTime(root)).toBe(ROOT_TIME);
+    writeFileSync(path.join(d, B1), batchRec(A, 1, {}));
+    git(d, 'add', '-A');
+    git(d, 'commit', '-q', '-m', 'second');
+    const second = git(d, 'rev-parse', 'HEAD');
+    expect([await g.isAncestor(root, second), await g.isAncestor(second, root)]).toEqual([true, false]);
+    expect([await g.has(second), await g.has('0'.repeat(40))]).toEqual([true, false]);
+    expect(await g.firstParents(undefined, second)).toEqual([root, second]);
   });
 });
