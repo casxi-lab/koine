@@ -49,6 +49,7 @@ import type { DocsExtract } from './sources/docs.ts';
 import type { ParsedRecord, RecordExtra, StatedTick } from './sources/records.ts';
 import { workIds, type CheckpointStatus, type FindingX, type NextItem, type OwnerDecisionX, type StatusPart } from './sources/status.ts';
 import type { Part } from './lib/context.ts';
+import { INITIAL_SLOTS } from './sources/stage-pages.ts';
 import type { RegisterTimes, TimelineResult } from './timeline.ts';
 import { buildSearch, SEARCH_BUDGET } from './search.ts';
 
@@ -361,14 +362,6 @@ export function versionPhase(opts: {
   if (c && c.complete + c.inProgress + c.blocked > 0) return 'active';
   return opts.instantiated ? 'planned' : 'future';
 }
-
-/**
- * The number of active slots of a stage whose status page has no `## 活动位数` section (T54): the
- * initial value 3 of ADR-0079 decision 2. koine 0.3's initial value, 4, is written in the section
- * of its page (decision 14); the other current pages have no section until the owner changes their
- * N, and take 3. A page that has the section gives its own (StatusPageInfo.slots).
- */
-export const INITIAL_SLOTS = 3;
 
 /** A decision task koine passes over (TS-17, koine's cell): its status note says one of these. */
 const KOINE_WAITS = /纯等待负责人决定|决定后收尾/;
@@ -1181,14 +1174,9 @@ export function join(input: JoinInput): JoinOutput {
       }
     }
   }
-  // 承接任务 names tasks the stage plans of any project define (cancelled ones are not defined).
-  const defined = new Set(tasks.filter(t => t.work !== 'CANCELLED').map(t => t.id));
-  for (const f of findings) {
-    if (!f.present) continue;
-    for (const id of f.assignees ?? []) {
-      if (!defined.has(id)) note('warning', 'finding-assignee-unknown', `${f.id}: 承接任务 names ${id}, ${get(id, 'task') ? 'a cancelled task' : 'which no stage plan defines'}`, f.src);
-    }
-  }
+  // A 承接任务 cell that names a task no stage plan defines, or a cancelled one, is judged by sources/stage-pages.ts for
+  // its own project (error finding-assignee-unknown) and as running text by the other project's stage checks
+  // (stage-reference-undefined, stage-cancelled-named; koine/0.3/A01/T01 batch 2).
 
   const projects = all<Project>('project');
   for (const v of versions) {

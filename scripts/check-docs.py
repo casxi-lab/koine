@@ -5,8 +5,10 @@
 The front matter of documents is checked by the extractor of atlas/ (atlas/extractor/sources/front-matter.ts,
 the extractor job of CI; koine/0.3/A01/T00 batch 3). This script only blanks the block, so that line numbers
 stay those of the file. The shape of the TS reading table and the stage plans' reading, dependency graph and guardrail
-9 are checked by the extractor too (atlas/extractor/sources/readings.ts and stages.ts; koine/0.3/A01/T01 batch 1);
-check_krepi_stages.py still makes its judgments until batches 2 and 3 of that task delete them.
+9 are checked by the extractor too (atlas/extractor/sources/readings.ts and stages.ts; koine/0.3/A01/T01 batch 1), and
+so are the findings registers, the status rows and "下一步" of the stage status pages, with the stage counts this
+script printed (stage-pages.ts, batch 2); check_krepi_stages.py keeps the retired krepi ID ledger and the progress
+overview until batch 3 of that task deletes it.
 """
 
 from __future__ import annotations

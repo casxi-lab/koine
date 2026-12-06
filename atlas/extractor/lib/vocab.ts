@@ -3,13 +3,13 @@
 // decisions (the project key table). Built once per spec.
 //
 // Two values are the extractor's own, not the spec's: the work state CANCELLED (a task of a 取消的任务
-// table; status rows may say it too) and the 发现状态 spellings of AWAITING-OWNER that older registers
-// wrote. Decision numbers of the frozen projects without a letter of the key table are the table of
+// table; status rows may say it too) and the 发现状态 'unknown'. The 发现状态 spellings of AWAITING-OWNER that older
+// registers wrote and the decision numbers of the frozen projects without a letter of the key table are the table of
 // old writings' (lib/legacy.ts).
 
 import type { FindingState, ProjectId, Result, Work } from '../../shared/model.ts';
 import type { IdKeys } from '../../shared/ids.ts';
-import { LEGACY_DECISION_LETTERS } from './legacy.ts';
+import { LEGACY_DECISION_LETTERS, LEGACY_FINDING_STATES } from './legacy.ts';
 import { tableSpec, type TableSpec } from './spec.ts';
 
 /** The work state a cancelled task has (not a status page value of the spec). */
@@ -24,8 +24,6 @@ const PROJECT_MEMBERS = {
 const FINDING_STATE_MEMBERS = {
   open: true, absorbed: true, resolved: true, transferred: true, deferred: true, 'awaiting-owner': true, unknown: true,
 } satisfies Record<FindingState, true>;
-/** AWAITING-OWNER as older registers wrote it (not a value of the spec; 0.2's DD-169). */
-const AWAITING_OWNER = ['AWAITING-OWNER', 'AWAITING_OWNER', 'AWAITING OWNER'];
 
 export interface Vocab {
   /** 工作状态 values, then CANCELLED. */
@@ -38,8 +36,10 @@ export interface Vocab {
   resultToken: RegExp;
   /** The result a raw cell starts with, backticks around it included. */
   resultLead: RegExp;
-  /** 发现状态 column value (upper case) → state. */
+  /** 发现状态 column value (upper case) → state: the spec's values. */
   findingStates: Readonly<Record<string, FindingState>>;
+  /** The same with the values only the old registers wrote (lib/legacy.ts), for pages read with the old headers. */
+  legacyFindingStates: Readonly<Record<string, FindingState>>;
   /** 样件状态 values. */
   sampleStates: ReadonlySet<string>;
   /** Finding number prefix → project. */
@@ -70,7 +70,8 @@ function build(spec: TableSpec | undefined): Vocab {
     const s = v.toLowerCase();
     if (Object.hasOwn(FINDING_STATE_MEMBERS, s)) findingStates[v.toUpperCase()] = s as FindingState;
   }
-  for (const v of AWAITING_OWNER) findingStates[v] = 'awaiting-owner';
+  const legacyFindingStates: Record<string, FindingState> = { ...findingStates };
+  for (const l of LEGACY_FINDING_STATES) legacyFindingStates[l.value] = l.state;
   const findingProjects = spec?.findingPrefixes() ?? EMPTY;
   const decisionProjects = new Map<string, ProjectId>([
     ...(spec?.decisionLetters() ?? EMPTY),
@@ -82,7 +83,7 @@ function build(spec: TableSpec | undefined): Vocab {
     workToken: new RegExp(`^(${alt(works)})(?![A-Za-z_])`),
     resultToken: new RegExp(`^(${alt(results)})(?![A-Za-z_])`),
     resultLead: new RegExp(`^\`?(?:${alt(results)})\`?`),
-    findingStates, sampleStates: new Set(spec?.enumeration('样件状态') ?? []),
+    findingStates, legacyFindingStates, sampleStates: new Set(spec?.enumeration('样件状态') ?? []),
     findingProjects, decisionProjects,
     findingId: new RegExp(`^(?:${alt([...findingProjects.keys()])})-\\d{2,3}$`),
     decisionId: new RegExp(`^OD-(?:${alt(letters)})\\d{2,3}$`),
