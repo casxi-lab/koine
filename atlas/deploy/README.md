@@ -112,7 +112,8 @@ table (missing, empty, or another database) is a new ledger, created only with `
 `--ledger-spec` names the ledger spec (default `atlas_server/ledger_spec.json`, which the image
 carries). The ledger token must have at least 32 characters and differ from the upload token, else
 the server does not start; neither token opens the other's paths. The ledger's paths on port 8081
-need their own Gateway routes (today only `PUT /api/bundle` is routed there).
+need their own Gateway routes (today only `PUT /api/bundle` is routed there; see
+[Deployment items](#deployment-items)).
 
 ```sh
 python3 -m atlas_server serve --site ../dist --data /data --token-file /run/secrets/atlas/upload-token \
@@ -157,8 +158,8 @@ judges no rule (an event against a guard but right in form is stored).
 
 The ledger agent is the only writer of the ledger: sessions reach it through the writing tool on a
 local socket (what it does: [../README.md](../README.md#guards-and-the-ledger-agent)). The repository
-installs nothing; installing it is a deployment item (koine/0.3/A05/T00, batch 4's list) and takes
-the owner's approval. The template and the steps:
+installs nothing; installing it is a deployment item ([Deployment items](#deployment-items), item 6)
+and takes the owner's approval. The template and the steps:
 
 1. A system user for the agent (no login shell, no home in `/Users`), and a group that holds only it
    and the owner's user. Only the agent's user reads its secrets: the Ed25519 signing key (PKCS #8
@@ -225,16 +226,90 @@ the owner's approval. The template and the steps:
    key signed), then one PR the owner approves closes the old row of `keys.tsv` at that seq and adds
    the new key's row from the next seq with its `.pem`; only after it is merged, install the new
    private key and start the agent again (before, the old row is still open, and an event signed with the
-   new key would fail its check and pause the export). After that start, check that `status` names a
-   koine main commit (`koine`) that holds the key's PR (the agent reads main from its clone, and a fetch that
-   failed at start leaves the old directory) before the writes resume. `status` on the socket shows the export's state and
+   new key would fail its check and pause the export). The agent signs only with the key the
+   directory of its clone's main names for the next seq: until its clone reads the merged PR (a fetch
+   that failed at start leaves the old directory), every write is refused with `key-not-in-use`, and
+   drafts queued outside a worktree wait unsigned; so after that start, check that `status` names a
+   koine main commit (`koine`) that holds the key's PR before the writes resume. `status` on the socket shows the export's state and
    alarm; a paused export (a broken chain, a bad signature, a server that differs from the agent's
    mirror, a branch that does not load, a refused push) resumes only when the agent restarts, after
-   the cause is understood (rebuilding the server from the branch is koine/0.3/A05/T00 D5).
+   the cause is understood (a server that differs from the branch is rebuilt from it:
+   [Rebuilding the ledger](#rebuilding-the-ledger)). With nothing new to export, the export reads
+   the remote `ledger` every 5 minutes, and fetches only when it moved.
 
 Until koine/0.3/A03/T01 wires the plan view and the active slots, the guards that need them refuse
-with `plan-unknown` and the export writes no `tasks.tsv`; the agent is not deployed before this task
-closes.
+with `plan-unknown` and the export writes no `tasks.tsv`; until it wires the findings projection,
+no `findings.tsv` (T61). The agent is not deployed before koine/0.3/A05/T00 closes.
+
+## Rebuilding the ledger
+
+The events exported to the `ledger` branch and verified there are what counts (koine's
+`metadata.md`, 导出、对账与重建; ADR-0076 decision 9): a server whose ledger differs from them (a
+rollback, a change, a lost volume) is rebuilt from the branch, keeping every seq and hash, and then
+from the agent's mirror for what it stored after the branch's head; the agent then posts its queue.
+The target is 30 minutes (RTO); the time on a large sample is in koine/0.3/A05/T00's close record
+(`npm run -s ledger:bench`, [../README.md](../README.md#rebuild)). The steps, on the Mac, as the
+agent's user (it reads the agent's state and the ledger token):
+
+1. Stop the agent (`launchctl bootout system/casxi.ledger-agent`), so its mirror and queue hold
+   still; then fetch the export's clone, so its `refs/remotes/origin/ledger` is GitHub's.
+2. Compare: `npm run -s ledger:rebuild -- --repo <export clone> --server <upload URL> --token-file
+   <ledger token> --mirror <agent state> --check` says `same` (exit 0) or the first seq where the
+   server differs (exit 1). A branch that does not load as the export loads it, or a mirror that
+   does not continue the branch, stops here: find out why before anything else.
+3. In homelab: stop the server, move the ledger file (`/data/ledger.sqlite3` and its `-wal`,
+   `-shm`) aside on the volume (it is evidence, and the volume's backup still has it), and start the
+   server once with `--ledger-init`, which makes a new, empty ledger.
+4. `npm run -s ledger:rebuild` with the same options, without `--check`: it posts the events in
+   order, with `"rebuild": true` (the server checks that each continues the chain), reads every event
+   back, and prints the projection's digest before and after, which must be the same; then step 2's
+   `--check` says `same`.
+5. Start the server without `--ledger-init` again (its next restart) and the agent: it reads the
+   server into its mirror and posts what waits in its queue, judged again on the rebuilt state.
+
+## Deployment items
+
+What deploying the ledger takes, outside koine (ADR-0076 decision 25): each is done in homelab-build
+or in GitHub's settings with the owner's approval, after koine/0.3/A05/T00 is merged and before
+koine/0.3/C01/T00; none is a criterion of a koine task. The `ledger` ruleset is already written
+(koine/0.3/G00/T05 D5).
+
+1. **The image pinned.** The atlas image of the merge commit, by the digest its
+   `atlas-image.yml` run published, pinned in homelab and read back; it carries
+   `atlas_server/ledger_spec.json` of that commit.
+2. **Exact routes on the internal name.** On `atlas.lab.erthoaers.com` only, Gateway routes of type
+   Exact to the upload port 8081 for `POST /api/ledger/events`, `POST /api/ledger/lease` and
+   `GET /api/ledger/wait`, beside today's `PUT /api/bundle`; nothing on the public name.
+   `GET /api/ledger/state` is on the pages port, behind the login, like every page.
+3. **The ledger token.** A new secret of at least 32 characters, other than the upload token,
+   mounted as `/run/secrets/atlas/ledger-token` (`--ledger-token-file`); its copy on the Mac is
+   the agent's `tokenFile` (step 1 of [Ledger agent](#ledger-agent)).
+4. **The volume.** The ledger file on the atlas volume (`--ledger-db /data/ledger.sqlite3`); the
+   first start on it with `--ledger-init`, every later start without (so an unmounted volume never
+   starts a new chain). The volume now holds authoritative data (ADR-0076 decisions 9 and 27): its
+   annotation, the deployment notes, its Longhorn backup and whether `gcs-offsite` covers it are
+   changed and checked in homelab-build; the `ledger` branch is the main off-site copy.
+5. **The export key.** First, with the owner's approval, main's ruleset (27544034) gets a rule that
+   changes must come through a pull request (OD-D232, question 2; DD-204): a `PUT` replaces the
+   whole `rules`, so it sends the three rules it has (`deletion`, `non_fast_forward`,
+   `required_status_checks` strict with `check` and `extractor`, integration 15368) and the new
+   `pull_request` (no approving review required, merge allowed), with `bypass_actors` still empty;
+   the read-back is checked rule by rule. What remains: the export key can still push the head
+   branch of an open PR and create tags, so PRs are merged with their head pinned
+   (`--match-head-commit`), and the periodic check lists unexpected tags with unexpected branches
+   (koine/0.3/A05/T01 takes it in or refuses it at its start). ADR-0076 decision 8 says main's
+   ruleset does not change: the change gets a note there, or an ADR of its own, when it is written.
+   Then the export's deploy key (write access) on koine: the only deploy key, and so the only key
+   the `ledger` ruleset lets update `ledger` (koine's `metadata.md`, 导出、对账与重建); only the
+   agent's user reads its private half (step 7 of [Ledger agent](#ledger-agent)); read back.
+6. **The ledger agent.** Its system user, the build and the installation with launchd, its koine
+   clone with a read-only credential (or a separate launchd job of the agent's user that fetches),
+   its own TMPDIR, the export's clone: steps 1–7 of [Ledger agent](#ledger-agent). The build needs
+   the Xcode command line tools, Python 3 and the node-gyp that npm carries; the agent needs none of
+   them at run time. Then the public half of the signing key goes into `atlas/ledger/keys/` by a PR
+   the owner approves (koine/0.3/C01/T00, batch 1), before anything is exported.
+
+The writing tool's check of the socket's owner before it connects is koine/0.3/A03/T01's (DD-203).
 
 ## Pusher
 
