@@ -1,0 +1,70 @@
+no	criteria	part	item	location	by	batches	check	note
+1	D1	reconcile	读 main 第一父历史上的合并：从 `reconciled_through` 起沿第一父走到 main 的头，逐个提交处理，一次轮询可跨几个合并	koine@3191947d:plans/koine-0.3.md:337	本任务	1	临时仓库上的用例：依次三个合并、一次轮询跨两个合并	-
+2	D1	reconcile	只解析改动的记录：该提交相对第一父新增或改动的 `progress/history/` 下的记录，只读 YAML 头的键，不从正文读事实（AT）	koine@3191947d:plans/koine-0.3.md:337	本任务	1	用例：未改的记录不重读；改了几份记录的合并逐份处理	-
+3	D1	reconcile	0.3 每 60 秒以 `git ls-remote` 轮询 main，main 动了才 fetch；时钟与 git 经注入	koine@3191947d:plans/koine-0.3.md:337	本任务	1	注入时钟与 git 的用例	对账器在台账代理的进程内，读代理自己的 koine clone（部署事项第 6 项的只读凭据）
+4	D1	reconcile	键与待证宣称一致即确认：`claim.confirm` 带合并提交与记录路径，`source: reconciler`，由台账代理签名	koine@3191947d:docs/decisions/0076-koine-ledger-task-board.md:90	本任务	1	用例	会话冒充 `reconciler` 已由 `koine/0.3/A05/T00` 盘点 no 90 的用例覆盖
+5	D1	reconcile	键与待证宣称不一致时驳回原宣称（`claim.reject`，`reason` 写不一致的键），并按记录推出一条生效	koine@3191947d:docs/governance/metadata.md:500	本任务	1	用例	-
+6	D1	reconcile	记录载有宣称而台账没有（手写记录、云端会话、没用写入工具的会话）时同样推出并生效	koine@3191947d:docs/governance/metadata.md:500	本任务	1	用例	-
+7	D1	reconcile	PR 关闭未合并则驳回其待证宣称	koine@3191947d:docs/governance/metadata.md:500	本任务	1	用例（关闭的来源经注入）	“关闭未合并”从哪里读：待负责人定（questions.md 第 3 题）
+8	D1	reconcile	回填的旧记录不产生新宣称；生效日之前只在正文的勾选回填进头的 PR 合并时由对账器确认，可以晚于导入（ADR-0081 决策 27，DD-208）	koine@3191947d:docs/governance/metadata.md:503	本任务	1	回填 PR 的用例：回填的勾选被确认；补头、改链接不推出	“旧记录”怎样认：待负责人定（questions.md 第 2 题）
+9	D1	reconcile	对账器只对导入范围内的任务与发现推出宣称	koine@3191947d:docs/governance/metadata.md:503	本任务	1	用例：导入范围之外的记录合并不推出	导入由 `koine/0.3/A05/T02`
+10	D1	reconcile	计划变更合并后对齐任务集合：取消的任务的待证宣称驳回，新增的任务此后可受宣称；任务集合本身由计划视图读 main，不另写事件	koine@3191947d:plans/koine-0.3.md:337	本任务;koine/0.3/A03/T01	1	注入计划视图的用例	设计定，随开工记录审阅；计划视图由 `koine/0.3/A03/T01` 接上
+11	D1	reconcile	按 `criteria_reopened` 推出重开：计划变更记录合并时对所列任务写 `claim.confirm`（`claim: merged`，`values` 带该项），投影把所列判据移回未勾选，后面的记录重勾	koine@3191947d:docs/governance/metadata.md:188	本任务	1	用例；两种语言的投影样例逐字节相同	表示为设计定，随开工记录审阅；改投影即部署事项第 1 项（镜像与代理同装）
+12	D1	reconcile	某份记录已合并：每份改动的记录写 `record.merged`（主体为路径，`commit` 为合并提交）；追加一节的每次追加各写一个	koine@3191947d:docs/governance/metadata.md:477	本任务	1	用例	krepi 的答复见 `g00-t01-b2-consult.tsv` 第 65 行
+13	D1	reconcile	守卫在合并时再核对一次（开工：验收依赖都已生效 COMPLETE、在活动位上；发现的处置），照 `atlas/shared` 的守卫；不过则驳回、`reason` 为拒因	koine@3191947d:docs/decisions/0080-koine-ledger-rules.md:55	本任务;koine/0.3/A03/T01	1	用例（注入的计划视图与活动位函数）	不过则驳回为设计定；活动位函数由 `koine/0.3/A03/T01` 接上
+14	D1	reconcile	重放：对一个阶段全部已合并的记录求宣称，供导入、自检与定时复核共用；切换之前合并的记录不套切换之后的守卫	koine@3191947d:docs/decisions/0076-koine-ledger-task-board.md:116	本任务;koine/0.3/A05/T02	1	用例	`ledger-review-notes.tsv` 第 9 行：导入器调用它（`koine/0.3/A05/T02` D1）
+15	D1	reconcile	台账代理每小时自检一次：以创世事件与 `source: importer` 的宣称为起点，在 `reconciled_through` 上对全部已合并记录重算生效宣称，与投影比较；不一致报 error（日志与 `status`）	koine@3191947d:plans/koine-0.3.md:337	本任务	1	注入时钟的用例；改动一个生效宣称后报 error	DD 由项目会话登记
+16	D1	reconcile	导出头 `HEAD.json` 的 `reconciled_through` 写对账到的 main 提交（对账器上线之前为 0）	koine@3191947d:docs/governance/metadata.md:633	本任务	1	用例：导出读注入的值	`koine/0.3/A05/T00` 的导出经 `reconciledThrough` 注入
+17	D2	claim	开工：`kind: start` 与 `task`；开工记录的 `criteria_checked` 读作第 0 批	koine@3191947d:docs/governance/metadata.md:491	本任务	1	用例：待证一致即确认；没有待证时推出	`g00-t01-record-facts.tsv` no 33–34
+18	D2	claim	判据勾选：`criteria_checked`，`task` 与 `batch` 与待证一致	koine@3191947d:docs/governance/metadata.md:492	本任务	1	用例	同表 no 35–36
+19	D2	claim	多任务记录：`criteria_others` 的判据引用记到所指任务	koine@3191947d:docs/governance/metadata.md:492	本任务	1	用例	-
+20	D2	claim	本批未勾选：`criteria_unchecked`	koine@3191947d:docs/governance/metadata.md:493	本任务	1	用例	同表 no 37–38
+21	D2	claim	计数进度：`criteria_progress`；分母取最近一份写了该判据 `denominators` 的记录；判据引用作键的记到所指任务	koine@3191947d:docs/governance/metadata.md:494	本任务	1	用例：开工、冻结它的批与计划变更三种分母来源	同表 no 39–42
+22	D2	claim	COMPLETE 与验证结果：`closes: true` 与 `result`；每条判据都已生效才生效	koine@3191947d:docs/governance/metadata.md:495	本任务	1	用例：有未生效判据时不生效	同表 no 43–44
+23	D2	claim	发现的处置 `resolves`：作用于 OPEN 与 DEFERRED，已 RESOLVED 的再列一次不生效、不报错	koine@3191947d:docs/governance/metadata.md:496	本任务	1	用例	同表 no 45；ADR-0082 决策 3
+24	D2	claim	发现的处置 `absorbs`（开工记录或计划变更）	koine@3191947d:docs/governance/metadata.md:496	本任务	1	用例	同表 no 46
+25	D2	claim	发现的处置 `rejects`（开工记录）：生效时从承接任务中去掉该任务	koine@3191947d:docs/governance/metadata.md:496	本任务	1	用例	同表 no 47
+26	D2	claim	发现的处置 `defers`	koine@3191947d:docs/governance/metadata.md:496	本任务	1	用例	同表 no 48
+27	D2	claim	处置的守卫（合并时）：带 `task` 的只处置承接任务含它的；不带 `task` 的照种类；跨项目不能；决定编号认 OD 号与回答号	koine@3191947d:docs/governance/metadata.md:524	本任务	1	四条各一用例	ADR-0082 决策 6、7
+28	D2	claim	某份记录已合并：记录的路径与合并提交	koine@3191947d:docs/governance/metadata.md:497	本任务	1	用例	同表 no 49
+29	D2	claim	重开：计划变更记录的 `criteria_reopened`	koine@3191947d:docs/governance/metadata.md:499	本任务	1	用例：重开之后状态为未勾选，后一份记录重勾	表示见 D1 一行
+30	D2	claim	无宣称的手写记录：台账中没有待证宣称的记录照记录推出并生效	koine@3191947d:docs/governance/metadata.md:500	本任务	1	用例	-
+31	D2	claim	一批几份记录，各以自己的键为证	koine@3191947d:progress/data/koine-0.3/g00-t01-b2-consult.tsv:71	本任务	1	用例：同一批两份记录勾选不同	ADR-0081 决策 21
+32	D2	claim	批号与合并次序可以相反	koine@3191947d:progress/data/koine-0.3/g00-t01-b2-consult.tsv:72	本任务	1	用例：批 2 的记录先于批 1 合并	开批的守卫归 `koine/0.3/A03/T01`
+33	D2	claim	追加的一节：以追加 PR 的合并提交确认新增的值，已确认的旧值不重复确认	koine@3191947d:docs/governance/metadata.md:502	本任务	1	用例：每周运行记录追加两次	-
+34	D2	claim	切换之前合并的记录重放时不套新守卫	koine@3191947d:progress/data/koine-0.3/g00-t03-b2-consult.tsv:16	本任务	1	用例：切换前的处置照记录推出	ADR-0082 决策 6 末条
+35	D3	ci	required 作业 `extractor` 加“台账引用”一步：取导出分支 `ledger` 与 main 上的公钥目录	koine@3191947d:plans/koine-0.3.md:337	本任务	2	临时仓库上的用例	-
+36	D3	ci	新分配的号（此前在 git 与台账中都没有分配过，含 `findings`、`resolves` 中首次出现的）须已租给本项目，并以公钥验该租约事件的签名	koine@3191947d:docs/governance/metadata.md:593	本任务	2	用例：租给本项目、租给别的项目、未租、签名不符	ADR-0080 决策 17：不再是“本项目或本线”
+37	D3	ci	新 ADR 的号只在五个项目在台账生效表中都为“台账”时作租约核对，否则照现行在 git 上取	koine@3191947d:docs/decisions/0076-koine-ledger-task-board.md:104	本任务	2	用例	-
+38	D3	ci	引用已分配的号：已在台账中，或不大于该前缀导入时的下限	koine@3191947d:docs/governance/metadata.md:593	本任务	2	用例：导入之前在 git 上分配、未导入的号	-
+39	D3	ci	跨项目的引用照同一条，不要求属本项目	koine@3191947d:docs/decisions/0080-koine-ledger-rules.md:76	本任务	2	用例	`ledger-review-notes.tsv` 第 5 行；`g00-t05-d6.tsv` no 24
+40	D3	ci	回填一份 0.1 记录的 PR 通过	koine@3191947d:plans/koine-0.3.md:337	本任务	2	用例	-
+41	D3	ci	未切换、影子期与已回退的项目不作这一核对	koine@3191947d:plans/koine-0.3.md:337	本任务	2	用例	`ledger-consult-850.tsv` 第 51 行（kosmo 的影子期编号）
+42	D3	ci	把某行由“影子”或“已回退”改为“台账”的 PR，该项目按改动之前的状态核对	koine@3191947d:plans/koine-0.3.md:337	本任务	2	用例	-
+43	D3	ci	ADR 号的连续性核对读台账中作废的 ADR 号	koine@3191947d:plans/koine-0.3.md:337	本任务	2	用例（抽取器的 `adr-numbering`）	`scripts/check-docs.py` 的同名核对只删不加：五个项目都为“台账”之前没有作废的 ADR 号
+44	D3	ci	已切换项目的指向页没有被改；切换、回退与已切换项目的实例化 PR 按其中台账生效表的改动例外	koine@3191947d:plans/koine-0.3.md:337	本任务	2	用例：改指向页被挡；三种 PR 各一例放行	-
+45	D3	ci	指向页的例外节不在“不改”之列：krepi、kalyx、kosmo 的版本检查点，kalyx 的“krepi 到达预警”一段，kyto 的样件登记，krepi 页首“每周运行”一行	koine@3191947d:docs/governance/metadata.md:640	本任务	2	每个项目一例	`g00-t05-b2-consult.tsv` 第 2 行；`ledger-review-notes.tsv` 第 20 行
+46	D3	ci	导出滞后时提示稍后重跑	koine@3191947d:plans/koine-0.3.md:337	本任务	2	用例：号在 PR 中、导出中还没有	-
+47	D3	ci	导出分支或公钥尚不存在时只报 info	koine@3191947d:plans/koine-0.3.md:337	本任务	2	用例	-
+48	D3	ci	CI 不判宣称；结果只取决于 PR 本身与已导出的租约	koine@3191947d:plans/koine-0.3.md:337	本任务	2	审查核对	-
+49	D3	ci	作业的用时仍在它的 timeout（10 分钟）之内	koine@3191947d:plans/koine-0.3.md:337	本任务	2;3	运行用时写入关闭记录	-
+50	D3	ci	已合并记录追加一节新增的 `findings` 照编号与租约核对	koine@3191947d:docs/governance/metadata.md:502	本任务	2	用例	-
+51	D3	ci	台账生效表（T55）门与抽取器只用一处读取；入口可达的判定在 `koine/0.3/A01/T02` D3，门不另判	koine@3191947d:docs/governance/documents.md:118	本任务;koine/0.3/A01/T02	2	用例：两边读同一函数	ADR-0080 决策 22；`koine/0.3/A01/T02` 开工记录“不含”交来
+52	D3	scan	门对状态行 T08、T09 的判定：台账生效表中为“台账”的项目的当前阶段状态页（含 krepi 的里程碑页）跳过	koine@3191947d:atlas/extractor/spec-gate.ts:27	本任务	2	用例	`koine/0.3/A00/T02` 后合并时由它同 PR 照做（其开工记录 D1）；`ledger-review-notes.tsv` 第 3 行
+53	D3	scan	门对决定两表 T12、T13 的判定：同上跳过	koine@3191947d:atlas/extractor/spec-gate.ts:27	本任务	2	用例	同上
+54	D3	scan	门对发现两表 T14 的判定：同上跳过	koine@3191947d:atlas/extractor/spec-gate.ts:590	本任务	2	用例	同上
+55	D3	scan	进度总览 T16 的“工作状态”：只有台账生效表中为“台账”的项目写 `见台账`，其余不认	koine@3191947d:atlas/extractor/spec-gate.ts:561	本任务	2	用例	ADR-0080 决策 21；开工提交上门对任何项目都认 `见台账`
+56	D3	scan	其余命中不改：例外节的 T11、T15 照判；T10、T54、T17，`currentStatus` 的读法（总览第一个链接仍是指向页），`gate.ts` 的裸引用与 `ci/main.ts` 的快照核对都不受切换影响	koine@3191947d:atlas/extractor/spec-gate.ts:613	本任务	2	用例：指向页上的版本检查点表照判	扫描输出在项目组工件目录 `a05-t01/scan/`；`ci/facts.ts` 的 K04 比较由 `koine/0.3/A01/T01` D4 退役，不改
+57	D4	review	一个每 6 小时运行、非 required 的工作流，只读 main 与导出分支	koine@3191947d:plans/koine-0.3.md:337	本任务	3	工作流文件与一次手动运行	-
+58	D4	review	核对全链与签名（main 上的公钥目录；换钥后旧事件以旧公钥）	koine@3191947d:plans/koine-0.3.md:337	本任务	3	用例	验签与导出共用 `atlas/ledger/export/verify.ts`
+59	D4	review	重放投影	koine@3191947d:plans/koine-0.3.md:337	本任务	3	用例	-
+60	D4	review	对 `reconciled_through` 重算生效宣称（以创世事件与 `source: importer` 的宣称为起点，回填照 D1）并与导出比较	koine@3191947d:plans/koine-0.3.md:337	本任务	3	用例：不一致时失败	与 D1 的自检共用重放
+61	D4	review	逐个确认重读所指的提交与路径：确认的 `commit` 在 main 的第一父历史上、该提交上的记录带所宣称的键值；创世事件的出处可重读	koine@3191947d:plans/koine-0.3.md:337	本任务	3	用例	-
+62	D4	review	列出非预期的分支	koine@3191947d:plans/koine-0.3.md:337	本任务	3	用例	标签：待负责人定（questions.md 第 1 题，DD-204）
+63	D4	review	诊断进 `/quality`	koine@3191947d:plans/koine-0.3.md:337	本任务	3	用例	怎样进：待负责人定（questions.md 第 4 题）
+64	D4	review	失败时登记 DD；导出分支或公钥尚不存在时只报 info、不登记	koine@3191947d:plans/koine-0.3.md:337	本任务	3	用例	DD 由项目会话登记
+65	D5	counter	伪造的确认被拒：会话写的 `claim.confirm` 被守卫拒；签名不在公钥目录的确认在复核时被拒	koine@3191947d:plans/koine-0.3.md:337	本任务	3	测试服务上运行，拒因或运行 ID 写入关闭记录	-
+66	D5	counter	PR 关闭未合并：待证的宣称被驳回	koine@3191947d:plans/koine-0.3.md:337	本任务	3	测试服务上运行，驳回的 seq 写入关闭记录	来源同 D1（第 3 题）
+67	D5	counter	记录与宣称不符：原宣称被驳回、按记录推出	koine@3191947d:plans/koine-0.3.md:337	本任务	3	测试服务上运行，seq 写入关闭记录	-
+68	D5	counter	已切换项目中未租的号：“台账引用”一步失败	koine@3191947d:plans/koine-0.3.md:337	本任务	3	测试服务的临时仓库、导出的 `ledger` 分支与测试公钥；输出的 SHA-256 写入关闭记录	阶段门第 8、15 项
+69	D5	counter	改了已切换项目的指向页：“台账引用”一步失败	koine@3191947d:plans/koine-0.3.md:337	本任务	3	同上	阶段门第 8、15 项
