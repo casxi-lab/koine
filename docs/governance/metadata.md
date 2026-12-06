@@ -226,7 +226,7 @@ basis: [progress/history/krepi/2026-11-11-f04-t08-start.md]
 | `budget_used` | `batch`、`close`、`stop`、`decision`、`single` | 这一批之后该任务已用的预算量（整数），单位即任务行预算格首子句的预算单位；批次、关闭记录与单份记录自生效日起必填，停止与决定记录有则写；任务的用量取最近一份写了它的记录；已关闭的任务不回填（[ADR-0081](../decisions/0081-koine-record-fields.md) 决策 10） |
 | `budget_prs` | 同上 | 这一批计入预算的各仓库 PR（PR 引用的列表，可含计入的 koine、ktema 的 PR）；本记录所在的 PR 由预算单位推出、不列；不是 PR 的提交不列；不核对项数等于 `budget_used`；已关闭的任务不回填（[ADR-0081](../decisions/0081-koine-record-fields.md) 决策 11） |
 | `gate_runs_used` | 同上 | 这一批之后该任务已用的完整门次数（整数），有则写，只用于预算格写了完整门上限的任务（负责人 2026-12-04 定，OD-D241 第 2 题） |
-| `reviews` | `start`、`batch`、`close`、`stop`、`decision`、`plan-change`、`single` | 列表，每份审查报告一项，流式映射，`role` 为值类型“审查角色”、`verdict` 为“审查结论”；写法见表下“审查”；批次、关闭、停止或决定记录合并了这一批经审查的 PR 时自生效日起必填，开工与计划变更记录有则写（[ADR-0081](../decisions/0081-koine-record-fields.md) 决策 16） |
+| `reviews` | `start`、`batch`、`close`、`stop`、`decision`、`plan-change`、`single` | 列表，每份审查报告一项，流式映射，`role` 为值类型“审查角色”、`verdict` 为“审查结论”；写法见表下“审查”；批次、关闭、停止或决定记录（单份记录同批次记录）合并了这一批经审查的 PR 时自生效日起必填，开工与计划变更记录有则写（[ADR-0081](../decisions/0081-koine-record-fields.md) 决策 16） |
 | `absorbs` | `start`、`plan-change`、`single` | 完整纳入（ABSORBED）的发现编号列表；理由写在正文；部分处置、知悉、不触发的不写键（[ADR-0081](../decisions/0081-koine-record-fields.md) 决策 14） |
 | `rejects` | `start`、`single` | 开工时拒绝的发现编号列表；理由写在正文；计划变更中的“不纳入”是改归，不写本键 |
 | `defers` | `start`、`batch`、`close`、`decision`、`plan-change`、`single` | 延后（DEFERRED）的发现编号列表；触发条件写在正文 |

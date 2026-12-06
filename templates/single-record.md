@@ -57,7 +57,7 @@ reviews: [{round: "待填写", role: "待填写", commit: "待填写", verdict: 
 
 ## 冻结
 
-照 [开工记录模板](task-start.md) 的各项写，合并之前不改。
+照 [开工记录模板](task-start.md) 的各项写，自 `frozen` 所指的提交起不改；值要更正的写在“关闭”一节。
 
 - Task ID / 日期与时区：待填写
 - 基线：待填写
