@@ -1426,7 +1426,8 @@ The agent exports the ledger to koine's `ledger` branch (koine's `metadata.md`, 
   the log), the snapshots that changed and `HEAD.json`
   (`seq`, `hash`, `reconciled_through`,
   the last commit of main the reconciler reconciled whose events are all at or below that `seq`, 0
-  before it starts (Reconciler, below), and `exported_at`). Alarms go to the log, with what came
+  before it starts, the value last written while it rebuilds a lost state (Reconciler, below), and
+  `exported_at`). Alarms go to the log, with what came
   from outside quoted as JSON, and to the agent's `status` answer (`export`: state, head, alarm). A
   broken chain, a bad signature, a server whose events differ from the agent's, a branch that does
   not load and a refused push pause the export until the agent restarts; an event no key of main
@@ -1578,8 +1579,9 @@ written in turn with the sessions' requests (`Agent.runInternal`).
   criterion of the task is effective, else held until a later commit; a count is compared with the
   pending claim as the record writes it, and confirmed with the latest frozen denominator; a plan
   change's reopen is confirmed for each task it names (`claim: merged`) before the commit's other
-  claims, and read with `after_batch`: a criterion a record of a later batch checked again in an
-  earlier commit is not reopened (the confirmation lists the rest); the pending claims of a task the
+  claims, and read with `after_batch`: a criterion a record of a later batch (the highest batch that
+  checked it, batch numbers ordering records, not merges) checked again in an earlier commit is not
+  reopened (the confirmation lists the rest); the pending claims of a task the
   plan cancels are rejected; each record gets `record.merged`, in its project. What the plan view
   cannot answer holds the commit (alarm `plan-unknown`): nothing is written and the reconciler stays
   before it. An event's id is `rc-`, the commit's first 12 hex digits and 16 of the SHA-256 of its
@@ -1602,24 +1604,38 @@ written in turn with the sessions' requests (`Agent.runInternal`).
   with `retry-after`, or `x-ratelimit-reset` with no requests left) waits until then, without an
   alarm.
 - `reconcile.ts`: the rounds and the state (`reconcile.json` in the agent's state directory, all
-  of it but the primed carry in the agent's `status`): the start (`reconcile.since`, the import's commit), the last commit
-  reconciled, the seq each later commit's events reach (HEAD.json's `reconciled_through` is the last
+  of it but the primed carry in the agent's `status`): the start (`reconcile.since`, the import's
+  commit), the last commit reconciled, the seq each later commit's events reach (HEAD.json's `reconciled_through` is the last
   commit whose events the export has written, review 1 L3), the last close handled and the numbers
-  handled at that time, the held closes, the denominators, where each decision is recorded, the batch
-  that checked each criterion, one alarm per source (`git`, `main`, `github`, `self-check`; each
-  cleared by its own next success, L5), and the last check. At its first start, and after its state
-  is lost, it primes: it walks main's first-parent history from the root to the start and keeps
-  what carries regardless of the ledger (the denominators, where each decision is recorded, the
-  batches that checked), writing nothing (review 1, M3); then it walks on from the start, and events
-  already stored with the same content are skipped. A main that no longer holds the last commit
-  reconciled (rewritten) is the alarm `main-rewritten`, and the reconciler stays there until the
-  project session settles it; a git failure is the alarm `git`; an effectivity table that does not
-  read is the alarm `effectivity`. The hourly self-check: `recompute` computes each commit's events
+  handled at that time, the held closes, the denominators, where each decision is recorded, the
+  highest batch that checked each criterion, one alarm per source (`git`, `main`, `github`,
+  `self-check`; each cleared by its own next success, L5), and the last check. At its first start,
+  and after its state is lost, it primes: it walks main's first-parent history from the root to the
+  start and keeps what carries regardless of the ledger (the denominators, where each decision is
+  recorded, the batches that checked), writing nothing (review 1, M3). When the ledger already holds
+  its events (the state was lost), it then rebuilds the state as the self-check computes it, writing
+  nothing: from the start to the last commit of main's first-parent history whose events the ledger
+  holds, each commit on the ledger as it was before that commit's first event, which gives the held
+  closes, the batches that checked and the seq each commit's events reach; it goes on after that
+  commit (verification 1, N1). Until then it tells the export nothing, and HEAD.json keeps its last
+  `reconciled_through`. Events of commits not on that history (main rewritten, or another `since`)
+  stop it with the alarm `state-lost`. A main that no longer holds the last commit reconciled
+  (rewritten) is the alarm `main-rewritten`; a git failure is the alarm `git`; an effectivity table
+  that does not read is the alarm `effectivity`. The hourly self-check: `recompute` computes each commit's events
   again, from the start with the primed carry, on the ledger as it was before that commit's first
   event (their ids carry the commit), keeping the projection and the pending claims as it goes over
   the events once (L8), and compares them with the ledger's; a difference is an alarm, and the
   project session registers a DD. The import (koine/0.3/A05/T02) and the periodic review (D4) call
   the same functions.
+- After a stop (N3): `git` clears itself at the next good round. For `main-rewritten`,
+  `state-lost` and `effectivity` the project session decides, and the agent is stopped while
+  `reconcile.json` is changed: after a rewrite (or `state-lost` from one), `through` is set to the
+  commit of the new main that the project session finds holds what was reconciled, with `marks` one
+  entry of that commit and the ledger's last seq, and a DD is registered for what the rewrite
+  dropped (the hourly check goes on reporting the rewritten commits, which the DD names); for a table that does not read on a commit's first parent (a later commit cannot mend
+  it), either an agent that reads it is installed, or `through` is set to that commit (its records
+  not reconciled, a DD registered). Any other damaged state file can be deleted: the reconciler
+  primes and rebuilds it from the ledger as above.
 - Known limits: a close merged before the start whose criteria were not all effective is not
   primed (judging it needs the ledger, which begins at the import): how the import hands such closes
   over is koine/0.3/A05/T02's; the self-check starts from the primed carry in the state file, and

@@ -247,10 +247,15 @@ and takes the owner's approval. The template and the steps:
    like the ledger token. Without `github` the reconciler does not reject the claims of pull requests
    closed without a merge. At its first start (and whenever `reconcile.json` is missing) it primes:
    it walks main's first-parent history from the root to `since` (about a thousand commits, read
-   with git, nothing written) for the denominators the records froze and where each decision was
-   first recorded, then reconciles from `since`. Its state is `reconcile.json` in the agent's state
-   directory; `status` shows it (the last commit reconciled, the alarms by source: `git`, `main`,
-   `github`, `self-check`, and the last hourly check).
+   with git, nothing written; about a minute) for the denominators the records froze and where each
+   decision was first recorded. When the ledger already holds its events (the state file was
+   lost), it then rebuilds its state from them, writing nothing, up to the last commit whose events
+   the ledger holds, and reconciles on from there; otherwise from `since`. Its state is
+   `reconcile.json` in the agent's state directory; `status` shows it (the last commit reconciled,
+   the alarms by source: `git`, `main`, `github`, `self-check`, and the last hourly check). After
+   the alarms `main-rewritten`, `state-lost` or `effectivity` it stays where it is until the project
+   session decides; the agent is stopped while `reconcile.json` is changed as
+   [../README.md](../README.md#reconciler) says (After a stop), and started again.
 
 Until koine/0.3/A03/T01 wires the plan view and the active slots, the guards that need them refuse
 with `plan-unknown` and the export writes no `tasks.tsv`; until it wires the findings projection,
