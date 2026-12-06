@@ -43,6 +43,7 @@ import {
   entryCodeProblems, isEntryRef, landingProblems, landingVersions, prerequisiteProblems, readThreeCellWords, splitOutside, type ThreeCellWords,
 } from './lib/three-cells.ts';
 import { readTsv, tsvItems, tsvValue } from './lib/tsv.ts';
+import { dataDir, dataFileProblems, readRecordRules, recordDay, recordProblems, registeredFiles, registerProblems, type RecordRules } from './record-gate.ts';
 import { parseProgressReadme } from './sources/status.ts';
 import { laDay } from './timeline.ts';
 
@@ -159,21 +160,32 @@ export interface Definitions {
   milestones: ReadonlySet<string>;
   versions: ReadonlyMap<string, ReadonlySet<string>>;
   categories: ReadonlySet<string>;
+  /** Finding and owner-decision numbers the bundle defines (data files' `id`, D3). */
+  findings: ReadonlySet<string>;
+  decisions: ReadonlySet<string>;
+  /** Each task's plan page and budget cell as written (a record's budget unit, D2). */
+  taskPlans: ReadonlyMap<string, { path: string; budget: string }>;
 }
 
 export function definitionsOf(entities: readonly Entity[], categories: Iterable<string> = []): Definitions {
   const tasks = new Set<string>(), cancelled = new Set<string>(), milestones = new Set<string>();
+  const findings = new Set<string>(), decisions = new Set<string>();
+  const taskPlans = new Map<string, { path: string; budget: string }>();
   const versions = new Map<string, Set<string>>();
-  for (const e of entities as readonly (Entity & { work?: string; project?: string; version?: string })[]) {
-    if (e.kind === 'task') (e.work === 'CANCELLED' ? cancelled : tasks).add(e.id);
-    else if (e.kind === 'milestone') milestones.add(e.id);
+  for (const e of entities as readonly (Entity & { work?: string; project?: string; version?: string; budget?: { raw?: string } })[]) {
+    if (e.kind === 'task') {
+      (e.work === 'CANCELLED' ? cancelled : tasks).add(e.id);
+      if (e.src?.path && typeof e.budget?.raw === 'string') taskPlans.set(e.id, { path: e.src.path, budget: e.budget.raw });
+    } else if (e.kind === 'milestone') milestones.add(e.id);
+    else if (e.kind === 'finding') findings.add(e.id);
+    else if (e.kind === 'owner-decision') decisions.add(e.id);
     else if (e.kind === 'version' && e.project && typeof e.version === 'string') {
       let s = versions.get(e.project);
       if (!s) versions.set(e.project, (s = new Set()));
       s.add(e.version);
     }
   }
-  return { tasks, cancelled, milestones, versions, categories: new Set(categories) };
+  return { tasks, cancelled, milestones, versions, categories: new Set(categories), findings, decisions, taskPlans };
 }
 
 /** Everything one judgement reads. */
@@ -185,6 +197,8 @@ export interface GateRules {
   defs: Definitions;
   /** Current stage status pages (progress/README.md's first links). */
   currentStatus: ReadonlySet<string>;
+  /** What the record checks read (record-gate.ts). */
+  records?: RecordRules;
 }
 
 const STAGE_PAGE = /^(plans|progress\/projects)\/([a-z]+)-(\d+\.\d+)(?:-[a-z]\d{2})?\.md$/;
@@ -630,9 +644,8 @@ export function budgetProblem(cell: string, note: string, r: Pick<GateRules, 'sp
   const first = splitOutside(cell.trim(), '；')[0];
   const scales = enumeration(/规模\s*(`.*)$/.exec(note)?.[1] ?? '');
   const units = r.spec.enumeration('预算单位');
-  const esc = (xs: readonly string[]) => xs.map(x => x.replace(/[.*+?^${}()|[\]\\/]/g, '\\$&')).join('|');
   if (scales.length === 0 || units.length === 0) return undefined;
-  const head = new RegExp(`^(?:${esc(scales)})，≤?\\d+ (?:个 )?(?:${esc(units)})(?=（|，|$)`).exec(first);
+  const head = budgetHead(first, scales, units);
   let rest = head ? first.slice(head[0].length) : undefined;
   // The composition in brackets right after the unit (nested brackets kept), then nothing or a ，-clause.
   if (rest?.startsWith('（')) {
@@ -644,6 +657,25 @@ export function budgetProblem(cell: string, note: string, r: Pick<GateRules, 'sp
     rest = end === -1 ? undefined : rest.slice(end + 1);
   }
   return rest !== undefined && (rest === '' || rest.startsWith('，')) ? undefined : `"${first}" is not written <规模>，<上限> <单位> (规模 ${scales.join('、')}; 单位 ${units.join('、')})`;
+}
+
+const escAlt = (xs: readonly string[]) => [...xs].sort((a, b) => b.length - a.length).map(x => x.replace(/[.*+?^${}()|[\]\\/]/g, '\\$&')).join('|');
+
+/** The head `<规模>，<上限> [个 ]<单位>` of a budget cell's first clause and its unit, or undefined. */
+function budgetHead(first: string, scales: readonly string[], units: readonly string[]): (RegExpExecArray & { unit?: string }) | null {
+  return new RegExp(`^(?:${escAlt(scales)})，≤?\\d+ (?:个 )?(${escAlt(units)})(?=（|，|$)`).exec(first);
+}
+
+/**
+ * The budget unit of a budget cell as written in plain text (the unit of its first clause's head,
+ * `budgetProblem`), or undefined when the clause is not written so (a page before its migration).
+ */
+export function budgetUnit(cell: string, r: Pick<GateRules, 'spec' | 'places'>): string | undefined {
+  const first = splitOutside(cell.trim(), '；')[0];
+  const scales = enumeration(/规模\s*(`.*)$/.exec(r.places.get('T02')?.rawNotes[5] ?? '')?.[1] ?? '');
+  const units = r.spec.enumeration('预算单位');
+  if (scales.length === 0 || units.length === 0) return undefined;
+  return budgetHead(first, scales, units)?.[1];
 }
 
 /** The problems of a root TSV of type `id` (T40, T41) in `lines` (every line when omitted). */
@@ -700,7 +732,7 @@ function rulesWithSpec(texts: Required<Pick<RuleTexts, 'spec'>> & RuleTexts, ent
   const words = readThreeCellWords(texts.spec, s.projectKeys.map(p => p.key));
   return {
     spec: s, places: readTypePlaces(texts.spec, names), ...(documents ? { documents } : {}), ...(words ? { words } : {}),
-    defs: definitionsOf(entities, names.values()), currentStatus,
+    defs: definitionsOf(entities, names.values()), currentStatus, records: readRecordRules(texts.spec, s),
   };
 }
 
@@ -716,22 +748,50 @@ export async function gateRules(ctx: ExtractCtx, entities: readonly Entity[]): P
   return rulesFromTexts(texts, entities, ctx, spec);
 }
 
+/** What judgePages reads beyond the pages: the effective day (D2's records) and whether a path is new (D3's data files). */
+export interface JudgeOptions {
+  /** Records whose file name's day is before it are not judged (D2, D3's declarations); undefined: no record is. */
+  from?: Day;
+  /** Whether `path` is not in the first parent (a new data file is judged whole); without it, every data file is. */
+  isNew?: (path: string) => Promise<boolean>;
+}
+
 /** Judge the pages of `lines` (changed lines by path; `undefined`: every line of `paths`). */
-export async function judgePages(ctx: ExtractCtx, r: GateRules, lines: ReadonlyMap<string, ReadonlySet<number> | undefined>): Promise<Diagnostic[]> {
+export async function judgePages(ctx: ExtractCtx, r: GateRules, lines: ReadonlyMap<string, ReadonlySet<number> | undefined>, opts: JudgeOptions = {}): Promise<Diagnostic[]> {
   const out: Diagnostic[] = [];
   const push = (path: string, ps: SpecProblem[]) => {
     for (const p of ps) out.push(diag('error', p.code, `${path}: ${p.message}`, ctx.src(path, p.line || undefined)));
+  };
+  const read = (p: string) => ctx.snap.readText(p);
+  const readmes = new Map<string, string | undefined>();
+  const readme = async (dir: string) => {
+    if (!readmes.has(dir)) readmes.set(dir, await read(`${dir}/README.md`));
+    return readmes.get(dir);
   };
   for (const [path, set] of lines) {
     if (r.documents && isFrozenMaterial(path, r.documents)) continue;
     const text = await ctx.snap.readText(path);
     if (text === undefined) continue;
+    const dir = dataDir(path);
+    if (dir && path.endsWith('.tsv')) {
+      // D3: a data file, whole when new, else its header and changed lines.
+      const isNew = !opts.isNew || set === undefined || (await opts.isNew(path));
+      const reg = registeredFiles((await readme(dir)) ?? '', dir, r).find(x => x.file === path);
+      push(path, dataFileProblems(path, text, reg, r, isNew ? undefined : set));
+      continue;
+    }
     const tsvType = [...r.places].find(([, p]) => !p.ledgerFile && p.patterns.some(re => re.test(path)) && path.endsWith('.tsv') && !path.startsWith('progress/data/'));
     if (tsvType) {
       push(path, rootTsvProblems(tsvType[0], text, r, set));
       continue;
     }
     if (!path.endsWith('.md')) continue;
+    if (recordDay(path)) {
+      // D2 and D3's declarations.
+      if (opts.from !== undefined) push(path, await recordProblems({ path, text, ...(set ? { lines: set } : {}), read }, opts.from, r));
+      continue;
+    }
+    if (dir && path === `${dir}/README.md`) push(path, await registerProblems(text, dir, r, read, set));
     push(path, tableProblems(path, parseMd(text), r, id => structureOnly(path, id, r.currentStatus), set));
   }
   // The two enumerations of 工作状态 and 验证结果, when either page changed.
@@ -769,7 +829,7 @@ export async function specGate(ctx: ExtractCtx, entities: readonly Entity[], opt
   const r = await gateRules(ctx, entities);
   if (!r) return [];
   const changed = unpairedLines(await ctx.build.lineDiff(base, head), (path, mode) => (mode === '' || mode === '100644' || mode === '100755') && !path.startsWith('atlas/') && (path.endsWith('.md') || path.endsWith('.tsv')));
-  return judgePages(ctx, r, changed);
+  return judgePages(ctx, r, changed, { from, isNew: async path => (await ctx.build.readFile(base, path)) === undefined });
 }
 
 /** The ledger snapshot files a check reads: `snapshot/<project>-<stage>/<file>` of the current stages only. */
