@@ -9,6 +9,9 @@
 //   file is not written.
 // - decisions.tsv (T57), leases.tsv (T58), notices.tsv (T59) and slots.tsv (T60, only after a
 //   `slots.set`): in the directory of the project's current stage, from the effectivity table (T55).
+//   T57's `recorded_in` is where the decision is recorded, from the injected `recordedIn`: the
+//   reconciler derives it from the merged records' `resolves` and the ADRs' `concludes`, and it is
+//   not stored in the ledger (DD-222, OD-D284; koine/0.3/A05/T01). `-` while it does not know.
 // - findings.tsv (T61; the plan change of 2026-12-05, DD-213, row 91): in the directory of the
 //   project's current stage, one row per finding the injected findings projection gives for the
 //   project, from the main group and the exported events (all its findings, of earlier stages too,
@@ -77,6 +80,8 @@ export interface ExportView {
   taken?(prefix: string): readonly number[];
   /** The rows of T61 for a project, from the shared projection's findings (FindingsInput); undefined while unwired (koine/0.3/A03/T01 wires it). */
   findings?(project: string, input: FindingsInput): readonly FindingRow[] | undefined;
+  /** Where a decision is recorded (T57's `recorded_in`): the reconciler's, from records and ADRs (DD-222, OD-D284); undefined when not known. */
+  recordedIn?(decision: string): string | undefined;
 }
 
 /** What the snapshots need beyond the projection: per main-group subject. */
@@ -148,14 +153,14 @@ function tasksRows(spec: LedgerSpec, view: ExportView, extras: Extras, g: Group,
   return rows;
 }
 
-function decisionsRows(spec: LedgerSpec, extras: Extras, g: Group, project: string): Row[] {
+function decisionsRows(spec: LedgerSpec, view: ExportView, extras: Extras, g: Group, project: string): Row[] {
   const ids = Object.keys(g.decisions).filter(id => {
     const n = splitNumber(id);
     return n !== undefined && own(spec.prefixes, n.prefix) === project;
   }).sort(byNumber);
   return ids.map(id => {
     const d = g.decisions[id];
-    return row('T57', [id, d.state === 'answered' ? '已决定' : '待决', extras.asked.get(id), extras.answered.get(id), d.tasks, d.criteria, d.file, d.sha256, null, d.seq]);
+    return row('T57', [id, d.state === 'answered' ? '已决定' : '待决', extras.asked.get(id), extras.answered.get(id), d.tasks, d.criteria, d.file, d.sha256, view.recordedIn?.(id) ?? null, d.seq]);
   });
 }
 
@@ -228,7 +233,7 @@ export function snapshotFiles(spec: LedgerSpec, p: Projection, extras: Extras, v
       if (tasks === undefined) notes.push(`${dir}/tasks.tsv: the plan view or the active-slot function is not wired; not written`);
       else put('tasks.tsv', 'T56', tasks);
       if (view.stages.get(project) === stage) {
-        put('decisions.tsv', 'T57', decisionsRows(spec, extras, g, project));
+        put('decisions.tsv', 'T57', decisionsRows(spec, view, extras, g, project));
         put('leases.tsv', 'T58', leasesRows(spec, view, g, project));
         put('notices.tsv', 'T59', noticesRows(g, project));
         const slots = slotsRows(g, project);

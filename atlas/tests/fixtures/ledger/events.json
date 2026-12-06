@@ -1191,5 +1191,39 @@
     "seq": 49,
     "prev": "f4f3686e0583eb37d189b2277b6c4e3172b707335bb98e93077720c8264b4a1d",
     "hash": "62bfadba68e557a10c3817d8c77d39c9ca9a8a0d41d8b5b12477ffaf12ffd025"
+  },
+  {
+    "id": "fixture-chain-050",
+    "type": "claim.confirm",
+    "project": "koine",
+    "subject": "koine/0.3/A05/T00",
+    "expect": 49,
+    "mode": "ledger",
+    "source": "reconciler",
+    "actor": {
+      "session": "project",
+      "label": "calculator-12"
+    },
+    "at": "2026-12-05T04:49:00Z",
+    "payload": {
+      "claim": "merged",
+      "record": "progress/history/koine/2026-12-07-a05-t00-plan-change.md",
+      "values": {
+        "criteria_reopened": [
+          {
+            "task": "koine/0.3/A05/T00",
+            "after_batch": 2,
+            "criteria": [
+              "D1"
+            ]
+          }
+        ]
+      },
+      "commit": "c0ffee0000000000000000000000000000000000"
+    },
+    "sig": "avhkTz6QN2cjm7zvZzjL3uqet9JXD/yB7u7yIsmsZn7xPgEzx2uYgFygdRtoChXNHmDRv0jPqzPSbVQcigd0HQ==",
+    "seq": 50,
+    "prev": "62bfadba68e557a10c3817d8c77d39c9ca9a8a0d41d8b5b12477ffaf12ffd025",
+    "hash": "f0b54c8e1f15a2b063ff0c6ac62500b7522bb68066bdbf36b3ddfb51a51e8ac8"
   }
 ]

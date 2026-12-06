@@ -1320,7 +1320,9 @@ and their projection.
   whatever their mode, the spec's `mainEvents`): the last seq of each subject (what `expect` is
   checked against, within the event's group), tasks (start, batch, phase and round, wait, slot,
   stopped, paused, closed, result, criteria checked, pending and rejected, progress (a count keyed
-  by a criterion reference is the named task's, as are `criteria_others`), work state),
+  by a criterion reference is the named task's, as are `criteria_others`; criteria a plan change
+  reopens go back to unchecked: a `claim.confirm` with `claim: merged` whose `values` hold
+  `criteria_reopened` entries, read for the task the event is about), work state),
   decisions, leases per prefix (a floor and segments leased, returned or void), notices (one per
   seq) and their acknowledgements (recorded in the acknowledgement's own group: a shadow trial's
   acknowledgement of a notice in main goes to the shadow group's `acks`, which a cutover drops, so
@@ -1423,7 +1425,9 @@ The agent exports the ledger to koine's `ledger` branch (koine's `metadata.md`, 
   whose names are not is still loaded in seq order; a clock behind the last file's date is said in
   the log), the snapshots that changed and `HEAD.json`
   (`seq`, `hash`, `reconciled_through`,
-  0 until the reconciler of koine/0.3/A05/T01, and `exported_at`). Alarms go to the log, with what came
+  the last commit of main the reconciler reconciled whose events are all at or below that `seq`, 0
+  before it starts, the value last written while it rebuilds a lost state (Reconciler, below), and
+  `exported_at`). Alarms go to the log, with what came
   from outside quoted as JSON, and to the agent's `status` answer (`export`: state, head, alarm). A
   broken chain, a bad signature, a server whose events differ from the agent's, a branch that does
   not load and a refused push pause the export until the agent restarts; an event no key of main
@@ -1444,7 +1448,8 @@ The agent exports the ledger to koine's `ledger` branch (koine's `metadata.md`, 
 - `snapshot.ts`: `snapshot/<project>-<stage>/` from the projection's main group (the shadow group's
   trial writes are only in the events): `tasks.tsv` (T56: the tasks of the plan, with events or not;
   the plan view and the active-slot function are injected, koine/0.3/A03/T01, and the file is not
-  written while they answer undefined), `decisions.tsv`, `leases.tsv`, `notices.tsv` (T57–T59) and
+  written while they answer undefined), `decisions.tsv` (T57; its `recorded_in` from the injected
+  `recordedIn`, the reconciler's: DD-222, OD-D284), `leases.tsv`, `notices.tsv` (T58, T59) and
   `slots.tsv` (T60, after a `slots.set`) in the directory of the project's current stage (the
   effectivity table's 阶段), `findings.tsv` there too (T61: one row per finding of the project, of
   earlier stages too, by number, from the injected findings projection, which reads the main group and
@@ -1530,6 +1535,115 @@ another disk, or a replicated volume, the time differs (deploy/README.md, Rebuil
 the bench and the tests. Tests: `tests/ledger/rebuild.test.ts` (the server on the loopback: a
 deleted ledger rebuilt from the branch and the mirror with the same projection, as the server
 itself reports it; the bundle run with only Node).
+
+### Reconciler
+
+The reconciler confirms, rejects or infers the claims from the records merged into koine's main
+(koine's `metadata.md`, 宣称与证据键 and 导出、对账与重建; ADR-0076 decision 3; koine/0.3/A05/T01 D1
+and D2), in `ledger/reconcile/`. It runs in the ledger agent's process (`reconcile` in the agent's
+config, ledger/agent/main.ts): its events have `source: reconciler`, the agent signs them, and they are
+written in turn with the sessions' requests (`Agent.runInternal`).
+
+- `git.ts`: the agent's koine clone. Every round (`reconcile.everySeconds`, 10 to 3600, default 60)
+  asks `git ls-remote` whether main moved and fetches only then; it walks main's first-parent
+  history from the last commit it reconciled, and reads the records (`progress/history/`) and ADRs
+  (`docs/decisions/`) each commit adds or changes against its first parent; a renamed record counts
+  as changed, against its old path (`--find-renames`).
+- `records.ts`: what a record claims, from its YAML head only (never the body): the start (`kind:
+  start`, `task`), checks (`criteria_checked`, a start record's as batch 0; `criteria_others`, and
+  without a task one claim per named task), `criteria_unchecked`, `criteria_progress`, the close
+  (`closes`, `result`), and one claim per finding in `resolves`, `absorbs`, `rejects` and `defers`
+  (from the kinds the key tables allow); a plan change's `criteria_reopened` and `tasks`; frozen
+  `denominators`; decision numbers in `resolves` and an ADR's `concludes` (where a decision is
+  recorded). A record already on the first parent claims only what is new: new list items, and for
+  a record dated on or after the new keys' effective day (`SPEC_GATE_FROM`) a changed value; a record
+  dated before it (every record while the day is not written) only its new checks and new list items
+  (ADR-0081 decision 27, OD-D279 question 2). A record's project is its directory's; a maintenance
+  record's is the project of the numbers it lists (its findings and decisions; ADR-0082 decision 6),
+  and, as a design decision (设计定), koine's when it lists none or numbers of several projects.
+- `decide.ts`: one commit's events, a pure function of the ledger before them (its projection and
+  pending claims), the readings, the effectivity table on the commit's first parent, and the plan
+  and findings views on that ledger (`planAt(commit, state)`, `findingsAt(state)`; koine/0.3/A03/T01
+  wires them). Only the import's range: projects with a row in that table, tasks of the stage it
+  gives; each event's mode follows the same row (`shadow`, or `ledger` after the cutover), not main's
+  head, so a later stage, import or cutover changes nothing for the commits before it (review 1, H1).
+  A pending claim with the record's values is confirmed (the merge commit and the record as
+  evidence); with other values it is rejected and the record's confirmed; one the ledger does not
+  hold is confirmed all the same; one the record does not carry is rejected. After a project's
+  cutover (as the table on the first parent reads: a record merged with the cutover or before it is
+  replayed without the guards, no 34) the start and a finding's disposition are judged again by
+  `startGuard` and `dispositionGuard` of `shared/ledger/guards.ts` (ADR-0080 decision 2, ADR-0082
+  decisions 6 and 7; a maintenance record of several projects is refused, `mixed-projects`; a basis
+  is an OD number or the project's answer number in its own shape, koine's being its OD number), and
+  one that fails is rejected; before it they are not judged. A close is confirmed once every
+  criterion of the task is effective, else held until a later commit; a count is compared with the
+  pending claim as the record writes it, and confirmed with the latest frozen denominator; a plan
+  change's reopen is confirmed for each task it names (`claim: merged`) before the commit's other
+  claims, and read with `after_batch`: a criterion a record of a later batch (the highest batch that
+  checked it, batch numbers ordering records, not merges) checked again in an earlier commit is not
+  reopened (the confirmation lists the rest); the pending claims of a task the
+  plan cancels are rejected; each record gets `record.merged`, in its project. What the plan view
+  cannot answer holds the commit (alarm `plan-unknown`): nothing is written and the reconciler stays
+  before it. An event's id is `rc-`, the commit's first 12 hex digits and 16 of the SHA-256 of its
+  JCS type, project, subject, mode and payload: computed again, the same event has the same id, and
+  the agent skips a draft stored with the same content and refuses one stored under its id with
+  other content (`id-conflict`, an alarm; review 1, M1).
+- Where a decision is recorded (DD-222; OD-D287, written here as a design decision): the first
+  record or ADR on main's first-parent history that lists the decision (a record's `resolves`, an
+  ADR's `concludes`) keeps it, and later listings change nothing; a record and an ADR count only the
+  items new against the first parent; within one commit an ADR comes before the records (the
+  decision's text is the ADR's), each kind in path order. It is not stored in the ledger: the export
+  writes it into T57's `recorded_in` through `recordedIn` (OD-D284).
+- `github.ts`: pull requests closed without a merge (OD-D279 question 3), read with a fine-grained
+  token of the agent's user for koine only, Metadata: Read and Pull requests: Read
+  (`reconcile.github`: `repo`, `tokenFile`, 0600, the agent's). A pending claim of a record such a
+  pull request changed, proposed before it closed, with no open pull request changing the record, is
+  rejected. The first round reads from the start commit's time (earlier closes are the import's),
+  later rounds at or after the last close handled, skipping the pull requests already handled at
+  that second. A token that fails is an alarm, never a rejection; GitHub's rate limit (403 or 429
+  with `retry-after`, or `x-ratelimit-reset` with no requests left) waits until then, without an
+  alarm.
+- `reconcile.ts`: the rounds and the state (`reconcile.json` in the agent's state directory, all
+  of it but the primed carry in the agent's `status`): the start (`reconcile.since`, the import's
+  commit), the last commit reconciled, the seq each later commit's events reach (HEAD.json's `reconciled_through` is the last
+  commit whose events the export has written, review 1 L3), the last close handled and the numbers
+  handled at that time, the held closes, the denominators, where each decision is recorded, the
+  highest batch that checked each criterion, one alarm per source (`git`, `main`, `github`,
+  `self-check`; each cleared by its own next success, L5), and the last check. At its first start,
+  and after its state is lost, it primes: it walks main's first-parent history from the root to the
+  start and keeps what carries regardless of the ledger (the denominators, where each decision is
+  recorded, the batches that checked), writing nothing (review 1, M3). When the ledger already holds
+  its events (the state was lost), it then rebuilds the state as the self-check computes it, writing
+  nothing: from the start to the last commit of main's first-parent history whose events the ledger
+  holds, each commit on the ledger as it was before that commit's first event, which gives the held
+  closes, the batches that checked and the seq each commit's events reach; it goes on after that
+  commit (verification 1, N1). Until then it tells the export nothing, and HEAD.json keeps its last
+  `reconciled_through`. Events of commits not on that history (main rewritten, or another `since`)
+  stop it with the alarm `state-lost`. A main that no longer holds the last commit reconciled
+  (rewritten) is the alarm `main-rewritten`; a git failure is the alarm `git`; an effectivity table
+  that does not read is the alarm `effectivity`. The hourly self-check: `recompute` computes each commit's events
+  again, from the start with the primed carry, on the ledger as it was before that commit's first
+  event (their ids carry the commit), keeping the projection and the pending claims as it goes over
+  the events once (L8), and compares them with the ledger's; a difference is an alarm, and the
+  project session registers a DD. The import (koine/0.3/A05/T02) and the periodic review (D4) call
+  the same functions.
+- After a stop (N3): `git` clears itself at the next good round. For `main-rewritten`,
+  `state-lost` and `effectivity` the project session decides, and the agent is stopped while
+  `reconcile.json` is changed: after a rewrite (or `state-lost` from one), `through` is set to the
+  commit of the new main that the project session finds holds what was reconciled, with `marks` one
+  entry of that commit and the ledger's last seq, and a DD is registered for what the rewrite
+  dropped (the hourly check goes on reporting the rewritten commits, which the DD names); for a table that does not read on a commit's first parent (a later commit cannot mend
+  it), either an agent that reads it is installed, or `through` is set to that commit (its records
+  not reconciled, a DD registered). Any other damaged state file can be deleted: the reconciler
+  primes and rebuilds it from the ledger as above.
+- Known limits: a close merged before the start whose criteria were not all effective is not
+  primed (judging it needs the ledger, which begins at the import): how the import hands such closes
+  over is koine/0.3/A05/T02's; the self-check starts from the primed carry in the state file, and
+  does not walk main from the root again.
+
+Tests: `tests/ledger/reconcile.test.ts` (a temporary main merged into with `--no-ff`, holding
+koine's `metadata.md` and a `tracking.md` whose effectivity table the tests change by merges, the
+agent's clone, the real agent writing into the in-memory stand-in of the server's ledger paths).
 
 ## Deployment
 

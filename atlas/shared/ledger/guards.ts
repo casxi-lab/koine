@@ -220,6 +220,102 @@ export function mayTake(spec: LedgerSpec, project: string, actor: { session: str
   return null;
 }
 
+/**
+ * The start's guard (宣称与证据键, 开工; TS-06, TS-17): every acceptance dependency of the task is
+ * effective COMPLETE and the task holds an active slot. Checked when the start is proposed and again,
+ * by the reconciler, when its record merges (ADR-0080 decision 2; koine/0.3/A05/T01 inventory no 13).
+ */
+export function startGuard(plan: PlanView, task: string): GuardRefusal | null {
+  const deps = plan.dependenciesComplete(task);
+  const unknown = tri(deps, `whether ${task}'s dependencies are COMPLETE`);
+  if (unknown) return unknown;
+  if (!deps) return refuse('dependencies-incomplete', `an acceptance dependency of ${task} is not effective COMPLETE`);
+  const slot = plan.inActiveSlot(task);
+  return tri(slot, `whether ${task} holds an active slot`) ?? (slot ? null : refuse('not-in-slot', `${task} holds no active slot`));
+}
+
+/** What the ledger knows of findings (koine/0.3/A03/T01 wires the findings projection); undefined: not known. */
+export interface FindingView {
+  /** The finding's assignees (承接任务). */
+  assignees(id: string): readonly string[] | undefined;
+}
+
+/** A merged record's disposition of a finding, as the guard reads it. */
+export interface Disposition {
+  /** The record's `kind` and `task`. */
+  kind?: string;
+  task?: string;
+  /**
+   * The record's project: its history directory's (`progress/history/<project>/`); for a maintenance
+   * record, the project of the numbers it lists (ADR-0082 decision 6).
+   */
+  dir: string;
+  /** A maintenance record's: the projects of the numbers it lists (one, or the record is refused). */
+  owners?: readonly string[];
+  /** The numbers the record registers (`findings`). */
+  findings: readonly string[];
+  /** The record's body names a decision of its project as the basis (an OD number or an answer number; 决定编号的写法). */
+  basis: boolean;
+  /** The finding disposed of. */
+  finding: string;
+}
+
+const NO_TASK_REGISTERED = new Set(['review', 'reply', 'maintenance', 'checkpoint']);
+
+/**
+ * The guard of a finding's disposition when its record merges (发现, 处置; ADR-0082 decisions 6 and 7;
+ * koine/0.3/A05/T01 inventory no 27). Only for records merged after their project's cutover: records
+ * merged before it are replayed without it (no 34). null, a refusal, or `plan-unknown` when the
+ * findings view does not know the assignees.
+ */
+export function dispositionGuard(spec: LedgerSpec, view: FindingView, d: Disposition): GuardRefusal | null {
+  // A maintenance record disposes of one project's findings: its project is the prefixes' (ADR-0082 decision 6).
+  if (d.owners !== undefined && d.owners.length > 1) {
+    return refuse('mixed-projects', `a maintenance record disposes of one project's findings; its numbers are ${d.owners.join(', ')}'s`);
+  }
+  if (ownerOf(spec, d.finding) !== d.dir) return refuse('cross-project', `${d.finding} is not ${d.dir}'s: no project disposes of another's findings`);
+  if (d.kind === 'step') return refuse('step-disposes', 'a step record disposes of no finding');
+  const assignees = view.assignees(d.finding);
+  if (d.task !== undefined) {
+    if (assignees === undefined) return refuse('plan-unknown', `the assignees of ${d.finding} are not known (the findings view is not wired)`);
+    return assignees.includes(d.task) ? null : refuse('not-assigned', `${d.finding} is not assigned to ${d.task}`);
+  }
+  if (d.kind === 'plan-change' || d.kind === 'instantiation') {
+    return d.basis ? null : refuse('no-basis', `a ${d.kind} record without a task names the owner's decision it disposes of ${d.finding} on`);
+  }
+  if (d.kind !== undefined && NO_TASK_REGISTERED.has(d.kind)) {
+    if (d.findings.includes(d.finding)) return null;
+    if (assignees === undefined) return refuse('plan-unknown', `the assignees of ${d.finding} are not known (the findings view is not wired)`);
+    return assignees.length === 0 ? null : refuse('has-assignees', `${d.finding} has assignees: it is reassigned before a ${d.kind} record disposes of it`);
+  }
+  return refuse('kind-cannot-dispose', `a ${d.kind ?? 'record without kind'} without a task disposes of no finding`);
+}
+
+/**
+ * The shape of each project's answer number (koine's metadata.md, 负责人的回答文件, 何时、放在哪里):
+ * krepi numbers its items (`krepi-<n>`), kyto its batches (`kyto-<N>`), kalyx and kosmo write a UTC
+ * time (`kalyx-20261204T0915Z`); koine's answer number is its OD number, so it has no other shape.
+ */
+const ANSWER_NUMBER: Record<string, string> = {
+  krepi: 'krepi-[0-9]+',
+  kyto: 'kyto-[0-9]+',
+  kalyx: 'kalyx-[0-9]{8}T[0-9]{4}(?:[0-9]{2})?Z',
+  kosmo: 'kosmo-[0-9]{8}T[0-9]{4}(?:[0-9]{2})?Z',
+};
+
+/**
+ * Whether a body names a decision of the project as a basis (决定编号的写法): an OD number with the
+ * project's decision letter, or the project's answer number in its own shape (ADR-0082 decision 7).
+ * Only the writing is checked, never the answer file.
+ */
+export function hasDecisionBasis(spec: LedgerSpec, project: string, body: string): boolean {
+  const letters = Object.entries(spec.prefixes).filter(([p, k]) => k === project && p.startsWith('OD-')).map(([p]) => p.slice(3));
+  const od = letters.length > 0 && new RegExp(`(?<![A-Za-z0-9-])OD-(?:${letters.join('|')})[0-9]+(?![0-9])`).test(body);
+  const shape = Object.hasOwn(ANSWER_NUMBER, project) ? ANSWER_NUMBER[project] : undefined;
+  const answer = shape !== undefined && new RegExp(`(?<![A-Za-z0-9-])${shape}(?![A-Za-z0-9.-])`).test(body);
+  return od || answer;
+}
+
 /** Whether `ev` may happen now: null, or why not. */
 export function guard(ctx: GuardContext, ev: GuardEvent): GuardRefusal | null {
   const g = ctx.state.groups[groupOfEvent(ctx.spec, ev)];
@@ -251,15 +347,8 @@ export function guard(ctx: GuardContext, ev: GuardEvent): GuardRefusal | null {
     }
     case 'genesis':
       return ev.source === 'importer' ? null : refuse('importer-only', 'only the importer writes genesis');
-    case 'claim.propose': {
-      if (pl.claim !== 'start') return null;
-      const deps = ctx.plan.dependenciesComplete(ev.subject);
-      const unknown = tri(deps, `whether ${ev.subject}'s dependencies are COMPLETE`);
-      if (unknown) return unknown;
-      if (!deps) return refuse('dependencies-incomplete', `an acceptance dependency of ${ev.subject} is not effective COMPLETE`);
-      const slot = ctx.plan.inActiveSlot(ev.subject);
-      return tri(slot, `whether ${ev.subject} holds an active slot`) ?? (slot ? null : refuse('not-in-slot', `${ev.subject} holds no active slot`));
-    }
+    case 'claim.propose':
+      return pl.claim === 'start' ? startGuard(ctx.plan, ev.subject) : null;
     case 'claim.confirm':
       // Before a project's cutover the importer writes, as effective ones read from the pinned status
       // page, only the claims no evidence key carries: the verification result (`close`) and a

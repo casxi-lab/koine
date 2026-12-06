@@ -302,6 +302,13 @@ export function applyEvent(spec: LedgerSpec, p: Projection, ev: LedgerEvent): vo
       } else if (pl.claim === 'close' && verb === 'confirm') {
         t.closed = true;
         if (typeof v.result === 'string') t.result = v.result;
+      } else if (pl.claim === 'merged' && verb === 'confirm' && Array.isArray(v.criteria_reopened)) {
+        // Criteria a merged plan change reopens (`criteria_reopened`, koine/0.3/A05/T01 D1): the
+        // reconciler confirms the record for each task it names, and those criteria go back to
+        // unchecked until a later record checks them again. Entries naming another task are not read.
+        for (const r of v.criteria_reopened) {
+          if (isObj(r) && r.task === ev.subject) t.checked = without(t.checked, strList(r.criteria));
+        }
       }
       break;
     }
