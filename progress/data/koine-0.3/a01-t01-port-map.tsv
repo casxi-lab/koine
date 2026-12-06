@@ -1,7 +1,7 @@
 no	name	kind	batch	diagnostic	level	vitest	difference
 1	_link_text	function	3	-	-	-	计划：总览第一个链接照解析层，删去（DD-150）
 2	Project.__init__	function	1	-	-	-	不移植：只为 Python 结构服务的构造函数；五个项目的前缀、主线、链深的缺省上限与规则名、取消表、只认本项目的依赖与作废编号在 stages.ts 的 PROJECTS；随 validate_stages 删去（批 3）
-3	rows	function	1	stage-id-invalid;stage-id-stage;stage-definition-duplicate;stage-definition-row;stage-cancellation-row;stage-status-row;stage-status-duplicate	error	tests/stages/stages.test.ts	表照规格读（D1）：计划页只读 T01、T02、T05 的行，状态页只读 T08、T09 的行，表在页上何处都照表头认；Python 读页上每张表（含没有分隔行的表行）首格以本项目前缀起的行（stages.ts typedRows，经解析层与 lib/spec.ts 的 bindTable）；K04 的 Python 一侧（parser_facts.py）也调用，随最后一个调用者删去（批 3）
+3	rows	function	1	stage-id-invalid;stage-id-stage;stage-definition-duplicate;stage-definition-row;stage-cancellation-row;stage-status-row;stage-status-duplicate	error	tests/stages/stages.test.ts	表照规格读（D1）：计划页只读 T01、T02、T05 的行，状态页只读 T08、T09 的行，表在页上何处都照表头认；Python 读页上每张表（含没有分隔行的表行）首格以本项目前缀起的行（stages.ts typedRows，经解析层与 lib/spec.ts 的 bindTable）；反过来，解析层认作表行、Python 的 rows() 不认的行（行首或行尾没有 |、行首 1–3 个空格、列表或引用块中的表；行尾有空白的同样，另由 check-docs 报 trailing whitespace），抽取器读、Python 不读；真实数据上没有这种行；K04 的 Python 一侧（parser_facts.py）也调用，随最后一个调用者删去（批 3）
 4	range_members	function	1	stage-range-invalid;stage-range-undefined;stage-range-cancelled	error	tests/stages/stages.test.ts > FixtureStages > full form range shares its parent	rangeMembers；随批 2 删去（D5）
 5	references	function	1	stage-handoffs;stage-checkpoint-overlap;stage-checkpoint-missing;stage-checkpoint-reserved	error	tests/stages/stages.test.ts > FixtureStages > handoffs count range members	随批 2 删去（D5）
 6	retired	function	1	stage-dep-foreign;stage-retired	error	tests/stages/stages.test.ts	作废编号的用例在批 2（KytoStages）；随批 2 删去（D5）
@@ -30,8 +30,8 @@ no	name	kind	batch	diagnostic	level	vitest	difference
 29	slot_count	function	2	slot-count-unparsed	error	tests/stages/stages.test.ts	计划：抽取器原有的 warning slot-count-unparsed 照 Python 提为 error
 30	check_next_steps	function	2	next-step-shape	error	tests/stages/stages.test.ts	计划：started 照“下一步”注的取值“已开工”“未开工”读（DD-169 一处）
 31	check_status_page	function	2	stage-status-queue-position;stage-milestone-state;stage-milestone-note	error	tests/stages/stages.test.ts	计划
-32	queue_entries	function	1	stage-queue-missing;stage-queue-position;stage-queue-cancelled;stage-queue-foreign;stage-queue-duplicate;stage-queue-unqueued;stage-queue-order;stage-queue-dependency	error	tests/stages/stages.test.ts > the queue (DD-160, DD-169) > reads the queue as the first table of type T04 in its section, and judges it at error level	DD-169 一处：推进队列照规格 T04 认，节中第一张 T04 表（plans-stage.ts queueTable，实体与判定共用一个读法），Python 读节中各表首格为数字的行；级别照 Python 为 error：plans-stage.ts 原有的 warning plan-queue-gap、info plan-queue-order 与 error plan-queue-unknown、plan-queue-duplicate、plan-queue-missing 删去，判定只在 stages.ts 一处（plan-no-queue 留在 plans-stage.ts）；K04 的 Python 一侧（parser_facts.py）也调用，随最后一个调用者删去（批 3）
-33	validate_stages	function	1	stage-*（共 50 个代码，见 atlas/README.md）	error	tests/stages/stages.test.ts	入口：checkStages，五个项目各自检查（StagesInput.projects）；状态页的状态行与“下一步”、发现登记、预留行与“下一步”（批 2）、旧编号对照的锁（批 3）不在本批；表照规格读（第 3 行）；消息照 Python，ID 为主的消息另给出定义行的位置；调用批 2、3 的检查，与五个入口随批 3 删去；其中各项目 51 例断言的判定随批 2 删去（D5）
+32	queue_entries	function	1	stage-queue-missing;stage-queue-position;stage-queue-cancelled;stage-queue-foreign;stage-queue-duplicate;stage-queue-unqueued;stage-queue-order;stage-queue-dependency	error	tests/stages/stages.test.ts > the queue (DD-160, DD-169) > reads the queue as the first table of type T04 in its section, and judges it at error level	DD-169 一处：推进队列照规格 T04 认，节中第一张 T04 表（plans-stage.ts queueTable，实体与判定共用一个读法），Python 读节中各表首格为数字的行；级别照 Python 为 error：plans-stage.ts 原有的 warning plan-queue-gap、info plan-queue-order 与 error plan-queue-unknown、plan-queue-duplicate、plan-queue-missing 删去，位次、条目（取消、非本阶段任务、重复）、未排队、次序与依赖的判定只在 stages.ts（stage-queue-*）；plans-stage.ts 只留 plan-no-queue（没有这一节，或节中没有 T04 表），没有这一节时与 stage-queue-missing 同报 error，节中没有 T04 表时与每个任务的 stage-queue-unqueued 同报（重复见批次记录的低级发现）；K04 的 Python 一侧（parser_facts.py）也调用，随最后一个调用者删去（批 3）
+33	validate_stages	function	1	stage-*（共 50 个代码，见 atlas/README.md）	error	tests/stages/stages.test.ts	入口：checkStages，五个项目各自检查（StagesInput.projects）；状态页的状态行与“下一步”、发现登记、预留行与“下一步”（批 2）、旧编号对照的锁（批 3）不在本批；表照规格读（第 3 行）；消息照 Python，ID 为主的消息另给出定义行的位置；编号与位次的数字只认 ASCII（Python 的 \d 另认其他文字的十进制数字），行只在 \n 与 \r\n 处分（Python 的 splitlines 另在 \v、\f、\x1c–\x1e、\x85、\u2028、\u2029 处分）；调用批 2、3 的检查，与五个入口随批 3 删去；其中各项目 51 例断言的判定随批 2 删去（D5）
 34	validate_stages.visit	function	1	stage-dep-cycle	error	tests/stages/stages.test.ts > FixtureStages > cycle	环照定义的次序遍历，里程碑的任务照编号排（Python 照集合的次序），所列的环可能起点不同；回归按环中的编号集比较；随批 2 删去（D5）
 35	validate_stages.task_closure	function	1	stage-queue-order;stage-queue-dependency;stage-checkpoint-overlap;stage-checkpoint-order;stage-depth	error	tests/stages/stages.test.ts > FixtureStages > milestone dependency expands to its tasks	随批 2 删去（D5）
 36	validate_stages.chain	function	1	stage-depth	error	tests/stages/stages.test.ts > FixtureStages > dependency depth over the limit	随批 2 删去（D5）
@@ -45,10 +45,10 @@ no	name	kind	batch	diagnostic	level	vitest	difference
 44	overview_table	function	3	readme-record-link;readme-state-value;readme-state-stale	error	tests/plans/readme.test.ts	计划
 45	current_status_pages	function	3	stage-status-queue-position;next-step-shape	error	tests/stages/stages.test.ts	计划
 46	validate_overview	function	3	readme-record-link;readme-state-value;readme-state-stale	error	tests/plans/readme.test.ts	计划：状态行照规格 T08、T09（DD-148）；抽取器原有的 warning 照 Python 提为 error；计数 overview_rows（5）不再给出；K04 的 Python 一侧（parser_facts.py）也调用，随最后一个调用者删去（批 3）
-47	cells	function	1	reading-table	error	tests/readings/readings.test.ts	本批删去
-48	section_lines	function	1	reading-table	error	tests/readings/readings.test.ts > Shape > rejects a missing section or table	本批删去
-49	tables	function	1	reading-table	error	tests/readings/readings.test.ts > Shape > rejects a missing section or table	本批删去
-50	check_reading_table	function	1	reading-table	error	tests/readings/readings.test.ts	表头取规格 T30 的列（Python 为常量 HEADER），规格没有 T30 时不核对表头；行标签仍为常量 ROWS；本批删去
+47	cells	function	1	reading-table	error	tests/readings/readings.test.ts	照 Python 按行读（readings.ts 的标题、连续表行与 cells），不经解析层，留给以后统一；本批删去
+48	section_lines	function	1	reading-table	error	tests/readings/readings.test.ts > Shape > rejects a missing section or table	照 Python 按行读（readings.ts 的标题、连续表行与 cells），不经解析层，留给以后统一；本批删去
+49	tables	function	1	reading-table	error	tests/readings/readings.test.ts > Shape > rejects a missing section or table	照 Python 按行读（readings.ts 的标题、连续表行与 cells），不经解析层，留给以后统一；本批删去
+50	check_reading_table	function	1	reading-table	error	tests/readings/readings.test.ts	表头取规格 T30 的列（Python 为常量 HEADER），规格没有 T30 时不核对表头；行标签仍为常量 ROWS；照 Python 按行读（readings.ts 的标题、连续表行与 cells），不经解析层，留给以后统一；本批删去
 51	validate_readings	function	1	reading-table	error	tests/readings/readings.test.ts > Repository > the extractor runs the check	计数 reading_rows（开工提交上 23）不再给出（D1：不是计划变更的检查，不在 D3 之内）；本批删去
 52	overview_verdict	function	3	-	-	-	不移植：K04 退役（D4）
 53	owner_decisions	function	3	-	-	-	不移植：K04 退役（D4）
@@ -284,7 +284,7 @@ no	name	kind	batch	diagnostic	level	vitest	difference
 283	Shape.test_error_lines_point_into_the_page	test	1	reading-table	error	tests/readings/readings.test.ts > Shape > error lines point into the page	另核诊断的级别、代码与出处的行
 284	Repository.test_the_rules_page_has_the_table	test	1	reading-table	error	tests/readings/readings.test.ts > Repository > the rules page has the table	读本 checkout 的规则页
 285	Repository.test_without_the_rules_page_nothing_is_checked	test	1	reading-table	error	tests/readings/readings.test.ts > Repository > without the rules page nothing is checked	-
-286	Repository.test_check_docs_runs_the_check	test	1	reading-table	error	tests/readings/readings.test.ts > Repository > check docs runs the check	改为抽取器运行该检查（extractReadings）；计数 reading_rows 不再给出
+286	Repository.test_check_docs_runs_the_check	test	1	reading-table	error	tests/readings/readings.test.ts > Repository > the extractor runs the check	改为抽取器运行该检查（extractReadings）；计数 reading_rows 不再给出
 287	SampleTree.test_expected_covers_every_item	test	3	-	-	-	不移植：K04 退役（D4），样例集删去或转为解析层的测试
 288	SampleTree.test_facts_are_the_expected_tuples	test	3	-	-	-	不移植：K04 退役（D4），样例集删去或转为解析层的测试
 289	SampleTree.test_command_line	test	3	-	-	-	不移植：K04 退役（D4），样例集删去或转为解析层的测试
