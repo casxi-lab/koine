@@ -19,7 +19,7 @@ basis: [docs/proposals/koine-single-record.md, progress/history/koine/2026-12-05
 # ADR-0083：S 级任务的单份记录（S05）：种类与键、冻结的位置、宣称与体量
 
 - 日期：2026-12-05（America/Los_Angeles）；负责人的决定作于 2026-12-05。
-- 编号：0083。写作时 koine@`a9b2a6fb`（koine#935 的合并提交）上最大的编号是 0082；origin 的分支与本机其他 koine worktree 中没有占用 0083 的草稿（2026-12-06T00:14Z 查，main 已到 koine@`4042b76a`）。检查脚本要求编号连续，开 PR 与合并前再查一次，先合并者取号。
+- 编号：0083。写作时 koine@`a9b2a6fb`（koine#935 的合并提交）上最大的编号是 0082；origin 的分支与本机其他 koine worktree 中没有占用 0083 的草稿（2026-12-06T00:14Z 查，main 已到 koine@`4042b76a`；改正时 06:52Z 再查，main 为 koine@`35a993db`，结论相同）。检查脚本要求编号连续，开 PR 与合并前再查一次，先合并者取号。
 - 状态：待负责人批准（批准之后改为已采纳，再合并）。
   - 标“负责人已定”的各条直接来自依据中的回答，写明题号。
   - 标“规则推出”的各条由回答、任务行或现行规则推出，所依的写在标签里。
@@ -34,7 +34,7 @@ basis: [docs/proposals/koine-single-record.md, progress/history/koine/2026-12-05
      - 第 2 题“一并照推荐 (Recommended)”：第 8–12 题的体量都分节计；
      - 第 3 题 N1“只再核依赖 (Recommended)”；
      - 第 4 题 N2“开工就写两份 (Recommended)”。
-  4. OD-D262（`art:b2/owner-answers-od-d262.json`，`63d47428…`，23:55:13Z 之前）：第 1 题读法表 TS-06 五格“一并照加 (Recommended)”，第 2 题 TS-09 五格“一并照加 (Recommended)”。第 1 题的题干照草稿略作压缩，以回答文件为准。
+  4. OD-D262（`art:b2/owner-answers-od-d262.json`，`63d47428…`，23:55:13Z 之前）：第 1 题读法表 TS-06 五格“一并照加 (Recommended)”，第 2 题 TS-09 五格“一并照加 (Recommended)”。第 1 题问时的题干是草稿 `art:b2/questions.md`（`6f265b8d…`）的压缩，内容上只略去共同一句中的“，之后照本格其余部分”半句；格照草稿的文字写，保留这半句（与决策 9 一致；krepi 一格是 krepi 给的原文，本来就有），这一读法随批准本 ADR 确认。
   5. 读数更正的核实：`art:b2/scripts/b2_start_plan_changes.py`（`83c3921b…`）与输出 `art:b2/b2-start-plan-changes.txt`（`eb4d0719…`）。
 - 关系：
   - 落实 [ADR-0074](0074-koine-data-layer.md) 决策 2、9 的 S05。
@@ -99,7 +99,7 @@ basis: [docs/proposals/koine-single-record.md, progress/history/koine/2026-12-05
 8. **草稿阶段的门（krepi 的答复）。** 只有冻结一节的草稿 PR 上，门只查开工一侧；`frozen` 与关闭一侧的必填键在改为可审之后查。门怎样区分两个阶段，由实施的任务定（决策 22）。
 9. **合并之前要写别的记录的，转为两份写法（负责人已定，OD-D261 第 1 题之第 4 题 A；补充为各项目的答复）。**
    - 单份记录合并之前，要写它以外的记录（停止、负责人决定、第二个 PR 的批次记录、开工之后的计划变更）时，把冻结一节原样改为开工记录先合并，之后照两份写法写批次与关闭记录。
-   - 转换只改 `kind`（`single` 改为 `start`）、标题（“单份记录”改为“开工记录”）与文件名（`-single` 改为 `-start`），删去 `frozen`，把冻结的提交写进正文“基线”一条。冻结一节的文字不改，上面已做的开工审查继续有效，不重审（krepi 的答复）。
+   - 转换只改 `kind`（`single` 改为 `start`）、标题（“单份记录”改为“开工记录”）与文件名（`-single` 改为 `-start`），删去 `frozen`，把冻结的提交写进正文“基线”一条。冻结一节的文字除“基线”一条加冻结的提交外不改，上面已做的开工审查继续有效，不重审（krepi 的答复）。
    - `kind: review` 的记录（krepi 的审查与每周运行记录）与草稿中的单份记录并存，不触发转换（krepi 的答复）。
    - kosmo 的 F04 一类（kosmo 文档 PR 加 koine 的登记）：登记能随单份记录同一 PR 完成的，走单份记录；必须先于收尾单独合并的，转换（kosmo 的答复）。
 10. **决策类的 S 级任务开工就写两份（负责人已定，OD-D261 第 4 题；krepi 的答复）。**
@@ -121,7 +121,7 @@ basis: [docs/proposals/koine-single-record.md, progress/history/koine/2026-12-05
     - ADR-0079 决策 5 与 0.3 计划共用判据 SC、CU 中“在该项目没有开着的 koine 记录 PR”，对单份记录读作：只有冻结一节、仍是草稿的 PR 不算，改为可审之后才算。
     - 照决策 13，单份记录只在该项目切换之后出现，那时它的 C00、C01 PR 已经合并，所以 0.3 计划的这两处不受影响，不改计划。
 15. **“一份记录合并后再开下一批”与任务行的读法（设计定，随本 ADR 审阅；任务行的读法为 krepi 的答复）。**
-    - [跟踪约定](../governance/tracking.md#一次工作的记录流程) 中这一条，对走单份记录的任务读作：这一任务只有一个记录 PR（草稿 PR），它合并之前不开这一任务的别的记录 PR。决策 12 的计划变更 PR 在草稿 PR 之前合并。转为两份写法的，开工记录先合并，之后照常。
+    - [跟踪约定](../governance/tracking.md#一次工作的记录流程) 中这一条，对走单份记录的任务读作：这一任务只有一个记录 PR（草稿 PR），它合并之前不开这一任务的别的记录 PR（决策 12 中开工审查时的计划变更 PR 除外）。决策 12 的计划变更 PR 在草稿 PR 之前合并。转为两份写法的，开工记录先合并，之后照常。
     - 任务行中写“写入关闭记录”的，对单份记录读作第二节起；写“开工记录冻结”或“开工记录选定”的，读作冻结一节。这是通用读法，krepi 的每周运行记录与收据一类的任务行同此，不另写规则；不改任何任务行。
 
 ### 体量（D5，ADR-0054 决策 2 的例外）
@@ -129,7 +129,7 @@ basis: [docs/proposals/koine-single-record.md, progress/history/koine/2026-12-05
 16. **kalyx、kosmo、kyto 的 3 KB 与 8 KB 分节计（负责人已定，OD-D261 第 2 题；kyto 为 `kyto-151`）。**
     - 冻结一节照开工记录计 3 KB（3,072 B，只计该节正文，同 ADR-0081 决策 28）。
     - 其余部分照每批记录计 8 KB（8,192 B，整份减去冻结一节，扣除 ADR-0081 新设的键，同决策 29）。
-    - 自本 ADR 合并起照此读；三个项目精简规则的原文由各自的切换 PR 改，不改读法表 TS-19 的格。
+    - 自 S05 生效起照此读（决策 20）；三个项目精简规则的原文由各自的切换 PR 改，不改读法表 TS-19 的格。
 17. **krepi、koine 的 16 KiB 分节各计（负责人已定，OD-D261 第 2 题；节的边界为 krepi 的答复）。**
     - 冻结一节与其余部分各计：各自超过 8 KiB 给警告，超过 16 KiB 是错误。
     - 冻结一节从它的标题起，到下一个同级标题之前；YAML 头、判据行与其余标题计入其余部分。
@@ -188,6 +188,8 @@ basis: [docs/proposals/koine-single-record.md, progress/history/koine/2026-12-05
     - `krepi/0.1/F00/T08` 的多批另有原因。
     - 第 7 题 B 所说“TS-17 一格不分已开工与未开工”只对活动位的计算成立。
 
+    处置稿 K3.1 说要随批 2 改的另两处，即提案第 3 题的“`frozen` 即这一提交”与第 13 题候选的“开工审查对冻结一节的提交做”，不是读数，以决策 6、18 为准，提案原文不改。
+
 ## 不采纳的方案
 
 各题没有取的选项与理由，见比较提案的各题与 `art:b1/questions.md`、`art:b2/questions.md`：
@@ -242,6 +244,7 @@ basis: [docs/proposals/koine-single-record.md, progress/history/koine/2026-12-05
 - [比较提案](../proposals/koine-single-record.md) 改为已决定，并更正读数；
 - 给 `koine/0.3/A03/T00` 的 [计划变更记录](../../progress/history/koine/2026-12-05-a03-t00-plan-change.md) 与阶段计划、状态页的对应改动；
 - 附表 `g00-t04-b2-consult.tsv`；
+- `atlas/tests/lib/metadata.test.ts` 中照规则页钉住的三个期望值（DA 的最小修补，判定与抽取器的代码不改，见关闭记录 D6）；
 - [关闭记录](../../progress/history/koine/2026-12-05-g00-t04-close.md)。
 
 计入本任务预算（M，≤2 批，用 2）。合并之后，实施照决策 22。

@@ -12,13 +12,19 @@ rejects: ["待填写"]
 defers: ["待填写"]
 batch: 1
 criteria_checked: ["待填写"]
+criteria_progress: {Dk: "待填写"}
+criteria_others: ["待填写"]
 closes: true
 result: "待填写"
 budget_used: "待填写"
 budget_prs: ["待填写"]
+gate_runs_used: "待填写"
 prs: ["待填写"]
 merges: ["待填写"]
 artifacts: []
+artifact_rows: {"待填写": "待填写"}
+artifact_sha256: {"待填写": "待填写"}
+adrs: []
 findings: []
 resolves: []
 reviews: [{round: "待填写", role: "待填写", commit: "待填写", verdict: "待填写", sha256: "待填写"}]
@@ -38,6 +44,7 @@ reviews: [{round: "待填写", role: "待填写", commit: "待填写", verdict: 
 - **键。** 照 [文档元数据](../docs/governance/metadata.md#历史记录) 的种类表与键表：
   - `batch` 恒为 1；`criteria_checked` 列全部判据，与判据行一致；`closes: true`；`result` 为 `PASS`、`FAILED` 或 `QUALIFIED`。
   - `date_end` 写第二节写成之日，与 `date` 相同时删去。
+  - 冻结的数据文件列进 `artifacts` 与 `artifact_sha256`，`artifact_rows` 写行数（只写 koine 仓库内的数据文件）；`criteria_progress`、`criteria_others`、`gate_runs_used` 与 `adrs` 照 [批次记录](batch-record.md) 模板。
   - 没有内容的键删去，缺键即无。
 - **审查。** `reviews` 每份报告一项：开工审查在前、记录审查接着编轮次，正文写明哪几轮是开工审查。负责人的批准写在第二节，不写进 `reviews`。各项目的开工审查放在哪里，见 [读法表](../docs/governance/task-scoping.md#读法表) TS-06 各格。
 - **转为两份写法。** 合并之前要写本记录以外的记录（停止、负责人决定、第二个 PR 的批次记录、开工之后的计划变更）时，把冻结一节原样改为开工记录先合并：
@@ -55,7 +62,7 @@ reviews: [{round: "待填写", role: "待填写", commit: "待填写", verdict: 
 - Task ID / 日期与时区：待填写
 - 基线：待填写
 - 依赖核对：任务行列出的每个依赖及其状态（全部须为 COMPLETE）
-- 开工审查：审查者、结论与所看的提交或草稿的 SHA-256；`frozen` 定下的提交
+- 开工审查：审查者、结论与所看的提交或草稿的 SHA-256（`frozen` 写在草稿 PR 正文，补完时写进 YAML 头）
 
 ### 冻结判据
 

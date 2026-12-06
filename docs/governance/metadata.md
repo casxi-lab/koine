@@ -9,7 +9,7 @@ projects: [build, krepi, kalyx, kosmo, kyto, koine]
 
 ## 块的写法
 
-- **位置。** 第 1 行是 `---`，到下一个恰为 `---` 的行结束；之前不能有任何内容，没有 BOM，也没有空行。之后空一行写标题；批次、关闭、停止与决策记录与单份记录先写判据行，见 [批次记录](#批次记录)。
+- **位置。** 第 1 行是 `---`，到下一个恰为 `---` 的行结束；之前不能有任何内容，没有 BOM，也没有空行。之后空一行写标题；批次、关闭、停止、决策记录与单份记录先写判据行，见 [批次记录](#批次记录)。
 - **解析。** 内容用锁定版本的 PyYAML 安全加载，结果必须是映射；重复的键、字段表之外的键都是错误。`kind` 必填，决定适用的字段表。抽取器的解析层按 YAML 1.2 读同一块：不加引号、合法的 `YYYY-MM-DD` 在 1.1 中是日期、在 1.2 中是字符串，两处都认作日期（解析层另记下这些键），加引号的在两处都是字符串；`yes`、`no` 在 1.2 中是字符串，以 `0` 开头的整数在 1.2 中按十进制读（1.1 读作布尔值与八进制）。
 - **键与值。** 键是 ASCII 的 `snake_case`。不加引号的值只能是 ASCII 记号：编号、引用、路径、日期、整数与 `true`；其余字符串（中文、含空格的文字）用双引号。列表用流式（`[a, b]`）或块式（每项一行 `  - a`）；流式映射（`{k: v}`）只用在字段表写明的键上。没有内容的键删去，不写空值。带 YAML 头的记录缺某键，即该事实为“无”：读取器与检查不从正文推断它；正文读法只留给无头的冻结记录与迁移之前的提交（缺键即无，[ADR-0081](../decisions/0081-koine-record-fields.md) 决策 1；抽取器在 `koine/0.3/A02/T01` 切换之前照旧从正文推断，`koine/0.3/A02/T00` D5）。
 - **不用的写法。** 锚点、别名、标签、指令、多文档、注释、块标量（`|`、`>`）、单引号与嵌套的块映射；`$`、反引号与 Markdown 链接。说明文字放在正文：GitHub 把 YAML 头显示为页首的表，其中的链接不能点。
@@ -166,9 +166,9 @@ basis: [progress/history/krepi/2026-11-11-f04-t08-start.md]
 | `start` | 开工记录（TS-06） | `task`、`baseline`（自生效日起另加 `batches`） | `denominators`、`context`、`batches`、`criteria_checked`、`absorbs`、`rejects`、`defers`、`reviews` | [开工记录](../../templates/task-start.md) |
 | `batch` | 批次记录 | `task`、`batch`，`criteria_checked` 与 `criteria_unchecked` 恰有一个（自生效日起另加 `budget_used`；合并了这一批经审查的 PR 时加 `reviews`） | `criteria_progress`、`criteria_others`、`baseline`、`denominators`、`batches`、`budget_used`、`budget_prs`、`gate_runs_used`、`reviews`、`defers` | [批次记录](../../templates/batch-record.md) |
 | `close` | 关闭任务的那一批的记录 | `task`、`batch`，`criteria_checked` 与 `criteria_unchecked` 恰有一个，加 `closes`（自生效日起另加 `budget_used`、`result`；`reviews` 同批次记录） | `criteria_progress`、`criteria_others`、`baseline`、`denominators`、`budget_used`、`budget_prs`、`gate_runs_used`、`reviews`、`defers`、`result` | 同上 |
-| `single` | S 级任务的单份记录：开工与关闭合成一份（[ADR-0083](../decisions/0083-koine-single-record.md)，见 [单份记录](#单份记录)） | `task`、`baseline`、`frozen`、`batch`、`criteria_checked`，加 `closes`（自生效日起另加 `budget_used`、`result`；`reviews` 同批次记录） | `denominators`、`context`、`absorbs`、`rejects`、`defers`、`criteria_progress`、`criteria_others`、`budget_used`、`budget_prs`、`gate_runs_used`、`reviews`、`result` | [单份记录](../../templates/single-record.md) |
 | `stop` | 停止记录（TS-07） | `task`、`batch`，`criteria_checked` 与 `criteria_unchecked` 恰有一个（`reviews` 同批次记录） | `criteria_progress`、`criteria_others`、`baseline`、`denominators`、`batches`、`budget_used`、`budget_prs`、`gate_runs_used`、`reviews` | 同上 |
 | `decision` | 任务内的负责人决定 | `task`、`batch`，`criteria_checked` 与 `criteria_unchecked` 恰有一个（`reviews` 同批次记录） | `criteria_progress`、`criteria_others`、`baseline`、`denominators`、`batches`、`budget_used`、`budget_prs`、`gate_runs_used`、`reviews`、`defers` | 同上 |
+| `single` | S 级任务的单份记录：开工与关闭合成一份（[ADR-0083](../decisions/0083-koine-single-record.md)，见 [单份记录](#单份记录)） | `task`、`baseline`、`frozen`、`batch`、`criteria_checked`，加 `closes`（自生效日起另加 `budget_used`、`result`；`reviews` 同批次记录） | `denominators`、`context`、`absorbs`、`rejects`、`defers`、`criteria_progress`、`criteria_others`、`budget_used`、`budget_prs`、`gate_runs_used`、`reviews`、`result` | [单份记录](../../templates/single-record.md) |
 | `plan-change` | 计划变更、拆分与重新实例化 | 改动任务行时 `tasks`（见表下） | `criteria_reopened`（见表下）、`baseline`、`denominators`、`batches`、`criteria_others`、`absorbs`、`defers`、`reviews` | [计划变更记录](../../templates/plan-change-record.md) |
 | `owner-pause` | 负责人暂停（TS-18） | `tasks` | — | 同上 |
 | `founding` | 立项 | `projects` | — | — |
@@ -248,7 +248,7 @@ basis: [progress/history/krepi/2026-11-11-f04-t08-start.md]
 - 每条判据写一行结论与证据链接（PR、合并提交、收据路径）；逐提交的表、CI 运行编号、标签与时刻留在 PR 与 CI，记录链接 PR。
 - 长表与冻结的清单，包括分母清单、逐项的盘点与处置明细、逐条的读法与停止条件，写成 `progress/data/<阶段>/` 下的 TSV、登进该目录的 README，记录写路径、条目数与 SHA-256；数据文件不是记录，不计入。
 - 例外：判据、规则页、交付计划、阶段计划或开工记录冻结的读法要求写进记录的项（如运行编号与用时），照写，作该条的一行证据；要求写进记录的长表写成上一条的数据文件、由记录链接，即算照写。
-- 单份记录分节计（[ADR-0083](../decisions/0083-koine-single-record.md) 决策 16、17，对单份记录修订 ADR-0073 决策 1）：冻结一节（从它的标题起，到下一个同级标题之前）与其余部分（YAML 头、判据行与其余标题计入这一部分）各计，各自超过 8 KiB 给警告、超过 16 KiB 是错误。kalyx、kosmo、kyto 精简规则中的上限对单份记录的计法：冻结一节照开工记录计 3 KB（3,072 B，只计正文），其余部分照每批记录计 8 KB（8,192 B，扣除 ADR-0081 新设的键）。
+- 单份记录分节计（[ADR-0083](../decisions/0083-koine-single-record.md) 决策 17，对单份记录修订 ADR-0073 决策 1）：冻结一节（从它的标题起，到下一个同级标题之前）与其余部分（YAML 头、判据行与其余标题计入这一部分）各计，各自超过 8 KiB 给警告、超过 16 KiB 是错误。kalyx、kosmo、kyto 精简规则中的上限对单份记录怎样计，见 ADR-0083 决策 16。
 
 ### 开工记录
 
@@ -318,7 +318,7 @@ merges: [krepi@7b131a5]
 - **日期与文件名**：文件名 `<日期>-<任务短名>-single.md`，日期是冻结日，从冻结到合并不改名；第二节写成之日与它不同时写 `date_end`（America/Los_Angeles）。
 - **宣称**（决策 4、5）：草稿 PR 开出时提出待证的开工；第 1 批的开批守卫免去“开工已生效”（待证即可）与“上一份记录已合并”；合入 main 时开工、勾选与 COMPLETE 一起生效；合并时开工守卫只再核验收依赖，不再核活动位。
 - **审查**（决策 6）：开工审查与记录审查在同一个草稿 PR 上时，轮次连续编，开工审查在前，正文写明哪几轮是开工审查；负责人的批准不写进 `reviews`，写在第二节。各项目的开工审查放在哪里，见 [读法表](task-scoping.md#读法表) TS-06 各格。
-- **转为两份写法**（决策 9）：合并之前要写单份记录以外的记录（停止、负责人决定、第二个 PR 的批次记录、开工之后的计划变更）时，把冻结一节原样改为开工记录先合并：只改 `kind`（`start`）、标题与文件名（`-start`），删去 `frozen`、把冻结的提交写进正文“基线”一条，开工审查继续有效；之后照两份写法。`kind: review` 的记录不触发转换。项目回退到“已回退”时，在途的草稿 PR 同样转换。
+- **转为两份写法**（决策 9）：合并之前要写单份记录以外的记录（停止、负责人决定、第二个 PR 的批次记录、开工之后的计划变更）时，把冻结一节原样改为开工记录先合并：只改 `kind`（`start`）、标题与文件名（`-start`），删去 `frozen`；冻结一节的文字除“基线”一条加冻结的提交外不改，开工审查继续有效；之后照两份写法。`kind: review` 的记录不触发转换。项目回退到“已回退”时，在途的草稿 PR 同样转换。
 - **开工时的计划变更**（决策 12）：另写计划变更记录，另开 PR、经负责人批准，先于草稿 PR 合并；冻结一节的 `baseline` 不早于它的合并提交。
 - **实现就是 koine PR 的**（决策 11）：只改仓库根的，实现与单份记录同一个草稿 PR；改 `atlas/` 的，记录另开。
 - **读法**（决策 14、15）：只有冻结一节、仍是草稿的 PR 不算“开着的 koine 记录 PR”；任务行中“写入关闭记录”读作第二节起，“开工记录冻结”“开工记录选定”读作冻结一节。
