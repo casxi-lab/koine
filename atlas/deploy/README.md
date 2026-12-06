@@ -170,11 +170,12 @@ and takes the owner's approval. The template and the steps:
    it carries, and `PATH` holding only the system directories and that Node's `bin`. Check first
    that `otool -L <node>` lists only `/usr/lib` and `/System` libraries, and record the Node's
    SHA-256. In a checkout at the pinned commit (not a worktree, not the owner's): `npm ci
-   --ignore-scripts`, `npm run -s native:build` and `npm run -s ledger:agent -- <out>`, which bundles
+   --ignore-scripts`, `npm run -s native:build`, `npm run -s ledger:agent -- <out>`, which bundles
    the agent into one ES module with esbuild (a devDependency locked exactly; the same commit gives
-   the same bundle from any directory). Install the bundle and
-   `native/peercred/build/Release/peercred.node` in a directory root owns, and record the SHA-256 of
-   both (`ledger:agent` prints the bundle's). At run time the agent needs only these two files and
+   the same bundle from any directory), and `npm run -s ledger:rebuild:bundle -- <out>`, which
+   bundles the rebuild the same way ([Rebuilding the ledger](#rebuilding-the-ledger)). Install the
+   bundles and `native/peercred/build/Release/peercred.node` in a directory root owns, and record the
+   SHA-256 of each (the two bundle commands print theirs). At run time the agent needs only these two files and
    that Node: no `node_modules`, no devDependencies, no transpiler and so no cache another user could
    fill. `git` and `ssh` are the system's. The build checkout is not needed afterwards.
 3. The socket's directory, made by root: owned by the agent's user, its group the one of step 1,
@@ -234,8 +235,8 @@ and takes the owner's approval. The template and the steps:
    alarm; a paused export (a broken chain, a bad signature, a server that differs from the agent's
    mirror, a branch that does not load, a refused push) resumes only when the agent restarts, after
    the cause is understood (a server that differs from the branch is rebuilt from it:
-   [Rebuilding the ledger](#rebuilding-the-ledger)). With nothing new to export, the export reads
-   the remote `ledger` every 5 minutes, and fetches only when it moved.
+   [Rebuilding the ledger](#rebuilding-the-ledger)). With nothing new to export and nothing
+   holding it, the export reads the remote `ledger` every 5 minutes, and fetches only when it moved.
 
 Until koine/0.3/A03/T01 wires the plan view and the active slots, the guards that need them refuse
 with `plan-unknown` and the export writes no `tasks.tsv`; until it wires the findings projection,
@@ -247,25 +248,44 @@ The events exported to the `ledger` branch and verified there are what counts (k
 `metadata.md`, 导出、对账与重建; ADR-0076 decision 9): a server whose ledger differs from them (a
 rollback, a change, a lost volume) is rebuilt from the branch, keeping every seq and hash, and then
 from the agent's mirror for what it stored after the branch's head; the agent then posts its queue.
-The target is 30 minutes (RTO); the time on a large sample is in koine/0.3/A05/T00's close record
-(`npm run -s ledger:bench`, [../README.md](../README.md#rebuild)). The steps, on the Mac, as the
-agent's user (it reads the agent's state, the export's clone and the ledger token), with
-`ledger:rebuild` run in a checkout of koine at the installed commit after `npm ci --ignore-scripts`:
+
+The target is 30 minutes (RTO). The time in koine/0.3/A05/T00's close record (`npm run -s
+ledger:bench`, [../README.md](../README.md#rebuild)) was measured on a Mac against the server on the
+loopback: macOS's `fsync` without `F_FULLFSYNC` does not flush the disk's cache, the server commits
+each event in a transaction of its own (one `fsync` each), and the time grew faster than the count
+(7.4 times from 100,000 to 500,000 events). It is no evidence of the time on the homelab volume, a
+replicated Longhorn volume whose `fsync` reaches the replicas over the network: that is measured
+once there ([Deployment items](#deployment-items), item 7).
+
+The rebuild runs as one file, as the agent does: the bundle `ledger-rebuild.mjs` that root built and
+installed beside the agent's bundle (step 2 of [Ledger agent](#ledger-agent)), run as the agent's
+user (it reads the agent's state, its koine clone, the export's clone and the ledger token) with the
+Node of that step by its absolute path, `PATH` only the system directories and `TMPDIR` the agent's
+own directory of step 3: no checkout, no `node_modules`, no transpiler or cache the owner's user
+could change.
+
+```sh
+sudo -u <agent user> env -i PATH=/usr/bin:/bin TMPDIR=<agent tmp> <node> <dir>/ledger-rebuild.mjs \
+  --repo <export clone> --server <upload URL> --token-file <ledger token> \
+  --koine <agent's koine clone> --mirror <agent state> [--check]
+```
 
 1. Stop the agent (`launchctl bootout system/casxi.ledger-agent`), so its mirror and queue hold
    still; then `git -C <export clone> fetch origin +refs/heads/ledger:refs/remotes/origin/ledger`
    (the ref the rebuild reads by default), so it is GitHub's `ledger`.
-2. Compare: `npm run -s ledger:rebuild -- --repo <export clone> --server <upload URL> --token-file
-   <ledger token> --mirror <agent state> --check` says `same` (exit 0) or the first seq where the
-   server differs (exit 1). A branch that does not load as the export loads it, or a mirror that
-   does not continue the branch, stops here: find out why before anything else.
+2. Compare, with `--check`. `same` (exit 0): nothing to rebuild. `ahead` (exit 3): the server holds
+   the branch's and the mirror's events and more after them (the agent stopped before its mirror
+   caught up): do not rebuild; start the agent, let it read up, stop it and compare again.
+   `different` (exit 1), with the first seq where the server differs: rebuild. A branch that does not
+   load as the export loads it, or a mirror that does not continue the branch, stops here: find out
+   why before anything else.
 3. In homelab: stop the server, move the ledger file (`/data/ledger.sqlite3` and its `-wal`,
    `-shm`) aside on the volume (it is evidence, and the volume's backup still has it), and start the
    server once with `--ledger-init`, which makes a new, empty ledger.
-4. `npm run -s ledger:rebuild` with the same options, without `--check`: it posts the events in
-   order, with `"rebuild": true` (the server checks that each continues the chain), reads every event
-   back, and prints the projection's digest before and after, which must be the same; then step 2's
-   `--check` says `same`.
+4. The same command without `--check`: it posts the events in order, with `"rebuild": true` (the
+   server checks that each continues the chain), reads every event back and checks that each is the
+   one posted, and prints the count and the projection's digest (a summary to keep with the record of
+   the rebuild); then step 2's `--check` says `same`.
 5. Start the server without `--ledger-init` again (its next restart) and the agent: it reads the
    server into its mirror and posts what waits in its queue, judged again on the rebuilt state.
 
@@ -278,11 +298,17 @@ koine/0.3/C01/T00; none is a criterion of a koine task. The `ledger` ruleset is 
 
 1. **The image pinned.** The atlas image of the merge commit, by the digest its
    `atlas-image.yml` run published, pinned in homelab and read back; it carries
-   `atlas_server/ledger_spec.json` of that commit.
+   `atlas_server/ledger_spec.json` of that commit. The agent's two bundles (item 6) are built from
+   the same commit: the server's projection and the one in `atlas/shared` that the agent and the
+   export use must be the same byte for byte, so a change to either (`atlas/shared/ledger/`,
+   `atlas_server/ledger.py`, as when koine/0.3/A03/T01 adds the findings projection) pins the image
+   and installs the bundles again, together.
 2. **Exact routes on the internal name.** On `atlas.lab.erthoaers.com` only, Gateway routes of type
    Exact to the upload port 8081 for `POST /api/ledger/events`, `POST /api/ledger/lease` and
-   `GET /api/ledger/wait`, beside today's `PUT /api/bundle`; nothing on the public name.
-   `GET /api/ledger/state` is on the pages port, behind the login, like every page.
+   `GET /api/ledger/wait`, beside today's `PUT /api/bundle`; nothing on the public name. A long
+   poll on `GET /api/ledger/wait` lasts up to 60 seconds, so the routes' request timeout is at least
+   60 seconds; check it when they are written. `GET /api/ledger/state` is on the pages port, behind
+   the login, like every page.
 3. **The ledger token.** A new secret of at least 32 characters, other than the upload token,
    mounted as `/run/secrets/atlas/ledger-token` (`--ledger-token-file`); its copy on the Mac is
    the agent's `tokenFile` (step 1 of [Ledger agent](#ledger-agent)).
@@ -310,6 +336,12 @@ koine/0.3/C01/T00; none is a criterion of a koine task. The `ledger` ruleset is 
    the Xcode command line tools, Python 3 and the node-gyp that npm carries; the agent needs none of
    them at run time. Then the public half of the signing key goes into `atlas/ledger/keys/` by a PR
    the owner approves (koine/0.3/C01/T00, batch 1), before anything is exported.
+7. **A rebuild rehearsed on the volume.** Once deployed, and before koine/0.3/C01/T00, one rebuild
+   on the homelab volume, timed: a second server whose ledger file is on that volume (`--ledger-db`
+   a file of its own, `--ledger-init`, and the sample's ledger spec with `--ledger-spec`), rebuilt
+   over the network from a branch as large as the close record's sample (`npm run -s ledger:bench`
+   leaves one, and its spec, in its `--dir` and `tests/fixtures/ledger/`); the time and the count
+   are recorded where the deployment is, and the file is removed afterwards.
 
 The writing tool's check of the socket's owner before it connects is koine/0.3/A03/T01's (DD-203).
 

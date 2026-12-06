@@ -51,6 +51,7 @@ npm run -s native:build               # build the ledger agent's native peer che
 npm run -s ledger:agent -- <out.mjs>  # bundle the ledger agent into one file for installing (see Ledger)
 npm run -s ledger:test-service -- --dir <new dir>  # the server, the agent and the export on this machine (see Ledger)
 npm run -s ledger:rebuild -- --repo <clone> --server <url> --token-file <file>  # rebuild the ledger from the ledger branch (see Rebuild)
+npm run -s ledger:rebuild:bundle -- <out.mjs>  # bundle the rebuild into one file for installing (see Rebuild)
 npm run -s ledger:bench -- --dir <new dir>  # time a rebuild on a large generated sample (see Rebuild)
 npm run dev       # local site
 npm test          # parser tests
@@ -1289,7 +1290,8 @@ The agent exports the ledger to koine's `ledger` branch (koine's `metadata.md`, 
 
 - `exporter.ts`: `tick()` runs on a timer of 1 to 30 seconds (`startExport`; the agent's config
   `export.everySeconds`, default 10). It reads the remote `ledger` (`ls-remote`, and a fetch only
-  when it moved; with nothing new to export, only every 5 minutes, `remoteEveryMs`), loads what the
+  when it moved; with nothing new to export and the export not held, only every 5 minutes,
+  `remoteEveryMs`), loads what the
   branch holds when it moved (`branch.ts`: each line of `events/*.jsonl`
   must be the JCS text of the next event of the chain, and `HEAD.json` must name the last), compares
   the branch's head with the agent's mirror, reads the events after it from the server up to the
@@ -1370,31 +1372,43 @@ them (koine's `metadata.md`, 导出、对账与重建; the steps in production:
 [deploy/README.md](deploy/README.md#rebuilding-the-ledger)):
 
 ```sh
-npm run -s ledger:rebuild -- --repo <export clone> --server <upload URL> --token-file <ledger token> \
-  [--ref <ref>] [--mirror <agent state dir>] [--metadata <metadata.md> | --spec <ledger spec JSON>] [--check]
+npm run -s ledger:rebuild -- --repo <export clone> --server <upload URL> --token-file <ledger token> [--ref <ref>] \
+  [--mirror <agent state dir>] [--koine <koine clone> | --metadata <metadata.md> | --spec <ledger spec JSON>] [--check]
+npm run -s ledger:rebuild:bundle -- [<out.mjs>]   # the same as one file, for installing beside the agent
 ```
 
 `ledger/rebuild.ts` reads the branch (`--ref`, default the clone's `refs/remotes/origin/ledger`)
 as the export loads it (`ledger/export/branch.ts`) and, with `--mirror`, the agent's
 `mirror.jsonl`: its events up to the branch's head must be the branch's, and those after it must
-continue the chain. `--check` compares them with every event of the server and prints `same` (exit
-0) or the first seq that differs (exit 1). Without it the server must hold no event (a new ledger
-file, `--ledger-init`): the events are posted in order, 100 a request, with `"rebuild": true`, so
-the server keeps their seq, prev and hash and checks the chain; then each is read back and must be
-the one posted, and the digest of the projection (the SHA-256 of its JCS text) is the same before
-and after. It prints one JSON line (`rebuilt`, `branch`, `mirrorAfter`, `seq`, `digestBefore`,
-`digestAfter`, `ms`); exit 1 on any refusal or difference, 2 on bad usage. The projection is
-compared, not the snapshots: T58's `next` comes from the agent's handed-out numbers.
+continue the chain. The ledger spec (for the projection) is that of `origin/main` in a koine clone
+(`--koine`, the agent's), of a `metadata.md`, a spec JSON, or else of this checkout's `metadata.md`;
+beside an installed bundle there is no checkout, so one of the three is named. `--check` compares
+them with every event of the server: `same` (exit 0); `ahead` (exit 3) when the server holds them
+and more after them (without `--mirror`, the export's normal lag reads so too): no rebuild; else
+`different` (exit 1) with the first seq that differs. Without `--check` the server must hold no
+event (a new ledger file, `--ledger-init`): the events are posted in order, 100 a request, with
+`"rebuild": true`, so the server keeps their seq, prev and hash and checks the chain; then each is
+read back and must be the one posted (the check, event by event), and the digest of the
+projection (the SHA-256 of its JCS text) is printed as a summary. It prints one JSON line
+(`rebuilt`, `branch`, `mirrorAfter`, `seq`, `digestBefore`, `digestAfter`, `ms`); exit 1 on any
+refusal or difference, 2 on bad usage. The projection is compared, not the snapshots: T58's `next`
+comes from the agent's handed-out numbers. `npm run -s ledger:rebuild:bundle` bundles it with the
+locked esbuild as `ledger:agent` does the agent (`ledger/agent/bundle.mjs --rebuild`), so it runs
+with only Node: `node <out.mjs> <the same options>`.
 
 `npm run -s ledger:bench -- --dir <new dir> [--count <n>] [--seed <n>]` (`ledger/bench.ts`, run
 through the heavy-jobs lock) times it on a generated sample (default 500,000 events of the
 fixtures' fixed-seed generator, one a minute, signed with a key made for the run): the branch as the
 export leaves it (a file per day), a restarted export loading it, the agent's replay of its mirror,
 one more event exported, and the rebuild into a new ledger of the server on the loopback. It prints
-the times, the size and the peak memory as JSON (also `<dir>/bench.json`). `ledger/local-server.ts`
-starts the server with a new ledger on the loopback for the test service, the bench and the tests.
-Tests: `tests/ledger/rebuild.test.ts` (the server on the loopback: a deleted ledger rebuilt from the
-branch and the mirror with the same projection, as the server itself reports it).
+the times, the size and the peak memory as JSON (also `<dir>/bench.json`). What it measures is this
+machine: the server commits each event in a transaction of its own, so a rebuild waits for one
+`fsync` per event, and macOS's `fsync` without `F_FULLFSYNC` does not flush the disk's cache; on
+another disk, or a replicated volume, the time differs (deploy/README.md, Rebuilding the ledger).
+`ledger/local-server.ts` starts the server with a new ledger on the loopback for the test service,
+the bench and the tests. Tests: `tests/ledger/rebuild.test.ts` (the server on the loopback: a
+deleted ledger rebuilt from the branch and the mirror with the same projection, as the server
+itself reports it; the bundle run with only Node).
 
 ## Deployment
 
