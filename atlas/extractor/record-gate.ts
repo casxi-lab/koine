@@ -61,8 +61,8 @@ export interface RecordRules {
  * The kinds that require `reviews` in every record: batch and close records (OD-D257 question 3, the
  * start record's D2), and single records, whose T22 row writes `reviews` as a close record's
  * (“同批次记录”; ADR-0083 decision 2: a reviewed single record adds `reviews`, decision 22: the gate
- * reads the single record's required keys from the spec). Until koine's page defines `single`, that
- * entry reads nothing.
+ * reads the single record's required keys from the spec). koine's page defines `single` since
+ * koine#948.
  */
 export const REVIEWS_ALWAYS: ReadonlySet<string> = new Set(['batch', 'close', 'single']);
 

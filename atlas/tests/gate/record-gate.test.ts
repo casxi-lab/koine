@@ -60,7 +60,7 @@ describe('the record rules the spec gives', () => {
 
   it('has a reading of reviews for every kind koine\'s page requires it of (OD-D257 question 3)', () => {
     // koine's own docs/governance/metadata.md: a kind added there that names reviews in its 必填的键
-    // cell (koine#948's single, say) fails here until its reading is decided.
+    // cell fails here until its reading is decided (koine#948's single is read by REVIEWS_ALWAYS).
     const page = readFileSync(new URL('../../../docs/governance/metadata.md', import.meta.url), 'utf8');
     const live = rulesFromTexts({ spec: page, documents: DOCS, readme: README }, ENTITIES, pctx)!;
     expect([...live.records!.reviewKinds].filter(k => !REVIEWS_ALWAYS.has(k) && !REVIEWS_WHEN.has(k))).toEqual([]);
