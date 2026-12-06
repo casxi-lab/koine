@@ -12,8 +12,9 @@
 //   { op: 'take', cwd, actor, prefix }                 the next number of the project's lease
 //   { op: 'flush', cwd, actor }                        post what waits, now
 //   { op: 'status', cwd, actor }                       what waits, refusals not yet told, the koine
-//                                                      main commit the agent read, and the export's
-//                                                      state and alarm (batch 3)
+//                                                      main commit the agent read, the export's
+//                                                      state and alarm (batch 3), and the reconciler's
+//                                                      (koine/0.3/A05/T01)
 // Every answer carries `rejected`: queued events of the project refused when they were posted later
 // (inventory row 60), each told once.
 //
@@ -54,12 +55,14 @@ export interface AgentDeps {
   koineMain?(): string;
   /** The key directory of koine's main (batch 3); the agent signs only with the key it names for the next seq (batch 4, R3-L4). */
   keys?(): KeyDirectory | Error;
+  /** The reconciler's state, for `status` (koine/0.3/A05/T01, ledger/reconcile/). */
+  reconcileStatus?(): unknown;
 }
 
 export interface Actor { session: string; label: string; role?: string }
 export interface Draft { type: string; subject: string; payload: Record<string, unknown>; project?: string; source?: string; expect?: number; note?: string; corrects?: number; id?: string }
 export interface Outcome { index: number; id?: string; status: 'stored' | 'queued' | 'refused' | 'skipped'; seq?: number; code?: string; reason?: string }
-export interface Answer { ok: boolean; code?: string; reason?: string; project?: string; outcomes?: Outcome[]; number?: string; waiting?: number; rejected: Rejection[]; koine?: string; export?: unknown }
+export interface Answer { ok: boolean; code?: string; reason?: string; project?: string; outcomes?: Outcome[]; number?: string; waiting?: number; rejected: Rejection[]; koine?: string; export?: unknown; reconcile?: unknown }
 
 type Signed = Record<string, unknown> & { id: string; type: string; project: string; subject: string; mode: string; source: string; payload: Record<string, unknown> };
 type Entry = QueueEntry & { order: number };
@@ -122,7 +125,10 @@ export class Agent {
         answer = { ok: true, project, rejected: [] };
         break;
       case 'status':
-        answer = { ok: true, project, rejected: [], ...(this.d.koineMain ? { koine: this.d.koineMain() } : {}), ...(this.d.exportStatus ? { export: this.d.exportStatus() } : {}) };
+        answer = {
+          ok: true, project, rejected: [], ...(this.d.koineMain ? { koine: this.d.koineMain() } : {}), ...(this.d.exportStatus ? { export: this.d.exportStatus() } : {}),
+          ...(this.d.reconcileStatus ? { reconcile: this.d.reconcileStatus() } : {}),
+        };
         break;
       default:
         return fail('bad-request', `no operation ${String(req.op)}`);
@@ -495,6 +501,37 @@ export class Agent {
       }
       return out;
     })) as Promise<Outcome[]>;
+  }
+
+  /**
+   * The reconciler's write (koine/0.3/A05/T01 D1): in turn with the requests, read what the mirror
+   * lacks, compute the drafts from the mirror, and sign and post them with the given source. `busy`
+   * while signed events wait to be posted or homelab is unreachable, so drafts are never computed on a
+   * state the server does not hold; `held` when `compute` answers undefined (it does not know). A draft
+   * whose id is stored already is skipped (written before a restart).
+   */
+  runInternal(source: 'reconciler', actor: Actor, compute: (events: readonly LedgerEvent[]) => (Draft & { project: string; id: string })[] | undefined): Promise<'busy' | 'held' | Outcome[]> {
+    const run = this.tail.then(async (): Promise<'busy' | 'held' | Outcome[]> => {
+      if (this.signedEntries().length > 0 || !(await this.sync())) return 'busy';
+      const drafts = compute(this.d.store.mirror());
+      if (drafts === undefined) return 'held';
+      const stored = this.storedById();
+      const out: Outcome[] = [];
+      for (let i = 0; i < drafts.length; i++) {
+        if (stored.has(drafts[i].id)) continue;
+        const ev = this.prepare(drafts[i].project, actor, drafts[i], this.d.now(), undefined, source);
+        if (refused(ev)) {
+          out.push({ index: i, id: drafts[i].id, status: 'refused', code: ev.code, reason: ev.reason });
+          break;
+        }
+        const o = { ...(await this.send(drafts[i].project, ev)), index: i };
+        out.push(o);
+        if (o.status === 'refused') break;
+      }
+      return out;
+    });
+    this.tail = run.catch(() => undefined);
+    return run;
   }
 
   /** Take the ledger spec of a newer main (after a fetch of the agent's koine clone), between requests. */

@@ -81,8 +81,8 @@ export interface ExporterDeps {
   repo: LedgerRepo;
   /** The time, `YYYY-MM-DDTHH:MM:SSZ` (injected, 护栏 8). */
   now(): string;
-  /** The seq up to which the reconciler confirmed (koine/0.3/A05/T01); 0 until it is merged. */
-  reconciledThrough(): number;
+  /** The last commit of main the reconciler reconciled (koine/0.3/A05/T01, ledger/reconcile/); 0 before it starts. */
+  reconciledThrough(): string | number;
   /** The record of what the export wrote under snapshot/ (the agent's state); kept in memory only without it. */
   written?: WrittenStore;
   /** While nothing is new, how often the remote `ledger` is looked at (default 5 minutes; verification R3-L5 of batch 3). */

@@ -153,6 +153,12 @@ function setup(o: Partial<ExporterDeps> & { key?: KeyObject } = {}) {
 // --- the branch ---------------------------------------------------------------------------------
 
 describe('the ledger branch (rows 69, 73, 77, 80)', () => {
+  it('HEAD.json\'s reconciled_through is what the reconciler gives: its last commit of main (koine/0.3/A05/T01 inventory no 16)', LIMIT, async () => {
+    const s = setup({ reconciledThrough: () => 'c0ffee'.padEnd(40, '0') });
+    s.add([notice('koine#1')]);
+    expect((await s.exporter.tick()).state).toBe('exported');
+    expect(JSON.parse(show(s.origin, 'HEAD.json'))).toMatchObject({ seq: 1, reconciled_through: 'c0ffee'.padEnd(40, '0') });
+  });
   it('a tick with new events is one commit: the JSONL lines are the events\' JCS text, HEAD.json names the head', LIMIT, async () => {
     const s = setup();
     s.add([notice('koine#1'), notice('koine#2'), notice('koine#3')]);
