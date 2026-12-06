@@ -19,6 +19,7 @@ import { CliGit, type ReconcileGit } from '../../ledger/reconcile/git.ts';
 import type { ClosedPull, PullsReader } from '../../ledger/reconcile/github.ts';
 import { githubPulls } from '../../ledger/reconcile/github.ts';
 import { readMerge, recompute, Reconciler, RECONCILER_ACTOR, type ReconcileState } from '../../ledger/reconcile/reconcile.ts';
+import { Extras, KNOWN, snapshotFiles, type ExportView } from '../../ledger/export/snapshot.ts';
 import { isOld, readRecord } from '../../ledger/reconcile/records.ts';
 import { dispositionGuard, hasDecisionBasis, type LedgerState } from '../../shared/ledger/guards.ts';
 import { replay, type LedgerEvent } from '../../shared/ledger/projection.ts';
@@ -618,14 +619,45 @@ describe('the evidence keys (宣称与证据键; no 17–34)', () => {
   });
 });
 
-describe('where a decision is recorded (DD-222)', () => {
-  it('a record\'s resolves and an ADR\'s concludes, as each merges', LIMIT, async () => {
+describe('where a decision is recorded (DD-222; OD-D284: derived, not stored, written into T57 by the export)', () => {
+  const pc = 'progress/history/koine/2026-12-06-g00-t04-plan-change.md';
+  const adr = 'docs/decisions/0084-x.md';
+  /** Three decisions, recorded in a record with a task, a record without one, and an ADR. */
+  const merged = (w: ReturnType<typeof world>) => {
+    w.m.merge({ [START]: startRec(A, { resolves: ['OD-D276'] }) });
+    w.m.merge({ [pc]: rec({ kind: 'plan-change', date: '2026-12-06', tasks: [A], resolves: ['OD-D277'] }, '负责人以 OD-D277 批准。') });
+    w.m.merge({ [adr]: rec({ status: '已接受', concludes: ['OD-D282'] }) });
+  };
+  it('a record\'s resolves, with a task or without one, and an ADR\'s concludes, as each merges', LIMIT, async () => {
     const w = world();
-    w.m.merge({ [START]: startRec(A, { resolves: ['OD-D276'] }), 'docs/decisions/0084-x.md': rec({ status: '已接受', concludes: ['OD-D282'] }) });
+    merged(w);
     await w.rc.tick();
     expect(w.rc.recordedIn('OD-D276')).toBe(START);
-    expect(w.rc.recordedIn('OD-D282')).toBe('docs/decisions/0084-x.md');
+    expect(w.rc.recordedIn('OD-D277')).toBe(pc);
+    expect(w.rc.recordedIn('OD-D282')).toBe(adr);
     expect(w.rc.recordedIn('OD-D1')).toBeUndefined();
+    // not stored in the ledger: no event names where a decision is recorded
+    expect(w.written().some(e => JSON.stringify(e.payload).includes('OD-D27'))).toBe(false);
+  });
+  it('the export writes it into T57\'s recorded_in through the injection; a decision recorded nowhere keeps `-`', LIMIT, async () => {
+    const w = world();
+    for (const id of ['OD-D276', 'OD-D277', 'OD-D282', 'OD-D283']) {
+      w.server.inject({
+        id: `decision-${id}`, type: 'decision.open', project: 'koine', subject: id, expect: 0, mode: 'ledger', source: 'session', actor: ACTOR,
+        at: '2026-12-06T08:00:00Z', payload: { question: 'q', options: ['a', 'b'], tasks: [A], criteria: [], asked_by: 'Koine 0.3' }, sig: `${'A'.repeat(86)}==`,
+      });
+    }
+    merged(w);
+    await w.rc.tick();
+    const events = w.server.events;
+    const view: ExportView = {
+      columns: t => KNOWN[t], stages: new Map([['koine', '0.3']]), planTasks: () => [], inActiveSlot: () => true,
+      recordedIn: d => w.rc.recordedIn(d),
+    };
+    const out = snapshotFiles(spec, replay(spec, events), Extras.from(spec, events), view, events);
+    const [head, ...rows] = out.files.get('snapshot/koine-0.3/decisions.tsv')!.trim().split('\n').map(l => l.split('\t'));
+    const col = head.indexOf('recorded_in');
+    expect(Object.fromEntries(rows.map(r => [r[0], r[col]]))).toEqual({ 'OD-D276': START, 'OD-D277': pc, 'OD-D282': adr, 'OD-D283': '-' });
   });
 });
 

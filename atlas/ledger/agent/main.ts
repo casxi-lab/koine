@@ -24,7 +24,8 @@
 // the koine clone only when it moved), and github (repo, `owner/name`, and tokenFile: a fine-grained
 // token of the agent's user for koine only, Pull requests: Read; 0600, the agent's), for pull requests
 // closed without a merge. The reconciler checks itself every hour; its state and alarm are in the
-// answer to `status`, and HEAD.json's `reconciled_through` is its last commit. Until
+// answer to `status`, HEAD.json's `reconciled_through` is its last commit, and T57's `recorded_in`
+// is where it found each decision recorded (records' `resolves`, ADRs' `concludes`). Until
 // koine/0.3/A03/T01 wires the plan view and the findings view, it holds at the first commit that needs
 // them, with the alarm `plan-unknown`.
 
@@ -89,6 +90,8 @@ async function main(): Promise<void> {
     const view = (): ExportView => ({
       columns: t => main.columns[t], stages: main.stages, planTasks: () => undefined, inActiveSlot: () => undefined,
       taken: prefix => store.projects().flatMap(p => store.project(p).taken[prefix] ?? []),
+      // T57's recorded_in: where the reconciler found each decision recorded (DD-222, OD-D284).
+      recordedIn: d => reconciler?.recordedIn(d),
     });
     exporter = new Exporter({
       spec: () => main.spec, keys: () => main.keys, view, server, mirror: () => store.mirror(), repo, now, reconciledThrough: () => reconciler?.reconciledThrough() ?? 0, log,

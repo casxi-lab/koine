@@ -1427,7 +1427,8 @@ The agent exports the ledger to koine's `ledger` branch (koine's `metadata.md`, 
 - `snapshot.ts`: `snapshot/<project>-<stage>/` from the projection's main group (the shadow group's
   trial writes are only in the events): `tasks.tsv` (T56: the tasks of the plan, with events or not;
   the plan view and the active-slot function are injected, koine/0.3/A03/T01, and the file is not
-  written while they answer undefined), `decisions.tsv`, `leases.tsv`, `notices.tsv` (T57–T59) and
+  written while they answer undefined), `decisions.tsv` (T57; its `recorded_in` from the injected
+  `recordedIn`, the reconciler's: DD-222, OD-D284), `leases.tsv`, `notices.tsv` (T58, T59) and
   `slots.tsv` (T60, after a `slots.set`) in the directory of the project's current stage (the
   effectivity table's 阶段), `findings.tsv` there too (T61: one row per finding of the project, of
   earlier stages too, by number, from the injected findings projection, which reads the main group and
@@ -1557,7 +1558,9 @@ written in turn with the sessions' requests (`Agent.runInternal`).
 - `reconcile.ts`: the rounds, the state (`reconcile.json` in the agent's state directory: the start
   (`reconcile.since`, the import's commit), the last commit reconciled, which the export writes as
   HEAD.json's `reconciled_through`, the last close handled, the held closes, the denominators, where
-  each decision is recorded, the alarm and the last check, all in the agent's `status`) and the
+  each decision is recorded (not stored in the ledger: the export writes it into T57's
+  `recorded_in` through `recordedIn`, OD-D284), the alarm and the last check, all in the agent's
+  `status`) and the
   hourly self-check: `recompute` computes each commit's events again on the ledger as it was before
   that commit's first event (their ids carry the commit) and compares them with the ledger's; a
   difference is an alarm, and the project session registers a DD. The import (koine/0.3/A05/T02) and
