@@ -54,7 +54,7 @@ describe('the record rules the spec gives', () => {
     expect(Object.fromEntries(r.records!.requiredFrom)).toEqual({ start: ['batches'], batch: ['budget_used'], close: ['budget_used', 'result'] });
     expect([...r.records!.reviewKinds].sort()).toEqual(['batch', 'close', 'decision', 'stop']);
     expect(r.records!.results).toEqual(['PASS', 'FAILED', 'QUALIFIED']);
-    expect([...REVIEWS_ALWAYS]).toEqual(['batch', 'close']);
+    expect([...REVIEWS_ALWAYS]).toEqual(['batch', 'close', 'single']);
     expect([...REVIEWS_WHEN]).toEqual(['stop', 'decision']);
   });
 
@@ -84,7 +84,7 @@ describe('records from the effective day (D2)', () => {
     const batch = record(['kind: batch', 'date: 2026-12-07', 'task: koine/0.3/A00/T02', 'batch: 2', 'criteria_checked: [D2]'], '本批勾选：D2', '', '# x');
     expect(await judge('progress/history/koine/2026-12-07-a00-t02-batch2.md', batch)).toEqual([
       '1 spec-record-required a batch record from 2026-12-07 on has no budget_used (ADR-0081, required from the effective day)',
-      '1 spec-record-required a batch record from 2026-12-07 on has no reviews (OD-D257 question 3: batch and close records always)',
+      '1 spec-record-required a batch record from 2026-12-07 on has no reviews (OD-D257 question 3, ADR-0083: batch, close and single records always)',
     ]);
     expect(await judge('progress/history/koine/2026-12-06-a00-t02-batch2.md', batch.replace('2026-12-07', '2026-12-06'))).toEqual([]);
     const close = record(['kind: close', 'date: 2026-12-08', 'task: koine/0.3/A00/T02', 'batch: 2', 'closes: true', 'criteria_checked: [D2]', 'budget_used: 2', REVIEWS]);
@@ -94,7 +94,7 @@ describe('records from the effective day (D2)', () => {
     // A close record without reviews: required in every one (OD-D257 question 3).
     const closeNoReviews = record(['kind: close', 'date: 2026-12-08', 'task: koine/0.3/A00/T02', 'batch: 2', 'closes: true', 'criteria_checked: [D2]', 'budget_used: 2', 'result: PASS']);
     expect(await judge('progress/history/koine/2026-12-08-a00-t02-close.md', closeNoReviews)).toEqual([
-      '1 spec-record-required a close record from 2026-12-07 on has no reviews (OD-D257 question 3: batch and close records always)',
+      '1 spec-record-required a close record from 2026-12-07 on has no reviews (OD-D257 question 3, ADR-0083: batch, close and single records always)',
     ]);
     const start = record(['kind: start', 'date: 2026-12-08', 'task: koine/0.3/A00/T02', 'baseline: [koine@abcdef12]']);
     expect(await judge('progress/history/koine/2026-12-08-x-start.md', start)).toEqual([
@@ -163,6 +163,8 @@ describe('records from the effective day (D2)', () => {
       '7 spec-record-unmentioned absorbs: DD-299 occurs neither in the body, nor in a file of this repository the body links, nor in a data file of artifacts (DD-206)',
     ]);
     expect(await judge('progress/history/koine/2026-12-08-x-start.md', block, new Set([13]), read)).toEqual([]);
+    // The next key's line is not the block list's: a change of defers alone does not judge absorbs.
+    expect(await judge('progress/history/koine/2026-12-08-x-start.md', block, new Set([10]), read)).toEqual([]);
   });
 
   it('checks the declarations of artifact_rows and artifact_sha256 against the files, when their lines change', async () => {
@@ -189,6 +191,33 @@ describe('records from the effective day (D2)', () => {
     expect(await judge('progress/history/koine/2026-12-08-a00-t02-batch2.md', wrapped, new Set([11]), read)).toEqual([
       '10 spec-record-declaration artifact_rows: progress/data/koine-0.3/a.tsv: declares 3 data rows, the file has 2',
     ]);
+  });
+});
+
+describe('reviews of the kinds a spec adds (koine#948\'s single, ADR-0083)', () => {
+  // The fixture spec with koine#948's T22 row of single (koine@74ec2fc6:docs/governance/metadata.md:171)
+  // and an invented kind whose 必填的键 cell names reviews too.
+  const single = '| `single` | S 级任务的单份记录：开工与关闭合成一份（[ADR-0083](../decisions/0083-koine-single-record.md)，见 [单份记录](#单份记录)） | `task`、`baseline`、`frozen`、`batch`、`criteria_checked`，加 `closes`（自生效日起另加 `budget_used`、`result`；`reviews` 同批次记录） | `denominators`、`context`、`absorbs`、`rejects`、`defers`、`criteria_progress`、`criteria_others`、`budget_used`、`budget_prs`、`gate_runs_used`、`reviews`、`result` | [单份记录](../../templates/single-record.md) |';
+  const probe = '| `probe` | 探针 | `task`（`reviews` 有则写） | `reviews` | 同上 |';
+  const closeRow = SPEC.split('\n').find(l => l.startsWith('| `close` | '))!;
+  const spec = SPEC.replace(closeRow, `${closeRow}\n${single}\n${probe}`);
+  const r = rulesFromTexts({ spec, documents: DOCS, readme: README }, ENTITIES, pctx)!;
+  const judge = (path: string, text: string) => recordProblems({ path, text, read: noFiles }, FROM, r).then(show);
+
+  it('reads single like a close record: budget_used and result from the effective day, reviews in every one', async () => {
+    expect(r.records!.requiredFrom.get('single')).toEqual(['budget_used', 'result']);
+    expect(r.records!.reviewKinds.has('single')).toBe(true);
+    const text = record(['kind: single', 'date: 2026-12-08', 'task: koine/0.3/A00/T02', 'baseline: [koine@abcdef12]', 'frozen: koine@abcdef12', 'batch: 1',
+      'criteria_checked: [D1]', 'closes: true', 'budget_used: 1', 'result: PASS'], '本批勾选：D1', '', '# 单份记录');
+    expect(await judge('progress/history/koine/2026-12-08-a00-t02-single.md', text)).toEqual([
+      '1 spec-record-required a single record from 2026-12-07 on has no reviews (OD-D257 question 3, ADR-0083: batch, close and single records always)',
+    ]);
+  });
+
+  it('does not judge reviews of a kind in neither set, though its cell names reviews', async () => {
+    expect(r.records!.reviewKinds.has('probe')).toBe(true);
+    const text = record(['kind: probe', 'date: 2026-12-08', 'task: kyto/0.2/E00/T00', 'merges: [kyto@abcdef12]']);
+    expect(await judge('progress/history/kyto/2026-12-08-e00-t00-probe.md', text)).toEqual([]);
   });
 });
 

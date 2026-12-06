@@ -9,10 +9,10 @@
 //   - the keys ADR-0081 made required from the effective day (`spec-record-required`): those the
 //     必填的键 cell of the kind table (T22) adds in its bracket after 自生效日起另加 (start
 //     `batches`, batch `budget_used`, close `budget_used` and `result`), and `reviews` where that cell
-//     names it, read as OD-D257 question 3 decided: batch and close records always (REVIEWS_ALWAYS),
-//     stop and decision records (REVIEWS_WHEN) when `merges` is not empty or the task's budget unit is
-//     批 (the first clause of its task row's budget cell; when that page's T02 is in the transition
-//     constant the unit is not read and only `merges` counts);
+//     names it, read as OD-D257 question 3 decided: batch, close and single records always
+//     (REVIEWS_ALWAYS), stop and decision records (REVIEWS_WHEN) when `merges` is not empty or the
+//     task's budget unit is 批 (the first clause of its task row's budget cell; when that page's T02
+//     is in the transition constant the unit is not read and only `merges` counts);
 //   - the values of the keys ADR-0081 added or widened (`spec-record-value`), by the key tables'
 //     shapes, `reviews` taking 审查角色 and 审查结论; the two declaration keys are D3's;
 //   - DD-206 (`spec-record-unmentioned`): when a line of `absorbs`, `rejects` or `defers` is added or
@@ -57,8 +57,14 @@ export interface RecordRules {
   results: readonly string[];
 }
 
-/** The kinds that require `reviews` in every record (OD-D257 question 3, the start record's D2). */
-export const REVIEWS_ALWAYS: ReadonlySet<string> = new Set(['batch', 'close']);
+/**
+ * The kinds that require `reviews` in every record: batch and close records (OD-D257 question 3, the
+ * start record's D2), and single records, whose T22 row writes `reviews` as a close record's
+ * (“同批次记录”; ADR-0083 decision 2: a reviewed single record adds `reviews`, decision 22: the gate
+ * reads the single record's required keys from the spec). Until koine's page defines `single`, that
+ * entry reads nothing.
+ */
+export const REVIEWS_ALWAYS: ReadonlySet<string> = new Set(['batch', 'close', 'single']);
 
 /**
  * The kinds that require `reviews` when `merges` is not empty or the task's budget unit is 批 (OD-D257
@@ -287,7 +293,7 @@ export async function recordProblems(input: RecordInput, from: Day, r: GateRules
   if (rr.reviewKinds.has(kind) && data.reviews === undefined) {
     const merges = Array.isArray(data.merges) && data.merges.length > 0;
     const unit = taskUnit(data.task, r);
-    if (REVIEWS_ALWAYS.has(kind)) out.push({ code: 'spec-record-required', line: 1, message: `a ${kind} record from ${from} on has no reviews (OD-D257 question 3: batch and close records always)` });
+    if (REVIEWS_ALWAYS.has(kind)) out.push({ code: 'spec-record-required', line: 1, message: `a ${kind} record from ${from} on has no reviews (OD-D257 question 3, ADR-0083: batch, close and single records always)` });
     else if (REVIEWS_WHEN.has(kind) && (merges || unit === '批')) out.push({ code: 'spec-record-required', line: 1, message: `a ${kind} record from ${from} on has no reviews, and ${merges ? 'merges is not empty' : 'its task\'s budget unit is 批'} (OD-D257 question 3)` });
   }
   // The values of the new keys.
