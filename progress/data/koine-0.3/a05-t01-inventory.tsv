@@ -5,8 +5,8 @@ no	criteria	part	item	location	by	batches	check	note
 4	D1	reconcile	键与待证宣称一致即确认：`claim.confirm` 带合并提交与记录路径，`source: reconciler`，由台账代理签名	koine@3191947d:docs/decisions/0076-koine-ledger-task-board.md:90	本任务	1	用例	会话冒充 `reconciler` 已由 `koine/0.3/A05/T00` 盘点 no 90 的用例覆盖
 5	D1	reconcile	键与待证宣称不一致时驳回原宣称（`claim.reject`，`reason` 写不一致的键），并按记录推出一条生效	koine@3191947d:docs/governance/metadata.md:500	本任务	1	用例	-
 6	D1	reconcile	记录载有宣称而台账没有（手写记录、云端会话、没用写入工具的会话）时同样推出并生效	koine@3191947d:docs/governance/metadata.md:500	本任务	1	用例	-
-7	D1	reconcile	PR 关闭未合并则驳回其待证宣称	koine@3191947d:docs/governance/metadata.md:500	本任务	1	用例（关闭的来源经注入）	“关闭未合并”从哪里读：待负责人定（questions.md 第 3 题）
-8	D1	reconcile	回填的旧记录不产生新宣称；生效日之前只在正文的勾选回填进头的 PR 合并时由对账器确认，可以晚于导入（ADR-0081 决策 27，DD-208）	koine@3191947d:docs/governance/metadata.md:503	本任务	1	回填 PR 的用例：回填的勾选被确认；补头、改链接不推出	“旧记录”怎样认：待负责人定（questions.md 第 2 题）
+7	D1	reconcile	PR 关闭未合并则驳回其待证宣称	koine@3191947d:docs/governance/metadata.md:500	本任务	1	用例（关闭的来源经注入）	照 OD-D279 第 3 题：经 GitHub REST API 读最近关闭、`merged_at` 为空的 PR，按改动的文件对上；只读令牌是部署事项，批 1 写进 `atlas/deploy/README.md`
+8	D1	reconcile	回填的旧记录不产生新宣称；生效日之前只在正文的勾选回填进头的 PR 合并时由对账器确认，可以晚于导入（ADR-0081 决策 27，DD-208）	koine@3191947d:docs/governance/metadata.md:503	本任务	1	回填 PR 的用例：回填的勾选被确认；补头、改链接不推出	照 OD-D279 第 2 题按文件名日期认：早于新键生效日 `SPEC_GATE_FROM` 的是旧记录
 9	D1	reconcile	对账器只对导入范围内的任务与发现推出宣称	koine@3191947d:docs/governance/metadata.md:503	本任务	1	用例：导入范围之外的记录合并不推出	导入由 `koine/0.3/A05/T02`
 10	D1	reconcile	计划变更合并后对齐任务集合：取消的任务的待证宣称驳回，新增的任务此后可受宣称；任务集合本身由计划视图读 main，不另写事件	koine@3191947d:plans/koine-0.3.md:337	本任务;koine/0.3/A03/T01	1	注入计划视图的用例	设计定，随开工记录审阅；计划视图由 `koine/0.3/A03/T01` 接上
 11	D1	reconcile	按 `criteria_reopened` 推出重开：计划变更记录合并时对所列任务写 `claim.confirm`（`claim: merged`，`values` 带该项），投影把所列判据移回未勾选，后面的记录重勾	koine@3191947d:docs/governance/metadata.md:188	本任务	1	用例；两种语言的投影样例逐字节相同	表示为设计定，随开工记录审阅；改投影即部署事项第 1 项（镜像与代理同装）
@@ -60,11 +60,11 @@ no	criteria	part	item	location	by	batches	check	note
 59	D4	review	重放投影	koine@3191947d:plans/koine-0.3.md:337	本任务	3	用例	-
 60	D4	review	对 `reconciled_through` 重算生效宣称（以创世事件与 `source: importer` 的宣称为起点，回填照 D1）并与导出比较	koine@3191947d:plans/koine-0.3.md:337	本任务	3	用例：不一致时失败	与 D1 的自检共用重放
 61	D4	review	逐个确认重读所指的提交与路径：确认的 `commit` 在 main 的第一父历史上、该提交上的记录带所宣称的键值；创世事件的出处可重读	koine@3191947d:plans/koine-0.3.md:337	本任务	3	用例	-
-62	D4	review	列出非预期的分支	koine@3191947d:plans/koine-0.3.md:337	本任务	3	用例	标签：待负责人定（questions.md 第 1 题，DD-204）
-63	D4	review	诊断进 `/quality`	koine@3191947d:plans/koine-0.3.md:337	本任务	3	用例	怎样进：待负责人定（questions.md 第 4 题）
+62	D4	review	列出非预期的分支与标签	koine@3191947d:plans/koine-0.3.md:337	本任务	3	用例	标签由同一 PR 的计划变更加入（OD-D279 第 1 题，DD-204）；预期的标签是负责人批准建的
+63	D4	review	诊断进 `/quality`	koine@3191947d:plans/koine-0.3.md:337	本任务	3	用例	照 OD-D279 第 4 题：推送程序在 `ledger` 有新导出时也跑同一命令，诊断进数据包
 64	D4	review	失败时登记 DD；导出分支或公钥尚不存在时只报 info、不登记	koine@3191947d:plans/koine-0.3.md:337	本任务	3	用例	DD 由项目会话登记
 65	D5	counter	伪造的确认被拒：会话写的 `claim.confirm` 被守卫拒；签名不在公钥目录的确认在复核时被拒	koine@3191947d:plans/koine-0.3.md:337	本任务	3	测试服务上运行，拒因或运行 ID 写入关闭记录	-
-66	D5	counter	PR 关闭未合并：待证的宣称被驳回	koine@3191947d:plans/koine-0.3.md:337	本任务	3	测试服务上运行，驳回的 seq 写入关闭记录	来源同 D1（第 3 题）
+66	D5	counter	PR 关闭未合并：待证的宣称被驳回	koine@3191947d:plans/koine-0.3.md:337	本任务	3	测试服务上运行，驳回的 seq 写入关闭记录	来源同 D1（OD-D279 第 3 题）
 67	D5	counter	记录与宣称不符：原宣称被驳回、按记录推出	koine@3191947d:plans/koine-0.3.md:337	本任务	3	测试服务上运行，seq 写入关闭记录	-
 68	D5	counter	已切换项目中未租的号：“台账引用”一步失败	koine@3191947d:plans/koine-0.3.md:337	本任务	3	测试服务的临时仓库、导出的 `ledger` 分支与测试公钥；输出的 SHA-256 写入关闭记录	阶段门第 8、15 项
 69	D5	counter	改了已切换项目的指向页：“台账引用”一步失败	koine@3191947d:plans/koine-0.3.md:337	本任务	3	同上	阶段门第 8、15 项
