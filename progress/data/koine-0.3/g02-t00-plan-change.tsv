@@ -1,0 +1,49 @@
+location	category	before	after	basis
+plans/koine-0.3.md:3	计数与摘要	共 10 个里程碑、33 个任务（页首）	加一句 2026-12-05 的计划变更：共 11 个里程碑、34 个任务	OD-D267 第 3 题
+plans/koine-0.3.md:9	计数与摘要	阶段目标：G 主线六个决策任务与 K05	另加 `koine/0.3/G02/T00` 一句	OD-D267 第 3 题
+plans/koine-0.3.md:20	计数与摘要	阶段门第 1 项：33 个任务	34 个任务	OD-D267 第 3 题
+plans/koine-0.3.md:44	计数与摘要	里程碑表 10 行	加 `koine/0.3/G02` 一行	OD-D267 第 3 题
+plans/koine-0.3.md:54	计数与摘要	各节关闭的代码（护栏 3）	加“G02 不关闭代码”	设计定
+plans/koine-0.3.md:81	适用范围	DA 适用 G00/T00–G00/T05 与 A01/T03	加 `koine/0.3/G02/T00`	OD-D267 第 3 题
+plans/koine-0.3.md:110	计数与摘要	SR：其余 32 个任务	其余 33 个任务	OD-D267 第 3 题
+plans/koine-0.3.md:157	依赖	依赖图没有该节点	加孤立节点 `G02T00`（没有边）	设计定
+plans/koine-0.3.md:226	依赖	链深一句	加 `koine/0.3/G02/T00` 的链深 1 与无依赖	设计定
+plans/koine-0.3.md:230	依赖	传递下游为 0 的五项	加 `koine/0.3/G02/T00`	设计定
+plans/koine-0.3.md:267	变更	—	新增 `koine/0.3/G02` 一节与任务行 `koine/0.3/G02/T00`（全文在本行），判据 D1–D6，S、1 批，验收依赖“—”	OD-D265;OD-D267 第 3 题;OD-D268
+plans/koine-0.3.md:393	排序	排序说明 12 条	加第 13 条	OD-D267 第 3 题;位次为设计定
+plans/koine-0.3.md:416	排序	第 19 位为 `koine/0.3/C01/T00`	第 19 位为 `koine/0.3/G02/T00`（线列 G/C）	OD-D267 第 3 题;位次为设计定
+plans/koine-0.3.md:417	排序	第 19 位 `koine/0.3/C01/T00`	第 20 位（顺延）	位次为设计定
+plans/koine-0.3.md:418	排序	第 20 位 `koine/0.3/A01/T03`	第 21 位（顺延）	位次为设计定
+plans/koine-0.3.md:419	排序	第 21 位 `koine/0.3/A02/T00`	第 22 位（顺延）	位次为设计定
+plans/koine-0.3.md:420	排序	第 22 位 `koine/0.3/C00/T00`	第 23 位（顺延）	位次为设计定
+plans/koine-0.3.md:421	排序	第 23 位 `koine/0.3/C00/T01`	第 24 位（顺延）	位次为设计定
+plans/koine-0.3.md:422	排序	第 24 位 `koine/0.3/C00/T02`	第 25 位（顺延）	位次为设计定
+plans/koine-0.3.md:423	排序	第 25 位 `koine/0.3/C00/T03`	第 26 位（顺延）	位次为设计定
+plans/koine-0.3.md:424	排序	第 26 位 `koine/0.3/C00/T04`	第 27 位（顺延）	位次为设计定
+plans/koine-0.3.md:425	排序	第 27 位 `koine/0.3/C01/T01`	第 28 位（顺延）	位次为设计定
+plans/koine-0.3.md:426	排序	第 28 位 `koine/0.3/C01/T02`	第 29 位（顺延）	位次为设计定
+plans/koine-0.3.md:427	排序	第 29 位 `koine/0.3/C01/T03`	第 30 位（顺延）	位次为设计定
+plans/koine-0.3.md:428	排序	第 30 位 `koine/0.3/C01/T04`	第 31 位（顺延）	位次为设计定
+plans/koine-0.3.md:429	排序	第 31 位 `koine/0.3/A03/T00`	第 32 位（顺延）	位次为设计定
+plans/koine-0.3.md:430	排序	第 32 位 `koine/0.3/A02/T01`	第 33 位（顺延）	位次为设计定
+plans/koine-0.3.md:431	排序	第 33 位 `koine/0.3/A04/T00`	第 34 位（顺延）	位次为设计定
+plans/koine-0.3.md:435	适用范围	决策的等待：G/C 线的六个决策任务	加 `koine/0.3/G02/T00`	设计定
+plans/koine-0.3.md:444	预算	仓库根的批：任务列	加 `koine/0.3/G02/T00`（1）	OD-D267 第 3 题
+plans/koine-0.3.md:444	预算	47 批、S/M/L 4 / 14 / 0、止损 70	48 批、5 / 14 / 0、止损 72	规模与批数为设计定
+plans/koine-0.3.md:448	预算	任务总数 33（S 5、M 25、L 3）	34（S 6、M 25、L 3）	OD-D267 第 3 题
+plans/koine-0.3.md:448	预算	G/C 线 47 批	48 批	规模与批数为设计定
+plans/koine-0.3.md:451	预算	估计一条止于 33 个任务、47 批	加 2026-12-05 一句：34 个任务、48 批	OD-D267 第 3 题
+plans/koine-0.3.md:454	适用范围	负责人审批：G00/T00–G00/T05 的 ADR	加 `koine/0.3/G02/T00` 的 ADR	共用判据 DA
+progress/projects/koine-0.3.md:7	计数与摘要	导言止于 33 个任务	加一句：共 11 个里程碑、34 个任务	OD-D267 第 3 题
+progress/projects/koine-0.3.md:15	计数与摘要	里程碑表 10 行	加 `koine/0.3/G02` 一行	OD-D267 第 3 题
+progress/projects/koine-0.3.md:36	变更	—	加任务行 `koine/0.3/G02/T00`（PLANNED / NOT RUN）	OD-D267 第 3 题
+progress/projects/koine-0.3.md:214	变更	—	发现登记加 DD-215（OPEN，承接 `koine/0.3/G02/T00`）	OD-D265
+progress/projects/koine-0.3.md:184	变更	—	“已决定”加 OD-D265–OD-D268	OD-D265;OD-D266;OD-D267;OD-D268
+plans/koine.md:83	计数与摘要	版本表 0.3 一行：10 个里程碑、33 个任务	11 个里程碑、34 个任务	OD-D267 第 3 题
+plans/koine.md:83	计数与摘要	版本表 0.3 一行的内容	加 G02 一项	OD-D267 第 3 题
+plans/koine-target-scope.md:188	计数与摘要	0.3 一节：共 33 个任务	加一句：共 11 个里程碑、34 个任务	OD-D267 第 3 题
+plans/koine-target-scope.md:207	计数与摘要	规模估计：33 个任务、G 主线 6 个	34 个任务、G 主线 7 个	OD-D267 第 3 题
+plans/koine-target-scope.md:207	计数与摘要	规模估计：仓库根 47 批	48 批	规模与批数为设计定
+progress/data/koine-0.3/README.md:46	索引	—	加附表 `g02-t00-plan-change.tsv` 一行	设计定
+-	落点	—	不适用：本任务不关闭目标全集的代码	设计定
+-	别线引用	—	不适用：其他项目的现行页面不按位次或编号引用 koine 0.3 的任务	设计定
