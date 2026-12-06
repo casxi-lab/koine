@@ -425,6 +425,38 @@ def _mark(t, verb, crit):
         t["rejected"] = _sorted_unique([*t["rejected"], *crit])
 
 
+def _genesis_fact(spec, g, ev, fact, v):
+    """A genesis fact named after an event kind acts as that kind would (projection.ts's genesisFact;
+    koine/0.3/A05/T02): task.stop, task.pause, wait.set, slots.set, and decision.row as a decision
+    asked or answered; removed: true undoes it; other facts change nothing."""
+    gone = v.get("removed") is True
+    if fact in ("task.stop", "task.pause", "wait.set") and isinstance(v.get("task"), str) and spec.is_shape("task", v["task"]):
+        if fact == "wait.set" and not gone and not isinstance(v.get("reason"), str):
+            return
+        t = _task(spec, g, v["task"])
+        if fact == "task.stop":
+            t["stopped"] = not gone
+        elif fact == "task.pause":
+            t["paused"] = not gone
+        else:
+            t["wait"] = None if gone else {"reason": v["reason"], "criteria": _str_list(v.get("criteria")),
+                                           "on": _str_or_none(v.get("on")), "until": _str_or_none(v.get("until"))}
+        t["work"] = _work_of(spec, t)
+        t["seq"] = ev["seq"]
+    elif fact == "slots.set":
+        if gone:
+            g["slots"].pop(ev["subject"], None)
+        elif _is_int(v.get("slots")) and v["slots"] >= 1:
+            g["slots"][ev["subject"]] = {"slots": v["slots"], "decision": v["decision"] if isinstance(v.get("decision"), str) else "",
+                                         "date": v["date"] if isinstance(v.get("date"), str) else "", "seq": ev["seq"]}
+    elif fact == "decision.row" and isinstance(v.get("id"), str) and spec.is_shape("decision", v["id"]):
+        if gone:
+            g["decisions"].pop(v["id"], None)
+        else:
+            g["decisions"][v["id"]] = {"state": "open" if v.get("table") == "open" else "answered", "tasks": [], "criteria": [],
+                                       "file": None, "sha256": None, "seq": ev["seq"]}
+
+
 def apply_event(spec, p, ev):
     """Apply one stored event (projection.ts's applyEvent)."""
     g = p["groups"][group_of_event(spec, ev)]
@@ -492,6 +524,8 @@ def apply_event(spec, p, ev):
         if pl.get("fact") == "id.floor" and isinstance(v.get("prefix"), str) and _is_int(v.get("max")):
             lease = _lease(g, v["prefix"])
             lease["floor"] = max(lease["floor"], v["max"])
+        else:
+            _genesis_fact(spec, g, ev, pl.get("fact"), v)
     elif typ in ("claim.propose", "claim.confirm", "claim.reject") and t is not None:
         v = pl["values"] if isinstance(pl.get("values"), dict) else {}
         crit = _str_list(v.get("criteria_checked"))

@@ -5,6 +5,7 @@
 
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
+import { factOf, genesisFacts } from '../../shared/ledger/genesis.ts';
 import { guard, mayTake, numberSubject, splitNumber, type GuardContext, type GuardEvent } from '../../shared/ledger/guards.ts';
 import { LEASE_SIZES } from '../../shared/ledger/kinds.ts';
 import { replay, type LedgerEvent } from '../../shared/ledger/projection.ts';
@@ -180,13 +181,40 @@ describe('notices, cutovers and the agent\'s own sources (rows 26–30, 67)', ()
     // Before the cutover the importer writes effective claims no evidence key carries: the result and a
     // finding's disposition (review M3, narrowed by verification L-e); a check is replayed from records.
     const as = (claim: string) => ({ ...confirm, source: 'importer', mode: 'derived', payload: { ...confirm.payload, claim } });
-    expect(judge([], as('close'), { writer: undefined })).toBeNull();
+    // The close needs the task's imported status row (OD-D285 question 4; its own case below).
+    expect(judge([], as('close'), { writer: undefined })).toBe('genesis-unknown');
     expect(judge([], { ...as('finding'), subject: 'DD-300' }, { writer: undefined })).toBeNull();
     for (const claim of ['checked', 'start', 'progress', 'unchecked', 'merged']) expect(judge([], as(claim), { writer: undefined })).toBe('reconciler-only');
     expect(judge([], { ...confirm, source: 'importer', mode: 'shadow' }, { writer: undefined })).toBe('reconciler-only');
     expect(judge([], { ...confirm, type: 'claim.reject', source: 'importer', mode: 'derived', payload: { ...confirm.payload, reason: 'r' } }, { writer: undefined })).toBe('reconciler-only');
     expect(judge([], { ...confirm, type: 'claim.reject', payload: { ...confirm.payload, reason: 'r' } })).toBe('reconciler-only');
     expect(judge([], { type: 'record.merged', subject: 'progress/history/koine/x.md', payload: { commit: COMMIT } })).toBe('reconciler-only');
+  });
+  it('the importer\'s close: only on an imported status row of the task that reads COMPLETE with the same result (koine/0.3/A05/T02 no 12, OD-D285 question 4)', () => {
+    const close = (result: string) => ({ type: 'claim.confirm', subject: A, source: 'importer', mode: 'derived', payload: { claim: 'close', record: 'progress/history/koine/c.md', values: { result }, commit: COMMIT } });
+    const row = (work: string, result: string, task = A) => stored(1, 'genesis', 'koine', { fact: 'task.row', value: { id: task, page: 'progress/projects/koine-0.3.md', after: null, cells: [task, work, result, 'n'], work, result }, source: 'koine@3942d0bf:progress/projects/koine-0.3.md:47' }, { source: 'importer', mode: 'derived' });
+    const lookup = (events: LedgerEvent[]): Partial<GuardContext> => {
+      const facts = genesisFacts(spec, events);
+      return { writer: undefined, genesis: (p, f, k) => factOf(facts, p, f, k)?.value };
+    };
+    const judged = (events: LedgerEvent[], result = 'PASS') => judge(events, close(result), lookup(events));
+    expect(judged([])).toBe('no-genesis');
+    expect(judged([row('COMPLETE', 'PASS', B)])).toBe('no-genesis');
+    expect(judged([row('IN PROGRESS', 'NOT RUN')])).toBe('genesis-not-complete');
+    expect(judged([row('COMPLETE', 'QUALIFIED')])).toBe('genesis-result');
+    expect(judged([row('COMPLETE', 'PASS')])).toBeNull();
+    expect(judged([row('COMPLETE', 'QUALIFIED')], 'QUALIFIED')).toBeNull();
+    // a row the mirror removed is no row
+    const gone = stored(2, 'genesis', 'koine', { fact: 'task.row', value: { id: A, removed: true }, source: 'koine@3942d0bf:progress/projects/koine-0.3.md:1' }, { source: 'importer', mode: 'derived' });
+    expect(judged([row('COMPLETE', 'PASS'), gone])).toBe('no-genesis');
+  });
+  it('a cutover waits until the mirror imported its commit again (koine/0.3/A05/T02 no 26)', () => {
+    const cut = { type: 'cutover', subject: 'kalyx', project: 'kalyx', payload: { stage: '0.2', commit: COMMIT, deadline: '2027-01-04' } };
+    expect(judge([], cut, { writer: 'kalyx', mirrored: () => false })).toBe('not-mirrored');
+    expect(judge([], cut, { writer: 'kalyx', mirrored: () => undefined })).toBe('mirror-unknown');
+    expect(judge([], cut, { writer: 'kalyx', mirrored: (p, c) => p === 'kalyx' && c === COMMIT })).toBeNull();
+    // a rollback does not wait
+    expect(judge([], { type: 'rollback', subject: 'kosmo', project: 'kosmo', payload: { stage: '0.1', commit: COMMIT } }, { writer: 'kosmo', mirrored: () => false })).toBeNull();
   });
   it('claim.propose of a start: dependencies effective COMPLETE and an active slot; other claims have no guard here', () => {
     const start = { type: 'claim.propose', subject: B, payload: { claim: 'start', record: 'progress/history/koine/s.md', values: {} } };

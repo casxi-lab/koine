@@ -55,6 +55,17 @@ export interface GuardContext {
   queuedSubjects?: readonly string[];
   /** Numbers taken from the leases and handed to sessions, not yet named by an event (as subjects, `DD-12`). */
   taken?: readonly string[];
+  /**
+   * The imported fact in force (shared/ledger/genesis.ts) of a project, by fact and key, from the
+   * same events as `state`; the agent supplies it (koine/0.3/A05/T02, OD-D285 question 4).
+   */
+  genesis?(project: string, fact: string, key: string): Record<string, unknown> | undefined;
+  /**
+   * Whether the continuous mirror has imported the project again at the commit (koine/0.3/A05/T02
+   * D2: the cutover pull request's merge commit is imported once more before the `cutover`);
+   * undefined when the agent runs no mirror.
+   */
+  mirrored?(project: string, commit: string): boolean | undefined;
 }
 
 /** A refusal: a code a program can tell apart, and the reason for people. */
@@ -316,6 +327,20 @@ export function hasDecisionBasis(spec: LedgerSpec, project: string, body: string
   return od || answer;
 }
 
+/**
+ * The importer's `close` (OD-D285 question 4): the ledger holds the task's imported status row, and it
+ * reads COMPLETE with the result the claim carries. Without the genesis lookup, it refuses.
+ */
+function importedClose(ctx: GuardContext, ev: GuardEvent): GuardRefusal | null {
+  if (!ctx.genesis) return refuse('genesis-unknown', 'the imported facts are not known (no genesis lookup)');
+  const row = ctx.genesis(ev.project, 'task.row', ev.subject);
+  if (!row) return refuse('no-genesis', `the ledger holds no imported status row of ${ev.subject}`);
+  if (row.work !== ctx.spec.work.complete) return refuse('genesis-not-complete', `${ev.subject}'s imported status row reads ${String(row.work)}, not ${ctx.spec.work.complete}`);
+  const values = ev.payload.values !== null && typeof ev.payload.values === 'object' ? (ev.payload.values as Record<string, unknown>) : {};
+  if (row.result !== values.result) return refuse('genesis-result', `${ev.subject}'s imported status row reads ${String(row.result)}, the claim ${String(values.result)}`);
+  return null;
+}
+
 /** Whether `ev` may happen now: null, or why not. */
 export function guard(ctx: GuardContext, ev: GuardEvent): GuardRefusal | null {
   const g = ctx.state.groups[groupOfEvent(ctx.spec, ev)];
@@ -343,7 +368,15 @@ export function guard(ctx: GuardContext, ev: GuardEvent): GuardRefusal | null {
     case 'rollback': {
       const want: LedgerState = ev.type === 'cutover' ? '台账' : '已回退';
       const row = ctx.effectivity(ev.subject);
-      return row === want ? null : refuse('effectivity', `${ev.type} needs ${ev.subject}'s row in the effectivity table to read ${want}, it reads ${row ?? 'nothing'}`);
+      if (row !== want) return refuse('effectivity', `${ev.type} needs ${ev.subject}'s row in the effectivity table to read ${want}, it reads ${row ?? 'nothing'}`);
+      // The cutover pull request's merge commit is imported again before the cutover (koine/0.3/A05/T02
+      // D2; ledger-review-notes.tsv row 6), so the numbers it registers in git reach the ledger.
+      if (ev.type === 'cutover' && ctx.mirrored !== undefined) {
+        const done = ctx.mirrored(ev.subject, String(pl.commit));
+        if (done === undefined) return refuse('mirror-unknown', `whether ${ev.subject} was imported again at ${String(pl.commit).slice(0, 8)} is not known (no mirror runs)`);
+        if (!done) return refuse('not-mirrored', `${ev.subject} is not yet imported again at the cutover commit ${String(pl.commit).slice(0, 8)}`);
+      }
+      return null;
     }
     case 'genesis':
       return ev.source === 'importer' ? null : refuse('importer-only', 'only the importer writes genesis');
@@ -355,9 +388,11 @@ export function guard(ctx: GuardContext, ev: GuardEvent): GuardRefusal | null {
       // finding's disposition (ABSORBED, DEFERRED, refused at the start; `finding`). Starts, checks and
       // COMPLETE are replayed from the records (宣称与证据键, 切换之前的记录; ADR-0080 decision 4,
       // ADR-0076 decision 11). A `close` confirm also closes the task, so the importer writes it only
-      // for tasks COMPLETE on the pinned status page; the guard cannot see that page, and
-      // koine/0.3/A05/T02 settles at its start how the importer reads a result (verification r2, L4).
-      if (ev.source === 'importer' && ev.mode === 'derived' && (ev.payload.claim === 'close' || ev.payload.claim === 'finding')) return null;
+      // for tasks COMPLETE on the pinned status page; the guard reads that from the ledger: the task's
+      // imported status row (genesis `task.row`) must read COMPLETE with the same verification result
+      // (koine/0.3/A05/T02, OD-D285 question 4).
+      if (ev.source === 'importer' && ev.mode === 'derived' && ev.payload.claim === 'finding') return null;
+      if (ev.source === 'importer' && ev.mode === 'derived' && ev.payload.claim === 'close') return importedClose(ctx, ev);
       return ev.source === 'reconciler' ? null : refuse('reconciler-only', `only the reconciler writes ${ev.type}`);
     case 'claim.reject':
     case 'record.merged':
