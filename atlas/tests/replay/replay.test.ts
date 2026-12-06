@@ -21,7 +21,7 @@ import type { Replay, ReplayPair } from '../../shared/replay.ts';
 import type { Slice } from '../../shared/slice.ts';
 import { replay, type ReplayRun } from '../../replay/main.ts';
 import { slice } from '../../slice/main.ts';
-import { SPEC_PAGE_TEXT } from '../lib/spec-setup.ts';
+import { SPEC_PAGE_IN_REPOS } from '../lib/spec-setup.ts';
 import { commitFiles, git, GIT_ENV, initRepo, tempDir } from '../lib/temp-repo.ts';
 
 const T = (n: number) => `krepi/0.1/F00/T0${n}`;
@@ -32,6 +32,8 @@ const PROJECT_PLAN = text([
   '# krepi 交付计划', '', '## 版本', '',
   '| 版本 | 主题 | 内容 | 配对与外部前提 | 计划与状态 |', '| --- | --- | --- | --- | --- |',
   '| 0.1 | 一 | 二 | — | [0.1 阶段计划](krepi-0.1.md)、[0.1 阶段状态](../progress/projects/krepi-0.1.md) |',
+  // Guardrail 9, which the stage checks read (extractor/sources/stages.ts).
+  '', '链深只计未完成任务、含自身，链深上限为 13。',
 ]);
 const ROWS: Record<number, string> = {
   0: `| ${T(0)} | 基座 | — | D1：照 ADR-0001，见 [提案](../docs/proposals/p.md)。 | — | S；1 PR |`,
@@ -48,8 +50,13 @@ const plan = (tasks: number[]) => text([
   '| Task ID | 交付物 | 验收依赖 | 完成判据 | 不含 | 预算 |', '| --- | --- | --- | --- | --- | --- |', ...tasks.map(n => ROWS[n]), '',
   '## 推进队列', '', '| 位次 | Task ID | 目标 |', '| --- | --- | --- |', ...tasks.map((n, i) => `| ${i + 1} | \`${T(n)}\` | 第 ${n} |`),
 ]);
-const STATUS = text(['# krepi 0.1 阶段状态', '', '| Task ID | 状态 | 结果 | 说明 |', '| --- | --- | --- | --- |',
-  ...[0, 1, 2, 3, 4].map(n => `| ${T(n)} | PLANNED | NOT RUN | — |`)]);
+/**
+ * The status page: the milestone's status row (the stage checks want one), and a task table the readers do not read,
+ * of the tasks of the first plan (the stage checks find every ID a page names in the plans).
+ */
+const STATUS = text(['# krepi 0.1 阶段状态', '', '## 里程碑', '', '| ID | 工作状态 | 验证结果 | 说明 |', '| --- | --- | --- | --- |',
+  '| krepi/0.1/F00 | PLANNED | NOT RUN | 基座 |', '', '| Task ID | 状态 | 结果 | 说明 |', '| --- | --- | --- | --- |',
+  ...[0, 1, 2, 4].map(n => `| ${T(n)} | PLANNED | NOT RUN | — |`)]);
 /**
  * A record dated `date` (its file name's date) whose front matter passes the checks of
  * sources/front-matter.ts: a close or decision record has a batch, a criterion and the criteria line.
@@ -71,7 +78,7 @@ const NO_BASELINE = 'baseline: [koine@0000000]';
 /** The files of the first commit. */
 const BASE: Record<string, string> = {
   // The table spec (docs/governance/metadata.md#表类型): the extractor reads the plan and status tables by it.
-  'docs/governance/metadata.md': SPEC_PAGE_TEXT,
+  'docs/governance/metadata.md': SPEC_PAGE_IN_REPOS,
   'AGENTS.md': '# AGENTS\n', 'README.md': '# koine\n', 'plans/krepi.md': PROJECT_PLAN, 'plans/krepi-0.1.md': plan([0, 1, 2, 4]),
   'progress/projects/krepi-0.1.md': STATUS, 'docs/decisions/0001-a.md': adr(1, 'a'),
   'docs/decisions/0002-b.md': adr(2, 'b'), 'docs/architecture/a.md': '# A\n\nArch.\n',

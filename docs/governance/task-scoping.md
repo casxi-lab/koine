@@ -63,7 +63,7 @@ projects: [build, krepi, kalyx, kosmo, kyto, koine]
 - **格**：每格写该项目的读法或“照原文”，并注出处：有 ADR 的写 ADR 与决策号（内容在 ADR 的节或表项中的另写节号与表项），没有的写负责人决定的日期与登记它的记录；“照原文”的格写该项目适用本页的 ADR。格只写读法，没有写到的部分照条文原文；格在该项目中优先于条文的总述。ADR 的正文与计划中其他段落的说法不改，与本表不一致时以本表为准。
 - **行**：“TS-03”一行不含末句，末句另起“TS-03 末句”一行；“TS-07”一行是总述与第 1–4、6 项，第 5、7、8 项各起一行。条文中指向 System 的通用说法写进相应的行：M 任务与 V 任务在 TS-08、TS-13，发现登记在 TS-08，决策表在 TS-07 第 8 项，迁移对照在 TS-06；在判据级前提上等待的处理在 TS-18。
 - **细则**：表中写不下的项目特有内容留在该项目的交付计划（如 krepi 与 kyto 的“条文对应”一条），格内链接它。
-- **检查**：check-docs 核对本表的形状：表头为“规则”与五个项目，行为下表的 23 个标签、按序，没有空格（`scripts/check_readings.py`）；改动本表的行或列时，同一 PR 改该检查与 `scripts/test_check_readings.py`。
+- **检查**：`atlas/` 的抽取器核对本表的形状（error 级诊断 `reading-table`，`atlas/extractor/sources/readings.ts`；`koine/0.3/A01/T01` 批 1 自 `scripts/check_readings.py` 移入）：表头为 [文档元数据](metadata.md#t30-任务边界规则读法表) T30 的列，即“规则”与五个项目，行为下表的 23 个标签、按序，没有空格；改动本表的行时，同一 PR 改该检查的行标签与 `atlas/tests/readings/readings.test.ts`，改列时同一 PR 改 T30。
 
 | 规则 | krepi | kalyx | kosmo | kyto | koine |
 | --- | --- | --- | --- | --- | --- |

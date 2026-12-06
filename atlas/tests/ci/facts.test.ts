@@ -37,7 +37,17 @@ const texts = (f: Facts) => Object.fromEntries(ITEMS.map(i => [i, f[i].map(tuple
 
 describe('the extractor on the sample tree', () => {
   it('writes a bundle', () => {
-    expect(code).toBe(0);
+    // The sample is no consistent koine, and the stage checks (extractor/sources/stages.ts) say so, the run exiting 1:
+    // its metadata.md is koine's page, naming koine's and krepi's IDs, and its kyto and koine stages have no milestone
+    // status rows (the koine status page has no status rows at all, a sample of the overview item). No other error.
+    expect(code).toBe(1);
+    const errors = core.diagnostics.filter(d => d.level === 'error');
+    expect(errors.filter(d => !d.code.startsWith('stage-'))).toEqual([]);
+    expect(new Set(errors.map(d => d.code))).toEqual(new Set(['stage-reference-undefined', 'stage-range-undefined', 'stage-status-missing']));
+    expect(errors.filter(d => d.code !== 'stage-status-missing').every(d => d.src?.path === 'docs/governance/metadata.md')).toBe(true);
+    expect(errors.filter(d => d.code === 'stage-status-missing').map(d => d.message)).toEqual([
+      'kyto/0.1/E00: kyto stage milestone missing from current status', 'koine/0.1/G00: koine stage milestone missing from current status',
+    ]);
   });
 
   it('gives the tuples of expected.json for every item', () => {

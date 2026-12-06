@@ -305,6 +305,45 @@ npm run sync -- --worktree /path/to/koine-worktree --out /path/to/scratch/data
   the diagnostics as `path: N bytes`. A document whose kind is missing or not used in its place
   gets no value check here. Locally, `npm run sync -- --worktree ..` and then
   `npm run -s query -- diagnostics <path>` show a file's front matter diagnostics.
+- Stage checks moved from `scripts/check_krepi_stages.py` (`extractor/sources/stages.ts`; koine/0.3/A01/T01
+  batch 1, which ported the reading of the stage plans, the dependency graph and guardrail 9; each Python function
+  and test and where it went is in `progress/data/koine-0.3/a01-t01-port-map.tsv`), all errors with the checker's
+  messages, on the Markdown documents at the head read (not on a head read as history), for krepi, kalyx, kosmo, kyto
+  and koine, each on its own with its prefix and streams. Every stage plan `plans/<p>-<x.y>.md` and its status page
+  are read, with the milestone pages of a split stage (ADR-0066) in the order of the index plan's milestone rows. The
+  tables are taken by the spec wherever they stand on the page: on a plan page the rows of T01, T02 and T05 whose first
+  cell starts with `<p>/` are definitions, or cancellations within the index plan's `## 取消的任务`; on a status page the
+  rows of T08 and T09 are status rows; the queue is the first T04 table of `## 推进队列` (the one reading of the queue,
+  `queueTable`, which the stage plan reader takes too); checkpoints are the rows of the T03 tables of `## 版本检查点`; a
+  closed stage's pages are read with the old writings too. The checker read every table row that starts with an ID.
+  `stage-page-missing`, `stage-page-unpaired`, `stage-page-row`, `stage-page-undefined`: a stage's status page, the
+  pairs of milestone pages, their rows and milestones. `stage-id-invalid`, `stage-id-stage`,
+  `stage-definition-duplicate`, `stage-definition-row`, `stage-parent-missing`: IDs of the project and of the stage of
+  their file, defined once in rows of six (task) or three (milestone) cells, under a defined milestone.
+  `stage-cancellation-row`, `stage-cancellation-duplicate`, `stage-cancelled-defined`, `stage-dep-cancelled`,
+  `stage-status-cancelled`, `stage-queue-cancelled`, `stage-cancelled-named`, `stage-range-cancelled`: a cancelled task
+  is a row of four cells, once, then never defined, depended on, given a status row, queued or named outside the
+  cancelled-task tables (and krepi's `### 作废编号` of `plans/krepi-id-migration.md`), history and decisions.
+  `stage-dep-undefined`, `stage-dep-later`, `stage-dep-foreign` (kyto and koine), `stage-dep-performance`,
+  `stage-dep-cycle`: the dependency cells. `stage-status-row`, `stage-status-duplicate`, `stage-status-note`,
+  `stage-status-unpassed`, `stage-status-undefined`, `stage-status-missing`, `stage-complete-dependency`: status rows of
+  four cells and the spec's words, one per ID, notes of at most 300 characters, COMPLETE with PASS or QUALIFIED (FAILED
+  in P work), every milestone with a row, COMPLETE only after its dependencies. `stage-queue-missing`,
+  `stage-queue-position`, `stage-queue-foreign`, `stage-queue-duplicate`, `stage-queue-unqueued`, `stage-queue-order`,
+  `stage-queue-dependency`: the queue (TS-17) lists each task of the stage once, from position 1 without a gap, after
+  the unfinished tasks it depends on. Before, the stage plan reader judged the queue too, a gap as the warning
+  `plan-queue-gap` and an order against a dependency as the info `plan-queue-order` (DD-169); it reports only
+  `plan-no-queue` now. `stage-checkpoint-tags`, `stage-checkpoint-row`, `stage-checkpoint-overlap`,
+  `stage-checkpoint-positions`, `stage-checkpoint-missing`, `stage-checkpoint-order`, `stage-checkpoint-reserved`: the
+  version checkpoints (ADR-0019). `stage-handoffs`, `stage-depth`, `stage-depth-unstated`: guardrails 2 and 9, the
+  depth limit read from "链深上限为 N" of `plans/<p>.md`. `stage-reference-undefined`, `stage-range-invalid`,
+  `stage-range-undefined`: the IDs and ranges every document outside history and decisions names; `stage-retired`:
+  kyto's retired IDs outside the history, decisions, archive, research and proposals directories (the current kyto
+  proposals excepted) and the ID migration ledgers. The checks of the status rows and 下一步 of the current status
+  pages, of the findings registers and of the progress overview stay in `scripts/check_krepi_stages.py` until batches 2
+  and 3 of that task. `reading-table` (`extractor/sources/readings.ts`, from `scripts/check_readings.py`, deleted in
+  the same batch): the shape of the TS reading table of `docs/governance/task-scoping.md` (one `## 读法表` section with
+  one table, the header of T30, a delimiter row, the 23 row labels in order, no empty cell).
 - Categories and lifecycles are read from the category table and the frozen list of koine's
   `docs/governance/documents.md` (`extractor/lib/documents.ts`), with the page's path rules: globs
   matched segment by segment (`*` within a segment, a leading dot too; `**` any number of segments;
