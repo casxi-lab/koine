@@ -359,8 +359,8 @@ npm run sync -- --worktree /path/to/koine-worktree --out /path/to/scratch/data
   integer; it was the status page reader's warning). The progress overview and the retired ledger stay in
   `scripts/check_krepi_stages.py` until batch 3. `npm run sync` prints the counts of these checks after the stage plans,
   one line per project in the keys `scripts/check-docs.py` printed (`krepi_stages=1, krepi_stage_milestones=19, …,
-  kyto_stage_downstream[kyto/0.1/E00/T00]=0`; koine/0.3/A01/T01 D3). `reading-table` (`extractor/sources/readings.ts`, from `scripts/check_readings.py`, deleted in
-  the same batch): the shape of the TS reading table of `docs/governance/task-scoping.md` (one `## 读法表` section with
+  kyto_stage_downstream[kyto/0.1/E00/T00]=0`; koine/0.3/A01/T01 D3). `reading-table` (`extractor/sources/readings.ts`,
+  from `scripts/check_readings.py`, deleted in batch 1): the shape of the TS reading table of `docs/governance/task-scoping.md` (one `## 读法表` section with
   one table, the header of T30, a delimiter row, the 23 row labels in order, no empty cell).
 - Categories and lifecycles are read from the category table and the frozen list of koine's
   `docs/governance/documents.md` (`extractor/lib/documents.ts`), with the page's path rules: globs
