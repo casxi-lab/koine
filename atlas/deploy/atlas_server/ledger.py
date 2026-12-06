@@ -527,6 +527,13 @@ def apply_event(spec, p, ev):
             t["closed"] = True
             if isinstance(v.get("result"), str):
                 t["result"] = v["result"]
+        elif claim == "merged" and verb == "confirm" and isinstance(v.get("criteria_reopened"), list):
+            # Criteria a merged plan change reopens (projection.ts): back to unchecked for the task the
+            # confirmation is about; entries naming another task are not read.
+            for r in v["criteria_reopened"]:
+                if isinstance(r, dict) and r.get("task") == ev["subject"]:
+                    drop = _str_list(r.get("criteria"))
+                    t["checked"] = [c for c in t["checked"] if c not in drop]
     if t is not None:
         t["work"] = _work_of(spec, t)
         t["seq"] = ev["seq"]

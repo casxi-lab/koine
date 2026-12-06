@@ -81,8 +81,12 @@ export interface ExporterDeps {
   repo: LedgerRepo;
   /** The time, `YYYY-MM-DDTHH:MM:SSZ` (injected, 护栏 8). */
   now(): string;
-  /** The seq up to which the reconciler confirmed (koine/0.3/A05/T01); 0 until it is merged. */
-  reconciledThrough(): number;
+  /**
+   * The last commit of main the reconciler reconciled whose events are all at or below `seq`, the
+   * last seq this export writes (koine/0.3/A05/T01, ledger/reconcile/; review 1, L3); 0 before it
+   * starts; undefined while it rebuilds a lost state, and the export keeps the value it wrote last.
+   */
+  reconciledThrough(seq: number): string | number | undefined;
   /** The record of what the export wrote under snapshot/ (the agent's state); kept in memory only without it. */
   written?: WrittenStore;
   /** While nothing is new, how often the remote `ledger` is looked at (default 5 minutes; verification R3-L5 of batch 3). */
@@ -158,6 +162,17 @@ export class Exporter {
       return this.status();
     } finally {
       this.busy = false;
+    }
+  }
+
+  /** The `reconciled_through` of the HEAD.json at the branch's tip; 0 without one. */
+  private async lastReconciled(): Promise<string | number> {
+    const text = this.tip ? await this.d.repo.read(this.tip, 'HEAD.json') : undefined;
+    try {
+      const v = text === undefined ? undefined : (JSON.parse(text) as { reconciled_through?: unknown }).reconciled_through;
+      return typeof v === 'string' || typeof v === 'number' ? v : 0;
+    } catch {
+      return 0;
     }
   }
 
@@ -248,7 +263,8 @@ export class Exporter {
     // Not written in this batch: the export's own files keep their last content; anything else goes
     // (R3-L1): a file pushed under a name the export may write is not carried on as the ledger's.
     const removals = onBranch.filter(([f, e]) => !snap.files.has(f) && written!.get(f) !== e.id).map(([f]) => f).sort();
-    changes.set('HEAD.json', `${jcs({ seq: last.seq, hash: last.hash, reconciled_through: this.d.reconciledThrough(), exported_at: now })}\n`);
+    const through = this.d.reconciledThrough(last.seq) ?? (await this.lastReconciled());
+    changes.set('HEAD.json', `${jcs({ seq: last.seq, hash: last.hash, reconciled_through: through, exported_at: now })}\n`);
     const commit = await this.d.repo.commit(this.tip ?? null, changes, `ledger: export seq ${batch[0].seq}-${last.seq}`, now, removals);
     if ((await this.d.repo.push(commit)) === 'rejected') return this.alarm('push-rejected', `the push of ${commit} to ledger was refused: it is not a fast-forward of what the export read`);
     this.tip = commit;

@@ -5,7 +5,7 @@
 // spec's (ADR-0078 decision 23); koine-main.ts reads both pages from main.
 
 import { parseCtx } from '../../extractor/lib/context.ts';
-import { parseTableSpec, plainAt, typedTables, withTableSpec } from '../../extractor/lib/spec.ts';
+import { parseTableSpec, plainAt, typedTables, withTableSpec, type TableSpec } from '../../extractor/lib/spec.ts';
 import type { LedgerState } from '../../shared/ledger/guards.ts';
 import { parseMd } from '../../parse/md.ts';
 
@@ -18,10 +18,43 @@ export function parseEffectivity(tracking: string, metadata: string): Map<string
   return new Map(effectivityRows(tracking, metadata).map(r => [r.project, r.state]));
 }
 
-/** The rows of the effectivity table: project, its current stage (阶段) and state. */
-export function effectivityRows(tracking: string, metadata: string): EffectivityRow[] {
+function tableSpecOf(metadata: string): TableSpec {
   const { spec } = parseTableSpec(metadata, parseCtx('0'.repeat(40)));
   if (!spec) throw new Error('metadata.md gives no table spec');
+  return spec;
+}
+
+/** The rows of the effectivity table: project, its current stage (阶段) and state. */
+export function effectivityRows(tracking: string, metadata: string): EffectivityRow[] {
+  return rowsWith(tracking, tableSpecOf(metadata));
+}
+
+/**
+ * effectivityRows for many commits (the reconciler reads the table on each commit's first parent,
+ * koine/0.3/A05/T01 review 1, H1): metadata.md's table spec is parsed once per text, and the rows
+ * are kept per tracking.md text.
+ */
+export function effectivityReader(): (tracking: string, metadata: string) => EffectivityRow[] {
+  let meta: string | undefined;
+  let spec: TableSpec | undefined;
+  const byTracking = new Map<string, EffectivityRow[]>();
+  return (tracking, metadata) => {
+    if (metadata !== meta || !spec) {
+      spec = tableSpecOf(metadata);
+      meta = metadata;
+      byTracking.clear();
+    }
+    let rows = byTracking.get(tracking);
+    if (!rows) {
+      rows = rowsWith(tracking, spec);
+      if (byTracking.size >= 64) byTracking.clear();
+      byTracking.set(tracking, rows);
+    }
+    return rows;
+  };
+}
+
+function rowsWith(tracking: string, spec: TableSpec): EffectivityRow[] {
   const doc = parseMd(tracking);
   const section = doc.section('台账生效表');
   if (!section) throw new Error('tracking.md has no 台账生效表 section');

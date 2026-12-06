@@ -288,6 +288,8 @@ export function eventChain(spec: LedgerSpec): LedgerEvent[] {
     // another task's criterion in a record of A (criteria_others, ADR-0081 decision 9): marked on that task
     ['claim.propose', A, { claim: 'checked', record: b1, values: { criteria_checked: [], criteria_others: ['koine/0.3/A05/T01#D1'] } }],
     ['claim.confirm', A, { claim: 'checked', record: b1, values: { criteria_checked: [], criteria_others: ['koine/0.3/A05/T01#D1'] }, commit: COMMIT }, { source: 'reconciler' }],
+    // a plan change reopens D1 of A (criteria_reopened, koine/0.3/A05/T01 D1): D1 is unchecked again
+    ['claim.confirm', A, { claim: 'merged', record: 'progress/history/koine/2026-12-07-a05-t00-plan-change.md', values: { criteria_reopened: [{ task: A, after_batch: 2, criteria: ['D1'] }] }, commit: COMMIT }, { source: 'reconciler' }],
   ];
   const events: LedgerEvent[] = [];
   const p = emptyProjection();
@@ -527,6 +529,10 @@ export function randomChain(spec: LedgerSpec, seed = RANDOM_SEED, count = RANDOM
           claim === 'checked' ? { criteria_checked: subset(CRITERIA) }
           : claim === 'progress' ? { criteria_progress: { [pick(CRITERIA)]: `${int(0, 9)}/9` } }
           : claim === 'close' ? { result: pick(['PASS', 'FAILED', 'QUALIFIED']), closes: true }
+          // a reopen on every other merged claim, drawn from the event's index so the generator's sequence
+          // (and with it the rest of the chain) stays as it was
+          : claim === 'merged' && events.length % 2 === 0
+            ? { criteria_reopened: [{ task: events.length % 3 === 0 ? TASKS[events.length % TASKS.length] : subject, after_batch: 1 + (events.length % 4), criteria: [CRITERIA[events.length % CRITERIA.length]] }] }
           : {};
         payload = { claim, record: record(project), values };
         if (type !== 'claim.propose') source = 'reconciler';
@@ -580,6 +586,9 @@ export function edgeEvents(): LedgerEvent[] {
     { ...base, type: 'claim.reject', subject: T, mode: 'ledger', payload: { claim: 'checked', record: rec, values: { criteria_checked: [''] }, reason: 'r' } },
     { ...base, type: 'claim.confirm', subject: T, mode: 'ledger', payload: { claim: 'progress', record: rec, values: { criteria_progress: JSON.parse('{"__proto__":"x","D1":"1/2"}') }, commit: 'c'.repeat(40) } },
     { ...base, type: 'notice.send', subject: 'koine', mode: 'ledger', payload: { to: ['\u{1d11e}', '', 'krepi'], about: 'a', kind: 'consult' } },
+    { ...base, type: 'claim.confirm', subject: T, mode: 'ledger', payload: { claim: 'checked', record: rec, values: { criteria_checked: ['D1', 'D2', '\u{1d11e}'] }, commit: 'c'.repeat(40) } },
+    // reopen entries of every shape: only an object naming the subject is read, its criteria as strings
+    { ...base, type: 'claim.confirm', subject: T, mode: 'ledger', payload: { claim: 'merged', record: rec, values: { criteria_reopened: ['D1', null, [T], { task: 'koine/0.3/A05/T01', criteria: ['D1'] }, { task: T, criteria: ['D2', 3, null, '\u{1d11e}'] }, { task: T, criteria: 'D1' }] }, commit: 'c'.repeat(40) } },
   ];
   return raw.map((e, i) => ({ ...e, id: `edge-${i + 1}`, seq: i + 1 }) as unknown as LedgerEvent);
 }
