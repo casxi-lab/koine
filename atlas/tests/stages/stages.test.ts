@@ -3,7 +3,9 @@
 // SplitStages, RepositoryStages; progress/data/koine-0.3/a01-t01-port-map.tsv), on the same fixtures
 // (tests/stages/fixture.ts). Each case checks one project, as the checker's validate_<p>_stages did. Differences:
 // the version checkpoint tables of the cases have the header of T03 (the checker's fixture wrote `要求` for its last
-// column, which the spec does not read as a checkpoint table); RepositoryStages reads this checkout's pages.
+// column, which the spec does not read as a checkpoint table); RepositoryStages reads this checkout's pages. Besides
+// the ported cases: the queue (DD-160, DD-169), the diagnostics' level, code and place, and one case for each
+// judgment no case of the checker asserted (judgments no checker case reaches).
 
 import { readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
@@ -701,6 +703,70 @@ describe('every judgment', () => {
     expect(['progress/history/kyto/x.md', 'docs/decisions/0036-x.md', 'plans/archive/kyma-0.1.md', 'docs/research/kosmo-target/x.md',
       'docs/proposals/kosmo-x.md', 'plans/krepi-id-migration.md'].map(retiredExempt)).toEqual([true, true, true, true, true, true]);
     expect(['docs/proposals/kyto-keyboard.md', 'docs/history.md', 'docs/governance/tracking.md'].map(retiredExempt)).toEqual([false, false, false]);
+  });
+});
+
+describe('judgments no checker case reaches', () => {
+  // Five judgments of the checker that no case of test_krepi_stages.py asserted: each is reported, and the correct
+  // writing next to it is not (review 1 of batch 1, M2).
+  const judged = (t: Tree) => checkStages({ files: t.files, projects: [t.project] }, ctx).diagnostics.map(d => [d.code, d.message]);
+
+  it('cancels a task once', () => {
+    const t = fixture();
+    const row = '| krepi/0.1/V00/T01 | 2026-11-03 | 旧证明目标 | `krepi/0.1/V00/T00` |\n';
+    // Another task cancelled in the same table is not a duplicate.
+    t.replace(PLAN, row, `${row}| krepi/0.1/F00/T03 | 2026-11-30 | 旧 CI | \`krepi/0.1/F00/T02\` |\n`);
+    expect(judged(t)).toEqual([]);
+    t.replace(PLAN, row, `${row}${row}`);
+    expect(judged(t)).toEqual([['stage-cancellation-duplicate', 'plans/krepi-0.1.md:29: duplicate krepi stage cancellation krepi/0.1/V00/T01']]);
+  });
+
+  it('gives an ID one status row', () => {
+    const t = fixture();
+    // A row of another task is not a duplicate.
+    t.replace(STATE, '| 队列第 1 位 |\n', '| 队列第 1 位 |\n| krepi/0.1/F00/T01 | PLANNED | NOT RUN | 未开工 |\n');
+    expect(judged(t)).toEqual([]);
+    t.replace(STATE, '| krepi/0.1/F00/T01 | PLANNED |', '| krepi/0.1/F00/T00 | PLANNED |');
+    expect(judged(t)).toEqual([['stage-status-duplicate', 'progress/projects/krepi-0.1.md:8: duplicate krepi stage state krepi/0.1/F00/T00']]);
+  });
+
+  it('defines the milestone of a task', () => {
+    const t = fixture();
+    addMilestone(t, 'krepi/0.1/F01', [['—', '—']]);
+    expect(judged(t)).toEqual([]);
+    // The same task without the row of its milestone (and that milestone's status row).
+    t.replace(PLAN, '| krepi/0.1/F01 | 补充 | 本节任务全部 COMPLETE |\n', '');
+    t.replace(STATE, '| krepi/0.1/F01 | PLANNED | NOT RUN | 补充 |\n', '');
+    expect(judged(t)).toEqual([['stage-parent-missing', 'krepi/0.1/F01/T00: missing krepi stage parent milestone']]);
+  });
+
+  it('lets a task wait only on a task of an earlier stage that is COMPLETE', () => {
+    // The task of another stage is in no queue of this stage, so it is not waited on unless COMPLETE.
+    const t = fixture();
+    t.write('plans/krepi-0.2.md', ['# krepi 0.2', '', '| ID | 成果 | 关闭条件 |', '| --- | --- | --- |', '| krepi/0.2/F00 | 后续 | — |', '',
+      '| Task ID | 交付物 | 验收依赖 | 完成判据 | 不含 | 预算 |', '| --- | --- | --- | --- | --- | --- |', '| krepi/0.2/F00/T00 | 后续 | `krepi/0.1/F00/T00` | D1：甲 | — | S |', '',
+      '## 推进队列', '', '| 位次 | Task ID | 目标 |', '| --- | --- | --- |', '| 1 | `krepi/0.2/F00/T00` | 后续 |', ''].join('\n'));
+    t.write('progress/projects/krepi-0.2.md', '# 0.2 状态\n\n| ID | 工作状态 | 验证结果 | 说明 |\n| --- | --- | --- | --- |\n| krepi/0.2/F00 | PLANNED | NOT RUN | — |\n');
+    expect(judged(t)).toEqual([['stage-queue-dependency', 'krepi/0.2/F00/T00: depends on krepi/0.1/F00/T00, which is neither COMPLETE nor queued']]);
+    t.replace(STATE, '| krepi/0.1/F00/T00 | IN PROGRESS | NOT RUN |', '| krepi/0.1/F00/T00 | COMPLETE | PASS |');
+    expect(judged(t)).toEqual([]);
+  });
+
+  it('reads a version checkpoint row of five cells', () => {
+    const t = fixture();
+    addCheckpoints(t, CHECKPOINTS);
+    expect(judged(t)).toEqual([]);
+    // A cell short (its tasks are then in no checkpoint) and a cell extra.
+    t.replace(PLAN, '| #1–#2 | — |\n', '| #1–#2 |\n');
+    t.replace(PLAN, '| #3–#4 | — |\n', '| #3–#4 | — | 多 |\n');
+    expect(judged(t)).toEqual([
+      ['stage-checkpoint-row', 'plans/krepi-0.1.md:19: invalid version checkpoint row'],
+      ['stage-checkpoint-row', 'plans/krepi-0.1.md:20: invalid version checkpoint row'],
+      ['stage-checkpoint-missing', 'krepi/0.1/F00/T00: missing from the stage 0.1 version checkpoints'],
+      ['stage-checkpoint-missing', 'krepi/0.1/F00/T01: missing from the stage 0.1 version checkpoints'],
+      ['stage-checkpoint-missing', 'krepi/0.1/F00/T02: missing from the stage 0.1 version checkpoints'],
+      ['stage-checkpoint-missing', 'krepi/0.1/V00/T00: missing from the stage 0.1 version checkpoints'],
+    ]);
   });
 });
 
