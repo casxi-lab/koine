@@ -256,10 +256,23 @@ and takes the owner's approval. The template and the steps:
    the alarms `main-rewritten`, `state-lost` or `effectivity` it stays where it is until the project
    session decides; the agent is stopped while `reconcile.json` is changed as
    [../README.md](../README.md#reconciler) says (After a stop), and started again.
+9. The import and the continuous mirror (what they do: [../README.md](../README.md#import);
+   koine/0.3/A05/T02) run with the reconciler, each round before it: `reconcile.since` is the import
+   pull request's merge commit, which adds the projects' rows (影子) to the effectivity table; the first
+   round imports those projects at it (about the time of the prime: the replay walks main from the
+   root), and the reconciler's first start waits for that import. Optional `reconcile.confirmed`: a
+   TSV (columns `subject`, `field`, `value`) of the values the projects confirmed for the candidate
+   table, a regular file of root or the agent that no one else may write. The state is `import.json` in
+   the agent's state directory (the import's held closes, how far the mirror went, each project's last
+   commit imported); `status` shows it as `import`. Without `import.json`, a project the ledger already
+   holds imported facts of is not imported again (its facts would go back to the start commit): the
+   alarm `state-lost`, and the project session restores the file or registers a DD. The export writes
+   each imported project's rendered `status.md`.
 
 Until koine/0.3/A03/T01 wires the plan view and the active slots, the guards that need them refuse
 with `plan-unknown` and the export writes no `tasks.tsv`; until it wires the findings projection,
-no `findings.tsv` (T61). The agent is not deployed before koine/0.3/A05/T00 closes.
+no `findings.tsv` (T61); until it wires the plan view, the import holds with `plan-unknown` and the
+reconciler waits for it. The agent is not deployed before koine/0.3/A05/T00 closes.
 
 ## Rebuilding the ledger
 

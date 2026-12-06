@@ -57,6 +57,8 @@ export interface ReconcilePlan extends PlanView {
 export interface CommitTable {
   effectivity(project: string): LedgerState | undefined;
   stage(project: string): string | undefined;
+  /** The projects that have a row (the import and the mirror read it; koine/0.3/A05/T02). */
+  projects?(): readonly string[];
 }
 
 export const NO_TABLE: CommitTable = { effectivity: () => undefined, stage: () => undefined };
@@ -95,8 +97,8 @@ export interface ReconcileDraft {
   type: 'claim.confirm' | 'claim.reject' | 'record.merged';
   project: string;
   subject: string;
-  /** From the project's row on the commit's first parent (H1). */
-  mode: 'shadow' | 'ledger';
+  /** From the project's row on the commit's first parent (H1); `derived` in the import's replay (DecideContext.derived). */
+  mode: 'shadow' | 'ledger' | 'derived';
   payload: Record<string, unknown>;
 }
 
@@ -120,6 +122,12 @@ export interface DecideContext {
   plan: ReconcilePlan;
   /** The findings view on `state` (H2). */
   findings: FindingView;
+  /**
+   * The import's replay (koine/0.3/A05/T02 D1 and D2): every event `derived`, in the main group, where
+   * the import and the continuous mirror keep what git says; the guards are never judged (the
+   * records are merged before the cutover, no 34). Absent: the mode of each project's row.
+   */
+  derived?: true;
 }
 
 export type Decision =
@@ -234,16 +242,24 @@ export function decideMerge(ctx: DecideContext, input: MergeInput, carryIn: Carr
   const { spec, table, pending } = ctx;
   const carry = copyCarry(carryIn);
   const drafts: Omit<ReconcileDraft, 'id'>[] = [];
-  const modeOf = (project: string): 'shadow' | 'ledger' => (modeFor(table.effectivity(project), 'reconciler') === 'ledger' ? 'ledger' : 'shadow');
+  const modeOf = (project: string): 'shadow' | 'ledger' | 'derived' =>
+    (ctx.derived ? 'derived' : modeFor(table.effectivity(project), 'reconciler') === 'ledger' ? 'ledger' : 'shadow');
   const groupOfProject = (project: string): 'main' | 'shadow' => groupOf(modeOf(project));
   const ranged = (subject: string) => inRange(spec, table, subject);
-  // The criteria each task holds effective, as the commit's events go on.
+  // The criteria each task holds effective, as the commit's events go on. In the shadow period the
+  // main group holds what the import and the continuous mirror derived from git (koine/0.3/A05/T02),
+  // so a task's effective criteria there are those of both groups: a close merged before the import,
+  // held until a record merged after it checks the last criteria, is confirmed then (DD-224).
   const checkedNow = new Map<string, Set<string>>();
   const checked = (task: string): Set<string> => {
     let s = checkedNow.get(task);
     if (!s) {
-      const g = ctx.state.groups[groupOfProject(ownerOf(spec, task) ?? '')];
-      s = new Set(Object.hasOwn(g.tasks, task) ? g.tasks[task].checked : []);
+      const group = groupOfProject(ownerOf(spec, task) ?? '');
+      s = new Set<string>();
+      for (const name of group === 'shadow' ? (['main', 'shadow'] as const) : [group]) {
+        const g = ctx.state.groups[name];
+        for (const c of Object.hasOwn(g.tasks, task) ? g.tasks[task].checked : []) s.add(c);
+      }
       checkedNow.set(task, s);
     }
     return s;

@@ -1150,7 +1150,7 @@ export function inheritSameAs<F extends { id: string; state: FindingState; state
   }
 }
 
-interface SourceHint { task?: string; record?: string }
+export interface SourceHint { task?: string; record?: string }
 
 /** Intro clauses that map finding ranges to their source ("UD-36–UD-41 是 `kosmo/0.1/F04/T02` 批 1 发现的（[记录](…)）"). */
 function introSources(ctx: PageCtx, section: MdSection): Map<string, SourceHint> {
@@ -1172,6 +1172,20 @@ function introSources(ctx: PageCtx, section: MdSection): Map<string, SourceHint>
     }
   }
   return out;
+}
+
+/**
+ * The sources the `## 发现登记` intro of a status page gives for findings (introSources, the extractor's
+ * one reading of it), for the importer's candidate table (koine/0.3/A05/T02 D1, inventory no 9:
+ * 节导言写的来源照现有读法读出、标为取值来源). Empty without the section.
+ */
+export function findingIntroSources(text: string, src: SourceRef): Map<string, SourceHint> {
+  const doc = parseMd(text);
+  const at = (line?: number, endLine?: number, anchor?: string) => sourceRef(src.repo, src.sha, src.path, line, endLine, anchor);
+  const meta = pageMeta(src.path);
+  const ctx: PageCtx = { doc, src, at, diagnostics: [], project: (meta?.project ?? 'build') as ProjectId, legacy: false };
+  const section = doc.allSections().find(s => s.depth === 2 && s.title === '发现登记');
+  return section ? introSources(ctx, section) : new Map();
 }
 
 const ACTIVE_DIRS = /^progress\/history\/(krepi|kalyx|kosmo|kyto|koine)\//;
