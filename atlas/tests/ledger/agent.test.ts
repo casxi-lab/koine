@@ -3,7 +3,7 @@
 // local mirror. The server is the in-memory stand-in of agent-fixture.ts; the socket and the native
 // module are in agent-socket.test.ts.
 
-import { generateKeyPairSync } from 'node:crypto';
+import { generateKeyPairSync, type KeyObject } from 'node:crypto';
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
@@ -11,6 +11,7 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { Agent, type AgentDeps, type Answer } from '../../ledger/agent/agent.ts';
 import { modeFor, parseEffectivity } from '../../ledger/agent/effectivity.ts';
 import { signEvent, verifyEvent } from '../../ledger/agent/sign.ts';
+import { parseKeyDirectory, publicPem, type KeyDirectory } from '../../ledger/export/keys.ts';
 import { Store } from '../../ledger/agent/store.ts';
 import { recognise } from '../../ledger/agent/worktree.ts';
 import { validateEvent } from '../../shared/ledger/validate.ts';
@@ -358,5 +359,61 @@ describe('signatures (row 57)', () => {
     expect(sig).toMatch(new RegExp(spec.shapes.sig));
     expect(verifyEvent(publicKey, { ...ev, sig, seq: 9, prev: '0'.repeat(64), hash: 'f'.repeat(64) })).toBe(true);
     expect(verifyEvent(publicKey, { ...ev, id: 'x-00000002', sig })).toBe(false);
+  });
+});
+
+describe('the agent signs only with the key main names for the next seq (batch 4; verification R3-L4 of batch 3)', () => {
+  const send = (about: string) => ({ type: 'notice.send', subject: 'koine', payload: { to: ['krepi'], about, kind: 'consult' } });
+  /** A key directory of rows [name, first_seq, last_seq or null, key]. */
+  const keyDir = (rows: [string, number, number | null, KeyObject][]): KeyDirectory => {
+    const files = new Map([['keys.tsv', `key\tfirst_seq\tlast_seq\tnote\n${rows.map(([k, a, b]) => `${k}\t${a}\t${b ?? '-'}\t-\n`).join('')}`]]);
+    for (const [k, , , key] of rows) files.set(`${k}.pem`, publicPem(key));
+    return parseKeyDirectory(files);
+  };
+  const other = generateKeyPairSync('ed25519').privateKey;
+
+  it('no key in main yet, or a directory that does not load: it signs (the export holds until the key is merged)', async () => {
+    for (const keys of [undefined, () => keyDir([]), () => new Error('keys.tsv: the header is not key, first_seq, last_seq, note')]) {
+      const s = setup({ keys });
+      expect(await submit(s.agent, KOINE, [send('koine#1')])).toMatchObject({ ok: true, outcomes: [{ status: 'stored' }] });
+    }
+  });
+  it('the key main names for the next seq is another: refused (key-not-in-use), nothing signed or sent', async () => {
+    let dir: KeyDirectory = keyDir([['old', 1, null, other]]);
+    const s = setup({ keys: () => dir });
+    expect(await submit(s.agent, KOINE, [send('koine#1')])).toMatchObject({ ok: false, outcomes: [{ status: 'refused', code: 'key-not-in-use' }] });
+    expect(s.server.events).toEqual([]);
+    // Main's directory names this agent's key from seq 1 instead.
+    dir = keyDir([['new', 1, null, s.deps.key]]);
+    expect(await submit(s.agent, KOINE, [send('koine#2')])).toMatchObject({ ok: true, outcomes: [{ status: 'stored', seq: 1 }] });
+  });
+  it('after a change of key: refused while main still has the old row open, signed once the new row covers the next seq; refused past the last closed row', async () => {
+    const s = setup();
+    for (let i = 1; i <= 3; i++) expect(await submit(s.agent, KOINE, [send(`koine#${i}`)])).toMatchObject({ ok: true });
+    // The agent restarted on the new key (this one) before its clone read the merged directory.
+    let dir = keyDir([['old', 1, null, other]]);
+    const agent = new Agent({ ...s.deps, keys: () => dir });
+    expect(await submit(agent, KOINE, [send('koine#4')])).toMatchObject({ outcomes: [{ code: 'key-not-in-use', reason: expect.stringContaining('names for seq 4') }] });
+    dir = keyDir([['old', 1, 3, other], ['new', 4, null, s.deps.key]]);
+    expect(await submit(agent, KOINE, [send('koine#4')])).toMatchObject({ ok: true, outcomes: [{ status: 'stored', seq: 4 }] });
+    // An agent still on the old key once the new row covers the next seq.
+    const stale = new Agent({ ...s.deps, key: other, keys: () => dir });
+    expect(await submit(stale, KOINE, [send('koine#5')])).toMatchObject({ outcomes: [{ code: 'key-not-in-use' }] });
+    // Every row closed before the next seq: no key for it.
+    dir = keyDir([['old', 1, 3, other], ['new', 4, 4, s.deps.key]]);
+    expect(await submit(agent, KOINE, [send('koine#5')])).toMatchObject({ outcomes: [{ code: 'key-not-in-use', reason: expect.stringContaining('names no key for seq 5') }] });
+    expect(s.server.events.map(e => e.seq)).toEqual([1, 2, 3, 4]);
+  });
+  it('drafts queued outside a worktree wait, unsigned, while the key is not the one in use, and go once it is', async () => {
+    let dir = keyDir([['old', 1, null, other]]);
+    const s = setup({ keys: () => dir });
+    expect(await submit(s.agent, '/w/repos/koine', [{ ...send('koine#1'), project: 'koine' }])).toMatchObject({ ok: true, outcomes: [{ status: 'queued' }] });
+    await s.agent.handle({ op: 'flush', cwd: KOINE, actor: ACTOR });
+    expect(s.server.events).toEqual([]);
+    expect(s.deps.store.project('koine')).toMatchObject({ queue: [{ signed: false }], rejections: [] });
+    dir = keyDir([['new', 1, null, s.deps.key]]);
+    await s.agent.handle({ op: 'flush', cwd: KOINE, actor: ACTOR });
+    expect(s.server.events).toMatchObject([{ type: 'notice.send', subject: 'koine', seq: 1 }]);
+    expect(s.deps.store.project('koine').queue).toEqual([]);
   });
 });

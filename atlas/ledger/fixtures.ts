@@ -540,7 +540,8 @@ export function randomChain(spec: LedgerSpec, seed = RANDOM_SEED, count = RANDOM
     const w: Record<string, unknown> = {
       id: `random-${seed}-${String(i + 1).padStart(4, '0')}`, type, project, subject, expect: 0, mode, source,
       actor: { session: chance(0.8) ? 'project' : 'task', label: `calculator-${int(1, 20)}`, ...(chance(0.1) ? { role: 'proof' } : {}) },
-      at: `2026-12-${String(5 + Math.floor(i / 1440)).padStart(2, '0')}T${String(Math.floor((i % 1440) / 60)).padStart(2, '0')}:${String(i % 60).padStart(2, '0')}:00Z`,
+      // One minute apart from 2026-12-05T00:00:00Z, through month ends for a large count (the bench).
+      at: `${new Date(Date.UTC(2026, 11, 5) + i * 60_000).toISOString().slice(0, 19)}Z`,
       payload,
     };
     if (chance(0.15)) w.note = pick(TEXTS);

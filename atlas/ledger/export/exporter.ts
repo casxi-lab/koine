@@ -4,11 +4,13 @@
 // tick that finds new events exports them all in one commit.
 //
 // A tick:
-// 1. reads the remote `ledger` (repo.ts) and, when it moved or at the first tick, loads what it holds:
-//    nothing but the export's own files (review M2: a `.github/` someone pushed would otherwise be
-//    carried into every export, and pushing the branch would start it), every line of events/*.jsonl
-//    the JCS text of an event, the events in seq order a chain without a gap, and HEAD.json naming
-//    the last one;
+// 1. reads the remote `ledger` (repo.ts: `ls-remote`, and a fetch only when it moved) and, when it
+//    moved or at the first tick, loads what it holds (branch.ts): nothing but the export's own files
+//    (review M2: a `.github/` someone pushed would otherwise be carried into every export, and
+//    pushing the branch would start it), every line of events/*.jsonl the JCS text of an event, the
+//    events in seq order a chain without a gap, and HEAD.json naming the last one. While the mirror
+//    holds nothing past the exported head and the export is not held, the remote is read only every
+//    `remoteEveryMs` (default 5 minutes; verification R3-L5 of batch 3), not at every tick;
 // 2. compares the exported head with the agent's mirror (the chain the agent stored): the mirror's
 //    event at the exported seq must have the exported hash;
 // 3. reads the events after the exported head from the server, up to the mirror's head, and each must
@@ -18,8 +20,9 @@
 // 5. writes the events that passed: their JCS lines appended to events/<date>.jsonl, the date being
 //    the later of the export's UTC date and the last events file's (review M1: a clock set back never
 //    makes a name that sorts before the last one; so the files in name order and their lines in order
-//    are the events in seq order), the snapshots that changed (snapshot.ts) and HEAD.json (seq, hash,
-//    reconciled_through, exported_at); one commit, pushed as a fast-forward.
+//    are the events in seq order; when the clock's date is the earlier, the log says so once, R3-L5),
+//    the snapshots that changed (snapshot.ts) and HEAD.json (seq, hash, reconciled_through,
+//    exported_at); one commit, pushed as a fast-forward.
 //
 // Alarms go to the log (what came from the server or a session as JSON strings, so it cannot forge a
 // line; batch 2's verification L-d) and to the status the agent answers with.
@@ -41,8 +44,8 @@ import { ZERO_HASH } from '../../shared/ledger/kinds.ts';
 import { applyEvent, emptyProjection, type LedgerEvent } from '../../shared/ledger/projection.ts';
 import type { LedgerSpec } from '../../shared/ledger/spec.ts';
 import { Unreachable, type LedgerServer } from '../agent/server.ts';
-import { eventHash } from '../hash.ts';
 import type { KeyDirectory } from './keys.ts';
+import { BranchError, loadBranch } from './branch.ts';
 import { blobId, type LedgerRepo } from './repo.ts';
 import { Extras, snapshotFiles, type ExportView } from './snapshot.ts';
 import { verifyRun, type Head } from './verify.ts';
@@ -82,23 +85,13 @@ export interface ExporterDeps {
   reconciledThrough(): number;
   /** The record of what the export wrote under snapshot/ (the agent's state); kept in memory only without it. */
   written?: WrittenStore;
+  /** While nothing is new, how often the remote `ledger` is looked at (default 5 minutes; verification R3-L5 of batch 3). */
+  remoteEveryMs?: number;
   log?(message: string): void;
 }
 
 const PAUSING: ReadonlySet<AlarmCode> = new Set(['chain', 'signature', 'mirror-mismatch', 'branch', 'push-rejected']);
 const EVENTS_DIR = 'events';
-const EVENTS_FILE = /^events\/([0-9]{4}-[0-9]{2}-[0-9]{2})\.jsonl$/;
-/** The files the export writes under snapshot/ (snapshot.ts). */
-export const SNAPSHOT_FILE = /^snapshot\/[a-z][a-z0-9-]*-[0-9]+\.[0-9]+\/(?:tasks|decisions|leases|notices|slots)\.tsv$|^snapshot\/[a-z][a-z0-9-]*-[0-9]+\.[0-9]+\/status\.md$/;
-
-/** Why a path may not be on the ledger branch (undefined when the export writes such a file). */
-export function strayPath(file: string, mode: string): string | undefined {
-  if (mode !== '100644') return `${JSON.stringify(file)} has mode ${mode}, not a plain file`;
-  if (file === 'HEAD.json' || EVENTS_FILE.test(file) || SNAPSHOT_FILE.test(file)) return undefined;
-  return `${JSON.stringify(file)} is not a file the export writes`;
-}
-
-class BranchError extends Error {}
 
 export class Exporter {
   private readonly d: ExporterDeps;
@@ -108,6 +101,8 @@ export class Exporter {
   private lastDate = '';
   /** What the export wrote under snapshot/: path → blob id; undefined while there is no record. */
   private written: Map<string, string> | undefined;
+  /** When the remote was last looked at (ms, from the injected clock). */
+  private lastRemote = Number.NEGATIVE_INFINITY;
   private st: ExportStatus = { state: 'starting', head: { seq: 0, hash: ZERO_HASH }, notes: [] };
   private readonly told = new Set<string>();
   private failure: string | undefined;
@@ -168,59 +163,26 @@ export class Exporter {
 
   /** Load the branch at `tip`: its events and its head. */
   private async load(tip: string | null): Promise<void> {
-    const events: LedgerEvent[] = [];
-    let head: Head = { seq: 0, hash: ZERO_HASH };
-    let lastDate = '';
-    if (tip) {
-      const entries = await this.d.repo.entries(tip);
-      for (const [file, e] of entries) {
-        const stray = strayPath(file, e.mode);
-        if (stray) throw new BranchError(`the ledger branch holds ${stray}`);
-      }
-      const files = [...entries.keys()].filter(f => EVENTS_FILE.test(f)).sort();
-      for (const file of files) {
-        lastDate = EVENTS_FILE.exec(file)![1];
-        const text = (await this.d.repo.read(tip, file)) ?? '';
-        if (!text.endsWith('\n')) throw new BranchError(`${file} does not end with LF`);
-        text.slice(0, -1).split('\n').forEach((line, i) => {
-          // Any line that is not one JSON object in its JCS text makes the branch not load (R3-L2):
-          // null, a number such as 1.5 or an array would otherwise fail later and only hold the export.
-          let ev: unknown;
-          let canonical: string;
-          try {
-            ev = JSON.parse(line);
-            canonical = jcs(ev);
-          } catch {
-            throw new BranchError(`${file}: line ${i + 1} is not JSON within the JCS limits`);
-          }
-          if (ev === null || typeof ev !== 'object' || Array.isArray(ev)) throw new BranchError(`${file}: line ${i + 1} is not a JSON object`);
-          if (canonical !== line) throw new BranchError(`${file}: line ${i + 1} is not its JCS text`);
-          events.push(ev as LedgerEvent);
-        });
-      }
-      // In seq order whatever the files' names (a branch written before review M1 may have a name out
-      // of order); then the chain must hold from the first event without a gap.
-      events.sort((a, b) => (typeof a.seq === 'number' && typeof b.seq === 'number' ? a.seq - b.seq : 0));
-      for (const ev of events) {
-        if (ev.seq !== head.seq + 1 || ev.prev !== head.hash || ev.hash !== eventHash(ev)) throw new BranchError(`the chain of the exported events breaks at seq ${head.seq + 1}`);
-        head = { seq: ev.seq, hash: ev.hash as string };
-      }
-      let h: Record<string, unknown> | null;
-      try {
-        h = JSON.parse((await this.d.repo.read(tip, 'HEAD.json')) ?? 'null') as Record<string, unknown> | null;
-      } catch {
-        throw new BranchError('HEAD.json is not JSON');
-      }
-      if (!h || h.seq !== head.seq || h.hash !== head.hash) throw new BranchError(`HEAD.json does not name the last exported event (seq ${head.seq})`);
-    }
+    const b = await loadBranch(this.d.repo, tip);
     this.tip = tip;
-    this.events = events;
-    this.lastDate = lastDate;
-    this.st.head = head;
+    this.events = b.events;
+    this.lastDate = b.lastDate;
+    this.st.head = b.head;
   }
 
   private async round(): Promise<ExportStatus> {
+    // Nothing new since the last batch: the remote is looked at only every few minutes, not at every
+    // tick (verification R3-L5 of batch 3: at a tick every 10 seconds, an ls-remote and a fetch to
+    // GitHub 8,640 times a day each). A remote changed meanwhile is found at the next check, or by the
+    // next push, which a moved branch refuses. A held export (waiting for the mirror, a key, the
+    // server or git) goes the whole round at each tick, so it leaves `held` as soon as it can.
+    const now = Date.parse(this.d.now());
+    if (this.tip !== undefined && this.st.state !== 'held' && this.d.mirror().length === this.st.head.seq && now - this.lastRemote < (this.d.remoteEveryMs ?? 300_000)) {
+      this.st.state = 'idle';
+      return this.status();
+    }
     const tip = await this.d.repo.fetchTip();
+    this.lastRemote = now;
     if (this.tip === undefined || tip !== this.tip) await this.load(tip);
     const head = this.st.head;
     const mirror = this.d.mirror();
@@ -269,10 +231,11 @@ export class Exporter {
     const last = batch[batch.length - 1];
     const changes = new Map<string, string>();
     const date = now.slice(0, 10) > this.lastDate ? now.slice(0, 10) : this.lastDate;
+    if (date !== now.slice(0, 10)) this.say(`ledger exporter: the clock's date ${now.slice(0, 10)} is before the last events file's (${this.lastDate}); the events go on into that file`);
     const file = `${EVENTS_DIR}/${date}.jsonl`;
     const before = this.tip ? ((await this.d.repo.read(this.tip, file)) ?? '') : '';
     changes.set(file, before + batch.map(ev => `${jcs(ev)}\n`).join(''));
-    const snap = snapshotFiles(spec, p, extras, this.d.view());
+    const snap = snapshotFiles(spec, p, extras, this.d.view(), all);
     const old = await this.d.repo.entries(this.tip ?? null);
     for (const [path, text] of snap.files) if (old.get(path)?.id !== blobId(text)) changes.set(path, text);
     const onBranch = [...old].filter(([f]) => f.startsWith('snapshot/'));

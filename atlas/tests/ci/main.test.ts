@@ -296,6 +296,7 @@ describe('npm run ci-extract', () => {
       'ci-extract: stale rows: 0',
       'ci-extract: rows with an undefined finding: 0',
       'ci-extract: the warnings match extractor-warnings.tsv',
+      'ci-extract: ledger snapshots: not judged (SPEC_GATE_FROM is not written yet)',
     ]);
     expect(run.log).toContain(`warning: repo-missing: repository kamp not found at ${join(work, 'repos', 'kamp')}`);
   });
@@ -316,6 +317,7 @@ describe('npm run ci-extract', () => {
       `stale: extractor-warnings.tsv:7: ${keyText(sampleRows[5])}`,
       'ci-extract: rows with an undefined finding: 0',
       expect.stringMatching(/^ci-extract: the warnings do not match extractor-warnings\.tsv; /),
+      'ci-extract: ledger snapshots: not judged (SPEC_GATE_FROM is not written yet)',
     ]);
   });
 
@@ -385,6 +387,7 @@ describe('the warning register in npm run ci-extract', () => {
       'ci-extract: stale rows: 0',
       'ci-extract: rows with an undefined finding: 0',
       'ci-extract: the warnings match extractor-warnings.tsv',
+      'ci-extract: ledger snapshots: not judged (SPEC_GATE_FROM is not written yet)',
     ]);
   });
 
