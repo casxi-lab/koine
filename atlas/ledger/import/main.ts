@@ -79,7 +79,7 @@ async function main(): Promise<number> {
   if (metadata === undefined) throw new Error('docs/governance/metadata.md is not at the commit');
   const ts = tableSpecOf(metadata, commit);
   const spec = ledgerSpec(ts);
-  const plans = new PlanSource(repo);
+  const plans = new PlanSource(repo, { fallback: () => ts });
   const confirmedText = values.confirmed ? readFileSync(values.confirmed) : undefined;
   const result = await importAt({
     spec, tree, git: new CliGit(repo), projects: values.project,

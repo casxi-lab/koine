@@ -14,6 +14,7 @@ import { pageSlots, ledgerSlots } from '../../extractor/page-slots.ts';
 import { Agent } from '../../ledger/agent/agent.ts';
 import { Store } from '../../ledger/agent/store.ts';
 import { Extras, KNOWN, snapshotFiles, type ExportView } from '../../ledger/export/snapshot.ts';
+import { tableSpecOf } from '../../ledger/import/read.ts';
 import { GitTree } from '../../ledger/import/tree.ts';
 import { PlanCache, PlanSource, readPlan, UNKNOWN, viewOn, type PlanAt } from '../../ledger/plan.ts';
 import { decideMerge, emptyCarry, pendingClaims } from '../../ledger/reconcile/decide.ts';
@@ -102,6 +103,19 @@ describe('the plan read at a commit (ledger/plan.ts)', () => {
     const k2 = koineOf(await readPlan(new GitTree(r.work, c2)));
     expect(k2.tasks.find(t => t.id === Y)).toEqual({ id: Y, deps: [], criteria: [], cancelled: true });
     expect(k2.closed).toBe(true);
+  });
+
+  it('a commit whose metadata.md has no table spec is history: read with the fallback spec (main\'s, or the pinned commit\'s), else no stage', LIMIT, async () => {
+    const r = new Repo({ 'plans/koine-0.3.md': KOINE_PLAN, 'docs/governance/metadata.md': '# 文档元数据\n\n（表类型之前）\n', ...RECORDS });
+    const old = git(r.work, 'rev-parse', 'HEAD');
+    expect((await readPlan(new GitTree(r.work, old))).stages).toEqual([]);
+    const now = r.commit({ 'docs/governance/metadata.md': METADATA });
+    const fallback = tableSpecOf(METADATA, now);
+    const k = koineOf(await readPlan(new GitTree(r.work, old), new PlanCache(), new Map(), fallback));
+    expect(k.tasks.map(t => t.id)).toEqual([A, B, C, Y, R]);
+    const src = new PlanSource(r.work, { fallback: () => fallback });
+    await src.load(old);
+    expect(src.view(spec, old, replay(spec, [])).criteria(C)).toEqual(['D1', 'D2', 'D3']);
   });
 
   it('PlanSource reads each commit once and only what changed; before it read a commit every answer is undefined', LIMIT, async () => {

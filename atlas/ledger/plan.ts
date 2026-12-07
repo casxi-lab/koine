@@ -11,13 +11,18 @@
 //   `gate_runs_used`, `criteria_unchecked` and whether `criteria_progress` is there;
 // - whether the stage's gate is closed: the checkpoint record of its tag v<stage>.0 is merged (阶段门的
 //   关闭记录, metadata.md 编号与租约, 作废; the checkpoint records' `tag`).
+// A commit whose metadata.md has no table spec (before ADR-0078) is history, read as the extractor
+// reads it (extractor/lib/spec.ts): with a later spec (`fallback`: main's, or the pinned commit's) and
+// the old headers of lib/legacy.ts too. Without any spec, no stage is read.
 // Nothing is read from prose. Texts are read through the import's GitTree (one cat-file per commit for
 // what is new, by blob), and the parsed plans and heads are kept by blob, so walking commits one by
 // one reads only what changed. PlanSource keeps the last commits read for the reconciler and the
 // continuous mirror (their planAt is synchronous: `load` first, then `view`).
 
 import { parseCtx } from '../extractor/lib/context.ts';
-import type { TableSpec } from '../extractor/lib/spec.ts';
+import { withTableSpec, type TableSpec } from '../extractor/lib/spec.ts';
+import { vocab } from '../extractor/lib/vocab.ts';
+import { configureIds, idKeys } from '../shared/ids.ts';
 import { parseStagePlan } from '../extractor/sources/plans-stage.ts';
 import { parseProgressReadme } from '../extractor/sources/status.ts';
 import { factsIndex, ledgerFacts } from '../shared/ledger/facts.ts';
@@ -74,14 +79,40 @@ function mergeOrder(a: PlanRecord, b: PlanRecord): number {
   return rank(a) - rank(b) || (a.batch ?? 0) - (b.batch ?? 0) || (a.path < b.path ? -1 : a.path > b.path ? 1 : 0);
 }
 
-/** The plan at the tree's commit; `extra` adds stages (project → stage) to the overview's current ones. */
-export async function readPlan(tree: GitTree, cache = new PlanCache(), extra: ReadonlyMap<string, string> = new Map()): Promise<PlanAt> {
-  const metadata = await tree.read('docs/governance/metadata.md');
-  if (metadata === undefined) throw new Error(`docs/governance/metadata.md is not at ${tree.commit.slice(0, 8)}`);
-  const ts: TableSpec = tableSpecOf(metadata, tree.commit);
+/** Run `fn` with the spec as the parsers' (and the id patterns), as history (old headers too) when `history`. */
+function withSpecOf<T>(spec: TableSpec, history: boolean, fn: () => T): T {
+  if (!history) return withSpec(spec, fn);
+  const before = idKeys();
+  configureIds(vocab(spec).ids);
+  try {
+    return withTableSpec(spec, fn, true);
+  } finally {
+    configureIds(before);
+  }
+}
+
+/** The table spec of a metadata.md text, or undefined when it has none. */
+function specOf(metadata: string | undefined, commit: string): TableSpec | undefined {
+  if (metadata === undefined) return undefined;
+  try {
+    return tableSpecOf(metadata, commit);
+  } catch {
+    return undefined;
+  }
+}
+
+/**
+ * The plan at the tree's commit; `extra` adds stages (project → stage) to the overview's current ones;
+ * `fallback` is the spec a commit without one is read with, as history.
+ */
+export async function readPlan(tree: GitTree, cache = new PlanCache(), extra: ReadonlyMap<string, string> = new Map(), fallback?: TableSpec): Promise<PlanAt> {
+  const own = specOf(await tree.read('docs/governance/metadata.md'), tree.commit);
+  const history = own === undefined;
+  const ts = own ?? fallback;
+  if (!ts) return { commit: tree.commit, stages: [], current: new Map() };
   // Without the overview (a repository that is not koine's whole tree), only the stages asked for.
   const overview = await tree.read(OVERVIEW);
-  const read = overview === undefined ? { projects: [] } : withSpec(ts, () => parseProgressReadme(overview, { repo: 'casxi-build', path: OVERVIEW, sha: tree.commit }));
+  const read = overview === undefined ? { projects: [] } : withSpecOf(ts, history, () => parseProgressReadme(overview, { repo: 'casxi-build', path: OVERVIEW, sha: tree.commit }, history));
   const current = new Map<string, string>();
   for (const p of read.projects) {
     const m = p.statusPage ? STAGE_PAGE.exec(p.statusPage) : null;
@@ -98,11 +129,11 @@ export async function readPlan(tree: GitTree, cache = new PlanCache(), extra: Re
     const entry = plans.find(e => e.path === path);
     if (!entry) continue;
     const pages = plans.filter(e => e.path.startsWith(`plans/${project}-${stage}-`) && /-[a-z][0-9]{2}\.md$/.test(e.path));
-    const blobKey = [metaBlob, entry.blob, ...pages.map(p => `${p.path}:${p.blob}`)].join('\u0000');
+    const blobKey = [history ? `history:${ts.fingerprint}` : metaBlob, entry.blob, ...pages.map(p => `${p.path}:${p.blob}`)].join('\u0000');
     let tasks = cache.plans.get(blobKey);
     if (!tasks) {
       const texts = await tree.readMany([path, ...pages.map(p => p.path)]);
-      const parsed = withSpec(ts, () => parseStagePlan(texts.get(path) ?? '', path, parseCtx(tree.commit), pages.map(p => ({ path: p.path, text: texts.get(p.path) ?? '' }))));
+      const parsed = withSpecOf(ts, history, () => parseStagePlan(texts.get(path) ?? '', path, parseCtx(tree.commit), pages.map(p => ({ path: p.path, text: texts.get(p.path) ?? '' })), history));
       tasks = [
         ...(parsed?.tasks ?? []).map((t): PlanTask => ({
           id: t.id, ...(t.queue !== undefined ? { queue: t.queue } : {}), deps: t.deps,
@@ -150,15 +181,16 @@ export class PlanSource {
   private readonly cache = new PlanCache();
   private readonly byCommit = new Map<string, PlanAt>();
 
-  constructor(private readonly repo: string, private readonly keep = 16) {}
+  /** `fallback`: the spec a commit without one is read with (main's, or the pinned commit's). */
+  constructor(private readonly repo: string, private readonly o: { fallback?: () => TableSpec | undefined; keep?: number } = {}) {}
 
   /** Read the plan at `commit` (again only what changed since the commits read before). */
   async load(commit: string): Promise<PlanAt> {
     const have = this.byCommit.get(commit);
     if (have) return have;
-    const plan = await readPlan(new GitTree(this.repo, commit, this.cache.blobs), this.cache);
+    const plan = await readPlan(new GitTree(this.repo, commit, this.cache.blobs), this.cache, new Map(), this.o.fallback?.());
     this.byCommit.set(commit, plan);
-    while (this.byCommit.size > this.keep) this.byCommit.delete(this.byCommit.keys().next().value!);
+    while (this.byCommit.size > (this.o.keep ?? 16)) this.byCommit.delete(this.byCommit.keys().next().value!);
     return plan;
   }
 

@@ -146,7 +146,7 @@ async function main(): Promise<void> {
     const pulls = gh === undefined ? undefined : githubPulls({ repo: String(gh.repo), token: readSecret(String(gh.tokenFile)).trim() });
     const confirmed = typeof rc.confirmed === 'string' ? readConfirmedFile(rc.confirmed) : undefined;
     // The plan at each commit the import, the mirror and the reconciler judge (koine/0.3/A03/T01).
-    const plans = new PlanSource(String(c.koine));
+    const plans = new PlanSource(String(c.koine), { fallback: () => main.table });
     const planAt = (commit: string, state: Projection, events?: readonly LedgerEvent[]) => plans.view(main.spec, commit, state, events);
     const planReady = (commit: string) => plans.load(commit);
     // The import and the continuous mirror (koine/0.3/A05/T02): before each reconciler round, never past it.

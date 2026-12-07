@@ -1410,7 +1410,9 @@ project.
   `parseStagePlan`, and the YAML heads of the records under `progress/history/<project>/` naming their
   tasks, in merge order as far as the tree tells (the file name's date, a start record first, then
   the batch number); the stage is closed when the checkpoint record of its tag `v<stage>.0` is
-  merged. Texts and parses are kept by blob. The agent reads it with main (`KoineMain`), the
+  merged. A commit whose `metadata.md` has no table spec (before ADR-0078; the import's replay walks
+  from the root) is read as history, as the extractor reads it: with a later spec (main's in the agent,
+  the pinned commit's in `ledger:import`) and the old headers too. Texts and parses are kept by blob. The agent reads it with main (`KoineMain`), the
   reconciler, the mirror and `ledger:import` per commit (`PlanSource`: `load(commit)`, then
   `view(spec, commit, state, events)`).
 
