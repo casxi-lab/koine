@@ -31,6 +31,11 @@ export interface ExtractCtx extends ParseCtx {
   branch?: BranchBase;
   /** casxi-build's first-parent history as the extractor replays it; read it with `firstParentHistory`. */
   history?: History;
+  /**
+   * ADR numbers voided in the ledger, which ADR numbering takes as gaps (sources/adrs.ts linkAdrs):
+   * `npm run sync -- --void-adr <nnnn>`, given by the CI entry from the ledger branch (ci/ledger-refs.ts).
+   */
+  voidAdrs?: ReadonlySet<number>;
 }
 
 /**
@@ -185,9 +190,10 @@ export interface OpenedContext {
 /**
  * Open the repositories (REPO_KEYS by default) as `read` says and build the ExtractCtx at
  * casxi-build's head (a WorktreeSnapshot with `read.worktree`, and its BranchBase). `read.worktree`
- * and a revision of casxi-build exclude each other.
+ * and a revision of casxi-build exclude each other. `voidAdrs`: the ADR numbers voided in the ledger
+ * (ExtractCtx.voidAdrs).
  */
-export async function createContext(opts: { keys?: readonly string[]; env?: NodeJS.ProcessEnv } & ReadOptions = {}): Promise<OpenedContext> {
+export async function createContext(opts: { keys?: readonly string[]; env?: NodeJS.ProcessEnv; voidAdrs?: readonly number[] } & ReadOptions = {}): Promise<OpenedContext> {
   if (opts.worktree !== undefined && opts.revs && Object.hasOwn(opts.revs, BUILD)) {
     throw new Error(`a working tree and a revision of ${BUILD} cannot both be read`);
   }
@@ -210,6 +216,7 @@ export async function createContext(opts: { keys?: readonly string[]; env?: Node
     ...(pinned.size > 0 ? { pinned } : {}),
     ...(branch ? { branch } : {}),
     history: new History(build, info.head, branch),
+    ...(opts.voidAdrs && opts.voidAdrs.length > 0 ? { voidAdrs: new Set(opts.voidAdrs) } : {}),
   };
   return { ctx, diagnostics, close };
 }

@@ -284,7 +284,8 @@ describe('npm run ci-extract', () => {
         `GIT_TERMINAL_PROMPT=1 show --no-textconv ${C}:docs/governance/metadata.md`,
         ...ledger,
       ]);
-      expect(run.log.at(-1), last).toBe(last);
+      // Step 7 (台账引用) logs after the snapshots: no project of the invented koine reads 台账.
+      expect(run.log.slice(-2), last).toEqual([last, expect.stringMatching(/^ci-extract: ledger references: no project reads 台账 .*; nothing to judge$/)]);
       for (const key of CLONED) {
         expect(run.log, key).toContainEqual(expect.stringMatching(new RegExp(`^ci-extract: cloned ${key} from ${literal(githubCloneUrl(key))} `)));
         expect(git(join(repos, key), 'config', '--get', 'remote.origin.url').trim(), key).toBe(`https://github.com/casxi-lab/${key}.git`);
@@ -317,6 +318,7 @@ describe('npm run ci-extract', () => {
       'ci-extract: rows with an undefined finding: 0',
       'ci-extract: the warnings match extractor-warnings.tsv',
       NOT_JUDGED,
+      `ci-extract: ledger references: no project reads 台账 in the effectivity table at the first parent ${git(koine, 'rev-parse', `${D}^1`).trim().slice(0, 8)}; nothing to judge`,
     ]);
     expect(run.log).toContain(`warning: repo-missing: repository kamp not found at ${join(work, 'repos', 'kamp')}`);
   });
@@ -338,6 +340,7 @@ describe('npm run ci-extract', () => {
       'ci-extract: rows with an undefined finding: 0',
       expect.stringMatching(/^ci-extract: the warnings do not match extractor-warnings\.tsv; /),
       NOT_JUDGED,
+      expect.stringMatching(/^ci-extract: ledger references: no project reads 台账 .*; nothing to judge$/),
     ]);
   });
 
@@ -408,6 +411,7 @@ describe('the warning register in npm run ci-extract', () => {
       'ci-extract: rows with an undefined finding: 0',
       'ci-extract: the warnings match extractor-warnings.tsv',
       NOT_JUDGED,
+      expect.stringMatching(/^ci-extract: ledger references: no project reads 台账 .*; nothing to judge$/),
     ]);
   });
 

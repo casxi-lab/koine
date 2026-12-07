@@ -2,7 +2,12 @@
 // agent fills in (三种模式; inventory row 58): a project the table does not hold takes only the
 // importer's `derived` events (sessions preview only); 影子 and 已回退 are `shadow`, 台账 is
 // `ledger`. The table is read with the table spec of the same metadata.md, so its columns are the
-// spec's (ADR-0078 decision 23); koine-main.ts reads both pages from main.
+// spec's (ADR-0078 decision 23); koine-main.ts reads both pages from main. This module is the one
+// reader of the table (koine/0.3/A05/T01 D3, inventory row 51): the agent (`effectivityRows`), the
+// reconciler (`effectivityReader`), the gate on tables (extractor/spec-gate.ts, at the head read)
+// and the CI step 台账引用 (ci/ledger-refs.ts, at the first parent and at the commit read; both
+// `effectivityRowsWith`) all read its rows with `rowsWith`, and the last two take the projects in
+// 台账 with `ledgerStages`.
 
 import { parseCtx } from '../../extractor/lib/context.ts';
 import { parseTableSpec, plainAt, typedTables, withTableSpec, type TableSpec } from '../../extractor/lib/spec.ts';
@@ -52,6 +57,20 @@ export function effectivityReader(): (tracking: string, metadata: string) => Eff
     }
     return rows;
   };
+}
+
+/**
+ * The rows of the effectivity table read with a table spec already parsed (the gate's); throws as
+ * effectivityRows does. A tracking.md without the 台账生效表 section has no rows here (the gate and
+ * the CI step read pages before the section was written), as for the reconciler.
+ */
+export function effectivityRowsWith(tracking: string, spec: TableSpec): EffectivityRow[] {
+  return /^## 台账生效表[ \t]*$/m.test(tracking) ? rowsWith(tracking, spec) : [];
+}
+
+/** The projects whose row reads 台账, with the stage of their row (阶段). */
+export function ledgerStages(rows: readonly EffectivityRow[]): Map<string, string> {
+  return new Map(rows.filter(r => r.state === '台账').map(r => [r.project, r.stage]));
 }
 
 function rowsWith(tracking: string, spec: TableSpec): EffectivityRow[] {

@@ -1462,9 +1462,12 @@ function compareRelations(id: EntityId, fm: AdrRelationX[], prose: AdrRelationX[
  * target notes them, compute inbound relations, emit `adr` edges (label = relation type) and
  * report relation targets that do not exist. A note no relation matches is info; an ADR without
  * front matter whose revision the target's 后续变更 does not mention is info (with front matter,
- * the error adr-later-change of sources/front-matter.ts covers it).
+ * the error adr-later-change of sources/front-matter.ts covers it). `voidAdrs`: ADR numbers voided
+ * in the ledger (ADR-0076 decision 7: a voided number is never given again), which the numbering
+ * takes as gaps; the CI entry reads them from the ledger branch (koine/0.3/A05/T01 D3, inventory
+ * row 43), and there are none before every project reads 台账.
  */
-export function linkAdrs(parsed: ParsedAdr[], ctx?: { src?: (path: string, line?: number) => SourceRef }): Part {
+export function linkAdrs(parsed: ParsedAdr[], ctx?: { src?: (path: string, line?: number) => SourceRef; voidAdrs?: ReadonlySet<number> }): Part {
   const part = emptyPart();
   // The relation types whose target notes the relating ADR: the relation type table's 要加注记 column (T21), none without it.
   const noted: ReadonlySet<string> = metadataRules()?.notedRelations ?? new Set();
@@ -1474,9 +1477,12 @@ export function linkAdrs(parsed: ParsedAdr[], ctx?: { src?: (path: string, line?
 
   const nums = numbered.map(p => p.adr.number).sort((a, b) => a - b);
   const dup = nums.filter((n, i) => nums.indexOf(n) !== i);
-  const gap = nums.findIndex((n, i) => n !== i + 1);
+  // The ADRs' numbers and the voided ones together run from 0001 without a gap.
+  const held = [...new Set([...nums, ...(ctx?.voidAdrs ?? [])])].sort((a, b) => a - b);
+  const gap = held.findIndex((n, i) => n !== i + 1);
   if (dup.length > 0 || gap !== -1) {
-    part.diagnostics.push(diag('error', 'adr-numbering', `ADR numbers must be unique and contiguous from 0001 (${dup.length > 0 ? `duplicates ${dup.join(', ')}` : `gap at ${pad4(gap + 1)}`})`));
+    const voided = ctx?.voidAdrs?.size ? `; voided in the ledger: ${[...ctx.voidAdrs].sort((a, b) => a - b).map(pad4).join(', ')}` : '';
+    part.diagnostics.push(diag('error', 'adr-numbering', `ADR numbers must be unique and contiguous from 0001 (${dup.length > 0 ? `duplicates ${dup.join(', ')}` : `gap at ${pad4(gap + 1)}`}${voided})`));
   }
 
   // A target's later-change note marks the relation the relating ADR states; it adds none (koine/0.3/A01/T00
