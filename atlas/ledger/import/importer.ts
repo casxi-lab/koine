@@ -66,8 +66,10 @@ export interface ImportOptions {
   git: ReconcileGit;
   /** The projects to import; default: every project the overview links a stage status page for. */
   projects?: readonly string[];
-  /** The plan at a commit (koine/0.3/A03/T01 wires the real one); undefined answers hold the replay. */
-  planAt(commit: string, state: Projection): ReconcilePlan;
+  /** The plan at a commit (koine/0.3/A03/T01: ledger/plan.ts, after `planReady`); undefined answers hold the replay. */
+  planAt(commit: string, state: Projection, events?: readonly LedgerEvent[]): ReconcilePlan;
+  /** Read the plan at a commit before planAt is asked about it; absent: planAt needs nothing read. */
+  planReady?(commit: string): Promise<unknown>;
   effectiveDay(): string | undefined;
   confirmed?: readonly Confirmed[];
   /** Replay the records (default true); the mirror re-reads only the pages at a later commit. */
@@ -170,7 +172,7 @@ const importId = (d: ReconcileDraft): string => d.id.replace(/^rc-/, 'im-');
  * `carry`; the events are applied to `state` as they come. Stops at the first commit it cannot decide.
  */
 export async function replayCommits(
-  o: { spec: LedgerSpec; git: ReconcileGit; table: (commit: string) => Promise<CommitTable> | CommitTable; planAt: ImportOptions['planAt']; effectiveDay(): string | undefined },
+  o: { spec: LedgerSpec; git: ReconcileGit; table: (commit: string) => Promise<CommitTable> | CommitTable; planAt: ImportOptions['planAt']; planReady?: ImportOptions['planReady']; effectiveDay(): string | undefined },
   commits: readonly string[], state: Projection, carry: Carry, seq: { n: number },
 ): Promise<{ drafts: (ReconcileDraft & { source: 'reconciler' })[]; carry: Carry; hold?: { code: string; reason: string }; through?: string }> {
   const drafts: (ReconcileDraft & { source: 'reconciler' })[] = [];
@@ -179,6 +181,7 @@ export async function replayCommits(
   for (const commit of commits) {
     const input = await readMerge(o.spec, o.git, commit, o.effectiveDay());
     const table = await o.table(commit);
+    await o.planReady?.(commit);
     const d = decideMerge({ spec: o.spec, pending: new Map(), state, table, plan: o.planAt(commit, state), findings: { assignees: () => undefined }, derived: true }, input, c);
     if (d.kind === 'hold') return { drafts, carry: c, hold: { code: d.code, reason: d.reason }, through };
     for (const x of d.drafts) {
@@ -561,7 +564,7 @@ export async function importAt(o: ImportOptions): Promise<ImportResult> {
   let hold: ImportResult['hold'];
   if (o.replay !== false) {
     const table = importTable(read.projects);
-    const r = await replayCommits({ spec: o.spec, git: o.git, table: () => table, planAt: o.planAt, effectiveDay: o.effectiveDay }, await o.git.firstParents(undefined, read.commit), state, carry, { n: 0 });
+    const r = await replayCommits({ spec: o.spec, git: o.git, table: () => table, planAt: o.planAt, planReady: o.planReady, effectiveDay: o.effectiveDay }, await o.git.firstParents(undefined, read.commit), state, carry, { n: 0 });
     replay = r.drafts;
     carry = r.carry;
     hold = r.hold;
