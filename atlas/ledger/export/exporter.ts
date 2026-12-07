@@ -81,6 +81,7 @@ export interface ExporterDeps {
   /**
    * The projection the agent keeps of its stored events (DD-217: one projection for the guards, the
    * numbers and the export), when it is at `seq` under `spec`; otherwise the export replays its events.
+   * The agent moves it on at its next request: the export reads it before its next `await`.
    */
   projection?(seq: number, spec: LedgerSpec): Projection | undefined;
   repo: LedgerRepo;
@@ -246,20 +247,21 @@ export class Exporter {
     const all = [...this.events, ...batch];
     const last = batch[batch.length - 1];
     // The agent's projection when it is at the batch's last seq (DD-217); a replay otherwise (no copy:
-    // the projection's maps have no prototype and a plain copy would give them one).
+    // the projection's maps have no prototype and a plain copy would give them one). The agent moves
+    // its projection on in place at its next request, so the snapshot is made from it before the first
+    // `await` below (review 1, M-1): made after one, it could hold events past `last`.
     let p = this.d.projection?.(last.seq, spec);
     if (!p) {
       p = emptyProjection();
       for (const ev of all) applyEvent(spec, p, ev);
     }
-    const extras = Extras.from(spec, all);
+    const snap = snapshotFiles(spec, p, Extras.from(spec, all), this.d.view(), all);
     const changes = new Map<string, string>();
     const date = now.slice(0, 10) > this.lastDate ? now.slice(0, 10) : this.lastDate;
     if (date !== now.slice(0, 10)) this.say(`ledger exporter: the clock's date ${now.slice(0, 10)} is before the last events file's (${this.lastDate}); the events go on into that file`);
     const file = `${EVENTS_DIR}/${date}.jsonl`;
     const before = this.tip ? ((await this.d.repo.read(this.tip, file)) ?? '') : '';
     changes.set(file, before + batch.map(ev => `${jcs(ev)}\n`).join(''));
-    const snap = snapshotFiles(spec, p, extras, this.d.view(), all);
     const old = await this.d.repo.entries(this.tip ?? null);
     for (const [path, text] of snap.files) if (old.get(path)?.id !== blobId(text)) changes.set(path, text);
     const onBranch = [...old].filter(([f]) => f.startsWith('snapshot/'));

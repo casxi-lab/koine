@@ -693,7 +693,9 @@ export class Agent {
 
   /**
    * The stored events' projection the agent keeps (DD-217), for the export when it writes up to `seq`
-   * under `spec`; undefined at another seq or spec. The caller reads it and changes nothing in it.
+   * under `spec`; undefined at another seq or spec. The caller reads it and changes nothing in it, and
+   * reads all it needs before its next `await`: the agent moves this same projection on in place at its
+   * next request (review 1, M-1).
    */
   projectionAt(seq: number, spec: LedgerSpec): Projection | undefined {
     if (spec !== this.d.spec) return undefined;
