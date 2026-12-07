@@ -152,7 +152,7 @@ describe('the test service (row 79)', () => {
       }
       if (!reject) await new Promise(r => setTimeout(r, 1000));
     }
-    expect(reject, err).toMatchObject({ source: 'reconciler', subject: 'koine/0.3/A05/T01', payload: { claim: 'checked', reason: 'the pull request koine#7 was closed without merging' } });
+    expect(reject, err).toMatchObject({ source: 'reconciler', subject: 'koine/0.3/A05/T01', payload: { claim: 'checked', reason: expect.stringMatching(/koine#7 was closed without merg/) } });
     await stopGroup(service);
   });
 

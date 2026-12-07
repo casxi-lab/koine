@@ -51,8 +51,8 @@ const git = (cwd: string, ...args: string[]) => execFileSync('git', ['-C', cwd, 
 const gitIn = (cwd: string, input: string, ...args: string[]) => execFileSync('git', ['-C', cwd, ...args], { encoding: 'utf8', env: GIT_ENV, input }).trim();
 
 const METADATA = readFileSync(new URL('../../../docs/governance/metadata.md', import.meta.url), 'utf8');
-/** koine's overview, its 0.3 status page and plan, for the import the command computes at the start (importAt reads them). */
-const PAGES = Object.fromEntries(['progress/README.md', 'progress/projects/koine-0.3.md', 'plans/koine-0.3.md'].map(p => [p, readFileSync(new URL(`../../../${p}`, import.meta.url), 'utf8')]));
+/** The overview and koine's 0.3 status page of the import's samples, for the import the command computes at the start (importAt reads them). */
+const PAGES = Object.fromEntries(['progress/README.md', 'progress/projects/koine-0.3.md'].map(p => [p, readFileSync(new URL(`../fixtures/import/${p}`, import.meta.url), 'utf8')]));
 /** The ledger spec of koine's metadata.md, the one the review builds from main. */
 const spec = ledgerSpec(tableSpecOf(METADATA, '0'.repeat(40)));
 const START = 'progress/history/koine/2026-12-04-a05-t00-start.md';
