@@ -5,7 +5,10 @@
 //    tracked files from a working tree (history from its HEAD); `--void-adr <nnnn>` (repeated) names
 //    an ADR number voided in the ledger, which ADR numbering takes as a gap (the CI entry gives them,
 //    ci/ledger-refs.ts; the extractor reads the ledger branch only for the projects in 台账,
-//    lib/ledger-view.ts, not its leases).
+//    lib/ledger-view.ts, not its leases). `--ledger-review <file>` names the result file of the
+//    periodic review of the ledger (`npm run -s ledger:review -- --out <file>`, koine/0.3/A05/T01 D4),
+//    whose diagnostics go into the bundle as they are, for /quality (the pusher gives it, OD-D279
+//    question 4).
 // 2. Run the extractors concurrently: plans, status, ADRs, records, documents, the component
 //    repositories, the contract-type documents of the implementation repositories and the
 //    timeline replay. They share the per-repository cat-file readers and the tables of
@@ -25,7 +28,9 @@
 //
 // Prints the repository heads, timings per stage, entity counts per stage plan and a diagnostics
 // summary by level and code. Exit code 1 when casxi-build cannot be read or any error diagnostic
-// remains (a `--ref` revision that does not resolve is one), 2 on a usage error.
+// remains (a `--ref` revision that does not resolve is one), 2 on a usage error (a review file that
+// does not read is one). The review's diagnostics do not count: its errors fail the review's own run
+// (the workflow), and the bundle that carries them is still written and uploaded (设计定).
 //
 // Output: public/data/, or the directory given by `--out <dir>` or the ATLAS_DATA_OUT environment
 // variable (`--out` wins). The directory must be named `data`: the writer clears it first.
@@ -63,6 +68,7 @@ import { closedStagePlans, extractStages } from './sources/stages.ts';
 import { extractStatus, pageMeta, parseStatusPage, type FindingX, type OwnerDecisionX, type StatusPart } from './sources/status.ts';
 import { buildTimeline, laTime, type TimelineResult } from './timeline.ts';
 import { writeBundle } from './write.ts';
+import { reviewDiagnostics } from '../ledger/review/file.ts';
 
 const ROOT = fileURLToPath(new URL('..', import.meta.url));
 
@@ -250,7 +256,7 @@ export function outputDir(out: string | undefined, env: Readonly<Record<string, 
   return resolve(ROOT, 'public/data');
 }
 
-const USAGE = 'usage: npm run sync -- [--out <dir>/data] [--ref <repository>=<revision>]... [--worktree <dir>] [--void-adr <nnnn>]...';
+const USAGE = 'usage: npm run sync -- [--out <dir>/data] [--ref <repository>=<revision>]... [--worktree <dir>] [--void-adr <nnnn>]... [--ledger-review <file>]';
 
 /** The options of `npm run sync`. */
 export interface SyncOptions {
@@ -262,6 +268,8 @@ export interface SyncOptions {
   worktree?: string;
   /** `--void-adr <nnnn>`: ADR numbers voided in the ledger (ExtractCtx.voidAdrs; the CI entry gives them). */
   voidAdrs?: number[];
+  /** `--ledger-review <file>`, resolved from the cwd: the periodic review's result file, whose diagnostics join the bundle's. */
+  ledgerReview?: string;
 }
 
 /** A command line `parseSyncArgs` rejects; the message says why. */
@@ -269,11 +277,14 @@ export class UsageError extends Error {}
 
 /** Parse the command line of `npm run sync`; throws UsageError. */
 export function parseSyncArgs(argv: readonly string[]): SyncOptions {
-  let values: { out?: string; ref?: string[]; worktree?: string; 'void-adr'?: string[] };
+  let values: { out?: string; ref?: string[]; worktree?: string; 'void-adr'?: string[]; 'ledger-review'?: string };
   try {
     ({ values } = parseArgs({
       args: [...argv],
-      options: { out: { type: 'string' }, ref: { type: 'string', multiple: true }, worktree: { type: 'string' }, 'void-adr': { type: 'string', multiple: true } },
+      options: {
+        out: { type: 'string' }, ref: { type: 'string', multiple: true }, worktree: { type: 'string' }, 'void-adr': { type: 'string', multiple: true },
+        'ledger-review': { type: 'string' },
+      },
       strict: true,
       allowPositionals: false,
     }));
@@ -301,6 +312,7 @@ export function parseSyncArgs(argv: readonly string[]): SyncOptions {
     revs,
     ...(values.worktree !== undefined ? { worktree: resolve(values.worktree) } : {}),
     ...(voidAdrs.length > 0 ? { voidAdrs } : {}),
+    ...(values['ledger-review'] !== undefined ? { ledgerReview: resolve(values['ledger-review']) } : {}),
   };
 }
 
@@ -314,6 +326,16 @@ export async function sync(argv: readonly string[], env: NodeJS.ProcessEnv = pro
     if (!(e instanceof UsageError)) throw e;
     console.error(`${e.message}\n${USAGE}`);
     return 2;
+  }
+  // The periodic review's diagnostics (koine/0.3/A05/T01 D4): read before anything, a file that does not read is a usage error.
+  let review: Diagnostic[] = [];
+  if (opts.ledgerReview !== undefined) {
+    try {
+      review = reviewDiagnostics(readFileSync(opts.ledgerReview, 'utf8'), REPO_KEYS);
+    } catch (e) {
+      console.error(`--ledger-review ${opts.ledgerReview}: ${(e as Error).message}\n${USAGE}`);
+      return 2;
+    }
   }
   const outDir = outputDir(opts.out, env);
   const timings: Timing[] = [];
@@ -335,6 +357,10 @@ export async function sync(argv: readonly string[], env: NodeJS.ProcessEnv = pro
     const generatedAt = laTime(Math.floor(Date.now() / 1000));
     const stageCounts: string[] = [], linkCounts: string[] = [];
     const out = await buildBundle(ctx, { generatedAt, diagnostics: opened.diagnostics, timings, stageCounts, linkCounts, env });
+    // The extractor's own errors decide the exit code; the review's join the bundle after them.
+    const errors: Diagnostic[] = out.core.diagnostics.filter(d => d.level === 'error');
+    out.core.diagnostics.push(...review);
+    if (review.length > 0) console.log(`ledger review: ${review.length} diagnostic(s) from ${opts.ledgerReview}`);
     const manifest = await timed(timings, 'write', () => writeBundle(outDir, out, { generatedAt, repos: ctx.infos }));
 
     const tally = (keys: string[]) => {
@@ -369,7 +395,6 @@ export async function sync(argv: readonly string[], env: NodeJS.ProcessEnv = pro
       console.log('\nrecords over 8 KiB (TS-19; the rule\'s warning, info here):');
       for (const line of sizes) console.log(`  ${line}`);
     }
-    const errors: Diagnostic[] = out.core.diagnostics.filter(d => d.level === 'error');
     for (const d of errors) console.error(`error: ${d.code}: ${d.message}${d.src ? ` (${d.src.path}${d.src.line ? `:${d.src.line}` : ''})` : ''}`);
     timings.push(['total', performance.now() - started]);
     console.log('\ntimings:');

@@ -2,10 +2,10 @@
 # 作业 check 在精确的候选提交上运行：目标为 main 的 PR 的 head，或推送到 main 的提交。仓库根的检查
 # 每次都运行：按 requirements.txt 以 --require-hashes 装 .venv，运行 scripts/check-docs.py、对本次
 # 改动的 git diff --check 与 scripts/ 下的 test_*.py；Node.js 与 atlas/ 的 npm ci 也每次都装。atlas/、
-# 本文件、scripts/ 或 docs/governance/metadata.md 有改动时另运行 atlas/ 的类型检查与单元测试（之前以
-# npm run -s native:build 编译台账代理的原生模块，单元测试要求它在，并以 nobody 运行一个客户端，核对它因
-# uid 被拒）；atlas/ 或本文件有改动时另运行 atlas/deploy 的服务器与推送程序测试。镜像的构建、冒烟与发布
-# 仍由 atlas-image.yml 承担，本文件不调用它。
+# 本文件、ledger-review.yml（单元测试读它）、scripts/ 或 docs/governance/metadata.md 有改动时另运行
+# atlas/ 的类型检查与单元测试（之前以 npm run -s native:build 编译台账代理的原生模块，单元测试要求它在，
+# 并以 nobody 运行一个客户端，核对它因 uid 被拒）；atlas/ 或本文件有改动时另运行 atlas/deploy 的服务器与
+# 推送程序测试。镜像的构建、冒烟与发布仍由 atlas-image.yml 承担，本文件不调用它。
 # 作业 extractor 每次都运行 atlas/ 的抽取器（入口 atlas/ci/main.ts）：PR 上读 GitHub 为它建的测试合并
 # 提交（github.sha，第一父为 main 的头，第二父为 PR 的 head），推送时读推送到 main 的提交；另以匿名
 # 克隆读四个公开的组件仓库。error 级诊断为 0，且 warning 与所读提交上仓库根的登记表
@@ -37,7 +37,9 @@ jobs:
   check:
     name: check
     runs-on: ubuntu-24.04-arm
-    timeout-minutes: 10
+    # atlas/ 的单元测试一步在 runner 上已到 6–9 分钟，10 分钟的时限不够（负责人 2026-12-07 定，OD-D297）；
+    # 分片或提速之后再定时限，由 koine/0.3/A01/T03 承接。作业 extractor 仍为 10 分钟。
+    timeout-minutes: 20
     permissions:
       contents: read
     env:
@@ -71,8 +73,9 @@ jobs:
           else
             atlas=true
           fi
-          # atlas/ 的测试读 metadata.md 的规格（如 tests/ledger/import.test.ts）；改 scripts/ 时也运行它们。
-          if git diff --quiet "$base" HEAD -- atlas/ .github/workflows/check.yml scripts/ docs/governance/metadata.md; then
+          # atlas/ 的测试读 metadata.md 的规格（如 tests/ledger/import.test.ts）与定时复核的工作流
+          # （tests/ledger/review.test.ts）；改 scripts/ 时也运行它们。
+          if git diff --quiet "$base" HEAD -- atlas/ .github/workflows/check.yml .github/workflows/ledger-review.yml scripts/ docs/governance/metadata.md; then
             atlas_tests=false
           else
             atlas_tests=true
