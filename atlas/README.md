@@ -1371,8 +1371,9 @@ project.
   (`LedgerFacts`, `shared/ledger/facts.ts`): the projection's main group (a switched project's events
   act there; a project in its shadow period has there what the import and the mirror derived from
   git) with, from the events, the `until` of each stop, when each wait was set, the claims pending
-  (shown only) and the imported `finding.row` facts (for the reserved rows; the findings of
-  `finding.*` join in batch 2).
+  (shown only), the seq of each record's `record.merged` and the imported `finding.row` facts (for the
+  reserved rows; the findings of `finding.*` join in batch 2). The events are indexed the first time
+  a fact needs them (`viewOn`), once per view.
 - `activeSlots`: the first N runnable items of the queue (TS-17), N from `slots.set`, else 4 for
   koine 0.3 and 3 for any other stage. Runnable: not COMPLETE, not stopped or paused, no wait that
   blocks (等待原因), every dependency effective COMPLETE, not an idle reserved row. Only wait reasons
@@ -1381,10 +1382,14 @@ project.
   a reserved row only with an OPEN finding of its stage naming it; kosmo: a waiting decision,
   countersign or participation task (`owner-decision`, `counterpart`) out of the first N yields at
   once. A started task out of the first N whose batch is in flight (opened, its record not merged)
-  stays listed until it merges (TS-18; 0.3's DD-197). A reserved row with no OPEN finding naming it
-  and no batch in flight is idle: PLANNED, no slot, not BLOCKED, whatever its effective start says
-  (SR; 0.3's DD-227). A `slot.assign` holds a slot ahead of the queue, a `slot.release` none (设计定).
-  The wait shown is `shownWait`'s; a started task left out reads BLOCKED.
+  stays listed until it merges (TS-18; 0.3's DD-197). A reserved row with no OPEN finding naming it,
+  no batch in flight, and neither stopped nor paused is idle: PLANNED, no slot, not BLOCKED, whatever
+  its effective start says (SR; 0.3's DD-227). A `slot.assign` holds a slot ahead of the queue (TS-17:
+  every task IN PROGRESS holds a slot); a `slot.release` only undoes it, and the slots then follow the
+  queue: it cannot take away a slot the queue gives (OD-D293 question 1). The wait shown is
+  `shownWait`'s; a started task left out reads BLOCKED. A task with a wait of its own shows that wait,
+  not `not-in-slot`, even when it is left out (wait.ts shows one reason): a kosmo task waiting on its
+  counterpart out of the first N shows `counterpart` in T56 while its work state reads BLOCKED.
 - `nextSteps`: for each task the first rule of decision 17 that holds, of the 12 that 0.3 has the
   inputs for (OD-D290 question 1): COMPLETE or cancelled (`complete`, `cancelled`; a pending close
   `close-pending`); an open decision naming it (`answer`, `authorize`); paused, stopped or a blocking
@@ -1400,16 +1405,21 @@ project.
   the latest merged record writing `batches`, 0.3's DD-207; `批 n，不勾判据` for an empty batch, 0.3's
   DD-183) and the remaining budget (the cell's first clause, its other clauses as written, then
   `用 <budget_used>`, with `、<gate_runs_used>` when a record writes it; `用量未声明` when batch
-  records exist and none writes `budget_used`; ADR-0081 decision 30). `NextStepsFn` is the type the
-  shadow comparison of koine/0.3/A05/T02 D4 is given.
+  records exist and none writes `budget_used`; ADR-0081 decision 30). `用量未声明` is not a writing of
+  T10 on the pages: the function gives it only for a switched project (whose page lists no 下一步); a
+  page rendered with it and read back would need the reader to know it. "Latest" is the order the
+  records merged: the ledger's `record.merged` when it holds every record of the task, else the plan's
+  order (below). `NextStepsFn` is the type the shadow comparison of koine/0.3/A05/T02 D4 is given.
 - `planView` answers the guards' `PlanView` and the reconciler's `ReconcilePlan` (in a slot,
   dependencies COMPLETE, the last record merged, the stage closed, a task's criteria, cancelled):
   `undefined` only where the plan has no stage for the task.
 - `ledger/plan.ts` reads the plan at a commit of a koine clone: the stage plans of the overview's
   current stages (and any stage asked for, such as the effectivity table's) by the extractor's own
   `parseStagePlan`, and the YAML heads of the records under `progress/history/<project>/` naming their
-  tasks, in merge order as far as the tree tells (the file name's date, a start record first, then
-  the batch number); the stage is closed when the checkpoint record of its tag `v<stage>.0` is
+  tasks, in the order they were merged: the first-parent commit of main that added each file
+  (`AddOrder`, `git log --first-parent --diff-filter=A --no-renames`, extended as main moves on), then
+  the file name's date, a start record first and the batch number within a commit or where git does
+  not tell (a tree without the clone); the stage is closed when the checkpoint record of its tag `v<stage>.0` is
   merged. A commit whose `metadata.md` has no table spec (before ADR-0078; the import's replay walks
   from the root) is read as history, as the extractor reads it: with a later spec (main's in the agent,
   the pinned commit's in `ledger:import`) and the old headers too. Texts and parses are kept by blob. The agent reads it with main (`KoineMain`), the

@@ -27,9 +27,11 @@
 // A started task outside the first N whose batch is in flight (opened, its record not merged) stays
 // listed until that batch merges (TS-18 of every project: a reduced N, or a reserved row taking a slot;
 // 0.3's DD-197). A reserved row is idle while no OPEN finding of its stage names it and no batch of it is
-// in flight: it reads PLANNED, takes no slot and is not BLOCKED, whatever its effective start says
-// (共用判据 SR; 0.3's DD-227). A task the owner designated (`slot.assign`) holds a slot ahead of the
-// queue, one released (`slot.release`) takes none (设计定). The wait shown is wait.ts's (shownWait,
+// in flight, and that is neither stopped nor paused: it reads PLANNED, takes no slot and is not
+// BLOCKED, whatever its effective start says (共用判据 SR; 0.3's DD-227). A task the owner designated
+// (`slot.assign`) holds a slot ahead of the queue (TS-17: every task IN PROGRESS is in a slot); a
+// release (`slot.release`) only undoes the designation, the slots then follow TS-17 over the queue,
+// and it cannot take away a slot the queue gives (负责人 2026-12-07 定，OD-D293 第 1 题). The wait shown is wait.ts's (shownWait,
 // `not-in-slot` for a started task left out), and so is the work state, except that a started task
 // left out reads BLOCKED whatever reason is shown first (TS-18).
 //
@@ -41,7 +43,9 @@
 // the latest merged record that writes `batches`, the start record or a later one: 0.3's DD-207; an
 // empty batch reads 批 n，不勾判据: 0.3's DD-183) and the remaining budget (budget_used and
 // gate_runs_used of the latest record that writes them, then the budget cell's other clauses as
-// written; ADR-0081 decision 30).
+// written; ADR-0081 decision 30). "Latest" is the order the records merged: by the ledger's
+// `record.merged` when it holds every record of the task, else the order the plan gives (ledger/plan.ts:
+// the first-parent commit that added each file, the file name's date last).
 
 import { WAIT_REASONS } from './kinds.ts';
 import type { TaskState } from './projection.ts';
@@ -90,7 +94,7 @@ export interface PlanStage {
   project: string;
   stage: string;
   tasks: readonly PlanTask[];
-  /** The merged records of the stage's tasks, oldest first (the order they were merged). */
+  /** The merged records of the stage's tasks, oldest first (the order they were merged, as far as git tells it). */
   records: readonly PlanRecord[];
   /** The stage gate's close record is merged (the checkpoint record of the stage's tag v<stage>.0). */
   closed?: boolean;
@@ -123,6 +127,8 @@ export interface LedgerFacts {
   findings: readonly FindingFacts[];
   decisions?: readonly DecisionFacts[];
   notices?: readonly NoticeFacts[];
+  /** The seq of the ledger's `record.merged` of a record path (the order records merged; 0.3's DD-207). */
+  merged?(path: string): number | undefined;
 }
 
 /** The wait reasons' rows of 等待原因 and the work states' names (the ledger spec, or this default). */
@@ -179,8 +185,16 @@ export interface Slots {
 
 const own = <T>(m: Readonly<Record<string, T>>, k: string): T | undefined => (Object.hasOwn(m, k) ? m[k] : undefined);
 
-/** The records of `task` in merge order. */
-const recordsOf = (plan: PlanStage, task: string): PlanRecord[] => plan.records.filter(r => r.task === task);
+/**
+ * The records of `task` in merge order: by the seq of their `record.merged` when the ledger holds one
+ * for each, else in the plan's order (git's).
+ */
+function recordsOf(plan: PlanStage, task: string, facts?: Pick<LedgerFacts, 'merged'>): PlanRecord[] {
+  const rs = plan.records.filter(r => r.task === task);
+  const seqs = rs.map(r => facts?.merged?.(r.path));
+  if (rs.length < 2 || seqs.some(x => x === undefined)) return rs;
+  return rs.map((r, i) => ({ r, s: seqs[i]! })).sort((a, b) => a.s - b.s).map(x => x.r);
+}
 
 /** Whether the record of batch `k` of `task` (or its start record, for no batch) is merged. */
 export function recordMerged(plan: PlanStage, task: string, k: number | null): boolean {
@@ -206,18 +220,20 @@ export function activeSlots(plan: PlanStage, facts: LedgerFacts, reading: Readin
   const started = (id: string) => f(id)?.start === 'effective';
   const openFinding = (id: string) => facts.findings.some(x => x.open && x.assignees.includes(id) && (x.stage === undefined || x.stage === plan.stage));
   const flight = new Map(tasks.map(t => [t.id, inFlightOf(plan, t.id, f(t.id))]));
-  const idle = (t: PlanTask) => t.reserved === true && !complete(t.id) && !openFinding(t.id) && !flight.get(t.id);
+  // Idle only while neither stopped nor paused: a stopped reserved row is BLOCKED like any other task.
+  const idle = (t: PlanTask) => t.reserved === true && !complete(t.id) && !f(t.id)?.stopped && !f(t.id)?.paused && !openFinding(t.id) && !flight.get(t.id);
   const runnable = (t: PlanTask): boolean => {
     const x = f(t.id);
     if (complete(t.id) || x?.stopped || x?.paused || blocks(reading, x?.wait?.reason)) return false;
     if (!t.deps.every(complete)) return false;
-    return !idle(t) && x?.slot !== 'release';
+    return !idle(t);
   };
   const held: PlanTask[] = [];
   const hold = (t: PlanTask) => {
     if (held.length < n && !held.includes(t)) held.push(t);
   };
-  // The owner's designations first (设计定), then koine's reserved rows, then the queue.
+  // The owner's designations first, then koine's reserved rows, then the queue. A release is no
+  // designation: the task is taken by the queue like any other (OD-D293 question 1).
   for (const t of queued) if (f(t.id)?.slot === 'assign' && runnable(t)) hold(t);
   if (cell.reservedFirst) for (const t of queued) if (t.reserved && runnable(t)) hold(t);
   const passed = cell.passOver
@@ -376,13 +392,13 @@ export function keyText(keys: readonly string[]): string {
 }
 
 /** The latest merged record of the task that writes `batches` (the start record or a later one; DD-207). */
-export function latestBatches(plan: PlanStage, task: string): Readonly<Record<string, readonly string[]>> | undefined {
-  return [...recordsOf(plan, task)].reverse().find(r => r.batches !== undefined)?.batches;
+export function latestBatches(plan: PlanStage, task: string, facts?: Pick<LedgerFacts, 'merged'>): Readonly<Record<string, readonly string[]>> | undefined {
+  return [...recordsOf(plan, task, facts)].reverse().find(r => r.batches !== undefined)?.batches;
 }
 
 /** The budget used and the full gate runs used, from the latest record that writes each (ADR-0081 decisions 10, 12); 0 before any batch record. */
-export function budgetUsed(plan: PlanStage, task: string): { used?: number; gate?: number } {
-  const rs = [...recordsOf(plan, task)].reverse();
+export function budgetUsed(plan: PlanStage, task: string, facts?: Pick<LedgerFacts, 'merged'>): { used?: number; gate?: number } {
+  const rs = [...recordsOf(plan, task, facts)].reverse();
   const used = rs.find(r => r.budgetUsed !== undefined)?.budgetUsed ?? (rs.some(r => BATCH_KINDS.has(r.kind)) ? undefined : 0);
   const gate = rs.find(r => r.gateRunsUsed !== undefined)?.gateRunsUsed;
   return { ...(used !== undefined ? { used } : {}), ...(gate !== undefined ? { gate } : {}) };
@@ -414,7 +430,7 @@ export function nextSteps(plan: PlanStage, facts: LedgerFacts, reading: Reading 
   }
   const live = plan.tasks.filter(t => !t.cancelled);
   const gate = live.length > 0 && live.every(t => complete(t.id)) && !plan.closed;
-  const items = slots.active.slice(0, slots.slots + 2).map(id => nextLine(plan, plan.tasks.find(t => t.id === id)!, f(id), slots.tasks.get(id)!));
+  const items = slots.active.slice(0, slots.slots + 2).map(id => nextLine(plan, plan.tasks.find(t => t.id === id)!, f(id), slots.tasks.get(id)!, facts));
   return { slots, tasks, items, gate };
 }
 
@@ -443,11 +459,11 @@ function stepOf(
   }
   // 5. Budget used up with criteria left, two batches without a check, or the review rounds used up (TS-07 items 1, 2).
   const b = readBudget(t.budget);
-  const use = budgetUsed(plan, t.id);
+  const use = budgetUsed(plan, t.id, facts);
   const spent = b?.limit !== undefined && use.used !== undefined && use.used >= b.limit;
   if (started && !allEffective) {
     if (spent) return { kind: 'write-stop', ts07: 1 };
-    const last = [...recordsOf(plan, t.id)].reverse().find(r => BATCH_KINDS.has(r.kind));
+    const last = [...recordsOf(plan, t.id, facts)].reverse().find(r => BATCH_KINDS.has(r.kind));
     if (last && (last.unchecked ?? 0) >= 2 && !last.progress) return { kind: 'write-stop', ts07: 2 };
     if (t.reviewLimit !== undefined && x?.round !== null && x?.round !== undefined && x.round >= t.reviewLimit) return { kind: 'write-stop', ts07: 'rounds' };
   }
@@ -463,7 +479,7 @@ function stepOf(
   // 8. Started, its last record effective, budget left, criteria left, no batch open: open batch k with its criteria.
   if (started && !allEffective && !spent && recordMerged(plan, t.id, x!.batch)) {
     const k = (x!.batch ?? 0) + 1;
-    const batches = latestBatches(plan, t.id);
+    const batches = latestBatches(plan, t.id, facts);
     const crit = batches && Object.hasOwn(batches, String(k)) ? [...batches[String(k)]] : null;
     return { kind: 'open-batch', batch: k, criteria: crit, askAgents: true };
   }
@@ -475,7 +491,7 @@ function stepOf(
   return { kind: 'none' };
 }
 
-function nextLine(plan: PlanStage, t: PlanTask, x: TaskFacts | undefined, s: TaskSlot): NextLine {
+function nextLine(plan: PlanStage, t: PlanTask, x: TaskFacts | undefined, s: TaskSlot, facts: LedgerFacts): NextLine {
   const started = x?.start === 'effective';
   const tags = s.passedOver
     ? [x?.wait?.reason === 'after-decision' ? '决定后收尾' : '纯等待负责人决定']
@@ -484,7 +500,7 @@ function nextLine(plan: PlanStage, t: PlanTask, x: TaskFacts | undefined, s: Tas
   if (!started) criteria = '本批判据待开工记录';
   else {
     const k = inFlightOf(plan, t.id, x) ? x!.batch! : (x!.batch ?? 0) + 1;
-    const batches = latestBatches(plan, t.id);
+    const batches = latestBatches(plan, t.id, facts);
     if (batches && Object.hasOwn(batches, String(k))) {
       const keys = batches[String(k)];
       criteria = keys.length === 0 ? `批 ${k}，不勾判据` : `批 ${k}，${keyText(keys)}`;
@@ -493,7 +509,7 @@ function nextLine(plan: PlanStage, t: PlanTask, x: TaskFacts | undefined, s: Tas
       criteria = left.length > 0 ? keyText(left) : `批 ${k}，不勾判据`;
     }
   }
-  const budget = budgetText(t.budget, budgetUsed(plan, t.id));
+  const budget = budgetText(t.budget, budgetUsed(plan, t.id, facts));
   return { task: t.id, tags, criteria, budget, text: `\`${t.id}\`（${tags.join('，')}）：${criteria}；剩余预算 ${budget}。` };
 }
 
@@ -518,11 +534,17 @@ export interface PlanViewAll {
 
 export function planView(stages: readonly PlanStage[], factsOf: (project: string, stage: string) => LedgerFacts, current: ReadonlyMap<string, string>, reading: Reading = READING): PlanViewAll {
   const byKey = new Map(stages.map(s => [`${s.project}/${s.stage}`, s]));
+  const factsMemo = new Map<string, LedgerFacts>();
+  const factsOfStage = (project: string, stage: string): LedgerFacts => {
+    const k = `${project}/${stage}`;
+    if (!factsMemo.has(k)) factsMemo.set(k, factsOf(project, stage));
+    return factsMemo.get(k)!;
+  };
   const stageOf = (task: string) => byKey.get(task.split('/').slice(0, 2).join('/'));
   const memo = new Map<string, Slots>();
   const slotsOf = (s: PlanStage) => {
     const k = `${s.project}/${s.stage}`;
-    if (!memo.has(k)) memo.set(k, activeSlots(s, factsOf(s.project, s.stage), reading));
+    if (!memo.has(k)) memo.set(k, activeSlots(s, factsOfStage(s.project, s.stage), reading));
     return memo.get(k)!;
   };
   const taskOf = (s: PlanStage, id: string) => s.tasks.find(t => t.id === id);
@@ -535,13 +557,13 @@ export function planView(stages: readonly PlanStage[], factsOf: (project: string
       const s = stageOf(task);
       if (!s) return undefined;
       const t = taskOf(s, task);
-      const facts = factsOf(s.project, s.stage);
+      const facts = factsOfStage(s.project, s.stage);
       return t !== undefined && t.deps.every(d => facts.task(d)?.closed === true);
     },
     previousRecordMerged: task => {
       const s = stageOf(task);
       if (!s) return undefined;
-      return recordMerged(s, task, factsOf(s.project, s.stage).task(task)?.batch ?? null);
+      return recordMerged(s, task, factsOfStage(s.project, s.stage).task(task)?.batch ?? null);
     },
     stageClosed: project => {
       const stage = current.get(project);

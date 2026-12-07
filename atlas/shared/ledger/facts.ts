@@ -6,6 +6,7 @@
 // - the `until` of each stop in force (wait.ts's stopUntils, the one copy of that reading);
 // - when each wait in force was set (its seq), for koine's pass-over of the first to arrive;
 // - the claims pending per subject (a proposal not yet confirmed or rejected), shown only;
+// - the seq of each record's `record.merged` (the order the records merged, 0.3's DD-207);
 // - the findings and their 承接任务: the imported `finding.row` facts in force (genesis.ts); the
 //   findings of `finding.*` events join them when their projection is in atlas/shared (batch 2).
 
@@ -20,6 +21,8 @@ export interface FactsIndex {
   stopUntil: ReadonlyMap<string, string | null>;
   waitSeq: ReadonlyMap<string, number>;
   claims: ReadonlyMap<string, ReadonlySet<string>>;
+  /** Record path → the seq of its `record.merged`. */
+  merged: ReadonlyMap<string, number>;
   /** Per project. */
   findings: ReadonlyMap<string, readonly FindingFacts[]>;
 }
@@ -30,11 +33,13 @@ const strList = (v: unknown): string[] => (Array.isArray(v) ? v.filter((x): x is
 /** The index of the events in seq order (main group). */
 export function factsIndex(spec: LedgerSpec, events: readonly LedgerEvent[]): FactsIndex {
   const waitSeq = new Map<string, number>();
+  const merged = new Map<string, number>();
   const pending = new Map<string, { subject: string; claim: string }>();
   const taskShape = new RegExp(spec.shapes.task);
   for (const ev of events) {
     if (groupOfEvent(spec, ev) !== 'main') continue;
     if (ev.type === 'wait.set') waitSeq.set(ev.subject, ev.seq);
+    if (ev.type === 'record.merged' && !merged.has(ev.subject)) merged.set(ev.subject, ev.seq);
     if (ev.type === 'wait.clear') waitSeq.delete(ev.subject);
     if (ev.type === 'genesis' && ev.payload.fact === 'wait.set' && isObj(ev.payload.value) && typeof ev.payload.value.task === 'string' && taskShape.test(ev.payload.value.task)) {
       if (ev.payload.value.removed === true) waitSeq.delete(ev.payload.value.task);
@@ -58,11 +63,24 @@ export function factsIndex(spec: LedgerSpec, events: readonly LedgerEvent[]): Fa
     }
     findings.set(project, list);
   }
-  return { stopUntil: stopUntils(spec, events), waitSeq, claims, findings };
+  return { stopUntil: stopUntils(spec, events), waitSeq, claims, merged, findings };
 }
 
-/** The facts of a project from the main group and the index (without it: no stop's until, no wait's seq, no pending close, no finding). */
-export function ledgerFacts(spec: LedgerSpec, g: Group, project: string, index?: FactsIndex): LedgerFacts {
+/**
+ * The facts of a project from the main group and the index (without it: no stop's until, no wait's seq,
+ * no pending close, no merge order, no finding). The index may be given as a function: it is then
+ * computed the first time a fact needs it (the guards of one event rarely do).
+ */
+export function ledgerFacts(spec: LedgerSpec, g: Group, project: string, indexOf?: FactsIndex | (() => FactsIndex | undefined)): LedgerFacts {
+  let cached: FactsIndex | undefined;
+  let done = false;
+  const ix = (): FactsIndex | undefined => {
+    if (!done) {
+      cached = typeof indexOf === 'function' ? indexOf() : indexOf;
+      done = true;
+    }
+    return cached;
+  };
   const decisions = Object.entries(g.decisions)
     .filter(([id]) => ownerOf(spec, id) === project)
     .map(([id, d]) => ({ id, open: d.state === 'open', tasks: d.tasks }));
@@ -72,6 +90,7 @@ export function ledgerFacts(spec: LedgerSpec, g: Group, project: string, index?:
     task: (id: string): TaskFacts | undefined => {
       if (!Object.hasOwn(g.tasks, id)) return undefined;
       const t = g.tasks[id];
+      const index = ix();
       const seq = index?.waitSeq.get(id);
       const claims = index?.claims.get(id);
       return {
@@ -80,8 +99,11 @@ export function ledgerFacts(spec: LedgerSpec, g: Group, project: string, index?:
       };
     },
     ...(slots !== undefined ? { slots } : {}),
-    findings: index?.findings.get(project) ?? [],
+    get findings() {
+      return ix()?.findings.get(project) ?? [];
+    },
     decisions,
     notices,
+    merged: (path: string) => ix()?.merged.get(path),
   };
 }

@@ -82,6 +82,11 @@ class Ledger {
     for (const from of acked) this.add('notice.ack', from, { notice: seq, from, summary: '已读' });
     return this;
   }
+  /** The reconciler's `record.merged` of a record path (the order records merged). */
+  merged(path: string): this {
+    this.add('record.merged', path, { commit: 'c'.repeat(40) }, { project: path.split('/')[2], source: 'reconciler' });
+    return this;
+  }
   /** An imported finding row (the import's genesis `finding.row`), OPEN unless disposed. */
   finding(project: string, id: string, stage: string, assignees: string[], open = true): this {
     this.add('genesis', project, { fact: 'finding.row', value: { id, table: open ? 'open' : 'disposed', state: open ? 'OPEN' : 'RESOLVED', stage: `${project}/${stage}`, assignees }, source: `koine@0000000:progress/projects/${project}-${stage}.md:1` }, { mode: 'derived', source: 'importer' });
@@ -213,9 +218,25 @@ describe('the active slots (no 59–68)', () => {
     const out = activeSlots(stage('koine', '0.3', ts.map(id => task(id))), m.facts('koine'));
     expect(out.tasks.get(ts[1])).toMatchObject({ active: false, runnable: true, work: 'BLOCKED', wait: { reason: 'not-in-slot' } });
     expect(activeSlots(stage('koine', '0.3', ts.map(id => task(id))), m.slots('koine', 2).facts('koine')).active).toEqual([ts[0], ts[1]]);
-    // A stop (task.stop) takes the task out whatever any note might say; the owner's designation holds a slot ahead of the queue, a release none.
-    const d = new Ledger().slots('koine', 2).start(ts[0]).stop(ts[0]).assign(ts[3]).assign(ts[1], true);
-    expect(activeSlots(stage('koine', '0.3', ts.map(id => task(id))), d.facts('koine')).active).toEqual([ts[3], ts[2]]);
+    // A stop (task.stop) takes the task out whatever any note might say; the owner's designation holds a slot ahead of the queue.
+    const d = new Ledger().slots('koine', 2).start(ts[0]).stop(ts[0]).assign(ts[3]);
+    expect(activeSlots(stage('koine', '0.3', ts.map(id => task(id))), d.facts('koine')).active).toEqual([ts[3], ts[1]]);
+  });
+
+  it('no 66 OD-D293 question 1: a release only undoes an earlier designation; the slots then follow the queue, and a release takes away no slot the queue gives', () => {
+    const ts = [0, 1, 2].map(n => K(n));
+    const plan = stage('koine', '0.3', ts.map(id => task(id)));
+    // The queue's first task, started, designated and then released, with N = 2: back in its slot by the queue (review 1, probe P1).
+    const back = activeSlots(plan, new Ledger().slots('koine', 2).start(ts[0]).assign(ts[0]).assign(ts[0], true).facts('koine'));
+    expect(back.active).toEqual([ts[0], ts[1]]);
+    expect(back.tasks.get(ts[0])).toMatchObject({ active: true, inSlot: true, runnable: true, work: 'IN PROGRESS', wait: null });
+    // Designated and released is no designation: the same slots as with neither.
+    expect(activeSlots(plan, new Ledger().slots('koine', 1).start(ts[0]).start(ts[2]).assign(ts[2]).assign(ts[2], true).facts('koine')).active)
+      .toEqual(activeSlots(plan, new Ledger().slots('koine', 1).start(ts[0]).start(ts[2]).facts('koine')).active);
+    // A release without a designation takes nothing away: the queue's slot stays.
+    expect(activeSlots(plan, new Ledger().slots('koine', 1).start(ts[0]).assign(ts[0], true).facts('koine')).active).toEqual([ts[0]]);
+    // While designated, the task holds a slot ahead of the queue.
+    expect(activeSlots(plan, new Ledger().slots('koine', 1).start(ts[0]).start(ts[2]).assign(ts[2]).facts('koine')).active).toEqual([ts[2]]);
   });
 
   it('no 68 0.3\'s DD-197: after N is reduced, a started task whose batch is in flight stays listed until the batch merges, then yields (not-in-slot)', () => {
@@ -246,6 +267,11 @@ describe('the active slots (no 59–68)', () => {
     // Its batch in flight keeps it listed even without an OPEN finding (the record of the batch disposing of the last one is not merged yet).
     const flying = new Ledger().slots('koine', 2).start(R).open(R, 2);
     expect(activeSlots(stage('koine', '0.3', ts, records), flying.facts('koine')).tasks.get(R)).toMatchObject({ idle: false, active: true });
+    // Idle only while neither stopped nor paused: a stopped reserved row without an OPEN finding is BLOCKED (review 1, probe P3).
+    const stopped = activeSlots(stage('koine', '0.3', ts, records), new Ledger().slots('koine', 2).start(R).open(R, 1).stop(R, '预算追加').facts('koine'));
+    expect(stopped.tasks.get(R)).toMatchObject({ idle: false, active: false, work: 'BLOCKED', wait: { reason: 'stopped', until: '预算追加' } });
+    const paused = activeSlots(stage('koine', '0.3', ts, records), new Ledger().slots('koine', 2).start(R).open(R, 1).pause(R).facts('koine'));
+    expect(paused.tasks.get(R)).toMatchObject({ idle: false, active: false, work: 'BLOCKED', wait: { reason: 'owner-pause' } });
   });
 });
 
@@ -433,6 +459,22 @@ describe('下一步: the items (no 67, 69–72)', () => {
     // Without any `batches`: the criteria not yet effective (T10's <判据键>).
     expect(nextSteps(plan([rec(A, 'start')]), facts).items[0].criteria).toBe('D2–D4');
     expect(keyText(['D1', 'D2', 'D3', 'D5', 'D6'])).toBe('D1–D3、D5、D6');
+  });
+
+  it('no 72 0.3\'s DD-207: "latest" is the order the records merged, by the ledger\'s record.merged, not by the plan\'s order (batch numbers and merges may run opposite)', () => {
+    // Review 1, probe P2: the plan's order (file name, batch number) puts a same-day plan change before batch 1's record;
+    // it merged after it and re-plans batch 2.
+    const start = { ...rec(A, 'start', { batches: { 1: ['D1'], 2: ['D2'], 3: ['D3'] } }), path: 'progress/history/koine/2026-12-01-a00-t00-start.md' };
+    const b1 = { ...rec(A, 'batch', { batch: 1, batches: { 2: ['D2', 'D3'] } }), path: 'progress/history/koine/2026-12-05-a00-t00-batch1.md' };
+    const pc = { ...rec(A, 'plan-change', { batches: { 2: ['D3'] } }), path: 'progress/history/koine/2026-12-05-a00-t00-plan-change.md' };
+    const plan = stage('koine', '0.3', [task(A, { criteria: ['D1', 'D2', 'D3'] })], [start, pc, b1]);
+    const l = new Ledger().start(A).open(A, 1).check(A, ['D1']).merged(start.path).merged(b1.path).merged(pc.path);
+    const r = nextSteps(plan, l.facts('koine'));
+    expect(r.items[0].criteria).toBe('批 2，D3');
+    expect(r.tasks.get(A)!.step).toMatchObject({ kind: 'open-batch', batch: 2, criteria: ['D3'] });
+    // Where the ledger lacks a record's record.merged, the plan's order stands (ledger/plan.ts: git's add order).
+    const partial = new Ledger().start(A).open(A, 1).check(A, ['D1']).merged(b1.path).merged(pc.path);
+    expect(nextSteps(plan, partial.facts('koine')).items[0].criteria).toBe('批 2，D2、D3');
   });
 
   it('no 67 0.3\'s DD-183: a batch that checks no criterion reads 批 n，不勾判据', () => {

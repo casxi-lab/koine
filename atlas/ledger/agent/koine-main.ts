@@ -21,7 +21,7 @@ import { ledgerSpec } from '../spec-json.ts';
 import { KEYS_DIR, parseKeyDirectory, type KeyDirectory } from '../export/keys.ts';
 import { KNOWN, type SnapshotType } from '../export/snapshot.ts';
 import { effectivityRows } from './effectivity.ts';
-import { PlanCache, readPlan, type PlanAt } from '../plan.ts';
+import { AddOrder, PlanCache, readPlan, type PlanAt } from '../plan.ts';
 import { GitTree } from '../import/tree.ts';
 
 export interface MainPages {
@@ -45,9 +45,11 @@ export class KoineMain {
   private readonly git: string;
   private readonly timeoutMs: number;
   private readonly plans = new PlanCache();
+  private readonly order: AddOrder;
 
   constructor(repo: string, git = 'git', timeoutMs = 60_000) {
     this.repo = repo;
+    this.order = new AddOrder(repo);
     this.git = git;
     this.timeoutMs = timeoutMs;
   }
@@ -94,7 +96,7 @@ export class KoineMain {
     const stages = new Map(rows.map(r => [r.project, r.stage]));
     return {
       spec: ledgerSpec(table), effectivity: new Map(rows.map(r => [r.project, r.state])), stages,
-      keys: await this.keys(at), commit: at, table, plan: await readPlan(new GitTree(this.repo, at, this.plans.blobs), this.plans, stages),
+      keys: await this.keys(at), commit: at, table, plan: await readPlan(new GitTree(this.repo, at, this.plans.blobs), this.plans, stages, table, this.order),
       columns: Object.fromEntries(Object.keys(KNOWN).map(t => [t, table.names(t)])) as Record<SnapshotType, string[]>,
     };
   }

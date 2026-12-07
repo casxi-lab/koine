@@ -6,9 +6,11 @@
 //   rows, budget cells and cancellations, by the extractor's own reading (parseStagePlan, with the
 //   milestone pages of a split plan and the table spec of the same commit's metadata.md);
 // - the YAML heads of the records under progress/history/<project>/ that name a task of the stage
-//   (`task`), in the order they were merged as far as the tree tells it (the file name's date, the
-//   start record first, then the batch number, then the path): kind, batch, `batches`, `budget_used`,
-//   `gate_runs_used`, `criteria_unchecked` and whether `criteria_progress` is there;
+//   (`task`): kind, batch, `batches`, `budget_used`, `gate_runs_used`, `criteria_unchecked` and whether
+//   `criteria_progress` is there; in the order they were merged: the first-parent commit of main that
+//   added each file (AddOrder, `git log --first-parent --diff-filter=A`), and, where that is not
+//   known, the file name's date, a start record first, the batch number and the path (the ledger's
+//   `record.merged` comes first where it holds them, next.ts; 0.3's DD-207, review 1 M2);
 // - whether the stage's gate is closed: the checkpoint record of its tag v<stage>.0 is merged (阶段门的
 //   关闭记录, metadata.md 编号与租约, 作废; the checkpoint records' `tag`).
 // A commit whose metadata.md has no table spec (before ADR-0078) is history, read as the extractor
@@ -19,6 +21,7 @@
 // one reads only what changed. PlanSource keeps the last commits read for the reconciler and the
 // continuous mirror (their planAt is synchronous: `load` first, then `view`).
 
+import { execFile } from 'node:child_process';
 import { parseCtx } from '../extractor/lib/context.ts';
 import { withTableSpec, type TableSpec } from '../extractor/lib/spec.ts';
 import { vocab } from '../extractor/lib/vocab.ts';
@@ -71,12 +74,61 @@ function planRecord(path: string, h: Head, prefix: string): PlanRecord | undefin
 
 const fileDay = (path: string) => /\/([0-9]{4}-[0-9]{2}-[0-9]{2})-[^/]*$/.exec(path)?.[1] ?? '';
 
-/** Merge order as far as the tree tells it: the file name's date, a start record first, the batch number, the path. */
-function mergeOrder(a: PlanRecord, b: PlanRecord): number {
+/** The order without git's: the file name's date, a start record first, the batch number, the path. */
+function byName(a: PlanRecord, b: PlanRecord): number {
   const d = fileDay(a.path).localeCompare(fileDay(b.path));
   if (d !== 0) return d;
   const rank = (r: PlanRecord) => (r.kind === 'start' ? 0 : 1);
   return rank(a) - rank(b) || (a.batch ?? 0) - (b.batch ?? 0) || (a.path < b.path ? -1 : a.path > b.path ? 1 : 0);
+}
+
+/** Merge order: by the commit that added each file where every record has one, the name's order within a commit; else by name. */
+function mergeOrder(records: PlanRecord[], ranks: ReadonlyMap<string, number> | undefined): PlanRecord[] {
+  if (!ranks || records.some(r => !ranks.has(r.path))) return records.sort(byName);
+  return records.sort((a, b) => ranks.get(a.path)! - ranks.get(b.path)! || byName(a, b));
+}
+
+/** git in a clone, asynchronously, with a time limit and no terminal prompt (as ledger/import/tree.ts runs it). */
+function git(repo: string, args: string[], ok: number[] = [0], timeoutMs = 120_000): Promise<{ code: number; out: string }> {
+  return new Promise((resolve, reject) => {
+    execFile('git', ['-C', repo, ...args], { encoding: 'utf8', maxBuffer: 256 << 20, timeout: timeoutMs, killSignal: 'SIGKILL', env: { ...process.env, GIT_TERMINAL_PROMPT: '0' } }, (e, out) => {
+      const code = e ? (typeof (e as { code?: unknown }).code === 'number' ? (e as { code: number }).code : -1) : 0;
+      if (ok.includes(code)) resolve({ code, out });
+      else reject(new Error(`git ${args[0]}: ${e?.message ?? `exit ${code}`}`));
+    });
+  });
+}
+
+/**
+ * The order the files under progress/history/ were added along main's first parents: each file's rank
+ * is the position of the first-parent commit that added it (renames read as added). Kept and extended
+ * as main moves on (only the commits after the last one read); read again from the root when the commit
+ * asked for is not after it.
+ */
+export class AddOrder {
+  private ranks = new Map<string, number>();
+  private head: string | undefined;
+  private next = 0;
+
+  constructor(private readonly repo: string) {}
+
+  /** The ranks at `commit`, read so that every one of `paths` added on its first parents has one. */
+  async at(commit: string, paths: readonly string[]): Promise<ReadonlyMap<string, number>> {
+    if (paths.every(p => this.ranks.has(p))) return this.ranks;
+    const after = this.head !== undefined && (await git(this.repo, ['merge-base', '--is-ancestor', this.head, commit], [0, 1])).code === 0;
+    if (!after) {
+      this.ranks = new Map();
+      this.next = 0;
+    }
+    const range = after ? `${this.head}..${commit}` : commit;
+    const out = (await git(this.repo, ['log', '--first-parent', '--reverse', '--diff-filter=A', '--no-renames', '--name-only', '--format=%x00', range, '--', 'progress/history'])).out;
+    for (const block of out.split('\0').slice(1)) {
+      const rank = this.next++;
+      for (const line of block.split('\n')) if (line && !this.ranks.has(line)) this.ranks.set(line, rank);
+    }
+    this.head = commit;
+    return this.ranks;
+  }
 }
 
 /** Run `fn` with the spec as the parsers' (and the id patterns), as history (old headers too) when `history`. */
@@ -103,9 +155,10 @@ function specOf(metadata: string | undefined, commit: string): TableSpec | undef
 
 /**
  * The plan at the tree's commit; `extra` adds stages (project → stage) to the overview's current ones;
- * `fallback` is the spec a commit without one is read with, as history.
+ * `fallback` is the spec a commit without one is read with, as history; `order` gives the records'
+ * merge order from git (without it, the order of their names).
  */
-export async function readPlan(tree: GitTree, cache = new PlanCache(), extra: ReadonlyMap<string, string> = new Map(), fallback?: TableSpec): Promise<PlanAt> {
+export async function readPlan(tree: GitTree, cache = new PlanCache(), extra: ReadonlyMap<string, string> = new Map(), fallback?: TableSpec, order?: AddOrder): Promise<PlanAt> {
   const own = specOf(await tree.read('docs/governance/metadata.md'), tree.commit);
   const history = own === undefined;
   const ts = own ?? fallback;
@@ -160,9 +213,10 @@ export async function readPlan(tree: GitTree, cache = new PlanCache(), extra: Re
       const r = planRecord(f.path, h, `${project}/${stage}/`);
       if (r) records.push(r);
     }
-    stages.push({ project, stage, tasks, records: records.sort(mergeOrder), ...(closed ? { closed } : {}) });
+    stages.push({ project, stage, tasks, records, ...(closed ? { closed } : {}) });
   }
-  return { commit: tree.commit, stages, current };
+  const ranks = order ? await order.at(tree.commit, stages.flatMap(x => x.records.map(r => r.path))) : undefined;
+  return { commit: tree.commit, stages: stages.map(x => ({ ...x, records: mergeOrder([...x.records], ranks) })), current };
 }
 
 /**
@@ -171,24 +225,29 @@ export async function readPlan(tree: GitTree, cache = new PlanCache(), extra: Re
  * findings).
  */
 export function viewOn(spec: LedgerSpec, plan: PlanAt, state: Projection | Group, events?: readonly LedgerEvent[], reading: Reading = spec): PlanViewAll {
-  const index = events ? factsIndex(spec, events) : undefined;
+  // The index of the events is computed the first time a fact needs it, once for every project (review 1, low 2).
+  let index: ReturnType<typeof factsIndex> | undefined;
+  const lazy = () => (events ? (index ??= factsIndex(spec, events)) : undefined);
   const g = 'groups' in state ? state.groups.main : state;
-  return planView(plan.stages, project => ledgerFacts(spec, g, project, index), plan.current, reading);
+  return planView(plan.stages, project => ledgerFacts(spec, g, project, lazy), plan.current, reading);
 }
 
 /** The plans of the last commits read (the reconciler and the mirror walk commits in order). */
 export class PlanSource {
   private readonly cache = new PlanCache();
   private readonly byCommit = new Map<string, PlanAt>();
+  private readonly order: AddOrder;
 
   /** `fallback`: the spec a commit without one is read with (main's, or the pinned commit's). */
-  constructor(private readonly repo: string, private readonly o: { fallback?: () => TableSpec | undefined; keep?: number } = {}) {}
+  constructor(private readonly repo: string, private readonly o: { fallback?: () => TableSpec | undefined; keep?: number } = {}) {
+    this.order = new AddOrder(repo);
+  }
 
   /** Read the plan at `commit` (again only what changed since the commits read before). */
   async load(commit: string): Promise<PlanAt> {
     const have = this.byCommit.get(commit);
     if (have) return have;
-    const plan = await readPlan(new GitTree(this.repo, commit, this.cache.blobs), this.cache, new Map(), this.o.fallback?.());
+    const plan = await readPlan(new GitTree(this.repo, commit, this.cache.blobs), this.cache, new Map(), this.o.fallback?.(), this.order);
     this.byCommit.set(commit, plan);
     while (this.byCommit.size > (this.o.keep ?? 16)) this.byCommit.delete(this.byCommit.keys().next().value!);
     return plan;

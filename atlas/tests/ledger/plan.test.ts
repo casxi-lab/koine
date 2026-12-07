@@ -16,10 +16,10 @@ import { Store } from '../../ledger/agent/store.ts';
 import { Extras, KNOWN, snapshotFiles, type ExportView } from '../../ledger/export/snapshot.ts';
 import { tableSpecOf } from '../../ledger/import/read.ts';
 import { GitTree } from '../../ledger/import/tree.ts';
-import { PlanCache, PlanSource, readPlan, UNKNOWN, viewOn, type PlanAt } from '../../ledger/plan.ts';
+import { AddOrder, PlanCache, PlanSource, readPlan, UNKNOWN, viewOn, type PlanAt } from '../../ledger/plan.ts';
 import { decideMerge, emptyCarry, pendingClaims } from '../../ledger/reconcile/decide.ts';
 import { readRecord } from '../../ledger/reconcile/records.ts';
-import { nextSteps, type NextStepsFn, type PlanStage } from '../../shared/ledger/next.ts';
+import { latestBatches, nextSteps, type NextStepsFn, type PlanStage } from '../../shared/ledger/next.ts';
 import { factsIndex, ledgerFacts } from '../../shared/ledger/facts.ts';
 import { replay, type LedgerEvent } from '../../shared/ledger/projection.ts';
 import { ACTOR, FakeServer, sampleEffectivity, spec } from './agent-fixture.ts';
@@ -116,6 +116,27 @@ describe('the plan read at a commit (ledger/plan.ts)', () => {
     const src = new PlanSource(r.work, { fallback: () => fallback });
     await src.load(old);
     expect(src.view(spec, old, replay(spec, [])).criteria(C)).toEqual(['D1', 'D2', 'D3']);
+  });
+
+  it('the records in the order main\'s first parents added them (AddOrder), by name within a commit or without git (0.3\'s DD-207, review 1 M2)', LIMIT, async () => {
+    const r = new Repo({ 'plans/koine-0.3.md': KOINE_PLAN, [`${H}/2026-12-01-a00-t00-start.md`]: RECORDS[`${H}/2026-12-01-a00-t00-start.md`] });
+    // Batch 1's record merges first, then a plan change of the same day that plans batch 2 again: by name the plan change
+    // (no batch number) comes first, by the merges it is the later one.
+    const c2 = r.commit({ [`${H}/2026-12-05-a00-t00-batch1.md`]: recordText({ kind: 'batch', date: '2026-12-05', task: A, batch: 1, criteria_checked: '[D1]', budget_used: 1, batches: '{2: [D2]}' }) });
+    const c3 = r.commit({ [`${H}/2026-12-05-a00-t00-plan-change.md`]: recordText({ kind: 'plan-change', date: '2026-12-05', task: A, tasks: `[${A}]`, batches: '{2: [D1, D2]}' }) });
+    const order = new AddOrder(r.work);
+    const byGit = koineOf(await readPlan(new GitTree(r.work, c3), new PlanCache(), new Map(), undefined, order));
+    expect(byGit.records.map(x => x.path.slice(H.length + 1))).toEqual(['2026-12-01-a00-t00-start.md', '2026-12-05-a00-t00-batch1.md', '2026-12-05-a00-t00-plan-change.md']);
+    expect(latestBatches(byGit, A)).toEqual({ 2: ['D1', 'D2'] });
+    const byName = koineOf(await readPlan(new GitTree(r.work, c3)));
+    expect(byName.records.map(x => x.path.slice(H.length + 1))).toEqual(['2026-12-01-a00-t00-start.md', '2026-12-05-a00-t00-plan-change.md', '2026-12-05-a00-t00-batch1.md']);
+    // The order is kept and extended as main moves on, and read again for a commit before the last one read.
+    const ranks = await order.at(c3, []);
+    expect(ranks.get(`${H}/2026-12-05-a00-t00-batch1.md`)! < ranks.get(`${H}/2026-12-05-a00-t00-plan-change.md`)!).toBe(true);
+    const earlier = await new AddOrder(r.work).at(c2, [`${H}/2026-12-05-a00-t00-batch1.md`]);
+    expect([...earlier.keys()].filter(k => k.startsWith(H)).sort()).toEqual([`${H}/2026-12-01-a00-t00-start.md`, `${H}/2026-12-05-a00-t00-batch1.md`]);
+    // PlanSource orders by git too.
+    expect(latestBatches(koineOf(await new PlanSource(r.work).load(c3)), A)).toEqual({ 2: ['D1', 'D2'] });
   });
 
   it('PlanSource reads each commit once and only what changed; before it read a commit every answer is undefined', LIMIT, async () => {
@@ -227,6 +248,34 @@ describe('the reconciler\'s plan view at each commit (no 74, 75)', () => {
     if (d3.kind !== 'write') return;
     expect(d3.drafts.some(x => x.type === 'claim.confirm' && x.payload.claim === 'close')).toBe(true);
     expect(d3.carry.held).toEqual([]);
+  });
+});
+
+describe('the reconciler\'s start guard at the merge (no 75, review 1 M3)', () => {
+  it('after the cutover a start record is judged again with the plan at its commit: refused when a dependency is not COMPLETE or no slot is held, confirmed when both hold', LIMIT, async () => {
+    const r = new Repo({ 'plans/koine-0.3.md': KOINE_PLAN, ...RECORDS });
+    const src = new PlanSource(r.work);
+    const table = { effectivity: (p: string) => (p === 'koine' ? '台账' as const : undefined), stage: (p: string) => (p === 'koine' ? '0.3' : undefined) };
+    const path = `${H}/2026-12-07-a00-t01-start.md`;
+    const head = { kind: 'start', date: '2026-12-07', task: B, baseline: '[koine@0000000]' };
+    const commit = r.commit({ [path]: recordText(head) });
+    await src.load(commit);
+    const input = { commit, readings: [{ ...readRecord(spec, path, { ...head, baseline: ['koine@0000000'] }), basis: false }], adrs: [] };
+    const decide = (evs: Record<string, unknown>[]) => {
+      const events = evs.map((e, i) => ({ ...e, seq: i + 1 }) as unknown as LedgerEvent);
+      const state = replay(spec, events);
+      const d = decideMerge({ spec, pending: pendingClaims(events), state, table, plan: src.view(spec, commit, state, events), findings: { assignees: () => undefined } }, input, emptyCarry());
+      if (d.kind !== 'write') throw new Error(`held: ${d.code}`);
+      return d.drafts.filter(x => x.payload.claim === 'start').map(x => [x.type, x.subject, String(x.payload.reason ?? '').split(':')[0]]);
+    };
+    const closeA = ev('claim.confirm', A, { claim: 'close', record: `${H}/2026-12-02-a00-t00-close.md`, values: { result: 'PASS' }, commit: 'c'.repeat(40) }, { source: 'reconciler' });
+    // B's dependency A is not COMPLETE.
+    expect(decide([confirmStart(A)])).toEqual([['claim.reject', B, 'dependencies-incomplete']]);
+    // A is COMPLETE, but the one slot is the owner's designation of C.
+    expect(decide([confirmStart(A), closeA, ev('slots.set', 'koine', { slots: 1, decision: 'OD-D301', date: '2026-12-06' }), ev('slot.assign', C, { decision: 'OD-D302' })]))
+      .toEqual([['claim.reject', B, 'not-in-slot']]);
+    // A is COMPLETE and B holds a slot: confirmed.
+    expect(decide([confirmStart(A), closeA])).toEqual([['claim.confirm', B, '']]);
   });
 });
 
