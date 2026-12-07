@@ -55,7 +55,9 @@ describe('a switched stage is checked on the rendered page (no 70–80, 145–14
     // and a row under the wrong milestone (no 70) are judged on the rendered page.
     const f00 = '| krepi/0.1/F00/T00 | COMPLETE | PASS | 开工、关闭 |\n| krepi/0.1/F00/T01 | IN PROGRESS | NOT RUN | 队列第 2 位 |\n';
     const v00 = '| krepi/0.1/V00/T00 | COMPLETE | PASS | 已关闭 |\n| krepi/0.1/F00/T02 | PLANNED | NOT RUN | 未开工 |\n';
-    const page = splitRendered(f00, v00);
+    // F00's row also says PLANNED while its T00 is COMPLETE: stage-milestone-state on a page in git, the mirror here (no 146)
+    const milestone = '| krepi/0.1/F00 | PLANNED | NOT RUN | 基座；3 个任务；T00 COMPLETE |\n';
+    const page = splitRendered(f00, v00, milestone);
     const path = renderedPage('krepi', '0.1');
     const lineOf = (start: string) => page.split('\n').findIndex(l => l.startsWith(start)) + 1;
     expect(judge(splitTree(), 'krepi', switched('krepi', '0.1', page))).toEqual([
@@ -63,10 +65,10 @@ describe('a switched stage is checked on the rendered page (no 70–80, 145–14
       ['stage-status-queue-position', path, lineOf('| krepi/0.1/F00/T01'), `${path}:${lineOf('| krepi/0.1/F00/T01')}: the note of krepi/0.1/F00/T01 names the queue position '第 2 位'; the progress queue alone orders the tasks (TS-17, docs/governance/metadata.md#计划与状态页的表)`],
     ]);
     // the same rows on the pages of a stage that is not switched: the mirror is checked there
-    const pages = new Map([...splitTree(), [STATE, `# krepi 0.1\n\n${HEAD}| krepi/0.1/F00 | IN PROGRESS | NOT RUN | 基座；3 个任务；T00 COMPLETE |\n`],
+    const pages = new Map([...splitTree(), [STATE, `# krepi 0.1\n\n${HEAD}${milestone}`],
       [SPLIT_STATE_F00, `# F00\n\n${HEAD}${f00}`], [SPLIT_STATE_V00, `# V00\n\n${HEAD}${v00.split('\n')[0]}\n`], [README, SPLIT_README]]);
     const codes = judge(pages, 'krepi').map(([code]) => code);
-    for (const code of ['stage-status-missing', 'stage-complete-dependency', 'stage-milestone-note']) expect(codes).toContain(code);
+    for (const code of ['stage-status-missing', 'stage-complete-dependency', 'stage-milestone-state', 'stage-milestone-note']) expect(codes).toContain(code);
   });
 
   it('the stage the export has not written yet has no status page: nothing is missing (no 33)', () => {
@@ -96,6 +98,14 @@ describe('the queue and the depth take the export\'s work states (no 81–83)', 
     const codes = (t01: string) => judge(files, 'krepi', switched('krepi', '0.1', page(t01))).map(([code]) => code);
     expect(codes('IN PROGRESS | NOT RUN')).toEqual(expect.arrayContaining(['stage-queue-order', 'stage-depth']));
     expect(codes('COMPLETE | PASS').filter(c => c === 'stage-queue-order' || c === 'stage-depth')).toEqual([]);
+    // a task of a later stage (not switched) on a task of the switched one waits on the rendered page's COMPLETE too:
+    // neither COMPLETE nor queued is stage-queue-dependency (no 82; review 1 L3)
+    files.set('plans/krepi-0.2.md', ['# krepi 0.2', '', '| ID | 成果 | 关闭条件 |', '| --- | --- | --- |', '| krepi/0.2/F00 | 后续 | — |', '',
+      '| Task ID | 交付物 | 验收依赖 | 完成判据 | 不含 | 预算 |', '| --- | --- | --- | --- | --- | --- |', '| krepi/0.2/F00/T00 | 后续 | `krepi/0.1/F00/T01` | D1：甲 | — | S |', '',
+      '## 推进队列', '', '| 位次 | Task ID | 目标 |', '| --- | --- | --- |', '| 1 | `krepi/0.2/F00/T00` | 后续 |', ''].join('\n'));
+    files.set('progress/projects/krepi-0.2.md', `# 0.2 状态\n\n${HEAD}| krepi/0.2/F00 | PLANNED | NOT RUN | — |\n`);
+    expect(codes('IN PROGRESS | NOT RUN')).toContain('stage-queue-dependency');
+    expect(codes('COMPLETE | PASS')).not.toContain('stage-queue-dependency');
   });
 });
 
@@ -122,6 +132,17 @@ describe('the findings register, the slots and the reserved row of a switched st
     ]);
     const header = rendered(A00, '').replace(FINDINGS, '| 编号 | 日期 | 状态 |\n| --- | --- | --- |\n');
     expect(judge(koineFiles(), 'koine', switched('koine', '0.1', header)).map(([code]) => code)).toEqual(['finding-register']);
+    // the register's other two header checks (no 142, 144; review 1 L3): 已处置 under other columns than the open table, and
+    // both without the 承接任务 column (ADR-0056)
+    const OLD = '| 编号 | 日期 | 状态 | 来源 | 发现 | 建议归属 |\n| --- | --- | --- | --- | --- | --- |\n';
+    const said = (p: string) => judge(koineFiles(), 'koine', switched('koine', '0.1', p)).map(([code, path, , m]) => [code, path, m.replace(/^[^:]*:\d+: /, '')]);
+    const disposed = rendered(A00, '');
+    expect(said(`${disposed.slice(0, disposed.lastIndexOf(FINDINGS))}${OLD}`)).toEqual([
+      ['finding-register', 'snapshot/koine-0.1/status.md', 'the disposed findings table has other columns than the first one'],
+    ]);
+    expect(said(rendered(A00, '').split(FINDINGS).join(OLD)).map(([code, path, m]) => [code, path, m.split(';')[0]])).toEqual([
+      ['finding-register', 'snapshot/koine-0.1/status.md', 'the findings register lacks the 承接任务 column (ADR-0056)'],
+    ]);
   });
 
   it('the slots of the rendered page are read and judged; 下一步 is not (no 93, 94, 137)', () => {

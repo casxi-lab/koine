@@ -224,5 +224,16 @@ describe('the status reader judges the rendered page (no 84–92, 94–101, 108,
     // 下一步 is the ledger's: the rendered page's (none is rendered) is not read
     expect(s.diagnostics.filter(d => d.code === 'next-item-unparsed' || d.code === 'next-unknown-task')).toEqual([]);
     expect(s.nextItems.filter(n => n.task.startsWith('koine/'))).toEqual([]);
+    // no 86: the rendered page is read with the current headers only (`rendered`; the export writes it with them), so a
+    // status table under an old header (lib/legacy.ts) is not read there and gives no status-header-variant, which a
+    // page in git under that header gives (review 1 L2)
+    const head = '| ID | 工作状态 | 验证结果 | 判据与证据 |';
+    const OLD = FAULTY.replace('## 任务\n\n| ID | 工作状态 | 验证结果 | 说明 |', `## 任务\n\n${head}`);
+    expect(OLD).not.toBe(FAULTY);
+    commitBranch(r.work, branchFiles(chain([]), { [renderedPage('koine', '0.3')]: OLD }), '2026-12-07T09:40:00Z');
+    const old = await statusAt(r, r.git('rev-parse', 'HEAD').trim());
+    const onPage = old.diagnostics.filter(d => d.src?.path === renderedPage('koine', '0.3'));
+    expect(onPage.filter(d => d.code.startsWith('status-'))).toEqual([]);
+    expect([s.status['koine/0.3/G00/T03']?.work, old.status['koine/0.3/G00/T03']]).toEqual(['COMPLETE', undefined]);
   });
 });
