@@ -37,7 +37,9 @@ jobs:
   check:
     name: check
     runs-on: ubuntu-24.04-arm
-    timeout-minutes: 10
+    # atlas/ 的单元测试一步在 runner 上已到 6–9 分钟，10 分钟的时限不够（负责人 2026-12-07 定，OD-D297）；
+    # 分片或提速之后再定时限，由 koine/0.3/A01/T03 承接。作业 extractor 仍为 10 分钟。
+    timeout-minutes: 20
     permissions:
       contents: read
     env:
