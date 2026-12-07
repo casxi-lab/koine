@@ -1,13 +1,13 @@
 // The values the table spec gives (lib/spec.ts), as the readers use them: the enumerated value
-// types of status pages (工作状态, 验证结果, 发现状态, 样件状态) and the numbers of findings and owner
-// decisions (the project key table). Built once per spec.
+// types of status pages (工作状态, 验证结果, 发现状态, 样件状态) and of the progress overview (项目状态)
+// and the numbers of findings and owner decisions (the project key table). Built once per spec.
 //
 // Two values are the extractor's own, not the spec's: the work state CANCELLED (a task of a 取消的任务
 // table; status rows may say it too) and the 发现状态 'unknown'. The 发现状态 spellings of AWAITING-OWNER that older
 // registers wrote and the decision numbers of the frozen projects without a letter of the key table are the table of
 // old writings' (lib/legacy.ts).
 
-import type { FindingState, ProjectId, Result, Work } from '../../shared/model.ts';
+import type { FindingState, ProjectId, ProjectState, Result, Work } from '../../shared/model.ts';
 import type { IdKeys } from '../../shared/ids.ts';
 import { LEGACY_DECISION_LETTERS, LEGACY_FINDING_STATES } from './legacy.ts';
 import { tableSpec, type TableSpec } from './spec.ts';
@@ -24,6 +24,11 @@ const PROJECT_MEMBERS = {
 const FINDING_STATE_MEMBERS = {
   open: true, absorbed: true, resolved: true, transferred: true, deferred: true, 'awaiting-owner': true, unknown: true,
 } satisfies Record<FindingState, true>;
+/**
+ * The model's state of each 项目状态 value (T16 after the migration, ADR-0079 decision 12); 进行 has none: a row of
+ * it takes its state from its 工作状态.
+ */
+const PROJECT_STATE_OF: Readonly<Record<string, ProjectState | undefined>> = { 进行: undefined, 只建仓: 'repo-only', 归档: 'archived', 冻结: 'frozen' };
 
 export interface Vocab {
   /** 工作状态 values, then CANCELLED. */
@@ -42,6 +47,8 @@ export interface Vocab {
   legacyFindingStates: Readonly<Record<string, FindingState>>;
   /** 样件状态 values. */
   sampleStates: ReadonlySet<string>;
+  /** 项目状态 values → the model's state; 进行 → undefined (its rows' state is their 工作状态's). */
+  projectStates: ReadonlyMap<string, ProjectState | undefined>;
   /** Finding number prefix → project. */
   findingProjects: ReadonlyMap<string, ProjectId>;
   /** Decision number letter → project ('' and the frozen projects' letters: lib/legacy.ts). */
@@ -84,6 +91,7 @@ function build(spec: TableSpec | undefined): Vocab {
     resultToken: new RegExp(`^(${alt(results)})(?![A-Za-z_])`),
     resultLead: new RegExp(`^\`?(?:${alt(results)})\`?`),
     findingStates, legacyFindingStates, sampleStates: new Set(spec?.enumeration('样件状态') ?? []),
+    projectStates: new Map((spec?.enumeration('项目状态') ?? []).filter(s => Object.hasOwn(PROJECT_STATE_OF, s)).map(s => [s, PROJECT_STATE_OF[s]])),
     findingProjects, decisionProjects,
     findingId: new RegExp(`^(?:${alt([...findingProjects.keys()])})-\\d{2,3}$`),
     decisionId: new RegExp(`^OD-(?:${alt(letters)})\\d{2,3}$`),
