@@ -14,7 +14,9 @@ import { fileURLToPath } from 'node:url';
 import { afterEach, describe, expect, it } from 'vitest';
 import { verifyEvent } from '../../ledger/agent/sign.ts';
 import { PEERCRED_PATH } from '../../ledger/agent/socket.ts';
-import { withEffectivity } from '../../ledger/test-service.ts';
+import { pullsStandIn, PULLS_REPO, withEffectivity } from '../../ledger/test-service.ts';
+import { githubPulls } from '../../ledger/reconcile/github.ts';
+import { writeFileSync } from 'node:fs';
 import { jcs } from '../../shared/ledger/jcs.ts';
 
 const ATLAS = fileURLToPath(new URL('../../', import.meta.url));
@@ -68,6 +70,90 @@ describe('the test service (row 79)', () => {
     const tracking = '# t\n\n## 台账生效表\n\n| 项目 | 阶段 | 状态 |\n| --- | --- | --- |\n\n## next\n';
     expect(withEffectivity(tracking, ['| koine | 0.3 | 台账 |'])).toBe('# t\n\n## 台账生效表\n\n| 项目 | 阶段 | 状态 |\n| --- | --- | --- |\n| koine | 0.3 | 台账 |\n\n## next\n');
     expect(() => withEffectivity('# t\n', [])).toThrow(/no effectivity table/);
+  });
+
+  it('the stand-in for GitHub (--pulls) answers the reconciler\'s reader from its file, read again at each request', async () => {
+    const d = mkdtempSync(path.join(tmpdir(), 'ts-'));
+    dirs.push(d);
+    const file = path.join(d, 'pulls.json');
+    writeFileSync(file, JSON.stringify({ closed: [], open: [] }));
+    const s = pullsStandIn(file);
+    await new Promise<void>(r => s.listen(0, '127.0.0.1', () => r()));
+    try {
+      const reader = githubPulls({ repo: PULLS_REPO, token: 't', api: `http://127.0.0.1:${(s.address() as { port: number }).port}` });
+      expect(await reader.closedUnmerged(undefined)).toEqual([]);
+      writeFileSync(file, JSON.stringify({
+        closed: [
+          { number: 2, closed_at: '2026-12-07T10:00:00Z', merged_at: null, updated_at: '2026-12-07T10:00:00Z', files: ['progress/history/koine/a.md'] },
+          { number: 3, closed_at: '2026-12-07T10:01:00Z', merged_at: '2026-12-07T10:01:00Z', updated_at: '2026-12-07T10:01:00Z', files: ['x'] },
+        ],
+        open: [{ number: 4, files: ['progress/history/koine/b.md'] }],
+      }));
+      expect(await reader.closedUnmerged('2026-12-07T09:00:00Z')).toEqual([{ number: 2, closedAt: '2026-12-07T10:00:00Z', files: ['progress/history/koine/a.md'] }]);
+      expect([...(await reader.openFiles())]).toEqual(['progress/history/koine/b.md']);
+    } finally {
+      s.close();
+    }
+  });
+
+  it.skipIf(!built)('with --reconcile the agent imports koine at the first commit and reconciles main; with --pulls a pending claim of a record a closed pull request changed is rejected (koine/0.3/A05/T01 D5)', { timeout: 180_000 }, async () => {
+    const d = realpathSync(mkdtempSync(path.join(tmpdir(), 'ts-')));
+    dirs.push(d);
+    const cwd = path.join(d, 'w', 'koine', '0.3-x');
+    mkdirSync(cwd, { recursive: true });
+    const pulls = path.join(d, 'pulls.json');
+    writeFileSync(pulls, JSON.stringify({ closed: [], open: [] }));
+    const dir = path.join(d, 's');
+    const service = spawn(TSX, ['ledger/test-service.ts', '--dir', dir, '--worktrees', path.join(d, 'w'), '--every', '1', '--reconcile', '--pulls', pulls], {
+      cwd: ATLAS, stdio: ['ignore', 'pipe', 'pipe'], detached: true,
+    });
+    groups.push(service);
+    let err = '';
+    service.stderr!.setEncoding('utf8').on('data', (x: string) => (err += x));
+    const ready = await new Promise<Record<string, unknown>>((resolve, reject) => {
+      let out = '';
+      const timer = setTimeout(() => reject(new Error(`not ready within 60 s:\n${err}`)), 60_000);
+      service.stdout!.setEncoding('utf8').on('data', (x: string) => {
+        out += x;
+        if (out.includes('\n')) (clearTimeout(timer), resolve(JSON.parse(out.split('\n')[0]) as Record<string, unknown>));
+      });
+      service.on('exit', code => (clearTimeout(timer), reject(new Error(`the service exited ${code}:\n${err}`))));
+    });
+    expect(ready).toMatchObject({ since: expect.stringMatching(/^[0-9a-f]{40}$/), github: expect.stringMatching(/^http:\/\/127\.0\.0\.1:[0-9]+$/) });
+    const actor = { session: 'project', label: 'test' };
+    const until = async (what: string, ok: (s: Record<string, any>) => boolean) => {
+      for (let i = 0; i < 90; i++) {
+        const s = await ask(String(ready.socket), { op: 'status', cwd, actor });
+        if (ok(s)) return s;
+        await new Promise(r => setTimeout(r, 1000));
+      }
+      throw new Error(`${what} not within 90 s:\n${err}`);
+    };
+    // the import of koine at the first commit, then the reconciler's start there
+    await until('the reconciler\'s start', s => s.reconcile?.through === ready.since && s.reconcile?.restored === true);
+    const record = 'progress/history/koine/2026-12-07-a05-t01-x-batch1.md';
+    const answer = await ask(String(ready.socket), { op: 'submit', cwd, actor, events: [{ type: 'claim.propose', subject: 'koine/0.3/A05/T01', payload: { claim: 'checked', record, values: { criteria_checked: ['D1'] } } }] });
+    expect(answer, err).toMatchObject({ ok: true, outcomes: [{ status: 'stored' }] });
+    await new Promise(r => setTimeout(r, 1100));
+    const closed = `${new Date().toISOString().slice(0, 19)}Z`;
+    writeFileSync(pulls, JSON.stringify({ closed: [{ number: 7, closed_at: closed, merged_at: null, updated_at: closed, files: [record] }], open: [] }));
+    const origin = String(ready.origin);
+    let reject: Record<string, any> | undefined;
+    for (let i = 0; i < 90 && !reject; i++) {
+      const tip = await gitAsync(origin, 'rev-parse', 'ledger').then(t => t.trim(), () => '');
+      if (tip) {
+        const files = (await gitAsync(origin, 'ls-tree', '--name-only', `${tip}:events`)).split('\n').filter(Boolean);
+        for (const f of files) {
+          for (const l of (await gitAsync(origin, 'show', `${tip}:events/${f}`)).split('\n').filter(Boolean)) {
+            const e = JSON.parse(l) as Record<string, any>;
+            if (e.type === 'claim.reject' && e.payload?.record === record) reject = e;
+          }
+        }
+      }
+      if (!reject) await new Promise(r => setTimeout(r, 1000));
+    }
+    expect(reject, err).toMatchObject({ source: 'reconciler', subject: 'koine/0.3/A05/T01', payload: { claim: 'checked', reason: 'the pull request koine#7 was closed without merging' } });
+    await stopGroup(service);
   });
 
   it.skipIf(!built)('one command starts the server, the agent and the export; a session\'s event reaches the temporary koine\'s ledger, signed with the test key', { timeout: 120_000 }, async () => {
