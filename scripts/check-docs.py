@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
-"""Validate local Markdown navigation, Casxi planning references, document categories and the "path:line" citations
-(check_citations.py).
+"""Validate the page shape, Casxi planning references and the "path:line" citations (check_citations.py) of the
+Markdown documents.
 
 The front matter of documents is checked by the extractor of atlas/ (atlas/extractor/sources/front-matter.ts,
 the extractor job of CI; koine/0.3/A01/T00 batch 3). This script only blanks the block, so that line numbers
@@ -10,7 +10,9 @@ so are the findings registers, the status rows and "下一步" of the stage stat
 script printed (stage-pages.ts, batch 2), and the retired krepi ID ledger and the progress overview (id-ledger.ts and
 stage-pages.ts, batch 3, which deleted check_krepi_stages.py). The links, anchors and math of the documents are checked by
 the extractor as well (links.ts and math.ts; koine/0.3/A01/T02 batch 1, which deleted heading_anchors.py and
-check_math.py); this script still reads the links for the counts it prints and for the reachability of the documents.
+check_math.py), and so are the document categories, the frozen list, the archive directory and entry reachability, with
+the counts of links, anchors and document files this script printed (documents.ts; batch 2, which deleted
+check_documents.py).
 """
 
 from __future__ import annotations
@@ -19,13 +21,11 @@ import argparse
 from pathlib import Path
 import re
 import sys
-from urllib.parse import unquote, urlsplit
 
 from check_cas_records import validate_cas_records
 from check_citations import validate_citations
 from check_cas_stages import validate_cas_stages
 from check_cas_tracks import validate_cas_tracks
-from check_documents import validate_documents
 
 
 IGNORED = {".git", ".venv", "artifacts", "work", "__pycache__", "node_modules"}
@@ -129,34 +129,17 @@ def validate_decisions(root: Path, docs: dict[Path, str]) -> list[str]:
     return errors
 
 
-def validate(root: Path, warnings: list[str] | None = None) -> tuple[list[str], dict[str, int]]:
+def validate(root: Path) -> tuple[list[str], dict[str, int]]:
     errors: list[str] = []
     files = documents(root)
     texts = {path.resolve(): path.read_text() for path in files}
     docs = {path.resolve(): prose(texts[path.resolve()], path.relative_to(root), errors) for path in files}
-    graph: dict[Path, set[Path]] = {path: set() for path in docs}
-    link_count = anchor_count = 0
+    # The links, their counts and the reachability of the files are the extractor's (atlas/extractor/sources/links.ts and
+    # documents.ts; koine/0.3/A01/T02 batches 1 and 2).
     for path, body in docs.items():
         label = path.relative_to(root)
         if len(re.findall(r"(?m)^# ", body)) != 1:
             errors.append(f"{label}: expected exactly one document title")
-        definitions = dict(re.findall(r"(?m)^\[([^\]]+)\]:\s*<?([^\s>]+)>?", body))
-        targets = re.findall(r"\]\(<?([^\s)>]+)>?(?:\s+\"[^\"]*\")?\)", body)
-        targets += list(definitions.values())
-        # The link and anchor judgments are the extractor's (atlas/extractor/sources/links.ts, koine/0.3/A01/T02 batch
-        # 1); the targets still give the counts and the graph of the reachability below.
-        for target in targets:
-            parsed = urlsplit(target)
-            if parsed.scheme or parsed.netloc:
-                continue
-            link_count += 1
-            resolved = (path.parent / unquote(parsed.path)).resolve() if parsed.path else path
-            if not resolved.exists():
-                continue
-            if resolved in docs:
-                graph[path].add(resolved)
-            if parsed.fragment and resolved.suffix == ".md":
-                anchor_count += 1
         width = None
         for number, line in enumerate(body.splitlines(), 1):
             if line.startswith("|") and line.endswith("|"):
@@ -167,27 +150,11 @@ def validate(root: Path, warnings: list[str] | None = None) -> tuple[list[str], 
             else:
                 width = None
 
-    seen = set()
-    pending = [(root / "README.md").resolve()]
-    while pending:
-        node = pending.pop()
-        if node in seen:
-            continue
-        seen.add(node)
-        pending.extend(graph.get(node, set()) - seen)
-    for path in docs.keys() - seen:
-        errors.append(f"{path.relative_to(root)}: not reachable through links from README.md")
-    # Categories, the frozen list and the reachability of the other files (docs/governance/documents.md).
-    document_errors, document_warnings, document_counts = validate_documents(root, docs, seen)
-    errors.extend(document_errors)
-    if warnings is not None:
-        warnings.extend(document_warnings)
-
     plan_path = (root / "archive/plans/archive/system.md").resolve()
     state_path = (root / "archive/progress/archive/system.md").resolve()
     if plan_path not in docs or state_path not in docs:
         errors.append("missing archived System plan or state file")
-        return errors, {"markdown": len(docs), "links": link_count, "anchors": anchor_count}
+        return errors, {"markdown": len(docs)}
 
     definitions: dict[str, list[str]] = {}
     for number, cells in table_rows(docs[plan_path]):
@@ -295,20 +262,17 @@ def validate(root: Path, warnings: list[str] | None = None) -> tuple[list[str], 
     # Unpinned "path:line" citations of this repository's files outside the known list (ADR-0070).
     citation_errors, citation_counts = validate_citations(root, docs)
     errors.extend(citation_errors)
-    return errors, {"markdown": len(docs), "links": link_count, "anchors": anchor_count,
+    return errors, {"markdown": len(docs),
                     "milestones": len(milestone_ids), "tasks": len(task_ids),
                     "capabilities": len(capability_ids), "interfaces": len(interface_ids),
-                    **cas_counts, **stage_counts, **record_counts, **document_counts, **citation_counts}
+                    **cas_counts, **stage_counts, **record_counts, **citation_counts}
 
 
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--root", type=Path, default=Path(__file__).resolve().parents[1])
     args = parser.parse_args()
-    warnings: list[str] = []
-    errors, counts = validate(args.root.resolve(), warnings)
-    for warning in warnings:
-        print(f"WARNING: {warning}", file=sys.stderr)
+    errors, counts = validate(args.root.resolve())
     for error in errors:
         print(f"ERROR: {error}", file=sys.stderr)
     print(("FAIL" if errors else "PASS") + ": " + ", ".join(f"{key}={value}" for key, value in counts.items()))

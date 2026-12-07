@@ -4,11 +4,13 @@
 // `ledger`. The table is read with the table spec of the same metadata.md, so its columns are the
 // spec's (ADR-0078 decision 23); koine-main.ts reads both pages from main. This module is the one
 // reader of the table (koine/0.3/A05/T01 D3, inventory row 51): the agent (`effectivityRows`), the
-// reconciler (`effectivityReader`), the gate on tables (extractor/spec-gate.ts, at the head read),
-// the CI step 台账引用 (ci/ledger-refs.ts, at the first parent and at the commit read) and the
-// extractor's reading of the export (extractor/lib/ledger-view.ts, at the commit read and, in the
-// replay, at each commit; koine/0.3/A05/T02 D3; the last three `effectivityRowsWith`) all read its
-// rows with `rowsWith`, and the gate and the CI step take the projects in 台账 with `ledgerStages`.
+// reconciler (`effectivityReader`), the gate on tables (extractor/spec-gate.ts, at the head read;
+// its `ledgerOf` also gives the check of entry reachability, extractor/sources/documents.ts,
+// koine/0.3/A01/T02 D3), the CI step 台账引用 (ci/ledger-refs.ts, at the first parent and at the
+// commit read) and the extractor's reading of the export (extractor/lib/ledger-view.ts, at the
+// commit read and, in the replay, at each commit; koine/0.3/A05/T02 D3; the last three
+// `effectivityRowsWith`) all read its rows with `rowsWith`, and the gate (with the check of entry
+// reachability) and the CI step take the projects in 台账 with `ledgerStages`.
 
 import { parseCtx } from '../../extractor/lib/context.ts';
 import { parseTableSpec, plainAt, typedTables, withTableSpec, type TableSpec } from '../../extractor/lib/spec.ts';

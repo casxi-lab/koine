@@ -4,7 +4,8 @@
 // every form, one depending on the other, whose start record came on a side branch merged after
 // main moved on and was later removed and added again; one with a start record only; one whose
 // start record came with its plan row; one with two start records added in the opposite order of
-// their paths) and a later commit that archives a cited document; kosmo with a commit on main, the
+// their paths) and a later commit that archives a cited document, every commit with the page of the document checks
+// and a README.md that links its files (a run at S gives no error); kosmo with a commit on main, the
 // head, and one only on a side branch. It checks the tasks, A and S, the excluded task, every
 // pair's status and coverage against the real extractor and slice command at S, the must-read, the
 // figures and the text output; that a second run reuses the bundles and a run in a new work
@@ -22,7 +23,7 @@ import type { Replay, ReplayPair } from '../../shared/replay.ts';
 import type { Slice } from '../../shared/slice.ts';
 import { replay, type ReplayRun } from '../../replay/main.ts';
 import { slice } from '../../slice/main.ts';
-import { SPEC_PAGE_IN_REPOS } from '../lib/spec-setup.ts';
+import { documentsPageInRepos, readmeLinking, SPEC_PAGE_IN_REPOS } from '../lib/spec-setup.ts';
 import { commitFiles, git, GIT_ENV, initRepo, tempDir } from '../lib/temp-repo.ts';
 
 const T = (n: number) => `kosmo/0.1/F00/T0${n}`;
@@ -80,13 +81,15 @@ const NO_BASELINE = 'baseline: [koine@0000000]';
 const BASE: Record<string, string> = {
   // The table spec (docs/governance/metadata.md#表类型): the extractor reads the plan and status tables by it.
   'docs/governance/metadata.md': SPEC_PAGE_IN_REPOS,
-  'AGENTS.md': '# AGENTS\n', 'README.md': '# koine\n', 'plans/kosmo.md': PROJECT_PLAN, 'plans/kosmo-0.1.md': plan([0, 1, 2, 4]),
+  'docs/governance/documents.md': documentsPageInRepos({ governance: ['docs/governance/metadata.md'] }),
+  'AGENTS.md': '# AGENTS\n', 'plans/kosmo.md': PROJECT_PLAN, 'plans/kosmo-0.1.md': plan([0, 1, 2, 4]),
   'progress/projects/kosmo-0.1.md': STATUS, 'docs/decisions/0001-a.md': adr(1, 'a'),
   'docs/decisions/0002-b.md': adr(2, 'b'), 'docs/architecture/a.md': '# A\n\nArch.\n',
   // A proposal carries front matter (sources/front-matter.ts).
   'docs/proposals/p.md': '---\nkind: proposal\nstatus: open\n---\n\n# P\n', 'docs/other.md': '# Other\n', 'docs/governance/g.md': '# G\n',
   'templates/task-start.md': START_TEMPLATE,
 };
+BASE['README.md'] = readmeLinking(Object.keys(BASE));
 const T00_START = `${H}/2026-11-02-f00-t00-start.md`;
 const t00Start = (k1: string, k2: string, ks: string, other: string) => record('start', T(0), [
   `- 照 ADR-0001，见 [提案](../../../docs/proposals/p.md)、[其他](../../../${other})、\`docs/new.md\`。`,
@@ -118,7 +121,11 @@ beforeAll(() => {
   git(kosmoDir, 'update-ref', 'refs/remotes/origin/main', K2);
 
   initRepo(koine, 'https://github.com/casxi-lab/koine.git');
-  const step = (name: string, files: Record<string, string>) => { commits[name] = commitFiles(koine, files, name); };
+  /** Commit `files` with a README.md that links every file of the commit (those of the index, and `files`). */
+  const step = (name: string, files: Record<string, string>) => {
+    const paths = [...git(koine, 'ls-files').split('\n').filter(Boolean), ...Object.keys(files)];
+    commits[name] = commitFiles(koine, { ...files, 'README.md': readmeLinking(paths) }, name);
+  };
   step('base', BASE);
   step('t00-start', { [T00_START]: t00Start(K1, K2, KS, 'docs/other.md'), 'docs/new.md': '# new\n' });
   step('t00-close', { [`${H}/2026-11-03-f00-t00-close.md`]: record('close', T(0), ['Closed.'], [], '2026-11-03') });
@@ -235,7 +242,7 @@ describe('a replay of invented repositories', () => {
   });
 
   it('gives each task its slice bytes, routine bytes and must-read', async () => {
-    const routine = ['AGENTS.md', 'README.md', 'docs/governance/g.md', 'docs/governance/metadata.md', 'plans/kosmo-0.1.md', 'plans/kosmo.md', 'progress/projects/kosmo-0.1.md', 'templates/task-start.md'];
+    const routine = ['AGENTS.md', 'README.md', 'docs/governance/documents.md', 'docs/governance/g.md', 'docs/governance/metadata.md', 'plans/kosmo-0.1.md', 'plans/kosmo.md', 'progress/projects/kosmo-0.1.md', 'templates/task-start.md'];
     const bytes = routine.reduce((n, p) => n + Buffer.byteLength(BASE[p]), 0);
     const t0 = r.tasks[0];
     const bundles = readdirSync(join(work(), 'bundles'));

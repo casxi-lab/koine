@@ -145,15 +145,15 @@ describe('documents', () => {
     }
   });
 
-  it('report a path that matches no category row or two; without the tables nothing is given', () => {
+  it('give a path that matches no category row or two no category (the check reports it); without the tables nothing is given', () => {
+    // The error doc-category-count is the check's, for every file (sources/documents.ts, tests/documents/documents.test.ts).
     const none = parseDoc('notes/x.md', '# x\n', ctx, undefined, undefined, RULES);
     expect(none.doc.category).toBeUndefined();
     expect(none.doc.lifecycle).toBeUndefined();
-    expect(none.diagnostics).toEqual([expect.objectContaining({ level: 'info', code: 'doc-category-count', message: expect.stringContaining('matches 0 rows') })]);
+    expect(none.diagnostics).toEqual([]);
     const two = parseDocumentRules(PAGE.replace('| `asset` |', '| `extra` | 额外 | `plans/*.md` | — | `active` |\n| `asset` |'), ctx).rules!;
     const both = parseDoc('plans/koine.md', '# x\n', ctx, undefined, undefined, two);
-    expect(both.doc.lifecycle).toBeUndefined();
-    expect(both.diagnostics.map(d => d.message)).toEqual([expect.stringContaining('matches 2 rows (project-plan, extra)')]);
+    expect([both.doc.category, both.doc.lifecycle, both.diagnostics]).toEqual([undefined, undefined, []]);
     const without = parseDoc('plans/koine.md', '# x\n', ctx).doc;
     expect(['category', 'lifecycle', 'successor'].filter(k => k in without)).toEqual([]);
   });

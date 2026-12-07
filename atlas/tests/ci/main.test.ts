@@ -1,5 +1,7 @@
 // The CI entry of the extractor (ci/main.ts, `npm run ci-extract`), against invented repositories
-// and without network access. The koine checkout has a commit A without a warning register; a
+// and without network access. The koine checkout has a commit A without a warning register (with
+// the pages of the table spec and of the document checks, and a README.md that each commit makes
+// link every file, so that a run gives no error of the document checks); a
 // commit C that adds two samples of tests/fixtures/ci/: the copy of the register (six rows) and a
 // status page with the copy of a findings register; a commit D whose register is the sample of
 // the warnings the extractor gives on this invented koine; a commit B that adds an ADR whose title
@@ -19,7 +21,7 @@ import { keyText, parseRegister, REGISTER, REGISTER_TYPE } from '../../ci/warnin
 import { tableSpec } from '../../extractor/lib/spec.ts';
 import { SPEC_GATE_FROM } from '../../extractor/spec-gate.ts';
 import { laDay } from '../../extractor/timeline.ts';
-import { SPEC_PAGE_IN_REPOS, withoutLinksOut, withoutStageIds } from '../lib/spec-setup.ts';
+import { documentsPageInRepos, readmeLinking, SPEC_PAGE_IN_REPOS, withoutLinksOut, withoutStageIds } from '../lib/spec-setup.ts';
 import type { Core, Diagnostic, Entity } from '../../shared/model.ts';
 import { commitFiles, git, GIT_ENV, initRepo, tempDir } from '../lib/temp-repo.ts';
 
@@ -76,17 +78,23 @@ beforeAll(() => {
   // Keep the invented repositories' parses out of the shared parse cache.
   process.env.ATLAS_CACHE = 'off';
   initRepo(koine, 'https://github.com/casxi-lab/koine.git');
+  const files = new Set<string>();
+  /** Commit `added` with a README.md that links every file of the commit. */
+  const commit = (added: Record<string, string>, message: string) => {
+    for (const p of Object.keys(added)) files.add(p);
+    return commitFiles(koine, { ...added, 'README.md': readmeLinking(files) }, message);
+  };
   // The page of the table spec: the register's header and the tables the extractor reads.
-  A = commitFiles(koine, { 'README.md': '# koine\n', 'docs/governance/metadata.md': SPEC_PAGE_IN_REPOS }, 'first');
+  A = commit({ 'docs/governance/metadata.md': SPEC_PAGE_IN_REPOS, 'docs/governance/documents.md': documentsPageInRepos({ governance: ['docs/governance/metadata.md'] }) }, 'first');
   // The findings register with its koine IDs and its links to other files written as SPEC_PAGE_IN_REPOS writes them: no
   // stage plan of the invented koine defines the IDs and none of the pages and records the links name is there, and an
   // undefined ID is an error of the stage checks (extractor/sources/stages.ts), a missing link target one of the link
   // checks (sources/links.ts). Without the stage plan the stage checks do not read the register (sources/stage-pages.ts),
   // as the checker did not.
-  C = commitFiles(koine, { [REGISTER]: fixture(REGISTER), 'progress/projects/koine-0.2.md': withoutStageIds(withoutLinksOut(fixture('koine-0.2-findings.md'))) }, 'a register and a findings register');
-  D = commitFiles(koine, { [REGISTER]: fixture('register-invented.tsv') }, 'the warnings of the invented koine');
-  B = commitFiles(koine, { 'docs/decisions/0001-sample.md': '# Not an ADR title\n' }, 'an ADR the extractor cannot read');
-  E = commitFiles(koine, { [REGISTER]: fixture('register-bad-rows.tsv') }, 'a register that cannot be read');
+  C = commit({ [REGISTER]: fixture(REGISTER), 'progress/projects/koine-0.2.md': withoutStageIds(withoutLinksOut(fixture('koine-0.2-findings.md'))) }, 'a register and a findings register');
+  D = commit({ [REGISTER]: fixture('register-invented.tsv') }, 'the warnings of the invented koine');
+  B = commit({ 'docs/decisions/0001-sample.md': '# Not an ADR title\n' }, 'an ADR the extractor cannot read');
+  E = commit({ [REGISTER]: fixture('register-bad-rows.tsv') }, 'a register that cannot be read');
   for (const key of CLONED) {
     initRepo(source(key), `https://github.com/casxi-lab/${key}.git`);
     commitFiles(source(key), { 'README.md': `# ${key}\n` }, `${key} one`);
