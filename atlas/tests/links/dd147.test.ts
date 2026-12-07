@@ -3,9 +3,10 @@
 // start of a line and made their text itself, so for five kinds of heading the anchor GitHub gives was "missing", and
 // for the first three the one the checker computed was accepted: emphasis with "_", an HTML entity, a reference link in
 // a heading, setext headings, and headings in a block quote, a list item or after one to three spaces. Each case links
-// a page to GitHub's anchors and to the checker's. The same pages run through check-docs.py at the start commit
-// (koine@92369afa) judged every link the other way (the PR of batch 1 cites the output); the parse layer's side of the
-// samples is tests/parse/file.test.ts (koine/0.3/A00/T00).
+// the page at GitHub's anchors, and the first three at the checker's too (it saw no heading of the last two kinds, so it
+// had no anchor of its own there). The same pages run through check-docs.py at the start commit (koine@92369afa) judged
+// every link the other way (the PR of batch 1 cites the output); the parse layer's side of the samples is
+// tests/parse/file.test.ts (koine/0.3/A00/T00).
 
 import { describe, expect, it } from 'vitest';
 import { parseCtx } from '../../extractor/lib/context.ts';

@@ -179,6 +179,28 @@ describe('the links of a document', () => {
     expect(linkCountLine(r.counts)).toBe('markdown=2, links=7, anchors=6');
   });
 
+  it('reads the definitions in list items and block quotes, and every definition of a label', () => {
+    // The checker read only definitions at the start of a line, one per label (the last); CommonMark reads these too, and
+    // a reference uses the first definition of its label (review 1 of batch 1, M1).
+    const page = [
+      '# P', '', '- [a][in-list]', '', '  [in-list]: missing-list.md', '', '> [b][in-quote]', '>', '> [in-quote]: missing-quote.md', '',
+      '[c][twice]', '', '[twice]: missing-first.md', '[twice]: a.md', '',
+    ].join('\n');
+    expect(found(run({ 'p.md': page, 'a.md': '# A\n' }))).toEqual([
+      ['link-target-missing', 'p.md', 5, 'missing link target missing-list.md'],
+      ['link-target-missing', 'p.md', 9, 'missing link target missing-quote.md'],
+      ['link-target-missing', 'p.md', 13, 'missing link target missing-first.md'],
+    ]);
+  });
+
+  it('reads no link in a footnote definition\'s label, an escaped bracket, a lone closing bracket or nested brackets', () => {
+    // The checker read `[^n]: 见` as a definition whose target is 见, and `](x)` after any of these as a link.
+    const page = ['# P', '', 'a](missing-a.md) and \\[b](missing-b.md)', '', '[c [d](a.md)](missing-outer.md)', '', 'note[^n]', '', '[^n]: 见 [e](a.md)', ''].join('\n');
+    const r = run({ 'p.md': page, 'a.md': '# A\n' });
+    expect(found(r)).toEqual([]);
+    expect(r.counts.links).toBe(2);
+  });
+
   it('reads no link in code, and anchors of no heading in code', () => {
     const page = '# P\n\n`[a](missing.md)`\n\n```\n[b](missing.md)\n## Code\n```\n\n    [c](missing.md)\n\n[d](#code)\n';
     expect(found(run({ 'p.md': page }))).toEqual([['link-anchor-missing', 'p.md', 12, 'missing anchor #code']]);
