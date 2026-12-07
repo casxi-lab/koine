@@ -17,7 +17,7 @@
 | koine/0.3/A01 | IN PROGRESS | NOT RUN | 单一解析器；4 个任务；T00、T01 COMPLETE；T02 IN PROGRESS |
 | koine/0.3/A02 | PLANNED | NOT RUN | 抽取器按字段读；2 个任务 |
 | koine/0.3/A03 | IN PROGRESS | NOT RUN | 写入工具与 skill；2 个任务；T01 IN PROGRESS |
-| koine/0.3/A04 | PLANNED | NOT RUN | 预留；1 个任务 |
+| koine/0.3/A04 | IN PROGRESS | NOT RUN | 预留；1 个任务；T00 IN PROGRESS |
 | koine/0.3/A05 | IN PROGRESS | NOT RUN | 台账；3 个任务；T00、T01 COMPLETE；T02 IN PROGRESS |
 | koine/0.3/C00 | IN PROGRESS | NOT RUN | 存量的机械迁移（git 一侧）；6 个任务；T05 IN PROGRESS |
 | koine/0.3/C01 | PLANNED | NOT RUN | 台账的导入与按项目切换；5 个任务 |
@@ -76,7 +76,7 @@
 3. `koine/0.3/A03/T01`（活动，已开工）：批 2，D3；剩余预算 M，≤4 个 `atlas/` 的 PR，用 1。
 4. `koine/0.3/A01/T02`（活动，已开工）：批 2，D3；剩余预算 M，≤3 个 `atlas/` 的 PR，用 1。
 5. `koine/0.3/C00/T05`（活动，已开工）：批 2，D4–D5；剩余预算 M，≤3 批，用 1。
-6. `koine/0.3/A04/T00`（活动，已开工）：批 5（条目 DD-239），D1–D5；剩余预算 L，≤8 个 `atlas/` 的 PR，用 5。
+6. `koine/0.3/A04/T00`（活动，已开工）：批 5，D1–D5；剩余预算 L，≤8 个 `atlas/` 的 PR，用 5。
 
 ## 待负责人决定
 
@@ -252,7 +252,7 @@
 | DD-236 | 2026-12-07 | OPEN | `koine/0.3/A05/T01` [关闭](../history/koine/2026-12-07-a05-t01-close.md#发现)（复核 1 第 3 条） | （中）koine 有 16 个分支不在定时复核 no 62 的预期之内（`docs/…` 14 个、`work/…` 2 个，tip 不是任何 PR 的 head）：15 个的 tip 在 main 的历史上，`docs/shared-group-stop-followup`（`b2284ed8`）没有并入；导出分支 `ledger` 出现之后，每次复核各报一条 warning `ledger-review-unexpected-ref`、留在 `/quality`（koine#991 合并后的手动运行 47891788814 在没有导出时报 16 条 info） | 导出上线之前由负责人定：删去已并入的 15 个、第 16 个另定（推荐）；改 no 62 的设计定，把 tip 在 main 历史上的也算作预期；接受 warning。删远端分支要负责人批准；不是文档结构变化引起的，不归预留行 | `koine/0.3/C01/T00` |
 | DD-237 | 2026-12-07 | OPEN | `koine/0.3/A05/T01` [关闭](../history/koine/2026-12-07-a05-t01-close.md#发现)（koine#991 的 CI 运行 47873338223；复核 1 低 7） | （中）作业 `check` 中 `atlas/` 单元测试一步在 runner 上 379–528 秒，加一个慢用例就超过原先的 10 分钟；OD-D297 把时限改为 20 分钟（koine#992，`koine@06ae73a7:.github/workflows/check.yml`）只是缓解；本机 3 个重任务同时跑时 `koine@a894b741:atlas/tests/ledger/export.test.ts:328` 也超过 20 秒的用例时限 | 承接任务要把 CI 并成一个作业，须同时解决时长：单元测试分片或提速，有在 runner 上的读数，再定时限（负责人 OD-D297）；不是文档结构变化引起的，不归预留行 | `koine/0.3/A01/T03` |
 | DD-238 | 2026-12-07 | OPEN | `koine/0.3/A05/T01` [关闭](../history/koine/2026-12-07-a05-t01-close.md#发现)（复核 1 低 3、第 3 条第 1 点） | （中）定时复核的两处缺口：标签只比名字、不比所指的提交，被挪动的标签报不出来（`koine@a894b741:atlas/ledger/review/review.ts:139–140`；检查点记录有 `commit` 键，可比 `^{}` 行）；投影与快照中能确定的几类是否一致没有人核对，复核只报摘要 | 两处都超出 no 62、no 59 冻结的写法；0.3 的现行任务行都不含定时复核的后续改动，没有承接任务，交负责人定归属（建议 0.4 实例化时分给任务）；不阻断导出上线；不是文档结构变化引起的，不归预留行 | — |
-| DD-239 | 2026-12-07 | OPEN | `koine/0.3/A04/T00` [批 4](../history/koine/2026-12-07-a04-t00-batch4.md#发现)（koine#995 写作者建议，复核 1 M4） | （高）进度总览项目表照 T16 迁移、并照 ADR-0079 决策 12 删去表后讲冻结、并入归档与只建仓的段落之后，项目实体的冻结日期、冻结的 ADR、继任与显示名没有来源：`parseProjects` 只从这些段落读它们（`koine@de281816:atlas/extractor/sources/plans-projects.ts:285`–`:300`），不读 T16 的“日期”“继任”两列，并以区分大小写的 `projectOfName`（`:161`–`:163`；`:265` 只取 Project 格的最后一个词）认不出 `casxi · System`、`casxi · CAS` 两行；System、CAS、kyma 失去 `frozenAt`，kyma 失去继任，System、CAS 的显示名退为仓库名，报 3 条不在登记表中的 warning `project-frozen-day`（`:327`）；现行总览仍是旧表头，0 条 | 读者照 T16 对状态不是“进行”的行读“日期”（冻结、并入归档之日）与“继任”（项目键），Project 格不区分大小写地认项目，有在修复前失败的用例；是本版文档结构变化（T16）引起的抽取器修复，归预留行（共用判据 SR）；触发的提交 koine@`de281816`（koine#995 的合并，把 kyma 读成“归档”；System、CAS 两条此前就有）；复现：在该提交的 worktree 中套用 `<工件目录>/koine-03/a04-t00/b4/d3/probe2.patch`（SHA-256 以 `e4d3553a` 开头），在 `atlas/` 中 `npm run sync -- --worktree .. --out <目录>/data`，再 `npm run -s query -- diagnostics progress/README.md --data <目录>/data --level warning`；在 `koine/0.3/C00/T00` 改写项目表、删去段落的一批合并之前修好，否则那一批在同一 PR 把 3 条 warning 登进 `extractor-warnings.tsv` 并写上本编号 | `koine/0.3/A04/T00` |
+| DD-239 | 2026-12-07 | OPEN | `koine/0.3/A04/T00` [批 4](../history/koine/2026-12-07-a04-t00-batch4.md)（koine#995 写作者建议，复核 1 M4） | （高）进度总览项目表照 T16 迁移、并照 ADR-0079 决策 12 删去表后讲冻结、并入归档与只建仓的段落之后，项目实体的冻结日期、冻结的 ADR、继任与显示名没有来源：`parseProjects` 只从这些段落读它们（`koine@de281816:atlas/extractor/sources/plans-projects.ts:285`–`:300`），不读 T16 的“日期”“继任”两列，并以区分大小写的 `projectOfName`（`:161`–`:163`；`:265` 只取 Project 格的最后一个词）认不出 `casxi · System`、`casxi · CAS` 两行；System、CAS、kyma 失去 `frozenAt`，kyma 失去继任，System、CAS 的显示名退为仓库名，报 3 条不在登记表中的 warning `project-frozen-day`（`:327`）；现行总览仍是旧表头，0 条 | 读者照 T16 对状态不是“进行”的行读“日期”（冻结、并入归档之日）与“继任”（项目键），Project 格不区分大小写地认项目，有在修复前失败的用例；是本版文档结构变化（T16）引起的抽取器修复，归预留行（共用判据 SR）；触发的提交 koine@`de281816`（koine#995 的合并，把 kyma 读成“归档”；System、CAS 两条此前就有）；复现：在该提交的 worktree 中套用 `<工件目录>/koine-03/a04-t00/b4/d3/probe2.patch`（SHA-256 以 `e4d3553a` 开头），在 `atlas/` 中 `npm run sync -- --worktree .. --out <目录>/data`，再 `npm run -s query -- diagnostics progress/README.md --data <目录>/data --level warning`；在 `koine/0.3/C00/T00` 改写项目表、删去段落的一批合并之前修好，否则那一批在同一 PR 把 3 条 warning 登进 `extractor-warnings.tsv` 并写上本编号 | `koine/0.3/A04/T00` |
 
 ### 已处置
 
