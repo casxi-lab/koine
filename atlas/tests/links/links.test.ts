@@ -181,21 +181,28 @@ describe('the links of a document', () => {
 
   it('reads the definitions in list items and block quotes, and every definition of a label', () => {
     // The checker read only definitions at the start of a line, one per label (the last); CommonMark reads these too, and
-    // a reference uses the first definition of its label (review 1 of batch 1, M1).
+    // a reference uses the first definition of its label; each definition's target is judged (review 1 of batch 1, M1;
+    // verification 1, L1).
     const page = [
       '# P', '', '- [a][in-list]', '', '  [in-list]: missing-list.md', '', '> [b][in-quote]', '>', '> [in-quote]: missing-quote.md', '',
-      '[c][twice]', '', '[twice]: missing-first.md', '[twice]: a.md', '',
+      '[c][twice]', '', '[twice]: missing-first.md', '[twice]: missing-second.md', '',
     ].join('\n');
     expect(found(run({ 'p.md': page, 'a.md': '# A\n' }))).toEqual([
       ['link-target-missing', 'p.md', 5, 'missing link target missing-list.md'],
       ['link-target-missing', 'p.md', 9, 'missing link target missing-quote.md'],
       ['link-target-missing', 'p.md', 13, 'missing link target missing-first.md'],
+      ['link-target-missing', 'p.md', 14, 'missing link target missing-second.md'],
     ]);
   });
 
   it('reads no link in a footnote definition\'s label, an escaped bracket, a lone closing bracket or nested brackets', () => {
-    // The checker read `[^n]: 见` as a definition whose target is 见, and `](x)` after any of these as a link.
-    const page = ['# P', '', 'a](missing-a.md) and \\[b](missing-b.md)', '', '[c [d](a.md)](missing-outer.md)', '', 'note[^n]', '', '[^n]: 见 [e](a.md)', ''].join('\n');
+    // The checker read `[^n]: 见` as a definition whose target is 见, and `](x)` after any of these as a link. A footnote
+    // definition of one word alone on its line, `[^m]: 见`, is a link reference definition to CommonMark without GFM's
+    // footnotes; the parse layer reads it as a footnote (verification 1, L2).
+    const page = [
+      '# P', '', 'a](missing-a.md) and \\[b](missing-b.md)', '', '[c [d](a.md)](missing-outer.md)', '', 'note[^n] and note[^m]', '',
+      '[^n]: 见 [e](a.md)', '', '[^m]: 见', '',
+    ].join('\n');
     const r = run({ 'p.md': page, 'a.md': '# A\n' });
     expect(found(r)).toEqual([]);
     expect(r.counts.links).toBe(2);
