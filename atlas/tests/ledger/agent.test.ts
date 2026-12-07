@@ -286,8 +286,12 @@ describe('review 1: the queue and the order of checks (M1, M3, L1–L3)', () => 
   });
   it('the importer\'s effective claims before a cutover are stored (M3); a proof session takes no number (L8)', async () => {
     const s = setup();
-    const out = await s.agent.submitInternal('importer', { session: 'project', label: 'importer' }, [{ project: 'kosmo', type: 'claim.confirm', subject: 'kosmo/0.1/F08/T02', payload: { claim: 'close', record: 'progress/history/kosmo/x.md', values: { result: 'PASS' }, commit: 'c'.repeat(40) } }]);
-    expect(out).toMatchObject([{ status: 'stored' }]);
+    const close = { project: 'kosmo', type: 'claim.confirm', subject: 'kosmo/0.1/F08/T02', payload: { claim: 'close', record: 'progress/history/kosmo/x.md', values: { result: 'PASS' }, commit: 'c'.repeat(40) } };
+    // The close is guarded against the task's imported status row (koine/0.3/A05/T02, OD-D285 question 4).
+    expect(await s.agent.submitInternal('importer', { session: 'project', label: 'importer' }, [close])).toMatchObject([{ status: 'refused', code: 'no-genesis' }]);
+    const row = { project: 'kosmo', type: 'genesis', subject: 'kosmo', payload: { fact: 'task.row', value: { id: 'kosmo/0.1/F08/T02', page: 'progress/projects/kosmo-0.1.md', after: null, cells: ['`kosmo/0.1/F08/T02`', 'COMPLETE', 'PASS', 'n'], work: 'COMPLETE', result: 'PASS' }, source: 'koine@3942d0bf:progress/projects/kosmo-0.1.md:40' } };
+    const out = await s.agent.submitInternal('importer', { session: 'project', label: 'importer' }, [row, close]);
+    expect(out).toMatchObject([{ status: 'stored' }, { status: 'stored' }]);
     expect(await s.agent.handle({ op: 'take', cwd: KOINE, actor: { ...ACTOR, role: 'proof' }, prefix: 'OD-D' })).toMatchObject({ ok: false, code: 'proof-takes-no-number' });
   });
 });

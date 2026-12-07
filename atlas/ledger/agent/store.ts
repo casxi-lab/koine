@@ -5,7 +5,8 @@
 //   events waiting to be sent (signed, with their `expect`, while homelab is unreachable; or unsigned,
 //   declared for the project, while the session wrote from outside any worktree), the numbers taken
 //   from the leases and not yet used, and the refusals the session has not yet been told about;
-// - the reconciler's state (koine/0.3/A05/T01: how far it reconciled main, and what it carries).
+// - the reconciler's state (koine/0.3/A05/T01: how far it reconciled main, and what it carries), and
+//   the import's and the mirror's (koine/0.3/A05/T02: what was imported where, how far it mirrored).
 // Files are replaced whole through a temporary file, fsync'd, then renamed, so a crash leaves the old
 // or the new content; the mirror is a JSONL file appended to and fsync'd; at load a torn last line
 // is cut off, and any other bad line stops the agent.
@@ -147,6 +148,16 @@ export class Store {
 
   saveReconcileState(state: unknown): void {
     writeWhole(path.join(this.dir, 'reconcile.json'), `${JSON.stringify(state)}\n`);
+  }
+
+  /** The import's and the mirror's state (ledger/import/mirror.ts); undefined before the import is written. */
+  importState(): unknown {
+    const file = path.join(this.dir, 'import.json');
+    return existsSync(file) ? JSON.parse(readFileSync(file, 'utf8')) : undefined;
+  }
+
+  saveImportState(state: unknown): void {
+    writeWhole(path.join(this.dir, 'import.json'), `${JSON.stringify(state)}\n`);
   }
 
   /** The projects that have a state file. */

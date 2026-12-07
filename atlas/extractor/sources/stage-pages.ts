@@ -86,8 +86,9 @@ const NOTE_TASKS = /T(\d{2})(?:–T(\d{2}))?/g;
 const NOTE_SEGMENT = new RegExp(`^(T\\d{2}(?:–T\\d{2})?(?:、T\\d{2}(?:–T\\d{2})?)*) (${NOTE_STATES.join('|')})$`);
 /** The tags of a 下一步 item (ADR-0079 decision 3); WAIT_TAGS only in the projects koine passes over (koine). */
 export const NEXT_TAGS = ['活动', '已开工', '未开工', '可执行', '不在活动位', '纯等待负责人决定', '决定后收尾'];
-const WAIT_TAGS = ['纯等待负责人决定', '决定后收尾'];
-const PASS_OVER_PROJECTS = new Set<string>(['koine']);
+/** The two wait tags (also read by the importer, koine/0.3/A05/T02: OD-D285 question 3). */
+export const WAIT_TAGS = ['纯等待负责人决定', '决定后收尾'];
+export const PASS_OVER_PROJECTS = new Set<string>(['koine']);
 const CRITERIA_KEYS = 'D\\d+(?:[、–]D\\d+)*';
 const NEXT_SHAPE = new RegExp(`^(\\d+)\\. \`([^\`]+)\`(?:（([^（）]+)）)?：`
   + `(?:本批判据待开工记录|批 \\d+，(?:${CRITERIA_KEYS}|不勾判据)|${CRITERIA_KEYS})`

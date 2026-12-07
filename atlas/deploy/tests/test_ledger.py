@@ -394,10 +394,21 @@ class Robustness(LedgerCase):
         self.assertEqual(g["tasks"][TASK]["checked"], ["D3"])
         self.assertEqual(g["tasks"][TASK]["rejected"], ["D2"])
         self.assertEqual(g["tasks"]["koine/0.3/A05/T01"]["checked"], ["D1"])
-        again = {**events[-2], "seq": len(events) + 1,
+        # the last confirmation on the task before the reopen, checking D1 again in a later record
+        last = next(e for e in reversed(events[:-1]) if e["type"] == "claim.confirm" and e["subject"] == TASK)
+        again = {**last, "seq": len(events) + 1,
                  "payload": {"claim": "checked", "record": "progress/history/koine/2026-12-08-a05-t00-batch3.md",
                              "values": {"criteria_checked": ["D1"]}, "commit": "c" * 40}}
         self.assertEqual(L.replay(SPEC, [*events, again])["groups"]["main"]["tasks"][TASK]["checked"], ["D1", "D3"])
+
+    def test_genesis_facts_act_as_their_kinds(self):  # koine/0.3/A05/T02 inventory no 13, 16, 17 (shared/ledger/genesis.ts)
+        g = L.replay(SPEC, load("events.json"))["groups"]["main"]
+        self.assertEqual({k: v for k, v in g["slots"]["kyto"].items() if k != "seq"}, {"slots": 2, "decision": "OD-M12", "date": "2026-12-05"})
+        self.assertEqual(g["decisions"]["OD-D230"]["state"], "answered")
+        self.assertNotIn("OD-D246", g["decisions"])
+        self.assertEqual((g["tasks"]["koine/0.3/C00/T05"]["stopped"], g["tasks"]["koine/0.3/C00/T05"]["work"]), (False, "PLANNED"))
+        self.assertEqual((g["tasks"]["koine/0.3/C00/T04"]["paused"], g["tasks"]["koine/0.3/C00/T04"]["work"]), (True, "BLOCKED"))
+        self.assertEqual(g["tasks"]["koine/0.3/G00/T04"]["wait"], {"reason": "owner-decision", "criteria": [], "on": "—", "until": "—"})
 
     def test_counts_by_criterion_reference_and_the_result(self):  # row 29 (DD-209)
         g = L.replay(SPEC, load("events.json"))["groups"]["main"]

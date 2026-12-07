@@ -5,7 +5,9 @@
 // - At its first start (and after its state is lost) it primes: it walks main's first-parent history
 //   from the root to its start (the import's commit) and keeps what carries regardless of the ledger
 //   (the frozen denominators, where each decision is recorded, which batch checked each criterion),
-//   writing nothing (review 1, M3). Closes held before the start are the import's (A05/T02). When the
+//   writing nothing (review 1, M3). Closes merged before the start with criteria not all effective
+//   are the import's: it lists them (ledger/import/), and the first start reads them into `held`
+//   after the prime, waiting until the import is done (DD-224, koine/0.3/A05/T02). When the
 //   ledger already holds its events (the state lost), it then rebuilds the state as `recompute`
 //   computes it, up to the last commit whose events the ledger holds, writing nothing (verification
 //   1, N1).
@@ -16,7 +18,9 @@
 //   stage (H1), and decide.ts gives the events, on the plan and findings views of the ledger as it is
 //   (H2), which the agent signs and posts in turn with the sessions' requests. A commit it cannot
 //   decide (the plan view does not know), whose events are refused, or a main that no longer holds
-//   the last commit reconciled (rewritten, L2) stops it there, with an alarm.
+//   the last commit reconciled (rewritten, L2) stops it there, with an alarm. With the import's mirror
+//   (koine/0.3/A05/T02), a commit waits until the mirror has imported the one before it
+//   (`stopped: mirror`, no alarm): the agent alternates the two, one commit at a time.
 // - Pull requests closed without a merge (github.ts, OD-D279 question 3): a pending claim of a record
 //   such a pull request changed, proposed before it closed, with no open pull request changing the
 //   record, is rejected.
@@ -42,7 +46,7 @@ import type { LedgerSpec } from '../../shared/ledger/spec.ts';
 import { splitFrontMatter } from '../../parse/frontmatter.ts';
 import {
   advanceCarry, applyPending, copyCarry, decideMerge, draftIds, emptyCarry, NO_TABLE, pendingClaims,
-  type Carry, type CommitTable, type MergeInput, type Pending, type ReconcileDraft, type ReconcilePlan,
+  type Carry, type CommitTable, type Held, type MergeInput, type Pending, type ReconcileDraft, type ReconcilePlan,
 } from './decide.ts';
 import type { ReconcileGit } from './git.ts';
 import { RateLimited, type PullsReader } from './github.ts';
@@ -101,6 +105,18 @@ export interface ReconcilerDeps {
   state: StateFile;
   /** The commit to start after when there is no state yet (the import's commit); undefined: not started. */
   since?: string;
+  /**
+   * The closes the import found merged before its commit with criteria not all effective (DD-224;
+   * koine/0.3/A05/T02 D1, ledger/import/): read into `held` at the first start, after the prime.
+   * Absent: no import hands any over; undefined: the import is not done yet, and the first start waits.
+   */
+  imported?(): readonly Held[] | undefined;
+  /**
+   * The last commit the import's mirror imported (ledger/import/mirror.ts): a commit is reconciled only
+   * once the mirror holds the one before it, so the two go one commit at a time (review 1 M1). Absent:
+   * no mirror runs.
+   */
+  mirroredThrough?(): string | undefined;
   now(): string;
   log?(m: string): void;
 }
@@ -138,13 +154,18 @@ export class TableReader {
   /** No first parent, or no 台账生效表 section on it: no project has a row. A table that does not read throws. */
   async at(commit: string): Promise<CommitTable> {
     const parent = await this.git.parent(commit);
-    if (parent === undefined) return NO_TABLE;
-    const tracking = await this.git.show(parent, TRACKING);
+    return parent === undefined ? NO_TABLE : this.on(parent);
+  }
+
+  /** The table on the commit itself (the import reads the rows its own pull request added; koine/0.3/A05/T02). */
+  async on(commit: string): Promise<CommitTable> {
+    const tracking = await this.git.show(commit, TRACKING);
     if (tracking === undefined || !/^## 台账生效表[ \t]*$/m.test(tracking)) return NO_TABLE;
-    const metadata = await this.git.show(parent, METADATA);
+    const metadata = await this.git.show(commit, METADATA);
     if (metadata === undefined) return NO_TABLE;
-    const byProject = new Map(this.rows(tracking, metadata).map(r => [r.project, r]));
-    return { effectivity: p => byProject.get(p)?.state, stage: p => byProject.get(p)?.stage };
+    const rows = this.rows(tracking, metadata);
+    const byProject = new Map(rows.map(r => [r.project, r]));
+    return { effectivity: p => byProject.get(p)?.state, stage: p => byProject.get(p)?.stage, projects: () => rows.map(r => r.project) };
   }
 }
 
@@ -268,7 +289,10 @@ export class Reconciler {
     if (!this.s || this.busy) return { reconciled: 0, closed: 0 };
     this.busy = true;
     try {
-      if (!this.s.primed && !(await this.prime())) return { reconciled: 0, closed: 0, stopped: 'git' };
+      if (!this.s.primed) {
+        if (this.d.imported && this.d.imported() === undefined) return { reconciled: 0, closed: 0, stopped: 'import' };
+        if (!(await this.prime())) return { reconciled: 0, closed: 0, stopped: 'git' };
+      }
       if (!this.s.restored) {
         const stopped = await this.restore();
         if (stopped) return { reconciled: 0, closed: 0, stopped };
@@ -283,6 +307,9 @@ export class Reconciler {
 
   private async prime(): Promise<boolean> {
     const s = this.s!;
+    // The import's held closes (DD-224) come with the prime; until the import is done, the first start waits.
+    const imported = this.d.imported ? this.d.imported() : [];
+    if (imported === undefined) return false;
     let carry: Carry;
     try {
       // The clone may not hold the start yet (a fresh clone, an import merged after its last fetch).
@@ -292,6 +319,7 @@ export class Reconciler {
       this.alarm('git', 'git', `the prime (the root to ${s.start.slice(0, 8)}): ${message(e)}`);
       return false;
     }
+    carry.held = [...carry.held, ...imported.map(h => ({ ...h, values: { ...h.values } }))];
     Object.assign(s, copyCarry(carry), { base: carry, primed: true });
     this.clear('git');
     this.save();
@@ -390,6 +418,26 @@ export class Reconciler {
     }
     let n = 0;
     for (const commit of commits) {
+      // One commit at a time with the import's mirror (koine/0.3/A05/T02, review 1 M1): the main group
+      // the shadow period's effective criteria are read from must hold the commits before this one. The
+      // mirror is ahead only after both states were rebuilt from the ledger (a commit the mirror wrote
+      // and the reconciler did not): it holds them too.
+      if (this.d.mirroredThrough) {
+        const m = this.d.mirroredThrough();
+        let behind = m === undefined;
+        if (m !== undefined && m !== s.through) {
+          try {
+            behind = !(await this.d.git.isAncestor(s.through, m));
+          } catch (e) {
+            this.alarm('git', 'git', `${commit.slice(0, 8)}: ${message(e)}`);
+            return { reconciled: n, closed: 0, stopped: 'git' };
+          }
+        }
+        if (behind) {
+          this.clear('git');
+          return { reconciled: n, closed: 0, stopped: 'mirror' };
+        }
+      }
       let input: MergeInput;
       try {
         input = await readMerge(spec, this.d.git, commit, this.d.effectiveDay());
