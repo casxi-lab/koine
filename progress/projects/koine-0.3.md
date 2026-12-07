@@ -19,7 +19,7 @@
 | koine/0.3/A03 | IN PROGRESS | NOT RUN | 写入工具与 skill；2 个任务；T01 IN PROGRESS |
 | koine/0.3/A04 | IN PROGRESS | NOT RUN | 预留；1 个任务；T00 IN PROGRESS |
 | koine/0.3/A05 | IN PROGRESS | NOT RUN | 台账；3 个任务；T00、T01 COMPLETE；T02 IN PROGRESS |
-| koine/0.3/C00 | IN PROGRESS | NOT RUN | 存量的机械迁移（git 一侧）；6 个任务；T05 IN PROGRESS |
+| koine/0.3/C00 | IN PROGRESS | NOT RUN | 存量的机械迁移（git 一侧）；6 个任务；T05 COMPLETE |
 | koine/0.3/C01 | PLANNED | NOT RUN | 台账的导入与按项目切换；5 个任务 |
 
 ## 任务
@@ -54,7 +54,7 @@
 | koine/0.3/C00/T02 | PLANNED | NOT RUN | 未开工；承接 0.2 的 [DD-168](koine-0.2.md#发现登记) 中 kyto 的提案头与 0.3 的 [DD-195](#发现登记)；[计划变更](../history/koine/2026-12-03-ledger-plan-change.md)改写，[计划变更](../history/koine/2026-12-03-c00-t02-t04-plan-change.md)加 1 批 |
 | koine/0.3/C00/T03 | PLANNED | NOT RUN | 未开工；承接 0.2 的 [DD-168](koine-0.2.md#发现登记) 中 kosmo 的提案头与 0.3 的 [DD-195](#发现登记)；[计划变更](../history/koine/2026-12-03-ledger-plan-change.md)改写 |
 | koine/0.3/C00/T04 | PLANNED | NOT RUN | 未开工；承接 0.2 的 [DD-168](koine-0.2.md#发现登记) 中 krepi 的提案头与 0.3 的 [DD-195](#发现登记)；[计划变更](../history/koine/2026-12-03-ledger-plan-change.md)改写，[计划变更](../history/koine/2026-12-03-c00-t02-t04-plan-change.md)加 1 批、并入跨项目条目表 |
-| koine/0.3/C00/T05 | IN PROGRESS | NOT RUN | 批 1 勾选 D1–D3；`koine/0.3/A05/T01` 关闭后回到活动位（TS-18）；[开工](../history/koine/2026-12-04-c00-t05-start.md)、[批 1](../history/koine/2026-12-05-c00-t05-batch1.md)、[计划变更](../history/koine/2026-12-05-c00-t05-d1-plan-change.md) |
+| koine/0.3/C00/T05 | COMPLETE | PASS | D1–D5 勾选（批 2 重勾 D1、D2）；[关闭](../history/koine/2026-12-07-c00-t05-close.md)；登记 [DD-210、DD-211](#发现登记)；计划变更：[D5](../history/koine/2026-12-04-c00-t05-d5-plan-change.md)、[D1](../history/koine/2026-12-05-c00-t05-d1-plan-change.md)、[D2](../history/koine/2026-12-07-c00-t05-d2-plan-change.md)；预算 M，≤3 批，用 2 |
 | koine/0.3/C01/T00 | PLANNED | NOT RUN | 未开工；承接 0.3 的 [DD-199、DD-201、DD-204、DD-210、DD-216、DD-228](#发现登记)；[计划变更](../history/koine/2026-12-03-ledger-plan-change.md)新增，[计划变更](../history/koine/2026-12-04-c00-t05-plan-change.md)加依赖 `koine/0.3/C00/T05` |
 | koine/0.3/C01/T01 | PLANNED | NOT RUN | 未开工；承接 0.3 的 [DD-228](#发现登记)；[计划变更](../history/koine/2026-12-03-ledger-plan-change.md)新增 |
 | koine/0.3/C01/T02 | PLANNED | NOT RUN | 未开工；承接 0.3 的 [DD-228](#发现登记)；[计划变更](../history/koine/2026-12-03-ledger-plan-change.md)新增 |
@@ -75,7 +75,7 @@
 2. `koine/0.3/A05/T02`（活动，已开工）：批 3，D3–D6；剩余预算 M，≤3 个 `atlas/` 的 PR，用 2。
 3. `koine/0.3/A03/T01`（活动，已开工）：批 2，D3；剩余预算 M，≤4 个 `atlas/` 的 PR，用 1。
 4. `koine/0.3/A01/T02`（活动，已开工）：批 3，D1、D2、D4、D5；剩余预算 M，≤3 个 `atlas/` 的 PR，用 2。
-5. `koine/0.3/C00/T05`（活动，已开工）：批 2，D4–D5；剩余预算 M，≤3 批，用 1。
+5. `koine/0.3/G02/T00`（活动，未开工）：本批判据待开工记录；剩余预算 S，1 批，用 0。
 6. `koine/0.3/A04/T00`（活动，已开工）：批 5，D1–D5；剩余预算 L，≤8 个 `atlas/` 的 PR，用 5。
 
 ## 待负责人决定
@@ -217,6 +217,9 @@
 | OD-D296 | 2026-12-07 | 以问题工具问两题，都选推荐项：第 1 题 `koine/0.3/A05/T01` 批 3 核对 1 发现已切换项目的导出快照改写链接、状态说明超过 300 字（`koine/0.3/A05/T02` 盘点 no 75），选“批 2 记录不勾 D3，no 75 回批 3 修”（另两项为“保留 D3 勾选，登记 DD-235 交 A05/T02 批 3”“登记 DD-235 交预留行 A04/T00”；DD-235 是提问时为该条拟的号，未选、未登记，不再分配）；第 2 题 `koine/0.3/A05/T02` 批 3“写作 1 + 复核 1”（另两项为“写作 1 + 复核 2”“先不开”）；回答文件 `doc-governance-2026-11-17/koine-03/owner-answers-od-d296.json`，SHA-256 `82b40690b3586e70d25226a22b532bbf3e80e3d80b2f9cd162947b6afdbf49c4` | [`koine/0.3/A05/T02` 批 2 记录](../history/koine/2026-12-07-a05-t02-batch2.md#负责人的决定) |
 | OD-D297 | 2026-12-07 | 以问题工具问一题，选推荐项：`koine/0.3/A05/T01` 批 3 的 koine#991 上作业 `check` 两次失败、单元测试一步到 528 秒，ADR-0074 决策 14 记的 10 分钟时限不够，选“另开小 PR 改为 20 分钟”，先于 koine#991 合并（koine#992），根本的办法登记为发现交 `koine/0.3/A01/T03`（另两项为“随 koine#991 一起改为 20 分钟”“不改时限，先拆作业”）；回答文件 `doc-governance-2026-11-17/koine-03/owner-answers-od-d297.json`，SHA-256 `fbe18feadbef2bba8b6ebc74b79e5ebcba96912ce3099f04debf82db33a0fad4` | [`koine/0.3/A05/T01` 关闭记录](../history/koine/2026-12-07-a05-t01-close.md#负责人的决定) |
 | OD-D298 | 2026-12-07 | 以问题工具问一题，选推荐项：`koine/0.3/A05/T01` 批 3 的 koine#991 合并后手动运行定时复核的工作流 `ledger-review` 启动即失败，koine 仓库级的 action 允许清单缺上传一步的 `actions/upload-artifact`（v7.0.2），选“加进允许清单”，写后回读、再手动运行一次（另两项为“另开小 PR 去掉上传一步”“暂不处理，D4 记未运行”）；回答文件 `doc-governance-2026-11-17/koine-03/owner-answers-od-d298.json`，SHA-256 `7eef81ec0d02da2813dee37328307c6afddab87d49d44d6d51c1da872fbf95dd` | [`koine/0.3/A05/T01` 关闭记录](../history/koine/2026-12-07-a05-t01-close.md#负责人的决定) |
+| OD-D299 | 2026-12-07 | 以问题工具问两题：第 1 题 `koine/0.3/C00/T05` 批 2 选推荐项“协调会话自做 + 复核 1”（另两项为“写作 1 + 复核 1”“先不开”）；第 2 题给 krepi、kyto 两线的告知用 SendMessage 发给“Krepi 0.1”“Kyto 0.1”被拒，选“你核实后告诉我发给谁”（不是推荐项；推荐项为“由你转交”，另一项“暂不发，D4 两线后做”）；回答文件 `doc-governance-2026-11-17/koine-03/owner-answers-od-d299.json`，SHA-256 `b86b5be2253176157618b6353669e8f99e846dda52ab1b9daeba667c5bbf7cb2` | [`koine/0.3/C00/T05` 关闭记录](../history/koine/2026-12-07-c00-t05-close.md#负责人的决定) |
+| OD-D300 | 2026-12-07 | 接着 OD-D299 第 2 题，协调会话只读核实认领“Krepi 0.1”“Kyto 0.1”两个名字的是同一会话在本机的另一个名字之后，以问题工具问一题，选推荐项“发本机名”：告知发给两线会话的本机名（另两项为“你先去改名”“暂不发”）；回答文件 `doc-governance-2026-11-17/koine-03/owner-answers-od-d300.json`，SHA-256 `e6232b8ef19ef973ac9126ae8b175f98d66a11c7f28d2eeeb22a7eb7a1f05400` | [`koine/0.3/C00/T05` 关闭记录](../history/koine/2026-12-07-c00-t05-close.md#负责人的决定) |
+| OD-D302 | 2026-12-07 | `koine/0.3/C00/T05` 批 2 开批前读完四线对批 1 抽查（D4）的答复，以问题工具问三题：第 1 题读法选推荐项“五项内都改”（另两项为“只改错的与五项”“只改错的”）；第 2 题 kyto 指出的作答次数选推荐项“照改并做计划变更”，D2 由 2,167 改为 2,166（另一项为“计数不改”）；第 3 题重转之后的核对选“协调会话自核”（不是推荐项；推荐项为“各线再核有变的样本”）；回答文件 `doc-governance-2026-11-17/koine-03/owner-answers-od-d302.json`，SHA-256 `8b94bcc3d994be5d13bd00b97415d16db241f960614e2e5536bfc6ccd80139b3` | [`koine/0.3/C00/T05` 关闭记录](../history/koine/2026-12-07-c00-t05-close.md#负责人的决定)；第 2 题见[计划变更记录](../history/koine/2026-12-07-c00-t05-d2-plan-change.md) |
 
 ## 发现登记
 
