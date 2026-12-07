@@ -29,6 +29,24 @@ beforeAll(async () => {
 
 afterAll(() => tmp.remove());
 
+/** The milestones and tasks of the stage plans, the findings and owner decisions of the status pages, as the bundle has them. */
+function stageFacts(core: Core) {
+  const es = core.entities as unknown as Record<string, any>[];
+  const plan = /^plans\/(krepi|kalyx|kosmo|kyto|koine)-(\d+\.\d+)(?:-[a-z]\d{2})?\.md$/;
+  const ofPlan = (e: Record<string, any>) => {
+    const m = plan.exec(e.src?.path ?? '');
+    return m !== null && `${m[1]}@${m[2]}` === e.version;
+  };
+  const sortById = <T extends unknown[]>(xs: T[]) => xs.sort((a, b) => (String(a[0]) < String(b[0]) ? -1 : 1));
+  return {
+    milestones: sortById(es.filter(e => e.kind === 'milestone' && ofPlan(e)).map(e => [e.id, e.work])),
+    tasks: sortById(es.filter(e => e.kind === 'task' && ofPlan(e)).map(e => [e.id, e.work, e.queue ?? null,
+      (e.deps ?? []).filter((d: string) => d.startsWith(`${e.project}/`))])),
+    findings: sortById(es.filter(e => e.kind === 'finding' && e.present && /^progress\/projects\//.test(e.src?.path ?? '')).map(e => [e.number, e.state, e.assignees])),
+    decisions: sortById(es.filter(e => e.kind === 'owner-decision' && e.present && e.stateSource !== 'prose').map(e => [e.number, e.stateSource])),
+  };
+}
+
 describe('the extractor on the sample tree', () => {
   it('writes a bundle, with the errors of a tree that is no consistent koine', () => {
     // Its metadata.md is koine's page, naming koine's and krepi's IDs; its kyto and koine stages have no milestone
@@ -48,6 +66,28 @@ describe('the extractor on the sample tree', () => {
     expect(errors.filter(d => d.code === 'ledger-place').map(d => d.message)).toEqual([
       'plans/krepi-id-migration.md: the retired krepi ID ledger stays at exactly one of plans/krepi-id-migration.md and archive/plans/krepi-id-migration.md, found neither (ADR-0071)',
     ]);
+  });
+
+  it('reads the stages of the sample as the comparison\'s other items had them (review 1 of batch 3, L3)', () => {
+    // The tuples of expected.json (koine@6c0da48b:scripts/fixtures/parsers/expected.json) for stage-milestones,
+    // stage-tasks, deps, queue, cancelled, work-milestones, work-tasks, findings, finding-assignees, od-open and od-decided,
+    // written as the entities that gave them; anchors is koine/0.3/A01/T02's (a01-t01-d4.tsv).
+    const G = (n: number) => `koine/0.1/G00/T${String(n).padStart(2, '0')}`;
+    expect(stageFacts(core)).toEqual({
+      milestones: [['kalyx/0.2/F00', 'IN PROGRESS'], ['koine/0.1/G00', 'PLANNED'], ['krepi/0.1/F00', 'IN PROGRESS'], ['krepi/0.1/V00', 'COMPLETE'],
+        ['kyto/0.1/E00', 'PLANNED'], ['kyto/0.1/H00', 'IN PROGRESS']],
+      tasks: [
+        ['kalyx/0.2/F00/T00', 'IN PROGRESS', 1, []],
+        ...Array.from({ length: 11 }, (_, n) => [G(n), 'PLANNED', n + 1, n === 10 ? [G(9)] : []]),
+        ['krepi/0.1/F00/T00', 'COMPLETE', 1, []], ['krepi/0.1/F00/T01', 'IN PROGRESS', 3, ['krepi/0.1/V00/T00']],
+        ['krepi/0.1/V00/T00', 'COMPLETE', 2, ['krepi/0.1/F00/T00']], ['krepi/0.1/V00/T01', 'CANCELLED', null, []],
+        ['kyto/0.1/E00/T00', 'PLANNED', 3, ['kyto/0.1/H00/T00', 'kyto/0.1/H00/T01']], ['kyto/0.1/E00/T01', 'CANCELLED', null, []],
+        ['kyto/0.1/H00/T00', 'COMPLETE', 1, []], ['kyto/0.1/H00/T01', 'IN PROGRESS', 2, ['kyto/0.1/H00/T00']],
+      ],
+      findings: [['KD-01', 'open', ['krepi/0.1/F00/T01']], ['MD-01', 'open', ['kyto/0.1/H00/T01']], ['MD-02', 'open', []],
+        ['MD-03', 'resolved', ['kyto/0.1/H00/T00']]],
+      decisions: [['OD-M01', 'table'], ['OD-M02', 'decided-table']],
+    });
   });
 
   it('judges the overview rows as the page says (the comparison\'s overview item)', () => {

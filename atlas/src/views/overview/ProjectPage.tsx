@@ -128,7 +128,7 @@ export function ProjectPage({ project: p }: { project: Project }) {
   const readmeSays: 'active' | 'planned' | undefined = live ? (p.state as 'active' | 'planned') : undefined;
   const started = current && (current.phase === 'active' || current.phase === 'done');
   // The join derives Project.state from the status pages and keeps the README's own word in
-  // Project.readmeState; the readme-state-stale warning gives the README line to link to.
+  // Project.readmeState; the readme-state-stale error (the stage checks' checkOverview) gives the README line to link to.
   const readmeDiag = useMemo(() => readmeDrift(atlas.core.diagnostics, p.id), [atlas, p.id]);
   const readmeStale = !asOf && (!!p.readmeState || !!readmeDiag || (!!readmeSays && (readmeSays === 'planned') === !!started));
   const readmeLabel = p.readmeState ? (PROJECT_STATE_LABEL[p.readmeState as keyof typeof PROJECT_STATE_LABEL] ?? p.readmeState)
@@ -480,7 +480,8 @@ function AdrRows({ adrs, project: p }: { adrs: Adr[]; project: string }) {
 
 const README_WORD: Record<string, string> = { PLANNED: '计划中', 'IN PROGRESS': '进行中', ACTIVE: '活跃', COMPLETE: '已完成', FROZEN: '已冻结' };
 
-/** progress/README.md's state of a project when the extractor warns it disagrees with the status page
+/** progress/README.md's state of a project when the extractor reports, as the error readme-state-stale of
+ *  extractor/sources/stage-pages.ts checkOverview, that it disagrees with the status page
  *  ("progress/README.md shows kosmo as PLANNED, but …"). */
 export function readmeDrift(diagnostics: Diagnostic[], project: string): { label: string; src?: Diagnostic['src'] } | undefined {
   for (const d of diagnostics) {
