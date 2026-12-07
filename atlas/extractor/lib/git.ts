@@ -208,6 +208,8 @@ export function parseLog(out: string): GitCommit[] {
 export interface DiffFile {
   /** Path on the new side. */
   path: string;
+  /** Path on the old side, when the diff renames or copies the file (`git diff -M`); absent otherwise. */
+  from?: string;
   /** Mode on the new side (`100644`, `100755`, `120000`, …). */
   mode: string;
   /** The added lines in order: 1-based line number on the new side, and text without the line break. */
@@ -241,7 +243,7 @@ const HUNK = /^@@ -\d+(?:,(\d+))? \+(\d+)(?:,(\d+))? @@/;
 export function parseLineDiff(out: string): LineDiff {
   const files: DiffFile[] = [];
   const deleted: string[] = [];
-  let path: string | undefined, mode = '', file: DiffFile | undefined;
+  let path: string | undefined, old: string | undefined, mode = '', file: DiffFile | undefined;
   let del = 0, add = 0, next = 0;
   const lines = out.split('\n');
   if (lines.at(-1) === '') lines.pop();
@@ -261,12 +263,14 @@ export function parseLineDiff(out: string): LineDiff {
     }
     if (l.startsWith('diff --git ')) {
       path = undefined;
+      old = undefined;
       mode = '';
       file = undefined;
       continue;
     }
     const m = /^(?:new file mode|new mode) (\d{6})$/.exec(l) ?? /^index [0-9a-f]+\.\.[0-9a-f]+ (\d{6})$/.exec(l);
     if (m) mode = m[1];
+    else if (l.startsWith('--- ')) old = patchPath(l.slice(4), 'a/');
     else if (l.startsWith('+++ ')) path = patchPath(l.slice(4), 'b/');
     const h = HUNK.exec(l);
     if (!h) continue;
@@ -275,7 +279,7 @@ export function parseLineDiff(out: string): LineDiff {
     next = Number(h[2]);
     if (add > 0 && file === undefined) {
       if (path === undefined) throw new Error(`git diff: a hunk adds lines to no file at ${JSON.stringify(l)}`);
-      file = { path, mode, added: [] };
+      file = { path, ...(old !== undefined && old !== path ? { from: old } : {}), mode, added: [] };
       files.push(file);
     }
   }

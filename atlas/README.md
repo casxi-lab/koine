@@ -566,13 +566,18 @@ job `extractor` fails on any of them:
   while `--worktree` judges it.
 
 The same lines are judged against the table spec of `docs/governance/metadata.md` (表类型) by the
-gate on tables and cells (`extractor/spec-gate.ts`, koine/0.3/A00/T02 D1); the readings it applies
-are frozen in that task's start record and its two tables `a00-t02-d1-types.tsv` and
-`a00-t02-d1-value-types.tsv` (`progress/data/koine-0.3/`), for the ledger snapshots as the plan
-change `progress/history/koine/2026-12-05-a00-t02-d1-plan-change.md` reads them. It judges nothing until its constant
-`SPEC_GATE_FROM` is written (koine/0.3/A00/T02 batch 2, the day after that task's last merge); from
-then on, like the bare-reference gate, a commit committed before that day is not judged, and
-`--worktree` is. Its diagnostics are errors:
+gate on tables and cells (`extractor/spec-gate.ts`, koine/0.3/A00/T02 D1), and dated records and the
+data files of `progress/data/` by the gate on records and data files (`extractor/record-gate.ts`, D2
+and D3). The readings they apply are frozen in that task's start record and its two tables
+`a00-t02-d1-types.tsv` and `a00-t02-d1-value-types.tsv` (`progress/data/koine-0.3/`), for the
+ledger snapshots as the plan change `progress/history/koine/2026-12-05-a00-t02-d1-plan-change.md`
+reads them and for the data files as the plan change
+`progress/history/koine/2026-12-06-a00-t02-d3-plan-change.md` (OD-D280). They judge from the constant
+`SPEC_GATE_FROM` of `extractor/spec-gate.ts` on, the day after that task's last merge: like the
+bare-reference gate, a commit committed before that day is not judged, and `--worktree` is (so a
+pull request merged from that day on needs a run of the job from that day, as above); a record (D2,
+D3's declarations) is read only when its file name starts with that day or a later one, with
+`--worktree` too. Their diagnostics are errors:
 
 | Code | When | Source |
 | --- | --- | --- |
@@ -582,8 +587,16 @@ then on, like the bare-reference gate, a commit committed before that day is not
 | `spec-cell-required` | a required cell is empty | the row |
 | `spec-cell-value` | a cell is not of its column's value type (the value-type table of the start record; enumerations, shapes and key tables read from the spec; work ids against the stage plans the bundle has; the three cells by `extractor/lib/three-cells.ts`) | the row |
 | `spec-cell-constraint` | a reading of the type the start record writes (T04 ranks from 1 over every row, T02 dependencies of the task id's project and the budget's first clause `<规模>，<上限> <单位>` (个 allowed before the unit, a ，-clause after it read by people), T09 COMPLETE with PASS or QUALIFIED, T14 assignees and states by sub-table, T16 work state by project state, T18 versions and the key-name columns once per table, T37 and L09 counts, T54 not 0, the code catalogue's landing a subset of its split parts' versions) | the row (the subset: the catalogue row, or the split row when only it changed) |
-| `spec-tsv-dialect` | a root TSV (T40, T41) breaks the data-file dialect (`extractor/lib/tsv.ts`): a data row on an added or changed line, or the header and the file as a whole (a byte order mark, CR, no LF at the end) whenever the file changes | the line (0: the file) |
+| `spec-tsv-dialect` | a root TSV (T40, T41) breaks the data-file dialect (`extractor/lib/tsv.ts`): a data row on an added or changed line, or the header and the file as a whole (a byte order mark, no LF at the end) whenever the file changes; a CR is a problem of its line | the line (0: the file) |
 | `spec-enum-mismatch` | 工作状态 or 验证结果 enumerate other values on `metadata.md` than on `docs/governance/tracking.md`, when either page changed | none |
+| `spec-record-required` | a dated record added or changed lacks a key required from the effective day: those the 必填的键 cell of the kind table (T22) adds after 自生效日起另加 (start `batches`, batch `budget_used`, close `budget_used` and `result`), and `reviews` as OD-D257 question 3 reads it (batch, close and single records always, `REVIEWS_ALWAYS`, single as its T22 row writes `reviews` like a close record's, ADR-0083 decision 2; stop and decision records, `REVIEWS_WHEN`, when `merges` is not empty or the task's budget unit, the first clause of its task row's budget cell, is 批; when that plan page is in `UNMIGRATED_PAGES` the unit is not read and only `merges` counts; a kind in neither set is not judged on `reviews`, and a test fails when koine's page requires it of such a kind) | line 1 |
+| `spec-record-value` | in such a record, a key ADR-0081 added or widened (`batches`, `budget_used`, `budget_prs`, `gate_runs_used`, `reviews`, `absorbs`, `rejects`, `defers`, `criteria_others`, `result`) is not of the key tables' shape (`reviews`: each entry's keys, `round`, `role` of 审查角色, `verdict` of 审查结论, one of `commit` and `draft_sha256`, `sha256`, `lens`, `pr`) | the key's line |
+| `spec-record-unmentioned` | in such a record, when a line of `absorbs`, `rejects` or `defers` is added or changed (a key's lines run to the next top-level key, so an item of a block list counts), a finding it lists occurs neither in the body, nor in a file of this repository the body links, nor in a data file `artifacts` lists (DD-206) | the key's line |
+| `spec-record-declaration` | in such a record, when a line of `artifact_rows` or `artifact_sha256` is added or changed, a path it declares is not in `artifacts`, is not a data file of this repository or is not at the commit read, or the file has another number of data rows (the header aside) or another SHA-256 (of the whole file) | the key's line |
+| `spec-data-dialect` | a data file of `progress/data/<dir>/` breaks the data-file dialect (`extractor/lib/tsv.ts`): its header and the file as a whole whenever it changes, a data row (a CR at its end too) when the row is added or changed (every row of a new file) | the line (0: the file) |
+| `spec-data-header` | a data file that is added or changed has no row in the file table (T39) of its directory's `README.md`, or a header other than that row's 列 cell | line 1 |
+| `spec-data-value` | in a new data file, a value of a general column name (`task`, `tasks` and a column the file table writes （列表） item by item, `id` a finding or decision number the bundle defines, `date`, `sha256`, `path`, `location`, `count`, `rows`) is not of its value type, “—” included (a value, not empty); a changed file is not judged so (OD-D280, kept by OD-D283) | the row |
+| `spec-data-register` | an added or changed row of a data directory's file table (T39) names a file that does not exist, or columns other than that file's line 1 | the row |
 
 - Which tables: a type is on the pages its summary row's 所在页 cell names, by the backticked path
   patterns outside parentheses, else by the name of a document category of
@@ -617,6 +630,16 @@ then on, like the bare-reference gate, a commit committed before that day is not
   both. Everything else is judged as before: the exception sections' tables (T11, T15), T10, T54,
   T17, and the closed stages read from the overview's first links. A table that does not read takes
   no project.
+- Records and data files: a record is a file of a record directory of `progress/history/`
+  (`RECORD_DIRS` of `extractor/sources/front-matter.ts`) whose name starts with a day; the keys and
+  values the extractor already checks there (`extractor/sources/front-matter.ts`) are not judged
+  again; a key's lines run from its line to the next top-level key, so an item added to a block list
+  or a flow mapping continued on the next line changes its key. A data file is a TSV directly in a
+  directory of `progress/data/`; one the first parent (K with `--worktree`) does not have is new and
+  judged whole, unless `git diff -M` pairs it with a file of the first parent it was renamed from;
+  one it has, or renamed, is judged by its header and its added and changed lines, and files the
+  commit does not change are not judged. Frozen and
+  archived material is not read, as for tables.
 - The ledger snapshots (T56–T61) are not read by `npm run sync`: the CI entry reads them (below).
 
 `npm run ci-extract` is the extractor check of the repository's CI (the job `extractor` of
@@ -683,8 +706,8 @@ npm run -s ci-extract -- --rev "$(git rev-parse HEAD)" --work /path/to/scratch/c
   as a row would write it; `stale: extractor-warnings.tsv:<line>: …`; `undefined finding:
   extractor-warnings.tsv:<line>: <finding> …`), and a last line that says whether they match.
 - Ledger snapshots (koine/0.3/A00/T02 D1, `ledgerGate` of `ci/main.ts`): after the comparison,
-  from `SPEC_GATE_FROM` on (the day the run starts, America/Los_Angeles; before the constant is
-  written, one line says it is not judged), the entry reads `origin/ledger` as the checkout has it
+  from `SPEC_GATE_FROM` on (the day the run starts, America/Los_Angeles; before that day, one line
+  says it is not judged), the entry reads `origin/ledger` as the checkout has it
   when the run starts. Without that branch it logs one info line and goes on. With it, it reads the
   snapshot files that are there under each project's current stage directory
   (`snapshot/<project>-<stage>/`, the stages of `progress/README.md` at `<rev>`; a missing file is
