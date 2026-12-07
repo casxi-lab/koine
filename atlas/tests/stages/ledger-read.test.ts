@@ -87,6 +87,18 @@ describe('a switched stage is checked on the rendered page (no 70–80, 145–14
   });
 });
 
+describe('the queue and the depth take the export\'s work states (no 81–83)', () => {
+  it('a task queued before its dependency is reported unless the rendered page has the dependency COMPLETE; so the depth', () => {
+    const files = splitTree();
+    files.set(PLAN, SPLIT_FIXTURE_PLAN.replace('| 2 | `krepi/0.1/F00/T01` | 工具链 |', '| 2 | `krepi/0.1/F00/T02` | CI |').replace('| 4 | `krepi/0.1/F00/T02` | CI |', '| 4 | `krepi/0.1/F00/T01` | 工具链 |'));
+    files.set('plans/krepi.md', '# krepi\n\n链深只计未完成任务、含自身，链深上限为 1。\n');
+    const page = (t01: string) => splitRendered(`| krepi/0.1/F00/T00 | COMPLETE | PASS | 关闭 |\n| krepi/0.1/F00/T01 | ${t01} | 关闭 |\n`, '', '| krepi/0.1/F00 | IN PROGRESS | NOT RUN | 基座 |\n| krepi/0.1/V00 | PLANNED | NOT RUN | 证明 |\n');
+    const codes = (t01: string) => judge(files, 'krepi', switched('krepi', '0.1', page(t01))).map(([code]) => code);
+    expect(codes('IN PROGRESS | NOT RUN')).toEqual(expect.arrayContaining(['stage-queue-order', 'stage-depth']));
+    expect(codes('COMPLETE | PASS').filter(c => c === 'stage-queue-order' || c === 'stage-depth')).toEqual([]);
+  });
+});
+
 describe('the findings register, the slots and the reserved row of a switched stage (no 63, 65, 66, 93, 102–104, 137–144)', () => {
   const koineFiles = (): Map<string, string> => new Map([[KOINE_PLAN, KOINE_FIXTURE_PLAN], [KOINE_STATE, POINTER], [KOINE_OVERVIEW, KOINE_FIXTURE_OVERVIEW]]);
   /** koine 0.1 with the reserved task koine/0.1/A00/T01 (the plan's SR rule; findings.test.ts `reserve`). */

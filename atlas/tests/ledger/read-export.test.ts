@@ -170,3 +170,49 @@ describe('a switched stage is read from the rendered page (no 28, 31, 32)', () =
     expect(c).not.toBe(d);
   });
 });
+
+/** A rendered page of koine 0.3 with one fault of each kind the status reader judges (no 84–92, 94–101, 108, 149). */
+const FAULTY = [
+  '# koine 0.3 阶段：当前状态（由台账生成，非权威）', '',
+  '## 里程碑', '', '| ID | 工作状态 | 验证结果 | 说明 |', '| --- | --- | --- | --- |', '| koine/0.3/G00 | IN PROGRESS | NOT RUN | 决策 |', '',
+  '## 任务', '', '| ID | 工作状态 | 验证结果 | 说明 |', '| --- | --- | --- | --- |',
+  '| koine/0.3/G00/T03 | COMPLETE | PASS | 好 |', '| koine/0.3/G00/T03 | COMPLETE | PASS | 重复 |', '| kosmo/0.1/F00/T00 | PLANNED | NOT RUN | 别的项目 |',
+  '| 不是编号 | PLANNED | NOT RUN | 编号 |', '| koine/0.3/A05/T00 | DONE | PASS | 词 |', '| koine/0.3/A05/T01 | IN PROGRESS | 看情况 | 结果 |',
+  '| koine/0.3/A05/T02 | PLANNED | NOT RUN |', '| koine/0.3/C00/T05 | BLOCKED | NOT RUN，等决定 | 自由文字 |', '',
+  '## 下一步', '', '1. 不是条目', '2. `koine/0.3/A05/T09`（活动）：没有这个任务。', '',
+  '## 待负责人决定', '', '| 编号 | 待决定事项 | 涉及的任务与判据 | 推荐默认值与决定前的处理 |', '| --- | --- | --- | --- |',
+  '| OD-D290 | 甲 | 乙 | 丙 |', '| OD-D290 | 甲 | 乙 | 丙 |', '| X-1 | 甲 | 乙 | 丙 |', '',
+  '### 已决定', '', '| 编号 | 决定日期 | 结论 | 记入 |', '| --- | --- | --- | --- |', '| OD-D274 | 12-05 | 结论 | — |', '| ZZ | 2026-12-05 | 结论 | — |', '',
+  '## 发现登记', '', '| 编号 | 日期 | 状态 | 来源 | 发现 | 建议归属 | 承接任务 |', '| --- | --- | --- | --- | --- | --- | --- |',
+  '| DD-200 | 2026-11-30 | OPEN | 样例 | （中）甲 | 乙 | — |', '| DD-200 | 2026-11-30 | OPEN | 样例 | （中）重复 | 乙 | — |',
+  '| D-1 | 2026-11-30 | OPEN | 样例 | （中）编号 | 乙 | — |', '| KD-01 | 2026-11-30 | OPEN | 样例 | （中）别的前缀 | 乙 | — |', '',
+  '| 编号 | 说明 |', '| --- | --- |', '| DD-201 | 表头不对 |', '',
+  '### 已处置', '', '| 编号 | 日期 | 状态 | 来源 | 发现 | 建议归属 | 承接任务 |', '| --- | --- | --- | --- | --- | --- | --- |', '',
+  '## 附', '', '| 编号 | 待决定事项 | 涉及的任务与判据 | 推荐默认值与决定前的处理 |', '| --- | --- | --- | --- |', '| OD-D291 | 甲 | 乙 | 丙 |', '',
+].join('\n');
+
+describe('the status reader judges the rendered page (no 84–92, 94–101, 108, 149)', () => {
+  it('each fault is reported at its line of the rendered page in the export; its 下一步 is not read', LIMIT, async () => {
+    const r = repo();
+    r.cutover('koine');
+    const ledger = commitBranch(r.work, branchFiles(chain([]), { [renderedPage('koine', '0.3')]: FAULTY }), '2026-12-07T09:30:00Z');
+    const s = await statusAt(r, r.git('rev-parse', 'HEAD').trim());
+    const lineOf = (start: string) => FAULTY.split('\n').findIndex(l => l.startsWith(start)) + 1;
+    const at = s.diagnostics.filter(d => d.src?.path === renderedPage('koine', '0.3')).map(d => [d.code, d.src?.line, d.src?.sha === ledger]);
+    for (const [code, start] of [
+      ['table-header-drift', '| 编号 | 说明 |'], ['status-duplicate', '| koine/0.3/G00/T03 | COMPLETE | PASS | 重复 |'], ['status-foreign-id', '| kosmo/0.1/F00/T00'],
+      ['status-bad-id', '| 不是编号'], ['status-vocabulary', '| koine/0.3/A05/T00'], ['status-result-unparsed', '| koine/0.3/A05/T01'],
+      ['table-row-width', '| koine/0.3/A05/T02'], ['status-free-text', '| koine/0.3/C00/T05'],
+      ['od-duplicate', '| OD-D290 | 甲 | 乙 | 丙 |'], ['od-bad-id', '| X-1'], ['od-bad-day', '| OD-D274'], ['od-bad-id', '| ZZ'],
+      ['finding-duplicate', '| DD-200 | 2026-11-30 | OPEN | 样例 | （中）重复'], ['finding-bad-id', '| D-1'], ['finding-prefix-project', '| KD-01'],
+    ] as const) {
+      // od-duplicate is reported at the second of the two rows
+      const line = lineOf(start) + (code === 'od-duplicate' ? 1 : 0);
+      expect(at, `${code} at ${line}`).toContainEqual([code, line, true]);
+    }
+    expect(at).toContainEqual(['od-table-place', lineOf('| 编号 | 待决定事项') + FAULTY.split('\n').slice(lineOf('| 编号 | 待决定事项')).findIndex(l => l.startsWith('| 编号 | 待决定事项')) + 1, true]);
+    // 下一步 is the ledger's: the rendered page's (none is rendered) is not read
+    expect(s.diagnostics.filter(d => d.code === 'next-item-unparsed' || d.code === 'next-unknown-task')).toEqual([]);
+    expect(s.nextItems.filter(n => n.task.startsWith('koine/'))).toEqual([]);
+  });
+});

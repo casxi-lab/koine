@@ -55,8 +55,13 @@ describe('the bundle across the cutover (no 28, 31, 55, 57, 62, 64, 67, 105–11
     const c = r.cutover('koine');
     const [before, after] = [await bundle(r, a), await bundle(r, c)];
     // nothing new to say: no join-status-missing, active-slot-mismatch (下一步 is the ledger's), status-vocabulary or
-    // readme-state-* of the README's 见台账, no join-project-state-derived
+    // readme-state-* of the README's 见台账, no join-project-state-derived; the info ones too (the findings' and decisions'
+    // join-finding-late-claim, join-finding-source-record, join-od-decider-unconfirmed, join-dangling-ref; no 56, 60,
+    // 61, 69), but for the two that count the documents' text, which the cutover PR changes (the pointer page)
     expect(said(after)).toEqual(said(before));
+    const all = (c: Core) => c.diagnostics.filter(d => !d.code.startsWith('repo-') && d.code !== 'join-backlink-unresolved' && d.code !== 'search-budget')
+      .map(d => `${d.level} ${d.code} ${d.message}`).sort();
+    expect(all(after)).toEqual(all(before));
     expect(koineWork(after)).toEqual(koineWork(before));
     expect(entity<Version>(after, 'koine@0.3').ledger).toEqual({ sha: ledger, dir: 'snapshot/koine-0.3', page: 'snapshot/koine-0.3/status.md' });
     expect(entity<Version>(before, 'koine@0.3').ledger).toBeUndefined();
@@ -147,6 +152,22 @@ describe('the ledger marks of a switched stage (no 38, 39)', () => {
     expect(typeof t.ledger?.seq).toBe('number');
     expect(entity<Task>(b, 'koine/0.3/A05/T01').ledger).toMatchObject({ slot: false, start: 'effective' });
     expect(entity<Task>(b, 'koine/0.3/A05/T01').active).toBe(false);
+  });
+
+  it('a reserved row is judged by the export\'s slot, in the join and the stage checks (no 63, 65, 138)', LIMIT, async () => {
+    const r = repo();
+    const a = r.merge({ 'plans/koine-0.3.md': koinePlan('', 'koine/0.3/A05/T01') });
+    const plan = ['G00/T03', 'G00/T04', 'A05/T00', 'A05/T01', 'A05/T02', 'C00/T05'].map(t => `koine/0.3/${t}`);
+    const slots = (inSlot: Set<string>) => ({ view: { planTasks: (p: string, s: string) => (p === 'koine' && s === '0.3' ? plan : p === 'koine' ? [] : undefined), inActiveSlot: (t: string) => inSlot.has(t) } });
+    await r.exportAt(a, [], slots(new Set()));
+    const c = r.cutover('koine');
+    const reserved = (b: Core) => b.diagnostics.filter(d => /reserved|active-slot/.test(d.code)).map(d => [d.code, d.message.replace(/^.*?koine\/0\.3\/A05\/T01:? /, '')]);
+    expect(reserved(await bundle(r, c))).toEqual([
+      ['reserved-next-step', 'is IN PROGRESS, but the export gives it no active slot (T56 slot)'],
+      ['active-slot-mismatch', 'the reserved row is IN PROGRESS, but the export gives it no active slot (T56 slot)'],
+    ]);
+    await r.exportAt(a, [], slots(new Set(['koine/0.3/A05/T01'])));
+    expect(reserved(await bundle(r, c))).toEqual([]);
   });
 
   it('a criterion whose last claim is pending reads 待证, one rejected 驳回, with the claim\'s seq, record and reason', LIMIT, async () => {

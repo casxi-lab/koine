@@ -15,6 +15,7 @@ import type { Slice } from '../../shared/slice.ts';
 import { slice } from '../../slice/main.ts';
 import { branchFiles, chain, commitBranch } from '../lib/ledger-branch.ts';
 import { withoutStageIds } from '../lib/spec-setup.ts';
+import { extractSample } from '../lib/sample-tree.ts';
 import { commitFiles, initRepo } from '../lib/temp-repo.ts';
 import { METADATA, pointerPage, tracking } from './fixture-read.ts';
 
@@ -60,5 +61,43 @@ describe('the replay command after a cutover (no 30)', () => {
     expect((JSON.parse(readFileSync(path.join(data, 'core.json'), 'utf8')) as Core).ledger?.sha).toBe(ledger);
     const s = JSON.parse((await slice([T(0), '--data', data, '--json'], env)).stdout) as Slice;
     expect(s.segments.filter(x => x.kind === 'status-row').map(x => [x.path, x.sha, x.text])).toEqual([['snapshot/kosmo-0.1/status.md', ledger, `${tasks[0]}\n`]]);
+  });
+});
+
+/** The progress overview with kosmo's row, its work state `state` (T16 with the header before the migration). */
+const overview = (state: string) => text(['# 进度总览', '', '## 已启动项目', '', '| Project | 工作状态 | 当前权威记录 |', '| --- | --- | --- |',
+  `| casξ · kosmo | ${state} | [kosmo 0.1 状态](projects/kosmo-0.1.md)；[0.1 阶段计划](../plans/kosmo-0.1.md) |`]);
+const PLANNED = text(['# kosmo 0.1 阶段：当前状态（由台账生成，非权威）', '', '## 里程碑', '', ...ROWS, '| kosmo/0.1/F00 | PLANNED | NOT RUN | 基座；2 个任务 |', '',
+  '## 任务', '', ...ROWS, `| ${T(0)} | PLANNED | NOT RUN | — |`, `| ${T(1)} | PLANNED | NOT RUN | — |`]);
+
+describe('the overview\'s row of a switched project (no 67, 68, 105–112, 148)', () => {
+  /** The bundle of kosmo switched (or not) with the overview's work state `state`; every task PLANNED. */
+  async function run(state: string, switched: boolean): Promise<Core> {
+    const dir = mkdtempSync(path.join(root, 'ov-'));
+    const koine = path.join(dir, 'koine');
+    initRepo(koine, 'https://github.com/casxi-lab/koine.git');
+    const files = { ...FILES, 'progress/README.md': overview(state), 'progress/projects/kosmo-0.1.md': switched ? pointerPage('kosmo', '0.1') : PLANNED.replace('（由台账生成，非权威）', ''),
+      'docs/governance/tracking.md': tracking({ kosmo: ['0.1', switched ? '台账' : '影子'] }) };
+    commitBranch(koine, branchFiles(chain([]), { 'snapshot/kosmo-0.1/status.md': PLANNED }), '2026-12-07T08:30:00Z');
+    const c = commitFiles(koine, files, 'base', '2026-12-07T09:00:00Z');
+    return (await extractSample(koine, c, path.join(dir, 'data'))).core;
+  }
+  // (the overview has no R-stage table: readme-no-stage-table is left out)
+  const said = (c: Core) => c.diagnostics.filter(d => /^(readme-|status-vocabulary|join-project-state-derived|join-current-version)/.test(d.code) && d.code !== 'readme-no-stage-table')
+    .map(d => [d.level, d.code]).sort();
+
+  it('says 见台账, is not judged against the pages, and takes its state from its versions', { timeout: 300_000 }, async () => {
+    const c = await run('见台账', true);
+    expect(said(c)).toEqual([]);
+    expect(c.entities.find(e => e.id === 'kosmo')).toMatchObject({ state: 'planned', currentVersion: 'kosmo@0.1' });
+    expect((c.entities.find(e => e.id === 'kosmo') as { readmeState?: string }).readmeState).toBeUndefined();
+  });
+
+  it('a project that is not switched does not say 见台账; a switched one says nothing else', { timeout: 300_000 }, async () => {
+    // not switched: 见台账 is no work state, and the README's state differs from the versions'
+    expect(said(await run('见台账', false))).toEqual([['error', 'readme-state-value'], ['error', 'status-vocabulary'], ['info', 'join-project-state-derived']]);
+    expect(said(await run('IN PROGRESS', true))).toEqual([['error', 'readme-state-value']]);
+    // the same page read from git: the README's PLANNED is right
+    expect(said(await run('PLANNED', false))).toEqual([]);
   });
 });

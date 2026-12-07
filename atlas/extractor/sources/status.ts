@@ -561,6 +561,11 @@ export interface StatusPageOptions {
    * export's, read from the rendered page, never from the pointer page. Default false.
    */
   pointer?: boolean;
+  /**
+   * The page is the export's rendered page of a switched stage (koine/0.3/A05/T02 D3): its 下一步 is the ledger's (the
+   * renderer writes none) and is not read, nor are the exception sections, which stay on the pointer page.
+   */
+  rendered?: boolean;
 }
 
 /**
@@ -610,19 +615,19 @@ export function parseStatusPage(text: string, src: SourceRef, opts: StatusPageOp
     ...(updated ? { updated } : {}), diagnostics,
   };
   if (opts.registers === false) return result;
-  result.checkpoints = parseCheckpoints(ctx);
+  if (!opts.rendered) result.checkpoints = parseCheckpoints(ctx);
   if (opts.pointer) {
     result.samples = parseSamples(ctx);
     return result;
   }
   const slots = parseSlotCount(ctx);
   if (slots !== undefined) page.slots = slots;
-  result.next = parseNext(ctx);
+  if (!opts.rendered) result.next = parseNext(ctx);
   result.ownerDecisions = parseOwnerDecisions(ctx);
   const register = parseFindings(ctx);
   result.findings = register.findings;
   if (register.assigneeColumn !== undefined) page.assigneeColumn = register.assigneeColumn;
-  result.samples = parseSamples(ctx);
+  if (!opts.rendered) result.samples = parseSamples(ctx);
   return result;
 }
 
@@ -1637,7 +1642,7 @@ export async function extractStatus(ctx: ExtractCtx): Promise<StatusPart> {
   }
   for (const s of ledger.switched.values()) {
     if (s.page === undefined) continue;
-    pages.push({ text: s.page, src: ledgerSrc(ledger, ctx.build.key, renderedPage(s.project, s.stage)), opts: { project: s.project, stage: s.stage }, stage: s });
+    pages.push({ text: s.page, src: ledgerSrc(ledger, ctx.build.key, renderedPage(s.project, s.stage)), opts: { project: s.project, stage: s.stage, rendered: true }, stage: s });
   }
   for (const { text, src, opts, stage } of pages) {
     const res = parseStatusPage(text, src, opts);

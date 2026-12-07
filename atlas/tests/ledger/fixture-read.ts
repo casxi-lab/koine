@@ -33,8 +33,11 @@ export const STAGES: Record<string, string> = { kalyx: '0.2', koine: '0.3', kosm
 export const tracking = (rows: Record<string, readonly [string, string]>) =>
   ['# 跟踪约定', '', '## 台账生效表', '', '| 项目 | 阶段 | 状态 |', '| --- | --- | --- |', ...Object.entries(rows).map(([p, [stage, state]]) => `| ${p} | ${stage} | ${state} |`), ''].join('\n');
 
-/** The sample's koine 0.3 tasks as a stage plan (T01, T02, T04), with `extra` task rows of A05 (a plan change). */
-export function koinePlan(extra = ''): string {
+/**
+ * The sample's koine 0.3 tasks as a stage plan (T01, T02, T04), with `extra` task rows of A05 (a plan change) and the
+ * reserved task `reserved` of an SR rule when given.
+ */
+export function koinePlan(extra = '', reserved?: string): string {
   const task = (id: string, what: string) => `| ${id} | ${what} | — | D1：甲。<br>D2：乙。 | — | M；≤3 个 PR |`;
   const header = '| Task ID | 交付物 | 验收依赖 | 完成判据 | 不含 | 预算 |\n| --- | --- | --- | --- | --- | --- |';
   return [
@@ -44,6 +47,7 @@ export function koinePlan(extra = ''): string {
     '## 治理规则任务', '', '### koine/0.3/G00 决策', '', header, task('koine/0.3/G00/T03', '发现 ADR'), task('koine/0.3/G00/T04', '单份记录 ADR'), '',
     '## 工具任务', '', '### koine/0.3/A05 台账', '', header, task('koine/0.3/A05/T00', '服务端'), task('koine/0.3/A05/T01', '对账器'), task('koine/0.3/A05/T02', '导入'), ...(extra ? [extra] : []), '',
     '## 语料整治任务', '', '### koine/0.3/C00 迁移', '', header, task('koine/0.3/C00/T05', '回答的转换'), '',
+    ...(reserved ? [`**SR：预留任务的规则**（适用 \`${reserved}\`）`, ''] : []),
     '## 推进队列', '', '| 位次 | Task ID | 线 | 目标 |', '| --- | --- | --- | --- |',
     ...['G00/T03', 'G00/T04', 'A05/T00', 'A05/T01', 'A05/T02', 'C00/T05', ...(extra ? ['A05/T03'] : [])].map((t, i) => `| ${i + 1} | \`koine/0.3/${t}\` | A | 样例 |`), '',
     '## 取消的任务', '', '无。', '',

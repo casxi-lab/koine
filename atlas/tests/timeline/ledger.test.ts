@@ -32,7 +32,14 @@ const texts = new Map<string, string>([
   // the rendered pages of the export: as the page at the cutover, then T04 COMPLETE, then a row it cannot read
   [blob(11), page('koine 0.3（由台账生成，非权威）', [row(M, 'IN PROGRESS', 'NOT RUN'), row(T03, 'COMPLETE', 'PASS'), row(T04, 'IN PROGRESS', 'NOT RUN')])],
   [blob(12), page('koine 0.3（由台账生成，非权威）', [row(M, 'COMPLETE', 'PASS'), row(T03, 'COMPLETE', 'PASS'), row(T04, 'COMPLETE', 'PASS')])],
-  [blob(13), page('koine 0.3（由台账生成，非权威）', [row(M, 'COMPLETE', 'PASS'), row(T03, 'COMPLETE', 'PASS'), row(T04, 'DONE', 'PASS')])],
+  // the export's 13:00 page: one fault of each kind the replay judges a page version for (no 113–122)
+  [blob(13), [page('koine 0.3（由台账生成，非权威）', [
+    row(M, 'COMPLETE', 'PASS'), row(T03, 'COMPLETE', 'PASS'), row(T04, 'DONE', 'SOMEHOW'), row(T03, 'COMPLETE', 'PASS'), '| 不是编号 | PLANNED | NOT RUN | — |', `| ${T04} | PLANNED |`,
+  ]).trimEnd(), '', '## 待负责人决定', '', '| 编号 | 待决定事项 | 涉及的任务与判据 | 推荐默认值与决定前的处理 |', '| --- | --- | --- | --- |',
+  '| OD-D290 | 甲 | 乙 | 丙 |', '| OD-D290 | 甲 | 乙 | 丙 |', '| X-1 | 甲 | 乙 | 丙 |', '',
+  '## 发现登记', '', '| 编号 | 日期 | 状态 | 来源 | 发现 | 建议归属 | 承接任务 |', '| --- | --- | --- | --- | --- | --- | --- |',
+  '| DD-200 | 2026-11-30 | OPEN | 样例 | （中）甲 | 乙 | — |', '| DD-200 | 2026-11-30 | OPEN | 样例 | （中）重复 | 乙 | — |',
+  '| D-1 | 2026-11-30 | OPEN | 样例 | （中）编号 | 乙 | — |', '| DD-201 | 2026-11-30 | 搁置 | 样例 | （中）状态 | 乙 | — |', ''].join('\n')],
   [blob(20), '# koine 0.3 阶段里程碑\n'],
   // tracking.md versions: the blob names the effectivity table it holds
   [blob(30), 'none'], [blob(31), 'koine 0.3 台账'], [blob(32), 'koine 0.4 台账'], [blob(33), 'koine 0.4 已回退'],
@@ -105,7 +112,11 @@ describe('replayHistory of a switched project (no 30, 59, 113–122)', () => {
     // switched to the end: the export's 13:00 page (a row it cannot read) is read at the next commit
     const kept = await replayHistory([...LOG.slice(0, 3), commitOf(4, 14, [change('A', 'progress/history/koine/x.md', blob(20))])], io, { lastDay: '2026-12-07' });
     expect(kept.rows.get(T04)?.page).toBe(RENDERED);
-    const vocabulary = kept.diagnostics.filter(d => d.code === 'status-vocabulary');
-    expect(vocabulary.map(d => [d.level, d.src?.path, d.src?.sha])).toEqual([['warning', RENDERED, ledgerSha(3)]]);
+    const judged = kept.diagnostics.filter(d => d.src?.path === RENDERED);
+    expect([...new Set(judged.map(d => d.code))].sort()).toEqual([
+      'finding-bad-id', 'finding-duplicate', 'finding-state-vocabulary', 'od-bad-id', 'od-duplicate', 'status-row-duplicate', 'status-row-id', 'status-vocabulary', 'table-row-width',
+    ]);
+    expect(judged.filter(d => d.code === 'status-vocabulary').map(d => d.message)).toEqual([`${T04}: 工作状态 "DONE" is not in the vocabulary`, `${T04}: 验证结果 "SOMEHOW" is not in the vocabulary`]);
+    expect(new Set(judged.map(d => d.src?.sha))).toEqual(new Set([ledgerSha(3)]));
   });
 });
