@@ -27,7 +27,7 @@ import type {
 } from '../../shared/model.ts';
 import { originalPath } from '../lib/archive.ts';
 import { diag, emptyPart, sourceRef, type ExtractCtx, type Part } from '../lib/context.ts';
-import { bindTable, tableSpec, type BoundTable } from '../lib/spec.ts';
+import { bindTable, headerText, tableSpec, type BoundTable } from '../lib/spec.ts';
 import { vocab } from '../lib/vocab.ts';
 import { parseMd, plainOf, type MdDoc, type MdLink, type MdRow, type MdSection, type MdTable } from '../../parse/md.ts';
 
@@ -102,7 +102,7 @@ export interface NextItem {
    * `离开活动位`, `未满足`, `…后进入活动位`, `…后可执行`, `BLOCKED` → false; otherwise undefined.
    */
   active?: boolean;
-  /** `进行中` → true, `未开工` → false. */
+  /** The tag `已开工` → true, `未开工` → false (the values of the 注 of T10; 0.2's DD-169). */
   started?: boolean;
   queue?: number;                // `第 N 位`
   budget?: Budget;
@@ -168,7 +168,8 @@ export interface StatusPageInfo {
   /**
    * The number of active slots N (TS-17, ADR-0079 decision 2): the one row of the table in the
    * `## 活动位数` section (T54), a positive integer; absent without the section (the join takes the
-   * initial value) or when the section has no such row (warning `slot-count-unparsed`).
+   * initial value) or when the section has no such row (sources/stage-pages.ts reports it on a current page,
+   * error `slot-count-unparsed`).
    */
   slots?: number;
 }
@@ -190,8 +191,6 @@ export interface ProjectOverview {
   displayName: string;
   /** 工作状态 column of the 已启动项目 table (absent for paragraph-only projects). */
   work?: Work;
-  /** The 工作状态 cell as written, trimmed (the overview check takes it whole: a row is PLANNED or IN PROGRESS). */
-  workCell?: Md;
   state: Project['state'];
   /** 当前权威记录 cell, raw. */
   record?: Md;
@@ -850,21 +849,17 @@ function splitTags(tags: string): string[] {
 /**
  * The 活动位数 of a status page (T54 of docs/governance/metadata.md; ADR-0079 decision 2): the
  * `## 活动位数` section holds one table of T54's header with one row, whose first cell is a positive
- * integer. Undefined without the section. A section without exactly one such row gives the warning
- * `slot-count-unparsed`, and the page counts as having none (the initial value).
+ * integer. Undefined without the section, and when the section has no such row: the page counts as having none
+ * (the initial value); on a current page sources/stage-pages.ts reports it (error `slot-count-unparsed`, the checker's
+ * judgment, koine/0.3/A01/T01 batch 2).
  */
 function parseSlotCount(ctx: PageCtx): number | undefined {
-  const { doc, at, diagnostics } = ctx;
+  const { doc } = ctx;
   const section = doc.allSections().find(s => s.depth === 2 && s.title === '活动位数');
   if (!section) return undefined;
   const rows = typed(ctx, 'T54', section).flatMap(({ t, b }) => t.rows.map(row => ({ b, row })));
   const cell = rows.length === 1 ? plainOfCol(rows[0].b, rows[0].row, 0)?.trim() : undefined;
-  if (cell === undefined || !/^[1-9]\d*$/.test(cell)) {
-    diagnostics.push(diag('warning', 'slot-count-unparsed',
-      `活动位数 is not one row of a ${tableSpec()?.names('T54').join('|') || 'T54'} table with a positive integer (T54); the initial value is taken`,
-      at(section.line, undefined, section.anchor)));
-    return undefined;
-  }
+  if (cell === undefined || !/^[1-9]\d*$/.test(cell)) return undefined;
   return Number(cell);
 }
 
@@ -895,7 +890,7 @@ function parseNext(ctx: PageCtx): NextItem[] {
     const tags = splitTags(tagsRaw);
     const q = /第 ?(\d+) ?位/.exec(tagsRaw);
     const active = classifyActive(tagsRaw);
-    const started = /进行中/.test(tagsRaw) ? true : /未开工/.test(tagsRaw) ? false : undefined;
+    const started = tags.includes('已开工') ? true : tags.includes('未开工') ? false : undefined;
     const { budget, used } = parseNextBudget(body);
     out.push({
       task: w.id, ordinal: item.number ?? out.length + 1, raw, tags, tagsRaw, body,
@@ -974,16 +969,34 @@ function parseOwnerDecisions(ctx: PageCtx): OwnerDecisionX[] {
 
   // A table of ## 待负责人决定 (its ### 已决定 too) that is neither T12 nor T13 is not read.
   reportDrift(ctx, ['T12', 'T13']);
+  // DD-159 (T12 and T13 of docs/governance/metadata.md, ADR-0078 decision 20): the two tables are read only in the
+  // `## 待负责人决定` section, the open one (T12) outside its `### 已决定` and the decided one (T13) in it; a table of
+  // either type elsewhere is not read and is an error on a current page (info on a page read as not current, which the
+  // rule does not cover). A row's 编号 is a decision number of the spec's project key table (vocab decisionId) on a
+  // current page, else the error od-bad-id; a page read as not current takes the older forms too (OD_ID, a warning).
+  const odSection = doc.allSections().find(s => s.depth === 2 && s.title === '待负责人决定');
+  const decidedSection = odSection && doc.allSections().find(s => s.depth === 3 && s.title === '已决定' && odSection.contains(s.line));
+  const place = (t: MdTable): string | undefined => (!odSection?.contains(t.line) ? undefined : decidedSection?.contains(t.line) ? 'T13' : 'T12');
+  const level = ctx.legacy ? 'info' : 'error';
+  const inPlace = (type: 'T12' | 'T13') => typed(ctx, type).filter(({ t }) => {
+    if (place(t) === type) return true;
+    const where = type === 'T12' ? '## 待负责人决定, outside its ### 已决定' : '### 已决定 of ## 待负责人决定';
+    const anchor = type === 'T12' ? 't12-状态页待负责人决定未决' : 't13-状态页已决定';
+    diagnostics.push(diag(level, 'od-table-place', `a table of ${type} (${headerText(type)}) stands outside ${where}, where owner decisions are read; it is not read (DD-159, docs/governance/metadata.md#${anchor})`, at(t.line, undefined, t.section?.anchor)));
+    return false;
+  });
+  const isNumber = (number: string) => (ctx.legacy ? OD_ID : vocab().decisionId).test(number);
+  const badId = ctx.legacy ? 'warning' : 'error';
   // Open rows (T12: 编号, 待决定事项, 涉及的任务与判据, 推荐默认值与决定前的处理).
-  for (const { t, b } of typed(ctx, 'T12')) {
+  for (const { t, b } of inPlace('T12')) {
     const anchor = t.section?.anchor;
     const concernsCol = b.col(2);
     const recCol = b.col(3);
     for (const row of t.rows) {
       if (!rowWidth(ctx, t, row, 'owner decision')) continue;
       const number = (plainOfCol(b, row, 0) ?? '').replace(/`/g, '').trim();
-      if (!OD_ID.test(number)) {
-        diagnostics.push(diag('warning', 'od-bad-id', `owner decision id "${number}"`, at(row.line, undefined, anchor)));
+      if (!isNumber(number)) {
+        diagnostics.push(diag(badId, 'od-bad-id', `owner decision id "${number}"`, at(row.line, undefined, anchor)));
         continue;
       }
       const question = cellOf(b, row, 1) ?? '';
@@ -1000,13 +1013,13 @@ function parseOwnerDecisions(ctx: PageCtx): OwnerDecisionX[] {
   }
 
   // `### 已决定` rows (T13: 编号, 决定日期, 结论, 记入).
-  for (const { t, b } of typed(ctx, 'T13')) {
+  for (const { t, b } of inPlace('T13')) {
     const anchor = t.section?.anchor;
     for (const row of t.rows) {
       if (!rowWidth(ctx, t, row, 'decided owner decision')) continue;
       const number = (plainOfCol(b, row, 0) ?? '').replace(/`/g, '').trim();
-      if (!OD_ID.test(number)) {
-        diagnostics.push(diag('warning', 'od-bad-id', `owner decision id "${number}"`, at(row.line, undefined, anchor)));
+      if (!isNumber(number)) {
+        diagnostics.push(diag(badId, 'od-bad-id', `owner decision id "${number}"`, at(row.line, undefined, anchor)));
         continue;
       }
       const day = (plainOfCol(b, row, 1) ?? '').trim();
@@ -1153,7 +1166,7 @@ export function inheritSameAs<F extends { id: string; state: FindingState; state
   }
 }
 
-interface SourceHint { task?: string; record?: string }
+export interface SourceHint { task?: string; record?: string }
 
 /** Intro clauses that map finding ranges to their source ("UD-36–UD-41 是 `kosmo/0.1/F04/T02` 批 1 发现的（[记录](…)）"). */
 function introSources(ctx: PageCtx, section: MdSection): Map<string, SourceHint> {
@@ -1177,17 +1190,34 @@ function introSources(ctx: PageCtx, section: MdSection): Map<string, SourceHint>
   return out;
 }
 
+/**
+ * The sources the `## 发现登记` intro of a status page gives for findings (introSources, the extractor's
+ * one reading of it), for the importer's candidate table (koine/0.3/A05/T02 D1, inventory no 9:
+ * 节导言写的来源照现有读法读出、标为取值来源). Empty without the section.
+ */
+export function findingIntroSources(text: string, src: SourceRef): Map<string, SourceHint> {
+  const doc = parseMd(text);
+  const at = (line?: number, endLine?: number, anchor?: string) => sourceRef(src.repo, src.sha, src.path, line, endLine, anchor);
+  const meta = pageMeta(src.path);
+  const ctx: PageCtx = { doc, src, at, diagnostics: [], project: (meta?.project ?? 'build') as ProjectId, legacy: false };
+  const section = doc.allSections().find(s => s.depth === 2 && s.title === '发现登记');
+  return section ? introSources(ctx, section) : new Map();
+}
+
 const ACTIVE_DIRS = /^progress\/history\/(krepi|kalyx|kosmo|kyto|koine)\//;
 
 /** A task id in a 承接任务 cell: backticked, of a project with stages (kyma ids are retired, ADR-0036). */
 const STAGE_STREAMS = Object.entries(STREAMS).filter(([p]) => p !== 'kyma');
 const ASSIGNEE = `\`(?:${STAGE_STREAMS.map(([p]) => p).join('|')})/\\d+\\.\\d+/[${[...new Set(STAGE_STREAMS.map(([, l]) => l).join(''))].join('')}]\\d{2}/T\\d{2}\``;
-/** A 承接任务 cell (docs/governance/metadata.md#计划与状态页的表): — or task ids joined by 、 without spaces. */
-const ASSIGNEE_CELL = new RegExp(`^(?:—|${ASSIGNEE}(?:、${ASSIGNEE})*)$`);
+/**
+ * A 承接任务 cell (docs/governance/metadata.md#计划与状态页的表): — or task ids joined by 、 without spaces; the one pattern
+ * of the cell, which the stage checks judge by too (sources/stage-pages.ts, error `finding-assignee-format`).
+ */
+export const ASSIGNEE_CELL = new RegExp(`^(?:—|${ASSIGNEE}(?:、${ASSIGNEE})*)$`);
 
 /**
- * The tasks of a 承接任务 cell as written, or a warning (`finding-assignee-format`) and none when the
- * cell is not — or backticked task ids joined by 、, or names a task twice.
+ * The tasks of a 承接任务 cell as written, or a problem and none when the cell is not — or backticked task ids
+ * joined by 、, or names a task twice (sources/stage-pages.ts reports it, error `finding-assignee-format`).
  */
 export function assigneesOf(cell: string): { tasks: EntityId[]; problem?: string } {
   const v = cell.trim();
@@ -1209,8 +1239,9 @@ function parseFindings(ctx: PageCtx): { findings: FindingX[]; assigneeColumn?: b
   // A table of the section whose header is not T14's is not read (the early registers are, on a page
   // that is not current: lib/legacy.ts).
   reportDrift(ctx, ['T14']);
-  // T14: 编号, 日期, 状态, 来源, 发现, 建议归属, 承接任务 (the early registers of lib/legacy.ts lack some).
-  for (const { t, b } of typed(ctx, 'T14')) {
+  // T14: 编号, 日期, 状态, 来源, 发现, 建议归属, 承接任务 (the early registers of lib/legacy.ts lack some), only in the
+  // `## 发现登记` section and its `### 已处置` (the spec's T14; 0.2's DD-169).
+  for (const { t, b } of section ? typed(ctx, 'T14', section) : []) {
     const anchor = (section && section.contains(t.line) ? section.anchor : t.section?.anchor) ?? '';
     const resolvedTable = t.sectionPath.some(s => s === '已处置');
     const stateCol = b.col(2);
@@ -1235,8 +1266,9 @@ function parseFindings(ctx: PageCtx): { findings: FindingX[]; assigneeColumn?: b
       if (prefixProject && prefixProject !== ctx.project) {
         diagnostics.push(diag('warning', 'finding-prefix-project', `${number} is registered on a ${ctx.project} page`, src));
       }
+      // The 日期 cell, the state against its table and the 承接任务 cell are judged by sources/stage-pages.ts (errors
+      // finding-date, finding-state-table, finding-assignee-format; koine/0.3/A01/T01 batch 2, 0.2's DD-151).
       const day = (plainOfCol(b, row, 1) ?? '').trim();
-      if (b.col(1) !== -1 && !DAY.test(day)) diagnostics.push(diag('warning', 'finding-bad-day', `${number}: 日期 "${day}"`, src));
       const text = textCol !== -1 ? row.cells[textCol] : '';
       const owner = cellOf(b, row, 5) ?? '';
       const ownerPlain = plainOfCol(b, row, 5) ?? '';
@@ -1246,12 +1278,8 @@ function parseFindings(ctx: PageCtx): { findings: FindingX[]; assigneeColumn?: b
       if (stateCol !== -1) {
         stateSource = 'column';
         const value = row.plain[stateCol].replace(/`/g, '').trim().toUpperCase();
-        const mapped = v.findingStates[value];
-        if (mapped) state = mapped;
-        else {
-          state = 'unknown';
-          diagnostics.push(diag('warning', 'finding-state-vocabulary', `${number}: 状态 "${row.plain[stateCol]}" is not in the vocabulary`, src));
-        }
+        // AWAITING-OWNER is no state of the spec: only a page read with the old headers knows it (lib/legacy.ts).
+        state = (ctx.legacy ? v.legacyFindingStates : v.findingStates)[value] ?? 'unknown';
       } else {
         // A row of `### 已处置` without a 状态 column is resolved (as timeline.ts reads it).
         const p = proseState(ownerPlain) ?? (resolvedTable ? 'resolved' : undefined);
@@ -1264,9 +1292,7 @@ function parseFindings(ctx: PageCtx): { findings: FindingX[]; assigneeColumn?: b
       const split = ownerTaskSplit(owner);
       let assignees: EntityId[] | undefined;
       if (assigneeCol !== -1) {
-        const a = assigneesOf(row.cells[assigneeCol] ?? '');
-        if (a.problem) diagnostics.push(diag('warning', 'finding-assignee-format', `${number}: 承接任务 ${a.problem}`, src));
-        assignees = a.tasks;
+        assignees = assigneesOf(row.cells[assigneeCol] ?? '').tasks;
       }
       // With the column, it alone names the tasks that handle the finding; 建议归属 still says which declined it.
       const owners = assignees ?? split.owners;
@@ -1379,26 +1405,10 @@ function parseSamples(ctx: PageCtx): Sample[] {
 /**
  * A stage status page path, as the overview's record cell must link it first. Such a page is a stage
  * status page when the stage plan of the same name, plans/<project>-<x.y>.md, exists (the owner's
- * answer of 2026-11-28 to DD-141, OD-D90; extractStatus checks it).
+ * answer of 2026-11-28 to DD-141, OD-D90; the stage checks judge the overview, sources/stage-pages.ts
+ * checkOverview).
  */
 const STATUS_PAGE_PATH = /^progress\/projects\/[a-z]+-\d+\.\d+\.md$/;
-
-/**
- * Work states of a stage status page that has no reader here (its project is none of pageMeta's), as
- * scripts/check_krepi_stages.py reads any page for the overview: the second cell of every table row
- * whose first cell, without backticks, is a milestone or task ID (IDENT there), as written.
- */
-const CHECKER_ID = /^[a-z]+\/\d+\.\d+\/[ACEFGHMPVX]\d{2}(?:\/T\d{2})?$/;
-function checkerStates(text: string): string[] {
-  const out: string[] = [];
-  for (const t of parseMd(text).tables()) {
-    for (const row of t.rows) {
-      const cells = row.cells.map(c => c.trim().replace(/^`+|`+$/g, ''));
-      if (cells.length >= 2 && CHECKER_ID.test(cells[0])) out.push(cells[1]);
-    }
-  }
-  return out;
-}
 
 /** Whether `key` is a project key of the spec's project key table that the model's ProjectId has (lib/vocab.ts). */
 function isProjectKey(key: string | undefined): key is ProjectId {
@@ -1441,15 +1451,13 @@ export function parseProgressReadme(text: string, src: SourceRef, legacy = false
       }
       const wt = leadingToken<Work>(plainOfCol(pb, row, 2) ?? '', v.workToken);
       if (!wt) diagnostics.push(diag('error', 'status-vocabulary', `${displayName}: work state "${plainOfCol(pb, row, 2)}" is not in the vocabulary`, rsrc));
-      const workCol = pb.col(2);
-      const workCell = workCol === -1 ? undefined : row.cells[workCol]?.trim();
       const recordLinks = row.links.filter(l => recordCol === -1 || l.cell === recordCol);
       const links = linkTargets(pctx, recordLinks);
       // docs/governance/tracking.md#工作状态与验证结果: the row's status page is the first link of the cell.
       const first = recordLinks[0] ? resolveLink(src.path, recordLinks[0].url) : undefined;
       const statusPage = first && STATUS_PAGE_PATH.test(first.path) ? targetId(first.path) : undefined;
       projects.set(key, {
-        project: key, displayName, ...(wt ? { work: wt.value } : {}), ...(workCell !== undefined ? { workCell } : {}),
+        project: key, displayName, ...(wt ? { work: wt.value } : {}),
         state: wt?.value === 'PLANNED' ? 'planned' : 'active',
         ...(recordCol !== -1 ? { record: row.cells[recordCol] } : {}),
         ...(statusPage ? { statusPage } : {}),
@@ -1641,44 +1649,8 @@ export async function extractStatus(ctx: ExtractCtx): Promise<StatusPart> {
     out.projects = r.projects;
     out.stages = r.stages;
     out.diagnostics.push(...r.diagnostics);
-    // The overview's project rows, as scripts/check_krepi_stages.py (validate_overview) judges them
-    // (docs/governance/tracking.md#工作状态与验证结果, with the owner's answers to DD-141, OD-D90):
-    // the first link of the record cell must be a stage status page, a page of progress/projects/
-    // with the stage plan of the same name, else that is the row's one diagnostic; the 工作状态 cell
-    // is PLANNED or IN PROGRESS, written alone, never a third value; and it is compared with the
-    // page's status rows, PLANNED when every one of them is, also when the page has none.
-    const projectPages = new Set((await ctx.snap.listMarkdown('progress/projects/')).filter(path => STATUS_PAGE_PATH.test(path)));
-    const stagePlans = new Set(await ctx.snap.listMarkdown('plans/'));
-    const parsed = new Set(out.pages.filter(pg => !pg.archived).map(pg => pg.path));
-    for (const p of r.projects) {
-      if (p.record === undefined) continue;   // a paragraph, not a row of the table
-      if (!p.statusPage || !projectPages.has(p.statusPage) || !stagePlans.has(`plans/${posix.basename(p.statusPage)}`)) {
-        out.diagnostics.push(diag('warning', 'readme-record-link',
-          `${readmePath}: the first link of the record cell of ${p.project} is not a stage status page progress/projects/<project>-<stage>.md with the stage plan plans/<project>-<stage>.md`, p.src));
-        continue;
-      }
-      if (p.workCell === undefined) continue;
-      // A split stage's task rows are on the milestone pages of its status page (ADR-0066): all are read.
-      const stem = p.statusPage.slice(0, -'.md'.length);
-      const ofPage = (page: string) => page === p.statusPage || (page.startsWith(`${stem}-`) && /^[a-z]\d{2}\.md$/.test(page.slice(stem.length + 1)));
-      const states = parsed.has(p.statusPage)
-        ? Object.values(out.status).filter(s => ofPage(s.page)).map(s => s.work as string)
-        : checkerStates((await ctx.snap.readText(p.statusPage)) ?? '');
-      const started = states.some(s => s !== 'PLANNED');
-      if (p.workCell !== 'PLANNED' && p.workCell !== 'IN PROGRESS') {
-        const derived = started ? 'IN PROGRESS (it has started work)' : 'PLANNED (every status row of it is PLANNED)';
-        out.diagnostics.push(diag('warning', 'readme-state-value',
-          `${readmePath} shows ${p.project} as ${p.workCell}, but a project row is PLANNED or IN PROGRESS; ${p.statusPage} gives ${derived}`, p.src));
-        continue;
-      }
-      if (p.workCell === 'PLANNED' && started) {
-        out.diagnostics.push(diag('warning', 'readme-state-stale',
-          `${readmePath} shows ${p.project} as PLANNED, but ${p.statusPage} has started work`, p.src));
-      } else if (p.workCell === 'IN PROGRESS' && !started) {
-        out.diagnostics.push(diag('warning', 'readme-state-stale',
-          `${readmePath} shows ${p.project} as IN PROGRESS, but every row of ${p.statusPage} is PLANNED`, p.src));
-      }
-    }
+    // The project rows against the stage status pages are the stage checks' (sources/stage-pages.ts checkOverview,
+    // error level; koine/0.3/A01/T01 batch 3).
   }
   return out;
 }

@@ -383,8 +383,32 @@ class Robustness(LedgerCase):
 
     def test_three_states_of_criteria(self):  # row 37 (L8)
         # D3 is rejected and then confirmed by a later record: it leaves the rejected state (V5)
-        t = L.replay(SPEC, load("events.json"))["groups"]["main"]["tasks"][TASK]
+        # before the last event, the plan change's reopen
+        t = L.replay(SPEC, load("events.json")[:-1])["groups"]["main"]["tasks"][TASK]
         self.assertEqual((t["checked"], t["pending"], t["rejected"]), (["D1", "D3"], [], ["D2"]))
+
+    def test_a_reopen_unchecks_the_criteria_it_names(self):  # koine/0.3/A05/T01 inventory no 11, 29
+        events = load("events.json")
+        self.assertEqual((events[-1]["type"], events[-1]["payload"]["claim"]), ("claim.confirm", "merged"))
+        g = L.replay(SPEC, events)["groups"]["main"]
+        self.assertEqual(g["tasks"][TASK]["checked"], ["D3"])
+        self.assertEqual(g["tasks"][TASK]["rejected"], ["D2"])
+        self.assertEqual(g["tasks"]["koine/0.3/A05/T01"]["checked"], ["D1"])
+        # the last confirmation on the task before the reopen, checking D1 again in a later record
+        last = next(e for e in reversed(events[:-1]) if e["type"] == "claim.confirm" and e["subject"] == TASK)
+        again = {**last, "seq": len(events) + 1,
+                 "payload": {"claim": "checked", "record": "progress/history/koine/2026-12-08-a05-t00-batch3.md",
+                             "values": {"criteria_checked": ["D1"]}, "commit": "c" * 40}}
+        self.assertEqual(L.replay(SPEC, [*events, again])["groups"]["main"]["tasks"][TASK]["checked"], ["D1", "D3"])
+
+    def test_genesis_facts_act_as_their_kinds(self):  # koine/0.3/A05/T02 inventory no 13, 16, 17 (shared/ledger/genesis.ts)
+        g = L.replay(SPEC, load("events.json"))["groups"]["main"]
+        self.assertEqual({k: v for k, v in g["slots"]["kyto"].items() if k != "seq"}, {"slots": 2, "decision": "OD-M12", "date": "2026-12-05"})
+        self.assertEqual(g["decisions"]["OD-D230"]["state"], "answered")
+        self.assertNotIn("OD-D246", g["decisions"])
+        self.assertEqual((g["tasks"]["koine/0.3/C00/T05"]["stopped"], g["tasks"]["koine/0.3/C00/T05"]["work"]), (False, "PLANNED"))
+        self.assertEqual((g["tasks"]["koine/0.3/C00/T04"]["paused"], g["tasks"]["koine/0.3/C00/T04"]["work"]), (True, "BLOCKED"))
+        self.assertEqual(g["tasks"]["koine/0.3/G00/T04"]["wait"], {"reason": "owner-decision", "criteria": [], "on": "—", "until": "—"})
 
     def test_counts_by_criterion_reference_and_the_result(self):  # row 29 (DD-209)
         g = L.replay(SPEC, load("events.json"))["groups"]["main"]
@@ -416,7 +440,7 @@ class Robustness(LedgerCase):
         self.assertEqual(after["shadow"]["acks"], {})
         self.assertEqual(after["main"]["notices"]["46"]["acked"], [])
         self.assertEqual(g["main"]["tasks"]["koine/0.3/A05/T01"]["checked"], ["D1"])
-        self.assertEqual(g["main"]["tasks"][TASK]["checked"], ["D1", "D3"])
+        self.assertEqual(L.replay(SPEC, events[:-1])["groups"]["main"]["tasks"][TASK]["checked"], ["D1", "D3"])
 
     def test_a_file_without_the_events_table_needs_init(self):  # row 31 (V4)
         for name, prep in (("empty file", lambda p: p.write_bytes(b"")),

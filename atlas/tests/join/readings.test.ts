@@ -11,7 +11,7 @@
 // - A record whose batch number is in its front matter only has no `record-batch-missing`; one
 //   without a batch number anywhere still has it (and the error front-matter-required, the one error). The coordination project `build` takes its
 //   source and repository from the repository table's row of casxi-lab/koine (原 `casxi-build`).
-// The sample tree is koine's scripts/fixtures/parsers/tree/ (tests/ci/parsers-fixture.ts) plus the
+// The sample tree is tests/fixtures/sample-tree/ (tests/lib/sample-tree.ts) plus the
 // files below. No network.
 
 import { mkdirSync, readFileSync, symlinkSync } from 'node:fs';
@@ -20,7 +20,7 @@ import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { sync } from '../../extractor/main.ts';
 import { BUILD } from '../../extractor/lib/context.ts';
 import type { Backlinks, Commit, Core, Diagnostic, HistoryRecord, Project } from '../../shared/model.ts';
-import { sampleRepo } from '../ci/parsers-fixture.ts';
+import { SAMPLE_TREE_ERRORS, sampleRepo } from '../lib/sample-tree.ts';
 import { commitFiles, git, initRepo, tempDir } from '../lib/temp-repo.ts';
 
 const tmp = tempDir('readings');
@@ -102,9 +102,9 @@ const diagnostics = (code: string, path: string) => core.diagnostics.filter((d: 
 describe('the four readings, through the whole extractor', () => {
   it('extracts with one error, the close record\'s missing batch', () => {
     expect(code).toBe(1);
-    // The stage checks (extractor/sources/stages.ts) report what the sample tree is not: a consistent koine (its
-    // metadata.md names koine's IDs, two of its stages have no milestone status rows); tests/ci/facts.test.ts lists them.
-    expect(core.diagnostics.filter(d => d.level === 'error' && !d.code.startsWith('stage-')).map(d => `${d.code} ${d.message}`)).toEqual([
+    // The stage checks (extractor/sources/stages.ts, stage-pages.ts, id-ledger.ts) report what the sample tree is not:
+    // a consistent koine; tests/stages/sample-tree.test.ts lists them.
+    expect(core.diagnostics.filter(d => d.level === 'error' && !SAMPLE_TREE_ERRORS.has(d.code)).map(d => `${d.code} ${d.message}`)).toEqual([
       `front-matter-required ${CLOSE}:1: missing keys for kind close: batch`,
     ]);
   });

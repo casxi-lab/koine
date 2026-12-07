@@ -18,6 +18,9 @@
 // - decisions, leases (per prefix: the floor and painted segments leased, returned or void), notices
 //   (keyed by the seq of their notice.send), slots (per project), cutovers (per project), and the
 //   acknowledgements the group holds of notices in the other group (the shadow group's of main's).
+// The importer's genesis facts named after a kind (`slots.set`, `wait.set`, `task.stop`,
+// `task.pause`) act as that kind, and `decision.row` as a decision asked or answered
+// (shared/ledger/genesis.ts; koine/0.3/A05/T02); an `id.floor` raises the prefix's floor.
 //
 // Maps keyed by what events carry have no prototype, and lists are sorted by code point, as Python
 // sorts them, so no key or order differs between the two sides.
@@ -190,6 +193,34 @@ function mark(t: TaskState, verb: string, crit: string[]): void {
   }
 }
 
+/**
+ * A genesis fact named after an event kind acts as that kind would (shared/ledger/genesis.ts;
+ * koine/0.3/A05/T02 D1, 设计定): `task.stop` and `task.pause` stop and pause the task they name,
+ * `wait.set` sets its wait, `slots.set` the project's slots (T60's initial value, OD-D285 question 2),
+ * and `decision.row` holds the decision as asked (`table: open`) or answered; `removed: true` undoes
+ * it. The other facts (rows the renderer reads) and malformed values change nothing.
+ */
+function genesisFact(spec: LedgerSpec, g: Group, ev: LedgerEvent, fact: unknown, v: Record<string, unknown>): void {
+  const gone = v.removed === true;
+  if ((fact === 'task.stop' || fact === 'task.pause' || fact === 'wait.set') && typeof v.task === 'string' && new RegExp(spec.shapes.task).test(v.task)) {
+    if (fact === 'wait.set' && !gone && typeof v.reason !== 'string') return;
+    const t = task(spec, g, v.task);
+    if (fact === 'task.stop') t.stopped = !gone;
+    else if (fact === 'task.pause') t.paused = !gone;
+    else t.wait = gone ? null : { reason: v.reason as string, criteria: strList(v.criteria), on: strOrNull(v.on), until: strOrNull(v.until) };
+    t.work = workOf(spec, t);
+    t.seq = ev.seq;
+  } else if (fact === 'slots.set') {
+    if (gone) delete g.slots[ev.subject];
+    else if (typeof v.slots === 'number' && Number.isSafeInteger(v.slots) && v.slots >= 1) {
+      g.slots[ev.subject] = { slots: v.slots, decision: typeof v.decision === 'string' ? v.decision : '', date: typeof v.date === 'string' ? v.date : '', seq: ev.seq };
+    }
+  } else if (fact === 'decision.row' && typeof v.id === 'string' && new RegExp(spec.shapes.decision).test(v.id)) {
+    if (gone) delete g.decisions[v.id];
+    else g.decisions[v.id] = { state: v.table === 'open' ? 'open' : 'answered', tasks: [], criteria: [], file: null, sha256: null, seq: ev.seq };
+  }
+}
+
 /** Apply one stored event (its seq must be the next). */
 export function applyEvent(spec: LedgerSpec, p: Projection, ev: LedgerEvent): void {
   const g = p.groups[groupOfEvent(spec, ev)];
@@ -270,6 +301,8 @@ export function applyEvent(spec: LedgerSpec, p: Projection, ev: LedgerEvent): vo
       if (pl.fact === 'id.floor' && typeof v.prefix === 'string' && typeof v.max === 'number') {
         const l = lease(g, v.prefix);
         l.floor = Math.max(l.floor, v.max);
+      } else {
+        genesisFact(spec, g, ev, pl.fact, v);
       }
       break;
     }
@@ -302,6 +335,13 @@ export function applyEvent(spec: LedgerSpec, p: Projection, ev: LedgerEvent): vo
       } else if (pl.claim === 'close' && verb === 'confirm') {
         t.closed = true;
         if (typeof v.result === 'string') t.result = v.result;
+      } else if (pl.claim === 'merged' && verb === 'confirm' && Array.isArray(v.criteria_reopened)) {
+        // Criteria a merged plan change reopens (`criteria_reopened`, koine/0.3/A05/T01 D1): the
+        // reconciler confirms the record for each task it names, and those criteria go back to
+        // unchecked until a later record checks them again. Entries naming another task are not read.
+        for (const r of v.criteria_reopened) {
+          if (isObj(r) && r.task === ev.subject) t.checked = without(t.checked, strList(r.criteria));
+        }
       }
       break;
     }

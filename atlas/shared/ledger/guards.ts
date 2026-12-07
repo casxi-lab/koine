@@ -55,6 +55,17 @@ export interface GuardContext {
   queuedSubjects?: readonly string[];
   /** Numbers taken from the leases and handed to sessions, not yet named by an event (as subjects, `DD-12`). */
   taken?: readonly string[];
+  /**
+   * The imported fact in force (shared/ledger/genesis.ts) of a project, by fact and key, from the
+   * same events as `state`; the agent supplies it (koine/0.3/A05/T02, OD-D285 question 4).
+   */
+  genesis?(project: string, fact: string, key: string): Record<string, unknown> | undefined;
+  /**
+   * Whether the continuous mirror has imported the project again at the commit (koine/0.3/A05/T02
+   * D2: the cutover pull request's merge commit is imported once more before the `cutover`);
+   * undefined when the agent runs no mirror.
+   */
+  mirrored?(project: string, commit: string): boolean | undefined;
 }
 
 /** A refusal: a code a program can tell apart, and the reason for people. */
@@ -220,6 +231,116 @@ export function mayTake(spec: LedgerSpec, project: string, actor: { session: str
   return null;
 }
 
+/**
+ * The start's guard (宣称与证据键, 开工; TS-06, TS-17): every acceptance dependency of the task is
+ * effective COMPLETE and the task holds an active slot. Checked when the start is proposed and again,
+ * by the reconciler, when its record merges (ADR-0080 decision 2; koine/0.3/A05/T01 inventory no 13).
+ */
+export function startGuard(plan: PlanView, task: string): GuardRefusal | null {
+  const deps = plan.dependenciesComplete(task);
+  const unknown = tri(deps, `whether ${task}'s dependencies are COMPLETE`);
+  if (unknown) return unknown;
+  if (!deps) return refuse('dependencies-incomplete', `an acceptance dependency of ${task} is not effective COMPLETE`);
+  const slot = plan.inActiveSlot(task);
+  return tri(slot, `whether ${task} holds an active slot`) ?? (slot ? null : refuse('not-in-slot', `${task} holds no active slot`));
+}
+
+/** What the ledger knows of findings (koine/0.3/A03/T01 wires the findings projection); undefined: not known. */
+export interface FindingView {
+  /** The finding's assignees (承接任务). */
+  assignees(id: string): readonly string[] | undefined;
+}
+
+/** A merged record's disposition of a finding, as the guard reads it. */
+export interface Disposition {
+  /** The record's `kind` and `task`. */
+  kind?: string;
+  task?: string;
+  /**
+   * The record's project: its history directory's (`progress/history/<project>/`); for a maintenance
+   * record, the project of the numbers it lists (ADR-0082 decision 6).
+   */
+  dir: string;
+  /** A maintenance record's: the projects of the numbers it lists (one, or the record is refused). */
+  owners?: readonly string[];
+  /** The numbers the record registers (`findings`). */
+  findings: readonly string[];
+  /** The record's body names a decision of its project as the basis (an OD number or an answer number; 决定编号的写法). */
+  basis: boolean;
+  /** The finding disposed of. */
+  finding: string;
+}
+
+const NO_TASK_REGISTERED = new Set(['review', 'reply', 'maintenance', 'checkpoint']);
+
+/**
+ * The guard of a finding's disposition when its record merges (发现, 处置; ADR-0082 decisions 6 and 7;
+ * koine/0.3/A05/T01 inventory no 27). Only for records merged after their project's cutover: records
+ * merged before it are replayed without it (no 34). null, a refusal, or `plan-unknown` when the
+ * findings view does not know the assignees.
+ */
+export function dispositionGuard(spec: LedgerSpec, view: FindingView, d: Disposition): GuardRefusal | null {
+  // A maintenance record disposes of one project's findings: its project is the prefixes' (ADR-0082 decision 6).
+  if (d.owners !== undefined && d.owners.length > 1) {
+    return refuse('mixed-projects', `a maintenance record disposes of one project's findings; its numbers are ${d.owners.join(', ')}'s`);
+  }
+  if (ownerOf(spec, d.finding) !== d.dir) return refuse('cross-project', `${d.finding} is not ${d.dir}'s: no project disposes of another's findings`);
+  if (d.kind === 'step') return refuse('step-disposes', 'a step record disposes of no finding');
+  const assignees = view.assignees(d.finding);
+  if (d.task !== undefined) {
+    if (assignees === undefined) return refuse('plan-unknown', `the assignees of ${d.finding} are not known (the findings view is not wired)`);
+    return assignees.includes(d.task) ? null : refuse('not-assigned', `${d.finding} is not assigned to ${d.task}`);
+  }
+  if (d.kind === 'plan-change' || d.kind === 'instantiation') {
+    return d.basis ? null : refuse('no-basis', `a ${d.kind} record without a task names the owner's decision it disposes of ${d.finding} on`);
+  }
+  if (d.kind !== undefined && NO_TASK_REGISTERED.has(d.kind)) {
+    if (d.findings.includes(d.finding)) return null;
+    if (assignees === undefined) return refuse('plan-unknown', `the assignees of ${d.finding} are not known (the findings view is not wired)`);
+    return assignees.length === 0 ? null : refuse('has-assignees', `${d.finding} has assignees: it is reassigned before a ${d.kind} record disposes of it`);
+  }
+  return refuse('kind-cannot-dispose', `a ${d.kind ?? 'record without kind'} without a task disposes of no finding`);
+}
+
+/**
+ * The shape of each project's answer number (koine's metadata.md, 负责人的回答文件, 何时、放在哪里):
+ * krepi numbers its items (`krepi-<n>`), kyto its batches (`kyto-<N>`), kalyx and kosmo write a UTC
+ * time (`kalyx-20261204T0915Z`); koine's answer number is its OD number, so it has no other shape.
+ */
+const ANSWER_NUMBER: Record<string, string> = {
+  krepi: 'krepi-[0-9]+',
+  kyto: 'kyto-[0-9]+',
+  kalyx: 'kalyx-[0-9]{8}T[0-9]{4}(?:[0-9]{2})?Z',
+  kosmo: 'kosmo-[0-9]{8}T[0-9]{4}(?:[0-9]{2})?Z',
+};
+
+/**
+ * Whether a body names a decision of the project as a basis (决定编号的写法): an OD number with the
+ * project's decision letter, or the project's answer number in its own shape (ADR-0082 decision 7).
+ * Only the writing is checked, never the answer file.
+ */
+export function hasDecisionBasis(spec: LedgerSpec, project: string, body: string): boolean {
+  const letters = Object.entries(spec.prefixes).filter(([p, k]) => k === project && p.startsWith('OD-')).map(([p]) => p.slice(3));
+  const od = letters.length > 0 && new RegExp(`(?<![A-Za-z0-9-])OD-(?:${letters.join('|')})[0-9]+(?![0-9])`).test(body);
+  const shape = Object.hasOwn(ANSWER_NUMBER, project) ? ANSWER_NUMBER[project] : undefined;
+  const answer = shape !== undefined && new RegExp(`(?<![A-Za-z0-9-])${shape}(?![A-Za-z0-9.-])`).test(body);
+  return od || answer;
+}
+
+/**
+ * The importer's `close` (OD-D285 question 4): the ledger holds the task's imported status row, and it
+ * reads COMPLETE with the result the claim carries. Without the genesis lookup, it refuses.
+ */
+function importedClose(ctx: GuardContext, ev: GuardEvent): GuardRefusal | null {
+  if (!ctx.genesis) return refuse('genesis-unknown', 'the imported facts are not known (no genesis lookup)');
+  const row = ctx.genesis(ev.project, 'task.row', ev.subject);
+  if (!row) return refuse('no-genesis', `the ledger holds no imported status row of ${ev.subject}`);
+  if (row.work !== ctx.spec.work.complete) return refuse('genesis-not-complete', `${ev.subject}'s imported status row reads ${String(row.work)}, not ${ctx.spec.work.complete}`);
+  const values = ev.payload.values !== null && typeof ev.payload.values === 'object' ? (ev.payload.values as Record<string, unknown>) : {};
+  if (row.result !== values.result) return refuse('genesis-result', `${ev.subject}'s imported status row reads ${String(row.result)}, the claim ${String(values.result)}`);
+  return null;
+}
+
 /** Whether `ev` may happen now: null, or why not. */
 export function guard(ctx: GuardContext, ev: GuardEvent): GuardRefusal | null {
   const g = ctx.state.groups[groupOfEvent(ctx.spec, ev)];
@@ -247,28 +368,31 @@ export function guard(ctx: GuardContext, ev: GuardEvent): GuardRefusal | null {
     case 'rollback': {
       const want: LedgerState = ev.type === 'cutover' ? '台账' : '已回退';
       const row = ctx.effectivity(ev.subject);
-      return row === want ? null : refuse('effectivity', `${ev.type} needs ${ev.subject}'s row in the effectivity table to read ${want}, it reads ${row ?? 'nothing'}`);
+      if (row !== want) return refuse('effectivity', `${ev.type} needs ${ev.subject}'s row in the effectivity table to read ${want}, it reads ${row ?? 'nothing'}`);
+      // The cutover pull request's merge commit is imported again before the cutover (koine/0.3/A05/T02
+      // D2; ledger-review-notes.tsv row 6), so the numbers it registers in git reach the ledger.
+      if (ev.type === 'cutover' && ctx.mirrored !== undefined) {
+        const done = ctx.mirrored(ev.subject, String(pl.commit));
+        if (done === undefined) return refuse('mirror-unknown', `whether ${ev.subject} was imported again at ${String(pl.commit).slice(0, 8)} is not known (no mirror runs)`);
+        if (!done) return refuse('not-mirrored', `${ev.subject} is not yet imported again at the cutover commit ${String(pl.commit).slice(0, 8)}`);
+      }
+      return null;
     }
     case 'genesis':
       return ev.source === 'importer' ? null : refuse('importer-only', 'only the importer writes genesis');
-    case 'claim.propose': {
-      if (pl.claim !== 'start') return null;
-      const deps = ctx.plan.dependenciesComplete(ev.subject);
-      const unknown = tri(deps, `whether ${ev.subject}'s dependencies are COMPLETE`);
-      if (unknown) return unknown;
-      if (!deps) return refuse('dependencies-incomplete', `an acceptance dependency of ${ev.subject} is not effective COMPLETE`);
-      const slot = ctx.plan.inActiveSlot(ev.subject);
-      return tri(slot, `whether ${ev.subject} holds an active slot`) ?? (slot ? null : refuse('not-in-slot', `${ev.subject} holds no active slot`));
-    }
+    case 'claim.propose':
+      return pl.claim === 'start' ? startGuard(ctx.plan, ev.subject) : null;
     case 'claim.confirm':
       // Before a project's cutover the importer writes, as effective ones read from the pinned status
       // page, only the claims no evidence key carries: the verification result (`close`) and a
       // finding's disposition (ABSORBED, DEFERRED, refused at the start; `finding`). Starts, checks and
       // COMPLETE are replayed from the records (宣称与证据键, 切换之前的记录; ADR-0080 decision 4,
       // ADR-0076 decision 11). A `close` confirm also closes the task, so the importer writes it only
-      // for tasks COMPLETE on the pinned status page; the guard cannot see that page, and
-      // koine/0.3/A05/T02 settles at its start how the importer reads a result (verification r2, L4).
-      if (ev.source === 'importer' && ev.mode === 'derived' && (ev.payload.claim === 'close' || ev.payload.claim === 'finding')) return null;
+      // for tasks COMPLETE on the pinned status page; the guard reads that from the ledger: the task's
+      // imported status row (genesis `task.row`) must read COMPLETE with the same verification result
+      // (koine/0.3/A05/T02, OD-D285 question 4).
+      if (ev.source === 'importer' && ev.mode === 'derived' && ev.payload.claim === 'finding') return null;
+      if (ev.source === 'importer' && ev.mode === 'derived' && ev.payload.claim === 'close') return importedClose(ctx, ev);
       return ev.source === 'reconciler' ? null : refuse('reconciler-only', `only the reconciler writes ${ev.type}`);
     case 'claim.reject':
     case 'record.merged':

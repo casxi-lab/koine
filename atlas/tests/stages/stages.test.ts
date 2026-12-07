@@ -11,58 +11,15 @@ import { readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
-import { parseCtx, isMarkdownDocument } from '../../extractor/lib/context.ts';
-import { checkStages, rangeMembers, retiredExempt, stageDocuments, type StageCounts } from '../../extractor/sources/stages.ts';
-import type { ProjectId } from '../../shared/model.ts';
+import { isMarkdownDocument } from '../../extractor/lib/context.ts';
+import { checkStages, rangeMembers, retiredExempt, stageDocuments } from '../../extractor/sources/stages.ts';
 import {
   DEPTH_LIMIT, FIXTURE_MIGRATION, FIXTURE_OVERVIEW, FIXTURE_PLAN, FIXTURE_STATE, HANDOFF_LIMIT, KOINE_FIXTURE_OVERVIEW, KOINE_FIXTURE_PLAN,
   KOINE_FIXTURE_STATE, KOINE_OVERVIEW, KOINE_PLAN, KOINE_STATE, MIGRATION, OVERVIEW, PLAN, README, SPLIT_FIXTURE_PLAN, SPLIT_FIXTURE_PLAN_F00,
   SPLIT_FIXTURE_PLAN_V00, SPLIT_FIXTURE_STATE, SPLIT_FIXTURE_STATE_F00, SPLIT_FIXTURE_STATE_V00, SPLIT_PLAN_F00, SPLIT_PLAN_V00, SPLIT_README,
   SPLIT_STATE_F00, SPLIT_STATE_V00, STATE,
 } from './fixture.ts';
-
-const ctx = parseCtx('0'.repeat(40));
-
-/** Fixture files and the project the checks run for (the checker's Fixture). */
-class Tree {
-  readonly files: Map<string, string>;
-
-  constructor(entries: readonly (readonly [string, string])[], readonly project: ProjectId) {
-    this.files = new Map(entries.map(([p, t]) => [p, t]));
-  }
-
-  write(path: string, text: string): void {
-    this.files.set(path, text);
-  }
-
-  remove(path: string): void {
-    this.files.delete(path);
-  }
-
-  replace(path: string, old: string, text: string): void {
-    const now = this.files.get(path) ?? '';
-    expect(now, `${path} holds ${old}`).toContain(old);
-    this.files.set(path, now.replace(old, () => text));
-  }
-
-  result(project: ProjectId = this.project): { errors: string[]; counts: StageCounts; levels: string[] } {
-    const r = checkStages({ files: this.files, projects: [project] }, ctx);
-    return { errors: r.diagnostics.map(d => d.message), counts: r.counts.get(project)!, levels: r.diagnostics.map(d => d.level) };
-  }
-
-  errors(project?: ProjectId): string[] {
-    return this.result(project).errors;
-  }
-
-  assertError(text: string, project?: ProjectId): void {
-    const errors = this.errors(project);
-    expect(errors.some(e => e.includes(text)), `${text} in\n${errors.join('\n')}`).toBe(true);
-  }
-}
-
-const counts = (c: Partial<StageCounts>): StageCounts => ({
-  stages: 0, milestones: 0, tasks: 0, depth: 0, handoffs: 0, blocked: 0, cancelled: 0, checkpoints: 0, downstream: {}, ...c,
-});
+import { counts, ctx, LEDGER_DIGEST, Tree } from './tree.ts';
 
 /** The krepi stage of the checker's FixtureStages. */
 function fixture(): Tree {
@@ -690,7 +647,7 @@ describe('every judgment', () => {
     const t = fixture();
     t.replace(PLAN, '| 4 | `krepi/0.1/F00/T02` |', '| 5 | `krepi/0.1/F00/T01` |');
     t.replace(STATE, '| krepi/0.1/V00 | PLANNED | NOT RUN | 证明 |\n', '');
-    const r = checkStages({ files: t.files, projects: ['krepi'] }, ctx).diagnostics;
+    const r = checkStages({ files: t.files, projects: ['krepi'], ledgerDigest: LEDGER_DIGEST }, ctx).diagnostics;
     expect(r.map(d => [d.level, d.code, d.src?.path, d.src?.line])).toEqual([
       ['error', 'stage-status-missing', PLAN, 6],
       ['error', 'stage-queue-position', PLAN, 22],
@@ -709,7 +666,7 @@ describe('every judgment', () => {
 describe('judgments no checker case reaches', () => {
   // Five judgments of the checker that no case of test_krepi_stages.py asserted: each is reported, and the correct
   // writing next to it is not (review 1 of batch 1, M2).
-  const judged = (t: Tree) => checkStages({ files: t.files, projects: [t.project] }, ctx).diagnostics.map(d => [d.code, d.message]);
+  const judged = (t: Tree) => checkStages({ files: t.files, projects: [t.project], ledgerDigest: LEDGER_DIGEST }, ctx).diagnostics.map(d => [d.code, d.message]);
 
   it('cancels a task once', () => {
     const t = fixture();

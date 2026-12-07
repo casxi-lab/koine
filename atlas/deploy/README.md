@@ -238,10 +238,47 @@ and takes the owner's approval. The template and the steps:
    the cause is understood (a server that differs from the branch is rebuilt from it:
    [Rebuilding the ledger](#rebuilding-the-ledger)). With nothing new to export and nothing
    holding it, the export reads the remote `ledger` every 5 minutes, and fetches only when it moved.
+8. The reconciler (what it does: [../README.md](../README.md#reconciler)): in the config,
+   `reconcile`: `since` (the commit of main to start after, the import's, koine/0.3/A05/T02; 40 hex
+   digits), `everySeconds` (a whole number from 10 to 3600, default 60: `git ls-remote` of main
+   through the koine clone of step 4, fetching only when main moved), and `github`: `repo`
+   (`casxi-lab/koine`) and `tokenFile`, the fine-grained personal access token of
+   [Deployment items](#deployment-items), item 8, a regular file of the agent's user with mode 0600
+   like the ledger token. Without `github` the reconciler does not reject the claims of pull requests
+   closed without a merge. At its first start (and whenever `reconcile.json` is missing) it primes:
+   it walks main's first-parent history from the root to `since` (about a thousand commits, read
+   with git, nothing written; about a minute) for the denominators the records froze and where each
+   decision was first recorded. When the ledger already holds its events (the state file was
+   lost), it then rebuilds its state from them, writing nothing, up to the last commit whose events
+   the ledger holds, and reconciles on from there; otherwise from `since`. Its state is
+   `reconcile.json` in the agent's state directory; `status` shows it (the last commit reconciled,
+   the alarms by source: `git`, `main`, `github`, `self-check`, and the last hourly check). After
+   the alarms `main-rewritten`, `state-lost` or `effectivity` it stays where it is until the project
+   session decides; the agent is stopped while `reconcile.json` is changed as
+   [../README.md](../README.md#reconciler) says (After a stop), and started again.
+9. The import and the continuous mirror (what they do: [../README.md](../README.md#import);
+   koine/0.3/A05/T02) run in turn with the reconciler, one commit at a time: `reconcile.since` is the import
+   pull request's merge commit, which adds the projects' rows (影子) to the effectivity table; the first
+   round imports those projects at it (about the time of the prime: the replay walks main from the
+   root), and the reconciler's first start waits for that import. Optional `reconcile.confirmed`: a
+   TSV (columns `subject`, `field`, `value`, optionally `record`) of the values the projects confirmed for the candidate
+   table, a regular file of root or the agent that no one else may write. The state is `import.json` in
+   the agent's state directory (the import's held closes, how far the mirror went, each project's last
+   commit imported); `status` shows it as `import`, and the mirror's alarm beside the reconciler's
+   state (`reconcile.mirror`: a stopped mirror holds the reconciler). Without `import.json` (lost, or
+   deleted with `reconcile.json`, or after main was rewritten), a project the ledger already holds
+   imported facts of is not imported whole again (its facts would go back to the start commit): the
+   state is rebuilt from the ledger and main, and the reconciler then rebuilds its own
+   ([../README.md](../README.md#import), `mirror.ts`). An import cut short (the agent stopped while it
+   wrote) is written whole at the next round first; a later commit the mirror wrote in part stops it
+   with `state-lost`, which the project session decides as for the reconciler. `reconcile.confirmed`
+   is read once, at the start: restart the agent after changing it. The export writes each imported
+   project's rendered `status.md`.
 
 Until koine/0.3/A03/T01 wires the plan view and the active slots, the guards that need them refuse
 with `plan-unknown` and the export writes no `tasks.tsv`; until it wires the findings projection,
-no `findings.tsv` (T61). The agent is not deployed before koine/0.3/A05/T00 closes.
+no `findings.tsv` (T61); until it wires the plan view, the import holds with `plan-unknown` and the
+reconciler waits for it. The agent is not deployed before koine/0.3/A05/T00 closes.
 
 ## Rebuilding the ledger
 
@@ -328,7 +365,7 @@ koine/0.3/C01/T00; none is a criterion of a koine task. The `ledger` ruleset is 
    the read-back is checked rule by rule. What remains: the export key can still push the head
    branch of an open PR and create tags, so PRs are merged with their head pinned
    (`--match-head-commit`), and the periodic check lists unexpected tags with unexpected branches
-   (koine/0.3/A05/T01 takes it in or refuses it at its start). ADR-0076 decision 8 says main's
+   (koine/0.3/A05/T01 D4, taken in at its start by the plan change of OD-D279). ADR-0076 decision 8 says main's
    ruleset does not change: the change gets a note there, or an ADR of its own, when it is written.
    Then the export's deploy key (write access) on koine: the only deploy key, and so the only key
    the `ledger` ruleset lets update `ledger` (koine's `metadata.md`, 导出、对账与重建); only the
@@ -345,6 +382,17 @@ koine/0.3/C01/T00; none is a criterion of a koine task. The `ledger` ruleset is 
    over the network from a branch as large as the close record's sample (`npm run -s ledger:bench`
    leaves one, and its spec, in its `--dir` and `tests/fixtures/ledger/`); the time and the count
    are recorded where the deployment is, and the file is removed afterwards.
+8. **The reconciler's GitHub token.** A fine-grained personal access token (OD-D279, question 3;
+   koine/0.3/A05/T01), so the reconciler can tell a pull request closed without a merge. koine is a
+   private repository of the organization casxi-lab: the token's resource owner is that organization,
+   which must allow fine-grained personal access tokens and may hold the request until an owner of
+   the organization approves it. Repository access: the koine repository only; repository
+   permissions: Pull requests: Read, and Metadata: Read, which GitHub adds to every fine-grained token;
+   nothing else. Installed as a regular file of the agent's user with mode 0600 and named by
+   `reconcile.github.tokenFile` (step 8 of [Ledger agent](#ledger-agent)), with `reconcile.since` the
+   import's commit. Its expiry date, set when it is made, is written where the deployment is recorded
+   (as for item 7), and the token is renewed before then the same way; a token that fails is an alarm
+   in `status` (`github`), never a rejection.
 
 The writing tool's check of the socket's owner before it connects is koine/0.3/A03/T01's (DD-203).
 

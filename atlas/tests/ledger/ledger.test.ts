@@ -22,6 +22,7 @@ import { ENVELOPE, KINDS, kindOf } from '../../shared/ledger/kinds.ts';
 import { applyEvent, byCodePoint, emptyProjection, paint, replay, type LedgerEvent } from '../../shared/ledger/projection.ts';
 import type { LedgerSpec } from '../../shared/ledger/spec.ts';
 import { deeperThan, validateEvent } from '../../shared/ledger/validate.ts';
+import { stopUntils } from '../../shared/ledger/wait.ts';
 
 const read = (name: string) => readFileSync(new URL(`../fixtures/ledger/${name}`, import.meta.url), 'utf8');
 const spec = ledgerSpec(tableSpec()!);
@@ -183,8 +184,36 @@ describe('projection', () => {
     expect(p.groups.main.subjects.koine).toBe(6);
   });
   it('criteria have three states: checked, pending and rejected; a later confirm clears a rejection', () => {
-    const t = replay(fileSpec, events).groups.main.tasks['koine/0.3/A05/T00'];
+    // before the last event, the plan change's reopen
+    const t = replay(fileSpec, events.slice(0, -1)).groups.main.tasks['koine/0.3/A05/T00'];
     expect([t.checked, t.pending, t.rejected]).toEqual([['D1', 'D3'], [], ['D2']]);
+  });
+  it('a reopen confirmed by the reconciler takes the criteria it names back to unchecked, only on the task it is about (koine/0.3/A05/T01 inventory no 11, 29)', () => {
+    const last = events[events.length - 1];
+    expect([last.type, (last.payload as Record<string, unknown>).claim]).toEqual(['claim.confirm', 'merged']);
+    const g = replay(fileSpec, events).groups.main;
+    expect(g.tasks['koine/0.3/A05/T00'].checked).toEqual(['D3']);
+    expect(g.tasks['koine/0.3/A05/T00'].rejected).toEqual(['D2']);
+    expect(g.tasks['koine/0.3/A05/T01'].checked).toEqual(['D1']);
+    // checked again by a later record (the last confirmation on the task before the reopen)
+    const before = [...events.slice(0, -1)].reverse().find(e => e.type === 'claim.confirm' && e.subject === 'koine/0.3/A05/T00')!;
+    const again = { ...before, seq: events.length + 1 } as LedgerEvent;
+    const again2 = { ...again, payload: { claim: 'checked', record: 'progress/history/koine/2026-12-08-a05-t00-batch3.md', values: { criteria_checked: ['D1'] }, commit: 'c'.repeat(40) } } as LedgerEvent;
+    expect(replay(fileSpec, [...events, again2]).groups.main.tasks['koine/0.3/A05/T00'].checked).toEqual(['D1', 'D3']);
+  });
+  it('the importer\'s facts named after a kind act as that kind; removed undoes them (koine/0.3/A05/T02 no 13, 16, 17)', () => {
+    const g = replay(fileSpec, events).groups.main;
+    const { seq: _s, ...slots } = g.slots.kyto;
+    expect(slots).toEqual({ slots: 2, decision: 'OD-M12', date: '2026-12-05' });
+    expect(g.decisions['OD-D230'].state).toBe('answered');
+    expect(Object.hasOwn(g.decisions, 'OD-D246')).toBe(false);
+    expect([g.tasks['koine/0.3/C00/T05'].stopped, g.tasks['koine/0.3/C00/T05'].work]).toEqual([false, 'PLANNED']);
+    expect([g.tasks['koine/0.3/C00/T04'].paused, g.tasks['koine/0.3/C00/T04'].work]).toEqual([true, 'BLOCKED']);
+    expect(g.tasks['koine/0.3/G00/T04'].wait).toEqual({ reason: 'owner-decision', criteria: [], on: '—', until: '—' });
+    // the stop's until is read by the one copy that reads stops (wait.ts), the imported one too
+    const stop = { seq: events.length + 1, type: 'genesis', project: 'koine', subject: 'koine', mode: 'derived', payload: { fact: 'task.stop', value: { task: 'koine/0.3/C00/T05', record: 'r', rule: '—', until: '—' }, source: 's' } } as LedgerEvent;
+    expect(stopUntils(fileSpec, [...events, stop]).get('koine/0.3/C00/T05')).toBe('—');
+    expect(stopUntils(fileSpec, events).has('koine/0.3/C00/T05')).toBe(false);
   });
   it('a count keyed by a criterion reference is the named task\'s; a close claim carries the result (DD-209)', () => {
     const g = replay(fileSpec, events).groups.main;
@@ -202,7 +231,7 @@ describe('projection', () => {
     expect(Object.keys(after.groups.shadow.acks)).toEqual([]);
     expect(after.groups.main.notices['46'].acked).toEqual([]);
     expect(p.groups.main.tasks['koine/0.3/A05/T01'].checked).toEqual(['D1']);
-    expect(p.groups.main.tasks['koine/0.3/A05/T00'].checked).toEqual(['D1', 'D3']);
+    expect(replay(fileSpec, events.slice(0, -1)).groups.main.tasks['koine/0.3/A05/T00'].checked).toEqual(['D1', 'D3']);
   });
   it('a project\'s trial acknowledgements of other projects\' shadow notices go at its cutover (verification r2)', () => {
     const ev = (seq: number, type: string, subject: string, payload: Record<string, unknown>, project: string) => ({ seq, type, project, subject, mode: 'shadow', payload }) as LedgerEvent;

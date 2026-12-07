@@ -9,13 +9,17 @@
 //   file is not written.
 // - decisions.tsv (T57), leases.tsv (T58), notices.tsv (T59) and slots.tsv (T60, only after a
 //   `slots.set`): in the directory of the project's current stage, from the effectivity table (T55).
+//   T57's `recorded_in` is where the decision is recorded, from the injected `recordedIn`: the
+//   reconciler derives it from the merged records' `resolves` and the ADRs' `concludes`, and it is
+//   not stored in the ledger (DD-222, OD-D284; koine/0.3/A05/T01). `-` while it does not know.
 // - findings.tsv (T61; the plan change of 2026-12-05, DD-213, row 91): in the directory of the
 //   project's current stage, one row per finding the injected findings projection gives for the
 //   project, from the main group and the exported events (all its findings, of earlier stages too,
 //   ADR-0082 decision 9), ordered by number; koine/0.3/A03/T01 writes the projection, in
 //   atlas/shared, and wires it. While it answers undefined the file is not written.
-// - status.md: the page the injected renderer gives (koine/0.3/A05/T02 writes it), written only when
-//   its head says that the ledger generated it and it is not authoritative.
+// - status.md: the page the injected renderer gives (koine/0.3/A05/T02, ledger/import/render.ts, from
+//   the imported facts and the main group), written only when its head says that the ledger generated
+//   it and it is not authoritative.
 // The columns of each table and their order are those of T56–T61 in the metadata.md the agent read
 // on main (inventory row 70: no second list of columns); the constants below are only the columns
 // the export knows how to fill. A column of main it does not know leaves that table unwritten, with
@@ -71,12 +75,17 @@ export interface ExportView {
   planTasks(project: string, stage: string): readonly string[] | undefined;
   /** Whether a task holds an active slot by TS-17; undefined while unwired. */
   inActiveSlot(task: string): boolean | undefined;
-  /** The status page rendered from a stage's tables (file name → text); undefined while unwired. */
-  render?(project: string, stage: string, tables: ReadonlyMap<string, string>): string | undefined;
+  /**
+   * The status page rendered from a stage's tables (file name → text) and the ledger (the main group
+   * and the exported events: ledger/import/render.ts, koine/0.3/A05/T02); undefined while unwired.
+   */
+  render?(project: string, stage: string, tables: ReadonlyMap<string, string>, input?: FindingsInput): string | undefined;
   /** The numbers of a prefix the agent handed to sessions and no event names yet (the store's `taken`). */
   taken?(prefix: string): readonly number[];
   /** The rows of T61 for a project, from the shared projection's findings (FindingsInput); undefined while unwired (koine/0.3/A03/T01 wires it). */
   findings?(project: string, input: FindingsInput): readonly FindingRow[] | undefined;
+  /** Where a decision is recorded (T57's `recorded_in`): the reconciler's, from records and ADRs (DD-222, OD-D284); undefined when not known. */
+  recordedIn?(decision: string): string | undefined;
 }
 
 /** What the snapshots need beyond the projection: per main-group subject. */
@@ -148,14 +157,14 @@ function tasksRows(spec: LedgerSpec, view: ExportView, extras: Extras, g: Group,
   return rows;
 }
 
-function decisionsRows(spec: LedgerSpec, extras: Extras, g: Group, project: string): Row[] {
+function decisionsRows(spec: LedgerSpec, view: ExportView, extras: Extras, g: Group, project: string): Row[] {
   const ids = Object.keys(g.decisions).filter(id => {
     const n = splitNumber(id);
     return n !== undefined && own(spec.prefixes, n.prefix) === project;
   }).sort(byNumber);
   return ids.map(id => {
     const d = g.decisions[id];
-    return row('T57', [id, d.state === 'answered' ? '已决定' : '待决', extras.asked.get(id), extras.answered.get(id), d.tasks, d.criteria, d.file, d.sha256, null, d.seq]);
+    return row('T57', [id, d.state === 'answered' ? '已决定' : '待决', extras.asked.get(id), extras.answered.get(id), d.tasks, d.criteria, d.file, d.sha256, view.recordedIn?.(id) ?? null, d.seq]);
   });
 }
 
@@ -228,7 +237,7 @@ export function snapshotFiles(spec: LedgerSpec, p: Projection, extras: Extras, v
       if (tasks === undefined) notes.push(`${dir}/tasks.tsv: the plan view or the active-slot function is not wired; not written`);
       else put('tasks.tsv', 'T56', tasks);
       if (view.stages.get(project) === stage) {
-        put('decisions.tsv', 'T57', decisionsRows(spec, extras, g, project));
+        put('decisions.tsv', 'T57', decisionsRows(spec, view, extras, g, project));
         put('leases.tsv', 'T58', leasesRows(spec, view, g, project));
         put('notices.tsv', 'T59', noticesRows(g, project));
         const slots = slotsRows(g, project);
@@ -236,7 +245,7 @@ export function snapshotFiles(spec: LedgerSpec, p: Projection, extras: Extras, v
         const findings = findingsRows(view, project, { group: g, events });
         if (findings === undefined) notes.push(`${dir}/findings.tsv: the findings projection is not wired; not written`);
         else put('findings.tsv', 'T61', findings);
-        const page = view.render?.(project, stage, tables);
+        const page = view.render?.(project, stage, tables, { group: g, events });
         if (page !== undefined) {
           if (page.split('\n').slice(0, 5).some(l => l.includes(RENDER_MARK))) tables.set('status.md', page);
           else notes.push(`${dir}/status.md: the rendered page does not say ${RENDER_MARK} at its head; not written`);

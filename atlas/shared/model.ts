@@ -121,7 +121,7 @@ export interface Project extends EntityBase {
   /**
    * The state progress/README.md's 工作状态 gives when it differs from `state` (kosmo: 'planned'
    * there, 'active' from its versions). The project's `src` is that README row; the drift is also
-   * reported as the warning readme-state-stale. Absent when the two agree.
+   * reported as the error readme-state-stale (extractor/sources/stage-pages.ts checkOverview). Absent when the two agree.
    */
   readmeState?: ProjectState;
   repo?: { owner: string; name: string; visibility?: 'public' | 'private'; archived?: boolean };
@@ -538,7 +538,7 @@ export interface Finding extends EntityBase {
    *  tasks named in 建议归属 except `rejectedBy`. */
   ownerTasks: EntityId[];
   /** The 承接任务 cell's tasks, in a table that has the column ([] for "—", and for a cell that is not
-   *  "—" or backticked task ids separated by "、": the warning finding-assignee-format). */
+   *  "—" or backticked task ids separated by "、": the error finding-assignee-format of the stage checks). */
   assignees?: EntityId[];
   /** Tasks 建议归属 names only to say they did not take it: "开工时拒绝", "开工时不纳入", "不承接",
    *  "`X` 不改 …", a superseded "原建议 X" (KD-61: F02/T00, F02/T04, F03/T07, F03/T08, F03/T09, F04/T08). */
