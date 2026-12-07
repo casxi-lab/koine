@@ -1,5 +1,5 @@
 // The repository the tests of reading the export use (koine/0.3/A05/T02 D3): the importer's samples
-// (tests/fixtures/import/, 护栏 8) with koine's own metadata.md, a tracking.md whose effectivity table
+// (tests/fixtures/import/, 护栏 8) with koine's metadata.md (a pinned copy, DD-234), a tracking.md whose effectivity table
 // (T55) each test chooses, a small koine 0.3 stage plan for the sample's tasks, and the export of the
 // imported samples on a `ledger` branch: the events the importer derives (ledger/import/, batch 1) as
 // the export writes them, and the snapshot files snapshotFiles writes with the renderer of batch 1
@@ -24,7 +24,12 @@ import { branchFiles, chain, commitBranch, type EventDraft } from '../lib/ledger
 import { git, GIT_ENV } from '../lib/temp-repo.ts';
 import { samplePlan, spec } from './agent-fixture.ts';
 
-export const METADATA = readFileSync(new URL('../../../docs/governance/metadata.md', import.meta.url), 'utf8');
+/**
+ * koine's docs/governance/metadata.md pinned at koine@a5d29ea6 (tests/fixtures/ledger/metadata.md, the import tests'
+ * copy; 0.3's DD-234): the sample repositories hold it, and the numbers the live page gains would move their floors,
+ * definitions and diagnostics.
+ */
+export const METADATA = readFileSync(new URL('../fixtures/ledger/metadata.md', import.meta.url), 'utf8');
 export const TS = tableSpecOf(METADATA, '0'.repeat(40));
 const SAMPLES = fileURLToPath(new URL('../fixtures/import/', import.meta.url));
 export const STAGES: Record<string, string> = { kalyx: '0.2', koine: '0.3', kosmo: '0.1', krepi: '0.1', kyto: '0.1' };
