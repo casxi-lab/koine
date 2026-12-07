@@ -17,6 +17,8 @@ import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest
 import { checkoutTop, ciExtract, CLONED, cloneArgs, diagnosticLine, githubCloneUrl, parseCiArgs, registerAt, UsageError } from '../../ci/main.ts';
 import { keyText, parseRegister, REGISTER, REGISTER_TYPE } from '../../ci/warnings.ts';
 import { tableSpec } from '../../extractor/lib/spec.ts';
+import { SPEC_GATE_FROM } from '../../extractor/spec-gate.ts';
+import { laDay } from '../../extractor/timeline.ts';
 import { SPEC_PAGE_IN_REPOS, withoutLinksOut, withoutStageIds } from '../lib/spec-setup.ts';
 import type { Core, Diagnostic, Entity } from '../../shared/model.ts';
 import { commitFiles, git, GIT_ENV, initRepo, tempDir } from '../lib/temp-repo.ts';
@@ -43,6 +45,15 @@ const RUNNER = '/home/runner/work/_temp/atlas-ci';
 /** The register's columns, as the table spec gives them (T41). */
 const COLUMNS = tableSpec()!.names(REGISTER_TYPE);
 const sampleRows = parseRegister(fixture(REGISTER), COLUMNS).rows;
+/**
+ * The clocks of step 6 the runs are given (CiDeps.now, so no test reads the wall clock): the first
+ * second of SPEC_GATE_FROM in Los Angeles (a December day: 08:00:00Z) and the second before it.
+ */
+const FIRST = new Date(`${SPEC_GATE_FROM}T08:00:00Z`);
+const BEFORE = new Date(FIRST.getTime() - 1000);
+/** Step 6's line before the day, and from it on (the invented checkouts have no origin/ledger). */
+const NOT_JUDGED = `ci-extract: ledger snapshots: not judged before ${SPEC_GATE_FROM} (today ${laDay(BEFORE.getTime() / 1000)})`;
+const NO_LEDGER = 'ci-extract: info: the ledger branch origin/ledger does not exist; its snapshots are not judged';
 
 /**
  * An extractor that writes a bundle of the samples `diagnostics` and `findings` (file names in
@@ -178,7 +189,7 @@ describe('npm run ci-extract', () => {
       [['--rev', A, '--work', file], /exists and is not an empty directory/],
     ];
     for (const [argv, why] of cases) {
-      const run = await captured(() => ciExtract(argv, GIT_ENV, { checkout: koine, cloneUrl, extract }));
+      const run = await captured(() => ciExtract(argv, GIT_ENV, { checkout: koine, cloneUrl, extract, now: BEFORE }));
       expect(run.result, argv.join(' ')).toBe(2);
       expect(run.error.join('\n'), argv.join(' ')).toMatch(why);
       expect(run.error.join('\n'), argv.join(' ')).toContain('usage: npm run -s ci-extract -- --rev <commit> --work <new or empty directory>');
@@ -210,7 +221,7 @@ describe('npm run ci-extract', () => {
   it('links casxi-build to the checkout, clones the four public repositories and passes --ref casxi-build=<rev>', async () => {
     const work = newWork();
     const extract = vi.fn(async (_argv: readonly string[], _env: NodeJS.ProcessEnv) => 0);
-    const run = await captured(() => ciExtract(['--rev', A, '--work', work], { ...GIT_ENV, KEEP: 'kept' }, { checkout: koine, cloneUrl: source, extract }));
+    const run = await captured(() => ciExtract(['--rev', A, '--work', work], { ...GIT_ENV, KEEP: 'kept' }, { checkout: koine, cloneUrl: source, extract, now: BEFORE }));
     // The extractor writes no bundle here, so there are no warnings to compare: 1.
     expect(run.result).toBe(1);
 
@@ -259,26 +270,32 @@ describe('npm run ci-extract', () => {
     writeFileSync(join(bin, 'git'), `#!/bin/sh\nprintf '%s\\n' "GIT_TERMINAL_PROMPT=$GIT_TERMINAL_PROMPT $*" >> '${calls}'\nPATH='${process.env.PATH}' exec git "$@"\n`);
     chmodSync(join(bin, 'git'), 0o755);
     const env: NodeJS.ProcessEnv = { ...viaGithub(), GIT_TERMINAL_PROMPT: '1', PATH: `${bin}:${process.env.PATH}` };
-    const work = newWork();
-    const run = await captured(() => ciExtract(['--rev', C, '--work', work], env, { checkout: koine, extract: sampleExtract('diagnostics.json', 'findings.json') }));
-    expect(run.result).toBe(0);
-    const repos = join(work, 'repos');
-    expect(readFileSync(calls, 'utf8').trim().split('\n')).toEqual([
-      ...CLONED.map(key => `GIT_TERMINAL_PROMPT=0 -c credential.helper= clone --quiet --no-checkout https://github.com/casxi-lab/${key}.git ${join(repos, key)}`),
-      // Then the register at the revision, and the table spec there (its header, T41).
-      `GIT_TERMINAL_PROMPT=1 show --no-textconv ${C}:${REGISTER}`,
-      `GIT_TERMINAL_PROMPT=1 show --no-textconv ${C}:docs/governance/metadata.md`,
-    ]);
-    for (const key of CLONED) {
-      expect(run.log, key).toContainEqual(expect.stringMatching(new RegExp(`^ci-extract: cloned ${key} from ${literal(githubCloneUrl(key))} `)));
-      expect(git(join(repos, key), 'config', '--get', 'remote.origin.url').trim(), key).toBe(`https://github.com/casxi-lab/${key}.git`);
-      expect(git(join(repos, key), 'rev-parse', 'origin/main').trim(), key).toBe(heads[key]);
+    // Before SPEC_GATE_FROM and on it: from that day on, step 6 also looks for the ledger branch.
+    for (const [now, ledger, last] of [[BEFORE, [], NOT_JUDGED], [FIRST, [`GIT_TERMINAL_PROMPT=1 -C ${koine} rev-parse --verify --quiet origin/ledger^{commit}`], NO_LEDGER]] as const) {
+      writeFileSync(calls, '');
+      const work = newWork();
+      const run = await captured(() => ciExtract(['--rev', C, '--work', work], env, { checkout: koine, extract: sampleExtract('diagnostics.json', 'findings.json'), now }));
+      expect(run.result, last).toBe(0);
+      const repos = join(work, 'repos');
+      expect(readFileSync(calls, 'utf8').trim().split('\n'), last).toEqual([
+        ...CLONED.map(key => `GIT_TERMINAL_PROMPT=0 -c credential.helper= clone --quiet --no-checkout https://github.com/casxi-lab/${key}.git ${join(repos, key)}`),
+        // Then the register at the revision, and the table spec there (its header, T41).
+        `GIT_TERMINAL_PROMPT=1 show --no-textconv ${C}:${REGISTER}`,
+        `GIT_TERMINAL_PROMPT=1 show --no-textconv ${C}:docs/governance/metadata.md`,
+        ...ledger,
+      ]);
+      expect(run.log.at(-1), last).toBe(last);
+      for (const key of CLONED) {
+        expect(run.log, key).toContainEqual(expect.stringMatching(new RegExp(`^ci-extract: cloned ${key} from ${literal(githubCloneUrl(key))} `)));
+        expect(git(join(repos, key), 'config', '--get', 'remote.origin.url').trim(), key).toBe(`https://github.com/casxi-lab/${key}.git`);
+        expect(git(join(repos, key), 'rev-parse', 'origin/main').trim(), key).toBe(heads[key]);
+      }
     }
   });
 
   it('logs every warning diagnostic one per line and exits 0 when they match the register', async () => {
     const work = newWork();
-    const run = await captured(() => ciExtract(['--rev', D, '--work', work], viaGithub(), { checkout: koine }));
+    const run = await captured(() => ciExtract(['--rev', D, '--work', work], viaGithub(), { checkout: koine, now: BEFORE }));
     expect(run.result).toBe(0);
     const core = JSON.parse(readFileSync(join(work, 'data', 'core.json'), 'utf8')) as Core;
     expect(core.repos.map(r => [r.key, r.ref, r.head])).toEqual([
@@ -299,7 +316,7 @@ describe('npm run ci-extract', () => {
       'ci-extract: stale rows: 0',
       'ci-extract: rows with an undefined finding: 0',
       'ci-extract: the warnings match extractor-warnings.tsv',
-      'ci-extract: ledger snapshots: not judged (SPEC_GATE_FROM is not written yet)',
+      NOT_JUDGED,
     ]);
     expect(run.log).toContain(`warning: repo-missing: repository kamp not found at ${join(work, 'repos', 'kamp')}`);
   });
@@ -308,7 +325,7 @@ describe('npm run ci-extract', () => {
     // At C the register is the copy of koine's: the invented koine gives the five repo-missing
     // warnings it registers, not its search-budget warning, and five warnings of its own.
     const work = newWork();
-    const run = await captured(() => ciExtract(['--rev', C, '--work', work], viaGithub(), { checkout: koine }));
+    const run = await captured(() => ciExtract(['--rev', C, '--work', work], viaGithub(), { checkout: koine, now: BEFORE }));
     expect(run.result).toBe(1);
     const own = parseRegister(fixture('register-invented.tsv'), COLUMNS).rows.filter(r => r.code !== 'repo-missing');
     const at = run.log.indexOf('ci-extract: the extractor exited 0');
@@ -320,7 +337,7 @@ describe('npm run ci-extract', () => {
       `stale: extractor-warnings.tsv:7: ${keyText(sampleRows[5])}`,
       'ci-extract: rows with an undefined finding: 0',
       expect.stringMatching(/^ci-extract: the warnings do not match extractor-warnings\.tsv; /),
-      'ci-extract: ledger snapshots: not judged (SPEC_GATE_FROM is not written yet)',
+      NOT_JUDGED,
     ]);
   });
 
@@ -328,7 +345,7 @@ describe('npm run ci-extract', () => {
     const work = newWork();
     const nowhere = join(tmp.dir, 'nowhere', 'kalyx');
     const cloneUrl = (key: string) => (key === 'kalyx' ? nowhere : githubCloneUrl(key));
-    const run = await captured(() => ciExtract(['--rev', D, '--work', work], viaGithub(), { checkout: koine, cloneUrl }));
+    const run = await captured(() => ciExtract(['--rev', D, '--work', work], viaGithub(), { checkout: koine, cloneUrl, now: BEFORE }));
     expect(run.result).toBe(1);
     expect(run.log).toContainEqual(expect.stringMatching(new RegExp(`^ci-extract: could not clone kalyx from ${literal(nowhere)} \\(exit 128: .+, \\d+\\.\\d s\\); kalyx is absent$`)));
     expect(existsSync(join(work, 'repos', 'kalyx'))).toBe(false);
@@ -346,7 +363,7 @@ describe('npm run ci-extract', () => {
 
   it('exits 1 without comparing when an error diagnostic remains, and when koine cannot be read at the revision', async () => {
     const work = newWork();
-    const run = await captured(() => ciExtract(['--rev', B, '--work', work], GIT_ENV, { checkout: koine, cloneUrl: source }));
+    const run = await captured(() => ciExtract(['--rev', B, '--work', work], GIT_ENV, { checkout: koine, cloneUrl: source, now: BEFORE }));
     expect(run.result).toBe(1);
     expect(run.error).toContainEqual(expect.stringMatching(/^error: adr-title: docs\/decisions\/0001-sample\.md: /));
     expect(run.log.slice(-2)).toEqual(['ci-extract: the extractor exited 1', 'ci-extract: the warnings are not compared with extractor-warnings.tsv, since the extractor failed']);
@@ -354,7 +371,7 @@ describe('npm run ci-extract', () => {
     expect(run.log.some(l => l.startsWith('ci-extract: unregistered'))).toBe(false);
 
     const gone = newWork();
-    const unread = await captured(() => ciExtract(['--rev', 'no-such-rev', '--work', gone], GIT_ENV, { checkout: koine, cloneUrl: source }));
+    const unread = await captured(() => ciExtract(['--rev', 'no-such-rev', '--work', gone], GIT_ENV, { checkout: koine, cloneUrl: source, now: BEFORE }));
     expect(unread.result).toBe(1);
     expect(unread.warn).toContainEqual(expect.stringMatching(/^error: repo-ref-missing: casxi-build: "no-such-rev" does not resolve/));
     expect(unread.log.slice(-3)).toEqual([
@@ -369,7 +386,7 @@ describe('the warning register in npm run ci-extract', () => {
   /** A run at `rev` whose extractor writes the samples `diagnostics` and `findings` and returns `code`. */
   const sampleRun = (rev: string, diagnostics: string, findings: string, code = 0) => {
     const work = newWork();
-    return captured(() => ciExtract(['--rev', rev, '--work', work], GIT_ENV, { checkout: koine, cloneUrl: source, extract: sampleExtract(diagnostics, findings, code) }));
+    return captured(() => ciExtract(['--rev', rev, '--work', work], GIT_ENV, { checkout: koine, cloneUrl: source, extract: sampleExtract(diagnostics, findings, code), now: BEFORE }));
   };
   const tail = (log: string[]) => log.slice(log.indexOf('ci-extract: the extractor exited 0') + 1);
 
@@ -390,7 +407,7 @@ describe('the warning register in npm run ci-extract', () => {
       'ci-extract: stale rows: 0',
       'ci-extract: rows with an undefined finding: 0',
       'ci-extract: the warnings match extractor-warnings.tsv',
-      'ci-extract: ledger snapshots: not judged (SPEC_GATE_FROM is not written yet)',
+      NOT_JUDGED,
     ]);
   });
 
