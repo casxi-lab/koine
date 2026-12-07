@@ -12,8 +12,9 @@
 // nextSteps for the plan at --rev and the ledger's facts, the head and the section intros of the pages before the
 // cutover (the first parent of the cutover's merge commit, the ledger's `cutover` event or --since), the exception
 // sections of the pointer page (those it added after the template's), the floor line, and the records the project
-// merged from the cutover on (first-parent history of progress/history/<project>/, the cutover's merge commit included). With --out it writes these pages, tracking.md with the row 已回退 and the
-// overview's row back to IN PROGRESS under that directory (the rollback branch's worktree), else it only lists them.
+// merged from the cutover on (first-parent history of progress/history/<project>/, the cutover's merge commit
+// included). With --out it writes these pages, tracking.md with the row 已回退 and the overview's row back to IN PROGRESS
+// under that directory (the rollback branch's worktree), else it only lists them.
 //
 // The second form, after the rollback pull request is merged and the agent reads its row as 已回退, writes through the
 // ledger agent's socket, as the project's session at --cwd: the `rollback` (stage, --commit) unless the ledger already

@@ -7,12 +7,13 @@
 // The pages. The template is the stage's page as it was before the cutover (the cutover pull request's first parent),
 // else the pointer page: its head, its section intros and what follows a section's table are kept, the seven tables
 // (OD-D285 question 2) are the ledger's (ledger/import/render.ts, its links rebased to the page), 下一步 is the injected
-// function's, and an exception section (指向页的例外节: 版本检查点, 样件登记) is the pointer page's, which its own pull
-// requests changed meanwhile, one the pointer page added coming after the template's; so are the head lines the
-// pointer page shares with the template by their key (krepi's 每周运行). The head gains `- 更新时间：`, the floor line
-// and, when there are any, the records merged from the cutover on (入口可达: the status page links them). A split stage (krepi, ADR-0066) gets its milestone pages back the same way,
-// each with its milestone's task table. The pages equal the pages before the cutover but for the ledger's values, the
-// differences of writing (no 19), the date, the floor line and the records line (no 131).
+// function's, and an exception section (指向页的例外节: 版本检查点, 样件登记) is the pointer page's, which its own pull requests
+// changed meanwhile, one the pointer page added coming after the template's; so are the head lines the pointer page
+// shares with the template by their key (krepi's 每周运行). The head gains `- 更新时间：`, the floor line and, when there are
+// any, the records merged from the cutover on (入口可达: the status page links them). A split stage (krepi, ADR-0066) gets
+// its milestone pages back the same way, each with its milestone's task table. The pages equal the pages before the
+// cutover but for the ledger's values, the differences of writing (no 19), the date, the floor line and the records
+// line (no 131).
 
 import { posix } from 'node:path';
 import { floorAfterRollback, type Group, type LedgerEvent } from '../../shared/ledger/projection.ts';
