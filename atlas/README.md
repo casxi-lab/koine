@@ -702,10 +702,11 @@ npm run -s ci-extract -- --rev "$(git rev-parse HEAD)" --work /path/to/scratch/c
   task is read before the export rewrites the snapshot; OD-D269 question 2). Each problem is a line
   `ci-extract: error: ledger-snapshot-<dialect|header|value>: … (ledger:<path>:<line>)`. A run on
   another day may read another head of the branch, so `ci-extract --rev <old commit>` need not give
-  what it gave before; `npm run sync` never reads it. The current stage of a project is the one of
-  `progress/README.md` at `<rev>`, while the export writes the stage of the tracking rules' ledger
-  table (T55): around a change of stage the two can differ, and the directory the export writes is
-  then not read until both name the same stage.
+  what it gave before; `npm run sync` reads it only for the projects in 台账 ([Reading the
+  export](#reading-the-export)), and then the same holds for it. The current stage of a project
+  is the one of `progress/README.md` at `<rev>`, while the export writes the stage of the tracking
+  rules' ledger table (T55): around a change of stage the two can differ, and the directory the
+  export writes is then not read until both name the same stage.
 - Exit status: 0 when the bundle is written without error diagnostics, its warnings match the
   register and the ledger snapshots have no problem; 1 when koine cannot be read at `<rev>` (a
   revision that does not resolve is `repo-ref-missing`), an error diagnostic remains, no bundle was

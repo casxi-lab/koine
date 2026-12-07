@@ -23,7 +23,7 @@
 //    run starts, America/Los_Angeles), when the checkout has `origin/ledger`, the snapshot files of
 //    each project's current stage directory at its head against the table spec at `<rev>` (T56–T61:
 //    dialect, header, value types); a problem is an error line and exit 1. Without the branch, one
-//    info line. `npm run sync` never reads the branch.
+//    info line. `npm run sync` reads the branch only for the projects in 台账 (extractor/lib/ledger-view.ts).
 //
 // An exception (git failing) ends the process with Node's status 1 and a stack trace. Exit code 2
 // on a usage error (an unknown option, `--rev` or `--work` missing, empty or given twice, or a
