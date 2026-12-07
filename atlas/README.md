@@ -2257,9 +2257,9 @@ npm run -s ledger:rollback -- --project <key> --submit <agent socket> --cwd <the
   here and in `atlas_server/ledger.py`; a trial's lease and void stay in the shadow; OD-D303), so
   T58 shows the tails 作废. Read the export after the session's last event reached it. Before it
   writes, step 2 reads the floor line of the status page at HEAD: while it gives a prefix a lower
-  floor than the export's (a lease after step 1), it writes nothing and exits 3; correct the floor
-  line in another pull request, then run step 2 again. Exit codes: 0, 2 usage, 3 the row, the export,
-  the floor line or the agent refuses.
+  floor than the export's, or none (a lease after step 1, or no such line), it writes nothing and
+  exits 3; correct the floor line in another pull request, then run step 2 again. Exit codes: 0,
+  2 usage, 3 the row, the export, the floor line or the agent refuses.
 
 Tests: `tests/ledger/rollback.test.ts` (the five samples rendered back, the command, the floor and the
 voids, the records), `tests/ledger/test-service.test.ts` (no 128: on the test service, `--fetch 1` so

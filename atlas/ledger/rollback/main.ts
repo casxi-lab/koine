@@ -20,9 +20,10 @@
 // ledger agent's socket, as the project's session at --cwd: the `rollback` (stage, --commit) unless the ledger already
 // holds it, then the `id.void` of each unused tail of the project's leases in the export (rollback.ts voidDrafts; the
 // export read after the session's last event reached it). It prints the agent's answers. It writes nothing while the
-// status page at HEAD gives a floor lower than the export's (a lease after the first step): that is exit 3.
+// status page at HEAD gives a floor lower than the export's, or none (a lease after the first step): that is exit 3.
 //
-// Prints one JSON line. Exit codes: 0 done, 2 usage, 3 the repository, the row, the export or the agent refuses.
+// Prints one JSON line. Exit codes: 0 done, 2 usage, 3 the repository, the row, the export, the floor line or the
+// agent refuses.
 
 import { execFileSync } from 'node:child_process';
 import { mkdirSync, writeFileSync } from 'node:fs';
