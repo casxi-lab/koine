@@ -1,0 +1,474 @@
+// The step 台账引用 of the CI entry (ci/ledger-refs.ts; koine/0.3/A05/T01 batch 2: D3, the start
+// record's inventory progress/data/koine-0.3/a05-t01-inventory.tsv, rows no 35–51). koine is a
+// temporary repository with koine's own metadata.md, a tracking.md whose effectivity table (T55) the
+// tests write, the key directory atlas/ledger/keys/ and pointer pages; its `origin/ledger` is an
+// export branch the tests build from signed events (the export's own format: JCS lines, the chain,
+// HEAD.json). A change is a commit on top of main (main is its first parent, as under a pull
+// request's test merge commit).
+
+import { createPublicKey, generateKeyPairSync, type KeyObject } from 'node:crypto';
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { afterAll, describe, expect, it, vi } from 'vitest';
+import {
+  judgeLedgerRefs, leasedPrefixes, numberTokens, outsideExceptions, pointerChange, POINTER_EXCEPTIONS, readLedgerRefs, voidAdrArgs,
+} from '../../ci/ledger-refs.ts';
+import { ciExtract } from '../../ci/main.ts';
+import { parseCtx } from '../../extractor/lib/context.ts';
+import { parseTableSpec } from '../../extractor/lib/spec.ts';
+import { ledgerOf } from '../../extractor/spec-gate.ts';
+import { effectivityRowsWith, ledgerStages } from '../../ledger/agent/effectivity.ts';
+import { signEvent } from '../../ledger/agent/sign.ts';
+import { publicPem } from '../../ledger/export/keys.ts';
+import { readHead, readRecord } from '../../ledger/reconcile/records.ts';
+import { eventHash, ZERO_HASH } from '../../ledger/hash.ts';
+import { ledgerSpec } from '../../ledger/spec-json.ts';
+import { jcs } from '../../shared/ledger/jcs.ts';
+import { commitFiles, git, initRepo, tempDir } from '../lib/temp-repo.ts';
+
+const LIMIT = { timeout: 60_000 };
+const METADATA = readFileSync(new URL('../../../docs/governance/metadata.md', import.meta.url), 'utf8');
+const TABLE = parseTableSpec(METADATA, parseCtx('0'.repeat(40))).spec!;
+const SPEC = ledgerSpec(TABLE);
+const STAGES: Record<string, string> = { koine: '0.3', krepi: '0.1', kalyx: '0.2', kosmo: '0.1', kyto: '0.1' };
+
+/** tracking.md with the effectivity table only: project → state, at STAGES (or `stages`). */
+const tracking = (rows: Record<string, string>, stages: Record<string, string> = {}) =>
+  ['# 跟踪约定', '', '## 台账生效表', '', '| 项目 | 阶段 | 状态 |', '| --- | --- | --- |',
+    ...Object.entries(rows).map(([p, s]) => `| ${p} | ${stages[p] ?? STAGES[p]} | ${s} |`), ''].join('\n');
+
+const { privateKey: KEY, publicKey: PUB } = generateKeyPairSync('ed25519');
+const { privateKey: OTHER } = generateKeyPairSync('ed25519');
+const KEYS_ONE = { 'atlas/ledger/keys/keys.tsv': 'key\tfirst_seq\tlast_seq\tnote\ntest\t1\t-\t-\n', 'atlas/ledger/keys/test.pem': publicPem(PUB) };
+const KEYS_NONE = { 'atlas/ledger/keys/keys.tsv': 'key\tfirst_seq\tlast_seq\tnote\n' };
+
+/** One event as a writer gives it (no seq, prev, hash or sig). */
+type Draft = { type: string; project: string; subject: string; payload: Record<string, unknown>; mode?: string; source?: string; key?: KeyObject };
+let ids = 0;
+const ev = (type: string, project: string, subject: string, payload: Record<string, unknown>, o: Partial<Draft> = {}): Draft => ({ type, project, subject, payload, ...o });
+const lease = (project: string, prefix: string, from: number, to: number, o: Partial<Draft> = {}) => ev('id.lease', project, prefix, { from, to }, o);
+const floor = (project: string, prefix: string, max: number) =>
+  ev('genesis', project, project, { fact: 'id.floor', value: { prefix, max }, source: `koine@${'a'.repeat(40)}:progress/projects/${project}-${STAGES[project]}.md:1` }, { mode: 'derived', source: 'importer' });
+
+/** The stored events of `drafts`: each signed (with its `key`, else KEY), then chained. */
+function chain(drafts: readonly Draft[]): Record<string, unknown>[] {
+  let prev = ZERO_HASH;
+  return drafts.map((d, i) => {
+    const body: Record<string, unknown> = {
+      id: `t-${String(++ids).padStart(6, '0')}`, type: d.type, project: d.project, subject: d.subject, expect: 0, mode: d.mode ?? 'ledger',
+      source: d.source ?? 'session', actor: { session: 'project', label: 'calculator-t' }, at: '2026-12-06T10:00:00Z', payload: d.payload,
+    };
+    body.sig = signEvent(d.key ?? KEY, body);
+    const stored: Record<string, unknown> = { seq: i + 1, prev, ...body };
+    stored.hash = eventHash(stored);
+    prev = stored.hash as string;
+    return stored;
+  });
+}
+
+/** The ledger every world exports unless it gives its own. */
+const LEDGER: Draft[] = [
+  floor('koine', 'DD', 224), floor('koine', 'OD-D', 291), floor('krepi', 'KD', 300),
+  lease('koine', 'DD', 225, 234),
+  ev('finding.open', 'koine', 'DD-226', { stage: '0.3', date: '2026-12-06', severity: '中', origin: 'x', text: 'y', suggestion: 'z', assignees: [] }),
+  lease('kalyx', 'DD', 235, 239),                       // forged: another project's lease of koine's prefix
+  lease('koine', 'OD-D', 292, 301, { key: OTHER }),      // signed with a key the directory does not hold
+  lease('krepi', 'KD', 301, 310),
+  ev('claim.propose', 'koine', 'koine/0.3/A05/T01', { claim: 'checked', record: 'progress/history/koine/2026-12-06-x.md', values: { criteria_checked: ['D1'] } }),
+  lease('koine', 'ADR', 100, 100),
+  ev('id.void', 'koine', 'ADR', { from: 99, to: 99 }),
+  // The mirror's event of a project not cut over (source importer, mode derived; koine/0.3/A05/T02's ids im-, ig-, ic-).
+  ev('finding.open', 'krepi', 'KD-302', { stage: '0.1', date: '2026-12-06', severity: '中', origin: 'x', text: 'y', suggestion: 'z', assignees: [] }, { mode: 'derived', source: 'importer' }),
+];
+
+/** A page of `project` written as a pointer page with its exception sections. */
+const POINTERS: Record<string, string> = {
+  'progress/projects/koine-0.3.md': '# koine 0.3 阶段：当前状态\n\n本页指向 atlas 台账（[规则](../../docs/governance/tracking.md)）。\n\n## 里程碑\n\n本节的内容在 atlas 台账。\n\n## 任务\n\n本节的内容在 atlas 台账。\n',
+  'progress/projects/krepi-0.1.md': '# krepi 0.1 阶段：当前状态\n\n- 每周运行：最新一份记录是 [11-30 至 12-06](../history/krepi/2026-12-01-weekly-runs.md)。\n\n## 任务\n\n本节的内容在 atlas 台账；[F00](krepi-0.1-f00.md)。\n\n## 版本检查点\n\n| 版本（标签） | 标签 | 收据 |\n| --- | --- | --- |\n| v0.1.0-dev.1 | 未打 | — |\n',
+  'progress/projects/krepi-0.1-f00.md': '# krepi 0.1 F00\n\n本页指向 atlas 台账。\n',
+  'progress/projects/kalyx-0.2.md': '# kalyx 0.2\n\n本页指向 atlas 台账。\n\n## 版本检查点\n\n| 版本（标签） | 标签 | 收据 |\n| --- | --- | --- |\n| v0.2.0 | 未打 | — |\n\nkrepi 到达预警：截至 2026-12-06 未触发。\n\n## 发现登记\n\n本节的内容在 atlas 台账。\n',
+  'progress/projects/kosmo-0.1.md': '# kosmo 0.1\n\n本页指向 atlas 台账。\n\n## 版本检查点\n\n| 版本（标签） | 标签 | 收据 |\n| --- | --- | --- |\n| v0.1.0 | 未打 | — |\n',
+  'progress/projects/kyto-0.1.md': '# kyto 0.1\n\n本页指向 atlas 台账。\n\n## 样件登记\n\n| 样件（型号） | 依据 | 数量 | 状态 | 记录 |\n| --- | --- | --- | --- | --- |\n| A | x | 1 | 在用 | — |\n',
+};
+const OLD = 'progress/history/koine/2026-11-20-a01-t00-batch1.md';
+const MERGED = 'progress/history/koine/2026-12-05-a05-t00-batch3.md';
+const BASE_FILES = {
+  'docs/governance/metadata.md': METADATA,
+  'plans/koine-0.3.md': '# koine 0.3\n\n旧的号：DD-100、OD-D200、KD-17、KD-400、ADR-0076。\n',
+  [OLD]: '# 批次记录\n\n本批登记 DD-12，处置 DD-15。\n',
+  [MERGED]: '---\nkind: batch\ndate: 2026-12-05\nfindings: [DD-201]\n---\n\n# 批次记录\n',
+  ...POINTERS,
+};
+
+interface World { dir: string; base: string; change(files: Record<string, string | null>): string }
+const tmp = tempDir('ledger-refs');
+let worlds = 0;
+
+/** A koine at a base commit with `rows` in the effectivity table, and (unless null) the export of `ledger`. */
+function world(rows: Record<string, string>, o: { ledger?: Draft[] | null; keys?: Record<string, string>; stages?: Record<string, string> } = {}): World {
+  const dir = join(tmp.dir, `koine-${++worlds}`);
+  initRepo(dir, 'https://github.com/casxi-lab/koine.git');
+  const base = commitFiles(dir, { ...BASE_FILES, ...(o.keys ?? KEYS_ONE), 'docs/governance/tracking.md': tracking(rows, o.stages) }, 'main', '2026-12-06T08:00:00Z');
+  if (o.ledger !== null) {
+    const events = chain(o.ledger ?? LEDGER);
+    const last = events.at(-1)!;
+    git(dir, 'checkout', '--quiet', '--orphan', 'export');
+    git(dir, 'rm', '-rq', '--cached', '.');
+    git(dir, 'clean', '-fdq');
+    const tip = commitFiles(dir, {
+      'events/2026-12-06.jsonl': events.map(e => `${jcs(e)}\n`).join(''),
+      'HEAD.json': `${jcs({ seq: last.seq, hash: last.hash, reconciled_through: 0, exported_at: '2026-12-06T10:00:30Z' })}\n`,
+    }, 'export', '2026-12-06T10:00:30Z');
+    git(dir, 'update-ref', 'refs/remotes/origin/ledger', tip);
+    git(dir, 'checkout', '--quiet', '-f', 'main');
+    git(dir, 'clean', '-fdq');
+  }
+  return {
+    dir, base,
+    change(files) {
+      git(dir, 'checkout', '--quiet', '--detach', base);
+      for (const [p, t] of Object.entries(files)) if (t === null) git(dir, 'rm', '-q', p);
+      const rev = commitFiles(dir, Object.fromEntries(Object.entries(files).filter(([, t]) => t !== null)) as Record<string, string>, 'change', '2026-12-06T12:00:00Z');
+      git(dir, 'checkout', '--quiet', '-f', 'main');
+      return rev;
+    },
+  };
+}
+afterAll(() => tmp.remove());
+
+/** Read and judge `rev` of the world: the lines and whether the step fails. */
+async function step(w: World, rev: string) {
+  const refs = await readLedgerRefs(w.dir, rev);
+  return { refs, ...(await judgeLedgerRefs(w.dir, refs)) };
+}
+const problems = (lines: string[]) => lines.filter(l => /^(error|info): ledger-/.test(l));
+const record = (head: Record<string, unknown>, body = '# 记录\n') => `---\n${Object.entries(head).map(([k, v]) => `${k}: ${JSON.stringify(v)}`).join('\n')}\n---\n\n${body}`;
+const NEW = 'progress/history/koine/2026-12-06-a05-t01-batch2.md';
+
+describe('the numbers on a line and the prefixes the ledger leases', () => {
+  const { prefixes, projects } = leasedPrefixes(SPEC);
+
+  it('leases the five projects’ prefixes, not the frozen ones', () => {
+    expect([...projects].sort()).toEqual(['kalyx', 'koine', 'kosmo', 'krepi', 'kyto']);
+    expect(prefixes).not.toContain('ED');
+    expect(prefixes).not.toContain('DS');
+  });
+
+  it('reads finding and decision numbers as the importer’s floors do, ADR numbers only when asked', () => {
+    expect(numberTokens('登记 DD-226、OD-D292；见 KD-17 与 ED-3，`DD-2045`x', prefixes, false).map(t => t.token)).toEqual(['DD-226', 'OD-D292', 'KD-17', 'DD-2045']);
+    expect(numberTokens('XDD-1 x-DD-2 DD-3a ADR-0099 ADR-12', prefixes, false).map(t => t.token)).toEqual(['DD-3']);
+    expect(numberTokens('ADR-0099 ADR-12 ADR-00999', prefixes, true).map(t => [t.prefix, t.n])).toEqual([['ADR', 99]]);
+  });
+});
+
+describe('which projects are judged (rows 41, 42, 51)', () => {
+  it('judges nothing without a project in 台账 at the first parent: 影子, 已回退 and no row', LIMIT, async () => {
+    const w = world({ koine: '影子', krepi: '已回退' });
+    const rev = w.change({ [NEW]: record({ findings: ['DD-299'] }), 'progress/projects/koine-0.3.md': '# rewritten\n' });
+    const r = await step(w, rev);
+    expect(r.failed).toBe(false);
+    expect(r.lines).toEqual([`ledger references: no project reads 台账 in the effectivity table at the first parent ${w.base.slice(0, 8)}; nothing to judge`]);
+  });
+
+  it('judges only the projects in 台账 when others read 影子 or 已回退 (review 1 M1, R2)', LIMIT, async () => {
+    const w = world({ koine: '台账', krepi: '影子', kalyx: '已回退' });
+    const others = await step(w, w.change({
+      'progress/history/krepi/2026-12-07-x.md': record({ findings: ['KD-999'] }), 'progress/projects/krepi-0.1.md': '# rewritten\n',
+      'progress/history/kalyx/2026-12-07-x.md': record({ findings: ['CD-999'] }), 'progress/projects/kalyx-0.2.md': '# rewritten\n',
+    }));
+    expect(problems(others.lines)).toEqual([]);
+    expect(others.failed).toBe(false);
+    // The same change on koine, in 台账, is stopped.
+    const koine = await step(w, w.change({ [NEW]: record({ findings: ['DD-299'] }), 'progress/projects/koine-0.3.md': '# rewritten\n' }));
+    expect(koine.failed).toBe(true);
+    expect(problems(koine.lines)).toEqual([
+      expect.stringMatching(/^error: ledger-pointer-changed: the pointer page of koine .* \(progress\/projects\/koine-0\.3\.md:1\)$/),
+      expect.stringMatching(/^error: ledger-ref-unleased: DD-299 is new .*2026-12-06-a05-t01-batch2\.md:2\)$/),
+    ]);
+  });
+
+  it('judges a cutover as the row read before it: the change that turns 影子 into 台账 passes', LIMIT, async () => {
+    const w = world({ koine: '影子' });
+    const rev = w.change({ 'docs/governance/tracking.md': tracking({ koine: '台账' }), 'progress/projects/koine-0.3.md': '# rewritten\n', [NEW]: record({ findings: ['DD-299'] }) });
+    expect((await step(w, rev)).failed).toBe(false);
+  });
+
+  it('judges a project in 台账 by the table before the change, even when the change rolls it back', LIMIT, async () => {
+    const w = world({ koine: '台账' });
+    const rev = w.change({ 'docs/governance/tracking.md': tracking({ koine: '已回退' }), [NEW]: record({ findings: ['DD-299'] }) });
+    const r = await step(w, rev);
+    expect(r.failed).toBe(true);
+    expect(problems(r.lines)).toEqual([expect.stringMatching(/^error: ledger-ref-unleased: DD-299 is new .* \(progress\/history\/koine\/2026-12-06-a05-t01-batch2\.md:2\)$/)]);
+  });
+
+  it('reads the table with the one reader the gate uses (row 51)', LIMIT, async () => {
+    const text = tracking({ koine: '台账', krepi: '影子', kalyx: '已回退' });
+    const reader = ledgerStages(effectivityRowsWith(text, TABLE));
+    expect([...ledgerOf(text, TABLE)]).toEqual([...reader]);
+    const w = world({ koine: '台账', krepi: '影子', kalyx: '已回退' });
+    expect([...(await readLedgerRefs(w.dir, w.change({ 'README.md': 'x\n' }))).ledger]).toEqual([...reader]);
+    // A table that does not read: the gate takes no project, the step judges nothing.
+    const bad = tracking({ koine: '切换中' });
+    expect(() => effectivityRowsWith(bad, TABLE)).toThrow(/state/);
+    expect(ledgerOf(bad, TABLE).size).toBe(0);
+    const b = world({ koine: '台账' });
+    const r = await step(b, b.change({ 'docs/governance/tracking.md': bad }));
+    expect(r.failed).toBe(false);
+    expect(r.lines.some(l => /the effectivity table at .* does not read/.test(l))).toBe(true);
+  });
+});
+
+describe('new numbers: leased to the record’s project, the lease signed (row 36)', () => {
+  const w = world({ koine: '台账' });
+
+  it('passes a number leased to the project and one the ledger already names', LIMIT, async () => {
+    const r = await step(w, w.change({ [NEW]: record({ findings: ['DD-227'], resolves: ['DD-226'] }, '# 批次记录\n\n登记 DD-227。\n') }));
+    expect(problems(r.lines)).toEqual([]);
+    expect(r.failed).toBe(false);
+  });
+
+  it('fails a number leased to another project, one not leased and one whose lease does not verify', LIMIT, async () => {
+    const r = await step(w, w.change({ [NEW]: record({ findings: ['DD-236', 'DD-250'], resolves: ['OD-D293'] }) }));
+    expect(r.failed).toBe(true);
+    expect(problems(r.lines)).toEqual([
+      expect.stringMatching(/^error: ledger-ref-other-project: DD-236 is new and leased to kalyx \(seq 6\), not to koine \(.*:2\)$/),
+      expect.stringMatching(/^error: ledger-ref-unleased: DD-250 is new .* lies in no lease of DD; the export read is at seq 12, exported at 2026-12-06T10:00:30Z: when the number was leased or registered after it, run the job again once the export has caught up \(.*:2\)$/),
+      expect.stringMatching(/^error: ledger-ref-signature: OD-D293: the signature of its lease \(seq 7\) does not verify with key test \(.*:3\)$/),
+    ]);
+  });
+
+  it('verifies a lease with the key directory of the first parent, not with one the change adds (review 1 M2, R3)', LIMIT, async () => {
+    const keys = {
+      'atlas/ledger/keys/keys.tsv': 'key\tfirst_seq\tlast_seq\tnote\ntest\t1\t6\t-\nother\t7\t7\t-\ntest2\t8\t-\t-\n',
+      'atlas/ledger/keys/other.pem': publicPem(createPublicKey(OTHER)), 'atlas/ledger/keys/test2.pem': publicPem(PUB),
+    };
+    const r = await step(w, w.change({ ...keys, [NEW]: record({ resolves: ['OD-D293'] }) }));
+    expect(problems(r.lines)).toEqual([expect.stringMatching(/^error: ledger-ref-signature: OD-D293: the signature of its lease \(seq 7\) does not verify with key test /)]);
+  });
+
+  it('judges the new numbers of a section appended to a merged record (row 50)', LIMIT, async () => {
+    const appended = (ids: string[]) => `---\nkind: batch\ndate: 2026-12-05\nfindings: [DD-201, ${ids.join(', ')}]\n---\n\n# 批次记录\n\n## 追加\n\n${ids.join('、')}。\n`;
+    expect(problems((await step(w, w.change({ [MERGED]: appended(['DD-228']) }))).lines)).toEqual([]);
+    const r = await step(w, w.change({ [MERGED]: appended(['DD-228', 'DD-260']) }));
+    expect(problems(r.lines)).toEqual([expect.stringMatching(/^error: ledger-ref-unleased: DD-260 is new .*2026-12-05-a05-t00-batch3\.md:4\)$/)]);
+  });
+
+  it('does not judge claims: a record that differs from the pending claim passes (row 48)', LIMIT, async () => {
+    const r = await step(w, w.change({ 'progress/history/koine/2026-12-06-x.md': record({ kind: 'batch', task: 'koine/0.3/A05/T01', batch: 2, criteria_checked: ['D9'] }) }));
+    expect(r.failed).toBe(false);
+  });
+});
+
+describe('maintenance records: numbers by their prefixes (rows 36, 50; review 1 H1)', () => {
+  const w = world({ koine: '台账', krepi: '影子' });
+  const MAINT = 'progress/history/maintenance/2026-12-07-findings.md';
+  const maintenance = (ids: string[]) => record({ kind: 'maintenance', date: '2026-12-07', findings: ids }, `# 维护记录\n\n登记 ${ids.join('、')}。\n`);
+
+  it('fails an unleased number of a project in 台账 (review 1 R1)', LIMIT, async () => {
+    const r = await step(w, w.change({ [MAINT]: maintenance(['DD-299']) }));
+    expect(r.failed).toBe(true);
+    expect(problems(r.lines)).toEqual([expect.stringMatching(/^error: ledger-ref-unleased: DD-299 is new .*maintenance\/2026-12-07-findings\.md:4\)$/)]);
+  });
+
+  it('passes a number leased to that project', LIMIT, async () => {
+    expect(problems((await step(w, w.change({ [MAINT]: maintenance(['DD-228']) }))).lines)).toEqual([]);
+  });
+
+  it('does not judge the numbers of a project in 影子', LIMIT, async () => {
+    const r = await step(w, w.change({ [MAINT]: maintenance(['KD-999']) }));
+    expect(problems(r.lines)).toEqual([]);
+    expect(r.failed).toBe(false);
+  });
+
+  it('judges the references of a record whose project is in 台账 as an ordinary record’s (verification 1 L1, V3)', LIMIT, async () => {
+    const text = record({ kind: 'maintenance', date: '2026-12-07', resolves: ['DD-226'] }, '# 维护记录\n\n处置 DD-226；见 KD-400。\n');
+    expect(readRecord(SPEC, MAINT, readHead(text)!).project).toBe('koine');
+    const r = await step(w, w.change({ [MAINT]: text }));
+    expect(problems(r.lines)).toEqual([expect.stringMatching(/^error: ledger-ref-unknown: KD-400 is neither in the ledger nor at most the floor of KD \(300\).*:9\)$/)]);
+  });
+});
+
+describe('maintenance records: an ADR number goes with the record’s project as the reconciler reads it (verification 1 M1, V2)', () => {
+  const five = { koine: '台账', krepi: '台账', kalyx: '台账', kosmo: '台账', kyto: '台账' };
+  const w = world(five, { ledger: [...LEDGER, lease('krepi', 'ADR', 101, 101)] });
+  const MAINT = 'progress/history/maintenance/2026-12-07-findings.md';
+  const text = (id: string, adr: string) => record({ kind: 'maintenance', date: '2026-12-07', findings: [id] }, `# 维护记录\n\n登记 ${id}；照 ${adr}。\n`);
+
+  it('takes the reconciler’s project, koine for a record that only registers krepi’s KD-305', () => {
+    expect(readRecord(SPEC, MAINT, readHead(text('KD-305', 'ADR-0100'))!).project).toBe('koine');
+  });
+
+  it('passes an ADR number leased to that project and fails one leased to another', LIMIT, async () => {
+    expect(problems((await step(w, w.change({ [MAINT]: text('KD-305', 'ADR-0100') }))).lines)).toEqual([]);
+    const r = await step(w, w.change({ [MAINT]: text('KD-306', 'ADR-0101') }));
+    expect(problems(r.lines)).toEqual([expect.stringMatching(/^error: ledger-ref-other-project: ADR-0101 is new and leased to krepi \(seq 13\), not to koine /)]);
+  });
+});
+
+describe('references (rows 38–40)', () => {
+  const w = world({ koine: '台账', krepi: '影子' });
+
+  it('passes numbers at most the floor or named by an event, of this project or another', LIMIT, async () => {
+    const r = await step(w, w.change({ [NEW]: record({ resolves: ['DD-100', 'OD-D200'] }, '# 记录\n\n见 KD-17、KD-302 与 DD-226。\n') }));
+    expect(problems(r.lines)).toEqual([]);
+  });
+
+  it('fails a number git holds that is neither in the ledger nor at most its floor, with the hint to run again', LIMIT, async () => {
+    const r = await step(w, w.change({ [NEW]: record({}, '# 记录\n\n见 KD-400。\n') }));
+    expect(problems(r.lines)).toEqual([expect.stringMatching(/^error: ledger-ref-unknown: KD-400 is neither in the ledger nor at most the floor of KD \(300\); the export read is at seq 12.*run the job again.*:7\)$/)]);
+  });
+
+  it('passes a pull request that backfills the head of a 0.1 record', LIMIT, async () => {
+    const r = await step(w, w.change({ [OLD]: '---\nkind: batch\ndate: 2026-11-20\nfindings: [DD-12]\nresolves: [DD-15]\n---\n\n# 批次记录\n\n本批登记 DD-12，处置 DD-15。\n' }));
+    expect(problems(r.lines)).toEqual([]);
+    expect(r.failed).toBe(false);
+  });
+});
+
+describe('ADR numbers (rows 37, 43)', () => {
+  const five = { koine: '台账', krepi: '台账', kalyx: '台账', kosmo: '台账', kyto: '台账' };
+
+  it('are taken in git, not judged, while a project that leases is not in 台账', LIMIT, async () => {
+    const w = world({ koine: '台账' });
+    const r = await step(w, w.change({ [NEW]: record({}, '# 记录\n\n照 ADR-0098。\n') }));
+    expect(problems(r.lines)).toEqual([]);
+    expect(r.refs.allLedger).toBe(false);
+  });
+
+  it('are new numbers once all five read 台账: leased passes, not leased fails, a reference is not judged', LIMIT, async () => {
+    const w = world(five);
+    const r = await step(w, w.change({ [NEW]: record({}, '# 记录\n\n照 ADR-0100、ADR-0098 与 ADR-0076。\n') }));
+    expect(r.refs.allLedger).toBe(true);
+    expect(problems(r.lines)).toEqual([expect.stringMatching(/^error: ledger-ref-unleased: ADR-0098 is new .* lies in no lease of ADR/)]);
+  });
+
+  it('gives the voided ADR numbers to the extractor', LIMIT, async () => {
+    const w = world({ koine: '台账' });
+    const refs = await readLedgerRefs(w.dir, w.change({ 'README.md': 'x\n' }));
+    expect(refs.voidAdrs).toEqual([99]);
+    expect(voidAdrArgs(refs)).toEqual(['--void-adr', '0099']);
+  });
+});
+
+describe('pointer pages (rows 44, 45)', () => {
+  const five = { koine: '台账', krepi: '台账', kalyx: '台账', kosmo: '台账', kyto: '台账' };
+  const w = world(five);
+  const edit = (path: string, from: string, to: string) => ({ [path]: POINTERS[path].replace(from, to) });
+
+  it('fails a change to a pointer page outside its exception sections, a milestone page’s too', LIMIT, async () => {
+    const r = await step(w, w.change({ ...edit('progress/projects/koine-0.3.md', '本节的内容在 atlas 台账。\n\n## 任务', '| koine/0.3/A05/T01 | IN PROGRESS | NOT RUN | x |\n\n## 任务'), ...edit('progress/projects/krepi-0.1-f00.md', '本页', '此页') }));
+    expect(r.failed).toBe(true);
+    expect(problems(r.lines)).toEqual([
+      expect.stringMatching(/^error: ledger-pointer-changed: the pointer page of koine \(台账 at the first parent\) changes; .* \(progress\/projects\/koine-0\.3\.md:7\)$/),
+      expect.stringMatching(/^error: ledger-pointer-changed: the pointer page of krepi .* changes outside ## 版本检查点 and the head line 每周运行; .*krepi-0\.1-f00\.md:3\)$/),
+    ]);
+  });
+
+  it('passes the exception sections of each project (row 45)', LIMIT, async () => {
+    const r = await step(w, w.change({
+      'progress/projects/krepi-0.1.md': POINTERS['progress/projects/krepi-0.1.md'].replace('11-30 至 12-06', '12-07 至 12-13').replace('| v0.1.0-dev.1 | 未打 | — |', '| v0.1.0-dev.1 | v0.1.0-dev.1 | [记录](x.md) |'),
+      ...edit('progress/projects/kalyx-0.2.md', '截至 2026-12-06 未触发', '已触发'),
+      ...edit('progress/projects/kosmo-0.1.md', '| v0.1.0 | 未打 | — |', '| v0.1.0 | v0.1.0 | [记录](x.md) |'),
+      ...edit('progress/projects/kyto-0.1.md', '| A | x | 1 | 在用 | — |', '| A | x | 2 | 在用 | — |'),
+    }));
+    expect(problems(r.lines)).toEqual([]);
+    expect(r.failed).toBe(false);
+  });
+
+  it('passes a rollback and a new stage, which change the project’s row', LIMIT, async () => {
+    const back = await step(w, w.change({ 'docs/governance/tracking.md': tracking({ ...five, koine: '已回退' }), 'progress/projects/koine-0.3.md': '# koine 0.3 阶段：当前状态\n\n## 任务\n\n| ID | 工作状态 | 验证结果 | 说明 |\n' }));
+    expect(problems(back.lines)).toEqual([]);
+    const stage = await step(w, w.change({ 'docs/governance/tracking.md': tracking(five, { kyto: '0.2' }), 'progress/projects/kyto-0.1.md': '# kyto 0.1：已关闭\n' }));
+    expect(problems(stage.lines)).toEqual([]);
+  });
+
+  it('reads the exception sections up to the next heading of depth 2, a heading kept', () => {
+    const page = '# k\n\n- 每周运行：a\n\n## 版本检查点\n\nx\n\n### 子节\n\ny\n\n## 任务\n\nz\n';
+    expect(outsideExceptions(page, 'krepi').map(l => l.text)).toEqual(['# k', '', '\u0000exception line', '', '## 版本检查点', '\u0000exception section', '## 任务', '', 'z', '']);
+    expect(pointerChange(page, page.replace('## 版本检查点', '## 检查点'), 'krepi')).toBe(5);
+    expect(pointerChange(page, page.replace('y\n', 'w\n'), 'krepi')).toBeUndefined();
+    expect(pointerChange(page, page.replace('y\n', 'w\n'), 'koine')).toBe(11);
+    expect(pointerChange(page, undefined, 'krepi')).toBe(0);
+    expect(Object.keys(POINTER_EXCEPTIONS).sort()).toEqual(['kalyx', 'kosmo', 'krepi', 'kyto']);
+  });
+});
+
+describe('without the branch or a key (row 47)', () => {
+  it('reports info only without the ledger branch, the pointer pages still read', LIMIT, async () => {
+    const w = world({ koine: '台账' }, { ledger: null });
+    const r = await step(w, w.change({ [NEW]: record({ findings: ['DD-299'] }), 'progress/projects/koine-0.3.md': '# rewritten\n' }));
+    expect(r.failed).toBe(false);
+    expect(r.lines).toContain('info: ledger references: the ledger branch origin/ledger does not exist; numbers are not read, and the step reports info only');
+    expect(problems(r.lines)).toEqual([expect.stringMatching(/^info: ledger-pointer-changed: /)]);
+  });
+
+  it('reports info only without the key directory at the first parent', LIMIT, async () => {
+    const w = world({ koine: '台账' }, { keys: {} });
+    const r = await step(w, w.change({ [NEW]: record({ findings: ['DD-299'] }) }));
+    expect(r.failed).toBe(false);
+    expect(r.lines).toContain('info: ledger references: atlas/ledger/keys is not at the first parent ' + w.base.slice(0, 8) + '; the step reports info only');
+    expect(problems(r.lines)).toEqual([expect.stringMatching(/^info: ledger-ref-unleased: DD-299 /)]);
+  });
+
+  it('reports a key directory that does not load as info when the ledger branch is missing too (verification 1 L2, V1)', LIMIT, async () => {
+    const w = world({ koine: '台账' }, { ledger: null, keys: { 'atlas/ledger/keys/keys.tsv': 'key\tfirst\n' } });
+    const r = await step(w, w.change({ [NEW]: record({ findings: ['DD-299'] }) }));
+    expect(r.failed).toBe(false);
+    expect(r.lines).toContain('info: ledger references: the ledger branch origin/ledger does not exist; numbers are not read, and the step reports info only');
+    expect(r.lines).toContainEqual(expect.stringMatching(/^info: ledger-ref-keys: atlas\/ledger\/keys at the first parent [0-9a-f]{8} does not load: /));
+  });
+
+  it('fails on a key directory that does not load (review 1 M3)', LIMIT, async () => {
+    const w = world({ koine: '台账' }, { keys: { 'atlas/ledger/keys/keys.tsv': 'key\tfirst\n' } });
+    const r = await step(w, w.change({ [NEW]: record({ findings: ['DD-227'] }) }));
+    expect(r.failed).toBe(true);
+    expect(problems(r.lines)).toEqual([
+      expect.stringMatching(/^error: ledger-ref-keys: atlas\/ledger\/keys at the first parent [0-9a-f]{8} does not load: keys\.tsv: the header is not key, first_seq, last_seq, note$/),
+      expect.stringMatching(/^error: ledger-ref-signature: DD-227: no key of atlas\/ledger\/keys at the first parent covers seq 4/),
+    ]);
+  });
+
+  it('reports info only without a key at the first parent', LIMIT, async () => {
+    const w = world({ koine: '台账' }, { keys: KEYS_NONE });
+    const r = await step(w, w.change({ [NEW]: record({ findings: ['DD-227', 'DD-299'] }) }));
+    expect(r.failed).toBe(false);
+    expect(problems(r.lines)).toEqual([
+      expect.stringMatching(/^info: ledger-ref-signature: DD-227: no key of atlas\/ledger\/keys at the first parent covers seq 4/),
+      expect.stringMatching(/^info: ledger-ref-unleased: DD-299 /),
+    ]);
+  });
+});
+
+describe('in npm run ci-extract (row 35)', () => {
+  it('gives the extractor the voided ADR numbers, logs the step after the snapshots and fails the run on a problem', LIMIT, async () => {
+    const w = world({ koine: '台账' });
+    const register = 'code\tsource\tmessage\tfinding\tdate\n';
+    const good = w.change({ 'extractor-warnings.tsv': register, [NEW]: record({ findings: ['DD-227'] }) });
+    const bad = w.change({ 'extractor-warnings.tsv': register, 'progress/projects/koine-0.3.md': '# rewritten\n' });
+    const run = async (rev: string) => {
+      const calls: string[][] = [];
+      const extract = async (argv: readonly string[]) => {
+        calls.push([...argv]);
+        const out = argv[argv.indexOf('--out') + 1];
+        mkdirSync(out, { recursive: true });
+        writeFileSync(join(out, 'core.json'), JSON.stringify({ schema: 1, generatedAt: '2026-12-06T12:00:00Z', repos: [], entities: [], edges: [], diagnostics: [] }));
+        return 0;
+      };
+      const log: string[] = [];
+      const spy = vi.spyOn(console, 'log').mockImplementation((...a: unknown[]) => { log.push(a.join(' ')); });
+      try {
+        const code = await ciExtract(['--rev', rev, '--work', join(tmp.dir, `work-${rev.slice(0, 8)}`)], process.env, { checkout: w.dir, cloneUrl: k => join(tmp.dir, 'nowhere', k), extract });
+        return { code, calls, log };
+      } finally {
+        spy.mockRestore();
+      }
+    };
+    const ok = await run(good);
+    expect(ok.calls[0].slice(-2)).toEqual(['--void-adr', '0099']);
+    expect(ok.log).toContain('ci-extract: ledger references: 0 problem(s)');
+    expect(ok.code).toBe(0);
+    const no = await run(bad);
+    expect(no.log.filter(l => l.startsWith('ci-extract: error: ledger-pointer-changed: '))).toHaveLength(1);
+    expect(no.code).toBe(1);
+  });
+});

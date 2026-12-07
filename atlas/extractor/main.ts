@@ -2,7 +2,9 @@
 //
 // 1. Open the repositories (lib/context.ts) at origin/main (fallback main), or as the options say:
 //    `--ref <key>=<rev>` reads a repository at a revision, `--worktree <dir>` reads casxi-build's
-//    tracked files from a working tree (history from its HEAD).
+//    tracked files from a working tree (history from its HEAD); `--void-adr <nnnn>` (repeated) names
+//    an ADR number voided in the ledger, which ADR numbering takes as a gap (the CI entry gives them,
+//    ci/ledger-refs.ts; the extractor itself never reads the ledger branch).
 // 2. Run the extractors concurrently: plans, status, ADRs, records, documents, the component
 //    repositories, the contract-type documents of the implementation repositories and the
 //    timeline replay. They share the per-repository cat-file readers and the tables of
@@ -225,7 +227,7 @@ export function outputDir(out: string | undefined, env: Readonly<Record<string, 
   return resolve(ROOT, 'public/data');
 }
 
-const USAGE = 'usage: npm run sync -- [--out <dir>/data] [--ref <repository>=<revision>]... [--worktree <dir>]';
+const USAGE = 'usage: npm run sync -- [--out <dir>/data] [--ref <repository>=<revision>]... [--worktree <dir>] [--void-adr <nnnn>]...';
 
 /** The options of `npm run sync`. */
 export interface SyncOptions {
@@ -235,6 +237,8 @@ export interface SyncOptions {
   revs: Record<string, string>;
   /** `--worktree <dir>`, resolved from the cwd: a working tree of casxi-build. */
   worktree?: string;
+  /** `--void-adr <nnnn>`: ADR numbers voided in the ledger (ExtractCtx.voidAdrs; the CI entry gives them). */
+  voidAdrs?: number[];
 }
 
 /** A command line `parseSyncArgs` rejects; the message says why. */
@@ -242,11 +246,11 @@ export class UsageError extends Error {}
 
 /** Parse the command line of `npm run sync`; throws UsageError. */
 export function parseSyncArgs(argv: readonly string[]): SyncOptions {
-  let values: { out?: string; ref?: string[]; worktree?: string };
+  let values: { out?: string; ref?: string[]; worktree?: string; 'void-adr'?: string[] };
   try {
     ({ values } = parseArgs({
       args: [...argv],
-      options: { out: { type: 'string' }, ref: { type: 'string', multiple: true }, worktree: { type: 'string' } },
+      options: { out: { type: 'string' }, ref: { type: 'string', multiple: true }, worktree: { type: 'string' }, 'void-adr': { type: 'string', multiple: true } },
       strict: true,
       allowPositionals: false,
     }));
@@ -265,10 +269,15 @@ export function parseSyncArgs(argv: readonly string[]): SyncOptions {
   if (values.worktree !== undefined && Object.hasOwn(revs, BUILD)) {
     throw new UsageError(`--worktree reads ${BUILD} from a working tree; it cannot be combined with --ref ${BUILD}=…`);
   }
+  const voidAdrs = (values['void-adr'] ?? []).map(v => {
+    if (!/^[0-9]{4}$/.test(v) || v === '0000') throw new UsageError(`--void-adr ${v}: expected an ADR number of four digits`);
+    return Number(v);
+  });
   return {
     ...(values.out !== undefined ? { out: values.out } : {}),
     revs,
     ...(values.worktree !== undefined ? { worktree: resolve(values.worktree) } : {}),
+    ...(voidAdrs.length > 0 ? { voidAdrs } : {}),
   };
 }
 
@@ -285,7 +294,9 @@ export async function sync(argv: readonly string[], env: NodeJS.ProcessEnv = pro
   }
   const outDir = outputDir(opts.out, env);
   const timings: Timing[] = [];
-  const opened = await timed(timings, 'open repositories', () => createContext({ env, revs: opts.revs, ...(opts.worktree !== undefined ? { worktree: opts.worktree } : {}) }));
+  const opened = await timed(timings, 'open repositories', () => createContext({
+    env, revs: opts.revs, ...(opts.worktree !== undefined ? { worktree: opts.worktree } : {}), ...(opts.voidAdrs ? { voidAdrs: opts.voidAdrs } : {}),
+  }));
   const { ctx, close } = opened;
   try {
     for (const d of opened.diagnostics) console.warn(`${d.level}: ${d.code}: ${d.message}`);

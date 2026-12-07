@@ -25,6 +25,14 @@
 //   names and versions once per table among them), the three cells by lib/three-cells.ts, with the
 //   code catalogue's landing a subset of its split parts' versions. The status-row, finding and
 //   decision tables (T08, T09, T12–T14) are judged as the spec writes them today.
+// - Projects in the ledger (koine/0.3/A05/T01 D3, inventory rows 52–55; ADR-0076 decision 10, ADR-0080
+//   decision 21): the projects whose row of the effectivity table (T55, docs/governance/tracking.md)
+//   reads 台账 at the head read (ledger/agent/effectivity.ts, the one reader of the table, row 51). On
+//   the current stage status page of such a project, the stage of its row (krepi's milestone pages
+//   `<p>-<x.y>-<m>.md` too; a pointer page), the five tables of LEDGER_TABLES are not judged at all;
+//   in the overview's T16, 工作状态 `见台账` is taken only on the row of such a project. Everything
+//   else is judged as before (row 56): the exception sections' T11 and T15, T10, T54, T17, the
+//   current pages from the overview's first links (`currentStatus`).
 // - The root TSVs T40 and T41: header equal to the type's columns, the dialect of lib/tsv.ts on the
 //   added and changed lines, and their value types.
 // - The enumerations of 工作状态 and 验证结果 are the same on this page and docs/governance/tracking.md
@@ -32,6 +40,7 @@
 // - The ledger snapshots T56–T61 are not read here: ci/main.ts reads them (`ledgerGate`) with
 //   `snapshotProblems`, the ids in them by shape and project only (OD-D269 question 2).
 
+import { effectivityRowsWith, ledgerStages } from '../ledger/agent/effectivity.ts';
 import { parseMd, type MdDoc, type MdTable } from '../parse/md.ts';
 import type { Day, Diagnostic, Entity } from '../shared/model.ts';
 import { commitHeader, unpairedLines } from './gate.ts';
@@ -200,9 +209,29 @@ export interface GateRules {
   defs: Definitions;
   /** Current stage status pages (progress/README.md's first links). */
   currentStatus: ReadonlySet<string>;
+  /** The projects whose row of the effectivity table reads 台账 at the head read, with their stage (empty when none, or the table does not read). */
+  ledger: ReadonlyMap<string, string>;
   /** What the record checks read (record-gate.ts). */
   records?: RecordRules;
 }
+
+/** The page of the effectivity table (T55). */
+export const TRACKING_PAGE = 'docs/governance/tracking.md';
+
+/** The status-row, decision and finding tables the gate does not judge on a pointer page (inventory rows 52–54). */
+export const LEDGER_TABLES: readonly string[] = ['T08', 'T09', 'T12', 'T13', 'T14'];
+
+/**
+ * Whether `path` is the current stage status page of a project in the ledger (`ledger`: project →
+ * the stage of its row): `progress/projects/<p>-<x.y>.md`, or a milestone page `<p>-<x.y>-<m>.md`.
+ */
+export function pointerPage(path: string, ledger: ReadonlyMap<string, string>): boolean {
+  const m = /^progress\/projects\/([a-z]+)-(\d+\.\d+)(?:-[a-z]\d{2})?\.md$/.exec(path);
+  return m !== null && ledger.get(m[1]) === m[2];
+}
+
+/** The project key of a T16 row's Project cell (`casξ · <p>`), or undefined. */
+const overviewProject = (cell: string) => /·\s*([a-z][a-z0-9-]*)\s*$/.exec(unticked(cell))?.[1];
 
 const STAGE_PAGE = /^(plans|progress\/projects)\/([a-z]+)-(\d+\.\d+)(?:-[a-z]\d{2})?\.md$/;
 
@@ -275,7 +304,9 @@ const SPLIT_TYPES = ['L07'];
  */
 export function tableProblems(path: string, doc: MdDoc, r: GateRules, structure: boolean | ((type: string) => boolean) = id => structureOnly(path, id, r.currentStatus), lines?: ReadonlySet<number>): SpecProblem[] {
   const out: SpecProblem[] = [];
-  const ids = typesOn(path, r);
+  // A pointer page's status-row, decision and finding tables are not judged at all (inventory rows 52–54).
+  const pointer = pointerPage(path, r.ledger);
+  const ids = typesOn(path, r).filter(id => !(pointer && LEDGER_TABLES.includes(id)));
   if (ids.length === 0) return out;
   const only = typeof structure === 'boolean' ? () => structure : structure;
   /** The tables of the subset reading, judged in full: code → row line and landing cell. */
@@ -350,7 +381,10 @@ export function tableProblems(path: string, doc: MdDoc, r: GateRules, structure:
           if (c.required) out.push({ code: 'spec-cell-required', line: row.line, message: `${id}: column ${c.name} is required and empty` });
           return;
         }
-        const ctx: CellCtx = { id, column: c.name, note, project: projectOf(path), rules: r, links: row.links.filter(l => l.cell === at).length };
+        const ctx: CellCtx = {
+          id, column: c.name, note, project: projectOf(path), rules: r, links: row.links.filter(l => l.cell === at).length,
+          ...(id === 'T16' && colOf(0) !== -1 ? { rowProject: overviewProject(row.plain[colOf(0)] ?? '') } : {}),
+        };
         const why = cellProblem(c.valueType, raw, plain, c.required, ctx);
         if (why) out.push({ code: 'spec-cell-value', line: row.line, message: `${id}: column ${c.name} (${c.valueType}): ${why}` });
         const v = unticked(plain);
@@ -403,6 +437,8 @@ interface CellCtx {
   links: number;
   /** Ids by shape and project only, not by their definitions (the ledger snapshots, OD-D269 question 2). */
   shapeOnly?: boolean;
+  /** The project of the row (T16: its Project cell), for 见台账. */
+  rowProject?: string;
 }
 
 const unticked = (s: string) => s.replace(/`/g, '').trim();
@@ -575,7 +611,10 @@ export function cellProblem(vt: string, raw: string, plain: string, required: bo
       // Enumerations (写法 starting with backticked values); a value type whose values are patterns (标签) is above.
       const values = r.spec.enumeration(vt);
       if (values.length > 0 && !values.some(x => x.includes('<'))) {
-        if (c.id === 'T16' && v === '见台账') return undefined;
+        // 见台账 only on the row of a project in the ledger at the head read (inventory row 55).
+        if (c.id === 'T16' && v === '见台账') {
+          return c.rowProject !== undefined && r.ledger.has(c.rowProject) ? undefined : `"见台账" is written only for a project whose row of the effectivity table (T55) reads 台账; ${c.rowProject ?? 'this row'}'s does not`;
+        }
         return values.includes(v) ? undefined : `"${v}" is not one of ${values.join(', ')}`;
       }
       return undefined;
@@ -716,6 +755,22 @@ export interface RuleTexts {
   spec?: string;
   documents?: string;
   readme?: string;
+  /** docs/governance/tracking.md: its effectivity table gives the projects in the ledger. */
+  tracking?: string;
+}
+
+/**
+ * The projects in the ledger from tracking.md's text (ledger/agent/effectivity.ts with the run's
+ * spec): none without the text or the table, and none when the table does not read (its cells are
+ * T55's, which this gate judges on that page).
+ */
+export function ledgerOf(tracking: string | undefined, spec: TableSpec): Map<string, string> {
+  if (tracking === undefined) return new Map();
+  try {
+    return ledgerStages(effectivityRowsWith(tracking, spec));
+  } catch {
+    return new Map();
+  }
 }
 
 /** The gate's rules from the texts of one revision (`spec` given: the table spec read from it). */
@@ -735,7 +790,7 @@ function rulesWithSpec(texts: Required<Pick<RuleTexts, 'spec'>> & RuleTexts, ent
   const words = readThreeCellWords(texts.spec, s.projectKeys.map(p => p.key));
   return {
     spec: s, places: readTypePlaces(texts.spec, names), ...(documents ? { documents } : {}), ...(words ? { words } : {}),
-    defs: definitionsOf(entities, names.values()), currentStatus, records: readRecordRules(texts.spec, s),
+    defs: definitionsOf(entities, names.values()), currentStatus, ledger: ledgerOf(texts.tracking, s), records: readRecordRules(texts.spec, s),
   };
 }
 
@@ -744,7 +799,7 @@ export async function gateRules(ctx: ExtractCtx, entities: readonly Entity[]): P
   const { spec } = await readTableSpec(ctx);
   if (!spec) return undefined;
   const texts: RuleTexts = {};
-  for (const [k, path] of [['spec', SPEC_PAGE], ['documents', 'docs/governance/documents.md'], ['readme', 'progress/README.md']] as const) {
+  for (const [k, path] of [['spec', SPEC_PAGE], ['documents', 'docs/governance/documents.md'], ['readme', 'progress/README.md'], ['tracking', TRACKING_PAGE]] as const) {
     const t = await ctx.snap.readText(path);
     if (t !== undefined) texts[k] = t;
   }

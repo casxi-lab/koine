@@ -1,5 +1,5 @@
-// The reading options of `npm run sync` (extractor/main.ts parseSyncArgs): `--ref <key>=<rev>` and
-// `--worktree <dir>`, and the usage errors (exit code 2).
+// The reading options of `npm run sync` (extractor/main.ts parseSyncArgs): `--ref <key>=<rev>`,
+// `--worktree <dir>` and `--void-adr <nnnn>`, and the usage errors (exit code 2).
 
 import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
@@ -40,5 +40,10 @@ describe('npm run sync options', () => {
 
   it('rejects --worktree with a revision of casxi-build', () => {
     expect(() => parseSyncArgs(['--worktree', 'wt', '--ref', 'casxi-build=main'])).toThrow(/cannot be combined with --ref casxi-build/);
+  });
+
+  it('takes the ADR numbers voided in the ledger as --void-adr <nnnn> (koine/0.3/A05/T01, row 43)', () => {
+    expect(parseSyncArgs(['--void-adr', '0099', '--void-adr=0101'])).toEqual({ revs: {}, voidAdrs: [99, 101] });
+    for (const v of ['99', '0000', 'ADR-0099', '00999']) expect(() => parseSyncArgs(['--void-adr', v]), v).toThrow(/expected an ADR number of four digits/);
   });
 });
