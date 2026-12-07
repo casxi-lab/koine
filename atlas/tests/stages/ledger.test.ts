@@ -6,8 +6,7 @@
 
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { proseLines } from '../../extractor/sources/front-matter.ts';
-import { ledgerDigest, ledgerNormal, LEDGER, pyNormpath, pySplitlines } from '../../extractor/sources/id-ledger.ts';
+import { ledgerDigest, ledgerNormal, ledgerProse, LEDGER, pyNormpath, pySplitlines } from '../../extractor/sources/id-ledger.ts';
 import { FIXTURE_MIGRATION, FIXTURE_OVERVIEW, FIXTURE_PLAN, FIXTURE_STATE, MIGRATION, OVERVIEW, PLAN, STATE } from './fixture.ts';
 import { LEDGER_DIGEST, Tree } from './tree.ts';
 
@@ -106,6 +105,16 @@ describe('LedgerRetirement', () => {
     expect(t.errors()).toEqual([]);
   });
 
+  it('trailing blank line', () => {
+    // check-docs passed the page as prose, its lines joined without the last separator, and ledger_normal split it
+    // again: one blank line more at the end reads the same (review 1 of batch 3, M1).
+    const t = fixture();
+    t.write(MIGRATION, `${FIXTURE_MIGRATION}\n`);
+    expect(t.errors()).toEqual([]);
+    t.write(MIGRATION, `${FIXTURE_MIGRATION}\n\n`);
+    t.assertError(RETIRED);
+  });
+
   it('page moved into archive', () => {
     // Moved under archive/, its links to files that stay are one ../ longer and same-directory links name plans/
     // (migration exception 3). The cancelled-ID table at the old path is another check's concern.
@@ -139,7 +148,7 @@ describe('RepositoryStages', () => {
     // check-docs passed the ledger as prose (front matter and fences blanked), as the check reads it now; it has
     // neither, so the digest is that of the file.
     const text = readFileSync(new URL(`../../../${LEDGER}`, import.meta.url), 'utf8');
-    expect(ledgerDigest(proseLines(text).join('\n'), LEDGER)).toBe(ledgerDigest(text, LEDGER));
+    expect(ledgerDigest(ledgerProse(text), LEDGER)).toBe(ledgerDigest(text, LEDGER));
     expect(LEDGER).toBe(MIGRATION);
   });
 });
@@ -152,6 +161,18 @@ describe('the readings the check ports from Python', () => {
     expect(pySplitlines('a\nb\n')).toEqual(['a', 'b']);
     expect(pySplitlines('a\r\nb\rc\vd\fe\x1cf\x1dg\x1eh\x85i\u2028j\u2029k')).toEqual(['a', 'b', 'c', 'd', 'e', 'f', 'g', 'h', 'i', 'j', 'k']);
     expect(pySplitlines('a\n\n')).toEqual(['a', '']);
+  });
+
+  it('reads the page as check-docs\'s prose() passed it', () => {
+    // The outputs of scripts/check-docs.py's prose() at koine@60e34d26 for the same texts: the last separator dropped,
+    // front matter and fenced code blanked (a fence indented by a tab too, one closed only by a fence line with nothing
+    // after it), CRLF read as a line break, and a front matter that is never closed read as text.
+    expect([
+      'A\nB\n\n', '---\nkind: x\n---\n# T\nbody\n', '# T\n\t```\ncode\n\t```\nafter\n', '# T\n```\ncode\n``` x\nstill\n```\nafter\n',
+      '# T\n~~~~\na\n~~~\nb\n~~~~\nc\n', 'a\r\nb\r\n', '---\nkind: x\n# T\n',
+    ].map(ledgerProse)).toEqual([
+      'A\nB\n', '\n\n\n# T\nbody', '# T\n\n\n\nafter', '# T\n\n\n\n\n\nafter', '# T\n\n\n\n\n\nc', 'a\nb', '---\nkind: x\n# T',
+    ]);
   });
 
   it('normalises a path as posixpath.normpath', () => {

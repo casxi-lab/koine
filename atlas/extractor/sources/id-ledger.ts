@@ -13,12 +13,13 @@
 // of Markdown links and link reference definitions become repository paths, resolved from the page's directory,
 // without a leading archive/ and with their #anchor; (2) a repository path in backticks or before ":<line>" loses a
 // leading archive/; (3) a "<repository key>@<7–40 hex digits>:" right before a path is removed. Headings, tables,
-// text, line numbers and anchors are all compared. The text is the page's prose (sources/front-matter.ts proseLines:
-// front matter and fenced code blanked, as check-docs passed it), its lines split as Python's str.splitlines() does.
-// The regular expressions match as the checker's did: Python's \s, \d and . are spelled out (PY_SPACE, \p{Nd}, [^\n]).
+// text, line numbers and anchors are all compared. The text is the page's prose as check-docs passed it (ledgerProse,
+// its prose(): front matter and fenced code blanked, lines split as Python's str.splitlines() does and joined without
+// the last separator), so that the digest is the checker's for every text, the last lines and indented fences too
+// (review 1 of batch 3, M1). The regular expressions match as the checker's did: Python's \s, \d and . are spelled out
+// (PY_SPACE, \p{Nd}, [^\n]).
 
 import { createHash } from 'node:crypto';
-import { proseLines } from './front-matter.ts';
 
 /** The retired ledger and the directory the migration exceptions may move it or the files it names into. */
 export const LEDGER = 'plans/krepi-id-migration.md';
@@ -45,6 +46,12 @@ const LEDGER_CODE_PATH = /(?<![A-Za-z0-9_./\-@])archive\//gu;
 const LEDGER_PIN = /(?<![A-Za-z0-9_.\-@])[a-z][a-z0-9-]*@[0-9a-f]{7,40}:(?=[A-Za-z0-9_./\-])/gu;
 /** A URL scheme, as Python's urlsplit takes one: an ASCII letter, then letters, digits, "+", "-" and ".", then ":". */
 const SCHEME = /^[A-Za-z][A-Za-z0-9+.-]*:/;
+/** A fence line of check-docs's prose(): up to three whitespace characters, a run of backticks or tildes, the rest. */
+const FENCE = new RegExp(`^[${PY_SPACE}]{0,3}(\`{3,}|~{3,})([^\\n]*)$`, 'u');
+/** Text that Python's str.strip() leaves empty. */
+const BLANK = new RegExp(`^[${PY_SPACE}]*$`, 'u');
+/** The line that opens and closes the YAML front matter. */
+const DELIMITER = '---';
 
 /** Python's str.splitlines(): no empty last line for a final separator. */
 export function pySplitlines(text: string): string[] {
@@ -65,6 +72,32 @@ export function pyNormpath(path: string): string {
   }
   const joined = '/'.repeat(initial) + out.join('/');
   return joined === '' ? '.' : joined;
+}
+
+/**
+ * The prose of a page as scripts/check-docs.py's prose() made it, which check_krepi_stages.py read the ledger from: the
+ * lines of str.splitlines(); the front matter (a first line `---` up to the next line that is exactly `---`) and fenced
+ * code (from a fence line to one of the same character, at least as long, with only whitespace after it, or to the end)
+ * become empty lines; joined by newlines, without one after the last line.
+ */
+export function ledgerProse(text: string): string {
+  const lines = pySplitlines(text);
+  let block = 0;
+  if (lines.length > 0 && lines[0] === DELIMITER) {
+    const close = lines.indexOf(DELIMITER, 1);
+    if (close !== -1) block = close + 1;
+  }
+  let fence: string | undefined;
+  return lines.map((line, i) => {
+    const m = FENCE.exec(line);
+    if (i < block) return '';
+    if (m) {
+      if (fence === undefined) fence = m[1];
+      else if (m[1][0] === fence[0] && m[1].length >= fence.length && BLANK.test(m[2])) fence = undefined;
+      return '';
+    }
+    return fence === undefined ? line : '';
+  }).join('\n');
 }
 
 /** A repository path without a leading archive/ (the migration exceptions add or remove only that). */
@@ -106,7 +139,8 @@ type Report = (code: string, message: string, at: { path: string }) => void;
 
 /**
  * The retired ledger (ADR-0071) among the documents `files` (path → text): exactly one of `ledger` and its path under
- * archive/ is a document, and its normalised prose is the text at the retirement (`digest`, LEDGER_SHA256 but in tests).
+ * archive/ is a document, and its normalised prose (ledgerProse) is the text at the retirement (`digest`, LEDGER_SHA256 but
+ * in tests).
  */
 export function checkLedger(files: ReadonlyMap<string, string>, report: Report, ledger = LEDGER, digest = LEDGER_SHA256): void {
   const archived = ARCHIVE + ledger;
@@ -117,7 +151,7 @@ export function checkLedger(files: ReadonlyMap<string, string>, report: Report, 
     return;
   }
   const relative = places[0];
-  const found = ledgerDigest(proseLines(files.get(relative)!).join('\n'), relative);
+  const found = ledgerDigest(ledgerProse(files.get(relative)!), relative);
   if (found === digest) return;
   report('ledger-retired', `${relative}: the krepi ID ledger is retired since ADR-0071 and may change only by the migration `
     + 'exceptions (docs/governance/documents.md#迁移的例外) and by pinning its path:line citations; its '
