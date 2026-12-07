@@ -627,7 +627,7 @@ D3's declarations) is read only when its file name starts with that day or a lat
 | `spec-record-declaration` | in such a record, when a line of `artifact_rows` or `artifact_sha256` is added or changed, a path it declares is not in `artifacts`, is not a data file of this repository or is not at the commit read, or the file has another number of data rows (the header aside) or another SHA-256 (of the whole file) | the key's line |
 | `spec-data-dialect` | a data file of `progress/data/<dir>/` breaks the data-file dialect (`extractor/lib/tsv.ts`): its header and the file as a whole whenever it changes, a data row (a CR at its end too) when the row is added or changed (every row of a new file) | the line (0: the file) |
 | `spec-data-header` | a data file that is added or changed has no row in the file table (T39) of its directory's `README.md`, or a header other than that row's 列 cell | line 1 |
-| `spec-data-value` | in a new data file, a value of a general column name (`task`, `tasks` and a column the file table writes （列表） item by item, `id` a finding or decision number the bundle defines, `date`, `sha256`, `path`, `location`, `count`, `rows`) is not of its value type, “—” included (a value, not empty); a changed file is not judged so (OD-D280, kept by OD-D283) | the row |
+| `spec-data-value` | in a new data file, a value of a general column name (`task`, `tasks` and a column the file table writes （列表） item by item, `id` a finding or decision number the bundle defines or, of a switched project, the export holds in T61 or T57 (0.3's DD-230: [Reading the export](#reading-the-export)), `date`, `sha256`, `path`, `location`, `count`, `rows`) is not of its value type, “—” included (a value, not empty); a changed file is not judged so (OD-D280, kept by OD-D283) | the row |
 | `spec-data-register` | an added or changed row of a data directory's file table (T39) names a file that does not exist, or columns other than that file's line 1 | the row |
 
 - Which tables: a type is on the pages its summary row's 所在页 cell names, by the backticked path
@@ -1954,9 +1954,12 @@ export (koine's `metadata.md`, 台账, 导出、对账与重建 and 指向页; A
 koine/0.3/A05/T02 D3). With no switched project nothing below changes the bundle.
 
 - Which projects: the ledger effectivity table (T55, `docs/governance/tracking.md#台账生效表`) at the
-  commit read (`extractor/lib/ledger-view.ts`). 台账 is switched; 影子, 已回退 and no row are read
-  from the pages (a rollback reads the page again). A row that is not a project key, a version and
-  one of the three states is the error `ledger-table-row` and its project is read from its pages.
+  commit read (`extractor/lib/ledger-view.ts`), read by the one reader of the table
+  (`ledger/agent/effectivity.ts` `effectivityRowsWith`, as the gate and the agent read it). 台账 is
+  switched; 影子, 已回退 and no row are read from the pages (a rollback reads the page again). A table
+  that does not read (a state or a stage it does not know) is the error `ledger-table-row` and every
+  project is read from its pages; a row whose project is no project key, or a project's second row,
+  is the same error and that project is read from its pages.
 - Which export: the `ledger` branch of the koine repository the extractor reads, at its tip
   (`origin/ledger`, else `ledger`; `ATLAS_LEDGER_REF=<ref>` names another), loaded as the export
   loads it (`ledger/export/branch.ts`). Of a switched project only the directory of the stage the
@@ -1977,6 +1980,11 @@ koine/0.3/A05/T02 D3). With no switched project nothing below changes the bundle
   `slot` (not at all while the export writes no `tasks.tsv`). The progress overview's row of a
   switched project, and only of one, says `见台账` (`readme-state-value` otherwise), its first link
   still the pointer page.
+- The gate's data files: a new data file's `id` names a finding or a decision the bundle defines or,
+  of a switched project, one the export holds in `findings.tsv` (T61) or `decisions.tsv` (T57)
+  (`spec-gate.ts` `definitionsOf` with `exportedIds`, read through `ledgerViewOf`; 0.3's DD-230): the
+  pointer page has no register and the rendered page holds only the imported rows, so a finding or a
+  decision the ledger took after the import is defined by the export alone.
 - The join: what the export has no row of (a task a plan change added, a stage closed after the
   switch) is the ledger's state when it has events of the task, else PLANNED, NOT RUN, without
   `join-status-missing`; the active slots are T56's `slot` (`pageSlots` over the rendered page's rows

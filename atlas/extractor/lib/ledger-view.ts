@@ -2,7 +2,8 @@
 // decisions 8, 10 and 15; koine's docs/governance/metadata.md, 台账, 导出、对账与重建 and 指向页).
 //
 // - Which projects: the ledger effectivity table (台账生效表, T55) of docs/governance/tracking.md at the
-//   commit read, by the run's table spec. A project whose row says 台账 is switched at that commit: its
+//   commit read, by the run's table spec and the one reader of the table (ledger/agent/effectivity.ts,
+//   as the gate and the agent read it). A project whose row says 台账 is switched at that commit: its
 //   current stage (the row's 阶段) is read from the export and its status page is a pointer page; 影子,
 //   已回退 and a project without a row are read from their pages (a rollback reads the page again). With
 //   no switched project nothing else is read, so the bundle is byte for byte the one before (共用判据 AT
@@ -31,17 +32,16 @@ export { seqLine } from '../../shared/ledger-refs.ts';
 import { groupOfEvent, replay, type Group, type LedgerEvent } from '../../shared/ledger/projection.ts';
 import type { LedgerSpec } from '../../shared/ledger/spec.ts';
 import { BranchError, loadBranch, EVENTS_FILE } from '../../ledger/export/branch.ts';
+import { effectivityRowsWith } from '../../ledger/agent/effectivity.ts';
 import { ledgerSpec } from '../../ledger/spec-json.ts';
-import { parseMd } from '../../parse/md.ts';
 import { diag, sourceRef, type ExtractCtx, type Snapshot } from './context.ts';
 import type { GitRepo } from './git.ts';
-import { bindTable, plainAt, tableSpec } from './spec.ts';
+import { tableSpec } from './spec.ts';
 import { readTsv, tsvList, tsvValue } from './tsv.ts';
 import { vocab } from './vocab.ts';
 
 /** The page of the ledger effectivity table (T55). */
 export const EFFECTIVITY_PAGE = 'docs/governance/tracking.md';
-const EFFECTIVITY_SECTION = '台账生效表';
 /** The refs the `ledger` branch is read at, the first that resolves (ATLAS_LEDGER_REF names another). */
 export const LEDGER_REFS = ['origin/ledger', 'ledger'];
 export const LEDGER_STATES = ['影子', '台账', '已回退'] as const;
@@ -53,7 +53,7 @@ const STAGE = /^[0-9]+\.[0-9]+$/;
 export const STATE_FROM_LEDGER = '见台账';
 
 /** One row of the effectivity table. */
-export interface EffectivityRow { project: string; stage: string; state: LedgerState; line: number }
+export interface EffectivityRow { project: string; stage: string; state: LedgerState; line?: number }
 
 /** The directory of a stage's snapshots and its rendered page on the `ledger` branch. */
 export const stageDir = (project: string, stage: string) => `snapshot/${project}-${stage}`;
@@ -121,35 +121,57 @@ export interface LedgerView {
 /** No switched project: what every run before the first cutover reads. */
 const NONE = (rows: EffectivityRow[] = [], diagnostics: Diagnostic[] = []): LedgerView => ({ rows, switched: new Map(), files: [], claims: [], merged: new Set(), diagnostics });
 
-/** The rows of the effectivity table in tracking.md's text, by the run's table spec (T55). */
+/**
+ * The rows of the effectivity table in tracking.md's text, read by the one reader of the table
+ * (ledger/agent/effectivity.ts `effectivityRowsWith`, with the run's table spec; koine/0.3/A05/T01 D3,
+ * inventory row 51), as the gate and the agent read them. A table that does not read is the error
+ * `ledger-table-row` and every project is read from its pages (the gate's `ledgerOf` reads no project in
+ * the ledger then either); a row whose project is no project key, or a project's second row, is the same
+ * error and that project is read from its pages. `line` is where the row is (for the sources only).
+ */
 export function effectivityTable(text: string | undefined, src: (line?: number) => SourceRef): { rows: EffectivityRow[]; diagnostics: Diagnostic[] } {
   const rows: EffectivityRow[] = [];
   const diagnostics: Diagnostic[] = [];
-  if (text === undefined || !tableSpec()) return { rows, diagnostics };
-  const doc = parseMd(text);
-  const section = doc.section(EFFECTIVITY_SECTION);
-  if (!section) return { rows, diagnostics };
+  const spec = tableSpec();
+  if (text === undefined || !spec) return { rows, diagnostics };
+  let read: readonly { project: string; stage: string; state: string }[];
+  try {
+    read = effectivityRowsWith(text, spec);
+  } catch (e) {
+    diagnostics.push(diag('error', 'ledger-table-row', `${EFFECTIVITY_PAGE}: the ledger effectivity table (T55) does not read: ${(e as Error).message}; every project is read from its pages`, src(sectionLine(text))));
+    return { rows, diagnostics };
+  }
   const projects = new Set<string>(vocab().projects);
-  for (const t of doc.tables(section)) {
-    const b = bindTable(t, 'T55');
-    if (!b) continue;
-    for (const row of t.rows) {
-      const project = (plainAt(b, row, 0) ?? '').replace(/`/g, '').trim();
-      const stage = (plainAt(b, row, 1) ?? '').trim();
-      const state = (plainAt(b, row, 2) ?? '').trim();
-      const why = !projects.has(project) ? `${JSON.stringify(project)} is not a project key`
-        : !STAGE.test(stage) ? `${project}: 阶段 ${JSON.stringify(stage)} is not a version x.y`
-          : !(LEDGER_STATES as readonly string[]).includes(state) ? `${project}: 状态 ${JSON.stringify(state)} is not ${LEDGER_STATES.join('、')}`
-            : rows.some(r => r.project === project) ? `${project} has a second row` : undefined;
-      if (why) {
-        diagnostics.push(diag('error', 'ledger-table-row', `${EFFECTIVITY_PAGE}: the ledger effectivity table (T55): ${why}; the project is read from its pages`, src(row.line)));
-        continue;
-      }
-      rows.push({ project, stage, state: state as LedgerState, line: row.line });
+  for (const r of read) {
+    const project = r.project.replace(/`/g, '').trim();
+    const line = rowLine(text, project);
+    const why = !projects.has(project) ? `${JSON.stringify(project)} is not a project key`
+      : rows.some(x => x.project === project) ? `${project} has a second row` : undefined;
+    if (why) {
+      diagnostics.push(diag('error', 'ledger-table-row', `${EFFECTIVITY_PAGE}: the ledger effectivity table (T55): ${why}; the project is read from its pages`, src(line)));
+      continue;
     }
-    break;
+    rows.push({ project, stage: r.stage, state: r.state as LedgerState, ...(line !== undefined ? { line } : {}) });
   }
   return { rows, diagnostics };
+}
+
+const SECTION_HEAD = /^## 台账生效表[ \t]*$/;
+/** The line of the effectivity table's heading. */
+function sectionLine(text: string): number | undefined {
+  const i = text.split('\n').findIndex(l => SECTION_HEAD.test(l));
+  return i === -1 ? undefined : i + 1;
+}
+/** The line of `project`'s row under the effectivity table's heading (the first; a source, not a reading of the row). */
+function rowLine(text: string, project: string): number | undefined {
+  const lines = text.split('\n');
+  const from = lines.findIndex(l => SECTION_HEAD.test(l));
+  if (from === -1) return undefined;
+  for (let i = from + 1; i < lines.length && !/^## /.test(lines[i]); i++) {
+    const first = /^\|([^|]*)\|/.exec(lines[i])?.[1].replace(/`/g, '').trim();
+    if (first === project) return i + 1;
+  }
+  return undefined;
 }
 
 /** A TSV snapshot read by its header names: column → raw field per row. */
@@ -338,6 +360,22 @@ export function isLedgerStage(view: LedgerView, project: string, stage: string |
  */
 export function pointerOf(view: LedgerView, project: string, stage: string | undefined): LedgerStage | undefined {
   return isLedgerStage(view, project, stage) ? view.switched.get(project) : undefined;
+}
+
+/**
+ * The finding and decision numbers the export holds of the switched projects (T61 `findings.tsv`, T57
+ * `decisions.tsv` of the stage read): with the bundle's, what the gate takes as defined in a data file's `id`
+ * column (extractor/spec-gate.ts definitionsOf; 0.3's DD-230). A switched project's pointer page has no
+ * register, and its rendered page holds only the imported rows: a finding or decision the ledger took
+ * after the import is in these files alone.
+ */
+export function exportedIds(view: LedgerView): { findings: Set<string>; decisions: Set<string> } {
+  const findings = new Set<string>(), decisions = new Set<string>();
+  for (const s of view.switched.values()) {
+    for (const id of s.findings?.keys() ?? []) findings.add(id);
+    for (const id of s.decisions?.keys() ?? []) decisions.add(id);
+  }
+  return { findings, decisions };
 }
 
 /** What the bundle says of the view (Core.ledger); undefined without a switched project or a branch. */

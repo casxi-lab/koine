@@ -41,6 +41,7 @@
 //   `snapshotProblems`, the ids in them by shape and project only (OD-D269 question 2).
 
 import { effectivityRowsWith, ledgerStages } from '../ledger/agent/effectivity.ts';
+import { exportedIds, ledgerViewOf } from './lib/ledger-view.ts';
 import { parseMd, type MdDoc, type MdTable } from '../parse/md.ts';
 import type { Day, Diagnostic, Entity } from '../shared/model.ts';
 import { commitHeader, unpairedLines } from './gate.ts';
@@ -172,16 +173,27 @@ export interface Definitions {
   milestones: ReadonlySet<string>;
   versions: ReadonlyMap<string, ReadonlySet<string>>;
   categories: ReadonlySet<string>;
-  /** Finding and owner-decision numbers the bundle defines (data files' `id`, D3). */
+  /**
+   * Finding and owner-decision numbers the bundle defines (data files' `id`, D3), and those the export holds
+   * of the switched projects (`exported` of definitionsOf; koine/0.3/A05/T02 D3, 0.3's DD-230).
+   */
   findings: ReadonlySet<string>;
   decisions: ReadonlySet<string>;
   /** Each task's plan page and budget cell as written (a record's budget unit, D2). */
   taskPlans: ReadonlyMap<string, { path: string; budget: string }>;
 }
 
-export function definitionsOf(entities: readonly Entity[], categories: Iterable<string> = []): Definitions {
+/** The numbers a switched project's export holds (lib/ledger-view.ts exportedIds). */
+export interface ExportedIds { findings: Iterable<string>; decisions: Iterable<string> }
+
+/**
+ * The definitions the gate reads from the bundle's entities; `exported`: the finding and decision numbers the
+ * export holds of the switched projects (T61, T57), defined too (a switched project's pointer page has no
+ * register, its rendered page only the imported rows; 0.3's DD-230). The projects not switched are read as before.
+ */
+export function definitionsOf(entities: readonly Entity[], categories: Iterable<string> = [], exported?: ExportedIds): Definitions {
   const tasks = new Set<string>(), cancelled = new Set<string>(), milestones = new Set<string>();
-  const findings = new Set<string>(), decisions = new Set<string>();
+  const findings = new Set<string>(exported?.findings ?? []), decisions = new Set<string>(exported?.decisions ?? []);
   const taskPlans = new Map<string, { path: string; budget: string }>();
   const versions = new Map<string, Set<string>>();
   for (const e of entities as readonly (Entity & { work?: string; project?: string; version?: string; budget?: { raw?: string } })[]) {
@@ -773,16 +785,19 @@ export function ledgerOf(tracking: string | undefined, spec: TableSpec): Map<str
   }
 }
 
-/** The gate's rules from the texts of one revision (`spec` given: the table spec read from it). */
-export function rulesFromTexts(texts: RuleTexts, entities: readonly Entity[], pctx: ParseCtx, spec?: TableSpec): GateRules | undefined {
+/**
+ * The gate's rules from the texts of one revision (`spec` given: the table spec read from it; `exported`: the
+ * switched projects' numbers in the export, definitionsOf).
+ */
+export function rulesFromTexts(texts: RuleTexts, entities: readonly Entity[], pctx: ParseCtx, spec?: TableSpec, exported?: ExportedIds): GateRules | undefined {
   if (texts.spec === undefined) return undefined;
   const s = spec ?? parseTableSpec(texts.spec, pctx).spec;
   if (!s) return undefined;
   // The readers of documents.md and progress/README.md find their tables by the run's spec.
-  return withTableSpec(s, () => rulesWithSpec(texts as Required<Pick<RuleTexts, 'spec'>> & RuleTexts, entities, pctx, s));
+  return withTableSpec(s, () => rulesWithSpec(texts as Required<Pick<RuleTexts, 'spec'>> & RuleTexts, entities, pctx, s, exported));
 }
 
-function rulesWithSpec(texts: Required<Pick<RuleTexts, 'spec'>> & RuleTexts, entities: readonly Entity[], pctx: ParseCtx, s: TableSpec): GateRules {
+function rulesWithSpec(texts: Required<Pick<RuleTexts, 'spec'>> & RuleTexts, entities: readonly Entity[], pctx: ParseCtx, s: TableSpec, exported?: ExportedIds): GateRules {
   const names = categoryNames(texts.documents, s);
   const documents = texts.documents === undefined ? undefined : parseDocumentRules(texts.documents, pctx).rules;
   const overview = texts.readme === undefined ? undefined : parseProgressReadme(texts.readme, pctx.src('progress/README.md'));
@@ -790,20 +805,24 @@ function rulesWithSpec(texts: Required<Pick<RuleTexts, 'spec'>> & RuleTexts, ent
   const words = readThreeCellWords(texts.spec, s.projectKeys.map(p => p.key));
   return {
     spec: s, places: readTypePlaces(texts.spec, names), ...(documents ? { documents } : {}), ...(words ? { words } : {}),
-    defs: definitionsOf(entities, names.values()), currentStatus, ledger: ledgerOf(texts.tracking, s), records: readRecordRules(texts.spec, s),
+    defs: definitionsOf(entities, names.values(), exported), currentStatus, ledger: ledgerOf(texts.tracking, s), records: readRecordRules(texts.spec, s),
   };
 }
 
-/** Read everything one run of the gate needs at `ctx`'s head. */
+/**
+ * Read everything one run of the gate needs at `ctx`'s head; the switched projects' numbers in the export from
+ * the extractor's one reading of it (lib/ledger-view.ts ledgerViewOf: read once per snapshot, the bundle's too).
+ */
 export async function gateRules(ctx: ExtractCtx, entities: readonly Entity[]): Promise<GateRules | undefined> {
   const { spec } = await readTableSpec(ctx);
   if (!spec) return undefined;
+  const exported = exportedIds(await withTableSpec(spec, () => ledgerViewOf(ctx)));
   const texts: RuleTexts = {};
   for (const [k, path] of [['spec', SPEC_PAGE], ['documents', 'docs/governance/documents.md'], ['readme', 'progress/README.md'], ['tracking', TRACKING_PAGE]] as const) {
     const t = await ctx.snap.readText(path);
     if (t !== undefined) texts[k] = t;
   }
-  return rulesFromTexts(texts, entities, ctx, spec);
+  return rulesFromTexts(texts, entities, ctx, spec, exported);
 }
 
 /** What judgePages reads beyond the pages: the effective day (D2's records) and whether a path is new (D3's data files). */

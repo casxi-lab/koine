@@ -52,13 +52,20 @@ const statusAt = (r: ReadRepo, commit: string): Promise<StatusPart> => withKoine
 
 describe('which projects are switched and which export is read (no 28, 35)', () => {
   it('the effectivity table: 台账 is switched; 影子, 已回退 and no row are read from the pages; a row it cannot read is an error', () => {
-    const src = () => ({ repo: 'casxi-build', sha: '0'.repeat(40), path: 'docs/governance/tracking.md' });
+    const src = (line?: number) => ({ repo: 'casxi-build', sha: '0'.repeat(40), path: 'docs/governance/tracking.md', ...(line ? { line } : {}) });
     const t = withTableSpec(TS, () => effectivityTable(tracking({ koine: ['0.3', '台账'], kalyx: ['0.2', '影子'], kyto: ['0.1', '已回退'] }), src));
     expect(t.rows.map(r => [r.project, r.stage, r.state])).toEqual([['koine', '0.3', '台账'], ['kalyx', '0.2', '影子'], ['kyto', '0.1', '已回退']]);
     expect(t.diagnostics).toEqual([]);
-    const bad = withTableSpec(TS, () => effectivityTable(tracking({ koine: ['0.3', '切换'], kosmo: ['x', '台账'], nobody: ['0.1', '台账'] }), src));
+    // read by the one reader of the table (ledger/agent/effectivity.ts, as the gate and the agent read it): a state
+    // or stage it cannot read leaves the whole table unread, every project read from its pages, as the gate's ledgerOf
+    const bad = withTableSpec(TS, () => effectivityTable(tracking({ koine: ['0.3', '切换'], kalyx: ['0.2', '台账'] }), src));
     expect(bad.rows).toEqual([]);
-    expect(bad.diagnostics.map(d => [d.level, d.code])).toEqual([['error', 'ledger-table-row'], ['error', 'ledger-table-row'], ['error', 'ledger-table-row']]);
+    expect(bad.diagnostics.map(d => [d.level, d.code, d.src?.line])).toEqual([['error', 'ledger-table-row', 3]]);
+    expect(withTableSpec(TS, () => effectivityTable(tracking({ kosmo: ['x', '台账'] }), src)).diagnostics.map(d => d.code)).toEqual(['ledger-table-row']);
+    // a row of no project key, or a project's second row: that project alone is read from its pages
+    const other = withTableSpec(TS, () => effectivityTable(tracking({ nobody: ['0.1', '台账'], koine: ['0.3', '台账'] }), src));
+    expect(other.rows.map(r => [r.project, r.state, r.line])).toEqual([['koine', '台账', 8]]);
+    expect(other.diagnostics.map(d => [d.code, d.src?.line])).toEqual([['ledger-table-row', 7]]);
   });
 
   it('no switched project: only tracking.md is read, not the branch (the bundle stays the one before)', LIMIT, async () => {
