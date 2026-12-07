@@ -29,7 +29,15 @@
 // - change events about ids that are not entities (archived namespaces, retired ids) point at the
 //   entity that stands for them (the frozen version or project), the id kept as `subject`;
 // - a final check reports every reference to a missing entity in fields, edges, events and
-//   backlinks (`checkReferences`).
+//   backlinks (`checkReferences`);
+// - the switched projects (koine/0.3/A05/T02 D3, input.ledger): their current stage's status rows,
+//   decisions and findings come from the export's rendered page (sources/status.ts); a task or
+//   milestone the export has no row of yet is PLANNED, NOT RUN without a diagnostic; 下一步 is the
+//   ledger's, so the active slots are T56's `slot` (the TS-17 computation where the export writes no
+//   tasks.tsv) and only a reserved row's slot is cross-checked; the version names the export it was
+//   read from (Version.ledger), tasks carry T56's seq and start, criteria the ledger's pending or
+//   rejected claim (the shared projection of the exported events), and Core.ledger says where each
+//   seq is; README's 工作状态 of a switched project is `见台账`, not a state (no join-project-state-derived).
 
 import type {
   Adr, Artifact, Backlinks, Batch, ChangeEvent, Checkpoint, Commit, Component, Confidence, Core, Criterion, Day, DeciderVia, Diagnostic,
@@ -49,7 +57,8 @@ import type { DocsExtract } from './sources/docs.ts';
 import type { ParsedRecord, RecordExtra, StatedTick } from './sources/records.ts';
 import { workIds, type CheckpointStatus, type FindingX, type NextItem, type OwnerDecisionX, type StatusPart } from './sources/status.ts';
 import type { Part } from './lib/context.ts';
-import { INITIAL_SLOTS } from './sources/stage-pages.ts';
+import { derivedMilestone, INITIAL_SLOTS } from './sources/stage-pages.ts';
+import { isLedgerStage, ledgerInfo, renderedPage, type LedgerStage, type LedgerView } from './lib/ledger-view.ts';
 import type { RegisterTimes, TimelineResult } from './timeline.ts';
 import { buildSearch, SEARCH_BUDGET } from './search.ts';
 
@@ -79,6 +88,8 @@ export interface JoinInput {
   diagnostics?: Diagnostic[];
   /** The keys of shared/ids.ts the run read from the table spec (Core.ids). */
   ids?: IdKeys;
+  /** The ledger export read for the switched projects (lib/ledger-view.ts; koine/0.3/A05/T02 D3). */
+  ledger?: LedgerView;
 }
 
 export interface JoinOutput {
@@ -637,12 +648,26 @@ export function join(input: JoinInput): JoinOutput {
   // Frozen versions (stage plans archived with their project) take the archived status pages.
   const frozen = new Set(versions.filter(v => v.phase === 'frozen').map(v => v.id));
   const archivedMissing: EntityId[] = [];
+  // The switched projects' current stages, by version id, and their stages from the switch on (koine/0.3/A05/T02 D3).
+  const ledgerOf = new Map<EntityId, LedgerStage>([...(input.ledger?.switched.values() ?? [])].map(s => [`${s.project}@${s.stage}`, s]));
+  const ledgerVersion = (version: EntityId) => !!input.ledger && isLedgerStage(input.ledger, version.split('@')[0], version.split('@')[1]);
+  const fromLedger: Milestone[] = [];
   for (const w of [...tasks, ...milestones]) {
     const s = st[w.id] ?? (frozen.has(w.version) ? input.status.archived[w.id] : undefined);
     if (!s) {
       if (w.kind === 'task' && w.work === 'CANCELLED') continue;
       if (frozen.has(w.version)) archivedMissing.push(w.id);
-      else note('warning', 'join-status-missing', `${w.id} has no row on its status page`, w.src);
+      else if (ledgerVersion(w.version)) {
+        // A stage of a switched project with no row of it (a task a plan change added, a stage closed after the switch,
+        // whose directory is not read, DD-214): the ledger's state when it has events of the task, else PLANNED, NOT
+        // RUN; a milestone as its tasks give it.
+        const t = w.kind === 'task' ? input.ledger!.group?.tasks[w.id] : undefined;
+        if (t && vocab().works.includes(t.work as Work)) {
+          w.work = t.work as Work;
+          w.result = t.result as typeof w.result;
+        }
+        if (w.kind === 'milestone') fromLedger.push(w);
+      } else note('warning', 'join-status-missing', `${w.id} has no row on its status page`, w.src);
       continue;
     }
     if (!vocab().works.includes(s.work)) continue;
@@ -650,6 +675,12 @@ export function join(input: JoinInput): JoinOutput {
     w.result = s.result;
     if (s.note) w.note = s.note;
     if (w.kind === 'task' && s.findingEvents?.length) w.findingEvents = s.findingEvents;
+  }
+  for (const m of fromLedger) {
+    const states = new Map(tasks.filter(t => t.milestone === m.id && t.work !== 'CANCELLED').map(t => [t.id, [t.work, t.result] as [string, string]]));
+    const [work, result] = derivedMilestone([...states.keys()], states);
+    m.work = work as Work;
+    m.result = result as typeof m.result;
   }
   if (archivedMissing.length > 0) {
     note('info', 'join-status-missing-archived', `${archivedMissing.length} tasks and milestones of frozen versions have no row on the archived status pages, e.g. ${archivedMissing[0]}`);
@@ -659,6 +690,7 @@ export function join(input: JoinInput): JoinOutput {
   }
   const history = input.timeline.statusHistory;
   for (const w of [...tasks, ...milestones]) w.statusHistory = history[w.id] ?? [];
+  if (input.ledger) markLedger(input.ledger, ledgerOf, versions, tasks, all<Criterion>('criterion'));
 
   for (const stage of all<Stage>('stage')) {
     const s = input.status.stages.find(x => x.key === stage.key);
@@ -1152,10 +1184,23 @@ export function join(input: JoinInput): JoinOutput {
     const computed = new Set(computeActiveSlots(vt, workOf, {
       slots: slotsOf.get(v.id) ?? INITIAL_SLOTS, reservedRunnable: runnableReserved, koine: v.project === 'koine',
     }));
+    const switched = ledgerVersion(v.id);
     for (const t of vt) {
       const n = nextOf.get(t.id);
       const isComputed = computed.has(t.id);
       if (isComputed) t.activeComputed = true;
+      if (switched) {
+        // A stage of a switched project: 下一步 is the ledger's (koine/0.3/A05/T02 D3); the export's T56 slot says who holds
+        // a slot (the current stage's), and only a reserved row's is judged, against its findings (the rendered page's 承接任务).
+        const slot = ledgerOf.get(v.id)?.tasks?.get(t.id)?.slot;
+        t.active = slot ?? isComputed;
+        if (slot === true && v.assigneeColumn && t.reserved && t.work === 'PLANNED' && !t.reserved.runnable) {
+          note('warning', 'active-slot-mismatch', `${t.id}: the export gives it an active slot (T56 slot), but the reserved row is idle: no OPEN finding names it in 承接任务`, t.src);
+        } else if (slot === false && v.assigneeColumn && t.reserved && t.work === 'IN PROGRESS') {
+          note('warning', 'active-slot-mismatch', `${t.id}: the reserved row is IN PROGRESS, but the export gives it no active slot (T56 slot)`, t.src);
+        }
+        continue;
+      }
       if (n) {
         t.activeLabel = n.raw;
         t.next = { ordinal: n.ordinal, tags: n.tags, ...(n.budget ? { budget: n.budget } : {}), ...(n.used !== undefined ? { used: n.used } : {}) };
@@ -1203,7 +1248,9 @@ export function join(input: JoinInput): JoinOutput {
     // phase); progress/README.md's 工作状态 can lag behind (kosmo PLANNED while kosmo/0.1/F04/T02 is
     // COMPLETE), which the stage checks report as the error readme-state-stale (sources/stage-pages.ts checkOverview).
     const derived = projectStateOf(p.state, own);
-    if (derived !== p.state) {
+    // A switched project's README cell is `见台账`, no state (T16; the stage checks judge it): its versions give it.
+    if (derived !== p.state && input.ledger?.switched.has(p.id)) p.state = derived;
+    else if (derived !== p.state) {
       note('info', 'join-project-state-derived', `${p.id}: progress/README.md gives ${p.state}, its versions give ${derived} (${own.filter(v => v.phase === 'active' || v.phase === 'done').map(v => `${v.id} ${v.phase}`).join(', ') || 'none started'}); the versions win`, p.src);
       p.readmeState = p.state;
       p.state = derived;
@@ -1337,7 +1384,41 @@ export function join(input: JoinInput): JoinOutput {
     diagnostics: allDiagnostics,
     ...(input.ids ? { ids: input.ids } : {}),
   };
+  const ledger = input.ledger ? ledgerInfo(input.ledger) : undefined;
+  if (ledger) core.ledger = ledger;
   return { core, timeline, backlinks: outBacklinks, searchDocs, shards };
+}
+
+/**
+ * The marks of the switched projects (koine/0.3/A05/T02 D3; ADR-0076 decision 15): each version names the export it
+ * was read from; each task of it carries T56's seq, start and slot; each criterion whose last claim is pending or
+ * rejected in the shared projection of the exported events carries that state, with the claim's seq, record and
+ * reason.
+ */
+export function markLedger(view: LedgerView, ledgerOf: ReadonlyMap<EntityId, LedgerStage>, versions: readonly Version[], tasks: readonly Task[], criteria: readonly Criterion[]): void {
+  for (const v of versions) {
+    const s = ledgerOf.get(v.id);
+    if (s) v.ledger = { sha: view.sha ?? '', dir: s.dir, ...(s.page !== undefined ? { page: renderedPage(s.project, s.stage) } : {}) };
+  }
+  const byId = new Map(criteria.map(c => [c.id, c]));
+  for (const t of tasks) {
+    const s = ledgerOf.get(t.version);
+    if (!s) continue;
+    const row = s.tasks?.get(t.id);
+    t.ledger = { ...(row?.seq !== undefined ? { seq: row.seq } : {}), ...(row?.start ? { start: row.start } : {}), ...(row?.slot !== undefined ? { slot: row.slot } : {}) };
+    const g = view.group?.tasks[t.id];
+    if (!g) continue;
+    for (const [state, keys] of [['pending', g.pending], ['rejected', g.rejected]] as const) {
+      for (const key of keys) {
+        const c = byId.get(`${t.id}#${key}`);
+        // The claim that left it so: the last one naming the criterion with that verb.
+        const verb = state === 'pending' ? 'propose' : 'reject';
+        const names = (x: LedgerView['claims'][number]) => (x.subject === t.id && x.criteria.includes(key)) || x.others.includes(`${t.id}#${key}`);
+        const claim = [...view.claims].reverse().find(x => x.claim === 'checked' && x.verb === verb && names(x));
+        if (c && claim) c.ledger = { state, seq: claim.seq, ...(claim.record ? { record: claim.record } : {}), ...(claim.reason ? { reason: claim.reason } : {}) };
+      }
+    }
+  }
 }
 
 // ---------------------------------------------------------------------------------------------

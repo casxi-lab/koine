@@ -27,6 +27,7 @@ import type {
 } from '../../shared/model.ts';
 import { originalPath } from '../lib/archive.ts';
 import { diag, emptyPart, sourceRef, type ExtractCtx, type Part } from '../lib/context.ts';
+import { ledgerSrc, ledgerViewOf, pointerOf, renderedPage, STATE_FROM_LEDGER, type LedgerStage } from '../lib/ledger-view.ts';
 import { bindTable, headerText, tableSpec, type BoundTable } from '../lib/spec.ts';
 import { vocab } from '../lib/vocab.ts';
 import { parseMd, plainOf, type MdDoc, type MdLink, type MdRow, type MdSection, type MdTable } from '../../parse/md.ts';
@@ -554,6 +555,12 @@ export interface StatusPageOptions {
    * read with the old headers of extractor/lib/legacy.ts too. Default false.
    */
   legacy?: boolean;
+  /**
+   * The page is a switched project's pointer page (koine/0.3/A05/T02 D3; metadata.md#指向页): only the
+   * exception sections that stay on it are read (版本检查点, 样件登记); the seven sections are the
+   * export's, read from the rendered page, never from the pointer page. Default false.
+   */
+  pointer?: boolean;
 }
 
 /**
@@ -597,13 +604,17 @@ export function parseStatusPage(text: string, src: SourceRef, opts: StatusPageOp
   };
 
   const ctx: PageCtx = { doc, src, at, diagnostics, project: proj, stage, version, legacy: opts.legacy ?? false };
-  const status = parseStatusTables(ctx);
+  const status = opts.pointer ? new Map<EntityId, StatusInfo>() : parseStatusTables(ctx);
   const result: StatusPage = {
     page, status, checkpoints: [], next: [], ownerDecisions: [], findings: [], samples: [],
     ...(updated ? { updated } : {}), diagnostics,
   };
   if (opts.registers === false) return result;
   result.checkpoints = parseCheckpoints(ctx);
+  if (opts.pointer) {
+    result.samples = parseSamples(ctx);
+    return result;
+  }
   const slots = parseSlotCount(ctx);
   if (slots !== undefined) page.slots = slots;
   result.next = parseNext(ctx);
@@ -1425,7 +1436,7 @@ function projectKey(displayName: string): ProjectId | undefined {
  * Parse progress/README.md (any version): project overview rows, frozen/archived paragraphs, R stages.
  * `legacy`: a version in history, read with the old headers of lib/legacy.ts too.
  */
-export function parseProgressReadme(text: string, src: SourceRef, legacy = false): ProgressReadme {
+export function parseProgressReadme(text: string, src: SourceRef, legacy = false, switched: ReadonlySet<string> = new Set()): ProgressReadme {
   const doc = parseMd(text);
   const at = (line?: number, endLine?: number, anchor?: string) => sourceRef(src.repo, src.sha, src.path, line, endLine, anchor);
   const diagnostics: Diagnostic[] = [];
@@ -1450,7 +1461,9 @@ export function parseProgressReadme(text: string, src: SourceRef, legacy = false
         continue;
       }
       const wt = leadingToken<Work>(plainOfCol(pb, row, 2) ?? '', v.workToken);
-      if (!wt) diagnostics.push(diag('error', 'status-vocabulary', `${displayName}: work state "${plainOfCol(pb, row, 2)}" is not in the vocabulary`, rsrc));
+      // A switched project's work state is the ledger's: its cell is `见台账` (T16; metadata.md#指向页, koine/0.3/A05/T02 D3).
+      const fromLedger = switched.has(key) && (plainOfCol(pb, row, 2) ?? '').trim() === STATE_FROM_LEDGER;
+      if (!wt && !fromLedger) diagnostics.push(diag('error', 'status-vocabulary', `${displayName}: work state "${plainOfCol(pb, row, 2)}" is not in the vocabulary`, rsrc));
       const recordLinks = row.links.filter(l => recordCol === -1 || l.cell === recordCol);
       const links = linkTargets(pctx, recordLinks);
       // docs/governance/tracking.md#工作状态与验证结果: the row's status page is the first link of the cell.
@@ -1557,6 +1570,18 @@ export function parseProgressReadme(text: string, src: SourceRef, legacy = false
 // Extraction at casxi-build's head
 
 /** Read every status page, archived status page and progress/README.md at `ctx.buildHead`. */
+/** The export's seq (T57, T61) and pending disposition (T61) on the decisions and findings of a rendered page. */
+function markLedger(res: StatusPage, stage: LedgerStage): void {
+  for (const f of res.findings) {
+    const row = stage.findings?.get(f.id);
+    f.ledger = { ...(row?.seq !== undefined ? { seq: row.seq } : {}), ...(row?.pending ? { pending: row.pending } : {}) };
+  }
+  for (const od of res.ownerDecisions) {
+    const seq = stage.decisions?.get(od.id);
+    od.ledger = seq !== undefined ? { seq } : {};
+  }
+}
+
 export async function extractStatus(ctx: ExtractCtx): Promise<StatusPart> {
   const part = emptyPart();
   const out: StatusPart = {
@@ -1583,7 +1608,9 @@ export async function extractStatus(ctx: ExtractCtx): Promise<StatusPart> {
   // pages of a project the overview names one for are closed stages', read with the old headers too.
   const readmePath = 'progress/README.md';
   const readme = await ctx.snap.readText(readmePath);
-  const overview = readme === undefined ? undefined : parseProgressReadme(readme, ctx.src(readmePath));
+  const ledger = await ledgerViewOf(ctx);
+  const switched = new Set(ledger.switched.keys());
+  const overview = readme === undefined ? undefined : parseProgressReadme(readme, ctx.src(readmePath), false, switched);
   const current = new Map((overview?.projects ?? []).flatMap(p => (p.statusPage ? [[p.project, p.statusPage] as const] : [])));
   const isCurrent = (path: string, project: ProjectId) => {
     const page = current.get(project);
@@ -1592,6 +1619,10 @@ export async function extractStatus(ctx: ExtractCtx): Promise<StatusPart> {
     return path === page || (path.startsWith(`${stem}-`) && /^[a-z]\d{2}\.md$/.test(path.slice(stem.length + 1)));
   };
 
+  // A switched project's current stage (the ledger effectivity table, koine/0.3/A05/T02 D3): its status pages are
+  // pointer pages, read only for the exception sections that stay on them; the seven sections come from the rendered
+  // page of the export, read after the pages (its rows, decisions and findings carry the export's commit and seq).
+  const pages: { text: string; src: SourceRef; opts: StatusPageOptions; stage?: LedgerStage }[] = [];
   for (const path of await ctx.snap.listMarkdown('progress/projects/')) {
     const meta = pageMeta(path);
     if (!meta) {
@@ -1600,8 +1631,17 @@ export async function extractStatus(ctx: ExtractCtx): Promise<StatusPart> {
     }
     const text = await ctx.snap.readText(path);
     if (text === undefined) continue;
+    const pointer = pointerOf(ledger, meta.project, meta.stage) !== undefined;
     // A milestone page of a split stage status page (ADR-0066) holds task rows; the registers are on the index page.
-    const res = parseStatusPage(text, ctx.src(path), { ...meta, registers: meta.milestone === undefined, legacy: !isCurrent(path, meta.project) });
+    pages.push({ text, src: ctx.src(path), opts: { ...meta, registers: meta.milestone === undefined, legacy: !isCurrent(path, meta.project), ...(pointer ? { pointer } : {}) } });
+  }
+  for (const s of ledger.switched.values()) {
+    if (s.page === undefined) continue;
+    pages.push({ text: s.page, src: ledgerSrc(ledger, ctx.build.key, renderedPage(s.project, s.stage)), opts: { project: s.project, stage: s.stage }, stage: s });
+  }
+  for (const { text, src, opts, stage } of pages) {
+    const res = parseStatusPage(text, src, opts);
+    if (stage) markLedger(res, stage);
     out.pages.push(res.page);
     out.diagnostics.push(...res.diagnostics);
     for (const [id, s] of res.status) {

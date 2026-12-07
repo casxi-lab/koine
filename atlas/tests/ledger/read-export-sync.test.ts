@@ -1,0 +1,211 @@
+// The whole extractor on a switched project (koine/0.3/A05/T02 D3): `npm run sync` on the importer's samples with a
+// small koine 0.3 plan (fixture-read.ts), before and after koine's cutover, the export imported from the samples on
+// the `ledger` branch. What the join does with a switched stage (Version.ledger, Core.ledger, the rows the export has
+// none of, the slots of 下一步, the README's 见台账, the criteria's pending and rejected claims) and the ledger group of
+// /quality (inventory no 40–45: the extractor's diagnostics). Inventory rows are named where a case asserts them.
+
+import { mkdtempSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import path from 'node:path';
+import { afterEach, describe, expect, it } from 'vitest';
+import { definedFindings } from '../../ci/warnings.ts';
+import type { Core, Criterion, Milestone, Task, Version } from '../../shared/model.ts';
+import { extractSample } from '../lib/sample-tree.ts';
+import { koinePlan, ReadRepo, tracking } from './fixture-read.ts';
+
+const LIMIT = { timeout: 300_000 };
+const repos: ReadRepo[] = [];
+afterEach(() => {
+  for (const r of repos.splice(0)) r.remove();
+});
+const repo = () => {
+  const r = new ReadRepo();
+  repos.push(r);
+  return r;
+};
+
+/** The bundle of the repository at `rev` (with `env` set for the run). */
+async function bundle(r: ReadRepo, rev: string, env: Record<string, string> = {}): Promise<Core> {
+  const out = path.join(mkdtempSync(path.join(tmpdir(), 'rs-')), 'data');
+  const before = Object.fromEntries(Object.keys(env).map(k => [k, process.env[k]]));
+  Object.assign(process.env, env);
+  try {
+    return (await extractSample(r.work, rev, out)).core;
+  } finally {
+    for (const [k, v] of Object.entries(before)) {
+      if (v === undefined) delete process.env[k];
+      else process.env[k] = v;
+    }
+  }
+}
+
+// The repositories the run looks for are under a new directory each run: their warnings are left out.
+const said = (c: Core) => c.diagnostics.filter(d => d.level !== 'info' && !d.code.startsWith('repo-')).map(d => [d.level, d.code, d.message, d.src?.path])
+  .sort((a, b) => JSON.stringify(a).localeCompare(JSON.stringify(b)));
+const entity = <T>(c: Core, id: string) => c.entities.find(e => e.id === id) as T;
+const koineWork = (c: Core) => c.entities.filter((e): e is Task | Milestone => (e.kind === 'task' || e.kind === 'milestone') && e.id.startsWith('koine/0.3/')).map(w => [w.id, w.work, w.result]).sort();
+const codes = (c: Core, prefix: string) => c.diagnostics.filter(d => d.code.startsWith(prefix)).map(d => [d.level, d.code]);
+
+describe('the bundle across the cutover (no 28, 31, 55, 57, 62, 64, 67, 105–112)', () => {
+  it('reads the same before and after; the switched stage names its export', LIMIT, async () => {
+    const r = repo();
+    const a = r.git('rev-parse', 'HEAD').trim();
+    const { commit: ledger } = await r.exportAt(a);
+    const c = r.cutover('koine');
+    const [before, after] = [await bundle(r, a), await bundle(r, c)];
+    // nothing new to say: no join-status-missing, active-slot-mismatch (下一步 is the ledger's), status-vocabulary or
+    // readme-state-* of the README's 见台账, no join-project-state-derived
+    expect(said(after)).toEqual(said(before));
+    expect(koineWork(after)).toEqual(koineWork(before));
+    expect(entity<Version>(after, 'koine@0.3').ledger).toEqual({ sha: ledger, dir: 'snapshot/koine-0.3', page: 'snapshot/koine-0.3/status.md' });
+    expect(entity<Version>(before, 'koine@0.3').ledger).toBeUndefined();
+    expect(after.ledger).toMatchObject({ ref: 'ledger', sha: ledger, switched: [{ project: 'koine', stage: '0.3', dir: 'snapshot/koine-0.3' }] });
+    expect(after.ledger?.files[0]).toMatchObject({ file: 'events/2026-12-07.jsonl', first: 1 });
+    expect(before.ledger).toBeUndefined();
+    // the CI's register reads the findings the export gives (ci/warnings.ts definedFindings; no 55)
+    expect([...definedFindings(after.entities)].filter(f => f.startsWith('DD-')).sort()).toEqual([...definedFindings(before.entities)].filter(f => f.startsWith('DD-')).sort());
+    // the tasks of the switched stage carry the export's marks (no tasks.tsv yet: none set)
+    expect(entity<Task>(after, 'koine/0.3/A05/T01').ledger).toEqual({});
+    expect(entity<Task>(before, 'koine/0.3/A05/T01').ledger).toBeUndefined();
+  });
+
+  it('a 下一步 that disagrees with TS-17 is no longer judged once the project is switched (no 62, 64)', LIMIT, async () => {
+    const r = repo();
+    const page = r.read('progress/projects/koine-0.3.md');
+    const a = r.merge({ 'progress/projects/koine-0.3.md': page.replace(/\n1\. `koine\/0\.3\/A05\/T01`[^\n]*\n/, '\n') });
+    await r.exportAt(a);
+    const c = r.cutover('koine');
+    expect(codes(await bundle(r, a), 'active-slot').length).toBeGreaterThan(0);
+    expect(codes(await bundle(r, c), 'active-slot')).toEqual([]);
+  });
+
+  it('a task a plan change adds and the next stage\'s instantiation read PLANNED, NOT RUN without a diagnostic (no 33, 57, 79)', LIMIT, async () => {
+    const r = repo();
+    const a = r.git('rev-parse', 'HEAD').trim();
+    await r.exportAt(a);
+    const c = r.cutover('koine');
+    // the export after the cutover carries its event (the stage it switched at: 0.3)
+    await r.exportAt(a, [{ type: 'cutover', project: 'koine', subject: 'koine', payload: { stage: '0.3', commit: c, deadline: '2027-01-06' } }]);
+    const added = r.merge({ 'plans/koine-0.3.md': koinePlan('| koine/0.3/A05/T03 | 新加的任务 | — | D1：甲。<br>D2：乙。 | — | M；≤3 个 PR |') });
+    const b = await bundle(r, added);
+    expect([entity<Task>(b, 'koine/0.3/A05/T03').work, entity<Task>(b, 'koine/0.3/A05/T03').result]).toEqual(['PLANNED', 'NOT RUN']);
+    expect(b.diagnostics.filter(d => /status-missing|status-unknown/.test(d.code) && d.message.includes('koine/0.3'))).toEqual([]);
+    // koine 0.4: the table's 阶段, the plan, a pointer page and the README's link; 0.3 closes with the ledger's states
+    const plan4 = koinePlan().replaceAll('koine/0.3/', 'koine/0.4/').replace('# koine 0.3', '# koine 0.4');
+    const readme = r.read('progress/README.md').replace('[koine 0.3 状态](projects/koine-0.3.md)；[0.3 阶段计划](../plans/koine-0.3.md)', '[koine 0.4 状态](projects/koine-0.4.md)；[0.4 阶段计划](../plans/koine-0.4.md)');
+    const pointer = r.read('progress/projects/koine-0.3.md').replaceAll('0.3', '0.4');
+    const next = r.merge({ 'docs/governance/tracking.md': tracking({ koine: ['0.4', '台账'] }), 'plans/koine-0.4.md': plan4, 'progress/projects/koine-0.4.md': pointer, 'progress/README.md': readme });
+    const n = await bundle(r, next);
+    expect(koineWork(n).length).toBeGreaterThan(0);
+    expect(n.entities.filter((e): e is Task => e.kind === 'task' && e.id.startsWith('koine/0.4/')).every(t => t.work === 'PLANNED' && t.result === 'NOT RUN')).toBe(true);
+    // the closed stage 0.3 keeps the ledger's states (its export directory is not read, DD-214)
+    expect(entity<Task>(n, 'koine/0.3/A05/T00').work).toBe('COMPLETE');
+    expect(entity<Task>(n, 'koine/0.3/A05/T01').work).toBe('IN PROGRESS');
+    const aboutKoine = (x: Core) => said(x).filter(d => String(d[2]).includes('koine/0.'));
+    expect(aboutKoine(n)).toEqual(aboutKoine(b));
+    expect(n.diagnostics.filter(d => d.code === 'ledger-export-pending').length).toBe(1);
+  });
+});
+
+describe('the ledger marks of a switched stage (no 38, 39)', () => {
+  it('T56 gives a task its seq, start and slot; the active slots are T56\'s', LIMIT, async () => {
+    const r = repo();
+    const a = r.git('rev-parse', 'HEAD').trim();
+    const inSlot = new Set(['koine/0.3/A05/T02', 'koine/0.3/G00/T04']);
+    const plan = ['G00/T03', 'G00/T04', 'A05/T00', 'A05/T01', 'A05/T02', 'C00/T05'].map(t => `koine/0.3/${t}`);
+    await r.exportAt(a, [], { view: { planTasks: (p, s) => (p === 'koine' && s === '0.3' ? plan : p === 'koine' ? [] : undefined), inActiveSlot: t => inSlot.has(t) } });
+    const b = await bundle(r, r.cutover('koine'));
+    const t = entity<Task>(b, 'koine/0.3/A05/T02');
+    expect(t.ledger?.slot).toBe(true);
+    expect(t.active).toBe(true);
+    expect(typeof t.ledger?.seq).toBe('number');
+    expect(entity<Task>(b, 'koine/0.3/A05/T01').ledger).toMatchObject({ slot: false, start: 'effective' });
+    expect(entity<Task>(b, 'koine/0.3/A05/T01').active).toBe(false);
+  });
+
+  it('a criterion whose last claim is pending reads 待证, one rejected 驳回, with the claim\'s seq, record and reason', LIMIT, async () => {
+    const r = repo();
+    const a = r.git('rev-parse', 'HEAD').trim();
+    const record = 'progress/history/koine/2026-12-07-a05-t01-batch1.md';
+    const claim = (verb: string, criteria: string[], extra: Record<string, unknown> = {}) => ({
+      type: `claim.${verb}`, project: 'koine', subject: 'koine/0.3/A05/T01', payload: { claim: 'checked', record, values: { criteria_checked: criteria }, ...extra },
+    });
+    const { events } = await r.exportAt(a, [claim('propose', ['D1', 'D2']), claim('reject', ['D2'], { reason: 'the record checks D1 only' })]);
+    const b = await bundle(r, r.cutover('koine'));
+    const seq = (i: number) => events[events.length - 2 + i].seq;
+    expect(entity<Criterion>(b, 'koine/0.3/A05/T01#D1').ledger).toEqual({ state: 'pending', seq: seq(0), record });
+    expect(entity<Criterion>(b, 'koine/0.3/A05/T01#D2').ledger).toEqual({ state: 'rejected', seq: seq(1), record, reason: 'the record checks D1 only' });
+    // /quality's 被驳回的宣称 (no 41)
+    const rejected = b.diagnostics.filter(d => d.code === 'ledger-claim-rejected');
+    expect(rejected.map(d => [d.level, d.message, d.src?.path, d.src?.line])).toEqual([['info', `台账#${seq(1)}: the checked claim of koine/0.3/A05/T01 (D2) in ${record} was rejected: the record checks D1 only`, 'events/2026-12-07.jsonl', seq(1)]]);
+  });
+});
+
+describe('the ledger group of /quality (no 41–45)', () => {
+  it('a claim pending too long, or rejected that late as its pull request closed, is listed (no 42)', LIMIT, async () => {
+    const r = repo();
+    const a = r.git('rev-parse', 'HEAD').trim();
+    const record = (n: number) => `progress/history/koine/2026-12-0${n}-g00-t04-batch2.md`;
+    const claim = (verb: string, n: number, at: string, extra: Record<string, unknown> = {}) => ({
+      type: `claim.${verb}`, project: 'koine', subject: 'koine/0.3/G00/T04', at, payload: { claim: 'checked', record: record(n), values: { criteria_checked: ['D2'] }, ...extra },
+    });
+    await r.exportAt(a, [
+      claim('propose', 1, '2026-12-01T08:00:00Z'), claim('reject', 1, '2026-12-06T08:00:00Z', { reason: 'the pull request koine#5 was closed without merging' }),
+      claim('propose', 2, '2026-12-02T08:00:00Z'),
+      claim('propose', 3, '2026-12-06T08:00:00Z'), claim('reject', 3, '2026-12-06T09:00:00Z', { reason: 'the pull request koine#6 was closed without merging' }),
+    ], { exportedAt: '2026-12-07T08:00:30Z' });
+    const b = await bundle(r, r.cutover('koine'));
+    const stale = b.diagnostics.filter(d => d.code === 'ledger-claim-stale').map(d => d.message.replace(/台账#\d+/g, '台账#n'));
+    expect(stale).toEqual([
+      `台账#n: the checked claim of koine/0.3/G00/T04 (D2) in ${record(1)} was pending 5 days until its pull request was closed without merging (台账#n)`,
+      `台账#n: the checked claim of koine/0.3/G00/T04 (D2) in ${record(2)} has been pending 5 days at the export (2026-12-07T08:00:30Z); if its pull request was closed, the reconciler should have rejected it`,
+    ]);
+  });
+
+  it('the export reconciled through an earlier commit than the one read lags (no 43)', LIMIT, async () => {
+    const r = repo();
+    const a = r.git('rev-parse', 'HEAD').trim();
+    await r.exportAt(a, [], { reconciledThrough: a });
+    const c = r.cutover('koine');
+    const lag = (await bundle(r, c)).diagnostics.filter(d => d.code === 'ledger-export-lag');
+    expect(lag.map(d => [d.level, d.src?.path])).toEqual([['info', 'HEAD.json']]);
+    expect(lag[0].message).toContain(`reconciled through ${a.slice(0, 8)}`);
+    expect(lag[0].message).toContain(`not through the commit read, ${c.slice(0, 8)}`);
+    await r.exportAt(a, [], { reconciledThrough: c });
+    expect((await bundle(r, c)).diagnostics.filter(d => d.code === 'ledger-export-lag')).toEqual([]);
+  });
+
+  it('a record merged after the cutover that no claim confirms is an unlinked PR (no 45)', LIMIT, async () => {
+    const r = repo();
+    const a = r.git('rev-parse', 'HEAD').trim();
+    await r.exportAt(a);
+    const c = r.cutover('koine');
+    const recordText = '---\nkind: batch\ndate: 2026-12-07\ntask: koine/0.3/A05/T01\nbatch: 1\n---\n\n本批勾选：D1\n\n# 批次记录\n';
+    const merged = r.merge({ 'progress/history/koine/2026-12-07-a05-t01-batch1.md': recordText });
+    const cut = { type: 'cutover', project: 'koine', subject: 'koine', payload: { stage: '0.3', commit: c, deadline: '2027-01-06' } };
+    await r.exportAt(a, [cut]);
+    const b = await bundle(r, merged);
+    expect(b.diagnostics.filter(d => d.code === 'ledger-pr-unlinked').map(d => d.message)).toEqual([
+      `casxi-build#2 (${merged.slice(0, 8)}) changes progress/history/koine/2026-12-07-a05-t01-batch1.md of koine, switched at ${c.slice(0, 8)}, but no claim of the ledger confirms its merge`,
+    ]);
+    await r.exportAt(a, [cut, { type: 'record.merged', project: 'koine', subject: 'progress/history/koine/2026-12-07-a05-t01-batch1.md', payload: { commit: merged } }]);
+    expect((await bundle(r, merged)).diagnostics.filter(d => d.code === 'ledger-pr-unlinked')).toEqual([]);
+  });
+
+  it('the shadow report the run is given gives one diagnostic per difference, also before any cutover (no 44)', LIMIT, async () => {
+    const r = repo();
+    const a = r.git('rev-parse', 'HEAD').trim();
+    const dir = mkdtempSync(path.join(tmpdir(), 'sh-'));
+    const report = path.join(dir, 'shadow.json');
+    writeFileSync(report, JSON.stringify({
+      schema: 1, day: '2026-12-07', commit: a, ledger: 'b'.repeat(40), sha256: { page: 'c'.repeat(64), export: 'd'.repeat(64) },
+      differences: [{ project: 'koine', kind: 'entity', id: 'koine/0.3/A05/T01', page: 'IN PROGRESS', export: 'PLANNED' }],
+    }));
+    const b = await bundle(r, a, { ATLAS_SHADOW_REPORT: report });
+    expect(b.diagnostics.filter(d => d.code === 'ledger-shadow-diff').map(d => [d.level, d.message])).toEqual([
+      ['info', `2026-12-07 (${a.slice(0, 8)}, ledger bbbbbbbb): koine entity koine/0.3/A05/T01: the page gives IN PROGRESS, the export PLANNED`],
+    ]);
+    writeFileSync(report, '{"schema":2}');
+    expect((await bundle(r, a, { ATLAS_SHADOW_REPORT: report })).diagnostics.filter(d => d.code === 'ledger-shadow-diff').map(d => d.message)).toEqual([`${report} is not a shadow report (ShadowReport of extractor/ledger-quality.ts); not read`]);
+  });
+});

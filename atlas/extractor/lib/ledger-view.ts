@@ -1,0 +1,362 @@
+// The ledger export the extractor reads for the switched projects (koine/0.3/A05/T02 D3; ADR-0076
+// decisions 8, 10 and 15; koine's docs/governance/metadata.md, 台账, 导出、对账与重建 and 指向页).
+//
+// - Which projects: the ledger effectivity table (台账生效表, T55) of docs/governance/tracking.md at the
+//   commit read, by the run's table spec. A project whose row says 台账 is switched at that commit: its
+//   current stage (the row's 阶段) is read from the export and its status page is a pointer page; 影子,
+//   已回退 and a project without a row are read from their pages (a rollback reads the page again). With
+//   no switched project nothing else is read, so the bundle is byte for byte the one before (共用判据 AT
+//   第 2 条; the before-and-after comparison of each PR).
+// - Which export: the `ledger` branch of the koine repository (LEDGER_REFS, or ATLAS_LEDGER_REF) at its
+//   tip, loaded and checked as the export and the rebuild load it (ledger/export/branch.ts: only the
+//   export's files, the events a chain, HEAD.json the last). Of a switched project only the directory of
+//   the stage the table names is read, `snapshot/<project>-<stage>/` (0.3's DD-214, OD-D285 question 1:
+//   the snapshots of an earlier stage stay on the branch, and a commit whose table names that stage
+//   reads them): the rendered page status.md and the snapshots tasks.tsv (T56), decisions.tsv (T57) and
+//   findings.tsv (T61), by their header names. A stage the export has not written yet (the
+//   instantiation PR of a switched project's new stage) has no page there: its tasks and milestones
+//   read PLANNED, NOT RUN (info `ledger-export-pending`).
+// - The events are replayed with the shared projection (atlas/shared/ledger/projection.ts; one
+//   judgment, ADR-0076 decision 4) for the criteria a claim leaves pending or rejected (T56 writes no
+//   rejected criteria) and the cutover commits; their claims give the ledger group of /quality
+//   (ledgerQuality below).
+//
+// The diagnostics: `ledger-table-row` (error: a T55 row the extractor cannot read; the project is read
+// from its pages), `ledger-export-missing` (error: a switched project and no `ledger` branch),
+// `ledger-export-unreadable` (error: the branch is not what the export writes), `ledger-export-pending`
+// (info). Sources on the branch are `SourceRef`s at the branch commit (the site links them there).
+
+import type { Diagnostic, LedgerInfo, ProjectId, SourceRef } from '../../shared/model.ts';
+import { groupOfEvent, replay, type Group, type LedgerEvent } from '../../shared/ledger/projection.ts';
+import type { LedgerSpec } from '../../shared/ledger/spec.ts';
+import { BranchError, loadBranch, EVENTS_FILE } from '../../ledger/export/branch.ts';
+import { ledgerSpec } from '../../ledger/spec-json.ts';
+import { parseMd } from '../../parse/md.ts';
+import { diag, sourceRef, type ExtractCtx, type Snapshot } from './context.ts';
+import type { GitRepo } from './git.ts';
+import { bindTable, plainAt, tableSpec } from './spec.ts';
+import { readTsv, tsvList, tsvValue } from './tsv.ts';
+import { vocab } from './vocab.ts';
+
+/** The page of the ledger effectivity table (T55). */
+export const EFFECTIVITY_PAGE = 'docs/governance/tracking.md';
+const EFFECTIVITY_SECTION = '台账生效表';
+/** The refs the `ledger` branch is read at, the first that resolves (ATLAS_LEDGER_REF names another). */
+export const LEDGER_REFS = ['origin/ledger', 'ledger'];
+export const LEDGER_STATES = ['影子', '台账', '已回退'] as const;
+export type LedgerState = (typeof LEDGER_STATES)[number];
+/** The state of a switched project. */
+export const SWITCHED: LedgerState = '台账';
+const STAGE = /^[0-9]+\.[0-9]+$/;
+/** The work state cell of a switched project's row of the progress overview (T16; metadata.md#指向页). */
+export const STATE_FROM_LEDGER = '见台账';
+
+/** One row of the effectivity table. */
+export interface EffectivityRow { project: string; stage: string; state: LedgerState; line: number }
+
+/** The directory of a stage's snapshots and its rendered page on the `ledger` branch. */
+export const stageDir = (project: string, stage: string) => `snapshot/${project}-${stage}`;
+export const renderedPage = (project: string, stage: string) => `${stageDir(project, stage)}/status.md`;
+
+/** A row of T56 (tasks.tsv) as the extractor reads it. */
+export interface TaskRow { work: string; verdict: string; start?: 'pending' | 'effective'; slot?: boolean; checked: string[]; pending: string[]; seq?: number }
+/** A row of T61 (findings.tsv). */
+export interface FindingRow { stage: string; state: string; pending?: string; seq?: number }
+
+/** One switched project: the stage read and what the export holds of it. */
+export interface LedgerStage {
+  project: ProjectId;
+  stage: string;
+  /**
+   * The stage it switched at (the `cutover` event's; the current stage without one): its stages from there on are
+   * the ledger's, their status pages pointer pages; of those before the current one (closed after the switch) the
+   * export's directory is not read (DD-214), their tasks' states are the ledger's (the projection's).
+   */
+  since: string;
+  dir: string;
+  /** The rendered page; undefined when the export has not written the stage yet. */
+  page?: string;
+  tasks?: Map<string, TaskRow>;
+  findings?: Map<string, FindingRow>;
+  /** T57: decision → seq. */
+  decisions?: Map<string, number | undefined>;
+}
+
+/** A claim event of a switched project (main group). */
+export interface LedgerClaim {
+  seq: number;
+  verb: 'propose' | 'confirm' | 'reject';
+  project: string;
+  subject: string;
+  claim: string;
+  record: string;
+  at: string;
+  /** `criteria_checked` (the subject's criteria) and `criteria_others` (criterion references of other tasks). */
+  criteria: string[];
+  others: string[];
+  reason?: string;
+  commit?: string;
+}
+
+export interface LedgerView {
+  /** The effectivity table at the commit read (empty without one). */
+  rows: EffectivityRow[];
+  /** The switched projects, by project key. */
+  switched: Map<string, LedgerStage>;
+  /** The branch read (only with a switched project). */
+  ref?: string;
+  sha?: string;
+  head?: { seq: number; hash: string; reconciledThrough?: string; exportedAt?: string };
+  /** The events files and the seqs each holds, oldest first. */
+  files: { file: string; first: number; last: number }[];
+  /** The main group of the exported events' projection (undefined without a ledger spec). */
+  group?: Group;
+  claims: LedgerClaim[];
+  /** The commits a `claim.confirm` or `record.merged` names. */
+  merged: Set<string>;
+  diagnostics: Diagnostic[];
+}
+
+/** No switched project: what every run before the first cutover reads. */
+const NONE = (rows: EffectivityRow[] = [], diagnostics: Diagnostic[] = []): LedgerView => ({ rows, switched: new Map(), files: [], claims: [], merged: new Set(), diagnostics });
+
+/** The rows of the effectivity table in tracking.md's text, by the run's table spec (T55). */
+export function effectivityTable(text: string | undefined, src: (line?: number) => SourceRef): { rows: EffectivityRow[]; diagnostics: Diagnostic[] } {
+  const rows: EffectivityRow[] = [];
+  const diagnostics: Diagnostic[] = [];
+  if (text === undefined || !tableSpec()) return { rows, diagnostics };
+  const doc = parseMd(text);
+  const section = doc.section(EFFECTIVITY_SECTION);
+  if (!section) return { rows, diagnostics };
+  const projects = new Set<string>(vocab().projects);
+  for (const t of doc.tables(section)) {
+    const b = bindTable(t, 'T55');
+    if (!b) continue;
+    for (const row of t.rows) {
+      const project = (plainAt(b, row, 0) ?? '').replace(/`/g, '').trim();
+      const stage = (plainAt(b, row, 1) ?? '').trim();
+      const state = (plainAt(b, row, 2) ?? '').trim();
+      const why = !projects.has(project) ? `${JSON.stringify(project)} is not a project key`
+        : !STAGE.test(stage) ? `${project}: 阶段 ${JSON.stringify(stage)} is not a version x.y`
+          : !(LEDGER_STATES as readonly string[]).includes(state) ? `${project}: 状态 ${JSON.stringify(state)} is not ${LEDGER_STATES.join('、')}`
+            : rows.some(r => r.project === project) ? `${project} has a second row` : undefined;
+      if (why) {
+        diagnostics.push(diag('error', 'ledger-table-row', `${EFFECTIVITY_PAGE}: the ledger effectivity table (T55): ${why}; the project is read from its pages`, src(row.line)));
+        continue;
+      }
+      rows.push({ project, stage, state: state as LedgerState, line: row.line });
+    }
+    break;
+  }
+  return { rows, diagnostics };
+}
+
+/** A TSV snapshot read by its header names: column → raw field per row. */
+function snapshotRows(text: string | undefined): Record<string, string>[] | undefined {
+  if (text === undefined) return undefined;
+  const { table } = readTsv(text);
+  return table.rows.map(r => Object.fromEntries(table.header.map((h, i) => [h, r.fields[i] ?? '-'])));
+}
+const intOf = (f: string | undefined) => (f !== undefined && /^[0-9]+$/.test(f) ? Number(f) : undefined);
+
+function taskRows(text: string | undefined): Map<string, TaskRow> | undefined {
+  const rows = snapshotRows(text);
+  if (!rows) return undefined;
+  const out = new Map<string, TaskRow>();
+  for (const r of rows) {
+    const task = tsvValue(r.task ?? '-');
+    if (!task) continue;
+    const start = tsvValue(r.start ?? '-');
+    const slot = tsvValue(r.slot ?? '-');
+    out.set(task, {
+      work: tsvValue(r.work_state ?? '-') ?? '', verdict: tsvValue(r.verdict ?? '-') ?? '',
+      ...(start === '待证' ? { start: 'pending' as const } : start === '生效' ? { start: 'effective' as const } : {}),
+      ...(slot === '是' ? { slot: true } : slot === '否' ? { slot: false } : {}),
+      checked: tsvList(r.criteria_checked ?? '-'), pending: tsvList(r.criteria_pending ?? '-'),
+      ...(intOf(r.seq) !== undefined ? { seq: intOf(r.seq) } : {}),
+    });
+  }
+  return out;
+}
+
+function findingRows(text: string | undefined): Map<string, FindingRow> | undefined {
+  const rows = snapshotRows(text);
+  if (!rows) return undefined;
+  const out = new Map<string, FindingRow>();
+  for (const r of rows) {
+    const id = tsvValue(r.id ?? '-');
+    if (!id) continue;
+    const pending = tsvValue(r.pending ?? '-');
+    out.set(id, { stage: tsvValue(r.stage ?? '-') ?? '', state: tsvValue(r.state ?? '-') ?? '', ...(pending ? { pending } : {}), ...(intOf(r.seq) !== undefined ? { seq: intOf(r.seq) } : {}) });
+  }
+  return out;
+}
+
+function decisionRows(text: string | undefined): Map<string, number | undefined> | undefined {
+  const rows = snapshotRows(text);
+  if (!rows) return undefined;
+  return new Map(rows.flatMap(r => { const id = tsvValue(r.id ?? '-'); return id ? [[id, intOf(r.seq)] as const] : []; }));
+}
+
+const isObj = (v: unknown): v is Record<string, unknown> => v !== null && typeof v === 'object' && !Array.isArray(v);
+const str = (v: unknown) => (typeof v === 'string' ? v : undefined);
+
+/** The claims of the switched projects among the events (main group), in seq order. */
+function claimsOf(spec: LedgerSpec | undefined, events: readonly LedgerEvent[], switched: ReadonlySet<string>): { claims: LedgerClaim[]; merged: Set<string> } {
+  const claims: LedgerClaim[] = [];
+  const merged = new Set<string>();
+  for (const ev of events) {
+    if (!switched.has(ev.project)) continue;
+    if (spec ? groupOfEvent(spec, ev) !== 'main' : ev.mode === 'shadow') continue;
+    const pl = isObj(ev.payload) ? ev.payload : {};
+    if (ev.type === 'record.merged' && str(pl.commit)) merged.add(str(pl.commit)!);
+    const m = /^claim\.(propose|confirm|reject)$/.exec(ev.type);
+    if (!m) continue;
+    const values = isObj(pl.values) ? pl.values : {};
+    const list = (v: unknown) => (Array.isArray(v) ? v.filter((x): x is string => typeof x === 'string') : []);
+    const c: LedgerClaim = {
+      seq: ev.seq, verb: m[1] as LedgerClaim['verb'], project: ev.project, subject: ev.subject, claim: str(pl.claim) ?? '',
+      record: str(pl.record) ?? '', at: str(ev.at) ?? '', criteria: list(values.criteria_checked), others: list(values.criteria_others),
+      ...(str(pl.reason) ? { reason: str(pl.reason) } : {}), ...(str(pl.commit) ? { commit: str(pl.commit) } : {}),
+    };
+    if (c.commit) merged.add(c.commit);
+    claims.push(c);
+  }
+  return { claims, merged };
+}
+
+/** The `ledger` branch's commit: ATLAS_LEDGER_REF when set, else the first of LEDGER_REFS that resolves. */
+async function ledgerTip(repo: GitRepo, env: NodeJS.ProcessEnv): Promise<{ ref: string; sha: string } | undefined> {
+  return repo.resolveHead(env.ATLAS_LEDGER_REF ? [env.ATLAS_LEDGER_REF] : LEDGER_REFS);
+}
+
+/**
+ * The ledger view of the koine commit `snap` reads, from `repo` (its git repository; the `ledger` branch
+ * is a branch of it). Reads only tracking.md when no project is switched.
+ */
+export async function readLedgerView(snap: Snapshot, repo: GitRepo, env: NodeJS.ProcessEnv = process.env): Promise<LedgerView> {
+  const text = await snap.readText(EFFECTIVITY_PAGE);
+  const table = effectivityTable(text, line => snap.src(EFFECTIVITY_PAGE, line));
+  const switchedRows = table.rows.filter(r => r.state === SWITCHED);
+  if (switchedRows.length === 0) return NONE(table.rows, table.diagnostics);
+  const view = NONE(table.rows, table.diagnostics);
+  const tip = await ledgerTip(repo, env);
+  if (!tip) {
+    view.diagnostics.push(diag('error', 'ledger-export-missing', `${switchedRows.map(r => r.project).join(', ')} switched to the ledger (${EFFECTIVITY_PAGE}, T55), but the repository has no ledger branch (${(env.ATLAS_LEDGER_REF ? [env.ATLAS_LEDGER_REF] : LEDGER_REFS).join(', ')}); their stages are read as PLANNED, NOT RUN`, snap.src(EFFECTIVITY_PAGE, switchedRows[0].line)));
+    for (const r of switchedRows) view.switched.set(r.project, { project: r.project as ProjectId, stage: r.stage, since: r.stage, dir: stageDir(r.project, r.stage) });
+    return view;
+  }
+  view.ref = tip.ref;
+  view.sha = tip.sha;
+  const src = (path: string, line?: number) => sourceRef(repo.key, tip.sha, path, line);
+  let events: LedgerEvent[] = [];
+  try {
+    const entries = new Map((await repo.lsTree(tip.sha)).map(e => [e.path, { mode: e.mode, type: 'blob', id: e.blob }]));
+    const branch = await loadBranch({ entries: async () => entries, read: (commit, file) => repo.readFile(commit, file) }, tip.sha);
+    events = branch.events;
+    const head = JSON.parse((await repo.readFile(tip.sha, 'HEAD.json')) ?? '{}') as Record<string, unknown>;
+    view.head = {
+      seq: branch.head.seq, hash: branch.head.hash,
+      // `reconciled_through` is the main commit the reconciler is through, 0 before its first (the exporter's).
+      ...(typeof head.reconciled_through === 'string' && head.reconciled_through !== '' ? { reconciledThrough: head.reconciled_through } : {}),
+      ...(typeof head.exported_at === 'string' ? { exportedAt: head.exported_at } : {}),
+    };
+    let at = 0;
+    for (const file of [...entries.keys()].filter(f => EVENTS_FILE.test(f)).sort()) {
+      const n = ((await repo.readFile(tip.sha, file)) ?? '').split('\n').filter(l => l !== '').length;
+      if (n > 0) view.files.push({ file, first: at + 1, last: at + n });
+      at += n;
+    }
+  } catch (e) {
+    if (!(e instanceof BranchError)) throw e;
+    view.diagnostics.push(diag('error', 'ledger-export-unreadable', `the ledger branch ${tip.ref} at ${tip.sha.slice(0, 8)} is not what the export writes: ${e.message}; the switched projects' stages are read as PLANNED, NOT RUN`, src('HEAD.json')));
+    for (const r of switchedRows) view.switched.set(r.project, { project: r.project as ProjectId, stage: r.stage, since: r.stage, dir: stageDir(r.project, r.stage) });
+    return view;
+  }
+  let spec: LedgerSpec | undefined;
+  try {
+    spec = tableSpec() ? ledgerSpec(tableSpec()!) : undefined;
+  } catch {
+    spec = undefined;
+  }
+  if (spec) view.group = replay(spec, events).groups.main;
+  const switched = new Set(switchedRows.map(r => r.project));
+  Object.assign(view, claimsOf(spec, events, switched));
+  for (const r of switchedRows) {
+    const dir = stageDir(r.project, r.stage);
+    const read = (name: string) => repo.readFile(tip.sha, `${dir}/${name}`);
+    const [page, tasks, findings, decisions] = await Promise.all([read('status.md'), read('tasks.tsv'), read('findings.tsv'), read('decisions.tsv')]);
+    const cut = view.group?.cutovers[r.project];
+    const since = cut?.state === 'cutover' && STAGE.test(cut.stage) && compareStages(cut.stage, r.stage) <= 0 ? cut.stage : r.stage;
+    const stage: LedgerStage = { project: r.project as ProjectId, stage: r.stage, since, dir };
+    if (page !== undefined) stage.page = page;
+    const t = taskRows(tasks), f = findingRows(findings), d = decisionRows(decisions);
+    if (t) stage.tasks = t;
+    if (f) stage.findings = f;
+    if (d) stage.decisions = d;
+    if (page === undefined) {
+      view.diagnostics.push(diag('info', 'ledger-export-pending', `${r.project} ${r.stage}: the export has no ${renderedPage(r.project, r.stage)} yet (a stage it has not written); its tasks and milestones read PLANNED, NOT RUN`, snap.src(EFFECTIVITY_PAGE, r.line)));
+    }
+    view.switched.set(r.project, stage);
+  }
+  return view;
+}
+
+const views = new WeakMap<Snapshot, Promise<LedgerView>>();
+
+/** The ledger view of `ctx`'s commit, read once per snapshot (every extractor of a run shares it). */
+export function ledgerViewOf(ctx: Pick<ExtractCtx, 'snap' | 'build'>, env: NodeJS.ProcessEnv = process.env): Promise<LedgerView> {
+  let v = views.get(ctx.snap);
+  if (!v) {
+    v = readLedgerView(ctx.snap, ctx.build, env);
+    views.set(ctx.snap, v);
+  }
+  return v;
+}
+
+/** A source on the `ledger` branch at the commit the view read. */
+export function ledgerSrc(view: LedgerView, repo: string, path: string, line?: number): SourceRef {
+  return sourceRef(repo, view.sha ?? '', path, line);
+}
+
+/** The events file and line of an exported seq, or undefined when the view holds no such seq. */
+export function seqLine(files: readonly { file: string; first: number; last: number }[], seq: number): { file: string; line: number } | undefined {
+  const f = files.find(x => seq >= x.first && seq <= x.last);
+  return f ? { file: f.file, line: seq - f.first + 1 } : undefined;
+}
+
+/** Order of two stages `x.y` by their numbers. */
+export function compareStages(a: string, b: string): number {
+  const [x, y] = [a.split('.').map(Number), b.split('.').map(Number)];
+  return x[0] - y[0] || x[1] - y[1];
+}
+
+/** Whether `stage` of `project` is the ledger's: a switched project's stage from the one it switched at on. */
+export function isLedgerStage(view: LedgerView, project: string, stage: string | undefined): boolean {
+  const s = view.switched.get(project);
+  return !!s && stage !== undefined && STAGE.test(stage) && compareStages(stage, s.since) >= 0 && compareStages(stage, s.stage) <= 0;
+}
+
+/**
+ * The switched project of a status page when it is a pointer page: a page (the index or a milestone page) of a stage
+ * that is the ledger's (isLedgerStage), the current one or one closed after the switch.
+ */
+export function pointerOf(view: LedgerView, project: string, stage: string | undefined): LedgerStage | undefined {
+  return isLedgerStage(view, project, stage) ? view.switched.get(project) : undefined;
+}
+
+/** What the bundle says of the view (Core.ledger); undefined without a switched project or a branch. */
+export function ledgerInfo(view: LedgerView): LedgerInfo | undefined {
+  if (view.switched.size === 0 || !view.sha || !view.ref || !view.head) return undefined;
+  const closed: Record<string, string> = {};
+  const koine = view.switched.get('koine');
+  for (const [id, f] of koine?.findings ?? []) if (f.stage && f.stage !== `koine/${koine!.stage}`) closed[id] = f.stage;
+  return {
+    ref: view.ref, sha: view.sha, seq: view.head.seq,
+    ...(view.head.reconciledThrough !== undefined ? { reconciledThrough: view.head.reconciledThrough } : {}),
+    ...(view.head.exportedAt !== undefined ? { exportedAt: view.head.exportedAt } : {}),
+    files: view.files,
+    switched: [...view.switched.values()].map(s => ({ project: s.project, stage: s.stage, dir: s.dir })),
+    ...(Object.keys(closed).length > 0 ? { closedStageFindings: closed } : {}),
+  };
+}

@@ -1,0 +1,139 @@
+// The stage checks on a switched stage (koine/0.3/A05/T02 D3; extractor/sources/stages.ts and stage-pages.ts with
+// StagesInput.ledger): its status pages are pointer pages, its status rows, slots and findings register those of the
+// export's rendered page, judged there (the sources point into the `ledger` branch); the milestone rows, 下一步 and
+// the COMPLETE of a milestone are the ledger's mirror and are not checked; what the export has no row of yet reads
+// PLANNED, NOT RUN; a reserved row is judged by the export's slots (T56). Inventory rows (a05-t02-inventory.tsv and
+// the batch's a05-t02-b2-scan.tsv) are named where a case asserts them.
+
+import { describe, expect, it } from 'vitest';
+import { checkStages, type SwitchedStage } from '../../extractor/sources/stages.ts';
+import { sourceRef } from '../../extractor/lib/context.ts';
+import { renderedPage } from '../../extractor/lib/ledger-view.ts';
+import type { ProjectId } from '../../shared/model.ts';
+import {
+  FIXTURE_MIGRATION, README, SPLIT_README, KOINE_FIXTURE_OVERVIEW, KOINE_FIXTURE_PLAN, KOINE_FIXTURE_STATE, KOINE_OVERVIEW, KOINE_PLAN, KOINE_STATE, MIGRATION, SPLIT_FIXTURE_PLAN,
+  SPLIT_FIXTURE_PLAN_F00, SPLIT_FIXTURE_PLAN_V00, SPLIT_PLAN_F00, SPLIT_PLAN_V00, SPLIT_STATE_F00, SPLIT_STATE_V00, PLAN, STATE,
+} from './fixture.ts';
+import { ctx, LEDGER_DIGEST } from './tree.ts';
+
+const LEDGER = 'a'.repeat(40);
+const POINTER = '# 指向页\n\n## 里程碑\n\n本节的内容在 atlas 台账。\n\n## 任务\n\n本节的内容在 atlas 台账。\n\n## 下一步\n\n本节的内容在 atlas 台账。\n';
+const HEAD = '| ID | 工作状态 | 验证结果 | 说明 |\n| --- | --- | --- | --- |\n';
+const FINDINGS = '| 编号 | 日期 | 状态 | 来源 | 发现 | 建议归属 | 承接任务 |\n| --- | --- | --- | --- | --- | --- | --- |\n';
+
+/** The switched stage of `project`: its rendered page, its slots (T56) when given. */
+const switched = (project: string, stage: string, page: string | undefined, slots?: Record<string, boolean>): Map<string, SwitchedStage> =>
+  new Map([[project, {
+    stage, ...(page !== undefined ? { page } : {}), ...(slots ? { slots: new Map(Object.entries(slots)) } : {}),
+    src: (path: string, line?: number) => sourceRef('casxi-build', LEDGER, path, line),
+  }]]);
+
+/** The errors of `project`'s checks: [code, path, line, message]. */
+function judge(files: Map<string, string>, project: ProjectId, ledger?: Map<string, SwitchedStage>): [string, string, number | undefined, string][] {
+  const r = checkStages({ files, projects: [project], ledgerDigest: LEDGER_DIGEST, ...(ledger ? { ledger } : {}) }, ctx);
+  return r.diagnostics.map(d => [d.code, d.src?.path ?? '', d.src?.line, d.message]);
+}
+
+/** krepi 0.1 split by milestone (ADR-0066), switched: its index and milestone status pages are pointer pages. */
+function splitTree(): Map<string, string> {
+  return new Map([
+    [PLAN, SPLIT_FIXTURE_PLAN], [SPLIT_PLAN_F00, SPLIT_FIXTURE_PLAN_F00], [SPLIT_PLAN_V00, SPLIT_FIXTURE_PLAN_V00],
+    [STATE, POINTER], [SPLIT_STATE_F00, '# krepi/0.1/F00 基座（指向页）\n'], [SPLIT_STATE_V00, '# krepi/0.1/V00 证明（指向页）\n'], [MIGRATION, FIXTURE_MIGRATION],
+  ]);
+}
+
+/** A rendered page of krepi 0.1 as ledger/import/render.ts writes a split stage: each milestone page's rows under its ID. */
+function splitRendered(f00: string, v00: string, milestones = '| krepi/0.1/F00 | IN PROGRESS | NOT RUN | 基座；3 个任务；T00 COMPLETE |\n'): string {
+  return `# krepi 0.1 阶段：当前状态（由台账生成，非权威）\n\n## 里程碑\n\n${HEAD}${milestones}\n## 任务\n\n### krepi/0.1/F00\n\n${HEAD}${f00}\n### krepi/0.1/V00\n\n${HEAD}${v00}`;
+}
+
+describe('a switched stage is checked on the rendered page (no 70–80, 145–147)', () => {
+  it('the rows are the rendered page\'s, its sources in the export; what it has no row of reads PLANNED; the mirror is not checked', () => {
+    // V00 has no milestone row (the export has not written it yet): not stage-status-missing (no 33, 79); F00's row says
+    // T00 COMPLETE while the ledger's T00 is COMPLETE and T01 IN PROGRESS: the milestone row is the mirror (no 146, 147);
+    // V00/T00 COMPLETE before its dependency F00/T01: the mirror again (no 80); a note with a queue position (no 145)
+    // and a row under the wrong milestone (no 70) are judged on the rendered page.
+    const f00 = '| krepi/0.1/F00/T00 | COMPLETE | PASS | 开工、关闭 |\n| krepi/0.1/F00/T01 | IN PROGRESS | NOT RUN | 队列第 2 位 |\n';
+    const v00 = '| krepi/0.1/V00/T00 | COMPLETE | PASS | 已关闭 |\n| krepi/0.1/F00/T02 | PLANNED | NOT RUN | 未开工 |\n';
+    const page = splitRendered(f00, v00);
+    const path = renderedPage('krepi', '0.1');
+    const lineOf = (start: string) => page.split('\n').findIndex(l => l.startsWith(start)) + 1;
+    expect(judge(splitTree(), 'krepi', switched('krepi', '0.1', page))).toEqual([
+      ['stage-page-row', 'snapshot/krepi-0.1/status.md', lineOf('| krepi/0.1/F00/T02'), `${path}:${lineOf('| krepi/0.1/F00/T02')}: krepi/0.1/F00/T02 is not a task of krepi/0.1/V00; the rendered page holds the task rows of each milestone page under its ID (ADR-0066)`],
+      ['stage-status-queue-position', path, lineOf('| krepi/0.1/F00/T01'), `${path}:${lineOf('| krepi/0.1/F00/T01')}: the note of krepi/0.1/F00/T01 names the queue position '第 2 位'; the progress queue alone orders the tasks (TS-17, docs/governance/metadata.md#计划与状态页的表)`],
+    ]);
+    // the same rows on the pages of a stage that is not switched: the mirror is checked there
+    const pages = new Map([...splitTree(), [STATE, `# krepi 0.1\n\n${HEAD}| krepi/0.1/F00 | IN PROGRESS | NOT RUN | 基座；3 个任务；T00 COMPLETE |\n`],
+      [SPLIT_STATE_F00, `# F00\n\n${HEAD}${f00}`], [SPLIT_STATE_V00, `# V00\n\n${HEAD}${v00.split('\n')[0]}\n`], [README, SPLIT_README]]);
+    const codes = judge(pages, 'krepi').map(([code]) => code);
+    for (const code of ['stage-status-missing', 'stage-complete-dependency', 'stage-milestone-note']) expect(codes).toContain(code);
+  });
+
+  it('the stage the export has not written yet has no status page: nothing is missing (no 33)', () => {
+    expect(judge(splitTree(), 'krepi', switched('krepi', '0.1', undefined))).toEqual([]);
+  });
+
+  it('the rows\' IDs, words and notes are judged on the rendered page (no 71–79)', () => {
+    const page = splitRendered('| krepi/0.1/F00/T00 | DONE | PASS | x |\n| krepi/0.1/F00/T09 | PLANNED | NOT RUN | x |\n'
+      + `| krepi/0.1/F00/T01 | COMPLETE | NOT RUN | ${'长'.repeat(301)} |\n| krepi/0.1/F00/T01 | PLANNED | NOT RUN | 重复 |\n`, '',
+    '| krepi/0.1/F00 | IN PROGRESS | NOT RUN | 基座 |\n| krepi/0.2/F00 | PLANNED | NOT RUN | 别的阶段 |\n');
+    const got = judge(splitTree(), 'krepi', switched('krepi', '0.1', page));
+    expect(got.map(([code, path]) => [code, path])).toEqual([
+      ['stage-id-stage', 'snapshot/krepi-0.1/status.md'], ['stage-status-row', 'snapshot/krepi-0.1/status.md'],
+      ['stage-status-note', 'snapshot/krepi-0.1/status.md'], ['stage-status-unpassed', 'snapshot/krepi-0.1/status.md'],
+      ['stage-status-duplicate', 'snapshot/krepi-0.1/status.md'], ['stage-status-undefined', 'snapshot/krepi-0.1/status.md'],
+    ]);
+    expect(got.every(([, , line]) => line !== undefined)).toBe(true);
+  });
+});
+
+describe('the findings register, the slots and the reserved row of a switched stage (no 63, 65, 66, 93, 102–104, 137–144)', () => {
+  const koineFiles = (): Map<string, string> => new Map([[KOINE_PLAN, KOINE_FIXTURE_PLAN], [KOINE_STATE, POINTER], [KOINE_OVERVIEW, KOINE_FIXTURE_OVERVIEW]]);
+  /** koine 0.1 with the reserved task koine/0.1/A00/T01 (the plan's SR rule; findings.test.ts `reserve`). */
+  const reserved = (): Map<string, string> => {
+    const f = koineFiles();
+    const row = '| koine/0.1/C00/T00 | 归档迁移 | `koine/0.1/G00/T00` | D1：迁移 | — | M |\n';
+    f.set(KOINE_PLAN, KOINE_FIXTURE_PLAN.replace(row, `${row}| koine/0.1/A00/T01 | 预留 | — | D1：条目 | — | L |\n`)
+      .replace('| 3 | `koine/0.1/C00/T00` | 归档迁移 |\n', '| 3 | `koine/0.1/C00/T00` | 归档迁移 |\n| 4 | `koine/0.1/A00/T01` | 预留 |\n')
+      .replace('## 推进队列\n', '**SR：预留任务的规则**（适用 `koine/0.1/A00/T01`）\n\n## 推进队列\n'));
+    return f;
+  };
+  const rendered = (rows: string, findings: string, slots = '') => `# koine 0.1（由台账生成，非权威）\n\n## 里程碑\n\n${KOINE_FIXTURE_STATE.split('\n').slice(2, 7).join('\n')}\n\n## 任务\n\n${HEAD}${rows}${slots}\n## 发现登记\n\n${FINDINGS}${findings}\n### 已处置\n\n${FINDINGS}`;
+  const A00 = '| koine/0.1/A00/T00 | PLANNED | NOT RUN | 未开工 |\n';
+
+  it('the register is judged on the rendered page: states, dates, severity, the 承接任务 cell (no 66, 102–104, 141–144)', () => {
+    const page = rendered(A00, '| DD-01 | 2026-11-20 | RESOLVED | 开工 | 发现 | — | — |\n| DD-02 | 2026-13-01 | OPEN | 开工 | 发现 | — | — |\n'
+      + '| DD-03 | 2026-12-03 | OPEN | 开工 | 无分级 | — | — |\n| DD-04 | 2026-11-20 | OPEN | 开工 | 发现 | — | koine/0.1/A00/T00 |\n| DD-05 | 2026-11-20 | OPEN | 开工 | 发现 | — | `koine/0.1/A00/T09` |\n');
+    expect(judge(koineFiles(), 'koine', switched('koine', '0.1', page)).map(([code, path]) => [code, path])).toEqual([
+      ['finding-state-table', 'snapshot/koine-0.1/status.md'], ['finding-date', 'snapshot/koine-0.1/status.md'], ['finding-severity', 'snapshot/koine-0.1/status.md'],
+      ['finding-assignee-format', 'snapshot/koine-0.1/status.md'], ['finding-assignee-unknown', 'snapshot/koine-0.1/status.md'],
+    ]);
+    const header = rendered(A00, '').replace(FINDINGS, '| 编号 | 日期 | 状态 |\n| --- | --- | --- |\n');
+    expect(judge(koineFiles(), 'koine', switched('koine', '0.1', header)).map(([code]) => code)).toEqual(['finding-register']);
+  });
+
+  it('the slots of the rendered page are read and judged; 下一步 is not (no 93, 94, 137)', () => {
+    const slots = '\n## 活动位数\n\n| 活动位数 | 决定 | 日期 |\n| --- | --- | --- |\n| 六 | — | 2026-12-01 |\n';
+    expect(judge(koineFiles(), 'koine', switched('koine', '0.1', rendered(A00, '', slots))).map(([code, path]) => [code, path]))
+      .toEqual([['slot-count-unparsed', 'snapshot/koine-0.1/status.md']]);
+    // a 下一步 in the rendered page (none is rendered) is not judged: its items are the ledger's
+    const next = '\n## 下一步\n\n1. 不是条目\n2. 也不是\n3. 3\n4. 4\n5. 5\n6. 6\n';
+    expect(judge(koineFiles(), 'koine', switched('koine', '0.1', rendered(A00, '', next)))).toEqual([]);
+  });
+
+  it('a reserved row is judged by the export\'s slots, T56 (no 63, 65, 138–140)', () => {
+    const rows = `${A00}| koine/0.1/A00/T01 | PLANNED | NOT RUN | 预留 |\n`;
+    const named = '| DD-01 | 2026-11-20 | OPEN | 开工 | 发现 | — | `koine/0.1/A00/T01` |\n';
+    const page = (findings: string, state = 'PLANNED') => rendered(rows.replace('| koine/0.1/A00/T01 | PLANNED |', `| koine/0.1/A00/T01 | ${state} |`), findings);
+    const codes = (findings: string, slots: Record<string, boolean>, state?: string) => judge(reserved(), 'koine', switched('koine', '0.1', page(findings, state), slots)).map(([code, , , m]) => `${code}: ${m.replace(/^.*reserved task koine\/0\.1\/A00\/T01 /, '')}`);
+    // runnable (an OPEN finding names it, no dependency) and given a slot: right; given none: wrong
+    expect(codes(named, { 'koine/0.1/A00/T01': true })).toEqual([]);
+    expect(codes(named, { 'koine/0.1/A00/T01': false })).toEqual(['reserved-next-step: is runnable: an OPEN finding names it in 承接任务 and its dependencies are COMPLETE, so it takes an active slot and the export gives it one (T56 slot) (ADR-0056)']);
+    // idle (no finding names it) and given a slot: wrong
+    expect(codes('', { 'koine/0.1/A00/T01': true })).toEqual(['reserved-next-step: is idle: no OPEN finding names it in 承接任务, so it takes no active slot, but the export gives it one (T56 slot) (ADR-0056)']);
+    // IN PROGRESS without a slot: wrong
+    expect(codes(named, { 'koine/0.1/A00/T01': false }, 'IN PROGRESS')).toEqual(['reserved-next-step: is IN PROGRESS, but the export gives it no active slot (T56 slot)']);
+    // without tasks.tsv (the export writes it once koine/0.3/A03/T01 wires the slot function) the row is not judged
+    expect(judge(reserved(), 'koine', switched('koine', '0.1', page('', 'IN PROGRESS')))).toEqual([]);
+  });
+});
