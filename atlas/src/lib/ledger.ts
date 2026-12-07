@@ -1,0 +1,83 @@
+// What the site shows of the ledger (koine/0.3/A05/T02 D3; ADR-0076 decision 15: the site in 0.3 only changes its
+// source: the switched projects' pages read the export, criteria have two more states, 待证 and 驳回, every fact names
+// its source, `台账#seq` or a commit, and /quality has the ledger's diagnostics). Pure functions of the bundle.
+//
+// - sourceMark: the source of an entity's facts: `台账#<seq>` (the last ledger event its row rests on, linked to its
+//   line in the events file of the `ledger` branch) for a switched project's fact with a seq; else the commit its
+//   source was read at, `main@<commit>` (koine's main) or `<repository>@<commit>` (another repository; the `ledger`
+//   branch's commit for a switched fact without a seq, `ledger@<commit>`).
+// - ledgerRefHref: where a `台账#<seq>` or a pinned line reference of the export points.
+// - findingRelink: a link whose text names a finding and whose target is the 发现登记 or 已处置 section of a switched
+//   project's pointer page points at the finding's entry instead (OD-D250 question 1; ADR-0082 decision 19).
+// - inLedgerMark: a row of a closed koine stage's page whose finding the ledger imported (OD-D248 question 6; ADR-0082
+//   decisions 15–17) is marked 在台账, linked to the finding's entry.
+
+import type { Criterion, LedgerInfo, RepoInfo, SourceRef } from '@shared/model';
+import { refLine, refSeq, seqLine } from '@shared/ledger-refs';
+import { commitUrl, repoBaseUrl, sourceUrl } from './github';
+
+const encodePath = (path: string) => path.split('/').map(encodeURIComponent).join('/');
+
+/** The URL of an exported seq's line on the `ledger` branch, or undefined when the bundle holds no such seq. */
+export function seqHref(info: LedgerInfo | undefined, seq: number, repos?: Map<string, RepoInfo>): string | undefined {
+  if (!info) return undefined;
+  const at = seqLine(info.files, seq);
+  return at ? `${repoBaseUrl('casxi-build', repos)}/blob/${info.sha}/${encodePath(at.file)}#L${at.line}` : undefined;
+}
+
+/** The URL a ledger reference (`台账#<seq>`, or `<repo>@<commit>:<path>:<line>` of the export) points at. */
+export function ledgerRefHref(id: string, info: LedgerInfo | undefined, repos?: Map<string, RepoInfo>): string | undefined {
+  const seq = refSeq(id);
+  if (seq !== undefined) return seqHref(info, seq, repos);
+  const l = refLine(id);
+  return l ? `${repoBaseUrl(l.repo, repos)}/blob/${l.commit}/${encodePath(l.path)}${l.path.endsWith('.md') ? '?plain=1' : ''}#L${l.line}` : undefined;
+}
+
+export interface SourceMarkInfo {
+  /** `台账#<seq>`, or the commit as `<repository>@<short commit>`. */
+  text: string;
+  href: string;
+  title: string;
+  ledger: boolean;
+}
+
+/** The source of an entity's facts (see the head of this module); undefined without a source. */
+export function sourceMark(e: { src?: SourceRef; ledger?: { seq?: number } }, info: LedgerInfo | undefined, repos?: Map<string, RepoInfo>): SourceMarkInfo | undefined {
+  const seq = e.ledger?.seq;
+  const href = seq !== undefined ? seqHref(info, seq, repos) : undefined;
+  if (seq !== undefined && href) return { text: `台账#${seq}`, href, title: `台账的第 ${seq} 个事件（ledger 分支 ${info!.sha.slice(0, 7)}）`, ledger: true };
+  const src = e.src;
+  if (!src?.sha) return undefined;
+  const onLedger = !!e.ledger || (!!info && src.sha === info.sha && src.path.startsWith('snapshot/'));
+  const repo = onLedger ? 'ledger' : src.repo === 'casxi-build' ? 'main' : src.repo;
+  return {
+    text: `${repo}@${src.sha.slice(0, 7)}`, href: onLedger ? sourceUrl(src, repos) : commitUrl(src.repo, src.sha, repos),
+    title: onLedger ? `台账导出的渲染页（ledger 分支 ${src.sha.slice(0, 7)}）` : `读自 ${src.repo} 的提交 ${src.sha.slice(0, 7)}`, ledger: onLedger,
+  };
+}
+
+/** The label of a criterion's ledger state (待证, 驳回), or undefined. */
+export function criterionLedgerLabel(c: Pick<Criterion, 'ledger'>): '待证' | '驳回' | undefined {
+  return c.ledger?.state === 'pending' ? '待证' : c.ledger?.state === 'rejected' ? '驳回' : undefined;
+}
+
+/** `progress/projects/<project>-<stage>.md` → [project, stage]. */
+const pageStage = (path: string) => /^progress\/projects\/([a-z]+)-(\d+\.\d+)\.md$/.exec(path)?.slice(1, 3) as [string, string] | undefined;
+
+/**
+ * The finding a link points at instead of the target: when the link's text names a finding (`finding`: the first
+ * finding ID in the text that is an entity) and the target is the 发现登记 or 已处置 section of a switched project's
+ * current status page (its pointer page).
+ */
+export function findingRelink(target: string, anchor: string | undefined, finding: string | undefined, info: LedgerInfo | undefined): string | undefined {
+  if (!finding || !info || (anchor !== '发现登记' && anchor !== '已处置')) return undefined;
+  const at = pageStage(target);
+  return at && info.switched.some(s => s.project === at[0] && s.stage === at[1]) ? finding : undefined;
+}
+
+/** The finding to mark 在台账 on a row of a closed koine stage's page `docPath` whose first cell is `id`. */
+export function inLedgerMark(docPath: string | undefined, id: string, info: LedgerInfo | undefined): string | undefined {
+  const at = docPath ? pageStage(docPath) : undefined;
+  if (!at || at[0] !== 'koine' || !info?.closedStageFindings) return undefined;
+  return info.closedStageFindings[id] === `koine/${at[1]}` ? id : undefined;
+}

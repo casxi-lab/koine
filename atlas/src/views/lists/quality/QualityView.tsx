@@ -1,4 +1,4 @@
-// /quality (数据质量): how far the bundle can be trusted. Three sections behind summary tiles (the
+// /quality (数据质量): how far the bundle can be trusted. Four sections behind summary tiles (the
 // tiles are the section switch, URL `sec`):
 // - 诊断: the extractor's diagnostics grouped by level and code, each message with its source
 //   (in-site document at the line, and GitHub).
@@ -6,6 +6,8 @@
 //   project and by field, and the records with their weakly read fields.
 // - 未解析引用: ids named in entity fields that are not entities, grouped by namespace with the
 //   likely reason, each with the entities that name it.
+// - 台账诊断: the six items of the ledger group (shared/ledger-quality.ts; koine/0.3/A05/T02 D3), each with its
+//   diagnostics.
 
 import { ChevronRight, CircleAlert, FileWarning, Info, Link2Off, TriangleAlert, type LucideIcon } from 'lucide-react';
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
@@ -33,12 +35,12 @@ import { FilterBar, SearchField, type Facet } from '../filters';
 import { useListParam, useResetParams, useStringParam, useUrlUpdate, writeParam } from '../url';
 import { VirtualList, VirtualTable, type Column, type ListItem } from '../virtual';
 import {
-  CODE_LABEL, CONF_LABEL, CONF_ORDER, fieldConfidence, groupDiagnostics, LEVEL_LABEL, LEVEL_ORDER, summarizeNamespaces,
+  CODE_LABEL, CONF_LABEL, CONF_ORDER, fieldConfidence, groupDiagnostics, ledgerGroups, LEVEL_LABEL, LEVEL_ORDER, summarizeNamespaces,
   unresolvedRefs, weakFields, type CodeGroup, type Confidence, type UnresolvedRef,
 } from './model';
 
-type Sec = 'diagnostics' | 'records' | 'refs';
-const SECS: Sec[] = ['diagnostics', 'records', 'refs'];
+type Sec = 'diagnostics' | 'records' | 'refs' | 'ledger';
+const SECS: Sec[] = ['diagnostics', 'records', 'refs', 'ledger'];
 
 const LEVEL_ICON: Record<Diagnostic['level'], { icon: LucideIcon; color: string }> = {
   error: { icon: CircleAlert, color: 'var(--st-critical)' },
@@ -57,6 +59,8 @@ export default function QualityView() {
   const noFm = records.filter(r => !r.fromFrontMatter).length;
   const low = records.filter(r => r.confidence === 'low').length;
   const refCount = refs.reduce((s, u) => s + u.from.length, 0);
+  const ledger = useMemo(() => ledgerGroups(diags), [diags]);
+  const ledgerCount = ledger.reduce((s, g) => s + g.items.length, 0);
   const go = (s: Sec, conf?: Confidence) =>
     update(p => {
       for (const k of [...p.keys()]) if (k !== 'asof' && k !== 'theme') p.delete(k);
@@ -78,7 +82,7 @@ export default function QualityView() {
         className="pb-1"
       />
       <AsOfNote>诊断与置信度来自最新一次提取，不随日期回溯。</AsOfNote>
-      <div className="grid min-w-0 grid-cols-2 gap-2 lg:grid-cols-4" role="tablist" aria-label="数据质量分区">
+      <div className="grid min-w-0 grid-cols-2 gap-2 lg:grid-cols-5" role="tablist" aria-label="数据质量分区">
         <StatTile
           label="提取诊断"
           value={diags.length}
@@ -111,10 +115,19 @@ export default function QualityView() {
           active={sec === 'refs'}
           testId="tile-refs"
         />
+        <StatTile
+          label="台账诊断"
+          value={ledgerCount}
+          sub={`${ledger.filter(g => g.items.length > 0).length} / ${ledger.length} 项有诊断`}
+          onClick={() => go('ledger')}
+          active={sec === 'ledger'}
+          testId="tile-ledger"
+        />
       </div>
       {sec === 'diagnostics' && <DiagnosticsSection />}
       {sec === 'records' && <RecordsSection records={records} />}
       {sec === 'refs' && <RefsSection refs={refs} />}
+      {sec === 'ledger' && <LedgerSection groups={ledger} />}
     </div>
   );
 }
@@ -204,6 +217,32 @@ function DiagnosticsSection() {
           );
         })
       )}
+    </section>
+  );
+}
+
+// ------------------------------------------------------------------------------------------------
+// The ledger (koine/0.3/A05/T02 D3; ADR-0076 decision 15): the six items of its group, each with its diagnostics.
+
+function LedgerSection({ groups }: { groups: ReturnType<typeof ledgerGroups> }) {
+  return (
+    <section className="flex min-w-0 flex-col gap-2" aria-label="台账诊断" data-testid="ledger-quality">
+      <div className="text-xs text-ink-3">
+        对账不符取对账器的自检与定时复核（数据包中的同码诊断），其余五项由提取器读台账的导出得出；项目切换到台账之前只有影子差异可能有诊断。
+      </div>
+      {groups.map(g => (
+        <div key={g.code} className="flex min-w-0 flex-col gap-1.5" data-testid="ledger-item" data-code={g.code}>
+          <h2 className="flex items-center gap-1.5 pt-1 text-[14px] font-semibold text-ink-1">
+            {g.label}
+            <span className="tabular text-xs font-normal text-ink-3">{g.items.length}</span>
+          </h2>
+          {g.items.length === 0 ? (
+            <div className="text-xs text-ink-3">没有诊断</div>
+          ) : (
+            groupDiagnostics(g.items).map(c => <CodeCard key={`${c.level}|${c.code}`} g={c} defaultOpen />)
+          )}
+        </div>
+      ))}
     </section>
   );
 }

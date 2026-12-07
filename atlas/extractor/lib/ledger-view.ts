@@ -27,6 +27,7 @@
 // (info). Sources on the branch are `SourceRef`s at the branch commit (the site links them there).
 
 import type { Diagnostic, LedgerInfo, ProjectId, SourceRef } from '../../shared/model.ts';
+export { seqLine } from '../../shared/ledger-refs.ts';
 import { groupOfEvent, replay, type Group, type LedgerEvent } from '../../shared/ledger/projection.ts';
 import type { LedgerSpec } from '../../shared/ledger/spec.ts';
 import { BranchError, loadBranch, EVENTS_FILE } from '../../ledger/export/branch.ts';
@@ -317,12 +318,6 @@ export function ledgerViewOf(ctx: Pick<ExtractCtx, 'snap' | 'build'>, env: NodeJ
 /** A source on the `ledger` branch at the commit the view read. */
 export function ledgerSrc(view: LedgerView, repo: string, path: string, line?: number): SourceRef {
   return sourceRef(repo, view.sha ?? '', path, line);
-}
-
-/** The events file and line of an exported seq, or undefined when the view holds no such seq. */
-export function seqLine(files: readonly { file: string; first: number; last: number }[], seq: number): { file: string; line: number } | undefined {
-  const f = files.find(x => seq >= x.first && seq <= x.last);
-  return f ? { file: f.file, line: seq - f.first + 1 } : undefined;
 }
 
 /** Order of two stages `x.y` by their numbers. */

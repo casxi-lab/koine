@@ -4,12 +4,14 @@
 // none of, the slots of 下一步, the README's 见台账, the criteria's pending and rejected claims) and the ledger group of
 // /quality (inventory no 40–45: the extractor's diagnostics). Inventory rows are named where a case asserts them.
 
-import { mkdtempSync, writeFileSync } from 'node:fs';
+import { mkdtempSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
 import { definedFindings } from '../../ci/warnings.ts';
 import type { Core, Criterion, Milestone, Task, Version } from '../../shared/model.ts';
+import type { Slice } from '../../shared/slice.ts';
+import { slice } from '../../slice/main.ts';
 import { extractSample } from '../lib/sample-tree.ts';
 import { koinePlan, ReadRepo, tracking } from './fixture-read.ts';
 
@@ -24,9 +26,8 @@ const repo = () => {
   return r;
 };
 
-/** The bundle of the repository at `rev` (with `env` set for the run). */
-async function bundle(r: ReadRepo, rev: string, env: Record<string, string> = {}): Promise<Core> {
-  const out = path.join(mkdtempSync(path.join(tmpdir(), 'rs-')), 'data');
+/** The bundle of the repository at `rev` (with `env` set for the run), written to `out`. */
+async function bundle(r: ReadRepo, rev: string, env: Record<string, string> = {}, out = path.join(mkdtempSync(path.join(tmpdir(), 'rs-')), 'data')): Promise<Core> {
   const before = Object.fromEntries(Object.keys(env).map(k => [k, process.env[k]]));
   Object.assign(process.env, env);
   try {
@@ -104,6 +105,31 @@ describe('the bundle across the cutover (no 28, 31, 55, 57, 62, 64, 67, 105–11
     const aboutKoine = (x: Core) => said(x).filter(d => String(d[2]).includes('koine/0.'));
     expect(aboutKoine(n)).toEqual(aboutKoine(b));
     expect(n.diagnostics.filter(d => d.code === 'ledger-export-pending').length).toBe(1);
+  });
+});
+
+describe('the slice of a switched stage\'s task (no 29)', () => {
+  it('quotes its status row, findings and decisions from the rendered page at the ledger commit', LIMIT, async () => {
+    const r = repo();
+    const a = r.git('rev-parse', 'HEAD').trim();
+    const { commit: ledger } = await r.exportAt(a);
+    const c = r.cutover('koine');
+    const run = async (rev: string) => {
+      const out = path.join(mkdtempSync(path.join(tmpdir(), 'sl-')), 'data');
+      await bundle(r, rev, {}, out);
+      const repos = mkdtempSync(path.join(tmpdir(), 'sr-'));
+      symlinkSync(r.work, path.join(repos, 'casxi-build'), 'dir');
+      return JSON.parse((await slice(['koine/0.3/G00/T04', '--data', out, '--json'], { ...process.env, CASXI_REPOS: repos })).stdout) as Slice;
+    };
+    const [before, after] = [await run(a), await run(c)];
+    const seg = (s: Slice, kind: string) => s.segments.filter(x => x.kind === kind).map(x => ({ path: x.path, sha: x.sha, text: x.text }));
+    const rendered = 'snapshot/koine-0.3/status.md';
+    // the decisions naming it: the same rows, from the page before and from the export after
+    expect(seg(before, 'owner-decision').length).toBe(1);
+    expect(seg(after, 'owner-decision').map(x => [x.path, x.sha])).toEqual([[rendered, ledger]]);
+    expect(seg(after, 'owner-decision').map(x => x.text)).toEqual(seg(before, 'owner-decision').map(x => x.text));
+    // its status row (the sample has no version table, so the page's version names no status page: no row before)
+    expect(seg(after, 'status-row').map(x => [x.path, x.sha, x.text.split(' | ').slice(0, 3).join(' | ')])).toEqual([[rendered, ledger, '| koine/0.3/G00/T04 | IN PROGRESS | NOT RUN']]);
   });
 });
 

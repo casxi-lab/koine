@@ -11,6 +11,7 @@ import { KindIcon } from '@/components/KindIcon';
 import { MarkdownView } from '@/components/markdown/MarkdownView';
 import { ProjectBadge } from '@/components/ProjectBadge';
 import { SourceLink } from '@/components/SourceLink';
+import { SourceMark } from '@/components/SourceMark';
 import { StatusBadge, StatusIcon } from '@/components/StatusBadge';
 import { Badge } from '@/components/ui/badge';
 import { buttonVariants } from '@/components/ui/button';
@@ -102,6 +103,7 @@ export function TaskHeader({ task, sources, figures, onJump }: { task: Task; sou
             <GitFork />
             依赖图
           </Link>
+          <SourceMark entity={task} />
           <SourceLink src={task.src} variant="button" label="GitHub" className="max-md:h-11 max-md:min-w-0 max-md:gap-1 max-md:px-1.5 max-md:text-xs" />
         </div>
       </div>
@@ -146,6 +148,13 @@ export function TaskHeader({ task, sources, figures, onJump }: { task: Task; sou
           </span>
         )}
         {!task.started && task.work === 'PLANNED' && <span className="text-xs text-ink-3">尚未开工</span>}
+        {task.ledger?.start === 'pending' && (
+          <Tooltip content="开工记录的 PR 已开出，合入 main 才生效（台账的待证开工）">
+            <Badge variant="dashed" className="cursor-default" data-testid="start-pending">
+              开工待证
+            </Badge>
+          </Tooltip>
+        )}
         {asOf && (
           <span className="inline-flex items-center gap-1.5 rounded-md border border-dashed border-line-strong px-1.5 py-0.5 text-xs text-ink-2" data-testid="task-asof">
             截至 <span className="tabular">{asOf}</span>
