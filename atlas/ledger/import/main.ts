@@ -12,7 +12,7 @@
 //   cancellations stand in for the plan view of koine/0.3/A03/T01 in the replay. Without it, the
 //   replay holds at the first commit that needs the plan (`plan-unknown`) and the command says so.
 // - --confirmed: values the projects confirmed for the candidate table (columns subject, field,
-//   value; the data files' dialect).
+//   value, and optionally record; the data files' dialect).
 // It writes, under --out: events.jsonl (the events in order, each one JSON line), candidates.tsv,
 // held.json (the held closes, DD-224), render/<project>-<stage>.md, differences.tsv (each with where
 // it goes) and summary.json, and prints the summary as one JSON line: the commit, the counts, the

@@ -47,3 +47,12 @@ export function fromRoot(cell: string, page: string): string {
 
 /** The cell with every link resolved to the root, relative ones from `page` (for the comparison). */
 export const rootLinks = (cell: string, page: string): string => toRoot(cell, page);
+
+/**
+ * The repository paths a cell's links point to, relative ones resolved from `page` (no leading `/`, no
+ * anchor): the 记入 cell's targets, which the importer's `recorded_in` candidate and the comparison
+ * both read (one function, verification 1 N6).
+ */
+export function linkTargets(cell: string, page: string): string[] {
+  return [...cell.matchAll(/\]\(([^()\s]+)/g)].map(m => (rootOf(page, m[1]) ?? m[1]).replace(/^\//, '').replace(/#.*$/, ''));
+}

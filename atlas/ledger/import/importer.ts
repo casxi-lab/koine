@@ -37,7 +37,7 @@ import { decideMerge, emptyCarry, type Carry, type CommitTable, type Held, type 
 import type { ReconcileGit } from '../reconcile/git.ts';
 import { readMerge } from '../reconcile/reconcile.ts';
 import { readHead, type Head } from '../reconcile/records.ts';
-import { rootOf, toRoot } from './links.ts';
+import { linkTargets, toRoot } from './links.ts';
 import { readPage, tableSpecOf, withSpec, type PageRead, type Row } from './read.ts';
 import type { GitTree } from './tree.ts';
 
@@ -50,7 +50,11 @@ export interface ImporterClaim { project: string; subject: string; claim: 'close
 /** One row of the candidate table (候选表). */
 export interface Candidate { project: string; subject: string; field: string; value: string; source: string; value_source: string; reason: string }
 /** A value the project confirmed for a candidate. */
-export interface Confirmed { subject: string; field: string; value: string }
+/**
+ * A value a project confirmed for a candidate; `record` is the stop or pause record the candidate named
+ * (its `value_source`), for the values of a BLOCKED row (verification 1 N2).
+ */
+export interface Confirmed { subject: string; field: string; value: string; record?: string }
 
 export interface ImportedProject { project: string; stage: string; page: string; pages: string[]; closed: string[] }
 
@@ -195,8 +199,14 @@ interface Ctx {
   claims: ImporterClaim[];
   candidates: Candidate[];
   confirmed: Map<string, string>;
+  /** The record each confirmed value names (`subject\u0000field` → path; verification 1 N2). */
+  confirmedRecord: Map<string, string>;
   /** Where the replay found each decision recorded (T57's `recorded_in`), for the 记入 cells (review 1 M5). */
   recorded: Readonly<Record<string, string>>;
+  /** The import of the projects whole (at their import commit), not the mirror's later import (verification 1 N2). */
+  whole: boolean;
+  /** The tasks a confirmed wait was written for (koine's 下一步 tags do not write a second one). */
+  waited: Set<string>;
 }
 
 /**
@@ -204,7 +214,11 @@ interface Ctx {
  * a finding's `to_project`, `to_id` (lists) and `from_id`, and its `origin`; a stop's `stop.rule` and
  * `stop.until`; a pause's `pause.decision`; a wait's `wait.reason`, `wait.on`, `wait.until` and
  * `wait.criteria` (a list). A confirmed `wait.reason` makes the task's fact a `wait.set` (a criterion's
- * prerequisite in kosmo and kyto is a wait, not a stop: metadata.md, 等待原因).
+ * prerequisite in kosmo and kyto is a wait, not a stop: metadata.md, 等待原因). What the page says now
+ * decides whether a confirmed value still holds (verification 1 N2): a wait only with a reason `wait.set`
+ * writes (`written`); a BLOCKED row's values only while the row is BLOCKED and its latest stop or pause
+ * record is the one confirmed (`record`); a wait of an IN PROGRESS row (a short one: counterpart, merge,
+ * ci) only at the project's import commit, which the mirror does not write again.
  */
 export const CONFIRMED_FIELDS = ['to_project', 'to_id', 'from_id', 'origin', 'stop.rule', 'stop.until', 'pause.decision', 'wait.reason', 'wait.on', 'wait.until', 'wait.criteria'] as const;
 
@@ -213,6 +227,24 @@ const PREREQUISITE_STOPS = new Set(['kosmo', 'kyto']);
 
 /** A confirmed value of a subject's field, or undefined. */
 const confirmedOf = (x: Ctx, subject: string, field: string): string | undefined => x.confirmed.get(`${subject}\u0000${field}`);
+/** A confirmed value of a BLOCKED row's record `rec`: only when it names that record (verification 1 N2). */
+const confirmedFor = (x: Ctx, subject: string, field: string, rec: string): string | undefined =>
+  x.confirmedRecord.get(`${subject}\u0000${field}`) === rec ? confirmedOf(x, subject, field) : undefined;
+
+/**
+ * The confirmed wait of a task row, if it still holds (verification 1 N2): a reason `wait.set` writes;
+ * on a BLOCKED row with a stop record, while that record is the latest and the one confirmed (a pause
+ * stays a pause); on a BLOCKED row with no record, while it reads BLOCKED; on an IN PROGRESS row, at the
+ * project's import commit only.
+ */
+function confirmedWait(x: Ctx, task: string, w: string, rec: string | undefined, stop: string | undefined): string | undefined {
+  const reason = confirmedOf(x, task, 'wait.reason');
+  if (!reason || !Object.hasOwn(x.spec.waitReasons, reason) || !x.spec.waitReasons[reason].written) return undefined;
+  const record = x.confirmedRecord.get(`${task}\u0000wait.reason`);
+  if (w === x.spec.work.blocked) return rec === undefined ? (record === undefined ? reason : undefined) : rec === stop && record === rec ? reason : undefined;
+  if (w === x.spec.work.active) return record === undefined && x.whole ? reason : undefined;
+  return undefined;
+}
 const listOf = (v: string | undefined): string[] => (v ?? '').split(';').filter(Boolean);
 
 const candidate = (x: Ctx, project: string, subject: string, field: string, value: string, source: string, valueSource: string, reason: string) =>
@@ -324,8 +356,7 @@ function projectFacts(x: Ctx, p: ImportedProject, reads: Map<string, PageRead>, 
   if (PASS_OVER_PROJECTS.has(p.project)) {
     for (const n of reads.get(p.page)?.next ?? []) {
       const tag = n.tags.find(t => WAIT_TAGS.includes(t));
-      const own = confirmedOf(x, n.task, 'wait.reason');
-      if (!tag || (own && Object.hasOwn(x.spec.waitReasons, own))) continue;
+      if (!tag || x.waited.has(n.task)) continue;
       const src = at(commit, p.page, n.src.line ?? 0);
       const on = confirmedOf(x, n.task, 'wait.on');
       const until = confirmedOf(x, n.task, 'wait.until');
@@ -342,7 +373,7 @@ function projectFacts(x: Ctx, p: ImportedProject, reads: Map<string, PageRead>, 
  * first listing is where it is recorded), the page's cell changed before the cutover or confirmed.
  */
 function recordedIn(x: Ctx, p: ImportedProject, r: Row, src: string): void {
-  const targets = [...(r.cells[3] ?? '').matchAll(/\]\(([^()\s]+)/g)].map(m => (rootOf(r.page, m[1]) ?? m[1]).replace(/^\//, '').replace(/#.*$/, ''));
+  const targets = linkTargets(r.cells[3] ?? '', r.page);
   const recorded = Object.hasOwn(x.recorded, r.id) ? x.recorded[r.id] : undefined;
   if (recorded !== undefined && targets.includes(recorded)) return;
   if (recorded === undefined) candidate(x, p.project, r.id, 'recorded_in', DASH, src, '记入', RECORDED_NONE);
@@ -356,23 +387,24 @@ function taskRow(x: Ctx, p: ImportedProject, r: Row, w: string, res: string, src
   const { spec, commit } = x;
   const t = Object.hasOwn(g.tasks, r.id) ? g.tasks[r.id] : undefined;
   const replayedWork = t ? t.work : spec.work.planned;
-  // A wait the project confirmed (review 1 M3): the task's fact is that wait, not a stop.
-  const confirmedReason = confirmedOf(x, r.id, 'wait.reason');
-  const waitReason = confirmedReason && Object.hasOwn(spec.waitReasons, confirmedReason) ? confirmedReason : undefined;
+  // A BLOCKED task's stop or pause record (the later one).
+  const stop = w === spec.work.blocked ? latest(heads, h => h.kind === 'stop' && h.task === r.id) : undefined;
+  const pause = w === spec.work.blocked ? latest(heads, h => h.kind === 'owner-pause' && strList(h.tasks).includes(r.id)) : undefined;
+  const rec = [stop, pause].filter((s): s is string => s !== undefined).sort().pop();
+  // A wait the project confirmed, if it still holds (review 1 M3, verification 1 N2): the task's fact is that wait, not a stop.
+  const waitReason = confirmedWait(x, r.id, w, rec, stop);
   if (waitReason) {
     fact(x, p.project, 'wait.set', {
       task: r.id, reason: waitReason, criteria: listOf(confirmedOf(x, r.id, 'wait.criteria')), on: confirmedOf(x, r.id, 'wait.on') || DASH, until: confirmedOf(x, r.id, 'wait.until') || DASH,
     }, src);
+    x.waited.add(r.id);
   } else if (w === spec.work.blocked) {
-    // A BLOCKED task: its stop or pause record (the later one), as a fact; the rest is no column.
-    const stop = latest(heads, h => h.kind === 'stop' && h.task === r.id);
-    const pause = latest(heads, h => h.kind === 'owner-pause' && strList(h.tasks).includes(r.id));
-    const rec = [stop, pause].filter((s): s is string => s !== undefined).sort().pop();
+    // A BLOCKED task: its stop or pause record, as a fact; the rest is no column.
     if (rec === undefined) {
       candidate(x, p.project, r.id, 'wait', DASH, src, '-', 'BLOCKED without a stop or pause record: the reason is not read from the note (not-in-slot is the active-slot function\'s, koine/0.3/A03/T01); the project writes the wait after confirming it (wait.reason)');
     } else if (rec === stop) {
-      const rule = confirmedOf(x, r.id, 'stop.rule');
-      const until = confirmedOf(x, r.id, 'stop.until');
+      const rule = confirmedFor(x, r.id, 'stop.rule', rec);
+      const until = confirmedFor(x, r.id, 'stop.until', rec);
       fact(x, p.project, 'task.stop', { task: r.id, record: rec, rule: rule && /^[1-9][0-9]*$/.test(rule) ? Number(rule) : rule || DASH, until: until || DASH }, src);
       if (rule && until) {
         // confirmed: a stop (in kosmo and kyto, the line confirmed it is no criterion's prerequisite)
@@ -382,7 +414,7 @@ function taskRow(x: Ctx, p: ImportedProject, r: Row, w: string, res: string, src
         candidate(x, p.project, r.id, 'stop.until', DASH, src, rec, 'the rule and the until of a stop are no evidence key; the project confirms them (stop.rule, stop.until)');
       }
     } else {
-      const decision = confirmedOf(x, r.id, 'pause.decision');
+      const decision = confirmedFor(x, r.id, 'pause.decision', rec);
       fact(x, p.project, 'task.pause', { task: r.id, record: rec, decision: decision || DASH }, src);
       if (!decision) candidate(x, p.project, r.id, 'pause.decision', DASH, src, rec, 'the decision of a pause is no evidence key; the project confirms it (pause.decision)');
     }
@@ -504,9 +536,13 @@ export async function readAt(o: Pick<ImportOptions, 'tree' | 'spec' | 'projects'
  */
 export function factsAt(
   spec: LedgerSpec, read: ImportRead, state: Projection, events: readonly { type: string; subject: string; payload: Record<string, unknown>; mode?: string }[],
-  confirmed: readonly Confirmed[] = [], recorded: Readonly<Record<string, string>> = {},
+  confirmed: readonly Confirmed[] = [], recorded: Readonly<Record<string, string>> = {}, whole = true,
 ): Pick<ImportResult, 'facts' | 'claims' | 'candidates'> {
-  const x: Ctx = { spec, commit: read.commit, facts: [], claims: [], candidates: [], confirmed: new Map(confirmed.map(c => [`${c.subject}\u0000${c.field}`, c.value])), recorded };
+  const x: Ctx = {
+    spec, commit: read.commit, facts: [], claims: [], candidates: [], recorded, whole, waited: new Set(),
+    confirmed: new Map(confirmed.map(c => [`${c.subject}\u0000${c.field}`, c.value])),
+    confirmedRecord: new Map(confirmed.filter(c => c.record).map(c => [`${c.subject}\u0000${c.field}`, c.record!])),
+  };
   const replayed = confirmedKeys(events.filter(e => e.mode === undefined || e.mode === 'derived' || e.mode === 'ledger'));
   for (const p of read.projects) {
     for (const f of read.floors.get(p.project) ?? []) fact(x, p.project, 'id.floor', { prefix: f.prefix, max: f.max }, at(read.commit, f.path, f.line));
@@ -537,13 +573,20 @@ export async function importAt(o: ImportOptions): Promise<ImportResult> {
   return { commit: read.commit, projects: read.projects, ...made, replay, held: carry.held, carry, ...(hold ? { hold } : {}), inputs: read.inputs };
 }
 
-/** Values the projects confirmed (a TSV in the data files' dialect with the columns subject, field and value). */
+/**
+ * Values the projects confirmed (a TSV in the data files' dialect with the columns subject, field and
+ * value, and optionally record: the stop or pause record a BLOCKED row's value is for, the candidate's
+ * `value_source`; verification 1 N2).
+ */
 export function parseConfirmed(text: string): Confirmed[] {
   const lines = text.split('\n').filter(Boolean);
   const head = lines[0]?.split('\t') ?? [];
-  const [s, f, v] = ['subject', 'field', 'value'].map(n => head.indexOf(n));
+  const [s, f, v, rc] = ['subject', 'field', 'value', 'record'].map(n => head.indexOf(n));
   if (s === -1 || f === -1 || v === -1) throw new Error('the confirmed values have the columns subject, field and value');
-  return lines.slice(1).map(l => l.split('\t')).map(x => ({ subject: x[s], field: x[f], value: x[v] === '-' ? '' : x[v] }));
+  return lines.slice(1).map(l => l.split('\t')).map(x => {
+    const record = rc === -1 || !x[rc] || x[rc] === '-' ? undefined : x[rc];
+    return { subject: x[s], field: x[f], value: x[v] === '-' ? '' : x[v], ...(record ? { record } : {}) };
+  });
 }
 
 /** The key of a fact in the ledger (for the mirror's difference): its fact and key. */

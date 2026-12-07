@@ -1640,7 +1640,9 @@ written in turn with the sessions' requests (`Agent.runInternal`).
   `state-lost` and `effectivity` the project session decides, and the agent is stopped while
   `reconcile.json` is changed: after a rewrite (or `state-lost` from one), `through` is set to the
   commit of the new main that the project session finds holds what was reconciled, with `marks` one
-  entry of that commit and the ledger's last seq, and a DD is registered for what the rewrite
+  entry of that commit and the ledger's last seq, `import.json` is deleted at the same time (the
+  mirror rebuilds it from the ledger and the new main, Import, `mirror.ts`; the mirror stops on a
+  rewrite with `main-rewritten` too; verification 1 N4 of koine/0.3/A05/T02), and a DD is registered for what the rewrite
   dropped (the hourly check goes on reporting the rewritten commits, which the DD names); for a table that does not read on a commit's first parent (a later commit cannot mend
   it), either an agent that reads it is installed, or `through` is set to that commit (its records
   not reconciled, a DD registered). Any other damaged state file can be deleted, `import.json` and
@@ -1657,7 +1659,10 @@ written in turn with the sessions' requests (`Agent.runInternal`).
   `stopped: mirror`, no alarm), and the agent runs the two in turn until neither moves (`alternate`),
   so the main group read for a commit holds every commit before it, and a criterion a plan change
   reopened is not read as effective from a main group that has yet to mirror the reopen (review 1 M1
-  of koine/0.3/A05/T02).
+  of koine/0.3/A05/T02). So any stop of the mirror (an alarm: a commit it cannot decide, a refused
+  event, `state-lost`, `main-rewritten`, `plan-unknown`) holds the reconciler too, for every project,
+  those read 台账 included; the agent's `status` shows the mirror's alarm beside the reconciler's state
+  (`reconcile.mirror`; verification 1 N5).
 - Known limits: the self-check starts from the primed carry in the state file (the import's held
   closes included), and does not walk main from the root again.
 
@@ -1698,10 +1703,19 @@ koine/0.3/A05/T02 D1 and D2), in `ledger/import/`:
   The values a project confirms (`--confirmed`, `reconcile.confirmed`; `CONFIRMED_FIELDS`) are read
   at the next import and take the candidate's place: a finding's `to_project`, `to_id`, `from_id`
   and `origin`, a stop's `stop.rule` and `stop.until`, a pause's `pause.decision`, a wait's
-  `wait.reason`, `wait.on`, `wait.until` and `wait.criteria`. A confirmed `wait.reason` (a reason of
-  the spec) makes the task's fact a `wait.set`, not a `task.stop`: in kosmo and kyto a stop record
-  may stand for a criterion's prerequisite (metadata.md, 等待原因), so their stop-derived BLOCKED rows
-  get the candidate `wait.reason` saying so, for the line to confirm (review 1 M3). A decided row
+  `wait.reason`, `wait.on`, `wait.until` and `wait.criteria`. A confirmed `wait.reason` makes the
+  task's fact a `wait.set`, not a `task.stop`: in kosmo and kyto a stop record may stand for a
+  criterion's prerequisite (metadata.md, 等待原因), so their stop-derived BLOCKED rows get the
+  candidate `wait.reason` saying so, for the line to confirm (review 1 M3). A confirmed value holds
+  only while the page still says what it was confirmed for (verification 1 N2): a wait only with a
+  reason `wait.set` writes (`written` in the spec, so not `not-in-slot`, `owner-pause` or
+  `stopped`); a BLOCKED row's values (stop, pause, wait) only while the row reads BLOCKED and its
+  latest stop or pause record is the one the confirmation names in its optional `record` column (the
+  candidate's `value_source`; a pause stays a pause); a BLOCKED row with no such record, while it
+  reads BLOCKED; a wait of an IN PROGRESS row (a short one: counterpart, merge, ci) only at the
+  project's import commit: the mirror does not write it again, so its next import of the project
+  removes it, and no such wait is carried to a cutover. The agent reads `reconcile.confirmed` once, at
+  its start: a changed file takes effect after a restart. A decided row
   whose 记入 links do not hold where the replay found the decision recorded (T57's `recorded_in`)
   gets the candidate `recorded_in`: 等补记录 when no record's head lists it, OD-D287 when an earlier
   listing is where it is recorded (review 1 M5). A row PLANNED on the page whose start record merged
@@ -1737,14 +1751,24 @@ koine/0.3/A05/T02 D1 and D2), in `ledger/import/`:
   once more, with the numbers it registers in git, before the `cutover`, whose guard waits for it. A
   commit the plan view cannot answer holds the import or the mirror there (alarm, nothing written).
   Its state is `import.json` in the agent's state directory and the `import` of the agent's `status`.
-  When the state is lost while the ledger holds the import's facts, it is rebuilt without writing
-  (review 1 M2): the import is the same at the same commit, so `importAt(since)` gives the held closes
-  again; `through` is the last commit of main after the start that an `ig-`, `im-` or `ic-` id names
-  (a later commit that wrote nothing is mirrored again, writing nothing), each project's `imported`
-  and `last` follow from the effectivity tables up to it, and `importAt(through)` gives the replay's
-  carry there (from the root, for the projects imported; a project whose row reads 台账 by then is
-  not mirrored, so its part of the carry is not read). After a rebuild the mirror may be one commit
-  past the reconciler (a commit it wrote and the reconciler did not); the reconciler goes on then.
+  When the state is lost while the ledger holds the import's facts, it is rebuilt (review 1 M2),
+  after checking that what the mirror wrote is whole (verification 1 N1). The import is the same at
+  the same commit, so `importAt(since)` gives the held closes again; `through` is the last commit of
+  main after the start that an `ig-`, `im-` or `ic-` id names (a later commit that wrote nothing is
+  mirrored again, writing nothing). With no such commit, the import at the start is written again
+  on the ledger as it is (`importDrafts`; the ids are the same, and the agent skips the events it
+  holds), so an import cut short (the agent stopped, a draft refused) is finished, and the state is
+  the import's. Else the drafts of `through` are computed again on the ledger before its first event,
+  as `recompute` reads a commit, and when the ledger lacks one (that commit written in part, or the
+  confirmed values changed since) it stops with `state-lost` and rebuilds nothing; the project
+  session decides. Else each project's `imported` and `last` follow from the effectivity tables up to
+  `through`, and `importAt(through)` gives the replay's carry there: from the root, every project
+  imported read as 影子, which is the carry the mirror reached when no project was cut over, rolled
+  back or moved to another stage in between (verification 1 N3; after one of these the rebuilt carry
+  is that reading, not the mirror's, and may differ from it). After a rebuild the mirror may
+  be one commit past the reconciler (a commit it wrote and the reconciler did not); the reconciler
+  goes on then. A main rewritten under the last commit mirrored stops the mirror with
+  `main-rewritten` (verification 1 N4).
 - Known limits: a project whose row first appears after the import is imported whole at that commit,
   but its held closes reach no reconciler, which reads `held` once at its first start
   (koine/0.3/C01/T00 D1 imports the five projects together; review 1 L5).
@@ -1772,7 +1796,8 @@ of the bundle's `core.json` and the confirmed values when given (`given`), and o
 wrote, with the atlas code's commit and whether its tree differs from it (`atlas`; review 1 L2). `--data` is an extractor bundle of the same commit (`npm run sync`): its
 tasks' criteria and cancellations stand in for the plan view; without it the replay holds at the
 first commit that needs the plan. `--confirmed` is a TSV with the columns `subject`, `field` and
-`value` (the agent reads the same from `reconcile.confirmed`). Exit codes: 0 done, 1 the replay held,
+`value`, and optionally `record` (a BLOCKED row's stop or pause record; the agent reads the same from
+`reconcile.confirmed`). Exit codes: 0 done, 1 the replay held,
 2 usage, 3 a difference without a destination.
 
 Tests: `tests/ledger/import.test.ts`, on the five projects' samples in `tests/fixtures/import/`

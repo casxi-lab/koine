@@ -261,16 +261,19 @@ and takes the owner's approval. The template and the steps:
    pull request's merge commit, which adds the projects' rows (影子) to the effectivity table; the first
    round imports those projects at it (about the time of the prime: the replay walks main from the
    root), and the reconciler's first start waits for that import. Optional `reconcile.confirmed`: a
-   TSV (columns `subject`, `field`, `value`) of the values the projects confirmed for the candidate
+   TSV (columns `subject`, `field`, `value`, optionally `record`) of the values the projects confirmed for the candidate
    table, a regular file of root or the agent that no one else may write. The state is `import.json` in
    the agent's state directory (the import's held closes, how far the mirror went, each project's last
-   commit imported); `status` shows it as `import`. Without `import.json` (lost, or deleted with
-   `reconcile.json`), a project the ledger already holds imported facts of is not imported again (its
-   facts would go back to the start commit): the state is rebuilt from the ledger and main, writing
-   nothing, and the reconciler then rebuilds its own ([../README.md](../README.md#import), `mirror.ts`).
-   The alarm `state-lost` is left for a write that would import such a project whole again, and the
-   project session decides it as for the reconciler. The export writes each imported project's
-   rendered `status.md`.
+   commit imported); `status` shows it as `import`, and the mirror's alarm beside the reconciler's
+   state (`reconcile.mirror`: a stopped mirror holds the reconciler). Without `import.json` (lost, or
+   deleted with `reconcile.json`, or after main was rewritten), a project the ledger already holds
+   imported facts of is not imported whole again (its facts would go back to the start commit): the
+   state is rebuilt from the ledger and main, and the reconciler then rebuilds its own
+   ([../README.md](../README.md#import), `mirror.ts`). An import cut short (the agent stopped while it
+   wrote) is written whole at the next round first; a later commit the mirror wrote in part stops it
+   with `state-lost`, which the project session decides as for the reconciler. `reconcile.confirmed`
+   is read once, at the start: restart the agent after changing it. The export writes each imported
+   project's rendered `status.md`.
 
 Until koine/0.3/A03/T01 wires the plan view and the active slots, the guards that need them refuse
 with `plan-unknown` and the export writes no `tasks.tsv`; until it wires the findings projection,

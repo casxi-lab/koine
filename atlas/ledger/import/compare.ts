@@ -16,7 +16,7 @@
 import { TABLE_KINDS, readPage, withSpec, type PageRead, type Row, type TableKind } from './read.ts';
 import type { TableSpec } from '../../extractor/lib/spec.ts';
 import type { Candidate } from './importer.ts';
-import { rootOf, toRoot } from './links.ts';
+import { linkTargets, toRoot } from './links.ts';
 
 export interface Difference {
   project: string;
@@ -128,7 +128,7 @@ export function compareRendered(c: CompareInput): Difference[] {
     for (const p of reads.pages) {
       for (const r of p.rows.filter(x => x.kind === 'decided')) {
         // The 记入 cell's link targets (T13: 链接), against where the reconciler finds the decision recorded.
-        const targets = [...(r.cells[3] ?? '').matchAll(/\]\(([^()\s]+)/g)].map(m => (rootOf(r.page, m[1]) ?? m[1]).replace(/^\//, '').replace(/#.*$/, ''));
+        const targets = linkTargets(r.cells[3] ?? '', r.page);
         const recorded = Object.hasOwn(c.recorded, r.id) ? c.recorded[r.id] : '-';
         if (!targets.includes(recorded)) {
           out.push({ project: c.project, table: 'decided', id: r.id, kind: 'recorded_in', page: targets.join(';') || '-', rendered: recorded, destination: reasonFor(r.id, ['recorded_in']) ?? UNEXPLAINED, location: `koine@${c.commit.slice(0, 8)}:${r.page}:${r.line}` });

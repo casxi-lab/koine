@@ -260,13 +260,17 @@ describe('the import of the five samples (D1: no 1–22)', () => {
     expect(candidatesOf(res, 'koine/0.3/C00/T05').map(x => x.field)).toEqual(['stop.until']);
     expect(factOf(res, 'task.pause', KA)!.value).toEqual({ task: KA, record: 'progress/history/kalyx/2026-12-01-f01-t01-owner-pause.md', decision: '—' });
     expect(candidatesOf(res, KA).map(x => x.field)).toEqual(['pause.decision']);
+    // a BLOCKED row's values name the record the candidate named (its value_source; verification 1 N2)
+    const STOP = 'progress/history/kyto/2026-11-30-e00-t02-stop.md';
+    const C05 = 'progress/history/koine/2026-12-05-c00-t05-stop.md';
+    const PAUSE = 'progress/history/kalyx/2026-12-01-f01-t01-owner-pause.md';
     const confirmed = parseConfirmed([
-      'subject\tfield\tvalue',
-      `${KY}\twait.reason\tprerequisite`, `${KY}\twait.on\tkyto/0.1/H01/T01`, `${KY}\twait.until\t样件到货`, `${KY}\twait.criteria\tD1`,
-      'koine/0.3/C00/T05\tstop.rule\t6', 'koine/0.3/C00/T05\tstop.until\t下一批勾选',
-      `${KA}\tpause.decision\tOD-C21`,
-      'koine/0.3/G00/T04\twait.on\tkoine', 'koine/0.3/G00/T04\twait.until\tOD-D290 答复',
-      'UD-02\torigin\tprogress/history/kosmo/2026-11-08-founding.md',
+      'subject\tfield\tvalue\trecord',
+      `${KY}\twait.reason\tprerequisite\t${STOP}`, `${KY}\twait.on\tkyto/0.1/H01/T01\t${STOP}`, `${KY}\twait.until\t样件到货\t${STOP}`, `${KY}\twait.criteria\tD1\t${STOP}`,
+      `koine/0.3/C00/T05\tstop.rule\t6\t${C05}`, `koine/0.3/C00/T05\tstop.until\t下一批勾选\t${C05}`,
+      `${KA}\tpause.decision\tOD-C21\t${PAUSE}`,
+      'koine/0.3/G00/T04\twait.on\tkoine\t-', 'koine/0.3/G00/T04\twait.until\tOD-D290 答复\t-',
+      'UD-02\torigin\tprogress/history/kosmo/2026-11-08-founding.md\t-',
       '',
     ].join('\n'));
     const again = await imported(r, c, { confirmed });
@@ -284,9 +288,40 @@ describe('the import of the five samples (D1: no 1–22)', () => {
     for (const id of ['koine/0.3/C00/T05', KA, 'UD-02']) expect(candidatesOf(again, id)).toEqual([]);
     expect(candidatesOf(again, 'koine/0.3/G00/T04').map(x => x.field)).toEqual(['wait']);
     // a reason the spec does not know is not taken
-    const odd = await imported(r, c, { confirmed: parseConfirmed(`subject\tfield\tvalue\n${KY}\twait.reason\tsomething\n`) });
+    const odd = await imported(r, c, { confirmed: parseConfirmed(`subject\tfield\tvalue\trecord\n${KY}\twait.reason\tsomething\t${STOP}\n`) });
     expect(factOf(odd, 'task.stop', KY)).toBeDefined();
     expect(factOf(odd, 'wait.set', KY)).toBeUndefined();
+  });
+
+  it('a confirmed value holds only while the page still says it: a BLOCKED row\'s while its stop record is the one confirmed, a reason only if wait.set writes it (verification 1 N2)', LIMIT, async () => {
+    const r = new Repo();
+    const KY = 'kyto/0.1/E00/T02';
+    const STOP = 'progress/history/kyto/2026-11-30-e00-t02-stop.md';
+    const confirmed = parseConfirmed(`subject\tfield\tvalue\trecord\n${KY}\twait.reason\tprerequisite\t${STOP}\n`);
+    expect(factOf(await imported(r, r.head(), { confirmed }), 'wait.set', KY)!.value.reason).toBe('prerequisite');
+    // the row IN PROGRESS again: the wait does not outlive the page (no wait.set, not BLOCKED)
+    const b = r.merge(r.edit('progress/projects/kyto-0.1.md', `| ${KY} | BLOCKED | NOT RUN | 判据级前提未满足；`, `| ${KY} | IN PROGRESS | NOT RUN | 前提已满足；`));
+    const res = await imported(r, b, { confirmed });
+    expect(factOf(res, 'wait.set', KY)).toBeUndefined();
+    expect(replay(spec, simulate(draftsOf(res, b))).groups.main.tasks[KY].work).toBe('IN PROGRESS');
+    // BLOCKED again by a later stop record: the confirmation was for the earlier one, so a stop and its candidate
+    const later = 'progress/history/kyto/2026-12-04-e00-t02-stop.md';
+    const c2 = r.merge({
+      [later]: '---\nkind: stop\ndate: 2026-12-04\ntask: kyto/0.1/E00/T02\nbatch: 2\ncriteria_unchecked: 1\n---\n\n本批未勾选（第 1 次）\n',
+      ...r.edit('progress/projects/kyto-0.1.md', `| ${KY} | IN PROGRESS | NOT RUN | 前提已满足；`, `| ${KY} | BLOCKED | NOT RUN | 又停下；`),
+    });
+    const res2 = await imported(r, c2, { confirmed });
+    expect(factOf(res2, 'wait.set', KY)).toBeUndefined();
+    expect(factOf(res2, 'task.stop', KY)!.value.record).toBe(later);
+    expect(candidatesOf(res2, KY).map(x => [x.field, x.value_source])).toEqual([['wait.reason', later]]);
+    // a confirmation without the record does not hold on a row with a stop record
+    const bare = parseConfirmed(`subject\tfield\tvalue\n${KY}\twait.reason\tprerequisite\n`);
+    expect(factOf(await imported(r, c2, { confirmed: bare }), 'wait.set', KY)).toBeUndefined();
+    // a reason wait.set does not write (not-in-slot, owner-pause, stopped) is not taken
+    for (const reason of ['not-in-slot', 'owner-pause', 'stopped']) {
+      const odd = await imported(r, c2, { confirmed: parseConfirmed(`subject\tfield\tvalue\trecord\n${KY}\twait.reason\t${reason}\t${later}\n`) });
+      expect(factOf(odd, 'wait.set', KY)).toBeUndefined();
+    }
   });
 
   it('a row PLANNED on the page whose start record merged goes to the reserved rows\' finding (review 1 M4)', LIMIT, async () => {
@@ -550,7 +585,7 @@ describe('the continuous mirror (D2: no 23–27) and the held closes (DD-224)', 
    * and the reconciler; `pair()` makes another mirror and reconciler with empty states (both state
    * files lost) on the same ledger and clone.
    */
-  function world(o: { before?: (r: Repo) => void } = {}) {
+  function world(o: { before?: (r: Repo) => void; confirmed?: Confirmed[] } = {}) {
     const r = new Repo({}, {}, { remote: true });
     o.before?.(r);
     const since = r.table({ koine: '影子' });
@@ -567,7 +602,7 @@ describe('the continuous mirror (D2: no 23–27) and the held closes (DD-224)', 
           const t = reconciler?.reconciledThrough();
           return typeof t === 'string' ? t : undefined;
         },
-        now: () => '2026-12-06T12:00:00Z',
+        confirmed: o.confirmed ? () => o.confirmed! : undefined, now: () => '2026-12-06T12:00:00Z',
       });
       l.setMirror(mirror);
       reconciler = new Reconciler({
@@ -592,13 +627,14 @@ describe('the continuous mirror (D2: no 23–27) and the held closes (DD-224)', 
     expect(w.state()).toMatchObject({ start: w.since, imported: { koine: w.since }, through: w.since });
     expect(genesisFacts(spec, w.l.server.events).get('koine')!.size).toBeGreaterThan(20);
     expect(genesisFacts(spec, w.l.server.events).has('kalyx')).toBe(false);
-    // its state lost, the import is not done again over a ledger that holds its facts: the state is rebuilt, nothing written (review 1 M2)
+    // its state lost: not imported whole again over a ledger that holds its facts, but written again where it lacks (nothing here; review 1 M2, verification 1 N1)
     const n = w.l.server.events.length;
     const lost = new Mirror({
       spec: () => spec, repo: w.r.clone!, git: new CliGit(w.r.clone!), write: compute => w.l.agent.runInternal('importer', IMPORTER_ACTOR, compute), planAt, effectiveDay: () => undefined,
       state: { load: () => undefined, save: () => undefined }, since: w.since, target: () => undefined, now: () => '2026-12-06T12:00:00Z',
     });
-    expect(await lost.tick()).toMatchObject({ rebuilt: true });
+    // nothing mirrored after the start: the import there written again, all of it held already (verification 1 N1)
+    expect(await lost.tick()).toEqual({ imported: ['koine'], mirrored: 0 });
     expect(lost.held()).toEqual(w.mirror.held());
     expect(lost.through()).toBe(w.since);
     expect(w.l.server.events.length).toBe(n);
@@ -627,6 +663,89 @@ describe('the continuous mirror (D2: no 23–27) and the held closes (DD-224)', 
     await q.round();
     expect(w.after(m).map(e => [e.type, e.mode])).toEqual([['claim.confirm', 'shadow'], ['record.merged', 'shadow'], ['claim.confirm', 'derived'], ['record.merged', 'derived']]);
     expect(await q.reconciler.selfCheck()).toEqual({ ok: true, problems: [] });
+  });
+
+  /** A mirror on the world's ledger whose next write stops after `keep` drafts (the agent stopped; Infinity: never), on the state store `st`. */
+  function cutMirror(w: ReturnType<typeof world>, keep: number, st: { s?: MirrorState }, target: () => string | undefined = () => undefined) {
+    let cut = keep !== Infinity;
+    return new Mirror({
+      spec: () => spec, repo: w.r.clone!, git: new CliGit(w.r.clone!), planAt, effectiveDay: () => undefined,
+      write: async compute => {
+        if (!cut) return w.l.agent.runInternal('importer', IMPORTER_ACTOR, compute);
+        let n = 0;
+        const out = await w.l.agent.runInternal('importer', IMPORTER_ACTOR, evs => {
+          const d = compute(evs);
+          n = d?.length ?? 0;
+          return d?.slice(0, keep);
+        });
+        if (n === 0) return out;
+        cut = false;
+        throw new Error('the agent stopped');
+      },
+      state: { load: () => st.s, save: x => (st.s = JSON.parse(JSON.stringify(x)) as MirrorState) }, since: w.since, target, now: () => '2026-12-06T12:00:00Z',
+    });
+  }
+
+  it('an import cut short is written whole at the next round; a commit after it written in part stops the rebuild with state-lost (verification 1 N1)', LIMIT, async () => {
+    // the import at the start: 40 drafts written, then the agent stops
+    const w = world();
+    const st: { s?: MirrorState } = {};
+    await expect(cutMirror(w, 40, st).tick()).rejects.toThrow(/the agent stopped/);
+    expect(st.s).toBeUndefined();
+    const lacks = async () => {
+      const have = new Set(w.l.store.mirror().map(e => e.id));
+      return importDrafts({ spec, ...(await imported(w.r, w.since, { projects: ['koine'] })) }, w.l.store.mirror()).filter(d => !have.has(d.id)).map(d => d.id);
+    };
+    expect((await lacks()).length).toBeGreaterThan(0);
+    // the next round (no state, the ledger holds part of the import): written whole, then the state as after an import
+    const next = cutMirror(w, Infinity, st);
+    expect(await next.tick()).toEqual({ imported: ['koine'], mirrored: 0 });
+    expect(await lacks()).toEqual([]);
+    expect(st.s).toMatchObject({ start: w.since, through: w.since, imported: { koine: w.since } });
+
+    // after the start: the mirror writes part of a commit, then the agent stops; with the state lost, no rebuild
+    const v = world();
+    await v.round();
+    v.r.merge({
+      'progress/history/koine/2026-12-07-a05-t01-batch1.md': '---\nkind: batch\ndate: 2026-12-07\ntask: koine/0.3/A05/T01\nbatch: 1\ncriteria_checked: [D1]\n---\n\n本批勾选：D1\n',
+      ...v.r.edit('progress/projects/koine-0.3.md', '| 已开工，未勾选；', '| 批 1 开了；'),
+    });
+    expect(await v.reconciler.tick()).toMatchObject({ reconciled: 1 });
+    const vs: { s?: MirrorState } = { s: JSON.parse(JSON.stringify(v.state())) as MirrorState };
+    await expect(cutMirror(v, 1, vs, () => v.reconciler.reconciledThrough() as string).tick()).rejects.toThrow(/the agent stopped/);
+    const n = v.l.server.events.length;
+    const lost = cutMirror(v, Infinity, {});
+    expect(await lost.tick()).toMatchObject({ stopped: 'state-lost' });
+    expect(lost.held()).toBeUndefined();
+    expect(lost.alarmNow()?.reason).toMatch(/lacks 2 of the mirror's events/);
+    expect(v.l.server.events.length).toBe(n);
+  });
+
+  it('a confirmed wait of an IN PROGRESS row holds at the import commit only; the mirror does not write it again (verification 1 N2)', LIMIT, async () => {
+    const T = 'koine/0.3/A05/T01';
+    const w = world({ confirmed: parseConfirmed(`subject\tfield\tvalue\n${T}\twait.reason\tmerge\n${T}\twait.on\tkoine#961\n`) });
+    await w.round();
+    const waitOf = () => genesisFacts(spec, w.l.server.events).get('koine')!.get(`wait.set\u0000${T}`)?.value;
+    expect(waitOf()).toMatchObject({ reason: 'merge', on: 'koine#961' });
+    expect(replay(spec, w.l.server.events).groups.main.tasks[T].wait?.reason).toBe('merge');
+    const n = w.l.server.events.length;
+    w.r.merge(w.r.edit('progress/projects/koine-0.3.md', '| 已开工，未勾选；', '| 批 1 开了；'));
+    await w.round();
+    expect(w.after(n).filter(e => e.type === 'genesis').map(e => (e.payload as { fact: string; value: Record<string, unknown> }).value)).toContainEqual({ task: T, removed: true });
+    expect(waitOf()).toBeUndefined();
+  });
+
+  it('main rewritten under the last commit mirrored stops the mirror with main-rewritten, and the reconciler shows it (verification 1 N4, N5)', LIMIT, async () => {
+    const w = world();
+    await w.round();
+    // the mirror's state says it went past where main is now
+    const ahead = w.r.merge(w.r.edit('progress/projects/koine-0.3.md', '| 已开工，未勾选；', '| 批 1 开了；'));
+    await new CliGit(w.r.clone!).fetch();
+    const st: { s?: MirrorState } = { s: { ...(JSON.parse(JSON.stringify(w.state())) as MirrorState), through: ahead } };
+    const m = cutMirror(w, Infinity, st, () => w.since);
+    expect(await m.tick()).toEqual({ imported: [], mirrored: 0, stopped: 'main-rewritten' });
+    expect(m.alarmNow()?.code).toBe('main-rewritten');
+    expect(st.s?.through).toBe(ahead);
   });
 
   it('the reconciler takes a commit only once the mirror holds the one before it; a check reopened after the import does not close the task (review 1 M1)', LIMIT, async () => {

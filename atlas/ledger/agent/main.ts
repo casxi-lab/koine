@@ -38,9 +38,10 @@
 // closes, DD-224), and every later commit of main the reconciler reached is imported again for the
 // projects whose row reads 影子 or 已回退 on its first parent; the export renders each imported
 // project's status page (status.md) from the ledger. `reconcile.confirmed`, optional, is a TSV of the
-// values the projects confirmed for the candidate table (subject, field, value). The import's state
+// values the projects confirmed for the candidate table (subject, field, value, optionally record). The import's state
 // is in the answer to `status` (`import`); the cutover of a project waits until its cutover commit is
 // imported again. Until koine/0.3/A03/T01 wires the plan view, the import holds with `plan-unknown`.
+// The confirmed values are read once, at the start: a changed file takes effect after a restart.
 
 import { mkdirSync, readFileSync } from 'node:fs';
 import path from 'node:path';
@@ -66,7 +67,7 @@ import { exportRenderer } from '../import/render.ts';
 
 const log = (m: string) => console.error(`${new Date().toISOString().slice(0, 19)}Z ${m}`);
 
-/** The values the projects confirmed for the import's candidate table: a TSV with the columns subject, field, value. */
+/** The values the projects confirmed for the import's candidate table: a TSV with the columns subject, field, value (and optionally record). */
 function readConfirmedFile(file: string): Confirmed[] {
   checkInstalledFile(file);
   return parseConfirmed(readFileSync(file, 'utf8'));
@@ -127,7 +128,12 @@ async function main(): Promise<void> {
   const agent = new Agent({
     spec: main.spec, store, server, key, worktrees: String(c.worktrees), plan: UNWIRED,
     effectivity: p => main.effectivity.get(p), now, log, exportStatus: exporter ? () => exporter!.status() : undefined, koineMain: () => main.commit,
-    keys: () => main.keys, reconcileStatus: () => reconciler?.status(),
+    // The reconciler's state, with the mirror's alarm beside it: a stopped mirror holds the reconciler (`stopped: mirror`; verification 1 N5).
+    keys: () => main.keys, reconcileStatus: () => {
+      const st = reconciler?.status();
+      const alarm = mirror?.alarmNow();
+      return st && alarm ? { ...st, mirror: alarm } : st;
+    },
     mirrored: (p, commit) => mirror?.mirrored(p, commit), importStatus: () => mirror?.status(),
   });
   const rc = c.reconcile as unknown as Record<string, unknown> | undefined;
