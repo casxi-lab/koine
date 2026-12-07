@@ -288,6 +288,15 @@ export function eventChain(spec: LedgerSpec): LedgerEvent[] {
     // another task's criterion in a record of A (criteria_others, ADR-0081 decision 9): marked on that task
     ['claim.propose', A, { claim: 'checked', record: b1, values: { criteria_checked: [], criteria_others: ['koine/0.3/A05/T01#D1'] } }],
     ['claim.confirm', A, { claim: 'checked', record: b1, values: { criteria_checked: [], criteria_others: ['koine/0.3/A05/T01#D1'] }, commit: COMMIT }, { source: 'reconciler' }],
+    // the importer's facts named after a kind act as that kind (shared/ledger/genesis.ts; koine/0.3/A05/T02); the reopen stays last
+    ['genesis', 'kyto', { fact: 'slots.set', value: { slots: 2, decision: 'OD-M12', date: '2026-12-05', page: 'progress/projects/kyto-0.1.md', cells: ['2', 'OD-M12', '2026-12-05'] }, source: 'koine@9bfc435a:progress/projects/kyto-0.1.md:40' }, { mode: 'derived', source: 'importer', project: 'kyto' }],
+    ['genesis', 'koine', { fact: 'decision.row', value: { id: 'OD-D230', page: 'progress/projects/koine-0.3.md', table: 'decided', after: null, cells: ['OD-D230', '2026-12-04', '结论', '记入'], date: '2026-12-04' }, source: 'koine@9bfc435a:progress/projects/koine-0.3.md:150' }, { mode: 'derived', source: 'importer' }],
+    ['genesis', 'koine', { fact: 'decision.row', value: { id: 'OD-D246', page: 'progress/projects/koine-0.3.md', table: 'open', after: null, cells: ['OD-D246', '事项', '—', '默认'] }, source: 'koine@9bfc435a:progress/projects/koine-0.3.md:140' }, { mode: 'derived', source: 'importer' }],
+    ['genesis', 'koine', { fact: 'task.stop', value: { task: 'koine/0.3/C00/T05', record: 'progress/history/koine/2026-12-05-c00-t05-stop.md', rule: '—', until: '—' }, source: 'koine@9bfc435a:progress/projects/koine-0.3.md:55' }, { mode: 'derived', source: 'importer' }],
+    ['genesis', 'koine', { fact: 'wait.set', value: { task: 'koine/0.3/G00/T04', reason: 'owner-decision', criteria: [], on: '—', until: '—' }, source: 'koine@9bfc435a:progress/projects/koine-0.3.md:74' }, { mode: 'derived', source: 'importer' }],
+    ['genesis', 'koine', { fact: 'task.pause', value: { task: 'koine/0.3/C00/T04', record: 'progress/history/koine/2026-12-05-pause.md', decision: '—' }, source: 'koine@9bfc435a:progress/projects/koine-0.3.md:54' }, { mode: 'derived', source: 'importer' }],
+    ['genesis', 'koine', { fact: 'task.stop', value: { task: 'koine/0.3/C00/T05', removed: true }, source: 'koine@9bfc435a:progress/projects/koine-0.3.md:55' }, { mode: 'derived', source: 'importer' }],
+    ['genesis', 'koine', { fact: 'decision.row', value: { id: 'OD-D246', removed: true }, source: 'koine@9bfc435a:progress/projects/koine-0.3.md:140' }, { mode: 'derived', source: 'importer' }],
     // a plan change reopens D1 of A (criteria_reopened, koine/0.3/A05/T01 D1): D1 is unchecked again
     ['claim.confirm', A, { claim: 'merged', record: 'progress/history/koine/2026-12-07-a05-t00-plan-change.md', values: { criteria_reopened: [{ task: A, after_batch: 2, criteria: ['D1'] }] }, commit: COMMIT }, { source: 'reconciler' }],
   ];

@@ -35,6 +35,13 @@ export function stopUntils(spec: LedgerSpec, events: readonly LedgerEvent[], gro
     if (groupOfEvent(spec, ev) !== group) continue;
     if (ev.type === 'task.stop') out.set(ev.subject, typeof ev.payload.until === 'string' ? ev.payload.until : null);
     if (ev.type === 'task.resume') out.delete(ev.subject);
+    // An imported stop (a genesis `task.stop`, koine/0.3/A05/T02): its until is `—`, read from no prose.
+    const v = ev.type === 'genesis' && ev.payload.fact === 'task.stop' ? ev.payload.value : undefined;
+    const x = v !== null && typeof v === 'object' && !Array.isArray(v) ? (v as Record<string, unknown>) : undefined;
+    if (x && typeof x.task === 'string' && new RegExp(spec.shapes.task).test(x.task)) {
+      if (x.removed === true) out.delete(x.task as string);
+      else out.set(x.task as string, typeof x.until === 'string' ? x.until : null);
+    }
   }
   return out;
 }

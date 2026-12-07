@@ -17,8 +17,9 @@
 //   project, from the main group and the exported events (all its findings, of earlier stages too,
 //   ADR-0082 decision 9), ordered by number; koine/0.3/A03/T01 writes the projection, in
 //   atlas/shared, and wires it. While it answers undefined the file is not written.
-// - status.md: the page the injected renderer gives (koine/0.3/A05/T02 writes it), written only when
-//   its head says that the ledger generated it and it is not authoritative.
+// - status.md: the page the injected renderer gives (koine/0.3/A05/T02, ledger/import/render.ts, from
+//   the imported facts and the main group), written only when its head says that the ledger generated
+//   it and it is not authoritative.
 // The columns of each table and their order are those of T56–T61 in the metadata.md the agent read
 // on main (inventory row 70: no second list of columns); the constants below are only the columns
 // the export knows how to fill. A column of main it does not know leaves that table unwritten, with
@@ -74,8 +75,11 @@ export interface ExportView {
   planTasks(project: string, stage: string): readonly string[] | undefined;
   /** Whether a task holds an active slot by TS-17; undefined while unwired. */
   inActiveSlot(task: string): boolean | undefined;
-  /** The status page rendered from a stage's tables (file name → text); undefined while unwired. */
-  render?(project: string, stage: string, tables: ReadonlyMap<string, string>): string | undefined;
+  /**
+   * The status page rendered from a stage's tables (file name → text) and the ledger (the main group
+   * and the exported events: ledger/import/render.ts, koine/0.3/A05/T02); undefined while unwired.
+   */
+  render?(project: string, stage: string, tables: ReadonlyMap<string, string>, input?: FindingsInput): string | undefined;
   /** The numbers of a prefix the agent handed to sessions and no event names yet (the store's `taken`). */
   taken?(prefix: string): readonly number[];
   /** The rows of T61 for a project, from the shared projection's findings (FindingsInput); undefined while unwired (koine/0.3/A03/T01 wires it). */
@@ -241,7 +245,7 @@ export function snapshotFiles(spec: LedgerSpec, p: Projection, extras: Extras, v
         const findings = findingsRows(view, project, { group: g, events });
         if (findings === undefined) notes.push(`${dir}/findings.tsv: the findings projection is not wired; not written`);
         else put('findings.tsv', 'T61', findings);
-        const page = view.render?.(project, stage, tables);
+        const page = view.render?.(project, stage, tables, { group: g, events });
         if (page !== undefined) {
           if (page.split('\n').slice(0, 5).some(l => l.includes(RENDER_MARK))) tables.set('status.md', page);
           else notes.push(`${dir}/status.md: the rendered page does not say ${RENDER_MARK} at its head; not written`);

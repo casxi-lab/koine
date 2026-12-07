@@ -31,6 +31,17 @@
 // `resolves`, ADRs' `concludes`). Until koine/0.3/A03/T01 wires the plan view and the findings view
 // (on the ledger's projection at each commit), it holds at the first commit that needs them, with the
 // alarm `plan-unknown`.
+//
+// With `reconcile`, the import and the continuous mirror run too (koine/0.3/A05/T02, ledger/import/),
+// in turn with the reconciler one commit at a time (review 1 M1): the projects whose rows the commit `since` holds are
+// imported at it, the reconciler's first start waits for the import (it reads the import's held
+// closes, DD-224), and every later commit of main the reconciler reached is imported again for the
+// projects whose row reads 影子 or 已回退 on its first parent; the export renders each imported
+// project's status page (status.md) from the ledger. `reconcile.confirmed`, optional, is a TSV of the
+// values the projects confirmed for the candidate table (subject, field, value, optionally record). The import's state
+// is in the answer to `status` (`import`); the cutover of a project waits until its cutover commit is
+// imported again. Until koine/0.3/A03/T01 wires the plan view, the import holds with `plan-unknown`.
+// The confirmed values are read once, at the start: a changed file takes effect after a restart.
 
 import { mkdirSync, readFileSync } from 'node:fs';
 import path from 'node:path';
@@ -50,8 +61,17 @@ import type { ReconcilePlan } from '../reconcile/decide.ts';
 import { CliGit } from '../reconcile/git.ts';
 import { githubPulls } from '../reconcile/github.ts';
 import { reconcileEveryMs, Reconciler, RECONCILER_ACTOR, SELF_CHECK_MS, type ReconcileState } from '../reconcile/reconcile.ts';
+import { IMPORTER_ACTOR, parseConfirmed, type Confirmed } from '../import/importer.ts';
+import { alternate, Mirror, type MirrorState } from '../import/mirror.ts';
+import { exportRenderer } from '../import/render.ts';
 
 const log = (m: string) => console.error(`${new Date().toISOString().slice(0, 19)}Z ${m}`);
+
+/** The values the projects confirmed for the import's candidate table: a TSV with the columns subject, field, value (and optionally record). */
+function readConfirmedFile(file: string): Confirmed[] {
+  checkInstalledFile(file);
+  return parseConfirmed(readFileSync(file, 'utf8'));
+}
 
 const UNWIRED: PlanView = { inActiveSlot: () => undefined, dependenciesComplete: () => undefined, previousRecordMerged: () => undefined, stageClosed: () => undefined };
 const UNWIRED_AT: ReconcilePlan = { ...UNWIRED, criteria: () => undefined, cancelled: () => undefined };
@@ -84,17 +104,21 @@ async function main(): Promise<void> {
   const now = () => `${new Date().toISOString().slice(0, 19)}Z`;
   let exporter: Exporter | undefined;
   let reconciler: Reconciler | undefined;
+  let mirror: Mirror | undefined;
   const ex = c.export as unknown as Record<string, unknown> | undefined;
   if (ex !== undefined) {
     if (typeof ex !== 'object' || ex === null || typeof ex.repo !== 'string' || !path.isAbsolute(ex.repo)) throw new Error('export.repo is not an absolute path');
     checkPrivateDir(ex.repo, 'export.repo');
     const repo = new LedgerRepo(ex.repo, { identity: { name: String(ex.name ?? 'atlas ledger export'), email: String(ex.email ?? 'ledger-export@koine.invalid') } });
-    // Until koine/0.3/A03/T01 and koine/0.3/A05/T02: no plan view, no active slots, no renderer.
+    // Until koine/0.3/A03/T01: no plan view, no active slots. The status page is rendered from the
+    // imported facts and the projection (koine/0.3/A05/T02).
+    const render = exportRenderer(() => ({ spec: main.spec, names: t => main.table.names(t) }));
     const view = (): ExportView => ({
       columns: t => main.columns[t], stages: main.stages, planTasks: () => undefined, inActiveSlot: () => undefined,
       taken: prefix => store.projects().flatMap(p => store.project(p).taken[prefix] ?? []),
       // T57's recorded_in: where the reconciler found each decision recorded (DD-222, OD-D284).
       recordedIn: d => reconciler?.recordedIn(d),
+      render,
     });
     exporter = new Exporter({
       spec: () => main.spec, keys: () => main.keys, view, server, mirror: () => store.mirror(), repo, now, reconciledThrough: seq => (reconciler ? reconciler.reconciledThrough(seq) : 0), log,
@@ -104,7 +128,13 @@ async function main(): Promise<void> {
   const agent = new Agent({
     spec: main.spec, store, server, key, worktrees: String(c.worktrees), plan: UNWIRED,
     effectivity: p => main.effectivity.get(p), now, log, exportStatus: exporter ? () => exporter!.status() : undefined, koineMain: () => main.commit,
-    keys: () => main.keys, reconcileStatus: () => reconciler?.status(),
+    // The reconciler's state, with the mirror's alarm beside it: a stopped mirror holds the reconciler (`stopped: mirror`; verification 1 N5).
+    keys: () => main.keys, reconcileStatus: () => {
+      const st = reconciler?.status();
+      const alarm = mirror?.alarmNow();
+      return st && alarm ? { ...st, mirror: alarm } : st;
+    },
+    mirrored: (p, commit) => mirror?.mirrored(p, commit), importStatus: () => mirror?.status(),
   });
   const rc = c.reconcile as unknown as Record<string, unknown> | undefined;
   if (rc !== undefined) {
@@ -112,14 +142,40 @@ async function main(): Promise<void> {
     const every = reconcileEveryMs(rc.everySeconds);
     const gh = rc.github as Record<string, unknown> | undefined;
     const pulls = gh === undefined ? undefined : githubPulls({ repo: String(gh.repo), token: readSecret(String(gh.tokenFile)).trim() });
+    const confirmed = typeof rc.confirmed === 'string' ? readConfirmedFile(rc.confirmed) : undefined;
+    // The import and the continuous mirror (koine/0.3/A05/T02): before each reconciler round, never past it.
+    mirror = new Mirror({
+      spec: () => main.spec, repo: String(c.koine), git: new CliGit(String(c.koine)),
+      write: compute => agent.runInternal('importer', IMPORTER_ACTOR, compute), planAt: () => UNWIRED_AT, effectiveDay: () => SPEC_GATE_FROM,
+      state: { load: () => store.importState() as MirrorState | undefined, save: st => store.saveImportState(st) },
+      since: rc.since, target: () => {
+        const t = reconciler?.reconciledThrough();
+        return typeof t === 'string' ? t : undefined;
+      },
+      confirmed: confirmed ? () => confirmed : undefined, now, log,
+    });
     reconciler = new Reconciler({
       spec: () => main.spec, git: new CliGit(String(c.koine)), pulls, events: () => store.mirror(),
       write: compute => agent.runInternal('reconciler', RECONCILER_ACTOR, compute), planAt: () => UNWIRED_AT, findingsAt: () => ({ assignees: () => undefined }),
       effectiveDay: () => SPEC_GATE_FROM,
       state: { load: () => store.reconcileState() as ReconcileState | undefined, save: st => store.saveReconcileState(st) },
+      imported: () => mirror!.held(),
+      mirroredThrough: () => mirror!.through(),
       since: rc.since, now, log,
     });
-    setInterval(() => void reconciler!.tick().catch(e => log(`ledger reconciler: ${(e as Error).message}`)), every).unref();
+    // The mirror and the reconciler in turn, one commit at a time, until neither moves (review 1 M1).
+    const quiet = { imported: [], mirrored: 0 };
+    const round = () => alternate(
+      { tick: () => mirror!.tick().catch(e => (log(`ledger import: ${(e as Error).message}`), quiet)) },
+      { tick: () => reconciler!.tick().catch(e => (log(`ledger reconciler: ${(e as Error).message}`), { reconciled: 0, closed: 0 })) },
+    );
+    let running = false;
+    const once = () => {
+      if (running) return;
+      running = true;
+      void round().finally(() => (running = false));
+    };
+    setInterval(once, every).unref();
     setInterval(() => void reconciler!.selfCheck().catch(e => log(`ledger reconciler: self-check failed: ${(e as Error).message}`)), SELF_CHECK_MS).unref();
   }
   followMain(koine, main.commit, m => {
