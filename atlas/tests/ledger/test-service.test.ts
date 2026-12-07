@@ -52,13 +52,13 @@ const gitAsync = (repo: string, ...args: string[]): Promise<string> => new Promi
   execFile('git', ['-C', repo, ...args], { encoding: 'utf8', timeout: 5000 }, (e, out) => (e ? reject(e) : resolve(out)));
 });
 
-/** One request on the socket, its answer; fails after 10 s. */
-function ask(sock: string, request: unknown): Promise<Record<string, unknown>> {
+/** One request on the socket, its answer; fails after `ms` (10 s unless given). */
+function ask(sock: string, request: unknown, ms = 10_000): Promise<Record<string, unknown>> {
   return new Promise((resolve, reject) => {
     const c = net.createConnection(sock);
     let data = '';
     c.setEncoding('utf8');
-    c.setTimeout(10_000, () => c.destroy(new Error('no answer within 10 s')));
+    c.setTimeout(ms, () => c.destroy(new Error(`no answer within ${ms / 1000} s`)));
     c.on('connect', () => c.write(`${JSON.stringify(request)}\n`));
     c.on('data', x => (data += x));
     c.on('end', () => resolve(JSON.parse(data) as Record<string, unknown>));
@@ -122,13 +122,18 @@ describe('the test service (row 79)', () => {
     });
     expect(ready).toMatchObject({ since: expect.stringMatching(/^[0-9a-f]{40}$/), github: expect.stringMatching(/^http:\/\/127\.0\.0\.1:[0-9]+$/) });
     const actor = { session: 'project', label: 'test' };
+    // The agent answers one request at a time, in arrival order (ledger/agent/agent.ts, `handle`), and
+    // the import signs and posts its two hundred events in one turn (`runInternal`): a status sent
+    // meanwhile waits for all of them, about 1 s on a workstation and over 10 s on the CI runner
+    // (koine#991). So the status asks here wait up to 60 s, inside the case's 180 s.
     const until = async (what: string, ok: (s: Record<string, any>) => boolean) => {
-      for (let i = 0; i < 90; i++) {
-        const s = await ask(String(ready.socket), { op: 'status', cwd, actor });
+      const end = Date.now() + 90_000;
+      for (;;) {
+        const s = await ask(String(ready.socket), { op: 'status', cwd, actor }, 60_000);
         if (ok(s)) return s;
+        if (Date.now() > end) throw new Error(`${what} not within 90 s:\n${err}`);
         await new Promise(r => setTimeout(r, 1000));
       }
-      throw new Error(`${what} not within 90 s:\n${err}`);
     };
     // the import of koine at the first commit, then the reconciler's start there
     await until('the reconciler\'s start', s => s.reconcile?.through === ready.since && s.reconcile?.restored === true);
