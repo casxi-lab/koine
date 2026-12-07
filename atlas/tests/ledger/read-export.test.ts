@@ -210,6 +210,9 @@ describe('the status reader judges the rendered page (no 84–92, 94–101, 108,
       const line = lineOf(start) + (code === 'od-duplicate' ? 1 : 0);
       expect(at, `${code} at ${line}`).toContainEqual([code, line, true]);
     }
+    // the row of another project's task is also on that project's page: status rows on two pages
+    expect(s.diagnostics.filter(d => d.code === 'status-duplicate' && d.message.includes('two pages')).map(d => [d.src?.path, d.src?.line]))
+      .toContainEqual([renderedPage('koine', '0.3'), lineOf('| kosmo/0.1/F00/T00')]);
     expect(at).toContainEqual(['od-table-place', lineOf('| 编号 | 待决定事项') + FAULTY.split('\n').slice(lineOf('| 编号 | 待决定事项')).findIndex(l => l.startsWith('| 编号 | 待决定事项')) + 1, true]);
     // 下一步 is the ledger's: the rendered page's (none is rendered) is not read
     expect(s.diagnostics.filter(d => d.code === 'next-item-unparsed' || d.code === 'next-unknown-task')).toEqual([]);

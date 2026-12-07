@@ -113,6 +113,20 @@ describe('the bundle across the cutover (no 28, 31, 55, 57, 62, 64, 67, 105–11
   });
 });
 
+describe('a row of the rendered page the plans do not define (no 58, 78)', () => {
+  it('is reported at its line in the export, by the join and by the stage checks', LIMIT, async () => {
+    const r = repo();
+    const a = r.git('rev-parse', 'HEAD').trim();
+    const { commit: ledger } = await r.exportAt(a);
+    r.cutover('koine');
+    // a plan change cancels nothing but drops C00/T05's row (and its milestone's queue entry) from the plan
+    const plan = koinePlan().replace(/\| koine\/0\.3\/C00\/T05 \|[^\n]*\n/, '').replace(/\| \d+ \| `koine\/0\.3\/C00\/T05` \|[^\n]*\n/, '');
+    const b = await bundle(r, r.merge({ 'plans/koine-0.3.md': plan }));
+    const at = b.diagnostics.filter(d => d.message.includes('koine/0.3/C00/T05') && /status-unknown|status-undefined/.test(d.code)).map(d => [d.code, d.src?.path, d.src?.sha === ledger]);
+    expect(at).toEqual([['stage-status-undefined', 'snapshot/koine-0.3/status.md', true], ['join-status-unknown', 'snapshot/koine-0.3/status.md', true]]);
+  });
+});
+
 describe('the slice of a switched stage\'s task (no 29)', () => {
   it('quotes its status row, findings and decisions from the rendered page at the ledger commit', LIMIT, async () => {
     const r = repo();

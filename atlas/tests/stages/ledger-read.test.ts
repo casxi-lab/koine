@@ -75,13 +75,13 @@ describe('a switched stage is checked on the rendered page (no 70–80, 145–14
 
   it('the rows\' IDs, words and notes are judged on the rendered page (no 71–79)', () => {
     const page = splitRendered('| krepi/0.1/F00/T00 | DONE | PASS | x |\n| krepi/0.1/F00/T09 | PLANNED | NOT RUN | x |\n'
-      + `| krepi/0.1/F00/T01 | COMPLETE | NOT RUN | ${'长'.repeat(301)} |\n| krepi/0.1/F00/T01 | PLANNED | NOT RUN | 重复 |\n`, '',
-    '| krepi/0.1/F00 | IN PROGRESS | NOT RUN | 基座 |\n| krepi/0.2/F00 | PLANNED | NOT RUN | 别的阶段 |\n');
+      + `| krepi/0.1/F00/T01 | COMPLETE | NOT RUN | ${'长'.repeat(301)} |\n| krepi/0.1/F00/T01 | PLANNED | NOT RUN | 重复 |\n`, '| krepi/0.1/V00/T01 | PLANNED | NOT RUN | 已取消 |\n',
+    '| krepi/0.1/F00 | IN PROGRESS | NOT RUN | 基座 |\n| krepi/0.2/F00 | PLANNED | NOT RUN | 别的阶段 |\n| krepi/0.1/X1 | PLANNED | NOT RUN | 编号 |\n');
     const got = judge(splitTree(), 'krepi', switched('krepi', '0.1', page));
     expect(got.map(([code, path]) => [code, path])).toEqual([
-      ['stage-id-stage', 'snapshot/krepi-0.1/status.md'], ['stage-status-row', 'snapshot/krepi-0.1/status.md'],
+      ['stage-id-stage', 'snapshot/krepi-0.1/status.md'], ['stage-id-invalid', 'snapshot/krepi-0.1/status.md'], ['stage-status-row', 'snapshot/krepi-0.1/status.md'],
       ['stage-status-note', 'snapshot/krepi-0.1/status.md'], ['stage-status-unpassed', 'snapshot/krepi-0.1/status.md'],
-      ['stage-status-duplicate', 'snapshot/krepi-0.1/status.md'], ['stage-status-undefined', 'snapshot/krepi-0.1/status.md'],
+      ['stage-status-duplicate', 'snapshot/krepi-0.1/status.md'], ['stage-status-undefined', 'snapshot/krepi-0.1/status.md'], ['stage-status-cancelled', 'snapshot/krepi-0.1/status.md'],
     ]);
     expect(got.every(([, , line]) => line !== undefined)).toBe(true);
   });
