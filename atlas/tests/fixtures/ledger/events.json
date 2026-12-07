@@ -1433,6 +1433,30 @@
   },
   {
     "id": "fixture-chain-058",
+    "type": "slots.set",
+    "project": "koine",
+    "subject": "koine",
+    "expect": 57,
+    "mode": "ledger",
+    "source": "session",
+    "actor": {
+      "session": "project",
+      "label": "calculator-12"
+    },
+    "at": "2026-12-05T04:57:00Z",
+    "payload": {
+      "slots": 2,
+      "decision": "OD-D202",
+      "date": "2026-12-05",
+      "stage": "0.4"
+    },
+    "sig": "v8PJQ17BcC+Iz3mtWv+vPOtVy5E+YFOl1zoZddKMD7uhg5kfqpOGS1+C/w2//yiC0LDQbok9NdcdJH1UdFMkmg==",
+    "seq": 58,
+    "prev": "d132e13cfcacf3b05c2ca2314c2cffb1d994e2094bb3cb78d031dbd3197cd652",
+    "hash": "126795568b1f03fcf1ca0b8b16c8f0869b756189cee6c086f7ead2f263b28209"
+  },
+  {
+    "id": "fixture-chain-059",
     "type": "claim.confirm",
     "project": "koine",
     "subject": "koine/0.3/A05/T00",
@@ -1443,7 +1467,7 @@
       "session": "project",
       "label": "calculator-12"
     },
-    "at": "2026-12-05T04:57:00Z",
+    "at": "2026-12-05T04:58:00Z",
     "payload": {
       "claim": "merged",
       "record": "progress/history/koine/2026-12-07-a05-t00-plan-change.md",
@@ -1460,9 +1484,9 @@
       },
       "commit": "c0ffee0000000000000000000000000000000000"
     },
-    "sig": "v8PJQ17BcC+Iz3mtWv+vPOtVy5E+YFOl1zoZddKMD7uhg5kfqpOGS1+C/w2//yiC0LDQbok9NdcdJH1UdFMkmg==",
-    "seq": 58,
-    "prev": "d132e13cfcacf3b05c2ca2314c2cffb1d994e2094bb3cb78d031dbd3197cd652",
-    "hash": "e94ec5dbef7a96287cbe4e6196e3f2e6439806cf633bc6eb8fb35743e16d4143"
+    "sig": "AyZyjKJ3/+u6T+lFADIW0Fonk3Lrk/iijSQYH7qvJentMSMyOL6fX252FXrpPTb3LM+mFOLF1PNAbVQ4C4ImVw==",
+    "seq": 59,
+    "prev": "126795568b1f03fcf1ca0b8b16c8f0869b756189cee6c086f7ead2f263b28209",
+    "hash": "04ba330d64e46903dc67c4c5519d79fef51df6f106f90b6191621a6491f339e6"
   }
 ]

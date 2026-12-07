@@ -792,6 +792,16 @@ describe('snapshots (rows 70–72 and 91)', () => {
     expect(out.files.has('snapshot/koine-0.3/slots.tsv')).toBe(false);
     expect(out.files.has('snapshot/koine-0.3/decisions.tsv')).toBe(true);
   });
+  it('T60 of the current stage keeps its N when the owner presets the next stage\'s (DD-233; review 1, M-2)', () => {
+    const evs = sealed(privateKey, [
+      { type: 'id.lease', subject: 'OD-D', payload: { from: 251, to: 260 } },
+      { type: 'decision.open', subject: 'OD-D251', payload: { question: 'q', options: ['a'], tasks: [], criteria: [], asked_by: 'x' } },
+      { type: 'decision.answer', subject: 'OD-D251', payload: { answer: 'a', answered_by: 'owner', file: 'koine-03/od-d251.json', sha256: 'b'.repeat(64) } },
+      { type: 'slots.set', subject: 'koine', payload: { slots: 6, decision: 'OD-D251', date: '2026-12-05', stage: '0.3' } },
+      { type: 'slots.set', subject: 'koine', payload: { slots: 2, decision: 'OD-D251', date: '2026-12-06', stage: '0.4' } },
+    ]);
+    expect(files(evs).files.get('snapshot/koine-0.3/slots.tsv')).toBe('slots\tdecision\tdate\tseq\n6\tOD-D251\t2026-12-05\t4\n');
+  });
   it('T58 lists an ADR number under the project that leased it (OD-D301 question 2)', () => {
     const evs = sealed(privateKey, [
       { type: 'id.lease', subject: 'ADR', payload: { from: 84, to: 84 }, project: 'kalyx' },

@@ -18,7 +18,7 @@
 // findings) are in the ledger, not on this page.
 
 import { genesisFacts, type Fact } from '../../shared/ledger/genesis.ts';
-import { replay, type Group, type LedgerEvent } from '../../shared/ledger/projection.ts';
+import { replay, slotsOf, type Group, type LedgerEvent } from '../../shared/ledger/projection.ts';
 import type { LedgerSpec } from '../../shared/ledger/spec.ts';
 import { RENDER_MARK } from '../export/snapshot.ts';
 import { fromRoot } from './links.ts';
@@ -115,9 +115,8 @@ export function renderStatus(o: RenderOptions, project: string, stage: string, e
   } else {
     section('tasks', ordered(tasks).map(taskCells));
   }
-  // Only a value that holds for this stage (DD-233): the next stage's page starts from the initial value.
-  const own = Object.hasOwn(g.slots, project) ? g.slots[project] : undefined;
-  const slots = own && (own.stage === null || own.stage === stage) ? own : undefined;
+  // Only this stage's value (DD-233): the next stage's page starts from the initial value.
+  const slots = slotsOf(g, project, stage);
   if (slots) section('slots', [[String(slots.slots), slots.decision === '' ? DASH : slots.decision, slots.date]]);
   section('open-decisions', ordered(of('decision.row', f => f.value.table === 'open')).map(cellsOf));
   section('decided', ordered(of('decision.row', f => f.value.table !== 'open')).map(cellsOf));

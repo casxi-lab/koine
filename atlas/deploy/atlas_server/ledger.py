@@ -430,7 +430,8 @@ _STATUS_PAGE = re.compile(r"progress/projects/[a-z]+-([0-9]+\.[0-9]+)(?:-[a-z][0
 
 def _imported_stage(spec, v):
     """The stage an imported slots.set holds for (DD-233; projection.ts's importedStage): its value's
-    stage, else that of the status page it was read from, else None."""
+    stage, else that of the status page it was read from, else None (a value whose stage cannot be told
+    changes nothing)."""
     if spec.is_shape("stage", v.get("stage")):
         return v["stage"]
     m = _STATUS_PAGE.fullmatch(v["page"]) if isinstance(v.get("page"), str) else None
@@ -456,12 +457,14 @@ def _genesis_fact(spec, g, ev, fact, v):
         t["work"] = _work_of(spec, t)
         t["seq"] = ev["seq"]
     elif fact == "slots.set":
+        # The importer holds one N per project (its page's): a removal takes the project's N away.
+        stage = _imported_stage(spec, v)
         if gone:
             g["slots"].pop(ev["subject"], None)
-        elif _is_int(v.get("slots")) and v["slots"] >= 1:
-            g["slots"][ev["subject"]] = {"slots": v["slots"], "decision": v["decision"] if isinstance(v.get("decision"), str) else "",
-                                         "date": v["date"] if isinstance(v.get("date"), str) else "",
-                                         "stage": _imported_stage(spec, v), "seq": ev["seq"]}
+        elif stage is not None and _is_int(v.get("slots")) and v["slots"] >= 1:
+            g["slots"].setdefault(ev["subject"], {})[stage] = {
+                "slots": v["slots"], "decision": v["decision"] if isinstance(v.get("decision"), str) else "",
+                "date": v["date"] if isinstance(v.get("date"), str) else "", "seq": ev["seq"]}
     elif fact == "decision.row" and isinstance(v.get("id"), str) and spec.is_shape("decision", v["id"]):
         if gone:
             g["decisions"].pop(v["id"], None)
@@ -496,8 +499,9 @@ def apply_event(spec, p, ev):
     elif typ in ("slot.assign", "slot.release"):
         t["slot"] = typ[len("slot."):]
     elif typ == "slots.set":
-        g["slots"][ev["subject"]] = {"slots": pl["slots"], "decision": pl["decision"], "date": pl["date"], "stage": pl["stage"],
-                                     "seq": ev["seq"]}
+        # N by project, then by the stage it holds for: each stage keeps its own (DD-233; review 1, M-2).
+        g["slots"].setdefault(ev["subject"], {})[pl["stage"]] = {"slots": pl["slots"], "decision": pl["decision"], "date": pl["date"],
+                                                                "seq": ev["seq"]}
     elif typ == "decision.open":
         g["decisions"][ev["subject"]] = {"state": "open", "tasks": _str_list(pl.get("tasks")),
                                          "criteria": _str_list(pl.get("criteria")), "file": None, "sha256": None,

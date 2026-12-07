@@ -514,15 +514,23 @@ describe('N of a stage after the next stage is instantiated (DD-233, the plan ch
     const v = planView(plans, (p, s) => l.facts(p, s), current);
     expect(v.slots('koine', '0.3')!.slots).toBe(6);
     expect(v.slots('koine', '0.4')!.slots).toBe(initialSlots('koine', '0.4'));
-    // A later `slots.set` of 0.4 holds for 0.4 only.
+    // A later `slots.set` of 0.4 holds for 0.4 only; 0.3 keeps its own (review 1, M-2).
     l.slots('koine', 2, '0.4');
     const w = planView(plans, (p, s) => l.facts(p, s), current);
-    expect([w.slots('koine', '0.3')!.slots, w.slots('koine', '0.4')!.slots]).toEqual([initialSlots('koine', '0.3'), 2]);
+    expect([w.slots('koine', '0.3')!.slots, w.slots('koine', '0.4')!.slots]).toEqual([6, 2]);
+  });
+  it('the owner presets the next stage\'s N while the current stage runs: the current stage keeps its own (review 1, M-2)', () => {
+    const l = new Ledger().slots('koine', 6, '0.3').slots('koine', 2, '0.4');
+    const v = planView(plans, (p, s) => l.facts(p, s), new Map([['koine', '0.3']]));
+    expect([v.slots('koine', '0.3')!.slots, v.slots('koine', '0.4')!.slots]).toEqual([6, 2]);
+    expect(activeSlots(plans[0], l.facts('koine', '0.3')).slots).toBe(6);
   });
   it('an imported value holds for the stage of the page it was read from', () => {
     const l = new Ledger().importedSlots('koine', 5, 'progress/projects/koine-0.3.md');
     const v = planView(plans, (p, s) => l.facts(p, s), current);
     expect([v.slots('koine', '0.3')!.slots, v.slots('koine', '0.4')!.slots]).toEqual([5, 3]);
-    expect(replay(spec, l.events).groups.main.slots.koine).toMatchObject({ slots: 5, stage: '0.3' });
+    expect(replay(spec, l.events).groups.main.slots.koine['0.3']).toMatchObject({ slots: 5 });
+    // A value whose stage cannot be told (not read from a status page) changes nothing.
+    expect(new Ledger().importedSlots('koine', 5, 'progress/projects/README.md').facts('koine', '0.3').slots).toBeUndefined();
   });
 });

@@ -297,6 +297,8 @@ export function eventChain(spec: LedgerSpec): LedgerEvent[] {
     ['genesis', 'koine', { fact: 'task.pause', value: { task: 'koine/0.3/C00/T04', record: 'progress/history/koine/2026-12-05-pause.md', decision: '—' }, source: 'koine@9bfc435a:progress/projects/koine-0.3.md:54' }, { mode: 'derived', source: 'importer' }],
     ['genesis', 'koine', { fact: 'task.stop', value: { task: 'koine/0.3/C00/T05', removed: true }, source: 'koine@9bfc435a:progress/projects/koine-0.3.md:55' }, { mode: 'derived', source: 'importer' }],
     ['genesis', 'koine', { fact: 'decision.row', value: { id: 'OD-D246', removed: true }, source: 'koine@9bfc435a:progress/projects/koine-0.3.md:140' }, { mode: 'derived', source: 'importer' }],
+    // N preset for the next stage while 0.3 runs: each stage keeps its own (DD-233; review 1, M-2)
+    ['slots.set', 'koine', { slots: 2, decision: 'OD-D202', date: '2026-12-05', stage: '0.4' }],
     // a plan change reopens D1 of A (criteria_reopened, koine/0.3/A05/T01 D1): D1 is unchecked again
     ['claim.confirm', A, { claim: 'merged', record: 'progress/history/koine/2026-12-07-a05-t00-plan-change.md', values: { criteria_reopened: [{ task: A, after_batch: 2, criteria: ['D1'] }] }, commit: COMMIT }, { source: 'reconciler' }],
   ];

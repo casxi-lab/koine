@@ -32,7 +32,7 @@
 // handed to sessions and no event names yet (review L2; injected as `taken`).
 
 import { splitNumber } from '../../shared/ledger/guards.ts';
-import { byCodePoint, groupOfEvent, type Group, type LedgerEvent, type Projection, type TaskState } from '../../shared/ledger/projection.ts';
+import { byCodePoint, groupOfEvent, slotsOf, type Group, type LedgerEvent, type Projection, type TaskState } from '../../shared/ledger/projection.ts';
 import { isSharedPrefix, type LedgerSpec } from '../../shared/ledger/spec.ts';
 import type { Slots, TaskSlot } from '../../shared/ledger/next.ts';
 import { shownWait, shownWork, stopUntils } from '../../shared/ledger/wait.ts';
@@ -214,10 +214,10 @@ function noticesRows(g: Group, project: string): Row[] {
   return ns.map(n => row('T59', [n.seq, n.kind, n.about, n.to, n.acked]));
 }
 
-/** T60 of a stage: only from a slots.set that holds for it (DD-233); another stage's N is not this one's. */
+/** T60 of a stage: only from the slots.set of that stage (DD-233); another stage's N is not this one's (review 1, M-2). */
 function slotsRows(g: Group, project: string, stage: string): Row[] | undefined {
-  const s = own(g.slots, project);
-  return s && (s.stage === null || s.stage === stage) ? [row('T60', [s.slots, s.decision, s.date, s.seq])] : undefined;
+  const s = slotsOf(g, project, stage);
+  return s ? [row('T60', [s.slots, s.decision, s.date, s.seq])] : undefined;
 }
 
 export interface SnapshotResult {

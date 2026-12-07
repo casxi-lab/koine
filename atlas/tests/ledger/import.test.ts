@@ -542,7 +542,7 @@ describe('the rendered page and the comparison (D1: no 15, 18, 19)', () => {
     const snap = snapshotFiles(spec, p, Extras.from(spec, events), view, events);
     const status = snap.files.get('snapshot/koine-0.3/status.md')!;
     expect(status).toBe(renderStatus({ spec, names }, 'koine', '0.3', events));
-    expect(snap.files.get('snapshot/koine-0.3/slots.tsv')).toBe(`slots\tdecision\tdate\tseq\n6\tOD-D274\t2026-12-05\t${p.groups.main.slots.koine.seq}\n`);
+    expect(snap.files.get('snapshot/koine-0.3/slots.tsv')).toBe(`slots\tdecision\tdate\tseq\n6\tOD-D274\t2026-12-05\t${p.groups.main.slots.koine['0.3'].seq}\n`);
     expect(snap.files.get('snapshot/kyto-0.1/slots.tsv')).toBeUndefined();
     // the decisions imported are T57's rows (asked and answered)
     expect(snap.files.get('snapshot/koine-0.3/decisions.tsv')!.split('\n').slice(1, -1).map(l => l.split('\t').slice(0, 2))).toEqual([['OD-D274', '已决定'], ['OD-D285', '已决定'], ['OD-D290', '待决']]);

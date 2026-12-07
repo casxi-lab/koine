@@ -12,7 +12,7 @@
 
 import { genesisStep, type Fact } from './genesis.ts';
 import type { FindingFacts, LedgerFacts, TaskFacts } from './next.ts';
-import { groupOfEvent, ownerOf, type Group, type LedgerEvent } from './projection.ts';
+import { groupOfEvent, ownerOf, slotsOf, type Group, type LedgerEvent } from './projection.ts';
 import type { LedgerSpec } from './spec.ts';
 import { stopStep } from './wait.ts';
 
@@ -115,7 +115,7 @@ export type IndexSource = readonly LedgerEvent[] | (() => FactsIndex | undefined
  * The facts of a project from the main group and the index (without it: no stop's until, no wait's seq,
  * no pending close, no merge order, no finding). The index may be given as a function: it is then
  * computed the first time a fact needs it (the guards of one event rarely do). With `stage`, N is
- * the project's `slots.set` only when it holds for that stage (DD-233).
+ * the project's `slots.set` of that stage (DD-233; each stage keeps its own, review 1 M-2).
  */
 export function ledgerFacts(spec: LedgerSpec, g: Group, project: string, indexOf?: FactsIndex | (() => FactsIndex | undefined), stage?: string): LedgerFacts {
   let cached: FactsIndex | undefined;
@@ -131,10 +131,9 @@ export function ledgerFacts(spec: LedgerSpec, g: Group, project: string, indexOf
     .filter(([id]) => ownerOf(spec, id) === project)
     .map(([id, d]) => ({ id, open: d.state === 'open', tasks: d.tasks }));
   const notices = Object.values(g.notices).filter(n => n.project === project).map(n => ({ kind: n.kind, about: n.about, to: n.to, acked: n.acked }));
-  // N holds for the stage its slots.set names (DD-233): another stage of the project starts from its
-  // initial value. Without `stage` (a caller reading no stage) and for a value naming none, N as written.
-  const s = Object.hasOwn(g.slots, project) ? g.slots[project] : undefined;
-  const slots = s && (stage === undefined || s.stage === null || s.stage === stage) ? s.slots : undefined;
+  // N holds for the stage its slots.set names (DD-233): a stage without one starts from its initial
+  // value. Without `stage` (a caller reading no stage), the last N written.
+  const slots = slotsOf(g, project, stage)?.slots;
   return {
     task: (id: string): TaskFacts | undefined => {
       if (!Object.hasOwn(g.tasks, id)) return undefined;
