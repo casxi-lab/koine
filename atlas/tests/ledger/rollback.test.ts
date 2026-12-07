@@ -9,6 +9,8 @@ import { mkdtempSync, readFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
+import { reachedDocuments } from '../../extractor/sources/documents.ts';
+import { linkFacts } from '../../extractor/sources/links.ts';
 import { normalCell } from '../../ledger/import/compare.ts';
 import { linkTargets, toRoot } from '../../ledger/import/links.ts';
 import { prepare, readExport, rollback } from '../../ledger/rollback/main.ts';
@@ -160,7 +162,7 @@ describe('the records merged while the project was switched (no 130)', () => {
   it('are linked from the status page rendered back; a record merged before the cutover is not listed', LIMIT, async () => {
     const { r, cutovers } = await switched();
     const record = (name: string) => `---\nkind: batch\ndate: 2026-12-08\ntask: koine/0.3/A05/T01\nbatch: 1\n---\n\n# ${name}\n`;
-    r.merge({ 'progress/history/koine/2026-12-08-a05-t01-batch1.md': record('甲'), 'progress/history/kyto/2026-12-08-x.md': record('乙') });
+    r.merge({ 'README.md': '# koine\n\n[进度总览](progress/README.md)\n', 'progress/history/koine/2026-12-08-a05-t01-batch1.md': record('甲'), 'progress/history/kyto/2026-12-08-x.md': record('乙') });
     r.merge({ 'progress/history/koine/2026-12-09-a05-t01-batch2.md': record('丙'), 'atlas/README.md': '改\n' });
     const rev = r.git('rev-parse', 'HEAD').trim();
     const res = await prepare({ repo: r.work, rev, project: 'koine', day: '2026-12-09', nextItems: () => [] });
@@ -171,6 +173,23 @@ describe('the records merged while the project was switched (no 130)', () => {
     // each linked from the status page (入口可达: the overview links the status page, the status page the record)
     expect(linkTargets(line, 'progress/projects/koine-0.3.md')).toEqual(res.records);
     expect(page).not.toContain('2026-12-05-a05-t00-close.md)、');
+    // 入口可达 as the extractor judges it (extractor/sources/documents.ts, koine/0.3/A01/T02): with the row 已回退 the
+    // records no longer count as reached through the table; the pointer page does not reach them, the page rendered back does
+    const reached = (files: Record<string, string>) => {
+      const c = r.merge(files);
+      const md = r.git('ls-tree', '-r', '--name-only', c).split('\n').filter(f => f.endsWith('.md'));
+      const facts = new Map(md.map(f => [f, linkFacts(r.git('show', `${c}:${f}`))]));
+      const rows = r.git('show', `${c}:docs/governance/tracking.md`);
+      const ledger = new Map(Object.entries(STAGES).filter(([p, st]) => rows.includes(`| ${p} | ${st} | 台账 |`)));
+      return reachedDocuments(facts, ledger);
+    };
+    const back = res.files.get('docs/governance/tracking.md')!;
+    const pointer = reached({ 'docs/governance/tracking.md': back });
+    expect(res.records.filter(x => pointer.has(x))).toEqual([]);
+    const rolled = reached(Object.fromEntries(res.files));
+    expect(res.records.filter(x => rolled.has(x))).toEqual(res.records);
+    // kyto, still 台账, reaches its record through the table
+    expect(rolled.has('progress/history/kyto/2026-12-08-x.md')).toBe(true);
     // without one, no records line
     const kalyx = await prepare({ repo: r.work, rev, project: 'kalyx', day: '2026-12-09', nextItems: () => [] });
     expect(kalyx.files.get('progress/projects/kalyx-0.2.md')!.includes(RECORDS_LINE)).toBe(false);
