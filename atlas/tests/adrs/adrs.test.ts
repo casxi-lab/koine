@@ -364,6 +364,15 @@ describe('ADR files', () => {
     expect(part.entities.filter(e => e.kind === 'decision')).toHaveLength(1 + 7 + 1 + 1);
   });
 
+  it('takes ADR numbers voided in the ledger as gaps of the numbering (koine/0.3/A05/T01 D3, row 43)', () => {
+    const set = () => ['0001-multi-repository.md', '0003-extensible-application-platform.md', '0004-raspberry-pi-5-platform.md'].map(n => parse(n));
+    expect(linkAdrs(set()).diagnostics.filter(d => d.code === 'adr-numbering').map(d => d.message)).toEqual(['ADR numbers must be unique and contiguous from 0001 (gap at 0002)']);
+    expect(linkAdrs(set(), { voidAdrs: new Set([2]) }).diagnostics.map(d => d.code)).not.toContain('adr-numbering');
+    // A voided number does not stand for another one.
+    expect(linkAdrs(set(), { voidAdrs: new Set([5]) }).diagnostics.filter(d => d.code === 'adr-numbering').map(d => d.message))
+      .toEqual(['ADR numbers must be unique and contiguous from 0001 (gap at 0002; voided in the ledger: 0005)']);
+  });
+
   it('reads creation and amendments from the first-parent log', () => {
     const c = (sha: string, pr: number | undefined, changes: [string, string, string?][]) => ({
       sha, parents: [], t: '2026-11-01T00:00:00-07:00', ct: 0, author: '', authorEmail: '', subject: '', body: '',

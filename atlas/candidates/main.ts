@@ -125,9 +125,10 @@ export function leadLines(prose: readonly string[]): { line: number; text: strin
 const HEADING = /^(#{1,6})\s+(.+?)\s*#*\s*$/u;
 
 /**
- * The anchor of the heading on each line, as check-docs.py makes anchors (koine's scripts/heading_anchors.py):
- * GitHub's, github-slugger on the heading's rendered text, with -1, -2 … for repeats that skip anchors already used.
- * The heading lines are check-docs.py's (ATX headings at the start of a line); their text is the one parse/md.ts renders.
+ * The anchor of the heading on each line, as check-docs.py made anchors (koine's scripts/heading_anchors.py, deleted in
+ * koine/0.3/A01/T02 batch 1): GitHub's, github-slugger on the heading's rendered text, with -1, -2 … for repeats that
+ * skip anchors already used. The heading lines are check-docs.py's (ATX headings at the start of a line); their text is
+ * the one parse/md.ts renders.
  */
 export function headingAnchors(prose: readonly string[]): Map<number, string> {
   const next = createSlugger();

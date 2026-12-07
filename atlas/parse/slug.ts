@@ -4,16 +4,11 @@
 // numbers, marks, `-`, `_` and spaces), turns spaces into `-` and appends `-1`, `-2`, … to repeated
 // slugs within one document. github-slugger implements exactly that; feed it the heading's plain
 // text (code spans keep their content, link and emphasis markup is gone, HTML is dropped), which is
-// what parse/md.ts passes. koine's scripts/heading_anchors.py, which check-docs.py uses, computes
-// the same anchors from the raw heading line with a copy of
-// github-slugger's set of dropped code points (tests/lib/slug.test.ts checks that copy, and every
-// anchor link in casxi-build).
+// what parse/md.ts passes. These are the only heading anchors of koine's checks: the link and anchor
+// checks of the extractor (extractor/sources/links.ts) read them since koine/0.3/A01/T02 batch 1,
+// which deleted koine's scripts/heading_anchors.py, the checker's own copy of the algorithm.
 
 import GithubSlugger, { slug as githubSlug } from 'github-slugger';
-import { regex } from 'github-slugger/regex.js';
-
-/** The characters github-slugger drops from heading text (its regex.js); the checker's copy is tested against it. */
-export const droppedCharacters: RegExp = regex;
 
 /** Anchor of one heading text, without duplicate tracking. */
 export function slug(text: string): string {

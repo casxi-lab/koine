@@ -8,7 +8,9 @@ stay those of the file. The shape of the TS reading table and the stage plans' r
 9 are checked by the extractor too (atlas/extractor/sources/readings.ts and stages.ts; koine/0.3/A01/T01 batch 1), and
 so are the findings registers, the status rows and "下一步" of the stage status pages, with the stage counts this
 script printed (stage-pages.ts, batch 2), and the retired krepi ID ledger and the progress overview (id-ledger.ts and
-stage-pages.ts, batch 3, which deleted check_krepi_stages.py).
+stage-pages.ts, batch 3, which deleted check_krepi_stages.py). The links, anchors and math of the documents are checked by
+the extractor as well (links.ts and math.ts; koine/0.3/A01/T02 batch 1, which deleted heading_anchors.py and
+check_math.py); this script still reads the links for the counts it prints and for the reachability of the documents.
 """
 
 from __future__ import annotations
@@ -23,9 +25,7 @@ from check_cas_records import validate_cas_records
 from check_citations import validate_citations
 from check_cas_stages import validate_cas_stages
 from check_cas_tracks import validate_cas_tracks
-from check_documents import RULES_PAGE, outside_repository, validate_documents
-from heading_anchors import heading_anchors
-from check_math import check_math
+from check_documents import validate_documents
 
 
 IGNORED = {".git", ".venv", "artifacts", "work", "__pycache__", "node_modules"}
@@ -62,7 +62,8 @@ def split_front_matter(text: str) -> tuple[list[str] | None, int]:
 
 
 def blank_front_matter(text: str) -> str:
-    """Replace the front matter by as many empty lines, so that body line numbers stay the same."""
+    """Replace the front matter by as many empty lines, so that body line numbers stay the same (the input of the math
+    checks, now the extractor's, atlas/extractor/sources/math.ts; tests/test_check_docs.py still tests it)."""
     _, size = split_front_matter(text)
     if not size:
         return text
@@ -95,11 +96,6 @@ def prose(text: str, path: Path, errors: list[str]) -> str:
     if fence:
         errors.append(f"{path}: unclosed code fence")
     return "\n".join(result)
-
-
-def anchors(text: str) -> set[str]:
-    """The anchors of a prose body: <a id|name> anchors and GitHub's heading anchors (heading_anchors.py)."""
-    return set(re.findall(r'<a\s+[^>]*(?:id|name)=[\"\']([^\"\']+)', text)) | set(heading_anchors(text).values())
 
 
 def table_rows(text: str):
@@ -138,10 +134,6 @@ def validate(root: Path, warnings: list[str] | None = None) -> tuple[list[str], 
     files = documents(root)
     texts = {path.resolve(): path.read_text() for path in files}
     docs = {path.resolve(): prose(texts[path.resolve()], path.relative_to(root), errors) for path in files}
-    for path in files:
-        errors.extend(f"{path.relative_to(root)}:{number}: {message}"
-                      for number, message in check_math(blank_front_matter(texts[path.resolve()])))
-    anchor_index = {path: anchors(body) for path, body in docs.items()}
     graph: dict[Path, set[Path]] = {path: set() for path in docs}
     link_count = anchor_count = 0
     for path, body in docs.items():
@@ -151,32 +143,20 @@ def validate(root: Path, warnings: list[str] | None = None) -> tuple[list[str], 
         definitions = dict(re.findall(r"(?m)^\[([^\]]+)\]:\s*<?([^\s>]+)>?", body))
         targets = re.findall(r"\]\(<?([^\s)>]+)>?(?:\s+\"[^\"]*\")?\)", body)
         targets += list(definitions.values())
-        for ref in re.findall(r"\]\[([^\]]+)\]", body):
-            if ref not in definitions:
-                errors.append(f"{label}: undefined reference label [{ref}]")
+        # The link and anchor judgments are the extractor's (atlas/extractor/sources/links.ts, koine/0.3/A01/T02 batch
+        # 1); the targets still give the counts and the graph of the reachability below.
         for target in targets:
             parsed = urlsplit(target)
             if parsed.scheme or parsed.netloc:
                 continue
             link_count += 1
-            # A link outside the repository resolves against the local file system: it can pass here and
-            # fail in CI (DD-04); such paths are written as inline code (docs/governance/documents.md).
-            if parsed.path and outside_repository(root, path, unquote(parsed.path)):
-                errors.append(f"{label}: link target {target} is an absolute path or leaves the repository; "
-                              f"write it as inline code ({RULES_PAGE}#链接的目标)")
-                continue
             resolved = (path.parent / unquote(parsed.path)).resolve() if parsed.path else path
             if not resolved.exists():
-                errors.append(f"{label}: missing link target {target}")
                 continue
             if resolved in docs:
                 graph[path].add(resolved)
             if parsed.fragment and resolved.suffix == ".md":
                 anchor_count += 1
-                if resolved not in anchor_index:
-                    anchor_index[resolved] = anchors(prose(resolved.read_text(), resolved, errors))
-                if unquote(parsed.fragment) not in anchor_index[resolved]:
-                    errors.append(f"{label}: missing anchor {target}")
         width = None
         for number, line in enumerate(body.splitlines(), 1):
             if line.startswith("|") and line.endswith("|"):

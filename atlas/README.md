@@ -115,6 +115,11 @@ npm run sync -- --worktree /path/to/koine-worktree --out /path/to/scratch/data
   since K is kept, unpinned. Limits: every source reference names the HEAD commit, so its GitHub
   link shows the committed version; a file only in the working tree has no history and gets the
   warning `timeline-path-unknown`.
+- `--void-adr <nnnn>` (repeatable) names an ADR number voided in the ledger: the numbering check
+  `adr-numbering` takes it as a gap (the ADRs' numbers and the voided ones together run from 0001
+  without a gap; a voided number does not stand for another one). The extractor never reads the
+  ledger branch: `npm run ci-extract` reads it and passes the voided numbers (台账引用, below);
+  there are none before every project that leases reads 台账 (ADR-0076 decision 7).
 - Commits and PRs are read in the repository the text writes, koine, casxi-build and build being
   one repository (`casxi-build@<sha>`, `casxi-build#<n>`): `main@<sha>` after a repository name
   (an owner prefix such as `casxi-lab/` allowed, and between them only spaces, backticks, 的 or
@@ -157,7 +162,7 @@ npm run sync -- --worktree /path/to/koine-worktree --out /path/to/scratch/data
   those whose 工作状态 is 见台账.
 - Exit status: 0 on success; 1 when koine cannot be read or an error diagnostic remains; 2 on a
   usage error (an unknown option or repository, a repository given twice, `--worktree` with
-  `--ref casxi-build=…`).
+  `--ref casxi-build=…`, a `--void-adr` that is not four digits or is 0000).
 - The table spec, read from koine at the commit read, never kept here (`extractor/lib/spec.ts`):
   the `## 表类型` section of `docs/governance/metadata.md` (the summary table, each type's column
   table `| 列 | 值类型 | 必填 | 说明 |` and the variants its lead writes as backticked `a|b|c` strings
@@ -369,6 +374,29 @@ npm run sync -- --worktree /path/to/koine-worktree --out /path/to/scratch/data
   kyto_stage_downstream[kyto/0.1/E00/T00]=0`; koine/0.3/A01/T01 D3). `reading-table` (`extractor/sources/readings.ts`,
   from `scripts/check_readings.py`, deleted in batch 1): the shape of the TS reading table of `docs/governance/task-scoping.md` (one `## 读法表` section with
   one table, the header of T30, a delimiter row, the 23 row labels in order, no empty cell).
+- Link, anchor and math checks moved from `scripts/check-docs.py`, `scripts/heading_anchors.py`,
+  `scripts/check_documents.py` and `scripts/check_math.py` (`extractor/sources/links.ts` and `math.ts`;
+  koine/0.3/A01/T02 batch 1, which deleted `heading_anchors.py` and `check_math.py`; each Python function and test and
+  where it went is in `progress/data/koine-0.3/a01-t02-port-map.tsv`), all errors with the checker's messages, on the
+  Markdown documents at the head read (not on a head read as history). Links, headings and anchors are the parse
+  layer's (`parse/`, the one reading): the destinations of links, images and link reference definitions outside code,
+  math and HTML, the anchors github-slugger gives every heading (setext ones and those in block quotes and list items
+  too; 0.2 DD-147) and the `<a id|name>` anchors of the page's HTML; a destination is then read as the checker read it
+  (`extractor/lib/py.ts`: urlsplit, unquote and posixpath.normpath; one with a scheme or a host is not checked).
+  `link-label-undefined`: a full reference `[text][label]` whose label the page does not define;
+  `link-outside`: a link whose path is absolute or climbs above the repository root at any point (also when it comes
+  back through the checkout's name); `link-target-missing`: a path that names no file or directory of the commit read
+  (a `--worktree` run reads the tracked files, staged new ones included); `link-anchor-missing`: an anchor the
+  Markdown file it names lacks; `link-target-whitespace` and `link-target-fence`: a line ending in whitespace and a
+  fence left open in a Markdown file outside the documents (under `atlas/`, say) that a link with an anchor names, as
+  check-docs judged such a file when it read its anchors (`extractor/lib/prose.ts`). The math of every document, its
+  front matter blanked, lines and characters read as Python read them (`math.ts` does not use the parse layer, whose
+  `$` is not GitHub's): `math-dollars`, `math-unpaired`, `math-delimiter`, `math-escape`, `math-character`,
+  `math-environment`, `math-macro`, `math-heading`, `math-link-text`, `math-emphasis`, `math-block-list`,
+  `math-block-empty` and `math-budget`, the rules of koine's `CONTRIBUTING.md#数学式`. The facts each check reads from a
+  file are kept in the blob cache. `npm run sync` prints the counts check-docs printed for the links after the stage
+  counts, in its keys (`markdown=…, links=…, anchors=…`; koine/0.3/A01/T02 D3): the documents, the links checked and
+  the anchors checked (an anchor to a Markdown file that exists).
 - Categories and lifecycles are read from the category table and the frozen list of koine's
   `docs/governance/documents.md` (`extractor/lib/documents.ts`), with the page's path rules: globs
   matched segment by segment (`*` within a segment, a leading dot too; `**` any number of segments;
@@ -620,6 +648,17 @@ D3's declarations) is read only when its file name starts with that day or a lat
   relation words 前提： and 见 are read outside names 「…」 and code spans, 见 only with no letter or
   digit right before it; the references after them are those of 引用的写法, codes, ADRs (maybe with
   决策 n) and decision numbers, after 见 also paths, Markdown links and pinned citations.
+- Projects in the ledger (koine/0.3/A05/T01 D3; ADR-0076 decision 10): the gate reads the effectivity
+  table (T55, `docs/governance/tracking.md`) at the head read with `ledger/agent/effectivity.ts`, the
+  table's one reader (also the ledger agent's, the reconciler's and the CI step's below). On the
+  current stage status page of a project whose row reads 台账 (`progress/projects/<p>-<x.y>.md` of
+  the stage of its row, krepi's milestone pages `<p>-<x.y>-<m>.md` too: a pointer page) the
+  status-row, decision and finding tables (T08, T09, T12–T14, `LEDGER_TABLES`) are not judged at
+  all; in the overview's T16, 工作状态 `见台账` is taken only on the row (by its `casξ · <p>`) of a
+  project whose row reads 台账, a cutover writing both in one pull request and a rollback undoing
+  both. Everything else is judged as before: the exception sections' tables (T11, T15), T10, T54,
+  T17, and the closed stages read from the overview's first links. A table that does not read takes
+  no project.
 - Records and data files: a record is a file of a record directory of `progress/history/`
   (`RECORD_DIRS` of `extractor/sources/front-matter.ts`) whose name starts with a day; the keys and
   values the extractor already checks there (`extractor/sources/front-matter.ts`) are not judged
@@ -648,10 +687,11 @@ npm run -s ci-extract -- --rev "$(git rev-parse HEAD)" --work /path/to/scratch/c
   checkout (`git rev-parse --show-toplevel` in `atlas/`); clones krepi, kalyx, kosmo and kyto, one
   after another, with `git -c credential.helper= clone --quiet --no-checkout
   https://github.com/casxi-lab/<repository>.git <work>/repos/<repository>` and
-  `GIT_TERMINAL_PROMPT=0` (full history, nothing checked out); then runs the extractor in the same
-  process as `npm run sync -- --ref casxi-build=<rev> --out <work>/data` with
-  `CASXI_REPOS=<work>/repos`. The parse cache is the extractor's (`ATLAS_CACHE`), so a local run
-  may reuse it; the CI job starts without one.
+  `GIT_TERMINAL_PROMPT=0` (full history, nothing checked out); then reads what the step 台账引用
+  needs (below) and runs the extractor in the same process as `npm run sync -- --ref
+  casxi-build=<rev> --out <work>/data` with `CASXI_REPOS=<work>/repos`, followed by `--void-adr
+  <nnnn>` for each ADR number voided in the ledger (none so far). The parse cache is the
+  extractor's (`ATLAS_CACHE`), so a local run may reuse it; the CI job starts without one.
 - Repositories: koine at `<rev>` (any name git resolves to a commit in the checkout; CI passes a
   full SHA: for a pull request the test merge commit GitHub makes, whose first parent is `main`,
   for a push to `main` the commit pushed), the four clones at their `origin/main`. kamp, krino,
@@ -712,11 +752,64 @@ npm run -s ci-extract -- --rev "$(git rev-parse HEAD)" --work /path/to/scratch/c
   `progress/README.md` at `<rev>`, while the export writes the stage of the tracking rules' ledger
   table (T55): around a change of stage the two can differ, and the directory the export writes is
   then not read until both name the same stage.
+- Ledger references (台账引用; koine/0.3/A05/T01 D3, `ci/ledger-refs.ts`; ADR-0076 decisions 7
+  and 10, ADR-0080 decisions 17 and 20–23, `metadata.md` 编号与租约 and 指向页): after the snapshots,
+  every run. It reads `<rev>`, its first parent (main's head under a pull request's test merge
+  commit, the main commit before a push), `origin/ledger` as the checkout has it (the job's
+  checkout fetches every branch, the export branch with them) and the key directory
+  `atlas/ledger/keys/` at the first parent. It judges no claim: what it reports depends only on
+  the change from the first parent to `<rev>` and on the leases already exported.
+  - Projects: those whose row of the effectivity table (T55) reads 台账 at the first parent, read
+    with `ledger/agent/effectivity.ts` as the gate reads it at the head. A change that turns a row
+    from 影子 or 已回退 into 台账 is judged as before it; a project without a row, in 影子 or in
+    已回退 is not judged. Without such a project the step logs one line and reads nothing else.
+  - Numbers: each finding or decision number of a prefix the ledger leases (the five projects'; the
+    frozen ones' prefixes are not leased) on a line the change adds to a record of such a project
+    (`progress/history/<project>/…md`, head and body; a section appended to a merged record too),
+    once per record at its first line. A maintenance record (`progress/history/maintenance/`) holds
+    one project's numbers, the project by their prefix (ADR-0082 decision 6): there each finding or
+    decision number goes with the project of its prefix, and a new one must be leased to that
+    project. The record's own project is the reconciler's (`readRecord` of
+    `ledger/reconcile/records.ts`: the project of the numbers it disposes of, else koine): an ADR
+    number goes with it (provisional while ADR numbers cannot be leased; koine/0.3/A03/T01 is to
+    settle whose they are), and when it reads 台账 the record's numbers of other projects are judged
+    as references, as in an ordinary record. A number of a project not in 台账 in a record whose
+    project is not in 台账 either is not judged. A number that no file under `progress/`, `plans/` or
+    `docs/` holds at the first parent (one `git grep`, read as the importer reads floors) and that
+    no event of the ledger's main group names is new: it must lie in a segment `id.lease` gave the
+    record's project, and that event's signature must verify with the key of the first parent's
+    directory for its seq (`ledger-ref-unleased`, `ledger-ref-other-project`,
+    `ledger-ref-signature`). Any other number, of any project, is a reference: it must be at most
+    its prefix's floor (the import's, raised by the mirror), lie in a segment of the ledger or be
+    named by an event (`ledger-ref-unknown`). The importer's and the mirror's `derived` events
+    count as they are; shadow trial leases do not. Once every project that leases reads 台账, a new
+    `ADR-<nnnn>` is judged as a new number of the prefix ADR (references to ADRs are not, an ADR
+    number having no floor in the ledger); the ADR numbers voided in the ledger go to the
+    extractor (`--void-adr`).
+  - Pointer pages: the current stage status page of such a project (the stage of its row at the
+    first parent; krepi's milestone pages too) must read the same at `<rev>` outside the exception
+    sections of 指向页 (`POINTER_EXCEPTIONS`: krepi's, kalyx's and kosmo's `## 版本检查点`, kalyx's
+    krepi arrival warning being in it, kyto's `## 样件登记`, krepi's head line 每周运行; a section's
+    heading itself stays), unless the change changes that project's row of the table (a rollback,
+    a new stage): `ledger-pointer-changed`, at the first line that differs.
+  - Each problem is a line `ci-extract: error: <code>: <message> (<path>:<line>)`; a number not
+    found says at which seq and time the export read was written, and to run the job again once the
+    export has caught up when the number was leased or registered after it. Without
+    `origin/ledger` numbers are not read, and without a key at the first parent (no
+    `atlas/ledger/keys/`, or only the header of its `keys.tsv`) signatures cannot be verified: in
+    both cases (ADR-0076 decision 10: the branch or the keys do not exist yet) the step says so and
+    every problem is an `info:` line that does not fail the run. A key directory that does not load
+    (`ledger-ref-keys`) and a branch that does not read (`ledger-ref-branch`, as the rebuild reads
+    it) are errors (info lines when the branch is missing, or for the branch without a key). Keys
+    come from the first parent: a pull request that adds a key verifies nothing with it until it is
+    merged, so a lease signed with a new key passes only on a run after that merge. Like the
+    snapshots, a later run may read a later export.
 - Exit status: 0 when the bundle is written without error diagnostics, its warnings match the
-  register and the ledger snapshots have no problem; 1 when koine cannot be read at `<rev>` (a
-  revision that does not resolve is `repo-ref-missing`), an error diagnostic remains, no bundle was
-  written, the register cannot be read, the warnings do not match it, or a ledger snapshot has a
-  problem; any other failure (git, the file system) ends with
+  register, the ledger snapshots have no problem and the ledger references none; 1 when koine
+  cannot be read at `<rev>` (a revision that does not resolve is `repo-ref-missing`), an error
+  diagnostic remains, no bundle was written, the register cannot be read, the warnings do not match
+  it, a ledger snapshot has a problem, or the ledger references one; any other failure (git, the
+  file system) ends with
   Node's status 1 and a stack trace. 1 also when `atlas/` is in no git checkout. 2 on a usage
   error (an unknown option, `--rev` or `--work` missing, empty or given twice, or a work directory
   that exists and is not an empty directory), before anything is created or cloned.
@@ -1113,7 +1206,7 @@ npm run -s candidates -- four-kinds --json --data /path/to/scratch/data
     twice or does not start with the file name's domain (its part before the first `-`, in
     capitals), or, for a group whose 代码表 cell links a section, that code table (its rows
     `| [<code>](<link>) |`) does not list each code exactly once with a link to its section here
-    (GitHub's anchors of its heading lines, as `scripts/check-docs.py` makes them) or links a code to
+    (GitHub's anchors of its heading lines, as `scripts/check-docs.py` made them until koine/0.3/A01/T02 batch 1) or links a code to
     this document that it lacks.
     A group whose 代码表 cell links no section is read like the CAS group, from the body only, and
     a linked page or section missing from the bundle makes the codes `?`. The groups and tables

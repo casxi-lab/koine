@@ -159,5 +159,6 @@ Visual language (from the old timeline, fixed per the dataviz method):
 - `npm run typecheck`, `npm test` (parsers on real fixtures), `npm run build`.
 - `npm run sync` must produce zero `error` diagnostics on koine `origin/main`; it prints the stage
   counts under “stage counts”, in the keys `scripts/check-docs.py` printed before koine/0.3/A01/T01
-  batch 2 (D3 of that task compared them at koine@60e34d26).
+  batch 2 (D3 of that task compared them at koine@60e34d26), and the link counts under “link
+  counts”, in the keys it printed (`markdown`, `links`, `anchors`; D3 of koine/0.3/A01/T02).
 - `npm run e2e`: every route renders without console errors at 390×844 and 1440×900, light and dark.
