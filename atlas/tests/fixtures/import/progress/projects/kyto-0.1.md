@@ -7,7 +7,7 @@
 | ID | 工作状态 | 验证结果 | 说明 |
 | --- | --- | --- | --- |
 | kyto/0.1/H01 | IN PROGRESS | NOT RUN | HIL；1 个任务；T01 IN PROGRESS |
-| kyto/0.1/E00 | IN PROGRESS | NOT RUN | 屏与键盘；2 个任务；T00 COMPLETE |
+| kyto/0.1/E00 | IN PROGRESS | NOT RUN | 屏与键盘；3 个任务；T00 COMPLETE；T02 BLOCKED |
 
 ## 任务
 
@@ -16,6 +16,7 @@
 | kyto/0.1/H01/T01 | IN PROGRESS | NOT RUN | 已开工；[开工](../history/kyto/2026-11-28-h01-t01-start.md) |
 | kyto/0.1/E00/T00 | COMPLETE | PASS | D1 勾选；[关闭](../history/kyto/2026-11-20-e00-t00-close.md) |
 | kyto/0.1/E00/T01 | PLANNED | NOT RUN | 未开工 |
+| kyto/0.1/E00/T02 | BLOCKED | NOT RUN | 判据级前提未满足；[停止](../history/kyto/2026-11-30-e00-t02-stop.md) |
 
 ## 下一步
 

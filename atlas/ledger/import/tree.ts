@@ -46,16 +46,31 @@ function run(repo: string, args: string[], ok: number[] = [0], timeoutMs = 120_0
   });
 }
 
-/** Blobs by id through one `git cat-file --batch` (texts as UTF-8). */
-function catFile(repo: string, blobs: readonly string[]): Promise<Map<string, string>> {
+/**
+ * Blobs by id through one `git cat-file --batch` (texts as UTF-8), with the same time limit as `run`:
+ * past it the process is killed and the read fails, so a stuck git does not hold the mirror busy for
+ * good (review 1 L4).
+ */
+export function catFile(repo: string, blobs: readonly string[], timeoutMs = 120_000): Promise<Map<string, string>> {
   return new Promise((resolve, reject) => {
     const out = new Map<string, string>();
     if (blobs.length === 0) return resolve(out);
     const p = spawn('git', ['-C', repo, 'cat-file', '--batch'], { env: { ...process.env, GIT_TERMINAL_PROMPT: '0' } });
+    let timedOut = false;
+    const timer = setTimeout(() => {
+      timedOut = true;
+      p.kill('SIGKILL');
+    }, timeoutMs);
     const chunks: Buffer[] = [];
     p.stdout.on('data', (b: Buffer) => chunks.push(b));
-    p.on('error', reject);
+    p.stdin.on('error', () => undefined); // a killed process closes its stdin: the close below reports it
+    p.on('error', e => {
+      clearTimeout(timer);
+      reject(e);
+    });
     p.on('close', code => {
+      clearTimeout(timer);
+      if (timedOut) return reject(new Error(`git cat-file: no answer in ${timeoutMs} ms; killed`));
       if (code !== 0) return reject(new Error(`git cat-file: exit ${code}`));
       const all = Buffer.concat(chunks);
       let i = 0;

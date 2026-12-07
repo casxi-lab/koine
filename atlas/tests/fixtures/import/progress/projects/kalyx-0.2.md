@@ -8,7 +8,7 @@
 | ID | 工作状态 | 验证结果 | 说明 |
 | --- | --- | --- | --- |
 | kalyx/0.2/F00 | IN PROGRESS | NOT RUN | 基座；2 个任务；T00 COMPLETE；T01 IN PROGRESS |
-| kalyx/0.2/F01 | PLANNED | NOT RUN | 解析；1 个任务 |
+| kalyx/0.2/F01 | IN PROGRESS | NOT RUN | 解析；2 个任务；T01 BLOCKED |
 
 ## 任务
 
@@ -17,6 +17,7 @@
 | kalyx/0.2/F00/T00 | COMPLETE | QUALIFIED | D1 勾选，限定范围见 [关闭记录](../history/kalyx/2026-11-20-f00-t00-close.md) |
 | kalyx/0.2/F00/T01 | IN PROGRESS | NOT RUN | 已开工；[开工](../history/kalyx/2026-11-25-f00-t01-start.md) |
 | kalyx/0.2/F01/T00 | PLANNED | NOT RUN | 未开工 |
+| kalyx/0.2/F01/T01 | BLOCKED | NOT RUN | 负责人暂停；[暂停](../history/kalyx/2026-12-01-f01-t01-owner-pause.md) |
 
 ## 版本检查点
 

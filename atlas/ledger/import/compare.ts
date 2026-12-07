@@ -7,9 +7,11 @@
 //
 // Every difference left gets where it goes (去向): the candidate row the importer wrote for that value
 // (等补记录, a start or close no record carries, a BLOCKED row without a stop record, …), or
-// `unexplained`, which fails the comparison. A known difference of T57 is listed too: where the
-// reconciler found a decision recorded (`recorded_in`) against the first link of its 记入 cell
-// (koine/0.3/A05/T01 batch 1 record, 设计定 second paragraph), which goes to the shadow comparison (D4).
+// `unexplained`, which fails the comparison. T57's difference is listed too: where the reconciler
+// found a decision recorded (`recorded_in`) against the links of its 记入 cell (koine/0.3/A05/T01
+// batch 1 record, 设计定 second paragraph); it goes where the importer's `recorded_in` candidate for
+// that row says (等补记录, or OD-D287's first listing), confirmed in koine/0.3/C01/T00–T04 D1
+// (review 1 M5), and is unexplained without one.
 
 import { TABLE_KINDS, readPage, withSpec, type PageRead, type Row, type TableKind } from './read.ts';
 import type { TableSpec } from '../../extractor/lib/spec.ts';
@@ -25,13 +27,12 @@ export interface Difference {
   /** The page's side and the rendered side, normalised. */
   page: string;
   rendered: string;
-  /** Where the difference goes: a candidate's reason, the known T57 difference's task, or `unexplained`. */
+  /** Where the difference goes: a candidate's reason, or `unexplained`. */
   destination: string;
   location: string;
 }
 
 export const UNEXPLAINED = 'unexplained';
-export const T57_DESTINATION = 'koine/0.3/A05/T02 D4（影子对照）：T57 的 recorded_in 与“已决定”的“记入”（koine/0.3/A05/T01 批 1 记录“设计定”第 2 段）';
 
 /** A cell with the three differences of writing taken out (links resolved from `page`). */
 export function normalCell(cell: string, page: string): string {
@@ -122,7 +123,7 @@ export function compareRendered(c: CompareInput): Difference[] {
     }
   }
 
-  // The known difference of T57 (recorded_in) against 记入: listed with where it goes, never unexplained.
+  // T57's difference (recorded_in) against 记入: listed, going where its candidate says.
   if (c.recorded) {
     for (const p of reads.pages) {
       for (const r of p.rows.filter(x => x.kind === 'decided')) {
@@ -130,7 +131,7 @@ export function compareRendered(c: CompareInput): Difference[] {
         const targets = [...(r.cells[3] ?? '').matchAll(/\]\(([^()\s]+)/g)].map(m => (rootOf(r.page, m[1]) ?? m[1]).replace(/^\//, '').replace(/#.*$/, ''));
         const recorded = Object.hasOwn(c.recorded, r.id) ? c.recorded[r.id] : '-';
         if (!targets.includes(recorded)) {
-          out.push({ project: c.project, table: 'decided', id: r.id, kind: 'recorded_in', page: targets.join(';') || '-', rendered: recorded, destination: T57_DESTINATION, location: `koine@${c.commit.slice(0, 8)}:${r.page}:${r.line}` });
+          out.push({ project: c.project, table: 'decided', id: r.id, kind: 'recorded_in', page: targets.join(';') || '-', rendered: recorded, destination: reasonFor(r.id, ['recorded_in']) ?? UNEXPLAINED, location: `koine@${c.commit.slice(0, 8)}:${r.page}:${r.line}` });
         }
       }
     }

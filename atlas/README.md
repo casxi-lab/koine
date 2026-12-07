@@ -1643,14 +1643,21 @@ written in turn with the sessions' requests (`Agent.runInternal`).
   entry of that commit and the ledger's last seq, and a DD is registered for what the rewrite
   dropped (the hourly check goes on reporting the rewritten commits, which the DD names); for a table that does not read on a commit's first parent (a later commit cannot mend
   it), either an agent that reads it is installed, or `through` is set to that commit (its records
-  not reconciled, a DD registered). Any other damaged state file can be deleted: the reconciler
-  primes and rebuilds it from the ledger as above.
+  not reconciled, a DD registered). Any other damaged state file can be deleted, `import.json` and
+  `reconcile.json` together too: the mirror rebuilds its state from the ledger and main (Import,
+  `mirror.ts`), and the reconciler then primes and rebuilds its own as above (review 1 M2 of
+  koine/0.3/A05/T02).
 - A close merged before the start whose criteria were not all effective (DD-224): judging it needs
   the ledger, which begins at the import, so the import lists such closes (record, merge commit,
   result) and the first start reads them into `held` after the prime (`imported`, the mirror's
   `held()`); it waits until the import is written (`stopped: import`). In the shadow period a task's
   effective criteria are those of both groups (the main group holds what the import and the mirror
-  derived from git), so such a close is confirmed when a later record checks its last criteria.
+  derived from git), so such a close is confirmed when a later record checks its last criteria. With
+  the mirror, a commit is reconciled only once the mirror holds the one before it (`mirroredThrough`;
+  `stopped: mirror`, no alarm), and the agent runs the two in turn until neither moves (`alternate`),
+  so the main group read for a commit holds every commit before it, and a criterion a plan change
+  reopened is not read as effective from a main group that has yet to mirror the reopen (review 1 M1
+  of koine/0.3/A05/T02).
 - Known limits: the self-check starts from the primed carry in the state file (the import's held
   closes included), and does not walk main from the root again.
 
@@ -1688,20 +1695,41 @@ koine/0.3/A05/T02 D1 and D2), in `ledger/import/`:
   from the values the project confirmed. Values no column or evidence key gives are `—` and a
   candidate (a stop's rule and until, a pause's decision, a wait's `on` and `until`, an open
   decision's tasks, any other wait). Relative links are rebased to the repository root (`/…`).
+  The values a project confirms (`--confirmed`, `reconcile.confirmed`; `CONFIRMED_FIELDS`) are read
+  at the next import and take the candidate's place: a finding's `to_project`, `to_id`, `from_id`
+  and `origin`, a stop's `stop.rule` and `stop.until`, a pause's `pause.decision`, a wait's
+  `wait.reason`, `wait.on`, `wait.until` and `wait.criteria`. A confirmed `wait.reason` (a reason of
+  the spec) makes the task's fact a `wait.set`, not a `task.stop`: in kosmo and kyto a stop record
+  may stand for a criterion's prerequisite (metadata.md, 等待原因), so their stop-derived BLOCKED rows
+  get the candidate `wait.reason` saying so, for the line to confirm (review 1 M3). A decided row
+  whose 记入 links do not hold where the replay found the decision recorded (T57's `recorded_in`)
+  gets the candidate `recorded_in`: 等补记录 when no record's head lists it, OD-D287 when an earlier
+  listing is where it is recorded (review 1 M5). A row PLANNED on the page whose start record merged
+  (a reserved row idle again, SR) gets a candidate pointing at the reserved rows' finding, which the
+  batch record registers, for koine/0.3/A03/T01 (review 1 M4). A task the importer closes is not also
+  handed over as held (review 1 L1).
 - `write.ts`: the events against the ledger as it is: the facts that changed (a row gone is written
   again with `removed: true`; a floor only when it rose), the replay's events, the importer's claims
-  the ledger lacks. Ids carry the commit and a digest of the content (`ig-`, `ic-`), so the same
-  import again writes nothing.
+  the ledger lacks. Ids carry the commit and a digest of the content (`ig-` facts, `ic-` the
+  importer's claims, `im-` the replay's events, which are `source: reconciler` and `derived`), so
+  the same import again writes nothing. These three prefixes are where a recomputation of the ledger
+  starts from git: koine/0.3/A05/T01's periodic review (D4) takes them as the import's, and computes
+  only its own `rc-` events again, with the shadow period's union of the two groups in `decide.ts`
+  (review 1 L7).
 - `render.ts`: the status page rendered from the ledger (the facts in the page's order, `after`; a
   task's work state and result from the projection; the slots from the projection; a finding in the
   table its imported state belongs to), its first line saying 由台账生成，非权威, its links relative to
-  `snapshot/<project>-<stage>/status.md`; the export's `render` (`exportRenderer`).
+  `snapshot/<project>-<stage>/status.md`; the export's `render` (`exportRenderer`). The relative
+  links resolve only where the page is put back in its place on main (a rollback, D5), not on the
+  `ledger` branch, as a design decision (review 1 L3).
 - `compare.ts`: the rendered page against the page, the seven tables' headers and rows; white space
   at a cell's ends and the columns' alignment, a relative link's target (both sides resolved to the
   root) and inline code's backticks are taken out first (OD-D285 question 2), and every difference
   left gets where it goes: the candidate for that value, or `unexplained`. It also lists T57's
-  `recorded_in` against the 记入 cell's links, a known difference for the shadow comparison (D4).
-- `mirror.ts`: the agent runs it before each reconciler round (`ledger/agent/main.ts`). The first round
+  `recorded_in` against the 记入 cell's links; each such difference goes where the importer's
+  `recorded_in` candidate says, for koine/0.3/C01/T00–T04 D1 to confirm (review 1 M5).
+- `mirror.ts`: the agent runs it in turn with the reconciler, one commit at a time, until neither
+  moves (`alternate`, `ledger/agent/main.ts`; review 1 M1). The first round
   imports the projects whose rows `reconcile.since` holds (影子), at that commit; then each commit of
   main up to the one the reconciler reached is imported again for the projects whose row on its first
   parent reads 影子 or 已回退 (a project whose row first appears on a commit is imported whole there; 台账
@@ -1709,13 +1737,27 @@ koine/0.3/A05/T02 D1 and D2), in `ledger/import/`:
   once more, with the numbers it registers in git, before the `cutover`, whose guard waits for it. A
   commit the plan view cannot answer holds the import or the mirror there (alarm, nothing written).
   Its state is `import.json` in the agent's state directory and the `import` of the agent's `status`.
+  When the state is lost while the ledger holds the import's facts, it is rebuilt without writing
+  (review 1 M2): the import is the same at the same commit, so `importAt(since)` gives the held closes
+  again; `through` is the last commit of main after the start that an `ig-`, `im-` or `ic-` id names
+  (a later commit that wrote nothing is mirrored again, writing nothing), each project's `imported`
+  and `last` follow from the effectivity tables up to it, and `importAt(through)` gives the replay's
+  carry there (from the root, for the projects imported; a project whose row reads 台账 by then is
+  not mirrored, so its part of the carry is not read). After a rebuild the mirror may be one commit
+  past the reconciler (a commit it wrote and the reconciler did not); the reconciler goes on then.
+- Known limits: a project whose row first appears after the import is imported whole at that commit,
+  but its held closes reach no reconciler, which reads `held` once at its first start
+  (koine/0.3/C01/T00 D1 imports the five projects together; review 1 L5).
 - Design decisions (设计定, reviewed with batch 1): a genesis fact named after an event kind
   (`slots.set`, `wait.set`, `task.stop`, `task.pause`) acts as that kind in the projection, and
   `decision.row` as a decision asked or answered, in both languages, so T60's first value, T57's
   imported rows, the guards and the work state read what was imported; the importer's finding claim
   cites the latest record whose head names the finding, else its first assignee's start record; the
   replay's events are the reconciler's (`source: reconciler`, `derived`); the command's plan view is
-  read from an extractor bundle of the same commit until koine/0.3/A03/T01 wires the real one.
+  read from an extractor bundle of the same commit until koine/0.3/A03/T01 wires the real one; a
+  start refused by its rule (开工时拒绝, which metadata.md lists among the importer's claims) writes no
+  claim of the importer: the refusing task has taken itself off 承接任务 by the rule, so the page's
+  assignee column, imported as written, is the result (review 1 L6).
 
 ```sh
 npm run -s ledger:import -- --repo <koine clone> [--rev <commit>] [--project <key> …] --out <new dir> \
@@ -1725,15 +1767,17 @@ npm run -s ledger:import -- --repo <koine clone> [--rev <commit>] [--project <ke
 The command (`ledger/import/main.ts`) does the import without a ledger: it writes, under `--out`,
 `events.jsonl` (the events in order), `candidates.tsv`, `held.json`, `render/<project>-<stage>.md`
 and `differences.tsv` (each difference with where it goes), and prints the summary (also
-`summary.json`): the commit, the counts, and the SHA-256 of the script's files, of every page it read
-and of every file it wrote. `--data` is an extractor bundle of the same commit (`npm run sync`): its
+`summary.json`): the commit, the counts, and the SHA-256 of the script's files, of every page it read,
+of the bundle's `core.json` and the confirmed values when given (`given`), and of every file it
+wrote, with the atlas code's commit and whether its tree differs from it (`atlas`; review 1 L2). `--data` is an extractor bundle of the same commit (`npm run sync`): its
 tasks' criteria and cancellations stand in for the plan view; without it the replay holds at the
 first commit that needs the plan. `--confirmed` is a TSV with the columns `subject`, `field` and
 `value` (the agent reads the same from `reconcile.confirmed`). Exit codes: 0 done, 1 the replay held,
 2 usage, 3 a difference without a destination.
 
 Tests: `tests/ledger/import.test.ts`, on the five projects' samples in `tests/fixtures/import/`
-(status pages cut down from koine@b1769d4a, with the records the replay reads), committed into a
+(status pages cut down from koine@b1769d4a, with synthetic rows added, and the records the replay
+reads), committed into a
 temporary repository; the mirror and the reconciler on a temporary main merged into with `--no-ff`.
 
 ## Deployment

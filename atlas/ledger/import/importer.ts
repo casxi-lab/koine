@@ -37,7 +37,7 @@ import { decideMerge, emptyCarry, type Carry, type CommitTable, type Held, type 
 import type { ReconcileGit } from '../reconcile/git.ts';
 import { readMerge } from '../reconcile/reconcile.ts';
 import { readHead, type Head } from '../reconcile/records.ts';
-import { toRoot } from './links.ts';
+import { rootOf, toRoot } from './links.ts';
 import { readPage, tableSpecOf, withSpec, type PageRead, type Row } from './read.ts';
 import type { GitTree } from './tree.ts';
 
@@ -195,7 +195,25 @@ interface Ctx {
   claims: ImporterClaim[];
   candidates: Candidate[];
   confirmed: Map<string, string>;
+  /** Where the replay found each decision recorded (T57's `recorded_in`), for the 记入 cells (review 1 M5). */
+  recorded: Readonly<Record<string, string>>;
 }
+
+/**
+ * The values a project may confirm for its candidates (review 1 M3), each read on the next import:
+ * a finding's `to_project`, `to_id` (lists) and `from_id`, and its `origin`; a stop's `stop.rule` and
+ * `stop.until`; a pause's `pause.decision`; a wait's `wait.reason`, `wait.on`, `wait.until` and
+ * `wait.criteria` (a list). A confirmed `wait.reason` makes the task's fact a `wait.set` (a criterion's
+ * prerequisite in kosmo and kyto is a wait, not a stop: metadata.md, 等待原因).
+ */
+export const CONFIRMED_FIELDS = ['to_project', 'to_id', 'from_id', 'origin', 'stop.rule', 'stop.until', 'pause.decision', 'wait.reason', 'wait.on', 'wait.until', 'wait.criteria'] as const;
+
+/** The projects whose stop records also stand for a criterion's prerequisite (metadata.md, 等待原因: 读法要求写停止记录的等待). */
+const PREREQUISITE_STOPS = new Set(['kosmo', 'kyto']);
+
+/** A confirmed value of a subject's field, or undefined. */
+const confirmedOf = (x: Ctx, subject: string, field: string): string | undefined => x.confirmed.get(`${subject}\u0000${field}`);
+const listOf = (v: string | undefined): string[] => (v ?? '').split(';').filter(Boolean);
 
 const candidate = (x: Ctx, project: string, subject: string, field: string, value: string, source: string, valueSource: string, reason: string) =>
   x.candidates.push({ project, subject, field, value, source, value_source: valueSource, reason });
@@ -220,6 +238,9 @@ function closingResults(spec: LedgerSpec): string[] {
 const latest = (heads: readonly { path: string; head: Head }[], pick: (h: Head) => boolean) => [...heads].reverse().find(h => pick(h.head))?.path;
 
 const SEVERITY: Record<string, string> = { '（高）': '高', '（中）': '中', '（低）': '低' };
+
+/** Where the reserved rows' candidates go until the batch record registers the finding and its number (review 1 M4). */
+export const RESERVED_FINDING = '预留行的发现（批次记录登记）';
 
 /** What the replay confirmed of a finding: the keys of its `finding` confirmations (resolves, absorbs, defers). */
 function confirmedKeys(drafts: readonly { type: string; subject: string; payload: Record<string, unknown> }[]): Map<string, Set<string>> {
@@ -285,6 +306,7 @@ function projectFacts(x: Ctx, p: ImportedProject, reads: Map<string, PageRead>, 
           const value: Record<string, unknown> = { id: r.id, page: r.page, table: r.kind === 'decided' ? 'decided' : 'open', after: chain(r), cells: cellsOf(r) };
           if (r.kind === 'decided') value.date = (r.plain[1] ?? '').trim();
           fact(x, p.project, 'decision.row', value, src);
+          if (r.kind === 'decided') recordedIn(x, p, r, src);
           if (r.kind === 'open-decisions') {
             candidate(x, p.project, r.id, 'tasks', DASH, src, '-', 'the tasks and criteria of an open decision are no column before the cutover; the project session writes them by a correcting event after its cutover');
           }
@@ -302,34 +324,70 @@ function projectFacts(x: Ctx, p: ImportedProject, reads: Map<string, PageRead>, 
   if (PASS_OVER_PROJECTS.has(p.project)) {
     for (const n of reads.get(p.page)?.next ?? []) {
       const tag = n.tags.find(t => WAIT_TAGS.includes(t));
-      if (!tag) continue;
+      const own = confirmedOf(x, n.task, 'wait.reason');
+      if (!tag || (own && Object.hasOwn(x.spec.waitReasons, own))) continue;
       const src = at(commit, p.page, n.src.line ?? 0);
-      fact(x, p.project, 'wait.set', { task: n.task, reason: tag === WAIT_TAGS[0] ? 'owner-decision' : 'after-decision', criteria: [], on: DASH, until: DASH }, src);
-      candidate(x, p.project, n.task, 'wait.on', DASH, src, '下一步的注', 'what the decision task waits on and its until are no column; the project confirms them');
+      const on = confirmedOf(x, n.task, 'wait.on');
+      const until = confirmedOf(x, n.task, 'wait.until');
+      fact(x, p.project, 'wait.set', { task: n.task, reason: tag === WAIT_TAGS[0] ? 'owner-decision' : 'after-decision', criteria: listOf(confirmedOf(x, n.task, 'wait.criteria')), on: on || DASH, until: until || DASH }, src);
+      if (!on || !until) candidate(x, p.project, n.task, 'wait.on', DASH, src, '下一步的注', 'what the decision task waits on and its until are no column; the project confirms them (wait.on, wait.until)');
     }
   }
 }
+
+/**
+ * T57's `recorded_in` against the 记入 cell's links (review 1 M5): one candidate per decided row they
+ * differ on, so the difference of the comparison goes where the candidate says (koine/0.3/C01/T00–T04,
+ * D1). Not recorded by any record's head: a backfill record; recorded elsewhere first: OD-D287 (the
+ * first listing is where it is recorded), the page's cell changed before the cutover or confirmed.
+ */
+function recordedIn(x: Ctx, p: ImportedProject, r: Row, src: string): void {
+  const targets = [...(r.cells[3] ?? '').matchAll(/\]\(([^()\s]+)/g)].map(m => (rootOf(r.page, m[1]) ?? m[1]).replace(/^\//, '').replace(/#.*$/, ''));
+  const recorded = Object.hasOwn(x.recorded, r.id) ? x.recorded[r.id] : undefined;
+  if (recorded !== undefined && targets.includes(recorded)) return;
+  if (recorded === undefined) candidate(x, p.project, r.id, 'recorded_in', DASH, src, '记入', RECORDED_NONE);
+  else candidate(x, p.project, r.id, 'recorded_in', recorded, src, '记入', RECORDED_ELSEWHERE);
+}
+
+export const RECORDED_NONE = '等补记录：没有记录的头列出它（T57 的 recorded_in 为 -）';
+export const RECORDED_ELSEWHERE = 'OD-D287：先列出者为记入处，页上记入格不同，切换前改页或确认';
 
 function taskRow(x: Ctx, p: ImportedProject, r: Row, w: string, res: string, src: string, heads: { path: string; head: Head }[], g: Projection['groups']['main']): void {
   const { spec, commit } = x;
   const t = Object.hasOwn(g.tasks, r.id) ? g.tasks[r.id] : undefined;
   const replayedWork = t ? t.work : spec.work.planned;
-  // A BLOCKED task: its stop or pause record (the later one), as a fact; the rest is no column.
-  if (w === spec.work.blocked) {
+  // A wait the project confirmed (review 1 M3): the task's fact is that wait, not a stop.
+  const confirmedReason = confirmedOf(x, r.id, 'wait.reason');
+  const waitReason = confirmedReason && Object.hasOwn(spec.waitReasons, confirmedReason) ? confirmedReason : undefined;
+  if (waitReason) {
+    fact(x, p.project, 'wait.set', {
+      task: r.id, reason: waitReason, criteria: listOf(confirmedOf(x, r.id, 'wait.criteria')), on: confirmedOf(x, r.id, 'wait.on') || DASH, until: confirmedOf(x, r.id, 'wait.until') || DASH,
+    }, src);
+  } else if (w === spec.work.blocked) {
+    // A BLOCKED task: its stop or pause record (the later one), as a fact; the rest is no column.
     const stop = latest(heads, h => h.kind === 'stop' && h.task === r.id);
     const pause = latest(heads, h => h.kind === 'owner-pause' && strList(h.tasks).includes(r.id));
     const rec = [stop, pause].filter((s): s is string => s !== undefined).sort().pop();
     if (rec === undefined) {
-      candidate(x, p.project, r.id, 'wait', DASH, src, '-', 'BLOCKED without a stop or pause record: the reason is not read from the note (not-in-slot is the active-slot function\'s, koine/0.3/A03/T01); the project writes the wait after confirming it');
+      candidate(x, p.project, r.id, 'wait', DASH, src, '-', 'BLOCKED without a stop or pause record: the reason is not read from the note (not-in-slot is the active-slot function\'s, koine/0.3/A03/T01); the project writes the wait after confirming it (wait.reason)');
     } else if (rec === stop) {
-      fact(x, p.project, 'task.stop', { task: r.id, record: rec, rule: DASH, until: DASH }, src);
-      candidate(x, p.project, r.id, 'stop.until', DASH, src, rec, 'the rule and the until of a stop are no evidence key; the project confirms them');
+      const rule = confirmedOf(x, r.id, 'stop.rule');
+      const until = confirmedOf(x, r.id, 'stop.until');
+      fact(x, p.project, 'task.stop', { task: r.id, record: rec, rule: rule && /^[1-9][0-9]*$/.test(rule) ? Number(rule) : rule || DASH, until: until || DASH }, src);
+      if (rule && until) {
+        // confirmed: a stop (in kosmo and kyto, the line confirmed it is no criterion's prerequisite)
+      } else if (PREREQUISITE_STOPS.has(p.project)) {
+        candidate(x, p.project, r.id, 'wait.reason', DASH, src, rec, '可能是判据级前提：是则台账记 wait.set prerequisite、不记 task.stop（metadata.md 等待原因），由该线确认 wait.reason、wait.on、wait.until；不是则确认 stop.rule、stop.until');
+      } else {
+        candidate(x, p.project, r.id, 'stop.until', DASH, src, rec, 'the rule and the until of a stop are no evidence key; the project confirms them (stop.rule, stop.until)');
+      }
     } else {
-      fact(x, p.project, 'task.pause', { task: r.id, record: rec, decision: DASH }, src);
-      candidate(x, p.project, r.id, 'pause.decision', DASH, src, rec, 'the decision of a pause is no evidence key; the project confirms it');
+      const decision = confirmedOf(x, r.id, 'pause.decision');
+      fact(x, p.project, 'task.pause', { task: r.id, record: rec, decision: decision || DASH }, src);
+      if (!decision) candidate(x, p.project, r.id, 'pause.decision', DASH, src, rec, 'the decision of a pause is no evidence key; the project confirms it (pause.decision)');
     }
   } else if (w === spec.work.active) {
-    candidate(x, p.project, r.id, 'wait', DASH, src, '-', 'a wait is not read from the note; the project writes one it is in (OD-D285 question 3)');
+    candidate(x, p.project, r.id, 'wait', DASH, src, '-', 'a wait is not read from the note; the project confirms one it is in (wait.reason, OD-D285 question 3)');
   }
   // The replay against the page (inventory no 11): differences, each with where it goes.
   if (w === spec.work.complete) {
@@ -350,8 +408,11 @@ function taskRow(x: Ctx, p: ImportedProject, r: Row, w: string, res: string, src
   }
   const want = w === spec.work.blocked ? spec.work.active : w;
   const got = t?.closed ? spec.work.complete : t?.start === 'effective' ? spec.work.active : spec.work.planned;
-  if (got !== want) {
-    candidate(x, p.project, r.id, 'work', w, src, '工作状态', `the replayed records give ${got}, the page ${w}: ${got === spec.work.planned ? 'no start record merged' : got === spec.work.complete ? 'a close record merged' : 'a start record merged'}; the page is corrected or a record is backfilled`);
+  if (got === spec.work.active && want === spec.work.planned) {
+    // A reserved row idle again (SR: PLANNED while idle) after its start record merged (review 1 M4).
+    candidate(x, p.project, r.id, 'work', w, src, '工作状态', `${RESERVED_FINDING}，承接 koine/0.3/A03/T01：the page is PLANNED, its start record is merged; a reserved row reads PLANNED while idle (SR), the ledger's work state follows the effective start, and how it reads an idle reserved row is the active-slot and next-step functions'; a row that is not reserved is corrected on the page`);
+  } else if (got !== want) {
+    candidate(x, p.project, r.id, 'work', w, src, '工作状态', `the replayed records give ${got}, the page ${w}: ${got === spec.work.planned ? 'no start record merged' : 'a close record merged'}; the page is corrected or a record is backfilled`);
   }
 }
 
@@ -375,16 +436,16 @@ function findingRow(x: Ctx, p: ImportedProject, r: Row, after: string | null, sr
     id: r.id, page: r.page, table: r.kind === 'disposed-findings' ? 'disposed' : 'open', after, cells: r.cells.map(c => toRoot(c, r.page)),
     stage: `${p.project}/${stage}`, date, severity, state, origin: toRoot(r.cells[3] ?? '', r.page), assignees: assignees.tasks, closed_stage: closedStage,
   };
-  // Values the project confirmed (to_project, to_id, from_id; ADR-0082 decision 18, inventory no 10).
-  for (const field of ['to_project', 'to_id', 'from_id']) {
-    const v = x.confirmed.get(`${r.id}\u0000${field}`);
-    if (v !== undefined) value[field] = field === 'from_id' ? v : v.split(';').filter(Boolean);
+  // Values the project confirmed (to_project, to_id, from_id, origin; ADR-0082 decision 18, inventory no 10).
+  for (const field of ['to_project', 'to_id', 'from_id', 'origin']) {
+    const v = confirmedOf(x, r.id, field);
+    if (v !== undefined) value[field] = field === 'from_id' || field === 'origin' ? v : listOf(v);
   }
   if (pageState === 'TRANSFERRED' && value.to_id === undefined) {
     candidate(x, p.project, r.id, 'to_id', DASH, src, '-', 'TRANSFERRED: the project it went to and its new number are taken from the project\'s confirmation, not from 建议归属');
   }
   const hint = read.hints.get(r.id);
-  if (hint) candidate(x, p.project, r.id, 'origin', [hint.task, hint.record].filter(Boolean).join(';'), src, '节导言', 'the source the findings intro gives (the extractor\'s reading); the project confirms it');
+  if (hint && confirmedOf(x, r.id, 'origin') === undefined) candidate(x, p.project, r.id, 'origin', [hint.task, hint.record].filter(Boolean).join(';'), src, '节导言', 'the source the findings intro gives (the extractor\'s reading); the project confirms it');
   // ABSORBED and DEFERRED: effective claims of the importer where no record carries the key.
   const disposition = pageState === 'ABSORBED' ? 'absorbs' : pageState === 'DEFERRED' ? 'defers' : undefined;
   if (disposition && !keys.has(disposition)) {
@@ -441,8 +502,11 @@ export async function readAt(o: Pick<ImportOptions, 'tree' | 'spec' | 'projects'
  * replay leaves it (`state`, its tasks) and the findings' dispositions confirmed there (`events`: the
  * claim confirmations, of the replay and of the importer, whose keys are evidence; ADR-0082 decision 18).
  */
-export function factsAt(spec: LedgerSpec, read: ImportRead, state: Projection, events: readonly { type: string; subject: string; payload: Record<string, unknown>; mode?: string }[], confirmed: readonly Confirmed[] = []): Pick<ImportResult, 'facts' | 'claims' | 'candidates'> {
-  const x: Ctx = { spec, commit: read.commit, facts: [], claims: [], candidates: [], confirmed: new Map(confirmed.map(c => [`${c.subject}\u0000${c.field}`, c.value])) };
+export function factsAt(
+  spec: LedgerSpec, read: ImportRead, state: Projection, events: readonly { type: string; subject: string; payload: Record<string, unknown>; mode?: string }[],
+  confirmed: readonly Confirmed[] = [], recorded: Readonly<Record<string, string>> = {},
+): Pick<ImportResult, 'facts' | 'claims' | 'candidates'> {
+  const x: Ctx = { spec, commit: read.commit, facts: [], claims: [], candidates: [], confirmed: new Map(confirmed.map(c => [`${c.subject}\u0000${c.field}`, c.value])), recorded };
   const replayed = confirmedKeys(events.filter(e => e.mode === undefined || e.mode === 'derived' || e.mode === 'ledger'));
   for (const p of read.projects) {
     for (const f of read.floors.get(p.project) ?? []) fact(x, p.project, 'id.floor', { prefix: f.prefix, max: f.max }, at(read.commit, f.path, f.line));
@@ -466,7 +530,10 @@ export async function importAt(o: ImportOptions): Promise<ImportResult> {
     carry = r.carry;
     hold = r.hold;
   }
-  const made = factsAt(o.spec, read, state, replay, o.confirmed);
+  const made = factsAt(o.spec, read, state, replay, o.confirmed, carry.recorded);
+  // A task the importer closes is not handed over as held as well (review 1 L1).
+  const closed = new Set(made.claims.filter(c => c.claim === 'close').map(c => c.subject));
+  carry = { ...carry, held: carry.held.filter(h => !closed.has(h.subject)) };
   return { commit: read.commit, projects: read.projects, ...made, replay, held: carry.held, carry, ...(hold ? { hold } : {}), inputs: read.inputs };
 }
 

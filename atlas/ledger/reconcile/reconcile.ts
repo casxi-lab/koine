@@ -18,7 +18,9 @@
 //   stage (H1), and decide.ts gives the events, on the plan and findings views of the ledger as it is
 //   (H2), which the agent signs and posts in turn with the sessions' requests. A commit it cannot
 //   decide (the plan view does not know), whose events are refused, or a main that no longer holds
-//   the last commit reconciled (rewritten, L2) stops it there, with an alarm.
+//   the last commit reconciled (rewritten, L2) stops it there, with an alarm. With the import's mirror
+//   (koine/0.3/A05/T02), a commit waits until the mirror has imported the one before it
+//   (`stopped: mirror`, no alarm): the agent alternates the two, one commit at a time.
 // - Pull requests closed without a merge (github.ts, OD-D279 question 3): a pending claim of a record
 //   such a pull request changed, proposed before it closed, with no open pull request changing the
 //   record, is rejected.
@@ -109,6 +111,12 @@ export interface ReconcilerDeps {
    * Absent: no import hands any over; undefined: the import is not done yet, and the first start waits.
    */
   imported?(): readonly Held[] | undefined;
+  /**
+   * The last commit the import's mirror imported (ledger/import/mirror.ts): a commit is reconciled only
+   * once the mirror holds the one before it, so the two go one commit at a time (review 1 M1). Absent:
+   * no mirror runs.
+   */
+  mirroredThrough?(): string | undefined;
   now(): string;
   log?(m: string): void;
 }
@@ -410,6 +418,26 @@ export class Reconciler {
     }
     let n = 0;
     for (const commit of commits) {
+      // One commit at a time with the import's mirror (koine/0.3/A05/T02, review 1 M1): the main group
+      // the shadow period's effective criteria are read from must hold the commits before this one. The
+      // mirror is ahead only after both states were rebuilt from the ledger (a commit the mirror wrote
+      // and the reconciler did not): it holds them too.
+      if (this.d.mirroredThrough) {
+        const m = this.d.mirroredThrough();
+        let behind = m === undefined;
+        if (m !== undefined && m !== s.through) {
+          try {
+            behind = !(await this.d.git.isAncestor(s.through, m));
+          } catch (e) {
+            this.alarm('git', 'git', `${commit.slice(0, 8)}: ${message(e)}`);
+            return { reconciled: n, closed: 0, stopped: 'git' };
+          }
+        }
+        if (behind) {
+          this.clear('git');
+          return { reconciled: n, closed: 0, stopped: 'mirror' };
+        }
+      }
       let input: MergeInput;
       try {
         input = await readMerge(spec, this.d.git, commit, this.d.effectiveDay());

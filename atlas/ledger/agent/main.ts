@@ -33,7 +33,7 @@
 // alarm `plan-unknown`.
 //
 // With `reconcile`, the import and the continuous mirror run too (koine/0.3/A05/T02, ledger/import/),
-// each round right before the reconciler: the projects whose rows the commit `since` holds are
+// in turn with the reconciler one commit at a time (review 1 M1): the projects whose rows the commit `since` holds are
 // imported at it, the reconciler's first start waits for the import (it reads the import's held
 // closes, DD-224), and every later commit of main the reconciler reached is imported again for the
 // projects whose row reads 影子 or 已回退 on its first parent; the export renders each imported
@@ -61,7 +61,7 @@ import { CliGit } from '../reconcile/git.ts';
 import { githubPulls } from '../reconcile/github.ts';
 import { reconcileEveryMs, Reconciler, RECONCILER_ACTOR, SELF_CHECK_MS, type ReconcileState } from '../reconcile/reconcile.ts';
 import { IMPORTER_ACTOR, parseConfirmed, type Confirmed } from '../import/importer.ts';
-import { Mirror, type MirrorState } from '../import/mirror.ts';
+import { alternate, Mirror, type MirrorState } from '../import/mirror.ts';
 import { exportRenderer } from '../import/render.ts';
 
 const log = (m: string) => console.error(`${new Date().toISOString().slice(0, 19)}Z ${m}`);
@@ -154,13 +154,22 @@ async function main(): Promise<void> {
       effectiveDay: () => SPEC_GATE_FROM,
       state: { load: () => store.reconcileState() as ReconcileState | undefined, save: st => store.saveReconcileState(st) },
       imported: () => mirror!.held(),
+      mirroredThrough: () => mirror!.through(),
       since: rc.since, now, log,
     });
-    const round = async () => {
-      await mirror!.tick().catch(e => log(`ledger import: ${(e as Error).message}`));
-      await reconciler!.tick().catch(e => log(`ledger reconciler: ${(e as Error).message}`));
+    // The mirror and the reconciler in turn, one commit at a time, until neither moves (review 1 M1).
+    const quiet = { imported: [], mirrored: 0 };
+    const round = () => alternate(
+      { tick: () => mirror!.tick().catch(e => (log(`ledger import: ${(e as Error).message}`), quiet)) },
+      { tick: () => reconciler!.tick().catch(e => (log(`ledger reconciler: ${(e as Error).message}`), { reconciled: 0, closed: 0 })) },
+    );
+    let running = false;
+    const once = () => {
+      if (running) return;
+      running = true;
+      void round().finally(() => (running = false));
     };
-    setInterval(() => void round(), every).unref();
+    setInterval(once, every).unref();
     setInterval(() => void reconciler!.selfCheck().catch(e => log(`ledger reconciler: self-check failed: ${(e as Error).message}`)), SELF_CHECK_MS).unref();
   }
   followMain(koine, main.commit, m => {

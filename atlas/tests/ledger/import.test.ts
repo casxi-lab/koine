@@ -1,11 +1,12 @@
 // The importer, the renderer, the comparison and the continuous mirror (koine/0.3/A05/T02 batch 1:
 // D1 and D2; the start record's inventory, progress/data/koine-0.3/a05-t02-inventory.tsv, rows no
 // 1–27, and DD-224 by the plan change of 2026-12-06). The samples are the five projects' status pages
-// in tests/fixtures/import/ (护栏 8), cut down from koine@b1769d4a, with the records the replay reads;
+// in tests/fixtures/import/ (护栏 8), cut down from koine@b1769d4a with synthetic rows added, with the
+// records the replay reads;
 // each test commits them, with koine's own metadata.md and a tracking.md whose effectivity table it
 // chooses, into a temporary repository. Through the agent, events go to the in-memory stand-in of the
 // server (agent-fixture.ts); the mirror and the reconciler follow a temporary main merged into with
-// `--no-ff`, as GitHub merges.
+// `--no-ff`, as GitHub merges. Review 1's items are named where a test asserts them (M1–M5, L1, L2, L4).
 
 import { execFileSync } from 'node:child_process';
 import { createHash, generateKeyPairSync } from 'node:crypto';
@@ -17,14 +18,14 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { Agent } from '../../ledger/agent/agent.ts';
 import { Store } from '../../ledger/agent/store.ts';
 import { Extras, RENDER_MARK, snapshotFiles, type ExportView } from '../../ledger/export/snapshot.ts';
-import { compareRendered, normalCell, T57_DESTINATION, unexplained, UNEXPLAINED } from '../../ledger/import/compare.ts';
-import { importAt, IMPORTER_ACTOR, parseConfirmed, type Confirmed, type ImportResult } from '../../ledger/import/importer.ts';
+import { compareRendered, normalCell, unexplained, UNEXPLAINED } from '../../ledger/import/compare.ts';
+import { importAt, IMPORTER_ACTOR, parseConfirmed, RECORDED_ELSEWHERE, RECORDED_NONE, RESERVED_FINDING, type Confirmed, type ImportResult } from '../../ledger/import/importer.ts';
 import { fromRoot, toRoot } from '../../ledger/import/links.ts';
 import { bundlePlan, simulate } from '../../ledger/import/main.ts';
-import { Mirror, type MirrorState } from '../../ledger/import/mirror.ts';
+import { alternate, Mirror, type MirrorState } from '../../ledger/import/mirror.ts';
 import { tableSpecOf } from '../../ledger/import/read.ts';
 import { exportRenderer, renderedPath, renderStatus } from '../../ledger/import/render.ts';
-import { GitTree } from '../../ledger/import/tree.ts';
+import { catFile, GitTree } from '../../ledger/import/tree.ts';
 import { importDrafts } from '../../ledger/import/write.ts';
 import type { ReconcilePlan } from '../../ledger/reconcile/decide.ts';
 import { CliGit } from '../../ledger/reconcile/git.ts';
@@ -236,6 +237,85 @@ describe('the import of the five samples (D1: no 1–22)', () => {
     expect(factsOf(res, 'kosmo', 'wait.set')).toEqual([]);
     // the tasks and criteria of an open decision are no column (OD-D290, OD-U83, OD-K62)
     for (const id of ['OD-D290', 'OD-U83', 'OD-K62']) expect(candidatesOf(res, id).map(c => c.field)).toEqual(['tasks']);
+    // T57's recorded_in against 记入, one candidate per decided row they differ on, of two reasons (review 1 M5)
+    expect(res.candidates.filter(c => c.field === 'recorded_in').map(c => [c.subject, c.value, c.value_source, c.reason])).toEqual([
+      ['OD-D274', 'progress/history/koine/2026-12-05-g00-t04-start.md', '记入', RECORDED_ELSEWHERE],
+      ['OD-M12', '—', '记入', RECORDED_NONE],
+    ]);
+    expect(RECORDED_NONE).toMatch(/^等补记录：没有记录的头列出它/);
+    expect(RECORDED_ELSEWHERE).toBe('OD-D287：先列出者为记入处，页上记入格不同，切换前改页或确认');
+  });
+
+  it('a stop of kosmo or kyto may be a criterion\'s prerequisite; the values the project confirms flow back at the next import (review 1 M3)', LIMIT, async () => {
+    const r = new Repo();
+    const c = r.head();
+    const res = await imported(r);
+    const KY = 'kyto/0.1/E00/T02';
+    const KA = 'kalyx/0.2/F01/T01';
+    // kyto's stop record: a task.stop for now, and the candidate wait.reason that says it may be a prerequisite
+    expect(factOf(res, 'task.stop', KY)!.value).toEqual({ task: KY, record: 'progress/history/kyto/2026-11-30-e00-t02-stop.md', rule: '—', until: '—' });
+    expect(candidatesOf(res, KY).map(x => [x.field, x.value_source])).toEqual([['wait.reason', 'progress/history/kyto/2026-11-30-e00-t02-stop.md']]);
+    expect(candidatesOf(res, KY)[0].reason).toMatch(/^可能是判据级前提：是则台账记 wait\.set prerequisite、不记 task\.stop/);
+    // koine's stop (no prerequisite reading) and kalyx's owner pause: the rule and until, the decision
+    expect(candidatesOf(res, 'koine/0.3/C00/T05').map(x => x.field)).toEqual(['stop.until']);
+    expect(factOf(res, 'task.pause', KA)!.value).toEqual({ task: KA, record: 'progress/history/kalyx/2026-12-01-f01-t01-owner-pause.md', decision: '—' });
+    expect(candidatesOf(res, KA).map(x => x.field)).toEqual(['pause.decision']);
+    const confirmed = parseConfirmed([
+      'subject\tfield\tvalue',
+      `${KY}\twait.reason\tprerequisite`, `${KY}\twait.on\tkyto/0.1/H01/T01`, `${KY}\twait.until\t样件到货`, `${KY}\twait.criteria\tD1`,
+      'koine/0.3/C00/T05\tstop.rule\t6', 'koine/0.3/C00/T05\tstop.until\t下一批勾选',
+      `${KA}\tpause.decision\tOD-C21`,
+      'koine/0.3/G00/T04\twait.on\tkoine', 'koine/0.3/G00/T04\twait.until\tOD-D290 答复',
+      'UD-02\torigin\tprogress/history/kosmo/2026-11-08-founding.md',
+      '',
+    ].join('\n'));
+    const again = await imported(r, c, { confirmed });
+    // the prerequisite is a wait, not a stop (metadata.md, 等待原因); the task stays BLOCKED by it
+    expect(factOf(again, 'task.stop', KY)).toBeUndefined();
+    expect(factOf(again, 'wait.set', KY)!.value).toEqual({ task: KY, reason: 'prerequisite', criteria: ['D1'], on: 'kyto/0.1/H01/T01', until: '样件到货' });
+    expect(candidatesOf(again, KY)).toEqual([]);
+    const g = replay(spec, simulate(draftsOf(again, c))).groups.main;
+    expect([g.tasks[KY].work, g.tasks[KY].stopped, g.tasks[KY].wait?.reason]).toEqual(['BLOCKED', false, 'prerequisite']);
+    // the stop's rule and until, the pause's decision, the wait's on and until, the intro's source
+    expect(factOf(again, 'task.stop', 'koine/0.3/C00/T05')!.value).toMatchObject({ rule: 6, until: '下一批勾选' });
+    expect(factOf(again, 'task.pause', KA)!.value.decision).toBe('OD-C21');
+    expect(factOf(again, 'wait.set', 'koine/0.3/G00/T04')!.value).toMatchObject({ reason: 'owner-decision', on: 'koine', until: 'OD-D290 答复' });
+    expect(factOf(again, 'finding.row', 'UD-02')!.value.origin).toBe('progress/history/kosmo/2026-11-08-founding.md');
+    for (const id of ['koine/0.3/C00/T05', KA, 'UD-02']) expect(candidatesOf(again, id)).toEqual([]);
+    expect(candidatesOf(again, 'koine/0.3/G00/T04').map(x => x.field)).toEqual(['wait']);
+    // a reason the spec does not know is not taken
+    const odd = await imported(r, c, { confirmed: parseConfirmed(`subject\tfield\tvalue\n${KY}\twait.reason\tsomething\n`) });
+    expect(factOf(odd, 'task.stop', KY)).toBeDefined();
+    expect(factOf(odd, 'wait.set', KY)).toBeUndefined();
+  });
+
+  it('a row PLANNED on the page whose start record merged goes to the reserved rows\' finding (review 1 M4)', LIMIT, async () => {
+    const r = new Repo();
+    const b = r.merge(r.edit('progress/projects/koine-0.3.md', '| koine/0.3/A05/T01 | IN PROGRESS | NOT RUN |', '| koine/0.3/A05/T01 | PLANNED | NOT RUN |'));
+    const res = await imported(r, b);
+    const reason = candidatesOf(res, 'koine/0.3/A05/T01').find(x => x.field === 'work')!.reason;
+    expect(reason.startsWith(`${RESERVED_FINDING}，承接 koine/0.3/A03/T01：`)).toBe(true);
+    const page = renderStatus({ spec, names }, 'koine', '0.3', simulate(draftsOf(res, b)));
+    const diffs = compareRendered({ ts: TS, project: 'koine', commit: b, ...pagesOf(r, res, 'koine'), rendered: page, renderedPath: renderedPath('koine', '0.3'), candidates: res.candidates });
+    expect(diffs.filter(d => d.id === 'koine/0.3/A05/T01').map(d => [d.kind, d.destination])).toEqual([['cells', reason]]);
+  });
+
+  it('a task the importer closes is not handed over as held as well (review 1 L1)', LIMIT, async () => {
+    const r = new Repo();
+    // A05/T01's close checks D2 only (D1 never checked), and the page reads COMPLETE PASS
+    const close = '---\nkind: close\ndate: 2026-12-06\ntask: koine/0.3/A05/T01\nbatch: 2\ncriteria_checked: [D2]\ncloses: true\nresult: PASS\n---\n\n本批勾选：D2\n';
+    const b = r.merge({
+      'progress/history/koine/2026-12-06-a05-t01-close.md': close,
+      ...r.edit('progress/projects/koine-0.3.md', '| koine/0.3/A05/T01 | IN PROGRESS | NOT RUN |', '| koine/0.3/A05/T01 | COMPLETE | PASS |'),
+    });
+    const res = await imported(r, b);
+    expect(res.claims.filter(x => x.claim === 'close').map(x => x.subject)).toContain('koine/0.3/A05/T01');
+    expect(res.held.map(h => h.subject)).not.toContain('koine/0.3/A05/T01');
+    expect(res.carry.held.map(h => h.subject)).not.toContain('koine/0.3/A05/T01');
+    // the page not COMPLETE: no close of the importer, the close is held (DD-224)
+    const c2 = r.merge(r.edit('progress/projects/koine-0.3.md', '| koine/0.3/A05/T01 | COMPLETE | PASS |', '| koine/0.3/A05/T01 | IN PROGRESS | NOT RUN |'));
+    const res2 = await imported(r, c2);
+    expect(res2.held.map(h => h.subject)).toEqual(['koine/0.3/A05/T01']);
   });
 
   it('each prefix\'s highest number mentioned on pages, records, ADRs and data files is the floor (no 14)', LIMIT, async () => {
@@ -301,6 +381,15 @@ describe('the import of the five samples (D1: no 1–22)', () => {
   });
 });
 
+describe('reading a commit (tree.ts)', () => {
+  it('cat-file is killed past its time limit, and the read fails (review 1 L4)', LIMIT, async () => {
+    const r = new Repo();
+    const blob = git(r.work, 'rev-parse', 'HEAD:docs/governance/metadata.md');
+    await expect(catFile(r.work, [blob], 0)).rejects.toThrow(/no answer in 0 ms; killed/);
+    expect((await catFile(r.work, [blob])).get(blob)).toBe(METADATA);
+  });
+});
+
 describe('the command (D1: no 21)', () => {
   it('writes the events, candidates, held closes, rendered pages and differences, with the SHA-256 of its script, its inputs and its outputs', { timeout: 180_000 }, async () => {
     const r = new Repo();
@@ -309,16 +398,21 @@ describe('the command (D1: no 21)', () => {
     // the bundle's plan view stands in for koine/0.3/A03/T01's: the samples' tasks and their criteria
     const all = (await imported(r)).facts.filter(f => f.fact === 'task.row').map(f => String(f.value.id));
     writeFileSync(path.join(data, 'core.json'), JSON.stringify({ entities: all.map(id => ({ kind: 'task', id, criteria: plan.criteria(id)!.map(c => `${id}#${c}`) })) }));
+    const confirmedFile = path.join(data, 'confirmed.tsv');
+    writeFileSync(confirmedFile, 'subject\tfield\tvalue\nCD-26\tto_project\tkrepi\n');
     const atlas = fileURLToPath(new URL('../../', import.meta.url));
     let code = 0;
     let stdout = '';
     try {
-      stdout = execFileSync(path.join(atlas, 'node_modules', '.bin', 'tsx'), ['ledger/import/main.ts', '--repo', r.work, '--out', out, '--data', data], { cwd: atlas, encoding: 'utf8', timeout: 170_000 });
+      stdout = execFileSync(path.join(atlas, 'node_modules', '.bin', 'tsx'), ['ledger/import/main.ts', '--repo', r.work, '--out', out, '--data', data, '--confirmed', confirmedFile], { cwd: atlas, encoding: 'utf8', timeout: 170_000 });
     } catch (e) {
       code = (e as { status: number }).status;
       stdout = String((e as { stdout: string }).stdout);
     }
-    const summary = JSON.parse(stdout) as { commit: string; unexplained: number; script: Record<string, string>; inputs: { path: string; sha256: string }[]; outputs: Record<string, string>; hold?: unknown };
+    const summary = JSON.parse(stdout) as {
+      commit: string; unexplained: number; script: Record<string, string>; inputs: { path: string; sha256: string }[]; outputs: Record<string, string>; hold?: unknown;
+      given: { data?: Record<string, string>; confirmed?: string }; atlas: { commit: string; dirty: boolean } | null;
+    };
     expect(code).toBe(0);
     expect(summary.hold).toBeUndefined();
     expect(summary.unexplained).toBe(0);
@@ -327,6 +421,11 @@ describe('the command (D1: no 21)', () => {
     for (const [name, sha] of Object.entries(summary.outputs)) expect(createHash('sha256').update(readFileSync(path.join(out, name))).digest('hex')).toBe(sha);
     expect(Object.keys(summary.outputs).sort()).toEqual(['candidates.tsv', 'differences.tsv', 'events.jsonl', 'held.json', ...PROJECTS.map(p => `render/${p}-${STAGES[p]}.md`)].sort());
     for (const i of summary.inputs) expect(createHash('sha256').update(r.read(i.path)).digest('hex')).toBe(i.sha256);
+    // the bundle's core.json and the confirmed values, and the atlas code's commit (review 1 L2)
+    const sha = (f: string) => createHash('sha256').update(readFileSync(f)).digest('hex');
+    expect(summary.given).toEqual({ data: { 'core.json': sha(path.join(data, 'core.json')) }, confirmed: sha(confirmedFile) });
+    expect(summary.atlas?.commit).toMatch(/^[0-9a-f]{40}$/);
+    expect(typeof summary.atlas?.dirty).toBe('boolean');
     expect(readFileSync(path.join(out, 'candidates.tsv'), 'utf8').split('\n')[0]).toBe('project\tsubject\tfield\tvalue\tsource\tvalue_source\treason');
   });
 });
@@ -347,15 +446,15 @@ describe('the rendered page and the comparison (D1: no 15, 18, 19)', () => {
       all.push(...compareRendered({ ts: TS, project: p.project, commit: c, ...pagesOf(r, res, p.project), rendered: page, renderedPath: renderedPath(p.project, p.stage), candidates: res.candidates, recorded: res.carry.recorded }));
     }
     expect(unexplained(all)).toEqual([]);
-    // what differs: the rows that wait for a backfill record (等补记录), and T57's recorded_in against 记入 (the known difference, D4)
+    // what differs: the rows that wait for a backfill record (等补记录), and T57's recorded_in against 记入, each going where its candidate says (review 1 M5)
     expect(all.filter(d => d.kind !== 'recorded_in').map(d => [d.project, d.table, d.id, d.kind])).toEqual([
       ['koine', 'open-findings', 'DD-201', 'extra'], ['koine', 'disposed-findings', 'DD-201', 'missing'],
       ['krepi', 'open-findings', 'KD-05', 'extra'], ['krepi', 'disposed-findings', 'KD-05', 'missing'],
     ]);
     for (const d of all.filter(x => x.kind !== 'recorded_in')) expect(d.destination).toMatch(/^等补记录/);
     expect(all.filter(d => d.kind === 'recorded_in').map(d => [d.id, d.page, d.rendered, d.destination])).toEqual([
-      ['OD-D274', 'progress/history/koine/2026-12-05-a05-t00-close.md', 'progress/history/koine/2026-12-05-g00-t04-start.md', T57_DESTINATION],
-      ['OD-M12', 'progress/history/kyto/2026-11-20-e00-t00-close.md', '-', T57_DESTINATION],
+      ['OD-D274', 'progress/history/koine/2026-12-05-a05-t00-close.md', 'progress/history/koine/2026-12-05-g00-t04-start.md', RECORDED_ELSEWHERE],
+      ['OD-M12', 'progress/history/kyto/2026-11-20-e00-t00-close.md', '-', RECORDED_NONE],
     ]);
   });
 
@@ -375,6 +474,10 @@ describe('the rendered page and the comparison (D1: no 15, 18, 19)', () => {
     const cmp = (rendered: string) => compareRendered({ ts: TS, project: 'koine', commit: '0'.repeat(40), pages: new Map([[page, original]]), index: page, rendered, renderedPath: renderedPath('koine', '0.3'), candidates: [] });
     expect(cmp(same)).toEqual([]);
     expect(cmp(other).map(d => [d.kind, d.destination])).toEqual([['cells', UNEXPLAINED]]);
+    // T57's difference without a candidate is unexplained (review 1 M5)
+    const decided = `# p\n\n## 待负责人决定\n\n### 已决定\n\n| 编号 | 决定日期 | 结论 | 记入 |\n| --- | --- | --- | --- |\n| OD-D1 | 2026-12-01 | 是 | [记录](../history/koine/x.md) |\n`;
+    const t57 = compareRendered({ ts: TS, project: 'koine', commit: '0'.repeat(40), pages: new Map([[page, decided]]), index: page, rendered: decided.replace('../history', '../../progress/history'), renderedPath: renderedPath('koine', '0.3'), candidates: [], recorded: {} });
+    expect(t57.map(d => [d.kind, d.destination])).toEqual([['recorded_in', UNEXPLAINED]]);
   });
 
   it('the export writes status.md through `render` from the imported facts, and T60 from the imported slots (no 16, 18)', LIMIT, async () => {
@@ -396,6 +499,8 @@ describe('the rendered page and the comparison (D1: no 15, 18, 19)', () => {
     expect(snap.files.get('snapshot/koine-0.3/decisions.tsv')!.split('\n').slice(1, -1).map(l => l.split('\t').slice(0, 2))).toEqual([['OD-D274', '已决定'], ['OD-D285', '已决定'], ['OD-D290', '待决']]);
   });
 });
+
+type LedgerEventLike = { type: string; subject: string; mode?: string; payload: unknown };
 
 /** The agent writing into the stand-in ledger, with the effectivity table of main's head (`head.rows`). */
 function ledger(rows: Record<string, string>) {
@@ -440,40 +545,44 @@ describe('the import through the agent (D1: no 2, 12)', () => {
 });
 
 describe('the continuous mirror (D2: no 23–27) and the held closes (DD-224)', () => {
-  /** main with the koine sample, its import commit (`since`) adding koine's row, the agent, the mirror and the reconciler. */
+  /**
+   * main with the koine sample, its import commit (`since`) adding koine's row, the agent, the mirror
+   * and the reconciler; `pair()` makes another mirror and reconciler with empty states (both state
+   * files lost) on the same ledger and clone.
+   */
   function world(o: { before?: (r: Repo) => void } = {}) {
     const r = new Repo({}, {}, { remote: true });
     o.before?.(r);
     const since = r.table({ koine: '影子' });
     const l = ledger({ koine: '影子' });
-    let mirrorState: MirrorState | undefined;
-    let reconcileState: ReconcileState | undefined;
     const cli = () => new CliGit(r.clone!);
-    let reconciler: Reconciler | undefined;
-    const mirror = new Mirror({
-      spec: () => spec, repo: r.clone!, git: cli(), write: compute => l.agent.runInternal('importer', IMPORTER_ACTOR, compute), planAt, effectiveDay: () => undefined,
-      state: { load: () => mirrorState, save: s => (mirrorState = JSON.parse(JSON.stringify(s)) as MirrorState) }, since,
-      target: () => {
-        const t = reconciler?.reconciledThrough();
-        return typeof t === 'string' ? t : undefined;
-      },
-      now: () => '2026-12-06T12:00:00Z',
-    });
-    l.setMirror(mirror);
-    reconciler = new Reconciler({
-      spec: () => spec, git: cli(), events: () => l.store.mirror(), write: compute => l.agent.runInternal('reconciler', RECONCILER_ACTOR, compute),
-      planAt, findingsAt: () => ({ assignees: () => undefined }), effectiveDay: () => undefined,
-      state: { load: () => reconcileState, save: s => (reconcileState = JSON.parse(JSON.stringify(s)) as ReconcileState) },
-      imported: () => mirror.held(), since, now: () => '2026-12-06T12:00:00Z',
-    });
-    /** One round as the agent runs it: the mirror, then the reconciler, then the mirror up to it. */
-    const round = async () => {
-      await mirror.tick();
-      await reconciler!.tick();
-      return mirror.tick();
+    const copy = <T>(x: T): T => JSON.parse(JSON.stringify(x)) as T;
+    const pair = () => {
+      const st: { mirror?: MirrorState; reconcile?: ReconcileState } = {};
+      let reconciler: Reconciler | undefined;
+      const mirror = new Mirror({
+        spec: () => spec, repo: r.clone!, git: cli(), write: compute => l.agent.runInternal('importer', IMPORTER_ACTOR, compute), planAt, effectiveDay: () => undefined,
+        state: { load: () => st.mirror, save: s => (st.mirror = copy(s)) }, since,
+        target: () => {
+          const t = reconciler?.reconciledThrough();
+          return typeof t === 'string' ? t : undefined;
+        },
+        now: () => '2026-12-06T12:00:00Z',
+      });
+      l.setMirror(mirror);
+      reconciler = new Reconciler({
+        spec: () => spec, git: cli(), events: () => l.store.mirror(), write: compute => l.agent.runInternal('reconciler', RECONCILER_ACTOR, compute),
+        planAt, findingsAt: () => ({ assignees: () => undefined }), effectiveDay: () => undefined,
+        state: { load: () => st.reconcile, save: s => (st.reconcile = copy(s)) },
+        imported: () => mirror.held(), mirroredThrough: () => mirror.through(), since, now: () => '2026-12-06T12:00:00Z',
+      });
+      /** One round as the agent runs it (ledger/agent/main.ts): the two in turn until neither moves (review 1 M1). */
+      const round = () => alternate(mirror, reconciler!);
+      return { mirror, reconciler, st, round };
     };
+    const p = pair();
     const after = (n: number) => l.server.events.slice(n);
-    return { r, l, mirror, reconciler, since, round, after, state: () => mirrorState };
+    return { r, l, mirror: p.mirror, reconciler: p.reconciler, since, round: p.round, after, state: () => p.st.mirror, reconcileState: () => p.st.reconcile, pair };
   }
 
   it('the first round imports at the start commit; the reconciler waits for it (DD-224)', LIMIT, async () => {
@@ -483,15 +592,67 @@ describe('the continuous mirror (D2: no 23–27) and the held closes (DD-224)', 
     expect(w.state()).toMatchObject({ start: w.since, imported: { koine: w.since }, through: w.since });
     expect(genesisFacts(spec, w.l.server.events).get('koine')!.size).toBeGreaterThan(20);
     expect(genesisFacts(spec, w.l.server.events).has('kalyx')).toBe(false);
-    // its state lost, the import is not done again over a ledger that holds its facts
+    // its state lost, the import is not done again over a ledger that holds its facts: the state is rebuilt, nothing written (review 1 M2)
     const n = w.l.server.events.length;
     const lost = new Mirror({
       spec: () => spec, repo: w.r.clone!, git: new CliGit(w.r.clone!), write: compute => w.l.agent.runInternal('importer', IMPORTER_ACTOR, compute), planAt, effectiveDay: () => undefined,
       state: { load: () => undefined, save: () => undefined }, since: w.since, target: () => undefined, now: () => '2026-12-06T12:00:00Z',
     });
-    expect(await lost.tick()).toMatchObject({ stopped: 'state-lost' });
-    expect(lost.held()).toBeUndefined();
+    expect(await lost.tick()).toMatchObject({ rebuilt: true });
+    expect(lost.held()).toEqual(w.mirror.held());
+    expect(lost.through()).toBe(w.since);
     expect(w.l.server.events.length).toBe(n);
+  });
+
+  it('both state files lost (import.json, reconcile.json): rebuilt from the ledger and main, writing nothing, and both go on (review 1 M2)', LIMIT, async () => {
+    const w = world();
+    await w.round();
+    const batch = w.r.merge({ 'progress/history/koine/2026-12-07-a05-t01-batch1.md': '---\nkind: batch\ndate: 2026-12-07\ntask: koine/0.3/A05/T01\nbatch: 1\ncriteria_checked: [D1]\n---\n\n本批勾选：D1\n' });
+    // a commit the mirror writes and the reconciler does not (a page only): after the rebuild the mirror is ahead
+    const page = w.r.merge(w.r.edit('progress/projects/koine-0.3.md', '| 已开工，未勾选；', '| 批 1 开了；'));
+    await w.round();
+    const was = { mirror: w.state()!, reconcile: w.reconcileState()! };
+    expect([was.mirror.through, was.reconcile.through]).toEqual([page, page]);
+    const n = w.l.server.events.length;
+    const q = w.pair();
+    await q.round();
+    expect(w.l.server.events.length).toBe(n);
+    expect(q.st.mirror).toEqual(was.mirror);
+    expect(q.reconciler.status()?.held).toEqual(w.reconciler.status()?.held);
+    expect(q.st.reconcile?.through).toBe(page);
+    expect(batch).not.toBe(page);
+    // and both go on: a later merge is mirrored and reconciled once
+    const m = w.l.server.events.length;
+    w.r.merge({ 'progress/history/koine/2026-12-08-a05-t01-batch2.md': '---\nkind: batch\ndate: 2026-12-08\ntask: koine/0.3/A05/T01\nbatch: 2\ncriteria_checked: [D2]\n---\n\n本批勾选：D2\n' });
+    await q.round();
+    expect(w.after(m).map(e => [e.type, e.mode])).toEqual([['claim.confirm', 'shadow'], ['record.merged', 'shadow'], ['claim.confirm', 'derived'], ['record.merged', 'derived']]);
+    expect(await q.reconciler.selfCheck()).toEqual({ ok: true, problems: [] });
+  });
+
+  it('the reconciler takes a commit only once the mirror holds the one before it; a check reopened after the import does not close the task (review 1 M1)', LIMIT, async () => {
+    const T = 'koine/0.3/A05/T01';
+    const batch1 = `---\nkind: batch\ndate: 2026-12-06\ntask: ${T}\nbatch: 1\ncriteria_checked: [D1]\n---\n\n本批勾选：D1\n`;
+    const reopen = `---\nkind: plan-change\ndate: 2026-12-07\ntasks: [${T}]\ncriteria_reopened: [{task: ${T}, after_batch: 1, criteria: [D1]}]\n---\n\n# 计划变更记录\n`;
+    const close = `---\nkind: close\ndate: 2026-12-07\ntask: ${T}\nbatch: 2\ncriteria_checked: [D2]\ncloses: true\nresult: PASS\n---\n\n本批勾选：D2\n`;
+    const closes = (evs: readonly LedgerEventLike[]) => evs.filter(e => e.type === 'claim.confirm' && (e.payload as { claim: string }).claim === 'close' && e.subject === T).map(e => e.mode);
+    for (const oneRound of [false, true]) {
+      // D1 checked before the import (main group), reopened after it, then the close checks D2 only
+      const w = world({ before: r => void r.merge({ 'progress/history/koine/2026-12-06-a05-t01-batch1.md': batch1 }) });
+      await w.round();
+      const n = w.l.server.events.length;
+      w.r.merge({ 'progress/history/koine/2026-12-07-a05-t01-plan-change.md': reopen });
+      if (!oneRound) await w.round();
+      w.r.merge({ 'progress/history/koine/2026-12-07-a05-t01-close.md': close });
+      if (oneRound) {
+        // the mechanism: the reconciler stops after one commit, until the mirror holds it
+        expect(await w.reconciler.tick()).toEqual({ reconciled: 1, closed: 0, stopped: 'mirror' });
+        expect(await w.mirror.tick()).toMatchObject({ mirrored: 1 });
+      }
+      await w.round();
+      expect(closes(w.after(n))).toEqual([]);
+      expect(w.reconciler.status()?.held.map(h => h.subject)).toEqual([T]);
+      expect(await w.reconciler.selfCheck()).toEqual({ ok: true, problems: [] });
+    }
   });
 
   it('after a merge only what differs is written: one changed row is one event (no 23)', LIMIT, async () => {

@@ -16,9 +16,12 @@
 // It writes, under --out: events.jsonl (the events in order, each one JSON line), candidates.tsv,
 // held.json (the held closes, DD-224), render/<project>-<stage>.md, differences.tsv (each with where
 // it goes) and summary.json, and prints the summary as one JSON line: the commit, the counts, the
-// SHA-256 of the script's files, of every input page and of every output file (no 21). Exit codes:
-// 0 done, 1 the replay held, 2 usage, 3 a difference without a destination.
+// SHA-256 of the script's files, of every input page, of the bundle's core.json and the confirmed
+// values when given, and of every output file, and the atlas code's commit with whether its tree
+// differs from it (no 21; review 1 L2). Exit codes: 0 done, 1 the replay held, 2 usage, 3 a
+// difference without a destination.
 
+import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
@@ -56,6 +59,16 @@ export function bundlePlan(dataDir: string): ReconcilePlan {
   };
 }
 
+/** The commit of the atlas code that runs, and whether its files differ from it; undefined outside a git work tree. */
+export function atlasCommit(dir: string): { commit: string; dirty: boolean } | undefined {
+  try {
+    const git = (...args: string[]) => execFileSync('git', ['-C', dir, ...args], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).trim();
+    return { commit: git('rev-parse', 'HEAD'), dirty: git('status', '--porcelain', '--', '.') !== '' };
+  } catch {
+    return undefined;
+  }
+}
+
 /** The events the drafts become, as the ledger would hold them (seq from 1; no signature, chain or time). */
 export function simulate(drafts: readonly WriteDraft[]): LedgerEvent[] {
   return drafts.map((d, i) => ({ ...d, seq: i + 1, actor: { session: 'project', label: d.source === 'importer' ? 'ledger-importer' : 'ledger-reconciler' } }) as unknown as LedgerEvent);
@@ -85,10 +98,16 @@ async function main(): Promise<number> {
   const spec = ledgerSpec(ts);
   const plan = values.data ? bundlePlan(values.data) : undefined;
   const unwired: ReconcilePlan = { inActiveSlot: () => undefined, dependenciesComplete: () => undefined, previousRecordMerged: () => undefined, stageClosed: () => undefined, criteria: () => undefined, cancelled: () => undefined };
+  const confirmedText = values.confirmed ? readFileSync(values.confirmed) : undefined;
   const result = await importAt({
     spec, tree, git: new CliGit(repo), projects: values.project, planAt: (_c: string, _s: Projection) => plan ?? unwired,
-    effectiveDay: () => SPEC_GATE_FROM, confirmed: values.confirmed ? parseConfirmed(readFileSync(values.confirmed, 'utf8')) : undefined,
+    effectiveDay: () => SPEC_GATE_FROM, confirmed: confirmedText ? parseConfirmed(confirmedText.toString('utf8')) : undefined,
   });
+  // The inputs beside the pages (review 1 L2): the bundle's core.json (the plan view's stand-in) and the confirmed values.
+  const given = {
+    ...(values.data ? { data: { 'core.json': sha256(readFileSync(path.join(values.data, 'core.json'))) } } : {}),
+    ...(confirmedText ? { confirmed: sha256(confirmedText) } : {}),
+  };
   const drafts = importDrafts({ spec, commit, projects: result.projects, facts: result.facts, replay: result.replay, claims: result.claims }, []);
   const events = simulate(drafts);
   const group = replay(spec, events).groups.main;
@@ -123,7 +142,7 @@ async function main(): Promise<number> {
     commit, projects: result.projects.map(p => `${p.project}-${p.stage}`),
     events: drafts.length, genesis: count('genesis'), replayed: drafts.filter(d => d.source === 'reconciler').length, claims: count('claim.confirm', 'importer'),
     candidates: result.candidates.length, held: result.held.length, differences: differences.length, unexplained: unexplained(differences).length,
-    ...(result.hold ? { hold: result.hold } : {}), script, inputs: result.inputs, outputs: files,
+    ...(result.hold ? { hold: result.hold } : {}), script, atlas: atlasCommit(path.resolve(here, '..', '..')) ?? null, inputs: result.inputs, given, outputs: files,
   };
   writeFileSync(path.join(values.out, 'summary.json'), `${JSON.stringify(summary, null, 2)}\n`);
   console.log(JSON.stringify(summary));
