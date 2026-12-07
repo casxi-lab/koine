@@ -19,7 +19,7 @@ import {
 import { badEscape, readTsv, tsvItems, tsvList, tsvValue } from '../../extractor/lib/tsv.ts';
 import { tsvTable } from '../../ledger/export/tsv.ts';
 import {
-  budgetProblem, closedStage, columnLists, rootTsvProblems, rulesFromTexts, snapshotProblems, snapshotTargets, SPEC_GATE_FROM, specGate,
+  budgetProblem, closedStage, columnLists, LEDGER_TABLES, pointerPage, rootTsvProblems, rulesFromTexts, snapshotProblems, snapshotTargets, SPEC_GATE_FROM, specGate,
   structureOnly, tableProblems, trackingEnumeration, typesOn, UNMIGRATED_PAGES, type GateRules,
 } from '../../extractor/spec-gate.ts';
 import { parseMd } from '../../parse/md.ts';
@@ -214,7 +214,10 @@ describe('tables: full', () => {
       '| casξ · kosmo | 进行 | COMPLETE | 2026-11-08 | — | kosmo | [x](x.md) |',
       '| casξ · kamp | 只建仓 | PLANNED | 2026-11-08 | — | kamp | [x](x.md) |',
       '| casξ · kalyx | 进行 | — | 2026-11-08 | — | kalyx | [x](x.md) |');
-    expect(show(tableProblems('progress/README.md', parseMd(overview), r, false))).toEqual([
+    // koine reads 台账 in the effectivity table, so its 见台账 is taken (koine/0.3/A05/T01, row 55: before it, any project's was).
+    const tracking = page('# 跟踪约定', '', '## 台账生效表', '', '| 项目 | 阶段 | 状态 |', '| --- | --- | --- |', '| koine | 0.3 | 台账 |');
+    const inLedger = rulesFromTexts({ spec: SPEC, documents: DOCS, readme: README, tracking }, ENTITIES, pctx)!;
+    expect(show(tableProblems('progress/README.md', parseMd(overview), inLedger, false))).toEqual([
       '10 spec-cell-constraint T16: a project in 进行 has work state COMPLETE',
       '11 spec-cell-constraint T16: a project in 只建仓 has work state PLANNED, not —',
       '12 spec-cell-constraint T16: a project in 进行 has work state —',
@@ -443,6 +446,58 @@ describe('the TSV dialect', () => {
   });
 });
 
+// koine/0.3/A05/T01 batch 2 (D3, inventory rows 52–56): the gate by the effectivity table at the head read.
+describe('projects in the ledger', () => {
+  const TRACKING = (rows: string[]) => page('# 跟踪约定', '', '## 台账生效表', '', '| 项目 | 阶段 | 状态 |', '| --- | --- | --- |', ...rows);
+  const withLedger = (rows: string[]) => rulesFromTexts({ spec: SPEC, documents: DOCS, readme: README, tracking: TRACKING(rows) }, ENTITIES, pctx)!;
+  const ledger = withLedger(['| koine | 0.3 | 台账 |', '| krepi | 0.1 | 台账 |', '| kalyx | 0.2 | 影子 |']);
+
+  it('reads the projects in 台账 with the stage of their row; none without the table or when it does not read', () => {
+    expect([...ledger.ledger]).toEqual([['koine', '0.3'], ['krepi', '0.1']]);
+    expect(rules().ledger.size).toBe(0);
+    expect(withLedger(['| koine | 0.3 | 切换中 |']).ledger.size).toBe(0);
+    expect(pointerPage('progress/projects/koine-0.3.md', ledger.ledger)).toBe(true);
+    expect(pointerPage('progress/projects/krepi-0.1-f00.md', ledger.ledger)).toBe(true);
+    expect(pointerPage('progress/projects/koine-0.2.md', ledger.ledger)).toBe(false);
+    expect(pointerPage('progress/projects/kalyx-0.2.md', ledger.ledger)).toBe(false);
+    expect(pointerPage('plans/koine-0.3.md', ledger.ledger)).toBe(false);
+  });
+
+  it('does not judge the status-row, decision and finding tables of a pointer page; T54 is judged as before (rows 52–54, 56)', () => {
+    const shown = show(tableProblems('progress/projects/koine-0.3.md', parseMd(STATUS), ledger, false));
+    expect(shown).toEqual(['15 spec-cell-value T54: column 日期 (日期): "2026-12-32" is not a calendar day YYYY-MM-DD', '15 spec-cell-constraint T54: 活动位数 is 0']);
+    expect(LEDGER_TABLES).toEqual(['T08', 'T09', 'T12', 'T13', 'T14']);
+    // Without the project in the ledger the same page is judged in full (the first test of “tables: full”).
+    expect(tableProblems('progress/projects/koine-0.3.md', parseMd(STATUS), rules(), false)).toHaveLength(12);
+  });
+
+  it('skips krepi’s milestone pages too, and judges the pages of other stages and projects', () => {
+    const milestone = page('# krepi 0.1 F00', '', '| ID | 工作状态 | 验证结果 | 说明 |', '| --- | --- | --- | --- |', '| krepi/0.1/F00/T01 | DONE | NOT RUN | x |');
+    expect(tableProblems('progress/projects/krepi-0.1-f00.md', parseMd(milestone), ledger, false)).toEqual([]);
+    expect(show(tableProblems('progress/projects/krepi-0.1-f00.md', parseMd(milestone), rules(), false))).toContain('5 spec-cell-value T09: column 工作状态 (工作状态): "DONE" is not one of PLANNED, IN PROGRESS, BLOCKED, COMPLETE');
+    const other = STATUS.replace('# koine 0.3', '# kalyx 0.2');
+    expect(tableProblems('progress/projects/kalyx-0.2.md', parseMd(other), ledger, false).some(p => p.message.startsWith('T09'))).toBe(true);
+  });
+
+  it('judges the exception sections’ tables on a pointer page (T11; row 56)', () => {
+    const pointer = page('# krepi 0.1', '', '## 任务', '', '本节的内容在 atlas 台账。', '', '## 版本检查点', '', '| 版本（标签） | 标签 | 收据 |', '| --- | --- | --- |', '| v0.1 | 未打 | — |');
+    expect(show(tableProblems('progress/projects/krepi-0.1.md', parseMd(pointer), ledger, false))).toEqual(['11 spec-cell-value T11: column 版本（标签） (标签): "v0.1" is not a tag v<x.y>.0 or v<x.y>.0-dev.<n>']);
+  });
+
+  it('takes 见台账 in T16 only on the row of a project in 台账 at the head (row 55)', () => {
+    const overview = (koine: string, krepi: string) => page('# 进度总览', '', '## 已启动项目', '', '| Project | 状态 | 工作状态 | 日期 | 继任 | 仓库 | 当前权威记录 |', '| --- | --- | --- | --- | --- | --- | --- |',
+      `| casξ · koine | 进行 | ${koine} | 2026-11-17 | — | koine | [koine 0.3](projects/koine-0.3.md) |`,
+      `| casξ · krepi | 进行 | ${krepi} | 2026-11-03 | — | krepi | [krepi 0.1](projects/krepi-0.1.md) |`);
+    const kalyxOnly = withLedger(['| kalyx | 0.2 | 台账 |']);
+    expect(show(tableProblems('progress/README.md', parseMd(overview('见台账', 'IN PROGRESS')), kalyxOnly, false))).toEqual([
+      `7 spec-cell-value T16: column 工作状态 (工作状态): "见台账" is written only for a project whose row of the effectivity table (T55) reads 台账; koine's does not`,
+    ]);
+    // A cutover writes 见台账 with the row 台账, a rollback IN PROGRESS with the row 已回退: both pass at their head.
+    expect(tableProblems('progress/README.md', parseMd(overview('见台账', '见台账')), ledger, false)).toEqual([]);
+    expect(tableProblems('progress/README.md', parseMd(overview('IN PROGRESS', 'IN PROGRESS')), withLedger(['| koine | 0.3 | 已回退 |']), false)).toEqual([]);
+  });
+});
+
 describe('the two enumerations', () => {
   it('reads tracking.md’s values of a dimension', () => {
     const t = '| 维度 | 值 | 含义 |\n| --- | --- | --- |\n| 工作状态 | PLANNED / IN PROGRESS / BLOCKED / COMPLETE | x |\n';
@@ -554,7 +609,7 @@ describe('the mechanism, on an invented repository', () => {
   const root = join(tmp.dir, 'repos');
   const build = join(root, 'casxi-build');
   const FROM = '2026-12-10';
-  let after = '', early = '', enumSame = '', enumOther = '';
+  let after = '', early = '', enumSame = '', enumOther = '', inLedger = '';
   const cacheBefore = process.env.ATLAS_CACHE;
   const tracking = (work: string) => page('# 跟踪约定', '', '## 工作状态与验证结果', '', '| 维度 | 值 | 含义 |', '| --- | --- | --- |', `| 工作状态 | ${work} | x |`, '| 验证结果 | NOT RUN / PASS / FAILED / QUALIFIED | x |');
   const base = {
@@ -574,6 +629,9 @@ describe('the mechanism, on an invented repository', () => {
     enumSame = commitFiles(build, { 'docs/governance/tracking.md': `${tracking('PLANNED / IN PROGRESS / BLOCKED / COMPLETE')}\n另一段。\n` }, 'enum same', '2026-12-10T08:00:00Z');
     git(build, 'checkout', '--quiet', '-b', 'enum-other', first);
     enumOther = commitFiles(build, { 'docs/governance/tracking.md': tracking('PLANNED / IN PROGRESS / COMPLETE') }, 'enum other', '2026-12-10T08:00:00Z');
+    // The same change of the status page, with koine in 台账 in the effectivity table at the head (koine/0.3/A05/T01, row 52).
+    git(build, 'checkout', '--quiet', '-b', 'in-ledger', first);
+    inLedger = commitFiles(build, { ...changed, 'docs/governance/tracking.md': `${tracking('PLANNED / IN PROGRESS / BLOCKED / COMPLETE')}\n## 台账生效表\n\n| 项目 | 阶段 | 状态 |\n| --- | --- | --- |\n| koine | 0.3 | 台账 |\n` }, 'in the ledger', '2026-12-10T08:00:00Z');
     git(build, 'checkout', '--quiet', 'main');
   });
 
@@ -596,6 +654,10 @@ describe('the mechanism, on an invented repository', () => {
     const ds = await gate(after, FROM);
     expect(ds.map(d => `${d.src?.path}:${d.src?.line} ${d.code}`)).toEqual(['progress/projects/koine-0.3.md:28 spec-cell-value']);
     expect(ds[0].level).toBe('error');
+  });
+
+  it('reads the effectivity table at the head: a pointer page’s decision table is not judged', async () => {
+    expect(await gate(inLedger, FROM)).toEqual([]);
   });
 
   it('judges nothing before the day, or while SPEC_GATE_FROM is not written', async () => {
