@@ -704,7 +704,7 @@ describe('snapshots (rows 70–72 and 91)', () => {
     expect(unknown.files.has('snapshot/koine-0.3/notices.tsv')).toBe(false);
     expect(unknown.notes).toContain("snapshot/koine-0.3/notices.tsv: the export does not know T59's column channel; not written");
   });
-  it('T56: every task of the plan, with events or not; slot from the slot function unless the owner assigned or released it', () => {
+  it('T56: every task of the plan, with events or not; slot from the slot function unless the owner assigned it (a release only undoes that)', () => {
     const evs = sealed(privateKey, [
       { type: 'claim.confirm', subject: A, payload: { claim: 'start', record: 'progress/history/koine/x.md', commit: 'c'.repeat(40), values: {} } },
       { type: 'batch.open', subject: A, payload: { batch: 3, criteria: ['D4'] } },

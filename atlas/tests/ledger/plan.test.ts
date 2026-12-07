@@ -139,6 +139,22 @@ describe('the plan read at a commit (ledger/plan.ts)', () => {
     expect(latestBatches(koineOf(await new PlanSource(r.work).load(c3)), A)).toEqual({ 2: ['D1', 'D2'] });
   });
 
+  it('a record added by a --no-ff merge takes the place of the merge on the first parents, as main\'s records do (verification 1, low 4)', LIMIT, async () => {
+    const r = new Repo({ 'plans/koine-0.3.md': KOINE_PLAN, [`${H}/2026-12-01-a00-t00-start.md`]: RECORDS[`${H}/2026-12-01-a00-t00-start.md`] });
+    // A pull request adds a plan change; before it merges, main gets batch 1's record; the pull request merges last. By
+    // name the plan change (no batch number) would come first; only the merge's diff against its first parent puts it last.
+    git(r.work, 'checkout', '-q', '-b', 'pr-1');
+    const b1 = `${H}/2026-12-05-a00-t00-batch1.md`, pc = `${H}/2026-12-05-a00-t00-plan-change.md`;
+    r.commit({ [pc]: recordText({ kind: 'plan-change', date: '2026-12-05', task: A, tasks: `[${A}]`, batches: '{2: [D1, D2]}' }) });
+    git(r.work, 'checkout', '-q', 'main');
+    r.commit({ [b1]: recordText({ kind: 'batch', date: '2026-12-05', task: A, batch: 1, criteria_checked: '[D1]', budget_used: 1, batches: '{2: [D2]}' }) });
+    git(r.work, 'merge', '-q', '--no-ff', '-m', 'merge pr-1', 'pr-1');
+    const head = git(r.work, 'rev-parse', 'HEAD');
+    const k = koineOf(await readPlan(new GitTree(r.work, head), new PlanCache(), new Map(), undefined, new AddOrder(r.work)));
+    expect(k.records.map(x => x.path)).toEqual([`${H}/2026-12-01-a00-t00-start.md`, b1, pc]);
+    expect(latestBatches(k, A)).toEqual({ 2: ['D1', 'D2'] });
+  });
+
   it('PlanSource reads each commit once and only what changed; before it read a commit every answer is undefined', LIMIT, async () => {
     const r = new Repo({ 'plans/koine-0.3.md': KOINE_PLAN, ...RECORDS });
     const c1 = git(r.work, 'rev-parse', 'HEAD');

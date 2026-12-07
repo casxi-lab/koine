@@ -149,7 +149,8 @@ function table(view: ExportView, type: SnapshotType, rows: readonly Row[], notes
  */
 function taskRow(spec: LedgerSpec, view: ExportView, extras: Extras, task: string, t: TaskState | undefined, slots?: Slots): Row | undefined {
   const r: TaskSlot | undefined = slots?.tasks.get(task);
-  const slot = slots ? r?.active ?? false : t?.slot === 'assign' ? true : t?.slot === 'release' ? false : view.inActiveSlot(task);
+  // Without the function's reading: a designation holds a slot, a release only undoes it (OD-D293 question 1).
+  const slot = slots ? r?.active ?? false : t?.slot === 'assign' ? true : view.inActiveSlot(task);
   if (slot === undefined) return undefined;
   if (!t) return row('T56', [task, r?.work ?? spec.work.planned, spec.work.result, '', null, null, null, null, null, null, slot ? '是' : '否', [], [], 0]);
   const wait = r ? r.wait : shownWait(t, { inSlot: slot, stopUntil: extras.stopUntil.get(task) ?? null });

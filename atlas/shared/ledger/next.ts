@@ -31,9 +31,9 @@
 // BLOCKED, whatever its effective start says (共用判据 SR; 0.3's DD-227). A task the owner designated
 // (`slot.assign`) holds a slot ahead of the queue (TS-17: every task IN PROGRESS is in a slot); a
 // release (`slot.release`) only undoes the designation, the slots then follow TS-17 over the queue,
-// and it cannot take away a slot the queue gives (负责人 2026-12-07 定，OD-D293 第 1 题). The wait shown is wait.ts's (shownWait,
-// `not-in-slot` for a started task left out), and so is the work state, except that a started task
-// left out reads BLOCKED whatever reason is shown first (TS-18).
+// and it cannot take away a slot the queue gives (负责人 2026-12-06 定，OD-D293 第 1 题). The wait
+// shown is wait.ts's (shownWait, `not-in-slot` for a started task left out), and so is the work
+// state, except that a started task left out reads BLOCKED whatever reason is shown first (TS-18).
 //
 // The next step (nextSteps): for each task the first of decision 17's rules that holds, of the 12 that
 // 0.3 has the inputs for (OD-D290 question 1; the run marker of 先停一下 is 0.4's); each gives a kind and

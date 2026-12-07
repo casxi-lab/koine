@@ -1417,7 +1417,9 @@ project.
   current stages (and any stage asked for, such as the effectivity table's) by the extractor's own
   `parseStagePlan`, and the YAML heads of the records under `progress/history/<project>/` naming their
   tasks, in the order they were merged: the first-parent commit of main that added each file
-  (`AddOrder`, `git log --first-parent --diff-filter=A --no-renames`, extended as main moves on), then
+  (`AddOrder`, `git log --first-parent --diff-merges=first-parent --diff-filter=A --no-renames`, extended
+  as main moves on; renames are not followed, so a renamed record takes the place of the commit that
+  renamed it and reads as merged then; main's `progress/history/` has no rename so far), then
   the file name's date, a start record first and the batch number within a commit or where git does
   not tell (a tree without the clone); the stage is closed when the checkpoint record of its tag `v<stage>.0` is
   merged. A commit whose `metadata.md` has no table spec (before ADR-0078; the import's replay walks

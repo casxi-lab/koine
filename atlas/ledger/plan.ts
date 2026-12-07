@@ -101,7 +101,9 @@ function git(repo: string, args: string[], ok: number[] = [0], timeoutMs = 120_0
 
 /**
  * The order the files under progress/history/ were added along main's first parents: each file's rank
- * is the position of the first-parent commit that added it (renames read as added). Kept and extended
+ * is the position of the first-parent commit that added it (a merge's: by its diff against the first
+ * parent). Renames are not followed: a renamed record takes the rank of the commit that renamed it, so
+ * it reads as merged then (main's progress/history/ has no rename so far). Kept and extended
  * as main moves on (only the commits after the last one read); read again from the root when the commit
  * asked for is not after it.
  */
@@ -121,7 +123,8 @@ export class AddOrder {
       this.next = 0;
     }
     const range = after ? `${this.head}..${commit}` : commit;
-    const out = (await git(this.repo, ['log', '--first-parent', '--reverse', '--diff-filter=A', '--no-renames', '--name-only', '--format=%x00', range, '--', 'progress/history'])).out;
+    // A merge commit's files are its diff against the first parent (stated, not left to git's default).
+    const out = (await git(this.repo, ['log', '--first-parent', '--diff-merges=first-parent', '--reverse', '--diff-filter=A', '--no-renames', '--name-only', '--format=%x00', range, '--', 'progress/history'])).out;
     for (const block of out.split('\0').slice(1)) {
       const rank = this.next++;
       for (const line of block.split('\n')) if (line && !this.ranks.has(line)) this.ranks.set(line, rank);
