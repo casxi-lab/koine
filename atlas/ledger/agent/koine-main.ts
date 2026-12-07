@@ -12,7 +12,7 @@
 
 import { execFile } from 'node:child_process';
 import { parseCtx } from '../../extractor/lib/context.ts';
-import { parseTableSpec } from '../../extractor/lib/spec.ts';
+import { parseTableSpec, type TableSpec } from '../../extractor/lib/spec.ts';
 import type { LedgerState } from '../../shared/ledger/guards.ts';
 import type { LedgerSpec } from '../../shared/ledger/spec.ts';
 import { ledgerSpec } from '../spec-json.ts';
@@ -29,6 +29,8 @@ export interface MainPages {
   keys: KeyDirectory | Error;
   /** The columns of the snapshot tables T56–T61 in metadata.md, in order. */
   columns: Record<SnapshotType, string[]>;
+  /** The table spec of metadata.md (the rendered status page's headers, koine/0.3/A05/T02). */
+  table: TableSpec;
   commit: string;
 }
 
@@ -84,7 +86,7 @@ export class KoineMain {
     const rows = effectivityRows(tracking, metadata);
     return {
       spec: ledgerSpec(table), effectivity: new Map(rows.map(r => [r.project, r.state])), stages: new Map(rows.map(r => [r.project, r.stage])),
-      keys: await this.keys(at), commit: at,
+      keys: await this.keys(at), commit: at, table,
       columns: Object.fromEntries(Object.keys(KNOWN).map(t => [t, table.names(t)])) as Record<SnapshotType, string[]>,
     };
   }

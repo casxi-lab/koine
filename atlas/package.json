@@ -7,7 +7,6 @@
   "scripts": {
     "sync": "tsx extractor/main.ts",
     "ci-extract": "tsx ci/main.ts",
-    "ci-compare": "tsx ci/compare.ts",
     "dev": "vite",
     "build": "tsc -b && vite build",
     "preview": "vite preview --host",
@@ -29,7 +28,8 @@
     "ledger:test-service": "tsx ledger/test-service.ts",
     "ledger:rebuild": "tsx ledger/rebuild.ts",
     "ledger:rebuild:bundle": "node ledger/agent/bundle.mjs --rebuild",
-    "ledger:bench": "tsx ledger/bench.ts"
+    "ledger:bench": "tsx ledger/bench.ts",
+    "ledger:import": "tsx ledger/import/main.ts"
   },
   "engines": {
     "node": ">=24"

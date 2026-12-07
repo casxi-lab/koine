@@ -1,0 +1,14 @@
+no	item	tuple	disposition	task	evidence
+1	stage-milestones	(stage, milestone)	由本任务的回归取代	koine/0.3/A01/T01	批 1 的回归：里程碑的定义行与编号（stage-definition-row、stage-definition-duplicate、stage-id-invalid、stage-id-stage）两边逐条相同（koine#953）
+2	stage-tasks	(stage, task)	由本任务的回归取代	koine/0.3/A01/T01	批 1 的回归：任务的定义行与编号（同上）与取消之后不再定义（stage-cancelled-defined）（koine#953）
+3	deps	(task, dependency)	由本任务的回归取代	koine/0.3/A01/T01	批 1 的回归：验收依赖格（stage-dep-undefined、stage-dep-later、stage-dep-foreign、stage-dep-cycle、stage-complete-dependency、stage-depth）（koine#953）
+4	queue	(stage, position, task)	由本任务的回归取代	koine/0.3/A01/T01	批 1 的回归：推进队列（stage-queue-*），样例含两位数的位次（DD-160）（koine#953）
+5	cancelled	(stage, task)	由本任务的回归取代	koine/0.3/A01/T01	批 1 的回归：取消的任务（stage-cancellation-row、stage-cancellation-duplicate、stage-cancelled-named）（koine#953）
+6	work-milestones	(milestone, work state)	由本任务的回归取代	koine/0.3/A01/T01	批 1 的回归：状态行（stage-status-row、stage-status-duplicate、stage-status-missing）；批 2 的回归：里程碑行（stage-milestone-state）（koine#953、koine#962）
+7	work-tasks	(task, work state)	由本任务的回归取代	koine/0.3/A01/T01	批 1 的回归：状态行（stage-status-row、stage-status-duplicate、stage-status-undefined）（koine#953）
+8	findings	(stage, finding, state)	由本任务的回归取代	koine/0.3/A01/T01	批 2 的回归：发现登记的表与状态（finding-register、finding-state-table）（koine#962）
+9	finding-assignees	(stage, finding, assignees)	由本任务的回归取代	koine/0.3/A01/T01	批 2 的回归：承接任务列（finding-assignee-format、finding-assignee-unknown）（koine#962）
+10	overview	(line, verdict)	由本任务的回归取代	koine/0.3/A01/T01	批 3 的回归：进度总览的项目行（readme-record-link、readme-state-value、readme-state-stale）
+11	od-open	(project, decision)	由 D2 中 DD-159 的用例取代	koine/0.3/A01/T01	atlas/tests/status/dd159.test.ts：两种表只在规格的节，节外的表与不合决定编号的行是 error（批 3）
+12	od-decided	(project, decision)	由 D2 中 DD-159 的用例取代	koine/0.3/A01/T01	atlas/tests/status/dd159.test.ts：同上一行
+13	anchors	(file, heading anchors in order)	列进 koine/0.3/A01/T02 的去处表	koine/0.3/A01/T02	a01-t02-d1.tsv 中 kind 为 k04 的一行；heading_anchors.py 归该任务

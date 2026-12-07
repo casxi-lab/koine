@@ -2,17 +2,15 @@
 # 作业 check 在精确的候选提交上运行：目标为 main 的 PR 的 head，或推送到 main 的提交。仓库根的检查
 # 每次都运行：按 requirements.txt 以 --require-hashes 装 .venv，运行 scripts/check-docs.py、对本次
 # 改动的 git diff --check 与 scripts/ 下的 test_*.py；Node.js 与 atlas/ 的 npm ci 也每次都装。atlas/、
-# 本文件、scripts/（含两个解析器共用的样例集 scripts/fixtures/parsers/）或 docs/governance/metadata.md
-# 有改动时另运行 atlas/ 的类型检查与单元测试（之前以 npm run -s native:build 编译台账代理的原生模块，
-# 单元测试要求它在，并以 nobody 运行一个客户端，核对它因 uid 被拒）；atlas/ 或本文件有改动时另运行
-# atlas/deploy 的服务器与推送程序测试。镜像的构建、冒烟与发布仍由 atlas-image.yml 承担，本文件不调用它。
+# 本文件、scripts/ 或 docs/governance/metadata.md 有改动时另运行 atlas/ 的类型检查与单元测试（之前以
+# npm run -s native:build 编译台账代理的原生模块，单元测试要求它在，并以 nobody 运行一个客户端，核对它因
+# uid 被拒）；atlas/ 或本文件有改动时另运行 atlas/deploy 的服务器与推送程序测试。镜像的构建、冒烟与发布
+# 仍由 atlas-image.yml 承担，本文件不调用它。
 # 作业 extractor 每次都运行 atlas/ 的抽取器（入口 atlas/ci/main.ts）：PR 上读 GitHub 为它建的测试合并
 # 提交（github.sha，第一父为 main 的头，第二父为 PR 的 head），推送时读推送到 main 的提交；另以匿名
 # 克隆读四个公开的组件仓库。error 级诊断为 0，且 warning 与所读提交上仓库根的登记表
 # extractor-warnings.tsv 逐条相符（登记表之外的 warning、过期的登记行与发现编号未定义的行都为 0）
-# 才通过；info 不挡。之后装 Python 与 .venv（写法同作业 check），运行两个解析器的比较（入口
-# atlas/ci/compare.ts）：仓库根的 scripts/parser_facts.py 与 atlas/ 从同一提交与上一步的数据包读出的
-# 比较项逐项相同才通过；步骤“抽取器”失败时比较照常运行，一次运行报出两道门的结果。
+# 才通过；info 不挡。两个解析器的比较（K04）已由 koine/0.3/A01/T01 批 3 退役（ADR-0074 决策 5）。
 # action 按完整提交 SHA 钉住，注释写版本。
 name: check
 
@@ -70,7 +68,7 @@ jobs:
           else
             atlas=true
           fi
-          # atlas/ 的测试读 scripts/ 中的样例集与 metadata.md 的规格（如 tests/ci/facts.test.ts）。
+          # atlas/ 的测试读 scripts/ 中的脚本与 metadata.md 的规格（如 tests/lib/slug.test.ts）。
           if git diff --quiet "$base" HEAD -- atlas/ .github/workflows/check.yml scripts/ docs/governance/metadata.md; then
             atlas_tests=false
           else
@@ -190,26 +188,3 @@ jobs:
       - name: 抽取器
         working-directory: atlas
         run: npm run -s ci-extract -- --rev "$GITHUB_SHA" --work "$RUNNER_TEMP/atlas-ci"
-
-      # 以下三步在前面的步骤失败时照常运行。3.14 与 --only-binary 同作业 check 的两步。
-      - name: 装 Python 3.14
-        if: ${{ !cancelled() }}
-        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
-        with:
-          python-version: "3.14"
-
-      - name: 按 requirements.txt 装 .venv
-        id: venv
-        if: ${{ !cancelled() }}
-        run: |
-          python3 --version
-          python3 -m venv .venv
-          .venv/bin/python -m pip install --disable-pip-version-check --no-input \
-            --require-hashes --only-binary=:all: -r requirements.txt
-
-      # 取出所读提交的树，以 .venv 运行其中的 scripts/parser_facts.py，与上一步写出的数据包逐项比较；
-      # 每项一行，其后逐条列出只在一侧的元组，任一项不同、Python 一侧失败或没有数据包时以 1 结束。
-      - name: 两个解析器的比较
-        if: ${{ !cancelled() && steps.venv.outcome == 'success' }}
-        working-directory: atlas
-        run: npm run -s ci-compare -- --rev "$GITHUB_SHA" --data "$RUNNER_TEMP/atlas-ci/data" --work "$RUNNER_TEMP/atlas-compare"

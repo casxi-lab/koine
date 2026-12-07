@@ -1201,7 +1201,7 @@ export function join(input: JoinInput): JoinOutput {
     if (own.length > 0) p.versions = own.map(v => v.id);
     // A live project's state follows its versions (the overview card shows the current version's
     // phase); progress/README.md's 工作状态 can lag behind (kosmo PLANNED while kosmo/0.1/F04/T02 is
-    // COMPLETE), which sources/status.ts reports as readme-state-stale.
+    // COMPLETE), which the stage checks report as the error readme-state-stale (sources/stage-pages.ts checkOverview).
     const derived = projectStateOf(p.state, own);
     if (derived !== p.state) {
       note('info', 'join-project-state-derived', `${p.id}: progress/README.md gives ${p.state}, its versions give ${derived} (${own.filter(v => v.phase === 'active' || v.phase === 'done').map(v => `${v.id} ${v.phase}`).join(', ') || 'none started'}); the versions win`, p.src);

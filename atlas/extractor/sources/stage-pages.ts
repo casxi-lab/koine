@@ -1,8 +1,9 @@
 // The checks of the stage status pages that koine/0.3/A01/T01 batch 2 moved from scripts/check_krepi_stages.py
-// (check_register, check_status_page, check_next_steps and the reserved tasks of validate_stages;
-// progress/data/koine-0.3/a01-t01-port-map.tsv names each Python function and test and where it went). Every judgment
-// is an error, as the checker's were, with the checker's message; sources/stages.ts runs them for each project after
-// the checks of the plans, in the checker's order.
+// (check_register, check_status_page, check_next_steps and the reserved tasks of validate_stages), and of the progress
+// overview that batch 3 moved (validate_overview; progress/data/koine-0.3/a01-t01-port-map.tsv names each Python
+// function and test and where it went). Every judgment is an error, as the checker's were, with the checker's message
+// but the overview's; sources/stages.ts runs them for each project after the checks of the plans, in the checker's
+// order, and the overview's once after the projects.
 //
 // - The findings register (`finding-register`, `finding-state-table`, `finding-date`, `finding-severity`,
 //   `finding-assignee-format`, `finding-assignee-unknown`): the tables of the `## 发现登记` section of a status page
@@ -24,17 +25,28 @@
 //   (`stage-milestone-note`) are as the milestone's tasks give them; `## 下一步` has the shape of the rule
 //   (`next-step-shape`) and at most N + NEXT_EXTRA items, N the one row of the T54 table of `## 活动位数`
 //   (`slot-count-unparsed` when the section has no such row; INITIAL_SLOTS then and without the section).
+// - The progress overview (checkOverview; batch 3 moved validate_overview, overview_table, overview_link and
+//   normal_label): the work state of each project row against the stage status page the first link of its record cell
+//   names (docs/governance/tracking.md#工作状态与验证结果). progress/README.md has a project table
+//   (`readme-project-table`), each row of its cells (`readme-project-row`); the first link of the record cell is a
+//   stage status page, progress/projects/<p>-<x.y>.md with the stage plan plans/<p>-<x.y>.md of the same name
+//   (`readme-record-link`; OD-D90); the work state is PLANNED or IN PROGRESS (`readme-state-value`) and is the one the
+//   page's status rows give (`readme-state-stale`): PLANNED when every one is PLANNED, also when it has none, else IN
+//   PROGRESS. Rows after the migration's header are judged when their 状态 is 进行 and their 工作状态 is not 见台账 (the
+//   projects the ledger gives, OD-D198 question 10). These keep the messages the extractor gave them as warnings
+//   before (the site reads readme-state-stale's), not the checker's.
 //
-// The tables are read by the table spec (lib/spec.ts): status rows are the rows of T08 and T09 tables, the slots the
-// T54 table of its section, the overview's project table T16 (both headers); the findings tables are those of the
-// section by their first three columns, as the checker read them, and `## 下一步` is read by line, as the checker
-// did.
+// The tables are read by the table spec (lib/spec.ts): status rows are the rows of T08 and T09 tables (also those
+// the overview derives a project's state from, DD-148), the slots the T54 table of its section, the overview's project
+// table T16 (both headers) with the first link of its record cell as the parser gives it (DD-150); the findings tables
+// are those of the section by their first three columns, as the checker read them, and `## 下一步` is read by line, as
+// the checker did.
 
 import { posix } from 'node:path';
 import type { ProjectId } from '../../shared/model.ts';
-import { parseMd, type MdDoc } from '../../parse/md.ts';
-import { bindTable, tableSpec } from '../lib/spec.ts';
-import { sectionSpan, typedRows } from './stage-read.ts';
+import { parseMd, type MdDoc, type MdRow } from '../../parse/md.ts';
+import { bindTable, tableSpec, type BoundTable } from '../lib/spec.ts';
+import { IDENT, sectionSpan, typedRows } from './stage-read.ts';
 import { ASSIGNEE_CELL } from './status.ts';
 
 /** The progress overview, whose project table names the current stage status page of each project. */
@@ -74,8 +86,9 @@ const NOTE_TASKS = /T(\d{2})(?:–T(\d{2}))?/g;
 const NOTE_SEGMENT = new RegExp(`^(T\\d{2}(?:–T\\d{2})?(?:、T\\d{2}(?:–T\\d{2})?)*) (${NOTE_STATES.join('|')})$`);
 /** The tags of a 下一步 item (ADR-0079 decision 3); WAIT_TAGS only in the projects koine passes over (koine). */
 export const NEXT_TAGS = ['活动', '已开工', '未开工', '可执行', '不在活动位', '纯等待负责人决定', '决定后收尾'];
-const WAIT_TAGS = ['纯等待负责人决定', '决定后收尾'];
-const PASS_OVER_PROJECTS = new Set<string>(['koine']);
+/** The two wait tags (also read by the importer, koine/0.3/A05/T02: OD-D285 question 3). */
+export const WAIT_TAGS = ['纯等待负责人决定', '决定后收尾'];
+export const PASS_OVER_PROJECTS = new Set<string>(['koine']);
 const CRITERIA_KEYS = 'D\\d+(?:[、–]D\\d+)*';
 const NEXT_SHAPE = new RegExp(`^(\\d+)\\. \`([^\`]+)\`(?:（([^（）]+)）)?：`
   + `(?:本批判据待开工记录|批 \\d+，(?:${CRITERIA_KEYS}|不勾判据)|${CRITERIA_KEYS})`
@@ -503,29 +516,118 @@ function checkStatusPage(input: StagePagesInput, stage: StageRead): void {
   checkNextSteps(stage.state!, input.docs.get(stage.state!)!, input.prose.get(stage.state!)!, p, report);
 }
 
+/** A row of the overview's project table (T16) and the page its record cell names. */
+interface OverviewRow {
+  row: MdRow;
+  /** Whether the row has the header's cells. */
+  whole: boolean;
+  /**
+   * The repository path the first link of the record cell (当前权威记录) names: '' when the cell has no link, the link
+   * is to another site or cannot be decoded, or the row is not whole.
+   */
+  target: string;
+  /** `target` when it is a stage status page: progress/projects/<p>-<x.y>.md with plans/<p>-<x.y>.md, both documents. */
+  page?: string;
+}
+
+/**
+ * The overview's project table: the first T16 table of progress/README.md (either header) and its rows; undefined
+ * without the overview, null when it has no such table.
+ */
+function overviewTable(files: ReadonlyMap<string, string>): { b: BoundTable; headers: string[]; rows: OverviewRow[] } | null | undefined {
+  const text = files.get(OVERVIEW_PAGE);
+  if (text === undefined) return undefined;
+  const found = parseMd(text).tables().map(t => ({ t, b: bindTable(t, 'T16') })).find(x => x.b);
+  if (!found) return null;
+  const b = found.b!;
+  const col = b.col(6);
+  const rows = found.t.rows.map((row): OverviewRow => {
+    const whole = row.cells.length === found.t.headers.length;
+    // The first link of the cell, as the parser gives it (DD-150): inline, reference and autolinks, extended ones too.
+    const link = whole && col !== -1 ? row.links.find(l => l.cell === col) : undefined;
+    if (!link || /^[a-z][a-z0-9+.-]*:/i.test(link.url) || link.url.startsWith('//')) return { row, whole, target: '' };
+    let target: string;
+    try {
+      target = posix.normalize(posix.join(posix.dirname(OVERVIEW_PAGE), decodeURIComponent(link.url.replace(/[?#].*$/s, ''))));
+    } catch {
+      return { row, whole, target: '' };
+    }
+    const page = STATUS_PAGE.test(target) && files.has(target) && files.has(`plans/${posix.basename(target)}`) ? target : undefined;
+    return { row, whole, target, ...(page ? { page } : {}) };
+  });
+  return { b, headers: found.t.headers, rows };
+}
+
 /**
  * The current stage status pages: the page the first link of the record cell (当前权威记录) of each row of the
  * progress overview's project table (T16, either header) names, when it is progress/projects/<p>-<x.y>.md and the
  * stage plan plans/<p>-<x.y>.md of the same name is a document too.
  */
 export function currentStatusPages(files: ReadonlyMap<string, string>): Set<string> {
-  const out = new Set<string>();
-  const text = files.get(OVERVIEW_PAGE);
-  if (text === undefined) return out;
-  const found = parseMd(text).tables().map(t => ({ t, b: bindTable(t, 'T16') })).find(x => x.b);
-  if (!found) return out;
-  const col = found.b!.col(6);
-  for (const row of found.t.rows) {
-    if (col === -1 || row.cells.length !== found.t.headers.length) continue;
-    const link = row.links.find(l => l.cell === col);
-    if (!link || /^[a-z][a-z0-9+.-]*:/i.test(link.url) || link.url.startsWith('//')) continue;
-    let target: string;
-    try {
-      target = posix.normalize(posix.join(posix.dirname(OVERVIEW_PAGE), decodeURIComponent(link.url.replace(/[?#].*$/s, ''))));
-    } catch {
-      continue;
-    }
-    if (STATUS_PAGE.test(target) && files.has(target) && files.has(`plans/${posix.basename(target)}`)) out.add(target);
+  return new Set((overviewTable(files)?.rows ?? []).flatMap(r => (r.page ? [r.page] : [])));
+}
+
+/** The 状态 of a project row that the overview judges, and the 工作状态 of a project the ledger gives (T16). */
+const PROJECT_IN_PROGRESS = '进行';
+const STATE_FROM_LEDGER = '见台账';
+/** The two work states of a project row (docs/governance/tracking.md#工作状态与验证结果). */
+const OVERVIEW_STATES = ['PLANNED', 'IN PROGRESS'];
+
+/**
+ * The work states of the status rows of the stage whose index status page is `page` (the rows of the T08 and T09 tables
+ * of it and of its milestone pages, ADR-0066, whose first cell is a milestone or task ID; DD-148), as written.
+ */
+function stageStates(files: ReadonlyMap<string, string>, page: string): string[] {
+  const stem = page.slice(0, -'.md'.length);
+  const out: string[] = [];
+  for (const [path, text] of files) {
+    if (path !== page && !(path.startsWith(`${stem}-`) && /^[a-z]\d{2}\.md$/.test(path.slice(stem.length + 1)))) continue;
+    for (const { cells } of typedRows(parseMd(text), ['T08', 'T09'], false)) if (cells.length >= 2 && IDENT.test(cells[0])) out.push(cells[1]);
   }
   return out;
+}
+
+/**
+ * The progress overview's project rows against the stage status pages (the checker's validate_overview; see the head
+ * of this module). Nothing is judged without progress/README.md. The messages are those the extractor gave as
+ * warnings before batch 3 (the site reads readme-state-stale's), the row's project named by its key, the last word of
+ * its Project cell; the two judgments it did not make are worded alike.
+ */
+export function checkOverview(files: ReadonlyMap<string, string>, report: (code: string, message: string, at: At) => void): void {
+  const table = overviewTable(files);
+  if (table === undefined) return;
+  if (table === null) {
+    const headers = tableSpec()?.type('T16')?.headers ?? [];
+    report('readme-project-table', `${OVERVIEW_PAGE} has no project table with the header ${headers.map(h => h.join(' | ')).join(' or ')}`, { path: OVERVIEW_PAGE });
+    return;
+  }
+  const { b } = table;
+  const stateCol = b.col(1), workCol = b.col(2);
+  for (const { row, whole, target, page } of table.rows) {
+    const at = { path: OVERVIEW_PAGE, line: row.line };
+    if (!whole) {
+      report('readme-project-row', `${OVERVIEW_PAGE}: a project row has the cells ${table.headers.join(' | ')}; this one has ${row.cells.length}`, at);
+      continue;
+    }
+    // After the migration (koine/0.3/C00/T00) the table has every project; only those in progress have a work state.
+    if (stateCol !== -1 && row.plain[stateCol].trim() !== PROJECT_IN_PROGRESS) continue;
+    const name = row.plain[0].trim();
+    const project = (/·\s*(\S+)\s*$/.exec(name)?.[1] ?? name).toLowerCase();
+    const written = workCol === -1 ? '' : row.cells[workCol].trim();
+    if (written === STATE_FROM_LEDGER) continue;
+    if (page === undefined) {
+      report('readme-record-link', `${OVERVIEW_PAGE}: the first link of the record cell of ${project} is not a stage status page `
+        + 'progress/projects/<project>-<stage>.md with the stage plan plans/<project>-<stage>.md', at);
+      continue;
+    }
+    const started = stageStates(files, page).some(s => s !== 'PLANNED');
+    if (!OVERVIEW_STATES.includes(written)) {
+      const derived = started ? 'IN PROGRESS (it has started work)' : 'PLANNED (every status row of it is PLANNED)';
+      report('readme-state-value', `${OVERVIEW_PAGE} shows ${project} as ${written}, but a project row is PLANNED or IN PROGRESS; ${target} gives ${derived}`, at);
+    } else if (written === 'PLANNED' && started) {
+      report('readme-state-stale', `${OVERVIEW_PAGE} shows ${project} as PLANNED, but ${target} has started work`, at);
+    } else if (written === 'IN PROGRESS' && !started) {
+      report('readme-state-stale', `${OVERVIEW_PAGE} shows ${project} as IN PROGRESS, but every row of ${target} is PLANNED`, at);
+    }
+  }
 }

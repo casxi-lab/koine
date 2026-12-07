@@ -13,8 +13,9 @@
 //   { op: 'flush', cwd, actor }                        post what waits, now
 //   { op: 'status', cwd, actor }                       what waits, refusals not yet told, the koine
 //                                                      main commit the agent read, the export's
-//                                                      state and alarm (batch 3), and the reconciler's
-//                                                      (koine/0.3/A05/T01)
+//                                                      state and alarm (batch 3), the reconciler's
+//                                                      (koine/0.3/A05/T01) and the import's and
+//                                                      mirror's (koine/0.3/A05/T02)
 // Every answer carries `rejected`: queued events of the project refused when they were posted later
 // (inventory row 60), each told once.
 //
@@ -24,6 +25,7 @@
 // (`submitInternal`; koine/0.3/A05/T01, T02 and batch 3), out of the owner's reach.
 
 import { createPublicKey, randomUUID, type KeyObject } from 'node:crypto';
+import { factOf, genesisFacts } from '../../shared/ledger/genesis.ts';
 import { guard, mayTake, numberSubject, type GuardContext, type GuardEvent, type GuardRefusal, type LedgerState, type PlanView } from '../../shared/ledger/guards.ts';
 import { jcs } from '../../shared/ledger/jcs.ts';
 import { groupOf, groupOfEvent, replay, type LedgerEvent, type Projection } from '../../shared/ledger/projection.ts';
@@ -57,12 +59,16 @@ export interface AgentDeps {
   keys?(): KeyDirectory | Error;
   /** The reconciler's state, for `status` (koine/0.3/A05/T01, ledger/reconcile/). */
   reconcileStatus?(): unknown;
+  /** Whether the continuous mirror imported the project again at the commit (koine/0.3/A05/T02, ledger/import/mirror.ts); undefined without a mirror. */
+  mirrored?(project: string, commit: string): boolean | undefined;
+  /** The import's and the mirror's state, for `status` (koine/0.3/A05/T02). */
+  importStatus?(): unknown;
 }
 
 export interface Actor { session: string; label: string; role?: string }
 export interface Draft { type: string; subject: string; payload: Record<string, unknown>; project?: string; source?: string; expect?: number; note?: string; corrects?: number; id?: string }
 export interface Outcome { index: number; id?: string; status: 'stored' | 'queued' | 'refused' | 'skipped'; seq?: number; code?: string; reason?: string }
-export interface Answer { ok: boolean; code?: string; reason?: string; project?: string; outcomes?: Outcome[]; number?: string; waiting?: number; rejected: Rejection[]; koine?: string; export?: unknown; reconcile?: unknown }
+export interface Answer { ok: boolean; code?: string; reason?: string; project?: string; outcomes?: Outcome[]; number?: string; waiting?: number; rejected: Rejection[]; koine?: string; export?: unknown; reconcile?: unknown; import?: unknown }
 
 type Signed = Record<string, unknown> & { id: string; type: string; project: string; subject: string; mode: string; source: string; payload: Record<string, unknown> };
 type Entry = QueueEntry & { order: number };
@@ -128,6 +134,7 @@ export class Agent {
         answer = {
           ok: true, project, rejected: [], ...(this.d.koineMain ? { koine: this.d.koineMain() } : {}), ...(this.d.exportStatus ? { export: this.d.exportStatus() } : {}),
           ...(this.d.reconcileStatus ? { reconcile: this.d.reconcileStatus() } : {}),
+          ...(this.d.importStatus ? { import: this.d.importStatus() } : {}),
         };
         break;
       default:
@@ -152,10 +159,14 @@ export class Agent {
   }
 
   /** The stored events with the signed queued ones after them, each at the seq it will take (the agent is the only writer). */
-  private working(): Projection {
+  private workingEvents(): LedgerEvent[] {
     const head = this.d.store.head().seq;
     const queued = this.signedEntries().map((e, i) => ({ ...e.event, seq: head + 1 + i }) as LedgerEvent);
-    return replay(this.d.spec, [...this.d.store.mirror(), ...queued]);
+    return [...this.d.store.mirror(), ...queued];
+  }
+
+  private working(): Projection {
+    return replay(this.d.spec, this.workingEvents());
   }
 
   /**
@@ -173,10 +184,14 @@ export class Agent {
     return this.d.store.projects().flatMap(p => Object.entries(this.d.store.project(p).taken).flatMap(([prefix, ns]) => ns.map(n => numberSubject(prefix, n))));
   }
 
-  private context(state: Projection, writer: string | undefined, self?: Entry): GuardContext {
+  /** The guards' context on `state`, the projection of `events` (the imported facts are read from the same events). */
+  private context(state: Projection, events: readonly LedgerEvent[], writer: string | undefined, self?: Entry): GuardContext {
+    let facts: ReturnType<typeof genesisFacts> | undefined;
     return {
       spec: this.d.spec, state, plan: this.d.plan, effectivity: p => this.d.effectivity(p), writer,
       queuedSubjects: this.queuedSubjects(self), taken: this.takenSubjects(),
+      genesis: (p, f, k) => factOf((facts ??= genesisFacts(this.d.spec, events)), p, f, k)?.value,
+      mirrored: (p, c) => this.d.mirrored?.(p, c),
     };
   }
 
@@ -254,7 +269,8 @@ export class Agent {
         continue;
       }
       const writer = SESSION_SOURCES.has(ev.source) ? ev.project : undefined;
-      const why = guard(this.context(replay(this.d.spec, this.d.store.mirror()), writer, e), ev as unknown as GuardEvent);
+      const stored = this.d.store.mirror();
+      const why = guard(this.context(replay(this.d.spec, stored), stored, writer, e), ev as unknown as GuardEvent);
       if (why) {
         this.drop(e.project, e.order);
         this.reject(e.project, ev, why.code, why.reason);
@@ -292,11 +308,15 @@ export class Agent {
     if (d.project !== undefined && d.project !== project) return { code: 'other-project', reason: `the draft is declared for ${String(d.project)}, the worktree is ${project}'s` };
     const source = forcedSource ?? this.source(project, d);
     if (typeof source !== 'string') return source;
-    // The reconciler gives the mode of the commit it reconciles (shadow or ledger); everyone else's follows the table on main.
-    if (forcedMode !== undefined && (source !== 'reconciler' || (forcedMode !== 'shadow' && forcedMode !== 'ledger'))) return { code: 'bad-draft', reason: `${source} cannot give the mode ${forcedMode}` };
+    // The reconciler gives the mode of the commit it reconciles (shadow or ledger), and the import's
+    // replay `derived`; the importer's own events are `derived` (koine/0.3/A05/T02, from the table on
+    // the commit's first parent); everyone else's follows the table on main.
+    const allowed = source === 'reconciler' ? ['shadow', 'ledger', 'derived'] : source === 'importer' ? ['derived'] : [];
+    if (forcedMode !== undefined && !allowed.includes(forcedMode)) return { code: 'bad-draft', reason: `${source} cannot give the mode ${forcedMode}` };
     const mode = forcedMode ?? modeFor(this.d.effectivity(project), source);
     if (!mode) return { code: 'not-effective', reason: `${project} is not in the effectivity table as a project that takes ${source} events` };
-    const state = this.working();
+    const events = this.workingEvents();
+    const state = replay(this.d.spec, events);
     const draft: Record<string, unknown> = {
       id: d.id ?? (this.d.newId ?? randomUUID)(), type: d.type, project, subject: d.subject, expect: 0, mode, source,
       actor: { session: actor.session, label: actor.label, ...(actor.role === undefined ? {} : { role: actor.role }) }, at, payload: d.payload,
@@ -306,7 +326,7 @@ export class Agent {
     // The form first (with a placeholder signature), so the guards read a payload of the right form (review L3).
     const form = validateEvent(this.d.spec, { ...draft, sig: SIG_PLACEHOLDER });
     if (form) return { code: `form-${form.status}`, reason: form.error };
-    const why = guard(this.context(state, writer, self), draft as unknown as GuardEvent);
+    const why = guard(this.context(state, events, writer, self), draft as unknown as GuardEvent);
     if (why) return why;
     const keyed = this.keyInUse();
     if (keyed) return keyed;
@@ -513,9 +533,14 @@ export class Agent {
    * are never computed on a state the server does not hold; `held` when `compute` answers undefined
    * (it does not know). A draft whose id is stored already with the same content is skipped (written
    * before a restart); under the same id with other content it is refused (`id-conflict`), and the
-   * drafts after it are not written (review 1, M1).
+   * drafts after it are not written (review 1, M1). The importer writes the same way (koine/0.3/A05/T02):
+   * its genesis and effective claims with `source: importer`, and the import's replay of the records
+   * with `source: reconciler`, each draft naming its own source and mode (`derived`).
    */
-  runInternal(source: 'reconciler', actor: Actor, compute: (events: readonly LedgerEvent[]) => (Draft & { project: string; id: string; mode?: string })[] | undefined): Promise<'busy' | 'held' | Outcome[]> {
+  runInternal(
+    source: 'reconciler' | 'importer', actor: Actor,
+    compute: (events: readonly LedgerEvent[]) => (Draft & { project: string; id: string; mode?: string; source?: 'reconciler' | 'importer' })[] | undefined,
+  ): Promise<'busy' | 'held' | Outcome[]> {
     const run = this.tail.then(async (): Promise<'busy' | 'held' | Outcome[]> => {
       if (this.signedEntries().length > 0 || !(await this.sync())) return 'busy';
       const drafts = compute(this.d.store.mirror());
@@ -523,17 +548,18 @@ export class Agent {
       const stored = this.storedById();
       const out: Outcome[] = [];
       for (let i = 0; i < drafts.length; i++) {
+        const src = drafts[i].source ?? source;
         const same = stored.get(drafts[i].id);
         if (same) {
           const d = drafts[i];
-          if (sameDraft(same, d as unknown as Record<string, unknown>) && same.project === d.project && (d.mode === undefined || same.mode === d.mode)) {
+          if (sameDraft(same, d as unknown as Record<string, unknown>) && same.project === d.project && same.source === src && (d.mode === undefined || same.mode === d.mode)) {
             out.push({ index: i, id: d.id, status: 'skipped', seq: same.seq });
             continue;
           }
           out.push({ index: i, id: d.id, status: 'refused', code: 'id-conflict', reason: `${d.id} is stored with other content (seq ${same.seq})` });
           break;
         }
-        const ev = this.prepare(drafts[i].project, actor, drafts[i], this.d.now(), undefined, source, undefined, drafts[i].mode);
+        const ev = this.prepare(drafts[i].project, actor, { ...drafts[i], source: undefined }, this.d.now(), undefined, src, undefined, drafts[i].mode);
         if (refused(ev)) {
           out.push({ index: i, id: drafts[i].id, status: 'refused', code: ev.code, reason: ev.reason });
           break;

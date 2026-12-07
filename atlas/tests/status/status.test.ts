@@ -543,7 +543,7 @@ describe.skipIf(!isRepo(BUILD_DIR))('extractStatus on casxi-build at c7bdb98', (
     expect(r.nextItems.every(n => r.status[n.task] !== undefined)).toBe(true);
   });
 
-  it('reads archived pages, the README, and reports only warnings', () => {
+  it('reads archived pages and the README, with neither errors nor warnings', () => {
     const archived = Object.values(r.archived);
     const count = (prefix: string, kind: string) => archived.filter(s => s.kind === kind && s.page === prefix).length;
     expect([count('progress/archive/system.md', 'milestone'), count('progress/archive/system.md', 'task')]).toEqual([31, 59]);
@@ -553,8 +553,9 @@ describe.skipIf(!isRepo(BUILD_DIR))('extractStatus on casxi-build at c7bdb98', (
     expect(r.stages.map(s => s.key)).toEqual(['R00', 'R01', 'R02', 'R03', 'R04', 'R05', 'R06']);
     expect(r.projects.map(p => p.project)).toEqual(['krepi', 'kalyx', 'kosmo', 'kyto', 'system', 'cas', 'kyma', 'kamp', 'krino', 'kyklo']);
     expect(r.diagnostics.filter(d => d.level === 'error')).toEqual([]);
-    // README shows kosmo as PLANNED although kosmo/0.1/F04/T02 is COMPLETE (survey §8).
-    expect(r.diagnostics.filter(d => d.level === 'warning').map(d => d.code)).toEqual(['readme-state-stale']);
+    // README shows kosmo as PLANNED although kosmo/0.1/F04/T02 is COMPLETE (survey §8): the stage checks judge that row
+    // now (sources/stage-pages.ts checkOverview, koine/0.3/A01/T01 batch 3), so extractStatus warns of nothing.
+    expect(r.diagnostics.filter(d => d.level === 'warning').map(d => d.code)).toEqual([]);
   });
 });
 
