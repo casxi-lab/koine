@@ -24,7 +24,8 @@
 // after, the import's; 40 hex digits), everySeconds (10 to 3600, default 60: `git ls-remote` of main,
 // a fetch of the koine clone only when it moved), and github (repo, `owner/name`, and tokenFile: a
 // fine-grained token of the agent's user for koine only, Metadata and Pull requests: Read; 0600, the
-// agent's), for pull requests closed without a merge. At its first start it primes from the root of
+// agent's; optionally api, GitHub's REST API's URL, which only the test service sets), for pull
+// requests closed without a merge. At its first start it primes from the root of
 // main to since (and rebuilds a lost state from the ledger's events); it reads the effectivity table of each commit it reconciles from that commit's first
 // parent, not from main's head. The reconciler checks itself every hour; its state and alarms are in
 // the answer to `status`, HEAD.json's `reconciled_through` is its last commit whose events the export
@@ -53,19 +54,19 @@ import type { ExportView } from '../export/snapshot.ts';
 import { Agent } from './agent.ts';
 import { followMain, KoineMain } from './koine-main.ts';
 import { checkInstalledFile, checkPrivateDir, checkSocketDir, checkTmpDir, readSecret } from './secrets.ts';
-import { httpServer } from './server.ts';
+import { checkServerUrl, httpServer } from './server.ts';
 import { privateKey } from './sign.ts';
 import { listen, loadPeercred } from './socket.ts';
 import { Store } from './store.ts';
 import { SPEC_GATE_FROM } from '../../extractor/spec-gate.ts';
-import { PlanSource, viewOn } from '../plan.ts';
+import { viewOn } from '../plan.ts';
 import { CliGit } from '../reconcile/git.ts';
 import { githubPulls } from '../reconcile/github.ts';
+import { reconcileViews } from '../reconcile/views.ts';
 import { reconcileEveryMs, Reconciler, RECONCILER_ACTOR, SELF_CHECK_MS, type ReconcileState } from '../reconcile/reconcile.ts';
 import { IMPORTER_ACTOR, parseConfirmed, type Confirmed } from '../import/importer.ts';
 import { alternate, Mirror, type MirrorState } from '../import/mirror.ts';
 import { exportRenderer } from '../import/render.ts';
-import type { LedgerEvent, Projection } from '../../shared/ledger/projection.ts';
 
 const log = (m: string) => console.error(`${new Date().toISOString().slice(0, 19)}Z ${m}`);
 
@@ -143,12 +144,13 @@ async function main(): Promise<void> {
     if (typeof rc !== 'object' || rc === null || typeof rc.since !== 'string' || !/^[0-9a-f]{40}$/.test(rc.since)) throw new Error('reconcile.since is not a commit');
     const every = reconcileEveryMs(rc.everySeconds);
     const gh = rc.github as Record<string, unknown> | undefined;
-    const pulls = gh === undefined ? undefined : githubPulls({ repo: String(gh.repo), token: readSecret(String(gh.tokenFile)).trim() });
+    // `api` (the test service's stand-in for GitHub, ledger/test-service.ts): https, or http on the loopback, as the server.
+    const api = gh?.api === undefined ? undefined : checkServerUrl(String(gh.api)).toString();
+    const pulls = gh === undefined ? undefined : githubPulls({ repo: String(gh.repo), token: readSecret(String(gh.tokenFile)).trim(), ...(api ? { api } : {}) });
     const confirmed = typeof rc.confirmed === 'string' ? readConfirmedFile(rc.confirmed) : undefined;
-    // The plan at each commit the import, the mirror and the reconciler judge (koine/0.3/A03/T01).
-    const plans = new PlanSource(String(c.koine), { fallback: () => main.table });
-    const planAt = (commit: string, state: Projection, events?: readonly LedgerEvent[]) => plans.view(main.spec, commit, state, events);
-    const planReady = (commit: string) => plans.load(commit);
+    // The plan at each commit the import, the mirror and the reconciler judge (koine/0.3/A03/T01), and
+    // the findings view: one wiring, which the periodic review takes too (ledger/reconcile/views.ts).
+    const { planAt, planReady, findingsAt } = reconcileViews(String(c.koine), () => main.spec, () => main.table);
     // The import and the continuous mirror (koine/0.3/A05/T02): before each reconciler round, never past it.
     mirror = new Mirror({
       spec: () => main.spec, repo: String(c.koine), git: new CliGit(String(c.koine)),
@@ -162,7 +164,7 @@ async function main(): Promise<void> {
     });
     reconciler = new Reconciler({
       spec: () => main.spec, git: new CliGit(String(c.koine)), pulls, events: () => store.mirror(),
-      write: compute => agent.runInternal('reconciler', RECONCILER_ACTOR, compute), planAt, planReady, findingsAt: () => ({ assignees: () => undefined }),
+      write: compute => agent.runInternal('reconciler', RECONCILER_ACTOR, compute), planAt, planReady, findingsAt,
       effectiveDay: () => SPEC_GATE_FROM,
       state: { load: () => store.reconcileState() as ReconcileState | undefined, save: st => store.saveReconcileState(st) },
       imported: () => mirror!.held(),

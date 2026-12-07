@@ -1,0 +1,65 @@
+# 台账的定时复核（koine/0.3/A05/T01 D4；ADR-0076 决策 3、8、10；用法见 atlas/README.md 的 Ledger 一节
+# “Periodic review”）。每 6 小时一次，也可手动运行；不是 required 检查，不由 PR 或推送触发，规则集不变。
+# 只读 main 与导出分支 ledger（检出 main 的完整历史，ledger 随之取到 origin/ledger），另以 git ls-remote 列出
+# 远端的分支、标签与各 PR 的 head（只读名字与所指的提交）：核对全链与签名（main 上的公钥目录）、重放投影、
+# 对 HEAD.json 的 reconciled_through 重算对账器的宣称并与导出比较、逐个重读确认所指的提交与路径、列出非预期
+# 的分支与标签。有 error 级诊断时运行失败（项目会话登记 DD）；非预期的分支与标签是 warning，不使运行失败；
+# 导出分支或公钥尚不存在时只报 info。推送程序在 ledger 有新导出时跑同一命令，诊断进数据包、显示在
+# /quality（OD-D279 第 4 题）。
+# action 按完整提交 SHA 钉住，注释写版本。
+name: ledger-review
+
+on:
+  schedule:
+    - cron: "41 */6 * * *"
+  workflow_dispatch:
+
+# 同一时刻只跑一次；新的一次排在后面，不取消在跑的。
+concurrency:
+  group: ledger-review
+  cancel-in-progress: false
+
+# bash 以 -eo pipefail 运行每一步。
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  review:
+    name: review
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 30
+    permissions:
+      contents: read
+    steps:
+      # 完整历史：重算沿 main 的第一父历史走。fetch-depth 为 0 时检出取全部分支（+refs/heads/*），ledger
+      # 随之取到 origin/ledger；凭据不留在检出中（persist-credentials 为 false）。
+      - name: 检出 main 及其历史
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: main
+          fetch-depth: 0
+          persist-credentials: false
+
+      # 远端的分支、标签与 refs/pull/<n>/head：以本运行的只读令牌列出，写进一个文件交给复核。
+      - name: 列出远端的分支、标签与 PR 的 head
+        env:
+          TOKEN: ${{ github.token }}
+        run: |
+          auth=$(printf 'x-access-token:%s' "$TOKEN" | base64 -w0)
+          git -c "http.https://github.com/.extraheader=AUTHORIZATION: basic $auth" ls-remote origin > "$RUNNER_TEMP/ls-remote.txt"
+          echo "$(wc -l < "$RUNNER_TEMP/ls-remote.txt") 个 ref"
+
+      - name: 装 Node.js 24
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 24
+
+      - name: atlas/ 按锁文件安装
+        working-directory: atlas
+        run: npm ci --ignore-scripts --no-audit --no-fund
+
+      # 诊断逐条写进日志，末行是摘要；退出码 1（有 error）或 3（复核未能运行）使运行失败。
+      - name: 定时复核
+        working-directory: atlas
+        run: npm run -s ledger:review -- --repo .. --refs "$RUNNER_TEMP/ls-remote.txt" --out "$RUNNER_TEMP/ledger-review.json"
