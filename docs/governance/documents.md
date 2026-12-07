@@ -137,6 +137,6 @@ Markdown 链接与引用式链接定义只指向仓库之内：路径以 `/` 开
 
 - **类别、冻结清单与归档目录。** [`scripts/check_documents.py`](../../scripts/check_documents.py) 读本页的两张表：每个文件恰好命中类别表的一行，否则是错误；冻结清单每一行的每个路径规则至少命中一个文件（原路径或 `archive/` 下的同名路径），归档目录中的每个文件都命中冻结清单，否则是错误。文件是 `atlas/` 之外被跟踪的文件，加上没有被 `.gitignore` 忽略的未跟踪文件（新文件在 `git add` 之前就受检查）。
 - **入口可达。** Markdown 文件仍由 `scripts/check-docs.py` 检查；其他文件由同一模块按 [入口可达](#入口可达) 判定，在 `REACHABILITY_ERRORS` 为假时给警告。
-- **链接的目标。** `scripts/check-docs.py` 按 [链接的目标](#链接的目标) 报错，判定在同一模块。
+- **链接的目标。** `atlas/` 的抽取器按 [链接的目标](#链接的目标) 报 error `link-outside`（`atlas/extractor/sources/links.ts`）。
 - **YAML 头。** `scripts/check_metadata.py` 按 [归档目录](#归档目录) 的“YAML 头”一条判定归档目录中的文件与路径值，测试在 `scripts/test_check_metadata.py`。
 - **测试。** [`scripts/test_check_documents.py`](../../scripts/test_check_documents.py)；改本页的两张表或这些检查时运行，CI 也运行它。

@@ -13,12 +13,12 @@ import type { Core } from '../../shared/model.ts';
 import { commitFiles, initRepo } from './temp-repo.ts';
 
 /**
- * The codes of the errors the stage checks give on the sample tree as it is (tests/stages/sample-tree.test.ts): it is no
- * consistent koine, so a run on it exits 1 (other tests filter these out).
+ * The codes of the errors the stage checks and the link checks give on the sample tree as it is
+ * (tests/stages/sample-tree.test.ts): it is no consistent koine, so a run on it exits 1 (other tests filter these out).
  */
 export const SAMPLE_TREE_ERRORS: ReadonlySet<string> = new Set([
   'stage-reference-undefined', 'stage-range-undefined', 'stage-status-missing', 'stage-milestone-note', 'next-step-shape', 'ledger-place',
-  'readme-record-link', 'readme-state-value', 'readme-state-stale',
+  'readme-record-link', 'readme-state-value', 'readme-state-stale', 'link-target-missing', 'link-anchor-missing',
 ]);
 
 /** The fixture directory. */

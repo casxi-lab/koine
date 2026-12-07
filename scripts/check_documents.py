@@ -1,5 +1,5 @@
-"""Check the document categories, the frozen list, the archive directory, entry reachability and link targets
-of the koine repository.
+"""Check the document categories, the frozen list, the archive directory and entry reachability of the koine
+repository.
 
 The rules are written in docs/governance/documents.md (ADR-0055); this module reads two of its tables and
 applies them, so the rules page is the only place where they are written:
@@ -17,9 +17,10 @@ applies them, so the rules page is the only place where they are written:
   check-docs.py found reachable from README.md links to it or to a directory that contains it (not the
   repository root), with a Markdown link, a reference definition or an HTML src, srcset or href attribute.
   Markdown files stay with the existing check of check-docs.py (file-to-file Markdown links, an error).
-  Unreachable files are errors since koine/0.1/C00/T03 set REACHABILITY_ERRORS when it closed (its D5);
-- link targets: check-docs.py rejects a local link whose path is absolute or leaves the repository
-  (outside_repository), so that a link resolves the same in every checkout and in CI.
+  Unreachable files are errors since koine/0.1/C00/T03 set REACHABILITY_ERRORS when it closed (its D5).
+
+Link targets (a local link whose path is absolute or leaves the repository is an error) are checked by the extractor of
+atlas/ (atlas/extractor/sources/links.ts, link-outside; koine/0.3/A01/T02 batch 1).
 
 Path rules are glob patterns matched segment by segment: "*" matches within one path segment, "**" matches
 any number of segments (also none) and "[0-9]" one character of a set (fnmatch within a segment).
@@ -208,28 +209,6 @@ def tracked_files(root: Path) -> list[str]:
         names = {path.relative_to(root).as_posix() for path in root.rglob("*")
                  if path.is_file() and not IGNORED.intersection(path.relative_to(root).parts)}
     return sorted(name for name in names if name.split("/", 1)[0] not in NOT_DOCUMENTS)
-
-
-def outside_repository(root: Path, source: Path, link_path: str) -> bool:
-    """Whether the path of a local link in the file `source` is absolute or leaves `root`.
-
-    Such a link resolves against the local file system, so it can pass in one checkout and fail in another
-    or in CI; paths outside the repository are written as inline code (docs/governance/documents.md). A
-    relative path leaves the repository when it climbs above the root at any point, also when it comes back
-    through the name of the checkout directory (../<checkout>/x.md), which differs between checkouts; it is
-    judged on the text, and also after symbolic links are resolved."""
-    if link_path.startswith("/"):
-        return True
-    resolved_root = root.resolve()
-    try:
-        directory = source.parent.resolve().relative_to(resolved_root).as_posix()
-    except ValueError:
-        directory = None
-    if directory is not None:
-        joined = posixpath.normpath(posixpath.join(directory, link_path))
-        if joined == ".." or joined.startswith("../"):
-            return True
-    return not (source.parent / link_path).resolve().is_relative_to(resolved_root)
 
 
 def link_targets(source: str, body: str) -> list[str]:
