@@ -64,19 +64,22 @@ export function badEscape(field: string, list = false): string | undefined {
 
 /**
  * The rows of a TSV text and the problems of its dialect. `lines`, when given, limits the checks of
- * data rows to those lines (a changed file: only new and changed lines are judged); the header and
- * the file as a whole are always checked. `lists`: the list columns by header name (their escapes
- * are judged item by item).
+ * data rows to those lines (a changed file: only new and changed lines are judged, a CR at the end of
+ * a line too); the header and the file as a whole (a byte order mark, no LF at the end) are always
+ * checked. `lists`: the list columns by header name (their escapes are judged item by item).
  */
 export function readTsv(text: string, lines?: ReadonlySet<number>, lists: ReadonlySet<string> = new Set()): { table: TsvTable; problems: TsvProblem[] } {
   const problems: TsvProblem[] = [];
   if (text.startsWith('﻿')) problems.push({ line: 1, problem: 'the file starts with a byte order mark' });
-  if (text.includes('\r')) problems.push({ line: 0, problem: 'a line ends with CR (lines end with LF only)' });
   if (text.length > 0 && !text.endsWith('\n')) problems.push({ line: 0, problem: 'the file does not end with LF' });
   const all = text.replace(/^﻿/, '').split('\n');
   if (all.length > 0 && all[all.length - 1] === '') all.pop();
+  const cr = (line: number, l: string) => {
+    if (l.includes('\r')) problems.push({ line, problem: 'the line has a CR (lines end with LF only)' });
+  };
   const header = (all[0] ?? '').split('\t');
   if (all.length === 0) problems.push({ line: 1, problem: 'the file has no header line' });
+  else cr(1, all[0]);
   const seen = new Set<string>();
   for (const h of header) {
     if (!/^[a-z][a-z0-9_]*$/.test(h)) problems.push({ line: 1, problem: `header "${h}" is not ASCII snake_case` });
@@ -89,6 +92,7 @@ export function readTsv(text: string, lines?: ReadonlySet<number>, lists: Readon
     const fields = all[i].split('\t');
     rows.push({ line, fields });
     if (lines && !lines.has(line)) continue;
+    cr(line, all[i]);
     if (all[i] === '') {
       problems.push({ line, problem: 'blank line' });
       continue;
