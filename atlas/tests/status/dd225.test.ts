@@ -25,6 +25,7 @@ const overview = (header: string, rows: readonly string[]) => `# 进度总览\n\
 const read = (text: string, switched?: ReadonlySet<string>) => parseProgressReadme(text, sourceRef('casxi-build', SHA, 'progress/README.md'), false, switched);
 const said = (r: ReturnType<typeof read>) => r.diagnostics.map(d => [d.level, d.code, d.src?.line, d.message]);
 const states = (r: ReturnType<typeof read>) => r.projects.map(p => [p.project, p.state, p.work ?? null, p.statusPage ?? null]);
+const fixture = (name: string) => readFileSync(new URL(`../fixtures/plans/${name}`, import.meta.url), 'utf8');
 
 // One row of each kind: in progress (IN PROGRESS, PLANNED, 见台账), frozen, archived and repo-only.
 const NEW_ROWS = [
@@ -63,9 +64,15 @@ describe('the project table after the migration (DD-225)', () => {
   });
 
   it('a 状态 outside the vocabulary is one error, and the row\'s 工作状态 is not read (failed before)', () => {
-    const r = read(overview(NEW, ['| casξ · krepi | 进行中 | IN PROGRESS | 2026-11-03 | — | krepi | [krepi 0.1 状态](projects/krepi-0.1.md) |']));
+    const text = overview(NEW, ['| casξ · krepi | 进行中 | IN PROGRESS | 2026-11-03 | — | krepi | [krepi 0.1 状态](projects/krepi-0.1.md) |']);
+    const r = read(text);
     expect(said(r)).toEqual([['error', 'status-vocabulary', 7, 'casξ · krepi: project state "进行中" is not in the vocabulary']]);
     expect(states(r)).toEqual([['krepi', 'active', null, 'progress/projects/krepi-0.1.md']]);
+    // Nor does the row set the project entity's state: it is the one the other sources give, as without the overview
+    // (here none gives one: the default).
+    const entity = (readme?: string) => parseProjects(readme, fixture('repositories-excerpt.md'), [], parseCtx(SHA), []).projects.find(p => p.id === 'krepi')?.state;
+    expect(entity()).toBe('repo-only');
+    expect(entity(text)).toBe(entity());
   });
 
   it('a row in 进行 without a work state is an error, as before', () => {
@@ -76,7 +83,6 @@ describe('the project table after the migration (DD-225)', () => {
   it('the project entities take the same states as from the header before the migration and its paragraphs (failed before)', () => {
     // The overview of tests/fixtures/plans/ (header before the migration, the frozen, archived and repo-only projects in the
     // paragraphs after the table), and the same with every project a row of the migration's header, the paragraphs kept.
-    const fixture = (name: string) => readFileSync(new URL(`../fixtures/plans/${name}`, import.meta.url), 'utf8');
     const before = fixture('progress-README.md');
     const table = before.slice(before.indexOf(OLD), before.indexOf('\n\n', before.indexOf(OLD)) + 1);
     const after = before.replace(table, NEW + [
