@@ -216,6 +216,8 @@ describe('the workflow (no 57)', () => {
     expect(text).toMatch(/uses: actions\/checkout@[0-9a-f]{40} # v[0-9.]+\n        with:\n          ref: main\n          fetch-depth: 0\n          persist-credentials: false\n/);
     expect(text).toMatch(/ls-remote origin > "\$RUNNER_TEMP\/ls-remote.txt"/);
     expect(text).toMatch(/run: npm run -s ledger:review -- --repo \.\. --refs "\$RUNNER_TEMP\/ls-remote.txt" --out "\$RUNNER_TEMP\/ledger-review.json"\n/);
+    // the result file kept as the run's artifact, a failed run's too (review 1, low 6)
+    expect(text).toMatch(/if: \$\{\{ !cancelled\(\) \}\}\n        uses: actions\/upload-artifact@[0-9a-f]{40} # v[0-9.]+\n        with:\n          name: ledger-review-\$\{\{ github.run_id \}\}-\$\{\{ github.run_attempt \}\}\n          path: \$\{\{ runner.temp \}\}\/ledger-review.json\n          if-no-files-found: warn\n          retention-days: 90\n/);
     // not required: the rulesets require the jobs check and extractor of check.yml, never this one
     expect(text).not.toMatch(/pull_request|push:/);
   });
@@ -422,6 +424,9 @@ describe('the command and /quality (no 63, 64)', () => {
       expect(await reviewMain(['--repo', clone, '--since', 'abc'])).toBe(2);
       expect(await reviewMain(['--bogus'])).toBe(2);
       expect(await reviewMain(['--repo', clone, '--main', 'nope'])).toBe(3);
+      // a --ledger given that does not resolve is a usage error, not "no export" (review 1, low 4)
+      expect(await reviewMain(['--repo', clone, '--refs', refs, '--ledger', 'refs/heads/nope'])).toBe(2);
+      expect(String(err.mock.calls.at(-1)?.[0])).toMatch(/^--ledger refs\/heads\/nope: not a commit of /);
     } finally {
       log.mockRestore();
       err.mockRestore();

@@ -1976,7 +1976,8 @@ npm run -s ledger:review -- --repo <koine clone> [--main <rev>] [--ledger <rev>]
 ```
 
 It reads main (default `refs/remotes/origin/main`: its tree and first-parent history) and the export
-branch (default `refs/remotes/origin/ledger`; a ref that does not resolve is no export) of the clone,
+branch (default `refs/remotes/origin/ledger`, which is no export when it does not resolve; a `--ledger`
+given that does not resolve is a usage error) of the clone,
 and the remote's refs (`--refs`, the output of `git ls-remote`; default `git ls-remote origin` in the
 clone): only their names and the commits they name. `review.ts`:
 
@@ -2029,9 +2030,12 @@ branch for an event's) and the summary as one JSON line (`main`, `ledger`, `seq`
 `start`, `digest`, the counts, `infoOnly`, the levels and `ms`); `--out` writes the summary with the
 diagnostics, the file the extractor reads (`--ledger-review`). Exit codes: 0 without an error
 diagnostic, 1 with one (the workflow fails, and the project session registers a DD), 2 usage, 3 the
-review could not run (a git failure). The workflow checks out main with its whole history
-(`fetch-depth: 0`, which brings `origin/ledger`) without keeping credentials, lists the remote's refs
-with its read-only token, and runs the command; its time limit is 30 minutes.
+review could not run (a git failure); the pusher turns such a run into a result of one error
+`ledger-review-failed` saying why, and uploads as usual (deploy/README.md, Pusher). The workflow
+checks out main with its whole history (`fetch-depth: 0`, which brings `origin/ledger`) without keeping
+credentials, lists the remote's refs with its read-only token, runs the command, and uploads the result
+file as the run's artifact, a failed run's too (kept 90 days, or the repository's shorter limit); its
+time limit is 30 minutes.
 
 Tests: `tests/ledger/review.test.ts` (a temporary koine with a key directory; the reconciler writing
 through the real agent into the stand-in of the server, its events written to a `ledger` branch as

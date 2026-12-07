@@ -322,13 +322,32 @@ class EndToEndTest(unittest.TestCase):
         self.assertEqual(p.run(), 0, out.getvalue())
         self.assertEqual((p.ran, p.reviews), ([], [result]))
 
-    def test_a_review_that_cannot_run_fails_the_run(self):
+    def test_a_review_that_cannot_run_gives_one_error_and_the_run_uploads(self):
+        # Review 1, low 2 (a): the run uploads as usual, and /quality shows why the review failed.
         p, out = self.pusher_with(ReviewingGenerator, code=3)
-        self.assertEqual(p.run(), 1)
-        self.assertIn("FAILED the periodic review exited 3: ledger:review: git failed", out.getvalue())
-        self.assertEqual(p.generated, [])
-        self.assertFalse((self.state / "review" / "state.json").exists())
-        self.assertIsNone(self.store.current())
+        self.assertEqual(p.run(), 0, out.getvalue())
+        result = self.state / "review" / "review.json"
+        self.assertEqual(p.reviews, [result])
+        failed = json.loads(result.read_text())
+        self.assertEqual((failed["failed"], [d["code"] for d in failed["diagnostics"]], failed["diagnostics"][0]["level"]),
+                         (3, ["ledger-review-failed"], "error"))
+        self.assertRegex(failed["diagnostics"][0]["message"],
+                         r"^the periodic review \(ledger/review/main.ts of 1664344aaaaa\) on the export None exited 3: ledger:review: git failed$")
+        self.assertIn("FAILED the periodic review", out.getvalue())
+        self.assertIn("--- stderr ---\nledger:review: git failed", (self.state / "review" / "last-failure.log").read_text())
+        self.assertEqual(json.loads((self.state / "review" / "state.json").read_text())["failed"], 3)
+        self.assertIsNotNone(self.store.current())
+        self.assertFalse((self.state / "failures.json").exists())
+        # A review that does not run at all (no Node, a time-out) the same; a later good one replaces it.
+        p, out = self.pusher_with(ReviewingGenerator, code=None)
+        p.run_review = lambda atlas_dir, part: (None, "", "the review did not run to its end: timed out")
+        self.assertEqual(p.run(force=True, generator=OTHER), 0, out.getvalue())
+        self.assertRegex(json.loads(result.read_text())["diagnostics"][0]["message"], r"exited None: the review did not run to its end: timed out$")
+        git("push", "--quiet", "origin", "main:ledger", cwd=self.build_work)
+        p, out = self.pusher_with(ReviewingGenerator, code=1)
+        self.assertEqual(p.run(generator=OTHER), 0, out.getvalue())
+        self.assertEqual([d["code"] for d in json.loads(result.read_text())["diagnostics"]], ["ledger-reconcile-mismatch"])
+        self.assertNotIn("failed", json.loads((self.state / "review" / "state.json").read_text()))
 
     def test_a_generator_without_the_review_gives_none(self):
         p, out = self.pusher()

@@ -8,7 +8,8 @@
 //     [--since <commit>] [--out <file>]
 //
 // - --main: main (default refs/remotes/origin/main); --ledger: the export branch (default
-//   refs/remotes/origin/ledger; a ref that does not resolve is no export).
+//   refs/remotes/origin/ledger, which is no export when it does not resolve; a --ledger given that does
+//   not resolve is a usage error).
 // - --refs: the output of `git ls-remote` of the remote; default: `git ls-remote origin` in the clone.
 // - --since: the import's commit, when the ledger names none (a ledger the import did not write).
 // - --out: the result as JSON (the diagnostics and the summary), for the pusher.
@@ -63,7 +64,12 @@ export async function reviewMain(argv: readonly string[]): Promise<number> {
       console.error(`ledger:review: main (${values.main ?? 'refs/remotes/origin/main'}) is not a commit of ${repo}`);
       return 3;
     }
+    // The default is no export when it is not there; a --ledger given that does not resolve is a mistake (review 1, low 4).
     const ledger = await resolve(values.ledger ?? 'refs/remotes/origin/ledger');
+    if (ledger === undefined && values.ledger !== undefined) {
+      console.error(`--ledger ${values.ledger}: not a commit of ${repo}\n${USAGE}`);
+      return 2;
+    }
     let refs: RemoteRef[] | undefined;
     let refsError: string | undefined;
     try {

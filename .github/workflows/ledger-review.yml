@@ -4,8 +4,8 @@
 # 远端的分支、标签与各 PR 的 head（只读名字与所指的提交）：核对全链与签名（main 上的公钥目录）、重放投影、
 # 对 HEAD.json 的 reconciled_through 重算对账器的宣称并与导出比较、逐个重读确认所指的提交与路径、列出非预期
 # 的分支与标签。有 error 级诊断时运行失败（项目会话登记 DD）；非预期的分支与标签是 warning，不使运行失败；
-# 导出分支或公钥尚不存在时只报 info。推送程序在 ledger 有新导出时跑同一命令，诊断进数据包、显示在
-# /quality（OD-D279 第 4 题）。
+# 导出分支或公钥尚不存在时只报 info。结果文件作运行的工件上传（保留 90 天）。推送程序在 ledger 有新导出时
+# 跑同一命令，诊断进数据包、显示在 /quality（OD-D279 第 4 题）。
 # action 按完整提交 SHA 钉住，注释写版本。
 name: ledger-review
 
@@ -63,3 +63,14 @@ jobs:
       - name: 定时复核
         working-directory: atlas
         run: npm run -s ledger:review -- --repo .. --refs "$RUNNER_TEMP/ls-remote.txt" --out "$RUNNER_TEMP/ledger-review.json"
+
+      # 结果文件（摘要与全部诊断）作本次运行的工件，失败时也上传，供项目会话登记 DD 时作证据；保留 90 天
+      #（仓库或组织设的上限更短时取上限）。复核未能运行、没有写出文件时只报一条 warning。
+      - name: 上传结果文件
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ledger-review-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/ledger-review.json
+          if-no-files-found: warn
+          retention-days: 90

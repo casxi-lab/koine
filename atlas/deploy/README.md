@@ -439,11 +439,15 @@ branch `ledger`. When its tip differs from the one the last review read, or the 
 the run goes on even if nothing else changed: after the mirrors are fetched and the generator checked
 out, it runs that checkout's `ledger/review/main.ts --repo <state>/repos/casxi-build --out
 <state>/review/review.json`, and the extractor gets the file (`--ledger-review`), so the review's
-diagnostics are in the bundle and on `/quality`. Exit 0 or 1 (errors found) both give a result; any
-other exit fails the run (counted and reported as any failure), and the next run tries again. Without
-a new export the last result is given to each generation again. A generator without the review (an
+diagnostics are in the bundle and on `/quality`. Exit 0 or 1 (errors found) both give the review's
+result. Any other exit (or none: no Node, the hour's time limit) gives a result of one error
+`ledger-review-failed` saying why, the run goes on and uploads as usual, so `/quality` shows the
+failure; the whole output is in `<state>/review/last-failure.log`, and the review runs again when the
+export or the generator changes (the workflow runs it every 6 hours besides). Without a new export the
+last result is given to each generation again. A generator without the review (an
 older server commit) gives none, and is not asked again until the export or the generator changes.
-`<state>/review/state.json` holds what the last review read (`ledger`, `generator`, `file`).
+`<state>/review/state.json` holds what the last review read (`ledger`, `generator`, `file`, and
+`failed`, the exit, after a review that could not run).
 
 - State (`--state`, default `<repository root>/projects/calculator/artifacts/atlas-pusher`):
   `repos/<key>/` mirrors, `atlas/` the generator checkout, `work/data/` the last bundle,

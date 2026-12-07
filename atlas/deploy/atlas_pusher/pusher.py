@@ -16,7 +16,8 @@ One run (the launchd agent starts one every 10 minutes):
    run the periodic review of the ledger (`ledger/review/main.ts` of that checkout, koine/0.3/A05/T01
    D4) on the mirror; its result file goes to the extractor (`--ledger-review`), so its diagnostics
    are in the bundle and on /quality (OD-D279 question 4). Without a new export the last result is
-   given again.
+   given again. A review that cannot run (an exit other than 0 and 1) gives one error
+   `ledger-review-failed` instead, and the run goes on.
 5. Check the bundle as the server will (atlas_server.bundle.read_dir), parse every file as JSON and
    compare its repository heads with the mirrors. A bundle that fails is never uploaded.
 6. Pack a deterministic tar.gz (fixed order, times, owners and modes) and PUT it with the token
@@ -362,14 +363,17 @@ class Pusher:
         try:
             p = subprocess.run(args, cwd=atlas_dir, capture_output=True, text=True, timeout=3600, env={**self.env, **GIT_ENV})
         except (OSError, subprocess.TimeoutExpired) as e:
-            raise PushError(f"the periodic review failed: {e}") from None
+            return None, "", f"the review did not run to its end: {e}"
         return p.returncode, p.stdout, p.stderr
 
     def review(self, atlas_dir, ledger, generator):
         """Run the review when due; returns the result file to hand the extractor, or None.
 
-        Exit 0 or 1 (error diagnostics) both give a result; any other exit fails the run, so the next
-        run tries again. A generator without the review (an older server commit) gives none."""
+        Exit 0 or 1 (error diagnostics) both give the review's result. Any other exit (or none) gives a
+        result of one error `ledger-review-failed` saying why, so the run uploads as usual and /quality
+        shows the failure (review 1, low 2); the whole output is kept in review/last-failure.log, and
+        the review runs again when the export or the generator changes. A generator without the review
+        (an older server commit) gives none."""
         d = self.state / "review"
         if not self.review_due(ledger, generator):
             last = self.review_state()
@@ -380,15 +384,25 @@ class Pusher:
             (d / "state.json").write_text(json.dumps({"ledger": ledger, "generator": generator, "file": None}, indent=1) + "\n")
             return None
         part = d / "review.json.part"
+        part.unlink(missing_ok=True)
         code, out, err = self.run_review(atlas_dir, part)
+        state = {"ledger": ledger, "generator": generator, "file": "review.json"}
         if code not in (0, 1) or not part.is_file():
             lines = (err or out).strip().splitlines()
-            raise PushError(f"the periodic review exited {code}: {' / '.join(lines[-5:])}",
-                            detail=f"--- stdout ---\n{out}\n--- stderr ---\n{err}", line=error_line(lines))
+            why = error_line(lines) or " / ".join(line.strip() for line in lines[-3:]) or "no output"
+            message = "".join(c if c.isprintable() else " " for c in
+                              f"the periodic review (ledger/review/main.ts of {generator[:12]}) on the export "
+                              f"{str(ledger)[:12]} exited {code}: {why}")[:MAX_ERROR + 200]
+            part.write_text(json.dumps({"ledger": ledger, "generator": generator, "failed": code, "diagnostics": [
+                {"level": "error", "code": "ledger-review-failed", "message": message}]}, indent=1) + "\n")
+            (d / "last-failure.log").write_text(f"exit {code}\n--- stdout ---\n{out}\n--- stderr ---\n{err}")
+            state["failed"] = code
+            self.log(f"ledger review at {str(ledger)[:12]}: FAILED {message}")
+        else:
+            summary = (out.strip().splitlines() or [""])[-1]
+            self.log(f"ledger review at {str(ledger)[:12]}: exit {code} {summary[:300]}")
         os.replace(part, d / "review.json")
-        (d / "state.json").write_text(json.dumps({"ledger": ledger, "generator": generator, "file": "review.json"}, indent=1) + "\n")
-        summary = (out.strip().splitlines() or [""])[-1]
-        self.log(f"ledger review at {str(ledger)[:12]}: exit {code} {summary[:300]}")
+        (d / "state.json").write_text(json.dumps(state, indent=1) + "\n")
         return d / "review.json"
 
     # Runs ---------------------------------------------------------------------------------
