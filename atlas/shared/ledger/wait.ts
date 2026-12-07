@@ -15,7 +15,7 @@ import type { LedgerSpec } from './spec.ts';
 
 export interface ShownWait { reason: string; on: string | null; until: string | null }
 
-export function shownWait(t: TaskState, o: { inSlot: boolean; stopUntil: string | null }): ShownWait | null {
+export function shownWait(t: Pick<TaskState, 'paused' | 'stopped' | 'wait' | 'start' | 'closed'>, o: { inSlot: boolean; stopUntil: string | null }): ShownWait | null {
   if (t.paused) return { reason: 'owner-pause', on: null, until: null };
   if (t.stopped) return { reason: 'stopped', on: null, until: o.stopUntil };
   if (t.wait) return { reason: t.wait.reason, on: t.wait.on, until: t.wait.until };
@@ -51,7 +51,7 @@ export const stopUntilOf = (spec: LedgerSpec, events: readonly LedgerEvent[], ta
   stopUntils(spec, events, group).get(task) ?? null;
 
 /** The work state with the shown wait: BLOCKED when the wait's reason is one that blocks. */
-export function shownWork(spec: LedgerSpec, t: TaskState, w: ShownWait | null): string {
+export function shownWork(spec: { waitReasons: Readonly<LedgerSpec['waitReasons']>; work: Pick<LedgerSpec['work'], 'blocked'> }, t: Pick<TaskState, 'closed' | 'work'>, w: ShownWait | null): string {
   if (!t.closed && w && Object.hasOwn(spec.waitReasons, w.reason) && spec.waitReasons[w.reason].blocked) return spec.work.blocked;
   return t.work;
 }

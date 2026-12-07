@@ -1,0 +1,460 @@
+// The active-slot and next-step functions (atlas/shared/ledger/next.ts; koine/0.3/A03/T01 D2, inventory
+// no 45–72 and the plan change's no 130): sample stages and ledgers. The ledger is a list of events
+// replayed by the shared projection and read by shared/ledger/facts.ts, as the agent, the export and
+// the extractor's switched path read it; the plans are written as PlanStage values (ledger/plan.ts
+// reads them from git, tests/ledger/plan.test.ts).
+
+import { describe, expect, it } from 'vitest';
+import { factsIndex, ledgerFacts } from '../../shared/ledger/facts.ts';
+import {
+  activeSlots, budgetText, initialSlots, keyText, nextSteps, planView, readBudget,
+  type LedgerFacts, type NextStepsFn, type PlanRecord, type PlanStage, type PlanTask,
+} from '../../shared/ledger/next.ts';
+import { replay, type LedgerEvent } from '../../shared/ledger/projection.ts';
+import { ACTOR, spec } from './agent-fixture.ts';
+
+// ---------------------------------------------------------------------------------------------
+// The ledger: events of the main group (mode `ledger`), in seq order.
+
+class Ledger {
+  readonly events: LedgerEvent[] = [];
+  private add(type: string, subject: string, payload: Record<string, unknown>, o: Partial<LedgerEvent> = {}): number {
+    const seq = this.events.length + 1;
+    const project = subject.includes('/') ? subject.split('/')[0] : /^[a-z]+$/.test(subject) ? subject : 'koine';
+    this.events.push({ seq, id: `n-${seq}`, type, project, subject, mode: 'ledger', source: 'session', actor: ACTOR, at: '2026-12-06T10:00:00Z', payload, ...o });
+    return seq;
+  }
+  start(task: string, record = `progress/history/${task.split('/')[0]}/2026-12-01-start.md`): this {
+    this.add('claim.propose', task, { claim: 'start', record, values: {} });
+    this.add('claim.confirm', task, { claim: 'start', record, values: {}, commit: 'c'.repeat(40) }, { source: 'reconciler' });
+    return this;
+  }
+  proposeStart(task: string): this {
+    this.add('claim.propose', task, { claim: 'start', record: `progress/history/${task.split('/')[0]}/2026-12-01-start.md`, values: {} });
+    return this;
+  }
+  check(task: string, crit: string[], verb: 'propose' | 'confirm' = 'confirm'): this {
+    this.add(`claim.${verb}`, task, { claim: 'checked', record: `progress/history/${task.split('/')[0]}/2026-12-02-b.md`, values: { criteria_checked: crit } }, verb === 'confirm' ? { source: 'reconciler' } : {});
+    return this;
+  }
+  close(task: string, verb: 'propose' | 'confirm' = 'confirm'): this {
+    this.add(`claim.${verb}`, task, { claim: 'close', record: `progress/history/${task.split('/')[0]}/2026-12-03-close.md`, values: { result: 'PASS' } }, verb === 'confirm' ? { source: 'reconciler' } : {});
+    return this;
+  }
+  open(task: string, batch: number): this {
+    this.add('batch.open', task, { batch, criteria: [] });
+    return this;
+  }
+  phase(task: string, batch: number, phase: string, round?: number): this {
+    this.add('batch.phase', task, { batch, phase, ...(round !== undefined ? { round } : {}) });
+    return this;
+  }
+  wait(task: string, reason: string, o: { on?: string; until?: string; criteria?: string[] } = {}): this {
+    this.add('wait.set', task, { reason, criteria: o.criteria ?? [], on: o.on ?? 'koine', until: o.until ?? '答复' });
+    return this;
+  }
+  clear(task: string): this {
+    this.add('wait.clear', task, { reason: 'merge' });
+    return this;
+  }
+  stop(task: string, until = '预算追加'): this {
+    this.add('task.stop', task, { rule: 1, record: `progress/history/${task.split('/')[0]}/2026-12-04-stop.md`, until });
+    return this;
+  }
+  pause(task: string): this {
+    this.add('task.pause', task, { decision: 'OD-D300', record: 'progress/history/koine/2026-12-04-pause.md' });
+    return this;
+  }
+  slots(project: string, n: number): this {
+    this.add('slots.set', project, { slots: n, decision: 'OD-D301', date: '2026-12-06' });
+    return this;
+  }
+  assign(task: string, release = false): this {
+    this.add(release ? 'slot.release' : 'slot.assign', task, { decision: 'OD-D302' });
+    return this;
+  }
+  decision(id: string, tasks: string[]): this {
+    this.add('decision.open', id, { question: '问', options: ['甲', '乙'], tasks, criteria: [], asked_by: 'Koine 0.3' });
+    return this;
+  }
+  notice(about: string, to: string[], acked: string[]): this {
+    const seq = this.add('notice.send', about.split('/')[0], { to, about, kind: 'shared-page' });
+    for (const from of acked) this.add('notice.ack', from, { notice: seq, from, summary: '已读' });
+    return this;
+  }
+  /** An imported finding row (the import's genesis `finding.row`), OPEN unless disposed. */
+  finding(project: string, id: string, stage: string, assignees: string[], open = true): this {
+    this.add('genesis', project, { fact: 'finding.row', value: { id, table: open ? 'open' : 'disposed', state: open ? 'OPEN' : 'RESOLVED', stage: `${project}/${stage}`, assignees }, source: `koine@0000000:progress/projects/${project}-${stage}.md:1` }, { mode: 'derived', source: 'importer' });
+    return this;
+  }
+  facts(project: string): LedgerFacts {
+    return ledgerFacts(spec, replay(spec, this.events).groups.main, project, factsIndex(spec, this.events));
+  }
+}
+
+// ---------------------------------------------------------------------------------------------
+// Plans
+
+const T = (stage: string, n: number, stream = 'A') => `${stage}/${stream}0${Math.floor(n / 10)}/T0${n % 10}`;
+const task = (id: string, o: Partial<PlanTask> = {}): PlanTask => ({ id, deps: [], criteria: ['D1', 'D2'], budget: 'M；≤3 PR', ...o });
+/** A stage whose queue follows the tasks' order. */
+const stage = (project: string, s: string, tasks: PlanTask[], records: PlanRecord[] = [], closed = false): PlanStage => ({
+  project, stage: s, tasks: tasks.map((t, i) => ({ queue: i + 1, ...t })), records, ...(closed ? { closed } : {}),
+});
+const rec = (task: string, kind: string, o: Partial<PlanRecord> = {}): PlanRecord => ({ path: `progress/history/${task.split('/')[0]}/2026-12-0${(o.batch ?? 0) + 1}-${kind}${o.batch ?? ''}.md`, kind, task, ...o });
+
+const K = (n: number, stream = 'A') => `koine/${T('0.3', n, stream)}`;
+
+describe('the active slots (no 59–68)', () => {
+  it('no 59 koine: the first N runnable items; the first decision task to arrive at owner-decision or after-decision is listed without a slot; a runnable reserved row takes a slot first', () => {
+    const tasks = [task(K(0)), task(K(1)), task(K(2)), task(K(3)), task(K(4)), task(K(5), { reserved: true })];
+    const l = new Ledger().slots('koine', 2).start(K(2)).wait(K(2), 'after-decision').start(K(1)).wait(K(1), 'owner-decision');
+    // K(2) set its wait first: it is passed over; K(1), waiting too, holds a slot like any other.
+    const s = activeSlots(stage('koine', '0.3', tasks), l.facts('koine'));
+    expect(s.slots).toBe(2);
+    expect(s.passedOver).toBe(K(2));
+    expect(s.active).toEqual([K(0), K(1), K(2)]);
+    expect(s.tasks.get(K(2))).toMatchObject({ active: true, inSlot: false, passedOver: true, work: 'IN PROGRESS', wait: { reason: 'after-decision' } });
+    // An OPEN finding of 0.3 names the reserved row: it takes a slot ahead of the queue.
+    l.finding('koine', 'DD-500', '0.3', [K(5)]);
+    expect(activeSlots(stage('koine', '0.3', tasks), l.facts('koine')).active).toEqual([K(5), K(0), K(2)]);
+    // Only the two waits of koine's cell are passed over; a counterpart wait holds its slot.
+    const c = new Ledger().slots('koine', 2).start(K(0)).wait(K(0), 'counterpart');
+    expect(activeSlots(stage('koine', '0.3', tasks), c.facts('koine')).active).toEqual([K(0), K(1)]);
+  });
+
+  it('no 60 krepi: by place; a reserved row runs only while an OPEN finding of its stage names it, without priority', () => {
+    const R = 'krepi/0.1/F03/T10';
+    const tasks = [task('krepi/0.1/F00/T00'), task(R, { reserved: true }), task('krepi/0.1/F00/T01'), task('krepi/0.1/F00/T02'), task('krepi/0.1/F00/T03')];
+    const l = new Ledger().finding('krepi', 'KD-90', '0.0', [R]).finding('krepi', 'KD-91', '0.1', [R], false);
+    const s = activeSlots(stage('krepi', '0.1', tasks), l.facts('krepi'));
+    expect(s.active).toEqual(['krepi/0.1/F00/T00', 'krepi/0.1/F00/T01', 'krepi/0.1/F00/T02']);
+    expect(s.tasks.get(R)).toMatchObject({ idle: true, active: false, work: 'PLANNED', wait: null });
+    l.finding('krepi', 'KD-92', '0.1', [R]);
+    expect(activeSlots(stage('krepi', '0.1', tasks), l.facts('krepi')).active).toEqual(['krepi/0.1/F00/T00', R, 'krepi/0.1/F00/T01']);
+  });
+
+  it('no 61 kalyx: by place, a waiting task holds its slot (owner-decision, counterpart, merge, ci)', () => {
+    const ts = [0, 1, 2, 3, 4].map(n => `kalyx/0.2/F0${n}/T00`);
+    const l = new Ledger().start(ts[0]).wait(ts[0], 'owner-decision').start(ts[1]).wait(ts[1], 'counterpart').start(ts[2]).wait(ts[2], 'ci');
+    const s = activeSlots(stage('kalyx', '0.2', ts.map(id => task(id))), l.facts('kalyx'));
+    expect(s.active).toEqual(ts.slice(0, 3));
+    expect(s.passedOver).toBeUndefined();
+    expect([...s.tasks.values()].slice(0, 3).map(x => x.work)).toEqual(['IN PROGRESS', 'IN PROGRESS', 'IN PROGRESS']);
+  });
+
+  it('no 62 kosmo: a waiting decision, countersign or participation task out of the first N yields at once; a task finishing its batch stays (TS-18)', () => {
+    const ts = [0, 1, 2, 3].map(n => `kosmo/0.1/F0${n}/T00`);
+    const l = new Ledger().start(ts[0]).start(ts[1]).start(ts[2]).start(ts[3]).open(ts[2], 1).open(ts[3], 1).wait(ts[3], 'counterpart').slots('kosmo', 2);
+    const s = activeSlots(stage('kosmo', '0.1', ts.map(id => task(id))), l.facts('kosmo'));
+    // ts[2]'s batch 1 is in flight: listed; ts[3] waits on its counterpart: no batch in flight by kosmo's cell, out at once.
+    expect(s.active).toEqual([ts[0], ts[1], ts[2]]);
+    expect(s.tasks.get(ts[2])).toMatchObject({ finishing: true, inSlot: false, work: 'IN PROGRESS' });
+    expect(s.tasks.get(ts[3])).toMatchObject({ active: false, work: 'BLOCKED', wait: { reason: 'counterpart' } });
+    // The same in kalyx: the waiting task finishing its batch stays too.
+    const k = ts.map(id => id.replace('kosmo/0.1', 'kalyx/0.2'));
+    const lk = new Ledger().start(k[0]).start(k[1]).start(k[2]).start(k[3]).open(k[2], 1).open(k[3], 1).wait(k[3], 'counterpart').slots('kalyx', 2);
+    expect(activeSlots(stage('kalyx', '0.2', k.map(id => task(id))), lk.facts('kalyx')).active).toEqual(k);
+  });
+
+  it('no 63 kyto: a decision task waiting on the owner holds its slot; one waiting on a criterion\'s prerequisite takes none and is BLOCKED', () => {
+    const ts = ['kyto/0.1/E00/T00', 'kyto/0.1/E00/T01', 'kyto/0.1/M00/T00', 'kyto/0.1/M00/T01'];
+    const l = new Ledger().start(ts[0]).wait(ts[0], 'owner-decision').start(ts[1]).wait(ts[1], 'prerequisite', { on: 'krepi/0.1/F01/T04', until: 'ADR 合入' });
+    const s = activeSlots(stage('kyto', '0.1', ts.map(id => task(id))), l.facts('kyto'));
+    expect(s.active).toEqual([ts[0], ts[2], ts[3]]);
+    expect(s.tasks.get(ts[1])).toMatchObject({ active: false, runnable: false, work: 'BLOCKED', wait: { reason: 'prerequisite', on: 'krepi/0.1/F01/T04', until: 'ADR 合入' } });
+  });
+
+  it('no 64 N is the project\'s slots.set, else its initial value (koine 0.3: 4; every other stage: 3)', () => {
+    expect([initialSlots('koine', '0.3'), initialSlots('koine', '0.4'), initialSlots('krepi', '0.1'), initialSlots('kyto', '0.1')]).toEqual([4, 3, 3, 3]);
+    const ts = [0, 1, 2, 3, 4, 5].map(n => K(n));
+    const plan = stage('koine', '0.3', ts.map(id => task(id)));
+    expect(activeSlots(plan, new Ledger().facts('koine')).active).toEqual(ts.slice(0, 4));
+    expect(activeSlots(plan, new Ledger().slots('koine', 6).facts('koine')).active).toEqual(ts);
+    // Another project's slots.set is not this one's.
+    expect(activeSlots(plan, new Ledger().slots('kalyx', 1).facts('koine')).slots).toBe(4);
+  });
+
+  it('no 65 the ten wait reasons: which hold a slot and which are BLOCKED, shown one at a time as wait.ts shows them', () => {
+    const ts = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9].map(n => `kalyx/0.2/F0${n}/T00`);
+    const l = new Ledger().slots('kalyx', 5);
+    for (const id of ts) l.start(id);
+    l.wait(ts[0], 'owner-decision').wait(ts[1], 'after-decision').wait(ts[2], 'counterpart').pause(ts[4]).stop(ts[5], '追加预算')
+      .wait(ts[6], 'not-run').wait(ts[7], 'prerequisite').wait(ts[8], 'merge').wait(ts[9], 'ci');
+    // Six are runnable (the four that block are not); with N = 5 the sixth, ts[9], is left out.
+    const plan = stage('kalyx', '0.2', ts.map(id => task(id)));
+    const s = activeSlots(plan, l.facts('kalyx'));
+    const row = (i: number) => {
+      const x = s.tasks.get(ts[i])!;
+      return [x.wait?.reason ?? null, x.active, x.work];
+    };
+    expect(ts.map((_, i) => row(i))).toEqual([
+      ['owner-decision', true, 'IN PROGRESS'], ['after-decision', true, 'IN PROGRESS'], ['counterpart', true, 'IN PROGRESS'],
+      [null, true, 'IN PROGRESS'],
+      ['owner-pause', false, 'BLOCKED'], ['stopped', false, 'BLOCKED'], ['not-run', false, 'BLOCKED'], ['prerequisite', false, 'BLOCKED'],
+      ['merge', true, 'IN PROGRESS'], ['ci', false, 'BLOCKED'],
+    ]);
+    // ts[9] (ci) is left out: not-in-slot is its reason too, but its own wait is shown first (wait.ts); it is BLOCKED (TS-18).
+    expect(s.tasks.get(ts[5])!.wait).toEqual({ reason: 'stopped', on: null, until: '追加预算' });
+    // not-in-slot: a started task without a wait left out of the slots.
+    const t = activeSlots(stage('kalyx', '0.2', [task(ts[3]), task(ts[0])]), { ...new Ledger().start(ts[0]).start(ts[3]).facts('kalyx'), slots: 1 });
+    expect(t.tasks.get(ts[0])).toMatchObject({ active: false, work: 'BLOCKED', wait: { reason: 'not-in-slot' } });
+  });
+
+  it('no 66 0.2\'s DD-167: the slots read only the ledger\'s wait reasons and the owner\'s designations, never a status note', () => {
+    // koine: the decision task passed over is the one whose wait reason is owner-decision; no note says so.
+    const ts = [0, 1, 2, 3].map(n => K(n));
+    const l = new Ledger().slots('koine', 2).start(ts[0]).wait(ts[0], 'counterpart').start(ts[1]).wait(ts[1], 'owner-decision');
+    const s = activeSlots(stage('koine', '0.3', ts.map(id => task(id))), l.facts('koine'));
+    expect(s.passedOver).toBe(ts[1]);
+    expect(s.active).toEqual([ts[0], ts[1], ts[2]]);
+    // A started task out of the slots is not-in-slot by the function (no TS-18 in a note); it comes back when N grows.
+    const m = new Ledger().slots('koine', 1).start(ts[0]).start(ts[1]);
+    const out = activeSlots(stage('koine', '0.3', ts.map(id => task(id))), m.facts('koine'));
+    expect(out.tasks.get(ts[1])).toMatchObject({ active: false, runnable: true, work: 'BLOCKED', wait: { reason: 'not-in-slot' } });
+    expect(activeSlots(stage('koine', '0.3', ts.map(id => task(id))), m.slots('koine', 2).facts('koine')).active).toEqual([ts[0], ts[1]]);
+    // A stop (task.stop) takes the task out whatever any note might say; the owner's designation holds a slot ahead of the queue, a release none.
+    const d = new Ledger().slots('koine', 2).start(ts[0]).stop(ts[0]).assign(ts[3]).assign(ts[1], true);
+    expect(activeSlots(stage('koine', '0.3', ts.map(id => task(id))), d.facts('koine')).active).toEqual([ts[3], ts[2]]);
+  });
+
+  it('no 68 0.3\'s DD-197: after N is reduced, a started task whose batch is in flight stays listed until the batch merges, then yields (not-in-slot)', () => {
+    const ts = [0, 1, 2].map(n => `kalyx/0.2/F0${n}/T00`);
+    const l = new Ledger().start(ts[0]).start(ts[1]).start(ts[2]).open(ts[0], 1).open(ts[1], 1).open(ts[2], 1).slots('kalyx', 2);
+    const before = activeSlots(stage('kalyx', '0.2', ts.map(id => task(id)), [rec(ts[2], 'start')]), l.facts('kalyx'));
+    expect(before.active).toEqual(ts);
+    expect(before.tasks.get(ts[2])).toMatchObject({ finishing: true, inSlot: false, work: 'IN PROGRESS', wait: null });
+    // Batch 1 of ts[2] merged (its record is in the plan's records): it yields.
+    const after = activeSlots(stage('kalyx', '0.2', ts.map(id => task(id)), [rec(ts[2], 'start'), rec(ts[2], 'batch', { batch: 1 })]), l.facts('kalyx'));
+    expect(after.active).toEqual(ts.slice(0, 2));
+    expect(after.tasks.get(ts[2])).toMatchObject({ active: false, finishing: false, work: 'BLOCKED', wait: { reason: 'not-in-slot' } });
+  });
+
+  it('no 130 0.3\'s DD-227: an idle reserved row reads PLANNED although its start is effective; it takes no slot and is not BLOCKED', () => {
+    const R = K(0, 'A').replace('A00', 'A04');
+    const ts = [task(K(1)), task(K(2)), task(R, { reserved: true, criteria: ['D1'] })];
+    const records = [rec(R, 'start'), rec(R, 'batch', { batch: 1 })];
+    const l = new Ledger().slots('koine', 2).start(R).open(R, 1).finding('koine', 'DD-227', '0.3', [R], false);
+    const idle = activeSlots(stage('koine', '0.3', ts, records), l.facts('koine'));
+    expect(idle.tasks.get(R)).toEqual(expect.objectContaining({ idle: true, active: false, inSlot: false, work: 'PLANNED', wait: null }));
+    expect(idle.active).toEqual([K(1), K(2)]);
+    // The projection's own work state is IN PROGRESS: the function's reading is what T56 and 下一步 show.
+    expect(replay(spec, l.events).groups.main.tasks[R].work).toBe('IN PROGRESS');
+    // A new OPEN finding names it: it runs again, ahead of the queue.
+    l.finding('koine', 'DD-600', '0.3', [R]);
+    expect(activeSlots(stage('koine', '0.3', ts, records), l.facts('koine')).tasks.get(R)).toMatchObject({ idle: false, active: true, work: 'IN PROGRESS' });
+    // Its batch in flight keeps it listed even without an OPEN finding (the record of the batch disposing of the last one is not merged yet).
+    const flying = new Ledger().slots('koine', 2).start(R).open(R, 2);
+    expect(activeSlots(stage('koine', '0.3', ts, records), flying.facts('koine')).tasks.get(R)).toMatchObject({ idle: false, active: true });
+  });
+});
+
+describe('the next step: decision 17 in order (no 45–58)', () => {
+  const A = K(0), B = K(1), C = K(2), D = K(3);
+  const plan4 = (o: Partial<Record<string, Partial<PlanTask>>> = {}, records: PlanRecord[] = []) =>
+    stage('koine', '0.3', [A, B, C, D].map(id => task(id, o[id] ?? {})), records);
+
+  it('no 45 a pure function of the plan and the ledger: the same input gives the same result, and neither input is changed', () => {
+    const plan = plan4({ [B]: { deps: [A] } }, [rec(A, 'start')]);
+    const l = new Ledger().start(A).check(A, ['D1']);
+    const facts = l.facts('koine');
+    const frozen = JSON.stringify(plan);
+    const one = nextSteps(plan, facts);
+    const two = nextSteps(plan, facts);
+    expect(JSON.stringify([...two.tasks])).toBe(JSON.stringify([...one.tasks]));
+    expect(two.items).toEqual(one.items);
+    expect(JSON.stringify(plan)).toBe(frozen);
+    const f: NextStepsFn = nextSteps;
+    expect(f(plan, facts).items.map(i => i.task)).toEqual([A, C, D]);
+  });
+
+  it('no 46 COMPLETE effective or cancelled: nothing; a pending close shows 关闭待证', () => {
+    const plan = stage('koine', '0.3', [task(A), task(B), task(C, { cancelled: true })]);
+    const l = new Ledger().start(A).close(A).start(B).close(B, 'propose');
+    const r = nextSteps(plan, l.facts('koine'));
+    expect(r.tasks.get(A)!.step).toEqual({ kind: 'complete' });
+    expect(r.tasks.get(C)!.step).toEqual({ kind: 'cancelled' });
+    expect(r.tasks.get(B)!.step).toMatchObject({ kind: 'close-pending', pending: ['close'] });
+  });
+
+  it('no 47 an open decision names the task: the answer card (the authorization card for an authorization)', () => {
+    const l = new Ledger().start(A).decision('OD-D400', [A]).decision('OD-D401', [B]);
+    const facts = l.facts('koine');
+    const r = nextSteps(plan4(), facts);
+    expect(r.tasks.get(A)!.step).toEqual({ kind: 'answer', decisions: ['OD-D400'] });
+    expect(r.tasks.get(B)!.step).toEqual({ kind: 'answer', decisions: ['OD-D401'] });
+    const auth = nextSteps(plan4(), { ...facts, decisions: [{ id: 'S-1', open: true, tasks: [C], authorization: true }] });
+    expect(auth.tasks.get(C)!.step).toEqual({ kind: 'authorize', decisions: ['S-1'] });
+  });
+
+  it('no 48 paused, stopped or a blocking wait: 恢复, or the card that unblocks with what it waits on', () => {
+    const l = new Ledger().start(A).pause(A).start(B).stop(B, '预算追加').start(C).wait(C, 'not-run', { on: 'raspberry-pi-5-a', until: '实验台可用', criteria: ['D2'] });
+    const r = nextSteps(plan4(), l.facts('koine'));
+    expect(r.tasks.get(A)!.step).toEqual({ kind: 'resume' });
+    expect(r.tasks.get(B)!.step).toEqual({ kind: 'unblock', reason: 'stopped', on: null, until: '预算追加' });
+    expect(r.tasks.get(C)!.step).toEqual({ kind: 'unblock', reason: 'not-run', on: 'raspberry-pi-5-a', until: '实验台可用' });
+  });
+
+  it('no 49 a batch in flight or a pending claim (a record not merged): its phase and whom it waits on', () => {
+    const l = new Ledger().start(A).open(A, 1).phase(A, 1, 'review', 2).wait(A, 'counterpart', { on: 'krepi', until: '会签' }).proposeStart(B).start(C).check(C, ['D1'], 'propose');
+    const r = nextSteps(plan4({}, [rec(A, 'start'), rec(C, 'start')]), l.facts('koine'));
+    expect(r.tasks.get(A)!.step).toEqual({ kind: 'in-flight', batch: 1, phase: 'review', round: 2, reason: 'counterpart', on: 'krepi', until: '会签', pending: [] });
+    expect(r.tasks.get(B)!.step).toMatchObject({ kind: 'in-flight', batch: null, pending: ['start'] });
+    expect(r.tasks.get(C)!.step).toMatchObject({ kind: 'in-flight', pending: ['checked'] });
+  });
+
+  it('no 50 budget used up with criteria left, two batches without a check, or the review rounds used up: write a stop record (TS-07 items 1, 2)', () => {
+    const records = [
+      rec(A, 'start'), rec(A, 'batch', { batch: 1, budgetUsed: 3 }),
+      rec(B, 'start'), rec(B, 'batch', { batch: 1, unchecked: 1 }), rec(B, 'batch', { batch: 2, unchecked: 2 }),
+      rec(C, 'start'), rec(C, 'batch', { batch: 1, unchecked: 2, progress: true }),
+      rec(D, 'start'), rec(D, 'batch', { batch: 1 }),
+    ];
+    const l = new Ledger().start(A).open(A, 1).start(B).open(B, 2).start(C).open(C, 1).start(D).open(D, 1).phase(D, 1, 'review', 3);
+    const r = nextSteps(plan4({ [D]: { reviewLimit: 3 } }, records), l.facts('koine'));
+    expect(r.tasks.get(A)!.step).toEqual({ kind: 'write-stop', ts07: 1 });
+    expect(r.tasks.get(B)!.step).toEqual({ kind: 'write-stop', ts07: 2 });
+    // A counted criterion moved in the last batch: not a stop.
+    expect(r.tasks.get(C)!.step).toMatchObject({ kind: 'open-batch', batch: 2 });
+    // The rounds only where a machine-read limit is given (none in 0.3's plans: the clause is for people).
+    expect(r.tasks.get(D)!.step).toEqual({ kind: 'write-stop', ts07: 'rounds' });
+    expect(nextSteps(plan4({}, records), l.facts('koine')).tasks.get(D)!.step).toMatchObject({ kind: 'open-batch', batch: 2 });
+  });
+
+  it('no 51 not in an active slot, or a dependency not effective COMPLETE: its place in the queue and what is missing', () => {
+    const plan = stage('koine', '0.3', [task(A), task(B, { deps: [A] }), task(C), task(D), task(K(4)), task(K(5))]);
+    const l = new Ledger().slots('koine', 2).start(A);
+    const r = nextSteps(plan, l.facts('koine'));
+    expect(r.tasks.get(B)!.step).toEqual({ kind: 'not-runnable', queue: 2, rank: null, missing: [A] });
+    expect(r.tasks.get(K(4))!.step).toEqual({ kind: 'not-runnable', queue: 5, rank: 4, missing: ['slot'] });
+  });
+
+  it('no 52 in a slot, dependencies effective, not started: start, after asking the number of agents', () => {
+    const r = nextSteps(plan4({ [B]: { deps: [A] } }), new Ledger().start(A).close(A).facts('koine'));
+    expect(r.tasks.get(B)!.step).toEqual({ kind: 'start', askAgents: true });
+  });
+
+  it('no 53 started, its last record effective, budget left, no batch open: open batch k with its criteria from `batches`', () => {
+    const records = [rec(A, 'start', { batches: { 1: ['D1'], 2: ['D2'] } }), rec(A, 'batch', { batch: 1, budgetUsed: 1 })];
+    const r = nextSteps(plan4({}, records), new Ledger().start(A).open(A, 1).check(A, ['D1']).facts('koine'));
+    expect(r.tasks.get(A)!.step).toEqual({ kind: 'open-batch', batch: 2, criteria: ['D2'], askAgents: true });
+    // Without `batches` in any merged record: the batch without its criteria.
+    expect(nextSteps(plan4({}, [rec(A, 'start')]), new Ledger().start(A).facts('koine')).tasks.get(A)!.step).toEqual({ kind: 'open-batch', batch: 1, criteria: null, askAgents: true });
+  });
+
+  it('no 54 every criterion effective and no close claim: close; criteria left NOT RUN are a not-run wait, which stops first (TS-11)', () => {
+    const records = [rec(A, 'start'), rec(A, 'batch', { batch: 1 })];
+    const r = nextSteps(plan4({}, records), new Ledger().start(A).open(A, 1).check(A, ['D1', 'D2']).facts('koine'));
+    expect(r.tasks.get(A)!.step).toEqual({ kind: 'close' });
+    const nr = nextSteps(plan4({}, records), new Ledger().start(A).open(A, 1).check(A, ['D1']).wait(A, 'not-run', { on: '实验台', until: '实验台可用', criteria: ['D2'] }).facts('koine'));
+    expect(nr.tasks.get(A)!.step).toEqual({ kind: 'unblock', reason: 'not-run', on: '实验台', until: '实验台可用' });
+    expect(nr.tasks.get(A)!.slot.work).toBe('BLOCKED');
+  });
+
+  it('no 55 every task of the stage effective COMPLETE (or cancelled): check the stage gate, until its close record is merged', () => {
+    const plan = stage('koine', '0.3', [task(A), task(B, { cancelled: true })]);
+    const l = new Ledger().start(A).close(A);
+    expect(nextSteps(plan, l.facts('koine')).gate).toBe(true);
+    expect(nextSteps({ ...plan, closed: true }, l.facts('koine')).gate).toBe(false);
+    expect(nextSteps(plan, new Ledger().start(A).close(A, 'propose').facts('koine')).gate).toBe(false);
+  });
+
+  it('no 56 a reserved row an OPEN finding names, not started: start, ahead of the queue', () => {
+    const R = 'koine/0.3/A04/T00';
+    const plan = stage('koine', '0.3', [task(A), task(B), task(R, { reserved: true })]);
+    const r = nextSteps(plan, new Ledger().slots('koine', 1).finding('koine', 'DD-700', '0.3', [R]).facts('koine'));
+    expect(r.tasks.get(R)!.step).toEqual({ kind: 'start-reserved', askAgents: true });
+    expect(r.slots.active).toEqual([R]);
+    expect(r.tasks.get(A)!.step).toMatchObject({ kind: 'not-runnable', missing: ['slot'] });
+  });
+
+  it('no 57 a shared-page notice about the task not acknowledged by all: shown as 已告知 n/m, the step unchanged', () => {
+    const r = nextSteps(plan4({}, [rec(A, 'start')]), new Ledger().start(A).notice(A, ['krepi', 'kalyx', 'kosmo', 'kyto'], ['krepi']).notice(B, ['krepi'], ['krepi']).facts('koine'));
+    expect(r.tasks.get(A)!.notices).toEqual([{ about: A, acked: 1, of: 4 }]);
+    expect(r.tasks.get(A)!.step.kind).toBe('open-batch');
+    expect(r.tasks.get(B)!.notices).toEqual([]);
+  });
+
+  it('no 58 a pending claim satisfies no condition: a pending close is not COMPLETE for a dependency, pending criteria are not effective', () => {
+    const plan = stage('koine', '0.3', [task(A), task(B, { deps: [A] }), task(C)], [rec(C, 'start'), rec(C, 'batch', { batch: 1 })]);
+    const l = new Ledger().start(A).close(A, 'propose').start(C).open(C, 1).check(C, ['D1']).check(C, ['D2'], 'propose');
+    const r = nextSteps(plan, l.facts('koine'));
+    expect(r.tasks.get(B)!.step).toMatchObject({ kind: 'not-runnable', missing: [A] });
+    expect(r.tasks.get(C)!.step).toMatchObject({ kind: 'in-flight', pending: ['checked'] });
+    // Once confirmed, C closes; once A's close is confirmed, B may start.
+    const m = new Ledger().start(A).close(A).start(C).open(C, 1).check(C, ['D1', 'D2']);
+    const s = nextSteps(plan, m.facts('koine'));
+    expect(s.tasks.get(C)!.step).toEqual({ kind: 'close' });
+    expect(s.tasks.get(B)!.step).toEqual({ kind: 'start', askAgents: true });
+  });
+});
+
+describe('下一步: the items (no 67, 69–72)', () => {
+  const A = K(0), B = K(1), C = K(2), D = K(3), E = K(4);
+
+  it('no 69 each item: the Task ID, its tags, the batch\'s criteria and the remaining budget, written as T10', () => {
+    const plan = stage('koine', '0.3', [task(A, { budget: 'M；≤4 个 `atlas/` 的 PR（探测 PR 不计入）；用尽按 TS-07 停止' }), task(B)], [rec(A, 'start', { batches: { 1: ['D2'] } })]);
+    const r = nextSteps(plan, new Ledger().start(A).open(A, 1).facts('koine'));
+    expect(r.items).toEqual([
+      { task: A, tags: ['活动', '已开工'], criteria: '批 1，D2', budget: 'M，≤4 个 `atlas/` 的 PR（探测 PR 不计入），用尽按 TS-07 停止，用 0', text: `\`${A}\`（活动，已开工）：批 1，D2；剩余预算 M，≤4 个 \`atlas/\` 的 PR（探测 PR 不计入），用尽按 TS-07 停止，用 0。` },
+      { task: B, tags: ['活动', '未开工'], criteria: '本批判据待开工记录', budget: 'M，≤3 PR，用 0', text: `\`${B}\`（活动，未开工）：本批判据待开工记录；剩余预算 M，≤3 PR，用 0。` },
+    ]);
+  });
+
+  it('no 70 the items are the listed tasks and the task passed over, at most N + 2', () => {
+    const plan = stage('koine', '0.3', [A, B, C, D, E].map(id => task(id)));
+    const l = new Ledger().slots('koine', 1).start(A).wait(A, 'owner-decision').start(B).start(C).open(C, 1).start(D).open(D, 1).start(E).open(E, 1);
+    const r = nextSteps(plan, l.facts('koine'));
+    expect(r.slots.active).toEqual([A, B, C, D, E]);
+    expect(r.items.map(i => [i.task, i.tags.join('，')])).toEqual([[A, '纯等待负责人决定'], [B, '活动，已开工'], [C, '活动，已开工']]);
+  });
+
+  it('no 71 the remaining budget: budget_used and gate_runs_used of the latest records that write them, then the cell\'s other clauses as written', () => {
+    expect(readBudget('M；≤4 PR（陈述 PR 1 个，证明 PR 与登记 PR ≤3 个），完整门 ≤2 次，陈述审查 ≤3 轮（审查时长单列）')).toEqual({
+      size: 'M', limit: 4, first: 'M，≤4 PR（陈述 PR 1 个，证明 PR 与登记 PR ≤3 个）', rest: ['完整门 ≤2 次，陈述审查 ≤3 轮（审查时长单列）'],
+    });
+    expect(readBudget('L，≤5 PR（kalyx 4 个，koine 1 个）；完整门 ≤1 次；用尽按 TS-07 停止')).toMatchObject({ size: 'L', limit: 5, first: 'L，≤5 PR（kalyx 4 个，koine 1 个）', rest: ['完整门 ≤1 次', '用尽按 TS-07 停止'] });
+    expect(readBudget('S；1 批（只改 casxi-build）')).toMatchObject({ limit: 1, first: 'S，1 批（只改 casxi-build）' });
+    expect(budgetText('L，≤5 PR；完整门 ≤1', { used: 4, gate: 0 })).toBe('L，≤5 PR，完整门 ≤1，用 4、0');
+    const records = [rec(A, 'start'), rec(A, 'batch', { batch: 1, budgetUsed: 1, gateRunsUsed: 1 }), rec(A, 'batch', { batch: 2, budgetUsed: 2 }), rec(B, 'start'), rec(B, 'batch', { batch: 1 })];
+    const plan = stage('koine', '0.3', [task(A, { budget: 'M；≤4 PR，完整门 ≤2 次' }), task(B)], records);
+    const r = nextSteps(plan, new Ledger().start(A).open(A, 2).start(B).open(B, 1).facts('koine'));
+    expect(r.items.map(i => i.budget)).toEqual(['M，≤4 PR，完整门 ≤2 次，用 2、1', 'M，≤3 PR，用量未声明']);
+  });
+
+  it('no 72 0.3\'s DD-207: the batch\'s criteria come from the latest merged record that writes `batches`, the start record or a later one', () => {
+    const start = rec(A, 'start', { batches: { 1: ['D1'], 2: ['D2'], 3: ['D3'] } });
+    const later = rec(A, 'batch', { batch: 1, batches: { 2: ['D2', 'D3'], 3: ['D4'] } });
+    const plan = (rs: PlanRecord[]) => stage('koine', '0.3', [task(A, { criteria: ['D1', 'D2', 'D3', 'D4'] })], rs);
+    const facts = new Ledger().start(A).open(A, 1).check(A, ['D1']).facts('koine');
+    expect(nextSteps(plan([start, { ...later, batches: undefined }]), facts).items[0].criteria).toBe('批 2，D2');
+    expect(nextSteps(plan([start, later]), facts).items[0].criteria).toBe('批 2，D2、D3');
+    expect(nextSteps(plan([start, later]), facts).tasks.get(A)!.step).toMatchObject({ kind: 'open-batch', batch: 2, criteria: ['D2', 'D3'] });
+    // Without any `batches`: the criteria not yet effective (T10's <判据键>).
+    expect(nextSteps(plan([rec(A, 'start')]), facts).items[0].criteria).toBe('D2–D4');
+    expect(keyText(['D1', 'D2', 'D3', 'D5', 'D6'])).toBe('D1–D3、D5、D6');
+  });
+
+  it('no 67 0.3\'s DD-183: a batch that checks no criterion reads 批 n，不勾判据', () => {
+    const plan = stage('koine', '0.3', [task(A)], [rec(A, 'start', { batches: { 1: [], 2: ['D1', 'D2'] } })]);
+    const r = nextSteps(plan, new Ledger().start(A).open(A, 1).facts('koine'));
+    expect(r.items[0].criteria).toBe('批 1，不勾判据');
+    expect(r.items[0].text).toBe(`\`${A}\`（活动，已开工）：批 1，不勾判据；剩余预算 M，≤3 PR，用 0。`);
+  });
+});
+
+describe('the plan view of the guards and the reconciler (no 73–75)', () => {
+  it('answers each question from the plan and the ledger; undefined only for a stage the plan does not hold', () => {
+    const A = K(0), B = K(1), C = K(2);
+    const plan = stage('koine', '0.3', [task(A), task(B, { deps: [A] }), task(C, { cancelled: true, criteria: [] })], [rec(A, 'start'), rec(A, 'batch', { batch: 1 })]);
+    const l = new Ledger().slots('koine', 1).start(A).open(A, 1);
+    const v = planView([plan], p => l.facts(p), new Map([['koine', '0.3']]));
+    expect([v.inActiveSlot(A), v.inActiveSlot(B), v.inActiveSlot('koine/0.3/X99/T00')]).toEqual([true, false, false]);
+    expect([v.dependenciesComplete(A), v.dependenciesComplete(B)]).toEqual([true, false]);
+    expect([v.previousRecordMerged(A), v.previousRecordMerged(B)]).toEqual([true, false]);
+    expect([v.criteria(A), v.criteria(C), v.cancelled(C), v.cancelled(A), v.cancelled('koine/0.3/X99/T00')]).toEqual([['D1', 'D2'], [], true, false, undefined]);
+    expect([v.stageClosed('koine'), v.stageClosed('krepi')]).toEqual([false, undefined]);
+    expect(v.inActiveSlot('krepi/0.1/F00/T00')).toBeUndefined();
+    expect(planView([{ ...plan, closed: true }], p => l.facts(p), new Map([['koine', '0.3']])).stageClosed('koine')).toBe(true);
+  });
+});
