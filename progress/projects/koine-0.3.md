@@ -18,7 +18,7 @@
 | koine/0.3/A02 | PLANNED | NOT RUN | 抽取器按字段读；2 个任务 |
 | koine/0.3/A03 | IN PROGRESS | NOT RUN | 写入工具与 skill；2 个任务；T01 IN PROGRESS |
 | koine/0.3/A04 | PLANNED | NOT RUN | 预留；1 个任务 |
-| koine/0.3/A05 | IN PROGRESS | NOT RUN | 台账；3 个任务；T00 COMPLETE；T01、T02 IN PROGRESS |
+| koine/0.3/A05 | IN PROGRESS | NOT RUN | 台账；3 个任务；T00、T01 COMPLETE；T02 IN PROGRESS |
 | koine/0.3/C00 | IN PROGRESS | NOT RUN | 存量的机械迁移（git 一侧）；6 个任务；T05 BLOCKED |
 | koine/0.3/C01 | PLANNED | NOT RUN | 台账的导入与按项目切换；5 个任务 |
 
@@ -47,7 +47,7 @@
 | koine/0.3/A03/T01 | IN PROGRESS | NOT RUN | D2 勾选；[批 1](../history/koine/2026-12-07-a03-t01-batch1.md)；纳入 [DD-191、DD-197、DD-203、DD-207、DD-217、DD-227](#已处置)；承接 [DD-229、DD-233](#发现登记)；计划变更 [开工时](../history/koine/2026-12-06-a03-t01-plan-change.md)、[DD-227](../history/koine/2026-12-06-a03-t01-dd227-plan-change.md)；预算 M，≤4 个 `atlas/` 的 PR，用 1 |
 | koine/0.3/A04/T00 | PLANNED | NOT RUN | 预留，已处置 4 项，承接 [DD-225](#发现登记)；[开工](../history/koine/2026-12-03-a04-t00-start.md)、[批 1](../history/koine/2026-12-03-a04-t00-batch1.md)、[批 2](../history/koine/2026-12-03-a04-t00-batch2.md)、[批 3](../history/koine/2026-12-04-a04-t00-batch3.md)；预算 L，≤8 个 PR，用 4 |
 | koine/0.3/A05/T00 | COMPLETE | PASS | D1–D6 勾选；[开工](../history/koine/2026-12-04-a05-t00-start.md)、[关闭](../history/koine/2026-12-05-a05-t00-close.md)、[计划变更](../history/koine/2026-12-05-a05-t00-dd213-plan-change.md)；登记 DD-203、DD-204、DD-213、DD-214、DD-216、DD-217；预算 L，≤5 个 `atlas/` 的 PR，用 4 |
-| koine/0.3/A05/T01 | IN PROGRESS | NOT RUN | D1–D3 勾选；[批 2](../history/koine/2026-12-07-a05-t01-batch2.md)；0.3 的 [DD-208、DD-222](#已处置) ABSORBED，纳入 [DD-204](#发现登记) 的标签一项；计划变更：[D4](../history/koine/2026-12-06-a05-t01-plan-change.md)、[D1](../history/koine/2026-12-06-a05-t01-dd222-plan-change.md)；预算 M，≤3 个 `atlas/` 的 PR，用 2 |
+| koine/0.3/A05/T01 | COMPLETE | PASS | D1–D6 勾选；[关闭](../history/koine/2026-12-07-a05-t01-close.md)；[DD-208、DD-222](#已处置) ABSORBED，纳入 [DD-204](#发现登记) 的标签一项；登记 [DD-236–DD-238](#发现登记)；计划变更：[D4](../history/koine/2026-12-06-a05-t01-plan-change.md)、[D1](../history/koine/2026-12-06-a05-t01-dd222-plan-change.md)；预算 M，≤3 个 `atlas/` 的 PR，用 3 |
 | koine/0.3/A05/T02 | IN PROGRESS | NOT RUN | 批 1 勾 D1、D2，批 2 推进 D3 103/104；[批 1](../history/koine/2026-12-06-a05-t02-batch1.md)、[批 2](../history/koine/2026-12-07-a05-t02-batch2.md)；DD-214、DD-224、DD-230、DD-234 ABSORBED；计划变更见[开工记录](../history/koine/2026-12-06-a05-t02-start.md#计划变更)；预算 M，≤3 个 `atlas/` 的 PR，用 2 |
 | koine/0.3/C00/T00 | PLANNED | NOT RUN | 未开工；承接 0.2 的 [DD-168](koine-0.2.md#发现登记) 中 koine 的提案头与 0.3 的 [DD-195](#发现登记)；[计划变更](../history/koine/2026-12-03-ledger-plan-change.md)改写 |
 | koine/0.3/C00/T01 | PLANNED | NOT RUN | 未开工；承接 0.2 的 [DD-168](koine-0.2.md#发现登记) 中 kalyx 的提案头与 0.3 的 [DD-195](#发现登记)；[计划变更](../history/koine/2026-12-03-ledger-plan-change.md)改写 |
@@ -72,11 +72,10 @@
 按 [推进队列](../../plans/koine-0.3.md#推进队列) 与任务边界规则 [读法表](../../docs/governance/task-scoping.md#读法表) koine 一列的 TS-17 一格投影，活动位是队列中前 N 个可执行条目（N 见 [活动位数](#活动位数) 一节）；P0 不是任务，其余条目依赖未满足或在前 N 个之后。
 
 1. `koine/0.3/A00/T02`（活动，已开工）：批 2，D2–D5；剩余预算 M，≤2 个 `atlas/` 的 PR，用 1。
-2. `koine/0.3/A05/T01`（活动，已开工）：批 3，D4–D6；剩余预算 M，≤3 个 `atlas/` 的 PR，用 2。
-3. `koine/0.3/A05/T02`（活动，已开工）：批 3，D3–D6；剩余预算 M，≤3 个 `atlas/` 的 PR，用 2。
-4. `koine/0.3/A03/T01`（活动，已开工）：批 2，D3；剩余预算 M，≤4 个 `atlas/` 的 PR，用 1。
-5. `koine/0.3/A01/T02`（活动，已开工）：批 2，D3；剩余预算 M，≤3 个 `atlas/` 的 PR，用 1。
-6. `koine/0.3/A04/T00`（活动，已开工）：批 4，D1–D5；剩余预算 L，≤8 个 `atlas/` 的 PR，用 4。
+2. `koine/0.3/A05/T02`（活动，已开工）：批 3，D3–D6；剩余预算 M，≤3 个 `atlas/` 的 PR，用 2。
+3. `koine/0.3/A03/T01`（活动，已开工）：批 2，D3；剩余预算 M，≤4 个 `atlas/` 的 PR，用 1。
+4. `koine/0.3/A01/T02`（活动，已开工）：批 2，D3；剩余预算 M，≤3 个 `atlas/` 的 PR，用 1。
+5. `koine/0.3/A04/T00`（活动，已开工）：批 4，D1–D5；剩余预算 L，≤8 个 `atlas/` 的 PR，用 4。
 
 ## 待负责人决定
 
@@ -215,6 +214,8 @@
 | OD-D294 | 2026-12-07 | 开批前问代理数（ADR-0076 决策 30）并问 DD-230 的去处，四题都选推荐项：第 1 题 `koine/0.3/A05/T01` 批 3、第 2 题 `koine/0.3/A01/T02` 批 2 都“写作 1 + 复核 1”（两题另两项都为“写作 1 + 复核 2”“先不开”）；第 3 题 `koine/0.3/A04/T00` 批 4（DD-225）“写作 1 + 复核 1”（另两项为“写作 1，协调会话自查”“先不开”）；第 4 题 DD-230 交 `koine/0.3/A05/T02`：“并入 A05/T02 的 D3（批 2 同 PR）”（另两项为“并入 A05/T02 批 3”“暂不定”）；回答文件 `doc-governance-2026-11-17/koine-03/owner-answers-od-d294.json`，SHA-256 `07a686ab8e3077ab593f3710377ff7ed2bf758e017c657d9036584192b42c15e` | [`koine/0.3/A05/T02` 批 2 记录](../history/koine/2026-12-07-a05-t02-batch2.md#负责人的决定) |
 | OD-D295 | 2026-12-07 | 以问题工具问四题，都选推荐项：第 1 题 DD-234 交 `koine/0.3/A05/T02`：“并入 A05/T02 批 2（与 DD-230 同一份计划变更）”（另两项为“A05/T02 批 3 开批时纳入”“改归预留行 A04/T00”）；第 2 题 `koine/0.3/A03/T01` 批 2“写作 1 + 复核 1”（另两项为“写作 1 + 复核 2”“先不开”）；第 3 题 DD-233“并入 A03/T01 批 2（计划变更）”（另两项为“留到 0.4”“暂不定”）；第 4 题 DD-232“留到 0.4 的看板推进卡（L12）”（另两项为“并入 A03/T01 批 3（定一种写法）”“暂不定”）；回答文件 `doc-governance-2026-11-17/koine-03/owner-answers-od-d295.json`，SHA-256 `7a9e107b855e69f6359c9b9200f19437b0130d9f8cd2a1611a7bf0eea9dd0a2f` | [`koine/0.3/A05/T02` 批 2 记录](../history/koine/2026-12-07-a05-t02-batch2.md#负责人的决定) |
 | OD-D296 | 2026-12-07 | 以问题工具问两题，都选推荐项：第 1 题 `koine/0.3/A05/T01` 批 3 核对 1 发现已切换项目的导出快照改写链接、状态说明超过 300 字（`koine/0.3/A05/T02` 盘点 no 75），选“批 2 记录不勾 D3，no 75 回批 3 修”（另两项为“保留 D3 勾选，登记 DD-235 交 A05/T02 批 3”“登记 DD-235 交预留行 A04/T00”；DD-235 是提问时为该条拟的号，未选、未登记，不再分配）；第 2 题 `koine/0.3/A05/T02` 批 3“写作 1 + 复核 1”（另两项为“写作 1 + 复核 2”“先不开”）；回答文件 `doc-governance-2026-11-17/koine-03/owner-answers-od-d296.json`，SHA-256 `82b40690b3586e70d25226a22b532bbf3e80e3d80b2f9cd162947b6afdbf49c4` | [`koine/0.3/A05/T02` 批 2 记录](../history/koine/2026-12-07-a05-t02-batch2.md#负责人的决定) |
+| OD-D297 | 2026-12-07 | 以问题工具问一题，选推荐项：`koine/0.3/A05/T01` 批 3 的 koine#991 上作业 `check` 两次失败、单元测试一步到 528 秒，ADR-0074 决策 14 记的 10 分钟时限不够，选“另开小 PR 改为 20 分钟”，先于 koine#991 合并（koine#992），根本的办法登记为发现交 `koine/0.3/A01/T03`（另两项为“随 koine#991 一起改为 20 分钟”“不改时限，先拆作业”）；回答文件 `doc-governance-2026-11-17/koine-03/owner-answers-od-d297.json`，SHA-256 `fbe18feadbef2bba8b6ebc74b79e5ebcba96912ce3099f04debf82db33a0fad4` | [`koine/0.3/A05/T01` 关闭记录](../history/koine/2026-12-07-a05-t01-close.md#负责人的决定) |
+| OD-D298 | 2026-12-07 | 以问题工具问一题，选推荐项：koine#991 合并后手动运行定时复核的工作流 `ledger-review` 启动即失败，koine 仓库级的 action 允许清单缺上传一步的 `actions/upload-artifact`（v7.0.2），选“加进允许清单”，写后回读、再手动运行一次（另两项为“另开小 PR 去掉上传一步”“暂不处理，D4 记未运行”）；回答文件 `doc-governance-2026-11-17/koine-03/owner-answers-od-d298.json`，SHA-256 `7eef81ec0d02da2813dee37328307c6afddab87d49d44d6d51c1da872fbf95dd` | [`koine/0.3/A05/T01` 关闭记录](../history/koine/2026-12-07-a05-t01-close.md#负责人的决定) |
 
 ## 发现登记
 
@@ -248,6 +249,9 @@
 | DD-231 | 2026-12-07 | OPEN | `koine/0.3/A01/T02` [批 1](../history/koine/2026-12-07-a01-t02-batch1.md#发现)（复核 1 中 2，承接照核对 1 中 2） | （中）候选值命令另读标题：`atlas/candidates/main.ts` 的 `headingAnchors`（`koine@d48efbc3:atlas/candidates/main.ts:125–141`）照 check-docs 旧的读法只认行首的 ATX 标题行，Setext 标题与引用块、列表项中的标题不认；`koine/0.3/A01/T02` 批 1 之后链接检查的标题与锚点只由解析层算，这是解析层之外另一份标题的读法；不在该任务的 D1 清单 | 候选值命令改从解析层取标题（`parse/md.ts` 的 headings），有 Setext 与嵌套标题的用例；OD-D211 对“解析层之外另读 Markdown”的另一选项即交承接任务，由它开工时纳入或拒绝；不是文档结构变化引起的，不归预留行 | `koine/0.3/A02/T01` |
 | DD-232 | 2026-12-07 | OPEN | `koine/0.3/A03/T01` [批 1](../history/koine/2026-12-07-a03-t01-batch1.md#发现)（复核 1 中 5，核对 1 同意） | （中）ADR-0076 决策 17 的“审查轮数用完”在 0.3 没有机器能读的上限：预算格首子句以外只给人读（ADR-0079 决策 10），“下一步”函数只在输入带 `reviewLimit` 时判这一条（`koine@1eb66bc0:atlas/shared/ledger/next.ts:468`），`plan.ts` 不读它 | 定一种机器能读的写法（如任务行或开工记录的一个键），或在 0.4 的看板推进卡（目标全集 L12）中定；开工提交上的任务行都不含这一写法；负责人 OD-D295 第 4 题定留到 0.4 的看板推进卡（目标全集 L12），0.4 实例化时分给任务，本版承接写“—”；不是文档结构变化引起的，不归预留行 | — |
 | DD-233 | 2026-12-07 | OPEN | `koine/0.3/A03/T01` [批 1](../history/koine/2026-12-07-a03-t01-batch1.md#发现)（复核 1 中 6） | （中）`slots.set` 按项目记、不分阶段（`koine@1eb66bc0:atlas/shared/ledger/facts.ts:88`）：已切换的项目实例化下一阶段之后，函数沿用上一阶段的 N，而读法表 TS-17 一格写新阶段有初值（如 koine 0.4 为 3） | `slots.set` 的载荷带阶段，或函数在阶段改变之后回到该阶段的初值；写入工具的 `slots.set` 在承接任务批 2，负责人 OD-D295 第 3 题定由批 2 同 PR 以计划变更并入；不是文档结构变化引起的，不归预留行 | `koine/0.3/A03/T01` |
+| DD-236 | 2026-12-07 | OPEN | `koine/0.3/A05/T01` [关闭](../history/koine/2026-12-07-a05-t01-close.md#发现)（复核 1 第 3 条） | （中）koine 有 16 个分支不在定时复核 no 62 的预期之内（`docs/…` 14 个、`work/…` 2 个，tip 不是任何 PR 的 head）：15 个的 tip 在 main 的历史上，`docs/shared-group-stop-followup`（`b2284ed8`）没有并入；导出分支 `ledger` 出现之后，每次复核各报一条 warning `ledger-review-unexpected-ref`、留在 `/quality`（koine#991 合并后的手动运行 47891788814 在没有导出时报 16 条 info） | 导出上线之前由负责人定：删去已并入的 15 个、第 16 个另定（推荐）；改 no 62 的设计定，把 tip 在 main 历史上的也算作预期；接受 warning。删远端分支要负责人批准；不是文档结构变化引起的，不归预留行 | `koine/0.3/C01/T00` |
+| DD-237 | 2026-12-07 | OPEN | `koine/0.3/A05/T01` [关闭](../history/koine/2026-12-07-a05-t01-close.md#发现)（koine#991 的 CI 运行 47873338223；复核 1 低 7） | （中）作业 `check` 中 `atlas/` 单元测试一步在 runner 上 379–528 秒，加一个慢用例就超过原先的 10 分钟；OD-D297 把时限改为 20 分钟（koine#992，`koine@06ae73a7:.github/workflows/check.yml`）只是缓解；本机 3 个重任务同时跑时 `koine@a894b741:atlas/tests/ledger/export.test.ts:328` 也超过 20 秒的用例时限 | 承接任务要把 CI 并成一个作业，须同时解决时长：单元测试分片或提速，有在 runner 上的读数，再定时限（负责人 OD-D297）；不是文档结构变化引起的，不归预留行 | `koine/0.3/A01/T03` |
+| DD-238 | 2026-12-07 | OPEN | `koine/0.3/A05/T01` [关闭](../history/koine/2026-12-07-a05-t01-close.md#发现)（复核 1 低 3、第 3 条第 1 点） | （中）定时复核的两处缺口：标签只比名字、不比所指的提交，被挪动的标签报不出来（`koine@a894b741:atlas/ledger/review/review.ts:139–140`；检查点记录有 `commit` 键，可比 `^{}` 行）；投影与快照中能确定的几类是否一致没有人核对，复核只报摘要 | 两处都超出 no 62、no 59 冻结的写法；0.3 的任务行不含定时复核的后续改动，承接任务由 0.4 实例化时定；不阻断导出上线；不是文档结构变化引起的，不归预留行 | 0.4 实例化时定 |
 
 ### 已处置
 
