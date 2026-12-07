@@ -27,7 +27,10 @@ import { jcs } from '../../shared/ledger/jcs.ts';
 import { commitFiles, git, initRepo, tempDir } from '../lib/temp-repo.ts';
 
 const LIMIT = { timeout: 60_000 };
-const METADATA = readFileSync(new URL('../../../docs/governance/metadata.md', import.meta.url), 'utf8');
+// koine's docs/governance/metadata.md pinned at koine@a5d29ea6 (tests/fixtures/ledger/metadata.md; 0.3's DD-234,
+// koine/0.3/A05/T02 batch 2): the sample repositories hold it, and its numbers are floors the step reads (rows 36–40),
+// so the live page, which rules write larger numbers into, would move them.
+const METADATA = readFileSync(new URL('../fixtures/ledger/metadata.md', import.meta.url), 'utf8');
 const TABLE = parseTableSpec(METADATA, parseCtx('0'.repeat(40))).spec!;
 const SPEC = ledgerSpec(TABLE);
 const STAGES: Record<string, string> = { koine: '0.3', krepi: '0.1', kalyx: '0.2', kosmo: '0.1', kyto: '0.1' };

@@ -68,10 +68,10 @@ class Files extends Map<string, string> {
   }
 }
 
-/** The overview's judgments on `files`: [line, code, message]. */
-function judge(files: ReadonlyMap<string, string>): [number | undefined, string, string][] {
+/** The overview's judgments on `files` (`switched`: the projects the ledger effectivity table switches): [line, code, message]. */
+function judge(files: ReadonlyMap<string, string>, switched: ReadonlySet<string> = new Set()): [number | undefined, string, string][] {
   const out: [number | undefined, string, string][] = [];
-  checkOverview(files, (code, message, at) => out.push([at.line, code, message]));
+  checkOverview(files, (code, message, at) => out.push([at.line, code, message]), switched);
   return out;
 }
 const messages = (files: ReadonlyMap<string, string>) => judge(files).map(([, , m]) => m);
@@ -275,6 +275,23 @@ describe('the one reading of the overview (0.2 DD-148, DD-150)', () => {
       + '| casξ · kyma | 归档 | — | 2026-11-10 | kyto | kyma | [kyma 0.1 状态归档](../archive/progress/archive/kyma-0.1.md) |\n';
     const f = new Files();
     f.set(README, `# 进度总览\n\n## 项目\n\n${table}`);
-    expect(judge(f)).toEqual([[7, 'readme-state-stale', 'progress/README.md shows kosmo as PLANNED, but progress/projects/kosmo-0.1.md has started work']]);
+    // The ledger gives koine's state: koine is switched (the ledger effectivity table; koine/0.3/A05/T02 D3).
+    expect(judge(f, new Set(['koine']))).toEqual([[7, 'readme-state-stale', 'progress/README.md shows kosmo as PLANNED, but progress/projects/kosmo-0.1.md has started work']]);
+  });
+
+  // koine/0.3/A05/T02 D3 (inventory no 105–112, 148): a switched project's row is judged by T16's writing for it, `见台账`
+  // in 工作状态, its first link still its pointer page; only a switched project's row says `见台账`.
+  it('a switched project writes 见台账, and only a switched one (koine/0.3/A05/T02 D3)', () => {
+    const table = '| Project | 状态 | 工作状态 | 日期 | 继任 | 仓库 | 当前权威记录 |\n| --- | --- | --- | --- | --- | --- | --- |\n'
+      + '| casξ · kosmo | 进行 | IN PROGRESS | 2026-11-08 | — | kosmo | [kosmo 0.1 状态](projects/kosmo-0.1.md) |\n'
+      + '| casξ · koine | 进行 | 见台账 | 2026-11-17 | — | koine | [koine 0.1 状态](projects/koine-0.1.md) |\n';
+    const f = new Files();
+    f.set(README, `# 进度总览\n\n## 项目\n\n${table}`);
+    expect(judge(f, new Set(['koine']))).toEqual([]);
+    expect(judge(f)).toEqual([[8, 'readme-state-value', 'progress/README.md shows koine as 见台账, but koine is not switched to the ledger (docs/governance/tracking.md, 台账生效表): its work state is PLANNED or IN PROGRESS']]);
+    expect(judge(f, new Set(['koine', 'kosmo']))).toEqual([[7, 'readme-state-value', 'progress/README.md shows kosmo as IN PROGRESS, but kosmo is switched to the ledger (docs/governance/tracking.md, 台账生效表): its work state is 见台账']]);
+    // A switched project's row still names its status page (the pointer page) first.
+    f.replace(README, '[koine 0.1 状态](projects/koine-0.1.md)', '[koine 计划](../plans/koine-0.1.md)');
+    expect(judge(f, new Set(['koine']))).toEqual([[8, 'readme-record-link', 'progress/README.md: the first link of the record cell of koine is not a stage status page progress/projects/<project>-<stage>.md with the stage plan plans/<project>-<stage>.md']]);
   });
 });

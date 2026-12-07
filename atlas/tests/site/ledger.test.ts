@@ -1,0 +1,134 @@
+// What the site shows of the ledger (koine/0.3/A05/T02 D3, inventory no 38–47; src/lib/ledger.ts and the Markdown
+// plugins): the source mark (`台账#seq` or a commit), the criteria's 待证 and 驳回, the links of ledger references,
+// a link naming a finding into a switched project's register going to the finding's entry, the 在台账 mark of a closed
+// koine stage's rows the ledger imported, and the ledger group of /quality. The site modules are loaded by computed
+// paths, as in the other site tests.
+
+import type { Nodes, Root } from 'mdast';
+import { describe, expect, it } from 'vitest';
+import type { Diagnostic, LedgerInfo, RepoInfo, SourceRef } from '../../shared/model.ts';
+import { parseMd } from '../../parse/md.ts';
+
+type Repos = Map<string, RepoInfo>;
+type Mark = { text: string; href: string; title: string; ledger: boolean };
+type Ledger = {
+  sourceMark(e: { src?: SourceRef; ledger?: { seq?: number } }, info: LedgerInfo | undefined, repos?: Repos): Mark | undefined;
+  criterionLedgerLabel(c: { ledger?: { state: 'pending' | 'rejected'; seq: number; reason?: string } }): string | undefined;
+  ledgerRefHref(id: string, info: LedgerInfo | undefined, repos?: Repos): string | undefined;
+  findingRelink(target: string, anchor: string | undefined, finding: string | undefined, info: LedgerInfo | undefined): string | undefined;
+  inLedgerMark(docPath: string | undefined, id: string, info: LedgerInfo | undefined): string | undefined;
+};
+type Plugins = {
+  remarkEntityRefs(opts: { resolve: (id: string) => boolean; ledgerHref?: (id: string) => string | undefined }): (tree: Root) => void;
+  remarkLinks(opts: { rewrite: (url: string, text?: string) => { href: string; internal: boolean } | undefined }): (tree: Root) => void;
+  remarkRowMarks(opts: { mark: (cell: string) => { href: string; label: string } | undefined }): (tree: Root) => void;
+};
+type Quality = { ledgerGroups(ds: readonly Diagnostic[]): { code: string; label: string; items: Diagnostic[] }[] };
+const load = <T>(p: string) => import(/* @vite-ignore */ new URL(p, import.meta.url).pathname) as Promise<T>;
+const ledger = () => load<Ledger>('../../src/lib/ledger.ts');
+const plugins = () => load<Plugins>('../../src/components/markdown/plugins.ts');
+const quality = () => load<Quality>('../../src/views/lists/quality/model.ts');
+
+const L = 'a'.repeat(40);
+const INFO: LedgerInfo = {
+  ref: 'origin/ledger', sha: L, seq: 12, files: [{ file: 'events/2026-12-07.jsonl', first: 1, last: 10 }, { file: 'events/2026-12-08.jsonl', first: 11, last: 12 }],
+  switched: [{ project: 'koine', stage: '0.3', dir: 'snapshot/koine-0.3' }], closedStageFindings: { 'DD-150': 'koine/0.2', 'DD-90': 'koine/0.1' },
+};
+const BASE = 'https://github.com/casxi-lab/koine';
+const REPOS: Repos = new Map([['casxi-build', { key: 'casxi-build', owner: 'casxi-lab', name: 'koine', head: 'c'.repeat(40), ref: 'origin/main', url: BASE }]]);
+
+describe('the source mark (no 39; ADR-0076 decision 15)', () => {
+  it('台账#seq for a fact the ledger gives, linked to its line; the commit for one read from git', async () => {
+    const { sourceMark } = await ledger();
+    const src = { repo: 'casxi-build', sha: L, path: 'snapshot/koine-0.3/status.md', line: 12 };
+    expect(sourceMark({ src, ledger: { seq: 11 } }, INFO, REPOS)).toMatchObject({ text: '台账#11', href: `${BASE}/blob/${L}/events/2026-12-08.jsonl#L1`, ledger: true });
+    // a switched fact without a seq (no T61 yet): the ledger commit of its rendered page
+    expect(sourceMark({ src, ledger: {} }, INFO, REPOS)).toMatchObject({ text: `ledger@${L.slice(0, 7)}`, href: `${BASE}/blob/${L}/snapshot/koine-0.3/status.md?plain=1#L12`, ledger: true });
+    const main = 'b'.repeat(40);
+    expect(sourceMark({ src: { repo: 'casxi-build', sha: main, path: 'progress/projects/kalyx-0.2.md', line: 3 } }, INFO, REPOS)).toMatchObject({ text: `main@${main.slice(0, 7)}`, href: `${BASE}/commit/${main}`, ledger: false });
+    expect(sourceMark({ src: { repo: 'krepi', sha: main, path: 'README.md' } }, undefined)?.text).toBe(`krepi@${main.slice(0, 7)}`);
+    expect(sourceMark({}, INFO)).toBeUndefined();
+  });
+
+  it('a criterion reads 待证 or 驳回 (no 38)', async () => {
+    const { criterionLedgerLabel } = await ledger();
+    expect([criterionLedgerLabel({ ledger: { state: 'pending', seq: 3 } }), criterionLedgerLabel({ ledger: { state: 'rejected', seq: 4, reason: 'x' } }), criterionLedgerLabel({})])
+      .toEqual(['待证', '驳回', undefined]);
+  });
+});
+
+describe('ledger references, finding links and the 在台账 mark (no 36, 46, 47)', () => {
+  it('台账#seq and a pinned line of the export link to the ledger branch', async () => {
+    const { ledgerRefHref } = await ledger();
+    expect(ledgerRefHref('台账#2', INFO, REPOS)).toBe(`${BASE}/blob/${L}/events/2026-12-07.jsonl#L2`);
+    expect(ledgerRefHref('台账#99', INFO)).toBeUndefined();
+    expect(ledgerRefHref('台账#2', undefined)).toBeUndefined();
+    expect(ledgerRefHref(`casxi-build@${L.slice(0, 8)}:snapshot/koine-0.3/status.md:7`, undefined, REPOS)).toBe(`${BASE}/blob/${L.slice(0, 8)}/snapshot/koine-0.3/status.md?plain=1#L7`);
+  });
+
+  it('the Markdown: a ledger reference becomes a link, in text and as inline code; without a target it stays text', async () => {
+    const { remarkEntityRefs } = await plugins();
+    const doc = parseMd('见 台账#2 与 `台账#3`，及 PR #5。\n');
+    remarkEntityRefs({ resolve: () => false, ledgerHref: id => (id === '台账#2' || id === '台账#3' ? `https://x/${id}` : undefined) })(doc.root);
+    const links: [string, string][] = [];
+    const walk = (n: Nodes) => {
+      if (n.type === 'link') links.push([n.url, (n.children[0] as { value: string }).value]);
+      if ('children' in n) for (const c of n.children as Nodes[]) walk(c);
+    };
+    walk(doc.root);
+    expect(links).toEqual([['https://x/台账#2', '台账#2'], ['https://x/台账#3', '台账#3']]);
+    const plain = parseMd('见 台账#2。\n');
+    remarkEntityRefs({ resolve: () => false })(plain.root);
+    links.length = 0;
+    walk(plain.root);
+    expect(links).toEqual([]);
+  });
+
+  it('a link naming a finding into a switched project\'s register goes to the finding (OD-D250 question 1)', async () => {
+    const { findingRelink } = await ledger();
+    expect(findingRelink('progress/projects/koine-0.3.md', '发现登记', 'DD-224', INFO)).toBe('DD-224');
+    expect(findingRelink('progress/projects/koine-0.3.md', '已处置', 'DD-214', INFO)).toBe('DD-214');
+    expect(findingRelink('progress/projects/koine-0.3.md', '下一步', 'DD-224', INFO)).toBeUndefined();
+    expect(findingRelink('progress/projects/kalyx-0.2.md', '发现登记', 'CD-10', INFO)).toBeUndefined();
+    expect(findingRelink('progress/projects/koine-0.3.md', '发现登记', undefined, INFO)).toBeUndefined();
+    // a stage closed after the switch is a pointer page too (since … stage; review 1 L5), one before it is not
+    const since: LedgerInfo = { ...INFO, switched: [{ project: 'koine', stage: '0.4', dir: 'snapshot/koine-0.4', since: '0.3' }] };
+    expect(['0.2', '0.3', '0.4', '0.5'].map(v => findingRelink(`progress/projects/koine-${v}.md`, '发现登记', 'DD-224', since))).toEqual([undefined, 'DD-224', 'DD-224', undefined]);
+    // the plugin gives the rewriter the link's text
+    const { remarkLinks } = await plugins();
+    const doc = parseMd('[DD-224 的行](../projects/koine-0.3.md#发现登记)\n');
+    const seen: [string, string | undefined][] = [];
+    remarkLinks({ rewrite: (url, text) => { seen.push([url, text]); return undefined; } })(doc.root as Root);
+    expect(seen).toEqual([['../projects/koine-0.3.md#发现登记', 'DD-224 的行']]);
+  });
+
+  it('a closed koine stage\'s row of a finding the ledger imported is marked 在台账 (OD-D248 question 6)', async () => {
+    const { inLedgerMark } = await ledger();
+    expect(inLedgerMark('progress/projects/koine-0.2.md', 'DD-150', INFO)).toBe('DD-150');
+    expect(inLedgerMark('progress/projects/koine-0.1.md', 'DD-150', INFO)).toBeUndefined();
+    expect(inLedgerMark('progress/projects/koine-0.3.md', 'DD-224', INFO)).toBeUndefined();
+    expect(inLedgerMark('progress/projects/koine-0.2.md', 'DD-150', { ...INFO, closedStageFindings: undefined })).toBeUndefined();
+    const { remarkRowMarks } = await plugins();
+    const doc = parseMd('| 编号 | 状态 |\n| --- | --- |\n| `DD-150` | OPEN |\n| DD-151 | OPEN |\n');
+    remarkRowMarks({ mark: cell => (inLedgerMark('progress/projects/koine-0.2.md', cell, INFO) ? { href: `/e/${cell}`, label: '在台账' } : undefined) })(doc.root);
+    const marks: [string, string][] = [];
+    const walk = (n: Nodes) => {
+      if (n.type === 'link') marks.push([n.url, (n.children[0] as { value: string }).value]);
+      if ('children' in n) for (const c of n.children as Nodes[]) walk(c);
+    };
+    walk(doc.root);
+    expect(marks).toEqual([['/e/DD-150', '在台账']]);
+  });
+});
+
+describe('the ledger group of /quality (no 40–45)', () => {
+  it('six items in the task row\'s order, each with the diagnostics of its code; the reconciler\'s too (no 40)', async () => {
+    const { ledgerGroups } = await quality();
+    const d = (code: string): Diagnostic => ({ level: 'info', code, message: code });
+    // a sample of the reconciler's diagnostic (koine/0.3/A05/T01: its self-check and review; injected until wired)
+    const groups = ledgerGroups([d('ledger-claim-rejected'), d('ledger-reconcile-mismatch'), d('stage-depth'), d('ledger-claim-rejected')]);
+    expect(groups.map(g => [g.label, g.items.length])).toEqual([
+      ['对账不符', 1], ['被驳回的宣称', 2], ['待证过久而 PR 已关闭', 0], ['导出滞后', 0], ['影子差异', 0], ['未关联的 PR', 0],
+    ]);
+  });
+});

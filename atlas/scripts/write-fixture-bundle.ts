@@ -420,6 +420,9 @@ for (const t of TASKS) {
       task: t.id, key, text,
       checked: done ? { record: t.records?.[t.records.length - 1] ?? REC_CLOSE, day: t.closed ?? '2026-11-08', prs: t.prs?.slice(-1) ?? [] } : undefined,
       progress: t.id === 'kalyx/0.2/F03/T01' && key === 'D1' ? [{ record: REC_BATCH, batch: 1, done: 8, total: 16, day: '2026-11-11' }] : [],
+      // kalyx 0.2 reads as switched to the ledger (koine/0.3/A05/T02 D3): D2's claim is pending, mixed-arithmetic D1 rejected.
+      ...(t.id === 'kalyx/0.2/F03/T01' && key === 'D2' ? { ledger: { state: 'pending' as const, seq: 41, record: REC_BATCH } } : {}),
+      ...(t.id === 'kalyx/0.2/F03/T01' && key === 'D1' ? { ledger: { state: 'rejected' as const, seq: 42, record: REC_BATCH, reason: '记录只勾了 D2' } } : {}),
       src: at(t.plan, line),
     });
   });
@@ -626,9 +629,20 @@ for (const v of ['krepi@0.1', 'kalyx@0.2']) {
 // ------------------------------------------------------------------------------------------------
 // Write
 
+// The ledger of the switched kalyx 0.2 (koine/0.3/A05/T02 D3): its export's commit and events, a task's seq, and one
+// diagnostic of each kind the ledger group of /quality shows (the reconciler's stands in for koine/0.3/A05/T01's).
+const LEDGER_SHA = sha('ledger-1');
+kalyxVersion.ledger = { sha: LEDGER_SHA, dir: 'snapshot/kalyx-0.2', page: 'snapshot/kalyx-0.2/status.md' };
+const mixed = entities.find(e => e.id === 'kalyx/0.2/F03/T01') as Task | undefined;
+if (mixed) mixed.ledger = { seq: 40, start: 'effective' };
+const ledgerSrc = (line: number): SourceRef => ({ repo: BUILD, path: 'events/2026-11-11.jsonl', sha: LEDGER_SHA, line });
+
 const core: Core = {
   schema: 1, generatedAt: '2026-11-11T20:30:00-08:00', repos, entities, edges, ids,
+  ledger: { ref: 'origin/ledger', sha: LEDGER_SHA, seq: 42, files: [{ file: 'events/2026-11-11.jsonl', first: 1, last: 42 }], switched: [{ project: 'kalyx', stage: '0.2', dir: 'snapshot/kalyx-0.2' }] },
   diagnostics: [
+    { level: 'info', code: 'ledger-reconcile-mismatch', message: 'kalyx/0.2/F03/T01：自检重算的生效宣称与投影不符（示例，koine/0.3/A05/T01 的自检与复核接上之前）' },
+    { level: 'info', code: 'ledger-claim-rejected', message: `台账#42: the checked claim of kalyx/0.2/F03/T01 (D1) in ${REC_BATCH} was rejected: 记录只勾了 D2`, src: ledgerSrc(42) },
     { level: 'warning', code: 'table-header-drift', message: '状态页「发现登记」缺少「来源」列（按旧表头解析）', src: at(STATUS_KREPI, lineOf(STATUS_KREPI, '| 编号 | 日期 |')) },
     { level: 'info', code: 'fixture-bundle', message: '这是 scripts/write-fixture-bundle.ts 生成的示例数据；运行 npm run sync 生成真实数据。' },
   ],

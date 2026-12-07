@@ -76,7 +76,7 @@ export function expandRange(first: string, last: string): string[] | undefined {
 }
 
 export type RefKind =
-  | 'work' | 'adr' | 'finding' | 'owner-decision' | 'capability' | 'interface' | 'stage' | 'pr' | 'commit';
+  | 'work' | 'adr' | 'finding' | 'owner-decision' | 'capability' | 'interface' | 'stage' | 'pr' | 'commit' | 'ledger';
 
 export interface Ref {
   kind: RefKind;
@@ -100,6 +100,9 @@ const RE_STAGE = new RegExp(`${NB}R0[0-6]${NA}`, 'g');
 // "FLD-R01 至 R04 与 R12", "POWER-R05/R06"): no member is a roadmap stage.
 const RE_REQUIREMENT = new RegExp(`${NB}[A-Z][0-9A-Z]*-R\\d{2,3}${NA}(?:\`?(?:–|、|/|\\s*(?:至|与)\\s*)\`?R\\d{2,3}${NA})*`, 'g');
 const RE_PR_BARE = new RegExp(`(?<![0-9A-Za-z_/#-])(?:PR )?#(\\d{1,4})${NA}`, 'g');
+// A ledger fact without a number (koine's docs/governance/metadata.md, 引用的写法 “台账事实”; koine/0.3/A05/T02 D3):
+// `台账#<seq>`, its id as written; never a bare PR number.
+const RE_LEDGER_SEQ = new RegExp(`台账#(\\d+)${NA}`, 'g');
 
 // koine is casxi-build transferred and renamed (casxi-build ADR-0054): one repository, one PR and commit
 // sequence, so its references keep the casxi-build ids that 3,900 earlier references already use.
@@ -136,6 +139,10 @@ let FINDING_KIND = /(?!)/;
 export let RE_PR_REPO = /(?!)/g;
 // "krepi@`dc973a0`", "krepi@dc973a0", "main@`c7bdb98`" (repository from context).
 let RE_COMMIT = /(?!)/g;
+// A line of the export pinned to a commit of the `ledger` branch (引用的写法 “台账事实”): `koine@<commit>:events/<UTC
+// day>.jsonl:<line>` or a snapshot's `koine@<commit>:snapshot/<project>-<stage>/<file>:<line>`, maybe in backticks; its
+// id `<repository key>@<commit>:<path>:<line>`, the commit as written (koine/0.3/A05/T02 D3).
+let RE_LEDGER_LINE = /(?!)/g;
 // The repository written before `main@` ("krepi main@…", "`casxi-lab/kyto` 的 main@…", "kalyx
 // origin/main@…"): a name (an owner prefix such as `casxi-lab/` before it is allowed), then only
 // whitespace, backticks, "的" and "origin/" up to `main@`.
@@ -154,6 +161,7 @@ export function configureIds(k: IdKeys): void {
   FINDING_KIND = new RegExp(`^(?:${alt(keys.findings)})-\\d+$`);
   RE_PR_REPO = new RegExp(`${NB}(${repos})(?: PR)? ?#(\\d+)${NA}`, 'g');
   RE_COMMIT = new RegExp(`${NB}(${repos}|main)@\`?([0-9a-f]{7,40})\`?${NA}`, 'g');
+  RE_LEDGER_LINE = new RegExp(`${NB}(${repos})@\`?([0-9a-f]{7,40})\`?:((?:events/[0-9]{4}-[0-9]{2}-[0-9]{2}\\.jsonl)|(?:snapshot/[a-z][a-z0-9-]*-[0-9]+\\.[0-9]+/[a-z]+\\.(?:tsv|md))):([0-9]+)${NA}`, 'g');
   RE_MAIN_REPO = new RegExp(`${NB}(${repos})(?:\\s|\`|的|origin/)+$`);
 }
 
@@ -188,6 +196,15 @@ export function scanRefs(text: string, opts: { prRepo?: string; mainRepo?: strin
     claim(s, e);
   }
   for (const m of text.matchAll(RE_REQUIREMENT)) claim(m.index!, m.index! + m[0].length);
+  // Ledger references first: their digits are no PR, their commit no commit of main.
+  for (const m of text.matchAll(RE_LEDGER_SEQ)) {
+    push({ kind: 'ledger', id: `台账#${m[1]}`, start: m.index!, end: m.index! + m[0].length, raw: m[0] });
+    claim(m.index!, m.index! + m[0].length);
+  }
+  for (const m of text.matchAll(RE_LEDGER_LINE)) {
+    push({ kind: 'ledger', id: `${normRepo(m[1])}@${m[2]}:${m[3]}:${m[4]}`, start: m.index!, end: m.index! + m[0].length, raw: m[0] });
+    claim(m.index!, m.index! + m[0].length);
+  }
   const simple: [RegExp, RefKind, (m: RegExpMatchArray) => string][] = [
     [RE_WORK, 'work', m => m[0]],
     [RE_ADR, 'adr', m => `ADR-${m[1]}`],

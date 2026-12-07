@@ -37,6 +37,7 @@ import { vocab } from './lib/vocab.ts';
 import { parseMd, plainText, type MdRow, type MdTable } from '../parse/md.ts';
 import { commitUrl, prUrl } from './lib/repos.ts';
 import { inheritSameAs, odTitle, proseState, sameAsOf } from './sources/status.ts';
+import { EFFECTIVITY_PAGE, effectivityTable, LEDGER_REFS, SWITCHED } from './lib/ledger-view.ts';
 
 /** Bump when a cached parse result (page snapshot, record head) changes shape or meaning (3: three-digit owner-decision ids, OD-D108). */
 export const TIMELINE_PARSER_VERSION = 3;
@@ -398,7 +399,7 @@ export { isTrackedPage };
 /** Lower is preferred when one id is on several pages at once. */
 function pageRank(page: string): number {
   const path = originalPath(page);
-  if (path.startsWith('progress/projects/')) return 0;
+  if (path.startsWith('progress/projects/') || isRenderedPage(path)) return 0;
   if (path.startsWith('progress/milestones/')) return 1;
   if (path === 'progress/README.md') return 2;
   if (path.startsWith('progress/archive/')) return 3;
@@ -407,7 +408,8 @@ function pageRank(page: string): number {
 
 /** Project a status page belongs to (`progress/projects/cas-features.md` → cas). */
 export function pageProject(path: string): ProjectId | undefined {
-  const m = /^progress\/(?:projects|archive)\/(krepi|kalyx|kosmo|kyto|koine|kyma|system|cas)(?:-[^/]*)?\.md$/.exec(originalPath(path));
+  const m = /^progress\/(?:projects|archive)\/(krepi|kalyx|kosmo|kyto|koine|kyma|system|cas)(?:-[^/]*)?\.md$/.exec(originalPath(path))
+    ?? /^snapshot\/(krepi|kalyx|kosmo|kyto|koine)-\d+\.\d+\/status\.md$/.exec(path);
   return m ? (m[1] as ProjectId) : undefined;
 }
 
@@ -565,7 +567,23 @@ export function inferPrTasks(input: PrTaskInput): EntityId[] {
 export interface ReplayIO {
   page(blob: string, path: string): Promise<PageSnapshot>;
   head(blob: string, path: string): Promise<RecordHead>;
+  /** The switched projects and their export (koine/0.3/A05/T02 D3); without it history is read from the pages alone. */
+  ledger?: LedgerHistory;
 }
+
+/**
+ * What the replay reads of the ledger (koine/0.3/A05/T02 D3): the switched projects a version of the ledger
+ * effectivity table gives (project → the stage of a row whose 状态 is 台账), and the rendered page of a switched stage
+ * at a time (the newest `ledger` branch commit that was there by then, and the page's blob in it).
+ */
+export interface LedgerHistory {
+  switched(blob: string): Promise<Map<string, string>>;
+  page(project: string, stage: string, ct: number): Promise<{ blob: string; commit: string } | undefined>;
+}
+
+/** A switched stage's rendered page as the replay holds it: a tracked page that is no file of koine. */
+const isRenderedPage = (path: string) => /^snapshot\/[a-z]+-\d+\.\d+\/status\.md$/.test(path);
+const tracked = (path: string) => isTrackedPage(path) || isRenderedPage(path);
 
 export interface ReplayOptions {
   repo?: string;
@@ -707,6 +725,8 @@ export async function replayHistory(log: GitCommit[], io: ReplayIO, opts: Replay
   const rawDiags: { d: SnapDiagnostic; path: string; commit: string; blob: string }[] = [];
   const blobOfPage = new Map<string, string>();      // tracked page → blob at the current commit
   const reportedBlobs = new Set<string>();            // page blobs whose diagnostics were collected
+  let switched = new Map<string, string>();           // switched project → stage, after the last commit (koine/0.3/A05/T02 D3)
+  const ledgerCommitOf = new Map<string, string>();   // rendered page blob → the ledger commit it was read at
 
   // CANCELLED tasks are not counted (as join.ts countTasks): cas 0.5 cancelled 60 rows on 2026-11-06.
   const bump = (version: string | undefined, r: Eff | undefined, sign: 1 | -1) => {
@@ -837,8 +857,31 @@ export async function replayHistory(log: GitCommit[], io: ReplayIO, opts: Replay
       }
     }
 
-    // ---- status pages
+    // ---- status pages; a switched project's current stage (the ledger effectivity table at this commit) is read from
+    // its rendered page in the export as it was at this commit's time, held as one more tracked page (its pointer pages
+    // hold no rows), and its rows go back to the pages when a rollback leaves the table (koine/0.3/A05/T02 D3)
     const pageChanges = pageChangesOf(c.changes);
+    if (io.ledger) {
+      const table = c.changes.find(ch => ch.path === EFFECTIVITY_PAGE);
+      if (table) switched = table.status === 'D' ? new Map() : await io.ledger.switched(table.blob);
+      const want = new Map<string, { blob: string; commit: string }>();
+      for (const [project, stage] of switched) {
+        const at = await io.ledger.page(project, stage, c.ct);
+        if (at) want.set(`snapshot/${project}-${stage}/status.md`, at);
+      }
+      // A stage the project leaves while switched (a new stage instantiated) keeps its last rendered page, as a closed
+      // stage keeps its page; a rollback (the project no longer switched) drops it, its page holds the rows again.
+      const held = [...blobOfPage.keys()].filter(isRenderedPage);
+      for (const path of held) {
+        if (want.has(path) || switched.has(/^snapshot\/([a-z]+)-/.exec(path)![1])) continue;
+        pageChanges.push({ status: 'D', path, blob: ZERO_SHA, oldBlob: blobOfPage.get(path)!, mode: '', oldMode: '' });
+      }
+      for (const [path, at] of want) {
+        if (blobOfPage.get(path) === at.blob) continue;
+        ledgerCommitOf.set(at.blob, at.commit);
+        pageChanges.push({ status: blobOfPage.has(path) ? 'M' : 'A', path, blob: at.blob, oldBlob: blobOfPage.get(path) ?? ZERO_SHA, mode: '100644', oldMode: '' });
+      }
+    }
     if (pageChanges.length > 0) {
       // Keys whose state may change: everything on the old and new versions of the changed pages.
       const affected: Record<Kind, Set<string>> = { rows: new Set(), findings: new Set(), ods: new Set(), checkpoints: new Set() };
@@ -847,14 +890,15 @@ export async function replayHistory(log: GitCommit[], io: ReplayIO, opts: Replay
       for (const ch of pageChanges) {
         if (ch.oldPath && isTrackedPage(ch.oldPath)) touch(union.keysOf(ch.oldPath));
         touch(union.keysOf(ch.path));
-        if (ch.status !== 'D' && isTrackedPage(ch.path) && ch.blob !== ZERO_SHA) {
+        if (ch.status !== 'D' && tracked(ch.path) && ch.blob !== ZERO_SHA) {
           const snap = await io.page(ch.blob, ch.path);
           loaded.set(ch.path, snap);
           const idx = indexSnapshot(ch.path, snap);
           touch({ rows: [...idx.rows.keys()], findings: [...idx.findings.keys()], ods: [...idx.ods.keys()], checkpoints: [...idx.checkpoints.keys()] });
           if (!reportedBlobs.has(ch.blob)) {
             reportedBlobs.add(ch.blob);
-            for (const d of snap.diagnostics) rawDiags.push({ d, path: ch.path, commit: c.sha, blob: ch.blob });
+            // A rendered page's diagnostics point into the export, at the ledger commit it was read at.
+            for (const d of snap.diagnostics) rawDiags.push({ d, path: ch.path, commit: ledgerCommitOf.get(ch.blob) ?? c.sha, blob: ch.blob });
           }
         }
       }
@@ -1204,13 +1248,49 @@ export function gitReplayIO(repo: GitRepo): ReplayIO {
 }
 
 /**
+ * The replay's reading of the ledger from `repo` (LedgerHistory; koine/0.3/A05/T02 D3): a tracking.md blob's
+ * switched projects (lib/ledger-view.ts effectivityTable, by the run's table spec), and the rendered pages of the
+ * `ledger` branch (ATLAS_LEDGER_REF, else LEDGER_REFS) by time: its first-parent log over `snapshot/`, read once, when
+ * a commit first has a switched project.
+ */
+export function gitLedgerHistory(repo: GitRepo, env: NodeJS.ProcessEnv = process.env): LedgerHistory {
+  let pages: Promise<Map<string, { ct: number; blob: string; commit: string }[]>> | undefined;
+  const load = async () => {
+    const out = new Map<string, { ct: number; blob: string; commit: string }[]>();
+    const tip = await repo.resolveHead(env.ATLAS_LEDGER_REF ? [env.ATLAS_LEDGER_REF] : LEDGER_REFS);
+    if (!tip) return out;
+    for (const c of await repo.firstParentLog(tip.sha, { paths: ['snapshot/'] })) {
+      for (const ch of c.changes) {
+        if (!isRenderedPage(ch.path)) continue;
+        out.set(ch.path, [...(out.get(ch.path) ?? []), { ct: c.ct, blob: ch.status === 'D' ? ZERO_SHA : ch.blob, commit: c.sha }]);
+      }
+    }
+    return out;
+  };
+  return {
+    async switched(blob) {
+      const text = await repo.readBlob(blob);
+      const { rows } = effectivityTable(text, () => sourceRef(repo.key, blob, EFFECTIVITY_PAGE));
+      return new Map(rows.filter(r => r.state === SWITCHED).map(r => [r.project, r.stage]));
+    },
+    async page(project, stage, ct) {
+      pages ??= load();
+      const versions = (await pages).get(`snapshot/${project}-${stage}/status.md`) ?? [];
+      const at = versions.filter(v => v.ct <= ct).at(-1);
+      return at && at.blob !== ZERO_SHA ? { blob: at.blob, commit: at.commit } : undefined;
+    },
+  };
+}
+
+/**
  * Reconstruct casxi-build history up to `ctx.buildHead`: the Timeline (first-parent commits, change
  * events, burn-up), PullRequest/Commit entities, status history per task/milestone/R stage, times
  * of every Markdown path and the lifetime of every finding and owner decision.
  */
-export async function buildTimeline(ctx: ExtractCtx, opts: ReplayOptions = {}): Promise<TimelineResult> {
+export async function buildTimeline(ctx: ExtractCtx, opts: ReplayOptions & { env?: NodeJS.ProcessEnv } = {}): Promise<TimelineResult> {
   const log = await firstParentHistory(ctx);
-  const replay = await replayHistory(log, gitReplayIO(ctx.build), { repo: ctx.build.key, ...opts });
+  const { env, ...replayOpts } = opts;
+  const replay = await replayHistory(log, { ...gitReplayIO(ctx.build), ledger: gitLedgerHistory(ctx.build, env) }, { repo: ctx.build.key, ...replayOpts });
   const info = ctx.infos.find(i => i.key === ctx.build.key) ?? { key: ctx.build.key, url: '' };
   // Titles of merges with an empty body (12 krepi merges of 2026-11-08): the oldest branch commit.
   let branchCommits = new Map<string, { sha: string; subject: string }>();

@@ -6,7 +6,11 @@
 // - Heading ids equal GitHub's anchors (the Doc's heading list when given, else github-slugger).
 // - Relative links to .md files → in-site routes (/e/<path>#anchor) resolved against `docPath`;
 //   other relative files → GitHub at the pinned commit; external links open in a new tab.
-// - Entity references in text (and inline code that is exactly an ID) become EntityChips.
+// - Entity references in text (and inline code that is exactly an ID) become EntityChips; a ledger reference
+//   (`台账#<seq>`, a pinned line of the export) links to its line on the `ledger` branch when the bundle read one.
+// - The switched projects (koine/0.3/A05/T02 D3; src/lib/ledger.ts): a link naming a finding into the register of a
+//   switched project's pointer page goes to the finding's entry; on a closed koine stage's page the rows of the
+//   findings the ledger imported are marked 在台账.
 // - Block elements carry data-line / data-line-end (source lines); `highlight` marks a line range
 //   and scrolls it into view.
 // - Tables size their columns to the content, scroll sideways in their own box, pin a narrow
@@ -25,8 +29,10 @@ import type { Doc } from '@shared/model';
 import { entityHref, statusAt, stripFrontMatter, useAtlas, useUi, type Atlas } from '@/data';
 import { cn } from '@/lib/cn';
 import { pathUrl } from '@/lib/github';
+import { findingRelink, inLedgerMark, ledgerRefHref } from '@/lib/ledger';
+import { scanRefs } from '@shared/ids';
 import { EntityChip } from '../EntityChip';
-import { rehypeLines, remarkBr, remarkEntityRefs, remarkHeadingIds, remarkLinks, type LinkTarget } from './plugins';
+import { rehypeLines, remarkBr, remarkEntityRefs, remarkHeadingIds, remarkLinks, remarkRowMarks, type LinkTarget } from './plugins';
 import { MdTable, MdTd, MdTr } from './table';
 import { remarkSyntax } from '../../../parse/syntax.ts';
 
@@ -76,7 +82,7 @@ const safeDecode = (s: string) => {
 };
 
 export function makeLinkRewriter(atlas: Atlas, docPath: string | undefined, repo: string, sha: string | undefined) {
-  return (url: string): LinkTarget | undefined => {
+  return (url: string, text?: string): LinkTarget | undefined => {
     if (!url || isExternal(url)) return undefined;
     const hashAt = url.indexOf('#');
     const pathPart = hashAt >= 0 ? url.slice(0, hashAt) : url;
@@ -92,6 +98,10 @@ export function makeLinkRewriter(atlas: Atlas, docPath: string | undefined, repo
       target = normalizePath(safeDecode(dir ? `${dir}/${pathPart}` : pathPart));
     }
     if (/\.md$/i.test(target)) {
+      // A link naming a finding into the register of a switched project's pointer page goes to the finding's entry.
+      const finding = text ? scanRefs(text, { bareNumbers: false }).find(r => r.kind === 'finding' && atlas.byId.has(r.id))?.id : undefined;
+      const relinked = findingRelink(target, anchor, finding, atlas.core.ledger);
+      if (relinked) return { href: entityHref(relinked), internal: true };
       const id = atlas.entityByPath.get(target)?.id ?? target;
       return { href: entityHref(id, { anchor: anchor || undefined }), internal: true };
     }
@@ -203,12 +213,19 @@ export const MarkdownView = memo(function MarkdownView({
     const anchors = headings?.length ? new Map(headings.map(h => [h.line, h.anchor])) : undefined;
     const rewrite = makeLinkRewriter(atlas, docPath, repo, sha ?? atlas.repos.get(repo)?.head);
     const resolve = (id: string) => atlas.byId.has(id) || atlas.docs.has(id);
+    const ledgerHref = (id: string) => ledgerRefHref(id, atlas.core.ledger, atlas.repos);
+    // A closed koine stage's page: the rows of the findings the ledger imported are marked 在台账 (OD-D248 question 6).
+    const mark = (cell: string) => {
+      const id = inLedgerMark(docPath, cell, atlas.core.ledger);
+      return id && atlas.byId.has(id) ? { href: entityHref(id), label: '在台账' } : undefined;
+    };
     return [
       ...remarkSyntax,
       remarkBr,
       [remarkHeadingIds, { lineOffset, anchors }],
       [remarkLinks, { rewrite }],
-      ...(linkRefs ? [[remarkEntityRefs, { resolve, prRepo, mainRepo }]] : []),
+      ...(atlas.core.ledger?.closedStageFindings ? [[remarkRowMarks, { mark }]] : []),
+      ...(linkRefs ? [[remarkEntityRefs, { resolve, prRepo, mainRepo, ledgerHref }]] : []),
     ] as NonNullable<ComponentProps<typeof Markdown>['remarkPlugins']>;
   }, [atlas, docPath, repo, sha, lineOffset, headings, linkRefs, prRepo, mainRepo]);
 

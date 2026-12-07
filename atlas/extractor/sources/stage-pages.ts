@@ -47,6 +47,7 @@ import type { ProjectId } from '../../shared/model.ts';
 import { parseMd, type MdDoc, type MdRow } from '../../parse/md.ts';
 import { bindTable, tableSpec, type BoundTable } from '../lib/spec.ts';
 import { IDENT, sectionSpan, typedRows } from './stage-read.ts';
+import { STATE_FROM_LEDGER } from '../lib/ledger-view.ts';
 import { ASSIGNEE_CELL } from './status.ts';
 
 /** The progress overview, whose project table names the current stage status page of each project. */
@@ -374,6 +375,11 @@ export interface StagePagesInput {
   /** The current stage status pages (currentStatusPages). */
   current: ReadonlySet<string>;
   report: Report;
+  /**
+   * The project's switched stage (koine/0.3/A05/T02 D3): its page is the export's rendered page, whose rows are the
+   * ledger's; the slots are T56's `slot` column (absent while the export writes no tasks.tsv).
+   */
+  switched?: { stage: string; slots?: ReadonlyMap<string, boolean> };
 }
 
 /** The checks of the status pages of one project's stages (the checker's order: status rows, register, reserved). */
@@ -384,11 +390,20 @@ export function checkStagePages(input: StagePagesInput): void {
     const path = stage.state;
     const doc = input.docs.get(path)!;
     const lines = input.prose.get(path)!;
-    if (input.current.has(path) && !UNREWRITTEN_STATUS_PAGES.has(path)) checkStatusPage(input, stage);
+    // A switched stage (koine/0.3/A05/T02 D3): the rendered page is current; its milestone rows and 下一步 are the
+    // ledger's mirror and not checked, its task notes and its slots are; its reserved tasks are judged by T56's slots.
+    const ledger = input.switched?.stage === stage.label ? input.switched : undefined;
+    if (ledger) checkStatusPage(input, stage, true);
+    else if (input.current.has(path) && !UNREWRITTEN_STATUS_PAGES.has(path)) checkStatusPage(input, stage);
     const assigned = checkRegister(path, doc, p, input.definitions, input.cancelled, report);
     const rule = stage.plan === undefined ? undefined : input.prose.get(stage.plan)?.find(l => /^\*\*SR：/.test(l));
     if (assigned === undefined || rule === undefined) continue;
-    const listed = nextStepTasks(lines);
+    if (ledger && !ledger.slots) continue;
+    // `listed`: the tasks in an active slot, by 下一步 or, on a switched stage, by the export (T56 slot).
+    const listed = ledger ? new Set([...ledger.slots!].flatMap(([id, slot]) => (slot ? [id] : []))) : nextStepTasks(lines);
+    const [none, idle, take] = ledger
+      ? ['the export gives it no active slot (T56 slot)', 'it takes no active slot, but the export gives it one (T56 slot)', 'the export gives it one (T56 slot)']
+      : ['no item of 下一步 starts with it', 'no item of 下一步 starts with it', 'an item of 下一步 starts with it'];
     for (const id of sorted([...input.references(rule)].filter(x => input.tasks.has(x)))) {
       const w = p.ident.exec(id)!;
       // The checker compared the stage as numbers (stage_of).
@@ -397,11 +412,11 @@ export function checkStagePages(input: StagePagesInput): void {
       const ready = (input.definitions.get(id) ?? []).every(dep => input.closure(dep).every(needed => input.states.get(needed) === 'COMPLETE'));
       const at = { path };
       if (state === 'IN PROGRESS' && !listed.has(id)) {
-        report('reserved-next-step', `${path}: reserved task ${id} is IN PROGRESS, but no item of 下一步 starts with it`, at);
+        report('reserved-next-step', `${path}: reserved task ${id} is IN PROGRESS, but ${none}`, at);
       } else if (state === 'PLANNED' && !assigned.has(id) && listed.has(id)) {
-        report('reserved-next-step', `${path}: reserved task ${id} is idle: no OPEN finding names it in 承接任务, so no item of 下一步 starts with it (ADR-0056)`, at);
+        report('reserved-next-step', `${path}: reserved task ${id} is idle: no OPEN finding names it in 承接任务, so ${idle} (ADR-0056)`, at);
       } else if (state === 'PLANNED' && assigned.has(id) && ready && RESERVED_PRIORITY.has(p.name) && !listed.has(id)) {
-        report('reserved-next-step', `${path}: reserved task ${id} is runnable: an OPEN finding names it in 承接任务 and its dependencies are COMPLETE, so it takes an active slot and an item of 下一步 starts with it (ADR-0056)`, at);
+        report('reserved-next-step', `${path}: reserved task ${id} is runnable: an OPEN finding names it in 承接任务 and its dependencies are COMPLETE, so it takes an active slot and ${take} (ADR-0056)`, at);
       }
     }
   }
@@ -482,7 +497,7 @@ export function checkRegister(path: string, doc: MdDoc, p: PageProject, definiti
  * rows are those of the stage's status pages (the index page and its milestone pages, ADR-0066); 下一步 is the index
  * page's.
  */
-function checkStatusPage(input: StagePagesInput, stage: StageRead): void {
+function checkStatusPage(input: StagePagesInput, stage: StageRead, ledger = false): void {
   const { project: p, report } = input;
   const written = new Map<string, { path: string; line: number; work: string; result: string; note: string }>();
   for (const path of stage.parts) {
@@ -503,6 +518,7 @@ function checkStatusPage(input: StagePagesInput, stage: StageRead): void {
       }
       continue;
     }
+    if (ledger) continue;
     const tasks = sorted((input.definitions.get(id) ?? []).filter(dep => p.ident.exec(dep)?.[5] !== undefined));
     const derived = derivedMilestone(tasks, states);
     if (w.work !== derived[0] || w.result !== derived[1]) {
@@ -513,7 +529,9 @@ function checkStatusPage(input: StagePagesInput, stage: StageRead): void {
       report('stage-milestone-note', `${w.path}:${w.line}: the note of ${id} is ${pyRepr(w.note)}, but its tasks give <name>；${expected}, the name naming no queue position or task count (${RULE})`, at);
     }
   }
-  checkNextSteps(stage.state!, input.docs.get(stage.state!)!, input.prose.get(stage.state!)!, p, report);
+  // A switched stage: 下一步 is the ledger's (koine/0.3/A05/T02 D3); the slots of the rendered page are still read.
+  if (ledger) slotCount(stage.state!, input.docs.get(stage.state!)!, report);
+  else checkNextSteps(stage.state!, input.docs.get(stage.state!)!, input.prose.get(stage.state!)!, p, report);
 }
 
 /** A row of the overview's project table (T16) and the page its record cell names. */
@@ -567,9 +585,8 @@ export function currentStatusPages(files: ReadonlyMap<string, string>): Set<stri
   return new Set((overviewTable(files)?.rows ?? []).flatMap(r => (r.page ? [r.page] : [])));
 }
 
-/** The 状态 of a project row that the overview judges, and the 工作状态 of a project the ledger gives (T16). */
+/** The 状态 of a project row that the overview judges (T16); the 工作状态 of a project the ledger gives is STATE_FROM_LEDGER. */
 const PROJECT_IN_PROGRESS = '进行';
-const STATE_FROM_LEDGER = '见台账';
 /** The two work states of a project row (docs/governance/tracking.md#工作状态与验证结果). */
 const OVERVIEW_STATES = ['PLANNED', 'IN PROGRESS'];
 
@@ -593,7 +610,7 @@ function stageStates(files: ReadonlyMap<string, string>, page: string): string[]
  * warnings before batch 3 (the site reads readme-state-stale's), the row's project named by its key, the last word of
  * its Project cell; the two judgments it did not make are worded alike.
  */
-export function checkOverview(files: ReadonlyMap<string, string>, report: (code: string, message: string, at: At) => void): void {
+export function checkOverview(files: ReadonlyMap<string, string>, report: (code: string, message: string, at: At) => void, switched: ReadonlySet<string> = new Set()): void {
   const table = overviewTable(files);
   if (table === undefined) return;
   if (table === null) {
@@ -614,7 +631,21 @@ export function checkOverview(files: ReadonlyMap<string, string>, report: (code:
     const name = row.plain[0].trim();
     const project = (/·\s*(\S+)\s*$/.exec(name)?.[1] ?? name).toLowerCase();
     const written = workCol === -1 ? '' : row.cells[workCol].trim();
-    if (written === STATE_FROM_LEDGER) continue;
+    // A switched project's work state is the ledger's: its cell is `见台账`, and only a switched project's is
+    // (T16; metadata.md#指向页; koine/0.3/A05/T02 D3); its first link is still its pointer page.
+    if (switched.has(project) !== (written === STATE_FROM_LEDGER)) {
+      report('readme-state-value', switched.has(project)
+        ? `${OVERVIEW_PAGE} shows ${project} as ${written}, but ${project} is switched to the ledger (docs/governance/tracking.md, 台账生效表): its work state is ${STATE_FROM_LEDGER}`
+        : `${OVERVIEW_PAGE} shows ${project} as ${STATE_FROM_LEDGER}, but ${project} is not switched to the ledger (docs/governance/tracking.md, 台账生效表): its work state is PLANNED or IN PROGRESS`, at);
+      continue;
+    }
+    if (written === STATE_FROM_LEDGER) {
+      if (page === undefined) {
+        report('readme-record-link', `${OVERVIEW_PAGE}: the first link of the record cell of ${project} is not a stage status page `
+          + 'progress/projects/<project>-<stage>.md with the stage plan plans/<project>-<stage>.md', at);
+      }
+      continue;
+    }
     if (page === undefined) {
       report('readme-record-link', `${OVERVIEW_PAGE}: the first link of the record cell of ${project} is not a stage status page `
         + 'progress/projects/<project>-<stage>.md with the stage plan plans/<project>-<stage>.md', at);

@@ -39,6 +39,7 @@
 import type { Actor, Outcome } from '../agent/agent.ts';
 import { effectivityReader } from '../agent/effectivity.ts';
 import type { FindingView } from '../../shared/ledger/guards.ts';
+import { closedWithoutMergeReason } from '../../shared/ledger/reasons.ts';
 import { hasDecisionBasis } from '../../shared/ledger/guards.ts';
 import { jcs } from '../../shared/ledger/jcs.ts';
 import { applyEvent, emptyProjection, replay, type LedgerEvent, type Projection } from '../../shared/ledger/projection.ts';
@@ -607,7 +608,7 @@ export class Reconciler {
 function closedReject(p: Pending, number: number): Omit<ReconcileDraft, 'id'> {
   return {
     type: 'claim.reject', project: p.project, subject: p.subject, mode: p.group === 'shadow' ? 'shadow' : 'ledger',
-    payload: { claim: p.claim, record: p.record, values: p.values, reason: `the pull request koine#${number} was closed without merging` },
+    payload: { claim: p.claim, record: p.record, values: p.values, reason: closedWithoutMergeReason(`koine#${number}`) },
   };
 }
 
