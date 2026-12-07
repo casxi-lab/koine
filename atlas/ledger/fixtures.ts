@@ -85,7 +85,7 @@ export function baseEvents(): Record<string, unknown>[] {
     writerEvent('task.unpause', T, { file: 'koine-03/owner-answers-od-d237.json', sha256: SHA, record: 'progress/history/koine/2026-12-05-pause.md' }),
     writerEvent('wait.set', T, { reason: 'owner-decision', criteria: ['D3'], on: 'OD-D236', until: '回答登记' }),
     writerEvent('wait.clear', T, { reason: 'owner-decision' }),
-    writerEvent('slots.set', 'koine', { slots: 4, decision: 'OD-D202', date: '2026-12-04' }),
+    writerEvent('slots.set', 'koine', { slots: 4, decision: 'OD-D202', date: '2026-12-04', stage: '0.3' }),
     writerEvent('slot.assign', T, { decision: 'OD-D236' }),
     writerEvent('slot.release', T, { decision: 'OD-D236' }),
     writerEvent('decision.open', 'OD-D236', { question: '批 1 用几名代理？', options: ['写作 1 + 复核 1', '先不开'], tasks: [T], criteria: [`${T}#D3`], asked_by: 'calculator-12' }),
@@ -265,7 +265,7 @@ export function eventChain(spec: LedgerSpec): LedgerEvent[] {
     ['task.stop', A, { rule: 6, record: 'progress/history/koine/2026-12-07-a05-t00-stop.md', until: '负责人决定' }],
     ['task.resume', A, { basis: 'OD-D236' }],
     ['task.pause', B, { decision: 'OD-K40', record: 'progress/history/krepi/2026-12-05-pause.md' }, { project: 'krepi' }],
-    ['slots.set', 'koine', { slots: 4, decision: 'OD-D202', date: '2026-12-04' }],
+    ['slots.set', 'koine', { slots: 4, decision: 'OD-D202', date: '2026-12-04', stage: '0.3' }],
     ['slot.assign', B, { decision: 'OD-K40' }, { project: 'krepi' }],
     ['slot.release', B, { decision: 'OD-K40' }, { project: 'krepi' }],
     ['task.unpause', B, { file: 'krepi/owner-answers-krepi-347.json', sha256: SHA, record: 'progress/history/krepi/2026-12-05-pause.md' }, { project: 'krepi' }],
@@ -454,7 +454,13 @@ export function randomChain(spec: LedgerSpec, seed = RANDOM_SEED, count = RANDOM
         break;
       case 'wait.set': onTask(); payload = { reason: pick(writtenWaits), criteria: subset(CRITERIA), on: pick(TEXTS), until: pick(TEXTS) }; break;
       case 'wait.clear': onTask(); payload = { reason: pick(writtenWaits) }; break;
-      case 'slots.set': subject = project; payload = { slots: int(1, 6), decision: decision(project), date: `2026-12-0${int(1, 9)}` }; break;
+      case 'slots.set': {
+        // The stage from N, drawing nothing more (the stream of the other events stays as it was).
+        subject = project;
+        const n = int(1, 6);
+        payload = { slots: n, decision: decision(project), date: `2026-12-0${int(1, 9)}`, stage: `0.${(n % 3) + 1}` };
+        break;
+      }
       case 'slot.assign':
       case 'slot.release': onTask(); payload = { decision: decision(project) }; break;
       case 'decision.open': {

@@ -204,7 +204,7 @@ describe('projection', () => {
   it('the importer\'s facts named after a kind act as that kind; removed undoes them (koine/0.3/A05/T02 no 13, 16, 17)', () => {
     const g = replay(fileSpec, events).groups.main;
     const { seq: _s, ...slots } = g.slots.kyto;
-    expect(slots).toEqual({ slots: 2, decision: 'OD-M12', date: '2026-12-05' });
+    expect(slots).toEqual({ slots: 2, decision: 'OD-M12', date: '2026-12-05', stage: '0.1' });
     expect(g.decisions['OD-D230'].state).toBe('answered');
     expect(Object.hasOwn(g.decisions, 'OD-D246')).toBe(false);
     expect([g.tasks['koine/0.3/C00/T05'].stopped, g.tasks['koine/0.3/C00/T05'].work]).toEqual([false, 'PLANNED']);

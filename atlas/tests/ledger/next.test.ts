@@ -65,8 +65,8 @@ class Ledger {
     this.add('task.pause', task, { decision: 'OD-D300', record: 'progress/history/koine/2026-12-04-pause.md' });
     return this;
   }
-  slots(project: string, n: number): this {
-    this.add('slots.set', project, { slots: n, decision: 'OD-D301', date: '2026-12-06' });
+  slots(project: string, n: number, stage = '0.3'): this {
+    this.add('slots.set', project, { slots: n, decision: 'OD-D301', date: '2026-12-06', stage });
     return this;
   }
   assign(task: string, release = false): this {
@@ -92,8 +92,13 @@ class Ledger {
     this.add('genesis', project, { fact: 'finding.row', value: { id, table: open ? 'open' : 'disposed', state: open ? 'OPEN' : 'RESOLVED', stage: `${project}/${stage}`, assignees }, source: `koine@0000000:progress/projects/${project}-${stage}.md:1` }, { mode: 'derived', source: 'importer' });
     return this;
   }
-  facts(project: string): LedgerFacts {
-    return ledgerFacts(spec, replay(spec, this.events).groups.main, project, factsIndex(spec, this.events));
+  /** The importer's genesis `slots.set` of a status page (its value carries no stage: the page's path gives it). */
+  importedSlots(project: string, n: number, page: string): this {
+    this.add('genesis', project, { fact: 'slots.set', value: { slots: n, decision: '', date: '2026-11-20', page, cells: [] }, source: `koine@0000000:${page}:1` }, { mode: 'derived', source: 'importer' });
+    return this;
+  }
+  facts(project: string, stage?: string): LedgerFacts {
+    return ledgerFacts(spec, replay(spec, this.events).groups.main, project, factsIndex(spec, this.events), stage);
   }
 }
 
@@ -498,5 +503,26 @@ describe('the plan view of the guards and the reconciler (no 73–75)', () => {
     expect([v.stageClosed('koine'), v.stageClosed('krepi')]).toEqual([false, undefined]);
     expect(v.inActiveSlot('krepi/0.1/F00/T00')).toBeUndefined();
     expect(planView([{ ...plan, closed: true }], p => l.facts(p), new Map([['koine', '0.3']])).stageClosed('koine')).toBe(true);
+  });
+});
+
+describe('N of a stage after the next stage is instantiated (DD-233, the plan change of 2026-12-07)', () => {
+  const plans = [stage('koine', '0.3', [task(K(0))]), stage('koine', '0.4', [task('koine/0.4/A00/T00')])];
+  const current = new Map([['koine', '0.4']]);
+  it('a `slots.set` holds for the stage it names; the next stage starts from its initial value (TS-17)', () => {
+    const l = new Ledger().slots('koine', 6, '0.3');
+    const v = planView(plans, (p, s) => l.facts(p, s), current);
+    expect(v.slots('koine', '0.3')!.slots).toBe(6);
+    expect(v.slots('koine', '0.4')!.slots).toBe(initialSlots('koine', '0.4'));
+    // A later `slots.set` of 0.4 holds for 0.4 only.
+    l.slots('koine', 2, '0.4');
+    const w = planView(plans, (p, s) => l.facts(p, s), current);
+    expect([w.slots('koine', '0.3')!.slots, w.slots('koine', '0.4')!.slots]).toEqual([initialSlots('koine', '0.3'), 2]);
+  });
+  it('an imported value holds for the stage of the page it was read from', () => {
+    const l = new Ledger().importedSlots('koine', 5, 'progress/projects/koine-0.3.md');
+    const v = planView(plans, (p, s) => l.facts(p, s), current);
+    expect([v.slots('koine', '0.3')!.slots, v.slots('koine', '0.4')!.slots]).toEqual([5, 3]);
+    expect(replay(spec, l.events).groups.main.slots.koine).toMatchObject({ slots: 5, stage: '0.3' });
   });
 });

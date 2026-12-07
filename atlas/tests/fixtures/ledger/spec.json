@@ -564,6 +564,13 @@
               "t": "date"
             },
             true
+          ],
+          "stage": [
+            {
+              "t": "shape",
+              "shape": "stage"
+            },
+            true
           ]
         }
       }

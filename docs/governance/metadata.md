@@ -481,7 +481,7 @@ ADR-0076 决策 1 的三类事实落到页与节（ADR-0080 决策 1）：
 | `task.stop`、`task.resume` | 任务 | 停止：`rule`（TS-07 的第几项）、`record`（停止记录的路径）、`until`；解除：`basis` | 停止时开工已生效、未 COMPLETE |
 | `task.pause`、`task.unpause` | 任务 | `decision`（负责人的决定编号，没有时为回答文件的路径与 SHA-256）、`record`（负责人暂停记录的路径） | — |
 | `wait.set`、`wait.clear` | 任务 | `reason`（[等待原因](#等待原因) 中由会话写的 7 个值之一）、`criteria`、`on`、`until` | 同一任务同时只有一个等待原因 |
-| `slots.set` | 项目 | `slots`（N，正整数）、`decision`、`date` | 决定已回答（ADR-0079 决策 2） |
+| `slots.set` | 项目 | `slots`（N，正整数）、`decision`、`date`、`stage`（N 所属的阶段：实例化的下一阶段从 TS-17 的初值起，负责人 2026-12-07 定，OD-D295 第 3 题） | 决定已回答（ADR-0079 决策 2） |
 | `slot.assign`、`slot.release` | 任务 | `decision`（负责人另行指定的决定编号） | 只记负责人另行指定与让出；照 TS-17 算出的活动位不写事件；让出只撤销此前的指定，之后照 TS-17 算（OD-D293 第 1 题） |
 | `decision.open` | 决定编号 | `question`、`options`（推荐在前）、`tasks`、`criteria`（两者可以为空，如只涉及目标全集或工具的决定）、`asked_by` | 号在本项目的租约中 |
 | `decision.answer` | 决定编号 | `answer`、`answered_by`、`file`（回答文件在项目组工件目录中的路径）、`sha256`（该文件的 SHA-256） | 只对已提问的号；`source` 为 `transcribed` |

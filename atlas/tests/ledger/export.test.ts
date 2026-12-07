@@ -763,7 +763,7 @@ describe('snapshots (rows 70–72 and 91)', () => {
       { type: 'id.void', subject: 'OD-D', payload: { from: 262, to: 263 } },
       { type: 'notice.send', subject: 'koine', payload: { to: ['kalyx', 'kosmo'], about: 'koine#920', kind: 'shared-page' } },
       { type: 'notice.ack', subject: 'koine', payload: { notice: 10, from: 'kalyx', summary: 'ok' }, project: 'kalyx' },
-      { type: 'slots.set', subject: 'koine', payload: { slots: 4, decision: 'OD-D251', date: '2026-12-05' } },
+      { type: 'slots.set', subject: 'koine', payload: { slots: 4, decision: 'OD-D251', date: '2026-12-05', stage: '0.3' } },
     ]);
     const out = files(evs);
     expect(rows(out.files.get('snapshot/koine-0.3/decisions.tsv')!)).toEqual([
@@ -780,6 +780,17 @@ describe('snapshots (rows 70–72 and 91)', () => {
     ]);
     expect(out.files.get('snapshot/koine-0.3/notices.tsv')).toBe('seq\tkind\tabout\tto\tacked\n10\tshared-page\tkoine#920\tkalyx;kosmo\tkalyx\n');
     expect(out.files.get('snapshot/koine-0.3/slots.tsv')).toBe('slots\tdecision\tdate\tseq\n4\tOD-D251\t2026-12-05\t12\n');
+  });
+  it('T60 is written in the directory of the stage its slots.set names, not after the next stage is instantiated (DD-233)', () => {
+    const evs = sealed(privateKey, [
+      { type: 'id.lease', subject: 'OD-D', payload: { from: 251, to: 260 } },
+      { type: 'decision.open', subject: 'OD-D251', payload: { question: 'q', options: ['a'], tasks: [], criteria: [], asked_by: 'x' } },
+      { type: 'decision.answer', subject: 'OD-D251', payload: { answer: 'a', answered_by: 'owner', file: 'koine-03/od-d251.json', sha256: 'b'.repeat(64) } },
+      { type: 'slots.set', subject: 'koine', payload: { slots: 6, decision: 'OD-D251', date: '2026-12-05', stage: '0.2' } },
+    ]);
+    const out = files(evs);
+    expect(out.files.has('snapshot/koine-0.3/slots.tsv')).toBe(false);
+    expect(out.files.has('snapshot/koine-0.3/decisions.tsv')).toBe(true);
   });
   it('T58\'s next skips the numbers the agent handed to sessions and no event names yet (review L2)', () => {
     const evs = sealed(privateKey, [

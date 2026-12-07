@@ -69,9 +69,10 @@ export function factsIndex(spec: LedgerSpec, events: readonly LedgerEvent[]): Fa
 /**
  * The facts of a project from the main group and the index (without it: no stop's until, no wait's seq,
  * no pending close, no merge order, no finding). The index may be given as a function: it is then
- * computed the first time a fact needs it (the guards of one event rarely do).
+ * computed the first time a fact needs it (the guards of one event rarely do). With `stage`, N is
+ * the project's `slots.set` only when it holds for that stage (DD-233).
  */
-export function ledgerFacts(spec: LedgerSpec, g: Group, project: string, indexOf?: FactsIndex | (() => FactsIndex | undefined)): LedgerFacts {
+export function ledgerFacts(spec: LedgerSpec, g: Group, project: string, indexOf?: FactsIndex | (() => FactsIndex | undefined), stage?: string): LedgerFacts {
   let cached: FactsIndex | undefined;
   let done = false;
   const ix = (): FactsIndex | undefined => {
@@ -85,7 +86,10 @@ export function ledgerFacts(spec: LedgerSpec, g: Group, project: string, indexOf
     .filter(([id]) => ownerOf(spec, id) === project)
     .map(([id, d]) => ({ id, open: d.state === 'open', tasks: d.tasks }));
   const notices = Object.values(g.notices).filter(n => n.project === project).map(n => ({ kind: n.kind, about: n.about, to: n.to, acked: n.acked }));
-  const slots = Object.hasOwn(g.slots, project) ? g.slots[project].slots : undefined;
+  // N holds for the stage its slots.set names (DD-233): another stage of the project starts from its
+  // initial value. Without `stage` (a caller reading no stage) and for a value naming none, N as written.
+  const s = Object.hasOwn(g.slots, project) ? g.slots[project] : undefined;
+  const slots = s && (stage === undefined || s.stage === null || s.stage === stage) ? s.slots : undefined;
   return {
     task: (id: string): TaskFacts | undefined => {
       if (!Object.hasOwn(g.tasks, id)) return undefined;

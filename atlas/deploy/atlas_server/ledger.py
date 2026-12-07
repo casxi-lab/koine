@@ -425,6 +425,18 @@ def _mark(t, verb, crit):
         t["rejected"] = _sorted_unique([*t["rejected"], *crit])
 
 
+_STATUS_PAGE = re.compile(r"progress/projects/[a-z]+-([0-9]+\.[0-9]+)(?:-[a-z][0-9]{2})?\.md")
+
+
+def _imported_stage(spec, v):
+    """The stage an imported slots.set holds for (DD-233; projection.ts's importedStage): its value's
+    stage, else that of the status page it was read from, else None."""
+    if spec.is_shape("stage", v.get("stage")):
+        return v["stage"]
+    m = _STATUS_PAGE.fullmatch(v["page"]) if isinstance(v.get("page"), str) else None
+    return m.group(1) if m else None
+
+
 def _genesis_fact(spec, g, ev, fact, v):
     """A genesis fact named after an event kind acts as that kind would (projection.ts's genesisFact;
     koine/0.3/A05/T02): task.stop, task.pause, wait.set, slots.set, and decision.row as a decision
@@ -448,7 +460,8 @@ def _genesis_fact(spec, g, ev, fact, v):
             g["slots"].pop(ev["subject"], None)
         elif _is_int(v.get("slots")) and v["slots"] >= 1:
             g["slots"][ev["subject"]] = {"slots": v["slots"], "decision": v["decision"] if isinstance(v.get("decision"), str) else "",
-                                         "date": v["date"] if isinstance(v.get("date"), str) else "", "seq": ev["seq"]}
+                                         "date": v["date"] if isinstance(v.get("date"), str) else "",
+                                         "stage": _imported_stage(spec, v), "seq": ev["seq"]}
     elif fact == "decision.row" and isinstance(v.get("id"), str) and spec.is_shape("decision", v["id"]):
         if gone:
             g["decisions"].pop(v["id"], None)
@@ -483,7 +496,8 @@ def apply_event(spec, p, ev):
     elif typ in ("slot.assign", "slot.release"):
         t["slot"] = typ[len("slot."):]
     elif typ == "slots.set":
-        g["slots"][ev["subject"]] = {"slots": pl["slots"], "decision": pl["decision"], "date": pl["date"], "seq": ev["seq"]}
+        g["slots"][ev["subject"]] = {"slots": pl["slots"], "decision": pl["decision"], "date": pl["date"], "stage": pl["stage"],
+                                     "seq": ev["seq"]}
     elif typ == "decision.open":
         g["decisions"][ev["subject"]] = {"state": "open", "tasks": _str_list(pl.get("tasks")),
                                          "criteria": _str_list(pl.get("criteria")), "file": None, "sha256": None,

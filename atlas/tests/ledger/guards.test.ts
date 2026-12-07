@@ -76,7 +76,7 @@ describe('task guards (inventory rows 15–17, 19–21)', () => {
   it('slots.set, slot.assign and slot.release: the decision is answered', () => {
     const asked = [...leasedDD, stored(2, 'decision.open', 'OD-D236', { question: 'q', options: ['a'], tasks: [], criteria: [], asked_by: 'x' })];
     const answered = [...asked, stored(3, 'decision.answer', 'OD-D236', { answer: 'a', answered_by: 'owner', file: 'f', sha256: 'ab'.repeat(32) }, { source: 'transcribed' })];
-    for (const [type, subject, payload] of [['slots.set', 'koine', { slots: 4, decision: 'OD-D236', date: '2026-12-05' }], ['slot.assign', A, { decision: 'OD-D236' }], ['slot.release', A, { decision: 'OD-D236' }]] as const) {
+    for (const [type, subject, payload] of [['slots.set', 'koine', { slots: 4, decision: 'OD-D236', date: '2026-12-05', stage: '0.3' }], ['slot.assign', A, { decision: 'OD-D236' }], ['slot.release', A, { decision: 'OD-D236' }]] as const) {
       expect(judge(asked, { type, subject, payload })).toBe('decision-unanswered');
       expect(judge(answered, { type, subject, payload })).toBeNull();
     }

@@ -215,7 +215,8 @@
       "payload": {
         "slots": 4,
         "decision": "OD-D202",
-        "date": "2026-12-04"
+        "date": "2026-12-04",
+        "stage": "0.3"
       },
       "sig": "x2b/DxU+6qRT1tpsAB25W287DWiMzJodTqhYFLgXsFsrCOLYgARa380VhxVMwAYAtM/hyXQdp7Ylk2RcTfJ03w=="
     },
@@ -1402,7 +1403,8 @@
       "payload": {
         "slots": 4,
         "decision": "OD-D202",
-        "date": "2026-13-01"
+        "date": "2026-13-01",
+        "stage": "0.3"
       },
       "sig": "x2b/DxU+6qRT1tpsAB25W287DWiMzJodTqhYFLgXsFsrCOLYgARa380VhxVMwAYAtM/hyXQdp7Ylk2RcTfJ03w=="
     },

@@ -211,9 +211,10 @@ function noticesRows(g: Group, project: string): Row[] {
   return ns.map(n => row('T59', [n.seq, n.kind, n.about, n.to, n.acked]));
 }
 
-function slotsRows(g: Group, project: string): Row[] | undefined {
+/** T60 of a stage: only from a slots.set that holds for it (DD-233); another stage's N is not this one's. */
+function slotsRows(g: Group, project: string, stage: string): Row[] | undefined {
   const s = own(g.slots, project);
-  return s ? [row('T60', [s.slots, s.decision, s.date, s.seq])] : undefined;
+  return s && (s.stage === null || s.stage === stage) ? [row('T60', [s.slots, s.decision, s.date, s.seq])] : undefined;
 }
 
 export interface SnapshotResult {
@@ -257,7 +258,7 @@ export function snapshotFiles(spec: LedgerSpec, p: Projection, extras: Extras, v
         put('decisions.tsv', 'T57', decisionsRows(spec, view, extras, g, project));
         put('leases.tsv', 'T58', leasesRows(spec, view, g, project));
         put('notices.tsv', 'T59', noticesRows(g, project));
-        const slots = slotsRows(g, project);
+        const slots = slotsRows(g, project, stage);
         if (slots !== undefined) put('slots.tsv', 'T60', slots);
         const findings = findingsRows(view, project, { group: g, events });
         if (findings === undefined) notes.push(`${dir}/findings.tsv: the findings projection is not wired; not written`);

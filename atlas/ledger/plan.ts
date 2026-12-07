@@ -232,7 +232,7 @@ export function viewOn(spec: LedgerSpec, plan: PlanAt, state: Projection | Group
   let index: ReturnType<typeof factsIndex> | undefined;
   const lazy = () => (events ? (index ??= factsIndex(spec, events)) : undefined);
   const g = 'groups' in state ? state.groups.main : state;
-  return planView(plan.stages, project => ledgerFacts(spec, g, project, lazy), plan.current, reading);
+  return planView(plan.stages, (project, stage) => ledgerFacts(spec, g, project, lazy, stage), plan.current, reading);
 }
 
 /** The plans of the last commits read (the reconciler and the mirror walk commits in order). */

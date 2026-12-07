@@ -403,7 +403,7 @@ class Robustness(LedgerCase):
 
     def test_genesis_facts_act_as_their_kinds(self):  # koine/0.3/A05/T02 inventory no 13, 16, 17 (shared/ledger/genesis.ts)
         g = L.replay(SPEC, load("events.json"))["groups"]["main"]
-        self.assertEqual({k: v for k, v in g["slots"]["kyto"].items() if k != "seq"}, {"slots": 2, "decision": "OD-M12", "date": "2026-12-05"})
+        self.assertEqual({k: v for k, v in g["slots"]["kyto"].items() if k != "seq"}, {"slots": 2, "decision": "OD-M12", "date": "2026-12-05", "stage": "0.1"})
         self.assertEqual(g["decisions"]["OD-D230"]["state"], "answered")
         self.assertNotIn("OD-D246", g["decisions"])
         self.assertEqual((g["tasks"]["koine/0.3/C00/T05"]["stopped"], g["tasks"]["koine/0.3/C00/T05"]["work"]), (False, "PLANNED"))

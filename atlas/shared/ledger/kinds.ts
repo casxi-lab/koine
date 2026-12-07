@@ -172,7 +172,8 @@ export const KINDS: Record<string, KindDef> = {
     subject: ['task'],
     payload: obj({ reason: [en(...WRITTEN_WAITS), true], criteria: [list(shape('criterion')), false], on: [str, false], until: [str, false] }),
   },
-  'slots.set': { subject: ['project'], payload: obj({ slots: [pos, true], decision: [shape('decision'), true], date: [{ t: 'date' }, true] }) },
+  // `stage`: the stage N holds for (DD-233; OD-D295 question 3): the next stage starts from its initial value.
+  'slots.set': { subject: ['project'], payload: obj({ slots: [pos, true], decision: [shape('decision'), true], date: [{ t: 'date' }, true], stage: [shape('stage'), true] }) },
   'slot.assign': { subject: ['task'], payload: obj({ decision: [shape('decision'), true] }) },
   'slot.release': { subject: ['task'], payload: obj({ decision: [shape('decision'), true] }) },
   'decision.open': {

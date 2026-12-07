@@ -115,7 +115,9 @@ export function renderStatus(o: RenderOptions, project: string, stage: string, e
   } else {
     section('tasks', ordered(tasks).map(taskCells));
   }
-  const slots = Object.hasOwn(g.slots, project) ? g.slots[project] : undefined;
+  // Only a value that holds for this stage (DD-233): the next stage's page starts from the initial value.
+  const own = Object.hasOwn(g.slots, project) ? g.slots[project] : undefined;
+  const slots = own && (own.stage === null || own.stage === stage) ? own : undefined;
   if (slots) section('slots', [[String(slots.slots), slots.decision === '' ? DASH : slots.decision, slots.date]]);
   section('open-decisions', ordered(of('decision.row', f => f.value.table === 'open')).map(cellsOf));
   section('decided', ordered(of('decision.row', f => f.value.table !== 'open')).map(cellsOf));

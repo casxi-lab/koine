@@ -50,7 +50,8 @@ export interface TaskState {
 }
 export interface Decision { state: 'open' | 'answered'; tasks: string[]; criteria: string[]; file: string | null; sha256: string | null; seq: number }
 export interface Notice { kind: string; about: string; to: string[]; acked: string[]; project: string; seq: number }
-export interface Slots { slots: number; decision: string; date: string; seq: number }
+/** N and the stage it holds for (DD-233): the event's `stage`; an imported value's, its status page's; null when neither says. */
+export interface Slots { slots: number; decision: string; date: string; stage: string | null; seq: number }
 export interface Cutover { state: 'cutover' | 'rollback'; stage: string; commit: string; deadline: string | null; seq: number }
 export interface Group {
   subjects: Record<string, number>;
@@ -213,12 +214,22 @@ function genesisFact(spec: LedgerSpec, g: Group, ev: LedgerEvent, fact: unknown,
   } else if (fact === 'slots.set') {
     if (gone) delete g.slots[ev.subject];
     else if (typeof v.slots === 'number' && Number.isSafeInteger(v.slots) && v.slots >= 1) {
-      g.slots[ev.subject] = { slots: v.slots, decision: typeof v.decision === 'string' ? v.decision : '', date: typeof v.date === 'string' ? v.date : '', seq: ev.seq };
+      g.slots[ev.subject] = { slots: v.slots, decision: typeof v.decision === 'string' ? v.decision : '', date: typeof v.date === 'string' ? v.date : '', stage: importedStage(spec, v), seq: ev.seq };
     }
   } else if (fact === 'decision.row' && typeof v.id === 'string' && new RegExp(spec.shapes.decision).test(v.id)) {
     if (gone) delete g.decisions[v.id];
     else g.decisions[v.id] = { state: v.table === 'open' ? 'open' : 'answered', tasks: [], criteria: [], file: null, sha256: null, seq: ev.seq };
   }
+}
+
+/**
+ * The stage an imported `slots.set` holds for (DD-233): its value's `stage`, else that of the status
+ * page it was read from (`progress/projects/<project>-<stage>.md`, the importer's `page`), else null.
+ */
+function importedStage(spec: LedgerSpec, v: Record<string, unknown>): string | null {
+  if (typeof v.stage === 'string' && new RegExp(spec.shapes.stage).test(v.stage)) return v.stage;
+  const m = typeof v.page === 'string' ? /^progress\/projects\/[a-z]+-([0-9]+\.[0-9]+)(?:-[a-z][0-9]{2})?\.md$/.exec(v.page) : null;
+  return m ? m[1] : null;
 }
 
 /** Apply one stored event (its seq must be the next). */
@@ -251,7 +262,7 @@ export function applyEvent(spec: LedgerSpec, p: Projection, ev: LedgerEvent): vo
     case 'slot.assign': t!.slot = 'assign'; break;
     case 'slot.release': t!.slot = 'release'; break;
     case 'slots.set':
-      g.slots[ev.subject] = { slots: pl.slots as number, decision: pl.decision as string, date: pl.date as string, seq: ev.seq };
+      g.slots[ev.subject] = { slots: pl.slots as number, decision: pl.decision as string, date: pl.date as string, stage: pl.stage as string, seq: ev.seq };
       break;
     case 'decision.open':
       g.decisions[ev.subject] = { state: 'open', tasks: strList(pl.tasks), criteria: strList(pl.criteria), file: null, sha256: null, seq: ev.seq };
