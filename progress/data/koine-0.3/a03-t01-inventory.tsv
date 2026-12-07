@@ -1,0 +1,130 @@
+no	criterion	part	item	location	batch	check	note
+1	D1	guard	每个命令写之前以 `atlas/shared` 的守卫核对，不合即拒、写明原因（如“上一份记录未合并，不能开第 3 批”）；默认只预演，加写入选项才经台账代理交出	plans/koine-0.3.md:316	2	每种命令的预演、写入与被拒各一例	守卫只有一份（ADR-0076 决策 4）
+2	D1	guard	带 `expect`；过时被拒时重读再核，再交或报因	plans/koine-0.3.md:316	2	两个写入者交错的用例	-
+3	D1	guard	写入工具填 `actor`（`project` 或 `task`、会话名、可选的 `proof`）与 `at`（时间经注入）	docs/governance/metadata.md:468	2	用例	证明会话的事件由项目会话代写
+4	D1	guard	代理与工作流只起草：预演输出可作事件草稿交回，会话核对后照草稿写	docs/governance/metadata.md:614	2	草稿与照草稿写入结果相同的用例	-
+5	D1	op	开工：`claim.propose`（`claim: start`），开出开工记录的 PR 时提出；守卫为验收依赖都已生效 COMPLETE、在活动位上	docs/governance/metadata.md:518	2	样例用例	开工记录由 `koine/0.3/A03/T00` 的命令写；单份记录的例外归它（ADR-0083 决策 22）
+6	D1	op	开批：`batch.open`（`batch`、`criteria`、可选的 `agents`）；守卫为开工已生效、上一份记录已合并、批号连续、在活动位上	docs/governance/metadata.md:479	2	载荷与每项守卫各一例	`agents` 照 ADR-0076 决策 30
+7	D1	op	开批的守卫不以批号定合并次序（一批几份记录）	docs/decisions/0081-koine-record-fields.md:135	2	批 2 的记录先于批 1 合并的用例	krepi 另 2（g00-t01-b2-consult.tsv:72）；对账一侧为 `a05-t01-inventory.tsv` no 32
+8	D1	op	阶段与审查轮次：`batch.phase` 的 8 个节点，`round` 与 `edge`	docs/governance/metadata.md:480	2	每个节点一例	写的时机照“批内阶段”一表（g00-t05-b2-consult.tsv:17、:36）
+9	D1	op	停止与解除：`task.stop`（`rule`、`record`、`until`）、`task.resume`（`basis`）	docs/governance/metadata.md:481	2	样例用例	停止记录照旧写
+10	D1	op	暂停与恢复：`task.pause`、`task.unpause`	docs/governance/metadata.md:482	2	样例用例	-
+11	D1	op	等待原因：`wait.set`、`wait.clear`（会话写的 7 个值、`criteria`、`on`、`until`）	docs/governance/metadata.md:483	2	每个值一例	会签与证明照映射（g00-t05-b2-consult.tsv:13）
+12	D1	op	活动位数：`slots.set`（决定已回答）	docs/governance/metadata.md:484	2	样例用例	-
+13	D1	op	活动位的指定：`slot.assign`、`slot.release`	docs/governance/metadata.md:485	2	样例用例	-
+14	D1	op	决定的开题：`decision.open`（号在本项目的租约中）	docs/governance/metadata.md:486	2	样例用例	-
+15	D1	op	决定的转录：`decision.answer`（`transcribed`，回答文件的路径与全部字节的 SHA-256；更正带 `corrects`）	docs/governance/metadata.md:487	2	由样例回答文件转录的用例	-
+16	D1	id	租号：`id.lease`，按前缀的大小；剩 1 个且在线时补领，成批登记前一次领足	docs/governance/metadata.md:607	2	样例用例	krepi 5（g00-t05-b2-consult.tsv:7）
+17	D1	id	交还：`id.return`，只交还当前租约未用的尾段	docs/governance/metadata.md:488	2	样例用例	守卫在 `koine/0.3/A05/T00`
+18	D1	id	作废：`id.void`，阶段关闭之后	docs/governance/metadata.md:608	2	样例用例	回退时的作废归 `koine/0.3/A05/T02` D5
+19	D1	id	取号：项目会话从租约取下一个号；代理起草的记录写占位，项目会话在提交前填入	docs/governance/metadata.md:598	2	取号与填占位的用例	krepi 共同 3（g00-t05-b2-consult.tsv:30）
+20	D1	id	已切换项目取号只在本项目的租约内，影子期照 D3；ADR 号照 ADR-0076 决策 7	docs/decisions/0076-koine-ledger-task-board.md:104	2	用例	任务行“本线”照 OD-D214 第 2 题读作本项目
+21	D1	id	`id verify`：合并前列出撞号	plans/koine-0.3.md:316	2	两个先例各一个样例用例	-
+22	D1	id	先例：OD-D54 改 OD-D55	progress/history/koine/2026-11-24-a01-t03-start.md:164	2	样例用例	-
+23	D1	id	先例：ADR 0038 改 0037	docs/decisions/0037-kalyx-term-core-extension-and-algebraic-numbers.md:17	2	样例用例	-
+24	D1	id	只读命令：按分支或 PR 列出待证的宣称与新用到的号，供核对与 PR 正文引用	plans/koine-0.3.md:316	2	样例用例	krepi 1 第 2 点前半
+25	D1	finding	发现的登记：`finding.open`（低级也取号；接收带 `from`）	docs/governance/metadata.md:532	2	载荷与守卫各一例	-
+26	D1	finding	分级：`finding.grade`	docs/governance/metadata.md:533	2	同上	-
+27	D1	finding	改归：`finding.assign`	docs/governance/metadata.md:534	2	同上	-
+28	D1	finding	转移：`finding.transfer`，补录对方的新号	docs/governance/metadata.md:535	2	同上	-
+29	D1	finding	移回：`finding.reopen`	docs/governance/metadata.md:536	2	同上	-
+30	D1	finding	补记：`finding.note`	docs/governance/metadata.md:537	2	同上	ADR-0082 决策 25 点名
+31	D1	finding	`finding.*` 的载荷形式与守卫进 `atlas/shared`，服务端照同一形式核对	progress/data/koine-0.3/a05-t00-inventory.tsv:26	2	两边的形式用例	-
+32	D1	finding	发现的投影在 `atlas/shared`，服务端同改、两边逐字节相同	plans/koine-0.3.md:316	2	同一样例两边的规范化输出逐字节相同	DD-213；`a05-t00-inventory.tsv` no 37；对账器的 `findingsAt` 读它的承接任务
+33	D1	finding	接上 `koine/0.3/A05/T00` D4 中导出 T61 的注入，行取自共享投影	plans/koine-0.3.md:316	2	导出写出 `findings.tsv` 的用例	DD-213
+34	D1	op	告知：`notice.send`（6 种 `kind`）	docs/governance/metadata.md:594	2	每种一例	-
+35	D1	op	回执：`notice.ack`，0.3 中可由发方转录	docs/governance/metadata.md:490	2	样例用例	-
+36	D1	op	切换与回退：`cutover`、`rollback`，照台账生效表	docs/governance/metadata.md:491	2	样例用例	回退的渲染归 `koine/0.3/A05/T02` D5
+37	D1	guard	连接 socket 之后以 `atlas/native/peercred` 取对端凭据，不是台账代理的用户即断开、不发请求、报因	progress/projects/koine-0.3.md:223	2	用例	DD-203；OD-D289 第 3 题
+38	D1	op	开批时以开工记录或之后最近合并的、写了 `batches` 的一份对照本批判据，不合给警告、不拒绝	progress/projects/koine-0.3.md:226	2	用例	DD-207；OD-D289 第 1 题；g00-t01-b2-consult.tsv:57
+39	D1	consult	kyto 1 第 3 点前半：等待原因分两种	progress/data/koine-0.3/ledger-consult-850.tsv:4	3	关闭记录写去向	随 D2 一行处置
+40	D1	consult	kyto 1 第 3 点后半：取活动位中位次最靠前的	progress/data/koine-0.3/ledger-consult-850.tsv:5	3	关闭记录写去向	随 D2 一行处置；硬件线已取消（g00-t05-d6.tsv:4）
+41	D1	consult	krepi 1 第 2 点前半：只读命令	progress/data/koine-0.3/ledger-consult-850.tsv:16	3	关闭记录写去向	随 D1 一行处置
+42	D1	consult	krepi 2 第 2 点：成批登记在线补足，离线报“租约用尽”	progress/data/koine-0.3/ledger-consult-850.tsv:21	3	关闭记录写去向	随 D1、D3 各一行处置
+43	D1	consult	kosmo 4 第 1 点：skill 步骤与命令一一对应，写明何时更新	progress/data/koine-0.3/ledger-consult-850.tsv:57	3	关闭记录写去向	随 D4 处置
+44	D1	consult	verifier8-B 低 7：影子期 koine 的试写一步	progress/data/koine-0.3/ledger-review-notes.tsv:15	3	关闭记录写去向	随 D4 一行处置
+45	D2	fn	活动位与“下一步”是 `atlas/shared` 中的纯函数，没有 I/O；输入为计划实体与台账投影	plans/koine-0.3.md:316	1	函数与样例输入的用例	推断清单第 14 项（g00-t05-work-facts.tsv:48）
+46	D2	order	决策 17：COMPLETE 已生效或已取消给无；COMPLETE 待证显示“关闭待证”	docs/decisions/0076-koine-ledger-task-board.md:132	1	用例	次序照决策 17，取第一条成立的
+47	D2	order	决策 17：有未答的决定涉及本任务给回答卡（授权题为授权卡）	docs/decisions/0076-koine-ledger-task-board.md:132	1	用例	OD-D290 第 1 题
+48	D2	order	决策 17：停止或负责人暂停给解除阻塞卡或“恢复”	docs/decisions/0076-koine-ledger-task-board.md:132	1	用例	OD-D290 第 1 题
+49	D2	order	决策 17：本批在途、有待证宣称或记录未合并，显示阶段与在等谁	docs/decisions/0076-koine-ledger-task-board.md:132	1	用例	“开着的记录 PR”读作待证宣称的记录未合并（OD-D290 第 1 题）
+50	D2	order	决策 17：预算用尽而判据未全部生效、连续 2 批未勾或审查轮数用完，给写停止记录	docs/decisions/0076-koine-ledger-task-board.md:132	1	用例	-
+51	D2	order	决策 17：不在活动位或依赖未全部生效，写明排第几、缺哪一项	docs/decisions/0076-koine-ledger-task-board.md:132	1	用例	-
+52	D2	order	决策 17：在活动位、依赖都已生效、未开工，给开工（代理数）	docs/decisions/0076-koine-ledger-task-board.md:132	1	用例	-
+53	D2	order	决策 17：已开工、上一份记录已生效、预算有余、本批未开，给开第 k 批与本批判据	docs/decisions/0076-koine-ledger-task-board.md:132	1	用例	本批判据取批次划分
+54	D2	order	决策 17：判据都已生效、没有关闭宣称，给关闭（有 NOT RUN 转停止）	docs/decisions/0076-koine-ledger-task-board.md:132	1	用例	-
+55	D2	order	决策 17：本版任务都已生效 COMPLETE，给核对阶段门	docs/decisions/0076-koine-ledger-task-board.md:132	1	用例	OD-D290 第 1 题
+56	D2	order	决策 17：预留行有承接它的 OPEN 发现，给开工并优先取得活动位	docs/decisions/0076-koine-ledger-task-board.md:132	1	用例	-
+57	D2	order	决策 17：改共享页面的 PR 开着，显示“已告知 n/4”	docs/decisions/0076-koine-ledger-task-board.md:132	1	用例	读告知与回执；OD-D290 第 1 题
+58	D2	order	待证的宣称只用于显示，不满足任何前提	docs/decisions/0076-koine-ledger-task-board.md:132	1	用例	-
+59	D2	slot	koine：推进队列前 N 个可执行条目，跳过先到的一个等待原因为 `owner-decision` 或 `after-decision` 的决策任务，预留行优先	docs/governance/task-scoping.md:90	1	样例用例	-
+60	D2	slot	krepi：前 N 个，预留行只在有承接它的 OPEN 发现时可执行	docs/governance/task-scoping.md:90	1	样例用例	-
+61	D2	slot	kalyx：前 N 个，等待中的任务占位	docs/governance/task-scoping.md:90	1	样例用例	-
+62	D2	slot	kosmo：前 N 个，等待中的决策、会签与参与任务照 TS-18 一格	docs/governance/task-scoping.md:90	1	样例用例	-
+63	D2	slot	kyto：前 N 个，决策任务占位，判据级前提上等待的不占	docs/governance/task-scoping.md:90	1	样例用例	kyto 的读法（g00-t05-d6.tsv:3）
+64	D2	slot	N 取 `slots.set`，没有时取各项目的初值	docs/governance/metadata.md:443	1	用例	-
+65	D2	slot	等待原因 10 个值的占位与 BLOCKED 语义	docs/governance/metadata.md:557	1	每个值一例	显示照 `wait.ts` 的取法（A05/T00 批 3）
+66	D2	slot	0.2 的 DD-167：只读台账的等待原因与活动位的指定，不从说明猜	progress/projects/koine-0.2.md:160	1	在修复前失败的用例	由勾 D2 的记录 `resolves`（阶段门第 1、14 项）
+67	D2	fn	0.3 的 DD-183：“下一步”一项给出“批 n，不勾判据”	progress/projects/koine-0.3.md:213	1	在修复前失败的用例	由勾 D2 的记录 `resolves`（改承接表第 30 行）
+68	D2	slot	0.3 的 DD-197：减小 N 之后、当前一批合并之前，已开工的任务仍算入活动位	progress/projects/koine-0.3.md:219	1	样例写成单元测试	TS-18 各格
+69	D2	fn	“下一步”每项：Task ID、注、本批判据与剩余预算	docs/governance/metadata.md:418	1	用例	已切换项目由函数算出（T10）
+70	D2	fn	项数：活动位上的任务与跳过的决策任务，不超过 N 加 2	docs/governance/metadata.md:419	1	用例	-
+71	D2	fn	剩余预算读 `budget_used` 与 `gate_runs_used`，照录预算格的其余子句	docs/decisions/0081-koine-record-fields.md:161	1	用例	krepi 2.3（g00-t01-b2-consult.tsv:53）
+72	D2	fn	本批判据取开工记录或之后最近合并的、写了 `batches` 的一份	progress/projects/koine-0.3.md:226	1	用例	DD-207；OD-D289 第 1 题；g00-t01-b2-consult.tsv:57
+73	D2	wire	计划视图接进台账代理的守卫（活动位、验收依赖、上一份记录、阶段关闭）	progress/data/koine-0.3/a05-t00-inventory.tsv:16	1	用例	`a05-t00-inventory.tsv` no 15、no 29；`plan-unknown` 不再出现
+74	D2	wire	计划视图（`planAt`）接进对账器：取消的任务与任务的判据键	progress/data/koine-0.3/a05-t01-inventory.tsv:11	1	用例；关闭在末条判据生效时才确认	`ReconcilePlan` 的 `criteria`、`cancelled`；镜像的 `planAt` 一并接上
+75	D2	wire	计划视图接进对账器：合并时再核的守卫	progress/data/koine-0.3/a05-t01-inventory.tsv:14	1	用例	发现处置经 `findingsAt` 读承接任务，随批 2 接上（no 32），只在切换之后判
+76	D2	wire	计划视图与活动位接进导出的 T56	progress/data/koine-0.3/a05-t00-inventory.tsv:72	1	用例	接上之后导出才写 T56
+77	D2	wire	写入工具、台账代理与抽取器的活动位核对调用同一函数，三处结果相同	plans/koine-0.3.md:316	1	同一输入三处相同的用例	-
+78	D2	wire	“下一步”函数供 `koine/0.3/A05/T02` D4 的影子对照经注入调用，替下它的样例函数	progress/data/koine-0.3/a05-t02-inventory.tsv:125	1	用例	`a05-t02-inventory.tsv` no 124
+79	D2	wire	抽取器的活动位核对五个项目都改调用函数：未切换的把状态页的事实转成输入，已切换的读导出（A05/T02 D3 接上之前用样例），删去旧的计算	atlas/extractor/join.ts:396	1	`active-slot-mismatch` 照旧对未切换项目核对；前后对照只含预期的变化	OD-D289 第 4 题；旧读法由 `koine/0.3/A02/T01` 封存
+80	D3	queue	服务端不可达时由台账代理落盘排队、按序补交；写入工具报排队数与补交时被驳回的事件	plans/koine-0.3.md:316	2	测试服务上停服再起的用例	代理一侧在 `koine/0.3/A05/T00`
+81	D3	queue	台账代理不可达时写入工具报因、不写，退出码可判，预演照常可用	plans/koine-0.3.md:316	2	用例	OD-D290 第 3 题
+82	D3	queue	项目会话不在 worktree 中时，不属任务的事件先待发，进入本项目的 worktree 后补交	docs/governance/metadata.md:617	2	用例	kosmo 三 E（g00-t05-b2-consult.tsv:40）
+83	D3	mode	按台账生效表取模式：没有该行只预演，影子与已回退为 `shadow`，台账为 `ledger`	docs/governance/metadata.md:500	2	每种一例	-
+84	D3	mode	不为旧格式写页、不做双写	plans/koine-0.3.md:316	2	用例	-
+85	D3	mode	`shadow` 的试写不占号，租号只作对照，切换时丢弃，不计入作废、不沿用	plans/koine-0.3.md:316	2	用例	kosmo 2 第 3 句
+86	D3	lease	租约用尽而服务端不可达时明确报“租约用尽”	plans/koine-0.3.md:316	2	用例	`a05-t00-inventory.tsv` no 64
+87	D3	mode	取消原拟的 `replay` 与写受检镜像的 `status`	plans/koine-0.3.md:316	2	没有这两个命令	-
+88	D3	queue	代理进程只留一份增量维护的投影，守卫、取号、导出与对账器共用	progress/projects/koine-0.3.md:232	2	重放与增量逐字节相同；50 万事件的读数	DD-217；OD-D289 第 2 题
+89	D4	step	koine-line 第 5 步：打开状态页与推进队列	tools/skills/koine-line/SKILL.md:24	3	每步就地分两句	OD-D290 第 2 题
+90	D4	step	koine-line 第 6 步：活动位	tools/skills/koine-line/SKILL.md:25	3	同上	-
+91	D4	step	koine-line 第 7 步：途中看到的问题去登记	tools/skills/koine-line/SKILL.md:26	3	同上	-
+92	D4	step	koine-line 第 19 步：共享页面的告知	tools/skills/koine-line/SKILL.md:61	3	同上	-
+93	D4	step	koine-line 第 20 步：合并	tools/skills/koine-line/SKILL.md:62	3	同上	批内阶段 `awaiting-owner`、`ready`
+94	D4	step	koine-record 第 4 步：改状态页一行、“下一步”与两张表	tools/skills/koine-record/SKILL.md:12	3	同上	-
+95	D4	step	koine-record 第 6 步：开工前核对依赖与活动位	tools/skills/koine-record/SKILL.md:17	3	同上	-
+96	D4	step	koine-record 第 9 步：状态页 IN PROGRESS 与“下一步”	tools/skills/koine-record/SKILL.md:20	3	同上	-
+97	D4	step	koine-record 第 10 步：开批	tools/skills/koine-record/SKILL.md:24	3	同上	只改开批一句，模板一句归 `koine/0.3/A03/T00`
+98	D4	step	koine-record 第 12 步：登记发现	tools/skills/koine-record/SKILL.md:26	3	同上	低级也取号（krepi 5，g00-t03-b2-consult.tsv:19）
+99	D4	step	koine-record 第 15 步：COMPLETE 与“下一步”	tools/skills/koine-record/SKILL.md:32	3	同上	-
+100	D4	step	koine-record 第 18 步：BLOCKED	tools/skills/koine-record/SKILL.md:38	3	同上	-
+101	D4	step	koine-record 第 20 步：问负责人、登待决定表	tools/skills/koine-record/SKILL.md:43	3	同上	-
+102	D4	step	koine-plan-change 第 4 步：由任务数算出的各处	tools/skills/koine-plan-change/SKILL.md:12	3	同上	-
+103	D4	step	koine-plan-change 第 7 步：登“已决定”与取号	tools/skills/koine-plan-change/SKILL.md:15	3	同上	-
+104	D4	step	koine-plan-change 第 8 步：状态页与重开	tools/skills/koine-plan-change/SKILL.md:16	3	同上	-
+105	D4	step	koine-plan-change 第 9 步：活动位的核对	tools/skills/koine-plan-change/SKILL.md:17	3	同上	-
+106	D4	step	koine-plan-change 第 10 步：告知	tools/skills/koine-plan-change/SKILL.md:18	3	同上	-
+107	D4	step	koine-plan-change 第 14 步：问负责人	tools/skills/koine-plan-change/SKILL.md:25	3	同上	开题 `decision.open`；koine 一支不是转到别的步骤
+108	D4	step	koine-plan-change 第 15 步：ADR 号查空号	tools/skills/koine-plan-change/SKILL.md:26	3	同上	ADR 号照 ADR-0076 决策 7
+109	D4	step	koine-plan-change 第 17 步：征询与合并前告知	tools/skills/koine-plan-change/SKILL.md:28	3	同上	-
+110	D4	step	koine-plan-change 第 18 步：ADR 的合并要负责人批准	tools/skills/koine-plan-change/SKILL.md:29	3	同上	决策任务这一批的 `awaiting-owner`；审查与记录两句转到别的 skill
+111	D4	step	koine-handoff 第 5 步：交接说明中的工作状态、等负责人回答的事与告知	tools/skills/koine-handoff/SKILL.md:15	3	同上	切换后另写租约与待发队列（跟踪约定“交接说明”）
+112	D4	step	koine-review 第 4 步：每一轮看的提交，另写审查轮次的阶段	tools/skills/koine-review/SKILL.md:13	3	同上	派出与收回审查者的 `review`；第 3 步只定人选
+113	D4	link	koine-review 中指向 0.1 的 DD-88 的一句改指 CD-35、UD-80、MD-33	tools/skills/koine-review/SKILL.md:10	3	改后的链接可解析	低级漂移
+114	D4	wording	koine-line 中“线”的说法改为任务会话与项目会话	tools/skills/koine-line/SKILL.md:1	3	只改写法，链接照旧	DD-191，共 6 行
+115	D4	wording	续作模板中“线”的说法	tools/skills/koine-line/resume-template.md:1	3	同上	DD-191，共 2 行
+116	D4	wording	koine-handoff 中“线”的说法	tools/skills/koine-handoff/SKILL.md:1	3	同上	DD-191，共 13 行
+117	D4	wording	koine-plan-change 中“线”的说法	tools/skills/koine-plan-change/SKILL.md:9	3	同上	DD-191，共 8 行
+118	D4	wording	koine-record 中“线”的说法	tools/skills/koine-record/SKILL.md:12	3	同上	DD-191，共 1 行
+119	D4	wording	koine-review 中“线”的说法	tools/skills/koine-review/SKILL.md:14	3	同上	DD-191，共 2 行
+120	D4	shadow	影子期中的 koine 另以 `shadow` 模式试写一步	progress/data/koine-0.3/ledger-review-notes.tsv:15	3	两种写法之外的一句	影子期的其他项目照旧
+121	D4	link	交给代理的一句链接跟踪约定“写台账”：会话写，代理只起草	docs/decisions/0080-koine-ledger-rules.md:72	3	链接可解析	-
+122	D4	release	合并后快进 `skills-live`，核对两个树 ID	plans/koine-0.3.md:316	3	树 ID 写入关闭记录	-
+123	D4	release	合并前告知各项目会话：登记发现、记入决定与改状态行的做法自切换起改	plans/koine-0.3.md:316	3	告知写入关闭记录	-
+124	D5	pilot	`shadow` 模式写开工，被台账接受并导出	plans/koine-0.3.md:316	3	命令、预演输出的 SHA-256 与 seq	测试服务，台账生效表样例中状态为“影子”的项目
+125	D5	pilot	开批	plans/koine-0.3.md:316	3	同上	同上
+126	D5	pilot	停止	plans/koine-0.3.md:316	3	同上	同上
+127	D5	pilot	发现的登记	plans/koine-0.3.md:316	3	同上	同上
+128	D5	pilot	决定的转录	plans/koine-0.3.md:316	3	同上	同上
+129	D5	pilot	租号	plans/koine-0.3.md:316	3	同上	同上
