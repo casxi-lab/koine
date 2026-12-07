@@ -20,6 +20,7 @@ import { ledgerOf } from '../../extractor/spec-gate.ts';
 import { effectivityRowsWith, ledgerStages } from '../../ledger/agent/effectivity.ts';
 import { signEvent } from '../../ledger/agent/sign.ts';
 import { publicPem } from '../../ledger/export/keys.ts';
+import { readHead, readRecord } from '../../ledger/reconcile/records.ts';
 import { eventHash, ZERO_HASH } from '../../ledger/hash.ts';
 import { ledgerSpec } from '../../ledger/spec-json.ts';
 import { jcs } from '../../shared/ledger/jcs.ts';
@@ -278,6 +279,30 @@ describe('maintenance records: numbers by their prefixes (rows 36, 50; review 1 
     expect(problems(r.lines)).toEqual([]);
     expect(r.failed).toBe(false);
   });
+
+  it('judges the references of a record whose project is in 台账 as an ordinary record’s (verification 1 L1, V3)', LIMIT, async () => {
+    const text = record({ kind: 'maintenance', date: '2026-12-07', resolves: ['DD-226'] }, '# 维护记录\n\n处置 DD-226；见 KD-400。\n');
+    expect(readRecord(SPEC, MAINT, readHead(text)!).project).toBe('koine');
+    const r = await step(w, w.change({ [MAINT]: text }));
+    expect(problems(r.lines)).toEqual([expect.stringMatching(/^error: ledger-ref-unknown: KD-400 is neither in the ledger nor at most the floor of KD \(300\).*:9\)$/)]);
+  });
+});
+
+describe('maintenance records: an ADR number goes with the record’s project as the reconciler reads it (verification 1 M1, V2)', () => {
+  const five = { koine: '台账', krepi: '台账', kalyx: '台账', kosmo: '台账', kyto: '台账' };
+  const w = world(five, { ledger: [...LEDGER, lease('krepi', 'ADR', 101, 101)] });
+  const MAINT = 'progress/history/maintenance/2026-12-07-findings.md';
+  const text = (id: string, adr: string) => record({ kind: 'maintenance', date: '2026-12-07', findings: [id] }, `# 维护记录\n\n登记 ${id}；照 ${adr}。\n`);
+
+  it('takes the reconciler’s project, koine for a record that only registers krepi’s KD-305', () => {
+    expect(readRecord(SPEC, MAINT, readHead(text('KD-305', 'ADR-0100'))!).project).toBe('koine');
+  });
+
+  it('passes an ADR number leased to that project and fails one leased to another', LIMIT, async () => {
+    expect(problems((await step(w, w.change({ [MAINT]: text('KD-305', 'ADR-0100') }))).lines)).toEqual([]);
+    const r = await step(w, w.change({ [MAINT]: text('KD-306', 'ADR-0101') }));
+    expect(problems(r.lines)).toEqual([expect.stringMatching(/^error: ledger-ref-other-project: ADR-0101 is new and leased to krepi \(seq 13\), not to koine /)]);
+  });
 });
 
 describe('references (rows 38–40)', () => {
@@ -383,6 +408,14 @@ describe('without the branch or a key (row 47)', () => {
     expect(r.failed).toBe(false);
     expect(r.lines).toContain('info: ledger references: atlas/ledger/keys is not at the first parent ' + w.base.slice(0, 8) + '; the step reports info only');
     expect(problems(r.lines)).toEqual([expect.stringMatching(/^info: ledger-ref-unleased: DD-299 /)]);
+  });
+
+  it('reports a key directory that does not load as info when the ledger branch is missing too (verification 1 L2, V1)', LIMIT, async () => {
+    const w = world({ koine: '台账' }, { ledger: null, keys: { 'atlas/ledger/keys/keys.tsv': 'key\tfirst\n' } });
+    const r = await step(w, w.change({ [NEW]: record({ findings: ['DD-299'] }) }));
+    expect(r.failed).toBe(false);
+    expect(r.lines).toContain('info: ledger references: the ledger branch origin/ledger does not exist; numbers are not read, and the step reports info only');
+    expect(r.lines).toContainEqual(expect.stringMatching(/^info: ledger-ref-keys: atlas\/ledger\/keys at the first parent [0-9a-f]{8} does not load: /));
   });
 
   it('fails on a key directory that does not load (review 1 M3)', LIMIT, async () => {

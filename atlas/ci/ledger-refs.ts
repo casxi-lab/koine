@@ -18,11 +18,14 @@
 //   change adds to a record of such a project (`progress/history/<project>/…md`; YAML head and body,
 //   a section appended to a merged record too), each number once per record, at its first line. A
 //   maintenance record (`progress/history/maintenance/`) can register and dispose of one project's
-//   numbers, the project by their prefix (ADR-0082 decision 6): there each number goes with the
-//   project of its prefix and is judged only when that project is in 台账 (review 1 H1). A
-//   number that no file under progress/, plans/ or docs/ holds at `base` (the importer's reading of
-//   a floor, ledger/import/importer.ts `floors`) and that no event of the ledger's main group names
-//   is new: it must lie in a segment leased (`id.lease`) by the record's project, and that event's
+//   numbers, the project by their prefix (ADR-0082 decision 6): there each finding or decision
+//   number goes with the project of its prefix (review 1 H1), an ADR number with the record's
+//   project as the reconciler reads it (records.ts readRecord; provisional while the ledger has no
+//   way to lease ADR numbers, which koine/0.3/A03/T01 is to settle); a number is judged when its
+//   project is in 台账, and as a reference only when just the record's is (verification 1 M1, L1).
+//   A number that no file under progress/, plans/ or docs/ holds at `base` (the importer's reading
+//   of a floor, ledger/import/importer.ts `floors`) and that no event of the ledger's main group
+//   names is new: it must lie in a segment leased (`id.lease`) by the record's project, and that event's
 //   signature must verify with the key of `base`'s directory for its seq. Any other number is a
 //   reference, of any project (row 39): it must be at most its prefix's floor (the import's, raised
 //   by the mirror; 导入时的下限), lie in a segment of the ledger or be named by an event. The importer's
@@ -52,6 +55,7 @@ import { parseTableSpec, SPEC_PAGE, type TableSpec } from '../extractor/lib/spec
 import { effectivityRowsWith, ledgerStages, type EffectivityRow } from '../ledger/agent/effectivity.ts';
 import { verifyEvent } from '../ledger/agent/sign.ts';
 import { BranchError, loadBranch } from '../ledger/export/branch.ts';
+import { readHead, readRecord } from '../ledger/reconcile/records.ts';
 import { KEYS_DIR, parseKeyDirectory, type KeyDirectory } from '../ledger/export/keys.ts';
 import { ledgerSpec } from '../ledger/spec-json.ts';
 import { replay, type LedgerEvent, type Projection, type Segment } from '../shared/ledger/projection.ts';
@@ -134,9 +138,10 @@ const lagHint = (v: LedgerView) =>
 
 /**
  * The problem of one number of a record of `project` (undefined when it passes), as the head of this
- * module says; `inGit`: the numbers git holds at `base`.
+ * module says; `inGit`: the numbers git holds at `base`. `referenceOnly`: a new number is not judged
+ * (a maintenance record's number of a project not in 台账).
  */
-export function numberProblem(t: NumberToken, project: string, v: LedgerView, inGit: ReadonlySet<string>): { code: string; message: string } | undefined {
+export function numberProblem(t: NumberToken, project: string, v: LedgerView, inGit: ReadonlySet<string>, referenceOnly = false): { code: string; message: string } | undefined {
   const p = v.projection;
   const known = Object.hasOwn(p.groups.main.subjects, t.token);
   const seg = segmentAt(p, t.prefix, t.n);
@@ -151,6 +156,7 @@ export function numberProblem(t: NumberToken, project: string, v: LedgerView, in
     };
   }
   // A new number: leased by the record's project, the lease's signature verified.
+  if (referenceOnly) return undefined;
   if (!seg || seg.state !== 'leased') {
     return { code: 'ledger-ref-unleased', message: `${t.token} is new (in no file at the first parent, named by no event) and lies in no lease of ${t.prefix}${seg ? ` (its segment is ${seg.state}, seq ${seg.seq})` : ''}${lagHint(v)}` };
   }
@@ -306,7 +312,7 @@ async function readWith(git: GitRepo, rev: string): Promise<LedgerRefs> {
   let keys: KeyDirectory | undefined;
   let noKey: string | undefined;
   let keysError: string | undefined;
-  const names =((await git.tryRun(['ls-tree', '--name-only', '-z', base, `${KEYS_DIR}/`])) ?? '').split('\0').filter(Boolean);
+  const names = ((await git.tryRun(['ls-tree', '--name-only', '-z', base, `${KEYS_DIR}/`])) ?? '').split('\0').filter(Boolean);
   if (names.length === 0) noKey = `${KEYS_DIR} is not at the first parent ${at}`;
   else {
     try {
@@ -415,7 +421,7 @@ async function problemsWith(git: GitRepo, refs: LedgerRefs): Promise<RefProblem[
   if (!refs.view || !refs.spec) return out;
   const { prefixes } = leasedPrefixes(refs.spec);
   const diff = await git.lineDiff(base, refs.rev);
-  const found: { path: string; project: string; line: number; t: NumberToken }[] = [];
+  const found: { path: string; project: string; line: number; t: NumberToken; referenceOnly: boolean }[] = [];
   for (const f of diff.files) {
     const m = /^progress\/history\/([a-z][a-z0-9-]*)\/.+\.md$/.exec(f.path);
     const maintenance = m?.[1] === MAINTENANCE;
@@ -429,21 +435,25 @@ async function problemsWith(git: GitRepo, refs: LedgerRefs): Promise<RefProblem[
         tokens.push({ line: a.line, t });
       }
     }
-    // A maintenance record's numbers belong to the projects of their prefixes (ADR-0082 decision 6):
-    // only those of a project in 台账 are judged, a new one leased to that project. An ADR number has
-    // no project of its own: it goes with the record's, the one project of its other numbers, else
-    // koine (the reconciler's reading, ledger/reconcile/records.ts).
-    const owners = maintenance ? [...new Set(tokens.flatMap(x => (x.t.prefix === 'ADR' ? [] : [refs.spec!.prefixes[x.t.prefix]])))] : [];
-    const recordProject = maintenance ? (owners.length === 1 ? owners[0] : 'koine') : m[1];
+    // A maintenance record's finding and decision numbers belong to the projects of their prefixes
+    // (ADR-0082 decision 6), a new one leased to that project. The record's own project is the
+    // reconciler's (ledger/reconcile/records.ts readRecord: the project of the numbers it disposes
+    // of, else koine): an ADR number goes with it (provisional until koine/0.3/A03/T01 settles how
+    // ADR numbers are leased and whose they are), and when that project is in 台账 the record's
+    // other numbers are judged as an ordinary record's references are (row 39; verification 1 L1):
+    // a number of a project not in 台账 is then judged as a reference only, a new one being that
+    // project's registration, which is not judged.
+    const recordProject = maintenance ? readRecord(refs.spec, f.path, readHead(await read(refs.rev, f.path)) ?? {}).project : m[1];
     for (const x of tokens) {
       const project = maintenance && x.t.prefix !== 'ADR' ? refs.spec.prefixes[x.t.prefix] : recordProject;
-      if (maintenance && !refs.ledger.has(project)) continue;
-      found.push({ path: f.path, project, line: x.line, t: x.t });
+      const own = !maintenance || refs.ledger.has(project);
+      if (!own && !refs.ledger.has(recordProject)) continue;
+      found.push({ path: f.path, project, line: x.line, t: x.t, referenceOnly: !own });
     }
   }
   const inGit = await numbersInGit(git, base, [...new Set(found.map(x => x.t.token))], prefixes, refs.allLedger);
   for (const x of found) {
-    const p = numberProblem(x.t, x.project, refs.view, inGit);
+    const p = numberProblem(x.t, x.project, refs.view, inGit, x.referenceOnly);
     if (p) out.push({ ...p, path: x.path, line: x.line });
   }
   return out;

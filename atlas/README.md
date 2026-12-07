@@ -715,10 +715,14 @@ npm run -s ci-extract -- --rev "$(git rev-parse HEAD)" --work /path/to/scratch/c
     frozen ones' prefixes are not leased) on a line the change adds to a record of such a project
     (`progress/history/<project>/…md`, head and body; a section appended to a merged record too),
     once per record at its first line. A maintenance record (`progress/history/maintenance/`) holds
-    one project's numbers, the project by their prefix (ADR-0082 decision 6): there each number goes
-    with the project of its prefix, is judged only when that project reads 台账, and a new one must be
-    leased to that project (an ADR number goes with the record's one project, else koine's, as the
-    reconciler reads it). A number that no file under `progress/`, `plans/` or
+    one project's numbers, the project by their prefix (ADR-0082 decision 6): there each finding or
+    decision number goes with the project of its prefix, and a new one must be leased to that
+    project. The record's own project is the reconciler's (`readRecord` of
+    `ledger/reconcile/records.ts`: the project of the numbers it disposes of, else koine): an ADR
+    number goes with it (provisional while ADR numbers cannot be leased; koine/0.3/A03/T01 is to
+    settle whose they are), and when it reads 台账 the record's numbers of other projects are judged
+    as references, as in an ordinary record. A number of a project not in 台账 in a record whose
+    project is not in 台账 either is not judged. A number that no file under `progress/`, `plans/` or
     `docs/` holds at the first parent (one `git grep`, read as the importer reads floors) and that
     no event of the ledger's main group names is new: it must lie in a segment `id.lease` gave the
     record's project, and that event's signature must verify with the key of the first parent's
