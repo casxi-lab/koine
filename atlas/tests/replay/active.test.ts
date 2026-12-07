@@ -18,7 +18,7 @@ import type { ReplayActive } from '../../shared/replay.ts';
 import type { Slice } from '../../shared/slice.ts';
 import { activeEntries, replay, type ReplayRun } from '../../replay/main.ts';
 import { slice } from '../../slice/main.ts';
-import { SPEC_PAGE_IN_REPOS } from '../lib/spec-setup.ts';
+import { documentsPageInRepos, readmeLinking, SPEC_PAGE_IN_REPOS } from '../lib/spec-setup.ts';
 import { commitFiles, git, initRepo, tempDir } from '../lib/temp-repo.ts';
 
 const T = (n: number) => `kosmo/0.1/F00/T0${n}`;
@@ -49,11 +49,12 @@ const statusPage = (version: string, rows: [string, string, string][]) => text([
   ...rows.map(([id, work, note]) => `| ${id} | ${work} | ${work === 'COMPLETE' ? 'PASS' : 'NOT RUN'} | ${note} |`),
 ]);
 
-/** The files of the one commit, C. */
+/** The files of the one commit, C (with the page of the document checks and a README.md that links every file). */
 const FILES: Record<string, string> = {
   // The table spec (docs/governance/metadata.md#表类型): the extractor reads the plan and status tables by it.
   'docs/governance/metadata.md': SPEC_PAGE_IN_REPOS,
-  'AGENTS.md': '# AGENTS\n', 'README.md': '# koine\n', 'CONTRIBUTING.md': '# Contributing\n', 'plans/kosmo.md': PROJECT_PLAN,
+  'docs/governance/documents.md': documentsPageInRepos({ governance: ['docs/governance/metadata.md'] }),
+  'AGENTS.md': '# AGENTS\n', 'CONTRIBUTING.md': '# Contributing\n', 'plans/kosmo.md': PROJECT_PLAN,
   'plans/kosmo-0.1.md': stagePlan('0.1', [
     [T(0), '—'], [T(1), `\`${T(0)}\``], [T(2), `\`${T(1)}\``], [T(3), '—'], [T(4), '—'], [T(5), '—'], [T(6), '—'], [T(7), '—'],
   ], ['', `**SR：预留任务**：\`${T(4)}\` 是预留行，有归属它、尚未处置的发现时才可执行。`]),
@@ -66,8 +67,9 @@ const FILES: Record<string, string> = {
   'docs/governance/g.md': '# G\n\nThe rules.\n', 'templates/task-start.md': '---\nkind: start\ndate: "待填写"\ntask: "待填写"\nbaseline: ["待填写"]\ncontext: []\n---\n\n# 开工记录\n',
   'docs/other.md': '# Other\n',
 };
+FILES['README.md'] = readmeLinking(Object.keys(FILES));
 /** The routine documents of a kosmo 0.1 task at C. */
-const ROUTINE = ['AGENTS.md', 'CONTRIBUTING.md', 'README.md', 'docs/governance/g.md', 'docs/governance/metadata.md', 'plans/kosmo-0.1.md', 'plans/kosmo.md', 'progress/projects/kosmo-0.1.md', 'templates/task-start.md'];
+const ROUTINE = ['AGENTS.md', 'CONTRIBUTING.md', 'README.md', 'docs/governance/documents.md', 'docs/governance/g.md', 'docs/governance/metadata.md', 'plans/kosmo-0.1.md', 'plans/kosmo.md', 'progress/projects/kosmo-0.1.md', 'templates/task-start.md'];
 
 const tmp = tempDir('replay-active');
 const root = join(tmp.dir, 'repos');

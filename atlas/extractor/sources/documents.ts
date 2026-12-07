@@ -6,9 +6,9 @@
 // an error, as the checker's were, with the checker's message (without the path in front, which the source gives); the
 // codes:
 //
-// - `documents-table`: one of the page's two tables is missing, or a row of them is malformed: its number of cells, the
-//   category key, a key an earlier row has, the default lifecycle, the path rules (lib/documents.ts readDocumentTables,
-//   the one reading of the tables).
+// - `documents-table`: the page is not at the commit read, one of its two tables is missing, or a row of them is
+//   malformed: its number of cells, the category key, a key an earlier row has, the default lifecycle, the path rules
+//   (lib/documents.ts readDocumentTables, the one reading of the tables).
 // - `doc-category-count`: a file that matches no row of the category table, or more than one.
 // - `doc-archive-frozen`: a file in the archive directory that is not frozen material.
 // - `documents-frozen-unmatched`: a path rule of the frozen list that matches no file, at its path or in the archive
@@ -17,10 +17,9 @@
 //   links, images and link reference definitions of reached documents to it; another file through those and the `src`,
 //   `srcset` and `href` attributes of the reached documents' HTML, to it or to a directory that holds it (not the root).
 //
-// Without the page at the commit read nothing here is judged, and the run gives the one info `documents-rules-missing`
-// (lib/documents.ts): the checker reported the missing page as an error, and judged the Markdown documents' reachability
-// still. In koine many pages link to the page, so removing it is the error `link-target-missing`; the repositories the
-// tests invent have no such page.
+// Without the page at the commit read that is the one error, with the checker's message, and nothing else here is judged
+// (the checker judged the Markdown documents' reachability still; port map row 36). The info `documents-rules-missing`
+// of lib/documents.ts is the pages' and the front matter's (no category or lifecycle for them), not this check's.
 //
 // The files are those of the commit read outside atlas/ (in a working tree, those of its index). The links are the parse
 // layer's (sources/links.ts linkFacts, read once for both checks), their destinations read as the checker read them
@@ -35,7 +34,9 @@
 // as reached, as README.md does; 影子 and 已回退 do not.
 //
 // `checkDocuments` is pure (the page, the files and the facts in; diagnostics and counts out); `extractDocuments` reads
-// koine at the commit of the run (not a head read as history, checked by the checker of its time).
+// koine at the commit of the run: not a head read as history (checked by the checker of its time), nor a run without a
+// table spec, which reads none of the tables the spec gives (lib/spec.ts), the page's T28 and T29 among them; in koine
+// every commit since ADR-0078 has the spec, and those before it are history.
 
 import type { Diagnostic, Lifecycle } from '../../shared/model.ts';
 import { ARCHIVE_DIR, originalPath } from '../lib/archive.ts';
@@ -133,13 +134,16 @@ export function linkTargets(reached: ReadonlySet<string>, facts: ReadonlyMap<str
 }
 
 /**
- * The checks of the page and of every file by it (see the head of this module). Without the page none of them runs and
- * there are no counts: the run gives the info `documents-rules-missing` (lib/documents.ts).
+ * The checks of the page and of every file by it (see the head of this module). Without the page the one error says so,
+ * none of the checks runs and there are no counts.
  */
 export function checkDocuments(input: DocumentsInput, ctx: ParseCtx): { diagnostics: Diagnostic[]; counts?: DocumentCounts } {
   const diagnostics: Diagnostic[] = [];
-  if (input.page === undefined) return { diagnostics };
   const error = (code: string, message: string, path: string, line?: number) => diagnostics.push(diag('error', code, message, ctx.src(path, line)));
+  if (input.page === undefined) {
+    error('documents-table', 'missing; it holds the category table and the frozen list', DOCUMENTS_PAGE);
+    return { diagnostics };
+  }
   // The Markdown documents (check-docs.py validate).
   const reached = reachedDocuments(input.facts, input.ledger);
   for (const path of [...input.facts.keys()].sort()) if (!reached.has(path)) error('doc-unreachable', UNREACHABLE, path);
@@ -189,19 +193,19 @@ export function documentCountLine(c: DocumentCounts): string {
 
 /**
  * The checks on koine at the commit of the run, with the files and the link facts sources/links.ts read there, and their
- * counts (documentCountLine; none on a head read as history or without the page).
+ * counts (documentCountLine; none on a head read as history, in a run without a table spec or without the page).
  */
 export async function extractDocuments(ctx: ExtractCtx, links: { files: readonly string[]; facts: ReadonlyMap<string, LinkFacts> }): Promise<{ part: Part; counts: string[] }> {
   const part = emptyPart();
-  if (historyRun()) return { part, counts: [] };
-  const [page, metadata, tracking] = await Promise.all([ctx.snap.readText(DOCUMENTS_PAGE), readMetadataRules(ctx), ctx.snap.readText(TRACKING_PAGE)]);
   const spec = tableSpec();
+  if (historyRun() || !spec) return { part, counts: [] };
+  const [page, metadata, tracking] = await Promise.all([ctx.snap.readText(DOCUMENTS_PAGE), readMetadataRules(ctx), ctx.snap.readText(TRACKING_PAGE)]);
   const result = checkDocuments({
     ...(page !== undefined ? { page } : {}),
     lifecycles: metadata.rules?.lifecycle?.values ?? new Set(),
     files: links.files,
     facts: links.facts,
-    ledger: spec ? ledgerOf(tracking, spec) : new Map(),
+    ledger: ledgerOf(tracking, spec),
   }, ctx);
   part.diagnostics.push(...result.diagnostics);
   return { part, counts: result.counts ? [documentCountLine(result.counts)] : [] };

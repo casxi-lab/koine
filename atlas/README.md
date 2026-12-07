@@ -402,25 +402,28 @@ npm run sync -- --worktree /path/to/koine-worktree --out /path/to/scratch/data
   reachability of `scripts/check-docs.py` (`extractor/sources/documents.ts`; koine/0.3/A01/T02 batch 2, which deleted
   `check_documents.py`; the port map above names each function and test), all errors with the checker's messages, on
   the files of the commit read outside `atlas/` (a `--worktree` run: those of the index, staged new files included,
-  untracked ones not), not on a head read as history. The two tables of koine's `docs/governance/documents.md` are read
-  once (`extractor/lib/documents.ts` `readDocumentTables`, the tables found by the table spec, T28 and T29) and their
-  path rules matched by `globMatch` only (0.2 DD-169). `documents-table`: a table missing, a row with another number
-  of cells than its header, a category key that is not `[a-z][a-z0-9-]*` or repeats one, a default lifecycle that is
-  not one of `metadata.md`'s, a path-rule cell that is not backticked rules separated by 、, or a rule with other
-  characters than ASCII letters, digits and `_.*[]/-`, starting with `archive/`, with a `..` or empty segment or `**`
-  within a segment (still matched, as fnmatch would); `doc-category-count`: a file that matches no category row or
-  several; `doc-archive-frozen`: a file in `archive/` that is not on the frozen list; `documents-frozen-unmatched`: a
-  path rule of the frozen list that matches no file (at its path or under `archive/`); `doc-unreachable`: a Markdown
-  document that `README.md` does not reach through the links, images and reference definitions of the documents it
-  reaches (`extractor/sources/links.ts`'s facts; a link with a scheme or a host, or one that leaves the repository,
-  reaches nothing), or another file that none of those links or the `src`, `srcset` and `href` of their HTML names,
-  itself or a directory that holds it (not the root). The records (`progress/history/<project>/*.md`) and the current
-  pointer pages of a project whose row of koine's effectivity table (T55) reads 台账 count as reached, as `README.md`
-  does (read through `extractor/spec-gate.ts` `ledgerOf` and `pointerPage`, i.e. `ledger/agent/effectivity.ts`; 影子
-  and 已回退 do not; koine/0.3/A01/T02 D3). A commit without `docs/governance/documents.md` gets none of these checks
-  (the info `documents-rules-missing` below; in koine the links to the page would fail). `npm run sync` prints the
-  document counts check-docs printed after the link counts (`document_files=…, document_categories=…,
-  document_frozen=…, document_archived=…, document_unreachable=…`; the last is the files that are not Markdown).
+  untracked ones not), not on a head read as history nor in a run without a table spec (which reads none of the tables
+  the spec gives; every koine commit since ADR-0078 has one). The two tables of koine's `docs/governance/documents.md`
+  are read once (`extractor/lib/documents.ts` `readDocumentTables`, the tables found by the table spec, T28 and T29)
+  and their path rules matched by `globMatch` only (0.2 DD-169). `documents-table`: the page or a table missing, a row
+  with another number of cells than its header, a category key that is not `[a-z][a-z0-9-]*` or repeats one, a default
+  lifecycle that is not one of `metadata.md`'s, a path-rule cell that is not backticked rules separated by 、, or a
+  rule with other characters than ASCII letters, digits and `_.*[]/-`, starting with `archive/`, with a `..` or empty
+  segment or `**` within a segment (still matched, as fnmatch would); `doc-category-count`: a file that matches no
+  category row or several; `doc-archive-frozen`: a file in `archive/` that is not on the frozen list;
+  `documents-frozen-unmatched`: a path rule of the frozen list that matches no file (at its path or under `archive/`);
+  `doc-unreachable`: a Markdown document that `README.md` does not reach through the links, images and reference
+  definitions of the documents it reaches (`extractor/sources/links.ts`'s facts; a link with a scheme or a host, or
+  one that leaves the repository, reaches nothing), or another file that none of those links or the `src`, `srcset`
+  and `href` of their HTML names, itself or a directory that holds it (not the root). The records
+  (`progress/history/<project>/*.md`) and the current pointer pages of a project whose row of koine's effectivity
+  table (T55) reads 台账 count as reached, as `README.md` does (read through `extractor/spec-gate.ts` `ledgerOf` and
+  `pointerPage`, i.e. `ledger/agent/effectivity.ts`; 影子 and 已回退 do not; koine/0.3/A01/T02 D3). A commit without
+  `docs/governance/documents.md` gets the one error `documents-table` (`missing; it holds the category table and the
+  frozen list`, the checker's) and none of the other checks (the checker judged the Markdown documents' reachability
+  still). `npm run sync` prints the document counts check-docs printed after the link counts (`document_files=…,
+  document_categories=…, document_frozen=…, document_archived=…, document_unreachable=…`; the last is the files that
+  are not Markdown).
 - Categories and lifecycles are read from the category table and the frozen list of koine's
   `docs/governance/documents.md` (`extractor/lib/documents.ts`), with the page's path rules: globs
   matched segment by segment (`*` within a segment, a leading dot too; `**` any number of segments;

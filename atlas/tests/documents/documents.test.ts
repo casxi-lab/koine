@@ -17,7 +17,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { createContext, parseCtx } from '../../extractor/lib/context.ts';
 import { globMatch, isFrozenMaterial, lifecycleOf, parseDocumentRules, readDocumentTables, type DocumentRules } from '../../extractor/lib/documents.ts';
 import { parseMetadataRules } from '../../extractor/lib/metadata.ts';
-import { parseTableSpec, withTableSpec } from '../../extractor/lib/spec.ts';
+import { parseTableSpec, withTableSpec, type TableSpec } from '../../extractor/lib/spec.ts';
 import { ledgerOf } from '../../extractor/spec-gate.ts';
 import { checkDocuments, documentCountLine, extractDocuments, linkTargets } from '../../extractor/sources/documents.ts';
 import { extractLinks, linkFacts } from '../../extractor/sources/links.ts';
@@ -209,11 +209,46 @@ describe('Categories', () => {
   });
 
   it('missing rules page', () => {
-    // The checker reported the missing page as an error. A commit without the page gives the info
-    // documents-rules-missing (lib/documents.ts) and none of these checks (port map row 36); in koine the links to the
-    // page fail then (link-target-missing).
+    // The checker reported the missing page as an error, and judged the Markdown documents' reachability still. A commit
+    // without the page gives that error and none of the other checks, nor counts (port map row 36: docs/x.md is not
+    // judged here); the info documents-rules-missing of lib/documents.ts is the pages' and the front matter's.
     const facts = new Map([['README.md', linkFacts('# R\n')], ['docs/x.md', linkFacts('# X\n')]]);
-    expect(checkDocuments({ lifecycles: LIFECYCLES, files: FILES, facts, ledger: new Map() }, ctx)).toEqual({ diagnostics: [] });
+    const r = checkDocuments({ lifecycles: LIFECYCLES, files: FILES, facts, ledger: new Map() }, ctx);
+    expect(found(r)).toEqual([`documents-table ${RULES_PAGE} missing; it holds the category table and the frozen list`]);
+    expect(r.diagnostics[0].level).toBe('error');
+    expect(r.counts).toBeUndefined();
+  });
+
+  it('a commit without the page, a run without a table spec and a head read as history', async () => {
+    // At a commit with the table spec, the page missing is the one error (above). A run without a table spec reads none
+    // of the tables the spec gives (lib/spec.ts), T28 and T29 neither, and a head read as history was checked by the
+    // checker of its time: nothing is judged then, with the page or without it (port map row 36).
+    const tmp = tempDir('documents-spec');
+    try {
+      const dir = join(tmp.dir, 'repos', 'casxi-build');
+      initRepo(dir, 'https://github.com/casxi-lab/koine.git');
+      const without = commitFiles(dir, { 'README.md': '# R\n', 'x.md': '# X\n' }, 'first');
+      const withPage = commitFiles(dir, { [RULES_PAGE]: CATEGORIES + FROZEN }, 'the page');
+      const judged = async (rev: string, spec: TableSpec | undefined, history = false) => {
+        const opened = await createContext({ keys: ['casxi-build'], env: { CASXI_REPOS: join(tmp.dir, 'repos') }, revs: { 'casxi-build': rev } });
+        try {
+          return await withTableSpec(spec, async () => {
+            const { part, counts } = await extractDocuments(opened.ctx!, await extractLinks(opened.ctx!));
+            return [...part.diagnostics.map(d => `${d.level} ${d.code} ${d.src?.path}`), ...counts];
+          }, history);
+        } finally {
+          opened.close();
+        }
+      };
+      expect(await judged(without, TABLE)).toEqual([`error documents-table ${RULES_PAGE}`]);
+      expect(await judged(withPage, TABLE)).toContain('error doc-category-count x.md');
+      for (const rev of [without, withPage]) {
+        expect(await judged(rev, undefined), rev).toEqual([]);
+        expect(await judged(rev, TABLE, true), rev).toEqual([]);
+      }
+    } finally {
+      tmp.remove();
+    }
   });
 
   it('tracked files in git', async () => {
