@@ -11,7 +11,6 @@ import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'nod
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { parse as parseYaml } from 'yaml';
 import { Agent } from '../../ledger/agent/agent.ts';
 import { signEvent } from '../../ledger/agent/sign.ts';
 import { Store } from '../../ledger/agent/store.ts';
@@ -201,17 +200,24 @@ const forged = (events: readonly LedgerEvent[], i: number, change: (e: LedgerEve
   chain(events.map((e, j) => (j === i ? change(e) : e)), () => key);
 
 describe('the workflow (no 57)', () => {
-  const wf = parseYaml(readFileSync(new URL('../../../.github/workflows/ledger-review.yml', import.meta.url), 'utf8')) as Record<string, any>;
+  // Read as text (only parse/ reads YAML, tests/parse/imports.test.ts): the lines that matter, comments left out.
+  const text = readFileSync(new URL('../../../.github/workflows/ledger-review.yml', import.meta.url), 'utf8');
+  const lines = text.split('\n').filter(l => !/^\s*#/.test(l) && l.trim() !== '');
+  const block = (start: string) => {
+    const i = lines.indexOf(start);
+    const out: string[] = [];
+    for (let j = i + 1; j < lines.length && /^\s/.test(lines[j]); j++) out.push(lines[j].trim());
+    return out;
+  };
   it('runs every 6 hours and by hand, on no pull request or push, reading main and ledger only, and runs the review command', () => {
-    expect(wf.on).toEqual({ schedule: [{ cron: '41 */6 * * *' }], workflow_dispatch: null });
-    const job = wf.jobs.review;
-    expect(job.permissions).toEqual({ contents: 'read' });
-    const checkout = job.steps.find((s: Record<string, any>) => String(s.uses ?? '').startsWith('actions/checkout@'));
-    expect(checkout.with).toEqual({ ref: 'main', 'fetch-depth': 0, 'persist-credentials': false });
-    expect(job.steps.map((s: Record<string, any>) => s.run ?? '').join('\n')).toMatch(/npm run -s ledger:review -- --repo \.\. --refs "\$RUNNER_TEMP\/ls-remote.txt"/);
-    expect(job.steps.map((s: Record<string, any>) => s.run ?? '').join('\n')).toMatch(/ls-remote origin/);
+    expect(block('on:')).toEqual(['schedule:', '- cron: "41 */6 * * *"', 'workflow_dispatch:']);
+    expect(lines.slice(lines.indexOf('jobs:')).filter(l => /^  [a-z-]+:$/.test(l))).toEqual(['  review:']);
+    expect(text).toMatch(/\n    permissions:\n      contents: read\n/);
+    expect(text).toMatch(/uses: actions\/checkout@[0-9a-f]{40} # v[0-9.]+\n        with:\n          ref: main\n          fetch-depth: 0\n          persist-credentials: false\n/);
+    expect(text).toMatch(/ls-remote origin > "\$RUNNER_TEMP\/ls-remote.txt"/);
+    expect(text).toMatch(/run: npm run -s ledger:review -- --repo \.\. --refs "\$RUNNER_TEMP\/ls-remote.txt" --out "\$RUNNER_TEMP\/ledger-review.json"\n/);
     // not required: the rulesets require the jobs check and extractor of check.yml, never this one
-    expect(Object.keys(wf.jobs)).toEqual(['review']);
+    expect(text).not.toMatch(/pull_request|push:/);
   });
 });
 
