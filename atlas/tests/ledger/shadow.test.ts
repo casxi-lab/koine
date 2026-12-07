@@ -1,8 +1,9 @@
 // The shadow comparison (koine/0.3/A05/T02 D4, inventory no 124–125): ledger/shadow/ on the importer's samples
 // (fixture-read.ts), the export imported from them on the `ledger` branch. One commit, the extractor reading the pages
 // against the extractor reading the export, entities, edges and 下一步; the daily report (ShadowReport) and its
-// diagnostics on /quality. 下一步 comes from the injected function: a sample one here (the page's items, so that the
-// cases do not move with koine/0.3/A03/T01's rules), atlas/shared/ledger/next.ts nextSteps in the command.
+// diagnostics on /quality; the exit codes. 下一步 comes from the injected function: a sample one here, the daily
+// report's case too (the page's items, so that the cases do not move with koine/0.3/A03/T01's rules; review 1 M-7),
+// atlas/shared/ledger/next.ts nextSteps in the command.
 
 import { createHash } from 'node:crypto';
 import { mkdtempSync, readFileSync, rmSync, symlinkSync } from 'node:fs';
@@ -136,11 +137,13 @@ describe('the daily report (no 125)', () => {
     const a = r.git('rev-parse', 'HEAD').trim();
     await r.exportAt(a);
     const out = path.join(mkdtempSync(path.join(tmpdir(), 'sr-')), 'shadow-2026-12-07.json');
+    // the command, with a sample function giving koine's first two items of 下一步 the other way round
+    const items = pageItems(r.read('progress/projects/koine-0.3.md'));
+    const swapped = [items[1], items[0], ...items.slice(2)];
     const { env, done } = runEnv(r);
     let code: number;
     try {
-      // the command, with the next steps of atlas/shared/ledger/next.ts (the sample plan's budgets are not the page's)
-      code = await shadow(['--ref', `${BUILD}=${a}`, '--day', '2026-12-07', '--out', out], env);
+      code = await shadow(['--ref', `${BUILD}=${a}`, '--day', '2026-12-07', '--out', out], env, sampleNext(p => (p === 'koine' ? swapped : [])));
       expect(await shadow(['--out', out, '--day', '7 Dec'], env)).toBe(2);
       expect(await shadow(['--ref', `${BUILD}=${a}`], env)).toBe(2);
     } finally {
@@ -154,7 +157,7 @@ describe('the daily report (no 125)', () => {
     expect(report.sha256).toEqual({ page: sha(`${out}.page.txt`), export: sha(`${out}.export.txt`) });
     expect(report.sha256.page).not.toBe(report.sha256.export);
     expect(report.differences.filter(d => d.kind !== 'next').map(show)).toEqual(SAMPLES);
-    expect(report.differences.filter(d => d.kind === 'next').map(d => d.id)).toEqual(['koine/0.3/A05/T01', 'koine/0.3/A05/T02', 'koine/0.3/G00/T04']);
+    expect(report.differences.filter(d => d.kind === 'next').map(d => d.id)).toEqual(['koine/0.3/A05/T01', 'koine/0.3/A05/T02']);
     // the run that builds the site reads it (ATLAS_SHADOW_REPORT): one ledger-shadow-diff per difference
     const before = process.env.ATLAS_SHADOW_REPORT;
     process.env.ATLAS_SHADOW_REPORT = out;
@@ -166,5 +169,21 @@ describe('the daily report (no 125)', () => {
       else process.env.ATLAS_SHADOW_REPORT = before;
     }
     expect(core.diagnostics.filter(d => d.code === 'ledger-shadow-diff').length).toBe(report.differences.length);
+  });
+
+  it('exits 0 when T55 gives no project to compare (no difference), 3 when a project is asked and there is no ledger branch (review 1 M-6)', LIMIT, async () => {
+    // T55 with no row, as on koine's main before the first shadow period; no export
+    const r = repo({});
+    const a = r.git('rev-parse', 'HEAD').trim();
+    const out = path.join(mkdtempSync(path.join(tmpdir(), 'sr-')), 'shadow-2026-12-07.json');
+    const { env, done } = runEnv(r);
+    try {
+      expect(await shadow(['--ref', `${BUILD}=${a}`, '--day', '2026-12-07', '--out', out], env, sampleNext(() => []))).toBe(0);
+      const report: unknown = JSON.parse(readFileSync(out, 'utf8'));
+      expect(isShadowReport(report) && report.differences).toEqual([]);
+      expect(await shadow(['--ref', `${BUILD}=${a}`, '--project', 'koine', '--day', '2026-12-07', '--out', out], env, sampleNext(() => []))).toBe(3);
+    } finally {
+      done();
+    }
   });
 });

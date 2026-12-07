@@ -8,7 +8,7 @@
 import { mkdtempSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import type { Core, OwnerDecision } from '../../shared/model.ts';
 import { GitRepo } from '../../extractor/lib/git.ts';
 import { withTableSpec } from '../../extractor/lib/spec.ts';
@@ -78,9 +78,15 @@ describe('the rendered page is read as the status page writes it (no 75)', () =>
   it('replays the rendered page as the page writes it: a note it records is the page\'s (status history)', LIMIT, async () => {
     await set;
     const blob = r.git('rev-parse', 'ledger:snapshot/koine-0.3/status.md').trim();
-    const snap = await withTableSpec(TS, () => gitReplayIO(new GitRepo(r.work, 'casxi-build')).page(blob, 'snapshot/koine-0.3/status.md'));
-    const note = snap.rows.find(x => x.id === 'koine/0.3/G00/T04')?.note;
-    expect([...(note ?? '')].length).toBe(300);
-    expect(note).toContain('](../history/koine/2026-12-05-g00-t04-start.md)');
+    // without the parse cache, which keeps a page by its blob and would answer for an earlier reading (review 1 M-2)
+    vi.stubEnv('ATLAS_CACHE', 'off');
+    try {
+      const snap = await withTableSpec(TS, () => gitReplayIO(new GitRepo(r.work, 'casxi-build')).page(blob, 'snapshot/koine-0.3/status.md'));
+      const note = snap.rows.find(x => x.id === 'koine/0.3/G00/T04')?.note;
+      expect([...(note ?? '')].length).toBe(300);
+      expect(note).toContain('](../history/koine/2026-12-05-g00-t04-start.md)');
+    } finally {
+      vi.unstubAllEnvs();
+    }
   });
 });

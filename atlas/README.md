@@ -2203,8 +2203,8 @@ npm run -s ledger:shadow -- [--ref <repository>=<revision>]... [--project <key>]
   out (`normalCell`). The page's 下一步 is the status page's list; the export's comes from the
   injected `NextStepsFn` on the plan at the commit (`ledger/plan.ts` `readPlan`) and the facts of the
   exported events (`shared/ledger/facts.ts`): the command injects `shared/ledger/next.ts` `nextSteps`
-  (koine/0.3/A03/T01 batch 1, the one 下一步 the ledger gives), the tests a sample function, so that
-  their cases do not move with A03/T01's rules.
+  (koine/0.3/A03/T01 batch 1, the one 下一步 the ledger gives), the tests a sample function
+  (`sampleNext`, the daily report's case too), so that their cases do not move with A03/T01's rules.
 - The daily report: `--out` gets the `ShadowReport` (`extractor/ledger-quality.ts`: `schema` 1,
   `day`, the two commits, each difference with its project, kind, id and the two sides' values, and
   `sha256` of each side's compared text), `<out>.page.txt` and `<out>.export.txt` beside it (the
@@ -2215,7 +2215,7 @@ npm run -s ledger:shadow -- [--ref <repository>=<revision>]... [--project <key>]
 
 Tests: `tests/ledger/shadow.test.ts` (on the importer's samples; their standing differences are the
 import's 等补记录 and the findings source kosmo's 发现登记 intro gives, which the rendered page does not
-hold).
+hold; the four exit codes).
 
 ### Rollback
 
