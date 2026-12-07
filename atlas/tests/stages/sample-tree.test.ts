@@ -52,7 +52,8 @@ describe('the extractor on the sample tree', () => {
     // Its metadata.md is koine's page, naming koine's and krepi's IDs; its kyto and koine stages have no milestone
     // status rows (the koine status page has no status rows at all); the current pages of kalyx 0.2 and kyto 0.1 write
     // their milestone notes and kyto's 下一步 item short (the checker reported the same on the sample, koine/0.3/A01/T01
-    // batch 2); it has krepi stages but no krepi ID ledger; and four of its overview rows are written wrong on purpose.
+    // batch 2); it has krepi stages but no krepi ID ledger; four of its overview rows are written wrong on purpose; and
+    // links of its pages name what the tree lacks (below).
     expect(code).toBe(1);
     const errors = core.diagnostics.filter(d => d.level === 'error');
     expect(new Set(errors.map(d => d.code))).toEqual(SAMPLE_TREE_ERRORS);
@@ -88,6 +89,19 @@ describe('the extractor on the sample tree', () => {
         ['MD-03', 'resolved', ['kyto/0.1/H00/T00']]],
       decisions: [['OD-M01', 'table'], ['OD-M02', 'decided-table']],
     });
+  });
+
+  it('judges the links: its metadata.md names pages the tree lacks, and the sample\'s links that miss on purpose', () => {
+    // koine/0.3/A01/T02 batch 1 (sources/links.ts): the code tables link a code section their research page lacks
+    // (C02, KO03, S02: the code check's cases), and the overview's kosmo row links a status page that is not there.
+    const links = core.diagnostics.filter(d => d.level === 'error' && d.code.startsWith('link-'));
+    expect(links.filter(d => d.src?.path !== 'docs/governance/metadata.md').map(d => `${d.code} ${d.src?.path}:${d.src?.line} ${d.message}`)).toEqual([
+      'link-anchor-missing plans/kosmo-target-scope.md:12 missing anchor ../docs/research/kosmo-target/c-controls.md#c02-布局',
+      'link-anchor-missing plans/krepi-target-codes.md:13 missing anchor ../docs/research/krepi-target/ko-objects.md#ko03-端口',
+      'link-anchor-missing plans/kyto-target-scope.md:12 missing anchor ../docs/research/kyto-target/s-display.md#s02-显示接口',
+      'link-target-missing progress/README.md:11 missing link target projects/kosmo-0.1.md',
+    ]);
+    expect(new Set(links.filter(d => d.src?.path === 'docs/governance/metadata.md').map(d => d.code))).toEqual(new Set(['link-target-missing']));
   });
 
   it('judges the overview rows as the page says (the comparison\'s overview item)', () => {

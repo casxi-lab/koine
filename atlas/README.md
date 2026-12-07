@@ -369,6 +369,29 @@ npm run sync -- --worktree /path/to/koine-worktree --out /path/to/scratch/data
   kyto_stage_downstream[kyto/0.1/E00/T00]=0`; koine/0.3/A01/T01 D3). `reading-table` (`extractor/sources/readings.ts`,
   from `scripts/check_readings.py`, deleted in batch 1): the shape of the TS reading table of `docs/governance/task-scoping.md` (one `## 读法表` section with
   one table, the header of T30, a delimiter row, the 23 row labels in order, no empty cell).
+- Link, anchor and math checks moved from `scripts/check-docs.py`, `scripts/heading_anchors.py`,
+  `scripts/check_documents.py` and `scripts/check_math.py` (`extractor/sources/links.ts` and `math.ts`;
+  koine/0.3/A01/T02 batch 1, which deleted `heading_anchors.py` and `check_math.py`; each Python function and test and
+  where it went is in `progress/data/koine-0.3/a01-t02-port-map.tsv`), all errors with the checker's messages, on the
+  Markdown documents at the head read (not on a head read as history). Links, headings and anchors are the parse
+  layer's (`parse/`, the one reading): the destinations of links, images and link reference definitions outside code,
+  math and HTML, the anchors github-slugger gives every heading (setext ones and those in block quotes and list items
+  too; 0.2 DD-147) and the `<a id|name>` anchors of the page's HTML; a destination is then read as the checker read it
+  (`extractor/lib/py.ts`: urlsplit, unquote and posixpath.normpath; one with a scheme or a host is not checked).
+  `link-label-undefined`: a full reference `[text][label]` whose label the page does not define;
+  `link-outside`: a link whose path is absolute or climbs above the repository root at any point (also when it comes
+  back through the checkout's name); `link-target-missing`: a path that names no file or directory of the commit read
+  (a `--worktree` run reads the tracked files, staged new ones included); `link-anchor-missing`: an anchor the
+  Markdown file it names lacks; `link-target-whitespace` and `link-target-fence`: a line ending in whitespace and a
+  fence left open in a Markdown file outside the documents (under `atlas/`, say) that a link with an anchor names, as
+  check-docs judged such a file when it read its anchors (`extractor/lib/prose.ts`). The math of every document, its
+  front matter blanked, lines and characters read as Python read them (`math.ts` does not use the parse layer, whose
+  `$` is not GitHub's): `math-dollars`, `math-unpaired`, `math-delimiter`, `math-escape`, `math-character`,
+  `math-environment`, `math-macro`, `math-heading`, `math-link-text`, `math-emphasis`, `math-block-list`,
+  `math-block-empty` and `math-budget`, the rules of koine's `CONTRIBUTING.md#数学式`. The facts each check reads from a
+  file are kept in the blob cache. `npm run sync` prints the counts check-docs printed for the links after the stage
+  counts, in its keys (`markdown=…, links=…, anchors=…`; koine/0.3/A01/T02 D3): the documents, the links checked and
+  the anchors checked (an anchor to a Markdown file that exists).
 - Categories and lifecycles are read from the category table and the frozen list of koine's
   `docs/governance/documents.md` (`extractor/lib/documents.ts`), with the page's path rules: globs
   matched segment by segment (`*` within a segment, a leading dot too; `**` any number of segments;
@@ -1084,7 +1107,7 @@ npm run -s candidates -- four-kinds --json --data /path/to/scratch/data
     twice or does not start with the file name's domain (its part before the first `-`, in
     capitals), or, for a group whose 代码表 cell links a section, that code table (its rows
     `| [<code>](<link>) |`) does not list each code exactly once with a link to its section here
-    (GitHub's anchors of its heading lines, as `scripts/check-docs.py` makes them) or links a code to
+    (GitHub's anchors of its heading lines, as `scripts/check-docs.py` made them until koine/0.3/A01/T02 batch 1) or links a code to
     this document that it lacks.
     A group whose 代码表 cell links no section is read like the CAS group, from the body only, and
     a linked page or section missing from the bundle makes the codes `?`. The groups and tables

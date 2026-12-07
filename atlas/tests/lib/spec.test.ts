@@ -42,11 +42,16 @@ const samples = (text: string, spec: TableSpec) =>
   withTableSpec(spec, () => parseStatusPage(text, sourceRef('casxi-build', SHA, 'progress/projects/kyto-0.1.md')).samples);
 
 describe('the table spec of docs/governance/metadata.md', () => {
-  it('is the same on the page the invented repositories commit, without the stage IDs it names', () => {
+  it('is the same on the page the invented repositories commit, without the stage IDs and the links to other files', () => {
     expect(SPEC_PAGE_IN_REPOS).not.toBe(SPEC_PAGE_TEXT);
     expect(SPEC_PAGE_IN_REPOS).not.toMatch(/(?<![0-9A-Za-z_])(?:krepi|kalyx|kosmo|kyto|koine)\/\d+\.\d+\/[A-Z]\d{2}/);
+    expect(SPEC_PAGE_IN_REPOS).not.toMatch(/\]\((?!#|[a-z]+:)/);
     expect(specOf(SPEC_PAGE_IN_REPOS).spec!.fingerprint).toBe(SPEC.fingerprint);
-    expect(JSON.stringify(parseMetadataRules(SPEC_PAGE_IN_REPOS, ctx).rules)).toBe(JSON.stringify(parseMetadataRules(SPEC_PAGE_TEXT, ctx).rules));
+    // The metadata rules but for the code tables of the target research groups, which the links of the 代码表 cells name.
+    const rules = (text: string) => JSON.stringify(parseMetadataRules(text, ctx).rules, (key, value) => (key === 'codeTable' ? undefined : value));
+    expect(rules(SPEC_PAGE_IN_REPOS)).toBe(rules(SPEC_PAGE_TEXT));
+    expect(parseMetadataRules(SPEC_PAGE_TEXT, ctx).rules!.researchGroups!.filter(g => g.codeTable)).toHaveLength(3);
+    expect(parseMetadataRules(SPEC_PAGE_IN_REPOS, ctx).rules!.researchGroups!.filter(g => g.codeTable)).toEqual([]);
   });
 
   it('reads every type of the summary table with its column list and variants, and the types the extractor reads', () => {
