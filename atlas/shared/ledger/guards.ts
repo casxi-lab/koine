@@ -41,6 +41,8 @@ export interface GuardEvent {
   source: string;
   actor: { session: string; label: string; role?: string };
   payload: Record<string, unknown>;
+  /** The seq of the event a correction corrects (事件的键, `corrects`). */
+  corrects?: number;
 }
 
 export interface GuardContext {
@@ -191,7 +193,12 @@ function numberGuards(ctx: GuardContext, g: Group, ev: GuardEvent): GuardRefusal
       return num && leased(g, num.prefix, num.n) ? null : refuse('number-not-leased', `${ev.subject} is not in ${ev.project}'s lease`);
     }
     case 'decision.answer': {
-      if (own(g.decisions, ev.subject)?.state !== 'open') return refuse('decision-not-open', `${ev.subject} was not asked, or is answered`);
+      const d = own(g.decisions, ev.subject);
+      if (ev.corrects !== undefined) {
+        // A transcription corrected after the owner corrects an answer (负责人的回答文件, 更正): a new
+        // decision.answer with the corrected SHA-256 that names the answer in force (koine/0.3/A03/T01 no 15).
+        if (d?.state !== 'answered' || d.seq !== ev.corrects) return refuse('not-the-answer', `${ev.subject}'s answer in force is not seq ${ev.corrects}`);
+      } else if (d?.state !== 'open') return refuse('decision-not-open', `${ev.subject} was not asked, or is answered`);
       return ev.source === 'transcribed' ? null : refuse('source-not-transcribed', 'an answer is transcribed');
     }
     case 'slots.set':

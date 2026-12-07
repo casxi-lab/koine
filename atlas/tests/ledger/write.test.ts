@@ -25,6 +25,8 @@ import { filled, placeholders, verifyNumbers } from '../../ledger/write/numbers.
 import { GitRepo } from '../../extractor/lib/git.ts';
 import type { LedgerState, PlanView } from '../../shared/ledger/guards.ts';
 import { FakeServer, samplePlan, sampleEffectivity, spec } from './agent-fixture.ts';
+import { NOTICE_KINDS, PHASES, WAIT_REASONS } from '../../shared/ledger/kinds.ts';
+import { viewOn } from '../../ledger/plan.ts';
 
 const A = 'koine/0.3/A03/T01';
 const SIG = `${'A'.repeat(86)}==`;
@@ -66,9 +68,9 @@ function setup(o: { effectivity?: Record<string, LedgerState>; plan?: PlanView; 
 }
 
 /** Events another writer stored (the start of A made effective, OD-D's lease, OD-D1 asked and answered, a notice from krepi to koine). */
-async function seed(s: Setup): Promise<void> {
+async function seed(s: Setup, mode = 'shadow'): Promise<void> {
   const ev = (type: string, subject: string, payload: Record<string, unknown>, o: Record<string, unknown> = {}) =>
-    s.server.inject({ id: `seed-${type}-${subject}`.replace(/[^A-Za-z0-9._:-]/g, '-'), type, project: 'koine', subject, mode: 'shadow', source: 'session', actor: { session: 'project', label: 'seed' }, at: '2026-12-07T10:00:00Z', payload, expect: 0, sig: SIG, ...o });
+    s.server.inject({ id: `seed-${type}-${subject}`.replace(/[^A-Za-z0-9._:-]/g, '-'), type, project: 'koine', subject, mode, source: 'session', actor: { session: 'project', label: 'seed' }, at: '2026-12-07T10:00:00Z', payload, expect: 0, sig: SIG, ...o });
   ev('claim.propose', A, { claim: 'start', record: 'progress/history/koine/2026-12-06-a03-t01-start.md', values: {} });
   ev('claim.confirm', A, { claim: 'start', record: 'progress/history/koine/2026-12-06-a03-t01-start.md', values: {}, commit: HEX }, { source: 'reconciler', id: 'seed-confirm' });
   ev('id.lease', 'OD-D', { from: 1, to: 10 });
@@ -177,6 +179,83 @@ describe('each command a session writes: preview, write, refusal (inventory no 1
     expect((await tool(s, withKoine(s, ['replay']))).text).toContain('no 87');
     expect([...SESSION_KINDS, ...OTHER_COMMANDS]).not.toContain('replay');
     expect([...SESSION_KINDS, ...OTHER_COMMANDS]).not.toContain('status');
+  });
+});
+
+describe('every value of a kind\'s enumerations (no 8, 11, 15, 34)', () => {
+  it('batch.phase: the 8 phases, with round and edge (no 8)', async () => {
+    const s = setup();
+    await seed(s);
+    expect((await tool(s, withKoine(s, ['batch.open', A, '--batch', '1', '--criteria', 'D1', '--write']))).code).toBe(0);
+    for (const phase of PHASES) {
+      const extra = phase === 'review' ? ['--round', '1', '--edge', 'out'] : phase === 'fixing' ? ['--round', '1', '--edge', 'back'] : [];
+      const r = await tool(s, withKoine(s, ['batch.phase', A, '--batch', '1', '--phase', phase, ...extra, '--write']));
+      expect(r.code, `${phase}: ${r.text}`).toBe(0);
+      expect(s.server.events.at(-1)?.payload).toEqual({ batch: 1, phase, ...(extra.length ? { round: 1, edge: extra[3] } : {}) });
+    }
+  });
+  it('wait.set and wait.clear: the 7 reasons a session writes (no 11)', async () => {
+    const s = setup();
+    await seed(s);
+    const written = Object.keys(WAIT_REASONS).filter(k => WAIT_REASONS[k].written);
+    expect(written).toHaveLength(7);
+    for (const reason of written) {
+      const set = await tool(s, withKoine(s, ['wait.set', A, '--reason', reason, '--criteria', 'D1', '--on', 'OD-D1', '--until', '—', '--write']));
+      expect(set.code, `${reason}: ${set.text}`).toBe(0);
+      expect((await tool(s, withKoine(s, ['wait.clear', A, '--reason', reason, '--write']))).code).toBe(0);
+    }
+    expect(s.server.events.filter(e => e.type === 'wait.set').map(e => e.payload.reason)).toEqual(written);
+    expect((await tool(s, withKoine(s, ['wait.set', A, '--reason', 'not-in-slot', '--criteria=', '--on', 'x', '--until', 'y', '--write']))).text).toContain('refused: form-');
+  });
+  it('notice.send: the 6 kinds (no 34)', async () => {
+    const s = setup();
+    for (const kind of NOTICE_KINDS) expect((await tool(s, withKoine(s, ['notice.send', A, '--to', 'krepi', '--about', `koine#${kind}`, '--kind', kind, '--write']))).code, kind).toBe(0);
+    expect(s.server.events.map(e => e.payload.kind)).toEqual([...NOTICE_KINDS]);
+  });
+  it('decision.answer: transcribed from an answer file, path and SHA-256; a correction carries corrects (no 15)', async () => {
+    const s = setup();
+    await seed(s);
+    const file = path.join(s.koine, 'owner-answers.json');
+    writeFileSync(file, '{"answer_id":"OD-D2","answers":[{"answer":"a"}]}\n');
+    await tool(s, withKoine(s, ['decision.open', 'OD-D2', '--question', 'q', '--options', 'a', '--options', 'b', '--tasks', A, '--criteria=', '--asked-by', 'x', '--write']));
+    const first = await tool(s, withKoine(s, ['decision.answer', 'OD-D2', '--answer', 'a', '--answered-by', 'owner', '--file', 'owner-answers.json', '--write']));
+    expect(first.code).toBe(0);
+    const seq = s.server.events.at(-1)!.seq;
+    expect(s.server.events.at(-1)).toMatchObject({ source: 'transcribed', payload: { file: 'owner-answers.json', sha256: createHash('sha256').update(readFileSync(file)).digest('hex') } });
+    // The owner corrected the answer; the file changed; the transcription is corrected by a new event.
+    writeFileSync(file, '{"answer_id":"OD-D2","answers":[{"answer":"b","first_answer":"a"}]}\n');
+    expect((await tool(s, withKoine(s, ['decision.answer', 'OD-D2', '--answer', 'b', '--answered-by', 'owner', '--file', 'owner-answers.json', '--write']))).text).toContain('decision-not-open');
+    const fixed = await tool(s, withKoine(s, ['decision.answer', 'OD-D2', '--answer', 'b', '--answered-by', 'owner', '--file', 'owner-answers.json', '--corrects', String(seq), '--write']));
+    expect(fixed.code, fixed.text).toBe(0);
+    expect(s.server.events.at(-1)).toMatchObject({ corrects: seq, payload: { answer: 'b', sha256: createHash('sha256').update(readFileSync(file)).digest('hex') } });
+    expect((await tool(s, withKoine(s, ['decision.answer', 'OD-D2', '--answer', 'b', '--answered-by', 'owner', '--file', 'owner-answers.json', '--sha256', '0'.repeat(64)]))).code).toBe(2);
+  });
+});
+
+describe('a batch opens on its previous record merged, whatever the merge order (no 7)', () => {
+  it('batch 2\'s record merged before batch 1\'s: batch 3 opens; with batch 2\'s record unmerged it does not', async () => {
+    const records = (paths: [string, number][]): PlanAt => ({
+      commit: HEX, current: new Map([['koine', '0.3']]),
+      stages: [{ project: 'koine', stage: '0.3', tasks: [{ id: A, queue: 1, deps: [], criteria: ['D1', 'D2', 'D3'] }], records: [
+        { path: 'progress/history/koine/2026-12-06-a03-t01-start.md', kind: 'start', task: A, batch: 0 },
+        ...paths.map(([p, batch]) => ({ path: p, kind: 'batch', task: A, batch })),
+      ] }],
+    });
+    for (const [plan, code, text] of [
+      [records([['progress/history/koine/2026-12-07-a03-t01-batch2.md', 2], ['progress/history/koine/2026-12-07-a03-t01-batch1.md', 1]]), 0, 'preview batch.open'],
+      [records([['progress/history/koine/2026-12-07-a03-t01-batch1.md', 1]]), 1, 'refused: record-unmerged'],
+    ] as const) {
+      // In 台账 the task's events are main's, which the plan view reads.
+      const s = setup({ planAt: plan, effectivity: { koine: '台账' } });
+      s.deps.plan = (state, events) => viewOn(spec, plan, state, events);
+      s.agent = new Agent(s.deps);
+      await seed(s, 'ledger');
+      for (const b of [1, 2]) s.server.inject({ id: `seed-open-${b}`, type: 'batch.open', project: 'koine', subject: A, mode: 'ledger', source: 'session', actor: { session: 'project', label: 'seed' }, at: '2026-12-07T10:00:00Z', payload: { batch: b, criteria: ['D1'] }, expect: 0, sig: SIG });
+      await s.agent.refresh();
+      const r = await tool(s, withKoine(s, ['batch.open', A, '--batch', '3', '--criteria', 'D1']));
+      expect(r.code, r.text).toBe(code);
+      expect(r.text).toContain(text);
+    }
   });
 });
 

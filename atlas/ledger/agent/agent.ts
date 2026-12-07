@@ -33,7 +33,7 @@
 // (`submitInternal`; koine/0.3/A05/T01, T02 and batch 3), out of the owner's reach.
 
 import { createPublicKey, randomUUID, type KeyObject } from 'node:crypto';
-import { FactsIndexer, type IndexSource } from '../../shared/ledger/facts.ts';
+import { FactsIndexer, type FactsIndex, type IndexSource } from '../../shared/ledger/facts.ts';
 import { guard, mayTake, numberSubject, type GuardContext, type GuardEvent, type GuardRefusal, type LedgerState, type PlanView } from '../../shared/ledger/guards.ts';
 import { jcs } from '../../shared/ledger/jcs.ts';
 import { applyEvent, cloneProjection, emptyProjection, groupOf, groupOfEvent, type LedgerEvent, type Projection } from '../../shared/ledger/projection.ts';
@@ -78,6 +78,8 @@ export interface AgentDeps {
 }
 
 export interface Actor { session: string; label: string; role?: string }
+/** The projection the agent keeps of its stored events, and their index, as an internal writer's compute reads them (DD-217). */
+export interface Kept { spec: LedgerSpec; state: Projection; index(): FactsIndex }
 export interface Draft { type: string; subject: string; payload: Record<string, unknown>; project?: string; source?: string; expect?: number; note?: string; corrects?: number; id?: string }
 export interface Outcome { index: number; id?: string; status: 'stored' | 'queued' | 'refused' | 'skipped' | 'preview' | 'outside'; seq?: number; code?: string; reason?: string; event?: Record<string, unknown> }
 export interface Answer { ok: boolean; code?: string; reason?: string; project?: string; outcomes?: Outcome[]; number?: string; mode?: string; waiting?: number; rejected: Rejection[]; koine?: string; export?: unknown; reconcile?: unknown; import?: unknown }
@@ -645,11 +647,12 @@ export class Agent {
    */
   runInternal(
     source: 'reconciler' | 'importer', actor: Actor,
-    compute: (events: readonly LedgerEvent[]) => (Draft & { project: string; id: string; mode?: string; source?: 'reconciler' | 'importer' })[] | undefined,
+    compute: (events: readonly LedgerEvent[], kept: Kept) => (Draft & { project: string; id: string; mode?: string; source?: 'reconciler' | 'importer' })[] | undefined,
   ): Promise<'busy' | 'held' | Outcome[]> {
     const run = this.tail.then(async (): Promise<'busy' | 'held' | Outcome[]> => {
       if (this.signedEntries().length > 0 || !(await this.sync())) return 'busy';
-      const drafts = compute(this.d.store.mirror());
+      const kept = this.stored();
+      const drafts = compute(this.d.store.mirror(), { spec: this.d.spec, state: kept.p, index: () => kept.ix.index() });
       if (drafts === undefined) return 'held';
       const stored = this.storedById();
       const out: Outcome[] = [];

@@ -1468,9 +1468,9 @@ The server's storage, endpoints and tokens are in [deploy/README.md](deploy/READ
   The agent keeps one projection of the stored events and the facts index beside it
   (`shared/ledger/facts.ts` `FactsIndexer`; DD-217), brought up event by event as the mirror grows:
   the guards, `take`, the `preview` operation (the drafts completed and judged, each after the ones
-  before it, neither signed nor sent) and the export read it, and a request while events wait in the
-  queue judges on a copy with them applied (`cloneProjection`); nothing replays the mirror per
-  request. A write refused for a stale `expect` (the server's 409) makes the agent read what the
+  before it, neither signed nor sent) and the export read it, the reconciler is handed it with the
+  events it computes a merge on (`Kept`), and a request while events wait in the queue judges on a
+  copy with them applied (`cloneProjection`); nothing replays the mirror per request. A write refused for a stale `expect` (the server's 409) makes the agent read what the
   server holds, so the writer's next preview is judged on it.
   `main.ts` is the process; `npm run -s ledger:agent -- <out.mjs>` bundles it into one file with the
   locked esbuild (`ledger/agent/bundle.mjs`), which runs with only Node and the native module

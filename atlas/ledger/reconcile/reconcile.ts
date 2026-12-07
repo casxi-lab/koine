@@ -36,7 +36,7 @@
 // denominators, where each decision is recorded (DD-222), the alarms (one per source, L5) and the
 // last check.
 
-import type { Actor, Outcome } from '../agent/agent.ts';
+import type { Actor, Kept, Outcome } from '../agent/agent.ts';
 import { effectivityReader } from '../agent/effectivity.ts';
 import { FactsIndexer, type IndexSource } from '../../shared/ledger/facts.ts';
 import type { FindingView } from '../../shared/ledger/guards.ts';
@@ -97,7 +97,8 @@ export interface ReconcilerDeps {
   /** The agent's stored events (its mirror). */
   events(): readonly LedgerEvent[];
   /** Sign and post computed drafts in turn with the sessions (Agent.runInternal). */
-  write(compute: (events: readonly LedgerEvent[]) => ReconcileDraft[] | undefined): Promise<'busy' | 'held' | Outcome[]>;
+  /** Sign and post computed drafts (Agent.runInternal); `kept`: the projection the agent keeps of the same events (DD-217), read instead of a replay. */
+  write(compute: (events: readonly LedgerEvent[], kept?: Kept) => ReconcileDraft[] | undefined): Promise<'busy' | 'held' | Outcome[]>;
   /**
    * The plan view at a commit, on the ledger's projection then and its events (koine/0.3/A03/T01:
    * ledger/plan.ts, after `planReady`; H2).
@@ -467,9 +468,11 @@ export class Reconciler {
       }
       let carry: Carry | undefined;
       let held: { code: string; reason: string } | undefined;
-      const out = await this.d.write(events => {
-        const state = replay(spec, events);
-        const d = decideMerge({ spec, pending: pendingClaims(events), state, table, plan: this.d.planAt(commit, state, events), findings: this.d.findingsAt(state) }, input, s);
+      const out = await this.d.write((events, kept) => {
+        // The agent's kept projection of these events when it is under this spec (DD-217); else a replay.
+        const k = kept?.spec === spec ? kept : undefined;
+        const state = k ? k.state : replay(spec, events);
+        const d = decideMerge({ spec, pending: pendingClaims(events), state, table, plan: this.d.planAt(commit, state, k ? () => k.index() : events), findings: this.d.findingsAt(state) }, input, s);
         if (d.kind === 'hold') {
           held = d;
           return undefined;

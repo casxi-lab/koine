@@ -421,6 +421,19 @@ describe('one projection kept by the agent (DD-217; koine/0.3/A03/T01 inventory 
     expect(await s.agent.refresh()).toBe(true);
     expect(await preview(s.agent, KOINE, [waitOn()])).toMatchObject({ ok: false, outcomes: [{ status: 'refused', code: 'wait-set' }] });
   });
+  it('an internal writer (the reconciler, the importer) is handed the kept projection of the events it computes on', async () => {
+    const s = setup();
+    // kalyx reads 台账: its events are main's, which the index reads.
+    await submit(s.agent, KALYX, [resume('kalyx/0.2/F04/T00'), waitOn('kalyx/0.2/F04/T00')]);
+    let seen: [string, string, number] | undefined;
+    await s.agent.runInternal('reconciler', { session: 'project', label: 'reconciler' }, (events, kept) => {
+      seen = [jcs(kept.state as unknown as Parameters<typeof jcs>[0]), jcs(replay(spec, events) as unknown as Parameters<typeof jcs>[0]), kept.index().waitSeq.get('kalyx/0.2/F04/T00') ?? 0];
+      expect(kept.spec).toBe(spec);
+      return [];
+    });
+    expect(seen![0]).toBe(seen![1]);
+    expect(seen![2]).toBe(2);
+  });
   it('the export reads the projection the agent keeps when it is at the export\'s seq and spec; else none', async () => {
     const s = setup();
     await submit(s.agent, KOINE, [resume(), waitOn()]);

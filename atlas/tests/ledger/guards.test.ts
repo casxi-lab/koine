@@ -98,6 +98,14 @@ describe('decisions and numbers (rows 22–24, 68)', () => {
     expect(judge(asked, answer)).toBeNull();
     expect(judge(asked, { ...answer, source: 'session' })).toBe('source-not-transcribed');
   });
+  it('decision.answer with corrects: a transcription corrected names the answer in force (koine/0.3/A03/T01 no 15)', () => {
+    const answer = { type: 'decision.answer', subject: 'OD-D236', payload: { answer: 'b', answered_by: 'owner', file: 'f', sha256: 'cd'.repeat(32) }, source: 'transcribed' };
+    const answered = [...leasedDD, stored(2, 'decision.open', 'OD-D236', { question: 'q', options: ['a', 'b'], tasks: [], criteria: [], asked_by: 'x' }), stored(3, 'decision.answer', 'OD-D236', { ...answer.payload, answer: 'a', sha256: 'ab'.repeat(32) }, { source: 'transcribed' })];
+    expect(judge(answered, answer)).toBe('decision-not-open');
+    expect(judge(answered, { ...answer, corrects: 3 })).toBeNull();
+    expect(judge(answered, { ...answer, corrects: 2 })).toBe('not-the-answer');
+    expect(judge(answered.slice(0, 2), { ...answer, corrects: 2 })).toBe('not-the-answer');
+  });
   it('id.lease: by the project session, as many numbers as the table gives, fewer only where the free run ends', () => {
     const lease = (from: number, to: number) => ({ type: 'id.lease', subject: 'DD', payload: { from, to } });
     expect(judge([], lease(210, 219))).toBeNull();
