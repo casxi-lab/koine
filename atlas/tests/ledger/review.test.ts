@@ -49,7 +49,8 @@ const GIT_ENV = { ...process.env, GIT_CONFIG_NOSYSTEM: '1', GIT_CONFIG_GLOBAL: '
 const git = (cwd: string, ...args: string[]) => execFileSync('git', ['-C', cwd, ...args], { encoding: 'utf8', env: GIT_ENV }).trim();
 const gitIn = (cwd: string, input: string, ...args: string[]) => execFileSync('git', ['-C', cwd, ...args], { encoding: 'utf8', env: GIT_ENV, input }).trim();
 
-const METADATA = readFileSync(new URL('../../../docs/governance/metadata.md', import.meta.url), 'utf8');
+// The pinned copy of koine's metadata.md (DD-234: the cases do not read the page as it is now).
+const METADATA = readFileSync(new URL('../fixtures/ledger/metadata.md', import.meta.url), 'utf8');
 /** The overview and koine's 0.3 status page of the import's samples, for the import the command computes at the start (importAt reads them). */
 const PAGES = Object.fromEntries(['progress/README.md', 'progress/projects/koine-0.3.md'].map(p => [p, readFileSync(new URL(`../fixtures/import/${p}`, import.meta.url), 'utf8')]));
 /** The ledger spec of koine's metadata.md, the one the review builds from main. */

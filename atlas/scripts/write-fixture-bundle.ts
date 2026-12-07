@@ -641,7 +641,7 @@ const core: Core = {
   schema: 1, generatedAt: '2026-11-11T20:30:00-08:00', repos, entities, edges, ids,
   ledger: { ref: 'origin/ledger', sha: LEDGER_SHA, seq: 42, files: [{ file: 'events/2026-11-11.jsonl', first: 1, last: 42 }], switched: [{ project: 'kalyx', stage: '0.2', dir: 'snapshot/kalyx-0.2' }] },
   diagnostics: [
-    { level: 'info', code: 'ledger-reconcile-mismatch', message: 'kalyx/0.2/F03/T01：自检重算的生效宣称与投影不符（示例，koine/0.3/A05/T01 的自检与复核接上之前）' },
+    { level: 'info', code: 'ledger-reconcile-mismatch', message: 'kalyx/0.2/F03/T01：自检重算的生效宣称与投影不符（示例；真实的由 koine/0.3/A05/T01 的定时复核经推送程序写进数据包）' },
     { level: 'info', code: 'ledger-claim-rejected', message: `台账#42: the checked claim of kalyx/0.2/F03/T01 (D1) in ${REC_BATCH} was rejected: 记录只勾了 D2`, src: ledgerSrc(42) },
     { level: 'warning', code: 'table-header-drift', message: '状态页「发现登记」缺少「来源」列（按旧表头解析）', src: at(STATUS_KREPI, lineOf(STATUS_KREPI, '| 编号 | 日期 |')) },
     { level: 'info', code: 'fixture-bundle', message: '这是 scripts/write-fixture-bundle.ts 生成的示例数据；运行 npm run sync 生成真实数据。' },

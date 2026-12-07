@@ -2,7 +2,8 @@
 // diagnostic codes it shows, in the order of the task row, with the label of each. The extractor writes
 // all but the first (extractor/ledger-quality.ts); `ledger-reconcile-mismatch` is the reconciler's
 // (koine/0.3/A05/T01: its hourly self-check and the periodic review, whose diagnostics the pusher adds to
-// the bundle), which /quality only shows (a sample diagnostic stands in until it is wired).
+// the bundle through `npm run sync -- --ledger-review`), which /quality only shows (the fixture bundle
+// carries a sample one).
 
 export const LEDGER_QUALITY: readonly { code: string; label: string }[] = [
   { code: 'ledger-reconcile-mismatch', label: '对账不符' },

@@ -18,6 +18,7 @@ import { pullsStandIn, PULLS_REPO, withEffectivity } from '../../ledger/test-ser
 import { githubPulls } from '../../ledger/reconcile/github.ts';
 import { writeFileSync } from 'node:fs';
 import { jcs } from '../../shared/ledger/jcs.ts';
+import { isClosedWithoutMerge } from '../../shared/ledger/reasons.ts';
 
 const ATLAS = fileURLToPath(new URL('../../', import.meta.url));
 const TSX = path.join(ATLAS, 'node_modules', '.bin', 'tsx');
@@ -152,7 +153,9 @@ describe('the test service (row 79)', () => {
       }
       if (!reject) await new Promise(r => setTimeout(r, 1000));
     }
-    expect(reject, err).toMatchObject({ source: 'reconciler', subject: 'koine/0.3/A05/T01', payload: { claim: 'checked', reason: expect.stringMatching(/koine#7 was closed without merg/) } });
+    expect(reject, err).toMatchObject({ source: 'reconciler', subject: 'koine/0.3/A05/T01', payload: { claim: 'checked' } });
+    // the reconciler's wording, read where /quality reads it (shared/ledger/reasons.ts)
+    expect(isClosedWithoutMerge(String(reject?.payload?.reason)) && String(reject?.payload?.reason).includes('koine#7')).toBe(true);
     await stopGroup(service);
   });
 
