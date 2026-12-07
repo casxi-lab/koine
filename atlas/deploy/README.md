@@ -366,9 +366,10 @@ koine/0.3/C01/T00; none is a criterion of a koine task. The `ledger` ruleset is 
    `pull_request` (no approving review required, merge allowed), with `bypass_actors` still empty;
    the read-back is checked rule by rule. What remains: the export key can still push the head
    branch of an open PR and create tags, so PRs are merged with their head pinned
-   (`--match-head-commit`), and the periodic check lists unexpected tags with unexpected branches
-   (koine/0.3/A05/T01 D4, taken in at its start by the plan change of OD-D279). ADR-0076 decision 8 says main's
-   ruleset does not change: the change gets a note there, or an ADR of its own, when it is written.
+   (`--match-head-commit`), and the periodic review lists unexpected tags with unexpected branches
+   (koine/0.3/A05/T01 D4, taken in at its start by the plan change of OD-D279;
+   `.github/workflows/ledger-review.yml`, item 9). ADR-0076 decision 8 says main's ruleset does not
+   change: the change gets a note there, or an ADR of its own, when it is written.
    Then the export's deploy key (write access) on koine: the only deploy key, and so the only key
    the `ledger` ruleset lets update `ledger` (koine's `metadata.md`, 导出、对账与重建); only the
    agent's user reads its private half (step 7 of [Ledger agent](#ledger-agent)); read back.
@@ -395,6 +396,15 @@ koine/0.3/C01/T00; none is a criterion of a koine task. The `ledger` ruleset is 
    import's commit. Its expiry date, set when it is made, is written where the deployment is recorded
    (as for item 7), and the token is renewed before then the same way; a token that fails is an alarm
    in `status` (`github`), never a rejection.
+9. **The periodic review in the pusher** (OD-D279, question 4; koine/0.3/A05/T01 D4). The pusher runs
+   the review with the generator's checkout, the atlas of the server's commit, so it runs once the
+   image of a commit that holds `ledger/review/` is pinned (item 1); and its own step (running it when
+   `ledger` moved, handing its file to the extractor) is the code of the checkout the launchd agent
+   runs (`@REPO@` of `launchd/atlas-pusher.plist`, [Pusher](#pusher)), which is moved to such a commit.
+   Then check once: the next run logs `ledger review at …`, `<state>/review/state.json` names the
+   export's tip, and `/quality` lists the review's diagnostics (`ledger-…`). The workflow needs no
+   setting: it runs on main once merged; a manual run (`gh workflow run ledger-review.yml`) is the
+   first check.
 
 The writing tool's check of the socket's owner before it connects is koine/0.3/A03/T01's (DD-203).
 
@@ -422,6 +432,24 @@ its own atlas clone (running `npm ci` when the lockfile changes), runs the extra
 `CASXI_REPOS` set to the mirrors, checks the bundle as the server will plus a full JSON parse and the
 mirrored heads, packs a deterministic tar.gz (manifest first, then sorted; times, owners and modes
 fixed) and uploads it. A failure changes nothing on the server and is retried by the next run.
+
+**The periodic review of the ledger** (koine/0.3/A05/T01 D4, OD-D279 question 4;
+[../README.md](../README.md#periodic-review)). Each run also asks `git ls-remote` for koine's export
+branch `ledger`. When its tip differs from the one the last review read, or the generator changed,
+the run goes on even if nothing else changed: after the mirrors are fetched and the generator checked
+out, it runs that checkout's `ledger/review/main.ts --repo <state>/repos/casxi-build --out
+<state>/review/review.json`, and the extractor gets the file (`--ledger-review`), so the review's
+diagnostics are in the bundle and on `/quality`. Exit 0 or 1 (errors found) both give the review's
+result. Any other exit (or none: no Node, the hour's time limit) gives a result of one error
+`ledger-review-failed` saying why, the run goes on and uploads as usual, so `/quality` shows the
+failure; the whole output is in `<state>/review/last-failure.log`. A review that failed so (`failed` in
+`state.json`) runs again in the next run that generates anyway (main or another repository moved), and
+always when the export or the generator changes; it adds no run of its own (the workflow runs it every
+6 hours besides). Without a new export a good result is given to each generation again. To run the
+review at once, delete `<state>/review/state.json`: the next run reviews and generates. A generator without the review (an
+older server commit) gives none, and is not asked again until the export or the generator changes.
+`<state>/review/state.json` holds what the last review read (`ledger`, `generator`, `file`, and
+`failed`, the exit, after a review that could not run).
 
 - State (`--state`, default `<repository root>/projects/calculator/artifacts/atlas-pusher`):
   `repos/<key>/` mirrors, `atlas/` the generator checkout, `work/data/` the last bundle,

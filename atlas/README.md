@@ -52,6 +52,7 @@ npm run -s ledger:test-service -- --dir <new dir>  # the server, the agent and t
 npm run -s ledger:rebuild -- --repo <clone> --server <url> --token-file <file>  # rebuild the ledger from the ledger branch (see Rebuild)
 npm run -s ledger:rebuild:bundle -- <out.mjs>  # bundle the rebuild into one file for installing (see Rebuild)
 npm run -s ledger:bench -- --dir <new dir>  # time a rebuild on a large generated sample (see Rebuild)
+npm run -s ledger:review -- --repo <koine clone>  # the periodic review of the ledger (see Periodic review)
 npm run dev       # local site
 npm test          # parser tests
 npm run build     # static build in dist/
@@ -121,6 +122,14 @@ npm run sync -- --worktree /path/to/koine-worktree --out /path/to/scratch/data
   branch only for the projects in 台账 ([Reading the export](#reading-the-export)), not its leases:
   `npm run ci-extract` reads them and passes the voided numbers (台账引用, below); there are none
   before every project that leases reads 台账 (ADR-0076 decision 7).
+- `--ledger-review <file>` names the result file of the periodic review of the ledger (`npm run -s
+  ledger:review -- --out <file>`, Periodic review below): its diagnostics (codes `ledger-…`) join the
+  bundle's as they are, so `/quality` lists them; the pusher gives it (OD-D279 question 4). They do
+  not count for the exit code, which stays the extractor's own: the review's errors fail the review's
+  own run (its workflow), and the bundle that carries them is still written (设计定). A file that does
+  not have the review's form (not JSON, no `diagnostics` list, a level other than error, warning and
+  info, a code not `ledger-…`, a `src` without a repository key, a path and a commit) is a usage
+  error, exit 2.
 - Commits and PRs are read in the repository the text writes, koine, casxi-build and build being
   one repository (`casxi-build@<sha>`, `casxi-build#<n>`): `main@<sha>` after a repository name
   (an owner prefix such as `casxi-lab/` allowed, and between them only spaces, backticks, 的 or
@@ -1630,15 +1639,23 @@ The agent exports the ledger to koine's `ledger` branch (koine's `metadata.md`, 
   the new row in one PR. The agent reads the directory with the rest of main (`koine-main.ts`).
 
 `npm run -s ledger:test-service -- --dir <new dir> [--state <project>:<stage>:<state> …] [--worktrees
-<dir>] [--every <seconds>]` (`ledger/test-service.ts`) starts, on this machine, the server with a new
+<dir>] [--every <seconds>] [--reconcile [--pulls <file>]]` (`ledger/test-service.ts`) starts, on this machine, the server with a new
 ledger, the agent with a test key and the export to a temporary koine in `<dir>` (short: the
 socket is `<dir>/sock/s`): `origin.git`, whose main holds this checkout's `metadata.md`, `tracking.md`
 with the `--state` rows in its effectivity table (default `koine:0.3:影子`) and the test key's
 directory, and whose `ledger` the export pushes to. When everything listens it prints one JSON line
 (`socket`, `server`, `pages`, `origin`, `export`, `owner`, `worktrees`); the writing tool then runs in a
 worktree under `--worktrees` (default: the worktrees root above this checkout). SIGINT or SIGTERM
-stops it; the directory stays. It needs python3, git and the native module. Tests:
-`tests/ledger/export.test.ts` (each case exports to a temporary bare repository) and
+stops it; the directory stays. It needs python3, git and the native module. With `--reconcile` the
+agent also runs the import, the mirror and the reconciler (Reconciler, below) from `origin.git`'s
+first commit, every 10 seconds: that commit then holds this checkout's `progress/README.md`,
+`progress/projects/koine-0.3.md` and `plans/koine-0.3.md` too, for the import of koine there and the
+plan view, and records merged into `origin.git`'s main are reconciled (koine/0.3/A05/T01 D5). With
+`--pulls <file>` the service answers, on the loopback, the GitHub paths the reconciler reads for pull
+requests closed without a merge (`reconcile.github.api`), from that JSON file, read again at each
+request: `{"closed": [{"number", "closed_at", "merged_at", "updated_at", "files": [...]}], "open":
+[{"number", "files": [...]}]}`. The ready line then also names `since` and `github` (else `null`).
+Tests: `tests/ledger/export.test.ts` (each case exports to a temporary bare repository) and
 `test-service.test.ts`.
 
 ### Rebuild
@@ -1747,7 +1764,8 @@ written in turn with the sessions' requests (`Agent.runInternal`).
   writes it into T57's `recorded_in` through `recordedIn` (OD-D284).
 - `github.ts`: pull requests closed without a merge (OD-D279 question 3), read with a fine-grained
   token of the agent's user for koine only, Metadata: Read and Pull requests: Read
-  (`reconcile.github`: `repo`, `tokenFile`, 0600, the agent's). A pending claim of a record such a
+  (`reconcile.github`: `repo`, `tokenFile`, 0600, the agent's; `api`, GitHub's REST URL, only the test
+  service sets). A pending claim of a record such a
   pull request changed, proposed before it closed, with no open pull request changing the record, is
   rejected. The first round reads from the start commit's time (earlier closes are the import's),
   later rounds at or after the last close handled, skipping the pull requests already handled at
@@ -1777,7 +1795,8 @@ written in turn with the sessions' requests (`Agent.runInternal`).
   event (their ids carry the commit), keeping the projection and the pending claims as it goes over
   the events once (L8), and compares them with the ledger's; a difference is an alarm, and the
   project session registers a DD. The import (koine/0.3/A05/T02) and the periodic review (D4) call
-  the same functions.
+  the same functions, with the same plan and findings views: `views.ts` is their one wiring, which the
+  agent (`ledger/agent/main.ts`) and the review (Periodic review, below) both take.
 - After a stop (N3): `git` clears itself at the next good round. For `main-rewritten`,
   `state-lost` and `effectivity` the project session decides, and the agent is stopped while
   `reconcile.json` is changed: after a rewrite (or `state-lost` from one), `through` is set to the
@@ -1946,6 +1965,87 @@ Tests: `tests/ledger/import.test.ts`, on the five projects' samples in `tests/fi
 (status pages cut down from koine@b1769d4a, with synthetic rows added, and the records the replay
 reads), committed into a
 temporary repository; the mirror and the reconciler on a temporary main merged into with `--no-ff`.
+
+### Periodic review
+
+The periodic review (koine/0.3/A05/T01 D4; ADR-0076 decisions 3, 8 and 10; koine's `metadata.md`,
+宣称与证据键 and 导出、对账与重建), in `ledger/review/`, is one command; the workflow
+`.github/workflows/ledger-review.yml` runs it every 6 hours (and by hand, `workflow_dispatch`; it is
+no required check), and the pusher runs it whenever `ledger` holds a new export, handing its result
+to the extractor (OD-D279 question 4; deploy/README.md, Pusher):
+
+```sh
+npm run -s ledger:review -- --repo <koine clone> [--main <rev>] [--ledger <rev>] [--refs <file>] \
+  [--since <commit>] [--out <file>]
+```
+
+It reads main (default `refs/remotes/origin/main`: its tree and first-parent history) and the export
+branch (default `refs/remotes/origin/ledger`, which is no export when it does not resolve; a `--ledger`
+given that does not resolve is a usage error) of the clone,
+and the remote's refs (`--refs`, the output of `git ls-remote`; default `git ls-remote origin` in the
+clone): only their names and the commits they name. `review.ts`:
+
+1. Chain and signatures: the branch loads as the export loads it (`ledger/export/branch.ts`), then
+   every event from seq 1 is verified as the export verifies it (`ledger/export/verify.ts`): the
+   chain, and the signature with the key of main's `atlas/ledger/keys/` whose range holds its seq, so
+   after a change of key the old events are verified with the old key. A branch that does not load is
+   `ledger-review-branch`; the first event that fails, `ledger-review-chain` or
+   `ledger-review-signature` (no key covering its seq included), the events after it unverified.
+2. The projection replayed (设计定): each event's form under main's ledger spec, as the server checks
+   its stored events at its start (`shared/ledger/validate.ts` with the chain keys;
+   `ledger-review-form`, at most 50 listed), then the replay of all events into the shared projection,
+   whose digest (the SHA-256 of its JCS text, as the rebuild gives it) is in the summary. Snapshot
+   files are not compared: T58's `next` comes from the numbers the agent handed out and T56 from the
+   plan the agent read, neither on main or the branch (the rebuild compares the projection too).
+3. The claims computed again: from the import's commit (the one the ledger's first `ig-` or `ic-`
+   event names, or `--since` for a ledger the import did not write) to HEAD.json's
+   `reconciled_through`, each commit's reconciler events (`rc-`) computed again by `recompute`
+   (Reconciler) and compared with those the export holds. The start's carry is the reconciler's prime
+   (`primeCarry`) with the closes the import holds at its commit (`importAt`, DD-224, for the projects
+   in 影子 or 已回退 there); the views are the agent's (`ledger/reconcile/views.ts`) at the effective
+   day `SPEC_GATE_FROM`; the genesis events, the importer's claims and the mirror's events are applied
+   as they are, so the recomputation starts from them (Import), and a backfill is read as the
+   reconciler reads it (records.ts). Nothing to compute while `reconciled_through` is 0 or the
+   import's commit. A difference, a `reconciled_through` off main's first-parent history or before the
+   import, a ledger with reconciled commits but no import event, or a commit that cannot be computed
+   again is the error `ledger-reconcile-mismatch` (the code `/quality` reads as 对账不符,
+   koine/0.3/A05/T02).
+4. Every reference re-read (`ledger-review-reread`): each `claim.confirm` and `record.merged` names
+   a commit of main's first-parent history and a record that is there at that commit; a reconciler's
+   confirmation (its own and the import's replay, `im-`) is carried by that record's YAML head, its
+   claims read as if the record were new (the claimed checks among the head's, a count's numerators,
+   since the confirmation carries the frozen denominator, a reopen within an entry of the head for the
+   task, else the same values); an importer's claim (`ic-`) is what no evidence key carries, so its
+   record is only found. Each genesis event's source `koine@<commit>:<path>:<line>` names a commit of
+   that history, a file there and lines it has. One process reads them all (`git cat-file --batch`).
+5. Unexpected branches and tags (设计定, DD-204, OD-D279 question 1): a branch is expected when it is
+   main, ledger, or its tip is the head of a pull request, open, merged or closed (`refs/pull/<n>/head`
+   in the remote's refs); a tag when a checkpoint record of koine on main (`kind: checkpoint`, `tag`
+   `koine@<name>` or `casxi-build@<name>`) names it; each other one is the warning
+   `ledger-review-unexpected-ref`, which does not fail the run. Refs that cannot be listed are
+   `ledger-review-refs`.
+
+Without the export branch (`ledger-review-no-export`), or without a key on main (no directory, or
+`keys.tsv` with its header alone: `ledger-review-no-key`), every diagnostic is info and the run does
+not fail (ADR-0076 decision 10): nothing is registered. A key directory that does not load is
+`ledger-review-keys`, a ledger spec of main that cannot be built `ledger-review-spec`. The command
+prints one line per diagnostic (`<level>: <code>: <message> (<path>:<line>)`, the path and line on the
+branch for an event's) and the summary as one JSON line (`main`, `ledger`, `seq`, `reconciledThrough`,
+`start`, `digest`, the counts, `infoOnly`, the levels and `ms`); `--out` writes the summary with the
+diagnostics, the file the extractor reads (`--ledger-review`). Exit codes: 0 without an error
+diagnostic, 1 with one (the workflow fails, and the project session registers a DD), 2 usage, 3 the
+review could not run (a git failure); the pusher turns such a run into a result of one error
+`ledger-review-failed` saying why, and uploads as usual (deploy/README.md, Pusher). The workflow
+checks out main with its whole history (`fetch-depth: 0`, which brings `origin/ledger`) without keeping
+credentials, lists the remote's refs with its read-only token, runs the command, and uploads the result
+file as the run's artifact, a failed run's too (kept 90 days, or the repository's shorter limit); its
+time limit is 30 minutes.
+
+Tests: `tests/ledger/review.test.ts` (a temporary koine with a key directory; the reconciler writing
+through the real agent into the stand-in of the server, its events written to a `ledger` branch as
+the export writes them; the workflow file; the extractor's `--ledger-review` on the sample tree),
+`tests/ledger/test-service.test.ts` (`--reconcile` and `--pulls`) and the pusher's
+(`deploy/tests/test_pusher.py`).
 
 ### Reading the export
 
