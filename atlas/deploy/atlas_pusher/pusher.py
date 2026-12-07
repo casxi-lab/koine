@@ -12,6 +12,11 @@ One run (the launchd agent starts one every 10 minutes):
    atlas source (<state>/atlas) and run its extractor there with CASXI_REPOS=<state>/repos. The
    source is casxi-atlas or, since casxi-build ADR-0054, the koine repository with the site in
    `atlas/`; app_dir() finds the site's directory at each commit.
+   When koine's export branch `ledger` moved since the last review (or the generator changed), first
+   run the periodic review of the ledger (`ledger/review/main.ts` of that checkout, koine/0.3/A05/T01
+   D4) on the mirror; its result file goes to the extractor (`--ledger-review`), so its diagnostics
+   are in the bundle and on /quality (OD-D279 question 4). Without a new export the last result is
+   given again.
 5. Check the bundle as the server will (atlas_server.bundle.read_dir), parse every file as JSON and
    compare its repository heads with the mirrors. A bundle that fails is never uploaded.
 6. Pack a deterministic tar.gz (fixed order, times, owners and modes) and PUT it with the token
@@ -66,6 +71,7 @@ SOURCES = {
 }
 COMMIT = re.compile(r"[0-9a-f]{40}")
 KEEP_TARBALLS = 3
+REVIEW = Path("ledger") / "review" / "main.ts"  # the periodic review, in the site's directory
 GIT_ENV = {"GIT_TERMINAL_PROMPT": "0", "LC_ALL": "C"}
 
 
@@ -251,11 +257,11 @@ class Pusher:
 
     # Sources ------------------------------------------------------------------------------
 
-    def ls_remote(self, url):
-        out = self.git("ls-remote", "--heads", url, "refs/heads/main", timeout=120)
+    def ls_remote(self, url, branch="main"):
+        out = self.git("ls-remote", "--heads", url, f"refs/heads/{branch}", timeout=120)
         for line in out.splitlines():
             sha, _, ref = line.partition("\t")
-            if ref == "refs/heads/main" and COMMIT.fullmatch(sha):
+            if ref == f"refs/heads/{branch}" and COMMIT.fullmatch(sha):
                 return sha
         return None
 
@@ -327,11 +333,63 @@ class Pusher:
             marker.write_text(lock + "\n")
         return app
 
-    def generate(self, atlas_dir, out_dir):
-        """Run the extractor of `atlas_dir` on the mirrors; the bundle lands in `out_dir` (named data)."""
+    def generate(self, atlas_dir, out_dir, review=None):
+        """Run the extractor of `atlas_dir` on the mirrors; the bundle lands in `out_dir` (named data).
+        `review`: the periodic review's result file, whose diagnostics join the bundle's."""
         out_dir.parent.mkdir(parents=True, exist_ok=True)
-        self.run_cmd([str(atlas_dir / "node_modules" / ".bin" / "tsx"), "extractor/main.ts", "--out", str(out_dir)],
+        extra = ["--ledger-review", str(review)] if review else []
+        self.run_cmd([str(atlas_dir / "node_modules" / ".bin" / "tsx"), "extractor/main.ts", "--out", str(out_dir), *extra],
                      cwd=atlas_dir, timeout=3600, env={"CASXI_REPOS": str(self.state / "repos")})
+
+    # The periodic review of the ledger -------------------------------------------------------
+
+    def review_state(self):
+        """What the last review read: {"ledger": tip or None, "generator": commit, "file": name or None}."""
+        try:
+            value = json.loads((self.state / "review" / "state.json").read_text())
+            return value if isinstance(value, dict) else {}
+        except (OSError, ValueError):
+            return {}
+
+    def review_due(self, ledger, generator):
+        """Whether the review runs: `ledger` (koine's export branch) moved, or the generator changed, since the last one."""
+        last = self.review_state()
+        return "generator" not in last or last.get("ledger") != ledger or last.get("generator") != generator
+
+    def run_review(self, atlas_dir, out):
+        """`ledger/review/main.ts --repo <mirror> --out <out>` of the generator; returns its exit code and output."""
+        args = [str(atlas_dir / "node_modules" / ".bin" / "tsx"), str(REVIEW), "--repo", str(self.state / "repos" / "casxi-build"), "--out", str(out)]
+        try:
+            p = subprocess.run(args, cwd=atlas_dir, capture_output=True, text=True, timeout=3600, env={**self.env, **GIT_ENV})
+        except (OSError, subprocess.TimeoutExpired) as e:
+            raise PushError(f"the periodic review failed: {e}") from None
+        return p.returncode, p.stdout, p.stderr
+
+    def review(self, atlas_dir, ledger, generator):
+        """Run the review when due; returns the result file to hand the extractor, or None.
+
+        Exit 0 or 1 (error diagnostics) both give a result; any other exit fails the run, so the next
+        run tries again. A generator without the review (an older server commit) gives none."""
+        d = self.state / "review"
+        if not self.review_due(ledger, generator):
+            last = self.review_state()
+            return d / last["file"] if last.get("file") and (d / last["file"]).is_file() else None
+        d.mkdir(parents=True, exist_ok=True)
+        if not (atlas_dir / REVIEW).is_file():
+            self.log(f"the generator {generator[:12]} has no periodic review of the ledger")
+            (d / "state.json").write_text(json.dumps({"ledger": ledger, "generator": generator, "file": None}, indent=1) + "\n")
+            return None
+        part = d / "review.json.part"
+        code, out, err = self.run_review(atlas_dir, part)
+        if code not in (0, 1) or not part.is_file():
+            lines = (err or out).strip().splitlines()
+            raise PushError(f"the periodic review exited {code}: {' / '.join(lines[-5:])}",
+                            detail=f"--- stdout ---\n{out}\n--- stderr ---\n{err}", line=error_line(lines))
+        os.replace(part, d / "review.json")
+        (d / "state.json").write_text(json.dumps({"ledger": ledger, "generator": generator, "file": "review.json"}, indent=1) + "\n")
+        summary = (out.strip().splitlines() or [""])[-1]
+        self.log(f"ledger review at {str(ledger)[:12]}: exit {code} {summary[:300]}")
+        return d / "review.json"
 
     # Runs ---------------------------------------------------------------------------------
 
@@ -454,15 +512,19 @@ class Pusher:
             remote = self.remote_heads()
             if remote.get("casxi-build") is None:
                 raise PushError("casxi-build has no main")
-            if info is not None and not force and self.up_to_date(info, remote, generator):
+            # koine's export branch: a new export is reviewed again (OD-D279 question 4).
+            ledger = self.ls_remote(self.sources["casxi-build"], "ledger")
+            due = self.review_due(ledger, generator)
+            if info is not None and not force and not due and self.up_to_date(info, remote, generator):
                 if self.verbose:
                     self.log(f"up to date: casxi-build {remote['casxi-build'][:12]}, generator {generator[:12]}")
                 return 0
             heads = self.sync_mirrors(remote)
             atlas = self.prepare_generator(generator)
+            review = self.review(atlas, ledger, generator)
             root = self.state / "work" / "data"
             self.log(f"generating with atlas {generator[:12]} from casxi-build {heads['casxi-build'][:12]}")
-            self.generate(atlas, root)
+            self.generate(atlas, root, review)
         manifest = check_bundle(root, schema, heads)
         stamp = time.strftime("%Y%m%dT%H%M%SZ", time.gmtime())
         name = f"{stamp}-{manifest['buildHead'][:12]}.tar.gz"

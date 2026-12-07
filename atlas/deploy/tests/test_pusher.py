@@ -164,6 +164,7 @@ class FakeGenerator(Pusher):
     def __init__(self, *args, corrupt=False, failing=0, **kw):
         super().__init__(*args, **kw)
         self.generated, self.prepared, self.corrupt, self.failing = [], [], corrupt, failing
+        self.reviews = []  # the review file each generation was given
 
     def volume_mounted(self):
         return True
@@ -172,7 +173,8 @@ class FakeGenerator(Pusher):
         self.prepared.append(commit)
         return self.state / "atlas"
 
-    def generate(self, atlas_dir, out_dir):
+    def generate(self, atlas_dir, out_dir, review=None):
+        self.reviews.append(review)
         if self.failing:
             # As the real extractor fails: an error line above a stack trace, via run_cmd.
             self.failing -= 1
@@ -191,6 +193,31 @@ class FakeGenerator(Pusher):
         if self.corrupt:
             files = {**files, "core.json": files["core.json"] + b" "}
         write_bundle(out_dir, files, manifest)
+
+
+class ReviewingGenerator(FakeGenerator):
+    """A generator checkout that holds the periodic review (ledger/review/main.ts): its runs are
+    recorded, and each writes a result file and exits with `code`."""
+
+    def __init__(self, *args, code=1, **kw):
+        super().__init__(*args, **kw)
+        self.code, self.ran = code, []
+
+    def prepare_generator(self, commit):
+        app = super().prepare_generator(commit)
+        (app / "ledger" / "review").mkdir(parents=True, exist_ok=True)
+        (app / "ledger" / "review" / "main.ts").write_text("// the review\n")
+        return app
+
+    def run_review(self, atlas_dir, out):
+        mirror = self.state / "repos" / "casxi-build"
+        ledger = subprocess.run(["git", "rev-parse", "--verify", "--quiet", "refs/remotes/origin/ledger"], cwd=mirror,
+                                capture_output=True, text=True).stdout.strip() or None
+        self.ran.append(ledger)
+        if self.code in (0, 1):
+            Path(out).write_text(json.dumps({"ledger": ledger, "diagnostics": [
+                {"level": "error", "code": "ledger-reconcile-mismatch", "message": "m"}]}) + "\n")
+        return self.code, '{"levels":{"error":1}}\n', "ledger:review: git failed\n" if self.code == 3 else ""
 
 
 class EndToEndTest(unittest.TestCase):
@@ -268,6 +295,56 @@ class EndToEndTest(unittest.TestCase):
         p, out = self.pusher()
         self.assertEqual(p.run(generator=OTHER), 0, out.getvalue())
         self.assertEqual((p.prepared, self.store.current().meta["generator"]), ([OTHER], OTHER))
+
+    def test_the_ledger_review_runs_on_a_new_export(self):
+        # The first run reviews (nothing reviewed yet) and hands the result to the extractor.
+        p, out = self.pusher_with(ReviewingGenerator)
+        self.assertEqual(p.run(), 0, out.getvalue())
+        result = self.state / "review" / "review.json"
+        self.assertEqual((p.ran, p.reviews), ([None], [result]))
+        self.assertEqual(json.loads((self.state / "review" / "state.json").read_text()),
+                         {"ledger": None, "generator": COMMIT, "file": "review.json"})
+        self.assertIn("ledger review at None: exit 1", out.getvalue())
+        # Nothing changed: no review, no generation.
+        p, out = self.pusher_with(ReviewingGenerator)
+        self.assertEqual((p.run(), p.ran, p.generated), (0, [], []))
+        # koine's export branch moves while main does not: reviewed again, and the bundle regenerated with it.
+        git("push", "--quiet", "origin", "main:ledger", cwd=self.build_work)
+        tip = git("rev-parse", "main", cwd=self.build_work)
+        p, out = self.pusher_with(ReviewingGenerator)
+        self.assertEqual(p.run(), 0, out.getvalue())
+        self.assertEqual((p.ran, p.reviews, len(p.generated)), ([tip], [result], 1))
+        self.assertEqual(json.loads((self.state / "review" / "state.json").read_text())["ledger"], tip)
+        # main moves, the export does not: the last result is given again, without a review.
+        commit(self.build_work, "build two")
+        git("push", "--quiet", "origin", "main", cwd=self.build_work)
+        p, out = self.pusher_with(ReviewingGenerator)
+        self.assertEqual(p.run(), 0, out.getvalue())
+        self.assertEqual((p.ran, p.reviews), ([], [result]))
+
+    def test_a_review_that_cannot_run_fails_the_run(self):
+        p, out = self.pusher_with(ReviewingGenerator, code=3)
+        self.assertEqual(p.run(), 1)
+        self.assertIn("FAILED the periodic review exited 3: ledger:review: git failed", out.getvalue())
+        self.assertEqual(p.generated, [])
+        self.assertFalse((self.state / "review" / "state.json").exists())
+        self.assertIsNone(self.store.current())
+
+    def test_a_generator_without_the_review_gives_none(self):
+        p, out = self.pusher()
+        self.assertEqual(p.run(), 0, out.getvalue())
+        self.assertEqual(p.reviews, [None])
+        self.assertIn("has no periodic review of the ledger", out.getvalue())
+        self.assertEqual(json.loads((self.state / "review" / "state.json").read_text())["file"], None)
+        p, out = self.pusher()
+        self.assertEqual((p.run(), p.generated), (0, []))
+
+    def pusher_with(self, cls, **kw):
+        out = io.StringIO()
+        p = cls(server=f"http://127.0.0.1:{self.servers[1].server_port}", state=self.state,
+                root=self.tmp.name, sources={"casxi-build": self.build_url, "krepi": self.krepi_url},
+                out=out, env=self.env, **kw)
+        return p, out
 
     def test_untracked_mirror_is_removed(self):
         p, out = self.pusher()
