@@ -365,6 +365,27 @@ export function applyEvent(spec: LedgerSpec, p: Projection, ev: LedgerEvent): vo
   }
 }
 
+/**
+ * A deep copy that goes on alone (DD-217: the agent's working state is the stored events' projection
+ * with the queued events applied to a copy). The maps keep no prototype, as the projection's own do,
+ * so applying events to the copy gives what a replay gives, key for key.
+ */
+export function cloneProjection(p: Projection): Projection {
+  const copyDict = <T>(m: Record<string, T>, each: (v: T) => T): Record<string, T> => {
+    const out = dict<T>();
+    for (const k of Object.keys(m)) out[k] = each(m[k]);
+    return out;
+  };
+  const plain = <T>(v: T): T => structuredClone(v);
+  const group = (g: Group): Group => ({
+    subjects: copyDict(g.subjects, v => v),
+    tasks: copyDict(g.tasks, t => ({ ...plain(t), progress: copyDict(t.progress, v => v) })),
+    decisions: copyDict(g.decisions, plain), leases: copyDict(g.leases, plain), notices: copyDict(g.notices, plain),
+    slots: copyDict(g.slots, plain), cutovers: copyDict(g.cutovers, plain), acks: copyDict(g.acks, plain),
+  });
+  return { seq: p.seq, groups: { main: group(p.groups.main), shadow: group(p.groups.shadow) } };
+}
+
 /** The projection of events in seq order. */
 export function replay(spec: LedgerSpec, events: readonly LedgerEvent[]): Projection {
   const p = emptyProjection();

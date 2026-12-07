@@ -9,6 +9,10 @@
 //   { op: 'submit', cwd, actor, events: [draft, …] }   drafts: type, subject, payload, and optionally
 //                                                      project (declared), source, expect, note,
 //                                                      corrects, id
+//   { op: 'preview', cwd, actor, events: [draft, …] }  the drafts completed and judged as `submit`
+//                                                      would, each after the ones before it, neither
+//                                                      signed nor sent (koine/0.3/A03/T01: the writing
+//                                                      tool's preview; outside a worktree: not judged)
 //   { op: 'take', cwd, actor, prefix }                 the next number of the project's lease
 //   { op: 'flush', cwd, actor }                        post what waits, now
 //   { op: 'status', cwd, actor }                       what waits, refusals not yet told, the koine
@@ -19,16 +23,20 @@
 // Every answer carries `rejected`: queued events of the project refused when they were posted later
 // (inventory row 60), each told once.
 //
+// The agent keeps one projection of the stored events, and the index of shared/ledger/facts.ts beside
+// it, as the mirror grows (DD-217): the guards, the numbers and the preview read it, with the queued
+// events applied to a copy; nothing replays the whole ledger per request.
+//
 // The source follows the channel (inventory row 90): on the socket a session gets `session`, or
 // `transcribed` for a `decision.answer` and for a `notice.ack` the sender transcribes; never
 // `importer`, `reconciler` or `exporter`, whose writers run inside the agent's process
 // (`submitInternal`; koine/0.3/A05/T01, T02 and batch 3), out of the owner's reach.
 
 import { createPublicKey, randomUUID, type KeyObject } from 'node:crypto';
-import { factOf, genesisFacts } from '../../shared/ledger/genesis.ts';
+import { FactsIndexer, type IndexSource } from '../../shared/ledger/facts.ts';
 import { guard, mayTake, numberSubject, type GuardContext, type GuardEvent, type GuardRefusal, type LedgerState, type PlanView } from '../../shared/ledger/guards.ts';
 import { jcs } from '../../shared/ledger/jcs.ts';
-import { groupOf, groupOfEvent, replay, type LedgerEvent, type Projection } from '../../shared/ledger/projection.ts';
+import { applyEvent, cloneProjection, emptyProjection, groupOf, groupOfEvent, type LedgerEvent, type Projection } from '../../shared/ledger/projection.ts';
 import { isSharedPrefix, type LedgerSpec } from '../../shared/ledger/spec.ts';
 import { validateEvent } from '../../shared/ledger/validate.ts';
 import type { KeyDirectory } from '../export/keys.ts';
@@ -49,7 +57,7 @@ export interface AgentDeps {
    * The plan view (guards.ts): fixed, or on the projection a guard judges and its events
    * (koine/0.3/A03/T01: ledger/plan.ts's viewOn over koine main's plan).
    */
-  plan: PlanView | ((state: Projection, events: readonly LedgerEvent[]) => PlanView);
+  plan: PlanView | ((state: Projection, events: IndexSource) => PlanView);
   effectivity(project: string): LedgerState | undefined;
   /** The time, `YYYY-MM-DDTHH:MM:SSZ` (injected, 护栏 8). */
   now(): string;
@@ -71,8 +79,8 @@ export interface AgentDeps {
 
 export interface Actor { session: string; label: string; role?: string }
 export interface Draft { type: string; subject: string; payload: Record<string, unknown>; project?: string; source?: string; expect?: number; note?: string; corrects?: number; id?: string }
-export interface Outcome { index: number; id?: string; status: 'stored' | 'queued' | 'refused' | 'skipped'; seq?: number; code?: string; reason?: string }
-export interface Answer { ok: boolean; code?: string; reason?: string; project?: string; outcomes?: Outcome[]; number?: string; waiting?: number; rejected: Rejection[]; koine?: string; export?: unknown; reconcile?: unknown; import?: unknown }
+export interface Outcome { index: number; id?: string; status: 'stored' | 'queued' | 'refused' | 'skipped' | 'preview' | 'outside'; seq?: number; code?: string; reason?: string; event?: Record<string, unknown> }
+export interface Answer { ok: boolean; code?: string; reason?: string; project?: string; outcomes?: Outcome[]; number?: string; mode?: string; waiting?: number; rejected: Rejection[]; koine?: string; export?: unknown; reconcile?: unknown; import?: unknown }
 
 type Signed = Record<string, unknown> & { id: string; type: string; project: string; subject: string; mode: string; source: string; payload: Record<string, unknown> };
 type Entry = QueueEntry & { order: number };
@@ -80,7 +88,7 @@ type Entry = QueueEntry & { order: number };
 const SESSION_SOURCES = new Set(['session', 'transcribed']);
 const isObj = (v: unknown): v is Record<string, unknown> => v !== null && typeof v === 'object' && !Array.isArray(v);
 const fail = (code: string, reason: string): Answer => ({ ok: false, code, reason, rejected: [] });
-const refused = (x: Signed | GuardRefusal): x is GuardRefusal => !('sig' in x);
+const refused = (x: Signed | GuardRefusal): x is GuardRefusal => !('payload' in x);
 const SIG_PLACEHOLDER = `${'A'.repeat(86)}==`;
 
 /** Whether a stored event is this signed one: the same JCS text once the server's keys are taken away. */
@@ -97,6 +105,8 @@ function sameDraft(stored: LedgerEvent, draft: Record<string, unknown>): boolean
 export class Agent {
   private readonly d: AgentDeps;
   private tail: Promise<unknown> = Promise.resolve();
+  /** The stored events' projection and index, as far as `seq` (DD-217); rebuilt when the mirror is not the one it followed or the spec changed. */
+  private live?: { seq: number; last: LedgerEvent | undefined; p: Projection; ix: FactsIndexer };
 
   constructor(deps: AgentDeps) {
     this.d = deps;
@@ -117,6 +127,7 @@ export class Agent {
     if (where.kind === 'refused') return fail(where.code, where.reason);
     const a = actor as unknown as Actor;
     if (where.kind === 'outside') {
+      if (req.op === 'preview') return this.previewOutside(req.events);
       if (req.op !== 'submit') return fail('not-in-worktree', 'the writer is in no worktree');
       return this.queueOutside(a, req.events);
     }
@@ -127,6 +138,9 @@ export class Agent {
     switch (req.op) {
       case 'submit':
         answer = await this.submit(project, a, req.events);
+        break;
+      case 'preview':
+        answer = this.preview(project, a, req.events);
         break;
       case 'take':
         answer = await this.take(project, a, req.prefix);
@@ -162,15 +176,46 @@ export class Agent {
     return all.length ? Math.max(...all) + 1 : 1;
   }
 
-  /** The stored events with the signed queued ones after them, each at the seq it will take (the agent is the only writer). */
-  private workingEvents(): LedgerEvent[] {
+  /** The signed queued events, each at the seq it will take after the stored ones (the agent is the only writer). */
+  private queuedEvents(): LedgerEvent[] {
     const head = this.d.store.head().seq;
-    const queued = this.signedEntries().map((e, i) => ({ ...e.event, seq: head + 1 + i }) as LedgerEvent);
-    return [...this.d.store.mirror(), ...queued];
+    return this.signedEntries().map((e, i) => ({ ...e.event, seq: head + 1 + i }) as LedgerEvent);
+  }
+
+  /** The stored events' projection and index, brought up to the mirror's head event by event (DD-217). */
+  private stored(): { p: Projection; ix: FactsIndexer } {
+    const mirror = this.d.store.mirror();
+    let l = this.live;
+    if (!l || l.seq > mirror.length || (l.seq > 0 && mirror[l.seq - 1] !== l.last)) {
+      l = this.live = { seq: 0, last: undefined, p: emptyProjection(), ix: new FactsIndexer(this.d.spec) };
+    }
+    for (; l.seq < mirror.length; l.seq++) {
+      applyEvent(this.d.spec, l.p, mirror[l.seq]);
+      l.ix.add(mirror[l.seq]);
+    }
+    l.last = mirror[mirror.length - 1];
+    return l;
+  }
+
+  /**
+   * The working state: the stored events' projection and index, with the signed queued events and
+   * then `after` applied to copies (the stored ones are shared, never changed here).
+   */
+  private workingState(after: readonly LedgerEvent[] = []): { p: Projection; ix: FactsIndexer } {
+    const base = this.stored();
+    const more = [...this.queuedEvents(), ...after];
+    if (more.length === 0) return base;
+    const p = cloneProjection(base.p);
+    const ix = base.ix.clone();
+    for (const ev of more) {
+      applyEvent(this.d.spec, p, ev);
+      ix.add(ev);
+    }
+    return { p, ix };
   }
 
   private working(): Projection {
-    return replay(this.d.spec, this.workingEvents());
+    return this.workingState().p;
   }
 
   /**
@@ -188,13 +233,12 @@ export class Agent {
     return this.d.store.projects().flatMap(p => Object.entries(this.d.store.project(p).taken).flatMap(([prefix, ns]) => ns.map(n => numberSubject(prefix, n))));
   }
 
-  /** The guards' context on `state`, the projection of `events` (the imported facts are read from the same events). */
-  private context(state: Projection, events: readonly LedgerEvent[], writer: string | undefined, self?: Entry): GuardContext {
-    let facts: ReturnType<typeof genesisFacts> | undefined;
+  /** The guards' context on `state` and the index of the same events (the imported facts are read from it). */
+  private context(state: Projection, ix: FactsIndexer, writer: string | undefined, self?: Entry): GuardContext {
     return {
-      spec: this.d.spec, state, plan: typeof this.d.plan === 'function' ? this.d.plan(state, events) : this.d.plan, effectivity: p => this.d.effectivity(p), writer,
+      spec: this.d.spec, state, plan: typeof this.d.plan === 'function' ? this.d.plan(state, () => ix.index()) : this.d.plan, effectivity: p => this.d.effectivity(p), writer,
       queuedSubjects: this.queuedSubjects(self), taken: this.takenSubjects(),
-      genesis: (p, f, k) => factOf((facts ??= genesisFacts(this.d.spec, events)), p, f, k)?.value,
+      genesis: (p, f, k) => ix.genesis().get(p)?.get(`${f}\u0000${k}`)?.value,
       mirrored: (p, c) => this.d.mirrored?.(p, c),
     };
   }
@@ -273,8 +317,8 @@ export class Agent {
         continue;
       }
       const writer = SESSION_SOURCES.has(ev.source) ? ev.project : undefined;
-      const stored = this.d.store.mirror();
-      const why = guard(this.context(replay(this.d.spec, stored), stored, writer, e), ev as unknown as GuardEvent);
+      const stored = this.stored();
+      const why = guard(this.context(stored.p, stored.ix, writer, e), ev as unknown as GuardEvent);
       if (why) {
         this.drop(e.project, e.order);
         this.reject(e.project, ev, why.code, why.reason);
@@ -306,8 +350,13 @@ export class Agent {
     return 'session';
   }
 
-  /** The draft completed, checked for form, judged and signed; or why not. `self`: the queue entry it comes from. */
-  private prepare(project: string, actor: Actor, d: Draft, at: string, writer: string | undefined, forcedSource?: string, self?: Entry, forcedMode?: string): Signed | GuardRefusal {
+  /**
+   * The draft completed, checked for form, judged and signed; or why not. `o.source` and `o.mode`: the
+   * agent's own sources'; `o.self`: the queue entry it comes from; `o.after`: events judged as if
+   * stored after the working ones (a preview's earlier drafts); `o.sign: false`: not signed (preview).
+   */
+  private prepare(project: string, actor: Actor, d: Draft, at: string, writer: string | undefined, o: { source?: string; self?: Entry; mode?: string; after?: readonly LedgerEvent[]; sign?: boolean } = {}): Signed | GuardRefusal {
+    const { source: forcedSource, self, mode: forcedMode } = o;
     if (!isObj(d) || typeof d.type !== 'string' || typeof d.subject !== 'string' || !isObj(d.payload)) return { code: 'bad-draft', reason: 'a draft has type, subject and payload' };
     if (d.project !== undefined && d.project !== project) return { code: 'other-project', reason: `the draft is declared for ${String(d.project)}, the worktree is ${project}'s` };
     const source = forcedSource ?? this.source(project, d);
@@ -319,8 +368,7 @@ export class Agent {
     if (forcedMode !== undefined && !allowed.includes(forcedMode)) return { code: 'bad-draft', reason: `${source} cannot give the mode ${forcedMode}` };
     const mode = forcedMode ?? modeFor(this.d.effectivity(project), source);
     if (!mode) return { code: 'not-effective', reason: `${project} is not in the effectivity table as a project that takes ${source} events` };
-    const events = this.workingEvents();
-    const state = replay(this.d.spec, events);
+    const { p: state, ix } = this.workingState(o.after);
     const draft: Record<string, unknown> = {
       id: d.id ?? (this.d.newId ?? randomUUID)(), type: d.type, project, subject: d.subject, expect: 0, mode, source,
       actor: { session: actor.session, label: actor.label, ...(actor.role === undefined ? {} : { role: actor.role }) }, at, payload: d.payload,
@@ -330,8 +378,9 @@ export class Agent {
     // The form first (with a placeholder signature), so the guards read a payload of the right form (review L3).
     const form = validateEvent(this.d.spec, { ...draft, sig: SIG_PLACEHOLDER });
     if (form) return { code: `form-${form.status}`, reason: form.error };
-    const why = guard(this.context(state, events, writer, self), draft as unknown as GuardEvent);
+    const why = guard(this.context(state, ix, writer, self), draft as unknown as GuardEvent);
     if (why) return why;
+    if (o.sign === false) return draft as unknown as Signed;
     const keyed = this.keyInUse();
     if (keyed) return keyed;
     return { ...draft, sig: signEvent(this.d.key, draft) } as unknown as Signed;
@@ -370,6 +419,42 @@ export class Agent {
     }
     if (r.status === 'refused') return { index: 0, id: ev.id, status: 'refused', code: r.code, reason: r.reason };
     return { index: 0, id: ev.id, status: 'stored', seq: r.seq };
+  }
+
+  /**
+   * The drafts as `submit` would complete and judge them, each on the working state with the drafts
+   * before it applied, neither signed nor sent (koine/0.3/A03/T01 D1: the writing tool's preview,
+   * inventory no 1–4). Stops at the first refusal, as `submit` does.
+   */
+  private preview(project: string, actor: Actor, events: unknown): Answer {
+    if (!Array.isArray(events) || events.length === 0 || events.length > this.d.spec.limits.batchEvents) return fail('bad-request', `events is a list of 1 to ${this.d.spec.limits.batchEvents} drafts`);
+    const head = this.d.store.head().seq + this.signedEntries().length;
+    const after: LedgerEvent[] = [];
+    const outcomes: Outcome[] = [];
+    for (let i = 0; i < events.length; i++) {
+      const ev = this.prepare(project, actor, events[i] as Draft, this.d.now(), project, { after, sign: false });
+      if (refused(ev)) {
+        outcomes.push({ index: i, status: 'refused', code: ev.code, reason: ev.reason });
+        return { ok: false, project, outcomes, rejected: [] };
+      }
+      outcomes.push({ index: i, id: ev.id, status: 'preview', event: ev });
+      after.push({ ...ev, seq: head + after.length + 1 } as unknown as LedgerEvent);
+    }
+    return { ok: true, project, outcomes, rejected: [] };
+  }
+
+  /** Outside any worktree a preview judges nothing: the drafts would wait, unjudged, until sent from their project's worktree (inventory no 82). */
+  private previewOutside(events: unknown): Answer {
+    if (!Array.isArray(events) || events.length === 0) return fail('bad-request', 'events is a list of drafts');
+    const task = new RegExp(this.d.spec.shapes.task);
+    const outcomes: Outcome[] = [];
+    for (const [i, d] of (events as Draft[]).entries()) {
+      if (!isObj(d) || typeof d.subject !== 'string' || typeof d.type !== 'string' || !isObj(d.payload)) return fail('bad-draft', 'a draft has type, subject and payload');
+      if (task.test(d.subject) || d.type.startsWith('claim.') || d.type === 'record.merged') return fail('not-in-worktree', `${d.type} ${d.subject} is written from the task's worktree`);
+      if (typeof d.project !== 'string' || !this.d.spec.projects.includes(d.project)) return fail('no-declared-project', 'outside a worktree a draft declares its project');
+      outcomes.push({ index: i, status: 'outside', reason: `waits unjudged and unsigned until the writing tool runs in a worktree of ${d.project}` });
+    }
+    return { ok: true, outcomes, rejected: [] };
   }
 
   private async submit(project: string, actor: Actor, events: unknown): Promise<Answer> {
@@ -426,7 +511,7 @@ export class Agent {
         continue;
       }
       // The entry leaves the queue only with a result: sent, queued signed, or refused and told (review L1).
-      const ev = this.prepare(project, e.actor as unknown as Actor, e.draft as unknown as Draft, e.at, project, undefined, e);
+      const ev = this.prepare(project, e.actor as unknown as Actor, e.draft as unknown as Draft, e.at, project, { self: e });
       if (refused(ev) && ev.code === 'key-not-in-use') return; // drafts wait, unsigned, until the key is the one in use
       if (refused(ev)) {
         this.drop(project, e.order);
@@ -465,7 +550,7 @@ export class Agent {
     const n = free[0];
     this.edit(project, s => (s.taken[prefix] = [...(s.taken[prefix] ?? []), n].sort((x, y) => x - y)));
     if (free.length - 1 <= 1 && !isSharedPrefix(this.d.spec, prefix)) await this.lease(project, actor, prefix, mode);
-    return { ok: true, project, number: numberSubject(prefix, n), rejected: [] };
+    return { ok: true, project, number: numberSubject(prefix, n), mode, rejected: [] };
   }
 
   /** Forget taken numbers that events now name. */
@@ -478,16 +563,23 @@ export class Agent {
 
   /** The leased numbers of `prefix` no event names and no one has taken, ascending. */
   private free(project: string, prefix: string, mode: string): number[] {
-    const events = this.workingEvents();
-    const g = replay(this.d.spec, events).groups[groupOf(mode)];
+    const g = this.working().groups[groupOf(mode)];
     const taken = new Set(this.d.store.project(project).taken[prefix] ?? []);
     const queued = new Set(this.queuedSubjects());
     const out: number[] = [];
     const segs = Object.hasOwn(g.leases, prefix) ? g.leases[prefix].segments : [];
-    // A shared prefix's segment is the project whose lease painted it last (its seq).
-    const mine = isSharedPrefix(this.d.spec, prefix) ? new Set(events.filter(ev => ev.type === 'id.lease' && ev.subject === prefix && ev.project === project).map(ev => ev.seq)) : undefined;
+    // A shared prefix's segment is the project whose lease painted it last: the event at its seq,
+    // stored or queued (read by seq, not by going through the events; DD-217).
+    const mirror = this.d.store.mirror();
+    const queuedEvs = this.queuedEvents();
+    const eventAt = (seq: number) => (seq <= mirror.length ? mirror[seq - 1] : queuedEvs[seq - mirror.length - 1]);
+    const shared = isSharedPrefix(this.d.spec, prefix);
+    const mine = (seq: number) => {
+      const ev = eventAt(seq);
+      return ev?.type === 'id.lease' && ev.subject === prefix && ev.project === project;
+    };
     for (const s of segs) {
-      if (s.state !== 'leased' || (mine && !mine.has(s.seq))) continue;
+      if (s.state !== 'leased' || (shared && !mine(s.seq))) continue;
       for (let n = s.from; n <= s.to; n++) {
         const subj = numberSubject(prefix, n);
         if (!taken.has(n) && !Object.hasOwn(g.subjects, subj) && !queued.has(subj)) out.push(n);
@@ -523,7 +615,7 @@ export class Agent {
     return (this.tail = this.tail.then(async () => {
       const out: Outcome[] = [];
       for (let i = 0; i < drafts.length; i++) {
-        const ev = this.prepare(drafts[i].project, actor, drafts[i], this.d.now(), undefined, source);
+        const ev = this.prepare(drafts[i].project, actor, drafts[i], this.d.now(), undefined, { source });
         if (refused(ev)) {
           out.push({ index: i, status: 'refused', code: ev.code, reason: ev.reason });
           break;
@@ -568,7 +660,7 @@ export class Agent {
           out.push({ index: i, id: d.id, status: 'refused', code: 'id-conflict', reason: `${d.id} is stored with other content (seq ${same.seq})` });
           break;
         }
-        const ev = this.prepare(drafts[i].project, actor, { ...drafts[i], source: undefined }, this.d.now(), undefined, src, undefined, drafts[i].mode);
+        const ev = this.prepare(drafts[i].project, actor, { ...drafts[i], source: undefined }, this.d.now(), undefined, { source: src, mode: drafts[i].mode });
         if (refused(ev)) {
           out.push({ index: i, id: drafts[i].id, status: 'refused', code: ev.code, reason: ev.reason });
           break;
@@ -583,11 +675,22 @@ export class Agent {
     return run;
   }
 
-  /** Take the ledger spec of a newer main (after a fetch of the agent's koine clone), between requests. */
+  /** Take the ledger spec of a newer main (after a fetch of the agent's koine clone), between requests; the projection is made again with it. */
   setSpec(spec: LedgerSpec): void {
     this.tail = this.tail.then(() => {
       this.d.spec = spec;
+      this.live = undefined;
     });
+  }
+
+  /**
+   * The stored events' projection the agent keeps (DD-217), for the export when it writes up to `seq`
+   * under `spec`; undefined at another seq or spec. The caller reads it and changes nothing in it.
+   */
+  projectionAt(seq: number, spec: LedgerSpec): Projection | undefined {
+    if (spec !== this.d.spec) return undefined;
+    const s = this.stored();
+    return this.live?.seq === seq && this.d.store.head().seq === seq ? s.p : undefined;
   }
 
   /** Read what the mirror lacks (at start, and on a timer); false when homelab is unreachable. */

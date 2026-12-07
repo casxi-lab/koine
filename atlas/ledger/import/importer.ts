@@ -29,6 +29,7 @@ import { createHash } from 'node:crypto';
 import type { TableSpec } from '../../extractor/lib/spec.ts';
 import { PASS_OVER_PROJECTS, SEVERITY_FROM, WAIT_TAGS } from '../../extractor/sources/stage-pages.ts';
 import { assigneesOf, parseProgressReadme } from '../../extractor/sources/status.ts';
+import type { IndexSource } from '../../shared/ledger/facts.ts';
 import { factKey } from '../../shared/ledger/genesis.ts';
 import { jcs } from '../../shared/ledger/jcs.ts';
 import { applyEvent, emptyProjection, type LedgerEvent, type Projection } from '../../shared/ledger/projection.ts';
@@ -68,7 +69,7 @@ export interface ImportOptions {
   /** The projects to import; default: every project the overview links a stage status page for. */
   projects?: readonly string[];
   /** The plan at a commit (koine/0.3/A03/T01: ledger/plan.ts, after `planReady`); undefined answers hold the replay. */
-  planAt(commit: string, state: Projection, events?: readonly LedgerEvent[]): ReconcilePlan;
+  planAt(commit: string, state: Projection, events?: IndexSource): ReconcilePlan;
   /** Read the plan at a commit before planAt is asked about it; absent: planAt needs nothing read. */
   planReady?(commit: string): Promise<unknown>;
   effectiveDay(): string | undefined;

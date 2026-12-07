@@ -10,11 +10,11 @@
 // - the findings and their 承接任务: the imported `finding.row` facts in force (genesis.ts); the
 //   findings of `finding.*` events join them when their projection is in atlas/shared (batch 2).
 
-import { genesisFacts } from './genesis.ts';
+import { genesisStep, type Fact } from './genesis.ts';
 import type { FindingFacts, LedgerFacts, TaskFacts } from './next.ts';
 import { groupOfEvent, ownerOf, type Group, type LedgerEvent } from './projection.ts';
 import type { LedgerSpec } from './spec.ts';
-import { stopUntils } from './wait.ts';
+import { stopStep } from './wait.ts';
 
 /** What the events give beyond the projection's main group. */
 export interface FactsIndex {
@@ -32,39 +32,84 @@ const strList = (v: unknown): string[] => (Array.isArray(v) ? v.filter((x): x is
 
 /** The index of the events in seq order (main group). */
 export function factsIndex(spec: LedgerSpec, events: readonly LedgerEvent[]): FactsIndex {
-  const waitSeq = new Map<string, number>();
-  const merged = new Map<string, number>();
-  const pending = new Map<string, { subject: string; claim: string }>();
-  const taskShape = new RegExp(spec.shapes.task);
-  for (const ev of events) {
-    if (groupOfEvent(spec, ev) !== 'main') continue;
-    if (ev.type === 'wait.set') waitSeq.set(ev.subject, ev.seq);
-    if (ev.type === 'record.merged' && !merged.has(ev.subject)) merged.set(ev.subject, ev.seq);
-    if (ev.type === 'wait.clear') waitSeq.delete(ev.subject);
-    if (ev.type === 'genesis' && ev.payload.fact === 'wait.set' && isObj(ev.payload.value) && typeof ev.payload.value.task === 'string' && taskShape.test(ev.payload.value.task)) {
-      if (ev.payload.value.removed === true) waitSeq.delete(ev.payload.value.task);
-      else waitSeq.set(ev.payload.value.task, ev.seq);
+  const x = new FactsIndexer(spec);
+  for (const ev of events) x.add(ev);
+  return x.index();
+}
+
+/**
+ * The index kept as the events come, one at a time in seq order (DD-217): the ledger agent keeps one
+ * beside its projection, and the reconciler's self-check beside its state, so neither reads the
+ * events again for each judgement. `factsIndex` is this over a list; both give the same index.
+ */
+export class FactsIndexer {
+  private readonly spec: LedgerSpec;
+  private readonly waitSeq = new Map<string, number>();
+  private readonly merged = new Map<string, number>();
+  private readonly pending = new Map<string, { subject: string; claim: string }>();
+  private readonly stops = new Map<string, string | null>();
+  private readonly facts = new Map<string, Map<string, Fact>>();
+  private readonly taskShape: RegExp;
+
+  constructor(spec: LedgerSpec) {
+    this.spec = spec;
+    this.taskShape = new RegExp(spec.shapes.task);
+  }
+
+  add(ev: LedgerEvent): void {
+    stopStep(this.spec, this.stops, ev, 'main');
+    genesisStep(this.spec, this.facts, ev);
+    if (groupOfEvent(this.spec, ev) !== 'main') return;
+    if (ev.type === 'wait.set') this.waitSeq.set(ev.subject, ev.seq);
+    if (ev.type === 'record.merged' && !this.merged.has(ev.subject)) this.merged.set(ev.subject, ev.seq);
+    if (ev.type === 'wait.clear') this.waitSeq.delete(ev.subject);
+    if (ev.type === 'genesis' && ev.payload.fact === 'wait.set' && isObj(ev.payload.value) && typeof ev.payload.value.task === 'string' && this.taskShape.test(ev.payload.value.task)) {
+      if (ev.payload.value.removed === true) this.waitSeq.delete(ev.payload.value.task);
+      else this.waitSeq.set(ev.payload.value.task, ev.seq);
     }
     if (ev.type.startsWith('claim.') && typeof ev.payload.claim === 'string' && typeof ev.payload.record === 'string') {
       const k = `${ev.subject}\u0000${ev.payload.claim}\u0000${ev.payload.record}`;
-      if (ev.type === 'claim.propose') pending.set(k, { subject: ev.subject, claim: ev.payload.claim });
-      else pending.delete(k);
+      if (ev.type === 'claim.propose') this.pending.set(k, { subject: ev.subject, claim: ev.payload.claim });
+      else this.pending.delete(k);
     }
   }
-  const claims = new Map<string, Set<string>>();
-  for (const p of pending.values()) claims.set(p.subject, (claims.get(p.subject) ?? new Set()).add(p.claim));
-  const findings = new Map<string, FindingFacts[]>();
-  for (const [project, facts] of genesisFacts(spec, events)) {
-    const list: FindingFacts[] = [];
-    for (const f of facts.values()) {
-      if (f.fact !== 'finding.row' || typeof f.value.id !== 'string') continue;
-      const stage = typeof f.value.stage === 'string' ? f.value.stage.split('/')[1] : undefined;
-      list.push({ id: f.value.id, open: f.value.table === 'open' && f.value.state === 'OPEN', ...(stage ? { stage } : {}), assignees: strList(f.value.assignees) });
-    }
-    findings.set(project, list);
+
+  /** The imported facts in force (genesis.ts's genesisFacts of the same events). */
+  genesis(): ReadonlyMap<string, ReadonlyMap<string, Fact>> {
+    return this.facts;
   }
-  return { stopUntil: stopUntils(spec, events), waitSeq, claims, merged, findings };
+
+  /** The index now: a copy, which later events do not change. */
+  index(): FactsIndex {
+    const claims = new Map<string, Set<string>>();
+    for (const p of this.pending.values()) claims.set(p.subject, (claims.get(p.subject) ?? new Set()).add(p.claim));
+    const findings = new Map<string, FindingFacts[]>();
+    for (const [project, facts] of this.facts) {
+      const list: FindingFacts[] = [];
+      for (const f of facts.values()) {
+        if (f.fact !== 'finding.row' || typeof f.value.id !== 'string') continue;
+        const stage = typeof f.value.stage === 'string' ? f.value.stage.split('/')[1] : undefined;
+        list.push({ id: f.value.id, open: f.value.table === 'open' && f.value.state === 'OPEN', ...(stage ? { stage } : {}), assignees: strList(f.value.assignees) });
+      }
+      findings.set(project, list);
+    }
+    return { stopUntil: new Map(this.stops), waitSeq: new Map(this.waitSeq), claims, merged: new Map(this.merged), findings };
+  }
+
+  /** A copy that goes on alone (the agent's working state: the stored events' index, then the queued events). */
+  clone(): FactsIndexer {
+    const c = new FactsIndexer(this.spec);
+    for (const [k, v] of this.waitSeq) c.waitSeq.set(k, v);
+    for (const [k, v] of this.merged) c.merged.set(k, v);
+    for (const [k, v] of this.pending) c.pending.set(k, v);
+    for (const [k, v] of this.stops) c.stops.set(k, v);
+    for (const [k, v] of this.facts) c.facts.set(k, new Map(v));
+    return c;
+  }
 }
+
+/** Where a plan view reads the index: the events (indexed when a fact first needs them), or a function that gives it. */
+export type IndexSource = readonly LedgerEvent[] | (() => FactsIndex | undefined);
 
 /**
  * The facts of a project from the main group and the index (without it: no stop's until, no wait's seq,
