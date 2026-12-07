@@ -20,6 +20,7 @@ import { writeFileSync } from 'node:fs';
 import { jcs } from '../../shared/ledger/jcs.ts';
 import { isClosedWithoutMerge } from '../../shared/ledger/reasons.ts';
 import { RollbackError, submit } from '../../ledger/rollback/main.ts';
+import { floorLine } from '../../ledger/rollback/rollback.ts';
 
 const ATLAS = fileURLToPath(new URL('../../', import.meta.url));
 const TSX = path.join(ATLAS, 'node_modules', '.bin', 'tsx');
@@ -201,12 +202,17 @@ describe('the test service (row 79)', () => {
       throw new Error(`${what} not within 60 s:\n${err}`);
     };
     await until('the lease in the export', async () => (await leases()).includes('\t在用\t'));
-    // the rollback pull request merged: the row reads 已回退
+    // the rollback pull request merged: the row reads 已回退, the status page gives the floor (the lease's end)
     const work = path.join(d, 'pr');
     await gitAsync(d, 'clone', '-q', origin, work);
     const tracking = readFileSync(path.join(work, 'docs/governance/tracking.md'), 'utf8');
     writeFileSync(path.join(work, 'docs/governance/tracking.md'), tracking.replace('| koine | 0.3 | 台账 |', '| koine | 0.3 | 已回退 |'));
-    await gitAsync(work, '-c', 'user.name=t', '-c', 'user.email=t@koine.invalid', 'commit', '-q', '-am', 'rollback of koine');
+    const leased = (await leases()).split('\n').slice(1).filter(Boolean).map(l => l.split('\t'));
+    // (the temporary koine has no status page of a project in 台账: the rendered page's head is enough here)
+    mkdirSync(path.join(work, 'progress/projects'), { recursive: true });
+    writeFileSync(path.join(work, 'progress/projects/koine-0.3.md'), `# koine 0.3 阶段：当前状态\n\n${floorLine(new Map([['DD', Number(leased[0][2])]]))}\n`);
+    await gitAsync(work, 'add', '-A');
+    await gitAsync(work, '-c', 'user.name=t', '-c', 'user.email=t@koine.invalid', 'commit', '-q', '-m', 'rollback of koine');
     await gitAsync(work, 'push', '-q', 'origin', 'HEAD:main');
     const merge = (await gitAsync(work, 'rev-parse', 'HEAD')).trim();
     await gitAsync(work, 'fetch', '-q', 'origin', '+refs/heads/ledger:refs/remotes/origin/ledger');
