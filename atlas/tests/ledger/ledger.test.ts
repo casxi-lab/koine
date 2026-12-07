@@ -183,6 +183,23 @@ describe('projection', () => {
     expect(Object.keys(p.groups.shadow.leases)).toEqual([]);
     expect(p.groups.main.subjects.koine).toBe(6);
   });
+  it('after a rollback, the project\'s id.void acts on main (its unused leases; koine/0.3/A05/T02 no 128)', () => {
+    // The session writes it while the row reads 已回退, so its mode is shadow; the leases it voids are main's.
+    const ev = (seq: number, type: string, project: string, subject: string, payload: Record<string, unknown>, mode: string) =>
+      ({ seq, type, project, subject, mode, payload }) as LedgerEvent;
+    const p = replay(fileSpec, [
+      ev(1, 'id.lease', 'koine', 'DD', { from: 11, to: 20 }, 'ledger'),
+      ev(2, 'rollback', 'koine', 'koine', { stage: '0.3', commit: 'c'.repeat(40) }, 'shadow'),
+      ev(3, 'id.void', 'koine', 'DD', { from: 14, to: 20 }, 'shadow'),
+      // another project's void in shadow, with no rollback of its own, stays in the shadow group
+      ev(4, 'id.lease', 'krepi', 'KD', { from: 1, to: 10 }, 'shadow'),
+      ev(5, 'id.void', 'krepi', 'KD', { from: 1, to: 10 }, 'shadow'),
+    ]);
+    expect(p.groups.main.leases.DD.segments.map(s => [s.from, s.to, s.state])).toEqual([[11, 13, 'leased'], [14, 20, 'void']]);
+    expect([p.groups.main.subjects.DD, p.groups.shadow.subjects.DD]).toEqual([3, undefined]);
+    expect(Object.keys(p.groups.shadow.leases)).toEqual(['KD']);
+    expect(p.groups.shadow.leases.KD.segments.map(s => s.state)).toEqual(['void']);
+  });
   it('criteria have three states: checked, pending and rejected; a later confirm clears a rejection', () => {
     // before the last event, the plan change's reopen
     const t = replay(fileSpec, events.slice(0, -1)).groups.main.tasks['koine/0.3/A05/T00'];

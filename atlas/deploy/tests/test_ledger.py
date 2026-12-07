@@ -595,6 +595,17 @@ class Numbers(LedgerCase):
         self.assertEqual(state["main"]["leases"]["DD"]["floor"], 40)
         self.assertEqual(state["main"]["subjects"]["koine"], 6)  # expect is checked against main
 
+    def test_void_after_rollback_acts_on_main(self):  # koine/0.3/A05/T02 no 128
+        self.put(floor("DD", 10))
+        self.lease("DD", 11, 20)
+        self.put(ev("rollback", "koine", {"stage": "0.3", "commit": "c" * 40}, mode="shadow"))
+        # the session writes the void while the row reads 已回退 (mode shadow); expect is main's
+        self.store(ev("id.void", "DD", {"from": 14, "to": 20}, expect=self.subject_seq("DD"), mode="shadow"))
+        groups = self.ledger.state()["projection"]["groups"]
+        self.assertEqual([(s["from"], s["to"], s["state"]) for s in groups["main"]["leases"]["DD"]["segments"]],
+                         [(11, 13, "leased"), (14, 20, "void")])
+        self.assertNotIn("DD", groups["shadow"]["leases"])
+
     def test_rollback_floor(self):  # row 87
         self.put(floor("DD", 204))
         self.lease("DD", 205, 214)
