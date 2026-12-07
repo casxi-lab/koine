@@ -9,6 +9,7 @@ import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { sourceRef, type ExtractCtx } from '../../extractor/lib/context.ts';
 import { extractStatus, pageMeta } from '../../extractor/sources/status.ts';
+import { checkOverview } from '../../extractor/sources/stage-pages.ts';
 
 const SHA = 'f'.repeat(40);
 const fixture = (name: string) => readFileSync(new URL(`../fixtures/status/split/${name}`, import.meta.url), 'utf8');
@@ -18,12 +19,15 @@ const V00 = 'progress/projects/krepi-0.1-v00.md';
 const README = (work: string) => '# 进度总览\n\n## 已启动项目\n\n| Project | 工作状态 | 当前权威记录 |\n| --- | --- | --- |\n'
   + `| casξ · krepi | ${work} | [krepi 0.1 状态](projects/krepi-0.1.md)；[0.1 阶段计划](../plans/krepi-0.1.md) |\n`;
 
-/** extractStatus on the three pages (listed index first: the order must not matter), with `edit` applied to the texts. */
+/** The three pages (listed index first: the order must not matter), the stage plan and the overview. */
+const pages = (opts: { readme?: string } = {}) => new Map<string, string>([
+  [PAGE, fixture('krepi-0.1.md')], [F00, fixture('krepi-0.1-f00.md')], [V00, fixture('krepi-0.1-v00.md')],
+  ['plans/krepi-0.1.md', '# krepi 0.1 阶段里程碑\n'], ['progress/README.md', opts.readme ?? README('IN PROGRESS')],
+]);
+
+/** extractStatus on the three pages, with `edit` applied to the texts. */
 async function extract(opts: { readme?: string; edit?: (files: Map<string, string>) => void } = {}) {
-  const files = new Map<string, string>([
-    [PAGE, fixture('krepi-0.1.md')], [F00, fixture('krepi-0.1-f00.md')], [V00, fixture('krepi-0.1-v00.md')],
-    ['plans/krepi-0.1.md', '# krepi 0.1 阶段里程碑\n'], ['progress/README.md', opts.readme ?? README('IN PROGRESS')],
-  ]);
+  const files = pages(opts);
   opts.edit?.(files);
   const md = [...files.keys()];
   const snap = {
@@ -68,12 +72,13 @@ describe('a stage status page split by milestone', () => {
     ]);
   });
 
-  it('judges the overview row by the status rows of the index page and its milestone pages', async () => {
-    // Only a task row on a milestone page has started work.
-    const planned = (files: Map<string, string>) => files.set(PAGE, files.get(PAGE)!.replace('| krepi/0.1/F00 | IN PROGRESS |', '| krepi/0.1/F00 | PLANNED |'));
-    const r = await extract({ readme: README('PLANNED'), edit: planned });
-    expect(r.diagnostics.filter(d => d.code.startsWith('readme-state')).map(d => d.message)).toEqual([
-      'progress/README.md shows krepi as PLANNED, but progress/projects/krepi-0.1.md has started work',
-    ]);
+  it('judges the overview row by the status rows of the index page and its milestone pages', () => {
+    // Only a task row on a milestone page has started work. The stage checks judge the row (sources/stage-pages.ts
+    // checkOverview, koine/0.3/A01/T01 batch 3); extractStatus no longer does.
+    const files = pages({ readme: README('PLANNED') });
+    files.set(PAGE, files.get(PAGE)!.replace('| krepi/0.1/F00 | IN PROGRESS |', '| krepi/0.1/F00 | PLANNED |'));
+    const found: string[] = [];
+    checkOverview(files, (code, message) => found.push(`${code}: ${message}`));
+    expect(found).toEqual(['readme-state-stale: progress/README.md shows krepi as PLANNED, but progress/projects/krepi-0.1.md has started work']);
   });
 });

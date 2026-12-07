@@ -37,7 +37,6 @@ the rules below apply to it and to `.github/workflows/atlas-image.yml`.
 npm ci
 npm run sync      # read the repositories, write public/data/
 npm run -s ci-extract -- --rev <commit> --work <dir>  # the CI's extractor check (below)
-npm run -s ci-compare -- --rev <commit> --data <dir> --work <dir>  # the CI's comparison of the two parsers
 npm run query -- entity <id-or-path>  # look up one entity in public/data/
 npm run slice -- <task-id>            # the context one task needs, from public/data/
 npm run replay -- --work <dir>        # how well slices cover what start records cite
@@ -140,19 +139,22 @@ npm run sync -- --worktree /path/to/koine-worktree --out /path/to/scratch/data
   and the file is read as an unpinned one, so a fresh clone and an old one give the same bundle.
   The merges of a record and of a task count only when reachable in the same way. Repositories the
   extractor does not read keep their pins as written.
-- The project table of `progress/README.md` is judged as `scripts/check_krepi_stages.py`
-  (`validate_overview`) judges it, each row once, as a warning. A row's status page is the first
-  link of its 当前权威记录 cell only (an inline or reference link, an autolink or a bare URL); when
-  that link is not a stage status page, a page `progress/projects/<project>-<x.y>.md` of the commit
-  with the stage plan `plans/<project>-<x.y>.md` of the same name, the row is `readme-record-link`
-  and nothing else is judged on it. A 工作状态 cell other than exactly PLANNED or IN PROGRESS
-  (BLOCKED, COMPLETE, CANCELLED, or a value with more text after it) is `readme-state-value`; the
-  message gives what the page gives: PLANNED when every status row of it is PLANNED, also when it
-  has none, else IN PROGRESS. PLANNED on a page that has started work, and IN PROGRESS on a page
-  whose status rows are all PLANNED or that has none, are `readme-state-stale` (the site's project
-  page marks it). The status rows of a page are those read for its project; a project whose pages
-  are not otherwise read (`pageMeta`) has them read as the checker reads them: each table row whose
-  first cell is a milestone or task ID gives its second cell.
+- The project table of `progress/README.md` is judged by the stage checks (below), each row once, as
+  an error. A row's status page is the first link of its 当前权威记录 cell only, as the parser reads
+  it (an inline or reference link, an autolink or an extended one of GFM, email ones too; 0.2's
+  DD-150); when that link is not a stage status page, a page `progress/projects/<project>-<x.y>.md`
+  of the commit with the stage plan `plans/<project>-<x.y>.md` of the same name, the row is
+  `readme-record-link` and nothing else is judged on it. A 工作状态 cell other than exactly PLANNED
+  or IN PROGRESS (BLOCKED, COMPLETE, CANCELLED, or a value with more text after it) is
+  `readme-state-value`; the message gives what the page gives: PLANNED when every status row of it
+  is PLANNED, also when it has none, else IN PROGRESS. PLANNED on a page that has started work, and
+  IN PROGRESS on a page whose status rows are all PLANNED or that has none, are `readme-state-stale`
+  (the site's project page marks it). The status rows of a page are the rows of the T08 and T09
+  tables of it and of its milestone pages whose first cell is a milestone or task ID, for every
+  project (0.2's DD-148); no other table's rows count. An overview without the project table is
+  `readme-project-table`, a row without the header's cells `readme-project-row`. After the
+  migration's header (`Project|状态|工作状态|…`) only the rows whose 状态 is 进行 are judged, and not
+  those whose 工作状态 is 见台账.
 - Exit status: 0 on success; 1 when koine cannot be read or an error diagnostic remains; 2 on a
   usage error (an unknown option or repository, a repository given twice, `--worktree` with
   `--ref casxi-build=…`).
@@ -356,8 +358,13 @@ npm run sync -- --worktree /path/to/koine-worktree --out /path/to/scratch/data
   `stage-milestone-note` (a milestone row as its tasks give it), `next-step-shape` (下一步: at most one sentence before
   the list, nothing after it, items of the rule's shape numbered from 1 with the tags of T10, the waiting tags only in
   koine, at most N + 2 items) and `slot-count-unparsed` (a `## 活动位数` section without one T54 row of a positive
-  integer; it was the status page reader's warning). The progress overview and the retired ledger stay in
-  `scripts/check_krepi_stages.py` until batch 3. `npm run sync` prints the counts of these checks after the stage plans,
+  integer; it was the status page reader's warning). Batch 3: `ledger-place` and `ledger-retired`
+  (`extractor/sources/id-ledger.ts`): krepi's retired ID ledger (ADR-0071) is at exactly one of
+  `plans/krepi-id-migration.md` and its path under `archive/`, and the SHA-256 of its normalised text is
+  `LEDGER_SHA256`, the value at the retirement (only the migration exceptions and pinned citations may change it; the
+  constant changes only by an ADR the owner approves); `readme-project-table`, `readme-project-row`,
+  `readme-record-link`, `readme-state-value` and `readme-state-stale`: the progress overview (above), once per run.
+  `npm run sync` prints the counts of these checks after the stage plans,
   one line per project in the keys `scripts/check-docs.py` printed (`krepi_stages=1, krepi_stage_milestones=19, …,
   kyto_stage_downstream[kyto/0.1/E00/T00]=0`; koine/0.3/A01/T01 D3). `reading-table` (`extractor/sources/readings.ts`,
   from `scripts/check_readings.py`, deleted in batch 1): the shape of the TS reading table of `docs/governance/task-scoping.md` (one `## 读法表` section with
@@ -684,77 +691,6 @@ npm run -s ci-extract -- --rev "$(git rev-parse HEAD)" --work /path/to/scratch/c
   Node's status 1 and a stack trace. 1 also when `atlas/` is in no git checkout. 2 on a usage
   error (an unknown option, `--rev` or `--work` missing, empty or given twice, or a work directory
   that exists and is not an empty directory), before anything is created or cloned.
-
-`npm run ci-compare` is the comparison of the two parsers in the same CI job, the step after the
-extractor check: koine's Python checks (`scripts/`) and the extractor read the same koine commit,
-and each comparison item must give the same set of tuples on both sides. It reads the commit `--rev`
-of the checkout that holds this `atlas/` and the bundle ci-extract wrote for it (`--data`, its
-`<work>/data`), and runs Python as `<checkout>/.venv/bin/python` (CONTRIBUTING.md, 提交前检查, item
-1, makes it). To reproduce the CI job, run both commands on a committed state, each with a new or
-empty work directory:
-
-```sh
-npm run -s ci-extract -- --rev "$(git rev-parse HEAD)" --work /path/to/scratch/ci-extract
-npm run -s ci-compare -- --rev "$(git rev-parse HEAD)" --data /path/to/scratch/ci-extract/data \
-  --work /path/to/scratch/ci-compare
-```
-
-- Steps: it extracts the tree of `<rev>` into `<work>/tree` (`git archive <rev>`, then `tar`; never
-  the working tree); runs `.venv/bin/python -I -B <work>/tree/scripts/parser_facts.py <work>/tree
-  --out <work>/python.json`, the reading module of the same commit, which imports the parsing
-  functions of that commit's `check-docs.py`, `check_krepi_stages.py` and `heading_anchors.py`
-  without changing what they judge; reads `<data>/core.json` (`ci/facts.ts`); and compares the
-  two sides item by item. A tuple is a JSON array; an item is the
-  same when the two sets are equal (order and repeats do not matter, the order inside a tuple
-  does).
-- Items: 13, fixed by koine's tracking (the same list in `ci/facts.ts` and `scripts/parser_facts.py`,
-  `ITEMS`). The stages are the stage plans `plans/<project>-<x.y>.md` of
-  krepi, kalyx, kosmo, kyto and koine (not the frozen CAS and kyma) and their status pages
-  `progress/projects/<project>-<x.y>.md`; a stage split by milestone (ADR-0066) adds the
-  milestone pages `<project>-<x.y>-<milestone>.md` beside both, whose rows count as the stage's
-  (the sections stay on the index pages). Python reads them with the loops of
-  `check_krepi_stages.py`, the extractor's side is its bundle:
-
-  | Item | Tuple | Python side | Extractor side |
-  | --- | --- | --- | --- |
-  | `stage-milestones` | (stage, milestone) | milestone rows (three cells) of the stage plans | `milestone` entities whose source is a stage plan |
-  | `stage-tasks` | (stage, task) | task rows (six cells) outside 取消的任务 | `task` entities of the stage plans, not CANCELLED |
-  | `deps` | (task, dependency) | the task row's 验收依赖 IDs of its own project | the task's `deps` of its own project |
-  | `queue` | (stage, position, task) | numbered rows of 推进队列 (`queue_entries`) | the task's `queue` |
-  | `cancelled` | (stage, task) | four-cell rows of 取消的任务 | tasks whose work is CANCELLED |
-  | `work-milestones` | (milestone, work state) | the first four-cell status row of the ID on the status page, PLANNED without one | the milestone's `work` |
-  | `work-tasks` | (task, work state) | the same for tasks | the task's `work` |
-  | `findings` | (stage, finding, state) | rows of 发现登记 and 已处置 (`finding_tables`) | `finding` entities present on the status page, the state upper-cased |
-  | `finding-assignees` | (stage, finding, assignees) | the last cell's IDs in backticks, seven-cell header only | the finding's `assignees` |
-  | `od-open` | (project, decision) | rows of the 编号 \| 待决定事项 tables under 待负责人决定 | `owner-decision` entities present, from an open row |
-  | `od-decided` | (project, decision) | rows of the 编号 \| 决定日期 tables there (已决定) | the same, from a 已决定 row |
-  | `overview` | (line, verdict) | `validate_overview`'s errors on `progress/README.md`: `record-link`, `state-value`, `state-stale` | the diagnostics `readme-record-link`, `readme-state-value`, `readme-state-stale` there |
-  | `anchors` | (file, heading anchors in order) | `heading_anchors` of every Markdown file check-docs reads | the `headings` of every koine file of the bundle |
-
-  The three code items (`code-table`, `research-codes`, `code-unmatched`) were taken out with
-  `check_codes`, whose judgement the extractor makes itself now (`research-code-unmatched`, above;
-  koine/0.3/A01/T00 batch 2, D5); the three items of the front matter rules (`metadata-kinds`,
-  `metadata-keys`, `metadata-enums`) with `scripts/check_metadata.py` (batch 3, D5): the extractor
-  alone reads those rules, and the tests of its front matter checks on the checker's cases
-  (`tests/records/`, `tests/lib/metadata.test.ts`) replace them.
-- Output: one line per step (`ci-compare: …`), Python's last lines of standard error when it fails,
-  the time both sides took, then one line per
-  item (`ci-compare: <item>: python <n>, extractor <n>, only python <n>, only extractor <n>`), then
-  each tuple only one side gives (`ci-compare:   <item>: only python: <tuple>`), then `ci-compare:
-  items that differ: <n> of 13` and a last line that says why the run fails or that all items are
-  the same.
-- Exit status: 0 when all 13 items are the same; 1 when an item differs, the tree cannot be
-  extracted (a revision that does not resolve), the Python side exits with a status other than 0
-  or its output cannot be read, or there is no bundle; the steps that can still run do, so one run
-  reports every failure. 1 also when `atlas/` is in no git checkout. 2 on a usage error (an unknown
-  option, `--rev`, `--data` or `--work` missing, empty or given twice, or a work directory that
-  exists and is not an empty directory), before anything is created.
-- Tests: koine's sample tree `scripts/fixtures/parsers/tree/` (each file with `.txt` after its
-  name, so that check-docs does not read it) and the tuples both sides must give for it,
-  `scripts/fixtures/parsers/expected.json`: `scripts/test_parser_facts.py` compares the Python side
-  with them and `tests/ci/facts.test.ts` the extractor's bundle of the same tree;
-  `tests/ci/compare.test.ts` runs the entry on an invented checkout (with koine's `.venv` when it
-  exists; those cases are skipped without it). Change the sample and `expected.json` together.
 
 `npm run query` answers questions about one entity from a bundle that already exists; it never
 runs the extractor and never writes to the bundle:

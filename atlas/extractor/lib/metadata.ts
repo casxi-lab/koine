@@ -39,9 +39,8 @@ export type SampleEvent = NonNullable<HistoryRecord['event']>;
 
 /**
  * The values of an enumerated front matter key, as the 值 cell of its row gives them: `read` is what
- * the cell enumerates at its start, in its order (`enumeration`; ci/facts.ts compares it with
- * koine's checker), `values` those of them the model's type `T` has, the only ones the extractor
- * writes into an entity.
+ * the cell enumerates at its start, in its order (`enumeration`), `values` those of them the model's
+ * type `T` has, the only ones the extractor writes into an entity.
  */
 export interface Enumeration<T extends string> {
   read: readonly string[];

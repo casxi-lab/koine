@@ -7,8 +7,8 @@ the extractor job of CI; koine/0.3/A01/T00 batch 3). This script only blanks the
 stay those of the file. The shape of the TS reading table and the stage plans' reading, dependency graph and guardrail
 9 are checked by the extractor too (atlas/extractor/sources/readings.ts and stages.ts; koine/0.3/A01/T01 batch 1), and
 so are the findings registers, the status rows and "下一步" of the stage status pages, with the stage counts this
-script printed (stage-pages.ts, batch 2); check_krepi_stages.py keeps the retired krepi ID ledger and the progress
-overview until batch 3 of that task deletes it.
+script printed (stage-pages.ts, batch 2), and the retired krepi ID ledger and the progress overview (id-ledger.ts and
+stage-pages.ts, batch 3, which deleted check_krepi_stages.py).
 """
 
 from __future__ import annotations
@@ -25,8 +25,6 @@ from check_cas_stages import validate_cas_stages
 from check_cas_tracks import validate_cas_tracks
 from check_documents import RULES_PAGE, outside_repository, validate_documents
 from heading_anchors import heading_anchors
-from check_krepi_stages import (validate_kalyx_stages, validate_koine_stages, validate_kosmo_stages,
-                                 validate_krepi_stages, validate_kyto_stages, validate_overview)
 from check_math import check_math
 
 
@@ -312,19 +310,6 @@ def validate(root: Path, warnings: list[str] | None = None) -> tuple[list[str], 
     errors.extend(cas_errors)
     stage_errors, stage_counts = validate_cas_stages(root, docs)
     errors.extend(stage_errors)
-    krepi_errors, krepi_counts = validate_krepi_stages(root, docs)
-    errors.extend(krepi_errors)
-    kalyx_errors, kalyx_counts = validate_kalyx_stages(root, docs)
-    errors.extend(kalyx_errors)
-    kosmo_errors, kosmo_counts = validate_kosmo_stages(root, docs)
-    errors.extend(kosmo_errors)
-    kyto_errors, kyto_counts = validate_kyto_stages(root, docs)
-    errors.extend(kyto_errors)
-    koine_errors, koine_counts = validate_koine_stages(root, docs)
-    errors.extend(koine_errors)
-    # The work states of the progress overview's project table (docs/governance/tracking.md).
-    overview_errors, overview_counts = validate_overview(root, docs)
-    errors.extend(overview_errors)
     record_errors, record_counts = validate_cas_records(root, docs)
     errors.extend(record_errors)
     # Unpinned "path:line" citations of this repository's files outside the known list (ADR-0070).
@@ -333,9 +318,7 @@ def validate(root: Path, warnings: list[str] | None = None) -> tuple[list[str], 
     return errors, {"markdown": len(docs), "links": link_count, "anchors": anchor_count,
                     "milestones": len(milestone_ids), "tasks": len(task_ids),
                     "capabilities": len(capability_ids), "interfaces": len(interface_ids),
-                    **cas_counts, **stage_counts, **krepi_counts, **kalyx_counts, **kosmo_counts,
-                    **kyto_counts, **koine_counts, **overview_counts, **record_counts,
-                    **document_counts, **citation_counts}
+                    **cas_counts, **stage_counts, **record_counts, **document_counts, **citation_counts}
 
 
 def main() -> int:
