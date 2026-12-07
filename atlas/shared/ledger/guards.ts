@@ -15,7 +15,7 @@
 // task.pause, task.unpause, wait.clear and notice.send have no guard.
 
 import { groupOfEvent, ownerOf, type Group, type Projection } from './projection.ts';
-import type { LedgerSpec } from './spec.ts';
+import { isSharedPrefix, leasingProjects, type LedgerSpec } from './spec.ts';
 
 /** What the plan and the active slots say (koine/0.3/A03/T01); `undefined` when not known. */
 export interface PlanView {
@@ -77,8 +77,9 @@ export interface GuardRefusal {
 const refuse = (code: string, reason: string): GuardRefusal => ({ code, reason });
 const own = <T>(m: Record<string, T>, k: string): T | undefined => (Object.hasOwn(m, k) ? m[k] : undefined);
 
-/** The number subject of a prefix: `DD-12` for a finding prefix, `OD-D12` for a decision prefix. */
-export const numberSubject = (prefix: string, n: number): string => (prefix.startsWith('OD-') ? `${prefix}${n}` : `${prefix}-${n}`);
+/** The number subject of a prefix: `DD-12` for a finding prefix, `OD-D12` for a decision prefix, `ADR-0090` for ADR. */
+export const numberSubject = (prefix: string, n: number): string =>
+  (prefix.startsWith('OD-') ? `${prefix}${n}` : prefix === 'ADR' ? `ADR-${String(n).padStart(4, '0')}` : `${prefix}-${n}`);
 
 /** The prefix and number of a finding or decision subject. */
 export function splitNumber(subject: string): { prefix: string; n: number } | undefined {
@@ -149,6 +150,12 @@ function numberGuards(ctx: GuardContext, g: Group, ev: GuardEvent): GuardRefusal
   const from = pl.from as number, to = pl.to as number;
   switch (ev.type) {
     case 'id.lease': {
+      // A shared prefix (ADR) is leased only once every leasing project reads 台账 (ADR-0076 decision
+      // 7; OD-D301 question 2); until then ADRs take their numbers in git.
+      if (isSharedPrefix(ctx.spec, ev.subject)) {
+        const before = leasingProjects(ctx.spec).filter(p => ctx.effectivity(p) !== '台账');
+        if (before.length > 0) return refuse('shared-before-all-ledger', `${ev.subject} numbers are taken in git until every project reads 台账 (not yet: ${before.join(', ')})`);
+      }
       // As many numbers as the table gives; fewer only where the free run ends (returned numbers go
       // first, and a returned tail may be shorter than a lease).
       const size = own(ctx.spec.leaseSizes, ev.subject);
@@ -158,6 +165,7 @@ function numberGuards(ctx: GuardContext, g: Group, ev: GuardEvent): GuardRefusal
       return refuse('lease-size', `a lease of ${ev.subject} takes ${size} numbers, or fewer up to the end of a free run; not ${n}`);
     }
     case 'id.return': {
+      if (isSharedPrefix(ctx.spec, ev.subject)) return refuse('shared-no-return', `${ev.subject} numbers are not returned (OD-D301 question 2)`);
       // Only the unused tail of the holder's current lease, with nothing of the prefix waiting (inventory row 68).
       const seg = (own(g.leases, ev.subject)?.segments ?? []).find(s => s.state === 'leased' && s.from <= from && to === s.to);
       if (!seg) return refuse('not-a-leased-tail', `${from}–${to} is not the tail of a leased segment of ${ev.subject}`);
@@ -215,7 +223,9 @@ function writerRules(ctx: GuardContext, g: Group, ev: GuardEvent): GuardRefusal 
   }
   if (ctx.writer === undefined) return null;
   if (ev.project !== ctx.writer) return refuse('other-project', `the event is ${ev.project}'s, the writer is ${ctx.writer}'s`);
-  if (ev.type !== 'notice.ack' && ownerOf(ctx.spec, ev.subject) !== ctx.writer) return refuse('other-project-subject', `${ev.subject} is not ${ctx.writer}'s`);
+  // A shared prefix is the writer's own: its numbers go under the project that leases them (OD-D301 question 2).
+  const owner = isSharedPrefix(ctx.spec, ev.subject) ? ev.project : ownerOf(ctx.spec, ev.subject);
+  if (ev.type !== 'notice.ack' && owner !== ctx.writer) return refuse('other-project-subject', `${ev.subject} is not ${ctx.writer}'s`);
   return null;
 }
 
@@ -224,10 +234,12 @@ function writerRules(ctx: GuardContext, g: Group, ev: GuardEvent): GuardRefusal 
  * session, which holds the project's lease, never a proof session, and only of the project's prefixes.
  */
 export function mayTake(spec: LedgerSpec, project: string, actor: { session: string; role?: string }, prefix: unknown): GuardRefusal | null {
-  if (typeof prefix !== 'string' || !Object.hasOwn(spec.prefixes, prefix)) return refuse('not-a-prefix', `${String(prefix)} is not a lease prefix`);
+  const shared = isSharedPrefix(spec, prefix);
+  if (typeof prefix !== 'string' || (!shared && !Object.hasOwn(spec.prefixes, prefix))) return refuse('not-a-prefix', `${String(prefix)} is not a lease prefix`);
   if (actor.role === 'proof') return refuse('proof-takes-no-number', 'a proof session takes no number');
   if (actor.session !== 'project') return refuse('not-project-session', 'numbers are taken by the project session, which holds the lease');
-  if (spec.prefixes[prefix] !== project) return refuse('other-project-subject', `${prefix} is not ${project}'s`);
+  // A shared prefix (ADR): any project's session, for the ADR its project writes (OD-D301 question 2).
+  if (!shared && spec.prefixes[prefix] !== project) return refuse('other-project-subject', `${prefix} is not ${project}'s`);
   return null;
 }
 

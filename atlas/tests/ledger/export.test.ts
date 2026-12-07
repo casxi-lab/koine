@@ -689,7 +689,7 @@ describe('snapshots (rows 70–72 and 91)', () => {
   const t2 = 'koine/0.3/A05/T02';
   const t3 = 'koine/0.3/A03/T01';
   const files = (evs: LedgerEvent[], v: ExportView = view()) => {
-    return snapshotFiles(spec, replay(spec, evs), Extras.from(spec, evs), v);
+    return snapshotFiles(spec, replay(spec, evs), Extras.from(spec, evs), v, evs);
   };
   const rows = (text: string) => text.trimEnd().split('\n').map(l => l.split('\t'));
   const { privateKey } = generateKeyPairSync('ed25519');
@@ -791,6 +791,15 @@ describe('snapshots (rows 70–72 and 91)', () => {
     const out = files(evs);
     expect(out.files.has('snapshot/koine-0.3/slots.tsv')).toBe(false);
     expect(out.files.has('snapshot/koine-0.3/decisions.tsv')).toBe(true);
+  });
+  it('T58 lists an ADR number under the project that leased it (OD-D301 question 2)', () => {
+    const evs = sealed(privateKey, [
+      { type: 'id.lease', subject: 'ADR', payload: { from: 84, to: 84 }, project: 'kalyx' },
+      { type: 'id.lease', subject: 'ADR', payload: { from: 85, to: 85 } },
+    ]);
+    expect(rows(files(evs, view({ taken: p => (p === 'ADR' ? [84, 85] : []) })).files.get('snapshot/koine-0.3/leases.tsv')!)).toEqual([
+      [...KNOWN.T58], ['ADR', '85', '85', '-', '用尽', '2'],
+    ]);
   });
   it('T58\'s next skips the numbers the agent handed to sessions and no event names yet (review L2)', () => {
     const evs = sealed(privateKey, [

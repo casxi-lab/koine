@@ -511,6 +511,14 @@ class Numbers(LedgerCase):
         self.assertEqual(self.lease("DD", 205, 214)[0], 200)
         self.assertEqual(self.ledger.quote("DD", "ledger")["from"], 215)
 
+    def test_the_shared_adr_prefix(self):  # koine/0.3/A03/T01 no 20; OD-D301 questions 2 and 4
+        self.put(floor("ADR", 83))
+        self.assertEqual(self.ledger.quote("ADR", "ledger")["from"], 84)
+        self.assertEqual(self.lease("ADR", 84, 84, project="kalyx")[0], 200)
+        q = self.ledger.quote("ADR", "ledger")
+        self.assertEqual((q["from"], q["expect"]), (85, self.subject_seq("ADR", "main")))
+        self.assertEqual(self.lease("ADR", 85, 85)[0], 200)
+
     def test_overlap(self):  # row 24
         self.put(floor("DD", 204))
         self.lease("DD", 205, 214)

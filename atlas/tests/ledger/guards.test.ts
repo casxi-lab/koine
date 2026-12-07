@@ -8,6 +8,7 @@ import { describe, expect, it } from 'vitest';
 import { factOf, genesisFacts } from '../../shared/ledger/genesis.ts';
 import { guard, mayTake, numberSubject, splitNumber, type GuardContext, type GuardEvent } from '../../shared/ledger/guards.ts';
 import { LEASE_SIZES } from '../../shared/ledger/kinds.ts';
+import { leasingProjects } from '../../shared/ledger/spec.ts';
 import { replay, type LedgerEvent } from '../../shared/ledger/projection.ts';
 import { A, samplePlan, sampleEffectivity, spec, stored } from './agent-fixture.ts';
 
@@ -132,7 +133,7 @@ describe('decisions and numbers (rows 22–24, 68)', () => {
   });
   it('LEASE_SIZES is the size table of metadata.md (编号与租约)', () => {
     const page = readFileSync(new URL('../../../docs/governance/metadata.md', import.meta.url), 'utf8');
-    const rows = page.slice(page.indexOf('- **大小**')).split('\n').filter(l => /^\| `/.test(l)).slice(0, 3);
+    const rows = page.slice(page.indexOf('- **大小**')).split('\n').filter(l => /^\| `/.test(l)).slice(0, 4);
     const table: Record<string, number> = {};
     for (const row of rows) {
       const [prefixes, count] = row.split('|').slice(1, 3);
@@ -140,6 +141,28 @@ describe('decisions and numbers (rows 22–24, 68)', () => {
     }
     expect(table).toEqual(LEASE_SIZES);
     expect(spec.leaseSizes).toEqual(LEASE_SIZES);
+  });
+});
+
+describe('ADR numbers: the shared prefix (koine/0.3/A03/T01 inventory no 20; OD-D301 question 2)', () => {
+  const ALL = Object.fromEntries(leasingProjects(spec).map(p => [p, '台账' as const]));
+  const lease = (project: string, from: number) => ({ type: 'id.lease', subject: 'ADR', project, mode: 'ledger', payload: { from, to: from } });
+  it('any project\'s session leases one ADR number, only once every leasing project reads 台账; never returned', () => {
+    const all = { effectivity: sampleEffectivity(ALL) };
+    expect(judge([], lease('koine', 84))).toBe('shared-before-all-ledger');
+    expect(judge([], lease('koine', 84), all)).toBeNull();
+    expect(judge([], lease('kalyx', 84), { ...all, writer: 'kalyx' })).toBeNull();
+    expect(judge([], { ...lease('koine', 84), payload: { from: 84, to: 85 } }, all)).toBe('lease-size');
+    expect(judge([], { ...lease('koine', 84), actor: { session: 'task', label: 'x' } }, all)).toBe('not-project-session');
+    const leased = [stored(1, 'id.lease', 'ADR', { from: 84, to: 84 }, { mode: 'ledger' })];
+    expect(judge(leased, { type: 'id.return', subject: 'ADR', mode: 'ledger', payload: { from: 84, to: 84 } }, all)).toBe('shared-no-return');
+  });
+  it('the project session of any project takes an ADR number; a task or proof session does not', () => {
+    expect(mayTake(spec, 'kyto', { session: 'project' }, 'ADR')).toBeNull();
+    expect(mayTake(spec, 'kyto', { session: 'task' }, 'ADR')?.code).toBe('not-project-session');
+    expect(mayTake(spec, 'kyto', { session: 'project', role: 'proof' }, 'ADR')?.code).toBe('proof-takes-no-number');
+    expect(mayTake(spec, 'kyto', { session: 'project' }, 'DD')?.code).toBe('other-project-subject');
+    expect([numberSubject('ADR', 84), splitNumber('ADR-0084')]).toEqual(['ADR-0084', { prefix: 'ADR', n: 84 }]);
   });
 });
 

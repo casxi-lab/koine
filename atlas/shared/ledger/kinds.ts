@@ -118,7 +118,16 @@ export const LEASE_SIZES: Record<string, number> = {
   KD: 10, UD: 10, DD: 10, 'OD-D': 10,
   CD: 5, MD: 5,
   'OD-K': 3, 'OD-C': 3, 'OD-U': 3, 'OD-M': 3,
+  ADR: 1,
 };
+
+/**
+ * Prefixes no one project holds (编号与租约; OD-D301 question 2): the project session of the project
+ * that writes an ADR leases one number online when it needs it (no lease ahead, no top-up, no
+ * return), and the number goes under that project, as the lease event's `project`. Leased only once
+ * every leasing project reads 台账 (ADR-0076 decision 7).
+ */
+export const SHARED_PREFIXES: readonly string[] = ['ADR'];
 
 /** The events that act on the main group whatever their mode (a cutover, a rollback, a floor). */
 export const MAIN_EVENTS: { type: string; fact?: string }[] = [{ type: 'cutover' }, { type: 'rollback' }, { type: 'genesis', fact: 'id.floor' }];

@@ -15,6 +15,7 @@ import { parseKeyDirectory, publicPem, type KeyDirectory } from '../../ledger/ex
 import { Store } from '../../ledger/agent/store.ts';
 import { recognise } from '../../ledger/agent/worktree.ts';
 import { validateEvent } from '../../shared/ledger/validate.ts';
+import { leasingProjects } from '../../shared/ledger/spec.ts';
 import { A, ACTOR, FakeServer, samplePlan, sampleEffectivity, spec } from './agent-fixture.ts';
 
 const W = '/w/worktrees';
@@ -315,6 +316,23 @@ describe('leases and the mirror (rows 63–65)', () => {
     s.server.online = false;
     for (let i = 10; i <= 20; i++) expect(await s.agent.handle({ op: 'take', cwd: KOINE, actor: ACTOR, prefix: 'OD-D' })).toMatchObject({ number: `OD-D${i}` });
     expect(await s.agent.handle({ op: 'take', cwd: KOINE, actor: ACTOR, prefix: 'OD-D' })).toMatchObject({ ok: false, code: 'lease-exhausted' });
+  });
+  it('ADR: the project that writes the ADR leases one number when it takes one, never ahead; offline it is refused as lease-exhausted (OD-D301 question 2)', async () => {
+    const all = Object.fromEntries(leasingProjects(spec).map(p => [p, '台账' as const]));
+    const take = (agent: Agent, cwd: string) => agent.handle({ op: 'take', cwd, actor: ACTOR, prefix: 'ADR' });
+    const before = setup();
+    expect(await take(before.agent, KALYX)).toMatchObject({ ok: false, code: 'shared-before-all-ledger' });
+    const s = setup({ effectivity: sampleEffectivity(all) });
+    s.server.inject({ id: 'ig-adr', type: 'genesis', project: 'koine', subject: 'koine', mode: 'derived', source: 'importer', actor: ACTOR, at: '2026-12-05T10:00:00Z', payload: { fact: 'id.floor', value: { prefix: 'ADR', max: 83 }, source: 'koine@0000000:docs/decisions/0083-koine-single-record.md:1' } });
+    expect(await take(s.agent, KALYX)).toMatchObject({ ok: true, project: 'kalyx', number: 'ADR-0084' });
+    // kalyx's number is not koine's: koine leases the next one.
+    expect(await take(s.agent, KOINE)).toMatchObject({ ok: true, project: 'koine', number: 'ADR-0085' });
+    expect(await take(s.agent, KOINE)).toMatchObject({ ok: true, number: 'ADR-0086' });
+    expect(s.server.events.filter(e => e.type === 'id.lease').map(e => [e.project, e.payload])).toEqual([
+      ['kalyx', { from: 84, to: 84 }], ['koine', { from: 85, to: 85 }], ['koine', { from: 86, to: 86 }],
+    ]);
+    s.server.online = false;
+    expect(await take(s.agent, KOINE)).toMatchObject({ ok: false, code: 'lease-exhausted' });
   });
   it('the mirror holds the stored events and the head, survives a restart, and refuses a broken chain (row 65)', async () => {
     const s = setup();

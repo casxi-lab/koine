@@ -29,7 +29,7 @@ import { factOf, genesisFacts } from '../../shared/ledger/genesis.ts';
 import { guard, mayTake, numberSubject, type GuardContext, type GuardEvent, type GuardRefusal, type LedgerState, type PlanView } from '../../shared/ledger/guards.ts';
 import { jcs } from '../../shared/ledger/jcs.ts';
 import { groupOf, groupOfEvent, replay, type LedgerEvent, type Projection } from '../../shared/ledger/projection.ts';
-import type { LedgerSpec } from '../../shared/ledger/spec.ts';
+import { isSharedPrefix, type LedgerSpec } from '../../shared/ledger/spec.ts';
 import { validateEvent } from '../../shared/ledger/validate.ts';
 import type { KeyDirectory } from '../export/keys.ts';
 import { modeFor } from './effectivity.ts';
@@ -445,6 +445,8 @@ export class Agent {
    * The next number of the project's lease of `prefix` (编号与租约; inventory rows 61, 63, 64): taken
    * offline as online; when none is left the agent leases a segment, which needs homelab — offline it
    * refuses with `lease-exhausted`. With one left after taking, it leases the next segment if it can.
+   * A shared prefix (ADR; OD-D301 question 2) is leased one number at a time when one is wanted, never
+   * ahead: no top-up, and only the segments leased by the project count as its own.
    */
   private async take(project: string, actor: Actor, prefix: unknown): Promise<Answer> {
     const may = mayTake(this.d.spec, project, actor, prefix);
@@ -462,7 +464,7 @@ export class Agent {
     }
     const n = free[0];
     this.edit(project, s => (s.taken[prefix] = [...(s.taken[prefix] ?? []), n].sort((x, y) => x - y)));
-    if (free.length - 1 <= 1) await this.lease(project, actor, prefix, mode);
+    if (free.length - 1 <= 1 && !isSharedPrefix(this.d.spec, prefix)) await this.lease(project, actor, prefix, mode);
     return { ok: true, project, number: numberSubject(prefix, n), rejected: [] };
   }
 
@@ -476,13 +478,16 @@ export class Agent {
 
   /** The leased numbers of `prefix` no event names and no one has taken, ascending. */
   private free(project: string, prefix: string, mode: string): number[] {
-    const g = this.working().groups[groupOf(mode)];
+    const events = this.workingEvents();
+    const g = replay(this.d.spec, events).groups[groupOf(mode)];
     const taken = new Set(this.d.store.project(project).taken[prefix] ?? []);
     const queued = new Set(this.queuedSubjects());
     const out: number[] = [];
     const segs = Object.hasOwn(g.leases, prefix) ? g.leases[prefix].segments : [];
+    // A shared prefix's segment is the project whose lease painted it last (its seq).
+    const mine = isSharedPrefix(this.d.spec, prefix) ? new Set(events.filter(ev => ev.type === 'id.lease' && ev.subject === prefix && ev.project === project).map(ev => ev.seq)) : undefined;
     for (const s of segs) {
-      if (s.state !== 'leased') continue;
+      if (s.state !== 'leased' || (mine && !mine.has(s.seq))) continue;
       for (let n = s.from; n <= s.to; n++) {
         const subj = numberSubject(prefix, n);
         if (!taken.has(n) && !Object.hasOwn(g.subjects, subj) && !queued.has(subj)) out.push(n);

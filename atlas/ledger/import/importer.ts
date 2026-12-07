@@ -32,7 +32,8 @@ import { assigneesOf, parseProgressReadme } from '../../extractor/sources/status
 import { factKey } from '../../shared/ledger/genesis.ts';
 import { jcs } from '../../shared/ledger/jcs.ts';
 import { applyEvent, emptyProjection, type LedgerEvent, type Projection } from '../../shared/ledger/projection.ts';
-import type { LedgerSpec } from '../../shared/ledger/spec.ts';
+import { leasingProjects, type LedgerSpec } from '../../shared/ledger/spec.ts';
+import { effectivityRowsWith } from '../agent/effectivity.ts';
 import { decideMerge, emptyCarry, type Carry, type CommitTable, type Held, type ReconcileDraft, type ReconcilePlan } from '../reconcile/decide.ts';
 import type { ReconcileGit } from '../reconcile/git.ts';
 import { readMerge } from '../reconcile/reconcile.ts';
@@ -96,6 +97,9 @@ export interface ImportResult {
 
 const OVERVIEW = 'progress/README.md';
 const METADATA = 'docs/governance/metadata.md';
+const TRACKING = 'docs/governance/tracking.md';
+/** The directory of the ADRs, whose file names carry their numbers. */
+export const DECISIONS_DIR = 'docs/decisions';
 const DASH = '—';
 const sha256 = (s: string) => createHash('sha256').update(s, 'utf8').digest('hex');
 const at = (commit: string, path: string, line: number) => `koine@${commit.slice(0, 8)}:${path}:${line}`;
@@ -156,6 +160,32 @@ export async function floors(tree: GitTree, spec: LedgerSpec, project: string): 
     }
   }
   return [...best].map(([prefix, b]) => ({ prefix, ...b }));
+}
+
+/**
+ * The floor of the shared prefix ADR (编号与租约, 下限; OD-D301 question 4): once every leasing project
+ * reads 台账 in the effectivity table at the tree's commit (the import of the last cutover's merge
+ * commit), the highest number of `docs/decisions/<nnnn>-*.md`; before that, none (ADRs take their
+ * numbers in git). References up to it count as allocated; a larger one must be in the ledger.
+ */
+export async function adrFloor(tree: GitTree, spec: LedgerSpec, ts: TableSpec): Promise<{ prefix: string; max: number; path: string; line: number } | undefined> {
+  if (!(spec.sharedPrefixes ?? []).includes('ADR')) return undefined;
+  const tracking = await tree.read(TRACKING);
+  if (tracking === undefined) return undefined;
+  let rows: ReturnType<typeof effectivityRowsWith>;
+  try {
+    rows = effectivityRowsWith(tracking, ts);
+  } catch {
+    return undefined; // a table that does not read gives no floor (the gate reports the table)
+  }
+  const leasing = leasingProjects(spec);
+  if (leasing.length === 0 || !leasing.every(p => rows.some(r => r.project === p && r.state === '台账'))) return undefined;
+  let best: { max: number; path: string } | undefined;
+  for (const e of await tree.list(DECISIONS_DIR)) {
+    const m = /^docs\/decisions\/([0-9]{4})-[^/]+\.md$/.exec(e.path);
+    if (m && (!best || Number(m[1]) > best.max)) best = { max: Number(m[1]), path: e.path };
+  }
+  return best ? { prefix: 'ADR', max: best.max, path: best.path, line: 1 } : undefined;
 }
 
 /** The import's table for the replay: the imported projects in shadow, at their stages (ranged: decide.ts inRange). */
@@ -524,9 +554,10 @@ export async function readAt(o: Pick<ImportOptions, 'tree' | 'spec' | 'projects'
   });
   const heads = new Map<string, { path: string; head: Head }[]>();
   const fl = new Map<string, { prefix: string; max: number; path: string; line: number }[]>();
+  const adr = await adrFloor(tree, spec, ts);
   for (const p of projects) {
     heads.set(p.project, await recordHeads(tree, p.project));
-    fl.set(p.project, await floors(tree, spec, p.project));
+    fl.set(p.project, [...(await floors(tree, spec, p.project)), ...(adr ? [adr] : [])]);
   }
   const inputs = [...texts].map(([path, text]) => ({ path, sha256: sha256(text) })).sort(byPath);
   return { commit, projects, reads, heads, floors: fl, inputs };
