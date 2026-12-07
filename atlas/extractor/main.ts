@@ -4,7 +4,8 @@
 //    `--ref <key>=<rev>` reads a repository at a revision, `--worktree <dir>` reads casxi-build's
 //    tracked files from a working tree (history from its HEAD); `--void-adr <nnnn>` (repeated) names
 //    an ADR number voided in the ledger, which ADR numbering takes as a gap (the CI entry gives them,
-//    ci/ledger-refs.ts; the extractor itself never reads the ledger branch).
+//    ci/ledger-refs.ts; the extractor reads the ledger branch only for the projects in 台账,
+//    lib/ledger-view.ts, not its leases).
 // 2. Run the extractors concurrently: plans, status, ADRs, records, documents, the component
 //    repositories, the contract-type documents of the implementation repositories and the
 //    timeline replay. They share the per-repository cat-file readers and the tables of
@@ -28,6 +29,7 @@
 // Output: public/data/, or the directory given by `--out <dir>` or the ATLAS_DATA_OUT environment
 // variable (`--out` wins). The directory must be named `data`: the writer clears it first.
 
+import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
@@ -41,6 +43,8 @@ import { isEntryPoint } from './lib/entry.ts';
 import { readMetadataRules, withMetadataRules } from './lib/metadata.ts';
 import { readTableSpec, SPEC_PAGE, withTableSpec } from './lib/spec.ts';
 import { archivedProjects, liveIds, vocab } from './lib/vocab.ts';
+import { ledgerViewOf } from './lib/ledger-view.ts';
+import { claimDiagnostics, lagDiagnostic, shadowDiagnostics, unlinkedPrs } from './ledger-quality.ts';
 import { REPO_KEYS } from './lib/repos.ts';
 import { diagnosticSummary, join, type HistoricalRegisters, type JoinOutput } from './join.ts';
 import { extractAdrs } from './sources/adrs.ts';
@@ -122,6 +126,8 @@ export interface BundleOptions {
   timings?: Timing[];
   stageCounts?: string[];
   linkCounts?: string[];
+  /** The environment: ATLAS_LEDGER_REF (the `ledger` branch's ref) and ATLAS_SHADOW_REPORT (lib/ledger-view.ts, ledger-quality.ts). */
+  env?: NodeJS.ProcessEnv;
 }
 
 /**
@@ -152,6 +158,9 @@ export async function buildBundle(ctx: ExtractCtx, opts: BundleOptions): Promise
 
 async function extractAndJoin(ctx: ExtractCtx, opts: BundleOptions, specDiagnostics: Diagnostic[], ids: IdKeys | undefined): Promise<JoinOutput> {
   const timings = opts.timings ?? [];
+  const env = opts.env ?? process.env;
+  // The switched projects and their export (koine/0.3/A05/T02 D3), read once before the extractors that share it.
+  const ledger = await timed(timings, 'ledger export', () => ledgerViewOf(ctx, env));
   const [plans, status, adrs, records, docs, components, contracts, timeline] = await timed(timings, 'extract (concurrent)', () => Promise.all([
     timed(timings, '  plans', () => extractPlans(ctx)),
     timed(timings, '  status', () => extractStatus(ctx)),
@@ -160,7 +169,7 @@ async function extractAndJoin(ctx: ExtractCtx, opts: BundleOptions, specDiagnost
     timed(timings, '  docs', () => extractDocs(ctx)),
     timed(timings, '  components', () => extractComponents(ctx)),
     timed(timings, '  contracts', () => extractContracts(ctx)),
-    timed(timings, '  timeline', () => buildTimeline(ctx)),
+    timed(timings, '  timeline', () => buildTimeline(ctx, { env })),
   ]));
   const history = await timed(timings, 'historical register rows', () => readHistoricalRegisters(ctx, timeline, status, archivedProjects(plans.entities)));
   const rules = await readMetadataRules(ctx);
@@ -178,11 +187,32 @@ async function extractAndJoin(ctx: ExtractCtx, opts: BundleOptions, specDiagnost
   const { part: links, counts: linkCounts } = await timed(timings, 'link checks', () => extractLinks(ctx));
   opts.linkCounts?.push(...linkCounts);
   const math = await timed(timings, 'math checks', () => extractMath(ctx));
+  // The ledger group of /quality (ledger-quality.ts): the export's claims, its lag and the PRs no claim confirms, and
+  // the shadow report the run is given.
+  const quality: Diagnostic[] = [...ledger.diagnostics];
+  if (ledger.switched.size > 0) {
+    const isAncestor = async (a: string, b: string) => (await ctx.build.tryRun(['merge-base', '--is-ancestor', a, b])) !== undefined;
+    // The main commit the run stands on: a working tree's branch base, else the first parent of the commit read.
+    const parent = ctx.branch ? undefined : (await ctx.build.tryRun(['rev-parse', '--verify', '--quiet', '--end-of-options', `${ctx.buildHead}^1`]))?.trim();
+    const standsOn = ctx.branch?.base ?? (parent || ctx.buildHead);
+    quality.push(...claimDiagnostics(ledger, ctx.build.key), ...await lagDiagnostic(ledger, ctx.build.key, standsOn, isAncestor),
+      ...unlinkedPrs(ledger, timeline.timeline, timeline.part.entities));
+  }
+  if (env.ATLAS_SHADOW_REPORT) {
+    const path = env.ATLAS_SHADOW_REPORT;
+    let text: string | undefined;
+    try {
+      text = readFileSync(path, 'utf8');
+    } catch {
+      text = undefined;
+    }
+    quality.push(...(text === undefined ? [diag('info', 'ledger-shadow-diff', `the shadow report ${path} cannot be read; not read`)] : shadowDiagnostics(text, path)));
+  }
   const out = await timed(timings, 'join + search', async () => join({
     generatedAt: opts.generatedAt, repos: ctx.infos, plans, status, adrs, records, docs, components, contracts, timeline, history,
     diagnostics: [...(opts.diagnostics ?? []), ...specDiagnostics, ...rules.diagnostics, ...frontMatter.diagnostics, ...stages.diagnostics, ...readings.diagnostics,
-      ...links.diagnostics, ...math.diagnostics],
-    ...(ids ? { ids } : {}),
+      ...links.diagnostics, ...math.diagnostics, ...quality],
+    ...(ids ? { ids } : {}), ledger,
   }));
   // Unpinned task artifacts against the task's last merge (artifacts.ts; the join is pure).
   out.core.diagnostics.push(...await timed(timings, 'task artifacts', () => checkTaskArtifacts(out.core.entities, gitArtifacts(ctx))));
@@ -299,7 +329,7 @@ export async function sync(argv: readonly string[], env: NodeJS.ProcessEnv = pro
 
     const generatedAt = laTime(Math.floor(Date.now() / 1000));
     const stageCounts: string[] = [], linkCounts: string[] = [];
-    const out = await buildBundle(ctx, { generatedAt, diagnostics: opened.diagnostics, timings, stageCounts, linkCounts });
+    const out = await buildBundle(ctx, { generatedAt, diagnostics: opened.diagnostics, timings, stageCounts, linkCounts, env });
     const manifest = await timed(timings, 'write', () => writeBundle(outDir, out, { generatedAt, repos: ctx.infos }));
 
     const tally = (keys: string[]) => {

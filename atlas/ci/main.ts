@@ -23,7 +23,7 @@
 //    run starts, America/Los_Angeles), when the checkout has `origin/ledger`, the snapshot files of
 //    each project's current stage directory at its head against the table spec at `<rev>` (T56–T61:
 //    dialect, header, value types); a problem is an error line and exit 1. Without the branch, one
-//    info line. `npm run sync` never reads the branch.
+//    info line. `npm run sync` reads the branch only for the projects in 台账 (extractor/lib/ledger-view.ts).
 // 7. 台账引用 (ci/ledger-refs.ts, koine/0.3/A05/T01 D3): for the projects in 台账 at `<rev>`'s first
 //    parent, the numbers the change adds to their records against the leases and floors of
 //    `origin/ledger` (signatures with the key directory of the first parent), and their pointer

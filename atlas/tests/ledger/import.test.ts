@@ -51,7 +51,9 @@ const tmp = () => {
 const GIT_ENV = { ...process.env, GIT_AUTHOR_NAME: 't', GIT_AUTHOR_EMAIL: 't@example.invalid', GIT_COMMITTER_NAME: 't', GIT_COMMITTER_EMAIL: 't@example.invalid', GIT_AUTHOR_DATE: '2026-12-06T08:00:00Z', GIT_COMMITTER_DATE: '2026-12-06T08:00:00Z' };
 const git = (cwd: string, ...args: string[]) => execFileSync('git', ['-C', cwd, ...args], { encoding: 'utf8', env: GIT_ENV }).trim();
 
-const METADATA = readFileSync(new URL('../../../docs/governance/metadata.md', import.meta.url), 'utf8');
+// koine's docs/governance/metadata.md pinned at koine@a5d29ea6 (tests/fixtures/ledger/metadata.md; 0.3's DD-234): the
+// importer reads its numbers as floors (no 14), so the live page, which rules write larger numbers into, would move them.
+const METADATA = readFileSync(new URL('../fixtures/ledger/metadata.md', import.meta.url), 'utf8');
 const SAMPLES = fileURLToPath(new URL('../fixtures/import/', import.meta.url));
 const PROJECTS = ['kalyx', 'koine', 'kosmo', 'krepi', 'kyto'];
 const STAGES: Record<string, string> = { kalyx: '0.2', koine: '0.3', kosmo: '0.1', krepi: '0.1', kyto: '0.1' };

@@ -3,6 +3,7 @@
 // and references in entity fields that do not resolve to an entity, grouped by namespace.
 
 import type { Diagnostic, EntityKind, HistoryRecord, RecordField } from '@shared/model';
+import { LEDGER_QUALITY } from '@shared/ledger-quality';
 import type { Atlas } from '@/data';
 
 // ------------------------------------------------------------------------------------------------
@@ -33,7 +34,18 @@ export const CODE_LABEL: Record<string, string> = {
   'join-archived-register': '归档页面的登记行不作为实体',
   'join-edge-dropped': '端点不是实体的关系被丢弃',
   'join-backlink-unresolved': '文档提到的编号不是实体（反向链接未建立）',
+  // The ledger (koine/0.3/A05/T02 D3): its group (LEDGER_QUALITY) and the reading of the export.
+  ...Object.fromEntries(LEDGER_QUALITY.map(x => [x.code, `台账：${x.label}`])),
+  'ledger-table-row': '台账生效表有一行读不出',
+  'ledger-export-missing': '已切换的项目没有 ledger 分支可读',
+  'ledger-export-unreadable': 'ledger 分支不是导出写的样子',
+  'ledger-export-pending': '导出还没有写这一阶段（任务读作 PLANNED）',
 };
+
+/** The ledger group of /quality (shared/ledger-quality.ts): each of its items with the diagnostics of its code. */
+export function ledgerGroups(ds: readonly Diagnostic[]): { code: string; label: string; items: Diagnostic[] }[] {
+  return LEDGER_QUALITY.map(x => ({ ...x, items: ds.filter(d => d.code === x.code) }));
+}
 
 export interface CodeGroup {
   level: Diagnostic['level'];

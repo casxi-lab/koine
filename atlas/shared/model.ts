@@ -143,6 +143,12 @@ export interface Version extends EntityBase {
   plan?: EntityId;           // doc id of the stage plan
   statusPage?: EntityId;     // doc id of the status page
   /**
+   * The current stage of a switched project (the ledger effectivity table's 阶段, 状态 台账): its
+   * status page is a pointer page and its status rows, decisions and findings are read from the export
+   * (koine/0.3/A05/T02 D3).
+   */
+  ledger?: LedgerSource;
+  /**
    * Whether the findings register of its status page has the 承接任务 column (koine's
    * docs/governance/metadata.md#计划与状态页的表); absent without a page or a register. With the
    * column the reserved task is runnable by that column only (Task.reserved).
@@ -306,6 +312,53 @@ export interface Task extends EntityBase {
    * record's `artifacts`, its text, its `context` key. Absent when it names none (extractor/component-refs.ts).
    */
   components?: TaskComponent[];
+  /**
+   * A task of a switched project (Version.ledger): the ledger's start (T56 `start`: 待证 `pending`,
+   * 生效 `effective`), its slot (T56 `slot`, when the export writes tasks.tsv) and the seq of the last
+   * event its row rests on (the source mark `台账#seq`, ADR-0076 decision 15).
+   */
+  ledger?: LedgerMark & { start?: 'pending' | 'effective'; slot?: boolean };
+}
+
+/**
+ * Where a fact of a switched project comes from (koine/0.3/A05/T02 D3; ADR-0076 decision 15: each fact
+ * names its source, `台账#seq` or a commit): the seq of the last ledger event it rests on, when the
+ * export gives one. Only on the entities of a project the ledger effectivity table (台账生效表) gives as
+ * switched (状态 台账); the others carry their commit in `src`.
+ */
+export interface LedgerMark {
+  seq?: number;
+}
+
+/**
+ * The export a switched project's stage is read from (koine/0.3/A05/T02 D3; Version.ledger): the
+ * `ledger` branch commit and the stage's directory on it (`snapshot/<project>-<stage>`), and the
+ * rendered page when the export has one (a stage the export has not written yet reads its tasks as
+ * PLANNED, NOT RUN).
+ */
+export interface LedgerSource {
+  sha: string;
+  dir: string;
+  page?: string;
+}
+
+/**
+ * The ledger the extractor read (Core.ledger; koine/0.3/A05/T02 D3), absent when no project is
+ * switched: the `ledger` branch commit and its HEAD.json, where each exported seq is (the events files
+ * and the seqs each holds, oldest first: the line of seq s in a file is s − first + 1), the switched
+ * projects with the stage read, and the findings of closed koine stages the export holds (T61 `stage`
+ * before the current one; the site marks their rows on the closed pages, OD-D248 question 6).
+ */
+export interface LedgerInfo {
+  ref: string;
+  sha: string;
+  seq: number;
+  reconciledThrough?: string;
+  exportedAt?: string;
+  files: { file: string; first: number; last: number }[];
+  /** `since`: the stage it switched at (the cutover's); its status pages from there to `stage` are pointer pages. */
+  switched: { project: ProjectId; stage: string; dir: string; since?: string }[];
+  closedStageFindings?: Record<EntityId, string>;
 }
 
 /** One component a task names (Task.components). */
@@ -360,6 +413,12 @@ export interface Criterion extends EntityBase {
    * written; `confidence` 'low' when the value fits no figure of the denominator (show the text, no meter).
    */
   progress: { record: EntityId; batch?: number; done: number; total: number; day?: Day; text?: string; confidence?: 'low' }[];
+  /**
+   * A criterion of a switched project's task whose last claim in the ledger is pending (待证: a
+   * `claim.propose` not yet confirmed) or rejected (驳回: `claim.reject`, with its reason), and that
+   * event's seq and record (koine/0.3/A05/T02 D3; ADR-0076 decision 15). A confirmed claim is `checked`.
+   */
+  ledger?: { state: 'pending' | 'rejected'; seq: number; record?: string; reason?: string };
 }
 
 export interface Batch {
@@ -560,6 +619,8 @@ export interface Finding extends EntityBase {
    *  registers it), 'record' (the record that registered it), 'pr' (the PR that added the row). */
   sourceFrom?: 'status' | 'note' | 'record' | 'pr';
   stateHistory?: { t: Time; commit: string; pr?: EntityId; state: string }[];
+  /** A finding of a switched project (koine/0.3/A05/T02 D3): T61's `seq` and `pending` (a disposition claimed, not yet confirmed: 待证). */
+  ledger?: LedgerMark & { pending?: string };
 }
 
 export interface OwnerDecision extends EntityBase {
@@ -586,6 +647,8 @@ export interface OwnerDecision extends EntityBase {
   /** Decided ODs: the last version of the row in the open table (git history), where `question`,
    *  `concerns`, `tasks` and `recommendation` were read when the current page no longer has them. */
   fromRow?: SourceRef;
+  /** A decision of a switched project (koine/0.3/A05/T02 D3): T57's `seq`. */
+  ledger?: LedgerMark;
 }
 
 /**
@@ -1050,6 +1113,8 @@ export interface Core {
   /** The repository keys, finding prefixes and decision letters of the table spec at the commit read
    *  (shared/ids.ts `configureIds`); absent when the commit's metadata.md gives no key tables. */
   ids?: IdKeys;
+  /** The ledger export read for the switched projects (koine/0.3/A05/T02 D3); absent when none is switched. */
+  ledger?: LedgerInfo;
 }
 
 /** data/backlinks.json: entity → documents/entities mentioning it (with line numbers). Scope items,
