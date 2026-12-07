@@ -32,6 +32,7 @@ export { seqLine } from '../../shared/ledger-refs.ts';
 import { groupOfEvent, replay, type Group, type LedgerEvent } from '../../shared/ledger/projection.ts';
 import type { LedgerSpec } from '../../shared/ledger/spec.ts';
 import { BranchError, loadBranch, EVENTS_FILE } from '../../ledger/export/branch.ts';
+import { fromRoot, toRoot } from '../../ledger/import/links.ts';
 import { effectivityRowsWith } from '../../ledger/agent/effectivity.ts';
 import { ledgerSpec } from '../../ledger/spec-json.ts';
 import { diag, sourceRef, type ExtractCtx, type Snapshot } from './context.ts';
@@ -58,6 +59,19 @@ export interface EffectivityRow { project: string; stage: string; state: LedgerS
 /** The directory of a stage's snapshots and its rendered page on the `ledger` branch. */
 export const stageDir = (project: string, stage: string) => `snapshot/${project}-${stage}`;
 export const renderedPage = (project: string, stage: string) => `${stageDir(project, stage)}/status.md`;
+/** The status page of a stage on main (the index page of a split stage; its milestone pages are beside it). */
+export const statusPagePath = (project: string, stage: string) => `progress/projects/${project}-${stage}.md`;
+
+/**
+ * The rendered page as the stage's status page writes it (koine/0.3/A05/T02 inventory no 75): the export writes the
+ * page's relative links relative to the snapshot (`../history/…` → `../../progress/history/…`); here they are rebased
+ * back to the status page's place with the importer's and the renderer's rebasing (ledger/import/links.ts), so a
+ * status note has the characters it has on the page (TS-19's limit) and a link resolves where it does on the page (a
+ * link to one of the page's headings names the status page, not the snapshot).
+ */
+export function pageForm(text: string, project: string, stage: string): string {
+  return fromRoot(toRoot(text, renderedPage(project, stage)), statusPagePath(project, stage));
+}
 
 /** A row of T56 (tasks.tsv) as the extractor reads it. */
 export interface TaskRow { work: string; verdict: string; start?: 'pending' | 'effective'; slot?: boolean; checked: string[]; pending: string[]; seq?: number }
@@ -75,7 +89,10 @@ export interface LedgerStage {
    */
   since: string;
   dir: string;
-  /** The rendered page; undefined when the export has not written the stage yet. */
+  /**
+   * The rendered page as its status page writes it (pageForm; its relative links resolve from statusPagePath, its sources
+   * stay at renderedPage on the branch); undefined when the export has not written the stage yet.
+   */
   page?: string;
   tasks?: Map<string, TaskRow>;
   findings?: Map<string, FindingRow>;
@@ -312,7 +329,7 @@ export async function readLedgerView(snap: Snapshot, repo: GitRepo, env: NodeJS.
     const cut = view.group?.cutovers[r.project];
     const since = cut?.state === 'cutover' && STAGE.test(cut.stage) && compareStages(cut.stage, r.stage) <= 0 ? cut.stage : r.stage;
     const stage: LedgerStage = { project: r.project as ProjectId, stage: r.stage, since, dir };
-    if (page !== undefined) stage.page = page;
+    if (page !== undefined) stage.page = pageForm(page, r.project, r.stage);
     const t = taskRows(tasks), f = findingRows(findings), d = decisionRows(decisions);
     if (t) stage.tasks = t;
     if (f) stage.findings = f;

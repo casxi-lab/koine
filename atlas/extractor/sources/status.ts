@@ -27,7 +27,7 @@ import type {
 } from '../../shared/model.ts';
 import { originalPath } from '../lib/archive.ts';
 import { diag, emptyPart, sourceRef, type ExtractCtx, type Part } from '../lib/context.ts';
-import { ledgerSrc, ledgerViewOf, pointerOf, renderedPage, STATE_FROM_LEDGER, type LedgerStage } from '../lib/ledger-view.ts';
+import { ledgerSrc, ledgerViewOf, pointerOf, renderedPage, STATE_FROM_LEDGER, statusPagePath, type LedgerStage } from '../lib/ledger-view.ts';
 import { bindTable, headerText, tableSpec, type BoundTable } from '../lib/spec.ts';
 import { vocab } from '../lib/vocab.ts';
 import { parseMd, plainOf, type MdDoc, type MdLink, type MdRow, type MdSection, type MdTable } from '../../parse/md.ts';
@@ -566,6 +566,11 @@ export interface StatusPageOptions {
    * renderer writes none) and is not read, nor are the exception sections, which stay on the pointer page.
    */
   rendered?: boolean;
+  /**
+   * The path the page's relative links resolve from; default its source's. A rendered page's is its status page's
+   * (lib/ledger-view.ts pageForm: the links as the page writes them; inventory no 75).
+   */
+  base?: string;
 }
 
 /**
@@ -608,7 +613,7 @@ export function parseStatusPage(text: string, src: SourceRef, opts: StatusPageOp
     sections: doc.headings.filter(h => h.depth === 2).map(h => ({ title: h.text, anchor: h.anchor, line: h.line })),
   };
 
-  const ctx: PageCtx = { doc, src, at, diagnostics, project: proj, stage, version, legacy: opts.legacy ?? false };
+  const ctx: PageCtx = { doc, src, base: opts.base ?? src.path, at, diagnostics, project: proj, stage, version, legacy: opts.legacy ?? false };
   const status = opts.pointer ? new Map<EntityId, StatusInfo>() : parseStatusTables(ctx);
   const result: StatusPage = {
     page, status, checkpoints: [], next: [], ownerDecisions: [], findings: [], samples: [],
@@ -634,6 +639,8 @@ export function parseStatusPage(text: string, src: SourceRef, opts: StatusPageOp
 interface PageCtx {
   doc: MdDoc;
   src: SourceRef;
+  /** Where relative links resolve from (StatusPageOptions.base). */
+  base: string;
   at: (line?: number, endLine?: number, anchor?: string) => SourceRef;
   diagnostics: Diagnostic[];
   project: ProjectId;
@@ -686,7 +693,7 @@ function rowWidth(ctx: PageCtx, t: MdTable, row: MdRow, what: string): boolean {
 function linkTargets(ctx: PageCtx, links: { url: string }[]): EntityId[] {
   const out: EntityId[] = [];
   for (const l of links) {
-    const r = resolveLink(ctx.src.path, l.url);
+    const r = resolveLink(ctx.base, l.url);
     if (r) out.push(targetId(r.path));
   }
   return uniq(out);
@@ -1104,7 +1111,7 @@ function decidedInClause(ctx: PageCtx, p: Para, a: number, b: number, anchor: st
   const others: string[] = [];
   for (const l of p.links) {
     if (l.start < a || l.end > b || inTitle(l.start - a)) continue;
-    const r = resolveLink(ctx.src.path, l.url);
+    const r = resolveLink(ctx.base, l.url);
     if (!r) continue;
     const id = targetId(r.path);
     if (id.startsWith('ADR-')) adrs.push({ id, at: l.start - a });
@@ -1196,7 +1203,7 @@ function introSources(ctx: PageCtx, section: MdSection): Map<string, SourceHint>
       const task = scanRefs(withoutUrls(clause), { bareNumbers: false }).find(r => r.kind === 'work' && parseWorkId(r.id)?.isTask)?.id;
       const record = p.links
         .filter(l => l.start >= a && l.end <= b)
-        .map(l => resolveLink(ctx.src.path, l.url)?.path)
+        .map(l => resolveLink(ctx.base, l.url)?.path)
         .map(x => x && originalPath(x))
         .find(x => x?.startsWith('progress/history/'));
       if (!task && !record) continue;
@@ -1215,7 +1222,7 @@ export function findingIntroSources(text: string, src: SourceRef): Map<string, S
   const doc = parseMd(text);
   const at = (line?: number, endLine?: number, anchor?: string) => sourceRef(src.repo, src.sha, src.path, line, endLine, anchor);
   const meta = pageMeta(src.path);
-  const ctx: PageCtx = { doc, src, at, diagnostics: [], project: (meta?.project ?? 'build') as ProjectId, legacy: false };
+  const ctx: PageCtx = { doc, src, base: src.path, at, diagnostics: [], project: (meta?.project ?? 'build') as ProjectId, legacy: false };
   const section = doc.allSections().find(s => s.depth === 2 && s.title === '发现登记');
   return section ? introSources(ctx, section) : new Map();
 }
@@ -1351,7 +1358,7 @@ function parseFindings(ctx: PageCtx): { findings: FindingX[]; assigneeColumn?: b
       if (!f.sourceTask && !f.sourcePr && hint?.task) f.sourceTask = hint.task;
       const linkCells = new Set([textCol, sourceCol].filter(i => i !== -1));
       const records = uniq(row.links.filter(l => linkCells.has(l.cell))
-        .map(l => resolveLink(ctx.src.path, l.url)?.path)
+        .map(l => resolveLink(ctx.base, l.url)?.path)
         .filter((x): x is string => x !== undefined && ACTIVE_DIRS.test(x)));
       const slug = f.sourceTask ? taskSlug(f.sourceTask) : undefined;
       const bySlug = slug ? records.find(r => r.includes(`-${slug}-`) || r.endsWith(`-${slug}.md`)) : undefined;
@@ -1445,7 +1452,7 @@ export function parseProgressReadme(text: string, src: SourceRef, legacy = false
   const doc = parseMd(text);
   const at = (line?: number, endLine?: number, anchor?: string) => sourceRef(src.repo, src.sha, src.path, line, endLine, anchor);
   const diagnostics: Diagnostic[] = [];
-  const pctx: PageCtx = { doc, src, at, diagnostics, project: 'build', legacy };
+  const pctx: PageCtx = { doc, src, base: src.path, at, diagnostics, project: 'build', legacy };
   const projects = new Map<ProjectId, ProjectOverview>();
   const v = vocab();
 
@@ -1642,7 +1649,7 @@ export async function extractStatus(ctx: ExtractCtx): Promise<StatusPart> {
   }
   for (const s of ledger.switched.values()) {
     if (s.page === undefined) continue;
-    pages.push({ text: s.page, src: ledgerSrc(ledger, ctx.build.key, renderedPage(s.project, s.stage)), opts: { project: s.project, stage: s.stage, rendered: true }, stage: s });
+    pages.push({ text: s.page, src: ledgerSrc(ledger, ctx.build.key, renderedPage(s.project, s.stage)), opts: { project: s.project, stage: s.stage, rendered: true, base: statusPagePath(s.project, s.stage) }, stage: s });
   }
   for (const { text, src, opts, stage } of pages) {
     const res = parseStatusPage(text, src, opts);
