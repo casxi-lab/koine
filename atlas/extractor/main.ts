@@ -157,8 +157,9 @@ async function extractAndJoin(ctx: ExtractCtx, opts: BundleOptions, specDiagnost
   const rules = await readMetadataRules(ctx);
   // The checks of front matter moved from scripts/check_metadata.py (sources/front-matter.ts).
   const frontMatter = await timed(timings, 'front matter', () => extractFrontMatter(ctx));
-  // The checks of the stage plans, the stage status pages and the reading table moved from scripts/check_krepi_stages.py
-  // and scripts/check_readings.py (sources/stages.ts, stage-pages.ts, readings.ts); the counts are D3 of koine/0.3/A01/T01.
+  // The checks of the stage plans, the stage status pages, the retired ID ledger, the progress overview and the reading
+  // table moved from scripts/check_krepi_stages.py and scripts/check_readings.py (sources/stages.ts, stage-pages.ts,
+  // id-ledger.ts, readings.ts); the counts are D3 of koine/0.3/A01/T01.
   const { part: stages, counts: stageCounts } = await timed(timings, 'stage checks', () => extractStages(ctx, closedStagePlans(plans.entities)));
   opts.stageCounts?.push(...stageCounts);
   const readings = await extractReadings(ctx);

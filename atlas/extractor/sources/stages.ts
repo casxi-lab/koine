@@ -60,10 +60,14 @@
 // - The status pages (sources/stage-pages.ts, batch 2): the findings register of each status page and its reserved
 //   tasks against "下一步", and the status rows and "下一步" of the current status pages; they run after the checks
 //   above and before the references, in the checker's order.
+// - krepi's retired ID ledger (sources/id-ledger.ts, batch 3: `ledger-place`, `ledger-retired`), when krepi has a
+//   stage plan; it runs before the references, as the checker's did.
+// - The progress overview (sources/stage-pages.ts checkOverview, batch 3: `readme-project-table`,
+//   `readme-project-row`, `readme-record-link`, `readme-state-value`, `readme-state-stale`), once after the projects
+//   on a run of all of them, as check-docs ran the checker's validate_overview after the five projects.
 //
 // `checkStages` is pure (the Markdown documents in, diagnostics and counts out); `extractStages` reads koine at the
-// commit of the run. The progress overview and the retired ledger stay with the checker until batch 3 of
-// koine/0.3/A01/T01.
+// commit of the run.
 
 import type { Diagnostic, Entity, ProjectId, Project, Version } from '../../shared/model.ts';
 import { parseMd, type MdDoc } from '../../parse/md.ts';
@@ -71,14 +75,17 @@ import { diag, emptyPart, isMarkdownDocument, type ExtractCtx, type ParseCtx, ty
 import { bindTable, historyRun } from '../lib/spec.ts';
 import { proseLines } from './front-matter.ts';
 import { queueTable } from './plans-stage.ts';
-import { bare, sectionSpan, typedRows } from './stage-read.ts';
-import { checkStagePages, currentStatusPages, type StageRead } from './stage-pages.ts';
+import { bare, IDENT, LETTERS, sectionSpan, STREAMS, typedRows } from './stage-read.ts';
+import { checkOverview, checkStagePages, currentStatusPages, type StageRead } from './stage-pages.ts';
+import { checkLedger, LEDGER } from './id-ledger.ts';
 
 /** A project in the stage format. */
 export interface StageProject {
   name: ProjectId;
   /** Its stream letters. */
   streams: string;
+  /** Its retired ID ledger, checked against LEDGER_SHA256 (sources/id-ledger.ts). */
+  ledger?: string;
   /** The depth limit when its delivery plan plans/<p>.md is not read. */
   depthLimit: number;
   /** How messages name the depth guardrail of the delivery plan. */
@@ -117,20 +124,13 @@ const RETIRED_CURRENT = 'kyto-';
 const B = '(?<![0-9A-Za-z_])';
 const E = '(?![0-9A-Za-z_])';
 
-/** The stream letters of each project (plans/<p>.md). */
-export const STREAMS: Readonly<Record<string, string>> = { krepi: 'FPV', kalyx: 'FPV', kosmo: 'FPV', kyto: 'EMH', koine: 'ACGX' };
-const LETTERS = [...new Set(Object.values(STREAMS).join(''))].sort().join('');
-/** An ID of any project, anchored: stage major, minor, stream, milestone number, task number. */
-const IDENT = new RegExp(`^[a-z]+/(\\d+)\\.(\\d+)/([${LETTERS}])(\\d{2})(?:/T(\\d{2}))?$`);
 /** An ID of any project in running text; group 1 is its prefix. */
 const ANY_REFERENCE = new RegExp(`${B}([a-z]+)/\\d+\\.\\d+/[${LETTERS}]\\d{2}(?:/T\\d{2})?${E}`, 'g');
-
-export const LEDGER = 'plans/krepi-id-migration.md';
 
 /** The projects and what each sets (the checker's Project; the limits are the values when each was founded). */
 export const PROJECTS: readonly StageProject[] = [
   // krepi's cancelled IDs before the ledger retired stay in its 作废编号 table (ADR-0071).
-  { name: 'krepi', streams: STREAMS.krepi, depthLimit: 19, depthRule: 'guardrail 9', cancelledTables: [{ path: LEDGER, heading: '作废编号', depth: 3 }], ownDependenciesOnly: false, retired: [] },
+  { name: 'krepi', streams: STREAMS.krepi, ledger: LEDGER, depthLimit: 19, depthRule: 'guardrail 9', cancelledTables: [{ path: LEDGER, heading: '作废编号', depth: 3 }], ownDependenciesOnly: false, retired: [] },
   { name: 'kalyx', streams: STREAMS.kalyx, depthLimit: 12, depthRule: 'the depth guardrail', cancelledTables: [], ownDependenciesOnly: false, retired: [] },
   { name: 'kosmo', streams: STREAMS.kosmo, depthLimit: 12, depthRule: 'the depth guardrail', cancelledTables: [], ownDependenciesOnly: false, retired: [] },
   // kyto writes cross-project prerequisites in the criteria; kyma's IDs and its own of other streams are void (ADR-0036).
@@ -166,6 +166,11 @@ export interface StagesInput {
   closed?: ReadonlySet<string>;
   /** The projects to check (all of PROJECTS by default). */
   projects?: readonly ProjectId[];
+  /**
+   * The SHA-256 the retired ledger is checked against: LEDGER_SHA256 (sources/id-ledger.ts) by default; the tests give
+   * their fixture ledger's, as the checker's tests patched the constant.
+   */
+  ledgerDigest?: string;
 }
 
 export interface StagesResult {
@@ -629,6 +634,8 @@ function checkProject(p: StageProject, input: StagesInput, docs: ReadonlyMap<str
     const lines = prose.get(t.path);
     if (lines) allowed.set(t.path, sectionSpan(lines, t.depth, t.heading));
   }
+  // The retired ID ledger (ADR-0071; sources/id-ledger.ts); a root without the project's stage plans has none to check.
+  if (p.ledger && stages.length > 0) checkLedger(input.files, report, p.ledger, input.ledgerDigest);
   for (const [path, lines] of prose) {
     const parts = path.split('/');
     if (p.retired.length > 0 && !retiredExempt(path)) {
@@ -698,6 +705,8 @@ export function checkStages(input: StagesInput, ctx: ParseCtx): StagesResult {
   const counts = new Map<ProjectId, StageCounts>();
   const current = currentStatusPages(input.files);
   for (const p of PROJECTS.filter(x => !input.projects || input.projects.includes(x.name))) counts.set(p.name, checkProject(p, input, docs, prose, current, ctx, diagnostics));
+  // The progress overview, once, on a run of every project (check-docs ran validate_overview after the five projects).
+  if (!input.projects) checkOverview(input.files, (code, message, at) => diagnostics.push(diag('error', code, message, ctx.src(at.path, at.line))));
   return { diagnostics, counts };
 }
 

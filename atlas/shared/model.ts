@@ -121,7 +121,7 @@ export interface Project extends EntityBase {
   /**
    * The state progress/README.md's 工作状态 gives when it differs from `state` (kosmo: 'planned'
    * there, 'active' from its versions). The project's `src` is that README row; the drift is also
-   * reported as the warning readme-state-stale. Absent when the two agree.
+   * reported as the error readme-state-stale (extractor/sources/stage-pages.ts checkOverview). Absent when the two agree.
    */
   readmeState?: ProjectState;
   repo?: { owner: string; name: string; visibility?: 'public' | 'private'; archived?: boolean };

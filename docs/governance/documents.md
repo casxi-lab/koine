@@ -30,7 +30,7 @@ projects: [build, koine]
 | `record` | 历史记录 | `progress/history/*.md`、`progress/history/*/*.md` | — | `reference` |
 | `data` | 数据表 | `progress/data/*/*` | — | `reference` |
 | `template` | 模板 | `templates/*.md` | — | `active` |
-| `check` | 检查脚本与测试 | `scripts/*.py`、`tests/*.py`、`scripts/fixtures/**` | — | `active` |
+| `check` | 检查脚本与测试 | `scripts/*.py`、`tests/*.py` | — | `active` |
 | `tool` | 本机工具 | `tools/*/**` | — | `active` |
 | `repo-config` | 仓库配置 | `.gitignore`、`.githooks/*`、`requirements.txt`、`extractor-warnings.tsv`、`citations-known.tsv`、`.github/workflows/*.yml` | — | `active` |
 | `asset` | 图像资源 | `.github/assets/*` | — | `active` |
@@ -85,7 +85,7 @@ projects: [build, koine]
 | System 的路线图记录 | `progress/history/roadmap/R01-system-foundation.md` | ADR-0055 决策 9 |
 | 承接后冻结的页 | `docs/architecture/cas-formal-verification.md`、`docs/architecture/multicore.md`、`docs/architecture/system-recovery.md`、`docs/research/embassy-runtime.md`、`docs/research/kernel-experiments-2026-10.md`、`docs/research/kernel-research-2026-10.md` | ADR-0058 决策 6、10、11 |
 
-不冻结的相关文件：CAS 目标研究（`docs/research/cas-target/` 与 `docs/research/cas-target-foundations.md`）是 `reference`，它们仍是 [kalyx 目标全集](../../plans/kalyx-target-scope.md) 的定义来源，kalyx 与 kosmo 对它们的引用不动；[krepi 旧编号对照](../../plans/krepi-id-migration.md) 自 [ADR-0071](../decisions/0071-koine-krepi-ledger-retirement.md) 起退役、停止追加，留在原处为 `reference`（类别表 `ledger` 一行），退役之后只许 [迁移的例外](#迁移的例外) 与只改写法的改动，由 `scripts/check_krepi_stages.py` 核对（ADR-0071 决策 1–3，修订 ADR-0055 决策 8）；kyma 与 kyto 共用的 [立项记录](../../progress/history/kyma/2026-11-08-founding.md) 也是 kyto 的立项记录，按 [ADR-0036](../decisions/0036-kyma-into-kyto-and-hil.md) 决策 2 留在原处，为 `reference`（ADR-0055 决策 7）。
+不冻结的相关文件：CAS 目标研究（`docs/research/cas-target/` 与 `docs/research/cas-target-foundations.md`）是 `reference`，它们仍是 [kalyx 目标全集](../../plans/kalyx-target-scope.md) 的定义来源，kalyx 与 kosmo 对它们的引用不动；[krepi 旧编号对照](../../plans/krepi-id-migration.md) 自 [ADR-0071](../decisions/0071-koine-krepi-ledger-retirement.md) 起退役、停止追加，留在原处为 `reference`（类别表 `ledger` 一行），退役之后只许 [迁移的例外](#迁移的例外) 与只改写法的改动，由 `atlas/` 的抽取器核对（error 级诊断 `ledger-place`、`ledger-retired`，`atlas/extractor/sources/id-ledger.ts`；`koine/0.3/A01/T01` 批 3 移自 `scripts/check_krepi_stages.py`，判法与常量不改；ADR-0071 决策 1–3，修订 ADR-0055 决策 8）；kyma 与 kyto 共用的 [立项记录](../../progress/history/kyma/2026-11-08-founding.md) 也是 kyto 的立项记录，按 [ADR-0036](../decisions/0036-kyma-into-kyto-and-hil.md) 决策 2 留在原处，为 `reference`（ADR-0055 决策 7）。
 
 ## 归档目录
 

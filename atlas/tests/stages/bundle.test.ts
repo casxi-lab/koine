@@ -4,14 +4,14 @@
 // the info plan-queue-order. The findings register in a whole run (0.2's DD-151 and two places of DD-169, batch 2): the
 // state of an entry against its table is judged once, at error level (sources/stage-pages.ts), where before no part of
 // the run judged it; AWAITING-OWNER is no state of the spec on a current page; a table of T14's header outside
-// `## 发现登记` is no register. The run reads koine's sample tree (tests/ci/parsers-fixture.ts) with its koine 0.1 plan
+// `## 发现登记` is no register. The run reads the sample tree (tests/lib/sample-tree.ts) with its koine 0.1 plan
 // and status page replaced.
 
 import { join } from 'node:path';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import type { Core } from '../../shared/model.ts';
 import { tempDir } from '../lib/temp-repo.ts';
-import { extractSample, sampleRepo } from '../ci/parsers-fixture.ts';
+import { extractSample, sampleRepo } from '../lib/sample-tree.ts';
 
 const PLAN = 'plans/koine-0.1.md';
 const TEXT = [

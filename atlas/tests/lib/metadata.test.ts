@@ -256,7 +256,7 @@ describe('the values of an ADR\'s status, the lifecycles and a sample record\'s 
     ]);
     expect(diagnostics.map(d => d.src?.line)).toEqual([PAGE.split('\n').findIndex(l => l.startsWith('| `status` | 是 |')) + 1,
       PAGE.split('\n').indexOf(EVENT) + 1, PAGE.split('\n').findIndex(l => l.startsWith('| `lifecycle` |')) + 1]);
-    // Read as the page gives them (the comparison of the two parsers sees them), written only when typed.
+    // Read as the page gives them, written only when typed.
     expect(rules.adrStatus!.read).toEqual(['proposed', 'accepted', 'withdrawn', 'superseded']);
     expect([...rules.adrStatus!.values]).toEqual(['proposed', 'accepted', 'superseded']);
     expect(parseAdr(adrWith('withdrawn'), ADR_PATH, ctx, rules).adr.status).toBe('accepted');
