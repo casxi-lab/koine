@@ -11,14 +11,15 @@
 // back to the current format (rollback.ts): the seven tables from the ledger, 下一步 from atlas/shared/ledger/next.ts
 // nextSteps for the plan at --rev and the ledger's facts, the head and the section intros of the pages before the
 // cutover (the first parent of the cutover's merge commit, the ledger's `cutover` event or --since), the exception
-// sections of the pointer page, the floor line, and the records the project merged since the cutover (first-parent
-// history of progress/history/<project>/). With --out it writes these pages, tracking.md with the row 已回退 and the
+// sections of the pointer page (those it added after the template's), the floor line, and the records the project
+// merged from the cutover on (first-parent history of progress/history/<project>/, the cutover's merge commit included). With --out it writes these pages, tracking.md with the row 已回退 and the
 // overview's row back to IN PROGRESS under that directory (the rollback branch's worktree), else it only lists them.
 //
 // The second form, after the rollback pull request is merged and the agent reads its row as 已回退, writes through the
 // ledger agent's socket, as the project's session at --cwd: the `rollback` (stage, --commit) unless the ledger already
 // holds it, then the `id.void` of each unused tail of the project's leases in the export (rollback.ts voidDrafts; the
-// export read after the session's last event reached it). It prints the agent's answers.
+// export read after the session's last event reached it). It prints the agent's answers. It writes nothing while the
+// status page at HEAD gives a floor lower than the export's (a lease after the first step): that is exit 3.
 //
 // Prints one JSON line. Exit codes: 0 done, 2 usage, 3 the repository, the row, the export or the agent refuses.
 
@@ -39,7 +40,7 @@ import { tableSpecOf } from '../import/read.ts';
 import { GitTree } from '../import/tree.ts';
 import { AddOrder, PlanCache, readPlan } from '../plan.ts';
 import { ledgerSpec } from '../spec-json.ts';
-import { overviewRow, rolledBackRow, rollbackPages, statusPage, voidDrafts } from './rollback.ts';
+import { lowerFloors, overviewRow, pageFloors, rolledBackRow, rollbackFloors, rollbackPages, statusPage, voidDrafts } from './rollback.ts';
 
 const ATLAS = fileURLToPath(new URL('../../', import.meta.url));
 const TRACKING = 'docs/governance/tracking.md';
@@ -133,7 +134,8 @@ export async function prepare(o: PrepareOptions): Promise<{ files: Map<string, s
       if (t !== undefined) before.set(p, t);
     }
   }
-  const records = git(o.repo, 'log', '--first-parent', '--diff-filter=A', '--name-only', '--format=', '--reverse', `${since}..${rev}`, '--', `progress/history/${o.project}/`)
+  // from the cutover's merge commit on: the cutover pull request may add a record of its own
+  const records = git(o.repo, 'log', '--first-parent', '--diff-filter=A', '--name-only', '--format=', '--reverse', parent ? `${parent}..${rev}` : rev, '--', `progress/history/${o.project}/`)
     .split('\n').filter(p => p.endsWith('.md'));
   const plan = await readPlan(tree, new PlanCache(), new Map(), undefined, new AddOrder(o.repo));
   const planStage = plan.stages.find(s => s.project === o.project && s.stage === row.stage);
@@ -186,6 +188,11 @@ export async function submit(o: SubmitOptions): Promise<{ rollback?: Record<stri
   const spec = ledgerSpec(tableSpecOf(metadata, '0'.repeat(40)));
   const { events } = await readExport(o.repo, o.ledger);
   const group = replay(spec, events).groups.main;
+  // the floor line the rollback pull request wrote must not be lower than the ledger's now: a lease after the first step
+  // leaves it stale, and git would take numbers the ledger handed out
+  const page = statusPage(o.project, row.stage);
+  const low = lowerFloors(rollbackFloors(spec, group, o.project), pageFloors(blob(o.repo, `HEAD:${page}`) ?? ''));
+  if (low.length) throw new RollbackError(`${page} at HEAD gives a floor lower than the ledger's (${low.join('、')}): correct its floor line in another pull request, then submit again`);
   const actor = { session: 'project', label: o.label ?? 'ledger:rollback' };
   let rollback: Record<string, unknown> | undefined;
   if (group.cutovers[o.project]?.state !== 'rollback') {

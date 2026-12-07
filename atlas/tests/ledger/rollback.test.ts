@@ -3,7 +3,8 @@
 // its shadow period, then switched (its pointer pages), then rendered back from the ledger. The five samples rendered
 // back equal their pages before the cutover line by line once the differences of writing (no 19: white space, links
 // rebased to the root, backticks) and the floor line are taken out; the floor is the largest number the ledger ever
-// leased, voided included; the records merged while the project was switched are linked from its status page.
+// leased, voided included, and the second step writes nothing while the page gives a lower one; the records merged from
+// the cutover on are linked from its status page. Review 1's M-3 to M-6 (koine/0.3/A05/T02 batch 3).
 
 import { mkdtempSync, readFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -13,7 +14,7 @@ import { reachedDocuments } from '../../extractor/sources/documents.ts';
 import { linkFacts } from '../../extractor/sources/links.ts';
 import { normalCell } from '../../ledger/import/compare.ts';
 import { linkTargets, toRoot } from '../../ledger/import/links.ts';
-import { prepare, readExport, rollback } from '../../ledger/rollback/main.ts';
+import { prepare, readExport, rollback, RollbackError, submit } from '../../ledger/rollback/main.ts';
 import { FLOOR_LINE, RECORDS_LINE, voidDrafts } from '../../ledger/rollback/rollback.ts';
 import { replay } from '../../shared/ledger/projection.ts';
 import type { EventDraft } from '../lib/ledger-branch.ts';
@@ -36,9 +37,9 @@ const SHADOW = Object.fromEntries(Object.entries(STAGES).map(([p, s]) => [p, [s,
 const pageItems = (text: string) => (/\n## 下一步\n([\s\S]*?)\n## /.exec(text)?.[1] ?? '').split('\n').flatMap(l => /^\d+\. (.*)$/.exec(l)?.[1] ?? []);
 const dayOf = (text: string) => /^- 更新时间：(\d{4}-\d{2}-\d{2})/m.exec(text)?.[1] ?? '2026-12-07';
 
-/** A page's lines with the differences of writing taken out (no 19), blank lines and the floor line dropped. */
+/** A page's lines with the differences of writing taken out (no 19), the floor line dropped. */
 function normal(text: string, page: string): string[] {
-  return text.split('\n').filter(l => l.trim() !== '' && !l.startsWith(FLOOR_LINE)).map(l => (l.trimStart().startsWith('|')
+  return text.split('\n').filter(l => !l.startsWith(FLOOR_LINE)).map(l => (l.trimStart().startsWith('|')
     ? l.trim().replace(/^\||\|$/g, '').split('|').map(c => normalCell(c, page)).join(' | ')
     : toRoot(l.trim(), page).replace(/`/g, '')));
 }
@@ -66,12 +67,17 @@ function reopen(page: string, id: string): string {
 /** krepi's milestone page as its cutover leaves it: the title and one sentence (metadata.md#指向页). */
 const milestonePointer = (text: string) => `${text.split('\n')[0]}\n\n本里程碑的任务在 atlas 台账（指向页）。\n`;
 
+/** The ledger's `cutover` events, naming each project's cutover merge commit. */
+const cutoverDrafts = (cutovers: Record<string, string>): EventDraft[] =>
+  Object.entries(cutovers).map(([p, c]) => ({ type: 'cutover', project: p, subject: p, payload: { stage: STAGES[p], commit: c, deadline: '2027-01-06' } }));
+
 /**
  * The samples made consistent (the two 等补记录 findings OPEN, so the import holds what the pages say), exported in the
- * shadow period, then each project's cutover pull request; the ledger's `cutover` events name them. Returns the
- * repository, the commit of the samples and each project's pages before its cutover.
+ * shadow period, then each project's cutover pull request (with `extra`'s files of the project); the ledger's
+ * `cutover` events name them. Returns the repository, the commit of the samples and each project's pages before its
+ * cutover.
  */
-async function switched(drafts: (r: ReadRepo, cutovers: Record<string, string>) => EventDraft[] = () => []): Promise<{ r: ReadRepo; a: string; original: Map<string, string>; cutovers: Record<string, string> }> {
+async function switched(drafts: (r: ReadRepo, cutovers: Record<string, string>) => EventDraft[] = () => [], extra: Record<string, Record<string, string>> = {}): Promise<{ r: ReadRepo; a: string; original: Map<string, string>; cutovers: Record<string, string> }> {
   const r = repo(SHADOW);
   const a = r.merge({
     'progress/projects/koine-0.3.md': reopen(r.read('progress/projects/koine-0.3.md'), 'DD-201'),
@@ -86,9 +92,9 @@ async function switched(drafts: (r: ReadRepo, cutovers: Record<string, string>) 
     const page = `progress/projects/${p}-${STAGES[p]}.md`;
     const milestones = [...original.keys()].filter(f => f !== page && f.startsWith(`progress/projects/${p}-`));
     const readme = r.read('progress/README.md').replace(new RegExp(`(\\| casξ · ${p} \\| )IN PROGRESS( \\|)`), '$1见台账$2');
-    cutovers[p] = r.merge({ 'docs/governance/tracking.md': tracking(rows), 'progress/README.md': readme, [page]: pointerPage(p, STAGES[p]), ...Object.fromEntries(milestones.map(m => [m, milestonePointer(original.get(m)!)])) });
+    cutovers[p] = r.merge({ 'docs/governance/tracking.md': tracking(rows), 'progress/README.md': readme, [page]: pointerPage(p, STAGES[p]), ...Object.fromEntries(milestones.map(m => [m, milestonePointer(original.get(m)!)])), ...extra[p] });
   }
-  await r.exportAt(a, [...Object.entries(cutovers).map(([p, c]) => ({ type: 'cutover', project: p, subject: p, payload: { stage: STAGES[p], commit: c, deadline: '2027-01-06' } })), ...drafts(r, cutovers)]);
+  await r.exportAt(a, [...cutoverDrafts(cutovers), ...drafts(r, cutovers)]);
   return { r, a, original, cutovers };
 }
 
@@ -131,6 +137,16 @@ describe('the rollback renders the status page back to the current format (no 12
     const rolled = r.merge({ 'docs/governance/tracking.md': read('docs/governance/tracking.md') });
     expect(await rollback(['--project', 'kyto', '--repo', r.work, '--rev', rolled])).toBe(3);
   });
+
+  it('keeps an exception section the pointer page added while the project was switched, after the template\'s (review 1 M-4)', LIMIT, async () => {
+    const added = ['## 版本检查点', '', '| 检查点 | 提交 | 记录 |', '| --- | --- | --- |', '| 0.3.1 | `abcdef12` | [记录](../history/koine/2026-12-08-a05-t01-batch1.md) |'];
+    const { r } = await switched(() => [], { koine: { 'progress/projects/koine-0.3.md': `${pointerPage('koine', '0.3')}\n${added.join('\n')}\n` } });
+    const rev = r.git('rev-parse', 'HEAD').trim();
+    const page = (await prepare({ repo: r.work, rev, project: 'koine', day: '2026-12-07', nextItems: () => [] })).files.get('progress/projects/koine-0.3.md')!;
+    const headings = page.split('\n').filter(l => /^#{2,3} /.test(l));
+    expect(headings.at(-1)).toBe('## 版本检查点');
+    expect(page.endsWith(`\n${added.join('\n')}\n`)).toBe(true);
+  });
 });
 
 describe('the floor and the voids (no 129, 128\'s drafts)', () => {
@@ -156,18 +172,37 @@ describe('the floor and the voids (no 129, 128\'s drafts)', () => {
     expect(voidDrafts(spec, g, 'koine').filter(d => d.subject === 'OD-D').map(d => [d.payload.from, d.payload.to])).toEqual([[304, 310], [311, 314]]);
     expect(voidDrafts(spec, g, 'kyto')).toEqual([]);
   });
+
+  it('the second step writes nothing while the status page gives a floor lower than the ledger\'s (a lease after the first step; review 1 M-5)', LIMIT, async () => {
+    const lease = (from: number, to: number): EventDraft => ({ type: 'id.lease', project: 'koine', subject: 'OD-D', payload: { from, to }, mode: 'ledger' });
+    const { r, a, cutovers } = await switched(() => [lease(301, 310)]);
+    const rev = r.git('rev-parse', 'HEAD').trim();
+    // the rollback pull request, merged: the page's floor of OD-D is 310
+    r.merge(Object.fromEntries((await prepare({ repo: r.work, rev, project: 'koine', day: '2026-12-07', nextItems: () => [] })).files));
+    const o = { repo: r.work, project: 'koine', socket: path.join(r.dir, 'no-agent.sock'), cwd: r.work, commit: 'c'.repeat(40) };
+    const args = ['--project', 'koine', '--repo', r.work, '--submit', o.socket, '--cwd', r.work, '--commit', o.commit];
+    // the floor is the ledger's: on to the agent (there is none here)
+    const reached = await submit(o).catch((e: unknown) => e);
+    expect(reached).toBeInstanceOf(Error);
+    expect(reached).not.toBeInstanceOf(RollbackError);
+    // the session leased again before the pull request merged: the page is lower, and nothing is written
+    await r.exportAt(a, [...cutoverDrafts(cutovers), lease(301, 310), lease(311, 320)]);
+    await expect(submit(o)).rejects.toThrow(/floor lower than the ledger's \(`OD-D` 310 < 320\)/);
+    expect(await rollback(args)).toBe(3);
+  });
 });
 
 describe('the records merged while the project was switched (no 130)', () => {
-  it('are linked from the status page rendered back; a record merged before the cutover is not listed', LIMIT, async () => {
-    const { r, cutovers } = await switched();
+  it('are linked from the status page rendered back, the cutover pull request\'s own included; a record merged before the cutover is not listed', LIMIT, async () => {
     const record = (name: string) => `---\nkind: batch\ndate: 2026-12-08\ntask: koine/0.3/A05/T01\nbatch: 1\n---\n\n# ${name}\n`;
+    // the cutover pull request adds a record of its own (one batch, one pull request, one record; review 1 M-3)
+    const { r, cutovers } = await switched(() => [], { koine: { 'progress/history/koine/2026-12-07-c01-t00-batch1.md': record('丁') } });
     r.merge({ 'README.md': '# koine\n\n[进度总览](progress/README.md)\n', 'progress/history/koine/2026-12-08-a05-t01-batch1.md': record('甲'), 'progress/history/kyto/2026-12-08-x.md': record('乙') });
     r.merge({ 'progress/history/koine/2026-12-09-a05-t01-batch2.md': record('丙'), 'atlas/README.md': '改\n' });
     const rev = r.git('rev-parse', 'HEAD').trim();
     const res = await prepare({ repo: r.work, rev, project: 'koine', day: '2026-12-09', nextItems: () => [] });
     expect(res.since).toBe(cutovers.koine);
-    expect(res.records).toEqual(['progress/history/koine/2026-12-08-a05-t01-batch1.md', 'progress/history/koine/2026-12-09-a05-t01-batch2.md']);
+    expect(res.records).toEqual(['progress/history/koine/2026-12-07-c01-t00-batch1.md', 'progress/history/koine/2026-12-08-a05-t01-batch1.md', 'progress/history/koine/2026-12-09-a05-t01-batch2.md']);
     const page = res.files.get('progress/projects/koine-0.3.md')!;
     const line = page.split('\n').find(l => l.startsWith(RECORDS_LINE))!;
     // each linked from the status page (入口可达: the overview links the status page, the status page the record)

@@ -8,9 +8,9 @@
 // else the pointer page: its head, its section intros and what follows a section's table are kept, the seven tables
 // (OD-D285 question 2) are the ledger's (ledger/import/render.ts, its links rebased to the page), 下一步 is the injected
 // function's, and an exception section (指向页的例外节: 版本检查点, 样件登记) is the pointer page's, which its own pull
-// requests changed meanwhile; so are the head lines the pointer page shares with the template by their key (krepi's
-// 每周运行). The head gains `- 更新时间：`, the floor line and, when there are any, the records merged since the cutover
-// (入口可达: the status page links them). A split stage (krepi, ADR-0066) gets its milestone pages back the same way,
+// requests changed meanwhile, one the pointer page added coming after the template's; so are the head lines the
+// pointer page shares with the template by their key (krepi's 每周运行). The head gains `- 更新时间：`, the floor line
+// and, when there are any, the records merged from the cutover on (入口可达: the status page links them). A split stage (krepi, ADR-0066) gets its milestone pages back the same way,
 // each with its milestone's task table. The pages equal the pages before the cutover but for the ledger's values, the
 // differences of writing (no 19), the date, the floor line and the records line (no 131).
 
@@ -67,6 +67,19 @@ export function rollbackFloors(spec: LedgerSpec, g: Group, project: string): Map
 export function floorLine(floors: ReadonlyMap<string, number>): string {
   const each = [...floors].map(([p, n]) => `\`${p}\` ${n}`).join('、');
   return `${FLOOR_LINE}${each || '—'}（台账中分配过的最大号，含作废；回退之后在 git 上取号从下一个起，ADR-0076 决策 13）。`;
+}
+
+/** The floors the floor line of a status page gives, prefix → number; undefined when the page has no floor line. */
+export function pageFloors(page: string): Map<string, number> | undefined {
+  const line = page.split('\n').find(l => l.startsWith(FLOOR_LINE));
+  if (line === undefined) return undefined;
+  const each = line.slice(FLOOR_LINE.length).split('（')[0];
+  return new Map([...each.matchAll(/`([^`]+)` ([0-9]+)/g)].map(m => [m[1], Number(m[2])]));
+}
+
+/** The prefixes whose floor on the page (`given`) is lower than the ledger's (`floors`), as `prefix page < ledger`. */
+export function lowerFloors(floors: ReadonlyMap<string, number>, given: ReadonlyMap<string, number> | undefined): string[] {
+  return [...floors].filter(([p, n]) => (given?.get(p) ?? 0) < n).map(([p, n]) => `\`${p}\` ${given?.get(p) ?? '—'} < ${n}`);
 }
 
 /**
@@ -176,6 +189,13 @@ export function rollbackPages(i: RollbackInput): Map<string, string> {
       // an exception section: the pointer page's, as its own pull requests left it
       page.push(s.heading, '', ...trimBlank(pointerSections.get(s.heading) ?? s.lines), '');
     }
+  }
+  // an exception section the pointer page added while the project was switched (a first 版本检查点, a sample
+  // register): after the template's, in the pointer page's order
+  const inTemplate = new Set(template.sections.map(s => s.heading));
+  for (const s of pointer.sections) {
+    if (inTemplate.has(s.heading) || SEVEN.has(s.heading) || s.heading === NEXT) continue;
+    page.push(s.heading, '', ...trimBlank(s.lines), '');
   }
   out.set(index, `${page.join('\n').replace(/\n+$/, '')}\n`);
 

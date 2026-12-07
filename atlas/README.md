@@ -2237,19 +2237,29 @@ npm run -s ledger:rollback -- --project <key> --submit <agent socket> --cwd <the
   at `--rev` and the ledger's facts, the head, the section intros and what follows a table from the
   page as it was before the cutover (the first parent of the ledger's `cutover` commit, or
   `--since`), the exception sections and the head lines of the same key (krepi's 每周运行) from the
-  pointer page, `- 更新时间：`, the floor line `- 取号下限：` (each prefix's largest number the ledger
-  ever leased, voided included: git takes numbers after it) and `- 切换期间合并的记录：` with a link to
-  each record the first-parent history added under `progress/history/<project>/` since the cutover
-  (so the status page reaches them, 入口可达); tracking.md with the row 已回退 and the overview's row
-  `见台账` back to IN PROGRESS. On the five samples the pages equal the pages before the cutover but
-  for the differences of writing (no 19), the date and the floor line (no 131).
+  pointer page (a section the pointer page added after the template's), `- 更新时间：`, the floor line
+  `- 取号下限：` (each prefix's largest number the ledger ever leased, voided included: git takes
+  numbers after it) and `- 切换期间合并的记录：` with a link to each record the first-parent history
+  added under `progress/history/<project>/` from the cutover's merge commit on (the cutover pull
+  request's own included; so the status page reaches them, 入口可达); tracking.md with the row 已回退
+  and the overview's row `见台账` back to IN PROGRESS. On the five samples the pages equal the pages
+  before the cutover but for the differences of writing (no 19), the date and the floor line (no
+  131), once the two findings the samples give RESOLVED with no record resolving them (DD-201, KD-05)
+  are written OPEN on the pages before the cutover, as the import writes them (D1's 等补记录). Not
+  by the command, written by hand in the rollback pull request: guardrail 10 and the sentences that
+  depend on the status page, as the cutover changed them (ADR-0080 decision 32), and for koine the
+  plan change of the next cutover (ADR-0076 decision 13; koine's `metadata.md`, 切换、回退与演练).
 - Step 2 writes, through the agent's socket as the session at `--cwd`, the `rollback` (stage and the
   merge commit) unless the export holds it, then an `id.void` for each unused tail of the project's
   leases in the export (after the largest number an event names in each leased segment). The session
   writes them in shadow mode (the row reads 已回退); a void of a project whose cutover main reads
-  `rollback` acts on main all the same (`groupOfEvent`, here and in `atlas_server/ledger.py`), so
-  T58 shows the tails 作废. Read the export after the session's last event reached it. Exit codes: 0,
-  2 usage, 3 the row, the export or the agent refuses.
+  `rollback` acts on main all the same when main holds every number it names leased (`groupOfEvent`,
+  here and in `atlas_server/ledger.py`; a trial's lease and void stay in the shadow; OD-D303), so
+  T58 shows the tails 作废. Read the export after the session's last event reached it. Before it
+  writes, step 2 reads the floor line of the status page at HEAD: while it gives a prefix a lower
+  floor than the export's (a lease after step 1), it writes nothing and exits 3; correct the floor
+  line in another pull request, then run step 2 again. Exit codes: 0, 2 usage, 3 the row, the export,
+  the floor line or the agent refuses.
 
 Tests: `tests/ledger/rollback.test.ts` (the five samples rendered back, the command, the floor and the
 voids, the records), `tests/ledger/test-service.test.ts` (no 128: on the test service, `--fetch 1` so
