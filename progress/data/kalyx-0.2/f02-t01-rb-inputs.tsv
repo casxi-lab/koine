@@ -1,0 +1,8 @@
+rb_id	operation	input	expected	work	storage	note
+B01	f-refine	input = sqrt(x^2), scope = x: positive	x (condition: true, scope: x: positive)	实测	实测	R01 + R03 两步改写链（sqrt_sq -> abs_nonneg）
+B02	f-refine	input = sin(2*pi + exp(log(x))), scope = x: positive	sin(x) (condition: true, scope: x: positive)	实测	实测	R08 (KeepsLeftDomain) + C01 条件消去 + R05 (period_twopi) 多步复合
+B03	f-refine	input = piecewise(x > 0, sqrt(x^2), abs(x)), scope = x: real	abs(x) (condition: true, scope: x: real)	实测	实测	C02 piecewise 分支细化与等分支折叠 + C01 条件消去
+B04	ask	input = exp(x) + 1, property = positive, scope = x: real	true; evidence: proved (condition: -, scope: x: real)	实测	实测	经 Term::parse 与 Assumptions::query 推断（FunctionInference::Exponential）
+B05	ask	input = x, property = positive, scope = -	unknown; evidence: unknown (condition: -, scope: -)	实测	实测	空作用域下未知性质查询，核对 Truth::Unknown 与 Evidence::Unknown
+B06	f-ask	input = log(x), property = real, scope = x: positive	true; evidence: proved (condition: x != 0, scope: x: positive)	实测	实测	经 FunctionValue 构造（保域条件、不自动改写）后查 FunctionInference::Logarithm
+B07	f-refine / f-ask (2 MiB 栈深度)	500 层嵌套 abs(abs(...)) / sin(sin(...)) 与 500 层嵌套 piecewise 条件树, scope = x: positive	在 2 MiB 测试线程栈上无栈溢出完成改写与查询，工作量与存储受限额保护	实测	实测	验证迭代堆栈遍历（无原生递归），不触发栈溢出

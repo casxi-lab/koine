@@ -1,0 +1,41 @@
+case_id	category	scope	input	expected_term_or_error	expected_condition	rules_exercised	note
+TM01	under_assumption_pos	x: real	sqrt(x^2)	abs(x)	true	R01	real x triggers sqrt_sq; sign of x unknown so abs(x) stops
+TM02	under_assumption_neg	-	sqrt(x^2)	sqrt(x^2)	true	R01 (neg)	unconstrained complex x must not rewrite sqrt(x^2)
+TM03	under_assumption_neg	x: real	sqrt(x^4)	sqrt(x^4)	true	R01 (neg)	sqrt_sq requires exact u^2 match; higher even powers stay unchanged
+TM04	chain_rootn	x: positive	rootn(x^2, 2)	x	true	U05, R01, R03	rootn(x^2, 2) normalizes to sqrt(x^2) in Term::call, then R01 -> abs(x) -> R03 -> x
+TM05	chain_sign	x: negative	sqrt(x^2)	-x	true	R01, R04	sqrt_sq -> abs(x) -> abs_nonpos -> -x
+TM06	sign_pos	x: nonnegative	abs(x)	x	true	R03	proved Nonnegative triggers abs_nonneg
+TM07	sign_pos	x: nonpositive	abs(x)	-x	true	R04	proved Nonpositive triggers abs_nonpos
+TM08	inference_sign	x: real	abs(exp(x))	exp(x)	true	R03, FunctionInference::Exponential	exp(x) inferred Positive for real x, proving Nonnegative for abs_nonneg
+TM09	under_assumption_pos	x: real	log(exp(x))	x	true	R02, C01	real x lies in principal strip; exp(x) != 0 discharged by Exponential inference
+TM10	under_assumption_pos	x: real	log(exp(x + i*pi))	x + i*pi	true	R02, C01	r = x proved Real and c = 1 in (-1, 1] lies on closed upper boundary of principal strip
+TM11	branch_cut_pos	-	log(exp(pi*i))	i*pi	true	R02, C01	exact upper boundary Im = pi is inside (-pi, pi] (closed from above)
+TM12	branch_cut_trap	-	log(exp(-pi*i))	i*pi	true	R07, R02, C01	period_twopii shifts exp(-i*pi) to exp(i*pi), then log_exp yields +i*pi (never -i*pi)
+TM13	branch_cut_trap	-	log(exp(2*pi*i))	0	true	R07, U01, C01	period_twopii shifts exp(2*i*pi) to exp(0) = 1, then log(1) = 0 (never 2*i*pi)
+TM14	branch_cut_neg	-	log(exp(4*i))	log(exp(4*i))	true	R02 (neg), C01	4*i is not a rational multiple of pi*i; no transcendental approximation; exp(4*i) != 0 discharged
+TM15	under_assumption_neg	-	log(exp(x))	log(exp(x))	true	R02 (neg), C01	unconstrained x has unknown Im(x); exp(x) != 0 still discharged by Exponential inference
+TM16	under_assumption_neg	x: real, y: real	log(exp(x + i*y))	log(exp(x + i*y))	true	R02 (neg), C01	imaginary part y is unbounded real, so PrincipalStrip is unknown
+TM17	period_parity	-	sin(-x + 2*pi)	-sin(x)	true	R05, U03	period_twopi shifts 2*pi - x to -x, then Term::call Odd parity yields -sin(x)
+TM18	period_parity	-	sin(-x + 3*pi/2)	-sin(1/2*pi + x)	true	R05, U03	period_twopi shifts 3/2*pi - x to -1/2*pi - x; Odd parity flips to -sin(1/2*pi + x), q = 1/2 in (-1, 1] stops
+TM19	period_boundary	-	sin(-x + pi)	sin(pi - x)	true	R05 (boundary)	pi - x has positive content and q = 1 in (-1, 1]; no shift and no parity loop
+TM20	period_boundary	-	sin(-x - pi)	-sin(pi + x)	true	U03, R05 (boundary)	Term::call Odd parity already yields -sin(pi + x) with q = 1 in (-1, 1]; no shift
+TM21	period_parity	-	cos(-x - 3*pi)	cos(pi + x)	true	U03, R05	Term::call Even parity yields cos(3*pi + x); period_twopi shifts q = 3 to r = 1 in (-1, 1]
+TM22	period_parity	-	sin(-4*pi/3)	sin(2/3*pi)	true	U03, R05, U03	Term::call gives -sin(4/3*pi); period_twopi gives -sin(-2/3*pi); Odd parity yields +sin(2/3*pi)
+TM23	period_boundary	-	tan(-x + pi/2)	tan(1/2*pi - x)	cos(1/2*pi - x) != 0	R06 (boundary)	1/2*pi - x has q = 1/2 in (-1/2, 1/2]; no shift and no parity loop
+TM24	period_parity	-	tan(-x + 3*pi/2)	tan(1/2*pi - x)	cos(1/2*pi + x) != 0	R06, R05, U03	period_pi shifts 3/2*pi - x to 1/2*pi - x; domain cos(3/2*pi - x) != 0 refines via R05 and Even parity to cos(1/2*pi + x) != 0
+TM25	period_pos	-	exp(-x + 2*pi*i)	exp(-x)	true	R07	period_twopii shifts 2*i*pi to 0; exp has NoParity
+TM26	period_pos	-	exp(x - 3*pi*i)	exp(x + i*pi)	true	R07	period_twopii shifts q = -3 by +4 to r = 1 in (-1, 1]
+TM27	keeps_left_domain	-	exp(log(x))	x	x != 0	R08	KeepsLeftDomain rewrites to x directly while keeping x != 0 in C
+TM28	keeps_left_domain_discharge	x: positive	exp(log(x))	x	true	R08, C01	R08 rewrites to x and C01 discharges x != 0 under {x: positive}
+TM29	keeps_left_domain	-	sin(asin(x))	x	and(x <= 1, x >= -1, is_real(x))	R09	KeepsLeftDomain rewrites to x directly while keeping RealUnitInterval domain
+TM30	keeps_left_domain_discharge	x: real	cos(acos(x))	x	and(x <= 1, x >= -1)	R10, C01	R10 rewrites to x and C01 discharges is_real(x) while keeping bounds
+TM31	keeps_left_domain_discharge	x: real	tan(atan(x))	x	true	R11, C01	R11 rewrites to x and C01 discharges is_real(x) to true
+TM32	non_applicable_inverse	x: real	asin(sin(x))	asin(sin(x))	and(sin(x) <= 1, sin(x) >= -1)	R09 (neg), C01	reverse inverse composition must not fire because x may lie outside [-pi/2, pi/2]; C01 discharges is_real(sin(x)) via RealOnReals while [-1, 1] bounds remain (interval range deferred to 0.4 B9)
+TM33	non_applicable_inverse	x: real	acos(cos(x))	acos(cos(x))	and(cos(x) <= 1, cos(x) >= -1)	R10 (neg), C01	reverse inverse composition must not fire because x may lie outside [0, pi]; C01 discharges is_real(cos(x)) via RealOnReals while [-1, 1] bounds remain (interval range deferred to 0.4 B9)
+TM34	non_applicable_inverse	x: real	atan(tan(x))	atan(tan(x))	cos(x) != 0	R11 (neg), C01	reverse inverse composition must not fire; is_real(tan(x)) discharged while cos(x) != 0 stays
+TM35	non_applicable_algebra	x: real, y: real	exp(x)*exp(y)	exp(x)*exp(y)	true	-	algebraic product-of-exponentials rewrite is out of scope for 0.2 local normalization
+TM36	multi_step_chain	x: positive	sin(2*pi + exp(log(sqrt(x^2))))	sin(x)	true	R01, R03, R08, C01, R05	bottom-up multi-step chain: sqrt(x^2) -> abs(x) -> x, exp(log(x)) -> x (discharging x != 0), sin(2*pi + x) -> sin(x)
+TM37	piecewise_branch	x: positive	piecewise(x > 0, sqrt(x^2), abs(x))	x	true	C02, R01, R03, C01	x > 0 proved true under {x: positive}, selecting then-branch sqrt(x^2) -> x
+TM38	piecewise_collapse	x: real	piecewise(x > 0, sqrt(x^2), abs(x))	abs(x)	true	C02, R01, C01	x > 0 unknown under {x: real}; both branches refine to abs(x) and collapse while C01 discharges or(x > 0, not(x > 0)) because x and 0 are domain-total and proved Real
+TM39	formal_opaque	x: positive, y: positive	derivative(sin(x + 2*pi), x, 1) + substitute(sqrt(x^2), x = y)	derivative(sin(2*pi + x), x, 1) + substitute(sqrt(x^2), x = y)	and(defined(derivative(sin(2*pi + x), x, 1)), defined(substitute(sqrt(x^2), x = y)))	-	formal derivative and substitute calls remain opaque atoms under f-refine and keep their FEX-R04 defined(...) conditions intact
+TM40	refuted_condition	x: zero	log(x)	Fault(OutsideDomain)	-	C01 (refuted)	domain condition x != 0 is refuted under {x: zero}, failing with Fault(OutsideDomain)
