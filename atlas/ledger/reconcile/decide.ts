@@ -45,7 +45,7 @@ import type { LedgerSpec } from '../../shared/ledger/spec.ts';
 import { modeFor } from '../agent/effectivity.ts';
 import { splitRef, type RecordReading } from './records.ts';
 
-/** The plan at a commit, as the reconciler reads it (koine/0.3/A03/T01 wires the real one); undefined: not known. */
+/** The plan at a commit, as the reconciler reads it (koine/0.3/A03/T01: ledger/plan.ts over shared/ledger/next.ts); undefined: not known. */
 export interface ReconcilePlan extends PlanView {
   /** The task's criteria keys (D1–Dn of its task row). */
   criteria(task: string): readonly string[] | undefined;

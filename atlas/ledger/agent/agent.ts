@@ -45,7 +45,11 @@ export interface AgentDeps {
   key: KeyObject;
   /** The real path of the worktrees' root (`…/projects/calculator/worktrees`). */
   worktrees: string;
-  plan: PlanView;
+  /**
+   * The plan view (guards.ts): fixed, or on the projection a guard judges and its events
+   * (koine/0.3/A03/T01: ledger/plan.ts's viewOn over koine main's plan).
+   */
+  plan: PlanView | ((state: Projection, events: readonly LedgerEvent[]) => PlanView);
   effectivity(project: string): LedgerState | undefined;
   /** The time, `YYYY-MM-DDTHH:MM:SSZ` (injected, 护栏 8). */
   now(): string;
@@ -188,7 +192,7 @@ export class Agent {
   private context(state: Projection, events: readonly LedgerEvent[], writer: string | undefined, self?: Entry): GuardContext {
     let facts: ReturnType<typeof genesisFacts> | undefined;
     return {
-      spec: this.d.spec, state, plan: this.d.plan, effectivity: p => this.d.effectivity(p), writer,
+      spec: this.d.spec, state, plan: typeof this.d.plan === 'function' ? this.d.plan(state, events) : this.d.plan, effectivity: p => this.d.effectivity(p), writer,
       queuedSubjects: this.queuedSubjects(self), taken: this.takenSubjects(),
       genesis: (p, f, k) => factOf((facts ??= genesisFacts(this.d.spec, events)), p, f, k)?.value,
       mirrored: (p, c) => this.d.mirrored?.(p, c),

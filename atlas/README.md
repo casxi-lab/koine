@@ -468,9 +468,17 @@ npm run sync -- --worktree /path/to/koine-worktree --out /path/to/scratch/data
   says: a runnable reserved row takes a slot ahead of the queue, also while it runs; the first
   decision task whose status note says 纯等待负责人决定 or 决定后收尾 is listed but holds no slot (one
   only: a second such task holds a slot); a task IN PROGRESS stays listed while it finishes its
-  batch, and a started task BLOCKED only under TS-18 is runnable and taken by place. The 线 cells
+  batch (in every project: TS-18's 在当前一批合并之后让出, 0.3's DD-197), and a started task BLOCKED
+  only under TS-18 is runnable and taken by place. The 线 cells
   of a queue are still read (`Task.queueLine`) but no longer give slots (ADR-0079 decisions 1 and
-  14).
+  14). The slots are those of the one function of `shared/ledger/next.ts` (Ledger, Active slots and
+  the next step) for every project (OD-D289 question 4): `extractor/page-slots.ts` turns a status
+  page's facts into its input (`pageSlots`: the reading of the status row and note above, kept there
+  until koine/0.3/A02/T01 seals it), and a switched project's slots come from the ledger, which
+  下一步 is not checked against: the extractor reads T56's `slot`, the function's reading the export
+  writes (koine/0.3/A05/T02 D3, [Reading the export](#reading-the-export)); `JoinInput.ledgerSlots`
+  (`ledgerSlots` over the exported events and the plan) is for a caller that holds them, and the
+  extractor gives none.
 - Components and sections (`extractor/sources/contracts.ts`). "Component" means two things here:
   the component repositories are krepi, kalyx, kosmo, kyto, kamp, krino, kyklo and the two frozen
   trees, whose merged PRs and tags the extractor reads (`extractor/sources/components.ts`, the
@@ -1407,8 +1415,8 @@ The server's storage, endpoints and tokens are in [deploy/README.md](deploy/READ
   tool, the ledger agent and the review workflow call (ADR-0076 decision 4): `guard(ctx, event)`
   answers null or a refusal with a code and a reason. It reads the projection of the stored events
   with the queued ones applied after them, and, through injected functions, the plan view and the
-  active slots (`PlanView`, koine/0.3/A03/T01; a function that answers `undefined` refuses with
-  `plan-unknown`) and the effectivity table. It applies the 守卫的要点 column of the kinds table, the
+  active slots (`PlanView`: in the agent the one of koine/0.3/A03/T01 on the projection it judges,
+  below; a function that answers `undefined` refuses with `plan-unknown`) and the effectivity table. It applies the 守卫的要点 column of the kinds table, the
   rules on who writes (the event and its subject are the writer's project; new numbers only from the
   project session; a proof session's events through the project session), the acknowledgement's
   subject (the recipient's key; in 0.3 the sender may transcribe it) and the return of numbers (only
@@ -1468,6 +1476,83 @@ The server's storage, endpoints and tokens are in [deploy/README.md](deploy/READ
   would stop and neither side would answer); these cases start processes asynchronously, kill them
   at a time limit, and each has its own timeout.
 
+### Active slots and the next step
+
+`shared/ledger/next.ts` (koine/0.3/A03/T01 D2; ADR-0076 decision 17) holds the active-slot and
+next-step functions: pure, without I/O, of the plan entities and the ledger's facts. The writing
+tool and the agent take them as guards, the export writes T56 with them, the reconciler and the
+mirror read the plan view at each commit, and the extractor's active-slot check calls them for every
+project.
+
+- Input. The plan (`PlanStage`): a stage's tasks with their queue positions, acceptance
+  dependencies, criterion keys, reserved rows, budget cells and cancellations, the merged records of
+  its tasks (kind, batch, `batches`, `budget_used`, `gate_runs_used`, `criteria_unchecked`, whether
+  `criteria_progress` is there) and whether the stage gate's close record is merged. The ledger
+  (`LedgerFacts`, `shared/ledger/facts.ts`): the projection's main group (a switched project's events
+  act there; a project in its shadow period has there what the import and the mirror derived from
+  git) with, from the events, the `until` of each stop, when each wait was set, the claims pending
+  (shown only), the seq of each record's `record.merged` and the imported `finding.row` facts (for the
+  reserved rows; the findings of `finding.*` join in batch 2). The events are indexed the first time
+  a fact needs them (`viewOn`), once per view.
+- `activeSlots`: the first N runnable items of the queue (TS-17), N from `slots.set`, else 4 for
+  koine 0.3 and 3 for any other stage. Runnable: not COMPLETE, not stopped or paused, no wait that
+  blocks (等待原因), every dependency effective COMPLETE, not an idle reserved row. Only wait reasons
+  and the owner's designations are read (0.2's DD-167). koine: a runnable reserved row first, and the
+  first decision task to arrive at `owner-decision` or `after-decision` listed without a slot; krepi:
+  a reserved row only with an OPEN finding of its stage naming it; kosmo: a waiting decision,
+  countersign or participation task (`owner-decision`, `counterpart`) out of the first N yields at
+  once. A started task out of the first N whose batch is in flight (opened, its record not merged)
+  stays listed until it merges (TS-18; 0.3's DD-197). A reserved row with no OPEN finding naming it,
+  no batch in flight, and neither stopped nor paused is idle: PLANNED, no slot, not BLOCKED, whatever
+  its effective start says (SR; 0.3's DD-227). A `slot.assign` holds a slot ahead of the queue (TS-17:
+  every task IN PROGRESS holds a slot); a `slot.release` only undoes it, and the slots then follow the
+  queue: it cannot take away a slot the queue gives (OD-D293 question 1). The wait shown is
+  `shownWait`'s; a started task left out reads BLOCKED. A task with a wait of its own shows that wait,
+  not `not-in-slot`, even when it is left out (wait.ts shows one reason): a kosmo task waiting on its
+  counterpart out of the first N shows `counterpart` in T56 while its work state reads BLOCKED.
+- `nextSteps`: for each task the first rule of decision 17 that holds, of the 12 that 0.3 has the
+  inputs for (OD-D290 question 1): COMPLETE or cancelled (`complete`, `cancelled`; a pending close
+  `close-pending`); an open decision naming it (`answer`, `authorize`); paused, stopped or a blocking
+  wait (`resume`, `unblock`; criteria left NOT RUN are a `not-run` wait, so their stop comes here);
+  a batch in flight or a pending claim (`in-flight`, with the phase, the round and whom it waits on);
+  budget used up with criteria left, two batches without a check, or review rounds used up where a
+  machine-read limit is given (`write-stop`); not in a slot or a dependency missing (`not-runnable`,
+  with the queue position, the rank among the runnable items and what is missing); `start`;
+  `open-batch` (batch k with its criteria); `close`; `start-reserved`. The stage's own step is
+  `gate` (every task effective COMPLETE, the gate not closed). Shared-page notices about a task not
+  acknowledged by all are shown beside it (已告知 n/m); a pending claim satisfies no condition. The
+  下一步 items (T10): the listed tasks, at most N + 2, each with its tags, the batch's criteria (from
+  the latest merged record writing `batches`, 0.3's DD-207; `批 n，不勾判据` for an empty batch, 0.3's
+  DD-183) and the remaining budget (the cell's first clause, its other clauses as written, then
+  `用 <budget_used>`, with `、<gate_runs_used>` when a record writes it; `用量未声明` when batch
+  records exist and none writes `budget_used`; ADR-0081 decision 30). `用量未声明` is not a writing of
+  T10 on the pages: the function gives it only for a switched project (whose page lists no 下一步); a
+  page rendered with it and read back would need the reader to know it. "Latest" is the order the
+  records merged: the ledger's `record.merged` when it holds every record of the task, else the plan's
+  order (below). `NextStepsFn` is the type the shadow comparison of koine/0.3/A05/T02 D4 is given.
+- `planView` answers the guards' `PlanView` and the reconciler's `ReconcilePlan` (in a slot,
+  dependencies COMPLETE, the last record merged, the stage closed, a task's criteria, cancelled):
+  `undefined` only where the plan has no stage for the task.
+- `ledger/plan.ts` reads the plan at a commit of a koine clone: the stage plans of the overview's
+  current stages (and any stage asked for, such as the effectivity table's) by the extractor's own
+  `parseStagePlan`, and the YAML heads of the records under `progress/history/<project>/` naming their
+  tasks, in the order they were merged: the first-parent commit of main that added each file
+  (`AddOrder`, `git log --first-parent --diff-merges=first-parent --diff-filter=A --no-renames`, extended
+  as main moves on; renames are not followed, so a renamed record takes the place of the commit that
+  renamed it and reads as merged then; main's `progress/history/` has no rename so far), then
+  the file name's date, a start record first and the batch number within a commit or where git does
+  not tell (a tree without the clone); the stage is closed when the checkpoint record of its tag `v<stage>.0` is
+  merged. A commit whose `metadata.md` has no table spec (before ADR-0078; the import's replay walks
+  from the root) is read as history, as the extractor reads it: with a later spec (main's in the agent,
+  the pinned commit's in `ledger:import`) and the old headers too. Texts and parses are kept by blob. The agent reads it with main (`KoineMain`), the
+  reconciler, the mirror and `ledger:import` per commit (`PlanSource`: `load(commit)`, then
+  `view(spec, commit, state, events)`).
+
+Tests: `tests/ledger/next.test.ts` (samples of each rule, each project's cell and the 下一步 items),
+`tests/ledger/plan.test.ts` (the plan read from a temporary repository, the agent's guards, the
+reconciler's plan at each commit, T56 and the same slots in the agent, the export and the
+extractor's switched path), `tests/join/join.test.ts` and `tests/join/lines.test.ts` (the extractor).
+
 ### Export and the key directory
 
 The agent exports the ledger to koine's `ledger` branch (koine's `metadata.md`, 导出、对账与重建 and
@@ -1509,8 +1594,10 @@ The agent exports the ledger to koine's `ledger` branch (koine's `metadata.md`, 
   failure are exported, that one and the rest are not.
 - `snapshot.ts`: `snapshot/<project>-<stage>/` from the projection's main group (the shadow group's
   trial writes are only in the events): `tasks.tsv` (T56: the tasks of the plan, with events or not;
-  the plan view and the active-slot function are injected, koine/0.3/A03/T01, and the file is not
-  written while they answer undefined), `decisions.tsv` (T57; its `recorded_in` from the injected
+  the plan view and the active-slot function are injected, koine/0.3/A03/T01: `planTasks` and `slots`,
+  which gives the slot, the wait and the work state of the function, so an idle reserved row reads
+  PLANNED and a started task out of the slots BLOCKED; the file is not written while they answer
+  undefined), `decisions.tsv` (T57; its `recorded_in` from the injected
   `recordedIn`, the reconciler's: DD-222, OD-D284), `leases.tsv`, `notices.tsv` (T58, T59) and
   `slots.tsv` (T60, after a `slots.set`) in the directory of the project's current stage (the
   effectivity table's 阶段), `findings.tsv` there too (T61: one row per finding of the project, of
@@ -1626,8 +1713,9 @@ written in turn with the sessions' requests (`Agent.runInternal`).
   and, as a design decision (设计定), koine's when it lists none or numbers of several projects.
 - `decide.ts`: one commit's events, a pure function of the ledger before them (its projection and
   pending claims), the readings, the effectivity table on the commit's first parent, and the plan
-  and findings views on that ledger (`planAt(commit, state)`, `findingsAt(state)`; koine/0.3/A03/T01
-  wires them). Only the import's range: projects with a row in that table, tasks of the stage it
+  and findings views on that ledger (`planAt(commit, state, events)`, `findingsAt(state)`): the plan
+  view is koine/0.3/A03/T01's, on the plan read at that commit (`ledger/plan.ts`, `planReady(commit)`
+  first); the findings view is its batch 2's. Only the import's range: projects with a row in that table, tasks of the stage it
   gives; each event's mode follows the same row (`shadow`, or `ledger` after the cutover), not main's
   head, so a later stage, import or cutover changes nothing for the commits before it (review 1, H1).
   A pending claim with the record's values is confirmed (the merge commit and the record as
@@ -1831,25 +1919,25 @@ koine/0.3/A05/T02 D1 and D2), in `ledger/import/`:
   `decision.row` as a decision asked or answered, in both languages, so T60's first value, T57's
   imported rows, the guards and the work state read what was imported; the importer's finding claim
   cites the latest record whose head names the finding, else its first assignee's start record; the
-  replay's events are the reconciler's (`source: reconciler`, `derived`); the command's plan view is
-  read from an extractor bundle of the same commit until koine/0.3/A03/T01 wires the real one; a
+  replay's events are the reconciler's (`source: reconciler`, `derived`); the plan view is the one of
+  koine/0.3/A03/T01 at each commit replayed (`ledger/plan.ts`), in the agent and in the command; a
   start refused by its rule (开工时拒绝, which metadata.md lists among the importer's claims) writes no
   claim of the importer: the refusing task has taken itself off 承接任务 by the rule, so the page's
   assignee column, imported as written, is the result (review 1 L6).
 
 ```sh
 npm run -s ledger:import -- --repo <koine clone> [--rev <commit>] [--project <key> …] --out <new dir> \
-  [--data <bundle dir>] [--confirmed <tsv>]
+  [--confirmed <tsv>]
 ```
 
 The command (`ledger/import/main.ts`) does the import without a ledger: it writes, under `--out`,
 `events.jsonl` (the events in order), `candidates.tsv`, `held.json`, `render/<project>-<stage>.md`
 and `differences.tsv` (each difference with where it goes), and prints the summary (also
 `summary.json`): the commit, the counts, and the SHA-256 of the script's files, of every page it read,
-of the bundle's `core.json` and the confirmed values when given (`given`), and of every file it
-wrote, with the atlas code's commit and whether its tree differs from it (`atlas`; review 1 L2). `--data` is an extractor bundle of the same commit (`npm run sync`): its
-tasks' criteria and cancellations stand in for the plan view; without it the replay holds at the
-first commit that needs the plan. `--confirmed` is a TSV with the columns `subject`, `field` and
+of the confirmed values when given (`given`), and of every file it wrote, with the atlas code's
+commit and whether its tree differs from it (`atlas`; review 1 L2). The replay reads the plan at each
+commit it replays from the clone (`ledger/plan.ts`; the extractor bundle `--data` that stood in for it
+is gone, koine/0.3/A03/T01). `--confirmed` is a TSV with the columns `subject`, `field` and
 `value`, and optionally `record` (a BLOCKED row's stop or pause record; the agent reads the same from
 `reconcile.confirmed`). Exit codes: 0 done, 1 the replay held,
 2 usage, 3 a difference without a destination.
@@ -1891,8 +1979,8 @@ koine/0.3/A05/T02 D3). With no switched project nothing below changes the bundle
   still the pointer page.
 - The join: what the export has no row of (a task a plan change added, a stage closed after the
   switch) is the ledger's state when it has events of the task, else PLANNED, NOT RUN, without
-  `join-status-missing`; the active slots are T56's (TS-17's where T56 is not written) and only a
-  reserved row's is cross-checked; `Version.ledger` names the export, `Task.ledger` T56's seq, start
+  `join-status-missing`; the active slots are T56's `slot` (`pageSlots` over the rendered page's rows
+  where T56 is not written; no `JoinInput.ledgerSlots`) and only a reserved row's is cross-checked; `Version.ledger` names the export, `Task.ledger` T56's seq, start
   and slot, `Finding.ledger` and `OwnerDecision.ledger` T61's and T57's seq, `Criterion.ledger` a
   pending or rejected claim; `Core.ledger` the branch, its HEAD.json and where each seq is.
 - History (`timeline.ts`): from the commit whose table switches a project, its rendered page as the

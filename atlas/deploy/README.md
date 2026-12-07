@@ -275,10 +275,12 @@ and takes the owner's approval. The template and the steps:
    is read once, at the start: restart the agent after changing it. The export writes each imported
    project's rendered `status.md`.
 
-Until koine/0.3/A03/T01 wires the plan view and the active slots, the guards that need them refuse
-with `plan-unknown` and the export writes no `tasks.tsv`; until it wires the findings projection,
-no `findings.tsv` (T61); until it wires the plan view, the import holds with `plan-unknown` and the
-reconciler waits for it. The agent is not deployed before koine/0.3/A05/T00 closes.
+The plan view and the active slots are koine/0.3/A03/T01's (batch 1): the agent reads the plan of
+its koine clone's main for the guards and the export's `tasks.tsv`, and the plan at each commit for
+the import, the mirror and the reconciler ([../README.md](../README.md#active-slots-and-the-next-step)).
+Until its batch 2 wires the findings projection, the export writes no `findings.tsv` (T61), and a
+commit whose finding disposition is judged after a project's cutover holds the reconciler with
+`plan-unknown`. The agent is not deployed before koine/0.3/A05/T00 closes.
 
 ## Rebuilding the ledger
 

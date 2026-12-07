@@ -96,9 +96,14 @@ export interface ReconcilerDeps {
   events(): readonly LedgerEvent[];
   /** Sign and post computed drafts in turn with the sessions (Agent.runInternal). */
   write(compute: (events: readonly LedgerEvent[]) => ReconcileDraft[] | undefined): Promise<'busy' | 'held' | Outcome[]>;
-  /** The plan view at a commit, on the ledger's projection then (koine/0.3/A03/T01 wires it; H2). */
-  planAt(commit: string, state: Projection): ReconcilePlan;
-  /** The findings view on the ledger's projection then (koine/0.3/A03/T01 wires it; H2). */
+  /**
+   * The plan view at a commit, on the ledger's projection then and its events (koine/0.3/A03/T01:
+   * ledger/plan.ts, after `planReady`; H2).
+   */
+  planAt(commit: string, state: Projection, events?: readonly LedgerEvent[]): ReconcilePlan;
+  /** Read the plan at a commit before planAt is asked about it (git, asynchronous); absent: planAt needs nothing read. */
+  planReady?(commit: string): Promise<unknown>;
+  /** The findings view on the ledger's projection then (koine/0.3/A03/T01 wires it in its batch 2; H2). */
   findingsAt(state: Projection): FindingView;
   /** The first day of the new keys (`SPEC_GATE_FROM`); undefined while it is not written. */
   effectiveDay(): string | undefined;
@@ -364,7 +369,7 @@ export class Reconciler {
         }
         through = [...found.commits].reverse().find(c => ours.has(c.slice(0, 12)))!;
         rebuilt = await recomputeState({
-          spec: this.d.spec(), git: this.d.git, events, planAt: (c, st) => this.d.planAt(c, st), findingsAt: st => this.d.findingsAt(st),
+          spec: this.d.spec(), git: this.d.git, events, planAt: (c, st, ev) => this.d.planAt(c, st, ev), planReady: this.d.planReady ? c => this.d.planReady!(c) : undefined, findingsAt: st => this.d.findingsAt(st),
           effectiveDay: this.d.effectiveDay(), start: s.start, through, base: s.base, tables: this.tables,
         });
       }
@@ -452,11 +457,17 @@ export class Reconciler {
         this.alarm('main', 'effectivity', `${commit.slice(0, 8)}: the effectivity table on its first parent does not read: ${message(e)}`);
         return { reconciled: n, closed: 0, stopped: 'effectivity' };
       }
+      try {
+        await this.d.planReady?.(commit);
+      } catch (e) {
+        this.alarm('git', 'git', `${commit.slice(0, 8)}: the plan does not read: ${message(e)}`);
+        return { reconciled: n, closed: 0, stopped: 'git' };
+      }
       let carry: Carry | undefined;
       let held: { code: string; reason: string } | undefined;
       const out = await this.d.write(events => {
         const state = replay(spec, events);
-        const d = decideMerge({ spec, pending: pendingClaims(events), state, table, plan: this.d.planAt(commit, state), findings: this.d.findingsAt(state) }, input, s);
+        const d = decideMerge({ spec, pending: pendingClaims(events), state, table, plan: this.d.planAt(commit, state, events), findings: this.d.findingsAt(state) }, input, s);
         if (d.kind === 'hold') {
           held = d;
           return undefined;
@@ -579,7 +590,7 @@ export class Reconciler {
     const s = this.s;
     if (!s || !s.primed) return { ok: true, problems: [] };
     const problems = await recompute({
-      spec: this.d.spec(), git: this.d.git, events: this.d.events(), planAt: (c, st) => this.d.planAt(c, st), findingsAt: st => this.d.findingsAt(st),
+      spec: this.d.spec(), git: this.d.git, events: this.d.events(), planAt: (c, st, ev) => this.d.planAt(c, st, ev), planReady: this.d.planReady ? c => this.d.planReady!(c) : undefined, findingsAt: st => this.d.findingsAt(st),
       effectiveDay: this.d.effectiveDay(), start: s.start, through: s.through, base: s.base, tables: this.tables,
     });
     s.check = { at: this.d.now(), ok: problems.length === 0, problems: problems.slice(0, 20) };
@@ -604,7 +615,8 @@ export interface RecomputeInput {
   spec: LedgerSpec;
   git: ReconcileGit;
   events: readonly LedgerEvent[];
-  planAt(commit: string, state: Projection): ReconcilePlan;
+  planAt(commit: string, state: Projection, events?: readonly LedgerEvent[]): ReconcilePlan;
+  planReady?(commit: string): Promise<unknown>;
   findingsAt(state: Projection): FindingView;
   effectiveDay: string | undefined;
   start: string;
@@ -656,7 +668,8 @@ export async function recomputeState(r: RecomputeInput): Promise<{ problems: str
     }
     const input = await readMerge(r.spec, r.git, commit, r.effectiveDay);
     const table = await tables.at(commit);
-    const d = decideMerge({ spec: r.spec, pending, state, table, plan: r.planAt(commit, state), findings: r.findingsAt(state) }, input, carry);
+    await r.planReady?.(commit);
+    const d = decideMerge({ spec: r.spec, pending, state, table, plan: r.planAt(commit, state, r.events.slice(0, next)), findings: r.findingsAt(state) }, input, carry);
     if (d.kind === 'hold') {
       problems.push(`${commit.slice(0, 8)}: cannot be computed again (${d.code}: ${d.reason})`);
       return { problems, carry, marks, hold: { code: d.code, reason: d.reason } };

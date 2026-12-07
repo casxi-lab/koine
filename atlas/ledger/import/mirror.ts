@@ -64,7 +64,10 @@ export interface MirrorDeps {
   git: ReconcileGit;
   /** Sign and post computed drafts in turn with the sessions (Agent.runInternal, `importer`). */
   write(compute: (events: readonly LedgerEvent[]) => WriteDraft[] | undefined): Promise<'busy' | 'held' | Outcome[]>;
-  planAt(commit: string, state: Projection): ReconcilePlan;
+  /** The plan view at a commit (koine/0.3/A03/T01: ledger/plan.ts, after `planReady`). */
+  planAt(commit: string, state: Projection, events?: readonly LedgerEvent[]): ReconcilePlan;
+  /** Read the plan at a commit before planAt is asked about it; absent: planAt needs nothing read. */
+  planReady?(commit: string): Promise<unknown>;
   effectiveDay(): string | undefined;
   state: { load(): MirrorState | undefined; save(s: MirrorState): void };
   /** The import's commit: the reconciler's start (`reconcile.since`). */
@@ -232,7 +235,7 @@ export class Mirror {
 
   private importAtCommit(commit: string, projects: readonly string[]): Promise<ImportResult> {
     return importAt({
-      spec: this.d.spec(), tree: new GitTree(this.d.repo, commit, this.cache), git: this.d.git, projects, planAt: this.d.planAt,
+      spec: this.d.spec(), tree: new GitTree(this.d.repo, commit, this.cache), git: this.d.git, projects, planAt: this.d.planAt, planReady: this.d.planReady,
       effectiveDay: this.d.effectiveDay, confirmed: this.d.confirmed?.(),
     });
   }
@@ -380,7 +383,8 @@ export class Mirror {
     if (follow.length > 0) {
       const read = await readAt({ spec, tree: new GitTree(this.d.repo, through, this.cache), projects: follow });
       const input = await readMerge(spec, this.d.git, through, this.d.effectiveDay());
-      const f = followDrafts(spec, through, read, input, parent, st => this.d.planAt(through, st), ledger, carry, this.d.confirmed?.() ?? []);
+      await this.d.planReady?.(through);
+      const f = followDrafts(spec, through, read, input, parent, st => this.d.planAt(through, st, ledger), ledger, carry, this.d.confirmed?.() ?? []);
       if ('hold' in f) return f.hold;
       want.push(...f.drafts.map(d => d.id));
     }
@@ -421,11 +425,12 @@ export class Mirror {
         const read = await readAt({ spec, tree: new GitTree(this.d.repo, commit, this.cache), projects: follow });
         const input = await readMerge(spec, this.d.git, commit, this.d.effectiveDay());
         const confirmed = this.d.confirmed?.() ?? [];
+        await this.d.planReady?.(commit);
         let carry: Carry | undefined;
         let hold: { code: string; reason: string } | undefined;
         const out = await this.d.write(events => {
           // The commit's records replayed on the ledger as it is, then the pages read on the result.
-          const f = followDrafts(spec, commit, read, input, parent, st => this.d.planAt(commit, st), events, s.carry, confirmed);
+          const f = followDrafts(spec, commit, read, input, parent, st => this.d.planAt(commit, st, events), events, s.carry, confirmed);
           if ('hold' in f) {
             hold = f.hold;
             return undefined;

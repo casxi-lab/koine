@@ -15,6 +15,7 @@ import { parseCtx, sourceRef } from '../../extractor/lib/context.ts';
 import { join, type JoinInput } from '../../extractor/join.ts';
 import { parseStagePlan } from '../../extractor/sources/plans-stage.ts';
 import { parseStatusPage } from '../../extractor/sources/status.ts';
+import { pageSlots } from '../../extractor/page-slots.ts';
 
 const SHA = '0123456789abcdef0123456789abcdef01234567';
 
@@ -80,7 +81,7 @@ const item = (id: string, note: string) => `\`${id}\`（${note}）：本批判�
 // ---------------------------------------------------------------------------------------------
 // The join
 
-function run(project: ProjectId, stage: string, planText: string, pageText: string) {
+function run(project: ProjectId, stage: string, planText: string, pageText: string, ledgerSlots?: JoinInput['ledgerSlots']) {
   const ctx = parseCtx(SHA);
   const p = parseStagePlan(planText, `plans/${project}-${stage}.md`, ctx)!;
   const sp = parseStatusPage(pageText, sourceRef('casxi-build', SHA, `progress/projects/${project}-${stage}.md`));
@@ -107,6 +108,7 @@ function run(project: ProjectId, stage: string, planText: string, pageText: stri
     components: { part: empty, events: [], repos: [] },
     timeline: { timeline: { commits: [], events: [], burnup: {} }, part: empty, statusHistory: {}, pathTimes: {}, registerTimes: {} },
     diagnostics: [],
+    ...(ledgerSlots ? { ledgerSlots } : {}),
   };
   const out = join(input);
   const tasks = out.core.entities.filter((e): e is Task => e.kind === 'task');
@@ -280,5 +282,17 @@ describe('waiting on the owner', () => {
     const next = [item(K('G00/T05'), '纯等待负责人决定'), item(K('A04/T00'), '活动，已开工'), item(K('A00/T00'), '活动，已开工'), item(K('G00/T02'), '活动，已开工')];
     const r = q03(state, next, 3);
     expect([r.computed, r.mismatches]).toEqual([sorted([K('A00/T00'), K('A04/T00'), K('G00/T02'), K('G00/T05')]), []]);
+  });
+});
+
+describe('the one function for every project (koine/0.3/A03/T01 D2, no 79; OD-D289 question 4)', () => {
+  it('a switched project\'s slots come from the ledger (the export: a sample until koine/0.3/A05/T02 D3), unchecked against its page; the others\' from their pages, checked as before', () => {
+    const { q, r } = other('kalyx', '0.2', 'F', 2);
+    expect([r.computed, r.mismatches]).toEqual([sorted(q.runnable.slice(0, 2)), []]);
+    // The same page with kalyx switched: the ledger's slots (here a sample: the 5th and 6th) are the computed ones; 下一步, which a
+    // switched page no longer has, is not checked against them.
+    const sample = (v: string) => (v === 'kalyx@0.2' ? pageSlots('kalyx', '0.2', [{ id: q.T(5), queue: 1, work: 'PLANNED', deps: [] }, { id: q.T(6), queue: 2, work: 'PLANNED', deps: [] }], () => undefined, { slots: 2 }) : undefined);
+    const switched = run('kalyx', '0.2', plan('kalyx', '0.2', q.rows), page('kalyx', '0.2', ids(q.rows), { [q.T(0)]: 'COMPLETE' }, nextFor(q.runnable, 2), { slots: 2 }), sample);
+    expect([switched.computed, switched.mismatches]).toEqual([[q.T(5), q.T(6)], []]);
   });
 });
