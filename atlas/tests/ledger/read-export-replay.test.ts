@@ -15,7 +15,7 @@ import type { ReplayActive } from '../../shared/replay.ts';
 import type { Slice } from '../../shared/slice.ts';
 import { slice } from '../../slice/main.ts';
 import { branchFiles, chain, commitBranch } from '../lib/ledger-branch.ts';
-import { withoutLinksOut, withoutStageIds } from '../lib/spec-setup.ts';
+import { documentsPageInRepos, readmeLinking, withoutLinksOut, withoutStageIds } from '../lib/spec-setup.ts';
 import { extractSample } from '../lib/sample-tree.ts';
 import { commitFiles, initRepo } from '../lib/temp-repo.ts';
 import { METADATA, pointerPage, tracking } from './fixture-read.ts';
@@ -26,9 +26,10 @@ const ROWS = ['| ID | 工作状态 | 验证结果 | 说明 |', '| --- | --- | --
 const milestone = '| kosmo/0.1/F00 | IN PROGRESS | NOT RUN | 基座；2 个任务；T00 IN PROGRESS |';
 const tasks = [`| ${T(0)} | IN PROGRESS | NOT RUN | 开工 |`, `| ${T(1)} | PLANNED | NOT RUN | — |`];
 const page = (title: string) => text([`# ${title}`, '', '## 里程碑', '', ...ROWS, milestone, '', '## 任务', '', ...ROWS, ...tasks]);
+/** The files of the base commit, with the page of the document checks and a README.md that links every file. */
 const FILES: Record<string, string> = {
   'docs/governance/metadata.md': withoutStageIds(withoutLinksOut(METADATA)), 'docs/governance/tracking.md': tracking({ kosmo: ['0.1', '影子'] }),
-  'AGENTS.md': '# AGENTS\n', 'README.md': '# koine\n',
+  'docs/governance/documents.md': documentsPageInRepos({ governance: ['docs/governance/metadata.md'] }), 'AGENTS.md': '# AGENTS\n',
   'plans/kosmo.md': text(['# kosmo 交付计划', '', '## 版本', '', '| 版本 | 主题 | 内容 | 配对与外部前提 | 计划与状态 |', '| --- | --- | --- | --- | --- |',
     '| 0.1 | 一 | 二 | — | [0.1 阶段计划](kosmo-0.1.md)、[0.1 阶段状态](../progress/projects/kosmo-0.1.md) |', '', '链深只计未完成任务、含自身，链深上限为 13。']),
   'plans/kosmo-0.1.md': text(['# kosmo 0.1 阶段里程碑', '', '## 功能里程碑', '', '| ID | 成果 | 关闭条件 |', '| --- | --- | --- |', '| kosmo/0.1/F00 | 基座 | 全部 COMPLETE |', '',
@@ -37,6 +38,7 @@ const FILES: Record<string, string> = {
     '## 推进队列', '', '| 位次 | Task ID | 目标 |', '| --- | --- | --- |', `| 1 | \`${T(0)}\` | 一 |`, `| 2 | \`${T(1)}\` | 二 |`]),
   'progress/projects/kosmo-0.1.md': page('kosmo 0.1 阶段状态'),
 };
+FILES['README.md'] = readmeLinking(Object.keys(FILES));
 
 const root = mkdtempSync(path.join(tmpdir(), 'rp-'));
 afterAll(() => rmSync(root, { recursive: true, force: true }));

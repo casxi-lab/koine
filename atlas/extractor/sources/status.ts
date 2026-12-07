@@ -9,7 +9,7 @@
 // The tables are those whose headers the table spec gives (extractor/lib/spec.ts); a page that is
 // not current (archived, a closed stage's, or a version in history) is read with the old headers of
 // extractor/lib/legacy.ts too (the early findings registers, the CAS and System status tables). The
-// values of 工作状态, 验证结果, 发现状态 and 样件状态 and the finding prefixes are the spec's
+// values of 工作状态, 验证结果, 发现状态, 样件状态 and 项目状态 and the finding prefixes are the spec's
 // (extractor/lib/vocab.ts).
 //
 // All parsers are pure (text + a SourceRef for the file at its commit in, model objects out; the
@@ -1439,7 +1439,10 @@ function projectKey(displayName: string): ProjectId | undefined {
 
 /**
  * Parse progress/README.md (any version): project overview rows, frozen/archived paragraphs, R stages.
- * `legacy`: a version in history, read with the old headers of lib/legacy.ts too.
+ * `legacy`: a version in history, read with the old headers of lib/legacy.ts too. `switched`: the projects
+ * switched to the ledger (the effectivity table), whose 工作状态 `见台账` is not a vocabulary error; it changes
+ * the diagnostics only, not the projects read, so the readers that take only the rows' status pages (the gate's
+ * rules, the ledger's plan and its importer) pass none.
  */
 export function parseProgressReadme(text: string, src: SourceRef, legacy = false, switched: ReadonlySet<string> = new Set()): ProgressReadme {
   const doc = parseMd(text);
@@ -1449,7 +1452,7 @@ export function parseProgressReadme(text: string, src: SourceRef, legacy = false
   const projects = new Map<ProjectId, ProjectOverview>();
   const v = vocab();
 
-  // T16: Project, 状态, 工作状态, 日期, 继任, 仓库, 当前权威记录 (or its variant before the migration).
+  // T16: Project, 状态, 工作状态, 日期, 继任, 仓库, 当前权威记录 (or its variant before the migration, without 状态).
   const projectTyped = typed(pctx, 'T16')[0];
   const projectTable = projectTyped?.t;
   if (projectTyped && projectTable) {
@@ -1465,10 +1468,18 @@ export function parseProgressReadme(text: string, src: SourceRef, legacy = false
         diagnostics.push(diag('warning', 'readme-unknown-project', `project "${displayName}" is not a known project key`, rsrc));
         continue;
       }
-      const wt = leadingToken<Work>(plainOfCol(pb, row, 2) ?? '', v.workToken);
+      // After the migration a row's 状态 is the project state; only a row in 进行 has a 工作状态, which gives its
+      // state, and the others' ("—") is not read (T16; 0.3's DD-225).
+      const written = pb.col(1) === -1 ? undefined : (plainOfCol(pb, row, 1) ?? '').trim();
+      const fixed = written === undefined ? undefined : v.projectStates.get(written);
+      const inProgress = written === undefined || (v.projectStates.has(written) && fixed === undefined);
+      if (written !== undefined && !v.projectStates.has(written)) diagnostics.push(diag('error', 'status-vocabulary', `${displayName}: project state "${written}" is not in the vocabulary`, rsrc));
+      const wt = inProgress ? leadingToken<Work>(plainOfCol(pb, row, 2) ?? '', v.workToken) : undefined;
       // A switched project's work state is the ledger's: its cell is `见台账` (T16; metadata.md#指向页, koine/0.3/A05/T02 D3).
+      // Another project's `见台账` is not in the vocabulary, and the stage checks give it as readme-state-value too
+      // (sources/stage-pages.ts checkOverview): two diagnostics of one problem, of the kind 0.3's DD-226 lists.
       const fromLedger = switched.has(key) && (plainOfCol(pb, row, 2) ?? '').trim() === STATE_FROM_LEDGER;
-      if (!wt && !fromLedger) diagnostics.push(diag('error', 'status-vocabulary', `${displayName}: work state "${plainOfCol(pb, row, 2)}" is not in the vocabulary`, rsrc));
+      if (inProgress && !wt && !fromLedger) diagnostics.push(diag('error', 'status-vocabulary', `${displayName}: work state "${plainOfCol(pb, row, 2)}" is not in the vocabulary`, rsrc));
       const recordLinks = row.links.filter(l => recordCol === -1 || l.cell === recordCol);
       const links = linkTargets(pctx, recordLinks);
       // docs/governance/tracking.md#工作状态与验证结果: the row's status page is the first link of the cell.
@@ -1476,7 +1487,7 @@ export function parseProgressReadme(text: string, src: SourceRef, legacy = false
       const statusPage = first && STATUS_PAGE_PATH.test(first.path) ? targetId(first.path) : undefined;
       projects.set(key, {
         project: key, displayName, ...(wt ? { work: wt.value } : {}),
-        state: wt?.value === 'PLANNED' ? 'planned' : 'active',
+        state: fixed ?? (wt?.value === 'PLANNED' ? 'planned' : 'active'),
         ...(recordCol !== -1 ? { record: row.cells[recordCol] } : {}),
         ...(statusPage ? { statusPage } : {}),
         links, src: rsrc,

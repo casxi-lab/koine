@@ -106,7 +106,8 @@ export interface DocResult {
  * target-research document's project is its group's (`rules`, lib/metadata.ts). A research,
  * architecture, governance or product document with front matter gets its `fields`. With the tables
  * of documents.md (`documents`) it gets its category and lifecycle, and a legacy one its successors;
- * a path that matches no category row or several is an info (`doc-category-count`).
+ * a path that matches no category row or several gets no category (the error `doc-category-count`
+ * of sources/documents.ts reports it, for every file).
  */
 export function parseDoc(path: string, text: string, ctx: ParseCtx, md: MdDoc = parseMd(text), rules?: MetadataRules, documents?: DocumentRules): DocResult {
   const id = originalPath(path);
@@ -126,10 +127,6 @@ export function parseDoc(path: string, text: string, ctx: ParseCtx, md: MdDoc = 
   const project = scope.project ?? docProjectOf(id);
   const fields = fm.data && scope.scope ? docFields(fm.data, scope.scope, rules, ctx.src(path, 1, fm.endLine), diagnostics) : undefined;
   const life = documents ? lifecycleOf(path, documents, fields?.lifecycle) : undefined;
-  if (life && life.categories.length !== 1) {
-    const rows = life.categories.length > 0 ? ` (${life.categories.join(', ')})` : '';
-    diagnostics.push(diag('info', 'doc-category-count', `${path}: matches ${life.categories.length} rows${rows} of the category table of ${DOCUMENTS_PAGE}, expected exactly one`, ctx.src(path)));
-  }
   const doc: Doc = {
     id,
     kind: docEntityKind(id),

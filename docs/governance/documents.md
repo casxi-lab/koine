@@ -5,7 +5,7 @@ projects: [build, koine]
 
 # 文档类别与生命周期
 
-本页是 koine 仓库根（`atlas/` 之外）文件的类别、生命周期、冻结清单、归档目录、迁移的例外、入口可达与链接目标的唯一规则，决策理由见 [ADR-0055](../decisions/0055-koine-document-categories-lifecycle.md)。YAML 头与计划、状态页中结构化的表见 [文档元数据](metadata.md)；`atlas/` 照实现仓库的规则，不在本页。[类别表](#类别表) 与 [冻结清单](#冻结清单) 两张表由 [`scripts/check_documents.py`](../../scripts/check_documents.py) 直接读取，检查在 check-docs 中运行（见 [检查](#检查)），规则的文字只在本页；抽取器怎样读这两张表由 `koine/0.1/A02/T00` 做。改两张表的列或路径规则的写法时，在同一个 PR 中改本页、检查脚本与测试。
+本页是 koine 仓库根（`atlas/` 之外）文件的类别、生命周期、冻结清单、归档目录、迁移的例外、入口可达与链接目标的唯一规则，决策理由见 [ADR-0055](../decisions/0055-koine-document-categories-lifecycle.md)。YAML 头与计划、状态页中结构化的表见 [文档元数据](metadata.md)；`atlas/` 照实现仓库的规则，不在本页。[类别表](#类别表) 与 [冻结清单](#冻结清单) 两张表由 `atlas/` 的抽取器直接读取（`atlas/extractor/lib/documents.ts`），检查在作业 `extractor` 中运行（见 [检查](#检查)），规则的文字只在本页。改两张表的列或路径规则的写法时，在同一个 PR 中改本页、抽取器与它的测试。
 
 ## 类别表
 
@@ -135,8 +135,8 @@ Markdown 链接与引用式链接定义只指向仓库之内：路径以 `/` 开
 
 ## 检查
 
-- **类别、冻结清单与归档目录。** [`scripts/check_documents.py`](../../scripts/check_documents.py) 读本页的两张表：每个文件恰好命中类别表的一行，否则是错误；冻结清单每一行的每个路径规则至少命中一个文件（原路径或 `archive/` 下的同名路径），归档目录中的每个文件都命中冻结清单，否则是错误。文件是 `atlas/` 之外被跟踪的文件，加上没有被 `.gitignore` 忽略的未跟踪文件（新文件在 `git add` 之前就受检查）。
-- **入口可达。** Markdown 文件仍由 `scripts/check-docs.py` 检查；其他文件由同一模块按 [入口可达](#入口可达) 判定，在 `REACHABILITY_ERRORS` 为假时给警告。
+- **类别、冻结清单与归档目录。** `atlas/` 的抽取器（`atlas/extractor/sources/documents.ts`）读本页的两张表：每个文件恰好命中类别表的一行，否则是错误（`doc-category-count`）；冻结清单每一行的每个路径规则至少命中一个文件（原路径或 `archive/` 下的同名路径），归档目录中的每个文件都命中冻结清单，否则是错误（`documents-frozen-unmatched`、`doc-archive-frozen`）；两张表缺了或行的写法不对也是错误（`documents-table`）。文件是所读提交中 `atlas/` 之外的文件；以 `--worktree` 读工作树时是它索引中的文件（已暂存的新文件也算，未跟踪的不算）。
+- **入口可达。** 同一模块按 [入口可达](#入口可达) 判定 Markdown 文件与其他文件，不可达是错误（`doc-unreachable`）；已切换项目的记录与指向页照该节第二条从 [台账生效表](tracking.md#台账生效表) 读出。
 - **链接的目标。** `atlas/` 的抽取器按 [链接的目标](#链接的目标) 报 error `link-outside`（`atlas/extractor/sources/links.ts`）。
 - **YAML 头。** `scripts/check_metadata.py` 按 [归档目录](#归档目录) 的“YAML 头”一条判定归档目录中的文件与路径值，测试在 `scripts/test_check_metadata.py`。
-- **测试。** [`scripts/test_check_documents.py`](../../scripts/test_check_documents.py)；改本页的两张表或这些检查时运行，CI 也运行它。
+- **测试。** `atlas/tests/documents/documents.test.ts`；改本页两张表的列或路径规则的写法、或改这些检查时，在 `atlas/` 中运行 `npx vitest run tests/documents`。本页的改动由作业 `extractor` 照上面各条判定。
