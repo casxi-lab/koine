@@ -18,8 +18,9 @@
 //    the last page version that held each row, parsed with the status parser.
 // 4. Check front matter (sources/front-matter.ts), the stage plans and status pages of the five projects
 //    (sources/stages.ts), the shape of the TS reading table (sources/readings.ts), the links and anchors
-//    (sources/links.ts) and the math (sources/math.ts) of the documents: the checks moved from scripts/
-//    (koine/0.3/A01/T00, koine/0.3/A01/T01, koine/0.3/A01/T02).
+//    (sources/links.ts) and the math (sources/math.ts) of the documents, and the document categories,
+//    the frozen list, the archive directory and entry reachability (sources/documents.ts): the checks
+//    moved from scripts/ (koine/0.3/A01/T00, koine/0.3/A01/T01, koine/0.3/A01/T02).
 // 5. Check the kyto target research's `codes` against the kyto code entries
 //    (sources/plans-scope.ts), join (extractor/join.ts, pure), check the tasks' unpinned artifacts
 //    against git (extractor/artifacts.ts), check the lines the commit read adds for bare PR and
@@ -56,6 +57,7 @@ import { extractAdrs } from './sources/adrs.ts';
 import { extractComponents } from './sources/components.ts';
 import { extractContracts } from './sources/contracts.ts';
 import { extractDocs } from './sources/docs.ts';
+import { extractDocuments } from './sources/documents.ts';
 import { extractFrontMatter, recordSizeLines } from './sources/front-matter.ts';
 import { extractLinks } from './sources/links.ts';
 import { extractMath } from './sources/math.ts';
@@ -124,7 +126,7 @@ export async function readHistoricalRegisters(ctx: ExtractCtx, timeline: Timelin
 
 /**
  * The options of buildBundle; `stageCounts` receives the counts of the stage checks (stageCountLines), `linkCounts`
- * those of the link checks (linkCountLine).
+ * those of the link checks (linkCountLine) and of the document checks (documentCountLine).
  */
 export interface BundleOptions {
   generatedAt: Time;
@@ -193,10 +195,13 @@ async function extractAndJoin(ctx: ExtractCtx, opts: BundleOptions, specDiagnost
   opts.stageCounts?.push(...stageCounts);
   const readings = await extractReadings(ctx);
   // The link and anchor checks and the math checks moved from scripts/check-docs.py, heading_anchors.py,
-  // check_documents.py and check_math.py (sources/links.ts, math.ts; koine/0.3/A01/T02 batch 1), with the counts
-  // check-docs printed.
-  const { part: links, counts: linkCounts } = await timed(timings, 'link checks', () => extractLinks(ctx));
-  opts.linkCounts?.push(...linkCounts);
+  // check_documents.py and check_math.py (sources/links.ts, math.ts; koine/0.3/A01/T02 batch 1), then the checks of the
+  // document categories and entry reachability on the same files and links (sources/documents.ts; batch 2), with the
+  // counts check-docs printed.
+  const links = await timed(timings, 'link checks', () => extractLinks(ctx));
+  opts.linkCounts?.push(...links.counts);
+  const documents = await timed(timings, 'document checks', () => extractDocuments(ctx, links));
+  opts.linkCounts?.push(...documents.counts);
   const math = await timed(timings, 'math checks', () => extractMath(ctx));
   // The ledger group of /quality (ledger-quality.ts): the export's claims, its lag and the PRs no claim confirms, and
   // the shadow report the run is given.
@@ -222,7 +227,7 @@ async function extractAndJoin(ctx: ExtractCtx, opts: BundleOptions, specDiagnost
   const out = await timed(timings, 'join + search', async () => join({
     generatedAt: opts.generatedAt, repos: ctx.infos, plans, status, adrs, records, docs, components, contracts, timeline, history,
     diagnostics: [...(opts.diagnostics ?? []), ...specDiagnostics, ...rules.diagnostics, ...frontMatter.diagnostics, ...stages.diagnostics, ...readings.diagnostics,
-      ...links.diagnostics, ...math.diagnostics, ...quality],
+      ...links.part.diagnostics, ...documents.part.diagnostics, ...math.diagnostics, ...quality],
     ...(ids ? { ids } : {}), ledger,
   }));
   // Unpinned task artifacts against the task's last merge (artifacts.ts; the join is pure).
@@ -380,7 +385,7 @@ export async function sync(argv: readonly string[], env: NodeJS.ProcessEnv = pro
       for (const line of stageCounts) console.log(`  ${line}`);
     }
     if (linkCounts.length > 0) {
-      console.log('\nlink counts (the keys of scripts/check-docs.py; koine/0.3/A01/T02 D3):');
+      console.log('\nlink and document counts (the keys of scripts/check-docs.py; koine/0.3/A01/T02 D3):');
       for (const line of linkCounts) console.log(`  ${line}`);
     }
     console.log('\nfiles:');

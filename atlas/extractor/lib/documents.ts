@@ -1,6 +1,8 @@
 // The two tables of koine's docs/governance/documents.md, read at the commit the extractor reads,
 // and the category and lifecycle of a file by them. The page is the only source: atlas keeps no copy
-// of the table, and reads it as koine's own check (scripts/check_documents.py) does.
+// of the table. The check of the page and of the files by it is sources/documents.ts (moved from
+// scripts/check_documents.py by koine/0.3/A01/T02 batch 2); the tables are read here, once, for it
+// and for every other reader.
 //
 // - The category table (`| 类别 | 名称 | 路径规则 | 不含 | 默认生命周期 |`): a file belongs to the
 //   rows one of whose path rules it matches and none of whose exclusions it matches; it should match
@@ -10,7 +12,7 @@
 // Path rules are globs matched segment by segment: `*` within one segment (a leading dot too), `**`
 // any number of segments (none too), `[0-9]` one character of a set (its ranges as fnmatch reads
 // them); case matters. Each segment is matched with Node's `path.posix.matchesGlob`, `**` is
-// expanded here (globMatch).
+// expanded here (globMatch), the only matcher of the tables' path rules (0.2 DD-169's glob).
 //
 // Without the page or either table nothing here is known: documents get no category or lifecycle
 // and nothing is filtered by it; one info says so (`documents-rules-missing`).
@@ -25,6 +27,7 @@ import { ARCHIVE_DIR, originalPath } from './archive.ts';
 import { diag, type ExtractCtx, type ParseCtx } from './context.ts';
 import { parseMd, type MdTable } from '../../parse/md.ts';
 import { readMetadataRules } from './metadata.ts';
+import { pyRepr, pyStrip } from './py.ts';
 import { cellAt, headerText, typedTables } from './spec.ts';
 
 export const DOCUMENTS_PAGE = 'docs/governance/documents.md';
@@ -131,45 +134,116 @@ const matchesAny = (path: string, patterns: readonly string[]) => patterns.some(
 
 // ---- the page ----
 
-/** The backticked patterns of a cell (`—` for none). */
-const patternsOf = (cell: string) => [...cell.matchAll(/`([^`]+)`/g)].map(m => m[1]);
+/** A category key as the page writes one. */
+const CATEGORY_KEY = /^[a-z][a-z0-9-]*$/;
+/** The characters a path rule is written with. */
+const PATTERN = /^[A-Za-z0-9_.*[\]/-]+$/;
+const CODE = /`([^`]+)`/g;
 
 /** The first table of `tables` of type `type` (the table spec, lib/spec.ts), bound. */
 const tableOf = (tables: readonly MdTable[], type: string) => typedTables(tables, type)[0];
 
+/** A cell as the checker read a key or a lifecycle: stripped, then its backticks at either end. */
+const unticked = (cell: string | undefined) => pyStrip(cell ?? '').replace(/^`+|`+$/g, '');
+
+/** `a | b`: type `id`'s column list as the checker's messages wrote a header. */
+const headerNames = (id: string) => headerText(id).replace(/^\| | \|$/g, '');
+
+/** A problem of the page's tables (`documents-table`): the message, and the line of its row (none for a missing table). */
+export interface TableProblem {
+  line?: number;
+  message: string;
+}
+
+/**
+ * The backticked path rules of a cell, separated by 、 (`—` for none where `allowNone`), as scripts/check_documents.py
+ * read them (patterns()): a cell with no backticked rule or with other text is a problem and gives none; a rule with a
+ * character other than ASCII letters, digits and `_.*[]/-`, that starts with `archive/`, or that has a `..` or empty
+ * segment or `**` within a segment is a problem and is still matched (0.2 DD-169's glob, koine/0.3/A01/T02 D2).
+ */
+function pathRules(cell: string, allowNone: boolean, line: number, problems: TableProblem[]): string[] {
+  if (cell === '—' && allowNone) return [];
+  const found = [...cell.matchAll(CODE)].map(m => m[1]);
+  if (found.length === 0 || pyStrip(cell.replace(CODE, '').replaceAll('、', '')) !== '') {
+    problems.push({ line, message: 'write the path rules as backticked patterns separated by 、' });
+    return [];
+  }
+  for (const p of found) {
+    const segments = p.split('/');
+    if (!PATTERN.test(p) || p.startsWith(ARCHIVE_DIR) || segments.includes('..') || segments.includes('') || segments.some(s => s.includes('**') && s !== '**')) {
+      problems.push({ line, message: `${pyRepr(p)} is not a relative glob pattern outside the archive directory` });
+    }
+  }
+  return found;
+}
+
+/**
+ * The two tables of the page as scripts/check_documents.py read them (load_rules), with the problems it reported: a
+ * missing table gives no rows (undefined); a row with another number of cells than its header is a problem and left out;
+ * a category key that is not one, a key an earlier row has, a default lifecycle that is not one of `lifecycles`
+ * (metadata.md's lifecycle row; not judged without it) and a malformed path rule are problems, and the row is kept. The
+ * tables are found by the table spec (T28, T29), their rows read by the parse layer.
+ */
+export function readDocumentTables(text: string, lifecycles: ReadonlySet<Lifecycle> = new Set()): { categories?: CategoryRule[]; frozen?: FrozenGroup[]; problems: TableProblem[] } {
+  const tables = parseMd(text).tables();
+  const problems: TableProblem[] = [];
+  // T28: 类别, 名称, 路径规则, 不含, 默认生命周期; T29: 组, 路径规则, 依据.
+  const categoryTable = tableOf(tables, 'T28');
+  let categories: CategoryRule[] | undefined;
+  if (!categoryTable) problems.push({ message: `missing the category table (header ${headerNames('T28')})` });
+  else {
+    categories = [];
+    const { t, b } = categoryTable;
+    for (const row of t.rows) {
+      if (row.cells.length !== t.headers.length) {
+        problems.push({ line: row.line, message: `category row has ${row.cells.length} cells, expected ${t.headers.length}` });
+        continue;
+      }
+      const key = unticked(cellAt(b, row, 0)), lifecycle = unticked(cellAt(b, row, 4));
+      if (!CATEGORY_KEY.test(key)) problems.push({ line: row.line, message: `${pyRepr(key)} is not a category key` });
+      else if (categories.some(c => c.key === key)) problems.push({ line: row.line, message: `duplicate category ${key}` });
+      if (lifecycles.size > 0 && !lifecycles.has(lifecycle as Lifecycle)) {
+        problems.push({ line: row.line, message: `default lifecycle ${pyRepr(lifecycle)} is not one of ${[...lifecycles].join(', ')}` });
+      }
+      categories.push({
+        key,
+        patterns: pathRules(cellAt(b, row, 2) ?? '', false, row.line, problems),
+        exclusions: pathRules(cellAt(b, row, 3) ?? '', true, row.line, problems),
+        ...(lifecycles.has(lifecycle as Lifecycle) ? { lifecycle: lifecycle as Lifecycle } : {}),
+        line: row.line,
+      });
+    }
+  }
+  const frozenTable = tableOf(tables, 'T29');
+  let frozen: FrozenGroup[] | undefined;
+  if (!frozenTable) problems.push({ message: `missing the frozen list (header ${headerNames('T29')})` });
+  else {
+    frozen = [];
+    const { t, b } = frozenTable;
+    for (const row of t.rows) {
+      if (row.cells.length !== t.headers.length) {
+        problems.push({ line: row.line, message: `frozen-list row has ${row.cells.length} cells, expected ${t.headers.length}` });
+        continue;
+      }
+      frozen.push({ group: pyStrip(cellAt(b, row, 0) ?? ''), patterns: pathRules(cellAt(b, row, 1) ?? '', false, row.line, problems), line: row.line });
+    }
+  }
+  return { ...(categories ? { categories } : {}), ...(frozen ? { frozen } : {}), problems };
+}
+
 /**
  * Parse the page (its text at one commit); undefined rules when either table is missing.
  * `lifecycles` are the values of metadata.md's lifecycle row at the same commit (none when absent).
+ * The problems of the tables are the check's (sources/documents.ts, `documents-table`), not given here.
  */
 export function parseDocumentRules(text: string, ctx: ParseCtx, lifecycles: ReadonlySet<Lifecycle> = new Set()): { rules?: DocumentRules; diagnostics: Diagnostic[] } {
-  const tables = parseMd(text).tables();
-  // T28: 类别, 名称, 路径规则, 不含, 默认生命周期; T29: 组, 路径规则, 依据.
-  const categoryTable = tableOf(tables, 'T28');
-  const frozenTable = tableOf(tables, 'T29');
-  const categories = categoryTable?.t, frozen = frozenTable?.t;
-  if (!categoryTable || !frozenTable || !categories || !frozen) {
+  const { categories, frozen } = readDocumentTables(text, lifecycles);
+  if (!categories || !frozen) {
     const what = [!categories ? `the category table (${headerText('T28')})` : '', !frozen ? `the frozen list (${headerText('T29')})` : '']
       .filter(Boolean).join(' and ');
     return { diagnostics: [diag('info', 'documents-rules-missing', `${DOCUMENTS_PAGE} has no ${what}: documents get no category or lifecycle`, ctx.src(DOCUMENTS_PAGE))] };
   }
-  const rules: DocumentRules = { categories: [], frozen: [], lifecycles };
-  const cb = categoryTable.b, fb = frozenTable.b;
-  for (const row of categories.rows) {
-    if (row.cells.length !== categories.headers.length) continue;
-    const lifecycle = (cellAt(cb, row, 4) ?? '').replace(/`/g, '').trim();
-    rules.categories.push({
-      key: (cellAt(cb, row, 0) ?? '').replace(/`/g, '').trim(),
-      patterns: patternsOf(cellAt(cb, row, 2) ?? ''),
-      exclusions: patternsOf(cellAt(cb, row, 3) ?? ''),
-      ...(lifecycles.has(lifecycle as Lifecycle) ? { lifecycle: lifecycle as Lifecycle } : {}),
-      line: row.line,
-    });
-  }
-  for (const row of frozen.rows) {
-    if (row.cells.length !== frozen.headers.length) continue;
-    rules.frozen.push({ group: (cellAt(fb, row, 0) ?? '').trim(), patterns: patternsOf(cellAt(fb, row, 1) ?? ''), line: row.line });
-  }
-  return { rules, diagnostics: [] };
+  return { rules: { categories, frozen, lifecycles }, diagnostics: [] };
 }
 
 const memo = new WeakMap<ExtractCtx, Promise<{ rules?: DocumentRules; diagnostics: Diagnostic[] }>>();

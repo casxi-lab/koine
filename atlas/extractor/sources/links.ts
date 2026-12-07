@@ -26,7 +26,9 @@
 // checked (without a scheme or host) and the anchors checked (an anchor to a Markdown file that exists).
 //
 // `checkLinks` is pure (the files in, diagnostics and counts out); `linkFacts` reads one page with the parse layer;
-// `extractLinks` reads koine at the commit of the run, the facts of each page through the blob cache.
+// `extractLinks` reads koine at the commit of the run, the facts of each page through the blob cache, and hands them to
+// the check of the documents' categories and reachability (sources/documents.ts, koine/0.3/A01/T02 batch 2), which
+// reads the same destinations and the `src`, `srcset` and `href` of the pages' HTML (`htmlTargets`).
 
 import type { Nodes } from 'mdast';
 import { frontMatterSpan } from '../../parse/frontmatter.ts';
@@ -36,7 +38,7 @@ import { PARSE_VERSION } from '../../shared/parse.ts';
 import { cached } from '../lib/cache.ts';
 import { diag, emptyPart, isMarkdownDocument, type ExtractCtx, type ParseCtx, type Part } from '../lib/context.ts';
 import { checkDocsProse } from '../lib/prose.ts';
-import { pyNormpath, pyUnquote, pyUrlsplit } from '../lib/py.ts';
+import { PY_SPACE, pyNormpath, pyStrip, pyUnquote, pyUrlsplit } from '../lib/py.ts';
 import { historyRun } from '../lib/spec.ts';
 
 /** The rules page the message of `link-outside` names. */
@@ -46,7 +48,12 @@ const FULL_REFERENCE = /\]\[([^\]]+)\]/g;
 /** The nodes whose text is no Markdown link: code, math and HTML. */
 const OPAQUE = new Set(['code', 'inlineCode', 'math', 'inlineMath', 'html']);
 
-/** What the link checks read from one page (parse layer), cached by blob. */
+/** A tag of HTML and its `src`, `srcset` and `href` attributes, as scripts/check_documents.py found them (TAG, ATTRIBUTE). */
+const TAG = /<[A-Za-z][A-Za-z0-9]*\b([^>]*)>/g;
+const ATTRIBUTE = new RegExp(`\\b(src|srcset|href)[${PY_SPACE}]*=[${PY_SPACE}]*(["'])([\\s\\S]*?)\\2`, 'gu');
+const WHITESPACE = new RegExp(`[${PY_SPACE}]+`, 'u');
+
+/** What the link checks and the reachability of the files (sources/documents.ts) read from one page (parse layer), cached by blob. */
 export interface LinkFacts {
   /** The page's anchors: GitHub's heading anchors and the `<a id|name>` anchors of its HTML. */
   anchors: string[];
@@ -54,6 +61,24 @@ export interface LinkFacts {
   destinations: { url: string; line: number }[];
   /** The labels of its full references that no definition of the page defines, with their lines. */
   undefinedLabels: { label: string; line: number }[];
+  /** The values of the `src` and `href` attributes and the URLs of the `srcset` attributes of the tags of its HTML. */
+  htmlTargets: string[];
+}
+
+/** The `src`, `srcset` (each candidate's URL) and `href` values of the tags of a piece of HTML (check_documents.link_targets). */
+export function htmlTargets(html: string): string[] {
+  const out: string[] = [];
+  for (const tag of html.matchAll(TAG)) {
+    for (const [, name, , value] of tag[1].matchAll(ATTRIBUTE)) {
+      if (name === 'srcset') {
+        for (const candidate of value.split(',')) {
+          const first = candidate.split(WHITESPACE).find(Boolean);
+          if (first !== undefined) out.push(first);
+        }
+      } else out.push(pyStrip(value));
+    }
+  }
+  return out;
 }
 
 /**
@@ -71,12 +96,14 @@ export function linkFacts(text: string): LinkFacts {
   const span = frontMatterSpan(text);
   const source = span ? '\n'.repeat(span.endLine) + text.slice(span.bodyStart) : text;
   const destinations: LinkFacts['destinations'] = [];
+  const html: string[] = [];
   const defined = new Set<string>();
   const opaque: [number, number][] = [];
   const walk = (n: Nodes, line: number) => {
     const own = n.position?.start.line ?? line;
     if (n.type === 'link' || n.type === 'image' || n.type === 'definition') destinations.push({ url: n.url, line: own });
     if (n.type === 'definition') defined.add(n.identifier);
+    if (n.type === 'html') html.push(...htmlTargets(n.value));
     if (OPAQUE.has(n.type) && n.position?.start.offset !== undefined && n.position.end.offset !== undefined) {
       opaque.push([n.position.start.offset, n.position.end.offset]);
     }
@@ -95,11 +122,11 @@ export function linkFacts(text: string): LinkFacts {
     for (let i = masked.indexOf('\n'); i !== -1 && i < m.index; i = masked.indexOf('\n', i + 1)) line++;
     undefinedLabels.push({ label, line });
   }
-  return { anchors: [...doc.anchors], destinations, undefinedLabels };
+  return { anchors: [...doc.anchors], destinations, undefinedLabels, htmlTargets: html };
 }
 
 /** Bumped when linkFacts changes; the parse layer's version is part of the cache key too. */
-const LINKS_VERSION = 1;
+const LINKS_VERSION = 2;
 
 /**
  * Whether the (unquoted) path of a link of the page at `source` leaves the repository: absolute, or climbing above the
@@ -131,8 +158,8 @@ export interface LinkCounts {
   anchors: number;
 }
 
-/** The link and anchor checks of every document of `input` (see the head of this module). */
-export function checkLinks(input: LinksInput, ctx: ParseCtx): { diagnostics: Diagnostic[]; counts: LinkCounts } {
+/** The link and anchor checks of every document of `input` (see the head of this module), with the facts of every document. */
+export function checkLinks(input: LinksInput, ctx: ParseCtx): { diagnostics: Diagnostic[]; counts: LinkCounts; facts: ReadonlyMap<string, LinkFacts> } {
   const diagnostics: Diagnostic[] = [];
   const counts: LinkCounts = { markdown: input.docs.size, links: 0, anchors: 0 };
   const directories = new Set<string>(['.']);
@@ -189,7 +216,7 @@ export function checkLinks(input: LinksInput, ctx: ParseCtx): { diagnostics: Dia
       }
     }
   }
-  return { diagnostics, counts };
+  return { diagnostics, counts, facts };
 }
 
 /** The counts as one line in the keys check-docs printed (`markdown=…, links=…, anchors=…`). */
@@ -197,13 +224,24 @@ export function linkCountLine(c: LinkCounts): string {
   return `markdown=${c.markdown}, links=${c.links}, anchors=${c.anchors}`;
 }
 
+/** What extractLinks read and found at the commit of the run. */
+export interface LinksExtract {
+  part: Part;
+  /** linkCountLine; none on a head read as history. */
+  counts: string[];
+  /** Every file at the commit (none on a head read as history). */
+  files: readonly string[];
+  /** The facts of every Markdown document (the documents' check reads their links too, sources/documents.ts). */
+  facts: ReadonlyMap<string, LinkFacts>;
+}
+
 /**
  * The link and anchor checks on koine at the commit of the run (not on a head read as history, checked by the checker of
- * its time), and their counts (linkCountLine; none on a head read as history).
+ * its time), and their counts.
  */
-export async function extractLinks(ctx: ExtractCtx): Promise<{ part: Part; counts: string[] }> {
+export async function extractLinks(ctx: ExtractCtx): Promise<LinksExtract> {
   const part = emptyPart();
-  if (historyRun()) return { part, counts: [] };
+  if (historyRun()) return { part, counts: [], files: [], facts: new Map() };
   const all = await ctx.snap.list();
   const markdown = all.filter(p => p.endsWith('.md'));
   const docs = new Map<string, string>(), others = new Map<string, string>(), facts = new Map<string, LinkFacts>();
@@ -220,5 +258,5 @@ export async function extractLinks(ctx: ExtractCtx): Promise<{ part: Part; count
   }));
   const result = checkLinks({ docs, files: new Set(all), others, facts }, ctx);
   part.diagnostics.push(...result.diagnostics);
-  return { part, counts: [linkCountLine(result.counts)] };
+  return { part, counts: [linkCountLine(result.counts)], files: all, facts: result.facts };
 }
