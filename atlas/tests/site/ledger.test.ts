@@ -91,6 +91,9 @@ describe('ledger references, finding links and the 在台账 mark (no 36, 46, 47
     expect(findingRelink('progress/projects/koine-0.3.md', '下一步', 'DD-224', INFO)).toBeUndefined();
     expect(findingRelink('progress/projects/kalyx-0.2.md', '发现登记', 'CD-10', INFO)).toBeUndefined();
     expect(findingRelink('progress/projects/koine-0.3.md', '发现登记', undefined, INFO)).toBeUndefined();
+    // a stage closed after the switch is a pointer page too (since … stage; review 1 L5), one before it is not
+    const since: LedgerInfo = { ...INFO, switched: [{ project: 'koine', stage: '0.4', dir: 'snapshot/koine-0.4', since: '0.3' }] };
+    expect(['0.2', '0.3', '0.4', '0.5'].map(v => findingRelink(`progress/projects/koine-${v}.md`, '发现登记', 'DD-224', since))).toEqual([undefined, 'DD-224', 'DD-224', undefined]);
     // the plugin gives the rewriter the link's text
     const { remarkLinks } = await plugins();
     const doc = parseMd('[DD-224 的行](../projects/koine-0.3.md#发现登记)\n');

@@ -12,6 +12,7 @@ import { definedFindings } from '../../ci/warnings.ts';
 import type { Core, Criterion, Milestone, Task, Version } from '../../shared/model.ts';
 import type { Slice } from '../../shared/slice.ts';
 import { slice } from '../../slice/main.ts';
+import { closedWithoutMergeReason } from '../../shared/ledger/reasons.ts';
 import { extractSample } from '../lib/sample-tree.ts';
 import { koinePlan, ReadRepo, tracking } from './fixture-read.ts';
 
@@ -207,6 +208,7 @@ describe('the ledger marks of a switched stage (no 38, 39)', () => {
 
 describe('the ledger group of /quality (no 41–45)', () => {
   it('a claim pending too long, or rejected that late as its pull request closed, is listed (no 42)', LIMIT, async () => {
+    // the reason as the reconciler writes it (shared/ledger/reasons.ts; review 1 M3); a late rejection for another reason is not listed
     const r = repo();
     const a = r.git('rev-parse', 'HEAD').trim();
     const record = (n: number) => `progress/history/koine/2026-12-0${n}-g00-t04-batch2.md`;
@@ -214,29 +216,33 @@ describe('the ledger group of /quality (no 41–45)', () => {
       type: `claim.${verb}`, project: 'koine', subject: 'koine/0.3/G00/T04', at, payload: { claim: 'checked', record: record(n), values: { criteria_checked: ['D2'] }, ...extra },
     });
     await r.exportAt(a, [
-      claim('propose', 1, '2026-12-01T08:00:00Z'), claim('reject', 1, '2026-12-06T08:00:00Z', { reason: 'the pull request koine#5 was closed without merging' }),
+      claim('propose', 1, '2026-12-01T08:00:00Z'), claim('reject', 1, '2026-12-06T08:00:00Z', { reason: closedWithoutMergeReason('koine#5') }),
       claim('propose', 2, '2026-12-02T08:00:00Z'),
-      claim('propose', 3, '2026-12-06T08:00:00Z'), claim('reject', 3, '2026-12-06T09:00:00Z', { reason: 'the pull request koine#6 was closed without merging' }),
+      claim('propose', 3, '2026-12-06T08:00:00Z'), claim('reject', 3, '2026-12-06T09:00:00Z', { reason: closedWithoutMergeReason('koine#6') }),
+      claim('propose', 4, '2026-12-01T09:00:00Z'), claim('reject', 4, '2026-12-06T10:00:00Z', { reason: 'D2 is not met: the pull request koine#7 was closed without merging, then reopened' }),
     ], { exportedAt: '2026-12-07T08:00:30Z' });
     const b = await bundle(r, r.cutover('koine'));
     const stale = b.diagnostics.filter(d => d.code === 'ledger-claim-stale').map(d => d.message.replace(/台账#\d+/g, '台账#n'));
     expect(stale).toEqual([
       `台账#n: the checked claim of koine/0.3/G00/T04 (D2) in ${record(1)} was pending 5 days until its pull request was closed without merging (台账#n)`,
-      `台账#n: the checked claim of koine/0.3/G00/T04 (D2) in ${record(2)} has been pending 5 days at the export (2026-12-07T08:00:30Z); if its pull request was closed, the reconciler should have rejected it`,
+      `台账#n: the checked claim of koine/0.3/G00/T04 (D2) in ${record(2)} has been pending 5 days at the export (2026-12-07T08:00:30Z); its pull request may still be open (the reconciler rejects the claim once it reads a close)`,
     ]);
   });
 
   it('the export reconciled through an earlier commit than the one read lags (no 43)', LIMIT, async () => {
+    // the run stands on the first parent of the commit read: `d` is a pull request's test merge commit on main `c`
+    // (never reconciled itself; review 1 L6)
     const r = repo();
     const a = r.git('rev-parse', 'HEAD').trim();
     await r.exportAt(a, [], { reconciledThrough: a });
     const c = r.cutover('koine');
-    const lag = (await bundle(r, c)).diagnostics.filter(d => d.code === 'ledger-export-lag');
+    const d = r.merge({ 'docs/x.md': '# x\n' });
+    const lag = (await bundle(r, d)).diagnostics.filter(d => d.code === 'ledger-export-lag');
     expect(lag.map(d => [d.level, d.src?.path])).toEqual([['info', 'HEAD.json']]);
     expect(lag[0].message).toContain(`reconciled through ${a.slice(0, 8)}`);
-    expect(lag[0].message).toContain(`not through the commit read, ${c.slice(0, 8)}`);
+    expect(lag[0].message).toContain(`not through ${c.slice(0, 8)}, the main commit the run stands on`);
     await r.exportAt(a, [], { reconciledThrough: c });
-    expect((await bundle(r, c)).diagnostics.filter(d => d.code === 'ledger-export-lag')).toEqual([]);
+    expect((await bundle(r, d)).diagnostics.filter(d => d.code === 'ledger-export-lag')).toEqual([]);
   });
 
   it('a record merged after the cutover that no claim confirms is an unlinked PR (no 45)', LIMIT, async () => {

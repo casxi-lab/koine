@@ -389,7 +389,7 @@ export function ledgerInfo(view: LedgerView): LedgerInfo | undefined {
     ...(view.head.reconciledThrough !== undefined ? { reconciledThrough: view.head.reconciledThrough } : {}),
     ...(view.head.exportedAt !== undefined ? { exportedAt: view.head.exportedAt } : {}),
     files: view.files,
-    switched: [...view.switched.values()].map(s => ({ project: s.project, stage: s.stage, dir: s.dir })),
+    switched: [...view.switched.values()].map(s => ({ project: s.project, stage: s.stage, dir: s.dir, since: s.since })),
     ...(Object.keys(closed).length > 0 ? { closedStageFindings: closed } : {}),
   };
 }

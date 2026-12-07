@@ -1959,7 +1959,9 @@ koine/0.3/A05/T02 D3). With no switched project nothing below changes the bundle
   switched; 影子, 已回退 and no row are read from the pages (a rollback reads the page again). A table
   that does not read (a state or a stage it does not know) is the error `ledger-table-row` and every
   project is read from its pages; a row whose project is no project key, or a project's second row,
-  is the same error and that project is read from its pages.
+  is the same error and that project is read from its pages. Of a project's two rows the extractor
+  keeps the first, the gate's `ledgerStages` the last 台账 one; both report the table, so the
+  difference lasts only until the page is fixed (review 1 L7).
 - Which export: the `ledger` branch of the koine repository the extractor reads, at its tip
   (`origin/ledger`, else `ledger`; `ATLAS_LEDGER_REF=<ref>` names another), loaded as the export
   loads it (`ledger/export/branch.ts`). Of a switched project only the directory of the stage the
@@ -1988,7 +1990,8 @@ koine/0.3/A05/T02 D3). With no switched project nothing below changes the bundle
 - The join: what the export has no row of (a task a plan change added, a stage closed after the
   switch) is the ledger's state when it has events of the task, else PLANNED, NOT RUN, without
   `join-status-missing`; the active slots are T56's `slot` (`pageSlots` over the rendered page's rows
-  where T56 is not written; no `JoinInput.ledgerSlots`) and only a reserved row's is cross-checked; `Version.ledger` names the export, `Task.ledger` T56's seq, start
+  where T56 is not written; no `JoinInput.ledgerSlots`) and only a reserved row's is cross-checked: T56
+  is the export's reading at the branch head, so on a pull request that changes the plan it may lag; `Version.ledger` names the export, `Task.ledger` T56's seq, start
   and slot, `Finding.ledger` and `OwnerDecision.ledger` T61's and T57's seq, `Criterion.ledger` a
   pending or rejected claim; `Core.ledger` the branch, its HEAD.json and where each seq is.
 - History (`timeline.ts`): from the commit whose table switches a project, its rendered page as the
@@ -2004,15 +2007,20 @@ koine/0.3/A05/T02 D3). With no switched project nothing below changes the bundle
 - The site (`src/lib/ledger.ts`): each entity page marks its source, `台账#<seq>` linked to the line
   of the events file or the commit (`main@<commit>`); a criterion shows 待证 or 驳回 (with the claim's
   seq and reason) and a task 开工待证; ledger references link to the branch; a link whose text names
-  a finding into the 发现登记 or 已处置 of a switched project's pointer page goes to the finding; on a
+  a finding into the 发现登记 or 已处置 of a switched project's pointer page (any stage from the one it
+  switched at, `Core.ledger.switched[].since`, to the current one) goes to the finding; on a
   closed koine stage's page the rows of the findings the ledger imported are marked 在台账.
 - `/quality`'s ledger group (`shared/ledger-quality.ts`, `extractor/ledger-quality.ts`), all info:
   对账不符 (`ledger-reconcile-mismatch`, the reconciler's self-check and periodic review of
   koine/0.3/A05/T01, which the pusher adds to the bundle; shown only); 被驳回的宣称
   (`ledger-claim-rejected`: each `claim.reject`); 待证过久而 PR 已关闭 (`ledger-claim-stale`: a claim
   pending `CLAIM_STALE_DAYS` days or more, rejected that late as its pull request closed without
-  merging, or still pending at the export time); 导出滞后 (`ledger-export-lag`: HEAD.json's
-  `reconciled_through` is not the commit read nor after it); 影子差异 (`ledger-shadow-diff`: each
+  merging, the reconciler's reason read with `shared/ledger/reasons.ts`, which the reconciler writes it
+  with; or still pending at the export time, its message saying the pull request may still be open:
+  the extractor does not read GitHub, and the reconciler rejects the claim once it reads a close); 导出滞后 (`ledger-export-lag`: HEAD.json's
+  `reconciled_through` is not the main commit the run stands on nor after it: a working tree's
+  branch base, else the first parent of the commit read, which a pull request's test merge commit or
+  main's newest merge is not reconciled through yet); 影子差异 (`ledger-shadow-diff`: each
   difference of the shadow report `ATLAS_SHADOW_REPORT=<file>` names, before any cutover too); 未关联的
   PR (`ledger-pr-unlinked`: a PR merged after a cutover that changes that project's records and whose
   merge commit no claim confirms). The shadow report (koine/0.3/A05/T02 D4) is one JSON object

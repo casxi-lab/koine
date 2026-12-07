@@ -192,7 +192,10 @@ async function extractAndJoin(ctx: ExtractCtx, opts: BundleOptions, specDiagnost
   const quality: Diagnostic[] = [...ledger.diagnostics];
   if (ledger.switched.size > 0) {
     const isAncestor = async (a: string, b: string) => (await ctx.build.tryRun(['merge-base', '--is-ancestor', a, b])) !== undefined;
-    quality.push(...claimDiagnostics(ledger, ctx.build.key), ...await lagDiagnostic(ledger, ctx.build.key, ctx.branch?.base ?? ctx.buildHead, isAncestor),
+    // The main commit the run stands on: a working tree's branch base, else the first parent of the commit read.
+    const parent = ctx.branch ? undefined : (await ctx.build.tryRun(['rev-parse', '--verify', '--quiet', '--end-of-options', `${ctx.buildHead}^1`]))?.trim();
+    const standsOn = ctx.branch?.base ?? (parent || ctx.buildHead);
+    quality.push(...claimDiagnostics(ledger, ctx.build.key), ...await lagDiagnostic(ledger, ctx.build.key, standsOn, isAncestor),
       ...unlinkedPrs(ledger, timeline.timeline, timeline.part.entities));
   }
   if (env.ATLAS_SHADOW_REPORT) {

@@ -64,15 +64,21 @@ export function criterionLedgerLabel(c: Pick<Criterion, 'ledger'>): '待证' | '
 /** `progress/projects/<project>-<stage>.md` → [project, stage]. */
 const pageStage = (path: string) => /^progress\/projects\/([a-z]+)-(\d+\.\d+)\.md$/.exec(path)?.slice(1, 3) as [string, string] | undefined;
 
+/** Order of two stages `x.y` by their numbers. */
+const byStage = (a: string, b: string) => {
+  const [x, y] = [a.split('.').map(Number), b.split('.').map(Number)];
+  return x[0] - y[0] || x[1] - y[1];
+};
+
 /**
  * The finding a link points at instead of the target: when the link's text names a finding (`finding`: the first
  * finding ID in the text that is an entity) and the target is the 发现登记 or 已处置 section of a switched project's
- * current status page (its pointer page).
+ * status page from the stage it switched at (`since`) to the current one: its pointer pages (review 1 L5).
  */
 export function findingRelink(target: string, anchor: string | undefined, finding: string | undefined, info: LedgerInfo | undefined): string | undefined {
   if (!finding || !info || (anchor !== '发现登记' && anchor !== '已处置')) return undefined;
   const at = pageStage(target);
-  return at && info.switched.some(s => s.project === at[0] && s.stage === at[1]) ? finding : undefined;
+  return at && info.switched.some(s => s.project === at[0] && byStage(at[1], s.since ?? s.stage) >= 0 && byStage(at[1], s.stage) <= 0) ? finding : undefined;
 }
 
 /** The finding to mark 在台账 on a row of a closed koine stage's page `docPath` whose first cell is `id`. */

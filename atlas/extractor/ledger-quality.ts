@@ -4,9 +4,10 @@
 // - `ledger-claim-rejected`: each claim of a switched project the reconciler rejected (`claim.reject`), at its
 //   line in the events file of the `ledger` branch.
 // - `ledger-claim-stale`: a claim pending CLAIM_STALE_DAYS days or longer: rejected that late because its pull
-//   request was closed without merging (the reconciler's reason, koine/0.3/A05/T01 D1), or still pending that
-//   long at the export time (HEAD.json `exported_at`: its pull request may have been closed since the
-//   reconciler last read GitHub, which the extractor does not read).
+//   request was closed without merging (the reconciler's reason, read with shared/ledger/reasons.ts, the one
+//   place both sides take its wording from; koine/0.3/A05/T01 D1), or still pending that long at the export
+//   time (HEAD.json `exported_at`). The second kind says its pull request may still be open: the extractor does
+//   not read GitHub, and the reconciler rejects the claim once it reads the close (design decision of the PR).
 // - `ledger-export-lag`: the export is reconciled through a main commit (HEAD.json `reconciled_through`) that is
 //   neither the one read nor after it: the claims of the later merges may still read pending.
 // - `ledger-shadow-diff`: each difference of the daily shadow report the run is given (ATLAS_SHADOW_REPORT; the
@@ -16,7 +17,8 @@
 //   `record.merged` names.
 
 import type { Diagnostic, Entity, PullRequest, SourceRef, Timeline } from '../shared/model.ts';
-import { CLAIM_STALE_DAYS, CLOSED_WITHOUT_MERGE } from '../shared/ledger-quality.ts';
+import { CLAIM_STALE_DAYS } from '../shared/ledger-quality.ts';
+import { isClosedWithoutMerge } from '../shared/ledger/reasons.ts';
 import { diag, sourceRef } from './lib/context.ts';
 import { seqLine, type LedgerClaim, type LedgerView } from './lib/ledger-view.ts';
 
@@ -47,7 +49,7 @@ export function claimDiagnostics(view: LedgerView, repo: string): Diagnostic[] {
     if (c.verb !== 'reject') continue;
     const src = seqSrc(view, repo, c.seq);
     out.push(diag('info', 'ledger-claim-rejected', `台账#${c.seq}: ${what(c)} was rejected: ${c.reason ?? 'no reason'}`, src));
-    if (proposed && CLOSED_WITHOUT_MERGE.test(c.reason ?? '') && stale(proposed, c.at)) {
+    if (proposed && isClosedWithoutMerge(c.reason) && stale(proposed, c.at)) {
       out.push(diag('info', 'ledger-claim-stale', `台账#${proposed.seq}: ${what(proposed)} was pending ${Math.floor(days(proposed.at, c.at))} days until its pull request was closed without merging (台账#${c.seq})`, src));
     }
   }
@@ -55,20 +57,21 @@ export function claimDiagnostics(view: LedgerView, repo: string): Diagnostic[] {
   if (now) {
     for (const c of open.values()) {
       if (!stale(c, now)) continue;
-      out.push(diag('info', 'ledger-claim-stale', `台账#${c.seq}: ${what(c)} has been pending ${Math.floor(days(c.at, now))} days at the export (${now}); if its pull request was closed, the reconciler should have rejected it`, seqSrc(view, repo, c.seq)));
+      out.push(diag('info', 'ledger-claim-stale', `台账#${c.seq}: ${what(c)} has been pending ${Math.floor(days(c.at, now))} days at the export (${now}); its pull request may still be open (the reconciler rejects the claim once it reads a close)`, seqSrc(view, repo, c.seq)));
     }
   }
   return out;
 }
 
 /**
- * `ledger-export-lag`: `head` is the main commit read (its first-parent base on a working tree's branch);
- * `isAncestor(a, b)` whether a is b or an ancestor of it.
+ * `ledger-export-lag`: `head` is the main commit the run stands on: a working tree's first-parent base on its branch,
+ * else the first parent of the commit read (a pull request's test merge commit is never reconciled, and on main the
+ * newest merge is not yet; review 1 L6). `isAncestor(a, b)` whether a is b or an ancestor of it.
  */
 export async function lagDiagnostic(view: LedgerView, repo: string, head: string, isAncestor: (a: string, b: string) => Promise<boolean>): Promise<Diagnostic[]> {
   const through = view.head?.reconciledThrough;
   if (!through || !/^[0-9a-f]{40}$/.test(through) || await isAncestor(head, through)) return [];
-  return [diag('info', 'ledger-export-lag', `the export is reconciled through ${through.slice(0, 8)} (HEAD.json at ${view.sha?.slice(0, 8)}), not through the commit read, ${head.slice(0, 8)}: claims of the later merges may still read pending`, view.sha ? sourceRef(repo, view.sha, 'HEAD.json') : undefined)];
+  return [diag('info', 'ledger-export-lag', `the export is reconciled through ${through.slice(0, 8)} (HEAD.json at ${view.sha?.slice(0, 8)}), not through ${head.slice(0, 8)}, the main commit the run stands on: claims of the later merges may still read pending`, view.sha ? sourceRef(repo, view.sha, 'HEAD.json') : undefined)];
 }
 
 /** The daily report of the shadow comparison (koine/0.3/A05/T02 D4): one JSON object. */

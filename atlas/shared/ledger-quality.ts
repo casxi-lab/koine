@@ -18,6 +18,3 @@ export const isLedgerQuality = (code: string): boolean => LEDGER_QUALITY.some(x 
 
 /** Days a claim may stay pending before /quality lists it (`ledger-claim-stale`). */
 export const CLAIM_STALE_DAYS = 3;
-
-/** The reason the reconciler writes when it rejects the pending claims of a pull request closed without merging (koine/0.3/A05/T01 D1). */
-export const CLOSED_WITHOUT_MERGE = /was closed without merging/;

@@ -356,7 +356,8 @@ export interface LedgerInfo {
   reconciledThrough?: string;
   exportedAt?: string;
   files: { file: string; first: number; last: number }[];
-  switched: { project: ProjectId; stage: string; dir: string }[];
+  /** `since`: the stage it switched at (the cutover's); its status pages from there to `stage` are pointer pages. */
+  switched: { project: ProjectId; stage: string; dir: string; since?: string }[];
   closedStageFindings?: Record<EntityId, string>;
 }
 
