@@ -24,6 +24,12 @@
 //    each project's current stage directory at its head against the table spec at `<rev>` (T56–T61:
 //    dialect, header, value types); a problem is an error line and exit 1. Without the branch, one
 //    info line. `npm run sync` never reads the branch.
+// 7. 台账引用 (ci/ledger-refs.ts, koine/0.3/A05/T01 D3): for the projects in 台账 at `<rev>`'s first
+//    parent, the numbers the change adds to their records against the leases and floors of
+//    `origin/ledger` (signatures with the key directory of the first parent), and their pointer
+//    pages against the exception sections; a problem is an error line and exit 1, an info line when
+//    the branch or a key is missing. What it reads is read before step 3, which gets the ADR numbers
+//    voided in the ledger (`--void-adr`).
 //
 // An exception (git failing) ends the process with Node's status 1 and a stack trace. Exit code 2
 // on a usage error (an unknown option, `--rev` or `--work` missing, empty or given twice, or a
@@ -42,6 +48,7 @@ import { isEntryPoint } from '../extractor/lib/entry.ts';
 import { REPO_KEYS } from '../extractor/lib/repos.ts';
 import { sync } from '../extractor/main.ts';
 import { compareWarnings, comparisonLines, definedFindings, matches, parseRegister, REGISTER, REGISTER_TYPE } from './warnings.ts';
+import { judgeLedgerRefs, readLedgerRefs, voidAdrArgs } from './ledger-refs.ts';
 import { parseTableSpec, SPEC_PAGE } from '../extractor/lib/spec.ts';
 import { rulesFromTexts, snapshotProblems, snapshotTargets, SPEC_GATE_FROM } from '../extractor/spec-gate.ts';
 import { laDay } from '../extractor/timeline.ts';
@@ -172,7 +179,9 @@ export async function ciExtract(argv: readonly string[], env: NodeJS.ProcessEnv 
   const other = REPO_KEYS.filter(k => k !== BUILD && !(CLONED as readonly string[]).includes(k));
   say(`not cloned (private): ${other.join(', ')}`);
 
-  const syncArgs = ['--ref', `${BUILD}=${opts.rev}`, '--out', data];
+  // Step 7 reads what it needs first: the extractor gets the ADR numbers voided in the ledger.
+  const refs = await readLedgerRefs(checkout, opts.rev);
+  const syncArgs = ['--ref', `${BUILD}=${opts.rev}`, '--out', data, ...voidAdrArgs(refs)];
   say(`CASXI_REPOS=${repos} npm run sync -- ${syncArgs.join(' ')}`);
   const code = await (deps.extract ?? sync)(syncArgs, { ...env, CASXI_REPOS: repos });
 
@@ -214,7 +223,9 @@ export async function ciExtract(argv: readonly string[], env: NodeJS.ProcessEnv 
   for (const line of comparisonLines(comparison, opts.rev)) console.log(line);
   const ledger = ledgerGate(checkout, opts.rev, bundle.entities, env);
   for (const line of ledger.lines) say(line);
-  return matches(comparison) && !ledger.failed ? 0 : 1;
+  const references = await judgeLedgerRefs(checkout, refs);
+  for (const line of references.lines) say(line);
+  return matches(comparison) && !ledger.failed && !references.failed ? 0 : 1;
 }
 
 /**
