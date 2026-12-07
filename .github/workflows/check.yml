@@ -71,7 +71,7 @@ jobs:
           else
             atlas=true
           fi
-          # atlas/ 的测试读 scripts/ 中的脚本与 metadata.md 的规格（如 tests/lib/slug.test.ts）。
+          # atlas/ 的测试读 metadata.md 的规格（如 tests/ledger/import.test.ts）；改 scripts/ 时也运行它们。
           if git diff --quiet "$base" HEAD -- atlas/ .github/workflows/check.yml scripts/ docs/governance/metadata.md; then
             atlas_tests=false
           else

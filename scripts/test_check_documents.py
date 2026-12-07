@@ -1,5 +1,6 @@
-"""Regression checks for the document categories, the frozen list, the archive directory, entry reachability
-and link targets (docs/governance/documents.md, ADR-0055), and for their integration into check-docs."""
+"""Regression checks for the document categories, the frozen list, the archive directory and entry reachability
+(docs/governance/documents.md, ADR-0055), and for their integration into check-docs. The link targets are the
+extractor's (atlas/tests/links/links.test.ts; koine/0.3/A01/T02 batch 1)."""
 from __future__ import annotations
 
 import importlib.util
@@ -11,8 +12,8 @@ import unittest
 from unittest import mock
 
 import check_documents
-from check_documents import (RULES_PAGE, glob_match, lifecycle, link_targets, load_rules, outside_repository,
-                             tracked_files, unreachable_files, validate_documents)
+from check_documents import (RULES_PAGE, glob_match, lifecycle, link_targets, load_rules, tracked_files,
+                             unreachable_files, validate_documents)
 
 ROOT = Path(__file__).resolve().parents[1]
 _spec = importlib.util.spec_from_file_location("check_docs", Path(__file__).with_name("check-docs.py"))
@@ -244,37 +245,6 @@ class Reachability(Fixture):
 
 
 class LinkTargets(Fixture):
-    def test_outside_repository(self):
-        source = self.write("docs/a.md")
-        self.assertTrue(outside_repository(self.root, source, "/etc/hosts"))
-        self.assertTrue(outside_repository(self.root, source, "/docs/a.md"))
-        self.assertTrue(outside_repository(self.root, source, "../../outside.md"))
-        self.assertFalse(outside_repository(self.root, source, "../README.md"))
-        self.assertFalse(outside_repository(self.root, source, "b.md"))
-        self.assertFalse(outside_repository(self.root, source, "../docs/../README.md"))
-        # Leaving the root and coming back through the checkout directory's name depends on that name.
-        self.assertTrue(outside_repository(self.root, source, f"../../{self.root.name}/README.md"))
-        self.assertTrue(outside_repository(self.root, source, f"../../{self.root.name}/docs/../README.md"))
-
-    def test_check_docs_rejects_links_outside_the_repository(self):
-        outside = tempfile.TemporaryDirectory()
-        self.addCleanup(outside.cleanup)
-        target = Path(outside.name).resolve() / "handoff.md"
-        target.write_text("# Handoff\n")
-        repository = self.root / "repo"
-        self.write("repo/README.md", f"# Fixture\n\n- [绝对]({target})\n- [内部](docs/a.md)\n- [越出](../escape.md)\n"
-                                     "- [绕回](../repo/docs/a.md)\n")
-        self.write("repo/docs/a.md", "# A\n")
-        self.write("escape.md", "# Escape\n")
-        errors, _ = _check_docs.validate(repository)
-        flagged = [error for error in errors if "is an absolute path or leaves the repository" in error]
-        self.assertEqual(len(flagged), 3, errors)
-        self.assertTrue(any(str(target) in error for error in flagged), errors)
-        self.assertTrue(any("../escape.md" in error for error in flagged), errors)
-        self.assertTrue(any("../repo/docs/a.md" in error for error in flagged), errors)
-        self.assertFalse(any("link target docs/a.md " in error for error in flagged), errors)
-        self.assertFalse(any("missing link target" in error and str(target) in error for error in errors), errors)
-
     def test_check_docs_reports_document_warnings_and_errors(self):
         repository = self.root / "repo"
         self.write("repo/README.md", "# Fixture\n\n- [规则](docs/governance/documents.md)\n")

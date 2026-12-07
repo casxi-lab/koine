@@ -1,0 +1,127 @@
+no	name	kind	batch	diagnostic	level	vitest	difference
+1	documents	function	3	-	-	-	不移植：入口，留给 koine/0.3/A01/T03 删去（D4）
+2	split_front_matter	function	3	-	-	-	不移植：入口，留给 koine/0.3/A01/T03 删去（D4）
+3	blank_front_matter	function	1	-	-	tests/math/math.test.ts > the input check-docs gave the checker (blank_front_matter) > blanks the front matter and keeps the line numbers	不移植：不是判定，是数学式检查的输入；照移为 math.ts 的 blankFrontMatter 与 splitFrontMatter（行照 str.splitlines() 分，不用解析层 parse/frontmatter.ts 的分法）；check-docs.py 中的函数留到批 3，随 tests/test_check_docs.py 的 FrontMatterBlank 两例删去（D4）
+4	prose	function	3	doc-trailing-whitespace;doc-unclosed-fence	error	tests/pages/pages.test.ts	计划：判定 2 种照移，读法用 lib/prose.ts 的 checkDocsProse（本批已用于链接所指的文档之外的 Markdown 文件，第 8 行）；函数留作入口（冻结材料的检查与他任务的测试也读它），留给 koine/0.3/A01/T03 删去（D4）
+5	anchors	function	1	link-anchor-missing	error	tests/links/links.test.ts > SharedAlgorithm > check docs uses it	锚点照解析层（links.ts linkFacts 的 anchors，即 parse/md.ts 的 MdDoc.anchors：标题锚点与 HTML 中 a 标签的 id 或 name）；Python 以正则在 prose 正文上读 a 标签，行内代码与缩进代码中的也算，抽取器只读 HTML 节点（回归 m06-code；开工提交与 main 的语料上逐文件比较锚点集合，只有 progress/history/koine/2026-12-02-c00-t00-start.md 少行内代码中的一个，没有链接指向它）；本批删去
+6	table_rows	function	3	system-definition-duplicate;system-status-row;capability-ids	error	tests/system/system.test.ts	计划：System 的计划、状态与能力表共用
+7	validate_decisions	function	3	adr-alias;adr-numbering	error	tests/adrs/numbering.test.ts	计划：判定 2 种：历史别名照 Python；编号的唯一与连续由抽取器现有的 error adr-numbering 判，另核对保留 ADR-0001 至 ADR-0007
+8	validate	function	3	link-label-undefined;link-outside;link-target-missing;link-anchor-missing;link-target-whitespace;link-target-fence;doc-unreachable;doc-title-count;doc-table-width;system-plan-missing;system-definition-duplicate;system-parent-missing;system-dep-undefined;system-state-duplicate;system-state-undefined;system-status-row;system-status-note;system-status-unpassed;system-milestone-missing;system-complete-dependency;system-reference-undefined;system-range-invalid;system-range-undefined;system-legacy-reference;capability-ids;interface-ids	error	tests/links/links.test.ts	判定 25 种，照所在组移植、在该批删去。链接与锚点（批 1，已移，links.ts）：undefined reference label 为 link-label-undefined（标签照 CommonMark 比较，不分大小写、空白折叠，不读行内代码、引用块与列表项中的围栏代码、数学式与 HTML 中的；Python 照字面比较，也读行内代码、引用块与列表项中的围栏代码与数学式中的，列表项与引用块中的定义不认，所以这些引用报 undefined：回归 m03-labels、m06-code、m09-defs）；leaves the repository 为 link-outside；missing link target 为 link-target-missing；missing anchor 为 link-anchor-missing（链接照解析层读：链接、图片与引用式链接定义，不读行内代码、缩进代码、引用块与列表项中的围栏代码（Python 的 prose 只去掉行首至多三个空白之后的围栏）、数学式（含行内）与 HTML（块与行内，含注释与属性）中的，目标照 CommonMark 读，带空格的尖括号目标、单引号或括号中的标题与目标中成对的括号都认，目标中的字符引用与反斜杠转义照 CommonMark 解码（Python 照字面读，所以写作 task-scoping&#46;md 的存在的页报 missing）；Python 照正则读：回归 m06-code、m07-forms、m10-pseudo、m11-inline。引用式链接定义：列表项与引用块中的也读，同一标签定义几次每个都判（引用取第一个），Python 只读行首的定义、同一标签只判最后一个（回归 m09-defs）。不是链接的写法不读：GFM 脚注定义（Python 把方括号中以 ^ 起的标签读作定义，其后第一个词为目标）、转义的方括号、没有开括号的 ](…)、嵌套方括号的外层，Python 都读作链接（回归 m10-pseudo）；计数 links 因此少正则在行内代码中读作链接的项，开工提交上 22,720 对 22,722，anchors 相同；目标是否存在照所读提交的文件，--worktree 时为被跟踪的文件、含已暂存的新文件，Python 照本机的文件系统，未跟踪的文件也算，CI 中两边相同）；链接目标中文档之外的 .md 经 prose 判为 link-target-whitespace 与 link-target-fence（消息照 Python，路径为仓库内路径，Python 写绝对路径）；目标的解析、连通图与传给 validate_documents 的 seen 留在 check-docs，批 2 移植。入口可达（批 2，计划）：Markdown 的 not reachable 为 doc-unreachable。页面形状（批 3，计划）：expected exactly one document title 为 doc-title-count（抽取器现有的 warning 提为 error），table has … cells 为 doc-table-width。System 编号（批 3，计划）：15 种为 system-*，missing archived System plan or state file 之后 Python 提前返回、其后的检查都不跑，抽取器不照此跳过，列为差异。编号（批 3，计划）：capability-ids、interface-ids。函数留作入口，留给 koine/0.3/A01/T03 删去（D4）
+9	validate.visit	function	3	system-dep-cycle	error	tests/system/system.test.ts	计划
+10	main	function	3	-	-	-	不移植：入口，留给 koine/0.3/A01/T03 删去（D4）
+11	_character_class	function	1	link-anchor-missing	error	tests/links/links.test.ts > Slugs > characters github slugger drops	github-slugger 去掉的字符由解析层用的 github-slugger 本身给出（parse/slug.ts），不再抄码位表；核对抄本的 tests/lib/slug.test.ts 一例与 parse/slug.ts 只为它导出的字符集随之删去；本批删去
+12	code_content	function	1	link-anchor-missing	error	tests/links/links.test.ts > HeadingText > links code and escapes	行内代码的内容照解析层（mdast 的 inlineCode，两端的空格照 CommonMark 去掉）；本批删去
+13	heading_text	function	1	link-anchor-missing	error	tests/links/dd147.test.ts	标题文字照解析层（parse/text.ts headingText，GitHub 渲染的文字）：DD-147 的三种，强调的下划线、HTML 实体与标题中的引用式链接，照 GitHub 算锚点；Python 保留下划线、照字面算实体、保留引用式链接的标签（回归 dd147-emphasis、dd147-entity、dd147-reference 与 m05-headings）；R1 的尖括号、HTML、行内链接、自动链接与转义两边相同；本批删去
+14	heading_text.hold	function	1	link-anchor-missing	error	tests/links/links.test.ts > HeadingText > links code and escapes	Python 读标题文字时的占位，解析层不需要（同第 13 行）；本批删去
+15	slug	function	1	link-anchor-missing	error	tests/links/links.test.ts > Slugs > characters github slugger drops	照 parse/slug.ts 的 slug（github-slugger 本身）；本批删去
+16	Slugger.__init__	function	1	-	-	-	不移植：只为 Python 结构服务的构造函数；重复锚点的计数在 github-slugger 中（parse/slug.ts createSlugger）；本批删去
+17	Slugger.slug	function	1	link-anchor-missing	error	tests/links/links.test.ts > Slugs > repeated anchors skip used ones	照 parse/slug.ts 的 createSlugger（github-slugger 的后缀跳过已用的锚点）；本批删去
+18	heading_anchors	function	1	link-anchor-missing	error	tests/links/dd147.test.ts	哪些行是标题照解析层（parse/md.ts 的 headings，CommonMark 与 GFM 的全部标题）：DD-147 的两种，Setext 标题与引用块、列表项中或行首一至三个空格之后的标题，抽取器认、Python 不认（回归 dd147-setext、dd147-nested 与 m05-headings）；K04 的 Python 一侧（parser_facts.py）已由 koine/0.3/A01/T01 批 3 删去；本批删去
+19	Rule.__init__	function	2	-	-	-	计划：不移植，只为 Python 结构服务的构造函数（类别表的行由 lib/documents.ts 读）
+20	Rule.matches	function	2	doc-category-count	error	tests/documents/documents.test.ts	计划
+21	glob_match	function	2	doc-category-count;documents-frozen-unmatched	error	tests/documents/documents.test.ts	计划：路径规则只由抽取器的 globMatch 匹配，Python 的 glob_match 删去（DD-169 的 glob，D2）
+22	glob_match.match	function	2	doc-category-count;documents-frozen-unmatched	error	tests/documents/documents.test.ts	计划：随 glob_match 删去
+23	matches_any	function	2	doc-category-count	error	tests/documents/documents.test.ts	计划
+24	normalise	function	2	doc-category-count	error	tests/documents/documents.test.ts	计划
+25	cells	function	2	documents-table	error	tests/documents/documents.test.ts	计划
+26	table	function	2	documents-table	error	tests/documents/documents.test.ts	计划：类别表与冻结清单照规格 T28、T29 读（D1）
+27	patterns	function	2	documents-table	error	tests/documents/documents.test.ts	计划：Python 拒绝、抽取器照收的写法改为同样报错（DD-169 的 glob，D2）
+28	load_rules	function	2	documents-table	error	tests/documents/documents.test.ts	计划
+29	categorise	function	2	doc-category-count	error	tests/documents/documents.test.ts	计划：抽取器现有的 info doc-category-count 照 Python 提为 error
+30	is_frozen_material	function	2	doc-archive-frozen	error	tests/documents/documents.test.ts	计划
+31	lifecycle	function	2	doc-archive-frozen	error	tests/documents/documents.test.ts	计划
+32	tracked_files	function	2	doc-category-count;doc-unreachable	error	tests/documents/documents.test.ts	计划
+33	outside_repository	function	1	link-outside	error	tests/links/links.test.ts > LinkTargets > outside repository	links.ts leavesRepository：照文字判，以 / 开头，或与所在目录相接之后经 posixpath.normpath 越出根（也含经 checkout 目录名回到本仓库的）；Python 另在解析符号链接之后判，提交中的文件没有对应（koine 没有符号链接）；入口可达的图（批 2 之前仍在 check-docs）不再排除越出仓库的链接，绝对路径与经 checkout 目录名回到本仓库文件的链接在图中算作边，这样的链接由 link-outside 挡住；本批删去
+34	link_targets	function	2	doc-unreachable	error	tests/documents/documents.test.ts	计划
+35	unreachable_files	function	2	doc-unreachable	error	tests/documents/documents.test.ts	计划
+36	validate_documents	function	2	documents-table;doc-category-count;doc-archive-frozen;documents-frozen-unmatched;doc-unreachable	error	tests/documents/documents.test.ts	计划：入口；已切换项目的记录与指向页算可达（D3）
+37	repository_files	function	3	citation-unpinned	error	tests/citations/citations.test.ts	计划
+38	resolve	function	3	citation-unpinned	error	tests/citations/citations.test.ts	计划：以“.”开头的路径照规格认（DD-156，D2）
+39	citations	function	3	citation-unpinned	error	tests/citations/citations.test.ts	计划
+40	read_known	function	3	citations-known	error	tests/citations/citations.test.ts	计划：已知清单照规格 T40 读
+41	validate_citations	function	3	citation-unpinned;citations-known;citation-known-stale	error	tests/citations/citations.test.ts	计划
+42	mask	function	1	math-dollars;math-unpaired;math-delimiter;math-emphasis	error	tests/math/math.test.ts > InlineMath > accepts markdown safe math	math.ts mask，位置按码位计（Python 的 str 按码位）；本批删去
+43	disallowed	function	1	math-macro	error	tests/math/math.test.ts > GitHubRenderer > rejects disallowed macros	本批删去
+44	units	function	1	math-budget	error	tests/math/math.test.ts > GitHubRenderer > limits the rendering budget	本批删去
+45	inline_formulas	function	1	math-budget	error	tests/math/math.test.ts > GitHubRenderer > limits the rendering budget	本批删去
+46	inline_math_errors	function	1	math-dollars;math-unpaired;math-delimiter;math-escape;math-character;math-environment;math-macro;math-heading;math-link-text	error	tests/math/math.test.ts > InlineMath > rejects unsafe math	inlineMathErrors，消息照 Python；空白、字母数字与 ASCII 照 Python 的 str.isspace、isalnum、isascii，正则中的空白与十进制数字照 Python 的读法（lib/py.ts；isalnum 取 Unicode 的字母类与数字类，与 Python 只差在没有数值的少数数字类字符）；本批删去
+47	punctuation	function	1	math-emphasis	error	tests/math/math.test.ts > Python's reading of characters > counts positions in code points	本批删去
+48	emphasis_errors	function	1	math-emphasis	error	tests/math/math.test.ts > Emphasis > rejects underscores that github pairs	emphasisErrors，照 CommonMark 的左右侧规则，位置按码位计；本批删去
+49	check_math	function	1	math-dollars;math-unpaired;math-delimiter;math-escape;math-character;math-environment;math-macro;math-heading;math-link-text;math-emphasis;math-block-list;math-block-empty;math-budget	error	tests/math/math.test.ts > Blocks > checks math blocks and skips code	checkMath，照 check-docs 对每个文档的全文（blank_front_matter 之后）调用（math.ts extractMath，结果按 blob 缓存）；行照 str.splitlines() 分，次序照 Python 的 sorted（先行、再按码位比较消息）；不用解析层（remark-math 读 $ 的规则不是 GitHub 的）；本批删去
+50	check_math.spend	function	1	math-budget	error	tests/math/math.test.ts > GitHubRenderer > limits the rendering budget	本批删去
+51	check_math.flush	function	1	math-emphasis	error	tests/math/math.test.ts > Emphasis > rejects underscores that github pairs	本批删去
+52	Slugs.test_the_anchors_links_use	test	1	-	-	tests/lib/slug.test.ts > slug > matches the anchors casxi-build links use	同一组例子已在 tests/lib/slug.test.ts（Python 一例注明照它写），不另写
+53	Slugs.test_characters_github_slugger_drops	test	1	-	-	tests/links/links.test.ts > Slugs > characters github slugger drops	-
+54	Slugs.test_repeated_anchors_skip_used_ones	test	1	-	-	tests/links/links.test.ts > Slugs > repeated anchors skip used ones	-
+55	HeadingText.test_angle_brackets_that_are_no_tag_stay	test	1	-	-	tests/links/links.test.ts > HeadingText > angle brackets that are no tag stay	-
+56	HeadingText.test_html_is_dropped	test	1	-	-	tests/links/links.test.ts > HeadingText > html is dropped	br 标签在解析层的标题文字中是换行（parse/text.ts），锚点同为甲乙丙；用例核对锚点与去掉换行的文字
+57	HeadingText.test_links_code_and_escapes	test	1	-	-	tests/links/links.test.ts > HeadingText > links code and escapes	-
+58	SharedAlgorithm.test_check_docs_uses_it	test	1	-	-	tests/links/links.test.ts > SharedAlgorithm > check docs uses it	另核对指向这五个锚点的链接都不报
+59	SharedAlgorithm.test_the_headings_of_this_repository	test	1	-	-	tests/links/links.test.ts > SharedAlgorithm > the headings of this repository	以 Python 所列 7 个文件中的 14 个标题行为样例，不读工作树的文件
+60	GlobRules.test_single_and_double_star	test	2	-	-	tests/documents/documents.test.ts	计划（DD-169 的 glob）
+61	RulesPage.test_repository_rules_page_parses	test	2	-	-	tests/documents/documents.test.ts	计划
+62	RulesPage.test_repository_frozen_list_keeps_the_shared_founding_record_in_place	test	2	-	-	tests/documents/documents.test.ts	计划
+63	RulesPage.test_separator_row_is_not_a_category	test	2	-	-	tests/documents/documents.test.ts	计划
+64	RulesPage.test_invalid_rows_are_rejected	test	2	-	-	tests/documents/documents.test.ts	计划
+65	Categories.test_every_file_matches_exactly_one_category	test	2	-	-	tests/documents/documents.test.ts	计划
+66	Categories.test_unmatched_excluded_and_doubly_matched_files_are_errors	test	2	-	-	tests/documents/documents.test.ts	计划
+67	Categories.test_archive_directory_keeps_categories_and_holds_only_frozen_material	test	2	-	-	tests/documents/documents.test.ts	计划
+68	Categories.test_frozen_entry_without_files_is_an_error	test	2	-	-	tests/documents/documents.test.ts	计划
+69	Categories.test_lifecycle_order	test	2	-	-	tests/documents/documents.test.ts	计划
+70	Categories.test_missing_rules_page	test	2	-	-	tests/documents/documents.test.ts	计划
+71	Categories.test_tracked_files_in_git	test	2	-	-	tests/documents/documents.test.ts	计划
+72	Categories.test_tracked_files_outside_git	test	2	-	-	tests/documents/documents.test.ts	计划
+73	Reachability.test_links_directories_and_html_attributes	test	2	-	-	tests/documents/documents.test.ts	计划
+74	Reachability.test_only_reachable_markdown_counts_and_markdown_is_not_judged	test	2	-	-	tests/documents/documents.test.ts	计划
+75	Reachability.test_errors_since_the_switch	test	2	-	-	tests/documents/documents.test.ts	计划
+76	LinkTargets.test_outside_repository	test	1	-	-	tests/links/links.test.ts > LinkTargets > outside repository	经 checkout 目录名回来的一例写作 koine（抽取器只看文字，与目录名无关）；另加从根目录越出的两例
+77	LinkTargets.test_check_docs_rejects_links_outside_the_repository	test	1	-	-	tests/links/links.test.ts > LinkTargets > check docs rejects links outside the repository	绝对路径的目标不必真有文件（抽取器只看文字）；另核对诊断的行与消息
+78	LinkTargets.test_check_docs_reports_document_warnings_and_errors	test	2	-	-	tests/documents/documents.test.ts	计划
+79	Citations.test_unpinned_citation_in_prose_is_reported	test	3	-	-	tests/citations/citations.test.ts	计划
+80	Citations.test_inline_code_and_tables_are_read	test	3	-	-	tests/citations/citations.test.ts	计划
+81	Citations.test_ranges_with_either_dash	test	3	-	-	tests/citations/citations.test.ts	计划
+82	Citations.test_relative_paths_resolve_like_links	test	3	-	-	tests/citations/citations.test.ts	计划
+83	Citations.test_root_names_this_repository_keys_atlas_and_archive	test	3	-	-	tests/citations/citations.test.ts	计划
+84	Citations.test_history_records_and_decisions_are_checked_too	test	3	-	-	tests/citations/citations.test.ts	计划
+85	Citations.test_pinned_citations_are_not_reported	test	3	-	-	tests/citations/citations.test.ts	计划
+86	Citations.test_continuation_follows_its_citation	test	3	-	-	tests/citations/citations.test.ts	计划
+87	Citations.test_other_repositories_and_aliases_are_not_reported	test	3	-	-	tests/citations/citations.test.ts	计划
+88	Citations.test_anchors_and_links_are_not_citations	test	3	-	-	tests/citations/citations.test.ts	计划
+89	Citations.test_unresolvable_paths_are_not_this_repositorys_files	test	3	-	-	tests/citations/citations.test.ts	计划
+90	Citations.test_fenced_blocks_and_front_matter_are_skipped	test	3	-	-	tests/citations/citations.test.ts	计划
+91	Citations.test_listed_citations_pair_by_file_and_text_not_line	test	3	-	-	tests/citations/citations.test.ts	计划
+92	Citations.test_pairs_are_counted	test	3	-	-	tests/citations/citations.test.ts	计划
+93	Citations.test_stale_entries_are_reported	test	3	-	-	tests/citations/citations.test.ts	计划
+94	Citations.test_a_renumbered_citation_is_stale_and_new	test	3	-	-	tests/citations/citations.test.ts	计划
+95	Citations.test_counts	test	3	-	-	tests/citations/citations.test.ts	计划
+96	Citations.test_without_the_known_list_every_citation_is_reported	test	3	-	-	tests/citations/citations.test.ts	计划
+97	Citations.test_the_known_list_format	test	3	-	-	tests/citations/citations.test.ts	计划
+98	Citations.test_citations_returns_line_text_and_target	test	3	-	-	tests/citations/citations.test.ts	计划
+99	Repository.test_the_committed_known_list_parses	test	3	-	-	tests/citations/citations.test.ts	计划
+100	Repository.test_check_docs_runs_the_check	test	3	-	-	tests/citations/citations.test.ts	计划
+101	InlineMath.test_accepts_markdown_safe_math	test	1	-	-	tests/math/math.test.ts > InlineMath > accepts markdown safe math	-
+102	InlineMath.test_rejects_unsafe_math	test	1	-	-	tests/math/math.test.ts > InlineMath > rejects unsafe math	-
+103	Emphasis.test_rejects_underscores_that_github_pairs	test	1	-	-	tests/math/math.test.ts > Emphasis > rejects underscores that github pairs	-
+104	Emphasis.test_accepts_underscores_that_github_keeps	test	1	-	-	tests/math/math.test.ts > Emphasis > accepts underscores that github keeps	-
+105	GitHubRenderer.test_rejects_disallowed_macros	test	1	-	-	tests/math/math.test.ts > GitHubRenderer > rejects disallowed macros	-
+106	GitHubRenderer.test_limits_the_rendering_budget	test	1	-	-	tests/math/math.test.ts > GitHubRenderer > limits the rendering budget	-
+107	Blocks.test_checks_math_blocks_and_skips_code	test	1	-	-	tests/math/math.test.ts > Blocks > checks math blocks and skips code	-
+108	Blocks.test_rejects_math_blocks_in_list_items	test	1	-	-	tests/math/math.test.ts > Blocks > rejects math blocks in list items	-
+109	Blocks.test_rejects_unicode_in_math_blocks	test	1	-	-	tests/math/math.test.ts > Blocks > rejects unicode in math blocks	-
+110	PlanningChecks.test_independent_verification_with_bidirectional_task_dependencies	test	3	-	-	tests/system/system.test.ts	计划
+111	PlanningChecks.test_wrong_task_parent_is_rejected_in_both_namespaces	test	3	-	-	tests/system/system.test.ts	计划
+112	PlanningChecks.test_undefined_dependencies_and_prose_references	test	3	-	-	tests/system/system.test.ts	计划
+113	PlanningChecks.test_cross_namespace_dependency_cycle_is_rejected	test	3	-	-	tests/system/system.test.ts	计划
+114	PlanningChecks.test_completed_task_requires_completed_dependency	test	3	-	-	tests/system/system.test.ts	计划
+115	PlanningChecks.test_completed_verification_milestone_requires_all_owned_tasks	test	3	-	-	tests/system/system.test.ts	计划
+116	PlanningChecks.test_missing_undefined_duplicate_and_invalid_verification_states	test	3	-	-	tests/system/system.test.ts	计划
+117	PlanningChecks.test_status_note_length_is_limited	test	3	-	-	tests/system/system.test.ts	计划
+118	PlanningChecks.test_duplicate_verification_definition_is_rejected	test	3	-	-	tests/system/system.test.ts	计划
+119	PlanningChecks.test_valid_verification_task_and_milestone_ranges	test	3	-	-	tests/system/system.test.ts	计划
+120	PlanningChecks.test_invalid_and_missing_verification_range_members	test	3	-	-	tests/system/system.test.ts	计划
+121	PlanningChecks.test_exact_historical_decision_redirect	test	3	-	-	tests/adrs/numbering.test.ts	计划
+122	PlanningChecks.test_unknown_decision_alias_cannot_hide_duplicate_identity	test	3	-	-	tests/adrs/numbering.test.ts	计划
+123	PlanningChecks.test_links_outside_the_repository_are_rejected	test	1	-	-	tests/links/links.test.ts > PlanningChecks > links outside the repository are rejected	库中只有 README 一页（Python 在 System 的样例库中运行，与本判定无关）
+124	FrontMatterBlank.test_split_and_blank_keep_line_numbers	test	3	-	-	-	不移植：测的是入口与 blank_front_matter，随 tests/test_check_docs.py 删去（批 3，D4）
+125	FrontMatterBlank.test_fixtures_keep_their_line_numbers	test	3	-	-	-	不移植：测的是入口与 blank_front_matter，随 tests/test_check_docs.py 删去（批 3，D4）
+126	anchors	k04	1	-	-	tests/links/dd147.test.ts	不移植：比较项已由 koine/0.3/A01/T01 批 3 随 K04 退役删去（a01-t01-d4.tsv 第 13 行把它列进本表）；由本任务的锚点回归与 DD-147 的用例取代：开工提交与 main 的语料上逐文件比较两边的锚点集合，开工提交上 1,447 个文件中 1,446 个相同，差的 1 个是行内代码中的 a 标签（第 5 行），链接与锚点的判定在七份真实语料上两边都是 0 条（开工提交，main 的 koine@707558ef、koine@cd64dc26、koine@4b0308fb，与 koine@60e34d26、koine@40990c91、koine@036c1059；PR 正文“回归”）；DD-147 的五种标题见 tests/links/dd147.test.ts

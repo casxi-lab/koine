@@ -184,22 +184,6 @@ class PlanningChecks(unittest.TestCase):
         self.write("docs/decisions/0007-other-redirect.md", "# Redirect\n")
         self.rejects("decision identities must be unique")
 
-    def test_links_outside_the_repository_are_rejected(self):
-        # DD-04: such a link resolves against the local file system, so it passed locally and failed in CI.
-        # A link that leaves the root and comes back through the checkout directory's name is rejected too:
-        # that name differs between checkouts.
-        with tempfile.TemporaryDirectory() as outside:
-            target = Path(outside).resolve() / "handoff.md"
-            target.write_text("# Handoff\n")
-            readme = (self.root / "README.md").read_text()
-            self.write("README.md", readme + f"- [Absolute]({target})\n- [Escape](../{self.root.name}/README.md)\n")
-            errors, _ = self.validate()
-        flagged = [error for error in errors if "is an absolute path or leaves the repository" in error]
-        self.assertEqual(len(flagged), 2, errors)
-        self.assertIn(str(target), flagged[0])
-        self.assertIn(f"../{self.root.name}/README.md", flagged[1])
-        self.assertFalse(any("missing link target" in error for error in errors), errors)
-
 
 class FrontMatterBlank(unittest.TestCase):
     """split_front_matter and blank_front_matter, which moved here from check_metadata.py (koine/0.3/A01/T00 batch 3):

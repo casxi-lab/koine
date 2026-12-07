@@ -14,8 +14,9 @@
 // 3. Read the register rows that exist only in git history (findings deleted from a status page):
 //    the last page version that held each row, parsed with the status parser.
 // 4. Check front matter (sources/front-matter.ts), the stage plans and status pages of the five projects
-//    (sources/stages.ts) and the shape of the TS reading table (sources/readings.ts): the checks moved from
-//    scripts/ (koine/0.3/A01/T00, koine/0.3/A01/T01).
+//    (sources/stages.ts), the shape of the TS reading table (sources/readings.ts), the links and anchors
+//    (sources/links.ts) and the math (sources/math.ts) of the documents: the checks moved from scripts/
+//    (koine/0.3/A01/T00, koine/0.3/A01/T01, koine/0.3/A01/T02).
 // 5. Check the kyto target research's `codes` against the kyto code entries
 //    (sources/plans-scope.ts), join (extractor/join.ts, pure), check the tasks' unpinned artifacts
 //    against git (extractor/artifacts.ts), check the lines the commit read adds for bare PR and
@@ -51,6 +52,8 @@ import { extractComponents } from './sources/components.ts';
 import { extractContracts } from './sources/contracts.ts';
 import { extractDocs } from './sources/docs.ts';
 import { extractFrontMatter, recordSizeLines } from './sources/front-matter.ts';
+import { extractLinks } from './sources/links.ts';
+import { extractMath } from './sources/math.ts';
 import { extractPlans } from './sources/plans.ts';
 import { extractReadings } from './sources/readings.ts';
 import { extractRecords } from './sources/records.ts';
@@ -113,12 +116,16 @@ export async function readHistoricalRegisters(ctx: ExtractCtx, timeline: Timelin
   return out;
 }
 
-/** The options of buildBundle; `stageCounts` receives the counts of the stage checks (stageCountLines). */
+/**
+ * The options of buildBundle; `stageCounts` receives the counts of the stage checks (stageCountLines), `linkCounts`
+ * those of the link checks (linkCountLine).
+ */
 export interface BundleOptions {
   generatedAt: Time;
   diagnostics?: Diagnostic[];
   timings?: Timing[];
   stageCounts?: string[];
+  linkCounts?: string[];
   /** The environment: ATLAS_LEDGER_REF (the `ledger` branch's ref) and ATLAS_SHADOW_REPORT (lib/ledger-view.ts, ledger-quality.ts). */
   env?: NodeJS.ProcessEnv;
 }
@@ -174,6 +181,12 @@ async function extractAndJoin(ctx: ExtractCtx, opts: BundleOptions, specDiagnost
   const { part: stages, counts: stageCounts } = await timed(timings, 'stage checks', () => extractStages(ctx, closedStagePlans(plans.entities)));
   opts.stageCounts?.push(...stageCounts);
   const readings = await extractReadings(ctx);
+  // The link and anchor checks and the math checks moved from scripts/check-docs.py, heading_anchors.py,
+  // check_documents.py and check_math.py (sources/links.ts, math.ts; koine/0.3/A01/T02 batch 1), with the counts
+  // check-docs printed.
+  const { part: links, counts: linkCounts } = await timed(timings, 'link checks', () => extractLinks(ctx));
+  opts.linkCounts?.push(...linkCounts);
+  const math = await timed(timings, 'math checks', () => extractMath(ctx));
   // The ledger group of /quality (ledger-quality.ts): the export's claims, its lag and the PRs no claim confirms, and
   // the shadow report the run is given.
   const quality: Diagnostic[] = [...ledger.diagnostics];
@@ -194,7 +207,8 @@ async function extractAndJoin(ctx: ExtractCtx, opts: BundleOptions, specDiagnost
   }
   const out = await timed(timings, 'join + search', async () => join({
     generatedAt: opts.generatedAt, repos: ctx.infos, plans, status, adrs, records, docs, components, contracts, timeline, history,
-    diagnostics: [...(opts.diagnostics ?? []), ...specDiagnostics, ...rules.diagnostics, ...frontMatter.diagnostics, ...stages.diagnostics, ...readings.diagnostics, ...quality],
+    diagnostics: [...(opts.diagnostics ?? []), ...specDiagnostics, ...rules.diagnostics, ...frontMatter.diagnostics, ...stages.diagnostics, ...readings.diagnostics,
+      ...links.diagnostics, ...math.diagnostics, ...quality],
     ...(ids ? { ids } : {}), ledger,
   }));
   // Unpinned task artifacts against the task's last merge (artifacts.ts; the join is pure).
@@ -311,8 +325,8 @@ export async function sync(argv: readonly string[], env: NodeJS.ProcessEnv = pro
     if (opts.worktree !== undefined) console.log(`${BUILD} read from the working tree ${opts.worktree} (history from its HEAD)`);
 
     const generatedAt = laTime(Math.floor(Date.now() / 1000));
-    const stageCounts: string[] = [];
-    const out = await buildBundle(ctx, { generatedAt, diagnostics: opened.diagnostics, timings, stageCounts, env });
+    const stageCounts: string[] = [], linkCounts: string[] = [];
+    const out = await buildBundle(ctx, { generatedAt, diagnostics: opened.diagnostics, timings, stageCounts, linkCounts, env });
     const manifest = await timed(timings, 'write', () => writeBundle(outDir, out, { generatedAt, repos: ctx.infos }));
 
     const tally = (keys: string[]) => {
@@ -330,6 +344,10 @@ export async function sync(argv: readonly string[], env: NodeJS.ProcessEnv = pro
     if (stageCounts.length > 0) {
       console.log('\nstage counts (the keys of scripts/check-docs.py; koine/0.3/A01/T01 D3):');
       for (const line of stageCounts) console.log(`  ${line}`);
+    }
+    if (linkCounts.length > 0) {
+      console.log('\nlink counts (the keys of scripts/check-docs.py; koine/0.3/A01/T02 D3):');
+      for (const line of linkCounts) console.log(`  ${line}`);
     }
     console.log('\nfiles:');
     for (const f of manifest.files.filter(f => !f.file.startsWith('docs/'))) console.log(`  ${f.file.padEnd(16)} ${kb(f.bytes)}`);
