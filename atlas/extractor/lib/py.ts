@@ -1,7 +1,7 @@
 // Python's readings of text that the checks moved from koine's scripts/ keep, so that they judge as the checker did
 // (koine/0.3/A01/T01, koine/0.3/A01/T02): str.splitlines(), str.isspace(), str.isalnum(), str.strip(),
-// posixpath.normpath, urllib.parse's urlsplit and unquote, and the order sorted() gives strings. Python's \s and \d in
-// regular expressions on str are PY_SPACE and \p{Nd}; its . is [^\n].
+// posixpath.normpath, urllib.parse's urlsplit and unquote, repr() of a str, and the order sorted() gives strings.
+// Python's \s and \d in regular expressions on str are PY_SPACE and \p{Nd}; its . is [^\n].
 //
 // One approximation: str.isalnum() holds for letters (\p{L}) and for characters with a numeric value; pyIsAlnum takes
 // \p{N} for the latter, which differs only for the few characters of category N without a numeric value and the CJK
@@ -126,6 +126,27 @@ export function pyUrlsplit(url: string): PyUrl {
     rest = rest.slice(0, question);
   }
   return { scheme, netloc, path: rest, query, fragment };
+}
+
+/**
+ * repr() of a str, as messages with `{value!r}` wrote it: single quotes, double quotes when the text has a single quote
+ * and no double one; backslashes, the quote, tab, line feed and carriage return escaped, other control characters (C0,
+ * DEL, C1) as `\xNN`. One approximation: the other characters str.isprintable() rejects (separators and format
+ * characters) stay as they are.
+ */
+export function pyRepr(s: string): string {
+  const quote = s.includes("'") && !s.includes('"') ? '"' : "'";
+  let out = quote;
+  for (const c of s) {
+    const code = c.codePointAt(0)!;
+    if (c === '\\' || c === quote) out += `\\${c}`;
+    else if (c === '\t') out += '\\t';
+    else if (c === '\n') out += '\\n';
+    else if (c === '\r') out += '\\r';
+    else if (code < 0x20 || (code >= 0x7f && code < 0xa0)) out += `\\x${code.toString(16).padStart(2, '0')}`;
+    else out += c;
+  }
+  return out + quote;
 }
 
 /** urllib.parse.unquote: each run of %XX escapes decoded as UTF-8, an invalid sequence replaced by U+FFFD. */

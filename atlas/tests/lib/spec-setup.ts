@@ -28,6 +28,28 @@ export const withoutStageIds = (text: string) => text.replace(/(?<![0-9A-Za-z_])
 export const withoutLinksOut = (text: string) => text.replace(/\[([^[\]]*)\]\((?!#|[A-Za-z][A-Za-z0-9+.-]*:)[^()\s]*\)/g, '$1');
 export const SPEC_PAGE_IN_REPOS = withoutStageIds(withoutLinksOut(SPEC_PAGE_TEXT));
 
+/**
+ * docs/governance/documents.md as an invented repository commits it when a run on it must give no error: without the
+ * page the document checks give the error documents-table (extractor/sources/documents.ts, koine/0.3/A01/T02 batch 2).
+ * The category `governance` holds the pages `governance` (those with front matter of that kind: SPEC_PAGE_IN_REPOS
+ * has it, and front matter outside the four kinds is an error once the page places documents), `all` every other file,
+ * both active; the frozen list has the path rules `frozen` (none by default). The files are reached as koine's are,
+ * through links from README.md: `readmeLinking`.
+ */
+export function documentsPageInRepos(opts: { governance?: readonly string[]; frozen?: readonly string[] } = {}): string {
+  const rules = (paths: readonly string[]) => paths.map(f => `\`${f}\``).join('、');
+  const governance = opts.governance ?? [], frozen = opts.frozen ?? [];
+  return [
+    '# 文档', '', '| 类别 | 名称 | 路径规则 | 不含 | 默认生命周期 |', '| --- | --- | --- | --- | --- |',
+    ...(governance.length > 0 ? [`| \`governance\` | 治理 | ${rules(governance)} | — | \`active\` |`] : []),
+    `| \`all\` | 全部 | \`**\` | ${governance.length > 0 ? rules(governance) : '—'} | \`active\` |`, '',
+    '| 组 | 路径规则 | 依据 |', '| --- | --- | --- |', ...(frozen.length > 0 ? [`| 冻结 | ${rules(frozen)} | 测试 |`] : []), '',
+  ].join('\n');
+}
+/** README.md of an invented repository whose files are `paths`: `title`, then a link to each of them but itself, in path order. */
+export const readmeLinking = (paths: Iterable<string>, title = '# koine') =>
+  [title, '', ...[...new Set(paths)].filter(p => p !== 'README.md').sort().map(p => `- [${p}](${p})`), ''].join('\n');
+
 const ctx = parseCtx('0'.repeat(40));
 const spec = parseTableSpec(SPEC_PAGE_TEXT, ctx).spec;
 useTableSpecOutsideRuns(spec);

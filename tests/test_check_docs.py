@@ -60,13 +60,12 @@ class PlanningChecks(unittest.TestCase):
         # The System plan and state live in the archives since the refoundation (ADR-0017 decision 1).
         self.write("archive/plans/archive/system.md", self.plan)
         self.write("archive/progress/archive/system.md", self.state)
-        # These fixtures isolate System M/V rules. CAS tracks and stages and the document categories have their
-        # own suites in scripts/ (test_cas_tracks.py, test_cas_stages.py and test_check_documents.py); the front
-        # matter is checked by the extractor of atlas/; the complete repository check still executes all
+        # These fixtures isolate System M/V rules. CAS tracks and stages have their own suites in scripts/
+        # (test_cas_tracks.py and test_cas_stages.py); the front matter, the links and the document categories and
+        # reachability are checked by the extractor of atlas/; the complete repository check still executes all
         # validators together.
         with mock.patch.object(CHECK, "validate_cas_tracks", return_value=([], {})), \
-                mock.patch.object(CHECK, "validate_cas_stages", return_value=([], {})), \
-                mock.patch.object(CHECK, "validate_documents", return_value=([], [], {})):
+                mock.patch.object(CHECK, "validate_cas_stages", return_value=([], {})):
             return CHECK.validate(self.root)
 
     def rejects(self, message):
