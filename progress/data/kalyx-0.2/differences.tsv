@@ -191,3 +191,71 @@ vectors/root_calls.tsv	real_parse_77	kalyx/0.2/F02/T00	-	ok x where is_nonzero(x
 vectors/root_calls.tsv	real_parse_79	kalyx/0.2/F02/T00	-	ok x where and(x <= 1, x >= -1) assuming {x:real}	ok sin(asin(x)) where and(x <= 1, x >= -1, is_real(x)) assuming {x: real}	CD-61	-
 vectors/root_calls.tsv	real_parse_80	kalyx/0.2/F02/T00	c4	ok (x)^(1/3) assuming {x:real}	NonIntegerExponent	-	-
 vectors/root_calls.tsv	real_parse_81	kalyx/0.2/F02/T00	c4	ok (x)^(y) where is_nonzero(x) assuming {x:real}	NonIntegerExponent	-	-
+vectors/library.tsv	i02_neg_ask_w1000000	kalyx/0.2/F02/T01	c4	ok unknown	NonIntegerExponent	-	-
+vectors/library.tsv	i02_none_ask_w1000000	kalyx/0.2/F02/T01	c4	ok unknown	NonIntegerExponent	-	-
+vectors/library.tsv	i02_pos_ask_w1000000	kalyx/0.2/F02/T01	c4	ok unknown	NonIntegerExponent	-	-
+vectors/library.tsv	i02_real_ask_w1000000	kalyx/0.2/F02/T01	c4	ok unknown	NonIntegerExponent	-	-
+vectors/library.tsv	i03_neg_ask_w1000000	kalyx/0.2/F02/T01	c4	ok unknown	NonIntegerExponent	-	-
+vectors/library.tsv	i03_none_ask_w1000000	kalyx/0.2/F02/T01	c4	ok unknown	NonIntegerExponent	-	-
+vectors/library.tsv	i03_pos_ask_w1000000	kalyx/0.2/F02/T01	c4	ok unknown	NonIntegerExponent	-	-
+vectors/library.tsv	i03_real_ask_w1000000	kalyx/0.2/F02/T01	c4	ok unknown	NonIntegerExponent	-	-
+vectors/library.tsv	i05_neg_ask_w1000000	kalyx/0.2/F02/T01	c4	ok true	NonIntegerExponent	-	-
+vectors/library.tsv	i05_none_ask_w1000000	kalyx/0.2/F02/T01	c4	ok unknown	NonIntegerExponent	-	-
+vectors/library.tsv	i05_pos_ask_w1000000	kalyx/0.2/F02/T01	c4	ok true	NonIntegerExponent	-	-
+vectors/library.tsv	i05_real_ask_w1000000	kalyx/0.2/F02/T01	c4	ok true	NonIntegerExponent	-	-
+vectors/library.tsv	i06_neg_ask_w1000000	kalyx/0.2/F02/T01	c4	ok true	NonIntegerExponent	-	-
+vectors/library.tsv	i06_none_ask_w1000000	kalyx/0.2/F02/T01	c4	ok unknown	NonIntegerExponent	-	-
+vectors/library.tsv	i06_pos_ask_w1000000	kalyx/0.2/F02/T01	c4	ok true	NonIntegerExponent	-	-
+vectors/library.tsv	i06_real_ask_w1000000	kalyx/0.2/F02/T01	c4	ok true	NonIntegerExponent	-	-
+vectors/library.tsv	i07_neg_ask_w1000000	kalyx/0.2/F02/T01	c4	ok true	NonIntegerExponent	-	-
+vectors/library.tsv	i07_none_ask_w1000000	kalyx/0.2/F02/T01	c4	ok unknown	NonIntegerExponent	-	-
+vectors/library.tsv	i07_pos_ask_w1000000	kalyx/0.2/F02/T01	c4	ok true	NonIntegerExponent	-	-
+vectors/library.tsv	i07_real_ask_w1000000	kalyx/0.2/F02/T01	c4	ok true	NonIntegerExponent	-	-
+vectors/library.tsv	i12_neg_ask_w1000000	kalyx/0.2/F02/T01	c2	OutsideDomain	DivisionByZero	-	-
+vectors/library.tsv	i12_none_ask_w1000000	kalyx/0.2/F02/T01	c2	OutsideDomain	DivisionByZero	-	-
+vectors/library.tsv	i12_pos_ask_w1000000	kalyx/0.2/F02/T01	c2	OutsideDomain	DivisionByZero	-	-
+vectors/library.tsv	i12_real_ask_w1000000	kalyx/0.2/F02/T01	c2	OutsideDomain	DivisionByZero	-	-
+vectors/library.tsv	i15_neg_ask_w1000000	kalyx/0.2/F02/T01	c2	OutsideDomain	DivisionByZero	-	-
+vectors/library.tsv	i15_none_ask_w1000000	kalyx/0.2/F02/T01	c2	OutsideDomain	DivisionByZero	-	-
+vectors/library.tsv	i15_pos_ask_w1000000	kalyx/0.2/F02/T01	c2	OutsideDomain	DivisionByZero	-	-
+vectors/library.tsv	i15_real_ask_w1000000	kalyx/0.2/F02/T01	c2	OutsideDomain	DivisionByZero	-	-
+vectors/library.tsv	i49_neg_ask_w1000000	kalyx/0.2/F02/T01	-	ok false	ok unknown	CD-61	-
+vectors/library.tsv	i64_neg_ask_w1000000	kalyx/0.2/F02/T01	-	ok false	ok unknown	CD-61	-
+vectors/library.tsv	i64_pos_ask_w1000000	kalyx/0.2/F02/T01	-	ok true	ok unknown	CD-61	-
+vectors/library.tsv	i69_neg_ask_w1000000	kalyx/0.2/F02/T01	-	OutsideDomain	ok unknown	CD-65	-
+vectors/library.tsv	i69_none_ask_w1000000	kalyx/0.2/F02/T01	c1	Unsupported	ok unknown	-	-
+vectors/library.tsv	i69_pos_ask_w1000000	kalyx/0.2/F02/T01	c1	Unsupported	ok true	-	-
+vectors/library.tsv	i69_real_ask_w1000000	kalyx/0.2/F02/T01	c1	Unsupported	ok unknown	-	-
+vectors/library.tsv	i93_neg_ask_w1000000	kalyx/0.2/F02/T01	c4	ok unknown	NonIntegerExponent	-	-
+vectors/library.tsv	i93_none_ask_w1000000	kalyx/0.2/F02/T01	c4	ok unknown	NonIntegerExponent	-	-
+vectors/library.tsv	i93_pos_ask_w1000000	kalyx/0.2/F02/T01	c4	ok true	NonIntegerExponent	-	-
+vectors/library.tsv	i93_real_ask_w1000000	kalyx/0.2/F02/T01	c4	ok unknown	NonIntegerExponent	-	-
+vectors/root_calls.tsv	none_ask_real_47	kalyx/0.2/F02/T01	-	ok True	Syntax	CD-63	-
+vectors/root_calls.tsv	none_ask_real_48	kalyx/0.2/F02/T01	-	ok True	Syntax	CD-63	-
+vectors/root_calls.tsv	none_ask_real_55	kalyx/0.2/F02/T01	c1	Unsupported	ok unknown	-	-
+vectors/root_calls.tsv	none_ask_real_64	kalyx/0.2/F02/T01	-	OutsideDomain	Syntax	CD-65	-
+vectors/root_calls.tsv	none_ask_real_79	kalyx/0.2/F02/T01	-	ok Unknown	ok true	CD-61	-
+vectors/root_calls.tsv	none_ask_real_80	kalyx/0.2/F02/T01	c4	ok Unknown	NonIntegerExponent	-	-
+vectors/root_calls.tsv	none_ask_real_81	kalyx/0.2/F02/T01	c4	ok Unknown	NonIntegerExponent	-	-
+vectors/root_calls.tsv	none_refine_positive_47	kalyx/0.2/F02/T01	-	ok 1 assuming {x:positive}	Syntax	CD-63	-
+vectors/root_calls.tsv	none_refine_positive_48	kalyx/0.2/F02/T01	-	ok piecewise(is_nonzero((-1 + rootn(x, 3))), 1, 0) assuming {x:positive}	Syntax	CD-63	-
+vectors/root_calls.tsv	none_refine_positive_55	kalyx/0.2/F02/T01	c1	Unsupported	ok rootn(x, y) where and(y >= 1, is_integer(y)) assuming {x: positive}	-	-
+vectors/root_calls.tsv	none_refine_positive_64	kalyx/0.2/F02/T01	-	OutsideDomain	Syntax	CD-65	-
+vectors/root_calls.tsv	none_refine_positive_69	kalyx/0.2/F02/T01	-	ok tan(x) where is_nonzero(cos(x)) assuming {x:positive}	ok tan(x) where cos(x) != 0 assuming {x: positive}	CD-60	-
+vectors/root_calls.tsv	none_refine_positive_80	kalyx/0.2/F02/T01	c4	ok (x)^(1/3) assuming {x:positive}	NonIntegerExponent	-	-
+vectors/root_calls.tsv	none_refine_positive_81	kalyx/0.2/F02/T01	c4	ok (x)^(y) assuming {x:positive}	NonIntegerExponent	-	-
+vectors/root_calls.tsv	real_ask_real_32	kalyx/0.2/F02/T01	c6	ok Unknown	ok true	-	-
+vectors/root_calls.tsv	real_ask_real_47	kalyx/0.2/F02/T01	-	ok True	Syntax	CD-63	-
+vectors/root_calls.tsv	real_ask_real_48	kalyx/0.2/F02/T01	-	ok True	Syntax	CD-63	-
+vectors/root_calls.tsv	real_ask_real_55	kalyx/0.2/F02/T01	c1	Unsupported	ok unknown	-	-
+vectors/root_calls.tsv	real_ask_real_64	kalyx/0.2/F02/T01	-	OutsideDomain	Syntax	CD-65	-
+vectors/root_calls.tsv	real_ask_real_77	kalyx/0.2/F02/T01	-	ok True	ok unknown	CD-61	-
+vectors/root_calls.tsv	real_ask_real_80	kalyx/0.2/F02/T01	c4	ok Unknown	NonIntegerExponent	-	-
+vectors/root_calls.tsv	real_ask_real_81	kalyx/0.2/F02/T01	c4	ok Unknown	NonIntegerExponent	-	-
+vectors/root_calls.tsv	real_refine_positive_47	kalyx/0.2/F02/T01	-	ok 1 assuming {x:positive}	Syntax	CD-63	-
+vectors/root_calls.tsv	real_refine_positive_48	kalyx/0.2/F02/T01	-	ok piecewise(is_nonzero((-1 + rootn(x, 3))), 1, 0) assuming {x:positive}	Syntax	CD-63	-
+vectors/root_calls.tsv	real_refine_positive_55	kalyx/0.2/F02/T01	c1	Unsupported	ok rootn(x, y) where and(y >= 1, is_integer(y)) assuming {x: positive}	-	-
+vectors/root_calls.tsv	real_refine_positive_64	kalyx/0.2/F02/T01	-	OutsideDomain	Syntax	CD-65	-
+vectors/root_calls.tsv	real_refine_positive_69	kalyx/0.2/F02/T01	-	ok tan(x) where is_nonzero(cos(x)) assuming {x:positive}	ok tan(x) where cos(x) != 0 assuming {x: positive}	CD-60	-
+vectors/root_calls.tsv	real_refine_positive_80	kalyx/0.2/F02/T01	c4	ok (x)^(1/3) assuming {x:positive}	NonIntegerExponent	-	-
+vectors/root_calls.tsv	real_refine_positive_81	kalyx/0.2/F02/T01	c4	ok (x)^(y) assuming {x:positive}	NonIntegerExponent	-	-
