@@ -255,9 +255,10 @@ export function parseProjects(
   // Launch states, current pages and frozen predecessors.
   if (readme) {
     const doc = parseMd(readme);
-    // T16: Project, 状态, 工作状态, 日期, 继任, 仓库, 当前权威记录 (or its variant before the migration).
+    // T16: Project, 状态, 工作状态, 日期, 继任, 仓库, 当前权威记录 (or its variant before the migration, without 状态).
     const projectTyped = typedTables(doc.tables(), 'T16')[0];
     if (!projectTyped) diags.push(diag('warning', 'table-header-drift', `${README}: no 已启动项目 table (${headerText('T16')})`, ctx.src(README)));
+    const states = vocab().projectStates;
     for (const row of projectTyped?.t.rows ?? []) {
       const pb = projectTyped!.b;
       const name = plain(cellAt(pb, row, 0) ?? '');
@@ -265,8 +266,16 @@ export function parseProjects(
       if (!key) continue;
       const p = get(key);
       p.displayName = name;
-      const work = plain(cellAt(pb, row, 2) ?? '');
-      p.state = work === 'PLANNED' ? 'planned' : 'active';
+      // After the migration a row's 状态 is the project state; only a row in 进行 takes it from its 工作状态 (T16;
+      // 0.3's DD-225). A 状态 outside the vocabulary (the status reader's error) leaves it to the other sources.
+      const written = pb.col(1) === -1 ? undefined : plain(cellAt(pb, row, 1) ?? '').trim();
+      if (written === undefined || (states.has(written) && states.get(written) === undefined)) {
+        const work = plain(cellAt(pb, row, 2) ?? '');
+        p.state = work === 'PLANNED' ? 'planned' : 'active';
+      } else {
+        const fixed = states.get(written);
+        if (fixed) p.state = fixed;
+      }
       const rec = row.links.find(l => l.cell === pb.col(6));
       const page = rec ? resolvePath(README, rec.url) : undefined;
       const m = page ? /^progress\/projects\/([a-z]+)-(\d+\.\d+)\.md$/.exec(page) : null;
