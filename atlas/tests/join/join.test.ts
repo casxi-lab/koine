@@ -7,11 +7,12 @@ import type {
   SourceRef, Stage, Tag, Task, Version,
 } from '../../shared/model.ts';
 import {
-  addedAfter, adrNamesTask, assignCounters, budgetUse, checkReferences, cleanEdges, computeActiveSlots, countTasks, dedupeArtifacts,
+  addedAfter, adrNamesTask, assignCounters, budgetUse, checkReferences, cleanEdges, countTasks, dedupeArtifacts,
   diagnosticSummary, edgeKey, join, scopeNameMentions, mergeDiagnostics, missingReason, noteOwners, parseCounter, prOwners, registrar, retargetEvent, standIn,
   versionPhase, type ChangeEventX, type CriterionCheck, type JoinInput,
 } from '../../extractor/join.ts';
 import { buildSearchDocs, searchPlain } from '../../extractor/search.ts';
+import { pageSlots, type PageTask } from '../../extractor/page-slots.ts';
 import type { FindingX, NextItem, OwnerDecisionX, StatusInfo } from '../../extractor/sources/status.ts';
 import { parseCtx } from '../../extractor/lib/context.ts';
 import { attachRecordGit, parseRecord, type ParsedRecord } from '../../extractor/sources/records.ts';
@@ -150,9 +151,15 @@ describe('small rules', () => {
     expect(versionPhase({ instantiated: false, gateTagged: false })).toBe('future');
   });
 
+  // The extractor's active slots, by the one function of shared/ledger/next.ts on the status pages'
+  // facts (page-slots.ts; koine/0.3/A03/T01 D2, no 79): these cases are the ones computeActiveSlots
+  // had, with the same results (the pages of projects not switched read as before).
+  const slotsOf = (project: string, tasks: readonly PageTask[], w: (id: string) => never, o: { slots?: number; reservedRunnable?: (id: string) => boolean } = {}) =>
+    pageSlots(project, '0.1', tasks, w, { slots: o.slots ?? 3, ...(o.reservedRunnable ? { reservedRunnable: o.reservedRunnable } : {}) }).active;
+
   it('computes koine\'s reading of TS-17 with N slots (ADR-0079 decisions 2 and 3)', () => {
     const work: Record<string, string> = {};
-    const t = (id: string, queue: number, w: 'PLANNED' | 'IN PROGRESS' | 'BLOCKED', deps: string[] = [], note?: string, reserved?: true) => {
+    const t = (id: string, queue: number, w: 'PLANNED' | 'IN PROGRESS' | 'BLOCKED', deps: string[] = [], note?: string, reserved?: true): PageTask => {
       work[id] = w;
       return { id, queue, work: w, deps, ...(note ? { note } : {}), ...(reserved ? { reserved: { runnable: false } } : {}) };
     };
@@ -166,7 +173,7 @@ describe('small rules', () => {
     ];
     const w = (id: string) => work[id] as never;
     const koine = (slots: number, list = tasks, runnable?: (id: string) => boolean) =>
-      computeActiveSlots(list, w, { slots, koine: true, ...(runnable ? { reservedRunnable: runnable } : {}) });
+      slotsOf('koine', list, w, { slots, ...(runnable ? { reservedRunnable: runnable } : {}) });
     expect(koine(2)).toEqual(['koine/0.1/A00/T00', 'koine/0.1/G00/T00', 'koine/0.1/A01/T00']);
     expect(koine(3)).toEqual(['koine/0.1/A00/T00', 'koine/0.1/G00/T00', 'koine/0.1/A01/T00', 'koine/0.1/G00/T02']);
     // Resumed after the owner's decision (决定后收尾): still listed, still no slot.
@@ -188,29 +195,29 @@ describe('small rules', () => {
     expect(koine(2, withReserved, reserved)).toEqual(['koine/0.1/A02/T01', 'koine/0.1/A00/T00', 'koine/0.1/G00/T00']);
     expect(koine(3, withReserved, reserved)).toEqual(['koine/0.1/A02/T01', 'koine/0.1/A00/T00', 'koine/0.1/G00/T00', 'koine/0.1/A01/T00']);
     // Without koine's reading the same queue gives TS-17's first N runnable items, the waiting task holding a slot.
-    expect(computeActiveSlots(tasks, w)).toEqual(['koine/0.1/A00/T00', 'koine/0.1/G00/T00', 'koine/0.1/A01/T00']);
-    expect(computeActiveSlots(tasks, w, { slots: 4 })).toEqual(['koine/0.1/A00/T00', 'koine/0.1/G00/T00', 'koine/0.1/A01/T00', 'koine/0.1/G00/T02']);
+    expect(slotsOf('kalyx', tasks, w)).toEqual(['koine/0.1/A00/T00', 'koine/0.1/G00/T00', 'koine/0.1/A01/T00']);
+    expect(slotsOf('kalyx', tasks, w, { slots: 4 })).toEqual(['koine/0.1/A00/T00', 'koine/0.1/G00/T00', 'koine/0.1/A01/T00', 'koine/0.1/G00/T02']);
   });
 
   it('computes TS-17 active slots over the queue', () => {
     const work: Record<string, string> = { A: 'COMPLETE', B: 'IN PROGRESS', C: 'PLANNED', D: 'BLOCKED', E: 'PLANNED', F: 'PLANNED', G: 'PLANNED', H: 'PLANNED' };
-    const tasks = [
-      { id: 'A', queue: 1, work: 'COMPLETE' as const, deps: [] },
-      { id: 'D', queue: 2, work: 'BLOCKED' as const, deps: [], note: '负责人暂停' },
-      { id: 'B', queue: 3, work: 'IN PROGRESS' as const, deps: ['A'] },
-      { id: 'C', queue: 4, work: 'PLANNED' as const, deps: ['B'] },            // dep not complete
-      { id: 'E', queue: 5, work: 'PLANNED' as const, deps: [], reserved: { runnable: false } },  // idle reserved row (SR line)
-      { id: 'F', queue: 6, work: 'PLANNED' as const, deps: ['A'] },
-      { id: 'G', queue: 7, work: 'PLANNED' as const, deps: [] },
-      { id: 'H', queue: 8, work: 'PLANNED' as const, deps: [] },                // fourth runnable: no slot
-      { id: 'X', work: 'PLANNED' as const, deps: [] },                          // not in the queue
+    const tasks: PageTask[] = [
+      { id: 'A', queue: 1, work: 'COMPLETE', deps: [] },
+      { id: 'D', queue: 2, work: 'BLOCKED', deps: [], note: '负责人暂停' },
+      { id: 'B', queue: 3, work: 'IN PROGRESS', deps: ['A'] },
+      { id: 'C', queue: 4, work: 'PLANNED', deps: ['B'] },            // dep not complete
+      { id: 'E', queue: 5, work: 'PLANNED', deps: [], reserved: { runnable: false } },  // idle reserved row (SR line)
+      { id: 'F', queue: 6, work: 'PLANNED', deps: ['A'] },
+      { id: 'G', queue: 7, work: 'PLANNED', deps: [] },
+      { id: 'H', queue: 8, work: 'PLANNED', deps: [] },                // fourth runnable: no slot
+      { id: 'X', work: 'PLANNED', deps: [] },                          // not in the queue
     ];
     const w = (id: string) => work[id] as never;
-    expect(computeActiveSlots(tasks, w)).toEqual(['B', 'F', 'G']);
-    expect(computeActiveSlots(tasks, w, { reservedRunnable: id => id === 'E' })).toEqual(['B', 'E', 'F']);
+    expect(slotsOf('krepi', tasks, w)).toEqual(['B', 'F', 'G']);
+    expect(slotsOf('krepi', tasks, w, { reservedRunnable: id => id === 'E' })).toEqual(['B', 'E', 'F']);
     // A started task BLOCKED only because it is outside the active slots (TS-18) still counts.
-    const ts18 = [{ id: 'D', queue: 1, work: 'BLOCKED' as const, deps: [], note: '不在活动位，按 TS-18 记 BLOCKED' }, ...tasks.slice(2)];
-    expect(computeActiveSlots(ts18, w)).toEqual(['D', 'B', 'F']);
+    const ts18: PageTask[] = [{ id: 'D', queue: 1, work: 'BLOCKED', deps: [], note: '不在活动位，按 TS-18 记 BLOCKED' }, ...tasks.slice(2)];
+    expect(slotsOf('krepi', ts18, w)).toEqual(['D', 'B', 'F']);
   });
 
   it('deduplicates edges and drops those with unknown endpoints', () => {

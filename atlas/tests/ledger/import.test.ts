@@ -21,7 +21,9 @@ import { Extras, RENDER_MARK, snapshotFiles, type ExportView } from '../../ledge
 import { compareRendered, normalCell, unexplained, UNEXPLAINED } from '../../ledger/import/compare.ts';
 import { importAt, IMPORTER_ACTOR, parseConfirmed, RECORDED_ELSEWHERE, RECORDED_NONE, RESERVED_FINDING, type Confirmed, type ImportResult } from '../../ledger/import/importer.ts';
 import { fromRoot, toRoot } from '../../ledger/import/links.ts';
-import { bundlePlan, simulate } from '../../ledger/import/main.ts';
+import { simulate } from '../../ledger/import/main.ts';
+import { PlanSource } from '../../ledger/plan.ts';
+import { stagePlanText } from './plan-fixture.ts';
 import { alternate, Mirror, type MirrorState } from '../../ledger/import/mirror.ts';
 import { tableSpecOf } from '../../ledger/import/read.ts';
 import { exportRenderer, renderedPath, renderStatus } from '../../ledger/import/render.ts';
@@ -68,6 +70,15 @@ const CRITERIA: Record<string, string[]> = {
 };
 const plan: ReconcilePlan = { ...samplePlan(), criteria: t => CRITERIA[t] ?? ['D1', 'D2'], cancelled: () => false };
 const planAt = () => plan;
+
+/**
+ * The stage plans of the samples' current stages (koine/0.3/A03/T01: the replay reads the plan at each
+ * commit): every task the sample status pages list, with the criteria of CRITERIA (else D1, D2).
+ */
+async function planPages(): Promise<Record<string, string>> {
+  const ids = (await imported(new Repo())).facts.filter(f => f.fact === 'task.row').map(f => String(f.value.id));
+  return Object.fromEntries(PROJECTS.map(p => [`plans/${p}-${STAGES[p]}.md`, stagePlanText(p, STAGES[p], ids.filter(id => id.startsWith(`${p}/${STAGES[p]}/`)).map(id => ({ id, criteria: plan.criteria(id) as string[] })))]));
+}
 
 /** A repository holding the samples (and `files`), committed once; with origin and the agent's clone when `remote`. */
 class Repo {
@@ -403,16 +414,19 @@ describe('the import of the five samples (D1: no 1–22)', () => {
     expect(d2.map(d => [d.id, d.kind, d.destination])).toEqual([['kalyx/0.2/F01/T00', 'cells', reason]]);
   });
 
-  it('a commit the plan view does not know holds the import, and nothing is written (no 11)', LIMIT, async () => {
+  it('a commit the plan view does not know holds the import, and nothing is written (no 11); the plan read at each commit does not hold it (koine/0.3/A03/T01)', LIMIT, async () => {
     const r = new Repo();
     const unknown: ReconcilePlan = { ...plan, criteria: () => undefined };
     const res = await importAt({ spec, tree: new GitTree(r.work, r.head()), git: new CliGit(r.work), planAt: () => unknown, effectiveDay: () => undefined });
     expect(res.hold?.code).toBe('plan-unknown');
-    // the bundle's plan view (the command's stand-in for koine/0.3/A03/T01)
-    const data = tmp();
-    writeFileSync(path.join(data, 'core.json'), JSON.stringify({ entities: [{ kind: 'task', id: 'koine/0.3/A05/T00', criteria: ['koine/0.3/A05/T00#D1', 'koine/0.3/A05/T00#D2'], cancelled: false }] }));
-    expect(bundlePlan(data).criteria('koine/0.3/A05/T00')).toEqual(['D1', 'D2']);
-    expect(bundlePlan(data).criteria('koine/0.3/A05/T01')).toBeUndefined();
+    // The plan view of ledger/plan.ts, read at each commit the replay judges (the command's `--data` stand-in is gone).
+    const withPlans = new Repo(undefined, await planPages());
+    const src = new PlanSource(withPlans.work);
+    const real = await importAt({
+      spec, tree: new GitTree(withPlans.work, withPlans.head()), git: new CliGit(withPlans.work), planAt: (c, st, ev) => src.view(spec, c, st, ev), planReady: c => src.load(c), effectiveDay: () => undefined,
+    });
+    expect(real.hold).toBeUndefined();
+    expect(src.view(spec, withPlans.head(), replay(spec, [])).criteria('koine/0.3/A05/T01')).toEqual(['D1', 'D2']);
   });
 });
 
@@ -427,26 +441,24 @@ describe('reading a commit (tree.ts)', () => {
 
 describe('the command (D1: no 21)', () => {
   it('writes the events, candidates, held closes, rendered pages and differences, with the SHA-256 of its script, its inputs and its outputs', { timeout: 180_000 }, async () => {
-    const r = new Repo();
+    // The stage plans the replay reads at each commit (koine/0.3/A03/T01's plan view): the samples' tasks and their criteria.
+    const r = new Repo(undefined, await planPages());
     const out = path.join(tmp(), 'out');
     const data = tmp();
-    // the bundle's plan view stands in for koine/0.3/A03/T01's: the samples' tasks and their criteria
-    const all = (await imported(r)).facts.filter(f => f.fact === 'task.row').map(f => String(f.value.id));
-    writeFileSync(path.join(data, 'core.json'), JSON.stringify({ entities: all.map(id => ({ kind: 'task', id, criteria: plan.criteria(id)!.map(c => `${id}#${c}`) })) }));
     const confirmedFile = path.join(data, 'confirmed.tsv');
     writeFileSync(confirmedFile, 'subject\tfield\tvalue\nCD-26\tto_project\tkrepi\n');
     const atlas = fileURLToPath(new URL('../../', import.meta.url));
     let code = 0;
     let stdout = '';
     try {
-      stdout = execFileSync(path.join(atlas, 'node_modules', '.bin', 'tsx'), ['ledger/import/main.ts', '--repo', r.work, '--out', out, '--data', data, '--confirmed', confirmedFile], { cwd: atlas, encoding: 'utf8', timeout: 170_000 });
+      stdout = execFileSync(path.join(atlas, 'node_modules', '.bin', 'tsx'), ['ledger/import/main.ts', '--repo', r.work, '--out', out, '--confirmed', confirmedFile], { cwd: atlas, encoding: 'utf8', timeout: 170_000 });
     } catch (e) {
       code = (e as { status: number }).status;
       stdout = String((e as { stdout: string }).stdout);
     }
     const summary = JSON.parse(stdout) as {
       commit: string; unexplained: number; script: Record<string, string>; inputs: { path: string; sha256: string }[]; outputs: Record<string, string>; hold?: unknown;
-      given: { data?: Record<string, string>; confirmed?: string }; atlas: { commit: string; dirty: boolean } | null;
+      given: { confirmed?: string }; atlas: { commit: string; dirty: boolean } | null;
     };
     expect(code).toBe(0);
     expect(summary.hold).toBeUndefined();
@@ -456,9 +468,9 @@ describe('the command (D1: no 21)', () => {
     for (const [name, sha] of Object.entries(summary.outputs)) expect(createHash('sha256').update(readFileSync(path.join(out, name))).digest('hex')).toBe(sha);
     expect(Object.keys(summary.outputs).sort()).toEqual(['candidates.tsv', 'differences.tsv', 'events.jsonl', 'held.json', ...PROJECTS.map(p => `render/${p}-${STAGES[p]}.md`)].sort());
     for (const i of summary.inputs) expect(createHash('sha256').update(r.read(i.path)).digest('hex')).toBe(i.sha256);
-    // the bundle's core.json and the confirmed values, and the atlas code's commit (review 1 L2)
+    // the confirmed values, and the atlas code's commit (review 1 L2)
     const sha = (f: string) => createHash('sha256').update(readFileSync(f)).digest('hex');
-    expect(summary.given).toEqual({ data: { 'core.json': sha(path.join(data, 'core.json')) }, confirmed: sha(confirmedFile) });
+    expect(summary.given).toEqual({ confirmed: sha(confirmedFile) });
     expect(summary.atlas?.commit).toMatch(/^[0-9a-f]{40}$/);
     expect(typeof summary.atlas?.dirty).toBe('boolean');
     expect(readFileSync(path.join(out, 'candidates.tsv'), 'utf8').split('\n')[0]).toBe('project\tsubject\tfield\tvalue\tsource\tvalue_source\treason');

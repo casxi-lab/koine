@@ -1,0 +1,352 @@
+// The plan read from git (ledger/plan.ts) and where the plan view and the active slots are wired
+// (koine/0.3/A03/T01 D2, inventory no 73–79): the agent's guards, the reconciler's plan at each commit,
+// the export's T56, the same active slots in the places that call the function, and the injection the
+// shadow comparison of koine/0.3/A05/T02 D4 takes. The repositories are temporary, holding the
+// overview of the import samples, the real metadata.md, and invented stage plans and records.
+
+import { execFileSync } from 'node:child_process';
+import { generateKeyPairSync } from 'node:crypto';
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import path from 'node:path';
+import { afterEach, describe, expect, it } from 'vitest';
+import { pageSlots, ledgerSlots } from '../../extractor/page-slots.ts';
+import { Agent } from '../../ledger/agent/agent.ts';
+import { Store } from '../../ledger/agent/store.ts';
+import { Extras, KNOWN, snapshotFiles, type ExportView } from '../../ledger/export/snapshot.ts';
+import { tableSpecOf } from '../../ledger/import/read.ts';
+import { GitTree } from '../../ledger/import/tree.ts';
+import { AddOrder, PlanCache, PlanSource, readPlan, UNKNOWN, viewOn, type PlanAt } from '../../ledger/plan.ts';
+import { decideMerge, emptyCarry, pendingClaims } from '../../ledger/reconcile/decide.ts';
+import { readRecord } from '../../ledger/reconcile/records.ts';
+import { latestBatches, nextSteps, type NextStepsFn, type PlanStage } from '../../shared/ledger/next.ts';
+import { factsIndex, ledgerFacts } from '../../shared/ledger/facts.ts';
+import { replay, type LedgerEvent } from '../../shared/ledger/projection.ts';
+import { ACTOR, FakeServer, sampleEffectivity, spec } from './agent-fixture.ts';
+import { recordText, stagePlanText } from './plan-fixture.ts';
+
+const dirs: string[] = [];
+afterEach(() => {
+  for (const d of dirs.splice(0)) rmSync(d, { recursive: true, force: true });
+});
+const tmp = () => {
+  const d = mkdtempSync(path.join(tmpdir(), 'pl-'));
+  dirs.push(d);
+  return d;
+};
+const LIMIT = { timeout: 60_000 };
+const GIT_ENV = { ...process.env, GIT_AUTHOR_NAME: 't', GIT_AUTHOR_EMAIL: 't@example.invalid', GIT_COMMITTER_NAME: 't', GIT_COMMITTER_EMAIL: 't@example.invalid', GIT_AUTHOR_DATE: '2026-12-06T08:00:00Z', GIT_COMMITTER_DATE: '2026-12-06T08:00:00Z' };
+const git = (cwd: string, ...args: string[]) => execFileSync('git', ['-C', cwd, ...args], { encoding: 'utf8', env: GIT_ENV }).trim();
+const METADATA = readFileSync(new URL('../../../docs/governance/metadata.md', import.meta.url), 'utf8');
+const OVERVIEW = readFileSync(new URL('../fixtures/import/progress/README.md', import.meta.url), 'utf8');
+
+const A = 'koine/0.3/A00/T00', B = 'koine/0.3/A00/T01', C = 'koine/0.3/A01/T00', R = 'koine/0.3/A04/T00', Y = 'koine/0.3/A01/T01';
+const H = 'progress/history/koine';
+
+/** A repository with the overview, metadata.md and `files`, one commit per call of `commit`. */
+class Repo {
+  readonly work = path.join(tmp(), 'work');
+  constructor(files: Record<string, string>) {
+    mkdirSync(this.work);
+    git(this.work, 'init', '-q', '-b', 'main');
+    this.commit({ 'docs/governance/metadata.md': METADATA, 'progress/README.md': OVERVIEW, ...files });
+  }
+  commit(files: Record<string, string>): string {
+    for (const [p, text] of Object.entries(files)) {
+      mkdirSync(path.dirname(path.join(this.work, p)), { recursive: true });
+      writeFileSync(path.join(this.work, p), text);
+    }
+    git(this.work, 'add', '-A');
+    git(this.work, 'commit', '-q', '-m', 'c');
+    return git(this.work, 'rev-parse', 'HEAD');
+  }
+}
+
+const KOINE_PLAN = stagePlanText('koine', '0.3', [
+  { id: A }, { id: B, deps: [A] }, { id: C, criteria: ['D1', 'D2', 'D3'], budget: 'M；≤4 个 `atlas/` 的 PR；用尽按 TS-07 停止' }, { id: Y }, { id: R, criteria: ['D1'] },
+], { reserved: [R] });
+const RECORDS = {
+  [`${H}/2026-12-01-a00-t00-start.md`]: recordText({ kind: 'start', date: '2026-12-01', task: A, baseline: '[koine@0000000]', batches: '{1: [D1], 2: []}' }),
+  [`${H}/2026-12-01-a00-t00-batch1.md`]: recordText({ kind: 'batch', date: '2026-12-01', task: A, batch: 1, criteria_checked: '[D1]', budget_used: 1 }),
+  [`${H}/2026-12-02-a00-t00-batch2.md`]: recordText({ kind: 'batch', date: '2026-12-02', task: A, batch: 2, criteria_unchecked: 1, budget_used: 2, gate_runs_used: 0 }),
+  [`${H}/2026-12-02-a01-t00-start.md`]: recordText({ kind: 'start', date: '2026-12-02', task: C, baseline: '[koine@0000000]' }),
+  [`${H}/2026-11-30-other-start.md`]: recordText({ kind: 'start', date: '2026-11-30', task: 'koine/0.2/A00/T00', baseline: '[koine@0000000]' }),
+};
+
+/** The plan stage of koine 0.3 a PlanAt holds. */
+const koineOf = (p: PlanAt) => p.stages.find(s => s.project === 'koine' && s.stage === '0.3')!;
+
+describe('the plan read at a commit (ledger/plan.ts)', () => {
+  it('the current stages\' tasks with their queue, dependencies, criterion keys, reserved rows, budgets and cancellations; the tasks\' records in merge order (a day\'s start records first); the gate\'s close', LIMIT, async () => {
+    const r = new Repo({ 'plans/koine-0.3.md': KOINE_PLAN, ...RECORDS });
+    const p = await readPlan(new GitTree(r.work, git(r.work, 'rev-parse', 'HEAD')));
+    expect(p.current.get('koine')).toBe('0.3');
+    expect(p.stages.map(s => `${s.project}/${s.stage}`)).toEqual(['koine/0.3']); // the other current stages have no plan in this repository
+    const k = koineOf(p);
+    expect(k.tasks.map(t => [t.id, t.queue, t.deps, t.criteria, t.reserved ?? false])).toEqual([
+      [A, 1, [], ['D1', 'D2'], false], [B, 2, [A], ['D1', 'D2'], false], [C, 3, [], ['D1', 'D2', 'D3'], false], [Y, 4, [], ['D1', 'D2'], false], [R, 5, [], ['D1'], true],
+    ]);
+    expect(k.tasks.find(t => t.id === C)!.budget).toBe('M；≤4 个 `atlas/` 的 PR；用尽按 TS-07 停止');
+    // The records of the stage's tasks only, start first within a day, then by batch.
+    expect(k.records).toEqual([
+      { path: `${H}/2026-12-01-a00-t00-start.md`, kind: 'start', task: A, batches: { 1: ['D1'], 2: [] } },
+      { path: `${H}/2026-12-01-a00-t00-batch1.md`, kind: 'batch', task: A, batch: 1, budgetUsed: 1 },
+      { path: `${H}/2026-12-02-a01-t00-start.md`, kind: 'start', task: C },
+      { path: `${H}/2026-12-02-a00-t00-batch2.md`, kind: 'batch', task: A, batch: 2, budgetUsed: 2, gateRunsUsed: 0, unchecked: 1 },
+    ]);
+    expect(k.closed).toBeUndefined();
+    // A plan change cancels Y; the gate's checkpoint record closes the stage.
+    const c2 = r.commit({
+      'plans/koine-0.3.md': stagePlanText('koine', '0.3', [{ id: A }, { id: B, deps: [A] }, { id: C }, { id: R, criteria: ['D1'] }], { reserved: [R], cancelled: [Y] }),
+      [`${H}/2026-12-09-checkpoint-v0.3.0.md`]: recordText({ kind: 'checkpoint', date: '2026-12-09', tag: 'casxi-build@v0.3.0', commit: 'casxi-build@0000000' }),
+    });
+    const k2 = koineOf(await readPlan(new GitTree(r.work, c2)));
+    expect(k2.tasks.find(t => t.id === Y)).toEqual({ id: Y, deps: [], criteria: [], cancelled: true });
+    expect(k2.closed).toBe(true);
+  });
+
+  it('a commit whose metadata.md has no table spec is history: read with the fallback spec (main\'s, or the pinned commit\'s), else no stage', LIMIT, async () => {
+    const r = new Repo({ 'plans/koine-0.3.md': KOINE_PLAN, 'docs/governance/metadata.md': '# 文档元数据\n\n（表类型之前）\n', ...RECORDS });
+    const old = git(r.work, 'rev-parse', 'HEAD');
+    expect((await readPlan(new GitTree(r.work, old))).stages).toEqual([]);
+    const now = r.commit({ 'docs/governance/metadata.md': METADATA });
+    const fallback = tableSpecOf(METADATA, now);
+    const k = koineOf(await readPlan(new GitTree(r.work, old), new PlanCache(), new Map(), fallback));
+    expect(k.tasks.map(t => t.id)).toEqual([A, B, C, Y, R]);
+    const src = new PlanSource(r.work, { fallback: () => fallback });
+    await src.load(old);
+    expect(src.view(spec, old, replay(spec, [])).criteria(C)).toEqual(['D1', 'D2', 'D3']);
+  });
+
+  it('the records in the order main\'s first parents added them (AddOrder), by name within a commit or without git (0.3\'s DD-207, review 1 M2)', LIMIT, async () => {
+    const r = new Repo({ 'plans/koine-0.3.md': KOINE_PLAN, [`${H}/2026-12-01-a00-t00-start.md`]: RECORDS[`${H}/2026-12-01-a00-t00-start.md`] });
+    // Batch 1's record merges first, then a plan change of the same day that plans batch 2 again: by name the plan change
+    // (no batch number) comes first, by the merges it is the later one.
+    const c2 = r.commit({ [`${H}/2026-12-05-a00-t00-batch1.md`]: recordText({ kind: 'batch', date: '2026-12-05', task: A, batch: 1, criteria_checked: '[D1]', budget_used: 1, batches: '{2: [D2]}' }) });
+    const c3 = r.commit({ [`${H}/2026-12-05-a00-t00-plan-change.md`]: recordText({ kind: 'plan-change', date: '2026-12-05', task: A, tasks: `[${A}]`, batches: '{2: [D1, D2]}' }) });
+    const order = new AddOrder(r.work);
+    const byGit = koineOf(await readPlan(new GitTree(r.work, c3), new PlanCache(), new Map(), undefined, order));
+    expect(byGit.records.map(x => x.path.slice(H.length + 1))).toEqual(['2026-12-01-a00-t00-start.md', '2026-12-05-a00-t00-batch1.md', '2026-12-05-a00-t00-plan-change.md']);
+    expect(latestBatches(byGit, A)).toEqual({ 2: ['D1', 'D2'] });
+    const byName = koineOf(await readPlan(new GitTree(r.work, c3)));
+    expect(byName.records.map(x => x.path.slice(H.length + 1))).toEqual(['2026-12-01-a00-t00-start.md', '2026-12-05-a00-t00-plan-change.md', '2026-12-05-a00-t00-batch1.md']);
+    // The order is kept and extended as main moves on, and read again for a commit before the last one read.
+    const ranks = await order.at(c3, []);
+    expect(ranks.get(`${H}/2026-12-05-a00-t00-batch1.md`)! < ranks.get(`${H}/2026-12-05-a00-t00-plan-change.md`)!).toBe(true);
+    const earlier = await new AddOrder(r.work).at(c2, [`${H}/2026-12-05-a00-t00-batch1.md`]);
+    expect([...earlier.keys()].filter(k => k.startsWith(H)).sort()).toEqual([`${H}/2026-12-01-a00-t00-start.md`, `${H}/2026-12-05-a00-t00-batch1.md`]);
+    // PlanSource orders by git too.
+    expect(latestBatches(koineOf(await new PlanSource(r.work).load(c3)), A)).toEqual({ 2: ['D1', 'D2'] });
+  });
+
+  it('a record added by a --no-ff merge takes the place of the merge on the first parents, as main\'s records do (verification 1, low 4)', LIMIT, async () => {
+    const r = new Repo({ 'plans/koine-0.3.md': KOINE_PLAN, [`${H}/2026-12-01-a00-t00-start.md`]: RECORDS[`${H}/2026-12-01-a00-t00-start.md`] });
+    // A pull request adds a plan change; before it merges, main gets batch 1's record; the pull request merges last. By
+    // name the plan change (no batch number) would come first; only the merge's diff against its first parent puts it last.
+    git(r.work, 'checkout', '-q', '-b', 'pr-1');
+    const b1 = `${H}/2026-12-05-a00-t00-batch1.md`, pc = `${H}/2026-12-05-a00-t00-plan-change.md`;
+    r.commit({ [pc]: recordText({ kind: 'plan-change', date: '2026-12-05', task: A, tasks: `[${A}]`, batches: '{2: [D1, D2]}' }) });
+    git(r.work, 'checkout', '-q', 'main');
+    r.commit({ [b1]: recordText({ kind: 'batch', date: '2026-12-05', task: A, batch: 1, criteria_checked: '[D1]', budget_used: 1, batches: '{2: [D2]}' }) });
+    git(r.work, 'merge', '-q', '--no-ff', '-m', 'merge pr-1', 'pr-1');
+    const head = git(r.work, 'rev-parse', 'HEAD');
+    const k = koineOf(await readPlan(new GitTree(r.work, head), new PlanCache(), new Map(), undefined, new AddOrder(r.work)));
+    expect(k.records.map(x => x.path)).toEqual([`${H}/2026-12-01-a00-t00-start.md`, b1, pc]);
+    expect(latestBatches(k, A)).toEqual({ 2: ['D1', 'D2'] });
+  });
+
+  it('PlanSource reads each commit once and only what changed; before it read a commit every answer is undefined', LIMIT, async () => {
+    const r = new Repo({ 'plans/koine-0.3.md': KOINE_PLAN, ...RECORDS });
+    const c1 = git(r.work, 'rev-parse', 'HEAD');
+    const c2 = r.commit({ [`${H}/2026-12-03-a01-t00-batch1.md`]: recordText({ kind: 'batch', date: '2026-12-03', task: C, batch: 1, criteria_checked: '[D1]', budget_used: 1 }) });
+    const src = new PlanSource(r.work);
+    expect(src.view(spec, c1, replay(spec, []))).toBe(UNKNOWN);
+    const p1 = await src.load(c1);
+    expect(await src.load(c1)).toBe(p1);
+    const p2 = await src.load(c2);
+    // The plan's text did not change: the same parsed tasks.
+    expect(koineOf(p2).tasks).toBe(koineOf(p1).tasks);
+    expect(koineOf(p2).records.map(x => x.path)).toContain(`${H}/2026-12-03-a01-t00-batch1.md`);
+    expect(src.view(spec, c2, replay(spec, [])).criteria(C)).toEqual(['D1', 'D2', 'D3']);
+    // The cache holds the heads by blob: a second reader with the same cache reads none again.
+    const cache = new PlanCache();
+    await readPlan(new GitTree(r.work, c1, cache.blobs), cache);
+    const heads = cache.heads.size;
+    await readPlan(new GitTree(r.work, c2, cache.blobs), cache);
+    expect(cache.heads.size).toBe(heads + 1);
+  });
+});
+
+// ---------------------------------------------------------------------------------------------
+// The ledger: events as the agent's mirror stores them.
+
+let n = 0;
+const ev = (type: string, subject: string, payload: Record<string, unknown>, o: Partial<LedgerEvent> = {}): Record<string, unknown> => ({
+  id: `pl-${++n}`, type, project: subject.split('/')[0].replace(/^(OD-D|DD).*/, 'koine'), subject, mode: 'ledger', source: 'session', actor: ACTOR, at: '2026-12-06T10:00:00Z', payload, ...o,
+});
+const confirmStart = (t: string) => ev('claim.confirm', t, { claim: 'start', record: `${H}/2026-12-01-start.md`, values: {}, commit: 'c'.repeat(40) }, { source: 'reconciler' });
+
+/** A plan with one stage of koine 0.3 (A, B after A, C, R reserved) and the records given. */
+const planAt = (stage: Partial<PlanStage> = {}): PlanAt => ({
+  commit: 'p'.repeat(40), current: new Map([['koine', '0.3']]),
+  stages: [{
+    project: 'koine', stage: '0.3',
+    tasks: [{ id: A, queue: 1, deps: [], criteria: ['D1'] }, { id: B, queue: 2, deps: [A], criteria: ['D1'] }, { id: C, queue: 3, deps: [], criteria: ['D1'] }, { id: R, queue: 4, deps: [], criteria: ['D1'], reserved: true }],
+    records: [{ path: `${H}/2026-12-01-a00-t00-start.md`, kind: 'start', task: A }, { path: `${H}/2026-12-01-a01-t00-start.md`, kind: 'start', task: C }],
+    ...stage,
+  }],
+});
+
+describe('the agent\'s guards on the plan view (no 73)', () => {
+  function agentWith(plan: PlanAt, server = new FakeServer()) {
+    const dir = tmp();
+    const { privateKey } = generateKeyPairSync('ed25519');
+    let t = 0;
+    const agent = new Agent({
+      spec, store: new Store(dir), server, key: privateKey, worktrees: '/w/worktrees',
+      plan: (state, events) => viewOn(spec, plan, state, events), effectivity: sampleEffectivity({ koine: '台账' }),
+      now: () => `2026-12-06T11:${String(t++ % 60).padStart(2, '0')}:00Z`, newId: () => `pl-agent-${++n}`,
+    });
+    return { agent, server };
+  }
+  const submit = (agent: Agent, events: unknown[]) => agent.handle({ op: 'submit', cwd: '/w/worktrees/koine/0.3-a03-t01-b1', actor: ACTOR, events });
+
+  it('opening a batch and proposing a start are judged by the slots, the dependencies and the last record; none answers plan-unknown', LIMIT, async () => {
+    const server = new FakeServer();
+    server.inject(confirmStart(A));
+    server.inject(confirmStart(C));
+    server.inject(ev('slots.set', 'koine', { slots: 1, decision: 'OD-D301', date: '2026-12-06' }));
+    const { agent } = agentWith(planAt(), server);
+    await agent.refresh();
+    // N = 1: A holds the slot, C is out of it.
+    const open = await submit(agent, [{ type: 'batch.open', subject: A, payload: { batch: 1, criteria: ['D1'] } }]);
+    expect(open.outcomes!.map(o => [o.status, o.code])).toEqual([['stored', undefined]]);
+    const out = await submit(agent, [{ type: 'batch.open', subject: C, payload: { batch: 1, criteria: ['D1'] } }]);
+    expect(out.outcomes!.map(o => [o.status, o.code])).toEqual([['refused', 'not-in-slot']]);
+    // A's batch 1 is open and its record not merged: batch 2 waits for it.
+    const next = await submit(agent, [{ type: 'batch.open', subject: A, payload: { batch: 2, criteria: [] } }]);
+    expect(next.outcomes!.map(o => o.code)).toEqual(['record-unmerged']);
+    // B's start: its dependency A is not COMPLETE.
+    const start = await submit(agent, [{ type: 'claim.propose', subject: B, payload: { claim: 'start', record: `${H}/2026-12-06-a00-t01-start.md`, values: {} } }]);
+    expect(start.outcomes!.map(o => [o.status, o.code])).toEqual([['refused', 'dependencies-incomplete']]);
+    expect([open, out, next, start].flatMap(a => a.outcomes!).some(o => o.code === 'plan-unknown')).toBe(false);
+  });
+});
+
+describe('the reconciler\'s plan view at each commit (no 74, 75)', () => {
+  it('a plan change cancelling a task rejects its pending claims; a close is held until the last criterion of the plan at the commit is effective', LIMIT, async () => {
+    const r = new Repo({ 'plans/koine-0.3.md': KOINE_PLAN, ...RECORDS });
+    const src = new PlanSource(r.work);
+    const table = { effectivity: (p: string) => (p === 'koine' ? '台账' as const : undefined), stage: (p: string) => (p === 'koine' ? '0.3' : undefined) };
+    const pc = `${H}/2026-12-07-a01-t01-plan-change.md`;
+    const c2 = r.commit({
+      'plans/koine-0.3.md': stagePlanText('koine', '0.3', [{ id: A }, { id: B, deps: [A] }, { id: C, criteria: ['D1', 'D2', 'D3'] }, { id: R, criteria: ['D1'] }], { reserved: [R], cancelled: [Y] }),
+      [pc]: recordText({ kind: 'plan-change', date: '2026-12-07', tasks: `[${Y}]` }),
+    });
+    await src.load(c2);
+    const events = [confirmStart(A), ev('claim.propose', Y, { claim: 'start', record: `${H}/2026-12-05-a01-t01-start.md`, values: {} })].map((e, i) => ({ ...e, seq: i + 1 }) as unknown as LedgerEvent);
+    const state = replay(spec, events);
+    const head = { kind: 'plan-change', date: '2026-12-07', tasks: [Y] };
+    const input = { commit: c2, readings: [{ ...readRecord(spec, pc, head), basis: true }], adrs: [] };
+    const d = decideMerge({ spec, pending: pendingClaims(events), state, table, plan: src.view(spec, c2, state, events), findings: { assignees: () => undefined } }, input, emptyCarry());
+    expect(d.kind).toBe('write');
+    if (d.kind !== 'write') return;
+    expect(d.drafts.filter(x => x.type === 'claim.reject').map(x => [x.subject, String(x.payload.reason)])).toEqual([[Y, `${Y} is cancelled by ${pc}`]]);
+    // A's close record merges with D1 effective: held until D2, by the plan at the commit (no plan-unknown).
+    const close = `${H}/2026-12-08-a00-t00-close.md`;
+    const c3 = r.commit({ [close]: recordText({ kind: 'close', date: '2026-12-08', task: A, batch: 3, closes: true, criteria_checked: '[D2]', result: 'PASS' }) });
+    await src.load(c3);
+    const evs = [...events, { ...ev('claim.confirm', A, { claim: 'checked', record: `${H}/2026-12-01-a00-t00-batch1.md`, values: { criteria_checked: ['D1'] }, commit: c2 }, { source: 'reconciler' }), seq: 3 } as unknown as LedgerEvent];
+    const st = replay(spec, evs);
+    const reading = { ...readRecord(spec, close, { kind: 'close', task: A, batch: 3, closes: true, criteria_checked: ['D2'], result: 'PASS' }), basis: false };
+    const d3 = decideMerge({ spec, pending: pendingClaims(evs), state: st, table, plan: src.view(spec, c3, st, evs), findings: { assignees: () => undefined } }, { commit: c3, readings: [reading], adrs: [] }, emptyCarry());
+    expect(d3.kind).toBe('write');
+    if (d3.kind !== 'write') return;
+    expect(d3.drafts.some(x => x.type === 'claim.confirm' && x.payload.claim === 'close')).toBe(true);
+    expect(d3.carry.held).toEqual([]);
+  });
+});
+
+describe('the reconciler\'s start guard at the merge (no 75, review 1 M3)', () => {
+  it('after the cutover a start record is judged again with the plan at its commit: refused when a dependency is not COMPLETE or no slot is held, confirmed when both hold', LIMIT, async () => {
+    const r = new Repo({ 'plans/koine-0.3.md': KOINE_PLAN, ...RECORDS });
+    const src = new PlanSource(r.work);
+    const table = { effectivity: (p: string) => (p === 'koine' ? '台账' as const : undefined), stage: (p: string) => (p === 'koine' ? '0.3' : undefined) };
+    const path = `${H}/2026-12-07-a00-t01-start.md`;
+    const head = { kind: 'start', date: '2026-12-07', task: B, baseline: '[koine@0000000]' };
+    const commit = r.commit({ [path]: recordText(head) });
+    await src.load(commit);
+    const input = { commit, readings: [{ ...readRecord(spec, path, { ...head, baseline: ['koine@0000000'] }), basis: false }], adrs: [] };
+    const decide = (evs: Record<string, unknown>[]) => {
+      const events = evs.map((e, i) => ({ ...e, seq: i + 1 }) as unknown as LedgerEvent);
+      const state = replay(spec, events);
+      const d = decideMerge({ spec, pending: pendingClaims(events), state, table, plan: src.view(spec, commit, state, events), findings: { assignees: () => undefined } }, input, emptyCarry());
+      if (d.kind !== 'write') throw new Error(`held: ${d.code}`);
+      return d.drafts.filter(x => x.payload.claim === 'start').map(x => [x.type, x.subject, String(x.payload.reason ?? '').split(':')[0]]);
+    };
+    const closeA = ev('claim.confirm', A, { claim: 'close', record: `${H}/2026-12-02-a00-t00-close.md`, values: { result: 'PASS' }, commit: 'c'.repeat(40) }, { source: 'reconciler' });
+    // B's dependency A is not COMPLETE.
+    expect(decide([confirmStart(A)])).toEqual([['claim.reject', B, 'dependencies-incomplete']]);
+    // A is COMPLETE, but the one slot is the owner's designation of C.
+    expect(decide([confirmStart(A), closeA, ev('slots.set', 'koine', { slots: 1, decision: 'OD-D301', date: '2026-12-06' }), ev('slot.assign', C, { decision: 'OD-D302' })]))
+      .toEqual([['claim.reject', B, 'not-in-slot']]);
+    // A is COMPLETE and B holds a slot: confirmed.
+    expect(decide([confirmStart(A), closeA])).toEqual([['claim.confirm', B, '']]);
+  });
+});
+
+describe('the export\'s T56 (no 76) and the same slots in every place that calls the function (no 77, 79)', () => {
+  const COLUMNS = (t: keyof typeof KNOWN) => [...KNOWN[t]];
+  const events = (): LedgerEvent[] => [
+    confirmStart(A), confirmStart(C), confirmStart(R), ev('batch.open', R, { batch: 1, criteria: ['D1'] }),
+    ev('slots.set', 'koine', { slots: 1, decision: 'OD-D301', date: '2026-12-06' }),
+  ].map((e, i) => ({ ...e, seq: i + 1 }) as unknown as LedgerEvent);
+  const plan = planAt({ records: [{ path: `${H}/2026-12-01-a00-t00-start.md`, kind: 'start', task: A }, { path: `${H}/2026-12-01-a01-t00-start.md`, kind: 'start', task: C }, { path: `${H}/2026-12-01-a04-t00-start.md`, kind: 'start', task: R }, { path: `${H}/2026-12-02-a04-t00-batch1.md`, kind: 'batch', task: R, batch: 1 }] });
+
+  it('T56: the plan\'s tasks, and the function\'s slot, wait and work state (an idle reserved row PLANNED, a started task out of the slots BLOCKED)', () => {
+    const evs = events();
+    const view: ExportView = {
+      columns: COLUMNS, stages: new Map([['koine', '0.3']]), inActiveSlot: () => false,
+      planTasks: (p, s) => plan.stages.find(x => x.project === p && x.stage === s)?.tasks.map(t => t.id),
+      slots: (p, s, input) => viewOn(spec, plan, input.group, input.events).slots(p, s),
+    };
+    const out = snapshotFiles(spec, replay(spec, evs), Extras.from(spec, evs), view, evs);
+    const rows = out.files.get('snapshot/koine-0.3/tasks.tsv')!.trim().split('\n').map(l => l.split('\t'));
+    expect(rows.map(r => [r[0], r[1], r[7], r[10]])).toEqual([
+      ['task', 'work_state', 'wait', 'slot'],
+      [A, 'IN PROGRESS', '-', '是'], [B, 'PLANNED', '-', '否'], [C, 'BLOCKED', 'not-in-slot', '否'], [R, 'PLANNED', '-', '否'],
+    ]);
+  });
+
+  it('the agent\'s plan view, T56 and the extractor\'s switched path give the same active slots for the same input; the page path for the same facts too', () => {
+    const evs = events();
+    const v = viewOn(spec, plan, replay(spec, evs), evs);
+    const agent = plan.stages[0].tasks.filter(t => v.inActiveSlot(t.id)).map(t => t.id);
+    const view: ExportView = {
+      columns: COLUMNS, stages: new Map([['koine', '0.3']]), inActiveSlot: () => false,
+      planTasks: () => plan.stages[0].tasks.map(t => t.id), slots: (p, s, input) => viewOn(spec, plan, input.group, input.events).slots(p, s),
+    };
+    const t56 = snapshotFiles(spec, replay(spec, evs), Extras.from(spec, evs), view, evs).files.get('snapshot/koine-0.3/tasks.tsv')!
+      .trim().split('\n').slice(1).map(l => l.split('\t')).filter(r => r[10] === '是').map(r => r[0]);
+    const extractor = ledgerSlots(spec, plan.stages[0], evs).active;
+    expect(agent).toEqual([A]);
+    expect(t56).toEqual(agent);
+    expect(extractor).toEqual(agent);
+    // The page path (a project not switched) is the same function: the same facts written on a page give the same slots.
+    const page = pageSlots('koine', '0.3', [
+      { id: A, queue: 1, work: 'IN PROGRESS', deps: [] }, { id: B, queue: 2, work: 'PLANNED', deps: [A] },
+      { id: C, queue: 3, work: 'BLOCKED', note: '不在活动位，按 TS-18 记 BLOCKED', deps: [] }, { id: R, queue: 4, work: 'PLANNED', deps: [], reserved: { runnable: false } },
+    ], () => undefined, { slots: 1 });
+    expect(page.active).toEqual(agent);
+    expect(ledgerFacts(spec, replay(spec, evs).groups.main, 'koine', factsIndex(spec, evs)).slots).toBe(1);
+  });
+});
+
+describe('the shadow comparison\'s injection (no 78)', () => {
+  it('nextSteps is the NextStepsFn the comparison of koine/0.3/A05/T02 D4 is given: its items are T10\'s for the export\'s ledger', () => {
+    const evs = [confirmStart(A)].map((e, i) => ({ ...e, seq: i + 1 }) as unknown as LedgerEvent);
+    const compare = (f: NextStepsFn, stage: PlanStage) => f(stage, ledgerFacts(spec, replay(spec, evs).groups.main, 'koine', factsIndex(spec, evs)), spec).items.map(i => i.text);
+    // The sample plan's tasks have no budget cell: the remaining budget is the use alone.
+    expect(compare(nextSteps, planAt().stages[0])).toEqual([`\`${A}\`（活动，已开工）：D1；剩余预算 用 0。`, `\`${C}\`（活动，未开工）：本批判据待开工记录；剩余预算 用 0。`]);
+  });
+});

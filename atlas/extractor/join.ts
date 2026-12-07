@@ -8,8 +8,9 @@
 // - status pages onto tasks, milestones, R stages and checkpoints; status history from the
 //   timeline; started/closed from start/close records, else from the status history;
 // - active slots per TS-17 (the first N runnable queue items per stage, N from the status page's
-//   活动位数, else 3; koine's reading of reserved rows and of the decision task it passes over),
-//   cross-checked against the 下一步 flags, which win;
+//   活动位数, else 3; each project's cell of TS-17 and TS-18), by the one function of
+//   shared/ledger/next.ts (page-slots.ts gives it a page's facts), cross-checked against the 下一步
+//   flags, which win;
 // - records onto tasks (records, batches, criteria ticks, counter progress tied to denominators,
 //   PRs per batch, ADRs with how each is the task's, findings, artifacts, budget use) and onto PRs
 //   (component PRs get their tasks from records);
@@ -50,6 +51,8 @@ import type { ParsedRecord, RecordExtra, StatedTick } from './sources/records.ts
 import { workIds, type CheckpointStatus, type FindingX, type NextItem, type OwnerDecisionX, type StatusPart } from './sources/status.ts';
 import type { Part } from './lib/context.ts';
 import { INITIAL_SLOTS } from './sources/stage-pages.ts';
+import { pageSlots } from './page-slots.ts';
+import type { Slots } from '../shared/ledger/next.ts';
 import type { RegisterTimes, TimelineResult } from './timeline.ts';
 import { buildSearch, SEARCH_BUDGET } from './search.ts';
 
@@ -79,6 +82,11 @@ export interface JoinInput {
   diagnostics?: Diagnostic[];
   /** The keys of shared/ids.ts the run read from the table spec (Core.ids). */
   ids?: IdKeys;
+  /**
+   * The active slots of a switched project's stage, from the ledger's export (page-slots.ts, ledgerSlots;
+   * koine/0.3/A05/T02 D3 supplies it); undefined: the stage's status page gives them.
+   */
+  ledgerSlots?(version: EntityId): Slots | undefined;
 }
 
 export interface JoinOutput {
@@ -361,76 +369,6 @@ export function versionPhase(opts: {
   if (opts.instantiated && c && c.total > 0 && c.complete === c.total && opts.gateTagged) return 'done';
   if (c && c.complete + c.inProgress + c.blocked > 0) return 'active';
   return opts.instantiated ? 'planned' : 'future';
-}
-
-/** A decision task koine passes over (TS-17, koine's cell): its status note says one of these. */
-const KOINE_WAITS = /纯等待负责人决定|决定后收尾/;
-
-export interface SlotTask {
-  id: EntityId;
-  queue?: number;
-  work: Work;
-  note?: string;
-  deps: EntityId[];
-  /** A reserved row (Task.reserved). */
-  reserved?: unknown;
-}
-
-/**
- * TS-17 active slots of one stage: walking the 推进队列 order, the first `slots` runnable items (N,
- * ADR-0079 decision 2; INITIAL_SLOTS when not given). Runnable: not COMPLETE/CANCELLED, not BLOCKED
- * (unless it is a started task blocked only because it is outside the active slots, TS-18), all
- * deps COMPLETE, and not an idle reserved row (a task the stage plan's SR line names, runnable while
- * PLANNED only when `reservedRunnable` says a finding it handles is open). IN PROGRESS items are
- * runnable; a task waiting on the owner holds its slot like any other.
- *
- * `koine` adds koine's reading (the TS-17 cell of koine's column, ADR-0079 decisions 2 and 3, which
- * keep ADR-0077 decision 3): a runnable reserved row takes a slot ahead of the queue, also while it
- * runs; one decision task whose status note says it waits purely on the owner (纯等待负责人决定) or
- * closes after the owner's decision (决定后收尾) is listed but takes no slot — the first such task
- * of the queue only, a second one holds a slot like any other; and a task already IN PROGRESS stays
- * listed while it finishes its batch, while one it displaced is BLOCKED under TS-18 and is taken by
- * place like any other runnable item. Other projects pass no task over: their tasks waiting on the
- * owner hold their slots, whatever their status notes say.
- */
-export function computeActiveSlots(
-  tasks: readonly SlotTask[], workOf: (id: EntityId) => Work | undefined,
-  opts: { slots?: number; reservedRunnable?: (id: EntityId) => boolean; koine?: boolean } = {},
-): EntityId[] {
-  const slots = opts.slots ?? INITIAL_SLOTS;
-  const queued = tasks.filter(t => t.queue !== undefined).sort((a, b) => a.queue! - b.queue!);
-  const runnable = (t: SlotTask) =>
-    t.work !== 'COMPLETE' && t.work !== 'CANCELLED'
-    && (t.work !== 'BLOCKED' || blockedOnlyBySlot(t.note))
-    && t.deps.every(d => workOf(d) === 'COMPLETE')
-    && !(t.work === 'PLANNED' && t.reserved !== undefined && !(opts.reservedRunnable?.(t.id) ?? false));
-  const out: EntityId[] = [];
-  if (opts.koine) {
-    const passedOver = queued.find(t => t.work === 'IN PROGRESS' && t.reserved === undefined && runnable(t) && KOINE_WAITS.test(t.note ?? ''));
-    const reserved = queued.filter(t => (t.work === 'PLANNED' || t.work === 'IN PROGRESS') && t.reserved !== undefined && runnable(t)).slice(0, slots);
-    const held = new Set(reserved.map(t => t.id));
-    for (const t of queued) {
-      if (held.size >= slots) break;
-      if (held.has(t.id) || t === passedOver || !runnable(t)) continue;
-      held.add(t.id);
-    }
-    out.push(...reserved.map(t => t.id));
-    for (const t of queued) {
-      if (!out.includes(t.id) && (held.has(t.id) || t === passedOver || (t.work === 'IN PROGRESS' && runnable(t)))) out.push(t.id);
-    }
-    return out;
-  }
-  for (const t of queued) {
-    if (out.length >= slots) break;
-    if (runnable(t)) out.push(t.id);
-  }
-  return out;
-}
-
-/** BLOCKED only because the task is outside the active slots (TS-18), not by a stop condition or a pause. */
-function blockedOnlyBySlot(note: string | undefined): boolean {
-  if (!note) return false;
-  return /TS-18/.test(note) && !/(负责人暂停|TS-07|TS-11|停止条件)/.test(note);
 }
 
 /**
@@ -1149,9 +1087,12 @@ export function join(input: JoinInput): JoinOutput {
   for (const v of versions) {
     const vt = tasks.filter(t => t.version === v.id && t.work !== 'CANCELLED');
     if (vt.length === 0 || frozen.has(v.id)) continue;
-    const computed = new Set(computeActiveSlots(vt, workOf, {
-      slots: slotsOf.get(v.id) ?? INITIAL_SLOTS, reservedRunnable: runnableReserved, koine: v.project === 'koine',
-    }));
+    // The one active-slot function (atlas/shared/ledger/next.ts) for every project: a switched one's
+    // from the ledger (input.ledgerSlots), the others' from their status pages (page-slots.ts).
+    const fromLedger = input.ledgerSlots?.(v.id);
+    const computed = new Set((fromLedger ?? pageSlots(v.project, v.id.slice(v.id.indexOf('@') + 1), vt, workOf, {
+      slots: slotsOf.get(v.id) ?? INITIAL_SLOTS, reservedRunnable: runnableReserved,
+    })).active);
     for (const t of vt) {
       const n = nextOf.get(t.id);
       const isComputed = computed.has(t.id);
@@ -1162,6 +1103,8 @@ export function join(input: JoinInput): JoinOutput {
       }
       const flagged = n?.active;
       t.active = flagged ?? isComputed;
+      // A switched project's page lists no 下一步: the check is the pages' (OD-D289 question 4).
+      if (fromLedger) continue;
       if (flagged !== undefined && flagged !== isComputed) {
         note('warning', 'active-slot-mismatch', `${t.id}: 下一步 says ${flagged ? 'in an active slot' : 'not in an active slot'}, TS-17 over the queue gives ${isComputed ? 'active' : 'not active'}`, n!.src);
       } else if (n && v.assigneeColumn && t.reserved && t.work === 'PLANNED' && !t.reserved.runnable) {

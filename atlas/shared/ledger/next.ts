@@ -1,0 +1,587 @@
+// The active slots and the next step (koine/0.3/A03/T01 D2; ADR-0076 decision 17; koine's
+// docs/governance/task-scoping.md, 读法表, the TS-17 and TS-18 cells of each project; metadata.md,
+// 等待原因 and the T10 item of 计划与状态页的表): pure functions, without I/O, of the plan entities (from
+// git: a stage plan's tasks, its queue and the tasks' merged records) and the ledger's facts (the
+// projection's tasks, slots, decisions and notices, the imported findings). One copy (ADR-0076
+// decision 4), called by:
+// - the ledger agent's guards and the writing tool through it (planView: active slot, dependencies,
+//   the last record, the stage's close), the reconciler and the continuous mirror at each commit
+//   (planView's criteria and cancellations, ledger/plan.ts reads the plan at the commit);
+// - the export's T56 (slot, wait and work state);
+// - the extractor's active-slot check, for every project (OD-D289 question 4): a project not switched
+//   gives the facts of its status page (extractor/page-slots.ts converts them; the old reading of the
+//   status note stays there, koine/0.3/A02/T01 seals it), a switched one the export;
+// - the shadow comparison of koine/0.3/A05/T02 D4, injected as a NextStepsFn.
+//
+// Active slots (activeSlots): the first N runnable items of the queue (TS-17), N from `slots.set`, else
+// the project's initial value. Runnable: not COMPLETE, not stopped or paused, no blocking wait (等待原因:
+// the reasons that do not hold a slot), every acceptance dependency effective COMPLETE, and not an
+// idle reserved row. Only the ledger's wait reasons and the owner's designations are read, never a
+// status note (0.2's DD-167). Each project's cell on top of that:
+// - koine: a runnable reserved row takes a slot ahead of the queue; the first decision task to arrive at
+//   an `owner-decision` or `after-decision` wait is listed and takes no slot;
+// - krepi: a reserved row runs only with an OPEN finding that names it in 承接任务, by place;
+// - kalyx, kyto: by place, waiting tasks hold their slots (kyto's prerequisite waits do not: they block);
+// - kosmo: by place; a decision, countersign or participation task waiting (`owner-decision`,
+//   `counterpart`) has no batch in flight, so outside the first N it yields at once.
+// A started task outside the first N whose batch is in flight (opened, its record not merged) stays
+// listed until that batch merges (TS-18 of every project: a reduced N, or a reserved row taking a slot;
+// 0.3's DD-197). A reserved row is idle while no OPEN finding of its stage names it and no batch of it is
+// in flight, and that is neither stopped nor paused: it reads PLANNED, takes no slot and is not
+// BLOCKED, whatever its effective start says (共用判据 SR; 0.3's DD-227). A task the owner designated
+// (`slot.assign`) holds a slot ahead of the queue (TS-17: every task IN PROGRESS is in a slot); a
+// release (`slot.release`) only undoes the designation, the slots then follow TS-17 over the queue,
+// and it cannot take away a slot the queue gives (负责人 2026-12-06 定，OD-D293 第 1 题). The wait
+// shown is wait.ts's (shownWait, `not-in-slot` for a started task left out), and so is the work
+// state, except that a started task left out reads BLOCKED whatever reason is shown first (TS-18).
+//
+// The next step (nextSteps): for each task the first of decision 17's rules that holds, of the 12 that
+// 0.3 has the inputs for (OD-D290 question 1; the run marker of 先停一下 is 0.4's); each gives a kind and
+// what it needs, the cards and their full text are 0.4's L12. A pending claim is only shown (rule 58):
+// a pending close is not COMPLETE, a pending start not started, a pending criterion not effective. The
+// 下一步 items (T10) are the listed tasks, at most N + 2, each with its tags, the batch's criteria (from
+// the latest merged record that writes `batches`, the start record or a later one: 0.3's DD-207; an
+// empty batch reads 批 n，不勾判据: 0.3's DD-183) and the remaining budget (budget_used and
+// gate_runs_used of the latest record that writes them, then the budget cell's other clauses as
+// written; ADR-0081 decision 30). "Latest" is the order the records merged: by the ledger's
+// `record.merged` when it holds every record of the task, else the order the plan gives (ledger/plan.ts:
+// the first-parent commit that added each file, the file name's date last).
+
+import { WAIT_REASONS } from './kinds.ts';
+import type { TaskState } from './projection.ts';
+import { shownWait, shownWork, type ShownWait } from './wait.ts';
+
+/** A task of a stage plan: its row, its place in the queue, and whether it is a reserved row. */
+export interface PlanTask {
+  id: string;
+  /** Position in the stage plan's 推进队列; undefined: not in the queue. */
+  queue?: number;
+  /** The acceptance dependencies (task IDs). */
+  deps: readonly string[];
+  /** The criterion keys in order (D1…Dn). */
+  criteria: readonly string[];
+  /** Listed under 取消的任务. */
+  cancelled?: boolean;
+  /** A reserved row (共用判据 SR, or the queue's 预留 column). */
+  reserved?: boolean;
+  /** The 预算 cell as written. */
+  budget?: string;
+  /**
+   * The review rounds the task may use, when a machine-read source gives them (none in 0.3: the budget
+   * cell's other clauses are for people, T02); with it, rule 50 stops a task whose rounds are used up.
+   */
+  reviewLimit?: number;
+}
+
+/** A merged record of a stage's task, as its YAML head gives it. */
+export interface PlanRecord {
+  path: string;
+  kind: string;
+  task?: string;
+  batch?: number;
+  /** `batches`: batch number → the criterion keys it is to check. */
+  batches?: Readonly<Record<string, readonly string[]>>;
+  budgetUsed?: number;
+  gateRunsUsed?: number;
+  /** `criteria_unchecked`: the n of 本批未勾选（第 n 次）. */
+  unchecked?: number;
+  /** The record carries `criteria_progress` (a counted criterion moved). */
+  progress?: boolean;
+}
+
+/** A stage plan as the functions read it. */
+export interface PlanStage {
+  project: string;
+  stage: string;
+  tasks: readonly PlanTask[];
+  /** The merged records of the stage's tasks, oldest first (the order they were merged, as far as git tells it). */
+  records: readonly PlanRecord[];
+  /** The stage gate's close record is merged (the checkpoint record of the stage's tag v<stage>.0). */
+  closed?: boolean;
+}
+
+/** What the ledger holds of a task: the projection's state (TaskState) and a few values it does not keep. */
+export interface TaskFacts extends Pick<TaskState, 'start' | 'batch' | 'phase' | 'round' | 'wait' | 'slot' | 'stopped' | 'paused' | 'closed' | 'work'> {
+  checked: readonly string[];
+  pending: readonly string[];
+  /** The `until` of the stop in force (wait.ts's stopUntils). */
+  stopUntil?: string | null;
+  /** The seq of the wait in force: koine passes over the decision task that arrived first. */
+  waitSeq?: number;
+  /** Claims pending for the task by kind (start, checked, close, …): shown only (rule 58). */
+  claims?: readonly string[];
+  /** Whether a batch of the task is in flight; from the records when undefined (opened, its record not merged). */
+  inFlight?: boolean;
+}
+
+export interface FindingFacts { id: string; open: boolean; stage?: string; assignees: readonly string[] }
+/** An open decision and the tasks it names; `authorization`: a session's question asking for an authorization (0.4). */
+export interface DecisionFacts { id: string; open: boolean; tasks: readonly string[]; authorization?: boolean }
+export interface NoticeFacts { kind: string; about: string; to: readonly string[]; acked: readonly string[] }
+
+export interface LedgerFacts {
+  task(id: string): TaskFacts | undefined;
+  /** N, from the project's `slots.set` (or its imported value); undefined: the initial value. */
+  slots?: number;
+  /** The findings and their 承接任务 (for the reserved rows). */
+  findings: readonly FindingFacts[];
+  decisions?: readonly DecisionFacts[];
+  notices?: readonly NoticeFacts[];
+  /** The seq of the ledger's `record.merged` of a record path (the order records merged; 0.3's DD-207). */
+  merged?(path: string): number | undefined;
+}
+
+/** The wait reasons' rows of 等待原因 and the work states' names (the ledger spec, or this default). */
+export interface Reading {
+  waitReasons: Readonly<Record<string, { written: boolean; blocked: boolean }>>;
+  work: { planned: string; active: string; blocked: string; complete: string };
+}
+export const READING: Reading = { waitReasons: WAIT_REASONS, work: { planned: 'PLANNED', active: 'IN PROGRESS', blocked: 'BLOCKED', complete: 'COMPLETE' } };
+
+/** The waits koine passes over (TS-17, koine's cell: only these two reasons, no status words). */
+export const PASS_OVER_WAITS: readonly string[] = ['owner-decision', 'after-decision'];
+
+/** Each project's cell of TS-17 and TS-18 on top of the first N runnable items; a project not here reads TS-17 as written. */
+const CELL: Readonly<Record<string, { reservedFirst?: boolean; passOver?: boolean; yieldAtOnce?: readonly string[] }>> = {
+  koine: { reservedFirst: true, passOver: true },
+  kosmo: { yieldAtOnce: ['owner-decision', 'counterpart'] },
+};
+
+/** N when no `slots.set` gives it: koine 0.3 starts with 4, every other stage with 3 (TS-17 of each project). */
+export function initialSlots(project: string, stage: string): number {
+  return project === 'koine' && stage === '0.3' ? 4 : 3;
+}
+
+const BATCH_KINDS = new Set(['batch', 'close', 'stop', 'decision', 'single']);
+
+/** One task's reading of the active slots. */
+export interface TaskSlot {
+  /** Listed among the active slots (T56's slot, 下一步's items): in a slot, passed over, or finishing its batch. */
+  active: boolean;
+  /** Holds one of the N slots. */
+  inSlot: boolean;
+  /** koine's decision task listed without a slot. */
+  passedOver: boolean;
+  /** Started, outside the first N, its batch in flight: yields once the batch merges (TS-18; DD-197). */
+  finishing: boolean;
+  /** An idle reserved row: PLANNED, no slot, not BLOCKED (SR; DD-227). */
+  idle: boolean;
+  /** Runnable in the sense of TS-17 (the slot aside). */
+  runnable: boolean;
+  wait: ShownWait | null;
+  work: string;
+}
+
+export interface Slots {
+  project: string;
+  stage: string;
+  /** N. */
+  slots: number;
+  /** The listed tasks, in the order 下一步 lists them: designated and (koine) reserved rows first, then the queue. */
+  active: string[];
+  passedOver?: string;
+  tasks: Map<string, TaskSlot>;
+}
+
+const own = <T>(m: Readonly<Record<string, T>>, k: string): T | undefined => (Object.hasOwn(m, k) ? m[k] : undefined);
+
+/**
+ * The records of `task` in merge order: by the seq of their `record.merged` when the ledger holds one
+ * for each, else in the plan's order (git's).
+ */
+function recordsOf(plan: PlanStage, task: string, facts?: Pick<LedgerFacts, 'merged'>): PlanRecord[] {
+  const rs = plan.records.filter(r => r.task === task);
+  const seqs = rs.map(r => facts?.merged?.(r.path));
+  if (rs.length < 2 || seqs.some(x => x === undefined)) return rs;
+  return rs.map((r, i) => ({ r, s: seqs[i]! })).sort((a, b) => a.s - b.s).map(x => x.r);
+}
+
+/** Whether the record of batch `k` of `task` (or its start record, for no batch) is merged. */
+export function recordMerged(plan: PlanStage, task: string, k: number | null): boolean {
+  return recordsOf(plan, task).some(r => (k === null ? r.kind === 'start' || r.kind === 'single' : BATCH_KINDS.has(r.kind) && r.batch === k));
+}
+
+function inFlightOf(plan: PlanStage, id: string, x: TaskFacts | undefined): boolean {
+  if (!x || x.closed || x.start !== 'effective') return false;
+  if (x.inFlight !== undefined) return x.inFlight;
+  return x.batch !== null && !recordMerged(plan, id, x.batch);
+}
+
+const blocks = (reading: Reading, reason: string | undefined): boolean => reason !== undefined && (own(reading.waitReasons, reason)?.blocked ?? false);
+
+/** The active slots of a stage (TS-17 and TS-18, each project's cell). */
+export function activeSlots(plan: PlanStage, facts: LedgerFacts, reading: Reading = READING): Slots {
+  const cell = own(CELL, plan.project) ?? {};
+  const n = facts.slots ?? initialSlots(plan.project, plan.stage);
+  const tasks = plan.tasks.filter(t => !t.cancelled);
+  const queued = tasks.filter(t => t.queue !== undefined).sort((a, b) => a.queue! - b.queue!);
+  const f = (id: string) => facts.task(id);
+  const complete = (id: string) => f(id)?.closed === true;
+  const started = (id: string) => f(id)?.start === 'effective';
+  const openFinding = (id: string) => facts.findings.some(x => x.open && x.assignees.includes(id) && (x.stage === undefined || x.stage === plan.stage));
+  const flight = new Map(tasks.map(t => [t.id, inFlightOf(plan, t.id, f(t.id))]));
+  // Idle only while neither stopped nor paused: a stopped reserved row is BLOCKED like any other task.
+  const idle = (t: PlanTask) => t.reserved === true && !complete(t.id) && !f(t.id)?.stopped && !f(t.id)?.paused && !openFinding(t.id) && !flight.get(t.id);
+  const runnable = (t: PlanTask): boolean => {
+    const x = f(t.id);
+    if (complete(t.id) || x?.stopped || x?.paused || blocks(reading, x?.wait?.reason)) return false;
+    if (!t.deps.every(complete)) return false;
+    return !idle(t);
+  };
+  const held: PlanTask[] = [];
+  const hold = (t: PlanTask) => {
+    if (held.length < n && !held.includes(t)) held.push(t);
+  };
+  // The owner's designations first, then koine's reserved rows, then the queue. A release is no
+  // designation: the task is taken by the queue like any other (OD-D293 question 1).
+  for (const t of queued) if (f(t.id)?.slot === 'assign' && runnable(t)) hold(t);
+  if (cell.reservedFirst) for (const t of queued) if (t.reserved && runnable(t)) hold(t);
+  const passed = cell.passOver
+    ? queued
+      .filter(t => !t.reserved && runnable(t) && started(t.id) && PASS_OVER_WAITS.includes(f(t.id)?.wait?.reason ?? '') && !held.includes(t))
+      .map((t, i) => ({ t, i, seq: f(t.id)?.waitSeq ?? Number.MAX_SAFE_INTEGER }))
+      .sort((a, b) => a.seq - b.seq || a.i - b.i)[0]?.t
+    : undefined;
+  for (const t of queued) {
+    if (held.length >= n) break;
+    if (t !== passed && runnable(t)) hold(t);
+  }
+  const finishing = queued.filter(t => !held.includes(t) && t !== passed && started(t.id) && runnable(t) && flight.get(t.id)
+    && !(cell.yieldAtOnce ?? []).includes(f(t.id)?.wait?.reason ?? ''));
+  const first = held.filter(t => f(t.id)?.slot === 'assign' || (cell.reservedFirst && t.reserved));
+  const listed = new Set([...held, ...(passed ? [passed] : []), ...finishing]);
+  const active = [...first, ...queued.filter(t => listed.has(t) && !first.includes(t))].map(t => t.id);
+  const out = new Map<string, TaskSlot>();
+  for (const t of tasks) {
+    const x = f(t.id);
+    const isIdle = idle(t);
+    const isActive = listed.has(t);
+    const wait = !x || isIdle ? null : shownWait(x, { inSlot: isActive, stopUntil: x.stopUntil ?? null });
+    // A started task left out of the slots is BLOCKED (TS-18 of every project) even where another
+    // reason is shown first (a kosmo task waiting on its counterpart; wait.ts shows one reason).
+    const leftOut = x !== undefined && x.start === 'effective' && !x.closed && !isActive && !isIdle;
+    const work = !x || isIdle ? reading.work.planned : leftOut ? reading.work.blocked : shownWork(reading, x, wait);
+    out.set(t.id, { active: isActive, inSlot: held.includes(t), passedOver: t === passed, finishing: finishing.includes(t), idle: isIdle, runnable: runnable(t), wait, work });
+  }
+  return { project: plan.project, stage: plan.stage, slots: n, active, ...(passed ? { passedOver: passed.id } : {}), tasks: out };
+}
+
+// --- the next step ------------------------------------------------------------------------------
+
+/** What a task's next step is, by the rule of decision 17 that gave it. */
+export type StepKind =
+  | 'complete' | 'cancelled' | 'close-pending'   // rule 1 (no 46): nothing, or 关闭待证
+  | 'answer' | 'authorize'                       // rule 2 (no 47): an open decision names the task
+  | 'resume' | 'unblock'                         // rule 3 (no 48): paused, stopped or a blocking wait
+  | 'in-flight'                                  // rule 4 (no 49): a batch in flight or a pending claim
+  | 'write-stop'                                 // rule 5 (no 50): TS-07 items 1 and 2
+  | 'not-runnable'                               // rule 6 (no 51): not in a slot, or dependencies missing
+  | 'start'                                      // rule 7 (no 52)
+  | 'open-batch'                                 // rule 8 (no 53)
+  | 'close'                                      // rule 9 (no 54); its NOT RUN case is rule 3's (a not-run wait blocks)
+  | 'start-reserved'                             // rule 11 (no 56); rule 10 (no 55) is the stage's (NextResult.gate)
+  | 'none';                                      // no rule holds (not reached by a consistent ledger)
+
+export interface Step {
+  kind: StepKind;
+  /** answer, authorize: the open decisions that name the task. */
+  decisions?: string[];
+  /** unblock: the reason (stopped, not-run, prerequisite) and what it waits on and until. */
+  reason?: string;
+  on?: string | null;
+  until?: string | null;
+  /** in-flight: the batch, its phase and round, the wait set and the pending claims; open-batch: the batch to open. */
+  batch?: number | null;
+  phase?: string | null;
+  round?: number | null;
+  pending?: string[];
+  /** write-stop: which item of TS-07 (1: budget used up; 2: two batches without a check; rounds: review rounds used up). */
+  ts07?: 1 | 2 | 'rounds';
+  /** not-runnable: the place in the queue, the place among the runnable items (N + 1 is next) and what is missing. */
+  queue?: number | null;
+  rank?: number | null;
+  missing?: string[];
+  /** open-batch: the batch's criteria from `batches` (null when no merged record gives them). */
+  criteria?: string[] | null;
+  /** start, start-reserved, open-batch: ask the owner the number of agents first (ADR-0076 decision 30). */
+  askAgents?: boolean;
+}
+
+/** An item of 下一步 (T10). */
+export interface NextLine {
+  task: string;
+  tags: string[];
+  /** 本批判据: 本批判据待开工记录, 批 n，<keys>, 批 n，不勾判据 or <keys>. */
+  criteria: string;
+  /** 剩余预算 without the words. */
+  budget: string;
+  /** The item as T10 writes it, without its number: `<ID>`（<tags>）：<criteria>；剩余预算 <budget>。 */
+  text: string;
+}
+
+export interface TaskNext {
+  slot: TaskSlot;
+  step: Step;
+  /** Shared-page notices about the task not yet acknowledged by all: shown only (rule 12, no 57: 已告知 n/m). */
+  notices: { about: string; acked: number; of: number }[];
+}
+
+export interface NextResult {
+  slots: Slots;
+  tasks: Map<string, TaskNext>;
+  items: NextLine[];
+  /** Every task of the stage is effective COMPLETE (or cancelled) and the gate is not closed: check the stage gate (rule 10, no 55). */
+  gate: boolean;
+}
+
+/** The function the shadow comparison of koine/0.3/A05/T02 D4 is given. */
+export type NextStepsFn = (plan: PlanStage, facts: LedgerFacts, reading?: Reading) => NextResult;
+
+/** Split at a separator outside parentheses and code spans. */
+function splitTop(s: string, sep: string): string[] {
+  const out: string[] = [];
+  let depth = 0, code = false, cur = '';
+  for (const ch of s) {
+    if (ch === '`') code = !code;
+    else if (!code && (ch === '（' || ch === '(')) depth++;
+    else if (!code && (ch === '）' || ch === ')')) depth = Math.max(0, depth - 1);
+    if (ch === sep && depth === 0 && !code) {
+      out.push(cur);
+      cur = '';
+    } else cur += ch;
+  }
+  out.push(cur);
+  return out.map(x => x.trim()).filter(x => x !== '');
+}
+
+const SIZE = /^(XL|[SML])(?=[，；]|$)/;
+
+/** A budget cell read for 下一步: the size, the first figure (the limit), the first clause and the other clauses as written. */
+export function readBudget(cell: string | undefined): { size: string; limit?: number; first: string; rest: string[] } | undefined {
+  const raw = (cell ?? '').trim();
+  const m = SIZE.exec(raw);
+  if (!m) return undefined;
+  const clauses = splitTop(raw, '；');
+  let first: string, rest: string[];
+  if (clauses[0] === m[1] && clauses.length > 1) {
+    // Before the plan's migration (`M；≤4 PR（…），完整门 ≤2 次；…`): the cap is the next clause up to its first `，`.
+    const parts = splitTop(clauses[1], '，');
+    first = `${m[1]}，${parts[0]}`;
+    rest = [...(parts.length > 1 ? [parts.slice(1).join('，')] : []), ...clauses.slice(2)];
+  } else {
+    // The first clause of ADR-0079 decision 10 (`M，≤4 PR；…`), or a size alone.
+    first = clauses[0];
+    rest = clauses.slice(1);
+  }
+  const limit = /^(?:XL|[SML])，\s*≤?\s*([0-9]+)/.exec(first)?.[1];
+  return { size: m[1], ...(limit !== undefined ? { limit: Number(limit) } : {}), first, rest };
+}
+
+/** Criterion keys as a criterion line writes them: runs of three or more as `Da–Db`, the rest with `、`. */
+export function keyText(keys: readonly string[]): string {
+  const ns = [...new Set(keys.map(k => Number(/^D([0-9]+)$/.exec(k)?.[1] ?? NaN)))].filter(Number.isFinite).sort((a, b) => a - b);
+  const out: string[] = [];
+  for (let i = 0; i < ns.length;) {
+    let j = i;
+    while (j + 1 < ns.length && ns[j + 1] === ns[j] + 1) j++;
+    if (j - i >= 2) out.push(`D${ns[i]}–D${ns[j]}`);
+    else for (let k = i; k <= j; k++) out.push(`D${ns[k]}`);
+    i = j + 1;
+  }
+  return [...out, ...keys.filter(k => !/^D[0-9]+$/.test(k))].join('、');
+}
+
+/** The latest merged record of the task that writes `batches` (the start record or a later one; DD-207). */
+export function latestBatches(plan: PlanStage, task: string, facts?: Pick<LedgerFacts, 'merged'>): Readonly<Record<string, readonly string[]>> | undefined {
+  return [...recordsOf(plan, task, facts)].reverse().find(r => r.batches !== undefined)?.batches;
+}
+
+/** The budget used and the full gate runs used, from the latest record that writes each (ADR-0081 decisions 10, 12); 0 before any batch record. */
+export function budgetUsed(plan: PlanStage, task: string, facts?: Pick<LedgerFacts, 'merged'>): { used?: number; gate?: number } {
+  const rs = [...recordsOf(plan, task, facts)].reverse();
+  const used = rs.find(r => r.budgetUsed !== undefined)?.budgetUsed ?? (rs.some(r => BATCH_KINDS.has(r.kind)) ? undefined : 0);
+  const gate = rs.find(r => r.gateRunsUsed !== undefined)?.gateRunsUsed;
+  return { ...(used !== undefined ? { used } : {}), ...(gate !== undefined ? { gate } : {}) };
+}
+
+/** 剩余预算 of T10: the first clause, the other clauses of the cell as written, then `用 <used>` (and `、<gate runs>`). */
+export function budgetText(cell: string | undefined, use: { used?: number; gate?: number }): string {
+  const b = readBudget(cell);
+  const head = b ? [b.first, ...b.rest].join('，') : (cell ?? '').trim();
+  const used = use.used === undefined ? '用量未声明' : `用 ${use.used}${use.gate !== undefined ? `、${use.gate}` : ''}`;
+  return head ? `${head}，${used}` : used;
+}
+
+/** The next step of every task of a stage, the stage's gate and the items of 下一步. */
+export function nextSteps(plan: PlanStage, facts: LedgerFacts, reading: Reading = READING): NextResult {
+  const slots = activeSlots(plan, facts, reading);
+  const tasks = new Map<string, TaskNext>();
+  const f = (id: string) => facts.task(id);
+  const complete = (id: string) => f(id)?.closed === true;
+  const queued = plan.tasks.filter(t => !t.cancelled && t.queue !== undefined).sort((a, b) => a.queue! - b.queue!);
+  const runnableOrder = queued.filter(t => slots.tasks.get(t.id)?.runnable).map(t => t.id);
+  for (const t of plan.tasks) {
+    const x = f(t.id);
+    const s = slots.tasks.get(t.id) ?? { active: false, inSlot: false, passedOver: false, finishing: false, idle: false, runnable: false, wait: null, work: reading.work.planned };
+    const notices = (facts.notices ?? [])
+      .filter(n => n.kind === 'shared-page' && n.about === t.id && n.acked.length < n.to.length)
+      .map(n => ({ about: n.about, acked: n.acked.length, of: n.to.length }));
+    tasks.set(t.id, { slot: s, step: stepOf(plan, t, x, s, facts, reading, complete, runnableOrder), notices });
+  }
+  const live = plan.tasks.filter(t => !t.cancelled);
+  const gate = live.length > 0 && live.every(t => complete(t.id)) && !plan.closed;
+  const items = slots.active.slice(0, slots.slots + 2).map(id => nextLine(plan, plan.tasks.find(t => t.id === id)!, f(id), slots.tasks.get(id)!, facts));
+  return { slots, tasks, items, gate };
+}
+
+function stepOf(
+  plan: PlanStage, t: PlanTask, x: TaskFacts | undefined, s: TaskSlot, facts: LedgerFacts, reading: Reading,
+  complete: (id: string) => boolean, runnableOrder: readonly string[],
+): Step {
+  const started = x?.start === 'effective';
+  const effective = (c: string) => (x?.checked ?? []).includes(c);
+  const allEffective = t.criteria.length > 0 && t.criteria.every(effective);
+  const pending = [...new Set([...(x?.start === 'pending' ? ['start'] : []), ...((x?.pending ?? []).length > 0 ? ['checked'] : []), ...(x?.claims ?? [])])].sort();
+  // 1. COMPLETE effective or cancelled: nothing; a pending close is shown (关闭待证).
+  if (t.cancelled) return { kind: 'cancelled' };
+  if (x?.closed) return { kind: 'complete' };
+  if (pending.includes('close')) return { kind: 'close-pending', pending };
+  // 2. An open decision names the task (TS-07 item 8): the answer card, the authorization card for an authorization.
+  const open = (facts.decisions ?? []).filter(d => d.open && d.tasks.includes(t.id));
+  if (open.length > 0) return { kind: open.some(d => d.authorization) ? 'authorize' : 'answer', decisions: open.map(d => d.id) };
+  // 3. Paused, stopped, or a wait that blocks (TS-07, TS-11, TS-18): resume, or the card that unblocks.
+  if (x?.paused) return { kind: 'resume' };
+  if (x?.stopped) return { kind: 'unblock', reason: 'stopped', on: null, until: x.stopUntil ?? null };
+  if (x?.wait && blocks(reading, x.wait.reason)) return { kind: 'unblock', reason: x.wait.reason, on: x.wait.on, until: x.wait.until };
+  // 4. A batch in flight, or a pending claim (a record not merged): its phase and whom it waits on.
+  if (inFlightOf(plan, t.id, x) || pending.length > 0) {
+    return { kind: 'in-flight', batch: x?.batch ?? null, phase: x?.phase ?? null, round: x?.round ?? null, reason: x?.wait?.reason, on: x?.wait?.on ?? null, until: x?.wait?.until ?? null, pending };
+  }
+  // 5. Budget used up with criteria left, two batches without a check, or the review rounds used up (TS-07 items 1, 2).
+  const b = readBudget(t.budget);
+  const use = budgetUsed(plan, t.id, facts);
+  const spent = b?.limit !== undefined && use.used !== undefined && use.used >= b.limit;
+  if (started && !allEffective) {
+    if (spent) return { kind: 'write-stop', ts07: 1 };
+    const last = [...recordsOf(plan, t.id, facts)].reverse().find(r => BATCH_KINDS.has(r.kind));
+    if (last && (last.unchecked ?? 0) >= 2 && !last.progress) return { kind: 'write-stop', ts07: 2 };
+    if (t.reviewLimit !== undefined && x?.round !== null && x?.round !== undefined && x.round >= t.reviewLimit) return { kind: 'write-stop', ts07: 'rounds' };
+  }
+  // 6. Not in an active slot, or dependencies not all effective COMPLETE (TS-17, TS-06, TS-18): its place and what is missing.
+  const missing = t.deps.filter(d => !complete(d));
+  if (!s.active || missing.length > 0) {
+    const why = [...missing, ...(s.idle ? ['finding'] : []), ...(!s.active && s.runnable ? ['slot'] : [])];
+    const rank = runnableOrder.indexOf(t.id);
+    return { kind: 'not-runnable', queue: t.queue ?? null, rank: rank === -1 ? null : rank + 1, missing: why };
+  }
+  // 7. In a slot, dependencies effective, not started: start (ask the number of agents). A reserved row is rule 11's.
+  if (!started && !t.reserved) return { kind: 'start', askAgents: true };
+  // 8. Started, its last record effective, budget left, criteria left, no batch open: open batch k with its criteria.
+  if (started && !allEffective && !spent && recordMerged(plan, t.id, x!.batch)) {
+    const k = (x!.batch ?? 0) + 1;
+    const batches = latestBatches(plan, t.id, facts);
+    const crit = batches && Object.hasOwn(batches, String(k)) ? [...batches[String(k)]] : null;
+    return { kind: 'open-batch', batch: k, criteria: crit, askAgents: true };
+  }
+  // 9. Every criterion effective and no close claim: close. Criteria left NOT RUN (TS-11) are a `not-run`
+  // wait, which blocks: rule 3 gave its card (the stop the decision's 转停止 means) before this one.
+  if (started && allEffective) return { kind: 'close' };
+  // 11. A reserved row with an OPEN finding that names it, in its slot: start, ahead of the queue.
+  if (!started && t.reserved) return { kind: 'start-reserved', askAgents: true };
+  return { kind: 'none' };
+}
+
+function nextLine(plan: PlanStage, t: PlanTask, x: TaskFacts | undefined, s: TaskSlot, facts: LedgerFacts): NextLine {
+  const started = x?.start === 'effective';
+  const tags = s.passedOver
+    ? [x?.wait?.reason === 'after-decision' ? '决定后收尾' : '纯等待负责人决定']
+    : ['活动', started ? '已开工' : '未开工'];
+  let criteria: string;
+  if (!started) criteria = '本批判据待开工记录';
+  else {
+    const k = inFlightOf(plan, t.id, x) ? x!.batch! : (x!.batch ?? 0) + 1;
+    const batches = latestBatches(plan, t.id, facts);
+    if (batches && Object.hasOwn(batches, String(k))) {
+      const keys = batches[String(k)];
+      criteria = keys.length === 0 ? `批 ${k}，不勾判据` : `批 ${k}，${keyText(keys)}`;
+    } else {
+      const left = t.criteria.filter(c => !(x?.checked ?? []).includes(c));
+      criteria = left.length > 0 ? keyText(left) : `批 ${k}，不勾判据`;
+    }
+  }
+  const budget = budgetText(t.budget, budgetUsed(plan, t.id, facts));
+  return { task: t.id, tags, criteria, budget, text: `\`${t.id}\`（${tags.join('，')}）：${criteria}；剩余预算 ${budget}。` };
+}
+
+// --- the plan view the guards, the reconciler and the export read -------------------------------
+
+/**
+ * The plan view of guards.ts (PlanView) and the reconciler's (decide.ts, ReconcilePlan) over the stages
+ * of a plan and the ledger's facts of each project; undefined only where the plan has no stage for the
+ * task's project and stage (a task the plan does not define is in no slot, has no dependency met and
+ * no record). `current` names each project's stage for stageClosed.
+ */
+export interface PlanViewAll {
+  inActiveSlot(task: string): boolean | undefined;
+  dependenciesComplete(task: string): boolean | undefined;
+  previousRecordMerged(task: string): boolean | undefined;
+  stageClosed(project: string): boolean | undefined;
+  criteria(task: string): readonly string[] | undefined;
+  cancelled(task: string): boolean | undefined;
+  /** The stage's active slots (memoised), for T56. */
+  slots(project: string, stage: string): Slots | undefined;
+}
+
+export function planView(stages: readonly PlanStage[], factsOf: (project: string, stage: string) => LedgerFacts, current: ReadonlyMap<string, string>, reading: Reading = READING): PlanViewAll {
+  const byKey = new Map(stages.map(s => [`${s.project}/${s.stage}`, s]));
+  const factsMemo = new Map<string, LedgerFacts>();
+  const factsOfStage = (project: string, stage: string): LedgerFacts => {
+    const k = `${project}/${stage}`;
+    if (!factsMemo.has(k)) factsMemo.set(k, factsOf(project, stage));
+    return factsMemo.get(k)!;
+  };
+  const stageOf = (task: string) => byKey.get(task.split('/').slice(0, 2).join('/'));
+  const memo = new Map<string, Slots>();
+  const slotsOf = (s: PlanStage) => {
+    const k = `${s.project}/${s.stage}`;
+    if (!memo.has(k)) memo.set(k, activeSlots(s, factsOfStage(s.project, s.stage), reading));
+    return memo.get(k)!;
+  };
+  const taskOf = (s: PlanStage, id: string) => s.tasks.find(t => t.id === id);
+  return {
+    inActiveSlot: task => {
+      const s = stageOf(task);
+      return s ? slotsOf(s).tasks.get(task)?.active ?? false : undefined;
+    },
+    dependenciesComplete: task => {
+      const s = stageOf(task);
+      if (!s) return undefined;
+      const t = taskOf(s, task);
+      const facts = factsOfStage(s.project, s.stage);
+      return t !== undefined && t.deps.every(d => facts.task(d)?.closed === true);
+    },
+    previousRecordMerged: task => {
+      const s = stageOf(task);
+      if (!s) return undefined;
+      return recordMerged(s, task, factsOfStage(s.project, s.stage).task(task)?.batch ?? null);
+    },
+    stageClosed: project => {
+      const stage = current.get(project);
+      const s = stage === undefined ? undefined : byKey.get(`${project}/${stage}`);
+      return s ? s.closed === true : undefined;
+    },
+    criteria: task => {
+      const s = stageOf(task);
+      return s ? taskOf(s, task)?.criteria : undefined;
+    },
+    cancelled: task => {
+      const s = stageOf(task);
+      const t = s ? taskOf(s, task) : undefined;
+      return t ? t.cancelled === true : undefined;
+    },
+    slots: (project, stage) => {
+      const s = byKey.get(`${project}/${stage}`);
+      return s ? slotsOf(s) : undefined;
+    },
+  };
+}

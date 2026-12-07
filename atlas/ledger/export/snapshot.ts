@@ -5,8 +5,10 @@
 // asked and answered; the `until` of a stop, read by stopUntils of atlas/shared/ledger/wait.ts).
 // - tasks.tsv (T56): one row per task with events, and per task of the plan without events
 //   (PLANNED, NOT RUN); the plan's tasks and the `slot` column come from the injected plan view and
-//   active-slot function (koine/0.3/A03/T01 wires the real ones). While they answer undefined the
-//   file is not written.
+//   active-slot function (koine/0.3/A03/T01: ledger/plan.ts and atlas/shared/ledger/next.ts, through
+//   `slots`, which also gives the `wait` and `work_state` the function reads: an idle reserved row is
+//   PLANNED, a started task out of the slots BLOCKED). While they answer undefined the file is not
+//   written.
 // - decisions.tsv (T57), leases.tsv (T58), notices.tsv (T59) and slots.tsv (T60, only after a
 //   `slots.set`): in the directory of the project's current stage, from the effectivity table (T55).
 //   T57's `recorded_in` is where the decision is recorded, from the injected `recordedIn`: the
@@ -25,13 +27,14 @@
 // the export knows how to fill. A column of main it does not know leaves that table unwritten, with
 // a note, until the export learns it.
 // The `wait` of T56 (verification L-f of batch 2) is shownWait of atlas/shared/ledger/wait.ts, the
-// one copy koine/0.3/A03/T01 uses too: `owner-pause`, else `stopped` (with the stop's `until`), else
-// the set wait, else `not-in-slot` (then BLOCKED). The `next` of T58 skips the numbers the agent
+// one copy koine/0.3/A03/T01's function uses too: `owner-pause`, else `stopped` (with the stop's
+// `until`), else the set wait, else `not-in-slot` (then BLOCKED). The `next` of T58 skips the numbers the agent
 // handed to sessions and no event names yet (review L2; injected as `taken`).
 
 import { splitNumber } from '../../shared/ledger/guards.ts';
 import { byCodePoint, groupOfEvent, type Group, type LedgerEvent, type Projection, type TaskState } from '../../shared/ledger/projection.ts';
 import type { LedgerSpec } from '../../shared/ledger/spec.ts';
+import type { Slots, TaskSlot } from '../../shared/ledger/next.ts';
 import { shownWait, shownWork, stopUntils } from '../../shared/ledger/wait.ts';
 import { tsvTable, type Cell } from './tsv.ts';
 
@@ -75,6 +78,12 @@ export interface ExportView {
   planTasks(project: string, stage: string): readonly string[] | undefined;
   /** Whether a task holds an active slot by TS-17; undefined while unwired. */
   inActiveSlot(task: string): boolean | undefined;
+  /**
+   * The active slots of a stage on the projection's main group and the exported events (the function
+   * of atlas/shared/ledger/next.ts; koine/0.3/A03/T01); when given, T56's slot, wait and work state are
+   * its reading, and inActiveSlot is not asked.
+   */
+  slots?(project: string, stage: string, input: FindingsInput): Slots | undefined;
   /**
    * The status page rendered from a stage's tables (file name → text) and the ledger (the main group
    * and the exported events: ledger/import/render.ts, koine/0.3/A05/T02); undefined while unwired.
@@ -133,24 +142,32 @@ function table(view: ExportView, type: SnapshotType, rows: readonly Row[], notes
   return tsvTable(header, rows.map(r => header.map(c => r[c])));
 }
 
-/** A T56 row for a task; undefined when the slot is not known. */
-function taskRow(spec: LedgerSpec, view: ExportView, extras: Extras, task: string, t: TaskState | undefined): Row | undefined {
-  const slot = t?.slot === 'assign' ? true : t?.slot === 'release' ? false : view.inActiveSlot(task);
+/**
+ * A T56 row for a task; undefined when the slot is not known. With the function's reading of the stage
+ * (`slots`), its slot, wait and work state; a task the reading lacks (cancelled, or not in the plan)
+ * holds no slot.
+ */
+function taskRow(spec: LedgerSpec, view: ExportView, extras: Extras, task: string, t: TaskState | undefined, slots?: Slots): Row | undefined {
+  const r: TaskSlot | undefined = slots?.tasks.get(task);
+  // Without the function's reading: a designation holds a slot, a release only undoes it (OD-D293 question 1).
+  const slot = slots ? r?.active ?? false : t?.slot === 'assign' ? true : view.inActiveSlot(task);
   if (slot === undefined) return undefined;
-  if (!t) return row('T56', [task, spec.work.planned, spec.work.result, '', null, null, null, null, null, null, slot ? '是' : '否', [], [], 0]);
-  const wait = shownWait(t, { inSlot: slot, stopUntil: extras.stopUntil.get(task) ?? null });
-  return row('T56', [task, shownWork(spec, t, wait), t.result, START[t.start], t.batch, t.phase, t.round, wait?.reason, wait?.on, wait?.until, slot ? '是' : '否', t.checked, t.pending, t.seq]);
+  if (!t) return row('T56', [task, r?.work ?? spec.work.planned, spec.work.result, '', null, null, null, null, null, null, slot ? '是' : '否', [], [], 0]);
+  const wait = r ? r.wait : shownWait(t, { inSlot: slot, stopUntil: extras.stopUntil.get(task) ?? null });
+  const work = r ? r.work : shownWork(spec, t, wait);
+  return row('T56', [task, work, t.result, START[t.start], t.batch, t.phase, t.round, wait?.reason, wait?.on, wait?.until, slot ? '是' : '否', t.checked, t.pending, t.seq]);
 }
 
 /** T56 of a project's stage; undefined while the plan or the slot function is unwired. */
-function tasksRows(spec: LedgerSpec, view: ExportView, extras: Extras, g: Group, project: string, stage: string): Row[] | undefined {
+function tasksRows(spec: LedgerSpec, view: ExportView, extras: Extras, g: Group, project: string, stage: string, events: readonly LedgerEvent[]): Row[] | undefined {
   const plan = view.planTasks(project, stage);
   if (plan === undefined) return undefined;
+  const slots = view.slots?.(project, stage, { group: g, events });
   const prefix = `${project}/${stage}/`;
   const ids = [...new Set([...plan, ...Object.keys(g.tasks).filter(k => k.startsWith(prefix))])].sort(byCodePoint);
   const rows: Row[] = [];
   for (const id of ids) {
-    const r = taskRow(spec, view, extras, id, own(g.tasks, id));
+    const r = taskRow(spec, view, extras, id, own(g.tasks, id), slots);
     if (!r) return undefined;
     rows.push(r);
   }
@@ -233,7 +250,7 @@ export function snapshotFiles(spec: LedgerSpec, p: Projection, extras: Extras, v
         const text = table(view, type, rows, notes, `${dir}/${name}`);
         if (text !== undefined) tables.set(name, text);
       };
-      const tasks = tasksRows(spec, view, extras, g, project, stage);
+      const tasks = tasksRows(spec, view, extras, g, project, stage, events);
       if (tasks === undefined) notes.push(`${dir}/tasks.tsv: the plan view or the active-slot function is not wired; not written`);
       else put('tasks.tsv', 'T56', tasks);
       if (view.stages.get(project) === stage) {
