@@ -1741,6 +1741,78 @@ Tests: `tests/ledger/import.test.ts`, on the five projects' samples in `tests/fi
 reads), committed into a
 temporary repository; the mirror and the reconciler on a temporary main merged into with `--no-ff`.
 
+### Reading the export
+
+The extractor, the slice, the replay and the site read a switched project's current stage from the
+export (koine's `metadata.md`, 台账, 导出、对账与重建 and 指向页; ADR-0076 decisions 8, 10 and 15;
+koine/0.3/A05/T02 D3). With no switched project nothing below changes the bundle.
+
+- Which projects: the ledger effectivity table (T55, `docs/governance/tracking.md#台账生效表`) at the
+  commit read (`extractor/lib/ledger-view.ts`). 台账 is switched; 影子, 已回退 and no row are read
+  from the pages (a rollback reads the page again). A row that is not a project key, a version and
+  one of the three states is the error `ledger-table-row` and its project is read from its pages.
+- Which export: the `ledger` branch of the koine repository the extractor reads, at its tip
+  (`origin/ledger`, else `ledger`; `ATLAS_LEDGER_REF=<ref>` names another), loaded as the export
+  loads it (`ledger/export/branch.ts`). Of a switched project only the directory of the stage the
+  table names is read, `snapshot/<project>-<stage>/` (0.3's DD-214: an earlier stage's snapshots
+  stay on the branch, and a commit whose table names that stage reads them): the rendered page
+  `status.md`, `tasks.tsv` (T56), `decisions.tsv` (T57) and `findings.tsv` (T61) by their header
+  names. The events are replayed with the shared projection for the criteria a claim leaves pending
+  or rejected and for the cutover's stage. Errors: `ledger-export-missing` (no branch),
+  `ledger-export-unreadable` (not what the export writes); info `ledger-export-pending` (the
+  instantiation of a switched project's new stage: the export has no directory of it yet).
+- The pages: a switched project's status pages from its cutover stage on are pointer pages, read
+  only for their exception sections (版本检查点, 样件登记); the status rows, 活动位数, decisions and
+  findings come from the rendered page, whose sources are the branch commit and
+  `snapshot/<project>-<stage>/status.md` (`sources/status.ts`). The stage checks run on the rendered
+  page (`sources/stages.ts`, `stage-pages.ts`): a rendered split stage holds each milestone page's
+  rows under the milestone's ID (`stage-page-row`); the milestone rows, their COMPLETE against the
+  tasks and 下一步 are the ledger's mirror and are not checked; a reserved row is judged by T56's
+  `slot` (not at all while the export writes no `tasks.tsv`). The progress overview's row of a
+  switched project, and only of one, says `见台账` (`readme-state-value` otherwise), its first link
+  still the pointer page.
+- The join: what the export has no row of (a task a plan change added, a stage closed after the
+  switch) is the ledger's state when it has events of the task, else PLANNED, NOT RUN, without
+  `join-status-missing`; the active slots are T56's (TS-17's where T56 is not written) and only a
+  reserved row's is cross-checked; `Version.ledger` names the export, `Task.ledger` T56's seq, start
+  and slot, `Finding.ledger` and `OwnerDecision.ledger` T61's and T57's seq, `Criterion.ledger` a
+  pending or rejected claim; `Core.ledger` the branch, its HEAD.json and where each seq is.
+- History (`timeline.ts`): from the commit whose table switches a project, its rendered page as the
+  branch had it at each commit's time is one more tracked page; a stage closed while switched keeps
+  its last rendered page, and a rollback drops it.
+- The slice quotes a switched stage's status row, findings and decisions from the rendered page
+  through git at the branch commit; the replay command reads them through the extractor and the
+  slice.
+- References: `台账#<seq>` and a pinned line of the export
+  (`koine@<commit>:events/<UTC day>.jsonl:<line>`, `koine@<commit>:snapshot/<project>-<stage>/<file>:<line>`)
+  are ledger references (`shared/ids.ts`, kind `ledger`), never a PR or a commit of main; the gate's
+  bare `#N` rule does not report `台账#<seq>`.
+- The site (`src/lib/ledger.ts`): each entity page marks its source, `台账#<seq>` linked to the line
+  of the events file or the commit (`main@<commit>`); a criterion shows 待证 or 驳回 (with the claim's
+  seq and reason) and a task 开工待证; ledger references link to the branch; a link whose text names
+  a finding into the 发现登记 or 已处置 of a switched project's pointer page goes to the finding; on a
+  closed koine stage's page the rows of the findings the ledger imported are marked 在台账.
+- `/quality`'s ledger group (`shared/ledger-quality.ts`, `extractor/ledger-quality.ts`), all info:
+  对账不符 (`ledger-reconcile-mismatch`, the reconciler's self-check and periodic review of
+  koine/0.3/A05/T01, which the pusher adds to the bundle; shown only); 被驳回的宣称
+  (`ledger-claim-rejected`: each `claim.reject`); 待证过久而 PR 已关闭 (`ledger-claim-stale`: a claim
+  pending `CLAIM_STALE_DAYS` days or more, rejected that late as its pull request closed without
+  merging, or still pending at the export time); 导出滞后 (`ledger-export-lag`: HEAD.json's
+  `reconciled_through` is not the commit read nor after it); 影子差异 (`ledger-shadow-diff`: each
+  difference of the shadow report `ATLAS_SHADOW_REPORT=<file>` names, before any cutover too); 未关联的
+  PR (`ledger-pr-unlinked`: a PR merged after a cutover that changes that project's records and whose
+  merge commit no claim confirms). The shadow report (koine/0.3/A05/T02 D4) is one JSON object
+  (`ShadowReport` of `extractor/ledger-quality.ts`): `schema` 1, `day`, `commit` and `ledger` (the main
+  and branch commits compared), `differences` (each `project`, `kind` entity, edge or next, `id`, and
+  the two sides' values `page` and `export`) and `sha256` (`page`, `export`).
+
+Tests: `tests/ledger/read-export.test.ts` (the view and the pages, on the importer's samples exported
+through batch 1's importer and renderer, `tests/ledger/fixture-read.ts`), `read-export-sync.test.ts`
+(the whole extractor, the slice and the ledger group of /quality), `read-export-replay.test.ts` (the
+replay command), `references.test.ts`, `tests/stages/ledger-read.test.ts`,
+`tests/timeline/ledger.test.ts`, `tests/site/ledger.test.ts` and `e2e/ledger.spec.ts` (the fixture
+bundle's kalyx 0.2 reads as switched).
+
 ## Deployment
 
 The site runs as a private service behind authentik login, on an internal and a public host name; see [deploy/README.md](deploy/README.md).
