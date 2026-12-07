@@ -24,6 +24,7 @@ import { Extras, KNOWN, snapshotFiles, type ExportView } from '../../ledger/expo
 import { isOld, readRecord } from '../../ledger/reconcile/records.ts';
 import { dispositionGuard, hasDecisionBasis, type FindingView, type LedgerState } from '../../shared/ledger/guards.ts';
 import { replay, type LedgerEvent, type Projection } from '../../shared/ledger/projection.ts';
+import { isClosedWithoutMerge } from '../../shared/ledger/reasons.ts';
 import { A, ACTOR, FakeServer, samplePlan, spec } from './agent-fixture.ts';
 
 const LIMIT = { timeout: 30_000 };
@@ -339,6 +340,8 @@ describe('pull requests closed without a merge (no 7; review 1 L4)', () => {
     await w.rc.tick();
     expect(w.written()).toHaveLength(1);
     expect(w.written()[0]).toMatchObject({ type: 'claim.reject', subject: A, mode: 'shadow', payload: { claim: 'start', record: START, reason: 'the pull request koine#950 was closed without merging' } });
+    // the ledger group of /quality recognises the reason the reconciler writes (shared/ledger/reasons.ts; koine/0.3/A05/T02 D3, review 1 M3)
+    expect(isClosedWithoutMerge(payload(w.written()[0]).reason as string)).toBe(true);
     expect(w.state()?.closedAt).toBe('2026-12-06T09:30:00Z');
     await w.rc.tick();
     expect(p.asked).toEqual([ROOT_TIME, '2026-12-06T09:30:00Z']);

@@ -20,7 +20,7 @@ import { cn } from '@/lib/cn';
 import { BacklinksSection, RelationsSection } from '@/entities/GenericEntityView';
 import { RichTitle } from '@/components/RichTitle';
 import { AsOfNote, StateChip } from '@/views/asof-ui';
-import { batchLabel, columnLabel, TICK_VIA_LABEL } from './CriteriaSection';
+import { batchLabel, columnLabel, LedgerState, TICK_VIA_LABEL } from './CriteriaSection';
 import { RecordChip } from './links';
 import { criterionRows, sortedBatches } from './model';
 import { SourceExcerpt } from './SourceExcerpt';
@@ -102,6 +102,7 @@ export function CriterionPage({ criterion: c }: { criterion: Criterion }) {
               {live ? '待勾选' : '未勾选'}
             </span>
           )}
+          {c.ledger && <LedgerState c={c} />}
           {task && <StatusBadge work={task.work} result={task.result} size="sm" showResult />}
           {row && row.textOnly && row.latest ? (
             <span className="tabular text-xs text-ink-2" title="这一计数与分母清单的总数对不上，只列原文" data-text-only="true">

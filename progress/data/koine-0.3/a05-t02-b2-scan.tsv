@@ -1,0 +1,92 @@
+no	change	code	frozen	location	category	task	check	note
+48	删去	work-milestones	koine@57c777d3:atlas/ci/facts.ts:91	-	k04	koine/0.3/A01/T01	-	随 K04 退役由 `koine/0.3/A01/T01` 批 3 删去（koine#973，ADR-0074 决策 5）；比较项的去处见 `progress/data/koine-0.3/a01-t01-d4.tsv`
+49	删去	work-tasks	koine@57c777d3:atlas/ci/facts.ts:91	-	k04	koine/0.3/A01/T01	-	随 K04 退役由 `koine/0.3/A01/T01` 批 3 删去（koine#973，ADR-0074 决策 5）；比较项的去处见 `progress/data/koine-0.3/a01-t01-d4.tsv`
+50	删去	findings	koine@57c777d3:atlas/ci/facts.ts:99	-	k04	koine/0.3/A01/T01	-	随 K04 退役由 `koine/0.3/A01/T01` 批 3 删去（koine#973，ADR-0074 决策 5）；比较项的去处见 `progress/data/koine-0.3/a01-t01-d4.tsv`
+51	删去	finding-assignees	koine@57c777d3:atlas/ci/facts.ts:100	-	k04	koine/0.3/A01/T01	-	随 K04 退役由 `koine/0.3/A01/T01` 批 3 删去（koine#973，ADR-0074 决策 5）；比较项的去处见 `progress/data/koine-0.3/a01-t01-d4.tsv`
+52	删去	od-open	koine@57c777d3:atlas/ci/facts.ts:102	-	k04	koine/0.3/A01/T01	-	随 K04 退役由 `koine/0.3/A01/T01` 批 3 删去（koine#973，ADR-0074 决策 5）；比较项的去处见 `progress/data/koine-0.3/a01-t01-d4.tsv`
+53	删去	od-decided	koine@57c777d3:atlas/ci/facts.ts:103	-	k04	koine/0.3/A01/T01	-	随 K04 退役由 `koine/0.3/A01/T01` 批 3 删去（koine#973，ADR-0074 决策 5）；比较项的去处见 `progress/data/koine-0.3/a01-t01-d4.tsv`
+54	删去	overview	koine@57c777d3:atlas/ci/facts.ts:110	-	k04	koine/0.3/A01/T01	-	随 K04 退役由 `koine/0.3/A01/T01` 批 3 删去（koine#973，ADR-0074 决策 5）；比较项的去处见 `progress/data/koine-0.3/a01-t01-d4.tsv`
+55	照原行	register-finding	koine@57c777d3:atlas/ci/warnings.ts:153	koine@707558ef:atlas/ci/warnings.ts:153	register	-	-	-
+56	照原行	join-finding-late-claim	koine@57c777d3:atlas/extractor/join.ts:626	koine@707558ef:atlas/extractor/join.ts:619	finding	-	-	-
+57	照原行	join-status-missing	koine@57c777d3:atlas/extractor/join.ts:652	koine@707558ef:atlas/extractor/join.ts:645	status-row	-	-	-
+58	照原行	join-status-unknown	koine@57c777d3:atlas/extractor/join.ts:665	koine@707558ef:atlas/extractor/join.ts:658	status-row	-	-	-
+59	照原行	join-finding-history-missing	koine@57c777d3:atlas/extractor/join.ts:931	koine@707558ef:atlas/extractor/join.ts:924	history	-	-	-
+60	照原行	join-finding-source-record	koine@57c777d3:atlas/extractor/join.ts:1012	koine@707558ef:atlas/extractor/join.ts:1005	finding	-	-	-
+61	照原行	join-od-decider-unconfirmed	koine@57c777d3:atlas/extractor/join.ts:1105	koine@707558ef:atlas/extractor/join.ts:1098	decision	-	-	-
+62	照原行	active-slot-mismatch	koine@57c777d3:atlas/extractor/join.ts:1173	koine@707558ef:atlas/extractor/join.ts:1166	next	-	-	-
+63	照原行	active-slot-mismatch	koine@57c777d3:atlas/extractor/join.ts:1176	koine@707558ef:atlas/extractor/join.ts:1169	reserved	-	-	-
+64	照原行	active-slot-mismatch	koine@57c777d3:atlas/extractor/join.ts:1178	koine@707558ef:atlas/extractor/join.ts:1171	next	-	-	-
+65	照原行	active-slot-mismatch	koine@57c777d3:atlas/extractor/join.ts:1180	koine@707558ef:atlas/extractor/join.ts:1173	reserved	-	-	-
+66	移位	finding-assignee-unknown	koine@57c777d3:atlas/extractor/join.ts:1189	koine@707558ef:atlas/extractor/sources/stage-pages.ts:470	finding	koine/0.3/A01/T01	-	由 `atlas/extractor/join.ts` 移到 `atlas/extractor/sources/stage-pages.ts`（koine#962）
+66	移位	finding-assignee-unknown	koine@57c777d3:atlas/extractor/join.ts:1189	koine@707558ef:atlas/extractor/sources/stage-pages.ts:471	finding	koine/0.3/A01/T01	-	由 `atlas/extractor/join.ts` 移到 `atlas/extractor/sources/stage-pages.ts`（koine#962）；同一核对的第 2 处
+67	照原行	join-project-state-derived	koine@57c777d3:atlas/extractor/join.ts:1219	koine@707558ef:atlas/extractor/join.ts:1207	overview	-	-	-
+68	照原行	join-current-version	koine@57c777d3:atlas/extractor/join.ts:1227	koine@707558ef:atlas/extractor/join.ts:1215	overview	-	-	-
+69	照原行	join-dangling-ref	koine@57c777d3:atlas/extractor/join.ts:1498	koine@707558ef:atlas/extractor/join.ts:1486	reference	-	-	-
+70	照原行	stage-page-row	koine@57c777d3:atlas/extractor/sources/stages.ts:353	koine@707558ef:atlas/extractor/sources/stages.ts:345	status-row	-	-	-
+71	照原行	stage-id-invalid	koine@57c777d3:atlas/extractor/sources/stages.ts:370	koine@707558ef:atlas/extractor/sources/stages.ts:362	status-row	-	-	-
+72	照原行	stage-id-stage	koine@57c777d3:atlas/extractor/sources/stages.ts:374	koine@707558ef:atlas/extractor/sources/stages.ts:366	status-row	-	-	-
+73	照原行	stage-status-duplicate	koine@57c777d3:atlas/extractor/sources/stages.ts:398	koine@707558ef:atlas/extractor/sources/stages.ts:390	status-row	-	-	-
+74	照原行	stage-status-row	koine@57c777d3:atlas/extractor/sources/stages.ts:400	koine@707558ef:atlas/extractor/sources/stages.ts:392	status-row	-	-	-
+75	照原行	stage-status-note	koine@57c777d3:atlas/extractor/sources/stages.ts:406	koine@707558ef:atlas/extractor/sources/stages.ts:398	status-row	-	-	-
+76	照原行	stage-status-unpassed	koine@57c777d3:atlas/extractor/sources/stages.ts:410	koine@707558ef:atlas/extractor/sources/stages.ts:402	status-row	-	-	-
+77	照原行	stage-status-cancelled	koine@57c777d3:atlas/extractor/sources/stages.ts:456	koine@707558ef:atlas/extractor/sources/stages.ts:448	status-row	-	-	-
+78	照原行	stage-status-undefined	koine@57c777d3:atlas/extractor/sources/stages.ts:457	koine@707558ef:atlas/extractor/sources/stages.ts:449	status-row	-	-	-
+79	照原行	stage-status-missing	koine@57c777d3:atlas/extractor/sources/stages.ts:460	koine@707558ef:atlas/extractor/sources/stages.ts:452	status-row	-	-	-
+80	照原行	stage-complete-dependency	koine@57c777d3:atlas/extractor/sources/stages.ts:465	koine@707558ef:atlas/extractor/sources/stages.ts:457	mirror	-	-	-
+81	照原行	stage-queue-order	koine@57c777d3:atlas/extractor/sources/stages.ts:525	koine@707558ef:atlas/extractor/sources/stages.ts:517	status-input	-	-	-
+82	照原行	stage-queue-dependency	koine@57c777d3:atlas/extractor/sources/stages.ts:527	koine@707558ef:atlas/extractor/sources/stages.ts:519	status-input	-	-	-
+83	照原行	stage-depth	koine@57c777d3:atlas/extractor/sources/stages.ts:611	koine@707558ef:atlas/extractor/sources/stages.ts:603	status-input	-	-	-
+84	照原行	table-header-drift	koine@57c777d3:atlas/extractor/sources/status.ts:655	koine@707558ef:atlas/extractor/sources/status.ts:654	page	-	-	-
+85	照原行	table-row-width	koine@57c777d3:atlas/extractor/sources/status.ts:666	koine@707558ef:atlas/extractor/sources/status.ts:665	page	-	-	-
+86	照原行	status-header-variant	koine@57c777d3:atlas/extractor/sources/status.ts:691	koine@707558ef:atlas/extractor/sources/status.ts:690	page	-	-	-
+87	照原行	status-bad-id	koine@57c777d3:atlas/extractor/sources/status.ts:698	koine@707558ef:atlas/extractor/sources/status.ts:697	status-row	-	-	-
+88	照原行	status-foreign-id	koine@57c777d3:atlas/extractor/sources/status.ts:702	koine@707558ef:atlas/extractor/sources/status.ts:701	status-row	-	-	-
+89	照原行	status-vocabulary	koine@57c777d3:atlas/extractor/sources/status.ts:707	koine@707558ef:atlas/extractor/sources/status.ts:706	status-row	-	-	-
+90	照原行	status-result-unparsed	koine@57c777d3:atlas/extractor/sources/status.ts:713	koine@707558ef:atlas/extractor/sources/status.ts:712	status-row	-	-	-
+91	照原行	status-free-text	koine@57c777d3:atlas/extractor/sources/status.ts:717	koine@707558ef:atlas/extractor/sources/status.ts:716	status-row	-	-	-
+92	照原行	status-duplicate	koine@57c777d3:atlas/extractor/sources/status.ts:733	koine@707558ef:atlas/extractor/sources/status.ts:732	status-row	-	-	-
+93	移位	slot-count-unparsed	koine@57c777d3:atlas/extractor/sources/status.ts:863	koine@707558ef:atlas/extractor/sources/stage-pages.ts:273	slots	koine/0.3/A01/T01	-	由 `atlas/extractor/sources/status.ts` 移到 `atlas/extractor/sources/stage-pages.ts`（koine#962）
+94	照原行	next-item-unparsed	koine@57c777d3:atlas/extractor/sources/status.ts:882	koine@707558ef:atlas/extractor/sources/status.ts:877	next	-	-	-
+95	照原行	od-duplicate	koine@57c777d3:atlas/extractor/sources/status.ts:969	koine@707558ef:atlas/extractor/sources/status.ts:964	decision	-	-	-
+96	照原行	od-bad-id	koine@57c777d3:atlas/extractor/sources/status.ts:986	koine@707558ef:atlas/extractor/sources/status.ts:999	decision	-	-	-
+97	照原行	od-bad-id	koine@57c777d3:atlas/extractor/sources/status.ts:1009	koine@707558ef:atlas/extractor/sources/status.ts:1022	decision	-	-	-
+98	照原行	od-bad-day	koine@57c777d3:atlas/extractor/sources/status.ts:1020	koine@707558ef:atlas/extractor/sources/status.ts:1033	decision	-	-	-
+99	照原行	finding-bad-id	koine@57c777d3:atlas/extractor/sources/status.ts:1225	koine@707558ef:atlas/extractor/sources/status.ts:1256	finding	-	-	-
+100	照原行	finding-duplicate	koine@57c777d3:atlas/extractor/sources/status.ts:1230	koine@707558ef:atlas/extractor/sources/status.ts:1261	finding	-	-	-
+101	照原行	finding-prefix-project	koine@57c777d3:atlas/extractor/sources/status.ts:1236	koine@707558ef:atlas/extractor/sources/status.ts:1267	finding	-	-	-
+102	移位	finding-date	koine@57c777d3:atlas/extractor/sources/status.ts:1239	koine@707558ef:atlas/extractor/sources/stage-pages.ts:442	finding	koine/0.3/A01/T01	-	由 `atlas/extractor/sources/status.ts` 移到 `atlas/extractor/sources/stage-pages.ts`（koine#962），代码由 `finding-bad-day` 改为 `finding-date`
+103	移位	finding-state-table	koine@57c777d3:atlas/extractor/sources/status.ts:1253	koine@707558ef:atlas/extractor/sources/stage-pages.ts:436	finding	koine/0.3/A01/T01	-	由 `atlas/extractor/sources/status.ts` 移到 `atlas/extractor/sources/stage-pages.ts`（koine#962），代码由 `finding-state-vocabulary` 改为 `finding-state-table`
+103	移位	finding-state-table	koine@57c777d3:atlas/extractor/sources/status.ts:1253	koine@707558ef:atlas/extractor/sources/stage-pages.ts:438	finding	koine/0.3/A01/T01	-	由 `atlas/extractor/sources/status.ts` 移到 `atlas/extractor/sources/stage-pages.ts`（koine#962），代码由 `finding-state-vocabulary` 改为 `finding-state-table`；同一核对的第 2 处
+104	移位	finding-assignee-format	koine@57c777d3:atlas/extractor/sources/status.ts:1268	koine@707558ef:atlas/extractor/sources/stage-pages.ts:461	finding	koine/0.3/A01/T01	-	由 `atlas/extractor/sources/status.ts` 移到 `atlas/extractor/sources/stage-pages.ts`（koine#962）
+104	移位	finding-assignee-format	koine@57c777d3:atlas/extractor/sources/status.ts:1268	koine@707558ef:atlas/extractor/sources/stage-pages.ts:466	finding	koine/0.3/A01/T01	-	由 `atlas/extractor/sources/status.ts` 移到 `atlas/extractor/sources/stage-pages.ts`（koine#962）；同一核对的第 2 处
+105	照原行	readme-unknown-project	koine@57c777d3:atlas/extractor/sources/status.ts:1439	koine@707558ef:atlas/extractor/sources/status.ts:1449	overview	-	-	-
+106	照原行	status-vocabulary	koine@57c777d3:atlas/extractor/sources/status.ts:1443	koine@707558ef:atlas/extractor/sources/status.ts:1453	overview	-	-	-
+107	照原行	status-duplicate	koine@57c777d3:atlas/extractor/sources/status.ts:1601	koine@707558ef:atlas/extractor/sources/status.ts:1609	status-row	-	-	-
+108	照原行	next-unknown-task	koine@57c777d3:atlas/extractor/sources/status.ts:1622	koine@707558ef:atlas/extractor/sources/status.ts:1630	next	-	-	-
+109	移位	readme-record-link	koine@57c777d3:atlas/extractor/sources/status.ts:1656	koine@707558ef:atlas/extractor/sources/stage-pages.ts:619	overview	koine/0.3/A01/T01	-	由 `atlas/extractor/sources/status.ts` 移到 `atlas/extractor/sources/stage-pages.ts`（koine#973）
+110	移位	readme-state-value	koine@57c777d3:atlas/extractor/sources/status.ts:1670	koine@707558ef:atlas/extractor/sources/stage-pages.ts:626	overview	koine/0.3/A01/T01	-	由 `atlas/extractor/sources/status.ts` 移到 `atlas/extractor/sources/stage-pages.ts`（koine#973）
+111	移位	readme-state-stale	koine@57c777d3:atlas/extractor/sources/status.ts:1675	koine@707558ef:atlas/extractor/sources/stage-pages.ts:628	overview	koine/0.3/A01/T01	-	由 `atlas/extractor/sources/status.ts` 移到 `atlas/extractor/sources/stage-pages.ts`（koine#973）
+112	移位	readme-state-stale	koine@57c777d3:atlas/extractor/sources/status.ts:1678	koine@707558ef:atlas/extractor/sources/stage-pages.ts:630	overview	koine/0.3/A01/T01	-	由 `atlas/extractor/sources/status.ts` 移到 `atlas/extractor/sources/stage-pages.ts`（koine#973）
+113	照原行	table-row-width	koine@57c777d3:atlas/extractor/timeline.ts:245	koine@707558ef:atlas/extractor/timeline.ts:245	history	-	-	-
+114	照原行	status-row-id	koine@57c777d3:atlas/extractor/timeline.ts:271	koine@707558ef:atlas/extractor/timeline.ts:271	history	-	-	-
+115	照原行	status-row-duplicate	koine@57c777d3:atlas/extractor/timeline.ts:275	koine@707558ef:atlas/extractor/timeline.ts:275	history	-	-	-
+116	照原行	status-vocabulary	koine@57c777d3:atlas/extractor/timeline.ts:283	koine@707558ef:atlas/extractor/timeline.ts:283	history	-	-	-
+117	照原行	status-vocabulary	koine@57c777d3:atlas/extractor/timeline.ts:284	koine@707558ef:atlas/extractor/timeline.ts:284	history	-	-	-
+118	照原行	finding-bad-id	koine@57c777d3:atlas/extractor/timeline.ts:306	koine@707558ef:atlas/extractor/timeline.ts:306	history	-	-	-
+119	照原行	finding-duplicate	koine@57c777d3:atlas/extractor/timeline.ts:310	koine@707558ef:atlas/extractor/timeline.ts:310	history	-	-	-
+120	照原行	finding-state-vocabulary	koine@57c777d3:atlas/extractor/timeline.ts:320	koine@707558ef:atlas/extractor/timeline.ts:320	history	-	-	-
+121	照原行	od-bad-id	koine@57c777d3:atlas/extractor/timeline.ts:345	koine@707558ef:atlas/extractor/timeline.ts:345	history	-	-	-
+122	照原行	od-duplicate	koine@57c777d3:atlas/extractor/timeline.ts:349	koine@707558ef:atlas/extractor/timeline.ts:349	history	-	-	-
+137	追加	next-step-shape	-	koine@707558ef:atlas/extractor/sources/stage-pages.ts:294	next	koine/0.3/A01/T01	已切换项目不再核对（受检的镜像）；用例	T10 下一步的写法与条数（受检的镜像）；koine#962 移入 `atlas/extractor/sources/stage-pages.ts`
+138	追加	reserved-next-step	-	koine@707558ef:atlas/extractor/sources/stage-pages.ts:400	reserved	koine/0.3/A01/T01	已切换项目改对导出判（渲染页发现登记的承接任务与 T56 的活动位）；用例	预留行：T09 对 T10；koine#962 移入 `atlas/extractor/sources/stage-pages.ts`
+139	追加	reserved-next-step	-	koine@707558ef:atlas/extractor/sources/stage-pages.ts:402	reserved	koine/0.3/A01/T01	已切换项目改对导出判（渲染页发现登记的承接任务与 T56 的活动位）；用例	预留行：T10 对 T14 承接任务列；koine#962 移入 `atlas/extractor/sources/stage-pages.ts`
+140	追加	reserved-next-step	-	koine@707558ef:atlas/extractor/sources/stage-pages.ts:404	reserved	koine/0.3/A01/T01	已切换项目改对导出判（渲染页发现登记的承接任务与 T56 的活动位）；用例	预留行：T10 对 T14 承接任务列与依赖；koine#962 移入 `atlas/extractor/sources/stage-pages.ts`
+141	追加	finding-register	-	koine@707558ef:atlas/extractor/sources/stage-pages.ts:422	finding	koine/0.3/A01/T01	已切换项目改对渲染页判；用例	T14 发现两表的表头；koine#962 移入 `atlas/extractor/sources/stage-pages.ts`
+142	追加	finding-register	-	koine@707558ef:atlas/extractor/sources/stage-pages.ts:426	finding	koine/0.3/A01/T01	已切换项目改对渲染页判；用例	T14 发现两表的表头相同；koine#962 移入 `atlas/extractor/sources/stage-pages.ts`
+143	追加	finding-severity	-	koine@707558ef:atlas/extractor/sources/stage-pages.ts:444	finding	koine/0.3/A01/T01	已切换项目改对渲染页判；用例	T14 发现的分级前缀；koine#962 移入 `atlas/extractor/sources/stage-pages.ts`
+144	追加	finding-register	-	koine@707558ef:atlas/extractor/sources/stage-pages.ts:450	finding	koine/0.3/A01/T01	已切换项目改对渲染页判；用例	T14 发现登记的承接任务列；koine#962 移入 `atlas/extractor/sources/stage-pages.ts`
+145	追加	stage-status-queue-position	-	koine@707558ef:atlas/extractor/sources/stage-pages.ts:502	status-row	koine/0.3/A01/T01	已切换项目改对渲染页判；用例	T09 说明格不写队列位次；koine#962 移入 `atlas/extractor/sources/stage-pages.ts`
+146	追加	stage-milestone-state	-	koine@707558ef:atlas/extractor/sources/stage-pages.ts:509	mirror	koine/0.3/A01/T01	已切换项目不再核对（受检的镜像）；用例	T08 里程碑行对任务（受检的镜像）；koine#962 移入 `atlas/extractor/sources/stage-pages.ts`
+147	追加	stage-milestone-note	-	koine@707558ef:atlas/extractor/sources/stage-pages.ts:513	mirror	koine/0.3/A01/T01	已切换项目不再核对（受检的镜像）；用例	T08 里程碑行的说明对任务（受检的镜像）；koine#962 移入 `atlas/extractor/sources/stage-pages.ts`
+148	追加	readme-project-row	-	koine@707558ef:atlas/extractor/sources/stage-pages.ts:609	overview	koine/0.3/A01/T01	已切换项目照 T16 的写法（`见台账`）核对；用例	T16 该项目一行的格数；koine#973 移入 `atlas/extractor/sources/stage-pages.ts`
+149	追加	od-table-place	-	koine@707558ef:atlas/extractor/sources/status.ts:985	decision	koine/0.3/A01/T01	已切换项目改对渲染页判；用例	T12/T13 决定表所在的节；koine#973 移入 `atlas/extractor/sources/status.ts`

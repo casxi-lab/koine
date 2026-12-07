@@ -46,12 +46,19 @@ export interface LinkTarget {
   internal: boolean;
 }
 
-/** Rewrite link and definition URLs (relative .md links → in-site routes, other files → GitHub). */
-export function remarkLinks(opts: { rewrite: (url: string) => LinkTarget | undefined }) {
+/** The plain text of a node's children (a link's text). */
+const plainChildren = (node: Nodes): string =>
+  'value' in node && typeof node.value === 'string' ? node.value : 'children' in node ? (node.children as Nodes[]).map(plainChildren).join('') : '';
+
+/**
+ * Rewrite link and definition URLs (relative .md links → in-site routes, other files → GitHub). A link's text is
+ * given too (`rewrite`'s second argument): a link that names a finding may point at its entry (src/lib/ledger.ts).
+ */
+export function remarkLinks(opts: { rewrite: (url: string, text?: string) => LinkTarget | undefined }) {
   return (tree: Root) => {
     visit(tree, node => {
       if (node.type !== 'link' && node.type !== 'definition') return;
-      const t = opts.rewrite(node.url);
+      const t = opts.rewrite(node.url, node.type === 'link' ? plainChildren(node) : undefined);
       if (!t) return;
       node.url = t.href;
       if (node.type === 'link') {
@@ -66,7 +73,13 @@ export interface RefOptions {
   resolve: (id: string) => boolean;
   prRepo?: string;
   mainRepo?: string;
+  /** Where a ledger reference (`台账#<seq>`, a pinned line of the export) points; undefined leaves it text (koine/0.3/A05/T02 D3). */
+  ledgerHref?: (id: string) => string | undefined;
 }
+
+/** A link to a ledger reference (external: the `ledger` branch on GitHub). */
+const ledgerLink = (url: string, child: PhrasingContent): PhrasingContent =>
+  ({ type: 'link', url, children: [child], data: { hProperties: { dataInternal: '0', dataLedgerRef: '1' } } }) as PhrasingContent;
 
 function refNode(id: string, label: string, code: boolean, position?: Nodes['position']): PhrasingContent {
   // Unknown node with hName: mdast-util-to-hast turns it into <entity-ref data-id … data-label …>.
@@ -121,6 +134,15 @@ function splitText(value: string, opts: RefOptions): PhrasingContent[] | undefin
       changed = true;
       continue;
     }
+    if (r.kind === 'ledger') {
+      const href = opts.ledgerHref?.(r.id);
+      if (!href) continue;
+      text(value.slice(pos, r.start));
+      out.push(ledgerLink(href, { type: 'text', value: r.raw }));
+      pos = r.end;
+      changed = true;
+      continue;
+    }
     let id = r.id;
     let end = r.end;
     if (r.kind === 'adr') {
@@ -154,10 +176,13 @@ export function remarkEntityRefs(opts: RefOptions) {
       if (node.type === 'inlineCode') {
         const v = node.value.trim();
         const refs = scanRefs(v, { prRepo: opts.prRepo, mainRepo: opts.mainRepo, bareNumbers: false });
-        if (refs.length === 1 && refs[0].start === 0 && refs[0].end === v.length && !refs[0].range && opts.resolve(refs[0].id)) {
+        const whole = refs.length === 1 && refs[0].start === 0 && refs[0].end === v.length && !refs[0].range;
+        const href = whole && refs[0].kind === 'ledger' ? opts.ledgerHref?.(refs[0].id) : undefined;
+        if (href) (parent.children as Nodes[])[index] = ledgerLink(href, node) as Nodes;
+        else if (whole && refs[0].kind !== 'ledger' && opts.resolve(refs[0].id)) {
           (parent.children as Nodes[])[index] = refNode(refs[0].id, v, true, node.position);
         }
-        return;
+        return SKIP;
       }
       if (node.type === 'text') {
         const parts = splitText(node.value, opts);
@@ -167,6 +192,25 @@ export function remarkEntityRefs(opts: RefOptions) {
         }
       }
       return;
+    });
+  };
+}
+
+/**
+ * A mark after the first cell of table rows: `mark` takes the cell's text (backticks removed) and gives the link to
+ * append (the 在台账 mark of a closed koine stage's finding the ledger imported; src/lib/ledger.ts inLedgerMark).
+ */
+export function remarkRowMarks(opts: { mark: (cell: string) => { href: string; label: string } | undefined }) {
+  return (tree: Root) => {
+    visit(tree, 'tableRow', row => {
+      const first = row.children[0];
+      if (!first) return;
+      const m = opts.mark(plainChildren(first as Nodes).replace(/`/g, '').trim());
+      if (!m) return;
+      first.children.push({ type: 'text', value: ' ' }, {
+        type: 'link', url: m.href, children: [{ type: 'text', value: m.label }],
+        data: { hProperties: { dataInternal: '1', dataLedgerMark: '1' } },
+      } as PhrasingContent);
     });
   };
 }

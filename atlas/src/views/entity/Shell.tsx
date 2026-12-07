@@ -8,6 +8,7 @@ import type { Entity, EntityId, EntityKind, ProjectId } from '@shared/model';
 import { KindIcon } from '@/components/KindIcon';
 import { ProjectBadge } from '@/components/ProjectBadge';
 import { SourceLink } from '@/components/SourceLink';
+import { SourceMark } from '@/components/SourceMark';
 import { RichTitle } from '@/components/RichTitle';
 import { buttonVariants } from '@/components/ui/button';
 import { entityHref, useAtlas, type Atlas, type HrefOptions } from '@/data';
@@ -131,6 +132,7 @@ export function EntityHeader({
               原文
             </Link>
           )}
+          <SourceMark entity={e as { src?: Entity['src']; ledger?: { seq?: number } }} />
           <SourceLink src={e.src} variant="button" label="GitHub" className="max-md:h-11 max-md:px-3" />
         </div>
       </div>

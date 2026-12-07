@@ -4,7 +4,7 @@
 
 import { AlertTriangle, Check, Circle, CircleDot } from 'lucide-react';
 import { useMemo } from 'react';
-import type { Batch, EntityId, Task } from '@shared/model';
+import type { Batch, Criterion, EntityId, Task } from '@shared/model';
 import { EntityChip } from '@/components/EntityChip';
 import { EntityLink } from '@/components/EntityLink';
 import { MarkdownView } from '@/components/markdown/MarkdownView';
@@ -12,6 +12,7 @@ import { SegmentedControl } from '@/components/ui/segmented-control';
 import { Tooltip } from '@/components/ui/tooltip';
 import { EmptyState } from '@/components/ui/empty-state';
 import { cn } from '@/lib/cn';
+import { criterionLedgerLabel, seqHref } from '@/lib/ledger';
 import { RECORD_KIND_LABEL } from '@/lib/labels';
 import { useAtlasAt } from '@/views/atlasAt';
 import { StateChip } from '@/views/asof-ui';
@@ -367,6 +368,25 @@ function StateIcon({ checked, partial }: { checked: boolean; partial: boolean })
   return <Circle aria-label="未勾选" className="size-4 text-ink-3" />;
 }
 
+/**
+ * A switched project's criterion whose last claim in the ledger is pending (待证) or rejected (驳回), with the claim's
+ * source mark (`台账#<seq>`) and, when rejected, the reason (koine/0.3/A05/T02 D3; ADR-0076 decision 15).
+ */
+export function LedgerState({ c }: { c: Pick<Criterion, 'ledger'> }) {
+  const atlas = useAtlasAt();
+  const label = criterionLedgerLabel(c);
+  if (!label || !c.ledger) return null;
+  const href = seqHref(atlas.core.ledger, c.ledger.seq, atlas.repos);
+  const tone = c.ledger.state === 'rejected' ? 'var(--st-critical)' : 'var(--st-warning)';
+  return (
+    <span className="inline-flex items-center gap-1" data-testid="criterion-ledger" data-state={c.ledger.state}
+      title={[c.ledger.record && `记录 ${c.ledger.record}`, c.ledger.reason && `驳回的原因：${c.ledger.reason}`].filter(Boolean).join('；') || undefined}>
+      <span className="rounded px-1 py-px text-[11px] font-medium" style={{ color: tone, border: `1px solid ${tone}` }}>{label}</span>
+      {href ? <a href={href} target="_blank" rel="noreferrer" className="font-mono text-[11px] text-ink-3 hover:text-ink-1">台账#{c.ledger.seq}</a> : <span className="font-mono text-[11px] text-ink-3">台账#{c.ledger.seq}</span>}
+    </span>
+  );
+}
+
 function CriterionItem({ row: r, emphasise }: { row: CriterionRow; emphasise: boolean }) {
   const c = r.c;
   const checked = c.checked;
@@ -405,6 +425,7 @@ function CriterionItem({ row: r, emphasise }: { row: CriterionRow; emphasise: bo
           ) : (
             <span className={cn('font-medium', emphasise ? 'text-ink-1' : 'text-ink-2')}>{emphasise ? '待勾选' : '未勾选'}</span>
           )}
+          {c.ledger && <LedgerState c={c} />}
           {checked && <RecordChip id={checked.record} />}
           {checked?.prs.map(p => (
             <EntityChip key={p} id={p} size="sm" showTitle={false} />

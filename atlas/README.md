@@ -118,9 +118,10 @@ npm run sync -- --worktree /path/to/koine-worktree --out /path/to/scratch/data
   warning `timeline-path-unknown`.
 - `--void-adr <nnnn>` (repeatable) names an ADR number voided in the ledger: the numbering check
   `adr-numbering` takes it as a gap (the ADRs' numbers and the voided ones together run from 0001
-  without a gap; a voided number does not stand for another one). The extractor never reads the
-  ledger branch: `npm run ci-extract` reads it and passes the voided numbers (台账引用, below);
-  there are none before every project that leases reads 台账 (ADR-0076 decision 7).
+  without a gap; a voided number does not stand for another one). The extractor reads the ledger
+  branch only for the projects in 台账 ([Reading the export](#reading-the-export)), not its leases:
+  `npm run ci-extract` reads them and passes the voided numbers (台账引用, below); there are none
+  before every project that leases reads 台账 (ADR-0076 decision 7).
 - `--ledger-review <file>` names the result file of the periodic review of the ledger (`npm run -s
   ledger:review -- --out <file>`, Periodic review below): its diagnostics (codes `ledger-…`) join the
   bundle's as they are, so `/quality` lists them; the pusher gives it (OD-D279 question 4). They do
@@ -482,9 +483,11 @@ npm run sync -- --worktree /path/to/koine-worktree --out /path/to/scratch/data
   14). The slots are those of the one function of `shared/ledger/next.ts` (Ledger, Active slots and
   the next step) for every project (OD-D289 question 4): `extractor/page-slots.ts` turns a status
   page's facts into its input (`pageSlots`: the reading of the status row and note above, kept there
-  until koine/0.3/A02/T01 seals it), and a switched project's slots come from the ledger
-  (`JoinInput.ledgerSlots`, `ledgerSlots` over the exported events; koine/0.3/A05/T02 D3 supplies it),
-  which 下一步 is not checked against.
+  until koine/0.3/A02/T01 seals it), and a switched project's slots come from the ledger, which
+  下一步 is not checked against: the extractor reads T56's `slot`, the function's reading the export
+  writes (koine/0.3/A05/T02 D3, [Reading the export](#reading-the-export)); `JoinInput.ledgerSlots`
+  (`ledgerSlots` over the exported events and the plan) is for a caller that holds them, and the
+  extractor gives none.
 - Components and sections (`extractor/sources/contracts.ts`). "Component" means two things here:
   the component repositories are krepi, kalyx, kosmo, kyto, kamp, krino, kyklo and the two frozen
   trees, whose merged PRs and tags the extractor reads (`extractor/sources/components.ts`, the
@@ -633,7 +636,7 @@ D3's declarations) is read only when its file name starts with that day or a lat
 | `spec-record-declaration` | in such a record, when a line of `artifact_rows` or `artifact_sha256` is added or changed, a path it declares is not in `artifacts`, is not a data file of this repository or is not at the commit read, or the file has another number of data rows (the header aside) or another SHA-256 (of the whole file) | the key's line |
 | `spec-data-dialect` | a data file of `progress/data/<dir>/` breaks the data-file dialect (`extractor/lib/tsv.ts`): its header and the file as a whole whenever it changes, a data row (a CR at its end too) when the row is added or changed (every row of a new file) | the line (0: the file) |
 | `spec-data-header` | a data file that is added or changed has no row in the file table (T39) of its directory's `README.md`, or a header other than that row's 列 cell | line 1 |
-| `spec-data-value` | in a new data file, a value of a general column name (`task`, `tasks` and a column the file table writes （列表） item by item, `id` a finding or decision number the bundle defines, `date`, `sha256`, `path`, `location`, `count`, `rows`) is not of its value type, “—” included (a value, not empty); a changed file is not judged so (OD-D280, kept by OD-D283) | the row |
+| `spec-data-value` | in a new data file, a value of a general column name (`task`, `tasks` and a column the file table writes （列表） item by item, `id` a finding or decision number the bundle defines or, of a switched project, the export holds in T61 or T57 (0.3's DD-230: [Reading the export](#reading-the-export)), `date`, `sha256`, `path`, `location`, `count`, `rows`) is not of its value type, “—” included (a value, not empty); a changed file is not judged so (OD-D280, kept by OD-D283) | the row |
 | `spec-data-register` | an added or changed row of a data directory's file table (T39) names a file that does not exist, or columns other than that file's line 1 | the row |
 
 - Which tables: a type is on the pages its summary row's 所在页 cell names, by the backticked path
@@ -757,10 +760,11 @@ npm run -s ci-extract -- --rev "$(git rev-parse HEAD)" --work /path/to/scratch/c
   task is read before the export rewrites the snapshot; OD-D269 question 2). Each problem is a line
   `ci-extract: error: ledger-snapshot-<dialect|header|value>: … (ledger:<path>:<line>)`. A run on
   another day may read another head of the branch, so `ci-extract --rev <old commit>` need not give
-  what it gave before; `npm run sync` never reads it. The current stage of a project is the one of
-  `progress/README.md` at `<rev>`, while the export writes the stage of the tracking rules' ledger
-  table (T55): around a change of stage the two can differ, and the directory the export writes is
-  then not read until both name the same stage.
+  what it gave before; `npm run sync` reads it only for the projects in 台账 ([Reading the
+  export](#reading-the-export)), and then the same holds for it. The current stage of a project
+  is the one of `progress/README.md` at `<rev>`, while the export writes the stage of the tracking
+  rules' ledger table (T55): around a change of stage the two can differ, and the directory the
+  export writes is then not read until both name the same stage.
 - Ledger references (台账引用; koine/0.3/A05/T01 D3, `ci/ledger-refs.ts`; ADR-0076 decisions 7
   and 10, ADR-0080 decisions 17 and 20–23, `metadata.md` 编号与租约 and 指向页): after the snapshots,
   every run. It reads `<rev>`, its first parent (main's head under a pull request's test merge
@@ -2042,6 +2046,94 @@ through the real agent into the stand-in of the server, its events written to a 
 the export writes them; the workflow file; the extractor's `--ledger-review` on the sample tree),
 `tests/ledger/test-service.test.ts` (`--reconcile` and `--pulls`) and the pusher's
 (`deploy/tests/test_pusher.py`).
+
+### Reading the export
+
+The extractor, the slice, the replay and the site read a switched project's current stage from the
+export (koine's `metadata.md`, 台账, 导出、对账与重建 and 指向页; ADR-0076 decisions 8, 10 and 15;
+koine/0.3/A05/T02 D3). With no switched project nothing below changes the bundle.
+
+- Which projects: the ledger effectivity table (T55, `docs/governance/tracking.md#台账生效表`) at the
+  commit read (`extractor/lib/ledger-view.ts`), read by the one reader of the table
+  (`ledger/agent/effectivity.ts` `effectivityRowsWith`, as the gate and the agent read it). 台账 is
+  switched; 影子, 已回退 and no row are read from the pages (a rollback reads the page again). A table
+  that does not read (a state or a stage it does not know) is the error `ledger-table-row` and every
+  project is read from its pages; a row whose project is no project key, or a project's second row,
+  is the same error and that project is read from its pages. Of a project's two rows the extractor
+  keeps the first, the gate's `ledgerStages` the last 台账 one; both report the table, so the
+  difference lasts only until the page is fixed (review 1 L7).
+- Which export: the `ledger` branch of the koine repository the extractor reads, at its tip
+  (`origin/ledger`, else `ledger`; `ATLAS_LEDGER_REF=<ref>` names another), loaded as the export
+  loads it (`ledger/export/branch.ts`). Of a switched project only the directory of the stage the
+  table names is read, `snapshot/<project>-<stage>/` (0.3's DD-214: an earlier stage's snapshots
+  stay on the branch, and a commit whose table names that stage reads them): the rendered page
+  `status.md`, `tasks.tsv` (T56), `decisions.tsv` (T57) and `findings.tsv` (T61) by their header
+  names. The events are replayed with the shared projection for the criteria a claim leaves pending
+  or rejected and for the cutover's stage. Errors: `ledger-export-missing` (no branch),
+  `ledger-export-unreadable` (not what the export writes); info `ledger-export-pending` (the
+  instantiation of a switched project's new stage: the export has no directory of it yet).
+- The pages: a switched project's status pages from its cutover stage on are pointer pages, read
+  only for their exception sections (版本检查点, 样件登记); the status rows, 活动位数, decisions and
+  findings come from the rendered page, whose sources are the branch commit and
+  `snapshot/<project>-<stage>/status.md` (`sources/status.ts`). The stage checks run on the rendered
+  page (`sources/stages.ts`, `stage-pages.ts`): a rendered split stage holds each milestone page's
+  rows under the milestone's ID (`stage-page-row`); the milestone rows, their COMPLETE against the
+  tasks and 下一步 are the ledger's mirror and are not checked; a reserved row is judged by T56's
+  `slot` (not at all while the export writes no `tasks.tsv`). The progress overview's row of a
+  switched project, and only of one, says `见台账` (`readme-state-value` otherwise), its first link
+  still the pointer page.
+- The gate's data files: a new data file's `id` names a finding or a decision the bundle defines or,
+  of a switched project, one the export holds in `findings.tsv` (T61) or `decisions.tsv` (T57)
+  (`spec-gate.ts` `definitionsOf` with `exportedIds`, read through `ledgerViewOf`; 0.3's DD-230): the
+  pointer page has no register and the rendered page holds only the imported rows, so a finding or a
+  decision the ledger took after the import is defined by the export alone.
+- The join: what the export has no row of (a task a plan change added, a stage closed after the
+  switch) is the ledger's state when it has events of the task, else PLANNED, NOT RUN, without
+  `join-status-missing`; the active slots are T56's `slot` (`pageSlots` over the rendered page's rows
+  where T56 is not written; no `JoinInput.ledgerSlots`) and only a reserved row's is cross-checked: T56
+  is the export's reading at the branch head, so on a pull request that changes the plan it may lag; `Version.ledger` names the export, `Task.ledger` T56's seq, start
+  and slot, `Finding.ledger` and `OwnerDecision.ledger` T61's and T57's seq, `Criterion.ledger` a
+  pending or rejected claim; `Core.ledger` the branch, its HEAD.json and where each seq is.
+- History (`timeline.ts`): from the commit whose table switches a project, its rendered page as the
+  branch had it at each commit's time is one more tracked page; a stage closed while switched keeps
+  its last rendered page, and a rollback drops it.
+- The slice quotes a switched stage's status row, findings and decisions from the rendered page
+  through git at the branch commit; the replay command reads them through the extractor and the
+  slice.
+- References: `台账#<seq>` and a pinned line of the export
+  (`koine@<commit>:events/<UTC day>.jsonl:<line>`, `koine@<commit>:snapshot/<project>-<stage>/<file>:<line>`)
+  are ledger references (`shared/ids.ts`, kind `ledger`), never a PR or a commit of main; the gate's
+  bare `#N` rule does not report `台账#<seq>`.
+- The site (`src/lib/ledger.ts`): each entity page marks its source, `台账#<seq>` linked to the line
+  of the events file or the commit (`main@<commit>`); a criterion shows 待证 or 驳回 (with the claim's
+  seq and reason) and a task 开工待证; ledger references link to the branch; a link whose text names
+  a finding into the 发现登记 or 已处置 of a switched project's pointer page (any stage from the one it
+  switched at, `Core.ledger.switched[].since`, to the current one) goes to the finding; on a
+  closed koine stage's page the rows of the findings the ledger imported are marked 在台账.
+- `/quality`'s ledger group (`shared/ledger-quality.ts`, `extractor/ledger-quality.ts`), all info:
+  对账不符 (`ledger-reconcile-mismatch`, the reconciler's self-check and periodic review of
+  koine/0.3/A05/T01, which the pusher adds to the bundle; shown only); 被驳回的宣称
+  (`ledger-claim-rejected`: each `claim.reject`); 待证过久而 PR 已关闭 (`ledger-claim-stale`: a claim
+  pending `CLAIM_STALE_DAYS` days or more, rejected that late as its pull request closed without
+  merging, the reconciler's reason read with `shared/ledger/reasons.ts`, which the reconciler writes it
+  with; or still pending at the export time, its message saying the pull request may still be open:
+  the extractor does not read GitHub, and the reconciler rejects the claim once it reads a close); 导出滞后 (`ledger-export-lag`: HEAD.json's
+  `reconciled_through` is not the main commit the run stands on nor after it: a working tree's
+  branch base, else the first parent of the commit read, which a pull request's test merge commit or
+  main's newest merge is not reconciled through yet); 影子差异 (`ledger-shadow-diff`: each
+  difference of the shadow report `ATLAS_SHADOW_REPORT=<file>` names, before any cutover too); 未关联的
+  PR (`ledger-pr-unlinked`: a PR merged after a cutover that changes that project's records and whose
+  merge commit no claim confirms). The shadow report (koine/0.3/A05/T02 D4) is one JSON object
+  (`ShadowReport` of `extractor/ledger-quality.ts`): `schema` 1, `day`, `commit` and `ledger` (the main
+  and branch commits compared), `differences` (each `project`, `kind` entity, edge or next, `id`, and
+  the two sides' values `page` and `export`) and `sha256` (`page`, `export`).
+
+Tests: `tests/ledger/read-export.test.ts` (the view and the pages, on the importer's samples exported
+through batch 1's importer and renderer, `tests/ledger/fixture-read.ts`), `read-export-sync.test.ts`
+(the whole extractor, the slice and the ledger group of /quality), `read-export-replay.test.ts` (the
+replay command), `references.test.ts`, `tests/stages/ledger-read.test.ts`,
+`tests/timeline/ledger.test.ts`, `tests/site/ledger.test.ts` and `e2e/ledger.spec.ts` (the fixture
+bundle's kalyx 0.2 reads as switched).
 
 ## Deployment
 

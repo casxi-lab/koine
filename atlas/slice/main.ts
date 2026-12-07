@@ -477,11 +477,39 @@ class Slicer {
   }
 
   /**
+   * Lines `line`–`endLine` of a file the bundle does not hold, read through git at the commit `src` names (a
+   * switched stage's rendered page on the `ledger` branch, koine/0.3/A05/T02 D3); undefined when git cannot give it.
+   */
+  private async fileDraft(kind: SegmentKind, id: string, src: { repo: string; sha: string; path: string }, line: number, endLine: number, extra: Partial<Draft> = {}): Promise<Draft | undefined> {
+    const f = await this.files.read(src.repo, src.sha, src.path);
+    if (!f.ok) return undefined;
+    const lines = f.text.split('\n');
+    if (line < 1 || endLine > lines.length) this.broken(`${src.path} at ${short(f.sha)} has no line ${endLine > lines.length ? endLine : line} (for ${id})`);
+    return { kind, id, ...extra, repo: src.repo, path: src.path, sha: f.sha, line, endLine, lines: lines.slice(line - 1, endLine) };
+  }
+
+  /** A draft of the line of an entity's source: from the bundle, or through git when it is on the `ledger` branch (a switched stage). */
+  private async sourceLine(kind: SegmentKind, id: string, src: { repo: string; sha: string; path: string; line?: number }, extra: Partial<Draft> = {}): Promise<Draft | undefined> {
+    if (!src.line) return undefined;
+    if (src.path.startsWith('snapshot/')) return this.fileDraft(kind, id, src, src.line, src.line, extra);
+    return this.draft(kind, id, this.doc(src.path, id), src.line, src.line, extra);
+  }
+
+  /**
    * The task's row on its version's status page; when that page is split by milestone (ADR-0066),
-   * on the milestone page beside it (`<page>-<milestone>.md`), which holds the task rows.
+   * on the milestone page beside it (`<page>-<milestone>.md`), which holds the task rows. A switched stage's
+   * row is on the export's rendered page (Version.ledger; koine/0.3/A05/T02 D3), read through git at the
+   * `ledger` commit the bundle read; none while the export has not written the stage.
    */
   private async statusRow(kind: SegmentKind, task: Task, extra: Partial<Draft> = {}): Promise<Draft | undefined> {
     const version = this.atlas.getAs(task.version, 'version');
+    if (version?.ledger) {
+      if (!version.ledger.page) return undefined;
+      const src = { repo: version.src?.repo ?? 'casxi-build', sha: version.ledger.sha, path: version.ledger.page };
+      const f = await this.files.read(src.repo, src.sha, src.path);
+      const n = f.ok ? rowOf(f.text.split('\n'), task.id) : undefined;
+      return n === undefined ? undefined : this.fileDraft(kind, task.id, src, n, n, extra);
+    }
     if (!version?.statusPage) return undefined;
     const doc = this.atlas.docs.get(version.statusPage) ?? this.broken(`${version.id} names the status page ${version.statusPage}, which is not a document of the bundle`);
     const segment = task.milestone?.split('/').at(-1)?.toLowerCase();
@@ -563,15 +591,14 @@ class Slicer {
     // 5: owner decisions naming the task.
     for (const od of this.atlas.ofKind('owner-decision')) {
       if (!od.present || !od.src?.line || !od.tasks.includes(task.id)) continue;
-      push(await this.draft('owner-decision', od.id, this.doc(od.src.path, od.id), od.src.line, od.src.line));
+      push(await this.sourceLine('owner-decision', od.id, od.src));
     }
     // 6: findings the task owns: by the 承接任务 column where the table has it (Finding.assignees,
     // which ownerTasks then is), else by the tasks 建议归属 names.
     for (const f of this.atlas.ofKind('finding')) {
       if (!f.present || !f.src?.line || !f.ownerTasks.includes(task.id)) continue;
-      const doc = this.doc(f.src.path, f.id);
       const via = f.assignees !== undefined ? 'column' : 'owner-tasks';
-      push(await this.draft('finding', f.id, doc, f.src.line, f.src.line, { via }));
+      push(await this.sourceLine('finding', f.id, f.src, { via }));
     }
     return out;
   }
