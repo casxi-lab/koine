@@ -212,7 +212,7 @@ describe('the test service (row 79)', () => {
     expect(service.exitCode ?? service.signalCode).not.toBeNull();
   });
 
-  it.skipIf(!built)('the writing tool through the socket; with the server stopped the agent queues and the tool says how many wait; continued, they are posted (koine/0.3/A03/T01 no 80)', { timeout: 120_000 }, async () => {
+  it.skipIf(!built)('the writing tool through the socket; with the server stopped the agent queues and the tool says how many wait; continued, they are posted (koine/0.3/A03/T01 no 80)', { timeout: 180_000 }, async () => {
     const d = realpathSync(mkdtempSync(path.join(tmpdir(), 'ts-')));
     dirs.push(d);
     const cwd = path.join(d, 'w', 'koine', '0.3-x');
@@ -259,10 +259,11 @@ describe('the test service (row 79)', () => {
     expect(queued.code, `${queued.text}\n${err}`).toBe(0);
     expect(queued.text).toContain('queued');
     expect(queued.text).toContain('1 event(s) of this project wait in the agent\'s queue');
-    // Continued, the server answers again once it has worked off what waited for it (under load, a
-    // first flush may still time out); the queue is posted then.
+    // Continued, the server answers again; the agent's client tries it only once its back-off after
+    // the timed-out post has passed (30 s, ledger/agent/server.ts), and the queue is posted then.
+    const until = Date.now() + 75_000;
     let flushed = await tool(['flush']);
-    for (let i = 0; i < 10 && flushed.text.includes('wait in the agent'); i++) {
+    while (flushed.text.includes('wait in the agent') && Date.now() < until) {
       await new Promise(r => setTimeout(r, 2000));
       flushed = await tool(['flush']);
     }
