@@ -15,6 +15,7 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { verifyEvent } from '../../ledger/agent/sign.ts';
 import { PEERCRED_PATH } from '../../ledger/agent/socket.ts';
 import { pullsStandIn, PULLS_REPO, withEffectivity } from '../../ledger/test-service.ts';
+import { run as writeTool } from '../../ledger/write/main.ts';
 import { githubPulls } from '../../ledger/reconcile/github.ts';
 import { writeFileSync } from 'node:fs';
 import { jcs } from '../../shared/ledger/jcs.ts';
@@ -209,5 +210,71 @@ describe('the test service (row 79)', () => {
     expect(status).toMatchObject({ ok: true, koine: expect.stringMatching(/^[0-9a-f]{40}$/), export: { head: { seq: 1 } } });
     await stopGroup(service);
     expect(service.exitCode ?? service.signalCode).not.toBeNull();
+  });
+
+  it.skipIf(!built)('the writing tool through the socket; with the server stopped the agent queues and the tool says how many wait; continued, they are posted (koine/0.3/A03/T01 no 80)', { timeout: 120_000 }, async () => {
+    const d = realpathSync(mkdtempSync(path.join(tmpdir(), 'ts-')));
+    dirs.push(d);
+    const cwd = path.join(d, 'w', 'koine', '0.3-x');
+    mkdirSync(cwd, { recursive: true });
+    const dir = path.join(d, 's');
+    const service = spawn(TSX, ['ledger/test-service.ts', '--dir', dir, '--worktrees', path.join(d, 'w'), '--every', '1'], {
+      cwd: ATLAS, stdio: ['ignore', 'pipe', 'pipe'], detached: true,
+    });
+    groups.push(service);
+    let err = '';
+    service.stderr!.setEncoding('utf8').on('data', (x: string) => (err += x));
+    const ready = await new Promise<Record<string, unknown>>((resolve, reject) => {
+      let out = '';
+      const timer = setTimeout(() => reject(new Error(`not ready within 60 s:\n${err}`)), 60_000);
+      service.stdout!.setEncoding('utf8').on('data', (x: string) => {
+        out += x;
+        if (out.includes('\n')) (clearTimeout(timer), resolve(JSON.parse(out.split('\n')[0]) as Record<string, unknown>));
+      });
+      service.on('exit', code => (clearTimeout(timer), reject(new Error(`the service exited ${code}:\n${err}`))));
+    });
+    expect(ready.serverPid).toEqual(expect.any(Number));
+    const tool = async (argv: string[]) => {
+      const lines: string[] = [];
+      const code = await writeTool({
+        argv: [...argv, '--koine', path.join(dir, 'koine'), '--worktrees', path.join(d, 'w')], cwd, now: () => `${new Date().toISOString().slice(0, 19)}Z`,
+        env: { ATLAS_SESSION_LABEL: 'test', ATLAS_LEDGER_SOCKET: String(ready.socket), ATLAS_LEDGER_AGENT_USER: String(process.getuid!()) },
+        out: l => lines.push(l), err: l => lines.push(l),
+      });
+      return { code, text: lines.join('\n') };
+    };
+    const send = (about: string) => ['notice.send', 'koine', '--to', 'kalyx', '--about', about, '--kind', 'consult', '--write'];
+    const first = await tool(send('koine#1'));
+    expect(first, err).toMatchObject({ code: 0 });
+    expect(first.text).toContain('koine: 影子 in the effectivity table, mode shadow');
+    expect(first.text).toContain('stored as seq 1');
+    const pid = Number(ready.serverPid);
+    process.kill(pid, 'SIGSTOP');
+    let queued;
+    try {
+      queued = await tool(send('koine#2'));
+    } finally {
+      process.kill(pid, 'SIGCONT');
+    }
+    expect(queued.code, `${queued.text}\n${err}`).toBe(0);
+    expect(queued.text).toContain('queued');
+    expect(queued.text).toContain('1 event(s) of this project wait in the agent\'s queue');
+    // Continued, the server answers again once it has worked off what waited for it (under load, a
+    // first flush may still time out); the queue is posted then.
+    let flushed = await tool(['flush']);
+    for (let i = 0; i < 10 && flushed.text.includes('wait in the agent'); i++) {
+      await new Promise(r => setTimeout(r, 2000));
+      flushed = await tool(['flush']);
+    }
+    expect(flushed.code, flushed.text).toBe(0);
+    expect(flushed.text).not.toContain('wait in the agent');
+    const origin = String(ready.origin);
+    let head: Record<string, unknown> | undefined;
+    for (let i = 0; i < 40 && head?.seq !== 2; i++) {
+      head = await gitAsync(origin, 'show', 'ledger:HEAD.json').then(t => JSON.parse(t) as Record<string, unknown>, () => undefined);
+      if (head?.seq !== 2) await new Promise(r => setTimeout(r, 500));
+    }
+    expect(head, err).toMatchObject({ seq: 2 });
+    await stopGroup(service);
   });
 });

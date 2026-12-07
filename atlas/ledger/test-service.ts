@@ -26,8 +26,9 @@
 //   "open": [{ "number", "files": [path, …] }] }.
 //
 // When everything listens it prints one JSON line on stdout: { ready, socket, server, pages, origin,
-// export, owner, worktrees, since, github } (since: the reconciler's start, or null; github: the
-// stand-in's URL, or null). The logs of the server and the agent go to stderr. SIGINT or SIGTERM
+// export, owner, worktrees, since, github, serverPid } (since: the reconciler's start, or null; github:
+// the stand-in's URL, or null; serverPid: the server's process, which a test may stop and continue to
+// make homelab unreachable, koine/0.3/A03/T01 inventory no 80). The logs of the server and the agent go to stderr. SIGINT or SIGTERM
 // stops both; if one of them exits, the other is stopped and the service exits 1. Needs python3,
 // git and the native module (`npm run -s native:build`).
 
@@ -231,7 +232,7 @@ async function main(): Promise<void> {
     watch('agent', agent.child);
     process.stdout.write(`${JSON.stringify({
       ready: true, socket, server: server.upload, pages: server.pages, origin: path.join(dir, 'origin.git'), export: path.join(dir, 'export'),
-      owner: process.getuid!(), worktrees, since: since ?? null, github: github ?? null,
+      owner: process.getuid!(), worktrees, since: since ?? null, github: github ?? null, serverPid: server.child.pid ?? null,
     })}\n`);
   } catch (e) {
     log((e as Error).message);

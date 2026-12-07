@@ -349,20 +349,7 @@ async function readWith(git: GitRepo, rev: string): Promise<LedgerRefs> {
     return out;
   }
   if (keysError) out.lines.push(`error: ${keysError}`);
-  const repo = {
-    read: async (commit: string, file: string) => read(commit, file),
-    entries: async (commit: string | null) => {
-      const m = new Map<string, { mode: string; type: string; id: string }>();
-      if (!commit) return m;
-      for (const entry of (await git.run(['ls-tree', '-r', '-z', '--full-tree', commit])).split('\0')) {
-        const tab = entry.indexOf('\t');
-        if (tab === -1) continue;
-        const [mode, type, id] = entry.slice(0, tab).split(' ');
-        m.set(entry.slice(tab + 1), { mode, type, id });
-      }
-      return m;
-    },
-  };
+  const repo = branchRepo(git);
   let events: LedgerEvent[];
   let headAt: string | undefined;
   try {
@@ -387,6 +374,24 @@ async function readWith(git: GitRepo, rev: string): Promise<LedgerRefs> {
   const adr = Object.hasOwn(projection.groups.main.leases, 'ADR') ? projection.groups.main.leases.ADR.segments : [];
   for (const s of adr) if (s.state === 'void') for (let n = s.from; n <= s.to && n <= 9999; n++) out.voidAdrs.push(n);
   return out;
+}
+
+/** A checkout's commits as loadBranch reads the ledger branch (here, and the writing tool's local preview). */
+export function branchRepo(git: GitRepo): Parameters<typeof loadBranch>[0] {
+  return {
+    read: async (commit: string, file: string) => git.tryRun(['show', '--no-textconv', `${commit}:${file}`]),
+    entries: async (commit: string | null) => {
+      const m = new Map<string, { mode: string; type: string; id: string }>();
+      if (!commit) return m;
+      for (const entry of (await git.run(['ls-tree', '-r', '-z', '--full-tree', commit])).split('\0')) {
+        const tab = entry.indexOf('\t');
+        if (tab === -1) continue;
+        const [mode, type, id] = entry.slice(0, tab).split(' ');
+        m.set(entry.slice(tab + 1), { mode, type, id });
+      }
+      return m;
+    },
+  };
 }
 
 /** The step's judgement after the extractor (ci/main.ts): its lines and whether it fails the run. */

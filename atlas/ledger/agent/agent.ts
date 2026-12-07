@@ -43,12 +43,12 @@ import type { KeyDirectory } from '../export/keys.ts';
 import { modeFor } from './effectivity.ts';
 import { Unreachable, type LedgerServer } from './server.ts';
 import { signEvent } from './sign.ts';
-import type { ProjectState, QueueEntry, Rejection, Store } from './store.ts';
+import type { AgentStore, ProjectState, QueueEntry, Rejection } from './store.ts';
 import { recognise } from './worktree.ts';
 
 export interface AgentDeps {
   spec: LedgerSpec;
-  store: Store;
+  store: AgentStore;
   server: LedgerServer;
   key: KeyObject;
   /** The real path of the worktrees' root (`…/projects/calculator/worktrees`). */
@@ -288,7 +288,12 @@ export class Agent {
       throw e;
     }
     const r = ans.results[0];
-    if (!r || (r.status !== 201 && r.status !== 200)) return { status: 'refused', code: `server-${r?.status ?? ans.status}`, reason: r?.error ?? ans.error ?? 'refused' };
+    if (!r || (r.status !== 201 && r.status !== 200)) {
+      // A stale `expect` (409): the mirror reads what the server holds now, so the writer's next
+      // preview is judged on it (koine/0.3/A03/T01 inventory no 2: re-read, judge again, then send).
+      if ((r?.status ?? ans.status) === 409) await this.sync();
+      return { status: 'refused', code: `server-${r?.status ?? ans.status}`, reason: r?.error ?? ans.error ?? 'refused' };
+    }
     await this.sync();
     return { status: 'stored', seq: r.seq! };
   }

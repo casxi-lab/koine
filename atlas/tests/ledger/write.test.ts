@@ -1,0 +1,505 @@
+// The writing tool (koine/0.3/A03/T01 D1 and D3; ledger/write/): the commands of the kinds a session
+// writes, previewed, written and refused (inventory no 1–18, 34–36), the drafts an agent hands back
+// (no 4), the stale expect (no 2), numbers (no 19–24), DD-203 (no 37), DD-207 (no 38) and the modes
+// and the offline cases (no 80–87). The ledger agent is the real one (ledger/agent/agent.ts) over the
+// in-memory server of agent-fixture.ts, asked in-process; the socket and its peer check run for real
+// in the DD-203 cases (native module).
+
+import { execFileSync } from 'node:child_process';
+import { createHash, generateKeyPairSync } from 'node:crypto';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
+import net from 'node:net';
+import { tmpdir } from 'node:os';
+import path from 'node:path';
+import { afterEach, describe, expect, it } from 'vitest';
+import { Agent, type AgentDeps, type Answer } from '../../ledger/agent/agent.ts';
+import type { MainPages } from '../../ledger/agent/koine-main.ts';
+import { listen, loadPeercred, PEERCRED_PATH } from '../../ledger/agent/socket.ts';
+import { Store } from '../../ledger/agent/store.ts';
+import type { PlanAt } from '../../ledger/plan.ts';
+import { AgentUnreachable, ask, PeerMismatch } from '../../ledger/write/client.ts';
+import { draftOf, OTHER_COMMANDS, parseArgv, SESSION_KINDS } from '../../ledger/write/forms.ts';
+import type { Local } from '../../ledger/write/local.ts';
+import { run, worktreesOf } from '../../ledger/write/main.ts';
+import { filled, placeholders, verifyNumbers } from '../../ledger/write/numbers.ts';
+import { GitRepo } from '../../extractor/lib/git.ts';
+import type { LedgerState, PlanView } from '../../shared/ledger/guards.ts';
+import { FakeServer, samplePlan, sampleEffectivity, spec } from './agent-fixture.ts';
+
+const A = 'koine/0.3/A03/T01';
+const SIG = `${'A'.repeat(86)}==`;
+const HEX = 'a'.repeat(40);
+const built = existsSync(PEERCRED_PATH);
+const dirs: string[] = [];
+const servers: net.Server[] = [];
+afterEach(() => {
+  for (const s of servers.splice(0)) s.close();
+  for (const d of dirs.splice(0)) rmSync(d, { recursive: true, force: true });
+});
+
+interface Setup { root: string; w: string; koine: string; server: FakeServer; agent: Agent; deps: AgentDeps; local: Local; online: { agent: boolean } }
+
+/** Worktrees under a new directory, the agent over the in-memory server, and the checkout's reading the tool gets. */
+function setup(o: { effectivity?: Record<string, LedgerState>; plan?: PlanView; planAt?: PlanAt } = {}): Setup {
+  const root = realpathSync(mkdtempSync(path.join(tmpdir(), 'lw-')));
+  dirs.push(root);
+  const w = path.join(root, 'w');
+  for (const d of ['koine/0.3-a03-t01-b2', 'kalyx/f04-t00', 'kosmo/f08-t00', 'kyto/e00-t03', '../repos/koine']) mkdirSync(path.join(w, d), { recursive: true });
+  const effectivity = o.effectivity ?? { koine: '影子', krepi: '影子', kalyx: '台账', kosmo: '已回退' };
+  const server = new FakeServer();
+  let t = 0;
+  let id = 0;
+  const deps: AgentDeps = {
+    spec, store: new Store(path.join(root, 'state')), server, key: generateKeyPairSync('ed25519').privateKey, worktrees: w,
+    plan: o.plan ?? samplePlan({ slots: [A], complete: [A], merged: [A], closed: ['koine'] }),
+    effectivity: sampleEffectivity(effectivity), now: () => `2026-12-07T11:${String(t++ % 60).padStart(2, '0')}:00Z`,
+    newId: () => `write-test-${String(++id).padStart(6, '0')}`,
+    // The cutover commit was imported again (koine/0.3/A05/T02 D2): the mirror's answer.
+    mirrored: () => true,
+  };
+  const planAt: PlanAt = o.planAt ?? { commit: HEX, current: new Map([['koine', '0.3']]), stages: [] };
+  const local: Local = {
+    pages: { spec, effectivity: new Map(Object.entries(effectivity)), stages: new Map([['koine', '0.3'], ['kalyx', '0.2'], ['kosmo', '0.1'], ['krepi', '0.1']]), plan: planAt } as unknown as MainPages,
+    events: server.events,
+  };
+  return { root, w, koine: path.join(w, 'koine/0.3-a03-t01-b2'), server, agent: new Agent(deps), deps, local, online: { agent: true } };
+}
+
+/** Events another writer stored (the start of A made effective, OD-D's lease, OD-D1 asked and answered, a notice from krepi to koine). */
+async function seed(s: Setup): Promise<void> {
+  const ev = (type: string, subject: string, payload: Record<string, unknown>, o: Record<string, unknown> = {}) =>
+    s.server.inject({ id: `seed-${type}-${subject}`.replace(/[^A-Za-z0-9._:-]/g, '-'), type, project: 'koine', subject, mode: 'shadow', source: 'session', actor: { session: 'project', label: 'seed' }, at: '2026-12-07T10:00:00Z', payload, expect: 0, sig: SIG, ...o });
+  ev('claim.propose', A, { claim: 'start', record: 'progress/history/koine/2026-12-06-a03-t01-start.md', values: {} });
+  ev('claim.confirm', A, { claim: 'start', record: 'progress/history/koine/2026-12-06-a03-t01-start.md', values: {}, commit: HEX }, { source: 'reconciler', id: 'seed-confirm' });
+  ev('id.lease', 'OD-D', { from: 1, to: 10 });
+  ev('decision.open', 'OD-D1', { question: 'q', options: ['a'], tasks: [A], criteria: [], asked_by: 'seed' });
+  ev('decision.answer', 'OD-D1', { answer: 'a', answered_by: 'owner', file: 'f.json', sha256: 'b'.repeat(64) }, { source: 'transcribed' });
+  ev('notice.send', 'krepi', { to: ['koine'], about: 'koine#1', kind: 'consult' }, { project: 'krepi' });
+  expect(await s.agent.refresh()).toBe(true);
+}
+
+interface Ran { code: number; out: string[]; err: string[]; text: string }
+
+async function tool(s: Setup, argv: string[], o: { cwd?: string; env?: Record<string, string>; unreachable?: boolean } = {}): Promise<Ran> {
+  const out: string[] = [];
+  const err: string[] = [];
+  const code = await run({
+    argv, cwd: o.cwd ?? s.koine, now: () => '2026-12-07T12:00:00Z', out: l => out.push(l), err: l => err.push(l),
+    env: { ATLAS_SESSION_LABEL: 'calculator-12', ATLAS_LEDGER_SOCKET: path.join(s.root, 'sock'), ATLAS_LEDGER_AGENT_USER: '4242', ...o.env },
+    local: async () => s.local,
+    ask: async (_o, request) => {
+      if (o.unreachable || !s.online.agent) throw new AgentUnreachable('connect ENOENT (test)');
+      return s.agent.handle(request);
+    },
+    readPeer: () => () => ({ uid: 4242, gid: 20, pid: 1 }),
+  });
+  return { code, out, err, text: [...out, ...err].join('\n') };
+}
+
+const withKoine = (s: Setup, argv: string[]) => [...argv, '--koine', s.koine, '--worktrees', s.w];
+
+describe('each command a session writes: preview, write, refusal (inventory no 1, 5–18, 34–36)', () => {
+  it('previews by default (the draft and the guards\' answer, nothing sent), writes with --write, and refuses with the guard\'s reason', async () => {
+    const s = setup();
+    await seed(s);
+    writeFileSync(path.join(s.koine, 'answer.json'), '{"answer":"b"}\n');
+    const W = (p: string) => path.join(s.w, p);
+    // [command and flags, the type stored, a refused variant and the code it gives]; in this order the state builds up.
+    const cases: [string[], string, string[] | undefined, string, string?][] = [
+      [['batch.open', A, '--batch', '1', '--criteria', 'D1,D3', '--agents', '1+1+0'], 'batch.open', ['batch.open', A, '--batch', '3', '--criteria', 'D1'], 'batch-not-next'],
+      [['batch.phase', A, '--batch', '1', '--phase', 'implementing'], 'batch.phase', ['batch.phase', A, '--batch', '2', '--phase', 'review'], 'batch-not-open'],
+      [['wait.set', A, '--reason', 'ci', '--criteria=', '--on', 'koine#1', '--until', 'CI'], 'wait.set', ['wait.set', A, '--reason', 'merge', '--criteria=', '--on', 'x', '--until', 'y'], 'wait-set'],
+      [['wait.clear', A, '--reason', 'ci'], 'wait.clear', ['wait.clear', A, '--reason', 'not-a-reason'], 'form-'],
+      [['slots.set', '--slots', '2', '--decision', 'OD-D1', '--date', '2026-12-07'], 'slots.set', ['slots.set', '--slots', '2', '--decision', 'OD-D9', '--date', '2026-12-07'], 'decision-unanswered'],
+      [['slot.assign', A, '--decision', 'OD-D1'], 'slot.assign', ['slot.assign', A, '--decision', 'OD-D7'], 'decision-unanswered'],
+      [['slot.release', A, '--decision', 'OD-D1'], 'slot.release', ['slot.release', A, '--decision', 'OD-D7'], 'decision-unanswered'],
+      [['decision.open', 'OD-D2', '--question', 'q, with a comma', '--options', 'a, b', '--options', 'c', '--tasks', A, '--criteria', `${A}#D1`, '--asked-by', 'calculator-12'], 'decision.open',
+        ['decision.open', 'OD-D11', '--question', 'q', '--options', 'a', '--tasks', A, '--criteria=', '--asked-by', 'x'], 'number-not-leased'],
+      [['decision.answer', 'OD-D2', '--answer', 'c', '--answered-by', 'owner', '--file', 'answer.json'], 'decision.answer', ['decision.answer', 'OD-D5', '--answer', 'a', '--answered-by', 'o', '--file', 'answer.json'], 'decision-not-open'],
+      [['task.pause', A, '--decision', 'OD-D1', '--record', 'r'], 'task.pause', ['task.pause', A, '--decision', 'X1', '--record', 'r'], 'form-'],
+      [['task.unpause', A, '--file', 'answer.json', '--record', 'r'], 'task.unpause', ['task.unpause', A, '--decision', 'X1', '--record', 'r'], 'form-'],
+      [['task.stop', A, '--rule', '50', '--record', 'progress/history/koine/x.md', '--until', '—'], 'task.stop', ['task.stop', 'koine/0.3/A03/T02', '--rule', '50', '--record', 'r', '--until', '—'], 'start-not-effective'],
+      [['task.resume', A, '--basis', 'OD-D1'], 'task.resume', ['task.resume', A, '--basis='], 'form-'],
+      [['id.lease', 'OD-D', '--from', '11', '--to', '20'], 'id.lease', ['id.lease', 'OD-D', '--from', '21', '--to', '25'], 'lease-size'],
+      [['id.return', 'OD-D', '--from', '15', '--to', '20'], 'id.return', ['id.return', 'OD-D', '--from', '3', '--to', '4'], 'not-a-leased-tail'],
+      [['id.void', 'OD-D', '--from', '5', '--to', '10'], 'id.void', ['id.void', 'KD', '--from', '1', '--to', '2'], 'other-project-subject'],
+      [['notice.send', A, '--to', 'krepi,kalyx', '--about', 'koine#999', '--kind', 'pre-merge'], 'notice.send', ['notice.send', A, '--to', 'krepi', '--about', 'x', '--kind', 'gossip'], 'form-'],
+      [['notice.ack', '--notice', '6', '--from', 'koine', '--summary', 'read'], 'notice.ack', ['notice.ack', '--notice', '999', '--from', 'koine', '--summary', 's'], 'no-such-notice'],
+      [['start', A, '--record', 'progress/history/koine/2026-12-06-a03-t01-start.md'], 'claim.propose', ['start', 'koine/0.3/A03/T02', '--record', 'progress/history/koine/2026-12-08-a03-t02-start.md'], 'dependencies-incomplete'],
+      [['cutover', '--stage', '0.2', '--commit', HEX, '--deadline', '2026-12-20'], 'cutover', ['cutover', '--stage', '0.3', '--commit', HEX, '--deadline', '2026-12-20'], 'effectivity', W('kalyx/f04-t00')],
+      [['rollback', '--stage', '0.1', '--commit', HEX], 'rollback', ['rollback', '--stage', '0.1', '--commit', HEX], 'effectivity', W('kosmo/f08-t00')],
+    ];
+    const covered = new Set<string>();
+    for (const [argv, type, bad, code, cwd] of cases) {
+      const at = s.server.events.length;
+      const preview = await tool(s, withKoine(s, argv), cwd ? { cwd } : {});
+      expect(preview.code, `${argv[0]}: ${preview.text}`).toBe(0);
+      expect(preview.text).toMatch(new RegExp(`preview ${type.replace('.', '\\.')} `));
+      expect(s.server.events.length).toBe(at);
+      const written = await tool(s, withKoine(s, [...argv, '--write']), cwd ? { cwd } : {});
+      expect(written.code, `${argv[0]} --write: ${written.text}`).toBe(0);
+      expect(s.server.events.at(-1)).toMatchObject({ type, seq: at + 1, sig: expect.any(String) });
+      if (bad) {
+        // A refused variant: from koine's worktree, except cutover and rollback (koine's row is 影子).
+        const refused = await tool(s, withKoine(s, [...bad, '--write']), argv[0] === 'cutover' || argv[0] === 'rollback' ? {} : cwd ? { cwd } : {});
+        expect(refused.code, `${bad[0]} refused: ${refused.text}`).toBe(1);
+        expect(refused.text).toContain(`refused: ${code}`);
+        expect(s.server.events.length).toBe(at + 1);
+      }
+      covered.add(argv[0]);
+    }
+    expect([...covered].filter(c => c !== 'start').sort()).toEqual([...SESSION_KINDS].sort());
+    // slots.set carries the stage of the project's row (DD-233); the answer file's SHA-256 is its bytes'.
+    expect(s.server.events.find(e => e.type === 'slots.set')?.payload).toMatchObject({ slots: 2, stage: '0.3' });
+    expect(s.server.events.find(e => e.type === 'decision.answer' && e.subject === 'OD-D2')).toMatchObject({ source: 'transcribed', payload: { file: 'answer.json', sha256: createHash('sha256').update('{"answer":"b"}\n').digest('hex') } });
+    expect(s.server.events.find(e => e.type === 'batch.open')?.payload).toEqual({ batch: 1, criteria: ['D1', 'D3'], agents: { writers: 1, reviewers: 1, verifiers: 0 } });
+    expect(s.server.events.find(e => e.type === 'decision.open' && e.subject === 'OD-D2')?.payload).toMatchObject({ question: 'q, with a comma', options: ['a, b', 'c'], criteria: [`${A}#D1`] });
+  });
+
+  it('fills actor and the agent the rest; a proof session\'s event goes through the project session (no 3)', async () => {
+    const s = setup();
+    await seed(s);
+    const r = await tool(s, withKoine(s, ['task.resume', A, '--basis', 'b', '--write', '--role', 'proof', '--label', 'calculator-77']));
+    expect(r.code).toBe(0);
+    expect(s.server.events.at(-1)).toMatchObject({ actor: { session: 'project', label: 'calculator-77', role: 'proof' }, at: expect.stringMatching(/^2026-12-07T11:/), mode: 'shadow', source: 'session' });
+    const task = await tool(s, withKoine(s, ['task.resume', A, '--basis', 'b', '--write', '--role', 'proof', '--session', 'task']));
+    expect(task).toMatchObject({ code: 1 });
+    expect(task.text).toContain('refused: proof-not-by-project');
+    expect((await tool(s, withKoine(s, ['task.resume', A, '--basis', 'b']), { env: { ATLAS_SESSION_LABEL: '' } })).code).toBe(2);
+  });
+
+  it('flags a kind does not have, a missing field and a second subject are usage errors (exit 2); replay and status do not exist (no 87)', async () => {
+    const s = setup();
+    for (const argv of [['task.resume', A], ['task.resume', A, '--basis', 'b', '--reason', 'x'], ['task.resume', A, 'B', '--basis', 'b'], ['replay'], ['status'], ['record.merged', 'x'], ['genesis', 'koine']]) {
+      const r = await tool(s, withKoine(s, argv));
+      expect(r.code, argv.join(' ')).toBe(2);
+    }
+    expect((await tool(s, withKoine(s, ['replay']))).text).toContain('no 87');
+    expect([...SESSION_KINDS, ...OTHER_COMMANDS]).not.toContain('replay');
+    expect([...SESSION_KINDS, ...OTHER_COMMANDS]).not.toContain('status');
+  });
+});
+
+describe('drafts and the stale expect (no 2, 4)', () => {
+  it('a preview printed with --json is a draft; written from it, the stored event is the previewed one', async () => {
+    const s = setup();
+    await seed(s);
+    const p = await tool(s, withKoine(s, ['wait.set', A, '--reason', 'owner-decision', '--criteria', 'D1', '--on', 'OD-D1', '--until', '—', '--json']));
+    expect(p.code).toBe(0);
+    const json = p.out.slice(p.out.findIndex(l => l.startsWith('{'))).join('\n');
+    writeFileSync(path.join(s.koine, 'draft.json'), json);
+    const previewed = (JSON.parse(json) as Answer).outcomes![0].event!;
+    expect(s.server.events.length).toBe(6);
+    const w = await tool(s, withKoine(s, ['submit', '--draft', 'draft.json', '--write']));
+    expect(w.code, w.text).toBe(0);
+    const stored = s.server.events.at(-1)!;
+    for (const k of ['id', 'type', 'project', 'subject', 'mode', 'source', 'actor', 'payload', 'expect']) expect(stored[k as keyof typeof stored], k).toEqual(previewed[k]);
+  });
+
+  it('two writers interleaved: a write refused for a stale expect is previewed again on what the ledger now holds and sent once more', async () => {
+    const s = setup();
+    await seed(s);
+    // Another writer stores an event on A after the agent last read the server.
+    const real = s.agent.handle.bind(s.agent);
+    let injected = false;
+    s.agent.handle = async (req: unknown) => {
+      if (!injected && (req as { op?: string }).op === 'submit') {
+        injected = true;
+        s.server.inject({ id: 'other-writer-1', type: 'task.resume', project: 'koine', subject: A, mode: 'shadow', source: 'session', actor: { session: 'project', label: 'other' }, at: '2026-12-07T11:59:00Z', payload: { basis: 'x' }, expect: 2, sig: SIG });
+      }
+      return real(req);
+    };
+    const w = await tool(s, withKoine(s, ['task.resume', A, '--basis', 'b', '--write']));
+    expect(w.code, w.text).toBe(0);
+    expect(w.text).toContain('refused: server-409');
+    expect(w.text).toContain('previewed again');
+    expect(s.server.events.slice(-2).map(e => [e.id, e.expect])).toEqual([['other-writer-1', 2], [expect.stringMatching(/^write-test-/), 7]]);
+    // When the other writer's event makes the guard refuse, the second preview says so and nothing is sent.
+    injected = false;
+    s.agent.handle = async (req: unknown) => {
+      if (!injected && (req as { op?: string }).op === 'submit') {
+        injected = true;
+        s.server.inject({ id: 'other-writer-2', type: 'wait.set', project: 'koine', subject: A, mode: 'shadow', source: 'session', actor: { session: 'project', label: 'other' }, at: '2026-12-07T11:59:00Z', payload: { reason: 'ci', criteria: [], on: 'x', until: 'y' }, expect: 8, sig: SIG });
+      }
+      return real(req);
+    };
+    const n = s.server.events.length;
+    const refused = await tool(s, withKoine(s, ['wait.set', A, '--reason', 'merge', '--criteria=', '--on', 'x', '--until', 'y', '--write']));
+    expect(refused.code).toBe(1);
+    expect(refused.text).toContain('refused: wait-set');
+    expect(s.server.events.length).toBe(n + 1);
+  });
+});
+
+describe('numbers (no 16–24)', () => {
+  it('take: only with --write; in a shadow trial the number is marked for comparison only (no 19, 85)', async () => {
+    const s = setup();
+    expect((await tool(s, withKoine(s, ['take', 'OD-D']))).text).toContain('preview: with --write');
+    const t = await tool(s, withKoine(s, ['take', 'OD-D', '--write']));
+    expect(t.code, t.text).toBe(0);
+    expect(t.out.at(-1)).toBe('OD-D1 (shadow: a trial for comparison; it does not go into a record, 三种模式)');
+    // The shadow trial lease is in the shadow group: main's leases hold nothing (no 85).
+    expect(s.server.events).toMatchObject([{ type: 'id.lease', mode: 'shadow', subject: 'OD-D' }]);
+  });
+
+  it('fill: placeholders, one number per label however often written; only where the project writes ledger (no 19)', async () => {
+    const s = setup({ effectivity: { koine: '台账', krepi: '影子', kalyx: '台账', kosmo: '已回退' } });
+    const rec = path.join(s.koine, 'r.md');
+    const text = '# r\n\n- {{OD-D:q1}} and {{OD-D:q2}}; again {{OD-D:q1}}.\n- {{DD:f}}\n';
+    writeFileSync(rec, text);
+    const p = await tool(s, withKoine(s, ['fill', 'r.md']));
+    expect(p.code).toBe(0);
+    expect(p.out).toContain('{{OD-D:q1}}: 2 place(s) in r.md');
+    expect(readFileSync(rec, 'utf8')).toBe(text);
+    const w = await tool(s, withKoine(s, ['fill', 'r.md', '--write']));
+    expect(w.code, w.text).toBe(0);
+    expect(readFileSync(rec, 'utf8')).toBe('# r\n\n- OD-D1 and OD-D2; again OD-D1.\n- DD-1\n');
+    expect(s.server.events.map(e => [e.type, e.subject, e.mode])).toEqual([['id.lease', 'OD-D', 'ledger'], ['id.lease', 'DD', 'ledger']]);
+    // In a shadow trial nothing is taken for a record.
+    const sh = setup();
+    writeFileSync(path.join(sh.koine, 'r.md'), text);
+    const refused = await tool(sh, withKoine(sh, ['fill', 'r.md', '--write']));
+    expect(refused.code).toBe(1);
+    expect(refused.text).toContain('numbers of a shadow trial do not go into a record');
+    expect(sh.server.events).toEqual([]);
+    expect(placeholders(spec, new Map([['f', '{{XX:a}}']]))).toBeInstanceOf(Error);
+    expect(filled(new Map([['f', '{{DD:a}} {{DD:b}}']]), new Map([['DD:a', 'DD-3']])).get('f')).toBe('DD-3 {{DD:b}}');
+  });
+
+  it('a project in 台账 takes numbers only from its own lease; ADR numbers wait for every project (no 20)', async () => {
+    const s = setup({ effectivity: { koine: '台账', krepi: '影子', kalyx: '台账', kosmo: '已回退' } });
+    expect((await tool(s, withKoine(s, ['take', 'KD', '--write']))).text).toContain('other-project-subject');
+    const adr = await tool(s, withKoine(s, ['take', 'ADR', '--write']));
+    expect(adr.code).toBe(1);
+    expect(adr.text).toContain('shared-before-all-ledger');
+  });
+
+  it('when the lease is used up and homelab unreachable, the tool says 租约用尽 (no 86)', async () => {
+    const s = setup();
+    s.server.online = false;
+    const r = await tool(s, withKoine(s, ['take', 'OD-D', '--write']));
+    expect(r.code).toBe(1);
+    expect(r.text).toContain('lease-exhausted: 租约用尽');
+  });
+});
+
+/** A repository with main, a branch and the two numbering precedents. */
+function precedentRepo(root: string): { repo: string; git: (...a: string[]) => string } {
+  const repo = path.join(root, 'repo');
+  mkdirSync(repo);
+  const git = (...a: string[]) => execFileSync('git', ['-C', repo, ...a], { encoding: 'utf8', env: { ...process.env, GIT_AUTHOR_NAME: 't', GIT_AUTHOR_EMAIL: 't@x', GIT_COMMITTER_NAME: 't', GIT_COMMITTER_EMAIL: 't@x', GIT_AUTHOR_DATE: '2026-12-07T00:00:00Z', GIT_COMMITTER_DATE: '2026-12-07T00:00:00Z' } });
+  const put = (p: string, t: string) => {
+    mkdirSync(path.dirname(path.join(repo, p)), { recursive: true });
+    writeFileSync(path.join(repo, p), t);
+  };
+  git('init', '-q', '-b', 'main');
+  put('progress/projects/koine-0.1.md', '# koine 0.1\n\n- OD-D53：已决定\n');
+  put('docs/decisions/0036-x.md', '# ADR-0036\n');
+  git('add', '-A');
+  git('commit', '-q', '-m', 'base');
+  git('checkout', '-q', '-b', 'topic');
+  put('progress/history/koine/2026-11-24-a01-t03-start.md', '# start\n\n- 待负责人决定：OD-D54 (the next free number when drafted)\n');
+  put('docs/decisions/0038-kalyx-term.md', '# ADR-0038\n');
+  git('add', '-A');
+  git('commit', '-q', '-m', 'topic');
+  git('checkout', '-q', 'main');
+  // Meanwhile another branch merged OD-D54 (koine/0.1/C00/T01 group 2); 0037 stays free.
+  put('progress/history/koine/2026-11-24-c00-t01-group2.md', '# group 2\n\n- OD-D54：回答\n');
+  git('add', '-A');
+  git('commit', '-q', '-m', 'other');
+  return { repo, git };
+}
+
+describe('id verify and pending (no 21–24)', () => {
+  it('the two precedents: OD-D54 taken on main meanwhile → OD-D55; ADR 0038 with 0037 free on main → 0037', async () => {
+    const s = setup();
+    const { repo } = precedentRepo(s.root);
+    const v = await verifyNumbers(new GitRepo(repo), spec, 'topic', 'main');
+    expect(v.fresh.map(x => x.token).sort()).toEqual(['ADR-0038', 'OD-D54']);
+    expect(v.collisions.map(c => [c.token, c.path, c.message.replace(/.*: take /, 'take ')])).toEqual([
+      ['OD-D54', 'progress/history/koine/2026-11-24-a01-t03-start.md', 'take OD-D55'],
+      ['ADR-0038', 'docs/decisions/0038-kalyx-term.md', 'take ADR-0037'],
+    ]);
+    const r = await tool(s, ['id', 'verify', '--rev', 'topic', '--base', 'main', '--koine', repo, '--worktrees', s.w]);
+    expect(r.code).toBe(1);
+    expect(r.text).toContain('OD-D54 is new here and on main since the branch left it (progress/history/koine/2026-11-24-c00-t01-group2.md:3): take OD-D55');
+    expect(r.text).toContain('ADR-0038 leaves ADR-0037 free on main');
+  });
+
+  it('no collision: exit 0', async () => {
+    const s = setup();
+    const { repo, git } = precedentRepo(s.root);
+    git('checkout', '-q', '-b', 'clean', 'main');
+    writeFileSync(path.join(repo, 'docs/decisions/0037-y.md'), '# ADR-0037\n');
+    git('add', '-A');
+    git('commit', '-q', '-m', 'clean');
+    const r = await tool(s, ['id', 'verify', '--rev', 'clean', '--base', 'main', '--koine', repo, '--worktrees', s.w]);
+    expect(r.code, r.text).toBe(0);
+    expect(r.text).toContain('no collision');
+  });
+
+  it('pending: per record of a branch or a pull request, its claims, those proposed in the ledger, and the new numbers', async () => {
+    const s = setup();
+    const { repo, git } = precedentRepo(s.root);
+    git('checkout', '-q', 'topic');
+    const rec = 'progress/history/koine/2026-12-07-a03-t01-batch2.md';
+    mkdirSync(path.join(repo, 'progress/history/koine'), { recursive: true });
+    writeFileSync(path.join(repo, rec), `---\nkind: batch\ntask: ${A}\nbatch: 2\ncriteria_checked: [D3]\n---\n\n# b\n`);
+    git('add', '-A');
+    git('commit', '-q', '-m', 'record');
+    git('update-ref', 'refs/pull/77/head', 'topic');
+    git('remote', 'add', 'origin', repo);
+    git('checkout', '-q', 'main');
+    s.local = { ...s.local, events: [] };
+    s.local.events.push({ seq: 1, id: 'p1', type: 'claim.propose', project: 'koine', subject: A, mode: 'shadow', source: 'session', actor: { session: 'project', label: 'x' }, at: '2026-12-07T10:00:00Z', payload: { claim: 'checked', record: rec, values: { criteria_checked: ['D3'] } } } as never);
+    for (const argv of [['pending', '--rev', 'topic'], ['pending', '--pr', '77']]) {
+      const r = await tool(s, [...argv, '--base', 'main', '--koine', repo, '--worktrees', s.w]);
+      expect(r.code, r.text).toBe(0);
+      expect(r.text).toContain(`claims checked ${A} {"criteria_checked":["D3"]}`);
+      expect(r.text).toContain('proposed in the ledger (shadow), not yet confirmed: checked koine/0.3/A03/T01 (seq 1)');
+      expect(r.text).toMatch(/new numbers: .*OD-D54 \(progress\/history\/koine\/2026-11-24-a01-t03-start\.md:3\)/);
+    }
+    expect((await tool(s, ['pending', '--pr', '77', '--rev', 'x', '--koine', repo, '--worktrees', s.w])).code).toBe(2);
+  });
+});
+
+describe('DD-203: the socket\'s peer is the agent\'s user before anything is sent (no 37)', () => {
+  it.skipIf(!built)('the agent\'s uid: the request goes; another uid: disconnected, nothing sent, exit 4', { timeout: 20_000 }, async () => {
+    const d = realpathSync(mkdtempSync(path.join(tmpdir(), 'lp-')));
+    dirs.push(d);
+    const sock = path.join(d, 's');
+    const got: unknown[] = [];
+    const readPeer = loadPeercred(PEERCRED_PATH);
+    servers.push(await listen({ path: sock, owner: process.getuid!(), readPeer, handle: async r => (got.push(r), { ok: true, rejected: [] }) }));
+    expect(await ask({ socket: sock, agentUid: process.getuid!(), readPeer }, { op: 'flush' })).toEqual({ ok: true, rejected: [] });
+    expect(got).toHaveLength(1);
+    await expect(ask({ socket: sock, agentUid: process.getuid!() + 1, readPeer }, { op: 'flush' })).rejects.toBeInstanceOf(PeerMismatch);
+    await new Promise(r => setTimeout(r, 100));
+    expect(got).toHaveLength(1);
+    await expect(ask({ socket: path.join(d, 'none'), agentUid: process.getuid!(), readPeer }, { op: 'flush' })).rejects.toBeInstanceOf(AgentUnreachable);
+    // Through the tool: exit 4, and the reason.
+    const s = setup();
+    const out: string[] = [];
+    const code = await run({
+      argv: withKoine(s, ['task.resume', A, '--basis', 'b', '--write']), cwd: s.koine, now: () => '2026-12-07T12:00:00Z', out: l => out.push(l), err: l => out.push(l),
+      env: { ATLAS_SESSION_LABEL: 'x', ATLAS_LEDGER_SOCKET: sock, ATLAS_LEDGER_AGENT_USER: String(process.getuid!() + 1) }, local: async () => s.local,
+    });
+    expect(code).toBe(4);
+    expect(out.join('\n')).toMatch(/runs as uid [0-9]+, not the ledger agent's [0-9]+; disconnected, nothing was sent/);
+    expect(got).toHaveLength(1);
+  });
+});
+
+describe('DD-207: a batch open is compared with the latest merged record that writes batches (no 38)', () => {
+  const stage = (batches?: Record<string, string[]>): PlanAt => ({
+    commit: HEX, current: new Map([['koine', '0.3']]),
+    stages: [{ project: 'koine', stage: '0.3', tasks: [{ id: A, queue: 1, deps: [], criteria: ['D1', 'D2', 'D3'] }], records: [
+      { path: 'progress/history/koine/2026-12-06-a03-t01-start.md', kind: 'start', task: A, batch: 0, batches: { 1: ['D2'], 2: ['D3'] } },
+      { path: 'progress/history/koine/2026-12-07-a03-t01-batch1.md', kind: 'batch', task: A, batch: 1, ...(batches ? { batches } : {}) },
+    ] }],
+  });
+  it('the same criteria: no warning; others: a warning, and the event is still written', async () => {
+    const s = setup({ planAt: stage() });
+    await seed(s);
+    const same = await tool(s, withKoine(s, ['batch.open', A, '--batch', '1', '--criteria', 'D2']));
+    expect(same.err.filter(l => l.startsWith('warning'))).toEqual([]);
+    const other = await tool(s, withKoine(s, ['batch.open', A, '--batch', '1', '--criteria', 'D1,D3', '--write']));
+    expect(other.code).toBe(0);
+    expect(other.err).toContain(`warning: ${A}: batch 1 opens with D1,D3; the latest record that writes batches gives D2 (DD-207)`);
+    expect(s.server.events.at(-1)?.type).toBe('batch.open');
+  });
+  it('a later record that writes batches is the one read (batch 1\'s record moved D3 to batch 3)', async () => {
+    const s = setup({ planAt: stage({ 2: ['D1'], 3: ['D3'] }) });
+    await seed(s);
+    await tool(s, withKoine(s, ['batch.open', A, '--batch', '1', '--criteria', 'D2', '--write']));
+    const r = await tool(s, withKoine(s, ['batch.open', A, '--batch', '2', '--criteria', 'D3']));
+    expect(r.err).toContain(`warning: ${A}: batch 2 opens with D3; the latest record that writes batches gives D1 (DD-207)`);
+  });
+});
+
+describe('modes and offline (no 80–87)', () => {
+  it('the mode is the effectivity table\'s: no row, preview only; 影子 and 已回退 shadow; 台账 ledger (no 83)', async () => {
+    const s = setup();
+    await seed(s);
+    const kyto = await tool(s, withKoine(s, ['task.resume', 'kyto/0.1/E00/T03', '--basis', 'b', '--write']), { cwd: path.join(s.w, 'kyto/e00-t03') });
+    expect(kyto.code).toBe(1);
+    expect(kyto.text).toContain('kyto has no row in the effectivity table: preview only');
+    expect((await tool(s, withKoine(s, ['task.resume', A, '--basis', 'b']))).out[0]).toBe('koine: 影子 in the effectivity table, mode shadow');
+    expect((await tool(s, withKoine(s, ['task.resume', 'kosmo/0.1/F08/T00', '--basis', 'b']), { cwd: path.join(s.w, 'kosmo/f08-t00') })).out[0]).toBe('kosmo: 已回退 in the effectivity table, mode shadow');
+    const k = await tool(s, withKoine(s, ['task.resume', 'kalyx/0.2/F04/T00', '--basis', 'b', '--write']), { cwd: path.join(s.w, 'kalyx/f04-t00') });
+    expect(k.out[0]).toBe('kalyx: 台账 in the effectivity table, mode ledger');
+    expect(s.server.events.at(-1)).toMatchObject({ project: 'kalyx', mode: 'ledger' });
+  });
+
+  it('writes events only: no page of the old format, nothing twice (no 84)', async () => {
+    const s = setup();
+    await seed(s);
+    execFileSync('git', ['init', '-q'], { cwd: s.koine });
+    const before = execFileSync('git', ['status', '--porcelain', '--untracked-files=all'], { cwd: s.koine, encoding: 'utf8' });
+    const n = s.server.events.length;
+    expect((await tool(s, withKoine(s, ['task.resume', A, '--basis', 'b', '--write']))).code).toBe(0);
+    expect(execFileSync('git', ['status', '--porcelain', '--untracked-files=all'], { cwd: s.koine, encoding: 'utf8' })).toBe(before);
+    expect(s.server.events.length).toBe(n + 1);
+  });
+
+  it('homelab unreachable: the agent queues, the tool reports what waits; posted later, a refused one is reported (no 80)', async () => {
+    const s = setup();
+    await seed(s);
+    s.server.online = false;
+    const q = await tool(s, withKoine(s, ['wait.set', A, '--reason', 'ci', '--criteria=', '--on', 'x', '--until', 'y', '--write']));
+    expect(q.code).toBe(0);
+    expect(q.text).toContain('queued');
+    expect(q.text).toContain('1 event(s) of this project wait in the agent\'s queue');
+    // Meanwhile another writer set a wait on A: posting later, the queued one is refused and reported.
+    s.server.online = true;
+    s.server.inject({ id: 'other-wait', type: 'wait.set', project: 'koine', subject: A, mode: 'shadow', source: 'session', actor: { session: 'project', label: 'o' }, at: '2026-12-07T11:59:00Z', payload: { reason: 'merge', criteria: [], on: 'x', until: 'y' }, expect: 2, sig: SIG });
+    const f = await tool(s, withKoine(s, ['flush']));
+    expect(f.text).toMatch(/refused when posted later: wait\.set koine\/0\.3\/A03\/T01 \(write-test-[0-9]+\): wait-set/);
+    expect(f.text).not.toContain('wait in the agent\'s queue');
+  });
+
+  it('the agent unreachable: why, exit 3, nothing written; the preview is local, on the exported events (no 81)', async () => {
+    const s = setup();
+    await seed(s);
+    s.local = { ...s.local, events: [...s.server.events], ledger: { tip: HEX, at: '2026-12-07T10:05:00Z' } };
+    const n = s.server.events.length;
+    const p = await tool(s, withKoine(s, ['wait.set', A, '--reason', 'ci', '--criteria=', '--on', 'x', '--until', 'y']), { unreachable: true });
+    expect(p.code).toBe(0);
+    expect(p.text).toContain('the ledger agent does not answer: connect ENOENT (test)');
+    expect(p.text).toContain('local preview on origin/ledger at seq 6, exported at 2026-12-07T10:05:00Z');
+    expect(p.text).toMatch(/preview wait\.set koine\/0\.3\/A03\/T01: the guards pass; mode shadow, expect 2/);
+    const w = await tool(s, withKoine(s, ['wait.set', A, '--reason', 'ci', '--criteria=', '--on', 'x', '--until', 'y', '--write']), { unreachable: true });
+    expect(w.code).toBe(3);
+    expect(w.text).toContain('nothing was written');
+    expect(s.server.events.length).toBe(n);
+    // No socket given: the preview is local too, and --write is a usage error.
+    expect((await tool(s, withKoine(s, ['task.resume', A, '--basis', 'b']), { env: { ATLAS_LEDGER_SOCKET: '' } })).code).toBe(0);
+    expect((await tool(s, withKoine(s, ['task.resume', A, '--basis', 'b', '--write']), { env: { ATLAS_LEDGER_SOCKET: '' } })).code).toBe(2);
+  });
+
+  it('outside a worktree: drafts of no task are not judged and wait under their project, written from its worktree (no 82)', async () => {
+    const s = setup();
+    const outside = path.join(s.root, 'repos/koine');
+    const send = ['notice.send', 'koine', '--project', 'koine', '--to', 'krepi', '--about', 'koine#1', '--kind', 'consult'];
+    const p = await tool(s, withKoine(s, send), { cwd: outside });
+    expect(p.code).toBe(0);
+    expect(p.text).toContain('in no worktree');
+    expect(p.text).toContain('waits unjudged and unsigned until the writing tool runs in a worktree of koine');
+    expect((await tool(s, withKoine(s, [...send, '--write']), { cwd: outside })).text).toContain('queued');
+    expect(s.server.events).toEqual([]);
+    expect((await tool(s, withKoine(s, ['flush']))).code).toBe(0);
+    expect(s.server.events).toMatchObject([{ type: 'notice.send', project: 'koine' }]);
+  });
+});
+
+describe('the command line', () => {
+  it('lists, maps and switches', () => {
+    const a = parseArgv(['decision.open', 'OD-D2', '--options', 'a', '--options=b, c', '--criteria', 'x#D1,y#D2', '--question', 'q', '--tasks', A, '--asked-by', 'x', '--write']);
+    expect(a).toMatchObject({ command: 'decision.open', positionals: ['OD-D2'], switches: new Set(['write']) });
+    expect(draftOf('decision.open', a, { spec, cwd: '/' }).payload).toMatchObject({ options: ['a', 'b, c'], criteria: ['x#D1', 'y#D2'] });
+    expect(parseArgv(['id', 'verify', '--rev', 'x']).command).toBe('id verify');
+    expect(draftOf('batch.open', parseArgv(['batch.open', A, '--batch', '2', '--criteria', 'D1', '--agents', '4']), { spec, cwd: '/' }).payload).toMatchObject({ agents: { total: 4 } });
+    expect(worktreesOf('/x/projects/calculator/worktrees/koine/0.3-a')).toBe('/x/projects/calculator/worktrees');
+    expect(worktreesOf('/x/projects/calculator/repos/koine')).toBe('/x/projects/calculator/worktrees');
+  });
+});
