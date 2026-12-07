@@ -31,6 +31,7 @@
     "ledger:bench": "tsx ledger/bench.ts",
     "ledger:import": "tsx ledger/import/main.ts",
     "ledger:shadow": "tsx ledger/shadow/main.ts",
+    "ledger:rollback": "tsx ledger/rollback/main.ts",
     "ledger:review": "tsx ledger/review/main.ts"
   },
   "engines": {
