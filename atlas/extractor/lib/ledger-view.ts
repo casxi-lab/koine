@@ -127,8 +127,10 @@ export interface LedgerView {
   head?: { seq: number; hash: string; reconciledThrough?: string; exportedAt?: string };
   /** The events files and the seqs each holds, oldest first. */
   files: { file: string; first: number; last: number }[];
-  /** The main group of the exported events' projection (undefined without a ledger spec). */
+  /** The main group of the exported events' projection (undefined without a ledger spec), the spec and the events. */
   group?: Group;
+  spec?: LedgerSpec;
+  events?: readonly LedgerEvent[];
   claims: LedgerClaim[];
   /** The commits a `claim.confirm` or `record.merged` names. */
   merged: Set<string>;
@@ -272,12 +274,15 @@ async function ledgerTip(repo: GitRepo, env: NodeJS.ProcessEnv): Promise<{ ref: 
 
 /**
  * The ledger view of the koine commit `snap` reads, from `repo` (its git repository; the `ledger` branch
- * is a branch of it). Reads only tracking.md when no project is switched.
+ * is a branch of it). Reads only tracking.md when no project is switched. `read` (project → stage) gives
+ * projects that are not switched and are read from the export as if they were, at that stage: the
+ * shadow comparison's export side (koine/0.3/A05/T02 D4, ledger/shadow/); a run of the extractor gives none.
  */
-export async function readLedgerView(snap: Snapshot, repo: GitRepo, env: NodeJS.ProcessEnv = process.env): Promise<LedgerView> {
+export async function readLedgerView(snap: Snapshot, repo: GitRepo, env: NodeJS.ProcessEnv = process.env, read?: ReadonlyMap<string, string>): Promise<LedgerView> {
   const text = await snap.readText(EFFECTIVITY_PAGE);
   const table = effectivityTable(text, line => snap.src(EFFECTIVITY_PAGE, line));
   const switchedRows = table.rows.filter(r => r.state === SWITCHED);
+  for (const [project, stage] of read ?? []) if (!switchedRows.some(r => r.project === project)) switchedRows.push({ project, stage, state: SWITCHED });
   if (switchedRows.length === 0) return NONE(table.rows, table.diagnostics);
   const view = NONE(table.rows, table.diagnostics);
   const tip = await ledgerTip(repo, env);
@@ -319,7 +324,11 @@ export async function readLedgerView(snap: Snapshot, repo: GitRepo, env: NodeJS.
   } catch {
     spec = undefined;
   }
-  if (spec) view.group = replay(spec, events).groups.main;
+  if (spec) {
+    view.group = replay(spec, events).groups.main;
+    view.spec = spec;
+  }
+  view.events = events;
   const switched = new Set(switchedRows.map(r => r.project));
   Object.assign(view, claimsOf(spec, events, switched));
   for (const r of switchedRows) {
@@ -344,11 +353,14 @@ export async function readLedgerView(snap: Snapshot, repo: GitRepo, env: NodeJS.
 
 const views = new WeakMap<Snapshot, Promise<LedgerView>>();
 
-/** The ledger view of `ctx`'s commit, read once per snapshot (every extractor of a run shares it). */
-export function ledgerViewOf(ctx: Pick<ExtractCtx, 'snap' | 'build'>, env: NodeJS.ProcessEnv = process.env): Promise<LedgerView> {
+/**
+ * The ledger view of `ctx`'s commit, read once per snapshot (every extractor of a run shares it); `read` as for
+ * readLedgerView, given by the first call (extractor/main.ts, before the extractors).
+ */
+export function ledgerViewOf(ctx: Pick<ExtractCtx, 'snap' | 'build'>, env: NodeJS.ProcessEnv = process.env, read?: ReadonlyMap<string, string>): Promise<LedgerView> {
   let v = views.get(ctx.snap);
   if (!v) {
-    v = readLedgerView(ctx.snap, ctx.build, env);
+    v = readLedgerView(ctx.snap, ctx.build, env, read);
     views.set(ctx.snap, v);
   }
   return v;
