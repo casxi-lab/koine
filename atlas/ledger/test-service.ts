@@ -3,7 +3,7 @@
 // temporary koine repository, for koine/0.3/A03/T01 D5 and koine/0.3/A05/T01 D5 to run against:
 //
 //   npm run -s ledger:test-service -- --dir <new directory> [--state <project>:<stage>:<state> …]
-//                                     [--worktrees <dir>] [--every <seconds>]
+//                                     [--worktrees <dir>] [--every <seconds>] [--reconcile [--pulls <file>]]
 //
 // --dir must not exist or be empty, and short (the socket is <dir>/sock/s; macOS allows 104 bytes).
 // Everything lives in it and stays after the service stops: the server's data and ledger file
@@ -15,14 +15,26 @@
 // must run (default: the worktrees root two levels above this checkout); --every is the export's
 // interval (default 2 seconds).
 //
+// --reconcile also runs the reconciler, the import and the mirror in the agent (koine/0.3/A05/T01 D5:
+// the counterexamples of the reconciler), from the temporary koine's first commit (`reconcile.since`)
+// every 10 seconds: a test merges records into origin.git's main. The first commit then also holds
+// this checkout's progress/README.md, progress/projects/koine-0.3.md and plans/koine-0.3.md, which the
+// import of koine at that commit and the plan view read. --pulls <file> gives it pull requests
+// closed without a merge: the service answers GitHub's REST paths the reconciler asks
+// (ledger/reconcile/github.ts) on the loopback from that JSON file, read again at each request:
+// { "closed": [{ "number", "closed_at", "merged_at", "updated_at", "files": [path, …] }],
+//   "open": [{ "number", "files": [path, …] }] }.
+//
 // When everything listens it prints one JSON line on stdout: { ready, socket, server, pages, origin,
-// export, owner, worktrees }. The logs of the server and the agent go to stderr. SIGINT or SIGTERM
+// export, owner, worktrees, since, github } (since: the reconciler's start, or null; github: the
+// stand-in's URL, or null). The logs of the server and the agent go to stderr. SIGINT or SIGTERM
 // stops both; if one of them exits, the other is stopped and the service exits 1. Needs python3,
 // git and the native module (`npm run -s native:build`).
 
 import { execFileSync, type ChildProcess } from 'node:child_process';
 import { generateKeyPairSync } from 'node:crypto';
 import { chmodSync, cpSync, existsSync, mkdirSync, readdirSync, readFileSync, realpathSync, writeFileSync } from 'node:fs';
+import { createServer, type Server } from 'node:http';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
@@ -40,8 +52,51 @@ const STATE = /^([a-z][a-z0-9-]*):([0-9]+\.[0-9]+):(影子|台账|已回退)$/;
 
 const log = (m: string) => process.stderr.write(`test-service: ${m}\n`);
 
+/** The repository the stand-in answers for. */
+export const PULLS_REPO = 'casxi-lab/koine';
+
+interface PullsFile {
+  closed?: { number: number; closed_at: string; merged_at: string | null; updated_at: string; files: string[] }[];
+  open?: { number: number; files: string[] }[];
+}
+
+/**
+ * GitHub's REST paths the reconciler reads (ledger/reconcile/github.ts), answered from `file` (read at
+ * each request): the closed and the open pull requests, one page, and each one's files.
+ */
+export function pullsStandIn(file: string): Server {
+  return createServer((req, res) => {
+    const send = (status: number, body: unknown) => {
+      res.writeHead(status, { 'content-type': 'application/json' });
+      res.end(JSON.stringify(body));
+    };
+    let data: PullsFile;
+    try {
+      data = JSON.parse(readFileSync(file, 'utf8')) as PullsFile;
+    } catch (e) {
+      return send(500, { message: (e as Error).message });
+    }
+    const url = new URL(req.url ?? '/', 'http://127.0.0.1');
+    const base = `/repos/${PULLS_REPO}/pulls`;
+    const page = Number(url.searchParams.get('page') ?? '1');
+    if (url.pathname === base) {
+      const state = url.searchParams.get('state');
+      if (page > 1) return send(200, []);
+      if (state === 'closed') return send(200, (data.closed ?? []).map(({ files: _f, ...p }) => p));
+      if (state === 'open') return send(200, (data.open ?? []).map(p => ({ number: p.number, closed_at: null, merged_at: null, updated_at: '' })));
+    }
+    const m = new RegExp(`^${base}/([0-9]+)/files$`).exec(url.pathname);
+    if (m) {
+      const p = [...(data.closed ?? []), ...(data.open ?? [])].find(x => x.number === Number(m[1]));
+      if (!p) return send(404, { message: 'Not Found' });
+      return send(200, page > 1 ? [] : p.files.map(filename => ({ filename })));
+    }
+    send(404, { message: 'Not Found' });
+  });
+}
+
 function usage(message: string): never {
-  console.error(`${message}\nusage: npm run -s ledger:test-service -- --dir <new directory> [--state <project>:<stage>:<state> …] [--worktrees <dir>] [--every <seconds>]`);
+  console.error(`${message}\nusage: npm run -s ledger:test-service -- --dir <new directory> [--state <project>:<stage>:<state> …] [--worktrees <dir>] [--every <seconds>] [--reconcile [--pulls <file>]]`);
   process.exit(2);
 }
 
@@ -61,7 +116,12 @@ const git = (cwd: string, ...args: string[]) => execFileSync('git', args, {
 });
 
 async function main(): Promise<void> {
-  const { values } = parseArgs({ options: { dir: { type: 'string' }, state: { type: 'string', multiple: true }, worktrees: { type: 'string' }, every: { type: 'string' } } });
+  const { values } = parseArgs({
+    options: {
+      dir: { type: 'string' }, state: { type: 'string', multiple: true }, worktrees: { type: 'string' }, every: { type: 'string' },
+      reconcile: { type: 'boolean' }, pulls: { type: 'string' },
+    },
+  });
   if (!values.dir) usage('--dir is required');
   const dir = path.resolve(values.dir);
   if (existsSync(dir) && readdirSync(dir).length > 0) usage(`${dir} is not empty`);
@@ -71,6 +131,8 @@ async function main(): Promise<void> {
   const every = Number(values.every ?? 2);
   if (!Number.isInteger(every) || every < 1 || every > 30) usage('--every is 1 to 30 seconds');
   if (!existsSync(PEERCRED_PATH)) usage(`${PEERCRED_PATH} is not built: npm run -s native:build`);
+  if (values.pulls !== undefined && !values.reconcile) usage('--pulls goes with --reconcile');
+  const pullsFile = values.pulls === undefined ? undefined : path.resolve(values.pulls);
   const worktrees = realpathSync(values.worktrees ?? path.resolve(ROOT, '..', '..'));
 
   mkdirSync(dir, { recursive: true, mode: 0o700 });
@@ -92,6 +154,12 @@ async function main(): Promise<void> {
   mkdirSync(path.join(seed, 'docs', 'governance'), { recursive: true });
   mkdirSync(path.join(seed, 'atlas', 'ledger', 'keys'), { recursive: true });
   cpSync(path.join(ROOT, 'docs', 'governance', 'metadata.md'), path.join(seed, 'docs', 'governance', 'metadata.md'));
+  if (values.reconcile) {
+    for (const p of ['progress/README.md', 'progress/projects/koine-0.3.md', 'plans/koine-0.3.md']) {
+      mkdirSync(path.dirname(path.join(seed, p)), { recursive: true });
+      cpSync(path.join(ROOT, p), path.join(seed, p));
+    }
+  }
   writeFileSync(path.join(seed, 'docs', 'governance', 'tracking.md'), withEffectivity(tracking, states.map(s => {
     const [, project, stage, state] = STATE.exec(s)!;
     return `| ${project} | ${stage} | ${state} |`;
@@ -105,6 +173,7 @@ async function main(): Promise<void> {
   git(dir, 'clone', '-q', 'origin.git', 'koine');
   git(dir, 'clone', '-q', '--bare', 'origin.git', 'export');
   chmodSync(path.join(dir, 'export'), 0o700);
+  const since = values.reconcile ? git(seed, 'rev-parse', 'HEAD').trim() : undefined;
 
   const children: ChildProcess[] = [];
   let stopping = false;
@@ -132,6 +201,13 @@ async function main(): Promise<void> {
   };
 
   try {
+    // The stand-in for GitHub (--pulls), on the loopback, before the agent reads its config.
+    let github: string | undefined;
+    if (pullsFile) {
+      const s = pullsStandIn(pullsFile);
+      await new Promise<void>(resolve => s.listen(0, '127.0.0.1', () => resolve()));
+      github = `http://127.0.0.1:${(s.address() as { port: number }).port}`;
+    }
     const server = await startLedgerServer({ dir, spec: path.join(dir, 'spec.json') });
     watch('server', server.child);
     const ledgerToken = server.ledgerTokenFile;
@@ -143,13 +219,19 @@ async function main(): Promise<void> {
       socket, owner: process.getuid!(), worktrees, server: server.upload, tokenFile: ledgerToken, keyFile,
       state: path.join(dir, 'state'), koine: path.join(dir, 'koine'), peercred: PEERCRED_PATH,
       export: { repo: path.join(dir, 'export'), everySeconds: every, name: 'test service export', email: 'test-service@koine.invalid' },
+      ...(since ? {
+        reconcile: {
+          since, everySeconds: 10,
+          ...(github ? { github: { repo: PULLS_REPO, tokenFile: secretFile(path.join(dir, 'github-token'), 'test-service-token\n'), api: github } } : {}),
+        },
+      } : {}),
     }, null, 2));
     chmodSync(config, 0o644);
     const agent = await startProcess('agent', process.execPath, [bundle, '--config', config], { cwd: dir, env: { PATH: process.env.PATH ?? '/usr/bin:/bin', TMPDIR: path.join(dir, 'tmp') } }, /listening on /);
     watch('agent', agent.child);
     process.stdout.write(`${JSON.stringify({
       ready: true, socket, server: server.upload, pages: server.pages, origin: path.join(dir, 'origin.git'), export: path.join(dir, 'export'),
-      owner: process.getuid!(), worktrees,
+      owner: process.getuid!(), worktrees, since: since ?? null, github: github ?? null,
     })}\n`);
   } catch (e) {
     log((e as Error).message);

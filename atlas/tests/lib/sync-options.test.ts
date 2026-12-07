@@ -1,5 +1,5 @@
 // The reading options of `npm run sync` (extractor/main.ts parseSyncArgs): `--ref <key>=<rev>`,
-// `--worktree <dir>` and `--void-adr <nnnn>`, and the usage errors (exit code 2).
+// `--worktree <dir>`, `--void-adr <nnnn>` and `--ledger-review <file>`, and the usage errors (exit code 2).
 
 import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
@@ -14,6 +14,10 @@ describe('npm run sync options', () => {
   it('takes one --ref <key>=<rev> per repository, any revision name', () => {
     expect(parseSyncArgs(['--ref', 'casxi-build=3e71f3ca', '--ref=krepi=v0.1.0', '--ref', 'kalyx=origin/main~2']).revs)
       .toEqual({ 'casxi-build': '3e71f3ca', krepi: 'v0.1.0', kalyx: 'origin/main~2' });
+  });
+
+  it('resolves --ledger-review, the periodic review\'s result file, from the current directory (koine/0.3/A05/T01 D4)', () => {
+    expect(parseSyncArgs(['--ledger-review', 'r.json'])).toEqual({ revs: {}, ledgerReview: resolve('r.json') });
   });
 
   it('resolves --worktree from the current directory', () => {
