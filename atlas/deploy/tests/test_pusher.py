@@ -349,6 +349,31 @@ class EndToEndTest(unittest.TestCase):
         self.assertEqual([d["code"] for d in json.loads(result.read_text())["diagnostics"]], ["ledger-reconcile-mismatch"])
         self.assertNotIn("failed", json.loads((self.state / "review" / "state.json").read_text()))
 
+    def test_a_failed_review_runs_again_in_the_next_run_that_generates(self):
+        # Verification 1, low 2: a failure that passes (a time-out) does not stay until the export
+        # moves; and it adds no run of its own.
+        p, out = self.pusher_with(ReviewingGenerator, code=3)
+        self.assertEqual(p.run(), 0, out.getvalue())
+        self.assertEqual(json.loads((self.state / "review" / "state.json").read_text())["failed"], 3)
+        # Nothing changed: no run, the failure not retried yet.
+        p, out = self.pusher_with(ReviewingGenerator, code=1)
+        self.assertEqual((p.run(), p.ran, p.generated), (0, [], []))
+        # main moves (the export does not): the run generates anyway, and the review runs again.
+        commit(self.build_work, "build two")
+        git("push", "--quiet", "origin", "main", cwd=self.build_work)
+        p, out = self.pusher_with(ReviewingGenerator, code=1)
+        self.assertEqual(p.run(), 0, out.getvalue())
+        self.assertEqual((p.ran, len(p.generated)), ([None], 1))
+        result = self.state / "review" / "review.json"
+        self.assertEqual([d["code"] for d in json.loads(result.read_text())["diagnostics"]], ["ledger-reconcile-mismatch"])
+        self.assertNotIn("failed", json.loads((self.state / "review" / "state.json").read_text()))
+        # A good result is not run again when main moves.
+        commit(self.build_work, "build three")
+        git("push", "--quiet", "origin", "main", cwd=self.build_work)
+        p, out = self.pusher_with(ReviewingGenerator, code=1)
+        self.assertEqual(p.run(), 0, out.getvalue())
+        self.assertEqual((p.ran, p.reviews), ([], [result]))
+
     def test_a_generator_without_the_review_gives_none(self):
         p, out = self.pusher()
         self.assertEqual(p.run(), 0, out.getvalue())

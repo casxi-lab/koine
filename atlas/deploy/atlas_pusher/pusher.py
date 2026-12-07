@@ -17,7 +17,8 @@ One run (the launchd agent starts one every 10 minutes):
    D4) on the mirror; its result file goes to the extractor (`--ledger-review`), so its diagnostics
    are in the bundle and on /quality (OD-D279 question 4). Without a new export the last result is
    given again. A review that cannot run (an exit other than 0 and 1) gives one error
-   `ledger-review-failed` instead, and the run goes on.
+   `ledger-review-failed` instead, and the run goes on; it runs again in the next run that
+   generates anyway.
 5. Check the bundle as the server will (atlas_server.bundle.read_dir), parse every file as JSON and
    compare its repository heads with the mirrors. A bundle that fails is never uploaded.
 6. Pack a deterministic tar.gz (fixed order, times, owners and modes) and PUT it with the token
@@ -371,12 +372,13 @@ class Pusher:
 
         Exit 0 or 1 (error diagnostics) both give the review's result. Any other exit (or none) gives a
         result of one error `ledger-review-failed` saying why, so the run uploads as usual and /quality
-        shows the failure (review 1, low 2); the whole output is kept in review/last-failure.log, and
-        the review runs again when the export or the generator changes. A generator without the review
-        (an older server commit) gives none."""
+        shows the failure (review 1, low 2); the whole output is kept in review/last-failure.log. A failed
+        review (`failed` in state.json) runs again in the next run that generates anyway (main or another
+        repository moved), so a passing failure does not stay; it adds no run of its own (verification
+        1, low 2). A generator without the review (an older server commit) gives none."""
         d = self.state / "review"
-        if not self.review_due(ledger, generator):
-            last = self.review_state()
+        last = self.review_state()
+        if not self.review_due(ledger, generator) and "failed" not in last:
             return d / last["file"] if last.get("file") and (d / last["file"]).is_file() else None
         d.mkdir(parents=True, exist_ok=True)
         if not (atlas_dir / REVIEW).is_file():
