@@ -4,7 +4,8 @@
 //    `--ref <key>=<rev>` reads a repository at a revision, `--worktree <dir>` reads casxi-build's
 //    tracked files from a working tree (history from its HEAD); `--void-adr <nnnn>` (repeated) names
 //    an ADR number voided in the ledger, which ADR numbering takes as a gap (the CI entry gives them,
-//    ci/ledger-refs.ts; the extractor itself never reads the ledger branch).
+//    ci/ledger-refs.ts; the extractor reads the ledger branch only for the projects in 台账,
+//    lib/ledger-view.ts, not its leases).
 // 2. Run the extractors concurrently: plans, status, ADRs, records, documents, the component
 //    repositories, the contract-type documents of the implementation repositories and the
 //    timeline replay. They share the per-repository cat-file readers and the tables of

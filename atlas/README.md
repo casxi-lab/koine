@@ -117,9 +117,10 @@ npm run sync -- --worktree /path/to/koine-worktree --out /path/to/scratch/data
   warning `timeline-path-unknown`.
 - `--void-adr <nnnn>` (repeatable) names an ADR number voided in the ledger: the numbering check
   `adr-numbering` takes it as a gap (the ADRs' numbers and the voided ones together run from 0001
-  without a gap; a voided number does not stand for another one). The extractor never reads the
-  ledger branch: `npm run ci-extract` reads it and passes the voided numbers (台账引用, below);
-  there are none before every project that leases reads 台账 (ADR-0076 decision 7).
+  without a gap; a voided number does not stand for another one). The extractor reads the ledger
+  branch only for the projects in 台账 ([Reading the export](#reading-the-export)), not its leases:
+  `npm run ci-extract` reads them and passes the voided numbers (台账引用, below); there are none
+  before every project that leases reads 台账 (ADR-0076 decision 7).
 - Commits and PRs are read in the repository the text writes, koine, casxi-build and build being
   one repository (`casxi-build@<sha>`, `casxi-build#<n>`): `main@<sha>` after a repository name
   (an owner prefix such as `casxi-lab/` allowed, and between them only spaces, backticks, 的 or
