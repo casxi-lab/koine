@@ -57,9 +57,12 @@ describe('the bundle across the cutover (no 28, 31, 55, 57, 62, 64, 67, 105–11
     // nothing new to say: no join-status-missing, active-slot-mismatch (下一步 is the ledger's), status-vocabulary or
     // readme-state-* of the README's 见台账, no join-project-state-derived; the info ones too (the findings' and decisions'
     // join-finding-late-claim, join-finding-source-record, join-od-decider-unconfirmed, join-dangling-ref; no 56, 60,
-    // 61, 69), but for the two that count the documents' text, which the cutover PR changes (the pointer page)
-    expect(said(after)).toEqual(said(before));
-    const all = (c: Core) => c.diagnostics.filter(d => !d.code.startsWith('repo-') && d.code !== 'join-backlink-unresolved' && d.code !== 'search-budget')
+    // 61, 69), but for those that judge the documents' text, which the cutover PR changes (the pointer page): the two
+    // that count it, and the link checks of the page (sources/links.ts; the samples' links that miss are on it)
+    const text = (d: Core['diagnostics'][number]) => d.code.startsWith('link-') && d.src?.path === 'progress/projects/koine-0.3.md';
+    const saidOn = (c: Core) => said({ ...c, diagnostics: c.diagnostics.filter(d => !text(d)) });
+    expect(saidOn(after)).toEqual(saidOn(before));
+    const all = (c: Core) => c.diagnostics.filter(d => !d.code.startsWith('repo-') && d.code !== 'join-backlink-unresolved' && d.code !== 'search-budget' && !text(d))
       .map(d => `${d.level} ${d.code} ${d.message}`).sort();
     expect(all(after)).toEqual(all(before));
     expect(koineWork(after)).toEqual(koineWork(before));

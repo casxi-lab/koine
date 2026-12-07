@@ -2,7 +2,8 @@
 // --active <project>` at a commit after the project's cutover makes its bundle with the extractor, which reads the
 // stage from the export, and slices the active entries with the slice command, which quotes the rendered page. The
 // repository is a minimal kosmo stage (the replay needs a bundle without errors), with koine's own metadata.md (its IDs
-// written as tests/lib/spec-setup.ts writes them) and a `ledger` branch whose rendered page holds the page's rows.
+// and its links to other files written as tests/lib/spec-setup.ts writes them) and a `ledger` branch whose rendered page
+// holds the page's rows.
 
 import { mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, symlinkSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -14,7 +15,7 @@ import type { ReplayActive } from '../../shared/replay.ts';
 import type { Slice } from '../../shared/slice.ts';
 import { slice } from '../../slice/main.ts';
 import { branchFiles, chain, commitBranch } from '../lib/ledger-branch.ts';
-import { withoutStageIds } from '../lib/spec-setup.ts';
+import { withoutLinksOut, withoutStageIds } from '../lib/spec-setup.ts';
 import { extractSample } from '../lib/sample-tree.ts';
 import { commitFiles, initRepo } from '../lib/temp-repo.ts';
 import { METADATA, pointerPage, tracking } from './fixture-read.ts';
@@ -26,7 +27,7 @@ const milestone = '| kosmo/0.1/F00 | IN PROGRESS | NOT RUN | 基座；2 个任�
 const tasks = [`| ${T(0)} | IN PROGRESS | NOT RUN | 开工 |`, `| ${T(1)} | PLANNED | NOT RUN | — |`];
 const page = (title: string) => text([`# ${title}`, '', '## 里程碑', '', ...ROWS, milestone, '', '## 任务', '', ...ROWS, ...tasks]);
 const FILES: Record<string, string> = {
-  'docs/governance/metadata.md': withoutStageIds(METADATA), 'docs/governance/tracking.md': tracking({ kosmo: ['0.1', '影子'] }),
+  'docs/governance/metadata.md': withoutStageIds(withoutLinksOut(METADATA)), 'docs/governance/tracking.md': tracking({ kosmo: ['0.1', '影子'] }),
   'AGENTS.md': '# AGENTS\n', 'README.md': '# koine\n',
   'plans/kosmo.md': text(['# kosmo 交付计划', '', '## 版本', '', '| 版本 | 主题 | 内容 | 配对与外部前提 | 计划与状态 |', '| --- | --- | --- | --- | --- |',
     '| 0.1 | 一 | 二 | — | [0.1 阶段计划](kosmo-0.1.md)、[0.1 阶段状态](../progress/projects/kosmo-0.1.md) |', '', '链深只计未完成任务、含自身，链深上限为 13。']),
