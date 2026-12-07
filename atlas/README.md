@@ -714,7 +714,11 @@ npm run -s ci-extract -- --rev "$(git rev-parse HEAD)" --work /path/to/scratch/c
   - Numbers: each finding or decision number of a prefix the ledger leases (the five projects'; the
     frozen ones' prefixes are not leased) on a line the change adds to a record of such a project
     (`progress/history/<project>/…md`, head and body; a section appended to a merged record too),
-    once per record at its first line. A number that no file under `progress/`, `plans/` or
+    once per record at its first line. A maintenance record (`progress/history/maintenance/`) holds
+    one project's numbers, the project by their prefix (ADR-0082 decision 6): there each number goes
+    with the project of its prefix, is judged only when that project reads 台账, and a new one must be
+    leased to that project (an ADR number goes with the record's one project, else koine's, as the
+    reconciler reads it). A number that no file under `progress/`, `plans/` or
     `docs/` holds at the first parent (one `git grep`, read as the importer reads floors) and that
     no event of the ledger's main group names is new: it must lie in a segment `id.lease` gave the
     record's project, and that event's signature must verify with the key of the first parent's
@@ -735,11 +739,15 @@ npm run -s ci-extract -- --rev "$(git rev-parse HEAD)" --work /path/to/scratch/c
   - Each problem is a line `ci-extract: error: <code>: <message> (<path>:<line>)`; a number not
     found says at which seq and time the export read was written, and to run the job again once the
     export has caught up when the number was leased or registered after it. Without
-    `origin/ledger` numbers are not read, and without a key at the first parent (only the header of
-    `keys.tsv`, or a directory that does not load) signatures cannot be verified: in both cases the
-    step says so and every problem is an `info:` line that does not fail the run. A branch that does
-    not read (`ledger-ref-branch`, as the rebuild reads it) is an error, an info line without a key.
-    Like the snapshots, a later run may read a later export.
+    `origin/ledger` numbers are not read, and without a key at the first parent (no
+    `atlas/ledger/keys/`, or only the header of its `keys.tsv`) signatures cannot be verified: in
+    both cases (ADR-0076 decision 10: the branch or the keys do not exist yet) the step says so and
+    every problem is an `info:` line that does not fail the run. A key directory that does not load
+    (`ledger-ref-keys`) and a branch that does not read (`ledger-ref-branch`, as the rebuild reads
+    it) are errors (info lines when the branch is missing, or for the branch without a key). Keys
+    come from the first parent: a pull request that adds a key verifies nothing with it until it is
+    merged, so a lease signed with a new key passes only on a run after that merge. Like the
+    snapshots, a later run may read a later export.
 - Exit status: 0 when the bundle is written without error diagnostics, its warnings match the
   register, the ledger snapshots have no problem and the ledger references none; 1 when koine
   cannot be read at `<rev>` (a revision that does not resolve is `repo-ref-missing`), an error

@@ -467,6 +467,10 @@ describe('projects in the ledger', () => {
     const shown = show(tableProblems('progress/projects/koine-0.3.md', parseMd(STATUS), ledger, false));
     expect(shown).toEqual(['15 spec-cell-value T54: column 日期 (日期): "2026-12-32" is not a calendar day YYYY-MM-DD', '15 spec-cell-constraint T54: 活动位数 is 0']);
     expect(LEDGER_TABLES).toEqual(['T08', 'T09', 'T12', 'T13', 'T14']);
+    // A milestone table (T08) too (review 1 M1).
+    const milestones = page('# koine 0.3', '', '## 里程碑', '', '| ID | 工作状态 | 验证结果 | 说明 |', '| --- | --- | --- | --- |', '| koine/0.3/A00 | DONE | NOT RUN | x |');
+    expect(tableProblems('progress/projects/koine-0.3.md', parseMd(milestones), ledger, false)).toEqual([]);
+    expect(show(tableProblems('progress/projects/koine-0.3.md', parseMd(milestones), rules(), false))).toContain('7 spec-cell-value T08: column 工作状态 (工作状态): "DONE" is not one of PLANNED, IN PROGRESS, BLOCKED, COMPLETE');
     // Without the project in the ledger the same page is judged in full (the first test of “tables: full”).
     expect(tableProblems('progress/projects/koine-0.3.md', parseMd(STATUS), rules(), false)).toHaveLength(12);
   });

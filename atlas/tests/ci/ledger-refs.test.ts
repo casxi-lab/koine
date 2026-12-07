@@ -6,7 +6,7 @@
 // HEAD.json). A change is a commit on top of main (main is its first parent, as under a pull
 // request's test merge commit).
 
-import { generateKeyPairSync, type KeyObject } from 'node:crypto';
+import { createPublicKey, generateKeyPairSync, type KeyObject } from 'node:crypto';
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { afterAll, describe, expect, it, vi } from 'vitest';
@@ -169,6 +169,23 @@ describe('which projects are judged (rows 41, 42, 51)', () => {
     expect(r.lines).toEqual([`ledger references: no project reads 台账 in the effectivity table at the first parent ${w.base.slice(0, 8)}; nothing to judge`]);
   });
 
+  it('judges only the projects in 台账 when others read 影子 or 已回退 (review 1 M1, R2)', LIMIT, async () => {
+    const w = world({ koine: '台账', krepi: '影子', kalyx: '已回退' });
+    const others = await step(w, w.change({
+      'progress/history/krepi/2026-12-07-x.md': record({ findings: ['KD-999'] }), 'progress/projects/krepi-0.1.md': '# rewritten\n',
+      'progress/history/kalyx/2026-12-07-x.md': record({ findings: ['CD-999'] }), 'progress/projects/kalyx-0.2.md': '# rewritten\n',
+    }));
+    expect(problems(others.lines)).toEqual([]);
+    expect(others.failed).toBe(false);
+    // The same change on koine, in 台账, is stopped.
+    const koine = await step(w, w.change({ [NEW]: record({ findings: ['DD-299'] }), 'progress/projects/koine-0.3.md': '# rewritten\n' }));
+    expect(koine.failed).toBe(true);
+    expect(problems(koine.lines)).toEqual([
+      expect.stringMatching(/^error: ledger-pointer-changed: the pointer page of koine .* \(progress\/projects\/koine-0\.3\.md:1\)$/),
+      expect.stringMatching(/^error: ledger-ref-unleased: DD-299 is new .*2026-12-06-a05-t01-batch2\.md:2\)$/),
+    ]);
+  });
+
   it('judges a cutover as the row read before it: the change that turns 影子 into 台账 passes', LIMIT, async () => {
     const w = world({ koine: '影子' });
     const rev = w.change({ 'docs/governance/tracking.md': tracking({ koine: '台账' }), 'progress/projects/koine-0.3.md': '# rewritten\n', [NEW]: record({ findings: ['DD-299'] }) });
@@ -219,6 +236,15 @@ describe('new numbers: leased to the record’s project, the lease signed (row 3
     ]);
   });
 
+  it('verifies a lease with the key directory of the first parent, not with one the change adds (review 1 M2, R3)', LIMIT, async () => {
+    const keys = {
+      'atlas/ledger/keys/keys.tsv': 'key\tfirst_seq\tlast_seq\tnote\ntest\t1\t6\t-\nother\t7\t7\t-\ntest2\t8\t-\t-\n',
+      'atlas/ledger/keys/other.pem': publicPem(createPublicKey(OTHER)), 'atlas/ledger/keys/test2.pem': publicPem(PUB),
+    };
+    const r = await step(w, w.change({ ...keys, [NEW]: record({ resolves: ['OD-D293'] }) }));
+    expect(problems(r.lines)).toEqual([expect.stringMatching(/^error: ledger-ref-signature: OD-D293: the signature of its lease \(seq 7\) does not verify with key test /)]);
+  });
+
   it('judges the new numbers of a section appended to a merged record (row 50)', LIMIT, async () => {
     const appended = (ids: string[]) => `---\nkind: batch\ndate: 2026-12-05\nfindings: [DD-201, ${ids.join(', ')}]\n---\n\n# 批次记录\n\n## 追加\n\n${ids.join('、')}。\n`;
     expect(problems((await step(w, w.change({ [MERGED]: appended(['DD-228']) }))).lines)).toEqual([]);
@@ -228,6 +254,28 @@ describe('new numbers: leased to the record’s project, the lease signed (row 3
 
   it('does not judge claims: a record that differs from the pending claim passes (row 48)', LIMIT, async () => {
     const r = await step(w, w.change({ 'progress/history/koine/2026-12-06-x.md': record({ kind: 'batch', task: 'koine/0.3/A05/T01', batch: 2, criteria_checked: ['D9'] }) }));
+    expect(r.failed).toBe(false);
+  });
+});
+
+describe('maintenance records: numbers by their prefixes (rows 36, 50; review 1 H1)', () => {
+  const w = world({ koine: '台账', krepi: '影子' });
+  const MAINT = 'progress/history/maintenance/2026-12-07-findings.md';
+  const maintenance = (ids: string[]) => record({ kind: 'maintenance', date: '2026-12-07', findings: ids }, `# 维护记录\n\n登记 ${ids.join('、')}。\n`);
+
+  it('fails an unleased number of a project in 台账 (review 1 R1)', LIMIT, async () => {
+    const r = await step(w, w.change({ [MAINT]: maintenance(['DD-299']) }));
+    expect(r.failed).toBe(true);
+    expect(problems(r.lines)).toEqual([expect.stringMatching(/^error: ledger-ref-unleased: DD-299 is new .*maintenance\/2026-12-07-findings\.md:4\)$/)]);
+  });
+
+  it('passes a number leased to that project', LIMIT, async () => {
+    expect(problems((await step(w, w.change({ [MAINT]: maintenance(['DD-228']) }))).lines)).toEqual([]);
+  });
+
+  it('does not judge the numbers of a project in 影子', LIMIT, async () => {
+    const r = await step(w, w.change({ [MAINT]: maintenance(['KD-999']) }));
+    expect(problems(r.lines)).toEqual([]);
     expect(r.failed).toBe(false);
   });
 });
@@ -327,6 +375,24 @@ describe('without the branch or a key (row 47)', () => {
     expect(r.failed).toBe(false);
     expect(r.lines).toContain('info: ledger references: the ledger branch origin/ledger does not exist; numbers are not read, and the step reports info only');
     expect(problems(r.lines)).toEqual([expect.stringMatching(/^info: ledger-pointer-changed: /)]);
+  });
+
+  it('reports info only without the key directory at the first parent', LIMIT, async () => {
+    const w = world({ koine: '台账' }, { keys: {} });
+    const r = await step(w, w.change({ [NEW]: record({ findings: ['DD-299'] }) }));
+    expect(r.failed).toBe(false);
+    expect(r.lines).toContain('info: ledger references: atlas/ledger/keys is not at the first parent ' + w.base.slice(0, 8) + '; the step reports info only');
+    expect(problems(r.lines)).toEqual([expect.stringMatching(/^info: ledger-ref-unleased: DD-299 /)]);
+  });
+
+  it('fails on a key directory that does not load (review 1 M3)', LIMIT, async () => {
+    const w = world({ koine: '台账' }, { keys: { 'atlas/ledger/keys/keys.tsv': 'key\tfirst\n' } });
+    const r = await step(w, w.change({ [NEW]: record({ findings: ['DD-227'] }) }));
+    expect(r.failed).toBe(true);
+    expect(problems(r.lines)).toEqual([
+      expect.stringMatching(/^error: ledger-ref-keys: atlas\/ledger\/keys at the first parent [0-9a-f]{8} does not load: keys\.tsv: the header is not key, first_seq, last_seq, note$/),
+      expect.stringMatching(/^error: ledger-ref-signature: DD-227: no key of atlas\/ledger\/keys at the first parent covers seq 4/),
+    ]);
   });
 
   it('reports info only without a key at the first parent', LIMIT, async () => {

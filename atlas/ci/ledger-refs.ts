@@ -17,6 +17,9 @@
 //   (the ledger spec's lease sizes; the frozen projects' prefixes are not leased) on every line the
 //   change adds to a record of such a project (`progress/history/<project>/…md`; YAML head and body,
 //   a section appended to a merged record too), each number once per record, at its first line. A
+//   maintenance record (`progress/history/maintenance/`) can register and dispose of one project's
+//   numbers, the project by their prefix (ADR-0082 decision 6): there each number goes with the
+//   project of its prefix and is judged only when that project is in 台账 (review 1 H1). A
 //   number that no file under progress/, plans/ or docs/ holds at `base` (the importer's reading of
 //   a floor, ledger/import/importer.ts `floors`) and that no event of the ledger's main group names
 //   is new: it must lie in a segment leased (`id.lease`) by the record's project, and that event's
@@ -35,10 +38,12 @@
 //   `base` outside the exception sections POINTER_EXCEPTIONS gives (指向页, 例外节), unless the change
 //   changes that project's row of the table (a rollback, an instantiation of a new stage; a cutover
 //   is not judged at all, the row read 影子 before).
-// - Without the branch, or without a key at `base` (row 47), the step reports info only: what it
-//   finds is logged as info lines and the run does not fail on it; without the branch numbers are not
-//   read. A number not found carries the export's time and seq and the hint to run the job again
-//   when the number was leased or registered after them (row 46).
+// - Without the branch, or without a key at `base` (no directory, or keys.tsv with its header alone;
+//   row 47: 公钥尚不存在), the step reports info only: what it finds is logged as info lines and the
+//   run does not fail on it; without the branch numbers are not read. A directory that does not load
+//   is the error `ledger-ref-keys` (review 1 M3), as a branch that does not read is `ledger-ref-branch`.
+//   A number not found carries the export's time and seq and the hint to run the job again when the
+//   number was leased or registered after them (row 46).
 
 import type { KeyObject } from 'node:crypto';
 import { parseCtx } from '../extractor/lib/context.ts';
@@ -58,6 +63,8 @@ const TRACKING = 'docs/governance/tracking.md';
 export const LEDGER_TIP = 'refs/remotes/origin/ledger';
 /** Where a number counts as given in git (the importer's floors read the same directories). */
 export const NUMBER_DIRS = ['progress', 'plans', 'docs'] as const;
+/** The history directory of maintenance records, whose numbers go by their prefixes. */
+const MAINTENANCE = 'maintenance';
 
 /**
  * The exception sections of 指向页 (metadata.md, 例外节; OD-D203 question 9, ADR-0080 decision 20):
@@ -293,26 +300,34 @@ async function readWith(git: GitRepo, rev: string): Promise<LedgerRefs> {
   const leasing = leasedPrefixes(spec).projects;
   out.allLedger = leasing.size > 0 && [...leasing].every(p => out.ledger.has(p));
 
-  // The key directory of the first parent (main's, never the change's own).
+  // The key directory of the first parent (main's, never the change's own). Only a directory that is
+  // not there, or whose keys.tsv has its header alone, makes the step info only (ADR-0076 decision 10:
+  // 公钥尚不存在); one that does not load is an error, and signatures are then not verified.
   let keys: KeyDirectory | undefined;
   let noKey: string | undefined;
-  try {
-    const names = ((await git.tryRun(['ls-tree', '--name-only', '-z', base, `${KEYS_DIR}/`])) ?? '').split('\0').filter(Boolean);
-    const files = new Map<string, string>();
-    for (const n of names) files.set(n.slice(KEYS_DIR.length + 1), (await read(base, n)) ?? '');
-    keys = parseKeyDirectory(files);
-    if (keys.ranges.length === 0) noKey = `${KEYS_DIR} at the first parent ${at} holds no key`;
-  } catch (e) {
-    noKey = `${KEYS_DIR} at the first parent ${at} does not load (${(e as Error).message})`;
-    keys = undefined;
+  let keysError: string | undefined;
+  const names =((await git.tryRun(['ls-tree', '--name-only', '-z', base, `${KEYS_DIR}/`])) ?? '').split('\0').filter(Boolean);
+  if (names.length === 0) noKey = `${KEYS_DIR} is not at the first parent ${at}`;
+  else {
+    try {
+      const files = new Map<string, string>();
+      for (const n of names) files.set(n.slice(KEYS_DIR.length + 1), (await read(base, n)) ?? '');
+      keys = parseKeyDirectory(files);
+      if (keys.ranges.length === 0) noKey = `${KEYS_DIR} at the first parent ${at} holds no key`;
+    } catch (e) {
+      keys = undefined;
+      keysError = `ledger-ref-keys: ${KEYS_DIR} at the first parent ${at} does not load: ${(e as Error).message}`;
+    }
   }
 
   const tip = (await git.tryRun(['rev-parse', '--verify', '--quiet', `${LEDGER_TIP}^{commit}`]))?.trim();
   if (!tip) {
     out.infoOnly = 'the ledger branch origin/ledger does not exist';
     out.lines.push(`info: ledger references: ${out.infoOnly}; numbers are not read, and the step reports info only`);
+    if (keysError) out.lines.push(`info: ${keysError}`);
     return out;
   }
+  if (keysError) out.lines.push(`error: ${keysError}`);
   const repo = {
     read: async (commit: string, file: string) => read(commit, file),
     entries: async (commit: string | null) => {
@@ -403,14 +418,27 @@ async function problemsWith(git: GitRepo, refs: LedgerRefs): Promise<RefProblem[
   const found: { path: string; project: string; line: number; t: NumberToken }[] = [];
   for (const f of diff.files) {
     const m = /^progress\/history\/([a-z][a-z0-9-]*)\/.+\.md$/.exec(f.path);
-    if (!m || !refs.ledger.has(m[1])) continue;
+    const maintenance = m?.[1] === MAINTENANCE;
+    if (!m || (!maintenance && !refs.ledger.has(m[1]))) continue;
+    const tokens: { line: number; t: NumberToken }[] = [];
     const seen = new Set<string>();
     for (const a of f.added) {
       for (const t of numberTokens(a.text, prefixes, refs.allLedger)) {
         if (seen.has(t.token)) continue;
         seen.add(t.token);
-        found.push({ path: f.path, project: m[1], line: a.line, t });
+        tokens.push({ line: a.line, t });
       }
+    }
+    // A maintenance record's numbers belong to the projects of their prefixes (ADR-0082 decision 6):
+    // only those of a project in 台账 are judged, a new one leased to that project. An ADR number has
+    // no project of its own: it goes with the record's, the one project of its other numbers, else
+    // koine (the reconciler's reading, ledger/reconcile/records.ts).
+    const owners = maintenance ? [...new Set(tokens.flatMap(x => (x.t.prefix === 'ADR' ? [] : [refs.spec!.prefixes[x.t.prefix]])))] : [];
+    const recordProject = maintenance ? (owners.length === 1 ? owners[0] : 'koine') : m[1];
+    for (const x of tokens) {
+      const project = maintenance && x.t.prefix !== 'ADR' ? refs.spec.prefixes[x.t.prefix] : recordProject;
+      if (maintenance && !refs.ledger.has(project)) continue;
+      found.push({ path: f.path, project, line: x.line, t: x.t });
     }
   }
   const inGit = await numbersInGit(git, base, [...new Set(found.map(x => x.t.token))], prefixes, refs.allLedger);
