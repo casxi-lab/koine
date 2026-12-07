@@ -318,7 +318,8 @@ def group_of(mode):
 def group_of_event(spec, ev, main=None):
     """The group an event acts on: main for the spec's mainEvents (a cutover, a rollback, a floor), else by its mode;
     with `main` (the main group before the event), an id.void of a project whose cutover there reads rollback acts on
-    main (projection.ts's groupOfEvent; koine/0.3/A05/T02 no 128)."""
+    main when every number it names lies in a segment of main's lease of its subject that is still leased; a trial's
+    lease and void stay in the shadow (projection.ts's groupOfEvent; OD-D303; koine/0.3/A05/T02 no 128, review 1 M-1)."""
     payload = ev.get("payload")
     fact = payload.get("fact") if isinstance(payload, dict) else None
     for m in spec.main_events:
@@ -326,9 +327,23 @@ def group_of_event(spec, ev, main=None):
             return "main"
     if ev.get("type") == "id.void" and main is not None:
         cut = main["cutovers"].get(ev.get("project")) if isinstance(ev.get("project"), str) else None
-        if cut is not None and cut["state"] == "rollback":
+        if (cut is not None and cut["state"] == "rollback" and isinstance(ev.get("subject"), str) and isinstance(payload, dict)
+                and _still_leased(main, ev["subject"], payload.get("from"), payload.get("to"))):
             return "main"
     return group_of(ev.get("mode"))
+
+
+def _still_leased(g, prefix, start, end):
+    """Whether every number of [start, end] lies in a segment of the prefix's lease in `g` that is still leased (the
+    segments are sorted and disjoint; projection.ts's stillLeased)."""
+    if not _is_int(start) or not _is_int(end) or start > end:
+        return False
+    nxt = start
+    lease = g["leases"].get(prefix)
+    for s in lease["segments"] if lease is not None else []:
+        if s["state"] == "leased" and s["from"] <= nxt <= s["to"]:
+            nxt = s["to"] + 1
+    return nxt > end
 
 
 def _str_list(v):
