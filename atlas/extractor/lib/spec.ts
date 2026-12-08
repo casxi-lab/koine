@@ -58,7 +58,10 @@ export interface SpecColumn {
   alts: string[];
   valueType: string;
   required: boolean;
-  /** The 说明 cell as written (code spans kept): the T02 预算 column's enumerates the scales after 规模. */
+  /**
+   * The 说明 cell as written (code spans kept): the T02 预算 column's enumerates the scales after 规模
+   * (budgetScales). Not in TableSpec.fingerprint: only those scales are read from it.
+   */
   note: string;
 }
 
@@ -102,6 +105,11 @@ const plainKey = (s: string) => s.replace(/`/g, '').trim();
 export function enumeration(cell: string): string[] {
   const m = /^`[^`]+`(?:(?:、|\s*或\s*)`[^`]+`)*/.exec(cell);
   return m ? [...m[0].matchAll(/`([^`]+)`/g)].map(x => x[1]) : [];
+}
+
+/** The scales T02's 预算 column enumerates after 规模 in its 说明 (`S`、`M` 或 `L`), from the cell as written. */
+export function budgetScales(note: string): string[] {
+  return enumeration(/规模\s*(`.*)$/.exec(note)?.[1] ?? '');
 }
 
 /** A column cell's name and other names. */
@@ -168,9 +176,17 @@ export class TableSpec {
     return new Map(this.projectKeys.filter(p => p.decisionLetter).map(p => [p.decisionLetter!, p.key as ProjectId]));
   }
 
-  /** A digest of everything the spec gives (cache keys of parses that read it). */
+  /**
+   * A digest of everything the spec gives (cache keys of parses that read it): of the columns' 说明 cells
+   * only what is read from them, the scales of T02's 预算 column (budgetScales), so wording, links and IDs
+   * in them do not change it.
+   */
   get fingerprint(): string {
-    this.fp ??= createHash('sha1').update(JSON.stringify([[...this.types.values()], [...this.enums], this.repoKeys, this.projectKeys])).digest('hex').slice(0, 12);
+    if (this.fp === undefined) {
+      const types = [...this.types.values()].map(t => ({ ...t, columns: t.columns.map(({ note: _note, ...c }) => c) }));
+      const scales = budgetScales(this.type('T02')?.columns[5]?.note ?? '');
+      this.fp = createHash('sha1').update(JSON.stringify([types, [...this.enums], this.repoKeys, this.projectKeys, scales])).digest('hex').slice(0, 12);
+    }
     return this.fp;
   }
 }

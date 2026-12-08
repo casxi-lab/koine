@@ -54,14 +54,14 @@ import { commitHeader, unpairedLines } from './gate.ts';
 import { diag, type ExtractCtx, type ParseCtx } from './lib/context.ts';
 import { categoriesOf, isFrozenMaterial, parseDocumentRules, type DocumentRules } from './lib/documents.ts';
 import { LEGACY_HEADERS } from './lib/legacy.ts';
-import { enumeration, parseTableSpec, readTableSpec, SPEC_PAGE, withTableSpec, type TableSpec, type TableType } from './lib/spec.ts';
+import { budgetScales, enumeration, parseTableSpec, readTableSpec, SPEC_PAGE, withTableSpec, type TableSpec, type TableType } from './lib/spec.ts';
 import {
   entryCodeProblems, isEntryRef, landingProblems, landingVersions, prerequisiteProblems, readThreeCellWords, splitOutside, type ThreeCellWords,
 } from './lib/three-cells.ts';
 import { readTsv, tsvItems, tsvValue } from './lib/tsv.ts';
 import { dataDir, dataFileProblems, datedRecordDay, readRecordRules, recordProblems, registeredFiles, registerProblems, type RecordRules } from './record-gate.ts';
 import { KNOWN_TYPE } from './sources/citations.ts';
-import { budgetHead, budgetScales } from './sources/plans-util.ts';
+import { budgetHead } from './sources/plans-util.ts';
 import { parseProgressReadme } from './sources/status.ts';
 import { laDay } from './timeline.ts';
 

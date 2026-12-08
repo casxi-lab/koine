@@ -14,10 +14,10 @@ import type {
 } from '../../shared/model.ts';
 import { parseWorkId, scanRefs, type Ref } from '../../shared/ids.ts';
 import { diag, type ParseCtx } from '../lib/context.ts';
-import { bindTable, tableSpec, type BoundTable } from '../lib/spec.ts';
+import { bindTable, budgetScales, tableSpec, type BoundTable } from '../lib/spec.ts';
 import { parseMd, type MdDoc, type MdRow, type MdSection, type MdTable } from '../../parse/md.ts';
 import {
-  ACTIVE, ARCHIVED_STAGE_FILE, MILESTONE_PLAN_FILE, NONE, STAGE_FILE, budgetHead, budgetScales, cell, labelAround, mentionRole, negatedBefore, oneLine,
+  ACTIVE, ARCHIVED_STAGE_FILE, MILESTONE_PLAN_FILE, NONE, STAGE_FILE, budgetHead, cell, labelAround, mentionRole, negatedBefore, oneLine,
   parseBudget, parsePositions, plain, resolvePath, splitCriteria, splitTop, stripTicks, uniq,
 } from './plans-util.ts';
 import { scopeRefs } from './plans-scope.ts';

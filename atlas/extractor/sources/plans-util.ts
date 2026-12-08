@@ -3,7 +3,6 @@
 import type { Budget, EntityId, Md, ProjectId } from '../../shared/model.ts';
 import { parseWorkId } from '../../shared/ids.ts';
 import { plainText, type MdRow } from '../../parse/md.ts';
-import { enumeration } from '../lib/spec.ts';
 import { splitOutside } from '../lib/three-cells.ts';
 
 export const ACTIVE: readonly ProjectId[] = ['krepi', 'kalyx', 'kosmo', 'kyto', 'koine'];
@@ -232,11 +231,6 @@ export function budgetHead(cell: string, scales: readonly string[], units: reado
     rest = end === -1 ? undefined : rest.slice(end + 1);
   }
   return rest === undefined ? head : { ...head, rest };
-}
-
-/** The scales T02's 预算 column enumerates after 规模 in its 说明 (`S`、`M` 或 `L`), from the cell as written. */
-export function budgetScales(note: string): string[] {
-  return enumeration(/规模\s*(`.*)$/.exec(note)?.[1] ?? '');
 }
 
 export interface CriterionPart {
