@@ -226,10 +226,24 @@ export function rollbackPages(i: RollbackInput): Map<string, string> {
   for (const s of template.sections) {
     if (SEVEN.has(s.heading)) {
       const r = renderedOf.get(s.heading);
-      // a split stage's tasks are on its milestone pages; a stage the ledger gives no slots has no 活动位数
-      if (!r || (split && s.heading === TABLE_HEADING.tasks) || trimBlank(r).length === 0) continue;
-      const { intro, outro } = fromPointer ? { intro: [], outro: [] } : around(s.lines, isTable);
-      page.push(s.heading, '', ...(intro.length ? [...intro, ''] : []), ...rebase(trimBlank(r), index, here), '', ...(outro.length ? [...outro, ''] : []));
+      // a stage the ledger gives no slots has no 活动位数
+      if (!r) continue;
+      // the rendered section: the ledger's intro (DD-241), then the table; the intro written is the page's before the
+      // cutover, the ledger's where there is none (the same text: the ledger imported it, and it does not change while
+      // the project is switched)
+      const rendered = trimBlank(r);
+      const first = rendered.findIndex(isTable);
+      const rows = first === -1 ? [] : rendered.slice(first);
+      const { intro, outro } = fromPointer
+        ? { intro: rebase(trimBlank(first === -1 ? rendered : rendered.slice(0, first)), index, here), outro: [] }
+        : around(s.lines, isTable);
+      // a split stage's tasks are on its milestone pages: the index keeps the section's intro (krepi's list of them)
+      if (split && s.heading === TABLE_HEADING.tasks) {
+        if (intro.length) page.push(s.heading, '', ...intro, '');
+        continue;
+      }
+      if (rows.length === 0) continue;
+      page.push(s.heading, '', ...(intro.length ? [...intro, ''] : []), ...rebase(rows, index, here), '', ...(outro.length ? [...outro, ''] : []));
     } else if (s.heading === NEXT) {
       const { intro, outro } = fromPointer ? { intro: [], outro: [] } : around(s.lines, l => /^\d+\. /.test(l));
       page.push(NEXT, '', ...(intro.length ? [...intro, ''] : []), ...i.next.map((t, n) => `${n + 1}. ${t}`), '', ...(outro.length ? [...outro, ''] : []));

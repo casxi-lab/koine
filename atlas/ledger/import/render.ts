@@ -13,8 +13,11 @@
 // - the active slots from the projection (T60's value, OD-D285 question 2);
 // - a finding's state as imported (RESOLVED only where a record resolves it, ADR-0082 decision 18),
 //   in the table its state belongs to.
-// Nothing else is read from the page: the head, the section intros, 下一步 and the exception sections
-// are not rendered (OD-D285 question 2; 指向页的例外节). Rows of other pages (the closed koine stages'
+// Each section's intro is the imported one (`section.intro`), as written, between its heading and its
+// table (DD-241): what the extractor reads in an intro (the sources of kosmo's findings, the decisions
+// kyto and krepi wrote in prose) reads the same here as on the page, so the shadow comparison finds no
+// difference there. Nothing else is read from the page: the head, 下一步 and the exception sections are
+// not rendered (OD-D285 question 2; 指向页的例外节). Rows of other pages (the closed koine stages'
 // findings) are in the ledger, not on this page.
 
 import { genesisFacts, type Fact } from '../../shared/ledger/genesis.ts';
@@ -100,14 +103,20 @@ export function renderStatus(o: RenderOptions, project: string, stage: string, e
     `- ${RENDER_MARK}：由台账代理从台账的事件渲染，与状态页同格式（koine/0.3/A05/T02）；项目切换之前以 git 上的状态页为准，链接指向 koine 的 main。`,
     '',
   ];
-  const section = (kind: TableKind, rows: string[][]) => out.push(TABLE_HEADING[kind], '', ...table(header(kind), rows), '');
+  // a section's intro as imported, its links relative to this page, and a blank line; nothing when it has none
+  const intro = (kind: TableKind): string[] => {
+    const f = facts.find(x => x.fact === 'section.intro' && x.key === kind && x.value.page === index);
+    const lines = f ? strList(f.value.lines).map(l => fromRoot(l, here)) : [];
+    return lines.length ? [...lines, ''] : [];
+  };
+  const section = (kind: TableKind, rows: string[][]) => out.push(TABLE_HEADING[kind], '', ...intro(kind), ...table(header(kind), rows), '');
 
   section('milestones', ordered(of('milestone.row')).map(cellsOf));
   const tasks = of('task.row');
   const pages = [...new Set(tasks.map(f => f.value.page as string))].sort();
   if (pages.some(milestonePage)) {
     // A split stage (ADR-0066): one table per milestone page, under the milestone's id.
-    out.push(TABLE_HEADING.tasks, '');
+    out.push(TABLE_HEADING.tasks, '', ...intro('tasks'));
     for (const p of pages) {
       const m = /-([a-z])([0-9]{2})\.md$/.exec(p);
       out.push(`### ${project}/${stage}/${m ? `${m[1].toUpperCase()}${m[2]}` : p}`, '', ...table(header('tasks'), ordered(tasks.filter(f => f.value.page === p)).map(taskCells)), '');

@@ -386,6 +386,11 @@ function projectFacts(x: Ctx, p: ImportedProject, reads: Map<string, PageRead>, 
     }
   }
 
+  // The intros of the stage page's seven sections, as written, links rebased to the root (DD-241).
+  for (const [kind, intro] of Object.entries(reads.get(p.page)?.intros ?? {})) {
+    fact(x, p.project, 'section.intro', { section: kind, page: p.page, lines: intro.lines.map(l => toRoot(l, p.page)) }, at(commit, p.page, intro.line));
+  }
+
   // koine's decision task waiting on the owner, by the tags of 下一步 (OD-D285 question 3).
   if (PASS_OVER_PROJECTS.has(p.project)) {
     for (const n of reads.get(p.page)?.next ?? []) {

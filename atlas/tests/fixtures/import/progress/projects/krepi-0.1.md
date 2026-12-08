@@ -11,6 +11,11 @@
 | krepi/0.1/F00 | IN PROGRESS | NOT RUN | 仓库与工程基座；2 个任务；T00 COMPLETE；T01 IN PROGRESS |
 | krepi/0.1/V00 | IN PROGRESS | NOT RUN | 证明工程；2 个任务；T00 COMPLETE |
 
+## 任务
+
+- [krepi/0.1/F00 仓库与工程基座](krepi-0.1-f00.md)
+- [krepi/0.1/V00 证明工程、CI 门与声明](krepi-0.1-v00.md)
+
 ## 版本检查点
 
 | 版本（标签） | 标签 | 收据 |
@@ -22,6 +27,8 @@
 1. `krepi/0.1/F00/T01`（活动，已开工）：批 2，D2；剩余预算 M，≤4 批，用 1。
 
 ## 待负责人决定
+
+下列事项需要负责人决定；登记表改写之前作出的决定照原样留在导言中。OD-K01（CI runner 与分支保护）已由 [ADR-0099](../../docs/decisions/0099-import-sample.md) 作出结论，删除情况见 [关闭记录](../history/krepi/2026-11-06-f00-t00-close.md)。
 
 | 编号 | 待决定事项 | 涉及的任务与判据 | 推荐默认值与决定前的处理 |
 | --- | --- | --- | --- |

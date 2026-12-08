@@ -537,6 +537,29 @@ describe('the rendered page and the comparison (D1: no 15, 18, 19)', () => {
     expect(t57.map(d => [d.kind, d.destination])).toEqual([['recorded_in', UNEXPLAINED]]);
   });
 
+  it('each section\'s intro is on the rendered page as the status page writes it, its links relative to the rendered page (DD-241)', LIMIT, async () => {
+    const r = new Repo();
+    const c = r.head();
+    const res = await imported(r);
+    const events = simulate(draftsOf(res, c));
+    const facts = (project: string) => [...(genesisFacts(spec, events).get(project)?.values() ?? [])].filter(f => f.fact === 'section.intro').map(f => [f.key, f.source.replace(/^koine@[0-9a-f]+:/, '')]);
+    // the three samples whose intros the extractor reads: kosmo's sources of UD-01 and UD-02, kyto's and krepi's
+    // decisions in prose, krepi's list of milestone pages; koine's two intros say what the tables are
+    expect(facts('kosmo')).toEqual([['open-findings', 'progress/projects/kosmo-0.1.md:45']]);
+    expect(facts('kyto')).toEqual([['open-decisions', 'progress/projects/kyto-0.1.md:35']]);
+    expect(facts('krepi').map(([k]) => k)).toEqual(['tasks', 'open-decisions']);
+    expect(facts('koine')).toEqual([['open-decisions', 'progress/projects/koine-0.3.md:43'], ['open-findings', 'progress/projects/koine-0.3.md:58']]);
+    const kosmo = renderStatus({ spec, names }, 'kosmo', '0.1', events);
+    expect(kosmo).toContain('## 发现登记\n\n执行中发现的问题登记在此。UD-01、UD-02 是立项时发现的（[立项记录](../../progress/history/kosmo/2026-11-08-founding.md)）。\n\n| 编号 |');
+    const kyto = renderStatus({ spec, names }, 'kyto', '0.1', events);
+    expect(kyto).toContain('记在 [开工记录](../../progress/history/kyto/2026-11-19-e00-t00-start.md)。\n\n暂无。\n\n| 编号 |');
+    const krepi = renderStatus({ spec, names }, 'krepi', '0.1', events);
+    expect(krepi).toContain('## 任务\n\n- [krepi/0.1/F00 仓库与工程基座](../../progress/projects/krepi-0.1-f00.md)\n- [krepi/0.1/V00 证明工程、CI 门与声明](../../progress/projects/krepi-0.1-v00.md)\n\n### krepi/0.1/F00\n');
+    expect(krepi).toContain('OD-K01（CI runner 与分支保护）已由 [ADR-0099](../../docs/decisions/0099-import-sample.md) 作出结论');
+    // a section without an intro has none
+    expect(renderStatus({ spec, names }, 'koine', '0.3', events)).toContain('## 里程碑\n\n| ID |');
+  });
+
   it('the export writes status.md through `render` from the imported facts, and T60 from the imported slots (no 16, 18)', LIMIT, async () => {
     const r = new Repo();
     const c = r.head();
@@ -845,6 +868,28 @@ describe('the continuous mirror (D2: no 23–27) and the held closes (DD-224)', 
       ['claim.confirm', 'koine/0.3/A05/T01', 'reconciler'], ['record.merged', 'progress/history/koine/2026-12-07-a05-t01-batch1.md', 'reconciler'],
     ]);
     expect(w.after(m).filter(e => e.mode === 'shadow').map(e => e.type)).toEqual(['claim.confirm', 'record.merged']);
+  });
+
+  it('an intro the page adds, changes or drops while in the shadow period is written, written again or removed (DD-241)', LIMIT, async () => {
+    const w = world();
+    await w.round();
+    const intro = (n: number) => w.after(n).map(e => e.payload as { fact: string; value: Record<string, unknown> }).filter(p => p.fact === 'section.intro').map(p => p.value);
+    const page = w.r.read('progress/projects/koine-0.3.md');
+    const was = '执行中发现的问题登记在此（TS-08；样例）。';
+    // added to 里程碑, changed in 发现登记 (a link rebased to the root)
+    const n = w.l.server.events.length;
+    const edited = page.replace('## 里程碑\n', '## 里程碑\n\n里程碑行照计划。\n').replace(was, '登记照 [文档元数据](../../docs/governance/metadata.md#发现)。');
+    w.r.merge({ 'progress/projects/koine-0.3.md': edited });
+    await w.round();
+    expect(intro(n)).toEqual([
+      { section: 'milestones', page: 'progress/projects/koine-0.3.md', lines: ['里程碑行照计划。'] },
+      { section: 'open-findings', page: 'progress/projects/koine-0.3.md', lines: ['登记照 [文档元数据](/docs/governance/metadata.md#发现)。'] },
+    ]);
+    // dropped
+    const m = w.l.server.events.length;
+    w.r.merge({ 'progress/projects/koine-0.3.md': edited.replace('\n里程碑行照计划。\n', '') });
+    await w.round();
+    expect(intro(m)).toEqual([{ section: 'milestones', removed: true }]);
   });
 
   it('each prefix\'s floor rises with the numbers a merge brings (no 24); a row gone is removed', LIMIT, async () => {
