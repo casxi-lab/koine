@@ -42,8 +42,12 @@ EOF
   exit 1
 fi
 
-if [ "${#header}" -gt 72 ]; then
-  printf 'commit-msg: header is %s characters; keep it at most 72.\n' "${#header}" >&2
+# Count characters, not bytes: without the continuation bytes of UTF-8, the
+# bytes of the header are its characters in any locale and shell (dash, and
+# bash in the C locale, give the bytes as ${#header}).
+length=$(printf '%s' "$header" | LC_ALL=C tr -d '\200-\277' | wc -c | tr -d ' ')
+if [ "$length" -gt 72 ]; then
+  printf 'commit-msg: header is %s characters; keep it at most 72.\n' "$length" >&2
   exit 1
 fi
 
