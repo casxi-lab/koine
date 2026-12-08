@@ -44,6 +44,6 @@ Casxi（CASΞ / CΞ）的协调仓库 `casxi-lab/koine`（2026-11-17 由 `casxi-
 
 产品方向以 Rust/AArch64 自研微内核与 BCM2712 平台为基础：开发板为 Raspberry Pi 5 整板与 CM5（Raspberry Pi Compute Module 5），首个产品有横握手持直板与翻盖小本两个形态族，整机都用 CM5 加 kyto 自研载板（[ADR-0039](docs/decisions/0039-kyto-form-families-and-cm5-platform.md)）；CAS/UI 使用普通 Rust `std`，完整应用环境、多核及真实计算并行是必需目标。计划和决策不表示功能已实现；精确结果及限定范围只读项目状态页。
 
-文档的检查都是 `atlas/` 抽取器的诊断，本仓库没有 Python 检查，worktree 不建 `.venv`（[ADR-0086](docs/decisions/0086-koine-single-gate.md)）。每个 worktree 先在 `atlas/` 中运行一次 `npm ci`；文档维护后运行 `git diff --check`，并在 `atlas/` 中以 `npm run -s ci-extract -- --rev <提交> --work <新目录>` 检查所给的提交，命令与 CI 唯一的作业 `check` 相同，见 [提交前检查](CONTRIBUTING.md#提交前检查)。
+文档的检查都是 `atlas/` 抽取器的诊断，本仓库没有 Python 检查，worktree 不建 `.venv`（[ADR-0086](docs/decisions/0086-koine-single-gate.md)；旧 worktree 中留下的 `.venv/` 仍由 [`.gitignore`](.gitignore) 忽略）。每个 worktree 先在 `atlas/` 中运行一次 `npm ci`；文档维护后运行 `git diff --check`，并在 `atlas/` 中以 `npm run -s ci-extract -- --rev <提交> --work <新目录>` 检查所给的提交，命令与 CI 唯一的作业 `check` 相同，见 [提交前检查](CONTRIBUTING.md#提交前检查)。
 
 三个仓库共用的重任务锁 `heavy.sh` 及其配置在 `tools/heavy/`，用法见 [README](tools/heavy/README.md)，部署与回退见 [DEPLOY](tools/heavy/DEPLOY.md)；本机安装在项目组的 `artifacts/casxi-cas/locks/`，与这里逐字节相同，更新时整体替换。
