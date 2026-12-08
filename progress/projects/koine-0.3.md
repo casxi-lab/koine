@@ -14,7 +14,7 @@
 | koine/0.3/G01 | COMPLETE | PASS | 组织级的 Actions 设置；1 个任务；T00 COMPLETE |
 | koine/0.3/G02 | COMPLETE | PASS | 派出代理的模型与推理等级（决策）；1 个任务；T00 COMPLETE |
 | koine/0.3/A00 | IN PROGRESS | NOT RUN | 解析层与门；3 个任务；T00、T01 COMPLETE；T02 IN PROGRESS |
-| koine/0.3/A01 | IN PROGRESS | NOT RUN | 单一解析器；4 个任务；T00–T02 COMPLETE |
+| koine/0.3/A01 | IN PROGRESS | NOT RUN | 单一解析器；4 个任务；T00–T02 COMPLETE；T03 IN PROGRESS |
 | koine/0.3/A02 | PLANNED | NOT RUN | 抽取器按字段读；2 个任务 |
 | koine/0.3/A03 | IN PROGRESS | NOT RUN | 写入工具与 skill；2 个任务；T01 IN PROGRESS |
 | koine/0.3/A04 | PLANNED | NOT RUN | 预留；1 个任务 |
