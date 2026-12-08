@@ -26,8 +26,8 @@ the rules below apply to it and to `.github/workflows/atlas-image.yml`.
 - Describe the current design, interfaces, data contract and limits; keep project tracking, task IDs
   and work narratives out of these files (they belong in the coordination documents outside `atlas/`).
 - Keep tests and fixtures here. Fixtures under `tests/fixtures/` are copies of coordination documents;
-  the repository's document checks (`scripts/check-docs.py`) skip `atlas/`, and the extractor does not
-  index it as documents.
+  the repository's document checks (the extractor's below, and what is left of `scripts/check-docs.py`) skip
+  `atlas/`, and the extractor does not index it as documents.
 - Checks: `npm ci`, `npm run typecheck`, `npm test`, `npm run build`, and the server and pusher tests
   (`cd deploy && python3 -m unittest discover -s tests -t .`); the image workflow runs all of them.
 
@@ -435,6 +435,38 @@ npm run sync -- --worktree /path/to/koine-worktree --out /path/to/scratch/data
   still). `npm run sync` prints the document counts check-docs printed after the link counts (`document_files=…,
   document_categories=…, document_frozen=…, document_archived=…, document_unreachable=…`; the last is the files that
   are not Markdown).
+- Page shape, line citation, System ID and numbering checks moved from `scripts/check-docs.py` and
+  `scripts/check_citations.py` (`extractor/sources/pages.ts`, `citations.ts`, `system.ts`, `adrs.ts` and
+  `plans-catalog.ts`; koine/0.3/A01/T02 batch 3, which deleted `check_citations.py`, its tests and
+  `tests/test_check_docs.py`; the port map above names each function and test and the readings that differ), all errors
+  with the checker's messages (without the path and line, which the source gives). Each module's head comment states
+  its reading. On the Markdown documents of the commit read (as the link checks read them; a symbolic link is not a
+  page) and not on a head read as history; the citation, System and ADR numbering checks also not in a run without a
+  table spec. `doc-trailing-whitespace` and `doc-unclosed-fence`: a line ending in whitespace and a code fence left
+  open, front matter and fenced code included (`extractor/lib/prose.ts`, the checker's reading of the lines);
+  `doc-title-count`: not exactly one title, the parse layer's headings of depth 1 (setext ones and those in block
+  quotes and list items too); `doc-table-width`: a row of a GFM table whose number of cells, as written, is not the
+  header's. The table spec's gate (below) does not count cells, so such a row is reported once.
+  `citation-unpinned`: a `path:line` citation of this repository's file without a commit, beyond the count of its pair
+  (citing file, citation as written) in `citations-known.tsv`; a path may start with one `.` after its `./` and `../`
+  segments (`.github/workflows/check.yml:28`; 0.2 DD-156); `citations-known`: that list cannot be read as T40 gives
+  it (its header, six fields, no empty one, no CR, only the dialect's escapes, the values of group, dd and origin);
+  `citation-known-stale`: an entry beyond the count of the citations of its pair. `system-*` (16 codes, listed at the
+  head of `system.ts`): the archived System plan and status page (`archive/plans/archive/system.md`,
+  `archive/progress/archive/system.md`) are there, their tables (T01, T02, T08, T09 and the old headers of
+  `extractor/lib/legacy.ts`) define each ID once, with defined parents and dependencies and no cycle, and give valid
+  states, and the current pages reference and range over defined IDs only (history records, ADRs and the ID migration
+  pages are not read); a missing page is one error and the other checks still run (the checker returned there).
+  `catalog-ids`: the capabilities (the rows of the T34 tables and the list items `**CAP-nn …`) or the interfaces (the
+  rows of the T35 table) are not unique and contiguous from 01 or hold fewer than 23 or 22 IDs; a page that is not at
+  the commit read holds none. `adr-alias`: the redirect stub `docs/decisions/0008-native-runtime-providers.md`, when it
+  is there, is not its exact text, or the two ADRs it names do not start with their titles; `adr-numbering` (beside
+  the gaps and repeats above): fewer than seven ADR numbers, the voided ones counted. `npm run sync` prints the counts
+  check-docs printed after the document counts, in its keys (`milestones=…, tasks=…`, `capabilities=…,
+  interfaces=…`, `citations_known=…, citations_unpinned=…, citations_unlisted=…, citations_stale=…`; the capabilities
+  and interfaces are the catalogues' entities). Changing one of these checks: run `npx vitest run tests/pages
+  tests/citations tests/system tests/adrs/numbering.test.ts tests/plans/numbering.test.ts` here; `scripts/check-docs.py`
+  now runs the checks of the frozen CAS material only and prints their counts.
 - Categories and lifecycles are read from the category table and the frozen list of koine's
   `docs/governance/documents.md` (`extractor/lib/documents.ts`), with the page's path rules: globs
   matched segment by segment (`*` within a segment, a leading dot too; `**` any number of segments;
@@ -650,13 +682,12 @@ D3's declarations) is read only when its file name starts with that day or a lat
 
 | Code | When | Source |
 | --- | --- | --- |
-| `spec-table-cells` | a row of a table of a type has a different number of cells from the header | the row |
 | `spec-table-header` | a table directly in a type's own section (the summary's 节, one heading), with the type's first column, whose header is neither the type's columns nor a variant (a root TSV: its first line is not the type's columns) | the header line |
 | `spec-table-section` | a table with a type's header on the type's page, outside the type's section | the header line |
 | `spec-cell-required` | a required cell is empty | the row |
 | `spec-cell-value` | a cell is not of its column's value type (the value-type table of the start record; enumerations, shapes and key tables read from the spec; work ids against the stage plans the bundle has; the three cells by `extractor/lib/three-cells.ts`) | the row |
 | `spec-cell-constraint` | a reading of the type the start record writes (T04 ranks from 1 over every row, T02 dependencies of the task id's project and the budget's first clause `<规模>，<上限> <单位>` (个 allowed before the unit, a ，-clause after it read by people), T09 COMPLETE with PASS or QUALIFIED, T14 assignees and states by sub-table, T16 work state by project state, T18 versions and the key-name columns once per table, T37 and L09 counts, T54 not 0, the code catalogue's landing a subset of its split parts' versions) | the row (the subset: the catalogue row, or the split row when only it changed) |
-| `spec-tsv-dialect` | a root TSV (T40, T41) breaks the data-file dialect (`extractor/lib/tsv.ts`): a data row on an added or changed line, or the header and the file as a whole (a byte order mark, no LF at the end) whenever the file changes; a CR is a problem of its line | the line (0: the file) |
+| `spec-tsv-dialect` | a root TSV (T40, T41) breaks the data-file dialect (`extractor/lib/tsv.ts`): a data row on an added or changed line, or the header and the file as a whole (a byte order mark, no LF at the end) whenever the file changes; a CR is a problem of its line. For T40, the known list, only the file as a whole (no LF at the end): its header, rows, CRs and byte order mark are the line citation check's (`citations-known`, above), on every run | the line (0: the file) |
 | `spec-enum-mismatch` | 工作状态 or 验证结果 enumerate other values on `metadata.md` than on `docs/governance/tracking.md`, when either page changed | none |
 | `spec-record-required` | a dated record added or changed lacks a key required from the effective day: those the 必填的键 cell of the kind table (T22) adds after 自生效日起另加 (start `batches`, batch `budget_used`, close `budget_used` and `result`), and `reviews` as OD-D257 question 3 reads it (batch, close and single records always, `REVIEWS_ALWAYS`, single as its T22 row writes `reviews` like a close record's, ADR-0083 decision 2; stop and decision records, `REVIEWS_WHEN`, when `merges` is not empty or the task's budget unit, the first clause of its task row's budget cell, is 批; when that plan page is in `UNMIGRATED_PAGES` the unit is not read and only `merges` counts; a kind in neither set is not judged on `reviews`, and a test fails when koine's page requires it of such a kind) | line 1 |
 | `spec-record-value` | in such a record, a key ADR-0081 added or widened (`batches`, `budget_used`, `budget_prs`, `gate_runs_used`, `reviews`, `absorbs`, `rejects`, `defers`, `criteria_others`, `result`) is not of the key tables' shape (`reviews`: each entry's keys, `round`, `role` of 审查角色, `verdict` of 审查结论, one of `commit` and `draft_sha256`, `sha256`, `lens`, `pr`) | the key's line |
@@ -678,7 +709,7 @@ D3's declarations) is read only when its file name starts with that day or a lat
   migrated on each, so `progress/README.md`'s T17 beside T16 is judged in full; each batch of
   koine/0.3/C00 removes the pages it migrates) and every table on the pages of closed stages (a stage
   plan or status page whose stage is not its project's current one, by the first links of
-  `progress/README.md`) are judged by header and cells per row only, the variants written “迁移之前”
+  `progress/README.md`) are judged by header only, the variants written “迁移之前”
   and the old headers of `extractor/lib/legacy.ts` counting as headers there; every other table is
   judged in full, without those variants. The three cells follow `extractor/lib/three-cells.ts`,
   which reads the landing words, lines, position words, relative positions and segment heads of the

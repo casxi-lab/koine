@@ -23,7 +23,7 @@ import type { Replay, ReplayPair } from '../../shared/replay.ts';
 import type { Slice } from '../../shared/slice.ts';
 import { replay, type ReplayRun } from '../../replay/main.ts';
 import { slice } from '../../slice/main.ts';
-import { documentsPageInRepos, readmeLinking, SPEC_PAGE_IN_REPOS } from '../lib/spec-setup.ts';
+import { documentsPageInRepos, FROZEN_PAGE_RULES, frozenPagesInRepos, readmeLinking, SPEC_PAGE_IN_REPOS } from '../lib/spec-setup.ts';
 import { commitFiles, git, GIT_ENV, initRepo, tempDir } from '../lib/temp-repo.ts';
 
 const T = (n: number) => `kosmo/0.1/F00/T0${n}`;
@@ -81,7 +81,9 @@ const NO_BASELINE = 'baseline: [koine@0000000]';
 const BASE: Record<string, string> = {
   // The table spec (docs/governance/metadata.md#表类型): the extractor reads the plan and status tables by it.
   'docs/governance/metadata.md': SPEC_PAGE_IN_REPOS,
-  'docs/governance/documents.md': documentsPageInRepos({ governance: ['docs/governance/metadata.md'] }),
+  'docs/governance/documents.md': documentsPageInRepos({ governance: ['docs/governance/metadata.md'], frozen: FROZEN_PAGE_RULES }),
+  // The pages of the frozen IDs, with ADR-0003 to ADR-0007 after the two of this test.
+  ...frozenPagesInRepos({ adrs: [3, 4, 5, 6, 7] }),
   'AGENTS.md': '# AGENTS\n', 'plans/kosmo.md': PROJECT_PLAN, 'plans/kosmo-0.1.md': plan([0, 1, 2, 4]),
   'progress/projects/kosmo-0.1.md': STATUS, 'docs/decisions/0001-a.md': adr(1, 'a'),
   'docs/decisions/0002-b.md': adr(2, 'b'), 'docs/architecture/a.md': '# A\n\nArch.\n',

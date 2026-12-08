@@ -2,7 +2,7 @@
 
 # koine-impl-pr：实现仓库的 PR
 
-这里只有步骤与链接，规则以链接到的页面为准。链接文字是 koine 仓库内的路径，在 koine 的任务 worktree 中打开（读法同 [`tools/skills/koine-line/SKILL.md`](../koine-line/SKILL.md) 开头一段）。标“仓库中还没有权威页”的步骤，所用规则登记在该步链接的发现登记中。这些事交给工作流或子代理做时，提示中写什么、交回的结果怎样核对，见 [`docs/governance/tracking.md#一次工作的记录流程`](../../../docs/governance/tracking.md#一次工作的记录流程) 中“工作流与子代理也调用 skill”一条。
+这里只有步骤与链接，规则以链接到的页面为准。链接文字是 koine 仓库内的路径，在 koine 的任务 worktree 中打开（读法同 [`tools/skills/koine-line/SKILL.md`](../koine-line/SKILL.md) 开头一段）。标“仓库中还没有权威页”的步骤，所用规则登记在该步链接的发现登记中。这些事交给工作流或子代理做时，提示中写什么、交回的结果怎样核对，见 [`docs/governance/tracking.md#一次工作的记录流程`](../../../docs/governance/tracking.md#一次工作的记录流程) 中“工作流与子代理也调用 skill”与“派出代理写明模型与推理等级”两条。
 
 1. 取切片：`npm run -s slice -- <任务编号> --data <数据包>`（数据包见 [`tools/skills/koine-line/SKILL.md#取上下文`](../koine-line/SKILL.md#取上下文)），确认这个 PR 是哪一批、要勾哪几条判据。
 2. 在 `worktrees/<仓库>/<主题>/` 从 `origin/main` 建 worktree；主 checkout、远端、钩子与提交身份，见 [`progress/WORKSPACE.md`](../../../progress/WORKSPACE.md) 的页首与该仓库的一行。

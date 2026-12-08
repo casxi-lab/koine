@@ -12,7 +12,8 @@
 // - `link-anchor-missing`: a link with an anchor to a Markdown file that has no such anchor.
 // - `link-target-whitespace`, `link-target-fence`: the two judgments of check-docs's prose() on a Markdown file that is
 //   no document (under atlas/ or an ignored directory) when a link with an anchor names it, as check-docs read such a
-//   file (lib/prose.ts): a line ending in whitespace, a code fence left open. The documents' own lines are batch 3's.
+//   file (lib/prose.ts): a line ending in whitespace, a code fence left open. The documents' own lines are those of
+//   sources/pages.ts (batch 3).
 //
 // Links, headings and anchors are the parse layer's (parse/md.ts, the one reading; S06): the destinations of the links,
 // images and link reference definitions of CommonMark and GFM (not in code, math or HTML), and the anchors of every
@@ -28,7 +29,8 @@
 // `checkLinks` is pure (the files in, diagnostics and counts out); `linkFacts` reads one page with the parse layer;
 // `extractLinks` reads koine at the commit of the run, the facts of each page through the blob cache, and hands them to
 // the check of the documents' categories and reachability (sources/documents.ts, koine/0.3/A01/T02 batch 2), which
-// reads the same destinations and the `src`, `srcset` and `href` of the pages' HTML (`htmlTargets`).
+// reads the same destinations and the `src`, `srcset` and `href` of the pages' HTML (`htmlTargets`), and the documents'
+// texts to the checks of their shape, line citations and System IDs (sources/pages.ts, citations.ts, system.ts; batch 3).
 
 import type { Nodes } from 'mdast';
 import { frontMatterSpan } from '../../parse/frontmatter.ts';
@@ -233,6 +235,8 @@ export interface LinksExtract {
   files: readonly string[];
   /** The facts of every Markdown document (the documents' check reads their links too, sources/documents.ts). */
   facts: ReadonlyMap<string, LinkFacts>;
+  /** The text of every Markdown document (the page, citation and System checks read them, sources/pages.ts, citations.ts, system.ts). */
+  docs: ReadonlyMap<string, string>;
 }
 
 /**
@@ -241,7 +245,7 @@ export interface LinksExtract {
  */
 export async function extractLinks(ctx: ExtractCtx): Promise<LinksExtract> {
   const part = emptyPart();
-  if (historyRun()) return { part, counts: [], files: [], facts: new Map() };
+  if (historyRun()) return { part, counts: [], files: [], facts: new Map(), docs: new Map() };
   const all = await ctx.snap.list();
   const markdown = all.filter(p => p.endsWith('.md'));
   const docs = new Map<string, string>(), others = new Map<string, string>(), facts = new Map<string, LinkFacts>();
@@ -258,5 +262,5 @@ export async function extractLinks(ctx: ExtractCtx): Promise<LinksExtract> {
   }));
   const result = checkLinks({ docs, files: new Set(all), others, facts }, ctx);
   part.diagnostics.push(...result.diagnostics);
-  return { part, counts: [linkCountLine(result.counts)], files: all, facts: result.facts };
+  return { part, counts: [linkCountLine(result.counts)], files: all, facts: result.facts, docs };
 }

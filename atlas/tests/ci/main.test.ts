@@ -21,7 +21,7 @@ import { keyText, parseRegister, REGISTER, REGISTER_TYPE } from '../../ci/warnin
 import { tableSpec } from '../../extractor/lib/spec.ts';
 import { SPEC_GATE_FROM } from '../../extractor/spec-gate.ts';
 import { laDay } from '../../extractor/timeline.ts';
-import { documentsPageInRepos, readmeLinking, SPEC_PAGE_IN_REPOS, withoutLinksOut, withoutStageIds } from '../lib/spec-setup.ts';
+import { documentsPageInRepos, FROZEN_PAGE_RULES, frozenPagesInRepos, readmeLinking, SPEC_PAGE_IN_REPOS, withoutLinksOut, withoutStageIds } from '../lib/spec-setup.ts';
 import type { Core, Diagnostic, Entity } from '../../shared/model.ts';
 import { commitFiles, git, GIT_ENV, initRepo, tempDir } from '../lib/temp-repo.ts';
 
@@ -84,8 +84,12 @@ beforeAll(() => {
     for (const p of Object.keys(added)) files.add(p);
     return commitFiles(koine, { ...added, 'README.md': readmeLinking(files) }, message);
   };
-  // The page of the table spec: the register's header and the tables the extractor reads.
-  A = commit({ 'docs/governance/metadata.md': SPEC_PAGE_IN_REPOS, 'docs/governance/documents.md': documentsPageInRepos({ governance: ['docs/governance/metadata.md'] }) }, 'first');
+  // The page of the table spec: the register's header and the tables the extractor reads; and the pages of the frozen IDs.
+  A = commit({
+    'docs/governance/metadata.md': SPEC_PAGE_IN_REPOS,
+    'docs/governance/documents.md': documentsPageInRepos({ governance: ['docs/governance/metadata.md'], frozen: FROZEN_PAGE_RULES }),
+    ...frozenPagesInRepos(),
+  }, 'first');
   // The findings register with its koine IDs and its links to other files written as SPEC_PAGE_IN_REPOS writes them: no
   // stage plan of the invented koine defines the IDs and none of the pages and records the links name is there, and an
   // undefined ID is an error of the stage checks (extractor/sources/stages.ts), a missing link target one of the link
@@ -333,14 +337,14 @@ describe('npm run ci-extract', () => {
 
   it('fails on the warnings of another register, each listed: unregistered and stale', async () => {
     // At C the register is the copy of koine's: the invented koine gives the five repo-missing
-    // warnings it registers, not its search-budget warning, and five warnings of its own.
+    // warnings it registers, not its search-budget warning, and three warnings of its own.
     const work = newWork();
     const run = await captured(() => ciExtract(['--rev', C, '--work', work], viaGithub(), { checkout: koine, now: BEFORE }));
     expect(run.result).toBe(1);
     const own = parseRegister(fixture('register-invented.tsv'), COLUMNS).rows.filter(r => r.code !== 'repo-missing');
     const at = run.log.indexOf('ci-extract: the extractor exited 0');
     expect(run.log.slice(at + 1)).toEqual([
-      `ci-extract: extractor-warnings.tsv at ${C}: 6 row(s); warning diagnostics: 10`,
+      `ci-extract: extractor-warnings.tsv at ${C}: 6 row(s); warning diagnostics: 8`,
       `ci-extract: unregistered warnings: ${own.length}`,
       ...own.map(r => `unregistered: ${keyText(r)}`),
       'ci-extract: stale rows: 1',

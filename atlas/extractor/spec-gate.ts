@@ -18,10 +18,10 @@
 //   table whose header line is added or changed is judged whole, else only its added and changed rows.
 // - How: the types UNMIGRATED_PAGES lists for a page (the pages and types not yet migrated,
 //   koine/0.3/C00) and every type on the pages of closed stages are judged by the header (the type's
-//   columns, its variants, the variants written “迁移之前” and the old headers of lib/legacy.ts) and
-//   the number of cells per row (`spec-table-cells`) only; every other table by the header without
-//   the pre-migration variants, the cells per row, required cells (`spec-cell-required`), each cell by
-//   its value type (`spec-cell-value`) and the type-specific readings (`spec-cell-constraint`, key
+//   columns, its variants, the variants written “迁移之前” and the old headers of lib/legacy.ts) only;
+//   every other table by the header without the pre-migration variants, required cells
+//   (`spec-cell-required`), each cell by its value type (`spec-cell-value`) and the type-specific
+//   readings (`spec-cell-constraint`, key
 //   names and versions once per table among them), the three cells by lib/three-cells.ts, with the
 //   code catalogue's landing a subset of its split parts' versions. The status-row, finding and
 //   decision tables (T08, T09, T12–T14) are judged as the spec writes them today.
@@ -34,7 +34,13 @@
 //   else is judged as before (row 56): the exception sections' T11 and T15, T10, T54, T17, the
 //   current pages from the overview's first links (`currentStatus`).
 // - The root TSVs T40 and T41: header equal to the type's columns, the dialect of lib/tsv.ts on the
-//   added and changed lines, and their value types.
+//   added and changed lines, and their value types. The known list (T40) is read on every run by the
+//   check of the line citations (sources/citations.ts, koine/0.3/A01/T02 batch 3), which reports its
+//   header, its fields (their number, empty ones, a CR, an escape the dialect does not know, a blank
+//   line) and its byte order mark (the header then differs); here only the end of the file and the value
+//   types of its changed lines.
+// - The number of cells of a row is not judged here: sources/pages.ts reports a row of any table whose
+//   number of cells is not the header's (doc-table-width), and such a row's cells are not judged.
 // - The enumerations of 工作状态 and 验证结果 are the same on this page and docs/governance/tracking.md
 //   (`spec-enum-mismatch`), judged when either page changes.
 // - The ledger snapshots T56–T61 are not read here: ci/main.ts reads them (`ledgerGate`) with
@@ -54,6 +60,7 @@ import {
 } from './lib/three-cells.ts';
 import { readTsv, tsvItems, tsvValue } from './lib/tsv.ts';
 import { dataDir, dataFileProblems, datedRecordDay, readRecordRules, recordProblems, registeredFiles, registerProblems, type RecordRules } from './record-gate.ts';
+import { KNOWN_TYPE } from './sources/citations.ts';
 import { parseProgressReadme } from './sources/status.ts';
 import { laDay } from './timeline.ts';
 
@@ -378,10 +385,9 @@ export function tableProblems(path: string, doc: MdDoc, r: GateRules, structure:
     }
     t.rows.forEach((row, index) => {
       if (lines && !whole && !lines.has(row.line)) return;
-      if (row.cells.length !== n) {
-        out.push({ code: 'spec-table-cells', line: row.line, message: `${id}: the row has ${row.cells.length} cells, the header ${n}` });
-        return;
-      }
+      // A row whose number of cells is not the header's is the error doc-table-width of sources/pages.ts, on every
+      // run and every document (koine/0.3/A01/T02 batch 3): not reported here again, and its cells are not judged.
+      if (row.cells.length !== n) return;
       if (structural) return;
       type.columns.forEach((c, i) => {
         const at = colOf(i);
@@ -736,9 +742,11 @@ export function budgetUnit(cell: string, r: Pick<GateRules, 'spec' | 'places'>):
 export function rootTsvProblems(id: string, text: string, r: GateRules, lines?: ReadonlySet<number>): SpecProblem[] {
   const out: SpecProblem[] = [];
   const { table, problems } = readTsv(text, lines);
-  for (const p of problems) out.push({ code: 'spec-tsv-dialect', line: p.line, message: `${id}: ${p.problem}` });
+  // The known list: what sources/citations.ts reports on every run is left to it (see the head of this module).
+  const known = id === KNOWN_TYPE;
+  for (const p of problems) if (!known || p.line === 0) out.push({ code: 'spec-tsv-dialect', line: p.line, message: `${id}: ${p.problem}` });
   const names = r.spec.names(id).map(unticked);
-  if (names.length > 0 && !eqHeader(table.header, names)) out.push({ code: 'spec-table-header', line: 1, message: `${id}: the header is not ${names.join(' ')}` });
+  if (!known && names.length > 0 && !eqHeader(table.header, names)) out.push({ code: 'spec-table-header', line: 1, message: `${id}: the header is not ${names.join(' ')}` });
   const type = r.spec.type(id);
   for (const row of table.rows) {
     if (lines && !lines.has(row.line)) continue;

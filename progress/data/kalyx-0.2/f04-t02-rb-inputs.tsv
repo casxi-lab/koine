@@ -1,0 +1,9 @@
+rb_id	operation	input	expected	work	storage	note
+B01	`poly-ring`	`variables="x,y"`, `monomial_order="grevlex"`	`Q[x,y]; order: grevlex`	实测	实测	恰需限额通过、少 1 报 `ResourceLimit`、`1..=K` 取消回滚（输入与 `retained()` 不变、不写半行）
+B02	`mpoly`	`variables="x,y"`, `monomial_order="lex"`, `input="(x + y)^3"`	`x^3 + 3*x^2*y + 3*x*y^2 + y^3`	实测	实测	恰需限额通过、少 1 报 `ResourceLimit`、`1..=K` 取消回滚；覆盖多项式展开与降幂显示
+B03	`mdiv`	`variables="x,y"`, `monomial_order="lex"`, `input="x*y^2 + y^3 + 1"`, `divisor=["x*y - 1", "y^2 - 1"]`	`quotients: [y; y]; remainder: 2*y + 1`	实测	实测	恰需限额通过、少 1 报 `ResourceLimit`、`1..=K` 取消回滚；覆盖多除式有序约化与非零余式
+B04	`mgcd`	`variables="x,y"`, `monomial_order="lex"`, `input="(x + y + 1)*(x + 2*y + 3)"`, `right="(x + y + 1)*(x + 2*y + 5)"`	`x + y + 1`	实测	实测	恰需限额通过、少 1 报 `ResourceLimit`、`1..=K` 取消回滚；覆盖多模约化、求值/插值、`Integer::crt` 与精确试除；T18 另配 2 MiB 栈深度用例
+B05	`mfactor`	`variables="x,y"`, `monomial_order="lex"`, `input="6*(x + y)^2*(x - y)"`	`ring: Q[x,y]; order: lex; coefficient: 6; factors: (x - y)^1, (x + y)^2`	实测	实测	恰需限额通过、少 1 报 `ResourceLimit`、`1..=K` 取消回滚；覆盖无平方预处理、Kronecker 代换、`factor_univariate` 与重组试除；T18 另配 2 MiB 栈深度用例
+B06	`mp-at`	`variables="x,y"`, `monomial_order="lex"`, `input="(x + y)^3"`, `value=["1/2", "-2/3"]`	`-1/216`（`Answer::Term`）	实测	实测	恰需限额通过、少 1 报 `ResourceLimit`、`1..=K` 取消回滚；覆盖多值有理点求值与 `value` 行输出
+B07	`msubs`	`variables="x,y"`, `monomial_order="lex"`, `input="x + 2*y"`, `binding=["x = y + 1", "y = x - 1"]`	`2*x + y - 1`	实测	实测	恰需限额通过、少 1 报 `ResourceLimit`、`1..=K` 取消回滚；非对称绑定验证同时代入
+B08	`mdiff`	`variables="x,y"`, `monomial_order="lex"`, `input="x^3*y^2 + 2*x*y + y^3"`, `variable="x"`	`3*x^2*y^2 + 2*y`	实测	实测	恰需限额通过、少 1 报 `ResourceLimit`、`1..=K` 取消回滚；T18 另经 `execute` 跑 1,000 组固定种子随机请求覆盖全部 8 命令、在 2 MiB 线程栈上不 panic
