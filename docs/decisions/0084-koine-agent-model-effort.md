@@ -9,7 +9,7 @@ relations:
   - {type: consistent-with, adr: ADR-0054, part: "决策 2：各项目评审级别对应的档位由该项目定"}
   - {type: related, adr: ADR-0072, part: "决策 15、21：调度程序的派工与用量控制怎样用档位，作 0.4 实例化的输入"}
 delivers: ["koine/0.3/G02/T00#D1", "koine/0.3/G02/T00#D2", "koine/0.3/G02/T00#D3", "koine/0.3/G02/T00#D4"]
-concludes: [OD-D308, OD-D312]
+concludes: [OD-D308, OD-D312, OD-D313]
 basis: [progress/history/koine/2026-12-05-g02-t00-plan-change.md, progress/history/koine/2026-12-07-g02-t00-start.md, progress/history/koine/2026-12-07-g02-t00-close.md]
 ---
 
@@ -23,7 +23,7 @@ basis: [progress/history/koine/2026-12-05-g02-t00-plan-change.md, progress/histo
   - 标“<项目>的答复”的是征询（决策 22）中该项目所提、经采纳的写法。
   - 标“读法”的是对所选项或现行页面怎样读的写法。
   - 标“设计定，随本 ADR 审阅”的是起草时自定、没有单独提问的写法，负责人批准本 ADR 即接受，也可以逐条否决。
-  - 批准：〔批准 OD 待填〕。
+  - 批准：负责人 OD-D313（依据 16）。
 - 后续变更：暂无。
 - 依据：原文都在项目组工件目录（不入库），下文 `art:` 指其中的 `artifacts/doc-governance-2026-11-17/koine-03/`，`ms:` 指 `artifacts/model-selection-2026-12/`。回答文件存题面、全部选项与所选，“(Recommended)”是推荐项的标记；时刻为 UTC。
   1. 请求文件 `ms:request-to-koine.md`（SHA-256 `552bb89903ae08fb3392940162890380c011e3c57d6357c4cc454e8075fb1d2b`）：2026-12-05 四个 Claude 账号目录的模型设置、Antigravity 近 7 天逐次调用的模型与八个测试会话（另两个由负责人在 App 中开）的结果，以及“拟定内容”A、B、C 三节（草案，不是负责人的决定）。执行者改设置时两个主会话的调用数 `ms:executor-switch-baseline.json`（`3cb730db574845a967e28de4be58f3006425fddc6714435c96c5ebb6a98a9b59`）。
@@ -51,6 +51,7 @@ basis: [progress/history/koine/2026-12-05-g02-t00-plan-change.md, progress/histo
       - 第 3 题另开会话“同上，另要求续作文件记模型”，**不是推荐项**（推荐的是“写一句，不进续作文件规则”，另一项为“不另写”），所选项的说明为“再把‘该会话在续作文件中记下所用的模型与等级’写成规则（改决策 21，krepi 的建议）。代价：会话的设置部分进了规则，与‘会话设置不进规则’的边界相碰”；
       - 第 4 题 koine 自己的级别“登 DD-244，0.4 实例化时定 (Recommended)”（另两项为“0.3 内另开计划变更”“不另定，长期照决策 9”）。
   15. 征询的答复（决策 22），存 `art:g02-t00/b1/consult/replies/`：kosmo `kosmo.md`（`0aa8718d1859821644520f6618d4da5f4aecb60567d275d7aea77978bb4fb457`，03:51:56Z 之前）；krepi `krepi.md`（`16f70a3ae938fc606ee25bd3d45c7d0f74854ddfebcf9cbbc33acd22dc78f216`，03:53:35Z 之前，全文 `krepi-full.md`，`b69e6962f35272836c5143718a16de15d799e78523c2c489d76046aca518cb13`）；kyto `kyto.md`（`caaf8becdf5d3cfaaa666e9554c7a392b906c554facc74b9bb30aed37e5d9789`，04:01:15Z 之前；第 (1)、(2) 问由 kyto 负责人以 kyto-153 作答）。kalyx 经 agentapi 收到征询，05:25:43Z 再问一次（`art:g02-t00/b1/consult/nudge-kalyx.txt`，`441eda9dcd0c392100120f0b1c2f1cb01c02999a536fceda02968cb21fc6d3f3`），答复 `kalyx.md`（`a093921c21008f8b5bd88151a7f2d6737faff273a0f661881f5ccb530cb3a4f2`，05:28:37Z 之前）：四问都无异议，“档位”一列随 kalyx 的计划变更加，另开的证明会话与换家审查会话由决策 24 覆盖。
+  16. OD-D313（`art:owner-answers-od-d313.json`，`77f13fd950d580d3f02b1a7e57ece89fe09d29b6dbebea4b42f51a8bac596286`，05:32:32Z 之前），批准本 ADR：在核对 1（`art:g02-t00/b1/verifier/report.md`，`784da6aaba70365ea45bc9c0bd7d61e1ca1e2a2aeecdf614b0d1589b25e7dd1e`，改后通过）的改正与 kalyx 的答复之后问，范围为采纳的答复（决策 4、9、12、24）、读法（决策 4 末句、决策 11 第 3 项、决策 13）与设计定的各处（决策 5 的条名、决策 6 的过渡、决策 7 各档的说明、决策 10 的留痕、决策 13 换档的代理、决策 15 的选项写法、决策 16–20、决策 23、决策 24 规则页的半句）；选推荐项“批准”（另两项为“改后再批”“不批”）。
 - 关系：
   - 与 [ADR-0076](0076-koine-ledger-task-board.md) 决策 30 一致：档位的一题以开工与开批问代理数为前提、与它同一题问（决策 15）。
   - 与 [ADR-0081](0081-koine-record-fields.md) 决策 20 一致：档位同代理数一样不进记录（决策 21）。
