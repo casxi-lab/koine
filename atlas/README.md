@@ -113,12 +113,21 @@ npm run sync -- --worktree /path/to/koine-worktree --out /path/to/scratch/data
     of a data file, or a table body row of a status page. Other lines both sides added are kept on
     both sides: blank lines, headings, a table's header row and the delimiter row under it (two new
     sections with tables of the same columns keep both), list items and other text. Any other run
-    both changed takes the commit's lines. Each commit is merged with K on its own, as git merges
-    the two, not onto the file replayed before it: a merge of main whose second parent is K, and
-    every commit after it, keeps its own file (rows both sides added are there once, in the
-    merge's order). So a line main changed is not changed back, and a row both sides added is not
-    there twice, however often the branch merged main in, except in a run of that last kind. The
-    merged file is held in memory, not written to the repository.
+    both changed (git would report a conflict there) is merged by row (0.3's DD-263): a table body
+    row is keyed by its first cell, a line of a data file by the whole line. A row of the base
+    that either side removed is removed; one only one side changed takes that side's (one both
+    changed, the commit's); a row only K added is kept, after the row K has before it; rows both
+    added are kept as above. The run's other lines (text, headings, blank lines) are the
+    commit's, and K's other lines there are lost; a side with two rows of one key in the run
+    leaves the whole run to the commit's lines. For a data file a changed line is a removal and an
+    addition, so a line both sides changed is there in both versions. Each commit is merged with
+    K on its own, as git merges the two, not onto the file replayed before it: a merge of main
+    whose second parent is K, and every commit after it, keeps its own file (rows both sides
+    added are there once, in the merge's order). So a row main added, changed or removed next to
+    a row the branch changed is not lost, changed back or revived in the replay, and a row both
+    sides added is not there twice, however often the branch merged main in; lines that are no
+    rows, in a run both changed, still take the commit's. The merged file is held in memory, not
+    written to the repository.
 
   A branch without such a merge, and HEAD on `origin/main`, are read from HEAD's first-parent log.
   A data file that a record on the branch lists (`artifacts`) and that the branch changed

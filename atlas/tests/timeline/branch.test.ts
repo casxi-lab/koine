@@ -11,6 +11,8 @@
 //   merge of main orders them otherwise than the branch's commit merged with main does.
 // - Fourth repository (0.2's DD-121): among the rows the branch and main add at the same place, one
 //   row of the status page and one row of a data file of progress/data/ are the same on both sides.
+// - Fifth repository (0.3's DD-263): a commit of the branch removes a row of the status page and a
+//   line of a data file, and main, after the branch left it, adds a row and a line right after them.
 
 import { join } from 'node:path';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
@@ -141,9 +143,57 @@ describe('mergeLines', () => {
     // A line of a data file is a row; in a page, a line that is not a table row is kept on both sides.
     expect(mergeLines(t('h', '1\ta'), t('h', '1\ta', '2\tb', '3\tc'), t('h', '1\ta', '2\tb', '4\td'), 'tsv')).toBe(t('h', '1\ta', '2\tb', '3\tc', '4\td'));
     expect(mergeLines(t('a', 'z'), t('a', 'x', 'y', 'z'), t('a', 'x', 'w', 'z'))).toBe(t('a', 'x', 'y', 'x', 'w', 'z'));
-    // A run both changed that does not line up takes ours.
+    // A run both changed that does not line up, of lines that are no rows, takes ours.
     expect(mergeLines(t('a', 'b', 'z'), t('a', 'B1', 'B2', 'z'), t('a', 'c', 'z'))).toBe(t('a', 'B1', 'B2', 'z'));
     expect(mergeLines('a\nb', 'a\nB', 'A\nb')).toBe('A\nB');
+  });
+
+  // 0.3's DD-263: a run both sides changed that does not line up is merged by row (the first cell of a
+  // table body row, a data file's whole line); before, it took ours, and theirs's row was lost, changed back or revived.
+  describe('a run both changed that does not line up, merged by row (0.3\'s DD-263)', () => {
+    const h = ['# x', '', '| 编号 | 状态 |', '| --- | --- |'];
+    const reg = (...rows: string[]) => t(...h, ...rows, '', 'z');
+    it('keeps a row theirs added next to a row ours removed', () => {
+      expect(mergeLines(t('| a |', '| b |', ''), t('| a |', ''), t('| a |', '| b |', '| c |', ''))).toBe(t('| a |', '| c |', ''));
+      expect(mergeLines(reg('| DD-1 | OPEN |', '| DD-2 | OPEN |'), reg('| DD-1 | OPEN |'), reg('| DD-1 | OPEN |', '| DD-2 | OPEN |', '| DD-3 | OPEN |')))
+        .toBe(reg('| DD-1 | OPEN |', '| DD-3 | OPEN |'));
+      // The row ours removed is not revived; the one theirs added goes where theirs has it.
+      expect(mergeLines(reg('| DD-1 | OPEN |'), reg(), reg('| DD-1 | OPEN |', '| DD-2 | OPEN |'))).toBe(reg('| DD-2 | OPEN |'));
+    });
+    it('takes theirs for a row only theirs changed next to a row ours removed', () => {
+      expect(mergeLines(
+        reg('| DD-1 | OPEN |', '| DD-2 | OPEN |', '| DD-3 | OPEN |'),
+        reg('| DD-1 | OPEN |', '| DD-3 | OPEN |'),
+        reg('| DD-1 | OPEN |', '| DD-2 | OPEN |', '| DD-3 | RESOLVED |'),
+      )).toBe(reg('| DD-1 | OPEN |', '| DD-3 | RESOLVED |'));
+      // A row both changed keeps ours.
+      expect(mergeLines(
+        reg('| DD-1 | OPEN |', '| DD-2 | OPEN |', '| DD-3 | OPEN |'),
+        reg('| DD-1 | OPEN |', '| DD-3 | ABSORBED |'),
+        reg('| DD-1 | OPEN |', '| DD-2 | OPEN |', '| DD-3 | RESOLVED |'),
+      )).toBe(reg('| DD-1 | OPEN |', '| DD-3 | ABSORBED |'));
+    });
+    it('removes a row theirs removed next to a row ours removed', () => {
+      expect(mergeLines(
+        reg('| DD-1 | OPEN |', '| DD-2 | OPEN |', '| DD-3 | OPEN |'),
+        reg('| DD-1 | OPEN |', '| DD-3 | OPEN |'),
+        reg('| DD-1 | OPEN |', '| DD-2 | OPEN |'),
+      )).toBe(reg('| DD-1 | OPEN |'));
+    });
+    it('keeps rows both added as bothAdded does, ours\'s other lines, and the lines of a data file as rows', () => {
+      // Both added DD-4: the same line once.
+      expect(mergeLines(
+        reg('| DD-1 | OPEN |', '| DD-2 | OPEN |'),
+        reg('| DD-1 | OPEN |', '| DD-4 | OPEN |'),
+        reg('| DD-1 | OPEN |', '| DD-2 | OPEN |', '| DD-3 | OPEN |', '| DD-4 | OPEN |'),
+      )).toBe(reg('| DD-1 | OPEN |', '| DD-3 | OPEN |', '| DD-4 | OPEN |'));
+      // Text that is no row stays ours's.
+      expect(mergeLines(t('a', '| x |', 'z'), t('a', 'note', 'z'), t('a', '| x |', '| y |', 'other', 'z'))).toBe(t('a', 'note', '| y |', 'z'));
+      // A data file: a line ours removed stays removed, theirs's new line next to it is kept.
+      expect(mergeLines(t('no\titem', '1\ta', '2\tb'), t('no\titem', '1\ta'), t('no\titem', '1\ta', '2\tb', '3\tc'), 'tsv')).toBe(t('no\titem', '1\ta', '3\tc'));
+      // Two rows of one key on a side: the run is ours's, as before.
+      expect(mergeLines(t('| a |', '| b |', ''), t('| a |', ''), t('| a |', '| b |', '| c |', '| c |', ''))).toBe(t('| a |', ''));
+    });
   });
 
   const header = ['| ID | 工作状态 | 验证结果 | 说明 |', '| --- | --- | --- | --- |'];
@@ -475,5 +525,48 @@ describe('the branch and main add the same rows at the same place (0.2\'s DD-121
     expect(duplicates(wt.core)).toEqual([]);
     expect(duplicates(merged.core)).toEqual([]);
     expect(statusEvents(wt.timeline.events)).toEqual([[TASK(0), 'PLANNED → IN PROGRESS', s.own[2].slice(0, 7)]]);
+  });
+});
+
+describe('a branch commit removes a row next to which main then adds one (0.3\'s DD-263)', () => {
+  const s = sample('five');
+  const DATA = 'progress/data/koine-0.1/a00-t00-rows.tsv';
+  const rows = (...ns: number[]) => ['no\titem', ...ns.map(n => `${n}\titem ${n}`), ''].join('\n');
+  beforeAll(() => {
+    initRepo(s.build, 'https://github.com/casxi-lab/koine.git');
+    commitFiles(s.build, { 'README.md': '# koine\n', [SPEC]: SPEC_PAGE_TEXT, [PAGE]: odPage('PLANNED', [10]), [DATA]: rows(1, 2) }, 'first');
+    s.merges[5] = pr(s.build, 5, { 'docs/five.md': '# five\n' });
+    git(s.build, 'worktree', 'add', '--quiet', '-b', 'work', s.wt, 'main');
+    // The branch removes OD-D10 and data row 2 an hour before main adds OD-D11 and data row 3 right after them.
+    s.own.push(commitFiles(s.wt, { [PAGE]: odPage('PLANNED', []), [DATA]: rows(1) }, 'drop OD-D10', '2026-11-01T11:00:00Z'));
+    s.merges[20] = pr(s.build, 20, { [PAGE]: odPage('PLANNED', [10, 11]), [DATA]: rows(1, 2, 3) });
+    s.own.push(mergeMain(s.wt, { [PAGE]: odPage('PLANNED', [11]), [DATA]: rows(1, 3) }));
+    git(s.build, 'update-ref', 'refs/remotes/origin/main', s.merges[20]);
+  });
+  afterAll(() => s.tmp.remove());
+
+  it('keeps main\'s row and line in the replayed page and data file of the branch\'s commit', async () => {
+    const opened = await createContext({ keys: ['casxi-build'], env: s.env, worktree: s.wt });
+    try {
+      const log = await firstParentHistory(opened.ctx!);
+      expect(log.map(c => c.pr?.number ?? c.subject)).toEqual(['first', 5, 20, 'drop OD-D10', "Merge branch 'main' into work"]);
+      const read = (path: string) => opened.ctx!.build.readBlob(log[3].changes.find(c => c.path === path)!.blob);
+      expect(await read(PAGE)).toBe(odPage('PLANNED', [11]));
+      expect(await read(DATA)).toBe(rows(1, 3));
+    } finally {
+      opened.close();
+    }
+  });
+
+  it('records no removal of OD-D11 and no state of it dated before it was decided', async () => {
+    const opened = await createContext({ keys: ['casxi-build'], env: s.env, worktree: s.wt });
+    try {
+      const b = await buildBundle(opened.ctx!, { generatedAt: '2026-11-01T12:00:00-08:00' });
+      const od = b.core.entities.find(e => e.id === 'OD-D11') as { stateHistory?: { t: string; state: string }[] } | undefined;
+      // Before the fix: decided at #20, deleted at the branch's commit (dated an hour earlier), decided again at the merge of main.
+      expect(od?.stateHistory?.map(x => x.state)).toEqual(['decided']);
+    } finally {
+      opened.close();
+    }
   });
 });
