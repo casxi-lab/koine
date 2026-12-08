@@ -46,6 +46,31 @@ export function documentsPageInRepos(opts: { governance?: readonly string[]; fro
     '| 组 | 路径规则 | 依据 |', '| --- | --- | --- |', ...(frozen.length > 0 ? [`| 冻结 | ${rules(frozen)} | 测试 |`] : []), '',
   ].join('\n');
 }
+/**
+ * The pages of the frozen IDs as an invented repository commits them when a run on it must give no error: without them
+ * the checks koine/0.3/A01/T02 batch 3 moved from check-docs give one error each (system-plan-missing, catalog-ids for
+ * either catalogue, adr-numbering). The archived System plan and status page define no ID, and are frozen material by
+ * the path rules FROZEN_PAGE_RULES (documentsPageInRepos's `frozen`); the capability page holds CAP-01–CAP-23 as list
+ * items without a text (they count for the numbering and make no entity); the interface page holds IF-01–IF-22 in a
+ * T35 table (interface entities); the ADRs `adrs` (default ADR-0001–ADR-0007; a test with ADRs of its own gives the
+ * rest) have the front matter and 日期 bullet the checks need.
+ */
+export function frozenPagesInRepos(opts: { adrs?: readonly number[] } = {}): Record<string, string> {
+  const nn = (n: number) => String(n).padStart(2, '0');
+  const range = (count: number) => Array.from({ length: count }, (_, i) => i + 1);
+  return {
+    'archive/plans/archive/system.md': '# System 计划\n',
+    'archive/progress/archive/system.md': '# System 状态\n',
+    'docs/product/capabilities.md': ['# 能力', '', ...range(23).map(n => `- **CAP-${nn(n)} 能力**`), ''].join('\n'),
+    'docs/architecture/interfaces.md': ['# 接口', '', '## 初始接口清单', '', '| ID | 参与项目 | 需要明确的约定 | 最迟确定阶段 |', '| --- | --- | --- | --- |',
+      ...range(22).map(n => `| IF-${nn(n)} 接口 | koine | 约定 | R01 |`), ''].join('\n'),
+    ...Object.fromEntries((opts.adrs ?? range(7)).map(n => [`docs/decisions/00${nn(n)}-decision-${n}.md`,
+      `---\nkind: adr\ndate: 2026-10-${nn(n)}\nstatus: accepted\nprojects: [koine]\n---\n\n# ADR-00${nn(n)}：决定 ${n}\n\n- 日期：2026-10-${nn(n)}。\n- 状态：ACCEPTED。\n`])),
+  };
+}
+/** The frozen list's path rules of the archived pages of frozenPagesInRepos (the original paths, as koine's list writes them). */
+export const FROZEN_PAGE_RULES: readonly string[] = ['plans/archive/**', 'progress/archive/**'];
+
 /** README.md of an invented repository whose files are `paths`: `title`, then a link to each of them but itself, in path order. */
 export const readmeLinking = (paths: Iterable<string>, title = '# koine') =>
   [title, '', ...[...new Set(paths)].filter(p => p !== 'README.md').sort().map(p => `- [${p}](${p})`), ''].join('\n');

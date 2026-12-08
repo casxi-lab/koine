@@ -1,7 +1,8 @@
 // Python's readings of text that the checks moved from koine's scripts/ keep, so that they judge as the checker did
 // (koine/0.3/A01/T01, koine/0.3/A01/T02): str.splitlines(), str.isspace(), str.isalnum(), str.strip(),
 // posixpath.normpath, urllib.parse's urlsplit and unquote, repr() of a str, and the order sorted() gives strings.
-// Python's \s and \d in regular expressions on str are PY_SPACE and \p{Nd}; its . is [^\n].
+// Python's \s, \w and \d in regular expressions on str are PY_SPACE, PY_WORD and \p{Nd}; its . is [^\n], and its \b
+// lies between a character of PY_WORD and one that is not (PY_B before a word, PY_E after one).
 //
 // One approximation: str.isalnum() holds for letters (\p{L}) and for characters with a numeric value; pyIsAlnum takes
 // \p{N} for the latter, which differs only for the few characters of category N without a numeric value and the CJK
@@ -9,6 +10,26 @@
 
 /** Python's \s on str: the characters for which str.isspace() holds (a regular expression class body). */
 export const PY_SPACE = '\\t\\n\\v\\f\\r\\x1c-\\x20\\x85\\xa0\\u1680\\u2000-\\u200a\\u2028\\u2029\\u202f\\u205f\\u3000';
+/** Python's \w on str: str.isalnum() (as pyIsAlnum approximates it) and the underscore (a class body, with the u flag). */
+export const PY_WORD = '\\p{L}\\p{N}_';
+/** Python's \b before a word character and after one (lookarounds, with the u flag). */
+export const PY_B = `(?<![${PY_WORD}])`;
+export const PY_E = `(?![${PY_WORD}])`;
+/**
+ * int() of a run of Python's \d (\p{Nd}): Unicode gives the decimal digits in runs of ten from 0 to 9, so a digit's
+ * value is its offset in its run modulo ten.
+ */
+export function pyInt(digits: string): number {
+  let n = 0;
+  for (const c of digits) {
+    const cp = c.codePointAt(0)!;
+    let start = cp;
+    while (start > 0 && DECIMAL.test(String.fromCodePoint(start - 1))) start--;
+    n = n * 10 + ((cp - start) % 10);
+  }
+  return n;
+}
+const DECIMAL = /^\p{Nd}$/u;
 /** The separators of Python's str.splitlines(). */
 const PY_LINE_BREAK = /\r\n|[\n\v\f\r\x1c-\x1e\x85\u2028\u2029]/u;
 const SPACE = new RegExp(`^[${PY_SPACE}]$`, 'u');

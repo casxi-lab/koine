@@ -118,11 +118,9 @@ export function parseDoc(path: string, text: string, ctx: ParseCtx, md: MdDoc = 
   } else if (fm.warnings) {
     diagnostics.push(diag('warning', 'front-matter-forbidden', `${path}: front matter uses ${fm.warnings.join(', ')} (${METADATA_PAGE}#块的写法)`, ctx.src(path, 1, fm.endLine)));
   }
-  const h1s = md.headings.filter(h => h.depth === 1);
-  if (h1s.length !== 1) {
-    diagnostics.push(diag('warning', 'doc-title-count', `${path}: ${h1s.length} H1 headings (expected exactly one)`, ctx.src(path, h1s[1]?.line ?? 1)));
-  }
-  const h1 = h1s[0];
+  // The title is the first heading of depth 1; that a document has exactly one is the error doc-title-count of
+  // sources/pages.ts (koine/0.3/A01/T02 batch 3, the warning that was here raised to the checker's error).
+  const h1 = md.headings.find(h => h.depth === 1);
   const scope = docScopeOf(id, rules?.researchGroups);
   const project = scope.project ?? docProjectOf(id);
   const fields = fm.data && scope.scope ? docFields(fm.data, scope.scope, rules, ctx.src(path, 1, fm.endLine), diagnostics) : undefined;
