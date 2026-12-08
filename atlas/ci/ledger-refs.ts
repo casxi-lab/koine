@@ -20,9 +20,9 @@
 //   maintenance record (`progress/history/maintenance/`) can register and dispose of one project's
 //   numbers, the project by their prefix (ADR-0082 decision 6): there each finding or decision
 //   number goes with the project of its prefix (review 1 H1), an ADR number with the record's
-//   project as the reconciler reads it (records.ts readRecord; provisional while the ledger has no
-//   way to lease ADR numbers, which koine/0.3/A03/T01 is to settle); a number is judged when its
-//   project is in 台账, and as a reference only when just the record's is (verification 1 M1, L1).
+//   project as the reconciler reads it (records.ts readRecord; an ADR number is the leasing
+//   project's, OD-D301 question 2); a number is judged when its project is in 台账, and as a
+//   reference only when just the record's is (verification 1 M1, L1).
 //   A number that no file under progress/, plans/ or docs/ holds at `base` (the importer's reading
 //   of a floor, ledger/import/importer.ts `floors`) and that no event of the ledger's main group
 //   names is new: it must lie in a segment leased (`id.lease`) by the record's project, and that event's
@@ -31,10 +31,15 @@
 //   by the mirror; 导入时的下限), lie in a segment of the ledger or be named by an event. The importer's
 //   and the mirror's events (`source: importer`, mode `derived`, ids `im-`, `ig-`, `ic-`) are in the
 //   main group and count as they are; shadow trial leases do not (三种模式).
-// - ADR numbers (rows 37, 43): only when each project that leases reads 台账 at `base`, a new
-//   `ADR-<nnnn>` is judged as a new number with the prefix ADR (references to ADRs are not: an ADR
-//   number has no floor in the ledger); otherwise ADRs take numbers in git as now. The ADR numbers
-//   voided in the ledger (segments of ADR in the state void) go to the extractor, whose
+// - ADR numbers (rows 37, 43; OD-D301 questions 2–4): only when each project that leases reads 台账
+//   at `base`; otherwise ADRs take numbers in git as now. The shared prefix ADR is leased one number
+//   at a time by the project that writes the ADR, the number under that project. In a record a new
+//   `ADR-<nnnn>` is judged as a new number with the prefix ADR, and a reference as any reference: at
+//   most ADR's floor (the highest ADR in docs/decisions/ when the last project cut over, which the
+//   import of that cutover wrote) or in the ledger. An ADR file the change adds
+//   (`docs/decisions/<nnnn>-*.md`, not at `base`) must hold a number leased to one of the projects of
+//   its YAML head, the lease's signature verified; a voided one is left to the extractor: the ADR
+//   numbers voided in the ledger (segments of ADR in the state void) go to it, and its
 //   `adr-numbering` takes them as gaps.
 // - Pointer pages (rows 44, 45): the current stage status page of such a project (the stage of its
 //   row at `base`; krepi's milestone pages `<p>-<x.y>-<m>.md` too) reads the same at `rev` as at
@@ -67,6 +72,8 @@ const TRACKING = 'docs/governance/tracking.md';
 export const LEDGER_TIP = 'refs/remotes/origin/ledger';
 /** Where a number counts as given in git (the importer's floors read the same directories). */
 export const NUMBER_DIRS = ['progress', 'plans', 'docs'] as const;
+/** The ADRs' directory, whose file names carry their numbers (as the importer's ADR floor reads them). */
+const DECISIONS_DIR = 'docs/decisions';
 /** The history directory of maintenance records, whose numbers go by their prefixes. */
 const MAINTENANCE = 'maintenance';
 
@@ -146,8 +153,7 @@ export function numberProblem(t: NumberToken, project: string, v: LedgerView, in
   const known = Object.hasOwn(p.groups.main.subjects, t.token);
   const seg = segmentAt(p, t.prefix, t.n);
   if (inGit.has(t.token) || known) {
-    // A reference: an ADR number has no floor and is not judged as one.
-    if (t.prefix === 'ADR') return undefined;
+    // A reference (an ADR's too: its floor is the import's at the last cutover, OD-D301 question 4).
     const floor = floorOf(p, t.prefix);
     if ((floor !== undefined && t.n <= floor) || seg || known) return undefined;
     return {
@@ -157,14 +163,23 @@ export function numberProblem(t: NumberToken, project: string, v: LedgerView, in
   }
   // A new number: leased by the record's project, the lease's signature verified.
   if (referenceOnly) return undefined;
+  return leaseProblem(t, v, [project], `${t.token} is new (in no file at the first parent, named by no event)`);
+}
+
+/**
+ * Why a new number is not leased to one of `owners` with a verified signature (undefined when it
+ * is): `what` says what holds the number, for the message.
+ */
+export function leaseProblem(t: NumberToken, v: LedgerView, owners: readonly string[], what: string): { code: string; message: string } | undefined {
+  const seg = segmentAt(v.projection, t.prefix, t.n);
   if (!seg || seg.state !== 'leased') {
-    return { code: 'ledger-ref-unleased', message: `${t.token} is new (in no file at the first parent, named by no event) and lies in no lease of ${t.prefix}${seg ? ` (its segment is ${seg.state}, seq ${seg.seq})` : ''}${lagHint(v)}` };
+    return { code: 'ledger-ref-unleased', message: `${what} and lies in no lease of ${t.prefix}${seg ? ` (its segment is ${seg.state}, seq ${seg.seq})` : ''}${lagHint(v)}` };
   }
   const ev = v.events.get(seg.seq);
   if (!ev || ev.type !== 'id.lease' || ev.subject !== t.prefix) {
     return { code: 'ledger-ref-unleased', message: `${t.token} lies in a segment of ${t.prefix} that no exported id.lease gave (seq ${seg.seq})` };
   }
-  if (ev.project !== project) return { code: 'ledger-ref-other-project', message: `${t.token} is new and leased to ${ev.project} (seq ${seg.seq}), not to ${project}` };
+  if (!owners.includes(ev.project)) return { code: 'ledger-ref-other-project', message: `${t.token} is new and leased to ${ev.project} (seq ${seg.seq}), not to ${owners.join(' or ') || 'a project the file names'}` };
   const key = v.keys?.keyFor(seg.seq);
   if (!key) return { code: 'ledger-ref-signature', message: `${t.token}: no key of ${KEYS_DIR} at the first parent covers seq ${seg.seq}, the lease that gave it` };
   if (!verifies(key.public, ev)) return { code: 'ledger-ref-signature', message: `${t.token}: the signature of its lease (seq ${seg.seq}) does not verify with key ${key.key}` };
@@ -334,20 +349,7 @@ async function readWith(git: GitRepo, rev: string): Promise<LedgerRefs> {
     return out;
   }
   if (keysError) out.lines.push(`error: ${keysError}`);
-  const repo = {
-    read: async (commit: string, file: string) => read(commit, file),
-    entries: async (commit: string | null) => {
-      const m = new Map<string, { mode: string; type: string; id: string }>();
-      if (!commit) return m;
-      for (const entry of (await git.run(['ls-tree', '-r', '-z', '--full-tree', commit])).split('\0')) {
-        const tab = entry.indexOf('\t');
-        if (tab === -1) continue;
-        const [mode, type, id] = entry.slice(0, tab).split(' ');
-        m.set(entry.slice(tab + 1), { mode, type, id });
-      }
-      return m;
-    },
-  };
+  const repo = branchRepo(git);
   let events: LedgerEvent[];
   let headAt: string | undefined;
   try {
@@ -372,6 +374,24 @@ async function readWith(git: GitRepo, rev: string): Promise<LedgerRefs> {
   const adr = Object.hasOwn(projection.groups.main.leases, 'ADR') ? projection.groups.main.leases.ADR.segments : [];
   for (const s of adr) if (s.state === 'void') for (let n = s.from; n <= s.to && n <= 9999; n++) out.voidAdrs.push(n);
   return out;
+}
+
+/** A checkout's commits as loadBranch reads the ledger branch (here, and the writing tool's local preview). */
+export function branchRepo(git: GitRepo): Parameters<typeof loadBranch>[0] {
+  return {
+    read: async (commit: string, file: string) => git.tryRun(['show', '--no-textconv', `${commit}:${file}`]),
+    entries: async (commit: string | null) => {
+      const m = new Map<string, { mode: string; type: string; id: string }>();
+      if (!commit) return m;
+      for (const entry of (await git.run(['ls-tree', '-r', '-z', '--full-tree', commit])).split('\0')) {
+        const tab = entry.indexOf('\t');
+        if (tab === -1) continue;
+        const [mode, type, id] = entry.slice(0, tab).split(' ');
+        m.set(entry.slice(tab + 1), { mode, type, id });
+      }
+      return m;
+    },
+  };
 }
 
 /** The step's judgement after the extractor (ci/main.ts): its lines and whether it fails the run. */
@@ -456,7 +476,32 @@ async function problemsWith(git: GitRepo, refs: LedgerRefs): Promise<RefProblem[
     const p = numberProblem(x.t, x.project, refs.view, inGit, x.referenceOnly);
     if (p) out.push({ ...p, path: x.path, line: x.line });
   }
+
+  // ADR files the change adds (OD-D301 question 3): the number leased to a project of the YAML head.
+  if (refs.allLedger) {
+    const re = new RegExp(`^${esc(DECISIONS_DIR)}/([0-9]{4})-[^/]+\\.md$`);
+    for (const f of diff.files) {
+      const m = re.exec(f.path);
+      if (!m || (await read(base, f.path)) !== undefined) continue;
+      const text = await read(refs.rev, f.path);
+      if (text === undefined) continue;
+      const p = adrFileProblem(f.path, Number(m[1]), readHead(text)?.projects, refs.view);
+      if (p) out.push({ ...p, path: f.path, line: 1 });
+    }
+  }
   return out;
+}
+
+/**
+ * The problem of an ADR file a change adds (undefined when it passes): its number must be leased to
+ * one of the projects its YAML head lists (`projects`), the lease's signature verified; a number the
+ * ledger voided passes here, as the extractor's `adr-numbering` reports it (OD-D301 question 3).
+ */
+export function adrFileProblem(path: string, n: number, projects: unknown, v: LedgerView): { code: string; message: string } | undefined {
+  const t: NumberToken = { token: `ADR-${pad4(n)}`, prefix: 'ADR', n };
+  if (segmentAt(v.projection, 'ADR', n)?.state === 'void') return undefined;
+  const owners = Array.isArray(projects) ? projects.filter((p): p is string => typeof p === 'string') : [];
+  return leaseProblem(t, v, owners, `the new ADR file ${path} takes ${t.token}`);
 }
 
 /** The numbers of `tokens` some file under NUMBER_DIRS holds at `commit` (one git grep; then read as numberTokens reads). */

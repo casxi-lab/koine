@@ -64,20 +64,23 @@ const isObj = (v: unknown): v is Record<string, unknown> => v !== null && typeof
  */
 export function genesisFacts(spec: LedgerSpec, events: readonly LedgerEvent[]): Map<string, Map<string, Fact>> {
   const out = new Map<string, Map<string, Fact>>();
-  for (const ev of events) {
-    if (ev.type !== 'genesis' || groupOfEvent(spec, ev) !== 'main' || !isObj(ev.payload)) continue;
-    const fact = ev.payload.fact;
-    const value = ev.payload.value;
-    if (typeof fact !== 'string' || !isObj(value)) continue;
-    const key = factKey(fact, value);
-    if (key === undefined) continue;
-    let m = out.get(ev.subject);
-    if (!m) out.set(ev.subject, (m = new Map()));
-    const k = `${fact}\u0000${key}`;
-    if (value.removed === true) m.delete(k);
-    else m.set(k, { fact, key, value, seq: ev.seq, source: typeof ev.payload.source === 'string' ? ev.payload.source : '' });
-  }
+  for (const ev of events) genesisStep(spec, out, ev);
   return out;
+}
+
+/** One event of `genesisFacts`, in seq order (the incremental index of shared/ledger/facts.ts applies it too). */
+export function genesisStep(spec: LedgerSpec, out: Map<string, Map<string, Fact>>, ev: LedgerEvent): void {
+  if (ev.type !== 'genesis' || groupOfEvent(spec, ev) !== 'main' || !isObj(ev.payload)) return;
+  const fact = ev.payload.fact;
+  const value = ev.payload.value;
+  if (typeof fact !== 'string' || !isObj(value)) return;
+  const key = factKey(fact, value);
+  if (key === undefined) return;
+  let m = out.get(ev.subject);
+  if (!m) out.set(ev.subject, (m = new Map()));
+  const k = `${fact}\u0000${key}`;
+  if (value.removed === true) m.delete(k);
+  else m.set(k, { fact, key, value, seq: ev.seq, source: typeof ev.payload.source === 'string' ? ev.payload.source : '' });
 }
 
 /** One fact in force, or undefined. */

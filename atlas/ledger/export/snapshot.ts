@@ -32,8 +32,8 @@
 // handed to sessions and no event names yet (review L2; injected as `taken`).
 
 import { splitNumber } from '../../shared/ledger/guards.ts';
-import { byCodePoint, groupOfEvent, type Group, type LedgerEvent, type Projection, type TaskState } from '../../shared/ledger/projection.ts';
-import type { LedgerSpec } from '../../shared/ledger/spec.ts';
+import { byCodePoint, groupOfEvent, slotsOf, type Group, type LedgerEvent, type Projection, type TaskState } from '../../shared/ledger/projection.ts';
+import { isSharedPrefix, type LedgerSpec } from '../../shared/ledger/spec.ts';
 import type { Slots, TaskSlot } from '../../shared/ledger/next.ts';
 import { shownWait, shownWork, stopUntils } from '../../shared/ledger/wait.ts';
 import { tsvTable, type Cell } from './tsv.ts';
@@ -185,15 +185,18 @@ function decisionsRows(spec: LedgerSpec, view: ExportView, extras: Extras, g: Gr
   });
 }
 
-function leasesRows(spec: LedgerSpec, view: ExportView, g: Group, project: string): Row[] {
+/** T58 of a project: its prefixes' segments, and a shared prefix's (ADR) whose last event is the project's (OD-D301 question 2). */
+function leasesRows(spec: LedgerSpec, view: ExportView, g: Group, project: string, projectAt: (seq: number) => string | undefined): Row[] {
   const used = new Map<string, number[]>();
   for (const subject of Object.keys(g.subjects)) {
     const n = splitNumber(subject);
     if (n) used.set(n.prefix, [...(used.get(n.prefix) ?? []), n.n]);
   }
   const rows: Row[] = [];
-  for (const prefix of Object.keys(g.leases).filter(p => own(spec.prefixes, p) === project).sort(byCodePoint)) {
+  for (const prefix of Object.keys(g.leases).filter(p => own(spec.prefixes, p) === project || isSharedPrefix(spec, p)).sort(byCodePoint)) {
+    const shared = isSharedPrefix(spec, prefix);
     for (const s of g.leases[prefix].segments) {
+      if (shared && projectAt(s.seq) !== project) continue;
       if (s.state === 'returned') rows.push(row('T58', [prefix, s.from, s.to, null, '交还', s.seq]));
       else if (s.state === 'void') rows.push(row('T58', [prefix, s.from, s.to, null, '作废', s.seq]));
       else {
@@ -211,8 +214,9 @@ function noticesRows(g: Group, project: string): Row[] {
   return ns.map(n => row('T59', [n.seq, n.kind, n.about, n.to, n.acked]));
 }
 
-function slotsRows(g: Group, project: string): Row[] | undefined {
-  const s = own(g.slots, project);
+/** T60 of a stage: only from the slots.set of that stage (DD-233); another stage's N is not this one's (review 1, M-2). */
+function slotsRows(g: Group, project: string, stage: string): Row[] | undefined {
+  const s = slotsOf(g, project, stage);
   return s ? [row('T60', [s.slots, s.decision, s.date, s.seq])] : undefined;
 }
 
@@ -236,6 +240,9 @@ export function snapshotFiles(spec: LedgerSpec, p: Projection, extras: Extras, v
   const files = new Map<string, string>();
   const notes: string[] = [];
   const stages = new Map<string, Set<string>>();
+  // The project of an event by seq, for a shared prefix's segments (built only when one is leased).
+  let bySeq: Map<number, string> | undefined;
+  const projectAt = (seq: number) => (bySeq ??= new Map(events.map(ev => [ev.seq, ev.project]))).get(seq);
   for (const [project, stage] of view.stages) stages.set(project, new Set([stage]));
   for (const id of Object.keys(g.tasks)) {
     const [project, stage] = id.split('/');
@@ -255,9 +262,9 @@ export function snapshotFiles(spec: LedgerSpec, p: Projection, extras: Extras, v
       else put('tasks.tsv', 'T56', tasks);
       if (view.stages.get(project) === stage) {
         put('decisions.tsv', 'T57', decisionsRows(spec, view, extras, g, project));
-        put('leases.tsv', 'T58', leasesRows(spec, view, g, project));
+        put('leases.tsv', 'T58', leasesRows(spec, view, g, project, projectAt));
         put('notices.tsv', 'T59', noticesRows(g, project));
-        const slots = slotsRows(g, project);
+        const slots = slotsRows(g, project, stage);
         if (slots !== undefined) put('slots.tsv', 'T60', slots);
         const findings = findingsRows(view, project, { group: g, events });
         if (findings === undefined) notes.push(`${dir}/findings.tsv: the findings projection is not wired; not written`);

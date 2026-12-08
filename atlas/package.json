@@ -32,7 +32,8 @@
     "ledger:import": "tsx ledger/import/main.ts",
     "ledger:shadow": "tsx ledger/shadow/main.ts",
     "ledger:rollback": "tsx ledger/rollback/main.ts",
-    "ledger:review": "tsx ledger/review/main.ts"
+    "ledger:review": "tsx ledger/review/main.ts",
+    "ledger:write": "tsx ledger/write/main.ts"
   },
   "engines": {
     "node": ">=24"

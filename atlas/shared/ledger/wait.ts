@@ -30,20 +30,23 @@ export function shownWait(t: Pick<TaskState, 'paused' | 'stopped' | 'wait' | 'st
  */
 export function stopUntils(spec: LedgerSpec, events: readonly LedgerEvent[], group: 'main' | 'shadow' = 'main'): Map<string, string | null> {
   const out = new Map<string, string | null>();
-  for (const ev of events) {
-    if (group === 'shadow' && ev.type === 'cutover') for (const t of [...out.keys()]) if (ownerOf(spec, t) === ev.subject) out.delete(t);
-    if (groupOfEvent(spec, ev) !== group) continue;
-    if (ev.type === 'task.stop') out.set(ev.subject, typeof ev.payload.until === 'string' ? ev.payload.until : null);
-    if (ev.type === 'task.resume') out.delete(ev.subject);
-    // An imported stop (a genesis `task.stop`, koine/0.3/A05/T02): its until is `—`, read from no prose.
-    const v = ev.type === 'genesis' && ev.payload.fact === 'task.stop' ? ev.payload.value : undefined;
-    const x = v !== null && typeof v === 'object' && !Array.isArray(v) ? (v as Record<string, unknown>) : undefined;
-    if (x && typeof x.task === 'string' && new RegExp(spec.shapes.task).test(x.task)) {
-      if (x.removed === true) out.delete(x.task as string);
-      else out.set(x.task as string, typeof x.until === 'string' ? x.until : null);
-    }
-  }
+  for (const ev of events) stopStep(spec, out, ev, group);
   return out;
+}
+
+/** One event of `stopUntils`, in seq order (the incremental index of shared/ledger/facts.ts applies it too). */
+export function stopStep(spec: LedgerSpec, out: Map<string, string | null>, ev: LedgerEvent, group: 'main' | 'shadow'): void {
+  if (group === 'shadow' && ev.type === 'cutover') for (const t of [...out.keys()]) if (ownerOf(spec, t) === ev.subject) out.delete(t);
+  if (groupOfEvent(spec, ev) !== group) return;
+  if (ev.type === 'task.stop') out.set(ev.subject, typeof ev.payload.until === 'string' ? ev.payload.until : null);
+  if (ev.type === 'task.resume') out.delete(ev.subject);
+  // An imported stop (a genesis `task.stop`, koine/0.3/A05/T02): its until is `—`, read from no prose.
+  const v = ev.type === 'genesis' && ev.payload.fact === 'task.stop' ? ev.payload.value : undefined;
+  const x = v !== null && typeof v === 'object' && !Array.isArray(v) ? (v as Record<string, unknown>) : undefined;
+  if (x && typeof x.task === 'string' && new RegExp(spec.shapes.task).test(x.task)) {
+    if (x.removed === true) out.delete(x.task as string);
+    else out.set(x.task as string, typeof x.until === 'string' ? x.until : null);
+  }
 }
 
 /** The `until` of a task's stop in force (null when it is not stopped or the stop gave none). */
