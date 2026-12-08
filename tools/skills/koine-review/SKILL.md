@@ -2,7 +2,7 @@
 
 # koine-review：审查轮次
 
-这里只有步骤与链接，规则以链接到的页面为准。链接文字是 koine 仓库内的路径，在 koine 的任务 worktree 中打开（读法同 [`tools/skills/koine-line/SKILL.md`](../koine-line/SKILL.md) 开头一段）。审查交给工作流或子代理做时，提示中写什么、审查者先调用哪些 skill、交回的结果怎样核对，见 [`docs/governance/tracking.md#一次工作的记录流程`](../../../docs/governance/tracking.md#一次工作的记录流程) 中“工作流与子代理也调用 skill”一条。
+这里只有步骤与链接，规则以链接到的页面为准。链接文字是 koine 仓库内的路径，在 koine 的任务 worktree 中打开（读法同 [`tools/skills/koine-line/SKILL.md`](../koine-line/SKILL.md) 开头一段）。审查交给工作流或子代理做时，提示中写什么、审查者先调用哪些 skill、交回的结果怎样核对，见 [`docs/governance/tracking.md#一次工作的记录流程`](../../../docs/governance/tracking.md#一次工作的记录流程) 中“工作流与子代理也调用 skill”与“派出代理写明模型与推理等级”两条。
 
 1. 取切片：`npm run -s slice -- <任务编号> --data <数据包>`（数据包见 [`tools/skills/koine-line/SKILL.md#取上下文`](../koine-line/SKILL.md#取上下文)）；只读、没有 koine worktree 的审查者，`--data` 指向作者已建的数据包（路径由作者给出；选项见 [`atlas/README.md#use`](../../../atlas/README.md#use)）。审查材料是这份切片、开工记录冻结的判据和被审提交的差异。
 2. 定要不要审、几个人审、最多几轮：
