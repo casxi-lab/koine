@@ -46,13 +46,13 @@ koine 有一个私有仓库 `casxi-lab/koine`（负责人已定，2026-11-17，A
 
 | 位置 | 内容 | 规则 |
 | --- | --- | --- |
-| 仓库根（原 casxi-build） | 各项目的计划、状态页、历史记录、ADR、提案与治理页；其中 koine 写定的规则页在 `docs/governance/`；`scripts/` 中的文档检查与测试；`templates/`；`.github/workflows/` 中的 CI 工作流（自 `koine/0.1/A00/T00`）；koine 自己的计划、状态页与历史记录 | 中文协调记录，照 [CONTRIBUTING](../CONTRIBUTING.md)；CI 工作流的注释照本行；检查脚本只用标准库与 `requirements.txt` 中锁定的 PyYAML（[ADR-0042](../docs/decisions/0042-document-metadata.md) 决策 4） |
+| 仓库根（原 casxi-build） | 各项目的计划、状态页、历史记录、ADR、提案与治理页；其中 koine 写定的规则页在 `docs/governance/`；`templates/`；`.github/workflows/` 中的 CI 工作流（自 `koine/0.1/A00/T00`）；koine 自己的计划、状态页与历史记录 | 中文协调记录，照 [CONTRIBUTING](../CONTRIBUTING.md)；CI 工作流的注释照本行；仓库根没有检查脚本，文档的检查都是 `atlas/` 抽取器的诊断（[ADR-0086](../docs/decisions/0086-koine-single-gate.md)，修订 ADR-0042 决策 4） |
 | `atlas/`（原 casxi-atlas） | 抽取器、数据模型、查询与切片、网站与推送程序，以及控制台（服务端的命令接口、调度程序、channel 服务端与提问的 hook，ADR-0072）、台账（服务端的台账模块与台账代理）与任务看板（ADR-0076）；镜像工作流在仓库根的 `.github/workflows/atlas-image.yml`（迁移第 3 步移入，ADR-0054 决策 3、10） | 文档与注释用英文，按 CONTRIBUTING 对实现仓库的要求写，不写计划编号；镜像工作流照本行；`atlas/` 不是独立仓库，不另设 AGENTS 与 CONTRIBUTING，英文规则写在 `atlas/README.md` 的一节（设计定，随 ADR-0054 审阅）；npm 依赖精确锁定在 `atlas/package-lock.json`（台账代理同样，Ed25519 用 Node 内建实现，ADR-0076 决策 5），调度程序的 Python 依赖另有带哈希的锁定文件（ADR-0072 决策 14）；生成的数据只在 homelab 的服务中，不写回 main，例外是下一行的导出分支（ADR-0042 决策 17，由 ADR-0076 决策 27 修订） |
 | 导出分支 `ledger`（自 `koine/0.3/A05/T00`） | 台账事件（`events/`，只追加）、标明派生的快照与渲染页（`snapshot/`）、导出头；台账代理的公钥在 main 的 `atlas/ledger/keys/` | 只由台账代理以导出用的部署密钥推送，禁止强推与删除（规则集，GitHub 设置，经负责人批准）；推送它不触发工作流；不经 PR，不是文档，不受文档检查；公钥文件只经负责人批准的 PR 改（ADR-0076 决策 6、8） |
 | 外部文档的规范与呈现工具 | 外部文档那一版起放在 koine 仓库中，目录到时定 | 写进公开仓库的规范与工具在那些仓库中自成一体，不提及也不链接 koine 仓库 |
 
 - **工具的写法**（设计定，随 ADR-0054 审阅）：哈希、JSON、YAML、正则与压缩一类通用功能用精确锁定的现成包，不手写；没有调用者的代码不入库。
-- **检查的唯一来源**：一条规则若同时由仓库根的 Python 检查与 `atlas/` 的抽取器执行，规则的文字只在 `docs/governance/` 的规则页；两边的实现在同一个 PR 中改（迁移之前为同一任务的两个 PR），由该任务的判据核对两边结果一致。两个解析器的一致性测试在目标全集 0.2 的 K04。
+- **检查的唯一来源**：规则的文字只在 `docs/governance/` 的规则页，判定只在 `atlas/` 的抽取器；规则与它的诊断、测试在同一个 PR 中改。仓库根的 Python 检查已经退役（ADR-0074 决策 5，[ADR-0086](../docs/decisions/0086-koine-single-gate.md)）；两个解析器的一致性测试（目标全集 0.2 的 K04）已由 `koine/0.3/A01/T01` 退役。
 - **组织级的 Actions 设置**（目标全集 K05，[ADR-0075](../docs/decisions/0075-koine-org-actions-landing-grammar.md) 决策 1–5；值由负责人 2026-12-03 定，OD-D190、OD-D191；`koine/0.3/G01/T00` 写入并回读，见其 [关闭记录](../progress/history/koine/2026-12-03-g01-t00-close.md)）：
   - **钉住与 runner 组。** 组织 `casxi-lab` 要求 action 按完整提交 SHA 钉住（`sha_pinning_required: true`），允许的 action 不在组织一级限定（`allowed_actions: all`），允许清单由各仓库级设定；runner 组 1（Default）的仓库访问为 selected、不选仓库，以后在组织级注册的自托管 runner 不会被私有仓库自动用上，要用时再逐个加（写入时组织级自托管 runner 0 个）。改这几项是 GitHub 设置，照下文“合并”一条经负责人批准，写后回读；各仓库级的设置与 workflow 属各自的项目（[项目边界](#项目边界) 第 3 项）。
   - **动态 workflow。** GitHub 管理的动态 workflow（Dependabot 更新、Copilot 代码审查、GHAS 动态分析）在要求钉住时可能失败或一直排队（0.2 的 DD-180），组织设置不为它改。负责人定：某个仓库启用这类功能之前，由该仓库的项目会话先试运行一次，确认在钉住要求下能完成，完成不了就不启用并登记发现；没有项目会话的仓库转告负责人（OD-D190 第 3 题，OD-D191 第 2 题改；“线”改称项目会话为 ADR-0079 决策 5）。已启用的 CodeQL 默认设置照旧。koine 的项目会话收到某仓库被挡的告知时登记 DD。
