@@ -24,7 +24,7 @@ basis: [progress/history/koine/2026-12-05-g02-t00-plan-change.md, progress/histo
   - 标“读法”的是对所选项或现行页面怎样读的写法。
   - 标“设计定，随本 ADR 审阅”的是起草时自定、没有单独提问的写法，负责人批准本 ADR 即接受，也可以逐条否决。
   - 批准：负责人 OD-D313（依据 16）；批准之后决策 4 的 kyto 一项由 kyto 负责人以 kyto-154 改（依据 17）。
-- 后续变更：决策 12 中“只有一个视角的级 2 审查，那一个换另一家”一句由 [ADR-0085](0085-koine-single-view-same-vendor.md) 修订：只有一个视角时可以同家，两个及以上视角时仍至少两家。
+- 后续变更：2026-12-08 [ADR-0085](0085-koine-single-view-same-vendor.md) 修订决策 12 中“只有一个视角的级 2 审查，那一个换另一家”一句：只有一个视角时可以同家，两个及以上视角时仍至少两家；正文不改。
 - 依据：原文都在项目组工件目录（不入库），下文 `art:` 指其中的 `artifacts/doc-governance-2026-11-17/koine-03/`，`ms:` 指 `artifacts/model-selection-2026-12/`。回答文件存题面、全部选项与所选，“(Recommended)”是推荐项的标记；时刻为 UTC。
   1. 请求文件 `ms:request-to-koine.md`（SHA-256 `552bb89903ae08fb3392940162890380c011e3c57d6357c4cc454e8075fb1d2b`）：2026-12-05 四个 Claude 账号目录的模型设置、Antigravity 近 7 天逐次调用的模型与八个测试会话（另两个由负责人在 App 中开）的结果，以及“拟定内容”A、B、C 三节（草案，不是负责人的决定）。执行者改设置时两个主会话的调用数 `ms:executor-switch-baseline.json`（`3cb730db574845a967e28de4be58f3006425fddc6714435c96c5ebb6a98a9b59`）。
   2. OD-D265（`ms:owner-answers-model-selection-20261206T0233Z.json`，`e5007ac9a60c143c756be64be545d6ad81104686be397f912a6a64b3fd043fca`，02:34:36Z 之前）：第 1 题规则“写进 koine，走正式流程”，**不是推荐项**（推荐的是“项目组 AGENTS.md 加一节”，另一项为“先在一个任务上试用”）；第 2 题 Antigravity 建两个固定子代理定义并实测（推荐项），属本机设置。
