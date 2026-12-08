@@ -18,7 +18,7 @@ import type { ChangeEvent, Core, Diagnostic } from '../../shared/model.ts';
 import { gitArtifacts } from '../../extractor/artifacts.ts';
 import { createContext, firstParentHistory } from '../../extractor/lib/context.ts';
 import { GitRepo } from '../../extractor/lib/git.ts';
-import { branchBase, mergeLines } from '../../extractor/lib/history.ts';
+import { branchBase, commonLines, mergeLines } from '../../extractor/lib/history.ts';
 import { buildBundle } from '../../extractor/main.ts';
 import { SPEC_PAGE_TEXT } from '../lib/spec-setup.ts';
 import { commitFiles, git, initRepo, tempDir, writeFiles } from '../lib/temp-repo.ts';
@@ -163,6 +163,65 @@ describe('mergeLines', () => {
     const ours = t('## 下一步', '', '- x', '', '### A', '- 无。', '', '## 附');
     const theirs = t('## 下一步', '', '- x', '', '### B', '- 无。', '', '## 附');
     expect(mergeLines(base, ours, theirs)).toBe(t('## 下一步', '', '- x', '', '### A', '- 无。', '', '### B', '- 无。', '', '## 附'));
+  });
+
+  // M3 of the review: the longest data file on main (progress/data/kalyx-0.2/annotations.tsv) has
+  // 16,232 lines; the table of the dynamic programme took seconds and 1 GiB for one merge of it.
+  it('merges a data file of 16,232 lines that both sides changed near its ends in well under a second', () => {
+    const n = 16232;
+    const row = (i: number, note = '-') => `vectors/cli_cases.tsv\talgebra/case-${i}\tcas.algebra.real-algebraic\talg-at\tF0\t${note}`;
+    const base = Array.from({ length: n }, (_, i) => row(i));
+    const ours = [...base], theirs = [...base];
+    ours[10] = row(10, 'ours');
+    ours[n - 30] = row(n - 30, 'ours');
+    theirs[20] = row(20, 'theirs');
+    theirs.splice(n - 60, 1);
+    theirs.push(row(n));
+    const joined = (ls: string[]) => ls.map(l => `${l}\n`).join('');
+    const start = performance.now();
+    const merged = mergeLines(joined(base), joined(ours), joined(theirs), 'tsv');
+    const ms = performance.now() - start;
+    const want = [...base];
+    want[10] = ours[10];
+    want[20] = theirs[20];
+    want[n - 30] = ours[n - 30];
+    want.splice(n - 60, 1);
+    want.push(row(n));
+    expect(merged).toBe(joined(want));
+    expect(ms, `${Math.round(ms)} ms`).toBeLessThan(1000);
+  });
+});
+
+describe('commonLines', () => {
+  /** A small random generator with a seed, so a failure repeats (mulberry32). */
+  const random = (seed: number) => () => {
+    seed = (seed + 0x6d2b79f5) | 0;
+    let r = Math.imul(seed ^ (seed >>> 15), 1 | seed);
+    r = (r + Math.imul(r ^ (r >>> 7), 61 | r)) ^ r;
+    return ((r ^ (r >>> 14)) >>> 0) / 2 ** 32;
+  };
+  /** Length of a longest common subsequence by the dynamic programme. */
+  const lcs = (a: string[], b: string[]) => {
+    const len = Array.from({ length: a.length + 1 }, () => new Array<number>(b.length + 1).fill(0));
+    for (let i = a.length - 1; i >= 0; i--) for (let j = b.length - 1; j >= 0; j--) len[i][j] = a[i] === b[j] ? len[i + 1][j + 1] + 1 : Math.max(len[i + 1][j], len[i][j + 1]);
+    return len[0][0];
+  };
+
+  it('pairs equal lines in order, as many as a longest common subsequence has', () => {
+    const next = random(20261208);
+    for (let round = 0; round < 500; round++) {
+      const line = () => 'abcde'[Math.floor(next() * (round % 2 === 0 ? 3 : 5))];
+      const a = Array.from({ length: Math.floor(next() * 30) }, line);
+      // The second side: the first with lines removed, changed and added at random.
+      const b = a.flatMap(l => (next() < 0.2 ? [] : next() < 0.2 ? [line()] : next() < 0.2 ? [l, line()] : [l]));
+      const pairs = [...commonLines(a, b)].sort((p, q) => p[0] - q[0]);
+      for (let k = 0; k < pairs.length; k++) {
+        const [i, j] = pairs[k];
+        expect(a[i]).toBe(b[j]);
+        if (k > 0) expect(i > pairs[k - 1][0] && j > pairs[k - 1][1]).toBe(true);
+      }
+      expect(pairs.length).toBe(lcs(a, b));
+    }
   });
 });
 

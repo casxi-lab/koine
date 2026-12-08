@@ -73,28 +73,90 @@ export async function branchBase(repo: GitRepo, head: string): Promise<BranchBas
 /** Lines of `text`, each with its line break. */
 const linesOf = (text: string): string[] => text.match(/[^\n]*\n|[^\n]+$/g) ?? [];
 
-/** Index pairs of a longest common subsequence of `a` and `b`, as a map from `a`'s index to `b`'s. */
-function commonLines(a: readonly string[], b: readonly string[]): Map<number, number> {
+/**
+ * Index pairs of a longest common subsequence of `a` and `b`, as a map from `a`'s index to `b`'s.
+ * Myers' difference algorithm (1986) in its linear-space form, as git's diff (xdiff) does it:
+ * lines only one side has are left out first (they pair with nothing), the common first and last
+ * lines are paired, the rest split where a path of half the edits from the start meets one from
+ * the end (`split`), and each part done alike. Time grows with the lines times D, the number of
+ * lines added and removed among those both sides have, and memory with the lines only: two data
+ * files of 16,000 lines that differ in a few lines take milliseconds, where a table of the two
+ * lengths' product (the dynamic programme this replaces) took seconds and 1 GiB.
+ */
+export function commonLines(a: readonly string[], b: readonly string[]): Map<number, number> {
+  // Lines as numbers, so a comparison is one step however long the line.
+  const ids = new Map<string, number>();
+  const id = (l: string) => {
+    let v = ids.get(l);
+    if (v === undefined) ids.set(l, (v = ids.size));
+    return v;
+  };
+  const xs = a.map(id), ys = b.map(id);
+  const inA = new Uint8Array(ids.size), inB = new Uint8Array(ids.size);
+  for (const v of xs) inA[v] = 1;
+  for (const v of ys) inB[v] = 1;
+  // The lines both sides have, by their indices in `a` and `b`.
+  const ia = xs.flatMap((v, i) => (inB[v] ? [i] : [])), ib = ys.flatMap((v, j) => (inA[v] ? [j] : []));
+  const x = Int32Array.from(ia, i => xs[i]), y = Int32Array.from(ib, j => ys[j]);
   const out = new Map<number, number>();
-  let pre = 0;
-  while (pre < a.length && pre < b.length && a[pre] === b[pre]) out.set(pre, pre++);
-  let suf = 0;
-  while (suf < a.length - pre && suf < b.length - pre && a[a.length - 1 - suf] === b[b.length - 1 - suf]) suf++;
-  const n = a.length - pre - suf, m = b.length - pre - suf, w = m + 1;
-  // len[i * w + j]: length of the longest common subsequence of a[pre + i ..] and b[pre + j ..] (middle only).
-  const len = new Uint32Array((n + 1) * w);
-  for (let i = n - 1; i >= 0; i--) {
-    for (let j = m - 1; j >= 0; j--) {
-      len[i * w + j] = a[pre + i] === b[pre + j] ? len[(i + 1) * w + j + 1] + 1 : Math.max(len[(i + 1) * w + j], len[i * w + j + 1]);
+  // Parts [a0, a1) of x and [b0, b1) of y still to pair, done last first.
+  const todo: [number, number, number, number][] = [[0, x.length, 0, y.length]];
+  for (let part = todo.pop(); part; part = todo.pop()) {
+    let [a0, a1, b0, b1] = part;
+    while (a0 < a1 && b0 < b1 && x[a0] === y[b0]) out.set(ia[a0++], ib[b0++]);
+    while (a0 < a1 && b0 < b1 && x[a1 - 1] === y[b1 - 1]) out.set(ia[--a1], ib[--b1]);
+    if (a0 === a1 || b0 === b1) continue;
+    const [i, j] = split(x, y, a0, a1, b0, b1);
+    // Both parts are smaller: each holds fewer than the part's D edits (at least 2 here).
+    if ((i === 0 && j === 0) || (i === a1 - a0 && j === b1 - b0)) throw new Error('commonLines: a split that leaves a part whole');
+    todo.push([a0, a0 + i, b0, b0 + j], [a0 + i, a1, b0 + j, b1]);
+  }
+  return out;
+}
+
+/**
+ * Where to split x[a0, a1) and y[b0, b1) (neither empty, first lines and last lines differing):
+ * the point, relative to (a0, b0), where the furthest path of ⌈D/2⌉ edits from the start meets
+ * the furthest path of ⌊D/2⌋ edits from the end (Myers' middle snake). `fwd[k]` and `bwd[k]` hold
+ * the furthest x reached on diagonal k = x − y (counted from the end for `bwd`), −1 when not yet
+ * reached; diagonals that leave the grid are not followed again (as in diff-match-patch).
+ */
+function split(x: Int32Array, y: Int32Array, a0: number, a1: number, b0: number, b1: number): [number, number] {
+  const n = a1 - a0, m = b1 - b0;
+  const max = Math.ceil((n + m) / 2), off = max + 1;
+  const fwd = new Int32Array(2 * max + 3).fill(-1), bwd = new Int32Array(2 * max + 3).fill(-1);
+  fwd[off + 1] = 0;
+  bwd[off + 1] = 0;
+  const delta = n - m, front = (delta & 1) !== 0;
+  let f0 = 0, f1 = 0, r0 = 0, r1 = 0;
+  for (let d = 0; d <= max; d++) {
+    for (let k = -d + f0; k <= d - f1; k += 2) {
+      let i = k === -d || (k !== d && fwd[off + k - 1] < fwd[off + k + 1]) ? fwd[off + k + 1] : fwd[off + k - 1] + 1;
+      let j = i - k;
+      while (i < n && j < m && x[a0 + i] === y[b0 + j]) i++, j++;
+      fwd[off + k] = i;
+      if (i > n) f1 += 2;
+      else if (j > m) f0 += 2;
+      else if (front) {
+        const r = off + delta - k;
+        if (r >= 0 && r < bwd.length && bwd[r] !== -1 && i >= n - bwd[r]) return [i, j];
+      }
+    }
+    for (let k = -d + r0; k <= d - r1; k += 2) {
+      let i = k === -d || (k !== d && bwd[off + k - 1] < bwd[off + k + 1]) ? bwd[off + k + 1] : bwd[off + k - 1] + 1;
+      let j = i - k;
+      while (i < n && j < m && x[a1 - 1 - i] === y[b1 - 1 - j]) i++, j++;
+      bwd[off + k] = i;
+      if (i > n) r1 += 2;
+      else if (j > m) r0 += 2;
+      else if (!front) {
+        const f = off + delta - k;
+        if (f >= 0 && f < fwd.length && fwd[f] !== -1 && fwd[f] >= n - i) return [fwd[f], fwd[f] - (delta - k)];
+      }
     }
   }
-  for (let i = 0, j = 0; i < n && j < m;) {
-    if (a[pre + i] === b[pre + j]) out.set(pre + i++, pre + j++);
-    else if (len[(i + 1) * w + j] >= len[i * w + j + 1]) i++;
-    else j++;
-  }
-  for (let k = 0; k < suf; k++) out.set(a.length - suf + k, b.length - suf + k);
-  return out;
+  // Not reached: the two paths meet by d = ⌈(n + m) / 2⌉.
+  throw new Error('commonLines: the paths from the two ends did not meet');
 }
 
 const sameLines = (x: readonly string[], y: readonly string[]) => x.length === y.length && x.every((l, k) => l === y[k]);
