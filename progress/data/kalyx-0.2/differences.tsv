@@ -259,3 +259,4 @@ vectors/root_calls.tsv	real_refine_positive_64	kalyx/0.2/F02/T01	-	OutsideDomain
 vectors/root_calls.tsv	real_refine_positive_69	kalyx/0.2/F02/T01	-	ok tan(x) where is_nonzero(cos(x)) assuming {x:positive}	ok tan(x) where cos(x) != 0 assuming {x: positive}	CD-60	-
 vectors/root_calls.tsv	real_refine_positive_80	kalyx/0.2/F02/T01	c4	ok (x)^(1/3) assuming {x:positive}	NonIntegerExponent	-	-
 vectors/root_calls.tsv	real_refine_positive_81	kalyx/0.2/F02/T01	c4	ok (x)^(y) assuming {x:positive}	NonIntegerExponent	-	-
+vectors/cli_cases.tsv	algebra/mp-at-rejects-missing-value	kalyx/0.2/F04/T02	c2	DimensionMismatch	OutsideDomain	CD-38	-
