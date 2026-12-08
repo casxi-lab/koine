@@ -105,8 +105,15 @@ export const FIXED_SHAPES: Record<string, string> = {
   fact: '^(?!id\\.floor$)[a-z][a-z0-9._-]*$',
 };
 
-/** Kinds `finding.<name>` fall under `finding.*`. */
-export const FINDING_KIND = '^finding\\.[a-z][a-z.-]*$';
+/**
+ * The finding kinds (发现; ADR-0082 decision 2), each with its own payload form (koine/0.3/A03/T01
+ * no 25–31); FINDING_KIND names them, for the projection and the server.
+ */
+export const FINDING_KINDS = ['finding.open', 'finding.grade', 'finding.assign', 'finding.transfer', 'finding.reopen', 'finding.note'] as const;
+export const FINDING_KIND = `^finding\\.(?:${FINDING_KINDS.map(k => k.slice('finding.'.length)).join('|')})$`;
+
+/** The dispositions a finding's claim carries (宣称与证据键: `finding`), in the order the projection applies them. */
+export const DISPOSITIONS = ['resolves', 'absorbs', 'defers', 'rejects'] as const;
 
 /**
  * Numbers per lease (编号与租约, 大小: how many numbers one `id.lease` takes, by the prefix's busiest
@@ -152,7 +159,7 @@ const claimValues: LedgerType = {
 };
 const claimBase = { claim: [en(...CLAIMS), true], record: [shape('recordPath'), true], values: [claimValues, true] } as Record<string, [LedgerType, boolean]>;
 
-/** The kinds (事件 种类表, ADR-0080 decision 6). `finding.*` is any kind under `finding.`. */
+/** The kinds (事件 种类表, ADR-0080 decision 6); the six finding kinds each have their own form (发现). */
 export const KINDS: Record<string, KindDef> = {
   'batch.open': {
     subject: ['task'],
@@ -202,7 +209,36 @@ export const KINDS: Record<string, KindDef> = {
   'id.lease': { subject: ['prefix'], payload: range },
   'id.return': { subject: ['prefix'], payload: range },
   'id.void': { subject: ['prefix'], payload: range },
-  'finding.*': { subject: ['finding'], payload: { t: 'anyobj' } },
+  // 发现 (metadata.md; ADR-0082 decisions 2, 5, 14): `severity` is one of the table spec's 严重度
+  // (ledger/spec-json.ts makes it the enumeration; that a session never writes 未分级 is the guard's),
+  // `stage` the stage that registers it (T61: `koine/0.3`), `basis` a decision, a record or a pull
+  // request where the table names them. `to` is one project or a list (一转多), `to_id` the new numbers
+  // in the order of `to`, `-` where not yet received (T61).
+  'finding.open': {
+    subject: ['finding'],
+    payload: obj({
+      stage: [shape('projectStage'), true],
+      date: [{ t: 'date' }, true],
+      severity: [str, true],
+      origin: [str, true],
+      text: [str, true],
+      suggestion: [str, true],
+      assignees: [list(shape('task')), true],
+      from: [shape('finding'), false],
+    }),
+  },
+  'finding.grade': { subject: ['finding'], payload: obj({ severity: [str, true], basis: [str, true] }) },
+  'finding.assign': { subject: ['finding'], payload: obj({ assignees: [list(shape('task')), true], basis: [shape('basis'), true] }) },
+  'finding.transfer': {
+    subject: ['finding'],
+    payload: obj({
+      to: [{ t: 'oneof', of: [shape('project'), list(shape('project'))] }, true],
+      basis: [str, true],
+      to_id: [{ t: 'oneof', of: [shape('finding'), list({ t: 'oneof', of: [shape('finding'), en('-')] })] }, false],
+    }),
+  },
+  'finding.reopen': { subject: ['finding'], payload: obj({ assignees: [list(shape('task')), true], decision: [shape('decision'), true] }) },
+  'finding.note': { subject: ['finding'], payload: obj({ text: [str, true], basis: [shape('basis'), true] }) },
   'notice.send': {
     subject: ['task', 'project'],
     payload: obj({ to: [list(shape('project'), 1), true], about: [str, true], kind: [en(...NOTICE_KINDS), true] }),
@@ -246,8 +282,7 @@ export const ENVELOPE: Record<string, [LedgerType, boolean]> = {
 export const CHAIN_KEYS = ['seq', 'prev', 'hash'] as const;
 export const ZERO_HASH = '0'.repeat(64);
 
-/** The kind definition of a type, `finding.<name>` under `finding.*`. */
+/** The kind definition of a type (only the kinds named; no wildcard). */
 export function kindOf(type: string, kinds: Record<string, KindDef> = KINDS): KindDef | undefined {
-  if (Object.hasOwn(kinds, type) && type !== 'finding.*') return kinds[type];
-  return new RegExp(FINDING_KIND).test(type) ? kinds['finding.*'] : undefined;
+  return Object.hasOwn(kinds, type) ? kinds[type] : undefined;
 }

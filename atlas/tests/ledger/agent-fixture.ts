@@ -25,14 +25,15 @@ export function stored(seq: number, type: string, subject: string, payload: Reco
   return { seq, id: `fixture-${String(++n).padStart(6, '0')}`, type, project: 'koine', subject, mode: 'shadow', source: 'session', actor: ACTOR, at: '2026-12-05T10:00:00Z', payload, ...o };
 }
 
-/** A plan view that answers from sets (koine/0.3/A03/T01 writes the real one). */
-export function samplePlan(o: { slots?: string[]; complete?: string[]; merged?: string[]; closed?: string[] } = {}): PlanView {
+/** A plan view that answers from sets (koine/0.3/A03/T01 writes the real one); without `defined`, whether a task is defined is not known. */
+export function samplePlan(o: { slots?: string[]; complete?: string[]; merged?: string[]; closed?: string[]; defined?: string[] } = {}): PlanView {
   const has = (xs: string[] | undefined, x: string) => (xs ?? []).includes(x);
   return {
     inActiveSlot: t => has(o.slots, t),
     dependenciesComplete: t => has(o.complete, t),
     previousRecordMerged: t => has(o.merged, t),
     stageClosed: p => has(o.closed, p),
+    taskDefined: t => (o.defined === undefined ? undefined : has(o.defined, t)),
   };
 }
 

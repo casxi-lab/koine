@@ -420,6 +420,7 @@ successor: [krepi:docs/conventions/smp.md]
 | 工作状态 | `PLANNED`、`IN PROGRESS`、`BLOCKED` 或 `COMPLETE` | `IN PROGRESS` | 含义见 [跟踪约定](tracking.md#工作状态与验证结果)；进度总览只取前两个 |
 | 验证结果 | `NOT RUN`、`PASS`、`FAILED` 或 `QUALIFIED` | `NOT RUN` | 同上 |
 | 发现状态 | `OPEN`、`ABSORBED`、`RESOLVED`、`TRANSFERRED` 或 `DEFERRED` | `OPEN` | 含义见 [计划与状态页的表](#计划与状态页的表) 的“发现登记”一条 |
+| 严重度 | `高`、`中`、`低` 或 `未分级` | `中` | 界定见 [发现](#发现)；`未分级` 只由导入器写（[ADR-0082](../decisions/0082-koine-findings-ledger.md) 决策 10） |
 | 样件状态 | `已授权未下单`、`已下单`、`已到货` 或 `已开箱` | `已到货` | 只在 kyto |
 | 预算单位 | `PR`、`批` 或 `atlas/ 的 PR` | `批` | `PR` 指按该项目读法表 TS-03 一格计入预算的 PR，默认是实现仓库的 PR，含 koine 或其他仓库时构成写在括注（ADR-0079 决策 11）；`批` 是 koine 的批，`atlas/ 的 PR` 是 koine 中 `atlas/` 的 PR；S01 的记录键与 S02 的预算列都用它 |
 | 线名 | `A1`、`A2` 或 `G/C` | `G/C` | 只在 koine 0.3 的推进队列，退出：DD-190 的修复合并之后不用于取活动位，由 `koine/0.3/C00/T00` 删去该列（ADR-0079 决策 1、14） |

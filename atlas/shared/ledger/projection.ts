@@ -1,6 +1,5 @@
 // The projection of the ledger's events (ADR-0076 decision 4: tasks, batches, the criteria's three
-// states, decisions, numbers and notices; findings come with `finding.*`, koine/0.3/A03/T01): a
-// pure function of the events in seq order. The Python server keeps the same projection
+// states, decisions, numbers, notices and findings): a pure function of the events in seq order. The Python server keeps the same projection
 // (atlas/deploy/atlas_server/ledger.py) and both give the same JCS text for the same events
 // (tests/fixtures/ledger/: events.json and projection.json, random.json, projection-edge.json);
 // replaying the events and applying them one by one give the same text too.
@@ -20,14 +19,34 @@
 //   rejected, progress, work state, seq;
 // - decisions, leases (per prefix: the floor and painted segments leased, returned or void), notices
 //   (keyed by the seq of their notice.send), slots (per project, then per stage), cutovers (per project), and the
-//   acknowledgements the group holds of notices in the other group (the shadow group's of main's).
+//   acknowledgements the group holds of notices in the other group (the shadow group's of main's);
+// - findings (发现, ADR-0082 decisions 1–5 and 9; koine/0.3/A03/T01 no 32): by number, T61's values but
+//   `id` (stage, date, severity, state, origin, text, suggestion, assignees, to_project, to_id,
+//   from_id, pending, seq). The six finding kinds act as the table of 发现 says: `finding.open`
+//   registers one OPEN (with `from`, it receives the finding transferred to its project: the source in
+//   the same group records the new number in `to_id`, and is TRANSFERRED once every project it went to
+//   received it); `finding.grade` and `finding.assign` set the severity and the assignees;
+//   `finding.transfer` sets `to_project` and `to_id` (`-` where not received; a number given, or one
+//   received before, stays), TRANSFERRED when none is `-` (a correction with no project withdraws
+//   it); `finding.reopen` makes a DEFERRED one OPEN with new assignees; `finding.note` appends
+//   “；补记（<日期>，<依据>）：<文字>” to the suggestion, the date the `at`'s day in America/Los_Angeles
+//   (laDay). A corrected `finding.open` (`corrects`) rewrites what the registration wrote and keeps
+//   the state, the assignees, the transfer and the pending dispositions. A claim `finding` on a
+//   finding (宣称与证据键) is pending (`pending`: `<key> <record>`) until confirmed or rejected; a
+//   confirmed `resolves` makes an OPEN or DEFERRED finding RESOLVED, `absorbs` and `defers` make an
+//   OPEN one ABSORBED and DEFERRED, and `rejects` takes the record's task (the claim's `task`) out of
+//   the assignees (开工时拒绝 is no state, ADR-0082 decision 1). A finding event of the shadow group
+//   on a finding only main holds acts on a copy of main's.
 // The importer's genesis facts named after a kind (`slots.set`, `wait.set`, `task.stop`,
-// `task.pause`) act as that kind, and `decision.row` as a decision asked or answered
-// (shared/ledger/genesis.ts; koine/0.3/A05/T02); an `id.floor` raises the prefix's floor.
+// `task.pause`) act as that kind, `decision.row` as a decision asked or answered, and `finding.row`
+// as the finding as imported (shared/ledger/genesis.ts; koine/0.3/A05/T02): its values, the text and
+// the suggestion from the row's 发现 and 建议归属 cells (the grade prefix taken off the text); an
+// `id.floor` raises the prefix's floor.
 //
 // Maps keyed by what events carry have no prototype, and lists are sorted by code point, as Python
 // sorts them, so no key or order differs between the two sides.
 
+import { DISPOSITIONS } from './kinds.ts';
 import type { LedgerSpec } from './spec.ts';
 
 export interface Segment { from: number; to: number; state: 'leased' | 'returned' | 'void'; seq: number }
@@ -56,6 +75,22 @@ export interface Notice { kind: string; about: string; to: string[]; acked: stri
 /** N of one stage of a project (`Group.slots[project][stage]`, DD-233). */
 export interface Slots { slots: number; decision: string; date: string; seq: number }
 export interface Cutover { state: 'cutover' | 'rollback'; stage: string; commit: string; deadline: string | null; seq: number }
+/** A finding (T61's columns but `id`; `pending`: the dispositions claimed and not yet confirmed, `<key> <record>`). */
+export interface Finding {
+  stage: string;
+  date: string;
+  severity: string;
+  state: string;
+  origin: string;
+  text: string;
+  suggestion: string;
+  assignees: string[];
+  to_project: string[];
+  to_id: string[];
+  from_id: string | null;
+  pending: string[];
+  seq: number;
+}
 export interface Group {
   subjects: Record<string, number>;
   tasks: Record<string, TaskState>;
@@ -71,6 +106,8 @@ export interface Group {
   cutovers: Record<string, Cutover>;
   /** Acknowledgements this group holds of notices it does not (the shadow group's trial acknowledgements of notices in main), by the notice's seq. */
   acks: Record<string, string[]>;
+  /** Findings by number (koine/0.3/A03/T01 no 32). */
+  findings: Record<string, Finding>;
 }
 export interface Projection { seq: number; groups: { main: Group; shadow: Group } }
 
@@ -88,7 +125,7 @@ export interface LedgerEvent {
 /** A map without a prototype: a key such as `__proto__` is an own key, as in Python. */
 const dict = <T>(): Record<string, T> => Object.create(null) as Record<string, T>;
 
-const emptyGroup = (): Group => ({ subjects: dict(), tasks: dict(), decisions: dict(), leases: dict(), notices: dict(), slots: dict(), cutovers: dict(), acks: dict() });
+const emptyGroup = (): Group => ({ subjects: dict(), tasks: dict(), decisions: dict(), leases: dict(), notices: dict(), slots: dict(), cutovers: dict(), acks: dict(), findings: dict() });
 export const emptyProjection = (): Projection => ({ seq: 0, groups: { main: emptyGroup(), shadow: emptyGroup() } });
 
 export const groupOf = (mode: string): 'main' | 'shadow' => (mode === 'shadow' ? 'shadow' : 'main');
@@ -189,7 +226,7 @@ export function ownerOf(spec: LedgerSpec, subject: string): string | undefined {
 
 function dropShadow(spec: LedgerSpec, p: Projection, project: string): void {
   const s = p.groups.shadow;
-  for (const key of ['subjects', 'tasks', 'decisions', 'leases', 'slots'] as const) {
+  for (const key of ['subjects', 'tasks', 'decisions', 'leases', 'slots', 'findings'] as const) {
     const m = s[key] as Record<string, unknown>;
     for (const k of Object.keys(m)) if (ownerOf(spec, k) === project) delete m[k];
   }
@@ -249,7 +286,138 @@ function genesisFact(spec: LedgerSpec, g: Group, ev: LedgerEvent, fact: unknown,
   } else if (fact === 'decision.row' && typeof v.id === 'string' && new RegExp(spec.shapes.decision).test(v.id)) {
     if (gone) delete g.decisions[v.id];
     else g.decisions[v.id] = { state: v.table === 'open' ? 'open' : 'answered', tasks: [], criteria: [], file: null, sha256: null, seq: ev.seq };
+  } else if (fact === 'finding.row' && typeof v.id === 'string' && new RegExp(spec.shapes.finding).test(v.id)) {
+    if (gone) {
+      delete g.findings[v.id];
+      return;
+    }
+    // The row as imported; the pending dispositions stay (the mirror imports a row again, the claims go on).
+    g.findings[v.id] = {
+      stage: strOr(v.stage), date: strOr(v.date), severity: strOr(v.severity), state: strOr(v.state), origin: strOr(v.origin),
+      text: cellAt(v.cells, 4).replace(GRADE_PREFIX, ''), suggestion: cellAt(v.cells, 5), assignees: strList(v.assignees),
+      to_project: strList(v.to_project), to_id: strList(v.to_id), from_id: strOrNull(v.from_id), pending: own(g.findings, v.id)?.pending ?? [], seq: ev.seq,
+    };
   }
+}
+
+/** The grade a 发现 cell starts with (T14: （高） or （中）; （低） in a record's line). */
+const GRADE_PREFIX = /^（[高中低]）/;
+const strOr = (v: unknown): string => (typeof v === 'string' ? v : '');
+const cellAt = (cells: unknown, i: number): string => (Array.isArray(cells) && typeof cells[i] === 'string' ? cells[i] : '');
+
+/** The n-th Sunday of a month (UTC calendar). */
+function nthSunday(y: number, month: number, n: number): number {
+  const first = new Date(Date.UTC(y, month - 1, 1)).getUTCDay();
+  return 1 + ((7 - first) % 7) + 7 * (n - 1);
+}
+
+/**
+ * The day in America/Los_Angeles of a UTC time `YYYY-MM-DDTHH:MM:SSZ` (finding.note's date, the
+ * records' time zone), by the United States' rule since 2007 (daylight time from the second Sunday of
+ * March, 10:00 UTC, to the first Sunday of November, 09:00 UTC), so the server, without a time zone
+ * database, reads the same day; '' for another value (not a real time, or a year before 2007).
+ */
+export function laDay(at: unknown): string {
+  const m = typeof at === 'string' ? /^([0-9]{4})-([0-9]{2})-([0-9]{2})T([0-9]{2}):([0-9]{2}):([0-9]{2})Z$/.exec(at) : null;
+  if (!m) return '';
+  const [y, mo, d, h, mi, se] = m.slice(1).map(Number);
+  if (y < 2007) return '';
+  const t = Date.UTC(y, mo - 1, d, h, mi, se);
+  const back = new Date(t);
+  if (back.getUTCMonth() !== mo - 1 || back.getUTCDate() !== d || back.getUTCHours() !== h || back.getUTCMinutes() !== mi || back.getUTCSeconds() !== se) return '';
+  const summer = t >= Date.UTC(y, 2, nthSunday(y, 3, 2), 10) && t < Date.UTC(y, 10, nthSunday(y, 11, 1), 9);
+  return new Date(t - (summer ? 7 : 8) * 3_600_000).toISOString().slice(0, 10);
+}
+
+/** A copy of a finding, to go on alone. */
+const copyFinding = (f: Finding): Finding => ({ ...f, assignees: [...f.assignees], to_project: [...f.to_project], to_id: [...f.to_id], pending: [...f.pending] });
+
+/**
+ * The finding `id` of `g`; on the shadow group, one only main holds is copied in first (the shadow
+ * trial of an imported finding acts on its own copy).
+ */
+function findingIn(p: Projection, g: Group, id: string): Finding | undefined {
+  const f = own(g.findings, id);
+  if (f || g === p.groups.main) return f;
+  const m = own(p.groups.main.findings, id);
+  return m ? (g.findings[id] = copyFinding(m)) : undefined;
+}
+
+/** A finding event (发现): see the head of this file. `g` the group it acts on. */
+function findingEvent(spec: LedgerSpec, p: Projection, g: Group, ev: LedgerEvent): void {
+  const pl = ev.payload;
+  const S = spec.finding;
+  const f = ev.type === 'finding.open' ? own(g.findings, ev.subject) : findingIn(p, g, ev.subject);
+  if (ev.type === 'finding.open') {
+    if (f && typeof ev.corrects === 'number') {
+      // A correction rewrites what the registration wrote; what later events made stays.
+      Object.assign(f, {
+        stage: strOr(pl.stage), date: strOr(pl.date), severity: strOr(pl.severity), origin: strOr(pl.origin),
+        text: strOr(pl.text), suggestion: strOr(pl.suggestion), from_id: strOrNull(pl.from), seq: ev.seq,
+      });
+      return;
+    }
+    g.findings[ev.subject] = {
+      stage: strOr(pl.stage), date: strOr(pl.date), severity: strOr(pl.severity), state: S.open, origin: strOr(pl.origin),
+      text: strOr(pl.text), suggestion: strOr(pl.suggestion), assignees: strList(pl.assignees), to_project: [], to_id: [],
+      from_id: strOrNull(pl.from), pending: f?.pending ?? [], seq: ev.seq,
+    };
+    // Receiving (ADR-0082 decision 5): the source, in this group, records the new number.
+    const src = typeof pl.from === 'string' ? own(g.findings, pl.from) : undefined;
+    const i = src ? src.to_project.indexOf(ev.project) : -1;
+    if (src && i !== -1 && (src.to_id[i] ?? '-') === '-') {
+      while (src.to_id.length < src.to_project.length) src.to_id.push('-');
+      src.to_id[i] = ev.subject;
+      if (src.to_id.every(x => x !== '-')) src.state = S.transferred;
+      src.seq = ev.seq;
+    }
+    return;
+  }
+  if (!f) return;
+  switch (ev.type) {
+    case 'finding.grade': f.severity = strOr(pl.severity); break;
+    case 'finding.assign': f.assignees = strList(pl.assignees); break;
+    case 'finding.transfer': {
+      const to = typeof pl.to === 'string' ? [pl.to] : strList(pl.to);
+      const ids: unknown[] = typeof pl.to_id === 'string' ? [pl.to_id] : Array.isArray(pl.to_id) ? pl.to_id : [];
+      const before = new Map(f.to_project.map((x, i) => [x, f.to_id[i] ?? '-']));
+      f.to_project = to;
+      f.to_id = to.map((x, i) => (typeof ids[i] === 'string' && ids[i] !== '-' ? (ids[i] as string) : before.get(x) ?? '-'));
+      if (to.length > 0 && f.to_id.every(x => x !== '-')) f.state = S.transferred;
+      break;
+    }
+    case 'finding.reopen':
+      f.state = S.open;
+      f.assignees = strList(pl.assignees);
+      break;
+    case 'finding.note':
+      f.suggestion = `${f.suggestion}；补记（${laDay(ev.at)}，${strOr(pl.basis)}）：${strOr(pl.text)}`;
+      break;
+    default:
+      break;
+  }
+  f.seq = ev.seq;
+}
+
+/** A claim `finding` on a finding (宣称与证据键): pending until confirmed or rejected; a confirmation disposes. */
+function disposition(spec: LedgerSpec, p: Projection, g: Group, ev: LedgerEvent, verb: string): void {
+  const f = findingIn(p, g, ev.subject);
+  if (!f) return;
+  const v = isObj(ev.payload.values) ? ev.payload.values : {};
+  const keys = DISPOSITIONS.filter(k => strList(v[k]).includes(ev.subject));
+  const items = keys.map(k => `${k} ${strOr(ev.payload.record)}`);
+  const S = spec.finding;
+  if (verb === 'propose') f.pending = sortedUnique([...f.pending, ...items]);
+  else f.pending = without(f.pending, items);
+  if (verb === 'confirm') {
+    for (const k of keys) {
+      if (k === 'resolves' && (f.state === S.open || f.state === S.deferred)) f.state = S.resolved;
+      else if (k === 'absorbs' && f.state === S.open) f.state = S.absorbed;
+      else if (k === 'defers' && f.state === S.open) f.state = S.deferred;
+      else if (k === 'rejects' && typeof v.task === 'string') f.assignees = f.assignees.filter(a => a !== v.task);
+    }
+  }
+  f.seq = ev.seq;
 }
 
 /**
@@ -369,7 +537,10 @@ export function applyEvent(spec: LedgerSpec, p: Projection, ev: LedgerEvent): vo
     case 'claim.propose':
     case 'claim.confirm':
     case 'claim.reject': {
-      if (!t) break;
+      if (!t) {
+        if (pl.claim === 'finding') disposition(spec, p, g, ev, ev.type.slice('claim.'.length));
+        break;
+      }
       const v = isObj(pl.values) ? pl.values : {};
       const crit = strList(v.criteria_checked);
       const verb = ev.type.slice('claim.'.length);
@@ -406,6 +577,7 @@ export function applyEvent(spec: LedgerSpec, p: Projection, ev: LedgerEvent): vo
       break;
     }
     default:
+      if (new RegExp(spec.findingKind).test(ev.type)) findingEvent(spec, p, g, ev);
       break;
   }
   if (t) {
@@ -431,6 +603,7 @@ export function cloneProjection(p: Projection): Projection {
     tasks: copyDict(g.tasks, t => ({ ...plain(t), progress: copyDict(t.progress, v => v) })),
     decisions: copyDict(g.decisions, plain), leases: copyDict(g.leases, plain), notices: copyDict(g.notices, plain),
     slots: copyDict(g.slots, m => copyDict(m, plain)), cutovers: copyDict(g.cutovers, plain), acks: copyDict(g.acks, plain),
+    findings: copyDict(g.findings, plain),
   });
   return { seq: p.seq, groups: { main: group(p.groups.main), shadow: group(p.groups.shadow) } };
 }

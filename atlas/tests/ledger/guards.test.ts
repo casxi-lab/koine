@@ -121,7 +121,7 @@ describe('decisions and numbers (rows 22–24, 68)', () => {
     const leased = [stored(1, 'id.lease', 'DD', { from: 210, to: 219 })];
     expect(judge(leased, ret(215, 219))).toBeNull();
     expect(judge(leased, ret(215, 218))).toBe('not-a-leased-tail');
-    expect(judge([...leased, stored(2, 'finding.register', 'DD-217', { text: 't' })], ret(215, 219))).toBe('number-used');
+    expect(judge([...leased, stored(2, 'finding.open', 'DD-217', { text: 't' })], ret(215, 219))).toBe('number-used');
     expect(judge(leased, ret(215, 219), { queuedSubjects: ['DD-216'] })).toBe('prefix-queued');
     expect(judge(leased, ret(215, 219), { queuedSubjects: ['DD'] })).toBe('prefix-queued');
     expect(judge(leased, ret(215, 219), { taken: ['DD-218'] })).toBe('number-used'); // handed to a session (review L2)
@@ -264,8 +264,8 @@ describe('who writes (rows 55, 56)', () => {
   it('new numbers only by the project session; a proof session\'s events by the project session', () => {
     const task = { session: 'task', label: 't' };
     expect(judge(leasedDD, { type: 'decision.open', subject: 'OD-D236', actor: task, payload: { question: 'q', options: ['a'], tasks: [], criteria: [], asked_by: 'x' } })).toBe('not-project-session');
-    expect(judge([], { type: 'finding.register', subject: 'DD-300', actor: task, payload: {} })).toBe('not-project-session');
-    expect(judge([stored(1, 'finding.register', 'DD-300', {})], { type: 'finding.update', subject: 'DD-300', actor: task, payload: {} })).toBeNull();
+    expect(judge([], { type: 'finding.open', subject: 'DD-300', actor: task, payload: {} })).toBe('not-project-session');
+    expect(judge([stored(1, 'finding.open', 'DD-300', {})], { type: 'finding.note', subject: 'DD-300', actor: task, payload: { text: 't', basis: 'koine#1' } })).toBeNull();
     expect(judge([], { type: 'task.resume', subject: A, actor: { session: 'task', label: 't', role: 'proof' }, payload: { basis: 'b' } })).toBe('proof-not-by-project');
     expect(judge([], { type: 'task.resume', subject: A, actor: { session: 'project', label: 'p', role: 'proof' }, payload: { basis: 'b' } })).toBeNull();
     // A proof session takes no number, even written by the project session (review L8).
@@ -279,5 +279,96 @@ describe('who writes (rows 55, 56)', () => {
     expect(mayTake(spec, 'koine', { session: 'project', role: 'proof' }, 'OD-D')?.code).toBe('proof-takes-no-number');
     expect(mayTake(spec, 'koine', { session: 'project' }, 'KD')?.code).toBe('other-project-subject');
     expect(mayTake(spec, 'koine', { session: 'project' }, 'XX')?.code).toBe('not-a-prefix');
+  });
+});
+
+describe('finding guards (发现, the 守卫 column; koine/0.3/A03/T01 no 25–31)', () => {
+  const plan = samplePlan({ defined: [A, B, 'krepi/0.1/F03/T05'] });
+  const fj = (events: LedgerEvent[], ev: Parameters<typeof judge>[1], o: Partial<GuardContext> = {}) => judge(events, ev, { plan, ...o });
+  const leasedDDs = [stored(1, 'id.lease', 'DD', { from: 300, to: 309 })];
+  const openPl = (o: Record<string, unknown> = {}) => ({ stage: 'koine/0.3', date: '2026-12-08', severity: '中', origin: 'o', text: 't', suggestion: 's', assignees: [A], ...o });
+  const opened = [...leasedDDs, stored(2, 'finding.open', 'DD-300', openPl())];
+  const confirm = (key: string, extra: Record<string, unknown> = {}) =>
+    stored(4, 'claim.confirm', 'DD-300', { claim: 'finding', record: 'progress/history/koine/x.md', values: { [key]: ['DD-300'], ...extra }, commit: COMMIT }, { source: 'reconciler' });
+  const task = { session: 'task', label: 't' };
+
+  it('finding.open: a number of the project\'s lease, not 未分级, the assignees defined tasks of the project; a correction needs the finding', () => {
+    const open = { type: 'finding.open', subject: 'DD-300', payload: openPl() };
+    expect(fj(leasedDDs, open)).toBeNull();
+    expect(fj(leasedDDs, { ...open, payload: openPl({ assignees: [] }) })).toBeNull();
+    expect(fj([], open)).toBe('number-not-leased');
+    expect(fj(leasedDDs, { ...open, subject: 'DD-310' })).toBe('number-not-leased');
+    expect(fj(leasedDDs, { ...open, payload: openPl({ severity: '未分级' }) })).toBe('unclassified');
+    expect(fj(leasedDDs, { ...open, payload: openPl({ assignees: ['krepi/0.1/F03/T05'] }) })).toBe('other-project-task');
+    expect(fj(leasedDDs, { ...open, payload: openPl({ assignees: ['koine/0.3/A05/T09'] }) })).toBe('task-undefined');
+    expect(judge(leasedDDs, open, { plan: samplePlan() })).toBe('plan-unknown');
+    expect(fj(opened, open)).toBe('finding-exists');
+    expect(fj(opened, { ...open, corrects: 2 })).toBeNull();
+    expect(fj(leasedDDs, { ...open, subject: 'DD-301', corrects: 2 })).toBe('no-such-finding');
+    // a new number is the project session's; a correction takes none
+    expect(fj(leasedDDs, { ...open, actor: task })).toBe('not-project-session');
+    expect(fj(opened, { ...open, corrects: 2, actor: task })).toBeNull();
+  });
+  it('finding.open with from: from a switched project, a finding transferred here not yet received; from one not switched, an OPEN finding the import brought', () => {
+    const kLease = stored(10, 'id.lease', 'KD', { from: 10, to: 19 }, { project: 'krepi' });
+    const receive = (from: string) => ({ type: 'finding.open', subject: 'KD-12', project: 'krepi', payload: { ...openPl({ stage: 'krepi/0.1', assignees: [] }), from } });
+    const w = { writer: 'krepi' };
+    const switched = { ...w, effectivity: sampleEffectivity({ koine: '台账' }) };
+    expect(fj([...opened, kLease], receive('DD-300'), w)).toBeNull();
+    expect(fj([...opened, kLease], receive('DD-301'), w)).toBe('from-unknown');
+    expect(fj([...opened, kLease], receive('KD-11'), w)).toBe('from-own-project');
+    expect(fj([...opened, confirm('absorbs'), kLease], receive('DD-300'), w)).toBe('from-not-open');
+    expect(fj([...opened, kLease], receive('DD-300'), switched)).toBe('from-not-pending');
+    const transferred = [...opened, stored(3, 'finding.transfer', 'DD-300', { to: ['krepi', 'kalyx'], basis: 'OD-D236' }), kLease];
+    expect(fj(transferred, receive('DD-300'), switched)).toBeNull();
+    const received = [...transferred, stored(11, 'finding.open', 'KD-11', { ...openPl({ stage: 'krepi/0.1', assignees: [] }), from: 'DD-300' }, { project: 'krepi' })];
+    expect(fj(received, receive('DD-300'), switched)).toBe('from-not-pending');
+  });
+  it('finding.grade: not disposed of, never to 未分级; finding.assign: OPEN, the assignees defined tasks of the project, by any session', () => {
+    const grade = { type: 'finding.grade', subject: 'DD-300', payload: { severity: '高', basis: 'b' } };
+    expect(fj(leasedDDs, grade)).toBe('no-such-finding');
+    expect(fj(opened, grade)).toBeNull();
+    expect(fj(opened, { ...grade, payload: { severity: '未分级', basis: 'b' } })).toBe('unclassified');
+    expect(fj([...opened, confirm('defers')], grade)).toBe('finding-disposed');
+    const assign = { type: 'finding.assign', subject: 'DD-300', payload: { assignees: [B], basis: 'OD-D236' } };
+    expect(fj(opened, assign)).toBeNull();
+    expect(fj(opened, { ...assign, actor: task })).toBeNull();
+    expect(fj(opened, { ...assign, payload: { assignees: ['kalyx/0.2/F04/T00'], basis: 'OD-D236' } })).toBe('other-project-task');
+    expect(fj([...opened, confirm('resolves')], assign)).toBe('finding-not-open');
+  });
+  it('finding.transfer: OPEN, not to its own project, to_id one per project, each a number of that project or -', () => {
+    const transfer = (payload: Record<string, unknown>, o: Record<string, unknown> = {}) => ({ type: 'finding.transfer', subject: 'DD-300', payload: { basis: 'OD-D236', ...payload }, ...o });
+    expect(fj(opened, transfer({ to: 'krepi' }))).toBeNull();
+    expect(fj(opened, transfer({ to: ['krepi', 'kalyx'], to_id: ['-', 'CD-40'] }))).toBeNull();
+    expect(fj(opened, transfer({ to: ['krepi', 'koine'] }))).toBe('transfer-to-self');
+    expect(fj(opened, transfer({ to: [] }))).toBe('no-recipient');
+    // the source withdraws a transfer the other project declined by correcting it (拒收)
+    expect(fj(opened, transfer({ to: [] }, { corrects: 3 }))).toBeNull();
+    expect(fj(opened, transfer({ to: ['krepi', 'kalyx'], to_id: ['KD-1'] }))).toBe('to-id-mismatch');
+    expect(fj(opened, transfer({ to: 'krepi', to_id: 'CD-40' }))).toBe('to-id-project');
+    expect(fj([...opened, confirm('defers')], transfer({ to: 'krepi' }))).toBe('finding-not-open');
+  });
+  it('finding.reopen: DEFERRED, the decision answered, the assignees defined tasks of the project; finding.note: OPEN or DEFERRED', () => {
+    const decided = [
+      stored(5, 'id.lease', 'OD-D', { from: 236, to: 245 }),
+      stored(6, 'decision.open', 'OD-D236', { question: 'q', options: ['a'], tasks: [], criteria: [], asked_by: 'x' }),
+      stored(7, 'decision.answer', 'OD-D236', { answer: 'a', answered_by: 'owner', file: 'f', sha256: 'ab'.repeat(32) }, { source: 'transcribed' }),
+    ];
+    const reopen = { type: 'finding.reopen', subject: 'DD-300', payload: { assignees: [B], decision: 'OD-D236' } };
+    const deferred = [...opened, confirm('defers')];
+    expect(fj(opened, reopen)).toBe('finding-not-deferred');
+    expect(fj(deferred, reopen)).toBe('decision-unanswered');
+    expect(fj([...deferred, ...decided], reopen)).toBeNull();
+    expect(fj([...deferred, ...decided], { ...reopen, payload: { assignees: ['koine/0.3/A05/T09'], decision: 'OD-D236' } })).toBe('task-undefined');
+    const note = { type: 'finding.note', subject: 'DD-300', payload: { text: 't', basis: 'koine#1' } };
+    expect(fj(opened, note)).toBeNull();
+    expect(fj(deferred, note)).toBeNull();
+    expect(fj([...opened, confirm('absorbs')], note)).toBe('finding-disposed');
+    expect(fj(leasedDDs, note)).toBe('no-such-finding');
+  });
+  it('a shadow trial reads a finding only main holds, as the projection copies it', () => {
+    const inMain = [stored(1, 'id.lease', 'DD', { from: 300, to: 309 }, { mode: 'ledger' }), stored(2, 'finding.open', 'DD-300', openPl(), { mode: 'ledger' })];
+    expect(fj(inMain, { type: 'finding.grade', subject: 'DD-300', payload: { severity: '高', basis: 'b' } })).toBeNull();
+    expect(fj(inMain, { type: 'finding.grade', subject: 'DD-300', payload: { severity: '高', basis: 'b' }, mode: 'ledger' })).toBeNull();
   });
 });

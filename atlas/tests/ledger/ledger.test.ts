@@ -18,9 +18,9 @@ import { parseTableSpec } from '../../extractor/lib/spec.ts';
 import { kindsWithResults, ledgerSpec } from '../../ledger/spec-json.ts';
 import { tableSpec } from '../../extractor/lib/spec.ts';
 import { JcsError, jcs } from '../../shared/ledger/jcs.ts';
-import { ENVELOPE, KINDS, kindOf } from '../../shared/ledger/kinds.ts';
+import { ENVELOPE, FINDING_KIND, FINDING_KINDS, KINDS, kindOf } from '../../shared/ledger/kinds.ts';
 import { FactsIndexer, factsIndex, type FactsIndex } from '../../shared/ledger/facts.ts';
-import { applyEvent, byCodePoint, cloneProjection, emptyProjection, floorAfterRollback, paint, replay, type LedgerEvent } from '../../shared/ledger/projection.ts';
+import { applyEvent, byCodePoint, cloneProjection, emptyProjection, floorAfterRollback, laDay, paint, replay, type LedgerEvent } from '../../shared/ledger/projection.ts';
 import type { LedgerSpec } from '../../shared/ledger/spec.ts';
 import { deeperThan, validateEvent } from '../../shared/ledger/validate.ts';
 import { voidDrafts } from '../../ledger/rollback/rollback.ts';
@@ -50,8 +50,10 @@ describe('the fixture files are what the code gives', () => {
 });
 
 describe('ledger spec', () => {
-  it('carries the definition of kinds.ts unchanged, the claims\' result made the spec\'s results but NOT RUN', () => {
-    expect(fileSpec.kinds).toEqual(kindsWithResults(['PASS', 'FAILED', 'QUALIFIED']));
+  it('carries the definition of kinds.ts unchanged, the claims\' result made the spec\'s results but NOT RUN and the findings\' severity its 严重度', () => {
+    expect(fileSpec.kinds).toEqual(kindsWithResults(['PASS', 'FAILED', 'QUALIFIED'], ['高', '中', '低', '未分级']));
+    expect((fileSpec.kinds['finding.open'].payload as { fields: Record<string, unknown[]> }).fields.severity[0]).toEqual({ t: 'enum', of: ['高', '中', '低', '未分级'] });
+    expect(kindsWithResults(['PASS'])['finding.grade']).toEqual(KINDS['finding.grade']);
     expect(kindsWithResults(['PASS'])['batch.open']).toEqual(KINDS['batch.open']);
     expect(fileSpec.envelope).toEqual(ENVELOPE);
   });
@@ -62,12 +64,25 @@ describe('ledger spec', () => {
     expect(new RegExp(spec.shapes.task).test('kyto/0.1/F00/T03')).toBe(false);
     expect(new RegExp(spec.shapes.project).test('ktema')).toBe(true);
     expect(spec.work).toEqual({ planned: 'PLANNED', active: 'IN PROGRESS', blocked: 'BLOCKED', complete: 'COMPLETE', result: 'NOT RUN' });
+    expect(spec.finding).toEqual({ open: 'OPEN', absorbed: 'ABSORBED', resolved: 'RESOLVED', transferred: 'TRANSFERRED', deferred: 'DEFERRED', unclassified: '未分级' });
+    expect(new RegExp(spec.shapes.projectStage).test('krepi/0.1')).toBe(true);
+    expect(new RegExp(spec.shapes.projectStage).test('0.1')).toBe(false);
+    for (const b of ['OD-D236', 'progress/history/koine/2026-12-06-a03-t01-start.md', 'krepi#42']) expect(new RegExp(spec.shapes.basis).test(b)).toBe(true);
+    for (const b of ['OD-Z1', 'docs/a.md', '#42', '负责人说的']) expect(new RegExp(spec.shapes.basis).test(b)).toBe(false);
   });
   it('fails when the table spec lacks a work state the projection names', () => {
     const t = tableSpec()!;
     const lacking = Object.create(t) as typeof t;
     lacking.enumeration = (vt: string) => (vt === '工作状态' ? ['PLANNED', 'COMPLETE'] : t.enumeration(vt));
     expect(() => ledgerSpec(lacking)).toThrow(/IN PROGRESS/);
+  });
+  it('fails when the table spec lacks a finding state or 未分级', () => {
+    const t = tableSpec()!;
+    for (const [vt, values, missing] of [['发现状态', ['OPEN', 'RESOLVED'], /ABSORBED/], ['严重度', ['高', '中', '低'], /未分级/]] as const) {
+      const lacking = Object.create(t) as typeof t;
+      lacking.enumeration = (x: string) => (x === vt ? values : t.enumeration(x));
+      expect(() => ledgerSpec(lacking)).toThrow(missing);
+    }
   });
   it('carries the chain keys, the first prev, the finding kinds, the main events and the depth limit', () => {
     expect(spec.chainKeys).toEqual(['seq', 'prev', 'hash']);
@@ -80,14 +95,17 @@ describe('ledger spec', () => {
     // it, so a change to the key tables or the enumerations that breaks the ledger spec fails here.
     const page = readFileSync(new URL('../../../docs/governance/metadata.md', import.meta.url), 'utf8');
     const real = ledgerSpec(parseTableSpec(page, parseCtx('0'.repeat(40))).spec!);
-    expect(real.kinds).toEqual(kindsWithResults(['PASS', 'FAILED', 'QUALIFIED']));
+    expect(real.kinds).toEqual(kindsWithResults(['PASS', 'FAILED', 'QUALIFIED'], ['高', '中', '低', '未分级']));
+    expect(real.finding).toEqual(spec.finding);
     for (const p of ['koine', 'krepi', 'kalyx', 'kosmo', 'kyto']) expect(Object.values(real.prefixes)).toContain(p);
     expect(new RegExp(real.shapes.task).test('koine/0.3/A05/T00')).toBe(true);
   });
-  it('reads finding.<name> under finding.*', () => {
-    expect(kindOf('finding.register')).toBe(KINDS['finding.*']);
-    expect(kindOf('finding.*')).toBeUndefined();
-    expect(kindOf('finding.')).toBeUndefined();
+  it('names the six finding kinds, each with its own form; no wildcard (koine/0.3/A03/T01 no 25–31)', () => {
+    expect(FINDING_KINDS.map(k => kindOf(k))).toEqual(FINDING_KINDS.map(k => KINDS[k]));
+    expect(new Set(FINDING_KINDS.map(k => JSON.stringify(KINDS[k].payload))).size).toBe(6);
+    for (const t of ['finding.register', 'finding.*', 'finding.', 'finding.open.x', '__proto__', 'toString']) expect(kindOf(t)).toBeUndefined();
+    expect(FINDING_KINDS.every(k => new RegExp(FINDING_KIND).test(k))).toBe(true);
+    expect(new RegExp(FINDING_KIND).test('finding.register')).toBe(false);
   });
 });
 
@@ -104,7 +122,7 @@ describe('JCS', () => {
 describe('form (validate.json)', () => {
   const cases = JSON.parse(read('validate.json')) as ValidateCase[];
   it('covers every kind of kinds.ts with a valid event', () => {
-    const valid = new Set(cases.filter(c => c.status === 0).map(c => (c.event as { type: string }).type.replace(/^finding\..*/, 'finding.*')));
+    const valid = new Set(cases.filter(c => c.status === 0).map(c => (c.event as { type: string }).type));
     expect([...valid].filter(t => Object.hasOwn(KINDS, t)).sort()).toEqual(Object.keys(KINDS).sort());
   });
   it.each(cases.map(c => [c.name, c] as const))('%s', (_, c) => {
@@ -115,14 +133,14 @@ describe('form (validate.json)', () => {
       let v: unknown = [];
       for (let i = 0; i < n; i++) v = [v];
       expect(deeperThan(v, 32)).toBe(true);
-      expect(validateEvent(fileSpec, writerEvent('finding.register', 'DD-1', { x: v }))?.status).toBe(400);
+      expect(validateEvent(fileSpec, writerEvent('genesis', 'koine', { fact: 'task.row', value: { x: v }, source: 'koine@c0ffee00:a.md:1' }, { source: 'importer', mode: 'derived' }))?.status).toBe(400);
     }
   });
 });
 
 describe('chain', () => {
   it('events.json holds every kind', () => {
-    const kinds = new Set(events.map(e => (kindOf(e.type) === KINDS['finding.*'] ? 'finding.*' : e.type)));
+    const kinds = new Set(events.map(e => e.type));
     expect([...kinds].sort()).toEqual(Object.keys(KINDS).sort());
   });
   it('each event of events.json hashes to its hash and links to the one before', () => {
@@ -393,5 +411,81 @@ describe('DD-217: the projection and the index kept event by event are a replay\
     const text = plain(then);
     for (const ev of all.slice(chain.length + 1)) kept.add(ev);
     expect(plain(then)).toBe(text);
+  });
+});
+
+describe('findings (发现; koine/0.3/A03/T01 no 25–33): the six kinds and the claims in the projection', () => {
+  const A = 'koine/0.3/A05/T00';
+  const b1 = 'progress/history/koine/2026-12-06-a05-t00-batch1.md';
+  const at = (seq: number) => replay(fileSpec, events.slice(0, seq));
+  const seqOf = (type: string, subject: string, nth = 1) => events.filter(e => e.type === type && e.subject === subject)[nth - 1].seq;
+  const ev = (seq: number, type: string, subject: string, payload: Record<string, unknown>, extra: Record<string, unknown> = {}) =>
+    ({ seq, type, project: 'koine', subject, mode: 'ledger', at: '2026-12-05T04:00:00Z', payload, ...extra }) as unknown as LedgerEvent;
+
+  it('a finding registered, graded, assigned, noted, deferred, reopened, rejected by a task and resolved (events.json)', () => {
+    const f = replay(fileSpec, events).groups.main.findings['DD-205'];
+    expect(f).toMatchObject({ stage: 'koine/0.3', date: '2026-12-05', severity: '高', state: 'RESOLVED', origin: 'koine/0.3/A05/T00 批 1', text: '节导言没有渲染', from_id: null, pending: [] });
+    // the start record's rejects took A out; the reopen had set both
+    expect(f.assignees).toEqual(['koine/0.3/A05/T01']);
+    // the note: the day of `at` (05:06 UTC on 2026-12-05) in America/Los_Angeles
+    expect(f.suggestion).toBe('建议改归 koine/0.3/A05/T01；补记（2026-12-04，koine#1036）：复核时补的依据');
+    expect(at(seqOf('claim.confirm', 'DD-205')).groups.main.findings['DD-205'].state).toBe('DEFERRED');
+    expect(at(seqOf('finding.reopen', 'DD-205')).groups.main.findings['DD-205']).toMatchObject({ state: 'OPEN', assignees: [A, 'koine/0.3/A05/T01'] });
+  });
+  it('a claimed disposition is pending until confirmed or rejected', () => {
+    const proposed = seqOf('claim.propose', 'DD-205');
+    expect(at(proposed).groups.main.findings['DD-205']).toMatchObject({ state: 'OPEN', pending: [`resolves ${b1}`] });
+    expect(at(proposed + 1).groups.main.findings['DD-205']).toMatchObject({ state: 'OPEN', pending: [] });
+    expect(at(seqOf('claim.propose', 'DD-205', 2)).groups.main.findings['DD-205'].pending).toEqual([`resolves ${b1}`]);
+  });
+  it('a transfer to two projects: received by krepi (from), kalyx\'s number by a correction, then TRANSFERRED', () => {
+    expect(at(seqOf('finding.transfer', 'DD-206')).groups.main.findings['DD-206']).toMatchObject({ state: 'OPEN', to_project: ['krepi', 'kalyx'], to_id: ['-', '-'] });
+    const received = at(seqOf('finding.open', 'KD-300')).groups.main.findings;
+    expect(received['DD-206']).toMatchObject({ state: 'OPEN', to_id: ['KD-300', '-'] });
+    expect(received['KD-300']).toMatchObject({ state: 'OPEN', from_id: 'DD-206', stage: 'krepi/0.1', assignees: ['krepi/0.1/F03/T05'] });
+    expect(replay(fileSpec, events).groups.main.findings['DD-206']).toMatchObject({ state: 'TRANSFERRED', to_id: ['KD-300', 'CD-40'] });
+  });
+  it('a shadow trial on a finding only main holds acts on its own copy; a cutover drops it', () => {
+    const p = replay(fileSpec, events);
+    expect(p.groups.main.findings['DD-206'].severity).toBe('中');
+    expect(p.groups.shadow.findings['DD-206']).toMatchObject({ severity: '低', state: 'TRANSFERRED', to_id: ['KD-300', 'CD-40'] });
+    const cut = ev(events.length + 1, 'cutover', 'koine', { stage: '0.3', commit: 'c'.repeat(40), deadline: '2027-01-04' });
+    expect(Object.keys(replay(fileSpec, [...events, cut]).groups.shadow.findings)).toEqual([]);
+  });
+  it('an imported row is read from its values and cells, the grade prefix taken off the text', () => {
+    expect(replay(fileSpec, events).groups.main.findings['DD-190']).toMatchObject({
+      state: 'OPEN', severity: '中', text: '导入的行', suggestion: '建议改归 koine/0.3/A05/T01', assignees: [A], origin: 'koine/0.3/A05/T00 批 1',
+    });
+  });
+  it('the states a disposition moves from: absorbs and defers only OPEN, resolves OPEN or DEFERRED; a corrected open keeps what came after', () => {
+    const open = ev(1, 'finding.open', 'DD-1', { stage: 'koine/0.3', date: '2026-12-01', severity: '中', origin: 'o', text: 't', suggestion: 's', assignees: [A] });
+    const claim = (seq: number, key: string, extra: Record<string, unknown> = {}) =>
+      ev(seq, 'claim.confirm', 'DD-1', { claim: 'finding', record: b1, values: { [key]: ['DD-1'], ...extra }, commit: 'c'.repeat(40) });
+    const state = (...rest: LedgerEvent[]) => replay(fileSpec, [open, ...rest]).groups.main.findings['DD-1'];
+    expect(state(claim(2, 'defers'), claim(3, 'absorbs')).state).toBe('DEFERRED');
+    expect(state(claim(2, 'defers'), claim(3, 'resolves')).state).toBe('RESOLVED');
+    expect(state(claim(2, 'absorbs'), claim(3, 'resolves')).state).toBe('ABSORBED');
+    expect(state(claim(2, 'rejects', { task: A })).assignees).toEqual([]);
+    expect(state(claim(2, 'rejects')).assignees).toEqual([A]);
+    const corrected = state(claim(2, 'defers'), ev(3, 'finding.open', 'DD-1', { stage: 'koine/0.3', date: '2026-12-02', severity: '高', origin: 'o', text: 't2', suggestion: 's', assignees: [] }, { corrects: 1 }));
+    expect(corrected).toMatchObject({ state: 'DEFERRED', assignees: [A], severity: '高', date: '2026-12-02', text: 't2' });
+    // a claim on another finding, or naming another finding, changes nothing
+    expect(state(ev(2, 'claim.confirm', 'DD-1', { claim: 'finding', record: b1, values: { resolves: ['DD-2'] }, commit: 'c'.repeat(40) })).state).toBe('OPEN');
+  });
+  it('laDay is the America/Los_Angeles day of the time zone database, hour by hour across 2007–2030 and on each edge of daylight time', () => {
+    const tz = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Los_Angeles', year: 'numeric', month: '2-digit', day: '2-digit' });
+    const iso = (t: number) => `${new Date(t).toISOString().slice(0, 19)}Z`;
+    for (let t = Date.UTC(2007, 0, 1); t < Date.UTC(2031, 0, 1); t += 3_600_000 * 7 + 60_000 * 13) expect(laDay(iso(t))).toBe(tz.format(t));
+    for (let y = 2007; y <= 2030; y++) {
+      for (const day of [7, 8, 9, 10, 11, 12, 13, 14, 15]) for (const h of [6, 7, 8, 9, 10, 11]) for (const s of [-1, 0]) {
+        const t = Date.UTC(y, 2, day, h) + s * 1000;
+        expect(laDay(iso(t))).toBe(tz.format(t));
+      }
+      for (const day of [1, 2, 3, 4, 5, 6, 7, 8]) for (const h of [6, 7, 8, 9, 10]) for (const s of [-1, 0]) {
+        const t = Date.UTC(y, 10, day, h) + s * 1000;
+        expect(laDay(iso(t))).toBe(tz.format(t));
+      }
+    }
+    for (const bad of ['2006-07-01T12:00:00Z', '2026-02-29T12:00:00Z', '2026-12-05T24:00:00Z', '2026-12-05T12:00:60Z', '2026-12-05T12:00:00+00:00', '2026-12-05', 20261205, null]) expect(laDay(bad)).toBe('');
   });
 });

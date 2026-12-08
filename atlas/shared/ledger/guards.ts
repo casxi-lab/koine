@@ -2,8 +2,9 @@
 // writing tool, the ledger agent and the review workflow all call): whether an event that is right
 // in form may happen now. The rules are koine's docs/governance/metadata.md, `## 台账`: the 守卫的要点
 // column of the kinds table (事件), 编号与租约, 写入者 and 告知与回执; koine/0.3/A05/T00 batch 2 writes
-// them (its inventory, rows 15–30, 56, 67 and 68). The server judges none of this (it checks form,
-// chain, expect and idempotency only); `finding.*` waits for koine/0.3/G00/T03.
+// them (its inventory, rows 15–30, 56, 67 and 68), and koine/0.3/A03/T01 the six finding kinds' (发现,
+// the 守卫 column; its inventory no 25–31). The server judges none of this (it checks form, chain,
+// expect and idempotency only).
 //
 // A guard reads the state the event would act on: the projection of the stored events, with the
 // events still waiting in the agent's queue applied after them (`state`), and what the ledger does not
@@ -14,7 +15,7 @@
 // No rule the pages do not write is added here (the start record's stop condition): task.resume,
 // task.pause, task.unpause, wait.clear and notice.send have no guard.
 
-import { groupOfEvent, ownerOf, type Group, type Projection } from './projection.ts';
+import { groupOfEvent, ownerOf, type Finding, type Group, type Projection } from './projection.ts';
 import { isSharedPrefix, leasingProjects, type LedgerSpec } from './spec.ts';
 
 /** What the plan and the active slots say (koine/0.3/A03/T01); `undefined` when not known. */
@@ -27,6 +28,8 @@ export interface PlanView {
   previousRecordMerged(task: string): boolean | undefined;
   /** The project's stage is closed (the stage gate's close record is merged). */
   stageClosed(project: string): boolean | undefined;
+  /** The task is defined in the plan (a finding's assignees: 发现, `finding.open`, `finding.assign`); absent or undefined: not known. */
+  taskDefined?(task: string): boolean | undefined;
 }
 
 /** A row's state in the effectivity table (T55, 台账状态); undefined: the project has no row. */
@@ -89,10 +92,10 @@ export function splitNumber(subject: string): { prefix: string; n: number } | un
   return m ? { prefix: m[1], n: Number(m[2]) } : undefined;
 }
 
-/** The events that take a new number (写入者: the finding's registration, decision.open, id.lease). */
-export function takesNewNumber(spec: LedgerSpec, g: Group, ev: GuardEvent): boolean {
+/** The events that take a new number (写入者: the finding's registration, not its correction; decision.open, id.lease). */
+export function takesNewNumber(_spec: LedgerSpec, _g: Group, ev: GuardEvent): boolean {
   if (ev.type === 'decision.open' || ev.type === 'id.lease') return true;
-  return new RegExp(spec.findingKind).test(ev.type) && !Object.hasOwn(g.subjects, ev.subject);
+  return ev.type === 'finding.open' && ev.corrects === undefined;
 }
 
 const tri = (v: boolean | undefined, what: string): GuardRefusal | undefined =>
@@ -221,6 +224,86 @@ function noticeAck(ctx: GuardContext, g: Group, ev: GuardEvent): GuardRefusal | 
   return ctx.writer === pl.from ? null : refuse('third-party-ack', `${ctx.writer} is neither the recipient nor, transcribing, the sender`);
 }
 
+const strList = (v: unknown): string[] => (Array.isArray(v) ? v.filter((x): x is string => typeof x === 'string') : []);
+
+/** A finding as the guards read it: in the event's group, else in main (a shadow trial on an imported finding, as the projection copies it). */
+const findingOf = (ctx: GuardContext, g: Group, id: string): Finding | undefined => own(g.findings, id) ?? own(ctx.state.groups.main.findings, id);
+
+/** A finding's assignees (finding.open, finding.assign, finding.reopen): tasks of its project, defined in the plan. */
+function assigneesGuard(ctx: GuardContext, ev: GuardEvent, assignees: unknown): GuardRefusal | null {
+  for (const t of strList(assignees)) {
+    if (ownerOf(ctx.spec, t) !== ev.project) return refuse('other-project-task', `${t} is not ${ev.project}'s: a finding's assignees are its project's tasks`);
+    const defined = ctx.plan.taskDefined?.(t);
+    if (defined === undefined) return refuse('plan-unknown', `whether ${t} is defined in the plan is not known (the plan view is not wired)`);
+    if (!defined) return refuse('task-undefined', `${t} is not defined in the plan`);
+  }
+  return null;
+}
+
+/**
+ * The six finding kinds' guards (发现, the 守卫 column; ADR-0082 decisions 5, 8, 10, 14; koine/0.3/A03/T01
+ * no 25–31). The writer and its number go first (writerRules: the project session, its own prefix).
+ */
+function findingGuards(ctx: GuardContext, g: Group, ev: GuardEvent): GuardRefusal | null {
+  const S = ctx.spec.finding;
+  const pl = ev.payload;
+  const f = findingOf(ctx, g, ev.subject);
+  const exists = () => (f ? null : refuse('no-such-finding', `${ev.subject} is not in the ledger`));
+  switch (ev.type) {
+    case 'finding.open': {
+      if (pl.severity === S.unclassified) return refuse('unclassified', `a session does not register ${S.unclassified} (only the importer writes it)`);
+      if (ev.corrects !== undefined) return exists();
+      if (f) return refuse('finding-exists', `${ev.subject} is registered; a correction carries corrects`);
+      const num = splitNumber(ev.subject);
+      if (!num || !leased(g, num.prefix, num.n)) return refuse('number-not-leased', `${ev.subject} is not in ${ev.project}'s lease`);
+      const a = assigneesGuard(ctx, ev, pl.assignees);
+      if (a) return a;
+      if (typeof pl.from !== 'string') return null;
+      // Receiving (ADR-0082 decision 5): from a switched project, a finding it transferred to this one and
+      // this one has not received; from a project not switched, an OPEN finding the import brought.
+      const source = ownerOf(ctx.spec, pl.from);
+      if (source === ev.project) return refuse('from-own-project', `${pl.from} is ${ev.project}'s own`);
+      const sf = findingOf(ctx, g, pl.from);
+      if (!sf) return refuse('from-unknown', `${pl.from} is not in the ledger`);
+      if (source !== undefined && ctx.effectivity(source) === '台账') {
+        const i = sf.to_project.indexOf(ev.project);
+        return sf.state === S.open && i !== -1 && (sf.to_id[i] ?? '-') === '-' ? null : refuse('from-not-pending', `${pl.from} is not transferred to ${ev.project} awaiting receipt`);
+      }
+      return sf.state === S.open ? null : refuse('from-not-open', `${pl.from} is not an OPEN finding of ${source ?? 'its project'}`);
+    }
+    case 'finding.grade':
+      if (!f) return exists();
+      if (pl.severity === S.unclassified) return refuse('unclassified', `a grade is never ${S.unclassified}`);
+      return f.state === S.open ? null : refuse('finding-disposed', `${ev.subject} is ${f.state}: only a finding not disposed of is graded`);
+    case 'finding.assign':
+      if (!f) return exists();
+      return f.state === S.open ? assigneesGuard(ctx, ev, pl.assignees) : refuse('finding-not-open', `${ev.subject} is ${f.state}, not ${S.open}`);
+    case 'finding.transfer': {
+      if (!f) return exists();
+      if (f.state !== S.open) return refuse('finding-not-open', `${ev.subject} is ${f.state}, not ${S.open}`);
+      const to = typeof pl.to === 'string' ? [pl.to] : strList(pl.to);
+      if (to.length === 0 && ev.corrects === undefined) return refuse('no-recipient', 'a transfer names the project it goes to (only its correction withdraws it)');
+      if (to.includes(ev.project)) return refuse('transfer-to-self', `a finding is not transferred to its own project ${ev.project}`);
+      if (pl.to_id === undefined) return null;
+      const ids: unknown[] = typeof pl.to_id === 'string' ? [pl.to_id] : Array.isArray(pl.to_id) ? pl.to_id : [];
+      if (ids.length !== to.length) return refuse('to-id-mismatch', `to_id names ${ids.length} number(s) for ${to.length} project(s)`);
+      for (let i = 0; i < to.length; i++) {
+        if (ids[i] !== '-' && ownerOf(ctx.spec, String(ids[i])) !== to[i]) return refuse('to-id-project', `${String(ids[i])} is not a finding of ${to[i]}`);
+      }
+      return null;
+    }
+    case 'finding.reopen':
+      if (!f) return exists();
+      if (f.state !== S.deferred) return refuse('finding-not-deferred', `${ev.subject} is ${f.state}, not ${S.deferred}`);
+      return answered(g, pl.decision) ?? assigneesGuard(ctx, ev, pl.assignees);
+    case 'finding.note':
+      if (!f) return exists();
+      return f.state === S.open || f.state === S.deferred ? null : refuse('finding-disposed', `${ev.subject} is ${f.state}: a note is only for an ${S.open} or ${S.deferred} finding`);
+    default:
+      return null;
+  }
+}
+
 /** The rules on who writes (写入者, inventory rows 55 and 56), before the kind's guard. */
 function writerRules(ctx: GuardContext, g: Group, ev: GuardEvent): GuardRefusal | null {
   if (ev.actor.role === 'proof' && ev.actor.session !== 'project') return refuse('proof-not-by-project', 'a proof session\'s events are written by the project session');
@@ -264,7 +347,7 @@ export function startGuard(plan: PlanView, task: string): GuardRefusal | null {
   return tri(slot, `whether ${task} holds an active slot`) ?? (slot ? null : refuse('not-in-slot', `${task} holds no active slot`));
 }
 
-/** What the ledger knows of findings (koine/0.3/A03/T01 wires the findings projection); undefined: not known. */
+/** What the ledger knows of findings (the findings projection; findingView in shared/ledger/findings.ts); undefined: not known. */
 export interface FindingView {
   /** The finding's assignees (承接任务). */
   assignees(id: string): readonly string[] | undefined;
@@ -383,6 +466,13 @@ export function guard(ctx: GuardContext, ev: GuardEvent): GuardRefusal | null {
       return numberGuards(ctx, g, ev);
     case 'notice.ack':
       return noticeAck(ctx, g, ev);
+    case 'finding.open':
+    case 'finding.grade':
+    case 'finding.assign':
+    case 'finding.transfer':
+    case 'finding.reopen':
+    case 'finding.note':
+      return findingGuards(ctx, g, ev);
     case 'cutover':
     case 'rollback': {
       const want: LedgerState = ev.type === 'cutover' ? '台账' : '已回退';

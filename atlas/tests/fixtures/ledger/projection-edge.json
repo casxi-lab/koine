@@ -209,7 +209,747 @@
       },
       "id": "edge-7",
       "seq": 7
+    },
+    {
+      "project": "koine",
+      "expect": 0,
+      "source": "session",
+      "actor": {
+        "session": "project",
+        "label": "x"
+      },
+      "at": "2026-12-05T00:00:00Z",
+      "sig": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA==",
+      "type": "finding.open",
+      "subject": "DD-1",
+      "mode": "ledger",
+      "payload": {
+        "stage": 3,
+        "date": null,
+        "severity": "𝄞",
+        "origin": [
+          "x"
+        ],
+        "text": "台账 𝄞",
+        "suggestion": "",
+        "assignees": [
+          "koine/0.3/A05/T00",
+          3,
+          null,
+          "𝄞",
+          "koine/0.3/A05/T01",
+          "koine/0.3/A05/T00"
+        ]
+      },
+      "id": "edge-8",
+      "seq": 8
+    },
+    {
+      "project": "koine",
+      "expect": 0,
+      "source": "session",
+      "actor": {
+        "session": "project",
+        "label": "x"
+      },
+      "at": "2026-12-05T00:00:00Z",
+      "sig": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA==",
+      "type": "finding.open",
+      "subject": "__proto__",
+      "mode": "ledger",
+      "payload": {
+        "assignees": "x",
+        "from": "__proto__"
+      },
+      "id": "edge-9",
+      "seq": 9
+    },
+    {
+      "project": "koine",
+      "expect": 0,
+      "source": "session",
+      "actor": {
+        "session": "project",
+        "label": "x"
+      },
+      "at": "2026-12-05T00:00:00Z",
+      "sig": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA==",
+      "type": "finding.open",
+      "subject": "DD-2",
+      "mode": "ledger",
+      "payload": {
+        "from": "DD-2",
+        "assignees": []
+      },
+      "id": "edge-10",
+      "seq": 10
+    },
+    {
+      "project": "koine",
+      "expect": 0,
+      "source": "session",
+      "actor": {
+        "session": "project",
+        "label": "x"
+      },
+      "at": "2026-12-05T00:00:00Z",
+      "sig": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA==",
+      "type": "finding.transfer",
+      "subject": "DD-1",
+      "mode": "ledger",
+      "payload": {
+        "to": [
+          "krepi",
+          "kalyx",
+          "krepi",
+          3
+        ],
+        "to_id": [
+          null,
+          "-",
+          "KD-9"
+        ]
+      },
+      "id": "edge-11",
+      "seq": 11
+    },
+    {
+      "project": "kalyx",
+      "expect": 0,
+      "source": "session",
+      "actor": {
+        "session": "project",
+        "label": "x"
+      },
+      "at": "2026-12-05T00:00:00Z",
+      "sig": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA==",
+      "type": "finding.open",
+      "subject": "CD-7",
+      "mode": "ledger",
+      "payload": {
+        "from": "DD-1"
+      },
+      "id": "edge-12",
+      "seq": 12
+    },
+    {
+      "project": "koine",
+      "expect": 0,
+      "source": "session",
+      "actor": {
+        "session": "project",
+        "label": "x"
+      },
+      "at": "2026-12-05T00:00:00Z",
+      "sig": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA==",
+      "type": "finding.transfer",
+      "subject": "DD-1",
+      "mode": "ledger",
+      "payload": {
+        "to": "kosmo",
+        "to_id": 7
+      },
+      "id": "edge-13",
+      "seq": 13
+    },
+    {
+      "project": "koine",
+      "expect": 0,
+      "source": "session",
+      "actor": {
+        "session": "project",
+        "label": "x"
+      },
+      "at": "2026-12-05T00:00:00Z",
+      "sig": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA==",
+      "type": "finding.transfer",
+      "subject": "DD-2",
+      "mode": "ledger",
+      "payload": {
+        "to": []
+      },
+      "id": "edge-14",
+      "seq": 14
+    },
+    {
+      "project": "koine",
+      "expect": 0,
+      "source": "session",
+      "actor": {
+        "session": "project",
+        "label": "x"
+      },
+      "at": "2026-12-05T00:00:00Z",
+      "sig": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA==",
+      "type": "finding.transfer",
+      "subject": "__proto__",
+      "mode": "ledger",
+      "payload": {
+        "to": 5,
+        "to_id": "-"
+      },
+      "id": "edge-15",
+      "seq": 15
+    },
+    {
+      "project": "koine",
+      "expect": 0,
+      "source": "session",
+      "actor": {
+        "session": "project",
+        "label": "x"
+      },
+      "at": "2026-12-05T00:00:00Z",
+      "sig": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA==",
+      "type": "finding.grade",
+      "subject": "DD-404",
+      "mode": "ledger",
+      "payload": {
+        "severity": "高"
+      },
+      "id": "edge-16",
+      "seq": 16
+    },
+    {
+      "project": "koine",
+      "expect": 0,
+      "source": "session",
+      "actor": {
+        "session": "project",
+        "label": "x"
+      },
+      "at": "2026-12-05T00:00:00Z",
+      "sig": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA==",
+      "type": "finding.assign",
+      "subject": "DD-2",
+      "mode": "shadow",
+      "payload": {
+        "assignees": null
+      },
+      "id": "edge-17",
+      "seq": 17
+    },
+    {
+      "project": "koine",
+      "expect": 0,
+      "source": "session",
+      "actor": {
+        "session": "project",
+        "label": "x"
+      },
+      "at": "2026-03-08T09:59:59Z",
+      "sig": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA==",
+      "type": "finding.note",
+      "subject": "DD-1",
+      "mode": "ledger",
+      "payload": {
+        "text": "第 1 条",
+        "basis": "OD-D1"
+      },
+      "id": "edge-18",
+      "seq": 18
+    },
+    {
+      "project": "koine",
+      "expect": 0,
+      "source": "session",
+      "actor": {
+        "session": "project",
+        "label": "x"
+      },
+      "at": "2026-03-08T10:00:00Z",
+      "sig": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA==",
+      "type": "finding.note",
+      "subject": "DD-1",
+      "mode": "ledger",
+      "payload": {
+        "text": "第 2 条",
+        "basis": 7
+      },
+      "id": "edge-19",
+      "seq": 19
+    },
+    {
+      "project": "koine",
+      "expect": 0,
+      "source": "session",
+      "actor": {
+        "session": "project",
+        "label": "x"
+      },
+      "at": "2026-03-09T06:59:59Z",
+      "sig": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA==",
+      "type": "finding.note",
+      "subject": "DD-1",
+      "mode": "ledger",
+      "payload": {
+        "text": "第 3 条",
+        "basis": "OD-D1"
+      },
+      "id": "edge-20",
+      "seq": 20
+    },
+    {
+      "project": "koine",
+      "expect": 0,
+      "source": "session",
+      "actor": {
+        "session": "project",
+        "label": "x"
+      },
+      "at": "2026-03-09T07:00:00Z",
+      "sig": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA==",
+      "type": "finding.note",
+      "subject": "DD-1",
+      "mode": "ledger",
+      "payload": {
+        "text": "第 4 条",
+        "basis": 7
+      },
+      "id": "edge-21",
+      "seq": 21
+    },
+    {
+      "project": "koine",
+      "expect": 0,
+      "source": "session",
+      "actor": {
+        "session": "project",
+        "label": "x"
+      },
+      "at": "2026-11-01T08:59:59Z",
+      "sig": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA==",
+      "type": "finding.note",
+      "subject": "DD-1",
+      "mode": "ledger",
+      "payload": {
+        "text": "第 5 条",
+        "basis": "OD-D1"
+      },
+      "id": "edge-22",
+      "seq": 22
+    },
+    {
+      "project": "koine",
+      "expect": 0,
+      "source": "session",
+      "actor": {
+        "session": "project",
+        "label": "x"
+      },
+      "at": "2026-11-01T09:00:00Z",
+      "sig": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA==",
+      "type": "finding.note",
+      "subject": "DD-1",
+      "mode": "ledger",
+      "payload": {
+        "text": "第 6 条",
+        "basis": 7
+      },
+      "id": "edge-23",
+      "seq": 23
+    },
+    {
+      "project": "koine",
+      "expect": 0,
+      "source": "session",
+      "actor": {
+        "session": "project",
+        "label": "x"
+      },
+      "at": "2026-11-02T07:59:59Z",
+      "sig": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA==",
+      "type": "finding.note",
+      "subject": "DD-1",
+      "mode": "ledger",
+      "payload": {
+        "text": "第 7 条",
+        "basis": "OD-D1"
+      },
+      "id": "edge-24",
+      "seq": 24
+    },
+    {
+      "project": "koine",
+      "expect": 0,
+      "source": "session",
+      "actor": {
+        "session": "project",
+        "label": "x"
+      },
+      "at": "2026-11-02T08:00:00Z",
+      "sig": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA==",
+      "type": "finding.note",
+      "subject": "DD-1",
+      "mode": "ledger",
+      "payload": {
+        "text": "第 8 条",
+        "basis": 7
+      },
+      "id": "edge-25",
+      "seq": 25
+    },
+    {
+      "project": "koine",
+      "expect": 0,
+      "source": "session",
+      "actor": {
+        "session": "project",
+        "label": "x"
+      },
+      "at": "2024-02-29T07:59:59Z",
+      "sig": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA==",
+      "type": "finding.note",
+      "subject": "DD-1",
+      "mode": "ledger",
+      "payload": {
+        "text": "第 9 条",
+        "basis": "OD-D1"
+      },
+      "id": "edge-26",
+      "seq": 26
+    },
+    {
+      "project": "koine",
+      "expect": 0,
+      "source": "session",
+      "actor": {
+        "session": "project",
+        "label": "x"
+      },
+      "at": "2007-03-11T10:00:00Z",
+      "sig": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA==",
+      "type": "finding.note",
+      "subject": "DD-1",
+      "mode": "ledger",
+      "payload": {
+        "text": "第 10 条",
+        "basis": 7
+      },
+      "id": "edge-27",
+      "seq": 27
+    },
+    {
+      "project": "koine",
+      "expect": 0,
+      "source": "session",
+      "actor": {
+        "session": "project",
+        "label": "x"
+      },
+      "at": "2006-07-01T12:00:00Z",
+      "sig": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA==",
+      "type": "finding.note",
+      "subject": "DD-1",
+      "mode": "ledger",
+      "payload": {
+        "text": "第 11 条",
+        "basis": "OD-D1"
+      },
+      "id": "edge-28",
+      "seq": 28
+    },
+    {
+      "project": "koine",
+      "expect": 0,
+      "source": "session",
+      "actor": {
+        "session": "project",
+        "label": "x"
+      },
+      "at": "2026-02-29T12:00:00Z",
+      "sig": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA==",
+      "type": "finding.note",
+      "subject": "DD-1",
+      "mode": "ledger",
+      "payload": {
+        "text": "第 12 条",
+        "basis": 7
+      },
+      "id": "edge-29",
+      "seq": 29
+    },
+    {
+      "project": "koine",
+      "expect": 0,
+      "source": "session",
+      "actor": {
+        "session": "project",
+        "label": "x"
+      },
+      "at": "2026-12-05T24:00:00Z",
+      "sig": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA==",
+      "type": "finding.note",
+      "subject": "DD-1",
+      "mode": "ledger",
+      "payload": {
+        "text": "第 13 条",
+        "basis": "OD-D1"
+      },
+      "id": "edge-30",
+      "seq": 30
+    },
+    {
+      "project": "koine",
+      "expect": 0,
+      "source": "session",
+      "actor": {
+        "session": "project",
+        "label": "x"
+      },
+      "at": "2026-12-05T12:00:00+00:00",
+      "sig": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA==",
+      "type": "finding.note",
+      "subject": "DD-1",
+      "mode": "ledger",
+      "payload": {
+        "text": "第 14 条",
+        "basis": 7
+      },
+      "id": "edge-31",
+      "seq": 31
+    },
+    {
+      "project": "koine",
+      "expect": 0,
+      "source": "session",
+      "actor": {
+        "session": "project",
+        "label": "x"
+      },
+      "at": 20261205,
+      "sig": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA==",
+      "type": "finding.note",
+      "subject": "DD-1",
+      "mode": "ledger",
+      "payload": {
+        "text": "第 15 条",
+        "basis": "OD-D1"
+      },
+      "id": "edge-32",
+      "seq": 32
+    },
+    {
+      "project": "koine",
+      "expect": 0,
+      "source": "reconciler",
+      "actor": {
+        "session": "project",
+        "label": "x"
+      },
+      "at": "2026-12-05T00:00:00Z",
+      "sig": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA==",
+      "type": "claim.propose",
+      "subject": "DD-1",
+      "mode": "ledger",
+      "payload": {
+        "claim": "finding",
+        "record": "progress/history/koine/x.md",
+        "values": {
+          "resolves": "DD-1",
+          "absorbs": [
+            "DD-1",
+            "DD-1",
+            3
+          ],
+          "defers": [
+            "DD-2"
+          ]
+        }
+      },
+      "id": "edge-33",
+      "seq": 33
+    },
+    {
+      "project": "koine",
+      "expect": 0,
+      "source": "reconciler",
+      "actor": {
+        "session": "project",
+        "label": "x"
+      },
+      "at": "2026-12-05T00:00:00Z",
+      "sig": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA==",
+      "type": "claim.propose",
+      "subject": "DD-1",
+      "mode": "ledger",
+      "payload": {
+        "claim": "finding",
+        "record": 7,
+        "values": {
+          "resolves": [
+            "DD-1"
+          ]
+        }
+      },
+      "id": "edge-34",
+      "seq": 34
+    },
+    {
+      "project": "koine",
+      "expect": 0,
+      "source": "reconciler",
+      "actor": {
+        "session": "project",
+        "label": "x"
+      },
+      "at": "2026-12-05T00:00:00Z",
+      "sig": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA==",
+      "type": "claim.confirm",
+      "subject": "DD-1",
+      "mode": "ledger",
+      "payload": {
+        "claim": "finding",
+        "record": "progress/history/koine/x.md",
+        "values": {
+          "rejects": [
+            "DD-1"
+          ],
+          "absorbs": [
+            "DD-1"
+          ]
+        },
+        "commit": "cccccccccccccccccccccccccccccccccccccccc"
+      },
+      "id": "edge-35",
+      "seq": 35
+    },
+    {
+      "project": "koine",
+      "expect": 0,
+      "source": "reconciler",
+      "actor": {
+        "session": "project",
+        "label": "x"
+      },
+      "at": "2026-12-05T00:00:00Z",
+      "sig": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA==",
+      "type": "claim.confirm",
+      "subject": "DD-2",
+      "mode": "shadow",
+      "payload": {
+        "claim": "finding",
+        "record": "progress/history/koine/x.md",
+        "values": {
+          "rejects": [
+            "DD-2"
+          ],
+          "task": 3
+        },
+        "commit": "cccccccccccccccccccccccccccccccccccccccc"
+      },
+      "id": "edge-36",
+      "seq": 36
+    },
+    {
+      "project": "koine",
+      "expect": 0,
+      "source": "reconciler",
+      "actor": {
+        "session": "project",
+        "label": "x"
+      },
+      "at": "2026-12-05T00:00:00Z",
+      "sig": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA==",
+      "type": "claim.reject",
+      "subject": "__proto__",
+      "mode": "ledger",
+      "payload": {
+        "claim": "finding",
+        "record": "progress/history/koine/x.md",
+        "values": null,
+        "reason": "r"
+      },
+      "id": "edge-37",
+      "seq": 37
+    },
+    {
+      "project": "koine",
+      "expect": 0,
+      "source": "importer",
+      "actor": {
+        "session": "project",
+        "label": "x"
+      },
+      "at": "2026-12-05T00:00:00Z",
+      "sig": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA==",
+      "type": "genesis",
+      "subject": "koine",
+      "mode": "derived",
+      "payload": {
+        "fact": "finding.row",
+        "value": {
+          "id": "DD-3",
+          "cells": [
+            "DD-3",
+            1,
+            2,
+            3,
+            "（高）（中）𝄞 文字",
+            null
+          ],
+          "assignees": "x",
+          "to_project": [
+            "krepi"
+          ],
+          "to_id": [
+            null
+          ],
+          "from_id": 3
+        },
+        "source": "s"
+      },
+      "id": "edge-38",
+      "seq": 38
+    },
+    {
+      "project": "koine",
+      "expect": 0,
+      "source": "importer",
+      "actor": {
+        "session": "project",
+        "label": "x"
+      },
+      "at": "2026-12-05T00:00:00Z",
+      "sig": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA==",
+      "type": "genesis",
+      "subject": "koine",
+      "mode": "derived",
+      "payload": {
+        "fact": "finding.row",
+        "value": {
+          "id": "CD-7",
+          "removed": true
+        },
+        "source": "s"
+      },
+      "id": "edge-39",
+      "seq": 39
+    },
+    {
+      "project": "koine",
+      "expect": 0,
+      "source": "importer",
+      "actor": {
+        "session": "project",
+        "label": "x"
+      },
+      "at": "2026-12-05T00:00:00Z",
+      "sig": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA==",
+      "type": "genesis",
+      "subject": "koine",
+      "mode": "derived",
+      "payload": {
+        "fact": "finding.row",
+        "value": {
+          "id": "OD-D3",
+          "cells": []
+        },
+        "source": "s"
+      },
+      "id": "edge-40",
+      "seq": 40
     }
   ],
-  "final": "{\"groups\":{\"main\":{\"acks\":{},\"cutovers\":{},\"decisions\":{},\"leases\":{\"__proto__\":{\"floor\":5,\"segments\":[]}},\"notices\":{\"5\":{\"about\":\"a\",\"acked\":[],\"kind\":\"consult\",\"project\":\"koine\",\"seq\":5,\"to\":[\"krepi\",\"\",\"𝄞\"]}},\"slots\":{},\"subjects\":{\"koine\":5,\"koine/0.3/A05/T00\":7},\"tasks\":{\"koine/0.3/A05/T00\":{\"batch\":null,\"checked\":[\"D1\"],\"closed\":false,\"paused\":false,\"pending\":[\"\",\"D10\",\"￿\"],\"phase\":null,\"progress\":{\"D1\":\"1/2\",\"__proto__\":\"x\"},\"rejected\":[\"\"],\"result\":\"NOT RUN\",\"round\":null,\"seq\":7,\"slot\":null,\"start\":\"none\",\"stopped\":false,\"wait\":null,\"work\":\"PLANNED\"}}},\"shadow\":{\"acks\":{},\"cutovers\":{},\"decisions\":{},\"leases\":{},\"notices\":{},\"slots\":{},\"subjects\":{},\"tasks\":{}}},\"seq\":7}"
+  "final": "{\"groups\":{\"main\":{\"acks\":{},\"cutovers\":{},\"decisions\":{},\"findings\":{\"DD-1\":{\"assignees\":[\"koine/0.3/A05/T00\",\"𝄞\",\"koine/0.3/A05/T01\",\"koine/0.3/A05/T00\"],\"date\":\"\",\"from_id\":null,\"origin\":\"\",\"pending\":[\"resolves \"],\"seq\":35,\"severity\":\"𝄞\",\"stage\":\"\",\"state\":\"ABSORBED\",\"suggestion\":\"；补记（2026-03-08，OD-D1）：第 1 条；补记（2026-03-08，）：第 2 条；补记（2026-03-08，OD-D1）：第 3 条；补记（2026-03-09，）：第 4 条；补记（2026-11-01，OD-D1）：第 5 条；补记（2026-11-01，）：第 6 条；补记（2026-11-01，OD-D1）：第 7 条；补记（2026-11-02，）：第 8 条；补记（2024-02-28，OD-D1）：第 9 条；补记（2007-03-11，）：第 10 条；补记（，OD-D1）：第 11 条；补记（，）：第 12 条；补记（，OD-D1）：第 13 条；补记（，）：第 14 条；补记（，OD-D1）：第 15 条\",\"text\":\"台账 𝄞\",\"to_id\":[\"-\"],\"to_project\":[\"kosmo\"]},\"DD-2\":{\"assignees\":[],\"date\":\"\",\"from_id\":\"DD-2\",\"origin\":\"\",\"pending\":[],\"seq\":14,\"severity\":\"\",\"stage\":\"\",\"state\":\"OPEN\",\"suggestion\":\"\",\"text\":\"\",\"to_id\":[],\"to_project\":[]},\"DD-3\":{\"assignees\":[],\"date\":\"\",\"from_id\":null,\"origin\":\"\",\"pending\":[],\"seq\":38,\"severity\":\"\",\"stage\":\"\",\"state\":\"\",\"suggestion\":\"\",\"text\":\"（中）𝄞 文字\",\"to_id\":[],\"to_project\":[\"krepi\"]},\"__proto__\":{\"assignees\":[],\"date\":\"\",\"from_id\":\"__proto__\",\"origin\":\"\",\"pending\":[],\"seq\":37,\"severity\":\"\",\"stage\":\"\",\"state\":\"OPEN\",\"suggestion\":\"\",\"text\":\"\",\"to_id\":[],\"to_project\":[]}},\"leases\":{\"__proto__\":{\"floor\":5,\"segments\":[]}},\"notices\":{\"5\":{\"about\":\"a\",\"acked\":[],\"kind\":\"consult\",\"project\":\"koine\",\"seq\":5,\"to\":[\"krepi\",\"\",\"𝄞\"]}},\"slots\":{},\"subjects\":{\"CD-7\":12,\"DD-1\":35,\"DD-2\":14,\"DD-404\":16,\"__proto__\":37,\"koine\":40,\"koine/0.3/A05/T00\":7},\"tasks\":{\"koine/0.3/A05/T00\":{\"batch\":null,\"checked\":[\"D1\"],\"closed\":false,\"paused\":false,\"pending\":[\"\",\"D10\",\"￿\"],\"phase\":null,\"progress\":{\"D1\":\"1/2\",\"__proto__\":\"x\"},\"rejected\":[\"\"],\"result\":\"NOT RUN\",\"round\":null,\"seq\":7,\"slot\":null,\"start\":\"none\",\"stopped\":false,\"wait\":null,\"work\":\"PLANNED\"}}},\"shadow\":{\"acks\":{},\"cutovers\":{},\"decisions\":{},\"findings\":{\"DD-2\":{\"assignees\":[],\"date\":\"\",\"from_id\":\"DD-2\",\"origin\":\"\",\"pending\":[],\"seq\":36,\"severity\":\"\",\"stage\":\"\",\"state\":\"OPEN\",\"suggestion\":\"\",\"text\":\"\",\"to_id\":[],\"to_project\":[]}},\"leases\":{},\"notices\":{},\"slots\":{},\"subjects\":{\"DD-2\":36},\"tasks\":{}}},\"seq\":40}"
 }

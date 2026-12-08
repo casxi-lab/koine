@@ -5,21 +5,26 @@
 // - jcs.json: values and their JCS text and SHA-256, or the refusal;
 // - validate.json: events and the status the form check gives (0 accepted, 400 or 413), each the
 //   status the case was written for (validateCases throws when the TypeScript check disagrees);
-// - events.json: a chain of stored events over every kind, with seq, prev and hash;
+// - events.json: a chain of stored events over every kind, with seq, prev and hash (the findings'
+//   life: registered, graded, assigned, a disposition claimed and rejected, transferred to two
+//   projects and received, noted, deferred and reopened, a task rejecting it, resolved, an imported
+//   row, a shadow trial on a copy);
 // - projection.json: the JCS text of their projection, and the SHA-256 of the projection after
 //   each event;
 // - random.json: a chain of RANDOM_COUNT events drawn by a fixed-seed generator (every kind, both
 //   groups, each main event (cutover, rollback, genesis id.floor) in each mode, returned and void
-//   numbers, text above ASCII and above the BMP), with the same two projection readings;
+//   numbers, text above ASCII and above the BMP, findings received and disposed), with the same two
+//   projection readings;
 // - projection-edge.json: events the form check would refuse (`__proto__` keys, criteria above the
-//   BMP and in U+E000–U+FFFF), replayed directly: the two projections must still agree;
+//   BMP and in U+E000–U+FFFF, findings of every odd shape, `at` on the edges of daylight time),
+//   replayed directly: the two projections must still agree;
 // - sort.json: strings and their order by code point (Python's order, which the projection uses).
 
 import { createHash } from 'node:crypto';
 import { JcsError, jcs } from '../shared/ledger/jcs.ts';
 import { ZERO_HASH } from '../shared/ledger/kinds.ts';
-import { NOTICE_KINDS, PHASES, WAIT_REASONS } from '../shared/ledger/kinds.ts';
-import { applyEvent, byCodePoint, emptyProjection, groupOf, groupOfEvent, replay, type LedgerEvent, type Projection } from '../shared/ledger/projection.ts';
+import { DISPOSITIONS, FINDING_KINDS, NOTICE_KINDS, PHASES, WAIT_REASONS } from '../shared/ledger/kinds.ts';
+import { applyEvent, byCodePoint, emptyProjection, groupOf, groupOfEvent, ownerOf, replay, type LedgerEvent, type Projection } from '../shared/ledger/projection.ts';
 import type { LedgerSpec } from '../shared/ledger/spec.ts';
 import { validateEvent } from '../shared/ledger/validate.ts';
 import { eventHash } from './hash.ts';
@@ -93,7 +98,7 @@ export function baseEvents(): Record<string, unknown>[] {
     writerEvent('id.lease', 'DD', { from: 205, to: 214 }),
     writerEvent('id.return', 'DD', { from: 210, to: 214 }),
     writerEvent('id.void', 'OD-D', { from: 240, to: 242 }),
-    writerEvent('finding.register', 'DD-205', { severity: 'medium', text: 'x' }),
+    writerEvent('finding.open', 'DD-205', { stage: 'koine/0.3', date: '2026-12-05', severity: '中', origin: 'koine/0.3/A05/T00 批 1', text: '节导言没有渲染', suggestion: '建议改归 koine/0.3/A05/T01', assignees: [T] }),
     writerEvent('notice.send', T, { to: ['krepi', 'kalyx'], about: 'koine#893', kind: 'pre-merge' }),
     writerEvent('notice.ack', 'krepi', { notice: 18, from: 'krepi', summary: '已读' }),
     writerEvent('cutover', 'koine', { stage: '0.3', commit: COMMIT, deadline: '2027-01-04' }),
@@ -103,6 +108,12 @@ export function baseEvents(): Record<string, unknown>[] {
     writerEvent('claim.confirm', T, { claim: 'start', record: 'progress/history/koine/2026-12-04-a05-t00-start.md', values: {}, commit: COMMIT }, { source: 'reconciler' }),
     writerEvent('claim.reject', T, { claim: 'checked', record: 'progress/history/koine/2026-12-06-a05-t00-batch1.md', values: { criteria_checked: ['D1'] }, reason: '记录未合并' }, { source: 'reconciler' }),
     writerEvent('record.merged', 'progress/history/koine/2026-12-04-a05-t00-start.md', { commit: COMMIT }, { source: 'reconciler' }),
+    // the other finding kinds, after the events the cases below take by index
+    writerEvent('finding.grade', 'DD-205', { severity: '高', basis: '复核 1 M-2' }),
+    writerEvent('finding.assign', 'DD-205', { assignees: [T], basis: 'OD-D236' }),
+    writerEvent('finding.transfer', 'DD-205', { to: 'krepi', basis: 'OD-D236' }),
+    writerEvent('finding.reopen', 'DD-205', { assignees: [T], decision: 'OD-D236' }),
+    writerEvent('finding.note', 'DD-205', { text: '补的依据', basis: 'koine#1036' }),
   ];
 }
 
@@ -125,6 +136,8 @@ export function validateCases(spec: LedgerSpec): ValidateCase[] {
   const base = baseEvents();
   const lease = base.find(e => e.type === 'id.lease')!;
   const open = base[0];
+  const kind = (type: string) => base.find(e => e.type === type)!;
+  const pl = (e: Record<string, unknown>) => e.payload as Record<string, unknown>;
   const cases: ValidateCase[] = base.map(e => ({ name: `valid ${e.type as string}`, event: e, status: 0 }));
   const bad: [string, Record<string, unknown>, 0 | 400 | 413, boolean?][] = [
     ['writer sends seq', mutate(open, e => (e.seq = 1)), 400],
@@ -166,9 +179,10 @@ export function validateCases(spec: LedgerSpec): ValidateCase[] {
     ['note of 300 characters above the BMP', mutate(open, e => (e.note = '𝄞'.repeat(300))), 0],
     ['event over 16 KiB', mutate(base[11], e => ((e.payload as Record<string, unknown>).question = 'x'.repeat(16400))), 413],
     ['event over 16 KiB in bytes, not in characters', mutate(base[3], e => ((e.payload as Record<string, unknown>).basis = '台'.repeat(6000))), 413],
-    ['objects and lists nested 32 deep', mutate(base[16], e => (e.payload = { x: nest(30) })), 0],
-    ['objects and lists nested 33 deep', mutate(base[16], e => (e.payload = { x: nest(31) })), 400],
-    ['objects and lists nested 64 deep', mutate(base[16], e => (e.payload = { x: nest(62) })), 400],
+    // a genesis value of a fact other than id.floor takes any object: the event, the payload, the value and the lists
+    ['objects and lists nested 32 deep', mutate(base[21], e => Object.assign(e.payload as object, { fact: 'task.row', value: { x: nest(29) } })), 0],
+    ['objects and lists nested 33 deep', mutate(base[21], e => Object.assign(e.payload as object, { fact: 'task.row', value: { x: nest(30) } })), 400],
+    ['objects and lists nested 64 deep', mutate(base[21], e => Object.assign(e.payload as object, { fact: 'task.row', value: { x: nest(61) } })), 400],
     ['genesis id.floor with a prefix __proto__', mutate(base[21], e => ((e.payload as Record<string, Record<string, unknown>>).value.prefix = '__proto__')), 400],
     ['genesis id.floor with a negative max', mutate(base[21], e => ((e.payload as Record<string, Record<string, unknown>>).value.max = -1)), 400],
     ['genesis id.floor with another value', mutate(base[21], e => ((e.payload as Record<string, unknown>).value = { prefix: 'DD', max: 1, extra: 1 })), 400],
@@ -208,6 +222,30 @@ export function validateCases(spec: LedgerSpec): ValidateCase[] {
     ['id.return from 0', mutate(base[14], e => ((e.payload as Record<string, unknown>).from = 0)), 400],
     ['id.void without to', mutate(base[15], e => delete (e.payload as Record<string, unknown>).to), 400],
     ['finding payload not an object', mutate(base[16], e => (e.payload = 'x')), 400],
+    // the six finding kinds (发现; koine/0.3/A03/T01 no 25–31): the wildcard is gone
+    ['finding kind the table does not name', mutate(base[16], e => (e.type = 'finding.register')), 400],
+    ['finding.open severity outside 严重度', mutate(base[16], e => (pl(e).severity = 'medium')), 400],
+    ['finding.open severity 未分级 (the guard refuses it, not the form)', mutate(base[16], e => (pl(e).severity = '未分级')), 0],
+    ['finding.open stage without the project', mutate(base[16], e => (pl(e).stage = '0.3')), 400],
+    ['finding.open stage of no project', mutate(base[16], e => (pl(e).stage = 'nope/0.3')), 400],
+    ['finding.open date that does not exist', mutate(base[16], e => (pl(e).date = '2026-02-30')), 400],
+    ['finding.open with no assignees', mutate(base[16], e => (pl(e).assignees = [])), 0],
+    ['finding.open assignees not tasks', mutate(base[16], e => (pl(e).assignees = ['A05/T00'])), 400],
+    ['finding.open without suggestion', mutate(base[16], e => delete pl(e).suggestion), 400],
+    ['finding.open receiving, from a finding number', mutate(base[16], e => (pl(e).from = 'KD-12')), 0],
+    ['finding.open from a decision number', mutate(base[16], e => (pl(e).from = 'OD-D1')), 400],
+    ['finding.open with another key', mutate(base[16], e => (pl(e).state = 'OPEN')), 400],
+    ['finding.grade without basis', mutate(kind('finding.grade'), e => delete pl(e).basis), 400],
+    ['finding.assign basis a record', mutate(kind('finding.assign'), e => (pl(e).basis = 'progress/history/koine/2026-12-06-a03-t01-start.md')), 0],
+    ['finding.assign basis a pull request', mutate(kind('finding.assign'), e => (pl(e).basis = 'krepi#42')), 0],
+    ['finding.assign basis in words', mutate(kind('finding.assign'), e => (pl(e).basis = '负责人说的')), 400],
+    ['finding.transfer to two projects, one number received', mutate(kind('finding.transfer'), e => Object.assign(pl(e), { to: ['krepi', 'kalyx'], to_id: ['-', 'CD-40'] })), 0],
+    ['finding.transfer to_id one number', mutate(kind('finding.transfer'), e => (pl(e).to_id = 'KD-40')), 0],
+    ['finding.transfer to_id in words', mutate(kind('finding.transfer'), e => (pl(e).to_id = ['待接收'])), 400],
+    ['finding.transfer to no project', mutate(kind('finding.transfer'), e => (pl(e).to = 'nope')), 400],
+    ['finding.reopen decision a finding number', mutate(kind('finding.reopen'), e => (pl(e).decision = 'DD-1')), 400],
+    ['finding.note basis in words', mutate(kind('finding.note'), e => (pl(e).basis = '复核时')), 400],
+    ['finding.note subject a task', mutate(kind('finding.note'), e => (e.subject = 'koine/0.3/A05/T00')), 400],
     ['notice.ack notice 0', mutate(base[18], e => ((e.payload as Record<string, unknown>).notice = 0)), 400],
     ['notice.ack subject not a project', mutate(base[18], e => (e.subject = 'koine/0.3/A05/T00')), 400],
     ['rollback with a deadline', mutate(base[20], e => ((e.payload as Record<string, unknown>).deadline = '2027-01-04')), 400],
@@ -252,7 +290,7 @@ export function eventChain(spec: LedgerSpec): LedgerEvent[] {
     ['id.void', 'OD-D', { from: 243, to: 245 }],
     ['decision.open', 'OD-D236', { question: '批 2 用几名代理？', options: ['写作 1 + 复核 1', '写作 1 + 复核 2'], tasks: [A], criteria: [`${A}#D3`], asked_by: 'calculator-12' }],
     ['decision.answer', 'OD-D236', { answer: '写作 1 + 复核 1', answered_by: 'owner', file: 'koine-03/a05-t00/owner-answers-od-d236.json', sha256: SHA }, { source: 'transcribed' }],
-    ['finding.register', 'DD-205', { severity: '中' }],
+    ['finding.open', 'DD-205', { stage: 'koine/0.3', date: '2026-12-05', severity: '中', origin: 'koine/0.3/A05/T00 批 1', text: '节导言没有渲染', suggestion: '建议改归 koine/0.3/A05/T01', assignees: [A] }],
     ['notice.send', A, { to: ['kalyx', 'krepi'], about: 'koine#893', kind: 'pre-merge' }],
     ['notice.ack', 'krepi', { notice: 19, from: 'krepi', summary: '已读，无异议' }, { project: 'krepi' }],
     ['notice.ack', 'kalyx', { notice: 19, from: 'kalyx', summary: '由发方转录' }, { source: 'transcribed' }],
@@ -299,6 +337,28 @@ export function eventChain(spec: LedgerSpec): LedgerEvent[] {
     ['genesis', 'koine', { fact: 'decision.row', value: { id: 'OD-D246', removed: true }, source: 'koine@9bfc435a:progress/projects/koine-0.3.md:140' }, { mode: 'derived', source: 'importer' }],
     // N preset for the next stage while 0.3 runs: each stage keeps its own (DD-233; review 1, M-2)
     ['slots.set', 'koine', { slots: 2, decision: 'OD-D202', date: '2026-12-05', stage: '0.4' }],
+    // a finding's life (发现; koine/0.3/A03/T01 no 25–33): graded, assigned, a disposition claimed and rejected
+    ['finding.grade', 'DD-205', { severity: '高', basis: '复核 1 M-2' }],
+    ['finding.assign', 'DD-205', { assignees: [A, 'koine/0.3/A05/T01'], basis: 'OD-D236' }],
+    ['claim.propose', 'DD-205', { claim: 'finding', record: b1, values: { resolves: ['DD-205'] } }],
+    ['claim.reject', 'DD-205', { claim: 'finding', record: b1, values: { resolves: ['DD-205'] }, reason: '记录未合并' }, { source: 'reconciler' }],
+    // transferred to two projects: krepi receives it (from), kalyx's number comes by a correction; then TRANSFERRED
+    ['finding.open', 'DD-206', { stage: 'koine/0.3', date: '2026-12-05', severity: '中', origin: 'koine#913', text: '两边都要改', suggestion: '改归 krepi 与 kalyx', assignees: [] }],
+    ['finding.transfer', 'DD-206', { to: ['krepi', 'kalyx'], basis: 'OD-D236' }],
+    ['finding.open', 'KD-300', { stage: 'krepi/0.1', date: '2026-12-05', severity: '中', origin: 'koine#913', text: '两边都要改', suggestion: '—', assignees: [B], from: 'DD-206' }, { project: 'krepi' }],
+    ['finding.transfer', 'DD-206', { to: ['krepi', 'kalyx'], basis: 'OD-D236', to_id: ['-', 'CD-40'] }, { corrects: 64 }],
+    // noted (the day in America/Los_Angeles: 05:06 UTC on 2026-12-05 is 2026-12-04), deferred, reopened
+    ['finding.note', 'DD-205', { text: '复核时补的依据', basis: 'koine#1036' }],
+    ['claim.confirm', 'DD-205', { claim: 'finding', record: b1, values: { defers: ['DD-205'] }, commit: COMMIT }, { source: 'reconciler' }],
+    ['finding.reopen', 'DD-205', { assignees: [A, 'koine/0.3/A05/T01'], decision: 'OD-D236' }],
+    // a task's start record rejects it (开工时拒绝: out of the assignees, no state), then a record resolves it
+    ['claim.confirm', 'DD-205', { claim: 'finding', record: start, values: { rejects: ['DD-205'], task: A }, commit: COMMIT }, { source: 'reconciler' }],
+    ['claim.propose', 'DD-205', { claim: 'finding', record: b1, values: { resolves: ['DD-205'] } }],
+    // a shadow trial on a finding only main holds acts on a copy
+    ['finding.grade', 'DD-206', { severity: '低', basis: '影子期的试写' }, { mode: 'shadow' }],
+    ['claim.confirm', 'DD-205', { claim: 'finding', record: b1, values: { resolves: ['DD-205'] }, commit: COMMIT }, { source: 'reconciler' }],
+    // an imported row: its values, the text without the grade prefix and the suggestion from the cells
+    ['genesis', 'koine', { fact: 'finding.row', value: { id: 'DD-190', page: 'progress/projects/koine-0.3.md', table: 'open', after: null, cells: ['DD-190', '2026-12-01', 'OPEN', 'koine/0.3/A05/T00 批 1', '（中）导入的行', '建议改归 koine/0.3/A05/T01', '`koine/0.3/A05/T00`'], stage: 'koine/0.3', date: '2026-12-01', severity: '中', state: 'OPEN', origin: 'koine/0.3/A05/T00 批 1', assignees: [A], closed_stage: null }, source: 'koine@9bfc435a:progress/projects/koine-0.3.md:250' }, { mode: 'derived', source: 'importer' }],
     // a plan change reopens D1 of A (criteria_reopened, koine/0.3/A05/T01 D1): D1 is unchecked again
     ['claim.confirm', A, { claim: 'merged', record: 'progress/history/koine/2026-12-07-a05-t00-plan-change.md', values: { criteria_reopened: [{ task: A, after_batch: 2, criteria: ['D1'] }] }, commit: COMMIT }, { source: 'reconciler' }],
   ];
@@ -309,7 +369,8 @@ export function eventChain(spec: LedgerSpec): LedgerEvent[] {
     const w = writerEvent(type, subject, payload, extra);
     w.id = `fixture-chain-${String(i + 1).padStart(3, '0')}`;
     w.sig = sig(w.id as string);
-    w.at = `2026-12-05T04:${String(i).padStart(2, '0')}:00Z`;
+    // a minute apart from 04:00 (past 04:59 into the next hour, so every `at` is a real time)
+    w.at = `${new Date(Date.UTC(2026, 11, 5, 4) + i * 60_000).toISOString().slice(0, 19)}Z`;
     w.expect = p.groups[groupOf(w.mode as string)].subjects[subject] ?? 0;
     const ev = { ...w, seq: i + 1, prev } as Record<string, unknown>;
     ev.hash = eventHash(ev);
@@ -368,7 +429,7 @@ const mainKey = (m: { type: string; fact?: string }) => (m.fact === undefined ? 
 const KIND_WEIGHTS: [string, number][] = [
   ['batch.open', 4], ['batch.phase', 8], ['task.stop', 2], ['task.resume', 2], ['task.pause', 2], ['task.unpause', 2],
   ['wait.set', 4], ['wait.clear', 3], ['slots.set', 2], ['slot.assign', 2], ['slot.release', 2], ['decision.open', 4],
-  ['decision.answer', 4], ['id.lease', 8], ['id.return', 4], ['id.void', 3], ['finding.register', 3], ['notice.send', 4],
+  ['decision.answer', 4], ['id.lease', 8], ['id.return', 4], ['id.void', 3], ['finding', 3], ['notice.send', 4],
   ['notice.ack', 5], ['cutover', 2], ['rollback', 2], ['genesis', 4], ['claim.propose', 6], ['claim.confirm', 6],
   ['claim.reject', 3], ['record.merged', 3],
 ];
@@ -415,6 +476,11 @@ export function randomChain(spec: LedgerSpec, seed = RANDOM_SEED, count = RANDOM
   const events: LedgerEvent[] = [];
   const seen = new Set<string>();
   let prev = ZERO_HASH;
+  let findings = 0;
+  /** The findings main and the group of `mode` hold, by number. */
+  const findingIds = (mode: string) => [...new Set([...Object.keys(p.groups.main.findings), ...Object.keys(p.groups[groupOf(mode)].findings)])].sort(byCodePoint);
+  const stageOf = (project: string) => `${project}/${project === 'koine' ? '0.3' : '0.1'}`;
+  const tasksOf = (project: string) => TASKS.filter(t => t.startsWith(`${project}/`));
   while (events.length < count) {
     let type = kindPick();
     let mode = chance(0.25) ? 'shadow' : chance(0.1) ? 'derived' : 'ledger';
@@ -493,10 +559,41 @@ export function randomChain(spec: LedgerSpec, seed = RANDOM_SEED, count = RANDOM
         payload = { from, to: until === null ? to : Math.min(to, until) };
         break;
       }
-      case 'finding.register':
-        subject = `${findingPrefix(project)}-${int(1, 400)}`;
-        payload = { severity: pick(['高', '中', '低']), text: pick(TEXTS), nested: { list: [1, { deep: [pick(TEXTS)] }] } };
+      case 'finding': {
+        // The six kinds in turn; four draws whichever it is (the stream of the other events stays as
+        // it was). A kind other than open acts on a finding main or the group holds (by the number
+        // drawn), and on none yet registers one.
+        const n = int(1, 400), severity = pick(['高', '中', '低']), a = pick(TEXTS), b = pick(TEXTS);
+        const ids = findingIds(mode);
+        type = FINDING_KINDS[findings++ % FINDING_KINDS.length];
+        if (type !== 'finding.open' && ids.length === 0) type = 'finding.open';
+        if (type === 'finding.open') {
+          subject = `${findingPrefix(project)}-${n}`;
+          payload = { stage: stageOf(project), date: `2026-12-0${(n % 9) + 1}`, severity, origin: a, text: b, suggestion: a, assignees: tasksOf(project) };
+          // receiving: a finding transferred to this project and not yet received
+          const g = p.groups[groupOf(mode)];
+          const from = findingIds(mode).find(id => {
+            const f = Object.hasOwn(g.findings, id) ? g.findings[id] : undefined;
+            const i = f ? f.to_project.indexOf(project) : -1;
+            return f !== undefined && i !== -1 && (f.to_id[i] ?? '-') === '-';
+          });
+          if (from !== undefined && n % 2 === 0) payload.from = from;
+          break;
+        }
+        subject = ids[n % ids.length];
+        project = ownerOf(spec, subject) ?? project;
+        const decisionOf = `${letterPrefix(project)}${n}`;
+        if (type === 'finding.grade') payload = { severity, basis: a };
+        else if (type === 'finding.assign') payload = { assignees: tasksOf(project), basis: decisionOf };
+        else if (type === 'finding.reopen') payload = { assignees: tasksOf(project), decision: decisionOf };
+        else if (type === 'finding.note') payload = { text: b, basis: `koine#${800 + n}` };
+        else {
+          const to = PROJECTS.filter(x => x !== project).slice(n % 3, (n % 3) + 1 + (n % 2));
+          payload = { to: to.length === 1 && n % 4 === 1 ? to[0] : to, basis: a };
+          if (n % 5 === 0) payload.to_id = to.map((x, i) => (i === 0 ? '-' : `${findingPrefix(x)}-${n}`));
+        }
         break;
+      }
       case 'notice.ack': {
         const g = p.groups[groupOf(mode)];
         const notices = Object.keys(g.notices).sort(byCodePoint).map(k => g.notices[k]);
@@ -533,14 +630,26 @@ export function randomChain(spec: LedgerSpec, seed = RANDOM_SEED, count = RANDOM
           payload = { fact: 'id.floor', value: { prefix: pick(prefixesOf(project)), max: int(0, 300) }, source: location() };
         } else {
           if (chance(0.7)) mode = 'derived';
-          payload = { fact: pick(['task.row', 'decision.row', 'finding.row']), value: { text: pick(TEXTS) }, source: location() };
+          const fact = pick(['task.row', 'decision.row', 'finding.row']);
+          const text = pick(TEXTS);
+          // a finding row with a number, read as the finding (the draws as they were)
+          const row = fact === 'finding.row'
+            ? { id: `${findingPrefix(project)}-${events.length}`, table: 'open', cells: ['', '', '', '', `（中）${text}`, text], stage: stageOf(project), date: '2026-12-05', severity: '中', state: spec.finding.open, origin: text, assignees: tasksOf(project) }
+            : {};
+          payload = { fact, value: { text, ...row }, source: location() };
         }
         break;
       case 'claim.propose':
       case 'claim.confirm':
       case 'claim.reject': {
         if (chance(0.85)) onTask();
-        else subject = `${findingPrefix(project)}-${int(1, 400)}`;
+        else {
+          // a finding the groups hold where there is one (by the number drawn), so the dispositions act
+          const n = int(1, 400);
+          const ids = findingIds(mode);
+          subject = ids.length > 0 ? ids[n % ids.length] : `${findingPrefix(project)}-${n}`;
+          if (ids.length > 0) project = ownerOf(spec, subject) ?? project;
+        }
         const claim = pick(['start', 'checked', 'checked', 'progress', 'close', 'unchecked', 'finding', 'merged']);
         const values: Record<string, unknown> =
           claim === 'checked' ? { criteria_checked: subset(CRITERIA) }
@@ -550,6 +659,9 @@ export function randomChain(spec: LedgerSpec, seed = RANDOM_SEED, count = RANDOM
           // (and with it the rest of the chain) stays as it was
           : claim === 'merged' && events.length % 2 === 0
             ? { criteria_reopened: [{ task: events.length % 3 === 0 ? TASKS[events.length % TASKS.length] : subject, after_batch: 1 + (events.length % 4), criteria: [CRITERIA[events.length % CRITERIA.length]] }] }
+          // a disposition, drawn from the event's index like the reopen; rejects carries the record's task
+          : claim === 'finding'
+            ? { [DISPOSITIONS[events.length % DISPOSITIONS.length]]: [subject], ...(events.length % DISPOSITIONS.length === 3 ? { task: TASKS[events.length % TASKS.length] } : {}) }
           : {};
         payload = { claim, record: record(project), values };
         if (type !== 'claim.propose') source = 'reconciler';
@@ -578,7 +690,7 @@ export function randomChain(spec: LedgerSpec, seed = RANDOM_SEED, count = RANDOM
     prev = ev.hash as string;
     applyEvent(spec, p, ev as LedgerEvent);
     events.push(ev as LedgerEvent);
-    seen.add(type.startsWith('finding.') ? 'finding.*' : type);
+    seen.add(type);
     seen.add(`${type}:${mode}`);
     const main = spec.mainEvents.find(m => m.type === type && (m.fact === undefined || m.fact === payload.fact));
     if (main) seen.add(`${mainKey(main)}:${mode}`);
@@ -606,6 +718,32 @@ export function edgeEvents(): LedgerEvent[] {
     { ...base, type: 'claim.confirm', subject: T, mode: 'ledger', payload: { claim: 'checked', record: rec, values: { criteria_checked: ['D1', 'D2', '\u{1d11e}'] }, commit: 'c'.repeat(40) } },
     // reopen entries of every shape: only an object naming the subject is read, its criteria as strings
     { ...base, type: 'claim.confirm', subject: T, mode: 'ledger', payload: { claim: 'merged', record: rec, values: { criteria_reopened: ['D1', null, [T], { task: 'koine/0.3/A05/T01', criteria: ['D1'] }, { task: T, criteria: ['D2', 3, null, '\u{1d11e}'] }, { task: T, criteria: 'D1' }] }, commit: 'c'.repeat(40) } },
+    // findings of odd shapes (发现; koine/0.3/A03/T01 no 25–33): values not strings, a `__proto__`
+    // number, a receipt from itself, a transfer's to_id of every shape, claims without the keys
+    { ...base, type: 'finding.open', subject: 'DD-1', mode: 'ledger', source: 'session', payload: { stage: 3, date: null, severity: '\u{1d11e}', origin: ['x'], text: '台账 𝄞', suggestion: '', assignees: [T, 3, null, '\u{1d11e}', 'koine/0.3/A05/T01', T] } },
+    { ...base, type: 'finding.open', subject: '__proto__', mode: 'ledger', source: 'session', payload: { assignees: 'x', from: '__proto__' } },
+    { ...base, type: 'finding.open', subject: 'DD-2', mode: 'ledger', source: 'session', payload: { from: 'DD-2', assignees: [] } },
+    { ...base, type: 'finding.transfer', subject: 'DD-1', mode: 'ledger', source: 'session', payload: { to: ['krepi', 'kalyx', 'krepi', 3], to_id: [null, '-', 'KD-9'] } },
+    { ...base, type: 'finding.open', subject: 'CD-7', project: 'kalyx', mode: 'ledger', source: 'session', payload: { from: 'DD-1' } },
+    { ...base, type: 'finding.transfer', subject: 'DD-1', mode: 'ledger', source: 'session', payload: { to: 'kosmo', to_id: 7 } },
+    { ...base, type: 'finding.transfer', subject: 'DD-2', mode: 'ledger', source: 'session', payload: { to: [] } },
+    { ...base, type: 'finding.transfer', subject: '__proto__', mode: 'ledger', source: 'session', payload: { to: 5, to_id: '-' } },
+    { ...base, type: 'finding.grade', subject: 'DD-404', mode: 'ledger', source: 'session', payload: { severity: '高' } },
+    { ...base, type: 'finding.assign', subject: 'DD-2', mode: 'shadow', source: 'session', payload: { assignees: null } },
+    // the day of finding.note's `at` in America/Los_Angeles on the edges of daylight time, and `at` no day
+    ...[
+      '2026-03-08T09:59:59Z', '2026-03-08T10:00:00Z', '2026-03-09T06:59:59Z', '2026-03-09T07:00:00Z', '2026-11-01T08:59:59Z',
+      '2026-11-01T09:00:00Z', '2026-11-02T07:59:59Z', '2026-11-02T08:00:00Z', '2024-02-29T07:59:59Z', '2007-03-11T10:00:00Z',
+      '2006-07-01T12:00:00Z', '2026-02-29T12:00:00Z', '2026-12-05T24:00:00Z', '2026-12-05T12:00:00+00:00', 20261205,
+    ].map((at, i) => ({ ...base, at, type: 'finding.note', subject: 'DD-1', mode: 'ledger', source: 'session', payload: { text: `第 ${i + 1} 条`, basis: i % 2 === 0 ? 'OD-D1' : 7 } })),
+    { ...base, type: 'claim.propose', subject: 'DD-1', mode: 'ledger', payload: { claim: 'finding', record: rec, values: { resolves: 'DD-1', absorbs: ['DD-1', 'DD-1', 3], defers: ['DD-2'] } } },
+    { ...base, type: 'claim.propose', subject: 'DD-1', mode: 'ledger', payload: { claim: 'finding', record: 7, values: { resolves: ['DD-1'] } } },
+    { ...base, type: 'claim.confirm', subject: 'DD-1', mode: 'ledger', payload: { claim: 'finding', record: rec, values: { rejects: ['DD-1'], absorbs: ['DD-1'] }, commit: 'c'.repeat(40) } },
+    { ...base, type: 'claim.confirm', subject: 'DD-2', mode: 'shadow', payload: { claim: 'finding', record: rec, values: { rejects: ['DD-2'], task: 3 }, commit: 'c'.repeat(40) } },
+    { ...base, type: 'claim.reject', subject: '__proto__', mode: 'ledger', payload: { claim: 'finding', record: rec, values: null, reason: 'r' } },
+    { ...base, type: 'genesis', subject: 'koine', mode: 'derived', source: 'importer', payload: { fact: 'finding.row', value: { id: 'DD-3', cells: ['DD-3', 1, 2, 3, '（高）（中）𝄞 文字', null], assignees: 'x', to_project: ['krepi'], to_id: [null], from_id: 3 }, source: 's' } },
+    { ...base, type: 'genesis', subject: 'koine', mode: 'derived', source: 'importer', payload: { fact: 'finding.row', value: { id: 'CD-7', removed: true }, source: 's' } },
+    { ...base, type: 'genesis', subject: 'koine', mode: 'derived', source: 'importer', payload: { fact: 'finding.row', value: { id: 'OD-D3', cells: [] }, source: 's' } },
   ];
   return raw.map((e, i) => ({ ...e, id: `edge-${i + 1}`, seq: i + 1 }) as unknown as LedgerEvent);
 }
