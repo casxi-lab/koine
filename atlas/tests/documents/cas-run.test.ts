@@ -44,21 +44,31 @@ async function run(repo: string, rev: string, name: string, pin: string): Promis
 }
 
 describe('the frozen CAS material in a run', () => {
-  it('reports an edit of a locked file, with its row of the lock changed too, and an undefined reference of a current page', async () => {
-    const repo = join(tmp.dir, 'koine');
-    const record = '# CAS-SAMPLE-001 样例\n';
-    const lockOf = (text: string) => `path\tsha256\trole\tchecks\n${RECORD}\t${sha256(text)}\tdefinition\trecords\n`;
-    const lock = lockOf(record);
-    const held = sampleRepo(repo, { [LOCK]: lock, [RECORD]: record, [PAGE]: '# CAS\n\nSee cas/F99.\n' });
-    const changed = '# CAS-SAMPLE-001 样例，改过\n';
+  const record = '# CAS-SAMPLE-001 样例\n';
+  const changed = '# CAS-SAMPLE-001 样例，改过\n';
+  const lockOf = (text: string) => `path\tsha256\trole\tchecks\n${RECORD}\t${sha256(text)}\tdefinition\trecords\n`;
+  const lock = lockOf(record);
+  const undefinedReference = `cas-ref-undefined ${PAGE}:3 undefined CAS reference cas/F99`;
+  /** A sample repository with the lock, the locked record and the current page, as `held`. */
+  const held = (name: string) => {
+    const repo = join(tmp.dir, name);
+    return { repo, rev: sampleRepo(repo, { [LOCK]: lock, [RECORD]: record, [PAGE]: '# CAS\n\nSee cas/F99.\n' }) };
+  };
+
+  it('reports an edit of a locked file and an undefined reference of a current page', async () => {
+    const { repo, rev } = held('koine-edit');
     const edited = commitFiles(repo, { [RECORD]: changed }, 'edit a locked file');
-    const relocked = commitFiles(repo, { [LOCK]: lockOf(changed) }, 'and its row of the lock');
-    const undefinedReference = `cas-ref-undefined ${PAGE}:3 undefined CAS reference cas/F99`;
-    expect(await run(repo, held, 'held', sha256(lock))).toEqual([undefinedReference]);
+    expect(await run(repo, rev, 'held', sha256(lock))).toEqual([undefinedReference]);
     expect(await run(repo, edited, 'edited', sha256(lock))).toEqual([
       `frozen-digest ${RECORD} frozen file changed: its SHA-256 differs from the locked one; restore it: ${UNCHANGED}`,
       undefinedReference,
     ]);
+  });
+
+  it('reports the lock when the same change rewrites the locked file\'s row of it (DD-261)', async () => {
+    const { repo } = held('koine-relock');
+    commitFiles(repo, { [RECORD]: changed }, 'edit a locked file');
+    const relocked = commitFiles(repo, { [LOCK]: lockOf(changed) }, 'and its row of the lock');
     expect(await run(repo, relocked, 'relocked', sha256(lock))).toEqual([
       `frozen-digest ${LOCK} changed: its SHA-256 differs from the pinned one (FROZEN_LOCK_SHA256 of atlas/extractor/sources/cas.ts); restore it: ${UNCHANGED}`,
       undefinedReference,
