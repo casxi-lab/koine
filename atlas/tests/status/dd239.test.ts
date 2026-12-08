@@ -5,8 +5,8 @@
 // those projects from the paragraphs only, and named the project of a row by its Project cell's last word in the case of
 // the project key: the rows `casxi · System` and `casxi · CAS` named none. Without the paragraphs System, CAS and kyma had
 // no freeze day (three warnings project-frozen-day), kyma no successor, and System and CAS took their repositories' names
-// (the cases marked "failed before"). A row not in 进行 now gives its 日期 (the day it was frozen or merged and archived)
-// and its 继任 (a project key), and the Project cell names its project in any case. The freeze ADR, which the paragraphs
+// (the cases marked "failed before"). A row not in 进行 now gives its 继任 (a project key), a frozen or archived one
+// also its 日期 (the day it was frozen or merged and archived), and the Project cell names its project in any case. The freeze ADR, which the paragraphs
 // gave (ADR-0017, ADR-0024, ADR-0036), a frozen or archived row links in its 当前权威记录 after the archive page (T16, the
 // owner's OD-D310): the first link of the cell to an ADR gives it, and a cell without one gives none, with no diagnostic.
 // The header before the migration and its paragraphs are read as before. Every table is invented after the fixture's

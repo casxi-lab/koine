@@ -279,11 +279,11 @@ export function parseProjects(
         p.state = work === 'PLANNED' ? 'planned' : 'active';
       } else if (fixed) {
         p.state = fixed;
-        // A row not in 进行 gives the day it entered its state and its successor (T16; 0.3's DD-239): a frozen or
-        // archived project's 日期 is its freeze day (冻结, 并入归档), 继任 a project key or "—", and the first link of its
-        // 当前权威记录 to an ADR (written after the archive page) the decision that froze or merged it (the owner's
-        // OD-D310); a cell without one gives none. The header before the migration has none of these: the paragraphs
-        // after the table give them (below).
+        // A row not in 进行 gives its successor (继任); a frozen or archived one also its freeze day (T16; 0.3's DD-239):
+        // a frozen or archived project's 日期 is its freeze day (冻结, 并入归档), 继任 a project key or "—", and the first
+        // link of its 当前权威记录 to an ADR (written after the archive page) the decision that froze or merged it (the
+        // owner's OD-D310); a cell without one gives none. The header before the migration has none of these: the
+        // paragraphs after the table give them (below).
         const day = plain(cellAt(pb, row, 3) ?? '').trim();
         const dated = /^\d{4}-\d{2}-\d{2}$/.test(day);
         if (fixed === 'frozen' || fixed === 'archived') {
