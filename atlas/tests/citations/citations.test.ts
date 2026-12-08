@@ -33,11 +33,14 @@ afterAll(() => {
 const entry = (file: string, cited: string, o: { target?: string; group?: string; dd?: string; origin?: string } = {}) =>
   `${[file, cited, o.target ?? cited.slice(0, cited.lastIndexOf(':')), o.group ?? 'current', o.dd ?? '-', o.origin ?? 'g00-t02-d2'].join('\t')}\n`;
 
-/** The check on the Python tests' tree with `body` at `source` and the known list `known` (none when undefined), as `path:line: message`. */
-function run(body: string, source = 'progress/projects/a.md', known: string | undefined = HEADER) {
+/**
+ * The check on the Python tests' tree (with the files `extra` besides) with `body` at `source` and the known list `known`
+ * (none when undefined), as `path:line: message`.
+ */
+function run(body: string, source = 'progress/projects/a.md', known: string | undefined = HEADER, extra: readonly string[] = []) {
   const docs = new Map(FILES.filter(isMarkdownDocument).map(f => [f, PAGE] as [string, string]));
   docs.set(source, body);
-  const files = new Set([...FILES, source, ...(known === undefined ? [] : [KNOWN_LIST])]);
+  const files = new Set([...FILES, ...extra, source, ...(known === undefined ? [] : [KNOWN_LIST])]);
   const result = checkCitations({ docs, files, ...(known === undefined ? {} : { known }), header: HEADER_COLUMNS }, ctx);
   return { errors: result.diagnostics.map(d => `${d.src?.path}:${d.src?.line}: ${d.message}`), counts: result.counts };
 }
@@ -233,13 +236,19 @@ describe('DD-156: a path that starts with "."', () => {
     expect(found('`kyto@f447c36:.github/workflows/check.yml:28`、`krepi:.github/workflows/check.yml:4`、`.github/missing.yml:3`、`..github/x:1`')).toEqual([]);
   });
 
-  it('the start commit\'s two are in the known list', () => {
-    const known = readFileSync(new URL('../../../citations-known.tsv', import.meta.url), 'utf8');
-    const rows = readKnown(known, HEADER_COLUMNS).entries.filter(e => e.dd === 'DD-156').map(e => `${e.file} ${e.cited} ${e.target} ${e.group} ${e.origin}`);
-    expect(rows).toEqual([
-      'docs/proposals/kyto-cad-tools.md .github/workflows/check.yml:28–29 .github/workflows/check.yml current a01-t02-d2',
-      'progress/projects/krepi-0.1.md .github/workflows/check.yml:46 .github/workflows/check.yml current a01-t02-d2',
-    ]);
+  it('listed with dd DD-156 they are not reported', () => {
+    // As the start commit's two (koine@92369afa: docs/proposals/kyto-cad-tools.md and progress/projects/krepi-0.1.md),
+    // merged into the known list with dd DD-156 and origin a01-t02-d2 (D2). A sample list, not the committed one: the PRs
+    // that move or rewrite those citations change its rows (docs/governance/metadata.md#引用的写法).
+    const body = '# 页\n\n见 `.github/workflows/check.yml:28–29`。\n\n见 `.github/workflows/check.yml:46`。\n';
+    const ci = ['.github/workflows/check.yml'];
+    const listed = HEADER
+      + entry('progress/projects/a.md', '.github/workflows/check.yml:28–29', { dd: 'DD-156', origin: 'a01-t02-d2' })
+      + entry('progress/projects/a.md', '.github/workflows/check.yml:46', { dd: 'DD-156', origin: 'a01-t02-d2' });
+    expect(run(body, undefined, listed, ci)).toEqual({
+      errors: [], counts: { citations_known: 2, citations_unpinned: 2, citations_unlisted: 0, citations_stale: 0 },
+    });
+    expect(run(body, undefined, HEADER, ci).errors.map(e => e.slice(0, e.indexOf(': ')))).toEqual(['progress/projects/a.md:3', 'progress/projects/a.md:5']);
   });
 });
 
