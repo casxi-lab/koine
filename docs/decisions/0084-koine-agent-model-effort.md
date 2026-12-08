@@ -23,7 +23,7 @@ basis: [progress/history/koine/2026-12-05-g02-t00-plan-change.md, progress/histo
   - 标“<项目>的答复”的是征询（决策 22）中该项目所提、经采纳的写法。
   - 标“读法”的是对所选项或现行页面怎样读的写法。
   - 标“设计定，随本 ADR 审阅”的是起草时自定、没有单独提问的写法，负责人批准本 ADR 即接受，也可以逐条否决。
-  - 批准：负责人 OD-D313（依据 16）。
+  - 批准：负责人 OD-D313（依据 16）；批准之后决策 4 的 kyto 一项由 kyto 负责人以 kyto-154 改（依据 17）。
 - 后续变更：暂无。
 - 依据：原文都在项目组工件目录（不入库），下文 `art:` 指其中的 `artifacts/doc-governance-2026-11-17/koine-03/`，`ms:` 指 `artifacts/model-selection-2026-12/`。回答文件存题面、全部选项与所选，“(Recommended)”是推荐项的标记；时刻为 UTC。
   1. 请求文件 `ms:request-to-koine.md`（SHA-256 `552bb89903ae08fb3392940162890380c011e3c57d6357c4cc454e8075fb1d2b`）：2026-12-05 四个 Claude 账号目录的模型设置、Antigravity 近 7 天逐次调用的模型与八个测试会话（另两个由负责人在 App 中开）的结果，以及“拟定内容”A、B、C 三节（草案，不是负责人的决定）。执行者改设置时两个主会话的调用数 `ms:executor-switch-baseline.json`（`3cb730db574845a967e28de4be58f3006425fddc6714435c96c5ebb6a98a9b59`）。
@@ -52,6 +52,7 @@ basis: [progress/history/koine/2026-12-05-g02-t00-plan-change.md, progress/histo
       - 第 4 题 koine 自己的级别“登 DD-244，0.4 实例化时定 (Recommended)”（另两项为“0.3 内另开计划变更”“不另定，长期照决策 9”）。
   15. 征询的答复（决策 22），存 `art:g02-t00/b1/consult/replies/`：kosmo `kosmo.md`（`0aa8718d1859821644520f6618d4da5f4aecb60567d275d7aea77978bb4fb457`，03:51:56Z 之前）；krepi `krepi.md`（`16f70a3ae938fc606ee25bd3d45c7d0f74854ddfebcf9cbbc33acd22dc78f216`，03:53:35Z 之前，全文 `krepi-full.md`，`b69e6962f35272836c5143718a16de15d799e78523c2c489d76046aca518cb13`）；kyto `kyto.md`（`caaf8becdf5d3cfaaa666e9554c7a392b906c554facc74b9bb30aed37e5d9789`，04:01:15Z 之前；第 (1)、(2) 问由 kyto 负责人以 kyto-153 作答）。kalyx 经 agentapi 收到征询，05:25:43Z 再问一次（`art:g02-t00/b1/consult/nudge-kalyx.txt`，`441eda9dcd0c392100120f0b1c2f1cb01c02999a536fceda02968cb21fc6d3f3`），答复 `kalyx.md`（`a093921c21008f8b5bd88151a7f2d6737faff273a0f661881f5ccb530cb3a4f2`，05:28:37Z 之前）：四问都无异议，“档位”一列随 kalyx 的计划变更加，另开的证明会话与换家审查会话由决策 24 覆盖。
   16. OD-D313（`art:owner-answers-od-d313.json`，`77f13fd950d580d3f02b1a7e57ece89fe09d29b6dbebea4b42f51a8bac596286`，05:32:32Z 之前），批准本 ADR：在核对 1（`art:g02-t00/b1/verifier/report.md`，`784da6aaba70365ea45bc9c0bd7d61e1ca1e2a2aeecdf614b0d1589b25e7dd1e`，改后通过）的改正与 kalyx 的答复之后问，范围为采纳的答复（决策 4、9、12、24）、读法（决策 4 末句、决策 11 第 3 项、决策 13）与设计定的各处（决策 5 的条名、决策 6 的过渡、决策 7 各档的说明、决策 10 的留痕、决策 13 换档的代理、决策 15 的选项写法、决策 16–20、决策 23、决策 24 规则页的半句）；选推荐项“批准”（另两项为“改后再批”“不批”）。
+  17. kyto 负责人的回答 kyto-154（项目组工件目录 `artifacts/kyto/0.1-line/owner-answers/owner-answers-kyto-154.json`，`aac347a57c6c079cd3083e55a4e23579dbcb0c33423738e1da936d1f80342c96`，05:33:48Z 之前，在 OD-D313 之后），经 kyto 项目会话来信：kyto 评审分级中的“另加 1 次复核”审修订后的整个 head、会提新意见（E00/T00 批 2 的复核提 major 1，`koine@285036de:progress/history/kyto/2026-11-22-e00-t00-batch2.md:28`），算审查，级 1 用中档。
 - 关系：
   - 与 [ADR-0076](0076-koine-ledger-task-board.md) 决策 30 一致：档位的一题以开工与开批问代理数为前提、与它同一题问（决策 15）。
   - 与 [ADR-0081](0081-koine-record-fields.md) 决策 20 一致：档位同代理数一样不进记录（决策 21）。
@@ -93,7 +94,7 @@ basis: [progress/history/koine/2026-12-05-g02-t00-plan-change.md, progress/histo
    - 工作流 `meta.phases[]` 的 `model` 只是标注，不算写明。
    - Antigravity 照对照表在提示中写明；子代理的 `Model`（`pro`、`flash`、`inherit`）是依据 1 的读数，不是本批的实测，也不进规则页的调用参数（开工记录 D2）。
 3. **规则即工具说明所要的明确指示（规则推出：背景 6）。** Agent 工具的 `effort` 只在指示明确要求时设；跟踪约定的这一条与四个 skill 中指向它的链接就是这样的指示，派出的会话照档位设 `effort`，不另问。
-4. **档位按角色与这一批的评审级别取（负责人已定，OD-D267 第 3 题；角色照任务行；复核与核对的界线为负责人 OD-D312 第 2 题定）。** 角色四种：写作（记录、计划行、文档与实现，含作者自己的改正）、复核（审查，记录 `reviews` 中 `role: review` 的一项）、核对（确认改正，`role: verify` 的一项）、检索（只读检索、读切片、汇总检查输出与探针）。复核与核对以 `role` 为准，不以各页面上的称呼为准：记录核验写 `role: review` 的是复核；krepi 审查表中做首轮审查的“核对者”写 `role: review`，是复核，“确认者”写 `role: verify`，是核对（krepi 的答复）；kyto 级 1 中“逐项核对参数的出处”的视角是审查视角，是复核（kyto 的答复）。kalyx、kosmo、kyto 评审分级中的“另加 1 次复核”只确认改正、写 `role: verify`，是核对；kalyx A3 与 krepi 的“复核者”（合成者，`lens: recheck`）写 `role: review`，是复核（读法，OD-D312 第 2 题）。
+4. **档位按角色与这一批的评审级别取（负责人已定，OD-D267 第 3 题；角色照任务行；复核与核对的界线为负责人 OD-D312 第 2 题定，kyto 的“另加 1 次复核”另由 kyto 负责人以 kyto-154 定，依据 17）。** 角色四种：写作（记录、计划行、文档与实现，含作者自己的改正）、复核（审查，记录 `reviews` 中 `role: review` 的一项）、核对（确认改正，`role: verify` 的一项）、检索（只读检索、读切片、汇总检查输出与探针）。复核与核对以 `role` 为准，不以各页面上的称呼为准：记录核验写 `role: review` 的是复核；krepi 审查表中做首轮审查的“核对者”写 `role: review`，是复核，“确认者”写 `role: verify`，是核对（krepi 的答复）；kyto 级 1 中“逐项核对参数的出处”的视角是审查视角，是复核（kyto 的答复）。kalyx、kosmo 评审分级中的“另加 1 次复核”只确认改正、写 `role: verify`，是核对；kalyx A3 与 krepi 的“复核者”（合成者，`lens: recheck`）写 `role: review`，是复核（读法，OD-D312 第 2 题）。kyto 评审分级中级 1、电气设计源与级 2 的“另加 1 次复核”审修订后的整个 head、会提新意见，写 `role: review`，是复核，受决策 11 约束（kyto 的答复，依据 17）。
 5. **写进跟踪约定，紧接“工作流与子代理也调用 skill”一条（负责人已定：任务行 D2；条名“派出代理写明模型与推理等级”为设计定，随本 ADR 审阅）。** 四个 skill（`koine-line`、`koine-record`、`koine-review`、`koine-impl-pr`）中派代理一步的链接各改一处，指向这两条（任务行 D6）。各项目的会话都适用，同该列表的其余几条。
 6. **生效（规则推出：任务行 D2 与共用判据 DA；过渡的写法为设计定，随本 ADR 审阅）。** 自本 ADR 合并日的次日（America/Los_Angeles）起，派出的代理、工作流与承担角色的另开会话（决策 24）照本 ADR 写；此前照旧，已开着的另开会话自生效后的下一次请求或交接起照写。生效之前已问过代理数的批不补问档位，生效之后派出时照该项目定的档位（未定时照默认，决策 7–9）写。本 ADR 没有机器判定：新的判定不写进 `scripts/`（ADR-0074 决策 5），0.3 不设门；0.4 要不要由调度器或推进卡核对，见决策 16–20。
 
