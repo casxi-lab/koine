@@ -30,6 +30,11 @@ export interface PlanView {
   stageClosed(project: string): boolean | undefined;
   /** The task is defined in the plan (a finding's assignees: 发现, `finding.open`, `finding.assign`); absent or undefined: not known. */
   taskDefined?(task: string): boolean | undefined;
+  /**
+   * Whether the view read the plan of a stage (`<project>/<version>`), so that a refusal for an answer
+   * not known names the stage it lacks; absent: a view that reads no plan (review 1, M-4).
+   */
+  stageRead?(stage: string): boolean;
 }
 
 /** A row's state in the effectivity table (T55, 台账状态); undefined: the project has no row. */
@@ -98,8 +103,18 @@ export function takesNewNumber(_spec: LedgerSpec, _g: Group, ev: GuardEvent): bo
   return ev.type === 'finding.open' && ev.corrects === undefined;
 }
 
-const tri = (v: boolean | undefined, what: string): GuardRefusal | undefined =>
-  v === undefined ? refuse('plan-unknown', `${what} is not known (the plan view is not wired)`) : undefined;
+/** The stage a task belongs to (`koine/0.3/A03/T01` → `koine/0.3`). */
+const stageOfTask = (task: string): string => task.split('/').slice(0, 2).join('/');
+
+/** Why an answer of the plan view is not known: the view did not read the task's stage, or it reads no plan (review 1, M-4). */
+function unknownWhy(plan: PlanView, what: string, task?: string): GuardRefusal {
+  const stage = task === undefined ? undefined : stageOfTask(task);
+  if (stage !== undefined && plan.stageRead && !plan.stageRead(stage)) return refuse('plan-unknown', `${what} is not known: stage ${stage} is not in the plan view`);
+  return refuse('plan-unknown', `${what} is not known (the plan view is not wired)`);
+}
+
+const tri = (v: boolean | undefined, plan: PlanView, what: string, task?: string): GuardRefusal | undefined =>
+  v === undefined ? unknownWhy(plan, what, task) : undefined;
 
 function taskGuards(ctx: GuardContext, g: Group, ev: GuardEvent): GuardRefusal | null {
   const t = own(g.tasks, ev.subject);
@@ -108,13 +123,13 @@ function taskGuards(ctx: GuardContext, g: Group, ev: GuardEvent): GuardRefusal |
     case 'batch.open': {
       if (t?.start !== 'effective') return refuse('start-not-effective', `${ev.subject} has no effective start`);
       const merged = ctx.plan.previousRecordMerged(ev.subject);
-      const unknown = tri(merged, `whether ${ev.subject}'s last record is merged`);
+      const unknown = tri(merged, ctx.plan, `whether ${ev.subject}'s last record is merged`, ev.subject);
       if (unknown) return unknown;
       if (!merged) return refuse('record-unmerged', `${ev.subject}'s last record is not merged`);
       const next = (t.batch ?? 0) + 1;
       if (pl.batch !== next) return refuse('batch-not-next', `${ev.subject}'s next batch is ${next}, not ${String(pl.batch)}`);
       const slot = ctx.plan.inActiveSlot(ev.subject);
-      return tri(slot, `whether ${ev.subject} holds an active slot`) ?? (slot ? null : refuse('not-in-slot', `${ev.subject} holds no active slot`));
+      return tri(slot, ctx.plan, `whether ${ev.subject} holds an active slot`, ev.subject) ?? (slot ? null : refuse('not-in-slot', `${ev.subject} holds no active slot`));
     }
     case 'batch.phase':
       return t && t.batch === pl.batch ? null : refuse('batch-not-open', `batch ${String(pl.batch)} of ${ev.subject} is not open`);
@@ -189,7 +204,7 @@ function numberGuards(ctx: GuardContext, g: Group, ev: GuardEvent): GuardRefusal
       const closed = ctx.plan.stageClosed(ev.project);
       const rolledBack = own(ctx.state.groups.main.cutovers, ev.project)?.state === 'rollback';
       if (rolledBack || closed) return null;
-      return tri(closed, `whether ${ev.project}'s stage is closed`) ?? refuse('void-too-early', `numbers are void only after ${ev.project}'s stage closes or rolls back`);
+      return tri(closed, ctx.plan, `whether ${ev.project}'s stage is closed`) ?? refuse('void-too-early', `numbers are void only after ${ev.project}'s stage closes or rolls back`);
     }
     case 'decision.open': {
       const num = splitNumber(ev.subject);
@@ -234,7 +249,7 @@ function assigneesGuard(ctx: GuardContext, ev: GuardEvent, assignees: unknown): 
   for (const t of strList(assignees)) {
     if (ownerOf(ctx.spec, t) !== ev.project) return refuse('other-project-task', `${t} is not ${ev.project}'s: a finding's assignees are its project's tasks`);
     const defined = ctx.plan.taskDefined?.(t);
-    if (defined === undefined) return refuse('plan-unknown', `whether ${t} is defined in the plan is not known (the plan view is not wired)`);
+    if (defined === undefined) return unknownWhy(ctx.plan, `whether ${t} is defined in the plan`, t);
     if (!defined) return refuse('task-undefined', `${t} is not defined in the plan`);
   }
   return null;
@@ -252,7 +267,11 @@ function findingGuards(ctx: GuardContext, g: Group, ev: GuardEvent): GuardRefusa
   switch (ev.type) {
     case 'finding.open': {
       if (pl.severity === S.unclassified) return refuse('unclassified', `a session does not register ${S.unclassified} (only the importer writes it)`);
-      if (ev.corrects !== undefined) return exists();
+      // A correction names the registration in force (the finding.open, the last correction or the imported row; review 1, M-1).
+      if (ev.corrects !== undefined) {
+        if (!f) return exists();
+        return f.registered === ev.corrects ? null : refuse('not-the-registration', `${ev.subject}'s registration in force is seq ${f.registered}, not ${ev.corrects}`);
+      }
       if (f) return refuse('finding-exists', `${ev.subject} is registered; a correction carries corrects`);
       const num = splitNumber(ev.subject);
       if (!num || !leased(g, num.prefix, num.n)) return refuse('number-not-leased', `${ev.subject} is not in ${ev.project}'s lease`);
@@ -307,6 +326,8 @@ function findingGuards(ctx: GuardContext, g: Group, ev: GuardEvent): GuardRefusa
 /** The rules on who writes (写入者, inventory rows 55 and 56), before the kind's guard. */
 function writerRules(ctx: GuardContext, g: Group, ev: GuardEvent): GuardRefusal | null {
   if (ev.actor.role === 'proof' && ev.actor.session !== 'project') return refuse('proof-not-by-project', 'a proof session\'s events are written by the project session');
+  // 发现: every finding event is written by the project session, which holds the lease; task sessions and agents draft them (review 1, H-1).
+  if (new RegExp(ctx.spec.findingKind).test(ev.type) && ev.actor.session !== 'project') return refuse('not-project-session', `${ev.type} is written by the project session (task sessions and agents draft it)`);
   if (takesNewNumber(ctx.spec, g, ev)) {
     if (ev.actor.role === 'proof') return refuse('proof-takes-no-number', 'a proof session takes no number');
     if (ev.actor.session !== 'project') return refuse('not-project-session', `${ev.type} takes a new number: only the project session writes it`);
@@ -340,11 +361,11 @@ export function mayTake(spec: LedgerSpec, project: string, actor: { session: str
  */
 export function startGuard(plan: PlanView, task: string): GuardRefusal | null {
   const deps = plan.dependenciesComplete(task);
-  const unknown = tri(deps, `whether ${task}'s dependencies are COMPLETE`);
+  const unknown = tri(deps, plan, `whether ${task}'s dependencies are COMPLETE`, task);
   if (unknown) return unknown;
   if (!deps) return refuse('dependencies-incomplete', `an acceptance dependency of ${task} is not effective COMPLETE`);
   const slot = plan.inActiveSlot(task);
-  return tri(slot, `whether ${task} holds an active slot`) ?? (slot ? null : refuse('not-in-slot', `${task} holds no active slot`));
+  return tri(slot, plan, `whether ${task} holds an active slot`, task) ?? (slot ? null : refuse('not-in-slot', `${task} holds no active slot`));
 }
 
 /** What the ledger knows of findings (the findings projection; findingView in shared/ledger/findings.ts); undefined: not known. */

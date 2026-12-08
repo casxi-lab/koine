@@ -92,6 +92,19 @@ class Ledger {
     this.add('genesis', project, { fact: 'finding.row', value: { id, table: open ? 'open' : 'disposed', state: open ? 'OPEN' : 'RESOLVED', stage: `${project}/${stage}`, assignees }, source: `koine@0000000:progress/projects/${project}-${stage}.md:1` }, { mode: 'derived', source: 'importer' });
     return this;
   }
+  /** An imported row awaiting its backfill record (等补记录): OPEN, but in the table of disposed findings. */
+  awaiting(project: string, id: string, stage: string, assignees: string[]): this {
+    this.add('genesis', project, { fact: 'finding.row', value: { id, table: 'disposed', state: 'OPEN', stage: `${project}/${stage}`, assignees }, source: `koine@0000000:progress/projects/${project}-${stage}.md:1` }, { mode: 'derived', source: 'importer' });
+    return this;
+  }
+  /** A finding event or a claim on a finding (发现), written after the import. */
+  onFinding(id: string, type: 'finding.note' | 'finding.grade' | 'claim.propose' | 'claim.confirm', key = 'resolves'): this {
+    const record = 'progress/history/koine/2026-12-07-backfill.md';
+    const payload: Record<string, unknown> = type === 'finding.note' ? { text: '补的依据', basis: 'koine#1' } : type === 'finding.grade' ? { severity: '中', basis: 'b' }
+      : { claim: 'finding', record, values: { [key]: [id] }, ...(type === 'claim.confirm' ? { commit: 'c'.repeat(40) } : {}) };
+    this.add(type, id, payload, type === 'claim.confirm' ? { source: 'reconciler' } : {});
+    return this;
+  }
   /** The importer's genesis `slots.set` of a status page (its value carries no stage: the page's path gives it). */
   importedSlots(project: string, n: number, page: string): this {
     this.add('genesis', project, { fact: 'slots.set', value: { slots: n, decision: '', date: '2026-11-20', page, cells: [] }, source: `koine@0000000:${page}:1` }, { mode: 'derived', source: 'importer' });
@@ -142,6 +155,22 @@ describe('the active slots (no 59–68)', () => {
     expect(s.tasks.get(R)).toMatchObject({ idle: true, active: false, work: 'PLANNED', wait: null });
     l.finding('krepi', 'KD-92', '0.1', [R]);
     expect(activeSlots(stage('krepi', '0.1', tasks), l.facts('krepi')).active).toEqual(['krepi/0.1/F00/T00', R, 'krepi/0.1/F00/T01']);
+  });
+
+  it('an imported row awaiting its backfill record (等补记录) runs no reserved row, after a note, a grade or a claim on it too; its confirmation is read (review 1, H-2)', () => {
+    const R = K(5);
+    const ts = [task(K(0)), task(K(1)), task(R, { reserved: true })];
+    const runs = (l: Ledger) => activeSlots(stage('koine', '0.3', ts), l.facts('koine')).tasks.get(R)?.active;
+    const awaiting = () => new Ledger().slots('koine', 2).awaiting('koine', 'DD-800', '0.3', [R]);
+    expect(runs(awaiting())).toBe(false);
+    for (const type of ['finding.note', 'finding.grade', 'claim.propose'] as const) {
+      const l = awaiting().onFinding('DD-800', type);
+      expect(runs(l), type).toBe(false);
+      expect(l.facts('koine').findings.find(f => f.id === 'DD-800'), type).toEqual({ id: 'DD-800', open: false, stage: '0.3', assignees: [R] });
+    }
+    // the backfill record's confirmation disposes of it; an OPEN row of the open table runs the reserved row, after a note too
+    expect(awaiting().onFinding('DD-800', 'claim.confirm').facts('koine').findings.find(f => f.id === 'DD-800')).toMatchObject({ open: false });
+    expect(runs(new Ledger().slots('koine', 2).finding('koine', 'DD-801', '0.3', [R]).onFinding('DD-801', 'finding.note'))).toBe(true);
   });
 
   it('no 61 kalyx: by place, a waiting task holds its slot (owner-decision, counterpart, merge, ci)', () => {

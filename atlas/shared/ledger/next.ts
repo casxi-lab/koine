@@ -114,8 +114,7 @@ export interface TaskFacts extends Pick<TaskState, 'start' | 'batch' | 'phase' |
   inFlight?: boolean;
 }
 
-/** A finding as the functions read it; `seq`: the event it was last read from (facts.ts). */
-export interface FindingFacts { id: string; open: boolean; stage?: string; assignees: readonly string[]; seq?: number }
+export interface FindingFacts { id: string; open: boolean; stage?: string; assignees: readonly string[] }
 /** An open decision and the tasks it names; `authorization`: a session's question asking for an authorization (0.4). */
 export interface DecisionFacts { id: string; open: boolean; tasks: readonly string[]; authorization?: boolean }
 export interface NoticeFacts { kind: string; about: string; to: readonly string[]; acked: readonly string[] }
@@ -531,6 +530,8 @@ export interface PlanViewAll {
   cancelled(task: string): boolean | undefined;
   /** Whether the task is defined in its stage's plan (a finding's assignees, guards.ts). */
   taskDefined(task: string): boolean | undefined;
+  /** Whether the view read the plan of a stage (`<project>/<version>`): the guards name a stage it lacks (review 1, M-4). */
+  stageRead(stage: string): boolean;
   /** The stage's active slots (memoised), for T56. */
   slots(project: string, stage: string): Slots | undefined;
 }
@@ -586,6 +587,7 @@ export function planView(stages: readonly PlanStage[], factsOf: (project: string
       const s = stageOf(task);
       return s ? taskOf(s, task) !== undefined : undefined;
     },
+    stageRead: stage => byKey.has(stage),
     slots: (project, stage) => {
       const s = byKey.get(`${project}/${stage}`);
       return s ? slotsOf(s) : undefined;

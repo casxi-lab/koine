@@ -1906,6 +1906,34 @@
   },
   {
     "id": "fixture-chain-075",
+    "type": "finding.open",
+    "project": "koine",
+    "subject": "DD-205",
+    "expect": 0,
+    "mode": "shadow",
+    "source": "session",
+    "actor": {
+      "session": "project",
+      "label": "calculator-12"
+    },
+    "at": "2026-12-05T05:14:00Z",
+    "payload": {
+      "stage": "koine/0.3",
+      "date": "2026-12-05",
+      "severity": "中",
+      "origin": "koine/0.3/A05/T00 批 1",
+      "text": "节导言没有渲染（更正）",
+      "suggestion": "建议改归 koine/0.3/A05/T01",
+      "assignees": []
+    },
+    "sig": "7fFmR/8NYVdJ/NOH0x+ww97MQsc8mTrlkkA8XsECKdvvjoKfpRrXqYSYfAnOXJmloKW7LyfFgSNnUiOt+sjMhg==",
+    "corrects": 18,
+    "seq": 75,
+    "prev": "36b1b77e4161a269eac6506521551a7f94a3d5c29236478f50279892c2835027",
+    "hash": "0d1c7741286b289e2242ee68c058d2ab07596e3cd2f670fdb0c0ef3d55cc5dfb"
+  },
+  {
+    "id": "fixture-chain-076",
     "type": "claim.confirm",
     "project": "koine",
     "subject": "koine/0.3/A05/T00",
@@ -1916,7 +1944,7 @@
       "session": "project",
       "label": "calculator-12"
     },
-    "at": "2026-12-05T05:14:00Z",
+    "at": "2026-12-05T05:15:00Z",
     "payload": {
       "claim": "merged",
       "record": "progress/history/koine/2026-12-07-a05-t00-plan-change.md",
@@ -1933,9 +1961,9 @@
       },
       "commit": "c0ffee0000000000000000000000000000000000"
     },
-    "sig": "7fFmR/8NYVdJ/NOH0x+ww97MQsc8mTrlkkA8XsECKdvvjoKfpRrXqYSYfAnOXJmloKW7LyfFgSNnUiOt+sjMhg==",
-    "seq": 75,
-    "prev": "36b1b77e4161a269eac6506521551a7f94a3d5c29236478f50279892c2835027",
-    "hash": "6611f203feaf4ebc4a24a4656cb3f3044305eb698351f730fe90b6c364057de3"
+    "sig": "3lr+ZRyx9mReJIF84IhhJgX4vVN1O8ZQgRhqkDB03zl1EjM8QlhIC4JeSLhrehHug5e3VDX45gl3aaMY8ZbSqQ==",
+    "seq": 76,
+    "prev": "0d1c7741286b289e2242ee68c058d2ab07596e3cd2f670fdb0c0ef3d55cc5dfb",
+    "hash": "185bfb158bb3ffa9bed0c3a162cd6d5b1e440c74a475573183babe427cb67bbe"
   }
 ]

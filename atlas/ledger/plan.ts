@@ -272,5 +272,5 @@ export class PlanSource {
 /** The view of a plan not read: every answer undefined (the guards refuse, the reconciler holds). */
 export const UNKNOWN: PlanViewAll = {
   inActiveSlot: () => undefined, dependenciesComplete: () => undefined, previousRecordMerged: () => undefined, stageClosed: () => undefined,
-  criteria: () => undefined, cancelled: () => undefined, taskDefined: () => undefined, slots: () => undefined,
+  criteria: () => undefined, cancelled: () => undefined, taskDefined: () => undefined, stageRead: () => false, slots: () => undefined,
 };

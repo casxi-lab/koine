@@ -503,7 +503,8 @@ def _genesis_fact(spec, g, ev, fact, v):
             "state": _str_or(v.get("state")), "origin": _str_or(v.get("origin")),
             "text": _GRADE_PREFIX.sub("", _cell_at(v.get("cells"), 4), count=1), "suggestion": _cell_at(v.get("cells"), 5),
             "assignees": _str_list(v.get("assignees")), "to_project": _str_list(v.get("to_project")), "to_id": _str_list(v.get("to_id")),
-            "from_id": _str_or_none(v.get("from_id")), "pending": list(prev["pending"]) if prev is not None else [], "seq": ev["seq"]}
+            "from_id": _str_or_none(v.get("from_id")), "pending": list(prev["pending"]) if prev is not None else [], "seq": ev["seq"],
+            "registered": ev["seq"], "notes": ""}
 
 
 _GRADE_PREFIX = re.compile(r"^（[高中低]）")
@@ -565,19 +566,22 @@ def _finding_event(spec, p, g, ev):
     pl = ev["payload"]
     st = spec.finding
     subject = ev["subject"]
-    f = g["findings"].get(subject) if ev["type"] == "finding.open" else _finding_in(p, g, subject)
+    # A registration acts on this group's own; a correction, as every other kind, on a copy of main's in the shadow group.
+    correcting = ev["type"] == "finding.open" and _is_int(ev.get("corrects"))
+    f = g["findings"].get(subject) if ev["type"] == "finding.open" and not correcting else _finding_in(p, g, subject)
     if ev["type"] == "finding.open":
-        if f is not None and _is_int(ev.get("corrects")):
+        if f is not None and correcting:
             # A correction rewrites what the registration wrote; what later events made stays.
             f.update(stage=_str_or(pl.get("stage")), date=_str_or(pl.get("date")), severity=_str_or(pl.get("severity")),
-                     origin=_str_or(pl.get("origin")), text=_str_or(pl.get("text")), suggestion=_str_or(pl.get("suggestion")),
-                     from_id=_str_or_none(pl.get("from")), seq=ev["seq"])
+                     origin=_str_or(pl.get("origin")), text=_str_or(pl.get("text")), suggestion=_str_or(pl.get("suggestion")) + f["notes"],
+                     from_id=_str_or_none(pl.get("from")), seq=ev["seq"], registered=ev["seq"])
             return
         g["findings"][subject] = {
             "stage": _str_or(pl.get("stage")), "date": _str_or(pl.get("date")), "severity": _str_or(pl.get("severity")),
             "state": st["open"], "origin": _str_or(pl.get("origin")), "text": _str_or(pl.get("text")),
             "suggestion": _str_or(pl.get("suggestion")), "assignees": _str_list(pl.get("assignees")), "to_project": [], "to_id": [],
-            "from_id": _str_or_none(pl.get("from")), "pending": list(f["pending"]) if f is not None else [], "seq": ev["seq"]}
+            "from_id": _str_or_none(pl.get("from")), "pending": list(f["pending"]) if f is not None else [], "seq": ev["seq"],
+            "registered": ev["seq"], "notes": ""}
         # Receiving (ADR-0082 decision 5): the source, in this group, records the new number.
         src = g["findings"].get(pl["from"]) if isinstance(pl.get("from"), str) else None
         if src is not None and ev["project"] in src["to_project"]:
@@ -610,7 +614,9 @@ def _finding_event(spec, p, g, ev):
         f["state"] = st["open"]
         f["assignees"] = _str_list(pl.get("assignees"))
     elif typ == "finding.note":
-        f["suggestion"] = f"{f['suggestion']}；补记（{la_day(ev.get('at'))}，{_str_or(pl.get('basis'))}）：{_str_or(pl.get('text'))}"
+        note = f"；补记（{la_day(ev.get('at'))}，{_str_or(pl.get('basis'))}）：{_str_or(pl.get('text'))}"
+        f["suggestion"] += note
+        f["notes"] += note
     f["seq"] = ev["seq"]
 
 

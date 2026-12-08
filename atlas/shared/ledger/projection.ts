@@ -22,17 +22,20 @@
 //   acknowledgements the group holds of notices in the other group (the shadow group's of main's);
 // - findings (发现, ADR-0082 decisions 1–5 and 9; koine/0.3/A03/T01 no 32): by number, T61's values but
 //   `id` (stage, date, severity, state, origin, text, suggestion, assignees, to_project, to_id,
-//   from_id, pending, seq). The six finding kinds act as the table of 发现 says: `finding.open`
-//   registers one OPEN (with `from`, it receives the finding transferred to its project: the source in
-//   the same group records the new number in `to_id`, and is TRANSFERRED once every project it went to
-//   received it); `finding.grade` and `finding.assign` set the severity and the assignees;
+//   from_id, pending, seq), `registered` and `notes`. The six finding kinds act as the table of 发现
+//   says: `finding.open` registers one OPEN (with `from`, it receives the finding transferred to its
+//   project: the source in the same group records the new number in `to_id`, and is TRANSFERRED once
+//   every project it went to received it); `finding.grade` and `finding.assign` set the severity and the assignees;
 //   `finding.transfer` sets `to_project` and `to_id` (`-` where not received; a number given, or one
 //   received before, stays), TRANSFERRED when none is `-` (a correction with no project withdraws
 //   it); `finding.reopen` makes a DEFERRED one OPEN with new assignees; `finding.note` appends
 //   “；补记（<日期>，<依据>）：<文字>” to the suggestion, the date the `at`'s day in America/Los_Angeles
 //   (laDay). A corrected `finding.open` (`corrects`) rewrites what the registration wrote and keeps
-//   the state, the assignees, the transfer and the pending dispositions. A claim `finding` on a
-//   finding (宣称与证据键) is pending (`pending`: `<key> <record>`) until confirmed or rejected; a
+//   the state, the assignees, the transfer, the pending dispositions and the notes (`notes`, what the
+//   notes appended to the suggestion, appended again to the corrected one); it becomes the registration
+//   in force (`registered`, the seq the next correction names, as the imported row's seq is), and in
+//   the shadow group it corrects a copy of a finding only main holds (review 1, M-1). A claim
+//   `finding` on a finding (宣称与证据键) is pending (`pending`: `<key> <record>`) until confirmed or rejected; a
 //   confirmed `resolves` makes an OPEN or DEFERRED finding RESOLVED, `absorbs` and `defers` make an
 //   OPEN one ABSORBED and DEFERRED, and `rejects` takes the record's task (the claim's `task`) out of
 //   the assignees (开工时拒绝 is no state, ADR-0082 decision 1). A finding event of the shadow group
@@ -90,6 +93,10 @@ export interface Finding {
   from_id: string | null;
   pending: string[];
   seq: number;
+  /** The seq of the registration in force: the `finding.open`, its last correction or the imported `finding.row` (the seq a correction names). */
+  registered: number;
+  /** What the `finding.note`s appended to the suggestion since the registration (a correction keeps them). */
+  notes: string;
 }
 export interface Group {
   subjects: Record<string, number>;
@@ -296,6 +303,7 @@ function genesisFact(spec: LedgerSpec, g: Group, ev: LedgerEvent, fact: unknown,
       stage: strOr(v.stage), date: strOr(v.date), severity: strOr(v.severity), state: strOr(v.state), origin: strOr(v.origin),
       text: cellAt(v.cells, 4).replace(GRADE_PREFIX, ''), suggestion: cellAt(v.cells, 5), assignees: strList(v.assignees),
       to_project: strList(v.to_project), to_id: strList(v.to_id), from_id: strOrNull(v.from_id), pending: own(g.findings, v.id)?.pending ?? [], seq: ev.seq,
+      registered: ev.seq, notes: '',
     };
   }
 }
@@ -347,20 +355,22 @@ function findingIn(p: Projection, g: Group, id: string): Finding | undefined {
 function findingEvent(spec: LedgerSpec, p: Projection, g: Group, ev: LedgerEvent): void {
   const pl = ev.payload;
   const S = spec.finding;
-  const f = ev.type === 'finding.open' ? own(g.findings, ev.subject) : findingIn(p, g, ev.subject);
+  // A registration acts on this group's own; a correction, as every other kind, on a copy of main's in the shadow group (review 1, M-1).
+  const correcting = ev.type === 'finding.open' && Number.isSafeInteger(ev.corrects);
+  const f = ev.type === 'finding.open' && !correcting ? own(g.findings, ev.subject) : findingIn(p, g, ev.subject);
   if (ev.type === 'finding.open') {
-    if (f && typeof ev.corrects === 'number') {
+    if (f && correcting) {
       // A correction rewrites what the registration wrote; what later events made stays.
       Object.assign(f, {
         stage: strOr(pl.stage), date: strOr(pl.date), severity: strOr(pl.severity), origin: strOr(pl.origin),
-        text: strOr(pl.text), suggestion: strOr(pl.suggestion), from_id: strOrNull(pl.from), seq: ev.seq,
+        text: strOr(pl.text), suggestion: `${strOr(pl.suggestion)}${f.notes}`, from_id: strOrNull(pl.from), seq: ev.seq, registered: ev.seq,
       });
       return;
     }
     g.findings[ev.subject] = {
       stage: strOr(pl.stage), date: strOr(pl.date), severity: strOr(pl.severity), state: S.open, origin: strOr(pl.origin),
       text: strOr(pl.text), suggestion: strOr(pl.suggestion), assignees: strList(pl.assignees), to_project: [], to_id: [],
-      from_id: strOrNull(pl.from), pending: f?.pending ?? [], seq: ev.seq,
+      from_id: strOrNull(pl.from), pending: f?.pending ?? [], seq: ev.seq, registered: ev.seq, notes: '',
     };
     // Receiving (ADR-0082 decision 5): the source, in this group, records the new number.
     const src = typeof pl.from === 'string' ? own(g.findings, pl.from) : undefined;
@@ -390,9 +400,12 @@ function findingEvent(spec: LedgerSpec, p: Projection, g: Group, ev: LedgerEvent
       f.state = S.open;
       f.assignees = strList(pl.assignees);
       break;
-    case 'finding.note':
-      f.suggestion = `${f.suggestion}；补记（${laDay(ev.at)}，${strOr(pl.basis)}）：${strOr(pl.text)}`;
+    case 'finding.note': {
+      const note = `；补记（${laDay(ev.at)}，${strOr(pl.basis)}）：${strOr(pl.text)}`;
+      f.suggestion += note;
+      f.notes += note;
       break;
+    }
     default:
       break;
   }

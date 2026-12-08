@@ -359,6 +359,8 @@ export function eventChain(spec: LedgerSpec): LedgerEvent[] {
     ['claim.confirm', 'DD-205', { claim: 'finding', record: b1, values: { resolves: ['DD-205'] }, commit: COMMIT }, { source: 'reconciler' }],
     // an imported row: its values, the text without the grade prefix and the suggestion from the cells
     ['genesis', 'koine', { fact: 'finding.row', value: { id: 'DD-190', page: 'progress/projects/koine-0.3.md', table: 'open', after: null, cells: ['DD-190', '2026-12-01', 'OPEN', 'koine/0.3/A05/T00 批 1', '（中）导入的行', '建议改归 koine/0.3/A05/T01', '`koine/0.3/A05/T00`'], stage: 'koine/0.3', date: '2026-12-01', severity: '中', state: 'OPEN', origin: 'koine/0.3/A05/T00 批 1', assignees: [A], closed_stage: null }, source: 'koine@9bfc435a:progress/projects/koine-0.3.md:250' }, { mode: 'derived', source: 'importer' }],
+    // a shadow correction of a finding only main holds corrects a copy: the state and the assignees stay (review 1, M-1); 18 is DD-205's finding.open
+    ['finding.open', 'DD-205', { stage: 'koine/0.3', date: '2026-12-05', severity: '中', origin: 'koine/0.3/A05/T00 批 1', text: '节导言没有渲染（更正）', suggestion: '建议改归 koine/0.3/A05/T01', assignees: [] }, { mode: 'shadow', corrects: 18 }],
     // a plan change reopens D1 of A (criteria_reopened, koine/0.3/A05/T01 D1): D1 is unchecked again
     ['claim.confirm', A, { claim: 'merged', record: 'progress/history/koine/2026-12-07-a05-t00-plan-change.md', values: { criteria_reopened: [{ task: A, after_batch: 2, criteria: ['D1'] }] }, commit: COMMIT }, { source: 'reconciler' }],
   ];
@@ -744,6 +746,12 @@ export function edgeEvents(): LedgerEvent[] {
     { ...base, type: 'genesis', subject: 'koine', mode: 'derived', source: 'importer', payload: { fact: 'finding.row', value: { id: 'DD-3', cells: ['DD-3', 1, 2, 3, '（高）（中）𝄞 文字', null], assignees: 'x', to_project: ['krepi'], to_id: [null], from_id: 3 }, source: 's' } },
     { ...base, type: 'genesis', subject: 'koine', mode: 'derived', source: 'importer', payload: { fact: 'finding.row', value: { id: 'CD-7', removed: true }, source: 's' } },
     { ...base, type: 'genesis', subject: 'koine', mode: 'derived', source: 'importer', payload: { fact: 'finding.row', value: { id: 'OD-D3', cells: [] }, source: 's' } },
+    // corrections (review 1, M-1): a shadow correction of a finding only main holds acts on a copy; a
+    // `corrects` that is not a safe integer is no correction (a registration again)
+    { ...base, type: 'finding.open', subject: 'DD-3', mode: 'shadow', source: 'session', corrects: 30, payload: { stage: 'koine/0.3', text: '更正', assignees: [] } },
+    { ...base, type: 'finding.open', subject: 'DD-2', mode: 'ledger', source: 'session', corrects: 2 ** 60, payload: { text: '不是更正' } },
+    { ...base, type: 'finding.open', subject: 'DD-404', mode: 'ledger', source: 'session', corrects: 1.5, payload: { text: '也不是' } },
+    { ...base, type: 'finding.open', subject: 'DD-1', mode: 'ledger', source: 'session', corrects: '1', payload: { text: '还不是' } },
   ];
   return raw.map((e, i) => ({ ...e, id: `edge-${i + 1}`, seq: i + 1 }) as unknown as LedgerEvent);
 }

@@ -265,7 +265,8 @@ describe('who writes (rows 55, 56)', () => {
     const task = { session: 'task', label: 't' };
     expect(judge(leasedDD, { type: 'decision.open', subject: 'OD-D236', actor: task, payload: { question: 'q', options: ['a'], tasks: [], criteria: [], asked_by: 'x' } })).toBe('not-project-session');
     expect(judge([], { type: 'finding.open', subject: 'DD-300', actor: task, payload: {} })).toBe('not-project-session');
-    expect(judge([stored(1, 'finding.open', 'DD-300', {})], { type: 'finding.note', subject: 'DD-300', actor: task, payload: { text: 't', basis: 'koine#1' } })).toBeNull();
+    // every finding event, not only the registration, is the project session's (review 1, H-1)
+    expect(judge([stored(1, 'finding.open', 'DD-300', {})], { type: 'finding.note', subject: 'DD-300', actor: task, payload: { text: 't', basis: 'koine#1' } })).toBe('not-project-session');
     expect(judge([], { type: 'task.resume', subject: A, actor: { session: 'task', label: 't', role: 'proof' }, payload: { basis: 'b' } })).toBe('proof-not-by-project');
     expect(judge([], { type: 'task.resume', subject: A, actor: { session: 'project', label: 'p', role: 'proof' }, payload: { basis: 'b' } })).toBeNull();
     // A proof session takes no number, even written by the project session (review L8).
@@ -305,9 +306,9 @@ describe('finding guards (发现, the 守卫 column; koine/0.3/A03/T01 no 25–3
     expect(fj(opened, open)).toBe('finding-exists');
     expect(fj(opened, { ...open, corrects: 2 })).toBeNull();
     expect(fj(leasedDDs, { ...open, subject: 'DD-301', corrects: 2 })).toBe('no-such-finding');
-    // a new number is the project session's; a correction takes none
+    // a new number is the project session's; a correction takes none, and is the project session's too (review 1, H-1)
     expect(fj(leasedDDs, { ...open, actor: task })).toBe('not-project-session');
-    expect(fj(opened, { ...open, corrects: 2, actor: task })).toBeNull();
+    expect(fj(opened, { ...open, corrects: 2, actor: task })).toBe('not-project-session');
   });
   it('finding.open with from: from a switched project, a finding transferred here not yet received; from one not switched, an OPEN finding the import brought', () => {
     const kLease = stored(10, 'id.lease', 'KD', { from: 10, to: 19 }, { project: 'krepi' });
@@ -324,7 +325,7 @@ describe('finding guards (发现, the 守卫 column; koine/0.3/A03/T01 no 25–3
     const received = [...transferred, stored(11, 'finding.open', 'KD-11', { ...openPl({ stage: 'krepi/0.1', assignees: [] }), from: 'DD-300' }, { project: 'krepi' })];
     expect(fj(received, receive('DD-300'), switched)).toBe('from-not-pending');
   });
-  it('finding.grade: not disposed of, never to 未分级; finding.assign: OPEN, the assignees defined tasks of the project, by any session', () => {
+  it('finding.grade: not disposed of, never to 未分级; finding.assign: OPEN, the assignees defined tasks of the project, by the project session', () => {
     const grade = { type: 'finding.grade', subject: 'DD-300', payload: { severity: '高', basis: 'b' } };
     expect(fj(leasedDDs, grade)).toBe('no-such-finding');
     expect(fj(opened, grade)).toBeNull();
@@ -332,7 +333,7 @@ describe('finding guards (发现, the 守卫 column; koine/0.3/A03/T01 no 25–3
     expect(fj([...opened, confirm('defers')], grade)).toBe('finding-disposed');
     const assign = { type: 'finding.assign', subject: 'DD-300', payload: { assignees: [B], basis: 'OD-D236' } };
     expect(fj(opened, assign)).toBeNull();
-    expect(fj(opened, { ...assign, actor: task })).toBeNull();
+    expect(fj(opened, { ...assign, actor: task })).toBe('not-project-session');
     expect(fj(opened, { ...assign, payload: { assignees: ['kalyx/0.2/F04/T00'], basis: 'OD-D236' } })).toBe('other-project-task');
     expect(fj([...opened, confirm('resolves')], assign)).toBe('finding-not-open');
   });
@@ -365,6 +366,59 @@ describe('finding guards (发现, the 守卫 column; koine/0.3/A03/T01 no 25–3
     expect(fj(deferred, note)).toBeNull();
     expect(fj([...opened, confirm('absorbs')], note)).toBe('finding-disposed');
     expect(fj(leasedDDs, note)).toBe('no-such-finding');
+  });
+  it('the six kinds are written by the project session only; task sessions and agents draft them (发现: 由持有租约的项目会话写; review 1, H-1)', () => {
+    const decided = [
+      stored(5, 'id.lease', 'OD-D', { from: 236, to: 245 }),
+      stored(6, 'decision.open', 'OD-D236', { question: 'q', options: ['a'], tasks: [], criteria: [], asked_by: 'x' }),
+      stored(7, 'decision.answer', 'OD-D236', { answer: 'a', answered_by: 'owner', file: 'f', sha256: 'ab'.repeat(32) }, { source: 'transcribed' }),
+    ];
+    const deferred = [...opened, confirm('defers'), ...decided];
+    const each: [LedgerEvent[], Parameters<typeof judge>[1]][] = [
+      [leasedDDs, { type: 'finding.open', subject: 'DD-300', payload: openPl() }],
+      [opened, { type: 'finding.open', subject: 'DD-300', payload: openPl({ text: '更正' }), corrects: 2 }],
+      [opened, { type: 'finding.grade', subject: 'DD-300', payload: { severity: '高', basis: 'b' } }],
+      [opened, { type: 'finding.assign', subject: 'DD-300', payload: { assignees: [B], basis: 'OD-D236' } }],
+      [opened, { type: 'finding.transfer', subject: 'DD-300', payload: { to: 'krepi', basis: 'OD-D236' } }],
+      [deferred, { type: 'finding.reopen', subject: 'DD-300', payload: { assignees: [B], decision: 'OD-D236' } }],
+      [opened, { type: 'finding.note', subject: 'DD-300', payload: { text: 't', basis: 'koine#1' } }],
+    ];
+    for (const [events, ev] of each) {
+      expect(fj(events, ev), ev.type).toBeNull();
+      expect(fj(events, { ...ev, actor: task }), ev.type).toBe('not-project-session');
+      expect(fj(events, { ...ev, actor: { session: 'agent', label: 'a' } }), ev.type).toBe('not-project-session');
+    }
+  });
+  it('a correction of finding.open names the registration in force: the finding.open, its last correction or the imported row (review 1, M-1)', () => {
+    const open = { type: 'finding.open', subject: 'DD-300', payload: openPl({ text: '更正' }) };
+    expect(fj(opened, { ...open, corrects: 2 })).toBeNull();
+    expect(fj(opened, { ...open, corrects: 1 })).toBe('not-the-registration');
+    const corrected = [...opened, stored(3, 'finding.open', 'DD-300', openPl({ text: '更正' }), { corrects: 2 })];
+    expect(fj(corrected, { ...open, corrects: 3 })).toBeNull();
+    expect(fj(corrected, { ...open, corrects: 2 })).toBe('not-the-registration');
+    const imported = [stored(1, 'genesis', 'koine', { fact: 'finding.row', value: { id: 'DD-300', table: 'open', state: 'OPEN', stage: 'koine/0.3', assignees: [A], cells: [] }, source: 's' }, { mode: 'derived', source: 'importer' })];
+    expect(fj(imported, { ...open, corrects: 1 })).toBeNull();
+    expect(fj(imported, { ...open, corrects: 2 })).toBe('not-the-registration');
+  });
+  it('a plan view that has not read the task\'s stage says so (review 1, M-4)', () => {
+    const why = (plan: GuardContext['plan'], ev: Parameters<typeof judge>[1], events: LedgerEvent[]) => {
+      const ctx: GuardContext = { spec, state: replay(spec, events), plan, effectivity: sampleEffectivity({ koine: '影子' }), writer: 'koine' };
+      return guard(ctx, { project: 'koine', mode: 'shadow', source: 'session', actor: { session: 'project', label: 'x' }, ...ev })?.reason;
+    };
+    const next = { type: 'finding.assign', subject: 'DD-300', payload: { assignees: ['koine/0.4/A00/T00'], basis: 'OD-D236' } };
+    const read = { ...samplePlan({ defined: [A] }), taskDefined: (t: string) => (t.startsWith('koine/0.3/') ? t === A : undefined), stageRead: (st: string) => st === 'koine/0.3' };
+    expect(why(read, next, opened)).toBe('whether koine/0.4/A00/T00 is defined in the plan is not known: stage koine/0.4 is not in the plan view');
+    expect(why(read, { ...next, payload: { assignees: ['koine/0.3/A05/T09'], basis: 'OD-D236' } }, opened)).toBe('koine/0.3/A05/T09 is not defined in the plan');
+    const unwired = { ...samplePlan(), taskDefined: () => undefined };
+    expect(why(unwired, next, opened)).toBe('whether koine/0.4/A00/T00 is defined in the plan is not known (the plan view is not wired)');
+    // the task guards too: a batch of a task whose stage the view did not read
+    const T4 = 'koine/0.4/A00/T00';
+    const started4 = [
+      stored(1, 'claim.propose', T4, { claim: 'start', record: 'progress/history/koine/x.md', values: {} }),
+      stored(2, 'claim.confirm', T4, { claim: 'start', record: 'progress/history/koine/x.md', values: {}, commit: COMMIT }, { source: 'reconciler' }),
+    ];
+    const none = { inActiveSlot: () => undefined, dependenciesComplete: () => undefined, previousRecordMerged: () => undefined, stageClosed: () => undefined, stageRead: (st: string) => st === 'koine/0.3' };
+    expect(why(none, { type: 'batch.open', subject: T4, payload: { batch: 1, criteria: [] } }, started4)).toBe(`whether ${T4}'s last record is merged is not known: stage koine/0.4 is not in the plan view`);
   });
   it('a shadow trial reads a finding only main holds, as the projection copies it', () => {
     const inMain = [stored(1, 'id.lease', 'DD', { from: 300, to: 309 }, { mode: 'ledger' }), stored(2, 'finding.open', 'DD-300', openPl(), { mode: 'ledger' })];

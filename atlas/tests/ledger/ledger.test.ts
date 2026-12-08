@@ -452,6 +452,23 @@ describe('findings (发现; koine/0.3/A03/T01 no 25–33): the six kinds and the
     const cut = ev(events.length + 1, 'cutover', 'koine', { stage: '0.3', commit: 'c'.repeat(40), deadline: '2027-01-04' });
     expect(Object.keys(replay(fileSpec, [...events, cut]).groups.shadow.findings)).toEqual([]);
   });
+  it('a shadow correction of a finding only main holds corrects a copy: the state and the assignees stay, the correction is the registration in force (review 1, M-1)', () => {
+    const p = replay(fileSpec, events);
+    const fix = events.find(e => e.type === 'finding.open' && e.subject === 'DD-205' && e.corrects !== undefined)!;
+    expect([fix.mode, fix.corrects]).toEqual(['shadow', seqOf('finding.open', 'DD-205')]);
+    const main = p.groups.main.findings['DD-205'];
+    expect(main).toMatchObject({ state: 'RESOLVED', assignees: ['koine/0.3/A05/T01'], severity: '高', text: '节导言没有渲染', registered: fix.corrects });
+    expect(main.notes).toBe('；补记（2026-12-04，koine#1036）：复核时补的依据');
+    // the registration's fields corrected (the severity it wrote too), the notes appended again
+    expect(p.groups.shadow.findings['DD-205']).toEqual({ ...main, text: '节导言没有渲染（更正）', severity: '中', seq: fix.seq, registered: fix.seq });
+    // the same in main: a correction keeps what came after and is the registration in force; a corrects that is no safe integer registers again
+    const open = ev(1, 'finding.open', 'DD-1', { stage: 'koine/0.3', date: '2026-12-01', severity: '中', origin: 'o', text: 't', suggestion: 's', assignees: [A] });
+    const defer = ev(2, 'claim.confirm', 'DD-1', { claim: 'finding', record: b1, values: { defers: ['DD-1'] }, commit: 'c'.repeat(40) });
+    const note = ev(3, 'finding.note', 'DD-1', { text: '补', basis: 'koine#1' });
+    const again = (corrects: unknown) => replay(fileSpec, [open, defer, note, ev(4, 'finding.open', 'DD-1', { text: 't2', suggestion: 's2', assignees: [] }, { corrects })]).groups.main.findings['DD-1'];
+    expect(again(1)).toMatchObject({ state: 'DEFERRED', assignees: [A], text: 't2', suggestion: 's2；补记（2026-12-04，koine#1）：补', registered: 4 });
+    for (const odd of [1.5, 2 ** 60, '1']) expect(again(odd), String(odd)).toMatchObject({ state: 'OPEN', assignees: [], suggestion: 's2', notes: '', registered: 4 });
+  });
   it('an imported row is read from its values and cells, the grade prefix taken off the text', () => {
     expect(replay(fileSpec, events).groups.main.findings['DD-190']).toMatchObject({
       state: 'OPEN', severity: '中', text: '导入的行', suggestion: '建议改归 koine/0.3/A05/T01', assignees: [A], origin: 'koine/0.3/A05/T00 批 1',
