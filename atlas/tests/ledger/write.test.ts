@@ -53,7 +53,7 @@ function setup(o: { effectivity?: Record<string, LedgerState>; plan?: PlanView; 
   let id = 0;
   const deps: AgentDeps = {
     spec, store: new Store(path.join(root, 'state')), server, key: generateKeyPairSync('ed25519').privateKey, worktrees: w,
-    plan: o.plan ?? samplePlan({ slots: [A], complete: [A], merged: [A], closed: ['koine'] }),
+    plan: o.plan ?? samplePlan({ slots: [A], complete: [A], merged: [A], closed: ['koine'], defined: [A] }),
     effectivity: sampleEffectivity(effectivity), now: () => `2026-12-07T11:${String(t++ % 60).padStart(2, '0')}:00Z`,
     newId: () => `write-test-${String(++id).padStart(6, '0')}`,
     // The cutover commit was imported again (koine/0.3/A05/T02 D2): the mirror's answer.
@@ -125,6 +125,14 @@ describe('each command a session writes: preview, write, refusal (inventory no 1
       [['id.lease', 'OD-D', '--from', '11', '--to', '20'], 'id.lease', ['id.lease', 'OD-D', '--from', '21', '--to', '25'], 'lease-size'],
       [['id.return', 'OD-D', '--from', '15', '--to', '20'], 'id.return', ['id.return', 'OD-D', '--from', '3', '--to', '4'], 'not-a-leased-tail'],
       [['id.void', 'OD-D', '--from', '5', '--to', '10'], 'id.void', ['id.void', 'KD', '--from', '1', '--to', '2'], 'other-project-subject'],
+      // the findings (发现; no 25–30): DD's lease first, then a finding registered, graded, assigned, noted and transferred
+      [['id.lease', 'DD', '--from', '1', '--to', '10'], 'id.lease', undefined, ''],
+      [['finding.open', 'DD-1', '--stage', 'koine/0.3', '--date', '2026-12-07', '--severity', '中', '--origin', 'koine/0.3/A03/T01 批 3', '--text', '节导言没有渲染', '--suggestion', '改归 koine/0.3/A03/T01', '--assignees', A], 'finding.open',
+        ['finding.open', 'DD-2', '--stage', 'koine/0.3', '--date', '2026-12-07', '--severity', '未分级', '--origin', 'o', '--text', 't', '--suggestion', 's', '--assignees='], 'unclassified'],
+      [['finding.grade', 'DD-1', '--severity', '高', '--basis', '复核 1'], 'finding.grade', ['finding.grade', 'DD-9', '--severity', '高', '--basis', 'b'], 'no-such-finding'],
+      [['finding.assign', 'DD-1', '--assignees', A, '--basis', 'OD-D1'], 'finding.assign', ['finding.assign', 'DD-1', '--assignees', 'kalyx/0.2/F04/T00', '--basis', 'OD-D1'], 'other-project-task'],
+      [['finding.note', 'DD-1', '--text', '补的依据', '--basis', 'koine#1'], 'finding.note', ['finding.note', 'DD-1', '--text', 't', '--basis', '复核时'], 'form-'],
+      [['finding.transfer', 'DD-1', '--to', 'krepi,kalyx', '--basis', 'OD-D1', '--to-id', '-,CD-40'], 'finding.transfer', ['finding.transfer', 'DD-1', '--to', 'koine', '--basis', 'b'], 'transfer-to-self'],
       [['notice.send', A, '--to', 'krepi,kalyx', '--about', 'koine#999', '--kind', 'pre-merge'], 'notice.send', ['notice.send', A, '--to', 'krepi', '--about', 'x', '--kind', 'gossip'], 'form-'],
       [['notice.ack', '--notice', '6', '--from', 'koine', '--summary', 'read'], 'notice.ack', ['notice.ack', '--notice', '999', '--from', 'koine', '--summary', 's'], 'no-such-notice'],
       [['start', A, '--record', 'progress/history/koine/2026-12-06-a03-t01-start.md'], 'claim.propose', ['start', 'koine/0.3/A03/T02', '--record', 'progress/history/koine/2026-12-08-a03-t02-start.md'], 'dependencies-incomplete'],
@@ -150,7 +158,18 @@ describe('each command a session writes: preview, write, refusal (inventory no 1
       }
       covered.add(argv[0]);
     }
+    // finding.reopen: a DEFERRED finding (the reconciler's defers), the decision answered
+    s.server.inject({ id: 'seed-defers', type: 'claim.confirm', project: 'koine', subject: 'DD-1', mode: 'shadow', source: 'reconciler', actor: { session: 'project', label: 'seed' }, at: '2026-12-07T10:00:00Z', payload: { claim: 'finding', record: 'progress/history/koine/2026-12-06-a03-t01-start.md', values: { defers: ['DD-1'] }, commit: HEX }, expect: 0, sig: SIG });
+    expect(await s.agent.refresh()).toBe(true);
+    const reopen = ['finding.reopen', 'DD-1', '--assignees', A, '--decision', 'OD-D1'];
+    expect((await tool(s, withKoine(s, ['finding.reopen', 'DD-1', '--assignees', A, '--decision', 'OD-D9', '--write']))).text).toContain('refused: decision-unanswered');
+    expect((await tool(s, withKoine(s, [...reopen, '--write']))).code).toBe(0);
+    expect(s.server.events.at(-1)).toMatchObject({ type: 'finding.reopen', payload: { assignees: [A], decision: 'OD-D1' } });
+    covered.add('finding.reopen');
     expect([...covered].filter(c => c !== 'start').sort()).toEqual([...SESSION_KINDS].sort());
+    // the finding as the tool wrote it: a list given for `to` and `to_id` (one value or a list, T61)
+    expect(s.server.events.find(e => e.type === 'finding.transfer')?.payload).toEqual({ to: ['krepi', 'kalyx'], basis: 'OD-D1', to_id: ['-', 'CD-40'] });
+    expect(s.server.events.find(e => e.type === 'finding.open')?.payload).toEqual({ stage: 'koine/0.3', date: '2026-12-07', severity: '中', origin: 'koine/0.3/A03/T01 批 3', text: '节导言没有渲染', suggestion: '改归 koine/0.3/A03/T01', assignees: [A] });
     // slots.set carries the stage of the project's row (DD-233); the answer file's SHA-256 is its bytes'.
     expect(s.server.events.find(e => e.type === 'slots.set')?.payload).toMatchObject({ slots: 2, stage: '0.3' });
     expect(s.server.events.find(e => e.type === 'decision.answer' && e.subject === 'OD-D2')).toMatchObject({ source: 'transcribed', payload: { file: 'answer.json', sha256: createHash('sha256').update('{"answer":"b"}\n').digest('hex') } });
