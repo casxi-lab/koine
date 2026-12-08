@@ -22,8 +22,8 @@ basis: [progress/history/koine/2026-12-08-a01-t03-start.md, progress/history/koi
 - 后续变更：暂无。
 - 依据：回答文件在项目组工件目录 `doc-governance-2026-11-17/koine-03/`（不入库），时刻为 UTC；各题原文与另两项见开工记录与状态页“已决定”。
   1. [ADR-0074](0074-koine-data-layer.md) 决策 5（负责人依据 7 题“解析器”）：仓库根的检查改写为抽取器的诊断，CI 只剩一个门；冻结材料的检查改写或改为摘要锁定，在 S07 的 ADR 中定；同一 PR 修订 ADR-0042 决策 1、4、9、10 与 ADR-0054 决策 4，改 koine 交付计划两处。
-  2. OD-D314（`owner-answers-od-d314.json`，SHA-256 `3fd24a711c61636e0ae638b2965f8e0f84864d228ef0105193b4f0c4d2580576`，08:22:03Z）：第 2 题选“两者组合”，第 3 题选“实测后定时限”，都是推荐项。
-  3. OD-D318（`owner-answers-od-d318.json`，SHA-256 `4e4e3616de0d7923788b06799e2917e6bbf3a1d4b1acfc5142f2d22a160d3aed`，09:23:15Z）：第 1 题“锁 26 份”、第 2 题“都读测试合并提交”、第 3 题“只改排法，余量 +50%”、第 4 题“三批，余 1”、第 5 题“现在批准，合并前一刻写”，都是推荐项。
+  2. OD-D314（`owner-answers-od-d314.json`，SHA-256 `3fd24a711c61636e0ae638b2965f8e0f84864d228ef0105193b4f0c4d2580576`，08:22:03Z 之前）：第 2 题选“两者组合”，第 3 题选“实测后定时限”，都是推荐项。
+  3. OD-D318（`owner-answers-od-d318.json`，SHA-256 `4e4e3616de0d7923788b06799e2917e6bbf3a1d4b1acfc5142f2d22a160d3aed`，09:23:15Z 之前）：第 1 题“锁 26 份”、第 2 题“都读测试合并提交”、第 3 题“只改排法，余量 +50%”、第 4 题“三批，余 1”、第 5 题“现在批准，合并前一刻写”，都是推荐项。
   4. OD-D332（`owner-answers-od-d331.json` 第 2 题，SHA-256 `2378df88e9d7acc0baa8dc817044ad4cf590f51e897e3a2d51038361924ceb3f`，18:52:54Z）：DD-261 选推荐项“并入 A01/T03 批 2”，所选项的说明为“在 cas.ts 钉住锁的 SHA-256（取开工记录里的值，自造库由参数注入）；批 2 的 ADR-0086 写明锁只经 ADR 增改”。
   5. OD-D334（`owner-answers-od-d333.json` 第 2 题，SHA-256 `61baaffe2f1f91e03e6bb3893a58e44a6e0e7ad53eee99025b9e566588b1e7cc`，21:41:19Z）：本 ADR 合并前怎样批准，选推荐项：复核 1 名，没有中级以上意见即合并，有中级以上意见时改后再问负责人（同 ADR-0085 的 OD-D320；另一项为审完再问负责人批准）。
   6. 四份去处表：[`a01-t00-port-map.tsv`](../../progress/data/koine-0.3/a01-t00-port-map.tsv)（138 行）、[`a01-t01-port-map.tsv`](../../progress/data/koine-0.3/a01-t01-port-map.tsv)（290 行）、[`a01-t02-port-map.tsv`](../../progress/data/koine-0.3/a01-t02-port-map.tsv)（126 行）与 [`a01-t03-port-map.tsv`](../../progress/data/koine-0.3/a01-t03-port-map.tsv)（117 行）。
@@ -63,7 +63,7 @@ basis: [progress/history/koine/2026-12-08-a01-t03-start.md, progress/history/koi
 
 ### 说法与读法
 
-13. **其余说法照去处清单改（规则推出：任务行 D4；类别表一行为设计定，随本 ADR 审阅）。** [`a01-t03-d4.tsv`](../../progress/data/koine-0.3/a01-t03-d4.tsv) 74 处中改写 51、删去 4，不改的 19 处照该行 `note`（移植出处、历史事实与点名本任务的计划）。[类别表](../governance/documents.md#类别表) 删去 `check` 一行：它的路径规则（`scripts/*.py`、`tests/*.py`）不再命中文件；类别表以规则页为唯一之家（ADR-0055 决策 1），该决策中的统计表是当时的数目，正文不改。清单之外三处“作业 `extractor`”（`koine@812274fb:docs/governance/documents.md:8`、`koine@812274fb:docs/governance/documents.md:142` 与 `koine@812274fb:docs/governance/metadata.md:56`）与 0.3 阶段计划共用判据 DA 的“作业 `check` 与 `extractor` 通过”，自本 ADR 起读作作业 `check` 中的抽取器一步（DA 一句的读法同开工记录 D3）；这几处的文字由下一次改到该页的 PR 顺手改。
+13. **其余说法照去处清单改（规则推出：任务行 D4；类别表一行为设计定，随本 ADR 审阅）。** [`a01-t03-d4.tsv`](../../progress/data/koine-0.3/a01-t03-d4.tsv) 74 处中改写 51、删去 4，不改的 19 处照该行 `note`（移植出处、历史事实与点名本任务的计划）。[类别表](../governance/documents.md#类别表) 删去 `check` 一行：它的路径规则（`scripts/*.py`、`tests/*.py`）不再命中文件；类别表以规则页为唯一之家（ADR-0055 决策 1），该决策中的统计表是当时的数目，正文不改。清单之外，规则页上写“作业 `extractor`”的四处（`koine@812274fb:docs/governance/documents.md:8`、`koine@812274fb:docs/governance/documents.md:142`、`koine@812274fb:docs/governance/metadata.md:46` 与 `koine@812274fb:docs/governance/metadata.md:56`）在本 PR 改为作业 `check` 中的抽取器一步；0.3 阶段计划共用判据 DA 的“作业 `check` 与 `extractor` 通过”，自本 ADR 起读作唯一的作业 `check` 通过（读法同开工记录 D3）。
 14. **告知四个项目（规则推出：DA 第 3 条与开工记录 D3）。** 退役只改 koine 提交前检查的命令，不改其他项目的写法，所以只告知、不征询：合并之前由项目会话告知 krepi、kalyx、kosmo 与 kyto 的项目会话，新的 koine worktree 不建 `.venv`，提交前检查的命令改为决策 6 的一组，各项目自己仓库的检查与 koine 页上它们的写法不变。
 
 ## 不采纳的方案
