@@ -28,9 +28,9 @@ import { vocab } from '../extractor/lib/vocab.ts';
 import { configureIds, idKeys } from '../shared/ids.ts';
 import { parseStagePlan } from '../extractor/sources/plans-stage.ts';
 import { parseProgressReadme } from '../extractor/sources/status.ts';
-import { factsIndex, ledgerFacts } from '../shared/ledger/facts.ts';
+import { factsIndex, ledgerFacts, type IndexSource } from '../shared/ledger/facts.ts';
 import { planView, type PlanRecord, type PlanStage, type PlanTask, type PlanViewAll, type Reading } from '../shared/ledger/next.ts';
-import type { Group, LedgerEvent, Projection } from '../shared/ledger/projection.ts';
+import type { Group, Projection } from '../shared/ledger/projection.ts';
 import type { LedgerSpec } from '../shared/ledger/spec.ts';
 import { tableSpecOf, withSpec } from './import/read.ts';
 import { BlobCache, GitTree } from './import/tree.ts';
@@ -225,14 +225,15 @@ export async function readPlan(tree: GitTree, cache = new PlanCache(), extra: Re
 /**
  * The plan view on a projection (or its main group): the stages of `plan` and the facts of the main
  * group (and of `events` when given: the stops' until, the waits' seq, the pending claims, the imported
- * findings).
+ * findings). `events` may be the index itself, kept as the events came (DD-217: the agent's and the
+ * reconciler's self-check), so no judgement reads the events again.
  */
-export function viewOn(spec: LedgerSpec, plan: PlanAt, state: Projection | Group, events?: readonly LedgerEvent[], reading: Reading = spec): PlanViewAll {
+export function viewOn(spec: LedgerSpec, plan: PlanAt, state: Projection | Group, events?: IndexSource, reading: Reading = spec): PlanViewAll {
   // The index of the events is computed the first time a fact needs it, once for every project (review 1, low 2).
   let index: ReturnType<typeof factsIndex> | undefined;
-  const lazy = () => (events ? (index ??= factsIndex(spec, events)) : undefined);
+  const lazy = () => (events ? (index ??= typeof events === 'function' ? events() : factsIndex(spec, events)) : undefined);
   const g = 'groups' in state ? state.groups.main : state;
-  return planView(plan.stages, project => ledgerFacts(spec, g, project, lazy), plan.current, reading);
+  return planView(plan.stages, (project, stage) => ledgerFacts(spec, g, project, lazy, stage), plan.current, reading);
 }
 
 /** The plans of the last commits read (the reconciler and the mirror walk commits in order). */
@@ -262,7 +263,7 @@ export class PlanSource {
   }
 
   /** The plan view at `commit` on a projection (and its events); before `load` read the commit, every answer is undefined. */
-  view(spec: LedgerSpec, commit: string, state: Projection, events?: readonly LedgerEvent[]): PlanViewAll {
+  view(spec: LedgerSpec, commit: string, state: Projection, events?: IndexSource): PlanViewAll {
     const plan = this.at(commit);
     return plan ? viewOn(spec, plan, state, events) : UNKNOWN;
   }

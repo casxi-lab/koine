@@ -6,15 +6,16 @@
 // computes the claims again with what the agent computed them with.
 
 import type { TableSpec } from '../../extractor/lib/spec.ts';
+import type { IndexSource } from '../../shared/ledger/facts.ts';
 import type { FindingView } from '../../shared/ledger/guards.ts';
-import type { LedgerEvent, Projection } from '../../shared/ledger/projection.ts';
+import type { Projection } from '../../shared/ledger/projection.ts';
 import type { LedgerSpec } from '../../shared/ledger/spec.ts';
 import { PlanSource } from '../plan.ts';
 import type { ReconcilePlan } from './decide.ts';
 
 export interface ReconcileViews {
   /** The plan view at a commit, on the ledger's projection then (after `planReady` read the commit). */
-  planAt(commit: string, state: Projection, events?: readonly LedgerEvent[]): ReconcilePlan;
+  planAt(commit: string, state: Projection, events?: IndexSource): ReconcilePlan;
   /** Read the plan at a commit (git, asynchronous). */
   planReady(commit: string): Promise<unknown>;
   /** The findings view on the ledger's projection then. */

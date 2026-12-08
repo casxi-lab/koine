@@ -13,7 +13,10 @@
 //    in --dir.
 // 3. The export (ledger/export/, as the agent runs it): a new exporter's first tick loads the branch
 //    (a restart); then one more event, exported in one batch (the cost of every batch at this size).
-// 4. The agent's replay of its mirror, as on each request.
+// 4. The agent: the replay of its mirror each request made before DD-217, and since DD-217 the one
+//    projection and index it keeps (built once at start, then one event at a time; a request with
+//    queued events judges on a copy), which the export reads too; the kept projection's digest is
+//    compared with the replay's.
 // 5. The rebuild (ledger/rebuild.ts): the branch read and checked as the rebuild reads it, its events
 //    posted into a new ledger of the atlas server on the loopback (python3, a new ledger file), read
 //    back and the projection's digest compared.
@@ -29,7 +32,8 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
 import { jcs } from '../shared/ledger/jcs.ts';
-import { groupOfEvent, replay, type LedgerEvent } from '../shared/ledger/projection.ts';
+import { FactsIndexer } from '../shared/ledger/facts.ts';
+import { applyEvent, cloneProjection, emptyProjection, groupOfEvent, replay, type LedgerEvent } from '../shared/ledger/projection.ts';
 import type { LedgerSpec } from '../shared/ledger/spec.ts';
 import { httpServer } from './agent/server.ts';
 import { signEvent } from './agent/sign.ts';
@@ -41,7 +45,7 @@ import { KNOWN, type SnapshotType } from './export/snapshot.ts';
 import { randomChain } from './fixtures.ts';
 import { eventHash } from './hash.ts';
 import { startLedgerServer, stopProcess } from './local-server.ts';
-import { projectionDigest, rebuild } from './rebuild.ts';
+import { digestOf, projectionDigest, rebuild } from './rebuild.ts';
 
 const ATLAS = fileURLToPath(new URL('..', import.meta.url));
 
@@ -131,8 +135,15 @@ async function main(): Promise<void> {
     const all = events;
     const keys = parseKeyDirectory(new Map([['keys.tsv', 'key\tfirst_seq\tlast_seq\tnote\nbench\t1\t-\t-\n'], ['bench.pem', publicPem(privateKey)]]));
     let clock = Date.parse(lastAt) + 60_000;
+    const live = { seq: 0, p: emptyProjection(), ix: new FactsIndexer(spec) };
+    const keep = (ev: LedgerEvent) => {
+      applyEvent(spec, live.p, ev);
+      live.ix.add(ev);
+      live.seq = ev.seq;
+    };
     const exporter = new Exporter({
       spec: () => spec, keys: () => keys, server: { after: async (seq: number) => ({ seq: all.length, events: all.slice(seq, seq + 500) }) }, mirror: () => all, repo,
+      projection: (seq, s) => (s === spec && seq === live.seq ? live.p : undefined),
       view: () => ({ columns: (t: SnapshotType) => KNOWN[t], stages: new Map(spec.projects.map(p => [p, '0.3'])), planTasks: () => undefined, inActiveSlot: () => undefined }),
       now: () => `${new Date((clock += 1000)).toISOString().slice(0, 19)}Z`, reconciledThrough: () => 0, remoteEveryMs: 0,
     });
@@ -140,7 +151,13 @@ async function main(): Promise<void> {
     if (loaded.state !== 'idle' || loaded.head.seq !== count) throw new Error(`a new exporter's first tick ended ${JSON.stringify(loaded)}`);
     step('exportLoadMs', loadMs);
     const [p, replayMs] = await timed(() => replay(spec, all));
-    step('agentReplayMs', replayMs); // what the agent does with its mirror on each request (batch 2's low finding)
+    step('agentReplayMs', replayMs); // what the agent did with its mirror on each request before DD-217 (batch 2's low finding)
+    const [, startMs] = await timed(() => all.forEach(keep));
+    step('agentKeptStartMs', startMs); // once, when the agent starts (DD-217)
+    const [, copyMs] = await timed(() => [cloneProjection(live.p), live.ix.clone()]);
+    step('agentWorkingCopyMs', copyMs); // a request while events are queued: the kept state copied
+    const [, indexMs] = await timed(() => live.ix.index());
+    step('agentIndexMs', indexMs); // the index a plan view reads, once per judgement
     // One more event: the first one again under a new id, its expect the subject's last seq in its group.
     const { seq: _q, prev: _p, hash: _h, sig: _s, corrects: _c, ...firstBody } = firstGenerated;
     const group = groupOfEvent(spec, firstGenerated) === 'shadow' ? p.groups.shadow : p.groups.main;
@@ -151,10 +168,13 @@ async function main(): Promise<void> {
     const extra = { ...body, sig: signEvent(privateKey, body), seq: count + 1, prev: all[count - 1].hash } as unknown as LedgerEvent;
     extra.hash = eventHash(extra);
     all.push(extra);
+    const [, keepMs] = await timed(() => keep(extra));
+    step('agentKeptOneMoreMs', keepMs); // the kept projection and index after one more stored event
     const [one, oneMs] = await timed(() => exporter.tick());
     if (one.state !== 'exported' || one.head.seq !== count + 1) throw new Error(`the export of one more event ended ${JSON.stringify(one)}`);
     step('exportOneMoreMs', oneMs);
     digestAll = projectionDigest(spec, all);
+    report.keptSame = digestOf(live.p) === digestAll;
   }
   events.length = 0;
 

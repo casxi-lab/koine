@@ -104,7 +104,7 @@ describe('which projects are switched and which export is read (no 28, 35)', () 
 
   it('a branch that is not what the export writes is an error (ledger/export/branch.ts)', LIMIT, async () => {
     const r = repo();
-    const events = chain([{ type: 'slots.set', project: 'koine', subject: 'koine', payload: { slots: 6, decision: 'OD-D274', date: '2026-12-05' } }]);
+    const events = chain([{ type: 'slots.set', project: 'koine', subject: 'koine', payload: { slots: 6, decision: 'OD-D274', date: '2026-12-05', stage: '0.3' } }]);
     const files = branchFiles(events, { [renderedPage('koine', '0.3')]: '# x（由台账生成，非权威）\n' });
     commitBranch(r.work, { ...files, '.github/workflows/x.yml': 'on: push\n' }, '2026-12-07T09:00:00Z');
     const v = await viewAt(r, r.cutover('koine'));

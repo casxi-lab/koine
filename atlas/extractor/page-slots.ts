@@ -93,5 +93,5 @@ export function pageSlots(
  * projection and the facts beside it) and the plan's stage (its tasks and merged records).
  */
 export function ledgerSlots(spec: LedgerSpec, plan: PlanStage, events: readonly LedgerEvent[]): Slots {
-  return activeSlots(plan, ledgerFacts(spec, replay(spec, events).groups.main, plan.project, factsIndex(spec, events)), spec);
+  return activeSlots(plan, ledgerFacts(spec, replay(spec, events).groups.main, plan.project, factsIndex(spec, events), plan.stage), spec);
 }

@@ -32,6 +32,7 @@
 // with the alarm, and nothing of that commit is written.
 
 import type { Outcome } from '../agent/agent.ts';
+import type { IndexSource } from '../../shared/ledger/facts.ts';
 import { applyEvent, replay, type LedgerEvent, type Projection } from '../../shared/ledger/projection.ts';
 import type { LedgerSpec } from '../../shared/ledger/spec.ts';
 import { copyCarry, decideMerge, emptyCarry, type Carry, type CommitTable, type Held, type MergeInput, type ReconcilePlan } from '../reconcile/decide.ts';
@@ -65,7 +66,7 @@ export interface MirrorDeps {
   /** Sign and post computed drafts in turn with the sessions (Agent.runInternal, `importer`). */
   write(compute: (events: readonly LedgerEvent[]) => WriteDraft[] | undefined): Promise<'busy' | 'held' | Outcome[]>;
   /** The plan view at a commit (koine/0.3/A03/T01: ledger/plan.ts, after `planReady`). */
-  planAt(commit: string, state: Projection, events?: readonly LedgerEvent[]): ReconcilePlan;
+  planAt(commit: string, state: Projection, events?: IndexSource): ReconcilePlan;
   /** Read the plan at a commit before planAt is asked about it; absent: planAt needs nothing read. */
   planReady?(commit: string): Promise<unknown>;
   effectiveDay(): string | undefined;

@@ -215,7 +215,7 @@ describe('the agent\'s guards on the plan view (no 73)', () => {
     const server = new FakeServer();
     server.inject(confirmStart(A));
     server.inject(confirmStart(C));
-    server.inject(ev('slots.set', 'koine', { slots: 1, decision: 'OD-D301', date: '2026-12-06' }));
+    server.inject(ev('slots.set', 'koine', { slots: 1, decision: 'OD-D301', date: '2026-12-06', stage: '0.3' }));
     const { agent } = agentWith(planAt(), server);
     await agent.refresh();
     // N = 1: A holds the slot, C is out of it.
@@ -288,7 +288,7 @@ describe('the reconciler\'s start guard at the merge (no 75, review 1 M3)', () =
     // B's dependency A is not COMPLETE.
     expect(decide([confirmStart(A)])).toEqual([['claim.reject', B, 'dependencies-incomplete']]);
     // A is COMPLETE, but the one slot is the owner's designation of C.
-    expect(decide([confirmStart(A), closeA, ev('slots.set', 'koine', { slots: 1, decision: 'OD-D301', date: '2026-12-06' }), ev('slot.assign', C, { decision: 'OD-D302' })]))
+    expect(decide([confirmStart(A), closeA, ev('slots.set', 'koine', { slots: 1, decision: 'OD-D301', date: '2026-12-06', stage: '0.3' }), ev('slot.assign', C, { decision: 'OD-D302' })]))
       .toEqual([['claim.reject', B, 'not-in-slot']]);
     // A is COMPLETE and B holds a slot: confirmed.
     expect(decide([confirmStart(A), closeA])).toEqual([['claim.confirm', B, '']]);
@@ -299,7 +299,7 @@ describe('the export\'s T56 (no 76) and the same slots in every place that calls
   const COLUMNS = (t: keyof typeof KNOWN) => [...KNOWN[t]];
   const events = (): LedgerEvent[] => [
     confirmStart(A), confirmStart(C), confirmStart(R), ev('batch.open', R, { batch: 1, criteria: ['D1'] }),
-    ev('slots.set', 'koine', { slots: 1, decision: 'OD-D301', date: '2026-12-06' }),
+    ev('slots.set', 'koine', { slots: 1, decision: 'OD-D301', date: '2026-12-06', stage: '0.3' }),
   ].map((e, i) => ({ ...e, seq: i + 1 }) as unknown as LedgerEvent);
   const plan = planAt({ records: [{ path: `${H}/2026-12-01-a00-t00-start.md`, kind: 'start', task: A }, { path: `${H}/2026-12-01-a01-t00-start.md`, kind: 'start', task: C }, { path: `${H}/2026-12-01-a04-t00-start.md`, kind: 'start', task: R }, { path: `${H}/2026-12-02-a04-t00-batch1.md`, kind: 'batch', task: R, batch: 1 }] });
 
