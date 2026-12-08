@@ -885,10 +885,11 @@ describe('snapshots (rows 70–72 and 91)', () => {
     expect(body.map(r => [r[header.indexOf('id')], r[header.indexOf('severity')], r[header.indexOf('seq')]])).toEqual([['DD-9', '高', '4'], ['DD-210', '中', '1']]);
     expect(out.notes.filter(n => n.includes('findings.tsv'))).toEqual([]);
   });
-  it('status.md through the view the ledger agent builds: a decision the ledger answered is in 已决定 with the reconciler\'s 记入, a finding it registered in 发现登记 (DD-240)', () => {
+  it('status.md through the view the ledger agent builds: once switched, a decision the ledger answered is in 已决定 with the reconciler\'s 记入, a finding it registered in 发现登记 (DD-240)', () => {
     const cells = ['OD-D290', '要不要', '`koine/0.3/A05/T01` D1', '要；决定前停在 D1'];
     const evs = sealed(privateKey, [
       { type: 'genesis', subject: 'koine', mode: 'derived', payload: { fact: 'decision.row', value: { id: 'OD-D290', page: 'progress/projects/koine-0.3.md', table: 'open', after: null, cells }, source: 'koine@0000000:progress/projects/koine-0.3.md:40' } },
+      { type: 'cutover', subject: 'koine', payload: { stage: '0.3', commit: 'c'.repeat(40), deadline: '2027-01-06' } },
       finding('DD-9'),
       { type: 'decision.answer', subject: 'OD-D290', payload: { answer: '要', answered_by: 'owner', file: 'a.json', sha256: 'a'.repeat(64) }, at: '2026-12-08T20:00:00Z' },
     ]);
@@ -897,6 +898,11 @@ describe('snapshots (rows 70–72 and 91)', () => {
     const v = agentExportView({ main: () => main, taken: () => [], recordedIn: d => (d === 'OD-D290' ? record : undefined) });
     const page = snapshotFiles(spec, replay(spec, evs), Extras.from(spec, evs), v, evs).files.get('snapshot/koine-0.3/status.md')!;
     expect(page.split('\n## 待负责人决定\n')[1].split('\n### 已决定\n')[0]).not.toContain('OD-D290');
+    // before the cutover the page is the page as imported: OD-D290 open, no DD-9
+    const before = evs.filter(e => e.type !== 'cutover');
+    const shadow = snapshotFiles(spec, replay(spec, before), Extras.from(spec, before), v, before).files.get('snapshot/koine-0.3/status.md')!;
+    expect(shadow.split('\n## 待负责人决定\n')[1].split('\n### 已决定\n')[0]).toContain('| OD-D290 | 要不要 |');
+    expect(shadow).not.toContain('DD-9');
     expect(page).toContain(`| OD-D290 | 2026-12-08 | 要 | [2026-12-08-a05-t01-batch2](../../${record}) |`);
     expect(page).toContain(`| DD-9 | 2026-12-05 | OPEN | koine/0.3/A05/T00 批 4 | （中）finding DD-9 | koine/0.3/A03/T01 | \`${A}\` |`);
   });

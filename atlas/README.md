@@ -2158,16 +2158,18 @@ koine/0.3/A05/T02 D1 and D2), in `ledger/import/`:
   task's work state and result from the projection; the slots from the projection; each section's
   intro as imported, between its heading and its table, DD-241), its first line saying 由台账生成，
   非权威, its links relative to `snapshot/<project>-<stage>/status.md`; the export's `render`
-  (`exportRenderer`, built in the agent's export view with its `recordedIn`). The findings and the
-  decisions come from the projection (DD-240): an imported finding keeps its cells but those the
-  ledger changed since (state, date, source, grade and text, suggestion with its notes, assignees),
-  in the table its state belongs to, and a finding the ledger registered on the stage is added; an
+  (`exportRenderer`, built in the agent's export view with its `recordedIn`). Once the project is
+  switched (its cutover in main reads `cutover`), the findings and the decisions come from the
+  projection (DD-240): an imported finding keeps its cells but those the ledger holds otherwise
+  (state, date, source, grade and text, suggestion with its notes, assignees), in the table its
+  state belongs to, and a finding the ledger registered on the stage is added; an
   imported open decision the ledger answered goes to 已决定, and one the ledger asked is added to its
   table; the texts are the events' (question, options, answer, the answer's day in
   America/Los_Angeles), 记入 links `recordedIn` (T57's recorded_in, else `—`). The rows the ledger
   added or moved come after the imported ones, or before them in a table the page wrote newest first
-  (krepi's 已决定). In the shadow period the projection's findings and decisions are the imported ones,
-  so the page is what it was. The relative
+  (krepi's 已决定). Before the cutover the page is authoritative and the rendered page is the page as
+  imported, though the replayed records may already hold a finding otherwise (a record's `absorbs`
+  the page has not followed; T61 shows the ledger's). The relative
   links resolve only where the page is put back in its place on main (a rollback, D5), not on the
   `ledger` branch, as a design decision (review 1 L3).
 - `compare.ts`: the rendered page against the page, the seven tables' headers and rows; white space

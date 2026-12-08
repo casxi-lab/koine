@@ -13,13 +13,17 @@
 // - the active slots from the projection (T60's value, OD-D285 question 2);
 // - a finding's state as imported (RESOLVED only where a record resolves it, ADR-0082 decision 18),
 //   in the table its state belongs to;
-// - the findings and the decisions from the projection (DD-240): an imported finding's cells the
-//   ledger changed since (its state, date, source, grade and text, suggestion with its notes, and
-//   assignees; the cells it did not change stay as written), and a finding the ledger registered on
-//   this stage; an imported open decision the ledger answered, in 已决定, and a decision the ledger
-//   asked, in its table; their texts from the events (question, options, answer; the answer's day in
+// - once the project is switched (its cutover in main reads `cutover`: the ledger is authoritative), the
+//   findings and the decisions from the projection (DD-240): an imported finding's cells the ledger
+//   holds otherwise (its state, date, source, grade and text, suggestion with its notes, and
+//   assignees; the cells it agrees on stay as written), and a finding the ledger registered on this
+//   stage; an imported open decision the ledger answered, in 已决定, and a decision the ledger asked,
+//   in its table; their texts from the events (question, options, answer; the answer's day in
 //   America/Los_Angeles) and 记入 from `recordedIn` (T57's recorded_in). The rows the ledger added
-//   or moved come after the imported ones, or before them in a table written newest first.
+//   or moved come after the imported ones, or before them in a table written newest first. Before
+//   the cutover the page is authoritative and the rendered page is the page as imported: the
+//   replayed records may already hold a finding otherwise than the page (a record's `absorbs` the
+//   page has not followed), which T61 shows and the page's comparison does not take as the page's.
 // Each section's intro is the imported one (`section.intro`), as written, between its heading and its
 // table (DD-241): what the extractor reads in an intro (the sources of kosmo's findings, the decisions
 // kyto and krepi wrote in prose) reads the same here as on the page, so the shadow comparison finds no
@@ -131,8 +135,9 @@ export function renderStatus(o: RenderOptions, project: string, stage: string, e
     c[2] = t ? t.result : o.spec.work.result;
     return c;
   };
-  // A finding's cells: as imported, but for what the ledger changed since (DD-240).
-  const finding = (id: string): Finding | undefined => (Object.hasOwn(g.findings, id) ? g.findings[id] : undefined);
+  // A finding's cells: as imported, but, once the project is switched, for what the ledger holds otherwise (DD-240).
+  const switched = Object.hasOwn(g.cutovers, project) && g.cutovers[project].state === 'cutover';
+  const finding = (id: string): Finding | undefined => (switched && Object.hasOwn(g.findings, id) ? g.findings[id] : undefined);
   const findingCells = (f: Fact): string[] => {
     const c = cellsOf(f);
     const v = f.value;
@@ -152,7 +157,7 @@ export function renderStatus(o: RenderOptions, project: string, stage: string, e
   const isOpen = (f: Fact) => stateOf(f) === o.spec.finding.open;
   // The findings the ledger registered on this stage (no imported row of any page), by number.
   const imported = new Set(facts.filter(f => f.fact === 'finding.row').map(f => f.key));
-  const added = Object.keys(g.findings).filter(id => !imported.has(id) && ownerOf(o.spec, id) === project && g.findings[id].stage === `${project}/${stage}`).sort(byNumber);
+  const added = switched ? Object.keys(g.findings).filter(id => !imported.has(id) && ownerOf(o.spec, id) === project && g.findings[id].stage === `${project}/${stage}`).sort(byNumber) : [];
   const addedCells = (id: string): string[] => {
     const p = g.findings[id];
     return [id, p.date, p.state, fromRoot(p.origin, here), fromRoot(findingText(p.severity, p.text), here), fromRoot(p.suggestion, here), tasksCell(p.assignees)];
@@ -160,7 +165,7 @@ export function renderStatus(o: RenderOptions, project: string, stage: string, e
 
   // The decisions: an imported open one the ledger answered goes to 已决定; the ones the ledger asked are added (DD-240).
   const texts = decisionTexts(o.spec, events);
-  const answered = (id: string) => Object.hasOwn(g.decisions, id) && g.decisions[id].state === 'answered';
+  const answered = (id: string) => switched && Object.hasOwn(g.decisions, id) && g.decisions[id].state === 'answered';
   const recorded = (id: string): string => {
     const at = o.recordedIn?.(id);
     if (at === undefined) return DASH;
@@ -178,7 +183,7 @@ export function renderStatus(o: RenderOptions, project: string, stage: string, e
     return [id, typeof q.question === 'string' ? q.question : DASH, tasksCell([...d.tasks, ...d.criteria]), strList(q.options).join('；') || DASH];
   };
   const importedDecisions = new Set(facts.filter(f => f.fact === 'decision.row').map(f => f.key));
-  const askedHere = Object.keys(g.decisions).filter(id => !importedDecisions.has(id) && ownerOf(o.spec, id) === project).sort(byNumber);
+  const askedHere = switched ? Object.keys(g.decisions).filter(id => !importedDecisions.has(id) && ownerOf(o.spec, id) === project).sort(byNumber) : [];
 
   const out: string[] = [
     `# ${project} ${stage} 阶段：当前状态（${RENDER_MARK}）`,
