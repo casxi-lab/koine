@@ -406,7 +406,10 @@ koine/0.3/C01/T00; none is a criterion of a koine task. The `ledger` ruleset is 
    setting: it runs on main once merged; a manual run (`gh workflow run ledger-review.yml`) is the
    first check.
 
-The writing tool's check of the socket's owner before it connects is koine/0.3/A03/T01's (DD-203).
+The writing tool (`npm run -s ledger:write`, [../README.md](../README.md#the-writing-tool)) reads
+the socket's peer right after it connects and sends nothing unless the peer runs as the agent's user
+(DD-203): a session gives it the socket and that user (`ATLAS_LEDGER_SOCKET`,
+`ATLAS_LEDGER_AGENT_USER`, a user name or uid), and the native module built in its checkout.
 
 ## Pusher
 

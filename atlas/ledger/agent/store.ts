@@ -33,6 +33,48 @@ export interface ProjectState {
 
 const emptyProject = (): ProjectState => ({ queue: [], taken: {}, rejections: [] });
 
+/** What the agent reads and writes of its state (agent.ts): the Store, or a MemoryStore for a preview. */
+export type AgentStore = Pick<Store, 'mirror' | 'head' | 'append' | 'project' | 'saveProject' | 'projects'>;
+
+/**
+ * The agent's state in memory, from given events (koine/0.3/A03/T01: the writing tool's preview when
+ * the ledger agent is unreachable judges on the exported events with the agent's own code, and
+ * keeps nothing; OD-D290 question 3). The chain is not checked: the events were checked on export.
+ */
+export class MemoryStore implements AgentStore {
+  private readonly events: LedgerEvent[];
+  private readonly states = new Map<string, ProjectState>();
+
+  constructor(events: readonly LedgerEvent[]) {
+    this.events = [...events];
+  }
+
+  mirror(): readonly LedgerEvent[] {
+    return this.events;
+  }
+
+  head(): { seq: number; hash: string } {
+    const last = this.events[this.events.length - 1];
+    return last ? { seq: last.seq, hash: last.hash as string } : { seq: 0, hash: ZERO_HASH };
+  }
+
+  append(events: readonly LedgerEvent[]): void {
+    this.events.push(...events);
+  }
+
+  project(project: string): ProjectState {
+    return structuredClone(this.states.get(project) ?? emptyProject());
+  }
+
+  saveProject(project: string, state: ProjectState): void {
+    this.states.set(project, structuredClone(state));
+  }
+
+  projects(): string[] {
+    return [...this.states.keys()].sort();
+  }
+}
+
 function writeWhole(file: string, text: string): void {
   const tmp = `${file}.tmp`;
   const fd = openSync(tmp, 'w', 0o600);
