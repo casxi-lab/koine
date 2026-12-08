@@ -1001,4 +1001,43 @@ describe('denominators of later records and ticks of the start record (ADR-0081 
     const e = byId(join(world()));
     expect((e.get(`${T1}#D2`) as Criterion).checked).toEqual({ batch: 0, record: `${H}/2026-11-01-f00-t01-start.md`, day: '2026-11-01', prs: [] });
   });
+
+  // Review 1 M1 of batch 2: a batch's counts are judged by the denominators as they stood when its record
+  // was written, not by the latest (ADR-0081 decision 7: a claim's denominator is the latest stated by then).
+  const counted = (records: ParsedRecord[]) => {
+    const tasks = [task(1)];
+    const crit = tasks.flatMap(t => t.criteria.map(c => criterion(t.id, c.split('#')[1])));
+    const e = byId(join(input({
+      plans: [project({ versions: ['krepi@0.1'] }), version(), milestone({ tasks: tasks.map(t => t.id) }), ...tasks, ...crit],
+      status: { [T1]: status(T1, { work: 'IN PROGRESS' }) },
+      records,
+    })));
+    return e.get(`${T1}#D1`) as Criterion;
+  };
+  const rec = (path: string, day: string, over: Partial<ParsedRecord>) => record(`${H}/${path}`, { day, addedAt: `${day}T12:00:00-08:00`, task: T1, tasks: [T1], ...over });
+  const start = rec('2026-11-01-f00-t01-start.md', '2026-11-01', { recordKind: 'start', fieldConfidence: fm, denominators: { D1: { total: 10 } } });
+
+  it('judges a batch\'s count by the denominator stated by then, when a later plan change raises it (review 1 M1)', () => {
+    const c = counted([
+      start,
+      rec('2026-11-02-f00-t01-batch1.md', '2026-11-02', { batch: 1, progress: { D1: '10/10' } }),
+      rec('2026-11-03-f00-t01-plan-change.md', '2026-11-03', { recordKind: 'plan-change', fieldConfidence: fm, denominators: { D1: { total: 12 } } }),
+      rec('2026-11-04-f00-t01-batch2.md', '2026-11-04', { batch: 2, progress: { D1: '12/12' } }),
+    ]);
+    expect(c.denominator).toEqual({ total: 12, record: `${H}/2026-11-03-f00-t01-plan-change.md` });
+    expect(c.progress.map(p => [p.batch, `${p.done}/${p.total}`, p.confidence])).toEqual([[1, '10/10', undefined], [2, '12/12', undefined]]);
+  });
+
+  it('judges the count of a record that also states the denominator by its own, and a later count by the later one (review 1 M1)', () => {
+    const c = counted([
+      start,
+      rec('2026-11-02-f00-t01-batch1.md', '2026-11-02', { batch: 1, fieldConfidence: fm, denominators: { D1: { total: 11 } }, progress: { D1: '11/11' } }),
+      rec('2026-11-03-f00-t01-plan-change.md', '2026-11-03', { recordKind: 'plan-change', fieldConfidence: fm, denominators: { D1: { total: 9 } } }),
+      rec('2026-11-04-f00-t01-batch2.md', '2026-11-04', { batch: 2, progress: { D1: '9/9' } }),
+      rec('2026-11-05-f00-t01-batch3.md', '2026-11-05', { batch: 3, progress: { D1: '11/11' } }),
+    ]);
+    expect(c.denominator).toEqual({ total: 9, record: `${H}/2026-11-03-f00-t01-plan-change.md` });
+    // Batch 3 counts against 9, stated before it: low.
+    expect(c.progress.map(p => [p.batch, `${p.done}/${p.total}`, p.confidence])).toEqual([[1, '11/11', undefined], [2, '9/9', undefined], [3, '11/11', 'low']]);
+  });
 });

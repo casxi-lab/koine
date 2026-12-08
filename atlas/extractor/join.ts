@@ -178,16 +178,20 @@ type Denominators = Map<string, { total?: number; counts?: number[]; record: Ent
  * else it stays where the text put it, or is dropped when it was loose. Several counters of one
  * criterion are never summed: the one with the denominator's total is the value, `text` keeps them
  * all, and `confidence` is 'low' when none fits the denominator. Each batch's `progress` (and its
- * record's) is rewritten to the result, so the matrix, the timeline and the record page agree.
+ * record's) is rewritten to the result, so the matrix, the timeline and the record page agree. A
+ * batch's counters are judged by `at(record)`, the denominators as they stood when its record was
+ * written (0.3's DD-211), when given, else by `denominators`.
  */
 export function assignCounters(
   keys: string[], batches: Batch[], records: readonly HistoryRecord[], denominators: Denominators,
+  at?: (record: EntityId) => Denominators,
 ): Map<string, Criterion['progress']> {
   const out = new Map<string, Criterion['progress']>();
-  const totalOf = (k: string) => denominators.get(k)?.total;
-  const fits = (k: string, m: number) => { const d = denominators.get(k); return !!d && (d.total === m || (d.counts ?? []).includes(m)); };
   const byKey = (a: string, b: string) => Number(a.slice(1)) - Number(b.slice(1)) || a.localeCompare(b);
   for (const b of batches) {
+    const den = at?.(b.record) ?? denominators;
+    const totalOf = (k: string) => den.get(k)?.total;
+    const fits = (k: string, m: number) => { const d = den.get(k); return !!d && (d.total === m || (d.counts ?? []).includes(m)); };
     const r = records.find(x => x.id === b.record);
     const entries: { key?: string; done: number; total: number; text: string; loose: boolean }[] = [];
     for (const [k, v] of Object.entries(b.progress)) {
@@ -199,7 +203,7 @@ export function assignCounters(
     }
     if (entries.length === 0) continue;
     for (const e of entries) {
-      if (e.key && denominators.has(e.key) && !fits(e.key, e.total)) {
+      if (e.key && den.has(e.key) && !fits(e.key, e.total)) {
         const alt = keys.filter(x => x !== e.key && totalOf(x) === e.total);
         if (alt.length === 1) e.key = alt[0];
       }
@@ -217,7 +221,7 @@ export function assignCounters(
       const pick = g.find(e => e.total === total) ?? g.find(e => fits(key, e.total)) ?? g[0];
       const text = uniq(g.map(e => e.text)).join('、');
       progress[key] = text;
-      const unsure = denominators.has(key) && !fits(key, pick.total);
+      const unsure = den.has(key) && !fits(key, pick.total);
       const list = out.get(key) ?? out.set(key, []).get(key)!;
       list.push({
         record: b.record, batch: b.n, done: pick.done, total: pick.total, ...(b.day ? { day: b.day } : {}),
@@ -774,12 +778,24 @@ export function join(input: JoinInput): JoinOutput {
     // Denominators (ADR-0081 decision 7; 0.3's DD-211): each criterion's from the latest record that
     // states it, a start record of the task (its front matter, else its 分母清单) or any other record
     // whose front matter writes `denominators`: one of the task's own under the criterion key, any
-    // record under the criterion reference (stating, below).
+    // record under the criterion reference (stating, above).
     const denominators = new Map<string, { total?: number; text?: string; counts?: number[]; record: EntityId }>();
     const own = primary.filter(r => r.recordKind === 'start' || r.fieldConfidence?.denominators === 'front-matter')
       .flatMap(r => Object.entries(r.denominators ?? {}).filter(([k]) => !k.includes('#')).map(([k, d]) => ({ r, k, d })));
-    for (const x of [...own, ...(stating.get(t.id) ?? [])].sort((a, b) => statedOrder(a.r, b.r))) denominators.set(x.k, { ...x.d, record: x.r.id });
-    const counters = assignCounters(t.criteria.map(id => criteria.get(id)?.key).filter((k): k is string => !!k), batches, primary, denominators);
+    const statements = [...own, ...(stating.get(t.id) ?? [])].sort((a, b) => statedOrder(a.r, b.r));
+    for (const x of statements) denominators.set(x.k, { ...x.d, record: x.r.id });
+    // A batch's counts are judged by the denominators as they stood when its record was written (a
+    // claim's denominator is the latest stated by then): those of the records stated no later than it
+    // (statedOrder), itself included; a criterion none of them states takes its first.
+    const recordOf = new Map(primary.map(r => [r.id, r]));
+    const denominatorsAt = (id: EntityId): Denominators => {
+      const r = recordOf.get(id);
+      if (!r) return denominators;
+      const at: Denominators = new Map();
+      for (const x of statements) if (!at.has(x.k) || statedOrder(x.r, r) <= 0) at.set(x.k, { ...x.d, record: x.r.id });
+      return at;
+    };
+    const counters = assignCounters(t.criteria.map(id => criteria.get(id)?.key).filter((k): k is string => !!k), batches, primary, denominators, denominatorsAt);
     // Ticks stated outside a criteria line, by any record that names the task (records.ts StatedTick).
     const stated = rs.flatMap(r => ((r as RecordX).ticks ?? []).filter(k => k.task === t.id).map(k => ({ r, k })))
       .sort((a, b) => TICK_RANK[a.k.from] - TICK_RANK[b.k.from]);
