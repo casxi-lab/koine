@@ -542,6 +542,326 @@ NetComponents 一行是经销商上传到聚合页的数量，没有在各经销
 - 判据 D4–D6：级 1 的审查报告放项目组工件目录 `kyto/0.1-e00-t01/reviews/`（R27）；负责人选型 ADR 与随它改的 krepi 目标全集两处（R30）；kyto 文档的改写（R31）。
 - 候选的初筛与研究底稿：项目组工件目录 `kyto/0.1-e00-t01/` 中的范围分析、市场初筛与研究底稿是工作底稿，本提案不引用，参数都回到制造商资料（R02）。
 
+## 补充：穹顶片键盘
+
+- **性质**：`kyto/0.1/E00/T01` 批 2 的补充（[横握重做的计划变更记录](../../progress/history/kyto/2026-11-23-landscape-redo-plan-change.md)会话推出 2，`koine@cc07ab38:progress/history/kyto/2026-11-23-landscape-redo-plan-change.md:70–73`；负责人第 107 批选“另开键盘补充，查穹顶片键盘”，第 159 批开批 2）。按任务行 D1 的补充一句另列穹顶片键盘（按键垫或面膜加金属穹顶片的拇指 QWERTY），D2、D3 对它们同样写；交负责人作选型 ADR（D5）的比较输入，选型 ADR 在原提案与本节的全部候选中选定。本节不改原提案的候选、[推荐默认](#推荐默认)与其他已合入的各节（会话推出 2 的“补充的形式”，同 `:68`）。本节只比较，不采购，不发询价或索样请求（CP-4）；不写固件代码（不含）；[补充内的比较](#补充内的比较)中的起草建议不是决定。
+- **判据与读法**：任务行 `koine@cc07ab38:plans/kyto-0.1.md:109` 中 D1 的补充一句（≤3 个穹顶片键盘，另写键盘组件的总厚），共用判据 CP-1–CP-4（`koine@cc07ab38:plans/kyto-0.1.md:38–41`），开工记录冻结的读法 R01–R34 与参数 P01–P32。会话推出 2 的改读（`koine@cc07ab38:progress/history/kyto/2026-11-23-landscape-redo-plan-change.md:72`）：R01 读作本节另列 ≤3 个穹顶片键盘，现成的键盘组件与自配的做法都可，键盘组件的总厚写在 P26；R23 照原样适用，每个候选写按键垫与穹顶片是现成件还是须开模，须开模的写明依赖、不作推荐默认；扫描路径按 [ADR-0049](../decisions/0049-krepi-display-input-connections.md) 决策 5 的输入路径一句筛选（RP1 xHCI 上的 USB HID，根口直连或经一级集线器；RP1 的 I²C 加一根 RP1 GPIO 中断，或没有中断线时的 I²C 轮询；不含经 RP1 GPIO 的矩阵扫描与 DWC2，`koine@cc07ab38:docs/decisions/0049-krepi-display-input-connections.md:61`），不接 DWC2（[ADR-0050](../decisions/0050-kyto-dwc2-device-port.md) 决策 1，`koine@cc07ab38:docs/decisions/0050-kyto-dwc2-device-port.md:44–47`）；R20 读作按已合入的 ADR-0049 核对，不再用后备；R27 的级 1、R33 的告知同样适用。候选的计数按“每项”单独计，候选不足或没有时照写，不是停止条件（`:71`）。
+- **基线与日期**：`koine@cc07ab38`（main），本节所引 koine 文件的行号都按这个提交。查询日期 2026-12-08（America/Los_Angeles），取页时间写 UTC（2026-12-08T19:10Z–19:15Z）；新下的副本在项目组工件目录 `kyto/0.1-e00-t01/sources/` 下的四个 `*-20261208` 目录，各有 `ACCESS.tsv` 与 `SHA256SUMS`。原提案的副本沿用，id 同原提案的[出处](#出处)；其中 Solder Party 的 KeebDeck Keyboard 说明页、下载页与尺寸页 2026-12-08 重取，与 2026-11-14 的副本逐字节相同（SHA-256 同），键盘件的设计仓库最新提交仍是 `f1c074c`（`kdk-commits`）。原提案的 CP-2 数值（RP2040、TCA8418）按 R25 在 D5 之前不重查；KeebDeck 两个渠道页 2026-12-08 重取，写在[补充的渠道](#补充的渠道p23)。
+- **写法**：同本提案开头的“写法”一条。另：“按图读（3D 模型）”指从制造商仓库中的 3D 模型（STEP）与封装文件的坐标、偏移读出的值，模型不是尺寸图，不进标称列；“计算”写输入。原提案已有、本节不变的格写“同原提案的 Pxx”并给出所在节，不重抄出处。
+- **用途**：D5 的比较输入；横握形态任务重开后，键盘取本节的候选（`koine@cc07ab38:progress/history/kyto/2026-11-23-landscape-redo-plan-change.md:76`），[补充的结构配合项与总厚](#补充的结构配合项与总厚p26)写成它可直接取用的表（R26）。[补充 D2](#补充-d2输入路径)的接口列供 krepi 读取，krepi 的输入路径假设以 ADR-0049 决策 5 为准，本节不替 krepi 定；本节合入后由会话告知 krepi 会话（R33）。
+- **负责人的决定与落点**（原文与题面在项目组工件目录 `kyto/0.1-line/decisions.md`，见[补充的出处](#补充的出处)的 `dec-25-159`；已定的不重议）：
+
+| 批次 | 所选或所答（照原文） | 本节的落点 |
+| --- | --- | --- |
+| 第 25 批（`:196`） | 候选：“2 个分立方案加至多 1 个模组 (Recommended)”，读法举 RP2040 与 TCA8418 | 原提案的组成。本节的自配做法沿用这两个扫描件，不另选型号，使两个自配候选与原提案的分立方案只差按键件；改用别的扫描件属选型 ADR |
+| 第 104 批（`:1118–1120`） | 形态 “uConsole 式平板机身”；厚度 “软包电池的路径 20 mm……” | 键盘组件的总厚作比较的一维（P26，[补充内的比较](#补充内的比较)） |
+| 第 107 批（`:1161`、`:1167`） | 键盘：“另开键盘补充，查穹顶片键盘”（推荐项是“沿用分立贴片开关”）；选项说明 “不开模的约束要另查” | 本节；R23 的核对写在每个候选的 P08 与[补充所查的范围与不取的件](#补充所查的范围与不取的件) |
+| 第 108 批（`:1176`） | 键区：“基本形态不带，作变体 (Recommended)” | 数学与导航键区不作筛选项；三个候选都没有键区，变体要第二个按键件与扫描源，写在 P07 |
+| 第 159 批（`:1748–1749`） | “E00/T01 批 2 (Recommended)”；“约 7 个：研究起草 1+评审 5+记录 1（都中） (Recommended)” | 本节初稿由 1 个研究兼起草的代理写成 |
+
+### 补充所查的范围与不取的件
+
+筛选规则：改读后的 R01（穹顶片的拇指 QWERTY，按键垫或面膜加金属穹顶片）；R03（参数取自制造商公开的资料，不需账户、保密协议、询价或索样；渠道页面只用于 CP-2，论坛、社区目录与第三方评测不作出处）；R16（固件按决策 7 能由 kyto 改写；背光已装的按 ADR-0046 决策 2）；R23（须开模的写明依赖，不作推荐默认；同类中另有不须开模的，须开模的不占名额）；ADR-0049 决策 5 的输入路径一句与 ADR-0050 决策 1。所查的范围只是下表所列，不是穹顶片键盘的全部市场。
+
+| 范围 | 所见 | 结果 | 出处 |
+| --- | --- | --- | --- |
+| Solder Party 的 KeebDeck 系列（说明页、设计仓库与自营店铺） | KeebDeck Keyboard（6 行 × 13 列封装，69 键，硅胶按键垫加粘贴式金属穹顶片，单独出售）；KeebDeck Basic（用它的 USB 模组，原提案的模组候选）；仓库另有 4×11、4×12、5×11 三种尺寸的模型与封装，README 写只有 6x13 一种是定稿 | KeebDeck Keyboard 作两个自配候选的按键件；KeebDeck Basic 作模组候选；其余尺寸不取（下表） | `kd-kbd:681–683`；`kdk-readme:5`、`:17`；`kdk-tree`；`lectronz-store` |
+| Solder Party 的 BlackBerry 键盘系列 | BBQ20KBD（BB Q20 键盘，RP2040，背光已装）；Keyboard PMOD（BB Q10 键盘，ATSAMD20，经 I²C 控制背光）；Keyboard FeatherWing Rev 2（键盘与 2.6″ 屏等合在一块 Feather 扩展板上） | 都不取（下表） | `sp-bbq20:688`；`sp-pmod:685`；`sp-fw2:687–693`；`lectronz-store` |
+| 其他带键盘控制器的小键盘 | LILYGO T-Keyboard；ClockworkPi PicoCalc 键盘；M5Stack Unit CardKB v1.1（CardKB2 的说明页在所试的地址返回 404）；ClockworkPi uConsole 键盘（原提案已按 R16 不列） | 都不取（下表） | `lilygo-tkb`；`cwpi-picocalc`；`m5-cardkb`；原提案[模组的取舍](#模组的取舍) |
+| 金属穹顶的制造商（自配做法的另一种：现成穹顶加定制按键垫或面膜） | Nicomatic：标准穹顶直径 6、8.4、10 与 12.2 mm，力 170–420 g，“up to 1 million cycles”（制造商的新闻页，不是规格书）；Snaptron 与 C&K 的穹顶页面对本机返回 403，没有取得 | 不取（下表） | `nicomatic-domes:679`；`dome-scan` 的 `ACCESS.tsv` |
+| 接 RP1 GPIO 直接扫描的做法（路径三） | 自配做法可以把行列直接接 CM5 的 GPIO | 不取：ADR-0049 决策 5 不含经 RP1 GPIO 的矩阵扫描 | `koine@cc07ab38:docs/decisions/0049-krepi-display-input-connections.md:61` |
+
+| 不取的件或做法 | 规则与理由 | 出处 |
+| --- | --- | --- |
+| KeebDeck Keyboard 的 4×11、4×12、5×11 尺寸 | README 写这几种的模型与封装 “should be considered work in progress”；制造商店铺的键盘件只有 KeebDeck Keyboard 一页，选项中没有别的尺寸；说明页写更多尺寸 “to be available in the future”。没有可购的件，CP-2 写不出 | `kdk-readme:17`；`lectronz-store`；`kd-kbd:698` |
+| Hackaday Superconference 2025 徽章、WHY2025 徽章、Tanmatsu 中的 KeebDeck 变体 | 制造商的展示页只写这些项目用了按键垫的变体或定制标志，不是单独出售的件；改布局或印字要按 `kd-kbd:697` 的 500 件以上定制（要联系制造商，本任务不做） | `kd-showcase:707–715`；`kd-kbd:697` |
+| Solder Party BBQ20KBD | 原提案按 R16 不列（背光已装，没有资料写明主机能关断，ADR-0046 决策 2），本节不变；另：键盘件是 BB Q20 键盘，没有制造商的机构资料 | 原提案[模组的取舍](#模组的取舍)；`sp-bbq20:688` |
+| Solder Party Keyboard PMOD | 背光已装（说明页写可经 I²C “control the keyboard backlight”），没有资料写明关断，按 ADR-0046 决策 2 不列；制造商店铺没有在售；键盘件是 BB Q10 键盘，没有制造商的机构资料（R03） | `sp-pmod:685`；`lectronz-store` |
+| Solder Party Keyboard FeatherWing Rev 2 | 不是单独的键盘组件：键盘与 2.6″ 屏、触摸与 microSD 合在一块 Feather 扩展板上，说明页写板上没有可编程的 MCU，要另接 Feather 主板；扫描件与它到主机的路径说明页没有写，不能按 ADR-0049 决策 5 核对；制造商店铺没有在售 | `sp-fw2:687–693`；`lectronz-store` |
+| LILYGO T-Keyboard | 售罄（页面的版本一栏标 Unavailable）；自带 ESP32-C3、0.99″ 屏与 Wi-Fi、蓝牙，按键机构说明页没有写，不能确认是穹顶片；与主机的接口说明页没有写 | `lilygo-tkb:7559`、`:7852–7874` |
+| ClockworkPi PicoCalc 键盘 | 背光已装，说明页只写 “adjustable backlight” 由 STM32 管理，没有写主机能关断（ADR-0046 决策 2）；按键机构说明页没有写 | `cwpi-picocalc:942`、`:1093` |
+| M5Stack Unit CardKB v1.1 | 制造商写 “PCB matrix keyboard”，没有写穹顶片，不属本节的类别；原提案已比较未取 | `m5-cardkb:75`；原提案[模组的取舍](#模组的取舍) |
+| 现成金属穹顶（单颗或成片）加定制的硅胶按键垫或面膜 | 拇指 QWERTY 的按键垫要为布局开模，面膜要定制印刷与模切；1.0 之前不开模，键帽与按键垫同（R23，ADR-0041 决策 26、DB27）；同类中已有不须开模的 KeebDeck Keyboard，所以不占名额（规则见上）。定制面膜的印刷与模切是否算“开模”，没有出处，交负责人（见补充的比较一节末） | `koine@cc07ab38:docs/decisions/0041-kyto-long-term-plan.md:176`、`:272`；`nicomatic-domes:679` |
+| BlackBerry、Nokia 等手机的替换键盘 | 只见第三方卖家，没有制造商资料（R03） | 出处：无，未保存访问记录 |
+
+通过筛选的穹顶片键盘只有一种按键件：KeebDeck Keyboard（6x13）。本节取 3 个候选：两个自配做法（同一按键件，扫描件按原提案的两个分立方案）与 KeebDeck Basic 模组。KeebDeck Basic 与原提案的模组是同一件，本节再列，是为了按改读的 R01 写它的总厚（P26）并按 ADR-0049 决策 5 核对（原提案的 D2 用的是后备）；选型 ADR 中它与原提案的模组计作一个。
+
+### 补充的候选
+
+| 候选 | 制造商与型号 | 类别 | 取它的理由 | 主要代价 |
+| --- | --- | --- | --- | --- |
+| 补充甲：自配 USB | 按键件：Solder Party AB，KeebDeck Keyboard（硅胶按键垫加粘贴式金属穹顶片，6x13）；控制器：Raspberry Pi Ltd，RP2040（同原提案的分立 USB） | 自配做法；路径一（RP2040 作 USB HID 设备） | 按键垫与穹顶片都是现成件，单独出售，kyto 不开模（R23，P08）；按键件自带 69 键的布局与印字，含 Esc、Tab、Ctrl、两个 Alt、Fn 与四个方向键（P04–P06）；用制造商封装时矩阵 19 根线，在 RP2040 的 30 个 GPIO 之内（计算，P09）；查询时有货，页面写 “Stock available: 151”，没有写按哪一选项计（P23）；扫描件与原提案的推荐默认相同 | 穹顶的力、行程与寿命未知（P08）；常规键距 6.6 × 7.9 mm，研究推算的拇指键距约 11.0–12.8 mm（P26，研究推算）；用制造商封装时没有每键二极管（P11）；没有印“停止”的键（P05）；按键件在板面以上 4.5 mm（计算，P26），不比原提案分立方案的设计叠层薄；要 kyto 的键盘板才能上电（P25）；固件由 kyto 自写（P10） |
+| 补充乙：自配 I²C | 按键件：同补充甲；扫描芯片：Texas Instruments，TCA8418（同原提案的分立 I²C） | 自配做法；路径二甲（I²C 扫描芯片，不需要固件） | 按键件同补充甲；不需要键盘一侧的固件、不引入微控制器、不占 USB 根口（同原提案的分立 I²C）；71 个触点在一颗 TCA8418 的 80 键之内（计算，P09） | 制造商封装是 6 行 × 13 列，13 列多于 TCA8418 的 10 列，19 根线多于它的 18 根，要改用逐键的封装另排矩阵（计算，P09），属 PCB（不含）；其余代价同补充甲的按键件与原提案的分立 I²C（地址固定、芯片内的 Ctrl-Alt-Del 识别、去抖的几处数值） |
+| 补充丙：模组 | Solder Party AB，KeebDeck Basic（硬件 Rev 1.1），所用按键件即 KeebDeck Keyboard；与原提案的模组是同一件 | 现成模组；路径一（STM32F042 作 USB HID 设备）；换 kyto 固件后路径二乙（I²C，没有中断线，轮询） | 唯一能不做 PCB 就接 Pi 5 与 CM5IO 的穹顶片键盘（P25）；两条路径都在 ADR-0049 决策 5 之内（路径二乙即“没有中断线时的 I²C 轮询”，P15）；总厚可由设计文件算出：到前板顶面 5.2 mm、到键顶 6.1 mm（计算，P26） | 查询时仍缺货（P23）；微控制器数据手册未取得（同原提案）；停止键不能单独接线、没有层锁定灯位、没有每键二极管（同原提案）；穹顶的力、行程与寿命未知（P08）；USB-C 插座的高度与背面螺钉头未知（P26） |
+
+前提（原提案的[前提](#前提)一节，按 R16 核对）：三个候选的背光都未装（补充甲、乙的背光走线与驱动位属 PCB，写“不适用”；补充丙同原提案的模组），ADR-0046 的代价不涉及本节；补充甲的 RP2040、补充丙的 STM32F042 与补充乙不需固件的情形同原提案前提一节的决策 7 一条；按键件是 “handheld keyboard”（`kd-kbd:681`），按 R01 读作横握族的拇指 QWERTY（推理，同原提案前提一节的决策 1 一条）。
+
+### 补充的一览
+
+下表只摘录，各格的出处与计算见下文同编号的格。
+
+| 项 | 补充甲：KeebDeck Keyboard 加 RP2040 | 补充乙：KeebDeck Keyboard 加 TCA8418 | 补充丙：KeebDeck Basic |
+| --- | --- | --- | --- |
+| 路径（P03） | 路径一，USB HID | 路径二甲，I²C 加 INT | 路径一；换固件后路径二乙（轮询） |
+| 按键件（P08） | 硅胶按键垫加粘贴式金属穹顶片，现成件；力、行程、寿命未知 | 同左 | 同左（同一按键件） |
+| 键数与布局（P04–P07） | 69 键，6 行正交；没有数学键区 | 同左 | 同左 |
+| 矩阵（P09） | 制造商封装 6 × 13，用 71 个位置，19 根线（计算） | 要另排为至多 8 × 10（计算） | 6 × 12，用 71 个位置（同原提案） |
+| 键盘组件的总厚（P26） | 板面以上 4.5 mm（计算），另加 kyto 键盘板厚（不含） | 同左 | 到前板顶面 5.2 mm，到键顶 6.1 mm（计算）；背面器件高未知 |
+| 开模（R23） | 不须 | 不须 | 不须 |
+| ADR-0049 决策 5（P15） | 在内 | 在内 | 两条路径都在内 |
+| CP-2（P23） | 按键件 Lectronz 有货，库存 151（2026-12-08）；RP2040 见原提案 | 按键件同左；TCA8418 见原提案 | Lectronz 缺货（2026-12-08） |
+
+### 补充 D1：补充甲（KeebDeck Keyboard 加 RP2040）
+
+按键件的各格写 KeebDeck Keyboard；控制器 RP2040 的各格与原提案[分立 USB](#分立-usbalps-alpine-skqgabe010-加-raspberry-pi-rp2040) 的同编号格相同，只写不同之处。键位与原提案模组的[键位表](#模组solder-party-keebdeck-basic)是同一按键垫（KeebDeck Basic 用的就是 KeebDeck Keyboard，`kd-basic:693`）。
+
+| 编号 | 参数 | 标称（制造商、官方或标准） | 出处 | 计算、参考或推理（不进标称列） |
+| --- | --- | --- | --- | --- |
+| P01 | 制造商与型号 | 按键件：Solder Party AB，KeebDeck Keyboard，6x13（即 69 键的一种；“Only the 6x13 KeebDeck Keyboard files are final”）；由硅胶按键垫与粘贴式金属穹顶片两件组成，渠道另可只买其一。控制器：同原提案分立 USB 的 P01 | `kd-kbd:681`、`:683`；`kdk-readme:5`、`:17`；`cp2-kdk-1208:171` | — |
+| P02 | 资料 | 说明页无版本字段，印 “Last modified November 8, 2025”，2026-12-08 重取与 2026-11-14 的副本逐字节相同；尺寸图 `kdk-dim`、封装 `kdk-fp`、3D 模型 `kdk-sheet-step` 与 `kdk-pad-step` 都以仓库提交 `f1c074c` 固定，无版本字段；该仓库 2026-12-08 的最新提交仍是 `f1c074c`。穹顶片与按键垫没有单独的规格书（说明页、README 与仓库的文件中都没有）。控制器：同原提案 | `kd-kbd:728`；`kdk-commits`；`kdk-tree` | — |
+| P03 | 类别与路径 | 自配做法：现成按键件贴在 kyto 自己的键盘板上，由 RP2040 扫描，路径一。受影响的判据：D1（P04–P14）、D2（P15–P22）、D3（P23–P28）；D5 引入微控制器（R30） | `kd-kbd:682`、`:695`；R01 | 制造商写按键件 “just a component, there is no PCB, no microcontroller, no interface”，建议按行列矩阵驱动（`kd-kbd:682`、`:695`） |
+| P04 | 键数与布局 | 69 键，6 行正交排布；印字与修饰键的位置同原提案模组的 P04（同一按键垫）。没有 Caps Lock、Win 与 Delete 的印字键 | `kd-kbd:681`；`kdk-readme:5`；原提案模组的 P04（`kd-basic-dim`） | 计算：封装的行焊盘按名计数为 R0 8、R1–R4 各 13、R5 11，共 71 个触点（`kdk-fp`）；与 69 键之差 2，同原提案模组空格键下 3 个触点的情形（`kd-sch:24050`、`:31050`、`:31723`） |
+| P05 | 取消（停止）键 | 键表中没有印“停止”“取消”或 Stop 的键；制造商写多出的键 “can be assigned any function”。能否单独接线于矩阵之外：不适用（键盘矩阵与 PCB 不在本任务，见不含）。没有电源键（键表中无） | `kd-kbd:681`；原提案模组的 P05 | 推理（由焊盘名推出）：制造商封装中每个穹顶位有一个自定义形状的焊盘（名 R0–R5）与一个圆形焊盘（名 C0–C12），用这一封装时每个触点都接在行列上；停止键要单独接线，须改用逐键的封装（PCB，不含）。停止键选哪一个键属以后的布局设计（R06） |
+| P06 | 导航与标准键 | 同原提案模组的 P06（同一按键垫）：四向导航有；确认、返回或退出、菜单或工具箱入口、区域切换：键表中无同名或同标注的键；Shift 2、Ctrl 1、Alt 2、Esc、Tab、Backspace、Enter、空格、方向键 4 有，Delete 无 | 原提案模组的 P06（`kd-basic-dim`） | R14：不把 ⏎、ESC、TAB 推断为键义 |
+| P07 | 数学与导航键区 | 无：只有一块 69 键的按键垫；按键垫 85.80 × 48.60 mm。另加键区时要第二个按键件与扫描源；KeebDeck 别的尺寸未定稿、未出售（[所查的范围](#补充所查的范围与不取的件)），现成的第二块按键垫：没有 | `kdk-dim` 第 1 页；`kdk-readme:17` | 负责人第 108 批：键区不放进基本形态，作变体 |
+| P08 | 按键开关 | **类型**：硅胶按键垫加粘贴式金属穹顶片（两件都需要）；穹顶片贴在 PCB 的专用封装上，按键垫置于其上，由前盖压住；按键垫底面凸点 0.80 mm 压在穹顶上。**键程、操作力（穹顶的力与行程）、寿命**：未知（说明页、README 与尺寸图都没有写；穹顶片没有规格书）。**现成件还是须开模**：按键垫由制造商自己开模生产（“placing white silicone into a custom mold”），按键垫与穹顶片单独出售，都是现成件，kyto 不须开模（R23）；印字的定制须 500 件以上并联系制造商（本任务不做） | `kd-kbd:683`、`:693`、`:697`；`kdk-dim` 第 2 页；`cp2-kdk-1208:171` | 推理：触点形状按原提案模组 PCB 上的封装名 `Metal_Dome_Oblong_5x4mm`（`kd-pcb:360`），只是封装名，不是穹顶的规格 |
+| P09 | 扫描方式 | 制造商封装 `Keyboard_6R13C` 把触点接成 6 行（R0–R5）× 13 列（C0–C12）的矩阵，没有直接线；制造商建议按行列矩阵驱动。控制器：同原提案分立 USB 的 P09（RP2040，30 个多功能 GPIO，数据手册没有矩阵上限）。矩阵行列能否在控制器之外接入：不适用（键盘矩阵与 PCB 不在本任务，见不含） | `kdk-fp`（焊盘名）；`kdk-sym`；`kd-kbd:695`；`rp2040-ds` 第 1 章 p.8 | 计算：行加列 $6 + 13 = 19$ 根线，≤30 个 GPIO；矩阵 78 个位置用 71 个 |
+| P10 | 所需的固件 | 同原提案分立 USB 的 P10：没有随附固件，由 kyto 按决策 7 自写（固件的编写见不含）；USB 引导或 SWD 写入 | 原提案分立 USB 的 P10 | 同原提案 |
+| P11 | 去抖与多键同按 | **去抖**：由 kyto 固件定（固件的编写见不含）。穹顶的抖动：未知（制造商没写）。**每键二极管**：不适用（键盘矩阵与 PCB 不在本任务，见不含）。**无鬼键的条件**：由 kyto 固件定，并取决于每键二极管（不适用）。**报告容量与溢出**：同原提案分立 USB 的 P11（启动协议下 6 个非修饰键，超过或无法确定时报 ErrorRollOver） | `kd-kbd`（没有抖动的写法）；原提案分立 USB 的 P11 | 推理（由焊盘名推出）：用制造商封装时每个触点直接接行列，没有放二极管的位置；同一按键垫的 KeebDeck Basic 也没有每键二极管（原提案模组的 P11） |
+| P12 | 背光与层锁定指示灯 | 背光：按键件能背光，**未装**：制造商写可用 LTW-010DCG 一类 LED 从侧面射入穹顶片，穹顶片顶层有导光的散射点，LED 须放在规定位置；背光可选，穹顶片则无论有无背光都要。所需的走线、驱动位置与灯的功耗：不适用（键盘矩阵与 PCB 不在本任务，见不含）。层锁定指示灯：不适用（同上）。**主机控制灯的路径**：同原提案分立 USB 的 P12（经 HID 输出报告，kyto 固件只按主机的输出报告点灯，R07） | `kd-kbd:685`；原提案分立 USB 的 P12 | — |
+| P29–P31 | 背光已装的三项 | 不适用（背光未装） | R04、R16 | — |
+| P13 | 指点设备 | 无。按键垫顶行中央的缺口与穹顶片上的方孔为 PAW-A350 光学指点模块预留，本候选不含该件 | `kd-kbd:689`；`kdk-dim` 第 1 页、第 4 页 | 指点接口的预留属 K12（不含） |
+| P14 | 供电与功耗 | 按键件无源（触点经穹顶接通），没有电源轨。控制器：同原提案分立 USB 的 P14。背光 LED 的功耗：不适用（背光未装） | `kd-kbd:683`；原提案分立 USB 的 P14 | — |
+
+### 补充 D1：补充乙（KeebDeck Keyboard 加 TCA8418）
+
+按键件同补充甲；扫描芯片 TCA8418 的各格与原提案[分立 I²C](#分立-icalps-alpine-skqgabe010-加-texas-instruments-tca8418) 的同编号格相同，只写不同之处。
+
+| 编号 | 参数 | 标称（制造商或官方） | 出处 | 计算、参考或推理（不进标称列） |
+| --- | --- | --- | --- | --- |
+| P01 | 制造商与型号 | 按键件：同补充甲。扫描芯片：Texas Instruments，TCA8418（同原提案分立 I²C 的 P01） | 同补充甲；`tca8418-ds` p.1 | — |
+| P02 | 资料 | 按键件同补充甲；扫描芯片：数据手册 SCPS215G（Rev. G），同原提案 | 同补充甲；`tca8418-ds` p.1–2 | — |
+| P03 | 类别与路径 | 自配做法；路径二甲：I²C 扫描芯片，不需要固件。受影响的判据：D1 的 P09、P10；D2 的 P15–P22；D5（不引入微控制器，R30） | R01；`tca8418-ds` p.1 | — |
+| P04–P08 | 键位、停止键、标准键、键区、按键件 | 同补充甲的 P04–P08（同一按键件）。P05 中停止键的路径另见原提案分立 I²C 的 P20、P21 | 同补充甲 | — |
+| P09 | 扫描方式 | TCA8418：8 行 × 10 列，至多 80 键，18 根脚；每根脚作行还是作列是固定的（同原提案分立 I²C 的 P09）。按键件的制造商封装为 6 行 × 13 列。矩阵行列能否在控制器之外接入：不适用（键盘矩阵与 PCB 不在本任务，见不含） | `tca8418-ds` p.1、§8.3.1.1 p.15；`kdk-fp`（焊盘名） | 计算：71 个触点 ≤80；但制造商封装的 13 列多于 10 列， $6 + 13 = 19$ 根线多于 18 根，原提案模组的 6 × 12 也多于 10 列；要用逐键的封装另排为至多 8 行 × 10 列（如 8 × 9 = 72 个位置），属 PCB（不含） |
+| P10 | 所需的固件 | 不需要固件（同原提案分立 I²C 的 P10） | 原提案分立 I²C 的 P10 | — |
+| P11 | 去抖与多键同按 | 扫描芯片一侧同原提案分立 I²C 的 P11（去抖的几处数值、FIFO 10 个事件与溢出）。穹顶的抖动：未知。每键二极管：不适用（PCB，见不含）；另排矩阵时能否放二极管属 PCB | 原提案分立 I²C 的 P11 | 推理：同补充甲的 P11 |
+| P12 | 背光与层锁定指示灯 | 按键件能背光、未装，同补充甲；走线、驱动位置与灯的功耗：不适用。主机控制灯的路径：同原提案分立 I²C 的 P12（TCA8418 未入矩阵的脚作 GPIO 输出，或 RP1 GPIO） | `kd-kbd:685`；原提案分立 I²C 的 P12 | 计算：另排为 8 × 9 时 18 根脚中 17 根作矩阵，余 1 根 |
+| P29–P31 | 背光已装的三项 | 不适用（背光未装） | R04、R16 | — |
+| P13 | 指点设备 | 同补充甲 | 同补充甲 | — |
+| P14 | 供电与功耗 | 按键件无源；扫描芯片同原提案分立 I²C 的 P14（VCC 1.65–3.6 V；待机 3 µA 或 10 µA 两值） | 原提案分立 I²C 的 P14 | — |
+
+### 补充 D1：补充丙（KeebDeck Basic）
+
+与原提案的[模组](#模组solder-party-keebdeck-basic)是同一件，P01–P14、P29–P31 同原提案模组的各格，不另写；本节只补按键件的两项与 R23 的核对：
+
+| 编号 | 参数 | 本节所补 | 出处 | 计算、参考或推理 |
+| --- | --- | --- | --- | --- |
+| P08 | 按键开关 | 同原提案模组的 P08。按键件即 KeebDeck Keyboard（同补充甲的 P08）：穹顶的力、行程与寿命未知；按键垫与穹顶片是制造商开模生产的现成件，kyto 不须开模（R23） | `kd-basic:693`；`kd-kbd:693` | — |
+| P12 | 背光 | 同原提案模组的 P12（能装、未装，驱动位已预留）；导光靠穹顶片顶层的散射点 | `kd-kbd:685`；原提案模组的 P12 | — |
+
+### 补充的两值并存与资料中的不一致
+
+按 R04 两值都写，位置以各格为准。原提案[两值并存](#两值并存与资料中的不一致)一表中模组、平台与两个扫描件的各行对本节同样适用，不重抄。
+
+| 候选 | 参数 | 值一 | 值二 | 同一文档 |
+| --- | --- | --- | --- | --- |
+| 三个候选 | 按键垫外形（P26） | 85x48 mm（`kdk-readme:5`；`kd-kbd:681`） | 85.80 × 48.60 mm（`kdk-dim` 第 1 页） | 否（同原提案） |
+| 三个候选 | 按键垫的高（P26） | 尺寸图：总高 4.00，键露出 2.50，底板 0.70，凸点 0.80 mm（`kdk-dim` 第 2 页） | 3D 模型：坐标点最多的两层是 z = 2.5 与 2.55，最低 z = −1.5，最高 z = 2.75（4 个点）（按图读（3D 模型），`kdk-pad-step`） | 否；P26 取尺寸图 |
+| 补充甲、乙 | 矩阵（P09） | 制造商封装 `Keyboard_6R13C`：6 行 × 13 列（`kdk-fp`） | 原提案模组的 PCB：6 行 × 12 列（`kd-pcb`，原提案模组的 P09） | 否；两者是不同的电路板，补充甲、乙按封装写 |
+| 补充丙 | 渠道单价（P23） | JSON-LD 7.0 欧元（`cp2-kdb-1208:123`） | 同页按美国显示 7.61 美元（`:153`） | 是 |
+| 补充甲、乙 | 按键件的单价（P23） | JSON-LD 3.8 欧元（`cp2-kdk-1208:123`） | 同页按美国显示基础价 1.68 美元，“Silicone Keypad + Dome Sheet” 另加 2.25 欧元（`:171`）；KeebDeck Basic 页写 “KeebDeck Keyboard Add 1 for” 4.13 美元（`cp2-kdb-1208:153`） | 是（前两值）；否（第三值） |
+
+### 补充 D2：输入路径
+
+**按 ADR-0049 决策 5 的核对（R20 的改读）。** 决策 5 的输入路径一句：krepi 的输入驱动覆盖 RP1 xHCI 上的 USB HID，根口直连或经一级 USB 集线器，集线器驱动的版本落点由 0.2 实例化定；也覆盖 RP1 的 I²C 加一根 RP1 GPIO 中断，以及没有中断线时的 I²C 轮询；不含经 RP1 GPIO 的矩阵扫描，也不含 BCM2712 的 DWC2 口；保留停止键可以走独立的 RP1 GPIO 线（`koine@cc07ab38:docs/decisions/0049-krepi-display-input-connections.md:61`）。集线器驱动由 ADR-0052 写定在 krepi 0.2（`:21`）。DWC2 在产品上只作设备，经切换器分到充电口与服务口，键盘不接（ADR-0050 决策 1、2，`koine@cc07ab38:docs/decisions/0050-kyto-dwc2-device-port.md:44–51`）。原提案 D2 中“接 DWC2 为代价”的选项不在决策 5 之内（`koine@cc07ab38:docs/decisions/0049-krepi-display-input-connections.md:110`），本节不列。
+
+| 候选与路径 | SoC 一侧（P15） | 在决策 5 之内 | 接 CM5 的口与占用（P16） | krepi 侧所需的驱动与服务（P22） |
+| --- | --- | --- | --- | --- |
+| 补充甲（路径一） | RP1 xHCI 上的 USB HID（RP2040 为全速设备） | 是：“RP1 xHCI 上的 USB HID” | 两个 USB 3.0 口之一的 USB 2.0 线对，或一级集线器的一口；加横握两个对外口时计算 $1 + 2 = 3$ ，多于两个口，要一级集线器（在决策 5 之内），加不加、加在哪里属 C19；GPIO 0 根 | RP1 xHCI、USB 枚举与 HID 启动协议键盘（krepi 0.2）；集线器驱动（krepi 0.2）；厂商页键与 Fn 层另要报告协议的产品键盘驱动（DB25，K16） |
+| 补充乙（路径二甲） | RP1 的 I²C，加一根 RP1 GPIO 作 INT 的中断 | 是：“RP1 的 I²C 加一根 RP1 GPIO 中断” | 不占根口；I²C 2 根、INT 1 根、RESET 0 或 1 根（计算，3–4 根；只计数，不分配） | 同原提案分立 I²C 的 P22（RP1 I²C 与 GPIO 中断、TCA8418 的设备驱动、键号到用法码的配置） |
+| 补充丙，路径一（随附或 kyto 固件） | RP1 xHCI 上的 USB HID | 是 | 同补充甲；模组只有 USB Type-C 插座 | 同补充甲 |
+| 补充丙，路径二乙（换 kyto 固件） | RP1 的 I²C；模组没有中断线，驱动轮询 | 是：“没有中断线时的 I²C 轮询” | 不占根口；I²C 2 根，另接 +3.3 V 与地（只计数） | RP1 的 I²C 驱动；kyto 固件定的 I²C 协议；不用 GPIO 中断 |
+| 独立停止线（补充甲、乙可由键盘板加；补充丙不能，原提案模组的 P05） | RP1 GPIO 的去抖后电平或滤波边沿中断 | 是：“保留停止键可以走独立的 RP1 GPIO 线” | 另加 1 根 GPIO | RP1 GPIO 驱动 |
+| 路径三（行列直接接 RP1 GPIO） | — | 否：“不含经 RP1 GPIO 的矩阵扫描” | — | 不列 |
+
+**各候选的 P15–P22。** 按键件不经过数据路径，三个候选的输入路径只由扫描件决定：
+
+- **补充甲**：P15–P22 同原提案[分立 USB 的输入路径](#分立-usb-的输入路径)，其中 P16 的“接 DWC2 为代价”与 P22 的“接 DWC2 时另要 DWC2 主机驱动”按决策 5 不适用，“经集线器时加集线器驱动（krepi 0.2 是否含：未知）”按决策 5 与 ADR-0049 页首的后续变更读作集线器在决策 5 之内、驱动落在 krepi 0.2。**P19 启动协议驱动是否直接适用**：基本键可以，前提是 kyto 固件声明启动接口（子类 1、协议 1），按 HID 1.11 附录 B.1 送 8 字节报告并支持 Set_Protocol 与 Set_Idle；厂商页键与 Fn 层在启动协议下不可用，要报告协议与产品键盘驱动；接 RP1 的 USB 3.0 口或其后的集线器时与开发用 USB 键盘同一驱动路径（基本键）。按键垫的 8 个没有标准键名的键用哪一页的码由 kyto 固件定，选码属 K16（不含）。**P20 事件产生的位置**：同原提案分立 USB 的事件表（按下、释放与修饰键状态在键盘一侧由 kyto 固件按物理身份交出；重复与 Fn、层在 kosmo 服务器；保留停止键的长按由 krepi 驱动识别）。**P21**：同原提案分立 USB 的 P21；矩阵没有每键二极管时，无法确定的组合按启动协议报 ErrorRollOver（`usb-hid-1.11` 附录 C p.62、F.3 p.74）。
+- **补充乙**：P15–P22 同原提案[分立 I²C 的输入路径](#分立-ic-的输入路径)（事件表、FIFO、溢出、芯片内的 CAD 组合与锁键）；P19：不适用（不经 USB），用法码由 krepi 驱动的配置分配，与开发用 USB 键盘不是同一驱动路径。键号由另排后的行列决定（P09），配置要随键盘板的矩阵写。
+- **补充丙**：P15–P22 同原提案[模组的输入路径](#模组的输入路径)，只改两处：P16 中“接 DWC2 为代价”按决策 5 不适用；路径二乙没有中断线，按决策 5 的“没有中断线时的 I²C 轮询”在内（原提案按后备写作可行）。随附 QMK 在键盘一侧解析 FN 层、按键表上报用法码，与目标不同，是代价（同原提案）。
+
+与 `krepi/0.1/F01/T04` 的配合（P21 的第 ① 与第 ③ 类）：同原提案，三个候选都不在显示路径与渲染路径上；第 ② 类见上。本节没有发现与 ADR-0049 决策 5 或已定分界不合的硬件事实，不按 TS-08 登记。
+
+### 补充 D3：交期、样件到位条件与配合项
+
+#### 补充的渠道（P23）
+
+CP-2 的数值只作比较输入，不作承诺；D5 之前不重查（R25）。查询日期 2026-12-08（America/Los_Angeles），表中的取页时间写 UTC；页面以通用 User-Agent 取得，不带 Cookie 与个人信息，没有登录、建账户、询价或索样，也没有填写到货通知。补充甲、乙的扫描件（RP2040、TCA8418）的渠道见原提案的[渠道（P23）](#渠道p23)（查询日期 2026-11-14），不重查。
+
+| 渠道 | 件 | 单价 | 库存状态 | 最小订购量 | 标称交期 | 取页时间（UTC） | 保存副本与 SHA-256 |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| Lectronz，卖家 Solder Party（`cp2-kdk-1208`；补充甲、乙） | KeebDeck Keyboard；选项 “Silicone Keypad + Dome Sheet”“Silicone Keypad only”“Dome Sheet only”，页面注明两件至少各要一件 | JSON-LD 3.8 欧元（:123）；页面按美国显示基础价 1.68 美元，“Silicone Keypad + Dome Sheet” 另加 2.25 欧元、“Silicone Keypad only” 另加 0.70 欧元；数量折扣 25+ 件 1.66、50+ 件 1.64、100+ 件 1.61、500+ 件 1.59、1000+ 件 1.55 美元（:171）；三值并存见[补充的两值并存](#补充的两值并存与资料中的不一致) | 有货：“Stock available: 151”（:171；JSON-LD 为 InStock，:123） | 数量框最小为 1（:171） | 未知（发货说明 “We usually package the orders during the weekend and drop them off on Monday.”，:170，不是交期） | 2026-12-08 19:11:02 | `solderparty-keebdeck-20261208/lectronz_com_products_keebdeck-keyboard.html`；`864171da0ada52fba440af864d397e087c0f4e88278b461826738bb4482757c5` |
+| Lectronz，同上（`cp2-kdb-1208`；补充丙） | KeebDeck Basic | JSON-LD 7.0 欧元（:123）；同页按美国显示 7.61 美元（:153） | 缺货：“This item is currently out of stock.”（:153；JSON-LD 为 OutOfStock，:123）；补货日期：未知 | 未知（缺货页没有数量框） | 未知 | 2026-12-08 19:11:03 | `solderparty-keebdeck-20261208/lectronz_com_products_keebdeck-basic.html`；`84dd344362963bc13db2261bfacaab3aa14ab65c34e394a42dc320289c681f49` |
+
+卖家写 “All orders are shipped from the EU.”（`cp2-kdk-1208:172`）。补充丙自 2026-11-14 起两次查询都缺货（原提案的 P23 与上表）。
+
+#### 补充的停产、限购与运输限制（P24）
+
+| 零件或候选 | 停产与生产期限 | 限购与运输限制 | 出处 |
+| --- | --- | --- | --- |
+| KeebDeck Keyboard（三个候选） | 无出处 | 无出处（渠道页只写从欧盟发货） | `cp2-kdk-1208` |
+| RP2040（补充甲）、TCA8418（补充乙） | 同原提案的 P24 | 同原提案的 P24 | 原提案[停产、限购与运输限制](#停产限购与运输限制p24) |
+| KeebDeck Basic（补充丙） | 无出处；缺货写在 P23，不作停产 | 无出处 | `cp2-kdb-1208` |
+
+#### 补充的样件到位条件（P25）
+
+三个候选的样件采购都须负责人按 TS-11 授权，写在选型 ADR 中（D5）；要写固件的候选，固件写入另须负责人逐次授权（ADR-0036 决策 4，R25）。建议的数量按 DB20：样件在 Pi 5 与 CM5IO 上分别记录（`koine@cc07ab38:docs/decisions/0041-kyto-long-term-plan.md:268`）。开箱核对项按 CP-2：型号、数量、外观、随附资料。
+
+| 候选 | 建议数量与理由 | 到位条件与另需的件 | 开箱核对项 | 出处 |
+| --- | --- | --- | --- | --- |
+| 补充甲 | KeebDeck Keyboard（按键垫加穹顶片）4 套：Pi 5 与 CM5IO 各接 1 块键盘板（DB20），另 2 套作穹顶片粘贴的试贴（穹顶片带背胶，揭下重贴是否可行：未知）；RP2040 同原提案的 P25 | 没有 PCB 不能上电：带制造商封装的键盘板、flash 与 12 MHz 晶振属 kyto 目标全集「屏幕与键盘模块原型」（不含），样件到位只是零件到货；固件同原提案分立 USB 的 P25 | 型号（按键垫的印字与 69 键；穹顶片的定位孔与方孔）；数量；外观（按键垫无撕裂，穹顶片背胶的离型纸完好、穹顶无压痕）；随附资料：渠道页没有列，未知 | `kd-kbd:683`、`:691`；`cp2-kdk-1208:171`；原提案的 P25 |
+| 补充乙 | KeebDeck Keyboard 4 套，理由同补充甲；TCA8418 同原提案的 P25 | 要一块装 TCA8418 与另排矩阵的试验板才能上电，该板属「屏幕与键盘模块原型」（不含）；没有固件 | 同补充甲；TCA8418 同原提案 | 同补充甲；原提案的 P25 |
+| 补充丙 | 同原提案模组的 P25（2 块，Pi 5 与 CM5IO 各 1 块） | 渠道补货之后才能下单（P23 缺货）；首次上电可用出厂 QMK 固件，经 USB Type-C 直接接两块开发板 | 同原提案模组的 P25 | 原提案的 P25；`cp2-kdb-1208:153` |
+
+#### 补充的结构配合项与总厚（P26）
+
+供 kyto 目标全集「键帽与按键机构」与横握形态任务取作输入（R26）。只写标称值与出处；按图读与计算另列，不进标称。
+
+| 项 | 补充甲、乙（KeebDeck Keyboard 贴在 kyto 的键盘板上） | 补充丙（KeebDeck Basic） |
+| --- | --- | --- |
+| 按键件的安装方式 | 粘贴式金属穹顶片贴在 PCB 的专用封装上，硅胶按键垫置于其上，由前盖（另一块 PCB 或打印、铣削的盖）压住；PCB 上建议开与穹顶片相同的两个定位孔（`kd-kbd:683`、`:691`） | 同原提案模组的 P26（两块板夹住按键件，后板焊螺纹 SMD 螺柱，前板用十字螺钉固定） |
+| 开孔 | 前盖为 PCB 时开孔四周至少留 0.2 mm（`kd-kbd:689`）；前盖的开孔尺寸属键帽与按键机构（不含）；制造商的前板开孔 5.6 × 7.0 mm（常规键）可作参照（`kd-front`） | 同原提案模组的 P26 |
+| 键距 | 常规键水平 6.6、竖直 7.9 mm；顶行键水平 9.675 mm（`kd-kbd:689`；`kdk-dim` 第 3 页） | 同左 |
+| 键程 | 未知（P08） | 未知 |
+| 键帽的安装接口 | 一体的硅胶按键垫：总高 4.00 mm，键露出 2.50 mm，底板 0.70 mm，底面凸点 0.80 mm；按键垫 85.80 × 48.60 mm；常规键 5.2 × 6.6 mm，顶行键 8.275 × 6.6 mm（`kdk-dim` 第 1–3 页；`kd-kbd:689`） | 同左 |
+| 按键件与板的固定方式 | 穹顶片 86.75 × 52.3 mm，四角 R1.5，背胶粘贴；对角两个 Ø1.3 定位孔；中部两个 Ø1.2 孔相距 19.8 mm，可作前盖加固（`kdk-dim` 第 4 页；`kd-kbd:691`） | 同左，另加螺柱与螺钉（原提案模组的 P26） |
+| 外形 | 按键垫 85.80 × 48.60 mm，穹顶片 86.75 × 52.3 mm（`kdk-dim` 第 1、4 页）；整块键盘板的外形：不适用（PCB，不含） | 87.4 × 67.6 mm，圆角 R5.6（同原提案模组的 P26） |
+| **键盘组件的总厚** | **板面以上 4.5 mm**（计算，见下）；另加 kyto 键盘板的板厚与背面器件，属 PCB（不含）；前盖顶面在板面以上 2.0 mm 加前盖厚度（计算，前盖属键帽与按键机构，不含） | **到前板顶面 5.2 mm，到键顶 6.1 mm**（计算，见下）；背面：Boot 按钮位与 Qwiic 座未装、测试点为焊盘；USB-C 插座的高度与是否伸出板外、螺钉头的高度：未知（制造商没写） |
+| 安装方式与所需空间 | 不适用（PCB 与外壳，不含）；按键垫的底板 0.70 mm 被前盖压住，前盖与板之间的间距须为 2.0 mm（计算，见下） | 制造商没有写装入外壳的方式（同原提案模组的 P26） |
+
+计算与按图读（不进上表的标称）：
+
+- **穹顶片的厚度**：0.5 mm，按图读（3D 模型）：`kdk-sheet-step` 的全部坐标点 z 只有 0 与 0.5 两层（556 个点），即一块 0.5 mm 的平板，穹顶的拱高没有建模；尺寸图第 4 页只给平面尺寸，没有厚度。
+- **按键件在板面以上的高度**：制造商封装 `kdk-fp` 把穹顶片模型放在 z = 0（`:7764–7766`），把按键垫模型的原点放在 z = 2（`:7775–7777`）；按键垫模型的坐标多在 z = 0、−0.7、−1.5 与 2.5 等几层，与尺寸图的底板顶面、底板底面（0.70）、凸点底面（再 0.80）与键露出 2.50 相合（按图读（3D 模型），`kdk-pad-step`；另有少数点在 2.55 至 2.75，见[补充的两值并存](#补充的两值并存与资料中的不一致)）。由此凸点底面在板面以上 $2 - 1.5 = 0.5$ mm，正落在穹顶片顶面；底板顶面在 2.0 mm；键顶在 $2 + 2.5 = 4.5$ mm（计算；输入为封装的偏移与尺寸图的 2.50，按图读的模型坐标只作核对）。即 $0.5 + 4.00 = 4.5$ mm（穹顶片按图读 0.5 加尺寸图的总高 4.00）。
+- **KeebDeck Basic 的总厚**：主板与前板的板厚都是 1.6 mm（`kd-pcb:6`；`kd-face:6`，设计文件字段，同原提案）；前板模型放在主板面以上 z = 2（`kd-pcb:1909–1911`），与按键垫的底板顶面同高；四个螺柱的 3D 模型为 `SMDNut_M2.0_H2.0mm`（`kd-pcb:1661`、`:4602`、`:7229`、`:12969`，模型名中的 H2.0 是推理，不是标称）。计算：到前板顶面 $1.6 + 2.0 + 1.6 = 5.2$ mm；到键顶 $1.6 + 4.5 = 6.1$ mm，键高出前板 $6.1 - 5.2 = 0.9$ mm。控制器、稳压器与 USB-C 插座都在主板的正面（与按键件同侧），背面只有未装的 Boot 按钮位、Qwiic 座位与测试点（`kd-pcb:2418`、`:6027`、`:10155`、`:43744`、`:43932`）。原提案写 KeebDeck Basic 的整体厚度“未知（制造商没给）”（P26），本节的 5.2 与 6.1 mm 是由设计文件算出的值，不是制造商给的标称；横握形态提案原取的包络 8.0 mm（`koine@cc07ab38:docs/proposals/kyto-form-landscape.md:117`）可按此重算，属该任务。
+- **键距对照**：研究推算的横握拇指 QWERTY 键距约 11.0–12.8 mm（`koine@cc07ab38:docs/research/kyto-target/k-keyboard.md:159`，研究推算）；按键件的常规键距 6.6 × 7.9 mm，约为其 0.52–0.60 倍（计算，按水平键距）。键距是否合拇指，属横握形态任务与 K13（不含）。
+
+#### 补充的接口连接器（P27）
+
+补充甲、乙：不适用（键盘矩阵与 PCB 不在本任务，见不含）；按键件本身没有连接器，触点在 kyto 的键盘板上。补充丙：同原提案的[接口连接器（P27）](#接口连接器p27)（J1 USB Type-C；J2 Qwiic 座未装；6 个测试点；线缆或 FPC 的弯折要求未知）。
+
+#### 补充的 krepi 配合项（P28）
+
+引用 P15–P22，不另写（R26）：
+
+| 项 | 补充甲 | 补充乙 | 补充丙 |
+| --- | --- | --- | --- |
+| 接口（P15） | RP1 xHCI 上的 USB HID（全速） | RP1 的 I²C 加一根 RP1 GPIO 中断 | 路径一同补充甲；路径二乙为 RP1 的 I²C、轮询 |
+| 端口与总线（P16–P18） | USB 3.0 口的 USB 2.0 线对或一级集线器的一口 | 不占根口；地址 0x34（固定），至 1 MHz；引脚 3–4 根 | 路径一同补充甲；路径二乙 2 根，3.3 V 电平 |
+| 驱动（P19、P22） | xHCI、集线器与启动协议键盘（krepi 0.2）；产品键盘驱动（报告协议） | RP1 I²C 与 GPIO 中断、TCA8418 设备驱动、键号到用法码的配置（随另排的矩阵） | 同补充甲；路径二乙为 RP1 I²C 与 kyto 固件的协议 |
+| 固件（P10） | kyto 自写（决策 7） | 无 | kyto 自写，替换随附 QMK（决策 7） |
+| ADR-0049 决策 5 | 在内 | 在内 | 两条路径都在内 |
+
+### 补充内的比较
+
+起草建议，供 D5 取舍（CP-4），不是决定；原提案的[推荐默认](#推荐默认)不因本节而改，D5 的选型 ADR 在原提案与本节的全部候选中选定（补充丙与原提案的模组计作一个）。本节与原提案三个候选的比较：
+
+| 维度 | 补充甲 | 补充乙 | 补充丙 | 原提案：分立 USB | 原提案：分立 I²C | 原提案：模组 |
+| --- | --- | --- | --- | --- | --- | --- |
+| 按键件（P08） | KeebDeck Keyboard（按键垫加穹顶片） | 同左 | 同左 | Alps SKQGABE010 贴片轻触开关 | 同左 | 同补充丙 |
+| 键盘组件的总厚（P26） | 板面以上 4.5 mm（计算）加板厚 | 同左 | 前板顶面 5.2、键顶 6.1 mm（计算） | 开关高 1.5 +0.2/−0.1 mm（标称）加键帽层与板厚（键帽层属不含） | 同左 | 同补充丙（原提案写未知） |
+| 键帽 | 按键垫即键帽，现成 | 同左 | 同左 | 要另做键帽与按键机构（不含） | 同左 | 同补充丙 |
+| 按键的力、行程、寿命 | 未知 | 未知 | 未知 | 1.57 ± 0.49 N，0.25 mm，1,000,000 次（带判定条件） | 同左 | 未知 |
+| 键数与布局 | 69 键，布局已定 | 同左 | 同左 | 由以后的布局定 | 同左 | 同补充丙 |
+| 键距 | 6.6 × 7.9 mm | 同左 | 同左 | 由以后的布局定 | 同左 | 同补充丙 |
+| 扫描路径与决策 5 | 路径一，在内 | 路径二甲，在内；要另排矩阵 | 路径一或二乙，在内 | 路径一，在内 | 路径二甲，在内 | 同补充丙 |
+| 开模（R23） | 不须 | 不须 | 不须 | 不须（键帽另计） | 同左 | 不须 |
+| 停止键独立线 | 可由键盘板加（改用逐键封装） | 同左 | 不能 | 可由键盘板加 | 同左 | 不能 |
+| 功耗（P14） | 同分立 USB | 同分立 I²C | 未知 | RP2040 的用例值（键盘运行时未知） | 待机 3 µA 或 10 µA | 未知 |
+| 能否不做 PCB 就接开发板（P25） | 否 | 否 | 能（补货之后） | 否 | 否 | 能（补货之后） |
+| CP-2（P23） | 按键件有货，库存 151（2026-12-08） | 同左 | 缺货（2026-12-08） | 开关与 RP2040 有货（2026-11-14） | 开关与 TCA8418 有货（2026-11-14） | 缺货（2026-11-14） |
+
+**起草建议：补充甲（KeebDeck Keyboard 加 RP2040），D5 的选型 ADR 若取它，引入 RP2040。**
+
+- **理由**：
+  1. 按键垫与穹顶片都是现成件，单独出售，kyto 不开模，按键垫本身就是键帽（P08，R23）；原提案的分立方案还要另做键帽与按键机构（不含）。这回答第 107 批“不开模的约束要另查”：现成的穹顶片键盘有，KeebDeck Keyboard 不须开模；须开模的是为自定布局做按键垫或面膜的做法（[所查的范围](#补充所查的范围与不取的件)）。
+  2. 布局与印字已定：69 键，含 Esc、Tab、Ctrl、两个 Alt、Fn、四个方向键与 8 个可任意指定的键（P04–P06）。
+  3. 用制造商封装时 19 根线，直接在 RP2040 的 30 个 GPIO 之内（计算，P09）；补充乙要另排矩阵。扫描件与原提案的推荐默认相同，选型 ADR 若在两者之间改选，只换按键件。
+  4. 路径在 ADR-0049 决策 5 之内；独立停止线可由键盘板加（P15，决策 5 的最后一句）；补充丙不能。
+  5. 按键件有货（P23）。
+- **代价**：
+  - 穹顶的力、行程、寿命与抖动都未知（P08、P11），要等样件实测（K02、K10，`koine@cc07ab38:docs/research/kyto-target/k-keyboard.md:292`、`:296`）；原提案的开关有带判定条件的寿命。
+  - 不比原提案分立方案的设计叠层薄：按键件在板面以上 4.5 mm（计算）；横握形态提案对分立方案按“开关 1.5 + 键帽层 2.5 = 4.0 mm”计（键帽层是设计值，不是标称，`koine@cc07ab38:docs/proposals/kyto-form-landscape.md:117`），差 0.5 mm（计算）。第 107 批选项说明中的“可能更薄”，在所查的范围内没有得到支持。
+  - 键距 6.6 × 7.9 mm，约为研究推算的拇指键距的 0.52–0.60 倍（计算，研究推算），按键垫只有 85.80 mm 宽；是否合拇指由横握形态任务判断（P26）。
+  - 用制造商封装时没有每键二极管，鬼键由 kyto 固件判定（P11）；没有印“停止”的键（P05）。
+  - 样件只是零件，上电要等「屏幕与键盘模块原型」的键盘板（P25）；固件由 kyto 自写，写入须负责人逐次授权（P10）。
+  - 其余同原提案推荐默认的代价（USB 根口要一级集线器、启动协议下厂商页键与 Fn 层不可用）。
+- **改选的条件**：
+  - 负责人要在原型 PCB 之前有能直接接 Pi 5 与 CM5IO 的穹顶片样件（DB20）时，改为补充丙（补货之后，P23）。
+  - C19 不给键盘留根口、不加集线器，或负责人不愿在嵌入式固件的逐项 ADR 之前定下键盘控制器时，改为补充乙（不需要固件，不占根口；要另排矩阵，P09）。
+  - 横握形态任务判定 6.6 mm 键距不合拇指，或负责人要带判定条件的寿命时，回到原提案的分立方案（原提案的推荐默认）。
+- **受影响的判据**：D5（选定的候选、样件清单与引入的微控制器）；D3 的 P25、P26（「键帽与按键机构」与横握形态任务的输入）；D6 中 Keyboard 一行的横握部分。
+
+**交负责人的事**（不是停止条件，不改判据；由会话问负责人）：
+
+1. 穹顶的力、行程与寿命：制造商资料没有写；本任务不联系制造商（CP-4），是否另请负责人询问，或留到样件实测（K02），由负责人定。
+2. 定制面膜（印刷与模切）是否算 ADR-0041 决策 26 的“开模”：没有出处，本节按须开模的同类处理，不占名额。
+3. 金属穹顶制造商的页面（Snaptron、C&K）本机返回 403，没有取得；只在负责人要走“现成穹顶加定制按键垫”一路时才需要。
+
+### 补充的出处
+
+本节新下的副本在项目组工件目录 `kyto/0.1-e00-t01/sources/` 下的四个目录：`solderparty-keebdeck-20261208/`（说明页、渠道页、店铺页与 GitHub API 的三份 JSON）、`solderparty-keebdeck-keyboard-hw-f1c074c-20261208/`（键盘件仓库提交 `f1c074c` 的封装、符号与两个 3D 模型）、`solderparty-bb-keyboards-20261208/` 与 `dome-scan-20261208/`（所查的范围）；各目录有 `ACCESS.tsv`（链接、取得时刻 UTC、HTTP 状态、文件名、用途）与 `SHA256SUMS`，未执行。查询日期都是 2026-12-08（America/Los_Angeles），取页时间见各行（UTC）。原提案的 id（`kd-*`、`kdk-*`、`rp2040-ds`、`tca8418-ds`、`usb-hid-1.11`、`cm5-ds`、`rp1-periph` 等）沿用原提案的[出处](#出处)，SHA-256 不变；其中 `kd-kbd` 与 2026-12-08 重取的 `www_solder_party_docs_keebdeck_keyboard.html` 逐字节相同（SHA-256 `af9d3883cb50058a520aa31d706b3875b88c94369ced947e3e804e25caedb955`）。
+
+#### 补充的候选资料
+
+| id | 类别 | 标题与版本 | 链接 | 取页时间（UTC） | 本地副本 | SHA-256 |
+| --- | --- | --- | --- | --- | --- | --- |
+| `kdk-fp` | 制造商（设计文件） | KiCad 封装 `Keyboard_6R13C.kicad_mod`：焊盘名 R0–R5、C0–C12，3D 模型的偏移（:7764–7777）；`solderparty/keebdeck_keyboard_hw@f1c074c:KiCad/KeebDeck_Keyboard.pretty/Keyboard_6R13C.kicad_mod`；无版本字段 | https://raw.githubusercontent.com/solderparty/keebdeck_keyboard_hw/f1c074c47aa48d2eb584dad2ddad2a90ab6b86ed/KiCad/KeebDeck_Keyboard.pretty/Keyboard_6R13C.kicad_mod | 2026-12-08 19:13:01 | `solderparty-keebdeck-keyboard-hw-f1c074c-20261208/Keyboard_6R13C.kicad_mod` | `fe380478b34272e728cb7a11e65da7a6d5a0d1dabf7be1878f3ebb361ac767ce` |
+| `kdk-sym` | 制造商（设计文件） | KiCad 符号库 `KeebDeck_Keyboard.kicad_sym`（`Keyboard_6R13C` 的引脚 R0–R5、C0–C12）；`solderparty/keebdeck_keyboard_hw@f1c074c:KiCad/KeebDeck_Keyboard.kicad_sym` | https://raw.githubusercontent.com/solderparty/keebdeck_keyboard_hw/f1c074c47aa48d2eb584dad2ddad2a90ab6b86ed/KiCad/KeebDeck_Keyboard.kicad_sym | 2026-12-08 19:13:02 | `solderparty-keebdeck-keyboard-hw-f1c074c-20261208/KeebDeck_Keyboard.kicad_sym` | `da88a69d8af97742dc1dd2d485b72e39ccabcaf3b314fdb1d60458296bd45ef6` |
+| `kdk-sheet-step` | 制造商（3D 模型；只作按图读） | 穹顶片模型 `dome_sheet_6x13.step`（STEP AP214，头部时间戳 2025-08-30，单位 mm）；`solderparty/keebdeck_keyboard_hw@f1c074c:KiCad/KeebDeck_Keyboard.3dshapes/dome_sheet_6x13.step` | https://raw.githubusercontent.com/solderparty/keebdeck_keyboard_hw/f1c074c47aa48d2eb584dad2ddad2a90ab6b86ed/KiCad/KeebDeck_Keyboard.3dshapes/dome_sheet_6x13.step | 2026-12-08 19:13:00 | `solderparty-keebdeck-keyboard-hw-f1c074c-20261208/dome_sheet_6x13.step` | `8cf98525071a660bf837cf308575ffde49f1c674d17e12a606044ca9f23b4aca` |
+| `kdk-pad-step` | 制造商（3D 模型；只作按图读） | 按键垫模型 `keyboard_6x13.step`（单位 mm）；`solderparty/keebdeck_keyboard_hw@f1c074c:KiCad/KeebDeck_Keyboard.3dshapes/keyboard_6x13.step` | https://raw.githubusercontent.com/solderparty/keebdeck_keyboard_hw/f1c074c47aa48d2eb584dad2ddad2a90ab6b86ed/KiCad/KeebDeck_Keyboard.3dshapes/keyboard_6x13.step | 2026-12-08 19:13:01 | `solderparty-keebdeck-keyboard-hw-f1c074c-20261208/keyboard_6x13.step` | `58d9727e2acb84bfcc2cd871a965b72927cacf36d190699e7d7e010f0cfb6b02` |
+| `kdk-commits` | 制造商（仓库元数据） | GitHub REST API：`keebdeck_keyboard_hw` 最近 5 个提交，最新为 `f1c074c`（2025-11-11） | https://api.github.com/repos/solderparty/keebdeck_keyboard_hw/commits?per_page=5 | 2026-12-08 19:11:23 | `solderparty-keebdeck-20261208/api_github_com_repos_solderparty_keebdeck_keyboard_hw_commits_per_page_5.json` | `44b367a29916e32c71cb1e4053583595b878fded1ea35219fbbc3316e1186eb5` |
+| `kdk-tree` | 制造商（仓库元数据） | GitHub REST API：`keebdeck_keyboard_hw` 的 main 文件树（4×11、4×12、5×11、6x13 四种尺寸的模型与封装） | https://api.github.com/repos/solderparty/keebdeck_keyboard_hw/git/trees/main?recursive=1 | 2026-12-08 19:11:23 | `solderparty-keebdeck-20261208/api_github_com_repos_solderparty_keebdeck_keyboard_hw_git_trees_main_recursive_1.json` | `77bc8aeae550730e1c3217db96153a98096c49267d11def63ee948fc2bde71f2` |
+| `kd-showcase` | 制造商 | KeebDeck Keyboard 的 Community Showcase 页（HTML）；只用于所查的范围 | https://www.solder.party/docs/keebdeck/keyboard/showcase/ | 2026-12-08 19:11:21 | `solderparty-keebdeck-20261208/www_solder_party_docs_keebdeck_keyboard_showcase.html` | `f2f8f5f0b31db19933fb51197ff145e080d8916bc7705b64bb6e2bdd8e88ef7b` |
+
+#### 补充所查范围的页面
+
+只用于所查的范围与不取的理由，不作候选的参数出处。
+
+| id | 类别 | 页面 | 链接 | 取页时间（UTC），HTTP | 本地副本 | SHA-256 |
+| --- | --- | --- | --- | --- | --- | --- |
+| `sp-bbq20` | 制造商 | Solder Party BBQ20KBD 说明页 | https://www.solder.party/docs/bbq20kbd/ | 2026-12-08 19:12:01，200 | `solderparty-bb-keyboards-20261208/www_solder_party_docs_bbq20kbd.html` | `db1333aca3aed65832561be082697b7f5c7f49a4fb6d0ca0079f71a8f33ed73b` |
+| `sp-pmod` | 制造商 | Solder Party Keyboard PMOD 说明页 | https://www.solder.party/docs/keyboard-pmod/ | 2026-12-08 19:11:59，200 | `solderparty-bb-keyboards-20261208/www_solder_party_docs_keyboard-pmod.html` | `92ed677b6fc458231ba32cddd52348852b99e16920022c63c7b1e27d1ae129e2` |
+| `sp-fw2` | 制造商 | Solder Party Keyboard FeatherWing Revision 2 说明页 | https://www.solder.party/docs/keyboard-featherwing/rev2/ | 2026-12-08 19:12:00，200 | `solderparty-bb-keyboards-20261208/www_solder_party_docs_keyboard-featherwing_rev2.html` | `c7b21368dbff64adfca3775bebfea3ec00bcfc33629a653926c7bcbc26b3d669` |
+| `lectronz-store` | 渠道（制造商在 Lectronz 的店铺页） | Solder Party 店铺的商品列表（键盘类只有 BB Q20 键盘、KeebDeck Basic 与 KeebDeck Keyboard） | https://lectronz.com/stores/solderparty | 2026-12-08 19:11:04，200 | `solderparty-keebdeck-20261208/lectronz_com_stores_solderparty.html` | `3100e12821898b56d671d84e4ed9185217d7086946c234a7af27fc7858f84f27` |
+| `lilygo-tkb` | 制造商（自营商店） | LILYGO T-Keyboard 产品页 | https://lilygo.cc/products/t-keyboard | 2026-12-08 19:12:21，200 | `dome-scan-20261208/lilygo_cc_products_t-keyboard.html` | `4fd2972d1166ff1ef55cd5a296a3dbbb35fbb0756ccad7cc6195c7d956e18dfd` |
+| `cwpi-picocalc` | 制造商 | ClockworkPi PicoCalc 产品页 | https://www.clockworkpi.com/picocalc | 2026-12-08 19:12:22，200 | `dome-scan-20261208/www_clockworkpi_com_picocalc.html` | `e14d96068349e5049e261d648b04d140b0c5b1bfcf7cf5ce9b72160e159f838f` |
+| `m5-cardkb` | 制造商 | M5Stack Unit CardKB v1.1 文档页（SKU U035-B） | https://docs.m5stack.com/en/unit/cardkb_1.1 | 2026-12-08 19:12:21，200 | `dome-scan-20261208/docs_m5stack_com_en_unit_cardkb_1_1.html` | `50cef68746722e422b8142420573a7fd7a8c375b5bf9ac3c71e0b270ed98ca2f` |
+| `nicomatic-domes` | 制造商（新闻页，不是规格书） | Nicomatic，“Our domes enhance user experience” | https://www.nicomatic.com/company/newsroom/our-domes-enhance-user-experience | 2026-12-08 19:14:46，200 | `dome-scan-20261208/www_nicomatic_com_company_newsroom_our-domes-enhance-user-experience.html` | `9e2ea5e107eddacffb241cdde4990e86c52cd2d46de912b723252cc818a4549e` |
+| `dome-scan` 的访问记录 | — | Snaptron 首页、C&K 的 metal domes 页与 DigiKey 的分类页返回 403；M5Stack CardKB2 在所试的地址返回 404；Nicomatic 的一个猜测地址返回 404；都照记，没有换手段重试 | `dome-scan-20261208/ACCESS.tsv` | 2026-12-08 19:12–19:15 | `dome-scan-20261208/` | 见该目录的 `SHA256SUMS` |
+
+#### 补充的渠道页面
+
+| id | 类别 | 页面 | 链接 | 取页时间（UTC） | 本地副本 | SHA-256 |
+| --- | --- | --- | --- | --- | --- | --- |
+| `cp2-kdk-1208` | 渠道（Lectronz，卖家 Solder Party） | KeebDeck Keyboard | https://lectronz.com/products/keebdeck-keyboard | 2026-12-08 19:11:02 | `solderparty-keebdeck-20261208/lectronz_com_products_keebdeck-keyboard.html` | `864171da0ada52fba440af864d397e087c0f4e88278b461826738bb4482757c5` |
+| `cp2-kdb-1208` | 渠道（同上） | KeebDeck Basic | https://lectronz.com/products/keebdeck-basic | 2026-12-08 19:11:03 | `solderparty-keebdeck-20261208/lectronz_com_products_keebdeck-basic.html` | `84dd344362963bc13db2261bfacaab3aa14ab65c34e394a42dc320289c681f49` |
+
+#### 补充所引的本仓库记录与项目组工件
+
+| id 或位置 | 内容 | 版本 |
+| --- | --- | --- |
+| [`plans/kyto-0.1.md`](../../plans/kyto-0.1.md) | 任务行（:109，D1 的补充一句）；CP-1–CP-4（:38–41） | `cc07ab38` |
+| [横握重做的计划变更记录](../../progress/history/kyto/2026-11-23-landscape-redo-plan-change.md) | 会话推出 1 的“补充的形式”（:68）；会话推出 2（:70–73），其中候选的计数（:71）与读法的改读（:72）；横握形态任务的键盘取本节的候选（:76） | `cc07ab38` |
+| [ADR-0049](../decisions/0049-krepi-display-input-connections.md) | 后续变更：集线器驱动写定在 0.2（:21）；决策 5 的输入路径一句（:61）；DWC2 作键盘口不在决策 5 之内（:110） | `cc07ab38` |
+| [ADR-0050](../decisions/0050-kyto-dwc2-device-port.md) | 决策 1、2（:44–51） | `cc07ab38` |
+| [ADR-0041](../decisions/0041-kyto-long-term-plan.md) | 决策 26：1.0 之前不开模，键帽与按键垫同（:176）；DB20（:268）；DB27（:272） | `cc07ab38` |
+| [`docs/research/kyto-target/k-keyboard.md`](../research/kyto-target/k-keyboard.md) | 研究推算的键距（:159）；K02 的样件记录与前置条件（:292、:296）；研究的推算不作标称出处 | `cc07ab38` |
+| [`docs/proposals/kyto-form-landscape.md`](kyto-form-landscape.md) | 键区叠层的设计值与 KeebDeck 的包络（:117） | `cc07ab38` |
+| 本提案 | 前提、原提案三个候选的 D1–D3 与出处（本节以“同原提案”引用的各格） | `cc07ab38` |
+| `dec-25-159` | 项目组工件目录 `kyto/0.1-line/decisions.md`：第 25 批（:196）、第 104 批（:1118–1120）、第 107 批（:1161、:1167）、第 108 批（:1176）、第 159 批（:1748–1749）；不入库 | 2026-12-08 11:00（America/Los_Angeles）修改的文件，SHA-256 `bd4ae1538b0ced5996576b2028017911fb415e9dc997cef6bca02bee77054371` |
+
 ## 出处
 
 本地副本都在项目组工件目录 `kyto/0.1-e00-t01/sources/` 下（平台资料中 `cm5-ds`、`rp1-periph`、`linux-cm5-dts` 沿用 `kyto/0.1-e00-t00/sources/` 的副本），按下载批次各放一个目录，未执行；各表所列副本的 SHA-256 于 2026-11-15（级 1 第 2 轮修订时）全部复算，与登记值相同。查询日期除注明者外都是 2026-11-14；级 1 第 1 轮修订时补取的 `kd-hw-commit`、`kdk-commit`、`kd-qmk-branch`、`crate-embassy-rp`、`crate-rp2040-hal`、`cardkb-page` 与“未取得”一段的重试，以及第 2 轮补取的 `ocp8178-page`，查询日期为 2026-11-15（America/Los_Angeles），取页时间见各行。
