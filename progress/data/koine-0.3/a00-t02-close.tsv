@@ -18,8 +18,8 @@ D4	探测：记录的必填键	见记录	分支 probe/koine-0.3-a00-t02-record�
 D4	探测：数据文件	见记录	分支 probe/koine-0.3-a00-t02-data（koine@a2e2357d）只加一个表头与 README 新行的“列”不同的 TSV；本机模拟只报 `spec-data-header` 与 `spec-data-register` 各 1 条；CI 的运行 ID 写在记录	koine@a2e2357d:progress/data/koine-0.3/a00-t02-probe-data.tsv:1
 D4	探测：声明	见记录	分支 probe/koine-0.3-a00-t02-declaration（koine@bb152c63）只加一份 2026-12-08 计划变更记录，artifact_sha256 写另一个文件的 SHA-256，另在 progress/WORKSPACE.md 加一行链接使它可达；本机模拟只报 1 条 `spec-record-declaration`；CI 的运行 ID 写在记录	koine@bb152c63:progress/history/koine/2026-12-08-a00-t02-probe-plan-change.md:6
 D4	批 2 合并提交的 push 运行	满足	koine@4883092b（2026-12-07，洛杉矶）的 push 运行 47776555192：check、extractor 都通过；提交早于生效日，门照设计不判	koine@4883092b:atlas/extractor/spec-gate.ts:57
-D4	生效日起第一次 main push 运行	满足	koine#1001 于 2026-12-08T08:51:59Z 合并为 koine@f372bbeb，push 运行 48023660673：check、extractor 都通过；作业 extractor 判了该提交（抽取器退出 0，warning 与登记表相符，ledger 分支不存在报 info）	koine@4883092b:atlas/ci/main.ts:230
-D4	启用之前的告知	满足	开工 PR（koine#933）的告知写明计划页与三格的表自迁移那一批起照新写法；koine#961 开 PR（2026-12-06）与合并前（2026-12-07）两次告知写明 2026-12-08 起新写的记录照新键	koine@507fe91f:progress/history/koine/2026-12-05-a00-t02-start.md:100
+D4	生效日起第一次 main push 运行	满足	koine#1001 于 2026-12-08T08:51:59Z 合并为 koine@f372bbeb，push 运行 48023660673：check、extractor 都通过；作业 extractor 在该提交上运行、通过（抽取器退出 0，warning 与登记表相符，ledger 分支不存在报 info；该提交没有生效日起的记录与数据文件）	koine@4883092b:atlas/ci/main.ts:230
+D4	启用之前的告知	满足	开工 PR（koine#933）的告知（2026-12-05T23:05:56Z）写明计划页与三格的表自迁移那一批起照新写法；koine#961 开 PR（2026-12-06T12:28:54Z）与合并前（2026-12-07T08:00:50Z）两次告知写明 2026-12-08 起新写的记录照新键	koine@507fe91f:progress/history/koine/2026-12-05-a00-t02-start.md:100
 D5	AT 的检查	满足	koine#961 的 head 与每次合 main 之后：typecheck、全量 vitest、build、atlas/deploy、check-docs、scripts/test_*.py、`--worktree` 数据包 error 0、ci-extract；CI 的 check、extractor 与镜像都通过	koine@507fe91f:progress/history/koine/2026-12-05-a00-t02-start.md:77
 D5	前后对照	满足	main koine@47525d5f 与分支的抽取器读同一输入：实体 10,795、边 2,703、诊断 582 逐条相同，只差 generatedAt（镜像的 head 早于生效日，预期差异 0）	koine@507fe91f:progress/history/koine/2026-12-05-a00-t02-start.md:77
 D5	README 的诊断代码	满足	八个代码 `spec-record-*` 与 `spec-data-*`，以及用法与生效日	koine@4883092b:atlas/README.md:587-594
