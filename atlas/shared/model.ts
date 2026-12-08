@@ -760,7 +760,10 @@ export interface HistoryRecord extends EntityBase, Partial<DocFields> {
   // matter as written (koine's docs/governance/metadata.md#历史记录). A key the record does not write
   // is absent: none, never 0 or an empty list, and nothing of it is inferred from the text (ADR-0081
   // decision 1; the readings that switch to the fields are koine/0.3/A02/T01's). A value of the wrong
-  // shape is not read (the front matter check reports it).
+  // shape is not read, the whole key, and nothing here reports it: the gate does (extractor/record-gate.ts,
+  // `spec-record-value` for its NEW_KEYS, `spec-record-declaration` for artifact_rows and artifact_sha256),
+  // but only on the lines a commit adds or changes in a record whose file name's day is SPEC_GATE_FROM or
+  // later; an older record's value, and `answers` always, is dropped without a diagnostic.
   /** `criteria_others`: the criteria of other tasks the record ticks, as criterion references (`<task>#Dn`; decision 9). */
   criteriaOthers?: EntityId[];
   /** `budget_used`: the task's budget used after this batch, in the unit of its budget cell's first clause (decision 10). */
