@@ -5,6 +5,7 @@ status: accepted
 projects: [koine]
 relations:
   - {type: revises, adr: ADR-0042, part: "决策 1、4、9、10"}
+  - {type: reinterprets, adr: ADR-0042, part: "其余决策中的“检查脚本”"}
   - {type: revises, adr: ADR-0054, part: "决策 4"}
   - {type: implements, adr: ADR-0074, part: "决策 5"}
   - {type: applies, adr: ADR-0055, part: "决策 1、4、12"}
@@ -26,7 +27,7 @@ basis: [progress/history/koine/2026-12-08-a01-t03-start.md, progress/history/koi
   4. OD-D332（`owner-answers-od-d331.json` 第 2 题，SHA-256 `2378df88e9d7acc0baa8dc817044ad4cf590f51e897e3a2d51038361924ceb3f`，18:52:54Z）：DD-261 选推荐项“并入 A01/T03 批 2”，所选项的说明为“在 cas.ts 钉住锁的 SHA-256（取开工记录里的值，自造库由参数注入）；批 2 的 ADR-0086 写明锁只经 ADR 增改”。
   5. OD-D334（`owner-answers-od-d333.json` 第 2 题，SHA-256 `61baaffe2f1f91e03e6bb3893a58e44a6e0e7ad53eee99025b9e566588b1e7cc`，21:41:19Z）：本 ADR 合并前怎样批准，选推荐项：复核 1 名，没有中级以上意见即合并，有中级以上意见时改后再问负责人（同 ADR-0085 的 OD-D320；另一项为审完再问负责人批准）。
   6. 四份去处表：[`a01-t00-port-map.tsv`](../../progress/data/koine-0.3/a01-t00-port-map.tsv)（138 行）、[`a01-t01-port-map.tsv`](../../progress/data/koine-0.3/a01-t01-port-map.tsv)（290 行）、[`a01-t02-port-map.tsv`](../../progress/data/koine-0.3/a01-t02-port-map.tsv)（126 行）与 [`a01-t03-port-map.tsv`](../../progress/data/koine-0.3/a01-t03-port-map.tsv)（117 行）。
-- 关系：修订 [ADR-0042](0042-document-metadata.md) 决策 1、4、9、10 与 [ADR-0054](0054-koine-project.md) 决策 4；落实 [ADR-0074](0074-koine-data-layer.md) 决策 5；把 [ADR-0055](0055-koine-document-categories-lifecycle.md) 决策 1、4、12 用到类别表与冻结的 CAS 材料（类别表在规则页、冻结材料的正文无人可改、迁移的例外）。前三份 ADR 的正文不改，页首“后续变更”一条的注记随本 PR 加入。
+- 关系：修订 [ADR-0042](0042-document-metadata.md) 决策 1、4、9、10 与 [ADR-0054](0054-koine-project.md) 决策 4；改变 [ADR-0042](0042-document-metadata.md) 其余决策中“检查脚本”的读法（决策 10）；落实 [ADR-0074](0074-koine-data-layer.md) 决策 5；把 [ADR-0055](0055-koine-document-categories-lifecycle.md) 决策 1、4、12 用到类别表与冻结的 CAS 材料（类别表在规则页、冻结材料的正文无人可改、迁移的例外）。前三份 ADR 的正文不改，页首“后续变更”一条的注记随本 PR 加入。
 - 基线：koine@`fd15f730`（本批开批时的 main）；开工提交 koine@`507fe91f`。
 - 公开性：本 ADR 与所改的页都在私有的 koine 仓库中；不改公开仓库。
 
@@ -56,7 +57,7 @@ basis: [progress/history/koine/2026-12-08-a01-t03-start.md, progress/history/koi
 7. **ADR-0042 决策 1（规则推出：依据 1）。** “内容用 PyYAML 的安全加载解析”改为：内容由抽取器的解析层（`atlas/parse/frontmatter.ts`）按 YAML 1.2 读，结果必须是映射，重复的键是错误；不加引号的日期等读法照 [文档元数据](../governance/metadata.md#块的写法) 的“解析”一条。块的写法、`kind` 与字段表不变。
 8. **ADR-0042 决策 4（规则推出：依据 1）。** 锁定 PyYAML 一条废止：`requirements.txt` 删去，worktree 不建 `.venv`；YAML 的解析包是 `atlas/` 的依赖，版本与完整性哈希由 `atlas/package-lock.json` 锁定、`npm ci` 安装，升级时锁文件与 `atlas/` 的测试在同一个 PR 中改。
 9. **ADR-0042 决策 9（规则推出：依据 1）。** “check-docs 先去掉 YAML 头”改为：抽取器的标题计数、数学式、链接、表宽与编号引用都只读 YAML 头之后的正文，行号照文件；ADR-0008、ADR-0009 与 0008 的历史入口的规定、行尾空格的检查覆盖 YAML 头，都照旧，由抽取器判定。
-10. **ADR-0042 决策 10（规则推出：依据 1）。** YAML 头的检查由 `scripts/check_metadata.py` 改为抽取器的诊断（`atlas/extractor/sources/front-matter.ts`，`koine/0.3/A01/T00` 移植），测试在 `atlas/tests/records/` 与 `atlas/tests/lib/metadata.test.ts`，在作业 `check` 中运行；核对的各项不变。ADR-0042 其余决策与现行规则页中泛称的“检查脚本”，自本 ADR 起读作抽取器的诊断与它的测试。
+10. **ADR-0042 决策 10（规则推出：依据 1）。** YAML 头的检查由 `scripts/check_metadata.py` 改为抽取器的诊断（`atlas/extractor/sources/front-matter.ts`，`koine/0.3/A01/T00` 移植），测试在 `atlas/tests/records/` 与 `atlas/tests/lib/metadata.test.ts`，在作业 `check` 中运行；核对的各项不变。ADR-0042 其余决策（如决策 5）与现行规则页中泛称的“检查脚本”，自本 ADR 起读作抽取器的诊断与它的测试；ADR-0042 的正文不改。
 11. **ADR-0054 决策 4（规则推出：依据 1）。** CI 的起步（规则集上运行 check-docs、`git diff --check` 与检查脚本测试的必过检查，先不含抽取器）由决策 4、5 的一个作业 `check` 取代：含抽取器，不再运行 check-docs 与检查脚本的测试。决策 4 中 ADR-0042 两条复核条件的结论与 YAML 规则的归属不变。
 12. **koine 交付计划两处（规则推出：依据 1 与任务行）。** [koine 交付计划](../../plans/koine.md#仓库与工具) “仓库与工具”一表仓库根一行不再列 `scripts/` 与 PyYAML，写明文档的检查都是抽取器的诊断；“检查的唯一来源”一条改为规则的文字只在 `docs/governance/` 的规则页、判定只在抽取器，规则与它的诊断、测试在同一个 PR 中改。
 
