@@ -102,3 +102,4 @@ no	criterion	part	item	location	basis	now	batch	check	note
 101	D4	replay	--worktree 重放：状态页两侧同一处各加的行不重复	progress/projects/koine-0.2.md:155	0.2 的 DD-121	两侧都保留	1	在修复前失败的用例	-
 102	D4	replay	--worktree 重放：progress/data/ 数据文件两侧同一处各加的行不重复	progress/projects/koine-0.2.md:155	0.2 的 DD-121；OD-D177	两侧都保留	1	在修复前失败的用例	-
 103	D4	slice	context 的上限与截断次序：ADR-0081 决策 22 不改，切片不改	docs/decisions/0081-koine-record-fields.md:139	0.2 的 DD-172；ADR-0081 决策 22、23	-	4	关闭记录写明不改	-
+104	D1	plan-column	T06 前提表“未满足时”（文字）	docs/governance/metadata.md:922	ADR-0079 决策 8	未读：只取第 0、1 列	2	原文读出作说明，不从中读事实	-
