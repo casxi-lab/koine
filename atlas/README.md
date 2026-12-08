@@ -346,8 +346,11 @@ npm run sync -- --worktree /path/to/koine-worktree --out /path/to/scratch/data
   messages, on the Markdown documents at the head read (not on a head read as history), for krepi, kalyx, kosmo, kyto
   and koine, each on its own with its prefix and streams. Every stage plan `plans/<p>-<x.y>.md` and its status page
   are read, with the milestone pages of a split stage (ADR-0066) in the order of the index plan's milestone rows. The
-  tables are taken by the spec wherever they stand on the page: on a plan page the rows of T01, T02 and T05 whose first
-  cell starts with `<p>/` are definitions, or cancellations within the index plan's `## 取消的任务`; on a status page the
+  tables are taken by the spec wherever they stand on the page: on a plan page the rows of T01 and T05 whose first
+  cell starts with `<p>/` are definitions, or cancellations within the index plan's `## 取消的任务`, and so are those of
+  the task tables (T02) in the milestone sections (`### <ID> <名称>`, a milestone page's title), where the spec places
+  them (the one reading of the task rows, `taskTables`, which the stage plan reader takes too; a task table elsewhere
+  defines no task, 0.3's DD-221); on a status page the
   rows of T08 and T09 are status rows; the queue is the first T04 table of `## 推进队列` (the one reading of the queue,
   `queueTable`, which the stage plan reader takes too); checkpoints are the rows of the T03 tables of `## 版本检查点`; a
   closed stage's pages are read with the old writings too. The checker read every table row that starts with an ID.
@@ -583,7 +586,8 @@ npm run sync -- --worktree /path/to/koine-worktree --out /path/to/scratch/data
   batch (in every project: TS-18's 在当前一批合并之后让出, 0.3's DD-197), and a started task BLOCKED
   only under TS-18 is runnable and taken by place. The 线 cells
   of a queue are still read (`Task.queueLine`) but no longer give slots (ADR-0079 decisions 1 and
-  14). The slots are those of the one function of `shared/ledger/next.ts` (Ledger, Active slots and
+  14). The version takes the section's row as written (`Version.activeSlots`: N, the decision that
+  set it and the day). The slots are those of the one function of `shared/ledger/next.ts` (Ledger, Active slots and
   the next step) for every project (OD-D289 question 4): `extractor/page-slots.ts` turns a status
   page's facts into its input (`pageSlots`: the reading of the status row and note above, kept there
   until koine/0.3/A02/T01 seals it), and a switched project's slots come from the ledger, which
@@ -591,6 +595,22 @@ npm run sync -- --worktree /path/to/koine-worktree --out /path/to/scratch/data
   writes (koine/0.3/A05/T02 D3, [Reading the export](#reading-the-export)); `JoinInput.ledgerSlots`
   (`ledgerSlots` over the exported events and the plan) is for a caller that holds them, and the
   extractor gives none.
+- The columns S02 of the target scope adds (ADR-0079; koine/0.3/A02/T00 batch 2) are read into the
+  data model under either writing while the pages migrate (koine/0.3/C00), and no reading in place is
+  switched (that is koine/0.3/A02/T01): the 预留 cell of the queue, `是` or `—` (T04,
+  `Task.queueReserved`; the reserved rows stay the ones the `**SR：` line names); the plan changes
+  that are no tasks (`Version.queueChanges`), the `P<n>：` items of a list before the queue table and
+  the `P` rows of a table before the migration; the prerequisite table of the header
+  `等待的判据|前提|关系|未满足时` (T06), whose reference lists give an edge from each waiting
+  criterion to each task, milestone, criterion, tag (the checkpoint `<project>@<tag>`) or entry
+  reference (`scope:<project>:<name>`), `criterion-prereq` for 前提 and `locks` for 锁定, with
+  未满足时 as written (`Edge.unmet`, on the edges of kyto 0.1's header without 关系 too); the head of
+  a budget cell's first clause, `<规模>，<上限> <单位>` and the composition in brackets after it
+  (`Budget.head`, by the one reading the gate's `spec-cell-constraint` takes, `budgetHead` of
+  `extractor/sources/plans-util.ts`; `size`, `prLimit` and `batchLimit` stay the old reading's, so a
+  cell written so has no `size` and the warning `plan-budget-unparsed` until the switch); and, under
+  the overview's header of the migration (T16), every row's 日期 and 仓库 (`Project.stateDay`,
+  `Project.repos`).
 - Components and sections (`extractor/sources/contracts.ts`). "Component" means two things here:
   the component repositories are krepi, kalyx, kosmo, kyto, kamp, krino, kyklo and the two frozen
   trees, whose merged PRs and tags the extractor reads (`extractor/sources/components.ts`, the

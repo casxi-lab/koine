@@ -129,6 +129,15 @@ export interface Project extends EntityBase {
   versions: EntityId[];     // in order
   frozenAt?: { day: Day; ref?: string; adr?: EntityId };  // e.g. casxi-cas f2d2fba, ADR-0024
   successor?: ProjectId;    // system→krepi, cas→kalyx, kyma→kyto
+  /**
+   * The 日期 of its row of progress/README.md's project table (T16) once the table has the header of
+   * the migration (ADR-0079 decision 12): the day the project entered the state of its row (立项, 建仓,
+   * 并入 or 冻结), whatever the state. Absent under the header before the migration. A frozen or
+   * archived project's day is also `frozenAt.day`, as before.
+   */
+  stateDay?: Day;
+  /** The 仓库 cell of that row (T16): its repository keys, in order; absent under the header before the migration. */
+  repos?: string[];
 }
 
 export interface Version extends EntityBase {
@@ -180,6 +189,18 @@ export interface Version extends EntityBase {
    * Before the first entry the version had no status rows (did not exist yet).
    */
   phaseHistory?: { day: Day; phase: Phase }[];
+  /**
+   * The plan changes of its queue that are no tasks (T04, ADR-0079 decision 7): the items of the list
+   * before the queue table that start with `P<n>：`, then the rows of the table whose 位次 is `P<n>`
+   * (the writing before the migration; text from 目标), as written. Absent when there are none.
+   */
+  queueChanges?: { key: string; text: Md; src?: SourceRef }[];
+  /**
+   * The one row of the `## 活动位数` section of its status page (T54, ADR-0079 decision 2): the number
+   * of active slots, the decision that set it (none for "—") and the day it took effect. Absent
+   * without the section; the active slots then take the initial value.
+   */
+  activeSlots?: { count: number; decision?: EntityId; day?: Day };
 }
 
 export interface StatusCounts {
@@ -237,6 +258,14 @@ export interface Budget {
   prLimitText?: string;        // e.g. "≤4 PR（kyto）"
   /** The first "≤N 批" figure: koine counts casxi-build-only tasks in batches (ADR-0054 decision 8). */
   batchLimit?: number;
+  /**
+   * The first clause of the cell written as T02 has it after the migration, `<规模>，<上限> <单位>`
+   * (ADR-0079 decisions 10, 11): the scale and the unit, values the spec enumerates (T02's 预算 column,
+   * value type 预算单位); the limit as written, `≤N` (`atMost`) or `N`; the composition in the
+   * brackets right after the unit. Absent when the first clause is not written so (a page before its
+   * migration writes the scale only); `size`, `prLimit` and `batchLimit` are read as before.
+   */
+  head?: { size: string; limit: number; atMost: boolean; unit: string; composition?: Md };
 }
 
 export interface Task extends EntityBase {
@@ -256,6 +285,8 @@ export interface Task extends EntityBase {
   queueLabel?: Md;             // 目标 cell of the queue
   /** 线 cell of the queue where the queue has that column and the cell is not `—` (koine: A, G/C; in 0.3 A1, A2, G/C). */
   queueLine?: string;
+  /** 预留 cell of the queue where the queue has that column (T04, ADR-0079 decision 9): true for 是, false for —. */
+  queueReserved?: boolean;
   checkpoint?: EntityId;
   work: Work;
   result: Result;
@@ -1075,6 +1106,9 @@ export interface Edge {
   /** Read from a target-scope document (plans/<p>-target-scope.md: 前提 cells, the krepi 跨项目条目
    *  table), or a version summary of such edges: planned intent for versions not yet instantiated. */
   targetScope?: true;
+  /** 未满足时 of the prerequisite table (T06) row the edge is read from, as written: what the plan says
+   *  happens while the prerequisite is not met (no fact is read from it). */
+  unmet?: Md;
 }
 
 export type EdgeKind =

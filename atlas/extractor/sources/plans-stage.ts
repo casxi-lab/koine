@@ -10,16 +10,18 @@
 
 import { posix } from 'node:path';
 import type {
-  Checkpoint, Criterion, Day, Diagnostic, Edge, EdgeKind, EntityId, Md, Milestone, ProjectId, Task,
+  Checkpoint, Criterion, Day, Diagnostic, Edge, EdgeKind, EntityId, Md, Milestone, ProjectId, Task, Version,
 } from '../../shared/model.ts';
 import { parseWorkId, scanRefs, type Ref } from '../../shared/ids.ts';
 import { diag, type ParseCtx } from '../lib/context.ts';
 import { bindTable, tableSpec, type BoundTable } from '../lib/spec.ts';
 import { parseMd, type MdDoc, type MdRow, type MdSection, type MdTable } from '../../parse/md.ts';
 import {
-  ACTIVE, ARCHIVED_STAGE_FILE, MILESTONE_PLAN_FILE, NONE, STAGE_FILE, cell, labelAround, mentionRole, negatedBefore, oneLine, parseBudget, parsePositions,
-  plain, resolvePath, splitCriteria, splitTop, stripTicks, uniq,
+  ACTIVE, ARCHIVED_STAGE_FILE, MILESTONE_PLAN_FILE, NONE, STAGE_FILE, budgetHead, budgetScales, cell, labelAround, mentionRole, negatedBefore, oneLine,
+  parseBudget, parsePositions, plain, resolvePath, splitCriteria, splitTop, stripTicks, uniq,
 } from './plans-util.ts';
+import { scopeRefs } from './plans-scope.ts';
+import { splitOutside } from '../lib/three-cells.ts';
 
 const CHECKPOINT_TAG = /^v\d+\.\d+\.\d+(?:-dev\.\d+)?$/;
 
@@ -39,6 +41,8 @@ export interface StagePlan {
   checkpoints: Checkpoint[];
   edges: Edge[];
   diagnostics: Diagnostic[];
+  /** The plan changes of the queue that are no tasks (Version.queueChanges). */
+  queueChanges: NonNullable<Version['queueChanges']>;
   /** Archived with its project (plans/archive/<p>-<stage>.md): a frozen version. */
   archived?: {
     /** Day of the `> **已冻结（YYYY-MM-DD）。**` banner. */
@@ -283,7 +287,7 @@ function parseStage(doc: MdDoc, path: string, project: ProjectId, stage: string,
   const version = `${project}@${stage}`;
   const out: StagePlan = {
     project, stage, version, path, title: doc.title,
-    milestones: [], tasks: [], cancelled: [], criteria: [], checkpoints: [], edges: [], diagnostics: [],
+    milestones: [], tasks: [], cancelled: [], criteria: [], checkpoints: [], edges: [], diagnostics: [], queueChanges: [],
   };
   const d = (level: Diagnostic['level'], code: string, message: string, line?: number) =>
     out.diagnostics.push(diag(level, code, `${pathAt?.(line) ?? path}: ${message}`, ctx.src(path, line)));
@@ -295,6 +299,8 @@ function parseStage(doc: MdDoc, path: string, project: ProjectId, stage: string,
   // before the project's current one, parsePlans) are read with the old headers of lib/legacy.ts too.
   const legacy = closed || ARCHIVED_STAGE_FILE.test(path);
   const names = (type: string) => tableSpec()?.names(type).join(' | ') ?? type;
+  const scales = budgetScales(tableSpec()?.type('T02')?.columns[5]?.note ?? '');
+  const units = tableSpec()?.enumeration('预算单位') ?? [];
 
   // ---- milestone tables (definitions) ----
   interface MsRow { id: string; outcome: Md; close: Md; line: number }
@@ -414,6 +420,12 @@ function parseStage(doc: MdDoc, path: string, project: ProjectId, stage: string,
     const depRefs = uniq(refs.filter(r => parseWorkId(r.id)?.project === project).map(r => r.id));
     if (refs.length === 0 && !NONE.test(depsPlain) && !note) d('warning', 'plan-deps-unparsed', `${id}: 验收依赖 ${JSON.stringify(depsPlain.slice(0, 60))} names no ID`, row.line);
     const b = parseBudget(budget);
+    // The head of the first clause as T02 writes it after the migration, the scales and units from the spec (ADR-0079 decision 10).
+    const head = budgetHead(plain(budget), scales, units);
+    if (head && (head.rest === '' || head.rest?.startsWith('，'))) {
+      const { rest: _rest, ...h } = head;
+      b.head = h;
+    }
     if (!b.size) d('warning', 'plan-budget-unparsed', `${id}: 预算 does not start with S/M/L；`, row.line);
     else if (b.prLimit === undefined && b.batchLimit === undefined) d('info', 'plan-budget-no-cap', `${id}: no PR cap in 预算`, row.line);
     const task: Task = {
@@ -498,9 +510,16 @@ function parseStage(doc: MdDoc, path: string, project: ProjectId, stage: string,
     if (!queue) d('error', 'plan-no-queue', `no queue table (one of the T04 headers: ${(tableSpec()?.type('T04')?.headers.slice(1) ?? []).map(h => `| ${h.join(' | ')} |`).join(', ')})`, queueSec.line);
     else {
       const { t: qt, b: qb } = queue;
+      // The plan changes that are no tasks: the `P<n>：` items of a list before the table (T04, ADR-0079 decision 7).
+      for (const item of doc.listItems(queueSec)) {
+        const p = /^P(\d+)：([\s\S]*)$/.exec(item.raw.trim());
+        if (p && item.line < qt.line) out.queueChanges.push({ key: `P${p[1]}`, text: p[2].trim(), src: ctx.src(path, item.line) });
+      }
       for (const row of qt.rows) {
         const place = stripTicks(colCell(qb, row, 0) ?? '');
-        if (!/^\d+$/.test(place)) continue;    // P0, P1: plan changes, not tasks
+        // P0, P1: plan changes, not tasks, written in the table before the migration (目标 their text).
+        if (/^P\d+$/.test(place)) out.queueChanges.push({ key: place, text: (colCell(qb, row, 5) ?? '').trim(), src: ctx.src(path, row.line) });
+        if (!/^\d+$/.test(place)) continue;
         const n = Number(place);
         const id = stripTicks(colCell(qb, row, 1) ?? '');
         const task = byId.get(id);
@@ -515,6 +534,10 @@ function parseStage(doc: MdDoc, path: string, project: ProjectId, stage: string,
         // The 线 cell, a structural column (koine 0.1–0.3); it orders only and gives no active slot (ADR-0079 decision 14).
         const line = colCell(qb, row, 4);
         if (line !== undefined && stripTicks(line) !== '' && !NONE.test(stripTicks(line))) task.queueLine = stripTicks(line);
+        // The 预留 cell (T04, ADR-0079 decision 9): 是 or —; the reserved rows are still the ones the SR line names (D5).
+        const reserved = colCell(qb, row, 2)?.trim();
+        if (reserved === '是') task.queueReserved = true;
+        else if (reserved !== undefined && NONE.test(reserved)) task.queueReserved = false;
         const cp = colCell(qb, row, 3);
         if (cp !== undefined && !NONE.test(cp.trim())) queueCheckpoint.set(id, { tag: stripTicks(cp), line: row.line });
       }
@@ -676,7 +699,9 @@ function parseStage(doc: MdDoc, path: string, project: ProjectId, stage: string,
 
   // ---- structured prerequisite tables ----
   // T06 (等待的判据, 前提, 关系, 未满足时, or the variant without 关系) and T07.
-  for (const { t } of typed(doc.tables(), 'T06', legacy)) out.edges.push(...criterionPrereqTable(t, project, path, ctx, out.diagnostics));
+  for (const { t, b } of typed(doc.tables(), 'T06', legacy)) {
+    out.edges.push(...(b.col(2) === -1 ? criterionPrereqTable(t, project, path, ctx, out.diagnostics) : prerequisiteTable(t, b, project, path, ctx, out.diagnostics)));
+  }
   for (const { t } of typed(doc.tables(), 'T07', legacy)) out.edges.push(...consumerTable(t, project, version, path, ctx, out.diagnostics));
 
   out.edges = dedupeEdges(out.edges);
@@ -711,10 +736,15 @@ export function sectionBody(doc: MdDoc, sec: MdSection): { intro?: Md; exit?: Md
 export function criterionPrereqTable(t: MdTable, project: ProjectId, path: string, ctx: ParseCtx, diags: Diagnostic[]): Edge[] {
   const out: Edge[] = [];
   let prev: { to: string; label: string }[] = [];
-  const [waitCol, preCol] = [0, 1].map(i => tableSpec()?.index('T06', i, t.headers) ?? -1);
+  let prevUnmet = '';
+  const [waitCol, preCol, unmetCol] = [0, 1, 3].map(i => tableSpec()?.index('T06', i, t.headers) ?? -1);
   for (const row of t.rows) {
     const waitRaw = cell(row, waitCol);
     const preRaw = cell(row, preCol);
+    // 未满足时 as written (T06; ADR-0079 decision 8), "同上" the row above's, as for 前提: a note, no fact read from it.
+    const written = unmetCol === -1 ? '' : cell(row, unmetCol).trim();
+    const unmet = plain(written) === '同上' ? prevUnmet : NONE.test(written) ? '' : written;
+    prevUnmet = unmet;
     const waiting = criterionRefs(waitRaw)[0];
     if (!waiting) {
       diags.push(diag('warning', 'plan-prereq-row', `${path}: 等待的判据 names no criterion`, ctx.src(path, row.line)));
@@ -736,8 +766,76 @@ export function criterionPrereqTable(t: MdTable, project: ProjectId, path: strin
       out.push({
         from: waiting, to: tg.to, kind: 'criterion-prereq', structured: true,
         label: tg.label + (cross && !tg.label.includes('跨项目') ? '（跨项目）' : ''),
-        src: ctx.src(path, row.line),
+        src: ctx.src(path, row.line), ...(unmet ? { unmet } : {}),
       });
+    }
+  }
+  return out;
+}
+
+/**
+ * A reference of a reference list (引用列表 of docs/governance/metadata.md: a task, milestone or criterion,
+ * a tag `<repository key>@<tag>`, or an entry reference `krepi「名称」`, names written together sharing the
+ * project) as the entities it stands for: the work ID, the criterion `<task>#Dn`, the checkpoint
+ * `<project>@<tag>`, the target-scope items `scope:<project>:<name>`; [] when it is none of them.
+ */
+function listRef(item: string): { ids: EntityId[]; project?: string } {
+  const x = stripTicks(item.trim());
+  const crit = /^(.+)#(D\d+)$/.exec(x);
+  const w = parseWorkId(crit ? crit[1] : x);
+  if (w && w.id === (crit ? crit[1] : x) && (!crit || w.isTask)) return { ids: [x], project: w.project };
+  const tag = /^([a-z][a-z0-9-]*)@(v\d+\.\d+\.\d+(?:-dev\.\d+)?)$/.exec(x);
+  if (tag) return { ids: [x], project: tag[1] };
+  const entries = scopeRefs(x);
+  const projects = tableSpec()?.projectKeys.map(k => k.key) ?? [];
+  if (entries.length > 0 && entries[0].start === 0 && entries[0].end === x.length && entries[0].project && projects.includes(entries[0].project)) {
+    return { ids: entries.map(e => `scope:${e.project}:${e.name}`), project: entries[0].project };
+  }
+  return { ids: [] };
+}
+
+/**
+ * The prerequisite table of the header T06 has after the migration, `| 等待的判据 | 前提 | 关系 | 未满足时 |`
+ * (ADR-0079 decision 8): 等待的判据 and 前提 are reference lists separated by "、" (listRef), 关系 is 前提
+ * or 锁定 (value type 前提关系), 未满足时 is text. Each criterion of 等待的判据 gets an edge to each
+ * reference of 前提: `criterion-prereq` for 前提, `locks` for 锁定, labelled with the reference as written
+ * (and 跨项目 for another project's), the row's 未满足时 as `unmet` (no fact is read from it). "同上" is not
+ * written in this header and not read: a cell that names nothing is reported. The variant without 关系
+ * (kyto 0.1 before its migration) is criterionPrereqTable's.
+ */
+function prerequisiteTable(t: MdTable, b: BoundTable, project: ProjectId, path: string, ctx: ParseCtx, diags: Diagnostic[]): Edge[] {
+  const out: Edge[] = [];
+  const relations: Record<string, EdgeKind> = { 前提: 'criterion-prereq', 锁定: 'locks' };
+  for (const row of t.rows) {
+    const warn = (message: string) => diags.push(diag('warning', 'plan-prereq-row', `${path}: ${message}`, ctx.src(path, row.line)));
+    const items = (i: number) => splitOutside(colCell(b, row, i) ?? '', '、').filter(x => x !== '');
+    const waiting: EntityId[] = [];
+    for (const item of items(0)) {
+      const x = stripTicks(item);
+      if (/#D\d+$/.test(x) && listRef(x).ids.length === 1) waiting.push(x);
+      else warn(`等待的判据 ${JSON.stringify(x)} is not a criterion reference`);
+    }
+    const relation = plain(colCell(b, row, 2) ?? '').trim();
+    const kind = relations[relation];
+    if (!kind) {
+      warn(`关系 ${JSON.stringify(relation)} is not 前提 or 锁定`);
+      continue;
+    }
+    const written = (colCell(b, row, 3) ?? '').trim();
+    const unmet = NONE.test(written) ? '' : written;
+    const targets: { to: EntityId; label: string }[] = [];
+    for (const item of items(1)) {
+      const r = listRef(item);
+      if (r.ids.length === 0) {
+        warn(`前提 ${JSON.stringify(plain(item))} is not a reference`);
+        continue;
+      }
+      const label = plain(item).trim() + (kind === 'criterion-prereq' && r.project !== project ? '（跨项目）' : '');
+      for (const to of r.ids) targets.push({ to, label });
+    }
+    if (items(1).length === 0) warn(`前提 of ${waiting.join('、') || 'the row'} names no reference`);
+    for (const from of waiting) {
+      for (const tg of targets) out.push({ from, to: tg.to, kind, structured: true, label: tg.label, src: ctx.src(path, row.line), ...(unmet ? { unmet } : {}) });
     }
   }
   return out;

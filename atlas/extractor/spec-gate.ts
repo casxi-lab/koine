@@ -61,6 +61,7 @@ import {
 import { readTsv, tsvItems, tsvValue } from './lib/tsv.ts';
 import { dataDir, dataFileProblems, datedRecordDay, readRecordRules, recordProblems, registeredFiles, registerProblems, type RecordRules } from './record-gate.ts';
 import { KNOWN_TYPE } from './sources/citations.ts';
+import { budgetHead, budgetScales } from './sources/plans-util.ts';
 import { parseProgressReadme } from './sources/status.ts';
 import { laDay } from './timeline.ts';
 
@@ -701,29 +702,12 @@ function constraintProblems(id: string, t: MdTable, row: MdTable['rows'][number]
  * read. Undefined when it is.
  */
 export function budgetProblem(cell: string, note: string, r: Pick<GateRules, 'spec'>): string | undefined {
-  const first = splitOutside(cell.trim(), '；')[0];
-  const scales = enumeration(/规模\s*(`.*)$/.exec(note)?.[1] ?? '');
+  const scales = budgetScales(note);
   const units = r.spec.enumeration('预算单位');
   if (scales.length === 0 || units.length === 0) return undefined;
-  const head = budgetHead(first, scales, units);
-  let rest = head ? first.slice(head[0].length) : undefined;
-  // The composition in brackets right after the unit (nested brackets kept), then nothing or a ，-clause.
-  if (rest?.startsWith('（')) {
-    let depth = 0, end = -1;
-    for (let i = 0; i < rest.length && end === -1; i++) {
-      if (rest[i] === '（') depth++;
-      else if (rest[i] === '）' && --depth === 0) end = i;
-    }
-    rest = end === -1 ? undefined : rest.slice(end + 1);
-  }
-  return rest !== undefined && (rest === '' || rest.startsWith('，')) ? undefined : `"${first}" is not written <规模>，<上限> <单位> (规模 ${scales.join('、')}; 单位 ${units.join('、')})`;
-}
-
-const escAlt = (xs: readonly string[]) => [...xs].sort((a, b) => b.length - a.length).map(x => x.replace(/[.*+?^${}()|[\]\\/]/g, '\\$&')).join('|');
-
-/** The head `<规模>，<上限> [个 ]<单位>` of a budget cell's first clause and its unit, or undefined. */
-function budgetHead(first: string, scales: readonly string[], units: readonly string[]): (RegExpExecArray & { unit?: string }) | null {
-  return new RegExp(`^(?:${escAlt(scales)})，≤?\\d+ (?:个 )?(${escAlt(units)})(?=（|，|$)`).exec(first);
+  // The head and the composition in brackets right after the unit (sources/plans-util.ts), then nothing or a ，-clause.
+  const rest = budgetHead(cell, scales, units)?.rest;
+  return rest !== undefined && (rest === '' || rest.startsWith('，')) ? undefined : `"${splitOutside(cell.trim(), '；')[0]}" is not written <规模>，<上限> <单位> (规模 ${scales.join('、')}; 单位 ${units.join('、')})`;
 }
 
 /**
@@ -731,11 +715,7 @@ function budgetHead(first: string, scales: readonly string[], units: readonly st
  * `budgetProblem`), or undefined when the clause is not written so (a page before its migration).
  */
 export function budgetUnit(cell: string, r: Pick<GateRules, 'spec' | 'places'>): string | undefined {
-  const first = splitOutside(cell.trim(), '；')[0];
-  const scales = enumeration(/规模\s*(`.*)$/.exec(r.places.get('T02')?.rawNotes[5] ?? '')?.[1] ?? '');
-  const units = r.spec.enumeration('预算单位');
-  if (scales.length === 0 || units.length === 0) return undefined;
-  return budgetHead(first, scales, units)?.[1];
+  return budgetHead(cell, budgetScales(r.places.get('T02')?.rawNotes[5] ?? ''), r.spec.enumeration('预算单位'))?.unit;
 }
 
 /** The problems of a root TSV of type `id` (T40, T41) in `lines` (every line when omitted). */

@@ -58,6 +58,8 @@ export interface SpecColumn {
   alts: string[];
   valueType: string;
   required: boolean;
+  /** The 说明 cell as written (code spans kept): the T02 预算 column's enumerates the scales after 规模. */
+  note: string;
 }
 
 export interface TableType {
@@ -221,6 +223,7 @@ export function parseTableSpec(text: string, ctx: ParseCtx): { spec?: TableSpec;
     }
     const cols: SpecColumn[] = columns.rows.map((r: MdRow) => ({
       ...columnName(r.plain[0] ?? ''), valueType: (r.plain[1] ?? '').trim(), required: (r.plain[2] ?? '').trim() === '是',
+      note: (r.cells[3] ?? '').trim(),
     }));
     // The variants: the backticked a|b|c strings of the lead (the lines before the column table)
     // after its word 变体 ("表头的变体：…", "变体：…"); a header the lead writes before it is the list's.

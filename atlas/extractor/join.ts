@@ -1136,7 +1136,13 @@ export function join(input: JoinInput): JoinOutput {
   for (const p of input.status.pages) if (p.version && !p.archived && p.assigneeColumn !== undefined) columnOf.set(p.version, p.assigneeColumn);
   // N, the number of active slots, from the `## 活动位数` section of the stage's status page (T54).
   const slotsOf = new Map<EntityId, number>();
-  for (const p of input.status.pages) if (p.version && !p.archived && p.slots !== undefined && !slotsOf.has(p.version)) slotsOf.set(p.version, p.slots);
+  for (const p of input.status.pages) {
+    if (!p.version || p.archived || p.slots === undefined || slotsOf.has(p.version)) continue;
+    slotsOf.set(p.version, p.slots);
+    // The row as written (T54): N, the decision that set it and the day it took effect.
+    const v = get<Version>(p.version, 'version');
+    if (v) v.activeSlots = { count: p.slots, ...p.slotsSet };
+  }
   for (const v of versions) if (columnOf.has(v.id)) v.assigneeColumn = columnOf.get(v.id);
   const reservedRunnable = (t: Task) => (columnOf.get(t.version)
     ? findings.some(f => f.present && f.version === t.version && f.state === 'open' && f.stateSource === 'column' && (f.assignees ?? []).includes(t.id))
