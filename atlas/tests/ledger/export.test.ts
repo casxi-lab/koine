@@ -16,6 +16,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { parseCtx } from '../../extractor/lib/context.ts';
 import { parseTableSpec } from '../../extractor/lib/spec.ts';
 import { Agent } from '../../ledger/agent/agent.ts';
+import { agentExportView } from '../../ledger/agent/export-view.ts';
 import { KoineMain } from '../../ledger/agent/koine-main.ts';
 import { signEvent } from '../../ledger/agent/sign.ts';
 import { Store } from '../../ledger/agent/store.ts';
@@ -869,6 +870,20 @@ describe('snapshots (rows 70–72 and 91)', () => {
     ]);
     expect(cell(body[0], 'text')).toBe('finding DD-9');
     expect(cell(body[1], 'assignees')).toBe(A);
+  });
+  it('T61 through the view the ledger agent builds (agentExportView, ledger/agent/export-view.ts; review 1 M-2): the rows of the findings projection, main\'s columns and stages', () => {
+    const evs = sealed(privateKey, [
+      finding('DD-210'), finding('DD-9'), finding('DD-300', { mode: 'shadow' }),
+      { type: 'finding.grade', subject: 'DD-9', payload: { severity: '高', basis: '复核 1' } },
+    ]);
+    const asked: string[] = [];
+    const main = { spec, columns: COLUMNS, stages: new Map([['koine', '0.3']]), plan: { commit: 'c'.repeat(40), stages: [], current: new Map() } };
+    const v = agentExportView({ main: () => main, taken: () => [], recordedIn: d => (asked.push(d), undefined), render: undefined });
+    const out = snapshotFiles(spec, replay(spec, evs), Extras.from(spec, evs), v, evs);
+    const [header, ...body] = rows(out.files.get('snapshot/koine-0.3/findings.tsv')!);
+    expect(header).toEqual(COLUMNS.T61);
+    expect(body.map(r => [r[header.indexOf('id')], r[header.indexOf('severity')], r[header.indexOf('seq')]])).toEqual([['DD-9', '高', '4'], ['DD-210', '中', '1']]);
+    expect(out.notes.filter(n => n.includes('findings.tsv'))).toEqual([]);
   });
   it('T61 lists: to_id keeps the order of to_project, and a project that has not received the finding is - there, written \\- (batch 4, review L3)', () => {
     const evs = sealed(privateKey, [finding('DD-210')]);

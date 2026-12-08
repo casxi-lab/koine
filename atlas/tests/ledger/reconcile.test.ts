@@ -22,7 +22,7 @@ import { githubPulls, RateLimited } from '../../ledger/reconcile/github.ts';
 import { readMerge, recompute, reconcileEveryMs, Reconciler, RECONCILER_ACTOR, SELF_CHECK_MS, TableReader, type ReconcilerDeps, type ReconcileState } from '../../ledger/reconcile/reconcile.ts';
 import { Extras, KNOWN, snapshotFiles, type ExportView } from '../../ledger/export/snapshot.ts';
 import { isOld, readRecord } from '../../ledger/reconcile/records.ts';
-import { findingView } from '../../shared/ledger/findings.ts';
+import { reconcileViews } from '../../ledger/reconcile/views.ts';
 import { dispositionGuard, hasDecisionBasis, type FindingView, type LedgerState } from '../../shared/ledger/guards.ts';
 import { replay, type LedgerEvent, type Projection } from '../../shared/ledger/projection.ts';
 import { isClosedWithoutMerge } from '../../shared/ledger/reasons.ts';
@@ -1077,8 +1077,10 @@ describe('the evidence keys (宣称与证据键; no 17–34)', () => {
     expect(w.written()[0]).toMatchObject({ type: 'claim.reject', subject: 'DD-204', mode: 'ledger', payload: { claim: 'finding' } });
     expect((w.written()[0].payload as Record<string, string>).reason).toMatch(/^not-assigned/);
   });
-  it('the findings view the agent wires reads the assignees from the findings projection (findingView; koine/0.3/A03/T01 no 32): assigned confirms, another task is refused, a finding the ledger lacks holds', LIMIT, async () => {
-    const w = world({ effectivity: { koine: '台账' }, findingsAt: state => findingView(state.groups.main) });
+  it('the findings view the agent wires reads the assignees from the findings projection (reconcileViews(...).findingsAt over findingView; koine/0.3/A03/T01 no 32, review 1 M-2): assigned confirms, another task is refused, a finding the ledger lacks holds', LIMIT, async () => {
+    // the agent's and the review's wiring (ledger/reconcile/views.ts); the plan view is the world's
+    const { findingsAt } = reconcileViews(path.join(tmpdir(), 'no-koine-clone'), () => spec, () => undefined);
+    const w = world({ effectivity: { koine: '台账' }, findingsAt });
     const open = (id: string, assignees: string[]) => w.server.inject({
       id: `session-${id}`, type: 'finding.open', project: 'koine', subject: id, expect: 0, mode: 'ledger', source: 'session', actor: ACTOR, at: '2026-12-06T10:00:00Z',
       payload: { stage: 'koine/0.3', date: '2026-12-06', severity: '中', origin: 'o', text: 't', suggestion: 's', assignees }, sig: `${'A'.repeat(86)}==`,

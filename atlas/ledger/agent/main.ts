@@ -52,6 +52,7 @@ import { Exporter, startExport } from '../export/exporter.ts';
 import { LedgerRepo } from '../export/repo.ts';
 import type { ExportView } from '../export/snapshot.ts';
 import { Agent } from './agent.ts';
+import { agentExportView } from './export-view.ts';
 import { followMain, KoineMain } from './koine-main.ts';
 import { checkInstalledFile, checkPrivateDir, checkSocketDir, checkTmpDir, readSecret } from './secrets.ts';
 import { checkServerUrl, httpServer } from './server.ts';
@@ -67,7 +68,6 @@ import { reconcileEveryMs, Reconciler, RECONCILER_ACTOR, SELF_CHECK_MS, type Rec
 import { IMPORTER_ACTOR, parseConfirmed, type Confirmed } from '../import/importer.ts';
 import { alternate, Mirror, type MirrorState } from '../import/mirror.ts';
 import { exportRenderer } from '../import/render.ts';
-import { findingRows } from '../../shared/ledger/findings.ts';
 
 const log = (m: string) => console.error(`${new Date().toISOString().slice(0, 19)}Z ${m}`);
 
@@ -114,16 +114,13 @@ async function main(): Promise<void> {
     // The plan's tasks and the active slots of main's plan on the exported projection (koine/0.3/A03/T01);
     // T61 from the findings projection (its batch 3, DD-213); the status page rendered from the imported
     // facts and the projection (koine/0.3/A05/T02).
+    // The view is agent/export-view.ts's (a test reads the same wiring; review 1 M-2).
     const render = exportRenderer(() => ({ spec: main.spec, names: t => main.table.names(t) }));
-    const view = (): ExportView => ({
-      columns: t => main.columns[t], stages: main.stages,
-      planTasks: (p, stage) => main.plan.stages.find(x => x.project === p && x.stage === stage)?.tasks.filter(t => !t.cancelled).map(t => t.id),
-      inActiveSlot: () => false,
-      slots: (p, stage, input) => viewOn(main.spec, main.plan, input.group, input.events).slots(p, stage),
+    const view = (): ExportView => agentExportView({
+      main: () => main,
       taken: prefix => store.projects().flatMap(p => store.project(p).taken[prefix] ?? []),
       // T57's recorded_in: where the reconciler found each decision recorded (DD-222, OD-D284).
       recordedIn: d => reconciler?.recordedIn(d),
-      findings: (p, input) => findingRows(main.spec, input.group, p),
       render,
     });
     exporter = new Exporter({
