@@ -38,6 +38,7 @@ npm ci
 npm run sync      # read the repositories, write public/data/
 npm run -s ci-extract -- --rev <commit> --work <dir>  # the CI's extractor check (below)
 npm run query -- entity <id-or-path>  # look up one entity in public/data/
+npm run -s diff -- --from <side> --to <side> [--work <dir>]  # what two extractions differ in (below)
 npm run slice -- <task-id>            # the context one task needs, from public/data/
 npm run replay -- --work <dir>        # how well slices cover what start records cite
 npm run replay -- --active krepi --work <dir>  # the must-read of krepi's active entries
@@ -930,6 +931,58 @@ npm run -s query -- neighbors ADR-0036 --json --data /path/to/scratch/data
 - Time: a query takes at most 2 s, `tsx` start-up included. On a bundle of about 5,900 entities
   (`core.json` about 10 MB) each command takes 0.2–0.4 s, the first run after a while up to about
   0.6 s.
+
+`npm run diff` gives what two extractions differ in: the entities, edges and diagnostics of
+`core.json` one has and the other has not, or has otherwise, each with its source (repository,
+path, line and the commit read). Run it before and after a change to see what the change does to
+the bundle:
+
+```sh
+npm run -s diff -- --from rev=origin/main --to worktree=.. --work /path/to/scratch/diff   # this working tree against main
+npm run -s diff -- --from rev=3e71f3ca --to rev=5df9d298 --work /path/to/scratch/diff     # two commits
+npm run -s diff -- --from data=/path/to/before/data --to data=/path/to/after/data --json  # two bundles already written
+npm run -s diff -- --from rev=origin/main --from-atlas /path/to/main-worktree/atlas --to rev=origin/main --work /path/to/scratch/diff  # main's extractor against this one, on the same koine
+```
+
+- A side is `data=<dir>`, a bundle already written (the directory that holds `core.json`, as
+  `npm run sync -- --out <dir>` writes it; only `core.json` is read); `rev=<revision>`, koine at a
+  revision, extracted as `npm run sync -- --ref casxi-build=<revision>`; or `worktree=<dir>`,
+  koine's working tree, extracted as `npm run sync -- --worktree <dir>`. The other repositories
+  are read as `npm run sync` reads them (`$CASXI_REPOS` or `$REPOSITORY_ROOT`), for both sides;
+  the text says when their heads differ between the two bundles.
+- A side to extract needs `--work <dir>`, a new or empty directory. The extractor runs as a child
+  process in `atlas/` (`tsx extractor/main.ts`) with the command's environment and writes
+  `<work>/from/data` or `<work>/to/data`, its output going to `<work>/from.log` or `<work>/to.log`;
+  the bundles stay, for `npm run query -- … --data <work>/to/data`. One line per extraction goes to
+  standard error. `--from-atlas <dir>` or `--to-atlas <dir>` names the `atlas/` directory of another
+  checkout (with its `node_modules`) whose extractor extracts that side instead of this one's: the
+  same koine read by main's extractor and by a branch's is the before and after of a change to the
+  extractor (not with a `data=` side). An extraction that exits 1 (error diagnostics) still gives a bundle, which is
+  compared; one that gives none (koine not read at that revision, a usage error) ends the command.
+- Items are matched by a key: an entity by its id, an edge by its kind and its two ends, a
+  diagnostic by its level, code, repository, path and message with every run of digits (and every
+  hexadecimal word of 7 to 40 characters with a digit) written `#`. Within a key, an item with the
+  same content and position is unchanged and not listed; one with the same content at another
+  position (other lines) is moved; the rest pair in bundle order as changed; what is left is added
+  or removed. Content leaves out positions (the numbers of the keys `line`, `endLine` and those
+  ending in `Line`, at any depth) and, in a source reference (`repo`, `path`, `sha`), a `sha` that is
+  the head its bundle read for that repository, so reading another commit does not change every
+  item; a pinned commit is content. A changed item names the top-level keys that differ.
+- Output: the two sides, a count table (items on each side, added, removed, changed, moved), then
+  the added, removed and changed entities, edges and diagnostics, each with its source as
+  `<repository> <path>:<line> @<commit>` (both sides for a changed one), a changed item's fields
+  (a list by its added and removed items, an object by its keys, else both values, long values cut)
+  and a diagnostic's message. Moved items are counted; `--moved` lists them. `--json` gives one
+  object of the types in [diff/compare.ts](diff/compare.ts) (`BundleDiff`), with the items as the
+  bundles write them.
+- Exit status: 0 when the bundles differ in nothing but positions; 1 when they differ; 2 on a usage
+  error (an unknown option or side, `--from` or `--to` missing or given twice, `--work` missing for
+  a side to extract, `--from-atlas` or `--to-atlas` for a `data=` side, or a work directory that
+  exists and is not an empty directory) or when a side
+  gives no bundle (`core.json` missing, unreadable or not of a bundle's shape); 3 on any other
+  failure, as for `npm run query`.
+- Time: comparing two bundles of about 11,000 entities (`core.json` about 18 MB) takes about 1.5 s;
+  each extraction as long as `npm run sync`.
 
 `npm run slice` gives the context one task needs: a mandatory layer of the lines to read, and a
 pointer layer of the files they cite. It reads a bundle that already exists and, for the files the
