@@ -14,8 +14,8 @@ import { cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } f
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { afterEach, describe, expect, it } from 'vitest';
-import { Agent } from '../../ledger/agent/agent.ts';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { Agent, type Kept } from '../../ledger/agent/agent.ts';
 import { Store } from '../../ledger/agent/store.ts';
 import { Extras, RENDER_MARK, snapshotFiles, type ExportView } from '../../ledger/export/snapshot.ts';
 import { compareRendered, normalCell, unexplained, UNEXPLAINED } from '../../ledger/import/compare.ts';
@@ -36,6 +36,14 @@ import { genesisFacts } from '../../shared/ledger/genesis.ts';
 import { jcs } from '../../shared/ledger/jcs.ts';
 import { replay } from '../../shared/ledger/projection.ts';
 import { ACTOR, FakeServer, samplePlan, spec } from './agent-fixture.ts';
+
+// The replay of shared/ledger/projection.ts, counted (DD-242: the mirror starts a followed commit from a copy of the
+// projection the agent keeps, not from a replay); it replays as before.
+vi.mock('../../shared/ledger/projection.ts', async importOriginal => {
+  const m = await importOriginal<typeof import('../../shared/ledger/projection.ts')>();
+  return { ...m, replay: vi.fn(m.replay) };
+});
+const replays = () => vi.mocked(replay).mock.calls.length;
 
 const LIMIT = { timeout: 60_000 };
 const dirs: string[] = [];
@@ -786,6 +794,37 @@ describe('the continuous mirror (D2: no 23–27) and the held closes (DD-224)', 
       expect(w.reconciler.status()?.held.map(h => h.subject)).toEqual([T]);
       expect(await w.reconciler.selfCheck()).toEqual({ ok: true, problems: [] });
     }
+  });
+
+  it('a followed commit starts from a copy of the projection the agent keeps, not a replay; its drafts are a replay\'s, byte for byte, and the kept projection is left as it was (DD-242)', LIMIT, async () => {
+    const w = world();
+    await w.round();
+    const n = w.l.server.events.length;
+    w.r.merge({
+      'progress/history/koine/2026-12-07-a05-t01-batch1.md': '---\nkind: batch\ndate: 2026-12-07\ntask: koine/0.3/A05/T01\nbatch: 1\ncriteria_checked: [D1]\n---\n\n本批勾选：D1\n',
+      ...w.r.edit('progress/projects/koine-0.3.md', '| 已开工，未勾选；', '| 批 1 开了；'),
+    });
+    expect(await w.reconciler.tick()).toMatchObject({ reconciled: 1 });
+    const seen: { replays: number; same: boolean; keptAlike: boolean; drafts: number }[] = [];
+    const st: { s?: MirrorState } = { s: JSON.parse(JSON.stringify(w.state())) as MirrorState };
+    const m = new Mirror({
+      spec: () => spec, repo: w.r.clone!, git: new CliGit(w.r.clone!), planAt, effectiveDay: () => undefined,
+      write: compute => w.l.agent.runInternal('importer', IMPORTER_ACTOR, (evs, kept: Kept) => {
+        const before = jcs(kept.state);
+        const r0 = replays();
+        const drafts = compute(evs, kept);
+        const used = replays() - r0;
+        // the same commit computed on a replay of the same events, as before DD-242
+        const again = compute(evs);
+        seen.push({ replays: used, same: jcs(drafts) === jcs(again), keptAlike: jcs(kept.state) === before, drafts: drafts?.length ?? 0 });
+        return drafts;
+      }),
+      state: { load: () => st.s, save: x => (st.s = JSON.parse(JSON.stringify(x)) as MirrorState) }, since: w.since,
+      target: () => w.reconciler.reconciledThrough() as string, now: () => '2026-12-06T12:00:00Z',
+    });
+    expect(await m.tick()).toEqual({ imported: [], mirrored: 1 });
+    expect(seen).toEqual([{ replays: 0, same: true, keptAlike: true, drafts: 3 }]);
+    expect(w.after(n).map(e => [e.type, e.mode])).toEqual([['claim.confirm', 'shadow'], ['record.merged', 'shadow'], ['genesis', 'derived'], ['claim.confirm', 'derived'], ['record.merged', 'derived']]);
   });
 
   it('after a merge only what differs is written: one changed row is one event (no 23)', LIMIT, async () => {
