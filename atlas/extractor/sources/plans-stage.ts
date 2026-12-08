@@ -95,6 +95,27 @@ export function queueTable(doc: MdDoc, legacy: boolean): { section?: MdSection; 
   return table ? { section, table } : { section };
 }
 
+/** A milestone's section of a stage plan page and the task tables (T02) in it. */
+export interface TaskTables {
+  milestone: string;
+  section: MdSection;
+  tables: { t: MdTable; b: BoundTable }[];
+}
+
+/**
+ * The task tables of a stage plan page: the tables of type T02 (lib/spec.ts; old headers too when
+ * `legacy`) in each section whose title is a milestone ID `isMilestone` takes followed by its name,
+ * where the spec places T02 (各里程碑一节, `### <ID> <名称>`; the H1 `# <ID> <名称>` of a milestone
+ * page). A task table elsewhere on the page is not read. The one reading of the task rows: the task
+ * entities here and the definitions the checks of sources/stages.ts judge take it (0.3's DD-221).
+ */
+export function taskTables(doc: MdDoc, isMilestone: (id: string) => boolean, legacy: boolean): TaskTables[] {
+  return doc.allSections().flatMap(section => {
+    const m = /^(\S+)\s+(.+)$/.exec(section.title);
+    return m && isMilestone(m[1]) ? [{ milestone: m[1], section, tables: typed(doc.tables(section), 'T02', legacy) }] : [];
+  });
+}
+
 /** A milestone page of a split stage plan (MILESTONE_PLAN_FILE) and its text. */
 export interface MilestonePage {
   path: string;
@@ -300,13 +321,11 @@ function parseStage(doc: MdDoc, path: string, project: ProjectId, stage: string,
   const rows: Row[] = [];
   const taskIds = new Set<string>();
   const sections = new Map<string, MdSection>();
-  for (const s of doc.allSections()) {
-    const m = /^(\S+)\s+(.+)$/.exec(s.title);
-    if (!m) continue;
-    const w = parseWorkId(m[1]);
-    if (!w || w.isTask || !own(m[1])) continue;
-    if (sections.has(m[1])) d('error', 'plan-duplicate-section', `two sections for ${m[1]}`, s.line);
-    sections.set(m[1], s);
+  const taskTablesOf = new Map<string, TaskTables['tables']>();
+  for (const x of taskTables(doc, id => { const w = parseWorkId(id); return !!w && !w.isTask && own(id); }, legacy)) {
+    if (sections.has(x.milestone)) d('error', 'plan-duplicate-section', `two sections for ${x.milestone}`, x.section.line);
+    sections.set(x.milestone, x.section);
+    taskTablesOf.set(x.milestone, x.tables);
   }
 
   for (const [msId, sec] of sections) {
@@ -328,7 +347,7 @@ function parseStage(doc: MdDoc, path: string, project: ProjectId, stage: string,
     out.milestones.push(ms);
 
     // T02: Task ID, 交付物, 验收依赖, 完成判据, 不含, 预算.
-    const tables = typed(doc.tables(sec), 'T02', legacy);
+    const tables = taskTablesOf.get(msId)!;
     if (tables.length === 0) d('warning', 'plan-no-task-table', `${msId}: no task table`, sec.line);
     for (const { t, b } of tables) {
       const missing = b.legacy ? headerMismatch(t, b) : [];
