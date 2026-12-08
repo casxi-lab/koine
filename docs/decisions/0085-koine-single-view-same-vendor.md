@@ -5,7 +5,7 @@ status: accepted
 projects: [koine, krepi, kalyx, kosmo, kyto]
 relations:
   - {type: revises, adr: ADR-0084, part: "决策 12：只有一个视角的级 2 审查，那一个换另一家"}
-concludes: [OD-D320]
+concludes: [OD-D320, OD-D328]
 ---
 
 # ADR-0085：单视角的级 2 审查可以同家
@@ -22,7 +22,7 @@ concludes: [OD-D320]
      - kosmo（Kosmo 0.1，经本机转发，10:48Z，`from-kosmo-adr-0085.md`，SHA-256 `3a0c9a9761182a16899f38cf4be970c73ea6287a39d302b442a033b27402d7eb`）：“(a) 无异议……无需改动”；0.1 没有单视角的级 2 审查，计划中的是 0.5 起的“A2 规格”，“合并后自 kosmo 0.5 首个 A2 规格批起照新读法执行”；“(c) 本线页面无需随改”。
      - kyto（Kyto 0.1，10:49:06Z，`from-kyto-adr-0085.md`，SHA-256 `bd78de00f1413b5bdbd082e204dce40de6118f4907d8460fdb9e4c11a5c71183`）：“(a) 无异议，(b) kyto 没有单视角的级 2 审查，(c) kyto 页面不需随改”；建议决策 2 加半句“项目评审分级中视角之外另加的复核，不单独按单视角读”。
      - kalyx（kalyx 0.2，经本机转发，11:15:22Z，`from-kalyx-adr-0085.md`，SHA-256 `1a5897c0167a6ffeb1fee01e84504264c0dcd9edaf10567cae2f3c2f4f611bc8`）：“(a) 无异议，写法无需改动（含决策 2 对视角计数与另加复核的补充）”；唯一的单视角级 2 审查是“A2 规格（0.2 起）”，0.2 的四份 A2 规格都已 COMPLETE，“自 kalyx 0.3 首个 A2 规格批起照新读法执行（若 0.2 内临时出现补充 A2 规格陈述 PR，也自本 ADR 合并后起照新读法）”；“(c) kalyx 页面无需随改”。
-  4. 负责人批准本 ADR：OD-D320（2026-12-08T10:51:24Z 之前回答；`artifacts/doc-governance-2026-11-17/koine-03/owner-answers-od-d320-d323.json`，SHA-256 `7df87ef0bd5f6a5ce7af194b9e9eb0da368d3b3426ef2b0517577cefd4926f2f`）选推荐项“复核1(中)，无中级以上意见即合并”（另两项为“复核1(中)，审完再问我批准”“先不合并”）：复核 1 名（中档）没有高、中级意见即为批准。
+  4. 负责人批准本 ADR：OD-D320（2026-12-08T10:51:24Z 之前回答；`artifacts/doc-governance-2026-11-17/koine-03/owner-answers-od-d320-d323.json`，SHA-256 `7df87ef0bd5f6a5ce7af194b9e9eb0da368d3b3426ef2b0517577cefd4926f2f`）选推荐项“复核1(中)，无中级以上意见即合并”（另两项为“复核1(中)，审完再问我批准”“先不合并”）：复核 1 名（中档）没有高、中级意见即为批准。复核 1 提出中级一条（kalyx 一行待答），kalyx 答复后由负责人以 OD-D328（2026-12-08，`artifacts/doc-governance-2026-11-17/koine-03/owner-answers-od-d327-d330.json` 第 2 题，SHA-256 `08b1ed8c7b1ae7ee5f8bcf9dee98cfd0c55648e32994d6fd78f5d19a06ff13ca`）选推荐项“两边都放宽，核对通过即合并”（另两项为“只放宽 Claude 一侧，改后核对即合并”“先不合并”）：第 1 条的“同家”含 Antigravity 一侧只用 Gemini，核对 1 名（轻档）通过即合并。
 - 关系：修订 [ADR-0084](0084-koine-agent-model-effort.md) 决策 12 中“只有一个视角的级 2 审查，那一个换另一家”一句及其标题的范围；ADR-0084 的正文不改，页首“后续变更”一条的注记随本 PR 加入。
 - 基线：koine@`9f3abaeb`。
 - 公开性：本 ADR 与所改的页都在私有的 koine 仓库中；各项目照本 ADR 在公开仓库中写的文字不点名、不链接私有仓库。
