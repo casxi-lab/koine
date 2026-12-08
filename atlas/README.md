@@ -468,6 +468,29 @@ npm run sync -- --worktree /path/to/koine-worktree --out /path/to/scratch/data
   and interfaces are the catalogues' entities). Changing one of these checks: run `npx vitest run tests/pages
   tests/citations tests/system tests/adrs/numbering.test.ts tests/plans/numbering.test.ts` here; `scripts/check-docs.py`
   now runs the checks of the frozen CAS material only and prints their counts.
+- Frozen CAS material checks moved from `scripts/check_cas_tracks.py`, `check_cas_stages.py` and
+  `check_cas_records.py` (`extractor/sources/cas.ts`; koine/0.3/A01/T03 batch 1, the owner's "both": a digest lock and
+  the references ported; `progress/data/koine-0.3/a01-t03-port-map.tsv` names each Python function and test and where it
+  went), all errors, not on a head read as history nor in a run without a table spec. `frozen-digest`: the lock
+  `progress/data/koine-0.3/a01-t03-frozen-lock.tsv` (path, SHA-256 of the whole file, role, checks; 26 files) is missing
+  or cannot be read, a locked file is missing or its SHA-256 differs, or a file those checks would read is not locked (a
+  Markdown document `archive/docs/proposals/cas-*.md`, a stage plan `archive/plans/archive/cas-<n>.<n>.md` with Python's
+  `\d`, and the status page of the same name under `archive/progress/archive/` when the plan is there); it replaces
+  every judgment those checks made on the frozen files themselves. `cas-ref-undefined`, `cas-range-invalid` and
+  `cas-range-undefined`: a `cas/…` reference or ID range of a current page (a Markdown document outside `archive/` and
+  outside any `history` or `decisions` directory; the checkers also read the archived pages, whose locked ones keep
+  their references as they were) that the frozen files do not define, with the checkers' messages (`undefined CAS
+  reference …`, `undefined CAS stage reference …` and so on), a reference once per page at its first line. The
+  definitions are read from the frozen files as the checkers read them, through the parse layer's tables: the feature
+  and performance plans, the ID migration page (aliases `cas/Mnn` and renumbered IDs) and the stage plans; the
+  references in the lines of check-docs's prose with Python's `\b` and `\d`. The overlap with `doc-frozen-edited` and
+  `doc-frozen-basis` (below) is kept: those watch all frozen material as warnings with the migration exception, the lock
+  only its files as errors, so one edit can give both. `npm run sync` prints the counts check-docs printed for them
+  after the citation counts (`cas_milestones=…, cas_tasks=…, cas_aliases=…, cas_stage_milestones=…, cas_stage_tasks=…`)
+  and the locked files (`cas_locked=…`). Changing these checks: run `npx vitest run tests/documents/frozen-lock.test.ts
+  tests/documents/cas-refs.test.ts tests/documents/cas-run.test.ts` here. The cases of the commit message hook
+  (`.githooks/commit-msg`, moved from `scripts/test_commit_msg_hook.py`; the length in characters, through the
+  hook's shebang and with dash and bash, which must both be on PATH) are `npx vitest run tests/hooks`.
 - Categories and lifecycles are read from the category table and the frozen list of koine's
   `docs/governance/documents.md` (`extractor/lib/documents.ts`), with the page's path rules: globs
   matched segment by segment (`*` within a segment, a leading dot too; `**` any number of segments;
