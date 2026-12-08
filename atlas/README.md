@@ -55,6 +55,7 @@ npm run -s ledger:rebuild -- --repo <clone> --server <url> --token-file <file>  
 npm run -s ledger:rebuild:bundle -- <out.mjs>  # bundle the rebuild into one file for installing (see Rebuild)
 npm run -s ledger:bench -- --dir <new dir>  # time a rebuild on a large generated sample (see Rebuild)
 npm run -s ledger:review -- --repo <koine clone>  # the periodic review of the ledger (see Periodic review)
+npm run -s ledger:write -- <command> …  # the writing tool: a preview, or with --write a write (see The writing tool)
 npm run dev       # local site
 npm test          # parser tests
 npm run build     # static build in dist/
@@ -1523,6 +1524,13 @@ The server's storage, endpoints and tokens are in [deploy/README.md](deploy/READ
   regular file of root or the agent, or that others may write. `koine-main.ts` reads the ledger spec
   and the effectivity table from `origin/main` of the agent's own koine clone; it fetches on a timer,
   asynchronously and with a time limit, and reads again only when `origin/main` moved.
+  The agent keeps one projection of the stored events and the facts index beside it
+  (`shared/ledger/facts.ts` `FactsIndexer`; DD-217), brought up event by event as the mirror grows:
+  the guards, `take`, the `preview` operation (the drafts completed and judged, each after the ones
+  before it, neither signed nor sent) and the export read it, the reconciler is handed it with the
+  events it computes a merge on (`Kept`), and a request while events wait in the queue judges on a
+  copy with them applied (`cloneProjection`); nothing replays the mirror per request. A write refused for a stale `expect` (the server's 409) makes the agent read what the
+  server holds, so the writer's next preview is judged on it.
   `main.ts` is the process; `npm run -s ledger:agent -- <out.mjs>` bundles it into one file with the
   locked esbuild (`ledger/agent/bundle.mjs`), which runs with only Node and the native module
   (`node <out.mjs> --config <file>`; the installation is in
@@ -1543,6 +1551,61 @@ The server's storage, endpoints and tokens are in [deploy/README.md](deploy/READ
   server answers in the test's own process never waits for a client with `spawnSync` (the event loop
   would stop and neither side would answer); these cases start processes asynchronously, kill them
   at a time limit, and each has its own timeout.
+
+### The writing tool
+
+`npm run -s ledger:write -- <command> [<subject>] [flags] [--write] [--json]` (`ledger/write/`;
+koine/0.3/A03/T01 D1 and D3) is how a session writes the ledger, from the task's worktree. A command
+per kind a session writes, named after the kind (`batch.open`, `batch.phase`, `task.stop`,
+`task.resume`, `task.pause`, `task.unpause`, `wait.set`, `wait.clear`, `slots.set`, `slot.assign`,
+`slot.release`, `decision.open`, `decision.answer`, `id.lease`, `id.return`, `id.void`,
+`notice.send`, `notice.ack`, `cutover`, `rollback`; `forms.ts`): the subject is the positional
+argument (a project's own key by default where the subject may be a project), the payload's fields
+are flags named after them (`--asked-by`), as main's ledger spec gives the form: a list of shapes
+takes commas or the flag again, a list of text the flag once per item, `--agents` is
+`<writers>+<reviewers>+<verifiers>` or a total, an answer file's SHA-256 is computed from its bytes,
+and `slots.set`'s `stage` defaults to the project's row (DD-233). Beside them: `start <task> --record
+<path>` (the start's `claim.propose`, made when the start record's pull request opens), `submit
+--draft <file>`, `take <prefix>`, `fill <file> …`, `flush`, `id verify` and `pending`. There is no
+`replay` and no `status`: the agent posts what waits itself, and every answer says what waits and
+what was refused when posted later.
+
+- Preview and write. Without `--write` a command previews: the ledger agent's `preview` operation
+  completes the drafts as a write would (`project`, `mode`, `source`, `actor`, `expect`, `id`; `at`
+  by the agent's clock) and judges them with the guards, nothing signed or sent. With `--json` the
+  output is a draft an agent or a workflow hands back; the session checks it and writes it as it is
+  with `submit --draft <file> --write` (the ids kept, so what is stored is what was previewed). With
+  `--write` the previewed drafts go to the agent; one refused for a stale `expect` is previewed again
+  on what the ledger now holds and sent once more, or the guard's reason is reported. The actor is
+  `--session` (`project` by default), `--label` (or `ATLAS_SESSION_LABEL`) and `--role proof`.
+- The socket. `--socket` (`ATLAS_LEDGER_SOCKET`) and `--agent-user` (`ATLAS_LEDGER_AGENT_USER`, a user
+  name or uid). Right after connecting, before a byte is sent, the tool reads the peer's credentials
+  with the native module and disconnects unless the peer runs as the agent's user (DD-203; exit 4).
+  An agent that does not answer is reported with the reason; nothing is written (exit 3) and the
+  preview is judged locally (`local.ts`): the agent's own code, in memory, on the events of
+  `origin/ledger` in the checkout and the pages of its `origin/main`, against a server never reached;
+  nothing is kept.
+- Modes. The effectivity table (read through the agent's reading of main, `effectivity.ts`): a
+  project without a row previews only; 影子 and 已回退 write `shadow`, 台账 `ledger`. The tool writes
+  events only, never a page. A number taken in a shadow trial is for comparison only, and `fill`
+  refuses to put one into a record; `租约用尽` is said as such. Outside a worktree drafts of no task
+  are not judged: with `--project` they wait in the agent's queue, unsigned, until a request from
+  that project's worktree.
+- Batch opens. `batch.open` compares its criteria with what the latest merged record of the task
+  that writes `batches` gives that batch (`latestBatches`, DD-207); a difference is a warning only.
+- Numbers (`numbers.ts`). `fill` replaces placeholders `{{<prefix>:<label>}}` in a drafted record,
+  one number per label, taken from the project's lease (only where the project writes `ledger`).
+  `id verify [--rev <rev>] [--base <rev>]` lists, before a merge, the numbers the branch uses first
+  that the base now holds too (with the next free one), and new ADR files whose number the base has or
+  that leave an earlier number free (exit 1 on any). `pending [--rev <rev> | --pr <n>]` lists, per
+  record the branch adds or changes, what it claims as the reconciler reads it, the claims of it the
+  ledger holds proposed and not yet confirmed, and the numbers new on it. Both read numbers as the CI
+  step does (`ci/ledger-refs.ts`).
+- Exit: 0 done, 1 refused (or a collision), 2 usage, 3 the agent unreachable, 4 the peer is not the
+  agent's user. Tests: `tests/ledger/write.test.ts` (each command previewed, written and refused, the
+  drafts, the stale expect, the numbers and the two precedents of `id verify`, the socket's peer, the
+  modes and the offline cases) and `test-service.test.ts` (the tool on the test service, its server
+  stopped and continued).
 
 ### Active slots and the next step
 
@@ -1703,7 +1766,8 @@ ledger, the agent with a test key and the export to a temporary koine in `<dir>`
 socket is `<dir>/sock/s`): `origin.git`, whose main holds this checkout's `metadata.md`, `tracking.md`
 with the `--state` rows in its effectivity table (default `koine:0.3:影子`) and the test key's
 directory, and whose `ledger` the export pushes to. When everything listens it prints one JSON line
-(`socket`, `server`, `pages`, `origin`, `export`, `owner`, `worktrees`); the writing tool then runs in a
+(`socket`, `server`, `pages`, `origin`, `export`, `owner`, `worktrees`, `serverPid`: a test may stop
+and continue the server to make homelab unreachable); the writing tool then runs in a
 worktree under `--worktrees` (default: the worktrees root above this checkout). SIGINT or SIGTERM
 stops it; the directory stays. It needs python3, git and the native module. `--fetch` is how often
 the agent fetches `origin.git`'s main (default its 5 minutes): a test that merges there, such as a
@@ -1753,8 +1817,11 @@ with only Node: `node <out.mjs> <the same options>`.
 `npm run -s ledger:bench -- --dir <new dir> [--count <n>] [--seed <n>]` (`ledger/bench.ts`, run
 through the heavy-jobs lock) times it on a generated sample (default 500,000 events of the
 fixtures' fixed-seed generator, one a minute, signed with a key made for the run): the branch as the
-export leaves it (a file per day), a restarted export loading it, the agent's replay of its mirror,
-one more event exported, and the rebuild into a new ledger of the server on the loopback. It prints
+export leaves it (a file per day), a restarted export loading it, the replay of the mirror the agent
+made per request before DD-217 and, since, the projection it keeps (built once at start, a copy for a
+request while events wait, one more event; `keptSame`: its digest is the replay's), one more event
+exported (reading the kept projection), and the rebuild into a new ledger of the server on the
+loopback. It prints
 the times, the size and the peak memory as JSON (also `<dir>/bench.json`). What it measures is this
 machine: the server commits each event in a transaction of its own, so a rebuild waits for one
 `fsync` per event, and macOS's `fsync` without `F_FULLFSYNC` does not flush the disk's cache; on
