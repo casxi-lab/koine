@@ -929,16 +929,50 @@ export function parseConcludes(raw: string): string[] {
 }
 
 const BASELINE_RE = /(?:`?(?:casxi-lab\/)?([A-Za-z][\w.-]*)`?)\s*(main|origin\/main)?@`([0-9a-f]{7,40})`/g;
+/**
+ * A commit as the spec writes it, `仓库键@提交` (0.3's DD-200), where BASELINE_RE does not read it:
+ * without backticks, or the whole reference in one code span; not a citation (`repo@commit:path`).
+ */
+const BASELINE_KEYED = /`([a-z][a-z0-9-]*)@([0-9a-f]{7,40})`|(?<![\w`/.@#-])([a-z][a-z0-9-]*)@([0-9a-f]{7,40})(?![\w`:@/.-])/g;
 
-/** Baseline refs of a 基线 value (survey §9): the first SHA per repository is primary. */
+/** The offset of the end of the value's first sentence (its first 。 outside brackets and code spans), or its length. */
+function firstSentenceEnd(raw: string): number {
+  let depth = 0, code = false;
+  for (let i = 0; i < raw.length; i++) {
+    const c = raw[i];
+    if (c === '`') code = !code;
+    else if (code) continue;
+    else if (c === '（' || c === '(') depth++;
+    else if (c === '）' || c === ')') depth = Math.max(0, depth - 1);
+    else if (depth === 0 && c === '。') return i;
+  }
+  return raw.length;
+}
+
+/**
+ * Baseline refs of a 基线 value (survey §9): the first SHA per repository is primary. Read as
+ * `repo@`sha``, `repo main@`sha`` (and `origin/main@`) anywhere in the value, and, as the spec writes
+ * a commit (`仓库键@提交`, the SHA not in backticks or the whole reference in a code span; 0.3's
+ * DD-200), in its first sentence (before the first 。): the commits the baseline names; a commit the
+ * later sentences cite (an example's source, a citation's) is no baseline.
+ */
 export function parseBaselines(raw: string, line: number): Baseline[] {
+  const found: { at: number; repo: string; ref?: string; sha: string }[] = [];
+  for (const m of raw.matchAll(BASELINE_RE)) {
+    if (m[1] === 'main') continue;
+    found.push({ at: m.index!, repo: m[1], ...(m[2] ? { ref: m[2] } : {}), sha: m[3] });
+  }
+  const end = firstSentenceEnd(raw);
+  for (const m of raw.matchAll(BASELINE_KEYED)) {
+    if (m.index! >= end) break;
+    const repo = m[1] ?? m[3];
+    if (repo !== 'main') found.push({ at: m.index!, repo, sha: m[2] ?? m[4] });
+  }
   const seen = new Set<string>();
   const out: Baseline[] = [];
-  for (const m of raw.matchAll(BASELINE_RE)) {
-    const repo = m[1];
-    if (repo === 'main') continue;
-    out.push({ repo, ...(m[2] ? { ref: m[2] } : {}), sha: m[3], primary: !seen.has(repo), line: line + lineAt(raw, m.index!) });
-    seen.add(repo);
+  for (const f of found.sort((a, b) => a.at - b.at)) {
+    out.push({ repo: f.repo, ...(f.ref ? { ref: f.ref } : {}), sha: f.sha, primary: !seen.has(f.repo), line: line + lineAt(raw, f.at) });
+    seen.add(f.repo);
   }
   return out;
 }
