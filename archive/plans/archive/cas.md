@@ -71,5 +71,3 @@
 CAS 按普通 Rust `std` 库/程序开发。数学核心不等待 System 标准库移植；实际接入时遵循 [仓库责任](../../../docs/governance/repositories.md)、[跟踪约定](../../../docs/governance/tracking.md)、[协同设计](../../../docs/architecture/cas-system-codesign.md) 及 IF-02/11/12/20/21 的预算、所有权、版本与取消要求。
 
 各主线沿用各自的 checkout。新功能先构建和验证；外部主机负载与未覆盖项如实保留。并行代数、热点汇编、稳定 ABI、系统 EL0/GUI 与 Pi 5 分别验收，逻辑额度与协作取消不等于系统硬隔离。
-
-探测：改一份锁定的冻结文件（不合并）。
