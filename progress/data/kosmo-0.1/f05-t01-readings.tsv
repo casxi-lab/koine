@@ -1,0 +1,17 @@
+item_id	criterion	item	reading	source
+RD01	D1-D4	基线与范围	开工基线为 koine@812274fb 与 kosmo@dc0f347f; 仅交付 D1 6 项 kosmo 修复与 D2 3 项 koine 清理, 不触及归属 F05/T00 的 UD-110 与 UD-115	koine@812274fb:plans/kosmo-0.1.md:280; kosmo@dc0f347f:README.md:296-298
+RD02	D1	UD-67 参数括号单测	在 framework/math-kalyx/src/output/tests.rs 新增 Parameter(f(x)) 用例钉住 inside 只去末尾单个右括号并杀死变异 X02; 不改 output.rs 生产解析逻辑	kosmo@dc0f347f:framework/math-kalyx/src/output.rs:169-174
+RD03	D1	UD-70 CI 作业时限	在 .github/workflows/check.yml 的 check 作业加 timeout-minutes: 45, 保持作业名 check、runs-on ubuntu-24.04-arm 与规则集不变	kosmo@dc0f347f:.github/workflows/check.yml:15-17
+RD04	D1	UD-91 真实端口文档测试	framework/ui/Cargo.toml 已直接依赖 kosmo-platform, 第 3 个 compile_fail 文档测试直接换用 kosmo_platform::SurfacePort 真实签名, 不增删任何依赖边	kosmo@dc0f347f:framework/ui/Cargo.toml:20; kosmo@dc0f347f:framework/ui/src/app.rs:169-180
+RD05	D1	UD-100 golden --verify 接缝	仅引入写出者注入接缝与 2 条单元测试 (摘要不符失败、main.rs 分派), 不改金样比较语义、0 容差与 SETS; 按 OD-U113 读作级 1 纯测试接缝	kosmo@dc0f347f:xtask/src/golden.rs:592-622; kosmo@dc0f347f:xtask/src/main.rs:87
+RD06	D1	UD-112 提交标题空行守卫	.githooks/commit-msg 与 xtask/src/commits.rs 同步检查标题后若有正文则第 2 行为空或仅空白, 附正反例测试; 已核全仓历史提交 0 违例	kosmo@dc0f347f:.githooks/commit-msg:10-44; kosmo@dc0f347f:xtask/src/commits.rs:178-220
+RD07	D1	UD-113 hc06 死锁消除	将 hc06_reverse_destroy_and_clean_stop 的固定 1..=12 步进改为按客户端线程完成信号驱动 srv.step, 严守护栏 8 不引入 std::thread::sleep 或 SystemTime::now	kosmo@dc0f347f:framework/client/tests/d2_headless_server.rs:939-954
+RD08	D2	UD-36 koine 根入口页补列	README.md 与 CONTRIBUTING.md 补列 kosmo 显示栈提案; 两页属共享页, 合入前按规则告知 koine 0.3	koine@812274fb:README.md:37; koine@812274fb:CONTRIBUTING.md:19
+RD09	D2	UD-40 与 UD-68 零行偏移不变量	13 份 kosmo 目标研究文档全部执行同行原位替换, 每个文件改前与改后总行数差严格为 0, 确保 citations-known.tsv 中 335 处入向引文行号零漂移; 不改 ADR-0051 正文	koine@812274fb:progress/projects/kosmo-0.1.md:218; koine@812274fb:progress/projects/kosmo-0.1.md:229
+RD10	D2	koine 清理校验与评审	D2 改动按级 0 审查, 合并前运行 scripts/check-docs.py、git diff --check 与 atlas ci-extract, 新增诊断与引用失效均为 0	koine@812274fb:plans/kosmo.md:204
+RD11	D3	状态页 51 条发现守恒	本任务关闭时将 9 条 ABSORBED (UD-36, 40, 67, 68, 70, 91, 100, 112, 113) 转为 RESOLVED, 合计 49 条清出 OPEN, 上表仅余归属 F05/T00 的 UD-110、UD-115 共 2 条	koine@812274fb:progress/projects/kosmo-0.1.md:205-255
+RD12	D4	托管 CI、合并与 0 命中纪律	kosmo PR 与 main 上托管 CI check 与 CodeQL 须全绿并记运行 ID; 推送前做私有词/编号 0 命中检索; 在 detached worktree 以 noreply --no-ff 合并且提交标题不超 72 字符并空一行	koine@812274fb:plans/kosmo.md:34; koine@812274fb:plans/kosmo.md:178
+RD13	预算	预算、批次与评审分级	预算 S、1 PR; 批 1 覆盖 D1-D4; kosmo PR 按级 1 (2 轮 2 视角加复核), koine D2 清理与关闭记录按级 0 (1 轮 1 视角), 用尽按 TS-07 停止	koine@812274fb:plans/kosmo.md:204-205
+RD14	护栏	TS-15 与保护面边界	功能 PR 中与判据无关改动不超过改动行数 20%; 不改任何 Cargo.lock、allowlist.toml、kosmo-proto、纯核心状态机或金样文件	koine@812274fb:docs/governance/task-scoping.md:50
+RD15	不含	F05/T00 预决边界留待后续	OD-U114 已预决 F05/T00 纯文档微调边界 (5 文件 1 PR), 本任务不提前改动 README.md、docs/scope.md、docs/architecture.md 或 docs/features/	koine@812274fb:plans/kosmo-0.1.md:280
+RD16	停止	本任务特有停止条件	除 TS-07 通用项外: UD-100 若须改动金样比较语义/容差/SETS 而升为级 2; 13 份研究文档任一文件行偏移非 0; UD-112 触发历史提交误报; 触发锁文件或放行清单变动; TS-15 超 20%	koine@812274fb:docs/governance/task-scoping.md:31
