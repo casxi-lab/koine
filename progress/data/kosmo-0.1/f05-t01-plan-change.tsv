@@ -1,0 +1,33 @@
+item_id	class	target_file	place	change
+C01	计数与摘要	plans/kosmo.md	版本表 0.1 一行	38 个任务改为 39 个任务
+C02	计数与摘要	plans/kosmo-0.1.md	页首导言与用语	括注追加 2026-12-08 计划变更加 kosmo/0.1/F05/T01 共 39 个; K1-K18 同步改为 K1-K22
+C03	计数与摘要	plans/kosmo-0.1.md	阶段目标-评审	明确 kosmo/0.1/F05/T01 属级 1, 其 D2 的 koine 文档清理按级 0
+C04	计数与摘要	plans/kosmo-0.1.md	阶段门第 1 项	本页的 38 个任务改为 39 个任务
+C05	计数与摘要	plans/kosmo-0.1.md	阶段门第 4 项	对齐 OD-U110/UD-109: 视图树纯核心 0.1 为 A1 契约与正反例, 有界穷举与冻结向量延至目标全集 0.5 Z07 并按组件表规则注明
+C06	计数与摘要	plans/kosmo-0.1.md	版本检查点表 v0.1.0 一行	14 项改为 15 项, 队列位次改为 `#8–#9`、`#27–#39`
+C07	计数与摘要	plans/kosmo-0.1.md	里程碑表与 F05 导言及退出条件	kosmo/0.1/F05 关闭与退出条件由 1 个任务改为 2 个任务全部 COMPLETE; F05 导言加 T01 说明
+C08	计数与摘要	plans/kosmo-target-scope.md	0.1 一节检查点与规模	38 个任务、实例化预算 80 个 PR 改为 39 个任务、实例化预算 81 个 PR
+C09	计数与摘要	progress/projects/kosmo-0.1.md	导言、里程碑表与版本检查点	规模改为 39 任务 (S 12, M 27)、81 PR、止损 121 并补计划变更与 F05/T01 开工; F05 行改为 IN PROGRESS/NOT RUN (0.1 收尾; 2 个任务; T01 IN PROGRESS); 检查点 v0.1.0 改为 15 个任务 (第 8、9、27–39 位)
+C10	适用范围	-	-	不适用: 0.1 阶段计划没有共用判据一节
+C11	依赖	plans/kosmo-0.1.md	依赖图下说明、链深与依赖列之外的前置	写明 F05/T01 依赖 5 个已 COMPLETE 任务 (F02/T00, F06/T03, F06/T04, F08/T04, F04/T03); 未完成任务链深为 2 (上限 12 不变); F05/T00 依赖 13 个末端任务 (新增 F05/T01), 其余 38 个任务都是它的祖先
+C12	依赖	plans/kosmo-0.1.md	kosmo/0.1/F05/T00 验收依赖列	末尾追加 kosmo/0.1/F05/T01
+C13	排序	plans/kosmo-0.1.md	推进队列与走法第 6 项	第 38 位插入 kosmo/0.1/F05/T01 (v0.1.0), 原第 38 位 kosmo/0.1/F05/T00 顺延为第 39 位; 走法第 6 项同步写明第 38 位与第 39 位
+C14	排序	progress/projects/kosmo-0.1.md	任务表与下一步	F01/T01、F02/T00、F05/T00 补链计划变更并加 F05/T01 状态行 (IN PROGRESS); 下一步改为 kosmo/0.1/F05/T01 (活动, 已开工, 批 1 D1-D4, S 1 PR 用 0)
+C15	预算	plans/kosmo-0.1.md	预算与止损导言及预算表	改为 39 行共 81 个、止损线 121; v0.1.0 行改为 15 / 31 / 5 / 10 / 46; 合计改为 39 / 81 / 12 / 27 / 121
+C16	落点	plans/kosmo-target-scope.md	拆分的代码 S07, E17, I08 与覆盖核对表	S07 补注非正方形屏提前于 0.2 复核 (UD-66); E17 补注 0.1 仅文字显示、错误标记随 0.3 (UD-101); I08 补注承接 L4/L7 复核条件后续触发 (UD-38); 范围页能力行覆盖表按 kosmo@dc0f347f:docs/scope.md:96-146 5 大类 27 行重对照更新 (UD-58)
+C17	索引	progress/data/kosmo-0.1/README.md	数据文件登记表尾	追加登记 f05-t01-findings-cleanup.tsv、f05-t01-plan-change.tsv、f05-t01-d1-kosmo.tsv、f05-t01-d2-koine.tsv 与 f05-t01-readings.tsv 共 5 份数据文件
+C18	别线引用	-	-	无: 其他项目计划与状态页未按位次引用 kosmo 0.1 第 38 位或 kosmo/0.1/F05/T00; UD-24 移交 koine 另告知 koine 0.3
+C19	任务行	plans/kosmo-0.1.md	kosmo/0.1/F05 任务表	新增 kosmo/0.1/F05/T01 (D1 kosmo 6 项冻结修复, D2 koine 3 项非计划文档与研究引文零行偏移清理, D3 9 条转 RESOLVED, D4 托管 CI; S; 1 PR; 级 1, D2 按级 0)
+C20	任务行	plans/kosmo-0.1.md	F01/T01 D4 与 F02/T00 D1	按 UD-60 对齐已结案冻结事实 (上限之内的 47 条 ok 答案), 不重开判据 (不写 criteria_reopened)
+C21	规则	plans/kosmo.md	依赖方向第 6 条	按 UD-75 将导出 crate 没有外部依赖改为导出 crate 没有直接外部依赖
+C22	规则	plans/kosmo.md	机械检查导言与 K19-K22	按 UD-92 扩为 layout/goldens/fetch/deps 四步并补列 K19 金样与字体资产、K20 测试时钟、K21 调用探针、K22 控件依赖边界
+C23	规则	plans/kosmo.md	依赖与供应链	按 OD-U111 (UD-84/85/97/106) 补写 4 条供应链评审与工具边界规则
+C24	规则	plans/kosmo.md	分配规则第 4 条	按 OD-U111 (UD-47/54/105) 补写 0.1 地基、引擎与测试/金样工具入口豁免
+C25	规则	plans/kosmo.md	任务行与执行-合并与活动位核对	按 UD-72/73/114 补写 detached worktree --no-ff 合并、共享主 checkout 不动、仓库已禁用 squash merge 及活动位核对一条
+C26	规则	plans/kosmo.md	精简规则	按 UD-80/81 (OD-U11/OD-U12) 补写一批工作预算含本批 koine 记录 PR 级 0 审查与开工 PR 审查写法
+C27	规则	plans/kosmo-0.1.md	显示栈 ADR 复核节与跨项目时点表	按 UD-38 补 L4/L7 复核承接; 按 UD-76 将跨项目时点表末行改为 krepi 0.2 实例化 / 实例化之前
+C28	ADR 注记	docs/decisions/0044-kosmo-host-stub-single-worker.md	页首后续变更一行	按 OD-U112 (UD-71) 末尾追加 1 句 runner 已进入首请求实测注记, 指向 kosmo@701c3aa:docs/architecture.md:337-340,422-427, 正文不改
+C29	ADR 注记	docs/decisions/0045-kosmo-framework-rendering-determinism.md	页首后续变更一行	按 OD-U111 (UD-87) 末尾追加 1 句 RasterizerSettings::offset cut-out 注记 (L7 不变, 测量留 0.3 Z14), 正文不改
+C30	决定	progress/projects/kosmo-0.1.md	已决定子表	追加 OD-U109 至 OD-U114 共 6 条 (回答文件 owner-answers-kosmo-20261208T2222Z.json, SHA-256 43119954)
+C31	发现清理	progress/projects/kosmo-0.1.md	发现登记与已处置子表	51 条 OPEN 精准移出 49 条至已处置 (20 RESOLVED + 19 DEFERRED + 1 TRANSFERRED + 9 ABSORBED), 上表仅留归属 F05/T00 的 UD-110、UD-115 共 2 条 OPEN
+C32	继承核对	plans/kyto.md	同 kosmo 条文核对	0 影响: plans/kyto.md 写同 kosmo 的三条 (公开仓库写法、计划变更登记、单点变异) 均未被本次变更改动
