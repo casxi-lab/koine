@@ -1,0 +1,28 @@
+criterion	item	verdict	evidence	location
+D1	常量与 41 页	满足	批 1（koine#949，合并为 koine@171f4d0e）勾选 D1（41/41）：`UNMIGRATED_PAGES` 逐页逐类与分母清单 a00-t02-d1-pages.tsv 相同	koine@507fe91f:progress/history/koine/2026-12-06-a00-t02-batch1.md:25
+D1	常量的位置	满足	批 2 之后常量仍在门的模块中，C00 每迁一批同 PR 删去迁过的页	koine@4883092b:atlas/extractor/spec-gate.ts:66
+D1	门的分工	满足	`koine/0.3/A01/T02` 批 3（koine#1015）之后门不再有 `spec-table-cells`，表宽由 `doc-table-width` 报，T40 的表头、字段、CR、转义与 BOM 由 `citations-known` 报；不改本任务的判据	koine@507fe91f:progress/history/koine/2026-12-07-a01-t02-close.md:44
+D2	自生效日起必填的键	满足	`recordProblems` 读 T22“自生效日起另加”的键：start 的 batches，batch 的 budget_used，close 的 budget_used 与 result	koine@4883092b:atlas/extractor/record-gate.ts:269
+D2	reviews 的读法	满足	OD-D257 第 3 题：`REVIEWS_ALWAYS`（batch、close 与 koine#948 的 single）一律必填；`REVIEWS_WHEN`（stop、decision）在 merges 非空或单位为批时必填	koine@4883092b:atlas/extractor/record-gate.ts:67
+D2	新键的形状	满足	ADR-0081 新设或扩大的十个键照键表判形状，reviews 的 role 与 verdict 取规格的枚举（`spec-record-value`）	koine@4883092b:atlas/extractor/record-gate.ts:156
+D2	DD-206	满足	absorbs、rejects、defers 的行有改动时，每个编号在正文、正文链接的本仓库文件或 artifacts 所列的数据文件中出现（`spec-record-unmentioned`），不限节名	koine@4883092b:atlas/extractor/record-gate.ts:305
+D2	用例	满足	record-gate.test.ts 16 例：各种类缺键与不缺键、生效日前后、关闭记录缺 reviews、DD-206 出现与不出现、块式列表加一项	koine@4883092b:atlas/tests/gate/record-gate.test.ts:83
+D3	新数据文件	满足	新文件整份判：方言、表头与 README 文件表的“列”、通用列名的值类型（`spec-data-dialect`、`spec-data-header`、`spec-data-value`）	koine@4883092b:atlas/extractor/record-gate.ts:411
+D3	改动的已有文件	满足	只判表头与改动的行的方言、列数（OD-D280 的计划变更，OD-D283 维持）	koine@507fe91f:progress/history/koine/2026-12-06-a00-t02-d3-plan-change.md:19
+D3	文件表	满足	README 文件表的行新增或改动时与所指文件第 1 行对照（`spec-data-register`）	koine@4883092b:atlas/extractor/record-gate.ts:436
+D3	声明	满足	artifact_rows、artifact_sha256 的行有改动时，路径在 artifacts 中、是本仓库的数据文件、存在，行数与 SHA-256 相符（`spec-record-declaration`）	koine@4883092b:atlas/extractor/record-gate.ts:322
+D3	DD-170 所列记录	满足	该关闭记录的文件名日期 2026-11-28 在生效日之前，门不判、不改写；DD-170 的声明（29 行、79df9e5e 开头）与文件（30 行）不符照旧	koine@036c1059:progress/history/koine/2026-11-28-g00-t02-close.md:111
+D3	用例	满足	声明的不在 artifacts、不是数据文件、不存在、行数与 SHA-256 不符；新文件整份判；改动的文件只判表头与方言	koine@4883092b:atlas/tests/gate/record-gate.test.ts:170
+D4	探测：表与单元格	见记录	分支 probe/koine-0.3-a00-t02-table（koine@ccfdf8b9）只把 plans/koine.md 版本表 0.4 一行“计划与状态”格的链接改成文字；本机模拟 2026-12-08 的合并只报 1 条 `spec-cell-value`；CI 的运行 ID 写在记录	koine@ccfdf8b9:plans/koine.md:84
+D4	探测：记录的必填键	见记录	分支 probe/koine-0.3-a00-t02-record（koine@4217ab85）只加一份缺 batches 的 2026-12-08 开工记录，另在 progress/WORKSPACE.md 加一行链接使它可达；本机模拟只报 1 条 `spec-record-required`；CI 的运行 ID 写在记录	koine@4217ab85:progress/history/koine/2026-12-08-c01-t04-start.md:1
+D4	探测：数据文件	见记录	分支 probe/koine-0.3-a00-t02-data（koine@a2e2357d）只加一个表头与 README 新行的“列”不同的 TSV；本机模拟只报 `spec-data-header` 与 `spec-data-register` 各 1 条；CI 的运行 ID 写在记录	koine@a2e2357d:progress/data/koine-0.3/a00-t02-probe-data.tsv:1
+D4	探测：声明	见记录	分支 probe/koine-0.3-a00-t02-declaration（koine@bb152c63）只加一份 2026-12-08 计划变更记录，artifact_sha256 写另一个文件的 SHA-256，另在 progress/WORKSPACE.md 加一行链接使它可达；本机模拟只报 1 条 `spec-record-declaration`；CI 的运行 ID 写在记录	koine@bb152c63:progress/history/koine/2026-12-08-a00-t02-probe-plan-change.md:6
+D4	批 2 合并提交的 push 运行	满足	koine@4883092b（2026-12-07，洛杉矶）的 push 运行 47776555192：check、extractor 都通过；提交早于生效日，门照设计不判	koine@4883092b:atlas/extractor/spec-gate.ts:57
+D4	生效日起第一次 main push 运行	满足	koine#1001 于 2026-12-08T08:51:59Z 合并为 koine@f372bbeb，push 运行 48023660673：check、extractor 都通过；作业 extractor 判了该提交（抽取器退出 0，warning 与登记表相符，ledger 分支不存在报 info）	koine@4883092b:atlas/ci/main.ts:230
+D4	启用之前的告知	满足	开工 PR（koine#933）的告知写明计划页与三格的表自迁移那一批起照新写法；koine#961 开 PR（2026-12-06）与合并前（2026-12-07）两次告知写明 2026-12-08 起新写的记录照新键	koine@507fe91f:progress/history/koine/2026-12-05-a00-t02-start.md:100
+D5	AT 的检查	满足	koine#961 的 head 与每次合 main 之后：typecheck、全量 vitest、build、atlas/deploy、check-docs、scripts/test_*.py、`--worktree` 数据包 error 0、ci-extract；CI 的 check、extractor 与镜像都通过	koine@507fe91f:progress/history/koine/2026-12-05-a00-t02-start.md:77
+D5	前后对照	满足	main koine@47525d5f 与分支的抽取器读同一输入：实体 10,795、边 2,703、诊断 582 逐条相同，只差 generatedAt（镜像的 head 早于生效日，预期差异 0）	koine@507fe91f:progress/history/koine/2026-12-05-a00-t02-start.md:77
+D5	README 的诊断代码	满足	八个代码 `spec-record-*` 与 `spec-data-*`，以及用法与生效日	koine@4883092b:atlas/README.md:587-594
+D5	规则页：新键的生效	满足	写明门的模块、常量与 OD-D257 第 3 题 reviews 的读法	koine@4883092b:docs/governance/metadata.md:244
+D5	规则页：表类型页首	满足	写明 SPEC_GATE_FROM、UNMIGRATED_PAGES 与 T56–T61 读 ledger 分支、不限新写的行	koine@4883092b:docs/governance/metadata.md:677
+D5	规则页：数据文件	满足	新加“由门核对”一条：新文件整份判，改动的已有文件只判表头与方言（OD-D280），文件表与声明的对照	koine@4883092b:docs/governance/metadata.md:813
