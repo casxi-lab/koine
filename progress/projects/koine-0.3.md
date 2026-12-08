@@ -14,7 +14,7 @@
 | koine/0.3/G01 | COMPLETE | PASS | 组织级的 Actions 设置；1 个任务；T00 COMPLETE |
 | koine/0.3/G02 | COMPLETE | PASS | 派出代理的模型与推理等级（决策）；1 个任务；T00 COMPLETE |
 | koine/0.3/A00 | IN PROGRESS | NOT RUN | 解析层与门；3 个任务；T00、T01 COMPLETE；T02 IN PROGRESS |
-| koine/0.3/A01 | IN PROGRESS | NOT RUN | 单一解析器；4 个任务；T00、T01 COMPLETE；T02 IN PROGRESS |
+| koine/0.3/A01 | IN PROGRESS | NOT RUN | 单一解析器；4 个任务；T00–T02 COMPLETE；T03 PLANNED |
 | koine/0.3/A02 | PLANNED | NOT RUN | 抽取器按字段读；2 个任务 |
 | koine/0.3/A03 | IN PROGRESS | NOT RUN | 写入工具与 skill；2 个任务；T01 IN PROGRESS |
 | koine/0.3/A04 | PLANNED | NOT RUN | 预留；1 个任务 |
@@ -39,7 +39,7 @@
 | koine/0.3/A00/T02 | IN PROGRESS | NOT RUN | 批 1 勾选 D1；[开工](../history/koine/2026-12-05-a00-t02-start.md)、[批 1](../history/koine/2026-12-06-a00-t02-batch1.md)；计划变更：[D1](../history/koine/2026-12-05-a00-t02-d1-plan-change.md)、[D3](../history/koine/2026-12-06-a00-t02-d3-plan-change.md)；登记 DD-212、DD-218；预算 M，≤2 个 `atlas/` 的 PR，用 1 |
 | koine/0.3/A01/T00 | COMPLETE | PASS | D1–D6 勾选；[开工](../history/koine/2026-12-04-a01-t00-start.md)、[关闭](../history/koine/2026-12-05-a01-t00-close.md)；计划变更 [12-04](../history/koine/2026-12-04-a01-t00-plan-change.md)、[12-05](../history/koine/2026-12-05-a01-t00-plan-change.md)；承接 0.2 的 [DD-169](koine-0.2.md#发现登记)；预算 M，≤3 个 `atlas/` 的 PR，用 3 |
 | koine/0.3/A01/T01 | COMPLETE | PASS | D1–D6 勾选（D3 批 2）；[开工](../history/koine/2026-12-05-a01-t01-start.md)、[关闭](../history/koine/2026-12-06-a01-t01-close.md)；纳入 0.2 的 [DD-148、DD-150、DD-151、DD-159、DD-160](koine-0.2.md#已处置) 与 [DD-169](koine-0.2.md#发现登记) 的四处；登记 DD-225、DD-226；预算 M，≤3 个 `atlas/` 的 PR，用 3 |
-| koine/0.3/A01/T02 | IN PROGRESS | NOT RUN | D3 勾选，D1 76/126、D2 6/7；[批 1](../history/koine/2026-12-07-a01-t02-batch1.md)、[批 2](../history/koine/2026-12-07-a01-t02-batch2.md)；计划变更 [12-03](../history/koine/2026-12-03-ledger-plan-change.md)、[D3](../history/koine/2026-12-07-a01-t02-d3-plan-change.md)；预算 M，≤3 个 `atlas/` 的 PR，用 2 |
+| koine/0.3/A01/T02 | COMPLETE | PASS | D1–D5 勾选（D3 批 2）；[开工](../history/koine/2026-12-05-a01-t02-start.md)、[批 1](../history/koine/2026-12-07-a01-t02-batch1.md)、[批 2](../history/koine/2026-12-07-a01-t02-batch2.md)、[关闭](../history/koine/2026-12-07-a01-t02-close.md)；计划变更 [12-03](../history/koine/2026-12-03-ledger-plan-change.md)、[D3](../history/koine/2026-12-07-a01-t02-d3-plan-change.md)；预算 M，≤3 个 `atlas/` 的 PR，用 3 |
 | koine/0.3/A01/T03 | PLANNED | NOT RUN | 未开工；承接 0.2 的 [DD-153、DD-169、DD-182](koine-0.2.md#发现登记) |
 | koine/0.3/A02/T00 | PLANNED | NOT RUN | 未开工；承接 0.2 的 [DD-121、DD-166、DD-168](koine-0.2.md#发现登记)、0.1 的 [DD-112](koine-0.1.md#发现登记) 与 0.3 的 [DD-186、DD-200、DD-205、DD-211、DD-221](#发现登记)；[计划变更](../history/koine/2026-12-03-ledger-plan-change.md)改写 |
 | koine/0.3/A02/T01 | PLANNED | NOT RUN | 未开工；承接 0.2 的 [DD-163、DD-166、DD-168](koine-0.2.md#发现登记)、0.1 的 [DD-18、DD-112](koine-0.1.md#发现登记) 与 0.3 的 [DD-186、DD-196、DD-219、DD-220、DD-223、DD-226、DD-231](#发现登记)；[计划变更](../history/koine/2026-12-03-ledger-plan-change.md)改写 |
@@ -74,7 +74,7 @@
 1. `koine/0.3/A00/T02`（活动，已开工）：批 2，D2–D5；剩余预算 M，≤2 个 `atlas/` 的 PR，用 1。
 2. `koine/0.3/A05/T02`（活动，已开工）：批 3，D3–D6；剩余预算 M，≤3 个 `atlas/` 的 PR，用 2。
 3. `koine/0.3/A03/T01`（活动，已开工）：批 2，D3；剩余预算 M，≤4 个 `atlas/` 的 PR，用 1。
-4. `koine/0.3/A01/T02`（活动，已开工）：批 3，D1、D2、D4、D5；剩余预算 M，≤3 个 `atlas/` 的 PR，用 2。
+4. `koine/0.3/A01/T03`（活动，未开工）：本批判据待开工记录；剩余预算 M，≤3 个 `atlas/` 的 PR，用 0。
 5. `koine/0.3/A02/T00`（活动，未开工）：本批判据待开工记录；剩余预算 L，≤5 个 `atlas/` 的 PR，用 0。
 
 ## 待负责人决定
