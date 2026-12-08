@@ -444,13 +444,21 @@ class Doc {
     if (message) this.error(`${key}: ${message}`);
   }
 
-  counter(key: string, value: unknown, positiveInt: boolean): void {
+  /**
+   * A mapping of criterion keys to counts (`criteria_progress`, `denominators`); with `refs`, a key
+   * may also be a criterion reference of a defined task (`<task>#Dn`: another task's count or
+   * denominator, ADR-0081 decisions 7 and 9; 0.3's DD-205).
+   */
+  counter(key: string, value: unknown, positiveInt: boolean, refs = false): void {
     if (value === null || typeof value !== 'object' || Array.isArray(value) || Object.keys(value).length === 0) {
-      this.error(`${key} must be a non-empty mapping of criterion keys`);
+      this.error(`${key} must be a non-empty mapping of criterion keys${refs ? ' or references' : ''}`);
       return;
     }
     for (const [name, count] of Object.entries(value)) {
-      if (!CRITERION_KEY.test(name)) this.error(`${key}: ${shown(name)} is not a criterion key`);
+      if (refs && name.includes('#')) {
+        const problem = this.criterionRef(name);
+        if (problem) this.error(`${key}: ${problem}`);
+      } else if (!CRITERION_KEY.test(name)) this.error(`${key}: ${shown(name)} is not a criterion key${refs ? ' or reference (task ID#Dn)' : ''}`);
       if (positiveInt) {
         if (!isInt(count) || count < 1) this.error(`${key}: ${name} must map to a positive integer`);
       } else {
@@ -522,8 +530,9 @@ function checkValue(doc: Doc, key: string, value: unknown, codeProject: string |
     if (!isInt(value) || value < 1) doc.error(`${key} must be a positive integer`);
   } else if (key === 'closes') {
     if (value !== true) doc.error('closes must be true');
-  } else if (key === 'criteria_progress') doc.counter(key, value, false);
-  else if (key === 'denominators') doc.counter(key, value, true);
+  } else if (key === 'criteria_progress') doc.counter(key, value, false, true);
+  // Another task's denominators are keyed by criterion reference in a plan change only (ADR-0081 decision 7).
+  else if (key === 'denominators') doc.counter(key, value, true, doc.data.kind === 'plan-change');
   else if (key === 'status') doc.scalar(key, value, doc.oneOf(doc.kind === 'adr' ? input.rules.adrStatus?.read : input.rules.proposalStatus));
   else if (key === 'criteria_reopened') doc.reopened(value);
   else if (key === 'tag') doc.scalar(key, value, doc.pattern(g.tag, 'a tag reference (repo@tag)'));
