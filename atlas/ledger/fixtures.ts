@@ -562,7 +562,7 @@ export function randomChain(spec: LedgerSpec, seed = RANDOM_SEED, count = RANDOM
     if (chance(0.15)) w.note = pick(TEXTS);
     if (i > 0 && chance(0.05)) w.corrects = int(1, i);
     w.sig = sig(w.id as string);
-    w.expect = p.groups[groupOfEvent(spec, w as unknown as LedgerEvent)].subjects[subject] ?? 0;
+    w.expect = p.groups[groupOfEvent(spec, w as unknown as LedgerEvent, p.groups.main)].subjects[subject] ?? 0;
     const r = validateEvent(spec, w);
     if (r) throw new Error(`random event ${i + 1} (${type}) is refused: ${r.error}`);
     const ev = { ...w, seq: i + 1, prev } as Record<string, unknown>;

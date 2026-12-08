@@ -140,6 +140,11 @@ export interface BundleOptions {
   linkCounts?: string[];
   /** The environment: ATLAS_LEDGER_REF (the `ledger` branch's ref) and ATLAS_SHADOW_REPORT (lib/ledger-view.ts, ledger-quality.ts). */
   env?: NodeJS.ProcessEnv;
+  /**
+   * Projects not switched read from the export as if they were, each at its stage (lib/ledger-view.ts readLedgerView):
+   * the export side of the shadow comparison (ledger/shadow/); `npm run sync` gives none.
+   */
+  readExport?: ReadonlyMap<string, string>;
 }
 
 /**
@@ -172,7 +177,7 @@ async function extractAndJoin(ctx: ExtractCtx, opts: BundleOptions, specDiagnost
   const timings = opts.timings ?? [];
   const env = opts.env ?? process.env;
   // The switched projects and their export (koine/0.3/A05/T02 D3), read once before the extractors that share it.
-  const ledger = await timed(timings, 'ledger export', () => ledgerViewOf(ctx, env));
+  const ledger = await timed(timings, 'ledger export', () => ledgerViewOf(ctx, env, opts.readExport));
   const [plans, status, adrs, records, docs, components, contracts, timeline] = await timed(timings, 'extract (concurrent)', () => Promise.all([
     timed(timings, '  plans', () => extractPlans(ctx)),
     timed(timings, '  status', () => extractStatus(ctx)),

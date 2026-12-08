@@ -1,0 +1,259 @@
+// The rollback as a command (koine/0.3/A05/T02 D5, inventory no 127–131; docs/governance/metadata.md, 切换、回退与演练).
+// Usage (atlas/README.md, Ledger, Rollback):
+//
+//   npm run -s ledger:rollback -- --project <key> [--repo <koine>] [--rev <revision>] [--ledger <ref>] [--since <commit>]
+//                                 [--day <YYYY-MM-DD>] [--out <directory>]
+//   npm run -s ledger:rollback -- --project <key> --submit <socket> --cwd <worktree> --commit <merge commit> [--repo …]
+//
+// The first form prepares the rollback pull request. At --rev of --repo (default HEAD of the koine checkout this atlas
+// is in) the project's row of the effectivity table (T55) must read 台账; from the export on the `ledger` branch
+// (--ledger, else origin/ledger, else ledger) it renders the stage's status page (and a split stage's milestone pages)
+// back to the current format (rollback.ts): the seven tables from the ledger, 下一步 from atlas/shared/ledger/next.ts
+// nextSteps for the plan at --rev and the ledger's facts, the head and the section intros of the pages before the
+// cutover (the first parent of the cutover's merge commit, the ledger's `cutover` event or --since), the exception
+// sections of the pointer page (those it added after the template's), the floor line, and the records the project
+// merged from the cutover on (first-parent history of progress/history/<project>/, the cutover's merge commit
+// included). With --out it writes these pages, tracking.md with the row 已回退 and the overview's row back to IN PROGRESS
+// under that directory (the rollback branch's worktree), else it only lists them.
+//
+// The second form, after the rollback pull request is merged and the agent reads its row as 已回退, writes through the
+// ledger agent's socket, as the project's session at --cwd: the `rollback` (stage, --commit) unless the ledger already
+// holds it, then the `id.void` of each unused tail of the project's leases in the export (rollback.ts voidDrafts; the
+// export read after the session's last event reached it). It prints the agent's answers. It writes nothing while the
+// status page at HEAD gives a floor lower than the export's, or none (a lease after the first step): that is exit 3.
+//
+// Prints one JSON line. Exit codes: 0 done, 2 usage, 3 the repository, the row, the export, the floor line or the
+// agent refuses.
+
+import { execFileSync } from 'node:child_process';
+import { mkdirSync, writeFileSync } from 'node:fs';
+import net from 'node:net';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { parseArgs } from 'node:util';
+import { isEntryPoint } from '../../extractor/lib/entry.ts';
+import { laDay } from '../../extractor/timeline.ts';
+import { factsIndex, ledgerFacts } from '../../shared/ledger/facts.ts';
+import { nextSteps, type NextStepsFn } from '../../shared/ledger/next.ts';
+import { replay, type LedgerEvent } from '../../shared/ledger/projection.ts';
+import type { LedgerSpec } from '../../shared/ledger/spec.ts';
+import { BranchError, loadBranch } from '../export/branch.ts';
+import { tableSpecOf } from '../import/read.ts';
+import { GitTree } from '../import/tree.ts';
+import { AddOrder, PlanCache, readPlan } from '../plan.ts';
+import { ledgerSpec } from '../spec-json.ts';
+import { lowerFloors, overviewRow, pageFloors, rolledBackRow, rollbackFloors, rollbackPages, statusPage, voidDrafts } from './rollback.ts';
+
+const ATLAS = fileURLToPath(new URL('../../', import.meta.url));
+const TRACKING = 'docs/governance/tracking.md';
+const OVERVIEW = 'progress/README.md';
+const LEDGER_REFS = ['origin/ledger', 'ledger'];
+
+/** The command cannot run (exit 3). */
+export class RollbackError extends Error {}
+
+const git = (repo: string, ...args: string[]) => execFileSync('git', ['-C', repo, ...args], { encoding: 'utf8', maxBuffer: 1 << 28 });
+/** A file's text at `rev:path`, untrimmed; undefined when it is not there. */
+const blob = (repo: string, spec: string) => {
+  try {
+    return execFileSync('git', ['-C', repo, 'cat-file', 'blob', spec], { encoding: 'utf8', maxBuffer: 1 << 28, stdio: ['ignore', 'pipe', 'ignore'] });
+  } catch {
+    return undefined;
+  }
+};
+const tryGit = (repo: string, ...args: string[]) => {
+  try {
+    return execFileSync('git', ['-C', repo, ...args], { encoding: 'utf8', maxBuffer: 1 << 28, stdio: ['ignore', 'pipe', 'ignore'] }).trim();
+  } catch {
+    return undefined;
+  }
+};
+
+/** The export at `ref` (or the first of LEDGER_REFS there is): its commit, events, spec-checked. */
+export async function readExport(repo: string, ref?: string): Promise<{ sha: string; events: LedgerEvent[] }> {
+  const sha = (ref ? [ref] : LEDGER_REFS).map(r => tryGit(repo, 'rev-parse', '--verify', '-q', `${r}^{commit}`)).find(Boolean);
+  if (!sha) throw new RollbackError(`the repository has no ledger branch (${ref ?? LEDGER_REFS.join(', ')})`);
+  const entries = new Map(git(repo, 'ls-tree', '-r', '--full-tree', sha).split('\n').filter(Boolean).map(l => {
+    const [meta, file] = l.split('\t');
+    const [mode, type, id] = meta.split(' ');
+    return [file, { mode, type, id }] as const;
+  }));
+  try {
+    const branch = await loadBranch({ entries: async () => entries, read: async (c, f) => blob(repo, `${c}:${f}`) }, sha);
+    return { sha, events: branch.events };
+  } catch (e) {
+    if (e instanceof BranchError) throw new RollbackError(`the ledger branch at ${sha.slice(0, 8)} is not what the export writes: ${e.message}`);
+    throw e;
+  }
+}
+
+/** The project's row of T55 in tracking.md: its stage and state. */
+export function effectivityRow(tracking: string, project: string): { stage: string; state: string } | undefined {
+  const m = new RegExp(`^\\| ${project} \\| ([0-9]+\\.[0-9]+) \\| (\\S+) \\|$`, 'm').exec(tracking);
+  return m ? { stage: m[1], state: m[2] } : undefined;
+}
+
+export interface PrepareOptions {
+  repo: string;
+  rev: string;
+  project: string;
+  ledger?: string;
+  since?: string;
+  day: string;
+  next?: NextStepsFn;
+  /** The items of 下一步, instead of the function's (a stage the plan at --rev does not hold has none of its own). */
+  nextItems?: (project: string, stage: string) => readonly string[] | undefined;
+}
+
+/** The files of the rollback pull request (path → text) and what they were made from. */
+export async function prepare(o: PrepareOptions): Promise<{ files: Map<string, string>; stage: string; since: string; ledger: string; records: string[]; voids: number }> {
+  const rev = tryGit(o.repo, 'rev-parse', '--verify', '-q', `${o.rev}^{commit}`);
+  if (!rev) throw new RollbackError(`${o.rev} is not a commit of ${o.repo}`);
+  const tree = new GitTree(o.repo, rev);
+  const tracking = await tree.read(TRACKING);
+  const row = tracking === undefined ? undefined : effectivityRow(tracking, o.project);
+  if (!row || row.state !== '台账') throw new RollbackError(`${TRACKING} at ${rev.slice(0, 8)}: ${o.project}'s row reads ${row?.state ?? 'nothing'}, not 台账`);
+  const metadata = await tree.read('docs/governance/metadata.md');
+  if (metadata === undefined) throw new RollbackError(`docs/governance/metadata.md is not at ${rev.slice(0, 8)}`);
+  const ts = tableSpecOf(metadata, rev);
+  const spec: LedgerSpec = ledgerSpec(ts);
+  const { sha: ledger, events } = await readExport(o.repo, o.ledger);
+  const group = replay(spec, events).groups.main;
+  const cut = Object.hasOwn(group.cutovers, o.project) ? group.cutovers[o.project] : undefined;
+  const since = o.since ?? (cut?.state === 'cutover' ? cut.commit : undefined);
+  if (!since) throw new RollbackError(`the ledger at ${ledger.slice(0, 8)} holds no cutover of ${o.project}; give --since <the cutover's merge commit>`);
+  const index = statusPage(o.project, row.stage);
+  const prefix = `progress/projects/${o.project}-${row.stage}-`;
+  const listed = (await tree.list('progress/projects')).map(e => e.path).filter(p => p === index || (p.startsWith(prefix) && /^[a-z][0-9]{2}\.md$/.test(p.slice(prefix.length))));
+  const pages = new Map<string, string>();
+  for (const p of listed) pages.set(p, (await tree.read(p))!);
+  const parent = tryGit(o.repo, 'rev-parse', '--verify', '-q', `${since}^1`);
+  const before = new Map<string, string>();
+  if (parent) {
+    const old = new GitTree(o.repo, parent);
+    for (const p of listed) {
+      const t = await old.read(p);
+      if (t !== undefined) before.set(p, t);
+    }
+  }
+  // from the cutover's merge commit on: the cutover pull request may add a record of its own
+  const records = git(o.repo, 'log', '--first-parent', '--diff-filter=A', '--name-only', '--format=', '--reverse', parent ? `${parent}..${rev}` : rev, '--', `progress/history/${o.project}/`)
+    .split('\n').filter(p => p.endsWith('.md'));
+  const plan = await readPlan(tree, new PlanCache(), new Map(), undefined, new AddOrder(o.repo));
+  const planStage = plan.stages.find(s => s.project === o.project && s.stage === row.stage);
+  const next = o.nextItems?.(o.project, row.stage)
+    ?? (planStage ? (o.next ?? nextSteps)(planStage, ledgerFacts(spec, group, o.project, factsIndex(spec, events)), spec).items.map(x => x.text) : []);
+  const files = rollbackPages({ spec, names: t => ts.names(t), project: o.project, stage: row.stage, events, group, pages, before, next, records, day: o.day });
+  files.set(TRACKING, rolledBackRow(tracking!, o.project));
+  const overview = await tree.read(OVERVIEW);
+  if (overview !== undefined) files.set(OVERVIEW, overviewRow(overview, o.project));
+  return { files, stage: row.stage, since, ledger, records, voids: voidDrafts(spec, group, o.project).length };
+}
+
+/** One request on the agent's socket, its answer. */
+export function ask(socket: string, request: unknown, ms = 60_000): Promise<Record<string, unknown>> {
+  return new Promise((resolve, reject) => {
+    const c = net.createConnection(socket);
+    let data = '';
+    c.setEncoding('utf8');
+    c.setTimeout(ms, () => c.destroy(new Error(`no answer within ${ms / 1000} s`)));
+    c.on('connect', () => c.write(`${JSON.stringify(request)}\n`));
+    c.on('data', x => (data += x));
+    c.on('end', () => {
+      try {
+        resolve(JSON.parse(data) as Record<string, unknown>);
+      } catch {
+        reject(new Error(`the agent answered ${JSON.stringify(data.slice(0, 200))}`));
+      }
+    });
+    c.on('error', reject);
+  });
+}
+
+export interface SubmitOptions {
+  repo: string;
+  project: string;
+  socket: string;
+  cwd: string;
+  commit: string;
+  ledger?: string;
+  label?: string;
+}
+
+/** The rollback's events through the agent: `rollback` unless the export holds it, then the voids; the answers. */
+export async function submit(o: SubmitOptions): Promise<{ rollback?: Record<string, unknown>; voids: Record<string, unknown>; drafts: ReturnType<typeof voidDrafts> }> {
+  const metadata = blob(o.repo, 'HEAD:docs/governance/metadata.md');
+  const tracking = blob(o.repo, `HEAD:${TRACKING}`);
+  if (metadata === undefined || tracking === undefined) throw new RollbackError(`${o.repo} has no metadata.md or tracking.md at HEAD`);
+  const row = effectivityRow(tracking, o.project);
+  if (row?.state !== '已回退') throw new RollbackError(`${TRACKING} at HEAD: ${o.project}'s row reads ${row?.state ?? 'nothing'}, not 已回退 (merge the rollback pull request first)`);
+  const spec = ledgerSpec(tableSpecOf(metadata, '0'.repeat(40)));
+  const { events } = await readExport(o.repo, o.ledger);
+  const group = replay(spec, events).groups.main;
+  // the floor line the rollback pull request wrote must not be lower than the ledger's now: a lease after the first step
+  // leaves it stale, and git would take numbers the ledger handed out
+  const page = statusPage(o.project, row.stage);
+  const low = lowerFloors(rollbackFloors(spec, group, o.project), pageFloors(blob(o.repo, `HEAD:${page}`) ?? ''));
+  if (low.length) throw new RollbackError(`${page} at HEAD gives a floor lower than the ledger's (${low.join('、')}): correct its floor line in another pull request, then submit again`);
+  const actor = { session: 'project', label: o.label ?? 'ledger:rollback' };
+  let rollback: Record<string, unknown> | undefined;
+  if (group.cutovers[o.project]?.state !== 'rollback') {
+    rollback = await ask(o.socket, { op: 'submit', cwd: o.cwd, actor, events: [{ type: 'rollback', subject: o.project, payload: { stage: row.stage, commit: o.commit } }] });
+    if (rollback.ok !== true) throw new RollbackError(`the agent refused the rollback: ${JSON.stringify(rollback)}`);
+  }
+  const drafts = voidDrafts(spec, group, o.project);
+  const voids = drafts.length ? await ask(o.socket, { op: 'submit', cwd: o.cwd, actor, events: drafts }) : { ok: true, outcomes: [] };
+  if (voids.ok !== true) throw new RollbackError(`the agent refused the voids: ${JSON.stringify(voids)}`);
+  return { ...(rollback ? { rollback } : {}), voids, drafts };
+}
+
+const USAGE = 'usage: npm run -s ledger:rollback -- --project <key> [--repo <koine>] [--rev <revision>] [--ledger <ref>] [--since <commit>] [--day <YYYY-MM-DD>] [--out <directory>]\n'
+  + '       npm run -s ledger:rollback -- --project <key> --submit <socket> --cwd <worktree> --commit <merge commit> [--repo <koine>] [--ledger <ref>]';
+
+/** `npm run ledger:rollback` with `argv`; returns the exit code. */
+export async function rollback(argv: readonly string[], next?: NextStepsFn): Promise<number> {
+  let values: Record<string, string | undefined>;
+  try {
+    ({ values } = parseArgs({
+      args: [...argv], strict: true, allowPositionals: false,
+      options: Object.fromEntries(['project', 'repo', 'rev', 'ledger', 'since', 'day', 'out', 'submit', 'cwd', 'commit'].map(k => [k, { type: 'string' as const }])),
+    }) as { values: Record<string, string | undefined> });
+  } catch (e) {
+    console.error(`${(e as Error).message}\n${USAGE}`);
+    return 2;
+  }
+  const bad = !values.project ? '--project is required'
+    : values.day !== undefined && !/^\d{4}-\d{2}-\d{2}$/.test(values.day) ? `--day ${values.day}: expected YYYY-MM-DD`
+    : values.submit !== undefined && (!values.cwd || !/^[0-9a-f]{40}$/.test(values.commit ?? '')) ? '--submit needs --cwd and --commit (40 hex digits)'
+    : values.submit !== undefined && values.out !== undefined ? '--submit and --out are two steps' : undefined;
+  if (bad) {
+    console.error(`${bad}\n${USAGE}`);
+    return 2;
+  }
+  const repo = path.resolve(values.repo ?? path.join(ATLAS, '..'));
+  try {
+    if (values.submit !== undefined) {
+      const r = await submit({ repo, project: values.project!, socket: values.submit, cwd: path.resolve(values.cwd!), commit: values.commit!, ...(values.ledger ? { ledger: values.ledger } : {}) });
+      console.log(JSON.stringify({ project: values.project, ...r }));
+      return 0;
+    }
+    const r = await prepare({ repo, rev: values.rev ?? 'HEAD', project: values.project!, day: values.day ?? laDay(Math.floor(Date.now() / 1000)), ...(values.ledger ? { ledger: values.ledger } : {}), ...(values.since ? { since: values.since } : {}), ...(next ? { next } : {}) });
+    if (values.out !== undefined) {
+      for (const [p, text] of r.files) {
+        const to = path.join(path.resolve(values.out), p);
+        mkdirSync(path.dirname(to), { recursive: true });
+        writeFileSync(to, text);
+      }
+    }
+    console.log(JSON.stringify({ project: values.project, stage: r.stage, since: r.since, ledger: r.ledger, files: [...r.files.keys()], records: r.records, voids: r.voids, written: values.out !== undefined }));
+    return 0;
+  } catch (e) {
+    if (!(e instanceof RollbackError)) throw e;
+    console.error(`ledger:rollback: ${e.message}`);
+    return 3;
+  }
+}
+
+if (isEntryPoint(import.meta.url)) {
+  process.exitCode = await rollback(process.argv.slice(2));
+}

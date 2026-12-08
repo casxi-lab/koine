@@ -315,14 +315,35 @@ def group_of(mode):
     return "shadow" if mode == "shadow" else "main"
 
 
-def group_of_event(spec, ev):
-    """The group an event acts on: main for the spec's mainEvents (a cutover, a rollback, a floor), else by its mode."""
+def group_of_event(spec, ev, main=None):
+    """The group an event acts on: main for the spec's mainEvents (a cutover, a rollback, a floor), else by its mode;
+    with `main` (the main group before the event), an id.void of a project whose cutover there reads rollback acts on
+    main when every number it names lies in a segment of main's lease of its subject that is still leased; a trial's
+    lease and void stay in the shadow (projection.ts's groupOfEvent; OD-D303; koine/0.3/A05/T02 no 128, review 1 M-1)."""
     payload = ev.get("payload")
     fact = payload.get("fact") if isinstance(payload, dict) else None
     for m in spec.main_events:
         if m["type"] == ev.get("type") and ("fact" not in m or m["fact"] == fact):
             return "main"
+    if ev.get("type") == "id.void" and main is not None:
+        cut = main["cutovers"].get(ev.get("project")) if isinstance(ev.get("project"), str) else None
+        if (cut is not None and cut["state"] == "rollback" and isinstance(ev.get("subject"), str) and isinstance(payload, dict)
+                and _still_leased(main, ev["subject"], payload.get("from"), payload.get("to"))):
+            return "main"
     return group_of(ev.get("mode"))
+
+
+def _still_leased(g, prefix, start, end):
+    """Whether every number of [start, end] lies in a segment of the prefix's lease in `g` that is still leased (the
+    segments are sorted and disjoint; projection.ts's stillLeased)."""
+    if not _is_int(start) or not _is_int(end) or start > end:
+        return False
+    nxt = start
+    lease = g["leases"].get(prefix)
+    for s in lease["segments"] if lease is not None else []:
+        if s["state"] == "leased" and s["from"] <= nxt <= s["to"]:
+            nxt = s["to"] + 1
+    return nxt > end
 
 
 def _str_list(v):
@@ -459,7 +480,7 @@ def _genesis_fact(spec, g, ev, fact, v):
 
 def apply_event(spec, p, ev):
     """Apply one stored event (projection.ts's applyEvent)."""
-    g = p["groups"][group_of_event(spec, ev)]
+    g = p["groups"][group_of_event(spec, ev, p["groups"]["main"])]
     pl = ev["payload"]
     g["subjects"][ev["subject"]] = ev["seq"]
     p["seq"] = ev["seq"]
@@ -778,7 +799,7 @@ class Ledger:
                 return {"status": 200, "seq": row[0], "hash": row[1], "duplicate": True}
             raise Refused(409, f"id {ev['id']} is already the id of seq {row[0]} with other content")
         p = self._projection
-        group = group_of_event(self.spec, ev)
+        group = group_of_event(self.spec, ev, p["groups"]["main"])
         last = p["groups"][group]["subjects"].get(ev["subject"], 0)
         if ev["expect"] != last:
             raise Refused(409, f"stale expect {ev['expect']}: the last event of {ev['subject']} ({group}) is seq {last}")
