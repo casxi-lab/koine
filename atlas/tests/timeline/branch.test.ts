@@ -194,6 +194,23 @@ describe('mergeLines', () => {
       // Two rows of one key on a side: the run is ours's, as before.
       expect(mergeLines(t('| a |', '| b |', ''), t('| a |', ''), t('| a |', '| b |', '| c |', '| c |', ''))).toBe(t('| a |', ''));
     });
+    // Review 1 M2 of koine/0.3/A02/T00 batch 2: a side that changed the layout in the run (a table's
+    // header or delimiter row, a data file's header) leaves it to ours, so rows of two layouts do not meet.
+    it('takes ours for a run where theirs changed a table\'s header and delimiter rows (review 1 M2, cases 4 and 4b)', () => {
+      const h3 = ['# x', '', '| 编号 | 日期 | 状态 |', '| --- | --- | --- |'];
+      const wider = t(...h3, '| DD-1 | 12-01 | OPEN |', '| DD-2 | 12-01 | OPEN |', '| DD-3 | 12-01 | OPEN |', '', 'z');
+      const base = reg('| DD-1 | OPEN |', '| DD-2 | OPEN |', '| DD-3 | OPEN |');
+      expect(mergeLines(base, reg('| DD-1 | OPEN |', '| DD-3 | OPEN |'), wider)).toBe(reg('| DD-1 | OPEN |', '| DD-3 | OPEN |'));
+      const ours = reg('| DD-1 | OPEN |', '| DD-2 | RESOLVED |', '| DD-4 | OPEN |', '| DD-3 | OPEN |');
+      expect(mergeLines(base, ours, wider)).toBe(ours);
+      // Ours changed the layout, theirs added a row of the old one: ours's too.
+      const oursWider = t(...h3, '| DD-1 | 12-01 | OPEN |', '| DD-3 | 12-01 | OPEN |', '', 'z');
+      expect(mergeLines(base, oursWider, reg('| DD-1 | OPEN |', '| DD-2 | OPEN |', '| DD-3 | OPEN |', '| DD-4 | OPEN |'))).toBe(oursWider);
+    });
+    it('takes ours for a data file\'s run that starts at its header theirs changed (review 1 M2, case 8)', () => {
+      const ours = t('no\titem', '1\ta', '3\tc');
+      expect(mergeLines(t('no\titem', '1\ta', '2\tb', '3\tc'), ours, t('no\titem\tsha256', '1\ta\tx', '2\tb\ty', '3\tc\tz'), 'tsv')).toBe(ours);
+    });
   });
 
   const header = ['| ID | 工作状态 | 验证结果 | 说明 |', '| --- | --- | --- | --- |'];

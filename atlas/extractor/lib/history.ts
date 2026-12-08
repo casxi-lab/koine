@@ -27,7 +27,9 @@
 //   DD-263): a table body row by its first cell, a line of a data file as a whole; a row either
 //   side removed is removed, a row one side changed takes that side's, a row only K added is kept
 //   and rows both added are kept as `bothAdded` keeps them; its other lines are the commit's. A
-//   side that has two rows of one key in the run leaves the whole run to the commit's lines.
+//   side that has two rows of one key in the run leaves the whole run to the commit's lines, as does
+//   a side that changed a table's header or delimiter row in the run, or a data file's first line
+//   (its header) when the run starts there: rows of two layouts are not put in one table.
 // A merged file that is no commit's blob is held in memory under the blob SHA git would give it
 // (GitRepo.remember). Every command is read-only; nothing is written to the object database.
 
@@ -235,10 +237,17 @@ function rowsByKey(kind: RowKind, ls: readonly string[]): Map<string, string> | 
  * (a row both changed keeps `ours`'s); then each row only `theirs` added, after the row `theirs`
  * has before it (else before `ours`'s first row, else at the end); a row both added under one key
  * is kept once when the two lines are the same, else on both sides (`bothAdded`). Other lines of
- * `theirs` are not kept. Undefined when a side has two rows of one key in the run (the caller takes
- * `ours`). For a data file a changed line is a removal and an addition.
+ * `theirs` are not kept. Undefined (the caller takes `ours`) when a side has two rows of one key in
+ * the run, or changed the layout there (review 1 M2 of koine/0.3/A02/T00 batch 2): its lines that
+ * start with `|` but are no rows (a table's header and delimiter rows) are not the base's, or, for a
+ * data file whose run starts at its first line (`atStart`), its first line (the header) is not the
+ * base's; rows of the old and the new layout would otherwise be put in one table. For a data file a
+ * changed line is a removal and an addition.
  */
-function keyedRun(bb: readonly string[], ob: readonly string[], tb: readonly string[], kind: RowKind): string[] | undefined {
+function keyedRun(bb: readonly string[], ob: readonly string[], tb: readonly string[], kind: RowKind, atStart = false): string[] | undefined {
+  const layout = (ls: readonly string[]) => ls.filter((l, k) => /^\s*\|/.test(l) && !isRow(kind, ls, k));
+  if (!sameLines(layout(ob), layout(bb)) || !sameLines(layout(tb), layout(bb))) return undefined;
+  if (kind === 'tsv' && atStart && (ob[0] !== bb[0] || tb[0] !== bb[0])) return undefined;
   const B = rowsByKey(kind, bb), O = rowsByKey(kind, ob), T = rowsByKey(kind, tb);
   if (!B || !O || !T) return undefined;
   const out: string[] = [];
@@ -297,7 +306,7 @@ export function mergeLines(base: string, ours: string, theirs: string, kind: Row
     else if (sameLines(tb, bb) || sameLines(ob, tb)) out.push(...ob);
     else if (bb.length === 0) out.push(...bothAdded(ob, tb, kind));
     else if (ob.length === bb.length && tb.length === bb.length) out.push(...bb.map((l, k) => (ob[k] !== l ? ob[k] : tb[k])));
-    else out.push(...(keyedRun(bb, ob, tb, kind) ?? ob));
+    else out.push(...(keyedRun(bb, ob, tb, kind, i === 0) ?? ob));
     if (j >= b.length) break;
     i = j; io = eo; it = et;
   }

@@ -119,8 +119,11 @@ npm run sync -- --worktree /path/to/koine-worktree --out /path/to/scratch/data
     changed, the commit's); a row only K added is kept, after the row K has before it; rows both
     added are kept as above. The run's other lines (text, headings, blank lines) are the
     commit's, and K's other lines there are lost; a side with two rows of one key in the run
-    leaves the whole run to the commit's lines. For a data file a changed line is a removal and an
-    addition, so a line both sides changed is there in both versions. Each commit is merged with
+    leaves the whole run to the commit's lines, and so does a side that changed a table's header
+    or delimiter row in the run, or a data file's first line (its header) when the run starts
+    there, so rows of two layouts are not put in one table (K's rows in that run are then lost, as
+    before 0.3's DD-263). For a data file a changed line is a removal and an addition, so a line
+    both sides changed is there in both versions. Each commit is merged with
     K on its own, as git merges the two, not onto the file replayed before it: a merge of main
     whose second parent is K, and every commit after it, keeps its own file (rows both sides
     added are there once, in the merge's order). So a row main added, changed or removed next to
