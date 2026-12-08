@@ -1,9 +1,11 @@
 // The entity difference command (diff/main.ts, `npm run -s diff`) and its comparison (diff/compare.ts):
 // - the comparison on small invented bundles: keys, the three passes (unchanged, moved, changed),
 //   the head's commit in source references, pinned commits, edges and diagnostics with one key;
+//   moved items between other input and on the same input (the review's counterexamples cx1, cx2);
 // - the command on an invented repository (tests/lib/temp-repo.ts), its two sides extracted by the
 //   extractor in child processes as the command runs it: two commits, and a commit and a working
-//   tree with an uncommitted change; then the bundles it left read again as data= sides;
+//   tree with an uncommitted change; then the bundles it left read again as data= sides, one of
+//   them against a copy whose entity moved one line (as another extractor might read it);
 // - usage errors and a side that gives no bundle (exit code 2).
 
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
@@ -89,12 +91,43 @@ describe('the comparison of two bundles', () => {
     expect(t).toContain('  ~ doc docs/changed.md  casxi-build docs/changed.md:1 @aaaaaaa → casxi-build docs/changed.md:1 @bbbbbbb\n      tags: + "c"\n      tags: - "a"\n      title: "old" → "new"');
     expect(t).toContain('      artifact: only positions or commits differ');
     expect(t).toContain('  + warning w-text  casxi-build r.md:1 @bbbbbbb\n      second wording');
-    expect(t).toContain('3 items only moved (lines); --moved lists them');
+    // A moved diagnostic is listed; moved entities and edges, read from other heads, only with --moved.
+    expect(t).toContain('moved diagnostics (1)\n  > info i-moved  casxi-build r.md:4 @aaaaaaa → casxi-build r.md:6 @bbbbbbb\n      same');
+    expect(t).not.toContain('\nmoved entities');
+    expect(t).toContain('2 items only moved (lines); --moved lists them');
     expect(formatDiff(d, { moved: true })).toContain('  > doc docs/moved.md  casxi-build docs/moved.md:3 @aaaaaaa → casxi-build docs/moved.md:5 @bbbbbbb');
     expect(differs(d)).toBe(true);
     const same = diffBundles({ label: 'x', core: from }, { label: 'y', core: from });
     expect(differs(same)).toBe(false);
     expect(formatDiff(same)).toMatch(/\nno differences\n$/);
+    expect([d.sameInput, same.sameInput]).toEqual([false, true]);
+  });
+
+  // The review's counterexample cx1: a problem fixed at one line and new at another of one file.
+  it('lists a diagnostic fixed at one line and found at another, between two commits', () => {
+    const ws = (sha: string, line: number) => ({ level: 'error', code: 'doc-trailing-whitespace', message: 'trailing whitespace', src: src(sha, 'docs/ws.md', line) }) as Diagnostic;
+    const x = diffBundles({ label: 'rev=a', core: core(A, [], [], [ws(A, 3)]) }, { label: 'rev=b', core: core(B, [], [], [ws(B, 5)]) });
+    expect(x.diagnostics.moved.map(c => [c.from.src?.line, c.to.src?.line])).toEqual([[3, 5]]);
+    expect(differs(x)).toBe(false);
+    expect(formatDiff(x)).toContain('moved diagnostics (1)\n  > error doc-trailing-whitespace  casxi-build docs/ws.md:3 @aaaaaaa → casxi-build docs/ws.md:5 @bbbbbbb\n      trailing whitespace\n\nno differences but positions (1 moved)\n');
+    expect(x.sameInput).toBe(false);
+  });
+
+  // The review's counterexample cx2: one koine read by two extractors, the second reading another line.
+  it('counts an item that moved as a difference when both bundles read the same input, and lists it', () => {
+    const one = core(A, [doc('docs/a.md', A, 1)], [], [{ level: 'error', code: 'doc-trailing-whitespace', message: 'trailing whitespace', src: src(A, 'docs/ws.md', 5) }]);
+    const other = core(A, [doc('docs/a.md', A, 2)], [], [{ level: 'error', code: 'doc-trailing-whitespace', message: 'trailing whitespace', src: src(A, 'docs/ws.md', 6) }]);
+    const x = diffBundles({ label: 'rev=a', core: one }, { label: 'rev=a (extractor of x)', core: other });
+    expect(differs(x)).toBe(true);
+    const t = formatDiff(x);
+    expect(t).toContain('moved entities (1)\n  > doc docs/a.md  casxi-build docs/a.md:1 @aaaaaaa → casxi-build docs/a.md:2 @aaaaaaa');
+    expect(t).toContain('moved diagnostics (1)\n  > error doc-trailing-whitespace  casxi-build docs/ws.md:5 @aaaaaaa → casxi-build docs/ws.md:6 @aaaaaaa');
+    expect(t).toMatch(/\nthe same input on both sides: the 2 moved items are differences\n$/);
+    // Read from a working tree on one side only, the input is not the same: the moved entity is no difference.
+    const tree = { ...other, repos: other.repos.map(r => ({ ...r, ref: 'worktree' })) };
+    const y = diffBundles({ label: 'rev=a', core: one }, { label: 'worktree=x', core: tree });
+    expect(differs(y)).toBe(false);
+    expect([x.sameInput, y.sameInput]).toEqual([true, false]);
   });
 
   it('orders keys with their numbers as numbers', () => {
@@ -165,6 +198,18 @@ describe('the command on an invented repository', () => {
     expect(d.entities.moved.map(c => [c.key, c.from.src?.line, c.to.src?.line])).toEqual([['OD-D10', 15, 17]]);
     expect(d.entities.changed.map(c => c.key)).toEqual([PAGE]);
     expect(existsSync(join(work, 'from.log')) && existsSync(join(work, 'to.log'))).toBe(true);
+    // The review's counterexample cx2 on this bundle: the second commit read again by an extractor
+    // that puts OD-D10 one line lower (its core.json so changed) is the same input: exit code 1.
+    const shifted = join(tmp.dir, 'shifted');
+    mkdirSync(shifted, { recursive: true });
+    const read = JSON.parse(readFileSync(join(work, 'to', 'data', 'core.json'), 'utf8')) as Core;
+    const lower = read.entities.map(e => (e.id === 'OD-D10' ? { ...e, src: { ...e.src!, line: e.src!.line! + 1 } } : e));
+    writeFileSync(join(shifted, 'core.json'), JSON.stringify({ ...read, entities: lower }));
+    const again = await diff(['--from', `data=${join(work, 'to', 'data')}`, '--to', `data=${shifted}`], env);
+    expect(again.code).toBe(1);
+    expect(again.stdout).toContain(`moved entities (1)\n  > owner-decision OD-D10  casxi-build ${PAGE}:17 @${s7} → casxi-build ${PAGE}:18 @${s7}`);
+    expect(again.stdout.trimEnd().split('\n').at(-1)).toBe('the same input on both sides: the 1 moved items are differences');
+    expect(d.sameInput).toBe(false);
   });
 
   it('compares a commit with a working tree: only the uncommitted change differs', async () => {

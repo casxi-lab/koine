@@ -957,33 +957,46 @@ npm run -s diff -- --from rev=origin/main --from-atlas /path/to/main-worktree/at
   process in `atlas/` (`tsx extractor/main.ts`) with the command's environment and writes
   `<work>/from/data` or `<work>/to/data`, its output going to `<work>/from.log` or `<work>/to.log`;
   the bundles stay, for `npm run query -- … --data <work>/to/data`. One line per extraction goes to
-  standard error. `--from-atlas <dir>` or `--to-atlas <dir>` names the `atlas/` directory of another
-  checkout (with its `node_modules`) whose extractor extracts that side instead of this one's: the
-  same koine read by main's extractor and by a branch's is the before and after of a change to the
-  extractor (not with a `data=` side). An extraction that exits 1 (error diagnostics) still gives a bundle, which is
-  compared; one that gives none (koine not read at that revision, a usage error) ends the command.
+  standard error. `--from-atlas <dir>` or `--to-atlas <dir>` names the `atlas/` directory of
+  another checkout (with its `node_modules`) whose extractor extracts that side instead of this
+  one's: the same koine read by main's extractor and by a branch's is the before and after of a
+  change to the extractor (not with a `data=` side). Each extractor uses its parse cache as
+  `npm run sync` does: with `ATLAS_CACHE` set, both sides share that directory (a parser changed
+  without a new cache version then reads the other side's results; `ATLAS_CACHE=off` reads no
+  cache); without it, each uses its own checkout's `atlas/.cache/`, so a `--from-atlas` or
+  `--to-atlas` side writes into that checkout's. An extraction that exits 1 (error diagnostics)
+  still gives a bundle, which is compared; one that gives none (koine not read at that revision, a
+  usage error) ends the command.
 - Items are matched by a key: an entity by its id, an edge by its kind and its two ends, a
   diagnostic by its level, code, repository, path and message with every run of digits (and every
   hexadecimal word of 7 to 40 characters with a digit) written `#`. Within a key, an item with the
   same content and position is unchanged and not listed; one with the same content at another
   position (other lines) is moved; the rest pair in bundle order as changed; what is left is added
   or removed. Content leaves out positions (the numbers of the keys `line`, `endLine` and those
-  ending in `Line`, at any depth) and, in a source reference (`repo`, `path`, `sha`), a `sha` that is
-  the head its bundle read for that repository, so reading another commit does not change every
+  ending in `Line`, at any depth) and, in a source reference (`repo`, `path`, `sha`), a `sha` that
+  is the head its bundle read for that repository, so reading another commit does not change every
   item; a pinned commit is content. A changed item names the top-level keys that differ.
+- A moved item is a difference only when both bundles read the same input: the same repositories
+  at the same heads, each from a working tree on both sides or on neither (two working trees at one
+  head count as the same input). That is the before and after of a change to the extractor, as in
+  the last example, where an item that moved means the extractor read another line. Between other
+  input, lines above an item were added or removed, and a moved entity or edge is no difference.
 - Output: the two sides, a count table (items on each side, added, removed, changed, moved), then
-  the added, removed and changed entities, edges and diagnostics, each with its source as
-  `<repository> <path>:<line> @<commit>` (both sides for a changed one), a changed item's fields
-  (a list by its added and removed items, an object by its keys, else both values, long values cut)
-  and a diagnostic's message. Moved items are counted; `--moved` lists them. `--json` gives one
-  object of the types in [diff/compare.ts](diff/compare.ts) (`BundleDiff`), with the items as the
-  bundles write them.
-- Exit status: 0 when the bundles differ in nothing but positions; 1 when they differ; 2 on a usage
+  the added, removed, changed and moved entities, edges and diagnostics, each with its source as
+  `<repository> <path>:<line> @<commit>` (both sides for a changed or moved one), a changed item's
+  fields (a list by its added and removed items, an object by its keys, else both values, long
+  values cut) and a diagnostic's message. Moved diagnostics are always listed (a problem fixed at
+  one line and new at another has one key, so the two pair as moved); moved entities and edges are
+  listed on the same input, else only counted, and `--moved` lists them. An item the bundle gives
+  no source for (the entity of a pull request or a commit, a diagnostic of the whole run) shows
+  `(no source)`. `--json` gives one object of the types in [diff/compare.ts](diff/compare.ts)
+  (`BundleDiff`, with `sameInput`), with the items as the bundles write them.
+- Exit status: 0 when the bundles differ in nothing, or, read from other input, only in positions;
+  1 when they differ (an item added, removed or changed, or on the same input moved); 2 on a usage
   error (an unknown option or side, `--from` or `--to` missing or given twice, `--work` missing for
   a side to extract, `--from-atlas` or `--to-atlas` for a `data=` side, or a work directory that
-  exists and is not an empty directory) or when a side
-  gives no bundle (`core.json` missing, unreadable or not of a bundle's shape); 3 on any other
-  failure, as for `npm run query`.
+  exists and is not an empty directory) or when a side gives no bundle (`core.json` missing,
+  unreadable or not of a bundle's shape); 3 on any other failure, as for `npm run query`.
 - Time: comparing two bundles of about 11,000 entities (`core.json` about 18 MB) takes about 1.5 s;
   each extraction as long as `npm run sync`.
 

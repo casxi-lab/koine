@@ -13,8 +13,12 @@
 //   that repository (`repos[].head`) has it replaced by one placeholder, so reading another commit
 //   does not change every item; a pinned commit (any other `sha`) stays. Keys are compared in JCS
 //   order (RFC 8785, the locked `canonicalize`), so the order of a JSON object's keys is no change.
-// - Position is what was taken out. A moved item only changed position (lines above it were added
-//   or removed); it is counted, and listed only on request.
+// - Position is what was taken out. A moved item only changed position. Between bundles of other
+//   input (another commit of a repository, a working tree), lines above it were added or removed:
+//   a moved entity or edge is no difference, counted and listed only on request. A moved
+//   diagnostic is always listed: a problem fixed at one line and new at another has one key and
+//   pairs as moved. Between bundles of the same input (`sameInput`), as when two extractors read
+//   one koine, a moved item is a difference (the extractor read another line) and is listed.
 // - A changed item names its changed fields: the top-level keys whose content differs.
 //
 // Every listed item carries its source as the bundle writes it (`src`: repository, path, line and
@@ -62,6 +66,8 @@ export interface DiffSide {
 export interface BundleDiff {
   from: DiffSide;
   to: DiffSide;
+  /** Whether both bundles read the same input (`sameInput`): then a moved item is a difference. */
+  sameInput: boolean;
   entities: DiffSection;
   edges: DiffSection;
   diagnostics: DiffSection;
@@ -200,16 +206,38 @@ export function sideOf(label: string, core: Core): DiffSide {
 
 const headsOf = (core: Core) => new Map(core.repos.map(r => [r.key, r.head]));
 
+/** The `ref` of a repository read from a working tree (extractor/lib/repos.ts). */
+const WORKTREE_REF = 'worktree';
+
+/**
+ * Whether two bundles read the same input: the same repositories at the same heads, each read from a
+ * working tree on both sides or on neither (a working tree's uncommitted changes are input its head
+ * does not name; two working trees at one head are taken for the same input).
+ */
+export function sameInput(a: Core, b: Core): boolean {
+  const left = new Map(a.repos.map(r => [r.key, r]));
+  return a.repos.length === b.repos.length && b.repos.every(r => {
+    const x = left.get(r.key);
+    return x !== undefined && x.head === r.head && (x.ref === WORKTREE_REF) === (r.ref === WORKTREE_REF);
+  });
+}
+
 /** The difference of two bundles' core.json: `from` is the earlier or base one, `to` the other. */
 export function diffBundles(from: { label: string; core: Core }, to: { label: string; core: Core }): BundleDiff {
   const fh = headsOf(from.core), th = headsOf(to.core);
   const section = (part: Part) => compareItems(part, from.core[part], to.core[part], fh, th);
-  return { from: sideOf(from.label, from.core), to: sideOf(to.label, to.core), entities: section('entities'), edges: section('edges'), diagnostics: section('diagnostics') };
+  return {
+    from: sideOf(from.label, from.core), to: sideOf(to.label, to.core), sameInput: sameInput(from.core, to.core),
+    entities: section('entities'), edges: section('edges'), diagnostics: section('diagnostics'),
+  };
 }
 
-/** Whether the two bundles differ in anything but positions (the command's exit code 1). */
+/**
+ * Whether the two bundles differ (the command's exit code 1): an item added, removed or changed, or,
+ * when they read the same input, moved.
+ */
 export function differs(d: BundleDiff): boolean {
-  return PARTS.some(p => d[p].added.length + d[p].removed.length + d[p].changed.length > 0);
+  return PARTS.some(p => d[p].added.length + d[p].removed.length + d[p].changed.length > 0 || (d.sameInput && d[p].moved.length > 0));
 }
 
 // ------------------------------------------------------------------------------------------------
@@ -277,7 +305,11 @@ function sideLine(name: string, s: DiffSide): string {
   return `${name.padEnd(5)} ${s.label}  (casxi-build ${build ? `${build.ref} ${build.head.slice(0, 7)}` : 'not read'})`;
 }
 
-/** The diff as text: the two sides, a count table, then the added, removed and changed items of each list. */
+/**
+ * The diff as text: the two sides, a count table, then the added, removed, changed and moved items
+ * of each list. Moved items are listed for diagnostics, for every list when both bundles read the
+ * same input, and with `moved` for every list.
+ */
 export function formatDiff(d: BundleDiff, opts: { moved?: boolean } = {}): string {
   const out: string[] = [sideLine('from', d.from), sideLine('to', d.to)];
   const others = new Map(d.from.repos.filter(r => r.key !== 'casxi-build').map(r => [r.key, r.head]));
@@ -293,6 +325,7 @@ export function formatDiff(d: BundleDiff, opts: { moved?: boolean } = {}): strin
     out.push(`${p.padEnd(12)}${pad(s.from, 8)}${pad(s.to, 8)}${pad(s.added.length, 8)}${pad(s.removed.length, 9)}${pad(s.changed.length, 9)}${pad(s.moved.length, 8)}`);
   }
   const message = (v: unknown) => (isRecord(v) && typeof v.message === 'string' ? [`      ${cut(v.message.replace(/\s*\n\s*/g, ' '), 400)}`] : []);
+  const listMoved = (p: Part) => opts.moved === true || d.sameInput || p === 'diagnostics';
   for (const p of PARTS) {
     const s = d[p];
     if (s.added.length > 0) {
@@ -311,14 +344,16 @@ export function formatDiff(d: BundleDiff, opts: { moved?: boolean } = {}): strin
         for (const f of c.fields) out.push(...fieldLines(f, a[f], b[f]).map(l => `      ${l}`));
       }
     }
-    if (opts.moved && s.moved.length > 0) {
+    if (listMoved(p) && s.moved.length > 0) {
       out.push('', `moved ${p} (${s.moved.length})`);
-      for (const c of s.moved) out.push(`  > ${label(p, c.to.value)}  ${srcText(c.from.src)} → ${srcText(c.to.src)}`);
+      for (const c of s.moved) out.push(`  > ${label(p, c.to.value)}  ${srcText(c.from.src)} → ${srcText(c.to.src)}`, ...(p === 'diagnostics' ? message(c.to.value) : []));
     }
   }
   const movedTotal = PARTS.reduce((n, p) => n + d[p].moved.length, 0);
+  const unlisted = PARTS.reduce((n, p) => n + (listMoved(p) ? 0 : d[p].moved.length), 0);
   out.push('');
-  if (!differs(d)) out.push(movedTotal > 0 ? `no differences but positions (${movedTotal} moved)` : 'no differences');
-  else if (movedTotal > 0 && !opts.moved) out.push(`${movedTotal} items only moved (lines); --moved lists them`);
+  if (!differs(d)) out.push(movedTotal === 0 ? 'no differences' : `no differences but positions (${movedTotal} moved)${unlisted > 0 ? '; --moved lists them' : ''}`);
+  else if (d.sameInput && movedTotal > 0) out.push(`the same input on both sides: the ${movedTotal} moved items are differences`);
+  else if (unlisted > 0) out.push(`${unlisted} items only moved (lines); --moved lists them`);
   return `${out.join('\n').replace(/\n+$/, '')}\n`;
 }

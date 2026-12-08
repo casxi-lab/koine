@@ -21,12 +21,15 @@
 // Output: text (the two sides and the other repositories' heads when they differ, a count table,
 // then the added, removed and changed items of each list with their sources and changed fields), or
 // with `--json` one BundleDiff object (diff/compare.ts) with the items as the bundles write them.
-// Items that only moved (other lines) are counted; `--moved` lists them in the text.
+// Items that only moved (other lines) are counted; the text lists moved diagnostics, every moved
+// item when both bundles read the same input (the same heads: two extractors on one koine), and
+// with `--moved` every moved item.
 //
-// Exit code 0 when the bundles differ in nothing but positions, 1 when they differ, 2 on a usage
-// error (an unknown option or side, `--from` or `--to` missing or given twice, `--work` missing for
-// a side to extract or not a new or empty directory, `--from-atlas` or `--to-atlas` for a data=
-// side) or when a side gives no bundle, 3 on any other failure (query/main.ts `otherFailure`).
+// Exit code 0 when the bundles differ in nothing, or, read from other input, only in positions; 1
+// when they differ (on the same input, a moved item is a difference); 2 on a usage error (an
+// unknown option or side, `--from` or `--to` missing or given twice, `--work` missing for a side to
+// extract or not a new or empty directory, `--from-atlas` or `--to-atlas` for a data= side) or when
+// a side gives no bundle, 3 on any other failure (query/main.ts `otherFailure`).
 
 import { spawn } from 'node:child_process';
 import { createWriteStream, existsSync, mkdirSync, readdirSync, statSync } from 'node:fs';
