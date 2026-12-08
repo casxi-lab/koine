@@ -16,7 +16,7 @@ no	location	terms	disposition	batch	source	note
 15	.github/workflows/check.yml:115	.venv	改写	2	-	单作业的工作流（D2）
 16	.github/workflows/check.yml:118	scripts/;test_*.py	改写	2	-	单作业的工作流（D2）
 17	.github/workflows/check.yml:120	.venv	改写	2	-	单作业的工作流（D2）
-18	.gitignore:6	.venv	不改	2	-	待 ADR 定，建议保留：旧 worktree 中已有的 .venv 仍不进 git 状态
+18	.gitignore:6	.venv	不改	-	-	旧 worktree 中已有的 .venv 仍须不进 git 状态
 19	AGENTS.md:27	.venv;check-docs	改写	2	-	文档变更的检查改为单一的门，不再提 .venv
 20	CONTRIBUTING.md:9	check-docs;scripts/	改写	2	-	check_metadata.py 已删；改为抽取器不读 atlas/ 下的文档
 21	CONTRIBUTING.md:127	.venv;PyYAML;check-docs;requirements.txt;scripts/	改写	2	A01/T02 关闭（低）;A01/T01 关闭（低）;A01/T00 关闭（过渡期）	“提交前检查”按单一的门重写（D4；DD-153 随之消失）
