@@ -54,16 +54,16 @@ resolves: [DD-255, DD-256, OD-D321, OD-D329]
 
 ## 检查
 
-在合入 main（koine@`4ed3857e`）并改正之后的提交 〔待填〕 上运行，重任务经 `heavy.sh --short`（工件目录 `checks-<提交>/`）：
+在合入 main（koine@`4ed3857e`）并改正之后的提交 `079d96d0` 上运行，重任务经 `heavy.sh --short`（工件目录 `checks-<提交>/`）：
 
 | 检查 | 结果 |
 | --- | --- |
-| check-docs | PASS（`markdown=1543`） |
+| check-docs | PASS（`markdown=1545`） |
 | `scripts/` 的 4 个 `test_*.py` | 都 OK，共 95 个 |
 | `git diff --check origin/main...HEAD` | 无输出 |
 | vitest：`tests/gate/record-gate.test.ts`、`tests/records`、`tests/lib/metadata.test.ts` | 225 个都通过，含读 koine 现行页的一例 |
 | 门读出的规则，改前与改后 | 相同：判 `reviews` 的种类为 `batch`、`close`、`decision`、`single`、`stop` |
-| `--worktree` 数据包 | error、warning、`gate-*`、`active-slot-mismatch` 都为 0；info 只多 2 条 `record-merges-from-git`，来自合入的 main；本记录与所改各页没有新诊断；DD-255、DD-256 为已处置，OD-D321、OD-D329 的决定者为本记录 |
+| `--worktree` 数据包 | error、warning、`gate-*`、`active-slot-mismatch` 都为 0；info 的增减都来自合入的 main；本记录与所改各页没有新诊断；DD-255、DD-256 为已处置，OD-D321、OD-D329 的决定者为本记录 |
 | `ci-extract`：克隆中以 main 的 koine@`4ed3857e` 为第一父合本分支 | 通过，warning 5 条与登记表相符 |
 
 本记录不属任何任务，切片不列它，状态页四行链到它。
