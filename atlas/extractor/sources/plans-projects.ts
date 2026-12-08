@@ -280,12 +280,17 @@ export function parseProjects(
       } else if (fixed) {
         p.state = fixed;
         // A row not in 进行 gives the day it entered its state and its successor (T16; 0.3's DD-239): a frozen or
-        // archived project's 日期 is its freeze day (冻结, 并入归档), 继任 a project key or "—". The header before the
-        // migration has neither column: the paragraphs after the table give them (below), and the freeze ADR, which
-        // T16 has no column for.
+        // archived project's 日期 is its freeze day (冻结, 并入归档), 继任 a project key or "—", and the first link of its
+        // 当前权威记录 to an ADR (written after the archive page) the decision that froze or merged it (the owner's
+        // OD-D310); a cell without one gives none. The header before the migration has none of these: the paragraphs
+        // after the table give them (below).
         const day = plain(cellAt(pb, row, 3) ?? '').trim();
         const dated = /^\d{4}-\d{2}-\d{2}$/.test(day);
-        if (dated && (fixed === 'frozen' || fixed === 'archived')) p.frozenAt = { ...(p.frozenAt ?? {}), day };
+        if (fixed === 'frozen' || fixed === 'archived') {
+          const adr = row.links.filter(l => l.cell === pb.col(6))
+            .map(l => /^docs\/decisions\/(\d{4})-[^/]*\.md$/.exec(resolvePath(README, l.url) ?? '')?.[1]).find(n => n !== undefined);
+          if (dated || adr) p.frozenAt = { ...(p.frozenAt ?? { day: '' }), ...(dated ? { day } : {}), ...(adr ? { adr: `ADR-${adr}` } : {}) };
+        }
         const next = projectOfName(plain(cellAt(pb, row, 4) ?? '').trim());
         if (next) {
           p.successor = next;

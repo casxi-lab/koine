@@ -6,9 +6,11 @@
 // the project key: the rows `casxi · System` and `casxi · CAS` named none. Without the paragraphs System, CAS and kyma had
 // no freeze day (three warnings project-frozen-day), kyma no successor, and System and CAS took their repositories' names
 // (the cases marked "failed before"). A row not in 进行 now gives its 日期 (the day it was frozen or merged and archived)
-// and its 继任 (a project key), and the Project cell names its project in any case. The header before the migration and
-// its paragraphs are read as before. T16 has no column for the freeze ADR, which the paragraphs gave (ADR-0017, ADR-0024,
-// ADR-0036): without them the entities have none. Every table is invented after the fixture's overview.
+// and its 继任 (a project key), and the Project cell names its project in any case. The freeze ADR, which the paragraphs
+// gave (ADR-0017, ADR-0024, ADR-0036), a frozen or archived row links in its 当前权威记录 after the archive page (T16, the
+// owner's OD-D310): the first link of the cell to an ADR gives it, and a cell without one gives none, with no diagnostic.
+// The header before the migration and its paragraphs are read as before. Every table is invented after the fixture's
+// overview.
 
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
@@ -30,11 +32,14 @@ const IN_PROGRESS = [
   '| casξ · kosmo | 进行 | PLANNED | 2026-11-08 | — | kosmo | [kosmo 0.1 状态](projects/kosmo-0.1.md) |',
   '| casξ · kyto | 进行 | PLANNED | 2026-11-08 | — | kyto | [kyto 0.1 状态](projects/kyto-0.1.md) |',
 ];
+/** The frozen and archived rows as T16 has them: the archive page, then the ADR that froze or merged the project. */
 const FROZEN = [
-  '| casxi · System | 冻结 | — | 2026-11-03 | krepi | casxi-system | [System 状态归档](archive/system.md) |',
-  '| casxi · CAS | 冻结 | — | 2026-11-05 | kalyx | casxi-cas | [CAS 状态归档](archive/cas.md) |',
-  '| casξ · kyma | 归档 | — | 2026-11-10 | kyto | kyma | [kyma 0.1 状态归档](archive/kyma-0.1.md) |',
+  '| casxi · System | 冻结 | — | 2026-11-03 | krepi | casxi-system | [System 状态归档](archive/system.md)；[ADR-0017](../docs/decisions/0017-krepi-refoundation.md) |',
+  '| casxi · CAS | 冻结 | — | 2026-11-05 | kalyx | casxi-cas | [CAS 状态归档](archive/cas.md)；[ADR-0024](../docs/decisions/0024-kalyx-refoundation.md) |',
+  '| casξ · kyma | 归档 | — | 2026-11-10 | kyto | kyma | [kyma 0.1 状态归档](archive/kyma-0.1.md)；[ADR-0036](../docs/decisions/0036-kyma-into-kyto-and-hil.md) |',
 ];
+/** The same rows without the ADR links. */
+const FROZEN_BARE = FROZEN.map(r => r.replace(/；\[ADR-\d{4}\]\([^)]*\)/, ''));
 const REPO_ONLY = ['kamp', 'krino', 'kyklo'].map(p => `| casξ · ${p} | 只建仓 | — | 2026-11-08 | — | ${p} | [仓库地图](../docs/governance/repositories.md) |`);
 const ROWS = [...IN_PROGRESS, ...FROZEN, ...REPO_ONLY];
 
@@ -52,15 +57,15 @@ const read = (readme: string) => parseProjects(readme, REPOSITORIES, [], ctx, []
 type Facts = ReturnType<typeof read>;
 const project = (f: Facts, id: string) => f.projects.find(p => p.id === id)!;
 /**
- * What the overview gives a project; the freeze ADR apart (`adr`: keep it). A repo-only project's display name is its
- * row's (`casξ · kamp`) once it has one, its repository's name (`kamp`) before: a change of the migration itself, the same
- * on either side of the fix, so the repo-only projects are compared without it.
+ * What the overview gives a project. A repo-only project's display name is its row's (`casξ · kamp`) once it has one,
+ * its repository's name (`kamp`) before: a change of the migration itself, the same on either side of the fix, so the
+ * repo-only projects are compared without it.
  */
-const view = (f: Facts, adr = true) => f.projects.map(p => {
-  const { adr: a, ...frozen } = p.frozenAt ?? { day: '' };
+const view = (f: Facts) => f.projects.map(p => {
   const name = p.state === 'repo-only' ? null : p.displayName;
-  return [p.id, p.state, name, p.frozenAt ? (adr && a ? { ...frozen, adr: a } : frozen) : null, p.successor ?? null, p.currentVersion ?? null];
+  return [p.id, p.state, name, p.frozenAt ?? null, p.successor ?? null, p.currentVersion ?? null];
 });
+const adrs = (f: Facts) => ['system', 'cas', 'kyma'].map(id => project(f, id).frozenAt?.adr ?? null);
 const said = (f: Facts) => f.diagnostics.map(d => [d.level, d.code, d.src?.path, d.src?.line, d.message]);
 const successions = (f: Facts) => f.successors.map(s => [s.from, s.to, s.label, s.src?.path, s.src?.line]);
 
@@ -68,11 +73,11 @@ describe('the project table after the migration, without the paragraphs (DD-239)
   const text = migrated(ROWS);
   const [before, after] = [read(BEFORE), read(text)];
 
-  it('dates the frozen and archived projects and names their successors from 日期 and 继任 (failed before)', () => {
+  it('dates the frozen and archived projects and names their successors and freeze ADRs from 日期, 继任 and 当前权威记录 (failed before)', () => {
     expect(said(after)).toEqual([]);
-    expect(project(after, 'system')).toMatchObject({ state: 'frozen', displayName: 'casxi · System', frozenAt: { day: '2026-11-03', ref: 'ec8305c' }, successor: 'krepi' });
-    expect(project(after, 'cas')).toMatchObject({ state: 'frozen', displayName: 'casxi · CAS', frozenAt: { day: '2026-11-05', ref: 'f2d2fba' }, successor: 'kalyx' });
-    expect(project(after, 'kyma')).toMatchObject({ state: 'archived', displayName: 'casξ · kyma', frozenAt: { day: '2026-11-10', ref: '3dd6dd9' }, successor: 'kyto' });
+    expect(project(after, 'system')).toMatchObject({ state: 'frozen', displayName: 'casxi · System', frozenAt: { day: '2026-11-03', ref: 'ec8305c', adr: 'ADR-0017' }, successor: 'krepi' });
+    expect(project(after, 'cas')).toMatchObject({ state: 'frozen', displayName: 'casxi · CAS', frozenAt: { day: '2026-11-05', ref: 'f2d2fba', adr: 'ADR-0024' }, successor: 'kalyx' });
+    expect(project(after, 'kyma')).toMatchObject({ state: 'archived', displayName: 'casξ · kyma', frozenAt: { day: '2026-11-10', ref: '3dd6dd9', adr: 'ADR-0036' }, successor: 'kyto' });
     // System's and CAS's successions are the product name table's (接替冻结的 …), as before; kyma's is its row's.
     expect(successions(after)).toEqual([
       ['system', 'krepi', '接替冻结的 erthoaers/casxi-system', 'docs/governance/repositories.md', 14],
@@ -82,8 +87,8 @@ describe('the project table after the migration, without the paragraphs (DD-239)
     expect(project(after, 'system').src).toEqual(ctx.src(README, lineOf(text, FROZEN[0])));
   });
 
-  it('gives every project what the header before the migration and its paragraphs give, but the freeze ADR (failed before)', () => {
-    expect(view(after, false)).toEqual(view(before, false));
+  it('gives every project what the header before the migration and its paragraphs give (failed before)', () => {
+    expect(view(after)).toEqual(view(before));
     expect(['kamp', 'krino', 'kyklo'].map(id => [project(before, id).displayName, project(after, id).displayName])).toEqual(
       ['kamp', 'krino', 'kyklo'].map(id => [id, `casξ · ${id}`]),
     );
@@ -92,8 +97,27 @@ describe('the project table after the migration, without the paragraphs (DD-239)
       ['system', 'frozen', 'casxi · System', { day: '2026-11-03', ref: 'ec8305c', adr: 'ADR-0017' }, 'krepi', null],
       ['cas', 'frozen', 'casxi · CAS', { day: '2026-11-05', ref: 'f2d2fba', adr: 'ADR-0024' }, 'kalyx', null],
     ]);
-    // T16 has no column for the freeze ADR (ADR-0079 decision 12): without the paragraphs none of the three has one.
-    expect(['system', 'cas', 'kyma'].map(id => project(after, id).frozenAt?.adr ?? null)).toEqual([null, null, null]);
+  });
+
+  it('without an ADR link in 当前权威记录 a frozen or archived project has no freeze ADR, and nothing is said (failed before: no day)', () => {
+    const f = read(migrated([...IN_PROGRESS, ...FROZEN_BARE, ...REPO_ONLY]));
+    expect(said(f)).toEqual([]);
+    expect(adrs(f)).toEqual([null, null, null]);
+    expect(['system', 'cas', 'kyma'].map(id => project(f, id).frozenAt?.day)).toEqual(['2026-11-03', '2026-11-05', '2026-11-10']);
+  });
+
+  it('takes the first link of 当前权威记录 to an ADR, wherever it stands, and no link of another column (failed before)', () => {
+    const rows = [
+      // After other links, before a second ADR.
+      '| casxi · System | 冻结 | — | 2026-11-03 | krepi | casxi-system | [System 状态归档](archive/system.md)、[仓库地图](../docs/governance/repositories.md)；[ADR-0017](../docs/decisions/0017-krepi-refoundation.md)、[ADR-0013](../docs/decisions/0013-system-rust-test-tooling.md#决策) |',
+      // An ADR link in another column only.
+      '| casxi · CAS | 冻结 | — | 2026-11-05 | kalyx | [casxi-cas](../docs/decisions/0024-kalyx-refoundation.md) | [CAS 状态归档](archive/cas.md) |',
+      // The ADR first, with an anchor.
+      '| casξ · kyma | 归档 | — | 2026-11-10 | kyto | kyma | [ADR-0036](../docs/decisions/0036-kyma-into-kyto-and-hil.md#决策)；[kyma 0.1 状态归档](archive/kyma-0.1.md) |',
+    ];
+    const f = read(migrated(rows));
+    expect(said(f)).toEqual([]);
+    expect(adrs(f)).toEqual(['ADR-0017', null, 'ADR-0036']);
   });
 
   it('a row\'s 继任 names the project\'s successor where the product name table names another, as a paragraph does (failed before)', () => {
@@ -136,13 +160,18 @@ describe('what does not change', () => {
   });
 
   it('with the migration\'s header and the paragraphs kept, the paragraphs still give the freeze ADR', () => {
-    const f = read(migrated(ROWS, true));
-    expect(said(f)).toEqual([]);
-    expect(view(f)).toEqual(view(read(BEFORE)));
+    for (const frozen of [FROZEN, FROZEN_BARE]) {
+      const f = read(migrated([...IN_PROGRESS, ...frozen, ...REPO_ONLY], true));
+      expect(said(f)).toEqual([]);
+      expect(view(f)).toEqual(view(read(BEFORE)));
+    }
   });
 
-  it('a repo-only row\'s 日期 is no freeze day, and no row in 进行 nor 继任 "—" gives a successor', () => {
-    const rows = ['| casξ · krepi | 进行 | IN PROGRESS | 2026-11-03 | kalyx | krepi | [krepi 0.1 状态](projects/krepi-0.1.md) |', ...REPO_ONLY];
+  it('a repo-only row\'s 日期 is no freeze day, and no row in 进行 nor 继任 "—" gives a successor, nor their ADR links a freeze ADR', () => {
+    const rows = [
+      '| casξ · krepi | 进行 | IN PROGRESS | 2026-11-03 | kalyx | krepi | [krepi 0.1 状态](projects/krepi-0.1.md)；立项见 [ADR-0017](../docs/decisions/0017-krepi-refoundation.md) |',
+      ...REPO_ONLY.map(r => r.replace('[仓库地图](../docs/governance/repositories.md)', '[ADR-0029](../docs/decisions/0029-kamp-krino-kyklo-repositories.md)')),
+    ];
     const f = read(migrated(rows));
     // (System, CAS and kyma have neither a row nor a paragraph here: their warnings are not this case's.)
     expect(said(f).filter(d => /krepi|kamp|krino|kyklo/.test(String(d[4])))).toEqual([]);
@@ -150,8 +179,8 @@ describe('what does not change', () => {
     expect(project(f, 'kamp').state).toBe('repo-only');
   });
 
-  it('a frozen or archived row without a day is still the warning project-frozen-day', () => {
-    const row = '| casξ · kyma | 归档 | — | — | kyto | kyma | [kyma 0.1 状态归档](archive/kyma-0.1.md) |';
+  it('a frozen or archived row without a day is still the warning project-frozen-day, with an ADR link too', () => {
+    const row = '| casξ · kyma | 归档 | — | — | kyto | kyma | [kyma 0.1 状态归档](archive/kyma-0.1.md)；[ADR-0036](../docs/decisions/0036-kyma-into-kyto-and-hil.md) |';
     const text = migrated([row]);
     expect(said(read(text)).filter(d => String(d[4]).includes('kyma'))).toEqual([['warning', 'project-frozen-day', README, lineOf(text, row), 'project kyma: frozen without a date']]);
   });
