@@ -25,7 +25,7 @@
 //   `gate-base-missing`; a PR reference `RE_PR_REPO` reads when the page gives no repository keys,
 //   the error `gate-keys-missing` at its line.
 //
-// The errors fail `npm run sync` and so the CI job `extractor` (ci/main.ts).
+// The errors fail `npm run sync` and so the extractor step of the CI job `check` (ci/main.ts).
 
 import { parseMd, type MdDoc } from '../parse/md.ts';
 import { RE_MAIN_REPO, RE_PR_REPO } from '../shared/ids.ts';

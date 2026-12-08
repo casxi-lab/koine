@@ -18,7 +18,7 @@ import type { ReplayActive } from '../../shared/replay.ts';
 import type { Slice } from '../../shared/slice.ts';
 import { activeEntries, replay, type ReplayRun } from '../../replay/main.ts';
 import { slice } from '../../slice/main.ts';
-import { documentsPageInRepos, FROZEN_PAGE_RULES, frozenPagesInRepos, readmeLinking, SPEC_PAGE_IN_REPOS } from '../lib/spec-setup.ts';
+import { documentsPageInRepos, FROZEN_LOCK_ENV_IN_REPOS, FROZEN_PAGE_RULES, frozenPagesInRepos, readmeLinking, SPEC_PAGE_IN_REPOS } from '../lib/spec-setup.ts';
 import { commitFiles, git, initRepo, tempDir } from '../lib/temp-repo.ts';
 
 const T = (n: number) => `kosmo/0.1/F00/T0${n}`;
@@ -75,7 +75,8 @@ const ROUTINE = ['AGENTS.md', 'CONTRIBUTING.md', 'README.md', 'docs/governance/d
 const tmp = tempDir('replay-active');
 const root = join(tmp.dir, 'repos');
 const koine = join(root, 'casxi-build');
-const ENV = () => ({ ...process.env, CASXI_REPOS: root });
+// The pin of the invented koine's own lock of the frozen CAS files (frozenPagesInRepos).
+const ENV = () => ({ ...process.env, ...FROZEN_LOCK_ENV_IN_REPOS, CASXI_REPOS: root });
 let C = '';
 
 beforeAll(() => {
