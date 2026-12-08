@@ -1468,8 +1468,11 @@ and their projection.
   “；补记（<日期>，<依据>）：<文字>”, the day of `at` in America/Los_Angeles by the United States' rule
   since 2007, so the server needs no time zone database), a claim `finding` pending until confirmed
   (`resolves` from OPEN or DEFERRED, `absorbs` and `defers` from OPEN, `rejects` takes the record's
-  task out of the assignees), the imported `finding.row` as the row reads, and a shadow trial on a
-  finding only main holds acting on its own copy. A cutover drops what the shadow group holds of the
+  task out of the assignees), the imported `finding.row` as the row reads, a correction of
+  `finding.open` rewriting what the registration wrote and keeping the state, the assignees, the
+  transfer, the pending dispositions and the notes (`notes`), and becoming the registration in force
+  (`registered`), and a shadow trial on a finding only main holds, its correction too, acting on its
+  own copy. A cutover drops what the shadow group holds of the
   project; a rollback raises each of its prefixes' floor to the largest number ever leased. Maps
   keyed by what events carry have no prototype and lists are sorted by code point, as in Python. The
   server keeps the same projection; replaying the events and applying them one by one give the same
@@ -1497,14 +1500,17 @@ The server's storage, endpoints and tokens are in [deploy/README.md](deploy/READ
   answers null or a refusal with a code and a reason. It reads the projection of the stored events
   with the queued ones applied after them, and, through injected functions, the plan view and the
   active slots (`PlanView`: in the agent the one of koine/0.3/A03/T01 on the projection it judges,
-  below; a function that answers `undefined` refuses with `plan-unknown`) and the effectivity table. It applies the 守卫的要点 column of the kinds table, the
-  rules on who writes (the event and its subject are the writer's project; new numbers only from the
-  project session; a proof session's events through the project session), the acknowledgement's
+  below; a function that answers `undefined` refuses with `plan-unknown`, naming the stage when the
+  view did not read the task's stage, `PlanView.stageRead`) and the effectivity table. It applies the 守卫的要点 column of the kinds table, the
+  rules on who writes (the event and its subject are the writer's project; new numbers and every
+  finding event only from the project session, task sessions and agents drafting them; a proof
+  session's events through the project session), the acknowledgement's
   subject (the recipient's key; in 0.3 the sender may transcribe it) and the return of numbers (only
   the unused tail of a leased segment, nothing of the prefix waiting). A lease takes the numbers the
   size table of `编号与租约` gives (`LEASE_SIZES` in `kinds.ts`, checked against the page), fewer only
   where the free run ends. The six finding kinds have the 守卫 column of the table of 发现
-  (koine/0.3/A03/T01 batch 3): a registration's number in the project's lease and never 未分级, the
+  (koine/0.3/A03/T01 batch 3): a registration's number in the project's lease and never 未分级, a
+  correction's `corrects` the seq of the registration in force, the
   assignees tasks of the project the plan defines (`PlanView.taskDefined`), a receipt's `from` a
   finding transferred to the project and not yet received when its project is switched, else an
   OPEN one; a grade, an assignment and a transfer only of an OPEN finding (a transfer not to its own
@@ -1643,8 +1649,8 @@ project.
   act there; a project in its shadow period has there what the import and the mirror derived from
   git) with, from the events, the `until` of each stop, when each wait was set, the claims pending
   (shown only), the seq of each record's `record.merged`, and the findings (for the reserved rows):
-  the projection's, a finding the ledger holds only as imported read as its `finding.row` (OPEN only
-  in the table of open findings). The events are indexed the first time
+  the projection's, but an imported row OPEN outside the table of open findings (等补记录) is not
+  open while the projection holds it OPEN, after a note, a grade or a claim on it too. The events are indexed the first time
   a fact needs them (`viewOn`), once per view.
 - `activeSlots`: the first N runnable items of the queue (TS-17), N from `slots.set`, else 4 for
   koine 0.3 and 3 for any other stage. Runnable: not COMPLETE, not stopped or paused, no wait that
@@ -1753,8 +1759,9 @@ The agent exports the ledger to koine's `ledger` branch (koine's `metadata.md`, 
   `recordedIn`, the reconciler's: DD-222, OD-D284), `leases.tsv`, `notices.tsv` (T58, T59) and
   `slots.tsv` (T60, after a `slots.set`) in the directory of the project's current stage (the
   effectivity table's 阶段), `findings.tsv` there too (T61: one row per finding of the project, of
-  earlier stages too, by number, from the injected findings projection: the agent injects
-  `shared/ledger/findings.ts`'s `findingRows` over the main group's findings, `pending` the
+  earlier stages too, by number, from the injected findings projection: the agent's view
+  (`ledger/agent/export-view.ts`) injects `shared/ledger/findings.ts`'s `findingRows` over the main
+  group's findings, `pending` the
   dispositions claimed and not confirmed joined by `；`; while none is injected the file is not
   written), and `status.md` from the injected renderer (`render`, which gets the main group and the
   exported events; koine/0.3/A05/T02: `ledger/import/render.ts`, Import below), written
