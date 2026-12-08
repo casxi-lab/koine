@@ -158,14 +158,18 @@ export function parseRelations(raw: Md, from: EntityId, project: ProjectId, path
 /** Repositories whose name is not their project's key (the spec's key tables do not pair them). */
 const REPO_PROJECT: Record<string, ProjectId> = { 'casxi-build': 'build', 'casxi-system': 'system', 'casxi-cas': 'cas' };
 
-/** The project a product name, a repository name or a project key names: a key of the spec's project key table (lib/vocab.ts). */
+/**
+ * The project a product name, a repository name or a project key names, in any case (the overview writes
+ * `casxi · System`, `casxi · CAS`; 0.3's DD-239): a key of the spec's project key table (lib/vocab.ts).
+ */
 function projectOfName(name: string): ProjectId | undefined {
-  return REPO_PROJECT[name] ?? vocab().projects.find(p => p === name);
+  const lower = name.toLowerCase();
+  return REPO_PROJECT[lower] ?? vocab().projects.find(p => p === lower);
 }
 
 export interface ProjectFacts {
   projects: Project[];
-  /** Frozen predecessor → successor (from 接替/并入 statements). */
+  /** Frozen predecessor → successor (from 接替/并入 statements and the overview's 继任 column). */
   successors: { from: ProjectId; to: ProjectId; src?: ReturnType<ParseCtx['src']>; label: string }[];
   diagnostics: Diagnostic[];
 }
@@ -269,12 +273,25 @@ export function parseProjects(
       // After the migration a row's 状态 is the project state; only a row in 进行 takes it from its 工作状态 (T16;
       // 0.3's DD-225). A 状态 outside the vocabulary (the status reader's error) leaves it to the other sources.
       const written = pb.col(1) === -1 ? undefined : plain(cellAt(pb, row, 1) ?? '').trim();
-      if (written === undefined || (states.has(written) && states.get(written) === undefined)) {
+      const fixed = written === undefined ? undefined : states.get(written);
+      if (written === undefined || (states.has(written) && fixed === undefined)) {
         const work = plain(cellAt(pb, row, 2) ?? '');
         p.state = work === 'PLANNED' ? 'planned' : 'active';
-      } else {
-        const fixed = states.get(written);
-        if (fixed) p.state = fixed;
+      } else if (fixed) {
+        p.state = fixed;
+        // A row not in 进行 gives the day it entered its state and its successor (T16; 0.3's DD-239): a frozen or
+        // archived project's 日期 is its freeze day (冻结, 并入归档), 继任 a project key or "—". The header before the
+        // migration has neither column: the paragraphs after the table give them (below), and the freeze ADR, which
+        // T16 has no column for.
+        const day = plain(cellAt(pb, row, 3) ?? '').trim();
+        const dated = /^\d{4}-\d{2}-\d{2}$/.test(day);
+        if (dated && (fixed === 'frozen' || fixed === 'archived')) p.frozenAt = { ...(p.frozenAt ?? {}), day };
+        const next = projectOfName(plain(cellAt(pb, row, 4) ?? '').trim());
+        if (next) {
+          p.successor = next;
+          const label = `${name}${dated ? ` 于 ${day}` : ''} ${written}，继任 ${next}`;
+          if (!successors.some(s => s.from === key)) successors.push({ from: key, to: next, label, src: ctx.src(README, row.line) });
+        }
       }
       const rec = row.links.find(l => l.cell === pb.col(6));
       const page = rec ? resolvePath(README, rec.url) : undefined;
