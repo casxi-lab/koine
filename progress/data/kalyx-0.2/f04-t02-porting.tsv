@@ -1,0 +1,2 @@
+fixture	rows	sha256	source	kalyx	reader	header	note
+fixtures/multivariate_factors.tsv	24	ea27fdcbf294ee324a802936d8845d9975567a0539922fbedd707c4f3d2dd995	冻结树（以 MIT 公开）	`tests/fixtures/multivariate_factors.tsv`	T06（冻结读者 `tests/algebra/multivariate.rs`）	改为中性出处，不写生成工具与私有来源	D2 分母 24 行；`PORTING.md` 加一行，来源写 `cas-project@f2d2fba26cbf09474e6df8e59650014ae58dec78:fixtures/multivariate_factors.tsv`；本任务不搬运任何冻结 Rust 源码
