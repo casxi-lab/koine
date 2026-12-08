@@ -1,6 +1,6 @@
 // The math notation checks that koine/0.3/A01/T02 batch 1 moved from scripts/check_math.py, with the input check-docs
-// gave them (blank_front_matter of scripts/check-docs.py): GitHub renders Markdown math only when the delimiters,
-// characters, subscripts, places and macros follow koine's CONTRIBUTING.md#数学式
+// gave them (blank_front_matter of scripts/check-docs.py, deleted in batch 3): GitHub renders Markdown math only when
+// the delimiters, characters, subscripts, places and macros follow koine's CONTRIBUTING.md#数学式
 // (progress/data/koine-0.3/a01-t02-port-map.tsv names each Python function and test and where it went). Every judgment
 // is an error, as the checker's were, with the checker's message, on every Markdown document (outside atlas/ and the
 // ignored directories) at the head read; the codes:
@@ -73,7 +73,7 @@ export function splitFrontMatter(text: string): [string[] | undefined, number] {
   return close === -1 ? [undefined, 0] : [lines.slice(1, close), close + 1];
 }
 
-/** check-docs.py's blank_front_matter: the front matter replaced by as many empty lines, the body's lines kept. */
+/** check-docs.py's blank_front_matter (deleted in batch 3): the front matter replaced by as many empty lines, the body's lines kept. */
 export function blankFrontMatter(text: string): string {
   const [, size] = splitFrontMatter(text);
   if (size === 0) return text;

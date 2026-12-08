@@ -13,13 +13,17 @@ import type { Core } from '../../shared/model.ts';
 import { commitFiles, initRepo } from './temp-repo.ts';
 
 /**
- * The codes of the errors the stage checks, the link checks and the document checks give on the sample tree as it is
- * (tests/stages/sample-tree.test.ts): it is no consistent koine, so a run on it exits 1 (other tests filter these out).
- * It has no docs/governance/documents.md: the document checks give that one error (documents-table) and judge nothing.
+ * The codes of the errors the stage checks, the link checks, the document checks and the checks of the frozen IDs give
+ * on the sample tree as it is (tests/stages/sample-tree.test.ts): it is no consistent koine, so a run on it exits 1
+ * (other tests filter these out). It has no docs/governance/documents.md: the document checks give that one error
+ * (documents-table) and judge nothing. It has neither the archived System plan and status page, nor the capability and
+ * interface pages, nor an ADR: one error each (system-plan-missing, catalog-ids twice, adr-numbering; koine/0.3/A01/T02
+ * batch 3).
  */
 export const SAMPLE_TREE_ERRORS: ReadonlySet<string> = new Set([
   'stage-reference-undefined', 'stage-range-undefined', 'stage-status-missing', 'stage-milestone-note', 'next-step-shape', 'ledger-place',
   'readme-record-link', 'readme-state-value', 'readme-state-stale', 'link-target-missing', 'link-anchor-missing', 'documents-table',
+  'system-plan-missing', 'catalog-ids', 'adr-numbering',
 ]);
 
 /** The fixture directory. */

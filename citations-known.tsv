@@ -1045,6 +1045,7 @@ docs/decisions/0060-koine-process-rules.md	plans/krepi-0.1.md:388	plans/krepi-0.
 docs/decisions/0061-kyto-landscape-screen-range.md	plans/kyto.md:139	plans/kyto.md	record	-	g00-t02-d2
 docs/decisions/0061-kyto-landscape-screen-range.md	plans/kyto.md:139	plans/kyto.md	record	-	g00-t02-d2
 docs/decisions/0061-kyto-landscape-screen-range.md	docs/research/kyto-target/s-display.md:15	docs/research/kyto-target/s-display.md	record	-	g00-t02-d2
+docs/proposals/kyto-cad-tools.md	.github/workflows/check.yml:28–29	.github/workflows/check.yml	current	DD-156	a01-t02-d2
 plans/krepi-id-migration.md	krepi-target-scope.md:152	plans/krepi-target-scope.md	current	-	g00-t02-d2
 progress/history/kalyx/2026-11-12-f01-t01-start.md	README.md:265–268	README.md	record	-	g00-t02-d2
 progress/history/kalyx/2026-11-12-f01-t02-start.md	README.md:265–268	README.md	record	-	g00-t02-d2
@@ -1369,3 +1370,4 @@ progress/history/maintenance/2026-11-12-record-metadata-others.md	progress/histo
 progress/history/maintenance/2026-11-12-record-metadata-others.md	progress/history/kosmo/2026-11-11-f04-t02-close.md:9	progress/history/kosmo/2026-11-11-f04-t02-close.md	record	-	g00-t02-d2
 progress/history/maintenance/2026-11-12-record-metadata-relax.md	progress/history/kalyx/2026-11-06-f01-t04-stop.md:9	progress/history/kalyx/2026-11-06-f01-t04-stop.md	record	-	g00-t02-d2
 progress/history/maintenance/2026-11-13-version-table-relations.md	plans/kyto.md:87	plans/kyto.md	record	-	g00-t02-d2
+progress/projects/krepi-0.1.md	.github/workflows/check.yml:46	.github/workflows/check.yml	current	DD-156	a01-t02-d2

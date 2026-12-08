@@ -36,6 +36,8 @@ import type {
 } from '../../shared/model.ts';
 import { originalPath } from '../lib/archive.ts';
 import { BUILD, diag, emptyPart, firstParentHistory, sourceRef, type ExtractCtx, type ParseCtx, type Part } from '../lib/context.ts';
+import { checkDocsProse } from '../lib/prose.ts';
+import { historyRun, tableSpec } from '../lib/spec.ts';
 import type { GitCommit } from '../lib/git.ts';
 import { parseMd, plainText, type HeaderBullet, type MdDoc, type MdListItem, type MdSection } from '../../parse/md.ts';
 import { enumerated, metadataRules, readMetadataRules, type MetadataRules } from '../lib/metadata.ts';
@@ -48,6 +50,17 @@ export const DECISIONS_DIR = 'docs/decisions/';
 /** The redirect stub kept for old links (scripts/check-docs.py DECISION_ALIAS_NAME). */
 export const ALIAS_FILE = '0008-native-runtime-providers.md';
 export const ALIAS_PATH = `${DECISIONS_DIR}${ALIAS_FILE}`;
+/**
+ * The stub's exact text, as check-docs read it (its prose: lines joined by LF, so without the final one; no front
+ * matter), and the two ADRs it names, whose text (front matter blank) starts with their titles (DECISION_ALIAS_BODY).
+ */
+export const ALIAS_BODY = '# 原生运行时提供者决策的历史入口\n\n此路径保留旧记录中的链接；正式编号为 [ADR-0009](0009-native-runtime-providers.md)。ADR-0008 用于 [内核形式化](0008-kernel-formal-verification.md)。';
+const ALIAS_NAMED: readonly [string, string][] = [
+  [`${DECISIONS_DIR}0009-native-runtime-providers.md`, '# ADR-0009：'],
+  [`${DECISIONS_DIR}0008-kernel-formal-verification.md`, '# ADR-0008：'],
+];
+/** ADR-0001 to ADR-0007 are kept: the numbering holds at least seven (check-docs.py validate_decisions). */
+export const ADR_RETAINED = 7;
 
 const FILE_RE = /^docs\/decisions\/(\d{4})-([a-z0-9.-]+)\.md$/;
 const TITLE_RE = /^ADR-(\d{4})：(.+)$/;
@@ -1600,6 +1613,28 @@ export async function extractAdrs(ctx: ExtractCtx): Promise<AdrsPart> {
     diagnostics.push(diag('warning', 'adr-git-history', `ADR history not read: ${(e as Error).message}`));
   }
   const part = linkAdrs(parsed, ctx);
+  if (!historyRun() && tableSpec()) diagnostics.push(...decisionIdentities(new Map(paths.flatMap((p, i) => (texts[i] === undefined ? [] : [[p, texts[i]!] as const]))), part.diagnostics, parsed, ctx));
   part.diagnostics.unshift(...diagnostics);
   return { ...part, adrs: parsed.map(p => p.adr) };
+}
+
+/**
+ * The two judgments of check-docs.py's validate_decisions that koine/0.3/A01/T02 batch 3 moved here (port map row 7):
+ * `adr-alias`, the redirect stub, when it is there, is ALIAS_BODY exactly and the two ADRs it names start with their
+ * titles; and the numbering (linkAdrs's `adr-numbering`, from the titles, the voided numbers as held) retains ADR-0001 to
+ * ADR-0007, so that a numbering contiguous from 0001 with fewer than seven ADRs is the error too. `texts`: the files of
+ * docs/decisions/ at the commit read; `found`: what linkAdrs reported. Not on a head read as history (checked by the
+ * checker of its time) nor in a run without a table spec, as the other checks batch 3 moved.
+ */
+export function decisionIdentities(texts: ReadonlyMap<string, string>, found: readonly Diagnostic[], parsed: readonly ParsedAdr[], ctx: ParseCtx & { voidAdrs?: ReadonlySet<number> }): Diagnostic[] {
+  const out: Diagnostic[] = [];
+  const body = (path: string) => (texts.has(path) ? checkDocsProse(texts.get(path)!).lines.join('\n') : '');
+  if (texts.has(ALIAS_PATH) && (body(ALIAS_PATH) !== ALIAS_BODY || ALIAS_NAMED.some(([path, title]) => !body(path).replace(/^\n+/, '').startsWith(title)))) {
+    out.push(diag('error', 'adr-alias', 'historical decision alias must retain its exact redirects and canonical identities', ctx.src(ALIAS_PATH)));
+  }
+  const held = new Set([...parsed.filter(p => p.adr.status !== 'redirect').map(p => p.adr.number), ...(ctx.voidAdrs ?? [])]);
+  if (!found.some(d => d.code === 'adr-numbering') && held.size < ADR_RETAINED) {
+    out.push(diag('error', 'adr-numbering', `ADR numbers must retain ADR-0001 through ADR-${pad4(ADR_RETAINED)} (found ${held.size})`));
+  }
+  return out;
 }

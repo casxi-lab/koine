@@ -40,7 +40,6 @@ Casxi（CASΞ / CΞ）的协调仓库 `casxi-lab/koine`（2026-11-17 由 `casxi-
 | [`progress/history/`](progress/history/) | 已发生的验证与管理记录 |
 | [`templates/`](templates/) | 实际执行时使用的记录模板 |
 | [`scripts/`](scripts/) | 本仓文档一致性检查 |
-| [`tests/`](tests/) | check-docs 的测试 |
 | [`tools/heavy/`](tools/heavy/) | 本机共用的重任务锁 heavy.sh、配置、测试与部署说明 |
 | [`.github/`](.github/) | CI 工作流与图像资源 |
 

@@ -35,6 +35,10 @@ export interface LegacyHeader {
 }
 
 export const LEGACY_HEADERS: readonly LegacyHeader[] = [
+  {
+    type: 'T01', header: ['ID', '成果名称', '范围与关闭边界'],
+    pages: 'the milestone tables of the archived System plan (archive/plans/archive/system.md; sources/system.ts, koine/0.3/A01/T02 batch 3)',
+  },
   { type: 'T08', header: ['ID', '工作状态', '验证结果', '当前范围与缺口'], pages: 'the frozen CAS and System status pages (archive/progress/archive/) and their history' },
   { type: 'T08', header: ['ID', '工作状态', '验证结果', '判据与证据'], pages: 'the frozen System status page and its history' },
   { type: 'T08', header: ['Task ID', '工作状态', '验证结果', '证据与边界'], pages: 'the frozen CAS and System status pages and their history' },

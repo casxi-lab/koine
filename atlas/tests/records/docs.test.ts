@@ -77,7 +77,8 @@ describe('one document', () => {
     const bad = parseDoc('docs/decisions/0041-x.md', '---\nkind: [adr\n---\n\n# ADR-0041：x\n', ctx);
     expect(bad.doc.frontMatter).toBeUndefined();
     expect(bad.diagnostics.map(d => d.code)).toEqual(['front-matter-invalid']);
-    expect(parseDoc('plans/x.md', 'no title\n', ctx).diagnostics.map(d => d.code)).toEqual(['doc-title-count']);
+    // The title count is sources/pages.ts's (tests/pages/pages.test.ts).
+    expect(parseDoc('plans/x.md', 'no title\n', ctx).diagnostics.map(d => d.code)).toEqual([]);
   });
 
   it('search text has no Markdown syntax and is capped by bytes at a code point', () => {

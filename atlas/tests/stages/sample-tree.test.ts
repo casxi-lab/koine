@@ -53,7 +53,8 @@ describe('the extractor on the sample tree', () => {
     // status rows (the koine status page has no status rows at all); the current pages of kalyx 0.2 and kyto 0.1 write
     // their milestone notes and kyto's 下一步 item short (the checker reported the same on the sample, koine/0.3/A01/T01
     // batch 2); it has krepi stages but no krepi ID ledger; four of its overview rows are written wrong on purpose; and
-    // links of its pages name what the tree lacks (below); it has no docs/governance/documents.md.
+    // links of its pages name what the tree lacks (below); it has no docs/governance/documents.md and none of the pages
+    // of the frozen IDs.
     expect(code).toBe(1);
     const errors = core.diagnostics.filter(d => d.level === 'error');
     expect(new Set(errors.map(d => d.code))).toEqual(SAMPLE_TREE_ERRORS);
@@ -69,6 +70,13 @@ describe('the extractor on the sample tree', () => {
     ]);
     expect(errors.filter(d => d.code === 'documents-table').map(d => `${d.src?.path} ${d.message}`)).toEqual([
       'docs/governance/documents.md missing; it holds the category table and the frozen list',
+    ]);
+    // The frozen IDs (koine/0.3/A01/T02 batch 3): the tree has none of the pages that define them.
+    expect(errors.filter(d => ['system-plan-missing', 'catalog-ids', 'adr-numbering'].includes(d.code)).map(d => `${d.code} ${d.src?.path ?? '-'} ${d.message}`).sort()).toEqual([
+      'adr-numbering - ADR numbers must retain ADR-0001 through ADR-0007 (found 0)',
+      'catalog-ids docs/architecture/interfaces.md interface definitions must be unique/contiguous and retain IF-01 through IF-22',
+      'catalog-ids docs/product/capabilities.md capability definitions must be unique/contiguous and retain CAP-01 through CAP-23',
+      'system-plan-missing archive/plans/archive/system.md missing archived System plan or state file',
     ]);
   });
 
