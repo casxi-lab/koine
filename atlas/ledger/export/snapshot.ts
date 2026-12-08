@@ -16,9 +16,9 @@
 //   not stored in the ledger (DD-222, OD-D284; koine/0.3/A05/T01). `-` while it does not know.
 // - findings.tsv (T61; the plan change of 2026-12-05, DD-213, row 91): in the directory of the
 //   project's current stage, one row per finding the injected findings projection gives for the
-//   project, from the main group and the exported events (all its findings, of earlier stages too,
-//   ADR-0082 decision 9), ordered by number; koine/0.3/A03/T01 writes the projection, in
-//   atlas/shared, and wires it. While it answers undefined the file is not written.
+//   project, from the main group (all its findings, of earlier stages too, ADR-0082 decision 9),
+//   ordered by number; the agent injects atlas/shared/ledger/findings.ts's findingRows over the
+//   projection's findings (koine/0.3/A03/T01 batch 3). While it answers undefined the file is not written.
 // - status.md: the page the injected renderer gives (koine/0.3/A05/T02, ledger/import/render.ts, from
 //   the imported facts and the main group), written only when its head says that the ledger generated
 //   it and it is not authoritative.
@@ -63,9 +63,9 @@ export type FindingRow = Readonly<Record<string, Cell>>;
 /**
  * What the findings projection reads: the projection's main group and the exported events in seq
  * order (both groups). The rows come from the findings of the shared projection in `group`
- * (koine/0.3/A03/T01 D1 adds them to atlas/shared, the server alike); `events` only supply values
- * the projection does not keep, as Extras does for T57. Not a second projection built from the
- * events: the judgement is in one place (ADR-0076 decision 4).
+ * (atlas/shared/ledger/projection.ts, the server alike; koine/0.3/A03/T01 no 32); `events` are for
+ * the other readers (the slots, the rendered page). Not a second projection built from the events:
+ * the judgement is in one place (ADR-0076 decision 4).
  */
 export interface FindingsInput { group: Group; events: readonly LedgerEvent[] }
 
@@ -91,7 +91,7 @@ export interface ExportView {
   render?(project: string, stage: string, tables: ReadonlyMap<string, string>, input?: FindingsInput): string | undefined;
   /** The numbers of a prefix the agent handed to sessions and no event names yet (the store's `taken`). */
   taken?(prefix: string): readonly number[];
-  /** The rows of T61 for a project, from the shared projection's findings (FindingsInput); undefined while unwired (koine/0.3/A03/T01 wires it). */
+  /** The rows of T61 for a project, from the shared projection's findings (FindingsInput; findingRows); undefined while unwired. */
   findings?(project: string, input: FindingsInput): readonly FindingRow[] | undefined;
   /** Where a decision is recorded (T57's `recorded_in`): the reconciler's, from records and ADRs (DD-222, OD-D284); undefined when not known. */
   recordedIn?(decision: string): string | undefined;

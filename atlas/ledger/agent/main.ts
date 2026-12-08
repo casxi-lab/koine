@@ -31,9 +31,9 @@
 // the answer to `status`, HEAD.json's `reconciled_through` is its last commit whose events the export
 // has written, and T57's `recorded_in` is where it found each decision first recorded (records'
 // `resolves`, ADRs' `concludes`). The plan view at each commit is the one of koine/0.3/A03/T01 (the
-// plan read at that commit of the clone, on the ledger's projection then); until its batch 2 wires
-// the findings view, a commit whose finding disposition is judged after a cutover holds with the
-// alarm `plan-unknown`.
+// plan read at that commit of the clone, on the ledger's projection then), and the findings view the
+// findings projection then (its batch 3); a finding disposed of after a cutover that the ledger does
+// not hold holds the commit with the alarm `plan-unknown`.
 //
 // With `reconcile`, the import and the continuous mirror run too (koine/0.3/A05/T02, ledger/import/),
 // in turn with the reconciler one commit at a time (review 1 M1): the projects whose rows the commit `since` holds are
@@ -67,6 +67,7 @@ import { reconcileEveryMs, Reconciler, RECONCILER_ACTOR, SELF_CHECK_MS, type Rec
 import { IMPORTER_ACTOR, parseConfirmed, type Confirmed } from '../import/importer.ts';
 import { alternate, Mirror, type MirrorState } from '../import/mirror.ts';
 import { exportRenderer } from '../import/render.ts';
+import { findingRows } from '../../shared/ledger/findings.ts';
 
 const log = (m: string) => console.error(`${new Date().toISOString().slice(0, 19)}Z ${m}`);
 
@@ -111,7 +112,8 @@ async function main(): Promise<void> {
     checkPrivateDir(ex.repo, 'export.repo');
     const repo = new LedgerRepo(ex.repo, { identity: { name: String(ex.name ?? 'atlas ledger export'), email: String(ex.email ?? 'ledger-export@koine.invalid') } });
     // The plan's tasks and the active slots of main's plan on the exported projection (koine/0.3/A03/T01);
-    // the status page rendered from the imported facts and the projection (koine/0.3/A05/T02).
+    // T61 from the findings projection (its batch 3, DD-213); the status page rendered from the imported
+    // facts and the projection (koine/0.3/A05/T02).
     const render = exportRenderer(() => ({ spec: main.spec, names: t => main.table.names(t) }));
     const view = (): ExportView => ({
       columns: t => main.columns[t], stages: main.stages,
@@ -121,6 +123,7 @@ async function main(): Promise<void> {
       taken: prefix => store.projects().flatMap(p => store.project(p).taken[prefix] ?? []),
       // T57's recorded_in: where the reconciler found each decision recorded (DD-222, OD-D284).
       recordedIn: d => reconciler?.recordedIn(d),
+      findings: (p, input) => findingRows(main.spec, input.group, p),
       render,
     });
     exporter = new Exporter({

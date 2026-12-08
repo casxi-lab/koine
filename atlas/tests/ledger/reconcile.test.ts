@@ -22,6 +22,7 @@ import { githubPulls, RateLimited } from '../../ledger/reconcile/github.ts';
 import { readMerge, recompute, reconcileEveryMs, Reconciler, RECONCILER_ACTOR, SELF_CHECK_MS, TableReader, type ReconcilerDeps, type ReconcileState } from '../../ledger/reconcile/reconcile.ts';
 import { Extras, KNOWN, snapshotFiles, type ExportView } from '../../ledger/export/snapshot.ts';
 import { isOld, readRecord } from '../../ledger/reconcile/records.ts';
+import { findingView } from '../../shared/ledger/findings.ts';
 import { dispositionGuard, hasDecisionBasis, type FindingView, type LedgerState } from '../../shared/ledger/guards.ts';
 import { replay, type LedgerEvent, type Projection } from '../../shared/ledger/projection.ts';
 import { isClosedWithoutMerge } from '../../shared/ledger/reasons.ts';
@@ -1028,7 +1029,7 @@ describe('the evidence keys (宣称与证据键; no 17–34)', () => {
     await w.rc.tick();
     const disp = w.written().filter(e => payload(e).claim === 'finding').map(e => [e.subject, payload(e).values]);
     expect(disp).toEqual([
-      ['DD-209', { resolves: ['DD-209'] }], ['DD-204', { absorbs: ['DD-204'] }], ['DD-217', { rejects: ['DD-217'] }], ['DD-210', { defers: ['DD-210'] }],
+      ['DD-209', { resolves: ['DD-209'] }], ['DD-204', { absorbs: ['DD-204'] }], ['DD-217', { rejects: ['DD-217'], task: A }], ['DD-210', { defers: ['DD-210'] }],
       ['DD-209', { resolves: ['DD-209'] }],
     ]);
     // listed again: no alarm, the reconciler goes on (OPEN, DEFERRED and RESOLVED are the findings projection's, koine/0.3/A03/T01)
@@ -1075,6 +1076,25 @@ describe('the evidence keys (宣称与证据键; no 17–34)', () => {
     await w.rc.tick();
     expect(w.written()[0]).toMatchObject({ type: 'claim.reject', subject: 'DD-204', mode: 'ledger', payload: { claim: 'finding' } });
     expect((w.written()[0].payload as Record<string, string>).reason).toMatch(/^not-assigned/);
+  });
+  it('the findings view the agent wires reads the assignees from the findings projection (findingView; koine/0.3/A03/T01 no 32): assigned confirms, another task is refused, a finding the ledger lacks holds', LIMIT, async () => {
+    const w = world({ effectivity: { koine: '台账' }, findingsAt: state => findingView(state.groups.main) });
+    const open = (id: string, assignees: string[]) => w.server.inject({
+      id: `session-${id}`, type: 'finding.open', project: 'koine', subject: id, expect: 0, mode: 'ledger', source: 'session', actor: ACTOR, at: '2026-12-06T10:00:00Z',
+      payload: { stage: 'koine/0.3', date: '2026-12-06', severity: '中', origin: 'o', text: 't', suggestion: 's', assignees }, sig: `${'A'.repeat(86)}==`,
+    });
+    open('DD-204', [A]);
+    open('DD-210', [B]);
+    await w.agent.refresh();
+    w.m.merge({ [B1]: batchRec(A, 1, { resolves: ['DD-204', 'DD-210'] }) });
+    await w.rc.tick();
+    const disp = w.written().filter(e => (e.payload as Record<string, unknown>).claim === 'finding');
+    expect(disp.map(e => [e.type, e.subject])).toEqual([['claim.confirm', 'DD-204'], ['claim.reject', 'DD-210']]);
+    expect((disp[1].payload as Record<string, string>).reason).toMatch(/^not-assigned/);
+    expect(replay(spec, w.store.mirror()).groups.main.findings['DD-204'].state).toBe('RESOLVED');
+    // a finding the ledger does not hold: plan-unknown, the commit held
+    w.m.merge({ 'progress/history/koine/2026-12-07-a05-t00-batch2.md': batchRec(A, 2, { resolves: ['DD-299'] }) });
+    expect((await w.rc.tick()).stopped).toBe('plan-unknown');
   });
   it('R10 (H3): a maintenance record is reconciled in the project of its numbers; one of several projects is refused after the cutover', LIMIT, async () => {
     const mnt = 'progress/history/maintenance/2026-12-06-x.md';

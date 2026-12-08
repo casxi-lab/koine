@@ -7,8 +7,10 @@
 // - when each wait in force was set (its seq), for koine's pass-over of the first to arrive;
 // - the claims pending per subject (a proposal not yet confirmed or rejected), shown only;
 // - the seq of each record's `record.merged` (the order the records merged, 0.3's DD-207);
-// - the findings and their 承接任务: the imported `finding.row` facts in force (genesis.ts); the
-//   findings of `finding.*` events join them when their projection is in atlas/shared (batch 2).
+// - the findings and their 承接任务: the projection's findings (projection.ts; koine/0.3/A03/T01 batch
+//   3), and for a finding the ledger holds only as imported (its last event the `finding.row` fact in
+//   force), the fact's reading: OPEN only in the table of open findings, so a row the import holds OPEN
+//   until its backfill record merges (等补记录, ADR-0082 decision 18) runs no reserved row.
 
 import { genesisStep, type Fact } from './genesis.ts';
 import type { FindingFacts, LedgerFacts, TaskFacts } from './next.ts';
@@ -89,7 +91,7 @@ export class FactsIndexer {
       for (const f of facts.values()) {
         if (f.fact !== 'finding.row' || typeof f.value.id !== 'string') continue;
         const stage = typeof f.value.stage === 'string' ? f.value.stage.split('/')[1] : undefined;
-        list.push({ id: f.value.id, open: f.value.table === 'open' && f.value.state === 'OPEN', ...(stage ? { stage } : {}), assignees: strList(f.value.assignees) });
+        list.push({ id: f.value.id, open: f.value.table === 'open' && f.value.state === 'OPEN', ...(stage ? { stage } : {}), assignees: strList(f.value.assignees), seq: f.seq });
       }
       findings.set(project, list);
     }
@@ -148,7 +150,17 @@ export function ledgerFacts(spec: LedgerSpec, g: Group, project: string, indexOf
     },
     ...(slots !== undefined ? { slots } : {}),
     get findings() {
-      return ix()?.findings.get(project) ?? [];
+      // The projection's findings of the project; one whose last event is its imported row reads as the row.
+      const imported = new Map((ix()?.findings.get(project) ?? []).map(f => [f.id, f]));
+      const out: FindingFacts[] = [];
+      for (const [id, f] of Object.entries(g.findings)) {
+        if (ownerOf(spec, id) !== project) continue;
+        const row = imported.get(id);
+        if (row && row.seq === f.seq) out.push(row);
+        else out.push({ id, open: f.state === spec.finding.open, ...(f.stage.includes('/') ? { stage: f.stage.split('/')[1] } : {}), assignees: f.assignees });
+        imported.delete(id);
+      }
+      return [...out, ...imported.values()];
     },
     decisions,
     notices,
