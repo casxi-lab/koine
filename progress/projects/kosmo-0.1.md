@@ -44,7 +44,7 @@
 | kosmo/0.1/F04/T00 | COMPLETE | PASS | D1–D5 勾选；约定 casxi-build#436 → main `c016863`（kalyx 会签，负责人批准）；kosmo #13 → main `b01ab20`；PR 用 2/2；UD-18 已处置；[开工](../history/kosmo/2026-11-15-f04-t00-start.md)、[批 1](../history/kosmo/2026-11-15-f04-t00-batch1.md)、[结案](../history/kosmo/2026-11-15-f04-t00-close.md) |
 | kosmo/0.1/F04/T01 | COMPLETE | PASS | D1–D4 勾选（D1 9、D2 12）；kosmo #24 → main `0596d5e`；IF-12 v1 登记 `koine#632`；纳入 UD-13，登记 UD-76–UD-78；PR 用 1/1；评审级 0；[开工](../history/kosmo/2026-11-23-f04-t01-start.md)、[批 1](../history/kosmo/2026-11-23-f04-t01-batch1.md)、[结案](../history/kosmo/2026-11-23-f04-t01-close.md) |
 | kosmo/0.1/F04/T02 | COMPLETE | PASS | D1–D4 勾选；提案修订经 PR #327 合入 main `00cd3d2`；1 批，用 1；告知 krepi、kyto 会话的提示词交负责人转交；UD-07、UD-35 已处置；[开工](../history/kosmo/2026-11-11-f04-t02-start.md)、[批 1](../history/kosmo/2026-11-11-f04-t02-batch1.md)、[结案](../history/kosmo/2026-11-11-f04-t02-close.md) |
-| kosmo/0.1/F04/T03 | IN PROGRESS | NOT RUN | 已开工（OD-U105–OD-U108，登记 UD-115；批 1 D1/D2/D4，关闭 PR D3）；[开工](../history/kosmo/2026-12-08-f04-t03-start.md) |
+| kosmo/0.1/F04/T03 | IN PROGRESS | NOT RUN | 批 1 D1、D2、D4 勾选（1/1 批）；待 D3 告知与关闭 PR；[开工](../history/kosmo/2026-12-08-f04-t03-start.md)、[批 1](../history/kosmo/2026-12-08-f04-t03-batch1.md) |
 | kosmo/0.1/F04/T04 | COMPLETE | PASS | D1–D4 勾选（N=64）；kosmo #16 → main `59a3d6b`；需求 v1 登记（#458）；UD-03、UD-05、UD-30–UD-32、UD-39 已处置，登记 UD-56；PR 用 1/1；[开工](../history/kosmo/2026-11-16-f04-t04-start.md)、[批 1](../history/kosmo/2026-11-16-f04-t04-batch1.md)、[结案](../history/kosmo/2026-11-16-f04-t04-close.md) |
 | kosmo/0.1/F05/T00 | PLANNED | NOT RUN | 未开工；`v0.1.0` |
 | kosmo/0.1/F06/T00 | COMPLETE | PASS | D1–D6 勾选（D1 16、D2 17、D3 9、D4 23、D5 4）；kosmo #26 → main `6dbdc86`、#27 → main `cff5396`；纳入 UD-61、UD-62 与 UD-75 的 `display/` 一半，UD-79 已处置；PR 用 2/3；[开工](../history/kosmo/2026-11-24-f06-t00-start.md)、[批 1](../history/kosmo/2026-11-24-f06-t00-batch1.md)、[结案](../history/kosmo/2026-11-25-f06-t00-close.md) |
@@ -79,7 +79,7 @@
 
 按 [推进队列](../../plans/kosmo-0.1.md#推进队列) 投影（TS-17）；活动位是队列中前 3 个可执行条目，线数见 [kosmo 交付计划](../../plans/kosmo.md#任务行与执行)。
 
-1. `kosmo/0.1/F04/T03`（活动，已开工）：批 1，D1、D2、D4；剩余预算 S，1 批（只改 koine），用 0。
+1. `kosmo/0.1/F04/T03`（活动，已开工）：批 2，D3；剩余预算 S，1 批（只改 koine），用 1。
 
 ## 待负责人决定
 
