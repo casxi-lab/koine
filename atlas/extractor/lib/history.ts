@@ -11,27 +11,33 @@
 //   is not a merge replays its changes against its first parent. A merge of main into the branch
 //   replays only the paths that differ from both its parents (it resolved them); a path equal to its
 //   second parent's came from main and is already replayed. Other merges are replayed as before.
-// - A status page (`isTrackedPage`) such a commit changes, when main changed it between the commit's
-//   merge base with K and K, is the three-way line merge (`mergeLines`) of the commit's page and K's:
-//   the base is the page at their merge base (`git merge-base <commit> K`), one side the commit's
-//   page, the other K's, and lines both sides changed take the commit's. Each commit is merged with
-//   K on its own, as git merges the two, not onto the page replayed before it, so differences of the
-//   earlier merges do not carry over: a merge of main whose second parent is K, and every commit
-//   after it, keeps its own page (git's merge: rows both sides added are there once, in its order).
-//   No line main changed is changed back, however many times the branch merged main in, except in a
-//   run both sides changed that does not pair up line by line (other than lines both only added):
-//   such a run takes the commit's lines.
-// A merged page that is no commit's blob is held in memory under the blob SHA git would give it
+// - A status page (`isTrackedPage`) or a data file (`isDataFile`: progress/data/<dir>/*.tsv and the
+//   two root TSVs) such a commit changes, when main changed it between the commit's merge base with
+//   K and K, is the three-way line merge (`mergeLines`) of the commit's file and K's: the base is the
+//   file at their merge base (`git merge-base <commit> K`), one side the commit's file, the other
+//   K's, and lines both sides changed take the commit's; lines both sides added at one place are
+//   there once each (a line both added is kept once). Each commit is merged with K on its own, as
+//   git merges the two, not onto the file replayed before it, so differences of the earlier merges
+//   do not carry over: a merge of main whose second parent is K, and every commit after it, keeps
+//   its own file (git's merge: rows both sides added are there once, in its order). No line main
+//   changed is changed back, however many times the branch merged main in, except in a run both
+//   sides changed that does not pair up line by line (other than lines both only added): such a
+//   run takes the commit's lines.
+// A merged file that is no commit's blob is held in memory under the blob SHA git would give it
 // (GitRepo.remember). Every command is read-only; nothing is written to the object database.
 
 import { originalPath } from './archive.ts';
 import { ZERO_SHA, type GitChange, type GitCommit, type GitRepo, type LogOptions } from './git.ts';
+import { isDataFile } from './tsv.ts';
 
 /** Status pages: the pages whose rows the timeline replays (any path whose original path is one). */
 export function isTrackedPage(path: string): boolean {
   const p = originalPath(path);
   return /^progress\/(?:projects|archive|milestones)\/[^/]+\.md$/.test(p) || p === 'progress/README.md';
 }
+
+/** The files a branch commit's change is merged with K's (see the header): status pages and data files. */
+const isMergedFile = (path: string): boolean => isTrackedPage(path) || isDataFile(path);
 
 /** Where the branch of a working tree's HEAD leaves origin/main. */
 export interface BranchBase {
@@ -92,10 +98,28 @@ function commonLines(a: readonly string[], b: readonly string[]): Map<number, nu
 const sameLines = (x: readonly string[], y: readonly string[]) => x.length === y.length && x.every((l, k) => l === y[k]);
 
 /**
+ * Lines both sides only added at one place: `ours`, then those of `theirs` that `ours` did not also
+ * add (counted, so a line one side added twice stays twice), so a row both added is there once.
+ * Blank lines are always kept: they separate blocks, not rows.
+ */
+function bothAdded(ours: readonly string[], theirs: readonly string[]): string[] {
+  const left = new Map<string, number>();
+  for (const l of ours) if (l.trim() !== '') left.set(l, (left.get(l) ?? 0) + 1);
+  const out = [...ours];
+  for (const l of theirs) {
+    const n = left.get(l) ?? 0;
+    if (n > 0) left.set(l, n - 1);
+    else out.push(l);
+  }
+  return out;
+}
+
+/**
  * Line-based three-way merge of `ours` and `theirs` against `base`. A run of lines only one side
  * changed takes that side's lines. In a run both sides changed, line by line when neither side
  * added or removed lines there (a line `ours` changed takes `ours`, any other `theirs`); lines both
- * sides only added are all kept, `ours` first; any other such run takes `ours`.
+ * sides only added are kept, `ours` first, a line both added once (`bothAdded`); any other such run
+ * takes `ours`.
  */
 export function mergeLines(base: string, ours: string, theirs: string): string {
   const b = linesOf(base), o = linesOf(ours), t = linesOf(theirs);
@@ -115,7 +139,7 @@ export function mergeLines(base: string, ours: string, theirs: string): string {
     const bb = b.slice(i, j), ob = o.slice(io, eo), tb = t.slice(it, et);
     if (sameLines(ob, bb)) out.push(...tb);
     else if (sameLines(tb, bb) || sameLines(ob, tb)) out.push(...ob);
-    else if (bb.length === 0) out.push(...ob, ...tb);
+    else if (bb.length === 0) out.push(...bothAdded(ob, tb));
     else if (ob.length === bb.length && tb.length === bb.length) out.push(...bb.map((l, k) => (ob[k] !== l ? ob[k] : tb[k])));
     else out.push(...ob);
     if (j >= b.length) break;
@@ -178,7 +202,7 @@ export class History {
       this.tree(branch.base),
     ]);
     const out = [...main];
-    // Status pages whose replayed blob is no longer K's (ZERO_SHA: deleted).
+    // Status pages and data files whose replayed blob is no longer K's (ZERO_SHA: deleted).
     const pages = new Map<string, string>();
     const pageNow = (path: string) => pages.get(path) ?? at(k, path);
     for (const c of own) {
@@ -188,9 +212,9 @@ export class History {
       for (const ch0 of c.changes) {
         let ch = ch0;
         if (second && at(second, ch.path) === ch.blob && (ch.oldPath === undefined || ch.oldPath === ch.path || !second.has(ch.oldPath))) continue;
-        if ((c.parents.length === 1 || second) && ch.status === 'M' && isTrackedPage(ch.path)) {
-          // The commit's page merged with K's against their merge base, when main changed the page
-          // between the two (else the commit's page is that merge).
+        if ((c.parents.length === 1 || second) && ch.status === 'M' && isMergedFile(ch.path)) {
+          // The commit's file merged with K's against their merge base, when main changed the file
+          // between the two (else the commit's file is that merge).
           const theirs = at(k, ch.path);
           const mb = theirs !== ZERO_SHA && theirs !== ch.blob ? await this.mergeBase(c.sha, branch.base) : undefined;
           const base = mb ? at(await this.tree(mb), ch.path) : ZERO_SHA;
@@ -202,8 +226,8 @@ export class History {
             }
           }
         }
-        if (ch.oldPath !== undefined && ch.oldPath !== ch.path && isTrackedPage(ch.oldPath)) pages.set(ch.oldPath, ZERO_SHA);
-        if (isTrackedPage(ch.path)) pages.set(ch.path, ch.status === 'D' ? ZERO_SHA : ch.blob);
+        if (ch.oldPath !== undefined && ch.oldPath !== ch.path && isMergedFile(ch.oldPath)) pages.set(ch.oldPath, ZERO_SHA);
+        if (isMergedFile(ch.path)) pages.set(ch.path, ch.status === 'D' ? ZERO_SHA : ch.blob);
         changes.push(ch);
       }
       if (ofMain && changes.length === 0 && opts.paths && opts.paths.length > 0) continue;

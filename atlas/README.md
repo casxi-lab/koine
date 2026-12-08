@@ -102,17 +102,19 @@ npm run sync -- --worktree /path/to/koine-worktree --out /path/to/scratch/data
     a merge replays its changes against its first parent. A merge of main into the branch replays
     only the paths that differ from both its parents (its conflict resolutions): a path equal to
     its second parent's came from main and is not replayed again;
-  - a status page such a commit changes, when main changed it between the commit's merge base with
-    K (`git merge-base`) and K, is the commit's page merged line by line with K's: the base is the
-    page at that merge base, one side the commit's page, the other K's. A run of lines one side
-    changed takes that side. In a run both changed where neither side added or removed lines, a
-    line the commit changed takes the commit's and any other K's; lines both sides only added are
-    all kept, the commit's first; any other such run takes the commit's lines. Each commit is
-    merged with K on its own, as git merges the two, not onto the page replayed before it: a merge
-    of main whose second parent is K, and every commit after it, keeps its own page (rows both
-    sides added are there once, in the merge's order). So a line main changed is not changed back,
-    however often the branch merged main in, except in a run of that last kind. The merged page is
-    held in memory, not written to the repository.
+  - a status page, or a data file (`progress/data/<dir>/*.tsv`, `citations-known.tsv`,
+    `extractor-warnings.tsv`), such a commit changes, when main changed it between the commit's
+    merge base with K (`git merge-base`) and K, is the commit's file merged line by line with K's:
+    the base is the file at that merge base, one side the commit's file, the other K's. A run of
+    lines one side changed takes that side. In a run both changed where neither side added or
+    removed lines, a line the commit changed takes the commit's and any other K's; lines both sides
+    only added are kept, the commit's first and then K's, a line both sides added once (a blank
+    line always); any other such run takes the commit's lines. Each commit is merged with K on its
+    own, as git merges the two, not onto the file replayed before it: a merge of main whose second
+    parent is K, and every commit after it, keeps its own file (rows both sides added are there
+    once, in the merge's order). So a line main changed is not changed back, and a row both sides
+    added is not there twice, however often the branch merged main in, except in a run of that
+    last kind. The merged file is held in memory, not written to the repository.
 
   A branch without such a merge, and HEAD on `origin/main`, are read from HEAD's first-parent log.
   A data file that a record on the branch lists (`artifacts`) and that the branch changed

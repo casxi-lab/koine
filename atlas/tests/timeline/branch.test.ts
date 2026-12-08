@@ -1,5 +1,5 @@
 // A working tree whose branch merged main in (`npm run sync -- --worktree <dir>`, lib/history.ts),
-// against three invented repositories built with fixed identities and dates (tests/lib/temp-repo.ts).
+// against four invented repositories built with fixed identities and dates (tests/lib/temp-repo.ts).
 // In each, main merges pull requests after the branch left it, the branch merges main in, and the
 // branch is then merged as a pull request; the working tree of the branch is read and compared with
 // that merge commit read as `--ref casxi-build=<merge>`.
@@ -9,6 +9,8 @@
 //   status page, and main changes that page again before the second.
 // - Third repository: the branch and main add rows to the same table at the same place, and the
 //   merge of main orders them otherwise than the branch's commit merged with main does.
+// - Fourth repository (0.2's DD-121): among the rows the branch and main add at the same place, one
+//   row of the status page and one row of a data file of progress/data/ are the same on both sides.
 
 import { join } from 'node:path';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
@@ -132,6 +134,10 @@ describe('mergeLines', () => {
     expect(mergeLines(t('a', 'P', 'P', 'z'), t('a', 'X', 'P', 'z'), t('a', 'Y', 'C', 'z'))).toBe(t('a', 'X', 'C', 'z'));
     // Rows both sides added at the same place are both kept, ours first.
     expect(mergeLines(t('a', 'z'), t('a', 'x', 'z'), t('a', 'y', 'z'))).toBe(t('a', 'x', 'y', 'z'));
+    // A row both sides added there is kept once (0.2's DD-121); one side's own repeat stays, blank lines all stay.
+    expect(mergeLines(t('a', 'z'), t('a', 'x', 'y', 'z'), t('a', 'x', 'w', 'z'))).toBe(t('a', 'x', 'y', 'w', 'z'));
+    expect(mergeLines(t('a', 'z'), t('a', 'x', 'z'), t('a', 'w', 'x', 'x', 'z'))).toBe(t('a', 'x', 'w', 'x', 'z'));
+    expect(mergeLines(t('a', 'z'), t('a', 'x', '', 'z'), t('a', 'y', '', 'z'))).toBe(t('a', 'x', '', 'y', '', 'z'));
     // A run both changed that does not line up takes ours.
     expect(mergeLines(t('a', 'b', 'z'), t('a', 'B1', 'B2', 'z'), t('a', 'c', 'z'))).toBe(t('a', 'B1', 'B2', 'z'));
     expect(mergeLines('a\nb', 'a\nB', 'A\nb')).toBe('A\nB');
@@ -336,5 +342,57 @@ describe('the branch and main add rows to the same table; the merge of main orde
     // The task row changes once, in the branch's last commit (the merge's PR #22 when read at the merge).
     expect(statusEvents(wt.timeline.events)).toEqual([[TASK(0), 'PLANNED → IN PROGRESS', s.own[2].slice(0, 7)]]);
     expect(statusEvents(merged.timeline.events)).toEqual([[TASK(0), 'PLANNED → IN PROGRESS', 'casxi-build#22']]);
+  });
+});
+
+describe('the branch and main add the same rows at the same place (0.2\'s DD-121)', () => {
+  const s = sample('four');
+  const DATA = 'progress/data/koine-0.1/a00-t00-rows.tsv';
+  const rows = (...ns: number[]) => ['no\titem', ...ns.map(n => `${n}\titem ${n}`), ''].join('\n');
+  /** The od-duplicate diagnostics of a bundle's core (a historical version's as info), by message. */
+  const duplicates = (core: Core) => core.diagnostics.filter(d => d.code === 'od-duplicate').map(d => d.message).sort();
+  beforeAll(() => {
+    initRepo(s.build, 'https://github.com/casxi-lab/koine.git');
+    commitFiles(s.build, { 'README.md': '# koine\n', [SPEC]: SPEC_PAGE_TEXT, [PAGE]: odPage('PLANNED', [10]), [DATA]: rows(1) }, 'first');
+    s.merges[5] = pr(s.build, 5, { 'docs/five.md': '# five\n' });
+    git(s.build, 'worktree', 'add', '--quiet', '-b', 'work', s.wt, 'main');
+    s.own.push(commitFiles(s.wt, { [PAGE]: odPage('PLANNED', [10, 12, 14]), [DATA]: rows(1, 2, 3) }, 'register OD-D12 and OD-D14'));
+    // Main gets the same OD-D12 row and data row 2 (as when another pull request took them in first), and others.
+    s.merges[20] = pr(s.build, 20, { [PAGE]: odPage('PLANNED', [10, 12, 13]), [DATA]: rows(1, 2, 4) });
+    s.own.push(mergeMain(s.wt, { [PAGE]: odPage('PLANNED', [10, 12, 13, 14]), [DATA]: rows(1, 2, 3, 4) }));
+    s.own.push(commitFiles(s.wt, { [PAGE]: odPage('IN PROGRESS', [10, 12, 13, 14]) }, 'start T00'));
+    git(s.build, 'update-ref', 'refs/remotes/origin/main', s.merges[20]);
+    s.merges[22] = mergePr(s.build, 22, 'work');
+  });
+  afterAll(() => s.tmp.remove());
+
+  /** The text of `path` as the replay holds it after the `k`-th commit of the replayed history. */
+  async function replayed(k: number, path: string): Promise<string | undefined> {
+    const opened = await createContext({ keys: ['casxi-build'], env: s.env, worktree: s.wt });
+    try {
+      const log = await firstParentHistory(opened.ctx!);
+      expect(log.map(c => c.pr?.number ?? c.subject)).toEqual(['first', 5, 20, 'register OD-D12 and OD-D14', "Merge branch 'main' into work", 'start T00']);
+      return await opened.ctx!.build.readBlob(log[k].changes.find(c => c.path === path)!.blob);
+    } finally {
+      opened.close();
+    }
+  }
+
+  it('replays the branch\'s commit on the status page as its merge with K: the row both sides added is there once', async () => {
+    expect(await replayed(3, PAGE)).toBe(odPage('PLANNED', [10, 12, 14, 13]));
+    // The merge of main (second parent K) keeps its own page.
+    expect(await replayed(4, PAGE)).toBe(odPage('PLANNED', [10, 12, 13, 14]));
+  });
+
+  it('replays the branch\'s commit on the data file as its merge with K: main\'s row is there, the row both sides added once', async () => {
+    expect(await replayed(3, DATA)).toBe(rows(1, 2, 3, 4));
+    expect(await replayed(4, DATA)).toBe(rows(1, 2, 3, 4));
+  });
+
+  it('has no row twice in any replayed version, as the merge of its PR', async () => {
+    const { wt, merged } = await readBoth(s, 22);
+    expect(duplicates(wt.core)).toEqual([]);
+    expect(duplicates(merged.core)).toEqual([]);
+    expect(statusEvents(wt.timeline.events)).toEqual([[TASK(0), 'PLANNED → IN PROGRESS', s.own[2].slice(0, 7)]]);
   });
 });
