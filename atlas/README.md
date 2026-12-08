@@ -109,13 +109,16 @@ npm run sync -- --worktree /path/to/koine-worktree --out /path/to/scratch/data
     the base is the file at that merge base, one side the commit's file, the other K's. A run of
     lines one side changed takes that side. In a run both changed where neither side added or
     removed lines, a line the commit changed takes the commit's and any other K's; lines both sides
-    only added are kept, the commit's first and then K's, a line both sides added once (a blank
-    line always); any other such run takes the commit's lines. Each commit is merged with K on its
-    own, as git merges the two, not onto the file replayed before it: a merge of main whose second
-    parent is K, and every commit after it, keeps its own file (rows both sides added are there
-    once, in the merge's order). So a line main changed is not changed back, and a row both sides
-    added is not there twice, however often the branch merged main in, except in a run of that
-    last kind. The merged file is held in memory, not written to the repository.
+    only added are kept, the commit's first and then K's, but a row both sides added once: a line
+    of a data file, or a table body row of a status page. Other lines both sides added are kept on
+    both sides: blank lines, headings, a table's header row and the delimiter row under it (two new
+    sections with tables of the same columns keep both), list items and other text. Any other run
+    both changed takes the commit's lines. Each commit is merged with K on its own, as git merges
+    the two, not onto the file replayed before it: a merge of main whose second parent is K, and
+    every commit after it, keeps its own file (rows both sides added are there once, in the
+    merge's order). So a line main changed is not changed back, and a row both sides added is not
+    there twice, however often the branch merged main in, except in a run of that last kind. The
+    merged file is held in memory, not written to the repository.
 
   A branch without such a merge, and HEAD on `origin/main`, are read from HEAD's first-parent log.
   A data file that a record on the branch lists (`artifacts`) and that the branch changed

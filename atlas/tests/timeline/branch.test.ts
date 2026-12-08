@@ -134,13 +134,35 @@ describe('mergeLines', () => {
     expect(mergeLines(t('a', 'P', 'P', 'z'), t('a', 'X', 'P', 'z'), t('a', 'Y', 'C', 'z'))).toBe(t('a', 'X', 'C', 'z'));
     // Rows both sides added at the same place are both kept, ours first.
     expect(mergeLines(t('a', 'z'), t('a', 'x', 'z'), t('a', 'y', 'z'))).toBe(t('a', 'x', 'y', 'z'));
-    // A row both sides added there is kept once (0.2's DD-121); one side's own repeat stays, blank lines all stay.
-    expect(mergeLines(t('a', 'z'), t('a', 'x', 'y', 'z'), t('a', 'x', 'w', 'z'))).toBe(t('a', 'x', 'y', 'w', 'z'));
-    expect(mergeLines(t('a', 'z'), t('a', 'x', 'z'), t('a', 'w', 'x', 'x', 'z'))).toBe(t('a', 'x', 'w', 'x', 'z'));
-    expect(mergeLines(t('a', 'z'), t('a', 'x', '', 'z'), t('a', 'y', '', 'z'))).toBe(t('a', 'x', '', 'y', '', 'z'));
+    // A table body row both sides added there is kept once (0.2's DD-121); one side's own repeat stays, blank lines all stay.
+    expect(mergeLines(t('a', 'z'), t('a', '| x |', '| y |', 'z'), t('a', '| x |', '| w |', 'z'))).toBe(t('a', '| x |', '| y |', '| w |', 'z'));
+    expect(mergeLines(t('a', 'z'), t('a', '| x |', 'z'), t('a', '| w |', '| x |', '| x |', 'z'))).toBe(t('a', '| x |', '| w |', '| x |', 'z'));
+    expect(mergeLines(t('a', 'z'), t('a', '| x |', '', 'z'), t('a', '| y |', '', 'z'))).toBe(t('a', '| x |', '', '| y |', '', 'z'));
+    // A line of a data file is a row; in a page, a line that is not a table row is kept on both sides.
+    expect(mergeLines(t('h', '1\ta'), t('h', '1\ta', '2\tb', '3\tc'), t('h', '1\ta', '2\tb', '4\td'), 'tsv')).toBe(t('h', '1\ta', '2\tb', '3\tc', '4\td'));
+    expect(mergeLines(t('a', 'z'), t('a', 'x', 'y', 'z'), t('a', 'x', 'w', 'z'))).toBe(t('a', 'x', 'y', 'x', 'w', 'z'));
     // A run both changed that does not line up takes ours.
     expect(mergeLines(t('a', 'b', 'z'), t('a', 'B1', 'B2', 'z'), t('a', 'c', 'z'))).toBe(t('a', 'B1', 'B2', 'z'));
     expect(mergeLines('a\nb', 'a\nB', 'A\nb')).toBe('A\nB');
+  });
+
+  const header = ['| ID | 工作状态 | 验证结果 | 说明 |', '| --- | --- | --- | --- |'];
+  it('keeps the header and delimiter rows of the tables both sides add with their own sections', () => {
+    const base = t('# p', '', '## M00', '', ...header, '| T00 | PLANNED | NOT RUN | - |', '', '## 发现登记');
+    const section = (name: string, row: string) => ['', `## ${name}`, '', ...header, row];
+    const ours = t('# p', '', '## M00', '', ...header, '| T00 | PLANNED | NOT RUN | - |', ...section('M01', '| T10 | PLANNED | NOT RUN | - |'), '', '## 发现登记');
+    const theirs = t('# p', '', '## M00', '', ...header, '| T00 | PLANNED | NOT RUN | - |', ...section('M02', '| T20 | IN PROGRESS | NOT RUN | - |'), '', '## 发现登记');
+    expect(mergeLines(base, ours, theirs)).toBe(t(
+      '# p', '', '## M00', '', ...header, '| T00 | PLANNED | NOT RUN | - |',
+      ...section('M01', '| T10 | PLANNED | NOT RUN | - |'), ...section('M02', '| T20 | IN PROGRESS | NOT RUN | - |'), '', '## 发现登记',
+    ));
+  });
+
+  it('keeps a line of text both sides add under their own new headings', () => {
+    const base = t('## 下一步', '', '- x', '', '## 附');
+    const ours = t('## 下一步', '', '- x', '', '### A', '- 无。', '', '## 附');
+    const theirs = t('## 下一步', '', '- x', '', '### B', '- 无。', '', '## 附');
+    expect(mergeLines(base, ours, theirs)).toBe(t('## 下一步', '', '- x', '', '### A', '- 无。', '', '### B', '- 无。', '', '## 附'));
   });
 });
 

@@ -16,13 +16,15 @@
 //   K and K, is the three-way line merge (`mergeLines`) of the commit's file and K's: the base is the
 //   file at their merge base (`git merge-base <commit> K`), one side the commit's file, the other
 //   K's, and lines both sides changed take the commit's; lines both sides added at one place are
-//   there once each (a line both added is kept once). Each commit is merged with K on its own, as
-//   git merges the two, not onto the file replayed before it, so differences of the earlier merges
-//   do not carry over: a merge of main whose second parent is K, and every commit after it, keeps
-//   its own file (git's merge: rows both sides added are there once, in its order). No line main
-//   changed is changed back, however many times the branch merged main in, except in a run both
-//   sides changed that does not pair up line by line (other than lines both only added): such a
-//   run takes the commit's lines.
+//   all kept, but a row both added is there once: a table body row of a status page, a line of a
+//   data file (`isRow`); blank lines, headings, a table's header and delimiter rows and other text
+//   are kept on both sides. Each commit is merged with K on its own, as git merges the two, not
+//   onto the file replayed before it, so differences of the earlier merges do not carry over: a
+//   merge of main whose second parent is K, and every commit after it, keeps its own file (git's
+//   merge: rows both sides added are there once, in its order). No line main changed is changed
+//   back, however many times the branch merged main in, except in a run both sides changed that
+//   does not pair up line by line (other than lines both only added): such a run takes the
+//   commit's lines.
 // A merged file that is no commit's blob is held in memory under the blob SHA git would give it
 // (GitRepo.remember). Every command is read-only; nothing is written to the object database.
 
@@ -98,30 +100,55 @@ function commonLines(a: readonly string[], b: readonly string[]): Map<number, nu
 const sameLines = (x: readonly string[], y: readonly string[]) => x.length === y.length && x.every((l, k) => l === y[k]);
 
 /**
- * Lines both sides only added at one place: `ours`, then those of `theirs` that `ours` did not also
- * add (counted, so a line one side added twice stays twice), so a row both added is there once.
- * Blank lines are always kept: they separate blocks, not rows.
+ * The lines of a file that are rows, those `bothAdded` keeps once when both sides added them: every
+ * line of a data file (`tsv`: the dialect has no comment or blank lines, and its header is line 1,
+ * which no added run holds), or a table body row of a Markdown page (`table`).
  */
-function bothAdded(ours: readonly string[], theirs: readonly string[]): string[] {
+export type RowKind = 'table' | 'tsv';
+
+/** A table's delimiter row (`| --- | :-: |`): only `|`, `-`, `:` and spaces, with a `|` and a `-`. */
+const isDelimiterRow = (l: string) => /^[\s|:-]*$/.test(l) && l.includes('|') && l.includes('-');
+
+/**
+ * Whether line `k` of `ls` (the lines one side added at one place) is a row of `kind`. In a
+ * Markdown page a row is a line that starts with `|` and is neither a delimiter row nor the header
+ * row above one; blank lines, headings, list items and other text are not rows, nor are a table's
+ * header and delimiter rows (two sections each with a new table of the same columns keep both).
+ */
+function isRow(kind: RowKind, ls: readonly string[], k: number): boolean {
+  const l = ls[k];
+  if (l.trim() === '') return false;
+  if (kind === 'tsv') return true;
+  return /^\s*\|/.test(l) && !isDelimiterRow(l) && !(k + 1 < ls.length && isDelimiterRow(ls[k + 1]));
+}
+
+/**
+ * Lines both sides only added at one place: `ours`, then those of `theirs` but the rows (`isRow`)
+ * `ours` also added (counted, so a row one side added twice stays twice), so a row both added is
+ * there once. Every other line is kept on both sides.
+ */
+function bothAdded(ours: readonly string[], theirs: readonly string[], kind: RowKind): string[] {
   const left = new Map<string, number>();
-  for (const l of ours) if (l.trim() !== '') left.set(l, (left.get(l) ?? 0) + 1);
+  ours.forEach((l, k) => {
+    if (isRow(kind, ours, k)) left.set(l, (left.get(l) ?? 0) + 1);
+  });
   const out = [...ours];
-  for (const l of theirs) {
-    const n = left.get(l) ?? 0;
+  theirs.forEach((l, k) => {
+    const n = isRow(kind, theirs, k) ? (left.get(l) ?? 0) : 0;
     if (n > 0) left.set(l, n - 1);
     else out.push(l);
-  }
+  });
   return out;
 }
 
 /**
- * Line-based three-way merge of `ours` and `theirs` against `base`. A run of lines only one side
- * changed takes that side's lines. In a run both sides changed, line by line when neither side
- * added or removed lines there (a line `ours` changed takes `ours`, any other `theirs`); lines both
- * sides only added are kept, `ours` first, a line both added once (`bothAdded`); any other such run
- * takes `ours`.
+ * Line-based three-way merge of `ours` and `theirs` against `base`, files of `kind` (the rows of
+ * `bothAdded`). A run of lines only one side changed takes that side's lines. In a run both sides
+ * changed, line by line when neither side added or removed lines there (a line `ours` changed takes
+ * `ours`, any other `theirs`); lines both sides only added are kept, `ours` first, a row both added
+ * once (`bothAdded`); any other such run takes `ours`.
  */
-export function mergeLines(base: string, ours: string, theirs: string): string {
+export function mergeLines(base: string, ours: string, theirs: string, kind: RowKind = 'table'): string {
   const b = linesOf(base), o = linesOf(ours), t = linesOf(theirs);
   const mo = commonLines(b, o), mt = commonLines(b, t);
   const out: string[] = [];
@@ -139,7 +166,7 @@ export function mergeLines(base: string, ours: string, theirs: string): string {
     const bb = b.slice(i, j), ob = o.slice(io, eo), tb = t.slice(it, et);
     if (sameLines(ob, bb)) out.push(...tb);
     else if (sameLines(tb, bb) || sameLines(ob, tb)) out.push(...ob);
-    else if (bb.length === 0) out.push(...bothAdded(ob, tb));
+    else if (bb.length === 0) out.push(...bothAdded(ob, tb, kind));
     else if (ob.length === bb.length && tb.length === bb.length) out.push(...bb.map((l, k) => (ob[k] !== l ? ob[k] : tb[k])));
     else out.push(...ob);
     if (j >= b.length) break;
@@ -221,7 +248,7 @@ export class History {
           if (base !== ZERO_SHA && base !== theirs) {
             const [b, o, t] = await Promise.all([this.repo.readBlob(base), this.repo.readBlob(ch.blob), this.repo.readBlob(theirs)]);
             if (b !== undefined && o !== undefined && t !== undefined) {
-              const text = mergeLines(b, o, t);
+              const text = mergeLines(b, o, t, isDataFile(ch.path) ? 'tsv' : 'table');
               ch = { ...ch, oldBlob: pageNow(ch.path), blob: text === o ? ch.blob : await this.repo.remember(text) };
             }
           }
