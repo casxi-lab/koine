@@ -16,11 +16,15 @@
 // included). With --out it writes these pages, tracking.md with the row 已回退 and the overview's row back to IN PROGRESS
 // under that directory (the rollback branch's worktree), else it only lists them.
 //
+// The floor line gives ADR too once the ledger leased ADR numbers: the larger of the ledger's largest and main's largest
+// in docs/decisions/ at --rev (OD-D331, DD-243).
+//
 // The second form, after the rollback pull request is merged and the agent reads its row as 已回退, writes through the
 // ledger agent's socket, as the project's session at --cwd: the `rollback` (stage, --commit) unless the ledger already
-// holds it, then the `id.void` of each unused tail of the project's leases in the export (rollback.ts voidDrafts; the
-// export read after the session's last event reached it). It prints the agent's answers. It writes nothing while the
-// status page at HEAD gives a floor lower than the export's, or none (a lease after the first step): that is exit 3.
+// holds it, then the `id.void` of each unused tail of the project's leases in the export, and of each ADR number it
+// leased whose file docs/decisions/ at HEAD does not hold (rollback.ts voidDrafts; the export read after the session's
+// last event reached it). It prints the agent's answers. It writes nothing while the status page at HEAD gives a floor
+// lower than the export's, or none (a lease after the first step): that is exit 3.
 //
 // Prints one JSON line. Exit codes: 0 done, 2 usage, 3 the repository, the row, the export, the floor line or the
 // agent refuses.
@@ -87,6 +91,24 @@ export async function readExport(repo: string, ref?: string): Promise<{ sha: str
   }
 }
 
+/** The ADR numbers of `docs/decisions/<nnnn>-*.md` at `rev` (main's, for the rollback's ADR floor and voids; OD-D331). */
+export function adrNumbersAt(repo: string, rev: string): Set<number> {
+  const out = new Set<number>();
+  for (const f of (tryGit(repo, 'ls-tree', '--name-only', `${rev}:docs/decisions`) ?? '').split('\n')) {
+    const m = /^([0-9]{4})-[^/]+\.md$/.exec(f);
+    if (m) out.add(Number(m[1]));
+  }
+  return out;
+}
+
+const largest = (ns: ReadonlySet<number>) => Math.max(0, ...ns);
+
+/** The voids' reading beyond the group: main's ADR numbers at `rev` and the project of each event (rollback.ts VoidInput). */
+const voidInput = (repo: string, rev: string, events: readonly LedgerEvent[]) => {
+  const projects = new Map(events.map(e => [e.seq, e.project]));
+  return { adrOnMain: adrNumbersAt(repo, rev), projectAt: (seq: number) => projects.get(seq) };
+};
+
 /** The project's row of T55 in tracking.md: its stage and state. */
 export function effectivityRow(tracking: string, project: string): { stage: string; state: string } | undefined {
   const m = new RegExp(`^\\| ${project} \\| ([0-9]+\\.[0-9]+) \\| (\\S+) \\|$`, 'm').exec(tracking);
@@ -143,11 +165,12 @@ export async function prepare(o: PrepareOptions): Promise<{ files: Map<string, s
   const planStage = plan.stages.find(s => s.project === o.project && s.stage === row.stage);
   const next = o.nextItems?.(o.project, row.stage)
     ?? (planStage ? (o.next ?? nextSteps)(planStage, ledgerFacts(spec, group, o.project, factsIndex(spec, events)), spec).items.map(x => x.text) : []);
-  const files = rollbackPages({ spec, names: t => ts.names(t), project: o.project, stage: row.stage, events, group, pages, before, next, records, day: o.day });
+  const voids = voidInput(o.repo, rev, events);
+  const files = rollbackPages({ spec, names: t => ts.names(t), project: o.project, stage: row.stage, events, group, pages, before, next, records, day: o.day, adrOnMain: largest(voids.adrOnMain) });
   files.set(TRACKING, rolledBackRow(tracking!, o.project));
   const overview = await tree.read(OVERVIEW);
   if (overview !== undefined) files.set(OVERVIEW, overviewRow(overview, o.project));
-  return { files, stage: row.stage, since, ledger, records, voids: voidDrafts(spec, group, o.project).length };
+  return { files, stage: row.stage, since, ledger, records, voids: voidDrafts(spec, group, o.project, voids).length };
 }
 
 /** One request on the agent's socket, its answer. */
@@ -201,7 +224,7 @@ export async function submit(o: SubmitOptions): Promise<{ rollback?: Record<stri
     rollback = await ask(o.socket, { op: 'submit', cwd: o.cwd, actor, events: [{ type: 'rollback', subject: o.project, payload: { stage: row.stage, commit: o.commit } }] });
     if (rollback.ok !== true) throw new RollbackError(`the agent refused the rollback: ${JSON.stringify(rollback)}`);
   }
-  const drafts = voidDrafts(spec, group, o.project);
+  const drafts = voidDrafts(spec, group, o.project, voidInput(o.repo, 'HEAD', events));
   const voids = drafts.length ? await ask(o.socket, { op: 'submit', cwd: o.cwd, actor, events: drafts }) : { ok: true, outcomes: [] };
   if (voids.ok !== true) throw new RollbackError(`the agent refused the voids: ${JSON.stringify(voids)}`);
   return { ...(rollback ? { rollback } : {}), voids, drafts };

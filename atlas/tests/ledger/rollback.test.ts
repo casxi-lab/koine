@@ -15,7 +15,7 @@ import { linkFacts } from '../../extractor/sources/links.ts';
 import { normalCell } from '../../ledger/import/compare.ts';
 import { linkTargets, toRoot } from '../../ledger/import/links.ts';
 import { prepare, readExport, rollback, RollbackError, submit } from '../../ledger/rollback/main.ts';
-import { FLOOR_LINE, RECORDS_LINE, voidDrafts } from '../../ledger/rollback/rollback.ts';
+import { FLOOR_LINE, RECORDS_LINE, rollbackFloors, voidDrafts } from '../../ledger/rollback/rollback.ts';
 import { replay } from '../../shared/ledger/projection.ts';
 import type { EventDraft } from '../lib/ledger-branch.ts';
 import { spec } from './agent-fixture.ts';
@@ -189,6 +189,53 @@ describe('the floor and the voids (no 129, 128\'s drafts)', () => {
     await r.exportAt(a, [...cutoverDrafts(cutovers), lease(301, 310), lease(311, 320)]);
     await expect(submit(o)).rejects.toThrow(/floor lower than the ledger's \(`OD-D` 310 < 320\)/);
     expect(await rollback(args)).toBe(3);
+  });
+});
+
+describe('the numbers of ADR after a rollback, once the ledger leased them (OD-D331; DD-243)', () => {
+  const lease = (project: string, n: number): EventDraft => ({ type: 'id.lease', project, subject: 'ADR', payload: { from: n, to: n }, mode: 'ledger' });
+  const leases = [lease('koine', 100), lease('kyto', 101), lease('koine', 102), lease('koine', 103)];
+
+  it('the floor line gives ADR the larger of the ledger\'s largest and main\'s, for every project to take ADR numbers in git from', LIMIT, async () => {
+    const { r } = await switched(() => leases);
+    // koine's ADR-0100 merged; its 0102 and 0103, and kyto's 0101, are in pull requests not merged
+    r.merge({ 'docs/decisions/0100-koine-sample.md': '# ADR-0100：甲\n' });
+    const floorOf = async (project: string) => {
+      const res = await prepare({ repo: r.work, rev: r.git('rev-parse', 'HEAD').trim(), project, day: '2026-12-08', nextItems: () => [] });
+      return { line: res.files.get(`progress/projects/${project}-${STAGES[project]}.md`)!.split('\n').find(l => l.startsWith(FLOOR_LINE))!, voids: res.voids };
+    };
+    const koine = await floorOf('koine');
+    expect(koine.line).toContain('`ADR` 103');
+    expect(koine.line).toContain('各项目都照它在 git 上取号，OD-D331');
+    // the voids the second step will write: koine's 0102 and 0103, one per lease (0100 is on main, 0101 is kyto's)
+    expect(koine.voids).toBe(2);
+    // main holds a larger number than the ledger leased: the floor is main's
+    r.merge({ 'docs/decisions/0120-git-sample.md': '# ADR-0120：乙\n' });
+    expect((await floorOf('koine')).line).toContain('`ADR` 120');
+    expect((await floorOf('kyto')).line).toContain('`ADR` 120');
+    // the second step compares the page with the ledger's floor alone (no lease of ADR after a rollback)
+    const g = replay(spec, (await readExport(r.work)).events).groups.main;
+    expect(rollbackFloors(spec, g, 'koine').get('ADR')).toBe(103);
+    expect(rollbackFloors(spec, g, 'koine', 120).get('ADR')).toBe(120);
+  });
+
+  it('voids the ADR numbers the project leased that main holds no file of, in main; another project\'s stay leased', LIMIT, async () => {
+    const { r, a, cutovers } = await switched(() => leases);
+    r.merge({ 'docs/decisions/0100-koine-sample.md': '# ADR-0100：甲\n' });
+    const { events } = await readExport(r.work);
+    const g = replay(spec, events).groups.main;
+    const projects = new Map(events.map(e => [e.seq, e.project]));
+    const input = { adrOnMain: new Set([99, 100]), projectAt: (seq: number) => projects.get(seq) };
+    const adr = (project: string) => voidDrafts(spec, g, project, input).filter(d => d.subject === 'ADR').map(d => [d.payload.from, d.payload.to]);
+    expect(adr('koine')).toEqual([[102, 102], [103, 103]]);
+    expect(adr('kyto')).toEqual([[101, 101]]);
+    expect(adr('krepi')).toEqual([]);
+    // the rollback, then koine's voids, as the second step writes them (shadow: the row reads 已回退): they act on main
+    const back: EventDraft = { type: 'rollback', project: 'koine', subject: 'koine', payload: { stage: '0.3', commit: 'c'.repeat(40) }, mode: 'shadow' };
+    const voids = voidDrafts(spec, g, 'koine', input).map(d => ({ ...d, project: 'koine', mode: 'shadow' }));
+    const after = await r.exportAt(a, [...cutoverDrafts(cutovers), ...leases, back, ...voids]);
+    const segments = replay(spec, after.events).groups.main.leases.ADR.segments.map(s => [s.from, s.to, s.state]);
+    expect(segments).toEqual([[100, 100, 'leased'], [101, 101, 'leased'], [102, 102, 'void'], [103, 103, 'void']]);
   });
 });
 

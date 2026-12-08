@@ -14,10 +14,16 @@
 // its milestone pages back the same way, each with its milestone's task table. The pages equal the pages before the
 // cutover but for the ledger's values, the differences of writing (no 19), the date, the floor line and the records
 // line (no 131).
+//
+// The numbers (编号与租约, 下限 and 作废; ADR-0076 decision 13). The project's own prefixes: the floor is the largest number
+// the ledger ever leased, voided included, and the unused tails of its leases are voided. The shared prefix ADR, once the
+// ledger leased ADR numbers (every project read 台账; OD-D301 question 2): a rollback takes every project back to git for
+// ADR numbers, from above the larger of the ledger's largest (voided included) and main's largest in docs/decisions/, and
+// the ADR numbers the project leased whose file main does not hold are voided (OD-D331; DD-243).
 
 import { posix } from 'node:path';
 import { floorAfterRollback, type Group, type LedgerEvent } from '../../shared/ledger/projection.ts';
-import type { LedgerSpec } from '../../shared/ledger/spec.ts';
+import { isSharedPrefix, type LedgerSpec } from '../../shared/ledger/spec.ts';
 import { splitNumber } from '../../shared/ledger/guards.ts';
 import { fromRoot, toRoot } from '../import/links.ts';
 import { TABLE_HEADING } from '../import/read.ts';
@@ -50,24 +56,34 @@ export interface RollbackInput {
   records: readonly string[];
   /** The day of 更新时间 (America/Los_Angeles). */
   day: string;
+  /** Main's largest ADR number (docs/decisions/), for the floor of ADR (OD-D331). */
+  adrOnMain?: number;
 }
 
 export const statusPage = (project: string, stage: string) => `progress/projects/${project}-${stage}.md`;
 
-/** The floor of each of the project's prefixes after its rollback: the largest number ever leased, voided included. */
-export function rollbackFloors(spec: LedgerSpec, g: Group, project: string): Map<string, number> {
+/**
+ * The floor of each of the project's prefixes after its rollback: the largest number ever leased, voided included; and of
+ * a shared prefix (ADR) the ledger leased numbers of, the larger of that and `adrOnMain`, main's largest ADR number
+ * (OD-D331: every project takes ADR numbers in git again from there). Without `adrOnMain`, the ledger's alone (what the
+ * second step compares the page's floor with: no lease of ADR comes after a rollback).
+ */
+export function rollbackFloors(spec: LedgerSpec, g: Group, project: string, adrOnMain?: number): Map<string, number> {
   const out = new Map<string, number>();
   for (const prefix of Object.keys(g.leases).sort()) {
-    if (own(spec.prefixes, prefix) !== project) continue;
-    out.set(prefix, floorAfterRollback(g.leases[prefix]));
+    const shared = isSharedPrefix(spec, prefix);
+    if (own(spec.prefixes, prefix) !== project && !shared) continue;
+    if (shared && g.leases[prefix].segments.length === 0) continue;
+    out.set(prefix, Math.max(floorAfterRollback(g.leases[prefix]), shared ? adrOnMain ?? 0 : 0));
   }
   return out;
 }
 
-/** The floor line: each prefix's floor, and that git takes the numbers after it. */
+/** The floor line: each prefix's floor, and that git takes the numbers after it (ADR's for every project, OD-D331). */
 export function floorLine(floors: ReadonlyMap<string, number>): string {
   const each = [...floors].map(([p, n]) => `\`${p}\` ${n}`).join('、');
-  return `${FLOOR_LINE}${each || '—'}（台账中分配过的最大号，含作废；回退之后在 git 上取号从下一个起，ADR-0076 决策 13）。`;
+  const adr = floors.has('ADR') ? '；`ADR` 另取 main 上的最大号中较大的一个，各项目都照它在 git 上取号，OD-D331' : '';
+  return `${FLOOR_LINE}${each || '—'}（台账中分配过的最大号，含作废；回退之后在 git 上取号从下一个起，ADR-0076 决策 13${adr}）。`;
 }
 
 /** The floors the floor line of a status page gives, prefix → number; undefined when the page has no floor line. */
@@ -83,11 +99,20 @@ export function lowerFloors(floors: ReadonlyMap<string, number>, given: Readonly
   return [...floors].filter(([p, n]) => (given?.get(p) ?? 0) < n).map(([p, n]) => `\`${p}\` ${given?.get(p) ?? '—'} < ${n}`);
 }
 
+/** What the voids of a rollback read beyond the group: main's ADR numbers and the project of a leasing event (by seq). */
+export interface VoidInput {
+  /** The ADR numbers of main's `docs/decisions/` (merged). */
+  adrOnMain: ReadonlySet<number>;
+  /** The project of the event at a seq (the lease of a shared prefix is the leasing project's, OD-D301 question 2). */
+  projectAt(seq: number): string | undefined;
+}
+
 /**
  * The `id.void` of each unused tail of the project's leases in `g` (编号与租约, 作废): per leased segment, the numbers
- * after the largest one an event names; a segment no event names is void whole.
+ * after the largest one an event names; a segment no event names is void whole. With `o`, the ADR numbers the project
+ * leased (a segment still leased whose lease is its) that main holds no file of, one void per run in a segment (OD-D331).
  */
-export function voidDrafts(spec: LedgerSpec, g: Group, project: string): { type: 'id.void'; subject: string; payload: { from: number; to: number } }[] {
+export function voidDrafts(spec: LedgerSpec, g: Group, project: string, o?: VoidInput): { type: 'id.void'; subject: string; payload: { from: number; to: number } }[] {
   const used = new Map<string, number[]>();
   for (const subject of Object.keys(g.subjects)) {
     const n = splitNumber(subject);
@@ -95,12 +120,34 @@ export function voidDrafts(spec: LedgerSpec, g: Group, project: string): { type:
   }
   const out: { type: 'id.void'; subject: string; payload: { from: number; to: number } }[] = [];
   for (const prefix of Object.keys(g.leases).sort()) {
+    if (isSharedPrefix(spec, prefix)) {
+      if (o) out.push(...sharedVoids(g.leases[prefix].segments, prefix, project, o));
+      continue;
+    }
     if (own(spec.prefixes, prefix) !== project) continue;
     for (const s of g.leases[prefix].segments) {
       if (s.state !== 'leased') continue;
       const inside = (used.get(prefix) ?? []).filter(n => n >= s.from && n <= s.to);
       const from = inside.length ? Math.max(...inside) + 1 : s.from;
       if (from <= s.to) out.push({ type: 'id.void', subject: prefix, payload: { from, to: s.to } });
+    }
+  }
+  return out;
+}
+
+/** The voids of a shared prefix's segments the project leased: the numbers main holds no file of, in runs. */
+function sharedVoids(segments: Group['leases'][string]['segments'], prefix: string, project: string, o: VoidInput): { type: 'id.void'; subject: string; payload: { from: number; to: number } }[] {
+  const out: { type: 'id.void'; subject: string; payload: { from: number; to: number } }[] = [];
+  for (const s of segments) {
+    if (s.state !== 'leased' || o.projectAt(s.seq) !== project) continue;
+    let from: number | undefined;
+    for (let n = s.from; n <= s.to + 1; n++) {
+      const open = n <= s.to && !o.adrOnMain.has(n);
+      if (open && from === undefined) from = n;
+      if (!open && from !== undefined) {
+        out.push({ type: 'id.void', subject: prefix, payload: { from, to: n - 1 } });
+        from = undefined;
+      }
     }
   }
   return out;
@@ -170,7 +217,7 @@ export function rollbackPages(i: RollbackInput): Map<string, string> {
   if (updatedAt === -1) head.splice(head.findIndex(l => l.startsWith('# ')) + 1, 0, '', updated);
   else head.splice(updatedAt, 0, updated);
   const last = head.reduce((at, _, n) => (bullet(n) ? n : at), -1);
-  head.splice(last + 1, 0, floorLine(rollbackFloors(i.spec, i.group, i.project)),
+  head.splice(last + 1, 0, floorLine(rollbackFloors(i.spec, i.group, i.project, i.adrOnMain)),
     ...(i.records.length ? [`${RECORDS_LINE}${i.records.map(r => `[${r.slice(r.lastIndexOf('/') + 1, -3)}](${posix.relative(posix.dirname(index), r)})`).join('、')}。`] : []));
   const page: string[] = [...trimBlank(head), ''];
 
