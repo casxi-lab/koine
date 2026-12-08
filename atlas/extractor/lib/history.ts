@@ -11,27 +11,35 @@
 //   is not a merge replays its changes against its first parent. A merge of main into the branch
 //   replays only the paths that differ from both its parents (it resolved them); a path equal to its
 //   second parent's came from main and is already replayed. Other merges are replayed as before.
-// - A status page (`isTrackedPage`) such a commit changes, when main changed it between the commit's
-//   merge base with K and K, is the three-way line merge (`mergeLines`) of the commit's page and K's:
-//   the base is the page at their merge base (`git merge-base <commit> K`), one side the commit's
-//   page, the other K's, and lines both sides changed take the commit's. Each commit is merged with
-//   K on its own, as git merges the two, not onto the page replayed before it, so differences of the
-//   earlier merges do not carry over: a merge of main whose second parent is K, and every commit
-//   after it, keeps its own page (git's merge: rows both sides added are there once, in its order).
-//   No line main changed is changed back, however many times the branch merged main in, except in a
-//   run both sides changed that does not pair up line by line (other than lines both only added):
-//   such a run takes the commit's lines.
-// A merged page that is no commit's blob is held in memory under the blob SHA git would give it
+// - A status page (`isTrackedPage`) or a data file (`isDataFile`: progress/data/<dir>/*.tsv and the
+//   two root TSVs) such a commit changes, when main changed it between the commit's merge base with
+//   K and K, is the three-way line merge (`mergeLines`) of the commit's file and K's: the base is the
+//   file at their merge base (`git merge-base <commit> K`), one side the commit's file, the other
+//   K's, and lines both sides changed take the commit's; lines both sides added at one place are
+//   all kept, but a row both added is there once: a table body row of a status page, a line of a
+//   data file (`isRow`); blank lines, headings, a table's header and delimiter rows and other text
+//   are kept on both sides. Each commit is merged with K on its own, as git merges the two, not
+//   onto the file replayed before it, so differences of the earlier merges do not carry over: a
+//   merge of main whose second parent is K, and every commit after it, keeps its own file (git's
+//   merge: rows both sides added are there once, in its order). No line main changed is changed
+//   back, however many times the branch merged main in, except in a run both sides changed that
+//   does not pair up line by line (other than lines both only added): such a run takes the
+//   commit's lines.
+// A merged file that is no commit's blob is held in memory under the blob SHA git would give it
 // (GitRepo.remember). Every command is read-only; nothing is written to the object database.
 
 import { originalPath } from './archive.ts';
 import { ZERO_SHA, type GitChange, type GitCommit, type GitRepo, type LogOptions } from './git.ts';
+import { isDataFile } from './tsv.ts';
 
 /** Status pages: the pages whose rows the timeline replays (any path whose original path is one). */
 export function isTrackedPage(path: string): boolean {
   const p = originalPath(path);
   return /^progress\/(?:projects|archive|milestones)\/[^/]+\.md$/.test(p) || p === 'progress/README.md';
 }
+
+/** The files a branch commit's change is merged with K's (see the header): status pages and data files. */
+const isMergedFile = (path: string): boolean => isTrackedPage(path) || isDataFile(path);
 
 /** Where the branch of a working tree's HEAD leaves origin/main. */
 export interface BranchBase {
@@ -65,39 +73,144 @@ export async function branchBase(repo: GitRepo, head: string): Promise<BranchBas
 /** Lines of `text`, each with its line break. */
 const linesOf = (text: string): string[] => text.match(/[^\n]*\n|[^\n]+$/g) ?? [];
 
-/** Index pairs of a longest common subsequence of `a` and `b`, as a map from `a`'s index to `b`'s. */
-function commonLines(a: readonly string[], b: readonly string[]): Map<number, number> {
+/**
+ * Index pairs of a longest common subsequence of `a` and `b`, as a map from `a`'s index to `b`'s.
+ * Myers' difference algorithm (1986) in its linear-space form, as git's diff (xdiff) does it:
+ * lines only one side has are left out first (they pair with nothing), the common first and last
+ * lines are paired, the rest split where a path of half the edits from the start meets one from
+ * the end (`split`), and each part done alike. Time grows with the lines times D, the number of
+ * lines added and removed among those both sides have, and memory with the lines only: two data
+ * files of 16,000 lines that differ in a few lines take milliseconds, where a table of the two
+ * lengths' product (the dynamic programme this replaces) took seconds and 1 GiB.
+ */
+export function commonLines(a: readonly string[], b: readonly string[]): Map<number, number> {
+  // Lines as numbers, so a comparison is one step however long the line.
+  const ids = new Map<string, number>();
+  const id = (l: string) => {
+    let v = ids.get(l);
+    if (v === undefined) ids.set(l, (v = ids.size));
+    return v;
+  };
+  const xs = a.map(id), ys = b.map(id);
+  const inA = new Uint8Array(ids.size), inB = new Uint8Array(ids.size);
+  for (const v of xs) inA[v] = 1;
+  for (const v of ys) inB[v] = 1;
+  // The lines both sides have, by their indices in `a` and `b`.
+  const ia = xs.flatMap((v, i) => (inB[v] ? [i] : [])), ib = ys.flatMap((v, j) => (inA[v] ? [j] : []));
+  const x = Int32Array.from(ia, i => xs[i]), y = Int32Array.from(ib, j => ys[j]);
   const out = new Map<number, number>();
-  let pre = 0;
-  while (pre < a.length && pre < b.length && a[pre] === b[pre]) out.set(pre, pre++);
-  let suf = 0;
-  while (suf < a.length - pre && suf < b.length - pre && a[a.length - 1 - suf] === b[b.length - 1 - suf]) suf++;
-  const n = a.length - pre - suf, m = b.length - pre - suf, w = m + 1;
-  // len[i * w + j]: length of the longest common subsequence of a[pre + i ..] and b[pre + j ..] (middle only).
-  const len = new Uint32Array((n + 1) * w);
-  for (let i = n - 1; i >= 0; i--) {
-    for (let j = m - 1; j >= 0; j--) {
-      len[i * w + j] = a[pre + i] === b[pre + j] ? len[(i + 1) * w + j + 1] + 1 : Math.max(len[(i + 1) * w + j], len[i * w + j + 1]);
+  // Parts [a0, a1) of x and [b0, b1) of y still to pair, done last first.
+  const todo: [number, number, number, number][] = [[0, x.length, 0, y.length]];
+  for (let part = todo.pop(); part; part = todo.pop()) {
+    let [a0, a1, b0, b1] = part;
+    while (a0 < a1 && b0 < b1 && x[a0] === y[b0]) out.set(ia[a0++], ib[b0++]);
+    while (a0 < a1 && b0 < b1 && x[a1 - 1] === y[b1 - 1]) out.set(ia[--a1], ib[--b1]);
+    if (a0 === a1 || b0 === b1) continue;
+    const [i, j] = split(x, y, a0, a1, b0, b1);
+    // Both parts are smaller: each holds fewer than the part's D edits (at least 2 here).
+    if ((i === 0 && j === 0) || (i === a1 - a0 && j === b1 - b0)) throw new Error('commonLines: a split that leaves a part whole');
+    todo.push([a0, a0 + i, b0, b0 + j], [a0 + i, a1, b0 + j, b1]);
+  }
+  return out;
+}
+
+/**
+ * Where to split x[a0, a1) and y[b0, b1) (neither empty, first lines and last lines differing):
+ * the point, relative to (a0, b0), where the furthest path of ⌈D/2⌉ edits from the start meets
+ * the furthest path of ⌊D/2⌋ edits from the end (Myers' middle snake). `fwd[k]` and `bwd[k]` hold
+ * the furthest x reached on diagonal k = x − y (counted from the end for `bwd`), −1 when not yet
+ * reached; diagonals that leave the grid are not followed again (as in diff-match-patch).
+ */
+function split(x: Int32Array, y: Int32Array, a0: number, a1: number, b0: number, b1: number): [number, number] {
+  const n = a1 - a0, m = b1 - b0;
+  const max = Math.ceil((n + m) / 2), off = max + 1;
+  const fwd = new Int32Array(2 * max + 3).fill(-1), bwd = new Int32Array(2 * max + 3).fill(-1);
+  fwd[off + 1] = 0;
+  bwd[off + 1] = 0;
+  const delta = n - m, front = (delta & 1) !== 0;
+  let f0 = 0, f1 = 0, r0 = 0, r1 = 0;
+  for (let d = 0; d <= max; d++) {
+    for (let k = -d + f0; k <= d - f1; k += 2) {
+      let i = k === -d || (k !== d && fwd[off + k - 1] < fwd[off + k + 1]) ? fwd[off + k + 1] : fwd[off + k - 1] + 1;
+      let j = i - k;
+      while (i < n && j < m && x[a0 + i] === y[b0 + j]) i++, j++;
+      fwd[off + k] = i;
+      if (i > n) f1 += 2;
+      else if (j > m) f0 += 2;
+      else if (front) {
+        const r = off + delta - k;
+        if (r >= 0 && r < bwd.length && bwd[r] !== -1 && i >= n - bwd[r]) return [i, j];
+      }
+    }
+    for (let k = -d + r0; k <= d - r1; k += 2) {
+      let i = k === -d || (k !== d && bwd[off + k - 1] < bwd[off + k + 1]) ? bwd[off + k + 1] : bwd[off + k - 1] + 1;
+      let j = i - k;
+      while (i < n && j < m && x[a1 - 1 - i] === y[b1 - 1 - j]) i++, j++;
+      bwd[off + k] = i;
+      if (i > n) r1 += 2;
+      else if (j > m) r0 += 2;
+      else if (!front) {
+        const f = off + delta - k;
+        if (f >= 0 && f < fwd.length && fwd[f] !== -1 && fwd[f] >= n - i) return [fwd[f], fwd[f] - (delta - k)];
+      }
     }
   }
-  for (let i = 0, j = 0; i < n && j < m;) {
-    if (a[pre + i] === b[pre + j]) out.set(pre + i++, pre + j++);
-    else if (len[(i + 1) * w + j] >= len[i * w + j + 1]) i++;
-    else j++;
-  }
-  for (let k = 0; k < suf; k++) out.set(a.length - suf + k, b.length - suf + k);
-  return out;
+  // Not reached: the two paths meet by d = ⌈(n + m) / 2⌉.
+  throw new Error('commonLines: the paths from the two ends did not meet');
 }
 
 const sameLines = (x: readonly string[], y: readonly string[]) => x.length === y.length && x.every((l, k) => l === y[k]);
 
 /**
- * Line-based three-way merge of `ours` and `theirs` against `base`. A run of lines only one side
- * changed takes that side's lines. In a run both sides changed, line by line when neither side
- * added or removed lines there (a line `ours` changed takes `ours`, any other `theirs`); lines both
- * sides only added are all kept, `ours` first; any other such run takes `ours`.
+ * The lines of a file that are rows, those `bothAdded` keeps once when both sides added them: every
+ * line of a data file (`tsv`: the dialect has no comment or blank lines, and its header is line 1,
+ * which no added run holds), or a table body row of a Markdown page (`table`).
  */
-export function mergeLines(base: string, ours: string, theirs: string): string {
+export type RowKind = 'table' | 'tsv';
+
+/** A table's delimiter row (`| --- | :-: |`): only `|`, `-`, `:` and spaces, with a `|` and a `-`. */
+const isDelimiterRow = (l: string) => /^[\s|:-]*$/.test(l) && l.includes('|') && l.includes('-');
+
+/**
+ * Whether line `k` of `ls` (the lines one side added at one place) is a row of `kind`. In a
+ * Markdown page a row is a line that starts with `|` and is neither a delimiter row nor the header
+ * row above one; blank lines, headings, list items and other text are not rows, nor are a table's
+ * header and delimiter rows (two sections each with a new table of the same columns keep both).
+ */
+function isRow(kind: RowKind, ls: readonly string[], k: number): boolean {
+  const l = ls[k];
+  if (l.trim() === '') return false;
+  if (kind === 'tsv') return true;
+  return /^\s*\|/.test(l) && !isDelimiterRow(l) && !(k + 1 < ls.length && isDelimiterRow(ls[k + 1]));
+}
+
+/**
+ * Lines both sides only added at one place: `ours`, then those of `theirs` but the rows (`isRow`)
+ * `ours` also added (counted, so a row one side added twice stays twice), so a row both added is
+ * there once. Every other line is kept on both sides.
+ */
+function bothAdded(ours: readonly string[], theirs: readonly string[], kind: RowKind): string[] {
+  const left = new Map<string, number>();
+  ours.forEach((l, k) => {
+    if (isRow(kind, ours, k)) left.set(l, (left.get(l) ?? 0) + 1);
+  });
+  const out = [...ours];
+  theirs.forEach((l, k) => {
+    const n = isRow(kind, theirs, k) ? (left.get(l) ?? 0) : 0;
+    if (n > 0) left.set(l, n - 1);
+    else out.push(l);
+  });
+  return out;
+}
+
+/**
+ * Line-based three-way merge of `ours` and `theirs` against `base`, files of `kind` (the rows of
+ * `bothAdded`). A run of lines only one side changed takes that side's lines. In a run both sides
+ * changed, line by line when neither side added or removed lines there (a line `ours` changed takes
+ * `ours`, any other `theirs`); lines both sides only added are kept, `ours` first, a row both added
+ * once (`bothAdded`); any other such run takes `ours`.
+ */
+export function mergeLines(base: string, ours: string, theirs: string, kind: RowKind = 'table'): string {
   const b = linesOf(base), o = linesOf(ours), t = linesOf(theirs);
   const mo = commonLines(b, o), mt = commonLines(b, t);
   const out: string[] = [];
@@ -115,7 +228,7 @@ export function mergeLines(base: string, ours: string, theirs: string): string {
     const bb = b.slice(i, j), ob = o.slice(io, eo), tb = t.slice(it, et);
     if (sameLines(ob, bb)) out.push(...tb);
     else if (sameLines(tb, bb) || sameLines(ob, tb)) out.push(...ob);
-    else if (bb.length === 0) out.push(...ob, ...tb);
+    else if (bb.length === 0) out.push(...bothAdded(ob, tb, kind));
     else if (ob.length === bb.length && tb.length === bb.length) out.push(...bb.map((l, k) => (ob[k] !== l ? ob[k] : tb[k])));
     else out.push(...ob);
     if (j >= b.length) break;
@@ -178,7 +291,7 @@ export class History {
       this.tree(branch.base),
     ]);
     const out = [...main];
-    // Status pages whose replayed blob is no longer K's (ZERO_SHA: deleted).
+    // Status pages and data files whose replayed blob is no longer K's (ZERO_SHA: deleted).
     const pages = new Map<string, string>();
     const pageNow = (path: string) => pages.get(path) ?? at(k, path);
     for (const c of own) {
@@ -188,22 +301,22 @@ export class History {
       for (const ch0 of c.changes) {
         let ch = ch0;
         if (second && at(second, ch.path) === ch.blob && (ch.oldPath === undefined || ch.oldPath === ch.path || !second.has(ch.oldPath))) continue;
-        if ((c.parents.length === 1 || second) && ch.status === 'M' && isTrackedPage(ch.path)) {
-          // The commit's page merged with K's against their merge base, when main changed the page
-          // between the two (else the commit's page is that merge).
+        if ((c.parents.length === 1 || second) && ch.status === 'M' && isMergedFile(ch.path)) {
+          // The commit's file merged with K's against their merge base, when main changed the file
+          // between the two (else the commit's file is that merge).
           const theirs = at(k, ch.path);
           const mb = theirs !== ZERO_SHA && theirs !== ch.blob ? await this.mergeBase(c.sha, branch.base) : undefined;
           const base = mb ? at(await this.tree(mb), ch.path) : ZERO_SHA;
           if (base !== ZERO_SHA && base !== theirs) {
             const [b, o, t] = await Promise.all([this.repo.readBlob(base), this.repo.readBlob(ch.blob), this.repo.readBlob(theirs)]);
             if (b !== undefined && o !== undefined && t !== undefined) {
-              const text = mergeLines(b, o, t);
+              const text = mergeLines(b, o, t, isDataFile(ch.path) ? 'tsv' : 'table');
               ch = { ...ch, oldBlob: pageNow(ch.path), blob: text === o ? ch.blob : await this.repo.remember(text) };
             }
           }
         }
-        if (ch.oldPath !== undefined && ch.oldPath !== ch.path && isTrackedPage(ch.oldPath)) pages.set(ch.oldPath, ZERO_SHA);
-        if (isTrackedPage(ch.path)) pages.set(ch.path, ch.status === 'D' ? ZERO_SHA : ch.blob);
+        if (ch.oldPath !== undefined && ch.oldPath !== ch.path && isMergedFile(ch.oldPath)) pages.set(ch.oldPath, ZERO_SHA);
+        if (isMergedFile(ch.path)) pages.set(ch.path, ch.status === 'D' ? ZERO_SHA : ch.blob);
         changes.push(ch);
       }
       if (ofMain && changes.length === 0 && opts.paths && opts.paths.length > 0) continue;

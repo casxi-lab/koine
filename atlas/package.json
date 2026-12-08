@@ -15,6 +15,7 @@
     "e2e": "playwright test --trace off",
     "fixture": "tsx scripts/write-fixture-bundle.ts",
     "query": "tsx query/main.ts",
+    "diff": "tsx diff/main.ts",
     "slice": "tsx slice/main.ts",
     "replay": "tsx replay/main.ts",
     "parse": "tsx parse/main.ts",

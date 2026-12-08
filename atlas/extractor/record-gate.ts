@@ -43,7 +43,7 @@ import { parseMd } from '../parse/md.ts';
 import { splitFrontMatter } from '../parse/frontmatter.ts';
 import type { Day } from '../shared/model.ts';
 import { enumeration } from './lib/spec.ts';
-import { readTsv, tsvItems, tsvValue } from './lib/tsv.ts';
+import { isDataFile, readTsv, tsvItems, tsvValue } from './lib/tsv.ts';
 import { RECORD_DIRS } from './sources/front-matter.ts';
 import { budgetUnit, cellProblem, structureOnly, type GateRules, type SpecProblem } from './spec-gate.ts';
 
@@ -109,11 +109,6 @@ const DATED_RECORD = new RegExp(`^progress/history/(?:${RECORD_DIRS.join('|')})/
  */
 export function datedRecordDay(path: string): Day | undefined {
   return DATED_RECORD.exec(path)?.[1] as Day | undefined;
-}
-
-/** Whether `path` is a data file of this repository (data files, metadata.md#数据文件). */
-export function isDataFile(path: string): boolean {
-  return /^progress\/data\/[^/]+\/[^/]+\.tsv$/.test(path) || path === 'citations-known.tsv' || path === 'extractor-warnings.tsv';
 }
 
 /**

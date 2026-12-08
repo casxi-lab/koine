@@ -12,8 +12,8 @@
 // - Nothing here writes, fetches or changes a working tree, its index or the object database:
 //   every command is read-only (`ls-files`, `hash-object` without `-w`) and runs with
 //   `GIT_OPTIONAL_LOCKS=0`, so none refreshes the index either. Text the extractor makes itself (a
-//   status page merged line by line, lib/history.ts) is held in memory under the blob SHA git would
-//   give it (`remember`), and read back like any blob.
+//   status page or a data file merged line by line, lib/history.ts) is held in memory under the
+//   blob SHA git would give it (`remember`), and read back like any blob.
 
 import { spawn, type ChildProcess } from 'node:child_process';
 import { lstat, readFile, readlink } from 'node:fs/promises';
