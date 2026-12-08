@@ -406,11 +406,11 @@ export async function sync(argv: readonly string[], env: NodeJS.ProcessEnv = pro
     console.log('\nstage plans:');
     for (const line of countsByStage(out.core.entities)) console.log(`  ${line}`);
     if (stageCounts.length > 0) {
-      console.log('\nstage counts (the keys of scripts/check-docs.py; koine/0.3/A01/T01 D3):');
+      console.log('\nstage counts (the keys check-docs printed; koine/0.3/A01/T01 D3):');
       for (const line of stageCounts) console.log(`  ${line}`);
     }
     if (linkCounts.length > 0) {
-      console.log('\nlink, document, ID and citation counts (the keys of scripts/check-docs.py; koine/0.3/A01/T02 D3 and batch 3):');
+      console.log('\nlink, document, ID and citation counts (the keys check-docs printed; koine/0.3/A01/T02 D3 and batch 3):');
       for (const line of linkCounts) console.log(`  ${line}`);
     }
     console.log('\nfiles:');
