@@ -63,7 +63,7 @@
 | kosmo/0.1/F08/T04 | COMPLETE | PASS | D1–D5 勾选（10/10、6/6）；kosmo#58→`kosmo@bc1d615e`、kosmo#59→`kosmo@46c7fe7f`；结案 `UD-94`、`OD-U76`–`OD-U80`；PR 用 2/2；[开工](../history/kosmo/2026-12-05-f08-t04-start.md)、[批 1](../history/kosmo/2026-12-05-f08-t04-batch1.md)、[结案](../history/kosmo/2026-12-05-f08-t04-close.md) |
 | kosmo/0.1/F08/T05 | COMPLETE | PASS | D1–D4 勾选（81/81、10/10、1/1）；kosmo#60→`kosmo@aaf514f9`、kosmo#61→`kosmo@0d033de4`；PR 2/2；[开工](../history/kosmo/2026-12-05-f08-t05-start.md)、[批 1](../history/kosmo/2026-12-06-f08-t05-batch1.md)、[结案](../history/kosmo/2026-12-06-f08-t05-close.md) |
 | kosmo/0.1/F09/T00 | COMPLETE | PASS | D1–D5 勾选（1/1、10/10、3/3、1/1）；kosmo#64/#65/#66→`kosmo@ee423844`；PR 3/3；OD-U91–OD-U95；结案 UD-108；[开工](../history/kosmo/2026-12-07-f09-t00-start.md)、[批 1](../history/kosmo/2026-12-07-f09-t00-batch1.md)、[批 2](../history/kosmo/2026-12-07-f09-t00-batch2.md)、[结案](../history/kosmo/2026-12-07-f09-t00-close.md) |
-| kosmo/0.1/F09/T01 | IN PROGRESS | NOT RUN | 已开工（[开工](../history/kosmo/2026-12-07-f09-t01-start.md)）；D1 `N=5`、D2 `3`、D3 `5`、D4 `1`、D5 `M=10`；`OD-U96`–`OD-U100`；分 2 批，PR 用 0/2 |
+| kosmo/0.1/F09/T01 | IN PROGRESS | NOT RUN | D1–D4 勾选（5/5、3/3、5/5、1/1）；kosmo#67→`kosmo@9a8bb187`；PR 1/2；[开工](../history/kosmo/2026-12-07-f09-t01-start.md)、[批 1](../history/kosmo/2026-12-07-f09-t01-batch1.md) |
 | kosmo/0.1/F09/T02 | PLANNED | NOT RUN | 未开工；`v0.1.0` |
 
 ## 版本检查点
@@ -79,7 +79,7 @@
 
 按 [推进队列](../../plans/kosmo-0.1.md#推进队列) 投影（TS-17）；活动位是队列中前 3 个可执行条目，线数见 [kosmo 交付计划](../../plans/kosmo.md#任务行与执行)。
 
-1. `kosmo/0.1/F09/T01`（活动，已开工）：批 1，D1–D4；剩余预算 M，≤2 PR，用 0。
+1. `kosmo/0.1/F09/T01`（活动，已开工）：批 2，D5；剩余预算 M，≤2 PR，用 1。
 2. `kosmo/0.1/F09/T02`（活动，未开工）：本批判据待开工记录；剩余预算 S，1 PR，用 0。
 3. `kosmo/0.1/F04/T03`（活动，未开工）：本批判据待开工记录；剩余预算 S，1 批（只改 koine），用 0。
 
