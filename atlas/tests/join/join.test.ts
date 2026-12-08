@@ -956,3 +956,49 @@ describe('three-digit owner-decision ids (OD-D108)', () => {
     expect(missingReason('OD-01', () => false)).toBe('unknown');
   });
 });
+
+// ADR-0081 decisions 7 and 8 (koine/0.3/A02/T00 D1): the denominators a record states after the start
+// record (0.3's DD-211) and the criteria a start record ticks (batch 0).
+describe('denominators of later records and ticks of the start record (ADR-0081 decisions 7, 8)', () => {
+  const T0 = 'krepi/0.1/F00/T00', T1 = 'krepi/0.1/F00/T01';
+  const H = 'progress/history/krepi';
+  const fm = { denominators: 'front-matter' as const };
+  const world = () => {
+    const tasks = [task(0), task(1)];
+    const crit = tasks.flatMap(t => t.criteria.map(c => criterion(t.id, c.split('#')[1])));
+    const rec = (path: string, day: string, over: Partial<ParsedRecord>) => record(`${H}/${path}`, { day, addedAt: `${day}T12:00:00-08:00`, ...over });
+    return input({
+      plans: [project({ versions: ['krepi@0.1'] }), version(), milestone({ tasks: tasks.map(t => t.id) }), ...tasks, ...crit],
+      status: { [T0]: status(T0, { work: 'IN PROGRESS' }), [T1]: status(T1, { work: 'IN PROGRESS' }) },
+      records: [
+        // T1 starts with D1 10 and D2 7 and ticks D2 at the start (its front matter).
+        rec('2026-11-01-f00-t01-start.md', '2026-11-01', {
+          recordKind: 'start', task: T1, tasks: [T1], checked: ['D2'], fromFrontMatter: true,
+          fieldConfidence: { criteria: 'front-matter', denominators: 'front-matter' }, denominators: { D1: { total: 10 }, D2: { total: 7 } },
+        }),
+        // A plan change of T1 raises D1 to 12; batch 1 counts 5 of the 12.
+        rec('2026-11-02-f00-t01-plan-change.md', '2026-11-02', { recordKind: 'plan-change', task: T1, tasks: [T1], fieldConfidence: fm, denominators: { D1: { total: 12 } } }),
+        rec('2026-11-03-f00-t01-batch1.md', '2026-11-03', { task: T1, tasks: [T1], batch: 1, progress: { D1: '5/12' } }),
+        // T0's start: D1 4; T1's later plan change sets T0's D1 to 6 under the criterion reference.
+        rec('2026-11-01-f00-t00-start.md', '2026-11-01', { recordKind: 'start', task: T0, tasks: [T0], fieldConfidence: fm, denominators: { D1: { total: 4 } } }),
+        rec('2026-11-04-f00-t01-plan-change.md', '2026-11-04', { recordKind: 'plan-change', task: T1, tasks: [T1], fieldConfidence: fm, denominators: { [`${T0}#D1`]: { total: 6 } } }),
+        rec('2026-11-05-f00-t00-batch1.md', '2026-11-05', { task: T0, tasks: [T0], batch: 1, progress: { D1: '6/6' } }),
+      ],
+    });
+  };
+
+  it('takes a criterion\'s denominator from the latest record that states it, under its key or reference (0.3\'s DD-211)', () => {
+    const e = byId(join(world()));
+    const c = (id: string) => e.get(id) as Criterion;
+    expect(c(`${T1}#D1`).denominator).toEqual({ total: 12, record: `${H}/2026-11-02-f00-t01-plan-change.md` });
+    expect(c(`${T1}#D1`).progress).toEqual([{ record: `${H}/2026-11-03-f00-t01-batch1.md`, batch: 1, done: 5, total: 12, day: '2026-11-03' }]);
+    expect(c(`${T1}#D2`).denominator).toEqual({ total: 7, record: `${H}/2026-11-01-f00-t01-start.md` });
+    expect(c(`${T0}#D1`).denominator).toEqual({ total: 6, record: `${H}/2026-11-04-f00-t01-plan-change.md` });
+    expect(c(`${T0}#D1`).progress.map(p => p.confidence)).toEqual([undefined]);
+  });
+
+  it('reads a start record\'s criteria_checked as ticked at batch 0', () => {
+    const e = byId(join(world()));
+    expect((e.get(`${T1}#D2`) as Criterion).checked).toEqual({ batch: 0, record: `${H}/2026-11-01-f00-t01-start.md`, day: '2026-11-01', prs: [] });
+  });
+});

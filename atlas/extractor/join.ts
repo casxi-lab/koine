@@ -729,6 +729,21 @@ export function join(input: JoinInput): JoinOutput {
   }
 
   const criteria = new Map(all<Criterion>('criterion').map(c => [c.id, c]));
+  // Denominators records state under a criterion reference (`<task>#Dn`, ADR-0081 decision 7), by task.
+  const stating = new Map<EntityId, { r: HistoryRecord; k: string; d: NonNullable<HistoryRecord['denominators']>[string] }[]>();
+  for (const r of records) {
+    if (r.fieldConfidence?.denominators !== 'front-matter') continue;
+    for (const [ref, d] of Object.entries(r.denominators ?? {})) {
+      const m = /^(.+)#(D[1-9]\d*)$/.exec(ref);
+      if (m) (stating.get(m[1]) ?? stating.set(m[1], []).get(m[1])!).push({ r, k: m[2], d });
+    }
+  }
+  /** Records in the order they were stated: day, the time they were added (the working tree's last), a start record after the others of one PR, path. */
+  const statedOrder = (a: HistoryRecord, b: HistoryRecord) => {
+    const added = (r: HistoryRecord) => (r.addedAt ? Date.parse(r.addedAt) : Number.MAX_SAFE_INTEGER);
+    return (a.day ?? '').localeCompare(b.day ?? '') || added(a) - added(b)
+      || Number(a.recordKind === 'start') - Number(b.recordKind === 'start') || a.id.localeCompare(b.id);
+  };
   for (const t of tasks) {
     const rs = recordsOf.get(t.id) ?? [];
     const primary = primaryOf.get(t.id) ?? [];
@@ -756,9 +771,14 @@ export function join(input: JoinInput): JoinOutput {
     t.batches = batches;
     // Criteria: first tick, counter progress, denominators.
     const starts = primary.filter(r => r.recordKind === 'start');
-    // Denominators from the latest start record that states them.
+    // Denominators (ADR-0081 decision 7; 0.3's DD-211): each criterion's from the latest record that
+    // states it, a start record of the task (its front matter, else its 分母清单) or any other record
+    // whose front matter writes `denominators`: one of the task's own under the criterion key, any
+    // record under the criterion reference (stating, below).
     const denominators = new Map<string, { total?: number; text?: string; counts?: number[]; record: EntityId }>();
-    for (const s of starts) for (const [k, d] of Object.entries(s.denominators ?? {})) denominators.set(k, { ...d, record: s.id });
+    const own = primary.filter(r => r.recordKind === 'start' || r.fieldConfidence?.denominators === 'front-matter')
+      .flatMap(r => Object.entries(r.denominators ?? {}).filter(([k]) => !k.includes('#')).map(([k, d]) => ({ r, k, d })));
+    for (const x of [...own, ...(stating.get(t.id) ?? [])].sort((a, b) => statedOrder(a.r, b.r))) denominators.set(x.k, { ...x.d, record: x.r.id });
     const counters = assignCounters(t.criteria.map(id => criteria.get(id)?.key).filter((k): k is string => !!k), batches, primary, denominators);
     // Ticks stated outside a criteria line, by any record that names the task (records.ts StatedTick).
     const stated = rs.flatMap(r => ((r as RecordX).ticks ?? []).filter(k => k.task === t.id).map(k => ({ r, k })))
@@ -766,8 +786,11 @@ export function join(input: JoinInput): JoinOutput {
     for (const cid of t.criteria) {
       const c = criteria.get(cid);
       if (!c) continue;
+      // A start record's `criteria_checked` ticks at batch 0 (ADR-0081 decision 8).
+      const atStart = starts.find(r => r.fieldConfidence?.criteria === 'front-matter' && r.checked.includes(c.key));
       const first = batches.find(b => b.checked.includes(c.key));
-      if (first) c.checked = { batch: first.n, record: first.record, ...(first.day ? { day: first.day } : {}), prs: first.prs };
+      if (atStart) c.checked = { batch: 0, record: atStart.id, ...(atStart.day ? { day: atStart.day } : {}), prs: ownPrs(t.id, atStart.prs) };
+      else if (first) c.checked = { batch: first.n, record: first.record, ...(first.day ? { day: first.day } : {}), prs: first.prs };
       else {
         // Ticked outside a numbered batch: the criteria line of another record of the task (a
         // directive or decision record), else a stated tick.

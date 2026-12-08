@@ -709,7 +709,8 @@ export interface HistoryRecord extends EntityBase, Partial<DocFields> {
    *  "交付：[显示栈提案] 原位修订"); it is then the first of `prs`. */
   selfPr?: true;
   merges: EntityId[];
-  baseline: EntityId[];           // commits named as the baseline (start records)
+  /** Commits named as the baseline: a start record's, or (front matter `baseline`, ADR-0081 decision 6) the commits a batch, close, stop, decision, plan-change or review record's readings, changes or reviews rest on. */
+  baseline: EntityId[];
   artifacts: Artifact[];
   /**
    * ADRs introduced or decided here: a decision record's "（ADR-NNNN）" H1, an ADR the text says the
@@ -724,6 +725,35 @@ export interface HistoryRecord extends EntityBase, Partial<DocFields> {
   /** 分母清单 (start records): `counts` are the figures the item names outside parentheses ("冻结句
    *  93 项；…Charon 7 项" → 93, 7); the join ties a counter to the criterion whose counts hold its total. */
   denominators?: Record<string, { total?: number; text?: Md; counts?: number[] }>;
+  // The keys of ADR-0081 (S01 of the 0.3 target scope) that no field above holds, read from the front
+  // matter as written (koine's docs/governance/metadata.md#历史记录). A key the record does not write
+  // is absent: none, never 0 or an empty list, and nothing of it is inferred from the text (ADR-0081
+  // decision 1; the readings that switch to the fields are koine/0.3/A02/T01's). A value of the wrong
+  // shape is not read (the front matter check reports it).
+  /** `criteria_others`: the criteria of other tasks the record ticks, as criterion references (`<task>#Dn`; decision 9). */
+  criteriaOthers?: EntityId[];
+  /** `budget_used`: the task's budget used after this batch, in the unit of its budget cell's first clause (decision 10). */
+  budgetUsed?: number;
+  /** `budget_prs`: the PRs of this batch that count against the budget (decision 11; `koine#n` as `casxi-build#n`). */
+  budgetPrs?: EntityId[];
+  /** `gate_runs_used`: the task's full gate runs used after this batch (decision 12). */
+  gateRunsUsed?: number;
+  /** `artifact_rows`: path of a data file of `artifacts` → its number of data rows (decision 13). */
+  artifactRows?: Record<string, number>;
+  /** `artifact_sha256`: path of a data file of `artifacts` → the SHA-256 of the whole file (decision 13). */
+  artifactSha256?: Record<string, string>;
+  /** `absorbs`, `rejects`, `defers`: the findings absorbed, rejected or deferred (decision 14). */
+  absorbs?: EntityId[];
+  rejects?: EntityId[];
+  defers?: EntityId[];
+  /** `batches`: batch number → the criterion keys that batch is to tick, `[]` for a batch that ticks none (decision 15). */
+  batchPlan?: Record<string, string[]>;
+  /** `reviews`: one item per review report (decision 16). */
+  reviews?: RecordReview[];
+  /** `result`: the verification result of a close (or single) record (decision 17). */
+  result?: Result;
+  /** `answers`: answer numbers (decision 18; not written in 0.3). */
+  answers?: string[];
   /** Counters of the criteria line that the text ties to no criterion ("…，冻结句清单完成 9/93");
    *  the join moves those whose total is exactly one criterion's denominator into `progress`. */
   looseProgress?: string[];
@@ -757,6 +787,21 @@ export interface HistoryRecord extends EntityBase, Partial<DocFields> {
   sample?: string;                // sample: model as written
   event?: 'ordered' | 'arrived' | 'unboxed';
   addedCommit?: string;           // casxi-build commit that added the file (full SHA)
+}
+
+/**
+ * One item of a record's `reviews` key (ADR-0081 decision 16), as written: `commit` and `pr` with
+ * `koine` named `casxi-build`, as everywhere in the bundle; `draftSha256` is `draft_sha256`.
+ */
+export interface RecordReview {
+  round: number;
+  role: string;
+  lens?: string;
+  commit?: EntityId;
+  draftSha256?: string;
+  verdict: string;
+  sha256: string;
+  pr?: EntityId;
 }
 
 /**
