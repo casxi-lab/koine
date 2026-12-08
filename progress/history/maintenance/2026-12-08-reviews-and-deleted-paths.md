@@ -54,7 +54,19 @@ resolves: [DD-255, DD-256, OD-D321, OD-D329]
 
 ## 检查
 
-本节由之后的提交填写，之后的提交只改本记录。
+在本记录与状态页的提交 `5f00130b` 上运行，重任务经 `heavy.sh --short`（工件目录 `checks-5f00130b/`）：
+
+| 检查 | 结果 |
+| --- | --- |
+| check-docs | PASS（`markdown=1543`） |
+| `scripts/` 的 4 个 `test_*.py` | 都 OK，共 95 个 |
+| `git diff --check origin/main...HEAD` | 无输出 |
+| vitest：`tests/gate/record-gate.test.ts`、`tests/records`、`tests/lib/metadata.test.ts` | 225 个都通过，含读 koine 现行页的一例 |
+| 门读出的规则，改前与改后 | 相同：判 `reviews` 的种类为 `batch`、`close`、`decision`、`single`、`stop` |
+| `--worktree` 数据包 | error、warning、`gate-*`、`active-slot-mismatch` 都为 0；info 只多 2 条 `record-merges-from-git`，来自合入的 main；本记录与所改各页没有新诊断；DD-255、DD-256 为已处置，OD-D321、OD-D329 的决定者为本记录 |
+| `ci-extract`：克隆中以 main 的 koine@`58b57533` 为第一父合本分支 | 通过，warning 5 条与登记表相符 |
+
+本记录不属任何任务，任务切片不列它；状态页四行链到它（数据包的反向链接）。本节由之后的提交填写，最后一个提交上的读数写在 PR 正文。
 
 ## 审查
 
