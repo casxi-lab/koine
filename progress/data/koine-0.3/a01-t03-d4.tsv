@@ -1,0 +1,75 @@
+no	location	terms	disposition	batch	source	note
+1	.github/workflows/check.yml:3	.venv;check-docs;requirements.txt;scripts/	改写	2	-	单作业的工作流（D2）
+2	.github/workflows/check.yml:4	scripts/;test_*.py	改写	2	-	单作业的工作流（D2）
+3	.github/workflows/check.yml:5	scripts/	改写	2	A05/T01 关闭（低）	单作业的工作流（D2），不按路径跳过
+4	.github/workflows/check.yml:77	scripts/	改写	2	-	单作业的工作流（D2）
+5	.github/workflows/check.yml:78	scripts/	改写	2	A05/T01 关闭（低）	单作业的工作流（D2），不按路径跳过
+6	.github/workflows/check.yml:88	requirements.txt	改写	2	-	单作业的工作流（D2）
+7	.github/workflows/check.yml:95	.venv;requirements.txt	改写	2	-	单作业的工作流（D2）
+8	.github/workflows/check.yml:99	.venv	改写	2	-	单作业的工作流（D2）
+9	.github/workflows/check.yml:100	.venv	改写	2	-	单作业的工作流（D2）
+10	.github/workflows/check.yml:101	requirements.txt	改写	2	-	单作业的工作流（D2）
+11	.github/workflows/check.yml:104	check-docs;scripts/	改写	2	-	单作业的工作流（D2）
+12	.github/workflows/check.yml:105	.venv	改写	2	-	单作业的工作流（D2）
+13	.github/workflows/check.yml:106	.venv;check-docs;scripts/	改写	2	-	单作业的工作流（D2）
+14	.github/workflows/check.yml:114	scripts/;test_*.py	改写	2	-	单作业的工作流（D2）
+15	.github/workflows/check.yml:115	.venv	改写	2	-	单作业的工作流（D2）
+16	.github/workflows/check.yml:118	scripts/;test_*.py	改写	2	-	单作业的工作流（D2）
+17	.github/workflows/check.yml:120	.venv	改写	2	-	单作业的工作流（D2）
+18	.gitignore:6	.venv	不改	2	-	待 ADR 定，建议保留：旧 worktree 中已有的 .venv 仍不进 git 状态
+19	AGENTS.md:27	.venv;check-docs	改写	2	-	文档变更的检查改为单一的门，不再提 .venv
+20	CONTRIBUTING.md:9	check-docs;scripts/	改写	2	-	check_metadata.py 已删；改为抽取器不读 atlas/ 下的文档
+21	CONTRIBUTING.md:127	.venv;PyYAML;check-docs;requirements.txt;scripts/	改写	2	A01/T02 关闭（低）;A01/T01 关闭（低）;A01/T00 关闭（过渡期）	“提交前检查”按单一的门重写（D4；DD-153 随之消失）
+22	CONTRIBUTING.md:132	.venv;check-docs;requirements.txt;scripts/;test_*.py	改写	2	A05/T01 关闭（低）	CI 一段照单作业重写；ledger-review.yml 的触发随路径过滤一并去掉
+23	README.md:42	scripts/	删去	2	-	scripts/ 一行
+24	README.md:48	.venv;PyYAML;check-docs;requirements.txt;scripts/	改写	2	-	首次运行与检查的命令
+25	docs/architecture/pi5-network-boot.md:127	scripts/	不改	-	-	指 casxi-system 的 scripts/，不是 koine
+26	docs/architecture/pi5-network-boot.md:135	.venv	不改	-	-	发布器用 casxi-system 自己的 .venv（同页 :138）
+27	docs/architecture/pi5-network-boot.md:138	.venv	不改	-	-	casxi-system 的 .venv
+28	docs/architecture/pi5-network-boot.md:158	.venv;scripts/	不改	-	-	casxi-system 的 .venv 与 scripts/
+29	docs/architecture/pi5-relay-control.md:44	.venv;scripts/	不改	-	-	casxi-system 的 .venv 与 scripts/
+30	docs/architecture/pi5-relay-control.md:57	.venv	改写	2	-	在 koine 根目录运行、只用标准库：改为系统的 python3，不再提本仓 .venv
+31	docs/architecture/pi5-relay-control.md:62	.venv	改写	2	-	同上一行的命令
+32	docs/architecture/runtime-integration.md:16	.venv	不改	-	-	泛指开发机的 .venv，不是 koine 的
+33	docs/architecture/runtime-integration.md:67	.venv	不改	-	-	泛指主机 .venv，不是 koine 的
+34	docs/governance/documents.md:33	scripts/;tests/*.py	改写	2	A01/T02 关闭（低）	类别 check 的路径规则不再命中文件：删去该行或改为 .githooks 等，照 ADR
+35	docs/governance/documents.md:35	requirements.txt	改写	2	-	repo-config 的路径规则去掉 requirements.txt
+36	docs/governance/documents.md:88	scripts/	不改	-	-	移植出处（移自 scripts/…），删去之后仍是事实
+37	docs/governance/documents.md:117	check-docs	改写	2	A01/T02 批 2（低）	“check-docs 原有的检查”改为抽取器的 doc-unreachable
+38	docs/governance/documents.md:141	scripts/	改写	2	A01/T02 开工（低）	check_metadata.py 已删；YAML 头的判定在 sources/front-matter.ts
+39	docs/governance/metadata.md:8	check-docs;scripts/	改写	2	A01/T01 关闭（低）;A01/T00 关闭（过渡期）	页首：YAML 头由抽取器检查
+40	docs/governance/metadata.md:13	PyYAML	改写	2	-	PyYAML 的安全加载改为解析层的 YAML 1.2（ADR-0042 决策 1 的修订，D3）
+41	docs/governance/metadata.md:18	check-docs	改写	2	A01/T02 关闭（低）;A01/T02 批 1（低）	check-docs 换成抽取器的解析层
+42	docs/governance/metadata.md:56	check-docs	不改	-	-	移植出处（从 check-docs 移入）
+43	docs/governance/metadata.md:246	check-docs	改写	2	A01/T02 关闭（低）;A01/T01 关闭（低）;A01/T00 关闭（过渡期）	体量的警告只出现在抽取器的输出与 CI 日志
+44	docs/governance/metadata.md:375	check-docs	改写	2	A01/T02 关闭（低）;A01/T02 批 1（低）	锚点由解析层生成
+45	docs/governance/metadata.md:410	scripts/	不改	-	-	移植出处（移自 scripts/…）
+46	docs/governance/metadata.md:426	scripts/	不改	-	-	移植出处（移自 scripts/…）
+47	docs/governance/metadata.md:433	scripts/	不改	-	-	“不进 scripts/”在删去之后仍成立
+48	docs/governance/metadata.md:674	check-docs	改写	2	-	演练的本机命令改为单作业的同一组命令
+49	docs/governance/metadata.md:1535	scripts/	改写	2	A01/T01 关闭（低）;A01/T00 关闭（过渡期）	常量所在改为抽取器
+50	docs/governance/metadata.md:1537	scripts/	改写	2	-	FOUR_KINDS_FROM 的删去照旧是事实，所在的脚本改写法
+51	docs/governance/metadata.md:1547	PyYAML	删去	2	A01/T00 关闭（过渡期）	“模板与检查”中装 PyYAML 的一段
+52	docs/governance/metadata.md:1550	.venv	删去	2	-	同上，命令
+53	docs/governance/metadata.md:1551	.venv;requirements.txt	删去	2	-	同上，命令
+54	docs/governance/metadata.md:1554	PyYAML;check-docs;requirements.txt;scripts/	改写	2	A01/T02 关闭（低）;A01/T00 关闭（过渡期）	requirements.txt 与 PyYAML 的两句删去，余下的测试命令照旧
+55	docs/governance/task-scoping.md:57	check-docs	改写	2	A01/T01 关闭（低）	TS-19：体量由抽取器核对
+56	docs/governance/task-scoping.md:66	scripts/	不改	-	-	移植出处（自 scripts/… 移入）
+57	docs/governance/task-scoping.md:83	.venv;check-docs;scripts/	改写	2	-	读法表 TS-10 koine 一格：批内的检查改为单作业的命令
+58	docs/governance/tracking.md:63	scripts/	不改	-	-	移植出处（移自 scripts/…）
+59	plans/koine.md:49	PyYAML;requirements.txt;scripts/	改写	2	任务行（D3）	“仓库与工具”：scripts/ 与 PyYAML 删去（ADR-0074 决策 5）
+60	plans/koine.md:83	scripts/	不改	-	-	版本表 0.3 一行的范围，退役之后仍是事实
+61	plans/koine.md:108	scripts/	不改	-	-	“合并”一条点名本任务的 ADR
+62	plans/koine.md:123	check-docs	不改	-	-	护栏 4 中 A00/T00 之前的历史
+63	tools/heavy/README.md:459	scripts/	不改	-	-	项目组工件目录中的路径
+64	tools/skills/koine-line/SKILL.md:60	.venv	改写	2	-	检查一步不再建 .venv；合并后快进 skills-live（D4）
+65	plans/koine.md:55	Python 检查	改写	2	任务行（D3）	“检查的唯一来源”：只剩抽取器一边（ADR-0074 决策 5）
+66	docs/governance/metadata.md:1059	两个解析器	改写	2	A01/T01 关闭（低）	K04 已退役，只剩一个解析器
+67	docs/governance/metadata.md:1069	两个解析器	改写	2	A01/T01 关闭（低）	K04 已退役，只剩一个解析器
+68	docs/governance/metadata.md:1079	两个解析器	改写	2	A01/T01 关闭（低）	K04 已退役，只剩一个解析器
+69	docs/governance/metadata.md:1089	两个解析器	改写	2	A01/T01 关闭（低）	K04 已退役，只剩一个解析器
+70	docs/governance/metadata.md:1101	两个解析器	改写	2	A01/T01 关闭（低）	K04 已退役，只剩一个解析器
+71	docs/governance/metadata.md:1110	两个解析器	改写	2	A01/T01 关闭（低）	K04 已退役，只剩一个解析器
+72	docs/governance/metadata.md:1120	两个解析器	改写	2	A01/T01 关闭（低）	K04 已退役，只剩一个解析器
+73	docs/governance/metadata.md:1131	两个解析器	改写	2	A01/T01 关闭（低）	K04 已退役，只剩一个解析器
+74	docs/governance/metadata.md:1216	两个解析器	改写	2	A01/T01 关闭（低）	K04 已退役，只剩一个解析器
