@@ -64,5 +64,6 @@ findings: [KD-338, KD-339, KD-340, KD-341]
 ## 审查
 
 - 级 0，1 轮、1 个视角、1 个代理（`krepi-353` 第 4 题）。
-- 第 1 轮看 `koine@744f80d9`：修改后可合并，必改 3、建议 8、nit 7，都已采纳。必改是 KD-340、KD-341 登为中级（见“依据”）、两处续引写全路径、写集缓冲的大小标明推算口径。
+- 第 1 轮看 `koine@ac518bd7`：修改后可合并，必改 3、建议 8、nit 7，都已采纳。必改是 KD-340、KD-341 登为中级（见“依据”）、两处续引写全路径、写集缓冲的大小标明推算口径。
 - 报告存在项目组工件目录 `artifacts/krepi/hotpath-review-2026-12-08/review/record/`（`record-level0.md`，SHA-256 `8b0255d8168bf169fbd62957e9e5ce2d4a87be10d1833ec52615558672deffc9`）。
+- 确认：1 个代理看 `koine@8eb30e5a`，第 1 轮各条都已落实；另提建议 2、nit 2，已采纳。报告 `record-verify.md`（同目录，SHA-256 `1548dd138bad1412f60be7be1b231562f510106ab9bc9ae7494b627e88c2bf6c`）。
