@@ -19,9 +19,10 @@ import { kindsWithResults, ledgerSpec } from '../../ledger/spec-json.ts';
 import { tableSpec } from '../../extractor/lib/spec.ts';
 import { JcsError, jcs } from '../../shared/ledger/jcs.ts';
 import { ENVELOPE, KINDS, kindOf } from '../../shared/ledger/kinds.ts';
-import { applyEvent, byCodePoint, emptyProjection, paint, replay, type LedgerEvent } from '../../shared/ledger/projection.ts';
+import { applyEvent, byCodePoint, emptyProjection, floorAfterRollback, paint, replay, type LedgerEvent } from '../../shared/ledger/projection.ts';
 import type { LedgerSpec } from '../../shared/ledger/spec.ts';
 import { deeperThan, validateEvent } from '../../shared/ledger/validate.ts';
+import { voidDrafts } from '../../ledger/rollback/rollback.ts';
 import { stopUntils } from '../../shared/ledger/wait.ts';
 
 const read = (name: string) => readFileSync(new URL(`../fixtures/ledger/${name}`, import.meta.url), 'utf8');
@@ -182,6 +183,52 @@ describe('projection', () => {
     expect(Object.keys(p.groups.shadow.cutovers)).toEqual([]);
     expect(Object.keys(p.groups.shadow.leases)).toEqual([]);
     expect(p.groups.main.subjects.koine).toBe(6);
+  });
+  it('after a rollback, the project\'s id.void acts on main (its unused leases; koine/0.3/A05/T02 no 128)', () => {
+    // The session writes it while the row reads 已回退, so its mode is shadow; the leases it voids are main's.
+    const ev = (seq: number, type: string, project: string, subject: string, payload: Record<string, unknown>, mode: string) =>
+      ({ seq, type, project, subject, mode, payload }) as LedgerEvent;
+    const p = replay(fileSpec, [
+      ev(1, 'id.lease', 'koine', 'DD', { from: 11, to: 20 }, 'ledger'),
+      ev(2, 'rollback', 'koine', 'koine', { stage: '0.3', commit: 'c'.repeat(40) }, 'shadow'),
+      ev(3, 'id.void', 'koine', 'DD', { from: 14, to: 20 }, 'shadow'),
+      // another project's void in shadow, with no rollback of its own, stays in the shadow group
+      ev(4, 'id.lease', 'krepi', 'KD', { from: 1, to: 10 }, 'shadow'),
+      ev(5, 'id.void', 'krepi', 'KD', { from: 1, to: 10 }, 'shadow'),
+    ]);
+    expect(p.groups.main.leases.DD.segments.map(s => [s.from, s.to, s.state])).toEqual([[11, 13, 'leased'], [14, 20, 'void']]);
+    expect([p.groups.main.subjects.DD, p.groups.shadow.subjects.DD]).toEqual([3, undefined]);
+    expect(Object.keys(p.groups.shadow.leases)).toEqual(['KD']);
+    expect(p.groups.shadow.leases.KD.segments.map(s => s.state)).toEqual(['void']);
+  });
+  it('after a rollback, only a void of numbers main still holds leased acts on main: a trial lease and its void stay in shadow (OD-D303; koine/0.3/A05/T02 review 1 M-1)', () => {
+    // 编号与租约: the trial leases do not take numbers, and the floor is the largest number the ledger handed out.
+    const ev = (seq: number, type: string, subject: string, payload: Record<string, unknown>, mode: string) =>
+      ({ seq, type, project: 'koine', subject, mode, payload }) as LedgerEvent;
+    const events = [
+      ev(1, 'genesis', 'koine', { fact: 'id.floor', value: { prefix: 'DD', max: 10 }, source: 's' }, 'ledger'),
+      ev(2, 'id.lease', 'DD', { from: 11, to: 20 }, 'ledger'),
+      ev(3, 'decision.open', 'DD-13', { tasks: [], criteria: [] }, 'ledger'),
+      ev(4, 'rollback', 'koine', { stage: '0.3', commit: 'c'.repeat(40) }, 'shadow'),
+    ];
+    const drafts = voidDrafts(fileSpec, replay(fileSpec, events).groups.main, 'koine');
+    expect(drafts.map(d => [d.subject, d.payload.from, d.payload.to])).toEqual([['DD', 14, 20]]);
+    const p = replay(fileSpec, [
+      ...events,
+      ...drafts.map((d, i) => ev(5 + i, d.type, d.subject, d.payload, 'shadow')),
+      // a trial in the shadow after the rollback: a lease past main's floor and a void of part of it
+      ev(6, 'id.lease', 'DD', { from: 21, to: 30 }, 'shadow'),
+      ev(7, 'id.void', 'DD', { from: 25, to: 30 }, 'shadow'),
+      // a void reaching past the numbers main holds leased is a trial's too
+      ev(8, 'id.void', 'DD', { from: 13, to: 21 }, 'shadow'),
+      // a later void of numbers main still holds leased (a stage close's) acts on main
+      ev(9, 'id.void', 'DD', { from: 11, to: 12 }, 'shadow'),
+    ]);
+    const segs = (g: 'main' | 'shadow') => p.groups[g].leases.DD.segments.map(s => `${s.from}-${s.to} ${s.state}`);
+    expect(segs('main')).toEqual(['11-12 void', '13-13 leased', '14-20 void']);
+    expect(floorAfterRollback(p.groups.main.leases.DD)).toBe(20);
+    expect(segs('shadow')).toEqual(['13-21 void', '22-24 leased', '25-30 void']);
+    expect([p.groups.main.subjects.DD, p.groups.shadow.subjects.DD]).toEqual([9, 8]);
   });
   it('criteria have three states: checked, pending and rejected; a later confirm clears a rejection', () => {
     // before the last event, the plan change's reopen

@@ -74,7 +74,7 @@ export class FakeServer implements LedgerServer {
         continue;
       }
       const p = replay(spec, this.events);
-      const g = p.groups[groupOfEvent(spec, ev as unknown as LedgerEvent)];
+      const g = p.groups[groupOfEvent(spec, ev as unknown as LedgerEvent, p.groups.main)];
       const last = Object.hasOwn(g.subjects, ev.subject as string) ? g.subjects[ev.subject as string] : 0;
       if (ev.expect !== last) return { status: 409, results: [...results, { index: i, status: 409, error: `expect ${String(ev.expect)} is stale: ${last}` }], ...this.head() };
       const s = this.inject(ev);
