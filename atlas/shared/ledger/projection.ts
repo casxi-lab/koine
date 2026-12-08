@@ -19,7 +19,7 @@
 //   stopped, paused, closed, result (the verification result), the criteria checked, pending and
 //   rejected, progress, work state, seq;
 // - decisions, leases (per prefix: the floor and painted segments leased, returned or void), notices
-//   (keyed by the seq of their notice.send), slots (per project), cutovers (per project), and the
+//   (keyed by the seq of their notice.send), slots (per project, then per stage), cutovers (per project), and the
 //   acknowledgements the group holds of notices in the other group (the shadow group's of main's).
 // The importer's genesis facts named after a kind (`slots.set`, `wait.set`, `task.stop`,
 // `task.pause`) act as that kind, and `decision.row` as a decision asked or answered
@@ -53,6 +53,7 @@ export interface TaskState {
 }
 export interface Decision { state: 'open' | 'answered'; tasks: string[]; criteria: string[]; file: string | null; sha256: string | null; seq: number }
 export interface Notice { kind: string; about: string; to: string[]; acked: string[]; project: string; seq: number }
+/** N of one stage of a project (`Group.slots[project][stage]`, DD-233). */
 export interface Slots { slots: number; decision: string; date: string; seq: number }
 export interface Cutover { state: 'cutover' | 'rollback'; stage: string; commit: string; deadline: string | null; seq: number }
 export interface Group {
@@ -61,7 +62,12 @@ export interface Group {
   decisions: Record<string, Decision>;
   leases: Record<string, Lease>;
   notices: Record<string, Notice>;
-  slots: Record<string, Slots>;
+  /**
+   * N by project, then by the stage it holds for (DD-233): the event's `stage`; an imported value's, its
+   * status page's. Each stage keeps its own, so N preset for the next stage leaves the current one's
+   * (review 1, M-2).
+   */
+  slots: Record<string, Record<string, Slots>>;
   cutovers: Record<string, Cutover>;
   /** Acknowledgements this group holds of notices it does not (the shadow group's trial acknowledgements of notices in main), by the notice's seq. */
   acks: Record<string, string[]>;
@@ -234,14 +240,45 @@ function genesisFact(spec: LedgerSpec, g: Group, ev: LedgerEvent, fact: unknown,
     t.work = workOf(spec, t);
     t.seq = ev.seq;
   } else if (fact === 'slots.set') {
+    // The importer holds one N per project (its page's): a removal takes the project's N away.
+    const stage = importedStage(spec, v);
     if (gone) delete g.slots[ev.subject];
-    else if (typeof v.slots === 'number' && Number.isSafeInteger(v.slots) && v.slots >= 1) {
-      g.slots[ev.subject] = { slots: v.slots, decision: typeof v.decision === 'string' ? v.decision : '', date: typeof v.date === 'string' ? v.date : '', seq: ev.seq };
+    else if (stage !== null && typeof v.slots === 'number' && Number.isSafeInteger(v.slots) && v.slots >= 1) {
+      setSlots(g, ev.subject, stage, { slots: v.slots, decision: typeof v.decision === 'string' ? v.decision : '', date: typeof v.date === 'string' ? v.date : '', seq: ev.seq });
     }
   } else if (fact === 'decision.row' && typeof v.id === 'string' && new RegExp(spec.shapes.decision).test(v.id)) {
     if (gone) delete g.decisions[v.id];
     else g.decisions[v.id] = { state: v.table === 'open' ? 'open' : 'answered', tasks: [], criteria: [], file: null, sha256: null, seq: ev.seq };
   }
+}
+
+/**
+ * The stage an imported `slots.set` holds for (DD-233): its value's `stage`, else that of the status
+ * page it was read from (`progress/projects/<project>-<stage>.md`, the importer's `page`), else null
+ * (a value whose stage cannot be told changes nothing).
+ */
+function importedStage(spec: LedgerSpec, v: Record<string, unknown>): string | null {
+  if (typeof v.stage === 'string' && new RegExp(spec.shapes.stage).test(v.stage)) return v.stage;
+  const m = typeof v.page === 'string' ? /^progress\/projects\/[a-z]+-([0-9]+\.[0-9]+)(?:-[a-z][0-9]{2})?\.md$/.exec(v.page) : null;
+  return m ? m[1] : null;
+}
+
+function setSlots(g: Group, project: string, stage: string, s: Slots): void {
+  (Object.hasOwn(g.slots, project) ? g.slots[project] : (g.slots[project] = dict<Slots>()))[stage] = s;
+}
+
+/**
+ * The N a stage of a project holds (DD-233): the `slots.set` of that stage, none for another stage's
+ * (each stage keeps its own; review 1, M-2). Without a stage (a caller that reads none), the last one
+ * written.
+ */
+export function slotsOf(g: Group, project: string, stage?: string): Slots | undefined {
+  const by = Object.hasOwn(g.slots, project) ? g.slots[project] : undefined;
+  if (!by) return undefined;
+  if (stage !== undefined) return Object.hasOwn(by, stage) ? by[stage] : undefined;
+  let last: Slots | undefined;
+  for (const s of Object.values(by)) if (!last || s.seq > last.seq) last = s;
+  return last;
 }
 
 /** Apply one stored event (its seq must be the next). */
@@ -274,7 +311,7 @@ export function applyEvent(spec: LedgerSpec, p: Projection, ev: LedgerEvent): vo
     case 'slot.assign': t!.slot = 'assign'; break;
     case 'slot.release': t!.slot = 'release'; break;
     case 'slots.set':
-      g.slots[ev.subject] = { slots: pl.slots as number, decision: pl.decision as string, date: pl.date as string, seq: ev.seq };
+      setSlots(g, ev.subject, pl.stage as string, { slots: pl.slots as number, decision: pl.decision as string, date: pl.date as string, seq: ev.seq });
       break;
     case 'decision.open':
       g.decisions[ev.subject] = { state: 'open', tasks: strList(pl.tasks), criteria: strList(pl.criteria), file: null, sha256: null, seq: ev.seq };
@@ -375,6 +412,27 @@ export function applyEvent(spec: LedgerSpec, p: Projection, ev: LedgerEvent): vo
     t.work = workOf(spec, t);
     t.seq = ev.seq;
   }
+}
+
+/**
+ * A deep copy that goes on alone (DD-217: the agent's working state is the stored events' projection
+ * with the queued events applied to a copy). The maps keep no prototype, as the projection's own do,
+ * so applying events to the copy gives what a replay gives, key for key.
+ */
+export function cloneProjection(p: Projection): Projection {
+  const copyDict = <T>(m: Record<string, T>, each: (v: T) => T): Record<string, T> => {
+    const out = dict<T>();
+    for (const k of Object.keys(m)) out[k] = each(m[k]);
+    return out;
+  };
+  const plain = <T>(v: T): T => structuredClone(v);
+  const group = (g: Group): Group => ({
+    subjects: copyDict(g.subjects, v => v),
+    tasks: copyDict(g.tasks, t => ({ ...plain(t), progress: copyDict(t.progress, v => v) })),
+    decisions: copyDict(g.decisions, plain), leases: copyDict(g.leases, plain), notices: copyDict(g.notices, plain),
+    slots: copyDict(g.slots, m => copyDict(m, plain)), cutovers: copyDict(g.cutovers, plain), acks: copyDict(g.acks, plain),
+  });
+  return { seq: p.seq, groups: { main: group(p.groups.main), shadow: group(p.groups.shadow) } };
 }
 
 /** The projection of events in seq order. */

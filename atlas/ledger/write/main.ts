@@ -1,0 +1,356 @@
+// The writing tool (koine/0.3/A03/T01 D1 and D3; ADR-0076 decision 4: the guards are atlas/shared's
+// one copy, run by the ledger agent): `npm run -s ledger:write -- <command> …` from a task's worktree
+// (forms.ts has the commands). Without --write a command previews: the drafts the agent completes
+// (project, mode, source, actor, expect; `at` by the agent's injected clock) and the guards' answer,
+// nothing signed or sent; an agent or a workflow hands that output back as a draft (`--json`), and
+// the session writes it with `submit --draft` (inventory no 1–4). With --write the drafts go to the
+// ledger agent's socket after its peer is checked (DD-203, client.ts); a draft refused for a stale
+// `expect` (`server-409`) is previewed again on what the agent now holds and sent once more (no 2).
+//
+// D3: the mode is the effectivity table's, read with ledger/agent/effectivity.ts (through the agent's
+// reading of main): a project without a row only previews; 影子 and 已回退 write `shadow`, 台账
+// `ledger` (no 83). The tool writes events only, no page, nothing twice (no 84). A number taken in
+// `shadow` is for comparison and does not go into a record (no 85). Every answer's queue (homelab
+// unreachable; the agent posts later) and the events refused when posted later are reported (no 80);
+// "租约用尽" is said as such (no 86). When the agent does not answer, the tool says why, writes
+// nothing and exits 3, and the preview is judged locally (local.ts; no 81). There is no `replay` and
+// no `status` (no 87). Batch opens are compared with the latest merged record that writes `batches`
+// (DD-207): a difference is a warning, never a refusal (no 38).
+//
+// Exit: 0 done, 1 refused (or a collision of `id verify`), 2 usage, 3 the agent unreachable, 4 the
+// socket's peer is not the agent's user.
+
+import { execFileSync } from 'node:child_process';
+import { readFileSync, realpathSync, writeFileSync } from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { GitRepo } from '../../extractor/lib/git.ts';
+import { latestBatches } from '../../shared/ledger/next.ts';
+import type { Answer, Outcome } from '../agent/agent.ts';
+import { modeFor } from '../agent/effectivity.ts';
+import { loadPeercred, PEERCRED_PATH, type ReadPeer } from '../agent/socket.ts';
+import { recognise } from '../agent/worktree.ts';
+import { AgentUnreachable, ask as askSocket, PeerMismatch, type ClientOptions } from './client.ts';
+import { draftOf, draftsOfPreview, one, OTHER_COMMANDS, parseArgv, SESSION_KINDS, startDraft, UsageError, USAGE, type Args } from './forms.ts';
+import { localAgent, readLocal, type Local } from './local.ts';
+import { filled, pendingClaims, placeholders, verifyNumbers, newNumbers } from './numbers.ts';
+
+const ROOT = fileURLToPath(new URL('../../..', import.meta.url));
+
+export interface WriteDeps {
+  argv: readonly string[];
+  env: Readonly<Record<string, string | undefined>>;
+  /** Where the tool was run (npm's INIT_CWD, else the process's). */
+  cwd: string;
+  now(): string;
+  out(line: string): void;
+  err(line: string): void;
+  /** The koine checkout's reading (local.ts); injected in tests. */
+  local?(koine: string): Promise<Local>;
+  ask?(o: ClientOptions, request: Record<string, unknown>): Promise<Answer>;
+  readPeer?(): ReadPeer;
+  /** A user name's uid (`id -u`). */
+  uidOf?(user: string): number;
+}
+
+class Exit extends Error {
+  constructor(readonly code: number, message: string) {
+    super(message);
+  }
+}
+
+/** The worktrees' root of a checkout under `…/worktrees/<repo>/<topic>` or `…/repos/<repo>`. */
+export function worktreesOf(root: string): string {
+  const up2 = path.resolve(root, '..', '..');
+  return path.basename(up2) === 'worktrees' ? up2 : path.resolve(root, '..', '..', 'worktrees');
+}
+
+export async function run(d: WriteDeps): Promise<number> {
+  try {
+    return await main(d);
+  } catch (e) {
+    if (e instanceof UsageError) {
+      d.err(`ledger:write: ${e.message}`);
+      d.err(USAGE);
+      return 2;
+    }
+    if (e instanceof Exit) {
+      d.err(`ledger:write: ${e.message}`);
+      return e.code;
+    }
+    throw e;
+  }
+}
+
+async function main(d: WriteDeps): Promise<number> {
+  const args = parseArgv(d.argv);
+  if (args.switches.has('help')) {
+    d.out(USAGE);
+    return 0;
+  }
+  const known = [...SESSION_KINDS, ...OTHER_COMMANDS.filter(c => c !== 'id'), 'id verify'];
+  if (!args.command) throw new UsageError('no command');
+  if (args.command === 'replay' || args.command === 'status') throw new UsageError(`there is no ${args.command}: the agent posts what waits itself, and every answer says what waits and what was refused (inventory no 87)`);
+  if (!known.includes(args.command)) throw new UsageError(`no command ${args.command}`);
+  const cwd = realpathSync(path.resolve(one(args, 'cwd') ?? d.cwd));
+  const koine = path.resolve(one(args, 'koine') ?? ROOT);
+  const worktrees = path.resolve(one(args, 'worktrees') ?? d.env.ATLAS_LEDGER_WORKTREES ?? worktreesOf(koine));
+  const local = await (d.local ?? readLocal)(koine);
+  const spec = local.pages.spec;
+
+  if (args.command === 'id verify' || args.command === 'pending') return numbersCommand(d, args, koine, local);
+
+  const where = recognise(cwd, realpathOr(worktrees), spec.projects);
+  if (where.kind === 'refused') throw new Exit(1, `${cwd}: ${where.reason}`);
+  const project = where.kind === 'project' ? where.project : undefined;
+  const state = project ? local.pages.effectivity.get(project) : undefined;
+  const mode = project ? modeFor(state, 'session') : undefined;
+  const write = args.switches.has('write');
+  if (project) d.out(`${project}: ${state ? `${state} in the effectivity table, mode ${mode}` : 'no row in the effectivity table: preview only'}`);
+  else d.out(`${cwd} is in no worktree: drafts of no task wait, unsigned, until sent from their project's worktree`);
+  if (write && project && !mode) throw new Exit(1, `${project} has no row in the effectivity table: preview only (三种模式)`);
+
+  const actor = actorOf(args, d.env);
+  const agent = agentOptions(d, args, write || args.command === 'take' || args.command === 'fill' || args.command === 'flush');
+  const toAgent = (request: Record<string, unknown>) => (d.ask ?? askSocket)(agent!, { ...request, cwd, actor });
+
+  switch (args.command) {
+    case 'flush': {
+      const a = await reach(() => toAgent({ op: 'flush' }));
+      report(d, a);
+      return a.ok ? 0 : 1;
+    }
+    case 'take':
+      return take(d, args, toAgent, write);
+    case 'fill':
+      return fill(d, args, cwd, toAgent, write, mode, spec);
+  }
+
+  const drafts = args.command === 'submit' ? draftsOfPreview(readFileSync(path.resolve(cwd, need(one(args, 'draft'), '--draft')), 'utf8'))
+    : [args.command === 'start' ? startDraft(args) : draftOf(args.command, args, { spec, cwd, ...(project ? { project } : {}), ...(project && local.pages.stages.get(project) ? { stage: local.pages.stages.get(project) } : {}) })];
+  for (const w of batchWarnings(local, drafts)) d.err(`warning: ${w}`);
+
+  // The preview: the agent's, or the local one while the agent does not answer.
+  let first: Answer;
+  let unreachable: string | undefined;
+  try {
+    if (!agent) throw new AgentUnreachable('no --socket and --agent-user (ATLAS_LEDGER_SOCKET, ATLAS_LEDGER_AGENT_USER)');
+    first = await toAgent({ op: 'preview', events: drafts });
+  } catch (e) {
+    if (e instanceof PeerMismatch) throw new Exit(4, e.message);
+    if (!(e instanceof AgentUnreachable)) throw e;
+    unreachable = e.message;
+    d.err(`the ledger agent does not answer: ${e.message}`);
+    d.err(`local preview on origin/ledger${local.ledger ? ` at seq ${local.events.at(-1)?.seq ?? 0}${local.ledger.at ? `, exported at ${local.ledger.at}` : ''}` : ' (no branch: no events)'}`);
+    first = await localAgent(local, realpathOr(worktrees), d.now).handle({ op: 'preview', cwd, actor, events: drafts });
+  }
+  print(d, args, first);
+  if (!first.ok) return 1;
+  if (!write) return 0;
+  if (unreachable) throw new Exit(3, `nothing was written: ${unreachable}`);
+  if (!project) {
+    // Outside a worktree the drafts wait unjudged (inventory no 82).
+    const a = await reach(() => toAgent({ op: 'submit', events: drafts }));
+    print(d, args, a);
+    return a.ok ? 0 : 1;
+  }
+  // Write what was previewed (the ids kept), once more after a stale expect.
+  let pending = (first.outcomes ?? []).map((o, i) => ({ ...drafts[i], id: o.id }));
+  for (let attempt = 0; ; attempt++) {
+    const a = await reach(() => toAgent({ op: 'submit', events: pending }));
+    print(d, args, a);
+    const at = (a.outcomes ?? []).findIndex(o => o.status === 'refused');
+    const stale = at !== -1 && a.outcomes![at].code === 'server-409';
+    if (!stale || attempt > 0) return a.ok ? 0 : 1;
+    d.err('the expect was stale: previewed again on what the ledger holds now');
+    const rest = pending.slice(at).map(({ id: _id, ...x }) => x);
+    const again = await reach(() => toAgent({ op: 'preview', events: rest }));
+    print(d, args, again);
+    if (!again.ok) return 1;
+    pending = (again.outcomes ?? []).map((o, i) => ({ ...rest[i], id: o.id }));
+  }
+}
+
+async function reach(f: () => Promise<Answer>): Promise<Answer> {
+  try {
+    return await f();
+  } catch (e) {
+    if (e instanceof PeerMismatch) throw new Exit(4, e.message);
+    if (e instanceof AgentUnreachable) throw new Exit(3, `nothing was written: ${e.message}`);
+    throw e;
+  }
+}
+
+const need = (v: string | undefined, what: string): string => {
+  if (v === undefined) throw new UsageError(`${what} is needed`);
+  return v;
+};
+
+function realpathOr(p: string): string {
+  try {
+    return realpathSync(p);
+  } catch {
+    return p;
+  }
+}
+
+function actorOf(args: Args, env: WriteDeps['env']): Record<string, string> {
+  const label = one(args, 'label') ?? env.ATLAS_SESSION_LABEL;
+  if (!label) throw new UsageError('the session\'s name: --label or ATLAS_SESSION_LABEL');
+  const session = one(args, 'session') ?? 'project';
+  const role = one(args, 'role');
+  return { session, label, ...(role ? { role } : {}) };
+}
+
+/** The socket and the agent's uid; undefined when not given and not needed. */
+function agentOptions(d: WriteDeps, args: Args, needed: boolean): ClientOptions | undefined {
+  const socket = one(args, 'socket') ?? d.env.ATLAS_LEDGER_SOCKET;
+  const user = one(args, 'agent-user') ?? d.env.ATLAS_LEDGER_AGENT_USER;
+  if (!socket || !user) {
+    if (needed) throw new UsageError('the ledger agent: --socket and --agent-user (ATLAS_LEDGER_SOCKET, ATLAS_LEDGER_AGENT_USER)');
+    return undefined;
+  }
+  const agentUid = /^[0-9]+$/.test(user) ? Number(user) : (d.uidOf ?? uidOf)(user);
+  return { socket, agentUid, readPeer: (d.readPeer ?? (() => loadPeercred(PEERCRED_PATH)))() };
+}
+
+function uidOf(user: string): number {
+  try {
+    return Number(execFileSync('id', ['-u', user], { encoding: 'utf8' }).trim());
+  } catch {
+    throw new UsageError(`no user ${user}`);
+  }
+}
+
+/** DD-207 (inventory no 38): a batch.open whose criteria differ from those the latest merged record that writes `batches` gives that batch. */
+export function batchWarnings(local: Local, drafts: readonly Record<string, unknown>[]): string[] {
+  const out: string[] = [];
+  for (const dr of drafts) {
+    if (dr.type !== 'batch.open') continue;
+    const task = String(dr.subject);
+    const pl = dr.payload as { batch?: unknown; criteria?: unknown };
+    const stage = local.pages.plan.stages.find(s => s.tasks.some(t => t.id === task));
+    if (!stage) continue;
+    const batches = latestBatches(stage, task);
+    const want = batches?.[String(pl.batch)];
+    const given = Array.isArray(pl.criteria) ? (pl.criteria as string[]) : [];
+    if (!batches) out.push(`${task}: no merged record of it writes batches; the criteria of batch ${String(pl.batch)} are not compared (DD-207)`);
+    else if (!want) out.push(`${task}: the latest record that writes batches gives no batch ${String(pl.batch)} (DD-207)`);
+    else if ([...want].sort().join() !== [...given].sort().join()) out.push(`${task}: batch ${String(pl.batch)} opens with ${given.join(',') || 'no criterion'}; the latest record that writes batches gives ${want.join(',') || 'none'} (DD-207)`);
+  }
+  return out;
+}
+
+function outcomeLine(o: Outcome): string {
+  const what = o.event ? `${String(o.event.type)} ${String(o.event.subject)}` : o.id ?? '';
+  switch (o.status) {
+    case 'preview':
+      return `  ${o.index}: preview ${what}: the guards pass; mode ${String(o.event?.mode)}, expect ${String(o.event?.expect)}, id ${String(o.event?.id)}`;
+    case 'stored':
+      return `  ${o.index}: stored as seq ${o.seq} (${o.id})`;
+    case 'queued':
+      return `  ${o.index}: queued (${o.id ?? 'unsigned'}): homelab is not reachable; the agent posts it when it is`;
+    case 'outside':
+      return `  ${o.index}: ${o.reason}`;
+    case 'skipped':
+      return `  ${o.index}: not sent (an event before it was refused)`;
+    default:
+      return `  ${o.index}: refused: ${o.code}: ${o.code === 'lease-exhausted' ? `租约用尽 (${o.reason})` : o.reason}`;
+  }
+}
+
+/** What waits and what was refused when posted later (inventory no 80), every answer. */
+function report(d: WriteDeps, a: Answer): void {
+  if (!a.ok && a.code) d.err(`refused: ${a.code}: ${a.code === 'lease-exhausted' ? `租约用尽 (${a.reason})` : a.reason}`);
+  if (a.waiting) d.out(`${a.waiting} event(s) of this project wait in the agent's queue; it posts them when homelab answers`);
+  for (const r of a.rejected ?? []) d.err(`refused when posted later: ${r.type} ${r.subject} (${r.id}): ${r.code}: ${r.reason}`);
+}
+
+function print(d: WriteDeps, args: Args, a: Answer): void {
+  if (args.switches.has('json')) d.out(JSON.stringify(a, null, 2));
+  else for (const o of a.outcomes ?? []) d.out(outcomeLine(o));
+  report(d, a);
+}
+
+async function take(d: WriteDeps, args: Args, toAgent: (r: Record<string, unknown>) => Promise<Answer>, write: boolean): Promise<number> {
+  const prefix = args.positionals[0];
+  if (!prefix || args.positionals.length > 1) throw new UsageError('take <prefix>');
+  if (!write) {
+    d.out(`preview: with --write, the next number of ${prefix} from this project's lease`);
+    return 0;
+  }
+  const a = await reach(() => toAgent({ op: 'take', prefix }));
+  report(d, a);
+  if (!a.ok) return 1;
+  d.out(`${a.number}${a.mode === 'shadow' ? ' (shadow: a trial for comparison; it does not go into a record, 三种模式)' : ''}`);
+  return 0;
+}
+
+async function fill(d: WriteDeps, args: Args, cwd: string, toAgent: (r: Record<string, unknown>) => Promise<Answer>, write: boolean, mode: string | undefined, spec: Local['pages']['spec']): Promise<number> {
+  if (args.positionals.length === 0) throw new UsageError('fill <file> …');
+  const texts = new Map(args.positionals.map(f => [path.resolve(cwd, f), readFileSync(path.resolve(cwd, f), 'utf8')]));
+  const ps = placeholders(spec, texts);
+  if (ps instanceof Error) throw new Exit(1, ps.message);
+  for (const p of ps) d.out(`{{${p.prefix}:${p.label}}}: ${p.count} place(s) in ${p.files.map(f => path.relative(cwd, f)).join(', ')}`);
+  if (ps.length === 0) return 0;
+  if (!write) {
+    d.out(`preview: with --write, ${ps.length} number(s) are taken from this project's leases and written in`);
+    return 0;
+  }
+  if (mode !== 'ledger') throw new Exit(1, `the project writes ${mode ?? 'no event'}: numbers of a shadow trial do not go into a record (三种模式); take them as before the cutover`);
+  const numbers = new Map<string, string>();
+  for (const p of ps) {
+    const a = await reach(() => toAgent({ op: 'take', prefix: p.prefix }));
+    report(d, a);
+    if (!a.ok || !a.number) throw new Exit(1, `{{${p.prefix}:${p.label}}} not filled; nothing was written${numbers.size ? ` (taken and unused: ${[...numbers.values()].join(', ')})` : ''}`);
+    numbers.set(`${p.prefix}:${p.label}`, a.number);
+    d.out(`{{${p.prefix}:${p.label}}} → ${a.number}`);
+  }
+  for (const [f, t] of filled(texts, numbers)) writeFileSync(f, t);
+  return 0;
+}
+
+async function numbersCommand(d: WriteDeps, args: Args, koine: string, local: Local): Promise<number> {
+  const git = new GitRepo(koine);
+  const base = one(args, 'base') ?? 'origin/main';
+  let rev = one(args, 'rev') ?? 'HEAD';
+  const pr = one(args, 'pr');
+  if (pr !== undefined) {
+    if (!/^[0-9]+$/.test(pr) || one(args, 'rev') !== undefined) throw new UsageError('--pr <number>, without --rev');
+    await git.run(['fetch', '--quiet', 'origin', `refs/pull/${pr}/head`]);
+    rev = (await git.run(['rev-parse', 'FETCH_HEAD'])).trim();
+  }
+  const spec = local.pages.spec;
+  if (args.command === 'id verify') {
+    const v = await verifyNumbers(git, spec, rev, base);
+    d.out(`id verify: ${rev} against ${base} (merge base ${v.from.slice(0, 8)}): ${v.fresh.length} new number(s)`);
+    for (const c of v.collisions) d.out(`  ${c.path}:${c.line}: ${c.message}`);
+    if (v.collisions.length === 0) d.out('  no collision');
+    return v.collisions.length === 0 ? 0 : 1;
+  }
+  const from = (await git.run(['merge-base', base, rev])).trim();
+  const fresh = await newNumbers(git, spec, from, rev);
+  const records = await pendingClaims(git, spec, from, rev, local.events);
+  if (args.switches.has('json')) {
+    d.out(JSON.stringify({ rev, base, from, numbers: fresh, records }, null, 2));
+    return 0;
+  }
+  d.out(`pending: ${pr !== undefined ? `koine#${pr} (${rev.slice(0, 8)})` : rev} against ${base} (merge base ${from.slice(0, 8)})`);
+  for (const r of records) {
+    d.out(`  ${r.path}`);
+    for (const c of r.claims) d.out(`    claims ${c.claim} ${c.subject}${Object.keys(c.values).length ? ` ${JSON.stringify(c.values)}` : ''}`);
+    for (const c of r.proposed) d.out(`    proposed in the ledger${c.group === 'shadow' ? ' (shadow)' : ''}, not yet confirmed: ${c.claim} ${c.subject} (seq ${c.seq})`);
+  }
+  d.out(`  new numbers: ${fresh.length ? fresh.map(x => `${x.token} (${x.path}:${x.line})`).join(', ') : 'none'}`);
+  return 0;
+}
+
+if (process.argv[1] && realpathSync(process.argv[1]) === realpathSync(fileURLToPath(import.meta.url))) {
+  run({
+    argv: process.argv.slice(2), env: process.env, cwd: process.env.INIT_CWD ?? process.cwd(),
+    now: () => `${new Date().toISOString().slice(0, 19)}Z`, out: l => process.stdout.write(`${l}\n`), err: l => process.stderr.write(`${l}\n`),
+  }).then(code => process.exit(code), e => {
+    process.stderr.write(`ledger:write: ${(e as Error).stack ?? (e as Error).message}\n`);
+    process.exit(1);
+  });
+}

@@ -32,7 +32,7 @@ import { jcs } from '../../shared/ledger/jcs.ts';
 import { ZERO_HASH } from '../../shared/ledger/kinds.ts';
 import { groupOfEvent, replay, type LedgerEvent, type TaskState } from '../../shared/ledger/projection.ts';
 import { shownWait, shownWork, stopUntilOf, stopUntils } from '../../shared/ledger/wait.ts';
-import { A, ACTOR, FakeServer, samplePlan, spec } from './agent-fixture.ts';
+import { A, ACTOR, FakeServer, sampleEffectivity, samplePlan, spec } from './agent-fixture.ts';
 
 const ATLAS = fileURLToPath(new URL('../../', import.meta.url));
 const ROOT = path.resolve(ATLAS, '..');
@@ -689,7 +689,7 @@ describe('snapshots (rows 70–72 and 91)', () => {
   const t2 = 'koine/0.3/A05/T02';
   const t3 = 'koine/0.3/A03/T01';
   const files = (evs: LedgerEvent[], v: ExportView = view()) => {
-    return snapshotFiles(spec, replay(spec, evs), Extras.from(spec, evs), v);
+    return snapshotFiles(spec, replay(spec, evs), Extras.from(spec, evs), v, evs);
   };
   const rows = (text: string) => text.trimEnd().split('\n').map(l => l.split('\t'));
   const { privateKey } = generateKeyPairSync('ed25519');
@@ -763,7 +763,7 @@ describe('snapshots (rows 70–72 and 91)', () => {
       { type: 'id.void', subject: 'OD-D', payload: { from: 262, to: 263 } },
       { type: 'notice.send', subject: 'koine', payload: { to: ['kalyx', 'kosmo'], about: 'koine#920', kind: 'shared-page' } },
       { type: 'notice.ack', subject: 'koine', payload: { notice: 10, from: 'kalyx', summary: 'ok' }, project: 'kalyx' },
-      { type: 'slots.set', subject: 'koine', payload: { slots: 4, decision: 'OD-D251', date: '2026-12-05' } },
+      { type: 'slots.set', subject: 'koine', payload: { slots: 4, decision: 'OD-D251', date: '2026-12-05', stage: '0.3' } },
     ]);
     const out = files(evs);
     expect(rows(out.files.get('snapshot/koine-0.3/decisions.tsv')!)).toEqual([
@@ -780,6 +780,36 @@ describe('snapshots (rows 70–72 and 91)', () => {
     ]);
     expect(out.files.get('snapshot/koine-0.3/notices.tsv')).toBe('seq\tkind\tabout\tto\tacked\n10\tshared-page\tkoine#920\tkalyx;kosmo\tkalyx\n');
     expect(out.files.get('snapshot/koine-0.3/slots.tsv')).toBe('slots\tdecision\tdate\tseq\n4\tOD-D251\t2026-12-05\t12\n');
+  });
+  it('T60 is written in the directory of the stage its slots.set names, not after the next stage is instantiated (DD-233)', () => {
+    const evs = sealed(privateKey, [
+      { type: 'id.lease', subject: 'OD-D', payload: { from: 251, to: 260 } },
+      { type: 'decision.open', subject: 'OD-D251', payload: { question: 'q', options: ['a'], tasks: [], criteria: [], asked_by: 'x' } },
+      { type: 'decision.answer', subject: 'OD-D251', payload: { answer: 'a', answered_by: 'owner', file: 'koine-03/od-d251.json', sha256: 'b'.repeat(64) } },
+      { type: 'slots.set', subject: 'koine', payload: { slots: 6, decision: 'OD-D251', date: '2026-12-05', stage: '0.2' } },
+    ]);
+    const out = files(evs);
+    expect(out.files.has('snapshot/koine-0.3/slots.tsv')).toBe(false);
+    expect(out.files.has('snapshot/koine-0.3/decisions.tsv')).toBe(true);
+  });
+  it('T60 of the current stage keeps its N when the owner presets the next stage\'s (DD-233; review 1, M-2)', () => {
+    const evs = sealed(privateKey, [
+      { type: 'id.lease', subject: 'OD-D', payload: { from: 251, to: 260 } },
+      { type: 'decision.open', subject: 'OD-D251', payload: { question: 'q', options: ['a'], tasks: [], criteria: [], asked_by: 'x' } },
+      { type: 'decision.answer', subject: 'OD-D251', payload: { answer: 'a', answered_by: 'owner', file: 'koine-03/od-d251.json', sha256: 'b'.repeat(64) } },
+      { type: 'slots.set', subject: 'koine', payload: { slots: 6, decision: 'OD-D251', date: '2026-12-05', stage: '0.3' } },
+      { type: 'slots.set', subject: 'koine', payload: { slots: 2, decision: 'OD-D251', date: '2026-12-06', stage: '0.4' } },
+    ]);
+    expect(files(evs).files.get('snapshot/koine-0.3/slots.tsv')).toBe('slots\tdecision\tdate\tseq\n6\tOD-D251\t2026-12-05\t4\n');
+  });
+  it('T58 lists an ADR number under the project that leased it (OD-D301 question 2)', () => {
+    const evs = sealed(privateKey, [
+      { type: 'id.lease', subject: 'ADR', payload: { from: 84, to: 84 }, project: 'kalyx' },
+      { type: 'id.lease', subject: 'ADR', payload: { from: 85, to: 85 } },
+    ]);
+    expect(rows(files(evs, view({ taken: p => (p === 'ADR' ? [84, 85] : []) })).files.get('snapshot/koine-0.3/leases.tsv')!)).toEqual([
+      [...KNOWN.T58], ['ADR', '85', '85', '-', '用尽', '2'],
+    ]);
   });
   it('T58\'s next skips the numbers the agent handed to sessions and no event names yet (review L2)', () => {
     const evs = sealed(privateKey, [
@@ -937,5 +967,51 @@ describe('at most 30 seconds (row 74) and the agent\'s status (row 75)', () => {
     await s.exporter.tick();
     const a = await agent.handle({ op: 'status', cwd: '/w/worktrees/koine/0.3-x', actor: ACTOR });
     expect(a).toMatchObject({ ok: true, koine: 'a'.repeat(40), export: { state: 'exported', head: { seq: 1 } } });
+  });
+});
+
+describe('the agent\'s kept projection (DD-217; koine/0.3/A03/T01 no 88)', () => {
+  it('the snapshot is made from the projection before the export waits for git: a request the agent serves meanwhile is not in the batch\'s snapshot (review 1, M-1)', LIMIT, async () => {
+    const { privateKey } = generateKeyPairSync('ed25519');
+    const store = new Store(tmp());
+    let agent!: Agent;
+    const s = setup({ key: privateKey, mirror: () => store.mirror(), projection: (seq, sp) => agent.projectionAt(seq, sp) });
+    agent = new Agent({
+      spec, store, server: s.server, key: privateKey, worktrees: '/w/worktrees', plan: samplePlan(), effectivity: sampleEffectivity({ koine: '台账' }),
+      now: () => '2026-12-05T10:00:00Z',
+    });
+    const ask = (op: 'submit' | 'preview', about: string) => agent.handle({ op, cwd: '/w/worktrees/koine/0.3-x', actor: ACTOR, events: [{ type: 'notice.send', subject: A, payload: { to: ['krepi'], about, kind: 'consult' } }] });
+    const send = async (about: string) => expect(await ask('submit', about)).toMatchObject({ ok: true });
+    await send('koine#1');
+    await s.exporter.tick();
+    await send('koine#2');
+    // The repository's read of the events file waits until the agent has served another writer.
+    const repo = s.deps.repo;
+    const read = repo.read.bind(repo);
+    let reached!: () => void;
+    let release!: () => void;
+    const waiting = new Promise<void>(r => (reached = r));
+    const held = new Promise<void>(r => (release = r));
+    repo.read = async (commit, file) => {
+      if (file.startsWith('events/')) {
+        reached();
+        await held;
+      }
+      return read(commit, file);
+    };
+    const tick = s.exporter.tick();
+    await waiting;
+    // Another writer's event is stored; the next request (a preview) moves the agent's projection on to it.
+    await send('koine#3');
+    expect(await ask('preview', 'koine#4')).toMatchObject({ ok: true });
+    release();
+    expect(await tick).toMatchObject({ state: 'exported', head: { seq: 2 } });
+    expect(JSON.parse(show(s.origin, 'HEAD.json'))).toMatchObject({ seq: 2 });
+    // The snapshot is the replay's of the events up to the batch's last seq, not past it.
+    const two = store.mirror().slice(0, 2);
+    const want = snapshotFiles(spec, replay(spec, two), Extras.from(spec, two), view(), two).files;
+    expect(want.get('snapshot/koine-0.3/notices.tsv')).toContain('koine#2');
+    for (const [file, text] of want) expect(show(s.origin, file)).toBe(text);
+    expect(show(s.origin, 'snapshot/koine-0.3/notices.tsv')).not.toContain('koine#3');
   });
 });

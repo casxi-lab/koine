@@ -19,7 +19,7 @@ import { Agent } from '../../ledger/agent/agent.ts';
 import { Store } from '../../ledger/agent/store.ts';
 import { Extras, RENDER_MARK, snapshotFiles, type ExportView } from '../../ledger/export/snapshot.ts';
 import { compareRendered, normalCell, unexplained, UNEXPLAINED } from '../../ledger/import/compare.ts';
-import { importAt, IMPORTER_ACTOR, parseConfirmed, RECORDED_ELSEWHERE, RECORDED_NONE, RESERVED_FINDING, type Confirmed, type ImportResult } from '../../ledger/import/importer.ts';
+import { adrFloor, importAt, IMPORTER_ACTOR, parseConfirmed, RECORDED_ELSEWHERE, RECORDED_NONE, RESERVED_FINDING, type Confirmed, type ImportResult } from '../../ledger/import/importer.ts';
 import { fromRoot, toRoot } from '../../ledger/import/links.ts';
 import { simulate } from '../../ledger/import/main.ts';
 import { PlanSource } from '../../ledger/plan.ts';
@@ -542,7 +542,7 @@ describe('the rendered page and the comparison (D1: no 15, 18, 19)', () => {
     const snap = snapshotFiles(spec, p, Extras.from(spec, events), view, events);
     const status = snap.files.get('snapshot/koine-0.3/status.md')!;
     expect(status).toBe(renderStatus({ spec, names }, 'koine', '0.3', events));
-    expect(snap.files.get('snapshot/koine-0.3/slots.tsv')).toBe(`slots\tdecision\tdate\tseq\n6\tOD-D274\t2026-12-05\t${p.groups.main.slots.koine.seq}\n`);
+    expect(snap.files.get('snapshot/koine-0.3/slots.tsv')).toBe(`slots\tdecision\tdate\tseq\n6\tOD-D274\t2026-12-05\t${p.groups.main.slots.koine['0.3'].seq}\n`);
     expect(snap.files.get('snapshot/kyto-0.1/slots.tsv')).toBeUndefined();
     // the decisions imported are T57's rows (asked and answered)
     expect(snap.files.get('snapshot/koine-0.3/decisions.tsv')!.split('\n').slice(1, -1).map(l => l.split('\t').slice(0, 2))).toEqual([['OD-D274', '已决定'], ['OD-D285', '已决定'], ['OD-D290', '待决']]);
@@ -881,5 +881,22 @@ describe('the continuous mirror (D2: no 23–27) and the held closes (DD-224)', 
     expect(w.reconciler.status()?.held).toEqual([]);
     // the hourly self-check computes the same events again from the start, with the import's held close
     expect(await w.reconciler.selfCheck()).toEqual({ ok: true, problems: [] });
+  });
+});
+
+describe('the floor of ADR numbers (koine/0.3/A03/T01 inventory no 20; OD-D301 question 4)', () => {
+  const STAGES: Record<string, string> = { koine: '0.3', krepi: '0.1', kalyx: '0.2', kosmo: '0.1', kyto: '0.1' };
+  const tracking = (rows: Record<string, string>) => ['# 跟踪约定', '', '## 台账生效表', '', '| 项目 | 阶段 | 状态 |', '| --- | --- | --- |',
+    ...Object.entries(rows).map(([p, st]) => `| ${p} | ${STAGES[p]} | ${st} |`), ''].join('\n');
+  const tree = (rows: Record<string, string>) => ({
+    commit: 'a'.repeat(40),
+    read: async (p: string) => (p === 'docs/governance/tracking.md' ? tracking(rows) : undefined),
+    list: async (dir: string) => (dir === 'docs/decisions' ? ['docs/decisions/0076-a.md', 'docs/decisions/0083-b.md', 'docs/decisions/README.md'].map(path => ({ path, blob: 'b' })) : []),
+  }) as unknown as GitTree;
+  const five = Object.fromEntries(Object.keys(STAGES).map(p => [p, '台账']));
+  it('is written once every leasing project reads 台账 (the import of the last cutover): the highest ADR of docs/decisions/', async () => {
+    expect(await adrFloor(tree(five), spec, TS)).toEqual({ prefix: 'ADR', max: 83, path: 'docs/decisions/0083-b.md', line: 1 });
+    expect(await adrFloor(tree({ ...five, kyto: '影子' }), spec, TS)).toBeUndefined();
+    expect(await adrFloor(tree({ koine: '台账' }), spec, TS)).toBeUndefined();
   });
 });

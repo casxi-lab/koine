@@ -19,7 +19,8 @@ import { kindsWithResults, ledgerSpec } from '../../ledger/spec-json.ts';
 import { tableSpec } from '../../extractor/lib/spec.ts';
 import { JcsError, jcs } from '../../shared/ledger/jcs.ts';
 import { ENVELOPE, KINDS, kindOf } from '../../shared/ledger/kinds.ts';
-import { applyEvent, byCodePoint, emptyProjection, floorAfterRollback, paint, replay, type LedgerEvent } from '../../shared/ledger/projection.ts';
+import { FactsIndexer, factsIndex, type FactsIndex } from '../../shared/ledger/facts.ts';
+import { applyEvent, byCodePoint, cloneProjection, emptyProjection, floorAfterRollback, paint, replay, type LedgerEvent } from '../../shared/ledger/projection.ts';
 import type { LedgerSpec } from '../../shared/ledger/spec.ts';
 import { deeperThan, validateEvent } from '../../shared/ledger/validate.ts';
 import { voidDrafts } from '../../ledger/rollback/rollback.ts';
@@ -250,8 +251,10 @@ describe('projection', () => {
   });
   it('the importer\'s facts named after a kind act as that kind; removed undoes them (koine/0.3/A05/T02 no 13, 16, 17)', () => {
     const g = replay(fileSpec, events).groups.main;
-    const { seq: _s, ...slots } = g.slots.kyto;
+    const { seq: _s, ...slots } = g.slots.kyto['0.1'];
     expect(slots).toEqual({ slots: 2, decision: 'OD-M12', date: '2026-12-05' });
+    // N preset for 0.4 while 0.3 runs: each stage keeps its own (DD-233; review 1, M-2).
+    expect(Object.keys(g.slots.koine).map(s => [s, g.slots.koine[s].slots])).toEqual([['0.3', 4], ['0.4', 2]]);
     expect(g.decisions['OD-D230'].state).toBe('answered');
     expect(Object.hasOwn(g.decisions, 'OD-D246')).toBe(false);
     expect([g.tasks['koine/0.3/C00/T05'].stopped, g.tasks['koine/0.3/C00/T05'].work]).toEqual([false, 'PLANNED']);
@@ -320,5 +323,75 @@ describe('projection', () => {
       { from: 4, to: 4, state: 'returned', seq: 2 },
       { from: 5, to: 12, state: 'leased', seq: 3 },
     ]);
+  });
+});
+
+describe('DD-217: the projection and the index kept event by event are a replay\'s (koine/0.3/A03/T01 inventory no 88)', () => {
+  // The random chain, then imported facts it lacks (a wait, a stop and a pause set and removed, a
+  // finding row open then closed, the slots of a status page), so the index's genesis side is read too.
+  const chain = randomChain(spec);
+  const last = chain[chain.length - 1];
+  const task = 'koine/0.3/A03/T01';
+  const facts: [string, Record<string, unknown>][] = [
+    ['wait.set', { task, reason: 'decision', criteria: ['D1'], on: 'OD-D301', until: '—' }],
+    ['task.stop', { task, until: '—' }],
+    ['task.pause', { task }],
+    ['finding.row', { id: 'DD-900', table: 'open', state: 'OPEN', stage: 'koine/0.3', assignees: [task] }],
+    ['slots.set', { slots: 2, decision: 'OD-D1', date: '2026-12-01', page: 'progress/projects/koine-0.3.md' }],
+    ['wait.set', { task, removed: true }],
+    ['finding.row', { id: 'DD-900', table: 'closed', state: 'ABSORBED', stage: 'koine/0.3', assignees: [task] }],
+    ['task.stop', { task, removed: true }],
+  ];
+  const all: LedgerEvent[] = [
+    ...chain,
+    ...facts.map(([fact, value], i) => ({
+      seq: last.seq + 1 + i, id: `dd217-${i}`, type: 'genesis', project: 'koine', subject: 'koine', mode: 'derived', source: 'importer',
+      actor: last.actor, at: last.at, payload: { fact, value, source: 'koine@3942d0bf:progress/projects/koine-0.3.md:1' },
+    }) as unknown as LedgerEvent),
+  ];
+  const plain = (ix: FactsIndex) => jcs({
+    stopUntil: [...ix.stopUntil].sort(), waitSeq: [...ix.waitSeq].sort(), merged: [...ix.merged].sort(),
+    claims: [...ix.claims].map(([k, v]) => [k, [...v].sort()]).sort(), findings: [...ix.findings].sort(),
+  } as unknown as Parameters<typeof jcs>[0]);
+
+  it('a copy taken at any seq, with the later events applied to it, is the replay of them all, key for key; the copy leaves the original as it was', () => {
+    const kept = emptyProjection();
+    const whole = jcs(replay(spec, all) as unknown as Parameters<typeof jcs>[0]);
+    for (let k = 0; k <= all.length; k++) {
+      if (k > 0) applyEvent(spec, kept, all[k - 1]);
+      if (k % 17 !== 0 && k !== all.length) continue;
+      const before = jcs(kept as unknown as Parameters<typeof jcs>[0]);
+      const copy = cloneProjection(kept);
+      for (const ev of all.slice(k)) applyEvent(spec, copy, ev);
+      expect(jcs(copy as unknown as Parameters<typeof jcs>[0])).toBe(whole);
+      expect(jcs(kept as unknown as Parameters<typeof jcs>[0])).toBe(before);
+      expect(before).toBe(jcs(replay(spec, all.slice(0, k)) as unknown as Parameters<typeof jcs>[0]));
+      // The copy's maps keep no prototype, as a replay's (a subject named like Object's keys is a key).
+      expect(Object.getPrototypeOf(copy.groups.main.tasks)).toBeNull();
+    }
+  });
+  it('the index kept event by event is factsIndex of the events so far, at every seq; a copy goes on alone', () => {
+    const kept = new FactsIndexer(spec);
+    for (let k = 1; k <= all.length; k++) {
+      kept.add(all[k - 1]);
+      if (k % 13 !== 0 && k < chain.length) continue;
+      expect(plain(kept.index())).toBe(plain(factsIndex(spec, all.slice(0, k))));
+      const copy = kept.clone();
+      for (const ev of all.slice(k)) copy.add(ev);
+      expect(plain(copy.index())).toBe(plain(factsIndex(spec, all)));
+      expect(plain(kept.index())).toBe(plain(factsIndex(spec, all.slice(0, k))));
+    }
+    // The facts imported last are in it: the wait and the stop removed, the pause in force, the finding closed.
+    const ix = factsIndex(spec, all);
+    expect([ix.waitSeq.has(task), ix.stopUntil.has(task)]).toEqual([false, false]);
+    expect(ix.findings.get('koine')?.find(f => f.id === 'DD-900')).toMatchObject({ open: false });
+  });
+  it('an index taken earlier does not change when events come later', () => {
+    const kept = new FactsIndexer(spec);
+    for (const ev of all.slice(0, chain.length + 1)) kept.add(ev);
+    const then = kept.index();
+    const text = plain(then);
+    for (const ev of all.slice(chain.length + 1)) kept.add(ev);
+    expect(plain(then)).toBe(text);
   });
 });

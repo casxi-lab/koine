@@ -1,0 +1,230 @@
+// The writing tool's command line (koine/0.3/A03/T01 D1, inventory no 1–24 and 34–38; 设计定 of the
+// start record): one subcommand per kind a session writes, named after the kind, whose flags are the
+// payload's fields as the kinds' form gives them (shared/ledger/kinds.ts through the ledger spec of
+// main; `asked_by` is `--asked-by`), the subject the one positional argument. A list of shapes takes
+// commas or the flag again (`--criteria D1,D3`, `--criteria=` for none); a list of text takes the flag
+// once per item (`--options a --options b`); `--agents` is `<writers>+<reviewers>+<verifiers>` or a total; a
+// criteria_progress-like map is `key=value`. Beside the kinds: `start` (the start's claim.propose with
+// `claim: start`), `submit --draft <file>` (drafts a preview printed, written as they are), `take`,
+// `fill`, `flush`, `id verify` and `pending` (numbers.ts). There is no `replay` and no `status`
+// (inventory no 87).
+
+import { createHash } from 'node:crypto';
+import { readFileSync } from 'node:fs';
+import path from 'node:path';
+import type { LedgerType } from '../../shared/ledger/kinds.ts';
+import type { LedgerSpec } from '../../shared/ledger/spec.ts';
+
+/** The kinds a session writes (the importer's, the reconciler's and the export's are not here; `finding.*` comes in batch 3). */
+export const SESSION_KINDS = [
+  'batch.open', 'batch.phase', 'task.stop', 'task.resume', 'task.pause', 'task.unpause', 'wait.set', 'wait.clear',
+  'slots.set', 'slot.assign', 'slot.release', 'decision.open', 'decision.answer', 'id.lease', 'id.return', 'id.void',
+  'notice.send', 'notice.ack', 'cutover', 'rollback',
+] as const;
+
+export const OTHER_COMMANDS = ['start', 'submit', 'take', 'fill', 'flush', 'id', 'pending'] as const;
+
+/** Flags without a value. */
+const SWITCHES = new Set(['write', 'json', 'help']);
+
+/** Envelope fields a draft may carry beside its payload (the agent fills the rest). */
+const ENVELOPE_FLAGS = ['note', 'corrects', 'id', 'project'] as const;
+
+/** Options of the tool itself, not of a payload. */
+export const TOOL_FLAGS = ['cwd', 'socket', 'agent-user', 'koine', 'worktrees', 'draft', 'rev', 'base', 'pr', 'count', 'label', 'session', 'role', ...ENVELOPE_FLAGS];
+
+export class UsageError extends Error {}
+
+export interface Args { command: string; positionals: string[]; flags: Map<string, string[]>; switches: Set<string> }
+
+/** argv after the script: the command (two words for `id verify`), positionals, `--name value`/`--name=value` flags and switches. */
+export function parseArgv(argv: readonly string[]): Args {
+  const out: Args = { command: '', positionals: [], flags: new Map(), switches: new Set() };
+  for (let i = 0; i < argv.length; i++) {
+    const a = argv[i];
+    if (a.startsWith('--')) {
+      const eq = a.indexOf('=');
+      const name = a.slice(2, eq === -1 ? undefined : eq);
+      if (!/^[a-z][a-z0-9-]*$/.test(name)) throw new UsageError(`${a} is not a flag`);
+      if (SWITCHES.has(name)) {
+        if (eq !== -1) throw new UsageError(`--${name} takes no value`);
+        out.switches.add(name);
+        continue;
+      }
+      let value: string;
+      if (eq !== -1) value = a.slice(eq + 1);
+      else {
+        if (i + 1 >= argv.length) throw new UsageError(`--${name} needs a value`);
+        value = argv[++i];
+      }
+      out.flags.set(name, [...(out.flags.get(name) ?? []), value]);
+    } else if (!out.command) out.command = a;
+    else out.positionals.push(a);
+  }
+  if (out.command === 'id') out.command = `id ${out.positionals.shift() ?? ''}`.trim();
+  return out;
+}
+
+/** The one value of a flag (undefined when absent; a usage error when given twice). */
+export function one(args: Args, name: string): string | undefined {
+  const v = args.flags.get(name);
+  if (v && v.length > 1) throw new UsageError(`--${name} is given ${v.length} times`);
+  return v?.[0];
+}
+
+const flagOf = (field: string) => field.replace(/_/g, '-');
+const fieldsOf = (t: LedgerType): Record<string, [LedgerType, boolean]> =>
+  t.t === 'obj' ? t.fields : t.t === 'oneof' ? Object.assign({}, ...t.of.map(fieldsOf)) : {};
+
+/** `--agents w+r+v` or `--agents n` (ADR-0076 decision 30). */
+function agentsValue(v: string): Record<string, number> {
+  const parts = v.split('+').map(x => x.trim());
+  const n = parts.map(x => (/^[0-9]+$/.test(x) ? Number(x) : NaN));
+  if (n.some(Number.isNaN)) throw new UsageError(`--agents ${v}: <writers>+<reviewers>+<verifiers> or a total`);
+  if (n.length === 3) return { writers: n[0], reviewers: n[1], verifiers: n[2] };
+  if (n.length === 1) return { total: n[0] };
+  throw new UsageError(`--agents ${v}: <writers>+<reviewers>+<verifiers> or a total`);
+}
+
+/** A flag's values as the field's type: the form's own check is the agent's (validate.ts); this only shapes them. */
+function valueOf(field: string, t: LedgerType, raw: string[]): unknown {
+  const flag = `--${flagOf(field)}`;
+  const single = () => {
+    if (raw.length > 1) throw new UsageError(`${flag} is given ${raw.length} times`);
+    return raw[0];
+  };
+  switch (t.t) {
+    case 'int': {
+      const v = single();
+      if (!/^-?[0-9]+$/.test(v)) throw new UsageError(`${flag} ${v} is not an integer`);
+      return Number(v);
+    }
+    case 'list':
+      if (t.of.t === 'str') return raw;
+      return raw.flatMap(x => x.split(',')).map(x => x.trim()).filter(Boolean).map(x => valueOf(field, t.of, [x]));
+    case 'map':
+      return Object.fromEntries(raw.map(x => {
+        const eq = x.indexOf('=');
+        if (eq < 1) throw new UsageError(`${flag} ${x}: key=value`);
+        return [x.slice(0, eq), x.slice(eq + 1)];
+      }));
+    case 'oneof':
+    case 'obj':
+      if (field === 'agents') return agentsValue(single());
+      throw new UsageError(`${flag} cannot be given on the command line`);
+    default:
+      return single();
+  }
+}
+
+/** The SHA-256 of a file's bytes (an answer file, transcribed with its path; inventory no 15). */
+export function fileSha256(file: string, cwd: string): string {
+  return createHash('sha256').update(readFileSync(path.resolve(cwd, file))).digest('hex');
+}
+
+export interface DraftContext {
+  spec: LedgerSpec;
+  /** The writer's project (from its worktree), when it is in one. */
+  project?: string;
+  /** The stage of the writer's project in the effectivity table (slots.set's default `stage`). */
+  stage?: string;
+  cwd: string;
+}
+
+/** The draft a kind's subcommand gives: type, subject, payload and the envelope flags given. */
+export function draftOf(kind: string, args: Args, c: DraftContext): Record<string, unknown> {
+  const def = c.spec.kinds[kind];
+  if (!def || !(SESSION_KINDS as readonly string[]).includes(kind)) throw new UsageError(`${kind} is not a kind a session writes`);
+  const fields = fieldsOf(def.payload);
+  const known = new Set([...Object.keys(fields).map(flagOf), ...TOOL_FLAGS]);
+  for (const f of args.flags.keys()) if (!known.has(f)) throw new UsageError(`${kind} has no --${f}`);
+  if (args.positionals.length > 1) throw new UsageError(`${kind} takes one subject`);
+  // The subject: given, or the writer's project for a kind whose subject may be a project.
+  let subject: string | undefined = args.positionals[0];
+  if (subject === undefined && def.subject.includes('project')) subject = one(args, 'project') ?? c.project;
+  if (subject === undefined) throw new UsageError(`${kind} needs its subject (${def.subject.join(' or ')})`);
+  const payload: Record<string, unknown> = {};
+  for (const [field, [type]] of Object.entries(fields)) {
+    const raw = args.flags.get(flagOf(field));
+    if (raw !== undefined) payload[field] = valueOf(field, type, raw);
+  }
+  if (kind === 'slots.set' && payload.stage === undefined && c.stage) payload.stage = c.stage; // DD-233: N holds for this stage
+  // An answer file's SHA-256 is computed from its bytes; a given one must be the same.
+  if (typeof payload.file === 'string' && 'sha256' in fields) {
+    const sum = fileSha256(payload.file, c.cwd);
+    if (payload.sha256 !== undefined && payload.sha256 !== sum) throw new UsageError(`--sha256 is not the SHA-256 of ${payload.file} (${sum})`);
+    payload.sha256 = sum;
+  }
+  const required = def.payload.t === 'obj' ? Object.entries(def.payload.fields).filter(([, [, r]]) => r).map(([f]) => f) : [];
+  const missing = required.filter(f => payload[f] === undefined);
+  if (missing.length > 0) throw new UsageError(`${kind} needs ${missing.map(f => `--${flagOf(f)}`).join(', ')}`);
+  return { type: kind, subject, payload, ...envelope(args) };
+}
+
+/** The start's claim (设计定; inventory no 5): claim.propose with `claim: start`, made when the start record's PR is opened. */
+export function startDraft(args: Args): Record<string, unknown> {
+  const task = args.positionals[0];
+  const record = one(args, 'record');
+  if (!task || args.positionals.length > 1) throw new UsageError('start <task> --record <path of the start record>');
+  if (!record) throw new UsageError('start needs --record');
+  for (const f of args.flags.keys()) if (f !== 'record' && !TOOL_FLAGS.includes(f)) throw new UsageError(`start has no --${f}`);
+  return { type: 'claim.propose', subject: task, payload: { claim: 'start', record, values: {} }, ...envelope(args) };
+}
+
+function envelope(args: Args): Record<string, unknown> {
+  const out: Record<string, unknown> = {};
+  const note = one(args, 'note');
+  const corrects = one(args, 'corrects');
+  const id = one(args, 'id');
+  const project = one(args, 'project');
+  if (note !== undefined) out.note = note;
+  if (corrects !== undefined) {
+    if (!/^[0-9]+$/.test(corrects)) throw new UsageError(`--corrects ${corrects} is not a seq`);
+    out.corrects = Number(corrects);
+  }
+  if (id !== undefined) out.id = id;
+  if (project !== undefined) out.project = project;
+  return out;
+}
+
+/**
+ * The drafts of a preview's JSON output (`--json`), to be written as they are (inventory no 4: an
+ * agent or a workflow only drafts; the session checks the preview and writes from it). The fields
+ * the agent fills (mode, source, actor, at, expect) are left to it; the id is kept, so what is stored
+ * is the drafted event.
+ */
+export function draftsOfPreview(text: string): Record<string, unknown>[] {
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(text);
+  } catch {
+    throw new UsageError('the draft file is not JSON (a preview printed with --json)');
+  }
+  const outcomes = (parsed as { outcomes?: unknown })?.outcomes;
+  if (!Array.isArray(outcomes) || outcomes.length === 0) throw new UsageError('the draft file has no outcomes');
+  return outcomes.map((o, i) => {
+    const ev = (o as { status?: unknown; event?: Record<string, unknown> })?.event;
+    if ((o as { status?: unknown }).status !== 'preview' || !ev) throw new UsageError(`draft ${i} was not a preview the guards passed`);
+    const { type, subject, payload, id, note, corrects } = ev;
+    return { type, subject, payload, id, ...(note !== undefined ? { note } : {}), ...(corrects !== undefined ? { corrects } : {}) };
+  });
+}
+
+export const USAGE = `usage: npm run -s ledger:write -- <command> [<subject>] [flags] [--write] [--json]
+
+  <kind> <subject> --<field> <value> …   a session's event, one command per kind:
+      ${SESSION_KINDS.join(', ')}
+  start <task> --record <path>             the start's claim (claim.propose, claim: start)
+  submit --draft <file>                    write the drafts a preview printed with --json
+  take <prefix>                            the next number of the project's lease
+  fill <file> …                            fill the placeholders {{<prefix>:<label>}} with numbers taken
+  flush                                    post what waits in the agent's queue now
+  id verify [--rev <rev>] [--base <rev>]   the numbers a branch uses that collide, before merging
+  pending [--rev <rev> | --pr <n>]         claims to prove and numbers new on a branch or pull request
+
+Without --write a command previews: the drafts completed and the guards' answer, nothing written.
+Options: --cwd (default: where npm was run), --socket (ATLAS_LEDGER_SOCKET), --agent-user
+(ATLAS_LEDGER_AGENT_USER: the ledger agent's user, checked on the socket), --koine (the checkout),
+--worktrees, --label/--session/--role (the actor; ATLAS_SESSION_LABEL), --note, --corrects, --id,
+--project (declared, outside a worktree). Exit: 0 done, 1 refused, 2 usage, 3 the agent unreachable
+(nothing written; the preview is local), 4 the socket's peer is not the agent's user.`;

@@ -4,7 +4,7 @@
 // states and verification result, which atlas does not copy (ADR-0078 decision 23). `npm run ledger:spec`
 // writes it for the server image (scripts/write-ledger-spec.ts).
 
-import { CHAIN_KEYS, ENVELOPE, FINDING_KIND, FIXED_SHAPES, KINDS, LEASE_SIZES, LIMITS, MAIN_EVENTS, MODES, PHASES, WAIT_REASONS, ZERO_HASH } from '../shared/ledger/kinds.ts';
+import { CHAIN_KEYS, ENVELOPE, FINDING_KIND, FIXED_SHAPES, KINDS, LEASE_SIZES, LIMITS, MAIN_EVENTS, MODES, PHASES, SHARED_PREFIXES, WAIT_REASONS, ZERO_HASH } from '../shared/ledger/kinds.ts';
 import type { KindDef, LedgerType } from '../shared/ledger/kinds.ts';
 import type { LedgerSpec } from '../shared/ledger/spec.ts';
 import type { TableSpec } from '../extractor/lib/spec.ts';
@@ -43,7 +43,7 @@ export function ledgerSpec(spec: TableSpec): LedgerSpec {
     if (k.findingPrefix) prefixes[k.findingPrefix] = k.key;
     if (k.decisionLetter) prefixes[`OD-${k.decisionLetter}`] = k.key;
   }
-  const unknown = Object.keys(LEASE_SIZES).filter(p => !Object.hasOwn(prefixes, p));
+  const unknown = Object.keys(LEASE_SIZES).filter(p => !Object.hasOwn(prefixes, p) && !SHARED_PREFIXES.includes(p));
   if (unknown.length > 0) throw new Error(`lease sizes for prefixes the table spec does not give: ${unknown.join(', ')}`);
   return {
     version: 1,
@@ -60,7 +60,7 @@ export function ledgerSpec(spec: TableSpec): LedgerSpec {
       progressKey: `^(?:D[1-9][0-9]*|${task}#D[1-9][0-9]*)$`,
       finding: `^${alt(findings)}-[0-9]+$`,
       decision: `^OD-${alt(letters)}[0-9]+$`,
-      prefix: `^${alt(Object.keys(prefixes).sort())}$`,
+      prefix: `^${alt([...Object.keys(prefixes), ...SHARED_PREFIXES].sort())}$`,
     },
     envelope: ENVELOPE,
     kinds: kindsWithResults(spec.enumeration('验证结果').filter(r => r !== member(spec, '验证结果', 'NOT RUN'))),
@@ -70,6 +70,7 @@ export function ledgerSpec(spec: TableSpec): LedgerSpec {
     projects: keys.map(k => k.key),
     prefixes,
     leaseSizes: { ...LEASE_SIZES },
+    sharedPrefixes: [...SHARED_PREFIXES],
     work: {
       planned: member(spec, '工作状态', 'PLANNED'),
       active: member(spec, '工作状态', 'IN PROGRESS'),

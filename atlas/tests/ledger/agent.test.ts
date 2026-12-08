@@ -15,6 +15,9 @@ import { parseKeyDirectory, publicPem, type KeyDirectory } from '../../ledger/ex
 import { Store } from '../../ledger/agent/store.ts';
 import { recognise } from '../../ledger/agent/worktree.ts';
 import { validateEvent } from '../../shared/ledger/validate.ts';
+import { leasingProjects } from '../../shared/ledger/spec.ts';
+import { jcs } from '../../shared/ledger/jcs.ts';
+import { replay, type LedgerEvent } from '../../shared/ledger/projection.ts';
 import { A, ACTOR, FakeServer, samplePlan, sampleEffectivity, spec } from './agent-fixture.ts';
 
 const W = '/w/worktrees';
@@ -316,6 +319,23 @@ describe('leases and the mirror (rows 63–65)', () => {
     for (let i = 10; i <= 20; i++) expect(await s.agent.handle({ op: 'take', cwd: KOINE, actor: ACTOR, prefix: 'OD-D' })).toMatchObject({ number: `OD-D${i}` });
     expect(await s.agent.handle({ op: 'take', cwd: KOINE, actor: ACTOR, prefix: 'OD-D' })).toMatchObject({ ok: false, code: 'lease-exhausted' });
   });
+  it('ADR: the project that writes the ADR leases one number when it takes one, never ahead; offline it is refused as lease-exhausted (OD-D301 question 2)', async () => {
+    const all = Object.fromEntries(leasingProjects(spec).map(p => [p, '台账' as const]));
+    const take = (agent: Agent, cwd: string) => agent.handle({ op: 'take', cwd, actor: ACTOR, prefix: 'ADR' });
+    const before = setup();
+    expect(await take(before.agent, KALYX)).toMatchObject({ ok: false, code: 'shared-before-all-ledger' });
+    const s = setup({ effectivity: sampleEffectivity(all) });
+    s.server.inject({ id: 'ig-adr', type: 'genesis', project: 'koine', subject: 'koine', mode: 'derived', source: 'importer', actor: ACTOR, at: '2026-12-05T10:00:00Z', payload: { fact: 'id.floor', value: { prefix: 'ADR', max: 83 }, source: 'koine@0000000:docs/decisions/0083-koine-single-record.md:1' } });
+    expect(await take(s.agent, KALYX)).toMatchObject({ ok: true, project: 'kalyx', number: 'ADR-0084' });
+    // kalyx's number is not koine's: koine leases the next one.
+    expect(await take(s.agent, KOINE)).toMatchObject({ ok: true, project: 'koine', number: 'ADR-0085' });
+    expect(await take(s.agent, KOINE)).toMatchObject({ ok: true, number: 'ADR-0086' });
+    expect(s.server.events.filter(e => e.type === 'id.lease').map(e => [e.project, e.payload])).toEqual([
+      ['kalyx', { from: 84, to: 84 }], ['koine', { from: 85, to: 85 }], ['koine', { from: 86, to: 86 }],
+    ]);
+    s.server.online = false;
+    expect(await take(s.agent, KOINE)).toMatchObject({ ok: false, code: 'lease-exhausted' });
+  });
   it('the mirror holds the stored events and the head, survives a restart, and refuses a broken chain (row 65)', async () => {
     const s = setup();
     await submit(s.agent, KOINE, [resume(), resume()]);
@@ -339,6 +359,88 @@ describe('leases and the mirror (rows 63–65)', () => {
     expect(new Store(s.dir).head().seq).toBe(3);
     writeFileSync(file, `{"broken"\n${readFileSync(file, 'utf8')}`);
     expect(() => new Store(s.dir)).toThrow(/line 1 is not JSON/);
+  });
+});
+
+const preview = (agent: Agent, cwd: string, events: unknown[], actor: Record<string, unknown> = ACTOR): Promise<Answer> => agent.handle({ op: 'preview', cwd, actor, events });
+const waitOn = (subject = A) => ({ type: 'wait.set', subject, payload: { reason: 'ci', criteria: [], on: 'x', until: 'y' } });
+
+describe('the preview (koine/0.3/A03/T01 inventory no 1–4 and 82)', () => {
+  it('completes and judges the drafts as submit would, each after the ones before it; nothing is signed, queued or sent', async () => {
+    const s = setup();
+    const a = await preview(s.agent, KOINE, [resume(), resume()]);
+    expect(a).toMatchObject({
+      ok: true, project: 'koine',
+      outcomes: [{ status: 'preview', event: { type: 'task.resume', project: 'koine', mode: 'shadow', source: 'session', actor: ACTOR, expect: 0 } }, { status: 'preview', event: { expect: 1 } }],
+    });
+    expect(a.outcomes![0].event).not.toHaveProperty('sig');
+    // A second wait on the task after the first, in one preview, is refused as submit would refuse it.
+    expect(await preview(s.agent, KOINE, [waitOn(), waitOn()])).toMatchObject({ ok: false, outcomes: [{ status: 'preview' }, { status: 'refused', code: 'wait-set' }] });
+    expect(await preview(s.agent, `${W}/kosmo/f08-t00`, [resume('kosmo/0.1/F08/T02')])).toMatchObject({ ok: false, outcomes: [{ status: 'refused', code: 'not-effective' }] });
+    expect([s.server.events, s.deps.store.project('koine').queue, s.deps.store.projects()]).toEqual([[], [], []]);
+  });
+  it('judges on the events queued while homelab is unreachable', async () => {
+    const s = setup();
+    s.server.online = false;
+    expect(await submit(s.agent, KOINE, [waitOn()])).toMatchObject({ outcomes: [{ status: 'queued' }] });
+    expect(await preview(s.agent, KOINE, [waitOn()])).toMatchObject({ ok: false, outcomes: [{ status: 'refused', code: 'wait-set' }] });
+    expect(await preview(s.agent, KOINE, [resume()])).toMatchObject({ ok: true, outcomes: [{ status: 'preview', event: { expect: 1 } }] });
+  });
+  it('outside a worktree nothing is judged: events of no task would wait under their project; task events are refused (row 82)', async () => {
+    const s = setup();
+    const send = { type: 'notice.send', subject: 'koine', project: 'koine', payload: { to: ['krepi'], about: 'koine#901', kind: 'consult' } };
+    expect(await preview(s.agent, '/w/repos/koine', [send])).toMatchObject({ ok: true, outcomes: [{ status: 'outside', reason: expect.stringMatching(/worktree of koine/) }] });
+    expect(await preview(s.agent, '/w/repos/koine', [resume()])).toMatchObject({ ok: false, code: 'not-in-worktree' });
+    expect(await preview(s.agent, '/w/repos/koine', [{ ...send, project: undefined }])).toMatchObject({ ok: false, code: 'no-declared-project' });
+    expect(s.deps.store.projects()).toEqual([]);
+  });
+});
+
+describe('one projection kept by the agent (DD-217; koine/0.3/A03/T01 inventory no 88)', () => {
+  it('a request reads only the events stored since the request before, not the whole mirror', async () => {
+    const s = setup();
+    const store = s.deps.store;
+    const real = store.mirror.bind(store);
+    let reads = 0;
+    store.mirror = () => new Proxy(real() as LedgerEvent[], {
+      get: (t, k, r) => {
+        if (typeof k === 'string' && /^[0-9]+$/.test(k)) reads++;
+        return Reflect.get(t, k, r);
+      },
+    });
+    const n = 40;
+    for (let i = 0; i < n; i++) await submit(s.agent, KOINE, [resume()]);
+    expect(s.server.events.length).toBe(n);
+    // A replay of the mirror on each request read 0 + 1 + … + 39 = 780 events at least.
+    expect(reads).toBeLessThan(4 * n);
+  });
+  it('what another writer stored meanwhile is judged on once the mirror has it', async () => {
+    const s = setup();
+    await submit(s.agent, KOINE, [resume()]);
+    s.server.inject({ id: 'other-000001', type: 'wait.set', project: 'koine', subject: A, mode: 'shadow', source: 'session', actor: ACTOR, at: '2026-12-05T11:30:00Z', payload: waitOn().payload, expect: 1, sig: 'A'.repeat(86) + '==' });
+    expect(await s.agent.refresh()).toBe(true);
+    expect(await preview(s.agent, KOINE, [waitOn()])).toMatchObject({ ok: false, outcomes: [{ status: 'refused', code: 'wait-set' }] });
+  });
+  it('an internal writer (the reconciler, the importer) is handed the kept projection of the events it computes on', async () => {
+    const s = setup();
+    // kalyx reads 台账: its events are main's, which the index reads.
+    await submit(s.agent, KALYX, [resume('kalyx/0.2/F04/T00'), waitOn('kalyx/0.2/F04/T00')]);
+    let seen: [string, string, number] | undefined;
+    await s.agent.runInternal('reconciler', { session: 'project', label: 'reconciler' }, (events, kept) => {
+      seen = [jcs(kept.state as unknown as Parameters<typeof jcs>[0]), jcs(replay(spec, events) as unknown as Parameters<typeof jcs>[0]), kept.index().waitSeq.get('kalyx/0.2/F04/T00') ?? 0];
+      expect(kept.spec).toBe(spec);
+      return [];
+    });
+    expect(seen![0]).toBe(seen![1]);
+    expect(seen![2]).toBe(2);
+  });
+  it('the export reads the projection the agent keeps when it is at the export\'s seq and spec; else none', async () => {
+    const s = setup();
+    await submit(s.agent, KOINE, [resume(), waitOn()]);
+    const p = s.agent.projectionAt(2, spec);
+    expect(jcs(p as unknown as Parameters<typeof jcs>[0])).toBe(jcs(replay(spec, s.server.events) as unknown as Parameters<typeof jcs>[0]));
+    expect(s.agent.projectionAt(1, spec)).toBeUndefined();
+    expect(s.agent.projectionAt(2, { ...spec })).toBeUndefined();
   });
 });
 

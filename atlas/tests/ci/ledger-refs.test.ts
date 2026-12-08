@@ -338,11 +338,38 @@ describe('ADR numbers (rows 37, 43)', () => {
     expect(r.refs.allLedger).toBe(false);
   });
 
-  it('are new numbers once all five read 台账: leased passes, not leased fails, a reference is not judged', LIMIT, async () => {
-    const w = world(five);
+  it('are new numbers once all five read 台账: leased passes, not leased fails; a reference at most the floor passes', LIMIT, async () => {
+    const w = world(five, { ledger: [...LEDGER, floor('koine', 'ADR', 83)] });
     const r = await step(w, w.change({ [NEW]: record({}, '# 记录\n\n照 ADR-0100、ADR-0098 与 ADR-0076。\n') }));
     expect(r.refs.allLedger).toBe(true);
     expect(problems(r.lines)).toEqual([expect.stringMatching(/^error: ledger-ref-unleased: ADR-0098 is new .* lies in no lease of ADR/)]);
+  });
+
+  it('a reference above the floor the last cutover\'s import wrote must be in the ledger (OD-D301 question 4)', LIMIT, async () => {
+    const low = world(five, { ledger: [...LEDGER, floor('koine', 'ADR', 70)] });
+    const r = await step(low, low.change({ [NEW]: record({}, '# 记录\n\n照 ADR-0076。\n') }));
+    expect(problems(r.lines)).toEqual([expect.stringMatching(/^error: ledger-ref-unknown: ADR-0076 is neither in the ledger nor at most the floor of ADR \(70\)/)]);
+    const none = world(five);
+    expect(problems((await step(none, none.change({ [NEW]: record({}, '# 记录\n\n照 ADR-0076。\n') }))).lines))
+      .toEqual([expect.stringMatching(/^error: ledger-ref-unknown: ADR-0076 is neither in the ledger nor at most the floor of ADR \(0\)/)]);
+  });
+
+  it('an ADR file the change adds holds a number leased to a project of its YAML head; a voided one is the extractor\'s (OD-D301 question 3)', LIMIT, async () => {
+    const w = world(five, { ledger: [...LEDGER, floor('koine', 'ADR', 83), lease('krepi', 'ADR', 101, 101)] });
+    const adr = (n: string, projects: string[]) => ({ [`docs/decisions/${n}-x.md`]: `---\nkind: adr\ndate: 2026-12-07\nstatus: accepted\nprojects: [${projects.join(', ')}]\n---\n\n# ADR-${n}：x\n` });
+    expect(problems((await step(w, w.change(adr('0100', ['kalyx', 'koine'])))).lines)).toEqual([]);
+    expect(problems((await step(w, w.change(adr('0101', ['kalyx'])))).lines))
+      .toEqual([expect.stringMatching(/^error: ledger-ref-other-project: ADR-0101 is new and leased to krepi \(seq 14\), not to kalyx .*docs\/decisions\/0101-x\.md:1\)$/)]);
+    expect(problems((await step(w, w.change(adr('0102', ['koine'])))).lines))
+      .toEqual([expect.stringMatching(/^error: ledger-ref-unleased: the new ADR file docs\/decisions\/0102-x\.md takes ADR-0102 and lies in no lease of ADR/)]);
+    expect(problems((await step(w, w.change(adr('0099', ['koine'])))).lines)).toEqual([]);
+    // Signed with a key the directory does not hold.
+    const forged = world(five, { ledger: [...LEDGER, lease('koine', 'ADR', 103, 103, { key: OTHER })] });
+    expect(problems((await step(forged, forged.change(adr('0103', ['koine'])))).lines))
+      .toEqual([expect.stringMatching(/^error: ledger-ref-signature: ADR-0103: the signature of its lease/)]);
+    // Before every leasing project reads 台账, ADR files take their numbers in git as now.
+    const before = world({ koine: '台账' });
+    expect(problems((await step(before, before.change(adr('0102', ['koine'])))).lines)).toEqual([]);
   });
 
   it('gives the voided ADR numbers to the extractor', LIMIT, async () => {
