@@ -46,7 +46,12 @@ async function check(files: Record<string, string>, lock: string | null = LOCK) 
 }
 /** `code path[:line] message` of every diagnostic. */
 const found = (r: Awaited<ReturnType<typeof check>>) => r.diagnostics.map(d => `${d.code} ${d.src?.path}${d.src?.line ? `:${d.src.line}` : ''} ${d.message}`);
-const changed = (path: string, line: number) => `frozen-digest ${path} frozen file changed: its SHA-256 is not the one locked in ${FROZEN_LOCK} (line ${line})`;
+/** The end of the messages on locked files: undo the change, do not edit the lock (review 1 M1). */
+const UNCHANGED = 'neither the frozen files nor the lock are changed (ADR-0055 decision 7; the lock changes only with a decision ADR)';
+const changed = (path: string) => `frozen-digest ${path} frozen file changed: its SHA-256 differs from the locked one; restore it: ${UNCHANGED}`;
+/** A file the lock's reading rules cover and the lock lacks. */
+const extra = (path: string, what: string, rule: string) =>
+  `frozen-digest ${path} ${what}, a file the lock's reading rules cover (${rule}), is not in ${FROZEN_LOCK}; remove it: ${UNCHANGED}`;
 /** A lock of `files` (path → text) as the start record's scan wrote koine's. */
 const lockOf = (files: Record<string, string>) =>
   ['path\tsha256\trole\tchecks', ...Object.entries(files).map(([p, t]) => `${p}\t${textSha256(t)}\tdefinition\trecords`), ''].join('\n');
@@ -74,16 +79,16 @@ describe("koine's lock", () => {
     }
   });
 
-  it.each(ROWS.map(r => [r.path, r.line] as const))('reports an edit of %s', async (path, line) => {
-    expect(found(await check({ ...KOINE, [path]: `${KOINE[path]}\n` }))).toEqual([changed(path, line)]);
-    expect(found(await check({ ...KOINE, [path]: KOINE[path].replace(/[A-Za-z]/, c => (c === 'a' ? 'b' : 'a')) }))).toEqual([changed(path, line)]);
+  it.each(ROWS.map(r => r.path))('reports an edit of %s', async path => {
+    expect(found(await check({ ...KOINE, [path]: `${KOINE[path]}\n` }))).toEqual([changed(path)]);
+    expect(found(await check({ ...KOINE, [path]: KOINE[path].replace(/[A-Za-z]/, c => (c === 'a' ? 'b' : 'a')) }))).toEqual([changed(path)]);
   });
 });
 
 describe('frozen-digest', () => {
   it('reports a locked file that is missing', async () => {
     const rest = Object.fromEntries(Object.entries(KOINE).filter(([p]) => p !== ROWS[3].path));
-    expect(found(await check(rest))).toEqual([`frozen-digest ${FROZEN_LOCK}:${ROWS[3].line} locked file is missing: ${ROWS[3].path}`]);
+    expect(found(await check(rest))).toEqual([`frozen-digest ${FROZEN_LOCK}:${ROWS[3].line} locked file is missing: ${ROWS[3].path}; restore it: ${UNCHANGED}`]);
   });
 
   it('reports the files the reading rules of the three checks add, and no other', async () => {
@@ -104,10 +109,10 @@ describe('frozen-digest', () => {
       'docs/proposals/cas-y.md': '# y\n',
     };
     expect(found(await check({ ...KOINE, ...added }))).toEqual([
-      `frozen-digest archive/docs/proposals/cas-new.md a CAS proposal record the frozen CAS checks read, not in ${FROZEN_LOCK}`,
-      `frozen-digest archive/plans/archive/cas-0.6.md a CAS stage plan the frozen CAS checks read, not in ${FROZEN_LOCK}`,
-      `frozen-digest archive/progress/archive/cas-0.6.md the status page of a CAS stage plan the frozen CAS checks read, not in ${FROZEN_LOCK}`,
-      `frozen-digest archive/plans/archive/cas-１.０.md a CAS stage plan the frozen CAS checks read, not in ${FROZEN_LOCK}`,
+      extra('archive/docs/proposals/cas-new.md', 'a CAS proposal record', 'archive/docs/proposals/cas-*.md'),
+      extra('archive/plans/archive/cas-0.6.md', 'a CAS stage plan', 'archive/plans/archive/cas-<n>.<n>.md'),
+      extra('archive/progress/archive/cas-0.6.md', 'the status page of a CAS stage plan', "archive/progress/archive/, with the plan's name"),
+      extra('archive/plans/archive/cas-１.０.md', 'a CAS stage plan', 'archive/plans/archive/cas-<n>.<n>.md'),
     ]);
   });
 

@@ -46,7 +46,8 @@ describe('the frozen CAS material in a run', () => {
     const undefinedReference = `cas-ref-undefined ${PAGE}:3 undefined CAS reference cas/F99`;
     expect(await run(repo, held, 'held')).toEqual([undefinedReference]);
     expect(await run(repo, edited, 'edited')).toEqual([
-      `frozen-digest ${RECORD} frozen file changed: its SHA-256 is not the one locked in ${LOCK} (line 2)`,
+      `frozen-digest ${RECORD} frozen file changed: its SHA-256 differs from the locked one; restore it: neither the frozen files nor the lock`
+        + ' are changed (ADR-0055 decision 7; the lock changes only with a decision ADR)',
       undefinedReference,
     ]);
   });

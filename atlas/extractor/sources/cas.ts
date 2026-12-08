@@ -12,6 +12,7 @@
 //   (`archive/progress/archive/` with the plan's name; check_cas_stages; a status page without its plan was never read).
 //   This replaces every judgment of the three checks on the frozen files themselves (their shape, states,
 //   dependencies, versions and the records' rules R1–R7): the files are as they were when the checks passed on them.
+//   Its messages ask to undo the change, not to edit the lock (UNCHANGED).
 // - `cas-ref-undefined`, `cas-range-invalid`, `cas-range-undefined`: on the current pages, the checkers' references
 //   and ID ranges, with their messages (without the path in front, which the source gives): check_cas_tracks's
 //   `cas/<stream><nn>…` (`undefined CAS reference`, `invalid CAS ID range`, `range contains undefined CAS ID`) and
@@ -34,9 +35,11 @@
 // (lib/prose.ts) with Python's \b and \d (lib/py.ts; a tracks reference may end in "-", after which \b wants a word
 // character).
 //
-// The overlap with the two warnings of sources/docs.ts (`doc-frozen-edited`, `doc-frozen-basis`) is kept: those cover all
-// frozen material, allow the migration exception, look at the first-parent history and stop the extractor job only
-// when not registered; the lock is an error, only for its files, without exceptions. One change can give both.
+// The overlap with the two warnings of sources/docs.ts is kept. `doc-frozen-edited` reports a change of any frozen file
+// in the first-parent history beyond the migration exception, and stops the extractor job only when not registered;
+// the lock is an error, only for its files, without exceptions, so an edit of a locked file gives both.
+// `doc-frozen-basis` reports a link of an active or legacy document to a frozen or archived file without a pinned
+// commit, which the lock does not judge.
 //
 // `checkFrozenLock`, `casDefinitions` and `checkCasReferences` are pure; `extractCas` reads koine at the commit of the
 // run, not a head read as history (checked by the checker of its time) nor a run without a table spec (like the other
@@ -54,6 +57,8 @@ import { readTsv, tsvValue } from '../lib/tsv.ts';
 /** The lock: the frozen files and their SHA-256 at the start commit of koine/0.3/A01/T03. */
 export const FROZEN_LOCK = 'progress/data/koine-0.3/a01-t03-frozen-lock.tsv';
 const LOCK_HEADER = ['path', 'sha256', 'role', 'checks'];
+/** The end of the messages on a locked file, a missing one or one the lock lacks: the change is undone. */
+const UNCHANGED = 'neither the frozen files nor the lock are changed (ADR-0055 decision 7; the lock changes only with a decision ADR)';
 
 export const CAS_PLANS = ['archive/plans/archive/cas-features.md', 'archive/plans/archive/cas-performance.md'] as const;
 export const CAS_MIGRATION = 'archive/plans/cas-id-migration.md';
@@ -272,19 +277,21 @@ export async function checkFrozenLock(input: FrozenLockInput, ctx: ParseCtx): Pr
   const files = new Set(input.files);
   for (const [path, { sha256, line }] of locked) {
     const text = files.has(path) ? await input.text(path) : undefined;
-    if (text === undefined) error(`locked file is missing: ${path}`, FROZEN_LOCK, line);
-    else if (textSha256(text) !== sha256) error(`frozen file changed: its SHA-256 is not the one locked in ${FROZEN_LOCK} (line ${line})`, path);
+    if (text === undefined) error(`locked file is missing: ${path}; restore it: ${UNCHANGED}`, FROZEN_LOCK, line);
+    else if (textSha256(text) !== sha256) error(`frozen file changed: its SHA-256 differs from the locked one; restore it: ${UNCHANGED}`, path);
   }
-  // The files the three checks would read by their reading rules and the lock lacks.
-  const extra = (path: string, what: string) => { if (!locked.has(path)) error(`${what} the frozen CAS checks read, not in ${FROZEN_LOCK}`, path); };
+  // The files the lock's reading rules (those of the three checks) cover and the lock lacks.
+  const extra = (path: string, what: string, rule: string) => {
+    if (!locked.has(path)) error(`${what}, a file the lock's reading rules cover (${rule}), is not in ${FROZEN_LOCK}; remove it: ${UNCHANGED}`, path);
+  };
   for (const path of [...input.files].sort()) {
     const [dir, name] = split(path);
-    if (dir === PROPOSALS && RECORD_NAME.test(name) && input.docs.has(path)) extra(path, 'a CAS proposal record');
+    if (dir === PROPOSALS && RECORD_NAME.test(name) && input.docs.has(path)) extra(path, 'a CAS proposal record', `${PROPOSALS}cas-*.md`);
   }
   for (const plan of stagePlans(input.files)) {
-    extra(plan, 'a CAS stage plan');
+    extra(plan, 'a CAS stage plan', `${STAGE_PLANS}cas-<n>.<n>.md`);
     const state = STAGE_STATES + split(plan)[1];
-    if (files.has(state)) extra(state, 'the status page of a CAS stage plan');
+    if (files.has(state)) extra(state, 'the status page of a CAS stage plan', `${STAGE_STATES}, with the plan's name`);
   }
   return { diagnostics, locked: locked.size };
 }

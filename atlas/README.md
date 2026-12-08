@@ -483,14 +483,18 @@ npm run sync -- --worktree /path/to/koine-worktree --out /path/to/scratch/data
   reference …`, `undefined CAS stage reference …` and so on), a reference once per page at its first line. The
   definitions are read from the frozen files as the checkers read them, through the parse layer's tables: the feature
   and performance plans, the ID migration page (aliases `cas/Mnn` and renumbered IDs) and the stage plans; the
-  references in the lines of check-docs's prose with Python's `\b` and `\d`. The overlap with `doc-frozen-edited` and
-  `doc-frozen-basis` (below) is kept: those watch all frozen material as warnings with the migration exception, the lock
-  only its files as errors, so one edit can give both. `npm run sync` prints the counts check-docs printed for them
-  after the citation counts (`cas_milestones=…, cas_tasks=…, cas_aliases=…, cas_stage_milestones=…, cas_stage_tasks=…`)
-  and the locked files (`cas_locked=…`). Changing these checks: run `npx vitest run tests/documents/frozen-lock.test.ts
-  tests/documents/cas-refs.test.ts tests/documents/cas-run.test.ts` here. The cases of the commit message hook
-  (`.githooks/commit-msg`, moved from `scripts/test_commit_msg_hook.py`; the length in characters, through the
-  hook's shebang and with dash and bash, which must both be on PATH) are `npx vitest run tests/hooks`.
+  references in the lines of check-docs's prose with Python's `\b` and `\d`. The messages of `frozen-digest` ask to undo
+  the change: neither the frozen files nor the lock are changed (ADR-0055 decision 7; the lock changes only with a
+  decision ADR). The overlap with the two warnings below is kept. `doc-frozen-edited` reports a change of any frozen
+  file beyond the migration exception, so an edit of a locked file gives it and `frozen-digest` both. `doc-frozen-basis`
+  reports a link of an active or legacy document to a frozen or archived file without a pinned commit, which the lock
+  does not judge. `npm run sync` prints one line after the citation counts, `cas_milestones=…, cas_tasks=…,
+  cas_aliases=…, cas_stage_milestones=…, cas_stage_tasks=…, cas_locked=…`: five of the counts check-docs printed for
+  them (not its `cas_records=…`) and the number of locked files. Changing these checks: run `npx vitest run
+  tests/documents/frozen-lock.test.ts tests/documents/cas-refs.test.ts tests/documents/cas-run.test.ts` here. The cases
+  of the commit message hook (`.githooks/commit-msg`, moved from `scripts/test_commit_msg_hook.py`; the length in
+  characters, through the hook's shebang and with dash and bash, which must both be on PATH) are `npx vitest run
+  tests/hooks`.
 - Categories and lifecycles are read from the category table and the frozen list of koine's
   `docs/governance/documents.md` (`extractor/lib/documents.ts`), with the page's path rules: globs
   matched segment by segment (`*` within a segment, a leading dot too; `**` any number of segments;
