@@ -38,6 +38,7 @@ npm ci
 npm run sync      # read the repositories, write public/data/
 npm run -s ci-extract -- --rev <commit> --work <dir>  # the CI's extractor check (below)
 npm run query -- entity <id-or-path>  # look up one entity in public/data/
+npm run -s diff -- --from <side> --to <side> [--work <dir>]  # what two extractions differ in (below)
 npm run slice -- <task-id>            # the context one task needs, from public/data/
 npm run replay -- --work <dir>        # how well slices cover what start records cite
 npm run replay -- --active krepi --work <dir>  # the must-read of krepi's active entries
@@ -102,17 +103,22 @@ npm run sync -- --worktree /path/to/koine-worktree --out /path/to/scratch/data
     a merge replays its changes against its first parent. A merge of main into the branch replays
     only the paths that differ from both its parents (its conflict resolutions): a path equal to
     its second parent's came from main and is not replayed again;
-  - a status page such a commit changes, when main changed it between the commit's merge base with
-    K (`git merge-base`) and K, is the commit's page merged line by line with K's: the base is the
-    page at that merge base, one side the commit's page, the other K's. A run of lines one side
-    changed takes that side. In a run both changed where neither side added or removed lines, a
-    line the commit changed takes the commit's and any other K's; lines both sides only added are
-    all kept, the commit's first; any other such run takes the commit's lines. Each commit is
-    merged with K on its own, as git merges the two, not onto the page replayed before it: a merge
-    of main whose second parent is K, and every commit after it, keeps its own page (rows both
-    sides added are there once, in the merge's order). So a line main changed is not changed back,
-    however often the branch merged main in, except in a run of that last kind. The merged page is
-    held in memory, not written to the repository.
+  - a status page, or a data file (`progress/data/<dir>/*.tsv`, `citations-known.tsv`,
+    `extractor-warnings.tsv`), such a commit changes, when main changed it between the commit's
+    merge base with K (`git merge-base`) and K, is the commit's file merged line by line with K's:
+    the base is the file at that merge base, one side the commit's file, the other K's. A run of
+    lines one side changed takes that side. In a run both changed where neither side added or
+    removed lines, a line the commit changed takes the commit's and any other K's; lines both sides
+    only added are kept, the commit's first and then K's, but a row both sides added once: a line
+    of a data file, or a table body row of a status page. Other lines both sides added are kept on
+    both sides: blank lines, headings, a table's header row and the delimiter row under it (two new
+    sections with tables of the same columns keep both), list items and other text. Any other run
+    both changed takes the commit's lines. Each commit is merged with K on its own, as git merges
+    the two, not onto the file replayed before it: a merge of main whose second parent is K, and
+    every commit after it, keeps its own file (rows both sides added are there once, in the
+    merge's order). So a line main changed is not changed back, and a row both sides added is not
+    there twice, however often the branch merged main in, except in a run of that last kind. The
+    merged file is held in memory, not written to the repository.
 
   A branch without such a merge, and HEAD on `origin/main`, are read from HEAD's first-parent log.
   A data file that a record on the branch lists (`artifacts`) and that the branch changed
@@ -468,6 +474,33 @@ npm run sync -- --worktree /path/to/koine-worktree --out /path/to/scratch/data
   and interfaces are the catalogues' entities). Changing one of these checks: run `npx vitest run tests/pages
   tests/citations tests/system tests/adrs/numbering.test.ts tests/plans/numbering.test.ts` here; `scripts/check-docs.py`
   now runs the checks of the frozen CAS material only and prints their counts.
+- Frozen CAS material checks moved from `scripts/check_cas_tracks.py`, `check_cas_stages.py` and
+  `check_cas_records.py` (`extractor/sources/cas.ts`; koine/0.3/A01/T03 batch 1, the owner's "both": a digest lock and
+  the references ported; `progress/data/koine-0.3/a01-t03-port-map.tsv` names each Python function and test and where it
+  went), all errors, not on a head read as history nor in a run without a table spec. `frozen-digest`: the lock
+  `progress/data/koine-0.3/a01-t03-frozen-lock.tsv` (path, SHA-256 of the whole file, role, checks; 26 files) is missing
+  or cannot be read, a locked file is missing or its SHA-256 differs, or a file those checks would read is not locked (a
+  Markdown document `archive/docs/proposals/cas-*.md`, a stage plan `archive/plans/archive/cas-<n>.<n>.md` with Python's
+  `\d`, and the status page of the same name under `archive/progress/archive/` when the plan is there); it replaces
+  every judgment those checks made on the frozen files themselves. `cas-ref-undefined`, `cas-range-invalid` and
+  `cas-range-undefined`: a `cas/…` reference or ID range of a current page (a Markdown document outside `archive/` and
+  outside any `history` or `decisions` directory; the checkers also read the archived pages, whose locked ones keep
+  their references as they were) that the frozen files do not define, with the checkers' messages (`undefined CAS
+  reference …`, `undefined CAS stage reference …` and so on), a reference once per page at its first line. The
+  definitions are read from the frozen files as the checkers read them, through the parse layer's tables: the feature
+  and performance plans, the ID migration page (aliases `cas/Mnn` and renumbered IDs) and the stage plans; the
+  references in the lines of check-docs's prose with Python's `\b` and `\d`. The messages of `frozen-digest` ask to undo
+  the change: neither the frozen files nor the lock are changed (ADR-0055 decision 7; the lock changes only with a
+  decision ADR). The overlap with the two warnings below is kept. `doc-frozen-edited` reports a change of any frozen
+  file beyond the migration exception, so an edit of a locked file gives it and `frozen-digest` both. `doc-frozen-basis`
+  reports a link of an active or legacy document to a frozen or archived file without a pinned commit, which the lock
+  does not judge. `npm run sync` prints one line after the citation counts, `cas_milestones=…, cas_tasks=…,
+  cas_aliases=…, cas_stage_milestones=…, cas_stage_tasks=…, cas_locked=…`: five of the counts check-docs printed for
+  them (not its `cas_records=…`) and the number of locked files. Changing these checks: run `npx vitest run
+  tests/documents/frozen-lock.test.ts tests/documents/cas-refs.test.ts tests/documents/cas-run.test.ts` here. The cases
+  of the commit message hook (`.githooks/commit-msg`, moved from `scripts/test_commit_msg_hook.py`; the length in
+  characters, through the hook's shebang and with dash and bash, which must both be on PATH) are `npx vitest run
+  tests/hooks`.
 - Categories and lifecycles are read from the category table and the frozen list of koine's
   `docs/governance/documents.md` (`extractor/lib/documents.ts`), with the page's path rules: globs
   matched segment by segment (`*` within a segment, a leading dot too; `**` any number of segments;
@@ -928,6 +961,71 @@ npm run -s query -- neighbors ADR-0036 --json --data /path/to/scratch/data
 - Time: a query takes at most 2 s, `tsx` start-up included. On a bundle of about 5,900 entities
   (`core.json` about 10 MB) each command takes 0.2–0.4 s, the first run after a while up to about
   0.6 s.
+
+`npm run diff` gives what two extractions differ in: the entities, edges and diagnostics of
+`core.json` one has and the other has not, or has otherwise, each with its source (repository,
+path, line and the commit read). Run it before and after a change to see what the change does to
+the bundle:
+
+```sh
+npm run -s diff -- --from rev=origin/main --to worktree=.. --work /path/to/scratch/diff   # this working tree against main
+npm run -s diff -- --from rev=3e71f3ca --to rev=5df9d298 --work /path/to/scratch/diff     # two commits
+npm run -s diff -- --from data=/path/to/before/data --to data=/path/to/after/data --json  # two bundles already written
+npm run -s diff -- --from rev=origin/main --from-atlas /path/to/main-worktree/atlas --to rev=origin/main --work /path/to/scratch/diff  # main's extractor against this one, on the same koine
+```
+
+- A side is `data=<dir>`, a bundle already written (the directory that holds `core.json`, as
+  `npm run sync -- --out <dir>` writes it; only `core.json` is read); `rev=<revision>`, koine at a
+  revision, extracted as `npm run sync -- --ref casxi-build=<revision>`; or `worktree=<dir>`,
+  koine's working tree, extracted as `npm run sync -- --worktree <dir>`. The other repositories
+  are read as `npm run sync` reads them (`$CASXI_REPOS` or `$REPOSITORY_ROOT`), for both sides;
+  the text says when their heads differ between the two bundles.
+- A side to extract needs `--work <dir>`, a new or empty directory. The extractor runs as a child
+  process in `atlas/` (`tsx extractor/main.ts`) with the command's environment and writes
+  `<work>/from/data` or `<work>/to/data`, its output going to `<work>/from.log` or `<work>/to.log`;
+  the bundles stay, for `npm run query -- … --data <work>/to/data`. One line per extraction goes to
+  standard error. `--from-atlas <dir>` or `--to-atlas <dir>` names the `atlas/` directory of
+  another checkout (with its `node_modules`) whose extractor extracts that side instead of this
+  one's: the same koine read by main's extractor and by a branch's is the before and after of a
+  change to the extractor (not with a `data=` side). Each extractor uses its parse cache as
+  `npm run sync` does: with `ATLAS_CACHE` set, both sides share that directory (a parser changed
+  without a new cache version then reads the other side's results; `ATLAS_CACHE=off` reads no
+  cache); without it, each uses its own checkout's `atlas/.cache/`, so a `--from-atlas` or
+  `--to-atlas` side writes into that checkout's. An extraction that exits 1 (error diagnostics)
+  still gives a bundle, which is compared; one that gives none (koine not read at that revision, a
+  usage error) ends the command.
+- Items are matched by a key: an entity by its id, an edge by its kind and its two ends, a
+  diagnostic by its level, code, repository, path and message with every run of digits (and every
+  hexadecimal word of 7 to 40 characters with a digit) written `#`. Within a key, an item with the
+  same content and position is unchanged and not listed; one with the same content at another
+  position (other lines) is moved; the rest pair in bundle order as changed; what is left is added
+  or removed. Content leaves out positions (the numbers of the keys `line`, `endLine` and those
+  ending in `Line`, at any depth) and, in a source reference (`repo`, `path`, `sha`), a `sha` that
+  is the head its bundle read for that repository, so reading another commit does not change every
+  item; a pinned commit is content. A changed item names the top-level keys that differ.
+- A moved item is a difference only when both bundles read the same input: the same repositories
+  at the same heads, each from a working tree on both sides or on neither (two working trees at one
+  head count as the same input). That is the before and after of a change to the extractor, as in
+  the last example, where an item that moved means the extractor read another line. Between other
+  input, lines above an item were added or removed, and a moved entity or edge is no difference.
+- Output: the two sides, a count table (items on each side, added, removed, changed, moved), then
+  the added, removed, changed and moved entities, edges and diagnostics, each with its source as
+  `<repository> <path>:<line> @<commit>` (both sides for a changed or moved one), a changed item's
+  fields (a list by its added and removed items, an object by its keys, else both values, long
+  values cut) and a diagnostic's message. Moved diagnostics are always listed (a problem fixed at
+  one line and new at another has one key, so the two pair as moved); moved entities and edges are
+  listed on the same input, else only counted, and `--moved` lists them. An item the bundle gives
+  no source for (the entity of a pull request or a commit, a diagnostic of the whole run) shows
+  `(no source)`. `--json` gives one object of the types in [diff/compare.ts](diff/compare.ts)
+  (`BundleDiff`, with `sameInput`), with the items as the bundles write them.
+- Exit status: 0 when the bundles differ in nothing, or, read from other input, only in positions;
+  1 when they differ (an item added, removed or changed, or on the same input moved); 2 on a usage
+  error (an unknown option or side, `--from` or `--to` missing or given twice, `--work` missing for
+  a side to extract, `--from-atlas` or `--to-atlas` for a `data=` side, or a work directory that
+  exists and is not an empty directory) or when a side gives no bundle (`core.json` missing,
+  unreadable or not of a bundle's shape); 3 on any other failure, as for `npm run query`.
+- Time: comparing two bundles of about 11,000 entities (`core.json` about 18 MB) takes about 1.5 s;
+  each extraction as long as `npm run sync`.
 
 `npm run slice` gives the context one task needs: a mandatory layer of the lines to read, and a
 pointer layer of the files they cite. It reads a bundle that already exists and, for the files the

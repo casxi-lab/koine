@@ -19,8 +19,9 @@
 // 4. Check front matter (sources/front-matter.ts), the stage plans and status pages of the five projects
 //    (sources/stages.ts), the shape of the TS reading table (sources/readings.ts), the links and anchors
 //    (sources/links.ts) and the math (sources/math.ts) of the documents, and the document categories,
-//    the frozen list, the archive directory and entry reachability (sources/documents.ts): the checks
-//    moved from scripts/ (koine/0.3/A01/T00, koine/0.3/A01/T01, koine/0.3/A01/T02).
+//    the frozen list, the archive directory and entry reachability (sources/documents.ts), and the
+//    frozen CAS material (sources/cas.ts): the checks moved from scripts/ (koine/0.3/A01/T00,
+//    koine/0.3/A01/T01, koine/0.3/A01/T02, koine/0.3/A01/T03).
 // 5. Check the kyto target research's `codes` against the kyto code entries
 //    (sources/plans-scope.ts), join (extractor/join.ts, pure), check the tasks' unpinned artifacts
 //    against git (extractor/artifacts.ts), check the lines the commit read adds for bare PR and
@@ -54,6 +55,7 @@ import { claimDiagnostics, lagDiagnostic, shadowDiagnostics, unlinkedPrs } from 
 import { REPO_KEYS } from './lib/repos.ts';
 import { diagnosticSummary, join, type HistoricalRegisters, type JoinOutput } from './join.ts';
 import { extractAdrs } from './sources/adrs.ts';
+import { extractCas } from './sources/cas.ts';
 import { extractCitations } from './sources/citations.ts';
 import { extractComponents } from './sources/components.ts';
 import { extractContracts } from './sources/contracts.ts';
@@ -217,6 +219,10 @@ async function extractAndJoin(ctx: ExtractCtx, opts: BundleOptions, specDiagnost
     const n = (kind: string) => plans.entities.filter(e => e.kind === kind).length;
     opts.linkCounts?.push(...system.counts, `capabilities=${n('capability')}, interfaces=${n('interface')}`, ...citations.counts);
   }
+  // The frozen CAS material (sources/cas.ts; koine/0.3/A01/T03 batch 1): the lock of the files scripts/check_cas_*.py
+  // read, and the references of the current pages to their IDs, with the counts check-docs printed for them.
+  const cas = await timed(timings, 'CAS checks', () => extractCas(ctx, links));
+  opts.linkCounts?.push(...cas.counts);
   // The ledger group of /quality (ledger-quality.ts): the export's claims, its lag and the PRs no claim confirms, and
   // the shadow report the run is given.
   const quality: Diagnostic[] = [...ledger.diagnostics];
@@ -242,7 +248,7 @@ async function extractAndJoin(ctx: ExtractCtx, opts: BundleOptions, specDiagnost
     generatedAt: opts.generatedAt, repos: ctx.infos, plans, status, adrs, records, docs, components, contracts, timeline, history,
     diagnostics: [...(opts.diagnostics ?? []), ...specDiagnostics, ...rules.diagnostics, ...frontMatter.diagnostics, ...stages.diagnostics, ...readings.diagnostics,
       ...links.part.diagnostics, ...documents.part.diagnostics, ...math.diagnostics, ...pages.diagnostics, ...citations.part.diagnostics,
-      ...system.part.diagnostics, ...quality],
+      ...system.part.diagnostics, ...cas.part.diagnostics, ...quality],
     ...(ids ? { ids } : {}), ledger,
   }));
   // Unpinned task artifacts against the task's last merge (artifacts.ts; the join is pure).

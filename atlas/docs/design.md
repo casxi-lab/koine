@@ -53,7 +53,8 @@ extractor/
   lib/git.ts           git access: refs, first-parent commits, changed files, cat-file batch reader,
                        a working tree's tracked files
   lib/history.ts       the first-parent history every reader replays (a working tree's branch that
-                       merged main in: main up to K, then the branch; status pages merged by line)
+                       merged main in: main up to K, then the branch; status pages and data files
+                       merged by line, by Myers' diff, a row both sides added there once)
   lib/ids.ts           ID regexes, ranges, normalisation, mention scanning (ASCII look-arounds)
   lib/metadata.ts      the tables of koine's docs/governance/metadata.md at the commit read (keys, kinds, groups)
   lib/documents.ts     the tables of koine's docs/governance/documents.md at the commit read (categories,
@@ -77,6 +78,10 @@ replay/main.ts         replay command: the slice at the commit before each start
                        that record cites (bundles from the extractor; read-only git)
 candidates/main.ts     candidates command: backfill values of the four document kinds' front matter and
                        of the 承接任务 column, from a bundle (and read-only git for snapshot commits)
+diff/main.ts           diff command: what two extractions differ in, each side a bundle already
+                       written or koine at a revision or working tree extracted in a child process
+diff/compare.ts        the comparison: entities, edges and diagnostics added, removed, changed or
+                       moved between two core.json, each with its source
 ci/main.ts             CI entry of the extractor: koine at one commit of this checkout, the public
                        component repositories cloned anonymously, the warnings listed and compared
                        with koine's warning register at that commit (ci/warnings.ts)

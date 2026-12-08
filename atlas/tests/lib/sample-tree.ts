@@ -18,12 +18,12 @@ import { commitFiles, initRepo } from './temp-repo.ts';
  * (other tests filter these out). It has no docs/governance/documents.md: the document checks give that one error
  * (documents-table) and judge nothing. It has neither the archived System plan and status page, nor the capability and
  * interface pages, nor an ADR: one error each (system-plan-missing, catalog-ids twice, adr-numbering; koine/0.3/A01/T02
- * batch 3).
+ * batch 3). Nor has it the lock of the frozen CAS files: one error (frozen-digest; koine/0.3/A01/T03 batch 1).
  */
 export const SAMPLE_TREE_ERRORS: ReadonlySet<string> = new Set([
   'stage-reference-undefined', 'stage-range-undefined', 'stage-status-missing', 'stage-milestone-note', 'next-step-shape', 'ledger-place',
   'readme-record-link', 'readme-state-value', 'readme-state-stale', 'link-target-missing', 'link-anchor-missing', 'documents-table',
-  'system-plan-missing', 'catalog-ids', 'adr-numbering',
+  'system-plan-missing', 'catalog-ids', 'adr-numbering', 'frozen-digest',
 ]);
 
 /** The fixture directory. */

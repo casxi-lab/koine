@@ -49,11 +49,12 @@ export function documentsPageInRepos(opts: { governance?: readonly string[]; fro
 /**
  * The pages of the frozen IDs as an invented repository commits them when a run on it must give no error: without them
  * the checks koine/0.3/A01/T02 batch 3 moved from check-docs give one error each (system-plan-missing, catalog-ids for
- * either catalogue, adr-numbering). The archived System plan and status page define no ID, and are frozen material by
- * the path rules FROZEN_PAGE_RULES (documentsPageInRepos's `frozen`); the capability page holds CAP-01–CAP-23 as list
- * items without a text (they count for the numbering and make no entity); the interface page holds IF-01–IF-22 in a
- * T35 table (interface entities); the ADRs `adrs` (default ADR-0001–ADR-0007; a test with ADRs of its own gives the
- * rest) have the front matter and 日期 bullet the checks need.
+ * either catalogue, adr-numbering), and without the lock of the frozen CAS files the check koine/0.3/A01/T03 batch 1
+ * moved from it gives one (frozen-digest): the lock here locks no file. The archived System plan and status page define
+ * no ID, and are frozen material by the path rules FROZEN_PAGE_RULES (documentsPageInRepos's `frozen`); the capability
+ * page holds CAP-01–CAP-23 as list items without a text (they count for the numbering and make no entity); the
+ * interface page holds IF-01–IF-22 in a T35 table (interface entities); the ADRs `adrs` (default ADR-0001–ADR-0007; a
+ * test with ADRs of its own gives the rest) have the front matter and 日期 bullet the checks need.
  */
 export function frozenPagesInRepos(opts: { adrs?: readonly number[] } = {}): Record<string, string> {
   const nn = (n: number) => String(n).padStart(2, '0');
@@ -61,6 +62,7 @@ export function frozenPagesInRepos(opts: { adrs?: readonly number[] } = {}): Rec
   return {
     'archive/plans/archive/system.md': '# System 计划\n',
     'archive/progress/archive/system.md': '# System 状态\n',
+    'progress/data/koine-0.3/a01-t03-frozen-lock.tsv': 'path\tsha256\trole\tchecks\n',
     'docs/product/capabilities.md': ['# 能力', '', ...range(23).map(n => `- **CAP-${nn(n)} 能力**`), ''].join('\n'),
     'docs/architecture/interfaces.md': ['# 接口', '', '## 初始接口清单', '', '| ID | 参与项目 | 需要明确的约定 | 最迟确定阶段 |', '| --- | --- | --- | --- |',
       ...range(22).map(n => `| IF-${nn(n)} 接口 | koine | 约定 | R01 |`), ''].join('\n'),
