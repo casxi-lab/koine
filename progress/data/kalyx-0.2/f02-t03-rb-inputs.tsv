@@ -1,0 +1,9 @@
+rb_id	operation	input	expected	work	storage	note
+B01	f-diff	input = sin(x^2 + 1), variable = x, order = 1, scope = x: real	2*x*cos(x^2 + 1) (condition: true, scope: x: real)	实测	实测	复合链式求导（FunctionDerivative::Cosine / FunctionRegion::Domain）
+B02	f-diff	input = x^4, variable = x, order = 4, scope = x: real	24 (condition: true, scope: x: real)	实测	实测	高阶求导（order = 4，对应 CLI 切片第 376 行）
+B03	f-diff	input = exp(x*y) + cos(y), variable = x, order = 1, scope = x: real, y: real	y*exp(x*y) (condition: true, scope: x: real, y: real)	实测	实测	多元偏导（按 x 求导，y 视作常量）
+B04	f-diff	input = log(x) + sqrt(x), variable = x, order = 1, scope = -	derivative(log(x), x, 1) + derivative(sqrt(x), x, 1) (condition: and(x != 0, defined(derivative(log(x), x, 1)), defined(derivative(sqrt(x), x, 1))), scope: -)	实测	实测	非实路径割线形式回退（保留 derivative 形式节点与 defined(...)）
+B05	f-diff	input = abs(x^2 - 1), variable = x, order = 1, scope = x: real	piecewise(-1 + x^2 > 0, 2*x, piecewise(-1 + x^2 < 0, -2*x, derivative(abs(-1 + x^2), x, 1))) (condition: or(-1 + x^2 > 0, and(not(-1 + x^2 > 0), or(-1 + x^2 < 0, and(not(-1 + x^2 < 0), defined(derivative(abs(-1 + x^2), x, 1)))))), scope: x: real)	实测	实测	实路径 abs 分段求导（FunctionDerivative::Sign / FunctionRegion::RealNonzero；0 处保留形式导数及其存在条件）
+B06	f-diff	input = y*log(x), variable = z, order = 1, scope = -	0 (condition: x != 0, scope: -)	实测	实测	零积保留存在条件（对 z 求偏导得 0，保留 log(x) 的 x != 0 条件）
+B07	rat-diff	input = (x^2 - 1)/(x - 1) + 1/(x + 2), variable = x	(x^2 + 4*x + 3)/(x^2 + 4*x + 4); domain: (x - 1) != 0, (x + 2) != 0	实测	实测	商法则、首一化约分与可去空洞条件保留
+B08	f-diff / rat-diff (2 MiB 栈深度)	500 层嵌套 sin(sin(...(x)...)) (f-diff, var = x, order = 1) 与深层嵌套有理分式 (rat-diff, var = x)	在 2 MiB 测试线程栈上无栈溢出完成求导，工作量与存储受限额保护	实测	实测	验证显式堆栈迭代求导（零原生递归），不触发栈溢出
