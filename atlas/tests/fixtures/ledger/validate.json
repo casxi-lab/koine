@@ -394,10 +394,10 @@
     "status": 0
   },
   {
-    "name": "valid finding.register",
+    "name": "valid finding.open",
     "event": {
-      "id": "fixture-finding.register-DD-205",
-      "type": "finding.register",
+      "id": "fixture-finding.open-DD-205",
+      "type": "finding.open",
       "project": "koine",
       "subject": "DD-205",
       "expect": 0,
@@ -409,10 +409,17 @@
       },
       "at": "2026-12-05T04:00:00Z",
       "payload": {
-        "severity": "medium",
-        "text": "x"
+        "stage": "koine/0.3",
+        "date": "2026-12-05",
+        "severity": "中",
+        "origin": "koine/0.3/A05/T00 批 1",
+        "text": "节导言没有渲染",
+        "suggestion": "建议改归 koine/0.3/A05/T01",
+        "assignees": [
+          "koine/0.3/A05/T00"
+        ]
       },
-      "sig": "UHUj6id1wabsMzAeEC3n8Ayi5OTlLUzDxnYxNKuZI9iK9SkC8ILMTXrwZxon/OJ1zbSlx+fUQ7lnQLH9fdTf0A=="
+      "sig": "lgS9HQcv/YefojNUG68C4vQYPUIxZS3AGSDjG/4N02JeM6Ri9nUfXLJI9smfqfBQXbDBne7pLDEVDRb8l4jWKA=="
     },
     "status": 0
   },
@@ -642,6 +649,125 @@
     "status": 0
   },
   {
+    "name": "valid finding.grade",
+    "event": {
+      "id": "fixture-finding.grade-DD-205",
+      "type": "finding.grade",
+      "project": "koine",
+      "subject": "DD-205",
+      "expect": 0,
+      "mode": "ledger",
+      "source": "session",
+      "actor": {
+        "session": "project",
+        "label": "calculator-12"
+      },
+      "at": "2026-12-05T04:00:00Z",
+      "payload": {
+        "severity": "高",
+        "basis": "复核 1 M-2"
+      },
+      "sig": "RJfVUZn0PkeVtiCnSDA0on08JOFUrWJuZ7svYBTrJNVeP+uAXk4kC7soFK84smGVQ+GvPn3ROwmYZF3e7Y6NeA=="
+    },
+    "status": 0
+  },
+  {
+    "name": "valid finding.assign",
+    "event": {
+      "id": "fixture-finding.assign-DD-205",
+      "type": "finding.assign",
+      "project": "koine",
+      "subject": "DD-205",
+      "expect": 0,
+      "mode": "ledger",
+      "source": "session",
+      "actor": {
+        "session": "project",
+        "label": "calculator-12"
+      },
+      "at": "2026-12-05T04:00:00Z",
+      "payload": {
+        "assignees": [
+          "koine/0.3/A05/T00"
+        ],
+        "basis": "OD-D236"
+      },
+      "sig": "ujPwDQeCaRVhI0kS5J0pwxg0l3/ApGc0ebHUBYjxnx8gZ4FoiIMhqR84AD2GMMLz0NTIGYaV94IqvjqR7uooMQ=="
+    },
+    "status": 0
+  },
+  {
+    "name": "valid finding.transfer",
+    "event": {
+      "id": "fixture-finding.transfer-DD-205",
+      "type": "finding.transfer",
+      "project": "koine",
+      "subject": "DD-205",
+      "expect": 0,
+      "mode": "ledger",
+      "source": "session",
+      "actor": {
+        "session": "project",
+        "label": "calculator-12"
+      },
+      "at": "2026-12-05T04:00:00Z",
+      "payload": {
+        "to": "krepi",
+        "basis": "OD-D236"
+      },
+      "sig": "C24xRZaOtRGHl6yQBl/wq0XB/G+uFtA4YaJgroKuT9cd3wX9JPC0EhFooOLAaXv0lllJTiI6cWnVYk8Y9BAx4w=="
+    },
+    "status": 0
+  },
+  {
+    "name": "valid finding.reopen",
+    "event": {
+      "id": "fixture-finding.reopen-DD-205",
+      "type": "finding.reopen",
+      "project": "koine",
+      "subject": "DD-205",
+      "expect": 0,
+      "mode": "ledger",
+      "source": "session",
+      "actor": {
+        "session": "project",
+        "label": "calculator-12"
+      },
+      "at": "2026-12-05T04:00:00Z",
+      "payload": {
+        "assignees": [
+          "koine/0.3/A05/T00"
+        ],
+        "decision": "OD-D236"
+      },
+      "sig": "me0jEYcQ4iUGlSrO6zoBqaczp6d/SINaaTLfa1SML+2AYkjHwjWCjKehOf2m4tnJI5STbBeJvnVPrepKbiZ0xg=="
+    },
+    "status": 0
+  },
+  {
+    "name": "valid finding.note",
+    "event": {
+      "id": "fixture-finding.note-DD-205",
+      "type": "finding.note",
+      "project": "koine",
+      "subject": "DD-205",
+      "expect": 0,
+      "mode": "ledger",
+      "source": "session",
+      "actor": {
+        "session": "project",
+        "label": "calculator-12"
+      },
+      "at": "2026-12-05T04:00:00Z",
+      "payload": {
+        "text": "补的依据",
+        "basis": "koine#1036"
+      },
+      "sig": "92yo266vDXCWmoI7znE+RHcTmF5PrdhUOuClDcQP+P9vHcYzaPaJM4IVnNFp8rZZbgsaN5uWnH0e6csggW0QHw=="
+    },
+    "status": 0
+  },
+  {
     "name": "writer sends seq",
     "event": {
       "id": "fixture-batch.open-koine_0.3_A05_T00",
@@ -863,7 +989,7 @@
   {
     "name": "finding kind with a bad name",
     "event": {
-      "id": "fixture-finding.register-DD-205",
+      "id": "fixture-finding.open-DD-205",
       "type": "finding.",
       "project": "koine",
       "subject": "DD-205",
@@ -876,10 +1002,17 @@
       },
       "at": "2026-12-05T04:00:00Z",
       "payload": {
-        "severity": "medium",
-        "text": "x"
+        "stage": "koine/0.3",
+        "date": "2026-12-05",
+        "severity": "中",
+        "origin": "koine/0.3/A05/T00 批 1",
+        "text": "节导言没有渲染",
+        "suggestion": "建议改归 koine/0.3/A05/T01",
+        "assignees": [
+          "koine/0.3/A05/T00"
+        ]
       },
-      "sig": "UHUj6id1wabsMzAeEC3n8Ayi5OTlLUzDxnYxNKuZI9iK9SkC8ILMTXrwZxon/OJ1zbSlx+fUQ7lnQLH9fdTf0A=="
+      "sig": "lgS9HQcv/YefojNUG68C4vQYPUIxZS3AGSDjG/4N02JeM6Ri9nUfXLJI9smfqfBQXbDBne7pLDEVDRb8l4jWKA=="
     },
     "status": 400
   },
@@ -1778,21 +1911,22 @@
   {
     "name": "objects and lists nested 32 deep",
     "event": {
-      "id": "fixture-finding.register-DD-205",
-      "type": "finding.register",
+      "id": "fixture-genesis-koine",
+      "type": "genesis",
       "project": "koine",
-      "subject": "DD-205",
+      "subject": "koine",
       "expect": 0,
-      "mode": "ledger",
-      "source": "session",
+      "mode": "derived",
+      "source": "importer",
       "actor": {
         "session": "project",
         "label": "calculator-12"
       },
       "at": "2026-12-05T04:00:00Z",
       "payload": {
-        "x": [
-          [
+        "fact": "task.row",
+        "value": {
+          "x": [
             [
               [
                 [
@@ -1849,30 +1983,32 @@
               ]
             ]
           ]
-        ]
+        },
+        "source": "koine@c0ffee00:progress/projects/koine-0.3.md:160"
       },
-      "sig": "UHUj6id1wabsMzAeEC3n8Ayi5OTlLUzDxnYxNKuZI9iK9SkC8ILMTXrwZxon/OJ1zbSlx+fUQ7lnQLH9fdTf0A=="
+      "sig": "SnXbx+adVKuhH6Az0O5x1XC/3teXR071USVkcCRBZOuQSLNtcSK0iO+5ux9s6LAVxalbujKqIvr+ZX+3ftnlpg=="
     },
     "status": 0
   },
   {
     "name": "objects and lists nested 33 deep",
     "event": {
-      "id": "fixture-finding.register-DD-205",
-      "type": "finding.register",
+      "id": "fixture-genesis-koine",
+      "type": "genesis",
       "project": "koine",
-      "subject": "DD-205",
+      "subject": "koine",
       "expect": 0,
-      "mode": "ledger",
-      "source": "session",
+      "mode": "derived",
+      "source": "importer",
       "actor": {
         "session": "project",
         "label": "calculator-12"
       },
       "at": "2026-12-05T04:00:00Z",
       "payload": {
-        "x": [
-          [
+        "fact": "task.row",
+        "value": {
+          "x": [
             [
               [
                 [
@@ -1931,30 +2067,32 @@
               ]
             ]
           ]
-        ]
+        },
+        "source": "koine@c0ffee00:progress/projects/koine-0.3.md:160"
       },
-      "sig": "UHUj6id1wabsMzAeEC3n8Ayi5OTlLUzDxnYxNKuZI9iK9SkC8ILMTXrwZxon/OJ1zbSlx+fUQ7lnQLH9fdTf0A=="
+      "sig": "SnXbx+adVKuhH6Az0O5x1XC/3teXR071USVkcCRBZOuQSLNtcSK0iO+5ux9s6LAVxalbujKqIvr+ZX+3ftnlpg=="
     },
     "status": 400
   },
   {
     "name": "objects and lists nested 64 deep",
     "event": {
-      "id": "fixture-finding.register-DD-205",
-      "type": "finding.register",
+      "id": "fixture-genesis-koine",
+      "type": "genesis",
       "project": "koine",
-      "subject": "DD-205",
+      "subject": "koine",
       "expect": 0,
-      "mode": "ledger",
-      "source": "session",
+      "mode": "derived",
+      "source": "importer",
       "actor": {
         "session": "project",
         "label": "calculator-12"
       },
       "at": "2026-12-05T04:00:00Z",
       "payload": {
-        "x": [
-          [
+        "fact": "task.row",
+        "value": {
+          "x": [
             [
               [
                 [
@@ -2075,9 +2213,10 @@
               ]
             ]
           ]
-        ]
+        },
+        "source": "koine@c0ffee00:progress/projects/koine-0.3.md:160"
       },
-      "sig": "UHUj6id1wabsMzAeEC3n8Ayi5OTlLUzDxnYxNKuZI9iK9SkC8ILMTXrwZxon/OJ1zbSlx+fUQ7lnQLH9fdTf0A=="
+      "sig": "SnXbx+adVKuhH6Az0O5x1XC/3teXR071USVkcCRBZOuQSLNtcSK0iO+5ux9s6LAVxalbujKqIvr+ZX+3ftnlpg=="
     },
     "status": 400
   },
@@ -3079,8 +3218,8 @@
   {
     "name": "finding payload not an object",
     "event": {
-      "id": "fixture-finding.register-DD-205",
-      "type": "finding.register",
+      "id": "fixture-finding.open-DD-205",
+      "type": "finding.open",
       "project": "koine",
       "subject": "DD-205",
       "expect": 0,
@@ -3092,7 +3231,638 @@
       },
       "at": "2026-12-05T04:00:00Z",
       "payload": "x",
-      "sig": "UHUj6id1wabsMzAeEC3n8Ayi5OTlLUzDxnYxNKuZI9iK9SkC8ILMTXrwZxon/OJ1zbSlx+fUQ7lnQLH9fdTf0A=="
+      "sig": "lgS9HQcv/YefojNUG68C4vQYPUIxZS3AGSDjG/4N02JeM6Ri9nUfXLJI9smfqfBQXbDBne7pLDEVDRb8l4jWKA=="
+    },
+    "status": 400
+  },
+  {
+    "name": "finding kind the table does not name",
+    "event": {
+      "id": "fixture-finding.open-DD-205",
+      "type": "finding.register",
+      "project": "koine",
+      "subject": "DD-205",
+      "expect": 0,
+      "mode": "ledger",
+      "source": "session",
+      "actor": {
+        "session": "project",
+        "label": "calculator-12"
+      },
+      "at": "2026-12-05T04:00:00Z",
+      "payload": {
+        "stage": "koine/0.3",
+        "date": "2026-12-05",
+        "severity": "中",
+        "origin": "koine/0.3/A05/T00 批 1",
+        "text": "节导言没有渲染",
+        "suggestion": "建议改归 koine/0.3/A05/T01",
+        "assignees": [
+          "koine/0.3/A05/T00"
+        ]
+      },
+      "sig": "lgS9HQcv/YefojNUG68C4vQYPUIxZS3AGSDjG/4N02JeM6Ri9nUfXLJI9smfqfBQXbDBne7pLDEVDRb8l4jWKA=="
+    },
+    "status": 400
+  },
+  {
+    "name": "finding.open severity outside 严重度",
+    "event": {
+      "id": "fixture-finding.open-DD-205",
+      "type": "finding.open",
+      "project": "koine",
+      "subject": "DD-205",
+      "expect": 0,
+      "mode": "ledger",
+      "source": "session",
+      "actor": {
+        "session": "project",
+        "label": "calculator-12"
+      },
+      "at": "2026-12-05T04:00:00Z",
+      "payload": {
+        "stage": "koine/0.3",
+        "date": "2026-12-05",
+        "severity": "medium",
+        "origin": "koine/0.3/A05/T00 批 1",
+        "text": "节导言没有渲染",
+        "suggestion": "建议改归 koine/0.3/A05/T01",
+        "assignees": [
+          "koine/0.3/A05/T00"
+        ]
+      },
+      "sig": "lgS9HQcv/YefojNUG68C4vQYPUIxZS3AGSDjG/4N02JeM6Ri9nUfXLJI9smfqfBQXbDBne7pLDEVDRb8l4jWKA=="
+    },
+    "status": 400
+  },
+  {
+    "name": "finding.open severity 未分级 (the guard refuses it, not the form)",
+    "event": {
+      "id": "fixture-finding.open-DD-205",
+      "type": "finding.open",
+      "project": "koine",
+      "subject": "DD-205",
+      "expect": 0,
+      "mode": "ledger",
+      "source": "session",
+      "actor": {
+        "session": "project",
+        "label": "calculator-12"
+      },
+      "at": "2026-12-05T04:00:00Z",
+      "payload": {
+        "stage": "koine/0.3",
+        "date": "2026-12-05",
+        "severity": "未分级",
+        "origin": "koine/0.3/A05/T00 批 1",
+        "text": "节导言没有渲染",
+        "suggestion": "建议改归 koine/0.3/A05/T01",
+        "assignees": [
+          "koine/0.3/A05/T00"
+        ]
+      },
+      "sig": "lgS9HQcv/YefojNUG68C4vQYPUIxZS3AGSDjG/4N02JeM6Ri9nUfXLJI9smfqfBQXbDBne7pLDEVDRb8l4jWKA=="
+    },
+    "status": 0
+  },
+  {
+    "name": "finding.open stage without the project",
+    "event": {
+      "id": "fixture-finding.open-DD-205",
+      "type": "finding.open",
+      "project": "koine",
+      "subject": "DD-205",
+      "expect": 0,
+      "mode": "ledger",
+      "source": "session",
+      "actor": {
+        "session": "project",
+        "label": "calculator-12"
+      },
+      "at": "2026-12-05T04:00:00Z",
+      "payload": {
+        "stage": "0.3",
+        "date": "2026-12-05",
+        "severity": "中",
+        "origin": "koine/0.3/A05/T00 批 1",
+        "text": "节导言没有渲染",
+        "suggestion": "建议改归 koine/0.3/A05/T01",
+        "assignees": [
+          "koine/0.3/A05/T00"
+        ]
+      },
+      "sig": "lgS9HQcv/YefojNUG68C4vQYPUIxZS3AGSDjG/4N02JeM6Ri9nUfXLJI9smfqfBQXbDBne7pLDEVDRb8l4jWKA=="
+    },
+    "status": 400
+  },
+  {
+    "name": "finding.open stage of no project",
+    "event": {
+      "id": "fixture-finding.open-DD-205",
+      "type": "finding.open",
+      "project": "koine",
+      "subject": "DD-205",
+      "expect": 0,
+      "mode": "ledger",
+      "source": "session",
+      "actor": {
+        "session": "project",
+        "label": "calculator-12"
+      },
+      "at": "2026-12-05T04:00:00Z",
+      "payload": {
+        "stage": "nope/0.3",
+        "date": "2026-12-05",
+        "severity": "中",
+        "origin": "koine/0.3/A05/T00 批 1",
+        "text": "节导言没有渲染",
+        "suggestion": "建议改归 koine/0.3/A05/T01",
+        "assignees": [
+          "koine/0.3/A05/T00"
+        ]
+      },
+      "sig": "lgS9HQcv/YefojNUG68C4vQYPUIxZS3AGSDjG/4N02JeM6Ri9nUfXLJI9smfqfBQXbDBne7pLDEVDRb8l4jWKA=="
+    },
+    "status": 400
+  },
+  {
+    "name": "finding.open date that does not exist",
+    "event": {
+      "id": "fixture-finding.open-DD-205",
+      "type": "finding.open",
+      "project": "koine",
+      "subject": "DD-205",
+      "expect": 0,
+      "mode": "ledger",
+      "source": "session",
+      "actor": {
+        "session": "project",
+        "label": "calculator-12"
+      },
+      "at": "2026-12-05T04:00:00Z",
+      "payload": {
+        "stage": "koine/0.3",
+        "date": "2026-02-30",
+        "severity": "中",
+        "origin": "koine/0.3/A05/T00 批 1",
+        "text": "节导言没有渲染",
+        "suggestion": "建议改归 koine/0.3/A05/T01",
+        "assignees": [
+          "koine/0.3/A05/T00"
+        ]
+      },
+      "sig": "lgS9HQcv/YefojNUG68C4vQYPUIxZS3AGSDjG/4N02JeM6Ri9nUfXLJI9smfqfBQXbDBne7pLDEVDRb8l4jWKA=="
+    },
+    "status": 400
+  },
+  {
+    "name": "finding.open with no assignees",
+    "event": {
+      "id": "fixture-finding.open-DD-205",
+      "type": "finding.open",
+      "project": "koine",
+      "subject": "DD-205",
+      "expect": 0,
+      "mode": "ledger",
+      "source": "session",
+      "actor": {
+        "session": "project",
+        "label": "calculator-12"
+      },
+      "at": "2026-12-05T04:00:00Z",
+      "payload": {
+        "stage": "koine/0.3",
+        "date": "2026-12-05",
+        "severity": "中",
+        "origin": "koine/0.3/A05/T00 批 1",
+        "text": "节导言没有渲染",
+        "suggestion": "建议改归 koine/0.3/A05/T01",
+        "assignees": []
+      },
+      "sig": "lgS9HQcv/YefojNUG68C4vQYPUIxZS3AGSDjG/4N02JeM6Ri9nUfXLJI9smfqfBQXbDBne7pLDEVDRb8l4jWKA=="
+    },
+    "status": 0
+  },
+  {
+    "name": "finding.open assignees not tasks",
+    "event": {
+      "id": "fixture-finding.open-DD-205",
+      "type": "finding.open",
+      "project": "koine",
+      "subject": "DD-205",
+      "expect": 0,
+      "mode": "ledger",
+      "source": "session",
+      "actor": {
+        "session": "project",
+        "label": "calculator-12"
+      },
+      "at": "2026-12-05T04:00:00Z",
+      "payload": {
+        "stage": "koine/0.3",
+        "date": "2026-12-05",
+        "severity": "中",
+        "origin": "koine/0.3/A05/T00 批 1",
+        "text": "节导言没有渲染",
+        "suggestion": "建议改归 koine/0.3/A05/T01",
+        "assignees": [
+          "A05/T00"
+        ]
+      },
+      "sig": "lgS9HQcv/YefojNUG68C4vQYPUIxZS3AGSDjG/4N02JeM6Ri9nUfXLJI9smfqfBQXbDBne7pLDEVDRb8l4jWKA=="
+    },
+    "status": 400
+  },
+  {
+    "name": "finding.open without suggestion",
+    "event": {
+      "id": "fixture-finding.open-DD-205",
+      "type": "finding.open",
+      "project": "koine",
+      "subject": "DD-205",
+      "expect": 0,
+      "mode": "ledger",
+      "source": "session",
+      "actor": {
+        "session": "project",
+        "label": "calculator-12"
+      },
+      "at": "2026-12-05T04:00:00Z",
+      "payload": {
+        "stage": "koine/0.3",
+        "date": "2026-12-05",
+        "severity": "中",
+        "origin": "koine/0.3/A05/T00 批 1",
+        "text": "节导言没有渲染",
+        "assignees": [
+          "koine/0.3/A05/T00"
+        ]
+      },
+      "sig": "lgS9HQcv/YefojNUG68C4vQYPUIxZS3AGSDjG/4N02JeM6Ri9nUfXLJI9smfqfBQXbDBne7pLDEVDRb8l4jWKA=="
+    },
+    "status": 400
+  },
+  {
+    "name": "finding.open receiving, from a finding number",
+    "event": {
+      "id": "fixture-finding.open-DD-205",
+      "type": "finding.open",
+      "project": "koine",
+      "subject": "DD-205",
+      "expect": 0,
+      "mode": "ledger",
+      "source": "session",
+      "actor": {
+        "session": "project",
+        "label": "calculator-12"
+      },
+      "at": "2026-12-05T04:00:00Z",
+      "payload": {
+        "stage": "koine/0.3",
+        "date": "2026-12-05",
+        "severity": "中",
+        "origin": "koine/0.3/A05/T00 批 1",
+        "text": "节导言没有渲染",
+        "suggestion": "建议改归 koine/0.3/A05/T01",
+        "assignees": [
+          "koine/0.3/A05/T00"
+        ],
+        "from": "KD-12"
+      },
+      "sig": "lgS9HQcv/YefojNUG68C4vQYPUIxZS3AGSDjG/4N02JeM6Ri9nUfXLJI9smfqfBQXbDBne7pLDEVDRb8l4jWKA=="
+    },
+    "status": 0
+  },
+  {
+    "name": "finding.open from a decision number",
+    "event": {
+      "id": "fixture-finding.open-DD-205",
+      "type": "finding.open",
+      "project": "koine",
+      "subject": "DD-205",
+      "expect": 0,
+      "mode": "ledger",
+      "source": "session",
+      "actor": {
+        "session": "project",
+        "label": "calculator-12"
+      },
+      "at": "2026-12-05T04:00:00Z",
+      "payload": {
+        "stage": "koine/0.3",
+        "date": "2026-12-05",
+        "severity": "中",
+        "origin": "koine/0.3/A05/T00 批 1",
+        "text": "节导言没有渲染",
+        "suggestion": "建议改归 koine/0.3/A05/T01",
+        "assignees": [
+          "koine/0.3/A05/T00"
+        ],
+        "from": "OD-D1"
+      },
+      "sig": "lgS9HQcv/YefojNUG68C4vQYPUIxZS3AGSDjG/4N02JeM6Ri9nUfXLJI9smfqfBQXbDBne7pLDEVDRb8l4jWKA=="
+    },
+    "status": 400
+  },
+  {
+    "name": "finding.open with another key",
+    "event": {
+      "id": "fixture-finding.open-DD-205",
+      "type": "finding.open",
+      "project": "koine",
+      "subject": "DD-205",
+      "expect": 0,
+      "mode": "ledger",
+      "source": "session",
+      "actor": {
+        "session": "project",
+        "label": "calculator-12"
+      },
+      "at": "2026-12-05T04:00:00Z",
+      "payload": {
+        "stage": "koine/0.3",
+        "date": "2026-12-05",
+        "severity": "中",
+        "origin": "koine/0.3/A05/T00 批 1",
+        "text": "节导言没有渲染",
+        "suggestion": "建议改归 koine/0.3/A05/T01",
+        "assignees": [
+          "koine/0.3/A05/T00"
+        ],
+        "state": "OPEN"
+      },
+      "sig": "lgS9HQcv/YefojNUG68C4vQYPUIxZS3AGSDjG/4N02JeM6Ri9nUfXLJI9smfqfBQXbDBne7pLDEVDRb8l4jWKA=="
+    },
+    "status": 400
+  },
+  {
+    "name": "finding.grade without basis",
+    "event": {
+      "id": "fixture-finding.grade-DD-205",
+      "type": "finding.grade",
+      "project": "koine",
+      "subject": "DD-205",
+      "expect": 0,
+      "mode": "ledger",
+      "source": "session",
+      "actor": {
+        "session": "project",
+        "label": "calculator-12"
+      },
+      "at": "2026-12-05T04:00:00Z",
+      "payload": {
+        "severity": "高"
+      },
+      "sig": "RJfVUZn0PkeVtiCnSDA0on08JOFUrWJuZ7svYBTrJNVeP+uAXk4kC7soFK84smGVQ+GvPn3ROwmYZF3e7Y6NeA=="
+    },
+    "status": 400
+  },
+  {
+    "name": "finding.assign basis a record",
+    "event": {
+      "id": "fixture-finding.assign-DD-205",
+      "type": "finding.assign",
+      "project": "koine",
+      "subject": "DD-205",
+      "expect": 0,
+      "mode": "ledger",
+      "source": "session",
+      "actor": {
+        "session": "project",
+        "label": "calculator-12"
+      },
+      "at": "2026-12-05T04:00:00Z",
+      "payload": {
+        "assignees": [
+          "koine/0.3/A05/T00"
+        ],
+        "basis": "progress/history/koine/2026-12-06-a03-t01-start.md"
+      },
+      "sig": "ujPwDQeCaRVhI0kS5J0pwxg0l3/ApGc0ebHUBYjxnx8gZ4FoiIMhqR84AD2GMMLz0NTIGYaV94IqvjqR7uooMQ=="
+    },
+    "status": 0
+  },
+  {
+    "name": "finding.assign basis a pull request",
+    "event": {
+      "id": "fixture-finding.assign-DD-205",
+      "type": "finding.assign",
+      "project": "koine",
+      "subject": "DD-205",
+      "expect": 0,
+      "mode": "ledger",
+      "source": "session",
+      "actor": {
+        "session": "project",
+        "label": "calculator-12"
+      },
+      "at": "2026-12-05T04:00:00Z",
+      "payload": {
+        "assignees": [
+          "koine/0.3/A05/T00"
+        ],
+        "basis": "krepi#42"
+      },
+      "sig": "ujPwDQeCaRVhI0kS5J0pwxg0l3/ApGc0ebHUBYjxnx8gZ4FoiIMhqR84AD2GMMLz0NTIGYaV94IqvjqR7uooMQ=="
+    },
+    "status": 0
+  },
+  {
+    "name": "finding.assign basis in words",
+    "event": {
+      "id": "fixture-finding.assign-DD-205",
+      "type": "finding.assign",
+      "project": "koine",
+      "subject": "DD-205",
+      "expect": 0,
+      "mode": "ledger",
+      "source": "session",
+      "actor": {
+        "session": "project",
+        "label": "calculator-12"
+      },
+      "at": "2026-12-05T04:00:00Z",
+      "payload": {
+        "assignees": [
+          "koine/0.3/A05/T00"
+        ],
+        "basis": "负责人说的"
+      },
+      "sig": "ujPwDQeCaRVhI0kS5J0pwxg0l3/ApGc0ebHUBYjxnx8gZ4FoiIMhqR84AD2GMMLz0NTIGYaV94IqvjqR7uooMQ=="
+    },
+    "status": 400
+  },
+  {
+    "name": "finding.transfer to two projects, one number received",
+    "event": {
+      "id": "fixture-finding.transfer-DD-205",
+      "type": "finding.transfer",
+      "project": "koine",
+      "subject": "DD-205",
+      "expect": 0,
+      "mode": "ledger",
+      "source": "session",
+      "actor": {
+        "session": "project",
+        "label": "calculator-12"
+      },
+      "at": "2026-12-05T04:00:00Z",
+      "payload": {
+        "to": [
+          "krepi",
+          "kalyx"
+        ],
+        "basis": "OD-D236",
+        "to_id": [
+          "-",
+          "CD-40"
+        ]
+      },
+      "sig": "C24xRZaOtRGHl6yQBl/wq0XB/G+uFtA4YaJgroKuT9cd3wX9JPC0EhFooOLAaXv0lllJTiI6cWnVYk8Y9BAx4w=="
+    },
+    "status": 0
+  },
+  {
+    "name": "finding.transfer to_id one number",
+    "event": {
+      "id": "fixture-finding.transfer-DD-205",
+      "type": "finding.transfer",
+      "project": "koine",
+      "subject": "DD-205",
+      "expect": 0,
+      "mode": "ledger",
+      "source": "session",
+      "actor": {
+        "session": "project",
+        "label": "calculator-12"
+      },
+      "at": "2026-12-05T04:00:00Z",
+      "payload": {
+        "to": "krepi",
+        "basis": "OD-D236",
+        "to_id": "KD-40"
+      },
+      "sig": "C24xRZaOtRGHl6yQBl/wq0XB/G+uFtA4YaJgroKuT9cd3wX9JPC0EhFooOLAaXv0lllJTiI6cWnVYk8Y9BAx4w=="
+    },
+    "status": 0
+  },
+  {
+    "name": "finding.transfer to_id in words",
+    "event": {
+      "id": "fixture-finding.transfer-DD-205",
+      "type": "finding.transfer",
+      "project": "koine",
+      "subject": "DD-205",
+      "expect": 0,
+      "mode": "ledger",
+      "source": "session",
+      "actor": {
+        "session": "project",
+        "label": "calculator-12"
+      },
+      "at": "2026-12-05T04:00:00Z",
+      "payload": {
+        "to": "krepi",
+        "basis": "OD-D236",
+        "to_id": [
+          "待接收"
+        ]
+      },
+      "sig": "C24xRZaOtRGHl6yQBl/wq0XB/G+uFtA4YaJgroKuT9cd3wX9JPC0EhFooOLAaXv0lllJTiI6cWnVYk8Y9BAx4w=="
+    },
+    "status": 400
+  },
+  {
+    "name": "finding.transfer to no project",
+    "event": {
+      "id": "fixture-finding.transfer-DD-205",
+      "type": "finding.transfer",
+      "project": "koine",
+      "subject": "DD-205",
+      "expect": 0,
+      "mode": "ledger",
+      "source": "session",
+      "actor": {
+        "session": "project",
+        "label": "calculator-12"
+      },
+      "at": "2026-12-05T04:00:00Z",
+      "payload": {
+        "to": "nope",
+        "basis": "OD-D236"
+      },
+      "sig": "C24xRZaOtRGHl6yQBl/wq0XB/G+uFtA4YaJgroKuT9cd3wX9JPC0EhFooOLAaXv0lllJTiI6cWnVYk8Y9BAx4w=="
+    },
+    "status": 400
+  },
+  {
+    "name": "finding.reopen decision a finding number",
+    "event": {
+      "id": "fixture-finding.reopen-DD-205",
+      "type": "finding.reopen",
+      "project": "koine",
+      "subject": "DD-205",
+      "expect": 0,
+      "mode": "ledger",
+      "source": "session",
+      "actor": {
+        "session": "project",
+        "label": "calculator-12"
+      },
+      "at": "2026-12-05T04:00:00Z",
+      "payload": {
+        "assignees": [
+          "koine/0.3/A05/T00"
+        ],
+        "decision": "DD-1"
+      },
+      "sig": "me0jEYcQ4iUGlSrO6zoBqaczp6d/SINaaTLfa1SML+2AYkjHwjWCjKehOf2m4tnJI5STbBeJvnVPrepKbiZ0xg=="
+    },
+    "status": 400
+  },
+  {
+    "name": "finding.note basis in words",
+    "event": {
+      "id": "fixture-finding.note-DD-205",
+      "type": "finding.note",
+      "project": "koine",
+      "subject": "DD-205",
+      "expect": 0,
+      "mode": "ledger",
+      "source": "session",
+      "actor": {
+        "session": "project",
+        "label": "calculator-12"
+      },
+      "at": "2026-12-05T04:00:00Z",
+      "payload": {
+        "text": "补的依据",
+        "basis": "复核时"
+      },
+      "sig": "92yo266vDXCWmoI7znE+RHcTmF5PrdhUOuClDcQP+P9vHcYzaPaJM4IVnNFp8rZZbgsaN5uWnH0e6csggW0QHw=="
+    },
+    "status": 400
+  },
+  {
+    "name": "finding.note subject a task",
+    "event": {
+      "id": "fixture-finding.note-DD-205",
+      "type": "finding.note",
+      "project": "koine",
+      "subject": "koine/0.3/A05/T00",
+      "expect": 0,
+      "mode": "ledger",
+      "source": "session",
+      "actor": {
+        "session": "project",
+        "label": "calculator-12"
+      },
+      "at": "2026-12-05T04:00:00Z",
+      "payload": {
+        "text": "补的依据",
+        "basis": "koine#1036"
+      },
+      "sig": "92yo266vDXCWmoI7znE+RHcTmF5PrdhUOuClDcQP+P9vHcYzaPaJM4IVnNFp8rZZbgsaN5uWnH0e6csggW0QHw=="
     },
     "status": 400
   },

@@ -1521,13 +1521,15 @@ and their projection.
   `docs/governance/metadata.md` beside `atlas/`); the image workflow writes
   `deploy/atlas_server/ledger_spec.json` from the commit it builds, so the image carries its own.
 - `shared/ledger/validate.ts` and the server (`deploy/atlas_server/ledger.py`) read only the
-  ledger spec (the chain keys, the first `prev`, the `finding.<name>` pattern and the limits too)
+  ledger spec (the chain keys, the first `prev`, the finding kinds' pattern and the limits too)
   and check an event in the same order: not an object, objects and lists nested deeper than 32 (the
   event itself is 1; checked without recursion, so nothing deeper is ever walked), outside JCS
   (400); larger than 16 KiB as JCS in UTF-8 bytes, or a note longer than 300 characters (code
   points) (413); an unknown key, a key the server fills (`seq`, `prev`, `hash`, except when
-  rebuilding), the envelope, the kind (`finding.<name>` falls under `finding.*`), the subject's shape
-  and the payload (400). An event's `id` is 8 to 128 characters of `A–Z a–z 0–9 . _ : -`, the first
+  rebuilding), the envelope, the kind (only the kinds the table names: the six finding kinds
+  `finding.open`, `finding.grade`, `finding.assign`, `finding.transfer`, `finding.reopen` and
+  `finding.note`, each with its own form, `severity` one of the spec's 严重度; no wildcard), the
+  subject's shape and the payload (400). An event's `id` is 8 to 128 characters of `A–Z a–z 0–9 . _ : -`, the first
   alphanumeric. Signatures are checked for their form only (64 bytes in canonical base64); the server
   never verifies them.
 - What the projection reads has a form: a genesis `id.floor` carries `{prefix, max}` (a lease prefix
@@ -1557,7 +1559,18 @@ and their projection.
   decisions, leases per prefix (a floor and segments leased, returned or void), notices (one per
   seq) and their acknowledgements (recorded in the acknowledgement's own group: a shadow trial's
   acknowledgement of a notice in main goes to the shadow group's `acks`, which a cutover drops, so
-  main's `acked` comes from main's acknowledgements only), slot counts and cutovers. A cutover drops what the shadow group holds of the
+  main's `acked` comes from main's acknowledgements only), slot counts and cutovers, and findings
+  (T61's columns but `id`; koine/0.3/A03/T01 batch 3): the six finding kinds as the table of 发现
+  says (a receipt, `finding.open` with `from`, records its number in the source's `to_id` and makes
+  it TRANSFERRED once every project it went to received it; `finding.note` appends
+  “；补记（<日期>，<依据>）：<文字>”, the day of `at` in America/Los_Angeles by the United States' rule
+  since 2007, so the server needs no time zone database), a claim `finding` pending until confirmed
+  (`resolves` from OPEN or DEFERRED, `absorbs` and `defers` from OPEN, `rejects` takes the record's
+  task out of the assignees), the imported `finding.row` as the row reads, a correction of
+  `finding.open` rewriting what the registration wrote and keeping the state, the assignees, the
+  transfer, the pending dispositions and the notes (`notes`), and becoming the registration in force
+  (`registered`), and a shadow trial on a finding only main holds, its correction too, acting on its
+  own copy. A cutover drops what the shadow group holds of the
   project; a rollback raises each of its prefixes' floor to the largest number ever leased. Maps
   keyed by what events carry have no prototype and lists are sorted by code point, as in Python. The
   server keeps the same projection; replaying the events and applying them one by one give the same
@@ -1565,9 +1578,11 @@ and their projection.
 - Samples: `tests/fixtures/ledger/` holds the ledger spec of `tests/fixtures/lib/metadata.md`, JCS
   cases, form cases with the status each was written for, a chain of stored events over every kind,
   a 400-event chain drawn by a fixed-seed generator (every kind, both groups, cutovers and rollbacks
-  of every mode, returned and void numbers, text above ASCII and the BMP), each with the JCS text of
-  its projection (after each event and at the end), events the form check refuses replayed directly
-  (`__proto__` keys, criteria above the BMP and in U+E000–U+FFFF), and strings in code point order.
+  of every mode, returned and void numbers, findings received and disposed of, text above ASCII and
+  the BMP), each with the JCS text of its projection (after each event and at the end), events the
+  form check refuses replayed directly (`__proto__` keys, criteria above the BMP and in
+  U+E000–U+FFFF, findings of odd shapes, `finding.note` on the edges of daylight time), and strings
+  in code point order.
   `npm run ledger:fixtures` rewrites them from the code (`ledger/fixtures.ts`);
   `tests/ledger/ledger.test.ts` fails when they differ, and the server's tests
   (`deploy/tests/test_ledger.py`) read the same files, so the two languages agree byte for byte. The
@@ -1583,13 +1598,22 @@ The server's storage, endpoints and tokens are in [deploy/README.md](deploy/READ
   answers null or a refusal with a code and a reason. It reads the projection of the stored events
   with the queued ones applied after them, and, through injected functions, the plan view and the
   active slots (`PlanView`: in the agent the one of koine/0.3/A03/T01 on the projection it judges,
-  below; a function that answers `undefined` refuses with `plan-unknown`) and the effectivity table. It applies the 守卫的要点 column of the kinds table, the
-  rules on who writes (the event and its subject are the writer's project; new numbers only from the
-  project session; a proof session's events through the project session), the acknowledgement's
+  below; a function that answers `undefined` refuses with `plan-unknown`, naming the stage when the
+  view did not read the task's stage, `PlanView.stageRead`) and the effectivity table. It applies the 守卫的要点 column of the kinds table, the
+  rules on who writes (the event and its subject are the writer's project; new numbers and every
+  finding event only from the project session, task sessions and agents drafting them; a proof
+  session's events through the project session), the acknowledgement's
   subject (the recipient's key; in 0.3 the sender may transcribe it) and the return of numbers (only
   the unused tail of a leased segment, nothing of the prefix waiting). A lease takes the numbers the
   size table of `编号与租约` gives (`LEASE_SIZES` in `kinds.ts`, checked against the page), fewer only
-  where the free run ends. Kinds the page gives no guard have none. Two guards read what the
+  where the free run ends. The six finding kinds have the 守卫 column of the table of 发现
+  (koine/0.3/A03/T01 batch 3): a registration's number in the project's lease and never 未分级, a
+  correction's `corrects` the seq of the registration in force, the
+  assignees tasks of the project the plan defines (`PlanView.taskDefined`), a receipt's `from` a
+  finding transferred to the project and not yet received when its project is switched, else an
+  OPEN one; a grade, an assignment and a transfer only of an OPEN finding (a transfer not to its own
+  project, `to_id` one per project), a reopen only of a DEFERRED one with the decision answered, a
+  note of an OPEN or DEFERRED one. Kinds the page gives no guard have none. Two guards read what the
   import wrote (Import, below; koine/0.3/A05/T02): the importer's `close` (`source: importer`) only on
   an imported status row of the task (a genesis `task.row`, through the injected `genesis` lookup)
   that reads COMPLETE with the same result (OD-D285 question 4), else `no-genesis`,
@@ -1657,11 +1681,13 @@ koine/0.3/A03/T01 D1 and D3) is how a session writes the ledger, from the task's
 per kind a session writes, named after the kind (`batch.open`, `batch.phase`, `task.stop`,
 `task.resume`, `task.pause`, `task.unpause`, `wait.set`, `wait.clear`, `slots.set`, `slot.assign`,
 `slot.release`, `decision.open`, `decision.answer`, `id.lease`, `id.return`, `id.void`,
-`notice.send`, `notice.ack`, `cutover`, `rollback`; `forms.ts`): the subject is the positional
+`finding.open`, `finding.grade`, `finding.assign`, `finding.transfer`, `finding.reopen`,
+`finding.note`, `notice.send`, `notice.ack`, `cutover`, `rollback`; `forms.ts`): the subject is the positional
 argument (a project's own key by default where the subject may be a project), the payload's fields
 are flags named after them (`--asked-by`), as main's ledger spec gives the form: a list of shapes
 takes commas or the flag again, a list of text the flag once per item, `--agents` is
-`<writers>+<reviewers>+<verifiers>` or a total, an answer file's SHA-256 is computed from its bytes,
+`<writers>+<reviewers>+<verifiers>` or a total, a field that is one value or a list (`finding.transfer`'s
+`to` and `to_id`) is given as a list (`--to krepi,kalyx --to-id -,CD-40`), an answer file's SHA-256 is computed from its bytes,
 and `slots.set`'s `stage` defaults to the project's row (DD-233). Beside them: `start <task> --record
 <path>` (the start's `claim.propose`, made when the start record's pull request opens), `submit
 --draft <file>`, `take <prefix>`, `fill <file> …`, `flush`, `id verify` and `pending`. There is no
@@ -1720,8 +1746,9 @@ project.
   (`LedgerFacts`, `shared/ledger/facts.ts`): the projection's main group (a switched project's events
   act there; a project in its shadow period has there what the import and the mirror derived from
   git) with, from the events, the `until` of each stop, when each wait was set, the claims pending
-  (shown only), the seq of each record's `record.merged` and the imported `finding.row` facts (for the
-  reserved rows; the findings of `finding.*` join in batch 2). The events are indexed the first time
+  (shown only), the seq of each record's `record.merged`, and the findings (for the reserved rows):
+  the projection's, but an imported row OPEN outside the table of open findings (等补记录) is not
+  open while the projection holds it OPEN, after a note, a grade or a claim on it too. The events are indexed the first time
   a fact needs them (`viewOn`), once per view.
 - `activeSlots`: the first N runnable items of the queue (TS-17), N from `slots.set`, else 4 for
   koine 0.3 and 3 for any other stage. Runnable: not COMPLETE, not stopped or paused, no wait that
@@ -1830,8 +1857,10 @@ The agent exports the ledger to koine's `ledger` branch (koine's `metadata.md`, 
   `recordedIn`, the reconciler's: DD-222, OD-D284), `leases.tsv`, `notices.tsv` (T58, T59) and
   `slots.tsv` (T60, after a `slots.set`) in the directory of the project's current stage (the
   effectivity table's 阶段), `findings.tsv` there too (T61: one row per finding of the project, of
-  earlier stages too, by number, from the injected findings projection, which reads the main group and
-  the exported events; koine/0.3/A03/T01 writes and wires it, and until then the file is not
+  earlier stages too, by number, from the injected findings projection: the agent's view
+  (`ledger/agent/export-view.ts`) injects `shared/ledger/findings.ts`'s `findingRows` over the main
+  group's findings, `pending` the
+  dispositions claimed and not confirmed joined by `；`; while none is injected the file is not
   written), and `status.md` from the injected renderer (`render`, which gets the main group and the
   exported events; koine/0.3/A05/T02: `ledger/import/render.ts`, Import below), written
   only when its first lines say 由台账生成，非权威. The columns and their order are those of T56–T61 in
@@ -1958,7 +1987,8 @@ written in turn with the sessions' requests (`Agent.runInternal`).
   pending claims), the readings, the effectivity table on the commit's first parent, and the plan
   and findings views on that ledger (`planAt(commit, state, events)`, `findingsAt(state)`): the plan
   view is koine/0.3/A03/T01's, on the plan read at that commit (`ledger/plan.ts`, `planReady(commit)`
-  first); the findings view is its batch 2's. Only the import's range: projects with a row in that table, tasks of the stage it
+  first); the findings view the assignees of the findings projection then (`findingView`,
+  `shared/ledger/findings.ts`; a finding the ledger does not hold holds the commit, `plan-unknown`). Only the import's range: projects with a row in that table, tasks of the stage it
   gives; each event's mode follows the same row (`shadow`, or `ledger` after the cutover), not main's
   head, so a later stage, import or cutover changes nothing for the commits before it (review 1, H1).
   A pending claim with the record's values is confirmed (the merge commit and the record as

@@ -18,13 +18,22 @@ function member(spec: TableSpec, valueType: string, name: string): string {
   return name;
 }
 
-/** The kinds with the claims' `result` made one of `results` (the spec's verification results but NOT RUN). */
-export function kindsWithResults(results: readonly string[]): Record<string, KindDef> {
+/**
+ * The kinds with the claims' `result` made one of `results` (the spec's verification results but NOT
+ * RUN) and, when given, the findings' `severity` one of `severities` (the spec's 严重度).
+ */
+export function kindsWithResults(results: readonly string[], severities?: readonly string[]): Record<string, KindDef> {
   const kinds = JSON.parse(JSON.stringify(KINDS)) as Record<string, KindDef>;
   for (const k of ['claim.propose', 'claim.confirm', 'claim.reject']) {
     const payload = kinds[k].payload as { t: 'obj'; fields: Record<string, [LedgerType, boolean]> };
     const values = payload.fields.values[0] as { t: 'obj'; fields: Record<string, [LedgerType, boolean]> };
     values.fields.result = [{ t: 'enum', of: [...results] }, false];
+  }
+  if (severities) {
+    for (const k of ['finding.open', 'finding.grade']) {
+      const payload = kinds[k].payload as { t: 'obj'; fields: Record<string, [LedgerType, boolean]> };
+      payload.fields.severity = [{ t: 'enum', of: [...severities] }, true];
+    }
   }
   return kinds;
 }
@@ -61,9 +70,13 @@ export function ledgerSpec(spec: TableSpec): LedgerSpec {
       finding: `^${alt(findings)}-[0-9]+$`,
       decision: `^OD-${alt(letters)}[0-9]+$`,
       prefix: `^${alt([...Object.keys(prefixes), ...SHARED_PREFIXES].sort())}$`,
+      // A finding's stage (T61 `stage`: the project key, `/` and the version) and a finding event's basis
+      // where the table names its kinds: a decision, a record or a pull request (`仓库键#编号`).
+      projectStage: `^${alt(keys.map(k => k.key))}/[0-9]+\\.[0-9]+$`,
+      basis: `^(?:OD-${alt(letters)}[0-9]+|progress/history/[a-z][a-z0-9-]*/[^/]+\\.md|[a-z][a-z0-9-]*#[0-9]+)$`,
     },
     envelope: ENVELOPE,
-    kinds: kindsWithResults(spec.enumeration('验证结果').filter(r => r !== member(spec, '验证结果', 'NOT RUN'))),
+    kinds: kindsWithResults(spec.enumeration('验证结果').filter(r => r !== member(spec, '验证结果', 'NOT RUN')), spec.enumeration('严重度')),
     modes: [...MODES],
     phases: [...PHASES],
     waitReasons: WAIT_REASONS,
@@ -77,6 +90,14 @@ export function ledgerSpec(spec: TableSpec): LedgerSpec {
       blocked: member(spec, '工作状态', 'BLOCKED'),
       complete: member(spec, '工作状态', 'COMPLETE'),
       result: member(spec, '验证结果', 'NOT RUN'),
+    },
+    finding: {
+      open: member(spec, '发现状态', 'OPEN'),
+      absorbed: member(spec, '发现状态', 'ABSORBED'),
+      resolved: member(spec, '发现状态', 'RESOLVED'),
+      transferred: member(spec, '发现状态', 'TRANSFERRED'),
+      deferred: member(spec, '发现状态', 'DEFERRED'),
+      unclassified: member(spec, '严重度', '未分级'),
     },
   };
 }

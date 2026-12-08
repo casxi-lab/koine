@@ -2,7 +2,7 @@
 // docs/governance/task-scoping.md, 读法表, the TS-17 and TS-18 cells of each project; metadata.md,
 // 等待原因 and the T10 item of 计划与状态页的表): pure functions, without I/O, of the plan entities (from
 // git: a stage plan's tasks, its queue and the tasks' merged records) and the ledger's facts (the
-// projection's tasks, slots, decisions and notices, the imported findings). One copy (ADR-0076
+// projection's tasks, slots, decisions, notices and findings). One copy (ADR-0076
 // decision 4), called by:
 // - the ledger agent's guards and the writing tool through it (planView: active slot, dependencies,
 //   the last record, the stage's close), the reconciler and the continuous mirror at each commit
@@ -528,6 +528,10 @@ export interface PlanViewAll {
   stageClosed(project: string): boolean | undefined;
   criteria(task: string): readonly string[] | undefined;
   cancelled(task: string): boolean | undefined;
+  /** Whether the task is defined in its stage's plan (a finding's assignees, guards.ts). */
+  taskDefined(task: string): boolean | undefined;
+  /** Whether the view read the plan of a stage (`<project>/<version>`): the guards name a stage it lacks (review 1, M-4). */
+  stageRead(stage: string): boolean;
   /** The stage's active slots (memoised), for T56. */
   slots(project: string, stage: string): Slots | undefined;
 }
@@ -579,6 +583,11 @@ export function planView(stages: readonly PlanStage[], factsOf: (project: string
       const t = s ? taskOf(s, task) : undefined;
       return t ? t.cancelled === true : undefined;
     },
+    taskDefined: task => {
+      const s = stageOf(task);
+      return s ? taskOf(s, task) !== undefined : undefined;
+    },
+    stageRead: stage => byKey.has(stage),
     slots: (project, stage) => {
       const s = byKey.get(`${project}/${stage}`);
       return s ? slotsOf(s) : undefined;

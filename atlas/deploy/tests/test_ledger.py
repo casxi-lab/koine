@@ -362,7 +362,9 @@ class Robustness(LedgerCase):
             for _ in range(n):
                 v = [v]
             self.assertTrue(L.deeper_than(v, 32))
-            self.assertEqual(L.validate_event(SPEC, ev("finding.register", "DD-1", {"x": v}))[0], 400)
+            deep = ev("genesis", "koine", {"fact": "task.row", "value": {"x": v}, "source": "koine@c0ffee00:a.md:1"},
+                      mode="derived", source="importer")
+            self.assertEqual(L.validate_event(SPEC, deep)[0], 400)
 
     def test_skipped_after_the_first_refusal(self):  # row 38 (L4)
         status, results = self.ledger.submit([ev("task.resume", TASK, {"basis": "a"}, expect=3),
@@ -443,6 +445,46 @@ class Robustness(LedgerCase):
         self.assertEqual(after["main"]["notices"]["46"]["acked"], [])
         self.assertEqual(g["main"]["tasks"]["koine/0.3/A05/T01"]["checked"], ["D1"])
         self.assertEqual(L.replay(SPEC, events[:-1])["groups"]["main"]["tasks"][TASK]["checked"], ["D1", "D3"])
+
+    def test_findings_in_the_projection(self):  # koine/0.3/A03/T01 inventory no 25–33 (发现; projection.ts)
+        events = load("events.json")
+        g = L.replay(SPEC, events)["groups"]
+        f = g["main"]["findings"]["DD-205"]
+        self.assertEqual((f["state"], f["severity"], f["assignees"], f["pending"]), ("RESOLVED", "高", ["koine/0.3/A05/T01"], []))
+        self.assertEqual(f["suggestion"], "建议改归 koine/0.3/A05/T01；补记（2026-12-04，koine#1036）：复核时补的依据")
+        self.assertEqual((g["main"]["findings"]["DD-206"]["state"], g["main"]["findings"]["DD-206"]["to_id"]), ("TRANSFERRED", ["KD-300", "CD-40"]))
+        self.assertEqual(g["main"]["findings"]["KD-300"]["from_id"], "DD-206")
+        self.assertEqual((g["main"]["findings"]["DD-206"]["severity"], g["shadow"]["findings"]["DD-206"]["severity"]), ("中", "低"))
+        self.assertEqual(g["main"]["findings"]["DD-190"]["text"], "导入的行")
+        proposed = next(e["seq"] for e in events if e["type"] == "claim.propose" and e["subject"] == "DD-205")
+        self.assertEqual(L.replay(SPEC, events[:proposed])["groups"]["main"]["findings"]["DD-205"]["pending"],
+                         ["resolves progress/history/koine/2026-12-06-a05-t00-batch1.md"])
+        cut = {"seq": len(events) + 1, "type": "cutover", "project": "koine", "subject": "koine", "mode": "ledger",
+               "payload": {"stage": "0.3", "commit": "c" * 40, "deadline": "2027-01-04"}}
+        self.assertEqual(L.replay(SPEC, [*events, cut])["groups"]["shadow"]["findings"], {})
+
+    def test_la_day_is_the_time_zone_databases(self):  # koine/0.3/A03/T01 inventory no 30 (finding.note's date)
+        import datetime
+        try:
+            from zoneinfo import ZoneInfo
+            tz = ZoneInfo("America/Los_Angeles")
+        except Exception:  # no time zone database on this machine: the edge fixture still compares the two sides
+            self.skipTest("no time zone database")
+        utc = datetime.timezone.utc
+        t = datetime.datetime(2007, 1, 1, tzinfo=utc)
+        while t.year < 2031:
+            self.assertEqual(L.la_day(t.strftime("%Y-%m-%dT%H:%M:%SZ")), t.astimezone(tz).date().isoformat())
+            t += datetime.timedelta(hours=7, minutes=13)
+        for y in range(2007, 2031):
+            for month, days in ((3, range(7, 16)), (11, range(1, 9))):
+                for day in days:
+                    for h in range(6, 12):
+                        for back in (1, 0):
+                            u = datetime.datetime(y, month, day, h, tzinfo=utc) - datetime.timedelta(seconds=back)
+                            self.assertEqual(L.la_day(u.strftime("%Y-%m-%dT%H:%M:%SZ")), u.astimezone(tz).date().isoformat())
+        for bad in ("2006-07-01T12:00:00Z", "2026-02-29T12:00:00Z", "2026-12-05T24:00:00Z", "2026-12-05T12:00:60Z",
+                    "2026-12-05T12:00:00+00:00", "2026-12-05", 20261205, None):
+            self.assertEqual(L.la_day(bad), "")
 
     def test_a_file_without_the_events_table_needs_init(self):  # row 31 (V4)
         for name, prep in (("empty file", lambda p: p.write_bytes(b"")),

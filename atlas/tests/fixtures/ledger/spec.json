@@ -12,7 +12,7 @@
     "hash"
   ],
   "zeroHash": "0000000000000000000000000000000000000000000000000000000000000000",
-  "findingKind": "^finding\\.[a-z][a-z.-]*$",
+  "findingKind": "^finding\\.(?:open|grade|assign|transfer|reopen|note)$",
   "mainEvents": [
     {
       "type": "cutover"
@@ -41,7 +41,9 @@
     "progressKey": "^(?:D[1-9][0-9]*|(?:krepi/[0-9]+\\.[0-9]+/[FPV][0-9]{2}|kalyx/[0-9]+\\.[0-9]+/[FPV][0-9]{2}|kosmo/[0-9]+\\.[0-9]+/[FPV][0-9]{2}|kyto/[0-9]+\\.[0-9]+/[EMH][0-9]{2}|koine/[0-9]+\\.[0-9]+/[GCAX][0-9]{2})/T[0-9]{2}#D[1-9][0-9]*)$",
     "finding": "^(?:KD|CD|UD|MD|ED|DD|DS)-[0-9]+$",
     "decision": "^OD-(?:K|C|U|M|D)[0-9]+$",
-    "prefix": "^(?:ADR|CD|DD|DS|ED|KD|MD|OD-C|OD-D|OD-K|OD-M|OD-U|UD)$"
+    "prefix": "^(?:ADR|CD|DD|DS|ED|KD|MD|OD-C|OD-D|OD-K|OD-M|OD-U|UD)$",
+    "projectStage": "^(?:build|krepi|kalyx|kosmo|kyto|kamp|krino|kyklo|kyma|ktema|koine|system|cas)/[0-9]+\\.[0-9]+$",
+    "basis": "^(?:OD-(?:K|C|U|M|D)[0-9]+|progress/history/[a-z][a-z0-9-]*/[^/]+\\.md|[a-z][a-z0-9-]*#[0-9]+)$"
   },
   "envelope": {
     "id": [
@@ -770,12 +772,249 @@
         }
       }
     },
-    "finding.*": {
+    "finding.open": {
       "subject": [
         "finding"
       ],
       "payload": {
-        "t": "anyobj"
+        "t": "obj",
+        "fields": {
+          "stage": [
+            {
+              "t": "shape",
+              "shape": "projectStage"
+            },
+            true
+          ],
+          "date": [
+            {
+              "t": "date"
+            },
+            true
+          ],
+          "severity": [
+            {
+              "t": "enum",
+              "of": [
+                "高",
+                "中",
+                "低",
+                "未分级"
+              ]
+            },
+            true
+          ],
+          "origin": [
+            {
+              "t": "str"
+            },
+            true
+          ],
+          "text": [
+            {
+              "t": "str"
+            },
+            true
+          ],
+          "suggestion": [
+            {
+              "t": "str"
+            },
+            true
+          ],
+          "assignees": [
+            {
+              "t": "list",
+              "of": {
+                "t": "shape",
+                "shape": "task"
+              },
+              "min": 0
+            },
+            true
+          ],
+          "from": [
+            {
+              "t": "shape",
+              "shape": "finding"
+            },
+            false
+          ]
+        }
+      }
+    },
+    "finding.grade": {
+      "subject": [
+        "finding"
+      ],
+      "payload": {
+        "t": "obj",
+        "fields": {
+          "severity": [
+            {
+              "t": "enum",
+              "of": [
+                "高",
+                "中",
+                "低",
+                "未分级"
+              ]
+            },
+            true
+          ],
+          "basis": [
+            {
+              "t": "str"
+            },
+            true
+          ]
+        }
+      }
+    },
+    "finding.assign": {
+      "subject": [
+        "finding"
+      ],
+      "payload": {
+        "t": "obj",
+        "fields": {
+          "assignees": [
+            {
+              "t": "list",
+              "of": {
+                "t": "shape",
+                "shape": "task"
+              },
+              "min": 0
+            },
+            true
+          ],
+          "basis": [
+            {
+              "t": "shape",
+              "shape": "basis"
+            },
+            true
+          ]
+        }
+      }
+    },
+    "finding.transfer": {
+      "subject": [
+        "finding"
+      ],
+      "payload": {
+        "t": "obj",
+        "fields": {
+          "to": [
+            {
+              "t": "oneof",
+              "of": [
+                {
+                  "t": "shape",
+                  "shape": "project"
+                },
+                {
+                  "t": "list",
+                  "of": {
+                    "t": "shape",
+                    "shape": "project"
+                  },
+                  "min": 0
+                }
+              ]
+            },
+            true
+          ],
+          "basis": [
+            {
+              "t": "str"
+            },
+            true
+          ],
+          "to_id": [
+            {
+              "t": "oneof",
+              "of": [
+                {
+                  "t": "shape",
+                  "shape": "finding"
+                },
+                {
+                  "t": "list",
+                  "of": {
+                    "t": "oneof",
+                    "of": [
+                      {
+                        "t": "shape",
+                        "shape": "finding"
+                      },
+                      {
+                        "t": "enum",
+                        "of": [
+                          "-"
+                        ]
+                      }
+                    ]
+                  },
+                  "min": 0
+                }
+              ]
+            },
+            false
+          ]
+        }
+      }
+    },
+    "finding.reopen": {
+      "subject": [
+        "finding"
+      ],
+      "payload": {
+        "t": "obj",
+        "fields": {
+          "assignees": [
+            {
+              "t": "list",
+              "of": {
+                "t": "shape",
+                "shape": "task"
+              },
+              "min": 0
+            },
+            true
+          ],
+          "decision": [
+            {
+              "t": "shape",
+              "shape": "decision"
+            },
+            true
+          ]
+        }
+      }
+    },
+    "finding.note": {
+      "subject": [
+        "finding"
+      ],
+      "payload": {
+        "t": "obj",
+        "fields": {
+          "text": [
+            {
+              "t": "str"
+            },
+            true
+          ],
+          "basis": [
+            {
+              "t": "shape",
+              "shape": "basis"
+            },
+            true
+          ]
+        }
       }
     },
     "notice.send": {
@@ -1376,5 +1615,13 @@
     "blocked": "BLOCKED",
     "complete": "COMPLETE",
     "result": "NOT RUN"
+  },
+  "finding": {
+    "open": "OPEN",
+    "absorbed": "ABSORBED",
+    "resolved": "RESOLVED",
+    "transferred": "TRANSFERRED",
+    "deferred": "DEFERRED",
+    "unclassified": "未分级"
   }
 }

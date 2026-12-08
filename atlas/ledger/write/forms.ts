@@ -3,8 +3,9 @@
 // payload's fields as the kinds' form gives them (shared/ledger/kinds.ts through the ledger spec of
 // main; `asked_by` is `--asked-by`), the subject the one positional argument. A list of shapes takes
 // commas or the flag again (`--criteria D1,D3`, `--criteria=` for none); a list of text takes the flag
-// once per item (`--options a --options b`); `--agents` is `<writers>+<reviewers>+<verifiers>` or a total; a
-// criteria_progress-like map is `key=value`. Beside the kinds: `start` (the start's claim.propose with
+// once per item (`--options a --options b`); a field that is one value or a list (finding.transfer's `to`
+// and `to_id`) is given as a list (`--to krepi,kalyx --to-id -,CD-40`); `--agents` is
+// `<writers>+<reviewers>+<verifiers>` or a total; a criteria_progress-like map is `key=value`. Beside the kinds: `start` (the start's claim.propose with
 // `claim: start`), `submit --draft <file>` (drafts a preview printed, written as they are), `take`,
 // `fill`, `flush`, `id verify` and `pending` (numbers.ts). There is no `replay` and no `status`
 // (inventory no 87).
@@ -15,10 +16,11 @@ import path from 'node:path';
 import type { LedgerType } from '../../shared/ledger/kinds.ts';
 import type { LedgerSpec } from '../../shared/ledger/spec.ts';
 
-/** The kinds a session writes (the importer's, the reconciler's and the export's are not here; `finding.*` comes in batch 3). */
+/** The kinds a session writes (the importer's, the reconciler's and the export's are not here). */
 export const SESSION_KINDS = [
   'batch.open', 'batch.phase', 'task.stop', 'task.resume', 'task.pause', 'task.unpause', 'wait.set', 'wait.clear',
   'slots.set', 'slot.assign', 'slot.release', 'decision.open', 'decision.answer', 'id.lease', 'id.return', 'id.void',
+  'finding.open', 'finding.grade', 'finding.assign', 'finding.transfer', 'finding.reopen', 'finding.note',
   'notice.send', 'notice.ack', 'cutover', 'rollback',
 ] as const;
 
@@ -108,9 +110,15 @@ function valueOf(field: string, t: LedgerType, raw: string[]): unknown {
         if (eq < 1) throw new UsageError(`${flag} ${x}: key=value`);
         return [x.slice(0, eq), x.slice(eq + 1)];
       }));
-    case 'oneof':
-    case 'obj':
+    case 'oneof': {
       if (field === 'agents') return agentsValue(single());
+      // One value or a list: given as a list (the form takes either); one of several scalars: as it is.
+      const asList = t.of.find(x => x.t === 'list');
+      if (asList) return valueOf(field, asList, raw);
+      if (t.of.every(x => x.t === 'str' || x.t === 'shape' || x.t === 'enum')) return single();
+      throw new UsageError(`${flag} cannot be given on the command line`);
+    }
+    case 'obj':
       throw new UsageError(`${flag} cannot be given on the command line`);
     default:
       return single();

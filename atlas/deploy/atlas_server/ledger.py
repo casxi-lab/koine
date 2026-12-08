@@ -19,6 +19,7 @@ text). An event that is stored but cannot be applied (a bug) marks the ledger br
 """
 
 import copy
+import datetime
 import hashlib
 import json
 import queue
@@ -127,6 +128,7 @@ class LedgerSpec:
         self.kinds = data["kinds"]
         self.prefixes = data["prefixes"]
         self.work = data["work"]
+        self.finding = data["finding"]
         self.wait_reasons = data["waitReasons"]
         self.chain_keys = tuple(data["chainKeys"])
         self.zero_hash = data["zeroHash"]
@@ -135,11 +137,8 @@ class LedgerSpec:
         self.shapes = {name: re.compile(rx) for name, rx in data["shapes"].items()}
 
     def kind_of(self, type_):
-        if not isinstance(type_, str):
-            return None
-        if type_ in self.kinds and type_ != "finding.*":
-            return self.kinds[type_]
-        return self.kinds["finding.*"] if self.finding_kind.fullmatch(type_) else None
+        """The kind of a type (only the kinds the spec names; validate.ts's specKind)."""
+        return self.kinds.get(type_) if isinstance(type_, str) else None
 
     def is_shape(self, name, value):
         return isinstance(value, str) and self.shapes[name].fullmatch(value) is not None
@@ -304,7 +303,8 @@ def validate_event(spec, ev, chain=False):
 # --- the projection (projection.ts) -----------------------------------------------------------
 
 def _empty_group():
-    return {"subjects": {}, "tasks": {}, "decisions": {}, "leases": {}, "notices": {}, "slots": {}, "cutovers": {}, "acks": {}}
+    return {"subjects": {}, "tasks": {}, "decisions": {}, "leases": {}, "notices": {}, "slots": {}, "cutovers": {}, "acks": {},
+            "findings": {}}
 
 
 def empty_projection():
@@ -414,7 +414,7 @@ def owner_of(spec, subject):
 
 def _drop_shadow(spec, p, project):
     s = p["groups"]["shadow"]
-    for key in ("subjects", "tasks", "decisions", "leases", "slots"):
+    for key in ("subjects", "tasks", "decisions", "leases", "slots", "findings"):
         for k in list(s[key]):
             if owner_of(spec, k) == project:
                 del s[key][k]
@@ -492,6 +492,162 @@ def _genesis_fact(spec, g, ev, fact, v):
         else:
             g["decisions"][v["id"]] = {"state": "open" if v.get("table") == "open" else "answered", "tasks": [], "criteria": [],
                                        "file": None, "sha256": None, "seq": ev["seq"]}
+    elif fact == "finding.row" and isinstance(v.get("id"), str) and spec.is_shape("finding", v["id"]):
+        if gone:
+            g["findings"].pop(v["id"], None)
+            return
+        # The row as imported; the pending dispositions stay (projection.ts).
+        prev = g["findings"].get(v["id"])
+        g["findings"][v["id"]] = {
+            "stage": _str_or(v.get("stage")), "date": _str_or(v.get("date")), "severity": _str_or(v.get("severity")),
+            "state": _str_or(v.get("state")), "origin": _str_or(v.get("origin")),
+            "text": _GRADE_PREFIX.sub("", _cell_at(v.get("cells"), 4), count=1), "suggestion": _cell_at(v.get("cells"), 5),
+            "assignees": _str_list(v.get("assignees")), "to_project": _str_list(v.get("to_project")), "to_id": _str_list(v.get("to_id")),
+            "from_id": _str_or_none(v.get("from_id")), "pending": list(prev["pending"]) if prev is not None else [], "seq": ev["seq"],
+            "registered": ev["seq"], "notes": ""}
+
+
+_GRADE_PREFIX = re.compile(r"^（[高中低]）")
+
+
+def _str_or(v):
+    return v if isinstance(v, str) else ""
+
+
+def _cell_at(cells, i):
+    return cells[i] if isinstance(cells, list) and i < len(cells) and isinstance(cells[i], str) else ""
+
+
+def _nth_sunday(y, month, n):
+    first = datetime.date(y, month, 1).weekday()  # Monday 0 … Sunday 6
+    return 1 + (6 - first) % 7 + 7 * (n - 1)
+
+
+_UTC = re.compile(r"([0-9]{4})-([0-9]{2})-([0-9]{2})T([0-9]{2}):([0-9]{2}):([0-9]{2})Z")
+
+
+def la_day(at):
+    """The day in America/Los_Angeles of a UTC time (projection.ts's laDay): daylight time from the second Sunday of
+    March, 10:00 UTC, to the first Sunday of November, 09:00 UTC; '' for another value (not a real time, or a year
+    before 2007). No time zone database."""
+    m = _UTC.fullmatch(at) if isinstance(at, str) else None
+    if not m:
+        return ""
+    y, mo, d, h, mi, se = (int(x) for x in m.groups())
+    if y < 2007:
+        return ""
+    try:
+        t = datetime.datetime(y, mo, d, h, mi, se)
+    except ValueError:
+        return ""
+    summer = datetime.datetime(y, 3, _nth_sunday(y, 3, 2), 10) <= t < datetime.datetime(y, 11, _nth_sunday(y, 11, 1), 9)
+    return (t - datetime.timedelta(hours=7 if summer else 8)).date().isoformat()
+
+
+def _copy_finding(f):
+    return {**f, "assignees": list(f["assignees"]), "to_project": list(f["to_project"]), "to_id": list(f["to_id"]),
+            "pending": list(f["pending"])}
+
+
+def _finding_in(p, g, id_):
+    """The finding `id_` of `g`; on the shadow group, one only main holds is copied in first (projection.ts's findingIn)."""
+    f = g["findings"].get(id_)
+    if f is not None or g is p["groups"]["main"]:
+        return f
+    m = p["groups"]["main"]["findings"].get(id_)
+    if m is None:
+        return None
+    f = g["findings"][id_] = _copy_finding(m)
+    return f
+
+
+def _finding_event(spec, p, g, ev):
+    """A finding event (projection.ts's findingEvent; 发现)."""
+    pl = ev["payload"]
+    st = spec.finding
+    subject = ev["subject"]
+    # A registration acts on this group's own; a correction, as every other kind, on a copy of main's in the shadow group.
+    correcting = ev["type"] == "finding.open" and _is_int(ev.get("corrects"))
+    f = g["findings"].get(subject) if ev["type"] == "finding.open" and not correcting else _finding_in(p, g, subject)
+    if ev["type"] == "finding.open":
+        if f is not None and correcting:
+            # A correction rewrites what the registration wrote; what later events made stays.
+            f.update(stage=_str_or(pl.get("stage")), date=_str_or(pl.get("date")), severity=_str_or(pl.get("severity")),
+                     origin=_str_or(pl.get("origin")), text=_str_or(pl.get("text")), suggestion=_str_or(pl.get("suggestion")) + f["notes"],
+                     from_id=_str_or_none(pl.get("from")), seq=ev["seq"], registered=ev["seq"])
+            return
+        g["findings"][subject] = {
+            "stage": _str_or(pl.get("stage")), "date": _str_or(pl.get("date")), "severity": _str_or(pl.get("severity")),
+            "state": st["open"], "origin": _str_or(pl.get("origin")), "text": _str_or(pl.get("text")),
+            "suggestion": _str_or(pl.get("suggestion")), "assignees": _str_list(pl.get("assignees")), "to_project": [], "to_id": [],
+            "from_id": _str_or_none(pl.get("from")), "pending": list(f["pending"]) if f is not None else [], "seq": ev["seq"],
+            "registered": ev["seq"], "notes": ""}
+        # Receiving (ADR-0082 decision 5): the source, in this group, records the new number.
+        src = g["findings"].get(pl["from"]) if isinstance(pl.get("from"), str) else None
+        if src is not None and ev["project"] in src["to_project"]:
+            i = src["to_project"].index(ev["project"])
+            if (src["to_id"][i] if i < len(src["to_id"]) else "-") == "-":
+                while len(src["to_id"]) < len(src["to_project"]):
+                    src["to_id"].append("-")
+                src["to_id"][i] = subject
+                if all(x != "-" for x in src["to_id"]):
+                    src["state"] = st["transferred"]
+                src["seq"] = ev["seq"]
+        return
+    if f is None:
+        return
+    typ = ev["type"]
+    if typ == "finding.grade":
+        f["severity"] = _str_or(pl.get("severity"))
+    elif typ == "finding.assign":
+        f["assignees"] = _str_list(pl.get("assignees"))
+    elif typ == "finding.transfer":
+        to = [pl["to"]] if isinstance(pl.get("to"), str) else _str_list(pl.get("to"))
+        ids = [pl["to_id"]] if isinstance(pl.get("to_id"), str) else pl["to_id"] if isinstance(pl.get("to_id"), list) else []
+        before = {x: (f["to_id"][i] if i < len(f["to_id"]) else "-") for i, x in enumerate(f["to_project"])}
+        f["to_project"] = to
+        f["to_id"] = [ids[i] if i < len(ids) and isinstance(ids[i], str) and ids[i] != "-" else before.get(x, "-")
+                      for i, x in enumerate(to)]
+        if to and all(x != "-" for x in f["to_id"]):
+            f["state"] = st["transferred"]
+    elif typ == "finding.reopen":
+        f["state"] = st["open"]
+        f["assignees"] = _str_list(pl.get("assignees"))
+    elif typ == "finding.note":
+        note = f"；补记（{la_day(ev.get('at'))}，{_str_or(pl.get('basis'))}）：{_str_or(pl.get('text'))}"
+        f["suggestion"] += note
+        f["notes"] += note
+    f["seq"] = ev["seq"]
+
+
+_DISPOSITIONS = ("resolves", "absorbs", "defers", "rejects")
+
+
+def _disposition(spec, p, g, ev, verb):
+    """A claim `finding` on a finding (projection.ts's disposition)."""
+    f = _finding_in(p, g, ev["subject"])
+    if f is None:
+        return
+    pl = ev["payload"]
+    v = pl["values"] if isinstance(pl.get("values"), dict) else {}
+    keys = [k for k in _DISPOSITIONS if ev["subject"] in _str_list(v.get(k))]
+    items = [f"{k} {_str_or(pl.get('record'))}" for k in keys]
+    st = spec.finding
+    if verb == "propose":
+        f["pending"] = _sorted_unique([*f["pending"], *items])
+    else:
+        f["pending"] = [x for x in f["pending"] if x not in items]
+    if verb == "confirm":
+        for k in keys:
+            if k == "resolves" and f["state"] in (st["open"], st["deferred"]):
+                f["state"] = st["resolved"]
+            elif k == "absorbs" and f["state"] == st["open"]:
+                f["state"] = st["absorbed"]
+            elif k == "defers" and f["state"] == st["open"]:
+                f["state"] = st["deferred"]
+            elif k == "rejects" and isinstance(v.get("task"), str):
+                f["assignees"] = [a for a in f["assignees"] if a != v["task"]]
+    f["seq"] = ev["seq"]
 
 
 def apply_event(spec, p, ev):
@@ -565,6 +721,9 @@ def apply_event(spec, p, ev):
             lease["floor"] = max(lease["floor"], v["max"])
         else:
             _genesis_fact(spec, g, ev, pl.get("fact"), v)
+    elif typ in ("claim.propose", "claim.confirm", "claim.reject") and t is None:
+        if pl.get("claim") == "finding":
+            _disposition(spec, p, g, ev, typ[len("claim."):])
     elif typ in ("claim.propose", "claim.confirm", "claim.reject") and t is not None:
         v = pl["values"] if isinstance(pl.get("values"), dict) else {}
         crit = _str_list(v.get("criteria_checked"))
@@ -607,6 +766,8 @@ def apply_event(spec, p, ev):
                 if isinstance(r, dict) and r.get("task") == ev["subject"]:
                     drop = _str_list(r.get("criteria"))
                     t["checked"] = [c for c in t["checked"] if c not in drop]
+    elif spec.finding_kind.fullmatch(typ):
+        _finding_event(spec, p, g, ev)
     if t is not None:
         t["work"] = _work_of(spec, t)
         t["seq"] = ev["seq"]
