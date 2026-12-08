@@ -37,7 +37,7 @@ import { vocab } from './lib/vocab.ts';
 import { parseMd, plainText, type MdRow, type MdTable } from '../parse/md.ts';
 import { commitUrl, prUrl } from './lib/repos.ts';
 import { inheritSameAs, odTitle, proseState, sameAsOf } from './sources/status.ts';
-import { EFFECTIVITY_PAGE, effectivityTable, LEDGER_REFS, SWITCHED } from './lib/ledger-view.ts';
+import { EFFECTIVITY_PAGE, effectivityTable, LEDGER_REFS, pageForm, SWITCHED } from './lib/ledger-view.ts';
 
 /** Bump when a cached parse result (page snapshot, record head) changes shape or meaning (3: three-digit owner-decision ids, OD-D108). */
 export const TIMELINE_PARSER_VERSION = 3;
@@ -582,7 +582,8 @@ export interface LedgerHistory {
 }
 
 /** A switched stage's rendered page as the replay holds it: a tracked page that is no file of koine. */
-const isRenderedPage = (path: string) => /^snapshot\/[a-z]+-\d+\.\d+\/status\.md$/.test(path);
+const RENDERED_PAGE = /^snapshot\/([a-z]+)-(\d+\.\d+)\/status\.md$/;
+const isRenderedPage = (path: string) => RENDERED_PAGE.test(path);
 const tracked = (path: string) => isTrackedPage(path) || isRenderedPage(path);
 
 export interface ReplayOptions {
@@ -1214,12 +1215,14 @@ export function gitReplayIO(repo: GitRepo): ReplayIO {
     page(blob, path) {
       let p = pages.get(blob);
       if (!p) {
-        // The page is read with the run's spec and the old headers of lib/legacy.ts: both key the cache.
-        p = cached('timeline-page', blob, `${TIMELINE_PARSER_VERSION}:${tableSpec()?.fingerprint ?? 'no-spec'}:${LEGACY_FINGERPRINT}`, async () => {
+        // The page is read with the run's spec and the old headers of lib/legacy.ts: both key the cache. A rendered page
+        // is read as its status page writes it (lib/ledger-view.ts pageForm, no 75), which keys it too.
+        const rendered = RENDERED_PAGE.exec(path);
+        p = cached('timeline-page', blob, `${TIMELINE_PARSER_VERSION}:${tableSpec()?.fingerprint ?? 'no-spec'}:${LEGACY_FINGERPRINT}${rendered ? ':page-form' : ''}`, async () => {
           const text = await repo.readBlob(blob);
           if (text === undefined) return { ...empty, diagnostics: [{ level: 'warning' as const, code: 'timeline-blob-missing', message: `blob ${blob} of ${path} is missing` }] };
           try {
-            return parseStatusSnapshot(text);
+            return parseStatusSnapshot(rendered ? pageForm(text, rendered[1], rendered[2]) : text);
           } catch (e) {
             return { ...empty, diagnostics: [{ level: 'warning' as const, code: 'timeline-parse-failed', message: `${path}: ${(e as Error).message}` }] };
           }
