@@ -54,6 +54,7 @@ import { claimDiagnostics, lagDiagnostic, shadowDiagnostics, unlinkedPrs } from 
 import { REPO_KEYS } from './lib/repos.ts';
 import { diagnosticSummary, join, type HistoricalRegisters, type JoinOutput } from './join.ts';
 import { extractAdrs } from './sources/adrs.ts';
+import { extractCitations } from './sources/citations.ts';
 import { extractComponents } from './sources/components.ts';
 import { extractContracts } from './sources/contracts.ts';
 import { extractDocs } from './sources/docs.ts';
@@ -61,11 +62,13 @@ import { extractDocuments } from './sources/documents.ts';
 import { extractFrontMatter, recordSizeLines } from './sources/front-matter.ts';
 import { extractLinks } from './sources/links.ts';
 import { extractMath } from './sources/math.ts';
+import { extractPages } from './sources/pages.ts';
 import { extractPlans } from './sources/plans.ts';
 import { extractReadings } from './sources/readings.ts';
 import { extractRecords } from './sources/records.ts';
 import { closedStagePlans, extractStages } from './sources/stages.ts';
 import { extractStatus, pageMeta, parseStatusPage, type FindingX, type OwnerDecisionX, type StatusPart } from './sources/status.ts';
+import { extractSystem } from './sources/system.ts';
 import { buildTimeline, laTime, type TimelineResult } from './timeline.ts';
 import { writeBundle } from './write.ts';
 import { reviewDiagnostics } from '../ledger/review/file.ts';
@@ -126,7 +129,8 @@ export async function readHistoricalRegisters(ctx: ExtractCtx, timeline: Timelin
 
 /**
  * The options of buildBundle; `stageCounts` receives the counts of the stage checks (stageCountLines), `linkCounts`
- * those of the link checks (linkCountLine) and of the document checks (documentCountLine).
+ * those of the link checks (linkCountLine), of the document checks (documentCountLine), of the System IDs and the
+ * catalogues (systemCountLine and `capabilities=…, interfaces=…`) and of the citations (citationCountLine).
  */
 export interface BundleOptions {
   generatedAt: Time;
@@ -136,6 +140,11 @@ export interface BundleOptions {
   linkCounts?: string[];
   /** The environment: ATLAS_LEDGER_REF (the `ledger` branch's ref) and ATLAS_SHADOW_REPORT (lib/ledger-view.ts, ledger-quality.ts). */
   env?: NodeJS.ProcessEnv;
+  /**
+   * Projects not switched read from the export as if they were, each at its stage (lib/ledger-view.ts readLedgerView):
+   * the export side of the shadow comparison (ledger/shadow/); `npm run sync` gives none.
+   */
+  readExport?: ReadonlyMap<string, string>;
 }
 
 /**
@@ -168,7 +177,7 @@ async function extractAndJoin(ctx: ExtractCtx, opts: BundleOptions, specDiagnost
   const timings = opts.timings ?? [];
   const env = opts.env ?? process.env;
   // The switched projects and their export (koine/0.3/A05/T02 D3), read once before the extractors that share it.
-  const ledger = await timed(timings, 'ledger export', () => ledgerViewOf(ctx, env));
+  const ledger = await timed(timings, 'ledger export', () => ledgerViewOf(ctx, env, opts.readExport));
   const [plans, status, adrs, records, docs, components, contracts, timeline] = await timed(timings, 'extract (concurrent)', () => Promise.all([
     timed(timings, '  plans', () => extractPlans(ctx)),
     timed(timings, '  status', () => extractStatus(ctx)),
@@ -198,6 +207,16 @@ async function extractAndJoin(ctx: ExtractCtx, opts: BundleOptions, specDiagnost
   const documents = await timed(timings, 'document checks', () => extractDocuments(ctx, links));
   opts.linkCounts?.push(...documents.counts);
   const math = await timed(timings, 'math checks', () => extractMath(ctx));
+  // The checks of the documents' shape, their line citations and the System IDs moved from scripts/check-docs.py and
+  // check_citations.py (sources/pages.ts, citations.ts, system.ts; koine/0.3/A01/T02 batch 3), on the same documents,
+  // with the counts check-docs printed (the capabilities and interfaces: the catalogues' entities, sources/plans.ts).
+  const pages = await timed(timings, 'page checks', () => extractPages(ctx, links.docs));
+  const citations = await timed(timings, 'citation checks', () => extractCitations(ctx, links));
+  const system = await timed(timings, 'System ID checks', () => extractSystem(ctx, links));
+  if (system.counts.length > 0) {
+    const n = (kind: string) => plans.entities.filter(e => e.kind === kind).length;
+    opts.linkCounts?.push(...system.counts, `capabilities=${n('capability')}, interfaces=${n('interface')}`, ...citations.counts);
+  }
   // The ledger group of /quality (ledger-quality.ts): the export's claims, its lag and the PRs no claim confirms, and
   // the shadow report the run is given.
   const quality: Diagnostic[] = [...ledger.diagnostics];
@@ -222,7 +241,8 @@ async function extractAndJoin(ctx: ExtractCtx, opts: BundleOptions, specDiagnost
   const out = await timed(timings, 'join + search', async () => join({
     generatedAt: opts.generatedAt, repos: ctx.infos, plans, status, adrs, records, docs, components, contracts, timeline, history,
     diagnostics: [...(opts.diagnostics ?? []), ...specDiagnostics, ...rules.diagnostics, ...frontMatter.diagnostics, ...stages.diagnostics, ...readings.diagnostics,
-      ...links.part.diagnostics, ...documents.part.diagnostics, ...math.diagnostics, ...quality],
+      ...links.part.diagnostics, ...documents.part.diagnostics, ...math.diagnostics, ...pages.diagnostics, ...citations.part.diagnostics,
+      ...system.part.diagnostics, ...quality],
     ...(ids ? { ids } : {}), ledger,
   }));
   // Unpinned task artifacts against the task's last merge (artifacts.ts; the join is pure).
@@ -380,7 +400,7 @@ export async function sync(argv: readonly string[], env: NodeJS.ProcessEnv = pro
       for (const line of stageCounts) console.log(`  ${line}`);
     }
     if (linkCounts.length > 0) {
-      console.log('\nlink and document counts (the keys of scripts/check-docs.py; koine/0.3/A01/T02 D3):');
+      console.log('\nlink, document, ID and citation counts (the keys of scripts/check-docs.py; koine/0.3/A01/T02 D3 and batch 3):');
       for (const line of linkCounts) console.log(`  ${line}`);
     }
     console.log('\nfiles:');

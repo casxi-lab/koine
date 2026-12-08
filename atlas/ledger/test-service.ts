@@ -3,7 +3,8 @@
 // temporary koine repository, for koine/0.3/A03/T01 D5 and koine/0.3/A05/T01 D5 to run against:
 //
 //   npm run -s ledger:test-service -- --dir <new directory> [--state <project>:<stage>:<state> …]
-//                                     [--worktrees <dir>] [--every <seconds>] [--reconcile [--pulls <file>]]
+//                                     [--worktrees <dir>] [--every <seconds>] [--fetch <seconds>]
+//                                     [--reconcile [--pulls <file>]]
 //
 // --dir must not exist or be empty, and short (the socket is <dir>/sock/s; macOS allows 104 bytes).
 // Everything lives in it and stays after the service stops: the server's data and ledger file
@@ -13,7 +14,9 @@
 // and the key directory), the agent's clone of it (koine/), the export's clone (export/), whose
 // pushes land in origin.git's `ledger`, and the agent's state. --worktrees is where the writing tool
 // must run (default: the worktrees root two levels above this checkout); --every is the export's
-// interval (default 2 seconds).
+// interval (default 2 seconds); --fetch how often the agent fetches the temporary koine's main (default
+// the agent's 5 minutes; a test that merges into origin.git's main, such as a rollback pull request
+// changing the effectivity table, gives a few seconds: koine/0.3/A05/T02 no 128).
 //
 // --reconcile also runs the reconciler, the import and the mirror in the agent (koine/0.3/A05/T01 D5:
 // the counterexamples of the reconciler), from the temporary koine's first commit (`reconcile.since`)
@@ -97,7 +100,7 @@ export function pullsStandIn(file: string): Server {
 }
 
 function usage(message: string): never {
-  console.error(`${message}\nusage: npm run -s ledger:test-service -- --dir <new directory> [--state <project>:<stage>:<state> …] [--worktrees <dir>] [--every <seconds>] [--reconcile [--pulls <file>]]`);
+  console.error(`${message}\nusage: npm run -s ledger:test-service -- --dir <new directory> [--state <project>:<stage>:<state> …] [--worktrees <dir>] [--every <seconds>] [--fetch <seconds>] [--reconcile [--pulls <file>]]`);
   process.exit(2);
 }
 
@@ -120,7 +123,7 @@ async function main(): Promise<void> {
   const { values } = parseArgs({
     options: {
       dir: { type: 'string' }, state: { type: 'string', multiple: true }, worktrees: { type: 'string' }, every: { type: 'string' },
-      reconcile: { type: 'boolean' }, pulls: { type: 'string' },
+      fetch: { type: 'string' }, reconcile: { type: 'boolean' }, pulls: { type: 'string' },
     },
   });
   if (!values.dir) usage('--dir is required');
@@ -131,6 +134,8 @@ async function main(): Promise<void> {
   for (const s of states) if (!STATE.test(s)) usage(`--state ${s} is not <project>:<stage>:影子|台账|已回退`);
   const every = Number(values.every ?? 2);
   if (!Number.isInteger(every) || every < 1 || every > 30) usage('--every is 1 to 30 seconds');
+  const fetchSeconds = values.fetch === undefined ? undefined : Number(values.fetch);
+  if (fetchSeconds !== undefined && (!Number.isInteger(fetchSeconds) || fetchSeconds < 1 || fetchSeconds > 300)) usage('--fetch is 1 to 300 seconds');
   if (!existsSync(PEERCRED_PATH)) usage(`${PEERCRED_PATH} is not built: npm run -s native:build`);
   if (values.pulls !== undefined && !values.reconcile) usage('--pulls goes with --reconcile');
   const pullsFile = values.pulls === undefined ? undefined : path.resolve(values.pulls);
@@ -219,6 +224,7 @@ async function main(): Promise<void> {
     writeFileSync(config, JSON.stringify({
       socket, owner: process.getuid!(), worktrees, server: server.upload, tokenFile: ledgerToken, keyFile,
       state: path.join(dir, 'state'), koine: path.join(dir, 'koine'), peercred: PEERCRED_PATH,
+      ...(fetchSeconds === undefined ? {} : { fetchMinutes: fetchSeconds / 60 }),
       export: { repo: path.join(dir, 'export'), everySeconds: every, name: 'test service export', email: 'test-service@koine.invalid' },
       ...(since ? {
         reconcile: {

@@ -1,18 +1,16 @@
 #!/usr/bin/env python3
-"""Validate the page shape, Casxi planning references and the "path:line" citations (check_citations.py) of the
-Markdown documents.
+"""Run the checks of the frozen CAS material on the Markdown documents (check_cas_tracks.py, check_cas_stages.py and
+check_cas_records.py) and print their counts.
 
-The front matter of documents is checked by the extractor of atlas/ (atlas/extractor/sources/front-matter.ts,
-the extractor job of CI; koine/0.3/A01/T00 batch 3). This script only blanks the block, so that line numbers
-stay those of the file. The shape of the TS reading table and the stage plans' reading, dependency graph and guardrail
-9 are checked by the extractor too (atlas/extractor/sources/readings.ts and stages.ts; koine/0.3/A01/T01 batch 1), and
-so are the findings registers, the status rows and "下一步" of the stage status pages, with the stage counts this
-script printed (stage-pages.ts, batch 2), and the retired krepi ID ledger and the progress overview (id-ledger.ts and
-stage-pages.ts, batch 3, which deleted check_krepi_stages.py). The links, anchors and math of the documents are checked by
-the extractor as well (links.ts and math.ts; koine/0.3/A01/T02 batch 1, which deleted heading_anchors.py and
-check_math.py), and so are the document categories, the frozen list, the archive directory and entry reachability, with
-the counts of links, anchors and document files this script printed (documents.ts; batch 2, which deleted
-check_documents.py).
+Every other check of the documents is the extractor's in atlas/ (the extractor job of CI): the front matter
+(atlas/extractor/sources/front-matter.ts; koine/0.3/A01/T00 batch 3), the TS reading table and the stage plans, status
+pages, findings registers, retired ID ledger and progress overview (readings.ts, stages.ts, stage-pages.ts and
+id-ledger.ts; koine/0.3/A01/T01), the links, anchors and math (links.ts and math.ts; koine/0.3/A01/T02 batch 1), the
+document categories, the frozen list, the archive directory and entry reachability (documents.ts; batch 2), and the page
+shape, the "path:line" citations, the System IDs and the ADR, capability and interface numbering (pages.ts,
+citations.ts, system.ts, adrs.ts and plans-catalog.ts; batch 3, which deleted check_citations.py and its tests). What is
+left here is the entry: the documents, their prose (front matter and fenced code blank, line numbers kept) and the
+counts; the extractor prints the counts this script printed for the checks it took.
 """
 
 from __future__ import annotations
@@ -23,7 +21,6 @@ import re
 import sys
 
 from check_cas_records import validate_cas_records
-from check_citations import validate_citations
 from check_cas_stages import validate_cas_stages
 from check_cas_tracks import validate_cas_tracks
 
@@ -34,13 +31,6 @@ DELIMITER = "---"
 # Top-level directories that are not documents: atlas/ holds the tracker's code and test fixtures (copies of
 # documents), checked by its own tests and English implementation rules (ADR-0054 decision 10).
 NOT_DOCUMENTS = {"atlas"}
-MILESTONE = re.compile(r"system/[MV]\d{2}")
-TASK = re.compile(r"system/[MV]\d{2}/T\d{2}")
-REFERENCE = re.compile(r"\bsystem/[MV]\d{2}(?:/T\d{2})?\b")
-WORK = {"PLANNED", "IN PROGRESS", "BLOCKED", "COMPLETE"}
-RESULT = {"NOT RUN", "PASS", "FAILED", "QUALIFIED"}
-# Status notes link to history instead of narrating it (task-scoping TS-19).
-STATUS_NOTE_LIMIT = 300
 
 
 def documents(root: Path) -> list[Path]:
@@ -61,20 +51,11 @@ def split_front_matter(text: str) -> tuple[list[str] | None, int]:
     return None, 0
 
 
-def blank_front_matter(text: str) -> str:
-    """Replace the front matter by as many empty lines, so that body line numbers stay the same (the input of the math
-    checks, now the extractor's, atlas/extractor/sources/math.ts; tests/test_check_docs.py still tests it)."""
-    _, size = split_front_matter(text)
-    if not size:
-        return text
-    return "\n" * size + "".join(text.splitlines(keepends=True)[size:])
+def prose(text: str, path: Path | None = None, errors: list[str] | None = None) -> str:
+    """Blank the front matter and fenced examples, so that the checks read the prose with the file's line numbers.
 
-
-def prose(text: str, path: Path, errors: list[str]) -> str:
-    """Remove the front matter and fenced examples before parsing links, headings, or identifiers.
-
-    Front matter lines become empty lines, so that line numbers stay those of the file; the block itself
-    is checked by the extractor (atlas/extractor/sources/front-matter.ts)."""
+    The judgments of the lines (trailing whitespace, an unclosed fence) are the extractor's (atlas/extractor/sources/
+    pages.ts, koine/0.3/A01/T02 batch 3); `path` and `errors` are kept for the callers that pass them and are not used."""
     result = []
     fence = None
     _, block = split_front_matter(text)
@@ -91,181 +72,20 @@ def prose(text: str, path: Path, errors: list[str]) -> str:
             result.append("")
         else:
             result.append(line if fence is None else "")
-        if line.rstrip() != line:
-            errors.append(f"{path}:{number}: trailing whitespace")
-    if fence:
-        errors.append(f"{path}: unclosed code fence")
     return "\n".join(result)
 
 
-def table_rows(text: str):
-    for number, line in enumerate(text.splitlines(), 1):
-        if line.startswith("|") and line.endswith("|"):
-            yield number, [cell.strip().strip("`") for cell in re.split(r"(?<!\\)\|", line)[1:-1]]
-
-
-# This exact redirect preserves a historical URL after two branches used ADR-0008.
-DECISION_ALIAS_NAME = "0008-native-runtime-providers.md"
-DECISION_ALIAS_BODY = '# 原生运行时提供者决策的历史入口\n\n此路径保留旧记录中的链接；正式编号为 [ADR-0009](0009-native-runtime-providers.md)。ADR-0008 用于 [内核形式化](0008-kernel-formal-verification.md)。'
-
-
-def validate_decisions(root: Path, docs: dict[Path, str]) -> list[str]:
-    errors = []
-    directory = root / "docs/decisions"
-    decisions = sorted(directory.glob("*.md"))
-    alias = directory / DECISION_ALIAS_NAME
-    if alias in decisions:
-        target = directory / "0009-native-runtime-providers.md"
-        formal = directory / "0008-kernel-formal-verification.md"
-        # prose() turned any front matter into empty lines: the two canonical ADRs may carry front matter
-        # (ADR-0042), the alias may not.
-        if (docs.get(alias.resolve()) != DECISION_ALIAS_BODY
-                or not docs.get(target.resolve(), "").lstrip("\n").startswith("# ADR-0009：")
-                or not docs.get(formal.resolve(), "").lstrip("\n").startswith("# ADR-0008：")):
-            errors.append("historical decision alias must retain its exact redirects and canonical identities")
-        decisions.remove(alias)
-    if len(decisions) < 7 or [p.name[:4] for p in decisions] != [f"{n:04}" for n in range(1, len(decisions) + 1)]:
-        errors.append("decision identities must be unique/contiguous and retain ADR-0001 through ADR-0007")
-    return errors
-
-
 def validate(root: Path) -> tuple[list[str], dict[str, int]]:
-    errors: list[str] = []
     files = documents(root)
-    texts = {path.resolve(): path.read_text() for path in files}
-    docs = {path.resolve(): prose(texts[path.resolve()], path.relative_to(root), errors) for path in files}
-    # The links, their counts and the reachability of the files are the extractor's (atlas/extractor/sources/links.ts and
-    # documents.ts; koine/0.3/A01/T02 batches 1 and 2).
-    for path, body in docs.items():
-        label = path.relative_to(root)
-        if len(re.findall(r"(?m)^# ", body)) != 1:
-            errors.append(f"{label}: expected exactly one document title")
-        width = None
-        for number, line in enumerate(body.splitlines(), 1):
-            if line.startswith("|") and line.endswith("|"):
-                actual = len(re.split(r"(?<!\\)\|", line)[1:-1])
-                if width is not None and actual != width:
-                    errors.append(f"{label}:{number}: table has {actual} cells, expected {width}")
-                width = actual
-            else:
-                width = None
-
-    plan_path = (root / "archive/plans/archive/system.md").resolve()
-    state_path = (root / "archive/progress/archive/system.md").resolve()
-    if plan_path not in docs or state_path not in docs:
-        errors.append("missing archived System plan or state file")
-        return errors, {"markdown": len(docs)}
-
-    definitions: dict[str, list[str]] = {}
-    for number, cells in table_rows(docs[plan_path]):
-        if cells and (MILESTONE.fullmatch(cells[0]) or TASK.fullmatch(cells[0])):
-            ident = cells[0]
-            if ident in definitions:
-                errors.append(f"archive/plans/archive/system.md:{number}: duplicate definition {ident}")
-            definitions[ident] = REFERENCE.findall(cells[2]) if TASK.fullmatch(ident) else []
-    milestone_ids = {ident for ident in definitions if MILESTONE.fullmatch(ident)}
-    task_ids = set(definitions) - milestone_ids
-    for ident in task_ids:
-        parent = ident.rsplit("/", 1)[0]
-        if parent not in milestone_ids:
-            errors.append(f"{ident}: missing parent milestone")
-        else:
-            # Closing a milestone requires every task it owns.
-            definitions[parent].append(ident)
-    for ident, deps in definitions.items():
-        for dep in deps:
-            if dep not in definitions:
-                errors.append(f"{ident}: undefined dependency {dep}")
-
-    visited: set[str] = set()
-    active: list[str] = []
-
-    def visit(ident: str) -> None:
-        if ident in active:
-            errors.append("dependency cycle: " + " -> ".join(active[active.index(ident):] + [ident]))
-            return
-        if ident in visited:
-            return
-        active.append(ident)
-        for dep in definitions.get(ident, []):
-            visit(dep)
-        active.pop()
-        visited.add(ident)
-
-    for ident in definitions:
-        visit(ident)
-
-    states: dict[str, str] = {}
-    for number, cells in table_rows(docs[state_path]):
-        if cells and REFERENCE.fullmatch(cells[0]):
-            ident = cells[0]
-            if ident in states:
-                errors.append(f"archive/progress/archive/system.md:{number}: duplicate state {ident}")
-            if ident not in definitions:
-                errors.append(f"archive/progress/archive/system.md:{number}: undefined state ID {ident}")
-            if len(cells) != 4 or cells[1] not in WORK or cells[2] not in RESULT:
-                errors.append(f"archive/progress/archive/system.md:{number}: invalid status row")
-                continue
-            states[ident] = cells[1]
-            if len(cells[3]) > STATUS_NOTE_LIMIT:
-                errors.append(f"archive/progress/archive/system.md:{number}: status note for {ident} has "
-                              f"{len(cells[3])} characters, limit {STATUS_NOTE_LIMIT}")
-            if cells[1] == "COMPLETE" and cells[2] not in {"PASS", "QUALIFIED"}:
-                errors.append(f"{ident}: COMPLETE without a passing scoped result")
-    for ident in milestone_ids - states.keys():
-        errors.append(f"{ident}: milestone missing from current status")
-    for ident, state in states.items():
-        if state == "COMPLETE":
-            for dep in definitions.get(ident, []):
-                if states.get(dep, "PLANNED") != "COMPLETE":
-                    errors.append(f"{ident}: COMPLETE but dependency {dep} is not COMPLETE")
-
-    for path, body in docs.items():
-        relative = path.relative_to(root)
-        if "history" in relative.parts or "decisions" in relative.parts or path.name == "id-migration.md":
-            continue
-        for ident in set(re.findall(r"\bsystem/[MV]\d{2}(?:/[A-Za-z0-9-]+)*", body)):
-            if ident not in definitions:
-                errors.append(f"{relative}: undefined plan reference {ident}")
-        for start, end in re.findall(r"\b(system/[MV]\d{2}(?:/T\d{2})?)–([MVT]\d{2})\b", body):
-            prefix, first = start.rsplit("/", 1)
-            if first[0] != end[0] or int(first[1:]) > int(end[1:]):
-                errors.append(f"{relative}: invalid ID range {start}–{end}")
-                continue
-            for number in range(int(first[1:]), int(end[1:]) + 1):
-                ident = f"{prefix}/{first[0]}{number:02}"
-                if ident not in definitions:
-                    errors.append(f"{relative}: range contains undefined ID {ident}")
-        if relative.parts[:2] in {("docs", "architecture"), ("docs", "governance")}:
-            for legacy in set(re.findall(r"\b(?:M05-[0A-H]\d?|M06-[A-F]|SL-\d{2}|RT-\d{2})\b", body)):
-                errors.append(f"{relative}: legacy work-package reference {legacy}")
-
-    capability_text = docs.get((root / "docs/product/capabilities.md").resolve(), "")
-    capability_ids = [match[1] for _, cells in table_rows(capability_text)
-                      if len(cells) == 3 and (match := re.match(r"(CAP-\d{2})\s", cells[0]))]
-    capability_ids += re.findall(r"(?m)^- \*\*(CAP-\d{2})\s", capability_text)
-    expected = {f"CAP-{number:02}" for number in range(1, len(capability_ids) + 1)}
-    if len(capability_ids) < 23 or set(capability_ids) != expected:
-        errors.append("capability definitions must be unique/contiguous and retain CAP-01 through CAP-23")
-    interface_text = docs.get((root / "docs/architecture/interfaces.md").resolve(), "")
-    interface_ids = re.findall(r"(?m)^\| (IF-\d{2})\s", interface_text)
-    if len(interface_ids) < 22 or set(interface_ids) != {f"IF-{number:02}" for number in range(1, len(interface_ids) + 1)}:
-        errors.append("interface definitions must be unique/contiguous and retain IF-01 through IF-22")
-    errors.extend(validate_decisions(root, docs))
-
+    docs = {path.resolve(): prose(path.read_text(), path.relative_to(root)) for path in files}
+    errors: list[str] = []
     cas_errors, cas_counts = validate_cas_tracks(root, docs)
     errors.extend(cas_errors)
     stage_errors, stage_counts = validate_cas_stages(root, docs)
     errors.extend(stage_errors)
     record_errors, record_counts = validate_cas_records(root, docs)
     errors.extend(record_errors)
-    # Unpinned "path:line" citations of this repository's files outside the known list (ADR-0070).
-    citation_errors, citation_counts = validate_citations(root, docs)
-    errors.extend(citation_errors)
-    return errors, {"markdown": len(docs),
-                    "milestones": len(milestone_ids), "tasks": len(task_ids),
-                    "capabilities": len(capability_ids), "interfaces": len(interface_ids),
-                    **cas_counts, **stage_counts, **record_counts, **citation_counts}
+    return errors, {"markdown": len(docs), **cas_counts, **stage_counts, **record_counts}
 
 
 def main() -> int:

@@ -10,7 +10,10 @@
 // project drops what the shadow group holds of it (编号与租约: the trial leases do not take numbers
 // and are dropped at the cutover). A cutover, a rollback and a genesis `id.floor` act on main
 // whatever their mode (the spec's `mainEvents`): a rollback is written while the project's row reads
-// 已回退, so its mode is shadow, yet its floor is main's. In each group:
+// 已回退, so its mode is shadow, yet its floor is main's. So is an `id.void` of a project whose
+// cutover main holds reads `rollback`, of numbers main still holds leased: the rollback, and a stage
+// close after it, void the project's unused leases, which are main's; a trial's lease and void stay in
+// the shadow (编号与租约, 作废, OD-D303; koine/0.3/A05/T02 no 128, review 1 M-1). In each group:
 // - subjects: the seq of each subject's last event (what `expect` is checked against);
 // - tasks: start (none, pending, effective), batch, phase and round, wait, slot (assign, release),
 //   stopped, paused, closed, result (the verification result), the criteria checked, pending and
@@ -92,12 +95,32 @@ export const groupOf = (mode: string): 'main' | 'shadow' => (mode === 'shadow' ?
 
 const isObj = (v: unknown): v is Record<string, unknown> => v !== null && typeof v === 'object' && !Array.isArray(v);
 
-/** The group an event acts on: main for the spec's mainEvents, else by its mode. */
-export function groupOfEvent(spec: LedgerSpec, ev: { type: string; mode: string; payload: unknown }): 'main' | 'shadow' {
+/**
+ * The group an event acts on: main for the spec's mainEvents, else by its mode; with `main` (the main
+ * group before the event), an `id.void` of a project whose cutover there reads `rollback` acts on main
+ * when every number it names lies in a segment of main's lease of its subject that is still leased.
+ * The callers that apply or judge events pass it; those that only pick events of other kinds need not.
+ */
+export function groupOfEvent(spec: LedgerSpec, ev: { type: string; mode: string; payload: unknown; project?: string; subject?: string }, main?: Pick<Group, 'cutovers' | 'leases'>): 'main' | 'shadow' {
   const fact = isObj(ev.payload) ? ev.payload.fact : undefined;
   if (spec.mainEvents.some(m => m.type === ev.type && (m.fact === undefined || m.fact === fact))) return 'main';
+  if (ev.type === 'id.void' && main !== undefined && typeof ev.project === 'string' && own(main.cutovers, ev.project)?.state === 'rollback'
+    && typeof ev.subject === 'string' && isObj(ev.payload) && stillLeased(main, ev.subject, ev.payload.from, ev.payload.to)) return 'main';
   return groupOf(ev.mode);
 }
+
+/** Whether every number of [from, to] lies in a segment of the prefix's lease in `g` that is still leased (the segments are sorted and disjoint). */
+function stillLeased(g: Pick<Group, 'leases'>, prefix: string, from: unknown, to: unknown): boolean {
+  if (!Number.isSafeInteger(from) || !Number.isSafeInteger(to) || (from as number) > (to as number)) return false;
+  let next = from as number;
+  for (const s of own(g.leases, prefix)?.segments ?? []) {
+    if (s.state === 'leased' && s.from <= next && next <= s.to) next = s.to + 1;
+  }
+  return next > (to as number);
+}
+
+/** A prefix's floor after its project's rollback: the largest number ever leased, voided included (ADR-0076 decision 13). */
+export const floorAfterRollback = (l: Pick<Lease, 'floor' | 'segments'>): number => Math.max(l.floor, ...l.segments.map(s => s.to));
 
 /** Order by code point (Python's order of strings), not by UTF-16 code unit. */
 export function byCodePoint(a: string, b: string): number {
@@ -260,7 +283,7 @@ export function slotsOf(g: Group, project: string, stage?: string): Slots | unde
 
 /** Apply one stored event (its seq must be the next). */
 export function applyEvent(spec: LedgerSpec, p: Projection, ev: LedgerEvent): void {
-  const g = p.groups[groupOfEvent(spec, ev)];
+  const g = p.groups[groupOfEvent(spec, ev, p.groups.main)];
   const pl = ev.payload;
   g.subjects[ev.subject] = ev.seq;
   p.seq = ev.seq;
@@ -329,7 +352,7 @@ export function applyEvent(spec: LedgerSpec, p: Projection, ev: LedgerEvent): vo
       for (const prefix of Object.keys(spec.prefixes).sort(byCodePoint)) {
         if (spec.prefixes[prefix] !== ev.subject || !Object.hasOwn(g.leases, prefix)) continue;
         const l = g.leases[prefix];
-        l.floor = Math.max(l.floor, ...l.segments.map(s => s.to));
+        l.floor = floorAfterRollback(l);
       }
       break;
     }

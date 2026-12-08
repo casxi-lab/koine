@@ -26,8 +26,8 @@ the rules below apply to it and to `.github/workflows/atlas-image.yml`.
 - Describe the current design, interfaces, data contract and limits; keep project tracking, task IDs
   and work narratives out of these files (they belong in the coordination documents outside `atlas/`).
 - Keep tests and fixtures here. Fixtures under `tests/fixtures/` are copies of coordination documents;
-  the repository's document checks (`scripts/check-docs.py`) skip `atlas/`, and the extractor does not
-  index it as documents.
+  the repository's document checks (the extractor's below, and what is left of `scripts/check-docs.py`) skip
+  `atlas/`, and the extractor does not index it as documents.
 - Checks: `npm ci`, `npm run typecheck`, `npm test`, `npm run build`, and the server and pusher tests
   (`cd deploy && python3 -m unittest discover -s tests -t .`); the image workflow runs all of them.
 
@@ -49,6 +49,8 @@ npm run ledger:fixtures               # rewrite the ledger's cross-language samp
 npm run -s native:build               # build the ledger agent's native peer check (see Ledger)
 npm run -s ledger:agent -- <out.mjs>  # bundle the ledger agent into one file for installing (see Ledger)
 npm run -s ledger:test-service -- --dir <new dir>  # the server, the agent and the export on this machine (see Ledger)
+npm run -s ledger:shadow -- --out <report.json>  # the shadow comparison of one commit, the daily report (see Shadow comparison)
+npm run -s ledger:rollback -- --project <key> [--out <worktree>]  # render a switched project back (see Rollback)
 npm run -s ledger:rebuild -- --repo <clone> --server <url> --token-file <file>  # rebuild the ledger from the ledger branch (see Rebuild)
 npm run -s ledger:rebuild:bundle -- <out.mjs>  # bundle the rebuild into one file for installing (see Rebuild)
 npm run -s ledger:bench -- --dir <new dir>  # time a rebuild on a large generated sample (see Rebuild)
@@ -434,6 +436,38 @@ npm run sync -- --worktree /path/to/koine-worktree --out /path/to/scratch/data
   still). `npm run sync` prints the document counts check-docs printed after the link counts (`document_files=…,
   document_categories=…, document_frozen=…, document_archived=…, document_unreachable=…`; the last is the files that
   are not Markdown).
+- Page shape, line citation, System ID and numbering checks moved from `scripts/check-docs.py` and
+  `scripts/check_citations.py` (`extractor/sources/pages.ts`, `citations.ts`, `system.ts`, `adrs.ts` and
+  `plans-catalog.ts`; koine/0.3/A01/T02 batch 3, which deleted `check_citations.py`, its tests and
+  `tests/test_check_docs.py`; the port map above names each function and test and the readings that differ), all errors
+  with the checker's messages (without the path and line, which the source gives). Each module's head comment states
+  its reading. On the Markdown documents of the commit read (as the link checks read them; a symbolic link is not a
+  page) and not on a head read as history; the citation, System and ADR numbering checks also not in a run without a
+  table spec. `doc-trailing-whitespace` and `doc-unclosed-fence`: a line ending in whitespace and a code fence left
+  open, front matter and fenced code included (`extractor/lib/prose.ts`, the checker's reading of the lines);
+  `doc-title-count`: not exactly one title, the parse layer's headings of depth 1 (setext ones and those in block
+  quotes and list items too); `doc-table-width`: a row of a GFM table whose number of cells, as written, is not the
+  header's. The table spec's gate (below) does not count cells, so such a row is reported once.
+  `citation-unpinned`: a `path:line` citation of this repository's file without a commit, beyond the count of its pair
+  (citing file, citation as written) in `citations-known.tsv`; a path may start with one `.` after its `./` and `../`
+  segments (`.github/workflows/check.yml:28`; 0.2 DD-156); `citations-known`: that list cannot be read as T40 gives
+  it (its header, six fields, no empty one, no CR, only the dialect's escapes, the values of group, dd and origin);
+  `citation-known-stale`: an entry beyond the count of the citations of its pair. `system-*` (16 codes, listed at the
+  head of `system.ts`): the archived System plan and status page (`archive/plans/archive/system.md`,
+  `archive/progress/archive/system.md`) are there, their tables (T01, T02, T08, T09 and the old headers of
+  `extractor/lib/legacy.ts`) define each ID once, with defined parents and dependencies and no cycle, and give valid
+  states, and the current pages reference and range over defined IDs only (history records, ADRs and the ID migration
+  pages are not read); a missing page is one error and the other checks still run (the checker returned there).
+  `catalog-ids`: the capabilities (the rows of the T34 tables and the list items `**CAP-nn …`) or the interfaces (the
+  rows of the T35 table) are not unique and contiguous from 01 or hold fewer than 23 or 22 IDs; a page that is not at
+  the commit read holds none. `adr-alias`: the redirect stub `docs/decisions/0008-native-runtime-providers.md`, when it
+  is there, is not its exact text, or the two ADRs it names do not start with their titles; `adr-numbering` (beside
+  the gaps and repeats above): fewer than seven ADR numbers, the voided ones counted. `npm run sync` prints the counts
+  check-docs printed after the document counts, in its keys (`milestones=…, tasks=…`, `capabilities=…,
+  interfaces=…`, `citations_known=…, citations_unpinned=…, citations_unlisted=…, citations_stale=…`; the capabilities
+  and interfaces are the catalogues' entities). Changing one of these checks: run `npx vitest run tests/pages
+  tests/citations tests/system tests/adrs/numbering.test.ts tests/plans/numbering.test.ts` here; `scripts/check-docs.py`
+  now runs the checks of the frozen CAS material only and prints their counts.
 - Categories and lifecycles are read from the category table and the frozen list of koine's
   `docs/governance/documents.md` (`extractor/lib/documents.ts`), with the page's path rules: globs
   matched segment by segment (`*` within a segment, a leading dot too; `**` any number of segments;
@@ -649,13 +683,12 @@ D3's declarations) is read only when its file name starts with that day or a lat
 
 | Code | When | Source |
 | --- | --- | --- |
-| `spec-table-cells` | a row of a table of a type has a different number of cells from the header | the row |
 | `spec-table-header` | a table directly in a type's own section (the summary's 节, one heading), with the type's first column, whose header is neither the type's columns nor a variant (a root TSV: its first line is not the type's columns) | the header line |
 | `spec-table-section` | a table with a type's header on the type's page, outside the type's section | the header line |
 | `spec-cell-required` | a required cell is empty | the row |
 | `spec-cell-value` | a cell is not of its column's value type (the value-type table of the start record; enumerations, shapes and key tables read from the spec; work ids against the stage plans the bundle has; the three cells by `extractor/lib/three-cells.ts`) | the row |
 | `spec-cell-constraint` | a reading of the type the start record writes (T04 ranks from 1 over every row, T02 dependencies of the task id's project and the budget's first clause `<规模>，<上限> <单位>` (个 allowed before the unit, a ，-clause after it read by people), T09 COMPLETE with PASS or QUALIFIED, T14 assignees and states by sub-table, T16 work state by project state, T18 versions and the key-name columns once per table, T37 and L09 counts, T54 not 0, the code catalogue's landing a subset of its split parts' versions) | the row (the subset: the catalogue row, or the split row when only it changed) |
-| `spec-tsv-dialect` | a root TSV (T40, T41) breaks the data-file dialect (`extractor/lib/tsv.ts`): a data row on an added or changed line, or the header and the file as a whole (a byte order mark, no LF at the end) whenever the file changes; a CR is a problem of its line | the line (0: the file) |
+| `spec-tsv-dialect` | a root TSV (T40, T41) breaks the data-file dialect (`extractor/lib/tsv.ts`): a data row on an added or changed line, or the header and the file as a whole (a byte order mark, no LF at the end) whenever the file changes; a CR is a problem of its line. For T40, the known list, only the file as a whole (no LF at the end): its header, rows, CRs and byte order mark are the line citation check's (`citations-known`, above), on every run | the line (0: the file) |
 | `spec-enum-mismatch` | 工作状态 or 验证结果 enumerate other values on `metadata.md` than on `docs/governance/tracking.md`, when either page changed | none |
 | `spec-record-required` | a dated record added or changed lacks a key required from the effective day: those the 必填的键 cell of the kind table (T22) adds after 自生效日起另加 (start `batches`, batch `budget_used`, close `budget_used` and `result`), and `reviews` as OD-D257 question 3 reads it (batch, close and single records always, `REVIEWS_ALWAYS`, single as its T22 row writes `reviews` like a close record's, ADR-0083 decision 2; stop and decision records, `REVIEWS_WHEN`, when `merges` is not empty or the task's budget unit, the first clause of its task row's budget cell, is 批; when that plan page is in `UNMIGRATED_PAGES` the unit is not read and only `merges` counts; a kind in neither set is not judged on `reviews`, and a test fails when koine's page requires it of such a kind) | line 1 |
 | `spec-record-value` | in such a record, a key ADR-0081 added or widened (`batches`, `budget_used`, `budget_prs`, `gate_runs_used`, `reviews`, `absorbs`, `rejects`, `defers`, `criteria_others`, `result`) is not of the key tables' shape (`reviews`: each entry's keys, `round`, `role` of 审查角色, `verdict` of 审查结论, one of `commit` and `draft_sha256`, `sha256`, `lens`, `pr`) | the key's line |
@@ -677,7 +710,7 @@ D3's declarations) is read only when its file name starts with that day or a lat
   migrated on each, so `progress/README.md`'s T17 beside T16 is judged in full; each batch of
   koine/0.3/C00 removes the pages it migrates) and every table on the pages of closed stages (a stage
   plan or status page whose stage is not its project's current one, by the first links of
-  `progress/README.md`) are judged by header and cells per row only, the variants written “迁移之前”
+  `progress/README.md`) are judged by header only, the variants written “迁移之前”
   and the old headers of `extractor/lib/legacy.ts` counting as headers there; every other table is
   judged in full, without those variants. The three cells follow `extractor/lib/three-cells.ts`,
   which reads the landing words, lines, position words, relative positions and segment heads of the
@@ -1728,7 +1761,7 @@ The agent exports the ledger to koine's `ledger` branch (koine's `metadata.md`, 
   the new row in one PR. The agent reads the directory with the rest of main (`koine-main.ts`).
 
 `npm run -s ledger:test-service -- --dir <new dir> [--state <project>:<stage>:<state> …] [--worktrees
-<dir>] [--every <seconds>] [--reconcile [--pulls <file>]]` (`ledger/test-service.ts`) starts, on this machine, the server with a new
+<dir>] [--every <seconds>] [--fetch <seconds>] [--reconcile [--pulls <file>]]` (`ledger/test-service.ts`) starts, on this machine, the server with a new
 ledger, the agent with a test key and the export to a temporary koine in `<dir>` (short: the
 socket is `<dir>/sock/s`): `origin.git`, whose main holds this checkout's `metadata.md`, `tracking.md`
 with the `--state` rows in its effectivity table (default `koine:0.3:影子`) and the test key's
@@ -1736,7 +1769,9 @@ directory, and whose `ledger` the export pushes to. When everything listens it p
 (`socket`, `server`, `pages`, `origin`, `export`, `owner`, `worktrees`, `serverPid`: a test may stop
 and continue the server to make homelab unreachable); the writing tool then runs in a
 worktree under `--worktrees` (default: the worktrees root above this checkout). SIGINT or SIGTERM
-stops it; the directory stays. It needs python3, git and the native module. With `--reconcile` the
+stops it; the directory stays. It needs python3, git and the native module. `--fetch` is how often
+the agent fetches `origin.git`'s main (default its 5 minutes): a test that merges there, such as a
+rollback pull request changing the effectivity table, gives a second or a few. With `--reconcile` the
 agent also runs the import, the mirror and the reconciler (Reconciler, below) from `origin.git`'s
 first commit, every 10 seconds: that commit then holds this checkout's `progress/README.md`,
 `progress/projects/koine-0.3.md` and `plans/koine-0.3.md` too, for the import of koine there and the
@@ -2168,7 +2203,12 @@ koine/0.3/A05/T02 D3). With no switched project nothing below changes the bundle
 - The pages: a switched project's status pages from its cutover stage on are pointer pages, read
   only for their exception sections (版本检查点, 样件登记); the status rows, 活动位数, decisions and
   findings come from the rendered page, whose sources are the branch commit and
-  `snapshot/<project>-<stage>/status.md` (`sources/status.ts`). The stage checks run on the rendered
+  `snapshot/<project>-<stage>/status.md` (`sources/status.ts`). The rendered page is read as its status
+  page writes it (`ledger-view.ts` `pageForm`; inventory no 75): the export writes its relative links
+  relative to the snapshot (`../../progress/history/…`), the extractor rebases them to
+  `progress/projects/<project>-<stage>.md` before it counts a status note's characters or resolves a
+  link (a 记入 link to the page's own heading names the status page), and the replay reads it the same
+  way; the sources stay the snapshot's. The stage checks run on the rendered
   page (`sources/stages.ts`, `stage-pages.ts`): a rendered split stage holds each milestone page's
   rows under the milestone's ID (`stage-page-row`); the milestone rows, their COMPLETE against the
   tasks and 下一步 are the ledger's mirror and are not checked; a reserved row is judged by T56's
@@ -2222,11 +2262,106 @@ koine/0.3/A05/T02 D3). With no switched project nothing below changes the bundle
   the two sides' values `page` and `export`) and `sha256` (`page`, `export`).
 
 Tests: `tests/ledger/read-export.test.ts` (the view and the pages, on the importer's samples exported
-through batch 1's importer and renderer, `tests/ledger/fixture-read.ts`), `read-export-sync.test.ts`
+through batch 1's importer and renderer, `tests/ledger/fixture-read.ts`), `read-export-page-form.test.ts`
+(no 75), `read-export-sync.test.ts`
 (the whole extractor, the slice and the ledger group of /quality), `read-export-replay.test.ts` (the
 replay command), `references.test.ts`, `tests/stages/ledger-read.test.ts`,
 `tests/timeline/ledger.test.ts`, `tests/site/ledger.test.ts` and `e2e/ledger.spec.ts` (the fixture
 bundle's kalyx 0.2 reads as switched).
+
+The sample repositories of these tests, of the shadow comparison and of the rollback hold a pinned copy of
+koine's rule page, `tests/fixtures/ledger/metadata.md` (koine@`a5d29ea6`, 0.3's DD-234), not the live
+`docs/governance/metadata.md`: a number the live page gains would move the samples' floors, definitions
+and diagnostics. Like `tests/fixtures/spec-gate/metadata.md` and `tests/fixtures/ledger/spec.json` it is
+a frozen sample (护栏 8) and does not follow the rule page; the pull request whose cases need a newer
+page re-pins it (copies the page at its base, names that commit in `fixture-read.ts` and here, and
+updates what the cases read from it).
+
+### Shadow comparison
+
+The shadow comparison (koine's `metadata.md`, 三种模式; ADR-0076 decision 11; koine/0.3/A05/T02 D4,
+inventory no 124–126), in `ledger/shadow/`:
+
+```sh
+npm run -s ledger:shadow -- [--ref <repository>=<revision>]... [--project <key>]... [--day <YYYY-MM-DD>] --out <report.json>
+```
+
+- On one koine commit (`--ref casxi-build=<rev>`, else the checkout's HEAD, as `npm run sync` reads
+  it; the other repositories as `sync` reads them) it runs the extractor twice: as every run does
+  (the pages), and with the compared projects read from the export (`buildBundle`'s `readExport`, the
+  view's `readLedgerView` taking them as switched). The compared projects are `--project`, else those
+  T55 gives 影子 or 已回退; a project 台账 reads the export on both sides and is skipped. Each is read
+  at the stage of its current status page (the overview's first link), as the gate's
+  `snapshotTargets` takes the export's directories; a stage the export has not written is one
+  difference and the project's other values are not compared.
+- Compared (`compare.ts`): each entity of a compared project field by field, without the fields that
+  say where or how a value was read (`READ_FIELDS`: the source, the export's marks, the history) and
+  without the task's item of 下一步; each edge from or to one of its entities, by kind, from and to;
+  and 下一步, item by item by its task, place and text with the import's differences of writing taken
+  out (`normalCell`). The page's 下一步 is the status page's list; the export's comes from the
+  injected `NextStepsFn` on the plan at the commit (`ledger/plan.ts` `readPlan`) and the facts of the
+  exported events (`shared/ledger/facts.ts`): the command injects `shared/ledger/next.ts` `nextSteps`
+  (koine/0.3/A03/T01 batch 1, the one 下一步 the ledger gives), the tests a sample function
+  (`sampleNext`, the daily report's case too), so that their cases do not move with A03/T01's rules.
+- The daily report: `--out` gets the `ShadowReport` (`extractor/ledger-quality.ts`: `schema` 1,
+  `day`, the two commits, each difference with its project, kind, id and the two sides' values, and
+  `sha256` of each side's compared text), `<out>.page.txt` and `<out>.export.txt` beside it (the
+  compared texts: one sorted line per compared value), and stdout one JSON summary line. The run that
+  builds the site reads the report with `ATLAS_SHADOW_REPORT=<file>` (/quality's 影子差异). Exit
+  codes: 0 no difference, 1 differences (the report is written), 2 usage, 3 the commit or the export
+  cannot be read.
+
+Tests: `tests/ledger/shadow.test.ts` (on the importer's samples; their standing differences are the
+import's 等补记录 and the findings source kosmo's 发现登记 intro gives, which the rendered page does not
+hold; the four exit codes).
+
+### Rollback
+
+The rollback of a switched project (koine's `metadata.md`, 切换、回退与演练 and 编号与租约; ADR-0076
+decision 13; koine/0.3/A05/T02 D5, inventory no 127–131), in `ledger/rollback/`, in two steps:
+
+```sh
+# 1. the rollback pull request, on a branch of koine (its worktree)
+npm run -s ledger:rollback -- --project <key> [--repo <koine>] [--rev <revision>] [--ledger <ref>] [--since <commit>] [--day <YYYY-MM-DD>] --out <worktree>
+# 2. once it is merged and the agent reads the row 已回退, as the project's session
+npm run -s ledger:rollback -- --project <key> --submit <agent socket> --cwd <the session's worktree> --commit <its merge commit>
+```
+
+- Step 1 needs the project's T55 row to read 台账 at `--rev` (default HEAD of `--repo`, default the
+  koine checkout this atlas is in) and the export (`--ledger`, else `origin/ledger`, else `ledger`).
+  It writes under `--out` (without it, only lists the files): the stage's status page and, split,
+  its milestone pages rendered back to the current format (`rollback.ts`): the seven tables from the
+  ledger (`ledger/import/render.ts`, links rebased to each page), 下一步 from `nextSteps` on the plan
+  at `--rev` and the ledger's facts, the head, the section intros and what follows a table from the
+  page as it was before the cutover (the first parent of the ledger's `cutover` commit, or
+  `--since`), the exception sections and the head lines of the same key (krepi's 每周运行) from the
+  pointer page (a section the pointer page added after the template's), `- 更新时间：`, the floor line
+  `- 取号下限：` (each prefix's largest number the ledger ever leased, voided included: git takes
+  numbers after it) and `- 切换期间合并的记录：` with a link to each record the first-parent history
+  added under `progress/history/<project>/` from the cutover's merge commit on (the cutover pull
+  request's own included; so the status page reaches them, 入口可达); tracking.md with the row 已回退
+  and the overview's row `见台账` back to IN PROGRESS. On the five samples the pages equal the pages
+  before the cutover but for the differences of writing (no 19), the date and the floor line (no
+  131), once the two findings the samples give RESOLVED with no record resolving them (DD-201, KD-05)
+  are written OPEN on the pages before the cutover, as the import writes them (D1's 等补记录). Not
+  by the command, written by hand in the rollback pull request: guardrail 10 and the sentences that
+  depend on the status page, as the cutover changed them (ADR-0080 decision 32), and for koine the
+  plan change of the next cutover (ADR-0076 decision 13; koine's `metadata.md`, 切换、回退与演练).
+- Step 2 writes, through the agent's socket as the session at `--cwd`, the `rollback` (stage and the
+  merge commit) unless the export holds it, then an `id.void` for each unused tail of the project's
+  leases in the export (after the largest number an event names in each leased segment). The session
+  writes them in shadow mode (the row reads 已回退); a void of a project whose cutover main reads
+  `rollback` acts on main all the same when main holds every number it names leased (`groupOfEvent`,
+  here and in `atlas_server/ledger.py`; a trial's lease and void stay in the shadow; OD-D303), so
+  T58 shows the tails 作废. Read the export after the session's last event reached it. Before it
+  writes, step 2 reads the floor line of the status page at HEAD: while it gives a prefix a lower
+  floor than the export's, or none (a lease after step 1, or no such line), it writes nothing and
+  exits 3; correct the floor line in another pull request, then run step 2 again. Exit codes: 0,
+  2 usage, 3 the row, the export, the floor line or the agent refuses.
+
+Tests: `tests/ledger/rollback.test.ts` (the five samples rendered back, the command, the floor and the
+voids, the records), `tests/ledger/test-service.test.ts` (no 128: on the test service, `--fetch 1` so
+the agent reads the merged rollback within a second, the voids reach main's T58).
 
 ## Deployment
 

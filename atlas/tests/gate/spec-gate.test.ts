@@ -107,8 +107,10 @@ const QUEUE = ['# p', '', '## 推进队列', '', '| 位次 | Task ID | 线 | 目
 describe('tables: structure only (pages not yet migrated, closed stages)', () => {
   const r = rules();
 
-  it('takes the variants written before the migration and judges only the cells per row', () => {
-    expect(show(tableProblems('plans/koine-0.3.md', parseMd(QUEUE), r, true))).toEqual(['9 spec-table-cells T04: the row has 5 cells, the header 4']);
+  it('takes the variants written before the migration and judges no row: the cells per row are doc-table-width\'s', () => {
+    // A row whose number of cells is not the header's is the error doc-table-width of extractor/sources/pages.ts on every
+    // run (koine/0.3/A01/T02 batch 3; tests/pages/pages.test.ts), not reported by the gate again.
+    expect(show(tableProblems('plans/koine-0.3.md', parseMd(QUEUE), r, true))).toEqual([]);
   });
 
   it('does not take a pre-migration header on a migrated page: a table in the section with its first column is reported', () => {
@@ -268,8 +270,8 @@ describe('tables: full', () => {
       '## 取消的任务', '', '| 取消的 ID | 取消日期 | 原范围 | 继任 |', '| --- | --- | --- | --- |',
       '| `koine/0.3/A00/T09` | 2026-12-01 | x | `koine/0.3/A00/T02` |', '| `koine/0.3/A00/T99` | 2026-12-01 | x | — |',
       '| `krepi/0.1/F00/T09` | 2026-12-01 | x | — |', '| `koine/0.3/A00` | 2026-12-01 | x | — |');
+    // Row 8 has one cell too many: doc-table-width's (extractor/sources/pages.ts), its cells not judged here.
     expect(show(tableProblems('plans/koine-0.3.md', parseMd(plan), r, false))).toEqual([
-      '8 spec-table-cells T04: the row has 4 cells, the header 3',
       '9 spec-cell-constraint T04: rank 4 is not 3 (ranks run from 1 without gaps)',
       '17 spec-cell-value T05: column 取消的 ID (任务编号): krepi/0.1/F00/T09 is not a task of koine',
       '18 spec-cell-value T05: column 取消的 ID (任务编号): "koine/0.3/A00" is not a task id',
@@ -449,6 +451,19 @@ describe('the TSV dialect', () => {
     expect(show(rootTsvProblems('T41', 'code\tsource\n', r))[0]).toMatch(/spec-table-header T41: the header is not code source message finding date/);
     expect(show(rootTsvProblems('T41', 'code\tsource\tmessage\tfinding\tdate\nrepo-missing\t\\q\tm\tDD-01\t2026-12-01\n', r))).toEqual([
       '2 spec-tsv-dialect T41: field source has the escape \\q, which the dialect does not know',
+    ]);
+  });
+
+  it('leaves to the citation check what it reports of the known list on every run (T40)', () => {
+    // extractor/sources/citations.ts reads citations-known.tsv on every run and reports its header, its fields and a byte
+    // order mark (koine/0.3/A01/T02 batch 3; tests/citations/citations.test.ts); the gate keeps the end of the file and
+    // the value types.
+    const r = rules();
+    const header = 'file\tcited\ttarget\tgroup\tdd\torigin\n';
+    expect(rootTsvProblems('T40', `${header}README.md\tREADME.md:3\tREADME.md\tcurrent\t-\tg00-t02-d2\n`, r)).toEqual([]);
+    expect(show(rootTsvProblems('T40', 'file\tcited\n\ufeffa\t\t\r\n\nb\\q\n', r))).toEqual([]);
+    expect(show(rootTsvProblems('T40', `${header}README.md\tREADME.md:3\tREADME.md\tcurrent\t-\tg00-t02-d2`, r))).toEqual([
+      '0 spec-tsv-dialect T40: the file does not end with LF',
     ]);
   });
 });

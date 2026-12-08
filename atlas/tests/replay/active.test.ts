@@ -18,7 +18,7 @@ import type { ReplayActive } from '../../shared/replay.ts';
 import type { Slice } from '../../shared/slice.ts';
 import { activeEntries, replay, type ReplayRun } from '../../replay/main.ts';
 import { slice } from '../../slice/main.ts';
-import { documentsPageInRepos, readmeLinking, SPEC_PAGE_IN_REPOS } from '../lib/spec-setup.ts';
+import { documentsPageInRepos, FROZEN_PAGE_RULES, frozenPagesInRepos, readmeLinking, SPEC_PAGE_IN_REPOS } from '../lib/spec-setup.ts';
 import { commitFiles, git, initRepo, tempDir } from '../lib/temp-repo.ts';
 
 const T = (n: number) => `kosmo/0.1/F00/T0${n}`;
@@ -53,7 +53,8 @@ const statusPage = (version: string, rows: [string, string, string][]) => text([
 const FILES: Record<string, string> = {
   // The table spec (docs/governance/metadata.md#表类型): the extractor reads the plan and status tables by it.
   'docs/governance/metadata.md': SPEC_PAGE_IN_REPOS,
-  'docs/governance/documents.md': documentsPageInRepos({ governance: ['docs/governance/metadata.md'] }),
+  'docs/governance/documents.md': documentsPageInRepos({ governance: ['docs/governance/metadata.md'], frozen: FROZEN_PAGE_RULES }),
+  ...frozenPagesInRepos(),
   'AGENTS.md': '# AGENTS\n', 'CONTRIBUTING.md': '# Contributing\n', 'plans/kosmo.md': PROJECT_PLAN,
   'plans/kosmo-0.1.md': stagePlan('0.1', [
     [T(0), '—'], [T(1), `\`${T(0)}\``], [T(2), `\`${T(1)}\``], [T(3), '—'], [T(4), '—'], [T(5), '—'], [T(6), '—'], [T(7), '—'],

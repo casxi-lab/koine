@@ -53,8 +53,8 @@ check-docs 在标题计数、数学式、链接、表宽与编号引用的检查
 - **根目录同名文件。** `README.md`、`AGENTS.md`、`CONTRIBUTING.md` 各仓库都有：行号引文写仓库键与提交，如 `krepi@0b78025:CONTRIBUTING.md:22–28`；不写键的按本仓库的文件判定。
 - **页首。** 页首或表头写明“行号按某提交”的一句不代替逐处钉提交；已有的、页首这样写的引文按该提交读。
 - **已有的引文。** 历史记录与 ADR 中已有的不钉提交的引文不改写，读法：页首写明行号所按提交的按该提交，开工记录按其 `baseline` 中本仓库的提交，其余按加入该行的提交（`git log` 可得）。现行页中已有的留在已知清单中，由 `koine/0.2/G01/T00` 与 `koine/0.2/C00/T00` 改写：0.1 的 DD-30 所列的，与其余各处（0.2 的 DD-139；负责人 2026-11-28 定，OD-D105，[计划变更](../../progress/history/koine/2026-11-30-dd138-dd139-dd144-dd145-dd154-dd161-plan-change.md)）；旧编号对照中写相对路径的 1 处不改，留在清单中（[ADR-0071](../decisions/0071-koine-krepi-ledger-retirement.md) 决策 3，OD-D118）。
-- **检查。** check-docs 读 `atlas/` 之外的 Markdown（YAML 头与围栏代码块跳过，行内代码与表格照读），把紧跟 `:` 与行号（可带 `-` 或 `–` 的行段）的路径样记号认作引文；路径（去掉开头的 `./`）从仓库根、或像链接一样从所在文件的目录解析得到本仓库的文件（含 `atlas/` 下的文件，迁入归档目录的按原路径认），之前既没有紧挨着 `[仓库@]提交:`、也没有紧挨着 `koine`、`casxi-build` 以外的 `词:`（其他仓库的键或简称）的，是不钉提交的本仓库引文，它在已知清单之外是错误；清单与引文按（所在文件、引文原文）计次配对，不看行号，清单中的条目在页上找不到也是错误（过期）。其他仓库的文件不核对（CI 上没有它们的 checkout），由审阅核对。逻辑在 `scripts/check_citations.py`，测试在 `scripts/test_check_citations.py`。
-- **已知清单。** [`citations-known.tsv`](../../citations-known.tsv)（仓库根，类别 `repo-config`）：UTF-8 的 TSV，第 1 行是表头，列为 `file`（所在文件）、`cited`（引文原文）、`target`（解析得到的文件）、`group`（`current` 为现行页，`record` 为 ADR、历史记录与冻结或归档的材料）、`dd`（0.1 的 DD-30 或 0.2 的 DD-131 所列的写该编号，否则 `-`）与 `origin`（`g00-t02-d2`：`koine/0.2/G00/T02` 开工时冻结的 [附表](../../progress/data/koine-0.2/g00-t02-d2-known.tsv) 中的行；`od-d87`：随该任务批 2 的计划变更并入的行），不写行号。改写或删去清单中的引文的 PR 同时删去条目；所在文件迁移的 PR 照 [迁移的例外](documents.md#迁移的例外) 同改条目的 `file` 与 `target`；加条目只经负责人批准的计划变更（如 OD-D87）；新写的引文不加进清单。
+- **检查。** 抽取器（`atlas/extractor/sources/citations.ts`，作业 `extractor`；`koine/0.3/A01/T02` 批 3 从 check-docs 移入）读 `atlas/` 之外的 Markdown（YAML 头与围栏代码块跳过，行内代码与表格照读），把紧跟 `:` 与行号（可带 `-` 或 `–` 的行段）的路径样记号认作引文，记号可以 `./`、`../` 段起，其后可以一个 `.` 起（如 `.github/workflows/check.yml`，0.2 的 DD-156）；路径（去掉开头的 `./`）从仓库根、或像链接一样从所在文件的目录解析得到本仓库的文件（含 `atlas/` 下的文件，迁入归档目录的按原路径认），之前既没有紧挨着 `[仓库@]提交:`、也没有紧挨着 `koine`、`casxi-build` 以外的 `词:`（其他仓库的键或简称）的，是不钉提交的本仓库引文，它在已知清单之外是错误；清单与引文按（所在文件、引文原文）计次配对，不看行号，清单中的条目在页上找不到也是错误（过期）。其他仓库的文件不核对（CI 上没有它们的 checkout），由审阅核对。诊断代码（`citation-unpinned`、`citations-known`、`citation-known-stale`）见 [atlas/README.md](../../atlas/README.md#use)，用例在 `atlas/tests/citations/citations.test.ts`。
+- **已知清单。** [`citations-known.tsv`](../../citations-known.tsv)（仓库根，类别 `repo-config`）：UTF-8 的 TSV，第 1 行是表头，列为 `file`（所在文件）、`cited`（引文原文）、`target`（解析得到的文件）、`group`（`current` 为现行页，`record` 为 ADR、历史记录与冻结或归档的材料）、`dd`（0.1 的 DD-30、0.2 的 DD-131 或 DD-156 所列的写该编号，否则 `-`）与 `origin`（`g00-t02-d2`：`koine/0.2/G00/T02` 开工时冻结的 [附表](../../progress/data/koine-0.2/g00-t02-d2-known.tsv) 中的行；`od-d87`：随该任务批 2 的计划变更并入的行；`a01-t02-d2`：`koine/0.3/A01/T02` 照任务行 D2（0.3 实例化，OD-D168 第 1 题）与开工记录 D2 并入的行，即以“.”开头的路径照规格认之后、开工提交上新认的 2 处），不写行号。改写或删去清单中的引文的 PR 同时删去条目；所在文件迁移的 PR 照 [迁移的例外](documents.md#迁移的例外) 同改条目的 `file` 与 `target`；加条目只经负责人批准的计划变更（如 OD-D87）；新写的引文不加进清单。
 
 
 ### 仓库键表
@@ -606,7 +606,7 @@ ADR-0076 决策 1 的三类事实落到页与节（ADR-0080 决策 1）：
 | `ADR`（共用） | 1（写 ADR 时在线领，不预租、不补足、不交还） | —（负责人 2026-12-07 定，OD-D301 第 2 题） |
 
 - **补足与成批。** 剩 1 个且在线时补领一段（ADR-0076 决策 31）；成批登记之前，项目会话在线一次领足所需的数（krepi 的答复）。租约用尽而 homelab 不可达时，写入工具报“租约用尽”、不登记，等恢复；不设本地应急加租（ADR-0076 决策 7）。
-- **作废。** 未用的号只在该项目的阶段关闭（阶段门的关闭记录合并之后，项目会话写 `id.void`）或回退时作废；任务关闭与项目会话的交接不收回（交接说明写租约的状态）；作废的号不再分配，不自动收回（ADR-0080 决策 11，修订 ADR-0076 决策 7 的“在任务关闭时”）。
+- **作废。** 未用的号只在该项目的阶段关闭（阶段门的关闭记录合并之后，项目会话写 `id.void`）或回退时作废；任务关闭与项目会话的交接不收回（交接说明写租约的状态）；作废的号不再分配，不自动收回（ADR-0080 决策 11，修订 ADR-0076 决策 7 的“在任务关闭时”）。回退之后（台账中该项目最近一次切换为 `rollback`），项目会话写的 `id.void` 虽因台账生效表该行读“已回退”而为 shadow 模式，凡落在该项目正式租约中仍在租的号段的，都作用于正式的租约（T58 显示作废），回退时写的与此后阶段关闭时写的都是；试写的租号作废仍只在影子中（负责人 2026-12-07 定，OD-D303）。
 - **下限。** 某项目导入时，各前缀以该项目各页（含已关闭阶段）、记录、ADR 与数据文件中提及的最大号为下限（不只看表：DD-187 只在 ADR 与记录中）；影子期的连续镜像随时更新；回退之后以台账中分配过的最大号（含作废）为下限（ADR-0076 决策 13）。ADR 号照 ADR-0076 决策 7：五个项目都为“台账”之前照现行规则在 git 上取；之后以最后一个项目切换时 main 上 `docs/decisions/` 的最大号为下限，由导入器在那次切换导入时写 `id.floor`（前缀 `ADR`）（负责人 2026-12-07 定，OD-D301 第 4 题）。
 - **新分配的号与引用。** 新分配的号指此前在 git 与台账中都没有分配过的号，含 `findings`、`resolves` 中首次出现的号（五个项目都为“台账”时另含新 ADR 的号）：已切换项目的记录中，它须已租给本项目，并验租约的签名。引用已分配的号只核对它已在台账中，或不大于该前缀导入时的下限（ADR 号为上一条的下限）；引用别的项目的号照同一条，不要求属本项目（ADR-0076 决策 7、10）。新 ADR 的号（负责人 2026-12-07 定，OD-D301 第 2、3 题）：共用前缀 `ADR`，哪个项目写 ADR 就由它的项目会话在线领 1 个号（不预租、不补足、不交还），号记在领取的项目名下，租约用尽而 homelab 不可达时报“租约用尽”、等恢复；PR 新加的 `docs/decisions/<nnnn>-*.md`，号须已租给它 YAML 头 `projects` 所列项目之一，并验租约的签名，号被作废的仍报 `adr-numbering`。核对由 `koine/0.3/A05/T01` 实施，ADR 号一侧由 `koine/0.3/A03/T01` 接上。
 
@@ -1030,7 +1030,7 @@ koine 仓库 `progress/data/<阶段>/` 下的 TSV（ADR-0073 决策 3 的长表�
 | 日期 | 日期 | 是 | 进入当前状态之日：立项、建仓、并入或冻结 |
 | 继任 | 项目键 | 否 | 继任的项目，没有写“—” |
 | 仓库 | 文字 | 是 | 仓库键，几个以“、”分隔；仓库自己的状态在仓库地图的仓库表 |
-| 当前权威记录 | 链接 | 是 | 状态为 `进行` 的行，第一个链接是当前阶段状态页；其余写归档页、立项记录或仓库地图的链接 |
+| 当前权威记录 | 链接 | 是 | 状态为 `进行` 的行，第一个链接是当前阶段状态页；其余写归档页、立项记录或仓库地图的链接；状态为 `冻结`、`归档` 的行在归档页之后另写冻结或并入的 ADR 的链接（负责人 2026-12-07 定，OD-D310） |
 
 ### T17 进度总览：跨项目阶段
 
@@ -1552,4 +1552,4 @@ python3 -m venv .venv
 .venv/bin/python -m pip install --require-hashes -r requirements.txt
 ```
 
-`requirements.txt` 锁定版本，并列出源码包与本机及 Linux 主机所用 wheel 的哈希；升级时版本与全部哈希在同一个 PR 中改。PyYAML 没装而仓库中有 YAML 头时，check-docs 失败并给出上面的安装命令。修改本页的规则或 YAML 头的检查（`atlas/extractor/sources/front-matter.ts`）时，另在 `atlas/` 中运行 `npx vitest run tests/records tests/lib/metadata.test.ts`。其中研究、架构与治理各一份加了 YAML 头的副本在 [`atlas/tests/fixtures/four-kinds/`](../../atlas/tests/fixtures/four-kinds/)（`koine/0.3/A01/T00` 批 3 从 `scripts/fixtures/four-kinds/` 移来），以 `.md.txt` 为后缀，不算仓库的文档；抽取器的测试把它们放回原路径，核对 YAML 头通过检查，`tests/test_check_docs.py` 核对 YAML 头被换成空行之后正文的行号不变（ADR-0057 决策 20）。
+`requirements.txt` 锁定版本，并列出源码包与本机及 Linux 主机所用 wheel 的哈希；升级时版本与全部哈希在同一个 PR 中改。PyYAML 没装而仓库中有 YAML 头时，check-docs 失败并给出上面的安装命令。修改本页的规则或 YAML 头的检查（`atlas/extractor/sources/front-matter.ts`）时，另在 `atlas/` 中运行 `npx vitest run tests/records tests/lib/metadata.test.ts`。其中研究、架构与治理各一份加了 YAML 头的副本在 [`atlas/tests/fixtures/four-kinds/`](../../atlas/tests/fixtures/four-kinds/)（`koine/0.3/A01/T00` 批 3 从 `scripts/fixtures/four-kinds/` 移来），以 `.md.txt` 为后缀，不算仓库的文档；抽取器的测试（`atlas/tests/records/front-matter.test.ts`）把它们放回原路径，核对 YAML 头通过检查，块中埋下的问题报在文件的那一行（行号照文件，ADR-0057 决策 20）。

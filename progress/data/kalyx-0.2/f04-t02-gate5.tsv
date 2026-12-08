@@ -1,0 +1,4 @@
+case_id	ring	k	m	g_k	a_k	b_k	deg_a	deg_b	deg_g	mgcd_work	ref_work	pass_condition	note
+G5-01	Q[x,y] (lex)	4	2	prod_{j=1..2} (x + (2j - 1)*y + 1)	g_4 * prod_{j=1..2} (x + 2j*y + 3)	g_4 * prod_{j=1..2} (x + 2j*y + 5)	4	4	2	实测	实测	记录 mgcd_work 与 ref_work，验证 multivariate_gcd(A_4, B_4) == g_4	D6 门 5 基准 k=4（m=2）；全部线性因子两两互素且在 lex 下首一；参照路径为 factor_multivariate(A_4) 后对 B_4 逐因子精确试除
+G5-02	Q[x,y] (lex)	8	4	prod_{j=1..4} (x + (2j - 1)*y + 1)	g_8 * prod_{j=1..4} (x + 2j*y + 3)	g_8 * prod_{j=1..4} (x + 2j*y + 5)	8	8	4	实测	实测	记录 mgcd_work 与 ref_work，验证 multivariate_gcd(A_8, B_8) == g_8	D6 门 5 基准 k=8（m=4）；记录多模 GCD 与参照路径工作量增长对照
+G5-03	Q[x,y] (lex)	12	6	prod_{j=1..6} (x + (2j - 1)*y + 1)	g_12 * prod_{j=1..6} (x + 2j*y + 3)	g_12 * prod_{j=1..6} (x + 2j*y + 5)	12	12	6	实测	实测	mgcd_work < ref_work 且验证 multivariate_gcd(A_12, B_12) == g_12	D6 门 5 硬判据：k=12 时多模 GCD 工作量严格小于参照路径工作量；实测值写入批 2 记录

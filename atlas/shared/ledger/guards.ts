@@ -362,7 +362,7 @@ function importedClose(ctx: GuardContext, ev: GuardEvent): GuardRefusal | null {
 
 /** Whether `ev` may happen now: null, or why not. */
 export function guard(ctx: GuardContext, ev: GuardEvent): GuardRefusal | null {
-  const g = ctx.state.groups[groupOfEvent(ctx.spec, ev)];
+  const g = ctx.state.groups[groupOfEvent(ctx.spec, ev, ctx.state.groups.main)];
   const w = writerRules(ctx, g, ev);
   if (w) return w;
   const pl = ev.payload;

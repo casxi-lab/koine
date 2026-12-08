@@ -17,7 +17,7 @@
 import type { Diagnostic, Edge, EdgeKind, Entity, EntityId, ProjectId, RepoInfo } from '../../shared/model.ts';
 import { byOriginalPath, originalPath } from '../lib/archive.ts';
 import { diag, emptyPart, type ExtractCtx, type ParseCtx, type Part } from '../lib/context.ts';
-import { parseCapabilities, parseInterfaces, parseRoadmap } from './plans-catalog.ts';
+import { CATALOGUE_MIN, catalogueIds, missingCatalogueIsError, parseCapabilities, parseInterfaces, parseRoadmap } from './plans-catalog.ts';
 import { parseProjectPlan, parseProjects, type PlanVersion, type ProjectPlan } from './plans-projects.ts';
 import {
   krepiCrossProject, parseKalyxScope, parseKoineScope, parseKosmoScope, parseKrepiScope, parseKytoScope, scopeRelations, withoutJoinedRefs,
@@ -198,6 +198,12 @@ export function parsePlans(files: Readonly<Record<string, string>>, ctx: ParseCt
   for (const [what, x] of [['roadmap', roadmap], ['capabilities', caps], ['interfaces', ifs]] as const) {
     if (!x) d.push(diag('warning', 'plan-missing', `${PLAN_SOURCES[what]} is missing`, ctx.src(PLAN_SOURCES[what])));
     else d.push(...x.diagnostics);
+    // A missing catalogue holds no ID: the numbering's error too (plans-catalog.ts, koine/0.3/A01/T02 batch 3), an
+    // existence check like the others, with the commit's file list.
+    if (!x && what !== 'roadmap' && known && missingCatalogueIsError()) {
+      const prefix = what === 'capabilities' ? 'CAP' : 'IF';
+      d.push(catalogueIds(prefix, CATALOGUE_MIN[prefix], PLAN_SOURCES[what], ctx));
+    }
   }
   // R stages: krepi's version table has a stage column; the others name R0x in theme or contents.
   // The roadmap's 仓库启动/依赖 cell adds the versions it places stage work in ("产品屏与键盘的比较与

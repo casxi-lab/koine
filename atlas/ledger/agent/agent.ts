@@ -381,7 +381,7 @@ export class Agent {
       actor: { session: actor.session, label: actor.label, ...(actor.role === undefined ? {} : { role: actor.role }) }, at, payload: d.payload,
       ...(d.note === undefined ? {} : { note: d.note }), ...(d.corrects === undefined ? {} : { corrects: d.corrects }),
     };
-    draft.expect = d.expect ?? state.groups[groupOfEvent(this.d.spec, draft as unknown as GuardEvent)].subjects[d.subject] ?? 0;
+    draft.expect = d.expect ?? state.groups[groupOfEvent(this.d.spec, draft as unknown as GuardEvent, state.groups.main)].subjects[d.subject] ?? 0;
     // The form first (with a placeholder signature), so the guards read a payload of the right form (review L3).
     const form = validateEvent(this.d.spec, { ...draft, sig: SIG_PLACEHOLDER });
     if (form) return { code: `form-${form.status}`, reason: form.error };
