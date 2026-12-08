@@ -15,10 +15,13 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { verifyEvent } from '../../ledger/agent/sign.ts';
 import { PEERCRED_PATH } from '../../ledger/agent/socket.ts';
 import { pullsStandIn, PULLS_REPO, withEffectivity } from '../../ledger/test-service.ts';
+import { run as writeTool } from '../../ledger/write/main.ts';
 import { githubPulls } from '../../ledger/reconcile/github.ts';
 import { writeFileSync } from 'node:fs';
 import { jcs } from '../../shared/ledger/jcs.ts';
 import { isClosedWithoutMerge } from '../../shared/ledger/reasons.ts';
+import { RollbackError, submit } from '../../ledger/rollback/main.ts';
+import { floorLine } from '../../ledger/rollback/rollback.ts';
 
 const ATLAS = fileURLToPath(new URL('../../', import.meta.url));
 const TSX = path.join(ATLAS, 'node_modules', '.bin', 'tsx');
@@ -164,6 +167,77 @@ describe('the test service (row 79)', () => {
     await stopGroup(service);
   });
 
+  it.skipIf(!built)('a rollback voids the project\'s unused leases in main: the rollback command after the rollback pull request (koine/0.3/A05/T02 no 128)', { timeout: 180_000 }, async () => {
+    const d = realpathSync(mkdtempSync(path.join(tmpdir(), 'ts-')));
+    dirs.push(d);
+    const cwd = path.join(d, 'w', 'koine', '0.3-x');
+    mkdirSync(cwd, { recursive: true });
+    const dir = path.join(d, 's');
+    const service = spawn(TSX, ['ledger/test-service.ts', '--dir', dir, '--state', 'koine:0.3:台账', '--worktrees', path.join(d, 'w'), '--every', '1', '--fetch', '1'], {
+      cwd: ATLAS, stdio: ['ignore', 'pipe', 'pipe'], detached: true,
+    });
+    groups.push(service);
+    let err = '';
+    service.stderr!.setEncoding('utf8').on('data', (x: string) => (err += x));
+    const ready = await new Promise<Record<string, unknown>>((resolve, reject) => {
+      let out = '';
+      const timer = setTimeout(() => reject(new Error(`not ready within 60 s:\n${err}`)), 60_000);
+      service.stdout!.setEncoding('utf8').on('data', (x: string) => {
+        out += x;
+        if (out.includes('\n')) (clearTimeout(timer), resolve(JSON.parse(out.split('\n')[0]) as Record<string, unknown>));
+      });
+      service.on('exit', code => (clearTimeout(timer), reject(new Error(`the service exited ${code}:\n${err}`))));
+    });
+    const socket = String(ready.socket);
+    const actor = { session: 'project', label: 'test' };
+    const origin = String(ready.origin);
+    // the switched project takes a number: the agent leases DD's first segment
+    const took = await ask(socket, { op: 'take', cwd, actor, prefix: 'DD' });
+    expect(took, err).toMatchObject({ ok: true, number: expect.stringMatching(/^DD-[0-9]+$/) });
+    const leases = async () => gitAsync(origin, 'show', 'ledger:snapshot/koine-0.3/leases.tsv').catch(() => '');
+    const until = async (what: string, ok: () => Promise<boolean>) => {
+      for (let i = 0; i < 60; i++) {
+        if (await ok()) return;
+        await new Promise(r => setTimeout(r, 1000));
+      }
+      throw new Error(`${what} not within 60 s:\n${err}`);
+    };
+    await until('the lease in the export', async () => (await leases()).includes('\t在用\t'));
+    // the rollback pull request merged: the row reads 已回退, the status page gives the floor (the lease's end)
+    const work = path.join(d, 'pr');
+    await gitAsync(d, 'clone', '-q', origin, work);
+    const tracking = readFileSync(path.join(work, 'docs/governance/tracking.md'), 'utf8');
+    writeFileSync(path.join(work, 'docs/governance/tracking.md'), tracking.replace('| koine | 0.3 | 台账 |', '| koine | 0.3 | 已回退 |'));
+    const leased = (await leases()).split('\n').slice(1).filter(Boolean).map(l => l.split('\t'));
+    // (the temporary koine has no status page of a project in 台账: the rendered page's head is enough here)
+    mkdirSync(path.join(work, 'progress/projects'), { recursive: true });
+    writeFileSync(path.join(work, 'progress/projects/koine-0.3.md'), `# koine 0.3 阶段：当前状态\n\n${floorLine(new Map([['DD', Number(leased[0][2])]]))}\n`);
+    await gitAsync(work, 'add', '-A');
+    await gitAsync(work, '-c', 'user.name=t', '-c', 'user.email=t@koine.invalid', 'commit', '-q', '-m', 'rollback of koine');
+    await gitAsync(work, 'push', '-q', 'origin', 'HEAD:main');
+    const merge = (await gitAsync(work, 'rev-parse', 'HEAD')).trim();
+    await gitAsync(work, 'fetch', '-q', 'origin', '+refs/heads/ledger:refs/remotes/origin/ledger');
+    // the command, once the agent reads the row (it fetches main every second here)
+    let r: Awaited<ReturnType<typeof submit>> | undefined;
+    for (let i = 0; i < 30 && !r; i++) {
+      r = await submit({ repo: work, project: 'koine', socket, cwd, commit: merge }).catch(e => {
+        if (!(e instanceof RollbackError) || !String(e.message).includes('effectivity')) throw e;
+        return undefined;
+      });
+      if (!r) await new Promise(res => setTimeout(res, 1000));
+    }
+    expect(r?.rollback, err).toMatchObject({ ok: true, outcomes: [{ status: 'stored' }] });
+    expect(r?.drafts.length).toBe(1);
+    expect(r?.voids, err).toMatchObject({ ok: true, outcomes: [{ status: 'stored' }] });
+    // in main: T58 holds the segment void, nothing leased; the floor is the segment's end
+    await until('the void in the export', async () => (await leases()).includes('\t作废\t'));
+    const rows = (await leases()).split('\n').slice(1).filter(Boolean).map(l => l.split('\t'));
+    expect(rows.map(x => x[4])).toEqual(['作废']);
+    const ev = (await gitAsync(origin, 'show', `ledger:${(await gitAsync(origin, 'ls-tree', '--name-only', 'ledger', 'events/')).trim().split('\n').pop()}`)).trim().split('\n').map(l => JSON.parse(l) as Record<string, any>);
+    expect(ev.filter(e => e.type === 'id.void').map(e => [e.mode, e.payload.from, e.payload.to])).toEqual([['shadow', Number(rows[0][1]), Number(rows[0][2])]]);
+    await stopGroup(service);
+  });
+
   it.skipIf(!built)('one command starts the server, the agent and the export; a session\'s event reaches the temporary koine\'s ledger, signed with the test key', { timeout: 120_000 }, async () => {
     const d = realpathSync(mkdtempSync(path.join(tmpdir(), 'ts-')));
     dirs.push(d);
@@ -209,5 +283,72 @@ describe('the test service (row 79)', () => {
     expect(status).toMatchObject({ ok: true, koine: expect.stringMatching(/^[0-9a-f]{40}$/), export: { head: { seq: 1 } } });
     await stopGroup(service);
     expect(service.exitCode ?? service.signalCode).not.toBeNull();
+  });
+
+  it.skipIf(!built)('the writing tool through the socket; with the server stopped the agent queues and the tool says how many wait; continued, they are posted (koine/0.3/A03/T01 no 80)', { timeout: 180_000 }, async () => {
+    const d = realpathSync(mkdtempSync(path.join(tmpdir(), 'ts-')));
+    dirs.push(d);
+    const cwd = path.join(d, 'w', 'koine', '0.3-x');
+    mkdirSync(cwd, { recursive: true });
+    const dir = path.join(d, 's');
+    const service = spawn(TSX, ['ledger/test-service.ts', '--dir', dir, '--worktrees', path.join(d, 'w'), '--every', '1'], {
+      cwd: ATLAS, stdio: ['ignore', 'pipe', 'pipe'], detached: true,
+    });
+    groups.push(service);
+    let err = '';
+    service.stderr!.setEncoding('utf8').on('data', (x: string) => (err += x));
+    const ready = await new Promise<Record<string, unknown>>((resolve, reject) => {
+      let out = '';
+      const timer = setTimeout(() => reject(new Error(`not ready within 60 s:\n${err}`)), 60_000);
+      service.stdout!.setEncoding('utf8').on('data', (x: string) => {
+        out += x;
+        if (out.includes('\n')) (clearTimeout(timer), resolve(JSON.parse(out.split('\n')[0]) as Record<string, unknown>));
+      });
+      service.on('exit', code => (clearTimeout(timer), reject(new Error(`the service exited ${code}:\n${err}`))));
+    });
+    expect(ready.serverPid).toEqual(expect.any(Number));
+    const tool = async (argv: string[]) => {
+      const lines: string[] = [];
+      const code = await writeTool({
+        argv: [...argv, '--koine', path.join(dir, 'koine'), '--worktrees', path.join(d, 'w')], cwd, now: () => `${new Date().toISOString().slice(0, 19)}Z`,
+        env: { ATLAS_SESSION_LABEL: 'test', ATLAS_LEDGER_SOCKET: String(ready.socket), ATLAS_LEDGER_AGENT_USER: String(process.getuid!()) },
+        out: l => lines.push(l), err: l => lines.push(l),
+      });
+      return { code, text: lines.join('\n') };
+    };
+    const send = (about: string) => ['notice.send', 'koine', '--to', 'kalyx', '--about', about, '--kind', 'consult', '--write'];
+    const first = await tool(send('koine#1'));
+    expect(first, err).toMatchObject({ code: 0 });
+    expect(first.text).toContain('koine: 影子 in the effectivity table, mode shadow');
+    expect(first.text).toContain('stored as seq 1');
+    const pid = Number(ready.serverPid);
+    process.kill(pid, 'SIGSTOP');
+    let queued;
+    try {
+      queued = await tool(send('koine#2'));
+    } finally {
+      process.kill(pid, 'SIGCONT');
+    }
+    expect(queued.code, `${queued.text}\n${err}`).toBe(0);
+    expect(queued.text).toContain('queued');
+    expect(queued.text).toContain('1 event(s) of this project wait in the agent\'s queue');
+    // Continued, the server answers again; the agent's client tries it only once its back-off after
+    // the timed-out post has passed (30 s, ledger/agent/server.ts), and the queue is posted then.
+    const until = Date.now() + 75_000;
+    let flushed = await tool(['flush']);
+    while (flushed.text.includes('wait in the agent') && Date.now() < until) {
+      await new Promise(r => setTimeout(r, 2000));
+      flushed = await tool(['flush']);
+    }
+    expect(flushed.code, flushed.text).toBe(0);
+    expect(flushed.text).not.toContain('wait in the agent');
+    const origin = String(ready.origin);
+    let head: Record<string, unknown> | undefined;
+    for (let i = 0; i < 40 && head?.seq !== 2; i++) {
+      head = await gitAsync(origin, 'show', 'ledger:HEAD.json').then(t => JSON.parse(t) as Record<string, unknown>, () => undefined);
+      if (head?.seq !== 2) await new Promise(r => setTimeout(r, 500));
+    }
+    expect(head, err).toMatchObject({ seq: 2 });
+    await stopGroup(service);
   });
 });

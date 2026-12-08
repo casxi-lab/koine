@@ -315,14 +315,35 @@ def group_of(mode):
     return "shadow" if mode == "shadow" else "main"
 
 
-def group_of_event(spec, ev):
-    """The group an event acts on: main for the spec's mainEvents (a cutover, a rollback, a floor), else by its mode."""
+def group_of_event(spec, ev, main=None):
+    """The group an event acts on: main for the spec's mainEvents (a cutover, a rollback, a floor), else by its mode;
+    with `main` (the main group before the event), an id.void of a project whose cutover there reads rollback acts on
+    main when every number it names lies in a segment of main's lease of its subject that is still leased; a trial's
+    lease and void stay in the shadow (projection.ts's groupOfEvent; OD-D303; koine/0.3/A05/T02 no 128, review 1 M-1)."""
     payload = ev.get("payload")
     fact = payload.get("fact") if isinstance(payload, dict) else None
     for m in spec.main_events:
         if m["type"] == ev.get("type") and ("fact" not in m or m["fact"] == fact):
             return "main"
+    if ev.get("type") == "id.void" and main is not None:
+        cut = main["cutovers"].get(ev.get("project")) if isinstance(ev.get("project"), str) else None
+        if (cut is not None and cut["state"] == "rollback" and isinstance(ev.get("subject"), str) and isinstance(payload, dict)
+                and _still_leased(main, ev["subject"], payload.get("from"), payload.get("to"))):
+            return "main"
     return group_of(ev.get("mode"))
+
+
+def _still_leased(g, prefix, start, end):
+    """Whether every number of [start, end] lies in a segment of the prefix's lease in `g` that is still leased (the
+    segments are sorted and disjoint; projection.ts's stillLeased)."""
+    if not _is_int(start) or not _is_int(end) or start > end:
+        return False
+    nxt = start
+    lease = g["leases"].get(prefix)
+    for s in lease["segments"] if lease is not None else []:
+        if s["state"] == "leased" and s["from"] <= nxt <= s["to"]:
+            nxt = s["to"] + 1
+    return nxt > end
 
 
 def _str_list(v):
@@ -425,6 +446,19 @@ def _mark(t, verb, crit):
         t["rejected"] = _sorted_unique([*t["rejected"], *crit])
 
 
+_STATUS_PAGE = re.compile(r"progress/projects/[a-z]+-([0-9]+\.[0-9]+)(?:-[a-z][0-9]{2})?\.md")
+
+
+def _imported_stage(spec, v):
+    """The stage an imported slots.set holds for (DD-233; projection.ts's importedStage): its value's
+    stage, else that of the status page it was read from, else None (a value whose stage cannot be told
+    changes nothing)."""
+    if spec.is_shape("stage", v.get("stage")):
+        return v["stage"]
+    m = _STATUS_PAGE.fullmatch(v["page"]) if isinstance(v.get("page"), str) else None
+    return m.group(1) if m else None
+
+
 def _genesis_fact(spec, g, ev, fact, v):
     """A genesis fact named after an event kind acts as that kind would (projection.ts's genesisFact;
     koine/0.3/A05/T02): task.stop, task.pause, wait.set, slots.set, and decision.row as a decision
@@ -444,11 +478,14 @@ def _genesis_fact(spec, g, ev, fact, v):
         t["work"] = _work_of(spec, t)
         t["seq"] = ev["seq"]
     elif fact == "slots.set":
+        # The importer holds one N per project (its page's): a removal takes the project's N away.
+        stage = _imported_stage(spec, v)
         if gone:
             g["slots"].pop(ev["subject"], None)
-        elif _is_int(v.get("slots")) and v["slots"] >= 1:
-            g["slots"][ev["subject"]] = {"slots": v["slots"], "decision": v["decision"] if isinstance(v.get("decision"), str) else "",
-                                         "date": v["date"] if isinstance(v.get("date"), str) else "", "seq": ev["seq"]}
+        elif stage is not None and _is_int(v.get("slots")) and v["slots"] >= 1:
+            g["slots"].setdefault(ev["subject"], {})[stage] = {
+                "slots": v["slots"], "decision": v["decision"] if isinstance(v.get("decision"), str) else "",
+                "date": v["date"] if isinstance(v.get("date"), str) else "", "seq": ev["seq"]}
     elif fact == "decision.row" and isinstance(v.get("id"), str) and spec.is_shape("decision", v["id"]):
         if gone:
             g["decisions"].pop(v["id"], None)
@@ -459,7 +496,7 @@ def _genesis_fact(spec, g, ev, fact, v):
 
 def apply_event(spec, p, ev):
     """Apply one stored event (projection.ts's applyEvent)."""
-    g = p["groups"][group_of_event(spec, ev)]
+    g = p["groups"][group_of_event(spec, ev, p["groups"]["main"])]
     pl = ev["payload"]
     g["subjects"][ev["subject"]] = ev["seq"]
     p["seq"] = ev["seq"]
@@ -483,7 +520,9 @@ def apply_event(spec, p, ev):
     elif typ in ("slot.assign", "slot.release"):
         t["slot"] = typ[len("slot."):]
     elif typ == "slots.set":
-        g["slots"][ev["subject"]] = {"slots": pl["slots"], "decision": pl["decision"], "date": pl["date"], "seq": ev["seq"]}
+        # N by project, then by the stage it holds for: each stage keeps its own (DD-233; review 1, M-2).
+        g["slots"].setdefault(ev["subject"], {})[pl["stage"]] = {"slots": pl["slots"], "decision": pl["decision"], "date": pl["date"],
+                                                                "seq": ev["seq"]}
     elif typ == "decision.open":
         g["decisions"][ev["subject"]] = {"state": "open", "tasks": _str_list(pl.get("tasks")),
                                          "criteria": _str_list(pl.get("criteria")), "file": None, "sha256": None,
@@ -778,7 +817,7 @@ class Ledger:
                 return {"status": 200, "seq": row[0], "hash": row[1], "duplicate": True}
             raise Refused(409, f"id {ev['id']} is already the id of seq {row[0]} with other content")
         p = self._projection
-        group = group_of_event(self.spec, ev)
+        group = group_of_event(self.spec, ev, p["groups"]["main"])
         last = p["groups"][group]["subjects"].get(ev["subject"], 0)
         if ev["expect"] != last:
             raise Refused(409, f"stale expect {ev['expect']}: the last event of {ev['subject']} ({group}) is seq {last}")

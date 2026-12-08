@@ -19,9 +19,11 @@ import { kindsWithResults, ledgerSpec } from '../../ledger/spec-json.ts';
 import { tableSpec } from '../../extractor/lib/spec.ts';
 import { JcsError, jcs } from '../../shared/ledger/jcs.ts';
 import { ENVELOPE, KINDS, kindOf } from '../../shared/ledger/kinds.ts';
-import { applyEvent, byCodePoint, emptyProjection, paint, replay, type LedgerEvent } from '../../shared/ledger/projection.ts';
+import { FactsIndexer, factsIndex, type FactsIndex } from '../../shared/ledger/facts.ts';
+import { applyEvent, byCodePoint, cloneProjection, emptyProjection, floorAfterRollback, paint, replay, type LedgerEvent } from '../../shared/ledger/projection.ts';
 import type { LedgerSpec } from '../../shared/ledger/spec.ts';
 import { deeperThan, validateEvent } from '../../shared/ledger/validate.ts';
+import { voidDrafts } from '../../ledger/rollback/rollback.ts';
 import { stopUntils } from '../../shared/ledger/wait.ts';
 
 const read = (name: string) => readFileSync(new URL(`../fixtures/ledger/${name}`, import.meta.url), 'utf8');
@@ -183,6 +185,52 @@ describe('projection', () => {
     expect(Object.keys(p.groups.shadow.leases)).toEqual([]);
     expect(p.groups.main.subjects.koine).toBe(6);
   });
+  it('after a rollback, the project\'s id.void acts on main (its unused leases; koine/0.3/A05/T02 no 128)', () => {
+    // The session writes it while the row reads 已回退, so its mode is shadow; the leases it voids are main's.
+    const ev = (seq: number, type: string, project: string, subject: string, payload: Record<string, unknown>, mode: string) =>
+      ({ seq, type, project, subject, mode, payload }) as LedgerEvent;
+    const p = replay(fileSpec, [
+      ev(1, 'id.lease', 'koine', 'DD', { from: 11, to: 20 }, 'ledger'),
+      ev(2, 'rollback', 'koine', 'koine', { stage: '0.3', commit: 'c'.repeat(40) }, 'shadow'),
+      ev(3, 'id.void', 'koine', 'DD', { from: 14, to: 20 }, 'shadow'),
+      // another project's void in shadow, with no rollback of its own, stays in the shadow group
+      ev(4, 'id.lease', 'krepi', 'KD', { from: 1, to: 10 }, 'shadow'),
+      ev(5, 'id.void', 'krepi', 'KD', { from: 1, to: 10 }, 'shadow'),
+    ]);
+    expect(p.groups.main.leases.DD.segments.map(s => [s.from, s.to, s.state])).toEqual([[11, 13, 'leased'], [14, 20, 'void']]);
+    expect([p.groups.main.subjects.DD, p.groups.shadow.subjects.DD]).toEqual([3, undefined]);
+    expect(Object.keys(p.groups.shadow.leases)).toEqual(['KD']);
+    expect(p.groups.shadow.leases.KD.segments.map(s => s.state)).toEqual(['void']);
+  });
+  it('after a rollback, only a void of numbers main still holds leased acts on main: a trial lease and its void stay in shadow (OD-D303; koine/0.3/A05/T02 review 1 M-1)', () => {
+    // 编号与租约: the trial leases do not take numbers, and the floor is the largest number the ledger handed out.
+    const ev = (seq: number, type: string, subject: string, payload: Record<string, unknown>, mode: string) =>
+      ({ seq, type, project: 'koine', subject, mode, payload }) as LedgerEvent;
+    const events = [
+      ev(1, 'genesis', 'koine', { fact: 'id.floor', value: { prefix: 'DD', max: 10 }, source: 's' }, 'ledger'),
+      ev(2, 'id.lease', 'DD', { from: 11, to: 20 }, 'ledger'),
+      ev(3, 'decision.open', 'DD-13', { tasks: [], criteria: [] }, 'ledger'),
+      ev(4, 'rollback', 'koine', { stage: '0.3', commit: 'c'.repeat(40) }, 'shadow'),
+    ];
+    const drafts = voidDrafts(fileSpec, replay(fileSpec, events).groups.main, 'koine');
+    expect(drafts.map(d => [d.subject, d.payload.from, d.payload.to])).toEqual([['DD', 14, 20]]);
+    const p = replay(fileSpec, [
+      ...events,
+      ...drafts.map((d, i) => ev(5 + i, d.type, d.subject, d.payload, 'shadow')),
+      // a trial in the shadow after the rollback: a lease past main's floor and a void of part of it
+      ev(6, 'id.lease', 'DD', { from: 21, to: 30 }, 'shadow'),
+      ev(7, 'id.void', 'DD', { from: 25, to: 30 }, 'shadow'),
+      // a void reaching past the numbers main holds leased is a trial's too
+      ev(8, 'id.void', 'DD', { from: 13, to: 21 }, 'shadow'),
+      // a later void of numbers main still holds leased (a stage close's) acts on main
+      ev(9, 'id.void', 'DD', { from: 11, to: 12 }, 'shadow'),
+    ]);
+    const segs = (g: 'main' | 'shadow') => p.groups[g].leases.DD.segments.map(s => `${s.from}-${s.to} ${s.state}`);
+    expect(segs('main')).toEqual(['11-12 void', '13-13 leased', '14-20 void']);
+    expect(floorAfterRollback(p.groups.main.leases.DD)).toBe(20);
+    expect(segs('shadow')).toEqual(['13-21 void', '22-24 leased', '25-30 void']);
+    expect([p.groups.main.subjects.DD, p.groups.shadow.subjects.DD]).toEqual([9, 8]);
+  });
   it('criteria have three states: checked, pending and rejected; a later confirm clears a rejection', () => {
     // before the last event, the plan change's reopen
     const t = replay(fileSpec, events.slice(0, -1)).groups.main.tasks['koine/0.3/A05/T00'];
@@ -203,8 +251,10 @@ describe('projection', () => {
   });
   it('the importer\'s facts named after a kind act as that kind; removed undoes them (koine/0.3/A05/T02 no 13, 16, 17)', () => {
     const g = replay(fileSpec, events).groups.main;
-    const { seq: _s, ...slots } = g.slots.kyto;
+    const { seq: _s, ...slots } = g.slots.kyto['0.1'];
     expect(slots).toEqual({ slots: 2, decision: 'OD-M12', date: '2026-12-05' });
+    // N preset for 0.4 while 0.3 runs: each stage keeps its own (DD-233; review 1, M-2).
+    expect(Object.keys(g.slots.koine).map(s => [s, g.slots.koine[s].slots])).toEqual([['0.3', 4], ['0.4', 2]]);
     expect(g.decisions['OD-D230'].state).toBe('answered');
     expect(Object.hasOwn(g.decisions, 'OD-D246')).toBe(false);
     expect([g.tasks['koine/0.3/C00/T05'].stopped, g.tasks['koine/0.3/C00/T05'].work]).toEqual([false, 'PLANNED']);
@@ -273,5 +323,75 @@ describe('projection', () => {
       { from: 4, to: 4, state: 'returned', seq: 2 },
       { from: 5, to: 12, state: 'leased', seq: 3 },
     ]);
+  });
+});
+
+describe('DD-217: the projection and the index kept event by event are a replay\'s (koine/0.3/A03/T01 inventory no 88)', () => {
+  // The random chain, then imported facts it lacks (a wait, a stop and a pause set and removed, a
+  // finding row open then closed, the slots of a status page), so the index's genesis side is read too.
+  const chain = randomChain(spec);
+  const last = chain[chain.length - 1];
+  const task = 'koine/0.3/A03/T01';
+  const facts: [string, Record<string, unknown>][] = [
+    ['wait.set', { task, reason: 'decision', criteria: ['D1'], on: 'OD-D301', until: '—' }],
+    ['task.stop', { task, until: '—' }],
+    ['task.pause', { task }],
+    ['finding.row', { id: 'DD-900', table: 'open', state: 'OPEN', stage: 'koine/0.3', assignees: [task] }],
+    ['slots.set', { slots: 2, decision: 'OD-D1', date: '2026-12-01', page: 'progress/projects/koine-0.3.md' }],
+    ['wait.set', { task, removed: true }],
+    ['finding.row', { id: 'DD-900', table: 'closed', state: 'ABSORBED', stage: 'koine/0.3', assignees: [task] }],
+    ['task.stop', { task, removed: true }],
+  ];
+  const all: LedgerEvent[] = [
+    ...chain,
+    ...facts.map(([fact, value], i) => ({
+      seq: last.seq + 1 + i, id: `dd217-${i}`, type: 'genesis', project: 'koine', subject: 'koine', mode: 'derived', source: 'importer',
+      actor: last.actor, at: last.at, payload: { fact, value, source: 'koine@3942d0bf:progress/projects/koine-0.3.md:1' },
+    }) as unknown as LedgerEvent),
+  ];
+  const plain = (ix: FactsIndex) => jcs({
+    stopUntil: [...ix.stopUntil].sort(), waitSeq: [...ix.waitSeq].sort(), merged: [...ix.merged].sort(),
+    claims: [...ix.claims].map(([k, v]) => [k, [...v].sort()]).sort(), findings: [...ix.findings].sort(),
+  } as unknown as Parameters<typeof jcs>[0]);
+
+  it('a copy taken at any seq, with the later events applied to it, is the replay of them all, key for key; the copy leaves the original as it was', () => {
+    const kept = emptyProjection();
+    const whole = jcs(replay(spec, all) as unknown as Parameters<typeof jcs>[0]);
+    for (let k = 0; k <= all.length; k++) {
+      if (k > 0) applyEvent(spec, kept, all[k - 1]);
+      if (k % 17 !== 0 && k !== all.length) continue;
+      const before = jcs(kept as unknown as Parameters<typeof jcs>[0]);
+      const copy = cloneProjection(kept);
+      for (const ev of all.slice(k)) applyEvent(spec, copy, ev);
+      expect(jcs(copy as unknown as Parameters<typeof jcs>[0])).toBe(whole);
+      expect(jcs(kept as unknown as Parameters<typeof jcs>[0])).toBe(before);
+      expect(before).toBe(jcs(replay(spec, all.slice(0, k)) as unknown as Parameters<typeof jcs>[0]));
+      // The copy's maps keep no prototype, as a replay's (a subject named like Object's keys is a key).
+      expect(Object.getPrototypeOf(copy.groups.main.tasks)).toBeNull();
+    }
+  });
+  it('the index kept event by event is factsIndex of the events so far, at every seq; a copy goes on alone', () => {
+    const kept = new FactsIndexer(spec);
+    for (let k = 1; k <= all.length; k++) {
+      kept.add(all[k - 1]);
+      if (k % 13 !== 0 && k < chain.length) continue;
+      expect(plain(kept.index())).toBe(plain(factsIndex(spec, all.slice(0, k))));
+      const copy = kept.clone();
+      for (const ev of all.slice(k)) copy.add(ev);
+      expect(plain(copy.index())).toBe(plain(factsIndex(spec, all)));
+      expect(plain(kept.index())).toBe(plain(factsIndex(spec, all.slice(0, k))));
+    }
+    // The facts imported last are in it: the wait and the stop removed, the pause in force, the finding closed.
+    const ix = factsIndex(spec, all);
+    expect([ix.waitSeq.has(task), ix.stopUntil.has(task)]).toEqual([false, false]);
+    expect(ix.findings.get('koine')?.find(f => f.id === 'DD-900')).toMatchObject({ open: false });
+  });
+  it('an index taken earlier does not change when events come later', () => {
+    const kept = new FactsIndexer(spec);
+    for (const ev of all.slice(0, chain.length + 1)) kept.add(ev);
+    const then = kept.index();
+    const text = plain(then);
+    for (const ev of all.slice(chain.length + 1)) kept.add(ev);
+    expect(plain(then)).toBe(text);
   });
 });

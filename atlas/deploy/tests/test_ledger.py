@@ -403,7 +403,9 @@ class Robustness(LedgerCase):
 
     def test_genesis_facts_act_as_their_kinds(self):  # koine/0.3/A05/T02 inventory no 13, 16, 17 (shared/ledger/genesis.ts)
         g = L.replay(SPEC, load("events.json"))["groups"]["main"]
-        self.assertEqual({k: v for k, v in g["slots"]["kyto"].items() if k != "seq"}, {"slots": 2, "decision": "OD-M12", "date": "2026-12-05"})
+        self.assertEqual({k: v for k, v in g["slots"]["kyto"]["0.1"].items() if k != "seq"}, {"slots": 2, "decision": "OD-M12", "date": "2026-12-05"})
+        # N preset for 0.4 while 0.3 runs: each stage keeps its own (DD-233; review 1, M-2)
+        self.assertEqual({s: v["slots"] for s, v in g["slots"]["koine"].items()}, {"0.3": 4, "0.4": 2})
         self.assertEqual(g["decisions"]["OD-D230"]["state"], "answered")
         self.assertNotIn("OD-D246", g["decisions"])
         self.assertEqual((g["tasks"]["koine/0.3/C00/T05"]["stopped"], g["tasks"]["koine/0.3/C00/T05"]["work"]), (False, "PLANNED"))
@@ -511,6 +513,14 @@ class Numbers(LedgerCase):
         self.assertEqual(self.lease("DD", 205, 214)[0], 200)
         self.assertEqual(self.ledger.quote("DD", "ledger")["from"], 215)
 
+    def test_the_shared_adr_prefix(self):  # koine/0.3/A03/T01 no 20; OD-D301 questions 2 and 4
+        self.put(floor("ADR", 83))
+        self.assertEqual(self.ledger.quote("ADR", "ledger")["from"], 84)
+        self.assertEqual(self.lease("ADR", 84, 84, project="kalyx")[0], 200)
+        q = self.ledger.quote("ADR", "ledger")
+        self.assertEqual((q["from"], q["expect"]), (85, self.subject_seq("ADR", "main")))
+        self.assertEqual(self.lease("ADR", 85, 85)[0], 200)
+
     def test_overlap(self):  # row 24
         self.put(floor("DD", 204))
         self.lease("DD", 205, 214)
@@ -594,6 +604,37 @@ class Numbers(LedgerCase):
         self.assertEqual(state["shadow"]["leases"], {})
         self.assertEqual(state["main"]["leases"]["DD"]["floor"], 40)
         self.assertEqual(state["main"]["subjects"]["koine"], 6)  # expect is checked against main
+
+    def test_void_after_rollback_acts_on_main(self):  # koine/0.3/A05/T02 no 128
+        self.put(floor("DD", 10))
+        self.lease("DD", 11, 20)
+        self.put(ev("rollback", "koine", {"stage": "0.3", "commit": "c" * 40}, mode="shadow"))
+        # the session writes the void while the row reads 已回退 (mode shadow); expect is main's
+        self.store(ev("id.void", "DD", {"from": 14, "to": 20}, expect=self.subject_seq("DD"), mode="shadow"))
+        groups = self.ledger.state()["projection"]["groups"]
+        self.assertEqual([(s["from"], s["to"], s["state"]) for s in groups["main"]["leases"]["DD"]["segments"]],
+                         [(11, 13, "leased"), (14, 20, "void")])
+        self.assertNotIn("DD", groups["shadow"]["leases"])
+
+    def test_trial_void_after_rollback_stays_in_shadow(self):  # OD-D303; koine/0.3/A05/T02 review 1 M-1
+        # only a void of numbers main still holds leased acts on main; a trial's lease and void stay in shadow
+        self.put(floor("DD", 10))
+        self.lease("DD", 11, 20)
+        self.put(ev("rollback", "koine", {"stage": "0.3", "commit": "c" * 40}, mode="shadow"))
+        # the rollback's void (the unused tail of main's lease) acts on main
+        self.store(ev("id.void", "DD", {"from": 14, "to": 20}, expect=self.subject_seq("DD"), mode="shadow"))
+        # a trial in the shadow: a lease past main's floor, a void of part of it, and a void reaching past the
+        # numbers main holds leased
+        self.assertEqual(self.lease("DD", 21, 30, mode="shadow")[0], 200)
+        self.store(ev("id.void", "DD", {"from": 25, "to": 30}, expect=self.subject_seq("DD", "shadow"), mode="shadow"))
+        self.store(ev("id.void", "DD", {"from": 13, "to": 21}, expect=self.subject_seq("DD", "shadow"), mode="shadow"))
+        # a later void of numbers main still holds leased (a stage close's) acts on main
+        self.store(ev("id.void", "DD", {"from": 11, "to": 12}, expect=self.subject_seq("DD"), mode="shadow"))
+        groups = self.ledger.state()["projection"]["groups"]
+        segs = lambda g: [(s["from"], s["to"], s["state"]) for s in groups[g]["leases"]["DD"]["segments"]]  # noqa: E731
+        self.assertEqual(segs("main"), [(11, 12, "void"), (13, 13, "leased"), (14, 20, "void")])
+        self.assertEqual(segs("shadow"), [(13, 21, "void"), (22, 24, "leased"), (25, 30, "void")])
+        self.assertEqual(max(s[1] for s in segs("main")), 20)  # the floor after the rollback stays 20
 
     def test_rollback_floor(self):  # row 87
         self.put(floor("DD", 204))

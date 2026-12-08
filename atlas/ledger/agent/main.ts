@@ -124,7 +124,7 @@ async function main(): Promise<void> {
       render,
     });
     exporter = new Exporter({
-      spec: () => main.spec, keys: () => main.keys, view, server, mirror: () => store.mirror(), repo, now, reconciledThrough: seq => (reconciler ? reconciler.reconciledThrough(seq) : 0), log,
+      spec: () => main.spec, keys: () => main.keys, view, server, mirror: () => store.mirror(), projection: (seq, spec) => agent.projectionAt(seq, spec), repo, now, reconciledThrough: seq => (reconciler ? reconciler.reconciledThrough(seq) : 0), log,
       written: { load: () => store.exportWritten(), save: w => store.saveExportWritten(w) },
     });
   }

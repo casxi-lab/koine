@@ -49,10 +49,13 @@ npm run ledger:fixtures               # rewrite the ledger's cross-language samp
 npm run -s native:build               # build the ledger agent's native peer check (see Ledger)
 npm run -s ledger:agent -- <out.mjs>  # bundle the ledger agent into one file for installing (see Ledger)
 npm run -s ledger:test-service -- --dir <new dir>  # the server, the agent and the export on this machine (see Ledger)
+npm run -s ledger:shadow -- --out <report.json>  # the shadow comparison of one commit, the daily report (see Shadow comparison)
+npm run -s ledger:rollback -- --project <key> [--out <worktree>]  # render a switched project back (see Rollback)
 npm run -s ledger:rebuild -- --repo <clone> --server <url> --token-file <file>  # rebuild the ledger from the ledger branch (see Rebuild)
 npm run -s ledger:rebuild:bundle -- <out.mjs>  # bundle the rebuild into one file for installing (see Rebuild)
 npm run -s ledger:bench -- --dir <new dir>  # time a rebuild on a large generated sample (see Rebuild)
 npm run -s ledger:review -- --repo <koine clone>  # the periodic review of the ledger (see Periodic review)
+npm run -s ledger:write -- <command> …  # the writing tool: a preview, or with --write a write (see The writing tool)
 npm run dev       # local site
 npm test          # parser tests
 npm run build     # static build in dist/
@@ -1521,6 +1524,13 @@ The server's storage, endpoints and tokens are in [deploy/README.md](deploy/READ
   regular file of root or the agent, or that others may write. `koine-main.ts` reads the ledger spec
   and the effectivity table from `origin/main` of the agent's own koine clone; it fetches on a timer,
   asynchronously and with a time limit, and reads again only when `origin/main` moved.
+  The agent keeps one projection of the stored events and the facts index beside it
+  (`shared/ledger/facts.ts` `FactsIndexer`; DD-217), brought up event by event as the mirror grows:
+  the guards, `take`, the `preview` operation (the drafts completed and judged, each after the ones
+  before it, neither signed nor sent) and the export read it, the reconciler is handed it with the
+  events it computes a merge on (`Kept`), and a request while events wait in the queue judges on a
+  copy with them applied (`cloneProjection`); nothing replays the mirror per request. A write refused for a stale `expect` (the server's 409) makes the agent read what the
+  server holds, so the writer's next preview is judged on it.
   `main.ts` is the process; `npm run -s ledger:agent -- <out.mjs>` bundles it into one file with the
   locked esbuild (`ledger/agent/bundle.mjs`), which runs with only Node and the native module
   (`node <out.mjs> --config <file>`; the installation is in
@@ -1541,6 +1551,61 @@ The server's storage, endpoints and tokens are in [deploy/README.md](deploy/READ
   server answers in the test's own process never waits for a client with `spawnSync` (the event loop
   would stop and neither side would answer); these cases start processes asynchronously, kill them
   at a time limit, and each has its own timeout.
+
+### The writing tool
+
+`npm run -s ledger:write -- <command> [<subject>] [flags] [--write] [--json]` (`ledger/write/`;
+koine/0.3/A03/T01 D1 and D3) is how a session writes the ledger, from the task's worktree. A command
+per kind a session writes, named after the kind (`batch.open`, `batch.phase`, `task.stop`,
+`task.resume`, `task.pause`, `task.unpause`, `wait.set`, `wait.clear`, `slots.set`, `slot.assign`,
+`slot.release`, `decision.open`, `decision.answer`, `id.lease`, `id.return`, `id.void`,
+`notice.send`, `notice.ack`, `cutover`, `rollback`; `forms.ts`): the subject is the positional
+argument (a project's own key by default where the subject may be a project), the payload's fields
+are flags named after them (`--asked-by`), as main's ledger spec gives the form: a list of shapes
+takes commas or the flag again, a list of text the flag once per item, `--agents` is
+`<writers>+<reviewers>+<verifiers>` or a total, an answer file's SHA-256 is computed from its bytes,
+and `slots.set`'s `stage` defaults to the project's row (DD-233). Beside them: `start <task> --record
+<path>` (the start's `claim.propose`, made when the start record's pull request opens), `submit
+--draft <file>`, `take <prefix>`, `fill <file> …`, `flush`, `id verify` and `pending`. There is no
+`replay` and no `status`: the agent posts what waits itself, and every answer says what waits and
+what was refused when posted later.
+
+- Preview and write. Without `--write` a command previews: the ledger agent's `preview` operation
+  completes the drafts as a write would (`project`, `mode`, `source`, `actor`, `expect`, `id`; `at`
+  by the agent's clock) and judges them with the guards, nothing signed or sent. With `--json` the
+  output is a draft an agent or a workflow hands back; the session checks it and writes it as it is
+  with `submit --draft <file> --write` (the ids kept, so what is stored is what was previewed). With
+  `--write` the previewed drafts go to the agent; one refused for a stale `expect` is previewed again
+  on what the ledger now holds and sent once more, or the guard's reason is reported. The actor is
+  `--session` (`project` by default), `--label` (or `ATLAS_SESSION_LABEL`) and `--role proof`.
+- The socket. `--socket` (`ATLAS_LEDGER_SOCKET`) and `--agent-user` (`ATLAS_LEDGER_AGENT_USER`, a user
+  name or uid). Right after connecting, before a byte is sent, the tool reads the peer's credentials
+  with the native module and disconnects unless the peer runs as the agent's user (DD-203; exit 4).
+  An agent that does not answer is reported with the reason; nothing is written (exit 3) and the
+  preview is judged locally (`local.ts`): the agent's own code, in memory, on the events of
+  `origin/ledger` in the checkout and the pages of its `origin/main`, against a server never reached;
+  nothing is kept.
+- Modes. The effectivity table (read through the agent's reading of main, `effectivity.ts`): a
+  project without a row previews only; 影子 and 已回退 write `shadow`, 台账 `ledger`. The tool writes
+  events only, never a page. A number taken in a shadow trial is for comparison only, and `fill`
+  refuses to put one into a record; `租约用尽` is said as such. Outside a worktree drafts of no task
+  are not judged: with `--project` they wait in the agent's queue, unsigned, until a request from
+  that project's worktree.
+- Batch opens. `batch.open` compares its criteria with what the latest merged record of the task
+  that writes `batches` gives that batch (`latestBatches`, DD-207); a difference is a warning only.
+- Numbers (`numbers.ts`). `fill` replaces placeholders `{{<prefix>:<label>}}` in a drafted record,
+  one number per label, taken from the project's lease (only where the project writes `ledger`).
+  `id verify [--rev <rev>] [--base <rev>]` lists, before a merge, the numbers the branch uses first
+  that the base now holds too (with the next free one), and new ADR files whose number the base has or
+  that leave an earlier number free (exit 1 on any). `pending [--rev <rev> | --pr <n>]` lists, per
+  record the branch adds or changes, what it claims as the reconciler reads it, the claims of it the
+  ledger holds proposed and not yet confirmed, and the numbers new on it. Both read numbers as the CI
+  step does (`ci/ledger-refs.ts`).
+- Exit: 0 done, 1 refused (or a collision), 2 usage, 3 the agent unreachable, 4 the peer is not the
+  agent's user. Tests: `tests/ledger/write.test.ts` (each command previewed, written and refused, the
+  drafts, the stale expect, the numbers and the two precedents of `id verify`, the socket's peer, the
+  modes and the offline cases) and `test-service.test.ts` (the tool on the test service, its server
+  stopped and continued).
 
 ### Active slots and the next step
 
@@ -1696,14 +1761,17 @@ The agent exports the ledger to koine's `ledger` branch (koine's `metadata.md`, 
   the new row in one PR. The agent reads the directory with the rest of main (`koine-main.ts`).
 
 `npm run -s ledger:test-service -- --dir <new dir> [--state <project>:<stage>:<state> …] [--worktrees
-<dir>] [--every <seconds>] [--reconcile [--pulls <file>]]` (`ledger/test-service.ts`) starts, on this machine, the server with a new
+<dir>] [--every <seconds>] [--fetch <seconds>] [--reconcile [--pulls <file>]]` (`ledger/test-service.ts`) starts, on this machine, the server with a new
 ledger, the agent with a test key and the export to a temporary koine in `<dir>` (short: the
 socket is `<dir>/sock/s`): `origin.git`, whose main holds this checkout's `metadata.md`, `tracking.md`
 with the `--state` rows in its effectivity table (default `koine:0.3:影子`) and the test key's
 directory, and whose `ledger` the export pushes to. When everything listens it prints one JSON line
-(`socket`, `server`, `pages`, `origin`, `export`, `owner`, `worktrees`); the writing tool then runs in a
+(`socket`, `server`, `pages`, `origin`, `export`, `owner`, `worktrees`, `serverPid`: a test may stop
+and continue the server to make homelab unreachable); the writing tool then runs in a
 worktree under `--worktrees` (default: the worktrees root above this checkout). SIGINT or SIGTERM
-stops it; the directory stays. It needs python3, git and the native module. With `--reconcile` the
+stops it; the directory stays. It needs python3, git and the native module. `--fetch` is how often
+the agent fetches `origin.git`'s main (default its 5 minutes): a test that merges there, such as a
+rollback pull request changing the effectivity table, gives a second or a few. With `--reconcile` the
 agent also runs the import, the mirror and the reconciler (Reconciler, below) from `origin.git`'s
 first commit, every 10 seconds: that commit then holds this checkout's `progress/README.md`,
 `progress/projects/koine-0.3.md` and `plans/koine-0.3.md` too, for the import of koine there and the
@@ -1749,8 +1817,11 @@ with only Node: `node <out.mjs> <the same options>`.
 `npm run -s ledger:bench -- --dir <new dir> [--count <n>] [--seed <n>]` (`ledger/bench.ts`, run
 through the heavy-jobs lock) times it on a generated sample (default 500,000 events of the
 fixtures' fixed-seed generator, one a minute, signed with a key made for the run): the branch as the
-export leaves it (a file per day), a restarted export loading it, the agent's replay of its mirror,
-one more event exported, and the rebuild into a new ledger of the server on the loopback. It prints
+export leaves it (a file per day), a restarted export loading it, the replay of the mirror the agent
+made per request before DD-217 and, since, the projection it keeps (built once at start, a copy for a
+request while events wait, one more event; `keptSame`: its digest is the replay's), one more event
+exported (reading the kept projection), and the rebuild into a new ledger of the server on the
+loopback. It prints
 the times, the size and the peak memory as JSON (also `<dir>/bench.json`). What it measures is this
 machine: the server commits each event in a transaction of its own, so a rebuild waits for one
 `fsync` per event, and macOS's `fsync` without `F_FULLFSYNC` does not flush the disk's cache; on
@@ -2132,7 +2203,12 @@ koine/0.3/A05/T02 D3). With no switched project nothing below changes the bundle
 - The pages: a switched project's status pages from its cutover stage on are pointer pages, read
   only for their exception sections (版本检查点, 样件登记); the status rows, 活动位数, decisions and
   findings come from the rendered page, whose sources are the branch commit and
-  `snapshot/<project>-<stage>/status.md` (`sources/status.ts`). The stage checks run on the rendered
+  `snapshot/<project>-<stage>/status.md` (`sources/status.ts`). The rendered page is read as its status
+  page writes it (`ledger-view.ts` `pageForm`; inventory no 75): the export writes its relative links
+  relative to the snapshot (`../../progress/history/…`), the extractor rebases them to
+  `progress/projects/<project>-<stage>.md` before it counts a status note's characters or resolves a
+  link (a 记入 link to the page's own heading names the status page), and the replay reads it the same
+  way; the sources stay the snapshot's. The stage checks run on the rendered
   page (`sources/stages.ts`, `stage-pages.ts`): a rendered split stage holds each milestone page's
   rows under the milestone's ID (`stage-page-row`); the milestone rows, their COMPLETE against the
   tasks and 下一步 are the ledger's mirror and are not checked; a reserved row is judged by T56's
@@ -2186,11 +2262,106 @@ koine/0.3/A05/T02 D3). With no switched project nothing below changes the bundle
   the two sides' values `page` and `export`) and `sha256` (`page`, `export`).
 
 Tests: `tests/ledger/read-export.test.ts` (the view and the pages, on the importer's samples exported
-through batch 1's importer and renderer, `tests/ledger/fixture-read.ts`), `read-export-sync.test.ts`
+through batch 1's importer and renderer, `tests/ledger/fixture-read.ts`), `read-export-page-form.test.ts`
+(no 75), `read-export-sync.test.ts`
 (the whole extractor, the slice and the ledger group of /quality), `read-export-replay.test.ts` (the
 replay command), `references.test.ts`, `tests/stages/ledger-read.test.ts`,
 `tests/timeline/ledger.test.ts`, `tests/site/ledger.test.ts` and `e2e/ledger.spec.ts` (the fixture
 bundle's kalyx 0.2 reads as switched).
+
+The sample repositories of these tests, of the shadow comparison and of the rollback hold a pinned copy of
+koine's rule page, `tests/fixtures/ledger/metadata.md` (koine@`a5d29ea6`, 0.3's DD-234), not the live
+`docs/governance/metadata.md`: a number the live page gains would move the samples' floors, definitions
+and diagnostics. Like `tests/fixtures/spec-gate/metadata.md` and `tests/fixtures/ledger/spec.json` it is
+a frozen sample (护栏 8) and does not follow the rule page; the pull request whose cases need a newer
+page re-pins it (copies the page at its base, names that commit in `fixture-read.ts` and here, and
+updates what the cases read from it).
+
+### Shadow comparison
+
+The shadow comparison (koine's `metadata.md`, 三种模式; ADR-0076 decision 11; koine/0.3/A05/T02 D4,
+inventory no 124–126), in `ledger/shadow/`:
+
+```sh
+npm run -s ledger:shadow -- [--ref <repository>=<revision>]... [--project <key>]... [--day <YYYY-MM-DD>] --out <report.json>
+```
+
+- On one koine commit (`--ref casxi-build=<rev>`, else the checkout's HEAD, as `npm run sync` reads
+  it; the other repositories as `sync` reads them) it runs the extractor twice: as every run does
+  (the pages), and with the compared projects read from the export (`buildBundle`'s `readExport`, the
+  view's `readLedgerView` taking them as switched). The compared projects are `--project`, else those
+  T55 gives 影子 or 已回退; a project 台账 reads the export on both sides and is skipped. Each is read
+  at the stage of its current status page (the overview's first link), as the gate's
+  `snapshotTargets` takes the export's directories; a stage the export has not written is one
+  difference and the project's other values are not compared.
+- Compared (`compare.ts`): each entity of a compared project field by field, without the fields that
+  say where or how a value was read (`READ_FIELDS`: the source, the export's marks, the history) and
+  without the task's item of 下一步; each edge from or to one of its entities, by kind, from and to;
+  and 下一步, item by item by its task, place and text with the import's differences of writing taken
+  out (`normalCell`). The page's 下一步 is the status page's list; the export's comes from the
+  injected `NextStepsFn` on the plan at the commit (`ledger/plan.ts` `readPlan`) and the facts of the
+  exported events (`shared/ledger/facts.ts`): the command injects `shared/ledger/next.ts` `nextSteps`
+  (koine/0.3/A03/T01 batch 1, the one 下一步 the ledger gives), the tests a sample function
+  (`sampleNext`, the daily report's case too), so that their cases do not move with A03/T01's rules.
+- The daily report: `--out` gets the `ShadowReport` (`extractor/ledger-quality.ts`: `schema` 1,
+  `day`, the two commits, each difference with its project, kind, id and the two sides' values, and
+  `sha256` of each side's compared text), `<out>.page.txt` and `<out>.export.txt` beside it (the
+  compared texts: one sorted line per compared value), and stdout one JSON summary line. The run that
+  builds the site reads the report with `ATLAS_SHADOW_REPORT=<file>` (/quality's 影子差异). Exit
+  codes: 0 no difference, 1 differences (the report is written), 2 usage, 3 the commit or the export
+  cannot be read.
+
+Tests: `tests/ledger/shadow.test.ts` (on the importer's samples; their standing differences are the
+import's 等补记录 and the findings source kosmo's 发现登记 intro gives, which the rendered page does not
+hold; the four exit codes).
+
+### Rollback
+
+The rollback of a switched project (koine's `metadata.md`, 切换、回退与演练 and 编号与租约; ADR-0076
+decision 13; koine/0.3/A05/T02 D5, inventory no 127–131), in `ledger/rollback/`, in two steps:
+
+```sh
+# 1. the rollback pull request, on a branch of koine (its worktree)
+npm run -s ledger:rollback -- --project <key> [--repo <koine>] [--rev <revision>] [--ledger <ref>] [--since <commit>] [--day <YYYY-MM-DD>] --out <worktree>
+# 2. once it is merged and the agent reads the row 已回退, as the project's session
+npm run -s ledger:rollback -- --project <key> --submit <agent socket> --cwd <the session's worktree> --commit <its merge commit>
+```
+
+- Step 1 needs the project's T55 row to read 台账 at `--rev` (default HEAD of `--repo`, default the
+  koine checkout this atlas is in) and the export (`--ledger`, else `origin/ledger`, else `ledger`).
+  It writes under `--out` (without it, only lists the files): the stage's status page and, split,
+  its milestone pages rendered back to the current format (`rollback.ts`): the seven tables from the
+  ledger (`ledger/import/render.ts`, links rebased to each page), 下一步 from `nextSteps` on the plan
+  at `--rev` and the ledger's facts, the head, the section intros and what follows a table from the
+  page as it was before the cutover (the first parent of the ledger's `cutover` commit, or
+  `--since`), the exception sections and the head lines of the same key (krepi's 每周运行) from the
+  pointer page (a section the pointer page added after the template's), `- 更新时间：`, the floor line
+  `- 取号下限：` (each prefix's largest number the ledger ever leased, voided included: git takes
+  numbers after it) and `- 切换期间合并的记录：` with a link to each record the first-parent history
+  added under `progress/history/<project>/` from the cutover's merge commit on (the cutover pull
+  request's own included; so the status page reaches them, 入口可达); tracking.md with the row 已回退
+  and the overview's row `见台账` back to IN PROGRESS. On the five samples the pages equal the pages
+  before the cutover but for the differences of writing (no 19), the date and the floor line (no
+  131), once the two findings the samples give RESOLVED with no record resolving them (DD-201, KD-05)
+  are written OPEN on the pages before the cutover, as the import writes them (D1's 等补记录). Not
+  by the command, written by hand in the rollback pull request: guardrail 10 and the sentences that
+  depend on the status page, as the cutover changed them (ADR-0080 decision 32), and for koine the
+  plan change of the next cutover (ADR-0076 decision 13; koine's `metadata.md`, 切换、回退与演练).
+- Step 2 writes, through the agent's socket as the session at `--cwd`, the `rollback` (stage and the
+  merge commit) unless the export holds it, then an `id.void` for each unused tail of the project's
+  leases in the export (after the largest number an event names in each leased segment). The session
+  writes them in shadow mode (the row reads 已回退); a void of a project whose cutover main reads
+  `rollback` acts on main all the same when main holds every number it names leased (`groupOfEvent`,
+  here and in `atlas_server/ledger.py`; a trial's lease and void stay in the shadow; OD-D303), so
+  T58 shows the tails 作废. Read the export after the session's last event reached it. Before it
+  writes, step 2 reads the floor line of the status page at HEAD: while it gives a prefix a lower
+  floor than the export's, or none (a lease after step 1, or no such line), it writes nothing and
+  exits 3; correct the floor line in another pull request, then run step 2 again. Exit codes: 0,
+  2 usage, 3 the row, the export, the floor line or the agent refuses.
+
+Tests: `tests/ledger/rollback.test.ts` (the five samples rendered back, the command, the floor and the
+voids, the records), `tests/ledger/test-service.test.ts` (no 128: on the test service, `--fetch 1` so
+the agent reads the merged rollback within a second, the voids reach main's T58).
 
 ## Deployment
 

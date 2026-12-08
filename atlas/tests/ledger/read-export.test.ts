@@ -14,7 +14,6 @@ import { withTableSpec } from '../../extractor/lib/spec.ts';
 import { vocab } from '../../extractor/lib/vocab.ts';
 import { extractStatus, type StatusPart } from '../../extractor/sources/status.ts';
 import { configureIds, idKeys } from '../../shared/ids.ts';
-import { toRoot } from '../../ledger/import/links.ts';
 import { branchFiles, chain, commitBranch } from '../lib/ledger-branch.ts';
 import { ReadRepo, TS, pointerPage, tracking } from './fixture-read.ts';
 
@@ -105,7 +104,7 @@ describe('which projects are switched and which export is read (no 28, 35)', () 
 
   it('a branch that is not what the export writes is an error (ledger/export/branch.ts)', LIMIT, async () => {
     const r = repo();
-    const events = chain([{ type: 'slots.set', project: 'koine', subject: 'koine', payload: { slots: 6, decision: 'OD-D274', date: '2026-12-05' } }]);
+    const events = chain([{ type: 'slots.set', project: 'koine', subject: 'koine', payload: { slots: 6, decision: 'OD-D274', date: '2026-12-05', stage: '0.3' } }]);
     const files = branchFiles(events, { [renderedPage('koine', '0.3')]: '# x（由台账生成，非权威）\n' });
     commitBranch(r.work, { ...files, '.github/workflows/x.yml': 'on: push\n' }, '2026-12-07T09:00:00Z');
     const v = await viewAt(r, r.cutover('koine'));
@@ -124,9 +123,12 @@ describe('which projects are switched and which export is read (no 28, 35)', () 
   });
 });
 
-/** A status row, finding or decision as compared across the cutover: the facts, not where they were read. */
+/**
+ * A status row, finding or decision as compared across the cutover: the facts, not where they were read. A note is
+ * compared as written: the rendered page is read as its status page writes it (lib/ledger-view.ts pageForm, no 75).
+ */
 const facts = (s: StatusPart, project: string) => ({
-  rows: Object.values(s.status).filter(x => x.id.startsWith(`${project}/`)).map(x => [x.id, x.work, x.result, toRoot(x.note ?? '', x.src.path)]).sort(),
+  rows: Object.values(s.status).filter(x => x.id.startsWith(`${project}/`)).map(x => [x.id, x.work, x.result, x.note ?? '']).sort(),
   findings: s.entities.filter(e => e.kind === 'finding' && e.project === project).map(e => e as unknown as Record<string, unknown>)
     .map(f => [f.id, f.state, f.day, f.text, f.ownerTasks, f.assignees, f.sourceTask]).sort(),
   decisions: s.entities.filter(e => e.kind === 'owner-decision' && e.project === project).map(e => e as unknown as Record<string, unknown>)
