@@ -96,6 +96,15 @@ describe('the project table after the migration, without the paragraphs (DD-239)
     expect(['system', 'cas', 'kyma'].map(id => project(after, id).frozenAt?.adr ?? null)).toEqual([null, null, null]);
   });
 
+  it('a row\'s 继任 names the project\'s successor where the product name table names another, as a paragraph does (failed before)', () => {
+    // The product name table pairs System with krepi (接替冻结的 erthoaers/casxi-system). A row naming kalyx gives the
+    // project kalyx, as the paragraph "… 冻结，重新立项为 kalyx" does (below); the succession, and so the edge, stays the table's.
+    const row = '| casxi · System | 冻结 | — | 2026-11-03 | kalyx | casxi-system | [System 状态归档](archive/system.md) |';
+    const f = read(migrated([row, ...FROZEN.slice(1)]));
+    expect(project(f, 'system').successor).toBe('kalyx');
+    expect(successions(f)[0]).toEqual(['system', 'krepi', '接替冻结的 erthoaers/casxi-system', 'docs/governance/repositories.md', 14]);
+  });
+
   it('names the project of a Project cell in any case (failed before)', () => {
     const rows = [
       '| CASXI · SYSTEM | 冻结 | — | 2026-11-03 | Krepi | casxi-system | [System 状态归档](archive/system.md) |',
@@ -118,6 +127,12 @@ describe('what does not change', () => {
     expect(project(f, 'kyma')).toMatchObject({ displayName: 'casξ · kyma', frozenAt: { day: '2026-11-10', ref: '3dd6dd9', adr: 'ADR-0036' }, successor: 'kyto' });
     const kyma = BEFORE.split('\n').findIndex(l => l.startsWith('casξ · kyma 于')) + 1;
     expect(successions(f)[2]).toEqual(['kyma', 'kyto', 'casξ · kyma 于 2026-11-10 并入 kyto 并归档（ADR-0036）', README, kyma]);
+  });
+
+  it('a paragraph names the project\'s successor where the product name table names another', () => {
+    const f = read(BEFORE.replace('冻结，重新立项为 krepi', '冻结，重新立项为 kalyx'));
+    expect(project(f, 'system').successor).toBe('kalyx');
+    expect(successions(f)[0]).toEqual(['system', 'krepi', '接替冻结的 erthoaers/casxi-system', 'docs/governance/repositories.md', 14]);
   });
 
   it('with the migration\'s header and the paragraphs kept, the paragraphs still give the freeze ADR', () => {
