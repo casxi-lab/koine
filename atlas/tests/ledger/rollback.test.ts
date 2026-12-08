@@ -192,6 +192,57 @@ describe('the floor and the voids (no 129, 128\'s drafts)', () => {
   });
 });
 
+describe('the findings and the decisions the ledger took after the cutover (DD-240)', () => {
+  it('are on the page rendered back, from the projection: registered, changed, resolved, asked and answered; 记入 from what merged since', LIMIT, async () => {
+    const at = '2026-12-08T20:00:00Z';
+    const record = 'progress/history/koine/2026-12-08-a05-t01-batch2.md';
+    const ev = (type: string, subject: string, payload: Record<string, unknown>, o: Partial<EventDraft> = {}): EventDraft => ({ type, project: 'koine', subject, payload, mode: 'ledger', ...o });
+    const answer = (text: string) => ({ answer: text, answered_by: 'owner', file: 'owner-answers.json', sha256: 'a'.repeat(64) });
+    const { r } = await switched(() => [
+      ev('id.lease', 'DD', { from: 232, to: 240 }),
+      // a finding registered after the cutover, an imported one graded and assigned again, another resolved by a record
+      ev('finding.open', 'DD-232', { stage: 'koine/0.3', date: '2026-12-08', severity: '中', origin: '`koine/0.3/A05/T01` 批 2', text: '切换后登记的发现', suggestion: '由 `koine/0.3/A05/T02` 承接', assignees: ['koine/0.3/A05/T02'] }),
+      ev('finding.grade', 'DD-224', { severity: '高', basis: 'OD-D290' }),
+      ev('finding.assign', 'DD-224', { assignees: ['koine/0.3/A05/T01'], basis: 'OD-D290' }),
+      ev('claim.confirm', 'DD-200', { claim: 'finding', record, values: { resolves: ['DD-200'] }, commit: 'c'.repeat(40) }, { source: 'reconciler' }),
+      // the imported open decision answered; one asked and answered; one asked
+      ev('decision.answer', 'OD-D290', answer('批准'), { at }),
+      ev('id.lease', 'OD-D', { from: 291, to: 300 }),
+      ev('decision.open', 'OD-D291', { question: '甲还是乙', options: ['甲', '乙'], tasks: ['koine/0.3/A05/T01'], criteria: ['koine/0.3/A05/T01#D1'], asked_by: 'koine' }),
+      ev('decision.answer', 'OD-D291', answer('甲'), { at }),
+      ev('decision.open', 'OD-D292', { question: '丙', options: ['丁（推荐）', '戊'], tasks: ['koine/0.3/A05/T01'], criteria: [], asked_by: 'koine' }),
+      // krepi's 已决定 is written newest first
+      ev('decision.answer', 'OD-K62', answer('3,300 s'), { project: 'krepi', at }),
+    ]);
+    // what merged since the cutover: the record that resolves OD-D290 and an ADR that concludes OD-D291
+    r.merge({
+      [record]: '---\nkind: batch\ndate: 2026-12-08\ntask: koine/0.3/A05/T01\nbatch: 2\ncriteria_checked: []\nresolves: [OD-D290, DD-200]\n---\n\n# 批 2\n',
+      'docs/decisions/0100-koine-sample.md': '---\nkind: adr\nstatus: accepted\ndate: 2026-12-08\nconcludes: [OD-D291]\n---\n\n# ADR-0100：样例\n',
+    });
+    const res = await prepare({ repo: r.work, rev: r.git('rev-parse', 'HEAD').trim(), project: 'koine', day: '2026-12-08', nextItems: () => [] });
+    const page = res.files.get('progress/projects/koine-0.3.md')!;
+    const rows = (heading: string) => (new RegExp(`\n${heading}\n\n(?:[^|#\n][^\n]*\n+)*((?:\\|[^\n]*\n)+)`).exec(page)?.[1] ?? '').split('\n').filter(l => l.startsWith('| ') && !l.startsWith('| 编号') && !l.startsWith('| ---'));
+    expect(rows('## 待负责人决定')).toEqual(['| OD-D292 | 丙 | `koine/0.3/A05/T01` | 丁（推荐）；戊 |']);
+    expect(rows('### 已决定').slice(2)).toEqual([
+      '| OD-D290 | 2026-12-08 | 批准 | [2026-12-08-a05-t01-batch2](../history/koine/2026-12-08-a05-t01-batch2.md) |',
+      '| OD-D291 | 2026-12-08 | 甲 | [ADR-0100](../../docs/decisions/0100-koine-sample.md) |',
+    ]);
+    // the imported rows in the page's order (DD-201 the samples' 等补记录, OPEN at the end), then the ledger's
+    expect(rows('## 发现登记')).toEqual([
+      '| DD-224 | 2026-12-06 | OPEN | `koine/0.3/A05/T01` [批 1](../history/koine/2026-12-04-a05-t00-start.md#发现) | （高）对账器首次启动的补读不带“待判的关闭” | 由 `koine/0.3/A05/T02` 批 1 以计划变更纳入 | `koine/0.3/A05/T01` |',
+      '| DD-201 | 2026-12-03 | OPEN | `koine/0.3/A05/T00` 开工 | （中）没有记录列出它的处置 | 已改 | — |',
+      '| DD-232 | 2026-12-08 | OPEN | `koine/0.3/A05/T01` 批 2 | （中）切换后登记的发现 | 由 `koine/0.3/A05/T02` 承接 | `koine/0.3/A05/T02` |',
+    ]);
+    // DD-200, resolved in the ledger, goes to 已处置 after its imported rows
+    expect(rows('### 已处置').map(l => l.split(' | ').slice(0, 3).join(' | '))).toEqual(['| DD-214 | 2026-12-05 | ABSORBED', '| DD-210 | 2026-12-04 | RESOLVED', '| DD-205 | 2026-12-04 | DEFERRED', '| DD-200 | 2026-11-30 | RESOLVED']);
+    // a table the page wrote newest first takes the ledger's rows at its top (krepi's 已决定)
+    const krepi = (await prepare({ repo: r.work, rev: r.git('rev-parse', 'HEAD').trim(), project: 'krepi', day: '2026-12-08', nextItems: () => [] })).files.get('progress/projects/krepi-0.1.md')!;
+    const decided = krepi.split('\n### 已决定\n')[1].split('\n').filter(l => /^\| OD-/.test(l)).map(l => l.split(' | ').slice(0, 3).join(' | '));
+    expect(decided).toEqual(['| OD-K62 | 2026-12-08 | 3,300 s', '| OD-K61 | 2026-12-01 | 第 349 项：照推荐', '| OD-K60 | 2026-11-30 | 第 340 项：照推荐']);
+    expect(krepi.split('\n## 待负责人决定\n')[1].split('\n### ')[0]).not.toContain('OD-K62');
+  });
+});
+
 describe('the numbers of ADR after a rollback, once the ledger leased them (OD-D331; DD-243)', () => {
   const lease = (project: string, n: number): EventDraft => ({ type: 'id.lease', project, subject: 'ADR', payload: { from: n, to: n }, mode: 'ledger' });
   const leases = [lease('koine', 100), lease('kyto', 101), lease('koine', 102), lease('koine', 103)];

@@ -16,6 +16,9 @@
 // included). With --out it writes these pages, tracking.md with the row 已回退 and the overview's row back to IN PROGRESS
 // under that directory (the rollback branch's worktree), else it only lists them.
 //
+// The seven tables are the ledger's: its findings and decisions too, those it registered, changed, asked or answered
+// after the cutover (ledger/import/render.ts; DD-240), 记入 from the records and ADRs merged since the cutover.
+//
 // The floor line gives ADR too once the ledger leased ADR numbers: the larger of the ledger's largest and main's largest
 // in docs/decisions/ at --rev (OD-D331, DD-243).
 //
@@ -45,6 +48,7 @@ import { BranchError, loadBranch } from '../export/branch.ts';
 import { tableSpecOf } from '../import/read.ts';
 import { GitTree } from '../import/tree.ts';
 import { AddOrder, PlanCache, readPlan } from '../plan.ts';
+import { adrConcludes, readHead, readRecord } from '../reconcile/records.ts';
 import { ledgerSpec } from '../spec-json.ts';
 import { lowerFloors, overviewRow, pageFloors, rolledBackRow, rollbackFloors, rollbackPages, statusPage, voidDrafts } from './rollback.ts';
 
@@ -109,6 +113,29 @@ const voidInput = (repo: string, rev: string, events: readonly LedgerEvent[]) =>
   return { adrOnMain: adrNumbersAt(repo, rev), projectAt: (seq: number) => projects.get(seq) };
 };
 
+/**
+ * Where each decision is recorded from `range` on (T57's recorded_in, as the reconciler reads it: decide.ts
+ * noteDecisions, DD-222, OD-D287): per first-parent commit, the ADRs it adds (`concludes`) before the records it adds
+ * under progress/history/ (`resolves`), each in path order; the first listing keeps a decision.
+ */
+export async function recordedSince(repo: string, range: string, tree: GitTree, spec: LedgerSpec): Promise<Map<string, string>> {
+  const out = new Map<string, string>();
+  const log = git(repo, 'log', '--first-parent', '--diff-filter=A', '--name-only', '--format=%x00', '--reverse', range, '--', 'docs/decisions/', 'progress/history/');
+  for (const commit of log.split('\0').map(c => c.split('\n').filter(p => p.endsWith('.md')))) {
+    const adrs = commit.filter(p => p.startsWith('docs/decisions/')).sort();
+    const records = commit.filter(p => p.startsWith('progress/history/')).sort();
+    const take = (d: string, at: string) => {
+      if (!out.has(d)) out.set(d, at);
+    };
+    for (const a of adrs) for (const d of adrConcludes(spec, readHead(await tree.read(a)))) take(d, a);
+    for (const r of records) {
+      const head = readHead(await tree.read(r));
+      if (head) for (const d of readRecord(spec, r, head).decisions) take(d, r);
+    }
+  }
+  return out;
+}
+
 /** The project's row of T55 in tracking.md: its stage and state. */
 export function effectivityRow(tracking: string, project: string): { stage: string; state: string } | undefined {
   const m = new RegExp(`^\\| ${project} \\| ([0-9]+\\.[0-9]+) \\| (\\S+) \\|$`, 'm').exec(tracking);
@@ -166,7 +193,9 @@ export async function prepare(o: PrepareOptions): Promise<{ files: Map<string, s
   const next = o.nextItems?.(o.project, row.stage)
     ?? (planStage ? (o.next ?? nextSteps)(planStage, ledgerFacts(spec, group, o.project, factsIndex(spec, events)), spec).items.map(x => x.text) : []);
   const voids = voidInput(o.repo, rev, events);
-  const files = rollbackPages({ spec, names: t => ts.names(t), project: o.project, stage: row.stage, events, group, pages, before, next, records, day: o.day, adrOnMain: largest(voids.adrOnMain) });
+  // 记入 of a decision the ledger answered: where a record or an ADR merged since the cutover records it (DD-240)
+  const recorded = await recordedSince(o.repo, parent ? `${parent}..${rev}` : rev, tree, spec);
+  const files = rollbackPages({ spec, names: t => ts.names(t), project: o.project, stage: row.stage, events, group, pages, before, next, records, day: o.day, adrOnMain: largest(voids.adrOnMain), recordedIn: d => recorded.get(d) });
   files.set(TRACKING, rolledBackRow(tracking!, o.project));
   const overview = await tree.read(OVERVIEW);
   if (overview !== undefined) files.set(OVERVIEW, overviewRow(overview, o.project));
