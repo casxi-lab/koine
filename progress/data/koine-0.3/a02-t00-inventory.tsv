@@ -1,0 +1,104 @@
+no	criterion	part	item	location	basis	now	batch	check	note
+1	D1	record-key	baseline：扩大到 batch、close、stop、decision、plan-change、review	koine@507fe91f:docs/governance/metadata.md:214	ADR-0081 决策 6	头已读进记录实体	2	batch 与 plan-change 各一例读出	证据键见 metadata.md 宣称与证据键一节；读进 atlas/shared 的记录实体，不改现行推断（D5）
+2	D1	record-key	task：计划变更的主任务	koine@507fe91f:docs/governance/metadata.md:198	ADR-0081 决策 5	头已读；与 tasks 的关系不判	2	有 tasks 与只有 task 的计划变更各一例	证据键见 metadata.md 宣称与证据键一节；读进 atlas/shared 的记录实体，不改现行推断（D5）
+3	D1	record-key	denominators：扩大到开工以外的种类（记录实体一侧）	koine@507fe91f:docs/governance/metadata.md:216	ADR-0081 决策 7	头已读进记录实体	2	批次与计划变更各一例读进记录实体；判据取哪一份见 DD-211 一行	证据键见 metadata.md 宣称与证据键一节；读进 atlas/shared 的记录实体，不改现行推断（D5）
+4	D1	record-key	criteria_checked：开工记录读作第 0 批	koine@507fe91f:docs/governance/metadata.md:220	ADR-0081 决策 8	头已读	2	开工记录的勾选读作第 0 批，样例一例	证据键见 metadata.md 宣称与证据键一节；读进 atlas/shared 的记录实体，不改现行推断（D5）
+5	D1	record-key	criteria_others：其他任务的勾选	koine@507fe91f:docs/governance/metadata.md:223	ADR-0081 决策 9	数据模型无字段	2	判据引用的列表读出，样例一例	证据键见 metadata.md 宣称与证据键一节；读进 atlas/shared 的记录实体，不改现行推断（D5）
+6	D1	record-key	budget_used	koine@507fe91f:docs/governance/metadata.md:226	ADR-0081 决策 10	数据模型无字段	2	整数读出；缺键不读作 0	证据键见 metadata.md 宣称与证据键一节；读进 atlas/shared 的记录实体，不改现行推断（D5）
+7	D1	record-key	budget_prs	koine@507fe91f:docs/governance/metadata.md:227	ADR-0081 决策 11	数据模型无字段	2	PR 引用的列表读出	证据键见 metadata.md 宣称与证据键一节；读进 atlas/shared 的记录实体，不改现行推断（D5）
+8	D1	record-key	gate_runs_used	koine@507fe91f:docs/governance/metadata.md:228	ADR-0081 决策 12	数据模型无字段	2	整数读出	证据键见 metadata.md 宣称与证据键一节；读进 atlas/shared 的记录实体，不改现行推断（D5）
+9	D1	record-key	artifact_rows	koine@507fe91f:docs/governance/metadata.md:206	ADR-0081 决策 13	数据模型无字段（门另核）	2	路径到行数的映射读出	证据键见 metadata.md 宣称与证据键一节；读进 atlas/shared 的记录实体，不改现行推断（D5）
+10	D1	record-key	artifact_sha256	koine@507fe91f:docs/governance/metadata.md:207	ADR-0081 决策 13	数据模型无字段（门另核）	2	路径到 SHA-256 的映射读出	证据键见 metadata.md 宣称与证据键一节；读进 atlas/shared 的记录实体，不改现行推断（D5）
+11	D1	record-key	absorbs	koine@507fe91f:docs/governance/metadata.md:230	ADR-0081 决策 14	数据模型无字段（门另核）	2	发现编号的列表读出	证据键见 metadata.md 宣称与证据键一节；读进 atlas/shared 的记录实体，不改现行推断（D5）
+12	D1	record-key	rejects	koine@507fe91f:docs/governance/metadata.md:231	ADR-0081 决策 14	数据模型无字段（门另核）	2	同上	证据键见 metadata.md 宣称与证据键一节；读进 atlas/shared 的记录实体，不改现行推断（D5）
+13	D1	record-key	defers	koine@507fe91f:docs/governance/metadata.md:232	ADR-0081 决策 14	数据模型无字段（门另核）	2	同上	证据键见 metadata.md 宣称与证据键一节；读进 atlas/shared 的记录实体，不改现行推断（D5）
+14	D1	record-key	batches：批号到判据键	koine@507fe91f:docs/governance/metadata.md:218	ADR-0081 决策 15	记录实体无字段	2	流式映射读出，含写 [] 的批	证据键见 metadata.md 宣称与证据键一节；读进 atlas/shared 的记录实体，不改现行推断（D5）
+15	D1	record-key	reviews：round、role、lens、commit 或 draft_sha256、verdict、sha256、pr	koine@507fe91f:docs/governance/metadata.md:229	ADR-0081 决策 16	数据模型无字段（门另核）	2	每项读出；recheck 与 verify 各一例	证据键见 metadata.md 宣称与证据键一节；读进 atlas/shared 的记录实体，不改现行推断（D5）
+16	D1	record-key	result：关闭的验证结果	koine@507fe91f:docs/governance/metadata.md:225	ADR-0081 决策 17	记录实体无字段	2	PASS、QUALIFIED 各一例	证据键见 metadata.md 宣称与证据键一节；读进 atlas/shared 的记录实体，不改现行推断（D5）
+17	D1	record-key	answers：回答编号（0.3 中不写）	koine@507fe91f:docs/governance/metadata.md:208	ADR-0081 决策 18	数据模型无字段	2	有值时读出、缺键即无；样例一例	证据键见 metadata.md 宣称与证据键一节；读进 atlas/shared 的记录实体，不改现行推断（D5）
+18	D1	plan-column	T04 推进队列的“预留”列	koine@507fe91f:docs/governance/metadata.md:897	ADR-0079 决策 9	未读：预留行由 SR 一句认	2	有列与无列的表各一例	新旧两种表头都读（迁移期间并存）
+19	D1	plan-column	T04 表前以 P<n>： 开头的计划变更列表	koine@507fe91f:docs/governance/metadata.md:421	ADR-0079 决策 7	未读：表中的 P 行跳过	2	列表读出，表中仍有 P 行的旧写法照读	新旧两种表头都读（迁移期间并存）
+20	D1	plan-column	T06 前提表“等待的判据”	koine@507fe91f:docs/governance/metadata.md:919	ADR-0079 决策 8	只读 kyto 0.1 的三列变体	2	四列表头一例，不写“同上”	新旧两种表头都读（迁移期间并存）
+21	D1	plan-column	T06 前提表“前提”	koine@507fe91f:docs/governance/metadata.md:920	ADR-0079 决策 8	同上	2	工作编号、判据引用、标签与条目引用各一例	新旧两种表头都读（迁移期间并存）
+22	D1	plan-column	T06 前提表“关系”	koine@507fe91f:docs/governance/metadata.md:921	ADR-0079 决策 8	未读	2	前提与锁定各一例	新旧两种表头都读（迁移期间并存）
+23	D1	plan-column	T02 预算格首子句的规模	koine@507fe91f:docs/governance/metadata.md:877	ADR-0079 决策 10	正则读（parseBudget）	2	规模读出，S、M、L 各一例	新旧两种表头都读（迁移期间并存）
+24	D1	plan-column	T02 预算格首子句的上限（≤N 或 N）	koine@507fe91f:docs/governance/metadata.md:877	ADR-0079 决策 10	正则从各子句猜	2	只从首子句读	新旧两种表头都读（迁移期间并存）
+25	D1	plan-column	T02 预算格首子句的单位（预算单位）	koine@507fe91f:docs/governance/metadata.md:877	ADR-0079 决策 10、11	未按枚举读（门另有 budgetUnit）	2	PR、批、atlas/ 的 PR 各一例	新旧两种表头都读（迁移期间并存）
+26	D1	plan-column	T02 预算格首子句的构成括注	koine@507fe91f:docs/governance/metadata.md:877	ADR-0079 决策 11	未读	2	紧跟的括注读出	新旧两种表头都读（迁移期间并存）
+27	D1	plan-column	T16 项目表“状态”	koine@507fe91f:docs/governance/metadata.md:1027	ADR-0079 决策 12	已读（DD-225）	2	核对样例在册	新旧两种表头都读（迁移期间并存）
+28	D1	plan-column	T16 项目表“日期”	koine@507fe91f:docs/governance/metadata.md:1029	ADR-0079 决策 12	冻结与归档行已读（DD-239）	2	进行与只建仓的行也读出	新旧两种表头都读（迁移期间并存）
+29	D1	plan-column	T16 项目表“继任”	koine@507fe91f:docs/governance/metadata.md:1030	ADR-0079 决策 12	已读（DD-239）	2	核对样例在册	新旧两种表头都读（迁移期间并存）
+30	D1	plan-column	T16 项目表“仓库”	koine@507fe91f:docs/governance/metadata.md:1031	ADR-0079 决策 12	未读：atlas/shared/config.ts 硬写	2	仓库键列表读出；硬写的删去归 A02/T01	新旧两种表头都读（迁移期间并存）
+31	D1	plan-column	T54 活动位数	koine@507fe91f:docs/governance/metadata.md:1299	ADR-0079 决策 2	已读（status.ts）	2	核对样例在册	新旧两种表头都读（迁移期间并存）
+32	D1	plan-column	T54 定这个数的决定	koine@507fe91f:docs/governance/metadata.md:1300	ADR-0079 决策 2	未读	2	决定编号或“—”读出	新旧两种表头都读（迁移期间并存）
+33	D1	plan-column	T54 生效日期	koine@507fe91f:docs/governance/metadata.md:1301	ADR-0079 决策 2	未读	2	日期读出	新旧两种表头都读（迁移期间并存）
+34	D1	three-cell-table	L01 krepi 的代码目录	koine@507fe91f:docs/governance/metadata.md:1402	ADR-0075 决策 8；ADR-0078	现行写法照现行读法	3	该表头一例样例，新写法与现行写法各一行	-
+35	D1	three-cell-table	L02 kosmo 的代码目录	koine@507fe91f:docs/governance/metadata.md:1414	ADR-0075 决策 8；ADR-0078	现行写法照现行读法	3	该表头一例样例，新写法与现行写法各一行	-
+36	D1	three-cell-table	L03 koine 的代码目录	koine@507fe91f:docs/governance/metadata.md:1424	ADR-0075 决策 8；ADR-0078	现行写法照现行读法	3	该表头一例样例，新写法与现行写法各一行	-
+37	D1	three-cell-table	L04 kyto 的代码目录	koine@507fe91f:docs/governance/metadata.md:1435	ADR-0075 决策 8；ADR-0078	现行写法照现行读法	3	该表头一例样例，新写法与现行写法各一行	-
+38	D1	three-cell-table	L05 kalyx 的旧项	koine@507fe91f:docs/governance/metadata.md:1446	ADR-0075 决策 8；ADR-0078	现行写法照现行读法	3	该表头一例样例，新写法与现行写法各一行	-
+39	D1	three-cell-table	L06 kalyx 的地基组件	koine@507fe91f:docs/governance/metadata.md:1456	ADR-0075 决策 8；ADR-0078	现行写法照现行读法	3	该表头一例样例，新写法与现行写法各一行	-
+40	D1	three-cell-table	L07 拆分的代码	koine@507fe91f:docs/governance/metadata.md:1467	ADR-0075 决策 8；ADR-0078	现行写法照现行读法	3	该表头一例样例，新写法与现行写法各一行	-
+41	D1	three-cell-table	L08 kalyx 的拆分的代码	koine@507fe91f:docs/governance/metadata.md:1477	ADR-0075 决策 8；ADR-0078	现行写法照现行读法	3	该表头一例样例，新写法与现行写法各一行	-
+42	D1	three-cell-table	L09 kalyx 的整体落点	koine@507fe91f:docs/governance/metadata.md:1486	ADR-0075 决策 8；ADR-0078	现行写法照现行读法	3	该表头一例样例，新写法与现行写法各一行	-
+43	D1	three-cell-table	L10 krepi 的条目表	koine@507fe91f:docs/governance/metadata.md:1496	ADR-0075 决策 8；ADR-0078	现行写法照现行读法	3	该表头一例样例，新写法与现行写法各一行	-
+44	D1	three-cell-table	L11 kyto 的条目表	koine@507fe91f:docs/governance/metadata.md:1510	ADR-0075 决策 8；ADR-0078	现行写法照现行读法	3	该表头一例样例，新写法与现行写法各一行	-
+45	D1	three-cell-table	T36 krepi 的跨项目条目的“krepi 落点”格	koine@507fe91f:docs/governance/metadata.md:1233	ADR-0075 决策 8；ADR-0078	现行写法照现行读法	3	该表头一例样例，新写法与现行写法各一行	-
+46	D1	three-cell-grammar	版本	koine@507fe91f:docs/governance/metadata.md:829	ADR-0078；OD-D185 第 6–10 题	现行读法不同或不读	3	在修复前不能照文法读出的样例一例	-
+47	D1	three-cell-grammar	版本范围（EN DASH）	koine@507fe91f:docs/governance/metadata.md:830	ADR-0078；OD-D185 第 6–10 题	现行读法不同或不读	3	在修复前不能照文法读出的样例一例	-
+48	D1	three-cell-grammar	之后	koine@507fe91f:docs/governance/metadata.md:831	ADR-0078；OD-D185 第 6–10 题	现行读法不同或不读	3	在修复前不能照文法读出的样例一例	-
+49	D1	three-cell-grammar	起	koine@507fe91f:docs/governance/metadata.md:832	ADR-0078；OD-D185 第 6–10 题	现行读法不同或不读	3	在修复前不能照文法读出的样例一例	-
+50	D1	three-cell-grammar	落点词（浮动、待定、不排、每版门、规则、不承接）	koine@507fe91f:docs/governance/metadata.md:833	ADR-0078；OD-D185 第 6–10 题	现行读法不同或不读	3	在修复前不能照文法读出的样例一例	-
+51	D1	three-cell-grammar	位置词（队首、首个里程碑、门冻结）	koine@507fe91f:docs/governance/metadata.md:834	ADR-0078；OD-D185 第 6–10 题	现行读法不同或不读	3	在修复前不能照文法读出的样例一例	-
+52	D1	three-cell-grammar	并入（关系）	koine@507fe91f:docs/governance/metadata.md:835	ADR-0078；OD-D185 第 6–10 题	现行读法不同或不读	3	在修复前不能照文法读出的样例一例	-
+53	D1	three-cell-grammar	无（—）	koine@507fe91f:docs/governance/metadata.md:836	ADR-0078；OD-D185 第 6–10 题	现行读法不同或不读	3	在修复前不能照文法读出的样例一例	-
+54	D1	three-cell-grammar	部分：线、头、部分名与括注	koine@507fe91f:docs/governance/metadata.md:838	ADR-0078；OD-D185 第 6–10 题	现行读法不同或不读	3	在修复前不能照文法读出的样例一例	-
+55	D1	three-cell-grammar	krepi 的〔表外〕	koine@507fe91f:docs/governance/metadata.md:838	ADR-0078；OD-D185 第 6–10 题	现行读法不同或不读	3	在修复前不能照文法读出的样例一例	-
+56	D1	three-cell-grammar	krepi 拆分的代码中所挂条目与相对位置	koine@507fe91f:docs/governance/metadata.md:838	ADR-0078；OD-D185 第 6–10 题	现行读法不同或不读	3	在修复前不能照文法读出的样例一例	-
+57	D1	three-cell-grammar	代码的版本是各部分版本的并集	koine@507fe91f:docs/governance/metadata.md:839	ADR-0078；OD-D185 第 6–10 题	现行读法不同或不读	3	在修复前不能照文法读出的样例一例	-
+58	D1	three-cell-grammar	krepi 条目表代码格的段（本版、先行部分、余部、落点词）	koine@507fe91f:docs/governance/metadata.md:840	ADR-0078；OD-D185 第 6–10 题	现行读法不同或不读	3	在修复前不能照文法读出的样例一例	-
+59	D1	three-cell-grammar	kyto 条目表落点格的三段（横握、翻盖、共用）	koine@507fe91f:docs/governance/metadata.md:840	ADR-0078；OD-D185 第 6–10 题	现行读法不同或不读	3	在修复前不能照文法读出的样例一例	-
+60	D1	three-cell-grammar	实例化编号（括注，可写区间）	koine@507fe91f:docs/governance/metadata.md:841	ADR-0078；OD-D185 第 6–10 题	现行读法不同或不读	3	在修复前不能照文法读出的样例一例	-
+61	D1	three-cell-grammar	状态格只写实例化状态	koine@507fe91f:docs/governance/metadata.md:841	ADR-0078；OD-D185 第 6–10 题	现行读法不同或不读	3	在修复前不能照文法读出的样例一例	-
+62	D1	three-cell-grammar	前提格：“前提：”“见”、反向的前提、无关系词只作提及	koine@507fe91f:docs/governance/metadata.md:842	ADR-0078；OD-D185 第 6–10 题	现行读法不同或不读	3	在修复前不能照文法读出的样例一例	0.3 的 DD-186（照 ADR-0078 决策 13 实施，维持 OPEN 交 A02/T01）
+63	D1	three-cell-grammar	krepi 前提与待决定格中的待决定分句	koine@507fe91f:docs/governance/metadata.md:842	ADR-0078；OD-D185 第 6–10 题	现行读法不同或不读	3	在修复前不能照文法读出的样例一例	-
+64	D1	three-cell-grammar	条目引用：项目（目标全集）（版本）「名称」	koine@507fe91f:docs/governance/metadata.md:843	ADR-0078；OD-D185 第 6–10 题	现行读法不同或不读	3	在修复前不能照文法读出的样例一例	-
+65	D1	three-cell-grammar	条目引用：连写共用前缀	koine@507fe91f:docs/governance/metadata.md:843	ADR-0078；OD-D185 第 6–10 题	现行读法不同或不读	3	在修复前不能照文法读出的样例一例	-
+66	D1	three-cell-grammar	条目引用：部分与相对位置	koine@507fe91f:docs/governance/metadata.md:843	ADR-0078；OD-D185 第 6–10 题	现行读法不同或不读	3	在修复前不能照文法读出的样例一例	-
+67	D1	three-cell-grammar	条目引用：（原名「X」）的别名	koine@507fe91f:docs/governance/metadata.md:843	ADR-0078；OD-D185 第 6–10 题	现行读法不同或不读	3	在修复前不能照文法读出的样例一例	-
+68	D1	kyto-codes	kyto 代码目录照现行写法按落点取版本	koine@507fe91f:plans/kyto-target-scope.md:126	0.1 的 DD-112；OD-D172	代码条目不取版本	3	读出版本的样例一例	切换后站点取版本归 A02/T01
+69	D1	kyto-codes	kyto 条目表“代码”列读出代码	koine@507fe91f:plans/kyto-target-scope.md:94	0.1 的 DD-112；ADR-0078 L11	不读	3	条目到代码的边的样例一例	-
+70	D1	kyto-codes	读法与读数征询 kyto 线	-	OD-D172；g00-t00-b2-consult.tsv kyto 另	-	3	批 3 的 PR 合并前发出，答复或无答复写入批次记录	附表 g00-t00-b2-consult.tsv 中 kyto“另”一行
+71	D1	coexist	页与表上有新写法与没有新写法时都读得出	koine@507fe91f:plans/koine-0.3.md:304	任务行 D1	-	3	同一表的新旧两行样例	-
+72	D1	finding	DD-200：ADR“基线：”认 仓库键@提交、反引号与整段行内代码	koine@507fe91f:progress/projects/koine-0.3.md:243	计划变更（待负责人定，第 1 题）	-	2	在修复前失败的样例一例	选纳入以外的选项时删去本行，D1 的分母随之减少
+73	D1	finding	DD-205：criteria_progress 与计划变更 denominators 以判据引用作键	koine@507fe91f:progress/projects/koine-0.3.md:246	计划变更（待负责人定，第 1 题）	-	2	在修复前失败的样例一例	选纳入以外的选项时删去本行，D1 的分母随之减少
+74	D1	finding	DD-211：判据的分母取最近一份写了 denominators 的记录	koine@507fe91f:progress/projects/koine-0.3.md:248	计划变更（待负责人定，第 2 题）	-	2	在修复前失败的样例一例	选纳入以外的选项时删去本行，D1 的分母随之减少
+75	D1	finding	DD-221：任务表只留一种读法，实体与判定共用	koine@507fe91f:progress/projects/koine-0.3.md:254	计划变更（待负责人定，第 1 题）	-	2	在修复前失败的样例一例	选纳入以外的选项时删去本行，D1 的分母随之减少
+76	D2	diff-command	实体差异命令：两次抽取之间实体、边与诊断的增删改，每项带文件、行与提交	-	任务行 D2	-	1	两个提交与 提交对 --worktree 各一例的用例	-
+77	D2	diff-command	实体差异命令的用法写进 atlas/README.md	-	任务行 D2	-	1	README 的 Use 一节	-
+78	D2	timing	改一份计划页后解析、抽取与 join 的用时（本机）	-	任务行 D2；ADR-0076 决策 19	-	4	写入关闭记录	0.4 的 L14 用
+79	D2	timing	新增一份记录后解析、抽取与 join 的用时（本机）	-	任务行 D2；ADR-0076 决策 19	-	4	写入关闭记录	0.4 的 L14 用
+80	D2	timing	改一份计划页后解析、抽取与 join 的用时（runner）	-	任务行 D2；ADR-0076 决策 19	-	4	写入关闭记录	0.4 的 L14 用
+81	D2	timing	新增一份记录后解析、抽取与 join 的用时（runner）	-	任务行 D2；ADR-0076 决策 19	-	4	写入关闭记录	0.4 的 L14 用
+82	D3	diff-list	差异清单命令：逐记录 × 键、计划页 × 行 × 列（含三格的表）写正文推断值对字段值，分 (a)(b)(c)	-	任务行 D3	-	4	列见开工记录 D3（待负责人定，第 3 题）	-
+83	D3	diff-list	差异清单命令的用法写进 atlas/README.md	-	任务行 D3	-	4	README 的 Use 一节	-
+84	D3	diff-list	在最后一个 PR 的 head 上运行一次，各类条数写入关闭记录	-	任务行 D3	-	4	关闭记录	逐行的清单由 C00 各任务开工时冻结
+85	D3	proposal-key	提案的 `task` 照头读	koine@507fe91f:docs/governance/metadata.md:155	0.2 的 DD-168	不读（docs.ts 只原样保存）	3	读进提案实体，现行推断不改（D5）	-
+86	D3	proposal-key	提案的 `batch` 照头读	koine@507fe91f:docs/governance/metadata.md:156	0.2 的 DD-168	不读（docs.ts 只原样保存）	3	读进提案实体，现行推断不改（D5）	-
+87	D3	proposal-key	提案的 `criteria` 照头读	koine@507fe91f:docs/governance/metadata.md:157	0.2 的 DD-168	不读（docs.ts 只原样保存）	3	读进提案实体，现行推断不改（D5）	-
+88	D3	proposal-key	提案的 `decided_by` 照头读	koine@507fe91f:docs/governance/metadata.md:158	0.2 的 DD-168	不读（docs.ts 只原样保存）	3	读进提案实体，现行推断不改（D5）	-
+89	D3	dd166	误读：读成处置 DD-138	koine@507fe91f:progress/history/koine/2026-12-01-g01-t00-dd138-plan-change.md:62	0.2 的 DD-166	读成处置 DD-138	4	列在 (b) 类	-
+90	D3	dd166	误读：读成处置 DD-14	koine@507fe91f:progress/history/koine/2026-11-18-c00-t00-start.md:26	0.2 的 DD-166	读成处置 DD-14	4	列在 (b) 类	-
+91	D3	dd166	误读：读成处置 DD-14	koine@507fe91f:progress/history/koine/2026-11-18-c00-t00-batch1.md:25	0.2 的 DD-166	读成处置 DD-14	4	列在 (b) 类	-
+92	D3	dd166	误读：读成处置 DD-32、DD-33	koine@507fe91f:progress/history/koine/2026-11-20-a01-t04-start.md:34	0.2 的 DD-166	读成处置 DD-32、DD-33	4	列在 (b) 类	-
+93	D3	dd166	误读：读成登记 DD-114	koine@507fe91f:progress/history/koine/2026-11-24-a00-t01-plan-change.md:12	0.2 的 DD-166	读成登记 DD-114	4	列在 (b) 类	-
+94	D3	dd168	提案的任务、批次或判据与正文推断不一致的 7 处逐处列出	-	0.2 的 DD-168	-	4	提案一组	-
+95	D3	dd168	提案的 decided_by 与反推不一致的 9 处逐处列出	-	0.2 的 DD-168	-	4	提案一组	-
+96	D3	consult	兼作计划变更的两份 krepi 决定记录照 kind 列出	-	ADR-0081 决策 2、30；g00-t01-b2-consult.tsv krepi 1.2	-	4	差异清单中各一行	-
+97	D3	consult	KD-238 追加时没有加键	koine@507fe91f:progress/projects/krepi-0.1.md:201	ADR-0081 决策 30；g00-t01-b2-consult.tsv krepi 3	-	4	差异清单中列出	-
+98	D3	consult	KD-335 追加时没有加键	koine@507fe91f:progress/projects/krepi-0.1.md:248	ADR-0081 决策 30；g00-t01-b2-consult.tsv krepi 3	-	4	差异清单中列出	-
+99	D3	consult	kyto 写在 resolves 中的纳入	-	ADR-0081 决策 30；g00-t01-b2-consult.tsv kyto 2.6	-	4	差异清单中列出	回填交 C00/T02
+100	D3	consult	条目「名称」的提及数按项目给出	-	g00-t00-b2-consult.tsv krepi 5	-	4	随差异清单给出	-
+101	D4	replay	--worktree 重放：状态页两侧同一处各加的行不重复	koine@507fe91f:progress/projects/koine-0.2.md:155	0.2 的 DD-121	两侧都保留	1	在修复前失败的用例	-
+102	D4	replay	--worktree 重放：progress/data/ 数据文件两侧同一处各加的行不重复	koine@507fe91f:progress/projects/koine-0.2.md:155	0.2 的 DD-121；OD-D177	两侧都保留	1	在修复前失败的用例	-
+103	D4	slice	context 的上限与截断次序：ADR-0081 决策 22 不改，切片不改	koine@507fe91f:docs/decisions/0081-koine-record-fields.md:139	0.2 的 DD-172；ADR-0081 决策 22、23	-	4	关闭记录写明不改	-
