@@ -26,7 +26,7 @@ basis: [progress/history/koine/2026-12-08-a01-t03-start.md, progress/history/koi
   4. OD-D332（`owner-answers-od-d331.json` 第 2 题，SHA-256 `2378df88e9d7acc0baa8dc817044ad4cf590f51e897e3a2d51038361924ceb3f`，18:52:54Z）：DD-261 选推荐项“并入 A01/T03 批 2”，所选项的说明为“在 cas.ts 钉住锁的 SHA-256（取开工记录里的值，自造库由参数注入）；批 2 的 ADR-0086 写明锁只经 ADR 增改”。
   5. OD-D334（`owner-answers-od-d333.json` 第 2 题，SHA-256 `61baaffe2f1f91e03e6bb3893a58e44a6e0e7ad53eee99025b9e566588b1e7cc`，21:41:19Z）：本 ADR 合并前怎样批准，选推荐项：复核 1 名，没有中级以上意见即合并，有中级以上意见时改后再问负责人（同 ADR-0085 的 OD-D320；另一项为审完再问负责人批准）。
   6. 四份去处表：[`a01-t00-port-map.tsv`](../../progress/data/koine-0.3/a01-t00-port-map.tsv)（138 行）、[`a01-t01-port-map.tsv`](../../progress/data/koine-0.3/a01-t01-port-map.tsv)（290 行）、[`a01-t02-port-map.tsv`](../../progress/data/koine-0.3/a01-t02-port-map.tsv)（126 行）与 [`a01-t03-port-map.tsv`](../../progress/data/koine-0.3/a01-t03-port-map.tsv)（117 行）。
-- 关系：修订 [ADR-0042](0042-document-metadata.md) 决策 1、4、9、10 与 [ADR-0054](0054-koine-project.md) 决策 4；实施 [ADR-0074](0074-koine-data-layer.md) 决策 5；按 [ADR-0055](0055-koine-document-categories-lifecycle.md) 决策 1、4、12 执行（类别表在规则页、冻结材料的正文无人可改、迁移的例外）。三份被修订或实施的 ADR 正文不改，页首“后续变更”一条的注记随本 PR 加入。
+- 关系：修订 [ADR-0042](0042-document-metadata.md) 决策 1、4、9、10 与 [ADR-0054](0054-koine-project.md) 决策 4；落实 [ADR-0074](0074-koine-data-layer.md) 决策 5；把 [ADR-0055](0055-koine-document-categories-lifecycle.md) 决策 1、4、12 用到类别表与冻结的 CAS 材料（类别表在规则页、冻结材料的正文无人可改、迁移的例外）。前三份 ADR 的正文不改，页首“后续变更”一条的注记随本 PR 加入。
 - 基线：koine@`fd15f730`（本批开批时的 main）；开工提交 koine@`507fe91f`。
 - 公开性：本 ADR 与所改的页都在私有的 koine 仓库中；不改公开仓库。
 
