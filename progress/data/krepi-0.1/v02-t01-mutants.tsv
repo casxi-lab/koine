@@ -4,9 +4,9 @@ M02	check-five-without-others	E1	kernel/src/objects/capacities.rs	125	objects::v
 M03	root-limits-full-capacity	E1	kernel/src/objects/capacities.rs	80	Capacities::root_limits	-	root_limits 给整池容量而不是普通容量；落点另有 :81、:89、:90
 M04	new-pool-numbers-wrap	E2	kernel/src/objects/table.rs	55	ObjectTable::new	-	首个池号的五个后继越出 64 位时收下；落点 :55–58
 M05	new-directory-free	E2	kernel/src/objects/table.rs	73	ObjectTable::new	-	设备目录槽留空
-M06	resolve-unchecked-index	E3	kernel/src/objects/table.rs	347	ObjectTable::resolve	owner 越界	被遮蔽：划出池另有切片长度检查，只经设备目录改变结果（槽号 ≥1、代次 1 的目录引用为 Ok 而不是 StaleReference）
-M07	resolve-ignores-generation	E3	kernel/src/objects/table.rs	296	ObjectTable::resolve	错误的 owner key	查找文字写在 :296，不改 live_at 的其他调用者
-M08	resolve-bound-inclusive	E3	kernel/src/objects/table.rs	347	ObjectTable::resolve	P=0 的池	被遮蔽，同 M06；>= 改为 >
+M06	resolve-unchecked-index	E3	kernel/src/objects/table.rs	347	ObjectTable::resolve	owner 缺失或越界	被遮蔽：划出池另有切片长度检查，只经设备目录改变结果（槽号 ≥1、代次 1 的目录引用为 Ok 而不是 StaleReference）
+M07	resolve-ignores-generation	E3	kernel/src/objects/table.rs	296	ObjectTable::resolve	接受错误的 owner key	查找文字写在 :296，不改 live_at 的其他调用者
+M08	resolve-bound-inclusive	E3	kernel/src/objects/table.rs	347	ObjectTable::resolve	P=0 的池	被遮蔽：划出池另有切片长度检查，只经设备目录改变结果（槽号 1、代次 1 的目录引用为 Ok 而不是 StaleReference）；>= 改为 >
 M09	choose-control-ordinary-first	E4	kernel/src/objects/table.rs	317	ObjectTable::choose	-	控制分配先查普通范围；落点 :317–320
 M10	choose-retired-as-free	E4	kernel/src/objects/table.rs	681	ObjectTable::choose	-	退役槽当作空闲；落点 :681、:693
 M11	choose-ordinary-into-tail	E4	kernel/src/objects/table.rs	316	ObjectTable::choose	-	普通分配满时取保留尾的槽
@@ -21,5 +21,5 @@ M19	stage-capacity-off-by-one	E7	kernel/src/objects/write_set.rs	72	WriteSet::st
 M20	commit-retire-uncounted	E7	kernel/src/objects/table.rs	729	WriteSet::commit	-	退役副本不计一次释放；经 store_slot、store、write_back 到达 commit
 M21	counts-retired-as-free	E8	kernel/src/objects/table.rs	174	ObjectTable::counts	-	counts 把退役槽并进空闲
 M22	usage-without-control	E8	kernel/src/objects/quota.rs	231	QuotaRecord::usage	-	usage 给控制占用 0
-S1	Capacities.check5 改为严格小于	E1	verification/Krepi/Spec/Objects/Capacities.lean	-	objects::validate_capacities	-	人工规格变异；另应使见证 validateCapacitiesOk 与 STP ChecksAcceptLimits 失败
-S2	WriteSet.stage 的框架：已有的键再取表的副本	E7	verification/Krepi/Spec/Objects/WriteSet.lean	-	WriteSet::stage	-	人工规格变异；反例：键已暂存、经 occupy 改动、再暂存
+S1	Capacities.check5 改为严格小于	E1	verification/Krepi/Spec/Objects/Capacities.lean	214	objects::validate_capacities	-	人工规格变异；另应使见证 validateCapacitiesOk 与 STP ChecksAcceptLimits 失败
+S2	WriteSet.stage 的框架：已有的键再取表的副本	E7	verification/Krepi/Spec/Objects/WriteSet.lean	145	WriteSet::stage	-	人工规格变异；反例：键已暂存、经 occupy 改动、再暂存
