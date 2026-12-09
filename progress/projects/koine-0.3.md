@@ -15,7 +15,7 @@
 | koine/0.3/G02 | COMPLETE | PASS | 派出代理的模型与推理等级（决策）；1 个任务；T00 COMPLETE |
 | koine/0.3/A00 | COMPLETE | PASS | 解析层与门；3 个任务；T00–T02 COMPLETE |
 | koine/0.3/A01 | COMPLETE | PASS | 单一解析器；4 个任务；T00–T03 COMPLETE |
-| koine/0.3/A02 | IN PROGRESS | NOT RUN | 抽取器按字段读；3 个任务；T00 IN PROGRESS |
+| koine/0.3/A02 | IN PROGRESS | NOT RUN | 抽取器按字段读；3 个任务；T00、T02 IN PROGRESS |
 | koine/0.3/A03 | IN PROGRESS | NOT RUN | 写入工具与 skill；2 个任务；T01 IN PROGRESS |
 | koine/0.3/A04 | PLANNED | NOT RUN | 预留；1 个任务 |
 | koine/0.3/A05 | COMPLETE | PASS | 台账；3 个任务；T00–T02 COMPLETE |
@@ -43,7 +43,7 @@
 | koine/0.3/A01/T03 | COMPLETE | PASS | D1–D6 勾选（D1 批 1、D3 批 2）；[开工](../history/koine/2026-12-08-a01-t03-start.md)、[关闭](../history/koine/2026-12-08-a01-t03-close.md)；计划变更见[开工记录](../history/koine/2026-12-08-a01-t03-start.md#计划变更)；纳入 DD-153、DD-169、DD-182、DD-237、DD-261；登记 DD-267、DD-268；预算 M，≤3 个 `atlas/` 的 PR，用 2 |
 | koine/0.3/A02/T00 | IN PROGRESS | NOT RUN | D1 勾选，D2 2/6、D3 4/19、D4 3/4；[批 3](../history/koine/2026-12-08-a02-t00-batch3.md)；承接 DD-186、0.2 的 DD-121、DD-166、DD-168 与 0.1 的 DD-112；纳入 [DD-200、DD-205、DD-211、DD-221、DD-263](#已处置)；登记 DD-273、DD-274；计划变更见[开工记录](../history/koine/2026-12-08-a02-t00-start.md#计划变更)；预算 L，≤5 个 `atlas/` 的 PR，用 3 |
 | koine/0.3/A02/T01 | PLANNED | NOT RUN | 未开工；承接 0.2 的 [DD-163、DD-166、DD-168](koine-0.2.md#发现登记)、0.1 的 [DD-18、DD-112](koine-0.1.md#发现登记) 与 0.3 的 [DD-186、DD-196、DD-219、DD-220、DD-223、DD-226、DD-231、DD-250、DD-251](#发现登记)；计划变更：[改写](../history/koine/2026-12-03-ledger-plan-change.md)、[移出一句](../history/koine/2026-12-08-a02-t02-plan-change.md) |
-| koine/0.3/A02/T02 | PLANNED | NOT RUN | 未开工；[计划变更](../history/koine/2026-12-08-a02-t02-plan-change.md)新增；开工前提 `koine/0.3/A02/T00` 的 D1 已勾（[批 3](../history/koine/2026-12-08-a02-t00-batch3.md)，OD-D343） |
+| koine/0.3/A02/T02 | IN PROGRESS | NOT RUN | 未勾判据，D1 分母 135；[开工](../history/koine/2026-12-08-a02-t02-start.md)；[计划变更](../history/koine/2026-12-08-a02-t02-plan-change.md)新增；开工五题待负责人定；登记 DD-275；预算 M，≤2 个 `atlas/` 的 PR，用 0 |
 | koine/0.3/A03/T00 | PLANNED | NOT RUN | 未开工；承接 0.2 的 [DD-162](koine-0.2.md#发现登记)；[计划变更](../history/koine/2026-12-03-ledger-plan-change.md)改写，[计划变更](../history/koine/2026-12-05-a03-t00-plan-change.md)给 D3 加单份记录七项 |
 | koine/0.3/A03/T01 | IN PROGRESS | NOT RUN | D2、D3 勾选，D1 46/59；[批 4](../history/koine/2026-12-08-a03-t01-batch4.md)；纳入 [DD-191、DD-197、DD-203、DD-207、DD-217、DD-227、DD-233、DD-240–DD-243、DD-260、DD-264–DD-266、DD-272](#已处置)；[计划变更](../history/koine/2026-12-08-a03-t01-dd264-dd265-dd266-plan-change.md)；预算 M，≤6 个 `atlas/` 的 PR，用 4 |
 | koine/0.3/A04/T00 | PLANNED | NOT RUN | 预留，已处置 6 项，承接 [DD-269、DD-274](#发现登记)；[开工](../history/koine/2026-12-03-a04-t00-start.md)、[批 4](../history/koine/2026-12-07-a04-t00-batch4.md)、[批 5](../history/koine/2026-12-07-a04-t00-batch5.md)；预算 L，≤8 个 PR，用 6 |
@@ -74,7 +74,7 @@
 
 1. `koine/0.3/A03/T01`（活动，已开工）：批 5，不勾判据；剩余预算 M，≤6 个 `atlas/` 的 PR，用 4。
 2. `koine/0.3/A02/T00`（活动，已开工）：批 4，D2–D6；剩余预算 L，≤5 个 `atlas/` 的 PR，用 3。
-3. `koine/0.3/A02/T02`（活动，未开工）：本批判据待开工记录；剩余预算 M，≤2 个 `atlas/` 的 PR，用 0。
+3. `koine/0.3/A02/T02`（活动，已开工）：批 1，D3；剩余预算 M，≤2 个 `atlas/` 的 PR，用 0。
 4. `koine/0.3/A04/T00`（活动，已开工）：批 6，D1–D5；剩余预算 L，≤8 个 `atlas/` 的 PR，用 6。
 
 ## 待负责人决定
@@ -302,6 +302,7 @@
 | DD-270 | 2026-12-08 | OPEN | `koine/0.3/A02/T02` 的 [计划变更](../history/koine/2026-12-08-a02-t02-plan-change.md)（复核 1 中 2） | （中）负责人 OD-D344 定 krino 接入台账不在 0.3（0.3 不加 C00、C01 任务），时间到 koine 0.4 或 krino 自己的版本再定；目标全集 0.4 与 krino 的计划都还没有对应的代码或任务行，这项需求没有落点（护栏 1），`koine/0.3/A02/T02` 的“不含”指向本条 | koine 0.4 实例化时或 krino 自己的版本立项时，以计划变更定；不是文档结构变化引起的，不归预留行 | — |
 | DD-273 | 2026-12-08 | OPEN | `koine/0.3/A02/T00` [批 3](../history/koine/2026-12-08-a02-t00-batch3.md#发现)（复核 1 中 1） | （中）kalyx 的 C00 迁移把目录中的代码移出整体落点之后（OD-D185 第 10 题），旧读法给这些代码的版本为空（`koine@2f9ffa91:atlas/extractor/sources/plans-scope.ts:647` 写 `versions: []`），新值只在 `cells.versions`；判据 D5“三格仍照现行读法取版本”，本任务不补；从 kalyx 迁移到 `koine/0.3/A02/T01` 切换之间，站点上这些代码不落版本，也没有诊断（实例化编号已由新字段补上） | 切换时这些代码的版本改取 `cells.versions`（推断清单第 25 项），有用例；kalyx 的 C00 迁移开工时可另定迁移时点，或接受这段窗口并在开工记录写明；由 kalyx 的迁移（文档结构变化）引起，但补法就是切换（推断清单第 25 项），D5 只许 `koine/0.3/A02/T01` 做，不归预留行 | `koine/0.3/A02/T01` |
 | DD-274 | 2026-12-08 | OPEN | `koine/0.3/A02/T00` [批 3](../history/koine/2026-12-08-a02-t00-batch3.md#发现)（核对 1 低 1，记录复核 1 改为中） | （中）krepi 条目代码格中代码之后的括注，门一概放行（`koine@2f9ffa91:atlas/extractor/lib/three-cells.ts:264`），读出只在各项都合 `workId` 时读作实例化编号、否则读作部分名（`:608`、`:614`）；`workId`（`:120`）只认里程碑、任务与同一里程碑内的任务区间，而规格写“里程碑或任务编号，可写区间”（`koine@2f9ffa91:docs/governance/metadata.md:839`）。krepi 的 C00 迁移把编号移到代码格之后（OD-D185 第 7 题），里程碑区间、编号夹文字或写错的编号都静默读作部分名，条目的实例化编号为空、没有诊断（核对 1 的探针 `koine-03/a02-t00/b3/verifier/scripts/probe-code-brackets.test.ts.txt`）；带部分名又带编号的代码，规格没有写法。真实数据上现在 0 处 | 门对代码之后以编号形状起头的括注照落点格的括注判，不合就报，读出与门一致，有在修复前失败的用例；是 0.3 三格的文法（文档结构变化）引起的抽取器修复，照共用判据 AT 与 SR 归预留行，须在 `koine/0.3/C00/T04` 迁移 krepi 的条目表之前合并；规格一侧（里程碑区间、带部分名的代码的编号写在哪里）由修复时写明，要新定写法的问负责人 | `koine/0.3/A04/T00` |
+| DD-275 | 2026-12-08 | OPEN | `koine/0.3/A02/T02` [开工](../history/koine/2026-12-08-a02-t02-start.md#发现)（盘点） | （中）`atlas/` 的仓库名单与 koine 的 skill、模板中的项目列举仍写死，`koine/0.3/A02/T02` 只集中项目名单，把它们列为例外（盘点 no 101、102、104–107、120、121、128、129），没有承接：CI 克隆的公开组件仓库（`koine@49372248:atlas/ci/main.ts:65`）、契约仓库（`koine@49372248:atlas/extractor/sources/contracts.ts:36`）、推送程序的克隆名单（`koine@49372248:atlas/deploy/atlas_pusher/pusher.py:62–73`）与实现仓库的引用，krino 转公开之后 CI 仍不克隆它，登记表的 `repo-missing` 一行（`koine@49372248:extractor-warnings.tsv:3`）与“四个公开的组件仓库”（`koine@49372248:CONTRIBUTING.md:132`）随之要改；koine 的 skill 与模板只列 kalyx、kosmo、kyto（`koine@49372248:tools/skills/koine-review/SKILL.md:10`、`koine@49372248:templates/task-start.md:25` 等） | krino 转公开之后把它加进克隆与契约的名单、删登记表的一行并改 `CONTRIBUTING.md`；krino 立项合并之后改 skill 与模板的列举；落点以计划变更定 | — |
 
 ### 已处置
 
