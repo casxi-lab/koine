@@ -50,4 +50,9 @@ describe('npm run sync options', () => {
     expect(parseSyncArgs(['--void-adr', '0099', '--void-adr=0101'])).toEqual({ revs: {}, voidAdrs: [99, 101] });
     for (const v of ['99', '0000', 'ADR-0099', '00999']) expect(() => parseSyncArgs(['--void-adr', v]), v).toThrow(/expected an ADR number of four digits/);
   });
+
+  it('takes the ADR numbers the ledger still leases as --leased-adr <nnnn> (DD-265)', () => {
+    expect(parseSyncArgs(['--leased-adr', '0100', '--void-adr', '0099', '--leased-adr=0102'])).toEqual({ revs: {}, voidAdrs: [99], leasedAdrs: [100, 102] });
+    for (const v of ['99', '0000', 'ADR-0099', '00999']) expect(() => parseSyncArgs(['--leased-adr', v]), v).toThrow(/--leased-adr .*expected an ADR number of four digits/);
+  });
 });
