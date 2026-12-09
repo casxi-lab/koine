@@ -100,7 +100,7 @@ describe('KalyxStages', () => {
   it('task rows have six columns', () => {
     const t = kalyx();
     t.replace(KALYX_PLAN, '| D1：向量 | — | S |', '| D1：向量 |');
-    t.assertError('plans/kalyx-0.1.md:11: invalid kalyx stage definition row');
+    t.assertError('plans/kalyx-0.1.md:13: invalid kalyx stage definition row');
   });
 
   it('streams are f p and v', () => {
@@ -109,7 +109,7 @@ describe('KalyxStages', () => {
     t.replace(KALYX_PLAN, '| kalyx/0.1/F01 | 底层概念', '| kalyx/0.1/E01 | 底层概念');
     t.replace(KALYX_PLAN, '| kalyx/0.1/F00/T01 | 答案向量', '| kalyx/0.1/M00/T01 | 答案向量');
     t.replace(KALYX_PLAN, '| kalyx/0.1/F01/T00 | 接口约定', '| kalyx/0.1/H01/T00 | 接口约定');
-    for (const [line, id] of [[6, 'kalyx/0.1/E01'], [11, 'kalyx/0.1/M00/T01'], [12, 'kalyx/0.1/H01/T00']] as const) {
+    for (const [line, id] of [[6, 'kalyx/0.1/E01'], [13, 'kalyx/0.1/M00/T01'], [19, 'kalyx/0.1/H01/T00']] as const) {
       t.assertError(`plans/kalyx-0.1.md:${line}: invalid kalyx stage ID ${id}`);
     }
   });
@@ -323,7 +323,7 @@ describe('KytoStages', () => {
     const t = kyto();
     t.replace(KYTO_PLAN, '| kyto/0.1/E00/T01 | 键盘 | — |', '| kyto/0.1/E00/T01 | 键盘 | `krepi/0.1/F01/T04` |');
     const r = t.result();
-    expect(r.errors).toEqual(['plans/kyto-0.1.md:16: kyto/0.1/E00/T01 names krepi/0.1/F01/T04 in its dependency cell; cross-project prerequisites belong in the criteria']);
+    expect(r.errors).toEqual(['plans/kyto-0.1.md:23: kyto/0.1/E00/T01 names krepi/0.1/F01/T04 in its dependency cell; cross-project prerequisites belong in the criteria']);
     expect(r.counts.depth).toBe(4);
   });
 
@@ -331,7 +331,7 @@ describe('KytoStages', () => {
     // A range of another project's tasks in the dependency cell is reported once per named ID.
     const t = kyto();
     t.replace(KYTO_PLAN, '| kyto/0.1/M00/T01 | 形态 | — |', '| kyto/0.1/M00/T01 | 形态 | `krepi/0.1/F01/T04`–`krepi/0.1/F01/T05` |');
-    t.assertError('plans/kyto-0.1.md:19: kyto/0.1/M00/T01 names krepi/0.1/F01/T04 in its dependency cell; cross-project prerequisites belong in the criteria');
+    t.assertError('plans/kyto-0.1.md:31: kyto/0.1/M00/T01 names krepi/0.1/F01/T04 in its dependency cell; cross-project prerequisites belong in the criteria');
     t.assertError('kyto/0.1/M00/T01 names krepi/0.1/F01/T05 in its dependency cell');
   });
 
@@ -415,11 +415,11 @@ describe('KytoStages', () => {
     // An F, P or V ID in a dependency cell is no kyto dependency; it is reported as retired.
     const t = kyto();
     t.replace(KYTO_PLAN, '| kyto/0.1/E00/T01 | 键盘 | — |', '| kyto/0.1/E00/T01 | 键盘 | `kyto/0.1/F00/T01` |');
-    expect(t.errors()).toEqual([`plans/kyto-0.1.md:16: retired ID kyto/0.1/F00/T01; ${STREAMS}`]);
+    expect(t.errors()).toEqual([`plans/kyto-0.1.md:23: retired ID kyto/0.1/F00/T01; ${STREAMS}`]);
     // An F, P or V ID is no kyto stage ID.
     t.replace(KYTO_PLAN, '| kyto/0.1/M00/T00 | 工具链', '| kyto/0.1/F00/T00 | 工具链');
-    t.assertError('plans/kyto-0.1.md:18: invalid kyto stage ID kyto/0.1/F00/T00');
-    t.assertError('plans/kyto-0.1.md:18: retired ID kyto/0.1/F00/T00; kyto uses only the E, M and H streams');
+    t.assertError('plans/kyto-0.1.md:30: invalid kyto stage ID kyto/0.1/F00/T00');
+    t.assertError('plans/kyto-0.1.md:30: retired ID kyto/0.1/F00/T00; kyto uses only the E, M and H streams');
   });
 
   it('other stream letters are retired', () => {
@@ -428,7 +428,7 @@ describe('KytoStages', () => {
     const t = kyto();
     t.replace(KYTO_PLAN, '| kyto/0.1/E00/T01 | 键盘 | — |', '| kyto/0.1/E00/T01 | 键盘 | `kyto/0.1/S00/T00` |');
     const r = t.result();
-    expect(r.errors).toEqual([`plans/kyto-0.1.md:16: retired ID kyto/0.1/S00/T00; ${STREAMS}`]);
+    expect(r.errors).toEqual([`plans/kyto-0.1.md:23: retired ID kyto/0.1/S00/T00; ${STREAMS}`]);
     expect(r.counts.depth).toBe(4);
   });
 
@@ -479,6 +479,6 @@ describe('KytoStages', () => {
     // as a cross-project prerequisite.
     const t = kyto();
     t.replace(KYTO_PLAN, '| kyto/0.1/E00/T01 | 键盘 | — |', '| kyto/0.1/E00/T01 | 键盘 | `kyma/0.1/F00/T01` |');
-    expect(t.errors()).toEqual([`plans/kyto-0.1.md:16: retired ID kyma/0.1/F00/T01; ${KYMA}`]);
+    expect(t.errors()).toEqual([`plans/kyto-0.1.md:23: retired ID kyma/0.1/F00/T01; ${KYMA}`]);
   });
 });

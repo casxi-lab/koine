@@ -113,12 +113,26 @@ npm run sync -- --worktree /path/to/koine-worktree --out /path/to/scratch/data
     of a data file, or a table body row of a status page. Other lines both sides added are kept on
     both sides: blank lines, headings, a table's header row and the delimiter row under it (two new
     sections with tables of the same columns keep both), list items and other text. Any other run
-    both changed takes the commit's lines. Each commit is merged with K on its own, as git merges
-    the two, not onto the file replayed before it: a merge of main whose second parent is K, and
-    every commit after it, keeps its own file (rows both sides added are there once, in the
-    merge's order). So a line main changed is not changed back, and a row both sides added is not
-    there twice, however often the branch merged main in, except in a run of that last kind. The
-    merged file is held in memory, not written to the repository.
+    both changed (git would report a conflict there) is merged by row (0.3's DD-263): a table body
+    row is keyed by its first cell, a line of a data file by the whole line. A row of the base
+    that either side removed is removed; one only one side changed takes that side's (one both
+    changed, the commit's); a row only K added is kept, after the row K has before it; rows both
+    added are kept as above. The run's other lines (text, headings, blank lines) are the
+    commit's, and K's other lines there are lost; a side with two rows of one key in the run
+    leaves the whole run to the commit's lines, and so does a side that changed a table's header
+    or delimiter row in the run, or a data file's first line (its header) when the run starts
+    there, so rows of two layouts are not put in one table. K's rows in such a run are then lost,
+    as before 0.3's DD-263: a row K added is not on those commits, so the timeline records a
+    `deleted` or `finding-removed` for it and it is back from the merge of main on, and a row K
+    changed or removed is the commit's there. For a data file a changed line is a removal and an
+    addition, so a line both sides changed is there in both versions. Each commit is merged with
+    K on its own, as git merges the two, not onto the file replayed before it: a merge of main
+    whose second parent is K, and every commit after it, keeps its own file (rows both sides
+    added are there once, in the merge's order). So, outside the runs left to the commit's lines
+    above, a row main added, changed or removed next to a row the branch changed is not lost,
+    changed back or revived in the replay, and a row both sides added is not there twice, however
+    often the branch merged main in; lines that are no rows, in a run both changed, still take the
+    commit's. The merged file is held in memory, not written to the repository.
 
   A branch without such a merge, and HEAD on `origin/main`, are read from HEAD's first-parent log.
   A data file that a record on the branch lists (`artifacts`) and that the branch changed
@@ -337,8 +351,11 @@ npm run sync -- --worktree /path/to/koine-worktree --out /path/to/scratch/data
   messages, on the Markdown documents at the head read (not on a head read as history), for krepi, kalyx, kosmo, kyto
   and koine, each on its own with its prefix and streams. Every stage plan `plans/<p>-<x.y>.md` and its status page
   are read, with the milestone pages of a split stage (ADR-0066) in the order of the index plan's milestone rows. The
-  tables are taken by the spec wherever they stand on the page: on a plan page the rows of T01, T02 and T05 whose first
-  cell starts with `<p>/` are definitions, or cancellations within the index plan's `## 取消的任务`; on a status page the
+  tables are taken by the spec wherever they stand on the page: on a plan page the rows of T01 and T05 whose first
+  cell starts with `<p>/` are definitions, or cancellations within the index plan's `## 取消的任务`, and so are those of
+  the task tables (T02) in the milestone sections (`### <ID> <名称>`, a milestone page's title), where the spec places
+  them (the one reading of the task rows, `taskTables`, which the stage plan reader takes too; a task table elsewhere
+  defines no task, 0.3's DD-221); on a status page the
   rows of T08 and T09 are status rows; the queue is the first T04 table of `## 推进队列` (the one reading of the queue,
   `queueTable`, which the stage plan reader takes too); checkpoints are the rows of the T03 tables of `## 版本检查点`; a
   closed stage's pages are read with the old writings too. The checker read every table row that starts with an ID.
@@ -579,7 +596,8 @@ npm run sync -- --worktree /path/to/koine-worktree --out /path/to/scratch/data
   batch (in every project: TS-18's 在当前一批合并之后让出, 0.3's DD-197), and a started task BLOCKED
   only under TS-18 is runnable and taken by place. The 线 cells
   of a queue are still read (`Task.queueLine`) but no longer give slots (ADR-0079 decisions 1 and
-  14). The slots are those of the one function of `shared/ledger/next.ts` (Ledger, Active slots and
+  14). The version takes the section's row as written (`Version.activeSlots`: N, the decision that
+  set it and the day). The slots are those of the one function of `shared/ledger/next.ts` (Ledger, Active slots and
   the next step) for every project (OD-D289 question 4): `extractor/page-slots.ts` turns a status
   page's facts into its input (`pageSlots`: the reading of the status row and note above, kept there
   until koine/0.3/A02/T01 seals it), and a switched project's slots come from the ledger, which
@@ -587,6 +605,22 @@ npm run sync -- --worktree /path/to/koine-worktree --out /path/to/scratch/data
   writes (koine/0.3/A05/T02 D3, [Reading the export](#reading-the-export)); `JoinInput.ledgerSlots`
   (`ledgerSlots` over the exported events and the plan) is for a caller that holds them, and the
   extractor gives none.
+- The columns S02 of the target scope adds (ADR-0079; koine/0.3/A02/T00 batch 2) are read into the
+  data model under either writing while the pages migrate (koine/0.3/C00), and no reading in place is
+  switched (that is koine/0.3/A02/T01): the 预留 cell of the queue, `是` or `—` (T04,
+  `Task.queueReserved`; the reserved rows stay the ones the `**SR：` line names); the plan changes
+  that are no tasks (`Version.queueChanges`), the `P<n>：` items of a list before the queue table and
+  the `P` rows of a table before the migration; the prerequisite table of the header
+  `等待的判据|前提|关系|未满足时` (T06), whose reference lists give an edge from each waiting
+  criterion to each task, milestone, criterion, tag (the checkpoint `<project>@<tag>`) or entry
+  reference (`scope:<project>:<name>`), `criterion-prereq` for 前提 and `locks` for 锁定, with
+  未满足时 as written (`Edge.unmet`, on the edges of kyto 0.1's header without 关系 too); the head of
+  a budget cell's first clause, `<规模>，<上限> <单位>` and the composition in brackets after it
+  (`Budget.head`, by the one reading the gate's `spec-cell-constraint` takes, `budgetHead` of
+  `extractor/sources/plans-util.ts`; `size`, `prLimit` and `batchLimit` stay the old reading's, so a
+  cell written so has no `size` and the warning `plan-budget-unparsed` until the switch); and, under
+  the overview's header of the migration (T16), every row's 日期 and 仓库 (`Project.stateDay`,
+  `Project.repos`).
 - Components and sections (`extractor/sources/contracts.ts`). "Component" means two things here:
   the component repositories are krepi, kalyx, kosmo, kyto, kamp, krino, kyklo and the two frozen
   trees, whose merged PRs and tags the extractor reads (`extractor/sources/components.ts`, the

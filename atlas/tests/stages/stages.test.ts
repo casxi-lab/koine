@@ -12,6 +12,7 @@ import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 import { isMarkdownDocument } from '../../extractor/lib/context.ts';
+import { parseStagePlan } from '../../extractor/sources/plans-stage.ts';
 import { checkStages, rangeMembers, retiredExempt, stageDocuments } from '../../extractor/sources/stages.ts';
 import {
   DEPTH_LIMIT, FIXTURE_MIGRATION, FIXTURE_OVERVIEW, FIXTURE_PLAN, FIXTURE_STATE, HANDOFF_LIMIT, KOINE_FIXTURE_OVERVIEW, KOINE_FIXTURE_PLAN,
@@ -296,8 +297,8 @@ describe('FixtureStages', () => {
     const t = fixture();
     t.replace(PLAN, '| krepi/0.1/F00/T02 | CI', '| krepi/0.1/M00/T02 | CI');
     t.replace(PLAN, '| krepi/0.1/V00/T00 | 证明工程', '| krepi/0.1/E00/T00 | 证明工程');
-    t.assertError('plans/krepi-0.1.md:12: invalid krepi stage ID krepi/0.1/M00/T02');
-    t.assertError('plans/krepi-0.1.md:13: invalid krepi stage ID krepi/0.1/E00/T00');
+    t.assertError('plans/krepi-0.1.md:14: invalid krepi stage ID krepi/0.1/M00/T02');
+    t.assertError('plans/krepi-0.1.md:20: invalid krepi stage ID krepi/0.1/E00/T00');
   });
 
   it('duplicate definition', () => {
@@ -626,7 +627,7 @@ describe('the queue (DD-160, DD-169)', () => {
     expect(t.errors()).toEqual([]);
     t.replace(PLAN, '| 11 | `krepi/0.1/V01/T06` |', '| 13 | `krepi/0.1/V01/T06` |');
     t.replace(PLAN, '| 12 | `krepi/0.1/V01/T07` | 补充 |\n', '');
-    expect(t.errors()).toEqual(['plans/krepi-0.1.md:38: queue position 13, expected 11', 'krepi/0.1/V01/T07: missing from the stage 0.1 progress queue']);
+    expect(t.errors()).toEqual(['plans/krepi-0.1.md:45: queue position 13, expected 11', 'krepi/0.1/V01/T07: missing from the stage 0.1 progress queue']);
   });
 
   it('reads the queue as the first table of type T04 in its section, and judges it at error level', () => {
@@ -637,7 +638,7 @@ describe('the queue (DD-160, DD-169)', () => {
     t.replace(PLAN, '| 2 | `krepi/0.1/F00/T01` | 工具链 |\n| 3 | `krepi/0.1/V00/T00` |', '| 2 | `krepi/0.1/V00/T00` | 工具链 |\n| 3 | `krepi/0.1/F00/T01` |');
     t.replace(PLAN, '| 4 | `krepi/0.1/F00/T02` |', '| 5 | `krepi/0.1/F00/T02` |');
     const r = t.result();
-    expect(r.errors).toEqual(['plans/krepi-0.1.md:26: queue position 5, expected 4', 'krepi/0.1/V00/T00: queued before its dependency krepi/0.1/F00/T01']);
+    expect(r.errors).toEqual(['plans/krepi-0.1.md:33: queue position 5, expected 4', 'krepi/0.1/V00/T00: queued before its dependency krepi/0.1/F00/T01']);
     expect(r.levels).toEqual(['error', 'error']);
   });
 });
@@ -650,9 +651,9 @@ describe('every judgment', () => {
     const r = checkStages({ files: t.files, projects: ['krepi'], ledgerDigest: LEDGER_DIGEST }, ctx).diagnostics;
     expect(r.map(d => [d.level, d.code, d.src?.path, d.src?.line])).toEqual([
       ['error', 'stage-status-missing', PLAN, 6],
-      ['error', 'stage-queue-position', PLAN, 22],
-      ['error', 'stage-queue-duplicate', PLAN, 22],
-      ['error', 'stage-queue-unqueued', PLAN, 12],
+      ['error', 'stage-queue-position', PLAN, 29],
+      ['error', 'stage-queue-duplicate', PLAN, 29],
+      ['error', 'stage-queue-unqueued', PLAN, 14],
     ]);
   });
 
@@ -675,7 +676,7 @@ describe('judgments no checker case reaches', () => {
     t.replace(PLAN, row, `${row}| krepi/0.1/F00/T03 | 2026-11-30 | 旧 CI | \`krepi/0.1/F00/T02\` |\n`);
     expect(judged(t)).toEqual([]);
     t.replace(PLAN, row, `${row}${row}`);
-    expect(judged(t)).toEqual([['stage-cancellation-duplicate', 'plans/krepi-0.1.md:29: duplicate krepi stage cancellation krepi/0.1/V00/T01']]);
+    expect(judged(t)).toEqual([['stage-cancellation-duplicate', 'plans/krepi-0.1.md:36: duplicate krepi stage cancellation krepi/0.1/V00/T01']]);
   });
 
   it('gives an ID one status row', () => {
@@ -701,6 +702,7 @@ describe('judgments no checker case reaches', () => {
     // The task of another stage is in no queue of this stage, so it is not waited on unless COMPLETE.
     const t = fixture();
     t.write('plans/krepi-0.2.md', ['# krepi 0.2', '', '| ID | 成果 | 关闭条件 |', '| --- | --- | --- |', '| krepi/0.2/F00 | 后续 | — |', '',
+      '### krepi/0.2/F00 后续', '',
       '| Task ID | 交付物 | 验收依赖 | 完成判据 | 不含 | 预算 |', '| --- | --- | --- | --- | --- | --- |', '| krepi/0.2/F00/T00 | 后续 | `krepi/0.1/F00/T00` | D1：甲 | — | S |', '',
       '## 推进队列', '', '| 位次 | Task ID | 目标 |', '| --- | --- | --- |', '| 1 | `krepi/0.2/F00/T00` | 后续 |', ''].join('\n'));
     t.write('progress/projects/krepi-0.2.md', '# 0.2 状态\n\n| ID | 工作状态 | 验证结果 | 说明 |\n| --- | --- | --- | --- |\n| krepi/0.2/F00 | PLANNED | NOT RUN | — |\n');
@@ -717,12 +719,33 @@ describe('judgments no checker case reaches', () => {
     t.replace(PLAN, '| #1–#2 | — |\n', '| #1–#2 |\n');
     t.replace(PLAN, '| #3–#4 | — |\n', '| #3–#4 | — | 多 |\n');
     expect(judged(t)).toEqual([
-      ['stage-checkpoint-row', 'plans/krepi-0.1.md:19: invalid version checkpoint row'],
-      ['stage-checkpoint-row', 'plans/krepi-0.1.md:20: invalid version checkpoint row'],
+      ['stage-checkpoint-row', 'plans/krepi-0.1.md:26: invalid version checkpoint row'],
+      ['stage-checkpoint-row', 'plans/krepi-0.1.md:27: invalid version checkpoint row'],
       ['stage-checkpoint-missing', 'krepi/0.1/F00/T00: missing from the stage 0.1 version checkpoints'],
       ['stage-checkpoint-missing', 'krepi/0.1/F00/T01: missing from the stage 0.1 version checkpoints'],
       ['stage-checkpoint-missing', 'krepi/0.1/F00/T02: missing from the stage 0.1 version checkpoints'],
       ['stage-checkpoint-missing', 'krepi/0.1/V00/T00: missing from the stage 0.1 version checkpoints'],
+    ]);
+  });
+});
+
+describe('the task tables (0.3\'s DD-221)', () => {
+  // The task rows of a stage plan are read one way, for the task entities (parseStagePlan) and the definitions the
+  // checks judge alike: the task tables (T02) of the milestone sections (taskTables of sources/plans-stage.ts), where
+  // the spec places T02. A task table outside them defines no task for either reader.
+  const judged = (t: Tree) => checkStages({ files: t.files, projects: [t.project], ledgerDigest: LEDGER_DIGEST }, ctx).diagnostics.map(d => [d.code, d.message]);
+
+  it('defines no task by a task table outside the milestone sections, as the entities read none', () => {
+    const t = fixture();
+    expect(parseStagePlan(t.files.get(PLAN)!, PLAN, ctx)!.tasks.map(x => x.id)).toEqual(['krepi/0.1/F00/T00', 'krepi/0.1/F00/T01', 'krepi/0.1/F00/T02', 'krepi/0.1/V00/T00']);
+    expect(judged(t)).toEqual([]);
+    // The table of V00 moves into a section that is no milestone's.
+    t.replace(PLAN, '### krepi/0.1/V00 证明', '### 证明的任务');
+    expect(parseStagePlan(t.files.get(PLAN)!, PLAN, ctx)!.tasks.map(x => x.id)).toEqual(['krepi/0.1/F00/T00', 'krepi/0.1/F00/T01', 'krepi/0.1/F00/T02']);
+    expect(judged(t)).toEqual([
+      ['stage-queue-foreign', 'plans/krepi-0.1.md:28: queue entry krepi/0.1/V00/T00 is not a stage 0.1 task'],
+      ['stage-reference-undefined', 'plans/krepi-0.1.md: undefined krepi stage reference krepi/0.1/V00/T00'],
+      ['stage-reference-undefined', 'plans/krepi-id-migration.md: undefined krepi stage reference krepi/0.1/V00/T00'],
     ]);
   });
 });

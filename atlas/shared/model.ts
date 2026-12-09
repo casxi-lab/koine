@@ -129,6 +129,15 @@ export interface Project extends EntityBase {
   versions: EntityId[];     // in order
   frozenAt?: { day: Day; ref?: string; adr?: EntityId };  // e.g. casxi-cas f2d2fba, ADR-0024
   successor?: ProjectId;    // system→krepi, cas→kalyx, kyma→kyto
+  /**
+   * The 日期 of its row of progress/README.md's project table (T16) once the table has the header of
+   * the migration (ADR-0079 decision 12): the day the project entered the state of its row (立项, 建仓,
+   * 并入 or 冻结), whatever the state. Absent under the header before the migration. A frozen or
+   * archived project's day is also `frozenAt.day`, as before.
+   */
+  stateDay?: Day;
+  /** The 仓库 cell of that row (T16): its repository keys, in order; absent under the header before the migration. */
+  repos?: string[];
 }
 
 export interface Version extends EntityBase {
@@ -180,6 +189,18 @@ export interface Version extends EntityBase {
    * Before the first entry the version had no status rows (did not exist yet).
    */
   phaseHistory?: { day: Day; phase: Phase }[];
+  /**
+   * The plan changes of its queue that are no tasks (T04, ADR-0079 decision 7): the items of the list
+   * before the queue table that start with `P<n>：`, then the rows of the table whose 位次 is `P<n>`
+   * (the writing before the migration; text from 目标), as written. Absent when there are none.
+   */
+  queueChanges?: { key: string; text: Md; src?: SourceRef }[];
+  /**
+   * The one row of the `## 活动位数` section of its status page (T54, ADR-0079 decision 2): the number
+   * of active slots, the decision that set it (none for "—") and the day it took effect. Absent
+   * without the section; the active slots then take the initial value.
+   */
+  activeSlots?: { count: number; decision?: EntityId; day?: Day };
 }
 
 export interface StatusCounts {
@@ -237,6 +258,14 @@ export interface Budget {
   prLimitText?: string;        // e.g. "≤4 PR（kyto）"
   /** The first "≤N 批" figure: koine counts casxi-build-only tasks in batches (ADR-0054 decision 8). */
   batchLimit?: number;
+  /**
+   * The first clause of the cell written as T02 has it after the migration, `<规模>，<上限> <单位>`
+   * (ADR-0079 decisions 10, 11): the scale and the unit, values the spec enumerates (T02's 预算 column,
+   * value type 预算单位); the limit as written, `≤N` (`atMost`) or `N`; the composition in the
+   * brackets right after the unit. Absent when the first clause is not written so (a page before its
+   * migration writes the scale only); `size`, `prLimit` and `batchLimit` are read as before.
+   */
+  head?: { size: string; limit: number; atMost: boolean; unit: string; composition?: Md };
 }
 
 export interface Task extends EntityBase {
@@ -256,6 +285,8 @@ export interface Task extends EntityBase {
   queueLabel?: Md;             // 目标 cell of the queue
   /** 线 cell of the queue where the queue has that column and the cell is not `—` (koine: A, G/C; in 0.3 A1, A2, G/C). */
   queueLine?: string;
+  /** 预留 cell of the queue where the queue has that column (T04, ADR-0079 decision 9): true for 是, false for —. */
+  queueReserved?: boolean;
   checkpoint?: EntityId;
   work: Work;
   result: Result;
@@ -709,7 +740,8 @@ export interface HistoryRecord extends EntityBase, Partial<DocFields> {
    *  "交付：[显示栈提案] 原位修订"); it is then the first of `prs`. */
   selfPr?: true;
   merges: EntityId[];
-  baseline: EntityId[];           // commits named as the baseline (start records)
+  /** Commits named as the baseline: a start record's, or (front matter `baseline`, ADR-0081 decision 6) the commits a batch, close, stop, decision, plan-change or review record's readings, changes or reviews rest on. */
+  baseline: EntityId[];
   artifacts: Artifact[];
   /**
    * ADRs introduced or decided here: a decision record's "（ADR-NNNN）" H1, an ADR the text says the
@@ -724,6 +756,40 @@ export interface HistoryRecord extends EntityBase, Partial<DocFields> {
   /** 分母清单 (start records): `counts` are the figures the item names outside parentheses ("冻结句
    *  93 项；…Charon 7 项" → 93, 7); the join ties a counter to the criterion whose counts hold its total. */
   denominators?: Record<string, { total?: number; text?: Md; counts?: number[] }>;
+  // The keys of ADR-0081 (S01 of the 0.3 target scope) that no field above holds, read from the front
+  // matter as written (koine's docs/governance/metadata.md#历史记录). A key the record does not write
+  // is absent: none, never 0 or an empty list, and nothing of it is inferred from the text (ADR-0081
+  // decision 1; the readings that switch to the fields are koine/0.3/A02/T01's). A value of the wrong
+  // shape is not read, the whole key, and nothing here reports it: the gate does (extractor/record-gate.ts),
+  // only on a record whose file name's day is SPEC_GATE_FROM or later: `spec-record-value` checks all
+  // of its NEW_KEYS when a commit adds or changes any line of the record, `spec-record-declaration`
+  // checks artifact_rows and artifact_sha256 (and DD-206 the findings of absorbs, rejects and defers)
+  // when a commit adds or changes a line of that key; an older record's value, and `answers` always,
+  // is dropped without a diagnostic.
+  /** `criteria_others`: the criteria of other tasks the record ticks, as criterion references (`<task>#Dn`; decision 9). */
+  criteriaOthers?: EntityId[];
+  /** `budget_used`: the task's budget used after this batch, in the unit of its budget cell's first clause (decision 10). */
+  budgetUsed?: number;
+  /** `budget_prs`: the PRs of this batch that count against the budget (decision 11; `koine#n` as `casxi-build#n`). */
+  budgetPrs?: EntityId[];
+  /** `gate_runs_used`: the task's full gate runs used after this batch (decision 12). */
+  gateRunsUsed?: number;
+  /** `artifact_rows`: path of a data file of `artifacts` → its number of data rows (decision 13). */
+  artifactRows?: Record<string, number>;
+  /** `artifact_sha256`: path of a data file of `artifacts` → the SHA-256 of the whole file (decision 13). */
+  artifactSha256?: Record<string, string>;
+  /** `absorbs`, `rejects`, `defers`: the findings absorbed, rejected or deferred (decision 14). */
+  absorbs?: EntityId[];
+  rejects?: EntityId[];
+  defers?: EntityId[];
+  /** `batches`: batch number → the criterion keys that batch is to tick, `[]` for a batch that ticks none (decision 15). */
+  batchPlan?: Record<string, string[]>;
+  /** `reviews`: one item per review report (decision 16). */
+  reviews?: RecordReview[];
+  /** `result`: the verification result of a close (or single) record (decision 17). */
+  result?: Result;
+  /** `answers`: answer numbers (decision 18; not written in 0.3). */
+  answers?: string[];
   /** Counters of the criteria line that the text ties to no criterion ("…，冻结句清单完成 9/93");
    *  the join moves those whose total is exactly one criterion's denominator into `progress`. */
   looseProgress?: string[];
@@ -757,6 +823,21 @@ export interface HistoryRecord extends EntityBase, Partial<DocFields> {
   sample?: string;                // sample: model as written
   event?: 'ordered' | 'arrived' | 'unboxed';
   addedCommit?: string;           // casxi-build commit that added the file (full SHA)
+}
+
+/**
+ * One item of a record's `reviews` key (ADR-0081 decision 16), as written: `commit` and `pr` with
+ * `koine` named `casxi-build`, as everywhere in the bundle; `draftSha256` is `draft_sha256`.
+ */
+export interface RecordReview {
+  round: number;
+  role: string;
+  lens?: string;
+  commit?: EntityId;
+  draftSha256?: string;
+  verdict: string;
+  sha256: string;
+  pr?: EntityId;
 }
 
 /**
@@ -1030,6 +1111,9 @@ export interface Edge {
   /** Read from a target-scope document (plans/<p>-target-scope.md: 前提 cells, the krepi 跨项目条目
    *  table), or a version summary of such edges: planned intent for versions not yet instantiated. */
   targetScope?: true;
+  /** 未满足时 of the prerequisite table (T06) row the edge is read from, as written: what the plan says
+   *  happens while the prerequisite is not met (no fact is read from it). */
+  unmet?: Md;
 }
 
 export type EdgeKind =
