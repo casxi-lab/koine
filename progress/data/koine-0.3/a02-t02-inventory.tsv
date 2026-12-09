@@ -1,0 +1,151 @@
+no	location	last_line	hits	kind	item	disposition	target	group	basis	note
+1	atlas/shared/model.ts:30	34	3	type	ProjectId 列举 12 个项目键	key-table	取项目键表首列的值，类型不再列举；值由规格核对	ids	search;input	开工输入 koine@8853af87 :31
+2	atlas/extractor/lib/vocab.ts:21	23	1	list	PROJECT_MEMBERS 与 ProjectId 对齐	key-table	随 ProjectId 删去；键表的行除例外名单所列的 ktema 外都是项目（OD-D361）：ktema 列进 OD-D355 的那一处名单，作“项目键表中的仓库键、不是项目”，不生成项目实体，info spec-key-untyped 照报	ids	search	-
+3	atlas/shared/ids.ts:7	7	1	keyed	STREAMS：各项目的主线字母	key-table	照键表“主线字母”一列；kyma 的 EMHF（键表为“—”）作归档项目的旧写法保留，关闭时作例外核对	ids	search	-
+4	atlas/shared/ids.ts:8	8	1	list	STAGE_PROJECTS：有阶段的项目	key-table	已立项的项目（判法见开工记录 D2）与 kyma 的旧编号	ids	search;input	开工输入 koine@8853af87 :8
+5	atlas/shared/ids.ts:12	12	1	regex	STAGED：阶段编号的项目前缀	key-table	由键表的项目键与主线字母生成（IdKeys）	ids	search	-
+6	atlas/shared/ids.ts:28	28	1	regex	WORK_PARSE：编号的项目前缀	key-table	同上；system、cas 的旧形状照旧	ids	search	-
+7	atlas/shared/ids.ts:110	110	1	keyed	REPO_ALIAS：项目键到仓库键的别名	exception	项目键与仓库键不同名的三项（build、system、koine）；其余同名，新项目不必列	-	search	推断清单第 22 项，去向由 koine/0.3/A02/T01 写
+8	atlas/shared/replay.ts:14	14	1	type	ReplayProject：回放的项目	key-table	取已立项的项目	ids	search	-
+9	atlas/shared/replay.ts:165	165	1	setting	回放结果中 koine 文档一栏	exception	本仓库：koine 的文档与实现仓库的文件分开计，不是项目名单	-	search	-
+10	atlas/extractor/sources/plans-util.ts:8	8	1	list	ACTIVE：进行中的项目	key-table	已立项的项目	pages	search;input	开工输入 koine@8853af87 :8
+11	atlas/extractor/sources/plans-util.ts:10	10	1	list	STAGED：有阶段计划的项目	key-table	已立项的项目与 kyma 的归档阶段	pages	search;input	开工输入 koine@8853af87 :10
+12	atlas/extractor/sources/plans-util.ts:11	11	1	regex	STAGE_FILE：阶段计划的路径	key-table	项目段照键表	pages	search	-
+13	atlas/extractor/sources/plans-util.ts:16	16	1	regex	MILESTONE_PLAN_FILE：里程碑页的路径	key-table	项目段照键表	pages	search	-
+14	atlas/extractor/sources/plans-util.ts:18	18	1	regex	ARCHIVED_STAGE_FILE：归档阶段计划的路径	key-table	路径中的项目段取键表的全部行；archive/ 下归档的阶段计划与状态页（cas 0.5、kyma 0.1）照现行读法（D2）	pages	search	-
+15	atlas/extractor/sources/plans-util.ts:20	22	1	setting	krepi 目标全集的分版页与代码清单页	exception	krepi 的专用表类型（L01、L10、T37）所在的页	-	search	-
+16	atlas/extractor/sources/plans.ts:58	58	1	regex	planPaths：交付计划与目标全集的路径	key-table	项目段照键表	pages	search	-
+17	atlas/extractor/sources/plans.ts:159	169	7	parser	scopeParsers：各项目目标全集的解析器	generic	krepi、kalyx、kyto 的专用解析器保留；其余项目（kosmo、koine 与没有专用表类型的项目）走 parseCodeScope，照 L02、L07 读（D3）	scope	search	-
+18	atlas/extractor/sources/plans.ts:218	218	1	regex	路线图“仓库启动/依赖”格中的项目版本	exception	叙述格的旧读法，不随新项目扩大（ADR-0074 决策 4）	-	search	-
+19	atlas/extractor/sources/plans.ts:248	249	2	parser	krepi 的跨项目条目（T36）	exception	krepi 的专用表类型 T36	-	search	-
+20	atlas/extractor/sources/plans.ts:364	364	1	setting	目标全集双向前提的诊断来源页	exception	krepi 的专用表类型 T36 所在的页	-	search	-
+21	atlas/extractor/sources/plans.ts:440	440	1	list	ORDER：项目的次序	key-table	已立项的项目，照键表的行序	pages	search;input	开工输入 koine@8853af87 :440
+22	atlas/extractor/sources/plans-projects.ts:34	34	1	regex	版本表“配对与外部前提”格中的项目名	key-table	项目名照键表	pages	search	-
+23	atlas/extractor/sources/plans-projects.ts:50	50	1	regex	parseProjectPlan：交付计划的路径	key-table	项目段照键表	pages	search	-
+24	atlas/extractor/sources/plans-stage.ts:696	696	1	reading	plan-dep-foreign：依赖列写别的项目时 kyto、koine 报 error、其余 warning	exception	集中在 atlas/ 一处的例外名单（OD-D355）：只列较宽的 krepi、kalyx、kosmo（报 warning），不在名单的项目（含新立项的）报 error	rules	search;input	开工输入 koine@8853af87 :663（批 3 之后移到 :696）
+25	atlas/extractor/sources/plans-stage.ts:705	705	1	regex	任务行中“锁定”标签前的项目名	exception	正文推断的旧读法，不随新项目扩大	-	search	推断清单第 20 项，去向由 koine/0.3/A02/T01 写
+26	atlas/extractor/sources/plans-stage.ts:909	909	1	regex	T07“消费方”格中的项目版本	key-table	项目名照键表	pages	search	-
+27	atlas/extractor/sources/stages.ts:132	147	6	keyed	stages.ts 的 PROJECTS：项目名单与主线字母	key-table	名单取已立项的项目，主线字母照键表	pages	search;input;plan	开工输入 koine@8853af87 :139
+28	atlas/extractor/sources/stages.ts:134	146	0	setting	PROJECTS 的 depthLimit、depthRule	exception	各项目立项时的链深上限；去处 DD-219（承接 koine/0.3/A02/T01）	-	plan	计划变更：koine@14fdd06d:atlas/extractor/sources/stages.ts:132–146
+29	atlas/extractor/sources/stages.ts:134	134	0	setting	PROJECTS 的 ledger 与 cancelledTables（krepi 的作废编号表）	exception	krepi 退役的旧编号对照（ADR-0071）	-	search	-
+30	atlas/extractor/sources/stages.ts:139	146	0	reading	PROJECTS 的 ownDependenciesOnly（kyto、koine 只写本项目的依赖）	exception	同 plan-dep-foreign 的名单（OD-D355）：不在名单的项目只写本项目的依赖	rules	search	-
+31	atlas/extractor/sources/stages.ts:123	143	0	setting	kyma 并入 kyto 的作废编号与 kyto 的主线、现行 kyto 提案	exception	kyma 并入 kyto（ADR-0036）的固定规则	-	search	-
+32	atlas/extractor/sources/stage-read.ts:14	14	1	keyed	stage-read 的 STREAMS：去掉 kyma	key-table	主线字母照键表，kyma 为“—”自然不在	pages	search	-
+33	atlas/extractor/sources/stage-pages.ts:67	67	1	setting	旧表头的发现登记页	exception	已关闭的 kalyx 0.1 页（ADR-0056），固定	-	search	-
+34	atlas/extractor/sources/stage-pages.ts:78	78	1	reading	预留行优先取活动位（koine 的 TS-17 一格）	exception	koine 专有，只对 koine（OD-D355），放进同一处名单	rules	search	-
+35	atlas/extractor/sources/stage-pages.ts:93	93	1	reading	决策任务跳过计数（koine 的 TS-17 一格）	exception	koine 专有，只对 koine（OD-D355），放进同一处名单	rules	search	-
+36	atlas/extractor/page-slots.ts:37	56	1	reading	状态行说明中的两种等待只对 koine 读	exception	koine 专有，只对 koine（OD-D355），放进同一处名单	rules	search	-
+37	atlas/extractor/sources/status.ts:470	470	1	regex	pageMeta：状态页的路径	key-table	项目段照键表	pages	search	-
+38	atlas/extractor/sources/status.ts:1242	1242	1	regex	ACTIVE_DIRS：进行中项目的记录目录	key-table	已立项的项目	pages	search	-
+39	atlas/extractor/sources/status.ts:1245	1245	1	keyed	承接任务格的编号形状（去掉 kyma）	key-table	主线字母照键表	pages	search	-
+40	atlas/extractor/sources/status.ts:1396	1404	2	regex	发现登记正文中的来源任务与 PR	exception	正文推断的旧读法，不随新项目扩大	-	search	推断清单第 17 项，去向由 koine/0.3/A02/T01 写
+41	atlas/extractor/timeline.ts:213	213	1	regex	HISTORY_ID：历史中的编号	key-table	项目前缀照键表	pages	search	-
+42	atlas/extractor/timeline.ts:411	412	2	regex	pageProject：状态页与台账快照的路径	key-table	项目段照键表	pages	search	-
+43	atlas/extractor/timeline.ts:421	421	1	regex	pathStage：状态页与阶段计划的路径	key-table	项目段照键表	pages	search	-
+44	atlas/extractor/timeline.ts:462	466	2	keyed	PROJECT_TOKENS：koine PR 分支名中的项目词	exception	分支名推断的旧读法，不随新项目扩大	-	search;input	开工输入 koine@8853af87 :463；推断清单第 24 项，去向由 koine/0.3/A02/T01 写
+45	atlas/extractor/timeline.ts:622	622	1	regex	STAGE_PLAN：阶段计划的路径	key-table	项目段照键表	pages	search	-
+46	atlas/extractor/timeline.ts:624	624	1	regex	MILESTONE_PLAN：里程碑页的路径	key-table	项目段照键表	pages	search	-
+47	atlas/extractor/timeline.ts:626	629	1	keyed	RECORD_PROJECT：记录目录到项目	key-table	目录名为项目键即该项目；maintenance、roadmap 照旧归 build	pages	search;input	开工输入 koine@8853af87 :627
+48	atlas/extractor/timeline.ts:714	714	1	list	燃起图的项目	key-table	已立项的项目；cas、kyma 的旧阶段照旧	pages	search;input	开工输入 koine@8853af87 :714
+49	atlas/extractor/sources/front-matter.ts:74	74	1	list	RECORD_DIRS：记录目录	key-table	目录名为项目键（已立项与 kyma），另加 maintenance	records	search;input	开工输入 koine@8853af87 :74
+50	atlas/extractor/sources/front-matter.ts:156	174	1	setting	kyma 与 kyto 的作废编号（stage-retired）	exception	kyma 并入 kyto（ADR-0036）的固定规则	-	search	-
+51	atlas/extractor/sources/front-matter.ts:412	412	1	setting	本仓库的文件写仓库路径	exception	本仓库的仓库键（koine 与旧键 casxi-build），不是项目名单	-	search	-
+52	atlas/extractor/sources/front-matter.ts:701	701	1	list	THIS_REPOSITORY	exception	同上	-	search	-
+53	atlas/extractor/sources/records.ts:191	192	1	list	NEW_DIRS：新写法的记录目录	key-table	目录名为项目键（已立项与 kyma）；LEGACY_DIRS（system、cas）照旧	records	search;input	开工输入 koine@8853af87 :191
+54	atlas/extractor/sources/records.ts:196	199	2	keyed	PROJECT_REPO：项目的仓库	generic	项目键同名的仓库键；不同名的 koine、system、cas、build 四项为例外	records	search	-
+55	atlas/extractor/sources/records.ts:294	294	1	regex	正文中的仓库名	exception	正文推断的旧读法，不随新项目扩大	-	search	推断清单第 4 项，去向由 koine/0.3/A02/T01 写
+56	atlas/extractor/sources/records.ts:1333	1333	1	regex	“合并提交合入”句中的仓库与提交	exception	同上	-	search	推断清单第 4 项
+57	atlas/extractor/sources/records.ts:1398	1421	2	regex	正文“基线”中的仓库与提交	exception	同上	-	search	推断清单第 6 项
+58	atlas/extractor/sources/records.ts:1947	1947	1	regex	立项与实例化记录 H1 中的项目	exception	同上（有头的记录读 projects）	-	search	推断清单第 2 项
+59	atlas/extractor/sources/records.ts:2243	2243	1	regex	产物句中改动动词后的仓库名	exception	同上	-	search	推断清单第 7 项
+60	atlas/extractor/sources/docs.ts:66	74	1	list	PATH_PROJECTS：文档路径到项目	key-table	目录名为项目键即该项目	records	search;input	开工输入 koine@8853af87 :66
+61	atlas/extractor/sources/docs.ts:386	386	1	regex	mainRepoOf：记录目录到主仓库	exception	引用仓库的推断，不随新项目扩大	-	search	推断清单第 22 项，去向由 koine/0.3/A02/T01 写
+62	atlas/extractor/sources/adrs.ts:366	371	3	keyed	没有 projects 头的 ADR 从标题读项目（含 FROZEN）	exception	旧 ADR 的读法；新 ADR 写 projects 头	-	search;input	开工输入 koine@8853af87 :367
+63	atlas/extractor/sources/adrs.ts:377	380	2	keyed	ADR-0001–0009 的项目	exception	历史 ADR 的固定值	-	search	-
+64	atlas/extractor/sources/adrs.ts:864	864	1	regex	没有头的 ADR 正文“交付”句中的任务	exception	旧 ADR 的读法；有头的 ADR 读 delivers	-	search	-
+65	atlas/extractor/sources/citations.ts:50	50	1	list	THIS_REPOSITORY	exception	本仓库的仓库键，不是项目名单	-	search	-
+66	atlas/extractor/sources/cas.ts:63	63	1	setting	冻结锁数据文件的路径	exception	一份数据文件的路径，不是项目名单	-	search	-
+67	atlas/extractor/sources/id-ledger.ts:29	29	1	setting	krepi 旧编号对照的路径	exception	krepi 退役的旧编号对照（ADR-0071）	-	search	-
+68	atlas/extractor/lib/legacy.ts:37	79	3	text	旧表头登记的说明文字（指历史页）	exception	旧写法表的说明，不是名单	-	search	-
+69	atlas/extractor/lib/legacy.ts:97	100	2	keyed	归档、冻结项目的旧决定字母（kyma、system）	exception	键表中为“—”的旧写法	-	search	-
+70	atlas/extractor/sources/plans-scope.ts:141	147	1	reading	拆分的代码中部分可挂条目（只 krepi）	exception	三格的文法写明只用于 krepi	-	search	-
+71	atlas/extractor/sources/plans-scope.ts:184	371	10	parser	krepi 目标全集的解析器	exception	krepi 的专用表类型（L01、L07、L10、T36、T37）	-	search	-
+72	atlas/extractor/sources/plans-scope.ts:411	531	6	parser	kyto 目标全集的解析器	exception	kyto 的专用表类型（L04、L11）	-	search	-
+73	atlas/extractor/sources/plans-scope.ts:543	652	6	parser	kalyx 目标全集的解析器	exception	kalyx 的专用表类型（L05、L06、L08、L09）	-	search	-
+74	atlas/extractor/sources/plans-scope.ts:654	657	1	parser	kosmo 目标全集（L02、L07）	generic	并入通用的 parseCodeScope(project)	scope	search	-
+75	atlas/extractor/sources/plans-scope.ts:659	661	1	parser	koine 目标全集（L03、L07）	generic	同上	scope	search	-
+76	atlas/extractor/sources/plans-scope.ts:730	730	1	regex	条目引用中的项目名	key-table	项目名照键表（同三格的文法读条目引用）	scope	search	-
+77	atlas/extractor/sources/plans-scope.ts:834	879	3	parser	krepi 的跨项目条目（T36）	exception	krepi 的专用表类型 T36	-	search	-
+78	atlas/extractor/spec-gate.ts:85	101	13	list	UNMIGRATED_PAGES：未迁移的页	exception	由 koine/0.3/C00/T00–T04 逐批删减；新项目的页生而迁移，不进名单	-	search	-
+79	atlas/extractor/spec-gate.ts:441	445	2	reading	代码目录与拆分的代码的子集核对中的〔表外〕	exception	三格的文法写明只用于 krepi	-	search	-
+80	atlas/extractor/spec-gate.ts:592	592	1	reading	L07 中部分可挂条目	exception	同上	-	search	-
+81	atlas/shared/config.ts:24	61	0	list	config.ts 的 PROJECTS 作项目名单（遍历它取项目、标签与仓库）	key-table	名单取键表；样式之外的已立项项目（no 82）的标签与角色取数据包项目实体的 displayName、role，数据中没有的照实空着，不从叙述格或本文件补（OD-D359）；仓库取同名仓库键（不同名的照 PROJECT_REPO 一行）	site	input;plan	原属 koine/0.3/A02/T01（计划变更）；推断清单第 19 项（生命周期）去向由 koine/0.3/A02/T01 写
+82	atlas/shared/config.ts:24	61	18	style	PROJECTS 中各项目的 lane、颜色与角色	exception	进行中的五个与冻结、归档、协调仓库的样式不变（D5）；kamp、krino、kyklo 的样式只在未立项（键表“主线字母”为“—”）时用；其余已立项的项目（含立项后的这三项）照 OD-D358、OD-D359 取：lane 接在现有五条之后、照键表行序，只建仓与协调仓库两条 lane 依次排在已立项项目之后；颜色从分类色第 6 槽起依次取，过亮暗两种模式的相邻对校验，槽用尽取中性灰	site	search;input;plan	-
+83	atlas/shared/config.ts:64	64	1	list	ACTIVE_PROJECTS	key-table	已立项的项目，照 lane 的次序	site	search;input	开工输入 koine@8853af87 :64
+84	atlas/src/shell/AppShell.tsx:111	115	5	style	标志下的五条项目色	key-table	已立项的项目各一条；颜色照 OD-D358	site	search	-
+85	atlas/src/views/graph/model.ts:149	150	1	keyed	关系图的项目次序	generic	读 config 的 lane（OD-D358 的规则）	site	search	-
+86	atlas/src/views/lists/bits.tsx:220	220	1	list	列表的项目次序中冻结项目在后	generic	照项目的状态（Project.state）	site	search	-
+87	atlas/src/views/lists/prs/PrsView.tsx:49	50	1	list	PR 列表的仓库次序	generic	按仓库所属项目的 lane 排	site	search	-
+88	atlas/src/views/lists/prs/PrsView.tsx:128	135	2	keyed	PR 直方图各组的零值	key-table	组取已立项的项目	site	search	-
+89	atlas/src/views/overview/model.ts:446	446	1	keyed	总览活动的各组零值	key-table	同上	site	search	-
+90	atlas/src/views/timeline/events.ts:20	34	6	keyed	时间线的项目组：类型、次序、标签、说明与颜色	key-table	组取已立项的项目；颜色照 OD-D358	site	search	-
+91	atlas/src/views/timeline/events.ts:267	267	1	keyed	dailyCounts 的零值	key-table	同上	site	search	-
+92	atlas/src/views/timeline/events.ts:276	276	1	keyed	sumGroups：各组求和	key-table	同上	site	search	现行漏加 koine（只有 koine 事件的一天悬停提示读作没有事件），改读键表时随之修正；批 2 加修复前失败的用例
+93	atlas/src/pages/OverviewPage.tsx:147	147	1	text	总览“项目”一节的说明	key-table	由已立项的项目生成	site	search	-
+94	atlas/src/pages/RoadmapPage.tsx:300	300	1	text	“显示只建仓的项目”的说明	key-table	由只建仓的项目生成	site	search	-
+95	atlas/src/views/timeline/BurnupCharts.tsx:125	125	1	text	燃起图空态的说明	key-table	由燃起图的项目生成	site	search	-
+96	atlas/src/views/roadmap/model.ts:66	66	1	text	“锁定”边的说明	exception	说明唯一的一种锁定关系，不是名单	-	search	-
+97	atlas/src/views/lists/quality/model.ts:141	142	2	regex	归档与冻结项目的旧编号	exception	固定的三个归档、冻结项目	-	search	-
+98	atlas/src/lib/github.ts:6	12	1	keyed	仓库所有者的后备表	exception	仓库一侧（仓库键），不是项目名单	-	search	-
+99	atlas/src/lib/ledger.ts:85	89	1	reading	koine 已关闭阶段的“在台账”标记	exception	台账一侧：只对切换到台账的项目（OD-D344，DD-270）	-	search	-
+100	atlas/ci/ledger-refs.ts:92	97	4	keyed	指向页的例外节	exception	台账一侧：只对切换到台账的项目（OD-D344，DD-270）	-	search	-
+101	atlas/ci/main.ts:65	65	1	list	CI 克隆的公开组件仓库	exception	仓库名单，不随本任务（DD-275）	-	search;input	-
+102	atlas/deploy/atlas_pusher/pusher.py:62	73	7	keyed	推送程序克隆的仓库	exception	仓库名单（DD-275）	-	search	-
+103	atlas/deploy/smoke-container.py:98	98	1	setting	冒烟测试取的一页	exception	固定的样例页	-	search	-
+104	atlas/extractor/component-refs.ts:48	49	2	regex	组件仓库文件的引用	exception	仓库名单，随 CI 克隆的仓库（DD-275）	-	search	-
+105	atlas/extractor/lib/repos.ts:17	19	1	list	REPO_KEYS：抽取器读的仓库	exception	仓库名单（DD-275）	-	search	-
+106	atlas/extractor/sources/components.ts:21	27	2	list	组件仓库与其项目	exception	仓库名单（DD-275）	-	search	-
+107	atlas/extractor/sources/contracts.ts:36	38	2	list	读契约文档的实现仓库	exception	仓库名单，随 CI 克隆的仓库（DD-275）	-	search;input	-
+108	atlas/extractor/lib/ledger-view.ts:414	415	1	reading	koine 已关闭阶段的发现	exception	台账一侧（OD-D344，DD-270）	-	search	-
+109	atlas/candidates/main.ts:245	246	1	setting	koine 读作 casxi-build 的 checkout	exception	本仓库	-	search	-
+110	atlas/ledger/agent/worktree.ts:35	37	3	reading	koine 仓库中 worktree 的归属	exception	台账一侧，本仓库（OD-D344，DD-270）	-	search	-
+111	atlas/ledger/import/importer.ts:260	260	1	list	停止记录兼作判据级前提的项目	exception	台账一侧，不随本任务（DD-270）	-	search;input	-
+112	atlas/ledger/reconcile/records.ts:195	195	1	setting	维护记录的默认项目	exception	台账一侧，本仓库	-	search	-
+113	atlas/ledger/review/review.ts:99	99	1	list	指 koine 的仓库键	exception	本仓库	-	search	-
+114	atlas/ledger/test-service.ts:164	226	3	setting	测试服务以 koine 的页与目录为种子	exception	本仓库	-	search	-
+115	atlas/ledger/write/forms.ts:36	36	1	setting	命令行选项 --koine	exception	本仓库的 checkout	-	search	-
+116	atlas/ledger/write/main.ts:96	96	1	setting	同上	exception	本仓库的 checkout	-	search	-
+117	atlas/shared/ledger/guards.ts:433	438	4	keyed	各项目回答号的形状	exception	台账一侧（OD-D344，DD-270）	-	search	-
+118	atlas/shared/ledger/next.ts:145	153	3	keyed	切换后“下一步”的各项目 TS-17 一格与初始活动位数	exception	台账一侧（OD-D344，DD-270）	-	search	-
+119	atlas/replay/main.ts:71	71	1	list	回放的项目	key-table	已立项的项目	pages	search	-
+120	atlas/replay/main.ts:72	72	1	list	回放的实现仓库	exception	仓库名单（DD-275）	-	search	-
+121	atlas/replay/main.ts:213	215	2	regex	实现仓库文件的引用	exception	仓库名单（DD-275）	-	search	-
+122	atlas/replay/main.ts:297	298	2	regex	回放的记录路径与任务编号	key-table	项目段照键表	pages	search	-
+123	atlas/replay/main.ts:589	589	1	setting	回放结果中 koine 文档一栏	exception	本仓库	-	search	-
+124	atlas/replay/main.ts:617	617	1	setting	回放读的 koine checkout	exception	本仓库	-	search	-
+125	atlas/replay/main.ts:684	684	1	text	回放排除的原因	key-table	由回放的项目生成	pages	search	-
+126	atlas/scripts/write-contract-golden.ts:32	37	4	setting	契约金样的仓库与提交	exception	金样的固定输入	-	search	-
+127	atlas/scripts/write-slice-golden.ts:41	41	1	list	切片金样的任务	exception	金样的固定输入	-	search	-
+128	atlas/slice/main.ts:255	255	1	list	切片的实现仓库	exception	仓库名单（DD-275）	-	search	-
+129	atlas/slice/main.ts:262	262	1	regex	实现仓库契约的引用	exception	仓库名单（DD-275）	-	search	-
+130	atlas/tests/lib/metadata.test.ts:359	364	0	test	真实规格页的目标研究组表	generic	照页上的组表（T26）核对形状，不写死各组	tests	input	读真实仓库
+131	atlas/tests/lib/metadata.test.ts:346	348	0	test	真实规格页两张键表的行数与 ktema	generic	核对形状，不写死行数	tests	extra	读真实仓库
+132	atlas/tests/records/records.test.ts:544	544	0	test	用例中的新写法目录	exception	读固定快照，不随立项而变（用例的取舍，开工记录 D1）	-	input	读 casxi-build@c7bdb98
+133	atlas/tests/readings/readings.test.ts:30	30	0	test	读法表的表头用例	key-table	项目列照所读规格的项目键表（D2）；Repository 用例同	tests	input	-
+134	atlas/tests/fixtures/lib/metadata.md:883	883	0	test	夹具 T30 的项目列	generic	用例照夹具的键表取列；多一行、多一列的情形由 D4 另加	tests	input	-
+135	atlas/tests/join/lines.test.ts:219	221	0	test	测试输入 OD-F12	exception	不是项目名单；顺带改用夹具键表之外的字母，免与 krino 的编号同形	tests	input	-
+136	atlas/extractor/lib/repos.ts:28	28	0	keyed	DELETED_REPOS：kyma 仓库合并的 PR	exception	仓库一侧：已归档的 kyma 仓库的固定事实，不是项目名单	-	broad	-
+137	atlas/extractor/sources/plans-util.ts:166	166	0	regex	预算格中 PR 上限前的“krepi ”	exception	krepi 预算格的现行写法；新项目照预算格的首子句写（T02），不随新项目扩大	-	broad	-
+138	atlas/extractor/sources/status.ts:851	851	0	regex	“下一步”预算中批数前的“krepi ”	exception	同上	-	broad	-
+139	atlas/extractor/sources/adrs.ts:288	288	0	regex	旧 ADR 页首“与 krepi 的会签”	exception	旧 ADR 页首的固定写法；新 ADR 写 YAML 头	-	broad	-
+140	atlas/extractor/sources/front-matter.ts:374	374	0	setting	作废编号的豁免中排除现行 kyto 提案	exception	kyma 并入 kyto（ADR-0036）的固定规则（同 no 31、50）	-	broad	-
+141	atlas/replay/main.ts:729	733	0	setting	回放摘要中 krepi 的必读层上限（取 PROJECTS 首项）	exception	回放摘要的定义值，不是名单；no 119 改读键表之后按项目键取 krepi，不靠次序	-	broad	同一构造：:828 的输出文字与 atlas/shared/replay.ts:217 的类型
+142	atlas/src/views/graph/scope.ts:48	48	0	setting	关系图的默认视图 krepi 0.1	exception	呈现的设定，不是项目名单	-	broad	-
+143	atlas/src/pages/GraphPage.tsx:42	42	0	setting	关系图嵌入页的默认任务	exception	同上（样例任务）	-	broad	-
+144	atlas/src/pages/GraphPage.tsx:165	165	0	setting	“回到 krepi 0.1”回到默认视图	exception	同上（no 142 的默认视图）	-	broad	-
+145	atlas/src/views/graph/Toolbar.tsx:422	422	0	setting	工具栏把非默认视图计为一项筛选	exception	同上（no 142 的默认视图）	-	broad	-
+146	atlas/src/pages/RoadmapPage.tsx:298	298	0	text	“显示冻结项目”的说明	key-table	由冻结、归档的项目生成（同 no 94）	site	broad	-
+147	atlas/tests/stages/stages.test.ts:775	776	0	test	本 checkout 的阶段页逐个项目核对	key-table	逐个已立项的项目核对（取所读规格的键表）	tests	cases	读当前 head
+148	atlas/tests/plans/real.test.ts:86	86	0	test	项目实体的次序	exception	读固定快照，不随立项而变（用例的取舍，开工记录 D1）	-	cases	读 casxi-build@c7bdb98
+149	atlas/e2e/overview.spec.ts:259	259	0	test	“总计完成”的期望值按五个项目求和	key-table	取已立项的项目（同站点“总计完成”的范围）	site	cases	读真实数据包
+150	atlas/e2e/lists.spec.ts:423	423	0	test	“阻塞”磁贴的期望值按五个项目的当前版本	key-table	取已立项的项目（同“阻塞”磁贴的范围）	site	cases	读真实数据包
