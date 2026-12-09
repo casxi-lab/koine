@@ -297,12 +297,14 @@ describe('a batch opens on its previous record merged, whatever the merge order 
 });
 
 describe('drafts and the stale expect (no 2, 4)', () => {
-  it('a preview printed with --json is a draft; written from it, the stored event is the previewed one', async () => {
+  it('a preview printed with --json is a draft: the standard output is the draft alone (the mode on the standard error; the D5 trial); written from it, the stored event is the previewed one', async () => {
     const s = setup();
     await seed(s);
     const p = await tool(s, withKoine(s, ['wait.set', A, '--reason', 'owner-decision', '--criteria', 'D1', '--on', 'OD-D1', '--until', '—', '--json']));
     expect(p.code).toBe(0);
-    const json = p.out.slice(p.out.findIndex(l => l.startsWith('{'))).join('\n');
+    expect(p.err).toContain('koine: 影子 in the effectivity table, mode shadow');
+    // The output as a shell writes it to a file (`> draft.json`), nothing taken off.
+    const json = p.out.join('\n');
     writeFileSync(path.join(s.koine, 'draft.json'), json);
     const previewed = (JSON.parse(json) as Answer).outcomes![0].event!;
     expect(s.server.events.length).toBe(6);
@@ -566,6 +568,10 @@ describe('modes and offline (no 80–87)', () => {
     expect(q.code).toBe(0);
     expect(q.text).toContain('queued');
     expect(q.text).toContain('1 event(s) of this project wait in the agent\'s queue');
+    // With --json the standard output stays the draft alone; what waits is said on the standard error (the D5 trial).
+    const j = await tool(s, withKoine(s, ['wait.clear', A, '--reason', 'ci', '--json']));
+    expect((JSON.parse(j.out.join('\n')) as Answer).waiting).toBe(1);
+    expect(j.err.join('\n')).toContain('1 event(s) of this project wait in the agent\'s queue');
     // Meanwhile another writer set a wait on A: posting later, the queued one is refused and reported.
     s.server.online = true;
     s.server.inject({ id: 'other-wait', type: 'wait.set', project: 'koine', subject: A, mode: 'shadow', source: 'session', actor: { session: 'project', label: 'o' }, at: '2026-12-07T11:59:00Z', payload: { reason: 'merge', criteria: [], on: 'x', until: 'y' }, expect: 2, sig: SIG });

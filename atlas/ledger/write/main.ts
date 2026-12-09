@@ -106,8 +106,11 @@ async function main(d: WriteDeps): Promise<number> {
   const state = project ? local.pages.effectivity.get(project) : undefined;
   const mode = project ? modeFor(state, 'session') : undefined;
   const write = args.switches.has('write');
-  if (project) d.out(`${project}: ${state ? `${state} in the effectivity table, mode ${mode}` : 'no row in the effectivity table: preview only'}`);
-  else d.out(`${cwd} is in no worktree: drafts of no task wait, unsigned, until sent from their project's worktree`);
+  // With --json the standard output is the draft alone (submit --draft reads it as it is; the D5
+  // trial): what is said besides goes to the standard error.
+  const say = args.switches.has('json') ? d.err : d.out;
+  if (project) say(`${project}: ${state ? `${state} in the effectivity table, mode ${mode}` : 'no row in the effectivity table: preview only'}`);
+  else say(`${cwd} is in no worktree: drafts of no task wait, unsigned, until sent from their project's worktree`);
   if (write && project && !mode) throw new Exit(1, `${project} has no row in the effectivity table: preview only (三种模式)`);
 
   const actor = actorOf(args, d.env);
@@ -263,16 +266,17 @@ function outcomeLine(o: Outcome): string {
 }
 
 /** What waits and what was refused when posted later (inventory no 80), every answer. */
-function report(d: WriteDeps, a: Answer): void {
+function report(d: WriteDeps, a: Answer, json = false): void {
   if (!a.ok && a.code) d.err(`refused: ${a.code}: ${a.code === 'lease-exhausted' ? `租约用尽 (${a.reason})` : a.reason}`);
-  if (a.waiting) d.out(`${a.waiting} event(s) of this project wait in the agent's queue; it posts them when homelab answers`);
+  if (a.waiting) (json ? d.err : d.out)(`${a.waiting} event(s) of this project wait in the agent's queue; it posts them when homelab answers`);
   for (const r of a.rejected ?? []) d.err(`refused when posted later: ${r.type} ${r.subject} (${r.id}): ${r.code}: ${r.reason}`);
 }
 
 function print(d: WriteDeps, args: Args, a: Answer): void {
-  if (args.switches.has('json')) d.out(JSON.stringify(a, null, 2));
+  const json = args.switches.has('json');
+  if (json) d.out(JSON.stringify(a, null, 2));
   else for (const o of a.outcomes ?? []) d.out(outcomeLine(o));
-  report(d, a);
+  report(d, a, json);
 }
 
 async function take(d: WriteDeps, args: Args, toAgent: (r: Record<string, unknown>) => Promise<Answer>, write: boolean): Promise<number> {
