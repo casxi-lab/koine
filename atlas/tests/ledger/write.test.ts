@@ -249,6 +249,24 @@ describe('every value of a kind\'s enumerations (no 8, 11, 15, 34)', () => {
     expect(s.server.events.at(-1)).toMatchObject({ corrects: seq, payload: { answer: 'b', sha256: createHash('sha256').update(readFileSync(file)).digest('hex') } });
     expect((await tool(s, withKoine(s, ['decision.answer', 'OD-D2', '--answer', 'b', '--answered-by', 'owner', '--file', 'owner-answers.json', '--sha256', '0'.repeat(64)]))).code).toBe(2);
   });
+  it('decision.answer from a worktree: the file is the answer file\'s path in the project group\'s artifacts directory, as 事件 writes it (no 15; the D5 trial)', async () => {
+    const s = setup();
+    await seed(s);
+    // The project group: worktrees/ and artifacts/ side by side (s.w is the worktrees' root).
+    const artifacts = path.join(s.w, '..', 'artifacts');
+    mkdirSync(path.join(artifacts, 'koine-03'), { recursive: true });
+    const file = path.join(artifacts, 'koine-03', 'owner-answers-od-d2.json');
+    writeFileSync(file, '{"answer_id":"OD-D2","answers":[{"answer":"a"}]}\n');
+    const sum = createHash('sha256').update(readFileSync(file)).digest('hex');
+    await tool(s, withKoine(s, ['decision.open', 'OD-D2', '--question', 'q', '--options', 'a', '--tasks', A, '--criteria=', '--asked-by', 'x', '--write']));
+    // As the rule writes it, and as a path from the worktree to the same file: both written as the former.
+    for (const given of ['koine-03/owner-answers-od-d2.json', '../../../artifacts/koine-03/owner-answers-od-d2.json']) {
+      const p = await tool(s, withKoine(s, ['decision.answer', 'OD-D2', '--answer', 'a', '--answered-by', 'owner', '--file', given, '--json']));
+      expect(p.code, p.text).toBe(0);
+      expect(p.text).toContain('"file": "koine-03/owner-answers-od-d2.json"');
+      expect(p.text).toContain(`"sha256": "${sum}"`);
+    }
+  });
 });
 
 describe('a batch opens on its previous record merged, whatever the merge order (no 7)', () => {
@@ -279,12 +297,14 @@ describe('a batch opens on its previous record merged, whatever the merge order 
 });
 
 describe('drafts and the stale expect (no 2, 4)', () => {
-  it('a preview printed with --json is a draft; written from it, the stored event is the previewed one', async () => {
+  it('a preview printed with --json is a draft: the standard output is the draft alone (the mode on the standard error; the D5 trial); written from it, the stored event is the previewed one', async () => {
     const s = setup();
     await seed(s);
     const p = await tool(s, withKoine(s, ['wait.set', A, '--reason', 'owner-decision', '--criteria', 'D1', '--on', 'OD-D1', '--until', '—', '--json']));
     expect(p.code).toBe(0);
-    const json = p.out.slice(p.out.findIndex(l => l.startsWith('{'))).join('\n');
+    expect(p.err).toContain('koine: 影子 in the effectivity table, mode shadow');
+    // The output as a shell writes it to a file (`> draft.json`), nothing taken off.
+    const json = p.out.join('\n');
     writeFileSync(path.join(s.koine, 'draft.json'), json);
     const previewed = (JSON.parse(json) as Answer).outcomes![0].event!;
     expect(s.server.events.length).toBe(6);
@@ -548,6 +568,10 @@ describe('modes and offline (no 80–87)', () => {
     expect(q.code).toBe(0);
     expect(q.text).toContain('queued');
     expect(q.text).toContain('1 event(s) of this project wait in the agent\'s queue');
+    // With --json the standard output stays the draft alone; what waits is said on the standard error (the D5 trial).
+    const j = await tool(s, withKoine(s, ['wait.clear', A, '--reason', 'ci', '--json']));
+    expect((JSON.parse(j.out.join('\n')) as Answer).waiting).toBe(1);
+    expect(j.err.join('\n')).toContain('1 event(s) of this project wait in the agent\'s queue');
     // Meanwhile another writer set a wait on A: posting later, the queued one is refused and reported.
     s.server.online = true;
     s.server.inject({ id: 'other-wait', type: 'wait.set', project: 'koine', subject: A, mode: 'shadow', source: 'session', actor: { session: 'project', label: 'o' }, at: '2026-12-07T11:59:00Z', payload: { reason: 'merge', criteria: [], on: 'x', until: 'y' }, expect: 2, sig: SIG });

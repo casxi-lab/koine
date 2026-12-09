@@ -1,6 +1,6 @@
 # koine 的工作流 skill
 
-本目录是 casξ 各任务线所用 Claude Code skill 的源文件：六个 skill，加上推进线用的续作文件模板，由 `koine/0.1/A01/T04` 交付（[开工记录](../../progress/history/koine/2026-11-20-a01-t04-start.md)）。源文件在 koine 中版本化、本机经链接装进 `Calculator/.claude/skills/`，这是负责人的决定 OD-D13（[`progress/projects/koine-0.1.md#已决定`](../../progress/projects/koine-0.1.md#已决定)）。会话从 [`AGENTS.md`](../../AGENTS.md) 中指向推进线的一行进入。
+本目录是 casξ 各项目的任务会话与项目会话所用 Claude Code skill 的源文件：六个 skill，加上推进任务用的续作文件模板，由 `koine/0.1/A01/T04` 交付（[开工记录](../../progress/history/koine/2026-11-20-a01-t04-start.md)）。源文件在 koine 中版本化、本机经链接装进 `Calculator/.claude/skills/`，这是负责人的决定 OD-D13（[`progress/projects/koine-0.1.md#已决定`](../../progress/projects/koine-0.1.md#已决定)）。会话从 [`AGENTS.md`](../../AGENTS.md) 中“开工、续作、选任务”一行（指向 `koine-line`）进入。
 
 ## 六个 skill
 
@@ -11,7 +11,7 @@
 | [`koine-plan-change`](koine-plan-change/SKILL.md) | 改计划或写 ADR | 计划变更、ADR |
 | [`koine-impl-pr`](koine-impl-pr/SKILL.md) | 在实现仓库开 PR | 实现仓库的 PR，以及随后在 koine 写的记录 |
 | [`koine-review`](koine-review/SKILL.md) | 一轮审查 | 审查轮次 |
-| [`koine-handoff`](koine-handoff/SKILL.md) | 交出或接手一条线 | 交接（交出与接手） |
+| [`koine-handoff`](koine-handoff/SKILL.md) | 交出或接手一个任务会话或项目会话的工作 | 交接（交出与接手） |
 
 ## 写法
 
@@ -39,7 +39,7 @@ done
 
 ## 更新
 
-每合并一个改了 `tools/skills/` 的 PR，由合并它的会话快进 `skills-live` 并核对两个树 ID；推进线 skill 的第一步做同样的比较。
+每合并一个改了 `tools/skills/` 的 PR，由合并它的会话快进 `skills-live` 并核对两个树 ID；推进任务的 skill `koine-line` 的第一步（第 3 步）做同样的比较。
 
 ```sh
 K=/Users/erthoaers/Documents/Repository/projects/calculator

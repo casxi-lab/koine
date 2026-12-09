@@ -11,7 +11,7 @@
 // (inventory no 87).
 
 import { createHash } from 'node:crypto';
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync, realpathSync } from 'node:fs';
 import path from 'node:path';
 import type { LedgerType } from '../../shared/ledger/kinds.ts';
 import type { LedgerSpec } from '../../shared/ledger/spec.ts';
@@ -130,6 +130,28 @@ export function fileSha256(file: string, cwd: string): string {
   return createHash('sha256').update(readFileSync(path.resolve(cwd, file))).digest('hex');
 }
 
+/**
+ * An answer file as the payload writes it: its path in the project group's artifacts directory
+ * (`decision.answer`'s `file`, 事件; `artifacts`, beside the worktrees). A relative path is looked up
+ * there first, then from the working directory; a file that lies in the artifacts directory is written
+ * relative to it, any other as given. `read` is the file whose bytes give the SHA-256 (no 15; found in
+ * koine/0.3/A03/T01's D5 trial: from a worktree, the path the rule names could not be given).
+ */
+export function answerFile(file: string, c: { cwd: string; artifacts?: string }): { file: string; read: string } {
+  const real = (p: string) => (existsSync(p) ? realpathSync(p) : p);
+  const artifacts = c.artifacts === undefined ? undefined : real(c.artifacts);
+  const inArtifacts = (p: string) => {
+    const rel = artifacts === undefined ? '' : path.relative(artifacts, p);
+    return rel !== '' && !rel.startsWith('..') && !path.isAbsolute(rel) ? rel.split(path.sep).join('/') : undefined;
+  };
+  if (artifacts !== undefined && !path.isAbsolute(file) && existsSync(path.resolve(artifacts, file))) {
+    const read = real(path.resolve(artifacts, file));
+    return { file: inArtifacts(read) ?? file, read };
+  }
+  const read = real(path.resolve(c.cwd, file));
+  return { file: inArtifacts(read) ?? file, read };
+}
+
 export interface DraftContext {
   spec: LedgerSpec;
   /** The writer's project (from its worktree), when it is in one. */
@@ -137,6 +159,8 @@ export interface DraftContext {
   /** The stage of the writer's project in the effectivity table (slots.set's default `stage`). */
   stage?: string;
   cwd: string;
+  /** The project group's artifacts directory, where answer files are (answerFile). */
+  artifacts?: string;
 }
 
 /** The draft a kind's subcommand gives: type, subject, payload and the envelope flags given. */
@@ -159,7 +183,9 @@ export function draftOf(kind: string, args: Args, c: DraftContext): Record<strin
   if (kind === 'slots.set' && payload.stage === undefined && c.stage) payload.stage = c.stage; // DD-233: N holds for this stage
   // An answer file's SHA-256 is computed from its bytes; a given one must be the same.
   if (typeof payload.file === 'string' && 'sha256' in fields) {
-    const sum = fileSha256(payload.file, c.cwd);
+    const f = answerFile(payload.file, c);
+    payload.file = f.file;
+    const sum = fileSha256(f.read, c.cwd);
     if (payload.sha256 !== undefined && payload.sha256 !== sum) throw new UsageError(`--sha256 is not the SHA-256 of ${payload.file} (${sum})`);
     payload.sha256 = sum;
   }
