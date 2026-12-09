@@ -44,9 +44,16 @@ const row = (s: (typeof PROJECTS)[number]) => [s.id, s.lane, s.color.light, s.co
 const FOUNDED = ['krepi', 'kalyx', 'kosmo', 'kyto', 'koine'];
 const facts = (id: string, more: Partial<ProjectFacts> = {}): ProjectFacts => ({ id, displayName: `casξ · ${id}`, role: `${id} 的角色`, state: 'active', ...more });
 
-afterEach(() => configureProjects(undefined));
+describe('the styles of the projects before a bundle is read (D5)', () => {
+  it('are the twelve styles of config.ts at the start, with the five projects in progress founded', () => {
+    expect(PROJECTS.map(row)).toEqual(AT_START);
+    expect(ACTIVE_PROJECTS).toEqual(['krepi', 'kosmo', 'kalyx', 'kyto', 'koine']);
+  });
+});
 
 describe('the styles of the projects at the start (D5)', () => {
+  afterEach(() => configureProjects(undefined));
+
   it('keeps the twelve styles of config.ts, lanes, colours and inks in both modes, with the five founded', () => {
     configureProjects(FOUNDED, FOUNDED.map(id => facts(id)));
     expect(PROJECTS.map(row)).toEqual(AT_START);
@@ -56,13 +63,16 @@ describe('the styles of the projects at the start (D5)', () => {
     expect(repositoryLane()).toBe(5);
   });
 
-  it('draws the same before a bundle is read and for a bundle without Core.ids.founded', () => {
+  it('draws the same for a bundle without Core.ids.founded', () => {
+    configureProjects(undefined, FOUNDED.map(id => facts(id)));
     expect(PROJECTS.map(row)).toEqual(AT_START);
     expect(ACTIVE_PROJECTS).toEqual(['krepi', 'kosmo', 'kalyx', 'kyto', 'koine']);
   });
 });
 
 describe('a founded project without a style of its own (OD-D358, OD-D359)', () => {
+  afterEach(() => configureProjects(undefined));
+
   it('a repository-only project founded later drops its grey style and takes lane 5, slot 6 and its entity\'s label and role', () => {
     // kamp founded by its key table row: after kyto in the table's order.
     const founded = ['krepi', 'kalyx', 'kosmo', 'kyto', 'kamp', 'koine'];
@@ -109,6 +119,8 @@ describe('a founded project without a style of its own (OD-D358, OD-D359)', () =
 });
 
 describe('the project groups of the time line follow the founded projects (no 90–92)', () => {
+  afterEach(() => configureProjects(undefined));
+
   it('are the founded projects in lane order and other, rebuilt when the projects are configured', async () => {
     const ev = await events();
     expect(ev.GROUPS).toEqual(['krepi', 'kosmo', 'kalyx', 'kyto', 'koine', 'other']);
