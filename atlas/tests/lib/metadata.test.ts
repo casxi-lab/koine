@@ -324,9 +324,9 @@ describe('the front matter checks read the rules page', () => {
   const FRONT_MATTER = readFileSync(new URL('../../extractor/sources/front-matter.ts', import.meta.url), 'utf8');
 
   it('no key tables in the module', () => {
-    // No array literal of the module lists two values of one of the page's enumerations or lists. Two subsets taken by
-    // other rules are not copies of a table (D2 of the start record): the record directories (RECORD_DIRS) and this
-    // repository's two keys (THIS_REPOSITORY).
+    // No array literal of the module lists two values of one of the page's enumerations or lists. A subset taken by
+    // another rule is not a copy of a table (D2 of the start record): this repository's two keys (THIS_REPOSITORY); the
+    // record directories are the staged projects of the key table (recordDirs, koine/0.3/A02/T02).
     const { rules } = rulesOf(REAL_PAGE);
     const lists: Record<string, readonly string[]> = {
       'ADR status': [...rules.adrStatus!.values], 'proposal status': [...rules.proposalStatus!], 'relation types': [...rules.adrRelationTypes!],
@@ -334,7 +334,7 @@ describe('the front matter checks read the rules page', () => {
       'record kinds': [...rules.recordKinds!], 'sample events': [...rules.sampleEvent!.values], 'four kinds': [...rules.fourKinds!],
       lifecycles: [...rules.lifecycle!.values], 'repository keys': [...rules.repoKeys!], 'project keys': [...rules.projectKeys!],
     };
-    const arrays = FRONT_MATTER.split('\n').filter(line => !/^(export )?const (RECORD_DIRS|THIS_REPOSITORY) = /.test(line))
+    const arrays = FRONT_MATTER.split('\n').filter(line => !/^(export )?const THIS_REPOSITORY = /.test(line))
       .flatMap(line => [...line.matchAll(/\[([^\]]*)\]/g)].map(m => m[1]));
     const found = arrays.flatMap(a => Object.entries(lists).filter(([, values]) => values.filter(v => a.includes(`'${v}'`)).length >= 2).map(([name]) => `${name}: [${a}]`));
     expect(found).toEqual([]);
@@ -343,9 +343,16 @@ describe('the front matter checks read the rules page', () => {
   it('the page gives what the constants gave', () => {
     const { rules, diagnostics } = rulesOf(REAL_PAGE);
     expect(diagnostics).toEqual([]);
-    expect(rules.repoKeys).toHaveLength(14);
-    expect(rules.projectKeys).toHaveLength(13);
-    expect(rules.projectKeys).toContain('ktema');
+    // The two key tables by their shape, not their rows (koine/0.3/A02/T02 no 131): the keys the spec reads (lib/spec.ts), in
+    // its order, each once and of a key's shape.
+    const spec = parseTableSpec(REAL_PAGE, ctx).spec!;
+    expect(rules.repoKeys).toEqual(spec.repoKeys.map(k => k.key));
+    expect(rules.projectKeys).toEqual(spec.projectKeys.map(k => k.key));
+    for (const keys of [rules.repoKeys!, rules.projectKeys!]) {
+      expect(keys.length).toBeGreaterThan(0);
+      expect(new Set(keys).size).toBe(keys.length);
+      for (const k of keys) expect(k).toMatch(/^[a-z][a-z0-9-]*$/);
+    }
     expect([...rules.adrStatus!.values]).toEqual(['proposed', 'accepted', 'superseded', 'partially-superseded']);
     expect([...rules.proposalStatus!]).toEqual(['open', 'decided', 'superseded', 'withdrawn']);
     expect(rules.adrRelationTypes!.size).toBe(14);
@@ -356,12 +363,18 @@ describe('the front matter checks read the rules page', () => {
     expect([...rules.sampleEvent!.values]).toEqual(['ordered', 'arrived', 'unboxed']);
     expect([...rules.fourKinds!]).toEqual(['research', 'architecture', 'governance', 'product']);
     expect([...rules.lifecycle!.values]).toEqual(['active', 'reference', 'legacy']);
-    expect(rules.researchGroups!.map(g => [g.dir, g.project, g.codeTable?.path, g.codeTable?.anchor])).toEqual([
-      ['docs/research/krepi-target/', 'krepi', 'plans/krepi-target-codes.md', '代码目录'],
-      ['docs/research/kosmo-target/', 'kosmo', 'plans/kosmo-target-scope.md', '代码目录'],
-      ['docs/research/kyto-target/', 'kyto', 'plans/kyto-target-scope.md', '代码目录'],
-      ['docs/research/cas-target/', 'kalyx', undefined, undefined],
-    ]);
+    // The target-research groups by the shape of the page's group table (T26), not its rows (koine/0.3/A02/T02 no 130): a
+    // group per row, its directory a docs/research/ one, its project a key of the project key table, its code table a
+    // section of a plan page where the row links one.
+    const rows = REAL_PAGE.split('\n').filter(l => /^\| `docs\/research\/[^`]*` \| `[a-z]+` \|/.test(l));
+    expect(rows.length).toBeGreaterThan(0);
+    expect(rules.researchGroups!.map(g => g.dir)).toEqual(rows.map(l => /^\| `([^`]*)`/.exec(l)![1]));
+    for (const g of rules.researchGroups!) {
+      expect(g.dir).toMatch(/^docs\/research\/[a-z][a-z0-9-]*\/$/);
+      expect(rules.projectKeys).toContain(g.project);
+      if (g.codeTable) expect([g.codeTable.path, g.codeTable.anchor]).toEqual([expect.stringMatching(/^plans\/[a-z0-9-]+\.md$/), expect.any(String)]);
+    }
+    expect(rules.researchGroups!.filter(g => g.codeTable).length).toBe(rows.filter(l => /\]\(\.\.\/\.\.\/plans\/[^)#]+#[^)]+\)/.test(l)).length);
     expect(rules.recordKinds!.size).toBe(18);
     expect(rules.recordSchemas!.size).toBe(18);
     // The required keys: 必填 of the key tables; T22's parenthesised additions ("自生效日起另加 …", ADR-0081) are not required.

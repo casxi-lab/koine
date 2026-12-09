@@ -6,7 +6,7 @@
 //
 // - the page has exactly one `## 读法表` section, and the section exactly one table (a run of lines that start
 //   with `|`);
-// - the header is the column list of the spec's type T30 (lib/spec.ts): the rule column and the five projects,
+// - the header is the column list of the spec's type T30 (lib/spec.ts): the rule column and a column per project,
 //   in this order;
 // - a delimiter row with as many cells as the header (GitHub does not render the table otherwise);
 // - the rows are exactly the labels of ROWS, in this order: none missing, repeated or unknown; every row has as
@@ -16,12 +16,18 @@
 // changing its columns changes T30 in docs/governance/metadata.md (the rules page says so in the section). Without
 // the rules page nothing is checked; without T30 in the spec the header is not checked.
 //
+// The project columns follow the project key table (koine/0.3/A02/T02 D2): T30's columns after the rule column are the
+// founded projects of the key table (lib/projects.ts), in its order, or the spec is in error (`reading-columns`, at
+// T30's heading of docs/governance/metadata.md). A project founded by its row of the key table adds its column to T30
+// and to the table in the same change. Like `reading-table`, not checked on a head read as history, nor without T30.
+//
 // `checkReadingTable` and `checkReadings` are pure (the page's text or the documents in, messages or diagnostics
 // out); `extractReadings` reads koine at the commit of the run.
 
 import type { Diagnostic } from '../../shared/model.ts';
 import { diag, emptyPart, type ExtractCtx, type ParseCtx, type Part } from '../lib/context.ts';
-import { historyRun, tableSpec } from '../lib/spec.ts';
+import { foundedProjects } from '../lib/projects.ts';
+import { historyRun, SPEC_PAGE, tableSpec, type TableSpec } from '../lib/spec.ts';
 import { proseLines } from './front-matter.ts';
 
 export const RULES_PAGE = 'docs/governance/task-scoping.md';
@@ -124,11 +130,29 @@ export function checkReadings(files: ReadonlyMap<string, string>, ctx: ParseCtx)
   return text === undefined ? [] : readingDiagnostics(text, ctx);
 }
 
-/** The check on koine at the commit of the run (not on a head read as history). */
+/**
+ * T30's project columns (its columns after the rule column) against the founded projects of the project key table, in
+ * its order: the message when they differ, else undefined (also without T30).
+ */
+export function readingColumnsProblem(spec: TableSpec | undefined = tableSpec()): string | undefined {
+  const header = spec?.names('T30') ?? [];
+  if (header.length === 0) return undefined;
+  const columns = header.slice(1), founded = foundedProjects(spec);
+  if (columns.length === founded.length && columns.every((c, i) => c === founded[i])) return undefined;
+  return `${SPEC_PAGE}: the project columns of T30 (${columns.join(', ') || 'none'}) must be the founded projects of the project key table, in its order (${founded.join(', ') || 'none'})`;
+}
+
+/** The diagnostic of readingColumnsProblem (`reading-columns`, error, at T30's heading), or none. */
+export function readingColumnsDiagnostics(ctx: ParseCtx, spec: TableSpec | undefined = tableSpec()): Diagnostic[] {
+  const message = readingColumnsProblem(spec);
+  return message === undefined ? [] : [diag('error', 'reading-columns', message, ctx.src(SPEC_PAGE, spec?.type('T30')?.line))];
+}
+
+/** The checks on koine at the commit of the run (not on a head read as history): the table, and T30's columns. */
 export async function extractReadings(ctx: ExtractCtx): Promise<Part> {
   const part = emptyPart();
   if (historyRun()) return part;
   const text = await ctx.snap.readText(RULES_PAGE);
-  part.diagnostics.push(...checkReadings(new Map(text === undefined ? [] : [[RULES_PAGE, text]]), ctx));
+  part.diagnostics.push(...checkReadings(new Map(text === undefined ? [] : [[RULES_PAGE, text]]), ctx), ...readingColumnsDiagnostics(ctx));
   return part;
 }

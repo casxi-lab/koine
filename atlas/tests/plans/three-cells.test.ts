@@ -12,7 +12,7 @@ import { parseCtx } from '../../extractor/lib/context.ts';
 import { tableSpec } from '../../extractor/lib/spec.ts';
 import { entryCodeProblems, landingProblems } from '../../extractor/lib/three-cells.ts';
 import {
-  krepiCrossProject, parseKalyxScope, parseKoineScope, parseKosmoScope, parseKrepiScope, parseKytoScope,
+  krepiCrossProject, parseCodeScope, parseKalyxScope, parseKrepiScope, parseKytoScope,
 } from '../../extractor/sources/plans-scope.ts';
 
 const SHA = 'f'.repeat(40);
@@ -62,7 +62,7 @@ function kalyx(opts: { components?: string[][]; old?: string[][]; whole?: string
 function codeScope(project: 'kosmo' | 'koine', rows: string[][], split: string[][] = []) {
   const header = project === 'kosmo' ? ['代码', '名称', '落点'] : ['代码', '名称', '内容', '落点'];
   const text = [`# ${project} 目标全集`, '', '## 代码目录', '', '### S 显示', '', ...table(header, rows), '## 拆分的代码', '', ...table(L07, split)].join('\n');
-  return project === 'kosmo' ? parseKosmoScope(text, `plans/${project}-target-scope.md`, ctx, KOSMO) : parseKoineScope(text, `plans/${project}-target-scope.md`, ctx, KOINE);
+  return parseCodeScope(project, text, `plans/${project}-target-scope.md`, ctx, project === 'kosmo' ? KOSMO : KOINE);
 }
 /** How cells are read for `project` (plans-scope.ts cellReading), from the spec fixture. */
 const reading = (project: ProjectId, versions: readonly EntityId[]) => ({ words: tableSpec()!.threeCells!, keys: tableSpec()!, project, versions });

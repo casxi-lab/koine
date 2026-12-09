@@ -4,18 +4,21 @@
 // table spec.
 
 import type { MdDoc } from '../../parse/md.ts';
-import { STREAMS as ID_STREAMS } from '../../shared/ids.ts';
+import { projectNames, projectPattern } from '../lib/projects.ts';
 import { bindTable } from '../lib/spec.ts';
 
 /**
- * The stream letters of each project in the stage format (plans/<p>.md): those of shared/ids.ts without kyma, whose
- * IDs are retired (ADR-0036).
+ * The stream letters of each project in the stage format (plans/<p>.md): the founded projects of the key table, each
+ * with the 主线字母 of its row (lib/projects.ts); kyma's IDs are retired (ADR-0036), and it is not one.
  */
-export const STREAMS: Readonly<Record<string, string>> = Object.fromEntries(Object.entries(ID_STREAMS).filter(([p]) => p !== 'kyma'));
+export function stageStreams(): Readonly<Record<string, string>> {
+  const p = projectNames();
+  return Object.fromEntries(p.founded.map(name => [name, p.streams[name]]));
+}
 /** The stream letters of all of them, sorted. */
-export const LETTERS = [...new Set(Object.values(STREAMS).join(''))].sort().join('');
+export const stageLetters = (): string => [...new Set(Object.values(stageStreams()).join(''))].sort().join('');
 /** An ID of any of them, anchored: stage major, minor, stream, milestone number, task number. */
-export const IDENT = new RegExp(`^[a-z]+/(\\d+)\\.(\\d+)/([${LETTERS}])(\\d{2})(?:/T(\\d{2}))?$`);
+export const ident = (): RegExp => projectPattern('stage-ident', () => new RegExp(`^[a-z]+/(\\d+)\\.(\\d+)/([${stageLetters()}])(\\d{2})(?:/T(\\d{2}))?$`));
 
 /** A cell as the checker read it: trimmed, backticks at either end removed. */
 export const bare = (cell: string) => cell.trim().replace(/^`+|`+$/g, '');

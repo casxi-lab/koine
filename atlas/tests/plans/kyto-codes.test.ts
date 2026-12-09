@@ -17,7 +17,7 @@ import { describe, expect, it } from 'vitest';
 import type { Diagnostic } from '../../shared/model.ts';
 import { parseCtx } from '../../extractor/lib/context.ts';
 import type { ResearchGroup } from '../../extractor/lib/metadata.ts';
-import { parseKosmoScope, parseKytoScope, scopeRelations } from '../../extractor/sources/plans-scope.ts';
+import { parseCodeScope, parseKytoScope, scopeRelations } from '../../extractor/sources/plans-scope.ts';
 import { parsePlans } from '../../extractor/sources/plans.ts';
 import { parseTableSpec, tableSpec, withTableSpec, type TableSpec } from '../../extractor/lib/spec.ts';
 import { SPEC_PAGE_TEXT } from '../lib/spec-setup.ts';
@@ -202,7 +202,7 @@ describe('kyto target research codes against the code table', () => {
 describe('code shapes from the project key table', () => {
   const kosmo = ['# kosmo 目标全集', '', '## 代码目录', '', '### C 控件', '', '| 代码 | 名称 | 落点 |', '| --- | --- | --- |',
     '| [C1](../docs/research/kosmo-target/c-controls.md#c1-基础控件集) | 基础控件集 | 0.1 |', ''].join('\n');
-  const codes = (spec?: TableSpec) => withTableSpec(spec ?? tableSpec(), () => parseKosmoScope(kosmo, 'plans/kosmo-target-scope.md', ctx));
+  const codes = (spec?: TableSpec) => withTableSpec(spec ?? tableSpec(), () => parseCodeScope('kosmo', kosmo, 'plans/kosmo-target-scope.md', ctx));
   it('reads a kosmo code by the shape the page gives it', () => {
     // [A-Z]{1}[0-9]{2}: C1 is no code.
     expect(codesOf(codes().items)).toEqual([]);

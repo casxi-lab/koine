@@ -26,12 +26,13 @@
 
 import type { IdKeys } from './ids.ts';
 
-/** Project keys. Frozen and archived predecessors are projects too, shown as frozen lanes or nodes. */
-export type ProjectId =
-  | 'krepi' | 'kalyx' | 'kosmo' | 'kyto' | 'koine' // active projects with stage plans
-  | 'system' | 'cas' | 'kyma'                      // frozen / archived (casxi-system, casxi-cas, kyma)
-  | 'kamp' | 'krino' | 'kyklo'                     // repositories without plans (ADR-0029)
-  | 'build';                                       // casxi-build itself (governance, maintenance)
+/**
+ * A project key: a key of the project key table (koine's docs/governance/metadata.md#项目键表) at the commit read, but
+ * those that are not projects (extractor/lib/projects.ts). Not enumerated here: a project founded by its row of the
+ * table is one with no change to the model. Frozen and archived predecessors are projects too, shown as frozen lanes
+ * or nodes; `build` is koine itself (governance, maintenance).
+ */
+export type ProjectId = string;
 
 export type Work = 'PLANNED' | 'IN PROGRESS' | 'BLOCKED' | 'COMPLETE' | 'CANCELLED';
 export type Result = 'NOT RUN' | 'PASS' | 'FAILED' | 'QUALIFIED';
@@ -1327,8 +1328,8 @@ export interface Core {
   entities: Entity[];               // everything except document text
   edges: Edge[];                    // all non-'mentions' edges
   diagnostics: Diagnostic[];
-  /** The repository keys, finding prefixes and decision letters of the table spec at the commit read
-   *  (shared/ids.ts `configureIds`); absent when the commit's metadata.md gives no key tables. */
+  /** The repository keys, finding prefixes, decision letters and staged projects of the table spec at the
+   *  commit read (shared/ids.ts `configureIds`); absent when the commit's metadata.md gives no key tables. */
   ids?: IdKeys;
   /** The ledger export read for the switched projects (koine/0.3/A05/T02 D3); absent when none is switched. */
   ledger?: LedgerInfo;

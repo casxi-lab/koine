@@ -16,8 +16,9 @@
 //   by that project's run as in running text).
 // - The reserved tasks of the plan's `**SR：` rule against the first task ID of each `## 下一步` item, on a page with
 //   the 承接任务 column (`reserved-next-step`; ADR-0056 decisions 11 and 14): IN PROGRESS starts an item; PLANNED
-//   without an OPEN entry that names it is idle and starts none; in koine (RESERVED_PRIORITY) a PLANNED one that an
-//   OPEN entry names, its dependencies COMPLETE, takes an active slot and starts an item.
+//   without an OPEN entry that names it is idle and starts none; in koine (PROJECT_RULES.reservedFirst of
+//   lib/projects.ts) a PLANNED one that an OPEN entry names, its dependencies COMPLETE, takes an active slot and starts
+//   an item.
 // - The current stage status pages (the first link of the record cell of each row of the progress overview's project
 //   table, T16, with their milestone pages), except those of UNREWRITTEN_STATUS_PAGES (koine/0.2/G01/T00, D2 and D3;
 //   docs/governance/metadata.md#计划与状态页的表): a task row's note names no queue position
@@ -45,10 +46,11 @@
 import { posix } from 'node:path';
 import type { ProjectId } from '../../shared/model.ts';
 import { parseMd, type MdDoc, type MdRow } from '../../parse/md.ts';
+import { ruleHas } from '../lib/projects.ts';
 import { bindTable, tableSpec, type BoundTable } from '../lib/spec.ts';
-import { IDENT, sectionSpan, typedRows } from './stage-read.ts';
+import { ident, sectionSpan, typedRows } from './stage-read.ts';
 import { STATE_FROM_LEDGER } from '../lib/ledger-view.ts';
-import { ASSIGNEE_CELL } from './status.ts';
+import { assigneeCell } from './status.ts';
 import { queueReserved } from './plans-stage.ts';
 
 /** The progress overview, whose project table names the current stage status page of each project. */
@@ -74,8 +76,6 @@ const SEVERITY = ['（高）', '（中）'];
 const OPEN_STATE = 'OPEN';
 const DISPOSED_STATES = ['ABSORBED', 'RESOLVED', 'TRANSFERRED', 'DEFERRED'];
 const ENTRY_DATE = /^([0-9]{4})-([0-9]{2})-([0-9]{2})$/;
-/** Koine's reserved task takes an active slot ahead of the queue (the TS-17 cell of koine's column). */
-const RESERVED_PRIORITY = new Set<string>(['koine']);
 const WORK = new Set(['PLANNED', 'IN PROGRESS', 'BLOCKED', 'COMPLETE']);
 const RESULT = new Set(['NOT RUN', 'PASS', 'FAILED', 'QUALIFIED']);
 const RULE = 'docs/governance/metadata.md#计划与状态页的表';
@@ -86,11 +86,12 @@ const NOTE_STATES = ['COMPLETE', 'IN PROGRESS', 'BLOCKED'];
 const TASK_COUNT = /(\d+) 个任务/;
 const NOTE_TASKS = /T(\d{2})(?:–T(\d{2}))?/g;
 const NOTE_SEGMENT = new RegExp(`^(T\\d{2}(?:–T\\d{2})?(?:、T\\d{2}(?:–T\\d{2})?)*) (${NOTE_STATES.join('|')})$`);
-/** The tags of a 下一步 item (ADR-0079 decision 3); WAIT_TAGS only in the projects koine passes over (koine). */
+/** The tags of a 下一步 item (ADR-0079 decision 3); WAIT_TAGS only in the projects that pass over decision tasks (koine). */
 export const NEXT_TAGS = ['活动', '已开工', '未开工', '可执行', '不在活动位', '纯等待负责人决定', '决定后收尾'];
 /** The two wait tags (also read by the importer, koine/0.3/A05/T02: OD-D285 question 3). */
 export const WAIT_TAGS = ['纯等待负责人决定', '决定后收尾'];
-export const PASS_OVER_PROJECTS = new Set<string>(['koine']);
+/** The projects that pass over decision tasks (TS-17, koine's cell; PROJECT_RULES.passOver of lib/projects.ts). */
+export const passesOver = (project: string): boolean => ruleHas('passOver', project);
 const CRITERIA_KEYS = 'D\\d+(?:[、–]D\\d+)*';
 const NEXT_SHAPE = new RegExp(`^(\\d+)\\. \`([^\`]+)\`(?:（([^（）]+)）)?：`
   + `(?:本批判据待开工记录|批 \\d+，(?:${CRITERIA_KEYS}|不勾判据)|${CRITERIA_KEYS})`
@@ -287,7 +288,7 @@ export interface PageProject {
 /**
  * The `## 下一步` section of a status page against the rule (D3 of koine/0.2/G01/T00; ADR-0079 decision 3): at most one
  * paragraph of at most one sentence before the list, nothing after it, items of NEXT_SHAPE numbered from 1 with the
- * tags of NEXT_TAGS (WAIT_TAGS only in PASS_OVER_PROJECTS), and at most N + NEXT_EXTRA items.
+ * tags of NEXT_TAGS (WAIT_TAGS only where passesOver), and at most N + NEXT_EXTRA items.
  */
 export function checkNextSteps(path: string, doc: MdDoc, lines: readonly string[], p: PageProject, report: Report): void {
   const slots = slotCount(path, doc, report);
@@ -334,7 +335,7 @@ export function checkNextSteps(path: string, doc: MdDoc, lines: readonly string[
     const w = p.ident.exec(m[2]);
     if (!w || w[5] === undefined) shape(n, `下一步 item ${place} names ${m[2]}, not a ${p.name} task`);
     for (const tag of m[3] ? m[3].split('，') : []) {
-      if (WAIT_TAGS.includes(tag) && !PASS_OVER_PROJECTS.has(p.name)) {
+      if (WAIT_TAGS.includes(tag) && !passesOver(p.name)) {
         shape(n, `下一步 item ${place} has the tag ${pyRepr(tag)}, which marks the decision task koine passes over; a ${p.name} task waiting on the owner holds its slot, tagged 活动，已开工, and its status row says what it waits for (${RULE})`);
       } else if (!NEXT_TAGS.includes(tag)) {
         shape(n, `下一步 item ${place} has the tag ${pyRepr(tag)}; the tags are ${NEXT_TAGS.join('、')} (${RULE})`);
@@ -422,7 +423,7 @@ export function checkStagePages(input: StagePagesInput): void {
         report('reserved-next-step', `${path}: reserved task ${id} is IN PROGRESS, but ${none}`, at);
       } else if (state === 'PLANNED' && !assigned.has(id) && listed.has(id)) {
         report('reserved-next-step', `${path}: reserved task ${id} is idle: no OPEN finding names it in 承接任务, so ${idle} (ADR-0056)`, at);
-      } else if (state === 'PLANNED' && assigned.has(id) && ready && RESERVED_PRIORITY.has(p.name) && !listed.has(id)) {
+      } else if (state === 'PLANNED' && assigned.has(id) && ready && ruleHas('reservedFirst', p.name) && !listed.has(id)) {
         report('reserved-next-step', `${path}: reserved task ${id} is runnable: an OPEN finding names it in 承接任务 and its dependencies are COMPLETE, so it takes an active slot and ${take} (ADR-0056)`, at);
       }
     }
@@ -479,7 +480,7 @@ export function checkRegister(path: string, doc: MdDoc, p: PageProject, definiti
       if (cells.length !== FINDING_HEADER.length) continue;
       const at = { path, line };
       const cell = cells.at(-1)!;
-      if (!ASSIGNEE_CELL.test(cell)) {
+      if (!assigneeCell().test(cell)) {
         report('finding-assignee-format', `${path}:${line}: 承接任务 of ${cells[0]} is — or backticked task IDs separated by 、, not ${pyRepr(cell)}`, at);
         continue;
       }
@@ -606,7 +607,7 @@ function stageStates(files: ReadonlyMap<string, string>, page: string): string[]
   const out: string[] = [];
   for (const [path, text] of files) {
     if (path !== page && !(path.startsWith(`${stem}-`) && /^[a-z]\d{2}\.md$/.test(path.slice(stem.length + 1)))) continue;
-    for (const { cells } of typedRows(parseMd(text), ['T08', 'T09'], false)) if (cells.length >= 2 && IDENT.test(cells[0])) out.push(cells[1]);
+    for (const { cells } of typedRows(parseMd(text), ['T08', 'T09'], false)) if (cells.length >= 2 && ident().test(cells[0])) out.push(cells[1]);
   }
   return out;
 }

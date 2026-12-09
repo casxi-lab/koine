@@ -230,16 +230,45 @@ npm run sync -- --worktree /path/to/koine-worktree --out /path/to/scratch/data
   letter, are archived namespaces: their register rows are not entities. The spec of a run is the
   one at the head read (`--ref`, `--worktree`): `buildBundle` runs the extractors with it, and the
   bundle carries its keys (`Core.ids`), from which the site, `slice` and `query` configure the
-  identifier grammar (`shared/ids.ts` `configureIds`; before that no repository key, finding
-  prefix or decision letter is known). A head whose page has no `## 表类型` section (a commit before
+  identifier grammar (`src/data/atlas.ts` `buildAtlas`, `shared/ids.ts` `configureIds`; before that
+  no repository key, finding prefix or decision letter is known, and no project is staged: of the
+  work IDs only System's and CAS's, with their own shapes, are read). A bundle written before
+  koine/0.3/A02/T02 does not name the projects of staged work IDs (no `Core.ids`, or one without
+  `staged`): `buildAtlas` reads them from the bundle's own version entities (`<project>@<x.y>`,
+  their kind and project only, no text), leaving out System and CAS (`stagedProjectsOf`); without
+  `Core.ids` it configures the staged projects alone (`configureStaged`), and the other keys stay
+  unknown, as before. `candidates assignees` configures the grammar from the bundle's metadata.md.
+  A head whose page has no `## 表类型` section (a commit before
   ADR-0078, as `--ref` or `replay` read them) is history: it is read with the spec of the
   repository's main head (`origin/main`, else `main`) and every page with the old headers below,
   and, when the head has no `metadata.md` at all, with the main head's metadata rules; the one info
   `spec-missing` says so. Without a spec there either, no table of a type is read (the same info).
   Diagnostics: a type the
   extractor reads that the page lacks or cannot be read, or a key table that is not there, is one
-  `spec-type-unread` (warning), and that type's tables are not read; a project key that the
-  model's `ProjectId` lacks (ktema) is the info `spec-key-untyped`, and nothing is read as its.
+  `spec-type-unread` (warning), and that type's tables are not read; a key of the project key
+  table that is not a project (ktema, below) is the info `spec-key-untyped` (its message from when
+  the model listed its projects), and nothing is read as its.
+- The projects (`extractor/lib/projects.ts`, koine/0.3/A02/T02 D2): the keys of the project key
+  table of the spec read, in its order, but those `PROJECT_RULES.notProjects` names (ktema, a
+  repository key and no project, OD-D361). A project is founded (OD-D356) when its 主线字母 cell is
+  not "—" (krepi, kalyx, kosmo, kyto and koine at koine `a1ef3e37`): only a founded project's
+  current pages are read as such (its delivery plan, stage plans and status pages, target scope,
+  records of the dated kinds, stage checks, replay and its column of T30), its stream letters are
+  the table's, and its work IDs are known (`Core.ids.staged`). The archived and frozen projects
+  whose old writings history still has are `LEGACY_PROJECTS` of `extractor/lib/legacy.ts` (kyma's
+  stream letters and stage IDs, the stage plans and status pages of cas and system); the archive
+  (`plans/archive/`, `progress/archive/`) is read for every project of the table.
+  `PROJECT_RULES` is the one list of the per-project readings the table does not give, each a
+  project named or the stricter default: `foreignDependencies` (krepi, kalyx, kosmo: a dependency
+  cell may name another project's work, `plan-dep-foreign` a warning and the stage checks not
+  judging it; every other project, a project founded later too, writes only its own, an error
+  otherwise; OD-D355, DD-276) and koine's three readings of its TS-17 cell (`reservedFirst`,
+  `passOver`, `noteWaits`). A project founded by its row of the table and its pages needs no change
+  here: a project without tables of its own has its target scope read by L02 and L07 (`parseCodeScope`
+  of `extractor/sources/plans-scope.ts`), its codes by its row's 代码的形状 (D3), and the readings
+  without a rule of their own (the guardrail of stage depth, krepi's ledger tables, kyto's retired
+  IDs, the repository aliases of `projectRepo` in `extractor/sources/records.ts`) stay with the
+  projects they name. Without a spec no project is known.
   The old headers of history, frozen and archived material, closed stages and earlier versions of
   the target scopes are listed in `extractor/lib/legacy.ts` (the table of old writings: each
   entry's type and the pages it is read on) and read only on pages that are not current (and on
@@ -365,8 +394,9 @@ npm run sync -- --worktree /path/to/koine-worktree --out /path/to/scratch/data
 - Stage checks moved from `scripts/check_krepi_stages.py` (`extractor/sources/stages.ts`; koine/0.3/A01/T01
   batch 1, which ported the reading of the stage plans, the dependency graph and guardrail 9; each Python function
   and test and where it went is in `progress/data/koine-0.3/a01-t01-port-map.tsv`), all errors with the checker's
-  messages, on the Markdown documents at the head read (not on a head read as history), for krepi, kalyx, kosmo, kyto
-  and koine, each on its own with its prefix and streams. Every stage plan `plans/<p>-<x.y>.md` and its status page
+  messages, on the Markdown documents at the head read (not on a head read as history), for each founded project
+  (`extractor/lib/projects.ts`; krepi, kalyx, kosmo, kyto and koine at koine `a1ef3e37`), each on its own with its
+  prefix and streams. Every stage plan `plans/<p>-<x.y>.md` and its status page
   are read, with the milestone pages of a split stage (ADR-0066) in the order of the index plan's milestone rows. The
   tables are taken by the spec wherever they stand on the page: on a plan page the rows of T01 and T05 whose first
   cell starts with `<p>/` are definitions, or cancellations within the index plan's `## 取消的任务`, and so are those of
@@ -427,6 +457,9 @@ npm run sync -- --worktree /path/to/koine-worktree --out /path/to/scratch/data
   kyto_stage_downstream[kyto/0.1/E00/T00]=0`; koine/0.3/A01/T01 D3). `reading-table` (`extractor/sources/readings.ts`,
   from `scripts/check_readings.py`, deleted in batch 1): the shape of the TS reading table of `docs/governance/task-scoping.md` (one `## 读法表` section with
   one table, the header of T30, a delimiter row, the 23 row labels in order, no empty cell).
+  `reading-columns` (error, at T30 in `docs/governance/metadata.md`; koine/0.3/A02/T02 D2): the project
+  columns of T30 (those after its rule column) are the founded projects of the project key table, in the
+  table's order; as `reading-table`, not on a head read as history, and not when the spec has no T30.
 - Link, anchor and math checks moved from `scripts/check-docs.py`, `scripts/heading_anchors.py`,
   `scripts/check_documents.py` and `scripts/check_math.py` (`extractor/sources/links.ts` and `math.ts`;
   koine/0.3/A01/T02 batch 1, which deleted `heading_anchors.py` and `check_math.py`; each Python function and test and
@@ -859,7 +892,7 @@ D3's declarations) is read only when its file name starts with that day or a lat
   T17, and the closed stages read from the overview's first links. A table that does not read takes
   no project.
 - Records and data files: a record is a file of a record directory of `progress/history/`
-  (`RECORD_DIRS` of `extractor/sources/front-matter.ts`) whose name starts with a day; the keys and
+  (`recordDirs` of `extractor/sources/front-matter.ts`) whose name starts with a day; the keys and
   values the extractor already checks there (`extractor/sources/front-matter.ts`) are not judged
   again; a key's lines run from its line to the next top-level key, so an item added to a block list
   or a flow mapping continued on the next line changes its key. A data file is a TSV directly in a
@@ -1482,10 +1515,11 @@ npm run -s replay -- --ref casxi-build=3e71f3ca --ref krepi=0699670 --work /path
 - Bytes: each slice's `bytes` and `keptBytes`; the must-read of a task is its `keptBytes` plus the
   bytes at S of its routine documents. Medians take the mean of the middle two for an even count.
 - Text output: a line `replay  casxi-build@<C>  pinned <repository>@<commit> …` (and
-  `not read …`); one line per project (krepi, kalyx, kosmo, kyto, koine) and a line `total`, each
+  `not read …`); one line per founded project of the key table at C (krepi, kalyx, kosmo, kyto, koine
+  at koine `a1ef3e37`) and a line `total`, each
   with the tasks and those excluded, the pairs by status, the counted ones by coverage, recall A
   and B, the koine and the repositories' parts, the slices' bytes (median, maximum, truncated),
-  the bytes kept and the must-read (median, maximum and its task); two lines `summary`, the five
+  the bytes kept and the must-read (median, maximum and its task); two lines `summary`, the
   projects' recall (reading A) and krepi's largest must-read; then one line per task (start
   record, A, S, bytes, must-read, pairs, covered in A and B) and one per excluded task. With
   `--json`, one object of the types in [shared/replay.ts](shared/replay.ts), with every pair and
@@ -1495,8 +1529,9 @@ npm run -s replay -- --ref casxi-build=3e71f3ca --ref krepi=0699670 --work /path
 - Exit status: 0 with the figures; 1 when koine cannot be read at C, a `--ref` revision does not
   resolve (or names a repository without a checkout), or a bundle cannot be made (the extractor
   exits non-zero; its log is named on standard error); 2 on a usage error (an unknown option or
-  repository, a repository given twice, no `--work`, an `--active` that is not one of the five
-  projects or is given twice). Standard error gets one line per bundle.
+  repository, a repository given twice, no `--work`, an `--active` given twice, or one that is
+  not a founded project of the key table at C, which is read first). Standard error gets one line
+  per bundle.
 - Compared with the inventory's replay prototype: on koine `3e71f3ca` the command finds its 64
   tasks and the 249 counted pairs of koine documents (46 own, 188 routine) pair by pair; the
   prototype hit 97 of them directly by a structured position (38.96%), the slice covers 82
@@ -1522,7 +1557,7 @@ npm run -s replay -- --ref casxi-build=3e71f3ca --ref krepi=0699670 --work /path
     `named`, not covered. A segment the cap dropped covers nothing. Reading B checks only where a
     pointer is cited, with the forms above rather than the slice's own reading.
 
-With `--active <project>` (krepi, kalyx, kosmo, kyto or koine) the command gives the must-read of
+With `--active <project>` (a founded project of the key table at C) the command gives the must-read of
 the entries a project has in an active slot at C instead of replaying closed tasks; the stage gate
 of [koine 0.2](../plans/koine-0.2.md#阶段门) (its item 2) reads it:
 

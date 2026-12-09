@@ -23,7 +23,7 @@ import { parseArgs } from 'node:util';
 import type { Core, Doc, Entity, EntityId, Finding, Project, Version } from '../shared/model.ts';
 import { HIDDEN_LIFECYCLES } from '../shared/model.ts';
 import type { CandidateKind, CandidateRow, Candidates } from '../shared/candidates.ts';
-import { parseWorkId } from '../shared/ids.ts';
+import { configureIds, idKeys, parseWorkId } from '../shared/ids.ts';
 import { originalPath } from '../extractor/lib/archive.ts';
 import { parseCtx } from '../extractor/lib/context.ts';
 import { DOCUMENTS_PAGE, globMatch, parseDocumentRules, type DocumentRules } from '../extractor/lib/documents.ts';
@@ -32,7 +32,7 @@ import { GitRepo } from '../extractor/lib/git.ts';
 import { parseMd } from '../parse/md.ts';
 import { docScopeOf, METADATA_PAGE, parseMetadataRules, type MetadataRules, type ResearchGroup } from '../extractor/lib/metadata.ts';
 import { parseTableSpec, withTableSpec } from '../extractor/lib/spec.ts';
-import { codeShape } from '../extractor/lib/vocab.ts';
+import { codeShape, vocab } from '../extractor/lib/vocab.ts';
 import { isRepo, REPO_KEYS, repoDir } from '../extractor/lib/repos.ts';
 import { createSlugger } from '../parse/slug.ts';
 import { assigneesOf, ownerTaskSplit, workIds } from '../extractor/sources/status.ts';
@@ -205,6 +205,24 @@ function input(core: Core, linesOf: LinesOf, env: Env): Input {
 async function rulesPage<T>(inp: Input, path: string, parse: (text: string) => T): Promise<T | undefined> {
   const doc = inp.docs.get(path);
   return doc ? parse((await inp.linesOf(doc)).join('\n')) : undefined;
+}
+
+/**
+ * Run `fn` with the table spec of the bundle's metadata.md and the identifier grammar of its key tables, as the extractor
+ * read them (koine/0.3/A02/T02): the 承接任务 column names the tasks of the founded projects of the project key table
+ * (extractor/sources/status.ts assigneesOf). The grammar is restored after; without the page, `fn` runs as it is.
+ */
+async function withBundleSpec<T>(inp: Input, fn: () => Promise<T>): Promise<T> {
+  const ctx = parseCtx(inp.core.repos.find(r => r.key === 'casxi-build')?.head ?? '');
+  const spec = await rulesPage(inp, METADATA_PAGE, t => parseTableSpec(t, ctx).spec);
+  if (!spec) return fn();
+  const before = idKeys();
+  configureIds(vocab(spec).ids);
+  try {
+    return await withTableSpec(spec, fn);
+  } finally {
+    configureIds(before);
+  }
 }
 
 // ------------------------------------------------------------------------------------------------
@@ -444,7 +462,7 @@ export function fromOwner(owner: string, defined: ReadonlySet<string>): { candid
   const tasks = owners.filter(id => parseWorkId(id)?.isTask);
   const others = owners.filter(id => !parseWorkId(id)?.isTask);
   if (others.length > 0) return { candidate: '?', mechanical: false, basis: `建议归属 names ${others.join(', ')}, which is not a task: ${at(others[0])}` };
-  // The column names only tasks of krepi, kalyx, kosmo, kyto and koine (assigneesOf, check_krepi_stages.py).
+  // The column names only tasks of the founded projects (assigneesOf, check_krepi_stages.py; koine/0.3/A02/T02).
   const offColumn = tasks.filter(id => assigneesOf(`\`${id}\``).problem !== undefined);
   if (offColumn.length > 0) return { candidate: '?', mechanical: false, basis: `建议归属 names ${offColumn.join(', ')}, which the 承接任务 column cannot name: ${at(offColumn[0])}` };
   const unknown = tasks.filter(id => !defined.has(id));
@@ -537,7 +555,7 @@ async function runCandidates(argv: readonly string[], env: Env): Promise<Candida
         if (chosen.length === 0) return { code: 1, stdout: '', stderr: `not a current stage status page: ${opts.page} (pages: ${pages.map(x => x.path).join(', ')})\n` };
         page = chosen[0].path;
       }
-      rows = await assignees(inp, chosen);
+      rows = await withBundleSpec(inp, () => assignees(inp, chosen));
     }
     const out: Candidates = { kind: opts.kind, repos: core.repos.map(r => ({ key: r.key, head: r.head })), ...(page ? { page } : {}), rows };
     return { code: 0, stdout: opts.json ? `${JSON.stringify(out, null, 2)}\n` : formatText(out), stderr: '' };

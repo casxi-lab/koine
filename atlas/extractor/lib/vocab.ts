@@ -10,6 +10,7 @@
 import type { FindingState, ProjectId, ProjectState, Result, Work } from '../../shared/model.ts';
 import type { IdKeys } from '../../shared/ids.ts';
 import { LEGACY_DECISION_LETTERS, LEGACY_FINDING_STATES } from './legacy.ts';
+import { NO_PROJECTS, projectNames } from './projects.ts';
 import { tableSpec, type TableSpec } from './spec.ts';
 
 /** The work state a cancelled task has (not a status page value of the spec). */
@@ -18,9 +19,6 @@ export const CANCELLED: Work = 'CANCELLED';
 /** The members of the model's types (the compiler keeps them equal to the types). */
 const WORK_MEMBERS = { PLANNED: true, 'IN PROGRESS': true, BLOCKED: true, COMPLETE: true, CANCELLED: true } satisfies Record<Work, true>;
 const RESULT_MEMBERS = { 'NOT RUN': true, PASS: true, FAILED: true, QUALIFIED: true } satisfies Record<Result, true>;
-const PROJECT_MEMBERS = {
-  krepi: true, kalyx: true, kosmo: true, kyto: true, koine: true, system: true, cas: true, kyma: true, kamp: true, krino: true, kyklo: true, build: true,
-} satisfies Record<ProjectId, true>;
 const FINDING_STATE_MEMBERS = {
   open: true, absorbed: true, resolved: true, transferred: true, deferred: true, 'awaiting-owner': true, unknown: true,
 } satisfies Record<FindingState, true>;
@@ -59,9 +57,9 @@ export interface Vocab {
   decisionId: RegExp;
   /** The keys of shared/ids.ts. */
   ids: IdKeys;
-  /** The project keys of the key table that the model's ProjectId has, in the table's order. */
+  /** The projects of the key table, in its order (lib/projects.ts). */
   projects: readonly ProjectId[];
-  /** The project keys of the key table that the model's ProjectId does not have (no entity is theirs). */
+  /** The keys of the key table that are not projects (lib/projects.ts PROJECT_RULES.notProjects; no entity is theirs). */
   untypedProjects: readonly string[];
 }
 
@@ -85,6 +83,7 @@ function build(spec: TableSpec | undefined): Vocab {
     ...LEGACY_DECISION_LETTERS.map(l => [l.letter, l.project] as const),
   ]);
   const letters = [...(spec?.decisionLetters().keys() ?? [])];
+  const names = spec ? projectNames(spec) : NO_PROJECTS;
   return {
     works, results,
     workToken: new RegExp(`^(${alt(works)})(?![A-Za-z_])`),
@@ -95,9 +94,9 @@ function build(spec: TableSpec | undefined): Vocab {
     findingProjects, decisionProjects,
     findingId: new RegExp(`^(?:${alt([...findingProjects.keys()])})-\\d{2,3}$`),
     decisionId: new RegExp(`^OD-(?:${alt(letters)})\\d{2,3}$`),
-    ids: { repos: (spec?.repoKeys ?? []).map(k => k.key), findings: [...findingProjects.keys()], decisions: letters },
-    projects: (spec?.projectKeys ?? []).map(p => p.key).filter((k): k is ProjectId => Object.hasOwn(PROJECT_MEMBERS, k)),
-    untypedProjects: (spec?.projectKeys ?? []).map(p => p.key).filter(k => !Object.hasOwn(PROJECT_MEMBERS, k)),
+    ids: { repos: (spec?.repoKeys ?? []).map(k => k.key), findings: [...findingProjects.keys()], decisions: letters, staged: [...names.staged] },
+    projects: names.all,
+    untypedProjects: names.notProjects,
   };
 }
 
