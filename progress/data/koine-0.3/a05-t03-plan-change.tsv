@@ -1,0 +1,52 @@
+location	category	before	after	basis
+plans/koine-0.3.md:3	计数与摘要	页首止于 2026-12-09 的 `koine/0.3/A04/T01` 计划变更：11 个里程碑、36 个任务	加一句：同日的计划变更在 `koine/0.3/A05` 加 `koine/0.3/A05/T03`（承接 DD-277、DD-278），共 11 个里程碑、37 个任务	OD-D375;OD-D376
+plans/koine-0.3.md:20	计数与摘要	阶段门第 1 项：本页的 36 个任务	37 个任务（其余文字不改）	OD-D375;OD-D376;规则推出
+plans/koine-0.3.md:50	计数与摘要	里程碑表 A05：成果到“导入、影子对照与回退的工具（S14）”；3 个任务全部 COMPLETE	成果加“koine 切换之前的台账工具修复”；4 个任务全部 COMPLETE	OD-D375;OD-D376;规则推出
+plans/koine-0.3.md:54	落点	A05 关闭 S13 的实施与 S14 的工具	加“（`koine/0.3/A05/T03` 不关闭代码）”（护栏 3）	设计定
+plans/koine-0.3.md:96	适用范围	AT 适用 `koine/0.3/A05/T00`–`koine/0.3/A05/T02`	至 `koine/0.3/A05/T03`（新行 D6 按 AT）	OD-D375;OD-D376;规则推出
+plans/koine-0.3.md:110	计数与摘要	SR 关闭条件：0.3 的其余 35 个任务	其余 36 个任务	规则推出
+plans/koine-0.3.md:226	依赖	依赖图没有该节点	加孤立节点 `A05T03`（没有边；`koine/0.3/C01/T00` 的等待在前提表）	设计定
+plans/koine-0.3.md:229	依赖	链深一句：最大为 3（2026-12-06 的读数），`koine/0.3/A01/T03` 等各 2；止于 `koine/0.3/A04/T01` 的一句	照检查脚本在本变更上的读数改写：最大为 2，只有 `koine/0.3/A02/T01`，其余不超过 1；加 `koine/0.3/A05/T03`：无验收依赖、没有任务依赖它、链深 1，`koine/0.3/C01/T00` 批 1、批 2 等它，写在前提表	OD-D375;OD-D376;规则推出
+plans/koine-0.3.md:232	依赖	跨里程碑移交：`koine/0.3/C01/T00` 不在列（0）	加 `koine/0.3/C01/T00` 1（`koine/0.3/A05/T03` 的“不含”写 DD-199 等的处置归它）；最大仍为 3	规则推出
+plans/koine-0.3.md:233	依赖	传递下游为 0 的八项	加 `koine/0.3/A05/T03`	规则推出
+plans/koine-0.3.md:234	依赖	开工前提一条链接 OD-D343、OD-D366 的两份计划变更	加“第三、四行见本记录，OD-D375、OD-D376”	OD-D375;OD-D376
+plans/koine-0.3.md:240	依赖	前提表两行	加第三行：`koine/0.3/C01/T00#D1` 等 `koine/0.3/A05/T03#D1`，关系“前提”：批 1 的导入报告在勾 D1 的一批记录合并、台账代理重新固定之前不生成，批 1 不合并	OD-D375;设计定
+plans/koine-0.3.md:241	依赖	前提表	加第四行：`koine/0.3/C01/T00#D3` 等 `koine/0.3/A05/T03`，关系“前提”：批 2 的切换 PR 在前提 COMPLETE、镜像与台账代理重新固定之前不合并；影子期照常累计	OD-D376;设计定
+plans/koine-0.3.md:343	计数与摘要	A05 导言止于 ADR-0076 决策 3–13	加一句：koine 切换之前的台账工具修复由本记录在本节新建（`koine/0.3/A05/T03`）	OD-D375;OD-D376
+plans/koine-0.3.md:345	计数与摘要	A05 退出条件：本节 3 个任务全部 COMPLETE	4 个任务；`koine/0.3/A05/T03` 不关闭代码；另承接 0.3 的 DD-277、DD-278	OD-D375;OD-D376;规则推出
+plans/koine-0.3.md:352	变更	-	新增任务行 `koine/0.3/A05/T03`（全文在本行）：(a) 导入器填回答文件、(b) T56 的 `batch`、(c) 以对端进程的工作目录认项目；判据 D1–D6，M，≤2 个 `atlas/` 的 PR，验收依赖“—”	OD-D375;OD-D376;设计定
+plans/koine-0.3.md:410	排序	排序说明 15 条	加第 16 条：切换前的台账工具修复紧接 koine 的导入与切换	OD-D376
+plans/koine-0.3.md:435	排序	第 21 位为 `koine/0.3/A01/T03`	第 21 位为 `koine/0.3/A05/T03`（线列 A2），其后各位顺延	OD-D376
+plans/koine-0.3.md:436	排序	第 21 位 `koine/0.3/A01/T03`	第 22 位（顺延）	OD-D376
+plans/koine-0.3.md:437	排序	第 22 位 `koine/0.3/A02/T00`	第 23 位（顺延）	OD-D376
+plans/koine-0.3.md:438	排序	第 23 位 `koine/0.3/A02/T02`	第 24 位（顺延）	OD-D376
+plans/koine-0.3.md:439	排序	第 24 位 `koine/0.3/C00/T00`	第 25 位（顺延）	OD-D376
+plans/koine-0.3.md:440	排序	第 25 位 `koine/0.3/A04/T01`	第 26 位（顺延）	OD-D376
+plans/koine-0.3.md:441	排序	第 26 位 `koine/0.3/C00/T01`	第 27 位（顺延）	OD-D376
+plans/koine-0.3.md:442	排序	第 27 位 `koine/0.3/C00/T02`	第 28 位（顺延）	OD-D376
+plans/koine-0.3.md:443	排序	第 28 位 `koine/0.3/C00/T03`	第 29 位（顺延）	OD-D376
+plans/koine-0.3.md:444	排序	第 29 位 `koine/0.3/C00/T04`	第 30 位（顺延）	OD-D376
+plans/koine-0.3.md:445	排序	第 30 位 `koine/0.3/C01/T01`	第 31 位（顺延）	OD-D376
+plans/koine-0.3.md:446	排序	第 31 位 `koine/0.3/C01/T02`	第 32 位（顺延）	OD-D376
+plans/koine-0.3.md:447	排序	第 32 位 `koine/0.3/C01/T03`	第 33 位（顺延）	OD-D376
+plans/koine-0.3.md:448	排序	第 33 位 `koine/0.3/C01/T04`	第 34 位（顺延）	OD-D376
+plans/koine-0.3.md:449	排序	第 34 位 `koine/0.3/A03/T00`	第 35 位（顺延）	OD-D376
+plans/koine-0.3.md:450	排序	第 35 位 `koine/0.3/A02/T01`	第 36 位（顺延）	OD-D376
+plans/koine-0.3.md:451	排序	第 36 位 `koine/0.3/A04/T00`	第 37 位（顺延）	OD-D376
+plans/koine-0.3.md:465	预算	`atlas/` 的 PR：50 个、S/M/L 2 / 12 / 2、止损 75	加 `koine/0.3/A05/T03`（2）；52 个、2 / 13 / 2、止损 78（52×1.5）	OD-D375;OD-D376;规则推出
+plans/koine-0.3.md:468	预算	任务总数 36（S 7、M 26、L 3）；按线分台账线 20 个 PR	37（S 7、M 27、L 3）；台账线 22 个 PR（推进队列线列 A2）	OD-D375;OD-D376;规则推出
+plans/koine-0.3.md:471	预算	估计一条止于 `koine/0.3/A04/T01`：36 个任务、50 个 `atlas/` 的 PR	加一句：37 个任务、52 个 `atlas/` 的 PR；ADR-0074 的复核条件照 OD-D369 只管实例化估算	OD-D375;OD-D376;OD-D369;规则推出
+plans/koine-0.3.md:473	预算	台账专有的止损 (1)：`koine/0.3/A05/T00`–`koine/0.3/A05/T02` 的 PR 合计超过 16 个（11 的 1.5 倍）	至 `koine/0.3/A05/T03`，超过 19 个（13 的 1.5 倍），注明此前的值	设计定
+plans/koine.md:83	计数与摘要	版本表 0.3 一行：11 个里程碑、36 个任务；A05 写“导入与影子”	37 个任务，注明同日另一份计划变更加 `koine/0.3/A05/T03`；A05 加“切换之前的修复”	OD-D375;OD-D376
+plans/koine-target-scope.md:188	计数与摘要	0.3 一节止于 36 个任务	加一句：同日的计划变更加 `koine/0.3/A05/T03`，共 11 个里程碑、37 个任务	OD-D375;OD-D376
+plans/koine-target-scope.md:200	落点	里程碑与代码表 A05 一行：S13 的实施；S14 的工具	加“`koine/0.3/A05/T03`（切换之前的修复）不关闭代码”；不改任何代码的落点	OD-D375;OD-D376;规则推出
+plans/koine-target-scope.md:208	计数与摘要	规模估计：36 个任务、A 主线 16 个、`atlas/` 的 PR 50 个	37 个任务、A 主线 17 个、`atlas/` 的 PR 52 个	OD-D375;OD-D376;规则推出
+progress/projects/koine-0.3.md:7	计数与摘要	导言止于 36 个任务	加一句：同日加 `koine/0.3/A05/T03`，共 11 个里程碑、37 个任务	OD-D375;OD-D376
+progress/projects/koine-0.3.md:21	计数与摘要	里程碑行 A05：COMPLETE / PASS；3 个任务；T00–T02 COMPLETE	IN PROGRESS / NOT RUN；4 个任务；T00–T02 COMPLETE（新任务 PLANNED，由任务行推出）	规则推出
+progress/projects/koine-0.3.md:54	变更	-	加任务行 `koine/0.3/A05/T03`（PLANNED / NOT RUN）：未开工，承接 DD-277、DD-278，链接本记录	OD-D375;OD-D376
+progress/projects/koine-0.3.md:61	变更	状态行 `koine/0.3/C01/T00`：承接含 DD-277、DD-278；链接两份计划变更	承接去掉 DD-277、DD-278；另链接本记录：加前提（第 4 列 281 字符）	OD-D375;OD-D376
+progress/projects/koine-0.3.md:78	排序	“下一步”第 2–6 项为 `koine/0.3/A02/T02`、`koine/0.3/C00/T00`、`koine/0.3/A04/T01`、`koine/0.3/C00/T01`、`koine/0.3/C00/T02`	第 2 项为 `koine/0.3/A05/T03`（活动，未开工），其后为 `koine/0.3/A02/T02`、`koine/0.3/C00/T00`、`koine/0.3/A04/T01`、`koine/0.3/C00/T01`；`koine/0.3/C00/T02`（未开工）落到前 6 个之外、不记 BLOCKED；以 `--worktree` 数据包照 TS-17 一格重算	OD-D376;规则推出
+progress/projects/koine-0.3.md:332	变更	DD-277 的承接任务 `koine/0.3/C01/T00`	承接任务写 `koine/0.3/A05/T03`，行留在上表、仍 OPEN；建议归属末尾加负责人的选择与新的承接任务（OD-D376 与本记录；改归 (i)）	OD-D376;规则推出
+progress/projects/koine-0.3.md:333	变更	DD-278 的承接任务 `koine/0.3/C01/T00`	承接任务写 `koine/0.3/A05/T03`，行留在上表、仍 OPEN；建议归属末尾加负责人的选择（改实现，规则页与 ADR-0080 决策 14 不改）与新的承接任务（改归 (i)）	OD-D376;规则推出
+progress/data/koine-0.3/README.md:49	索引	-	加附表 `a05-t03-plan-change.tsv` 一行	设计定
+-	别线引用	其他项目的页面按位次或编号引用的 koine 0.3 任务	0：其他项目的页面不按位次引用 koine 0.3 的推进队列；按编号引用的 koine 0.3 任务编号不变	规则推出
