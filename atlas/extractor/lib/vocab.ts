@@ -7,7 +7,8 @@
 // registers wrote and the decision numbers of the frozen projects without a letter of the key table are the table of
 // old writings' (lib/legacy.ts).
 
-import type { BundleIds, FindingState, ProjectId, ProjectState, Result, Work } from '../../shared/model.ts';
+import type { FindingState, ProjectId, ProjectState, Result, Work } from '../../shared/model.ts';
+import type { IdKeys } from '../../shared/ids.ts';
 import { LEGACY_DECISION_LETTERS, LEGACY_FINDING_STATES } from './legacy.ts';
 import { NO_PROJECTS, projectNames } from './projects.ts';
 import { tableSpec, type TableSpec } from './spec.ts';
@@ -54,8 +55,8 @@ export interface Vocab {
   findingId: RegExp;
   /** A decision number with a letter of the key table (`OD-K12`). */
   decisionId: RegExp;
-  /** The keys of shared/ids.ts, and the founded projects (Core.ids). */
-  ids: BundleIds;
+  /** The keys of shared/ids.ts. */
+  ids: IdKeys;
   /** The projects of the key table, in its order (lib/projects.ts). */
   projects: readonly ProjectId[];
   /** The keys of the key table that are not projects (lib/projects.ts PROJECT_RULES.notProjects; no entity is theirs). */
@@ -93,10 +94,7 @@ function build(spec: TableSpec | undefined): Vocab {
     findingProjects, decisionProjects,
     findingId: new RegExp(`^(?:${alt([...findingProjects.keys()])})-\\d{2,3}$`),
     decisionId: new RegExp(`^OD-(?:${alt(letters)})\\d{2,3}$`),
-    ids: {
-      repos: (spec?.repoKeys ?? []).map(k => k.key), findings: [...findingProjects.keys()], decisions: letters, staged: [...names.staged],
-      founded: [...names.founded],
-    },
+    ids: { repos: (spec?.repoKeys ?? []).map(k => k.key), findings: [...findingProjects.keys()], decisions: letters, staged: [...names.staged] },
     projects: names.all,
     untypedProjects: names.notProjects,
   };

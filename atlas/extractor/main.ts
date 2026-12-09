@@ -56,6 +56,7 @@ import { BUILD, createContext, diag, sourceRef, type ExtractCtx } from './lib/co
 import { isEntryPoint } from './lib/entry.ts';
 import { readMetadataRules, withMetadataRules } from './lib/metadata.ts';
 import { readTableSpec, SPEC_PAGE, withTableSpec } from './lib/spec.ts';
+import { projectNames } from './lib/projects.ts';
 import { archivedProjects, liveIds, vocab } from './lib/vocab.ts';
 import { ledgerViewOf } from './lib/ledger-view.ts';
 import { claimDiagnostics, lagDiagnostic, shadowDiagnostics, unlinkedPrs } from './ledger-quality.ts';
@@ -173,7 +174,9 @@ export interface BundleOptions {
  */
 export async function buildBundle(ctx: ExtractCtx, opts: BundleOptions): Promise<JoinOutput> {
   const spec = await readTableSpec(ctx);
-  const ids = spec.spec ? vocab(spec.spec).ids : undefined;
+  // The keys of shared/ids.ts for the run, and for the bundle also the founded projects (Core.ids.founded, from which the
+  // site configures the projects it draws; not a key of the identifier grammar).
+  const ids: BundleIds | undefined = spec.spec ? { ...vocab(spec.spec).ids, founded: [...projectNames(spec.spec).founded] } : undefined;
   const before = idKeys();
   configureIds(ids ?? { repos: [], findings: [], decisions: [], staged: [] });
   try {
