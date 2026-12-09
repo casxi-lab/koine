@@ -8,7 +8,7 @@
 | --- | --- | --- |
 | casξ · krepi | IN PROGRESS | [krepi 0.1 状态](projects/krepi-0.1.md)；[0.1 阶段计划](../plans/krepi-0.1.md)、[krepi 交付计划](../plans/krepi.md)、[目标全集](../plans/krepi-target-scope.md)；立项见 [ADR-0017](../docs/decisions/0017-krepi-refoundation.md) 与 [重新立项记录](history/krepi/2026-11-03-refoundation.md) |
 | casξ · kalyx | IN PROGRESS | [kalyx 0.2 状态](projects/kalyx-0.2.md)；[0.2 阶段计划](../plans/kalyx-0.2.md)、[kalyx 交付计划](../plans/kalyx.md)、[目标全集](../plans/kalyx-target-scope.md)；立项见 [ADR-0024](../docs/decisions/0024-kalyx-refoundation.md) 与 [立项记录](history/kalyx/2026-11-06-refoundation.md) |
-| casξ · kosmo | IN PROGRESS | [kosmo 0.1 状态](projects/kosmo-0.1.md)；[0.1 阶段计划](../plans/kosmo-0.1.md)、[kosmo 交付计划](../plans/kosmo.md)、[目标全集](../plans/kosmo-target-scope.md)；立项见 [ADR-0030](../docs/decisions/0030-kosmo-project.md) 与 [立项记录](history/kosmo/2026-11-08-founding.md) |
+| casξ · kosmo | PLANNED | [kosmo 0.2 状态](projects/kosmo-0.2.md)；[0.2 阶段计划](../plans/kosmo-0.2.md)、[kosmo 交付计划](../plans/kosmo.md)、[目标全集](../plans/kosmo-target-scope.md)；立项见 [ADR-0030](../docs/decisions/0030-kosmo-project.md) 与 [立项记录](history/kosmo/2026-11-08-founding.md) |
 | casξ · kyto | IN PROGRESS | [kyto 0.1 状态](projects/kyto-0.1.md)；[0.1 阶段计划](../plans/kyto-0.1.md)、[kyto 交付计划](../plans/kyto.md)、[目标全集](../plans/kyto-target-scope.md)；立项见 [ADR-0031](../docs/decisions/0031-kyma-kyto-hardware-line.md) 与 [立项记录](history/kyma/2026-11-08-founding.md) |
 | casξ · koine | IN PROGRESS | [koine 0.3 状态](projects/koine-0.3.md)；[0.3 阶段计划](../plans/koine-0.3.md)、[koine 交付计划](../plans/koine.md)、[目标全集](../plans/koine-target-scope.md)；立项见 [ADR-0054](../docs/decisions/0054-koine-project.md) 与 [立项记录](history/koine/2026-11-17-founding.md) |
 
