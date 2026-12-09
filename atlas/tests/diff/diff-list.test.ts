@@ -86,8 +86,8 @@ describe('records (no 82; 0.2\'s DD-166, no 89–93; no 96–99)', () => {
   });
 
   it('no 96: a krepi decision record that is also a plan change, by its kind: b', () => {
-    const rows = rowsOf(`${H}/krepi/2026-11-03-layout-tiers-checkpoints.md`, '---\nkind: decision\ndate: 2026-11-03\n---\n\n# 计划变更记录：krepi 的层级与检查点\n\n- 性质：计划变更。\n');
-    expect(pick(rows, 'kind')).toEqual([[['plan-change'], ['decision'], 'b']]);
+    const rows = rowsOf(`${H}/krepi/2026-11-03-layout-tiers-checkpoints.md`, '---\nkind: plan-change\ndate: 2026-11-03\n---\n\n# krepi 仓库内部布局、验证分级与版本检查点（2026-11-03）\n\n- 依据：负责人 2026-11-03 的七项决定。\n');
+    expect(pick(rows, 'kind')).toEqual([[['decision'], ['plan-change'], 'b']]);
     expect(rows[0]).toMatchObject({ source: 'record', project: 'krepi', location: `${H}/krepi/2026-11-03-layout-tiers-checkpoints.md:2`, task: 'koine/0.3/C00/T04' });
   });
 
