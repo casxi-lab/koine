@@ -30,7 +30,8 @@
 //    `origin/ledger` (signatures with the key directory of the first parent), and their pointer
 //    pages against the exception sections; a problem is an error line and exit 1, an info line when
 //    the branch or a key is missing. What it reads is read before step 3, which gets the ADR numbers
-//    voided in the ledger (`--void-adr`).
+//    the ledger voided and still leases (`--void-adr`, `--leased-adr`; DD-265), read whenever the
+//    branch reads, whatever the effectivity table says (DD-266).
 //
 // An exception (git failing) ends the process with Node's status 1 and a stack trace. Exit code 2
 // on a usage error (an unknown option, `--rev` or `--work` missing, empty or given twice, or a
@@ -52,7 +53,7 @@ import { REPO_KEYS } from '../extractor/lib/repos.ts';
 import { sync } from '../extractor/main.ts';
 import { FROZEN_LOCK_PIN_ENV } from '../extractor/sources/cas.ts';
 import { compareWarnings, comparisonLines, definedFindings, matches, parseRegister, REGISTER, REGISTER_TYPE } from './warnings.ts';
-import { judgeLedgerRefs, readLedgerRefs, voidAdrArgs } from './ledger-refs.ts';
+import { adrsRead, judgeLedgerRefs, ledgerAdrArgs, readLedgerRefs } from './ledger-refs.ts';
 import { parseTableSpec, SPEC_PAGE } from '../extractor/lib/spec.ts';
 import { rulesFromTexts, snapshotProblems, snapshotTargets, SPEC_GATE_FROM } from '../extractor/spec-gate.ts';
 import { laDay } from '../extractor/timeline.ts';
@@ -190,9 +191,10 @@ export async function ciExtract(argv: readonly string[], env: NodeJS.ProcessEnv 
   const other = REPO_KEYS.filter(k => k !== BUILD && !(CLONED as readonly string[]).includes(k));
   say(`not cloned (private): ${other.join(', ')}`);
 
-  // Step 7 reads what it needs first: the extractor gets the ADR numbers voided in the ledger.
+  // Step 7 reads what it needs first: the extractor gets the ADR numbers the ledger voided and leases.
   const refs = await readLedgerRefs(checkout, opts.rev);
-  const syncArgs = ['--ref', `${BUILD}=${opts.rev}`, '--out', data, ...voidAdrArgs(refs)];
+  say(`ADR numbers of the ledger: ${adrsRead(refs)}`);
+  const syncArgs = ['--ref', `${BUILD}=${opts.rev}`, '--out', data, ...ledgerAdrArgs(refs)];
   say(`CASXI_REPOS=${repos} npm run sync -- ${syncArgs.join(' ')}`);
   const extractEnv: NodeJS.ProcessEnv = { ...env, CASXI_REPOS: repos };
   delete extractEnv[FROZEN_LOCK_PIN_ENV];

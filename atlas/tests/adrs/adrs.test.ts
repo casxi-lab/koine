@@ -373,6 +373,17 @@ describe('ADR files', () => {
       .toEqual(['ADR numbers must be unique and contiguous from 0001 (gap at 0002; voided in the ledger: 0005)']);
   });
 
+  it('takes ADR numbers the ledger still leases as held, as the voided ones (DD-265, OD-D338)', () => {
+    const set = () => ['0001-multi-repository.md', '0003-extensible-application-platform.md', '0004-raspberry-pi-5-platform.md'].map(n => parse(n));
+    const numbering = (ctx: Parameters<typeof linkAdrs>[1]) => linkAdrs(set(), ctx).diagnostics.filter(d => d.code === 'adr-numbering').map(d => d.message);
+    // ADR-0002 leased and not merged yet, merged after ADR-0003 and ADR-0004, or leased and not used until it is voided
+    expect(numbering({ leasedAdrs: new Set([2]) })).toEqual([]);
+    // with voided ones; leased numbers since merged count once
+    expect(numbering({ voidAdrs: new Set([6]), leasedAdrs: new Set([2, 3, 4, 5]) })).toEqual([]);
+    // a leased number does not stand for another one
+    expect(numbering({ leasedAdrs: new Set([3, 5]) })).toEqual(['ADR numbers must be unique and contiguous from 0001 (gap at 0002; leased in the ledger, not merged: 0005)']);
+  });
+
   it('reads creation and amendments from the first-parent log', () => {
     const c = (sha: string, pr: number | undefined, changes: [string, string, string?][]) => ({
       sha, parents: [], t: '2026-11-01T00:00:00-07:00', ct: 0, author: '', authorEmail: '', subject: '', body: '',

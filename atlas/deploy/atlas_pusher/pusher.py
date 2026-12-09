@@ -338,8 +338,8 @@ class Pusher:
     def generate(self, atlas_dir, out_dir, review=None):
         """Run the extractor of `atlas_dir` on the mirrors; the bundle lands in `out_dir` (named data).
         `review`: the periodic review's result file, whose diagnostics join the bundle's. The extractor
-        reads the ledger's voided ADR numbers itself at the mirrored main, as the CI entry passes them
-        (its `readVoidAdrs`; koine's DD-260), so `adr-numbering` takes them as gaps here too."""
+        reads the ledger's voided and leased ADR numbers itself at the mirrored main, as the CI entry passes
+        them (its `readLedgerAdrs`; koine's DD-260, DD-265, DD-266), so `adr-numbering` takes them as held here too."""
         out_dir.parent.mkdir(parents=True, exist_ok=True)
         extra = ["--ledger-review", str(review)] if review else []
         self.run_cmd([str(atlas_dir / "node_modules" / ".bin" / "tsx"), "extractor/main.ts", "--out", str(out_dir), *extra],

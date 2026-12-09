@@ -1514,8 +1514,11 @@ function compareRelations(id: EntityId, fm: AdrRelationX[], prose: AdrRelationX[
  * takes as gaps; the CI entry reads them from the ledger branch (koine/0.3/A05/T01 D3, inventory
  * row 43), and `npm run sync` the same way at origin/main and in a working tree (DD-260). There are
  * none before every project has read 台账; a project's rollback voids its ADR numbers not merged (OD-D331).
+ * `leasedAdrs`: ADR numbers the ledger still leases, held as the voided ones are (DD-265, OD-D338): a
+ * number leased and not merged yet, merged after a later one, or leased and not used until it is voided;
+ * read and given with the voided ones, whatever the effectivity table says (DD-266).
  */
-export function linkAdrs(parsed: ParsedAdr[], ctx?: { src?: (path: string, line?: number) => SourceRef; voidAdrs?: ReadonlySet<number> }): Part {
+export function linkAdrs(parsed: ParsedAdr[], ctx?: { src?: (path: string, line?: number) => SourceRef; voidAdrs?: ReadonlySet<number>; leasedAdrs?: ReadonlySet<number> }): Part {
   const part = emptyPart();
   // The relation types whose target notes the relating ADR: the relation type table's 要加注记 column (T21), none without it.
   const noted: ReadonlySet<string> = metadataRules()?.notedRelations ?? new Set();
@@ -1525,11 +1528,13 @@ export function linkAdrs(parsed: ParsedAdr[], ctx?: { src?: (path: string, line?
 
   const nums = numbered.map(p => p.adr.number).sort((a, b) => a - b);
   const dup = nums.filter((n, i) => nums.indexOf(n) !== i);
-  // The ADRs' numbers and the voided ones together run from 0001 without a gap.
-  const held = [...new Set([...nums, ...(ctx?.voidAdrs ?? [])])].sort((a, b) => a - b);
+  // The ADRs' numbers and the ledger's placeholders, voided or still leased (DD-265), together run from 0001 without a gap.
+  const held = [...new Set([...nums, ...(ctx?.voidAdrs ?? []), ...(ctx?.leasedAdrs ?? [])])].sort((a, b) => a - b);
   const gap = held.findIndex((n, i) => n !== i + 1);
   if (dup.length > 0 || gap !== -1) {
-    const voided = ctx?.voidAdrs?.size ? `; voided in the ledger: ${[...ctx.voidAdrs].sort((a, b) => a - b).map(pad4).join(', ')}` : '';
+    const leased = [...(ctx?.leasedAdrs ?? [])].filter(n => !nums.includes(n)).sort((a, b) => a - b);
+    const voided = (ctx?.voidAdrs?.size ? `; voided in the ledger: ${[...ctx.voidAdrs].sort((a, b) => a - b).map(pad4).join(', ')}` : '')
+      + (leased.length > 0 ? `; leased in the ledger, not merged: ${leased.map(pad4).join(', ')}` : '');
     part.diagnostics.push(diag('error', 'adr-numbering', `ADR numbers must be unique and contiguous from 0001 (${dup.length > 0 ? `duplicates ${dup.join(', ')}` : `gap at ${pad4(gap + 1)}`}${voided})`));
   }
 
@@ -1656,18 +1661,18 @@ export async function extractAdrs(ctx: ExtractCtx): Promise<AdrsPart> {
 /**
  * The two judgments of check-docs.py's validate_decisions that koine/0.3/A01/T02 batch 3 moved here (port map row 7):
  * `adr-alias`, the redirect stub, when it is there, is ALIAS_BODY exactly and the two ADRs it names start with their
- * titles; and the numbering (linkAdrs's `adr-numbering`, from the titles, the voided numbers as held) retains ADR-0001 to
- * ADR-0007, so that a numbering contiguous from 0001 with fewer than seven ADRs is the error too. `texts`: the files of
- * docs/decisions/ at the commit read; `found`: what linkAdrs reported. Not on a head read as history (checked by the
- * checker of its time) nor in a run without a table spec, as the other checks batch 3 moved.
+ * titles; and the numbering (linkAdrs's `adr-numbering`, from the titles, the voided and the leased numbers as held)
+ * retains ADR-0001 to ADR-0007, so that a numbering contiguous from 0001 with fewer than seven ADRs is the error too.
+ * `texts`: the files of docs/decisions/ at the commit read; `found`: what linkAdrs reported. Not on a head read as
+ * history (checked by the checker of its time) nor in a run without a table spec, as the other checks batch 3 moved.
  */
-export function decisionIdentities(texts: ReadonlyMap<string, string>, found: readonly Diagnostic[], parsed: readonly ParsedAdr[], ctx: ParseCtx & { voidAdrs?: ReadonlySet<number> }): Diagnostic[] {
+export function decisionIdentities(texts: ReadonlyMap<string, string>, found: readonly Diagnostic[], parsed: readonly ParsedAdr[], ctx: ParseCtx & { voidAdrs?: ReadonlySet<number>; leasedAdrs?: ReadonlySet<number> }): Diagnostic[] {
   const out: Diagnostic[] = [];
   const body = (path: string) => (texts.has(path) ? checkDocsProse(texts.get(path)!).lines.join('\n') : '');
   if (texts.has(ALIAS_PATH) && (body(ALIAS_PATH) !== ALIAS_BODY || ALIAS_NAMED.some(([path, title]) => !body(path).replace(/^\n+/, '').startsWith(title)))) {
     out.push(diag('error', 'adr-alias', 'historical decision alias must retain its exact redirects and canonical identities', ctx.src(ALIAS_PATH)));
   }
-  const held = new Set([...parsed.filter(p => p.adr.status !== 'redirect').map(p => p.adr.number), ...(ctx.voidAdrs ?? [])]);
+  const held = new Set([...parsed.filter(p => p.adr.status !== 'redirect').map(p => p.adr.number), ...(ctx.voidAdrs ?? []), ...(ctx.leasedAdrs ?? [])]);
   if (!found.some(d => d.code === 'adr-numbering') && held.size < ADR_RETAINED) {
     out.push(diag('error', 'adr-numbering', `ADR numbers must retain ADR-0001 through ADR-${pad4(ADR_RETAINED)} (found ${held.size})`));
   }

@@ -6,13 +6,14 @@
 // branch, ledger with them) and the public key directory atlas/ledger/keys/ at `base`. It judges no
 // claim: what it reports depends only on the change from `base` to `rev` and on what the export
 // holds (row 48). git runs read-only; the extractor reads the branch only for the projects in 台账
-// (extractor/lib/ledger-view.ts), not its leases: the step gives it the voided ADR numbers (`--void-adr`).
+// (extractor/lib/ledger-view.ts), not its leases: the step gives it the ADR numbers the ledger voided and
+// leases (`--void-adr`, `--leased-adr`).
 //
 // - Which projects: those whose row of the effectivity table (T55, docs/governance/tracking.md) reads
 //   台账 at `base`, read with ledger/agent/effectivity.ts (the one reader, row 51): numbers are judged
 //   as the table read before the change (rows 41, 42), so a pull request that turns a row from 影子
 //   or 已回退 into 台账 is judged as before it, and a project without a row, in 影子 or in 已回退,
-//   is not judged. Without such a project the step reads nothing else.
+//   is not judged. Without such a project the step judges nothing (it still reads the ADR numbers, below).
 // - Numbers (rows 36–40, 50): the finding and decision numbers of the prefixes the ledger leases
 //   (the ledger spec's lease sizes; the frozen projects' prefixes are not leased) on every line the
 //   change adds to a record of such a project (`progress/history/<project>/…md`; YAML head and body,
@@ -41,6 +42,11 @@
 //   its YAML head, the lease's signature verified; a voided one is left to the extractor: the ADR
 //   numbers voided in the ledger (segments of ADR in the state void) go to it, and its
 //   `adr-numbering` takes them as gaps.
+// - The ADR numbers the extractor takes as held (DD-265, DD-266; OD-D338): those voided and those still
+//   leased (segments of ADR in the state leased: an ADR not merged yet, merged after a later one, or
+//   leased and not used until a void), read from the branch's main group whenever the branch reads,
+//   whatever the effectivity table says (after the last project in 台账 rolled back too); when they are
+//   not read, `adrsNotRead` says why.
 // - Pointer pages (rows 44, 45): the current stage status page of such a project (the stage of its
 //   row at `base`; krepi's milestone pages `<p>-<x.y>-<m>.md` too) reads the same at `rev` as at
 //   `base` outside the exception sections POINTER_EXCEPTIONS gives (指向页, 例外节), unless the change
@@ -256,6 +262,10 @@ export interface LedgerRefs {
   infoOnly?: string;
   /** Voided ADR numbers of the ledger, for `npm run sync -- --void-adr`. */
   voidAdrs: number[];
+  /** ADR numbers the ledger still leases, for `npm run sync -- --leased-adr` (DD-265). */
+  leasedAdrs: number[];
+  /** Why the ledger's ADR numbers were not read (no branch, a branch or a spec that does not read); undefined when read (DD-266). */
+  adrsNotRead?: string;
 }
 
 const rowsDiffer = (a: readonly EffectivityRow[], b: readonly EffectivityRow[], project: string) => {
@@ -267,18 +277,63 @@ const rowsDiffer = (a: readonly EffectivityRow[], b: readonly EffectivityRow[], 
 export async function readLedgerRefs(checkout: string, rev: string): Promise<LedgerRefs> {
   const git = new GitRepo(checkout, 'casxi-build');
   try {
-    return await readWith(git, rev);
+    const { refs, projection } = await readWith(git, rev);
+    await readAdrs(refs, git, refs.base ?? rev, projection);
+    return refs;
   } finally {
     git.close();
   }
 }
 
-async function readWith(git: GitRepo, rev: string): Promise<LedgerRefs> {
-  const out: LedgerRefs = { rev, lines: [], ledger: new Map(), rowChanged: new Set(), allLedger: false, voidAdrs: [] };
+/**
+ * The ADR numbers of the ledger's main group that ADR numbering takes as held (DD-265, DD-266; OD-D338): the voided
+ * and the still leased, whatever the effectivity table says. `projection`: the branch's, when the step read it; else
+ * the branch is read here with the ledger spec of `at`'s metadata.md. Sets `voidAdrs` and `leasedAdrs`, or `adrsNotRead`.
+ */
+async function readAdrs(out: LedgerRefs, git: GitRepo, at: string, projection?: Projection): Promise<void> {
+  let p = projection;
+  if (!p) {
+    const why = await (async (): Promise<string | Projection> => {
+      const metadata = await git.tryRun(['show', '--no-textconv', `${at}:${SPEC_PAGE}`]);
+      if (metadata === undefined) return `${SPEC_PAGE} is not at ${at.slice(0, 8)}`;
+      const { spec: table } = parseTableSpec(metadata, parseCtx(at));
+      if (!table) return `${SPEC_PAGE} at ${at.slice(0, 8)} gives no table spec`;
+      let spec: LedgerSpec;
+      try {
+        spec = ledgerSpec(table);
+      } catch (e) {
+        return `the ledger spec at ${at.slice(0, 8)} cannot be built: ${(e as Error).message}`;
+      }
+      const tip = (await git.tryRun(['rev-parse', '--verify', '--quiet', `${LEDGER_TIP}^{commit}`]))?.trim();
+      if (!tip) return 'the ledger branch origin/ledger does not exist';
+      try {
+        return replay(spec, (await loadBranch(branchRepo(git), tip)).events);
+      } catch (e) {
+        if (!(e instanceof BranchError)) throw e;
+        return `origin/ledger ${tip.slice(0, 8)} does not read: ${e.message}`;
+      }
+    })();
+    if (typeof why === 'string') {
+      out.adrsNotRead = why;
+      return;
+    }
+    p = why;
+  }
+  const adr = Object.hasOwn(p.groups.main.leases, 'ADR') ? p.groups.main.leases.ADR.segments : [];
+  for (const s of adr) {
+    for (let n = s.from; n <= s.to && n <= 9999; n++) {
+      if (s.state === 'void') out.voidAdrs.push(n);
+      else if (s.state === 'leased') out.leasedAdrs.push(n);
+    }
+  }
+}
+
+async function readWith(git: GitRepo, rev: string): Promise<{ refs: LedgerRefs; projection?: Projection }> {
+  const out: LedgerRefs = { rev, lines: [], ledger: new Map(), rowChanged: new Set(), allLedger: false, voidAdrs: [], leasedAdrs: [] };
   const base = (await git.tryRun(['rev-parse', '--verify', '--quiet', `${rev}^1^{commit}`]))?.trim();
   if (!base) {
     out.lines.push(`info: ledger references: ${rev} has no first parent; not judged`);
-    return out;
+    return { refs: out };
   }
   out.base = base;
   const at = base.slice(0, 8);
@@ -299,12 +354,12 @@ async function readWith(git: GitRepo, rev: string): Promise<LedgerRefs> {
   const before = await tableAt(base);
   if (typeof before === 'string') {
     out.lines.push(`info: ledger references: the effectivity table at the first parent ${at} does not read (${before}); not judged`);
-    return out;
+    return { refs: out };
   }
   out.ledger = ledgerStages(before.rows);
   if (out.ledger.size === 0) {
     out.lines.push(`ledger references: no project reads 台账 in the effectivity table at the first parent ${at}; nothing to judge`);
-    return out;
+    return { refs: out };
   }
   out.lines.push(`ledger references: at the first parent ${at} in 台账: ${[...out.ledger].map(([p, s]) => `${p} ${s}`).join(', ')}`);
   const after = await tableAt(rev);
@@ -315,7 +370,7 @@ async function readWith(git: GitRepo, rev: string): Promise<LedgerRefs> {
     spec = ledgerSpec(before.table);
   } catch (e) {
     out.lines.push(`error: ledger-ref-spec: the ledger spec at the first parent ${at} cannot be built: ${(e as Error).message}`);
-    return out;
+    return { refs: out };
   }
   out.spec = spec;
   const leasing = leasedPrefixes(spec).projects;
@@ -346,7 +401,7 @@ async function readWith(git: GitRepo, rev: string): Promise<LedgerRefs> {
     out.infoOnly = 'the ledger branch origin/ledger does not exist';
     out.lines.push(`info: ledger references: ${out.infoOnly}; numbers are not read, and the step reports info only`);
     if (keysError) out.lines.push(`info: ${keysError}`);
-    return out;
+    return { refs: out };
   }
   if (keysError) out.lines.push(`error: ${keysError}`);
   const repo = branchRepo(git);
@@ -362,7 +417,7 @@ async function readWith(git: GitRepo, rev: string): Promise<LedgerRefs> {
     const level = noKey ? 'info' : 'error';
     out.lines.push(`${level}: ledger-ref-branch: origin/ledger ${tip.slice(0, 8)} does not read: ${e.message}`);
     if (noKey) out.infoOnly = noKey;
-    return out;
+    return { refs: out };
   }
   const projection = replay(spec, events);
   out.view = { projection, events: new Map(events.map(ev => [ev.seq, ev])), ...(keys && !noKey ? { keys } : {}), head: { seq: events.at(-1)?.seq ?? 0, ...(headAt ? { at: headAt } : {}) } };
@@ -371,9 +426,7 @@ async function readWith(git: GitRepo, rev: string): Promise<LedgerRefs> {
     out.infoOnly = noKey;
     out.lines.push(`info: ledger references: ${noKey}; the step reports info only`);
   }
-  const adr = Object.hasOwn(projection.groups.main.leases, 'ADR') ? projection.groups.main.leases.ADR.segments : [];
-  for (const s of adr) if (s.state === 'void') for (let n = s.from; n <= s.to && n <= 9999; n++) out.voidAdrs.push(n);
-  return out;
+  return { refs: out, projection };
 }
 
 /** A checkout's commits as loadBranch reads the ledger branch (here, and the writing tool's local preview). */
@@ -519,5 +572,13 @@ export async function numbersInGit(git: GitRepo, commit: string, tokens: readonl
   return found;
 }
 
-/** The arguments that give the voided ADR numbers to `npm run sync`. */
-export const voidAdrArgs = (refs: Pick<LedgerRefs, 'voidAdrs'>): string[] => refs.voidAdrs.flatMap(n => ['--void-adr', pad4(n)]);
+/** What was read of the ledger's ADR numbers, as one phrase: the voided and the leased, or why none were read (DD-266). */
+export const adrsRead = (refs: Pick<LedgerRefs, 'voidAdrs' | 'leasedAdrs' | 'adrsNotRead'>): string => {
+  if (refs.adrsNotRead !== undefined) return `not read (${refs.adrsNotRead})`;
+  const list = (ns: readonly number[]) => (ns.length > 0 ? ns.map(pad4).join(', ') : 'none');
+  return `voided ${list(refs.voidAdrs)}; leased ${list(refs.leasedAdrs)}`;
+};
+
+/** The arguments that give the ledger's voided and leased ADR numbers to `npm run sync` (DD-265). */
+export const ledgerAdrArgs = (refs: Pick<LedgerRefs, 'voidAdrs' | 'leasedAdrs'>): string[] =>
+  [...refs.voidAdrs.flatMap(n => ['--void-adr', pad4(n)]), ...refs.leasedAdrs.flatMap(n => ['--leased-adr', pad4(n)])];
