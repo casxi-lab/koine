@@ -17,7 +17,7 @@
 | koine/0.3/A01 | COMPLETE | PASS | 单一解析器；4 个任务；T00–T03 COMPLETE |
 | koine/0.3/A02 | IN PROGRESS | NOT RUN | 抽取器按字段读；3 个任务；T00 IN PROGRESS |
 | koine/0.3/A03 | IN PROGRESS | NOT RUN | 写入工具与 skill；2 个任务；T01 IN PROGRESS |
-| koine/0.3/A04 | PLANNED | NOT RUN | 预留；1 个任务 |
+| koine/0.3/A04 | IN PROGRESS | NOT RUN | 预留；1 个任务；T00 IN PROGRESS |
 | koine/0.3/A05 | COMPLETE | PASS | 台账；3 个任务；T00–T02 COMPLETE |
 | koine/0.3/C00 | IN PROGRESS | NOT RUN | 存量的机械迁移（git 一侧）；6 个任务；T05 COMPLETE |
 | koine/0.3/C01 | PLANNED | NOT RUN | 台账的导入与按项目切换；5 个任务 |
@@ -46,7 +46,7 @@
 | koine/0.3/A02/T02 | PLANNED | NOT RUN | 未开工；[计划变更](../history/koine/2026-12-08-a02-t02-plan-change.md)新增；开工前提 `koine/0.3/A02/T00` 的 D1 已勾（[批 3](../history/koine/2026-12-08-a02-t00-batch3.md)，OD-D343） |
 | koine/0.3/A03/T00 | PLANNED | NOT RUN | 未开工；承接 0.2 的 [DD-162](koine-0.2.md#发现登记)；[计划变更](../history/koine/2026-12-03-ledger-plan-change.md)改写，[计划变更](../history/koine/2026-12-05-a03-t00-plan-change.md)给 D3 加单份记录七项 |
 | koine/0.3/A03/T01 | IN PROGRESS | NOT RUN | D2、D3 勾选，D1 53/59；[批 5](../history/koine/2026-12-08-a03-t01-batch5.md)；纳入 [DD-191、DD-197、DD-203、DD-207、DD-217、DD-227、DD-233、DD-240–DD-243、DD-260、DD-264–DD-266、DD-272](#已处置)；登记 DD-271；[计划变更](../history/koine/2026-12-08-a03-t01-dd264-dd265-dd266-plan-change.md)；预算 M，≤6 个 `atlas/` 的 PR，用 5 |
-| koine/0.3/A04/T00 | PLANNED | NOT RUN | 预留，已处置 7 项，承接 [DD-274](#发现登记)；[开工](../history/koine/2026-12-03-a04-t00-start.md)、[批 5](../history/koine/2026-12-07-a04-t00-batch5.md)、[批 6](../history/koine/2026-12-08-a04-t00-batch6.md)；预算 L，≤8 个 PR，用 7 |
+| koine/0.3/A04/T00 | IN PROGRESS | NOT RUN | 预留，已处置 7 项，承接 [DD-274](#发现登记)；[开工](../history/koine/2026-12-03-a04-t00-start.md)、[批 5](../history/koine/2026-12-07-a04-t00-batch5.md)、[批 6](../history/koine/2026-12-08-a04-t00-batch6.md)；预算 L，≤8 个 PR，用 7 |
 | koine/0.3/A05/T00 | COMPLETE | PASS | D1–D6 勾选；[开工](../history/koine/2026-12-04-a05-t00-start.md)、[关闭](../history/koine/2026-12-05-a05-t00-close.md)、[计划变更](../history/koine/2026-12-05-a05-t00-dd213-plan-change.md)；登记 DD-203、DD-204、DD-213、DD-214、DD-216、DD-217；预算 L，≤5 个 `atlas/` 的 PR，用 4 |
 | koine/0.3/A05/T01 | COMPLETE | PASS | D1–D6 勾选；[关闭](../history/koine/2026-12-07-a05-t01-close.md)；[DD-208、DD-222](#已处置) ABSORBED，纳入 [DD-204](#发现登记) 的标签一项；登记 [DD-236–DD-238](#发现登记)；计划变更：[D4](../history/koine/2026-12-06-a05-t01-plan-change.md)、[D1](../history/koine/2026-12-06-a05-t01-dd222-plan-change.md)；预算 M，≤3 个 `atlas/` 的 PR，用 3 |
 | koine/0.3/A05/T02 | COMPLETE | PASS | D1–D6 勾选（D3 104/104）；[开工](../history/koine/2026-12-06-a05-t02-start.md)、[关闭](../history/koine/2026-12-08-a05-t02-close.md)；DD-214、DD-224、DD-230、DD-234 ABSORBED；登记 [DD-240、DD-241、DD-243](#发现登记)；计划变更见[开工记录](../history/koine/2026-12-06-a05-t02-start.md#计划变更)；预算 M，≤3 个 `atlas/` 的 PR，用 3 |
