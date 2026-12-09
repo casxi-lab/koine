@@ -1111,8 +1111,9 @@ export interface CodeSegment {
     /** The page's version for 本版, else the item's versions. */
     versions: EntityId[];
     /**
-     * The codes, each with the bracket after it: its part name in this segment, or its instantiation ids where
-     * the bracket is those (each 、-separated piece an instantiation id, ranges expanded).
+     * The codes, each with the brackets after it: its part name in this segment, its instantiation ids where a
+     * bracket is those (each 、-separated piece an instantiation id, ranges expanded), or both, the part name's
+     * bracket first (OD-D363).
      */
     codes: { code: EntityId; part?: string; instantiatedAs?: EntityId[]; outside?: true }[];
   }[];
