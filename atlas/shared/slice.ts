@@ -92,8 +92,9 @@ export type DependencyPart = 'row' | 'status' | 'record';
  * What a `prerequisite` segment's row says, as the bundle's edges read it (in kyto 0.1's variant of
  * the table, a cell written 同上 as the row above's): the task and its criteria that wait in the
  * row, in the order of Task.criteria (the task first), each once; what they wait on or lock (the
- * edges' ends: a task, milestone or criterion of this or another project, a tag `<project>@<tag>`,
- * an entry reference `scope:<project>:<name>`), each once, in the order first met; and the row's
+ * edges' ends: a task, milestone or criterion of this or another project, a checkpoint
+ * `<project>@<tag>` (the version `<project>@<x.y>` when the tag has no checkpoint), an entry reference
+ * `scope:<project>:<name>`), each once, in the order first met; and the row's
  * relation, `criterion-prereq` for 前提 and `locks` for 锁定. Not counted in the layer's bytes.
  */
 export interface SlicePrerequisite {
