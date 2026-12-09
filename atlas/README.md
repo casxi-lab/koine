@@ -2173,11 +2173,11 @@ koine/0.3/A05/T02 D1 and D2), in `ledger/import/`:
   table; the texts are the events' (question, options, answer, the answer's day in
   America/Los_Angeles), 记入 links `recordedIn` (T57's recorded_in, else `—`). The rows the ledger
   added or moved come after the imported ones, or before them in a table the page wrote newest first
-  (krepi's 已决定). Before the cutover the page is authoritative and the rendered page is the page as
-  imported, though the replayed records may already hold a finding otherwise (a record's `absorbs`
-  the page has not followed; T61 shows the ledger's). The relative
-  links resolve only where the page is put back in its place on main (a rollback, D5), not on the
-  `ledger` branch, as a design decision (review 1 L3).
+  (krepi's 已决定). Before the cutover and after a rollback (已回退 reads as 影子) the page is
+  authoritative and the rendered page is the page as imported, though the replayed records may
+  already hold a finding otherwise (a record's `absorbs` the page has not followed; T61 shows the
+  ledger's). The relative links resolve only where the page is put back in its place on main (a
+  rollback, D5), not on the `ledger` branch, as a design decision (review 1 L3).
 - `compare.ts`: the rendered page against the page, the seven tables' headers and rows; white space
   at a cell's ends and the columns' alignment, a relative link's target (both sides resolved to the
   root) and inline code's backticks are taken out first (OD-D285 question 2), and every difference

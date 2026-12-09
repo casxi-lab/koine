@@ -21,9 +21,10 @@
 //   in its table; their texts from the events (question, options, answer; the answer's day in
 //   America/Los_Angeles) and 记入 from `recordedIn` (T57's recorded_in). The rows the ledger added
 //   or moved come after the imported ones, or before them in a table written newest first. Before
-//   the cutover the page is authoritative and the rendered page is the page as imported: the
-//   replayed records may already hold a finding otherwise than the page (a record's `absorbs` the
-//   page has not followed), which T61 shows and the page's comparison does not take as the page's.
+//   the cutover and after a rollback (已回退 reads as 影子) the page is authoritative and the
+//   rendered page is the page as imported: the replayed records may already hold a finding
+//   otherwise than the page (a record's `absorbs` the page has not followed), which T61 shows and
+//   the page's comparison does not take as the page's.
 // Each section's intro is the imported one (`section.intro`), as written, between its heading and its
 // table (DD-241): what the extractor reads in an intro (the sources of kosmo's findings, the decisions
 // kyto and krepi wrote in prose) reads the same here as on the page, so the shadow comparison finds no

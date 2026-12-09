@@ -234,7 +234,8 @@ export function rollbackPages(i: RollbackInput): Map<string, string> {
       if (!r) continue;
       // the rendered section: the ledger's intro (DD-241), then the table; the intro written is the page's before the
       // cutover, the ledger's where there is none (the same text: the ledger imported it, and it does not change while
-      // the project is switched)
+      // the project is switched once the mirror no longer reads the pointer page at the cutover's merge, DD-264; until
+      // then that merge rewrites it, with the tables' rows, to the pointer page's)
       const rendered = trimBlank(r);
       const first = rendered.findIndex(isTable);
       const rows = first === -1 ? [] : rendered.slice(first);
