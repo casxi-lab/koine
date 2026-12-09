@@ -36,11 +36,15 @@ const core = (ids?: IdKeys): Core => ({
 });
 
 describe('the staged projects of a bundle that does not name them (koine/0.3/A02/T02)', () => {
-  it('stages none before a bundle is read, and the projects of its version entities after one without Core.ids', async () => {
-    const { buildAtlas, idKeys, parsed, scanRefs } = await fresh();
-    // Neither a spec nor a bundle: no key, no staged project; System's and CAS's work IDs keep their own shapes.
+  it('stages none in a process that has read neither a spec nor a bundle', async () => {
+    const { idKeys, parsed } = await fresh();
+    // No key, no staged project; System's and CAS's work IDs keep their own shapes.
     expect(idKeys()).toEqual({ repos: [], findings: [], decisions: [], staged: [] });
     expect(parsed('krepi/0.1/F00/T00', 'system/M01', 'cas/0.5/F00/T00')).toEqual([null, 'system', 'cas']);
+  });
+
+  it('stages the projects of the version entities of a bundle without Core.ids', async () => {
+    const { buildAtlas, idKeys, parsed, scanRefs } = await fresh();
     buildAtlas(core());
     // The projects of the version entities, in their order, but CAS; the other keys stay unknown, as before the change.
     expect(idKeys()).toEqual({ repos: [], findings: [], decisions: [], staged: ['kamp', 'krepi'] });
@@ -53,10 +57,10 @@ describe('the staged projects of a bundle that does not name them (koine/0.3/A02
 
   it('configures the keys of a Core.ids without staged with the projects of the version entities, and takes a staged it names', async () => {
     const { buildAtlas, idKeys, parsed, stagedProjectsOf } = await fresh();
-    expect(stagedProjectsOf(core())).toEqual(['kamp', 'krepi']);
     buildAtlas(core({ repos: ['krepi'], findings: ['KD'], decisions: ['K'] }));
     expect(idKeys()).toEqual({ repos: ['krepi'], findings: ['KD'], decisions: ['K'], staged: ['kamp', 'krepi'] });
     expect(parsed('kamp/0.1/N00/T01', 'kalyx/0.1/F00/T00')).toEqual(['kamp', null]);
+    expect(stagedProjectsOf(core())).toEqual(['kamp', 'krepi']);
     // A bundle of this atlas/ names them (the spec's key table): read as named, not from its versions.
     buildAtlas(core({ repos: ['krepi'], findings: ['KD'], decisions: ['K'], staged: ['krepi', 'kalyx'] }));
     expect(idKeys().staged).toEqual(['krepi', 'kalyx']);
