@@ -2246,8 +2246,8 @@ koine/0.3/A05/T02 D1 and D2), in `ledger/import/`:
   so the rendered page does not stay at the cutover's facts; its records are the reconciler's, not
   replayed (`readHere`, DD-264). Both readings need the row's change and the page's change in one
   first-parent commit: the cutover and the rollback pull requests are merged with a merge commit or
-  squashed, not rebased or fast-forwarded, where a commit with the page changed and the row not yet is
-  read as an ordinary one and a pointer page there writes the facts `removed` (DD-271, OD-D346;
+  squashed, not rebased or fast-forwarded, where the two can land on different commits and one that
+  reads the pointer page as the project's page writes its facts `removed` (DD-271, OD-D346;
   koine/0.3/C01/T00 writes the merge method into the cutover and rollback steps). A commit the plan
   view cannot answer holds the import or the mirror there (alarm, nothing written).
   Each commit it follows starts from a copy of the projection the agent keeps (`Kept`, handed to the
