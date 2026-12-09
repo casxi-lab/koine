@@ -229,8 +229,7 @@ npm run sync -- --worktree /path/to/koine-worktree --out /path/to/scratch/data
   the numbers of a frozen or archived project (`Project.state`), with decision numbers without a
   letter, are archived namespaces: their register rows are not entities. The spec of a run is the
   one at the head read (`--ref`, `--worktree`): `buildBundle` runs the extractors with it, and the
-  bundle carries its keys (`Core.ids`; also the founded projects, `founded`, from which the site
-  configures the projects it draws: Project styles, below), from which the site, `slice` and `query` configure the
+  bundle carries its keys (`Core.ids`), from which the site, `slice` and `query` configure the
   identifier grammar (`src/data/atlas.ts` `buildAtlas`, `shared/ids.ts` `configureIds`; before that
   no repository key, finding prefix or decision letter is known, and no project is staged: of the
   work IDs only System's and CAS's, with their own shapes, are read). A bundle written before
@@ -238,7 +237,9 @@ npm run sync -- --worktree /path/to/koine-worktree --out /path/to/scratch/data
   `staged`): `buildAtlas` reads them from the bundle's own version entities (`<project>@<x.y>`,
   their kind and project only, no text), leaving out System and CAS (`stagedProjectsOf`); without
   `Core.ids` it configures the staged projects alone (`configureStaged`), and the other keys stay
-  unknown, as before. `candidates assignees` configures the grammar from the bundle's metadata.md.
+  unknown, as before. `Core.ids` also names the founded projects (`founded`, the key table's in
+  its order), from which `buildAtlas` configures the projects the site draws (Project styles,
+  below). `candidates assignees` configures the grammar from the bundle's metadata.md.
   A head whose page has no `## 表类型` section (a commit before
   ADR-0078, as `--ref` or `replay` read them) is history: it is read with the spec of the
   repository's main head (`origin/main`, else `main`) and every page with the old headers below,
@@ -265,7 +266,8 @@ npm run sync -- --worktree /path/to/koine-worktree --out /path/to/scratch/data
   judging it; every other project, a project founded later too, writes only its own, an error
   otherwise; OD-D355, DD-276) and koine's three readings of its TS-17 cell (`reservedFirst`,
   `passOver`, `noteWaits`). A project founded by its row of the table and its pages needs no change
-  here (the invented project kzeta, `tests/fixtures/kzeta/` and `tests/plans/kzeta.test.ts`): a project without tables of its own has its target scope read by L02 and L07 (`parseCodeScope`
+  here (the invented project kzeta: `tests/fixtures/kzeta/`, `tests/plans/kzeta.test.ts`): a
+  project without tables of its own has its target scope read by L02 and L07 (`parseCodeScope`
   of `extractor/sources/plans-scope.ts`), its codes by its row's 代码的形状 (D3), and the readings
   without a rule of their own (the guardrail of stage depth, krepi's ledger tables, kyto's retired
   IDs, the repository aliases of `projectRepo` in `extractor/sources/records.ts`) stay with the

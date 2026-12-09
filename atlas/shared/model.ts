@@ -1320,7 +1320,6 @@ export interface RepoInfo {
   url: string;                     // https://github.com/<owner>/<name>
 }
 
-/** data/core.json */
 /**
  * The keys of the table spec a bundle carries (Core.ids): those of the identifier grammar (shared/ids.ts IdKeys), and
  * the founded projects of the project key table (主线字母 not "—", OD-D356), in its order (extractor/lib/projects.ts),
@@ -1331,6 +1330,7 @@ export interface BundleIds extends IdKeys {
   founded?: ProjectId[];
 }
 
+/** data/core.json */
 export interface Core {
   schema: 1;
   generatedAt: Time;
