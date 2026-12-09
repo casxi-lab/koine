@@ -1775,8 +1775,12 @@ are flags named after them (`--asked-by`), as main's ledger spec gives the form:
 takes commas or the flag again, a list of text the flag once per item, `--agents` is
 `<writers>+<reviewers>+<verifiers>` or a total, a field that is one value or a list (`finding.transfer`'s
 `to` and `to_id`) is given as a list (`--to krepi,kalyx --to-id -,CD-40`), an answer file's SHA-256 is computed from its bytes,
-and `slots.set`'s `stage` defaults to the project's row (DD-233). Beside them: `start <task> --record
-<path>` (the start's `claim.propose`, made when the start record's pull request opens), `submit
+and `slots.set`'s `stage` defaults to the project's row (DD-233). An answer file (`--file` of
+`decision.answer` and `task.unpause`) is written as its path in the project group's artifacts
+directory (`artifacts/` beside the worktrees' root), as koine's `metadata.md` (事件) asks: a relative
+path is looked up there first, then from the working directory, and a file that lies in that
+directory is written relative to it (`answerFile` in `forms.ts`; found in the D5 trial, below).
+Beside them: `start <task> --record <path>` (the start's `claim.propose`, made when the start record's pull request opens), `submit
 --draft <file>`, `take <prefix>`, `fill <file> …`, `flush`, `id verify` and `pending`. There is no
 `replay` and no `status`: the agent posts what waits itself, and every answer says what waits and
 what was refused when posted later.
@@ -1812,6 +1816,16 @@ what was refused when posted later.
   record the branch adds or changes, what it claims as the reconciler reads it, the claims of it the
   ledger holds proposed and not yet confirmed, and the numbers new on it. Both read numbers as the CI
   step does (`ci/ledger-refs.ts`).
+- A trial on the test service (koine/0.3/A03/T01 D5; Export and the key directory, below). Start
+  `npm run -s ledger:test-service -- --dir <short new dir> --worktrees <the worktrees' root> --reconcile`
+  (koine reads 影子 there by default); for the plan the guards read to be the real one, push a commit
+  with main's `progress/history/` to its `origin.git` main, so the mirror and the reconciler read the
+  records. Then, from the task's worktree, run the tool with `--koine <dir>/koine --worktrees
+  <the worktrees' root>`, `ATLAS_LEDGER_SOCKET=<dir>/sock/s` and `ATLAS_LEDGER_AGENT_USER=$(id -u)`:
+  each command previewed with `--json` (the draft) and written with `submit --draft <file> --write`
+  is stored in mode `shadow` and exported to `origin.git`'s `ledger` (`events/`; the shadow group is
+  in no snapshot). The trial of D5 wrote a start, a batch open, a stop, a finding, a decision answer
+  (after its question) and two leases this way.
 - Exit: 0 done, 1 refused (or a collision), 2 usage, 3 the agent unreachable, 4 the peer is not the
   agent's user. Tests: `tests/ledger/write.test.ts` (each command previewed, written and refused, the
   drafts, the stale expect, the numbers and the two precedents of `id verify`, the socket's peer, the
@@ -1874,8 +1888,13 @@ project.
   records merged: the ledger's `record.merged` when it holds every record of the task, else the plan's
   order (below). `NextStepsFn` is the type the shadow comparison of koine/0.3/A05/T02 D4 is given.
 - `planView` answers the guards' `PlanView` and the reconciler's `ReconcilePlan` (in a slot,
-  dependencies COMPLETE, the last record merged, the stage closed, a task's criteria, cancelled):
-  `undefined` only where the plan has no stage for the task.
+  dependencies COMPLETE, the last record merged, the last batch its merged records give, the stage
+  closed, a task's criteria, cancelled): `undefined` only where the plan has no stage for the task.
+- The batch a task is at (`currentBatch`) is the larger of the one the ledger opened (`batch.open`,
+  `batch.phase`) and the largest `batch` of its merged batch records (batch, close, stop, decision,
+  single): a task that ran batches before its project's import holds no batch event for them, so
+  `open-batch`, the 下一步 item and the guard of `batch.open` (批号连续) all name the batch after its
+  last record, not batch 1 (found in koine/0.3/A03/T01's D5 trial).
 - `ledger/plan.ts` reads the plan at a commit of a koine clone: the stage plans of the overview's
   current stages (and any stage asked for, such as the effectivity table's) by the extractor's own
   `parseStagePlan`, and the YAML heads of the records under `progress/history/<project>/` naming their
