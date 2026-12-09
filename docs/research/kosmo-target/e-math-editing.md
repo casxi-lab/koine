@@ -220,7 +220,7 @@ pub enum Motion { Left, Right, Up, Down, LineStart, LineEnd, BlockStart, BlockEn
 
 - E01 的表示；二维导航随 E09 的模板与版面查询。
 - 光标的绘制与按键进入：框架的事件传播与命中测试（K 域的 K07）、逻辑键到命令的绑定（K08）；剪切与粘贴的系统一侧在框架的剪贴板 API（W 域的 W10，0.2）。
-- 设备上：方向键的数量与布局取决于 kyma 的键盘选型，可能影响二维导航的规则。
+- 设备上：方向键的数量与布局取决于 kyto 的键盘选型，可能影响二维导航的规则。
 
 **工程要点**
 
@@ -242,7 +242,7 @@ pub enum Motion { Left, Right, Up, Down, LineStart, LineEnd, BlockStart, BlockEn
 
 **风险**
 
-- 几何式与结构式导航的不一致会让用户迷惑；设备键盘的方向键数量与布局（kyma 的键盘选型）可能改变规则。
+- 几何式与结构式导航的不一致会让用户迷惑；设备键盘的方向键数量与布局（kyto 的键盘选型）可能改变规则。
 - 删除含光标的结构等边角情形是缺陷高发处。
 - “向上”在历史与槽位之间的歧义若在不同应用中各自处理，行为会分叉。
 
@@ -683,7 +683,7 @@ kalyx 0.1 的规则：输入是 UTF-8，记号都是 ASCII；标识符是 ASCII 
 **前置条件**
 
 - kalyx 各版本的标识符规则与保留名；IF-03 中的字形映射表（E16）。
-- 设备键盘的 alpha 层：负责人 2026-11-09 已定（A5 子项）：层状态与长按由 kosmo 显示服务器持有；产品键盘的布局在 kyma 的键盘选型之后（K 域的 K02，0.5）。
+- 设备键盘的 alpha 层：负责人 2026-11-09 已定（A5 子项）：层状态与长按由 kosmo 显示服务器持有；产品键盘的布局在 kyto 的键盘选型之后（K 域的 K02，0.5）。
 - 字体覆盖：界面所用的两款固定字体与以后的数学字体要覆盖映射表中的字形（G 域的 G05、W 域的 W09 的字体覆盖检查）。
 
 **工程要点**
@@ -1245,7 +1245,7 @@ impl UndoStack {
 
 **功能描述**
 
-IF-03 是 kosmo 与 kalyx 之间的公式转换约定（接口清单：`casxi-build@51cefbdc:docs/architecture/interfaces.md:13`「编辑结构到语义表达式、结果视图、光标与未完成输入、精确/近似显示」）。约定写在 casxi-build 的 `docs/architecture/formula-conversion.md`，由接口清单的 IF-03 一行链接；kosmo 侧的规则另写进 kosmo 的 `docs/architecture.md`（英文，不写接口代码）。E16 是约定中 kosmo 一侧的条款（输入与显示两部分），以及它们随 kalyx 版本的修订方式与核对方式：每条标“自哪个 kalyx 版本”，每次 kalyx 升级修订一次并送会签。CAS 一侧的落点已由 kalyx 的计划写入（`casxi-build@51cefbdc:plans/kalyx-target-scope.md:416`「编辑结构、光标与未完成输入归 kosmo」）：BC-PARSE 在 0.1、P0 在 0.2、A0 的 `approx` 在 0.3、P1 与 P2 在 0.7。
+IF-03 是 kosmo 与 kalyx 之间的公式转换约定（接口清单：`koine@dc7e16bc:docs/architecture/interfaces.md:18`「编辑结构到语义表达式、结果视图、光标与未完成输入、精确/近似显示」）。约定写在 casxi-build 的 `docs/architecture/formula-conversion.md`，由接口清单的 IF-03 一行链接；kosmo 侧的规则另写进 kosmo 的 `docs/architecture.md`（英文，不写接口代码）。E16 是约定中 kosmo 一侧的条款（输入与显示两部分），以及它们随 kalyx 版本的修订方式与核对方式：每条标“自哪个 kalyx 版本”，每次 kalyx 升级修订一次并送会签。CAS 一侧的落点已由 kalyx 的计划写入（`casxi-build@51cefbdc:plans/kalyx-target-scope.md:416`「编辑结构、光标与未完成输入归 kosmo」）：BC-PARSE 在 0.1、P0 在 0.2、A0 的 `approx` 在 0.3、P1 与 P2 在 0.7。
 
 **示例**
 
