@@ -1,6 +1,6 @@
 no	location	last_line	hits	kind	item	disposition	target	group	basis	note
 1	atlas/shared/model.ts:30	34	3	type	ProjectId 列举 12 个项目键	key-table	取项目键表首列的值，类型不再列举；值由规格核对	ids	search;input	开工输入 koine@8853af87 :31
-2	atlas/extractor/lib/vocab.ts:21	23	1	list	PROJECT_MEMBERS 与 ProjectId 对齐	key-table	随 ProjectId 删去；键表的行都是项目，不再有 untypedProjects	ids	search	-
+2	atlas/extractor/lib/vocab.ts:21	23	1	list	PROJECT_MEMBERS 与 ProjectId 对齐	key-table	随 ProjectId 删去；键表的行除例外名单所列的 ktema 外都是项目（OD-D361）：ktema 列进 OD-D355 的那一处名单，作“项目键表中的仓库键、不是项目”，不生成项目实体，info spec-key-untyped 照报	ids	search	-
 3	atlas/shared/ids.ts:7	7	1	keyed	STREAMS：各项目的主线字母	key-table	照键表“主线字母”一列；kyma 的 EMHF（键表为“—”）作归档项目的旧写法保留，关闭时作例外核对	ids	search	-
 4	atlas/shared/ids.ts:8	8	1	list	STAGE_PROJECTS：有阶段的项目	key-table	已立项的项目（判法见开工记录 D2）与 kyma 的旧编号	ids	search;input	开工输入 koine@8853af87 :8
 5	atlas/shared/ids.ts:12	12	1	regex	STAGED：阶段编号的项目前缀	key-table	由键表的项目键与主线字母生成（IdKeys）	ids	search	-
