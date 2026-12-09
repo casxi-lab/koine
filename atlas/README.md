@@ -1223,8 +1223,31 @@ npm run -s slice -- krepi/0.1/F00/T02 --json --data /path/to/scratch/data
      segment gives; see below.
   8. `dependency`: for each task it depends on (milestones and ranges expanded), that task's plan
      row, its status row and one line of each of its records (as in 4).
-  9. `context`: the entries of the `context` key of the task's latest start record, in the order
+  9. `prerequisite`: each row of a prerequisite table (T06 of koine's
+     `docs/governance/metadata.md`, ADR-0079 decision 8) in which the task or one of its criteria
+     waits, once however many of them wait in it and whatever it names, by path and line; see
+     below.
+  10. `context`: the entries of the `context` key of the task's latest start record, in the order
      written (`HistoryRecord.context`, which the extractor reads from the front matter; see below).
+- Prerequisite rows (item 9): the source lines of the edges the extractor reads from a prerequisite
+  table, `criterion-prereq` for 前提 and `locks` for 锁定 (the reading of the tables is above), that
+  start at the task or one of its criteria: structured and not `declared` (a version's summary of
+  them starts at the version). A prerequisite clause of the task's own row (declared, or prose with
+  a prerequisite marker) is in its `task-row` segment and gives none; a row none of whose references
+  is an entity of the bundle has no edge left after the join, and a row whose edges another row, or
+  a declared clause of the task's own row on the same page, already state (the extractor keeps one
+  edge per waiting criterion, prerequisite and kind) has none of its own, so neither gives a
+  segment. The JSON's `prerequisite` says who waits in the row (the task's ids, in the order of
+  `Task.criteria`), on what (the edges' ends: tasks, milestones and criteria of this project or
+  another, checkpoints (a tag without one is read as its version), entry references) and the
+  relation; the row of a prerequisite in another project is on the waiting task's plan as any other
+  is, the other project's ids in `on`. Only the row is taken: the lines of what is waited on are not
+  (a task waited on that is also a dependency has its rows and records in `dependency`, once), nor
+  the rows in which other tasks wait on this one. In kyto 0.1's variant of the table (without 关系), a
+  cell written 同上 is quoted as written: `on` holds the prerequisites it stands for, as the extractor
+  read them; the slice does not give what a 未满足时 cell so written stands for (the edges' `unmet`
+  holds it). Over the cap the rows come before the `context` segments, which are cut first; a row
+  cut or dropped is listed as the other segments are, with its note.
 - Component sections (item 7): of each component, first by heading, every level-2 section whose
   heading text, trimmed, is one of these (`COMPONENT_HEADINGS` in `slice/main.ts`): in
   `contract.md` Entry points, Interface, State fields, Open obligations and Current deviations; in
@@ -1259,7 +1282,7 @@ npm run -s slice -- krepi/0.1/F00/T02 --json --data /path/to/scratch/data
   `context` segment or a pointer of a legacy document carries `lifecycle` and its `successor`s, and
   a pointer to a frozen or archived document its `lifecycle`. Only documents of the bundle have a
   lifecycle: another koine file a context entry names is read through git as before. The other
-  segments (1–8) have no lifecycle: the task's own plan row, status row, records and so on (a task
+  segments (1–9) have no lifecycle: the task's own plan row, status row, records and so on (a task
   of an archived project, cas or kyma, has them in archived files, and they are sliced as before),
   and the component sections, which come from the implementation repositories (koine's
   `docs/governance/documents.md#生命周期`: lifecycles do not change the two layers).
@@ -1282,7 +1305,7 @@ npm run -s slice -- krepi/0.1/F00/T02 --json --data /path/to/scratch/data
   a file at that commit. The key is not read at all, and the output says so, when the bundle's
   start-record template (`templates/task-start.md`) has no `context` key in its front matter: the
   bundle was read at a commit from before the key. A task without a start record, or whose latest
-  start record has no `context` key, has no item 9; the output says which. A leading `./` of an
+  start record has no `context` key, has no item 10; the output says which. A leading `./` of an
   entry's path is dropped (`./plans/koine.md` is `plans/koine.md`).
 - Pointers: what the segments (all of them, before the cap) cite, each once, in the order first
   cited, without the text: its title, path, commit and size in bytes. In this order:
@@ -1330,11 +1353,13 @@ npm run -s slice -- krepi/0.1/F00/T02 --json --data /path/to/scratch/data
   followed by the block code, the decision or finding id, the section id (`component
   section:krepi:docs/domains/memory/page-tables/contract.md#entry-points`), the context entry
   (`context plans/koine.md#任务行与执行`) or the ADR id (`adr ADR-0056`), or for a dependency by the
-  task and the part (`row`, `status` or `record`); `<lines>` is `<first>` or `<first>-<last>`;
+  task and the part (`row`, `status` or `record`); the task's own rows, records and prerequisite
+  rows are named by the kind alone; `<lines>` is `<first>` or `<first>-<last>`;
   the commit is abbreviated to 7 characters (a pointer without one has no `@<commit>`); `<size>`
   is `<bytes> bytes`, for a truncated segment the lines and bytes kept of the whole, for a pointer of
   unknown size `unknown bytes`; a record's line ends with its kind, day and file size; a
-  `component` segment's line ends with `; <component>, by <heading, anchor or context>`, and a `component`
+  `prerequisite` segment's line, dropped too, ends with `; waiting <id>, <id>, …; on <id>, …`
+  (`; locks <id>, …` for 锁定); a `component` segment's line ends with `; <component>, by <heading, anchor or context>`, and a `component`
   pointer has the same before its note; a pointer has its title when it has one and its note when
   it has one (a `component` pointer always has one). Before the line `pointers`, each component
   the task names is a line `component  <component>  <n> sections; <ref>, <ref>, …` (`1 section`
@@ -1363,9 +1388,10 @@ npm run -s slice -- krepi/0.1/F00/T02 --json --data /path/to/scratch/data
   them byte for byte. Both slice with an empty `CASXI_REPOS`, so nothing is read through git (the
   component sections are pointers); the cut bundle also holds the components a task names, the
   sections taken, the task's criteria and its own records (their lines with an anchor), which the
-  slice reads the anchors from again. The command checks the cut bundle's slices against the real
-  bundle's and writes nothing when they differ. Run it when the slice's output changes on purpose,
-  and review the diff.
+  slice reads the anchors from again. It holds no edges, so a golden task with prerequisite rows
+  would fail the check that follows (none of the four has any). The command checks the cut
+  bundle's slices against the real bundle's and writes nothing when they differ. Run it when the
+  slice's output changes on purpose, and review the diff.
 
 `npm run replay` measures how well the slice covers what start records cite. It runs the
 extractor on the commit just before each start record was added, slices the task there with the
