@@ -20,14 +20,26 @@
 //
 // Relations (scopeRelations, krepiCrossProject): 「name」 references in 前提 cells and the krepi
 // 跨项目条目 table become target-scope edges between scope items, tasks and milestones.
+//
+// 三格的文法 (koine/0.3/A02/T00 D1): each cell of L01–L11 and T36 that the spec's grammar reads, written so as
+// a whole (lib/three-cells.ts, the gate's judgement), is read into `cells` of its entry (ScopeCells) and
+// the T36 edges' `entries`; a cell not written so leaves its field out (OD-D319 question 4). The readings
+// above are not switched (D5): the fields beside `cells` read as before, whichever writing a page has. Only
+// where the old reading cannot read a writing of the grammar at all is the new one taken: a kalyx catalogue
+// code that its catalogue's landing places (written so) and neither 整体落点 nor 拆分的代码 lists is an
+// entry (with no versions until the switch, koine/0.3/A02/T01), no `scope-unplaced`.
 
 import { posix } from 'node:path';
-import type { Diagnostic, Edge, EntityId, Md, ProjectId, ScopeCodePart, ScopeItem } from '../../shared/model.ts';
+import type { Diagnostic, Edge, EntityId, EntryRef, LandingPart, Md, ProjectId, ScopeCells, ScopeCodePart, ScopeItem } from '../../shared/model.ts';
 import { parseWorkId, scanRefs } from '../../shared/ids.ts';
 import { diag, type ParseCtx } from '../lib/context.ts';
-import { parseMd, type MdDoc, type MdSection, type MdTable } from '../../parse/md.ts';
+import { parseMd, type MdDoc, type MdRow, type MdSection, type MdTable } from '../../parse/md.ts';
 import { codeShape } from '../lib/vocab.ts';
-import { bindTable, cellAt, headerText, tableSpec, typedTables, type BoundTable } from '../lib/spec.ts';
+import { bindTable, cellAt, headerText, plainAt, tableSpec, typedTables, type BoundTable } from '../lib/spec.ts';
+import {
+  codeProject, entryRefsIn, partVersions, readAliases, readCodeSegments, readEntryRef, readLanding, readLandingItem, readLines, readPrerequisites,
+  readState, splitOutside, type CellReading,
+} from '../lib/three-cells.ts';
 import { cell, KREPI_TARGET_CODES, KREPI_TARGET_PAGE, NONE, plain, splitTop, uniq } from './plans-util.ts';
 
 /** A scope item with the fields the model does not have yet (see model_requests). */
@@ -72,6 +84,57 @@ function item(project: ProjectId, key: string, title: string, fields: Partial<Pl
 
 const prereqs = (raw: string | undefined): Md[] => (raw && !NONE.test(raw.trim()) ? splitTop(raw, '；') : []);
 
+// ---- 三格的文法 (koine/0.3/A02/T00 D1) ----
+
+/**
+ * How `project`'s cells are read by 三格的文法: the words and key tables of the run's spec and the project's
+ * version ids in the version table's order; undefined without the spec's section (nothing is read then).
+ */
+export function cellReading(project: ProjectId, versions: readonly EntityId[], spec = tableSpec()): CellReading | undefined {
+  return spec?.threeCells ? { words: spec.threeCells, keys: spec, project, versions } : undefined;
+}
+
+/** `cells` without the fields not read (undefined; a cell read as none, “—”, keeps its empty list); undefined when none is left. */
+function cellsOf(c: ScopeCells): { cells?: ScopeCells } {
+  const out = Object.fromEntries(Object.entries(c).filter(([, v]) => v !== undefined)) as ScopeCells;
+  return Object.keys(out).length > 0 ? { cells: out } : {};
+}
+
+/** The plain text of column `i` of a bound row (as the gate reads it), or undefined. */
+const plainCell = (b: BoundTable, row: MdRow, i: number) => plainAt(b, row, i)?.trim();
+
+/** A landing cell read, or undefined (no reading, no column, or not written as the grammar says). */
+const landingOf = (r: CellReading | undefined, text: string | undefined, entryNotes = false): LandingPart[] | undefined =>
+  (r && text !== undefined ? readLanding(text, r, { entryNotes }) : undefined);
+
+/** An entry reference list (；-separated, 条目引用) read, or undefined when any piece is none. */
+function entryRefsOf(r: CellReading | undefined, text: string | undefined): EntryRef[] | undefined {
+  if (!r || text === undefined || text.trim() === '') return undefined;
+  const refs = splitOutside(text.replace(/`/g, ''), '；').map(x => readEntryRef(x, r.words.projects, r.words.relative));
+  return refs.every(x => x !== undefined) ? refs as EntryRef[] : undefined;
+}
+
+/** A code list cell (代码列表: codes separated by 、, notes in brackets left out) read as the project's codes, or undefined. */
+function codeListOf(r: CellReading | undefined, text: string | undefined): EntityId[] | undefined {
+  if (!r || text === undefined) return undefined;
+  const codes = text.replace(/`/g, '').replace(/（[^（）]*）/g, '').trim().split('、').map(x => x.trim());
+  return codes.every(c => codeProject(c, r.project, r.keys)) ? codes.map(c => scopeId(r.project, c)) : undefined;
+}
+
+/** The instantiation states of the spec (the value type 实例化状态). */
+const states = () => tableSpec()?.enumeration('实例化状态') ?? [];
+
+/**
+ * A code's cells: its landing (the catalogue's cell, else `whole`, a kalyx 整体落点 row read), its split row and
+ * the versions (the union of the split parts', else the landing's); `extra` the other cells of the row.
+ */
+function codeCells(r: CellReading | undefined, landing: string | undefined, split: string | undefined, extra: ScopeCells = {}, whole?: LandingPart[]): { cells?: ScopeCells } {
+  if (!r) return {};
+  const l = landingOf(r, landing) ?? whole, sp = landingOf(r, split, r.project === 'krepi');
+  const versions = sp ? partVersions(sp, r) : l ? partVersions(l, r) : undefined;
+  return cellsOf({ ...extra, landing: l, split: sp, versions });
+}
+
 /** Labels of the krepi 代码 cell whose codes land in no numbered version. */
 const UNPLACED_PARTS = new Set(['浮动', '待定', '不排']);
 
@@ -82,11 +145,15 @@ const UNPLACED_PARTS = new Set(['浮动', '待定', '不排']);
  * 第一次实例化: no numbered version, the section title is the landing). Codes come from the code
  * catalogue (`codes`, plans/krepi-target-codes.md): one item per code (level 'code').
  */
-/** `legacy`: the text is a version in history, read with the old headers of lib/legacy.ts too. */
-export function parseKrepiScope(text: string, path: string, ctx: ParseCtx, pages: Readonly<Record<string, string>> = {}, codes?: string, legacy = false): ScopeParse {
+/**
+ * `legacy`: the text is a version in history, read with the old headers of lib/legacy.ts too. `order`:
+ * krepi's version ids in the version table's order, for the cells 三格的文法 reads.
+ */
+export function parseKrepiScope(text: string, path: string, ctx: ParseCtx, pages: Readonly<Record<string, string>> = {}, codes?: string, legacy = false, order: readonly EntityId[] = []): ScopeParse {
   const doc = parseMd(text);
   const out: ScopeParse = { items: [], diagnostics: [] };
-  const catalogue = codes !== undefined ? parseKrepiCodes(codes, KREPI_TARGET_CODES, ctx) : undefined;
+  const reading = cellReading('krepi', order);
+  const catalogue = codes !== undefined ? parseKrepiCodes(codes, KREPI_TARGET_CODES, ctx, reading) : undefined;
   const known = catalogue ? new Set(catalogue.items.map(c => c.code.code!)) : undefined;
   // L10: 条目, 内容, 代码, 覆盖需求, 承接的旧任务, 前提与待决定, 状态.
   const rows = (p: string, version: EntityId | undefined, { t, b }: { t: MdTable; b: BoundTable }, landing?: string) => {
@@ -108,6 +175,14 @@ export function parseKrepiScope(text: string, path: string, ctx: ParseCtx, pages
       const versions = uniq([...(version ? [version] : []), ...parts.flatMap(x => (x.version ? [x.version] : []))]);
       const text = cellAt(b, row, 1) ?? '';
       const covers = cellAt(b, row, 3);
+      // 三格的文法: the 代码 cell by segment, 前提与待决定 by clause (its pending decisions too), 状态 and the former names.
+      const aliases = readAliases(cellName);
+      const cells = reading ? cellsOf({
+        segments: codeCell !== undefined ? readCodeSegments(plainCell(b, row, 2) ?? '', reading, version) : undefined,
+        prerequisites: b.col(5) !== -1 ? readPrerequisites(cellAt(b, row, 5) ?? '', reading, { pending: true }) : undefined,
+        state: status !== undefined ? readState(plainCell(b, row, 6) ?? '', states()) : undefined,
+        aliases: aliases.length > 0 ? aliases : undefined,
+      }) : {};
       out.items.push(item('krepi', name, name, {
         text: former ? `${former[1]}。${text}` : text, versions, prerequisites: prereqs(cellAt(b, row, 5)),
         ...(status ? { status } : {}), ...(covers ? { covers } : {}),
@@ -115,6 +190,7 @@ export function parseKrepiScope(text: string, path: string, ctx: ParseCtx, pages
         ...(codeParts.length > 0 ? { codeParts, codes: uniq(codeParts.flatMap(x => x.codes)) } : {}),
         ...instantiation(status),
         summary: text,
+        ...cells,
       }, ctx.src(p, row.line)));
     }
   };
@@ -190,7 +266,8 @@ interface KrepiCode { code: PlanScopeItem; itemNames: string[] }
  * 名称 | 各部分的落点 |`: the text of a split code) and the 代码清单 table (`| 版本 | 代码 | 个数 |`,
  * checked against the landings).
  */
-export function parseKrepiCodes(text: string, path: string, ctx: ParseCtx): { items: KrepiCode[]; diagnostics: Diagnostic[] } {
+/** `reading`: how the cells 三格的文法 reads are read (cellReading), none without it. */
+export function parseKrepiCodes(text: string, path: string, ctx: ParseCtx, reading?: CellReading): { items: KrepiCode[]; diagnostics: Diagnostic[] } {
   const doc = parseMd(text);
   const items: KrepiCode[] = [], diagnostics: Diagnostic[] = [];
   const cat = doc.section('代码目录', 2);
@@ -200,7 +277,11 @@ export function parseKrepiCodes(text: string, path: string, ctx: ParseCtx): { it
   const splitTable = typedTables(doc.tables(), 'L07')[0];
   const split = splitTable?.t;
   const parts = new Map<string, Md>();
-  for (const row of split?.rows ?? []) parts.set(plain(row.cells[0] ?? ''), cellAt(splitTable!.b, row, 2) ?? '');
+  const partsPlain = new Map<string, string>();
+  for (const row of split?.rows ?? []) {
+    parts.set(plain(row.cells[0] ?? ''), cellAt(splitTable!.b, row, 2) ?? '');
+    partsPlain.set(plain(row.cells[0] ?? ''), plainCell(splitTable!.b, row, 2) ?? '');
+  }
   for (const { t, b } of tables) {
     const domain = t.section?.title;
     for (const row of t.rows) {
@@ -224,6 +305,7 @@ export function parseKrepiCodes(text: string, path: string, ctx: ParseCtx): { it
           ...(itemNames.length === 0 && plain(attached) && !NONE.test(plain(attached)) ? { attachedText: attached } : {}),
           ...(assurance && !NONE.test(assurance) ? { assurance } : {}),
           ...(research ? { research } : {}),
+          ...codeCells(reading, plainCell(b, row, 4), partsPlain.get(code), { attached: entryRefsOf(reading, plainCell(b, row, 2)) }),
         }, ctx.src(path, row.line)),
         itemNames,
       });
@@ -296,14 +378,15 @@ export function rangeVersions(project: string, raw: string, order: readonly Enti
 /** `legacy`: the text is a version in history, read with the old headers of lib/legacy.ts too. */
 export function parseKytoScope(text: string, path: string, ctx: ParseCtx, openVersion?: EntityId, order: readonly EntityId[] = [], legacy = false): ScopeParse {
   const doc = parseMd(text);
-  const out = kytoItems(doc, path, ctx, openVersion, order, legacy);
-  const codes = parseKytoCodes(doc, path, ctx);
+  const reading = cellReading('kyto', order);
+  const out = kytoItems(doc, path, ctx, openVersion, order, legacy, reading);
+  const codes = parseKytoCodes(doc, path, ctx, reading);
   out.items.push(...codes.items);
   out.diagnostics.push(...codes.diagnostics);
   return out;
 }
 
-function kytoItems(doc: MdDoc, path: string, ctx: ParseCtx, openVersion: EntityId | undefined, order: readonly EntityId[], legacy: boolean): ScopeParse {
+function kytoItems(doc: MdDoc, path: string, ctx: ParseCtx, openVersion: EntityId | undefined, order: readonly EntityId[], legacy: boolean, reading?: CellReading): ScopeParse {
   const out: ScopeParse = { items: [], diagnostics: [] };
   // L11: 条目, 内容, 代码, 需求编号, 前提, 落点（横握；翻盖；共用）, 状态.
   const found = typedTables(doc.tables(), 'L11', legacy)[0];
@@ -325,10 +408,18 @@ function kytoItems(doc: MdDoc, path: string, ctx: ParseCtx, openVersion: EntityI
       ...(inst.instantiatedAs ?? []).map(id => parseWorkId(id)).filter(w => w?.stage).map(w => `${w!.project}@${w!.stage}`),
       ...(landing !== undefined ? rangeVersions('kyto', landing, order) : !full && openVersion ? [openVersion] : []),
     ]);
+    // 三格的文法: the 代码 column (DD-112), 前提 by clause, 落点 by line and 状态.
+    const cells = reading ? cellsOf({
+      codes: codeListOf(reading, plainCell(b, row, 2)),
+      prerequisites: preCol >= 0 ? readPrerequisites(cell(row, preCol), reading) : undefined,
+      lines: landCol >= 0 ? readLines(plainCell(b, row, 5) ?? '', reading) : undefined,
+      state: readState(plainCell(b, row, 6) ?? '', states()),
+    }) : {};
     out.items.push(item('kyto', name, name, {
       text: cellAt(b, row, 1) ?? '', versions, prerequisites: prereqs(preCol >= 0 ? cell(row, preCol) : undefined), status,
       ...(landing ? { landing } : {}),
       ...(cellAt(b, row, 3) ? { covers: cellAt(b, row, 3) } : {}), ...inst, summary: cellAt(b, row, 1) ?? '',
+      ...cells,
     }, ctx.src(path, row.line)));
   }
   dupes(out, path, ctx);
@@ -349,14 +440,18 @@ function kytoItems(doc: MdDoc, path: string, ctx: ParseCtx, openVersion: EntityI
  * the number of codes read (`scope-count-mismatch`). Without the section (commits before ADR-0041)
  * there are no codes and nothing is reported.
  */
-export function parseKytoCodes(doc: MdDoc, path: string, ctx: ParseCtx): ScopeParse {
+export function parseKytoCodes(doc: MdDoc, path: string, ctx: ParseCtx, reading?: CellReading): ScopeParse {
   const out: ScopeParse = { items: [], diagnostics: [] };
   const cat = doc.section('代码目录', 2);
   if (!cat) return out;
   // L07: 代码, 名称, 各部分的落点; L04: 代码, 名称, 归属, 落点.
   const splitTable = typedTables(doc.tables(), 'L07')[0];
   const parts = new Map<string, Md>();
-  for (const row of splitTable?.t.rows ?? []) parts.set(plain(row.cells[0] ?? ''), cellAt(splitTable!.b, row, 2) ?? '');
+  const partsPlain = new Map<string, string>();
+  for (const row of splitTable?.t.rows ?? []) {
+    parts.set(plain(row.cells[0] ?? ''), cellAt(splitTable!.b, row, 2) ?? '');
+    partsPlain.set(plain(row.cells[0] ?? ''), plainCell(splitTable!.b, row, 2) ?? '');
+  }
   const header = headerText('L04');
   const first = tableSpec()?.name('L04', 0);
   const tables = first === undefined ? [] : doc.tables(cat).filter(t => t.headers[0] === first);
@@ -387,10 +482,12 @@ export function parseKytoCodes(doc: MdDoc, path: string, ctx: ParseCtx): ScopePa
       const research = link ? researchRef(path, link.url) : undefined;
       const linked = research?.path.startsWith('docs/research/') ? research : undefined;
       if (!linked) out.diagnostics.push(diag('warning', 'scope-code-research', `${path}: ${code} links no file under docs/research/; read without a research section`, ctx.src(path, row.line)));
+      // The versions by 落点 (0.1's DD-112) are read into `cells` only: `versions` stays empty until the switch (koine/0.3/A02/T01).
       out.items.push(item('kyto', code, `${code} ${plain(name)}`, {
         code, text: parts.get(code) ?? name, versions: [], landing: cellAt(b, row, 3) ?? '', summary: name,
         ...(domain ? { domain } : {}),
         ...(linked ? { research: linked } : {}),
+        ...codeCells(reading, plainCell(b, row, 3), partsPlain.get(code)),
       }, ctx.src(path, row.line)));
     }
   }
@@ -406,12 +503,35 @@ function instantiation(status: string | undefined): { instantiatedAs?: EntityId[
 }
 
 /**
- * kalyx codes. Names: 地基组件 and 旧项 tables, and the archived CAS target scope (`archive`,
- * plans/archive/cas-target-scope.md) for A1–Q7 and X1–X8. Versions: 整体落点 and 拆分的代码.
+ * The codes of a kalyx 整体落点 row (L09) read by 三格的文法: the version cell and each code's notes (the
+ * instantiation ids written after it, as in a landing cell's head) as one part; [] when the row is not
+ * written so (a version that is none, a piece that is no code, a note that is no id).
  */
-export function parseKalyxScope(text: string, path: string, ctx: ParseCtx, archive?: string): ScopeParse {
+function wholeRow(version: string, codes: string, r: CellReading): [string, LandingPart[]][] {
+  const item = readLandingItem(version.replace(/`/g, ''), r);
+  if (!item || (item.kind !== 'version' && item.kind !== 'after')) return [];
+  const out: [string, LandingPart[]][] = [];
+  for (const piece of splitOutside(codes.replace(/`/g, ''), '、')) {
+    const m = /^([^（）]+?)\s*(（.*）)?$/.exec(piece.trim());
+    if (!m || !codeProject(m[1], 'kalyx', r.keys)) return [];
+    const parts = readLanding(`${item.text}${m[2] ?? ''}`, r);
+    if (!parts) return [];
+    out.push([m[1], parts]);
+  }
+  return out;
+}
+
+/**
+ * kalyx codes. Names: 地基组件 and 旧项 tables, and the archived CAS target scope (`archive`,
+ * plans/archive/cas-target-scope.md) for A1–Q7 and X1–X8. Versions: 整体落点 and 拆分的代码. `order`:
+ * kalyx's version ids in the version table's order, for the cells 三格的文法 reads; a catalogue code
+ * neither table lists is an entry when its catalogue landing is written so (the migrated writing, OD-D185
+ * question 10), else `scope-unplaced`.
+ */
+export function parseKalyxScope(text: string, path: string, ctx: ParseCtx, archive?: string, order: readonly EntityId[] = []): ScopeParse {
   const doc = parseMd(text);
   const out: ScopeParse = { items: [], diagnostics: [] };
+  const reading = cellReading('kalyx', order);
   const names = new Map<string, { name: string; text: Md; line: number; path: string }>();
   if (archive) {
     const adoc = parseMd(archive);
@@ -422,14 +542,14 @@ export function parseKalyxScope(text: string, path: string, ctx: ParseCtx, archi
       }
     }
   }
-  const catalog = new Map<string, { name: string; text: Md; landing: Md; line: number }>();
+  const catalog = new Map<string, { name: string; text: Md; landing: Md; landingPlain: string; line: number }>();
   // L05 (代码, 冻结树中的能力, 落点) and L06 (代码, 组件, 落点, 计划的首个生产调用者): the name is the second column.
   for (const { t, b } of typedTables(doc.tables(), ['L05', 'L06'])) {
     for (const row of t.rows) {
       const code = plain(row.cells[0] ?? '');
       if (!code) continue;
       const raw = cellAt(b, row, 1) ?? '';
-      catalog.set(code, { name: plain(raw).split('：')[0], text: raw, landing: cellAt(b, row, 2) ?? '', line: row.line });
+      catalog.set(code, { name: plain(raw).split('：')[0], text: raw, landing: cellAt(b, row, 2) ?? '', landingPlain: plainCell(b, row, 2) ?? '', line: row.line });
     }
   }
   // L09: 版本, 代码, 个数; L08: 代码, 各部分的落点.
@@ -438,6 +558,9 @@ export function parseKalyxScope(text: string, path: string, ctx: ParseCtx, archi
   if (!wholeTable) out.diagnostics.push(diag('warning', 'table-header-drift', `${path}: no 整体落点 table (${headerText('L09')})`, ctx.src(path)));
   if (!splitTable) out.diagnostics.push(diag('warning', 'table-header-drift', `${path}: no 拆分的代码 table (${headerText('L08')})`, ctx.src(path)));
   const placed = new Map<string, { versions: EntityId[]; landing: Md; line: number; instantiatedAs?: EntityId[] }>();
+  // 三格的文法: a code's 整体落点 row read as one part (the version, the code's notes), and its 拆分的代码 cell.
+  const whole = new Map<string, LandingPart[]>();
+  const splitPlain = new Map<string, string>();
   for (const row of wholeTable?.t.rows ?? []) {
     const wb = wholeTable!.b;
     const label = plain(cellAt(wb, row, 0) ?? '');
@@ -451,6 +574,7 @@ export function parseKalyxScope(text: string, path: string, ctx: ParseCtx, archi
       if (placed.has(code)) out.diagnostics.push(diag('warning', 'scope-duplicate', `${path}: ${code} placed twice`, ctx.src(path, row.line)));
       placed.set(code, { versions: version ? [version] : [], landing: label, line: row.line, ...(inst.length ? { instantiatedAs: inst } : {}) });
     }
+    if (reading) for (const [code, parts] of wholeRow(plainCell(wb, row, 0) ?? '', plainCell(wb, row, 1) ?? '', reading)) whole.set(code, parts);
   }
   for (const row of splitTable?.t.rows ?? []) {
     const code = plain(cellAt(splitTable!.b, row, 0) ?? '');
@@ -459,7 +583,14 @@ export function parseKalyxScope(text: string, path: string, ctx: ParseCtx, archi
     if (placed.has(code)) out.diagnostics.push(diag('warning', 'scope-duplicate', `${path}: ${code} is both whole and split`, ctx.src(path, row.line)));
     const inst = uniq(scanRefs(landing, { bareNumbers: false }).filter(r => r.kind === 'work').map(r => r.id));
     placed.set(code, { versions, landing, line: row.line, ...(inst.length ? { instantiatedAs: inst } : {}) });
+    splitPlain.set(code, plainCell(splitTable!.b, row, 1) ?? '');
   }
+  // The catalogue's landing is the code's (OD-D185 question 10); 整体落点 holds the archived subfeatures.
+  const cellsFor = (code: string) => {
+    const cat = catalog.get(code);
+    if (cat) return codeCells(reading, cat.landingPlain, splitPlain.get(code));
+    return codeCells(reading, undefined, splitPlain.get(code), {}, whole.get(code));
+  };
   for (const [code, p] of placed) {
     const cat = catalog.get(code), arc = names.get(code);
     const name = cat?.name ?? arc?.name;
@@ -467,32 +598,46 @@ export function parseKalyxScope(text: string, path: string, ctx: ParseCtx, archi
     out.items.push(item('kalyx', code, name ? `${code} ${name}` : code, {
       code, text: cat?.text ?? arc?.text ?? '', versions: p.versions, landing: p.landing,
       ...(p.instantiatedAs ? { instantiatedAs: p.instantiatedAs } : {}),
+      ...cellsFor(code),
     }, ctx.src(path, cat?.line ?? p.line)));
   }
-  for (const code of catalog.keys()) {
-    if (!placed.has(code)) out.diagnostics.push(diag('warning', 'scope-unplaced', `${path}: catalogue code ${code} is in neither 整体落点 nor 拆分的代码`, ctx.src(path, catalog.get(code)!.line)));
+  for (const [code, cat] of catalog) {
+    if (placed.has(code)) continue;
+    const cells = cellsFor(code);
+    if (!cells.cells?.landing) {
+      out.diagnostics.push(diag('warning', 'scope-unplaced', `${path}: catalogue code ${code} is in neither 整体落点 nor 拆分的代码`, ctx.src(path, cat.line)));
+      continue;
+    }
+    // Written as the migrated page writes it: an entry, its versions read into `cells` only until the switch (D5).
+    out.items.push(item('kalyx', code, `${code} ${cat.name}`, { code, text: cat.text, versions: [], landing: cat.landing, ...cells }, ctx.src(path, cat.line)));
   }
   checkTotal(doc, out, path, ctx);
   return out;
 }
 
-export function parseKosmoScope(text: string, path: string, ctx: ParseCtx): ScopeParse {
-  return parseCodeScope('kosmo', text, path, ctx);
+/** `order`: kosmo's version ids in the version table's order, for the cells 三格的文法 reads. */
+export function parseKosmoScope(text: string, path: string, ctx: ParseCtx, order: readonly EntityId[] = []): ScopeParse {
+  return parseCodeScope('kosmo', text, path, ctx, order);
 }
 
 /** koine: the code catalogue of kosmo with a 内容 column (代码 | 名称 | 内容 | 落点), which becomes the item text. */
-export function parseKoineScope(text: string, path: string, ctx: ParseCtx): ScopeParse {
-  return parseCodeScope('koine', text, path, ctx);
+export function parseKoineScope(text: string, path: string, ctx: ParseCtx, order: readonly EntityId[] = []): ScopeParse {
+  return parseCodeScope('koine', text, path, ctx, order);
 }
 
-function parseCodeScope(project: ProjectId, text: string, path: string, ctx: ParseCtx): ScopeParse {
+function parseCodeScope(project: ProjectId, text: string, path: string, ctx: ParseCtx, order: readonly EntityId[]): ScopeParse {
   const doc = parseMd(text);
   const out: ScopeParse = { items: [], diagnostics: [] };
+  const reading = cellReading(project, order);
   const cat = doc.section('代码目录', 2);
   // L07: 代码, 名称, 各部分的落点; L02 (kosmo: 代码, 名称, 落点) and L03 (koine: 代码, 名称, 内容, 落点).
   const splitTable = typedTables(doc.tables(), 'L07')[0];
   const parts = new Map<string, Md>();
-  for (const row of splitTable?.t.rows ?? []) parts.set(plain(row.cells[0] ?? ''), cellAt(splitTable!.b, row, 2) ?? '');
+  const partsPlain = new Map<string, string>();
+  for (const row of splitTable?.t.rows ?? []) {
+    parts.set(plain(row.cells[0] ?? ''), cellAt(splitTable!.b, row, 2) ?? '');
+    partsPlain.set(plain(row.cells[0] ?? ''), plainCell(splitTable!.b, row, 2) ?? '');
+  }
   const tables = cat ? typedTables(doc.tables(cat), ['L02', 'L03']) : [];
   if (tables.length === 0) out.diagnostics.push(diag('warning', 'table-header-drift', `${path}: no ${headerText('L02')} or ${headerText('L03')} tables under ## 代码目录`, ctx.src(path)));
   for (const { t, b } of tables) {
@@ -517,6 +662,7 @@ function parseCodeScope(project: ProjectId, text: string, path: string, ctx: Par
         code, text: split ?? content ?? name, versions, landing, summary: name,
         ...(domain ? { domain } : {}),
         ...(research?.path.startsWith('docs/research/') ? { research } : {}),
+        ...codeCells(reading, plainCell(b, row, l03 ? 3 : 2), partsPlain.get(code)),
       }, ctx.src(path, row.line)));
     }
   }
@@ -647,9 +793,10 @@ export function withoutJoinedRefs(edges: readonly Edge[]): Edge[] {
  * (「name」, "0.2「X」「Y」") waits on what the row names of the other project: the scope item called
  * like the 条目 cell, the 「name」 references of 时间与决定 that resolve in that project, and its work
  * IDs (`version-prereq`, structured, `targetScope`). Rows whose 落点 names only tasks are left to the
- * stage plans, which state those relations themselves.
+ * stage plans, which state those relations themselves. With `reading` (cellReading) each edge also
+ * carries the 落点 cell's entry references as 三格的文法 writes them (`entries`, project named).
  */
-export function krepiCrossProject(text: string, path: string, ctx: ParseCtx, has: (id: EntityId) => boolean): { edges: Edge[]; diagnostics: Diagnostic[] } {
+export function krepiCrossProject(text: string, path: string, ctx: ParseCtx, has: (id: EntityId) => boolean, reading?: CellReading): { edges: Edge[]; diagnostics: Diagnostic[] } {
   const doc = parseMd(text);
   const edges: Edge[] = [], diagnostics: Diagnostic[] = [];
   const found = typedTables(doc.tables(), 'T36')[0];
@@ -678,11 +825,14 @@ export function krepiCrossProject(text: string, path: string, ctx: ParseCtx, has
       continue;
     }
     const lbl = plain(`${name}：${cellAt(b, row, 2) ?? ''}`);
+    // 三格的文法: the entry references of the krepi 落点 cell, only as the spec writes them (project named).
+    const entries = reading ? entryRefsIn(plainCell(b, row, 3) ?? '', reading) : [];
     for (const f of from) {
       for (const x of uniq(to)) {
         edges.push({
           from: f, to: x, kind: 'version-prereq', structured: true, targetScope: true,
           label: lbl.length > 160 ? `${lbl.slice(0, 159)}…` : lbl, src: ctx.src(path, row.line),
+          ...(entries.length > 0 ? { entries } : {}),
         });
       }
     }

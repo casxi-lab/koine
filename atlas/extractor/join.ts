@@ -1517,6 +1517,8 @@ function refsOf(e: Entity): Refs {
     case 'stage': return [['versions', e.versions]];
     case 'scope-item': return [
       ['version', [e.version]], ['versions', e.versions ?? []], ['instantiatedAs', e.instantiatedAs ?? []], ['items', e.items ?? []], ['codes', e.codes ?? []],
+      // kyto's entry → code relation of its 代码 column (三格的文法, koine/0.3/A02/T00 inventory no 69).
+      ['cells.codes', e.cells?.codes ?? []],
     ];
     case 'sample': return [['records', e.records]];
     case 'component': return [['sections', e.sections]];

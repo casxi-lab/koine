@@ -56,7 +56,8 @@ import { categoriesOf, isFrozenMaterial, parseDocumentRules, type DocumentRules 
 import { LEGACY_HEADERS } from './lib/legacy.ts';
 import { budgetScales, enumeration, parseTableSpec, readTableSpec, SPEC_PAGE, withTableSpec, type TableSpec, type TableType } from './lib/spec.ts';
 import {
-  entryCodeProblems, isEntryRef, landingProblems, landingVersions, prerequisiteProblems, readThreeCellWords, splitOutside, type ThreeCellWords,
+  codeProject, entryCodeProblems, isEntryRef, isPrerequisiteRef, isWorkRef, landingProblems, landingVersions, milestoneShapeOf, prerequisiteProblems,
+  readThreeCellWords, splitOutside, taskShapeOf, type ThreeCellWords,
 } from './lib/three-cells.ts';
 import { readTsv, tsvItems, tsvValue } from './lib/tsv.ts';
 import { dataDir, dataFileProblems, datedRecordDay, readRecordRules, recordProblems, registeredFiles, registerProblems, type RecordRules } from './record-gate.ts';
@@ -468,48 +469,21 @@ function projectKeys(r: GateRules): string[] {
 }
 
 function taskShape(r: GateRules): RegExp {
-  return new RegExp(`^(?:${projectKeys(r).join('|')})/\\d+\\.\\d+/[A-Z]\\d{2}/T\\d{2}$`);
+  return taskShapeOf(r.spec);
 }
 
 function milestoneShape(r: GateRules): RegExp {
-  return new RegExp(`^(?:${projectKeys(r).join('|')})/\\d+\\.\\d+/[A-Z]\\d{2}$`);
+  return milestoneShapeOf(r.spec);
 }
 
 /** Whether `s` is a code of `project` (any project's when undefined), by the project key table's shapes. */
 function isCode(s: string, project: string | undefined, r: GateRules): boolean {
-  const text = unticked(s.replace(/\[([^\]]*)\]\([^)]*\)/g, '$1'));
-  const shapes = r.spec.projectKeys.filter(p => !project || p.key === project).flatMap(p => p.codeShapes);
-  return shapes.some(sh => new RegExp(`^(?:${sh})$`).test(text));
+  return codeProject(s, project, r.spec) !== undefined;
 }
 
 /** Whether `s` is a reference of 引用的写法: a work id, criterion reference or tag. */
 function isRef(s: string, r: GateRules): boolean {
-  const x = unticked(s);
-  if (taskShape(r).test(x) || milestoneShape(r).test(x)) return true;
-  const crit = /^(.+)#D\d+$/.exec(x);
-  if (crit && taskShape(r).test(crit[1])) return true;
-  return new RegExp(`^(?:${r.spec.repoKeys.map(k => k.key).join('|')})@v\\d+\\.\\d+\\.0(?:-dev\\.\\d+)?$`).test(x);
-}
-
-/**
- * Whether `s` (as written, a code span allowed) is a reference a prerequisite cell may write after
- * its relation word (三格的文法, 前提: 判据级前提与所等的 ADR、授权写“前提：”，只为说明出处的写“见”):
- * a reference of 引用的写法 (isRef), a code, an ADR (`ADR-0080`, maybe followed by 决策 n) or a
- * decision number; after 见 also a repository path (a file name with a letter extension, maybe with
- * #anchor or :line), a Markdown link
- * and a pinned citation `<repository key>@<commit>:<path>[:<line>]`.
- */
-function isPrerequisiteRef(s: string, relation: '前提' | '见', r: GateRules): boolean {
-  const x = unticked(s);
-  if (isRef(x, r) || isCode(x, undefined, r)) return true;
-  if (/^ADR-\d{4}(?: ?决策 ?\d+(?:–\d+)?)?$/.test(x)) return true;
-  const letters = r.spec.projectKeys.flatMap(p => (p.decisionLetter ? [p.decisionLetter] : [])).join('');
-  if (new RegExp(`^OD-[${letters}]?\\d{2,3}$`).test(x)) return true;
-  if (relation !== '见') return false;
-  if (/^\[[^\]]+\]\([^()\s]+\)$/.test(s.trim())) return true;
-  const line = '(?::\\d+(?:[–-]\\d+)?)?';
-  if (new RegExp(`^(?:${r.spec.repoKeys.map(k => k.key).join('|')})@[0-9a-f]{7,40}:[^\\s:]+${line}$`).test(x)) return true;
-  return new RegExp(`^(?!/)(?!.*(?:^|/)\\.\\.(?:/|$))[\\w./-]+\\.[A-Za-z][A-Za-z0-9]*(?:#\\S+)?${line}$`).test(x);
+  return isWorkRef(s, r.spec);
 }
 
 const validDay = (s: string) => {
@@ -620,7 +594,7 @@ export function cellProblem(vt: string, raw: string, plain: string, required: bo
     }
     case '前提': {
       // Read as written (links and code spans kept), a line break being a space.
-      const p = prerequisiteProblems(raw.replace(/<br\s*\/?>/gi, ' '), (s, relation) => isPrerequisiteRef(s, relation, r), projectKeys(r));
+      const p = prerequisiteProblems(raw.replace(/<br\s*\/?>/gi, ' '), (s, relation) => isPrerequisiteRef(s, relation, r.spec), projectKeys(r));
       return p.length > 0 ? p.join('; ') : undefined;
     }
     case '条目引用':
