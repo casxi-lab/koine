@@ -37,7 +37,7 @@ progress/projects/koine-0.3.md:7	计数与摘要	导言止于 35 个任务	加�
 progress/projects/koine-0.3.md:20	计数与摘要	里程碑行 A04：预留；1 个任务	预留；2 个任务（两个任务都 PLANNED，工作状态与验证结果不变）	OD-D366;规则推出
 progress/projects/koine-0.3.md:50	变更	-	加任务行 `koine/0.3/A04/T01`（PLANNED / NOT RUN）：未开工，承接 DD-279，链接本记录	OD-D366
 progress/projects/koine-0.3.md:55	变更	状态行 `koine/0.3/C00/T01`：链接台账的计划变更	另链接本记录：加前提 `koine/0.3/A04/T01`	OD-D366
-progress/projects/koine-0.3.md:79	排序	“下一步”第 4–6 项为 `koine/0.3/C01/T01`–`koine/0.3/C01/T03`	第 4 项为 `koine/0.3/A04/T01`（活动，未开工），第 5、6 项为 `koine/0.3/C01/T01`、`koine/0.3/C01/T02`；`koine/0.3/C01/T03`（未开工）落到前 6 个之外、不记 BLOCKED；以 `--worktree` 数据包照 TS-17 一格重算	OD-D366;规则推出
-progress/projects/koine-0.3.md:329	变更	DD-279 的承接任务“—”，建议归属写由计划变更新建的 S 级预留行承接	承接任务写 `koine/0.3/A04/T01`，行留在上表、仍 OPEN；建议归属末尾加新的承接任务、依据（OD-D366 与本记录）与“普通 S 级任务，不是 SR 意义上的预留行”（改归 (i)）	OD-D366;规则推出
+progress/projects/koine-0.3.md:79	排序	“下一步”第 3–6 项为 `koine/0.3/C00/T00`–`koine/0.3/C00/T03`（koine#1086 合并之后）	第 4 项为 `koine/0.3/A04/T01`（活动，未开工），第 5、6 项为 `koine/0.3/C00/T01`、`koine/0.3/C00/T02`；`koine/0.3/C00/T03`（未开工）落到前 6 个之外、不记 BLOCKED；以 `--worktree` 数据包照 TS-17 一格重算	OD-D366;规则推出
+progress/projects/koine-0.3.md:332	变更	DD-279 的承接任务“—”，建议归属写由计划变更新建的 S 级预留行承接	承接任务写 `koine/0.3/A04/T01`，行留在上表、仍 OPEN；建议归属末尾加新的承接任务、依据（OD-D366 与本记录）与“普通 S 级任务，不是 SR 意义上的预留行”（改归 (i)）	OD-D366;规则推出
 progress/data/koine-0.3/README.md:48	索引	-	加附表 `a04-t01-plan-change.tsv` 一行	设计定
 -	别线引用	其他项目的页面按位次或编号引用的 koine 0.3 任务	0：其他项目的页面不按位次引用 koine 0.3 的推进队列；按编号引用的 `koine/0.3/A04/T00`、`koine/0.3/C00/T01`、`koine/0.3/C00/T02`（kalyx 0.2、kyto 0.1 的状态页）编号不变	规则推出
