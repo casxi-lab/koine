@@ -19,7 +19,6 @@ import { sync } from '../../extractor/main.ts';
 import { ROWS } from '../../extractor/sources/readings.ts';
 import { DIFF_LIST_COLUMNS } from '../../extractor/diff-list.ts';
 import { slice } from '../../slice/main.ts';
-import { ACTIVE_PROJECTS, configureProjects, NEW_SLOTS, PROJECT } from '../../shared/config.ts';
 import type { Core, Criterion, Diagnostic, Entity, Milestone, Project, ScopeItem, Task, Version } from '../../shared/model.ts';
 import type { Slice } from '../../shared/slice.ts';
 import {
@@ -28,6 +27,11 @@ import {
 import { commitFiles, git, initRepo, tempDir } from '../lib/temp-repo.ts';
 
 const FIXTURE = new URL('../fixtures/kzeta/', import.meta.url).pathname;
+/** shared/config.ts and the site's buildAtlas, loaded where a test draws the site (a computed path, as tests/site does). */
+const siteModules = async () => ({
+  config: await import('../../shared/config.ts'),
+  atlas: (await import(/* @vite-ignore */ new URL('../../src/data/atlas.ts', import.meta.url).pathname)) as { buildAtlas(core: Core): unknown },
+});
 /** The fixture's pages: path in the repository → text. */
 const PAGES: Record<string, string> = (() => {
   const out: Record<string, string> = {};
@@ -117,8 +121,11 @@ describe('kzeta founded by a row of the key table and its pages (D4)', () => {
   it('runs with no error diagnostic', () => {
     expect(r.code).toBe(0);
     expect(r.core.diagnostics.filter(d => d.level === 'error').map(diagLine)).toEqual([]);
-    expect(r.core.ids?.founded).toEqual(FOUNDED);
     expect(r.core.ids?.staged).toEqual([...FOUNDED, 'kyma']);
+  });
+
+  it('writes kzeta among the founded projects of the bundle, in the key table\'s order', () => {
+    expect(r.core.ids?.founded).toEqual(FOUNDED);
   });
 
   it('reads its project, versions, milestones, tasks, criteria and record', () => {
@@ -175,8 +182,7 @@ describe('kzeta founded by a row of the key table and its pages (D4)', () => {
   });
 
   it('is drawn on the site with its label, role, lane and colour (D5)', async () => {
-    const site = (p: string) => new URL(`../../src/${p}`, import.meta.url).pathname;
-    const { buildAtlas } = (await import(/* @vite-ignore */ site('data/atlas.ts'))) as { buildAtlas(core: Core): unknown };
+    const { config: { ACTIVE_PROJECTS, configureProjects, NEW_SLOTS, PROJECT }, atlas: { buildAtlas } } = await siteModules();
     try {
       buildAtlas(r.core);
       expect(ACTIVE_PROJECTS).toEqual(['krepi', 'kosmo', 'kalyx', 'kyto', 'koine', 'kzeta']);
@@ -237,8 +243,7 @@ describe('the checks on kzeta\'s pages report what is wrong (D4)', () => {
     const r = await run(both, 'kamp');
     expect(r.core.diagnostics.filter(d => d.level === 'error').map(diagLine)).toEqual([]);
     expect(r.core.ids?.founded).toEqual(founded);
-    const site = (p: string) => new URL(`../../src/${p}`, import.meta.url).pathname;
-    const { buildAtlas } = (await import(/* @vite-ignore */ site('data/atlas.ts'))) as { buildAtlas(core: Core): unknown };
+    const { config: { ACTIVE_PROJECTS, configureProjects, NEW_SLOTS, PROJECT }, atlas: { buildAtlas } } = await siteModules();
     try {
       buildAtlas(r.core);
       expect(ACTIVE_PROJECTS).toEqual(['krepi', 'kosmo', 'kalyx', 'kyto', 'koine', 'kamp', 'kzeta']);
