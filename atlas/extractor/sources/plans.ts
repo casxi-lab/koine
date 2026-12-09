@@ -139,6 +139,7 @@ export function parsePlans(files: Readonly<Record<string, string>>, ctx: ParseCt
     }
     v.milestones = s.milestones.map(m => m.id);
     v.checkpoints = s.checkpoints.map(c => c.id);
+    if (s.queueChanges.length > 0) v.queueChanges = s.queueChanges;
     if (v.statusPage && known && !known.has(v.statusPage)) d.push(diag('warning', 'plan-status-missing', `${v.id}: status page ${v.statusPage} does not exist`, v.src));
   }
   for (const v of versions.values()) {

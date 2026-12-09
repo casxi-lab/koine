@@ -22,9 +22,16 @@
 //   onto the file replayed before it, so differences of the earlier merges do not carry over: a
 //   merge of main whose second parent is K, and every commit after it, keeps its own file (git's
 //   merge: rows both sides added are there once, in its order). No line main changed is changed
-//   back, however many times the branch merged main in, except in a run both sides changed that
-//   does not pair up line by line (other than lines both only added): such a run takes the
-//   commit's lines.
+//   back, however many times the branch merged main in, outside the runs left to the commit's lines
+//   below. A run both sides changed that does not pair up line by line (other than lines both only
+//   added) is merged by row (`keyedRun`, 0.3's DD-263): a table body row by its first cell, a line
+//   of a data file as a whole; a row either side removed is removed, a row one side changed takes
+//   that side's, a row only K added is kept and rows both added are kept as `bothAdded` keeps them;
+//   its other lines are the commit's. A side that has two rows of one key in the run leaves the
+//   whole run to the commit's lines, as does a side that changed a table's header or delimiter row
+//   in the run, or a data file's first line (its header) when the run starts there: rows of two
+//   layouts are not put in one table. K's rows in such a run are lost on those commits, as before
+//   DD-263 (README, `--worktree`).
 // A merged file that is no commit's blob is held in memory under the blob SHA git would give it
 // (GitRepo.remember). Every command is read-only; nothing is written to the object database.
 
@@ -75,7 +82,7 @@ const linesOf = (text: string): string[] => text.match(/[^\n]*\n|[^\n]+$/g) ?? [
 
 /**
  * Index pairs of a longest common subsequence of `a` and `b`, as a map from `a`'s index to `b`'s.
- * Myers' difference algorithm (1986) in its linear-space form, as git's diff (xdiff) does it:
+ * Myers' difference algorithm (1986) in its linear-space form, as in git's diff (xdiff):
  * lines only one side has are left out first (they pair with nothing), the common first and last
  * lines are paired, the rest split where a path of half the edits from the start meets one from
  * the end (`split`), and each part done alike. Time grows with the lines times D, the number of
@@ -204,11 +211,82 @@ function bothAdded(ours: readonly string[], theirs: readonly string[], kind: Row
 }
 
 /**
+ * The key of row `k` of `ls` (`isRow`): a table body row's first cell (trimmed, as written), a data
+ * file's whole line; undefined for a line that is no row.
+ */
+function rowKey(kind: RowKind, ls: readonly string[], k: number): string | undefined {
+  if (!isRow(kind, ls, k)) return undefined;
+  if (kind === 'tsv') return ls[k];
+  return /^\s*\|((?:\\.|[^|\\])*)/.exec(ls[k])?.[1].trim();
+}
+
+/** The rows of `ls` by key, or undefined when two rows have one key. */
+function rowsByKey(kind: RowKind, ls: readonly string[]): Map<string, string> | undefined {
+  const out = new Map<string, string>();
+  for (let k = 0; k < ls.length; k++) {
+    const key = rowKey(kind, ls, k);
+    if (key === undefined) continue;
+    if (out.has(key)) return undefined;
+    out.set(key, ls[k]);
+  }
+  return out;
+}
+
+/**
+ * A run both sides changed that pairs up neither line by line nor as lines both only added (0.3's
+ * DD-263), merged by row (`rowKey`) against the base run `bb`: `ours`'s lines in its order, where a
+ * row of the base that `theirs` removed is removed and one only `theirs` changed takes `theirs`'s
+ * (a row both changed keeps `ours`'s); then each row only `theirs` added, after the row `theirs`
+ * has before it (else before `ours`'s first row, else at the end); a row both added under one key
+ * is kept once when the two lines are the same, else on both sides (`bothAdded`). Other lines of
+ * `theirs` are not kept. Undefined (the caller takes `ours`) when a side has two rows of one key in
+ * the run, or changed the layout there (review 1 M2 of koine/0.3/A02/T00 batch 2): its lines that
+ * start with `|` but are no rows (a table's header and delimiter rows) are not the base's, or, for a
+ * data file whose run starts at its first line (`atStart`), its first line (the header) is not the
+ * base's; rows of the old and the new layout would otherwise be put in one table. For a data file a
+ * changed line is a removal and an addition.
+ */
+function keyedRun(bb: readonly string[], ob: readonly string[], tb: readonly string[], kind: RowKind, atStart = false): string[] | undefined {
+  const layout = (ls: readonly string[]) => ls.filter((l, k) => /^\s*\|/.test(l) && !isRow(kind, ls, k));
+  if (!sameLines(layout(ob), layout(bb)) || !sameLines(layout(tb), layout(bb))) return undefined;
+  if (kind === 'tsv' && atStart && (ob[0] !== bb[0] || tb[0] !== bb[0])) return undefined;
+  const B = rowsByKey(kind, bb), O = rowsByKey(kind, ob), T = rowsByKey(kind, tb);
+  if (!B || !O || !T) return undefined;
+  const out: string[] = [];
+  /** The key of each line of `out`, undefined for a line that is no row. */
+  const keys: (string | undefined)[] = [];
+  ob.forEach((l, k) => {
+    const key = rowKey(kind, ob, k);
+    if (key !== undefined && B.has(key)) {
+      if (!T.has(key)) return;
+      out.push(l === B.get(key) && T.get(key) !== B.get(key) ? T.get(key)! : l);
+    } else out.push(l);
+    keys.push(key);
+  });
+  let at = keys.findIndex(k => k !== undefined);
+  if (at === -1) at = out.length;
+  tb.forEach((l, k) => {
+    const key = rowKey(kind, tb, k);
+    if (key === undefined) return;
+    const placed = keys.indexOf(key);
+    if (B.has(key) || (O.has(key) && O.get(key) === l)) {
+      if (placed !== -1) at = placed + 1;
+      return;
+    }
+    if (O.has(key) && placed !== -1) at = placed + 1;
+    out.splice(at, 0, l);
+    keys.splice(at, 0, key);
+    at++;
+  });
+  return out;
+}
+
+/**
  * Line-based three-way merge of `ours` and `theirs` against `base`, files of `kind` (the rows of
  * `bothAdded`). A run of lines only one side changed takes that side's lines. In a run both sides
  * changed, line by line when neither side added or removed lines there (a line `ours` changed takes
  * `ours`, any other `theirs`); lines both sides only added are kept, `ours` first, a row both added
- * once (`bothAdded`); any other such run takes `ours`.
+ * once (`bothAdded`); any other such run is merged by row (`keyedRun`), else takes `ours`.
  */
 export function mergeLines(base: string, ours: string, theirs: string, kind: RowKind = 'table'): string {
   const b = linesOf(base), o = linesOf(ours), t = linesOf(theirs);
@@ -230,7 +308,7 @@ export function mergeLines(base: string, ours: string, theirs: string, kind: Row
     else if (sameLines(tb, bb) || sameLines(ob, tb)) out.push(...ob);
     else if (bb.length === 0) out.push(...bothAdded(ob, tb, kind));
     else if (ob.length === bb.length && tb.length === bb.length) out.push(...bb.map((l, k) => (ob[k] !== l ? ob[k] : tb[k])));
-    else out.push(...ob);
+    else out.push(...(keyedRun(bb, ob, tb, kind, i === 0) ?? ob));
     if (j >= b.length) break;
     i = j; io = eo; it = et;
   }

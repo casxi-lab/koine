@@ -274,6 +274,14 @@ export function parseProjects(
       // 0.3's DD-225). A 状态 outside the vocabulary (the status reader's error) leaves it to the other sources.
       const written = pb.col(1) === -1 ? undefined : plain(cellAt(pb, row, 1) ?? '').trim();
       const fixed = written === undefined ? undefined : states.get(written);
+      // The migration's header (T16, ADR-0079 decision 12): every row's 日期, the day the project entered the state of its
+      // row, and its 仓库, the repository keys; read as written, whatever the state (the facts above are not read from them).
+      if (written !== undefined) {
+        const stateDay = plain(cellAt(pb, row, 3) ?? '').trim();
+        if (/^\d{4}-\d{2}-\d{2}$/.test(stateDay)) p.stateDay = stateDay;
+        const repos = splitTop(plain(cellAt(pb, row, 5) ?? ''), '、').map(x => x.trim()).filter(x => x !== '' && !NONE.test(x));
+        if (repos.length > 0) p.repos = repos;
+      }
       if (written === undefined || (states.has(written) && fixed === undefined)) {
         const work = plain(cellAt(pb, row, 2) ?? '');
         p.state = work === 'PLANNED' ? 'planned' : 'active';
@@ -354,6 +362,7 @@ export function parseProjects(
       versions: x.versions ?? [],
       ...(x.frozenAt?.day ? { frozenAt: x.frozenAt as Project['frozenAt'] } : {}),
       ...(x.successor ? { successor: x.successor } : {}),
+      ...(x.stateDay ? { stateDay: x.stateDay } : {}), ...(x.repos ? { repos: x.repos } : {}),
       ...(x.src ? { src: x.src } : {}),
     });
   }

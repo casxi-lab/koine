@@ -101,6 +101,7 @@ describe('the queue and the depth take the export\'s work states (no 81–83)', 
     // a task of a later stage (not switched) on a task of the switched one waits on the rendered page's COMPLETE too:
     // neither COMPLETE nor queued is stage-queue-dependency (no 82; review 1 L3)
     files.set('plans/krepi-0.2.md', ['# krepi 0.2', '', '| ID | 成果 | 关闭条件 |', '| --- | --- | --- |', '| krepi/0.2/F00 | 后续 | — |', '',
+      '### krepi/0.2/F00 后续', '',
       '| Task ID | 交付物 | 验收依赖 | 完成判据 | 不含 | 预算 |', '| --- | --- | --- | --- | --- | --- |', '| krepi/0.2/F00/T00 | 后续 | `krepi/0.1/F00/T01` | D1：甲 | — | S |', '',
       '## 推进队列', '', '| 位次 | Task ID | 目标 |', '| --- | --- | --- |', '| 1 | `krepi/0.2/F00/T00` | 后续 |', ''].join('\n'));
     files.set('progress/projects/krepi-0.2.md', `# 0.2 状态\n\n${HEAD}| krepi/0.2/F00 | PLANNED | NOT RUN | — |\n`);
