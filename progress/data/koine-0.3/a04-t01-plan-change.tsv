@@ -1,0 +1,43 @@
+location	category	before	after	basis
+plans/koine-0.3.md:3	计数与摘要	页首止于 2026-12-08 的计划变更：11 个里程碑、35 个任务	加一句 2026-12-09 的计划变更：在 `koine/0.3/A04` 加 `koine/0.3/A04/T01`（承接 DD-279），共 11 个里程碑、36 个任务	OD-D366
+plans/koine-0.3.md:20	计数与摘要	阶段门第 1 项：本页的 35 个任务	36 个任务（其余文字不改：已含“以后由计划变更新建的任务”）	OD-D366;规则推出
+plans/koine-0.3.md:49	计数与摘要	里程碑表 A04：成果只写预留；关闭条件只有 `koine/0.3/A04/T00` 按 SR 关闭	成果加“及预留行超限时新建的 S 级行”（名称“预留”不改）；关闭条件加 `koine/0.3/A04/T01` COMPLETE	OD-D366;设计定
+plans/koine-0.3.md:96	适用范围	AT 适用 `koine/0.3/A04/T00`	加 `koine/0.3/A04/T01`（新行 D5 按 AT）	OD-D366;规则推出
+plans/koine-0.3.md:109	适用范围	SR 超限：超过上限的条目由计划变更新建 S 级任务行	加一句：新建的行是普通任务，不适用 SR 的可执行条件与关闭条件；SR 的适用一句（第 105 行）仍只点名 `koine/0.3/A04/T00`、不改	设计定
+plans/koine-0.3.md:110	计数与摘要	SR 关闭条件：0.3 的其余 34 个任务	其余 35 个任务	规则推出
+plans/koine-0.3.md:225	依赖	依赖图没有该节点	加孤立节点 `A04T01`（没有边；`koine/0.3/C00/T01` 的等待在前提表）	设计定
+plans/koine-0.3.md:228	依赖	链深一句止于 `koine/0.3/A02/T02` 链深 1、前提见前提表	加 `koine/0.3/A04/T01`：无验收依赖、没有任务依赖它、链深 1，`koine/0.3/C00/T01` 改三格的表的一批等它、写在前提表；最大链深仍为 3	OD-D366;规则推出
+plans/koine-0.3.md:232	依赖	传递下游为 0 的七项	加 `koine/0.3/A04/T01`	规则推出
+plans/koine-0.3.md:233	依赖	开工前提一条只链接 2026-12-08 的计划变更（OD-D343）	加“第二行见本记录，OD-D366”	OD-D366
+plans/koine-0.3.md:238	依赖	前提表一行（`koine/0.3/A02/T02` 等 `koine/0.3/A02/T00#D1`）	加第二行：`koine/0.3/C00/T01#D4`、`#D5` 等 `koine/0.3/A04/T01`，关系“前提”；改三格的表、把 `plans/kalyx-target-scope.md` 移出过渡常量的一批在前提 COMPLETE 之前不合并，记录与计划页的批照常	OD-D366;设计定
+plans/koine-0.3.md:329	计数与摘要	A04 导言：预留，抽取器修复与小的站点修复	加一句：条目超出上限时照 SR 的超限在本节新建 S 级行（`koine/0.3/A04/T01`，DD-279）	OD-D366
+plans/koine-0.3.md:331	计数与摘要	A04 退出条件：`koine/0.3/A04/T00` 按 SR 关闭；不关闭代码	加 `koine/0.3/A04/T01` COMPLETE；另承接 0.3 的 DD-279；仍不关闭代码（护栏 3）	OD-D366;规则推出
+plans/koine-0.3.md:336	变更	-	新增任务行 `koine/0.3/A04/T01`（全文在本行）：判据 D1–D5，S，1 个 `atlas/` 的 PR，验收依赖“—”，普通任务	OD-D366;设计定
+plans/koine-0.3.md:405	排序	排序说明 14 条	加第 15 条：L09 括注的修复在 kalyx 的迁移之前	OD-D366;位次为设计定
+plans/koine-0.3.md:434	排序	第 25 位为 `koine/0.3/C00/T01`	第 25 位为 `koine/0.3/A04/T01`（线列 A1），其后各位顺延	OD-D366;位次为设计定
+plans/koine-0.3.md:435	排序	第 25 位 `koine/0.3/C00/T01`	第 26 位（顺延）	位次为设计定
+plans/koine-0.3.md:436	排序	第 26 位 `koine/0.3/C00/T02`	第 27 位（顺延）	位次为设计定
+plans/koine-0.3.md:437	排序	第 27 位 `koine/0.3/C00/T03`	第 28 位（顺延）	位次为设计定
+plans/koine-0.3.md:438	排序	第 28 位 `koine/0.3/C00/T04`	第 29 位（顺延）	位次为设计定
+plans/koine-0.3.md:439	排序	第 29 位 `koine/0.3/C01/T01`	第 30 位（顺延）	位次为设计定
+plans/koine-0.3.md:440	排序	第 30 位 `koine/0.3/C01/T02`	第 31 位（顺延）	位次为设计定
+plans/koine-0.3.md:441	排序	第 31 位 `koine/0.3/C01/T03`	第 32 位（顺延）	位次为设计定
+plans/koine-0.3.md:442	排序	第 32 位 `koine/0.3/C01/T04`	第 33 位（顺延）	位次为设计定
+plans/koine-0.3.md:443	排序	第 33 位 `koine/0.3/A03/T00`	第 34 位（顺延）	位次为设计定
+plans/koine-0.3.md:444	排序	第 34 位 `koine/0.3/A02/T01`	第 35 位（顺延）	位次为设计定
+plans/koine-0.3.md:445	排序	第 35 位 `koine/0.3/A04/T00`	第 36 位（顺延）	位次为设计定
+plans/koine-0.3.md:459	预算	`atlas/` 的 PR：49 个、S/M/L 1 / 12 / 2、止损 73	加 `koine/0.3/A04/T01`（1）；50 个、2 / 12 / 2、止损 75（50×1.5）	OD-D366;规则推出
+plans/koine-0.3.md:462	预算	任务总数 35（S 6、M 26、L 3）；按线分数据线 29 个 PR	36（S 7、M 26、L 3）；数据线 30 个 PR（推进队列线列 A1）	OD-D366;规则推出
+plans/koine-0.3.md:465	预算	估计一条止于 49 个 `atlas/` 的 PR、任务数不变	加 2026-12-09 一句：36 个任务、`atlas/` 的 PR 50 个；ADR-0074 复核条件（超过 24 的 1.5 倍）未触发	OD-D366;规则推出
+plans/koine.md:83	计数与摘要	版本表 0.3 一行：11 个里程碑、35 个任务；内容写“预留（A04）”	36 个任务，注明 2026-12-09 的计划变更；“预留与超限的 S 级行（A04）”	OD-D366
+plans/koine-target-scope.md:188	计数与摘要	0.3 一节止于 35 个任务	加一句：2026-12-09 的计划变更加 `koine/0.3/A04/T01`，共 11 个里程碑、36 个任务	OD-D366
+plans/koine-target-scope.md:199	落点	里程碑与代码表 A04 一行：预留，不关闭代码	加“超限的 S 级行 `koine/0.3/A04/T01`（DD-279）”；仍不关闭代码，不改任何代码的落点	OD-D366;规则推出
+plans/koine-target-scope.md:208	计数与摘要	规模估计：35 个任务、A 主线 15 个、`atlas/` 的 PR 49 个	36 个任务、A 主线 16 个、`atlas/` 的 PR 50 个	OD-D366;规则推出
+progress/projects/koine-0.3.md:7	计数与摘要	导言止于 35 个任务	加一句：2026-12-09 加 `koine/0.3/A04/T01`，共 11 个里程碑、36 个任务	OD-D366
+progress/projects/koine-0.3.md:20	计数与摘要	里程碑行 A04：预留；1 个任务	预留；2 个任务（两个任务都 PLANNED，工作状态与验证结果不变）	OD-D366;规则推出
+progress/projects/koine-0.3.md:50	变更	-	加任务行 `koine/0.3/A04/T01`（PLANNED / NOT RUN）：未开工，承接 DD-279，链接本记录	OD-D366
+progress/projects/koine-0.3.md:55	变更	状态行 `koine/0.3/C00/T01`：链接台账的计划变更	另链接本记录：加前提 `koine/0.3/A04/T01`	OD-D366
+progress/projects/koine-0.3.md:79	排序	“下一步”第 3–6 项为 `koine/0.3/C00/T00`–`koine/0.3/C00/T03`（koine#1086 合并之后）	第 4 项为 `koine/0.3/A04/T01`（活动，未开工），第 5、6 项为 `koine/0.3/C00/T01`、`koine/0.3/C00/T02`；`koine/0.3/C00/T03`（未开工）落到前 6 个之外、不记 BLOCKED；以 `--worktree` 数据包照 TS-17 一格重算	OD-D366;规则推出
+progress/projects/koine-0.3.md:332	变更	DD-279 的承接任务“—”，建议归属写由计划变更新建的 S 级预留行承接	承接任务写 `koine/0.3/A04/T01`，行留在上表、仍 OPEN；建议归属末尾加新的承接任务、依据（OD-D366 与本记录）与“普通 S 级任务，不是 SR 意义上的预留行”（改归 (i)）	OD-D366;规则推出
+progress/data/koine-0.3/README.md:48	索引	-	加附表 `a04-t01-plan-change.tsv` 一行	设计定
+-	别线引用	其他项目的页面按位次或编号引用的 koine 0.3 任务	0：其他项目的页面不按位次引用 koine 0.3 的推进队列；按编号引用的 `koine/0.3/A04/T00`、`koine/0.3/C00/T01`、`koine/0.3/C00/T02`（kalyx 0.2、kyto 0.1 的状态页）编号不变	规则推出
