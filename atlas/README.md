@@ -612,7 +612,10 @@ npm run sync -- --worktree /path/to/koine-worktree --out /path/to/scratch/data
 - The columns S02 of the target scope adds (ADR-0079; koine/0.3/A02/T00 batch 2) are read into the
   data model under either writing while the pages migrate (koine/0.3/C00), and no reading in place is
   switched (that is koine/0.3/A02/T01): the 预留 cell of the queue, `是` or `—` (T04,
-  `Task.queueReserved`; the reserved rows stay the ones the `**SR：` line names); the plan changes
+  `Task.queueReserved`; the reserved rows stay the ones the `**SR：` line names, and only where it
+  names none, as a migrated page's states the rule only, or the plan has no such line, are they the
+  rows the column marks, for `Task.reserved`, `stage-checkpoint-reserved` and the reserved-task
+  checks of the status page alike: batch 3, the migration window); the plan changes
   that are no tasks (`Version.queueChanges`), the `P<n>：` items of a list before the queue table and
   the `P` rows of a table before the migration; the prerequisite table of the header
   `等待的判据|前提|关系|未满足时` (T06), whose reference lists give an edge from each waiting
@@ -621,10 +624,37 @@ npm run sync -- --worktree /path/to/koine-worktree --out /path/to/scratch/data
   未满足时 as written (`Edge.unmet`, on the edges of kyto 0.1's header without 关系 too); the head of
   a budget cell's first clause, `<规模>，<上限> <单位>` and the composition in brackets after it
   (`Budget.head`, by the one reading the gate's `spec-cell-constraint` takes, `budgetHead` of
-  `extractor/sources/plans-util.ts`; `size`, `prLimit` and `batchLimit` stay the old reading's, so a
-  cell written so has no `size` and the warning `plan-budget-unparsed` until the switch); and, under
+  `extractor/sources/plans-util.ts`; `size`, `prLimit` and `batchLimit` stay the old reading's, and
+  only where it reads no scale, as from a cell written so, are they the head's: the scale, and the
+  limit as `batchLimit` in 批, else as `prLimit` with the text after the scale up to the next “，” as
+  `prLimitText`, so a migrated page has no `plan-budget-unparsed`: batch 3); and, under
   the overview's header of the migration (T16), every row's 日期 and 仓库 (`Project.stateDay`,
   `Project.repos`).
+- The three cells of the target scopes (三格的文法 of the spec page; koine/0.3/A02/T00 batch 3) are read
+  into the data model beside the old readings, which stay as they were (D5): a cell of L01–L11 written
+  as the grammar says, as a whole (the gate's judgement, `extractor/lib/three-cells.ts`), is read into
+  the entry's `ScopeItem.cells` (`shared/model.ts` `ScopeCells`): a landing by parts, each with its
+  line, items (version, range, 之后, 起, landing word, position word, 并入, —) and their versions in the
+  version table's order, part name, instantiation ids (ranges expanded), 前提： notes, attached entry
+  references and 〔表外〕; a split row by parts and a code's versions as their union (none when the
+  code's split row is not written so, rather than its landing's subset); krepi's entry table 代码
+  cell by segment (a code's bracket its part name, or its instantiation ids where each piece is
+  one), kyto's 落点 cell by line, a 前提 cell by clause with each reference's
+  relation (前提, 见, 反向 for 以本条目为前提, 提及 otherwise; krepi's pending clauses mention only),
+  the 状态 cell's instantiation state, the former names of “（原名「X」）”, kyto's entry table 代码
+  column (`cells.codes`, whose ids the join checks as it does `codes`) and the catalogue's 所挂条目.
+  A cell not written so, or with a piece the reading takes as none, leaves its field out, not
+  read in part. The T36 edges add the krepi 落点 cell's entry
+  references (`Edge.entries`). kyto's codes take versions in `cells` only, their `versions` staying empty until
+  koine/0.3/A02/T01; only a kalyx catalogue code that its catalogue's landing places and neither
+  整体落点 nor 拆分的代码 lists becomes an entry where it was `scope-unplaced`, its versions likewise
+  in `cells` only. Where the old reading of the instantiation ids reads none, `instantiatedAs` is
+  the ones `cells` reads (the migration window: a migrated 状态 cell writes the state only, and a
+  migrated kalyx page moves its catalogue codes out of 整体落点 and 拆分的代码): for krepi's and
+  kyto's entries, kyto's taking their stage versions from them as before, and kalyx's codes; the
+  codes of krepi, kosmo, koine and kyto, which the old readings give no ids, get none. A
+  proposal's front matter keys `task`, `batch`, `criteria` and `decided_by` are read, each with its
+  shape only, into `ProposalInfo.head`, beside the fields inferred from its 性质 bullet.
 - Components and sections (`extractor/sources/contracts.ts`). "Component" means two things here:
   the component repositories are krepi, kalyx, kosmo, kyto, kamp, krino, kyklo and the two frozen
   trees, whose merged PRs and tags the extractor reads (`extractor/sources/components.ts`, the
@@ -1002,9 +1032,9 @@ npm run -s query -- neighbors ADR-0036 --json --data /path/to/scratch/data
   not JSON of a bundle's shape); 3 on any other failure, such as an entity or an edge of the bundle
   without a field the command reads: nothing on standard output, and on standard error the
   exception's message on one line, then its stack trace.
-- Time: a query takes at most 2 s, `tsx` start-up included. On a bundle of about 5,900 entities
-  (`core.json` about 10 MB) each command takes 0.2–0.4 s, the first run after a while up to about
-  0.6 s.
+- Time: a query takes at most 2 s, `tsx` start-up included. On a bundle of about 11,400 entities
+  (`core.json` about 19 MB) each command takes 0.6–0.9 s, the first runs with a cold cache (a new
+  `TMPDIR`, where `tsx` keeps its compiled files) up to about 1.7 s.
 
 `npm run diff` gives what two extractions differ in: the entities, edges and diagnostics of
 `core.json` one has and the other has not, or has otherwise, each with its source (repository,
@@ -1068,7 +1098,7 @@ npm run -s diff -- --from rev=origin/main --from-atlas /path/to/main-worktree/at
   a side to extract, `--from-atlas` or `--to-atlas` for a `data=` side, or a work directory that
   exists and is not an empty directory) or when a side gives no bundle (`core.json` missing,
   unreadable or not of a bundle's shape); 3 on any other failure, as for `npm run query`.
-- Time: comparing two bundles of about 11,000 entities (`core.json` about 18 MB) takes about 1.5 s;
+- Time: comparing two bundles of about 11,400 entities (`core.json` about 19 MB) takes about 1.2 s;
   each extraction as long as `npm run sync`.
 
 `npm run slice` gives the context one task needs: a mandatory layer of the lines to read, and a

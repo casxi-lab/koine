@@ -49,6 +49,7 @@ import { bindTable, tableSpec, type BoundTable } from '../lib/spec.ts';
 import { IDENT, sectionSpan, typedRows } from './stage-read.ts';
 import { STATE_FROM_LEDGER } from '../lib/ledger-view.ts';
 import { ASSIGNEE_CELL } from './status.ts';
+import { queueReserved } from './plans-stage.ts';
 
 /** The progress overview, whose project table names the current stage status page of each project. */
 export const OVERVIEW_PAGE = 'progress/README.md';
@@ -396,15 +397,21 @@ export function checkStagePages(input: StagePagesInput): void {
     if (ledger) checkStatusPage(input, stage, true);
     else if (input.current.has(path) && !UNREWRITTEN_STATUS_PAGES.has(path)) checkStatusPage(input, stage);
     const assigned = checkRegister(path, doc, p, input.definitions, input.cancelled, report);
-    const rule = stage.plan === undefined ? undefined : input.prose.get(stage.plan)?.find(l => /^\*\*SR：/.test(l));
-    if (assigned === undefined || rule === undefined) continue;
+    if (assigned === undefined || stage.plan === undefined) continue;
+    const rule = input.prose.get(stage.plan)?.find(l => /^\*\*SR：/.test(l));
+    // The SR line's tasks; where it names none or the plan has no SR line (the migrated writing), the queue's 预留
+    // column (plans-stage.ts queueReserved), as Task.reserved and stage-checkpoint-reserved read them.
+    const named = rule === undefined ? [] : [...input.references(rule)];
+    const planDoc = input.docs.get(stage.plan);
+    // Old headers accepted too: only the spec's T04 header has the column.
+    const reserved = named.length > 0 || !planDoc ? named : queueReserved(planDoc, true);
     if (ledger && !ledger.slots) continue;
     // `listed`: the tasks in an active slot, by 下一步 or, on a switched stage, by the export (T56 slot).
     const listed = ledger ? new Set([...ledger.slots!].flatMap(([id, slot]) => (slot ? [id] : []))) : nextStepTasks(lines);
     const [none, idle, take] = ledger
       ? ['the export gives it no active slot (T56 slot)', 'it takes no active slot, but the export gives it one (T56 slot)', 'the export gives it one (T56 slot)']
       : ['no item of 下一步 starts with it', 'no item of 下一步 starts with it', 'an item of 下一步 starts with it'];
-    for (const id of sorted([...input.references(rule)].filter(x => input.tasks.has(x)))) {
+    for (const id of sorted(reserved.filter(x => input.tasks.has(x)))) {
       const w = p.ident.exec(id)!;
       // The checker compared the stage as numbers (stage_of).
       if (`${Number(w[1])}.${Number(w[2])}` !== stage.label.split('.').map(Number).join('.')) continue;

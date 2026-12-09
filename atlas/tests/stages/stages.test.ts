@@ -491,6 +491,15 @@ describe('FixtureStages', () => {
     t.assertError('krepi/0.1/F00/T02: reserved task is not in the last version checkpoint');
   });
 
+  it('reserved tasks of the 预留 column are in the last checkpoint (the SR line naming none; koine/0.3/A02/T00 no 71)', () => {
+    const t = fixture();
+    addCheckpoints(t, [['v0.1.0-dev.1', '`krepi/0.1/F00/T00`–`krepi/0.1/F00/T02`', '#1–#2、#4'], ['v0.1.0', '`krepi/0.1/V00/T00`', '#3']]);
+    t.replace(PLAN, '**SR：预留任务的规则**（适用 `krepi/0.1/F00/T02`）', '**SR：预留任务的规则**：推进队列中“预留”一列写 `是` 的任务');
+    t.replace(PLAN, '| 位次 | Task ID | 目标 |\n| --- | --- | --- |\n| 1 | `krepi/0.1/F00/T00` | 仓库 |\n| 2 | `krepi/0.1/F00/T01` | 工具链 |\n| 3 | `krepi/0.1/V00/T00` | 证明工程 |\n| 4 | `krepi/0.1/F00/T02` | CI |\n',
+      '| 位次 | Task ID | 预留 | 目标 |\n| --- | --- | --- | --- |\n| 1 | `krepi/0.1/F00/T00` | — | 仓库 |\n| 2 | `krepi/0.1/F00/T01` | — | 工具链 |\n| 3 | `krepi/0.1/V00/T00` | — | 证明工程 |\n| 4 | `krepi/0.1/F00/T02` | 是 | CI |\n');
+    t.assertError('krepi/0.1/F00/T02: reserved task is not in the last version checkpoint');
+  });
+
   it('other plan files are not stages', () => {
     const t = fixture();
     t.write('plans/krepi-target-scope.md', '# 目标全集\n\n| krepi/0.1/F00/T00 | 承接 |\n');

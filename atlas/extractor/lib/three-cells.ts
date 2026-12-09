@@ -20,7 +20,18 @@
 //   landing item followed by such a code list in brackets.
 // - The code catalogue's landing is a subset of the union of its split parts' versions
 //   (`landingVersions`; krepi's 〔表外〕 parts are left out of the union).
+//
+// The extractor reads the values of a cell written so (koine/0.3/A02/T00 D1; the `read…` functions at the
+// end, into ScopeCells of shared/model.ts): only a cell that is written as the grammar says as a whole,
+// the gate's own judgement above (no problems) deciding it; any other cell reads as nothing (OD-D319
+// question 4), the old readings of sources/plans-scope.ts staying as they are (D5). The values are taken by
+// the same marks written once more (the items of `readLandingItem`, the segments of `readCodeSegments`, the
+// relation scan of `readPrerequisites`), checked one by one against the gate's; where a piece would read as
+// none all the same, the whole cell reads as nothing, not in part. The references a prerequisite cell may
+// write (`isPrerequisiteRef`) are judged here for both, with the spec's key tables.
 
+import type { CellRef, CodeSegment, EntityId, EntryRef, LandingItem, LandingPart as LandingRead, PrerequisiteClause, ProjectId } from '../../shared/model.ts';
+import { expandRange, scanRefs } from '../../shared/ids.ts';
 import { parseMd } from '../../parse/md.ts';
 
 export interface ThreeCellWords {
@@ -163,6 +174,10 @@ export interface LandingPart {
   outside: boolean;
   /** Problems of its notes and shape. */
   problems: string[];
+  /** The notes of the head and of the part name (instantiation ids and 前提：), 、-separated, in the order written. */
+  notes: string[];
+  /** krepi's split codes: the attached entries after the part name, ；-separated, in the order written. */
+  entries: string[];
 }
 
 export interface LandingOptions {
@@ -176,6 +191,10 @@ export function parseLanding(cell: string, w: ThreeCellWords, codeShape: (c: str
   const text = cell.replace(/`/g, '').trim();
   for (const raw of splitOutside(text, '；')) {
     const problems: string[] = [];
+    // The notes of the head, then those of the part name (read from the last bracket back).
+    const headNotes: string[] = [];
+    const notes: string[][] = [];
+    const entries: string[][] = [];
     let part = raw;
     const outside = /〔表外〕$/.test(part);
     part = part.replace(/〔表外〕$/, '').trim();
@@ -188,6 +207,7 @@ export function parseLanding(cell: string, w: ThreeCellWords, codeShape: (c: str
     if (hb && isNote(hb.inner)) {
       const p = partNote(hb.inner, w, codeShape);
       if (p) problems.push(p);
+      headNotes.push(...splitOutside(hb.inner, '、'));
       head = hb.before;
     }
     // Items are 、-separated; the codes of a 并入 item are 、-separated too.
@@ -205,15 +225,20 @@ export function parseLanding(cell: string, w: ThreeCellWords, codeShape: (c: str
         if (isNote(b.inner)) {
           const p = partNote(b.inner, w, codeShape);
           if (p) problems.push(p);
+          notes.unshift(splitOutside(b.inner, '、'));
         } else if (opts.entryNotes && isEntryRef(b.inner, w.projects)) {
           const p = entryNote(b.inner, w);
           if (p) problems.push(p);
+          entries.unshift(splitOutside(b.inner, '；'));
         } else break;
         name = b.before;
       }
       if (name === '') problems.push(`part "${raw}" has no part name`);
     }
-    out.push({ ...(line ? { line } : {}), items, ...(name !== undefined ? { name } : {}), outside, problems });
+    out.push({
+      ...(line ? { line } : {}), items, ...(name !== undefined ? { name } : {}), outside, problems,
+      notes: [...headNotes, ...notes.flat()], entries: entries.flat(),
+    });
   }
   return out;
 }
@@ -365,4 +390,343 @@ export function prerequisiteProblems(cell: string, isRef: (s: string, relation: 
     }
   }
   return out;
+}
+
+// ---- references (the spec's key tables; the gate and the reading share them) ----
+
+/** The spec's key tables a reference is judged by (TableSpec has them). */
+export interface RefKeys {
+  projectKeys: readonly { key: string; codeShapes: readonly string[]; decisionLetter?: string }[];
+  repoKeys: readonly { key: string }[];
+}
+
+const unticked = (s: string) => s.replace(/`/g, '').trim();
+
+/** A task id of one of the projects. */
+export const taskShapeOf = (k: RefKeys) => new RegExp(`^(?:${k.projectKeys.map(p => p.key).join('|')})/\\d+\\.\\d+/[A-Z]\\d{2}/T\\d{2}$`);
+/** A milestone id of one of the projects. */
+export const milestoneShapeOf = (k: RefKeys) => new RegExp(`^(?:${k.projectKeys.map(p => p.key).join('|')})/\\d+\\.\\d+/[A-Z]\\d{2}$`);
+
+/** The project whose code shapes `s` is (`project`'s only when given), or undefined. */
+export function codeProject(s: string, project: string | undefined, k: RefKeys): string | undefined {
+  const text = unticked(s.replace(/\[([^\]]*)\]\([^)]*\)/g, '$1'));
+  return k.projectKeys.filter(p => !project || p.key === project).find(p => p.codeShapes.some(sh => new RegExp(`^(?:${sh})$`).test(text)))?.key;
+}
+
+/** Whether `s` is a reference of 引用的写法: a work id, criterion reference or tag. */
+export function isWorkRef(s: string, k: RefKeys): boolean {
+  const x = unticked(s);
+  if (taskShapeOf(k).test(x) || milestoneShapeOf(k).test(x)) return true;
+  const crit = /^(.+)#D\d+$/.exec(x);
+  if (crit && taskShapeOf(k).test(crit[1])) return true;
+  return new RegExp(`^(?:${k.repoKeys.map(r => r.key).join('|')})@v\\d+\\.\\d+\\.0(?:-dev\\.\\d+)?$`).test(x);
+}
+
+/**
+ * Whether `s` (as written, a code span allowed) is a reference a prerequisite cell may write after
+ * its relation word (三格的文法, 前提: 判据级前提与所等的 ADR、授权写“前提：”，只为说明出处的写“见”):
+ * a reference of 引用的写法 (isWorkRef), a code, an ADR (`ADR-0080`, maybe followed by 决策 n) or a
+ * decision number; after 见 also a repository path (a file name with a letter extension, maybe with
+ * #anchor or :line), a Markdown link and a pinned citation `<repository key>@<commit>:<path>[:<line>]`.
+ */
+export function isPrerequisiteRef(s: string, relation: Relation, k: RefKeys): boolean {
+  const x = unticked(s);
+  if (isWorkRef(x, k) || codeProject(x, undefined, k)) return true;
+  if (/^ADR-\d{4}(?: ?决策 ?\d+(?:–\d+)?)?$/.test(x)) return true;
+  const letters = k.projectKeys.flatMap(p => (p.decisionLetter ? [p.decisionLetter] : [])).join('');
+  if (new RegExp(`^OD-[${letters}]?\\d{2,3}$`).test(x)) return true;
+  if (relation !== '见') return false;
+  if (/^\[[^\]]+\]\([^()\s]+\)$/.test(s.trim())) return true;
+  const line = '(?::\\d+(?:[–-]\\d+)?)?';
+  if (new RegExp(`^(?:${k.repoKeys.map(r => r.key).join('|')})@[0-9a-f]{7,40}:[^\\s:]+${line}$`).test(x)) return true;
+  return new RegExp(`^(?!/)(?!.*(?:^|/)\\.\\.(?:/|$))[\\w./-]+\\.[A-Za-z][A-Za-z0-9]*(?:#\\S+)?${line}$`).test(x);
+}
+
+// ---- reading (koine/0.3/A02/T00 D1) ----
+
+/** What reading one project's cells takes. */
+export interface CellReading {
+  words: ThreeCellWords;
+  keys: RefKeys;
+  project: ProjectId;
+  /** The project's version ids in the version table's order (`<p>@<x.y>`, `<p>@<x.y>+` for “x.y 之后”). */
+  versions: readonly EntityId[];
+}
+
+const codeOf = (r: CellReading) => (c: string) => codeProject(c, r.project, r.keys) !== undefined;
+/** The project of a bare code in a cell: the page's own where its shapes take it (code shapes overlap, kyto's and kalyx's S01), else the first whose do. */
+const ownCode = (c: string, r: CellReading) => codeProject(c, r.project, r.keys) ?? codeProject(c, undefined, r.keys);
+const scopeId = (project: string, key: string): EntityId => `scope:${project}:${key}`;
+const uniqIds = (xs: readonly EntityId[]) => [...new Set(xs)];
+
+/** An entry reference (isEntryRef) read: its project, 目标全集, version, names and what follows; undefined when `s` is none. */
+export function readEntryRef(s: string, projects: readonly string[], relative: readonly string[] = []): EntryRef | undefined {
+  const m = new RegExp(`^(${alt(projects)})( ?目标全集)?(?: ?(\\d+\\.\\d+))?((?:「[^「」]+」)+)([\\s\\S]*)$`).exec(unticked(s));
+  if (!m) return undefined;
+  const project = m[1] as ProjectId;
+  const names = [...m[4].matchAll(/「([^「」]+)」/g)].map(x => x[1].trim());
+  let rest = m[5].trim();
+  const part = /^的(.+?)部分/.exec(rest);
+  if (part) rest = rest.slice(part[0].length).trim();
+  const position = relative.find(x => rest === x);
+  return {
+    project, ...(m[2] ? { scope: true as const } : {}), ...(m[3] ? { version: m[3] } : {}), names, ids: names.map(n => scopeId(project, n)),
+    ...(part ? { part: part[1].trim() } : {}), ...(position ? { position } : {}),
+  };
+}
+
+/** The entry references written in `text` (as readEntryRef reads them; not in names or code spans), with their offsets, in order. */
+export function entryRefsAt(text: string, projects: readonly string[]): { ref: EntryRef; start: number; end: number }[] {
+  const out: { ref: EntryRef; start: number; end: number }[] = [];
+  for (const m of text.matchAll(new RegExp(`(?<![0-9A-Za-z_/])${entryRef(projects)}`, 'g'))) {
+    if (inNameOrCode(text, m.index!)) continue;
+    const ref = readEntryRef(m[0], projects);
+    if (ref) out.push({ ref, start: m.index!, end: m.index! + m[0].length });
+  }
+  return out;
+}
+
+/** The entry references written in `text` (entryRefsAt), in order. */
+export function entryRefsIn(text: string, r: CellReading): EntryRef[] {
+  return entryRefsAt(text, r.words.projects).map(x => x.ref);
+}
+
+/** A single landing item read (see LandingItem); undefined when it is none the grammar knows. */
+export function readLandingItem(item: string, r: CellReading): LandingItem | undefined {
+  const s = item.trim();
+  const id = (v: string): EntityId => `${r.project}@${v}`;
+  const at = (v: EntityId) => r.versions.indexOf(v);
+  const rows = (from: number, to: number) => (from < 0 || to < from ? [] : r.versions.slice(from, to + 1).filter(v => !v.endsWith('+')));
+  let m: RegExpExecArray | null;
+  if (s === '—') return { kind: 'none', text: s, versions: [] };
+  if (VERSION.test(s)) return { kind: 'version', text: s, versions: at(id(s)) >= 0 ? [id(s)] : [] };
+  if ((m = /^(\d+\.\d+) ?– ?(\d+\.\d+)$/.exec(s))) return { kind: 'range', text: s, versions: rows(at(id(m[1])), at(id(m[2]))) };
+  if ((m = /^(\d+\.\d+) 之后$/.exec(s))) return { kind: 'after', text: s, versions: at(`${id(m[1])}+`) >= 0 ? [`${id(m[1])}+`] : [] };
+  if ((m = /^(\d+\.\d+) 起$/.exec(s))) return { kind: 'from', text: s, versions: rows(at(id(m[1])), r.versions.length - 1) };
+  if (r.words.landingWords.includes(s)) return { kind: 'word', text: s, word: s, versions: [] };
+  if ((m = /^(\d+\.\d+) ?(.+)$/.exec(s)) && r.words.positions.includes(m[2].trim())) {
+    return { kind: 'position', text: s, word: m[2].trim(), versions: at(id(m[1])) >= 0 ? [id(m[1])] : [] };
+  }
+  if ((m = /^并入 (.+)$/.exec(s))) {
+    const codes = splitOutside(m[1], '、');
+    if (codes.every(codeOf(r))) return { kind: 'merged', text: s, versions: [], merged: codes.map(c => scopeId(r.project, c)) };
+  }
+  return undefined;
+}
+
+/**
+ * The work ids of an instantiation note: an id, or a range of tasks in one milestone (`…/E00/T01–T03`) expanded.
+ * A note is read only as the gate's `workId` takes it, which knows no other range: a milestone range
+ * (`…/F01–F03`), though the spec's words allow one, leaves the cell unread (the cell has a problem).
+ */
+function noteIds(note: string): EntityId[] {
+  const m = /^(.+?)–((?:[A-Z]\d{2}\/)?T\d{2}|[A-Z]\d{2})$/.exec(note);
+  return m ? (expandRange(m[1], m[2]) ?? [note]) : [note];
+}
+
+/**
+ * A part of `parseLanding` read: its items, notes (ids, 前提：) and attached entries; undefined when an item or
+ * an attached entry reads as none (the gate's judgement and this reading write the shapes each, see
+ * `readLanding`: the whole cell is not read then, rather than read in part).
+ */
+function readPart(part: LandingPart, r: CellReading): LandingRead | undefined {
+  const items: LandingItem[] = [];
+  for (const x of part.items) {
+    const item = readLandingItem(x, r);
+    if (!item) return undefined;
+    items.push(item);
+  }
+  const ids: EntityId[] = [], prerequisites: CellRef[] = [];
+  for (const note of part.notes) {
+    const pre = /^前提：(.+)$/.exec(note);
+    if (!pre) {
+      ids.push(...noteIds(note));
+      continue;
+    }
+    const x = pre[1].trim();
+    const code = ownCode(x, r);
+    const entry = code ? undefined : readEntryRef(x, r.words.projects);
+    prerequisites.push({ text: x, ids: code ? [scopeId(code, x)] : (entry?.ids ?? []) });
+  }
+  const entries: EntryRef[] = [];
+  for (const e of part.entries) {
+    const entry = readEntryRef(e, r.words.projects, r.words.relative);
+    if (!entry) return undefined;
+    entries.push(entry);
+  }
+  return {
+    ...(part.line ? { line: part.line } : {}), items, ...(part.name !== undefined ? { name: part.name } : {}),
+    versions: uniqIds(items.flatMap(i => i.versions)),
+    ...(ids.length > 0 ? { instantiatedAs: uniqIds(ids) } : {}), ...(prerequisites.length > 0 ? { prerequisites } : {}),
+    ...(entries.length > 0 ? { entries } : {}), ...(part.outside ? { outside: true as const } : {}),
+  };
+}
+
+/**
+ * A landing cell (落点, 各部分的落点) read by parts (`entryNotes`: krepi's split codes); undefined when it is
+ * not written as the grammar says (landingProblems), or when any piece of it reads as none: whether to read is
+ * the gate's judgement, the values are read here by the same shapes written once more (each checked against
+ * the gate's), so a piece the two came to judge apart leaves the whole cell unread.
+ */
+export function readLanding(cell: string, r: CellReading, opts: LandingOptions = {}): LandingRead[] | undefined {
+  if (landingProblems(cell, r.words, codeOf(r), opts).length > 0) return undefined;
+  const out: LandingRead[] = [];
+  for (const p of parseLanding(cell, r.words, codeOf(r), opts)) {
+    const part = readPart(p, r);
+    if (!part) return undefined;
+    out.push(part);
+  }
+  return out;
+}
+
+/** The versions of landing parts: the union of theirs, in the version table's order. */
+export function partVersions(parts: readonly LandingRead[], r: CellReading): EntityId[] {
+  const all = new Set(parts.flatMap(p => p.versions));
+  return r.versions.filter(v => all.has(v));
+}
+
+/**
+ * kyto's entry table 落点 cell (L11) by line: each segment starts at a part that starts with a line name and
+ * runs up to the next; undefined when the cell is not written as the grammar says or its first part names no line.
+ */
+export function readLines(cell: string, r: CellReading): { line: string; parts: LandingRead[] }[] | undefined {
+  const parts = readLanding(cell, r);
+  if (!parts || parts[0]?.line === undefined) return undefined;
+  const out: { line: string; parts: LandingRead[] }[] = [];
+  for (const p of parts) {
+    if (p.line !== undefined) out.push({ line: p.line, parts: [] });
+    out.at(-1)!.parts.push(p);
+  }
+  return out;
+}
+
+/**
+ * The instantiation ids of the bracket after a code of krepi's entry table, when each 、-separated piece of it is
+ * one (an instantiation id written after the code, 三格的文法 实例化编号; the gate's `workId`), ranges expanded;
+ * else undefined, the bracket being the code's part name in the segment.
+ */
+function codeNoteIds(inner: string, r: CellReading): EntityId[] | undefined {
+  const pieces = splitOutside(inner, '、');
+  return pieces.every(x => workId(r.words.projects).test(x)) ? uniqIds(pieces.flatMap(noteIds)) : undefined;
+}
+
+/** A code list of krepi's entry table read: codes, each maybe with its part name or its instantiation ids in brackets and 〔表外〕. */
+function readCodeList(s: string, r: CellReading): CodeSegment['parts'][number]['codes'] {
+  return splitOutside(s, '、').map(raw => {
+    let item = raw.replace(/〔表外〕$/, '').trim();
+    const b = trailingBracket(item);
+    if (b) item = b.before;
+    const ids = b ? codeNoteIds(b.inner, r) : undefined;
+    return {
+      code: scopeId(r.project, item), ...(b && !ids ? { part: b.inner.trim() } : {}), ...(ids ? { instantiatedAs: ids } : {}),
+      ...(/〔表外〕$/.test(raw.trim()) ? { outside: true as const } : {}),
+    };
+  });
+}
+
+/**
+ * krepi's entry table 代码 cell (L10) by segment (see the head of this module); `home` is the page's version
+ * (本版). [] for “—”; undefined when the cell is not written as the grammar says (entryCodeProblems), or when a
+ * landing item of it reads as none (as `readLanding`).
+ */
+export function readCodeSegments(cell: string, r: CellReading, home?: EntityId): CodeSegment[] | undefined {
+  const text = cell.replace(/`/g, '').trim();
+  if (entryCodeProblems(text, r.words, codeOf(r)).length > 0) return undefined;
+  if (text === '—') return [];
+  const out: CodeSegment[] = [];
+  for (const seg of splitOutside(text, '。').filter(s => s !== '')) {
+    const colon = indexOutside(seg, '：');
+    const head = seg.slice(0, colon).trim();
+    const parts: CodeSegment['parts'] = [];
+    for (const part of splitOutside(seg.slice(colon + 1).trim(), '；')) {
+      const b = trailingBracket(part);
+      const lead = b ? b.before : part;
+      if (/^\d+\.\d+/.test(lead) || !landingItem(lead, r.words, codeOf(r))) {
+        const item = readLandingItem(lead, r);
+        if (!item) return undefined;
+        parts.push({ item, versions: item.versions, codes: b ? readCodeList(b.inner, r) : [] });
+      } else parts.push({ versions: head === '本版' && home ? [home] : [], codes: readCodeList(part, r) });
+    }
+    out.push({ head, parts });
+  }
+  return out;
+}
+
+/** The instantiation state of a 状态 cell (the value type 实例化状态's `values`), or undefined. */
+export function readState(cell: string, values: readonly string[]): string | undefined {
+  const v = unticked(cell);
+  return values.includes(v) ? v : undefined;
+}
+
+/** The former names of an entry cell's “（原名「X」）”, or []. */
+export function readAliases(cell: string): string[] {
+  const m = /（原名((?:「[^「」]+」)+)）\s*$/.exec(unticked(cell));
+  return m ? [...m[1].matchAll(/「([^「」]+)」/g)].map(x => x[1].trim()) : [];
+}
+
+/** The entities a reference after a relation word names: a work id or criterion reference, a tag, a code, an ADR (decision), a decision number or an entry reference. */
+function refIds(ref: string, r: CellReading): EntityId[] {
+  const x = unticked(ref);
+  if (isWorkRef(x, r.keys)) return [x];
+  const code = ownCode(x, r);
+  if (code) return [scopeId(code, x)];
+  const adr = /^(ADR-\d{4})(?: ?决策 ?(\d+)(?:–(\d+))?)?$/.exec(x);
+  if (adr) {
+    if (!adr[2]) return [adr[1]];
+    const out: EntityId[] = [];
+    for (let n = Number(adr[2]); n <= Number(adr[3] ?? adr[2]); n++) out.push(`${adr[1]}#${n}`);
+    return out;
+  }
+  if (/^OD-[A-Z]?\d{2,3}$/.test(x)) return [x];
+  return readEntryRef(x, r.words.projects)?.ids ?? [];
+}
+
+/** The pending decisions of krepi's 前提与待决定 (三格的文法, 前提). */
+const PENDING = /时问：|之内问：|要不要提问由.+决定/;
+
+/**
+ * A prerequisite cell (前提, krepi's 前提与待决定 with `pending`) read by clause; [] for “—”, undefined when the
+ * cell is not written as the grammar says (prerequisiteProblems). In each clause the references after 前提：
+ * and 见 (as the gate reads them) are the relations; every other entry reference and work id is a mention,
+ * or a reverse prerequisite where 以本条目为前提 follows it in the clause. A pending clause (krepi) names no
+ * relation: its references are mentions.
+ */
+export function readPrerequisites(cell: string, r: CellReading, opts: { pending?: boolean } = {}): PrerequisiteClause[] | undefined {
+  const text = cell.replace(/<br\s*\/?>/gi, ' ').trim();
+  const isRef = (s: string, relation: Relation) => isPrerequisiteRef(s, relation, r.keys);
+  if (prerequisiteProblems(text, isRef, r.words.projects).length > 0) return undefined;
+  if (text === '—') return [];
+  return splitOutside(text, '；').map(clause => {
+    const lab = /^([^「」：，。（）`]{1,12})：/.exec(clause);
+    const label = lab && lab[1].trim() !== '前提' ? lab[1].trim() : undefined;
+    const pending = opts.pending === true && PENDING.test(clause);
+    const refs: PrerequisiteClause['refs'] = [];
+    const taken: [number, number][] = [];
+    if (!pending) {
+      for (const m of clause.matchAll(/前提：|(?<![\p{L}\p{N}])见 ?/gu)) {
+        if (inNameOrCode(clause, m.index!)) continue;
+        const relation: Relation = m[0].startsWith('见') ? '见' : '前提';
+        const start = m.index! + m[0].length;
+        const rest = clause.slice(start);
+        const end = Math.min(...['，', '。'].map(sep => indexOutside(rest, sep)).filter(i => i !== -1), closingBracket(rest), rest.length);
+        taken.push([m.index!, start + end]);
+        for (const ref of splitOutside(rest.slice(0, end), '、').filter(Boolean)) refs.push({ relation, text: unticked(ref), ids: refIds(ref, r) });
+      }
+    }
+    // Mentions: entry references and work ids outside the relations' spans.
+    const free = (at: number) => !taken.some(([a, b]) => at >= a && at < b);
+    const mentions: { at: number; end: number; text: string; ids: EntityId[] }[] = [];
+    for (const x of entryRefsAt(clause, r.words.projects)) {
+      if (free(x.start)) mentions.push({ at: x.start, end: x.end, text: clause.slice(x.start, x.end), ids: x.ref.ids });
+    }
+    for (const w of scanRefs(clause, { bareNumbers: false })) {
+      if (w.kind !== 'work' || !free(w.start)) continue;
+      mentions.push({ at: w.start, end: w.end, text: w.id, ids: [w.id] });
+    }
+    for (const x of mentions.sort((a, b) => a.at - b.at)) {
+      const reverse = /^[^，。；]*?以本条目为前提/.test(clause.slice(x.end).replace(/`/g, ''));
+      refs.push({ relation: reverse ? '反向' : '提及', text: x.text, ids: x.ids });
+    }
+    return { ...(label ? { label } : {}), text: clause, refs, ...(pending ? { pending: true as const } : {}) };
+  });
 }
