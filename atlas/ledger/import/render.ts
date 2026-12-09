@@ -189,7 +189,7 @@ export function renderStatus(o: RenderOptions, project: string, stage: string, e
   const out: string[] = [
     `# ${project} ${stage} 阶段：当前状态（${RENDER_MARK}）`,
     '',
-    `- ${RENDER_MARK}：由台账代理从台账的事件渲染，与状态页同格式（koine/0.3/A05/T02）；项目切换之前以 git 上的状态页为准，链接指向 koine 的 main。`,
+    `- ${RENDER_MARK}：由台账代理从台账的事件渲染，与状态页同格式（koine/0.3/A05/T02）；项目切换之前与回退之后以 git 上的状态页为准，链接指向 koine 的 main。`,
     '',
   ];
   // a section's intro as imported, its links relative to this page, and a blank line; nothing when it has none
