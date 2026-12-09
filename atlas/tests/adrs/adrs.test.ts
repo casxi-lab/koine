@@ -384,6 +384,23 @@ describe('ADR files', () => {
     expect(numbering({ leasedAdrs: new Set([3, 5]) })).toEqual(['ADR numbers must be unique and contiguous from 0001 (gap at 0002; leased in the ledger, not merged: 0005)']);
   });
 
+  it('reports an ADR on a number the ledger voided, naming the number (DD-272, OD-D345)', () => {
+    const set = () => ['0001-multi-repository.md', '0003-extensible-application-platform.md', '0004-raspberry-pi-5-platform.md'].map(n => parse(n));
+    const numbering = (ctx: Parameters<typeof linkAdrs>[1]) => linkAdrs(set(), ctx).diagnostics.filter(d => d.code === 'adr-numbering').map(d => [d.message, d.src?.path]);
+    // ADR-0003 took 0003 after the ledger voided it: the run from 0001 holds (0002 voided too), the ADR is reported
+    expect(numbering({ voidAdrs: new Set([2, 3]) })).toEqual([
+      ['ADR-0003: 0003 is voided in the ledger, and a voided ADR number is never given again (ADR-0076 decision 7)', 'docs/decisions/0003-extensible-application-platform.md'],
+    ]);
+    // each such ADR, beside a gap
+    expect(numbering({ voidAdrs: new Set([3, 4]) }).map(([m]) => m)).toEqual([
+      'ADR numbers must be unique and contiguous from 0001 (gap at 0002; voided in the ledger: 0003, 0004)',
+      'ADR-0003: 0003 is voided in the ledger, and a voided ADR number is never given again (ADR-0076 decision 7)',
+      'ADR-0004: 0004 is voided in the ledger, and a voided ADR number is never given again (ADR-0076 decision 7)',
+    ]);
+    // a number leased and merged is not voided: nothing to report
+    expect(numbering({ voidAdrs: new Set([2]), leasedAdrs: new Set([3]) })).toEqual([]);
+  });
+
   it('reads creation and amendments from the first-parent log', () => {
     const c = (sha: string, pr: number | undefined, changes: [string, string, string?][]) => ({
       sha, parents: [], t: '2026-11-01T00:00:00-07:00', ct: 0, author: '', authorEmail: '', subject: '', body: '',

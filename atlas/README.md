@@ -144,6 +144,8 @@ npm run sync -- --worktree /path/to/koine-worktree --out /path/to/scratch/data
   as held (the ADRs' numbers, the voided and the leased ones together run from 0001 without a gap;
   a placeholder does not stand for another number). A leased number holds its place while its ADR
   is not merged, is merged after a later one, or is not used until it is voided (DD-265, OD-D338).
+  An ADR that holds a voided number is `adr-numbering` too, naming the number: a voided number is
+  never given again (ADR-0076 decision 7), and no ADR held it when it was voided (DD-272, OD-D345).
   The extractor reads the ledger branch only for the projects in 台账 ([Reading the
   export](#reading-the-export)), not its leases: `npm run ci-extract` reads them and passes the
   voided and the leased numbers (台账引用, below), from the branch's main group whenever the branch
@@ -153,8 +155,8 @@ npm run sync -- --worktree /path/to/koine-worktree --out /path/to/scratch/data
   them), a run at `origin/main` (the pusher's) and a `--worktree` run read them themselves at the
   commit they read, as the CI entry does (`ci/ledger-refs.ts` `readLedgerRefs`; `extractor/main.ts`
   `readLedgerAdrs`, DD-260), and print one line saying which (`voided none; leased none` while
-  there are none), or that none were read and why (`not read (…)`: no `origin/ledger`, a branch or a
-  ledger spec that does not read; DD-266).
+  there are none), or that none were read and why (`not read (…)`: no `origin/ledger`, a branch that
+  does not read or replay, a ledger spec that does not read; DD-266); the run goes on.
 - `--ledger-review <file>` names the result file of the periodic review of the ledger (`npm run -s
   ledger:review -- --out <file>`, Periodic review below): its diagnostics (codes `ledger-…`) join the
   bundle's as they are, so `/quality` lists them; the pusher gives it (OD-D279 question 4). They do
@@ -944,7 +946,9 @@ npm run -s ci-extract -- --rev "$(git rev-parse HEAD)" --work /path/to/scratch/c
     `ADR-<nnnn>` is judged as a new number of the prefix ADR (references to ADRs are not, an ADR
     number having no floor in the ledger); the ADR numbers the ledger voided and still leases go
     to the extractor (`--void-adr`, `--leased-adr`), read whenever the branch reads, without such a
-    project too (DD-265, DD-266).
+    project too (DD-265, DD-266). An ADR file the change adds must hold a number leased to a project
+    of its YAML head; one on a voided number passes the step and is the extractor's `adr-numbering`
+    (DD-272).
   - Pointer pages: the current stage status page of such a project (the stage of its row at the
     first parent; krepi's milestone pages too) must read the same at `<rev>` outside the exception
     sections of 指向页 (`POINTER_EXCEPTIONS`: krepi's, kalyx's and kosmo's `## 版本检查点`, kalyx's

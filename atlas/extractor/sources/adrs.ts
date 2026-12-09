@@ -1511,9 +1511,11 @@ function compareRelations(id: EntityId, fm: AdrRelationX[], prose: AdrRelationX[
  * front matter whose revision the target's 后续变更 does not mention is info (with front matter,
  * the error adr-later-change of sources/front-matter.ts covers it). `voidAdrs`: ADR numbers voided
  * in the ledger (ADR-0076 decision 7: a voided number is never given again), which the numbering
- * takes as gaps; the CI entry reads them from the ledger branch (koine/0.3/A05/T01 D3, inventory
+ * holds as placeholders; the CI entry reads them from the ledger branch (koine/0.3/A05/T01 D3, inventory
  * row 43), and `npm run sync` the same way at origin/main and in a working tree (DD-260). There are
  * none before every project has read 台账; a project's rollback voids its ADR numbers not merged (OD-D331).
+ * An ADR that holds a voided number is `adr-numbering` too, naming the number (DD-272, OD-D345): a number
+ * is voided only while no ADR holds it, so that ADR took it after the void (the CI entry leaves it here).
  * `leasedAdrs`: ADR numbers the ledger still leases, held as the voided ones are (DD-265, OD-D338): a
  * number leased and not merged yet, merged after a later one, or leased and not used until it is voided;
  * read and given with the voided ones, whatever the effectivity table says (DD-266).
@@ -1536,6 +1538,12 @@ export function linkAdrs(parsed: ParsedAdr[], ctx?: { src?: (path: string, line?
     const voided = (ctx?.voidAdrs?.size ? `; voided in the ledger: ${[...ctx.voidAdrs].sort((a, b) => a - b).map(pad4).join(', ')}` : '')
       + (leased.length > 0 ? `; leased in the ledger, not merged: ${leased.map(pad4).join(', ')}` : '');
     part.diagnostics.push(diag('error', 'adr-numbering', `ADR numbers must be unique and contiguous from 0001 (${dup.length > 0 ? `duplicates ${dup.join(', ')}` : `gap at ${pad4(gap + 1)}`}${voided})`));
+  }
+  // A voided number and the ADR that holds it count once above, so the ADR is reported here (DD-272).
+  for (const p of numbered) {
+    if (ctx?.voidAdrs?.has(p.adr.number)) {
+      part.diagnostics.push(diag('error', 'adr-numbering', `${p.adr.id}: ${pad4(p.adr.number)} is voided in the ledger, and a voided ADR number is never given again (ADR-0076 decision 7)`, srcOf(p.adr)));
+    }
   }
 
   // A target's later-change note marks the relation the relating ADR states; it adds none (koine/0.3/A01/T00

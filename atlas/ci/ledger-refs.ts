@@ -39,9 +39,10 @@
 //   most ADR's floor (the highest ADR in docs/decisions/ when the last project cut over, which the
 //   import of that cutover wrote) or in the ledger. An ADR file the change adds
 //   (`docs/decisions/<nnnn>-*.md`, not at `base`) must hold a number leased to one of the projects of
-//   its YAML head, the lease's signature verified; a voided one is left to the extractor: the ADR
-//   numbers voided in the ledger (segments of ADR in the state void) go to it, and its
-//   `adr-numbering` takes them as gaps.
+//   its YAML head, the lease's signature verified; a voided one passes here and is left to the
+//   extractor: the ADR numbers voided in the ledger (segments of ADR in the state void) go to it, its
+//   `adr-numbering` holds them as placeholders and reports an ADR that holds one, naming the number
+//   (DD-272, OD-D345), so such a file fails the run there, in the bundle, not in this step.
 // - The ADR numbers the extractor takes as held (DD-265, DD-266; OD-D338): those voided and those still
 //   leased (segments of ADR in the state leased: an ADR not merged yet, merged after a later one, or
 //   leased and not used until a void), read from the branch's main group whenever the branch reads,
@@ -264,7 +265,7 @@ export interface LedgerRefs {
   voidAdrs: number[];
   /** ADR numbers the ledger still leases, for `npm run sync -- --leased-adr` (DD-265). */
   leasedAdrs: number[];
-  /** Why the ledger's ADR numbers were not read (no branch, a branch or a spec that does not read); undefined when read (DD-266). */
+  /** Why the ledger's ADR numbers were not read (no branch, a branch that does not read or replay, a spec that does not read); undefined when read (DD-266). */
   adrsNotRead?: string;
 }
 
@@ -306,11 +307,20 @@ async function readAdrs(out: LedgerRefs, git: GitRepo, at: string, projection?: 
       }
       const tip = (await git.tryRun(['rev-parse', '--verify', '--quiet', `${LEDGER_TIP}^{commit}`]))?.trim();
       if (!tip) return 'the ledger branch origin/ledger does not exist';
+      // A branch that does not load (BranchError, or git failing) or does not replay (an event the spec's replay cannot
+      // apply) leaves the numbers unread, said so, and the run goes on: the branch is read on every run, not only with
+      // a project in 台账 (DD-266; review 1 L4 of batch 5).
+      const message = (e: unknown) => (e instanceof Error ? e.message : String(e));
+      let events: LedgerEvent[];
       try {
-        return replay(spec, (await loadBranch(branchRepo(git), tip)).events);
+        events = (await loadBranch(branchRepo(git), tip)).events;
       } catch (e) {
-        if (!(e instanceof BranchError)) throw e;
-        return `origin/ledger ${tip.slice(0, 8)} does not read: ${e.message}`;
+        return `origin/ledger ${tip.slice(0, 8)} does not read: ${message(e)}`;
+      }
+      try {
+        return replay(spec, events);
+      } catch (e) {
+        return `origin/ledger ${tip.slice(0, 8)} does not replay: ${message(e)}`;
       }
     })();
     if (typeof why === 'string') {
@@ -548,7 +558,7 @@ async function problemsWith(git: GitRepo, refs: LedgerRefs): Promise<RefProblem[
 /**
  * The problem of an ADR file a change adds (undefined when it passes): its number must be leased to
  * one of the projects its YAML head lists (`projects`), the lease's signature verified; a number the
- * ledger voided passes here, as the extractor's `adr-numbering` reports it (OD-D301 question 3).
+ * ledger voided passes here, as the extractor's `adr-numbering` reports it (OD-D301 question 3; DD-272).
  */
 export function adrFileProblem(path: string, n: number, projects: unknown, v: LedgerView): { code: string; message: string } | undefined {
   const t: NumberToken = { token: `ADR-${pad4(n)}`, prefix: 'ADR', n };

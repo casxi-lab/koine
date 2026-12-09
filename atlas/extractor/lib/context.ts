@@ -32,7 +32,7 @@ export interface ExtractCtx extends ParseCtx {
   /** casxi-build's first-parent history as the extractor replays it; read it with `firstParentHistory`. */
   history?: History;
   /**
-   * ADR numbers voided in the ledger, which ADR numbering takes as gaps (sources/adrs.ts linkAdrs):
+   * ADR numbers voided in the ledger, which ADR numbering holds as placeholders (sources/adrs.ts linkAdrs):
    * `npm run sync -- --void-adr <nnnn>`, given by the CI entry from the ledger branch (ci/ledger-refs.ts),
    * or read the same way by a run given none at origin/main or from a working tree (main.ts readLedgerAdrs, DD-260).
    */

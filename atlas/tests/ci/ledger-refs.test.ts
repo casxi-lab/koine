@@ -395,6 +395,14 @@ describe('ADR numbers (rows 37, 43)', () => {
     const refs = await readLedgerRefs(none.dir, none.change({ 'README.md': 'x\n' }));
     expect([refs.voidAdrs, refs.leasedAdrs, refs.adrsNotRead]).toEqual([[], [], 'the ledger branch origin/ledger does not exist']);
   });
+
+  it('says why when the branch loads and does not replay, and goes on (review 1 L4 of batch 5)', LIMIT, async () => {
+    // an event the replay cannot apply (a batch opened on a subject that is no task): read on every run, no project in 台账
+    const w = world({}, { ledger: [...LEDGER, ev('batch.open', 'koine', 'koine', { batch: 1 })] });
+    const refs = await readLedgerRefs(w.dir, w.change({ 'README.md': 'x\n' }));
+    expect([refs.voidAdrs, refs.leasedAdrs]).toEqual([[], []]);
+    expect(refs.adrsNotRead).toMatch(/^origin\/ledger [0-9a-f]{8} does not replay: \S/);
+  });
 });
 
 describe('pointer pages (rows 44, 45)', () => {
@@ -621,5 +629,15 @@ describe('in npm run sync at origin/main (the pusher\'s run) and from a working 
       lines: [expect.stringMatching(/: not read \(the ledger branch origin\/ledger does not exist\)$/)],
       adr: ['ADR numbers must be unique and contiguous from 0001 (gap at 0008)'],
     });
+  });
+
+  it('but an ADR file on the voided number passes the step and is adr-numbering, naming the number (DD-272, OD-D345)', { timeout: 300_000 }, async () => {
+    const { w } = voided();
+    const reuse = commitFiles(w.dir, { 'docs/decisions/0008-x.md': '# ADR-0008：样例\n' }, 'adr 0008', '2026-12-06T14:00:00Z');
+    expect(problems((await step(w, reuse)).lines)).toEqual([]);
+    const { numbering, wt } = bundle(w);
+    const read = { lines: [expect.stringMatching(/: voided 0008; leased none$/)], adr: ['ADR-0008: 0008 is voided in the ledger, and a voided ADR number is never given again (ADR-0076 decision 7)'] };
+    expect(await numbering([])).toEqual(read);
+    expect(await numbering(['--worktree', wt])).toEqual(read);
   });
 });
