@@ -45,9 +45,9 @@ plans/koine-target-scope.md:208	计数与摘要	规模估计：36 个任务、A 
 progress/projects/koine-0.3.md:7	计数与摘要	导言止于 36 个任务	加一句：同日加 `koine/0.3/A05/T03`，共 11 个里程碑、37 个任务	OD-D375;OD-D376
 progress/projects/koine-0.3.md:21	计数与摘要	里程碑行 A05：COMPLETE / PASS；3 个任务；T00–T02 COMPLETE	IN PROGRESS / NOT RUN；4 个任务；T00–T02 COMPLETE（新任务 PLANNED，由任务行推出）	规则推出
 progress/projects/koine-0.3.md:54	变更	-	加任务行 `koine/0.3/A05/T03`（PLANNED / NOT RUN）：未开工，承接 DD-277、DD-278，链接本记录	OD-D375;OD-D376
-progress/projects/koine-0.3.md:61	变更	状态行 `koine/0.3/C01/T00`：承接含 DD-277、DD-278；链接两份计划变更	承接去掉 DD-277、DD-278；另链接本记录：加前提（第 4 列 281 字符）	OD-D375;OD-D376
+progress/projects/koine-0.3.md:61	变更	状态行 `koine/0.3/C01/T00`：承接含 DD-277、DD-278；链接两份计划变更	承接去掉 DD-277、DD-278；koine#1088 的“批 1 等导入器的改动（OD-D375）”改为“批 1、批 2 等 `koine/0.3/A05/T03`（前提）”，链接本记录（第 4 列 293 字符）	OD-D375;OD-D376
 progress/projects/koine-0.3.md:78	排序	“下一步”第 2–6 项为 `koine/0.3/A02/T02`、`koine/0.3/C00/T00`、`koine/0.3/A04/T01`、`koine/0.3/C00/T01`、`koine/0.3/C00/T02`	第 2 项为 `koine/0.3/A05/T03`（活动，未开工），其后为 `koine/0.3/A02/T02`、`koine/0.3/C00/T00`、`koine/0.3/A04/T01`、`koine/0.3/C00/T01`；`koine/0.3/C00/T02`（未开工）落到前 6 个之外、不记 BLOCKED；以 `--worktree` 数据包照 TS-17 一格重算	OD-D376;规则推出
-progress/projects/koine-0.3.md:336	变更	DD-277 的承接任务 `koine/0.3/C01/T00`	承接任务写 `koine/0.3/A05/T03`，行留在上表、仍 OPEN；建议归属末尾加负责人的选择与新的承接任务（OD-D376 与本记录；改归 (i)）	OD-D376;规则推出
-progress/projects/koine-0.3.md:337	变更	DD-278 的承接任务 `koine/0.3/C01/T00`	承接任务写 `koine/0.3/A05/T03`，行留在上表、仍 OPEN；建议归属末尾加负责人的选择（改实现，规则页与 ADR-0080 决策 14 不改）与新的承接任务（改归 (i)）	OD-D376;规则推出
+progress/projects/koine-0.3.md:344	变更	DD-277 的承接任务 `koine/0.3/C01/T00`	承接任务写 `koine/0.3/A05/T03`，行留在上表、仍 OPEN；建议归属末尾加负责人的选择与新的承接任务（OD-D376 与本记录；改归 (i)）	OD-D376;规则推出
+progress/projects/koine-0.3.md:345	变更	DD-278 的承接任务 `koine/0.3/C01/T00`	承接任务写 `koine/0.3/A05/T03`，行留在上表、仍 OPEN；建议归属末尾加负责人的选择（改实现，规则页与 ADR-0080 决策 14 不改）与新的承接任务（改归 (i)）	OD-D376;规则推出
 progress/data/koine-0.3/README.md:49	索引	-	加附表 `a05-t03-plan-change.tsv` 一行	设计定
 -	别线引用	其他项目的页面按位次或编号引用的 koine 0.3 任务	0：其他项目的页面不按位次引用 koine 0.3 的推进队列；按编号引用的 koine 0.3 任务编号不变	规则推出
