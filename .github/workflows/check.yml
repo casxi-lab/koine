@@ -177,3 +177,45 @@ jobs:
         run: |
           cat "$RUNNER_TEMP/timings.txt" 2>/dev/null || true
           s=$(cat "$RUNNER_TEMP/job-start"); echo "作业到此 $(( $(date -u +%s) - s )) 秒"
+
+  # 探测（读完即关、不合并）：koine/0.3/A02/T00 D2 在 runner 上的读数（盘点 no 80、81）。ci-extract 克隆四个公开仓库
+  # 并冷读一次；之后在 PR head 的 detached worktree 上，以同一缓存冷读一次、改一份计划页后一次、新增一份记录后一次，
+  # 各段用时与解析层的读数打印在日志中（脚本 .github/probe-a02-t00-d2.sh）。
+  d2-probe:
+    name: d2-probe
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 45
+    permissions:
+      contents: read
+    steps:
+      - name: 检出所读的提交及其历史
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: 装 Node.js 24
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 24
+
+      - name: atlas/ 按锁文件安装
+        working-directory: atlas
+        run: npm ci --ignore-scripts --no-audit --no-fund
+
+      - name: 克隆公开仓库并冷读一次
+        working-directory: atlas
+        run: |
+          t0=$(date -u +%s)
+          npm run -s ci-extract -- --rev "$GITHUB_SHA" --work "$RUNNER_TEMP/atlas-ci" || echo "ci-extract exit $?"
+          echo "ci-extract 秒数 $(( $(date -u +%s) - t0 ))"
+
+      - name: D2 用时（探测）
+        working-directory: atlas
+        env:
+          CASXI_REPOS: ${{ runner.temp }}/atlas-ci/repos
+        run: |
+          head=$(git rev-parse HEAD^2 2>/dev/null || git rev-parse HEAD)
+          git worktree add --detach "$RUNNER_TEMP/d2-tree" "$head"
+          bash ../.github/probe-a02-t00-d2.sh "$RUNNER_TEMP/d2-tree" "$RUNNER_TEMP/d2"
