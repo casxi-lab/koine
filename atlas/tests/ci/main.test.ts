@@ -263,6 +263,8 @@ describe('npm run ci-extract', () => {
       `ci-extract: casxi-build is the checkout ${koine} (${join(repos, 'casxi-build')}), read at ${A}`,
       ...CLONED.map(key => expect.stringMatching(new RegExp(`^ci-extract: cloned ${key} from ${literal(source(key))} \\(\\d+\\.\\d s\\)$`))),
       'ci-extract: not cloned (private): kamp, krino, kyklo, casxi-cas, casxi-system',
+      // Step 7's ADR numbers, read whatever the effectivity table says (DD-266): the invented koine has no ledger branch.
+      'ci-extract: ADR numbers of the ledger: not read (the ledger branch origin/ledger does not exist)',
       `ci-extract: CASXI_REPOS=${repos} npm run sync -- --ref casxi-build=${A} --out ${join(work, 'data')}`,
       'ci-extract: no bundle was written, so there is no warning list',
       'ci-extract: the extractor exited 0',
