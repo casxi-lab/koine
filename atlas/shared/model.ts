@@ -263,7 +263,8 @@ export interface Budget {
    * (ADR-0079 decisions 10, 11): the scale and the unit, values the spec enumerates (T02's 预算 column,
    * value type 预算单位); the limit as written, `≤N` (`atMost`) or `N`; the composition in the
    * brackets right after the unit. Absent when the first clause is not written so (a page before its
-   * migration writes the scale only); `size`, `prLimit` and `batchLimit` are read as before.
+   * migration writes the scale only); `size`, `prLimit` and `batchLimit` are read as before, and from this
+   * head only where that reading reads no scale (the migration window, koine/0.3/A02/T00 inventory no 71).
    */
   head?: { size: string; limit: number; atMost: boolean; unit: string; composition?: Md };
 }

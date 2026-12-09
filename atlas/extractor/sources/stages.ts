@@ -75,7 +75,7 @@ import { diag, emptyPart, isMarkdownDocument, type ExtractCtx, type ParseCtx, ty
 import { compareStages, ledgerSrc, ledgerViewOf, renderedPage } from '../lib/ledger-view.ts';
 import { bindTable, historyRun } from '../lib/spec.ts';
 import { proseLines } from './front-matter.ts';
-import { queueTable, taskTables } from './plans-stage.ts';
+import { queueReserved, queueTable, taskTables } from './plans-stage.ts';
 import { bare, IDENT, LETTERS, sectionSpan, STREAMS, typedRows } from './stage-read.ts';
 import { checkOverview, checkStagePages, currentStatusPages, type StageRead } from './stage-pages.ts';
 import { checkLedger, LEDGER } from './id-ledger.ts';
@@ -616,7 +616,9 @@ function checkProject(p: StageProject, input: StagesInput, docs: ReadonlyMap<str
       }
     }
     const rule = prose.get(path)!.find(l => RESERVED_RULE.test(l));
-    for (const id of sorted([...(rule ? references(rule, g) : [])].filter(x => owner.has(x)))) {
+    // The SR line's tasks; where it names none (the migrated writing), the queue's 预留 column (plans-stage.ts queueReserved).
+    const named = [...(rule ? references(rule, g) : [])];
+    for (const id of sorted((named.length > 0 ? named : queueReserved(doc, legacy)).filter(x => owner.has(x)))) {
       if (owner.get(id) !== found.length - 1) report('stage-checkpoint-reserved', `${id}: reserved task is not in the last version checkpoint`, definedAt.get(id));
     }
   }
