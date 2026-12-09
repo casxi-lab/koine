@@ -308,6 +308,22 @@ describe('tables: full', () => {
     ]);
   });
 
+  it('judges the bracket after a code of krepi’s entry table that starts as an id as instantiation ids (0.3’s DD-274)', () => {
+    const row = (code: string) => `| 条目 | x | ${code} | x | — | — | 部分实例化 |`;
+    const items = page('# krepi 0.2', '', '| 条目 | 内容 | 代码 | 覆盖需求 | 承接的旧任务 | 前提与待决定 | 状态 |', '| --- | --- | --- | --- | --- | --- | --- |',
+      row('本版：KO01（`krepi/0.2/F01/T01–T03`、`krepi/0.3/F02`）、KO02（格式）〔表外〕。余部：0.3（KO03（`krepi/0.3/F02`）〔表外〕）'),
+      row('本版：KO02（含 `krepi/0.2/F01` 的说明）'),
+      row('本版：KO01（`krepi/0.2/F01`、格式）'),
+      row('本版：KO01（`krepi/0.2/F1`）'),
+      row('余部：0.3（KO03（`krepl/0.3/F02`））'));
+    const note = (x: string) => `"${x}" in a code's parenthetical is no instantiation id (a bracket after a code that starts as an id holds instantiation ids only, separated by 、)`;
+    expect(show(tableProblems('plans/krepi-target-v0.2.md', parseMd(items), r, false))).toEqual([
+      `7 spec-cell-value L10: column 代码 (落点): ${note('格式')}`,
+      `8 spec-cell-value L10: column 代码 (落点): ${note('krepi/0.2/F1')}`,
+      `9 spec-cell-value L10: column 代码 (落点): ${note('krepl/0.3/F02')}`,
+    ]);
+  });
+
   it('reads the code catalogue’s landing as a subset of its split parts’ versions (krepi: without 〔表外〕 parts)', () => {
     const codes = page('# krepi 目标全集', '', '## 代码目录', '', '### KO 内核对象', '', '| 代码 | 名称 | 所挂条目 | 验证等级 | 落点 |', '| --- | --- | --- | --- | --- |',
       '| KO08 | n | krepi「线程」 | A3 | 0.2、0.7 |', '| KO25 | n | krepi「证明」 | A3 | 0.5、0.8 |', '| KO26 | n | krepi「证明」 | A3 | 0.3 |', '',

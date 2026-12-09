@@ -16,8 +16,11 @@
 //   position; any other bracket is part of the name. A krepi part may end with 〔表外〕.
 // - krepi's entry table code cell (L10) is segments separated by 。, each “段头：…” with a segment
 //   head of the section or a landing word; inside, parts separated by ；, each a code list (codes
-//   separated by 、, each code maybe followed by its part name in brackets and by 〔表外〕) or a
-//   landing item followed by such a code list in brackets.
+//   separated by 、, each code maybe followed by a bracket and by 〔表外〕) or a landing item followed
+//   by such a code list in brackets. The bracket after a code holds its instantiation ids when it
+//   starts as an id (`<letters>/`, as a landing note does), each 、-separated piece then judged as a
+//   note's id is, so a malformed id is a problem rather than a part name (0.3's DD-274); any other
+//   bracket is the code's part name in the segment.
 // - The code catalogue's landing is a subset of the union of its split parts' versions
 //   (`landingVersions`; krepi's 〔表外〕 parts are left out of the union).
 //
@@ -139,8 +142,11 @@ function landingItem(item: string, w: ThreeCellWords, codeShape: (c: string) => 
   return `"${s}" is no landing item (version, range, “之后”, “起”, landing word, version with a position word, 并入 codes, or —)`;
 }
 
-/** A bracket after a part name that is read as a note: one that starts as an id (`<letters>/`) or with 前提： (else it is part of the name). */
-const isNote = (inner: string) => /^(?:[A-Za-z]+\/|前提：)/.test(inner.trim());
+/** A bracket that starts as an id (`<letters>/`): a note of instantiation ids, after a part name or after a code of krepi's entry table. */
+const isIdNote = (inner: string) => /^[A-Za-z]+\//.test(inner.trim());
+
+/** A bracket after a part name that is read as a note: one that starts as an id (isIdNote) or with 前提： (else it is part of the name). */
+const isNote = (inner: string) => isIdNote(inner) || /^前提：/.test(inner.trim());
 
 /** The bracket after a part name: instantiation ids or 前提： with a code or entry reference, 、-separated. */
 function partNote(note: string, w: ThreeCellWords, codeShape: (c: string) => boolean): string | undefined {
@@ -260,14 +266,30 @@ export function landingProblems(cell: string, w: ThreeCellWords, codeShape: (c: 
   return out;
 }
 
-/** The reasons a code list of krepi's entry table is not written as the grammar says: codes separated by 、, each maybe followed by （部分名） and 〔表外〕. */
-function codeListProblems(s: string, codeShape: (c: string) => boolean): string[] {
+/** The reason the instantiation ids after a code of krepi's entry table (a bracket that starts as an id) are not written as the grammar says, or undefined. */
+function codeNote(inner: string, projects: readonly string[]): string | undefined {
+  for (const x of splitOutside(inner, '、')) {
+    if (!workId(projects).test(x)) return `"${x}" in a code's parenthetical is no instantiation id (a bracket after a code that starts as an id holds instantiation ids only, separated by 、)`;
+  }
+  return undefined;
+}
+
+/**
+ * The reasons a code list of krepi's entry table is not written as the grammar says: codes separated by 、, each maybe
+ * followed by its part name or its instantiation ids in brackets (a bracket that starts as an id, judged by `codeNote`),
+ * and by 〔表外〕.
+ */
+function codeListProblems(s: string, w: ThreeCellWords, codeShape: (c: string) => boolean): string[] {
   const out: string[] = [];
   for (const raw of splitOutside(s, '、')) {
     let item = raw.replace(/〔表外〕$/, '').trim();
     const b = trailingBracket(item);
     if (b) item = b.before;
     if (!codeShape(item)) out.push(`"${raw}" is not a code (maybe followed by its part name in brackets and 〔表外〕)`);
+    else if (b && isIdNote(b.inner)) {
+      const p = codeNote(b.inner, w.projects);
+      if (p) out.push(p);
+    }
   }
   return out;
 }
@@ -302,8 +324,8 @@ export function entryCodeProblems(cell: string, w: ThreeCellWords, codeShape: (c
       if (/^\d+\.\d+/.test(head) || !landingItem(head, w, codeShape)) {
         const item = landingItem(head, w, codeShape);
         if (item) out.push(item);
-        if (b) out.push(...codeListProblems(b.inner, codeShape));
-      } else out.push(...codeListProblems(part, codeShape));
+        if (b) out.push(...codeListProblems(b.inner, w, codeShape));
+      } else out.push(...codeListProblems(part, w, codeShape));
     }
   }
   return out;
@@ -601,33 +623,39 @@ export function readLines(cell: string, r: CellReading): { line: string; parts: 
 }
 
 /**
- * The instantiation ids of the bracket after a code of krepi's entry table, when each 、-separated piece of it is
- * one (an instantiation id written after the code, 三格的文法 实例化编号; the gate's `workId`), ranges expanded;
- * else undefined, the bracket being the code's part name in the segment.
+ * The instantiation ids of a bracket after a code of krepi's entry table that starts as an id (三格的文法 实例化编号;
+ * the gate's `isIdNote` and `codeNote`), ranges expanded; undefined when a piece of it is no id (`workId`), which the
+ * gate reports: the cell is then not read (as `readLanding`), rather than the bracket read as a part name (0.3's DD-274).
  */
 function codeNoteIds(inner: string, r: CellReading): EntityId[] | undefined {
   const pieces = splitOutside(inner, '、');
   return pieces.every(x => workId(r.words.projects).test(x)) ? uniqIds(pieces.flatMap(noteIds)) : undefined;
 }
 
-/** A code list of krepi's entry table read: codes, each maybe with its part name or its instantiation ids in brackets and 〔表外〕. */
-function readCodeList(s: string, r: CellReading): CodeSegment['parts'][number]['codes'] {
-  return splitOutside(s, '、').map(raw => {
+/**
+ * A code list of krepi's entry table read: codes, each maybe with its instantiation ids (a bracket that starts as an
+ * id) or its part name (any other bracket) and 〔表外〕; undefined when such ids read as none (codeNoteIds).
+ */
+function readCodeList(s: string, r: CellReading): CodeSegment['parts'][number]['codes'] | undefined {
+  const out: CodeSegment['parts'][number]['codes'] = [];
+  for (const raw of splitOutside(s, '、')) {
     let item = raw.replace(/〔表外〕$/, '').trim();
     const b = trailingBracket(item);
     if (b) item = b.before;
-    const ids = b ? codeNoteIds(b.inner, r) : undefined;
-    return {
+    const ids = b && isIdNote(b.inner) ? codeNoteIds(b.inner, r) : undefined;
+    if (b && isIdNote(b.inner) && !ids) return undefined;
+    out.push({
       code: scopeId(r.project, item), ...(b && !ids ? { part: b.inner.trim() } : {}), ...(ids ? { instantiatedAs: ids } : {}),
       ...(/〔表外〕$/.test(raw.trim()) ? { outside: true as const } : {}),
-    };
-  });
+    });
+  }
+  return out;
 }
 
 /**
  * krepi's entry table 代码 cell (L10) by segment (see the head of this module); `home` is the page's version
  * (本版). [] for “—”; undefined when the cell is not written as the grammar says (entryCodeProblems), or when a
- * landing item of it reads as none (as `readLanding`).
+ * landing item or a code's instantiation ids of it read as none (as `readLanding`).
  */
 export function readCodeSegments(cell: string, r: CellReading, home?: EntityId): CodeSegment[] | undefined {
   const text = cell.replace(/`/g, '').trim();
@@ -643,9 +671,14 @@ export function readCodeSegments(cell: string, r: CellReading, home?: EntityId):
       const lead = b ? b.before : part;
       if (/^\d+\.\d+/.test(lead) || !landingItem(lead, r.words, codeOf(r))) {
         const item = readLandingItem(lead, r);
-        if (!item) return undefined;
-        parts.push({ item, versions: item.versions, codes: b ? readCodeList(b.inner, r) : [] });
-      } else parts.push({ versions: head === '本版' && home ? [home] : [], codes: readCodeList(part, r) });
+        const codes = b ? readCodeList(b.inner, r) : [];
+        if (!item || !codes) return undefined;
+        parts.push({ item, versions: item.versions, codes });
+      } else {
+        const codes = readCodeList(part, r);
+        if (!codes) return undefined;
+        parts.push({ versions: head === '本版' && home ? [home] : [], codes });
+      }
     }
     out.push({ head, parts });
   }

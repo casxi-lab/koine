@@ -10,6 +10,7 @@ import { describe, expect, it } from 'vitest';
 import type { EntityId, ProjectId, ScopeItem } from '../../shared/model.ts';
 import { parseCtx } from '../../extractor/lib/context.ts';
 import { tableSpec } from '../../extractor/lib/spec.ts';
+import { entryCodeProblems } from '../../extractor/lib/three-cells.ts';
 import {
   krepiCrossProject, parseKalyxScope, parseKoineScope, parseKosmoScope, parseKrepiScope, parseKytoScope,
 } from '../../extractor/sources/plans-scope.ts';
@@ -397,5 +398,47 @@ describe('the migration window for the instantiation ids (no 71): a migrated row
       [['kalyx/0.1/F01'], ['kalyx@0.1']], [['kalyx/0.1/F03'], ['kalyx@0.1']], [['kalyx/0.1/F02'], []],
     ]);
     expect(r.diagnostics.map(d => d.code)).toEqual([]);
+  });
+});
+
+describe('the bracket after a code of krepi\'s entry table (0.3\'s DD-274): one that starts as an id holds ids only, as the gate judges', () => {
+  // 三格的文法: the bracket after a code is its part name in the segment, or its instantiation ids (实例化编号). One that
+  // starts as an id (as a landing note does) is ids, each 、-separated piece judged as a note's id is: a misspelt id or
+  // text beside the ids is reported by the gate and leaves the cell unread, not read as a part name with no ids.
+  const w = () => tableSpec()!.threeCells!;
+  const krepiCode = (s: string) => /^[A-Z]{2}\d{2}$/.test(s);
+  const rows: [string, string][] = [
+    ['ids', '本版：KO01（`krepi/0.2/F01/T01–T03`、`krepi/0.3/F02`）、KO02（格式）〔表外〕。余部：0.3（KO03（`krepi/0.3/F02`）〔表外〕）'],
+    ['named', '本版：KO02（含 `krepi/0.2/F01` 的说明）'],
+    ['mixed', '本版：KO01（`krepi/0.2/F01`、格式）'],
+    ['misspelt', '本版：KO01（`krepi/0.2/F1`）'],
+    ['project', '余部：0.3（KO03（`krepl/0.3/F02`））'],
+  ];
+  const r = () => krepiItems('0.2', rows.map(([n, c]) => [n, 'x', c, '—', '—', '—', '部分实例化']));
+
+  it('reads the ids and the part names as before', () => {
+    const items = r().items;
+    expect(entry(items, 'scope:krepi:ids').cells?.segments?.flatMap(s => s.parts.flatMap(p => p.codes))).toEqual([
+      { code: 'scope:krepi:KO01', instantiatedAs: ['krepi/0.2/F01/T01', 'krepi/0.2/F01/T02', 'krepi/0.2/F01/T03', 'krepi/0.3/F02'] },
+      { code: 'scope:krepi:KO02', part: '格式', outside: true },
+      { code: 'scope:krepi:KO03', instantiatedAs: ['krepi/0.3/F02'], outside: true },
+    ]);
+    expect(entry(items, 'scope:krepi:ids').instantiatedAs).toEqual(['krepi/0.2/F01/T01', 'krepi/0.2/F01/T02', 'krepi/0.2/F01/T03', 'krepi/0.3/F02']);
+    // A part name that names an id after its first word is a part name.
+    expect(entry(items, 'scope:krepi:named').cells?.segments?.[0].parts[0].codes).toEqual([{ code: 'scope:krepi:KO02', part: '含 krepi/0.2/F01 的说明' }]);
+    expect(entry(items, 'scope:krepi:named').instantiatedAs).toBeUndefined();
+    for (const n of ['ids', 'named']) expect(entryCodeProblems(rows.find(x => x[0] === n)![1], w(), krepiCode), n).toEqual([]);
+  });
+
+  it('reports a bracket that starts as an id but is not ids, text beside the ids or a misspelt id, and reads no part of that cell', () => {
+    const items = r().items;
+    const note = (x: string) => `"${x}" in a code's parenthetical is no instantiation id (a bracket after a code that starts as an id holds instantiation ids only, separated by 、)`;
+    expect(rows.slice(2).map(([, c]) => entryCodeProblems(c, w(), krepiCode))).toEqual([[note('格式')], [note('krepi/0.2/F1')], [note('krepl/0.3/F02')]]);
+    for (const [n] of rows.slice(2)) {
+      expect(entry(items, `scope:krepi:${n}`).cells?.segments, n).toBeUndefined();
+      expect(entry(items, `scope:krepi:${n}`).instantiatedAs, n).toBeUndefined();
+    }
+    // The gate and the reading agree on every row: the cell is read where the gate finds nothing.
+    for (const [n, c] of rows) expect(entry(items, `scope:krepi:${n}`).cells?.segments === undefined, n).toBe(entryCodeProblems(c, w(), krepiCode).length > 0);
   });
 });
