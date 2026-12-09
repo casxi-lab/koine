@@ -2197,7 +2197,8 @@ koine/0.3/A05/T02 D1 and D2), in `ledger/import/`:
 - `render.ts`: the status page rendered from the ledger (the facts in the page's order, `after`; a
   task's work state and result from the projection; the slots from the projection; each section's
   intro as imported, between its heading and its table, DD-241), its first line saying 由台账生成，
-  非权威, its links relative to `snapshot/<project>-<stage>/status.md`; the export's `render`
+  非权威 and that the page in git is authoritative before the cutover and after a rollback, its links
+  relative to `snapshot/<project>-<stage>/status.md`; the export's `render`
   (`exportRenderer`, built in the agent's export view with its `recordedIn`). Once the project is
   switched (its cutover in main reads `cutover`), the findings and the decisions come from the
   projection (DD-240): an imported finding keeps its cells but those the ledger holds otherwise
@@ -2224,8 +2225,14 @@ koine/0.3/A05/T02 D1 and D2), in `ledger/import/`:
   main up to the one the reconciler reached is imported again for the projects whose row on its first
   parent reads 影子 or 已回退 (a project whose row first appears on a commit is imported whole there; 台账
   is not mirrored, its records are the reconciler's). So a cutover pull request's merge is imported
-  once more, with the numbers it registers in git, before the `cutover`, whose guard waits for it. A
-  commit the plan view cannot answer holds the import or the mirror there (alarm, nothing written).
+  once more, with the numbers it registers in git, before the `cutover`, whose guard waits for it;
+  its status page is the pointer page there, so for that project only the floors and the replay of
+  the records are read, not the page's tables and intros, which stay as mirrored before (none
+  `removed`, DD-264). A rollback pull request's merge (台账 on its first parent, 已回退 on itself) is
+  read for that project too: the page it renders back, as the import reads it, writing what differs,
+  so the rendered page does not stay at the cutover's facts; its records are the reconciler's, not
+  replayed (`readHere`, DD-264). A commit the plan view cannot answer holds the import or the mirror
+  there (alarm, nothing written).
   Each commit it follows starts from a copy of the projection the agent keeps (`Kept`, handed to the
   computation by `write`; `cloneProjection`), not from a replay of the ledger (DD-242); without it
   (another spec) it replays. A section intro the page adds, changes or drops is written, written
