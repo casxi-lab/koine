@@ -5,14 +5,16 @@
 // the definitions read from the frozen files. Every judgment is an error; the codes:
 //
 // - `frozen-digest`: the lock FROZEN_LOCK (progress/data/koine-0.3/a01-t03-frozen-lock.tsv, 26 files at the start
-//   commit, OD-D318 question 1) is not at the commit read or cannot be read (its header, a path, a SHA-256); a locked
-//   file is missing or its SHA-256 is not the locked one; or a file the three checks would read by their reading rules
-//   is not in the lock: a CAS proposal record (a Markdown document `archive/docs/proposals/cas-*.md`, check_cas_records),
-//   a stage plan (`archive/plans/archive/cas-<n>.<n>.md`) and the status page of a stage plan
-//   (`archive/progress/archive/` with the plan's name; check_cas_stages; a status page without its plan was never read).
+//   commit, OD-D318 question 1) is not at the commit read, its own SHA-256 is not the pinned FROZEN_LOCK_SHA256, or it
+//   cannot be read (its header, a path, a SHA-256); a locked file is missing or its SHA-256 is not the locked one; or a
+//   file the three checks would read by their reading rules is not in the lock: a CAS proposal record (a Markdown
+//   document `archive/docs/proposals/cas-*.md`, check_cas_records), a stage plan (`archive/plans/archive/cas-<n>.<n>.md`)
+//   and the status page of a stage plan (`archive/progress/archive/` with the plan's name; check_cas_stages; a status
+//   page without its plan was never read).
 //   This replaces every judgment of the three checks on the frozen files themselves (their shape, states,
 //   dependencies, versions and the records' rules R1–R7): the files are as they were when the checks passed on them.
-//   Its messages ask to undo the change, not to edit the lock (UNCHANGED).
+//   The pin keeps the lock itself as it was frozen: one change cannot edit a locked file and its row of the lock, nor
+//   delete the lock and write it again from the files as they are. Its messages ask to undo the change (UNCHANGED).
 // - `cas-ref-undefined`, `cas-range-invalid`, `cas-range-undefined`: on the current pages, the checkers' references
 //   and ID ranges, with their messages (without the path in front, which the source gives): check_cas_tracks's
 //   `cas/<stream><nn>…` (`undefined CAS reference`, `invalid CAS ID range`, `range contains undefined CAS ID`) and
@@ -35,15 +37,18 @@
 // (lib/prose.ts) with Python's \b and \d (lib/py.ts; a tracks reference may end in "-", after which \b wants a word
 // character).
 //
-// The overlap with the two warnings of sources/docs.ts is kept. `doc-frozen-edited` reports a change of any frozen file
-// in the first-parent history beyond the migration exception, and stops the extractor job only when not registered;
-// the lock is an error, only for its files, without exceptions, so an edit of a locked file gives both.
+// The overlap with the two warnings of sources/docs.ts is kept. `doc-frozen-edited` reports a change of the content of
+// any frozen file in the first-parent history beyond the migration exception, and stops the check job only when not
+// registered; the lock is an error, only for its files, without exceptions. So an edit of a locked file beyond the
+// exception gives both, and an edit within it (link paths only), a move or a deletion gives `frozen-digest` alone.
 // `doc-frozen-basis` reports a link of an active or legacy document to a frozen or archived file without a pinned
 // commit, which the lock does not judge.
 //
 // `checkFrozenLock`, `casDefinitions` and `checkCasReferences` are pure; `extractCas` reads koine at the commit of the
 // run, not a head read as history (checked by the checker of its time) nor a run without a table spec (like the other
-// checks moved from check-docs).
+// checks moved from check-docs). The pin is a parameter of both: a run on an invented repository, whose lock is its
+// own, gives that lock's SHA-256 (the tests; FROZEN_LOCK_PIN_ENV for a whole run), and every other run checks the lock
+// against FROZEN_LOCK_SHA256.
 
 import { createHash } from 'node:crypto';
 import { parseMd } from '../../parse/md.ts';
@@ -56,9 +61,23 @@ import { readTsv, tsvValue } from '../lib/tsv.ts';
 
 /** The lock: the frozen files and their SHA-256 at the start commit of koine/0.3/A01/T03. */
 export const FROZEN_LOCK = 'progress/data/koine-0.3/a01-t03-frozen-lock.tsv';
+/**
+ * The SHA-256 of the lock itself, as the start record that froze it gives it (its `artifact_sha256`). The lock and this
+ * value change together, only with a decision ADR (ADR-0086 decision 3).
+ */
+export const FROZEN_LOCK_SHA256 = 'f0cabc086e435cd61716a362d532a96548e1bea9dfa83ed66150660a195bc58b';
+/**
+ * The variable of the environment that gives a whole run on an invented repository its lock's SHA-256 (the tests). The
+ * check job's entry (ci/main.ts) does not pass it on, so the gate always checks against FROZEN_LOCK_SHA256.
+ */
+export const FROZEN_LOCK_PIN_ENV = 'ATLAS_FROZEN_LOCK_SHA256';
 const LOCK_HEADER = ['path', 'sha256', 'role', 'checks'];
-/** The end of the messages on a locked file, a missing one or one the lock lacks: the change is undone. */
-const UNCHANGED = 'neither the frozen files nor the lock are changed (ADR-0055 decision 7; the lock changes only with a decision ADR)';
+/**
+ * The end of the messages on the lock, a locked file, a missing one or one the lock lacks: the change is undone. The
+ * frozen material's text is changed by no one (ADR-0055 decisions 4 and 12, the migration exception aside).
+ */
+const UNCHANGED = 'neither the frozen files nor the lock are changed (ADR-0055 decisions 4 and 12; the lock and its pinned SHA-256'
+  + ' change only with a decision ADR, ADR-0086 decision 3)';
 
 export const CAS_PLANS = ['archive/plans/archive/cas-features.md', 'archive/plans/archive/cas-performance.md'] as const;
 export const CAS_MIGRATION = 'archive/plans/cas-id-migration.md';
@@ -239,6 +258,8 @@ export function checkCasReferences(docs: ReadonlyMap<string, string>, defs: CasD
 export interface FrozenLockInput {
   /** The lock's text at the commit read; undefined when it is not there. */
   lock?: string;
+  /** The SHA-256 the lock must have: FROZEN_LOCK_SHA256 unless given (an invented repository's own lock). */
+  pin?: string;
   /** Every file of the commit read. */
   files: readonly string[];
   /** The Markdown documents of the commit read (the reading rules of the proposal records name documents only). */
@@ -259,8 +280,12 @@ export async function checkFrozenLock(input: FrozenLockInput, ctx: ParseCtx): Pr
   const diagnostics: Diagnostic[] = [];
   const error = (message: string, path: string, line?: number) => diagnostics.push(diag('error', 'frozen-digest', message, ctx.src(path, line)));
   if (input.lock === undefined) {
-    error('missing; it lists the frozen CAS files and their SHA-256', FROZEN_LOCK);
+    error(`missing; it lists the frozen CAS files and their SHA-256; restore it: ${UNCHANGED}`, FROZEN_LOCK);
     return { diagnostics, locked: 0 };
+  }
+  // The lock itself (DD-261): checked against the pin before its rows are read; its rows are judged all the same.
+  if (textSha256(input.lock) !== (input.pin ?? FROZEN_LOCK_SHA256)) {
+    error(`changed: its SHA-256 differs from the pinned one (FROZEN_LOCK_SHA256 of atlas/extractor/sources/cas.ts); restore it: ${UNCHANGED}`, FROZEN_LOCK);
   }
   const { table, problems } = readTsv(input.lock, undefined, new Set(['checks']));
   for (const p of problems) error(`cannot be read: ${p.problem}`, FROZEN_LOCK, p.line || undefined);
@@ -298,13 +323,15 @@ export async function checkFrozenLock(input: FrozenLockInput, ctx: ParseCtx): Pr
 
 /**
  * The checks on koine at the commit of the run, with the files and documents sources/links.ts read there, and their
- * counts (casCountLine; none on a head read as history or in a run without a table spec).
+ * counts (casCountLine; none on a head read as history or in a run without a table spec); `pin` is the SHA-256 the lock
+ * must have (FROZEN_LOCK_SHA256 unless given).
  */
-export async function extractCas(ctx: ExtractCtx, links: { files: readonly string[]; docs: ReadonlyMap<string, string> }): Promise<{ part: Part; counts: string[] }> {
+export async function extractCas(ctx: ExtractCtx, links: { files: readonly string[]; docs: ReadonlyMap<string, string> }, pin?: string): Promise<{ part: Part; counts: string[] }> {
   const part = emptyPart();
   if (historyRun() || !tableSpec()) return { part, counts: [] };
   const lock = await checkFrozenLock({
     ...await ctx.snap.readText(FROZEN_LOCK).then(t => (t === undefined ? {} : { lock: t })),
+    ...(pin !== undefined ? { pin } : {}),
     files: links.files,
     docs: new Set(links.docs.keys()),
     text: path => (links.docs.has(path) ? Promise.resolve(links.docs.get(path)) : ctx.snap.readText(path)),

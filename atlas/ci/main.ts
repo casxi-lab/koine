@@ -1,5 +1,5 @@
-// CI entry of the extractor (`npm run -s ci-extract -- --rev <commit> --work <dir>`), the job
-// `extractor` of the repository's .github/workflows/check.yml. It reads koine at one commit of the
+// CI entry of the extractor (`npm run -s ci-extract -- --rev <commit> --work <dir>`), run by the job
+// `check` of the repository's .github/workflows/check.yml. It reads koine at one commit of the
 // checkout that holds this atlas/, with the public component repositories cloned next to it, and
 // compares the bundle's warnings with koine's warning register at that commit:
 //
@@ -11,7 +11,8 @@
 //    kyklo, casxi-cas, casxi-system), which are never cloned: the extractor reports each as the
 //    warning `repo-missing`.
 // 3. Run the extractor in this process as `npm run sync -- --ref casxi-build=<rev> --out
-//    <work>/data` with CASXI_REPOS=<work>/repos.
+//    <work>/data` with CASXI_REPOS=<work>/repos, and without ATLAS_FROZEN_LOCK_SHA256 (the pin of
+//    the lock of the frozen CAS files is the extractor's own; extractor/sources/cas.ts).
 // 4. Log every warning diagnostic of the bundle, one per line, and the extractor's exit code: 0
 //    without error diagnostics, 1 when koine cannot be read or an error diagnostic remains. When
 //    it is not 0, exit with it and compare nothing.
@@ -35,8 +36,9 @@
 // on a usage error (an unknown option, `--rev` or `--work` missing, empty or given twice, or a
 // work directory that exists and is not an empty directory), before anything is created. The
 // work directory must be new or empty so that the bundle and the clones are this run's. The clone
-// source, the extractor and the clock of step 6 can be replaced (CiDeps) so that tests run without
-// network access and on given days.
+// source, the extractor, the clock of step 6 and the pin of an invented repository's lock can be
+// replaced (CiDeps) so that tests run without network access, on given days and on invented
+// repositories.
 
 import { execFile, execFileSync } from 'node:child_process';
 import { existsSync, mkdirSync, readFileSync, readdirSync, statSync, symlinkSync } from 'node:fs';
@@ -48,6 +50,7 @@ import { BUILD, parseCtx } from '../extractor/lib/context.ts';
 import { isEntryPoint } from '../extractor/lib/entry.ts';
 import { REPO_KEYS } from '../extractor/lib/repos.ts';
 import { sync } from '../extractor/main.ts';
+import { FROZEN_LOCK_PIN_ENV } from '../extractor/sources/cas.ts';
 import { compareWarnings, comparisonLines, definedFindings, matches, parseRegister, REGISTER, REGISTER_TYPE } from './warnings.ts';
 import { judgeLedgerRefs, readLedgerRefs, voidAdrArgs } from './ledger-refs.ts';
 import { parseTableSpec, SPEC_PAGE } from '../extractor/lib/spec.ts';
@@ -114,6 +117,11 @@ export interface CiDeps {
   extract?: (argv: readonly string[], env: NodeJS.ProcessEnv) => Promise<number>;
   /** The clock of step 6 (the day against SPEC_GATE_FROM); default the time the step runs. */
   now?: Date;
+  /**
+   * The SHA-256 of an invented repository's lock of the frozen CAS files, passed to the extractor as
+   * FROZEN_LOCK_PIN_ENV; default none, and the environment's value is not passed on either (step 3).
+   */
+  frozenLockSha256?: string;
 }
 
 /** Top level of the git checkout that holds `dir`, or undefined when it is in none. */
@@ -186,7 +194,10 @@ export async function ciExtract(argv: readonly string[], env: NodeJS.ProcessEnv 
   const refs = await readLedgerRefs(checkout, opts.rev);
   const syncArgs = ['--ref', `${BUILD}=${opts.rev}`, '--out', data, ...voidAdrArgs(refs)];
   say(`CASXI_REPOS=${repos} npm run sync -- ${syncArgs.join(' ')}`);
-  const code = await (deps.extract ?? sync)(syncArgs, { ...env, CASXI_REPOS: repos });
+  const extractEnv: NodeJS.ProcessEnv = { ...env, CASXI_REPOS: repos };
+  delete extractEnv[FROZEN_LOCK_PIN_ENV];
+  if (deps.frozenLockSha256 !== undefined) extractEnv[FROZEN_LOCK_PIN_ENV] = deps.frozenLockSha256;
+  const code = await (deps.extract ?? sync)(syncArgs, extractEnv);
 
   let bundle: { diagnostics: Diagnostic[]; entities: Entity[] } | undefined;
   try {

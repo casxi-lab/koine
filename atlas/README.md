@@ -26,8 +26,8 @@ the rules below apply to it and to `.github/workflows/atlas-image.yml`.
 - Describe the current design, interfaces, data contract and limits; keep project tracking, task IDs
   and work narratives out of these files (they belong in the coordination documents outside `atlas/`).
 - Keep tests and fixtures here. Fixtures under `tests/fixtures/` are copies of coordination documents;
-  the repository's document checks (the extractor's below, and what is left of `scripts/check-docs.py`) skip
-  `atlas/`, and the extractor does not index it as documents.
+  the repository's document checks (the extractor's below) skip `atlas/`, and the extractor does not index it as
+  documents.
 - Checks: `npm ci`, `npm run typecheck`, `npm test`, `npm run build`, and the server and pusher tests
   (`cd deploy && python3 -m unittest discover -s tests -t .`); the image workflow runs all of them.
 
@@ -489,14 +489,15 @@ npm run sync -- --worktree /path/to/koine-worktree --out /path/to/scratch/data
   check-docs printed after the document counts, in its keys (`milestones=…, tasks=…`, `capabilities=…,
   interfaces=…`, `citations_known=…, citations_unpinned=…, citations_unlisted=…, citations_stale=…`; the capabilities
   and interfaces are the catalogues' entities). Changing one of these checks: run `npx vitest run tests/pages
-  tests/citations tests/system tests/adrs/numbering.test.ts tests/plans/numbering.test.ts` here; `scripts/check-docs.py`
-  now runs the checks of the frozen CAS material only and prints their counts.
+  tests/citations tests/system tests/adrs/numbering.test.ts tests/plans/numbering.test.ts` here.
 - Frozen CAS material checks moved from `scripts/check_cas_tracks.py`, `check_cas_stages.py` and
   `check_cas_records.py` (`extractor/sources/cas.ts`; koine/0.3/A01/T03 batch 1, the owner's "both": a digest lock and
   the references ported; `progress/data/koine-0.3/a01-t03-port-map.tsv` names each Python function and test and where it
-  went), all errors, not on a head read as history nor in a run without a table spec. `frozen-digest`: the lock
-  `progress/data/koine-0.3/a01-t03-frozen-lock.tsv` (path, SHA-256 of the whole file, role, checks; 26 files) is missing
-  or cannot be read, a locked file is missing or its SHA-256 differs, or a file those checks would read is not locked (a
+  went; the Python checks were deleted with `scripts/` in batch 2), all errors, not on a head read as history nor in a
+  run without a table spec. `frozen-digest`: the lock `progress/data/koine-0.3/a01-t03-frozen-lock.tsv` (path, SHA-256
+  of the whole file, role, checks; 26 files) is missing, its own SHA-256 is not the pinned one (`FROZEN_LOCK_SHA256` of
+  `extractor/sources/cas.ts`, the value its start record gives) or it cannot be read, a locked file is missing or its
+  SHA-256 differs, or a file those checks would read is not locked (a
   Markdown document `archive/docs/proposals/cas-*.md`, a stage plan `archive/plans/archive/cas-<n>.<n>.md` with Python's
   `\d`, and the status page of the same name under `archive/progress/archive/` when the plan is there); it replaces
   every judgment those checks made on the frozen files themselves. `cas-ref-undefined`, `cas-range-invalid` and
@@ -506,12 +507,16 @@ npm run sync -- --worktree /path/to/koine-worktree --out /path/to/scratch/data
   reference …`, `undefined CAS stage reference …` and so on), a reference once per page at its first line. The
   definitions are read from the frozen files as the checkers read them, through the parse layer's tables: the feature
   and performance plans, the ID migration page (aliases `cas/Mnn` and renumbered IDs) and the stage plans; the
-  references in the lines of check-docs's prose with Python's `\b` and `\d`. The messages of `frozen-digest` ask to undo
-  the change: neither the frozen files nor the lock are changed (ADR-0055 decision 7; the lock changes only with a
-  decision ADR). The overlap with the two warnings below is kept. `doc-frozen-edited` reports a change of any frozen
-  file beyond the migration exception, so an edit of a locked file gives it and `frozen-digest` both. `doc-frozen-basis`
-  reports a link of an active or legacy document to a frozen or archived file without a pinned commit, which the lock
-  does not judge. `npm run sync` prints one line after the citation counts, `cas_milestones=…, cas_tasks=…,
+  references in the lines of check-docs's prose with Python's `\b` and `\d`. The pin keeps the lock as it was frozen:
+  one change cannot edit a locked file and its row of the lock, nor write a deleted lock again from the files as they
+  are. The messages of `frozen-digest` ask to undo the change: neither the frozen files nor the lock are changed
+  (ADR-0055 decisions 4 and 12; the lock and its pinned SHA-256 change only with a decision ADR, ADR-0086 decision 3).
+  A run on an invented repository with a lock of its own is given that lock's SHA-256 in `ATLAS_FROZEN_LOCK_SHA256`
+  (the tests); `npm run -s ci-extract` does not pass the variable on. The overlap with the two warnings below is kept.
+  `doc-frozen-edited` reports a change of the content of any frozen file beyond the migration exception, so an edit of
+  a locked file beyond it gives that warning and `frozen-digest` both, and an edit within it (link paths only), a move
+  or a deletion gives `frozen-digest` alone. `doc-frozen-basis` reports a link of an active or legacy document to a
+  frozen or archived file without a pinned commit, which the lock does not judge. `npm run sync` prints one line after the citation counts, `cas_milestones=…, cas_tasks=…,
   cas_aliases=…, cas_stage_milestones=…, cas_stage_tasks=…, cas_locked=…`: five of the counts check-docs printed for
   them (not its `cas_records=…`) and the number of locked files. Changing these checks: run `npx vitest run
   tests/documents/frozen-lock.test.ts tests/documents/cas-refs.test.ts tests/documents/cas-run.test.ts` here. The cases
@@ -674,7 +679,7 @@ Every run of the extractor also runs the gate on new bare references (`extractor
 checks the lines that the koine commit read adds against koine's rule for PR and commit references,
 which koine's `docs/governance/metadata.md` gives (引用的写法, the 裸引用 part); this is how the rule
 is checked, not where it is kept. Its diagnostics are errors, so `npm run sync` exits 1 and the CI
-job `extractor` fails on any of them:
+job `check` fails on any of them:
 
 | Code | When | Source |
 | --- | --- | --- |
@@ -810,9 +815,9 @@ D3's declarations) is read only when its file name starts with that day or a lat
   archived material is not read, as for tables.
 - The ledger snapshots (T56–T61) are not read by `npm run sync`: the CI entry reads them (below).
 
-`npm run ci-extract` is the extractor check of the repository's CI (the job `extractor` of
-`.github/workflows/check.yml`, which gives the commit it was started for and a new directory under
-the runner's temporary directory). It reads koine at one commit of the checkout that holds this
+`npm run ci-extract` is the extractor check of the repository's CI (a step of the job `check` of
+`.github/workflows/check.yml`, run beside the unit tests, which gives the commit it was started for
+and a new directory under the runner's temporary directory). It reads koine at one commit of the checkout that holds this
 `atlas/`, with the four public component repositories cloned next to it, so it needs network access
 to GitHub but no credentials, and compares the bundle's warnings with koine's warning register at
 that commit. Run it the same way to reproduce the check; the work directory must not exist yet or
@@ -828,7 +833,8 @@ npm run -s ci-extract -- --rev "$(git rev-parse HEAD)" --work /path/to/scratch/c
   https://github.com/casxi-lab/<repository>.git <work>/repos/<repository>` and
   `GIT_TERMINAL_PROMPT=0` (full history, nothing checked out); then reads what the step 台账引用
   needs (below) and runs the extractor in the same process as `npm run sync -- --ref
-  casxi-build=<rev> --out <work>/data` with `CASXI_REPOS=<work>/repos`, followed by `--void-adr
+  casxi-build=<rev> --out <work>/data` with `CASXI_REPOS=<work>/repos` (and without
+  `ATLAS_FROZEN_LOCK_SHA256`, so the lock of the frozen CAS files is checked against its pin), followed by `--void-adr
   <nnnn>` for each ADR number voided in the ledger (none so far). The parse cache is the
   extractor's (`ATLAS_CACHE`), so a local run may reuse it; the CI job starts without one.
 - Repositories: koine at `<rev>` (any name git resolves to a commit in the checkout; CI passes a
@@ -1475,7 +1481,7 @@ the slice, replay and candidates commands and the scripts parse through them. So
 match lines of the text themselves to read facts from the prose (the record reader in
 `extractor/sources/records.ts` and the record heads of `extractor/timeline.ts`); they are to be
 replaced by fields. The candidates command reads lines as the repository's `scripts/check-docs.py`
-does and `scripts/check_metadata.py` did (until koine/0.3/A01/T00 batch 3), on purpose, since its
+and `scripts/check_metadata.py` did (until koine/0.3/A01/T03 batch 2 and A01/T00 batch 3), on purpose, since its
 figures were compared with theirs: it
 blanks the front matter and fenced code line by line, and finds the heading lines, the lead of a
 page and the rows of code tables by their lines. The site's renderer (`src/components/markdown/`)
