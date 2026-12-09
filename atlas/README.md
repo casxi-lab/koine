@@ -1802,7 +1802,7 @@ takes commas or the flag again, a list of text the flag once per item, `--agents
 `<writers>+<reviewers>+<verifiers>` or a total, a field that is one value or a list (`finding.transfer`'s
 `to` and `to_id`) is given as a list (`--to krepi,kalyx --to-id -,CD-40`), an answer file's SHA-256 is computed from its bytes,
 and `slots.set`'s `stage` defaults to the project's row (DD-233). An answer file (`--file` of
-`decision.answer` and `task.unpause`) is written as its path in the project group's artifacts
+`decision.answer`, `task.pause` and `task.unpause`) is written as its path in the project group's artifacts
 directory (`artifacts/` beside the worktrees' root), as koine's `metadata.md` (事件) asks: a relative
 path is looked up there first, then from the working directory, and a file that lies in that
 directory is written relative to it (`answerFile` in `forms.ts`; found in the D5 trial, below).
@@ -1817,7 +1817,8 @@ and every answer says what waits and what was refused when posted later.
   standard output is the draft alone (the mode line and what waits go to the standard error; found
   in the D5 trial), which an agent or a workflow hands back; the session checks it and writes it as
   it is with `submit --draft <file> --write` (the ids kept, so what is stored is what was
-  previewed). With `--write` the previewed drafts go to the agent; one refused for a stale `expect`
+  previewed). With `--write` the previewed drafts go to the agent (with `--json` too, the write's
+  answer follows the draft on the standard output as a second JSON document); one refused for a stale `expect`
   is previewed again on what the ledger now holds and sent once more, or the guard's reason is
   reported. The actor is
   `--session` (`project` by default), `--label` (or `ATLAS_SESSION_LABEL`) and `--role proof`.
