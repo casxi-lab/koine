@@ -13,11 +13,20 @@
 //   “（线 ）头：部分名（括注）”, its 头 one item, its colon the first one outside brackets; the brackets
 //   after a part name are read as notes when they are instantiation ids or 前提：, and, in krepi's
 //   split codes (`entryNotes`), as the attached entries, each an entry reference with a relative
-//   position; any other bracket is part of the name. A krepi part may end with 〔表外〕.
+//   position; any other bracket is part of the name. A krepi part may end with 〔表外〕. An
+//   instantiation id is a milestone or task id, or a range written `<first id>–<last segment>`: tasks
+//   of one milestone (`…/F01/T01–T03`) or milestones of one stage and letter (`…/V00–V03`); a range
+//   with both ends written in full is none (`instantiationIds`; OD-D362).
 // - krepi's entry table code cell (L10) is segments separated by 。, each “段头：…” with a segment
 //   head of the section or a landing word; inside, parts separated by ；, each a code list (codes
-//   separated by 、, each code maybe followed by its part name in brackets and by 〔表外〕) or a
-//   landing item followed by such a code list in brackets.
+//   separated by 、, each code maybe followed by brackets and by 〔表外〕) or a landing item followed
+//   by such a code list in brackets. After a code come its part name in the segment, its
+//   instantiation ids, or both in two brackets, the part name first (OD-D363; `parseCodeItem`, read
+//   from the last bracket back): a bracket that starts as an id (`<letters>/`, as a landing note
+//   does) holds the ids, each 、-separated piece then judged as a note's id is, so a malformed id is
+//   a problem rather than a part name (0.3's DD-274); any other bracket is the part name, and a
+//   、-separated piece of it that starts as an id is a problem too (the ids go in a bracket of their
+//   own).
 // - The code catalogue's landing is a subset of the union of its split parts' versions
 //   (`landingVersions`; krepi's 〔表外〕 parts are left out of the union).
 //
@@ -31,7 +40,7 @@
 // write (`isPrerequisiteRef`) are judged here for both, with the spec's key tables.
 
 import type { CellRef, CodeSegment, EntityId, EntryRef, LandingItem, LandingPart as LandingRead, PrerequisiteClause, ProjectId } from '../../shared/model.ts';
-import { expandRange, scanRefs } from '../../shared/ids.ts';
+import { scanRefs } from '../../shared/ids.ts';
 import { parseMd } from '../../parse/md.ts';
 
 export interface ThreeCellWords {
@@ -117,7 +126,31 @@ const VERSION = /^\d+\.\d+$/;
 const alt = (xs: readonly string[]) => (xs.length === 0 ? '(?!)' : xs.map(x => x.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|'));
 /** 项目（ 目标全集）（ 版本）「名称」, names written together sharing the prefix; the project one of `projects`. */
 const entryRef = (projects: readonly string[]) => `(?:${alt(projects)})(?: ?目标全集)?(?: ?\\d+\\.\\d+)?(?:「[^「」]+」)+`;
-const workId = (projects: readonly string[]) => new RegExp(`^(?:${alt(projects)})/\\d+\\.\\d+/[A-Z]\\d{2}(?:/T\\d{2}(?:–T\\d{2})?)?$`);
+/**
+ * The work ids an instantiation id (三格的文法 实例化编号) of one of `projects` names: a milestone or task id itself, or
+ * the members of a range written `<first id>–<last segment>`, of tasks of one milestone (`…/F01/T01–T03`) or of
+ * milestones of one stage and letter (`…/V00–V03`), its ends in order; undefined when `s` is none, a range with both
+ * ends written in full among them (OD-D362). The gate (`isWorkId`) and the reading take ids by this one shape.
+ */
+function instantiationIds(s: string, projects: readonly string[]): EntityId[] | undefined {
+  const m = new RegExp(`^((?:${alt(projects)})/\\d+\\.\\d+/)([A-Z])(\\d{2})(?:/T(\\d{2}))?(?:–([A-Z])(\\d{2}))?$`).exec(s);
+  if (!m) return undefined;
+  const [, stage, letter, ms, task, endLetter, end] = m;
+  if (endLetter === undefined) return [s];
+  // A range of tasks ends in T<nn>, a range of milestones in the first milestone's letter.
+  if (endLetter !== (task === undefined ? letter : 'T')) return undefined;
+  const from = Number(task ?? ms), to = Number(end);
+  if (to < from) return undefined;
+  const out: EntityId[] = [];
+  for (let n = from; n <= to; n++) {
+    const nn = String(n).padStart(2, '0');
+    out.push(task === undefined ? `${stage}${letter}${nn}` : `${stage}${letter}${ms}/T${nn}`);
+  }
+  return out;
+}
+
+/** Whether `s` is an instantiation id of one of `projects` (`instantiationIds`). */
+const isWorkId = (s: string, projects: readonly string[]) => instantiationIds(s, projects) !== undefined;
 
 /** Whether `s` (trimmed) is an entry reference, with what may follow it (part and relative position). */
 export function isEntryRef(s: string, projects: readonly string[]): boolean {
@@ -139,13 +172,16 @@ function landingItem(item: string, w: ThreeCellWords, codeShape: (c: string) => 
   return `"${s}" is no landing item (version, range, “之后”, “起”, landing word, version with a position word, 并入 codes, or —)`;
 }
 
-/** A bracket after a part name that is read as a note: one that starts as an id (`<letters>/`) or with 前提： (else it is part of the name). */
-const isNote = (inner: string) => /^(?:[A-Za-z]+\/|前提：)/.test(inner.trim());
+/** A bracket that starts as an id (`<letters>/`): a note of instantiation ids, after a part name or after a code of krepi's entry table. */
+const isIdNote = (inner: string) => /^[A-Za-z]+\//.test(inner.trim());
+
+/** A bracket after a part name that is read as a note: one that starts as an id (isIdNote) or with 前提： (else it is part of the name). */
+const isNote = (inner: string) => isIdNote(inner) || /^前提：/.test(inner.trim());
 
 /** The bracket after a part name: instantiation ids or 前提： with a code or entry reference, 、-separated. */
 function partNote(note: string, w: ThreeCellWords, codeShape: (c: string) => boolean): string | undefined {
   for (const x of splitOutside(note, '、').map(s => s.replace(/`/g, ''))) {
-    if (workId(w.projects).test(x)) continue;
+    if (isWorkId(x, w.projects)) continue;
     const pre = /^前提：(.+)$/.exec(x);
     if (pre && (codeShape(pre[1].trim()) || isEntryRef(pre[1], w.projects))) continue;
     return `"${x}" in a part's parenthetical is neither an instantiation id nor 前提： with a code or entry reference`;
@@ -260,14 +296,69 @@ export function landingProblems(cell: string, w: ThreeCellWords, codeShape: (c: 
   return out;
 }
 
-/** The reasons a code list of krepi's entry table is not written as the grammar says: codes separated by 、, each maybe followed by （部分名） and 〔表外〕. */
-function codeListProblems(s: string, codeShape: (c: string) => boolean): string[] {
+/** One code of a code list of krepi's entry table as written (`parseCodeItem`). */
+interface CodeItem {
+  /** The text before the brackets: the code when it is written as the grammar says. */
+  code: string;
+  /** The part name in the segment: the bracket after the code that does not start as an id. */
+  part?: string;
+  /** The instantiation ids: the last bracket when it starts as an id (`isIdNote`), as written. */
+  ids?: string;
+  /** Marked 〔表外〕. */
+  outside: boolean;
+}
+
+/**
+ * A code of a code list of krepi's entry table read from the last bracket back: 〔表外〕 at the end, then the bracket of
+ * instantiation ids when the last one starts as an id, then the bracket of the part name; so `KO08（部分名）（编号）`
+ * (OD-D363), `KO08（编号）` and `KO08（部分名）`. Whatever is left is `code`, which the gate judges as a code.
+ */
+function parseCodeItem(raw: string): CodeItem {
+  const outside = /〔表外〕$/.test(raw.trim());
+  let code = raw.replace(/〔表外〕$/, '').trim();
+  let ids: string | undefined, part: string | undefined;
+  let b = trailingBracket(code);
+  if (b && isIdNote(b.inner)) {
+    ids = b.inner;
+    code = b.before;
+    b = trailingBracket(code);
+  }
+  if (b) {
+    part = b.inner.trim();
+    code = b.before;
+  }
+  return { code, ...(part !== undefined ? { part } : {}), ...(ids !== undefined ? { ids } : {}), outside };
+}
+
+/** The reason the instantiation ids after a code of krepi's entry table (a bracket that starts as an id) are not written as the grammar says, or undefined. */
+function codeNote(inner: string, projects: readonly string[]): string | undefined {
+  for (const x of splitOutside(inner, '、')) {
+    if (!isWorkId(x, projects)) return `"${x}" in a code's parenthetical is no instantiation id (a bracket after a code that starts as an id holds instantiation ids only, separated by 、)`;
+  }
+  return undefined;
+}
+
+/** The 、-separated pieces of a code's part name that start as an id (`isIdNote`): ids written in the part name rather than in a bracket of their own (OD-D363). */
+const idPiecesOfPart = (part: string) => splitOutside(part, '、').filter(isIdNote);
+
+/**
+ * The reasons a code list of krepi's entry table is not written as the grammar says: codes separated by 、, each maybe
+ * followed by its part name, its instantiation ids or both in brackets (`parseCodeItem`; the ids judged by `codeNote`,
+ * the part name by `idPiecesOfPart`), and by 〔表外〕.
+ */
+function codeListProblems(s: string, w: ThreeCellWords, codeShape: (c: string) => boolean): string[] {
   const out: string[] = [];
   for (const raw of splitOutside(s, '、')) {
-    let item = raw.replace(/〔表外〕$/, '').trim();
-    const b = trailingBracket(item);
-    if (b) item = b.before;
-    if (!codeShape(item)) out.push(`"${raw}" is not a code (maybe followed by its part name in brackets and 〔表外〕)`);
+    const c = parseCodeItem(raw);
+    if (!codeShape(c.code)) {
+      out.push(`"${raw}" is not a code (maybe followed by its part name in brackets and 〔表外〕)`);
+      continue;
+    }
+    const p = c.ids !== undefined ? codeNote(c.ids, w.projects) : undefined;
+    if (p) out.push(p);
+    for (const x of c.part !== undefined ? idPiecesOfPart(c.part) : []) {
+      out.push(`"${x}" in a code's part name starts as an instantiation id (a code's ids go in a bracket of their own after its part name: 代码（部分名）（编号）)`);
+    }
   }
   return out;
 }
@@ -302,8 +393,8 @@ export function entryCodeProblems(cell: string, w: ThreeCellWords, codeShape: (c
       if (/^\d+\.\d+/.test(head) || !landingItem(head, w, codeShape)) {
         const item = landingItem(head, w, codeShape);
         if (item) out.push(item);
-        if (b) out.push(...codeListProblems(b.inner, codeShape));
-      } else out.push(...codeListProblems(part, codeShape));
+        if (b) out.push(...codeListProblems(b.inner, w, codeShape));
+      } else out.push(...codeListProblems(part, w, codeShape));
     }
   }
   return out;
@@ -515,19 +606,9 @@ export function readLandingItem(item: string, r: CellReading): LandingItem | und
 }
 
 /**
- * The work ids of an instantiation note: an id, or a range of tasks in one milestone (`…/E00/T01–T03`) expanded.
- * A note is read only as the gate's `workId` takes it, which knows no other range: a milestone range
- * (`…/F01–F03`), though the spec's words allow one, leaves the cell unread (the cell has a problem).
- */
-function noteIds(note: string): EntityId[] {
-  const m = /^(.+?)–((?:[A-Z]\d{2}\/)?T\d{2}|[A-Z]\d{2})$/.exec(note);
-  return m ? (expandRange(m[1], m[2]) ?? [note]) : [note];
-}
-
-/**
- * A part of `parseLanding` read: its items, notes (ids, 前提：) and attached entries; undefined when an item or
- * an attached entry reads as none (the gate's judgement and this reading write the shapes each, see
- * `readLanding`: the whole cell is not read then, rather than read in part).
+ * A part of `parseLanding` read: its items, notes (ids, ranges expanded by `instantiationIds`, 前提：) and attached
+ * entries; undefined when an item, an id note or an attached entry reads as none (the gate's judgement and this reading
+ * write the shapes each, see `readLanding`: the whole cell is not read then, rather than read in part).
  */
 function readPart(part: LandingPart, r: CellReading): LandingRead | undefined {
   const items: LandingItem[] = [];
@@ -540,7 +621,9 @@ function readPart(part: LandingPart, r: CellReading): LandingRead | undefined {
   for (const note of part.notes) {
     const pre = /^前提：(.+)$/.exec(note);
     if (!pre) {
-      ids.push(...noteIds(note));
+      const xs = instantiationIds(note, r.words.projects);
+      if (!xs) return undefined;
+      ids.push(...xs);
       continue;
     }
     const x = pre[1].trim();
@@ -601,33 +684,45 @@ export function readLines(cell: string, r: CellReading): { line: string; parts: 
 }
 
 /**
- * The instantiation ids of the bracket after a code of krepi's entry table, when each 、-separated piece of it is
- * one (an instantiation id written after the code, 三格的文法 实例化编号; the gate's `workId`), ranges expanded;
- * else undefined, the bracket being the code's part name in the segment.
+ * The instantiation ids of a bracket after a code of krepi's entry table that starts as an id (三格的文法 实例化编号;
+ * the gate's `isIdNote` and `codeNote`), ranges expanded (`instantiationIds`); undefined when a piece of it is no id,
+ * which the gate reports: the cell is then not read (as `readLanding`), rather than the bracket read as a part name
+ * (0.3's DD-274).
  */
 function codeNoteIds(inner: string, r: CellReading): EntityId[] | undefined {
-  const pieces = splitOutside(inner, '、');
-  return pieces.every(x => workId(r.words.projects).test(x)) ? uniqIds(pieces.flatMap(noteIds)) : undefined;
+  const ids: EntityId[] = [];
+  for (const x of splitOutside(inner, '、')) {
+    const xs = instantiationIds(x, r.words.projects);
+    if (!xs) return undefined;
+    ids.push(...xs);
+  }
+  return uniqIds(ids);
 }
 
-/** A code list of krepi's entry table read: codes, each maybe with its part name or its instantiation ids in brackets and 〔表外〕. */
-function readCodeList(s: string, r: CellReading): CodeSegment['parts'][number]['codes'] {
-  return splitOutside(s, '、').map(raw => {
-    let item = raw.replace(/〔表外〕$/, '').trim();
-    const b = trailingBracket(item);
-    if (b) item = b.before;
-    const ids = b ? codeNoteIds(b.inner, r) : undefined;
-    return {
-      code: scopeId(r.project, item), ...(b && !ids ? { part: b.inner.trim() } : {}), ...(ids ? { instantiatedAs: ids } : {}),
-      ...(/〔表外〕$/.test(raw.trim()) ? { outside: true as const } : {}),
-    };
-  });
+/**
+ * A code list of krepi's entry table read (`parseCodeItem`): codes, each maybe with its part name, its instantiation ids
+ * or both (OD-D363) and 〔表外〕; undefined when such ids read as none (codeNoteIds) or the part name holds a piece that
+ * starts as an id (`idPiecesOfPart`), both of which the gate reports.
+ */
+function readCodeList(s: string, r: CellReading): CodeSegment['parts'][number]['codes'] | undefined {
+  const out: CodeSegment['parts'][number]['codes'] = [];
+  for (const raw of splitOutside(s, '、')) {
+    const c = parseCodeItem(raw);
+    const ids = c.ids !== undefined ? codeNoteIds(c.ids, r) : undefined;
+    if (c.ids !== undefined && !ids) return undefined;
+    if (c.part !== undefined && idPiecesOfPart(c.part).length > 0) return undefined;
+    out.push({
+      code: scopeId(r.project, c.code), ...(c.part !== undefined ? { part: c.part } : {}), ...(ids ? { instantiatedAs: ids } : {}),
+      ...(c.outside ? { outside: true as const } : {}),
+    });
+  }
+  return out;
 }
 
 /**
  * krepi's entry table 代码 cell (L10) by segment (see the head of this module); `home` is the page's version
  * (本版). [] for “—”; undefined when the cell is not written as the grammar says (entryCodeProblems), or when a
- * landing item of it reads as none (as `readLanding`).
+ * landing item or a code's instantiation ids or part name of it read as none (as `readLanding`).
  */
 export function readCodeSegments(cell: string, r: CellReading, home?: EntityId): CodeSegment[] | undefined {
   const text = cell.replace(/`/g, '').trim();
@@ -643,9 +738,14 @@ export function readCodeSegments(cell: string, r: CellReading, home?: EntityId):
       const lead = b ? b.before : part;
       if (/^\d+\.\d+/.test(lead) || !landingItem(lead, r.words, codeOf(r))) {
         const item = readLandingItem(lead, r);
-        if (!item) return undefined;
-        parts.push({ item, versions: item.versions, codes: b ? readCodeList(b.inner, r) : [] });
-      } else parts.push({ versions: head === '本版' && home ? [home] : [], codes: readCodeList(part, r) });
+        const codes = b ? readCodeList(b.inner, r) : [];
+        if (!item || !codes) return undefined;
+        parts.push({ item, versions: item.versions, codes });
+      } else {
+        const codes = readCodeList(part, r);
+        if (!codes) return undefined;
+        parts.push({ versions: head === '本版' && home ? [home] : [], codes });
+      }
     }
     out.push({ head, parts });
   }
