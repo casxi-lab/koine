@@ -58,6 +58,14 @@ describe('KoineFindings', () => {
     t.replace(KOINE_STATE, status, `${status}| koine/0.1/A00/T01 | ${state} | NOT RUN | 预留，已处置 0 项 |\n`);
   }
 
+  /** reserve() as a migrated page writes it: the queue's 预留 column marks the task, the SR line states the rule only (koine/0.3/A02/T00 no 71). */
+  function reserveByColumn(t: Tree): void {
+    reserve(t);
+    t.replace(KOINE_PLAN, '**SR：预留任务的规则**（适用 `koine/0.1/A00/T01`）', '**SR：预留任务的规则**：推进队列中“预留”一列写 `是` 的任务');
+    t.replace(KOINE_PLAN, '| 位次 | Task ID | 目标 |\n| --- | --- | --- |\n| P0 | — | 立项 |\n| 1 | `koine/0.1/A00/T00` | CI |\n| 2 | `koine/0.1/G00/T00` | 类别与生命周期 |\n| 3 | `koine/0.1/C00/T00` | 归档迁移 |\n| 4 | `koine/0.1/A00/T01` | 预留 |\n',
+      '- P0：立项\n\n| 位次 | Task ID | 预留 | 目标 |\n| --- | --- | --- | --- |\n| 1 | `koine/0.1/A00/T00` | — | CI |\n| 2 | `koine/0.1/G00/T00` | — | 类别与生命周期 |\n| 3 | `koine/0.1/C00/T00` | — | 归档迁移 |\n| 4 | `koine/0.1/A00/T01` | 是 | 预留 |\n');
+  }
+
   it('valid cells', () => {
     // S1: —, one task, several tasks and another project's task, in both tables.
     const t = koine();
@@ -145,6 +153,29 @@ describe('KoineFindings', () => {
     reserve(later);
     page(later, '\n## 下一步\n\n1. `koine/0.1/A00/T00`：之后才是 `koine/0.1/A00/T01`。\n', register());
     expect(later.errors()).toEqual([]);
+  });
+
+  it('the reserved task of the 预留 column, the SR line naming none, is checked as the line\'s (S7, S8; koine/0.3/A02/T00 no 71)', () => {
+    const runnable = koine();
+    reserveByColumn(runnable);
+    page(runnable, nextSteps('koine/0.1/A00/T00'), register([finding('DD-01', { assignee: '`koine/0.1/A00/T01`' })]));
+    runnable.assertError('reserved task koine/0.1/A00/T01 is runnable');
+    const idle = koine();
+    reserveByColumn(idle);
+    page(idle, nextSteps('koine/0.1/A00/T01'), register([finding('DD-01', { assignee: '`koine/0.1/C00/T00`' })]));
+    idle.assertError('reserved task koine/0.1/A00/T01 is idle: no OPEN finding names it in 承接任务');
+    const listed = koine();
+    reserveByColumn(listed);
+    page(listed, nextSteps('koine/0.1/A00/T01', 'koine/0.1/G00/T00'), register([finding('DD-01', { assignee: '`koine/0.1/A00/T01`' })]));
+    expect(listed.errors()).toEqual([]);
+  });
+
+  it('the reserved task of the 预留 column is checked where the plan has no SR line too, as Task.reserved and the checkpoints read it (koine/0.3/A02/T00 no 71)', () => {
+    const t = koine();
+    reserveByColumn(t);
+    t.replace(KOINE_PLAN, '**SR：预留任务的规则**：推进队列中“预留”一列写 `是` 的任务\n\n', '');
+    page(t, nextSteps('koine/0.1/A00/T01'), register([finding('DD-01', { assignee: '`koine/0.1/C00/T00`' })]));
+    t.assertError('reserved task koine/0.1/A00/T01 is idle: no OPEN finding names it in 承接任务');
   });
 
   it('disposed findings leave the reserved task idle', () => {

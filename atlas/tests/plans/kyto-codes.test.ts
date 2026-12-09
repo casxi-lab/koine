@@ -49,6 +49,15 @@ describe('kyto code catalogue (## 代码目录)', () => {
       // The 拆分的代码 cell is the text; 落点 is kept as written and read as no version.
       text: '横握 0.1：选型（`kyto/0.1/E00/T00`）；翻盖 0.1：选型（`kyto/0.1/E00/T03`）',
       landing: '0.1', versions: [], prerequisites: [], src: ctx.src(SCOPE, 21),
+      // 三格 read into `cells` (koine/0.3/A02/T00 inventory no 68); without the version table (no order given) 0.1 is a version of none.
+      cells: {
+        landing: [{ items: [{ kind: 'version', text: '0.1', versions: [] }], versions: [] }],
+        split: [
+          { line: '横握', items: [{ kind: 'version', text: '0.1', versions: [] }], name: '选型', versions: [], instantiatedAs: ['kyto/0.1/E00/T00'] },
+          { line: '翻盖', items: [{ kind: 'version', text: '0.1', versions: [] }], name: '选型', versions: [], instantiatedAs: ['kyto/0.1/E00/T03'] },
+        ],
+        versions: [],
+      },
     });
     // Without a 拆分的代码 row the text is the name; "1.0 之后" is no version either.
     expect(r.items.find(i => i.code === 'S12')).toMatchObject({ text: '户外可读显示变体', landing: '1.0 之后', versions: [] });

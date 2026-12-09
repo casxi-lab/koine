@@ -19,7 +19,7 @@
 import { posix } from 'node:path';
 import { normRepo, scanRefs, STREAMS } from '../../shared/ids.ts';
 import type {
-  Artifact, ContextEntry, Day, Diagnostic, Doc, EntityId, HistoryRecord, Md, ProjectId, RecordKind, RecordReview, Result,
+  Artifact, ContextEntry, Day, Diagnostic, Doc, EntityId, HistoryRecord, Md, ProjectId, ProposalInfo, RecordKind, RecordReview, Result,
 } from '../../shared/model.ts';
 import { ARCHIVE_DIR, isArchiveMove, isPureArchiveMove, originalPath } from '../lib/archive.ts';
 import { BUILD, diag, emptyPart, firstParentHistory, type ExtractCtx, type ParseCtx, type Part } from '../lib/context.ts';
@@ -2469,6 +2469,8 @@ export interface ProposalMeta {
   tasks: EntityId[];
   batch?: number;
   criteria: string[];
+  /** The front matter's task, batch, criteria and decided_by, each read when it has its shape (proposalHead). */
+  head?: NonNullable<ProposalInfo['head']>;
 }
 
 export interface ProposalDoc extends Doc {
@@ -2477,7 +2479,23 @@ export interface ProposalDoc extends Doc {
 
 const PROPOSAL_ID = /(?<![A-Z0-9-])((?:CAS|SYS)-[A-Z0-9]+(?:-[A-Z0-9]+)*-\d{3})(?![A-Z0-9-])/;
 
-/** Proposal metadata from the H1 and header bullets (decided_by comes from ADR backlinks later). */
+/**
+ * The keys of a proposal's front matter (docs/governance/metadata.md, 提案; koine/0.3/A02/T00, 0.2's DD-168),
+ * each read only with its shape, else left out: `task` a task id, `batch` a whole number from 1,
+ * `criteria` a list of criterion keys (`D3`), `decided_by` a list of ADRs (`ADR-0058`). Undefined when none reads.
+ */
+export function proposalHead(data: Readonly<Record<string, unknown>> | undefined): ProposalMeta['head'] {
+  if (!data) return undefined;
+  const list = (v: unknown, re: RegExp) => (Array.isArray(v) && v.length > 0 && v.every(x => typeof x === 'string' && re.test(x)) ? v as string[] : undefined);
+  const task = typeof data.task === 'string' && /^[a-z]+\/\d+\.\d+\/[A-Z]\d{2}\/T\d{2}$/.test(data.task) ? data.task : undefined;
+  const batch = Number.isInteger(data.batch) && (data.batch as number) >= 1 ? data.batch as number : undefined;
+  const criteria = list(data.criteria, /^D\d+$/);
+  const decidedBy = list(data.decided_by, /^ADR-\d{4}$/);
+  const head = { ...(task ? { task } : {}), ...(batch ? { batch } : {}), ...(criteria ? { criteria } : {}), ...(decidedBy ? { decidedBy } : {}) };
+  return Object.keys(head).length > 0 ? head : undefined;
+}
+
+/** Proposal metadata from the H1 and header bullets (decided_by comes from ADR backlinks later); `head` from the front matter. */
 export function parseProposalMeta(path: string, md: MdDoc): ProposalMeta {
   const h1 = md.title ?? '';
   const bullets = md.headerBullets();
@@ -2499,6 +2517,8 @@ export function parseProposalMeta(path: string, md: MdDoc): ProposalMeta {
   const tasks = uniq(sources.flatMap(b => workIdsIn(maskUrls(b.value)))).filter(t => /\/T\d{2}$/.test(t) || !nature);
   const batch = /批\s*(\d+)/.exec(natureText)?.[1];
   const crit = /(?:覆盖|对应)判据\s*(D\d+(?:\s*[–、]\s*D\d+)*)/.exec(natureText) ?? /\/T\d{2}\s*(?:批\s*\d+\s*的?\s*)?(D\d+(?:[–、]D\d+)*)/.exec(natureText);
+  // The spec's front matter of a proposal is that of the files other than cas-*.md.
+  const head = family === 'cas-record' ? undefined : proposalHead(md.frontMatter.data);
   return {
     ...(id ? { id } : {}),
     ...(version ? { version: version[1] ?? version[2] } : {}),
@@ -2507,6 +2527,7 @@ export function parseProposalMeta(path: string, md: MdDoc): ProposalMeta {
     tasks,
     ...(batch ? { batch: Number(batch) } : {}),
     criteria: crit ? expandCriteria(crit[1].replace(/\s+/g, '')) : [],
+    ...(head ? { head } : {}),
   };
 }
 

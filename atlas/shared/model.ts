@@ -263,7 +263,8 @@ export interface Budget {
    * (ADR-0079 decisions 10, 11): the scale and the unit, values the spec enumerates (T02's 预算 column,
    * value type 预算单位); the limit as written, `≤N` (`atMost`) or `N`; the composition in the
    * brackets right after the unit. Absent when the first clause is not written so (a page before its
-   * migration writes the scale only); `size`, `prLimit` and `batchLimit` are read as before.
+   * migration writes the scale only); `size`, `prLimit` and `batchLimit` are read as before, and from this
+   * head only where that reading reads no scale (the migration window, koine/0.3/A02/T00 inventory no 71).
    */
   head?: { size: string; limit: number; atMost: boolean; unit: string; composition?: Md };
 }
@@ -890,6 +891,12 @@ export interface ProposalInfo {
   batch?: number;
   criteria: string[];
   decidedBy?: EntityId[];         // ADRs that cite it in 依据
+  /**
+   * The keys of its front matter (docs/governance/metadata.md, 提案), each read when it has its shape
+   * (koine/0.3/A02/T00, 0.2's DD-168): `task` a task id, `batch` a positive whole number, `criteria` criterion
+   * keys, `decided_by` ADRs. The fields above stay the old inferences (D5).
+   */
+  head?: { task?: EntityId; batch?: number; criteria?: string[]; decidedBy?: EntityId[] };
 }
 
 /**
@@ -980,12 +987,134 @@ export interface ScopeItem extends EntityBase {
   codes?: EntityId[];
   /** krepi items: the 代码 cell by part (本版, 先行部分 and 余部 in a version; 浮动, 待定, 不排 in none). */
   codeParts?: ScopeCodePart[];
+  /**
+   * The three cells and the entry references as the spec's 三格的文法 writes them (koine/0.3/A02/T00 D1;
+   * docs/governance/metadata.md): a cell written so, as a whole, is read into its field here; a cell that
+   * is not leaves its field out (OD-D319 question 4), its old reading in the fields above unchanged (D5).
+   */
+  cells?: ScopeCells;
 }
 
 export interface ScopeCodePart {
   label: string;
   version?: EntityId;
   codes: EntityId[];
+}
+
+/** The cells of a target-scope entry read by 三格的文法; each field present only where its cell is written as the grammar says. */
+export interface ScopeCells {
+  /** The code catalogue's 落点 (L01–L06); kalyx's 整体落点 row (L09): its version and the code's notes. */
+  landing?: LandingPart[];
+  /** 各部分的落点 of the code's split row (L07, L08). */
+  split?: LandingPart[];
+  /**
+   * A code's versions: the union of its split parts' where it has a split row, else its landing's. A split row
+   * not written so gives none (not the landing's, which lists a subset: krepi's the versions its scale counts).
+   */
+  versions?: EntityId[];
+  /** krepi's entry tables (L10): the 代码 cell by segment. */
+  segments?: CodeSegment[];
+  /** kyto's entry table (L11): the 落点 cell by line, 横握, 翻盖, 共用 in the order written. */
+  lines?: { line: string; parts: LandingPart[] }[];
+  /** kyto's entry table (L11): the codes of its 代码 cell. */
+  codes?: EntityId[];
+  /** 状态 (L10, L11): the instantiation state. */
+  state?: string;
+  /** 前提 (L11) and 前提与待决定 (L10), by clause. */
+  prerequisites?: PrerequisiteClause[];
+  /** krepi's code catalogue (L01): 所挂条目 when it is entry references. */
+  attached?: EntryRef[];
+  /** The entry cell (L10): the former names its “（原名「X」）” registers. */
+  aliases?: string[];
+}
+
+/** One item of a landing: a version, a range, “之后”, “起”, a landing word, a version with a position word, 并入 or “—”. */
+export interface LandingItem {
+  kind: 'version' | 'range' | 'after' | 'from' | 'word' | 'position' | 'merged' | 'none';
+  /** As written. */
+  text: string;
+  /**
+   * The version rows it lands in, in the version table's order: a version, a version with a position word; a
+   * range and “起” expanded over the table (“之后” rows left out); “x.y 之后” its row when the table has one.
+   * None for a landing word, 并入, “—”, and a version the table has no row for.
+   */
+  versions: EntityId[];
+  /** The landing word, or the position word after the version. */
+  word?: string;
+  /** 并入: the codes merged into. */
+  merged?: EntityId[];
+}
+
+/** One part of a landing cell (“（线 ）头：部分名（括注）”); a cell without parts is one part without a name. */
+export interface LandingPart {
+  /** kyto's line the part starts with. */
+  line?: string;
+  items: LandingItem[];
+  /** The part name, its notes removed. */
+  name?: string;
+  /** The versions of its items. */
+  versions: EntityId[];
+  /** Instantiation ids of its notes, ranges expanded. */
+  instantiatedAs?: EntityId[];
+  /** 前提： of its notes: a code or an entry reference. */
+  prerequisites?: CellRef[];
+  /** krepi's split codes: the attached entries, each with its relative position. */
+  entries?: EntryRef[];
+  /** krepi: marked 〔表外〕. */
+  outside?: true;
+}
+
+/** An entry reference, “项目（ 目标全集）（ 版本）「名称」”, names written together sharing the prefix. */
+export interface EntryRef {
+  project: ProjectId;
+  /** Written with 目标全集. */
+  scope?: true;
+  /** The version written: where it belonged when written, not checked. */
+  version?: string;
+  names: string[];
+  /** `scope:<project>:<name>` of each name. */
+  ids: EntityId[];
+  /** The part after it (“的翻盖部分”: 翻盖). */
+  part?: string;
+  /** The relative position after it (本版, 先行, 余部). */
+  position?: string;
+}
+
+/** A reference written in a cell, with the entities it names (none for a path, link or pinned citation). */
+export interface CellRef {
+  text: string;
+  ids: EntityId[];
+}
+
+/** One clause of a prerequisite cell. */
+export interface PrerequisiteClause {
+  /** The label it starts with (“第一段：”). */
+  label?: string;
+  text: string;
+  /**
+   * Its references: after 前提： a prerequisite, after 见 a reference to see; an entry reference or work id
+   * without a relation word a mention (no relation), one followed by 以本条目为前提 a reverse prerequisite.
+   */
+  refs: (CellRef & { relation: '前提' | '见' | '反向' | '提及' })[];
+  /** krepi's 前提与待决定: a decision still to take (“…时问：”, “…之内问：”, “要不要提问由…决定”). */
+  pending?: true;
+}
+
+/** A segment of krepi's entry table 代码 cell: “段头：…”, its parts ；-separated. */
+export interface CodeSegment {
+  /** 本版, 先行部分, 余部 or a landing word. */
+  head: string;
+  parts: {
+    /** The landing item the codes are in brackets after. */
+    item?: LandingItem;
+    /** The page's version for 本版, else the item's versions. */
+    versions: EntityId[];
+    /**
+     * The codes, each with the bracket after it: its part name in this segment, or its instantiation ids where
+     * the bracket is those (each 、-separated piece an instantiation id, ranges expanded).
+     */
+    codes: { code: EntityId; part?: string; instantiatedAs?: EntityId[]; outside?: true }[];
+  }[];
 }
 
 export interface Sample extends EntityBase {
@@ -1114,6 +1243,9 @@ export interface Edge {
   /** 未满足时 of the prerequisite table (T06) row the edge is read from, as written: what the plan says
    *  happens while the prerequisite is not met (no fact is read from it). */
   unmet?: Md;
+  /** The krepi 跨项目条目 table (T36): the entry references of the row's krepi 落点 cell written as 三格的文法
+   *  writes them (koine/0.3/A02/T00 D1); the edge's ends are still the old reading's (D5). */
+  entries?: EntryRef[];
 }
 
 export type EdgeKind =

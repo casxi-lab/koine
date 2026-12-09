@@ -20,7 +20,7 @@ import { diag, emptyPart, type ExtractCtx, type ParseCtx, type Part } from '../l
 import { CATALOGUE_MIN, catalogueIds, missingCatalogueIsError, parseCapabilities, parseInterfaces, parseRoadmap } from './plans-catalog.ts';
 import { parseProjectPlan, parseProjects, type PlanVersion, type ProjectPlan } from './plans-projects.ts';
 import {
-  krepiCrossProject, parseKalyxScope, parseKoineScope, parseKosmoScope, parseKrepiScope, parseKytoScope, scopeRelations, withoutJoinedRefs,
+  cellReading, krepiCrossProject, parseKalyxScope, parseKoineScope, parseKosmoScope, parseKrepiScope, parseKytoScope, scopeRelations, withoutJoinedRefs,
   type PlanScopeItem,
 } from './plans-scope.ts';
 import { dedupeEdges, milestonePages, parseStagePlan, type StagePlan } from './plans-stage.ts';
@@ -160,12 +160,12 @@ export function parsePlans(files: Readonly<Record<string, string>>, ctx: ParseCt
     // The krepi code catalogue is read whether or not the scope page is there (DD-158).
     krepi: () => files[scopeOf('krepi')] !== undefined || files[KREPI_TARGET_CODES] !== undefined
       ? parseKrepiScope(files[scopeOf('krepi')] ?? '', scopeOf('krepi'), ctx,
-        Object.fromEntries(Object.entries(files).filter(([p]) => KREPI_TARGET_PAGE.test(p))), files[KREPI_TARGET_CODES], opts.legacy)
+        Object.fromEntries(Object.entries(files).filter(([p]) => KREPI_TARGET_PAGE.test(p))), files[KREPI_TARGET_CODES], opts.legacy, versionOrder('krepi'))
       : undefined,
-    kalyx: () => files[scopeOf('kalyx')] !== undefined ? parseKalyxScope(files[scopeOf('kalyx')], scopeOf('kalyx'), ctx, files[PLAN_SOURCES.casArchiveScope]) : undefined,
-    kosmo: () => files[scopeOf('kosmo')] !== undefined ? parseKosmoScope(files[scopeOf('kosmo')], scopeOf('kosmo'), ctx) : undefined,
+    kalyx: () => files[scopeOf('kalyx')] !== undefined ? parseKalyxScope(files[scopeOf('kalyx')], scopeOf('kalyx'), ctx, files[PLAN_SOURCES.casArchiveScope], versionOrder('kalyx')) : undefined,
+    kosmo: () => files[scopeOf('kosmo')] !== undefined ? parseKosmoScope(files[scopeOf('kosmo')], scopeOf('kosmo'), ctx, versionOrder('kosmo')) : undefined,
     kyto: () => files[scopeOf('kyto')] !== undefined ? parseKytoScope(files[scopeOf('kyto')], scopeOf('kyto'), ctx, open('kyto'), versionOrder('kyto'), opts.legacy) : undefined,
-    koine: () => files[scopeOf('koine')] !== undefined ? parseKoineScope(files[scopeOf('koine')], scopeOf('koine'), ctx) : undefined,
+    koine: () => files[scopeOf('koine')] !== undefined ? parseKoineScope(files[scopeOf('koine')], scopeOf('koine'), ctx, versionOrder('koine')) : undefined,
   };
   for (const p of ACTIVE) {
     const r = scopeParsers[p]();
@@ -246,7 +246,7 @@ export function parsePlans(files: Readonly<Record<string, string>>, ctx: ParseCt
   const scopeIds = new Set(items.map(i => i.id));
   let scopeEdges = scopeRelations(items, id => scopeIds.has(id));
   if (files[scopeOf('krepi')] !== undefined) {
-    const x = krepiCrossProject(files[scopeOf('krepi')], scopeOf('krepi'), ctx, id => scopeIds.has(id));
+    const x = krepiCrossProject(files[scopeOf('krepi')], scopeOf('krepi'), ctx, id => scopeIds.has(id), cellReading('krepi', versionOrder('krepi')));
     scopeEdges.push(...x.edges);
     d.push(...x.diagnostics);
   }

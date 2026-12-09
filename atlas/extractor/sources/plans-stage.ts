@@ -10,7 +10,7 @@
 
 import { posix } from 'node:path';
 import type {
-  Checkpoint, Criterion, Day, Diagnostic, Edge, EdgeKind, EntityId, Md, Milestone, ProjectId, Task, Version,
+  Budget, Checkpoint, Criterion, Day, Diagnostic, Edge, EdgeKind, EntityId, Md, Milestone, ProjectId, Task, Version,
 } from '../../shared/model.ts';
 import { parseWorkId, scanRefs, type Ref } from '../../shared/ids.ts';
 import { diag, type ParseCtx } from '../lib/context.ts';
@@ -97,6 +97,36 @@ export function queueTable(doc: MdDoc, legacy: boolean): { section?: MdSection; 
   if (!section) return {};
   const table = typed(doc.tables(section), 'T04', legacy)[0];
   return table ? { section, table } : { section };
+}
+
+/**
+ * The scale and limit of a budget whose old reading gives no scale, from the head of its first clause
+ * (Budget.head): `size`; a limit in `批` as `batchLimit`, in `PR` or `atlas/ 的 PR` as `prLimit`, with the
+ * text after the scale up to the next “，” outside brackets as `prLimitText` (as the old reading takes it).
+ */
+export function budgetFromHead(b: Budget, head: NonNullable<Budget['head']>): void {
+  if (!['S', 'M', 'L', 'XL'].includes(head.size)) return;
+  b.size = head.size as Budget['size'];
+  if (head.unit === '批') {
+    b.batchLimit = head.limit;
+    return;
+  }
+  b.prLimit = head.limit;
+  const afterScale = splitOutside(splitOutside(b.raw.trim(), '；')[0], '，')[1];
+  if (afterScale) b.prLimitText = afterScale.trim();
+}
+
+/**
+ * The task ids the queue of a stage plan marks reserved (T04's 预留 cell `是`; ADR-0079 decision 9). The
+ * reserved rows are the ones the `**SR：` line names; after the migration the line states the rule only
+ * and names none, and the column gives them (koine/0.3/A02/T00 inventory no 71): the three readers
+ * (Task.reserved here, sources/stages.ts and sources/stage-pages.ts) take these only then, or where the
+ * plan has no `**SR：` line.
+ */
+export function queueReserved(doc: MdDoc, legacy: boolean): string[] {
+  const { table } = queueTable(doc, legacy);
+  if (!table || table.b.col(2) === -1) return [];
+  return table.t.rows.filter(row => colCell(table.b, row, 2)?.trim() === '是').map(row => stripTicks(colCell(table.b, row, 1) ?? '')).filter(Boolean);
 }
 
 /** A milestone's section of a stage plan page and the task tables (T02) in it. */
@@ -426,6 +456,9 @@ function parseStage(doc: MdDoc, path: string, project: ProjectId, stage: string,
       const { rest: _rest, ...h } = head;
       b.head = h;
     }
+    // The migration window (koine/0.3/A02/T00 inventory no 71): a cell the old reading reads no scale from
+    // (`M，≤3 PR` is no `M；…`) takes its scale and limit from the head; the old reading stays first.
+    if (!b.size && b.head) budgetFromHead(b, b.head);
     if (!b.size) d('warning', 'plan-budget-unparsed', `${id}: 预算 does not start with S/M/L；`, row.line);
     else if (b.prLimit === undefined && b.batchLimit === undefined) d('info', 'plan-budget-no-cap', `${id}: no PR cap in 预算`, row.line);
     const task: Task = {
@@ -692,10 +725,10 @@ function parseStage(doc: MdDoc, path: string, project: ProjectId, stage: string,
 
   // ---- reserved rows: the tasks the `**SR：` line names (共用判据 SR; whether they are runnable is the join's) ----
   const sr = /^\*\*SR：.*$/m.exec(doc.text);
-  if (sr) {
-    const named = new Set(scanRefs(sr[0], { bareNumbers: false }).filter(r => r.kind === 'work').map(r => r.id));
-    for (const t of out.tasks) if (named.has(t.id)) t.reserved = { runnable: false };
-  }
+  const named = new Set(sr ? scanRefs(sr[0], { bareNumbers: false }).filter(r => r.kind === 'work').map(r => r.id) : []);
+  // Where the line names none (the migrated writing), the queue's 预留 column (no 71).
+  for (const id of named.size === 0 ? queueReserved(doc, legacy) : []) named.add(id);
+  for (const t of out.tasks) if (named.has(t.id)) t.reserved = { runnable: false };
 
   // ---- structured prerequisite tables ----
   // T06 (等待的判据, 前提, 关系, 未满足时, or the variant without 关系) and T07.
