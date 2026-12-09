@@ -26,6 +26,12 @@ export interface PlanView {
   dependenciesComplete(task: string): boolean | undefined;
   /** The task's last record (the start record or the last batch's) is merged. */
   previousRecordMerged(task: string): boolean | undefined;
+  /**
+   * The largest batch of the task's merged batch records (null: none; absent or undefined: not read). A
+   * task's batches before its project's import have records and no batch event: batch.open's next
+   * batch follows the larger of the two (批号连续; koine/0.3/A03/T01's D5 trial).
+   */
+  lastRecordedBatch?(task: string): number | null | undefined;
   /** The project's stage is closed (the stage gate's close record is merged). */
   stageClosed(project: string): boolean | undefined;
   /** The task is defined in the plan (a finding's assignees: 发现, `finding.open`, `finding.assign`); absent or undefined: not known. */
@@ -126,7 +132,7 @@ function taskGuards(ctx: GuardContext, g: Group, ev: GuardEvent): GuardRefusal |
       const unknown = tri(merged, ctx.plan, `whether ${ev.subject}'s last record is merged`, ev.subject);
       if (unknown) return unknown;
       if (!merged) return refuse('record-unmerged', `${ev.subject}'s last record is not merged`);
-      const next = (t.batch ?? 0) + 1;
+      const next = Math.max(t.batch ?? 0, ctx.plan.lastRecordedBatch?.(ev.subject) ?? 0) + 1;
       if (pl.batch !== next) return refuse('batch-not-next', `${ev.subject}'s next batch is ${next}, not ${String(pl.batch)}`);
       const slot = ctx.plan.inActiveSlot(ev.subject);
       return tri(slot, ctx.plan, `whether ${ev.subject} holds an active slot`, ev.subject) ?? (slot ? null : refuse('not-in-slot', `${ev.subject} holds no active slot`));
