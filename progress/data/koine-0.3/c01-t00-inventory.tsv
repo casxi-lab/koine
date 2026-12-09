@@ -6,45 +6,46 @@ no	criterion	counted	part	item	id	batches	state	before	note
 5	D1	是	import	krepi 的导入报告（索引页与 19 个里程碑页）；候选转 koine/0.3/C01/T04	-	1	-	-	开工提交读数 49
 6	D1	否	pr	同一 PR 加代理公钥（keys.tsv 一行与 .pem），经负责人批准合并	-	1	-	-	依赖 no 45、46
 7	D1	否	pr	同一 PR 在台账生效表加五个项目各一行“影子”	-	1	-	-	-
-8	D1	否	pin	导入提交为批 1 PR 的合并提交（reconcile.since）；报告的提交与合并后的复算	-	1;2	OD-D371	-	报告在 head 上生成入库，--match-head-commit 合并；合并后在合并提交上重跑，与代理导出的创世事件逐条对照（只容许提交号与事件 id 不同），读数写进批 2 记录
+8	D1	否	pin	导入提交为批 1 PR 的合并提交（reconcile.since）；报告的提交与合并后的复算	-	1;2	OD-D371、OD-D375	-	复核 1 H1：报告与复算都用代理所固定提交的 atlas（与 summary.json 的 atlas.commit、script 同 bundle，不同就先重新固定），带 --confirmed（与代理 reconcile.confirmed 同一文件）；OD-D375：报告在 OD-D376 定的新行的导入器改动合并、代理重新固定之后生成；报告在 H 上生成（H：批 1 PR 中除报告文件与记录中写它们 SHA-256 的行之外内容定稿的提交，报告写明 H），此后 head 只可加这两样，别的改动（含合入 main）即重跑；--match-head-commit 合并；合并后复算两项：与代理导出的创世事件比 type、project、subject、payload（出处中的提交号归一，只容许提交号与事件 id 不同），与入库报告比（另容许 id.floor 的出处行不同，max 须相同），读数写进批 2 记录
 9	D2	否	shadow	影子 ≥7 天，自导入提交起	-	2	-	-	-
-10	D2	否	shadow	koine 的记录 ≥10 份合并；以写入工具 shadow 模式试写	-	2	待第 5 题	-	试写在 shadow 组，不进对照
-11	D2	否	shadow	影子对照（ledger:shadow）每日一份，差异为 0，日报的 SHA-256	-	2	-	-	21 天不能稳定为 0 照台账专有止损第 2 条
+10	D2	否	shadow	koine 的记录 ≥10 份合并，自导入提交起；每份由项目会话以写入工具 shadow 模式试写对应的台账操作	-	2	OD-D374	-	“各线”读作 koine 的项目会话；开工、批次、关闭、停止、决定、计划变更记录都算；被守卫拒绝的登记 DD；试写在 shadow 组，不进对照；不改计划
+11	D2	否	shadow	影子对照（ledger:shadow）每日一份，影子期内每天的日报差异为 0，日报的 SHA-256	-	2	-	-	复核 1 L11；21 天不能稳定为 0 照台账专有止损第 2 条
 12	D3	否	cutover	切换 PR：指向页（七节标题与锚点）、总览一行“见台账”、生效表一行“台账”、护栏 10 照 ADR-0080 决策 32	-	2	-	-	PR 正文写不改任务行、判据、推进队列与状态值
-13	D3	否	cutover	投影相同：基提交读页对 head 读导出，koine 的状态、判据三态、发现与决定，除去批 2 记录所载的宣称	-	2	-	-	ledger-review-notes.tsv 第 16 行
+13	D3	否	cutover	投影相同：基提交读页对 head 读导出（写明所读 ledger 的提交与 seq），只比 koine 的状态、判据三态、发现与决定，除去批 2 记录所载的宣称	-	2	-	-	复核 1 M3：读法字段照 READ_FIELDS 排除（同影子对照），不用比全部内容的 npm run -s diff；ledger-review-notes.tsv 第 16 行
 14	D3	否	rehearsal	切换演练（ADR-0076 决策 33）：代表 PR 照规则页“演练”，清单 @ 演练提交；失败登记 DD，重跑全过才合并	-	2	-	-	探测分支不合并、不计预算
-15	D3	否	merge	切换与回退 PR 以合并提交合并（--merge --match-head-commit）；负责人批准；1 名审查；开 PR 与合并前告知各项目会话；koine 没有别的开着的改 0.3 状态页的记录 PR	DD-271	2;3	ABSORBED	-	OD-D346；第 16 行后半
-16	D4	否	pilot	试点 ≥3 天，驳回为 0 或每个都登记 DD	-	3	-	-	驳回率超 5% 照止损第 4 条
+15	D3	否	merge	切换与回退 PR 以合并提交合并（--merge --match-head-commit）；负责人批准；1 名审查；开 PR 与合并前告知各项目会话；koine 没有别的开着的改 0.3 状态页的记录 PR；合并后项目会话写 cutover	DD-271	2;3	纳入本任务的一份，维持 OPEN	-	OD-D346；第 16 行后半；停止条件第 4 条的回退 PR 同样以合并提交合并（复核 1 M2）；cutover 的守卫等镜像在合并提交上重导（复核 1 L10）
+16	D4	否	pilot	试点自 cutover 事件起 ≥3 天，驳回为 0 或每个都登记 DD	-	3	-	-	复核 1 L10；驳回率超 5% 照止损第 4 条
 17	D5	否	rollback	测试服务上以不合并的探测 PR 演练回退：渲染页、生效表一行、两种模式、未用租约作废	-	3	-	-	ledger:test-service --state koine:0.3:台账 --reconcile
 18	D6	是	notes	ledger-review-notes.tsv 第 16 行（verifier8-B 低 8）	-	2	写进 no 13、15	-	-
 19	D6	否	cu	共用判据 CU 五条，每批照写	-	1;2;3	-	-	-
 20	D1	否	consult	ledger-consult-850.tsv 第 26 行（krepi 4 第 1 点），tasks 为 -	-	1	已符	-	不计入 D6
-21	D1	否	finding	导言与立项记录中的决定	DD-199	1	待第 6 题	-	在任务行内，维持 OPEN
-22	D1	否	finding	两份原文不在转换范围	DD-201	1	待第 6 题	-	在任务行内，维持 OPEN
-23	-	否	finding	main 规则集“须经 PR”与 ADR-0076 的注记	DD-204	1	ABSORBED	批 1 合并	OD-D372：ADR-0076 的“后续变更”注记随批 1 的 PR，不加判据；PUT 见 no 38、41
-24	D1	否	finding	kalyx 回答文件缺键	DD-210	1	待第 6 题	-	在任务行内，维持 OPEN
-25	D3	否	finding	卷上重建用时	DD-216	2	纳入，维持 OPEN	批 2 合并	批 2 核对 no 47 的记录后以 resolves 处置；时机照 OD-D370
+21	D1	否	finding	导言与立项记录中的决定	DD-199	1	维持 OPEN	-	OD-D375：批 1 以新导入器（给决定填 answer_file 与 sha256）的读数逐条处置；kosmo、kyto 的部分由批 1 记录照承接任务列改归 koine/0.3/C01/T03、koine/0.3/C01/T02 核对
+22	D1	否	finding	两份原文不在转换范围	DD-201	1	维持 OPEN	-	OD-D375：批 1 以新导入器的读数处置：两份原文另转为 koine 的回答文件，或写明不导入及理由
+23	-	否	finding	main 规则集“须经 PR”与 ADR-0076 的注记	DD-204	1	ABSORBED	批 1 合并	OD-D372：ADR-0076 的“后续变更”注记随批 1 的 PR，不加判据；PUT 见 no 38、41；注记一并注明 OD-D370 的读法（决策 25，复核 1 L5）
+24	D1	否	finding	kalyx 回答文件缺键	DD-210	1	维持 OPEN	-	OD-D375：批 1 以新导入器的读数核对；kalyx 的部分由批 1 记录照承接任务列改归 koine/0.3/C01/T01 核对
+25	D3	否	finding	卷上重建用时	DD-216	2	维持 OPEN	批 2 合并	批 2 处置（OD-D370）：批 2 的切换 PR 合并之前核对 no 47 的演练记录（用时与条数），以 resolves 处置；超出 30 分钟照该行建议另登记、照 TS-07 停在批 2 之前（复核 1 L4，同 DD-236）
 26	D1	否	finding	候选表的“—”	DD-228	1	在任务行内，维持 OPEN	-	本任务确认 koine 的行
 27	-	否	finding	非预期分支（余 1 个）	DD-236	1	维持 OPEN	批 1 合并	OD-D373：协调会话以 git bundle 存档（写 SHA-256），删远端分支前再问负责人；批 1 记录写结果、以 resolves 处置；48296968012 报 unexpected 1
-28	D1	否	finding	回答文件重写（format-fix.tsv）	DD-262	1	待第 6 题	-	在任务行内，维持 OPEN
-29	D3	否	finding	切换与回退 PR 的合并方式	DD-271	2;3	ABSORBED	-	OD-D346，写进 no 15、17
-30	D3	否	finding	T56 的 batch 列	DD-277	2	待第 7 题	批 2 合并	本任务不含台账的工具
-31	D3	否	finding	认项目：规则与实现不一	DD-278	2	待第 7 题	批 2 合并	第一个项目切换之前
-32	D1	否	finding	OD-D365 的回答文件不合格式	DD-280	1	待第 6 题	-	本记录登记
-33	-	否	finding	部署事项第 5 项的必过检查已过时	DD-281	1	ABSORBED	批 1 合并	本记录登记；OD-D372：批 1 的 PR 把 atlas/deploy/README.md 第 5 项改为只有 check，不加判据
-34	D1–D4	否	prereq	部署事项 1：镜像固定（含 ledger_spec.json），代理 bundle 同一提交	-	-	未办	批 1 开批	无台账的 homelab PR（末次 atlas 固定 homelab#217，koine 5086bc14）；推送程序仍以 atlas 5086bc14 生成；DD-277 修后重固定
+28	D1	否	finding	回答文件重写（format-fix.tsv）	DD-262	1	维持 OPEN	-	OD-D336 定开工时纳入并定，推到批 1 的理由：导入器改为给决定填回答文件（OD-D375），重写后的新文件由它读（复核 1 L7）；批 1 以新导入器的读数逐条核对
+29	D3	否	finding	切换与回退 PR 的合并方式	DD-271	2;3	纳入本任务的一份，维持 OPEN	-	OD-D346，写进 no 15、17 与停止条件第 4 条；各项目的切换与回退 PR 由 koine/0.3/C01/T01–koine/0.3/C01/T04 照写，状态页承接列加这四个（复核 1 M2，同 DD-147）
+30	D3	否	finding	T56 的 batch 列	DD-277	2	维持 OPEN	批 2 合并	OD-D376：由 OD-D376 定的新行承接（计划变更另办，承接一格由它改归）；新行作批 2 切换 PR 的前提；本任务不含台账的工具
+31	D3	否	finding	认项目：规则与实现不一	DD-278	2	维持 OPEN	批 2 合并	OD-D376：改实现（代理读对端进程的工作目录、去掉写入工具的 --cwd），由同一新行承接（计划变更另办）；第一个项目切换之前
+32	D1	否	finding	OD-D365 的回答文件不合格式	DD-280	1	维持 OPEN	批 1 导入	本记录登记；协调会话在批 1 的导入之前照 OD-D336 同法重写为合格式的新文件（文件名撞号的处理写进重写的对照表），批 1 记录处置
+33	-	否	finding	部署事项第 5 项的必过检查已过时	DD-281	1	ABSORBED	批 1 合并	本记录登记；OD-D372：批 1 的 PR 把 atlas/deploy/README.md 第 5 项改为只有 check，不加判据；同一文件 :338–339、:383 一并注明 OD-D370 的读法（复核 1 L5）
+34	D1–D4	否	prereq	部署事项 1：镜像固定（含 ledger_spec.json），代理 bundle 同一提交	-	-	未办	批 1 开批	无台账的 homelab PR（末次 atlas 固定 homelab#217，koine 5086bc14）；推送程序仍以 atlas 5086bc14 生成；OD-D376 定的新行的导入器改动合并后、批 1 报告之前重固定（OD-D375），新行合并后、批 2 合并之前再重固定
 35	D1–D4	否	prereq	部署事项 2：内部名三条 Exact 路由，超时 ≥60 秒	-	-	未办	批 1 开批	无台账的 homelab PR（末次 atlas 固定 homelab#217，koine 5086bc14）
-36	D1–D4	否	prereq	部署事项 3：台账口令	-	-	未办	批 1 开批	无台账的 homelab PR（末次 atlas 固定 homelab#217，koine 5086bc14）；口令待协调会话核
+36	D1–D4	否	prereq	部署事项 3：台账口令	-	-	未办	批 1 开批	无台账的 homelab PR（末次 atlas 固定 homelab#217，koine 5086bc14）；本机没有代理的用户与 plist，Mac 一侧的副本一定未办，服务端一侧为推定，待协调会话核（复核 1 L3）
 37	D1–D4	否	prereq	部署事项 4：卷与 --ledger-init；备份与 gcs-offsite 核对	-	-	未办	存储在批 1 开批，备份核对在批 2 合并	无台账的 homelab PR（末次 atlas 固定 homelab#217，koine 5086bc14）
 38	D1–D4	否	prereq	部署事项 5 前半：main 规则集 27544034 加 pull_request	DD-204	-	未办	批 1 合并	GET 2026-12-09：三条规则，必过检查只有 check，无 pull_request；写入内容见 no 41
 39	D1–D4	否	prereq	部署事项 5 后半：导出部署密钥	-	-	未办	批 1 合并	GET keys 为空；无 ledger 分支
 40	D1–D4	否	prereq	ledger 规则集 28797368	-	-	已办	-	GET 与 koine/0.3/G00/T05 关闭记录相同
 41	D1–D4	否	prereq	部署事项 5 的写入内容（DD-204、DD-281）	-	-	OD-D372	批 1 合并	现有三条照回读原样（必过检查只有 check）加 pull_request（不要求批准，合并方式不变）；负责人批准后 PUT，回读逐条核对
-42	D1–D4	否	prereq	部署事项 6：台账代理（代理步骤 1–7）	-	-	未办	批 1 开批	本机无代理的 plist 与用户；keys.tsv 只有表头
-43	D2、D4	否	prereq	部署事项 8：对账器的细粒度令牌（组织批准）	-	-	未办	批 1 合并	只读 API 核不了，待协调会话核
-44	D2、D4	否	prereq	部署事项 9：推送程序跑定时复核	-	-	未办	批 2 合并	推送日志无 ledger review；工作流 48296968012 success
+42	D1–D4	否	prereq	部署事项 6：台账代理（代理步骤 1–6，第 7 步见 no 48）	-	-	未办	批 1 开批	本机无代理的 plist 与用户；keys.tsv 只有表头（复核 1 L2）
+43	D2、D4	否	prereq	部署事项 8：对账器的细粒度令牌（组织批准）	-	-	未办	批 1 合并	本机没有代理的用户，令牌的安装一定未办；组织一侧为推定：组织的细粒度令牌接口 GET 回 404（只对 GitHub App 开放），待协调会话核（复核 1 L3）
+44	-	否	prereq	部署事项 9：推送程序跑定时复核	-	-	未办	批 2 合并	阶段门第 15 项用，D2 的 ledger:shadow 与 D4 的驳回不读它（复核 1 L3）；推送日志无 ledger review；工作流 48296968012 success
 45	D1–D4	否	prereq	代理步骤 1–3：用户与密钥、root 构建、目录	-	-	未办	批 1 开批	本机无代理的 plist 与用户；keys.tsv 只有表头
 46	D1–D4	否	prereq	代理步骤 4–6：克隆与配置、launchd、两次拒绝核对	-	-	未办	批 1 开批	本机无代理的 plist 与用户；keys.tsv 只有表头
 47	D3、D4	否	prereq	部署事项 7：卷上重建演练	DD-216	-	未办	批 2 合并	依赖 no 34–37、42
 48	D1–D4	否	prereq	代理步骤 7：导出的 bare 克隆与部署密钥	-	-	未办	批 1 合并	依赖 no 39
-49	D1–D4	否	prereq	代理步骤 8、9：reconcile.since 为批 1 的合并提交，导入与镜像	-	-	未办	批 1 合并时	写配置、重启代理
+49	D1–D4	否	prereq	代理步骤 8、9：reconcile.since 为批 1 的合并提交，导入与镜像	-	-	未办	批 1 合并时	写配置，装 reconcile.confirmed（root 或代理用户所有，启动时读一次）之后再启动代理（复核 1 H1）
+50	D1–D4	否	prereq	代理克隆的只读部署密钥（代理步骤 4 的凭据）	-	-	未办	批 1 开批（代理步骤 4 之前）	OD-D377：经负责人批准加一把只读部署密钥；只读密钥不能推送，ledger 规则集对整类 DeployKey 的绕过对它不起作用；加后 GET 回读核 read_only: true；metadata.md“只有导出一把部署密钥”一句的注明随批 1 的 PR（与 ADR-0076 注记同一 PR）
