@@ -69,6 +69,14 @@ describe('ADR-0001 through ADR-0007 are retained', () => {
     expect(judged({ ...SEVEN, 'docs/decisions/0007-decision.md': undefined }, [7])).toEqual([]);
   });
 
+  it('an ADR on a voided number is adr-numbering at its file, one error (DD-272)', () => {
+    expect(judged(SEVEN, [7])).toEqual(['adr-numbering docs/decisions/0007-decision.md']);
+  });
+
+  it('a number the ledger still leases is held too (DD-265)', () => {
+    expect(decisionIdentities(new Map(), [], [], { ...ctx, leasedAdrs: new Set([1, 2, 3, 4, 5, 6, 7]) })).toEqual([]);
+  });
+
   it('one numbering error, not two', () => {
     // A gap is the error linkAdrs gives; the retained numbers are not judged again.
     expect(judged({ 'docs/decisions/0001-a.md': '# ADR-0001：A\n', 'docs/decisions/0003-c.md': '# ADR-0003：C\n' })).toEqual(['adr-numbering -']);
