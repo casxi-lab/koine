@@ -18,7 +18,19 @@
 //   at that commit.
 // - The cutover pull request's merge commit still reads 影子 on its first parent, so it is imported
 //   again (with the numbers it registers in git) before the `cutover` event, whose guard asks
-//   `mirrored` (no 26; ledger-review-notes.tsv row 6).
+//   `mirrored` (no 26; ledger-review-notes.tsv row 6). Its status page is the pointer page there, so
+//   only the floors and the replay of its records are read for that project, not the page's tables
+//   and intros: their facts stay as mirrored on the first parent, none `removed` (DD-264).
+// - The rollback pull request's merge commit reads 台账 on its first parent and 已回退 on itself: the
+//   page it renders back is read there as the import reads it and what differs is written, so the
+//   rendered page does not stay at the facts of the cutover until the next commit; its records are the
+//   reconciler's (in ledger mode, by the first parent's row), not replayed here (DD-264).
+//   Both readings take the change of the table's row and the change of the page in one first-parent
+//   commit: the cutover and the rollback pull requests are merged with a merge commit or squashed. Merged
+//   by rebase or fast-forward, the two can land on different commits, and one that reads the pointer page
+//   as the project's page writes its facts `removed` (a cutover's page before its row; a rollback's row
+//   before its page, written back on the next commit) (batch 5 review 1 M2: DD-271, OD-D346;
+//   koine/0.3/C01/T00 writes the merge method into the cutover and rollback steps).
 // - The mirror and the reconciler go one commit at a time (`alternate`, review 1 M1): the reconciler
 //   takes a commit only once the mirror holds the one before it (`through`), so the shadow period's
 //   effective criteria, read from both groups (decide.ts), never miss a reopen the mirror has yet to
@@ -121,12 +133,19 @@ const appended = (events: readonly LedgerEvent[], drafts: readonly WriteDraft[])
  * The confirmed waits of IN PROGRESS rows are not written again (not the import commit; verification 1 N2).
  * `kept`: the projection of `events` the agent keeps, under `spec` (DD-242): the computation starts from
  * a copy of it (the records' events are applied to the copy; the agent's own is left as it is), else
- * from a replay of `events`. Both give the same drafts, byte for byte.
+ * from a replay of `events`. Both give the same drafts, byte for byte. `unread`: the projects cut over at
+ * the commit (`readHere`'s `cutover`, DD-264), whose pages are not read: only their floors are compared,
+ * nothing of theirs is removed.
  */
 export function followDrafts(
   spec: LedgerSpec, commit: string, read: ImportRead, input: MergeInput, parent: CommitTable, plan: (state: Projection) => ReconcilePlan,
-  events: readonly LedgerEvent[], carry: Carry, confirmed: readonly Confirmed[], kept?: Projection,
+  events: readonly LedgerEvent[], carry: Carry, confirmed: readonly Confirmed[], kept?: Projection, unread: readonly string[] = [],
 ): { hold: { code: string; reason: string } } | { drafts: WriteDraft[]; carry: Carry } {
+  // The projects cut over at this commit (DD-264): their pages are not read, only their floors.
+  if (unread.length > 0) {
+    const skip = new Set(read.projects.filter(p => unread.includes(p.project)).flatMap(p => [p.page, ...p.pages, ...p.closed]));
+    read = { ...read, reads: new Map([...read.reads].filter(([path]) => !skip.has(path))) };
+  }
   const state = kept ? cloneProjection(kept) : replay(spec, events);
   const d = decideMerge({ spec, pending: new Map(), state, table: parent, plan: plan(state), findings: { assignees: () => undefined }, derived: true }, input, carry);
   if (d.kind === 'hold') return { hold: { code: d.code, reason: d.reason } };
@@ -140,7 +159,7 @@ export function followDrafts(
     ...made.claims.filter(c => c.claim === 'close').map(c => c.subject),
   ]);
   return {
-    drafts: importDrafts({ spec, commit, projects: read.projects, facts: made.facts, replay: replayed, claims: made.claims }, events),
+    drafts: importDrafts({ spec, commit, projects: read.projects, facts: made.facts, replay: replayed, claims: made.claims, unread }, events),
     carry: { ...d.carry, held: d.carry.held.filter(h => !closed.has(h.subject)) },
   };
 }
@@ -149,6 +168,25 @@ export function followDrafts(
 function shadowRows(t: CommitTable): CommitTable {
   const keep = (p: string) => t.effectivity(p) === '影子' || t.effectivity(p) === '已回退';
   return { effectivity: p => (keep(p) ? t.effectivity(p) : undefined), stage: p => (keep(p) ? t.stage(p) : undefined), projects: () => (t.projects?.() ?? []).filter(keep) };
+}
+
+/**
+ * Which imported projects (`has`; not `fresh`, those imported whole at the commit) the mirror reads at a commit,
+ * by the rows on its first parent (`parent`) and on itself (`own`), whole tables (DD-264):
+ * - `follow`: the row on the first parent reads 影子 or 已回退: the commit's records replayed (`derived`), then
+ *   the pages read;
+ * - `cutover`: of `follow`, the row on the commit reads 台账 (the cutover pull request's merge): the page there
+ *   is the pointer page, so only the floors are read, not the tables and intros (`followDrafts`' `unread`);
+ * - `back`: the row on the first parent reads 台账 and on the commit 已回退 (the rollback pull request's
+ *   merge): the page rendered back is read as the import reads it; the records are the reconciler's, not
+ *   replayed (the first parent's row is not the mirror's).
+ */
+export function readHere(parent: CommitTable, own: CommitTable, has: (project: string) => boolean, fresh: readonly string[] = []): { follow: string[]; cutover: string[]; back: string[] } {
+  const ours = (p: string) => has(p) && !fresh.includes(p);
+  const follow = (shadowRows(parent).projects?.() ?? []).filter(ours);
+  const cutover = follow.filter(p => own.effectivity(p) === '台账');
+  const back = (parent.projects?.() ?? []).filter(p => ours(p) && parent.effectivity(p) === '台账' && own.effectivity(p) === '已回退');
+  return { follow, cutover, back };
 }
 
 /** Merge a later import's carry into the mirror's (a project imported after the others). */
@@ -331,11 +369,12 @@ export class Mirror {
     const imported: Record<string, string> = Object.fromEntries(projects.map(p => [p, since]));
     const last: Record<string, string> = { ...imported };
     for (const c of through === since ? [] : commits) {
-      const parent = shadowRows(await this.tables.at(c));
-      const own = shadowRows(await this.tables.on(c));
-      const fresh = (own.projects?.() ?? []).filter(p => !Object.hasOwn(imported, p) && hasFacts(p));
+      const parentAll = await this.tables.at(c);
+      const ownAll = await this.tables.on(c);
+      const fresh = (shadowRows(ownAll).projects?.() ?? []).filter(p => !Object.hasOwn(imported, p) && hasFacts(p));
+      const here = readHere(parentAll, ownAll, p => Object.hasOwn(imported, p), fresh);
       for (const p of fresh) imported[p] = last[p] = c;
-      for (const p of parent.projects?.() ?? []) if (Object.hasOwn(imported, p) && !fresh.includes(p)) last[p] = c;
+      for (const p of [...here.follow, ...here.back]) last[p] = c;
       if (c === through) break;
     }
     const first = await this.importAtCommit(since, projects);
@@ -388,13 +427,15 @@ export class Mirror {
       ledger = appended(ledger, drafts);
       carry = mergeCarry(carry, r.carry);
     }
-    const parent = shadowRows(await this.tables.at(through));
-    const follow = (parent.projects?.() ?? []).filter(p => before.includes(p));
-    if (follow.length > 0) {
-      const read = await readAt({ spec, tree: new GitTree(this.d.repo, through, this.cache), projects: follow });
+    const parentAll = await this.tables.at(through);
+    const parent = shadowRows(parentAll);
+    const here = readHere(parentAll, await this.tables.on(through), p => before.includes(p));
+    const reading = [...here.follow, ...here.back].sort();
+    if (reading.length > 0) {
+      const read = await readAt({ spec, tree: new GitTree(this.d.repo, through, this.cache), projects: reading });
       const input = await readMerge(spec, this.d.git, through, this.d.effectiveDay());
       await this.d.planReady?.(through);
-      const f = followDrafts(spec, through, read, input, parent, st => this.d.planAt(through, st, ledger), ledger, carry, this.d.confirmed?.() ?? []);
+      const f = followDrafts(spec, through, read, input, parent, st => this.d.planAt(through, st, ledger), ledger, carry, this.d.confirmed?.() ?? [], undefined, here.cutover);
       if ('hold' in f) return f.hold;
       want.push(...f.drafts.map(d => d.id));
     }
@@ -415,10 +456,11 @@ export class Mirror {
     const done: string[] = [];
     let n = 0;
     for (const commit of commits) {
-      const parent = shadowRows(await this.tables.at(commit));
-      const own = shadowRows(await this.tables.on(commit));
+      const parentAll = await this.tables.at(commit);
+      const ownAll = await this.tables.on(commit);
+      const parent = shadowRows(parentAll);
       // A project whose row first appears on this commit: imported whole here.
-      const fresh = (own.projects?.() ?? []).filter(p => !Object.hasOwn(s.imported, p));
+      const fresh = (shadowRows(ownAll).projects?.() ?? []).filter(p => !Object.hasOwn(s.imported, p));
       if (fresh.length > 0) {
         const r = await this.importWhole(commit, fresh);
         if (typeof r === 'string') return { imported: done, mirrored: n, stopped: r };
@@ -429,10 +471,12 @@ export class Mirror {
         s.carry = mergeCarry(s.carry, r.carry);
         done.push(...fresh);
       }
-      const follow = (parent.projects?.() ?? []).filter(p => Object.hasOwn(s.imported, p) && !fresh.includes(p));
-      if (follow.length > 0) {
+      // The projects followed here, those cut over here (pages not read) and those rolled back here (DD-264).
+      const here = readHere(parentAll, ownAll, p => Object.hasOwn(s.imported, p), fresh);
+      const reading = [...here.follow, ...here.back].sort();
+      if (reading.length > 0) {
         const spec = this.d.spec();
-        const read = await readAt({ spec, tree: new GitTree(this.d.repo, commit, this.cache), projects: follow });
+        const read = await readAt({ spec, tree: new GitTree(this.d.repo, commit, this.cache), projects: reading });
         const input = await readMerge(spec, this.d.git, commit, this.d.effectiveDay());
         const confirmed = this.d.confirmed?.() ?? [];
         await this.d.planReady?.(commit);
@@ -442,7 +486,7 @@ export class Mirror {
           // The commit's records replayed on the ledger as it is, then the pages read on the result: from a copy
           // of the agent's kept projection when it is under this spec (DD-242), its index for the plan view.
           const k = kept?.spec === spec ? kept : undefined;
-          const f = followDrafts(spec, commit, read, input, parent, st => this.d.planAt(commit, st, k ? () => k.index() : events), events, s.carry, confirmed, k?.state);
+          const f = followDrafts(spec, commit, read, input, parent, st => this.d.planAt(commit, st, k ? () => k.index() : events), events, s.carry, confirmed, k?.state, here.cutover);
           if ('hold' in f) {
             hold = f.hold;
             return undefined;
@@ -461,7 +505,7 @@ export class Mirror {
           return { imported: done, mirrored: n, stopped: 'refused' };
         }
         s.carry = carry!;
-        for (const p of follow) s.last[p] = commit;
+        for (const p of reading) s.last[p] = commit;
       }
       s.through = commit;
       delete s.alarm;

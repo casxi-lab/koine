@@ -14,19 +14,20 @@
 // `parsePlans(files, ctx)` is pure (text in, model objects out) so it runs on any commit's files;
 // `extractPlans(ctx)` reads the files at ctx.buildHead.
 
-import type { Diagnostic, Edge, EdgeKind, Entity, EntityId, ProjectId, RepoInfo } from '../../shared/model.ts';
+import type { Diagnostic, Edge, EdgeKind, Entity, EntityId, RepoInfo } from '../../shared/model.ts';
 import { byOriginalPath, originalPath } from '../lib/archive.ts';
 import { diag, emptyPart, type ExtractCtx, type ParseCtx, type Part } from '../lib/context.ts';
+import { alternation, projectPattern } from '../lib/projects.ts';
 import { CATALOGUE_MIN, catalogueIds, missingCatalogueIsError, parseCapabilities, parseInterfaces, parseRoadmap } from './plans-catalog.ts';
 import { parseProjectPlan, parseProjects, type PlanVersion, type ProjectPlan } from './plans-projects.ts';
 import {
-  krepiCrossProject, parseKalyxScope, parseKoineScope, parseKosmoScope, parseKrepiScope, parseKytoScope, scopeRelations, withoutJoinedRefs,
+  cellReading, krepiCrossProject, parseCodeScope, parseKalyxScope, parseKrepiScope, parseKytoScope, scopeRelations, withoutJoinedRefs,
   type PlanScopeItem,
 } from './plans-scope.ts';
 import { dedupeEdges, milestonePages, parseStagePlan, type StagePlan } from './plans-stage.ts';
 import {
-  ACTIVE, ARCHIVED_STAGE_FILE, KREPI_TARGET_CODES, KREPI_TARGET_PAGE, MILESTONE_PLAN_FILE, STAGED, STAGE_FILE, plain, projectOf, splitTop, uniq,
-  versionOfAny,
+  activeProjects, archivedStageFile, KREPI_TARGET_CODES, KREPI_TARGET_PAGE, milestonePlanFile, plain, projectOf, splitTop, stagedProjects, stageFile,
+  uniq, versionOfAny,
 } from './plans-util.ts';
 
 export type { PlanVersion } from './plans-projects.ts';
@@ -36,7 +37,7 @@ export type { StagePlan } from './plans-stage.ts';
 export { parseStagePlan } from './plans-stage.ts';
 export { parseProjectPlan, parseProjects, parseRelations, versionLabel } from './plans-projects.ts';
 export {
-  krepiCodeParts, krepiCrossProject, parseKalyxScope, parseKoineScope, parseKosmoScope, parseKrepiCodes, parseKrepiScope, parseKytoScope, scopeRelations, scopeRefs,
+  krepiCodeParts, krepiCrossProject, parseCodeScope, parseKalyxScope, parseKrepiCodes, parseKrepiScope, parseKytoScope, scopeRelations, scopeRefs,
 } from './plans-scope.ts';
 export { parseCapabilities, parseInterfaces, parseRoadmap } from './plans-catalog.ts';
 
@@ -50,12 +51,15 @@ export const PLAN_SOURCES = {
   casArchiveScope: 'plans/archive/cas-target-scope.md',
 } as const;
 
+/** A delivery plan or a target scope, plans/<p>.md and plans/<p>-target-scope.md, of a staged project (lib/projects.ts). */
+const projectPage = () => projectPattern('plan-page', n => new RegExp(`^plans\\/(?:${alternation(n.staged)})(-target-scope)?\\.md$`));
+
 /** The casxi-build paths parsePlans reads, chosen from the commit's file list by their original paths (lib/archive.ts). */
 export function planPaths(all: readonly string[]): string[] {
   const fixed = new Set<string>(Object.values(PLAN_SOURCES));
   return byOriginalPath(all.filter(path => {
     const p = originalPath(path);
-    return fixed.has(p) || STAGE_FILE.test(p) || MILESTONE_PLAN_FILE.test(p) || ARCHIVED_STAGE_FILE.test(p) || /^plans\/(krepi|kalyx|kosmo|kyto|koine|kyma)(-target-scope)?\.md$/.test(p)
+    return fixed.has(p) || stageFile().test(p) || milestonePlanFile().test(p) || archivedStageFile().test(p) || projectPage().test(p)
       || KREPI_TARGET_PAGE.test(p) || p === KREPI_TARGET_CODES;
   }));
 }
@@ -87,11 +91,11 @@ export function parsePlans(files: Readonly<Record<string, string>>, ctx: ParseCt
 
   // Project plans, then the stage plans: a closed stage is read with the old headers too.
   const plans: ProjectPlan[] = [];
-  for (const p of STAGED) {
+  for (const p of stagedProjects()) {
     const path = `plans/${p}.md`;
     if (files[path] === undefined) {
       // A project founded after this commit (koine before ADR-0054) has no plans yet: nothing is missing.
-      if (ACTIVE.includes(p) && !notYetFounded(files, p)) d.push(diag('warning', 'plan-missing', `${path} is missing`, ctx.src(path)));
+      if (activeProjects().includes(p) && !notYetFounded(files, p)) d.push(diag('warning', 'plan-missing', `${path} is missing`, ctx.src(path)));
       continue;
     }
     const plan = parseProjectPlan(files[path], path, ctx, known);
@@ -104,15 +108,15 @@ export function parsePlans(files: Readonly<Record<string, string>>, ctx: ParseCt
   const rowOrder = new Map(plans.flatMap(p => p.versions.map(v => [v.id, v.order] as const)));
   const current = new Map(facts.projects.map(p => [p.id, p.currentVersion]));
   const closed = (path: string): boolean => {
-    const m = STAGE_FILE.exec(path);
+    const m = stageFile().exec(path);
     if (!m) return false;
-    const now = current.get(m[1] as ProjectId);
+    const now = current.get(m[1]);
     const at = rowOrder.get(`${m[1]}@${m[2]}`);
     const cur = now !== undefined ? rowOrder.get(now) : undefined;
     return at !== undefined && cur !== undefined && at < cur;
   };
   const stages: StagePlan[] = [];
-  for (const path of Object.keys(files).filter(p => STAGE_FILE.test(p) || ARCHIVED_STAGE_FILE.test(p)).sort()) {
+  for (const path of Object.keys(files).filter(p => stageFile().test(p) || archivedStageFile().test(p)).sort()) {
     const s = parseStagePlan(files[path], path, ctx, milestonePages(files, path), closed(path));
     if (s) stages.push(s);
   }
@@ -156,19 +160,21 @@ export function parsePlans(files: Readonly<Record<string, string>>, ctx: ParseCt
   const scopeOf = (p: string) => `plans/${p}-target-scope.md`;
   const open = (p: string) => plans.find(x => x.project === p)?.versions.find(v => /起$/.test(v.version))?.id;
   const versionOrder = (p: string) => (plans.find(x => x.project === p)?.versions ?? []).slice().sort((a, b) => a.order - b.order).map(v => v.id);
+  // The projects with tables of their own (krepi, kalyx, kyto: L01, L04–L06, L08–L11, T36, T37) have their parsers; every
+  // other founded project's target scope is read by the code catalogue (L02 or L03) and the split codes (L07), with
+  // the codes of its row of the key table (parseCodeScope; koine/0.3/A02/T02 D3).
   const scopeParsers: Record<string, () => ReturnType<typeof parseKrepiScope> | undefined> = {
     // The krepi code catalogue is read whether or not the scope page is there (DD-158).
     krepi: () => files[scopeOf('krepi')] !== undefined || files[KREPI_TARGET_CODES] !== undefined
       ? parseKrepiScope(files[scopeOf('krepi')] ?? '', scopeOf('krepi'), ctx,
-        Object.fromEntries(Object.entries(files).filter(([p]) => KREPI_TARGET_PAGE.test(p))), files[KREPI_TARGET_CODES], opts.legacy)
+        Object.fromEntries(Object.entries(files).filter(([p]) => KREPI_TARGET_PAGE.test(p))), files[KREPI_TARGET_CODES], opts.legacy, versionOrder('krepi'))
       : undefined,
-    kalyx: () => files[scopeOf('kalyx')] !== undefined ? parseKalyxScope(files[scopeOf('kalyx')], scopeOf('kalyx'), ctx, files[PLAN_SOURCES.casArchiveScope]) : undefined,
-    kosmo: () => files[scopeOf('kosmo')] !== undefined ? parseKosmoScope(files[scopeOf('kosmo')], scopeOf('kosmo'), ctx) : undefined,
+    kalyx: () => files[scopeOf('kalyx')] !== undefined ? parseKalyxScope(files[scopeOf('kalyx')], scopeOf('kalyx'), ctx, files[PLAN_SOURCES.casArchiveScope], versionOrder('kalyx')) : undefined,
     kyto: () => files[scopeOf('kyto')] !== undefined ? parseKytoScope(files[scopeOf('kyto')], scopeOf('kyto'), ctx, open('kyto'), versionOrder('kyto'), opts.legacy) : undefined,
-    koine: () => files[scopeOf('koine')] !== undefined ? parseKoineScope(files[scopeOf('koine')], scopeOf('koine'), ctx) : undefined,
   };
-  for (const p of ACTIVE) {
-    const r = scopeParsers[p]();
+  const codeScope = (p: string) => (files[scopeOf(p)] !== undefined ? parseCodeScope(p, files[scopeOf(p)], scopeOf(p), ctx, versionOrder(p)) : undefined);
+  for (const p of activeProjects()) {
+    const r = Object.hasOwn(scopeParsers, p) ? scopeParsers[p]() : codeScope(p);
     if (r && files[scopeOf(p)] === undefined && !notYetFounded(files, p)) d.push(diag('warning', 'plan-missing', `${scopeOf(p)} is missing`, ctx.src(scopeOf(p))));
     if (!r) {
       if (!notYetFounded(files, p)) d.push(diag('warning', 'plan-missing', `${scopeOf(p)} is missing`, ctx.src(scopeOf(p))));
@@ -246,7 +252,7 @@ export function parsePlans(files: Readonly<Record<string, string>>, ctx: ParseCt
   const scopeIds = new Set(items.map(i => i.id));
   let scopeEdges = scopeRelations(items, id => scopeIds.has(id));
   if (files[scopeOf('krepi')] !== undefined) {
-    const x = krepiCrossProject(files[scopeOf('krepi')], scopeOf('krepi'), ctx, id => scopeIds.has(id));
+    const x = krepiCrossProject(files[scopeOf('krepi')], scopeOf('krepi'), ctx, id => scopeIds.has(id), cellReading('krepi', versionOrder('krepi')));
     scopeEdges.push(...x.edges);
     d.push(...x.diagnostics);
   }
@@ -422,7 +428,7 @@ function withoutArchivedRelations(edges: readonly Edge[], archived: ReadonlySet<
     const a = projectOf(e.from), b = projectOf(e.to);
     if (!a || !b || a === b) return true;
     const other = a === /^plans\/archive\/([a-z]+)-/.exec(path)?.[1] ? b : a;
-    if (!ACTIVE.includes(other as ProjectId)) return true;
+    if (!activeProjects().includes(other)) return true;
     dropped.set(path, (dropped.get(path) ?? 0) + 1);
     return false;
   });
@@ -437,8 +443,8 @@ function notYetFounded(files: Readonly<Record<string, string | undefined>>, p: s
   return !Object.keys(files).some(path => path === `plans/${p}.md` || path.startsWith(`plans/${p}-`));
 }
 
-const ORDER: ProjectId[] = ['krepi', 'kalyx', 'kosmo', 'kyto', 'koine'];
-const order = (p: string) => (ORDER.indexOf(p as ProjectId) + 1 || 99);
+/** The order of the versions: the founded projects in the key table's order, then the rest. */
+const order = (p: string) => (activeProjects().indexOf(p) + 1 || 99);
 
 /**
  * Read the plan sources at ctx.buildHead and parse them. The files are parsed under their original

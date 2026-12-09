@@ -3,7 +3,9 @@
 // cell's first clause (T02), the progress overview's project table (T16) and a status page's 活动位数 (T54); inventory
 // no 18–33 and 104 of progress/data/koine-0.3/a02-t00-inventory.tsv, one case each, named by it. A page writes them
 // once its migration (koine/0.3/C00) has; both writings are read while the pages migrate (D1), and the readings in
-// place are not switched (D5): the reserved rows stay the SR line's, a budget's scale and limits the old reading's.
+// place are not switched (D5): the reserved rows stay the SR line's, a budget's scale and limits the old reading's,
+// where those read any; where they read none, batch 3 takes them from the new writing (the migration window, no 71,
+// last describe here; tests/stages/stages.test.ts and tests/stages/findings.test.ts for the two checks).
 // The status page's row of 活动位数 on its version is the join's (tests/join/lines.test.ts).
 
 import { readFileSync } from 'node:fs';
@@ -57,11 +59,12 @@ const lineOf = (text: string, line: string) => text.split('\n').indexOf(line) + 
 const warnings = (s: ReturnType<typeof parse>) => s.diagnostics.filter(d => d.level !== 'info').map(d => d.message);
 
 describe('the 推进队列 (T04)', () => {
-  it('no 18: reads the 预留 column, 是 and —, where the queue has it, and nothing without it; the reserved rows stay the SR line\'s (D5)', () => {
+  it('no 18: reads the 预留 column, 是 and —, where the queue has it, and nothing without it; the reserved rows are the SR line\'s where it names any, else the column\'s (no 71)', () => {
     const s = parse(plan());
     expect(warnings(s)).toEqual([]);
+    // Where no SR line names the reserved rows, the 预留 column gives them (the migration window, koine/0.3/A02/T00 no 71).
     expect(s.tasks.map(t => [t.id, t.queue, t.queueReserved, t.reserved ?? null])).toEqual([
-      [K('A00/T00'), 1, false, null], [K('A00/T01'), 2, false, null], [K('A04/T00'), 3, true, null],
+      [K('A00/T00'), 1, false, null], [K('A00/T01'), 2, false, null], [K('A04/T00'), 3, true, { runnable: false }],
     ]);
     for (const queue of [QUEUE_OLD, QUEUE_PLAIN]) expect(parse(plan({ queue })).tasks.map(t => [t.queue, t.queueReserved])).toEqual([[1, undefined], [2, undefined], [3, undefined]]);
     const sr = parse(plan({ queue: QUEUE_PLAIN, extra: ['**SR：预留任务的规则**（适用 `koine/0.3/A04/T00`）', ''] }));
@@ -174,15 +177,40 @@ describe('the head of a budget cell\'s first clause (T02)', () => {
   it('a first clause not written so has no head; the scale and limits stay the old reading\'s (D5)', () => {
     const old = parse(plan());
     expect(old.tasks.map(t => [t.budget.head, t.budget.size, t.budget.prLimit])).toEqual([[undefined, 'M', 3], [undefined, 'M', 3], [undefined, 'M', 3]]);
-    // The new writing is not read by the old reading (switched in koine/0.3/A02/T01): no scale, the warning as before.
-    expect(s.tasks.map(t => t.budget.size)).toEqual([undefined, undefined, undefined]);
-    expect(warnings(s).filter(m => m.includes('预算 does not start'))).toHaveLength(3);
+    // The old reading reads no scale from the new writing; the head gives it (the migration window, koine/0.3/A02/T00 no 71, the describe right after this one).
+    expect(s.tasks.map(t => t.budget.size)).toEqual(['S', 'M', 'L']);
+    expect(warnings(s).filter(m => m.includes('预算 does not start'))).toHaveLength(0);
     const units = ['PR', '批', 'atlas/ 的 PR'];
     for (const cell of ['M；≤4 PR', 'M，≤3 PR（未闭合', 'M，≤3 PR 另', 'XL，≤3 PR', 'M，3 次', 'M，不计入实例化预算']) {
       const h = budgetHead(cell, ['S', 'M', 'L'], units);
       expect([cell, h === undefined || h.rest === undefined || (h.rest !== '' && !h.rest.startsWith('，'))]).toEqual([cell, true]);
     }
     expect(budgetHead('M，≤3 PR，另一子句', ['S', 'M', 'L'], units)).toEqual({ size: 'M', limit: 3, atMost: true, unit: 'PR', rest: '，另一子句' });
+  });
+});
+
+describe('the migration window (no 71): a migrated page reads as it did before its migration', () => {
+  /** The rule of SR after the migration: it names no task (T04's 预留 column does). */
+  const RULE_ONLY = ['**SR：预留任务的规则**：推进队列中“预留”一列写 `是` 的任务，有归属它的 OPEN 发现时可执行', ''];
+
+  it('a budget the old reading reads no scale from takes the scale and limit from its head, old and new rows in one table; no plan-budget-unparsed', () => {
+    const s = parse(plan({ budgets: { 'A00/T00': 'M；≤3 PR', 'A00/T01': 'L，≤5 个 `atlas/` 的 PR（不计记录 PR）；用尽按 TS-07 停止', 'A04/T00': 'S，1 批；不计 PR 预算' } }));
+    expect(s.tasks.map(t => [t.budget.size, t.budget.prLimit, t.budget.prLimitText, t.budget.batchLimit])).toEqual([
+      ['M', 3, '≤3 PR', undefined], ['L', 5, '≤5 个 `atlas/` 的 PR（不计记录 PR）', undefined], ['S', undefined, undefined, 1],
+    ]);
+    expect(s.diagnostics.filter(d => d.code === 'plan-budget-unparsed')).toEqual([]);
+    // Neither reading reads it: the warning as before.
+    const neither = parse(plan({ budgets: { 'A04/T00': 'M，3 次' } }));
+    expect(neither.diagnostics.filter(d => d.code === 'plan-budget-unparsed').map(d => d.message)).toEqual([`${PATH}: ${K('A04/T00')}: 预算 does not start with S/M/L；`]);
+  });
+
+  it('the reserved rows are the 预留 column\'s where the SR line names none, the line\'s where it names any (D5)', () => {
+    const migrated = parse(plan({ extra: RULE_ONLY }));
+    expect(migrated.tasks.map(t => t.reserved ?? null)).toEqual([null, null, { runnable: false }]);
+    const named = parse(plan({ extra: ['**SR：预留任务的规则**（适用 `koine/0.3/A00/T01`）', ''] }));
+    expect(named.tasks.map(t => t.reserved ?? null)).toEqual([null, { runnable: false }, null]);
+    // A queue without the column and a line naming none: no reserved rows, as before.
+    expect(parse(plan({ queue: QUEUE_PLAIN, extra: RULE_ONLY })).tasks.map(t => t.reserved ?? null)).toEqual([null, null, null]);
   });
 });
 

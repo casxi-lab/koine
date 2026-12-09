@@ -36,6 +36,7 @@ the rules below apply to it and to `.github/workflows/atlas-image.yml`.
 ```sh
 npm ci
 npm run sync      # read the repositories, write public/data/
+npm run -s sync -- --worktree .. --out <dir>/data --diff-list <file>  # also the diff list (below)
 npm run -s ci-extract -- --rev <commit> --work <dir>  # the CI's extractor check (below)
 npm run query -- entity <id-or-path>  # look up one entity in public/data/
 npm run -s diff -- --from <side> --to <side> [--work <dir>]  # what two extractions differ in (below)
@@ -139,16 +140,24 @@ npm run sync -- --worktree /path/to/koine-worktree --out /path/to/scratch/data
   since K is kept, unpinned. Limits: every source reference names the HEAD commit, so its GitHub
   link shows the committed version; a file only in the working tree has no history and gets the
   warning `timeline-path-unknown`.
-- `--void-adr <nnnn>` (repeatable) names an ADR number voided in the ledger: the numbering check
-  `adr-numbering` takes it as a gap (the ADRs' numbers and the voided ones together run from 0001
-  without a gap; a voided number does not stand for another one). The extractor reads the ledger
-  branch only for the projects in 台账 ([Reading the export](#reading-the-export)), not its leases:
-  `npm run ci-extract` reads them and passes the voided numbers (台账引用, below); there are none
-  before every project that leases reads 台账 (ADR-0076 decision 7). Without `--void-adr` and
-  without `--ref casxi-build=…` (the CI entry's run, which passes them), a run at `origin/main`
-  (the pusher's) and a `--worktree` run read them themselves at the commit they read, as the CI
-  entry does (`ci/ledger-refs.ts` `readLedgerRefs`; `extractor/main.ts` `readVoidAdrs`, DD-260),
-  and print one line saying which (`none` while there are none).
+- `--void-adr <nnnn>` (repeatable) names an ADR number voided in the ledger, and `--leased-adr
+  <nnnn>` (repeatable) one the ledger still leases: the numbering check `adr-numbering` takes both
+  as held (the ADRs' numbers, the voided and the leased ones together run from 0001 without a gap;
+  a placeholder does not stand for another number). A leased number holds its place while its ADR
+  is not merged, is merged after a later one, or is not used until it is voided (DD-265, OD-D338).
+  An ADR that holds a voided number is `adr-numbering` too, naming the number: a voided number is
+  never given again (ADR-0076 decision 7), and no ADR held it when it was voided (DD-272, OD-D345).
+  The extractor reads the ledger branch only for the projects in 台账 ([Reading the
+  export](#reading-the-export)), not its leases: `npm run ci-extract` reads them and passes the
+  voided and the leased numbers (台账引用, below), from the branch's main group whenever the branch
+  reads, whatever the effectivity table says (after the last project in 台账 rolled back too,
+  DD-266); there are none before every project that leases reads 台账 (ADR-0076 decision 7).
+  Without `--void-adr`, `--leased-adr` and `--ref casxi-build=…` (the CI entry's run, which passes
+  them), a run at `origin/main` (the pusher's) and a `--worktree` run read them themselves at the
+  commit they read, as the CI entry does (`ci/ledger-refs.ts` `readLedgerRefs`; `extractor/main.ts`
+  `readLedgerAdrs`, DD-260), and print one line saying which (`voided none; leased none` while
+  there are none), or that none were read and why (`not read (…)`: no `origin/ledger`, a branch that
+  does not read or replay, a ledger spec that does not read; DD-266); the run goes on.
 - `--ledger-review <file>` names the result file of the periodic review of the ledger (`npm run -s
   ledger:review -- --out <file>`, Periodic review below): its diagnostics (codes `ledger-…`) join the
   bundle's as they are, so `/quality` lists them; the pusher gives it (OD-D279 question 4). They do
@@ -157,6 +166,10 @@ npm run sync -- --worktree /path/to/koine-worktree --out /path/to/scratch/data
   not have the review's form (not JSON, no `diagnostics` list, a level other than error, warning and
   info, a code not `ledger-…`, a `src` without a repository key, a path and a commit) is a usage
   error, exit 2.
+- `--diff-list <file>` also writes the diff list of the koine commit read to `<file>` (a TSV; the
+  diff list, below the entity diff in this section) and prints its counts; the bundle is the same
+  with and without it. A `<file>` whose directory does not exist, or that is a directory, is a usage
+  error, exit 2, before anything is read.
 - Commits and PRs are read in the repository the text writes, koine, casxi-build and build being
   one repository (`casxi-build@<sha>`, `casxi-build#<n>`): `main@<sha>` after a repository name
   (an owner prefix such as `casxi-lab/` allowed, and between them only spaces, backticks, 的 or
@@ -199,7 +212,7 @@ npm run sync -- --worktree /path/to/koine-worktree --out /path/to/scratch/data
   those whose 工作状态 is 见台账.
 - Exit status: 0 on success; 1 when koine cannot be read or an error diagnostic remains; 2 on a
   usage error (an unknown option or repository, a repository given twice, `--worktree` with
-  `--ref casxi-build=…`, a `--void-adr` that is not four digits or is 0000).
+  `--ref casxi-build=…`, a `--void-adr` or `--leased-adr` that is not four digits or is 0000).
 - The table spec, read from koine at the commit read, never kept here (`extractor/lib/spec.ts`):
   the `## 表类型` section of `docs/governance/metadata.md` (the summary table, each type's column
   table `| 列 | 值类型 | 必填 | 说明 |` and the variants its lead writes as backticked `a|b|c` strings
@@ -217,16 +230,45 @@ npm run sync -- --worktree /path/to/koine-worktree --out /path/to/scratch/data
   letter, are archived namespaces: their register rows are not entities. The spec of a run is the
   one at the head read (`--ref`, `--worktree`): `buildBundle` runs the extractors with it, and the
   bundle carries its keys (`Core.ids`), from which the site, `slice` and `query` configure the
-  identifier grammar (`shared/ids.ts` `configureIds`; before that no repository key, finding
-  prefix or decision letter is known). A head whose page has no `## 表类型` section (a commit before
+  identifier grammar (`src/data/atlas.ts` `buildAtlas`, `shared/ids.ts` `configureIds`; before that
+  no repository key, finding prefix or decision letter is known, and no project is staged: of the
+  work IDs only System's and CAS's, with their own shapes, are read). A bundle written before
+  koine/0.3/A02/T02 does not name the projects of staged work IDs (no `Core.ids`, or one without
+  `staged`): `buildAtlas` reads them from the bundle's own version entities (`<project>@<x.y>`,
+  their kind and project only, no text), leaving out System and CAS (`stagedProjectsOf`); without
+  `Core.ids` it configures the staged projects alone (`configureStaged`), and the other keys stay
+  unknown, as before. `candidates assignees` configures the grammar from the bundle's metadata.md.
+  A head whose page has no `## 表类型` section (a commit before
   ADR-0078, as `--ref` or `replay` read them) is history: it is read with the spec of the
   repository's main head (`origin/main`, else `main`) and every page with the old headers below,
   and, when the head has no `metadata.md` at all, with the main head's metadata rules; the one info
   `spec-missing` says so. Without a spec there either, no table of a type is read (the same info).
   Diagnostics: a type the
   extractor reads that the page lacks or cannot be read, or a key table that is not there, is one
-  `spec-type-unread` (warning), and that type's tables are not read; a project key that the
-  model's `ProjectId` lacks (ktema) is the info `spec-key-untyped`, and nothing is read as its.
+  `spec-type-unread` (warning), and that type's tables are not read; a key of the project key
+  table that is not a project (ktema, below) is the info `spec-key-untyped` (its message from when
+  the model listed its projects), and nothing is read as its.
+- The projects (`extractor/lib/projects.ts`, koine/0.3/A02/T02 D2): the keys of the project key
+  table of the spec read, in its order, but those `PROJECT_RULES.notProjects` names (ktema, a
+  repository key and no project, OD-D361). A project is founded (OD-D356) when its 主线字母 cell is
+  not "—" (krepi, kalyx, kosmo, kyto and koine at koine `a1ef3e37`): only a founded project's
+  current pages are read as such (its delivery plan, stage plans and status pages, target scope,
+  records of the dated kinds, stage checks, replay and its column of T30), its stream letters are
+  the table's, and its work IDs are known (`Core.ids.staged`). The archived and frozen projects
+  whose old writings history still has are `LEGACY_PROJECTS` of `extractor/lib/legacy.ts` (kyma's
+  stream letters and stage IDs, the stage plans and status pages of cas and system); the archive
+  (`plans/archive/`, `progress/archive/`) is read for every project of the table.
+  `PROJECT_RULES` is the one list of the per-project readings the table does not give, each a
+  project named or the stricter default: `foreignDependencies` (krepi, kalyx, kosmo: a dependency
+  cell may name another project's work, `plan-dep-foreign` a warning and the stage checks not
+  judging it; every other project, a project founded later too, writes only its own, an error
+  otherwise; OD-D355, DD-276) and koine's three readings of its TS-17 cell (`reservedFirst`,
+  `passOver`, `noteWaits`). A project founded by its row of the table and its pages needs no change
+  here: a project without tables of its own has its target scope read by L02 and L07 (`parseCodeScope`
+  of `extractor/sources/plans-scope.ts`), its codes by its row's 代码的形状 (D3), and the readings
+  without a rule of their own (the guardrail of stage depth, krepi's ledger tables, kyto's retired
+  IDs, the repository aliases of `projectRepo` in `extractor/sources/records.ts`) stay with the
+  projects they name. Without a spec no project is known.
   The old headers of history, frozen and archived material, closed stages and earlier versions of
   the target scopes are listed in `extractor/lib/legacy.ts` (the table of old writings: each
   entry's type and the pages it is read on) and read only on pages that are not current (and on
@@ -352,8 +394,9 @@ npm run sync -- --worktree /path/to/koine-worktree --out /path/to/scratch/data
 - Stage checks moved from `scripts/check_krepi_stages.py` (`extractor/sources/stages.ts`; koine/0.3/A01/T01
   batch 1, which ported the reading of the stage plans, the dependency graph and guardrail 9; each Python function
   and test and where it went is in `progress/data/koine-0.3/a01-t01-port-map.tsv`), all errors with the checker's
-  messages, on the Markdown documents at the head read (not on a head read as history), for krepi, kalyx, kosmo, kyto
-  and koine, each on its own with its prefix and streams. Every stage plan `plans/<p>-<x.y>.md` and its status page
+  messages, on the Markdown documents at the head read (not on a head read as history), for each founded project
+  (`extractor/lib/projects.ts`; krepi, kalyx, kosmo, kyto and koine at koine `a1ef3e37`), each on its own with its
+  prefix and streams. Every stage plan `plans/<p>-<x.y>.md` and its status page
   are read, with the milestone pages of a split stage (ADR-0066) in the order of the index plan's milestone rows. The
   tables are taken by the spec wherever they stand on the page: on a plan page the rows of T01 and T05 whose first
   cell starts with `<p>/` are definitions, or cancellations within the index plan's `## 取消的任务`, and so are those of
@@ -414,6 +457,9 @@ npm run sync -- --worktree /path/to/koine-worktree --out /path/to/scratch/data
   kyto_stage_downstream[kyto/0.1/E00/T00]=0`; koine/0.3/A01/T01 D3). `reading-table` (`extractor/sources/readings.ts`,
   from `scripts/check_readings.py`, deleted in batch 1): the shape of the TS reading table of `docs/governance/task-scoping.md` (one `## 读法表` section with
   one table, the header of T30, a delimiter row, the 23 row labels in order, no empty cell).
+  `reading-columns` (error, at T30 in `docs/governance/metadata.md`; koine/0.3/A02/T02 D2): the project
+  columns of T30 (those after its rule column) are the founded projects of the project key table, in the
+  table's order; as `reading-table`, not on a head read as history, and not when the spec has no T30.
 - Link, anchor and math checks moved from `scripts/check-docs.py`, `scripts/heading_anchors.py`,
   `scripts/check_documents.py` and `scripts/check_math.py` (`extractor/sources/links.ts` and `math.ts`;
   koine/0.3/A01/T02 batch 1, which deleted `heading_anchors.py` and `check_math.py`; each Python function and test and
@@ -489,7 +535,7 @@ npm run sync -- --worktree /path/to/koine-worktree --out /path/to/scratch/data
   rows of the T35 table) are not unique and contiguous from 01 or hold fewer than 23 or 22 IDs; a page that is not at
   the commit read holds none. `adr-alias`: the redirect stub `docs/decisions/0008-native-runtime-providers.md`, when it
   is there, is not its exact text, or the two ADRs it names do not start with their titles; `adr-numbering` (beside
-  the gaps and repeats above): fewer than seven ADR numbers, the voided ones counted. `npm run sync` prints the counts
+  the gaps and repeats above): fewer than seven ADR numbers, the voided and the leased ones counted. `npm run sync` prints the counts
   check-docs printed after the document counts, in its keys (`milestones=…, tasks=…`, `capabilities=…,
   interfaces=…`, `citations_known=…, citations_unpinned=…, citations_unlisted=…, citations_stale=…`; the capabilities
   and interfaces are the catalogues' entities). Changing one of these checks: run `npx vitest run tests/pages
@@ -612,7 +658,10 @@ npm run sync -- --worktree /path/to/koine-worktree --out /path/to/scratch/data
 - The columns S02 of the target scope adds (ADR-0079; koine/0.3/A02/T00 batch 2) are read into the
   data model under either writing while the pages migrate (koine/0.3/C00), and no reading in place is
   switched (that is koine/0.3/A02/T01): the 预留 cell of the queue, `是` or `—` (T04,
-  `Task.queueReserved`; the reserved rows stay the ones the `**SR：` line names); the plan changes
+  `Task.queueReserved`; the reserved rows stay the ones the `**SR：` line names, and only where it
+  names none, as a migrated page's states the rule only, or the plan has no such line, are they the
+  rows the column marks, for `Task.reserved`, `stage-checkpoint-reserved` and the reserved-task
+  checks of the status page alike: batch 3, the migration window); the plan changes
   that are no tasks (`Version.queueChanges`), the `P<n>：` items of a list before the queue table and
   the `P` rows of a table before the migration; the prerequisite table of the header
   `等待的判据|前提|关系|未满足时` (T06), whose reference lists give an edge from each waiting
@@ -621,10 +670,38 @@ npm run sync -- --worktree /path/to/koine-worktree --out /path/to/scratch/data
   未满足时 as written (`Edge.unmet`, on the edges of kyto 0.1's header without 关系 too); the head of
   a budget cell's first clause, `<规模>，<上限> <单位>` and the composition in brackets after it
   (`Budget.head`, by the one reading the gate's `spec-cell-constraint` takes, `budgetHead` of
-  `extractor/sources/plans-util.ts`; `size`, `prLimit` and `batchLimit` stay the old reading's, so a
-  cell written so has no `size` and the warning `plan-budget-unparsed` until the switch); and, under
+  `extractor/sources/plans-util.ts`; `size`, `prLimit` and `batchLimit` stay the old reading's, and
+  only where it reads no scale, as from a cell written so, are they the head's: the scale, and the
+  limit as `batchLimit` in 批, else as `prLimit` with the text after the scale up to the next “，” as
+  `prLimitText`, so a migrated page has no `plan-budget-unparsed`: batch 3); and, under
   the overview's header of the migration (T16), every row's 日期 and 仓库 (`Project.stateDay`,
   `Project.repos`).
+- The three cells of the target scopes (三格的文法 of the spec page; koine/0.3/A02/T00 batch 3) are read
+  into the data model beside the old readings, which stay as they were (D5): a cell of L01–L11 written
+  as the grammar says, as a whole (the gate's judgement, `extractor/lib/three-cells.ts`), is read into
+  the entry's `ScopeItem.cells` (`shared/model.ts` `ScopeCells`): a landing by parts, each with its
+  line, items (version, range, 之后, 起, landing word, position word, 并入, —) and their versions in the
+  version table's order, part name, instantiation ids (ranges of tasks of one milestone or of
+  milestones of one stage and letter expanded, OD-D362), 前提： notes, attached entry references and
+  〔表外〕; a split row by parts and a code's versions as their union (none when the code's split row
+  is not written so, rather than its landing's subset); krepi's entry table 代码 cell by segment
+  (after a code its part name, its instantiation ids, a bracket that starts as an id, `<letters>/`,
+  or both, the part name first, OD-D363), kyto's 落点 cell by line, a 前提 cell by clause with each
+  reference's relation (前提, 见, 反向 for 以本条目为前提, 提及 otherwise; krepi's pending clauses mention only),
+  the 状态 cell's instantiation state, the former names of “（原名「X」）”, kyto's entry table 代码
+  column (`cells.codes`, whose ids the join checks as it does `codes`) and the catalogue's 所挂条目.
+  A cell not written so, or with a piece the reading takes as none, leaves its field out, not
+  read in part. The T36 edges add the krepi 落点 cell's entry
+  references (`Edge.entries`). kyto's codes take versions in `cells` only, their `versions` staying empty until
+  koine/0.3/A02/T01; only a kalyx catalogue code that its catalogue's landing places and neither
+  整体落点 nor 拆分的代码 lists becomes an entry where it was `scope-unplaced`, its versions likewise
+  in `cells` only. Where the old reading of the instantiation ids reads none, `instantiatedAs` is
+  the ones `cells` reads (the migration window: a migrated 状态 cell writes the state only, and a
+  migrated kalyx page moves its catalogue codes out of 整体落点 and 拆分的代码): for krepi's and
+  kyto's entries, kyto's taking their stage versions from them as before, and kalyx's codes; the
+  codes of krepi, kosmo, koine and kyto, which the old readings give no ids, get none. A
+  proposal's front matter keys `task`, `batch`, `criteria` and `decided_by` are read, each with its
+  shape only, into `ProposalInfo.head`, beside the fields inferred from its 性质 bullet.
 - Components and sections (`extractor/sources/contracts.ts`). "Component" means two things here:
   the component repositories are krepi, kalyx, kosmo, kyto, kamp, krino, kyklo and the two frozen
   trees, whose merged PRs and tags the extractor reads (`extractor/sources/components.ts`, the
@@ -791,8 +868,15 @@ D3's declarations) is read only when its file name starts with that day or a lat
   judged in full, without those variants. The three cells follow `extractor/lib/three-cells.ts`,
   which reads the landing words, lines, position words, relative positions and segment heads of the
   section 三格的文法 and takes the project keys of the spec's project key table: separators are read
-  outside brackets, krepi's entry table code cells by segments, a code catalogue's landing must
-  be a subset of its split parts' versions (krepi's 〔表外〕 parts left out), and a prerequisite cell's
+  outside brackets, an instantiation id is a milestone or task id or a range written
+  `<first id>–<last segment>` of tasks of one milestone or of milestones of one stage and letter (a
+  range with both ends in full is none, OD-D362), krepi's entry table code cells by segments (a
+  bracket after a code that starts as an id, `<letters>/`, holds instantiation ids only, as a
+  landing note does: a piece of it that is none, such as a misspelt id or text beside the ids, is a
+  problem rather than a part name, 0.3's DD-274; a code with both writes its part name's bracket
+  first, and a piece of the part name that starts as an id is a problem, OD-D363), a code
+  catalogue's landing must be a subset of its split parts' versions (krepi's 〔表外〕 parts left
+  out), and a prerequisite cell's
   relation words 前提： and 见 are read outside names 「…」 and code spans, 见 only with no letter or
   digit right before it; the references after them are those of 引用的写法, codes, ADRs (maybe with
   决策 n) and decision numbers, after 见 also paths, Markdown links and pinned citations.
@@ -808,7 +892,7 @@ D3's declarations) is read only when its file name starts with that day or a lat
   T17, and the closed stages read from the overview's first links. A table that does not read takes
   no project.
 - Records and data files: a record is a file of a record directory of `progress/history/`
-  (`RECORD_DIRS` of `extractor/sources/front-matter.ts`) whose name starts with a day; the keys and
+  (`recordDirs` of `extractor/sources/front-matter.ts`) whose name starts with a day; the keys and
   values the extractor already checks there (`extractor/sources/front-matter.ts`) are not judged
   again; a key's lines run from its line to the next top-level key, so an item added to a block list
   or a flow mapping continued on the next line changes its key. A data file is a TSV directly in a
@@ -839,7 +923,8 @@ npm run -s ci-extract -- --rev "$(git rev-parse HEAD)" --work /path/to/scratch/c
   needs (below) and runs the extractor in the same process as `npm run sync -- --ref
   casxi-build=<rev> --out <work>/data` with `CASXI_REPOS=<work>/repos` (and without
   `ATLAS_FROZEN_LOCK_SHA256`, so the lock of the frozen CAS files is checked against its pin), followed by `--void-adr
-  <nnnn>` for each ADR number voided in the ledger (none so far). The parse cache is the
+  <nnnn>` for each ADR number voided in the ledger and `--leased-adr <nnnn>` for each it still leases (none so far),
+  after a line saying which, or that none were read and why. The parse cache is the
   extractor's (`ATLAS_CACHE`), so a local run may reuse it; the CI job starts without one.
 - Repositories: koine at `<rev>` (any name git resolves to a commit in the checkout; CI passes a
   full SHA: for a pull request the test merge commit GitHub makes, whose first parent is `main`,
@@ -912,7 +997,8 @@ npm run -s ci-extract -- --rev "$(git rev-parse HEAD)" --work /path/to/scratch/c
   - Projects: those whose row of the effectivity table (T55) reads 台账 at the first parent, read
     with `ledger/agent/effectivity.ts` as the gate reads it at the head. A change that turns a row
     from 影子 or 已回退 into 台账 is judged as before it; a project without a row, in 影子 or in
-    已回退 is not judged. Without such a project the step logs one line and reads nothing else.
+    已回退 is not judged. Without such a project the step logs one line and judges nothing; it
+    still reads the ADR numbers (below).
   - Numbers: each finding or decision number of a prefix the ledger leases (the five projects'; the
     frozen ones' prefixes are not leased) on a line the change adds to a record of such a project
     (`progress/history/<project>/…md`, head and body; a section appended to a merged record too),
@@ -934,8 +1020,11 @@ npm run -s ci-extract -- --rev "$(git rev-parse HEAD)" --work /path/to/scratch/c
     named by an event (`ledger-ref-unknown`). The importer's and the mirror's `derived` events
     count as they are; shadow trial leases do not. Once every project that leases reads 台账, a new
     `ADR-<nnnn>` is judged as a new number of the prefix ADR (references to ADRs are not, an ADR
-    number having no floor in the ledger); the ADR numbers voided in the ledger go to the
-    extractor (`--void-adr`).
+    number having no floor in the ledger); the ADR numbers the ledger voided and still leases go
+    to the extractor (`--void-adr`, `--leased-adr`), read whenever the branch reads, without such a
+    project too (DD-265, DD-266). An ADR file the change adds must hold a number leased to a project
+    of its YAML head; one on a voided number passes the step and is the extractor's `adr-numbering`
+    (DD-272).
   - Pointer pages: the current stage status page of such a project (the stage of its row at the
     first parent; krepi's milestone pages too) must read the same at `<rev>` outside the exception
     sections of 指向页 (`POINTER_EXCEPTIONS`: krepi's, kalyx's and kosmo's `## 版本检查点`, kalyx's
@@ -1002,9 +1091,9 @@ npm run -s query -- neighbors ADR-0036 --json --data /path/to/scratch/data
   not JSON of a bundle's shape); 3 on any other failure, such as an entity or an edge of the bundle
   without a field the command reads: nothing on standard output, and on standard error the
   exception's message on one line, then its stack trace.
-- Time: a query takes at most 2 s, `tsx` start-up included. On a bundle of about 5,900 entities
-  (`core.json` about 10 MB) each command takes 0.2–0.4 s, the first run after a while up to about
-  0.6 s.
+- Time: a query takes at most 2 s, `tsx` start-up included. On a bundle of about 11,400 entities
+  (`core.json` about 19 MB) each command takes 0.6–0.9 s, the first runs with a cold cache (a new
+  `TMPDIR`, where `tsx` keeps its compiled files) up to about 1.7 s.
 
 `npm run diff` gives what two extractions differ in: the entities, edges and diagnostics of
 `core.json` one has and the other has not, or has otherwise, each with its source (repository,
@@ -1068,8 +1157,87 @@ npm run -s diff -- --from rev=origin/main --from-atlas /path/to/main-worktree/at
   a side to extract, `--from-atlas` or `--to-atlas` for a `data=` side, or a work directory that
   exists and is not an empty directory) or when a side gives no bundle (`core.json` missing,
   unreadable or not of a bundle's shape); 3 on any other failure, as for `npm run query`.
-- Time: comparing two bundles of about 11,000 entities (`core.json` about 18 MB) takes about 1.5 s;
+- Time: comparing two bundles of about 11,400 entities (`core.json` about 19 MB) takes about 1.2 s;
   each extraction as long as `npm run sync`.
+
+The diff list: `npm run sync -- … --diff-list <file>` writes, for the koine commit the run reads,
+each place where the extractor's reading of the text (or the old reading of a table) and the field
+written for it differ: the list each migration task of S12 (`koine/0.3/C00/T00`–`koine/0.3/C00/T04`)
+freezes its project's rows from when it starts, and that `koine/0.3/A02/T01` switches the extractor
+by (koine/0.3/A02/T00 D3). Both sides are readings the extractor already has; nothing is read from
+prose that it does not read now. The code is [extractor/diff-list.ts](extractor/diff-list.ts).
+
+```sh
+npm run -s sync -- --worktree .. --out /path/to/scratch/data --diff-list /path/to/scratch/diff-list.tsv
+npm run -s sync -- --ref casxi-build=origin/main --out /path/to/scratch/data --diff-list /path/to/scratch/diff-list.tsv
+```
+
+- The file is one TSV in the dialect of koine's data files (`docs/governance/metadata.md`, 数据文件):
+  a header line, then one line per row; `-` is none, `\-` a literal `-`, and `\\`, `\t`, `\n`, `\r`
+  are escaped. The columns are `source`, `project`, `location`, `subject`, `field`, `inferred`,
+  `value`, `class`, `task` and `note`. `inferred` (the text's reading) and `value` (the field) are
+  lists, items separated by `;` (`\;` in an item). `value` is `-` where the field holds no items:
+  where it is not written, and where it is written but reads as none (an empty list, a key of a
+  proposal's head whose value does not read, a target-scope cell the grammar reads as empty). For a
+  record or a proposal, `location` tells the two apart; for a table's place, the note does (`the
+  field is not written yet` against `the field lacks what the old reading gives`; a P item or a
+  part name says the migration writes it). `location` is `path:line` at the commit read: the key's
+  line in the front matter, or the end of the block when the block does not write the key (for
+  `absorbs`, the line of `resolves`); a table's row. `task` is the migration task of the
+  row's project (none for the frozen ones, `system` and `cas`): a record of `maintenance/` is
+  koine's, and kyma's rows and those of the project table of `progress/README.md` go to koine's.
+- `source` is one of four groups, in this order in the file:
+  - `record`: each record with a front matter block, by key (`kind`, `date`, `task`, `tasks` other
+    than `task`, `batch`, the `criteria_*` keys, `closes`, `prs`, `merges`, `baseline`,
+    `artifacts`, `adrs`, `findings`, `resolves`, `denominators`, `budget_used`, and the
+    maintenance keys `projects`, `tag`, `commit`, `sample`, `event`): the record read from its text
+    alone (the reader without its front matter step) against the record as the extractor reads it.
+    The text's `findings` also take what a status page's register gives as the record's (来源), and
+    a start or plan-change record's `resolves` that the status page gives as ABSORBED is a row of
+    the field `absorbs` (ADR-0081 decisions 14, 30);
+  - `proposal`: each proposal with a front matter block, its `task`, `batch`, `criteria` and
+    `decided_by` as inferred (the H1 and 性质; `decided_by` from the ADRs that cite it) against the
+    block (0.2's DD-168);
+  - `plan`: the stage plans of the current stages, by task and column: 预留 (T04) and plan changes
+    written as rows of the queue table (P 项), the first clause of 预算 (T02, scale and limit), a
+    criterion's prerequisites in the task row against the prerequisite table (T06), and the 日期
+    and 仓库 of the project table (T16);
+  - `scope`: the target-scope tables (the three cells, S03), by entry and column: 版本, 实例化编号,
+    代码, 所挂条目, 状态 and 前提, the old reading against the cell as the grammar reads it.
+- `class`: `a` the field is missing or lacks items and the text's reading is a candidate value for
+  it, which the line checks row by row when its migration task (`koine/0.3/C00`) freezes the list
+  at its start (backfill); `b` the text's reading is a misreading, or misses what the field holds,
+  or reads a key the record's kind does not have (it goes when the extractor switches to the
+  fields); `c` both are written and they conflict (the line decides, or a finding is registered).
+  For a record's key (design):
+  - the block writes the key and the text gives nothing more: no row; it gives more: `c`, except
+    `kind`, which is the front matter's (`b`, ADR-0081 decision 2);
+  - a key the record's kind does not have (the kind its block writes, and that kind's keys in
+    `docs/governance/metadata.md`, 历史记录: the common keys, the table of keys by kind and the
+    kind's row): `b`, with the note `not a key of the kind`, written or not and whatever the other
+    rules say, since backfilling it would write a key the kind does not allow (`baseline` of a
+    `founding`, `instantiation` or `owner-pause` record, for one); the same for `absorbs`. Without
+    the page at the commit read, this is not asked;
+  - the block lacks a criteria tick the text gives, in a record before the effective day: `a`
+    (decision 27); a finding of a `review` record changed after it was added: `a` (decision 19);
+  - the block does not write the key: `a` when the key is new for the record's kind (ADR-0081's
+    new keys, `task` of a plan change, `baseline` and `denominators` outside a start record,
+    `criteria_checked` of a start record) and the record is before the effective day (decision
+    26), except `budget_used` of a closed task (`b`, not backfilled); else `b` (decision 1: a key
+    missing from a block is none);
+  - `absorbs` is `a` before the effective day, else `b`; a proposal's every difference is `c` (the
+    line decides, only the head changes); a table's place is `a` when the field is not written or
+    lacks items, `b` when the old reading lacks what it holds, `c` when each lacks something.
+- A split part of a target-scope page not yet migrated (`UNMIGRATED_PAGES`) whose name holds
+  「名称」 of an entry and that names no entry otherwise is a row `拆分（部分名）`, class `a`: the
+  old writing of the attached entry, which the grammar reads as part of the name (as the spec's
+  words say); the note says the page is not migrated, and the migration writes it as an entry
+  reference (design). They are not left out.
+- The command prints the counts by class, by source and by project, then the mentions of
+  target-scope entries by 「名称」 by the entry's project: all, and those written with the project's
+  name before the names.
+- Time: building the list reads the records a second time, about 20 s on this machine; the run is
+  otherwise as long as `npm run sync`.
 
 `npm run slice` gives the context one task needs: a mandatory layer of the lines to read, and a
 pointer layer of the files they cite. It reads a bundle that already exists and, for the files the
@@ -1109,8 +1277,31 @@ npm run -s slice -- krepi/0.1/F00/T02 --json --data /path/to/scratch/data
      segment gives; see below.
   8. `dependency`: for each task it depends on (milestones and ranges expanded), that task's plan
      row, its status row and one line of each of its records (as in 4).
-  9. `context`: the entries of the `context` key of the task's latest start record, in the order
+  9. `prerequisite`: each row of a prerequisite table (T06 of koine's
+     `docs/governance/metadata.md`, ADR-0079 decision 8) in which the task or one of its criteria
+     waits, once however many of them wait in it and whatever it names, by path and line; see
+     below.
+  10. `context`: the entries of the `context` key of the task's latest start record, in the order
      written (`HistoryRecord.context`, which the extractor reads from the front matter; see below).
+- Prerequisite rows (item 9): the source lines of the edges the extractor reads from a prerequisite
+  table, `criterion-prereq` for 前提 and `locks` for 锁定 (the reading of the tables is above), that
+  start at the task or one of its criteria: structured and not `declared` (a version's summary of
+  them starts at the version). A prerequisite clause of the task's own row (declared, or prose with
+  a prerequisite marker) is in its `task-row` segment and gives none; a row none of whose references
+  is an entity of the bundle has no edge left after the join, and a row whose edges another row, or
+  a declared clause of the task's own row on the same page, already state (the extractor keeps one
+  edge per waiting criterion, prerequisite and kind) has none of its own, so neither gives a
+  segment. The JSON's `prerequisite` says who waits in the row (the task's ids, in the order of
+  `Task.criteria`), on what (the edges' ends: tasks, milestones and criteria of this project or
+  another, checkpoints (a tag without one is read as its version), entry references) and the
+  relation; the row of a prerequisite in another project is on the waiting task's plan as any other
+  is, the other project's ids in `on`. Only the row is taken: the lines of what is waited on are not
+  (a task waited on that is also a dependency has its rows and records in `dependency`, once), nor
+  the rows in which other tasks wait on this one. In kyto 0.1's variant of the table (without 关系), a
+  cell written 同上 is quoted as written: `on` holds the prerequisites it stands for, as the extractor
+  read them; the slice does not give what a 未满足时 cell so written stands for (the edges' `unmet`
+  holds it). Over the cap the rows come before the `context` segments, which are cut first; a row
+  cut or dropped is listed as the other segments are, with its note.
 - Component sections (item 7): of each component, first by heading, every level-2 section whose
   heading text, trimmed, is one of these (`COMPONENT_HEADINGS` in `slice/main.ts`): in
   `contract.md` Entry points, Interface, State fields, Open obligations and Current deviations; in
@@ -1145,7 +1336,7 @@ npm run -s slice -- krepi/0.1/F00/T02 --json --data /path/to/scratch/data
   `context` segment or a pointer of a legacy document carries `lifecycle` and its `successor`s, and
   a pointer to a frozen or archived document its `lifecycle`. Only documents of the bundle have a
   lifecycle: another koine file a context entry names is read through git as before. The other
-  segments (1–8) have no lifecycle: the task's own plan row, status row, records and so on (a task
+  segments (1–9) have no lifecycle: the task's own plan row, status row, records and so on (a task
   of an archived project, cas or kyma, has them in archived files, and they are sliced as before),
   and the component sections, which come from the implementation repositories (koine's
   `docs/governance/documents.md#生命周期`: lifecycles do not change the two layers).
@@ -1168,7 +1359,7 @@ npm run -s slice -- krepi/0.1/F00/T02 --json --data /path/to/scratch/data
   a file at that commit. The key is not read at all, and the output says so, when the bundle's
   start-record template (`templates/task-start.md`) has no `context` key in its front matter: the
   bundle was read at a commit from before the key. A task without a start record, or whose latest
-  start record has no `context` key, has no item 9; the output says which. A leading `./` of an
+  start record has no `context` key, has no item 10; the output says which. A leading `./` of an
   entry's path is dropped (`./plans/koine.md` is `plans/koine.md`).
 - Pointers: what the segments (all of them, before the cap) cite, each once, in the order first
   cited, without the text: its title, path, commit and size in bytes. In this order:
@@ -1216,11 +1407,13 @@ npm run -s slice -- krepi/0.1/F00/T02 --json --data /path/to/scratch/data
   followed by the block code, the decision or finding id, the section id (`component
   section:krepi:docs/domains/memory/page-tables/contract.md#entry-points`), the context entry
   (`context plans/koine.md#任务行与执行`) or the ADR id (`adr ADR-0056`), or for a dependency by the
-  task and the part (`row`, `status` or `record`); `<lines>` is `<first>` or `<first>-<last>`;
+  task and the part (`row`, `status` or `record`); the task's own rows, records and prerequisite
+  rows are named by the kind alone; `<lines>` is `<first>` or `<first>-<last>`;
   the commit is abbreviated to 7 characters (a pointer without one has no `@<commit>`); `<size>`
   is `<bytes> bytes`, for a truncated segment the lines and bytes kept of the whole, for a pointer of
   unknown size `unknown bytes`; a record's line ends with its kind, day and file size; a
-  `component` segment's line ends with `; <component>, by <heading, anchor or context>`, and a `component`
+  `prerequisite` segment's line, dropped too, ends with `; waiting <id>, <id>, …; on <id>, …`
+  (`; locks <id>, …` for 锁定); a `component` segment's line ends with `; <component>, by <heading, anchor or context>`, and a `component`
   pointer has the same before its note; a pointer has its title when it has one and its note when
   it has one (a `component` pointer always has one). Before the line `pointers`, each component
   the task names is a line `component  <component>  <n> sections; <ref>, <ref>, …` (`1 section`
@@ -1249,9 +1442,10 @@ npm run -s slice -- krepi/0.1/F00/T02 --json --data /path/to/scratch/data
   them byte for byte. Both slice with an empty `CASXI_REPOS`, so nothing is read through git (the
   component sections are pointers); the cut bundle also holds the components a task names, the
   sections taken, the task's criteria and its own records (their lines with an anchor), which the
-  slice reads the anchors from again. The command checks the cut bundle's slices against the real
-  bundle's and writes nothing when they differ. Run it when the slice's output changes on purpose,
-  and review the diff.
+  slice reads the anchors from again. It holds no edges, so a golden task with prerequisite rows
+  would fail the check that follows (none of the four has any). The command checks the cut
+  bundle's slices against the real bundle's and writes nothing when they differ. Run it when the
+  slice's output changes on purpose, and review the diff.
 
 `npm run replay` measures how well the slice covers what start records cite. It runs the
 extractor on the commit just before each start record was added, slices the task there with the
@@ -1321,10 +1515,11 @@ npm run -s replay -- --ref casxi-build=3e71f3ca --ref krepi=0699670 --work /path
 - Bytes: each slice's `bytes` and `keptBytes`; the must-read of a task is its `keptBytes` plus the
   bytes at S of its routine documents. Medians take the mean of the middle two for an even count.
 - Text output: a line `replay  casxi-build@<C>  pinned <repository>@<commit> …` (and
-  `not read …`); one line per project (krepi, kalyx, kosmo, kyto, koine) and a line `total`, each
+  `not read …`); one line per founded project of the key table at C (krepi, kalyx, kosmo, kyto, koine
+  at koine `a1ef3e37`) and a line `total`, each
   with the tasks and those excluded, the pairs by status, the counted ones by coverage, recall A
   and B, the koine and the repositories' parts, the slices' bytes (median, maximum, truncated),
-  the bytes kept and the must-read (median, maximum and its task); two lines `summary`, the five
+  the bytes kept and the must-read (median, maximum and its task); two lines `summary`, the
   projects' recall (reading A) and krepi's largest must-read; then one line per task (start
   record, A, S, bytes, must-read, pairs, covered in A and B) and one per excluded task. With
   `--json`, one object of the types in [shared/replay.ts](shared/replay.ts), with every pair and
@@ -1334,8 +1529,9 @@ npm run -s replay -- --ref casxi-build=3e71f3ca --ref krepi=0699670 --work /path
 - Exit status: 0 with the figures; 1 when koine cannot be read at C, a `--ref` revision does not
   resolve (or names a repository without a checkout), or a bundle cannot be made (the extractor
   exits non-zero; its log is named on standard error); 2 on a usage error (an unknown option or
-  repository, a repository given twice, no `--work`, an `--active` that is not one of the five
-  projects or is given twice). Standard error gets one line per bundle.
+  repository, a repository given twice, no `--work`, an `--active` given twice, or one that is
+  not a founded project of the key table at C, which is read first). Standard error gets one line
+  per bundle.
 - Compared with the inventory's replay prototype: on koine `3e71f3ca` the command finds its 64
   tasks and the 249 counted pairs of koine documents (46 own, 188 routine) pair by pair; the
   prototype hit 97 of them directly by a structured position (38.96%), the slice covers 82
@@ -1361,7 +1557,7 @@ npm run -s replay -- --ref casxi-build=3e71f3ca --ref krepi=0699670 --work /path
     `named`, not covered. A segment the cap dropped covers nothing. Reading B checks only where a
     pointer is cited, with the forms above rather than the slice's own reading.
 
-With `--active <project>` (krepi, kalyx, kosmo, kyto or koine) the command gives the must-read of
+With `--active <project>` (a founded project of the key table at C) the command gives the must-read of
 the entries a project has in an active slot at C instead of replaying closed tasks; the stage gate
 of [koine 0.2](../plans/koine-0.2.md#阶段门) (its item 2) reads it:
 
@@ -1525,7 +1721,7 @@ working tree, its index or the repository.
 ```sh
 npm run -s parse -- [--worktree <dir>] [--out <file>] [<path>...]
 npm run -s parse -- --changed <from> <to> [--worktree <dir>]
-npm run -s parse -- --measure --cache <dir> --edit <path> --add <path> [--worktree <dir>]
+npm run -s parse -- --measure --cache <dir> [--edit <path>] [--add <path>] [--worktree <dir>]
 ```
 
 - The working tree defaults to the one this `atlas/` is in. Paths select the files at or under
@@ -1535,8 +1731,9 @@ npm run -s parse -- --measure --cache <dir> --edit <path> --add <path> [--worktr
   `added`, `modified`, `deleted`; a rename is a deletion and an addition).
 - `--measure`: the time of a cold run (the whole working tree with the empty cache `--cache`) and
   of a warm run right after it, with a line appended to `--edit` and a new file at `--add` held in
-  memory (nothing is written): `{ files, markdown, tsv, cold: { ms, parsed }, warm: { ms, parsed } }`,
-  where `parsed` counts the files parsed rather than read from the cache.
+  memory (nothing is written; at least one of the two, so each change can be timed alone):
+  `{ files, markdown, tsv, cold: { ms, parsed }, warm: { ms, parsed, edited?, added? } }`, where
+  `parsed` counts the files parsed rather than read from the cache.
 - Exit status: 0 on success; 1 when `--worktree` is not the top of a git working tree or a commit
   does not resolve; 2 on a usage error (an unknown option, `--out` inside the working tree or at a
   path no file can be written at, with the reason: a component of the path that is a file, or
@@ -1732,19 +1929,26 @@ are flags named after them (`--asked-by`), as main's ledger spec gives the form:
 takes commas or the flag again, a list of text the flag once per item, `--agents` is
 `<writers>+<reviewers>+<verifiers>` or a total, a field that is one value or a list (`finding.transfer`'s
 `to` and `to_id`) is given as a list (`--to krepi,kalyx --to-id -,CD-40`), an answer file's SHA-256 is computed from its bytes,
-and `slots.set`'s `stage` defaults to the project's row (DD-233). Beside them: `start <task> --record
-<path>` (the start's `claim.propose`, made when the start record's pull request opens), `submit
---draft <file>`, `take <prefix>`, `fill <file> …`, `flush`, `id verify` and `pending`. There is no
-`replay` and no `status`: the agent posts what waits itself, and every answer says what waits and
-what was refused when posted later.
+and `slots.set`'s `stage` defaults to the project's row (DD-233). An answer file (`--file` of
+`decision.answer`, `task.pause` and `task.unpause`) is written as its path in the project group's artifacts
+directory (`artifacts/` beside the worktrees' root), as koine's `metadata.md` (事件) asks: a relative
+path is looked up there first, then from the working directory, and a file that lies in that
+directory is written relative to it (`answerFile` in `forms.ts`; found in the D5 trial, below).
+Beside them: `start <task> --record <path>` (the start's `claim.propose`, made when the start
+record's pull request opens), `submit --draft <file>`, `take <prefix>`, `fill <file> …`, `flush`,
+`id verify` and `pending`. There is no `replay` and no `status`: the agent posts what waits itself,
+and every answer says what waits and what was refused when posted later.
 
 - Preview and write. Without `--write` a command previews: the ledger agent's `preview` operation
   completes the drafts as a write would (`project`, `mode`, `source`, `actor`, `expect`, `id`; `at`
   by the agent's clock) and judges them with the guards, nothing signed or sent. With `--json` the
-  output is a draft an agent or a workflow hands back; the session checks it and writes it as it is
-  with `submit --draft <file> --write` (the ids kept, so what is stored is what was previewed). With
-  `--write` the previewed drafts go to the agent; one refused for a stale `expect` is previewed again
-  on what the ledger now holds and sent once more, or the guard's reason is reported. The actor is
+  standard output is the draft alone (the mode line and what waits go to the standard error; found
+  in the D5 trial), which an agent or a workflow hands back; the session checks it and writes it as
+  it is with `submit --draft <file> --write` (the ids kept, so what is stored is what was
+  previewed). With `--write` the previewed drafts go to the agent (with `--json` too, the write's
+  answer follows the draft on the standard output as a second JSON document); one refused for a stale `expect`
+  is previewed again on what the ledger now holds and sent once more, or the guard's reason is
+  reported. The actor is
   `--session` (`project` by default), `--label` (or `ATLAS_SESSION_LABEL`) and `--role proof`.
 - The socket. `--socket` (`ATLAS_LEDGER_SOCKET`) and `--agent-user` (`ATLAS_LEDGER_AGENT_USER`, a user
   name or uid). Right after connecting, before a byte is sent, the tool reads the peer's credentials
@@ -1769,6 +1973,17 @@ what was refused when posted later.
   record the branch adds or changes, what it claims as the reconciler reads it, the claims of it the
   ledger holds proposed and not yet confirmed, and the numbers new on it. Both read numbers as the CI
   step does (`ci/ledger-refs.ts`).
+- A trial on the test service (koine/0.3/A03/T01 D5; Export and the key directory, below). Start
+  `npm run -s ledger:test-service -- --dir <short new dir> --worktrees <the worktrees' root> --reconcile`
+  (koine reads 影子 there by default); for the plan the guards read to be the real one, push a commit
+  with main's `progress/history/` to its `origin.git` main, so the mirror and the reconciler read the
+  records. Then, from the task's worktree, run the tool with `--koine <dir>/koine --worktrees
+  <the worktrees' root>`, `ATLAS_LEDGER_SOCKET=<dir>/sock/s` and `ATLAS_LEDGER_AGENT_USER=$(id -u)`:
+  each command previewed with `--json` (the draft) and written with `submit --draft <file> --write`
+  is stored in mode `shadow` and exported to `origin.git`'s `ledger` (`events/`; the shadow group is
+  in no snapshot). The trial of D5 wrote a start, a batch open, a stop, a finding, a decision answer
+  (after its question) and two leases this way; the batch open warned (DD-207) only because no
+  merged record gives that batch's criteria yet.
 - Exit: 0 done, 1 refused (or a collision), 2 usage, 3 the agent unreachable, 4 the peer is not the
   agent's user. Tests: `tests/ledger/write.test.ts` (each command previewed, written and refused, the
   drafts, the stale expect, the numbers and the two precedents of `id verify`, the socket's peer, the
@@ -1831,8 +2046,13 @@ project.
   records merged: the ledger's `record.merged` when it holds every record of the task, else the plan's
   order (below). `NextStepsFn` is the type the shadow comparison of koine/0.3/A05/T02 D4 is given.
 - `planView` answers the guards' `PlanView` and the reconciler's `ReconcilePlan` (in a slot,
-  dependencies COMPLETE, the last record merged, the stage closed, a task's criteria, cancelled):
-  `undefined` only where the plan has no stage for the task.
+  dependencies COMPLETE, the last record merged, the last batch its merged records give, the stage
+  closed, a task's criteria, cancelled): `undefined` only where the plan has no stage for the task.
+- The batch a task is at (`currentBatch`) is the larger of the one the ledger opened (`batch.open`,
+  `batch.phase`) and the largest `batch` of its merged batch records (batch, close, stop, decision,
+  single): a task that ran batches before its project's import holds no batch event for them, so
+  `open-batch`, the 下一步 item and the guard of `batch.open` (批号连续) all name the batch after its
+  last record, not batch 1 (found in koine/0.3/A03/T01's D5 trial).
 - `ledger/plan.ts` reads the plan at a commit of a koine clone: the stage plans of the overview's
   current stages (and any stage asked for, such as the effectivity table's) by the extractor's own
   `parseStagePlan`, and the YAML heads of the records under `progress/history/<project>/` naming their
@@ -2197,7 +2417,8 @@ koine/0.3/A05/T02 D1 and D2), in `ledger/import/`:
 - `render.ts`: the status page rendered from the ledger (the facts in the page's order, `after`; a
   task's work state and result from the projection; the slots from the projection; each section's
   intro as imported, between its heading and its table, DD-241), its first line saying 由台账生成，
-  非权威, its links relative to `snapshot/<project>-<stage>/status.md`; the export's `render`
+  非权威 and that the page in git is authoritative before the cutover and after a rollback, its links
+  relative to `snapshot/<project>-<stage>/status.md`; the export's `render`
   (`exportRenderer`, built in the agent's export view with its `recordedIn`). Once the project is
   switched (its cutover in main reads `cutover`), the findings and the decisions come from the
   projection (DD-240): an imported finding keeps its cells but those the ledger holds otherwise
@@ -2224,8 +2445,18 @@ koine/0.3/A05/T02 D1 and D2), in `ledger/import/`:
   main up to the one the reconciler reached is imported again for the projects whose row on its first
   parent reads 影子 or 已回退 (a project whose row first appears on a commit is imported whole there; 台账
   is not mirrored, its records are the reconciler's). So a cutover pull request's merge is imported
-  once more, with the numbers it registers in git, before the `cutover`, whose guard waits for it. A
-  commit the plan view cannot answer holds the import or the mirror there (alarm, nothing written).
+  once more, with the numbers it registers in git, before the `cutover`, whose guard waits for it;
+  its status page is the pointer page there, so for that project only the floors and the replay of
+  the records are read, not the page's tables and intros, which stay as mirrored before (none
+  `removed`, DD-264). A rollback pull request's merge (台账 on its first parent, 已回退 on itself) is
+  read for that project too: the page it renders back, as the import reads it, writing what differs,
+  so the rendered page does not stay at the cutover's facts; its records are the reconciler's, not
+  replayed (`readHere`, DD-264). Both readings need the row's change and the page's change in one
+  first-parent commit: the cutover and the rollback pull requests are merged with a merge commit or
+  squashed, not rebased or fast-forwarded, where the two can land on different commits and one that
+  reads the pointer page as the project's page writes its facts `removed` (DD-271, OD-D346;
+  koine/0.3/C01/T00 writes the merge method into the cutover and rollback steps). A commit the plan
+  view cannot answer holds the import or the mirror there (alarm, nothing written).
   Each commit it follows starts from a copy of the projection the agent keeps (`Kept`, handed to the
   computation by `write`; `cloneProjection`), not from a replay of the ledger (DD-242); without it
   (another spec) it replays. A section intro the page adds, changes or drops is written, written

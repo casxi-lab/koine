@@ -10,14 +10,15 @@
 
 import { posix } from 'node:path';
 import type {
-  Checkpoint, Criterion, Day, Diagnostic, Edge, EdgeKind, EntityId, Md, Milestone, ProjectId, Task, Version,
+  Budget, Checkpoint, Criterion, Day, Diagnostic, Edge, EdgeKind, EntityId, Md, Milestone, ProjectId, Task, Version,
 } from '../../shared/model.ts';
 import { parseWorkId, scanRefs, type Ref } from '../../shared/ids.ts';
 import { diag, type ParseCtx } from '../lib/context.ts';
+import { alternation, projectPattern, ruleHas } from '../lib/projects.ts';
 import { bindTable, budgetScales, tableSpec, type BoundTable } from '../lib/spec.ts';
 import { parseMd, type MdDoc, type MdRow, type MdSection, type MdTable } from '../../parse/md.ts';
 import {
-  ACTIVE, ARCHIVED_STAGE_FILE, MILESTONE_PLAN_FILE, NONE, STAGE_FILE, budgetHead, cell, labelAround, mentionRole, negatedBefore, oneLine,
+  activeProjects, archivedStageFile, milestonePlanFile, NONE, stageFile, budgetHead, cell, labelAround, mentionRole, negatedBefore, oneLine,
   parseBudget, parsePositions, plain, resolvePath, splitCriteria, splitTop, stripTicks, uniq,
 } from './plans-util.ts';
 import { scopeRefs } from './plans-scope.ts';
@@ -99,6 +100,36 @@ export function queueTable(doc: MdDoc, legacy: boolean): { section?: MdSection; 
   return table ? { section, table } : { section };
 }
 
+/**
+ * The scale and limit of a budget whose old reading gives no scale, from the head of its first clause
+ * (Budget.head): `size`; a limit in `批` as `batchLimit`, in `PR` or `atlas/ 的 PR` as `prLimit`, with the
+ * text after the scale up to the next “，” outside brackets as `prLimitText` (as the old reading takes it).
+ */
+export function budgetFromHead(b: Budget, head: NonNullable<Budget['head']>): void {
+  if (!['S', 'M', 'L', 'XL'].includes(head.size)) return;
+  b.size = head.size as Budget['size'];
+  if (head.unit === '批') {
+    b.batchLimit = head.limit;
+    return;
+  }
+  b.prLimit = head.limit;
+  const afterScale = splitOutside(splitOutside(b.raw.trim(), '；')[0], '，')[1];
+  if (afterScale) b.prLimitText = afterScale.trim();
+}
+
+/**
+ * The task ids the queue of a stage plan marks reserved (T04's 预留 cell `是`; ADR-0079 decision 9). The
+ * reserved rows are the ones the `**SR：` line names; after the migration the line states the rule only
+ * and names none, and the column gives them (koine/0.3/A02/T00 inventory no 71): the three readers
+ * (Task.reserved here, sources/stages.ts and sources/stage-pages.ts) take these only then, or where the
+ * plan has no `**SR：` line.
+ */
+export function queueReserved(doc: MdDoc, legacy: boolean): string[] {
+  const { table } = queueTable(doc, legacy);
+  if (!table || table.b.col(2) === -1) return [];
+  return table.t.rows.filter(row => colCell(table.b, row, 2)?.trim() === '是').map(row => stripTicks(colCell(table.b, row, 1) ?? '')).filter(Boolean);
+}
+
 /** A milestone's section of a stage plan page and the task tables (T02) in it. */
 export interface TaskTables {
   milestone: string;
@@ -120,7 +151,7 @@ export function taskTables(doc: MdDoc, isMilestone: (id: string) => boolean, leg
   });
 }
 
-/** A milestone page of a split stage plan (MILESTONE_PLAN_FILE) and its text. */
+/** A milestone page of a split stage plan (milestonePlanFile) and its text. */
 export interface MilestonePage {
   path: string;
   text: string;
@@ -128,10 +159,10 @@ export interface MilestonePage {
 
 /** The milestone pages in `files` of the live stage plan at `path` (plans/<p>-<x.y>.md), in path order. */
 export function milestonePages(files: Readonly<Record<string, string>>, path: string): MilestonePage[] {
-  const live = STAGE_FILE.exec(path);
+  const live = stageFile().exec(path);
   if (!live) return [];
   return Object.keys(files).sort().flatMap(p => {
-    const m = MILESTONE_PLAN_FILE.exec(p);
+    const m = milestonePlanFile().exec(p);
     return m && m[1] === live[1] && m[2] === live[2] ? [{ path: p, text: files[p] }] : [];
   });
 }
@@ -174,7 +205,7 @@ export function joinStagePlan(text: string, path: string, pages: readonly Milest
   const lines = text.split('\n');
   const byMilestone = new Map<string, MilestonePage>();
   for (const page of pages) {
-    const m = MILESTONE_PLAN_FILE.exec(page.path);
+    const m = milestonePlanFile().exec(page.path);
     if (m) byMilestone.set(`${m[1]}/${m[2]}/${m[3].toUpperCase()}`, page);
   }
   const replaced = new Map<number, { end: number; page: MilestonePage }>();
@@ -225,8 +256,8 @@ export function joinStagePlan(text: string, path: string, pages: readonly Milest
  * each entity and diagnostic is the page its line comes from.
  */
 export function parseStagePlan(text: string, path: string, ctx: ParseCtx, pages: readonly MilestonePage[] = [], closed = false): StagePlan | undefined {
-  const live = STAGE_FILE.exec(path);
-  const fm = live ?? ARCHIVED_STAGE_FILE.exec(path);
+  const live = stageFile().exec(path);
+  const fm = live ?? archivedStageFile().exec(path);
   if (!fm) return undefined;
   if (live && pages.length > 0) {
     const joined = joinStagePlan(text, path, pages, ctx);
@@ -297,7 +328,7 @@ function parseStage(doc: MdDoc, path: string, project: ProjectId, stage: string,
   };
   // A frozen plan (plans/archive/, by its original path) and the plan of a closed stage (`closed`: a version
   // before the project's current one, parsePlans) are read with the old headers of lib/legacy.ts too.
-  const legacy = closed || ARCHIVED_STAGE_FILE.test(path);
+  const legacy = closed || archivedStageFile().test(path);
   const names = (type: string) => tableSpec()?.names(type).join(' | ') ?? type;
   const scales = budgetScales(tableSpec()?.type('T02')?.columns[5]?.note ?? '');
   const units = tableSpec()?.enumeration('预算单位') ?? [];
@@ -426,6 +457,9 @@ function parseStage(doc: MdDoc, path: string, project: ProjectId, stage: string,
       const { rest: _rest, ...h } = head;
       b.head = h;
     }
+    // The migration window (koine/0.3/A02/T00 inventory no 71): a cell the old reading reads no scale from
+    // (`M，≤3 PR` is no `M；…`) takes its scale and limit from the head; the old reading stays first.
+    if (!b.size && b.head) budgetFromHead(b, b.head);
     if (!b.size) d('warning', 'plan-budget-unparsed', `${id}: 预算 does not start with S/M/L；`, row.line);
     else if (b.prLimit === undefined && b.batchLimit === undefined) d('info', 'plan-budget-no-cap', `${id}: no PR cap in 预算`, row.line);
     const task: Task = {
@@ -660,7 +694,9 @@ function parseStage(doc: MdDoc, path: string, project: ProjectId, stage: string,
           const sentence = seg.slice(Math.max(seg.lastIndexOf('。'), seg.lastIndexOf('；')) + 1);
           push(id, ref.id, sentence.includes('承接') ? 'takes-over' : 'cross-ref', false, r.line, label);
         } else {
-          if (ACTIVE.includes(w.project as ProjectId)) d(project === 'kyto' || project === 'koine' ? 'error' : 'warning', 'plan-dep-foreign', `${id} names ${ref.id} in its dependency cell; cross-project prerequisites belong in the criteria`, r.line);
+          // Only the projects of PROJECT_RULES.foreignDependencies may (a warning); every other one, a project founded
+          // later too, writes its own dependencies only (OD-D355).
+          if (activeProjects().includes(w.project)) d(ruleHas('foreignDependencies', project) ? 'warning' : 'error', 'plan-dep-foreign', `${id} names ${ref.id} in its dependency cell; cross-project prerequisites belong in the criteria`, r.line);
           push(id, ref.id, 'cross-ref', false, r.line, label);
         }
       }
@@ -692,10 +728,10 @@ function parseStage(doc: MdDoc, path: string, project: ProjectId, stage: string,
 
   // ---- reserved rows: the tasks the `**SR：` line names (共用判据 SR; whether they are runnable is the join's) ----
   const sr = /^\*\*SR：.*$/m.exec(doc.text);
-  if (sr) {
-    const named = new Set(scanRefs(sr[0], { bareNumbers: false }).filter(r => r.kind === 'work').map(r => r.id));
-    for (const t of out.tasks) if (named.has(t.id)) t.reserved = { runnable: false };
-  }
+  const named = new Set(sr ? scanRefs(sr[0], { bareNumbers: false }).filter(r => r.kind === 'work').map(r => r.id) : []);
+  // Where the line names none (the migrated writing), the queue's 预留 column (no 71).
+  for (const id of named.size === 0 ? queueReserved(doc, legacy) : []) named.add(id);
+  for (const t of out.tasks) if (named.has(t.id)) t.reserved = { runnable: false };
 
   // ---- structured prerequisite tables ----
   // T06 (等待的判据, 前提, 关系, 未满足时, or the variant without 关系) and T07.
@@ -873,7 +909,7 @@ export function consumerTable(t: MdTable, project: ProjectId, version: EntityId,
     const cRaw = cell(row, consumerCol);
     const lRaw = cell(row, landing);
     const consumers = uniq(workRefs(cRaw).filter(r => parseWorkId(r.id)?.project !== project).map(r => r.id));
-    const versionMatch = /(krepi|kalyx|kosmo|kyto|koine) (\d+\.\d+)/.exec(plain(cRaw));
+    const versionMatch = projectPattern('consumer-version', n => new RegExp(`(${alternation(n.founded)}) (\\d+\\.\\d+)`)).exec(plain(cRaw));
     const fromVersion = consumers.length === 0 && versionMatch ? `${versionMatch[1]}@${versionMatch[2]}` : undefined;
     if (consumers.length === 0 && !fromVersion) {
       diags.push(diag('warning', 'plan-consumer-row', `${path}: 消费方 ${JSON.stringify(plain(cRaw).slice(0, 40))} names no task or version`, ctx.src(path, row.line)));

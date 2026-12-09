@@ -32,6 +32,7 @@ import { BUILD, diag, emptyPart, firstParentHistory, sourceRef, type ExtractCtx,
 import { splitFrontMatter } from '../parse/frontmatter.ts';
 import { cached, ZERO_SHA, type GitChange, type GitCommit, type GitRepo } from './lib/git.ts';
 import { isTrackedPage } from './lib/history.ts';
+import { alternation, projectNames, projectPattern } from './lib/projects.ts';
 import { bindTable, LEGACY_FINGERPRINT, tableSpec, type BoundTable } from './lib/spec.ts';
 import { vocab } from './lib/vocab.ts';
 import { parseMd, plainText, type MdRow, type MdTable } from '../parse/md.ts';
@@ -209,8 +210,8 @@ export interface PageSnapshot {
   diagnostics: SnapDiagnostic[];
 }
 
-/** Work ids over the whole history (system/M04 and cas/M02 have no stage). */
-const HISTORY_ID = /^(?:cas|system|krepi|kalyx|kosmo|kyto|koine|kyma)(?:\/\d+\.\d+)?\/[A-Z]\d{2}(?:\/T\d{2})?$/;
+/** Work ids over the whole history, of the paged projects (lib/projects.ts; system/M04 and cas/M02 have no stage). */
+const historyId = () => projectPattern('history-id', p => new RegExp(`^(?:${alternation(p.paged)})(?:\\/\\d+\\.\\d+)?\\/[A-Z]\\d{2}(?:\\/T\\d{2})?$`));
 const STAGE_CELL = /^(R\d{2})(?:\s|$)/;
 const OD_ID = /^OD-[A-Z]?\d{2,3}$/;
 const DAY_RE = /^\d{4}-\d{2}-\d{2}$/;
@@ -264,7 +265,7 @@ export function parseStatusSnapshot(text: string): PageSnapshot {
         if (stages) {
           const m = STAGE_CELL.exec(idPlain);
           if (m) { id = m[1]; kind = 'stage'; }
-        } else if (HISTORY_ID.test(idPlain)) {
+        } else if (historyId().test(idPlain)) {
           id = idPlain;
           kind = /\/T\d{2}$/.test(idPlain) ? 'task' : 'milestone';
         }
@@ -406,11 +407,16 @@ function pageRank(page: string): number {
   return 4;
 }
 
-/** Project a status page belongs to (`progress/projects/cas-features.md` → cas). */
+/**
+ * Project a status page belongs to (`progress/projects/cas-features.md` → cas): a project of the key table
+ * (lib/projects.ts), a paged one under progress/projects/, any under progress/archive/, a founded one's rendered page.
+ */
 export function pageProject(path: string): ProjectId | undefined {
-  const m = /^progress\/(?:projects|archive)\/(krepi|kalyx|kosmo|kyto|koine|kyma|system|cas)(?:-[^/]*)?\.md$/.exec(originalPath(path))
-    ?? /^snapshot\/(krepi|kalyx|kosmo|kyto|koine)-\d+\.\d+\/status\.md$/.exec(path);
-  return m ? (m[1] as ProjectId) : undefined;
+  const p = projectNames();
+  const m = /^progress\/(projects|archive)\/([a-z]+)(?:-[^/]*)?\.md$/.exec(originalPath(path));
+  if (m) return (m[1] === 'archive' ? p.all : p.paged).includes(m[2]) ? m[2] : undefined;
+  const r = /^snapshot\/([a-z]+)-\d+\.\d+\/status\.md$/.exec(path);
+  return r && p.founded.includes(r[1]) ? r[1] : undefined;
 }
 
 /**
@@ -418,8 +424,9 @@ export function pageProject(path: string): ProjectId | undefined {
  * milestone page of one split by milestone (`plans/krepi-0.1-f02.md`, ADR-0066).
  */
 function pathStage(path: string): { project: string; stage?: string } | undefined {
-  const m = /^(?:progress\/(?:projects|archive)|plans(?:\/archive)?)\/(krepi|kalyx|kosmo|kyto|koine|kyma|system|cas)(?:-(\d+\.\d+))?(?:-[a-z]\d{2}|-[a-z-]+)?\.md$/.exec(originalPath(path));
-  return m ? { project: m[1], ...(m[2] ? { stage: m[2] } : {}) } : undefined;
+  const m = /^(?:progress\/(?:projects|(archive))|plans(?:\/(archive))?)\/([a-z]+)(?:-(\d+\.\d+))?(?:-[a-z]\d{2}|-[a-z-]+)?\.md$/.exec(originalPath(path));
+  if (!m || !(m[1] ?? m[2] ? projectNames().all : projectNames().paged).includes(m[3])) return undefined;
+  return { project: m[3], ...(m[4] ? { stage: m[4] } : {}) };
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -588,8 +595,9 @@ const tracked = (path: string) => isTrackedPage(path) || isRenderedPage(path);
 
 export interface ReplayOptions {
   repo?: string;
-  /** Versions whose burn-up is computed: projects whose task ids carry a stage (default krepi, kalyx,
-   *  kosmo, kyto and the frozen cas 0.5 and kyma 0.1, so as-of reads their counts on past days too). */
+  /** Versions whose burn-up is computed: projects whose task ids carry a stage (default the founded projects
+   *  and the frozen cas 0.5 and kyma 0.1, lib/projects.ts withStages, so as-of reads their counts on past days
+   *  too). */
   burnupProjects?: readonly string[];
   /** Last day of the burn-up series (default: the day of the last commit). */
   lastDay?: Day;
@@ -619,14 +627,20 @@ type Eff = { kind: SnapRow['kind']; work?: Work; result?: Result };
 
 const RECORD_PATH = /^progress\/history\/.+\.md$/;
 const ADR_PATH = /^docs\/decisions\/(\d{4})-[^/]+\.md$/;
-const STAGE_PLAN = /^plans\/(?:archive\/)?(krepi|kalyx|kosmo|kyto|koine|kyma|cas|system)-(\d+\.\d+)\.md$/;
+/**
+ * The project and stage of a stage plan: plans/<p>-<x.y>.md of a paged project, or plans/archive/<p>-<x.y>.md of any
+ * project of the key table (lib/projects.ts).
+ */
+function stagePlan(path: string): [string, string] | undefined {
+  const m = /^plans\/(archive\/)?([a-z]+)-(\d+\.\d+)\.md$/.exec(path);
+  return m && (m[1] ? projectNames().all : projectNames().paged).includes(m[2]) ? [m[2], m[3]] : undefined;
+}
 /** A milestone page of a stage plan split by milestone (ADR-0066): its changes are changes of the stage plan. */
-const MILESTONE_PLAN = /^plans\/(krepi|kalyx|kosmo|kyto|koine|kyma)-(\d+\.\d+)-[a-z]\d{2}\.md$/;
+const milestonePlan = () => projectPattern('milestone-plan', p => new RegExp(`^plans\\/(${alternation(p.staged)})-(\\d+\\.\\d+)-[a-z]\\d{2}\\.md$`));
 const MIGRATION_PLAN = /^plans\/(?:archive\/)?(?:[a-z]+-)?id-migration\.md$/;
-const RECORD_PROJECT: Record<string, ProjectId> = {
-  krepi: 'krepi', kalyx: 'kalyx', kosmo: 'kosmo', kyto: 'kyto', koine: 'koine', kyma: 'kyma', system: 'system', cas: 'cas',
-  maintenance: 'build', roadmap: 'build',
-};
+/** The project of a record directory: a paged project's own (lib/projects.ts); maintenance and roadmap are koine's. */
+const recordProject = (dir: string): ProjectId | undefined =>
+  (projectNames().paged.includes(dir) ? dir : dir === 'maintenance' || dir === 'roadmap' ? 'build' : undefined);
 const KIND_ORDER: Record<ChangeEvent['kind'], number> = {
   'version-instantiated': 0, 'plan-changed': 1, 'adr-added': 2, 'adr-amended': 3, 'record-added': 4,
   'task-added': 5, 'milestone-status': 6, 'task-status': 7, 'task-removed': 8, 'checkpoint-tagged': 9,
@@ -711,7 +725,7 @@ class Union {
  */
 export async function replayHistory(log: GitCommit[], io: ReplayIO, opts: ReplayOptions = {}): Promise<Replay> {
   const repo = opts.repo ?? BUILD;
-  const burnupProjects = new Set(opts.burnupProjects ?? ['krepi', 'kalyx', 'kosmo', 'kyto', 'koine', 'cas', 'kyma']);
+  const burnupProjects = new Set(opts.burnupProjects ?? projectNames().withStages);
   const union = new Union();
   const out: Replay = {
     commits: [], events: [], statusHistory: {}, pathTimes: {}, registerTimes: {}, burnup: {},
@@ -825,25 +839,25 @@ export async function replayHistory(log: GitCommit[], io: ReplayIO, opts: Replay
         recordsAdded.push(record);
         for (const t of head.tasks) if (!recordTasks.includes(t)) recordTasks.push(t);
         const dir = record.split('/')[2] ?? '';
-        const project = RECORD_PROJECT[dir.replace(/\.md$/, '')] ?? (dir === 'linear.md' ? 'system' : undefined);
+        const project = recordProject(dir.replace(/\.md$/, '')) ?? (dir === 'linear.md' ? 'system' : undefined);
         ev('record-added', record, `新增记录：${head.title ?? record}`, project ? { project } : {});
         continue;
       }
-      const plan = STAGE_PLAN.exec(originalPath(ch.path));
-      const oldPlan = ch.oldPath ? STAGE_PLAN.exec(originalPath(ch.oldPath)) : null;
-      const page = MILESTONE_PLAN.exec(originalPath(ch.path)) ?? (ch.oldPath ? MILESTONE_PLAN.exec(originalPath(ch.oldPath)) : null);
+      const plan = stagePlan(originalPath(ch.path));
+      const oldPlan = ch.oldPath ? stagePlan(originalPath(ch.oldPath)) : undefined;
+      const page = milestonePlan().exec(originalPath(ch.path)) ?? (ch.oldPath ? milestonePlan().exec(originalPath(ch.oldPath)) : null);
       if (!plan && !oldPlan && page) {
         // One plan-changed event per stage and commit, whichever of its pages changed (the index page's comes first).
         const [, p, v] = page;
         const id = `${p}@${v}`;
         if (!events.some(e => e.entity === id && (e.kind === 'plan-changed' || e.kind === 'version-instantiated'))
-            && !c.changes.some(x => STAGE_PLAN.exec(originalPath(x.path))?.slice(1, 3).join('@') === id)) {
+            && !c.changes.some(x => stagePlan(originalPath(x.path))?.join('@') === id)) {
           ev('plan-changed', id, `${p} ${v} 阶段计划变更${c.pr?.title ? `：${c.pr.title}` : ''}`, { project: p as ProjectId });
         }
         continue;
       }
       if (plan || oldPlan) {
-        const [, p, v] = (plan ?? oldPlan)!;
+        const [p, v] = (plan ?? oldPlan)!;
         const id = `${p}@${v}`;
         const project = p as ProjectId;
         if (ch.status === 'A' || ch.status === 'C') {
@@ -1056,7 +1070,7 @@ export async function replayHistory(log: GitCommit[], io: ReplayIO, opts: Replay
     for (const ch of c.changes) {
       for (const p of [ch.path, ch.oldPath]) {
         if (!p) continue;
-        const s = /^progress\/projects\//.test(p) || STAGE_PLAN.test(originalPath(p)) || MILESTONE_PLAN.test(originalPath(p)) ? pathStage(p) : undefined;
+        const s = /^progress\/projects\//.test(p) || stagePlan(originalPath(p)) !== undefined || milestonePlan().test(originalPath(p)) ? pathStage(p) : undefined;
         if (!s) continue;
         const list = stages.get(s.project) ?? [];
         const stage = s.stage ?? '';
@@ -1067,7 +1081,7 @@ export async function replayHistory(log: GitCommit[], io: ReplayIO, opts: Replay
     if (c.pr) {
       const files = [...new Set(c.changes.flatMap(ch => (ch.oldPath && ch.oldPath !== ch.path ? [ch.oldPath, ch.path] : [ch.path])))];
       const statusProjects = [...stages.keys()].filter(p => c.changes.some(ch => ch.path.startsWith(`progress/projects/${p}`)));
-      const recordProjects = [...new Set(recordsAdded.map(p => RECORD_PROJECT[p.split('/')[2]]).filter((x): x is ProjectId => x !== undefined))];
+      const recordProjects = [...new Set(recordsAdded.map(p => recordProject(p.split('/')[2])).filter((x): x is ProjectId => x !== undefined))];
       const project = titleProject(c.pr.title) ?? branchProject(c.pr.branch).project
         ?? (statusProjects.length === 1 ? statusProjects[0] as ProjectId : undefined)
         ?? (recordProjects.length === 1 ? recordProjects[0] : undefined)

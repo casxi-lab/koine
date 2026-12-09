@@ -32,6 +32,8 @@ import { importDrafts } from '../../ledger/import/write.ts';
 import type { ReconcilePlan } from '../../ledger/reconcile/decide.ts';
 import { CliGit } from '../../ledger/reconcile/git.ts';
 import { Reconciler, RECONCILER_ACTOR, type ReconcileState } from '../../ledger/reconcile/reconcile.ts';
+import { tableSpec, useTableSpecOutsideRuns } from '../../extractor/lib/spec.ts';
+import { configureIds, idKeys } from '../../shared/ids.ts';
 import { genesisFacts } from '../../shared/ledger/genesis.ts';
 import { jcs } from '../../shared/ledger/jcs.ts';
 import { replay } from '../../shared/ledger/projection.ts';
@@ -228,6 +230,29 @@ describe('the import of the five samples (D1: no 1–22)', () => {
       ['DD-205', { defers: ['DD-205'] }, 'progress/history/koine/2026-12-06-a05-t01-start.md'],
       ['MD-26', { absorbs: ['MD-26'] }, 'progress/history/kyto/2026-11-20-e00-t00-close.md'],
     ]);
+  });
+
+  it('reads the 承接任务 column outside a run as in one: the command and the mirror install no spec (koine/0.3/A02/T02)', LIMIT, async () => {
+    // tests/lib/spec-setup.ts installs a spec and the id keys for every test file; ledger:import and the mirror run with
+    // neither, as a process that has not configured them: the column takes the founded projects of the commit's spec.
+    const r = new Repo();
+    const inRun = await imported(r);
+    const spec0 = tableSpec(), keys0 = idKeys();
+    useTableSpecOutsideRuns(undefined);
+    configureIds({ repos: [], findings: [], decisions: [] });
+    let outside: ImportResult;
+    try {
+      expect(tableSpec()).toBeUndefined();
+      outside = await imported(r);
+    } finally {
+      useTableSpecOutsideRuns(spec0);
+      configureIds(keys0);
+    }
+    expect(factOf(outside, 'finding.row', 'KD-300')!.value.assignees).toEqual(['krepi/0.1/F00/T01', 'krepi/0.1/V00/T01']);
+    expect(outside.facts.filter(f => f.fact === 'finding.row' && (f.value.assignees as string[]).length > 0).length).toBeGreaterThan(0);
+    expect(outside.candidates.filter(c => c.field === 'assignees')).toEqual(inRun.candidates.filter(c => c.field === 'assignees'));
+    expect(jcs(draftsOf(outside, r.head()))).toBe(jcs(draftsOf(inRun, r.head())));
+    expect(jcs(outside.candidates)).toBe(jcs(inRun.candidates));
   });
 
   it('the candidate table: the line, where the value came from and why someone looks (no 9, 10, 13, 17, 22)', LIMIT, async () => {
@@ -943,6 +968,77 @@ describe('the continuous mirror (D2: no 23–27) and the held closes (DD-224)', 
     w.r.merge(w.r.edit('progress/projects/koine-0.3.md', '| 未开工（切换后改）|', '| 未开工（回退后改）|'));
     await w.round();
     expect(w.after(k).filter(e => e.type === 'genesis').map(e => (e.payload as { fact: string }).fact)).toEqual(['task.row']);
+  });
+
+  /** koine's status page as the cutover pull request writes it: the pointer page, one sentence a section (metadata.md, 指向页). */
+  const POINTER = (() => {
+    const one = '本节的内容在 atlas 台账（[渲染页](https://example.invalid/ledger)）。';
+    return ['# koine 0.3 阶段：当前状态', '', '本页是指向页：工作态在 atlas 台账。', '',
+      ...['里程碑', '任务', '活动位数', '下一步', '待负责人决定'].flatMap(h => [`## ${h}`, '', one, '']),
+      '### 已决定', '', one, '', '## 发现登记', '', one, '', '### 已处置', '', one, ''].join('\n');
+  })();
+  const BATCH1 = '---\nkind: batch\ndate: 2026-12-07\ntask: koine/0.3/A05/T01\nbatch: 1\ncriteria_checked: [D1]\nfindings: [DD-245]\n---\n\n本批勾选：D1\n';
+  /** What the ledger's main group holds of koine's pages: the imported facts but the floors, the findings and the decisions. */
+  const holds = (w: { l: { server: { events: readonly unknown[] } } }) => {
+    const events = w.l.server.events as Parameters<typeof replay>[1];
+    const g = replay(spec, events).groups.main;
+    const facts = [...(genesisFacts(spec, events).get('koine')?.values() ?? [])].filter(f => f.fact !== 'id.floor');
+    return { facts: facts.map(f => `${f.fact} ${f.key} ${jcs(f.value)}`).sort(), findings: Object.keys(g.findings).filter(id => id.startsWith('DD-')).sort(), decisions: Object.keys(g.decisions).sort() };
+  };
+
+  it('the cutover pull request\'s merge, its status page the pointer page: only the floors and the records are read there, no row or intro is removed (DD-264)', LIMIT, async () => {
+    const w = world();
+    await w.round();
+    const was = holds(w);
+    expect(was.facts.length).toBeGreaterThan(20);
+    const n = w.l.server.events.length;
+    // the cutover pull request: the pointer page, the row 台账, and a batch record that registers DD-245 in git
+    const cut = w.r.merge({ 'docs/governance/tracking.md': tracking({ koine: '台账' }), 'progress/projects/koine-0.3.md': POINTER, 'progress/history/koine/2026-12-07-a05-t01-batch1.md': BATCH1 });
+    w.l.head.rows = { koine: '台账' };
+    await w.round();
+    expect(w.mirror.mirrored('koine', cut)).toBe(true);
+    const written = w.after(n).filter(e => String(e.id).includes(cut.slice(0, 12)));
+    // the floor the record raises, and the record replayed (derived); not one fact of the page removed or rewritten
+    expect(written.filter(e => e.type === 'genesis').map(e => e.payload)).toEqual([expect.objectContaining({ fact: 'id.floor', value: { prefix: 'DD', max: 245 } })]);
+    expect(written.filter(e => e.mode === 'derived' && e.source === 'reconciler').map(e => [e.type, e.subject])).toEqual([
+      ['claim.confirm', 'koine/0.3/A05/T01'], ['record.merged', 'progress/history/koine/2026-12-07-a05-t01-batch1.md'],
+    ]);
+    expect(holds(w)).toEqual(was);
+    // the cutover goes in, and its state is the page's of the first parent
+    const cutover = { type: 'cutover', subject: 'koine', project: 'koine', payload: { stage: '0.3', commit: cut, deadline: '2027-01-05' } };
+    expect(await w.l.agent.handle({ op: 'submit', cwd: '/w/worktrees/koine/0.3-c01-t00', actor: ACTOR, events: [cutover] })).toMatchObject({ ok: true, outcomes: [{ status: 'stored' }] });
+    expect(renderStatus({ spec, names }, 'koine', '0.3', w.l.server.events as Parameters<typeof renderStatus>[3])).toContain('| DD-224 |');
+  });
+
+  it('the rollback pull request\'s merge is read: the page it renders back is mirrored at that commit, its records are not replayed there (DD-264)', LIMIT, async () => {
+    const w = world();
+    await w.round();
+    const page = w.r.read('progress/projects/koine-0.3.md');
+    const cut = w.r.merge({ 'docs/governance/tracking.md': tracking({ koine: '台账' }), 'progress/projects/koine-0.3.md': POINTER });
+    w.l.head.rows = { koine: '台账' };
+    await w.round();
+    const submit = (type: string, commit: string) =>
+      w.l.agent.handle({ op: 'submit', cwd: '/w/worktrees/koine/0.3-c01-t00', actor: ACTOR, events: [{ type, subject: 'koine', project: 'koine', payload: { stage: '0.3', commit, ...(type === 'cutover' ? { deadline: '2027-01-05' } : {}) } }] });
+    expect(await submit('cutover', cut)).toMatchObject({ ok: true });
+    // the rollback pull request: the page rendered back (here: the page before the cutover with a finding registered
+    // in the ledger meanwhile, DD-246, and a task row changed), the row 已回退, and a record merged with it
+    const row = '| DD-246 | 2026-12-08 | OPEN | `koine/0.3/A05/T01` 批 1 | （中）切换之后在台账中登记 | 由 `koine/0.3/A05/T02` 承接 | `koine/0.3/A05/T02` |\n';
+    const back = page.replace(/^(\| DD-224 .*\n)/m, `$1${row}`).replace('| 已开工，未勾选；', '| 回退时渲染；');
+    const k = w.l.server.events.length;
+    const rb = w.r.merge({ 'docs/governance/tracking.md': tracking({ koine: '已回退' }), 'progress/projects/koine-0.3.md': back, 'progress/history/koine/2026-12-07-a05-t01-batch1.md': BATCH1 });
+    w.l.head.rows = { koine: '已回退' };
+    await w.round();
+    expect(w.mirror.mirrored('koine', rb)).toBe(true);
+    const here = w.after(k).filter(e => String(e.id).includes(rb.slice(0, 12)));
+    // the page's differences, written at the rollback's merge (ig-), and none of its records replayed by the mirror (im-)
+    expect(here.filter(e => String(e.id).startsWith('im-'))).toEqual([]);
+    expect(here.filter(e => e.type === 'genesis').map(e => (e.payload as { fact: string; value: { id?: string } }).value.id ?? (e.payload as { fact: string }).fact).sort())
+      .toEqual(['DD-246', 'id.floor', 'koine/0.3/A05/T01']);
+    // after the rollback the rendered page is the page as git has it at the rollback, not the facts of the cutover
+    expect(await submit('rollback', rb)).toMatchObject({ ok: true });
+    const rendered = renderStatus({ spec, names }, 'koine', '0.3', w.l.server.events as Parameters<typeof renderStatus>[3]);
+    expect(rendered).toContain('| DD-246 | 2026-12-08 | OPEN |');
+    expect(rendered).toContain('| 回退时渲染；');
   });
 
   it('a close merged before the import with a criterion not yet effective is confirmed when a later batch checks it (DD-224)', LIMIT, async () => {

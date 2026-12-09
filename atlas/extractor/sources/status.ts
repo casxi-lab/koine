@@ -20,7 +20,7 @@
 
 import { posix } from 'node:path';
 import type { Nodes } from 'mdast';
-import { parseWorkId, scanRefs, STREAMS } from '../../shared/ids.ts';
+import { parseWorkId, scanRefs } from '../../shared/ids.ts';
 import type {
   Budget, Day, Diagnostic, EntityId, Finding, FindingState, Md, OwnerDecision, Project, ProjectId, Result, Sample,
   SourceRef, Work,
@@ -28,6 +28,7 @@ import type {
 import { originalPath } from '../lib/archive.ts';
 import { diag, emptyPart, sourceRef, type ExtractCtx, type Part } from '../lib/context.ts';
 import { ledgerSrc, ledgerViewOf, pointerOf, renderedPage, STATE_FROM_LEDGER, statusPagePath, type LedgerStage } from '../lib/ledger-view.ts';
+import { alternation, projectNames, projectPattern } from '../lib/projects.ts';
 import { bindTable, headerText, tableSpec, type BoundTable } from '../lib/spec.ts';
 import { vocab } from '../lib/vocab.ts';
 import { parseMd, plainOf, type MdDoc, type MdLink, type MdRow, type MdSection, type MdTable } from '../../parse/md.ts';
@@ -464,11 +465,12 @@ const dayOfRecord = (path: string): Day | undefined => /\/(\d{4}-\d{2}-\d{2})-[^
 /**
  * Project and stage of a status page path (progress/projects or progress/archive), by its original path;
  * `milestone` for a milestone page of a stage status page split by milestone
- * (progress/projects/<p>-<x.y>-<milestone>.md, ADR-0066), which holds task rows only.
+ * (progress/projects/<p>-<x.y>-<milestone>.md, ADR-0066), which holds task rows only. The project is one of the key
+ * table (lib/projects.ts): a paged one under progress/projects/, any under progress/archive/.
  */
 export function pageMeta(path: string): { project: ProjectId; stage?: string; milestone?: string; archived: boolean } | undefined {
-  const m = /^progress\/(projects|archive)\/(krepi|kalyx|kosmo|kyto|koine|kyma|system|cas)(?:-(\d+\.\d+)(?:-([a-z]\d{2}))?|-[a-z]+)?\.md$/.exec(originalPath(path));
-  if (!m) return undefined;
+  const m = /^progress\/(projects|archive)\/([a-z]+)(?:-(\d+\.\d+)(?:-([a-z]\d{2}))?|-[a-z]+)?\.md$/.exec(originalPath(path));
+  if (!m || !(m[1] === 'archive' ? projectNames().all : projectNames().paged).includes(m[2])) return undefined;
   if (m[4] && m[1] !== 'projects') return undefined;
   return {
     project: m[2] as ProjectId, ...(m[3] ? { stage: m[3] } : {}), ...(m[4] ? { milestone: m[4].toUpperCase() } : {}),
@@ -1239,16 +1241,19 @@ export function findingIntroSources(text: string, src: SourceRef): Map<string, S
   return section ? introSources(ctx, section) : new Map();
 }
 
-const ACTIVE_DIRS = /^progress\/history\/(krepi|kalyx|kosmo|kyto|koine)\//;
+/** The record directory of a founded project (lib/projects.ts). */
+const activeDirs = () => projectPattern('active-record-dirs', p => new RegExp(`^progress\\/history\\/(${alternation(p.founded)})\\/`));
 
-/** A task id in a 承接任务 cell: backticked, of a project with stages (kyma ids are retired, ADR-0036). */
-const STAGE_STREAMS = Object.entries(STREAMS).filter(([p]) => p !== 'kyma');
-const ASSIGNEE = `\`(?:${STAGE_STREAMS.map(([p]) => p).join('|')})/\\d+\\.\\d+/[${[...new Set(STAGE_STREAMS.map(([, l]) => l).join(''))].join('')}]\\d{2}/T\\d{2}\``;
 /**
  * A 承接任务 cell (docs/governance/metadata.md#计划与状态页的表): — or task ids joined by 、 without spaces; the one pattern
- * of the cell, which the stage checks judge by too (sources/stage-pages.ts, error `finding-assignee-format`).
+ * of the cell, which the stage checks judge by too (sources/stage-pages.ts, error `finding-assignee-format`). A task
+ * id is backticked, of a founded project with its streams (lib/projects.ts; kyma ids are retired, ADR-0036).
  */
-export const ASSIGNEE_CELL = new RegExp(`^(?:—|${ASSIGNEE}(?:、${ASSIGNEE})*)$`);
+export const assigneeCell = () => projectPattern('assignee-cell', p => {
+  const letters = [...new Set(p.founded.map(f => p.streams[f]).join(''))].join('');
+  const assignee = `\`(?:${alternation(p.founded)})/\\d+\\.\\d+/[${letters}]\\d{2}/T\\d{2}\``;
+  return new RegExp(`^(?:—|${assignee}(?:、${assignee})*)$`);
+});
 
 /**
  * The tasks of a 承接任务 cell as written, or a problem and none when the cell is not — or backticked task ids
@@ -1256,7 +1261,7 @@ export const ASSIGNEE_CELL = new RegExp(`^(?:—|${ASSIGNEE}(?:、${ASSIGNEE})*)
  */
 export function assigneesOf(cell: string): { tasks: EntityId[]; problem?: string } {
   const v = cell.trim();
-  if (!ASSIGNEE_CELL.test(v)) return { tasks: [], problem: `is — or backticked task ids separated by 、, not ${JSON.stringify(v)}` };
+  if (!assigneeCell().test(v)) return { tasks: [], problem: `is — or backticked task ids separated by 、, not ${JSON.stringify(v)}` };
   const tasks = [...v.matchAll(/`([^`]+)`/g)].map(m => m[1]);
   const twice = [...new Set(tasks.filter((t, i) => tasks.indexOf(t) !== i))];
   if (twice.length > 0) return { tasks: [], problem: `names ${twice.join(', ')} twice` };
@@ -1371,7 +1376,7 @@ function parseFindings(ctx: PageCtx): { findings: FindingX[]; assigneeColumn?: b
       const linkCells = new Set([textCol, sourceCol].filter(i => i !== -1));
       const records = uniq(row.links.filter(l => linkCells.has(l.cell))
         .map(l => resolveLink(ctx.base, l.url)?.path)
-        .filter((x): x is string => x !== undefined && ACTIVE_DIRS.test(x)));
+        .filter((x): x is string => x !== undefined && activeDirs().test(x)));
       const slug = f.sourceTask ? taskSlug(f.sourceTask) : undefined;
       const bySlug = slug ? records.find(r => r.includes(`-${slug}-`) || r.endsWith(`-${slug}.md`)) : undefined;
       const dated = records.find(r => !f.day || (dayOfRecord(r) ?? '') <= f.day);
@@ -1445,7 +1450,7 @@ function parseSamples(ctx: PageCtx): Sample[] {
  */
 const STATUS_PAGE_PATH = /^progress\/projects\/[a-z]+-\d+\.\d+\.md$/;
 
-/** Whether `key` is a project key of the spec's project key table that the model's ProjectId has (lib/vocab.ts). */
+/** Whether `key` is a project of the spec's project key table (lib/vocab.ts, lib/projects.ts). */
 function isProjectKey(key: string | undefined): key is ProjectId {
   return key !== undefined && (vocab().projects as readonly string[]).includes(key);
 }

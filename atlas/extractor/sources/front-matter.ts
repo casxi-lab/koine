@@ -60,6 +60,7 @@ import { diag, emptyPart, firstParentHistory, type ExtractCtx, type ParseCtx, ty
 import { ZERO_SHA } from '../lib/git.ts';
 import { categoriesOf, isFrozenMaterial, readDocumentRules, type DocumentRules } from '../lib/documents.ts';
 import { METADATA_PAGE, readMetadataRules, type MetadataRules, type ResearchGroup } from '../lib/metadata.ts';
+import { projectNames } from '../lib/projects.ts';
 import { historyRun, tableSpec, type TableSpec } from '../lib/spec.ts';
 
 /** The ADR file name. */
@@ -70,8 +71,11 @@ export const DECISION_ALIAS = '0008-native-runtime-providers.md';
 const FROZEN_TEMPLATE = 'cas-proposal-record.md';
 /** A dated record's file name. */
 const DATED_FILE = /^(\d{4})-(\d{2})-(\d{2})-[a-z0-9][a-z0-9.-]*\.md$/;
-/** The directories of progress/history/ whose dated records carry front matter (metadata.md#历史记录). */
-export const RECORD_DIRS = ['krepi', 'kalyx', 'kosmo', 'kyto', 'koine', 'kyma', 'maintenance'];
+/**
+ * The directories of progress/history/ whose dated records carry front matter (metadata.md#历史记录): the staged projects'
+ * (the founded ones of the key table and kyma, lib/projects.ts) and maintenance.
+ */
+export const recordDirs = (): string[] => [...projectNames().staged, 'maintenance'];
 /** The first ADR number that requires front matter (every numbered ADR since the backfill of ADR-0042 decision 14). */
 export const ADR_REQUIRED_FROM = 1;
 
@@ -187,7 +191,7 @@ export function location(path: string): 'adr' | 'alias' | 'proposal' | 'record' 
     return ADR_FILE.test(name) ? 'adr' : 'other';
   }
   if (parts[0] === 'docs' && parts[1] === 'proposals' && parts.length === 3 && !name.startsWith('cas-')) return 'proposal';
-  if (parts[0] === 'progress' && parts[1] === 'history' && parts.length === 4 && RECORD_DIRS.includes(parts[2]) && DATED_FILE.test(name)) return 'record';
+  if (parts[0] === 'progress' && parts[1] === 'history' && parts.length === 4 && recordDirs().includes(parts[2]) && DATED_FILE.test(name)) return 'record';
   if (parts[0] === 'templates' && parts.length === 2 && name !== FROZEN_TEMPLATE) return 'template';
   return 'other';
 }
@@ -1040,7 +1044,7 @@ export function checkFrontMatter(input: FrontMatterInput, ctx: ParseCtx): Diagno
     // so): a page outside the other places is not judged then.
     if (place === 'other' && !input.documents) continue;
     if (place === 'other') {
-      out.push(diag('error', 'front-matter-place', `${path}: front matter is used only in ADRs, proposals other than cas-*.md, dated records in progress/history/{${RECORD_DIRS.join(',')}}/, templates and research, architecture, governance and product pages that are not frozen (${METADATA_PAGE})`, at(path, 1)));
+      out.push(diag('error', 'front-matter-place', `${path}: front matter is used only in ADRs, proposals other than cas-*.md, dated records in progress/history/{${recordDirs().join(',')}}/, templates and research, architecture, governance and product pages that are not frozen (${METADATA_PAGE})`, at(path, 1)));
       continue;
     }
     const fm = splitFrontMatter(text);

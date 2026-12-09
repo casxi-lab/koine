@@ -45,6 +45,11 @@ export interface WriteInput {
   facts: readonly GenesisDraft[];
   replay: readonly (ReconcileDraft & { source: 'reconciler' })[];
   claims: readonly ImporterClaim[];
+  /**
+   * Projects whose pages are not read at the commit (the cutover pull request's merge, whose status page is the pointer
+   * page; mirror.ts `readHere`, DD-264): their facts read there (the floors) are compared, none of theirs is removed.
+   */
+  unread?: readonly string[];
 }
 
 /** What to write, in order: the genesis facts that differ, the replay's events, the importer's claims the ledger lacks. */
@@ -68,6 +73,7 @@ export function importDrafts(w: WriteInput, events: readonly LedgerEvent[]): Wri
       const payload = { fact: f.fact, value: f.value, source: f.source };
       out.push({ id: `ig-${c12}-${digest({ project: p.project, ...payload })}`, type: 'genesis', project: p.project, subject: p.project, mode: 'derived', source: 'importer', payload });
     }
+    if (w.unread?.includes(p.project)) continue;
     for (const [k, was] of now) {
       if (seen.has(k) || was.fact === 'id.floor') continue;
       const payload = { fact: was.fact, value: removal(was.fact, was.key), source: `koine@${w.commit.slice(0, 8)}:${p.page}:1` };
