@@ -531,6 +531,12 @@ function findingRow(x: Ctx, p: ImportedProject, r: Row, after: string | null, sr
 /** What the import reads at a commit, before any fact is made (the pages, the records' heads, the floors). */
 export interface ImportRead {
   commit: string;
+  /**
+   * The table spec of the commit's metadata.md: the facts are made with it as the parsers' (withSpec), as the pages
+   * were read, since a reading such as the 承接任务 column's (extractor/sources/status.ts assigneesOf) takes the
+   * founded projects of its project key table (koine/0.3/A02/T02).
+   */
+  ts: TableSpec;
   projects: ImportedProject[];
   reads: Map<string, PageRead>;
   heads: Map<string, { path: string; head: Head }[]>;
@@ -566,7 +572,7 @@ export async function readAt(o: Pick<ImportOptions, 'tree' | 'spec' | 'projects'
     fl.set(p.project, [...(await floors(tree, spec, p.project)), ...(adr ? [adr] : [])]);
   }
   const inputs = [...texts].map(([path, text]) => ({ path, sha256: sha256(text) })).sort(byPath);
-  return { commit, projects, reads, heads, floors: fl, inputs };
+  return { commit, ts, projects, reads, heads, floors: fl, inputs };
 }
 
 /**
@@ -584,10 +590,14 @@ export function factsAt(
     confirmedRecord: new Map(confirmed.filter(c => c.record).map(c => [`${c.subject}\u0000${c.field}`, c.record!])),
   };
   const replayed = confirmedKeys(events.filter(e => e.mode === undefined || e.mode === 'derived' || e.mode === 'ledger'));
-  for (const p of read.projects) {
-    for (const f of read.floors.get(p.project) ?? []) fact(x, p.project, 'id.floor', { prefix: f.prefix, max: f.max }, at(read.commit, f.path, f.line));
-    projectFacts(x, p, read.reads, read.heads.get(p.project) ?? [], state, replayed);
-  }
+  // With the commit's spec as the parsers' and the id patterns, as readAt read the pages: outside it (the command
+  // ledger:import, the mirror) no spec is the run's.
+  withSpec(read.ts, () => {
+    for (const p of read.projects) {
+      for (const f of read.floors.get(p.project) ?? []) fact(x, p.project, 'id.floor', { prefix: f.prefix, max: f.max }, at(read.commit, f.path, f.line));
+      projectFacts(x, p, read.reads, read.heads.get(p.project) ?? [], state, replayed);
+    }
+  });
   return { facts: x.facts, claims: x.claims, candidates: x.candidates };
 }
 
