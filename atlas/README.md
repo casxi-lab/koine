@@ -36,6 +36,7 @@ the rules below apply to it and to `.github/workflows/atlas-image.yml`.
 ```sh
 npm ci
 npm run sync      # read the repositories, write public/data/
+npm run -s sync -- --worktree .. --out <dir>/data --diff-list <file>  # also the diff list (below)
 npm run -s ci-extract -- --rev <commit> --work <dir>  # the CI's extractor check (below)
 npm run query -- entity <id-or-path>  # look up one entity in public/data/
 npm run -s diff -- --from <side> --to <side> [--work <dir>]  # what two extractions differ in (below)
@@ -165,6 +166,10 @@ npm run sync -- --worktree /path/to/koine-worktree --out /path/to/scratch/data
   not have the review's form (not JSON, no `diagnostics` list, a level other than error, warning and
   info, a code not `ledger-…`, a `src` without a repository key, a path and a commit) is a usage
   error, exit 2.
+- `--diff-list <file>` also writes the diff list of the koine commit read to `<file>` (a TSV; the
+  diff list, below the entity diff in this section) and prints its counts; the bundle is the same
+  with and without it. A `<file>` whose directory does not exist, or that is a directory, is a usage
+  error, exit 2, before anything is read.
 - Commits and PRs are read in the repository the text writes, koine, casxi-build and build being
   one repository (`casxi-build@<sha>`, `casxi-build#<n>`): `main@<sha>` after a repository name
   (an owner prefix such as `casxi-lab/` allowed, and between them only spaces, backticks, 的 or
@@ -1122,6 +1127,85 @@ npm run -s diff -- --from rev=origin/main --from-atlas /path/to/main-worktree/at
 - Time: comparing two bundles of about 11,400 entities (`core.json` about 19 MB) takes about 1.2 s;
   each extraction as long as `npm run sync`.
 
+The diff list: `npm run sync -- … --diff-list <file>` writes, for the koine commit the run reads,
+each place where the extractor's reading of the text (or the old reading of a table) and the field
+written for it differ: the list each migration task of S12 (`koine/0.3/C00/T00`–`koine/0.3/C00/T04`)
+freezes its project's rows from when it starts, and that `koine/0.3/A02/T01` switches the extractor
+by (koine/0.3/A02/T00 D3). Both sides are readings the extractor already has; nothing is read from
+prose that it does not read now. The code is [extractor/diff-list.ts](extractor/diff-list.ts).
+
+```sh
+npm run -s sync -- --worktree .. --out /path/to/scratch/data --diff-list /path/to/scratch/diff-list.tsv
+npm run -s sync -- --ref casxi-build=origin/main --out /path/to/scratch/data --diff-list /path/to/scratch/diff-list.tsv
+```
+
+- The file is one TSV in the dialect of koine's data files (`docs/governance/metadata.md`, 数据文件):
+  a header line, then one line per row; `-` is none, `\-` a literal `-`, and `\\`, `\t`, `\n`, `\r`
+  are escaped. The columns are `source`, `project`, `location`, `subject`, `field`, `inferred`,
+  `value`, `class`, `task` and `note`. `inferred` (the text's reading) and `value` (the field) are
+  lists, items separated by `;` (`\;` in an item). `value` is `-` where the field holds no items:
+  where it is not written, and where it is written but reads as none (an empty list, a key of a
+  proposal's head whose value does not read, a target-scope cell the grammar reads as empty). For a
+  record or a proposal, `location` tells the two apart; for a table's place, the note does (`the
+  field is not written yet` against `the field lacks what the old reading gives`; a P item or a
+  part name says the migration writes it). `location` is `path:line` at the commit read: the key's
+  line in the front matter, or the end of the block when the block does not write the key (for
+  `absorbs`, the line of `resolves`); a table's row. `task` is the migration task of the
+  row's project (none for the frozen ones, `system` and `cas`): a record of `maintenance/` is
+  koine's, and kyma's rows and those of the project table of `progress/README.md` go to koine's.
+- `source` is one of four groups, in this order in the file:
+  - `record`: each record with a front matter block, by key (`kind`, `date`, `task`, `tasks` other
+    than `task`, `batch`, the `criteria_*` keys, `closes`, `prs`, `merges`, `baseline`,
+    `artifacts`, `adrs`, `findings`, `resolves`, `denominators`, `budget_used`, and the
+    maintenance keys `projects`, `tag`, `commit`, `sample`, `event`): the record read from its text
+    alone (the reader without its front matter step) against the record as the extractor reads it.
+    The text's `findings` also take what a status page's register gives as the record's (来源), and
+    a start or plan-change record's `resolves` that the status page gives as ABSORBED is a row of
+    the field `absorbs` (ADR-0081 decisions 14, 30);
+  - `proposal`: each proposal with a front matter block, its `task`, `batch`, `criteria` and
+    `decided_by` as inferred (the H1 and 性质; `decided_by` from the ADRs that cite it) against the
+    block (0.2's DD-168);
+  - `plan`: the stage plans of the current stages, by task and column: 预留 (T04) and plan changes
+    written as rows of the queue table (P 项), the first clause of 预算 (T02, scale and limit), a
+    criterion's prerequisites in the task row against the prerequisite table (T06), and the 日期
+    and 仓库 of the project table (T16);
+  - `scope`: the target-scope tables (the three cells, S03), by entry and column: 版本, 实例化编号,
+    代码, 所挂条目, 状态 and 前提, the old reading against the cell as the grammar reads it.
+- `class`: `a` the field is missing or lacks items and the text's reading is a candidate value for
+  it, which the line checks row by row when its migration task (`koine/0.3/C00`) freezes the list
+  at its start (backfill); `b` the text's reading is a misreading, or misses what the field holds,
+  or reads a key the record's kind does not have (it goes when the extractor switches to the
+  fields); `c` both are written and they conflict (the line decides, or a finding is registered).
+  For a record's key (design):
+  - the block writes the key and the text gives nothing more: no row; it gives more: `c`, except
+    `kind`, which is the front matter's (`b`, ADR-0081 decision 2);
+  - a key the record's kind does not have (the kind its block writes, and that kind's keys in
+    `docs/governance/metadata.md`, 历史记录: the common keys, the table of keys by kind and the
+    kind's row): `b`, with the note `not a key of the kind`, written or not and whatever the other
+    rules say, since backfilling it would write a key the kind does not allow (`baseline` of a
+    `founding`, `instantiation` or `owner-pause` record, for one); the same for `absorbs`. Without
+    the page at the commit read, this is not asked;
+  - the block lacks a criteria tick the text gives, in a record before the effective day: `a`
+    (decision 27); a finding of a `review` record changed after it was added: `a` (decision 19);
+  - the block does not write the key: `a` when the key is new for the record's kind (ADR-0081's
+    new keys, `task` of a plan change, `baseline` and `denominators` outside a start record,
+    `criteria_checked` of a start record) and the record is before the effective day (decision
+    26), except `budget_used` of a closed task (`b`, not backfilled); else `b` (decision 1: a key
+    missing from a block is none);
+  - `absorbs` is `a` before the effective day, else `b`; a proposal's every difference is `c` (the
+    line decides, only the head changes); a table's place is `a` when the field is not written or
+    lacks items, `b` when the old reading lacks what it holds, `c` when each lacks something.
+- A split part of a target-scope page not yet migrated (`UNMIGRATED_PAGES`) whose name holds
+  「名称」 of an entry and that names no entry otherwise is a row `拆分（部分名）`, class `a`: the
+  old writing of the attached entry, which the grammar reads as part of the name (as the spec's
+  words say); the note says the page is not migrated, and the migration writes it as an entry
+  reference (design). They are not left out.
+- The command prints the counts by class, by source and by project, then the mentions of
+  target-scope entries by 「名称」 by the entry's project: all, and those written with the project's
+  name before the names.
+- Time: building the list reads the records a second time, about 20 s on this machine; the run is
+  otherwise as long as `npm run sync`.
+
 `npm run slice` gives the context one task needs: a mandatory layer of the lines to read, and a
 pointer layer of the files they cite. It reads a bundle that already exists and, for the files the
 bundle does not hold, the repositories through read-only git; like the query command it never runs
@@ -1602,7 +1686,7 @@ working tree, its index or the repository.
 ```sh
 npm run -s parse -- [--worktree <dir>] [--out <file>] [<path>...]
 npm run -s parse -- --changed <from> <to> [--worktree <dir>]
-npm run -s parse -- --measure --cache <dir> --edit <path> --add <path> [--worktree <dir>]
+npm run -s parse -- --measure --cache <dir> [--edit <path>] [--add <path>] [--worktree <dir>]
 ```
 
 - The working tree defaults to the one this `atlas/` is in. Paths select the files at or under
@@ -1612,8 +1696,9 @@ npm run -s parse -- --measure --cache <dir> --edit <path> --add <path> [--worktr
   `added`, `modified`, `deleted`; a rename is a deletion and an addition).
 - `--measure`: the time of a cold run (the whole working tree with the empty cache `--cache`) and
   of a warm run right after it, with a line appended to `--edit` and a new file at `--add` held in
-  memory (nothing is written): `{ files, markdown, tsv, cold: { ms, parsed }, warm: { ms, parsed } }`,
-  where `parsed` counts the files parsed rather than read from the cache.
+  memory (nothing is written; at least one of the two, so each change can be timed alone):
+  `{ files, markdown, tsv, cold: { ms, parsed }, warm: { ms, parsed, edited?, added? } }`, where
+  `parsed` counts the files parsed rather than read from the cache.
 - Exit status: 0 on success; 1 when `--worktree` is not the top of a git working tree or a commit
   does not resolve; 2 on a usage error (an unknown option, `--out` inside the working tree or at a
   path no file can be written at, with the reason: a component of the path that is a file, or

@@ -21,7 +21,9 @@ const INFERRED = { family: 'comparison', task: 'koine/0.3/G00/T00', tasks: ['koi
 describe('提案的头 (no 85–88)', () => {
   it('no 85: `task` read as a task id; a milestone id or other text is no task', () => {
     expect(proposal(['task: koine/0.3/G00/T01'])).toEqual({ ...INFERRED, head: { task: 'koine/0.3/G00/T01' } });
-    for (const bad of ['task: koine/0.3/G00', 'task: G00/T01', 'task: [koine/0.3/G00/T01]']) expect(proposal([bad])).toEqual(INFERRED);
+    for (const bad of ['task: koine/0.3/G00', 'task: G00/T01', 'task: [koine/0.3/G00/T01]', 'task: koine/0.3/G00/T1']) expect(proposal([bad])).toEqual(INFERRED);
+    // The frozen System's task ids have no stage version (archive/docs/proposals/object-wait.md; batch 4).
+    expect(proposal(['task: system/V06/T00'])).toEqual({ ...INFERRED, head: { task: 'system/V06/T00' } });
   });
 
   it('no 86: `batch` read as a whole number from 1; 0, text or a fraction is none', () => {
