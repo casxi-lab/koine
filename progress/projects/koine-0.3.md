@@ -17,7 +17,7 @@
 | koine/0.3/A01 | COMPLETE | PASS | 单一解析器；4 个任务；T00–T03 COMPLETE |
 | koine/0.3/A02 | IN PROGRESS | NOT RUN | 抽取器按字段读；3 个任务；T00 COMPLETE；T02 IN PROGRESS |
 | koine/0.3/A03 | IN PROGRESS | NOT RUN | 写入工具与 skill；2 个任务；T01 COMPLETE |
-| koine/0.3/A04 | PLANNED | NOT RUN | 预留；2 个任务 |
+| koine/0.3/A04 | IN PROGRESS | NOT RUN | 预留；2 个任务；T01 IN PROGRESS |
 | koine/0.3/A05 | IN PROGRESS | NOT RUN | 台账；4 个任务；T00–T02 COMPLETE |
 | koine/0.3/C00 | IN PROGRESS | NOT RUN | 存量的机械迁移（git 一侧）；6 个任务；T05 COMPLETE |
 | koine/0.3/C01 | IN PROGRESS | NOT RUN | 台账的导入与按项目切换；5 个任务；T00 IN PROGRESS |
@@ -47,7 +47,7 @@
 | koine/0.3/A03/T00 | PLANNED | NOT RUN | 未开工；承接 0.2 的 [DD-162](koine-0.2.md#发现登记)；[计划变更](../history/koine/2026-12-03-ledger-plan-change.md)改写，[计划变更](../history/koine/2026-12-05-a03-t00-plan-change.md)给 D3 加单份记录七项 |
 | koine/0.3/A03/T01 | COMPLETE | PASS | D1–D6 勾选；[开工](../history/koine/2026-12-06-a03-t01-start.md)、[关闭](../history/koine/2026-12-09-a03-t01-close.md)；纳入 DD-191、DD-197、DD-203、DD-207、DD-217、DD-227、DD-233、DD-240–DD-243、DD-260、DD-264–DD-266、DD-272；登记 DD-232、DD-234、DD-262、DD-263、DD-271、DD-277、DD-278；预算 M，≤6 个 `atlas/` 的 PR，用 6 |
 | koine/0.3/A04/T00 | PLANNED | NOT RUN | 预留，已处置 8 项；[开工](../history/koine/2026-12-03-a04-t00-start.md)、[批 6](../history/koine/2026-12-08-a04-t00-batch6.md)、[批 7](../history/koine/2026-12-09-a04-t00-batch7.md)；预算 L，≤8 个 PR，用 8 |
-| koine/0.3/A04/T01 | PLANNED | NOT RUN | 未开工；承接 0.3 的 [DD-279](#发现登记)；[计划变更](../history/koine/2026-12-09-a04-t01-plan-change.md)新增 |
+| koine/0.3/A04/T01 | IN PROGRESS | NOT RUN | 未勾判据；[开工](../history/koine/2026-12-09-a04-t01-start.md)；承接 0.3 的 [DD-279](#发现登记)；[计划变更](../history/koine/2026-12-09-a04-t01-plan-change.md)新增；登记 DD-283；预算 S，1 个 `atlas/` 的 PR，用 0 |
 | koine/0.3/A05/T00 | COMPLETE | PASS | D1–D6 勾选；[开工](../history/koine/2026-12-04-a05-t00-start.md)、[关闭](../history/koine/2026-12-05-a05-t00-close.md)、[计划变更](../history/koine/2026-12-05-a05-t00-dd213-plan-change.md)；登记 DD-203、DD-204、DD-213、DD-214、DD-216、DD-217；预算 L，≤5 个 `atlas/` 的 PR，用 4 |
 | koine/0.3/A05/T01 | COMPLETE | PASS | D1–D6 勾选；[关闭](../history/koine/2026-12-07-a05-t01-close.md)；[DD-208、DD-222](#已处置) ABSORBED，纳入 [DD-204](#发现登记) 的标签一项；登记 [DD-236–DD-238](#发现登记)；计划变更：[D4](../history/koine/2026-12-06-a05-t01-plan-change.md)、[D1](../history/koine/2026-12-06-a05-t01-dd222-plan-change.md)；预算 M，≤3 个 `atlas/` 的 PR，用 3 |
 | koine/0.3/A05/T02 | COMPLETE | PASS | D1–D6 勾选（D3 104/104）；[开工](../history/koine/2026-12-06-a05-t02-start.md)、[关闭](../history/koine/2026-12-08-a05-t02-close.md)；DD-214、DD-224、DD-230、DD-234 ABSORBED；登记 [DD-240、DD-241、DD-243](#发现登记)；计划变更见[开工记录](../history/koine/2026-12-06-a05-t02-start.md#计划变更)；预算 M，≤3 个 `atlas/` 的 PR，用 3 |
@@ -78,7 +78,7 @@
 2. `koine/0.3/A05/T03`（活动，未开工）：本批判据待开工记录；剩余预算 M，≤2 个 `atlas/` 的 PR，用 0。
 3. `koine/0.3/A02/T02`（活动，已开工）：批 2，D1、D2、D4、D5、D6；剩余预算 M，≤2 个 `atlas/` 的 PR，用 1。
 4. `koine/0.3/C00/T00`（活动，未开工）：本批判据待开工记录；剩余预算 M，≤3 批，用 0。
-5. `koine/0.3/A04/T01`（活动，未开工）：本批判据待开工记录；剩余预算 S，1 个 `atlas/` 的 PR，用 0。
+5. `koine/0.3/A04/T01`（活动，已开工）：批 1，D1–D5；剩余预算 S，1 个 `atlas/` 的 PR，用 0。
 6. `koine/0.3/C00/T01`（活动，未开工）：本批判据待开工记录；剩余预算 M，≤3 批，用 0。
 
 ## 待负责人决定
@@ -346,6 +346,7 @@
 | DD-279 | 2026-12-09 | OPEN | `koine/0.3/A04/T00` [批 7](../history/koine/2026-12-09-a04-t00-batch7.md)（koine#1080 复核 1 第 5 条观察 1） | （中）kalyx 整体落点（L09）代码之后的括注，门一概不判：值类型“代码列表”先以 `parenless` 去掉括注再认代码（`koine@784eb661:atlas/extractor/spec-gate.ts:465`、`:573–574`）；读出 `wholeRow`（`koine@784eb661:atlas/extractor/sources/plans-scope.ts:543–555`）只要一个括注读不出就整行返回空，这一行的代码都不落 `cells`，合规的编号一起丢，没有诊断（复核探针 `koine-03/a04-t00/b7/reviewer/probe/head-l09.json`：`X1（说明）、X2（kalyx/0.2/V00）` 两个代码的 `cells` 都为 null）。真实数据上现在 0 处（只有一行带括注，都是单个编号、读得出） | 门对 L09 代码之后的括注照落点格的括注判（编号或短式区间，OD-D362），不合就报，读出与门一致、不再整行静默丢弃，有在修复前失败的用例；是 0.3 三格的文法（文档结构变化）引起的抽取器修复，预留行 `koine/0.3/A04/T00` 的条目已满 8 个，照共用判据 SR 的超限由计划变更新建的 S 级预留行承接，须在 `koine/0.3/C00/T01` 把 kalyx 目标全集移出过渡常量之前合并；计划变更另开 PR、照常经负责人批准（OD-D366，[批 7 记录](../history/koine/2026-12-09-a04-t00-batch7.md#负责人的决定)）；由 `koine/0.3/A04/T01` 承接（OD-D366，[计划变更](../history/koine/2026-12-09-a04-t01-plan-change.md)）：新建的是普通 S 级任务，不是共用判据 SR 意义上的预留行，`koine/0.3/C00/T01` 改三格的表的一批等它（前提表） | `koine/0.3/A04/T01` |
 | DD-280 | 2026-12-09 | OPEN | `koine/0.3/C01/T00` [开工](../history/koine/2026-12-09-c01-t00-start.md#发现) | （中）OD-D365–OD-D367 的回答文件 `doc-governance-2026-11-17/koine-03/owner-answers-od-d365.json`（2026-12-09，项目会话写）不合[文档元数据](../../docs/governance/metadata.md#负责人的回答文件)的格式：缺必填的 `answer_id`、`number`、`task`、`tool`，`answers` 是以决定编号为键的对象而不是每题一项的列表，选项只有标签（`others`）、没有说明；DD-262 照 OD-D336 重写之后同类复现（同目录 OD-D364 的文件合格式）；“已决定”中 OD-D365–OD-D367 三行都引它 | 协调会话照 OD-D336 的做法重写（回答逐题相同，旧文件不动），之后登记的行引新文件；与 DD-262 同由 `koine/0.3/C01/T00` 批 1 处置（OD-D375）；重写在批 1 的导入之前，文件名撞号的处理写进重写的对照表；不是文档结构变化引起的，不归预留行 | `koine/0.3/C01/T00` |
 | DD-282 | 2026-12-09 | OPEN | `koine/0.3/A02/T02` [批 1](../history/koine/2026-12-09-a02-t02-batch1.md#发现)（核对 1 中 1） | （中）koine#1078（`koine/0.3/A02/T00` 批 4，该任务已关闭）新加的 `atlas/extractor/diff-list.ts` 带进 8 处 D2 检索式的命中（`koine@5b11ff0c:atlas/extractor/diff-list.ts:72`、`:73`、`:267`、`:496`、`:497`、`:546`、`:549`、`:550`；`:72–73` 是“项目键 → C00 任务”的字面量表，其余为 build 读作 koine 与 krepi、kyto 的分支），不在开工冻结的 D1 盘点内（检索式在 koine@`5b11ff0c` 上 206 处，归了行的 198 处之外即这 8 处）；D2 要求本任务最后一个 PR 的 head 上写死的项目名单为 0、例外逐项列在 D1 的数据文件，不归行就过不了；盘点逐行的核对脚本（项目组工件目录 `koine-03/a02-t02/b1/fix2/scripts/coverage.py`）在 koine#1084 合入 koine#1078 之后停在 `diff-list.ts:72` | 照开工记录 D2 第 2 条（开工之后合并进来的新命中在关闭记录列出，归行或登记）处置：批 2 改读项目键表（阻断 D2，照 TS-08 的例外在本任务修、加回归），或在关闭记录逐处列出、归到去向为例外的已有行；要在 D1 的数据文件加行即扩大冻结的分母，照 TS-06 须经负责人批准的计划变更；不是文档结构变化引起的，不归预留行 | `koine/0.3/A02/T02` |
+| DD-283 | 2026-12-09 | OPEN | `koine/0.3/A04/T01` [开工](../history/koine/2026-12-09-a04-t01-start.md#发现) | （中）门对 T37（krepi 的代码清单）与 L11（kyto 的条目表）“代码”一列中代码之后的括注同样一概不判：值类型“代码列表”先以 `parenless` 去掉括注再认代码（`koine@c4a13b8c:atlas/extractor/spec-gate.ts:465`、`:573–574`），冻结的读法是“各项照代码，以“、”分隔”（`koine@c4a13b8c:progress/data/koine-0.3/a00-t02-d1-value-types.tsv:19`），规格这两列没有写可带括注；入库样例 `KO01（说明）、KO02`、`S01（说明）、S02` 门 0 条，同页没有代码的对照行照报（项目组工件目录 `koine-03/a04-t01/repro/start-t37-l11.json`）；真实数据上 0 处（该开工记录 D3 的扫描），两页都还在过渡常量中，由 `koine/0.3/C00/T04`、`koine/0.3/C00/T02` 移出之后门才判这两张表的格 | 门对这两列代码之后的括注报 error（或规格写明可带的括注、门照判），有在修复前失败的用例；`koine/0.3/A04/T01` 的任务行只管 L09（DD-279），不在其内；不是文档结构变化引起的，不归预留行（其条目也已满 8 个）；承接由负责人定（开工 PR 的题面：推荐登记、不扩 `koine/0.3/A04/T01`，或以计划变更并入其 D2） | — |
 
 ### 已处置
 
