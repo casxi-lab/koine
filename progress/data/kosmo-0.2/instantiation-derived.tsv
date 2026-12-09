@@ -44,7 +44,7 @@ plans/roadmap.md:9	索引	路线图写 kosmo 0.1 交付的内容	不改：写的
 progress/data/kosmo-0.2/README.md:11	索引	-	新目录：文件表登记本表与 code-tasks.tsv	规则推出
 progress/data/kosmo-0.2/README.md:12	索引	-	36 个代码或部分到 0.2 任务的对应	koine 0.3 答复第 4 项
 plans/kyto.md:19	别线引用	kyto 交付计划中“同 kosmo”的条目	不改：本次没有改 kosmo 交付计划中被继承的条文，kyto 继承 0 处受影响	规则推出
-plans/koine-0.3.md:365	别线引用	kosmo 当前阶段（实例化时为 0.1）	不改：范围由 koine/0.3/C00/T03 的开工记录冻结，0.2 两页已照新规格写	koine 0.3 答复第 2 项
+plans/koine-0.3.md:369	别线引用	kosmo 当前阶段（实例化时为 0.1）	不改：范围由 koine/0.3/C00/T03 的开工记录冻结，0.2 两页已照新规格写	koine 0.3 答复第 2 项
 plans/kosmo-0.2.md:43	计数与摘要	-	新页：阶段门第 5 项 22 个任务全部 COMPLETE	规则推出
 plans/kosmo-0.2.md:89	计数与摘要	-	新页：只设 v0.2.0，22 项、队列位次 #1–#22	规则推出
 plans/kosmo-0.2.md:107	计数与摘要	-	新页：里程碑表 9 行与各节退出条件（4、5、1、4、2、2、2、1、1 个任务）	规则推出

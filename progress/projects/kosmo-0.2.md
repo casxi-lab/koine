@@ -79,7 +79,7 @@
 
 | 编号 | 决定日期 | 结论 | 记入 |
 | --- | --- | --- | --- |
-| OD-U116 | 2026-12-09 | kosmo 0.2 实例化的决定，问题工具四次共 14 题，都选推荐项：本会话接任 kosmo 项目会话；研究 6 个代理，设计 3 名架构师加 1 名评委（写作、复核、核对另计，共 8 个）；两项决策任务（GUI 威胁模型 ADR；显示栈与框架的 0.2 补充 ADR，另写 L4、L10、L12）；推进队列 UD-59 行第 1、S18 第 2；UC 的调用者分开交；S17 沿用 ADR-0051 决策 13；N=3；不写实例化 ADR；UD-116、UD-53、UD-55、UD-59、UD-99 改由 0.2 的任务承接；`kosmo/0.2/F05/T01`、`kosmo/0.2/F06/T00` 的服务器外壳部分与 `kosmo/0.2/F03/T02` 中改动会话与角色、视图树、焦点的 PR 按级 2；按定稿写作（另一题是本机工作树的清理） | [实例化记录](../history/kosmo/2026-12-09-0.2-instantiation.md#负责人的决定)；回答文件 `owner-answers-kosmo-20261209T1810Z.json`、`owner-answers-kosmo-20261209T1904Z.json`、`owner-answers-kosmo-20261209T1906Z.json`、`owner-answers-kosmo-20261209T2017Z.json`（项目组工件目录 `kosmo/owner-answers/`） |
+| OD-U116 | 2026-12-09 | kosmo 0.2 实例化的决定，问题工具五次共 15 题，都选推荐项：本会话接任 kosmo 项目会话；研究 6 个代理，设计 3 名架构师加 1 名评委（写作、复核、核对另计，共 8 个）；两项决策任务（GUI 威胁模型 ADR；显示栈与框架的 0.2 补充 ADR，另写 L4、L10、L12）；推进队列 UD-59 行第 1、S18 第 2；UC 的调用者分开交；S17 沿用 ADR-0051 决策 13；N=3；不写实例化 ADR；UD-116、UD-53、UD-55、UD-59、UD-99 改由 0.2 的任务承接；`kosmo/0.2/F05/T01`、`kosmo/0.2/F06/T00` 的服务器外壳部分与 `kosmo/0.2/F03/T02` 中改动会话与角色、视图树、焦点的 PR 按级 2；按定稿写作；批准本次计划变更，CI 过后由项目会话合并（另一题是本机工作树的清理） | [实例化记录](../history/kosmo/2026-12-09-0.2-instantiation.md#负责人的决定)；回答文件 `owner-answers-kosmo-20261209T1810Z.json`、`owner-answers-kosmo-20261209T1904Z.json`、`owner-answers-kosmo-20261209T1906Z.json`、`owner-answers-kosmo-20261209T2017Z.json`、`owner-answers-kosmo-20261209T2113Z.json`（项目组工件目录 `kosmo/owner-answers/`） |
 
 ## 发现登记
 
