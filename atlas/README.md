@@ -1135,9 +1135,14 @@ npm run -s sync -- --ref casxi-build=origin/main --out /path/to/scratch/data --d
   a header line, then one line per row; `-` is none, `\-` a literal `-`, and `\\`, `\t`, `\n`, `\r`
   are escaped. The columns are `source`, `project`, `location`, `subject`, `field`, `inferred`,
   `value`, `class`, `task` and `note`. `inferred` (the text's reading) and `value` (the field) are
-  lists, items separated by `;` (`\;` in an item); `value` is `-` where the field is not written.
-  `location` is `path:line` at the commit read: the key's line in the front matter, or the end of
-  the block when the block does not write the key; a table's row. `task` is the migration task of the
+  lists, items separated by `;` (`\;` in an item). `value` is `-` where the field holds no items:
+  where it is not written, and where it is written but reads as none (an empty list, a key of a
+  proposal's head whose value does not read, a target-scope cell the grammar reads as empty). For a
+  record or a proposal, `location` tells the two apart; for a table's place, the note does (`the
+  field is not written yet` against `the field lacks what the old reading gives`; a P item or a
+  part name says the migration writes it). `location` is `path:line` at the commit read: the key's
+  line in the front matter, or the end of the block when the block does not write the key (for
+  `absorbs`, the line of `resolves`); a table's row. `task` is the migration task of the
   row's project (none for the frozen ones, `system` and `cas`): a record of `maintenance/` is
   koine's, and kyma's rows and those of the project table of `progress/README.md` go to koine's.
 - `source` is one of four groups, in this order in the file:
@@ -1158,11 +1163,12 @@ npm run -s sync -- --ref casxi-build=origin/main --out /path/to/scratch/data --d
     and 仓库 of the project table (T16);
   - `scope`: the target-scope tables (the three cells, S03), by entry and column: 版本, 实例化编号,
     代码, 所挂条目, 状态 and 前提, the old reading against the cell as the grammar reads it.
-- `class`: `a` the field is missing or lacks items and the text's reading is what it would hold
-  (backfill); `b` the text's reading is a misreading, or misses what the field holds, or reads a
-  key the record's kind does not have (it goes when the extractor switches to the fields); `c`
-  both are written and they conflict (the line decides, or a finding is registered). For a
-  record's key (design):
+- `class`: `a` the field is missing or lacks items and the text's reading is a candidate value for
+  it, which the line checks row by row when its migration task (`koine/0.3/C00`) freezes the list
+  at its start (backfill); `b` the text's reading is a misreading, or misses what the field holds,
+  or reads a key the record's kind does not have (it goes when the extractor switches to the
+  fields); `c` both are written and they conflict (the line decides, or a finding is registered).
+  For a record's key (design):
   - the block writes the key and the text gives nothing more: no row; it gives more: `c`, except
     `kind`, which is the front matter's (`b`, ADR-0081 decision 2);
   - a key the record's kind does not have (the kind its block writes, and that kind's keys in

@@ -14,7 +14,8 @@
 //
 // Each row has a class:
 //
-//   a  the field is missing (or lacks items) and the text's reading is what it would hold: backfill;
+//   a  the field is missing (or lacks items) and the text's reading is a candidate value for it, which the
+//      line checks row by row when its migration task (koine/0.3/C00) freezes the list at its start: backfill;
 //   b  the text's reading is a misreading, or misses what the field holds, or reads a key the record's kind
 //      does not have: it goes when the extractor switches to the fields (koine/0.3/A02/T01);
 //   c  both are written and they conflict: the line decides, or a finding is registered.
@@ -22,8 +23,11 @@
 // How a row gets its class is set out at `recordClass`, `proposalRows`, `planRows` and `scopeRows`. The list
 // is the extraction's (`npm run sync -- … --diff-list <file>`, main.ts) and written as one TSV in the
 // dialect of koine's data files (docs/governance/metadata.md#数据文件): `inferred` and `value` are lists,
-// `value` is `-` where the field is not written. Nothing here reads a fact from prose that the extractor
-// does not read already (ADR-0074 decision 4): both sides are readings the extractor has.
+// `value` is `-` where the field holds no items: not written, or written but read as none (an empty list, a
+// key of a proposal's head whose value does not read, a cell the grammar reads as empty); `location` (a
+// record's or proposal's key line, else the end of its block) or the note (a table place's) tells which. Nothing
+// here reads a fact from prose that the extractor does not read already (ADR-0074 decision 4): both sides
+// are readings the extractor has.
 
 import { splitFrontMatter } from '../parse/frontmatter.ts';
 import type { Doc, Edge, Entity, EntityId, LandingPart, ScopeItem, Task, Version, Project, Finding } from '../shared/model.ts';
