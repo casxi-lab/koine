@@ -177,7 +177,7 @@ describe('the head of a budget cell\'s first clause (T02)', () => {
   it('a first clause not written so has no head; the scale and limits stay the old reading\'s (D5)', () => {
     const old = parse(plan());
     expect(old.tasks.map(t => [t.budget.head, t.budget.size, t.budget.prLimit])).toEqual([[undefined, 'M', 3], [undefined, 'M', 3], [undefined, 'M', 3]]);
-    // The old reading reads no scale from the new writing; the head gives it (the migration window, koine/0.3/A02/T00 no 71, the last describe of this file).
+    // The old reading reads no scale from the new writing; the head gives it (the migration window, koine/0.3/A02/T00 no 71, the describe right after this one).
     expect(s.tasks.map(t => t.budget.size)).toEqual(['S', 'M', 'L']);
     expect(warnings(s).filter(m => m.includes('预算 does not start'))).toHaveLength(0);
     const units = ['PR', '批', 'atlas/ 的 PR'];
