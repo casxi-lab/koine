@@ -1780,19 +1780,20 @@ and `slots.set`'s `stage` defaults to the project's row (DD-233). An answer file
 directory (`artifacts/` beside the worktrees' root), as koine's `metadata.md` (事件) asks: a relative
 path is looked up there first, then from the working directory, and a file that lies in that
 directory is written relative to it (`answerFile` in `forms.ts`; found in the D5 trial, below).
-Beside them: `start <task> --record <path>` (the start's `claim.propose`, made when the start record's pull request opens), `submit
---draft <file>`, `take <prefix>`, `fill <file> …`, `flush`, `id verify` and `pending`. There is no
-`replay` and no `status`: the agent posts what waits itself, and every answer says what waits and
-what was refused when posted later.
+Beside them: `start <task> --record <path>` (the start's `claim.propose`, made when the start
+record's pull request opens), `submit --draft <file>`, `take <prefix>`, `fill <file> …`, `flush`,
+`id verify` and `pending`. There is no `replay` and no `status`: the agent posts what waits itself,
+and every answer says what waits and what was refused when posted later.
 
 - Preview and write. Without `--write` a command previews: the ledger agent's `preview` operation
   completes the drafts as a write would (`project`, `mode`, `source`, `actor`, `expect`, `id`; `at`
   by the agent's clock) and judges them with the guards, nothing signed or sent. With `--json` the
   standard output is the draft alone (the mode line and what waits go to the standard error; found
   in the D5 trial), which an agent or a workflow hands back; the session checks it and writes it as
-  it is with `submit --draft <file> --write` (the ids kept, so what is stored is what was previewed). With
-  `--write` the previewed drafts go to the agent; one refused for a stale `expect` is previewed again
-  on what the ledger now holds and sent once more, or the guard's reason is reported. The actor is
+  it is with `submit --draft <file> --write` (the ids kept, so what is stored is what was
+  previewed). With `--write` the previewed drafts go to the agent; one refused for a stale `expect`
+  is previewed again on what the ledger now holds and sent once more, or the guard's reason is
+  reported. The actor is
   `--session` (`project` by default), `--label` (or `ATLAS_SESSION_LABEL`) and `--role proof`.
 - The socket. `--socket` (`ATLAS_LEDGER_SOCKET`) and `--agent-user` (`ATLAS_LEDGER_AGENT_USER`, a user
   name or uid). Right after connecting, before a byte is sent, the tool reads the peer's credentials
