@@ -46,8 +46,8 @@ import { existsSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
-import { configureIds, idKeys, type IdKeys } from '../shared/ids.ts';
-import type { Checkpoint, Diagnostic, Entity, Milestone, Task, Time, Version } from '../shared/model.ts';
+import { configureIds, idKeys } from '../shared/ids.ts';
+import type { BundleIds, Checkpoint, Diagnostic, Entity, Milestone, Task, Time, Version } from '../shared/model.ts';
 import { checkTaskArtifacts, gitArtifacts } from './artifacts.ts';
 import { buildDiffList, diffListCounts, diffListTsv, type DiffRow } from './diff-list.ts';
 import { bareRefGate } from './gate.ts';
@@ -192,7 +192,7 @@ export async function buildBundle(ctx: ExtractCtx, opts: BundleOptions): Promise
   }
 }
 
-async function extractAndJoin(ctx: ExtractCtx, opts: BundleOptions, specDiagnostics: Diagnostic[], ids: IdKeys | undefined): Promise<JoinOutput> {
+async function extractAndJoin(ctx: ExtractCtx, opts: BundleOptions, specDiagnostics: Diagnostic[], ids: BundleIds | undefined): Promise<JoinOutput> {
   const timings = opts.timings ?? [];
   const env = opts.env ?? process.env;
   // The switched projects and their export (koine/0.3/A05/T02 D3), read once before the extractors that share it.
