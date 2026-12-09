@@ -32,7 +32,7 @@ import type { Checkpoint, Criterion, Diagnostic, Edge, Entity, Milestone, Projec
 import { parseCtx } from '../../extractor/lib/context.ts';
 import { parseMd } from '../../parse/md.ts';
 import {
-  krepiCodeParts, krepiCrossProject, parseCapabilities, parseInterfaces, parseKalyxScope, parseKosmoScope, parseKrepiCodes, parseKrepiScope, parseKytoScope,
+  krepiCodeParts, krepiCrossProject, parseCapabilities, parseCodeScope, parseInterfaces, parseKalyxScope, parseKrepiCodes, parseKrepiScope, parseKytoScope,
   parsePlans, parseProjectPlan, parseProjects, parseRelations, parseRoadmap, parseStagePlan, planPaths, reconcilePrereqs,
   scopeRelations, scopeRefs, versionLabel, type PlanVersion,
 } from '../../extractor/sources/plans.ts';
@@ -566,7 +566,7 @@ describe('target scopes', () => {
   });
 
   it('kosmo: code tables with landing lists and split parts', () => {
-    const r = parseKosmoScope(fixture('kosmo-target-scope-excerpt.md'), 'plans/kosmo-target-scope.md', ctx);
+    const r = parseCodeScope('kosmo', fixture('kosmo-target-scope-excerpt.md'), 'plans/kosmo-target-scope.md', ctx);
     const s01 = r.items.find(i => i.code === 'S01')!;
     expect(s01).toMatchObject({ id: 'scope:kosmo:S01', title: 'S01 显示协议 v0 与 Wayland 对照表', versions: ['kosmo@0.1', 'kosmo@0.4', 'kosmo@0.8', 'kosmo@1.0'], domain: 'S 显示协议与显示服务器' });
     expect(s01.version).toBeUndefined();
@@ -587,7 +587,7 @@ describe('target scopes', () => {
       '| C03 | 菜单、对话框、弹出层与命令面板 | 0.2 |',
       '| [C04](../README.md) | 滑杆与数值控件 | 0.5 |',
     ].join('\n');
-    const r = parseKosmoScope(text, 'plans/kosmo-target-scope.md', ctx);
+    const r = parseCodeScope('kosmo', text, 'plans/kosmo-target-scope.md', ctx);
     expect(r.items.map(i => [i.code, i.research])).toEqual([
       ['C01', { path: 'docs/research/kosmo-target/c-controls.md', anchor: 'c01-基础控件集' }],
       ['C02', { path: 'docs/research/kosmo-target/c-controls.md', anchor: 'c02-文字框与多行文字区' }],

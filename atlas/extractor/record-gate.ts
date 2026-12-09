@@ -44,7 +44,8 @@ import { splitFrontMatter } from '../parse/frontmatter.ts';
 import type { Day } from '../shared/model.ts';
 import { enumeration } from './lib/spec.ts';
 import { isDataFile, readTsv, tsvItems, tsvValue } from './lib/tsv.ts';
-import { RECORD_DIRS } from './sources/front-matter.ts';
+import { projectPattern } from './lib/projects.ts';
+import { recordDirs } from './sources/front-matter.ts';
 import { budgetUnit, cellProblem, structureOnly, type GateRules, type SpecProblem } from './spec-gate.ts';
 
 /** What the record checks read from the spec page beyond lib/spec.ts. */
@@ -100,15 +101,15 @@ export function readRecordRules(specText: string, spec: GateRules['spec']): Reco
   return { requiredFrom, reviewKinds, results };
 }
 
-/** A dated record of a record directory, and its file name's day. */
-const DATED_RECORD = new RegExp(`^progress/history/(?:${RECORD_DIRS.join('|')})/(\\d{4}-\\d{2}-\\d{2})-[a-z0-9][a-z0-9.-]*\\.md$`);
+/** A dated record of a record directory (recordDirs), and its file name's day. */
+const datedRecord = () => projectPattern('dated-record', () => new RegExp(`^progress/history/(?:${recordDirs().join('|')})/(\\d{4}-\\d{2}-\\d{2})-[a-z0-9][a-z0-9.-]*\\.md$`));
 
 /**
  * The file name's day of a dated record of a record directory, or undefined (gate.ts's `recordDay` is
  * that of any file under progress/history/, archived ones too).
  */
 export function datedRecordDay(path: string): Day | undefined {
-  return DATED_RECORD.exec(path)?.[1] as Day | undefined;
+  return datedRecord().exec(path)?.[1] as Day | undefined;
 }
 
 /**

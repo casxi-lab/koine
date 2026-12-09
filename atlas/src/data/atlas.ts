@@ -3,7 +3,7 @@
 import type {
   Core, Doc, Edge, Entity, EntityId, EntityKind, ProjectId, RepoInfo,
 } from '@shared/model';
-import { configureIds } from '../../shared/ids.ts';
+import { configureIds, configureStaged, ownWorkShape } from '../../shared/ids.ts';
 
 /** The entity type(s) of a kind. ('record' and 'adr' also match Doc, whose kind can be either.) */
 export type EntityOfKind<K extends EntityKind> = Extract<Entity, { kind: K }>;
@@ -88,9 +88,24 @@ function orderedChildren(e: Entity): EntityId[] | undefined {
   }
 }
 
+/**
+ * The projects whose work IDs are staged, read from a bundle's own structure, for a bundle whose Core.ids does not name
+ * them (an atlas/ before koine/0.3/A02/T02 wrote it: no Core.ids, or one without `staged`): the projects of its version
+ * entities (`<project>@<x.y>`), in their order, but those whose work IDs keep their own shapes (System's and CAS's,
+ * shared/ids.ts ownWorkShape). Only the entities' kind and project are read, no text.
+ */
+export function stagedProjectsOf(core: Core): string[] {
+  const out = new Set<string>();
+  for (const e of core.entities) if (e.kind === 'version' && !ownWorkShape(e.project)) out.add(e.project);
+  return [...out];
+}
+
 export function buildAtlas(core: Core): Atlas {
-  // The identifier grammar takes its keys from the bundle (the table spec the extractor read).
-  if (core.ids) configureIds(core.ids);
+  // The identifier grammar takes its keys from the bundle (the table spec the extractor read); a bundle that does not
+  // name its staged projects has them read from its version entities, its other keys left as they are without Core.ids.
+  const staged = core.ids?.staged ?? stagedProjectsOf(core);
+  if (core.ids) configureIds({ ...core.ids, staged });
+  else configureStaged(staged);
   const repos = new Map(core.repos.map(r => [r.key, r]));
   const byId = new Map<EntityId, Entity>();
   const docs = new Map<EntityId, Doc>();

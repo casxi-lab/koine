@@ -5,8 +5,9 @@
 //   catalogue plans/krepi-target-codes.md;
 // - kalyx: codes (地基组件, 旧项, and the archived CAS subfeature codes A1–Q7, X1–X8) placed by the
 //   整体落点 table (one version) and the 拆分的代码 table (several versions);
-// - kosmo: 197 codes in the 代码目录 tables (代码 | 名称 | 落点), split codes in 拆分的代码; koine (ADR-0054)
-//   the same, with a 内容 column between 名称 and 落点 (代码 | 名称 | 内容 | 落点);
+// - kosmo: 197 codes in the 代码目录 tables (代码 | 名称 | 落点, L02), split codes in 拆分的代码 (L07); koine
+//   (ADR-0054) the same, with a 内容 column between 名称 and 落点 (代码 | 名称 | 内容 | 落点, L03); every other
+//   founded project without tables of its own the same as kosmo (parseCodeScope, koine/0.3/A02/T02 D3);
 // - kyto: items keyed by 「name」 (条目 | 内容 | … | 前提 | 落点（横握；翻盖；共用） | 状态); older commits
 //   had no 落点 column (前提与最早承接时点 instead of 前提): then 状态 says which are instantiated in 0.1
 //   and the rest go to the open-ended version. The 代码 column of that table is not read. The
@@ -38,6 +39,7 @@ import { posix } from 'node:path';
 import type { Diagnostic, Edge, EntityId, EntryRef, LandingPart, Md, ProjectId, ScopeCells, ScopeCodePart, ScopeItem } from '../../shared/model.ts';
 import { parseWorkId, scanRefs } from '../../shared/ids.ts';
 import { diag, type ParseCtx } from '../lib/context.ts';
+import { alternation, projectNames } from '../lib/projects.ts';
 import { parseMd, type MdDoc, type MdRow, type MdSection, type MdTable } from '../../parse/md.ts';
 import { codeShape } from '../lib/vocab.ts';
 import { bindTable, cellAt, headerText, plainAt, tableSpec, typedTables, type BoundTable } from '../lib/spec.ts';
@@ -650,17 +652,14 @@ export function parseKalyxScope(text: string, path: string, ctx: ParseCtx, archi
   return out;
 }
 
-/** `order`: kosmo's version ids in the version table's order, for the cells 三格的文法 reads. */
-export function parseKosmoScope(text: string, path: string, ctx: ParseCtx, order: readonly EntityId[] = []): ScopeParse {
-  return parseCodeScope('kosmo', text, path, ctx, order);
-}
-
-/** koine: the code catalogue of kosmo with a 内容 column (代码 | 名称 | 内容 | 落点), which becomes the item text. */
-export function parseKoineScope(text: string, path: string, ctx: ParseCtx, order: readonly EntityId[] = []): ScopeParse {
-  return parseCodeScope('koine', text, path, ctx, order);
-}
-
-function parseCodeScope(project: ProjectId, text: string, path: string, ctx: ParseCtx, order: readonly EntityId[]): ScopeParse {
+/**
+ * The target scope of a project without tables of its own (kosmo, koine and every project founded later; koine/0.3/A02/T02
+ * D3): the code catalogue's tables under `## 代码目录` (L02: 代码 | 名称 | 落点; koine's L03 with a 内容 column, which
+ * becomes the item text) and the split codes (L07), each code by the shapes of the project's row of the key table
+ * (lib/vocab.ts codeShape), its landing, parts and instantiation ids read by 三格的文法 into `cells`. `order`: the
+ * project's version ids in the version table's order, for the cells 三格的文法 reads.
+ */
+export function parseCodeScope(project: ProjectId, text: string, path: string, ctx: ParseCtx, order: readonly EntityId[] = []): ScopeParse {
   const doc = parseMd(text);
   const out: ScopeParse = { items: [], diagnostics: [] };
   const reading = cellReading(project, order);
@@ -727,7 +726,8 @@ function dupes(out: ScopeParse, path: string, ctx: ParseCtx): void {
 
 // ---- target-scope relations ----
 
-const PROJECT_WORD = '(krepi|kalyx|kosmo|kyto|koine)';
+/** A project's name in a reference: a founded project of the key table (lib/projects.ts), as group 1. */
+const projectWord = () => `(${alternation(projectNames().founded)})`;
 
 /** A 「name」 reference: "kyto 目标全集「X」", "krepi 0.5「X」", "0.2「X」「Y」", "「X」" (`project` undefined). */
 export interface ScopeRef { project?: string; name: string; start: number; end: number }
@@ -735,7 +735,7 @@ export interface ScopeRef { project?: string; name: string; start: number; end: 
 /** 「name」 references of `raw`; names chained after one prefix ("0.3「X」「Y」") share it and its offsets. */
 export function scopeRefs(raw: string): ScopeRef[] {
   const out: ScopeRef[] = [];
-  const re = new RegExp(`(?:(?<![0-9A-Za-z_/])${PROJECT_WORD}\\s*)?(?:目标全集\\s*)?(?:\\d+\\.\\d+\\s*)?((?:「[^」]+」)+)`, 'g');
+  const re = new RegExp(`(?:(?<![0-9A-Za-z_/])${projectWord()}\\s*)?(?:目标全集\\s*)?(?:\\d+\\.\\d+\\s*)?((?:「[^」]+」)+)`, 'g');
   for (const m of raw.matchAll(re)) {
     for (const n of m[2].matchAll(/「([^」]+)」/g)) {
       out.push({ ...(m[1] ? { project: m[1] } : {}), name: n[1].trim(), start: m.index!, end: m.index! + m[0].length });
@@ -843,7 +843,7 @@ export function krepiCrossProject(text: string, path: string, ctx: ParseCtx, has
   const unresolved: string[] = [];
   for (const row of t.rows) {
     const projCell = plain(cellAt(b, row, 0) ?? '');
-    const projects = uniq([...projCell.matchAll(new RegExp(PROJECT_WORD, 'g'))].map(m => m[1]).concat(/CAS/.test(projCell) ? ['kalyx'] : []))
+    const projects = uniq([...projCell.matchAll(new RegExp(projectWord(), 'g'))].map(m => m[1]).concat(/CAS/.test(projCell) ? ['kalyx'] : []))
       .filter(p => p !== 'krepi');
     const name = plain(cellAt(b, row, 1) ?? '');
     const landing = cellAt(b, row, 3) ?? '';

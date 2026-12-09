@@ -345,8 +345,12 @@ describe('exit codes', () => {
     const other = join(tmp.dir, 'bad');
     const k = join(other, 'casxi-build');
     initRepo(k, 'https://github.com/casxi-lab/koine.git');
-    // A stage plan without a milestone table or a queue is an error of the extractor.
-    commitFiles(k, { 'plans/kosmo-0.1.md': `# kosmo 0.1\n\n| Task ID | 交付物 | 验收依赖 | 完成判据 | 不含 | 预算 |\n| --- | --- | --- | --- | --- | --- |\n${ROWS[0]}\n` }, 'base');
+    // A stage plan without a milestone table or a queue is an error of the extractor. The table spec names the projects
+    // replayed (replayProjects: kosmo is founded in its project key table).
+    commitFiles(k, {
+      'docs/governance/metadata.md': SPEC_PAGE_IN_REPOS,
+      'plans/kosmo-0.1.md': `# kosmo 0.1\n\n| Task ID | 交付物 | 验收依赖 | 完成判据 | 不含 | 预算 |\n| --- | --- | --- | --- | --- | --- |\n${ROWS[0]}\n`,
+    }, 'base');
     commitFiles(k, { [T00_START]: record('start', T(0), ['x']) }, 'start');
     const head = commitFiles(k, { [`${H}/2026-11-03-f00-t00-close.md`]: record('close', T(0), ['x']) }, 'close');
     const r = await run(['--work', join(tmp.dir, 'w-bad'), '--ref', `casxi-build=${head}`], { ...process.env, CASXI_REPOS: other });

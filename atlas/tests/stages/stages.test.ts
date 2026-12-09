@@ -12,6 +12,8 @@ import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 import { isMarkdownDocument } from '../../extractor/lib/context.ts';
+import { foundedProjects } from '../../extractor/lib/projects.ts';
+import { parseTableSpec, withTableSpec } from '../../extractor/lib/spec.ts';
 import { parseStagePlan } from '../../extractor/sources/plans-stage.ts';
 import { checkStages, rangeMembers, retiredExempt, stageDocuments } from '../../extractor/sources/stages.ts';
 import {
@@ -761,7 +763,8 @@ describe('the task tables (0.3\'s DD-221)', () => {
 
 describe('RepositoryStages', () => {
   // This checkout's stage plans and status pages (plans/*.md, progress/projects/*.md and the overview, as the checker's
-  // test read them) satisfy the checks, each project with tasks.
+  // test read them) satisfy the checks, each project with tasks: every founded project of this checkout's project key
+  // table, read with this checkout's spec (koine/0.3/A02/T02 no 147).
   const KOINE = fileURLToPath(new URL('../../../', import.meta.url));
   const files = new Map<string, string>();
   for (const dir of ['plans', 'progress/projects']) {
@@ -771,11 +774,15 @@ describe('RepositoryStages', () => {
     }
   }
   files.set('progress/README.md', readFileSync(join(KOINE, 'progress/README.md'), 'utf8'));
+  const spec = parseTableSpec(readFileSync(join(KOINE, 'docs/governance/metadata.md'), 'utf8'), ctx).spec!;
 
-  for (const [name, project] of [['current stage files are valid', 'krepi'], ['current kalyx stage files are valid', 'kalyx'],
-    ['current kosmo stage files are valid', 'kosmo'], ['current kyto stage files are valid', 'kyto'], ['current koine stage files are valid', 'koine']] as const) {
-    it(name, () => {
-      const r = checkStages({ files, projects: [project] }, ctx);
+  it('has founded projects', () => {
+    expect(foundedProjects(spec).length).toBeGreaterThan(0);
+  });
+
+  for (const project of foundedProjects(spec)) {
+    it(`current ${project} stage files are valid`, () => {
+      const r = withTableSpec(spec, () => checkStages({ files, projects: [project] }, ctx));
       expect(r.diagnostics.map(d => d.message)).toEqual([]);
       expect(r.counts.get(project)!.tasks).toBeGreaterThan(0);
     });

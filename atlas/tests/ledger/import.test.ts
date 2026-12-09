@@ -32,6 +32,8 @@ import { importDrafts } from '../../ledger/import/write.ts';
 import type { ReconcilePlan } from '../../ledger/reconcile/decide.ts';
 import { CliGit } from '../../ledger/reconcile/git.ts';
 import { Reconciler, RECONCILER_ACTOR, type ReconcileState } from '../../ledger/reconcile/reconcile.ts';
+import { tableSpec, useTableSpecOutsideRuns } from '../../extractor/lib/spec.ts';
+import { configureIds, idKeys } from '../../shared/ids.ts';
 import { genesisFacts } from '../../shared/ledger/genesis.ts';
 import { jcs } from '../../shared/ledger/jcs.ts';
 import { replay } from '../../shared/ledger/projection.ts';
@@ -228,6 +230,29 @@ describe('the import of the five samples (D1: no 1–22)', () => {
       ['DD-205', { defers: ['DD-205'] }, 'progress/history/koine/2026-12-06-a05-t01-start.md'],
       ['MD-26', { absorbs: ['MD-26'] }, 'progress/history/kyto/2026-11-20-e00-t00-close.md'],
     ]);
+  });
+
+  it('reads the 承接任务 column outside a run as in one: the command and the mirror install no spec (koine/0.3/A02/T02)', LIMIT, async () => {
+    // tests/lib/spec-setup.ts installs a spec and the id keys for every test file; ledger:import and the mirror run with
+    // neither, as a process that has not configured them: the column takes the founded projects of the commit's spec.
+    const r = new Repo();
+    const inRun = await imported(r);
+    const spec0 = tableSpec(), keys0 = idKeys();
+    useTableSpecOutsideRuns(undefined);
+    configureIds({ repos: [], findings: [], decisions: [] });
+    let outside: ImportResult;
+    try {
+      expect(tableSpec()).toBeUndefined();
+      outside = await imported(r);
+    } finally {
+      useTableSpecOutsideRuns(spec0);
+      configureIds(keys0);
+    }
+    expect(factOf(outside, 'finding.row', 'KD-300')!.value.assignees).toEqual(['krepi/0.1/F00/T01', 'krepi/0.1/V00/T01']);
+    expect(outside.facts.filter(f => f.fact === 'finding.row' && (f.value.assignees as string[]).length > 0).length).toBeGreaterThan(0);
+    expect(outside.candidates.filter(c => c.field === 'assignees')).toEqual(inRun.candidates.filter(c => c.field === 'assignees'));
+    expect(jcs(draftsOf(outside, r.head()))).toBe(jcs(draftsOf(inRun, r.head())));
+    expect(jcs(outside.candidates)).toBe(jcs(inRun.candidates));
   });
 
   it('the candidate table: the line, where the value came from and why someone looks (no 9, 10, 13, 17, 22)', LIMIT, async () => {

@@ -98,3 +98,15 @@ export const LEGACY_DECISION_LETTERS: readonly { letter: string; project: 'kyma'
   { letter: 'E', project: 'kyma', pages: 'the archived kyma status page and its history (OD-E…)' },
   { letter: '', project: 'system', pages: 'the archived System status page and its history (OD-NN)' },
 ];
+
+/**
+ * The archived and frozen projects whose old writings stay read (lib/projects.ts): rows of the project key table whose
+ * 主线字母 is "—", so not founded. `streams`: the stream letters of the stage IDs their history writes, read as staged
+ * IDs (shared/ids.ts); `stages`: it had stage plans (the timeline's burn-up). Their status pages, stage plans and
+ * record directories keep their paths in history (progress/projects/<p>…, plans/<p>-<x.y>.md, progress/history/<p>/).
+ */
+export const LEGACY_PROJECTS: readonly { project: string; streams?: string; stages: boolean; pages: string }[] = [
+  { project: 'kyma', streams: 'EMHF', stages: true, pages: 'kyma 0.1 (archive/plans/archive/kyma-0.1.md) and the IDs its history writes (kyma/0.1/E00/T00), merged into kyto (ADR-0036)' },
+  { project: 'cas', stages: true, pages: 'CAS 0.5 (archive/plans/archive/cas-0.5.md), frozen; its IDs are cas/<x.y>/<M><nn> and cas/<M><nn> (shared/ids.ts)' },
+  { project: 'system', stages: false, pages: 'System (archive/plans/archive/system.md), frozen; its IDs are system/<M><nn> (shared/ids.ts)' },
+];

@@ -10,8 +10,11 @@
 import type { EntityId } from './model.ts';
 import type { PointerKind, SegmentKind } from './slice.ts';
 
-/** The five projects whose tasks are replayed, in output order. */
-export type ReplayProject = 'krepi' | 'kalyx' | 'kosmo' | 'kyto' | 'koine';
+/**
+ * A project whose tasks are replayed: a founded project of the project key table of koine's
+ * docs/governance/metadata.md at C (replay/main.ts replayProjects), in the table's order in the output.
+ */
+export type ReplayProject = string;
 
 /**
  * A repository the run read: its key and the commit (C for koine, the pinned head for the others).
@@ -210,7 +213,7 @@ export interface Replay {
   repos: ReplayRepo[];
   /** Repositories with no checkout or no head: not pinned, so the bundles do not read them. */
   unread: string[];
-  /** The five projects in ReplayProject order (each also when it has no task), and the five together. */
+  /** The projects in ReplayProject order (each also when it has no task), and all of them together. */
   projects: ReplayStats[];
   total: ReplayStats;
   /** The two summary values: the five projects' recall (reading A) and krepi's largest must-read. */

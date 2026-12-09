@@ -1,11 +1,12 @@
 // Replay command (`npm run replay -- --work <dir>`): how well the slice command covers what start
-// records cite. For every task of krepi, kalyx, kosmo, kyto and koine that has both a start and a
-// close record at the replay commit C, it finds A, the oldest commit of C's history that adds the
-// task's start record, and S, A's first parent ("before the start"); runs the extractor at S with
-// the other repositories pinned, into the work directory; slices the task there with the slice
-// command (slice/main.ts, called as it is: its reading is what is measured); and judges each document
-// the start record cites, read at C, against that slice. The figures (shared/replay.ts) are per
-// project and for the five together: the recall, the pairs by status and coverage, the slice's
+// records cite. For every task of the projects replayed (the founded projects of the project key
+// table at C, replayProjects: krepi, kalyx, kosmo, kyto and koine at the time of writing) that has
+// both a start and a close record at the replay commit C, it finds A, the oldest commit of C's
+// history that adds the task's start record, and S, A's first parent ("before the start"); runs
+// the extractor at S with the other repositories pinned, into the work directory; slices the task
+// there with the slice command (slice/main.ts, called as it is: its reading is what is measured);
+// and judges each document the start record cites, read at C, against that slice. The figures (shared/replay.ts) are per
+// project and for all of them together: the recall, the pairs by status and coverage, the slice's
 // bytes and the must-read (the bytes kept plus the routine documents' bytes at S).
 //
 // Options: `--ref casxi-build=<rev>` is C (default origin/main, else main); `--ref <key>=<rev>`
@@ -15,8 +16,8 @@
 // Nothing else is written. Repositories are found as the extractor finds them (CASXI_REPOS, else
 // under REPOSITORY_ROOT) and read with read-only git only (GIT_OPTIONAL_LOCKS=0, nothing fetched).
 //
-// `--active <project>` (krepi, kalyx, kosmo, kyto or koine) takes C as the start commit instead
-// and replays no closed task: it makes the bundle of C (the same pins and reuse), takes the entries
+// `--active <project>` (one of the projects replayed, checked once C is read) takes C as the start
+// commit instead and replays no closed task: it makes the bundle of C (the same pins and reuse), takes the entries
 // of the project's current stage that the extractor puts in an active slot by TS-17
 // (Task.activeComputed), slices each at C and gives its must-read, the bytes kept plus the routine
 // documents' bytes at C; `--json` writes one ReplayActive. The stage gate's item 2 reads it.
@@ -51,7 +52,10 @@ import type {
   ReplayRepo, ReplayStats, ReplayTask, Share, Spread,
 } from '../shared/replay.ts';
 import type { PointerKind, SegmentKind, Slice } from '../shared/slice.ts';
+import { parseCtx } from '../extractor/lib/context.ts';
 import { isEntryPoint } from '../extractor/lib/entry.ts';
+import { foundedProjects } from '../extractor/lib/projects.ts';
+import { parseTableSpec, SPEC_PAGE } from '../extractor/lib/spec.ts';
 import { splitFrontMatter } from '../parse/frontmatter.ts';
 import { parseMd } from '../parse/md.ts';
 import { GitRepo } from '../extractor/lib/git.ts';
@@ -67,9 +71,26 @@ const ROOT = fileURLToPath(new URL('..', import.meta.url));
 const EXTRACTOR = join(ROOT, 'extractor', 'main.ts');
 const BUILD = 'casxi-build';
 
-/** The projects replayed, in output order, and the implementation projects among them. */
-export const PROJECTS: readonly ReplayProject[] = ['krepi', 'kalyx', 'kosmo', 'kyto', 'koine'];
+/** The implementation projects among the projects replayed (their repositories are read for the citations). */
 const IMPLEMENTATION = new Set(['krepi', 'kalyx', 'kosmo', 'kyto']);
+
+/** `a, b or c`: the projects as the messages name them. */
+const named = (projects: readonly string[]) => (projects.length > 1 ? `${projects.slice(0, -1).join(', ')} or ${projects.at(-1)}` : projects.join(''));
+
+/**
+ * The projects replayed, in output order: the founded projects of the project key table (extractor/lib/projects.ts) of
+ * koine's docs/governance/metadata.md at C, or, for a C before the table spec, at koine's main head, as the extractor
+ * reads such a commit (extractor/lib/spec.ts).
+ */
+export async function replayProjects(koine: GitRepo, c: string): Promise<readonly ReplayProject[]> {
+  const at = async (rev: string) => {
+    const text = await koine.readFile(rev, SPEC_PAGE);
+    return text === undefined ? undefined : parseTableSpec(text, parseCtx(rev)).spec;
+  };
+  const main = (await koine.resolveRef('origin/main')) ?? (await koine.resolveRef('main'));
+  const spec = (await at(c)) ?? (main ? await at(main) : undefined);
+  return spec ? foundedProjects(spec) : [];
+}
 
 /** The routine reading at S: these files, the project's delivery plan, the stage's plan and status
  *  page, and every file under these directories. */
@@ -88,15 +109,19 @@ export interface ReplayOptions {
   /** `--work <dir>`, resolved from the cwd. */
   work: string;
   json: boolean;
-  /** `--active <project>`: the must-read of the project's entries in an active slot at C. */
+  /** `--active <project>`: the must-read of the project's entries in an active slot at C (one of `projects`). */
   active?: ReplayProject;
 }
 
 /** A command line `parseReplayArgs` rejects; the message says why. */
 export class UsageError extends Error {}
 
-/** Parse the command line of `npm run replay`; throws UsageError. */
-export function parseReplayArgs(argv: readonly string[]): ReplayOptions {
+/**
+ * Parse the command line of `npm run replay`; throws UsageError. `projects`: those `--active` may name (by default the
+ * founded projects of the table spec the parsers see outside a run); null: any, to be checked against those at C
+ * (`checkActive`, as `replay` does once it has read C).
+ */
+export function parseReplayArgs(argv: readonly string[], projects: readonly string[] | null = foundedProjects()): ReplayOptions {
   let values: { ref?: string[]; work?: string; json?: boolean; active?: string[] };
   try {
     ({ values } = parseArgs({
@@ -111,8 +136,9 @@ export function parseReplayArgs(argv: readonly string[]): ReplayOptions {
   let active: ReplayProject | undefined;
   for (const p of values.active ?? []) {
     if (active !== undefined) throw new UsageError(`--active ${p}: --active is given more than once`);
-    if (!(PROJECTS as readonly string[]).includes(p)) throw new UsageError(`--active ${p}: unknown project (known: ${PROJECTS.join(', ')})`);
-    active = p as ReplayProject;
+    if (projects !== null) checkActive(p, projects);
+    else if (!/^[a-z]+$/.test(p)) throw new UsageError(`--active ${p}: unknown project`);
+    active = p;
   }
   const revs: Record<string, string> = {};
   for (const spec of values.ref ?? []) {
@@ -125,6 +151,11 @@ export function parseReplayArgs(argv: readonly string[]): ReplayOptions {
   }
   if (values.work === undefined || values.work === '') throw new UsageError('missing --work <dir>');
   return { revs, work: resolve(values.work), json: values.json ?? false, ...(active !== undefined ? { active } : {}) };
+}
+
+/** Throws UsageError when `project` is not one of `projects` (the projects replayed). */
+export function checkActive(project: string, projects: readonly string[]): void {
+  if (!projects.includes(project)) throw new UsageError(`--active ${project}: unknown project (known: ${projects.join(', ')})`);
 }
 
 // ------------------------------------------------------------------------------------------------
@@ -294,8 +325,10 @@ export function backtickRefs(body: string): string[] {
 // ------------------------------------------------------------------------------------------------
 // Tasks
 
-const RECORD = /^progress\/history\/(krepi|kalyx|kosmo|kyto|koine)\/\p{Nd}{4}-\p{Nd}{2}-\p{Nd}{2}-.*\.md$/u;
-const TASK_ID = /^(krepi|kalyx|kosmo|kyto|koine)\/[^/]+\//;
+/** A dated history record of one of `projects`. */
+const recordOf = (projects: readonly string[]) => new RegExp(`^progress\\/history\\/(?:${projects.join('|') || '(?!)'})\\/\\p{Nd}{4}-\\p{Nd}{2}-\\p{Nd}{2}-.*\\.md$`, 'u');
+/** A task id of one of `projects`. */
+const taskIdOf = (projects: readonly string[]) => new RegExp(`^(?:${projects.join('|') || '(?!)'})\\/[^/]+\\/`);
 
 /** A record's front matter, as the extractor parses it (parse/frontmatter.ts). */
 function front(text: string): { data: Record<string, unknown>; body: string } {
@@ -306,10 +339,11 @@ function front(text: string): { data: Record<string, unknown>; body: string } {
 const str = (v: unknown) => (typeof v === 'string' ? v : undefined);
 const strings = (v: unknown) => (Array.isArray(v) ? v.filter((x): x is string => typeof x === 'string') : []);
 
-/** The history records of the five projects at a commit with a `task`, by task: path and kind, in path order. */
-export async function taskRecords(tree: Tree): Promise<Map<EntityId, { path: string; kind: string }[]>> {
+/** The history records of `projects` at a commit with a `task`, by task: path and kind, in path order. */
+export async function taskRecords(tree: Tree, projects: readonly ReplayProject[]): Promise<Map<EntityId, { path: string; kind: string }[]>> {
   const out = new Map<EntityId, { path: string; kind: string }[]>();
-  for (const path of [...tree.sizes.keys()].filter(p => RECORD.test(p)).sort(byCode)) {
+  const record = recordOf(projects);
+  for (const path of [...tree.sizes.keys()].filter(p => record.test(p)).sort(byCode)) {
     const { data } = front((await tree.text(path)) ?? '');
     const task = str(data.task);
     if (!task) continue;
@@ -665,23 +699,26 @@ export async function openHeads(revs: Readonly<Record<string, string>>, env: Env
 }
 
 /**
- * Replay `candidates` (tasks of the records at C) with the bundles under `work`. `progress` gets
- * one line per bundle.
+ * Replay `candidates` (tasks of the records at C) of `projects` (replayProjects) with the bundles under `work`.
+ * `progress` gets one line per bundle.
  */
-export async function measure(heads: Heads, treeC: Tree, candidates: readonly Candidate[], work: string, env: Env, progress: (line: string) => void): Promise<Outcome> {
+export async function measure(
+  heads: Heads, treeC: Tree, candidates: readonly Candidate[], projects: readonly ReplayProject[], work: string, env: Env, progress: (line: string) => void,
+): Promise<Outcome> {
   const { koine, pins } = heads;
   const repos = new RepoReader(new Map(pins.filter(p => IMPLEMENTATION.has(p.key)).map(p => [p.key, p.head])), env);
   try {
     const tasks: ReplayTask[] = [];
     const excluded: ReplayExcluded[] = [];
     const pairs: ReplayPair[] = [];
-    const project = (t: EntityId) => t.split('/')[0] as ReplayProject;
+    const project = (t: EntityId) => t.split('/')[0];
+    const taskId = taskIdOf(projects);
     // A and S of each candidate, grouped by S in task order.
     const byS = new Map<string, { c: Candidate; added: string }[]>();
     for (const c of candidates) {
       const base = { task: c.task, project: project(c.task), start: c.start };
-      if (!TASK_ID.test(c.task)) {
-        excluded.push({ ...base, reason: 'the task id is not of krepi, kalyx, kosmo, kyto or koine' });
+      if (!taskId.test(c.task)) {
+        excluded.push({ ...base, reason: `the task id is not of ${named(projects)}` });
         continue;
       }
       const added = (await koine.run(['log', '--diff-filter=A', '--format=%H', heads.c.head, '--', c.start])).split('\n').filter(l => l !== '').at(-1);
@@ -724,12 +761,13 @@ export async function measure(heads: Heads, treeC: Tree, candidates: readonly Ca
     excluded.sort(order);
     const rank = new Map(tasks.map((t, i) => [t.task, i]));
     pairs.sort((a, b) => rank.get(a.task)! - rank.get(b.task)!);
-    const projects = PROJECTS.map(p => stats(p, tasks.filter(t => t.project === p), excluded.filter(e => e.project === p).length, pairs));
+    const figures = projects.map(p => stats(p, tasks.filter(t => t.project === p), excluded.filter(e => e.project === p).length, pairs));
     const total = stats('total', tasks, excluded.length, pairs);
-    const krepi = projects[0].mustRead;
+    // The summary's second value is krepi's largest must-read (shared/replay.ts), by its key.
+    const krepi = figures.find(f => f.project === 'krepi')?.mustRead ?? { median: null, max: null };
     return {
       replay: {
-        repos: [heads.c, ...pins], unread: heads.unread, projects, total,
+        repos: [heads.c, ...pins], unread: heads.unread, projects: figures, total,
         summary: { recall: total.recall, krepiMustRead: { max: krepi.max, ...(krepi.task ? { task: krepi.task } : {}) } },
         tasks, excluded, pairs,
       },
@@ -873,15 +911,24 @@ export interface ReplayRun {
 /** `npm run replay` with `argv` (the arguments after the script) and `env`; `progress` gets the bundle lines. */
 export async function replay(argv: readonly string[], env: Env = process.env, progress: (line: string) => void = () => {}): Promise<ReplayRun> {
   let opts: ReplayOptions;
-  try {
-    opts = parseReplayArgs(argv);
-  } catch (e) {
+  const usage = (e: unknown): ReplayRun => {
     if (!(e instanceof UsageError)) throw e;
     return { code: 2, stdout: '', stderr: `${e.message}\n${USAGE}\n` };
+  };
+  try {
+    opts = parseReplayArgs(argv, null);
+  } catch (e) {
+    return usage(e);
   }
   const heads = await openHeads(opts.revs, env);
   if ('error' in heads) return { code: 1, stdout: '', stderr: `${heads.error}\n` };
   try {
+    const projects = await replayProjects(heads.koine, heads.c.head);
+    try {
+      if (opts.active !== undefined) checkActive(opts.active, projects);
+    } catch (e) {
+      return usage(e);
+    }
     const treeC = await Tree.read(heads.koine, heads.c.head);
     if (opts.active !== undefined) {
       mkdirSync(opts.work, { recursive: true });
@@ -889,9 +936,9 @@ export async function replay(argv: readonly string[], env: Env = process.env, pr
       if ('error' in out) return { code: 1, stdout: '', stderr: `${out.error}\n` };
       return { code: 0, stdout: opts.json ? `${JSON.stringify(out.active, null, 2)}\n` : formatActive(out.active), stderr: '' };
     }
-    const candidates = closedTasks(await taskRecords(treeC));
+    const candidates = closedTasks(await taskRecords(treeC, projects));
     mkdirSync(opts.work, { recursive: true });
-    const out = await measure(heads, treeC, candidates, opts.work, env, progress);
+    const out = await measure(heads, treeC, candidates, projects, opts.work, env, progress);
     if ('error' in out) return { code: 1, stdout: '', stderr: `${out.error}\n` };
     return { code: 0, stdout: opts.json ? `${JSON.stringify(out.replay, null, 2)}\n` : formatText(out.replay), stderr: '' };
   } finally {

@@ -9,13 +9,15 @@
 // did; the function itself reads neither):
 // - COMPLETE: closed; PLANNED: not started;
 // - IN PROGRESS: started, and not yet yielded: its batch counts as in flight, so outside the first N it
-//   stays listed until the page says BLOCKED (TS-18); in koine, a note that says 纯等待负责人决定 or
+//   stays listed until the page says BLOCKED (TS-18); in koine (PROJECT_RULES.noteWaits of
+//   extractor/lib/projects.ts), a note that says 纯等待负责人决定 or
 //   决定后收尾 is the wait `owner-decision` or `after-decision` (the first such task of the queue is the
 //   one passed over: the page gives no time of arrival);
 // - BLOCKED: started; runnable when the note says only TS-18 (not 负责人暂停, TS-07, TS-11 or 停止条件),
 //   else stopped (a pause when the note says 负责人暂停);
 // - a reserved row is runnable when an OPEN finding of its stage names it (`reservedRunnable`).
 
+import { ruleHas } from './lib/projects.ts';
 import { factsIndex, ledgerFacts } from '../shared/ledger/facts.ts';
 import { activeSlots, type LedgerFacts, type PlanStage, type PlanTask, type Slots, type TaskFacts } from '../shared/ledger/next.ts';
 import { replay, type LedgerEvent } from '../shared/ledger/projection.ts';
@@ -33,8 +35,11 @@ export interface PageTask {
   reserved?: unknown;
 }
 
-/** A decision task koine passes over: its status note says one of these (TS-17, koine's cell, before the cutover). */
-const KOINE_WAITS: readonly [RegExp, string][] = [[/纯等待负责人决定/, 'owner-decision'], [/决定后收尾/, 'after-decision']];
+/**
+ * A decision task passed over: its status note says one of these (TS-17, koine's cell, before the cutover), in the
+ * projects of PROJECT_RULES.noteWaits.
+ */
+const NOTE_WAITS: readonly [RegExp, string][] = [[/纯等待负责人决定/, 'owner-decision'], [/决定后收尾/, 'after-decision']];
 
 /** BLOCKED only because the task is outside the active slots (TS-18), not by a stop condition or a pause. */
 function blockedOnlyBySlot(note: string | undefined): boolean {
@@ -53,7 +58,7 @@ export function pageFacts(project: string, work: Work | undefined, note: string 
     case 'COMPLETE':
       return base({ start: 'effective', closed: true, work: 'COMPLETE' });
     case 'IN PROGRESS': {
-      const w = project === 'koine' ? KOINE_WAITS.find(([re]) => re.test(note ?? '')) : undefined;
+      const w = ruleHas('noteWaits', project) ? NOTE_WAITS.find(([re]) => re.test(note ?? '')) : undefined;
       return base({ start: 'effective', work: 'IN PROGRESS', inFlight: true, ...(w ? { wait: { reason: w[1], criteria: [], on: null, until: null } } : {}) });
     }
     case 'BLOCKED':
