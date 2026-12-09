@@ -120,7 +120,8 @@ export function budgetFromHead(b: Budget, head: NonNullable<Budget['head']>): vo
  * The task ids the queue of a stage plan marks reserved (T04's 预留 cell `是`; ADR-0079 decision 9). The
  * reserved rows are the ones the `**SR：` line names; after the migration the line states the rule only
  * and names none, and the column gives them (koine/0.3/A02/T00 inventory no 71): the three readers
- * (Task.reserved here, sources/stages.ts and sources/stage-pages.ts) take these only then.
+ * (Task.reserved here, sources/stages.ts and sources/stage-pages.ts) take these only then, or where the
+ * plan has no `**SR：` line.
  */
 export function queueReserved(doc: MdDoc, legacy: boolean): string[] {
   const { table } = queueTable(doc, legacy);

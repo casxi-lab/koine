@@ -397,11 +397,12 @@ export function checkStagePages(input: StagePagesInput): void {
     if (ledger) checkStatusPage(input, stage, true);
     else if (input.current.has(path) && !UNREWRITTEN_STATUS_PAGES.has(path)) checkStatusPage(input, stage);
     const assigned = checkRegister(path, doc, p, input.definitions, input.cancelled, report);
-    const rule = stage.plan === undefined ? undefined : input.prose.get(stage.plan)?.find(l => /^\*\*SR：/.test(l));
-    if (assigned === undefined || rule === undefined) continue;
-    // The SR line's tasks; where it names none (the migrated writing), the queue's 预留 column (plans-stage.ts queueReserved).
-    const named = [...input.references(rule)];
-    const planDoc = input.docs.get(stage.plan!);
+    if (assigned === undefined || stage.plan === undefined) continue;
+    const rule = input.prose.get(stage.plan)?.find(l => /^\*\*SR：/.test(l));
+    // The SR line's tasks; where it names none or the plan has no SR line (the migrated writing), the queue's 预留
+    // column (plans-stage.ts queueReserved), as Task.reserved and stage-checkpoint-reserved read them.
+    const named = rule === undefined ? [] : [...input.references(rule)];
+    const planDoc = input.docs.get(stage.plan);
     // Old headers accepted too: only the spec's T04 header has the column.
     const reserved = named.length > 0 || !planDoc ? named : queueReserved(planDoc, true);
     if (ledger && !ledger.slots) continue;

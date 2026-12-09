@@ -170,6 +170,14 @@ describe('KoineFindings', () => {
     expect(listed.errors()).toEqual([]);
   });
 
+  it('the reserved task of the 预留 column is checked where the plan has no SR line too, as Task.reserved and the checkpoints read it (koine/0.3/A02/T00 no 71)', () => {
+    const t = koine();
+    reserveByColumn(t);
+    t.replace(KOINE_PLAN, '**SR：预留任务的规则**：推进队列中“预留”一列写 `是` 的任务\n\n', '');
+    page(t, nextSteps('koine/0.1/A00/T01'), register([finding('DD-01', { assignee: '`koine/0.1/C00/T00`' })]));
+    t.assertError('reserved task koine/0.1/A00/T01 is idle: no OPEN finding names it in 承接任务');
+  });
+
   it('disposed findings leave the reserved task idle', () => {
     // S10: the finding that names it is RESOLVED in the disposed table.
     const t = koine();

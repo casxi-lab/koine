@@ -59,7 +59,7 @@ const lineOf = (text: string, line: string) => text.split('\n').indexOf(line) + 
 const warnings = (s: ReturnType<typeof parse>) => s.diagnostics.filter(d => d.level !== 'info').map(d => d.message);
 
 describe('the 推进队列 (T04)', () => {
-  it('no 18: reads the 预留 column, 是 and —, where the queue has it, and nothing without it; the reserved rows stay the SR line\'s (D5)', () => {
+  it('no 18: reads the 预留 column, 是 and —, where the queue has it, and nothing without it; the reserved rows are the SR line\'s where it names any, else the column\'s (no 71)', () => {
     const s = parse(plan());
     expect(warnings(s)).toEqual([]);
     // Where no SR line names the reserved rows, the 预留 column gives them (the migration window, koine/0.3/A02/T00 no 71).
@@ -177,7 +177,7 @@ describe('the head of a budget cell\'s first clause (T02)', () => {
   it('a first clause not written so has no head; the scale and limits stay the old reading\'s (D5)', () => {
     const old = parse(plan());
     expect(old.tasks.map(t => [t.budget.head, t.budget.size, t.budget.prLimit])).toEqual([[undefined, 'M', 3], [undefined, 'M', 3], [undefined, 'M', 3]]);
-    // The old reading reads no scale from the new writing; the head gives it (the migration window, koine/0.3/A02/T00 no 71, tests/plans/migration-window.test.ts).
+    // The old reading reads no scale from the new writing; the head gives it (the migration window, koine/0.3/A02/T00 no 71, the last describe of this file).
     expect(s.tasks.map(t => t.budget.size)).toEqual(['S', 'M', 'L']);
     expect(warnings(s).filter(m => m.includes('预算 does not start'))).toHaveLength(0);
     const units = ['PR', '批', 'atlas/ 的 PR'];
