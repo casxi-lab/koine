@@ -648,12 +648,13 @@ npm run sync -- --worktree /path/to/koine-worktree --out /path/to/scratch/data
   as the grammar says, as a whole (the gate's judgement, `extractor/lib/three-cells.ts`), is read into
   the entry's `ScopeItem.cells` (`shared/model.ts` `ScopeCells`): a landing by parts, each with its
   line, items (version, range, 之后, 起, landing word, position word, 并入, —) and their versions in the
-  version table's order, part name, instantiation ids (ranges expanded), 前提： notes, attached entry
-  references and 〔表外〕; a split row by parts and a code's versions as their union (none when the
-  code's split row is not written so, rather than its landing's subset); krepi's entry table 代码
-  cell by segment (a code's bracket its part name, or its instantiation ids where each piece is
-  one), kyto's 落点 cell by line, a 前提 cell by clause with each reference's
-  relation (前提, 见, 反向 for 以本条目为前提, 提及 otherwise; krepi's pending clauses mention only),
+  version table's order, part name, instantiation ids (ranges of tasks of one milestone or of
+  milestones of one stage and letter expanded, OD-D362), 前提： notes, attached entry references and
+  〔表外〕; a split row by parts and a code's versions as their union (none when the code's split row
+  is not written so, rather than its landing's subset); krepi's entry table 代码 cell by segment
+  (after a code its part name, its instantiation ids, a bracket that starts as an id, `<letters>/`,
+  or both, the part name first, OD-D363), kyto's 落点 cell by line, a 前提 cell by clause with each
+  reference's relation (前提, 见, 反向 for 以本条目为前提, 提及 otherwise; krepi's pending clauses mention only),
   the 状态 cell's instantiation state, the former names of “（原名「X」）”, kyto's entry table 代码
   column (`cells.codes`, whose ids the join checks as it does `codes`) and the catalogue's 所挂条目.
   A cell not written so, or with a piece the reading takes as none, leaves its field out, not
@@ -834,8 +835,15 @@ D3's declarations) is read only when its file name starts with that day or a lat
   judged in full, without those variants. The three cells follow `extractor/lib/three-cells.ts`,
   which reads the landing words, lines, position words, relative positions and segment heads of the
   section 三格的文法 and takes the project keys of the spec's project key table: separators are read
-  outside brackets, krepi's entry table code cells by segments, a code catalogue's landing must
-  be a subset of its split parts' versions (krepi's 〔表外〕 parts left out), and a prerequisite cell's
+  outside brackets, an instantiation id is a milestone or task id or a range written
+  `<first id>–<last segment>` of tasks of one milestone or of milestones of one stage and letter (a
+  range with both ends in full is none, OD-D362), krepi's entry table code cells by segments (a
+  bracket after a code that starts as an id, `<letters>/`, holds instantiation ids only, as a
+  landing note does: a piece of it that is none, such as a misspelt id or text beside the ids, is a
+  problem rather than a part name, 0.3's DD-274; a code with both writes its part name's bracket
+  first, and a piece of the part name that starts as an id is a problem, OD-D363), a code
+  catalogue's landing must be a subset of its split parts' versions (krepi's 〔表外〕 parts left
+  out), and a prerequisite cell's
   relation words 前提： and 见 are read outside names 「…」 and code spans, 见 only with no letter or
   digit right before it; the references after them are those of 引用的写法, codes, ADRs (maybe with
   决策 n) and decision numbers, after 见 also paths, Markdown links and pinned citations.
