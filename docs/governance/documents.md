@@ -5,7 +5,7 @@ projects: [build, koine]
 
 # 文档类别与生命周期
 
-本页是 koine 仓库根（`atlas/` 之外）文件的类别、生命周期、冻结清单、归档目录、迁移的例外、入口可达与链接目标的唯一规则，决策理由见 [ADR-0055](../decisions/0055-koine-document-categories-lifecycle.md)。YAML 头与计划、状态页中结构化的表见 [文档元数据](metadata.md)；`atlas/` 照实现仓库的规则，不在本页。[类别表](#类别表) 与 [冻结清单](#冻结清单) 两张表由 `atlas/` 的抽取器直接读取（`atlas/extractor/lib/documents.ts`），检查在作业 `extractor` 中运行（见 [检查](#检查)），规则的文字只在本页。改两张表的列或路径规则的写法时，在同一个 PR 中改本页、抽取器与它的测试。
+本页是 koine 仓库根（`atlas/` 之外）文件的类别、生命周期、冻结清单、归档目录、迁移的例外、入口可达与链接目标的唯一规则，决策理由见 [ADR-0055](../decisions/0055-koine-document-categories-lifecycle.md)。YAML 头与计划、状态页中结构化的表见 [文档元数据](metadata.md)；`atlas/` 照实现仓库的规则，不在本页。[类别表](#类别表) 与 [冻结清单](#冻结清单) 两张表由 `atlas/` 的抽取器直接读取（`atlas/extractor/lib/documents.ts`），检查在作业 `check` 的抽取器一步中运行（见 [检查](#检查)），规则的文字只在本页。改两张表的列或路径规则的写法时，在同一个 PR 中改本页、抽取器与它的测试。
 
 ## 类别表
 
@@ -30,9 +30,8 @@ projects: [build, koine]
 | `record` | 历史记录 | `progress/history/*.md`、`progress/history/*/*.md` | — | `reference` |
 | `data` | 数据表 | `progress/data/*/*` | — | `reference` |
 | `template` | 模板 | `templates/*.md` | — | `active` |
-| `check` | 检查脚本与测试 | `scripts/*.py`、`tests/*.py` | — | `active` |
 | `tool` | 本机工具 | `tools/*/**` | — | `active` |
-| `repo-config` | 仓库配置 | `.gitignore`、`.githooks/*`、`requirements.txt`、`extractor-warnings.tsv`、`citations-known.tsv`、`.github/workflows/*.yml` | — | `active` |
+| `repo-config` | 仓库配置 | `.gitignore`、`.githooks/*`、`extractor-warnings.tsv`、`citations-known.tsv`、`.github/workflows/*.yml` | — | `active` |
 | `asset` | 图像资源 | `.github/assets/*` | — | `active` |
 
 - **与“哪里必需”的关系。** [文档元数据](metadata.md#哪里必需) 中带 YAML 头的各类都在同名类别中：ADR 在 `decision`，提案在 `proposal`，历史记录在 `record`，模板在 `template`，研究、架构、治理与产品文档在 `research`、`architecture`、`governance` 与 `product`（它们的 `kind` 就是类别键，[ADR-0057](../decisions/0057-koine-document-fields.md)）；同一类别中不要求 YAML 头的文件只因只用于冻结项目，或是该表写明的个例；`proposal` 中的布局图（`docs/proposals/*/*.svg`）不是 Markdown，不带 YAML 头。“哪里必需”的条文不由本页改。
@@ -114,7 +113,7 @@ projects: [build, koine]
 
 每个文件都要从根 `README.md` 经链接可达：
 
-- **Markdown 文件。** 经 Markdown 之间逐个文件的链接（Markdown 链接与引用式链接定义）可达；不可达是错误。这是 check-docs 原有的检查，目录链接与 HTML 属性不放宽它。
+- **Markdown 文件。** 经 Markdown 之间逐个文件的链接（Markdown 链接与引用式链接定义）可达；不可达是错误（抽取器的 `doc-unreachable`，移自 check-docs）。目录链接与 HTML 属性不放宽它。
 - **已切换到台账的项目。** [台账生效表](tracking.md#台账生效表) 中状态为“台账”的项目，`progress/history/<项目>/` 下的记录与当前阶段的指向页（含 krepi 拆分阶段的里程碑指向页）算可达，生效表的这一行是入口：状态页改为指向页之后不再链接每份记录（负责人 2026-12-03 定，OD-D198 第 11 题；[ADR-0080](../decisions/0080-koine-ledger-rules.md) 决策 22）。核对由 `koine/0.3/A01/T02` D3 与 `koine/0.3/A05/T01` 实施；此前没有项目切换，现行检查照旧。
 - **其他文件。** 一个可达的 Markdown 文件以 Markdown 链接、引用式链接定义或 HTML 的 `src`、`srcset`、`href` 指向它，或指向包含它的目录（仓库根本身除外），即为可达。不可达的在 `koine/0.1/C00/T03` 关闭之前是警告，它关闭时改为错误（其 D5）。
 
@@ -138,5 +137,5 @@ Markdown 链接与引用式链接定义只指向仓库之内：路径以 `/` 开
 - **类别、冻结清单与归档目录。** `atlas/` 的抽取器（`atlas/extractor/sources/documents.ts`）读本页的两张表：每个文件恰好命中类别表的一行，否则是错误（`doc-category-count`）；冻结清单每一行的每个路径规则至少命中一个文件（原路径或 `archive/` 下的同名路径），归档目录中的每个文件都命中冻结清单，否则是错误（`documents-frozen-unmatched`、`doc-archive-frozen`）；两张表缺了或行的写法不对也是错误（`documents-table`）。文件是所读提交中 `atlas/` 之外的文件；以 `--worktree` 读工作树时是它索引中的文件（已暂存的新文件也算，未跟踪的不算）。
 - **入口可达。** 同一模块按 [入口可达](#入口可达) 判定 Markdown 文件与其他文件，不可达是错误（`doc-unreachable`）；已切换项目的记录与指向页照该节第二条从 [台账生效表](tracking.md#台账生效表) 读出。
 - **链接的目标。** `atlas/` 的抽取器按 [链接的目标](#链接的目标) 报 error `link-outside`（`atlas/extractor/sources/links.ts`）。
-- **YAML 头。** `scripts/check_metadata.py` 按 [归档目录](#归档目录) 的“YAML 头”一条判定归档目录中的文件与路径值，测试在 `scripts/test_check_metadata.py`。
-- **测试。** `atlas/tests/documents/documents.test.ts`；改本页两张表的列或路径规则的写法、或改这些检查时，在 `atlas/` 中运行 `npx vitest run tests/documents`。本页的改动由作业 `extractor` 照上面各条判定。
+- **YAML 头。** 抽取器（`atlas/extractor/sources/front-matter.ts`）按 [归档目录](#归档目录) 的“YAML 头”一条判定归档目录中的文件与路径值，测试在 `atlas/tests/records/`。
+- **测试。** `atlas/tests/documents/documents.test.ts`；改本页两张表的列或路径规则的写法、或改这些检查时，在 `atlas/` 中运行 `npx vitest run tests/documents`。本页的改动由作业 `check` 中的抽取器照上面各条判定。

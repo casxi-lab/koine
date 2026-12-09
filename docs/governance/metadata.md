@@ -5,17 +5,17 @@ projects: [build, krepi, kalyx, kosmo, kyto, koine]
 
 # 文档元数据
 
-本页是协调仓库（koine，原 casxi-build）文档中结构化元数据的唯一规则：ADR、提案、历史记录、模板与研究、架构、治理、产品文档开头的 YAML 头（front matter），以及计划与状态页中结构化的表。决策理由见 [ADR-0042](../decisions/0042-document-metadata.md)；研究、架构、治理与产品文档的字段见 [ADR-0057](../decisions/0057-koine-document-fields.md)。YAML 头由 `scripts/check_metadata.py` 检查，它在 `scripts/check-docs.py` 的检查链中运行；本仓库 `atlas/` 中的抽取器（atlas）读取这些数据生成项目追踪网站，生成的索引只在网站的数据包中，不写入仓库的文档（[ADR-0054](../decisions/0054-koine-project.md) 决策 3）。增改种类、键或枚举值时，在同一个 PR 中改本页、模板、检查脚本与测试，并写一份维护记录。文件的类别、生命周期、冻结清单与归档目录不在本页，见 [文档类别与生命周期](documents.md)（[ADR-0055](../decisions/0055-koine-document-categories-lifecycle.md)）。
+本页是协调仓库（koine，原 casxi-build）文档中结构化元数据的唯一规则：ADR、提案、历史记录、模板与研究、架构、治理、产品文档开头的 YAML 头（front matter），以及计划与状态页中结构化的表。决策理由见 [ADR-0042](../decisions/0042-document-metadata.md)；研究、架构、治理与产品文档的字段见 [ADR-0057](../decisions/0057-koine-document-fields.md)。YAML 头由本仓库 `atlas/` 中的抽取器（atlas）检查（`atlas/extractor/sources/front-matter.ts`，[ADR-0086](../decisions/0086-koine-single-gate.md)）；抽取器也读取这些数据生成项目追踪网站，生成的索引只在网站的数据包中，不写入仓库的文档（[ADR-0054](../decisions/0054-koine-project.md) 决策 3）。增改种类、键或枚举值时，在同一个 PR 中改本页、模板、抽取器的检查与测试，并写一份维护记录。文件的类别、生命周期、冻结清单与归档目录不在本页，见 [文档类别与生命周期](documents.md)（[ADR-0055](../decisions/0055-koine-document-categories-lifecycle.md)）。
 
 ## 块的写法
 
 - **位置。** 第 1 行是 `---`，到下一个恰为 `---` 的行结束；之前不能有任何内容，没有 BOM，也没有空行。之后空一行写标题；批次、关闭、停止、决策记录与单份记录先写判据行，见 [批次记录](#批次记录)。
-- **解析。** 内容用锁定版本的 PyYAML 安全加载，结果必须是映射；重复的键、字段表之外的键都是错误。`kind` 必填，决定适用的字段表。抽取器的解析层按 YAML 1.2 读同一块：不加引号、合法的 `YYYY-MM-DD` 在 1.1 中是日期、在 1.2 中是字符串，两处都认作日期（解析层另记下这些键），加引号的在两处都是字符串；`yes`、`no` 在 1.2 中是字符串，以 `0` 开头的整数在 1.2 中按十进制读（1.1 读作布尔值与八进制）。
+- **解析。** 内容由抽取器的解析层（`atlas/parse/frontmatter.ts`，用 `atlas/package-lock.json` 锁定版本的 `yaml` 包）按 YAML 1.2 读，结果必须是映射；重复的键、字段表之外的键都是错误。`kind` 必填，决定适用的字段表。不加引号、合法的 `YYYY-MM-DD` 在 YAML 1.1 中是日期、在 1.2 中是字符串，解析层仍认作日期（另记下这些键），加引号的是字符串；`yes`、`no` 是字符串，以 `0` 开头的整数按十进制读（YAML 1.1 读作布尔值与八进制）。
 - **键与值。** 键是 ASCII 的 `snake_case`。不加引号的值只能是 ASCII 记号：编号、引用、路径、日期、整数与 `true`；其余字符串（中文、含空格的文字）用双引号。列表用流式（`[a, b]`）或块式（每项一行 `  - a`）；流式映射（`{k: v}`）只用在字段表写明的键上。没有内容的键删去，不写空值。带 YAML 头的记录缺某键，即该事实为“无”：读取器与检查不从正文推断它；正文读法只留给无头的冻结记录与迁移之前的提交（缺键即无，[ADR-0081](../decisions/0081-koine-record-fields.md) 决策 1；抽取器在 `koine/0.3/A02/T01` 切换之前照旧从正文推断，`koine/0.3/A02/T00` D5）。
 - **不用的写法。** 锚点、别名、标签、指令、多文档、注释、块标量（`|`、`>`）、单引号与嵌套的块映射；`$`、反引号与 Markdown 链接。说明文字放在正文：GitHub 把 YAML 头显示为页首的表，其中的链接不能点。
 - **不重复的事实。** 不写 ADR 的编号与标题（以文件名与标题为准）、记录与目标研究所属的项目（以目录为准）、任务的当前状态（以状态页为准），也不写加入该文件的 koine PR、合并提交、合并时间与以后的修改（读取器从 git 得到）。与正文重复的少数值由检查脚本核对：ADR 的 `date` 与“日期”一条、记录的 `date` 与文件名、判据行与判据字段，以及研究的 `date` 与页首的日期行、`baseline` 与页首的快照提交、`codes` 与正文的代码小节和代码表（[研究、架构、治理与产品](#研究架构治理与产品)）。
 
-check-docs 在标题计数、数学式、链接、表宽与编号引用的检查之前把 YAML 头的各行换成空行，正文的行号不变；行尾空格的检查仍覆盖 YAML 头。
+抽取器的标题计数、数学式、链接、表宽与编号引用的检查都只读 YAML 头之后的正文，行号照文件（解析层与 `atlas/extractor/lib/prose.ts`）；行尾空格的检查仍覆盖 YAML 头。
 
 ## 引用的写法
 
@@ -43,7 +43,7 @@ check-docs 在标题计数、数学式、链接、表宽与编号引用的检查
 
 **裸引用**（PR 只认上表的 `仓库键#编号`，提交只认 `仓库键@提交`，前面写了仓库名而不是这两种写法的也算裸：负责人 2026-12-04 定，OD-D218 第 2 题；由门核对，自生效日起）：
 
-- **核对什么。** 抽取器的门（`atlas/extractor/gate.ts`；诊断代码与用法见 [atlas/README.md](../../atlas/README.md#use)）读所读提交对其第一父新增与改动的行（PR 上为 GitHub 建的测试合并提交对 main，推送时为合并提交对前一个 main 提交），只读 `atlas/` 之外的 Markdown，表格照读。报 `gate-bare-pr` 的有两种：前面没有仓库名（`RE_PR_REPO` 不认）的 `#编号`，即 `#` 加数字，数字之后不紧挨 ASCII 字母、数字或 `_`，`#` 之前不紧挨 ASCII 字母、数字、`_`、`-`、`/`、`#` 或 `&`（`PR #编号` 算，`PR#编号`、`homelab#编号`、HTML 实体不算）；站点与抽取器读作某仓库 PR（`RE_PR_REPO` 认出：仓库名或 `build`、`system` 之后紧接 `#编号`，或隔“ PR”、空格或二者）而不是 `仓库键#编号` 的写法。`main@` 加 7–40 位小写十六进制（可在反引号中）报 `gate-bare-main`，不论前面写了什么仓库名：门不从前文推断仓库。两种都是 error，作业 `extractor`（required）因之失败。
+- **核对什么。** 抽取器的门（`atlas/extractor/gate.ts`；诊断代码与用法见 [atlas/README.md](../../atlas/README.md#use)）读所读提交对其第一父新增与改动的行（PR 上为 GitHub 建的测试合并提交对 main，推送时为合并提交对前一个 main 提交），只读 `atlas/` 之外的 Markdown，表格照读。报 `gate-bare-pr` 的有两种：前面没有仓库名（`RE_PR_REPO` 不认）的 `#编号`，即 `#` 加数字，数字之后不紧挨 ASCII 字母、数字或 `_`，`#` 之前不紧挨 ASCII 字母、数字、`_`、`-`、`/`、`#` 或 `&`（`PR #编号` 算，`PR#编号`、`homelab#编号`、HTML 实体不算）；站点与抽取器读作某仓库 PR（`RE_PR_REPO` 认出：仓库名或 `build`、`system` 之后紧接 `#编号`，或隔“ PR”、空格或二者）而不是 `仓库键#编号` 的写法。`main@` 加 7–40 位小写十六进制（可在反引号中）报 `gate-bare-main`，不论前面写了什么仓库名：门不从前文推断仓库。两种都是 error，作业 `check`（required）的抽取器一步因之失败。
 - **例外。** YAML 头、代码块（围栏与缩进）与引用块（`>`）在任意深度都不读；链接目标、引用式定义与网址不读，链接文字照读；“「」”中的引文照读。整个写在一个行内代码段中、站点与抽取器不读作 PR 的 `#编号` 不报（如提交标题与汇编立即数）；读作 PR 的写法与 `main@` 在行内代码中照报。写在行内代码之外的不是 PR 的编号照报：版本检查点表的位次列写成行内代码（如 `#1–#16`），其余改写（如“意见 13–15”）或放进行内代码（负责人 2026-12-04 定，OD-D230 第 1 题）。原样移动的行不报：同一次改动中删去的行与新增的行按整行文字逐字配对（跨文件，一行删去几次至多配几个新增的行，新增的行按路径与行号次序先配）。
 - **生效日。** 门所在模块中的常量 `BARE_REFS_FROM`，是门所在 PR 合并日的次日：提交日期早于它的提交不判（读工作树时没有这一条），文件名日期早于它的历史记录（含移入归档的）不读。已有的裸引用不改写，存量由 `koine/0.3/A02/T01` 处置。
 
@@ -53,7 +53,7 @@ check-docs 在标题计数、数学式、链接、表宽与编号引用的检查
 - **根目录同名文件。** `README.md`、`AGENTS.md`、`CONTRIBUTING.md` 各仓库都有：行号引文写仓库键与提交，如 `krepi@0b78025:CONTRIBUTING.md:22–28`；不写键的按本仓库的文件判定。
 - **页首。** 页首或表头写明“行号按某提交”的一句不代替逐处钉提交；已有的、页首这样写的引文按该提交读。
 - **已有的引文。** 历史记录与 ADR 中已有的不钉提交的引文不改写，读法：页首写明行号所按提交的按该提交，开工记录按其 `baseline` 中本仓库的提交，其余按加入该行的提交（`git log` 可得）。现行页中已有的留在已知清单中，由 `koine/0.2/G01/T00` 与 `koine/0.2/C00/T00` 改写：0.1 的 DD-30 所列的，与其余各处（0.2 的 DD-139；负责人 2026-11-28 定，OD-D105，[计划变更](../../progress/history/koine/2026-11-30-dd138-dd139-dd144-dd145-dd154-dd161-plan-change.md)）；旧编号对照中写相对路径的 1 处不改，留在清单中（[ADR-0071](../decisions/0071-koine-krepi-ledger-retirement.md) 决策 3，OD-D118）。
-- **检查。** 抽取器（`atlas/extractor/sources/citations.ts`，作业 `extractor`；`koine/0.3/A01/T02` 批 3 从 check-docs 移入）读 `atlas/` 之外的 Markdown（YAML 头与围栏代码块跳过，行内代码与表格照读），把紧跟 `:` 与行号（可带 `-` 或 `–` 的行段）的路径样记号认作引文，记号可以 `./`、`../` 段起，其后可以一个 `.` 起（如 `.github/workflows/check.yml`，0.2 的 DD-156）；路径（去掉开头的 `./`）从仓库根、或像链接一样从所在文件的目录解析得到本仓库的文件（含 `atlas/` 下的文件，迁入归档目录的按原路径认），之前既没有紧挨着 `[仓库@]提交:`、也没有紧挨着 `koine`、`casxi-build` 以外的 `词:`（其他仓库的键或简称）的，是不钉提交的本仓库引文，它在已知清单之外是错误；清单与引文按（所在文件、引文原文）计次配对，不看行号，清单中的条目在页上找不到也是错误（过期）。其他仓库的文件不核对（CI 上没有它们的 checkout），由审阅核对。诊断代码（`citation-unpinned`、`citations-known`、`citation-known-stale`）见 [atlas/README.md](../../atlas/README.md#use)，用例在 `atlas/tests/citations/citations.test.ts`。
+- **检查。** 抽取器（`atlas/extractor/sources/citations.ts`，作业 `check` 的抽取器一步；`koine/0.3/A01/T02` 批 3 从 check-docs 移入）读 `atlas/` 之外的 Markdown（YAML 头与围栏代码块跳过，行内代码与表格照读），把紧跟 `:` 与行号（可带 `-` 或 `–` 的行段）的路径样记号认作引文，记号可以 `./`、`../` 段起，其后可以一个 `.` 起（如 `.github/workflows/check.yml`，0.2 的 DD-156）；路径（去掉开头的 `./`）从仓库根、或像链接一样从所在文件的目录解析得到本仓库的文件（含 `atlas/` 下的文件，迁入归档目录的按原路径认），之前既没有紧挨着 `[仓库@]提交:`、也没有紧挨着 `koine`、`casxi-build` 以外的 `词:`（其他仓库的键或简称）的，是不钉提交的本仓库引文，它在已知清单之外是错误；清单与引文按（所在文件、引文原文）计次配对，不看行号，清单中的条目在页上找不到也是错误（过期）。其他仓库的文件不核对（CI 上没有它们的 checkout），由审阅核对。诊断代码（`citation-unpinned`、`citations-known`、`citation-known-stale`）见 [atlas/README.md](../../atlas/README.md#use)，用例在 `atlas/tests/citations/citations.test.ts`。
 - **已知清单。** [`citations-known.tsv`](../../citations-known.tsv)（仓库根，类别 `repo-config`）：UTF-8 的 TSV，第 1 行是表头，列为 `file`（所在文件）、`cited`（引文原文）、`target`（解析得到的文件）、`group`（`current` 为现行页，`record` 为 ADR、历史记录与冻结或归档的材料）、`dd`（0.1 的 DD-30、0.2 的 DD-131 或 DD-156 所列的写该编号，否则 `-`）与 `origin`（`g00-t02-d2`：`koine/0.2/G00/T02` 开工时冻结的 [附表](../../progress/data/koine-0.2/g00-t02-d2-known.tsv) 中的行；`od-d87`：随该任务批 2 的计划变更并入的行；`a01-t02-d2`：`koine/0.3/A01/T02` 照任务行 D2（0.3 实例化，OD-D168 第 1 题）与开工记录 D2 并入的行，即以“.”开头的路径照规格认之后、开工提交上新认的 2 处），不写行号。改写或删去清单中的引文的 PR 同时删去条目；所在文件迁移的 PR 照 [迁移的例外](documents.md#迁移的例外) 同改条目的 `file` 与 `target`；加条目只经负责人批准的计划变更（如 OD-D87）；新写的引文不加进清单。
 
 
@@ -243,7 +243,7 @@ basis: [progress/history/krepi/2026-11-11-f04-t08-start.md]
 
 **新键的生效**（任务行 `koine/0.3/G00/T01` D4；[ADR-0081](../decisions/0081-koine-record-fields.md) 决策 26、27）。上面两张键表中由 ADR-0081 新设或扩大种类的键，标“自生效日起必填”的，对文件名日期不早于生效日（`koine/0.3/A00/T02` 最后一个 PR 合并日的次日，即 `atlas/extractor/spec-gate.ts` 中的常量 `SPEC_GATE_FROM`）的记录，在新增或改动时由门核对（`atlas/extractor/record-gate.ts`，A00/T02 D2）；其中 `reviews` 照 OD-D257 第 3 题读：批次、关闭记录与单份记录一律必填（单份记录照 [ADR-0083](../decisions/0083-koine-single-record.md) 决策 2），停止与决定记录在 `merges` 非空或任务行预算格首子句的单位为 `批` 时必填（任务所在的计划页还在过渡常量 `UNMIGRATED_PAGES` 中，或不是该项目当前阶段的计划页时不读单位，只看 `merges`：`koine@6034a4e4:atlas/extractor/record-gate.ts:249–254` 照 `structureOnly` 判，`koine@6034a4e4:atlas/extractor/spec-gate.ts:102–104`、`:258–263`）；此前有则写，现行检查（含 `koine/0.3/A01/T00` 移进抽取器的部分）对新键只核对它是键表中的键，已有键（如 `baseline`、`denominators`、`criteria_checked`）照旧核对值的形状。更早的带头记录由 `koine/0.3/C00/T00`–`koine/0.3/C00/T04` 按差异清单只回填头、不改正文，冻结项目 kyma 与 maintenance 目录中的随 koine 一批；已关闭的任务不回填 `budget_used`、`budget_prs`。回填的旧记录不产生新宣称，生效日之前只在正文的判据勾选除外：它回填进头的 PR 合并时由对账器确认，可以晚于导入（负责人 2026-12-04 定，OD-D241 第 3 题，经 OD-D243 落实）。
 
-**体量**（TS-19，[ADR-0073](../decisions/0073-koine-record-size.md) 决策 1–4）。文件名日期不早于 `SIZE_FROM` 的记录按整个文件的字节数（UTF-8，含 YAML 头）核对：超过 8 KiB（8,192）给警告，超过 16 KiB（16,384）是错误；更早的记录不核对、不改写。日期都按 America/Los_Angeles（上文日期一行）。警告只出现在 check-docs 的输出与 CI 日志中，不挡合并。写法：
+**体量**（TS-19，[ADR-0073](../decisions/0073-koine-record-size.md) 决策 1–4）。文件名日期不早于 `SIZE_FROM` 的记录按整个文件的字节数（UTF-8，含 YAML 头）核对：超过 8 KiB（8,192）给警告，超过 16 KiB（16,384）是错误；更早的记录不核对、不改写。日期都按 America/Los_Angeles（上文日期一行）。警告（抽取器的 info 级诊断 `record-size`）只出现在抽取器的输出与 CI 日志中，不挡合并。写法：
 
 - 每条判据写一行结论与证据链接（PR、合并提交、收据路径）；逐提交的表、CI 运行编号、标签与时刻留在 PR 与 CI，记录链接 PR。
 - 长表与冻结的清单，包括分母清单、逐项的盘点与处置明细、逐条的读法与停止条件，写成 `progress/data/<阶段>/` 下的 TSV、登进该目录的 README，记录写路径、条目数与 SHA-256；数据文件不是记录，不计入。
@@ -372,7 +372,7 @@ merges: [krepi@7b131a5]
 
 - **代码小节。** 正文（代码围栏之外）中以代码开头的二级或三级标题：代码是 1–2 个大写字母加 1–2 位数字（如 `KO01`、`C01`、`A1`、`X8`），其后是空格或行尾。一份域文档中的代码都以文件名第一个 `-` 之前的部分（大写）开头，如 `ko-objects-capabilities.md` 中是 `KO`，`x-cross-cutting.md` 中是 `X`。
 - **与正文。** `codes` 与代码小节的代码相同、次序相同、不重复；另一组的代码（如 krepi 的研究中出现 kosmo 的 `C01`）是错误。
-- **与代码表。** 有代码表的三组，`codes` 中的每个代码在本组的代码表中恰有一行，该行首格的链接指向本文件中这个代码的小节（锚点同 check-docs 由标题生成的锚点）；代码表中链接到本文件的行，其代码都在 `codes` 中。CAS 的目标研究没有逐个代码的表，只与正文核对。
+- **与代码表。** 有代码表的三组，`codes` 中的每个代码在本组的代码表中恰有一行，该行首格的链接指向本文件中这个代码的小节（锚点为解析层由标题生成的锚点）；代码表中链接到本文件的行，其代码都在 `codes` 中。CAS 的目标研究没有逐个代码的表，只与正文核对。
 - **同改。** 加、删、改名或拆分代码时，代码表、研究的代码小节与 `codes` 在同一提交中改：这是负责人 2026-11-18 选“进 YAML，与代码表并存”（OD-D06）时接受的代价（ADR-0057 决策 6）。
 
 ```yaml
@@ -672,7 +672,7 @@ ADR-0076 决策 1 的三类事实落到页与节（ADR-0080 决策 1）：
 
 - **切换**（ADR-0076 决策 12）：切换 PR 把该项目当前阶段的状态页改为指向页，改进度总览一行与台账生效表一行（状态改为“台账”），照 ADR-0080 决策 32 改该项目的护栏 10 与依赖状态页的句子；合并之后写 `cutover` 事件，写入工具对该项目改为 `ledger` 模式，导入器停止镜像它。切换时仍未决的决定，项目会话在切换 PR 合并之后以更正事件补写 `tasks` 与 `criteria`（导入器不从文字读）。
 - **回退**（ADR-0076 决策 13）：回退 PR 把台账生效表中该行改为“已回退”、状态页渲染回现行格式；台账写 `rollback`，该项目未用的租约作废；回退之后取号以台账中分配过的最大号（含作废）为下限。koine 回退之后再次切换的任务行含影子、切换与试点（≥3 天，驳回为 0 或都已登记 DD）三条；`koine/0.3/C01/T01`–`koine/0.3/C01/T04` 的合并条件“koine 试点合格”读作最近一次切换的试点；`koine/0.3/C01/T00` 已关闭时不重开，回退时尚未关闭的，同一份计划变更把它未勾的切换与试点判据移到新任务行，新任务行在推进队列中排在 `koine/0.3/C01/T00` 之后、`koine/0.3/C01/T01` 之前。
-- **演练**（ADR-0076 决策 33）：代表 PR 的清单每个项目一份，在演练提交上冻结：每种带键的记录各一份（开工、批次、关闭、停止、决定、计划变更（含新任务行与 `criteria_reopened`）、负责人暂停，该项目用过的 `review` 与 `reply`），新阶段的实例化（新状态页直接是指向页），发现的登记与处置，跨项目的引用，旧记录的回填，该项目例外节的改动，检查点记录或样件记录。探测分支以 main 加该项目的切换改动为基，代表 PR 以探测分支为基，在本机以 required 作业的同一命令（check-docs 与 `npm run -s ci-extract -- --rev <提交> --work <新目录>`）逐个运行，或在测试仓库上跑；“台账引用”一步用测试服务导出的 `ledger` 分支与测试公钥（同 `koine/0.3/A05/T01` D5）。演练报告写清单 @ 演练提交、各 PR 的结果与输出的 SHA-256。
+- **演练**（ADR-0076 决策 33）：代表 PR 的清单每个项目一份，在演练提交上冻结：每种带键的记录各一份（开工、批次、关闭、停止、决定、计划变更（含新任务行与 `criteria_reopened`）、负责人暂停，该项目用过的 `review` 与 `reply`），新阶段的实例化（新状态页直接是指向页），发现的登记与处置，跨项目的引用，旧记录的回填，该项目例外节的改动，检查点记录或样件记录。探测分支以 main 加该项目的切换改动为基，代表 PR 以探测分支为基，在本机以 required 作业 `check` 的同一组命令（抽取器一步为 `npm run -s ci-extract -- --rev <提交> --work <新目录>`，见 [提交前检查](../../CONTRIBUTING.md#提交前检查)）逐个运行，或在测试仓库上跑；“台账引用”一步用测试服务导出的 `ledger` 分支与测试公钥（同 `koine/0.3/A05/T01` D5）。演练报告写清单 @ 演练提交、各 PR 的结果与输出的 SHA-256。
 
 ## 表类型
 
@@ -1057,7 +1057,7 @@ koine 仓库 `progress/data/<阶段>/` 下的 TSV（ADR-0073 决策 3 的长表�
 
 ### T19 文档元数据：ADR 的键表
 
-本页的规则表，同时是两个解析器的规格来源（Y04）。
+本页的规则表，同时是抽取器的规格来源（Y04）。
 
 | 列 | 值类型 | 必填 | 说明 |
 | --- | --- | --- | --- |
@@ -1067,7 +1067,7 @@ koine 仓库 `progress/data/<阶段>/` 下的 TSV（ADR-0073 决策 3 的长表�
 
 ### T20 文档元数据：提案的键表
 
-本页的规则表，同时是两个解析器的规格来源（Y04）。
+本页的规则表，同时是抽取器的规格来源（Y04）。
 
 | 列 | 值类型 | 必填 | 说明 |
 | --- | --- | --- | --- |
@@ -1077,7 +1077,7 @@ koine 仓库 `progress/data/<阶段>/` 下的 TSV（ADR-0073 决策 3 的长表�
 
 ### T21 文档元数据：ADR 的关系种类表
 
-本页的规则表，同时是两个解析器的规格来源（Y04）。
+本页的规则表，同时是抽取器的规格来源（Y04）。
 
 | 列 | 值类型 | 必填 | 说明 |
 | --- | --- | --- | --- |
@@ -1087,7 +1087,7 @@ koine 仓库 `progress/data/<阶段>/` 下的 TSV（ADR-0073 决策 3 的长表�
 
 ### T22 文档元数据：记录的种类表
 
-本页的规则表，同时是两个解析器的规格来源（Y04）。
+本页的规则表，同时是抽取器的规格来源（Y04）。
 
 | 列 | 值类型 | 必填 | 说明 |
 | --- | --- | --- | --- |
@@ -1099,7 +1099,7 @@ koine 仓库 `progress/data/<阶段>/` 下的 TSV（ADR-0073 决策 3 的长表�
 
 ### T23 文档元数据：记录的共用键表
 
-本页的规则表，同时是两个解析器的规格来源（Y04）。
+本页的规则表，同时是抽取器的规格来源（Y04）。
 
 | 列 | 值类型 | 必填 | 说明 |
 | --- | --- | --- | --- |
@@ -1108,7 +1108,7 @@ koine 仓库 `progress/data/<阶段>/` 下的 TSV（ADR-0073 决策 3 的长表�
 
 ### T24 文档元数据：各种类另有的键
 
-本页的规则表，同时是两个解析器的规格来源（Y04）。
+本页的规则表，同时是抽取器的规格来源（Y04）。
 
 | 列 | 值类型 | 必填 | 说明 |
 | --- | --- | --- | --- |
@@ -1118,7 +1118,7 @@ koine 仓库 `progress/data/<阶段>/` 下的 TSV（ADR-0073 决策 3 的长表�
 
 ### T25 文档元数据：四类文档的字段表（两张）
 
-本页的规则表，同时是两个解析器的规格来源（Y04）。
+本页的规则表，同时是抽取器的规格来源（Y04）。
 
 | 列 | 值类型 | 必填 | 说明 |
 | --- | --- | --- | --- |
@@ -1129,7 +1129,7 @@ koine 仓库 `progress/data/<阶段>/` 下的 TSV（ADR-0073 决策 3 的长表�
 
 ### T26 文档元数据：目标研究的组表
 
-本页的规则表，同时是两个解析器的规格来源（Y04）。
+本页的规则表，同时是抽取器的规格来源（Y04）。
 
 | 列 | 值类型 | 必填 | 说明 |
 | --- | --- | --- | --- |
@@ -1214,7 +1214,7 @@ koine 仓库 `progress/data/<阶段>/` 下的 TSV（ADR-0073 决策 3 的长表�
 
 ### T34 产品：能力表
 
-表头的变体：第三列为“验收落点与归属”或“依赖与验收落点”。另有以列表项写的 CAP，两个解析器都读。
+表头的变体：第三列为“验收落点与归属”或“依赖与验收落点”。另有以列表项写的 CAP，抽取器也读。
 
 | 列 | 值类型 | 必填 | 说明 |
 | --- | --- | --- | --- |
@@ -1533,9 +1533,9 @@ kalyx 的这张表是代码落点的家；krepi、kosmo、kyto 同表头的代�
 | `docs/research/`、`docs/architecture/`、`docs/governance/` 与 `docs/product/`（冻结清单中的除外） | 必需（`koine/0.1/C00/T01` 回填之前只要求加入日期不早于 `FOUR_KINDS_FROM` 的与还没有提交的） |
 | 其他 Markdown 文件，包括计划、状态页、冻结的归档、冻结清单中的四类文档与 System、CAS 的历史记录 | 不用 |
 
-`ADR_REQUIRED_FROM` 原为 ADR-0042 的编号，ADR 回填后为 1；`REQUIRED_FROM` 是 ADR-0042 合并日的次日，记录回填之后不再决定哪里必需，只用来区分 ADR-0042 之前写成的记录：文件名日期早于它的记录才可以保留 [批次记录](#批次记录) 所说的两种旧写法。两者都是 `scripts/check_metadata.py` 中的常量；ADR-0042 合并时已有的提案曾列在常量 `PROPOSALS_WITHOUT_METADATA` 中，提案回填后按 ADR-0042 决策 14 删去（[维护记录](../../progress/history/maintenance/2026-11-12-record-metadata-require.md)）。`LATER_CHANGE_ERRORS` 自 ADR 回填起为真，缺少“后续变更”注记是错误。
+`ADR_REQUIRED_FROM` 原为 ADR-0042 的编号，ADR 回填后为 1；`REQUIRED_FROM` 是 ADR-0042 合并日的次日，记录回填之后不再决定哪里必需，只用来区分 ADR-0042 之前写成的记录：文件名日期早于它的记录才可以保留 [批次记录](#批次记录) 所说的两种旧写法。两者都是抽取器（`atlas/extractor/sources/front-matter.ts`）中的常量；ADR-0042 合并时已有的提案曾列在常量 `PROPOSALS_WITHOUT_METADATA` 中，提案回填后按 ADR-0042 决策 14 删去（[维护记录](../../progress/history/maintenance/2026-11-12-record-metadata-require.md)）。自 ADR 回填起，缺少“后续变更”注记是错误（抽取器的诊断 `adr-later-change`，在 `atlas/extractor/sources/front-matter.ts`）。
 
-研究、架构、治理与产品文档的文件名没有日期，回填之前以 git 中的加入日期区分新旧（[ADR-0057](../decisions/0057-koine-document-fields.md) 决策 14、16）：加入日期不早于 `FOUR_KINDS_FROM`（ADR-0057 合并日的次日）的与还没有提交的必需，其余有就检查。`koine/0.1/C00/T01` 回填了此前加入的文件，并把要求扩到这四类中不在冻结清单上的全部文件（其 D4）：`FOUR_KINDS_FROM` 与从 git 读取加入日期的部分随之从 `scripts/check_metadata.py` 删去，已提交、还没有提交与浅克隆中的文件一样检查，浅克隆也不再给警告。
+研究、架构、治理与产品文档的文件名没有日期，回填之前以 git 中的加入日期区分新旧（[ADR-0057](../decisions/0057-koine-document-fields.md) 决策 14、16）：加入日期不早于 `FOUR_KINDS_FROM`（ADR-0057 合并日的次日）的与还没有提交的必需，其余有就检查。`koine/0.1/C00/T01` 回填了此前加入的文件，并把要求扩到这四类中不在冻结清单上的全部文件（其 D4）：`FOUR_KINDS_FROM` 与从 git 读取加入日期的部分随之从当时的检查脚本删去，已提交、还没有提交与浅克隆中的文件一样检查，浅克隆也不再给警告。
 
 `SIZE_FROM` 与 `atlas/extractor/sources/stage-pages.ts` 中的 `SEVERITY_FROM` 都是 ADR-0073 合并日的次日，只决定哪些记录核对体量、哪些发现登记行核对分级（[历史记录](#历史记录) 的“体量”一段与 [计划与状态页的表](#计划与状态页的表) 的“发现登记”一条），不要求回填。
 
@@ -1545,11 +1545,4 @@ kalyx 的这张表是代码落点的家；krepi、kosmo、kyto 同表头的代�
 
 模板带它所产生的文件的 YAML 头，值是占位（“待填写”）；检查脚本只核对模板的键与版式，值看起来像具体的编号、引用或日期即是错误。复制模板后按本页填写，删去没有内容的键。研究、架构、治理与产品文档共用 [文档模板](../../templates/document.md)。
 
-首次运行先建本仓环境并装 PyYAML，每个 worktree 各一次：
-
-```sh
-python3 -m venv .venv
-.venv/bin/python -m pip install --require-hashes -r requirements.txt
-```
-
-`requirements.txt` 锁定版本，并列出源码包与本机及 Linux 主机所用 wheel 的哈希；升级时版本与全部哈希在同一个 PR 中改。PyYAML 没装而仓库中有 YAML 头时，check-docs 失败并给出上面的安装命令。修改本页的规则或 YAML 头的检查（`atlas/extractor/sources/front-matter.ts`）时，另在 `atlas/` 中运行 `npx vitest run tests/records tests/lib/metadata.test.ts`。其中研究、架构与治理各一份加了 YAML 头的副本在 [`atlas/tests/fixtures/four-kinds/`](../../atlas/tests/fixtures/four-kinds/)（`koine/0.3/A01/T00` 批 3 从 `scripts/fixtures/four-kinds/` 移来），以 `.md.txt` 为后缀，不算仓库的文档；抽取器的测试（`atlas/tests/records/front-matter.test.ts`）把它们放回原路径，核对 YAML 头通过检查，块中埋下的问题报在文件的那一行（行号照文件，ADR-0057 决策 20）。
+修改本页的规则或 YAML 头的检查（`atlas/extractor/sources/front-matter.ts`）时，另在 `atlas/` 中运行 `npx vitest run tests/records tests/lib/metadata.test.ts`。其中研究、架构与治理各一份加了 YAML 头的副本在 [`atlas/tests/fixtures/four-kinds/`](../../atlas/tests/fixtures/four-kinds/)（`koine/0.3/A01/T00` 批 3 从 `scripts/fixtures/four-kinds/` 移来），以 `.md.txt` 为后缀，不算仓库的文档；抽取器的测试（`atlas/tests/records/front-matter.test.ts`）把它们放回原路径，核对 YAML 头通过检查，块中埋下的问题报在文件的那一行（行号照文件，ADR-0057 决策 20）。

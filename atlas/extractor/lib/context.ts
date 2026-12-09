@@ -89,13 +89,13 @@ export function parseCtx(sha: string, repo: string = BUILD): ParseCtx {
   return { buildHead: sha, src: (path, line, endLine, anchor) => sourceRef(repo, sha, path, line, endLine, anchor) };
 }
 
-/** Path segments casxi-build's check-docs.py ignores (`IGNORED`), and node_modules. */
+/** Path segments casxi-build's check-docs.py ignored (`IGNORED`), and node_modules. */
 const IGNORED = new Set(['.git', '.venv', 'artifacts', 'work', '__pycache__', 'node_modules']);
 /** Top-level directories that are not documents: the site's own code and fixtures in the koine
  *  repository (casxi-build ADR-0054), which have their own checks. */
 const NOT_DOCUMENTS = new Set(['atlas']);
 
-/** Whether `path` is a Markdown document as check-docs.py reads them: `*.md`, outside atlas/ and the IGNORED segments. */
+/** Whether `path` is a Markdown document as check-docs.py read them: `*.md`, outside atlas/ and the IGNORED segments. */
 export function isMarkdownDocument(path: string): boolean {
   return path.endsWith('.md') && !path.split('/').some(s => IGNORED.has(s)) && !NOT_DOCUMENTS.has(path.split('/')[0]);
 }

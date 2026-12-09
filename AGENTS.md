@@ -24,6 +24,6 @@
 2. 只做当前阶段推进队列活动位上的任务；任务行即全部范围，新发现登记，出现 TS-07 的停止条件就停（[任务边界与防扩张规则](docs/governance/task-scoping.md)）。
 3. 每类事实只在一处维护，当前状态只写在阶段状态页（[文档信息归属](CONTRIBUTING.md#文档信息归属)）。
 4. 每批一个 Task ID、一个 PR，验证之后先提交并推送；上一份记录的 PR 合并之后才开下一批；不由规划自动触发采购、远程创建、发布或写卡（[分支与提交粒度](CONTRIBUTING.md#分支与提交粒度)、[记录流程](docs/governance/tracking.md#一次工作的记录流程)）。
-5. 文档变更运行 check-docs 与 `git diff --check`，YAML 头照 [文档元数据](docs/governance/tracking.md#文档元数据)；Python 工具用所属仓库自己的 `.venv`（[提交前检查](CONTRIBUTING.md#提交前检查)）。
+5. 文档变更运行 `git diff --check` 与 `atlas/` 抽取器的检查，与 CI 唯一的作业 `check` 同一组命令（[提交前检查](CONTRIBUTING.md#提交前检查)）；YAML 头照 [文档元数据](docs/governance/tracking.md#文档元数据)。
 6. 冻结的 System、CAS 与 kyma 不再新增或修改（[仓库地图](docs/governance/repositories.md#仓库)、[冻结清单](docs/governance/documents.md#冻结清单)）。
 7. 实现仓库的文档与注释用英文，不写 agent 过程、里程碑编号与历史台账（[实现仓库文档与初始化要求](CONTRIBUTING.md#实现仓库文档与初始化要求)）。
