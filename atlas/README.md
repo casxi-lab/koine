@@ -229,7 +229,8 @@ npm run sync -- --worktree /path/to/koine-worktree --out /path/to/scratch/data
   the numbers of a frozen or archived project (`Project.state`), with decision numbers without a
   letter, are archived namespaces: their register rows are not entities. The spec of a run is the
   one at the head read (`--ref`, `--worktree`): `buildBundle` runs the extractors with it, and the
-  bundle carries its keys (`Core.ids`), from which the site, `slice` and `query` configure the
+  bundle carries its keys (`Core.ids`; also the founded projects, `founded`, from which the site
+  configures the projects it draws: Project styles, below), from which the site, `slice` and `query` configure the
   identifier grammar (`src/data/atlas.ts` `buildAtlas`, `shared/ids.ts` `configureIds`; before that
   no repository key, finding prefix or decision letter is known, and no project is staged: of the
   work IDs only System's and CAS's, with their own shapes, are read). A bundle written before
@@ -264,7 +265,7 @@ npm run sync -- --worktree /path/to/koine-worktree --out /path/to/scratch/data
   judging it; every other project, a project founded later too, writes only its own, an error
   otherwise; OD-D355, DD-276) and koine's three readings of its TS-17 cell (`reservedFirst`,
   `passOver`, `noteWaits`). A project founded by its row of the table and its pages needs no change
-  here: a project without tables of its own has its target scope read by L02 and L07 (`parseCodeScope`
+  here (the invented project kzeta, `tests/fixtures/kzeta/` and `tests/plans/kzeta.test.ts`): a project without tables of its own has its target scope read by L02 and L07 (`parseCodeScope`
   of `extractor/sources/plans-scope.ts`), its codes by its row's 代码的形状 (D3), and the readings
   without a rule of their own (the guardrail of stage depth, krepi's ledger tables, kyto's retired
   IDs, the repository aliases of `projectRepo` in `extractor/sources/records.ts`) stay with the
@@ -620,6 +621,34 @@ npm run sync -- --worktree /path/to/koine-worktree --out /path/to/scratch/data
   an entity whose `src.repo` is koine's (`casxi-build`) takes the koine document at its `src.path`,
   so a component or section of an implementation repository never shows a koine document that has
   the same path.
+- Project styles (`shared/config.ts`, the site's only hand-written configuration): the site draws
+  the projects the bundle gives. `buildAtlas` configures them (`configureProjects`) from the
+  bundle's founded projects (`Core.ids.founded`, the key table's in its order; a bundle written
+  before it has none, and the projects with a style of their own count as founded) and its project
+  entities. The styles written in `STYLES` stay as they are: the five projects in progress (lanes
+  0–4, categorical slots 1–5 of the reference palette), the frozen and archived predecessors on
+  their successors' lanes, and the repository-only projects and the coordination repository on
+  the lanes after them (5 and 6 while no other project is founded: these two lanes are relative).
+  A repository-only project's style (kamp, krino, kyklo) is used only while its key table row is
+  not founded. Every other founded project, one of these three founded later too, takes in the key
+  table's order: the next lane from 5 (the repository-only and coordination lanes move down by
+  one each), the next of categorical slots 6–8 (green, violet, red; `NEW_SLOTS`), neutral grey
+  once they are used up, with the ink of its slot (white where it reaches 3:1 on the fill, else
+  near-black, the rule of the five; grey's is white), and its entity's `displayName` as label and
+  `role` as role; a role the entity does not state (info `project-no-role`) is shown as none, never
+  filled in from prose or this file. The eight slots pass the dataviz validator's adjacent-pair
+  checks in lane order in both modes (light on `#fcfcfb`, dark on `#1a1a19`; three light slots are
+  below 3:1 and rely on the lane and the label beside them, as before). Slot 6's green and slot
+  8's red are of the hue families of the status colours `good` and `critical`: status is never
+  drawn in a project hue (icon, border and label, `WORK_STYLE`), and a project hue never stands
+  alone, so the two are told apart by their marks, not their hue. What derives from the projects
+  is configured with them: `ACTIVE_PROJECTS` (the founded ones in lane order: the overview's
+  projects, the roadmap's version lanes, the logo's stripes), the time line's and the PR list's
+  project groups (`src/views/timeline/events.ts`, rebuilt by `onProjectsConfigured`), the list
+  order (`projectRank`: lane, a frozen or archived project after the project of its lane, by
+  `Project.state`), and the texts that name projects (the overview's 项目 section, the roadmap's
+  frozen and repository-only options, the burn-up charts' empty state).
+  `tests/site/project-styles.test.ts` pins the twelve styles and the rule.
 - Findings registers: the 承接任务 column, where a table has it, names the tasks that handle a
   finding (`Finding.assignees`, then also `ownerTasks`); a cell that is not `—` or backticked task
   ids joined by `、` names none (the stage checks report it, the error `finding-assignee-format`, and an id
