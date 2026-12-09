@@ -1159,11 +1159,18 @@ npm run -s sync -- --ref casxi-build=origin/main --out /path/to/scratch/data --d
   - `scope`: the target-scope tables (the three cells, S03), by entry and column: 版本, 实例化编号,
     代码, 所挂条目, 状态 and 前提, the old reading against the cell as the grammar reads it.
 - `class`: `a` the field is missing or lacks items and the text's reading is what it would hold
-  (backfill); `b` the text's reading is a misreading, or misses what the field holds (it goes when
-  the extractor switches to the fields); `c` both are written and they conflict (the line decides,
-  or a finding is registered). For a record's key (design):
+  (backfill); `b` the text's reading is a misreading, or misses what the field holds, or reads a
+  key the record's kind does not have (it goes when the extractor switches to the fields); `c`
+  both are written and they conflict (the line decides, or a finding is registered). For a
+  record's key (design):
   - the block writes the key and the text gives nothing more: no row; it gives more: `c`, except
     `kind`, which is the front matter's (`b`, ADR-0081 decision 2);
+  - a key the record's kind does not have (the kind its block writes, and that kind's keys in
+    `docs/governance/metadata.md`, 历史记录: the common keys, the table of keys by kind and the
+    kind's row): `b`, with the note `not a key of the kind`, written or not and whatever the rules
+    below say, since backfilling it would write a key the kind does not allow (`baseline` of a
+    `founding`, `instantiation` or `owner-pause` record, for one); the same for `absorbs`. Without
+    the page at the commit read, this is not asked;
   - the block lacks a criteria tick the text gives, in a record before the effective day: `a`
     (decision 27); a finding of a `review` record changed after it was added: `a` (decision 19);
   - the block does not write the key: `a` when the key is new for the record's kind (ADR-0081's

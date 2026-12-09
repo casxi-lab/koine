@@ -15,8 +15,8 @@
 // Each row has a class:
 //
 //   a  the field is missing (or lacks items) and the text's reading is what it would hold: backfill;
-//   b  the text's reading is a misreading, or misses what the field holds: it goes when the extractor
-//      switches to the fields (koine/0.3/A02/T01);
+//   b  the text's reading is a misreading, or misses what the field holds, or reads a key the record's kind
+//      does not have: it goes when the extractor switches to the fields (koine/0.3/A02/T01);
 //   c  both are written and they conflict: the line decides, or a finding is registered.
 //
 // How a row gets its class is set out at `recordClass`, `proposalRows`, `planRows` and `scopeRows`. The list
@@ -28,6 +28,7 @@
 import { splitFrontMatter } from '../parse/frontmatter.ts';
 import type { Doc, Edge, Entity, EntityId, LandingPart, ScopeItem, Task, Version, Project, Finding } from '../shared/model.ts';
 import type { ExtractCtx } from './lib/context.ts';
+import { readMetadataRules } from './lib/metadata.ts';
 import { entryRefsAt } from './lib/three-cells.ts';
 import { NEW_KEYS } from './record-gate.ts';
 import { readRecords, type ParsedRecord } from './sources/records.ts';
@@ -192,7 +193,8 @@ export const KEYS: readonly KeyReading[] = [
 
 /**
  * Keys ADR-0081 sets or extends to a kind (its decisions 5–8 and 9–18; the gate's NEW_KEYS): a record before the
- * effective day could only write them in the text.
+ * effective day could only write them in the text. Asked only of a kind that has the key (recordClass: a key not
+ * of the kind is b before this).
  */
 function newForKind(key: string, kind: string): boolean {
   if (NEW_KEYS.includes(key)) return true;
@@ -211,6 +213,10 @@ function newForKind(key: string, kind: string): boolean {
  * - the block writes the key and the text gives what it does not: c, both written and the line judges; except
  *   `kind`, b: the kind is the front matter's (ADR-0081 decision 2; the two krepi decision records that are also
  *   plan changes, krepi's answer 1.2), and the cases of a below where the block only lacks items;
+ * - a key the record's kind does not have (`schema`: the kind as its block writes it and the keys the rules page
+ *   gives that kind, MetadataRules.recordSchemas; docs/governance/metadata.md#历史记录): b, not a key of the kind,
+ *   written or not and whatever the rules below say: backfilling it would write a key the kind does not allow, and
+ *   the text's reading goes with the switch. Without the page's schemas (`schema` undefined) this is not asked;
  * - the block does not write the key (the extractor reads the text's now, and none after the switch), or lacks
  *   items the text gives: a for a record whose file name's day is before the effective day (SPEC_GATE_FROM) when
  *   the key is new for its kind (decision 26: S12 backfills it) or is a criteria tick (decision 27: ticks only in
@@ -219,9 +225,11 @@ function newForKind(key: string, kind: string): boolean {
  *   goes with the switch (decision 1: a key missing from a block is none; 0.2's DD-166), `budget_used` of a
  *   record whose task is closed (`closed`) among them (decision 26: not backfilled).
  */
-export function recordClass(key: string, rel: Relation, written: boolean, r: Pick<ParsedRecord, 'recordKind' | 'amendedBy' | 'extra'>, closed = false): { class: DiffClass; why: string } | undefined {
+export function recordClass(key: string, rel: Relation, written: boolean, r: Pick<ParsedRecord, 'recordKind' | 'amendedBy' | 'extra'>, closed = false,
+  schema?: KindSchema): { class: DiffClass; why: string } | undefined {
   if (rel === 'equal' || rel === 'text-lacks') return undefined;
   if (written && key === 'kind') return { class: 'b', why: 'the kind is the front matter\'s (ADR-0081 decision 2)' };
+  if (schema && !schema.keys.has(key)) return { class: 'b', why: notOfKind(key, schema.kind) };
   const before = (r.extra.fileDay ?? '') < SPEC_GATE_FROM;
   const lacks = rel === 'field-lacks';
   if (lacks && before && (key === 'criteria_checked' || key === 'criteria_others')) return { class: 'a', why: 'a tick only in the text, backfilled (ADR-0081 decision 27)' };
@@ -234,13 +242,29 @@ export function recordClass(key: string, rel: Relation, written: boolean, r: Pic
   return { class: 'b', why: 'a key the block does not write is none: the text\'s reading goes with the switch (ADR-0081 decision 1)' };
 }
 
+/** A record kind as its front matter block writes it, with the keys the rules page gives that kind (`kind` included). */
+export interface KindSchema {
+  kind: string;
+  keys: ReadonlySet<string>;
+}
+
+/** Why a key not of the kind is b. */
+const notOfKind = (key: string, kind: string) =>
+  `not a key of the kind: ${kind} records have no ${key} (docs/governance/metadata.md#历史记录), the text's reading goes with the switch`;
+
+/** The schema of a record's kind, from its block's `kind` and the page's schemas; undefined when either is missing. */
+function schemaOf(kind: string | undefined, schemas: ReadonlyMap<string, ReadonlySet<string>> | undefined): KindSchema | undefined {
+  const keys = kind === undefined ? undefined : schemas?.get(kind);
+  return keys ? { kind: kind!, keys } : undefined;
+}
+
 /** The project a record belongs to: its directory's, koine for maintenance/. */
 function recordProject(r: ParsedRecord): string {
   return r.project === 'build' ? 'koine' : r.project ?? 'koine';
 }
 
-/** The keys a front matter block writes, with their lines in the file (1-based). */
-function blockKeys(text: string): { keys: Map<string, number>; end: number } | undefined {
+/** The keys a front matter block writes, with their lines in the file (1-based), and its `kind` when it is a string. */
+function blockKeys(text: string): { keys: Map<string, number>; end: number; kind?: string } | undefined {
   const fm = splitFrontMatter(text);
   if (!fm.data || fm.raw === undefined || fm.endLine === undefined) return undefined;
   const keys = new Map<string, number>();
@@ -248,7 +272,8 @@ function blockKeys(text: string): { keys: Map<string, number>; end: number } | u
     const m = /^([A-Za-z_][A-Za-z0-9_]*):/.exec(l);
     if (m && Object.hasOwn(fm.data!, m[1]) && !keys.has(m[1])) keys.set(m[1], i + 2);
   });
-  return { keys, end: fm.endLine };
+  const kind = fm.data.kind;
+  return { keys, end: fm.endLine, ...(typeof kind === 'string' ? { kind } : {}) };
 }
 
 /**
@@ -257,10 +282,12 @@ function blockKeys(text: string): { keys: Map<string, number>; end: number } | u
  * `texts` gives a record's text by its path (for the block's keys and their lines). `registered` gives the findings
  * the status pages' registers attribute to a record (Finding.sourceRecord, the join's reading of 来源): the text's
  * reading of `findings` takes them too (krepi's answer 3: KD-335, registered by a line the text's reading does not read).
- * `closed` holds the tasks that are COMPLETE or CANCELLED.
+ * `closed` holds the tasks that are COMPLETE or CANCELLED. `schemas` gives the keys of each record kind (the rules
+ * page's, MetadataRules.recordSchemas): a key not of the record's kind is b (recordClass).
  */
 export function recordRows(withBlock: readonly ParsedRecord[], fromText: readonly ParsedRecord[], texts: ReadonlyMap<string, string>,
-  registered: ReadonlyMap<EntityId, readonly EntityId[]> = new Map(), closed: ReadonlySet<EntityId> = new Set()): DiffRow[] {
+  registered: ReadonlyMap<EntityId, readonly EntityId[]> = new Map(), closed: ReadonlySet<EntityId> = new Set(),
+  schemas?: ReadonlyMap<string, ReadonlySet<string>>): DiffRow[] {
   const text = new Map(fromText.map(r => [r.id, r]));
   const out: DiffRow[] = [];
   for (const r of withBlock) {
@@ -268,13 +295,13 @@ export function recordRows(withBlock: readonly ParsedRecord[], fromText: readonl
     const p = text.get(r.id), raw = texts.get(r.src?.path ?? r.id);
     const block = raw === undefined ? undefined : blockKeys(raw);
     if (!p || !block) continue;
-    const path = r.src?.path ?? r.id, project = recordProject(r);
+    const path = r.src?.path ?? r.id, project = recordProject(r), schema = schemaOf(block.kind, schemas);
     for (const k of KEYS) {
       const written = block.keys.has(k.key);
       const inferred = k.key === 'findings' ? uniq([...k.text(p), ...(registered.get(r.id) ?? [])]) : k.text(p);
       const value = written ? k.value(r) : undefined;
       const rel = relation(inferred, value);
-      const c = recordClass(k.key, rel, written, r, r.task !== undefined && closed.has(r.task));
+      const c = recordClass(k.key, rel, written, r, r.task !== undefined && closed.has(r.task), schema);
       if (!c) continue;
       const { class: cls, why } = c;
       const fromRegister = k.key === 'findings' ? (registered.get(r.id) ?? []).filter(f => !k.text(p).includes(f) && !(value ?? []).includes(f)) : [];
@@ -292,9 +319,11 @@ export function recordRows(withBlock: readonly ParsedRecord[], fromText: readonl
 /**
  * Findings that a start or plan-change record lists in `resolves` and its status page gives as ABSORBED: they
  * belong in `absorbs` (ADR-0081 decision 14), and the list gives them so (decision 30: kyto writes absorbed ones
- * in `resolves`, kyto's answer 2.6; backfilled by S12, class a, for records before the effective day, else b).
+ * in `resolves`, kyto's answer 2.6; backfilled by S12, class a, for records before the effective day, else b). A
+ * record whose kind has no `absorbs` (`schemas`, as for recordRows) is b, not a key of the kind.
  */
-export function absorbRows(withBlock: readonly ParsedRecord[], findings: ReadonlyMap<EntityId, Finding>, texts: ReadonlyMap<string, string>): DiffRow[] {
+export function absorbRows(withBlock: readonly ParsedRecord[], findings: ReadonlyMap<EntityId, Finding>, texts: ReadonlyMap<string, string>,
+  schemas?: ReadonlyMap<string, ReadonlySet<string>>): DiffRow[] {
   const out: DiffRow[] = [];
   for (const r of withBlock) {
     if (!r.fromFrontMatter || (r.recordKind !== 'start' && r.recordKind !== 'plan-change')) continue;
@@ -303,11 +332,12 @@ export function absorbRows(withBlock: readonly ParsedRecord[], findings: Readonl
     const raw = texts.get(r.src?.path ?? r.id), block = raw === undefined ? undefined : blockKeys(raw);
     if (!block?.keys.has('resolves')) continue;
     const path = r.src?.path ?? r.id, project = recordProject(r), before = (r.extra.fileDay ?? '') < SPEC_GATE_FROM;
+    const schema = schemaOf(block.kind, schemas), ofKind = !schema || schema.keys.has('absorbs');
     out.push({
       source: 'record', project, location: `${path}:${block.keys.get('absorbs') ?? block.keys.get('resolves')}`, subject: r.id, field: 'absorbs',
-      inferred: sorted(absorbed), ...(r.absorbs ? { value: sorted(r.absorbs) } : {}), class: before ? 'a' : 'b',
+      inferred: sorted(absorbed), ...(r.absorbs ? { value: sorted(r.absorbs) } : {}), class: before && ofKind ? 'a' : 'b',
       ...(MIGRATION_TASKS[project] ? { task: MIGRATION_TASKS[project] } : {}),
-      note: `absorbed findings written in resolves (status page ABSORBED); absorbs is the key (ADR-0081 decisions 14, 30)`,
+      note: `absorbed findings written in resolves (status page ABSORBED); absorbs is the key (ADR-0081 decisions 14, 30)${ofKind ? '' : `; ${notOfKind('absorbs', schema!.kind)}`}`,
     });
   }
   return out;
@@ -577,7 +607,8 @@ export interface DiffListInput {
 /** The diff list of the commit `ctx` reads, in the order: records, proposals, plans, target scope; and the mention counts. */
 export async function buildDiffList(input: DiffListInput): Promise<{ rows: DiffRow[]; mentions: string[] }> {
   const { ctx, entities, edges } = input;
-  const [withBlock, fromText] = await Promise.all([readRecords(ctx), readRecords(ctx, { prose: true })]);
+  const [withBlock, fromText, { rules }] = await Promise.all([readRecords(ctx), readRecords(ctx, { prose: true }), readMetadataRules(ctx)]);
+  const schemas = rules?.recordSchemas;
   const docs = entities.filter((e): e is Doc => e.kind === 'doc' && !!(e as Doc).proposal);
   const versions = entities.filter((e): e is Version => e.kind === 'version' && e.instantiated && e.phase === 'active');
   const planPaths = uniq([...versions.flatMap(v => (v.queueChanges ?? []).map(c => c.src?.path).filter((p): p is string => !!p)), PROJECT_TABLE]);
@@ -593,7 +624,8 @@ export async function buildDiffList(input: DiffListInput): Promise<{ rows: DiffR
   return {
     rows: [
       ...recordRows(withBlock.records, fromText.records, texts, registered,
-        new Set(entities.filter((e): e is Task => e.kind === 'task' && (e.work === 'COMPLETE' || e.work === 'CANCELLED')).map(t => t.id))), ...absorbRows(withBlock.records, findings, texts),
+        new Set(entities.filter((e): e is Task => e.kind === 'task' && (e.work === 'COMPLETE' || e.work === 'CANCELLED')).map(t => t.id)), schemas),
+      ...absorbRows(withBlock.records, findings, texts, schemas),
       ...proposalRows(docs, texts, projects), ...planRows(entities, edges, lines), ...scopeRows(entities),
     ],
     mentions: mentionCounts(input.shards, scope),

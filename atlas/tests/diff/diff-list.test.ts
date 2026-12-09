@@ -7,6 +7,7 @@ import { join } from 'node:path';
 import { describe, expect, it, vi } from 'vitest';
 import { readTsv } from '../../extractor/lib/tsv.ts';
 import { BUILD, parseCtx } from '../../extractor/lib/context.ts';
+import { parseMetadataRules } from '../../extractor/lib/metadata.ts';
 import { sync } from '../../extractor/main.ts';
 import { sampleRepo } from '../lib/sample-tree.ts';
 import { tempDir } from '../lib/temp-repo.ts';
@@ -20,6 +21,8 @@ import type { Doc, Edge, Entity, Finding, Project, ScopeItem, Task, Version } fr
 const SHA = '0'.repeat(40);
 const ctx = parseCtx(SHA);
 const H = 'progress/history';
+/** The keys of each record kind as this repository's rules page gives them (docs/governance/metadata.md#历史记录). */
+const SCHEMAS = parseMetadataRules(readFileSync(new URL('../../../docs/governance/metadata.md', import.meta.url), 'utf8'), ctx).rules!.recordSchemas!;
 
 /** One record read both ways, with its text, as recordRows takes them. */
 function both(path: string, text: string, amendedBy: string[] = []): { withBlock: ParsedRecord; fromText: ParsedRecord; texts: Map<string, string> } {
@@ -27,9 +30,9 @@ function both(path: string, text: string, amendedBy: string[] = []): { withBlock
   withBlock.amendedBy = amendedBy;
   return { withBlock, fromText, texts: new Map([[path, text]]) };
 }
-const rowsOf = (path: string, text: string, opts: { amendedBy?: string[]; registered?: Map<string, string[]>; closed?: Set<string> } = {}) => {
+const rowsOf = (path: string, text: string, opts: { amendedBy?: string[]; registered?: Map<string, string[]>; closed?: Set<string>; schemas?: typeof SCHEMAS } = {}) => {
   const r = both(path, text, opts.amendedBy);
-  return recordRows([r.withBlock], [r.fromText], r.texts, opts.registered, opts.closed);
+  return recordRows([r.withBlock], [r.fromText], r.texts, opts.registered, opts.closed, opts.schemas);
 };
 const pick = (rows: DiffRow[], key: string) => rows.filter(r => r.field === key).map(r => [r.inferred, r.value, r.class]);
 
@@ -58,6 +61,25 @@ describe('relation and the record classes', () => {
     expect(recordClass('criteria_others', 'field-lacks', false, rec('close'))?.class).toBe('a');
     expect(recordClass('findings', 'field-lacks', false, rec('review', '2026-11-17', ['casxi-build#585']))?.class).toBe('a');
     expect(recordClass('findings', 'field-lacks', false, rec('review'))?.class).toBe('b');
+  });
+
+  it('a key the kind does not have is b, whatever the rules after it say (the page\'s keys by kind)', () => {
+    const rec = (recordKind: string) => ({ recordKind, amendedBy: [], extra: { fileDay: '2026-12-01' } }) as unknown as ParsedRecord;
+    const schema = (kind: string) => ({ kind, keys: SCHEMAS.get(kind)! });
+    // baseline: new for every kind but start, and only start, batch, close, stop, decision, plan-change, review and single have it.
+    expect(recordClass('baseline', 'field-lacks', false, rec('batch'), false, schema('batch'))?.class).toBe('a');
+    for (const kind of ['founding', 'instantiation', 'owner-pause']) {
+      expect(recordClass('baseline', 'field-lacks', false, rec(kind))?.class, kind).toBe('a');
+      expect(recordClass('baseline', 'field-lacks', false, rec(kind), false, schema(kind)), kind).toEqual({ class: 'b', why: expect.stringMatching(/^not a key of the kind: /) });
+    }
+    // The gate's new keys likewise; a tick only in the text (decision 27) of a kind without the key; written or not.
+    expect(recordClass('budget_used', 'field-lacks', false, rec('start'), false, schema('start'))?.class).toBe('b');
+    expect(recordClass('budget_used', 'field-lacks', false, rec('batch'), false, schema('batch'))?.class).toBe('a');
+    expect(recordClass('criteria_checked', 'field-lacks', false, rec('plan-change'), false, schema('plan-change'))?.class).toBe('b');
+    expect(recordClass('criteria_others', 'field-lacks', false, rec('plan-change'), false, schema('plan-change'))?.class).toBe('a');
+    expect(recordClass('budget_used', 'field-lacks', true, rec('review'), false, schema('review'))?.class).toBe('b');
+    // A key every kind has keeps its rules.
+    expect(recordClass('resolves', 'field-lacks', false, rec('instantiation'), false, schema('instantiation'))?.why).toContain('decision 1');
   });
 });
 
@@ -114,6 +136,12 @@ describe('records (no 82; 0.2\'s DD-166, no 89–93; no 96–99)', () => {
     const finding = (id: string, state: Finding['state']) => [id, { id, kind: 'finding', state } as Finding] as const;
     const rows = absorbRows([r.withBlock], new Map([finding('MD-07', 'absorbed'), finding('MD-08', 'resolved')]), r.texts);
     expect(rows.map(x => [x.field, x.inferred, x.value, x.class, x.task, x.location])).toEqual([['absorbs', ['MD-07'], undefined, 'a', 'koine/0.3/C00/T02', `${path}:6`]]);
+    // With the page's keys by kind: start has absorbs; a kind without it would be b.
+    const states = new Map([finding('MD-07', 'absorbed'), finding('MD-08', 'resolved')]);
+    expect(absorbRows([r.withBlock], states, r.texts, SCHEMAS).map(x => x.class)).toEqual(['a']);
+    const without = new Map(SCHEMAS).set('start', new Set([...SCHEMAS.get('start')!].filter(k => k !== 'absorbs')));
+    expect(absorbRows([r.withBlock], states, r.texts, without).map(x => [x.class, x.note.split('; ').at(-1)?.split(' (')[0]]))
+      .toEqual([['b', 'not a key of the kind: start records have no absorbs']]);
   });
 
   it('keys the block writes as the text reads them give no row; a key new for the kind is a; the text\'s other tasks only', () => {
@@ -121,6 +149,18 @@ describe('records (no 82; 0.2\'s DD-166, no 89–93; no 96–99)', () => {
     const rows = rowsOf(path, '---\nkind: plan-change\ndate: 2026-11-30\ntasks: [koine/0.2/A01/T00]\n---\n\n# 计划变更记录：koine/0.2/A01/T00 的 D2\n\n- 基线：koine@`0a7c2ef`。\n');
     expect(rows.map(r => [r.field, r.class])).toEqual([['task', 'a'], ['baseline', 'a']]);
     expect(rows.find(r => r.field === 'task')!.note).toContain('decision 26');
+  });
+
+  it('an instantiation record\'s "基线：": b, not a key of the kind (founding, instantiation and owner-pause have no baseline)', () => {
+    const path = `${H}/koine/2026-12-03-0.3-instantiation.md`;
+    const text = '---\nkind: instantiation\ndate: 2026-12-03\nprojects: [koine]\n---\n\n# koine 0.3 实例化（2026-12-03）\n\n- 基线：分支 `koine/0.3-instantiation`，起点 `koine@12a9d344`（koine#843 的合并）。\n';
+    const rows = rowsOf(path, text, { schemas: SCHEMAS });
+    expect(pick(rows, 'baseline')).toEqual([[['casxi-build@12a9d34'], undefined, 'b']]);
+    expect(rows.find(r => r.field === 'baseline')).toMatchObject({ location: `${path}:5`, task: 'koine/0.3/C00/T00', note: expect.stringContaining('not a key of the kind: instantiation records have no baseline') });
+    // A batch record has the key: a before the effective day, as before.
+    const batch = `${H}/koine/2026-11-30-a01-t00-batch1.md`;
+    expect(pick(rowsOf(batch, '---\nkind: batch\ndate: 2026-11-30\ntask: koine/0.2/A01/T00\nbatch: 1\ncriteria_unchecked: 1\n---\n\n本批未勾选（第 1 次）\n\n# 批次记录\n\n- 基线：koine@`0a7c2ef`。\n', { schemas: SCHEMAS }), 'baseline'))
+      .toEqual([[['casxi-build@0a7c2ef'], undefined, 'a']]);
   });
 
   it('a budget statement of a batch: a, b when its task is closed', () => {
