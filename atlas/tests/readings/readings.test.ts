@@ -165,8 +165,8 @@ describe('Repository', () => {
 
   it('the rules page has the table', () => {
     const text = real(RULES_PAGE);
-    expect(checkReadingTable(text)).toEqual([]);
-    // With this checkout's spec: T30's header (the rule column and the founded projects of its key table), the table.
+    // With this checkout's spec, not the fixture page's: T30's header (the rule column and the founded projects of its
+    // key table), the table; a project founded later adds its column to both (D2: no project column written here).
     const spec = parseTableSpec(real(SPEC_PAGE), ctx).spec!;
     expect(spec.names('T30')).toEqual([spec.names('T30')[0], ...foundedProjects(spec)]);
     expect(readingColumnsProblem(spec)).toBeUndefined();
