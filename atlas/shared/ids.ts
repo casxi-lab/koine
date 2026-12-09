@@ -15,10 +15,11 @@ const CAS = `cas/(?:\\d+\\.\\d+/)?[MFPV]\\d{2}(?:/T\\d{2})?`;
 const workPattern = (staged: string) => `(?:${staged === NONE ? '' : `(?:${staged})/\\d+\\.\\d+/[A-Z]\\d{2}(?:/T\\d{2})?|`}${SYSTEM}|${CAS})`;
 const workParse = (staged: string) => new RegExp(`^(${staged === NONE ? '' : `${staged}|`}system|cas)\\/(?:(\\d+\\.\\d+)\\/)?([A-Z])(\\d{2})(?:\\/T(\\d{2}))?$`);
 /**
- * The staged projects of a grammar that is not configured, or configured with keys that have no `staged` (a bundle
- * written before koine/0.3/A02/T02): the ones the grammar held as constants until then, so that what reads such a
- * bundle, or reads one without configuring the grammar (the commands slice, query and candidates), reads work IDs as
- * before (D5). A run of the extractor configures its spec's (none without a spec), the site its bundle's.
+ * The staged projects of a grammar that is not configured, or configured with keys that have no `staged`: the ones the
+ * grammar held as constants before koine/0.3/A02/T02, so that work IDs read as before (D5) in a process that configures
+ * no grammar and from a bundle an atlas/ before koine/0.3/A02/T02 wrote (its Core.ids has no `staged`, or it has no
+ * Core.ids). A run of the extractor configures its spec's (none without a spec); the site and the commands slice and
+ * query configure the bundle's Core.ids (src/data/atlas.ts buildAtlas), candidates assignees the bundle's metadata.md.
  */
 const UNCONFIGURED_STAGED: readonly string[] = ['krepi', 'kalyx', 'kosmo', 'kyto', 'koine', 'kyma'];
 
