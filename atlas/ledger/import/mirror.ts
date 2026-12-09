@@ -25,6 +25,11 @@
 //   page it renders back is read there as the import reads it and what differs is written, so the
 //   rendered page does not stay at the facts of the cutover until the next commit; its records are the
 //   reconciler's (in ledger mode, by the first parent's row), not replayed here (DD-264).
+//   Both readings take the change of the table's row and the change of the page in one first-parent
+//   commit: the cutover and the rollback pull requests are merged with a merge commit or squashed. Merged
+//   by rebase or fast-forward, a commit where the page has changed and the row not yet is read as an
+//   ordinary one, and a pointer page there writes the project's facts `removed` (batch 5 review 1 M2:
+//   DD-271, OD-D346; koine/0.3/C01/T00 writes the merge method into the cutover and rollback steps).
 // - The mirror and the reconciler go one commit at a time (`alternate`, review 1 M1): the reconciler
 //   takes a commit only once the mirror holds the one before it (`through`), so the shadow period's
 //   effective criteria, read from both groups (decide.ts), never miss a reopen the mirror has yet to
