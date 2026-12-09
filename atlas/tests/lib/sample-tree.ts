@@ -53,16 +53,17 @@ export function sampleRepo(dir: string, extra: Record<string, string> = {}): str
 /**
  * Run the extractor (`npm run sync -- --ref casxi-build=<rev> --out <out>`) on the repository
  * `repo`, the only one of its CASXI_REPOS (`<scratch>/repos`, created here), with the parse cache
- * off; returns its exit code and the bundle.
+ * off and the variables `env` (such as the pin of the repository's own lock of the frozen CAS
+ * files, ATLAS_FROZEN_LOCK_SHA256); returns its exit code and the bundle.
  */
-export async function extractSample(repo: string, rev: string, out: string): Promise<{ code: number; core: Core }> {
+export async function extractSample(repo: string, rev: string, out: string, env: Readonly<NodeJS.ProcessEnv> = {}): Promise<{ code: number; core: Core }> {
   const repos = mkdtempSync(join(out, '..', 'repos-'));
   symlinkSync(repo, join(repos, BUILD), 'dir');
   mkdirSync(out, { recursive: true });
   const cache = process.env.ATLAS_CACHE;
   process.env.ATLAS_CACHE = 'off';
   try {
-    const code = await sync(['--ref', `${BUILD}=${rev}`, '--out', out], { ...process.env, CASXI_REPOS: repos, ATLAS_CACHE: 'off' });
+    const code = await sync(['--ref', `${BUILD}=${rev}`, '--out', out], { ...process.env, ...env, CASXI_REPOS: repos, ATLAS_CACHE: 'off' });
     return { code, core: JSON.parse(readFileSync(join(out, 'core.json'), 'utf8')) as Core };
   } finally {
     if (cache === undefined) delete process.env.ATLAS_CACHE;

@@ -55,7 +55,7 @@ import { claimDiagnostics, lagDiagnostic, shadowDiagnostics, unlinkedPrs } from 
 import { REPO_KEYS } from './lib/repos.ts';
 import { diagnosticSummary, join, type HistoricalRegisters, type JoinOutput } from './join.ts';
 import { extractAdrs } from './sources/adrs.ts';
-import { extractCas } from './sources/cas.ts';
+import { extractCas, FROZEN_LOCK_PIN_ENV } from './sources/cas.ts';
 import { extractCitations } from './sources/citations.ts';
 import { extractComponents } from './sources/components.ts';
 import { extractContracts } from './sources/contracts.ts';
@@ -140,7 +140,10 @@ export interface BundleOptions {
   timings?: Timing[];
   stageCounts?: string[];
   linkCounts?: string[];
-  /** The environment: ATLAS_LEDGER_REF (the `ledger` branch's ref) and ATLAS_SHADOW_REPORT (lib/ledger-view.ts, ledger-quality.ts). */
+  /**
+   * The environment: ATLAS_LEDGER_REF (the `ledger` branch's ref) and ATLAS_SHADOW_REPORT (lib/ledger-view.ts,
+   * ledger-quality.ts), and ATLAS_FROZEN_LOCK_SHA256 (an invented repository's lock of the frozen CAS files, sources/cas.ts).
+   */
   env?: NodeJS.ProcessEnv;
   /**
    * Projects not switched read from the export as if they were, each at its stage (lib/ledger-view.ts readLedgerView):
@@ -220,8 +223,9 @@ async function extractAndJoin(ctx: ExtractCtx, opts: BundleOptions, specDiagnost
     opts.linkCounts?.push(...system.counts, `capabilities=${n('capability')}, interfaces=${n('interface')}`, ...citations.counts);
   }
   // The frozen CAS material (sources/cas.ts; koine/0.3/A01/T03 batch 1): the lock of the files scripts/check_cas_*.py
-  // read, and the references of the current pages to their IDs, with the counts check-docs printed for them.
-  const cas = await timed(timings, 'CAS checks', () => extractCas(ctx, links));
+  // read, and the references of the current pages to their IDs, with the counts check-docs printed for them. The lock
+  // is checked against its pinned SHA-256 unless the environment gives an invented repository's (FROZEN_LOCK_PIN_ENV).
+  const cas = await timed(timings, 'CAS checks', () => extractCas(ctx, links, env[FROZEN_LOCK_PIN_ENV] || undefined));
   opts.linkCounts?.push(...cas.counts);
   // The ledger group of /quality (ledger-quality.ts): the export's claims, its lag and the PRs no claim confirms, and
   // the shadow report the run is given.
@@ -402,11 +406,11 @@ export async function sync(argv: readonly string[], env: NodeJS.ProcessEnv = pro
     console.log('\nstage plans:');
     for (const line of countsByStage(out.core.entities)) console.log(`  ${line}`);
     if (stageCounts.length > 0) {
-      console.log('\nstage counts (the keys of scripts/check-docs.py; koine/0.3/A01/T01 D3):');
+      console.log('\nstage counts (the keys check-docs printed; koine/0.3/A01/T01 D3):');
       for (const line of stageCounts) console.log(`  ${line}`);
     }
     if (linkCounts.length > 0) {
-      console.log('\nlink, document, ID and citation counts (the keys of scripts/check-docs.py; koine/0.3/A01/T02 D3 and batch 3):');
+      console.log('\nlink, document, ID and citation counts (the keys check-docs printed; koine/0.3/A01/T02 D3 and batch 3):');
       for (const line of linkCounts) console.log(`  ${line}`);
     }
     console.log('\nfiles:');

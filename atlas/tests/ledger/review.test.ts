@@ -219,7 +219,7 @@ describe('the workflow (no 57)', () => {
     expect(text).toMatch(/run: npm run -s ledger:review -- --repo \.\. --refs "\$RUNNER_TEMP\/ls-remote.txt" --out "\$RUNNER_TEMP\/ledger-review.json"\n/);
     // the result file kept as the run's artifact, a failed run's too (review 1, low 6)
     expect(text).toMatch(/if: \$\{\{ !cancelled\(\) \}\}\n        uses: actions\/upload-artifact@[0-9a-f]{40} # v[0-9.]+\n        with:\n          name: ledger-review-\$\{\{ github.run_id \}\}-\$\{\{ github.run_attempt \}\}\n          path: \$\{\{ runner.temp \}\}\/ledger-review.json\n          if-no-files-found: warn\n          retention-days: 90\n/);
-    // not required: the rulesets require the jobs check and extractor of check.yml, never this one
+    // not required: the ruleset requires the job check of check.yml, never this one
     expect(text).not.toMatch(/pull_request|push:/);
   });
 });

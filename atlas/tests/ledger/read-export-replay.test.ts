@@ -15,7 +15,7 @@ import type { ReplayActive } from '../../shared/replay.ts';
 import type { Slice } from '../../shared/slice.ts';
 import { slice } from '../../slice/main.ts';
 import { branchFiles, chain, commitBranch } from '../lib/ledger-branch.ts';
-import { documentsPageInRepos, FROZEN_PAGE_RULES, frozenPagesInRepos, readmeLinking, withoutLinksOut, withoutStageIds } from '../lib/spec-setup.ts';
+import { documentsPageInRepos, FROZEN_LOCK_ENV_IN_REPOS, FROZEN_PAGE_RULES, frozenPagesInRepos, readmeLinking, withoutLinksOut, withoutStageIds } from '../lib/spec-setup.ts';
 import { extractSample } from '../lib/sample-tree.ts';
 import { commitFiles, initRepo } from '../lib/temp-repo.ts';
 import { METADATA, pointerPage, tracking } from './fixture-read.ts';
@@ -55,7 +55,7 @@ describe('the replay command after a cutover (no 30)', () => {
     const c = commitFiles(koine, { 'docs/governance/tracking.md': tracking({ kosmo: ['0.1', '台账'] }), 'progress/projects/kosmo-0.1.md': pointerPage('kosmo', '0.1') }, 'cutover', '2026-12-07T09:00:00Z');
     symlinkSync(koine, path.join(repos, 'casxi-build'), 'dir');
     const work = path.join(root, 'work');
-    const env = { ...process.env, CASXI_REPOS: repos };
+    const env = { ...process.env, ...FROZEN_LOCK_ENV_IN_REPOS, CASXI_REPOS: repos };
     const run = await replay(['--active', 'kosmo', '--ref', `casxi-build=${c}`, '--work', work, '--json'], env);
     expect(run.code, run.stderr).toBe(0);
     const active = JSON.parse(run.stdout) as ReplayActive;
@@ -84,7 +84,7 @@ describe('the overview\'s row of a switched project (no 67, 68, 105–112, 148)'
       'docs/governance/tracking.md': tracking({ kosmo: ['0.1', switched ? '台账' : '影子'] }) };
     commitBranch(koine, branchFiles(chain([]), { 'snapshot/kosmo-0.1/status.md': PLANNED }), '2026-12-07T08:30:00Z');
     const c = commitFiles(koine, files, 'base', '2026-12-07T09:00:00Z');
-    return (await extractSample(koine, c, path.join(dir, 'data'))).core;
+    return (await extractSample(koine, c, path.join(dir, 'data'), FROZEN_LOCK_ENV_IN_REPOS)).core;
   }
   // (the overview has no R-stage table: readme-no-stage-table is left out)
   const said = (c: Core) => c.diagnostics.filter(d => /^(readme-|status-vocabulary|join-project-state-derived|join-current-version)/.test(d.code) && d.code !== 'readme-no-stage-table')

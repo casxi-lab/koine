@@ -87,7 +87,7 @@ export function parseCandidatesArgs(argv: readonly string[]): CandidatesOptions 
 }
 
 // ------------------------------------------------------------------------------------------------
-// Reading the documents as check-docs.py does and check_metadata.py did (until koine/0.3/A01/T00 batch 3)
+// Reading the documents as check-docs.py and check_metadata.py did (until koine/0.3/A01/T03 batch 2 and A01/T00 batch 3)
 
 /**
  * The lines of a document as check-docs.py handed them to check_metadata.py: the front matter (from

@@ -7,8 +7,8 @@
 // as reached; 影子 and 已回退 do not).
 //
 // Fixtures: CATEGORIES and FROZEN are the Python tests' page; tests/fixtures/lib/documents.md is koine's page at
-// koine 0efdaeba (21 categories, 13 frozen groups, as the page has them today), whose current text the extractor job
-// judges on every PR; the lifecycles are those of tests/fixtures/lib/metadata.md; the effectivity table (T55) is read
+// koine 0efdaeba (21 categories, 13 frozen groups, as the page has them today), whose current text the extractor judges
+// on every PR (the job check); the lifecycles are those of tests/fixtures/lib/metadata.md; the effectivity table (T55) is read
 // with the table spec of koine's own docs/governance/metadata.md (the fixture page predates T55).
 
 import { readFileSync, rmSync } from 'node:fs';
