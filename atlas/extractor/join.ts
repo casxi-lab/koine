@@ -786,13 +786,16 @@ export function join(input: JoinInput): JoinOutput {
     for (const x of statements) denominators.set(x.k, { ...x.d, record: x.r.id });
     // A batch's counts are judged by the denominators as they stood when its record was written (a
     // claim's denominator is the latest stated by then): those of the records stated no later than it
-    // (statedOrder), itself included; a criterion none of them states takes its first.
+    // (statedOrder), itself included, and of those added with it (the same day and time added: one
+    // PR, or both in the working tree), whatever their paths say; a criterion none of them states
+    // takes its first.
     const recordOf = new Map(primary.map(r => [r.id, r]));
+    const addedWith = (a: HistoryRecord, b: HistoryRecord) => a.day === b.day && a.addedAt === b.addedAt;
     const denominatorsAt = (id: EntityId): Denominators => {
       const r = recordOf.get(id);
       if (!r) return denominators;
       const at: Denominators = new Map();
-      for (const x of statements) if (!at.has(x.k) || statedOrder(x.r, r) <= 0) at.set(x.k, { ...x.d, record: x.r.id });
+      for (const x of statements) if (!at.has(x.k) || statedOrder(x.r, r) <= 0 || addedWith(x.r, r)) at.set(x.k, { ...x.d, record: x.r.id });
       return at;
     };
     const counters = assignCounters(t.criteria.map(id => criteria.get(id)?.key).filter((k): k is string => !!k), batches, primary, denominators, denominatorsAt);

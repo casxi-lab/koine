@@ -1040,4 +1040,18 @@ describe('denominators of later records and ticks of the start record (ADR-0081 
     // Batch 3 counts against 9, stated before it: low.
     expect(c.progress.map(p => [p.batch, `${p.done}/${p.total}`, p.confidence])).toEqual([[1, '11/11', undefined], [2, '9/9', undefined], [3, '11/11', 'low']]);
   });
+
+  // Verification 1 M1 of batch 2: a plan change added in the batch's PR (same day and time added; the
+  // batch's path sorts before it) is not later than the batch, in a merged PR and in the working tree.
+  it('judges a batch\'s count by the denominator a plan change added with it states (verification 1 M1)', () => {
+    for (const addedAt of ['2026-11-04T12:00:00-08:00', undefined]) {
+      const c = counted([
+        start,
+        rec('2026-11-04-f00-t01-plan-change.md', '2026-11-04', { addedAt, recordKind: 'plan-change', fieldConfidence: fm, denominators: { D1: { total: 12 } } }),
+        rec('2026-11-04-f00-t01-batch1.md', '2026-11-04', { addedAt, batch: 1, progress: { D1: '12/12' } }),
+      ]);
+      expect(c.denominator).toEqual({ total: 12, record: `${H}/2026-11-04-f00-t01-plan-change.md` });
+      expect(c.progress.map(p => [p.batch, `${p.done}/${p.total}`, p.confidence])).toEqual([[1, '12/12', undefined]]);
+    }
+  });
 });
