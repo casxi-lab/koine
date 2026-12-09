@@ -1,4 +1,4 @@
-id	name	row	file	line	fails	dr06	note
+mutant	name	row	file	line	fails	dr06	note
 M01	zero-capacity-accepted	E1	kernel/src/objects/capacities.rs	102	objects::validate_capacities	P=0 的池	检查 2 收下进程容量 0
 M02	check-five-without-others	E1	kernel/src/objects/capacities.rs	125	objects::validate_capacities	-	检查 5 不计其他持有者的页
 M03	root-limits-full-capacity	E1	kernel/src/objects/capacities.rs	80	Capacities::root_limits	-	root_limits 给整池容量而不是普通容量；落点另有 :81、:89、:90
