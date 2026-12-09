@@ -57,6 +57,16 @@ import type { ComponentRef, Day, EntityId, Lifecycle, RecordKind } from './model
  *   `component` pointer instead.
  * - `dependency`: for each task of `Task.deps` (milestones and ranges expanded), in that order, its
  *   plan row, its status row and one line per record (as for `record`, every record).
+ * - `prerequisite`: each row of a prerequisite table (T06 of koine's docs/governance/metadata.md,
+ *   ADR-0079 decision 8) in which the task or one of its criteria (`Task.criteria`) waits: the row's
+ *   line, once however many of them wait in it and however many prerequisites it names, in the order
+ *   of the rows (by path, then line). A row is read from the bundle's edges, not from the page: the
+ *   source lines of the `criterion-prereq` (前提) and `locks` (锁定) edges the extractor reads from a
+ *   prerequisite table (structured, not `declared`) that start at the task or one of its criteria
+ *   (SlicePrerequisite). A prerequisite clause of the task's own row (declared or prose) is in its
+ *   `task-row` segment; the lines of what is waited on (its plan row, status row, records) are not
+ *   taken (a task waited on that is also a dependency has them in `dependency`), nor the rows in
+ *   which other tasks wait on this one.
  * - `context`: each entry of the `context` key of the task's latest start record, in the order
  *   written, that could be read: the whole file, with `#anchor` the section from the heading with
  *   that anchor up to the next heading of the same or a higher level, or with `:<line>` or
@@ -66,7 +76,7 @@ import type { ComponentRef, Day, EntityId, Lifecycle, RecordKind } from './model
  */
 export type SegmentKind =
   | 'task-row' | 'shared-criteria' | 'status-row' | 'record' | 'owner-decision' | 'finding' | 'component'
-  | 'dependency' | 'context';
+  | 'dependency' | 'prerequisite' | 'context';
 
 /**
  * How a `component` segment's section was taken: by its heading, or by an anchor a reference writes;
@@ -78,6 +88,21 @@ export type SectionTake = 'heading' | 'anchor' | 'context';
 /** What a dependency segment is: the dependency's plan row, status row or a line of one record. */
 export type DependencyPart = 'row' | 'status' | 'record';
 
+/**
+ * What a `prerequisite` segment's row says, as the bundle's edges read it (in kyto 0.1's variant of
+ * the table, a cell written 同上 as the row above's): the task and its criteria that wait in the
+ * row, in the order of Task.criteria (the task first), each once; what they wait on or lock (the
+ * edges' ends: a task, milestone or criterion of this or another project, a checkpoint
+ * `<project>@<tag>` (the version `<project>@<x.y>` when the tag has no checkpoint), an entry reference
+ * `scope:<project>:<name>`), each once, in the order first met; and the row's
+ * relation, `criterion-prereq` for 前提 and `locks` for 锁定. Not counted in the layer's bytes.
+ */
+export interface SlicePrerequisite {
+  waiting: EntityId[];
+  on: EntityId[];
+  relation: 'criterion-prereq' | 'locks';
+}
+
 /** One segment of the mandatory layer. */
 export interface SliceSegment {
   kind: SegmentKind;
@@ -85,6 +110,7 @@ export interface SliceSegment {
    * What the lines are: the task id for `task-row` and `status-row`; the block's code (`AT`,
    * `CP-1`) for `shared-criteria`; the record id for `record`; the owner decision or finding id;
    * for `dependency`, the record id of a `record` part, else the dependency's task id; for
+   * `prerequisite`, the first of the task's ids that wait in the row (`SlicePrerequisite.waiting`); for
    * `context`, the entry as written (`plans/koine.md#任务行与执行`, `krepi@e099b40:docs/x.md`); for
    * `component`, the section id (`section:krepi:docs/domains/memory/page-tables/contract.md#entry-points`).
    */
@@ -92,6 +118,8 @@ export interface SliceSegment {
   /** `dependency` segments: the task depended on, and which of its lines these are. */
   dependency?: EntityId;
   part?: DependencyPart;
+  /** `prerequisite` segments: who waits in the row, on what, and the relation. */
+  prerequisite?: SlicePrerequisite;
   /** `record` segments and `dependency` record parts: the record's kind, day and file size in
    *  bytes. Not counted in the layer's bytes. */
   record?: { kind: RecordKind; day?: Day; bytes: number };

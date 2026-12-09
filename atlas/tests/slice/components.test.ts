@@ -4,8 +4,8 @@
 // table, a level-1 section, a section inside one taken, or what the context segments give (a
 // whole file at another commit, the same anchor); the order (components as named, by heading
 // before by anchor, files in kind order, by line); their place before the dependencies and in the
-// cap; the sections that context segments cut or dropped by the cap give, taken back first (DD-109);
-// the pointers for what git cannot give (no checkout, a commit or a file missing, a file
+// cap; the sections that context segments cut or dropped by the cap give, taken back first (DD-109),
+// with the prerequisite rows ahead of the context segments counted; the pointers for what git cannot give (no checkout, a commit or a file missing, a file
 // shorter than the section); Slice.components and the text output; and that reading changes
 // nothing in the repository. Inputs: invented repositories (tests/lib/temp-repo.ts) read as
 // CASXI_REPOS, their components and sections as the extractor reads them
@@ -441,12 +441,16 @@ describe('the sections of context segments cut by the cap (DD-109)', () => {
   const head = `| ${T4} | page-tables 组件 | — | D1：`;
   const tail = ' | — | S |';
 
-  /** The bundle of T4 alone, its row filled to `rowBytes` bytes (with its newline) when given. */
-  async function sliceT4(name: string, rowBytes?: number): Promise<Slice> {
+  /** A row of a prerequisite table in which T4's D1 waits (line 8 of the plan), with the edge the extractor reads from it. */
+  const PRE_ROW = `| \`${T4}#D1\` | \`${T1}#D1\` | 前提 | 记 BLOCKED |`;
+  const preEdge = { from: `${T4}#D1`, to: `${T1}#D1`, kind: 'criterion-prereq', structured: true, label: `${T1}#D1`, src: at('plans/krepi-0.1.md', 8) };
+
+  /** The bundle of T4 alone, its row filled to `rowBytes` bytes (with its newline) when given; with `pre`, also the row above. */
+  async function sliceT4(name: string, rowBytes?: number, pre = false): Promise<Slice> {
     const fill = rowBytes === undefined ? 1 : rowBytes - Buffer.byteLength(`${head}${tail}\n`);
-    const plan = [...PLAN_HEAD, `${head}${'x'.repeat(fill)}${tail}`];
+    const plan = [...PLAN_HEAD, `${head}${'x'.repeat(fill)}${tail}`, ...(pre ? [PRE_ROW] : [])];
     const start = recordOf('progress/history/krepi/2026-11-04-f01-t04-start.md', 'start', '2026-11-04', T4, ['Start.'], context());
-    const t = withComponents(task(T4, 7, { deliverable: 'page-tables 组件', records: [start.entity.id] }), [], [start]);
+    const t = withComponents(task(T4, 7, { deliverable: 'page-tables 组件', records: [start.entity.id], ...(pre ? { criteria: [`${T4}#D1`] } : {}) }), [], [start]);
     const template = doc('templates/task-start.md', ['---', 'context: []', '---', '', '# 开工记录'], { frontMatter: { context: [] } });
     const docs = [doc('plans/krepi-0.1.md', plan), template, start];
     const entities: Entity[] = [
@@ -454,6 +458,10 @@ describe('the sections of context segments cut by the cap (DD-109)', () => {
       t, ...contracts, ...docs.map(d => d.entity),
     ];
     const dir = await writeBundle(join(tmp.dir, name, 'data'), entities, docs, [koineRepo(), repoInfo('krepi', K1), repoInfo('kalyx', X1)]);
+    if (pre) {
+      const core = JSON.parse(readFileSync(join(dir, 'core.json'), 'utf8')) as Record<string, unknown>;
+      writeFileSync(join(dir, 'core.json'), JSON.stringify({ ...core, edges: [preEdge] }));
+    }
     const r = await slice([T4, '--data', dir, '--json'], { CASXI_REPOS: repos });
     expect(r.stderr).toBe('');
     expect(r.code).toBe(0);
@@ -503,6 +511,21 @@ describe('the sections of context segments cut by the cap (DD-109)', () => {
       ['contract.md#current-deviations', 'heading'], ['requirements.md#scope-1', 'heading'], ['specification.md#dependencies', 'heading'],
     ]);
     expect(t.segments.filter(x => x.kind === 'context').map(x => x.cut ?? 'whole')).toEqual(['whole', 'whole', 'truncated', 'dropped']);
+  });
+
+  it('counts the prerequisite rows, which come before the context segments, when it takes them back', async () => {
+    const base = await sliceT4('cap-pre-base', undefined, true);
+    expect(base.segments.filter(x => x.kind === 'prerequisite').map(x => [x.line, x.cut ?? 'whole'])).toEqual([[8, 'whole']]);
+    const ctx = base.segments.filter(x => x.kind === 'context').map(x => x.bytes);
+    // As one byte over above, with the row's bytes: only the last entry is cut, and its section comes back.
+    const t = await sliceT4('cap-pre-last', CAP - bytes(base, 'component') - ctx[0] - ctx[1] - ctx[2] - ctx[3] - bytes(base, 'record') - bytes(base, 'prerequisite') + 1, true);
+    expect(items(t).map(([id, take]) => [id, take])).toEqual([
+      ['contract.md#open-obligations', 'context'], ['contract.md#interface', 'heading'], ['contract.md#state-fields', 'heading'],
+      ['contract.md#current-deviations', 'heading'], ['requirements.md#scope-1', 'heading'], ['specification.md#dependencies', 'heading'],
+    ]);
+    expect(t.segments.filter(x => x.kind === 'prerequisite' || x.kind === 'context').map(x => [x.kind, x.cut ?? 'whole'])).toEqual([
+      ['prerequisite', 'whole'], ['context', 'whole'], ['context', 'whole'], ['context', 'truncated'], ['context', 'dropped'],
+    ]);
   });
 
   it('writes how a section was taken back in the text output', async () => {

@@ -8,7 +8,8 @@
 // status row, its last three records, the owner decisions and findings that are its, sections of
 // the components it names (by the headings of COMPONENT_HEADINGS and by the anchors its references
 // write; first those that a context segment cut or dropped by the cap gives), its dependencies'
-// rows and records, and the entries of its latest start record's `context` key (a file, a section,
+// rows and records, the rows of the prerequisite tables (T06) in which it or its criteria wait (by
+// the bundle's edges), and the entries of its latest start record's `context` key (a file, a section,
 // or lines, `:<line>` or `:<first>–<last>`, at the commit the entry names). The layer's size is the
 // UTF-8 bytes of the segments' lines, each with its newline; over CAP, segments are kept in order
 // while they fit, the first that does not fit is cut after its last whole line within the cap
@@ -38,12 +39,13 @@
 import { posix } from 'node:path';
 import { parseArgs } from 'node:util';
 import {
-  HIDDEN_LIFECYCLES, type ComponentRef, type ContextEntry, type ContractDoc, type Criterion, type Doc, type DocShard, type Entity, type EntityId,
+  HIDDEN_LIFECYCLES, type ComponentRef, type ContextEntry, type ContractDoc, type Criterion, type Doc, type DocShard, type Edge, type Entity, type EntityId,
   type HistoryRecord, type Lifecycle, type Section, type Task,
 } from '../shared/model.ts';
 import { scanRefs } from '../shared/ids.ts';
 import type {
-  DependencyPart, NoteReason, PointerKind, SectionTake, SegmentKind, Slice, SliceComponent, SliceContext, SliceNote, SlicePointer, SliceSegment,
+  DependencyPart, NoteReason, PointerKind, SectionTake, SegmentKind, Slice, SliceComponent, SliceContext, SliceNote, SlicePointer, SlicePrerequisite,
+  SliceSegment,
 } from '../shared/slice.ts';
 import { buildAtlas, isDoc, type Atlas } from '../src/data/atlas.ts';
 import { componentIndex, taskComponents, type AnchorRef, type ComponentIndex, type OwnRecord, type TaskRefs } from '../extractor/component-refs.ts';
@@ -540,6 +542,7 @@ class Slicer {
   async layer(task: Task): Promise<Layer> {
     const own = await this.segments(task);
     const deps = await this.dependencies(task);
+    const pre = await this.prerequisites(task);
     // The context entries first: the component sections they give are not taken again while their
     // segments are kept whole within the cap. An entry that names lines gives no section.
     const ctx: Draft[] = [];
@@ -555,14 +558,14 @@ class Slicer {
     let whole: ReadonlySet<Draft> = new Set(gives);
     let comp = await this.components(task, gives, whole, anchors);
     for (let n = 0; n < gives.length && comp.components.length > 0; n++) {
-      const segments = applyCap([...own, ...comp.drafts, ...deps, ...ctx]);
-      const first = own.length + comp.drafts.length + deps.length;
-      const kept = new Set(gives.filter(d => whole.has(d) && segments[first + ctx.indexOf(d)].cut === undefined));
+      const before = [...own, ...comp.drafts, ...deps, ...pre];
+      const segments = applyCap([...before, ...ctx]);
+      const kept = new Set(gives.filter(d => whole.has(d) && segments[before.length + ctx.indexOf(d)].cut === undefined));
       if (kept.size === whole.size) break;
       whole = kept;
       comp = await this.components(task, gives, whole, anchors);
     }
-    const drafts = [...own, ...comp.drafts, ...deps, ...ctx];
+    const drafts = [...own, ...comp.drafts, ...deps, ...pre, ...ctx];
     const pointers = [...await this.pointers(drafts, named), ...comp.pointers, ...noted];
     pointers.sort((a, b) => POINTER_ORDER.indexOf(a.kind) - POINTER_ORDER.indexOf(b.kind));
     return { drafts, context, pointers, components: comp.components };
@@ -614,6 +617,39 @@ class Slicer {
       push(await this.planRow('dependency', dep, part('row')));
       push(await this.statusRow('dependency', dep, part('status')));
       for (const r of dep.records) push(await this.recordLine('dependency', r, part('record')));
+    }
+    return out;
+  }
+
+  /**
+   * Item 9 of the layer: the rows of the prerequisite tables (T06) in which the task or one of its
+   * criteria waits, one segment per row, by path and line (shared/slice.ts, `prerequisite`). The
+   * rows are the source lines of the edges the extractor reads from such a table: `criterion-prereq`
+   * or `locks`, structured but not declared (a declared one is a clause of the task's own row), from
+   * the task or one of its criteria (a version summary starts at a version).
+   */
+  async prerequisites(task: Task): Promise<Draft[]> {
+    // By the row's source line: the task's ids in the order of Task.criteria (the task first), what
+    // they wait on in the order first met; the relation is the row's (one 关系 cell per row).
+    const rows = new Map<string, { src: NonNullable<Edge['src']>; prerequisite: SlicePrerequisite }>();
+    for (const from of [task.id, ...task.criteria]) {
+      for (const e of this.atlas.edgesFrom.get(from) ?? []) {
+        if ((e.kind !== 'criterion-prereq' && e.kind !== 'locks') || !e.structured || e.declared || !e.src?.line) continue;
+        const k = `${e.src.repo}\0${e.src.path}\0${e.src.line}`;
+        let row = rows.get(k);
+        if (!row) {
+          row = { src: e.src, prerequisite: { waiting: [], on: [], relation: e.kind } };
+          rows.set(k, row);
+        }
+        if (!row.prerequisite.waiting.includes(e.from)) row.prerequisite.waiting.push(e.from);
+        if (!row.prerequisite.on.includes(e.to)) row.prerequisite.on.push(e.to);
+      }
+    }
+    const order = [...rows.values()].sort((a, b) => (a.src.path < b.src.path ? -1 : a.src.path > b.src.path ? 1 : a.src.line! - b.src.line!));
+    const out: Draft[] = [];
+    for (const { src, prerequisite } of order) {
+      const d = await this.sourceLine('prerequisite', prerequisite.waiting[0], src, { prerequisite });
+      if (d) out.push(d);
     }
     return out;
   }
@@ -694,7 +730,7 @@ class Slicer {
   }
 
   /**
-   * Item 9: the entries of the `context` key of the task's latest start record, appended to `out`
+   * Item 10: the entries of the `context` key of the task's latest start record, appended to `out`
    * as segments; an entry that cannot be read goes to `noted` as a pointer. Every file an entry
    * names is added to `named` (`<repository>:<document id or path>`), and the segments of entries
    * that name lines to `byLines`.
@@ -941,12 +977,14 @@ export async function sliceTask(atlas: Atlas, task: Task, linesOf: LinesOf, dir:
 const range = (a: number, b: number) => (a === b ? `${a}` : `${a}-${b}`);
 const where = (s: SliceSegment) => `${s.repo} ${s.path}:${range(s.line, s.endLine)} @${s.sha.slice(0, 7)}`;
 
-/** The segment's name: its kind and, but for a task's own rows and records, what it is. */
+/** The segment's name: its kind and, but for a task's own rows, records and prerequisite rows (whose
+ *  note says who waits on what), what it is. */
 function label(s: SliceSegment): string {
   switch (s.kind) {
     case 'task-row':
     case 'status-row':
     case 'record':
+    case 'prerequisite':
       return s.kind;
     case 'dependency':
       return `dependency ${s.dependency} ${s.part}`;
@@ -956,6 +994,10 @@ function label(s: SliceSegment): string {
 }
 
 const recordNote = (s: SliceSegment) => (s.record ? `; ${s.record.kind} record${s.record.day ? ` ${s.record.day}` : ''}, file ${s.record.bytes} bytes` : '');
+
+/** `; waiting <ids>; on <ids>` (`; locks <ids>` for 锁定) for a prerequisite segment. */
+const prerequisiteNote = ({ prerequisite: p }: SliceSegment) =>
+  (p ? `; waiting ${p.waiting.join(', ')}; ${p.relation === 'locks' ? 'locks' : 'on'} ${p.on.join(', ')}` : '');
 
 /** `; <component>, by <heading or anchor>` for a component segment or pointer. */
 const componentNote = (x: { component?: EntityId; take?: SectionTake }) => (x.component ? `; ${x.component}, by ${x.take}` : '');
@@ -1001,9 +1043,9 @@ export function formatText(slice: Slice): string {
   for (const s of slice.segments) {
     if (s.cut === 'dropped') continue;
     const size = s.cut === 'truncated' ? `truncated: lines ${range(s.line, s.keptEndLine!)} kept, ${s.keptBytes} of ${s.bytes} bytes` : `${s.bytes} bytes`;
-    out.push(`=== ${label(s)}  ${where(s)}  ${size}${recordNote(s)}${componentNote(s)}${lifeText(s)}`, ...s.text.split('\n').slice(0, -1));
+    out.push(`=== ${label(s)}  ${where(s)}  ${size}${recordNote(s)}${prerequisiteNote(s)}${componentNote(s)}${lifeText(s)}`, ...s.text.split('\n').slice(0, -1));
   }
-  for (const s of dropped) out.push(`dropped  ${label(s)}  ${where(s)}  ${s.bytes} bytes${recordNote(s)}${componentNote(s)}${lifeText(s)}`);
+  for (const s of dropped) out.push(`dropped  ${label(s)}  ${where(s)}  ${s.bytes} bytes${recordNote(s)}${prerequisiteNote(s)}${componentNote(s)}${lifeText(s)}`);
   out.push(...slice.components.map(componentLine));
   out.push(`pointers  ${slice.pointers.length}`, ...slice.pointers.map(pointerLine));
   return `${out.join('\n')}\n`;
