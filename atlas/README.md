@@ -139,16 +139,24 @@ npm run sync -- --worktree /path/to/koine-worktree --out /path/to/scratch/data
   since K is kept, unpinned. Limits: every source reference names the HEAD commit, so its GitHub
   link shows the committed version; a file only in the working tree has no history and gets the
   warning `timeline-path-unknown`.
-- `--void-adr <nnnn>` (repeatable) names an ADR number voided in the ledger: the numbering check
-  `adr-numbering` takes it as a gap (the ADRs' numbers and the voided ones together run from 0001
-  without a gap; a voided number does not stand for another one). The extractor reads the ledger
-  branch only for the projects in 台账 ([Reading the export](#reading-the-export)), not its leases:
-  `npm run ci-extract` reads them and passes the voided numbers (台账引用, below); there are none
-  before every project that leases reads 台账 (ADR-0076 decision 7). Without `--void-adr` and
-  without `--ref casxi-build=…` (the CI entry's run, which passes them), a run at `origin/main`
-  (the pusher's) and a `--worktree` run read them themselves at the commit they read, as the CI
-  entry does (`ci/ledger-refs.ts` `readLedgerRefs`; `extractor/main.ts` `readVoidAdrs`, DD-260),
-  and print one line saying which (`none` while there are none).
+- `--void-adr <nnnn>` (repeatable) names an ADR number voided in the ledger, and `--leased-adr
+  <nnnn>` (repeatable) one the ledger still leases: the numbering check `adr-numbering` takes both
+  as held (the ADRs' numbers, the voided and the leased ones together run from 0001 without a gap;
+  a placeholder does not stand for another number). A leased number holds its place while its ADR
+  is not merged, is merged after a later one, or is not used until it is voided (DD-265, OD-D338).
+  An ADR that holds a voided number is `adr-numbering` too, naming the number: a voided number is
+  never given again (ADR-0076 decision 7), and no ADR held it when it was voided (DD-272, OD-D345).
+  The extractor reads the ledger branch only for the projects in 台账 ([Reading the
+  export](#reading-the-export)), not its leases: `npm run ci-extract` reads them and passes the
+  voided and the leased numbers (台账引用, below), from the branch's main group whenever the branch
+  reads, whatever the effectivity table says (after the last project in 台账 rolled back too,
+  DD-266); there are none before every project that leases reads 台账 (ADR-0076 decision 7).
+  Without `--void-adr`, `--leased-adr` and `--ref casxi-build=…` (the CI entry's run, which passes
+  them), a run at `origin/main` (the pusher's) and a `--worktree` run read them themselves at the
+  commit they read, as the CI entry does (`ci/ledger-refs.ts` `readLedgerRefs`; `extractor/main.ts`
+  `readLedgerAdrs`, DD-260), and print one line saying which (`voided none; leased none` while
+  there are none), or that none were read and why (`not read (…)`: no `origin/ledger`, a branch that
+  does not read or replay, a ledger spec that does not read; DD-266); the run goes on.
 - `--ledger-review <file>` names the result file of the periodic review of the ledger (`npm run -s
   ledger:review -- --out <file>`, Periodic review below): its diagnostics (codes `ledger-…`) join the
   bundle's as they are, so `/quality` lists them; the pusher gives it (OD-D279 question 4). They do
@@ -199,7 +207,7 @@ npm run sync -- --worktree /path/to/koine-worktree --out /path/to/scratch/data
   those whose 工作状态 is 见台账.
 - Exit status: 0 on success; 1 when koine cannot be read or an error diagnostic remains; 2 on a
   usage error (an unknown option or repository, a repository given twice, `--worktree` with
-  `--ref casxi-build=…`, a `--void-adr` that is not four digits or is 0000).
+  `--ref casxi-build=…`, a `--void-adr` or `--leased-adr` that is not four digits or is 0000).
 - The table spec, read from koine at the commit read, never kept here (`extractor/lib/spec.ts`):
   the `## 表类型` section of `docs/governance/metadata.md` (the summary table, each type's column
   table `| 列 | 值类型 | 必填 | 说明 |` and the variants its lead writes as backticked `a|b|c` strings
@@ -489,7 +497,7 @@ npm run sync -- --worktree /path/to/koine-worktree --out /path/to/scratch/data
   rows of the T35 table) are not unique and contiguous from 01 or hold fewer than 23 or 22 IDs; a page that is not at
   the commit read holds none. `adr-alias`: the redirect stub `docs/decisions/0008-native-runtime-providers.md`, when it
   is there, is not its exact text, or the two ADRs it names do not start with their titles; `adr-numbering` (beside
-  the gaps and repeats above): fewer than seven ADR numbers, the voided ones counted. `npm run sync` prints the counts
+  the gaps and repeats above): fewer than seven ADR numbers, the voided and the leased ones counted. `npm run sync` prints the counts
   check-docs printed after the document counts, in its keys (`milestones=…, tasks=…`, `capabilities=…,
   interfaces=…`, `citations_known=…, citations_unpinned=…, citations_unlisted=…, citations_stale=…`; the capabilities
   and interfaces are the catalogues' entities). Changing one of these checks: run `npx vitest run tests/pages
@@ -869,7 +877,8 @@ npm run -s ci-extract -- --rev "$(git rev-parse HEAD)" --work /path/to/scratch/c
   needs (below) and runs the extractor in the same process as `npm run sync -- --ref
   casxi-build=<rev> --out <work>/data` with `CASXI_REPOS=<work>/repos` (and without
   `ATLAS_FROZEN_LOCK_SHA256`, so the lock of the frozen CAS files is checked against its pin), followed by `--void-adr
-  <nnnn>` for each ADR number voided in the ledger (none so far). The parse cache is the
+  <nnnn>` for each ADR number voided in the ledger and `--leased-adr <nnnn>` for each it still leases (none so far),
+  after a line saying which, or that none were read and why. The parse cache is the
   extractor's (`ATLAS_CACHE`), so a local run may reuse it; the CI job starts without one.
 - Repositories: koine at `<rev>` (any name git resolves to a commit in the checkout; CI passes a
   full SHA: for a pull request the test merge commit GitHub makes, whose first parent is `main`,
@@ -942,7 +951,8 @@ npm run -s ci-extract -- --rev "$(git rev-parse HEAD)" --work /path/to/scratch/c
   - Projects: those whose row of the effectivity table (T55) reads 台账 at the first parent, read
     with `ledger/agent/effectivity.ts` as the gate reads it at the head. A change that turns a row
     from 影子 or 已回退 into 台账 is judged as before it; a project without a row, in 影子 or in
-    已回退 is not judged. Without such a project the step logs one line and reads nothing else.
+    已回退 is not judged. Without such a project the step logs one line and judges nothing; it
+    still reads the ADR numbers (below).
   - Numbers: each finding or decision number of a prefix the ledger leases (the five projects'; the
     frozen ones' prefixes are not leased) on a line the change adds to a record of such a project
     (`progress/history/<project>/…md`, head and body; a section appended to a merged record too),
@@ -964,8 +974,11 @@ npm run -s ci-extract -- --rev "$(git rev-parse HEAD)" --work /path/to/scratch/c
     named by an event (`ledger-ref-unknown`). The importer's and the mirror's `derived` events
     count as they are; shadow trial leases do not. Once every project that leases reads 台账, a new
     `ADR-<nnnn>` is judged as a new number of the prefix ADR (references to ADRs are not, an ADR
-    number having no floor in the ledger); the ADR numbers voided in the ledger go to the
-    extractor (`--void-adr`).
+    number having no floor in the ledger); the ADR numbers the ledger voided and still leases go
+    to the extractor (`--void-adr`, `--leased-adr`), read whenever the branch reads, without such a
+    project too (DD-265, DD-266). An ADR file the change adds must hold a number leased to a project
+    of its YAML head; one on a voided number passes the step and is the extractor's `adr-numbering`
+    (DD-272).
   - Pointer pages: the current stage status page of such a project (the stage of its row at the
     first parent; krepi's milestone pages too) must read the same at `<rev>` outside the exception
     sections of 指向页 (`POINTER_EXCEPTIONS`: krepi's, kalyx's and kosmo's `## 版本检查点`, kalyx's
@@ -2227,7 +2240,8 @@ koine/0.3/A05/T02 D1 and D2), in `ledger/import/`:
 - `render.ts`: the status page rendered from the ledger (the facts in the page's order, `after`; a
   task's work state and result from the projection; the slots from the projection; each section's
   intro as imported, between its heading and its table, DD-241), its first line saying 由台账生成，
-  非权威, its links relative to `snapshot/<project>-<stage>/status.md`; the export's `render`
+  非权威 and that the page in git is authoritative before the cutover and after a rollback, its links
+  relative to `snapshot/<project>-<stage>/status.md`; the export's `render`
   (`exportRenderer`, built in the agent's export view with its `recordedIn`). Once the project is
   switched (its cutover in main reads `cutover`), the findings and the decisions come from the
   projection (DD-240): an imported finding keeps its cells but those the ledger holds otherwise
@@ -2254,8 +2268,18 @@ koine/0.3/A05/T02 D1 and D2), in `ledger/import/`:
   main up to the one the reconciler reached is imported again for the projects whose row on its first
   parent reads 影子 or 已回退 (a project whose row first appears on a commit is imported whole there; 台账
   is not mirrored, its records are the reconciler's). So a cutover pull request's merge is imported
-  once more, with the numbers it registers in git, before the `cutover`, whose guard waits for it. A
-  commit the plan view cannot answer holds the import or the mirror there (alarm, nothing written).
+  once more, with the numbers it registers in git, before the `cutover`, whose guard waits for it;
+  its status page is the pointer page there, so for that project only the floors and the replay of
+  the records are read, not the page's tables and intros, which stay as mirrored before (none
+  `removed`, DD-264). A rollback pull request's merge (台账 on its first parent, 已回退 on itself) is
+  read for that project too: the page it renders back, as the import reads it, writing what differs,
+  so the rendered page does not stay at the cutover's facts; its records are the reconciler's, not
+  replayed (`readHere`, DD-264). Both readings need the row's change and the page's change in one
+  first-parent commit: the cutover and the rollback pull requests are merged with a merge commit or
+  squashed, not rebased or fast-forwarded, where the two can land on different commits and one that
+  reads the pointer page as the project's page writes its facts `removed` (DD-271, OD-D346;
+  koine/0.3/C01/T00 writes the merge method into the cutover and rollback steps). A commit the plan
+  view cannot answer holds the import or the mirror there (alarm, nothing written).
   Each commit it follows starts from a copy of the projection the agent keeps (`Kept`, handed to the
   computation by `write`; `cloneProjection`), not from a replay of the ledger (DD-242); without it
   (another spec) it replays. A section intro the page adds, changes or drops is written, written
