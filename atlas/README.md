@@ -1148,18 +1148,21 @@ npm run -s slice -- krepi/0.1/F00/T02 --json --data /path/to/scratch/data
 - Prerequisite rows (item 9): the source lines of the edges the extractor reads from a
   prerequisite table, `criterion-prereq` for 前提 and `locks` for 锁定 (the reading of the tables is
   above), that start at the task or one of its criteria: structured and not `declared` (a
-  version's summary of them starts at the version). A prerequisite clause of the task's own row (declared, or prose with a prerequisite
-  marker) is in its `task-row` segment and gives none; a row none of whose references is an entity
-  of the bundle has no edge left after the join and gives none either. The JSON's `prerequisite`
-  says who waits in the row (the task's ids, in the order of `Task.criteria`), on what (the edges'
-  ends: tasks, milestones and criteria of this project or another, tags, entry references) and the
-  relation; the row of a prerequisite in another project is on the waiting task's plan as any other
-  is, the other project's ids in `on`. Only the row is taken: the lines of what is waited on are not (a task
-  waited on that is also a dependency has its rows and records in `dependency`, once), nor the
-  rows in which other tasks wait on this one. In kyto 0.1's variant of the table (without 关系), a
-  cell written 同上 is quoted as written; `on` holds what it stands for, as the extractor read it.
-  Over the cap the rows come before the `context` segments, which are cut first; a row cut or
-  dropped is listed as the other segments are, with its note.
+  version's summary of them starts at the version). A prerequisite clause of the task's own row
+  (declared, or prose with a prerequisite marker) is in its `task-row` segment and gives none; a
+  row none of whose references is an entity of the bundle has no edge left after the join, and a
+  row whose edges another row already states (the extractor keeps one edge per waiting criterion,
+  prerequisite and kind) has none of its own, so neither gives a segment. The JSON's
+  `prerequisite` says who waits in the row (the task's ids, in the order of `Task.criteria`), on
+  what (the edges' ends: tasks, milestones and criteria of this project or another, tags, entry
+  references) and the relation; the row of a prerequisite in another project is on the waiting
+  task's plan as any other is, the other project's ids in `on`. Only the row is taken: the lines
+  of what is waited on are not (a task waited on that is also a dependency has its rows and
+  records in `dependency`, once), nor the rows in which other tasks wait on this one. In kyto
+  0.1's variant of the table (without 关系), a cell written 同上 is quoted as written: `on` holds
+  the prerequisites it stands for, as the extractor read them; a 未满足时 cell so written is not
+  resolved. Over the cap the rows come before the `context` segments, which are cut first; a row
+  cut or dropped is listed as the other segments are, with its note.
 - Component sections (item 7): of each component, first by heading, every level-2 section whose
   heading text, trimmed, is one of these (`COMPONENT_HEADINGS` in `slice/main.ts`): in
   `contract.md` Entry points, Interface, State fields, Open obligations and Current deviations; in
@@ -1301,9 +1304,9 @@ npm run -s slice -- krepi/0.1/F00/T02 --json --data /path/to/scratch/data
   component sections are pointers); the cut bundle also holds the components a task names, the
   sections taken, the task's criteria and its own records (their lines with an anchor), which the
   slice reads the anchors from again. It holds no edges, so a golden task with prerequisite rows
-  would fail the check that follows (none of the four has any). The command checks the cut bundle's slices against the real
-  bundle's and writes nothing when they differ. Run it when the slice's output changes on purpose,
-  and review the diff.
+  would fail the check that follows (none of the four has any). The command checks the cut
+  bundle's slices against the real bundle's and writes nothing when they differ. Run it when the
+  slice's output changes on purpose, and review the diff.
 
 `npm run replay` measures how well the slice covers what start records cite. It runs the
 extractor on the commit just before each start record was added, slices the task there with the
