@@ -22,19 +22,19 @@ no	location	last_line	hits	kind	item	disposition	target	group	basis	note
 21	atlas/extractor/sources/plans.ts:440	440	1	list	ORDER：项目的次序	key-table	已立项的项目，照键表的行序	pages	search;input	开工输入 koine@8853af87 :440
 22	atlas/extractor/sources/plans-projects.ts:34	34	1	regex	版本表“配对与外部前提”格中的项目名	key-table	项目名照键表	pages	search	-
 23	atlas/extractor/sources/plans-projects.ts:50	50	1	regex	parseProjectPlan：交付计划的路径	key-table	项目段照键表	pages	search	-
-24	atlas/extractor/sources/plans-stage.ts:696	696	1	reading	plan-dep-foreign：依赖列写别的项目时 kyto、koine 报 error、其余 warning	pending	待负责人定（第 1 题）	rules	search;input	开工输入 koine@8853af87 :663（批 3 之后移到 :696）
+24	atlas/extractor/sources/plans-stage.ts:696	696	1	reading	plan-dep-foreign：依赖列写别的项目时 kyto、koine 报 error、其余 warning	exception	集中在 atlas/ 一处的例外名单（OD-D355）：只列较宽的 krepi、kalyx、kosmo（报 warning），不在名单的项目（含新立项的）报 error	rules	search;input	开工输入 koine@8853af87 :663（批 3 之后移到 :696）
 25	atlas/extractor/sources/plans-stage.ts:705	705	1	regex	任务行中“锁定”标签前的项目名	exception	正文推断的旧读法，不随新项目扩大	-	search	推断清单第 20 项，去向由 koine/0.3/A02/T01 写
 26	atlas/extractor/sources/plans-stage.ts:909	909	1	regex	T07“消费方”格中的项目版本	key-table	项目名照键表	pages	search	-
 27	atlas/extractor/sources/stages.ts:132	147	6	keyed	stages.ts 的 PROJECTS：项目名单与主线字母	key-table	名单取已立项的项目，主线字母照键表	pages	search;input;plan	开工输入 koine@8853af87 :139
 28	atlas/extractor/sources/stages.ts:134	146	0	setting	PROJECTS 的 depthLimit、depthRule	exception	各项目立项时的链深上限；去处 DD-219（承接 koine/0.3/A02/T01）	-	plan	计划变更：koine@14fdd06d:atlas/extractor/sources/stages.ts:132–146
 29	atlas/extractor/sources/stages.ts:134	134	0	setting	PROJECTS 的 ledger 与 cancelledTables（krepi 的作废编号表）	exception	krepi 退役的旧编号对照（ADR-0071）	-	search	-
-30	atlas/extractor/sources/stages.ts:139	146	0	reading	PROJECTS 的 ownDependenciesOnly（kyto、koine 只写本项目的依赖）	pending	待负责人定（第 1 题），同 plan-dep-foreign	rules	search	-
+30	atlas/extractor/sources/stages.ts:139	146	0	reading	PROJECTS 的 ownDependenciesOnly（kyto、koine 只写本项目的依赖）	exception	同 plan-dep-foreign 的名单（OD-D355）：不在名单的项目只写本项目的依赖	rules	search	-
 31	atlas/extractor/sources/stages.ts:123	143	0	setting	kyma 并入 kyto 的作废编号与 kyto 的主线、现行 kyto 提案	exception	kyma 并入 kyto（ADR-0036）的固定规则	-	search	-
 32	atlas/extractor/sources/stage-read.ts:14	14	1	keyed	stage-read 的 STREAMS：去掉 kyma	key-table	主线字母照键表，kyma 为“—”自然不在	pages	search	-
 33	atlas/extractor/sources/stage-pages.ts:67	67	1	setting	旧表头的发现登记页	exception	已关闭的 kalyx 0.1 页（ADR-0056），固定	-	search	-
-34	atlas/extractor/sources/stage-pages.ts:78	78	1	reading	预留行优先取活动位（koine 的 TS-17 一格）	pending	待负责人定（第 1 题）	rules	search	-
-35	atlas/extractor/sources/stage-pages.ts:93	93	1	reading	决策任务跳过计数（koine 的 TS-17 一格）	pending	待负责人定（第 1 题）	rules	search	-
-36	atlas/extractor/page-slots.ts:37	56	1	reading	状态行说明中的两种等待只对 koine 读	pending	待负责人定（第 1 题）	rules	search	-
+34	atlas/extractor/sources/stage-pages.ts:78	78	1	reading	预留行优先取活动位（koine 的 TS-17 一格）	exception	koine 专有，只对 koine（OD-D355），放进同一处名单	rules	search	-
+35	atlas/extractor/sources/stage-pages.ts:93	93	1	reading	决策任务跳过计数（koine 的 TS-17 一格）	exception	koine 专有，只对 koine（OD-D355），放进同一处名单	rules	search	-
+36	atlas/extractor/page-slots.ts:37	56	1	reading	状态行说明中的两种等待只对 koine 读	exception	koine 专有，只对 koine（OD-D355），放进同一处名单	rules	search	-
 37	atlas/extractor/sources/status.ts:470	470	1	regex	pageMeta：状态页的路径	key-table	项目段照键表	pages	search	-
 38	atlas/extractor/sources/status.ts:1242	1242	1	regex	ACTIVE_DIRS：进行中项目的记录目录	key-table	已立项的项目	pages	search	-
 39	atlas/extractor/sources/status.ts:1245	1245	1	keyed	承接任务格的编号形状（去掉 kyma）	key-table	主线字母照键表	pages	search	-
@@ -80,7 +80,7 @@ no	location	last_line	hits	kind	item	disposition	target	group	basis	note
 79	atlas/extractor/spec-gate.ts:441	445	2	reading	代码目录与拆分的代码的子集核对中的〔表外〕	exception	三格的文法写明只用于 krepi	-	search	-
 80	atlas/extractor/spec-gate.ts:592	592	1	reading	L07 中部分可挂条目	exception	同上	-	search	-
 81	atlas/shared/config.ts:24	61	0	list	config.ts 的 PROJECTS 作项目名单（遍历它取项目、标签与仓库）	key-table	名单与标签取键表，仓库取同名仓库键（不同名的照 PROJECT_REPO 一行）	site	input;plan	原属 koine/0.3/A02/T01（计划变更）；推断清单第 19 项（生命周期）去向由 koine/0.3/A02/T01 写
-82	atlas/shared/config.ts:24	61	18	style	PROJECTS 中各项目的 lane、颜色与角色	pending	待负责人定（第 4 题）；推荐项下为保留的例外：现有各项目的样式不变（D5），没有列的项目照规则取得	site	search;input;plan	-
+82	atlas/shared/config.ts:24	61	18	style	PROJECTS 中各项目的 lane、颜色与角色	exception	现有各项目的样式不变（D5）；没有列的项目照 OD-D358 取：lane 在现有五条之后、只建仓与协调仓库之前，照键表行序；颜色从分类色第 6 槽起依次取，过亮暗两种模式的相邻对校验，槽用尽取中性灰	site	search;input;plan	-
 83	atlas/shared/config.ts:64	64	1	list	ACTIVE_PROJECTS	key-table	已立项的项目，照 lane 的次序	site	search;input	开工输入 koine@8853af87 :64
 84	atlas/src/shell/AppShell.tsx:111	115	5	style	标志下的五条项目色	key-table	已立项的项目各一条；颜色照第 4 题	site	search	-
 85	atlas/src/views/graph/model.ts:149	150	1	keyed	关系图的项目次序	generic	读 config 的 lane（第 4 题的规则）	site	search	-
