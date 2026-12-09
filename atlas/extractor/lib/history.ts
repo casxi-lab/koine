@@ -22,14 +22,16 @@
 //   onto the file replayed before it, so differences of the earlier merges do not carry over: a
 //   merge of main whose second parent is K, and every commit after it, keeps its own file (git's
 //   merge: rows both sides added are there once, in its order). No line main changed is changed
-//   back, however many times the branch merged main in. A run both sides changed that does not
-//   pair up line by line (other than lines both only added) is merged by row (`keyedRun`, 0.3's
-//   DD-263): a table body row by its first cell, a line of a data file as a whole; a row either
-//   side removed is removed, a row one side changed takes that side's, a row only K added is kept
-//   and rows both added are kept as `bothAdded` keeps them; its other lines are the commit's. A
-//   side that has two rows of one key in the run leaves the whole run to the commit's lines, as does
-//   a side that changed a table's header or delimiter row in the run, or a data file's first line
-//   (its header) when the run starts there: rows of two layouts are not put in one table.
+//   back, however many times the branch merged main in, outside the runs left to the commit's lines
+//   below. A run both sides changed that does not pair up line by line (other than lines both only
+//   added) is merged by row (`keyedRun`, 0.3's DD-263): a table body row by its first cell, a line
+//   of a data file as a whole; a row either side removed is removed, a row one side changed takes
+//   that side's, a row only K added is kept and rows both added are kept as `bothAdded` keeps them;
+//   its other lines are the commit's. A side that has two rows of one key in the run leaves the
+//   whole run to the commit's lines, as does a side that changed a table's header or delimiter row
+//   in the run, or a data file's first line (its header) when the run starts there: rows of two
+//   layouts are not put in one table. K's rows in such a run are lost on those commits, as before
+//   DD-263 (README, `--worktree`).
 // A merged file that is no commit's blob is held in memory under the blob SHA git would give it
 // (GitRepo.remember). Every command is read-only; nothing is written to the object database.
 
