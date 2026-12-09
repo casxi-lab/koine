@@ -1173,8 +1173,8 @@ npm run -s sync -- --ref casxi-build=origin/main --out /path/to/scratch/data --d
     `kind`, which is the front matter's (`b`, ADR-0081 decision 2);
   - a key the record's kind does not have (the kind its block writes, and that kind's keys in
     `docs/governance/metadata.md`, 历史记录: the common keys, the table of keys by kind and the
-    kind's row): `b`, with the note `not a key of the kind`, written or not and whatever the rules
-    below say, since backfilling it would write a key the kind does not allow (`baseline` of a
+    kind's row): `b`, with the note `not a key of the kind`, written or not and whatever the other
+    rules say, since backfilling it would write a key the kind does not allow (`baseline` of a
     `founding`, `instantiation` or `owner-pause` record, for one); the same for `absorbs`. Without
     the page at the commit read, this is not asked;
   - the block lacks a criteria tick the text gives, in a record before the effective day: `a`

@@ -219,7 +219,7 @@ function newForKind(key: string, kind: string): boolean {
  *   plan changes, krepi's answer 1.2), and the cases of a below where the block only lacks items;
  * - a key the record's kind does not have (`schema`: the kind as its block writes it and the keys the rules page
  *   gives that kind, MetadataRules.recordSchemas; docs/governance/metadata.md#历史记录): b, not a key of the kind,
- *   written or not and whatever the rules below say: backfilling it would write a key the kind does not allow, and
+ *   written or not and whatever the other rules say: backfilling it would write a key the kind does not allow, and
  *   the text's reading goes with the switch. Without the page's schemas (`schema` undefined) this is not asked;
  * - the block does not write the key (the extractor reads the text's now, and none after the switch), or lacks
  *   items the text gives: a for a record whose file name's day is before the effective day (SPEC_GATE_FROM) when
