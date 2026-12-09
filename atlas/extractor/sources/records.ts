@@ -2486,13 +2486,14 @@ const PROPOSAL_ID = /(?<![A-Z0-9-])((?:CAS|SYS)-[A-Z0-9]+(?:-[A-Z0-9]+)*-\d{3})(
 
 /**
  * The keys of a proposal's front matter (docs/governance/metadata.md, 提案; koine/0.3/A02/T00, 0.2's DD-168),
- * each read only with its shape, else left out: `task` a task id, `batch` a whole number from 1,
+ * each read only with its shape, else left out: `task` a task id (also one without a stage version, as the frozen
+ * System's `system/V06/T00`), `batch` a whole number from 1,
  * `criteria` a list of criterion keys (`D3`), `decided_by` a list of ADRs (`ADR-0058`). Undefined when none reads.
  */
 export function proposalHead(data: Readonly<Record<string, unknown>> | undefined): ProposalMeta['head'] {
   if (!data) return undefined;
   const list = (v: unknown, re: RegExp) => (Array.isArray(v) && v.length > 0 && v.every(x => typeof x === 'string' && re.test(x)) ? v as string[] : undefined);
-  const task = typeof data.task === 'string' && /^[a-z]+\/\d+\.\d+\/[A-Z]\d{2}\/T\d{2}$/.test(data.task) ? data.task : undefined;
+  const task = typeof data.task === 'string' && /^[a-z]+\/(?:\d+\.\d+\/)?[A-Z]\d{2}\/T\d{2}$/.test(data.task) ? data.task : undefined;
   const batch = Number.isInteger(data.batch) && (data.batch as number) >= 1 ? data.batch as number : undefined;
   const criteria = list(data.criteria, /^D\d+$/);
   const decidedBy = list(data.decided_by, /^ADR-\d{4}$/);
