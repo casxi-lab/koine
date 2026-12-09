@@ -8,20 +8,18 @@ const NONE = '(?!)';
 const alt = (xs: readonly string[]) => (xs.length > 0 ? [...xs].sort((a, b) => b.length - a.length || a.localeCompare(b)).map(x => x.replace(/[.*+?^${}()|[\]\\-]/g, '\\$&')).join('|') : NONE);
 const NB = '(?<![0-9A-Za-z_])';   // no ASCII word character before
 const NA = '(?![0-9A-Za-z_])';    // no ASCII word character after
-// The staged work IDs are those of the projects IdKeys.staged names (configureIds); the frozen System's and CAS's keep
-// their own shapes.
+// The staged work IDs are those of the projects IdKeys.staged names (configureIds, configureStaged); the frozen System's
+// and CAS's keep their own shapes. A grammar that is not configured, or configured with keys that have no `staged`,
+// stages no project: a run of the extractor configures its spec's (none without a spec); the site and the commands
+// slice and query configure the bundle's Core.ids, and a bundle that does not name its staged projects (an atlas/ before
+// koine/0.3/A02/T02 wrote it: no Core.ids, or one without `staged`) has them read from its own version entities
+// (src/data/atlas.ts buildAtlas, stagedProjectsOf); candidates assignees configures the bundle's metadata.md.
 const SYSTEM = `system/[MV]\\d{2}(?:/T\\d{2})?`;
 const CAS = `cas/(?:\\d+\\.\\d+/)?[MFPV]\\d{2}(?:/T\\d{2})?`;
 const workPattern = (staged: string) => `(?:${staged === NONE ? '' : `(?:${staged})/\\d+\\.\\d+/[A-Z]\\d{2}(?:/T\\d{2})?|`}${SYSTEM}|${CAS})`;
 const workParse = (staged: string) => new RegExp(`^(${staged === NONE ? '' : `${staged}|`}system|cas)\\/(?:(\\d+\\.\\d+)\\/)?([A-Z])(\\d{2})(?:\\/T(\\d{2}))?$`);
-/**
- * The staged projects of a grammar that is not configured, or configured with keys that have no `staged`: the ones the
- * grammar held as constants before koine/0.3/A02/T02, so that work IDs read as before (D5) in a process that configures
- * no grammar and from a bundle an atlas/ before koine/0.3/A02/T02 wrote (its Core.ids has no `staged`, or it has no
- * Core.ids). A run of the extractor configures its spec's (none without a spec); the site and the commands slice and
- * query configure the bundle's Core.ids (src/data/atlas.ts buildAtlas), candidates assignees the bundle's metadata.md.
- */
-const UNCONFIGURED_STAGED: readonly string[] = ['krepi', 'kalyx', 'kosmo', 'kyto', 'koine', 'kyma'];
+/** Whether a project's work IDs keep their own shapes (SYSTEM, CAS above) whatever the keys: never a staged project. */
+export const ownWorkShape = (project: string): boolean => project === 'system' || project === 'cas';
 
 export interface WorkId {
   id: string;
@@ -34,7 +32,7 @@ export interface WorkId {
   isTask: boolean;
 }
 
-let WORK_PARSE = workParse(alt(UNCONFIGURED_STAGED));
+let WORK_PARSE = workParse(NONE);
 
 export function parseWorkId(s: string): WorkId | undefined {
   const m = WORK_PARSE.exec(s);
@@ -99,8 +97,8 @@ export interface Ref {
 }
 
 const rangePattern = (work: string) => new RegExp(`${NB}(${work})\`?–\`?((?:${work})|[A-Z]\\d{2}|T\\d{2})${NA}`, 'g');
-let RE_RANGE = rangePattern(workPattern(alt(UNCONFIGURED_STAGED)));
-let RE_WORK = new RegExp(`${NB}${workPattern(alt(UNCONFIGURED_STAGED))}${NA}`, 'g');
+let RE_RANGE = rangePattern(workPattern(NONE));
+let RE_WORK = new RegExp(`${NB}${workPattern(NONE)}${NA}`, 'g');
 const RE_ADR = new RegExp(`${NB}ADR-(\\d{4})${NA}`, 'g');
 const RE_CAP = new RegExp(`${NB}CAP-\\d{2}${NA}`, 'g');
 const RE_IF = new RegExp(`${NB}IF-\\d{2}${NA}`, 'g');
@@ -125,7 +123,8 @@ export const normRepo = (r: string) => REPO_ALIAS[r] ?? r;
  * repository key table and the project key table). The extractor reads them at the commit it reads
  * and writes them into the bundle (`Core.ids`); the site and the commands that read a bundle
  * configure the grammar from there (`configureIds`). Before that no repository key, finding prefix or
- * decision letter is known, and no such reference is found; the staged projects are UNCONFIGURED_STAGED.
+ * decision letter is known, and no such reference is found, and no project is staged: of the work IDs only System's and
+ * CAS's, with their own shapes, are read.
  */
 export interface IdKeys {
   /** Repository keys (the repository key table's first column). */
@@ -136,13 +135,14 @@ export interface IdKeys {
   decisions: string[];
   /**
    * The projects whose work IDs are staged (`<p>/<x.y>/<M><nn>`, `…/T<nn>`): the founded projects of the project key
-   * table (主线字母 not "—") and the archived ones whose IDs history writes (extractor/lib/projects.ts). A bundle
-   * written before koine/0.3/A02/T02 has none: the grammar then takes UNCONFIGURED_STAGED.
+   * table (主线字母 not "—") and the archived ones whose IDs history writes (extractor/lib/projects.ts). Keys without it
+   * stage none. A bundle written before koine/0.3/A02/T02 has none: the site, slice and query then take the projects of
+   * its version entities (src/data/atlas.ts buildAtlas, stagedProjectsOf).
    */
   staged?: string[];
 }
 
-let keys: Required<IdKeys> = { repos: [], findings: [], decisions: [], staged: [...UNCONFIGURED_STAGED] };
+let keys: Required<IdKeys> = { repos: [], findings: [], decisions: [], staged: [] };
 let RE_FINDING = /(?!)/g;
 let RE_OD = /(?!)/g;
 let FINDING_KIND = /(?!)/;
@@ -168,12 +168,9 @@ export let RE_MAIN_REPO = /(?!)/;
  * extractor/lib/legacy.ts).
  */
 export function configureIds(k: IdKeys): void {
-  keys = { repos: [...k.repos], findings: [...k.findings], decisions: [...k.decisions], staged: [...(k.staged ?? UNCONFIGURED_STAGED)] };
+  keys = { repos: [...k.repos], findings: [...k.findings], decisions: [...k.decisions], staged: [] };
+  configureStaged(k.staged ?? []);
   const repos = alt([...new Set([...keys.repos, ...Object.keys(REPO_ALIAS)])]);
-  const work = workPattern(alt(keys.staged));
-  WORK_PARSE = workParse(alt(keys.staged));
-  RE_RANGE = rangePattern(work);
-  RE_WORK = new RegExp(`${NB}${work}${NA}`, 'g');
   RE_FINDING = new RegExp(`${NB}(?:${alt(keys.findings)})-\\d{2,3}${NA}`, 'g');
   RE_OD = new RegExp(`${NB}OD-(?:${alt(keys.decisions)})?\\d{2,3}${NA}`, 'g');
   FINDING_KIND = new RegExp(`^(?:${alt(keys.findings)})-\\d+$`);
@@ -181,6 +178,18 @@ export function configureIds(k: IdKeys): void {
   RE_COMMIT = new RegExp(`${NB}(${repos}|main)@\`?([0-9a-f]{7,40})\`?${NA}`, 'g');
   RE_LEDGER_LINE = new RegExp(`${NB}(${repos})@\`?([0-9a-f]{7,40})\`?:((?:events/[0-9]{4}-[0-9]{2}-[0-9]{2}\\.jsonl)|(?:snapshot/[a-z][a-z0-9-]*-[0-9]+\\.[0-9]+/[a-z]+\\.(?:tsv|md))):([0-9]+)${NA}`, 'g');
   RE_MAIN_REPO = new RegExp(`${NB}(${repos})(?:\\s|\`|的|origin/)+$`);
+}
+
+/**
+ * Set the staged projects only, the other keys as they are (configured or not): for a bundle without Core.ids, whose
+ * staged projects src/data/atlas.ts buildAtlas reads from its version entities (stagedProjectsOf).
+ */
+export function configureStaged(staged: readonly string[]): void {
+  keys = { ...keys, staged: [...staged] };
+  const work = workPattern(alt(keys.staged));
+  WORK_PARSE = workParse(alt(keys.staged));
+  RE_RANGE = rangePattern(work);
+  RE_WORK = new RegExp(`${NB}${work}${NA}`, 'g');
 }
 
 /** The keys in use (a copy). */

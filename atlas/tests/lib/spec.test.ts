@@ -156,7 +156,7 @@ describe('the numbers and keys of the project key table', () => {
     expect(kindOfId('KD-140')).toBe('project');
   });
 
-  it('takes the staged projects of the key table, and the six it held before them for keys without any (koine/0.3/A02/T02)', () => {
+  it('takes the staged projects of the key table, and none for keys without any (koine/0.3/A02/T02)', () => {
     const ids = vocab(SPEC).ids;
     const parsed = (...xs: string[]) => xs.map(x => parseWorkId(x)?.project ?? null);
     configureIds(ids);
@@ -166,11 +166,12 @@ describe('the numbers and keys of the project key table', () => {
     configureIds({ ...ids, staged: [...ids.staged!, 'kamp'] });
     expect(parsed('kamp/0.1/N00/T01')).toEqual(['kamp']);
     expect(scanRefs('见 `kamp/0.1/N00/T01`–`T02`。').map(r => r.id)).toEqual(['kamp/0.1/N00/T01', 'kamp/0.1/N00/T02']);
-    // A bundle written before the change has keys without staged: the six the grammar held as constants.
+    // Keys without staged stage none (a bundle written before the change has its staged projects read from its version
+    // entities by buildAtlas, tests/site/staged-projects.test.ts).
     const { staged: _, ...old } = ids;
     configureIds(old);
-    expect(idKeys().staged).toEqual(['krepi', 'kalyx', 'kosmo', 'kyto', 'koine', 'kyma']);
-    expect(parsed('koine/0.3/A02/T02', 'kamp/0.1/N00/T01')).toEqual(['koine', null]);
+    expect(idKeys().staged).toEqual([]);
+    expect(parsed('koine/0.3/A02/T02', 'kamp/0.1/N00/T01', 'cas/0.5/F00/T00')).toEqual([null, null, 'cas']);
     // A run without a spec configures none (extractor/main.ts).
     configureIds({ repos: [], findings: [], decisions: [], staged: [] });
     expect(parsed('krepi/0.1/F00/T00', 'system/M01', 'cas/0.5/F00/T00')).toEqual([null, 'system', 'cas']);

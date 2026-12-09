@@ -226,10 +226,14 @@ npm run sync -- --worktree /path/to/koine-worktree --out /path/to/scratch/data
   one at the head read (`--ref`, `--worktree`): `buildBundle` runs the extractors with it, and the
   bundle carries its keys (`Core.ids`), from which the site, `slice` and `query` configure the
   identifier grammar (`src/data/atlas.ts` `buildAtlas`, `shared/ids.ts` `configureIds`; before that
-  no repository key, finding prefix or decision letter is known, and the projects of staged work
-  IDs are the six the grammar held as constants before koine/0.3/A02/T02, `UNCONFIGURED_STAGED`, as
-  for a bundle written before it, whose keys have no `staged`); `candidates assignees` configures it
-  from the bundle's metadata.md. A head whose page has no `## 表类型` section (a commit before
+  no repository key, finding prefix or decision letter is known, and no project is staged: of the
+  work IDs only System's and CAS's, with their own shapes, are read). A bundle written before
+  koine/0.3/A02/T02 does not name the projects of staged work IDs (no `Core.ids`, or one without
+  `staged`): `buildAtlas` reads them from the bundle's own version entities (`<project>@<x.y>`,
+  their kind and project only, no text), leaving out System and CAS (`stagedProjectsOf`); without
+  `Core.ids` it configures the staged projects alone (`configureStaged`), and the other keys stay
+  unknown, as before. `candidates assignees` configures the grammar from the bundle's metadata.md.
+  A head whose page has no `## 表类型` section (a commit before
   ADR-0078, as `--ref` or `replay` read them) is history: it is read with the spec of the
   repository's main head (`origin/main`, else `main`) and every page with the old headers below,
   and, when the head has no `metadata.md` at all, with the main head's metadata rules; the one info
