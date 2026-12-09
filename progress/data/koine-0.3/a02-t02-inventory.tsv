@@ -12,7 +12,7 @@ no	location	last_line	hits	kind	item	disposition	target	group	basis	note
 11	atlas/extractor/sources/plans-util.ts:10	10	1	list	STAGED：有阶段计划的项目	key-table	已立项的项目与 kyma 的归档阶段	pages	search;input	开工输入 koine@8853af87 :10
 12	atlas/extractor/sources/plans-util.ts:11	11	1	regex	STAGE_FILE：阶段计划的路径	key-table	项目段照键表	pages	search	-
 13	atlas/extractor/sources/plans-util.ts:16	16	1	regex	MILESTONE_PLAN_FILE：里程碑页的路径	key-table	项目段照键表	pages	search	-
-14	atlas/extractor/sources/plans-util.ts:18	18	1	regex	ARCHIVED_STAGE_FILE：归档阶段计划的路径	key-table	项目段照键表	pages	search	-
+14	atlas/extractor/sources/plans-util.ts:18	18	1	regex	ARCHIVED_STAGE_FILE：归档阶段计划的路径	key-table	路径中的项目段取键表的全部行；archive/ 下归档的阶段计划与状态页（cas 0.5、kyma 0.1）照现行读法（D2）	pages	search	-
 15	atlas/extractor/sources/plans-util.ts:20	22	1	setting	krepi 目标全集的分版页与代码清单页	exception	krepi 的专用表类型（L01、L10、T37）所在的页	-	search	-
 16	atlas/extractor/sources/plans.ts:58	58	1	regex	planPaths：交付计划与目标全集的路径	key-table	项目段照键表	pages	search	-
 17	atlas/extractor/sources/plans.ts:159	169	7	parser	scopeParsers：各项目目标全集的解析器	generic	krepi、kalyx、kyto 的专用解析器保留；其余项目（kosmo、koine 与没有专用表类型的项目）走 parseCodeScope，照 L02、L07 读（D3）	scope	search	-
@@ -79,8 +79,8 @@ no	location	last_line	hits	kind	item	disposition	target	group	basis	note
 78	atlas/extractor/spec-gate.ts:85	101	13	list	UNMIGRATED_PAGES：未迁移的页	exception	由 koine/0.3/C00/T00–T04 逐批删减；新项目的页生而迁移，不进名单	-	search	-
 79	atlas/extractor/spec-gate.ts:441	445	2	reading	代码目录与拆分的代码的子集核对中的〔表外〕	exception	三格的文法写明只用于 krepi	-	search	-
 80	atlas/extractor/spec-gate.ts:592	592	1	reading	L07 中部分可挂条目	exception	同上	-	search	-
-81	atlas/shared/config.ts:24	61	0	list	config.ts 的 PROJECTS 作项目名单（遍历它取项目、标签与仓库）	key-table	名单与标签取键表，仓库取同名仓库键（不同名的照 PROJECT_REPO 一行）	site	input;plan	原属 koine/0.3/A02/T01（计划变更）；推断清单第 19 项（生命周期）去向由 koine/0.3/A02/T01 写
-82	atlas/shared/config.ts:24	61	18	style	PROJECTS 中各项目的 lane、颜色与角色	exception	现有各项目的样式不变（D5）；没有列的项目照 OD-D358 取：lane 在现有五条之后、只建仓与协调仓库之前，照键表行序；颜色从分类色第 6 槽起依次取，过亮暗两种模式的相邻对校验，槽用尽取中性灰	site	search;input;plan	-
+81	atlas/shared/config.ts:24	61	0	list	config.ts 的 PROJECTS 作项目名单（遍历它取项目、标签与仓库）	key-table	名单取键表；样式之外的已立项项目（no 82）的标签与角色取数据包项目实体的 displayName、role，数据中没有的照实空着，不从叙述格或本文件补（OD-D359）；仓库取同名仓库键（不同名的照 PROJECT_REPO 一行）	site	input;plan	原属 koine/0.3/A02/T01（计划变更）；推断清单第 19 项（生命周期）去向由 koine/0.3/A02/T01 写
+82	atlas/shared/config.ts:24	61	18	style	PROJECTS 中各项目的 lane、颜色与角色	exception	进行中的五个与冻结、归档、协调仓库的样式不变（D5）；kamp、krino、kyklo 的样式只在未立项（键表“主线字母”为“—”）时用；其余已立项的项目（含立项后的这三项）照 OD-D358、OD-D359 取：lane 接在现有五条之后、照键表行序，只建仓与协调仓库两条 lane 依次排在已立项项目之后；颜色从分类色第 6 槽起依次取，过亮暗两种模式的相邻对校验，槽用尽取中性灰	site	search;input;plan	-
 83	atlas/shared/config.ts:64	64	1	list	ACTIVE_PROJECTS	key-table	已立项的项目，照 lane 的次序	site	search;input	开工输入 koine@8853af87 :64
 84	atlas/src/shell/AppShell.tsx:111	115	5	style	标志下的五条项目色	key-table	已立项的项目各一条；颜色照第 4 题	site	search	-
 85	atlas/src/views/graph/model.ts:149	150	1	keyed	关系图的项目次序	generic	读 config 的 lane（第 4 题的规则）	site	search	-
@@ -90,7 +90,7 @@ no	location	last_line	hits	kind	item	disposition	target	group	basis	note
 89	atlas/src/views/overview/model.ts:446	446	1	keyed	总览活动的各组零值	key-table	同上	site	search	-
 90	atlas/src/views/timeline/events.ts:20	34	6	keyed	时间线的项目组：类型、次序、标签、说明与颜色	key-table	组取已立项的项目；颜色照第 4 题	site	search	-
 91	atlas/src/views/timeline/events.ts:267	267	1	keyed	dailyCounts 的零值	key-table	同上	site	search	-
-92	atlas/src/views/timeline/events.ts:276	276	1	keyed	sumGroups：各组求和	key-table	同上	site	search	（低）漏加 koine，见开工记录
+92	atlas/src/views/timeline/events.ts:276	276	1	keyed	sumGroups：各组求和	key-table	同上	site	search	现行漏加 koine（只有 koine 事件的一天悬停提示读作没有事件），改读键表时随之修正；批 2 加修复前失败的用例
 93	atlas/src/pages/OverviewPage.tsx:147	147	1	text	总览“项目”一节的说明	key-table	由已立项的项目生成	site	search	-
 94	atlas/src/pages/RoadmapPage.tsx:300	300	1	text	“显示只建仓的项目”的说明	key-table	由只建仓的项目生成	site	search	-
 95	atlas/src/views/timeline/BurnupCharts.tsx:125	125	1	text	燃起图空态的说明	key-table	由燃起图的项目生成	site	search	-
@@ -130,7 +130,22 @@ no	location	last_line	hits	kind	item	disposition	target	group	basis	note
 129	atlas/slice/main.ts:262	262	1	regex	实现仓库契约的引用	exception	仓库名单（DD-275）	-	search	-
 130	atlas/tests/lib/metadata.test.ts:359	364	0	test	真实规格页的目标研究组表	generic	照页上的组表（T26）核对形状，不写死各组	tests	input	读真实仓库
 131	atlas/tests/lib/metadata.test.ts:346	348	0	test	真实规格页两张键表的行数与 ktema	generic	核对形状，不写死行数	tests	extra	读真实仓库
-132	atlas/tests/records/records.test.ts:544	544	0	test	用例中的新写法目录	key-table	取被测的目录名单，不另写	tests	input	读 casxi-build@c7bdb98
+132	atlas/tests/records/records.test.ts:544	544	0	test	用例中的新写法目录	exception	读固定快照，不随立项而变（用例的取舍，开工记录 D1）	-	input	读 casxi-build@c7bdb98
 133	atlas/tests/readings/readings.test.ts:30	30	0	test	读法表的表头用例	key-table	项目列照所读规格的项目键表（D2）；Repository 用例同	tests	input	-
 134	atlas/tests/fixtures/lib/metadata.md:883	883	0	test	夹具 T30 的项目列	generic	用例照夹具的键表取列；多一行、多一列的情形由 D4 另加	tests	input	-
 135	atlas/tests/join/lines.test.ts:219	221	0	test	测试输入 OD-F12	exception	不是项目名单；顺带改用夹具键表之外的字母，免与 krino 的编号同形	tests	input	-
+136	atlas/extractor/lib/repos.ts:28	28	0	keyed	DELETED_REPOS：kyma 仓库合并的 PR	exception	仓库一侧：已归档的 kyma 仓库的固定事实，不是项目名单	-	broad	-
+137	atlas/extractor/sources/plans-util.ts:166	166	0	regex	预算格中 PR 上限前的“krepi ”	exception	krepi 预算格的现行写法；新项目照预算格的首子句写（T02），不随新项目扩大	-	broad	-
+138	atlas/extractor/sources/status.ts:851	851	0	regex	“下一步”预算中批数前的“krepi ”	exception	同上	-	broad	-
+139	atlas/extractor/sources/adrs.ts:288	288	0	regex	旧 ADR 页首“与 krepi 的会签”	exception	旧 ADR 页首的固定写法；新 ADR 写 YAML 头	-	broad	-
+140	atlas/extractor/sources/front-matter.ts:374	374	0	setting	作废编号的豁免中排除现行 kyto 提案	exception	kyma 并入 kyto（ADR-0036）的固定规则（同 no 31、50）	-	broad	-
+141	atlas/replay/main.ts:729	733	0	setting	回放摘要中 krepi 的必读层上限（取 PROJECTS 首项）	exception	回放摘要的定义值，不是名单；no 119 改读键表之后按项目键取 krepi，不靠次序	-	broad	同一构造：:828 的输出文字与 atlas/shared/replay.ts:217 的类型
+142	atlas/src/views/graph/scope.ts:48	48	0	setting	关系图的默认视图 krepi 0.1	exception	呈现的设定，不是项目名单	-	broad	-
+143	atlas/src/pages/GraphPage.tsx:42	42	0	setting	关系图嵌入页的默认任务	exception	同上（样例任务）	-	broad	-
+144	atlas/src/pages/GraphPage.tsx:165	165	0	setting	“回到 krepi 0.1”回到默认视图	exception	同上（no 142 的默认视图）	-	broad	-
+145	atlas/src/views/graph/Toolbar.tsx:422	422	0	setting	工具栏把非默认视图计为一项筛选	exception	同上（no 142 的默认视图）	-	broad	-
+146	atlas/src/pages/RoadmapPage.tsx:298	298	0	text	“显示冻结项目”的说明	key-table	由冻结、归档的项目生成（同 no 94）	site	broad	-
+147	atlas/tests/stages/stages.test.ts:775	776	0	test	本 checkout 的阶段页逐个项目核对	key-table	逐个已立项的项目核对（取所读规格的键表）	tests	cases	读当前 head
+148	atlas/tests/plans/real.test.ts:86	86	0	test	项目实体的次序	exception	读固定快照，不随立项而变（用例的取舍，开工记录 D1）	-	cases	读 casxi-build@c7bdb98
+149	atlas/e2e/overview.spec.ts:259	259	0	test	“总计完成”的期望值按五个项目求和	key-table	取已立项的项目（同站点“总计完成”的范围）	site	cases	读真实数据包
+150	atlas/e2e/lists.spec.ts:423	423	0	test	“阻塞”磁贴的期望值按五个项目的当前版本	key-table	取已立项的项目（同“阻塞”磁贴的范围）	site	cases	读真实数据包
