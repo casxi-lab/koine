@@ -8,7 +8,7 @@
 | --- | --- | --- |
 | 开工、续作、选任务 | [工作区](progress/WORKSPACE.md)、[进度总览](progress/README.md) 所链的阶段状态页、[任务边界与防扩张规则](docs/governance/task-scoping.md) | [`koine-line`](tools/skills/koine-line/SKILL.md)；六个 skill 与安装见 [skill 说明](tools/skills/README.md) |
 | 写开工、批次、关闭、停止或决定记录 | [跟踪约定](docs/governance/tracking.md)、[文档元数据](docs/governance/metadata.md) | [`koine-record`](tools/skills/koine-record/SKILL.md) |
-| 改计划、写 ADR | 所属项目的交付计划：[krepi](plans/krepi.md)、[kalyx](plans/kalyx.md)、[kosmo](plans/kosmo.md)、[kyto](plans/kyto.md)、[koine](plans/koine.md) | [`koine-plan-change`](tools/skills/koine-plan-change/SKILL.md) |
+| 改计划、写 ADR | 所属项目的交付计划：[krepi](plans/krepi.md)、[kalyx](plans/kalyx.md)、[kosmo](plans/kosmo.md)、[kyto](plans/kyto.md)、[krino](plans/krino.md)、[koine](plans/koine.md) | [`koine-plan-change`](tools/skills/koine-plan-change/SKILL.md) |
 | 在实现仓库开 PR、合并 | [开发约定](CONTRIBUTING.md)、[仓库地图](docs/governance/repositories.md)、[submodule 规则](docs/governance/submodules.md) | [`koine-impl-pr`](tools/skills/koine-impl-pr/SKILL.md) |
 | 发起或回应一轮审查 | 所属项目交付计划的“审查”一条 | [`koine-review`](tools/skills/koine-review/SKILL.md) |
 | 交出或接手一个任务会话或项目会话的工作 | [记录流程](docs/governance/tracking.md#一次工作的记录流程) 的“交接说明”一条 | [`koine-handoff`](tools/skills/koine-handoff/SKILL.md) |

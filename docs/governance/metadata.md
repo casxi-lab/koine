@@ -1,6 +1,6 @@
 ---
 kind: governance
-projects: [build, krepi, kalyx, kosmo, kyto, koine]
+projects: [build, krepi, kalyx, kosmo, kyto, krino, koine]
 ---
 
 # 文档元数据
@@ -88,7 +88,7 @@ ADR 与四类文档的 `projects` 只取本表首列的值，不认旧仓库键�
 | `kosmo` | kosmo | `UD` | `U` | `F`、`P`、`V` | `[A-Z]{1}[0-9]{2}` |
 | `kyto` | kyto | `MD` | `M` | `E`、`M`、`H` | `[A-Z]{1}[0-9]{2}` |
 | `kamp` | kamp | — | — | — | — |
-| `krino` | krino | — | — | — | — |
+| `krino` | krino | `FD` | `F` | `E`、`C`、`H` | `[A-Z]{1}[0-9]{2}` |
 | `kyklo` | kyklo | — | — | — | — |
 | `kyma` | kyma（已并入 kyto） | `ED` | — | — | — |
 | `ktema` | ktema | — | — | — | — |
@@ -159,7 +159,7 @@ basis: [progress/history/krepi/2026-11-11-f04-t08-start.md]
 
 ## 历史记录
 
-`progress/history/` 下 krepi、kalyx、kosmo、kyto、koine、kyma 与 maintenance 目录中以日期开头的记录。`kind` 是记录的种类，以它为准，不按 H1、“性质/类型”一条、目录或文件名推断（[ADR-0081](../decisions/0081-koine-record-fields.md) 决策 2；抽取器的切换同上）：表中“必填的键”一列括注之外的是现行检查核对的，括注中的与下文键表中标“自生效日起必填”的，由门自生效日起核对（见表下“新键的生效”）；“另可用的键”与下文两张键表逐种一致。
+`progress/history/` 下 krepi、kalyx、kosmo、kyto、krino、koine、kyma 与 maintenance 目录中以日期开头的记录。`kind` 是记录的种类，以它为准，不按 H1、“性质/类型”一条、目录或文件名推断（[ADR-0081](../decisions/0081-koine-record-fields.md) 决策 2；抽取器的切换同上）：表中“必填的键”一列括注之外的是现行检查核对的，括注中的与下文键表中标“自生效日起必填”的，由门自生效日起核对（见表下“新键的生效”）；“另可用的键”与下文两张键表逐种一致。
 
 | `kind` | 记录 | 必填的键（`kind`、`date` 之外） | 另可用的键 | 模板 |
 | --- | --- | --- | --- | --- |
@@ -248,7 +248,7 @@ basis: [progress/history/krepi/2026-11-11-f04-t08-start.md]
 - 每条判据写一行结论与证据链接（PR、合并提交、收据路径）；逐提交的表、CI 运行编号、标签与时刻留在 PR 与 CI，记录链接 PR。
 - 长表与冻结的清单，包括分母清单、逐项的盘点与处置明细、逐条的读法与停止条件，写成 `progress/data/<阶段>/` 下的 TSV、登进该目录的 README，记录写路径、条目数与 SHA-256；数据文件不是记录，不计入。
 - 例外：判据、规则页、交付计划、阶段计划或开工记录冻结的读法要求写进记录的项（如运行编号与用时），照写，作该条的一行证据；要求写进记录的长表写成上一条的数据文件、由记录链接，即算照写。
-- 单份记录分节计（[ADR-0083](../decisions/0083-koine-single-record.md) 决策 17，对单份记录修订 ADR-0073 决策 1）：冻结一节（从它的标题起，到下一个同级标题之前）与其余部分（YAML 头、判据行与其余标题计入这一部分）各计，各自超过 8 KiB 给警告、超过 16 KiB 是错误。kalyx、kosmo、kyto 精简规则中的上限对单份记录怎样计，见 ADR-0083 决策 16。
+- 单份记录分节计（[ADR-0083](../decisions/0083-koine-single-record.md) 决策 17，对单份记录修订 ADR-0073 决策 1）：冻结一节（从它的标题起，到下一个同级标题之前）与其余部分（YAML 头、判据行与其余标题计入这一部分）各计，各自超过 8 KiB 给警告、超过 16 KiB 是错误。kalyx、kosmo、kyto 精简规则中的上限对单份记录怎样计，见 ADR-0083 决策 16；krino 的精简规则同 kalyx（[ADR-0087](../decisions/0087-krino-project.md) 决策 34）。
 
 ### 开工记录
 
@@ -329,7 +329,7 @@ merges: [krepi@7b131a5]
 
 | 研究 | 文件 | 项目与代码 |
 | --- | --- | --- |
-| 目标研究的域文档 | 下表四个目录中的文件 | 项目由目录给出，不写 `projects`；写 `codes` |
+| 目标研究的域文档 | 下表五个目录中的文件 | 项目由目录给出，不写 `projects`；写 `codes` |
 | 目标研究的共用约定页 | `docs/research/` 顶层以目录名加 `-foundations.md` 为名的文件，如 `krepi-target-foundations.md` | 项目由文件名给出，不写 `projects` 与 `codes` |
 | 专题研究 | `docs/research/` 顶层的其他文件 | 写 `projects`，不写 `codes` |
 
@@ -338,6 +338,7 @@ merges: [krepi@7b131a5]
 | `docs/research/krepi-target/` | `krepi` | [krepi 代码目录](../../plans/krepi-target-codes.md#代码目录) 一节 |
 | `docs/research/kosmo-target/` | `kosmo` | [kosmo 目标全集](../../plans/kosmo-target-scope.md#代码目录) 的“代码目录”一节 |
 | `docs/research/kyto-target/` | `kyto` | [kyto 目标全集](../../plans/kyto-target-scope.md#代码目录) 的“代码目录”一节 |
+| `docs/research/krino-target/` | `krino` | [krino 目标全集](../../plans/krino-target-scope.md#代码目录) 的“代码目录”一节 |
 | `docs/research/cas-target/` | `kalyx` | 无逐个代码的表：[kalyx 目标全集](../../plans/kalyx-target-scope.md) 的导言整体引用这些研究与归档的 CAS 目标功能全集，`codes` 只与正文核对 |
 
 `docs/research/` 下的其他子目录不是目标研究的目录，其中的文件是错误；新加一组时先在上表加一行，检查脚本与抽取器都从上表读出各组，不另有常量。
@@ -399,7 +400,7 @@ successor: [krepi:docs/conventions/smp.md]
 
 这些表不用 YAML 头。下列结构自 [ADR-0042](../decisions/0042-document-metadata.md) 决策 13 中对应的回填 PR 起生效，在此之前照现有格式。
 
-- **版本表的“配对与外部前提”列。** [krepi 交付计划](../../plans/krepi.md) 的阶段表、[kalyx 交付计划](../../plans/kalyx.md) 与 [kyto 交付计划](../../plans/kyto.md) 的版本表加这一列，与 [kosmo 交付计划](../../plans/kosmo.md#版本) 的同名列相同。子句以“；”分隔，每个子句只写一个其他项目的版本（如“kosmo 0.4”）、标签（如 kalyx 的 `v0.3.0`）或目标全集条目（如 kyto「HIL 的 CM5 板型」），以“与 … 配对”“锁定 …”“前提：…”“门在 … 之后”“… 期间”“… 后段”或“… 门前后”之一引出，后三种写时间位置（[两种时间位置的加入](../../progress/history/maintenance/2026-11-13-version-column-timing.md)）；没有时写“—”。三张表的这一列由 [维护记录](../../progress/history/maintenance/2026-11-13-version-table-relations.md) 回填，各子句的出处、采用的读法与 kosmo 一列的核对见该记录。
+- **版本表的“配对与外部前提”列。** [krepi 交付计划](../../plans/krepi.md) 的阶段表、[kalyx 交付计划](../../plans/kalyx.md) 与 [kyto 交付计划](../../plans/kyto.md) 的版本表加这一列，与 [kosmo 交付计划](../../plans/kosmo.md#版本) 的同名列相同；[krino 交付计划](../../plans/krino.md#版本) 的版本表自立项起有这一列（[ADR-0087](../decisions/0087-krino-project.md)）。子句以“；”分隔，每个子句只写一个其他项目的版本（如“kosmo 0.4”）、标签（如 kalyx 的 `v0.3.0`）或目标全集条目（如 kyto「HIL 的 CM5 板型」），以“与 … 配对”“锁定 …”“前提：…”“门在 … 之后”“… 期间”“… 后段”或“… 门前后”之一引出，后三种写时间位置（[两种时间位置的加入](../../progress/history/maintenance/2026-11-13-version-column-timing.md)）；没有时写“—”。三张表的这一列由 [维护记录](../../progress/history/maintenance/2026-11-13-version-table-relations.md) 回填，各子句的出处、采用的读法与 kosmo 一列的核对见该记录。
 - **发现登记。** 列见 [T14](#t14-状态页发现登记与已处置)（末列由 [ADR-0056](../decisions/0056-koine-context-and-assignees.md) 加入）。状态的值见 [值类型](#值类型) 的“发现状态”：ABSORBED 指纳入某任务的开工记录，TRANSFERRED 指改归另一项目；来源写登记它的任务（及批次）或 PR；建议归属照旧写文字：建议、理由、拒绝与交负责人决定。处置过的行移到同列的“已处置”子表，不删；两张表中状态与所在的表一致，上表只有 OPEN，“已处置”只有其余四种，解除条件满足、负责人指定了承接任务的 DEFERRED 行移回上表（见“承接任务列”一条的“改归”，[ADR-0070](../decisions/0070-koine-line-citations.md) 决策 14、15）；改写之前已删去的行，负责人 2026-11-13 决定补回“已处置”子表（[补回记录](../../progress/history/maintenance/2026-11-13-disposed-findings-restore.md)）。“日期”一格是有效的 `YYYY-MM-DD`；日期不早于 `SEVERITY_FROM` 的行，“发现”一格以“（高）”或“（中）”开头；低级发现不登记（TS-08 的过渡做法，[ADR-0082](../decisions/0082-koine-findings-ledger.md) 决策 20，取代 [ADR-0073](../decisions/0073-koine-record-size.md) 决策 6、7）。项目切换到台账之后见 [发现](#发现)，切换之前照本条（[ADR-0080](../decisions/0080-koine-ledger-rules.md)、[ADR-0082](../decisions/0082-koine-findings-ledger.md)）。
 - **承接任务列。** 写负责处置该条目的任务（ADR-0056 决策 7–12）：
   - 值的写法照 [T14](#t14-状态页发现登记与已处置) 的“承接任务”列（不写里程碑、区间与文字），切换之前可以写其他项目的任务；项目切换之后承接任务是台账中发现的属性，只写本项目的任务（[ADR-0082](../decisions/0082-koine-findings-ledger.md) 决策 6、22）。
@@ -416,7 +417,7 @@ successor: [krepi:docs/conventions/smp.md]
 - **“下一步”**（同一任务的 D3）。当前阶段状态页的“下一步”是推进队列的投影（TS-17；各段的值类型见 [T10](#t10-状态页下一步)；项目切换到台账之后由 `koine/0.3/A03/T01` 的函数从台账与计划页算出，见 [台账](#台账)，切换之前照本条）：
   - 导言是列表之前的一段，至多一句投影说明（可带链接）；列表之后不再有段落。活动位的变化、负责人指定的经过与各任务的做法写在历史记录与计划页。
   - 每项一行，写作 `` n. `<Task ID>`（<注>）：<本批判据>；剩余预算 <预算>。 ``：注可省，以“，”分隔，取“活动”“已开工”“未开工”“可执行”“不在活动位”“纯等待负责人决定”“决定后收尾”（DD-190 的修复合并之前 koine 另写“<名>线”，[ADR-0079](../decisions/0079-koine-plan-page-columns.md) 决策 3、14）；“纯等待负责人决定”“决定后收尾”两种字样（注与状态行）只用于 koine 计算活动位时跳过的那 1 个决策任务，其余项目等待中的任务注“活动，已开工”，等的是什么写在状态行，不用这两种字样；活动位之外的条目注“可执行，不在活动位”；本批判据写“本批判据待开工记录”“批 n，<判据键>”“批 n，不勾判据”（本批开了、不勾判据，批次记录写“本批未勾选（第 n 次）”；负责人 2026-12-03 定，OD-D198 第 12 题，0.3 的 DD-183，[ADR-0080](../decisions/0080-koine-ledger-rules.md) 决策 29）或“<判据键>”，判据键照 [批次记录](#批次记录) 判据行的写法（如“D1–D4”“D1、D3”）；预算写规模、上限与已用，如“M，≤4 批，用 0”。
-  - 项数：列出活动位上的任务与计算时跳过的决策任务，不超过活动位数加 2 项；krepi、kalyx、kosmo、kyto 没有跳过的任务，另外的 2 项可以是活动位之外、位次最靠前的可执行条目，注“可执行，不在活动位”（ADR-0079 决策 3）；DD-190 的修复合并之前照现行：krepi、kalyx、kosmo 与 kyto 不超过 5 项，koine 按线、每线不超过 2 项（以注中的线名计）。
+  - 项数：列出活动位上的任务与计算时跳过的决策任务，不超过活动位数加 2 项；krepi、kalyx、kosmo、kyto、krino 没有跳过的任务，另外的 2 项可以是活动位之外、位次最靠前的可执行条目，注“可执行，不在活动位”（ADR-0079 决策 3）；DD-190 的修复合并之前照现行：krepi、kalyx、kosmo、kyto 与 krino 不超过 5 项，koine 按线、每线不超过 2 项（以注中的线名计）。
 - **活动位数**（`koine/0.3/G00/T02` 的 D2，[ADR-0079](../decisions/0079-koine-plan-page-columns.md) 决策 1–5，负责人已定，OD-D202）。每个项目的活动位是推进队列中前 N 个可执行条目（TS-17 原文的取法，各项目的等待与预留照读法表），N 由负责人随时以一条决定定，不走计划变更；决定照常登进“已决定”，同一 PR 改该项目当前阶段状态页的 `## 活动位数` 一节（放在 `## 下一步` 之前，一张一行的表，列见 [T54](#t54-状态页活动位数)）；没有该节的项目取 ADR-0079 决策 2 的初值。每个任务由一个任务会话做到关闭，跨任务的事由该项目的项目会话做；没有“线”，推进队列不设“线”列，“下一步”的注不写线名。项目切换到台账之后，N 的改变是台账事件（种类与载荷由 `koine/0.3/G00/T05` 定），本节随状态页改为指向。生效：N 自 DD-190 的修复合并起用于计算活动位，在此之前各项目照读法表 `koine@51f0d4e4:docs/governance/task-scoping.md:90–91` 中各格（ADR-0079 决策 14）。
 - **推进队列的列与表前的计划变更**（D2、D3）。推进队列表只有任务行，列见 [T04](#t04-阶段计划推进队列)：设预留行的阶段加“预留”列，预留行写 `是`、其余写“—”，共用判据 SR 一条只留规则、不再点名；不设“线”列（koine 0.3 现有的线列由 `koine/0.3/C00/T00` 删去）。非任务的计划变更写在表前的一段列表，每项以 `P<n>：` 开头，文字照原文。
 - **前提表**（D3）。跨项目前提与锁定写在阶段计划 `## 依赖` 一节的前提表，列见 [T06](#t06-阶段计划前提表)；判据格中原来的前提句改为指向前提表，前提照旧不进验收依赖列（TS-18）；项目内的判据级前提（kyto）写在同一张表；没有前提的阶段不设表。
@@ -1043,7 +1044,7 @@ koine 仓库 `progress/data/<阶段>/` 下的 TSV（ADR-0073 决策 3 的长表�
 
 ### T18 交付计划：版本表
 
-表头的变体：kalyx、kyto 为 `版本|主题|内容|配对与外部前提|计划与状态`；koine、kosmo 为 `版本|主题|要点|配对与外部前提|计划与状态`；krepi 为 `阶段|主题|对应跨项目阶段|阶段门|配对与外部前提|计划与状态`。
+表头的变体：kalyx、kyto、krino 为 `版本|主题|内容|配对与外部前提|计划与状态`；koine、kosmo 为 `版本|主题|要点|配对与外部前提|计划与状态`；krepi 为 `阶段|主题|对应跨项目阶段|阶段门|配对与外部前提|计划与状态`。
 
 | 列 | 值类型 | 必填 | 说明 |
 | --- | --- | --- | --- |
@@ -1182,6 +1183,7 @@ koine 仓库 `progress/data/<阶段>/` 下的 TSV（ADR-0073 决策 3 的长表�
 | kalyx | 文字 | 是 | 不空 |
 | kosmo | 文字 | 是 | 不空 |
 | kyto | 文字 | 是 | 不空 |
+| krino | 文字 | 是 | 不空 |
 | koine | 文字 | 是 | 不空 |
 
 ### T31 仓库地图：产品名表
@@ -1528,7 +1530,7 @@ kalyx 的这张表是代码落点的家；krepi、kosmo、kyto 同表头的代�
 | --- | --- |
 | `docs/decisions/` 中编号开头的文件（不含 0008 的历史入口） | 必需（`ADR_REQUIRED_FROM` 为 1；ADR 回填之前为 0042，只要求编号不小于它的） |
 | `docs/proposals/` 中 `cas-*.md` 以外的文件 | 必需（提案回填之前，ADR-0042 合并时已有的提案可以没有） |
-| `progress/history/` 下 krepi、kalyx、kosmo、kyto、koine、kyma 与 maintenance 目录中以日期开头的记录 | 必需（记录回填之前只要求文件名日期不早于 `REQUIRED_FROM` 的，kyma 的可以有） |
+| `progress/history/` 下 krepi、kalyx、kosmo、kyto、krino、koine、kyma 与 maintenance 目录中以日期开头的记录 | 必需（记录回填之前只要求文件名日期不早于 `REQUIRED_FROM` 的，kyma 的可以有） |
 | `templates/`（不含 `cas-proposal-record.md`） | 必需 |
 | `docs/research/`、`docs/architecture/`、`docs/governance/` 与 `docs/product/`（冻结清单中的除外） | 必需（`koine/0.1/C00/T01` 回填之前只要求加入日期不早于 `FOUR_KINDS_FROM` 的与还没有提交的） |
 | 其他 Markdown 文件，包括计划、状态页、冻结的归档、冻结清单中的四类文档与 System、CAS 的历史记录 | 不用 |

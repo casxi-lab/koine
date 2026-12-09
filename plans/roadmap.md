@@ -43,4 +43,4 @@ UI 侧自 2026-11-08 由 kosmo 立项承担（[ADR-0030](../docs/decisions/0030-
 - System 的依赖审计登记（system/M07/T00、system/M14/T00）与 [ADR-0013](../docs/decisions/0013-system-rust-test-tooling.md) 决策 6 的暂停随重新立项取消；审计只在实现任务开工时按需做。krepi 的顺序只以各阶段的推进队列为准，0.1 见 [推进队列](krepi-0.1.md#推进队列)。首次静态应用或串口计算器不要求完整桌面环境先完成。
 - R04 的草图、R05 的纸模/尺寸研究可提前，纸模与尺寸草模已在 kyto 0.1；真实硬件、设计规则、电气和试装分别验证。整机的供电/散热/接口空间按 CM5 与 kyto 载板确定（ADR-0039），不能沿用 Pi 5 整板或旧板的假设。
 - [CAS 协同设计](../docs/architecture/cas-system-codesign.md) 从 R02 负载画像与参考实现开始，随后验收系统总预算、标准同步/嵌套并行、数据生命周期、增量呈现及汇编后端；R05/R06 加入持续热/能耗对照。
-- 启动对应工作时再创建组件仓库和 Project，kosmo 与 kalyx 是 ADR-0017 批准的例外，kamp、krino 与 kyklo 是 ADR-0029 批准的例外（只建仓）；kyto 随硬件线启动立项并建仓（ADR-0031；kyma 已于 2026-11-10 并入，ADR-0036），不是例外；不把 CAP 自动变成仓库，也不为每个提交/测试新建 Milestone。采购、制板、发布按实际任务范围执行。
+- 启动对应工作时再创建组件仓库和 Project，kosmo 与 kalyx 是 ADR-0017 批准的例外，kamp、krino 与 kyklo 是 ADR-0029 批准的例外（建仓先于工作启动；kamp 与 kyklo 只建仓，krino 于 2026-12-08 立项，范围见 [krino 目标全集](krino-target-scope.md)，决定见 [ADR-0087](../docs/decisions/0087-krino-project.md)）；kyto 随硬件线启动立项并建仓（ADR-0031；kyma 已于 2026-11-10 并入，ADR-0036），不是例外；不把 CAP 自动变成仓库，也不为每个提交/测试新建 Milestone。采购、制板、发布按实际任务范围执行。
