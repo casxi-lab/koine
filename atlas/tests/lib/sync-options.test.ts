@@ -1,5 +1,5 @@
 // The reading options of `npm run sync` (extractor/main.ts parseSyncArgs): `--ref <key>=<rev>`,
-// `--worktree <dir>`, `--void-adr <nnnn>` and `--ledger-review <file>`, and the usage errors (exit code 2).
+// `--worktree <dir>`, `--void-adr <nnnn>`, `--ledger-review <file>` and `--diff-list <file>`, and the usage errors (exit code 2).
 
 import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
@@ -18,6 +18,10 @@ describe('npm run sync options', () => {
 
   it('resolves --ledger-review, the periodic review\'s result file, from the current directory (koine/0.3/A05/T01 D4)', () => {
     expect(parseSyncArgs(['--ledger-review', 'r.json'])).toEqual({ revs: {}, ledgerReview: resolve('r.json') });
+  });
+
+  it('resolves --diff-list, the file of the diff list, from the current directory (koine/0.3/A02/T00 D3)', () => {
+    expect(parseSyncArgs(['--diff-list', 'd.tsv'])).toEqual({ revs: {}, diffList: resolve('d.tsv') });
   });
 
   it('resolves --worktree from the current directory', () => {
