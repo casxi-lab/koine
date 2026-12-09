@@ -41,7 +41,7 @@
 | koine/0.3/A01/T01 | COMPLETE | PASS | D1–D6 勾选（D3 批 2）；[开工](../history/koine/2026-12-05-a01-t01-start.md)、[关闭](../history/koine/2026-12-06-a01-t01-close.md)；纳入 0.2 的 [DD-148、DD-150、DD-151、DD-159、DD-160](koine-0.2.md#已处置) 与 [DD-169](koine-0.2.md#发现登记) 的四处；登记 DD-225、DD-226；预算 M，≤3 个 `atlas/` 的 PR，用 3 |
 | koine/0.3/A01/T02 | COMPLETE | PASS | D1–D5 勾选（D3 批 2）；[开工](../history/koine/2026-12-05-a01-t02-start.md)、[关闭](../history/koine/2026-12-07-a01-t02-close.md)；计划变更 [12-03](../history/koine/2026-12-03-ledger-plan-change.md)、[D3](../history/koine/2026-12-07-a01-t02-d3-plan-change.md)；预算 M，≤3 个 `atlas/` 的 PR，用 3 |
 | koine/0.3/A01/T03 | COMPLETE | PASS | D1–D6 勾选（D1 批 1、D3 批 2）；[开工](../history/koine/2026-12-08-a01-t03-start.md)、[关闭](../history/koine/2026-12-08-a01-t03-close.md)；计划变更见[开工记录](../history/koine/2026-12-08-a01-t03-start.md#计划变更)；纳入 DD-153、DD-169、DD-182、DD-237、DD-261；登记 DD-267、DD-268；预算 M，≤3 个 `atlas/` 的 PR，用 2 |
-| koine/0.3/A02/T00 | IN PROGRESS | NOT RUN | D2 2/6、D4 2/4；[批 1](../history/koine/2026-12-08-a02-t00-batch1.md)；承接 DD-186、0.2 的 DD-121、DD-166、DD-168 与 0.1 的 DD-112；纳入 [DD-200、DD-205、DD-211、DD-221、DD-263](#已处置)；计划变更见[开工记录](../history/koine/2026-12-08-a02-t00-start.md#计划变更)；预算 L，≤5 个 `atlas/` 的 PR，用 1 |
+| koine/0.3/A02/T00 | IN PROGRESS | NOT RUN | D1 38/76、D2 2/6、D4 3/4；[批 2](../history/koine/2026-12-08-a02-t00-batch2.md)；承接 DD-186、0.2 的 DD-121、DD-166、DD-168 与 0.1 的 DD-112；纳入 [DD-200、DD-205、DD-211、DD-221、DD-263](#已处置)；计划变更见[开工记录](../history/koine/2026-12-08-a02-t00-start.md#计划变更)；预算 L，≤5 个 `atlas/` 的 PR，用 2 |
 | koine/0.3/A02/T01 | PLANNED | NOT RUN | 未开工；承接 0.2 的 [DD-163、DD-166、DD-168](koine-0.2.md#发现登记)、0.1 的 [DD-18、DD-112](koine-0.1.md#发现登记) 与 0.3 的 [DD-186、DD-196、DD-219、DD-220、DD-223、DD-226、DD-231、DD-250、DD-251](#发现登记)；[计划变更](../history/koine/2026-12-03-ledger-plan-change.md)改写 |
 | koine/0.3/A03/T00 | PLANNED | NOT RUN | 未开工；承接 0.2 的 [DD-162](koine-0.2.md#发现登记)；[计划变更](../history/koine/2026-12-03-ledger-plan-change.md)改写，[计划变更](../history/koine/2026-12-05-a03-t00-plan-change.md)给 D3 加单份记录七项 |
 | koine/0.3/A03/T01 | IN PROGRESS | NOT RUN | D2、D3 勾选，D1 46/52；[批 4](../history/koine/2026-12-08-a03-t01-batch4.md)；纳入 [DD-191、DD-197、DD-203、DD-207、DD-217、DD-227、DD-233、DD-240–DD-243、DD-260](#已处置)；登记 DD-264–DD-266；计划变更见[开工记录](../history/koine/2026-12-06-a03-t01-start.md#计划变更)；预算 M，≤5 个 `atlas/` 的 PR，用 4 |
@@ -72,7 +72,7 @@
 按 [推进队列](../../plans/koine-0.3.md#推进队列) 与任务边界规则 [读法表](../../docs/governance/task-scoping.md#读法表) koine 一列的 TS-17 一格投影，活动位是队列中前 N 个可执行条目（N 见 [活动位数](#活动位数) 一节）；P0 不是任务，其余条目依赖未满足或在前 N 个之后。
 
 1. `koine/0.3/A03/T01`（活动，已开工）：批 5，不勾判据；剩余预算 M，≤5 个 `atlas/` 的 PR，用 4。
-2. `koine/0.3/A02/T00`（活动，已开工）：批 2，不勾判据；剩余预算 L，≤5 个 `atlas/` 的 PR，用 1。
+2. `koine/0.3/A02/T00`（活动，已开工）：批 3，D1；剩余预算 L，≤5 个 `atlas/` 的 PR，用 2。
 
 ## 待负责人决定
 
@@ -257,6 +257,7 @@
 | OD-D337 | 2026-12-08 | 项目会话以问题工具问四题（OD-D337–OD-D340），第 1 题 DD-264（高）谁来修，选推荐项“并入 A03/T01，预算 +1”：计划变更 D1 加一句、分母 52→53，新批 5 只修镜像在切换与回退两个合并提交上的读法并加用例，原批 5（skill、试用、关闭）顺延为批 6，预算 ≤5 → ≤6 个 `atlas/` 的 PR（另两项为“并入 A03/T01 批 5，预算不变”“改归 C01/T00，开工时纳入”）；回答文件 `doc-governance-2026-11-17/koine-03/owner-answers-od-d337.json`（第 1 题），SHA-256 `820f41f29cd68e3db96ddb271390dc38f25ae4bacd61aa3e1b0de092d547bc4b` | [`koine/0.3/A03/T01` 批 4](../history/koine/2026-12-08-a03-t01-batch4.md#负责人的决定) |
 | OD-D338 | 2026-12-08 | 项目会话以问题工具问四题（OD-D337–OD-D340），第 2 题 DD-265、DD-266（ADR 号在线领取之后的占位与作废号的读法）怎样定、归谁，选推荐项“都算占位，并入 A03/T01”：在租与作废的 ADR 号都算占位，读得到台账分支就读（不看生效表），CI 入口与 sync 一并传给抽取器，规则页“编号与租约”补一句，与 DD-264 同一批（另两项为“同样改法，归预留行 A04/T00”“不再要求连续”）；回答文件 `doc-governance-2026-11-17/koine-03/owner-answers-od-d337.json`（第 2 题），SHA-256 `820f41f29cd68e3db96ddb271390dc38f25ae4bacd61aa3e1b0de092d547bc4b` | [`koine/0.3/A03/T01` 批 4](../history/koine/2026-12-08-a03-t01-batch4.md#负责人的决定) |
 | OD-D339 | 2026-12-08 | 项目会话以问题工具问四题（OD-D337–OD-D340），第 3 题 `koine/0.3/A01/T03` 批 3（关闭，不改 `atlas/`）派几个、什么档位，选推荐项“协调会话自做 + 复核 1（中）”：同 OD-D299 的先例，逐项核对用脚本做、证据进关闭记录，另派 1 名未参与的代理复核（另两项为“写作 1 + 复核 1，档位照 OD-D327”“写作 1（中）+ 复核 1（中）”）；回答文件 `doc-governance-2026-11-17/koine-03/owner-answers-od-d337.json`（第 3 题），SHA-256 `820f41f29cd68e3db96ddb271390dc38f25ae4bacd61aa3e1b0de092d547bc4b` | [`koine/0.3/A01/T03` 关闭](../history/koine/2026-12-08-a01-t03-close.md) |
+| OD-D340 | 2026-12-08 | 项目会话以问题工具问四题（OD-D337–OD-D340），第 4 题 `koine/0.3/A02/T00` 批 3（三格、kyto、并存与提案头，盘点 no 34–71、85–88，勾 D1）与 `koine/0.3/A03/T01` 的下一批派几个、什么档位，选推荐项“两批都照 OD-D327”：每批写作 1 + 复核 1（都是强档），改正后核对 1（中档），同时至多 4 个代理（OD-D316）；A02/T00 批 3 开批估算超量时用余下的 1 个 PR 拆成两批，拆之前先告诉负责人（另两项为“A02/T00 批 3 预先拆成两批”“只开 A03/T01 的下一批”）；回答文件 `doc-governance-2026-11-17/koine-03/owner-answers-od-d337.json`（第 4 题），SHA-256 `820f41f29cd68e3db96ddb271390dc38f25ae4bacd61aa3e1b0de092d547bc4b` | [`koine/0.3/A02/T00` 批 2](../history/koine/2026-12-08-a02-t00-batch2.md#负责人的决定) |
 
 ## 发现登记
 
