@@ -56,7 +56,7 @@ flowchart LR
 
 **落在哪些 crate。** 按三个产品工作区的布局（负责人 2026-11-09 已定 A7 的 (b)：`display/`、`framework/`、`desktop/`），K 域的代码落在下列 crate，名称是候选，以入库的布局表为准：事件记录在锁定的共享类型 crate（暂名 `kosmo-types`，`display/` 的 D0 层，导出、纯核心、外部依赖为 0）；K04 与 K05 的服务器一段在纯核心 `kosmo-focus`（`display/` D1）；键位表、层状态与重复在 0.1 是服务器装配 `kosmo-server` 的模块，以后可以按需要分成 `kosmo-keymap`（D0）与 `kosmo-input`（D2）；框架一半在 `kosmo-ui`（`framework/` F1）。纯核心不依赖标为暂定的显示协议 crate `kosmo-proto`，这一条由布局检查机械执行（设计定，随 ADR-0033 审阅）。
 
-**需求来源。** 接口清单 IF-04 的 ui 一侧：`casxi-build@51cefbdc:docs/architecture/interfaces.md:14`「键位、矩阵、按下/释放/重复、修饰键、组合键、去抖、取消响应」；kosmo 能力表的两行：`kosmo:docs/scope.md:53`「Key layout, press, release and repeat, modifier keys and combinations, debouncing and the response to cancel」与 `kosmo:docs/scope.md:51`「a background page never takes the current input」；每个视图都要遵守的规则 `kosmo:docs/scope.md:73`「Input that belongs to an earlier focus generation never reaches a new view.」；应用平台设计 `casxi-build@51cefbdc:docs/architecture/application-platform.md:93`「系统级的全局停止与切换由 kosmo 的桌面环境提供……焦点决定接收者，后台页面不能偷取当前输入。」；路线图 R04 的 `casxi-build@51cefbdc:plans/roadmap.md:19`「编辑、错误、长按/修饰键和取消可验证」。K01–K06 与 K08 对应 2026-11-08 版目标全集的「设备平台适配」与「焦点、命令与应用生命周期」两个条目的输入部分；K07、K09、K10 在该版目标全集中没有对应。
+**需求来源。** 接口清单 IF-04 的 ui 一侧：`koine@dc7e16bc:docs/architecture/interfaces.md:19`「键位、矩阵、按下/释放/重复、修饰键、组合键、去抖、取消响应」；kosmo 能力表的两行：`kosmo:docs/scope.md:53`「Key layout, press, release and repeat, modifier keys and combinations, debouncing and the response to cancel」与 `kosmo:docs/scope.md:51`「a background page never takes the current input」；每个视图都要遵守的规则 `kosmo:docs/scope.md:73`「Input that belongs to an earlier focus generation never reaches a new view.」；应用平台设计 `casxi-build@51cefbdc:docs/architecture/application-platform.md:93`「系统级的全局停止与切换由 kosmo 的桌面环境提供……焦点决定接收者，后台页面不能偷取当前输入。」；路线图 R04 的 `casxi-build@51cefbdc:plans/roadmap.md:19`「编辑、错误、长按/修饰键和取消可验证」。K01–K06 与 K08 对应 2026-11-08 版目标全集的「设备平台适配」与「焦点、命令与应用生命周期」两个条目的输入部分；K07、K09、K10 在该版目标全集中没有对应。
 
 ## 域内共同约定
 
@@ -159,7 +159,7 @@ pub struct DeviceInfo { pub id: DeviceId, pub class: DeviceClass, pub layout_hin
 
 - 0.1 在主机上，没有跨项目前提；事件记录的字段在 0.1 的设计 ADR 中定，按 IF-04 的形状加负责人已定的输入设备服务字段。
 - 设备上：krepi 0.2「设备权限、输入与显示」的 xHCI 与 HID 驱动（`casxi-build@51cefbdc:plans/krepi-target-scope.md:289`「xHCI 与 HID 启动协议键盘」）与输入设备服务。输入设备服务的接口由 krepi 规定（接口清单的 IF-24）；kosmo 只登记消费方的假设与设备端口 trait（I08），不占该接口的版本。
-- 产品键盘：kyma 的键盘选型写明扫描方式与事件的产生方（`casxi-build@51cefbdc:plans/kyma-0.1.md:61`「按下、释放、重复、修饰键、长按与取消事件在键盘一侧还是 krepi 驱动一侧产生」）。
+- 产品键盘：kyto 的键盘选型写明扫描方式与事件的产生方（`koine@dc7e16bc:archive/plans/archive/kyma-0.1.md:63`「按下、释放、重复、修饰键、长按与取消事件在键盘一侧还是 krepi 驱动一侧产生」）。
 - `krepi/0.1/F01/T04` 的 ADR 只决定 krepi 一侧（开发显示路径、驱动的形态、渲染路径的硬件一侧）。它若因硬件事实改变事件形态，按事件记录这一锁定面的复核条件复核，交负责人；按 A13 的 (a)，该任务本身不改分界。
 
 **工程要点**
@@ -187,7 +187,7 @@ pub struct DeviceInfo { pub id: DeviceId, pub class: DeviceClass, pub layout_hin
 
 **风险**
 
-- 产品键盘若用带固件的控制器作为 USB HID 设备，重复与长按可能在固件里产生，造成双重重复；kyma 的判据已要求写明产生方，A5 的子项要求把“固件的重复要关掉”作为评审意见交 kyma 的键盘选型。
+- 产品键盘若用带固件的控制器作为 USB HID 设备，重复与长按可能在固件里产生，造成双重重复；kyto 的判据已要求写明产生方，A5 的子项要求把“固件的重复要关掉”作为评审意见交 kyto 的键盘选型。
 - 主机平台之间的键盘事件语义不同（主机重复的形式、失焦时是否补释放），归一不全会使主机测试与设备行为不一致；以归一测试覆盖每个平台。
 - HID 用法码与 Linux 键码的映射表要随兼容服务维护（J10）；计算器特有键在 Linux 一侧没有对应时要写明映射到什么。
 - `krepi/0.1/F01/T04` 的结论晚于 0.1 的设计 ADR 时，事件记录可能要做复核后的修订；记录在 0.4 的设备首版之前不对外冻结，代价有界。
@@ -264,7 +264,7 @@ pub fn resolve(map: &Keymap, state: &mut LayerState, usage: HidUsage, value: Key
 **前置条件**
 
 - 0.1：无跨项目前提；主机键位表按 PC 键盘与一套暂定的计算器逻辑键写。
-- 产品键盘：kyma 的键盘选型给出键数与布局，含修饰键与取消键的位置（`casxi-build@51cefbdc:plans/kyma-0.1.md:61`「含修饰键与取消键的位置」）。
+- 产品键盘：kyto 的键盘选型给出键数与布局，含修饰键与取消键的位置（`koine@dc7e16bc:archive/plans/archive/kyma-0.1.md:63`「含修饰键与取消键的位置」）。
 - 开发键盘：krepi 0.2 的 R04 用开发显示与登记型号的 USB 键盘（HIL 运行中由注入器代替），设备首版的键位表就是这张 PC 键盘表加计算器层的映射。
 - 界面语言与布局范围：负责人 2026-11-09 已定（B59）界面语言在首个设备版本之前另定；它决定是否要死键、合成序列与输入法（K09）。
 
@@ -308,7 +308,7 @@ pub fn resolve(map: &Keymap, state: &mut LayerState, usage: HidUsage, value: Key
 - **长按。** 按住不可重复的键超过阈值时产生一次长按事件；判定依据按下与释放的时间戳与注入的时钟。保留停止键的长按例外，由 krepi 驱动识别（K05）。
 - **参数。** 重复延迟、重复速率与长按阈值是座位级的输入设置，权威在服务器，界面在设置应用（H08）。
 
-负责人 2026-11-09 已定（A5 的子项“按键重复”取推荐）：重复由服务器产生；键盘固件的重复要关掉，作为评审意见交 kyma 的键盘选型。
+负责人 2026-11-09 已定（A5 的子项“按键重复”取推荐）：重复由服务器产生；键盘固件的重复要关掉，作为评审意见交 kyto 的键盘选型。
 
 **示例**
 
@@ -354,7 +354,7 @@ pub struct Timers { /* keyed by (usage, focus_gen); a change of focus_gen cancel
 **前置条件**
 
 - 机制没有跨项目前提（去抖除外：去抖在 krepi 驱动或键盘控制器）。
-- kyma 的键盘选型写明重复与长按在哪一侧产生，并关掉固件的重复（A5 子项的评审意见）。
+- kyto 的键盘选型写明重复与长按在哪一侧产生，并关掉固件的重复（A5 子项的评审意见）。
 - 保留停止键的长按时长由负责人在测量之前定（K05），与普通长按阈值分开。
 
 **工程要点**
@@ -409,7 +409,7 @@ pub struct Timers { /* keyed by (usage, focus_gen); a change of focus_gen cancel
 
 **理论基础**
 
-- **代次与迟到消息。** 代次计数防止 ABA 与迟到的消息：`casxi-build@51cefbdc:docs/architecture/microkernel.md:159`「旧焦点代次的输入不送达新视图」；krepi 的 capability 也带代次，`casxi-build@51cefbdc:docs/architecture/application-platform.md:41`「代次耗尽退役槽位，不静默回绕」。
+- **代次与迟到消息。** 代次计数防止 ABA 与迟到的消息：`koine@dc7e16bc:docs/architecture/microkernel.md:59`「旧焦点代次的输入不送达新视图」；krepi 的 capability 也带代次，`casxi-build@51cefbdc:docs/architecture/application-platform.md:41`「代次耗尽退役槽位，不静默回绕」。
 - **输入上的引用监视器。** Fischer、Sadeghi 与 Winandy 的安全 GUI 模式中，Input Manager 负责输入路由与可信路径的调用检测，某些按键序列作为安全注意键不转发（已核对第 1–5 页）。可信路径是 TCSEC 在 B2 级要求的机制（二手资料，原文未读）。
 - **用户发起的焦点改变。** Nitpicker 的内建焦点策略写明“focus changes are initiated exclusively by the user by clicking on a view of an unfocused client”（已核对）；Genode 的焦点接口取一个 GUI 会话的 capability，而不是任意客户端标签，客户端只能把焦点让给它控制的会话（检索摘要）。
 
@@ -523,7 +523,7 @@ kosmo 服务器自己因缺陷卡住：短按无效。用户长按停止键（�
 
 **理论基础**
 
-- **控制通道优先于数据通道。** `casxi-build@51cefbdc:docs/architecture/microkernel.md:60`「超时/强制停止由 kosmo 的显示服务器（全局停止入口由服务器自绘）直接请求 supervisor 的独立控制端点……持有仅能停止其所属会话/作业的受限 capability，不依赖作业服务继续响应」，同一行「控制端点有预留消息/对象和 CPU 预算，不排在普通输出洪泛之后」。
+- **控制通道优先于数据通道。** `koine@dc7e16bc:docs/architecture/microkernel.md:25`「超时/强制停止由 kosmo 的显示服务器（全局停止入口由服务器自绘）直接请求 supervisor 的独立控制端点……持有仅能停止其所属会话/作业的受限 capability，不依赖作业服务继续响应」，同一行「控制端点有预留消息/对象和 CPU 预算，不排在普通输出洪泛之后」。
 - **安全注意键与可信路径。** Linux 的 SysRq 中的 SAK 杀掉当前虚拟终端上的所有程序，文档写明它不是 C2 意义上真正的 SAK（检索摘要）；Windows 的 Winlogon 首先注册安全注意序列，以防被挂钩（检索摘要）；Fischer 等的模式中，安全注意键由 Input Manager 截获、不转发（已核对）。只有在 kosmo 之下的一层识别的键，才能在 kosmo 卡住时起作用，这是长按走 krepi 驱动的理由。
 - **取消与强杀分开。** `casxi-build@51cefbdc:docs/architecture/application-platform.md:75`「取消请求与终止完成分开报告；完成与取消竞争必须只发布一个终态」。
 
@@ -568,7 +568,7 @@ pub enum StopProgress { Requested, CancelAcknowledged, WorkersStopped, Resources
 
 - krepi：supervisor 的停止控制端点与只能停止所属会话的受限 capability（krepi 的设计已有）；krepi 0.2「设备权限、输入与显示」中驱动的一段（识别登记的保留停止键、长按时长、通知 supervisor），“外壳或显示服务器无响应时停止仍有效”的判据落在这一段（HIL 收据），与 krepi 0.2 配对的 kosmo 版本门只引用（B07）；supervisor 要知道前台会话，以便紧急路径停对象，这要 kosmo 的外壳或服务器向 krepi 登记前台会话，属于给 krepi 的需求。
 - 负责人：长按时长与紧急动作在测量之前定；输入与取消的时延阈值也在测量前定（`casxi-build@51cefbdc:plans/krepi-target-scope.md:291`「输入与取消的时延阈值在测量前由负责人决定」）。
-- kyma：键盘选型写明停止键的位置与是否为独立键（`casxi-build@51cefbdc:plans/kyma-0.1.md:61` 的“修饰键与取消键的位置”）。
+- kyto：键盘选型写明停止键的位置与是否为独立键（`koine@dc7e16bc:archive/plans/archive/kyma-0.1.md:63` 的“修饰键与取消键的位置”）。
 
 **工程要点**
 
@@ -584,7 +584,7 @@ pub enum StopProgress { Requested, CancelAcknowledged, WorkersStopped, Resources
 
 - 0.1（主机，模拟 supervisor）：停止键短按在路由之前被截获，只生成对焦点会话的“取消焦点内作业”请求，经模拟的 supervisor 端口核对；不作为普通键送给客户端；保留键不可被客户端抓取；服务器不识别保留键的长按（负例）；按所选判定点与去重规则，保留键按下后长按期间服务器一段的行为（1 例）；外壳无响应（故障注入）时服务器的停止一段仍生效。
 - 0.5（A2）：IN-2 并入焦点状态机的 A2 规格。
-- 设备（krepi 的收据，kosmo 的检查点记录引用）：显示服务器被暂停（不杀）时注入长按，supervisor 收到请求；在工作进程死循环加大量输出、四核满载、显示服务器挂起三种情形下注入停止键，分别记录本地反馈、取消确认、工作进程全部停止、资源可复用与终态呈现的时间（`casxi-build@51cefbdc:docs/architecture/interfaces.md:46`「取消确认、所有 worker 停止和资源可复用分别计时」），报告 p50、p95、p99 与最大值。
+- 设备（krepi 的收据，kosmo 的检查点记录引用）：显示服务器被暂停（不杀）时注入长按，supervisor 收到请求；在工作进程死循环加大量输出、四核满载、显示服务器挂起三种情形下注入停止键，分别记录本地反馈、取消确认、工作进程全部停止、资源可复用与终态呈现的时间（`koine@dc7e16bc:docs/architecture/interfaces.md:53`「取消确认、所有 worker 停止和资源可复用分别计时」），报告 p50、p95、p99 与最大值。
 
 **版本落点**
 
@@ -823,7 +823,7 @@ impl EventCx<'_> {
 **前置条件**
 
 - 命令表（W04：0.1 最小命令表，0.2 菜单与命令面板的数据模型）与编辑命令（E04）；键义集合（K02）。
-- 产品键盘（kyma 的键盘选型）决定 0.5 的设备键位表。
+- 产品键盘（kyto 的键盘选型）决定 0.5 的设备键位表。
 - 语义命令的固定集合与外壳保留入口在应用平台设计中已有；应用内的命令在主机上就可以做。
 
 **工程要点**
@@ -950,7 +950,7 @@ pub trait TextInputClient {
 - **协议对象的预留。** 显示协议预留指针与触摸对象（进入、离开、移动、按钮、滚轮、帧；触摸的按下、移动、抬起与取消），IF-04 补指点事件。
 - **规整与手势的分工（libinput 一层）。** 设备相关的电气与固件层规整（矩阵去抖、防鬼键、触摸控制器的滤波）在 krepi 驱动；可配置的几何校准、指针加速与全局手势（例如三指切换）在 kosmo 服务器；控件级手势（拖动、长按菜单）在 kosmo 框架（K07）。
 - **指针焦点与路由。** 指针与触摸事件交给该点最上层的可见 surface，按下之后的隐式抓取期间交给按下时的 surface；指针焦点与键盘焦点分开，悬停从不移动键盘焦点；可信层（可信标示区）不接受应用的指点。
-- **范围。** 负责人 2026-11-09 已定（B55）：1.0 的原生应用只用按键，原生应用的指点与触摸列为 1.0 之后；请 kyma 的屏幕比较对带触摸的候选记下触摸参数作为备注（评审意见，不改其判据）。负责人 2026-11-09 已定（A10 的 (a)，子项 (iv) 取 (a)）：兼容路径另支持 USB 指点设备，K10 的指点部分随兼容服务进与 krepi 0.5 配对的版本，触摸仍在 1.0 之后；这要 krepi 的输入驱动支持 USB 指点设备（给 krepi 的新需求）。
+- **范围。** 负责人 2026-11-09 已定（B55）：1.0 的原生应用只用按键，原生应用的指点与触摸列为 1.0 之后；请 kyto 的屏幕比较对带触摸的候选记下触摸参数作为备注（评审意见，不改其判据）。负责人 2026-11-09 已定（A10 的 (a)，子项 (iv) 取 (a)）：兼容路径另支持 USB 指点设备，K10 的指点部分随兼容服务进与 krepi 0.5 配对的版本，触摸仍在 1.0 之后；这要 krepi 的输入驱动支持 USB 指点设备（给 krepi 的新需求）。
 
 **示例**
 
@@ -992,7 +992,7 @@ pub struct PointerEvent { pub pos: LogicalPoint, pub kind: PointerKind, pub butt
 
 - krepi 的输入驱动支持 USB 指点设备（A10 子项 (iv) 带来的新需求），在 krepi 0.5 实例化时确认。
 - 兼容服务（J07 等，0.8，放在另立的兼容与移植仓库，负责人已定 A10 的子项 (i)）；软件光标（S11，0.8）。
-- 产品屏是否带触摸（kyma 的屏幕选型，按 B55 只作备注）与触摸控制器的接口（多为 I²C，具体器件未核实）。
+- 产品屏是否带触摸（kyto 的屏幕选型，按 B55 只作备注）与触摸控制器的接口（多为 I²C，具体器件未核实）。
 
 **工程要点**
 
@@ -1053,7 +1053,7 @@ pub struct PointerEvent { pub pos: LogicalPoint, pub kind: PointerKind, pub butt
 - 平台后端：无头后端与事件脚本前端（I02）、主机窗口后端（I03）、主机终端前端（I04）、显示服务器客户端后端（I05）、服务器的主机后端（I06）、krepi 设备后端（I08）。本域只写它们交出的事件形状。
 - 兼容路径的键盘、键位表、输入法与指点的翻译（J07、J10）；本域只提供原生一侧的对象与映射所需的数据。
 - 无障碍树与辅助技术（W08）、本地化与界面语言（W09）；无障碍的粘滞键、慢速键在 K02、K03 中只列为输入设置的候选项。
-- krepi 一侧：输入驱动、报告差分与去抖、保留停止键长按的识别、supervisor 的控制端点、前台会话的登记、输入设备服务的接口规格；kyma 一侧：产品键盘与屏幕的选型。
+- krepi 一侧：输入驱动、报告差分与去抖、保留停止键长按的识别、supervisor 的控制端点、前台会话的登记、输入设备服务的接口规格；kyto 一侧：产品键盘与屏幕的选型。
 - 不在任何计划中：多座位（多套键盘与指点设备各有焦点）；读屏；设备上的中文输入法引擎在 1.0 之后（K09）。
 
 ## 参考文献

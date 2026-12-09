@@ -34,7 +34,7 @@ Casxi（CASΞ / CΞ）的协调仓库 `casxi-lab/koine`（2026-11-17 由 `casxi-
 | [`docs/decisions/`](docs/decisions/) | 已采纳决策及其理由、替代关系 |
 | [`docs/governance/`](docs/governance/) | 仓库、依赖、跟踪与同步规则 |
 | [`docs/research/`](docs/research/) | 有日期和边界的候选研究 |
-| [`docs/proposals/`](docs/proposals/) | System 功能需求、规格设计及证明准入提案；krepi 决策任务的比较提案；CAS 提案记录（冻结前） |
+| [`docs/proposals/`](docs/proposals/) | System 功能需求、规格设计及证明准入提案；krepi 决策任务的比较提案；kosmo 显示栈提案（[立场清单](docs/proposals/kosmo-display-stack.md)）；CAS 提案记录（冻结前） |
 | [`plans/`](plans/) | 交付范围、任务依赖、编号迁移；archive/plans/archive/ 为冻结的旧计划 |
 | [`progress/projects/`](progress/projects/) | 项目聚合入口与各阶段唯一的当前状态 |
 | [`progress/history/`](progress/history/) | 已发生的验证与管理记录 |
