@@ -67,7 +67,6 @@ import { reconcileViews } from '../reconcile/views.ts';
 import { reconcileEveryMs, Reconciler, RECONCILER_ACTOR, SELF_CHECK_MS, type ReconcileState } from '../reconcile/reconcile.ts';
 import { IMPORTER_ACTOR, parseConfirmed, type Confirmed } from '../import/importer.ts';
 import { alternate, Mirror, type MirrorState } from '../import/mirror.ts';
-import { exportRenderer } from '../import/render.ts';
 
 const log = (m: string) => console.error(`${new Date().toISOString().slice(0, 19)}Z ${m}`);
 
@@ -115,13 +114,11 @@ async function main(): Promise<void> {
     // T61 from the findings projection (its batch 3, DD-213); the status page rendered from the imported
     // facts and the projection (koine/0.3/A05/T02).
     // The view is agent/export-view.ts's (a test reads the same wiring; review 1 M-2).
-    const render = exportRenderer(() => ({ spec: main.spec, names: t => main.table.names(t) }));
     const view = (): ExportView => agentExportView({
       main: () => main,
       taken: prefix => store.projects().flatMap(p => store.project(p).taken[prefix] ?? []),
-      // T57's recorded_in: where the reconciler found each decision recorded (DD-222, OD-D284).
+      // T57's recorded_in and the rendered page's 记入: where the reconciler found each decision recorded (DD-222, OD-D284; DD-240).
       recordedIn: d => reconciler?.recordedIn(d),
-      render,
     });
     exporter = new Exporter({
       spec: () => main.spec, keys: () => main.keys, view, server, mirror: () => store.mirror(), projection: (seq, spec) => agent.projectionAt(seq, spec), repo, now, reconciledThrough: seq => (reconciler ? reconciler.reconciledThrough(seq) : 0), log,

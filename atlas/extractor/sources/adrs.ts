@@ -1512,7 +1512,8 @@ function compareRelations(id: EntityId, fm: AdrRelationX[], prose: AdrRelationX[
  * the error adr-later-change of sources/front-matter.ts covers it). `voidAdrs`: ADR numbers voided
  * in the ledger (ADR-0076 decision 7: a voided number is never given again), which the numbering
  * takes as gaps; the CI entry reads them from the ledger branch (koine/0.3/A05/T01 D3, inventory
- * row 43), and there are none before every project reads 台账.
+ * row 43), and `npm run sync` the same way at origin/main and in a working tree (DD-260). There are
+ * none before every project has read 台账; a project's rollback voids its ADR numbers not merged (OD-D331).
  */
 export function linkAdrs(parsed: ParsedAdr[], ctx?: { src?: (path: string, line?: number) => SourceRef; voidAdrs?: ReadonlySet<number> }): Part {
   const part = emptyPart();

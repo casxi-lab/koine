@@ -67,15 +67,15 @@ async function compare(r: ReadRepo, rev: string, next: NextStepsFn, projects?: s
 }
 
 const show = (d: ShadowResult['report']['differences'][number]) => `${d.project} ${d.kind} ${d.id}: ${d.page} | ${d.export}`;
-/** The differences every comparison of the samples has: the import's (batch 1) and the section intro's. */
+/**
+ * The differences every comparison of the samples has: the import's (batch 1). The section intros (kosmo's sources of
+ * UD-01 and UD-02 in 发现登记, the decisions kyto and krepi decided in the prose of 待负责人决定) are on the rendered page
+ * as on the status page, so they give none (DD-241).
+ */
 const SAMPLES = [
   // 等补记录 (batch 1, no 6): RESOLVED on the page, no record resolves it, so the ledger keeps it OPEN
   'koine entity DD-201 resolvedTable: true | —', 'koine entity DD-201 state: "resolved" | "open"',
   'krepi entity KD-05 resolvedTable: true | —', 'krepi entity KD-05 state: "resolved" | "open"',
-  // the source record kosmo's 发现登记 gives in its section intro, which the rendered page does not hold (OD-D285 question 2)
-  'kosmo entity UD-01 sourceRecord: "progress/history/kosmo/2026-11-08-founding.md" | —',
-  'kosmo entity UD-02 sourceRecord: "progress/history/kosmo/2026-11-08-founding.md" | —',
-  'kosmo entity progress/history/kosmo/2026-11-08-founding.md findings: ["UD-01","UD-02"] | []',
 ];
 
 describe('the shadow comparison on one commit (no 124)', () => {

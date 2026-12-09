@@ -144,7 +144,11 @@ npm run sync -- --worktree /path/to/koine-worktree --out /path/to/scratch/data
   without a gap; a voided number does not stand for another one). The extractor reads the ledger
   branch only for the projects in 台账 ([Reading the export](#reading-the-export)), not its leases:
   `npm run ci-extract` reads them and passes the voided numbers (台账引用, below); there are none
-  before every project that leases reads 台账 (ADR-0076 decision 7).
+  before every project that leases reads 台账 (ADR-0076 decision 7). Without `--void-adr` and
+  without `--ref casxi-build=…` (the CI entry's run, which passes them), a run at `origin/main`
+  (the pusher's) and a `--worktree` run read them themselves at the commit they read, as the CI
+  entry does (`ci/ledger-refs.ts` `readLedgerRefs`; `extractor/main.ts` `readVoidAdrs`, DD-260),
+  and print one line saying which (`none` while there are none).
 - `--ledger-review <file>` names the result file of the periodic review of the ledger (`npm run -s
   ledger:review -- --out <file>`, Periodic review below): its diagnostics (codes `ledger-…`) join the
   bundle's as they are, so `/quality` lists them; the pusher gives it (OD-D279 question 4). They do
@@ -2140,11 +2144,14 @@ koine/0.3/A05/T02 D1 and D2), in `ledger/import/`:
   T09, T54, T12, T13, T14 with its `### 已处置`), each row's cells as written and its typed columns;
   krepi's task rows from the head table of each milestone page (ADR-0066). The 下一步 tags and the
   sources the findings intro gives come from the extractor's own readings (`parseStatusPage`,
-  `findingIntroSources`), so there is no second reading of a page. Nothing is read from prose or a
-  note cell (共用判据 AT); the head, the intros, 下一步's text and the exception sections are not read.
+  `findingIntroSources`), so there is no second reading of a page. Each of the seven sections'
+  intro (the lines between its heading and its first table or heading) is read as written, for the
+  rendered page to write back (DD-241). Nothing else is read from prose or a note cell (共用判据 AT);
+  the head, 下一步's text and the exception sections are not read.
 - `importer.ts`: per project (those the overview links a stage page for), at the commit, the genesis
   facts (`shared/ledger/genesis.ts`: one per row of the seven tables, a BLOCKED task's stop or pause
-  record, koine's two wait tags, the active slots, each prefix's floor), each with its source line
+  record, koine's two wait tags, the active slots, each prefix's floor, each section's intro as
+  written, `section.intro`), each with its source line
   `koine@<commit>:<path>:<line>`; the replay of the stage's merged records with the reconciler's
   `decideMerge` (koine/0.3/A05/T01), every event `derived` with the id `im-<commit>-…`; the
   importer's own effective claims, only what no evidence key carries (the verification result of a
@@ -2188,11 +2195,23 @@ koine/0.3/A05/T02 D1 and D2), in `ledger/import/`:
   only its own `rc-` events again, with the shadow period's union of the two groups in `decide.ts`
   (review 1 L7).
 - `render.ts`: the status page rendered from the ledger (the facts in the page's order, `after`; a
-  task's work state and result from the projection; the slots from the projection; a finding in the
-  table its imported state belongs to), its first line saying 由台账生成，非权威, its links relative to
-  `snapshot/<project>-<stage>/status.md`; the export's `render` (`exportRenderer`). The relative
-  links resolve only where the page is put back in its place on main (a rollback, D5), not on the
-  `ledger` branch, as a design decision (review 1 L3).
+  task's work state and result from the projection; the slots from the projection; each section's
+  intro as imported, between its heading and its table, DD-241), its first line saying 由台账生成，
+  非权威, its links relative to `snapshot/<project>-<stage>/status.md`; the export's `render`
+  (`exportRenderer`, built in the agent's export view with its `recordedIn`). Once the project is
+  switched (its cutover in main reads `cutover`), the findings and the decisions come from the
+  projection (DD-240): an imported finding keeps its cells but those the ledger holds otherwise
+  (state, date, source, grade and text, suggestion with its notes, assignees), in the table its
+  state belongs to, and a finding the ledger registered on the stage is added; an
+  imported open decision the ledger answered goes to 已决定, and one the ledger asked is added to its
+  table; the texts are the events' (question, options, answer, the answer's day in
+  America/Los_Angeles), 记入 links `recordedIn` (T57's recorded_in, else `—`). The rows the ledger
+  added or moved come after the imported ones, or before them in a table the page wrote newest first
+  (krepi's 已决定). Before the cutover and after a rollback (已回退 reads as 影子) the page is
+  authoritative and the rendered page is the page as imported, though the replayed records may
+  already hold a finding otherwise (a record's `absorbs` the page has not followed; T61 shows the
+  ledger's). The relative links resolve only where the page is put back in its place on main (a
+  rollback, D5), not on the `ledger` branch, as a design decision (review 1 L3).
 - `compare.ts`: the rendered page against the page, the seven tables' headers and rows; white space
   at a cell's ends and the columns' alignment, a relative link's target (both sides resolved to the
   root) and inline code's backticks are taken out first (OD-D285 question 2), and every difference
@@ -2207,6 +2226,10 @@ koine/0.3/A05/T02 D1 and D2), in `ledger/import/`:
   is not mirrored, its records are the reconciler's). So a cutover pull request's merge is imported
   once more, with the numbers it registers in git, before the `cutover`, whose guard waits for it. A
   commit the plan view cannot answer holds the import or the mirror there (alarm, nothing written).
+  Each commit it follows starts from a copy of the projection the agent keeps (`Kept`, handed to the
+  computation by `write`; `cloneProjection`), not from a replay of the ledger (DD-242); without it
+  (another spec) it replays. A section intro the page adds, changes or drops is written, written
+  again or removed as a row is (DD-241).
   Its state is `import.json` in the agent's state directory and the `import` of the agent's `status`.
   When the state is lost while the ledger holds the import's facts, it is rebuilt (review 1 M2),
   after checking that what the mirror wrote is whole (verification 1 N1). The import is the same at
@@ -2480,8 +2503,8 @@ npm run -s ledger:shadow -- [--ref <repository>=<revision>]... [--project <key>]
   cannot be read.
 
 Tests: `tests/ledger/shadow.test.ts` (on the importer's samples; their standing differences are the
-import's 等补记录 and the findings source kosmo's 发现登记 intro gives, which the rendered page does not
-hold; the four exit codes).
+import's 等补记录 alone: the section intros, kosmo's findings sources and the decisions kyto and krepi
+decided in prose, read the same on the rendered page, DD-241; the four exit codes).
 
 ### Rollback
 
@@ -2499,13 +2522,19 @@ npm run -s ledger:rollback -- --project <key> --submit <agent socket> --cwd <the
   koine checkout this atlas is in) and the export (`--ledger`, else `origin/ledger`, else `ledger`).
   It writes under `--out` (without it, only lists the files): the stage's status page and, split,
   its milestone pages rendered back to the current format (`rollback.ts`): the seven tables from the
-  ledger (`ledger/import/render.ts`, links rebased to each page), 下一步 from `nextSteps` on the plan
-  at `--rev` and the ledger's facts, the head, the section intros and what follows a table from the
-  page as it was before the cutover (the first parent of the ledger's `cutover` commit, or
+  ledger (`ledger/import/render.ts`, links rebased to each page; the findings and decisions the
+  ledger registered, changed, asked or answered after the cutover included, 记入 from the ADRs'
+  `concludes` and the records' `resolves` merged since the cutover, read as the reconciler reads
+  them, `recordedSince`; DD-240), 下一步 from `nextSteps` on the plan
+  at `--rev` and the ledger's facts, the head, the section intros (the ledger's where that page has
+  none; a split stage's 任务 intro, its list of milestone pages, too; DD-241) and what follows a table
+  from the page as it was before the cutover (the first parent of the ledger's `cutover` commit, or
   `--since`), the exception sections and the head lines of the same key (krepi's 每周运行) from the
   pointer page (a section the pointer page added after the template's), `- 更新时间：`, the floor line
   `- 取号下限：` (each prefix's largest number the ledger ever leased, voided included: git takes
-  numbers after it) and `- 切换期间合并的记录：` with a link to each record the first-parent history
+  numbers after it; once the ledger leased ADR numbers, `ADR` too, the larger of the ledger's
+  largest and main's largest in `docs/decisions/` at `--rev`, every project taking ADR numbers in
+  git from there, OD-D331) and `- 切换期间合并的记录：` with a link to each record the first-parent history
   added under `progress/history/<project>/` from the cutover's merge commit on (the cutover pull
   request's own included; so the status page reaches them, 入口可达); tracking.md with the row 已回退
   and the overview's row `见台账` back to IN PROGRESS. On the five samples the pages equal the pages
@@ -2517,7 +2546,11 @@ npm run -s ledger:rollback -- --project <key> --submit <agent socket> --cwd <the
   plan change of the next cutover (ADR-0076 decision 13; koine's `metadata.md`, 切换、回退与演练).
 - Step 2 writes, through the agent's socket as the session at `--cwd`, the `rollback` (stage and the
   merge commit) unless the export holds it, then an `id.void` for each unused tail of the project's
-  leases in the export (after the largest number an event names in each leased segment). The session
+  leases in the export (after the largest number an event names in each leased segment), and for
+  each ADR number the project leased (a segment still leased whose lease event is the project's) that
+  `docs/decisions/` at HEAD holds no file of (OD-D331; another project's ADR numbers stay leased).
+  The floor it compares the page's with is the ledger's alone (an ADR main added since is no lower
+  floor). The session
   writes them in shadow mode (the row reads 已回退); a void of a project whose cutover main reads
   `rollback` acts on main all the same when main holds every number it names leased (`groupOfEvent`,
   here and in `atlas_server/ledger.py`; a trial's lease and void stay in the shadow; OD-D303), so
@@ -2528,7 +2561,8 @@ npm run -s ledger:rollback -- --project <key> --submit <agent socket> --cwd <the
   2 usage, 3 the row, the export, the floor line or the agent refuses.
 
 Tests: `tests/ledger/rollback.test.ts` (the five samples rendered back, the command, the floor and the
-voids, the records), `tests/ledger/test-service.test.ts` (no 128: on the test service, `--fetch 1` so
+voids, the records, the findings and decisions after the cutover, the ADR numbers),
+`tests/ledger/test-service.test.ts` (no 128: on the test service, `--fetch 1` so
 the agent reads the merged rollback within a second, the voids reach main's T58).
 
 ## Deployment

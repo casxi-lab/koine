@@ -3,21 +3,22 @@
 // tasks and the active slots of main's plan on the exported projection (koine/0.3/A03/T01), the
 // numbers handed out, T57's recorded_in (DD-222, OD-D284), T61 from the findings projection
 // (atlas/shared/ledger/findings.ts's findingRows; DD-213) and the status page the renderer gives
-// (koine/0.3/A05/T02). `main` is read at each call: the agent follows main.
+// (koine/0.3/A05/T02; ledger/import/render.ts with main's table spec, its 记入 T57's recorded_in, DD-240).
+// `main` is read at each call: the agent follows main.
 
 import type { ExportView } from '../export/snapshot.ts';
+import { exportRenderer } from '../import/render.ts';
 import { viewOn } from '../plan.ts';
 import { findingRows } from '../../shared/ledger/findings.ts';
 import type { MainPages } from './koine-main.ts';
 
 export interface AgentExportViewDeps {
   /** Main's pages as the agent read them last. */
-  main(): Pick<MainPages, 'spec' | 'columns' | 'stages' | 'plan'>;
+  main(): Pick<MainPages, 'spec' | 'columns' | 'stages' | 'plan' | 'table'>;
   /** The numbers of a prefix the agent handed to sessions and no event names yet. */
   taken(prefix: string): readonly number[];
   /** Where a decision is recorded, from the reconciler; undefined when it runs none or does not know. */
   recordedIn(decision: string): string | undefined;
-  render: ExportView['render'];
 }
 
 export function agentExportView(d: AgentExportViewDeps): ExportView {
@@ -30,6 +31,6 @@ export function agentExportView(d: AgentExportViewDeps): ExportView {
     taken: prefix => d.taken(prefix),
     recordedIn: decision => d.recordedIn(decision),
     findings: (p, input) => findingRows(d.main().spec, input.group, p),
-    render: d.render,
+    render: exportRenderer(() => ({ spec: d.main().spec, names: t => d.main().table.names(t), recordedIn: decision => d.recordedIn(decision) })),
   };
 }
