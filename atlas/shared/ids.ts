@@ -4,15 +4,16 @@
 // characters only (CJK characters around an ID must not cut it), ranges use an EN DASH (U+2013) and
 // may name the last member by its last segment (`kyto/0.1/E00/T00`–`T02`).
 
-export const STREAMS: Record<string, string> = { krepi: 'FPV', kalyx: 'FPV', kosmo: 'FPV', kyto: 'EMH', koine: 'ACGX', kyma: 'EMHF' };
-export const STAGE_PROJECTS = ['krepi', 'kalyx', 'kosmo', 'kyto', 'koine', 'kyma'] as const;
-
+const NONE = '(?!)';
+const alt = (xs: readonly string[]) => (xs.length > 0 ? [...xs].sort((a, b) => b.length - a.length || a.localeCompare(b)).map(x => x.replace(/[.*+?^${}()|[\]\\-]/g, '\\$&')).join('|') : NONE);
 const NB = '(?<![0-9A-Za-z_])';   // no ASCII word character before
 const NA = '(?![0-9A-Za-z_])';    // no ASCII word character after
-const STAGED = `(?:krepi|kalyx|kosmo|kyto|koine|kyma)/\\d+\\.\\d+/[A-Z]\\d{2}(?:/T\\d{2})?`;
+// The staged work IDs are those of the projects IdKeys.staged names (configureIds); the frozen System's and CAS's keep
+// their own shapes.
 const SYSTEM = `system/[MV]\\d{2}(?:/T\\d{2})?`;
 const CAS = `cas/(?:\\d+\\.\\d+/)?[MFPV]\\d{2}(?:/T\\d{2})?`;
-const WORK = `(?:${STAGED}|${SYSTEM}|${CAS})`;
+const workPattern = (staged: string) => `(?:${staged === NONE ? '' : `(?:${staged})/\\d+\\.\\d+/[A-Z]\\d{2}(?:/T\\d{2})?|`}${SYSTEM}|${CAS})`;
+const workParse = (staged: string) => new RegExp(`^(${staged === NONE ? '' : `${staged}|`}system|cas)\\/(?:(\\d+\\.\\d+)\\/)?([A-Z])(\\d{2})(?:\\/T(\\d{2}))?$`);
 
 export interface WorkId {
   id: string;
@@ -25,7 +26,7 @@ export interface WorkId {
   isTask: boolean;
 }
 
-const WORK_PARSE = /^(krepi|kalyx|kosmo|kyto|koine|kyma|system|cas)\/(?:(\d+\.\d+)\/)?([A-Z])(\d{2})(?:\/T(\d{2}))?$/;
+let WORK_PARSE = workParse(NONE);
 
 export function parseWorkId(s: string): WorkId | undefined {
   const m = WORK_PARSE.exec(s);
@@ -89,8 +90,9 @@ export interface Ref {
   inferredRepo?: boolean;
 }
 
-const RE_RANGE = new RegExp(`${NB}(${WORK})\`?–\`?((?:${WORK})|[A-Z]\\d{2}|T\\d{2})${NA}`, 'g');
-const RE_WORK = new RegExp(`${NB}${WORK}${NA}`, 'g');
+const rangePattern = (work: string) => new RegExp(`${NB}(${work})\`?–\`?((?:${work})|[A-Z]\\d{2}|T\\d{2})${NA}`, 'g');
+let RE_RANGE = rangePattern(workPattern(NONE));
+let RE_WORK = new RegExp(`${NB}${workPattern(NONE)}${NA}`, 'g');
 const RE_ADR = new RegExp(`${NB}ADR-(\\d{4})${NA}`, 'g');
 const RE_CAP = new RegExp(`${NB}CAP-\\d{2}${NA}`, 'g');
 const RE_IF = new RegExp(`${NB}IF-\\d{2}${NA}`, 'g');
@@ -114,8 +116,8 @@ export const normRepo = (r: string) => REPO_ALIAS[r] ?? r;
  * The keys the grammar takes from the table spec (koine's docs/governance/metadata.md: the
  * repository key table and the project key table). The extractor reads them at the commit it reads
  * and writes them into the bundle (`Core.ids`); the site and the commands that read a bundle
- * configure the grammar from there (`configureIds`). Before that no repository key, finding prefix
- * or decision letter is known, and no such reference is found.
+ * configure the grammar from there (`configureIds`). Before that no repository key, finding prefix,
+ * decision letter or staged project is known, and no such reference or staged work ID is found.
  */
 export interface IdKeys {
   /** Repository keys (the repository key table's first column). */
@@ -124,12 +126,14 @@ export interface IdKeys {
   findings: string[];
   /** Decision number letters (K, …: its 决定编号的字母). */
   decisions: string[];
+  /**
+   * The projects whose work IDs are staged (`<p>/<x.y>/<M><nn>`, `…/T<nn>`): the founded projects of the project key
+   * table (主线字母 not "—") and the archived ones whose IDs history writes (extractor/lib/projects.ts).
+   */
+  staged: string[];
 }
 
-const NONE = '(?!)';
-const alt = (xs: readonly string[]) => (xs.length > 0 ? [...xs].sort((a, b) => b.length - a.length || a.localeCompare(b)).map(x => x.replace(/[.*+?^${}()|[\]\\-]/g, '\\$&')).join('|') : NONE);
-
-let keys: IdKeys = { repos: [], findings: [], decisions: [] };
+let keys: IdKeys = { repos: [], findings: [], decisions: [], staged: [] };
 let RE_FINDING = /(?!)/g;
 let RE_OD = /(?!)/g;
 let FINDING_KIND = /(?!)/;
@@ -149,13 +153,19 @@ let RE_LEDGER_LINE = /(?!)/g;
 export let RE_MAIN_REPO = /(?!)/;
 
 /**
- * Set the keys (the repository keys with the old short names of REPO_ALIAS, the finding prefixes and
- * the decision letters). A decision number may also have no letter: the frozen System's and krepi's
- * numbers before its migration (the extractor's table of old writings, extractor/lib/legacy.ts).
+ * Set the keys (the repository keys with the old short names of REPO_ALIAS, the finding prefixes,
+ * the decision letters and the staged projects). A decision number may also have no letter: the
+ * frozen System's and krepi's numbers before its migration (the extractor's table of old writings,
+ * extractor/lib/legacy.ts).
  */
 export function configureIds(k: IdKeys): void {
-  keys = { repos: [...k.repos], findings: [...k.findings], decisions: [...k.decisions] };
+  // A bundle written before the staged projects came from the key table (koine/0.3/A02/T02) has none.
+  keys = { repos: [...k.repos], findings: [...k.findings], decisions: [...k.decisions], staged: [...(k.staged ?? [])] };
   const repos = alt([...new Set([...keys.repos, ...Object.keys(REPO_ALIAS)])]);
+  const work = workPattern(alt(keys.staged));
+  WORK_PARSE = workParse(alt(keys.staged));
+  RE_RANGE = rangePattern(work);
+  RE_WORK = new RegExp(`${NB}${work}${NA}`, 'g');
   RE_FINDING = new RegExp(`${NB}(?:${alt(keys.findings)})-\\d{2,3}${NA}`, 'g');
   RE_OD = new RegExp(`${NB}OD-(?:${alt(keys.decisions)})?\\d{2,3}${NA}`, 'g');
   FINDING_KIND = new RegExp(`^(?:${alt(keys.findings)})-\\d+$`);
@@ -167,7 +177,7 @@ export function configureIds(k: IdKeys): void {
 
 /** The keys in use (a copy). */
 export function idKeys(): IdKeys {
-  return { repos: [...keys.repos], findings: [...keys.findings], decisions: [...keys.decisions] };
+  return { repos: [...keys.repos], findings: [...keys.findings], decisions: [...keys.decisions], staged: [...keys.staged] };
 }
 
 function overlaps(taken: [number, number][], s: number, e: number) {

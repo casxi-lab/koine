@@ -167,9 +167,10 @@ export async function buildBundle(ctx: ExtractCtx, opts: BundleOptions): Promise
   const spec = await readTableSpec(ctx);
   const ids = spec.spec ? vocab(spec.spec).ids : undefined;
   const before = idKeys();
-  configureIds(ids ?? { repos: [], findings: [], decisions: [] });
+  configureIds(ids ?? { repos: [], findings: [], decisions: [], staged: [] });
   try {
-    // A project key of the key table that the model's ProjectId lacks: nothing is read as its (lib/vocab.ts).
+    // A key of the project key table that is not a project (lib/projects.ts PROJECT_RULES.notProjects): nothing is read as
+    // its; the message is the one written when the model listed its projects (koine/0.3/A02/T02 D5 keeps it).
     const untyped = spec.spec ? vocab(spec.spec).untypedProjects : [];
     const specDiagnostics = [...spec.diagnostics, ...untyped.map(k => diag('info', 'spec-key-untyped',
       `project key ${k} of the project key table is not in the model's ProjectId (shared/model.ts); no entity is read as its`, ctx.src(SPEC_PAGE)))];

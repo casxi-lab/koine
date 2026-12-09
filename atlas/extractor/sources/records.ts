@@ -17,7 +17,7 @@
 // never thrown.
 
 import { posix } from 'node:path';
-import { normRepo, scanRefs, STREAMS } from '../../shared/ids.ts';
+import { normRepo, scanRefs } from '../../shared/ids.ts';
 import type {
   Artifact, ContextEntry, Day, Diagnostic, Doc, EntityId, HistoryRecord, Md, ProjectId, ProposalInfo, RecordKind, RecordReview, Result,
 } from '../../shared/model.ts';
@@ -27,6 +27,7 @@ import type { GitCommit } from '../lib/git.ts';
 import { DELETED_REPOS } from '../lib/repos.ts';
 import { parseMd, plainText, type MdDoc, type MdHeading } from '../../parse/md.ts';
 import { batchKinds, enumerated, readMetadataRules, type MetadataRules } from '../lib/metadata.ts';
+import { alternation, projectNames, projectPattern } from '../lib/projects.ts';
 import { tableSpec } from '../lib/spec.ts';
 import { vocab } from '../lib/vocab.ts';
 import { githubRefs, maskUrls, parseDoc, resolveDocLink } from './docs.ts';
@@ -188,15 +189,16 @@ const HISTORY_PATH = /^progress\/history\/(?:([^/]+)\/)?([^/]+)\.md$/;
 const DATED = /^(\d{4}-\d{2}-\d{2})-([a-z0-9][a-z0-9.-]*)$/;
 const TASK_SLUG = /^([a-z])(\d{2})-t(\d{2})(?:-(.+))?$/;
 const MILESTONE_SLUG = /^([a-z])(\d{2})-(?!t\d{2}(?:-|$))/;
-const NEW_DIRS = new Set(['krepi', 'kalyx', 'kosmo', 'kyto', 'koine', 'kyma']);
+/** The directories of the records of the new writing: the staged projects' (the founded ones and kyma, lib/projects.ts). */
+const isNewDir = (dir: string) => projectNames().staged.includes(dir);
 const LEGACY_DIRS = new Set(['system', 'cas']);
 /** Whether `name` is a repository key PR and commit ids may name (the spec's repository key table). */
 const isRepoKey = (name: string) => vocab().ids.repos.includes(name);
-/** Repository of each project key. */
-export const PROJECT_REPO: Record<string, string> = {
-  krepi: 'krepi', kalyx: 'kalyx', kosmo: 'kosmo', kyto: 'kyto', koine: BUILD, kyma: 'kyma', kamp: 'kamp', krino: 'krino',
-  kyklo: 'kyklo', system: 'casxi-system', cas: 'casxi-cas', build: BUILD,
-};
+/** The projects whose repository key is not their project key (koine is casxi-build transferred, ADR-0054). */
+const PROJECT_REPO_ALIAS: Readonly<Record<string, string>> = { koine: BUILD, system: 'casxi-system', cas: 'casxi-cas', build: BUILD };
+/** The repository of a project of the key table (lib/projects.ts): the repository key of its name but PROJECT_REPO_ALIAS. */
+export const projectRepo = (project: string): string | undefined =>
+  (projectNames().all.includes(project) ? PROJECT_REPO_ALIAS[project] ?? project : undefined);
 
 export interface RecordPath {
   dir: string;              // '' for progress/history/linear.md
@@ -213,7 +215,7 @@ export function recordPathInfo(path: string): RecordPath | undefined {
   const dir = m[1] ?? '';
   const name = m[2];
   const d = DATED.exec(name);
-  const project: ProjectId = NEW_DIRS.has(dir) || LEGACY_DIRS.has(dir) ? (dir as ProjectId) : 'build';
+  const project: ProjectId = isNewDir(dir) || LEGACY_DIRS.has(dir) ? dir : 'build';
   return { dir, name, project, ...(d ? { fileDay: d[1], slug: d[2] } : {}) };
 }
 
@@ -712,13 +714,13 @@ const FUTURE_BEFORE = /(?:合并|合入|关闭|完成|开工|结案|批准|之|�
  * the record's registers there, not the record. A possessive opening names where the record acts,
  * not who: "krepi 的页：…、新登记 KD-72".
  */
-const OPENING_ACTOR = new RegExp(`^[\\s*]*((?:${Object.keys(STREAMS).join('|')})(?:/\\d+\\.\\d+/[A-Z]\\d{2}(?:/T\\d{2})?)?)(?![0-9A-Za-z_/.#@-]|[\\s*]*的)`);
+const openingActor = () => projectPattern('opening-actor', p => new RegExp(`^[\\s*]*((?:${alternation(p.staged)})(?:/\\d+\\.\\d+/[A-Z]\\d{2}(?:/T\\d{2})?)?)(?![0-9A-Za-z_/.#@-]|[\\s*]*的)`));
 
 /** The record a finding text belongs to: its project and its task (classifyFindingText). */
 interface FindingOwner { project: string; task?: EntityId }
 
 function otherActor(clause: string, owner: FindingOwner | undefined): boolean {
-  const m = owner ? OPENING_ACTOR.exec(clause) : null;
+  const m = owner ? openingActor().exec(clause) : null;
   if (!m) return false;
   return m[1] !== (m[1].includes('/') ? owner!.task : owner!.project);
 }
@@ -841,8 +843,8 @@ class RecordReader {
     this.code = this.lines.map((_, i) => code.has(i + 1));
     this.h1 = md.headings.find(h => h.depth === 1);
     this.h1Text = this.h1?.text ?? '';
-    this.legacy = !NEW_DIRS.has(info.dir) && info.dir !== 'maintenance';
-    this.repo = info.project !== 'build' ? PROJECT_REPO[info.project] : undefined;
+    this.legacy = !isNewDir(info.dir) && info.dir !== 'maintenance';
+    this.repo = info.project !== 'build' ? projectRepo(info.project) : undefined;
   }
 
   src(line?: number, endLine?: number) {
@@ -935,7 +937,7 @@ class RecordReader {
     const p = this.info.dir;
     if (p === 'system') return text.replace(/(?<![0-9A-Za-z_/.])([MV]\d{2}\/T\d{2})(?![0-9A-Za-z_/])/g, 'system/$1');
     if (p === 'cas') return text.replace(/(?<![0-9A-Za-z_/.])((?:\d+\.\d+\/)?[MFPV]\d{2}\/T\d{2})(?![0-9A-Za-z_/])/g, 'cas/$1');
-    const streams = STREAMS[p];
+    const streams = projectNames().streams[p];
     if (!streams) return text;
     const re = new RegExp(`(?<![0-9A-Za-z_/.])(?:(\\d+\\.\\d+)\\/)?([${streams}]\\d{2})(\\/T\\d{2})${milestones ? '?' : ''}(?![0-9A-Za-z_/])`, 'g');
     let stage: string | undefined | null = null;
@@ -1353,7 +1355,7 @@ class RecordReader {
           const cellOf = (col: number) => (raw.slice(0, col).match(/(?<!\\)\|/g)?.length ?? 0) - 1;
           const pr = prCol >= 0 ? hits.find(h => h.line === row.line && cellOf(h.col) === prCol) : undefined;
           const name = repoCol >= 0 ? plainText(row.cells[repoCol] ?? '').trim().replace(/^(?:casxi-lab|erthoaers)\//, '') : '';
-          const repo = isRepoKey(name) ? normRepo(name) : PROJECT_REPO[name] ?? pr?.repo ?? this.repo;
+          const repo = isRepoKey(name) ? normRepo(name) : projectRepo(name) ?? pr?.repo ?? this.repo;
           out.push({ repo, sha, line: row.line, col: raw.indexOf(sha), ...(pr ? { pr } : {}), delivery: true });
         }
       }
@@ -1655,7 +1657,7 @@ class RecordReader {
       if (repoCol < 0 || shaCol < 0 || fileCol < 0) continue;
       for (const row of t.rows) {
         const name = plainText(row.cells[repoCol] ?? '').trim().replace(/^(?:casxi-lab|erthoaers)\//, '');
-        const repo = isRepoKey(name) ? normRepo(name) : PROJECT_REPO[name];
+        const repo = isRepoKey(name) ? normRepo(name) : projectRepo(name);
         const sha = /([0-9a-f]{7,40})/.exec(row.cells[shaCol] ?? '')?.[1];
         if (!repo || repo === BUILD) continue;
         for (const m of (row.cells[fileCol] ?? '').matchAll(/`([^`\s]+)`/g)) {
@@ -1951,7 +1953,7 @@ class RecordReader {
     if (kind === 'checkpoint') {
       const m = /检查点记录：(\S+)\s+(v\d[^（\s]*)/.exec(this.h1Text);
       if (!m) return {};
-      const repo = PROJECT_REPO[m[1]] ?? m[1];
+      const repo = projectRepo(m[1]) ?? m[1];
       const tagBullet = this.bullet(/^标签$/);
       const sha = tagBullet ? /指向[^`]*`([0-9a-f]{7,40})`/.exec(tagBullet.value)?.[1] : undefined;
       this.fc.tag = 'high';
@@ -2592,7 +2594,7 @@ export interface MergeIndex {
 export function reconcileMerges(records: ParsedRecord[], index: MergeIndex, ctx?: ParseCtx): Diagnostic[] {
   const out: Diagnostic[] = [];
   for (const r of records) {
-    if (!NEW_DIRS.has(r.dir) && r.dir !== 'maintenance') continue;
+    if (!isNewDir(r.dir) && r.dir !== 'maintenance') continue;
     const kept = r.merges.filter(m => { const p = index.byCommit.get(m); return !p || r.prs.includes(p.pr); });
     const added = r.prs.map(p => index.byPr.get(p)?.id).filter((m): m is EntityId => !!m && !kept.includes(m));
     if (kept.length === r.merges.length && added.length === 0) continue;
@@ -2629,7 +2631,7 @@ export async function normalizeCommitIds(records: ParsedRecord[], commit: (repo:
 /** The component repositories of the new projects at their heads (relative artifact paths). */
 export async function repoTrees(ctx: ExtractCtx): Promise<Record<string, RepoTree>> {
   const out: Record<string, RepoTree> = {};
-  await Promise.all([...NEW_DIRS].map(async key => {
+  await Promise.all(projectNames().staged.map(async key => {
     const repo = ctx.repos[key];
     const head = ctx.infos.find(i => i.key === key)?.head;
     if (!repo || !head) return;

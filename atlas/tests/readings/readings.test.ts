@@ -1,12 +1,18 @@
 // The shape of the TS reading table moved from scripts/check_readings.py (extractor/sources/readings.ts; koine/0.3/A01/T01
 // batch 1): the cases of scripts/test_check_readings.py (Shape, Repository; progress/data/koine-0.3/a01-t01-port-map.tsv).
-// The header is the column list of T30 in the spec (the fixture page tests/fixtures/lib/metadata.md); Repository reads
-// this checkout's rules page.
+// The header is the column list of T30 in the spec (the fixture page tests/fixtures/lib/metadata.md), its project columns
+// the founded projects of the spec's project key table (koine/0.3/A02/T02 D2, no 133); Repository reads this checkout's
+// rules page and spec page.
 
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { parseCtx, type ExtractCtx } from '../../extractor/lib/context.ts';
-import { checkReadingTable, checkReadings, extractReadings, readingHeader, ROWS, RULES_PAGE } from '../../extractor/sources/readings.ts';
+import { foundedProjects } from '../../extractor/lib/projects.ts';
+import { parseTableSpec, SPEC_PAGE, withTableSpec } from '../../extractor/lib/spec.ts';
+import {
+  checkReadingTable, checkReadings, extractReadings, readingColumnsDiagnostics, readingColumnsProblem, readingHeader, ROWS, RULES_PAGE,
+} from '../../extractor/sources/readings.ts';
+import { SPEC_PAGE_TEXT } from '../lib/spec-setup.ts';
 
 const ctx = parseCtx('0'.repeat(40));
 const HEADER = readingHeader();
@@ -26,8 +32,9 @@ const rejects = (text: string, message: string) => {
 };
 
 describe('Shape', () => {
-  it('reads the header from the spec', () => {
-    expect(HEADER).toEqual(['规则', 'krepi', 'kalyx', 'kosmo', 'kyto', 'koine']);
+  it('reads the header from the spec: the rule column, then the founded projects of the project key table', () => {
+    expect(HEADER).toEqual(['规则', ...foundedProjects()]);
+    expect(HEADER.length).toBeGreaterThan(1);
   });
 
   it('accepts the exact table', () => {
@@ -55,23 +62,24 @@ describe('Shape', () => {
   });
 
   it('rejects a missing column', () => {
-    rejects(page({ header: HEADER.slice(0, -1), rows: ROWS.map(l => row(l, Array(4).fill('照原文'))) }), 'header must be');
+    const n = HEADER.length;
+    rejects(page({ header: HEADER.slice(0, -1), rows: ROWS.map(l => row(l, Array(n - 2).fill('照原文'))) }), 'header must be');
     const rows = ROWS.map(l => row(l));
-    rows[2] = row(ROWS[2], Array(4).fill('照原文'));
-    rejects(page({ rows }), 'has 5 cells, expected 6');
+    rows[2] = row(ROWS[2], Array(n - 2).fill('照原文'));
+    rejects(page({ rows }), `has ${n - 1} cells, expected ${n}`);
     // A delimiter row narrower than the header: GitHub then shows no table at all.
-    const separator = `|${' --- |'.repeat(HEADER.length)}`;
-    rejects(page().replace(separator, `|${' --- |'.repeat(HEADER.length - 1)}`), 'separator row has 5 cells, expected 6');
+    const separator = `|${' --- |'.repeat(n)}`;
+    rejects(page().replace(separator, `|${' --- |'.repeat(n - 1)}`), `separator row has ${n - 1} cells, expected ${n}`);
   });
 
   it('rejects columns out of order', () => {
-    rejects(page({ header: ['规则', 'kalyx', 'krepi', 'kosmo', 'kyto', 'koine'] }), 'header must be');
+    rejects(page({ header: [HEADER[0], HEADER[2], HEADER[1], ...HEADER.slice(3)] }), 'header must be');
   });
 
   it('rejects an empty cell', () => {
     const rows = ROWS.map(l => row(l));
-    const cells = Array(5).fill('照原文');
-    cells[4] = ' ';
+    const cells = Array(HEADER.length - 1).fill('照原文');
+    cells[HEADER.length - 2] = ' ';
     rows[10] = row(ROWS[10], cells);
     rejects(page({ rows }), 'empty cell');
     rejects(page({ rows }), 'TS-07 第 8 项');
@@ -105,10 +113,64 @@ describe('Shape', () => {
   });
 });
 
+// T30's project columns follow the project key table (koine/0.3/A02/T02 D2): a data bundle error otherwise.
+describe('the project columns of T30', () => {
+  /** The fixture spec page with the T30 rows of `projects` (its 规则 row kept) and, when given, the key table edited. */
+  const specWith = (projects: readonly string[], edit: (t: string) => string = t => t) => {
+    const t30 = /(### T30 [^\n]*\n(?:[^\n]*\n)*?\| 规则 \| 文字 \| 是 \| 行标签 \|\n)((?:\| [a-z]+ \| 文字 \| 是 \| 不空 \|\n)+)/;
+    expect(t30.test(SPEC_PAGE_TEXT)).toBe(true);
+    const text = edit(SPEC_PAGE_TEXT).replace(t30, (_, head: string) => `${head}${projects.map(p => `| ${p} | 文字 | 是 | 不空 |\n`).join('')}`);
+    return parseTableSpec(text, ctx).spec!;
+  };
+
+  it('are the founded projects of the key table, in its order', () => {
+    expect(readingColumnsProblem()).toBeUndefined();
+    expect(readingColumnsProblem(specWith(foundedProjects()))).toBeUndefined();
+  });
+
+  it('a column missing, one too many or out of order is an error at T30', () => {
+    const founded = foundedProjects();
+    for (const projects of [founded.slice(1), [...founded, 'kamp'], [founded[1], founded[0], ...founded.slice(2)]]) {
+      const spec = specWith(projects);
+      expect(readingColumnsProblem(spec), projects.join(' ')).toMatch(/^docs\/governance\/metadata\.md: the project columns of T30 \(/);
+      const [d] = readingColumnsDiagnostics(ctx, spec);
+      expect([d.level, d.code, d.src?.path, d.src?.line]).toEqual(['error', 'reading-columns', SPEC_PAGE, spec.type('T30')!.line]);
+    }
+  });
+
+  it('a project founded in the key table adds its column, in the table\'s order', () => {
+    // kamp founded: its 主线字母 filled in; it comes after kyto in the key table.
+    const found = (t: string) => t.replace('| `kamp` | kamp | — | — | — | — |', '| `kamp` | kamp | `QD` | `Q` | `N`、`W` | `[A-Z]{1}[0-9]{2}` |');
+    const before = foundedProjects();
+    const at = before.indexOf('kyto') + 1;
+    const after = [...before.slice(0, at), 'kamp', ...before.slice(at)];
+    expect(foundedProjects(specWith(after, found))).toEqual(after);
+    expect(readingColumnsProblem(specWith(after, found))).toBeUndefined();
+    expect(readingColumnsProblem(specWith(before, found))).toMatch(/must be the founded projects/);
+  });
+
+  it('is run by the extractor, not on a head read as history nor without T30', async () => {
+    const spec = specWith(foundedProjects().slice(1));
+    const run = { ...ctx, snap: { readText: async () => undefined } } as unknown as ExtractCtx;
+    expect((await withTableSpec(spec, () => extractReadings(run))).diagnostics.map(d => d.code)).toEqual(['reading-columns']);
+    expect((await withTableSpec(spec, () => extractReadings(run), true)).diagnostics).toEqual([]);
+    const without = parseTableSpec(SPEC_PAGE_TEXT.replace('### T30 ', '### T30x '), ctx).spec;
+    expect(without?.names('T30')).toEqual([]);
+    expect(readingColumnsProblem(without)).toBeUndefined();
+  });
+});
+
 describe('Repository', () => {
+  const real = (path: string) => readFileSync(new URL(`../../../${path}`, import.meta.url), 'utf8');
+
   it('the rules page has the table', () => {
-    const text = readFileSync(new URL(`../../../${RULES_PAGE}`, import.meta.url), 'utf8');
+    const text = real(RULES_PAGE);
     expect(checkReadingTable(text)).toEqual([]);
+    // With this checkout's spec: T30's header (the rule column and the founded projects of its key table), the table.
+    const spec = parseTableSpec(real(SPEC_PAGE), ctx).spec!;
+    expect(spec.names('T30')).toEqual([spec.names('T30')[0], ...foundedProjects(spec)]);
+    expect(readingColumnsProblem(spec)).toBeUndefined();
+    expect(checkReadingTable(text, spec.names('T30'))).toEqual([]);
   });
 
   it('without the rules page nothing is checked', () => {

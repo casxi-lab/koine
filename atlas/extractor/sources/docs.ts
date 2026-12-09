@@ -27,6 +27,7 @@ import { DOCUMENTS_PAGE, isFrozenMaterial, lifecycleOf, parseDocumentRules, read
 import type { GitCommit } from '../lib/git.ts';
 import { parseMd, plainOf, type MdDoc } from '../../parse/md.ts';
 import { docScopeOf, fieldApplies, METADATA_PAGE, readMetadataRules, type MetadataRules } from '../lib/metadata.ts';
+import { projectNames } from '../lib/projects.ts';
 
 /** Upper bound of one text shard (JSON bytes). */
 export const SHARD_LIMIT = 512 * 1024;
@@ -63,15 +64,17 @@ export function docKindOf(path: string): DocKind {
   return 'other';
 }
 
-const PATH_PROJECTS = new Set<ProjectId>(['krepi', 'kalyx', 'kosmo', 'kyto', 'koine', 'kyma', 'system', 'cas']);
-
-/** Project a document belongs to by its path (directory or file-name prefix), when it is clear. */
+/**
+ * Project a document belongs to by its path (directory or file-name prefix), when it is clear: a paged project of the key
+ * table (lib/projects.ts), whose pages and records are where its key says.
+ */
 export function docProjectOf(path: string): ProjectId | undefined {
+  const paged = projectNames().paged;
   const seg = path.split('/');
   if (seg[0] === 'progress' && seg[1] === 'history') {
     if (seg.length === 3) return 'build';
-    const dir = seg[2] as ProjectId;
-    return PATH_PROJECTS.has(dir) ? dir : 'build';
+    const dir = seg[2];
+    return paged.includes(dir) ? dir : 'build';
   }
   const dir = posix.dirname(path);
   if (!/^(?:plans|progress\/projects|progress\/archive|progress\/data|docs\/proposals|docs\/research)(?:\/|$)/.test(dir)) return undefined;
@@ -79,8 +82,8 @@ export function docProjectOf(path: string): ProjectId | undefined {
   // the first file-name token (`krepi-0.1.md`, `archive/cas-0.5.md`).
   const candidates = [...(seg.length > 3 && (seg[0] === 'docs' || seg[0] === 'progress') ? [seg[2]] : []), posix.basename(path)];
   for (const part of candidates) {
-    const token = /^([a-z]+)(?=[-.])/.exec(part)?.[1] as ProjectId | undefined;
-    if (token && PATH_PROJECTS.has(token)) return token;
+    const token = /^([a-z]+)(?=[-.])/.exec(part)?.[1];
+    if (token && paged.includes(token)) return token;
   }
   return undefined;
 }

@@ -3,19 +3,26 @@
 import type { Budget, EntityId, Md, ProjectId } from '../../shared/model.ts';
 import { parseWorkId } from '../../shared/ids.ts';
 import { plainText, type MdRow } from '../../parse/md.ts';
+import { alternation as keys, projectNames, projectPattern } from '../lib/projects.ts';
 import { splitOutside } from '../lib/three-cells.ts';
 
-export const ACTIVE: readonly ProjectId[] = ['krepi', 'kalyx', 'kosmo', 'kyto', 'koine'];
-/** Projects with stage plans; kyma had them until it was merged into kyto (read for older commits). */
-export const STAGED: readonly ProjectId[] = ['krepi', 'kalyx', 'kosmo', 'kyto', 'koine', 'kyma'];
-export const STAGE_FILE = /^plans\/(krepi|kalyx|kosmo|kyto|koine|kyma)-(\d+\.\d+)\.md$/;
+/** The founded projects (lib/projects.ts): their delivery plans, stage plans and target scopes are read. */
+export const activeProjects = (): readonly ProjectId[] => projectNames().founded;
+/** Projects with stage plans: the founded ones and kyma, which had them until it was merged into kyto (older commits). */
+export const stagedProjects = (): readonly ProjectId[] => projectNames().staged;
+/** A stage plan: plans/<p>-<x.y>.md of a staged project. */
+export const stageFile = () => projectPattern('stage-file', p => new RegExp(`^plans\\/(${keys(p.staged)})-(\\d+\\.\\d+)\\.md$`));
 /**
  * A milestone page of a stage plan split by milestone (ADR-0066 decisions 2, 3): plans/<p>-<x.y>-<milestone>.md
  * beside the index page plans/<p>-<x.y>.md, <milestone> the last segment of the milestone ID in lower case.
  */
-export const MILESTONE_PLAN_FILE = /^plans\/(krepi|kalyx|kosmo|kyto|koine|kyma)-(\d+\.\d+)-([a-z]\d{2})\.md$/;
-/** Stage plans archived with their project (plans/archive/cas-0.5.md, plans/archive/kyma-0.1.md): frozen versions. */
-export const ARCHIVED_STAGE_FILE = /^plans\/archive\/(krepi|kalyx|kosmo|kyto|koine|kyma|cas|system)-(\d+\.\d+)\.md$/;
+export const milestonePlanFile = () =>
+  projectPattern('milestone-plan-file', p => new RegExp(`^plans\\/(${keys(p.staged)})-(\\d+\\.\\d+)-([a-z]\\d{2})\\.md$`));
+/**
+ * Stage plans archived with their project (plans/archive/cas-0.5.md, plans/archive/kyma-0.1.md): frozen versions; of any
+ * project of the key table.
+ */
+export const archivedStageFile = () => projectPattern('archived-stage-file', p => new RegExp(`^plans\\/archive\\/(${keys(p.all)})-(\\d+\\.\\d+)\\.md$`));
 /** The krepi target scope's per-version pages (since ADR-0052; earlier its items were under ### 0.x). */
 export const KREPI_TARGET_PAGE = /^plans\/krepi-target-v(\d+\.\d+)\.md$/;
 /** The krepi target scope's code catalogue (since ADR-0052). */

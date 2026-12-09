@@ -151,7 +151,7 @@ describe('the numbers and keys of the project key table', () => {
     expect(kindOfId('DS-12')).toBe('finding');
     // Without keys: no finding, no decision with a letter, no PR of a repository key (a number
     // without a letter is the old writing of lib/legacy.ts, read either way).
-    configureIds({ repos: [], findings: [], decisions: [] });
+    configureIds({ repos: [], findings: [], decisions: [], staged: [] });
     expect(scanRefs('KD-140 OD-K09 krepi#34 OD-12').map(r => [r.kind, r.id])).toEqual([['owner-decision', 'OD-12']]);
     expect(kindOfId('KD-140')).toBe('project');
   });

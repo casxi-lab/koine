@@ -27,7 +27,7 @@
 
 import { createHash } from 'node:crypto';
 import type { TableSpec } from '../../extractor/lib/spec.ts';
-import { PASS_OVER_PROJECTS, SEVERITY_FROM, WAIT_TAGS } from '../../extractor/sources/stage-pages.ts';
+import { passesOver, SEVERITY_FROM, WAIT_TAGS } from '../../extractor/sources/stage-pages.ts';
 import { assigneesOf, parseProgressReadme } from '../../extractor/sources/status.ts';
 import type { IndexSource } from '../../shared/ledger/facts.ts';
 import { factKey } from '../../shared/ledger/genesis.ts';
@@ -134,7 +134,7 @@ export async function stagePages(tree: GitTree, ts: TableSpec, only?: readonly s
     const stem = p.statusPage.slice(0, -'.md'.length);
     const pages = files.filter(f => f.startsWith(`${stem}-`) && /^[a-z][0-9]{2}\.md$/.test(f.slice(stem.length + 1))).sort();
     // Already closed koine stages: their open findings are imported (ADR-0082 decisions 15, 16).
-    const closed = PASS_OVER_PROJECTS.has(p.project)
+    const closed = passesOver(p.project)
       ? files.filter(f => new RegExp(`^progress/projects/${p.project}-[0-9]+\\.[0-9]+\\.md$`).test(f) && f !== p.statusPage).sort()
       : [];
     out.push({ project: p.project, stage: m[2], page: p.statusPage, pages, closed });
@@ -392,7 +392,7 @@ function projectFacts(x: Ctx, p: ImportedProject, reads: Map<string, PageRead>, 
   }
 
   // koine's decision task waiting on the owner, by the tags of 下一步 (OD-D285 question 3).
-  if (PASS_OVER_PROJECTS.has(p.project)) {
+  if (passesOver(p.project)) {
     for (const n of reads.get(p.page)?.next ?? []) {
       const tag = n.tags.find(t => WAIT_TAGS.includes(t));
       if (!tag || x.waited.has(n.task)) continue;
