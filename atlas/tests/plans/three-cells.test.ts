@@ -259,6 +259,10 @@ describe('三格的文法：每项一例，修复前读不出 (no 46–67)', () 
     const r = parseKrepiScope('', 'plans/krepi-target-scope.md', ctx, {}, krepiCodes([['KO01', '对象表', '—', 'A2', '0.2']], [['KO01', '对象表', '0.3：撤销；0.2：格式；0.5：证明〔表外〕']]), false, KREPI);
     const e = entry(r.items, 'scope:krepi:KO01');
     expect([e.cells?.versions, e.versions]).toEqual([['krepi@0.2', 'krepi@0.3', 'krepi@0.5'], ['krepi@0.2']]);
+    // A split row not written so gives no versions, not the catalogue's subset (no reading in part, OD-D319 question 4).
+    const unread = parseKrepiScope('', 'plans/krepi-target-scope.md', ctx, {}, krepiCodes([['KO01', '对象表', '—', 'A2', '0.2']], [['KO01', '对象表', '0.2：格式；撤销 0.3']]), false, KREPI);
+    const u = entry(unread.items, 'scope:krepi:KO01');
+    expect([Object.keys(u.cells ?? {}), u.cells?.versions, u.versions]).toEqual([['landing'], undefined, ['krepi@0.2']]);
   });
 
   it('no 58: krepi 条目表代码格的段 — 本版 (the page\'s version), 先行部分, 余部 and a landing word, codes with their part names', () => {
@@ -350,5 +354,48 @@ describe('kyto 的代码 (no 68–69, 0.1\'s DD-112)', () => {
     expect([entry(r.items, 'scope:kyto:甲').cells?.codes, entry(r.items, 'scope:kyto:乙').cells?.codes]).toEqual([['scope:kyto:S01', 'scope:kyto:S02'], undefined]);
     // The old reading still reads no codes for the entries (D5).
     expect(entry(r.items, 'scope:kyto:甲').codes).toBeUndefined();
+  });
+});
+
+describe('the migration window for the instantiation ids (no 71): a migrated row reads as it did before its migration', () => {
+  // A migrated 状态 cell writes the state only and the ids move to the cell the landing is in (OD-D185 question 7); a
+  // migrated kalyx page moves its catalogue codes out of 整体落点 and 拆分的代码. Where the old reading reads no ids,
+  // `instantiatedAs` is the ones `cells` reads; where it reads any, its own (D5). One table, a row of each writing.
+
+  it('krepi\'s entries: the ids after the codes of the 代码 cell where 状态 names none', () => {
+    const r = krepiItems('0.2', [
+      ['存储栈', '块设备', '本版：KO01。余部：0.3（KO03）', '—', '—', '—', '部分实例化：`krepi/0.2/F01`、`krepi/0.3/F02`'],
+      ['对象与能力', '对象表', '本版：KO01（`krepi/0.2/F01`）、KO02（格式）。余部：0.3（KO03（`krepi/0.3/F02`））', '—', '—', '—', '部分实例化'],
+      ['文件系统', '文件', '本版：KO02（`krepi/0.2/F03`）', '—', '—', '—', '已实例化：`krepi/0.2/F04`'],
+    ]);
+    expect(['存储栈', '对象与能力', '文件系统'].map(n => entry(r.items, `scope:krepi:${n}`).instantiatedAs)).toEqual([
+      ['krepi/0.2/F01', 'krepi/0.3/F02'], ['krepi/0.2/F01', 'krepi/0.3/F02'], ['krepi/0.2/F04'],
+    ]);
+    // The bracket after a code is its ids where each piece is one, else its part name.
+    expect(entry(r.items, 'scope:krepi:对象与能力').cells?.segments?.[0].parts[0].codes).toEqual([
+      { code: 'scope:krepi:KO01', instantiatedAs: ['krepi/0.2/F01'] }, { code: 'scope:krepi:KO02', part: '格式' },
+    ]);
+  });
+
+  it('kyto\'s entries: the ids of the 落点 cell where 状态 names none, the stage versions taken from them as before', () => {
+    const r = kyto([
+      ['电源首版', '电源', 'S01', 'N01', '—', '横握 0.3；翻盖 0.3；共用 规则：电源一份', '部分实例化：`kyto/0.1/E00/T02`'],
+      ['电源二版', '电源', 'S01', 'N01', '—', '横握 0.3；翻盖 0.3；共用 规则：电源一份（`kyto/0.1/E00/T02`）', '部分实例化'],
+      ['外壳首版', '外壳', 'S01', 'N01', '—', '横握 0.3；翻盖 0.3；共用 —', '未实例化'],
+    ], [['S01', '屏', '自研', '0.1']]);
+    expect(['电源首版', '电源二版', '外壳首版'].map(n => [entry(r.items, `scope:kyto:${n}`).instantiatedAs ?? null, entry(r.items, `scope:kyto:${n}`).versions])).toEqual([
+      [['kyto/0.1/E00/T02'], ['kyto@0.1', 'kyto@0.3']], [['kyto/0.1/E00/T02'], ['kyto@0.1', 'kyto@0.3']], [null, ['kyto@0.3']],
+    ]);
+  });
+
+  it('kalyx\'s catalogue codes: the ids of the catalogue\'s landing where 整体落点 and 拆分的代码 list the code no more (its versions in `cells` only, D5)', () => {
+    const r = kalyx({
+      components: [['ENG-VEC', '向量', '0.1', '测试设施'], ['ENG-DOC', '文档', '0.1（`kalyx/0.1/F02`）', '文档'], ['ENG-RUN', '运行', '0.1（`kalyx/0.1/F03`）', '运行']],
+      whole: [['0.1', 'ENG-VEC（`kalyx/0.1/F01`）、ENG-RUN', '2']],
+    });
+    expect(['ENG-VEC', 'ENG-RUN', 'ENG-DOC'].map(c => [entry(r.items, `scope:kalyx:${c}`).instantiatedAs ?? null, entry(r.items, `scope:kalyx:${c}`).versions])).toEqual([
+      [['kalyx/0.1/F01'], ['kalyx@0.1']], [['kalyx/0.1/F03'], ['kalyx@0.1']], [['kalyx/0.1/F02'], []],
+    ]);
+    expect(r.diagnostics.map(d => d.code)).toEqual([]);
   });
 });

@@ -1007,7 +1007,10 @@ export interface ScopeCells {
   landing?: LandingPart[];
   /** 各部分的落点 of the code's split row (L07, L08). */
   split?: LandingPart[];
-  /** A code's versions: the union of its split parts' (when its split row reads), else its landing's. */
+  /**
+   * A code's versions: the union of its split parts' where it has a split row, else its landing's. A split row
+   * not written so gives none (not the landing's, which lists a subset: krepi's the versions its scale counts).
+   */
   versions?: EntityId[];
   /** krepi's entry tables (L10): the 代码 cell by segment. */
   segments?: CodeSegment[];
@@ -1106,7 +1109,11 @@ export interface CodeSegment {
     item?: LandingItem;
     /** The page's version for 本版, else the item's versions. */
     versions: EntityId[];
-    codes: { code: EntityId; part?: string; outside?: true }[];
+    /**
+     * The codes, each with the bracket after it: its part name in this segment, or its instantiation ids where
+     * the bracket is those (each 、-separated piece an instantiation id, ranges expanded).
+     */
+    codes: { code: EntityId; part?: string; instantiatedAs?: EntityId[]; outside?: true }[];
   }[];
 }
 

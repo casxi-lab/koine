@@ -25,9 +25,14 @@
 // a whole (lib/three-cells.ts, the gate's judgement), is read into `cells` of its entry (ScopeCells) and
 // the T36 edges' `entries`; a cell not written so leaves its field out (OD-D319 question 4). The readings
 // above are not switched (D5): the fields beside `cells` read as before, whichever writing a page has. Only
-// where the old reading cannot read a writing of the grammar at all is the new one taken: a kalyx catalogue
-// code that its catalogue's landing places (written so) and neither 整体落点 nor 拆分的代码 lists is an
-// entry (with no versions until the switch, koine/0.3/A02/T01), no `scope-unplaced`.
+// where the old reading cannot read a writing of the grammar at all is the new one taken (the migration
+// window, no 71): a kalyx catalogue code that its catalogue's landing places (written so) and neither 整体落点
+// nor 拆分的代码 lists is an entry (with no versions until the switch, koine/0.3/A02/T01), no
+// `scope-unplaced`; and where the old reading of the instantiation ids reads none (krepi's and kyto's 状态,
+// which a migrated row writes the state only in, and kalyx's 整体落点 and 拆分的代码, which a migrated page
+// moves its catalogue codes out of), `instantiatedAs` is the ids `cells` reads (idsOr), kyto's entries taking
+// their stage versions from them as before. The codes of krepi, kosmo, koine and kyto have no old reading
+// of ids, and are given none.
 
 import { posix } from 'node:path';
 import type { Diagnostic, Edge, EntityId, EntryRef, LandingPart, Md, ProjectId, ScopeCells, ScopeCodePart, ScopeItem } from '../../shared/model.ts';
@@ -56,7 +61,10 @@ export interface PlanScopeItem extends ScopeItem {
   covers?: Md;
   /** Code domain (kosmo, kyto: the ### heading of its code table, e.g. "S 显示协议与显示服务器"). */
   domain?: string;
-  /** Milestones or tasks that instantiate it (状态 "已实例化：`kyto/0.1/E00`", kalyx 整体落点 notes). */
+  /**
+   * Milestones or tasks that instantiate it (状态 "已实例化：`kyto/0.1/E00`", kalyx 整体落点 notes); where those name
+   * none, the ids of `cells` (the migration window, idsOr).
+   */
   instantiatedAs?: EntityId[];
 }
 
@@ -126,13 +134,37 @@ const states = () => tableSpec()?.enumeration('实例化状态') ?? [];
 
 /**
  * A code's cells: its landing (the catalogue's cell, else `whole`, a kalyx 整体落点 row read), its split row and
- * the versions (the union of the split parts', else the landing's); `extra` the other cells of the row.
+ * the versions (the union of the split parts' where the code has a split row, else the landing's); `extra` the
+ * other cells of the row. A split row not written so gives no versions: the landing lists a subset of them
+ * (krepi's only the versions its scale counts), so taking it would read the cell in part (OD-D319 question 4).
  */
 function codeCells(r: CellReading | undefined, landing: string | undefined, split: string | undefined, extra: ScopeCells = {}, whole?: LandingPart[]): { cells?: ScopeCells } {
   if (!r) return {};
   const l = landingOf(r, landing) ?? whole, sp = landingOf(r, split, r.project === 'krepi');
-  const versions = sp ? partVersions(sp, r) : l ? partVersions(l, r) : undefined;
+  const versions = split !== undefined ? (sp ? partVersions(sp, r) : undefined) : l ? partVersions(l, r) : undefined;
   return cellsOf({ ...extra, landing: l, split: sp, versions });
+}
+
+/** The instantiation ids `cells` reads (its landing's, split parts', krepi's code segments' and kyto's lines'), in that order. */
+function cellIds(c: ScopeCells | undefined): EntityId[] {
+  if (!c) return [];
+  return uniq([
+    ...[...(c.landing ?? []), ...(c.split ?? [])].flatMap(p => p.instantiatedAs ?? []),
+    ...(c.segments ?? []).flatMap(s => s.parts.flatMap(p => p.codes.flatMap(x => x.instantiatedAs ?? []))),
+    ...(c.lines ?? []).flatMap(l => l.parts).flatMap(p => p.instantiatedAs ?? []),
+  ]);
+}
+
+/**
+ * The migration window (koine/0.3/A02/T00 no 71) for the instantiation ids: `old`, the old reading's, where it
+ * reads any; where it reads none and `cells` reads some, theirs (a migrated 状态 cell writes the state only, the
+ * ids moving to the cell the landing is in, OD-D185 question 7). Only where the old reading reads ids at all:
+ * krepi's and kyto's entries (状态) and kalyx's codes (整体落点, 拆分的代码).
+ */
+function idsOr(old: { instantiatedAs?: EntityId[] }, cells: { cells?: ScopeCells }): { instantiatedAs?: EntityId[] } {
+  if (old.instantiatedAs?.length) return { instantiatedAs: old.instantiatedAs };
+  const ids = cellIds(cells.cells);
+  return ids.length > 0 ? { instantiatedAs: ids } : {};
 }
 
 /** Labels of the krepi 代码 cell whose codes land in no numbered version. */
@@ -188,7 +220,7 @@ export function parseKrepiScope(text: string, path: string, ctx: ParseCtx, pages
         ...(status ? { status } : {}), ...(covers ? { covers } : {}),
         ...(landing ? { landing } : {}),
         ...(codeParts.length > 0 ? { codeParts, codes: uniq(codeParts.flatMap(x => x.codes)) } : {}),
-        ...instantiation(status),
+        ...idsOr(instantiation(status), cells),
         summary: text,
         ...cells,
       }, ctx.src(p, row.line)));
@@ -401,13 +433,6 @@ function kytoItems(doc: MdDoc, path: string, ctx: ParseCtx, openVersion: EntityI
     const name = plain(cellAt(b, row, 0) ?? '');
     if (!name) continue;
     const status = cellAt(b, row, 6) ?? '';
-    const inst = instantiation(status);
-    const full = /^已实例化/.test(plain(status));
-    const landing = landCol >= 0 ? cell(row, landCol) : undefined;
-    const versions = uniq([
-      ...(inst.instantiatedAs ?? []).map(id => parseWorkId(id)).filter(w => w?.stage).map(w => `${w!.project}@${w!.stage}`),
-      ...(landing !== undefined ? rangeVersions('kyto', landing, order) : !full && openVersion ? [openVersion] : []),
-    ]);
     // 三格的文法: the 代码 column (DD-112), 前提 by clause, 落点 by line and 状态.
     const cells = reading ? cellsOf({
       codes: codeListOf(reading, plainCell(b, row, 2)),
@@ -415,6 +440,14 @@ function kytoItems(doc: MdDoc, path: string, ctx: ParseCtx, openVersion: EntityI
       lines: landCol >= 0 ? readLines(plainCell(b, row, 5) ?? '', reading) : undefined,
       state: readState(plainCell(b, row, 6) ?? '', states()),
     }) : {};
+    // The ids of 状态; where it names none (a migrated row: the 落点 cell has them), the ones `cells` reads.
+    const inst = idsOr(instantiation(status), cells);
+    const full = /^已实例化/.test(plain(status));
+    const landing = landCol >= 0 ? cell(row, landCol) : undefined;
+    const versions = uniq([
+      ...(inst.instantiatedAs ?? []).map(id => parseWorkId(id)).filter(w => w?.stage).map(w => `${w!.project}@${w!.stage}`),
+      ...(landing !== undefined ? rangeVersions('kyto', landing, order) : !full && openVersion ? [openVersion] : []),
+    ]);
     out.items.push(item('kyto', name, name, {
       text: cellAt(b, row, 1) ?? '', versions, prerequisites: prereqs(preCol >= 0 ? cell(row, preCol) : undefined), status,
       ...(landing ? { landing } : {}),
@@ -595,10 +628,11 @@ export function parseKalyxScope(text: string, path: string, ctx: ParseCtx, archi
     const cat = catalog.get(code), arc = names.get(code);
     const name = cat?.name ?? arc?.name;
     if (!name) out.diagnostics.push(diag('info', 'scope-code-unnamed', `${path}: code ${code} has no name in the code catalogue or the archived scope`, ctx.src(path, p.line)));
+    const cells = cellsFor(code);
     out.items.push(item('kalyx', code, name ? `${code} ${name}` : code, {
       code, text: cat?.text ?? arc?.text ?? '', versions: p.versions, landing: p.landing,
-      ...(p.instantiatedAs ? { instantiatedAs: p.instantiatedAs } : {}),
-      ...cellsFor(code),
+      ...idsOr(p, cells),
+      ...cells,
     }, ctx.src(path, cat?.line ?? p.line)));
   }
   for (const [code, cat] of catalog) {
@@ -608,8 +642,9 @@ export function parseKalyxScope(text: string, path: string, ctx: ParseCtx, archi
       out.diagnostics.push(diag('warning', 'scope-unplaced', `${path}: catalogue code ${code} is in neither 整体落点 nor 拆分的代码`, ctx.src(path, cat.line)));
       continue;
     }
-    // Written as the migrated page writes it: an entry, its versions read into `cells` only until the switch (D5).
-    out.items.push(item('kalyx', code, `${code} ${cat.name}`, { code, text: cat.text, versions: [], landing: cat.landing, ...cells }, ctx.src(path, cat.line)));
+    // Written as the migrated page writes it: an entry, its versions read into `cells` only until the switch (D5);
+    // its instantiation ids, which 整体落点 and 拆分的代码 gave before the migration, the ones `cells` reads.
+    out.items.push(item('kalyx', code, `${code} ${cat.name}`, { code, text: cat.text, versions: [], landing: cat.landing, ...idsOr({}, cells), ...cells }, ctx.src(path, cat.line)));
   }
   checkTotal(doc, out, path, ctx);
   return out;
