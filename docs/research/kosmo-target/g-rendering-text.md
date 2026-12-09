@@ -226,14 +226,14 @@ pub fn convert(src: &PixelBuffer, rect: Rect, dst_format: PixelFormat, dst: &mut
 - 负责人 2026-11-09 已定（A3 的 (a)）：光栅库由 0.1 的框架设计 ADR 在自建路线之内选，tiny-skia 与 `vello_cpu` 为候选，放在渲染器接口之后；每个候选写依赖闭包的条数、许可（B20 的集合）、有无编译 C/C++ 的构建脚本、是否起线程、是否读系统字体、是否依赖 `target_os = "linux"`；一个对照原型同时接入全部候选（B13），原型不进 kosmo。
 - 负责人 2026-11-09 已定（B41）：授权在负责人的 Pi 5（Raspberry Pi OS）上运行原型的无头渲染做参考测量，在框架设计 ADR 选渲染器之前；开工时先把测量命令与接线状态交负责人确认；数据只作参考、不进收据；未获确认或硬件不可用时，ADR 写明“未在 Pi 5 上测”与原因，按主机测量与研究的估计选。研究建议的场景是 Scratchpad 历史页、设置页、含 2,000 点曲线的图形页与中英混排的 Notes 页，分别用两个候选单线程渲染，量整帧与典型更新区域的光栅化时间，记 p50、p95 与最大值（研究的建议，场景由开工记录冻结）。
 - 渲染路径的硬件一侧由 `krepi/0.1/F01/T04` 比较（A13）：`casxi-build@51cefbdc:plans/krepi-target-scope.md:36`「渲染路径的硬件一侧（CPU 软件渲染或 VideoCore）由 `krepi/0.1/F01/T04` 决定，软件光栅化在 kosmo 的框架与绘图应用中，3D 曲面的渲染性能以该决定为前提」。kosmo 只假设 CPU 软件渲染、光栅化器可替换（G03）。
-- 像素格式的集合：IF-05 的字段 `casxi-build@51cefbdc:docs/architecture/interfaces.md:15`「分辨率、方向、像素格式、接口、更新范围、背光与刷新目标」；开发显示的格式由 krepi 0.2 的开发显示定，产品屏的格式由 kyma 的选型 ADR 定（`kyma/0.1/F00/T00`、`kyma/0.1/F00/T01`）。0.1 冻结的集合含 RGB565（设计定，随 ADR-0033 审阅）。
+- 像素格式的集合：IF-05 的字段 `koine@dc7e16bc:docs/architecture/interfaces.md:20`「分辨率、方向、像素格式、接口、更新范围、背光与刷新目标」；开发显示的格式由 krepi 0.2 的开发显示定，产品屏的格式由 kyto 的选型 ADR 定（`kyto/0.1/E00/T00`、`kyto/0.1/E00/T01`、`kyto/0.1/E00/T03`、`kyto/0.1/E00/T04`）。0.1 冻结的集合含 RGB565（设计定，随 ADR-0033 审阅）。
 - 参考交叉构建：按 A3 子项 (a)，在 krepi 0.1 的 SDK 包（`krepi/0.1/F05/T00`）可用之后做；自定义 target 要重建标准库。
 
 **工程要点**
 
 - **一个库藏在接口后。** 显示列表是 kosmo 的格式，换库只换光栅化器；库的类型不出现在共享类型 crate 与平台接口中（共享类型 crate 零外部依赖，A7 子项 (b)）。
 - **预乘贯穿，最后一步转格式。** RGB565 的转换只在提交时做；服务器的合成（S07）也要做格式转换，两边可以共用一组转换向量作测试，使客户端转换与服务器转换的规则一致。
-- **默认单线程。** GUI 类的 CPU 份额有限（`casxi-build@51cefbdc:docs/architecture/microkernel.md:123`「后台类预留最低份额并在类内轮转，GUI/input/control 类也有有限份额」），多线程渲染会与 CAS 作业争核，且设备上应用用单线程事件循环（B30）；`vello_cpu` 的多线程特性不开。只在测出需要时另议，届时要证明分块合并的结果与线程数无关。
+- **默认单线程。** GUI 类的 CPU 份额有限（`casxi-build@51cefbdc:docs/architecture/microkernel.md:123`「后台类预留最低份额并在类内轮转，GUI/input/control 类也有有限份额」（ADR-0058 索引见 `krepi@5448b88:docs/architecture.md#scheduling-and-budgets`）），多线程渲染会与 CAS 作业争核，且设备上应用用单线程事件循环（B30）；`vello_cpu` 的多线程特性不开。只在测出需要时另议，届时要证明分块合并的结果与线程数无关。
 - **数学库与 SIMD 分派。** 选型时逐项核对：是否调用平台数学库（`vello_cpu` 的 `libm` 特性）、是否按运行时 CPU 特性分派（`vello_cpu` 是否运行时分派，在 Neoverse N2、Cortex-A76 与 Apple 芯片上像素是否一致，未核实；tiny-skia 跨架构是否逐字节一致也未核实）。托管 runner（Cobalt 100，Neoverse N2）、负责人的 Mac（Apple 芯片）与 Pi 5（Cortex-A76）的 CPU 特性各不相同。
 - **与 kamp、kyklo 共用。** 绘图与几何应用沿用同一光栅库与字体栈，可以减少镜像体积与行为差异；它们的三维部分先按 CPU 预算设计（G03）。
 - **不依赖只在 GPU 上便宜的效果。** 视图不用大面积模糊与阴影一类效果，主题记号（W06）按此约束。
@@ -284,7 +284,7 @@ pub fn convert(src: &PixelBuffer, rect: Rect, dst_format: PixelFormat, dst: &mut
 
 判断与理由（研究的判断，是给 `krepi/0.1/F01/T04` 的输入，不是决定）：
 
-1. krepi 要在 EL0 写 V3D 驱动。GPU MMU 的页表由驱动编程，GPU 能访问它页表映射的任何物理内存，驱动因此进可信基（`casxi-build@51cefbdc:docs/architecture/microkernel.md:137`「未验证 IOMMU 约束的可编程 DMA 驱动属于可信基」），并要有 DMA 授权对象与停止、排空规则；这是 krepi 0.2「设备权限、输入与显示」之后的大工程。
+1. krepi 要在 EL0 写 V3D 驱动。GPU MMU 的页表由驱动编程，GPU 能访问它页表映射的任何物理内存，驱动因此进可信基（`casxi-build@51cefbdc:docs/architecture/microkernel.md:137`「未验证 IOMMU 约束的可编程 DMA 驱动属于可信基」（ADR-0058 索引见 `krepi@5448b88:docs/architecture.md#devices-and-dma`）），并要有 DMA 授权对象与停止、排空规则；这是 krepi 0.2「设备权限、输入与显示」之后的大工程。
 2. 用户态驱动是 Mesa 的大块 C 代码，依赖 POSIX、glibc、动态装载与类 DRM 的 ioctl 接口；krepi 的 glibc 与动态装载在 0.4「glibc 与动态装载」；着色器在设备上编译还要 CPU 与内存。
 3. 在 kosmo 关心的分辨率上 CPU 渲染足够（G02 的量级估算）；GPU 的收益主要在 kamp 的三维与大分辨率开发显示，而这些可以先用 CPU 做到可用的帧率（判断，未测）。
 4. 托管 runner 上没有可用于收据的 GPU（runner 有无 GPU 未核实，收据本来不依赖它）；GPU 路径无法产生确定的像素金样。
@@ -507,8 +507,8 @@ pub fn font_notices() -> &'static [Notice];                      // 版权与许
 - 负责人 2026-11-09 已定（B21）：只用不改动的 OFL-1.1 字体文件；数学字体的候选因此限于 OFL 字体（研究不推荐 GFL 的 New Computer Modern Math）；第三方字体放在单独的资产目录，各带原许可文件与资产清单，不按仓库的 MIT 再许可；不改动的第三方资产不触发拆仓触发 T3（随附不能以 MIT 发布的资源）：B21 原把这一点交设计阶段，设计定为不触发（ADR-0033 的 B21 一行，交付计划的 [拆仓触发 T3](../../../plans/kosmo.md#仓库内部布局与拆仓触发)，设计定，随 ADR-0033 审阅）。设计把资产目录放在 `kosmo-text` crate 目录之内，以后发布时可以随 crate 打包（设计定，随 ADR-0033 审阅）。
 - 负责人 2026-11-09 已定（B59）：先建本地化与字体覆盖的检查机制；界面语言在首个设备版本之前另定，它决定字体体积与是否要中文输入法；在此之前不带中日韩字体；1.0 的无障碍做到大字体、高对比度、可见焦点与无障碍树，朗读与中文输入法不在 1.0。大字体要求所选字体在字号档（W03、W06 的 0.2 部分）上都清楚。
 - 两款固定字体由 0.1 的框架设计 ADR 选（A3 的 (a)，子项 (a)）。
-- 数学字体：研究推荐以决策任务在 kyma 的产品屏选型之后定，候选限于 OFL 字体，即 STIX Two Math，或无衬线的 Noto Sans Math、Fira Math 之一，按产品屏上的可读性选；理由是字号小、像素密度低的屏上无衬线的数学字体可能更易读；排版引擎可以先于字体定。目标全集把数学字体的选型写在 0.3（与 Y03 的“自写与否的决定”同在 0.3 队首的数学排版与字体决定），产品屏的选型时点不受 kosmo 控制（见风险）。
-- 产品屏的分辨率、像素密度、灰度或彩色（kyma 的选型 ADR，它又以 `krepi/0.1/F01/T04` 的 ADR 为前提）决定字号、提示与光栅化的取舍。
+- 数学字体：研究推荐以决策任务在 kyto 的产品屏选型之后定，候选限于 OFL 字体，即 STIX Two Math，或无衬线的 Noto Sans Math、Fira Math 之一，按产品屏上的可读性选；理由是字号小、像素密度低的屏上无衬线的数学字体可能更易读；排版引擎可以先于字体定。目标全集把数学字体的选型写在 0.3（与 Y03 的“自写与否的决定”同在 0.3 队首的数学排版与字体决定），产品屏的选型时点不受 kosmo 控制（见风险）。
+- 产品屏的分辨率、像素密度、灰度或彩色（kyto 的选型 ADR，它又以 `krepi/0.1/F01/T04` 的 ADR 为前提）决定字号、提示与光栅化的取舍。
 - 内存核算与低内存信号（W17）；krepi 的内存压力通知协议未定（W17 的 0.4 部分接它）。
 
 **工程要点**

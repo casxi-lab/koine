@@ -7,7 +7,7 @@
 // request's test merge commit).
 
 import { createPublicKey, generateKeyPairSync, type KeyObject } from 'node:crypto';
-import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { mkdirSync, readFileSync, symlinkSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { afterAll, describe, expect, it, vi } from 'vitest';
 import {
@@ -15,6 +15,9 @@ import {
 } from '../../ci/ledger-refs.ts';
 import { ciExtract } from '../../ci/main.ts';
 import { parseCtx } from '../../extractor/lib/context.ts';
+import { GitRepo } from '../../extractor/lib/git.ts';
+import { readVoidAdrs, sync } from '../../extractor/main.ts';
+import type { Core } from '../../shared/model.ts';
 import { parseTableSpec } from '../../extractor/lib/spec.ts';
 import { ledgerOf } from '../../extractor/spec-gate.ts';
 import { effectivityRowsWith, ledgerStages } from '../../ledger/agent/effectivity.ts';
@@ -500,5 +503,69 @@ describe('in npm run ci-extract (row 35)', () => {
     const no = await run(bad);
     expect(no.log.filter(l => l.startsWith('ci-extract: error: ledger-pointer-changed: '))).toHaveLength(1);
     expect(no.code).toBe(1);
+  });
+});
+
+describe('in npm run sync at origin/main (the pusher\'s run) and from a working tree (DD-260)', () => {
+  // Every leasing project in 台账, ADR-0008 leased to koine and voided in the ledger: main holds ADR-0001–ADR-0007 and
+  // ADR-0009 (its second commit, so the step reads the table at its first parent as under the CI entry).
+  const five = { koine: '台账', krepi: '台账', kalyx: '台账', kosmo: '台账', kyto: '台账' };
+  const adrs = Object.fromEntries([1, 2, 3, 4, 5, 6, 7, 9].map(n => [`docs/decisions/${String(n).padStart(4, '0')}-x.md`, `# ADR-${String(n).padStart(4, '0')}：样例\n`]));
+  const voided = () => {
+    const w = world(five, { ledger: [floor('koine', 'DD', 224), lease('koine', 'ADR', 8, 8), ev('id.void', 'koine', 'ADR', { from: 8, to: 8 })] });
+    const head = commitFiles(w.dir, adrs, 'adrs', '2026-12-06T13:00:00Z');
+    return { w, head };
+  };
+
+  it('reads the voided ADR numbers as the CI entry does, at the commit read; a run at --ref or given --void-adr takes what it is given', LIMIT, async () => {
+    const { w, head } = voided();
+    const ctx: { build: GitRepo; buildHead: string; voidAdrs?: ReadonlySet<number> } = { build: new GitRepo(w.dir, 'casxi-build'), buildHead: head };
+    try {
+      expect((await readLedgerRefs(w.dir, head)).voidAdrs).toEqual([8]);
+      expect(await readVoidAdrs(ctx, { revs: {} })).toBe(`void ADR numbers of the ledger, read as the CI entry reads them at ${head.slice(0, 7)}: 0008`);
+      expect([...ctx.voidAdrs!]).toEqual([8]);
+      const pinned: typeof ctx = { build: ctx.build, buildHead: head };
+      expect(await readVoidAdrs(pinned, { revs: { 'casxi-build': head } })).toBeUndefined();
+      expect(await readVoidAdrs(pinned, { revs: {}, voidAdrs: [99] })).toBeUndefined();
+      expect(pinned.voidAdrs).toBeUndefined();
+      // before any project reads 台账 the CI entry reads nothing, and so does the run
+      const before = world({ koine: '影子' }, { ledger: [lease('koine', 'ADR', 8, 8), ev('id.void', 'koine', 'ADR', { from: 8, to: 8 })] });
+      const at = commitFiles(before.dir, adrs, 'adrs', '2026-12-06T13:00:00Z');
+      const none: typeof ctx = { build: new GitRepo(before.dir, 'casxi-build'), buildHead: at };
+      expect(await readVoidAdrs(none, { revs: {} })).toMatch(/: none$/);
+      expect(none.voidAdrs).toBeUndefined();
+      none.build.close();
+    } finally {
+      ctx.build.close();
+    }
+  });
+
+  it('the bundle has no adr-numbering for the voided number, at origin/main and in a working tree', { timeout: 300_000 }, async () => {
+    const { w } = voided();
+    const repos = join(tmp.dir, `sync-repos-${worlds}`);
+    mkdirSync(repos, { recursive: true });
+    symlinkSync(w.dir, join(repos, 'casxi-build'), 'dir');
+    const wt = join(tmp.dir, `sync-wt-${worlds}`);
+    git(w.dir, 'worktree', 'add', '--quiet', '--detach', wt, 'main');
+    const numbering = async (args: string[]) => {
+      const out = join(tmp.dir, `sync-out-${worlds}-${args.length}`, 'data');
+      const log = vi.spyOn(console, 'log').mockImplementation(() => undefined);
+      const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+      const error = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+      try {
+        await sync([...args, '--out', out], { ...process.env, CASXI_REPOS: repos, ATLAS_CACHE: 'off' });
+        const lines = log.mock.calls.map(c => c.join(' ')).filter(l => l.startsWith('void ADR numbers'));
+        const core = JSON.parse(readFileSync(join(out, 'core.json'), 'utf8')) as Core;
+        return { lines, adr: core.diagnostics.filter(d => d.code === 'adr-numbering').map(d => d.message) };
+      } finally {
+        log.mockRestore();
+        warn.mockRestore();
+        error.mockRestore();
+      }
+    };
+    // the pusher's run: casxi-build at origin/main (here main), no --ref
+    expect(await numbering([])).toEqual({ lines: [expect.stringMatching(/: 0008$/)], adr: [] });
+    // a working tree
+    expect(await numbering(['--worktree', wt])).toEqual({ lines: [expect.stringMatching(/: 0008$/)], adr: [] });
   });
 });

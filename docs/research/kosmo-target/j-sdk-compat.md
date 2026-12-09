@@ -70,7 +70,7 @@ J 域是 kosmo 面向自己仓库之外的程序的一层，由两半组成。
 | 原生移植的 SDL3、winit 程序 | 工具包的 kosmo 原生后端 | J06 | J04；krepi 0.4 的原生 POSIX 与动态装载 |
 | 未修改的 Linux 桌面程序（GTK、Qt、SDL、winit、Tk 等） | Linux 兼容层上的 Wayland 兼容服务，X11 程序另经 rootless Xwayland | J07–J13 | krepi 0.5「Linux 兼容」与兼容所需的 Linux ABI 机制 |
 
-两条路的收据分开记录：`casxi-build@51cefbdc:docs/architecture/standard-library-support.md:87`「Linux 兼容测试与 Casxi 原生移植分别记录，重新编译成功不算未修改二进制通过」。原生路径不能靠把 krepi 目标声明成 Linux 来绕过移植：`casxi-build@51cefbdc:docs/architecture/standard-library-support.md:119`「不得仅为让依赖编译而伪装 Linux target」。
+两条路的收据分开记录：`koine@dc7e16bc:docs/architecture/standard-library-support.md:94`「Linux 兼容测试与 Casxi 原生移植分别记录，重新编译成功不算未修改二进制通过」。原生路径不能靠把 krepi 目标声明成 Linux 来绕过移植：`koine@dc7e16bc:docs/architecture/standard-library-support.md:126`「不得仅为让依赖编译而伪装 Linux target」。
 
 ### 兼容的三条结构规则
 
@@ -214,7 +214,7 @@ J02 定义 kosmo 的 crate 怎样发布到 crates.io，以及每一层承诺到�
 
 - **发布规则**（ADR-0033 写定的推荐默认，随 A9 与 B11）：全仓所有 kosmo crate 同一版本，等于版本标签；内部依赖以 `=` 精确锁定；只从标签提交发布布局表标为可发布的 crate；每次发布由负责人授权；含字体资产的 crate 的 `license` 写 `MIT AND OFL-1.1`，首次发布前以 `cargo package --list` 核对资产在包内（[kosmo 交付计划](../../../plans/kosmo.md#仓库内部布局与拆仓触发)的“版本与发布”一条）。发布的顺序按工作区自底向上：`display/`、`framework/`、`desktop/`。
 - **分层承诺**（负责人 2026-11-09 已定，B11）：第一层（平台后端接口与应用模型）在编程与证明版与 krepi 的 ABI/SDK v1 同步冻结为 v1；组件、布局与主题的 API 到 1.0 才承诺稳定。1.0 的首个里程碑是“1.0 稳定条件与定版政策”的决策（J02 的稳定条件的决定部分），它决定 1.0 承诺的是什么；研究建议它写入：Rust API 按 SemVer，公开的枚举与结构体留出扩展余地，特性只增不减，弃用至少保留一个次版本并给出迁移说明，最低 Rust 版本跟随固定的工具链。
-- **与协议版本的关系。** 显示协议是独立的版本面：v0 在 0.4 的 dev.1 冻结、v1 在 1.0 冻结（S01）；C ABI 客户端库（J04）的稳定承诺不能早于 krepi 自己的 ABI v1，因为它建在 krepi 的 IPC 之上：`casxi-build@51cefbdc:docs/architecture/standard-library-support.md:131`「标准库常用能力、真实 std UI/CAS 和 Python/形式化必需链路通过后，才能发布覆盖这些能力的稳定 ABI」。
+- **与协议版本的关系。** 显示协议是独立的版本面：v0 在 0.4 的 dev.1 冻结、v1 在 1.0 冻结（S01）；C ABI 客户端库（J04）的稳定承诺不能早于 krepi 自己的 ABI v1，因为它建在 krepi 的 IPC 之上：`koine@dc7e16bc:docs/architecture/standard-library-support.md:138`「标准库常用能力、真实 std UI/CAS 和 Python/形式化必需链路通过后，才能发布覆盖这些能力的稳定 ABI」。
 
 **示例**
 
@@ -291,7 +291,7 @@ J03 是框架 SDK 中 crate 之外的部分（负责人 2026-11-09 已定，B44�
 
 - **模板工程。** 一个能直接构建、测试与在主机上预览的最小应用：应用描述文件（IF-11 的显示字段：显示名、图标、入口、默认打开者与区域类型）、图标、无障碍与对比度检查的配置、经无头后端的测试样例、主机预览的运行入口。可以是 `kosmo new <app>` 一类的命令，或一个 cargo-generate 模板（形式待该版定）。
 - **开发文档。** docs.rs 上的 API 文档（随 J02 的发布自动生成）；kosmo 仓库 `docs/` 下的框架指南与界面规范（布局与字号档、焦点与按键导航、命令与撤销、受限模式下命令的禁用与被拒原因、无障碍的角色与名字）；逐个控件的示例。
-- **主机模拟器。** 主机预览加“设备配置”：屏幕尺寸、像素格式、方向、产品键盘的键位（kyma 的选型定了之后）与按键在屏幕上的映射；同一个应用在模拟器与设备上共用全部代码，只替换平台适配。主机窗口只经嵌套的显示服务器出现（I03、I06），模拟器就是嵌套服务器加一份设备配置。
+- **主机模拟器。** 主机预览加“设备配置”：屏幕尺寸、像素格式、方向、产品键盘的键位（kyto 的选型定了之后）与按键在屏幕上的映射；同一个应用在模拟器与设备上共用全部代码，只替换平台适配。主机窗口只经嵌套的显示服务器出现（I03、I06），模拟器就是嵌套服务器加一份设备配置。
 - **检查器。** 读运行中应用的控件树、布局框、更新区域、焦点代次与无障碍树，并能注入事件；建在无障碍树（W08）与显示列表（G01）上，只在主机后端开放。
 - **热重载。** 只在主机上，先做主题与布局参数（数据，不是代码）的热重载；代码热补丁作为可选的开发依赖（研究的推荐）。
 - **测试库。** 无头后端、按角色与名字的查询、事件脚本、时钟控制、像素与显示列表的金样，即 kosmo 自己从 0.1 起用的 `kosmo-testkit` 与无头后端，作为 SDK 的一部分交给第三方。
@@ -341,7 +341,7 @@ unit-converter/
 - 应用描述的显示字段由 krepi 的应用登记承载：`kosmo/0.1/F04/T04` 的需求 v1 已列入“应用描述的显示字段（显示名、图标、入口、默认打开者、区域类型）”；设备上的登记与安装是 krepi 的事（H03、H12 是外壳一侧的界面）。
 - 跨项目前提：krepi 交付 sysroot、平台 SDK 与设备侧安装（B44）；krepi 的设备上安装第三方应用的流程在首个发布之后才有：`krepi:docs/security.md:419`「Packages, updates, keys and the restricted use mode come after the first release.」，所以模板在设备上的验收以 krepi 的安装流程为前提。
 - 主机一侧的前提都在早期版本：无头后端与测试库（0.1，I02、Z11）、嵌套服务器（0.1，I06）、无障碍树（0.1，W08）、主题的字号档与高对比度（0.2，W06）。
-- 产品键盘的设备配置以 kyma 的键盘选型为前提（锚 HW）；之前只有开发键盘的配置。
+- 产品键盘的设备配置以 kyto 的键盘选型为前提（锚 HW）；之前只有开发键盘的配置。
 
 **工程要点**
 
@@ -437,7 +437,7 @@ kosmo_status kosmo_connection_next_event(kosmo_connection *c,
 
 - 显示协议 v0 在 0.4 的 dev.1 冻结（S01 的 0.4 部分），J04 在它之后，生成器描述的是冻结过的协议；0.1 起的 `kosmo-proto` 是手写的，生成器的 Rust 输出是替代它还是与它对照，由该版的任务定（研究的推荐是对照：手写版本保留到生成版本在一致性套件上全部通过之后）。
 - `kosmo-client` 的客户端传输端口（0.1，`kosmo/0.1/F08/T04`；它的“不含”列写着 C ABI 客户端库，目标全集的 J04）。
-- 跨项目前提：krepi 的 IPC 与共享缓冲（IF-10、IF-19）；krepi 0.4「完整 C++、Go 与上游门」（C++ 的异常与 RTTI 在那里），C++ 包装在此前要能在无异常配置下使用：`casxi-build@51cefbdc:docs/architecture/standard-library-support.md:115`「C++ 无异常配置必须标为受限配置，不能据此宣称一般 C++ 兼容」。
+- 跨项目前提：krepi 的 IPC 与共享缓冲（IF-10、IF-19）；krepi 0.4「完整 C++、Go 与上游门」（C++ 的异常与 RTTI 在那里），C++ 包装在此前要能在无异常配置下使用：`koine@dc7e16bc:docs/architecture/standard-library-support.md:122`「C++ 无异常配置必须标为受限配置，不能据此宣称一般 C++ 兼容」。
 - 负责人 2026-11-09 已定（B20）：构建脚本编译 C/C++ 即失败，例外逐个审查。C ABI 客户端库本身是 Rust 代码，不触发它；C 写的一致性客户端要在 kosmo 主仓的 CI 中编译，就要按 B20 审查例外，或把 C 客户端放进兼容与移植仓库（研究的判断，由该版定）。
 
 **工程要点**
@@ -472,7 +472,7 @@ kosmo_status kosmo_connection_next_event(kosmo_connection *c,
 
 **功能描述**
 
-Go 程序说 kosmo 显示协议有两种方式：经 cgo 调用 J04 的 C ABI 客户端库；或用由同一份接口描述生成的纯 Go 绑定，直接经 krepi 的 IPC 系统调用说协议。krepi 的 Go 端口首个配置不含 cgo：`casxi-build@51cefbdc:plans/krepi-target-scope.md:336`「Go 端口首个配置（`CGO_ENABLED=0`）」，所以首批 Go 绑定只能是纯 Go 的；cgo 路径在 krepi 加入 cgo 之后（同一条目的「netpoll 与 cgo」）。两种方式都遵守 krepi 对 Go 的指针规则：`casxi-build@51cefbdc:docs/architecture/standard-library-support.md:95`「不能把 goroutine 栈指针或 Go 堆指针当作可长期持有的 IPC/DMA 缓冲」。
+Go 程序说 kosmo 显示协议有两种方式：经 cgo 调用 J04 的 C ABI 客户端库；或用由同一份接口描述生成的纯 Go 绑定，直接经 krepi 的 IPC 系统调用说协议。krepi 的 Go 端口首个配置不含 cgo：`casxi-build@51cefbdc:plans/krepi-target-scope.md:336`「Go 端口首个配置（`CGO_ENABLED=0`）」，所以首批 Go 绑定只能是纯 Go 的；cgo 路径在 krepi 加入 cgo 之后（同一条目的「netpoll 与 cgo」）。两种方式都遵守 krepi 对 Go 的指针规则：`koine@dc7e16bc:docs/architecture/standard-library-support.md:102`「不能把 goroutine 栈指针或 Go 堆指针当作可长期持有的 IPC/DMA 缓冲」。
 
 J05 与 J04 一样只到协议层（负责人 2026-11-09 已定，B43）：Go 程序拿到 surface、缓冲、输入事件、剪贴板与帧事件，自己画像素，或用自带渲染的 Go 库。Go 的 GUI 工具包（例如 Gio、Fyne）要在 krepi 上原生运行，还要各自的 kosmo 后端，而负责人 2026-11-09 已定（A10 的 (a)）工具包原生后端只写 SDL3 与 winit，所以这些工具包写的程序在 1.0 之前以 Linux 二进制经兼容路径运行（研究没有核对这些工具包的平台层，属研究的判断）。CAP-22 要求 Go 标准库可用（`casxi-build@51cefbdc:docs/product/capabilities.md:76`「必需提供 Rust `std`、C/C++ 与 Go 标准库及配套用户态工具链」），J05 让 Go 写的原生程序也能有窗口，而不只是命令行程序。
 
@@ -565,7 +565,7 @@ J06 为原生移植的程序（在 krepi 原生目标上重新编译）写第三
 **理论基础**
 
 - **平台抽象层。** 成熟的工具包都把平台相关的部分收在一层后面：Qt 的 QPA “is the main platform abstraction layer in Qt”（已核对），SDL 的视频驱动，winit 的平台模块。移植面的大小取决于这一层：SDL 与 winit 是一个视频驱动或平台模块，Qt 是一个 QPA 插件（平台集成、窗口、后备存储、输入、剪贴板、字体数据库），GTK 是 GDK 后端加 GLib 的移植（研究的判断）。
-- **源码移植是先行路径**：`casxi-build@51cefbdc:docs/architecture/standard-library-support.md:121`「完整 POSIX/GNU、Linux syscall/二进制兼容、shell、动态链接/插件、网络/TLS 和桌面应用框架全部必需，源码移植是先行路径。」后端让移植成为真实的移植，而不是伪装 Linux 目标。
+- **源码移植是先行路径**：`koine@dc7e16bc:docs/architecture/standard-library-support.md:128`「完整 POSIX/GNU、Linux syscall/二进制兼容、shell、动态链接/插件、网络/TLS 和桌面应用框架全部必需，源码移植是先行路径。」后端让移植成为真实的移植，而不是伪装 Linux 目标。
 - **后端的大半是桌面环境协议的客户端**：窗口对应外壳的顶层角色，文本输入对应输入法，剪贴板对应剪贴板中介，文件对话框对应外壳的 powerbox；所以由协议的拥有者（kosmo）提供客户端库与一致性测试，后端建在其上，最不易偏离（研究的推荐，已由 B44 与 A10 采纳归属）。
 
 **实际应用**
@@ -592,7 +592,7 @@ J06 为原生移植的程序（在 krepi 原生目标上重新编译）写第三
 
 **工程要点**
 
-- SDL3：视频驱动加事件源；只用软件渲染器（没有 GPU 路径，G03 在 1.0 之后），GL 上下文的创建返回明确的不支持错误，而不是假成功（`casxi-build@51cefbdc:docs/architecture/standard-library-support.md:121` 一行的「当前缺失接口应在构建期拒绝或按 API 契约返回明确错误，不返回假成功」）。
+- SDL3：视频驱动加事件源；只用软件渲染器（没有 GPU 路径，G03 在 1.0 之后），GL 上下文的创建返回明确的不支持错误，而不是假成功（`koine@dc7e16bc:docs/architecture/standard-library-support.md:128` 一行的「当前缺失接口应在构建期拒绝或按 API 契约返回明确错误，不返回假成功」）。
 - winit：事件循环接 krepi 的等待机制；窗口句柄的抽象（raw-window-handle 一类）要有 kosmo 的变体，上游接受之前要分叉（研究的判断）。
 - 键盘：kosmo 同时下发物理码与键义，后端不需要自己解析键位表；计算器特有的键在 SDL、winit 的键码中没有对应时映射到未知键或不发，停止键永远不发（与 J10 的规则一致）。
 - 输入法：文本输入接口在 0.5（K09 的接口部分），后端把它对应到 SDL 的文本输入与 winit 的 IME 事件；中文输入法引擎在 1.0 之后（K09）。
@@ -682,7 +682,7 @@ J07 是 kosmo 提供的一个进程：在 Linux 兼容层的命名空间里监�
 **前置条件**
 
 - 负责人 2026-11-09 已定（A10 的 (a) 与子项 (i) 的 (b)、设计 Q3 的 (a)），见域概览。
-- 跨项目前提：krepi 0.5「Linux 兼容」，并有兼容服务所需的 AF_UNIX、描述符传递、memfd 与封存（已登记为 krepi 的“0.2 前复核的已定输入”，由 `kosmo/0.1/F04/T04` 写入需求 v1，0.8 只核对）。这几项是在研究中发现的缺口：`casxi-build@51cefbdc:docs/architecture/standard-library-support.md:16`「文件描述符只是进程内适配表，不能成为可伪造的 capability 或隐式全局文件权限」，所以跨进程传 fd 要在 Linux 兼容层映射为 capability 的转授。
+- 跨项目前提：krepi 0.5「Linux 兼容」，并有兼容服务所需的 AF_UNIX、描述符传递、memfd 与封存（已登记为 krepi 的“0.2 前复核的已定输入”，由 `kosmo/0.1/F04/T04` 写入需求 v1，0.8 只核对）。这几项是在研究中发现的缺口：`koine@dc7e16bc:docs/architecture/standard-library-support.md:21`「文件描述符只是进程内适配表，不能成为可伪造的 capability 或隐式全局文件权限」，所以跨进程传 fd 要在 Linux 兼容层映射为 capability 的转授。
 - krepi 的原生层不提供 epoll 一类接口：`casxi-build@51cefbdc:plans/krepi-target-scope.md:333`「原生层不提供 epoll、eventfd、timerfd、pidfd、mount（2026-10-15 的决定）」；而 libwayland 的服务端事件循环直接依赖 `epoll`、`signalfd` 与 `timerfd`（检索摘要）。这正是形态要由 0.8 的决策任务定的原因。
 - krepi 0.2「内存对象 v2」的共享 VM 对象；零拷贝时还要可写别名的撤销（S04 的 0.4 部分）。
 - kosmo 一侧：kosmo 已发布到 crates.io（J02），兼容服务经 crates.io 取用 `display/` 的导出 crate 与 `kosmo-client`；外壳能表达 xdg-shell 的多窗口与弹出层（H02 的 0.2 部分写弹出层与对话框分角色，H17 写外部窗口的集成）；Wayland 对照表（S01）。
@@ -817,7 +817,7 @@ J09 决定 Linux 程序的像素怎样到达显示服务器：
 - 软件路径只要求 `wl_shm` 的基本像素格式；兼容服务把它们转换为 kosmo 的缓冲格式，转换只在兼容服务内进行，可信核心只看到 kosmo 的格式。
 - `wl_shm` 池的 fd 经 Linux 兼容层对应到 krepi 的共享内存对象，兼容服务只读映射；池要求封存，防止客户端在服务端读取时缩小文件（研究的判断：没有封存时缩小的映射会让读取方出错，memfd 的封存是 Linux 上的通行防法，未核对具体语义在 krepi 兼容层中的实现）。
 - 以后的零拷贝：兼容服务把客户端共享内存对象的只读 capability 转交显示服务器，由可信核心的缓冲生命周期（S04）管理撤权与租约。
-- GPU 路径若以后加入，dmabuf 的导入与 fence 由可信核心校验，GPU 驱动的 DMA 进入 krepi 的可信基清单：`casxi-build@51cefbdc:docs/architecture/microkernel.md:137`「未验证 IOMMU 约束的可编程 DMA 驱动属于可信基」。
+- GPU 路径若以后加入，dmabuf 的导入与 fence 由可信核心校验，GPU 驱动的 DMA 进入 krepi 的可信基清单：`casxi-build@51cefbdc:docs/architecture/microkernel.md:137`「未验证 IOMMU 约束的可编程 DMA 驱动属于可信基」（ADR-0058 索引见 `krepi@5448b88:docs/architecture.md#devices-and-dma`）。
 
 **前置条件**
 
@@ -892,7 +892,7 @@ J10 把 kosmo 的输入与数据传输翻译成 Linux 程序认得的形式，�
 
 - kosmo 一侧：键位表引擎与开发键盘、产品键盘的键位表（K02 的 0.1、0.4、0.5 部分）；剪贴板中介（S13 的 0.2 部分）、受限模式进出（S13 的 0.5 部分）与兼容类型映射（S13 的 0.8 部分）；文字输入接口（K09 的 0.5 部分）；兼容路径的指点与光标（K10、S11 的 0.8 部分）。
 - 负责人 2026-11-09 已定（B58）：受限模式进入与退出时都清空系统剪贴板；这对兼容路径的选区同样适用。
-- 跨项目前提：krepi 的输入驱动支持 USB 指点设备（A10 子项 (iv) 带来的新需求，写入需求 v1，在 krepi 0.5 实例化时确认）；Linux 兼容层传递剪贴板管道的 fd；产品键盘的选型（`kyma/0.1/F00/T01`）。
+- 跨项目前提：krepi 的输入驱动支持 USB 指点设备（A10 子项 (iv) 带来的新需求，写入需求 v1，在 krepi 0.5 实例化时确认）；Linux 兼容层传递剪贴板管道的 fd；产品键盘的选型（`kyto/0.1/E00/T01`、`kyto/0.1/E00/T04`）。
 - 研究原先的建议是“重复只由客户端产生、kosmo 交给兼容服务的事件中不带合成的重复”，那是在负责人决定重复由服务器产生之前写的；按 A5 的回答，翻译的责任落在兼容服务，见上文“按键重复”。
 
 **工程要点**

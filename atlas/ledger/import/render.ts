@@ -12,13 +12,29 @@
 //   the ledger has no event of;
 // - the active slots from the projection (T60's value, OD-D285 question 2);
 // - a finding's state as imported (RESOLVED only where a record resolves it, ADR-0082 decision 18),
-//   in the table its state belongs to.
-// Nothing else is read from the page: the head, the section intros, 下一步 and the exception sections
-// are not rendered (OD-D285 question 2; 指向页的例外节). Rows of other pages (the closed koine stages'
+//   in the table its state belongs to;
+// - once the project is switched (its cutover in main reads `cutover`: the ledger is authoritative), the
+//   findings and the decisions from the projection (DD-240): an imported finding's cells the ledger
+//   holds otherwise (its state, date, source, grade and text, suggestion with its notes, and
+//   assignees; the cells it agrees on stay as written), and a finding the ledger registered on this
+//   stage; an imported open decision the ledger answered, in 已决定, and a decision the ledger asked,
+//   in its table; their texts from the events (question, options, answer; the answer's day in
+//   America/Los_Angeles) and 记入 from `recordedIn` (T57's recorded_in). The rows the ledger added
+//   or moved come after the imported ones, or before them in a table written newest first. Before
+//   the cutover and after a rollback (已回退 reads as 影子) the page is authoritative and the
+//   rendered page is the page as imported: the replayed records may already hold a finding
+//   otherwise than the page (a record's `absorbs` the page has not followed), which T61 shows and
+//   the page's comparison does not take as the page's.
+// Each section's intro is the imported one (`section.intro`), as written, between its heading and its
+// table (DD-241): what the extractor reads in an intro (the sources of kosmo's findings, the decisions
+// kyto and krepi wrote in prose) reads the same here as on the page, so the shadow comparison finds no
+// difference there. Nothing else is read from the page: the head, 下一步 and the exception sections are
+// not rendered (OD-D285 question 2; 指向页的例外节). Rows of other pages (the closed koine stages'
 // findings) are in the ledger, not on this page.
 
 import { genesisFacts, type Fact } from '../../shared/ledger/genesis.ts';
-import { replay, slotsOf, type Group, type LedgerEvent } from '../../shared/ledger/projection.ts';
+import { splitNumber } from '../../shared/ledger/guards.ts';
+import { groupOfEvent, laDay, ownerOf, replay, slotsOf, type Finding, type Group, type LedgerEvent } from '../../shared/ledger/projection.ts';
 import type { LedgerSpec } from '../../shared/ledger/spec.ts';
 import { RENDER_MARK } from '../export/snapshot.ts';
 import { fromRoot } from './links.ts';
@@ -28,6 +44,8 @@ export interface RenderOptions {
   spec: LedgerSpec;
   /** The column names of a table type (the table spec of main's metadata.md). */
   names(type: string): readonly string[];
+  /** Where a decision is recorded (T57's recorded_in: a record's or an ADR's path from the root); undefined when not known. */
+  recordedIn?(decision: string): string | undefined;
 }
 
 /** Where the export writes a stage's rendered page on the ledger branch. */
@@ -65,6 +83,37 @@ function ordered(facts: Fact[]): Fact[] {
   return out;
 }
 
+/** Order of numbered ids: by prefix, then by number. */
+function byNumber(a: string, b: string): number {
+  const x = splitNumber(a), y = splitNumber(b);
+  if (x && y && x.prefix === y.prefix) return x.n - y.n;
+  return a < b ? -1 : a > b ? 1 : 0;
+}
+/** Whether a table the page wrote runs newest first (its first number above its last; krepi's 已决定). */
+const newestFirst = (page: readonly Fact[]) => page.length > 1 && byNumber(page[0].key, page[page.length - 1].key) > 0;
+/** `rows` with the ledger's `extra` rows after them, or before them, newest first, where the page's table (`page`) ran newest first. */
+const withExtra = (page: readonly Fact[], rows: string[][], extra: string[][]) => (newestFirst(page) ? [...[...extra].reverse(), ...rows] : [...rows, ...extra]);
+
+const GRADES = new Set(['高', '中', '低']);
+/** A 发现 cell: the grade prefix (T14: （高）, （中）; （低）) and the text. */
+const findingText = (severity: string, text: string) => `${GRADES.has(severity) ? `（${severity}）` : ''}${text}`;
+/** A cell of tasks (承接任务, 涉及的任务与判据): each in backticks, joined by 、; — for none. */
+const tasksCell = (ids: readonly string[]) => (ids.length ? ids.map(t => `\`${t}\``).join('、') : DASH);
+const sameList = (a: readonly string[], b: readonly string[]) => a.length === b.length && a.every((x, i) => x === b[i]);
+
+/** The texts of the decisions the projection does not keep: each decision's last open and answer in main, with the answer's time. */
+function decisionTexts(spec: LedgerSpec, events: readonly LedgerEvent[]): Map<string, { open?: Record<string, unknown>; answer?: Record<string, unknown>; at?: string }> {
+  const out = new Map<string, { open?: Record<string, unknown>; answer?: Record<string, unknown>; at?: string }>();
+  for (const ev of events) {
+    if ((ev.type !== 'decision.open' && ev.type !== 'decision.answer') || !isObj(ev.payload) || groupOfEvent(spec, ev) !== 'main') continue;
+    const d = out.get(ev.subject) ?? {};
+    if (ev.type === 'decision.open') d.open = ev.payload;
+    else Object.assign(d, { answer: ev.payload, at: typeof ev.at === 'string' ? ev.at : '' });
+    out.set(ev.subject, d);
+  }
+  return out;
+}
+
 const line = (cells: readonly string[]) => `| ${cells.join(' | ')} |`;
 const table = (header: readonly string[], rows: readonly string[][]) => [line(header), line(header.map(() => '---')), ...rows.map(line)];
 
@@ -87,12 +136,55 @@ export function renderStatus(o: RenderOptions, project: string, stage: string, e
     c[2] = t ? t.result : o.spec.work.result;
     return c;
   };
+  // A finding's cells: as imported, but, once the project is switched, for what the ledger holds otherwise (DD-240).
+  const switched = Object.hasOwn(g.cutovers, project) && g.cutovers[project].state === 'cutover';
+  const finding = (id: string): Finding | undefined => (switched && Object.hasOwn(g.findings, id) ? g.findings[id] : undefined);
   const findingCells = (f: Fact): string[] => {
     const c = cellsOf(f);
-    c[2] = typeof f.value.state === 'string' ? f.value.state : c[2];
+    const v = f.value;
+    c[2] = typeof v.state === 'string' ? v.state : c[2];
+    const p = finding(f.key);
+    if (!p) return c;
+    const cells = strList(v.cells);
+    if (p.state !== v.state) c[2] = p.state;
+    if (p.date !== v.date) c[1] = p.date;
+    if (p.origin !== v.origin) c[3] = fromRoot(p.origin, here);
+    if (p.severity !== v.severity || p.text !== (cells[4] ?? '').replace(/^（[高中低]）/, '')) c[4] = fromRoot(findingText(p.severity, p.text), here);
+    if (p.suggestion !== (cells[5] ?? '')) c[5] = fromRoot(p.suggestion, here);
+    if (!sameList(p.assignees, strList(v.assignees))) c[6] = tasksCell(p.assignees);
     return c;
   };
-  const isOpen = (f: Fact) => f.value.state === 'OPEN';
+  const stateOf = (f: Fact) => finding(f.key)?.state ?? f.value.state;
+  const isOpen = (f: Fact) => stateOf(f) === o.spec.finding.open;
+  // The findings the ledger registered on this stage (no imported row of any page), by number.
+  const imported = new Set(facts.filter(f => f.fact === 'finding.row').map(f => f.key));
+  const added = switched ? Object.keys(g.findings).filter(id => !imported.has(id) && ownerOf(o.spec, id) === project && g.findings[id].stage === `${project}/${stage}`).sort(byNumber) : [];
+  const addedCells = (id: string): string[] => {
+    const p = g.findings[id];
+    return [id, p.date, p.state, fromRoot(p.origin, here), fromRoot(findingText(p.severity, p.text), here), fromRoot(p.suggestion, here), tasksCell(p.assignees)];
+  };
+
+  // The decisions: an imported open one the ledger answered goes to 已决定; the ones the ledger asked are added (DD-240).
+  const texts = decisionTexts(o.spec, events);
+  const answered = (id: string) => switched && Object.hasOwn(g.decisions, id) && g.decisions[id].state === 'answered';
+  const recorded = (id: string): string => {
+    const at = o.recordedIn?.(id);
+    if (at === undefined) return DASH;
+    const adr = /^docs\/decisions\/([0-9]{4})-/.exec(at);
+    const label = adr ? `ADR-${adr[1]}` : at.slice(at.lastIndexOf('/') + 1).replace(/\.md$/, '');
+    return fromRoot(`[${label}](/${at})`, here);
+  };
+  const decidedCells = (id: string): string[] => {
+    const t = texts.get(id);
+    return [id, laDay(t?.at) || DASH, typeof t?.answer?.answer === 'string' ? t.answer.answer : DASH, recorded(id)];
+  };
+  const openCells = (id: string): string[] => {
+    const q = texts.get(id)?.open ?? {};
+    const d = g.decisions[id];
+    return [id, typeof q.question === 'string' ? q.question : DASH, tasksCell([...d.tasks, ...d.criteria]), strList(q.options).join('；') || DASH];
+  };
+  const importedDecisions = new Set(facts.filter(f => f.fact === 'decision.row').map(f => f.key));
+  const askedHere = switched ? Object.keys(g.decisions).filter(id => !importedDecisions.has(id) && ownerOf(o.spec, id) === project).sort(byNumber) : [];
 
   const out: string[] = [
     `# ${project} ${stage} 阶段：当前状态（${RENDER_MARK}）`,
@@ -100,14 +192,20 @@ export function renderStatus(o: RenderOptions, project: string, stage: string, e
     `- ${RENDER_MARK}：由台账代理从台账的事件渲染，与状态页同格式（koine/0.3/A05/T02）；项目切换之前以 git 上的状态页为准，链接指向 koine 的 main。`,
     '',
   ];
-  const section = (kind: TableKind, rows: string[][]) => out.push(TABLE_HEADING[kind], '', ...table(header(kind), rows), '');
+  // a section's intro as imported, its links relative to this page, and a blank line; nothing when it has none
+  const intro = (kind: TableKind): string[] => {
+    const f = facts.find(x => x.fact === 'section.intro' && x.key === kind && x.value.page === index);
+    const lines = f ? strList(f.value.lines).map(l => fromRoot(l, here)) : [];
+    return lines.length ? [...lines, ''] : [];
+  };
+  const section = (kind: TableKind, rows: string[][]) => out.push(TABLE_HEADING[kind], '', ...intro(kind), ...table(header(kind), rows), '');
 
   section('milestones', ordered(of('milestone.row')).map(cellsOf));
   const tasks = of('task.row');
   const pages = [...new Set(tasks.map(f => f.value.page as string))].sort();
   if (pages.some(milestonePage)) {
     // A split stage (ADR-0066): one table per milestone page, under the milestone's id.
-    out.push(TABLE_HEADING.tasks, '');
+    out.push(TABLE_HEADING.tasks, '', ...intro('tasks'));
     for (const p of pages) {
       const m = /-([a-z])([0-9]{2})\.md$/.exec(p);
       out.push(`### ${project}/${stage}/${m ? `${m[1].toUpperCase()}${m[2]}` : p}`, '', ...table(header('tasks'), ordered(tasks.filter(f => f.value.page === p)).map(taskCells)), '');
@@ -118,14 +216,17 @@ export function renderStatus(o: RenderOptions, project: string, stage: string, e
   // Only this stage's value (DD-233): the next stage's page starts from the initial value.
   const slots = slotsOf(g, project, stage);
   if (slots) section('slots', [[String(slots.slots), slots.decision === '' ? DASH : slots.decision, slots.date]]);
-  section('open-decisions', ordered(of('decision.row', f => f.value.table === 'open')).map(cellsOf));
-  section('decided', ordered(of('decision.row', f => f.value.table !== 'open')).map(cellsOf));
+  const openDecisions = ordered(of('decision.row', f => f.value.table === 'open'));
+  const decided = ordered(of('decision.row', f => f.value.table !== 'open'));
+  section('open-decisions', withExtra(openDecisions, openDecisions.filter(f => !answered(f.key)).map(cellsOf), askedHere.filter(id => !answered(id)).map(openCells)));
+  section('decided', withExtra(decided, decided.map(cellsOf), [...openDecisions.filter(f => answered(f.key)).map(f => f.key), ...askedHere.filter(answered)].sort(byNumber).map(decidedCells)));
   // Each finding in the table its state belongs to, in the order of the table it was imported from, so
-  // a row the import moved (等补记录) leaves the rest of its old table in the page's order.
+  // a row the import or the ledger moved (等补记录) leaves the rest of its old table in the page's order.
   const findings = (table: string) => ordered(of('finding.row', f => (f.value.table === 'open') === (table === 'open')));
   const [openRows, disposedRows] = [findings('open'), findings('disposed')];
-  section('open-findings', [...openRows.filter(isOpen), ...disposedRows.filter(isOpen)].map(findingCells));
-  section('disposed-findings', [...disposedRows.filter(f => !isOpen(f)), ...openRows.filter(f => !isOpen(f))].map(findingCells));
+  const open = (id: string) => g.findings[id].state === o.spec.finding.open;
+  section('open-findings', withExtra(openRows, [...openRows.filter(isOpen), ...disposedRows.filter(isOpen)].map(findingCells), added.filter(open).map(addedCells)));
+  section('disposed-findings', withExtra(disposedRows, [...disposedRows.filter(f => !isOpen(f)), ...openRows.filter(f => !isOpen(f))].map(findingCells), added.filter(id => !open(id)).map(addedCells)));
   return `${out.join('\n').replace(/\n+$/, '')}\n`;
 }
 

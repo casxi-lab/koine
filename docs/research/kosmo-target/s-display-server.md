@@ -69,7 +69,7 @@ flowchart TB
 - **客户端自绘。** 字体、排版、数学公式与控件都在客户端进程内光栅化；服务器只合成位图。服务端绘制会把排版与字体搬进可信核心，不在任何候选中。受限画布的命令列表由宿主一方光栅化（C13）。
 - **身份来自认证端点，对象即能力。** 每条消息的发送方身份取自 krepi 的认证端点，`casxi-build@51cefbdc:docs/architecture/application-platform.md:41`「调用者身份来自认证端点，不能信任消息自报 AppId」；客户端只能引用自己会话中的对象；服务级对象带实例 epoch 与会话授权（同行「服务句柄另带实例 epoch 和会话授权」）。
 - **错误可区分；只有协议违规关闭会话。** 按 `casxi-build@51cefbdc:docs/architecture/application-platform.md:38`「主版本不匹配拒绝；次版本按声明的可选字段/能力扩展。未知操作、无权限、失效句柄、无效参数、无内存、队列满、超时、取消和应用故障须可区分。」返回错误码；引用不存在的对象、违反状态机这类协议违规才关闭会话并给出原因；队列满是背压，不是错误。
-- **传输规则。** 建立会话、建缓冲池一类低频操作用同步调用与回复；每帧的提交、输入事件与呈现反馈走一对有界队列，为焦点离开、epoch 变更与停止反馈预留容量（`casxi-build@51cefbdc:docs/architecture/microkernel.md:107`「首版队列使用有界 SPSC（单生产者/单消费者）模型，控制和完成队列分别分配容量，保留退出/取消通知空间」）；服务器从不同步等待客户端，同步等待只有“客户端到服务器到设备服务”一个方向（`casxi-build@51cefbdc:docs/architecture/microkernel.md:105`「同步等待图设深度上限并拒绝循环」）。
+- **传输规则。** 建立会话、建缓冲池一类低频操作用同步调用与回复；每帧的提交、输入事件与呈现反馈走一对有界队列，为焦点离开、epoch 变更与停止反馈预留容量（`casxi-build@51cefbdc:docs/architecture/microkernel.md:107`「首版队列使用有界 SPSC（单生产者/单消费者）模型，控制和完成队列分别分配容量，保留退出/取消通知空间」（ADR-0058 索引见 `krepi@5448b88:docs/architecture.md#ipc-notifications-and-waits`））；服务器从不同步等待客户端，同步等待只有“客户端到服务器到设备服务”一个方向（`casxi-build@51cefbdc:docs/architecture/microkernel.md:105`「同步等待图设深度上限并拒绝循环」）。
 - **三档与纯核心加外壳。** A 档决定输入交给谁、屏幕上什么可信，是 GUI 可信基；B 档影响可用性与画面正确，不决定授权；C 档是策略与外观。A 档的状态机写成纯核心：`no_std`、不用内部可变性、不用 `unsafe`、只依赖锁定的共享类型 crate、不依赖标为暂定的 crate，由 `cargo xtask check` 的布局一步机械检查（照 `casxi-build@51cefbdc:plans/krepi.md:205`「组件按“纯核心加外壳”编写。」）。
 - **可信核心不解析复杂内容。** 字体、图片、文档与 Wayland 线协议都不在可信核心中解析，旧设计已经如此：`koine@036c1059:archive/plans/archive/system.md:263`「图片与字体只以已解码位图或字形图集上传，有单资源与总字节上限，服务不解码、不光栅化」。服务器自绘的可信内容只用预渲染位图（A6 子项 (i)）。
 - **隔离由可信核心执行。** 兼容服务、外壳策略与装饰都不受信；它们出错最多排错窗口或翻译错一个应用，越不过“谁的像素画在哪里、输入交给谁”的规则。
@@ -236,7 +236,7 @@ Pi 5 上（0.4 起）：一个显示服务器进程，内含 A、B 档与窗口�
 - **机制与策略分离。** Liedtke 的微内核准则：一个概念只有在移出会妨碍所需功能时才留在内核里。显示栈上的读法是 Genode 14.08 的做法：nitpicker 只提供少数机制，窗口管理器对客户端透明，布局器与装饰器放进沙箱，看不到应用的输入与像素。
 - **可信基最小化。** nitpicker 约 1,500 行（2005），Genode 20.08 时为数千行到一万行量级（两份研究的读数不一，未再核对，见共用约定的分歧表）；EROS 可信窗口系统比 Trusted X 一类前作小约一个数量级；Genode 的窗口管理器“不碰像素”，少于 3,000 行。
 - **三条结构规则。** 隔离由可信核心执行，不由兼容服务执行；策略丰富与像素繁重的部分不受信；可信核心不解析复杂内容。
-- **故障范围如实声明。** krepi 允许合并：`casxi-build@51cefbdc:docs/architecture/microkernel.md:44`「kosmo 显示服务器内的合成与输入路由同进程……合并后的故障范围必须如实声明」。合成器的缺陷可以让屏幕错乱，但不得让输入交错给错误的客户端，这要求 A 档与 B 档之间只经窄接口。
+- **故障范围如实声明。** krepi 允许合并：`casxi-build@51cefbdc:docs/architecture/microkernel.md:44`「kosmo 显示服务器内的合成与输入路由同进程……合并后的故障范围必须如实声明」（ADR-0058 索引见 `krepi@5448b88:docs/architecture.md#protection-domains`）。合成器的缺陷可以让屏幕错乱，但不得让输入交错给错误的客户端，这要求 A 档与 B 档之间只经窄接口。
 
 **实际应用**
 
@@ -265,7 +265,7 @@ crate 与模块（`display/` 工作区，层号是工作区内的层）：
 **前置条件**
 
 - 工作区与依赖政策（A7 取 (b)，子项 (b)）：`display/` 有独立的锁文件，纯核心与导出 crate 零外部依赖，服务器中纯核心之外的部分与主机后端只许按 crate 放行的少数包。
-- krepi 的调度类：`casxi-build@51cefbdc:docs/architecture/microkernel.md:123`「GUI/input/control 类也有有限份额」。目标形态的两个执行上下文（输入路由与合成）以 krepi 0.2 的线程化运行时为前提（OD-K04 之后）；若服务器在 krepi 0.3 的满载验收之前要两个执行上下文，与 krepi 0.3 配对的版本以此为前提（B30）。
+- krepi 的调度类：`casxi-build@51cefbdc:docs/architecture/microkernel.md:123`「GUI/input/control 类也有有限份额」（ADR-0058 索引见 `krepi@5448b88:docs/architecture.md#scheduling-and-budgets`）。目标形态的两个执行上下文（输入路由与合成）以 krepi 0.2 的线程化运行时为前提（OD-K04 之后）；若服务器在 krepi 0.3 的满载验收之前要两个执行上下文，与 krepi 0.3 配对的版本以此为前提（B30）。
 - GUI 威胁模型（S18）是可信基清单的需求来源；0.1 的可信模块清单先由显示栈设计 ADR 写。
 
 **工程要点**
@@ -377,7 +377,7 @@ crate 与模块（`display/` 工作区，层号是工作区内的层）：
 
 **功能描述**
 
-客户端缓冲与扫描缓冲的状态机，以及每个状态与 krepi 共享缓冲规则的对应。krepi 的规则是 `casxi-build@51cefbdc:docs/architecture/microkernel.md:110`「数据状态为生产、提交/封存、消费、归还。跨不可信域传不可变输入时撤掉生产者及其他可写别名后才交付消费者；无法保证时复制。应用请求归还不等于消费者或设备已结束使用。」
+客户端缓冲与扫描缓冲的状态机，以及每个状态与 krepi 共享缓冲规则的对应。krepi 的规则是 `casxi-build@51cefbdc:docs/architecture/microkernel.md:110`「数据状态为生产、提交/封存、消费、归还。跨不可信域传不可变输入时撤掉生产者及其他可写别名后才交付消费者；无法保证时复制。应用请求归还不等于消费者或设备已结束使用。」（ADR-0058 索引见 `krepi@5448b88:docs/architecture.md#ipc-notifications-and-waits`）
 
 | 客户端缓冲的状态 | 含义 | krepi 的对应 | 离开条件 |
 | --- | --- | --- | --- |
@@ -386,7 +386,7 @@ crate 与模块（`display/` 工作区，层号是工作区内的层）：
 | 使用中 | 服务器正在复制（复制语义），或正在合成与扫描（零拷贝语义） | 消费 | 复制完成；零拷贝时，含它的帧被后继帧取代且设备回报完成 |
 | 已归还 | 服务器发出 `Released(buffer, seq)`，恰好一次 | 归还 | 客户端可以再写 |
 
-扫描缓冲由显示设备服务分配，状态为：空闲、合成中、已提交给设备、扫描中、设备回报被取代且完成、空闲；“设备回报完成”对应 `casxi-build@51cefbdc:docs/architecture/microkernel.md:111`「DMA 缓冲额外遵守设备完成/停机协议」。
+扫描缓冲由显示设备服务分配，状态为：空闲、合成中、已提交给设备、扫描中、设备回报被取代且完成、空闲；“设备回报完成”对应 `casxi-build@51cefbdc:docs/architecture/microkernel.md:111`「DMA 缓冲额外遵守设备完成/停机协议」（ADR-0058 索引见 `krepi@5448b88:docs/architecture.md#ipc-notifications-and-waits`）。
 
 此外还有：每个 surface 的格式、宽高、步长与偏移的校验，配额，surface 销毁，客户端死亡，所有者撤权的竞态，以及服务器重启后全部缓冲失效。首个切片取“提交时复制”：服务器把损伤区域复制进自己的合成缓冲后立即归还客户端缓冲，正合“无法保证时复制”。
 
@@ -430,7 +430,7 @@ crate 与模块（`display/` 工作区，层号是工作区内的层）：
 
 **前置条件**
 
-- krepi 的共享缓冲对象、只读授予与撤权：`casxi-build@51cefbdc:docs/architecture/interfaces.md:29`「共享队列封存/消费/归还」；krepi 0.2「内存对象 v2」的共享 VM 对象（若共享缓冲以 VM 对象映射）。
+- krepi 的共享缓冲对象、只读授予与撤权：`koine@dc7e16bc:docs/architecture/interfaces.md:34`「共享队列封存/消费/归还」；krepi 0.2「内存对象 v2」的共享 VM 对象（若共享缓冲以 VM 对象映射）。
 - krepi 共享缓冲的“租约”语义要 krepi 的 IPC 设计确认。研究列出三种处理：提交时以移交方式把读权交给服务器、归还时交回（推荐）；服务器以 krepi 0.2 的用户故障处理做可恢复的复制，出错只判该客户端违规；内核把“正在被读的授予”延迟撤销到服务器归还为止。
 - IF-24 的最小帧缓冲子集（单平面、固定模式、更新区域列表、完成通知、单一持有者）给出扫描缓冲的分配与完成事件；`krepi/0.1/F01/T03` 的设备信任模型按“扫描缓冲由显示设备服务分配”写显示驱动的 DMA 授权。
 - 像素格式与缓冲描述来自共享类型 crate（框架设计 ADR 的渲染锁定面）。
@@ -439,7 +439,7 @@ crate 与模块（`display/` 工作区，层号是工作区内的层）：
 
 - 读共享内存不形成 Rust 引用：并发可写的字节不能变成 `&[u8]`（`casxi-build@51cefbdc:docs/architecture/application-platform.md:40`「不能信任共享可变结构或用 Rust 引用掩盖并发修改」）。服务器以整块复制把损伤区域搬进私有内存，再在私有内存上合成；这一层是服务器中少数可能需要 `unsafe` 的地方，单独成模块、单独审查，不在纯核心内。
 - 纯核心 `kosmo-surface`（暂名，`display/` D1）只持状态机：缓冲表（所有者、状态、序号）、每会话的缓冲数与字节数，不持指针；外壳代码负责映射与复制。
-- 复制与零拷贝的取舍：复制语义天然满足“无法保证时复制”；零拷贝要么每帧撤销客户端的写映射（每帧的 TLB 维护，代价未测），要么接受“设备读到正在变化的像素”这一只影响该客户端自身画面的后果。`casxi-build@51cefbdc:docs/architecture/microkernel.md:107`「未经测量不宣称全路径零拷贝」。
+- 复制与零拷贝的取舍：复制语义天然满足“无法保证时复制”；零拷贝要么每帧撤销客户端的写映射（每帧的 TLB 维护，代价未测），要么接受“设备读到正在变化的像素”这一只影响该客户端自身画面的后果。`casxi-build@51cefbdc:docs/architecture/microkernel.md:107`「未经测量不宣称全路径零拷贝」（ADR-0058 索引见 `krepi@5448b88:docs/architecture.md#ipc-notifications-and-waits`）。
 - 配额：每个会话的缓冲数与字节数有上限，超出被拒绝且状态不变（S17）。
 - 主机上客户端与服务器分进程时缓冲的传法（共享内存的映射与封存），显示栈设计 ADR 要分别写 macOS 与 Linux 的做法，以及是否需要 `unsafe` 或新的外部包。
 
@@ -652,7 +652,7 @@ t_{\mathrm{comp}} \approx \frac{b \cdot \sum_{s} A_{s}}{B_{\mathrm{eff}}}
 
 - 像素格式与缓冲描述（框架设计 ADR 的渲染锁定面）；金样的治理与容差（像素金样容差为 0，托管 CI 为权威，B37）。
 - S05 的视图树与 S04 的已提交缓冲。
-- 设备服务接受更新区域列表；产品屏若是 SPI，按窗口局部写入（MIPI DCS 的列与行地址命令，见 Linux fbtft 驱动）；产品屏的格式与接口由 `kyma/0.1/F00/T00` 选定。
+- 设备服务接受更新区域列表；产品屏若是 SPI，按窗口局部写入（MIPI DCS 的列与行地址命令，见 Linux fbtft 驱动）；产品屏的格式与接口由 `kyto/0.1/E00/T00`、`kyto/0.1/E00/T03` 选定。
 
 **工程要点**
 
@@ -694,7 +694,7 @@ t_{\mathrm{comp}} \approx \frac{b \cdot \sum_{s} A_{s}}{B_{\mathrm{eff}}}
 决定何时合成、何时把结果交给设备、何时告诉客户端可以画下一帧。按输出的同步来源分三类：
 
 1. 扫描输出有 vblank 中断：HDMI 经 HVS；RP1 的 DSI、DPI（Linux 驱动注册了 vblank 中断）。
-2. 面板自带显存、可接 TE 信号：SPI 一类命令模式屏；TE 线是否接到 GPIO 取决于 kyma 的设计。
+2. 面板自带显存、可接 TE 信号：SPI 一类命令模式屏；TE 线是否接到 GPIO 取决于 kyto 的设计。
 3. 没有同步通知：Pi 5 的固件帧缓冲（能否得到同步通知未核实）；QEMU 的 virtio-gpu 只有命令完成。
 
 客户端以配额节流（FrameCredit）；每个输出同一时刻至多一个未完成的设备提交；输入触发的立即重绘与动画按同步节奏重绘是两条路径；产品屏另有局部刷新与带宽约束。
@@ -727,7 +727,7 @@ t_{\mathrm{comp}} \approx \frac{b \cdot \sum_{s} A_{s}}{B_{\mathrm{eff}}}
 **前置条件**
 
 - IF-24 的同步事件带单调时间戳与时间来源；krepi 的截止等待与单调时间。
-- 开发显示的路径与有无 vblank：`krepi/0.1/F01/T04` 只比较 krepi 一侧，开发显示路径是它的比较项；产品屏的接口与 TE 接线随 `kyma/0.1/F00/T00`。
+- 开发显示的路径与有无 vblank：`krepi/0.1/F01/T04` 只比较 krepi 一侧，开发显示路径是它的比较项；产品屏的接口与 TE 接线随 `kyto/0.1/E00/T00`、`kyto/0.1/E00/T03`。
 - 调度类与预算（S02）；单线程执行模型下，输入事件优先于合成（B30）。
 
 **工程要点**
@@ -786,13 +786,13 @@ IF-20 要的“输入到呈现”是 $t_6 - t_0$，其中 $t_5 - t_0$ 是软件�
 
 - presentation-time 把呈现时刻定义为内容第一次在主输出上变成光的时刻，并用 `vsync`、`hw_clock`、`hw_completion`、`zero_copy` 标志说明时刻的来源与性质；`discarded` 表示从未显示。
 - 协同设计要求显示提交与实际呈现分开：`casxi-build@51cefbdc:docs/architecture/cas-system-codesign.md:110`「显示提交与实际呈现分开，尚无实际呈现测量路径时明确只测到提交」；内核实验的规则 `koine@036c1059:archive/docs/research/kernel-experiments-2026-10.md:144`「若只取得 compositor 提交时间，必须标为软件路径子项」。
-- 全链路追踪：`casxi-build@51cefbdc:docs/architecture/interfaces.md:46`「全链路追踪分别记录排队、计算、传输、版本提交、布局/显示提交和实际呈现」。
+- 全链路追踪：`koine@dc7e16bc:docs/architecture/interfaces.md:53`「全链路追踪分别记录排队、计算、传输、版本提交、布局/显示提交和实际呈现」。
 
 **实际应用**
 
 - Wayland presentation-time（第 2 版）；Fuchsia 的 `OnFramePresented` 与带配置戳的 `OnVsync`。
 - ADR-0031 的 HIL 方法：`casxi-build@51cefbdc:docs/decisions/0031-kyma-kyto-hardware-line.md:101`「收据记录从输入到呈现、从取消到终态的时间戳」，外部显示采集按区域摘要或测试图案与期望比较。
-- 旧计划已把输入到实际呈现列为独立测量点：`casxi-build@51cefbdc:docs/architecture/microkernel.md:188`「输入到实际呈现、取消确认/停算/回收、持续负载能耗各有独立测量点」。
+- 旧计划已把输入到实际呈现列为独立测量点：`casxi-build@51cefbdc:docs/architecture/microkernel.md:188`「输入到实际呈现、取消确认/停算/回收、持续负载能耗各有独立测量点」（ADR-0058 索引见 `koine@dc7e16bc:docs/architecture/microkernel.md:69`）。
 
 **接口与结果**
 
@@ -867,8 +867,8 @@ IF-20 要的“输入到呈现”是 $t_6 - t_0$，其中 $t_5 - t_0$ 是软件�
 
 **前置条件**
 
-- 产品屏的方向、接口与尺寸（`kyma/0.1/F00/T00`）；设备服务报告旋转能力（HVS 与 RP1 管线的旋转能力未核实）。
-- krepi 的电源管理服务：`casxi-build@51cefbdc:plans/krepi-target-scope.md:313`「电源管理服务：电量、充电、背光、自动休眠、低电保存关机」，属 krepi 0.3；`krepi/0.1/F01/T05` 的电源提案与 kyma 的电源选型 ADR。
+- 产品屏的方向、接口与尺寸（`kyto/0.1/E00/T00`、`kyto/0.1/E00/T03`）；设备服务报告旋转能力（HVS 与 RP1 管线的旋转能力未核实）。
+- krepi 的电源管理服务：`casxi-build@51cefbdc:plans/krepi-target-scope.md:313`「电源管理服务：电量、充电、背光、自动休眠、低电保存关机」，属 krepi 0.3；`krepi/0.1/F01/T05` 的电源提案与 kyto 的电源选型 ADR。
 - HDMI 的模式与热插拔在 IF-24 的完整设备服务中，不在 krepi 0.2 的最小帧缓冲子集（固定模式）中。
 
 **工程要点**
@@ -1114,18 +1114,18 @@ IF-20 要的“输入到呈现”是 $t_6 - t_0$，其中 $t_5 - t_0$ 是软件�
 
 **功能描述**
 
-服务器换实例时，客户端检测、重连、重建对象并重新提交当前画面；服务器只保存能从客户端、外壳策略与 krepi 服务重建的状态；设备服务换 epoch 时服务器重新导入扫描缓冲；服务器不在时屏幕显示什么。恢复按 krepi 的四级分开报告：`casxi-build@51cefbdc:docs/architecture/microkernel.md:145`「重启级别分开报告：进程可重建、协议可重连、业务状态可恢复、外部副作用可确认」。
+服务器换实例时，客户端检测、重连、重建对象并重新提交当前画面；服务器只保存能从客户端、外壳策略与 krepi 服务重建的状态；设备服务换 epoch 时服务器重新导入扫描缓冲；服务器不在时屏幕显示什么。恢复按 krepi 的四级分开报告：`casxi-build@51cefbdc:docs/architecture/microkernel.md:145`「重启级别分开报告：进程可重建、协议可重连、业务状态可恢复、外部副作用可确认」（ADR-0058 索引见 `krepi@5448b88:docs/architecture.md#storage`）。
 
 负责人 2026-11-09 已定（A5 子项“服务器不在时的显示”）：`casxi-build@51cefbdc:plans/krepi-id-migration.md:924`「服务器不在时，显示设备服务保留最后一帧（R04 即如此）」；krepi 0.3 阶段门之前另加 krepi 的最小恢复客户端，作为显示设备服务的第二持有者，同行「只显示预渲染位图与状态码，不接输入、不做排版」。这是定位的明示例外，恢复客户端在 krepi，不在 kosmo；它在 krepi 目标全集中的落点随 ADR-0033 登记为 0.2 前复核的已定输入。负责人 2026-11-09 已定（A8）：服务器无响应时，保留停止键的长按仍由 krepi 输入驱动直通 supervisor。
 
 **示例**
 
-显示服务器在一次提交中崩溃：屏幕保留最后一帧（产品版之前由恢复客户端显示“界面正在重启”与状态码）；supervisor 以新 epoch 重启服务器（`casxi-build@51cefbdc:docs/architecture/microkernel.md:143`「服务实例使用新 epoch 和新端点；旧句柄、回复和队列不能自动指向新实例」）；计算器收到端点死亡通知，退避后重连，重建 surface 与视图，从视图模型整帧重画并提交，焦点代次随新 epoch 重新计数；受限模式的标示从 krepi 的策略服务重新取得；整个过程中保留停止键的长按照常有效。
+显示服务器在一次提交中崩溃：屏幕保留最后一帧（产品版之前由恢复客户端显示“界面正在重启”与状态码）；supervisor 以新 epoch 重启服务器（`casxi-build@51cefbdc:docs/architecture/microkernel.md:143`「服务实例使用新 epoch 和新端点；旧句柄、回复和队列不能自动指向新实例」（ADR-0058 索引见 `krepi@5448b88:docs/architecture.md#storage`））；计算器收到端点死亡通知，退避后重连，重建 surface 与视图，从视图模型整帧重画并提交，焦点代次随新 epoch 重新计数；受限模式的标示从 krepi 的策略服务重新取得；整个过程中保留停止键的长按照常有效。
 
 **理论基础**
 
 - 只靠崩溃与重启的软件设计（Candea、Fox，HotOS 2003，未在线核对）要求每个组件都能被杀掉并重建；显示协议若不支持重连，服务器的一次崩溃就带走全部应用。
-- epoch 与幂等的重新登记；结果未知（IF-18：`casxi-build@51cefbdc:docs/architecture/interfaces.md:28`「服务依赖/epoch、死亡/重启、幂等及结果未知」）。
+- epoch 与幂等的重新登记；结果未知（IF-18：`koine@dc7e16bc:docs/architecture/interfaces.md:33`「服务依赖/epoch、死亡/重启、幂等及结果未知」）。
 - 失败即关闭：ext-session-lock-v1 规定锁屏客户端死亡时合成器不得因此解锁；对应到 kosmo，服务器重启不得让受限模式“看起来”退出。
 
 **实际应用**
@@ -1181,7 +1181,7 @@ IF-20 要的“输入到呈现”是 $t_6 - t_0$，其中 $t_5 - t_0$ 是软件�
 
 屏幕上由可信核心独占的一块区域（保留区）显示可信状态：受限模式的状态与 krepi 给出的策略摘要短码、当前焦点所属的应用、采集标示、停止状态。保留区在所有层之上，应用与外壳都画不进；一个保留的核对键（类似 nitpicker 的 X-ray 模式）按下时，可信层标出每个可见区域属于哪个应用；失败即关闭：可信核心重启或与策略服务失联时，标示不能显示“正常”，只能显示“受限”或“状态未知”。可信路径由五样机制组成：不可伪造的标示（本代码）、保留键进入可信界面（K05）、后台页面不夺输入与旧代次输入不进新视图（K04）、系统对话框画在应用画不到的层（S05）。
 
-负责人 2026-11-09 已定（A6 子项 (iii) 取 (a)）：受限模式的标示用屏幕保留区，由可信核心以预渲染位图绘制，附 krepi 给出的策略摘要短码；另加硬件指示灯（改 kyma 选型）与由 krepi 显示驱动以独立硬件平面合成保留区两个候选不采用。负责人 2026-11-09 已定（A6 子项 (i)、(ii)）：可信标示由服务器自绘；可信标示区与受信界面的状态是四个 A2 状态机之一，在与 krepi 0.3 配对的版本交付，CAP-19 验收时屏幕标示是可核对性的唯一依据。
+负责人 2026-11-09 已定（A6 子项 (iii) 取 (a)）：受限模式的标示用屏幕保留区，由可信核心以预渲染位图绘制，附 krepi 给出的策略摘要短码；另加硬件指示灯（改 kyto 选型）与由 krepi 显示驱动以独立硬件平面合成保留区两个候选不采用。负责人 2026-11-09 已定（A6 子项 (i)、(ii)）：可信标示由服务器自绘；可信标示区与受信界面的状态是四个 A2 状态机之一，在与 krepi 0.3 配对的版本交付，CAP-19 验收时屏幕标示是可核对性的唯一依据。
 
 **示例**
 
@@ -1335,7 +1335,7 @@ IF-20 要的“输入到呈现”是 $t_6 - t_0$，其中 $t_5 - t_0$ 是软件�
 
 - 一个 Linux 程序每毫秒提交一次全屏更新：它的提交被合并为每刷新周期一次，多余的提交不排队。
 - 另一个客户端不读事件：它的出站队列达到上限后会话被断开，服务器不为它阻塞。
-- 四核满载的 CAS 作业：显示服务器与输入路由在 GUI、输入与控制类中有保留份额，不被后台作业挤占（`casxi-build@51cefbdc:docs/architecture/microkernel.md:123`「GUI/input/control 类也有有限份额」）。
+- 四核满载的 CAS 作业：显示服务器与输入路由在 GUI、输入与控制类中有保留份额，不被后台作业挤占（`casxi-build@51cefbdc:docs/architecture/microkernel.md:123`「GUI/input/control 类也有有限份额」（ADR-0058 索引见 `krepi@5448b88:docs/architecture.md#scheduling-and-budgets`））。
 - 一个 surface 的缓冲字节数 $M_{s} = w \cdot h \cdot b \cdot n$（ $w$、 $h$ 是像素宽高， $b$ 是每像素字节数， $n$ 是缓冲个数）。量级示例（产品屏未选型）：
 
 | 尺寸与格式 | 缓冲个数 | 字节数 |
