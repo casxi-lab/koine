@@ -11,7 +11,7 @@ relations:
   - {type: consistent-with, adr: ADR-0024, part: "决策 4"}
   - {type: consistent-with, adr: ADR-0030}
   - {type: applies, adr: ADR-0079, part: "决策 1–5"}
-  - {type: applies, adr: ADR-0084, part: "决策 8、9、15"}
+  - {type: applies, adr: ADR-0084, part: "决策 8、9、11、12、15"}
   - {type: applies, adr: ADR-0085}
 concludes: [OD-F01, OD-F02, OD-F03, OD-F04, OD-F05, OD-F06, OD-F07]
 ---
@@ -64,15 +64,17 @@ concludes: [OD-F01, OD-F02, OD-F03, OD-F04, OD-F05, OD-F06, OD-F07]
   | 36 | krino 的发现前缀 ND 已被 krepi（ND-01–ND-03，允许的非确定登记）占用，改用什么？ | FD / F 取 Formal 可以吗 | — |
   | 37 | krino 仓库与它在 koine 的记录 PR，谁来合并？（立项 PR 本身仍等你批准） | 审查与 CI 通过后由 krino 会话自行合并 (Recommended) | 同左 |
   | 38 | 修正立项 PR 用几个代理？ | 2 个，high (Recommended) | 同左 |
+  | 39 | 立项 PR 第 1 轮审查的问题已修正，第 2 轮审查派几个代理？ | 1 个，high (Recommended) | 同左 |
+  | 40 | 立项 PR 什么时候开？（开出就告知各线，之后只能合 main、不能变基） | 复审后先开 PR 并告知各线 (Recommended) | 同左 |
 
-  第 13–15、30、35、38 题是研究、修订与起草立项 PR 的安排，不是计划的决定。第 33 题所取的前缀 ND 与 krepi 已有的“允许的非确定”登记 ND-01–ND-03 冲突，前缀与字母已由第 36 题改定为 FD / F（发现写 FD-01，决定写 OD-F01）；会话 2026-12-08 在 koine、krepi、kosmo、kalyx、kyto、krino 的 main 上检索，FD 没有命中，OD-F 只在 koine 的 atlas 测试中作虚构输入出现一次。第 37 题的选项文字是“照 kosmo 与 koine 的做法；以 noreply 身份本机 --no-ff 合并；计划变更、ADR、转公开、标签与改别的项目页面仍经你”。第 31 题的选项文字是“保留 GMP；LGPLv3 问题交 krepi 做许可分析，答复前 release 只作开发者下载；先从 atlas 前置与立项 PR 开始”。第 31 题批准的是研究提案（含批准清单）、目标全集草案与研究文档，它们入库为 [krino 目标全集](../../plans/krino-target-scope.md)、[共用约定页](../research/krino-target-foundations.md) 与 `docs/research/krino-target/` 下的八份域文档；提案本身留在项目组工件目录，不入库。登在状态页“已决定”子表的各项与题号的对应：OD-F01 为第 1–12 题，OD-F02 为第 16–19 题，OD-F03 为第 20–23 题，OD-F04 为第 24–29 题，OD-F05 为第 31、32 题，OD-F06 为第 33、34、36 题，OD-F07 为第 37 题。
+  第 13–15、30、35、38–40 题是研究、修订、起草与审查立项 PR 的安排，不是计划的决定。第 33 题所取的前缀 ND 与 krepi 已有的“允许的非确定”登记 ND-01–ND-03 冲突，前缀与字母已由第 36 题改定为 FD / F（发现写 FD-01，决定写 OD-F01）；会话 2026-12-08 在 koine、krepi、kosmo、kalyx、kyto、krino 的 main 上检索，FD 没有命中，OD-F 只在 koine 的 atlas 测试中作虚构输入出现一次。第 37 题的选项文字是“照 kosmo 与 koine 的做法；以 noreply 身份本机 --no-ff 合并；计划变更、ADR、转公开、标签与改别的项目页面仍经你”。第 31 题的选项文字是“保留 GMP；LGPLv3 问题交 krepi 做许可分析，答复前 release 只作开发者下载；先从 atlas 前置与立项 PR 开始”。第 31 题批准的是研究提案（含批准清单）、目标全集草案与研究文档，它们入库为 [krino 目标全集](../../plans/krino-target-scope.md)、[共用约定页](../research/krino-target-foundations.md) 与 `docs/research/krino-target/` 下的八份域文档；提案本身留在项目组工件目录，不入库。登在状态页“已决定”子表的各项与题号的对应：OD-F01 为第 1–12 题，OD-F02 为第 16–19 题，OD-F03 为第 20–23 题，OD-F04 为第 24–29 题，OD-F05 为第 31、32 题，OD-F06 为第 33、34、36 题，OD-F07 为第 37 题。
 - 关系：
   - 补充 [ADR-0016](0016-system-task-scoping.md)：TS-01–TS-19 适用于 krino 的全部任务，[任务边界规则](../governance/task-scoping.md) 首段加 krino，读法表加 krino 一列（决策 2）。
   - [ADR-0029](0029-kamp-krino-kyklo-repositories.md) 的决策 3、决策 5 与复核条件第 1、2 条适用于 krino：决策 5 写“三个仓库的工作启动时按跟踪约定另立项目”，本 ADR 即 krino 的这一步；决策 3 的转公开做法由决策 37 执行；复核条件第 1 条（立项）与第 2 条（转公开）的结论见决策 39。
   - 落实 [ADR-0052](0052-krepi-long-term-plan.md) 决策 44 中 krino 的一项：该条写六样组件“内容与版本到各自实例化时定”，krino 当时只建仓、不建 Project（ADR-0029 批准的例外）；本 ADR 为 krino 立 Project 并定下内容与版本。该条与 krepi 目标全集中 Q-065 的两个期限照旧，本 ADR 只答 Q-065 的 Lean 部分（决策 17）。
   - [ADR-0033](0033-kosmo-long-term-plan.md) 复核条件中“kamp、kyklo、krino 之一在首次发布之前立项（决策 22）”一条适用于本次立项，复核结论见决策 40。
   - 版本结构遵循 [ADR-0024](0024-kalyx-refoundation.md) 决策 4，立项即写定各版的主题与门（第 2 题）；立项的形式延续 [ADR-0030](0030-kosmo-project.md)（立项 PR 是 0.1 推进队列之前的计划变更）。
-  - [ADR-0079](0079-koine-plan-page-columns.md) 决策 1–5 适用于 krino 的活动位数与会话（决策 4）；[ADR-0084](0084-koine-agent-model-effort.md) 决策 8、9、15 适用于评审级别对应的档位（决策 35）；[ADR-0085](0085-koine-single-view-same-vendor.md) 同样适用于档位（决策 35）。
+  - [ADR-0079](0079-koine-plan-page-columns.md) 决策 1–5 适用于 krino 的活动位数与会话（决策 4）；[ADR-0084](0084-koine-agent-model-effort.md) 决策 8、9、11、12、15 适用于评审级别对应的档位（决策 35）；[ADR-0085](0085-koine-single-view-same-vendor.md) 同样适用于档位（决策 35）。
   - 上列 ADR 的正文都不改；本 ADR 与它们的关系都不要求在对方页首加注记。
 - 基线：koine@5e0ca31b（本 PR 的起点）；krino@cfb0019；kosmo@dc0f347；kalyx@f7b1fcc；krepi@77b1360。研究的快照提交是 koine@5e653aa1，下文引用的 koine 各行在 5e653aa1 与 5e0ca31b 之间没有改动。
 - 公开性：本 ADR 在私有的 koine 仓库中。写进 krino 的文字照 krino 的 `AGENTS.md` 与 [krepi 交付计划](../../plans/krepi.md#项目边界)“文档语言与角度”：英文，不写里程碑、任务、提案、决策、能力、接口与目标全集的代码与版本落点，不写研究的编号，不提私有仓库；推送前对每个提交做 0 命中检索。
@@ -104,7 +106,7 @@ concludes: [OD-F01, OD-F02, OD-F03, OD-F04, OD-F05, OD-F06, OD-F07]
 
    | 版本 | 主题 | 配对 | 门的要点 |
    | --- | --- | --- | --- |
-   | 0.1 | 主机检查台 | 无配对；给 krepi 0.2 与 kosmo 的输入在 krepi 0.2 实例化之前交 | 主机上走完展开、取目标、导出、双检查器、分析器与陈述对照、记录与策略 v0、编译与运行、停止；首批负例按预期；IF-12 补登、IF-25 证明一份 v0 经 kosmo 会签；给 krepi 的首批送达；8 GB 参考测量（决策 9） |
+   | 0.1 | 主机检查台 | 无配对；给 krepi 0.2 与 kosmo 的输入在 krepi 0.2 实例化之前交 | 主机上走完展开、取目标、导出、双检查器、分析器与陈述对照、记录与策略 v0、编译与运行、停止；首批负例按预期；IF-12 补登、IF-25 证明一份 v0 经 kosmo 会签；给 krepi 的首批送达；8 GB 参考测量（决策 13） |
    | 0.2 | 运行库端口（L0） | krepi 0.4 | L0 程序在 krepi 开发镜像上经 Job 运行、可取消、可强杀、有内存画像；运行库与 con-ron 的组件测试；GMP 的 krepi 目标构建与测试；中立性检查 |
    | 0.3 | 设备上的前端与检查器（L1、L1′、L1″、L4） | krepi 0.7 | 设备上的 `lean`、语言服务器与 con-ron 的组件证据（开发镜像，`.olean` 走退回路径，内存超标是已知限制）；官方内核的设备部分是浮动内容 |
    | 0.4 | 设备工作台（L2、L3、L5，L6 以 krepi 的受限 worker 代替） | krepi 0.8 与 kosmo 编程与证明版 | PF-C、PF-R、PF-K 接 krepi 的 worker 与文档服务；冻结 Lake 工程在设备上构建、运行、检查与离线重建；证明区域与证明工作台应用；IF-25 v1 经会签；整机流程 4 的 krino 部分 |
@@ -148,7 +150,7 @@ concludes: [OD-F01, OD-F02, OD-F03, OD-F04, OD-F05, OD-F06, OD-F07]
 27. **IF-25 的证明一份（第 10 题）。** 由 krino 规定、kosmo 会签；[接口清单](../architecture/interfaces.md) IF-25 一行的规定方一句随本 PR 改写，kosmo 的会签待 kosmo 的项目会话答复。v0 在 0.1（`krino/0.1/H02/T00`），与 kosmo 结构化数学版队首的 IF-25 主机切片对齐，v1 在 0.4，1.0 冻结。
 28. **证明单元与虚拟模块（第 24 题）。** 一个问题的证明单元按文档次序组成一个虚拟模块，导入与选项放问题头；编辑时只重新展开改动处及其后。IF-12 补登照此写问题头的内容。
 29. **kalyx 的证书（第 11 题）。** kalyx 0.4 实例化之前 krino 交导出目标需求：Lean 4、版本跟随 krino 的锁、尽量只用核心库；允许附一个钉住版本、自包含、无自定义公理的支持库，作为依赖闭包的一部分检查；依赖 Mathlib 的导出只作条件能力。导出的 Lean 文件在 krino 里按普通证明作业检查，不专设版本。
-30. **Unicode 输入（第 12 题）。** 缩写展开：krino 给表、kosmo 在编辑器或输入法给展开钩子；键盘意见在本 ADR 合入后立即交 kyto 的项目会话（键盘只需 ASCII 高效）。缩写表以上游表为基础、按提交锁定，单独成目录并附 Apache-2.0 许可与来源（推荐默认）。
+30. **Unicode 输入（第 12 题）。** 缩写展开：krino 给表、kosmo 在编辑器或输入法给展开钩子；键盘意见在本 ADR 合入后由项目会话立即交 kyto 的项目会话（键盘只需 ASCII 高效），`krino/0.1/H02/T01` D1 核对这次送达（设计定，照第 31 题批准的提案）。缩写表以上游表为基础、按提交锁定，单独成目录并附 Apache-2.0 许可与来源（推荐默认）。
 31. **受限模式（第 26 题）。** 受限模式关 PF-R、本机编译、插件与 Lake 脚本，krepi 在服务入口关；krino 另在 PF-C 拒绝 `#eval` 一类命令作辅助；展开离不开元程序，展开期的执行保留并在可信基声明中如实写明。入口清单在 0.1 随首批交 krepi。
 32. **执行权（第 27 题）。** 文档内证明单元的 PF-C 默认不授执行权，只在 Lake 工程中授予；需要执行权的作业报 `NeedsExecRight`，与 krepi SL04 的策略表一致；PF-K 永不授予。
 
@@ -190,7 +192,7 @@ concludes: [OD-F01, OD-F02, OD-F03, OD-F04, OD-F05, OD-F06, OD-F07]
 
 ### 公开（负责人已定，第 6、16 题）
 
-36. **立项时转公开。** krino 在 0.1 首两个任务之后转公开，0.1 的主机代码从一开始就在公开仓库；公开的 krepi 由此可以锁 krino 的提交。为此第一个写主机代码的任务 `krino/0.1/E00/T00` 依赖 `krino/0.1/H00/T01`，转公开之前 krino 中只有 `krino/0.1/H00/T00` 的提交，都在暴露复核的清单之内（设计定，随本 ADR 审阅）。
+36. **立项时转公开。** krino 由 0.1 的第二个任务 `krino/0.1/H00/T01` 转公开，0.1 的主机代码从一开始就在公开仓库；公开的 krepi 由此可以锁 krino 的提交。为此第一个写主机代码的任务 `krino/0.1/E00/T00` 依赖 `krino/0.1/H00/T01`，转公开之前 krino 中只有 `krino/0.1/H00/T00` 与 `krino/0.1/H00/T01` 的提交，都经暴露复核：开工时冻结的清单之外新增的可达提交（含 `krino/0.1/H00/T01` 自己的 PR），在改可见性之前以同一套检查补跑（设计定，随本 ADR 审阅）。
 37. **次序（第 16 题）。** (1) `krino/0.1/H00/T00` 删 `krino@cfb0019:README.md:86` 的私有仓库一行，加 `CONTRIBUTING.md` 的私有仓库一节，并改写 README 与范围页中过时之处；(2) `krino/0.1/H00/T01` 以 koine 所存的正式检索模式与 gitleaks 查全部可达提交（含两条 PR 引用）；(3) 负责人已接受 PR 引用中只透露“存在 kyklo 仓库”的残留，复核只命中这一处时不再另问；(4) 转公开，启用 secret scanning、push protection 与 fork PR 的工作流审批 `all_external_contributors`，逐项回读。第 6 题的回答是转公开的授权（TS-11），第 16 题定了执行方式；复核另有命中（作者身份、密钥或别的私有名）时停在转公开之前，另问负责人是否改写历史（规则推出，ADR-0029 决策 3）。
 
 ### 复核结论
@@ -201,7 +203,7 @@ concludes: [OD-F01, OD-F02, OD-F03, OD-F04, OD-F05, OD-F06, OD-F07]
 
 ### 随本 ADR 落地的改动
 
-41. **同一 PR（规则推出；逐处以本 PR 的改动为准）。** 本 PR 是 krino 0.1 推进队列之前的计划变更，不是任务，不占活动位，不计入任何预算：新建本 ADR、[krino 交付计划](../../plans/krino.md)、[0.1 阶段计划](../../plans/krino-0.1.md)、[krino 目标全集](../../plans/krino-target-scope.md)、[0.1 阶段状态](../../progress/projects/krino-0.1.md)、[立项记录](../../progress/history/krino/2026-12-08-founding.md)、[共用约定页](../research/krino-target-foundations.md) 与 `docs/research/krino-target/` 下八份域文档；改写 [文档元数据](../governance/metadata.md)（项目键表 krino 一行、历史目录与目标研究的组表）、[任务边界规则](../governance/task-scoping.md)（首段与读法表 krino 一列）、[跟踪约定](../governance/tracking.md)（Project、Milestone、Task 三行与编号一段）、[仓库地图](../governance/repositories.md)、[进度总览](../../progress/README.md)、[工作区](../../progress/WORKSPACE.md)、仓库根的 `README.md`、`AGENTS.md` 与 `CONTRIBUTING.md`、[路线图](../../plans/roadmap.md)、[kosmo 交付计划](../../plans/kosmo.md) 与 [krepi 交付计划](../../plans/krepi.md) 中与 kamp、kyklo 共用的句子里 krino 的一份，以及 [接口清单](../architecture/interfaces.md) IF-25 的规定方一句。不随本 PR：krepi 的计划变更、kosmo 的其他改动、krino 仓库的改动、submodule、Linear（OD-K05 未定之前不写）与标签授权；kosmo 目标全集 IF-12 一行之下的补登不随立项，由 `krino/0.1/H02/T00` 在 krepi 0.2 实例化之前补（`koine@5e0ca31b:plans/kosmo-target-scope.md:953` 写“各自立项时补登”，照第 31 题批准的提案推后，告知 kosmo 时一并说明）；atlas 认识 krino 的改动（含读法表测试与夹具、metadata 中 L02 与 L07 两节）由 koine 的任务 `koine/0.3/A02/T02` 交付。
+41. **同一 PR（规则推出；逐处以本 PR 的改动为准）。** 本 PR 是 krino 0.1 推进队列之前的计划变更，不是任务，不占活动位，不计入任何预算：新建本 ADR、[krino 交付计划](../../plans/krino.md)、[0.1 阶段计划](../../plans/krino-0.1.md)、[krino 目标全集](../../plans/krino-target-scope.md)、[0.1 阶段状态](../../progress/projects/krino-0.1.md)、[立项记录](../../progress/history/krino/2026-12-08-founding.md)、[共用约定页](../research/krino-target-foundations.md) 与 `docs/research/krino-target/` 下八份域文档；改写 [文档元数据](../governance/metadata.md)（页头的 `projects`；项目键表 krino 一行；历史目录的三处列举；目标研究的组表与其导言的目录数；单份记录一段中 krino 精简规则的一句；版本表“配对与外部前提”列一段中 krino 的一句；“下一步”项数一句中的 krino；T18 表头的变体；T30 的 krino 一行）、[任务边界规则](../governance/task-scoping.md)（首段与读法表 krino 一列）、[跟踪约定](../governance/tracking.md)（Project、Milestone、Task 三行与编号一段）、[仓库地图](../governance/repositories.md)、[进度总览](../../progress/README.md)、[工作区](../../progress/WORKSPACE.md)、仓库根的 `README.md`、`AGENTS.md` 与 `CONTRIBUTING.md`、[路线图](../../plans/roadmap.md)、[kosmo 交付计划](../../plans/kosmo.md) 与 [krepi 交付计划](../../plans/krepi.md) 中与 kamp、kyklo 共用的句子里 krino 的一份，以及 [接口清单](../architecture/interfaces.md) IF-25 的规定方一句。不随本 PR：krepi 的计划变更、kosmo 的其他改动、krino 仓库的改动、submodule、Linear（OD-K05 未定之前不写）与标签授权；kosmo 目标全集 IF-12 一行之下的补登不随立项，由 `krino/0.1/H02/T00` 在 krepi 0.2 实例化之前补（`koine@5e0ca31b:plans/kosmo-target-scope.md:953` 写“各自立项时补登”，照第 31 题批准的提案推后，告知 kosmo 时一并说明）；atlas 认识 krino 的改动（含读法表测试与夹具、metadata 中 L02 与 L07 两节）由 koine 的任务 `koine/0.3/A02/T02` 交付。
 
 ## 不采纳的方案
 
@@ -255,4 +257,4 @@ concludes: [OD-F01, OD-F02, OD-F03, OD-F04, OD-F05, OD-F06, OD-F07]
 
 ## 执行与证据
 
-本 ADR 随 koine 的一次计划变更落地（决策 41），改动的文件与核对见 [立项记录](../../progress/history/krino/2026-12-08-founding.md)。本 ADR 合入时不开工任何任务，不打标签，不授予任何 PASS，不转公开（转公开由 `krino/0.1/H00/T01` 执行）。开 PR 时告知 kosmo 与 krepi 的项目会话本 PR 改到的对方页面（接口清单 IF-25 一行、kosmo 交付计划与 krepi 交付计划中 krino 的一句、路线图的一句；照 [koine 交付计划](../../plans/koine.md#项目边界) 改别的项目页面的规则）。合并之前：atlas 认识 krino 的前置改动已合并，编号 0087 再查一次。合并之后由项目会话通知结论：告知 krepi 的项目会话 Q-065 的答复与提请的批次；告知 kosmo 的项目会话 IF-25 的规定方一句、会签请求的时点、IF-12 补登推后到 `krino/0.1/H02/T00`、UD-20、UD-26 与决策 40；告知 kalyx 的项目会话导出目标需求的预告；把键盘意见交 kyto 的项目会话；然后按 [0.1 推进队列](../../plans/krino-0.1.md#推进队列) 开工，队首是 `krino/0.1/H00/T00`。
+本 ADR 随 koine 的一次计划变更落地（决策 41），改动的文件与核对见 [立项记录](../../progress/history/krino/2026-12-08-founding.md)。本 ADR 合入时不开工任何任务，不打标签，不授予任何 PASS，不转公开（转公开由 `krino/0.1/H00/T01` 执行）。开 PR 时告知 krepi、kalyx、kosmo、kyto 与 koine 的项目会话（不在线的由负责人转交）本 PR 改到的共享页面，写明改到对方的页面（接口清单 IF-25 一行、kosmo 交付计划与 krepi 交付计划中 krino 的一句、路线图的一句；照 [koine 交付计划](../../plans/koine.md#任务行与执行) 中“共享页面的改动”一条与 [项目边界](../../plans/koine.md#项目边界)）；PR 开出之后只把 main 合进分支、不变基、不强推（负责人已定，krino 第 40 题，2026-12-08）。合并之前：atlas 认识 krino 的前置改动已合并，编号 0087 再查一次。合并之后由项目会话通知结论：告知 krepi 的项目会话 Q-065 的答复与提请的批次；告知 kosmo 的项目会话 IF-25 的规定方一句、会签请求的时点、IF-12 补登推后到 `krino/0.1/H02/T00`、UD-20、UD-26、决策 40，以及 U08 的分工与区域类型、展开钩子与 IF-26 的参与方（kosmo 编程与证明版实例化的输入）；告知 kalyx 的项目会话导出目标需求的预告；把键盘意见交 kyto 的项目会话（决策 30）；告知 koine 的项目会话立项已合并、进度总览中 krino 的状态与 Actions 设置转给 krino 的项目会话；然后按 [0.1 推进队列](../../plans/krino-0.1.md#推进队列) 开工，队首是 `krino/0.1/H00/T00`。
