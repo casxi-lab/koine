@@ -20,7 +20,7 @@
 | krepi/0.1/F06 | PLANNED | NOT RUN | 作业服务与 R03；2 个任务 |
 | krepi/0.1/V00 | IN PROGRESS | NOT RUN | 证明工程、CI 门与声明；16 个任务；T00、T05–T07、T09、T12、T13、T15、T16 COMPLETE |
 | krepi/0.1/V01 | COMPLETE | PASS | FDT 有界解析与页表逻辑的规格与精化；3 个任务；T00–T02 COMPLETE |
-| krepi/0.1/V02 | IN PROGRESS | NOT RUN | 对象表的规格与精化；差分随机测试试点；工作量校准与计划复核；4 个任务；T00 COMPLETE，T01 IN PROGRESS |
+| krepi/0.1/V02 | IN PROGRESS | NOT RUN | 对象表的规格与精化；差分随机测试试点；工作量校准与计划复核；4 个任务；T00 COMPLETE；T01 IN PROGRESS |
 | krepi/0.1/V03 | IN PROGRESS | NOT RUN | 上下文校验的规格与精化；2 个任务；T00 COMPLETE |
 | krepi/0.1/V04 | IN PROGRESS | NOT RUN | 调度预算账本的规格与精化；2 个任务；T00 COMPLETE |
 | krepi/0.1/V05 | PLANNED | NOT RUN | capability 的规格与精化；2 个任务 |
@@ -69,7 +69,7 @@
 
 按 [推进队列](../../plans/krepi-0.1.md#推进队列) 投影；活动位是队列中前 3 个可执行条目（TS-17）。
 
-1. `krepi/0.1/V02/T01`（活动，IN PROGRESS）：批 1 为陈述 PR，不勾判据，D2 推进到 19/38，冻结 D4 的写法清单；剩余预算 M，≤4 PR（陈述 PR 1 个，证明 PR 与登记 PR ≤3 个），完整门 ≤2 次，陈述审查 ≤3 轮（审查时长单列），用 0（[开工记录](../history/krepi/2026-12-09-v02-t01-start.md)）。
+1. `krepi/0.1/V02/T01`（活动，已开工）：批 1，陈述 PR，不勾判据（D2 推进到 19/38）；剩余预算 M，≤4 PR（陈述 PR 1 个，证明 PR 与登记 PR ≤3 个），完整门 ≤2 次，陈述审查 ≤3 轮（审查时长单列），用 0。
 2. `krepi/0.1/F03/T05`（活动，未开工）：本批判据待开工记录；剩余预算 M，≤4 PR，用 0。
 3. `krepi/0.1/V02/T02`（活动，未开工）：本批判据待开工记录；剩余预算 M，≤3 PR，完整门 ≤2 次，用 0。
 
