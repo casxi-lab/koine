@@ -10,7 +10,7 @@ import { describe, expect, it } from 'vitest';
 import type { EntityId, ProjectId, ScopeItem } from '../../shared/model.ts';
 import { parseCtx } from '../../extractor/lib/context.ts';
 import { tableSpec } from '../../extractor/lib/spec.ts';
-import { entryCodeProblems } from '../../extractor/lib/three-cells.ts';
+import { entryCodeProblems, landingProblems } from '../../extractor/lib/three-cells.ts';
 import {
   krepiCrossProject, parseKalyxScope, parseKoineScope, parseKosmoScope, parseKrepiScope, parseKytoScope,
 } from '../../extractor/sources/plans-scope.ts';
@@ -440,5 +440,96 @@ describe('the bracket after a code of krepi\'s entry table (0.3\'s DD-274): one 
     }
     // The gate and the reading agree on every row: the cell is read where the gate finds nothing.
     for (const [n, c] of rows) expect(entry(items, `scope:krepi:${n}`).cells?.segments === undefined, n).toBe(entryCodeProblems(c, w(), krepiCode).length > 0);
+  });
+});
+
+describe('ranges of instantiation ids (OD-D362) and a code\'s part name with its ids (OD-D363)', () => {
+  // OD-D362: a range is written `<first id>–<last segment>`, of tasks of one milestone or of milestones of one stage and
+  // letter, in a landing cell's notes and after a code alike; one with both ends in full, of two letters or in reverse is
+  // none: the gate reports it and the cell is not read. OD-D363: a code with a part name and ids writes two brackets,
+  // the part name first, 〔表外〕 last; a 、-separated piece of the part name that starts as an id is reported.
+  const w = () => tableSpec()!.threeCells!;
+  const krepiCode = (s: string) => /^[A-Z]{2}\d{2}$/.test(s);
+  const kytoCode = (s: string) => /^S\d{2}$/.test(s);
+  const landingNote = (x: string) => `"${x}" in a part's parenthetical is neither an instantiation id nor 前提： with a code or entry reference`;
+  const codeNote = (x: string) => `"${x}" in a code's parenthetical is no instantiation id (a bracket after a code that starts as an id holds instantiation ids only, separated by 、)`;
+  const partId = (x: string) => `"${x}" in a code's part name starts as an instantiation id (a code's ids go in a bracket of their own after its part name: 代码（部分名）（编号）)`;
+  const rows: [string, string][] = [
+    ['milestones', '本版：KO01（`krepi/0.2/F01–F03`）、KO02（`krepi/0.2/F01/T01–T03`、`krepi/0.3/V00–V01`）'],
+    ['both', '本版：KO01（转授两种情形的复核）（`krepi/0.2/F01/T02`）〔表外〕、KO02（格式）。余部：0.3（KO03（撤销、复核）（`krepi/0.3/F02`））'],
+    ['full-milestones', '本版：KO01（`krepi/0.2/F01`–`krepi/0.2/F03`）'],
+    ['full-tasks', '本版：KO01（`krepi/0.2/F01/T01`–`krepi/0.2/F01/T03`）'],
+    ['letters', '本版：KO01（`krepi/0.2/F01–V03`）'],
+    ['reverse', '本版：KO01（`krepi/0.2/F03–F01`）'],
+    ['in-part', '本版：KO01（格式、`krepi/0.2/F01`）'],
+    ['two-ids', '本版：KO01（`krepi/0.2/F01`）（`krepi/0.2/F02`）'],
+    ['ids-first', '本版：KO01（`krepi/0.2/F01`）（格式）'],
+  ];
+  const r = () => krepiItems('0.2', rows.map(([n, c]) => [n, 'x', c, '—', '—', '—', '部分实例化']));
+  const codes = (n: string) => entry(r().items, `scope:krepi:${n}`).cells?.segments?.flatMap(s => s.parts.flatMap(p => p.codes));
+
+  it('reads a range of milestones of one stage and letter, in a landing cell and after a code, as a range of tasks is', () => {
+    expect(kytoLanding('0.1（`kyto/0.1/E00–E02`）；0.2：显示（`kyto/0.1/M00–M01`、`kyto/0.1/H00`）')?.map(p => p.instantiatedAs)).toEqual([
+      ['kyto/0.1/E00', 'kyto/0.1/E01', 'kyto/0.1/E02'], ['kyto/0.1/M00', 'kyto/0.1/M01', 'kyto/0.1/H00'],
+    ]);
+    // The writing kalyx's split code ENG-FORMAL takes when it is migrated (koine@2ceafd6e:plans/kalyx-target-scope.md:341).
+    const k = kalyx({ split: [['X1', '0.2：照抄的门、A2 登记与 A3 的 OPEN 登记（`kalyx/0.2/V00–V03`）；0.3：A3 承接部分']] });
+    expect(entry(k.items, 'scope:kalyx:X1').cells?.split?.map(p => [p.name, p.versions, p.instantiatedAs ?? null])).toEqual([
+      ['照抄的门、A2 登记与 A3 的 OPEN 登记', ['kalyx@0.2'], ['kalyx/0.2/V00', 'kalyx/0.2/V01', 'kalyx/0.2/V02', 'kalyx/0.2/V03']], ['A3 承接部分', ['kalyx@0.3'], null],
+    ]);
+    expect(codes('milestones')).toEqual([
+      { code: 'scope:krepi:KO01', instantiatedAs: ['krepi/0.2/F01', 'krepi/0.2/F02', 'krepi/0.2/F03'] },
+      { code: 'scope:krepi:KO02', instantiatedAs: ['krepi/0.2/F01/T01', 'krepi/0.2/F01/T02', 'krepi/0.2/F01/T03', 'krepi/0.3/V00', 'krepi/0.3/V01'] },
+    ]);
+    expect(entryCodeProblems(rows[0][1], w(), krepiCode)).toEqual([]);
+  });
+
+  it('reports a range with both ends in full, of two letters or in reverse, in a landing cell and after a code, and reads no part of that cell', () => {
+    const bad = ['kyto/0.1/E00–kyto/0.1/E02', 'kyto/0.1/E00/T01–kyto/0.1/E00/T03', 'kyto/0.1/E00–M01', 'kyto/0.1/E02–E00', 'kyto/0.1/E00/T03–T01'];
+    for (const x of bad) {
+      expect(landingProblems(`0.1：选型（${x}）`, w(), kytoCode), x).toEqual([landingNote(x)]);
+      expect(kytoLanding(`0.1：选型（\`${x}\`）`), x).toBeUndefined();
+    }
+    // kalyx's split code ENG-FORMAL as it is written now (koine@2ceafd6e:plans/kalyx-target-scope.md:341): not read.
+    expect(entry(kalyx({ split: [['X1', '0.2：照抄的门（`kalyx/0.2/V00`–`kalyx/0.2/V03`）']] }).items, 'scope:kalyx:X1').cells).toBeUndefined();
+    expect(rows.slice(2, 6).map(([, c]) => entryCodeProblems(c, w(), krepiCode))).toEqual([
+      [codeNote('krepi/0.2/F01–krepi/0.2/F03')], [codeNote('krepi/0.2/F01/T01–krepi/0.2/F01/T03')], [codeNote('krepi/0.2/F01–V03')], [codeNote('krepi/0.2/F03–F01')],
+    ]);
+    for (const [n] of rows.slice(2, 6)) {
+      expect(codes(n), n).toBeUndefined();
+      expect(entry(r().items, `scope:krepi:${n}`).instantiatedAs, n).toBeUndefined();
+    }
+  });
+
+  it('reads a code\'s part name and its ids in two brackets, the part name first and 〔表外〕 last', () => {
+    expect(entry(r().items, 'scope:krepi:both').cells?.segments?.map(s => [s.head, s.parts.flatMap(p => p.codes)])).toEqual([
+      ['本版', [{ code: 'scope:krepi:KO01', part: '转授两种情形的复核', instantiatedAs: ['krepi/0.2/F01/T02'], outside: true }, { code: 'scope:krepi:KO02', part: '格式' }]],
+      ['余部', [{ code: 'scope:krepi:KO03', part: '撤销、复核', instantiatedAs: ['krepi/0.3/F02'] }]],
+    ]);
+    expect(entry(r().items, 'scope:krepi:both').instantiatedAs).toEqual(['krepi/0.2/F01/T02', 'krepi/0.3/F02']);
+    expect(entryCodeProblems(rows[1][1], w(), krepiCode)).toEqual([]);
+  });
+
+  it('reports a piece of a code\'s part name that starts as an id, and ids before the part name, and reads no part of that cell', () => {
+    expect(rows.slice(6).map(([, c]) => entryCodeProblems(c, w(), krepiCode))).toEqual([
+      [partId('krepi/0.2/F01')], [partId('krepi/0.2/F01')], ['"KO01（krepi/0.2/F01）（格式）" is not a code (maybe followed by its part name in brackets and 〔表外〕)'],
+    ]);
+    for (const [n] of rows.slice(6)) {
+      expect(codes(n), n).toBeUndefined();
+      expect(entry(r().items, `scope:krepi:${n}`).instantiatedAs, n).toBeUndefined();
+    }
+    // The gate and the reading agree on every row: the cell is read where the gate finds nothing.
+    for (const [n, c] of rows) expect(codes(n) === undefined, n).toBe(entryCodeProblems(c, w(), krepiCode).length > 0);
+  });
+
+  it('reads single ids, ranges of tasks and part names as before', () => {
+    expect(kytoLanding('0.1：选型（`kyto/0.1/E00/T01–T03`、`kyto/0.1/M00`）')?.[0].instantiatedAs).toEqual(['kyto/0.1/E00/T01', 'kyto/0.1/E00/T02', 'kyto/0.1/E00/T03', 'kyto/0.1/M00']);
+    expect(landingProblems('0.1：选型（kyto/0.1/E00/T01–T03、kyto/0.1/M00）', w(), kytoCode)).toEqual([]);
+    const ok = '本版：KO01（`krepi/0.2/F01`）、KO02（格式、复核）〔表外〕、KO03（含 `krepi/0.2/F01` 的说明）';
+    expect(entryCodeProblems(ok, w(), krepiCode)).toEqual([]);
+    expect(entry(krepiItems('0.2', [['甲', 'x', ok, '—', '—', '—', '部分实例化']]).items, 'scope:krepi:甲').cells?.segments?.[0].parts[0].codes).toEqual([
+      { code: 'scope:krepi:KO01', instantiatedAs: ['krepi/0.2/F01'] }, { code: 'scope:krepi:KO02', part: '格式、复核', outside: true },
+      { code: 'scope:krepi:KO03', part: '含 krepi/0.2/F01 的说明' },
+    ]);
   });
 });
