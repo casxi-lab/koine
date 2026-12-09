@@ -11,6 +11,7 @@ import { Ellipsis, Search } from 'lucide-react';
 import { MotionConfig, motion, useReducedMotion } from 'motion/react';
 import { Suspense, lazy, useEffect, useLayoutEffect, useState, type ReactNode } from 'react';
 import { Link, NavLink, Outlet, ScrollRestoration, useLocation, useMatches } from 'react-router';
+import { ACTIVE_PROJECTS } from '@shared/config';
 import { Button } from '@/components/ui/button';
 import { Kbd, MOD_KEY } from '@/components/ui/kbd';
 import { Sheet } from '@/components/ui/sheet';
@@ -18,6 +19,7 @@ import { TooltipProvider } from '@/components/ui/tooltip';
 import { useAtlasState, useUi } from '@/data';
 import { cn } from '@/lib/cn';
 import { formatTime, shortSha } from '@/lib/format';
+import { projectColor } from '@/lib/tokens';
 import { AsOfBanner, AsOfControl } from './AsOfControl';
 import { DataGate, PageSkeleton } from './DataGate';
 import { RefreshButton } from './RefreshButton';
@@ -107,12 +109,9 @@ function Brand({ compact }: { compact?: boolean }) {
     <Link to="/" className="flex min-w-0 items-center gap-2.5 rounded-md text-ink-1 no-underline" aria-label="atlas 总览">
       <span aria-hidden className="relative flex size-7 shrink-0 items-center justify-center rounded-lg bg-ink-1 text-[17px] font-semibold leading-none text-surface">
         ξ
+        {/* One stripe per founded project, in lane order, in its colour. */}
         <span className="absolute inset-x-1.5 bottom-[3px] flex h-[2px] gap-[2px]">
-          <span className="flex-1 rounded-full" style={{ background: 'var(--p-krepi)' }} />
-          <span className="flex-1 rounded-full" style={{ background: 'var(--p-kosmo)' }} />
-          <span className="flex-1 rounded-full" style={{ background: 'var(--p-kalyx)' }} />
-          <span className="flex-1 rounded-full" style={{ background: 'var(--p-kyto)' }} />
-          <span className="flex-1 rounded-full" style={{ background: 'var(--p-koine)' }} />
+          {ACTIVE_PROJECTS.map(p => <span key={p} className="flex-1 rounded-full" style={{ background: projectColor(p) }} />)}
         </span>
       </span>
       {!compact && (

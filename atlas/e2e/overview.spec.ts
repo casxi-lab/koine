@@ -255,8 +255,9 @@ test('KPI tiles link to exactly the tasks they count', async ({ page }) => {
 
 // 总计完成: every version of the active projects (closed, current and later ones with task rows),
 // cancelled rows left out, frozen and repo-only projects left out; with an as-of day, that day's
-// counts. Expected values from the bundle: versions' counts now, the burn-up series on a past day.
-const ACTIVE = ['krepi', 'kosmo', 'kalyx', 'kyto', 'koine'];
+// counts. Expected values from the bundle: versions' counts now, the burn-up series on a past day. The active projects
+// are the bundle's founded ones (Core.ids.founded, the key table's), as the site takes them (shared/config.ts).
+const active = () => core().ids?.founded ?? [];
 const COUNTED = ['PLANNED', 'IN PROGRESS', 'BLOCKED', 'COMPLETE'];
 let timelineCache: Timeline | undefined;
 function timeline(): Timeline {
@@ -272,7 +273,7 @@ function totalOf(day?: string) {
     return [...series].reverse().find(p => p.day <= day);
   };
   const out = { complete: 0, total: 0, versions: [] as string[], projects: [] as string[] };
-  for (const p of ACTIVE) {
+  for (const p of active()) {
     const vs = (byId.get(p)?.versions ?? []).filter(v => (at(v)?.total ?? 0) > 0);
     for (const v of vs) {
       out.complete += at(v)!.complete;
@@ -286,6 +287,7 @@ function totalOf(day?: string) {
 
 test('总计完成 sums every version of the active projects and lists exactly their tasks', async ({ page }) => {
   const errors = watchErrors(page);
+  expect(active().length).toBeGreaterThan(0);
   const want = totalOf();
   const byId = new Map(core().entities.map(e => [e.id, e as unknown as { phase?: string; counts?: Tally }]));
   // Beside 当前版本完成, which stays.

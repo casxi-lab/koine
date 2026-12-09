@@ -3,6 +3,7 @@
 
 import { useEffect, useSyncExternalStore } from 'react';
 import type { Backlinks, Core, DocShard, SearchDoc, Timeline } from '@shared/model';
+import { injectTokens } from '../lib/tokens';
 import { buildAtlas, type Atlas } from './atlas';
 
 export const DATA_BASE = `${import.meta.env.BASE_URL.replace(/\/?$/, '/')}data/`;
@@ -151,7 +152,12 @@ export function useResource<T>(r: Resource<T>): ResourceState<T> {
 // The bundle's files.
 
 /** core.json + indexes. The app shell waits for this one. */
-export const atlasResource = createResource<Atlas>(async () => buildAtlas(await fetchJson<Core>('core.json')));
+export const atlasResource = createResource<Atlas>(async () => {
+  const atlas = buildAtlas(await fetchJson<Core>('core.json'));
+  // buildAtlas configured the projects from the bundle (shared/config.ts): their colour tokens again.
+  if (typeof document !== 'undefined') injectTokens();
+  return atlas;
+});
 export const timelineResource = createResource<Timeline>(() => fetchJson<Timeline>('timeline.json'));
 export const backlinksResource = createResource<Backlinks>(() => fetchJson<Backlinks>('backlinks.json'));
 export const searchResource = createResource<SearchDoc[]>(() => fetchJson<SearchDoc[]>('search.json'));

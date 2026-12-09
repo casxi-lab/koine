@@ -15,7 +15,7 @@ import { versionFromTasks } from './versionAt';
 import { projectFirstDay } from '@/views/roadmap/stateView';
 import { dayOf, relativeAt } from '@/lib/format';
 import {
-  buildFeed, GROUP_COLOR, GROUP_LABEL, isTaskClose, isTaskStart, METRICS, STACK, type FeedEvent, type MetricKey, type ProjectGroup,
+  buildFeed, GROUP_COLOR, GROUP_LABEL, isTaskClose, isTaskStart, METRICS, STACK, zeroGroups, type FeedEvent, type MetricKey, type ProjectGroup,
 } from '@/views/timeline/events';
 
 // ------------------------------------------------------------------------------------------------
@@ -354,8 +354,7 @@ export function predecessorsOf(atlas: Atlas, project: ProjectId): Project[] {
 
 export type Group = ProjectGroup;
 export { GROUP_COLOR, GROUP_LABEL, STACK };
-export const groupOf = (p?: string): Group =>
-  p && (ACTIVE_PROJECTS as string[]).includes(p) ? (p as Group) : 'other';
+export const groupOf = (p?: string): Group => (p && ACTIVE_PROJECTS.includes(p) ? p : 'other');
 
 const feedCache = new WeakMap<Timeline, { atlas: Atlas; feed: FeedEvent[] }>();
 
@@ -443,7 +442,7 @@ export function periodWindow(atlas: Atlas, timeline: Timeline, from: Day, to: Da
     if (e.day < from) break;
     if (!test || test(e)) events.push(e);
   }
-  const zero = (): Record<Group, number> => ({ other: 0, krepi: 0, kosmo: 0, kalyx: 0, kyto: 0, koine: 0 });
+  const zero = zeroGroups;
   const byDay = new Map<Day, DayActivity>(dayRange(from, to).map(d => [d, { day: d, counts: zero(), total: 0 }]));
   const byProject = zero();
   for (const e of events) {
@@ -510,7 +509,7 @@ export function findingState(f: Finding, asOf: Day | undefined): string | undefi
 }
 
 export function projectOrder(p?: string): number {
-  const i = (ACTIVE_PROJECTS as string[]).indexOf(p ?? '');
+  const i = ACTIVE_PROJECTS.indexOf(p ?? '');
   return i < 0 ? 9 : i;
 }
 
