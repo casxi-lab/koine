@@ -107,6 +107,11 @@ export interface RecordOptions {
   trees?: Readonly<Record<string, RepoTree>>;
   /** The front matter kinds and keys (lib/metadata.ts); without them the keys are not checked. */
   rules?: MetadataRules;
+  /**
+   * Read the text only: the front matter is not applied, every field is the text's reading (the
+   * inferred side of the diff list, extractor/diff-list.ts; koine/0.3/A02/T00 D3). Off by default.
+   */
+  prose?: boolean;
 }
 
 /** The files and directories of a repository at one commit. */
@@ -2168,7 +2173,7 @@ class RecordReader {
       },
       fieldConfidence: this.fc,
     };
-    this.applyFrontMatter(record);
+    if (!this.opts.prose) this.applyFrontMatter(record);
     // A batch number read from the front matter is the record's batch number (TS-09): nothing is missing.
     if (record.batch !== undefined && this.batchMissing) this.diagnostics.splice(this.diagnostics.indexOf(this.batchMissing), 1);
     if (this.md.frontMatter.error) this.warn('warning', 'record-front-matter-invalid', `front matter ignored: ${this.md.frontMatter.error}`, this.md.frontMatter.errorLine ?? 1);
@@ -2481,13 +2486,14 @@ const PROPOSAL_ID = /(?<![A-Z0-9-])((?:CAS|SYS)-[A-Z0-9]+(?:-[A-Z0-9]+)*-\d{3})(
 
 /**
  * The keys of a proposal's front matter (docs/governance/metadata.md, 提案; koine/0.3/A02/T00, 0.2's DD-168),
- * each read only with its shape, else left out: `task` a task id, `batch` a whole number from 1,
+ * each read only with its shape, else left out: `task` a task id (also one without a stage version, as the frozen
+ * System's `system/V06/T00`), `batch` a whole number from 1,
  * `criteria` a list of criterion keys (`D3`), `decided_by` a list of ADRs (`ADR-0058`). Undefined when none reads.
  */
 export function proposalHead(data: Readonly<Record<string, unknown>> | undefined): ProposalMeta['head'] {
   if (!data) return undefined;
   const list = (v: unknown, re: RegExp) => (Array.isArray(v) && v.length > 0 && v.every(x => typeof x === 'string' && re.test(x)) ? v as string[] : undefined);
-  const task = typeof data.task === 'string' && /^[a-z]+\/\d+\.\d+\/[A-Z]\d{2}\/T\d{2}$/.test(data.task) ? data.task : undefined;
+  const task = typeof data.task === 'string' && /^[a-z]+\/(?:\d+\.\d+\/)?[A-Z]\d{2}\/T\d{2}$/.test(data.task) ? data.task : undefined;
   const batch = Number.isInteger(data.batch) && (data.batch as number) >= 1 ? data.batch as number : undefined;
   const criteria = list(data.criteria, /^D\d+$/);
   const decidedBy = list(data.decided_by, /^ADR-\d{4}$/);
@@ -2638,16 +2644,18 @@ export async function repoTrees(ctx: ExtractCtx): Promise<Record<string, RepoTre
   return out;
 }
 
-/** HistoryRecord entities for progress/history/** and proposal Docs for docs/proposals/*.md (archived ones included). */
-export async function extractRecords(ctx: ExtractCtx): Promise<Part> {
-  const part = emptyPart();
+/**
+ * The records of progress/history/** at `ctx`'s head (archived ones included), each read by parseRecord, then
+ * filled and checked against git as described in the header; with `prose`, every record is read from its text
+ * only (RecordOptions.prose), through the same steps.
+ */
+export async function readRecords(ctx: ExtractCtx, opts: Pick<RecordOptions, 'prose'> = {}): Promise<{ records: ParsedRecord[]; diagnostics: Diagnostic[] }> {
+  const diagnostics: Diagnostic[] = [];
   const all = await ctx.snap.list();
   const paths = new Set(all);
   const recordPaths = (await ctx.snap.listMarkdownByOriginalPath('progress/history/')).filter(p => HISTORY_PATH.test(originalPath(p)));
-  const proposalPaths = (await ctx.snap.listMarkdownByOriginalPath('docs/proposals/')).filter(p => /^docs\/proposals\/[^/]+\.md$/.test(originalPath(p)));
-  const [texts, proposalTexts, log] = await Promise.all([
+  const [texts, log] = await Promise.all([
     Promise.all(recordPaths.map(p => ctx.snap.readText(p))),
-    Promise.all(proposalPaths.map(p => ctx.snap.readText(p))),
     firstParentHistory(ctx, { paths: ['progress/history', `${ARCHIVE_DIR}progress/history`] }),
   ]);
   const [{ buildFloor, maxMerged, merges }, trees, { rules }] = await Promise.all([prHints(ctx, log), repoTrees(ctx), readMetadataRules(ctx)]);
@@ -2656,24 +2664,36 @@ export async function extractRecords(ctx: ExtractCtx): Promise<Part> {
   recordPaths.forEach((path, i) => {
     const text = texts[i];
     if (text === undefined) {
-      part.diagnostics.push(diag('error', 'record-unreadable', `${path}: blob listed but not readable`, ctx.src(path)));
+      diagnostics.push(diag('error', 'record-unreadable', `${path}: blob listed but not readable`, ctx.src(path)));
       return;
     }
     const dir = recordPathInfo(path)?.dir ?? '';
-    const { record, diagnostics, candidates: c } = parseRecord(path, text, ctx, { paths, prs: { buildFloor: buildFloor[dir], maxMerged }, trees, rules });
-    part.diagnostics.push(...diagnostics);
-    if (record) records.push(record);
-    if (record && c) candidates.set(record.id, c);
+    const read = parseRecord(path, text, ctx, { paths, prs: { buildFloor: buildFloor[dir], maxMerged }, trees, rules, ...(opts.prose ? { prose: true } : {}) });
+    diagnostics.push(...read.diagnostics);
+    if (read.record) records.push(read.record);
+    if (read.record && read.candidates) candidates.set(read.record.id, read.candidates);
   });
-  part.diagnostics.push(...inferRecordSeries(records, ctx));
+  diagnostics.push(...inferRecordSeries(records, ctx));
   attachRecordGit(records, log);
-  part.diagnostics.push(...dedupeFindingActs(records, ctx));
-  part.diagnostics.push(...reconcileMerges(records, merges, ctx));
+  diagnostics.push(...dedupeFindingActs(records, ctx));
+  diagnostics.push(...reconcileMerges(records, merges, ctx));
   // Artifacts against git: paths only the merges can confirm, then every artifact at its commit.
   const git = gitArtifacts(ctx);
   await confirmCandidates(records, candidates, git);
-  part.diagnostics.push(...await checkRecordArtifacts(records, git, ctx));
+  diagnostics.push(...await checkRecordArtifacts(records, git, ctx));
   await normalizeCommitIds(records, (repo, rev) => git.commit?.(repo, rev) ?? Promise.resolve(undefined));
+  return { records, diagnostics };
+}
+
+/** HistoryRecord entities for progress/history/** and proposal Docs for docs/proposals/*.md (archived ones included). */
+export async function extractRecords(ctx: ExtractCtx): Promise<Part> {
+  const part = emptyPart();
+  const proposalPaths = (await ctx.snap.listMarkdownByOriginalPath('docs/proposals/')).filter(p => /^docs\/proposals\/[^/]+\.md$/.test(originalPath(p)));
+  const [{ records, diagnostics }, proposalTexts] = await Promise.all([
+    readRecords(ctx),
+    Promise.all(proposalPaths.map(p => ctx.snap.readText(p))),
+  ]);
+  part.diagnostics.push(...diagnostics);
   part.entities.push(...records);
   proposalPaths.forEach((path, i) => {
     const text = proposalTexts[i];
