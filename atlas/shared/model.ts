@@ -891,6 +891,12 @@ export interface ProposalInfo {
   batch?: number;
   criteria: string[];
   decidedBy?: EntityId[];         // ADRs that cite it in 依据
+  /**
+   * The keys of its front matter (docs/governance/metadata.md, 提案), each read when it has its shape
+   * (koine/0.3/A02/T00, 0.2's DD-168): `task` a task id, `batch` a positive whole number, `criteria` criterion
+   * keys, `decided_by` ADRs. The fields above stay the old inferences (D5).
+   */
+  head?: { task?: EntityId; batch?: number; criteria?: string[]; decidedBy?: EntityId[] };
 }
 
 /**
