@@ -18,7 +18,7 @@ import { archivedId, liveIds, vocab } from '../../extractor/lib/vocab.ts';
 import { sync } from '../../extractor/main.ts';
 import { parseStatusPage } from '../../extractor/sources/status.ts';
 import { parseStatusSnapshot } from '../../extractor/timeline.ts';
-import { configureIds, idKeys, kindOfId, RE_MAIN_REPO, RE_PR_REPO, scanRefs } from '../../shared/ids.ts';
+import { configureIds, idKeys, kindOfId, parseWorkId, RE_MAIN_REPO, RE_PR_REPO, scanRefs } from '../../shared/ids.ts';
 import { lineBareRefs } from '../../extractor/gate.ts';
 import type { Core, Sample } from '../../shared/model.ts';
 import { parseMetadataRules } from '../../extractor/lib/metadata.ts';
@@ -154,6 +154,27 @@ describe('the numbers and keys of the project key table', () => {
     configureIds({ repos: [], findings: [], decisions: [], staged: [] });
     expect(scanRefs('KD-140 OD-K09 krepi#34 OD-12').map(r => [r.kind, r.id])).toEqual([['owner-decision', 'OD-12']]);
     expect(kindOfId('KD-140')).toBe('project');
+  });
+
+  it('takes the staged projects of the key table, and the six it held before them for keys without any (koine/0.3/A02/T02)', () => {
+    const ids = vocab(SPEC).ids;
+    const parsed = (...xs: string[]) => xs.map(x => parseWorkId(x)?.project ?? null);
+    configureIds(ids);
+    expect(ids.staged).toEqual(['krepi', 'kalyx', 'kosmo', 'kyto', 'koine', 'kyma']);
+    // The spec's: a project founded later is known once its row is (tests/lib/projects.test.ts), kamp not yet.
+    expect(parsed('kyto/0.1/E00/T00', 'kyma/0.1/E00', 'kamp/0.1/N00/T01', 'cas/0.5/F00/T00')).toEqual(['kyto', 'kyma', null, 'cas']);
+    configureIds({ ...ids, staged: [...ids.staged!, 'kamp'] });
+    expect(parsed('kamp/0.1/N00/T01')).toEqual(['kamp']);
+    expect(scanRefs('见 `kamp/0.1/N00/T01`–`T02`。').map(r => r.id)).toEqual(['kamp/0.1/N00/T01', 'kamp/0.1/N00/T02']);
+    // A bundle written before the change has keys without staged: the six the grammar held as constants.
+    const { staged: _, ...old } = ids;
+    configureIds(old);
+    expect(idKeys().staged).toEqual(['krepi', 'kalyx', 'kosmo', 'kyto', 'koine', 'kyma']);
+    expect(parsed('koine/0.3/A02/T02', 'kamp/0.1/N00/T01')).toEqual(['koine', null]);
+    // A run without a spec configures none (extractor/main.ts).
+    configureIds({ repos: [], findings: [], decisions: [], staged: [] });
+    expect(parsed('krepi/0.1/F00/T00', 'system/M01', 'cas/0.5/F00/T00')).toEqual([null, 'system', 'cas']);
+    configureIds(ids);
   });
 
   it('gives the gate the patterns configureIds set: RE_PR_REPO and RE_MAIN_REPO are live bindings', () => {

@@ -14,6 +14,13 @@ const SYSTEM = `system/[MV]\\d{2}(?:/T\\d{2})?`;
 const CAS = `cas/(?:\\d+\\.\\d+/)?[MFPV]\\d{2}(?:/T\\d{2})?`;
 const workPattern = (staged: string) => `(?:${staged === NONE ? '' : `(?:${staged})/\\d+\\.\\d+/[A-Z]\\d{2}(?:/T\\d{2})?|`}${SYSTEM}|${CAS})`;
 const workParse = (staged: string) => new RegExp(`^(${staged === NONE ? '' : `${staged}|`}system|cas)\\/(?:(\\d+\\.\\d+)\\/)?([A-Z])(\\d{2})(?:\\/T(\\d{2}))?$`);
+/**
+ * The staged projects of a grammar that is not configured, or configured with keys that have no `staged` (a bundle
+ * written before koine/0.3/A02/T02): the ones the grammar held as constants until then, so that what reads such a
+ * bundle, or reads one without configuring the grammar (the commands slice, query and candidates), reads work IDs as
+ * before (D5). A run of the extractor configures its spec's (none without a spec), the site its bundle's.
+ */
+const UNCONFIGURED_STAGED: readonly string[] = ['krepi', 'kalyx', 'kosmo', 'kyto', 'koine', 'kyma'];
 
 export interface WorkId {
   id: string;
@@ -26,7 +33,7 @@ export interface WorkId {
   isTask: boolean;
 }
 
-let WORK_PARSE = workParse(NONE);
+let WORK_PARSE = workParse(alt(UNCONFIGURED_STAGED));
 
 export function parseWorkId(s: string): WorkId | undefined {
   const m = WORK_PARSE.exec(s);
@@ -91,8 +98,8 @@ export interface Ref {
 }
 
 const rangePattern = (work: string) => new RegExp(`${NB}(${work})\`?–\`?((?:${work})|[A-Z]\\d{2}|T\\d{2})${NA}`, 'g');
-let RE_RANGE = rangePattern(workPattern(NONE));
-let RE_WORK = new RegExp(`${NB}${workPattern(NONE)}${NA}`, 'g');
+let RE_RANGE = rangePattern(workPattern(alt(UNCONFIGURED_STAGED)));
+let RE_WORK = new RegExp(`${NB}${workPattern(alt(UNCONFIGURED_STAGED))}${NA}`, 'g');
 const RE_ADR = new RegExp(`${NB}ADR-(\\d{4})${NA}`, 'g');
 const RE_CAP = new RegExp(`${NB}CAP-\\d{2}${NA}`, 'g');
 const RE_IF = new RegExp(`${NB}IF-\\d{2}${NA}`, 'g');
@@ -116,8 +123,8 @@ export const normRepo = (r: string) => REPO_ALIAS[r] ?? r;
  * The keys the grammar takes from the table spec (koine's docs/governance/metadata.md: the
  * repository key table and the project key table). The extractor reads them at the commit it reads
  * and writes them into the bundle (`Core.ids`); the site and the commands that read a bundle
- * configure the grammar from there (`configureIds`). Before that no repository key, finding prefix,
- * decision letter or staged project is known, and no such reference or staged work ID is found.
+ * configure the grammar from there (`configureIds`). Before that no repository key, finding prefix or
+ * decision letter is known, and no such reference is found; the staged projects are UNCONFIGURED_STAGED.
  */
 export interface IdKeys {
   /** Repository keys (the repository key table's first column). */
@@ -128,12 +135,13 @@ export interface IdKeys {
   decisions: string[];
   /**
    * The projects whose work IDs are staged (`<p>/<x.y>/<M><nn>`, `…/T<nn>`): the founded projects of the project key
-   * table (主线字母 not "—") and the archived ones whose IDs history writes (extractor/lib/projects.ts).
+   * table (主线字母 not "—") and the archived ones whose IDs history writes (extractor/lib/projects.ts). A bundle
+   * written before koine/0.3/A02/T02 has none: the grammar then takes UNCONFIGURED_STAGED.
    */
-  staged: string[];
+  staged?: string[];
 }
 
-let keys: IdKeys = { repos: [], findings: [], decisions: [], staged: [] };
+let keys: Required<IdKeys> = { repos: [], findings: [], decisions: [], staged: [...UNCONFIGURED_STAGED] };
 let RE_FINDING = /(?!)/g;
 let RE_OD = /(?!)/g;
 let FINDING_KIND = /(?!)/;
@@ -159,8 +167,7 @@ export let RE_MAIN_REPO = /(?!)/;
  * extractor/lib/legacy.ts).
  */
 export function configureIds(k: IdKeys): void {
-  // A bundle written before the staged projects came from the key table (koine/0.3/A02/T02) has none.
-  keys = { repos: [...k.repos], findings: [...k.findings], decisions: [...k.decisions], staged: [...(k.staged ?? [])] };
+  keys = { repos: [...k.repos], findings: [...k.findings], decisions: [...k.decisions], staged: [...(k.staged ?? UNCONFIGURED_STAGED)] };
   const repos = alt([...new Set([...keys.repos, ...Object.keys(REPO_ALIAS)])]);
   const work = workPattern(alt(keys.staged));
   WORK_PARSE = workParse(alt(keys.staged));
@@ -176,7 +183,7 @@ export function configureIds(k: IdKeys): void {
 }
 
 /** The keys in use (a copy). */
-export function idKeys(): IdKeys {
+export function idKeys(): Required<IdKeys> {
   return { repos: [...keys.repos], findings: [...keys.findings], decisions: [...keys.decisions], staged: [...keys.staged] };
 }
 
