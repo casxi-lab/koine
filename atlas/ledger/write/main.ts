@@ -127,7 +127,10 @@ async function main(d: WriteDeps): Promise<number> {
   }
 
   const drafts = args.command === 'submit' ? draftsOfPreview(readFileSync(path.resolve(cwd, need(one(args, 'draft'), '--draft')), 'utf8'))
-    : [args.command === 'start' ? startDraft(args) : draftOf(args.command, args, { spec, cwd, ...(project ? { project } : {}), ...(project && local.pages.stages.get(project) ? { stage: local.pages.stages.get(project) } : {}) })];
+    : [args.command === 'start' ? startDraft(args) : draftOf(args.command, args, {
+      spec, cwd, artifacts: path.resolve(worktrees, '..', 'artifacts'),
+      ...(project ? { project } : {}), ...(project && local.pages.stages.get(project) ? { stage: local.pages.stages.get(project) } : {}),
+    })];
   for (const w of batchWarnings(local, drafts)) d.err(`warning: ${w}`);
 
   // The preview: the agent's, or the local one while the agent does not answer.
