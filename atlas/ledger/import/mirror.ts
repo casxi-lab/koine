@@ -30,10 +30,13 @@
 // - main rewritten under the last commit mirrored stops it with `main-rewritten` (verification 1 N4).
 // A commit the import or the replay cannot decide (the plan view does not know) holds the mirror there,
 // with the alarm, and nothing of that commit is written.
+// - Each commit it follows starts from the projection the agent keeps of the stored events (DD-242: the
+//   `Kept` its write hands the computation, under the same spec), a copy of it, as the reconciler reads it
+//   (DD-217), not from a replay of the whole ledger; without it (another writer, another spec) a replay.
 
-import type { Outcome } from '../agent/agent.ts';
+import type { Kept, Outcome } from '../agent/agent.ts';
 import type { IndexSource } from '../../shared/ledger/facts.ts';
-import { applyEvent, replay, type LedgerEvent, type Projection } from '../../shared/ledger/projection.ts';
+import { applyEvent, cloneProjection, replay, type LedgerEvent, type Projection } from '../../shared/ledger/projection.ts';
 import type { LedgerSpec } from '../../shared/ledger/spec.ts';
 import { copyCarry, decideMerge, emptyCarry, type Carry, type CommitTable, type Held, type MergeInput, type ReconcilePlan } from '../reconcile/decide.ts';
 import type { ReconcileGit } from '../reconcile/git.ts';
@@ -63,8 +66,11 @@ export interface MirrorDeps {
   /** The agent's koine clone. */
   repo: string;
   git: ReconcileGit;
-  /** Sign and post computed drafts in turn with the sessions (Agent.runInternal, `importer`). */
-  write(compute: (events: readonly LedgerEvent[]) => WriteDraft[] | undefined): Promise<'busy' | 'held' | Outcome[]>;
+  /**
+   * Sign and post computed drafts in turn with the sessions (Agent.runInternal, `importer`); `kept`: the
+   * projection the agent keeps of the same events (DD-217), whose copy a followed commit starts from (DD-242).
+   */
+  write(compute: (events: readonly LedgerEvent[], kept?: Kept) => WriteDraft[] | undefined): Promise<'busy' | 'held' | Outcome[]>;
   /** The plan view at a commit (koine/0.3/A03/T01: ledger/plan.ts, after `planReady`). */
   planAt(commit: string, state: Projection, events?: IndexSource): ReconcilePlan;
   /** Read the plan at a commit before planAt is asked about it; absent: planAt needs nothing read. */
@@ -113,12 +119,15 @@ const appended = (events: readonly LedgerEvent[], drafts: readonly WriteDraft[])
  * What the mirror writes at a commit for the projects it follows there, on the ledger `events` as it
  * is, writing nothing: the commit's records replayed (`derived`), then the pages read on the result.
  * The confirmed waits of IN PROGRESS rows are not written again (not the import commit; verification 1 N2).
+ * `kept`: the projection of `events` the agent keeps, under `spec` (DD-242): the computation starts from
+ * a copy of it (the records' events are applied to the copy; the agent's own is left as it is), else
+ * from a replay of `events`. Both give the same drafts, byte for byte.
  */
-function followDrafts(
+export function followDrafts(
   spec: LedgerSpec, commit: string, read: ImportRead, input: MergeInput, parent: CommitTable, plan: (state: Projection) => ReconcilePlan,
-  events: readonly LedgerEvent[], carry: Carry, confirmed: readonly Confirmed[],
+  events: readonly LedgerEvent[], carry: Carry, confirmed: readonly Confirmed[], kept?: Projection,
 ): { hold: { code: string; reason: string } } | { drafts: WriteDraft[]; carry: Carry } {
-  const state = replay(spec, events);
+  const state = kept ? cloneProjection(kept) : replay(spec, events);
   const d = decideMerge({ spec, pending: new Map(), state, table: parent, plan: plan(state), findings: { assignees: () => undefined }, derived: true }, input, carry);
   if (d.kind === 'hold') return { hold: { code: d.code, reason: d.reason } };
   const replayed = d.drafts.map(x => ({ ...x, id: x.id.replace(/^rc-/, 'im-'), source: 'reconciler' as const }));
@@ -429,9 +438,11 @@ export class Mirror {
         await this.d.planReady?.(commit);
         let carry: Carry | undefined;
         let hold: { code: string; reason: string } | undefined;
-        const out = await this.d.write(events => {
-          // The commit's records replayed on the ledger as it is, then the pages read on the result.
-          const f = followDrafts(spec, commit, read, input, parent, st => this.d.planAt(commit, st, events), events, s.carry, confirmed);
+        const out = await this.d.write((events, kept) => {
+          // The commit's records replayed on the ledger as it is, then the pages read on the result: from a copy
+          // of the agent's kept projection when it is under this spec (DD-242), its index for the plan view.
+          const k = kept?.spec === spec ? kept : undefined;
+          const f = followDrafts(spec, commit, read, input, parent, st => this.d.planAt(commit, st, k ? () => k.index() : events), events, s.carry, confirmed, k?.state);
           if ('hold' in f) {
             hold = f.hold;
             return undefined;

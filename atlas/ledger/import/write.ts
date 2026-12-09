@@ -33,6 +33,7 @@ const isObj = (v: unknown): v is Record<string, unknown> => v !== null && typeof
 function removal(fact: string, key: string): Record<string, unknown> {
   if (fact === 'task.stop' || fact === 'task.pause' || fact === 'wait.set') return { task: key, removed: true };
   if (fact === 'slots.set') return { removed: true };
+  if (fact === 'section.intro') return { section: key, removed: true };
   return { id: key, removed: true };
 }
 

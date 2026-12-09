@@ -33,7 +33,8 @@ export interface ExtractCtx extends ParseCtx {
   history?: History;
   /**
    * ADR numbers voided in the ledger, which ADR numbering takes as gaps (sources/adrs.ts linkAdrs):
-   * `npm run sync -- --void-adr <nnnn>`, given by the CI entry from the ledger branch (ci/ledger-refs.ts).
+   * `npm run sync -- --void-adr <nnnn>`, given by the CI entry from the ledger branch (ci/ledger-refs.ts),
+   * or read the same way by a run given none at origin/main or from a working tree (main.ts readVoidAdrs, DD-260).
    */
   voidAdrs?: ReadonlySet<number>;
 }
