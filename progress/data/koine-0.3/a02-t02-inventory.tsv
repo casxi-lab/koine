@@ -82,13 +82,13 @@ no	location	last_line	hits	kind	item	disposition	target	group	basis	note
 81	atlas/shared/config.ts:24	61	0	list	config.ts 的 PROJECTS 作项目名单（遍历它取项目、标签与仓库）	key-table	名单取键表；样式之外的已立项项目（no 82）的标签与角色取数据包项目实体的 displayName、role，数据中没有的照实空着，不从叙述格或本文件补（OD-D359）；仓库取同名仓库键（不同名的照 PROJECT_REPO 一行）	site	input;plan	原属 koine/0.3/A02/T01（计划变更）；推断清单第 19 项（生命周期）去向由 koine/0.3/A02/T01 写
 82	atlas/shared/config.ts:24	61	18	style	PROJECTS 中各项目的 lane、颜色与角色	exception	进行中的五个与冻结、归档、协调仓库的样式不变（D5）；kamp、krino、kyklo 的样式只在未立项（键表“主线字母”为“—”）时用；其余已立项的项目（含立项后的这三项）照 OD-D358、OD-D359 取：lane 接在现有五条之后、照键表行序，只建仓与协调仓库两条 lane 依次排在已立项项目之后；颜色从分类色第 6 槽起依次取，过亮暗两种模式的相邻对校验，槽用尽取中性灰	site	search;input;plan	-
 83	atlas/shared/config.ts:64	64	1	list	ACTIVE_PROJECTS	key-table	已立项的项目，照 lane 的次序	site	search;input	开工输入 koine@8853af87 :64
-84	atlas/src/shell/AppShell.tsx:111	115	5	style	标志下的五条项目色	key-table	已立项的项目各一条；颜色照第 4 题	site	search	-
-85	atlas/src/views/graph/model.ts:149	150	1	keyed	关系图的项目次序	generic	读 config 的 lane（第 4 题的规则）	site	search	-
+84	atlas/src/shell/AppShell.tsx:111	115	5	style	标志下的五条项目色	key-table	已立项的项目各一条；颜色照 OD-D358	site	search	-
+85	atlas/src/views/graph/model.ts:149	150	1	keyed	关系图的项目次序	generic	读 config 的 lane（OD-D358 的规则）	site	search	-
 86	atlas/src/views/lists/bits.tsx:220	220	1	list	列表的项目次序中冻结项目在后	generic	照项目的状态（Project.state）	site	search	-
 87	atlas/src/views/lists/prs/PrsView.tsx:49	50	1	list	PR 列表的仓库次序	generic	按仓库所属项目的 lane 排	site	search	-
 88	atlas/src/views/lists/prs/PrsView.tsx:128	135	2	keyed	PR 直方图各组的零值	key-table	组取已立项的项目	site	search	-
 89	atlas/src/views/overview/model.ts:446	446	1	keyed	总览活动的各组零值	key-table	同上	site	search	-
-90	atlas/src/views/timeline/events.ts:20	34	6	keyed	时间线的项目组：类型、次序、标签、说明与颜色	key-table	组取已立项的项目；颜色照第 4 题	site	search	-
+90	atlas/src/views/timeline/events.ts:20	34	6	keyed	时间线的项目组：类型、次序、标签、说明与颜色	key-table	组取已立项的项目；颜色照 OD-D358	site	search	-
 91	atlas/src/views/timeline/events.ts:267	267	1	keyed	dailyCounts 的零值	key-table	同上	site	search	-
 92	atlas/src/views/timeline/events.ts:276	276	1	keyed	sumGroups：各组求和	key-table	同上	site	search	现行漏加 koine（只有 koine 事件的一天悬停提示读作没有事件），改读键表时随之修正；批 2 加修复前失败的用例
 93	atlas/src/pages/OverviewPage.tsx:147	147	1	text	总览“项目”一节的说明	key-table	由已立项的项目生成	site	search	-
