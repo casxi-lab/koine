@@ -21,12 +21,12 @@ progress/projects/kosmo-0.2.md:7	计数与摘要	-	新页：页首与实例化�
 progress/projects/kosmo-0.2.md:13	计数与摘要	-	里程碑表 9 行与任务表 22 行，都 PLANNED、NOT RUN；里程碑的说明写名称与任务数（4、5、1、4、2、2、2、1、1）	规则推出
 progress/projects/kosmo-0.2.md:56	计数与摘要	-	版本检查点表：v0.2.0 未打	规则推出
 progress/projects/kosmo-0.2.md:62	排序	-	下一步 5 项：活动位为推进队列第 1–3 位，另列第 5、6 位（第 4 位依赖 kosmo/0.2/F00/T01）	规则推出
-progress/projects/kosmo-0.2.md:74	变更	-	OD-U06、OD-U07、OD-U09 从 0.1 状态页移来；OD-U09 的“涉及”一格改指 atlas/ 的抽取器	OD-U116
+progress/projects/kosmo-0.2.md:74	变更	-	OD-U06、OD-U07、OD-U09 从 0.1 状态页移来；OD-U09 的“涉及”一格改指 atlas/ 的抽取器	规则推出
 progress/projects/kosmo-0.2.md:82	变更	-	已决定登 OD-U116	OD-U116
 progress/projects/kosmo-0.2.md:90	变更	-	发现登记登 UD-117（中，kyto 线答复）	规则推出
 progress/projects/kosmo-0.1.md:4	索引	页首：0.2–1.0 见目标全集	加 0.2 的计划与状态页，0.3–1.0 见目标全集	规则推出
 progress/projects/kosmo-0.1.md:81	排序	下一步：待负责人指示实例化 0.2	本页不再有下一步，指向 0.2 状态页的下一步	规则推出
-progress/projects/kosmo-0.1.md:85	变更	待负责人决定：OD-U06、OD-U07、OD-U09 三行	三行移到 0.2 状态页，本表现无条目	OD-U116
+progress/projects/kosmo-0.1.md:85	变更	待负责人决定：OD-U06、OD-U07、OD-U09 三行	三行移到 0.2 状态页，本表现无条目	规则推出
 progress/projects/kosmo-0.1.md:208	变更	DEFERRED（已处置）	OPEN，承接 kosmo/0.2/F00/T03、kosmo/0.2/F05/T00（改归 (ii)）	OD-U116
 progress/projects/kosmo-0.1.md:209	变更	DEFERRED（已处置）	OPEN，承接 kosmo/0.2/F00/T03（改归 (ii)）	OD-U116
 progress/projects/kosmo-0.1.md:210	变更	DEFERRED（已处置）	OPEN，承接 kosmo/0.2/F00/T00（改归 (ii)）	OD-U116
@@ -48,6 +48,7 @@ plans/koine-0.3.md:365	别线引用	kosmo 当前阶段（实例化时为 0.1）	
 plans/kosmo-0.2.md:43	计数与摘要	-	新页：阶段门第 5 项 22 个任务全部 COMPLETE	规则推出
 plans/kosmo-0.2.md:89	计数与摘要	-	新页：只设 v0.2.0，22 项、队列位次 #1–#22	规则推出
 plans/kosmo-0.2.md:107	计数与摘要	-	新页：里程碑表 9 行与各节退出条件（4、5、1、4、2、2、2、1、1 个任务）	规则推出
+plans/kosmo-0.2.md:215	适用范围	-	新页：共用判据 VM、GD、VS、RB、DP、UC 的适用表，其余 6 个任务不用	规则推出
 plans/kosmo-0.2.md:217	依赖	-	新页：依赖图 22 个节点，链深 8，每个任务的跨里程碑移交最多 3 项	规则推出
 plans/kosmo-0.2.md:421	排序	-	新页：P0 与 22 位，活动位 N=3	OD-U116
 plans/kosmo-0.2.md:466	预算	-	新页：22 个任务（S 3、M 19），59 个 PR，止损线 88.5	规则推出
