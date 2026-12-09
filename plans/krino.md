@@ -79,7 +79,7 @@ krino 从 0.1 起算。负责人已定立项即写定完整的版本结构（第
 - **对外的表态**：给 krepi 的表态与计划变更请求分三批，按 krepi 的决定点交（ADR-0087 决策 8）；krino 不改其他项目的计划页，对方的计划由对方的项目会话起草、负责人批准；krepi 某版实例化早于 krino 相应版本时，项目会话按清单单独交，到达时由当前版本的计划变更建行（同 kosmo 的“跨项目登记与参与行”）。
 - **合并**：krino 仓库的 PR 与它在 koine 的记录 PR，审查（按所属级别）与 CI 通过后，由 krino 的会话在 `worktrees/krino/<主题>`（koine 的记录 PR 在 `worktrees/koine/<主题>`）的 worktree 中以 noreply 身份本机 `--no-ff` 自行合并；计划变更、ADR、转公开、标签与改别的项目页面仍经负责人（负责人已定，第 37 题；ADR-0087 决策 4）。IF-25 证明一份在 kosmo 会签之后另经负责人批准（设计定，随 ADR-0087 审阅）。一个 PR 对应一个 Task ID，与判据无关的改动不超过改动行数的 20%（TS-15）。
 - **活动位核对**：同 kosmo。
-- **条文对应**：TS 规则中指向 System 或 krepi 的部分与 krino 对各条的读法，见 [读法表](../docs/governance/task-scoping.md#读法表) 的 krino 一列，现行读法以该表为准（ADR-0059）。
+- **条文对应**：TS 规则中指向 System 或 krepi 的部分与 krino 对各条的读法，见 [读法表](../docs/governance/task-scoping.md#读法表) 的 krino 一列，现行读法以该表为准（ADR-0059）；其中写“同 kosmo 一格中切换之后的读法”的格随 kosmo 一格改变（设计定，随 ADR-0087 审阅）。
 
 ### 钉版、补丁与跟进
 
