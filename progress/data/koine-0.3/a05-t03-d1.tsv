@@ -5,12 +5,12 @@ no	part	item	rule	basis
 4	file	文件名	读 `owner-answers-*.json`，以 `.v<数字>.json` 结尾的不读（`koine-03/` 与 `model-selection-2026-12/` 的 8 份，是 `koine-03/answer-files/format-fix-20261206.tsv` 就地改写时留下的原文件）；krepi 同目录的 `source-inventory.tsv`、kyto 的 `.bak` 由此不读	规则推出;各线答复
 5	file	同一路径	经几个所给目录读到的同一路径只读一次	设计定
 6	conform	合规格	照 `docs/governance/metadata.md#负责人的回答文件` 的键表：必填键齐、形状合，`number` 为列表或 `-`，写成字符串的不合（kosmo `owner-answers-kosmo-20261209T2113Z.json` 的 `"OD-U116"`）；带 `source` 的转换出的文件，必填的文字另容 `原文无`	规则推出;各线答复
-7	conform	读得出编号	不合规格而 `number` 为字符串、或为列表，其中有一项恰为“已决定”中的编号（DD-262 一类）：给它点到的决定记 `nonconforming`，`file` 写该文件	复核 1 中 1
+7	conform	读得出编号	不合规格而 `number` 读得出编号（整个字符串、或列表中的一项恰为“已决定”中的编号，DD-262 一类）：给它点到的决定记 `nonconforming`，`file` 写该文件	复核 1 中 1
 8	conform	读不出编号	没有 `answer_id` 或 `number`（DD-280 一类）、`number` 写成区间的字符串等：只在 `answer-files.tsv` 列出，不点到任何决定	复核 1 中 1
 9	copy	相同副本	`answer_id` 相同、SHA-256 也相同的几份只算一份（所给目录在前的先，同一目录取路径小的），其余记 `duplicate`	复核 1 中 2
 10	copy	内容不同	`answer_id` 相同而 SHA-256 不同的几份都记 `conflict`，它们点到的决定不填；清单中有的 `answer_id` 照第 11 行	复核 1 中 2
 11	manifest	清单	在 `--rev` 上读 `progress/data/koine-0.3/c00-t05-converted.tsv`：`answer_id` 为某行的文件，SHA-256 须等于该行的 `output_sha256`，不等记 `sha-mismatch`，不论路径（`koine-03/answer-files/converted-b1/` 一类的旧副本由此报出）；相等的几份以 `koine-03/answer-files/converted/<output>` 处的为准，其余照第 9 行	任务行;复核 1 中 2
-12	match	对上	余下合规格的文件，`number` 列表含“已决定”中一个决定的编号（导入器写出、表为已决定的 `decision.row`）即对上；`number` 为 `-` 的不对上，所以一个决定的题横跨几份而只有几份写了编号的，只对上写了的几份（如 kosmo 的 OD-U116）	任务行;规则推出
+12	match	对上	余下合规格的文件，`number` 列表含“已决定”中一个决定的编号（导入器写出、表为已决定的 `decision.row`）即对上；`number` 为 `-` 的不对上，所以一个决定的题横跨几份而只有几份写了编号的，只对上写了的几份（如 kosmo 的 OD-U116：三份 `-` 的不对上，`owner-answers-kosmo-20261209T2017Z.json` 对上，T2113Z 照第 7 行，结果为 `nonconforming`）	任务行;规则推出
 13	match	一份	填它相对项目组工件目录的路径与全部字节的 SHA-256	任务行
 14	match	多份	取 `answered_before` 最晚的一份，其余列进 `others`；区间读照任务行括注，最晚的一份分不出即不填	任务行;OD-D381
 15	result	次序	每个已决定的决定，`result` 依次取第一个成立的：`nonconforming`、`conflict`、`sha-mismatch`、`no-file`（没有对上）、`filled`（一份）、`latest`（多份分得出）、`undecidable`（分不出）；只有 `filled`、`latest` 填	设计定
