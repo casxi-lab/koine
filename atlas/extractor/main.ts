@@ -3,11 +3,13 @@
 // 1. Open the repositories (lib/context.ts) at origin/main (fallback main), or as the options say:
 //    `--ref <key>=<rev>` reads a repository at a revision, `--worktree <dir>` reads casxi-build's
 //    tracked files from a working tree (history from its HEAD); `--void-adr <nnnn>` (repeated) names
-//    an ADR number voided in the ledger, which ADR numbering takes as a gap (the CI entry gives them,
-//    ci/ledger-refs.ts; the extractor reads the ledger branch only for the projects in 台账,
-//    lib/ledger-view.ts, not its leases). A run that reads casxi-build at origin/main (the pusher's)
-//    or from a working tree and is given no `--void-adr` reads them itself, as the CI entry does, at
-//    the commit it reads (readVoidAdrs; DD-260). `--ledger-review <file>` names the result file of the
+//    an ADR number voided in the ledger, and `--leased-adr <nnnn>` one the ledger still leases, which
+//    ADR numbering takes as held (DD-265; the CI entry gives them, ci/ledger-refs.ts; the extractor
+//    reads the ledger branch only for the projects in 台账, lib/ledger-view.ts, not its leases). A run
+//    that reads casxi-build at origin/main (the pusher's) or from a working tree and is given neither
+//    reads them itself, as the CI entry does, at the commit it reads, whatever the effectivity table
+//    says, and logs what it read or why it read none (readLedgerAdrs; DD-260, DD-266).
+//    `--ledger-review <file>` names the result file of the
 //    periodic review of the ledger (`npm run -s ledger:review -- --out <file>`, koine/0.3/A05/T01 D4),
 //    whose diagnostics go into the bundle as they are, for /quality (the pusher gives it, OD-D279
 //    question 4).
@@ -76,7 +78,7 @@ import { extractSystem } from './sources/system.ts';
 import { buildTimeline, laTime, type TimelineResult } from './timeline.ts';
 import { writeBundle } from './write.ts';
 import { reviewDiagnostics } from '../ledger/review/file.ts';
-import { readLedgerRefs } from '../ci/ledger-refs.ts';
+import { adrsRead, readLedgerRefs } from '../ci/ledger-refs.ts';
 
 const ROOT = fileURLToPath(new URL('..', import.meta.url));
 
@@ -289,7 +291,7 @@ export function outputDir(out: string | undefined, env: Readonly<Record<string, 
   return resolve(ROOT, 'public/data');
 }
 
-const USAGE = 'usage: npm run sync -- [--out <dir>/data] [--ref <repository>=<revision>]... [--worktree <dir>] [--void-adr <nnnn>]... [--ledger-review <file>]';
+const USAGE = 'usage: npm run sync -- [--out <dir>/data] [--ref <repository>=<revision>]... [--worktree <dir>] [--void-adr <nnnn>]... [--leased-adr <nnnn>]... [--ledger-review <file>]';
 
 /** The options of `npm run sync`. */
 export interface SyncOptions {
@@ -301,6 +303,8 @@ export interface SyncOptions {
   worktree?: string;
   /** `--void-adr <nnnn>`: ADR numbers voided in the ledger (ExtractCtx.voidAdrs; the CI entry gives them). */
   voidAdrs?: number[];
+  /** `--leased-adr <nnnn>`: ADR numbers the ledger still leases (ExtractCtx.leasedAdrs; the CI entry gives them; DD-265). */
+  leasedAdrs?: number[];
   /** `--ledger-review <file>`, resolved from the cwd: the periodic review's result file, whose diagnostics join the bundle's. */
   ledgerReview?: string;
 }
@@ -310,13 +314,13 @@ export class UsageError extends Error {}
 
 /** Parse the command line of `npm run sync`; throws UsageError. */
 export function parseSyncArgs(argv: readonly string[]): SyncOptions {
-  let values: { out?: string; ref?: string[]; worktree?: string; 'void-adr'?: string[]; 'ledger-review'?: string };
+  let values: { out?: string; ref?: string[]; worktree?: string; 'void-adr'?: string[]; 'leased-adr'?: string[]; 'ledger-review'?: string };
   try {
     ({ values } = parseArgs({
       args: [...argv],
       options: {
         out: { type: 'string' }, ref: { type: 'string', multiple: true }, worktree: { type: 'string' }, 'void-adr': { type: 'string', multiple: true },
-        'ledger-review': { type: 'string' },
+        'leased-adr': { type: 'string', multiple: true }, 'ledger-review': { type: 'string' },
       },
       strict: true,
       allowPositionals: false,
@@ -336,32 +340,37 @@ export function parseSyncArgs(argv: readonly string[]): SyncOptions {
   if (values.worktree !== undefined && Object.hasOwn(revs, BUILD)) {
     throw new UsageError(`--worktree reads ${BUILD} from a working tree; it cannot be combined with --ref ${BUILD}=…`);
   }
-  const voidAdrs = (values['void-adr'] ?? []).map(v => {
-    if (!/^[0-9]{4}$/.test(v) || v === '0000') throw new UsageError(`--void-adr ${v}: expected an ADR number of four digits`);
+  const adrs = (flag: 'void-adr' | 'leased-adr') => (values[flag] ?? []).map(v => {
+    if (!/^[0-9]{4}$/.test(v) || v === '0000') throw new UsageError(`--${flag} ${v}: expected an ADR number of four digits`);
     return Number(v);
   });
+  const voidAdrs = adrs('void-adr');
+  const leasedAdrs = adrs('leased-adr');
   return {
     ...(values.out !== undefined ? { out: values.out } : {}),
     revs,
     ...(values.worktree !== undefined ? { worktree: resolve(values.worktree) } : {}),
     ...(voidAdrs.length > 0 ? { voidAdrs } : {}),
+    ...(leasedAdrs.length > 0 ? { leasedAdrs } : {}),
     ...(values['ledger-review'] !== undefined ? { ledgerReview: resolve(values['ledger-review']) } : {}),
   };
 }
 
 /**
- * The ADR numbers voided in the ledger for a run given none (DD-260): one that reads casxi-build at origin/main (the
- * pusher's run) or from a working tree (`--worktree`) reads them as the CI entry does (ci/ledger-refs.ts readLedgerRefs,
- * step 7 of ci/main.ts), at the commit it reads (origin/main's head, or the working tree's HEAD) and from that
- * repository's `origin/ledger`; a run given `--void-adr`, or reading casxi-build at `--ref` (the CI entry's own), takes
- * what it is given. Sets `ctx.voidAdrs` and returns the line to log; undefined when nothing was read.
+ * The ADR numbers of the ledger for a run given none (DD-260, DD-265, DD-266): one that reads casxi-build at
+ * origin/main (the pusher's run) or from a working tree (`--worktree`) reads them as the CI entry does
+ * (ci/ledger-refs.ts readLedgerRefs, step 7 of ci/main.ts), at the commit it reads (origin/main's head, or the working
+ * tree's HEAD) and from that repository's `origin/ledger`: the voided and the still leased, whatever the effectivity
+ * table says; a run given `--void-adr` or `--leased-adr`, or reading casxi-build at `--ref` (the CI entry's own), takes
+ * what it is given. Sets `ctx.voidAdrs` and `ctx.leasedAdrs` and returns the line to log: what was read, or that
+ * nothing was and why; undefined when it did not read.
  */
-export async function readVoidAdrs(ctx: Pick<ExtractCtx, 'build' | 'buildHead' | 'voidAdrs'>, opts: Pick<SyncOptions, 'revs' | 'voidAdrs'>): Promise<string | undefined> {
-  if (opts.voidAdrs !== undefined || Object.hasOwn(opts.revs, BUILD)) return undefined;
+export async function readLedgerAdrs(ctx: Pick<ExtractCtx, 'build' | 'buildHead' | 'voidAdrs' | 'leasedAdrs'>, opts: Pick<SyncOptions, 'revs' | 'voidAdrs' | 'leasedAdrs'>): Promise<string | undefined> {
+  if (opts.voidAdrs !== undefined || opts.leasedAdrs !== undefined || Object.hasOwn(opts.revs, BUILD)) return undefined;
   const refs = await readLedgerRefs(ctx.build.dir, ctx.buildHead);
   if (refs.voidAdrs.length > 0) ctx.voidAdrs = new Set(refs.voidAdrs);
-  const numbers = refs.voidAdrs.map(n => String(n).padStart(4, '0')).join(', ');
-  return `void ADR numbers of the ledger, read as the CI entry reads them at ${ctx.buildHead.slice(0, 7)}: ${numbers || 'none'}`;
+  if (refs.leasedAdrs.length > 0) ctx.leasedAdrs = new Set(refs.leasedAdrs);
+  return `ADR numbers of the ledger, read as the CI entry reads them at ${ctx.buildHead.slice(0, 7)}: ${adrsRead(refs)}`;
 }
 
 /** `npm run sync` with `argv` (the arguments after the script) and `env`; returns the exit code. */
@@ -389,6 +398,7 @@ export async function sync(argv: readonly string[], env: NodeJS.ProcessEnv = pro
   const timings: Timing[] = [];
   const opened = await timed(timings, 'open repositories', () => createContext({
     env, revs: opts.revs, ...(opts.worktree !== undefined ? { worktree: opts.worktree } : {}), ...(opts.voidAdrs ? { voidAdrs: opts.voidAdrs } : {}),
+    ...(opts.leasedAdrs ? { leasedAdrs: opts.leasedAdrs } : {}),
   }));
   const { ctx, close } = opened;
   try {
@@ -401,8 +411,8 @@ export async function sync(argv: readonly string[], env: NodeJS.ProcessEnv = pro
       console.log(`${info.key.padEnd(13)} ${info.ref.padEnd(11)} ${info.head.slice(0, 7)} ${info.headTime ?? ''} ${info.url}`);
     }
     if (opts.worktree !== undefined) console.log(`${BUILD} read from the working tree ${opts.worktree} (history from its HEAD)`);
-    const voids = await timed(timings, 'void ADR numbers', () => readVoidAdrs(ctx, opts));
-    if (voids !== undefined) console.log(voids);
+    const adrs = await timed(timings, 'ADR numbers of the ledger', () => readLedgerAdrs(ctx, opts));
+    if (adrs !== undefined) console.log(adrs);
 
     const generatedAt = laTime(Math.floor(Date.now() / 1000));
     const stageCounts: string[] = [], linkCounts: string[] = [];

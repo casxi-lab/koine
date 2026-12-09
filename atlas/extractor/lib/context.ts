@@ -32,11 +32,16 @@ export interface ExtractCtx extends ParseCtx {
   /** casxi-build's first-parent history as the extractor replays it; read it with `firstParentHistory`. */
   history?: History;
   /**
-   * ADR numbers voided in the ledger, which ADR numbering takes as gaps (sources/adrs.ts linkAdrs):
+   * ADR numbers voided in the ledger, which ADR numbering holds as placeholders (sources/adrs.ts linkAdrs):
    * `npm run sync -- --void-adr <nnnn>`, given by the CI entry from the ledger branch (ci/ledger-refs.ts),
-   * or read the same way by a run given none at origin/main or from a working tree (main.ts readVoidAdrs, DD-260).
+   * or read the same way by a run given none at origin/main or from a working tree (main.ts readLedgerAdrs, DD-260).
    */
   voidAdrs?: ReadonlySet<number>;
+  /**
+   * ADR numbers the ledger still leases, which ADR numbering takes as held as it does the voided ones (DD-265):
+   * `--leased-adr <nnnn>`, given and read as `voidAdrs` is.
+   */
+  leasedAdrs?: ReadonlySet<number>;
 }
 
 /**
@@ -191,10 +196,10 @@ export interface OpenedContext {
 /**
  * Open the repositories (REPO_KEYS by default) as `read` says and build the ExtractCtx at
  * casxi-build's head (a WorktreeSnapshot with `read.worktree`, and its BranchBase). `read.worktree`
- * and a revision of casxi-build exclude each other. `voidAdrs`: the ADR numbers voided in the ledger
- * (ExtractCtx.voidAdrs).
+ * and a revision of casxi-build exclude each other. `voidAdrs`, `leasedAdrs`: the ADR numbers voided and leased in the
+ * ledger (ExtractCtx.voidAdrs, ExtractCtx.leasedAdrs).
  */
-export async function createContext(opts: { keys?: readonly string[]; env?: NodeJS.ProcessEnv; voidAdrs?: readonly number[] } & ReadOptions = {}): Promise<OpenedContext> {
+export async function createContext(opts: { keys?: readonly string[]; env?: NodeJS.ProcessEnv; voidAdrs?: readonly number[]; leasedAdrs?: readonly number[] } & ReadOptions = {}): Promise<OpenedContext> {
   if (opts.worktree !== undefined && opts.revs && Object.hasOwn(opts.revs, BUILD)) {
     throw new Error(`a working tree and a revision of ${BUILD} cannot both be read`);
   }
@@ -218,6 +223,7 @@ export async function createContext(opts: { keys?: readonly string[]; env?: Node
     ...(branch ? { branch } : {}),
     history: new History(build, info.head, branch),
     ...(opts.voidAdrs && opts.voidAdrs.length > 0 ? { voidAdrs: new Set(opts.voidAdrs) } : {}),
+    ...(opts.leasedAdrs && opts.leasedAdrs.length > 0 ? { leasedAdrs: new Set(opts.leasedAdrs) } : {}),
   };
   return { ctx, diagnostics, close };
 }
