@@ -1,19 +1,31 @@
-no	cell	verdict	gate	reading	start	fails_before
-1	B1（`kalyx/0.3/F01`）	accept	不报	照读：版本与该编号	不报；B1 读	否
-2	B2（`kalyx/0.3/F01`、`kalyx/0.3/F02`）	accept	不报	照读两个编号	不报；B2 读	否
-3	B3（`kalyx/0.3/F01/T01–T03`）	accept	不报	照读，展开为 T01、T02、T03	不报；B3 读	否
-4	B4（`kalyx/0.3/V00–V01`）	accept	不报	照读，展开为 V00、V01	不报；B4 读	否
-5	C4（`krepi/0.2/F01`） / C5（`kalyx/0.9/F01`）	accept	不报：编号只认形状，不核定义与项目（同落点格的括注）	照读	不报；C4 读 / 不报；C5 读	否
-6	C7（`kalyx/0.3/F01`）、C8、C9	accept	不报	三个都读，C8、C9 只有版本	不报；C7 读、C8 读、C9 读	否
-7	X1（说明）、X2（`kalyx/0.2/V00`） / A1（说明）、A2（kalyx/0.2/V00）	error	报 X1（A1）的括注	X1（A1）不读，X2（A2）照读 kalyx/0.2/V00	不报；X1 不读、X2 不读 / 不报；A1 不读、A2 不读	门、读出
-8	D1（说明）、D2、D3	error	报 D1 的括注	D1 不读，D2、D3 照读	不报；D1 不读、D2 不读、D3 不读	门、读出
-9	B7（见 0.3 计划）	error	报	不读	不报；B7 不读	门
-10	B8（前提：X3）	error	报：L09 的括注只写编号	不读	不报；B8 读	门、读出
-11	B5（`kalyx/0.3/V00`–`kalyx/0.3/V01`）	error	报：两端全号不认（OD-D362）	不读	不报；B5 不读	门
-12	B6（`kalyx/0.3/F01/T03–T01`）	error	报：倒序	不读	不报；B6 不读	门
-13	C1（`kalyx/0.3/F1`）	error	报	不读	不报；C1 不读	门
-14	C3（`kalyx/0.3/F01/T01 – T03`）	error	报	不读	不报；C3 不读	门
-15	C2（`kalyx/0.3/F01`、说明）	error	报	不读	不报；C2 不读	门
-16	B9（`kalyx/0.3/F01`）（说明）	error	报：代码之后只有一个括注	不读	不报；B9 不读	门
-17	C0（）	error	报	不读	不报；C0 不读	门
-18	C6(`kalyx/0.3/F01`)	unchanged	照旧报不是代码列表	照旧整行不读	报；C6 不读	否
+no	table	column	cell	verdict	gate	reading	start	fails_before
+1	L09	代码	B1（`kalyx/0.3/F01`）	accept	不报	照读：版本与该编号	不报；B1 读	否
+2	L09	代码	B2（`kalyx/0.3/F01`、`kalyx/0.3/F02`）	accept	不报	照读两个编号	不报；B2 读	否
+3	L09	代码	B3（`kalyx/0.3/F01/T01–T03`）	accept	不报	照读，展开为 T01、T02、T03	不报；B3 读	否
+4	L09	代码	B4（`kalyx/0.3/V00–V01`）	accept	不报	照读，展开为 V00、V01	不报；B4 读	否
+5	L09	代码	C4（`krepi/0.2/F01`） / C5（`kalyx/0.9/F01`）	accept	不报：编号只认形状，不核定义，不限本项目（项目键照认；同落点格的括注）	照读	不报；C4 读 / 不报；C5 读	否
+6	L09	代码	C7（`kalyx/0.3/F01`）、C8、C9	accept	不报	三个都读，C8、C9 只有版本	不报；C7 读、C8 读、C9 读	否
+7	L09	代码	X1（说明）、X2（`kalyx/0.2/V00`） / A1（说明）、A2（kalyx/0.2/V00）	error	报 X1（A1）的括注	X1（A1）不读，X2（A2）照读 kalyx/0.2/V00	不报；X1 不读、X2 不读 / 不报；A1 不读、A2 不读	门、读出
+8	L09	代码	D1（说明）、D2、D3	error	报 D1 的括注	D1 不读，D2、D3 照读	不报；D1 不读、D2 不读、D3 不读	门、读出
+9	L09	代码	B7（见 0.3 计划）	error	报	不读	不报；B7 不读	门
+10	L09	代码	B8（前提：X3）	error	报：L09 的括注只写编号	不读	不报；B8 读	门、读出
+11	L09	代码	B5（`kalyx/0.3/V00`–`kalyx/0.3/V01`）	error	报：两端全号不认（OD-D362）	不读	不报；B5 不读	门
+12	L09	代码	B6（`kalyx/0.3/F01/T03–T01`）	error	报：倒序	不读	不报；B6 不读	门
+13	L09	代码	C1（`kalyx/0.3/F1`）	error	报	不读	不报；C1 不读	门
+14	L09	代码	C3（`kalyx/0.3/F01/T01 – T03`）	error	报	不读	不报；C3 不读	门
+15	L09	代码	C2（`kalyx/0.3/F01`、说明）	error	报	不读	不报；C2 不读	门
+16	L09	代码	B9（`kalyx/0.3/F01`）（说明）	error	报：代码之后只有一个括注	不读	不报；B9 不读	门
+17	L09	代码	C0（）	error	报	不读	不报；C0 不读	门
+18	L09	代码	C6(`kalyx/0.3/F01`)	unchanged	照旧报不是代码列表	照旧整行不读	报；C6 不读	否
+19	L09	代码	E1 （`kalyx/0.3/F01`）	accept	不报：代码与括注之间的空格照现行接受（同 trailingBracket 的 trimEnd）	照读	不报；E1 读	否
+20	L09	代码	E2（`kalyx/0.3/F01`（说明））、E3	error	报 E2 的括注：括注中再套括号，照其余括注	E2 不读，E3 照读	报；E2 不读、E3 不读	读出
+21	L09	代码	E4（`kalyx/0.3/F01`)	unchanged	照旧报不是代码列表（一段不是代码）	照旧整行不读	报；E4 不读	否
+22	L09	版本	0.3 之后	error	报：不是版本（值类型“版本”，现行同）	整行不读：G1、G2 都不读	报；G1 读、G2 读	读出
+23	L09	版本	0.3 起	unchanged	照旧报不是版本	照旧整行不读	报；G3 不读	否
+24	L09	版本	0.2–0.3	unchanged	照旧报不是版本	照旧整行不读	报；G4 不读	否
+25	L09	版本	0.9	error	报：不是 kalyx 版本表的一行（现行同）	整行不读：G5 不读	报；G5 读	读出
+26	T37	代码	KO01（说明）、KO02 / KO01（`krepi/0.2/F01`）、KO02	error	报该格：T37 的代码之后不写括注	代码清单的核对照列括注外的 KO01、KO02（同门的“个数”），与落点相符	不报；核对与落点相符 / 不报；核对与落点相符	门
+27	T37	代码	KO01（见 KO03）、KO02	error	报该格	核对只列括注外的 KO01、KO02，括注中的 KO03 不计	不报；核对另列 KO03（scope-count-mismatch）	门、读出
+28	T37	代码	KO01、KO02	accept	不报	核对列 KO01、KO02，与落点相符	不报；核对与落点相符	否
+29	L11	代码	S01（说明）、S02 / S01（`kyto/0.1/E00`）、S02	error	报该格：L11 的代码之后不写括注（实例化编号写在落点格）	该条目的 codes 不读（整格，OD-D319 第 4 题），其余各格照读	不报；codes 读 S01、S02 / 不报；codes 读 S01、S02	门、读出
+30	L11	代码	S01、S02	accept	不报	照读 S01、S02	不报；codes 读 S01、S02	否
