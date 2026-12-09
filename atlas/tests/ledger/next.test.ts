@@ -10,6 +10,7 @@ import {
   activeSlots, budgetText, initialSlots, keyText, nextSteps, planView, readBudget,
   type LedgerFacts, type NextStepsFn, type PlanRecord, type PlanStage, type PlanTask,
 } from '../../shared/ledger/next.ts';
+import { guard } from '../../shared/ledger/guards.ts';
 import { replay, type LedgerEvent } from '../../shared/ledger/projection.ts';
 import { ACTOR, spec } from './agent-fixture.ts';
 
@@ -532,6 +533,32 @@ describe('the plan view of the guards and the reconciler (no 73–75)', () => {
     expect([v.stageClosed('koine'), v.stageClosed('krepi')]).toEqual([false, undefined]);
     expect(v.inActiveSlot('krepi/0.1/F00/T00')).toBeUndefined();
     expect(planView([{ ...plan, closed: true }], p => l.facts(p), new Map([['koine', '0.3']])).stageClosed('koine')).toBe(true);
+  });
+
+  it('a task whose batches ran before the import (records, no batch event) opens the batch after its last record: the function, the plan view and the guard agree (批号连续; the D5 trial, batch 6)', () => {
+    const A = K(0);
+    // Five batches merged before the import: the ledger holds the start (replayed from the start record) and no batch.open.
+    const records = [rec(A, 'start', { batches: { 5: [], 6: ['D2'] } }), ...[1, 2, 3, 4, 5].map(b => rec(A, 'batch', { batch: b }))];
+    const plan = stage('koine', '0.3', [task(A)], records);
+    const l = new Ledger().slots('koine', 1).start(A).check(A, ['D1']);
+    const r = nextSteps(plan, l.facts('koine'));
+    expect(r.tasks.get(A)!.step).toMatchObject({ kind: 'open-batch', batch: 6, criteria: ['D2'] });
+    expect(r.items[0].criteria).toBe('批 6，D2');
+    const v = planView([plan], p => l.facts(p), new Map([['koine', '0.3']]));
+    expect([v.previousRecordMerged(A), v.lastRecordedBatch(A), v.lastRecordedBatch('krepi/0.1/F00/T00')]).toEqual([true, 5, undefined]);
+    const judge = (events: LedgerEvent[], batch: number, mode: string) => guard({
+      spec, state: replay(spec, events), plan: v, effectivity: () => (mode === 'shadow' ? '影子' : '台账'), writer: 'koine',
+    }, { type: 'batch.open', project: 'koine', subject: A, mode, source: 'session', actor: ACTOR, payload: { batch, criteria: ['D2'] } })?.reason ?? null;
+    // After the cutover (main group) and in a shadow trial (the reconciler's start in the shadow group) alike.
+    const shadow = l.events.map(e => (e.type === 'slots.set' ? e : { ...e, mode: 'shadow' }));
+    for (const [events, mode] of [[l.events, 'ledger'], [shadow, 'shadow']] as const) {
+      expect(judge(events, 6, mode)).toBeNull();
+      expect(judge(events, 1, mode)).toBe(`${A}'s next batch is 6, not 1`);
+    }
+    // A batch the ledger opened after the import counts as before: once batch 6 is open, 7 follows its record.
+    const opened = new Ledger().slots('koine', 1).start(A).open(A, 6);
+    expect(nextSteps(stage('koine', '0.3', [task(A)], [...records, rec(A, 'batch', { batch: 6 })]), opened.facts('koine')).tasks.get(A)!.step).toMatchObject({ kind: 'open-batch', batch: 7 });
+    expect(nextSteps(plan, opened.facts('koine')).tasks.get(A)!.step).toMatchObject({ kind: 'in-flight', batch: 6 });
   });
 });
 
