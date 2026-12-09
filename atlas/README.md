@@ -1568,7 +1568,7 @@ working tree, its index or the repository.
 ```sh
 npm run -s parse -- [--worktree <dir>] [--out <file>] [<path>...]
 npm run -s parse -- --changed <from> <to> [--worktree <dir>]
-npm run -s parse -- --measure --cache <dir> --edit <path> --add <path> [--worktree <dir>]
+npm run -s parse -- --measure --cache <dir> [--edit <path>] [--add <path>] [--worktree <dir>]
 ```
 
 - The working tree defaults to the one this `atlas/` is in. Paths select the files at or under
@@ -1578,8 +1578,9 @@ npm run -s parse -- --measure --cache <dir> --edit <path> --add <path> [--worktr
   `added`, `modified`, `deleted`; a rename is a deletion and an addition).
 - `--measure`: the time of a cold run (the whole working tree with the empty cache `--cache`) and
   of a warm run right after it, with a line appended to `--edit` and a new file at `--add` held in
-  memory (nothing is written): `{ files, markdown, tsv, cold: { ms, parsed }, warm: { ms, parsed } }`,
-  where `parsed` counts the files parsed rather than read from the cache.
+  memory (nothing is written; at least one of the two, so each change can be timed alone):
+  `{ files, markdown, tsv, cold: { ms, parsed }, warm: { ms, parsed, edited?, added? } }`, where
+  `parsed` counts the files parsed rather than read from the cache.
 - Exit status: 0 on success; 1 when `--worktree` is not the top of a git working tree or a commit
   does not resolve; 2 on a usage error (an unknown option, `--out` inside the working tree or at a
   path no file can be written at, with the reason: a component of the path that is a file, or

@@ -7,9 +7,10 @@
 //       every file of the working tree (or those at or under the paths given): ParsedWorkspace
 //   npm run -s parse -- --changed <from> <to> [--worktree <dir>]
 //       the files whose content differs between two commits: ChangedFiles
-//   npm run -s parse -- --measure --cache <dir> --edit <path> --add <path> [--worktree <dir>]
+//   npm run -s parse -- --measure --cache <dir> [--edit <path>] [--add <path>] [--worktree <dir>]
 //       timings: the whole working tree with an empty cache (cold), then again with the cache filled
-//       and, in memory only, a line appended to --edit and a new file at --add (warm)
+//       and, in memory only, a line appended to --edit and a new file at --add (warm); at least one
+//       of the two (one alone: the single-file changes of koine/0.3/A02/T00 D2)
 //
 // The working tree defaults to the one this atlas/ is in. The types are in shared/parse.ts. Exit
 // code 0 on success, 1 when the directory is not a git working tree or a commit does not resolve,
@@ -43,7 +44,7 @@ const usage = (msg: string): Run => ({
   stdout: '',
   stderr: `parse: ${msg}\nusage: npm run -s parse -- [--worktree <dir>] [--out <file>] [<path>...]\n`
     + '       npm run -s parse -- --changed <from> <to> [--worktree <dir>]\n'
-    + '       npm run -s parse -- --measure --cache <dir> --edit <path> --add <path> [--worktree <dir>]\n',
+    + '       npm run -s parse -- --measure --cache <dir> [--edit <path>] [--add <path>] [--worktree <dir>]\n',
 });
 
 /**
@@ -145,7 +146,7 @@ export async function parseCommand(argv: string[]): Promise<Run> {
 
   if (o.measure) {
     if (positionals.length > 0) return usage('--measure reads the whole working tree');
-    if (o.cache === undefined || o.edit === undefined || o.add === undefined) return usage('--measure needs --cache, --edit and --add');
+    if (o.cache === undefined || (o.edit === undefined && o.add === undefined)) return usage('--measure needs --cache and --edit, --add or both');
     const cache = resolve(o.cache);
     if (existsSync(cache) && readdirSync(cache).length > 0) return usage(`--cache ${o.cache} is not empty`);
     return emit(await measure(dir, cache, o.edit, o.add));
@@ -160,11 +161,11 @@ export interface Measurement {
   markdown: number;
   tsv: number;
   cold: { ms: number; parsed: number };
-  warm: { ms: number; parsed: number; edited: string; added: string };
+  warm: { ms: number; parsed: number; edited?: string; added?: string };
 }
 
 /** The --measure readings (the cache directory is set for this process). */
-async function measure(dir: string, cache: string, edit: string, add: string): Promise<Measurement> {
+async function measure(dir: string, cache: string, edit: string | undefined, add: string | undefined): Promise<Measurement> {
   const saved = process.env.ATLAS_CACHE;
   process.env.ATLAS_CACHE = cache;
   try {
@@ -175,11 +176,12 @@ async function measure(dir: string, cache: string, edit: string, add: string): P
     const coldMs = performance.now() - t;
     const coldParsed = parsed;
 
-    const original = await readFile(join(dir, edit), 'utf8');
-    const overrides = new Map<string, string | null>([
-      [edit, `${original.endsWith('\n') ? original : `${original}\n`}- measure: one more line\n`],
-      [add, MEASURE_RECORD],
-    ]);
+    const overrides = new Map<string, string | null>();
+    if (edit !== undefined) {
+      const original = await readFile(join(dir, edit), 'utf8');
+      overrides.set(edit, `${original.endsWith('\n') ? original : `${original}\n`}- measure: one more line\n`);
+    }
+    if (add !== undefined) overrides.set(add, MEASURE_RECORD);
     parsed = 0;
     t = performance.now();
     await parseWorkspace(dir, { overrides, onParse: count });
@@ -191,7 +193,7 @@ async function measure(dir: string, cache: string, edit: string, add: string): P
       markdown: kinds('markdown'),
       tsv: kinds('tsv'),
       cold: { ms: Math.round(coldMs), parsed: coldParsed },
-      warm: { ms: Math.round(warmMs), parsed, edited: edit, added: add },
+      warm: { ms: Math.round(warmMs), parsed, ...(edit !== undefined ? { edited: edit } : {}), ...(add !== undefined ? { added: add } : {}) },
     };
   } finally {
     if (saved === undefined) delete process.env.ATLAS_CACHE;

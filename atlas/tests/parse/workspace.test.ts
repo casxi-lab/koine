@@ -170,6 +170,18 @@ describe('npm run parse', () => {
     expect(readFileSync(join(repo, 'README.md'), 'utf8')).toBe('# Readme\n\nchanged\n');
   });
 
+  it('measures one change alone: an edit, or an added file (koine/0.3/A02/T00 D2)', async () => {
+    const edit = await parseCommand(['--worktree', repo, '--measure', '--cache', join(tmp.dir, 'measure-edit'), '--edit', 'README.md']);
+    expect(edit.code).toBe(0);
+    expect(JSON.parse(edit.stdout).warm).toMatchObject({ parsed: 1, edited: 'README.md' });
+    expect(JSON.parse(edit.stdout).warm).not.toHaveProperty('added');
+    const add = await parseCommand(['--worktree', repo, '--measure', '--cache', join(tmp.dir, 'measure-add'), '--add', 'progress/new.md']);
+    expect(add.code).toBe(0);
+    expect(JSON.parse(add.stdout).warm).toMatchObject({ parsed: 1, added: 'progress/new.md' });
+    expect(JSON.parse(add.stdout).warm).not.toHaveProperty('edited');
+    expect((await parseCommand(['--worktree', repo, '--measure', '--cache', join(tmp.dir, 'measure-none')])).code).toBe(2);
+  });
+
   it('rejects usage errors and directories that are not a working tree', async () => {
     const code = async (...args: string[]) => (await parseCommand(args)).code;
     expect(await code('--worktree', repo, '--out', join(repo, 'x.json'))).toBe(2);
