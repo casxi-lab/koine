@@ -171,6 +171,7 @@ describe('PerformanceMilestone', () => {
   // of the COMPLETE rule reads for the milestone as for the task); in other streams both are reported.
   const PLAN_TEXT = [
     '# kosmo 0.2', '', '| ID | 成果 | 关闭条件 |', '| --- | --- | --- |', '| kosmo/0.2/P00 | 性能实验 | 本节任务全部 COMPLETE |', '',
+    '### kosmo/0.2/P00 性能实验', '',
     '| Task ID | 交付物 | 验收依赖 | 完成判据 | 不含 | 预算 |', '| --- | --- | --- | --- | --- | --- |',
     '| kosmo/0.2/P00/T00 | 实验甲 | — | D1：测量 | — | S |', '| kosmo/0.2/P00/T01 | 实验乙 | — | D1：测量 | — | S |', '',
     '## 推进队列', '', '| 位次 | Task ID | 目标 |', '| --- | --- | --- |', '| 1 | `kosmo/0.2/P00/T00` | 实验甲 |', '| 2 | `kosmo/0.2/P00/T01` | 实验乙 |', '',
@@ -301,6 +302,7 @@ describe('NextSteps', () => {
     const items = Array.from({ length: 6 }, (_, i) => `${i + 1}. \`kosmo/0.2/P00/T0${(i + 1) % 2}\`（活动）：D1；剩余预算 S，1 PR，用 0。\n`).join('');
     t.write('plans/kosmo-0.2.md', [
       '# kosmo 0.2', '', '| ID | 成果 | 关闭条件 |', '| --- | --- | --- |', '| kosmo/0.2/P00 | 性能实验 | 本节任务全部 COMPLETE |', '',
+      '### kosmo/0.2/P00 性能实验', '',
       '| Task ID | 交付物 | 验收依赖 | 完成判据 | 不含 | 预算 |', '| --- | --- | --- | --- | --- | --- |',
       '| kosmo/0.2/P00/T00 | 实验甲 | — | D1：测量 | — | S |', '| kosmo/0.2/P00/T01 | 实验乙 | — | D1：测量 | — | S |', '',
       '## 推进队列', '', '| 位次 | Task ID | 目标 |', '| --- | --- | --- |', '| 1 | `kosmo/0.2/P00/T00` | 实验甲 |', '| 2 | `kosmo/0.2/P00/T01` | 实验乙 |', '',
@@ -330,6 +332,7 @@ const slotsSection = (count: string | number, decision = '—') => `## 活动位
 function stagePages(project: string, stream: string, count: number, items: [number, string][], slots = ''): [string, string] {
   const tasks = Array.from({ length: count }, (_, n) => `${project}/0.2/${stream}00/T${String(n).padStart(2, '0')}`);
   const plan = `# ${project} 0.2\n\n| ID | 成果 | 关闭条件 |\n| --- | --- | --- |\n| ${project}/0.2/${stream}00 | 成果 | 本节任务全部 COMPLETE |\n\n`
+    + `### ${project}/0.2/${stream}00 成果\n\n`
     + '| Task ID | 交付物 | 验收依赖 | 完成判据 | 不含 | 预算 |\n| --- | --- | --- | --- | --- | --- |\n'
     + tasks.map(task => `| ${task} | 交付 | — | D1：交付 | — | S |\n`).join('')
     + '\n## 推进队列\n\n| 位次 | Task ID | 目标 |\n| --- | --- | --- |\n'

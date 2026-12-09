@@ -19,7 +19,7 @@
 import { posix } from 'node:path';
 import { normRepo, scanRefs, STREAMS } from '../../shared/ids.ts';
 import type {
-  Artifact, ContextEntry, Day, Diagnostic, Doc, EntityId, HistoryRecord, Md, ProjectId, RecordKind,
+  Artifact, ContextEntry, Day, Diagnostic, Doc, EntityId, HistoryRecord, Md, ProjectId, RecordKind, RecordReview, Result,
 } from '../../shared/model.ts';
 import { ARCHIVE_DIR, isArchiveMove, isPureArchiveMove, originalPath } from '../lib/archive.ts';
 import { BUILD, diag, emptyPart, firstParentHistory, type ExtractCtx, type ParseCtx, type Part } from '../lib/context.ts';
@@ -2041,6 +2041,48 @@ class RecordReader {
     if (enumerated(rules?.sampleEvent, d.event)) { r.extra.event = d.event; fm('event'); }
     const context = strs(d.context);
     if (context) r.extra.context = context.map(parseContextEntry);
+    this.applyNewKeys(r, d);
+  }
+
+  /**
+   * The keys of ADR-0081 that no older field holds (S01; the fields of HistoryRecord after
+   * `answers`'s comment): read as written when the value has the key's shape, else not read; a key
+   * the record does not write stays absent (a missing key is none, not 0).
+   */
+  private applyNewKeys(r: ParsedRecord, d: Record<string, unknown>): void {
+    const strs = (v: unknown): string[] | undefined => (Array.isArray(v) && v.every(x => typeof x === 'string') ? v as string[] : undefined);
+    const nat = (v: unknown): number | undefined => (typeof v === 'number' && Number.isInteger(v) && v >= 0 ? v : undefined);
+    const map = <T>(v: unknown, item: (x: unknown) => x is T): Record<string, T> | undefined => {
+      if (v === null || typeof v !== 'object' || Array.isArray(v)) return undefined;
+      const e = Object.entries(v as Record<string, unknown>);
+      return e.every(([, x]) => item(x)) ? Object.fromEntries(e) as Record<string, T> : undefined;
+    };
+    const repo = (x: string) => x.replace(/^([a-z][a-z-]*)(?=[#@])/, k => normRepo(k));
+    const others = strs(d.criteria_others);
+    if (others) r.criteriaOthers = others;
+    const used = nat(d.budget_used);
+    if (used !== undefined) r.budgetUsed = used;
+    const budgetPrs = strs(d.budget_prs);
+    if (budgetPrs) r.budgetPrs = budgetPrs.map(repo);
+    const gate = nat(d.gate_runs_used);
+    if (gate !== undefined) r.gateRunsUsed = gate;
+    const rows = map(d.artifact_rows, (x): x is number => nat(x) !== undefined);
+    if (rows) r.artifactRows = rows;
+    const sums = map(d.artifact_sha256, (x): x is string => typeof x === 'string');
+    if (sums) r.artifactSha256 = sums;
+    for (const key of ['absorbs', 'rejects', 'defers'] as const) {
+      const v = strs(d[key]);
+      if (v) r[key] = v;
+    }
+    const plan = map(d.batches, (x): x is string[] => strs(x) !== undefined);
+    if (plan) r.batchPlan = plan;
+    if (Array.isArray(d.reviews)) {
+      const reviews = d.reviews.map(x => review(x, repo));
+      if (reviews.every(x => x !== undefined)) r.reviews = reviews as RecordReview[];
+    }
+    if (typeof d.result === 'string' && d.result !== '') r.result = d.result as Result;
+    const answers = strs(d.answers);
+    if (answers) r.answers = answers;
   }
 
   private extraCriteria?: string[];
@@ -2133,6 +2175,22 @@ class RecordReader {
     record.confidence = overallConfidence(record, kindR, this.legacy);
     return record;
   }
+}
+
+/** One item of `reviews` (ADR-0081 decision 16) when it has the item's shape, else undefined; `repo` names `koine` `casxi-build`. */
+function review(x: unknown, repo: (s: string) => string): RecordReview | undefined {
+  if (x === null || typeof x !== 'object' || Array.isArray(x)) return undefined;
+  const v = x as Record<string, unknown>;
+  const str = (k: string) => (typeof v[k] === 'string' ? v[k] as string : undefined);
+  if (typeof v.round !== 'number' || !Number.isInteger(v.round) || !str('role') || !str('verdict') || !str('sha256')) return undefined;
+  return {
+    round: v.round, role: str('role')!,
+    ...(str('lens') ? { lens: str('lens')! } : {}),
+    ...(str('commit') ? { commit: repo(str('commit')!) } : {}),
+    ...(str('draft_sha256') ? { draftSha256: str('draft_sha256')! } : {}),
+    verdict: str('verdict')!, sha256: str('sha256')!,
+    ...(str('pr') ? { pr: repo(str('pr')!) } : {}),
+  };
 }
 
 function overallConfidence(r: ParsedRecord, kind: KindResult, legacy: boolean): Confidence {

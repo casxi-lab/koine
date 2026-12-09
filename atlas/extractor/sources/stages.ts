@@ -75,7 +75,7 @@ import { diag, emptyPart, isMarkdownDocument, type ExtractCtx, type ParseCtx, ty
 import { compareStages, ledgerSrc, ledgerViewOf, renderedPage } from '../lib/ledger-view.ts';
 import { bindTable, historyRun } from '../lib/spec.ts';
 import { proseLines } from './front-matter.ts';
-import { queueTable } from './plans-stage.ts';
+import { queueTable, taskTables } from './plans-stage.ts';
 import { bare, IDENT, LETTERS, sectionSpan, STREAMS, typedRows } from './stage-read.ts';
 import { checkOverview, checkStagePages, currentStatusPages, type StageRead } from './stage-pages.ts';
 import { checkLedger, LEDGER } from './id-ledger.ts';
@@ -329,6 +329,11 @@ function checkProject(p: StageProject, input: StagesInput, docs: ReadonlyMap<str
   for (const plan of sorted([...input.files.keys()].filter(k => stageFile.test(k)))) {
     const m = stageFile.exec(plan)!;
     const stage: [number, number] = [Number(m[1]), Number(m[2])];
+    /** A milestone ID of this stage (the section titles taskTables reads). */
+    const isStageMilestone = (id: string) => {
+      const w = g.ident.exec(id);
+      return !!w && w[5] === undefined && Number(w[1]) === stage[0] && Number(w[2]) === stage[1];
+    };
     const label = `${m[1]}.${m[2]}`;
     stages.push(label);
     const legacy = input.closed?.has(plan) ?? false;
@@ -362,7 +367,11 @@ function checkProject(p: StageProject, input: StagesInput, docs: ReadonlyMap<str
       if (index) read[page.kind] = page.path;
       const span = page.kind === 'plan' && index ? sectionSpan(prose.get(page.path)!, 2, '取消的任务') : undefined;
       if (page.kind === 'plan' && index) allowed.set(page.path, span);
-      const rows = page.kind === 'plan' ? typedRows(doc, ['T01', 'T02', 'T05'], legacy) : typedRows(doc, ['T08', 'T09'], legacy);
+      // A plan page's task rows are those of the task tables in its milestone sections, as the entities read them (taskTables, 0.3's DD-221).
+      const rows = page.kind === 'plan'
+        ? [...typedRows(doc, ['T01', 'T05'], legacy), ...taskTables(doc, isStageMilestone, legacy).flatMap(x => x.tables.flatMap(({ t }) => t.rows.map(r => ({ line: r.line, cells: r.cells.map(bare) }))))]
+          .sort((a, b) => a.line - b.line)
+        : typedRows(doc, ['T08', 'T09'], legacy);
       for (const { line, cells } of rows) {
         if (cells.length === 0 || !cells[0].startsWith(`${name}/`)) continue;
         const id = cells[0];

@@ -646,3 +646,20 @@ describe('front matter is authoritative over the header prose', () => {
     }
   });
 });
+
+describe('the baseline written as the spec writes a commit (0.3\'s DD-200)', () => {
+  const read = (raw: string) => parseBaselines(raw, 1).map(b => [b.repo, b.sha, b.primary]);
+  it('reads 仓库键@提交 without backticks and the whole reference in a code span', () => {
+    // As the gate's suggested rewrite of main@ writes it (koine@913bf36c:atlas/extractor/gate.ts:99).
+    expect(read('koine@abc12345（开工）；krepi@def5678')).toEqual([['koine', 'abc12345', true], ['krepi', 'def5678', true]]);
+    expect(read('`koine@abc12345`；写作时 `koine@0123abcd`')).toEqual([['koine', 'abc12345', true], ['koine', '0123abcd', false]]);
+    // The SHA in backticks, as before, and the forms mixed, in the order written.
+    expect(read('kyto@def5678；koine@`abc12345`')).toEqual([['kyto', 'def5678', true], ['koine', 'abc12345', true]]);
+  });
+  it('reads no citation, no commit after the first sentence and no main@ without a repository', () => {
+    expect(read('koine@abc12345。例子中的 `krepi@e099b40` 取自其开工记录；引文写作 `koine@abc12345:plans/x.md:3`')).toEqual([['koine', 'abc12345', true]]);
+    expect(read('引文写作 `koine@abc12345:plans/x.md:3`；main@abc12345；`main@0123abcd`')).toEqual([]);
+    // In the first sentence's brackets: the 。 there does not end it.
+    expect(read('koine@abc12345（写作时 koine@0123abcd。）')).toEqual([['koine', 'abc12345', true], ['koine', '0123abcd', false]]);
+  });
+});

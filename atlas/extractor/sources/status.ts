@@ -173,6 +173,8 @@ export interface StatusPageInfo {
    * error `slot-count-unparsed`).
    */
   slots?: number;
+  /** The other two cells of that row (T54): the decision that set N (none for "—") and the day it took effect, when written so. */
+  slotsSet?: { decision?: EntityId; day?: Day };
 }
 
 export interface StatusPage {
@@ -626,7 +628,10 @@ export function parseStatusPage(text: string, src: SourceRef, opts: StatusPageOp
     return result;
   }
   const slots = parseSlotCount(ctx);
-  if (slots !== undefined) page.slots = slots;
+  if (slots !== undefined) {
+    page.slots = slots.count;
+    if (slots.decision || slots.day) page.slotsSet = { ...(slots.decision ? { decision: slots.decision } : {}), ...(slots.day ? { day: slots.day } : {}) };
+  }
   if (!opts.rendered) result.next = parseNext(ctx);
   result.ownerDecisions = parseOwnerDecisions(ctx);
   const register = parseFindings(ctx);
@@ -876,14 +881,21 @@ function splitTags(tags: string): string[] {
  * (the initial value); on a current page sources/stage-pages.ts reports it (error `slot-count-unparsed`, the checker's
  * judgment, koine/0.3/A01/T01 batch 2).
  */
-function parseSlotCount(ctx: PageCtx): number | undefined {
+function parseSlotCount(ctx: PageCtx): { count: number; decision?: EntityId; day?: Day } | undefined {
   const { doc } = ctx;
   const section = doc.allSections().find(s => s.depth === 2 && s.title === '活动位数');
   if (!section) return undefined;
   const rows = typed(ctx, 'T54', section).flatMap(({ t, b }) => t.rows.map(row => ({ b, row })));
   const cell = rows.length === 1 ? plainOfCol(rows[0].b, rows[0].row, 0)?.trim() : undefined;
   if (cell === undefined || !/^[1-9]\d*$/.test(cell)) return undefined;
-  return Number(cell);
+  // 决定 (a decision number, or "—" for the initial value) and 日期 (T54; ADR-0079 decision 2).
+  const decision = plainOfCol(rows[0].b, rows[0].row, 1)?.trim() ?? '';
+  const day = plainOfCol(rows[0].b, rows[0].row, 2)?.trim() ?? '';
+  return {
+    count: Number(cell),
+    ...(/^OD-[A-Z]?\d+$/.test(decision) ? { decision } : {}),
+    ...(/^\d{4}-\d{2}-\d{2}$/.test(day) ? { day } : {}),
+  };
 }
 
 function parseNext(ctx: PageCtx): NextItem[] {

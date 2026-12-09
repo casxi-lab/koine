@@ -115,6 +115,8 @@ function run(project: ProjectId, stage: string, planText: string, pageText: stri
   return {
     queueLines: p.tasks.filter(t => t.queueLine !== undefined).length,
     slots: sp.page.slots,
+    /** The version's row of 活动位数 as written (T54; koine/0.3/A02/T00 no 31–33). */
+    activeSlots: (out.core.entities.find(e => e.id === version.id) as Version | undefined)?.activeSlots,
     computed: tasks.filter(t => t.activeComputed).map(t => t.id).sort(),
     mismatches: out.core.diagnostics.filter(d => d.code === 'active-slot-mismatch').map(d => d.message),
     warnings: [...p.diagnostics, ...sp.diagnostics].filter(d => d.level !== 'info').map(d => `${d.code}: ${d.message}`),
@@ -207,8 +209,16 @@ describe('N from the 活动位数 section (T54)', () => {
   it('without the section: the initial value 3', () => {
     for (const [project, stage, stream] of [['krepi', '0.1', 'F'], ['kalyx', '0.2', 'F'], ['kosmo', '0.1', 'F'], ['kyto', '0.1', 'E']] as const) {
       const { q, r } = other(project, stage, stream, undefined);
-      expect([project, r.slots, r.computed, r.mismatches]).toEqual([project, undefined, sorted(q.runnable.slice(0, 3)), []]);
+      expect([project, r.slots, r.computed, r.mismatches, r.activeSlots]).toEqual([project, undefined, sorted(q.runnable.slice(0, 3)), [], undefined]);
     }
+  });
+
+  it('the row on the version: N, the decision that set it (none for —) and the day (koine/0.3/A02/T00 no 31–33)', () => {
+    expect(other('krepi', '0.1', 'F', 4).r.activeSlots).toEqual({ count: 4, day: '2026-12-04' });
+    const q = queueOf('kalyx', '0.2', 'F');
+    const body = '| 活动位数 | 决定 | 日期 |\n| --- | --- | --- |\n| 2 | OD-F12 | 2026-12-06 |';
+    const r = run('kalyx', '0.2', plan('kalyx', '0.2', q.rows), page('kalyx', '0.2', ids(q.rows), { [q.T(0)]: 'COMPLETE' }, nextFor(q.runnable, 2), { slots: body }));
+    expect([r.slots, r.activeSlots, r.mismatches]).toEqual([2, { count: 2, decision: 'OD-F12', day: '2026-12-06' }, []]);
   });
 
   it('the owner changes N: 下一步 written for the old N is reported', () => {

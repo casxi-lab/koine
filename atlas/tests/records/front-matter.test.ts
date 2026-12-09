@@ -536,3 +536,23 @@ describe('fixtures', () => {
     }
   });
 });
+
+// ADR-0081 decisions 7 and 9 (0.3's DD-205): another task's count in criteria_progress, and in a plan
+// change another task's denominator, are keyed by the criterion reference.
+describe('counters keyed by criterion reference (0.3\'s DD-205)', () => {
+  const CHANGE = 'progress/history/krepi/2026-11-20-f00-t01-plan-change.md';
+  // The rules of this repository's page: the fixture page's plan change has no denominators.
+  const real = { page: REAL_PAGE };
+  const change = (extra: string) => record(`kind: plan-change\ndate: 2026-11-20\ntask: krepi/0.1/F00/T01\ntasks: [krepi/0.1/F00/T01]\n${extra}`, null, '# 计划变更');
+  it('accepts another task\'s count in criteria_progress and its denominator in a plan change', () => {
+    accepted({ [RECORD]: record(`${BATCH}criteria_progress: {D1: "1/4", krepi/0.1/F00/T00#D1: "2/3"}\n`) }, real);
+    accepted({ [CHANGE]: change('denominators: {D2: 5, krepi/0.1/F00/T00#D1: 3}\n') }, real);
+  });
+  it('rejects a reference to an undefined task, a malformed one, and one in the denominators of another kind', () => {
+    rejected({ [RECORD]: record(`${BATCH}criteria_progress: {krepi/0.1/F00/T09#D1: "2/3"}\n`) }, 'criteria_progress: undefined krepi stage ID krepi/0.1/F00/T09', real);
+    rejected({ [RECORD]: record(`${BATCH}criteria_progress: {krepi/0.1/F00/T00#X1: "2/3"}\n`) }, 'is not a criterion reference (task ID#Dn)', real);
+    rejected({ [CHANGE]: change('denominators: {krepi/0.1/F00#D1: 3}\n') }, 'krepi/0.1/F00 is a milestone, not a task', real);
+    rejected({ 'progress/history/krepi/2026-11-20-f00-t01-start.md': record('kind: start\ndate: 2026-11-20\ntask: krepi/0.1/F00/T01\nbaseline: [krepi@7b131a5]\ndenominators: {krepi/0.1/F00/T00#D1: 3}\n', null, '# 开工记录：krepi/0.1/F00/T01') },
+      "denominators: 'krepi/0.1/F00/T00#D1' is not a criterion key", real);
+  });
+});
