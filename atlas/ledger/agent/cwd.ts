@@ -2,9 +2,11 @@
 // OD-D388): it asks the working-directory helper (ledger/cwd-helper/), which runs as the owner's user,
 // on the helper's socket (`cwdHelper` in the config). Right after connecting, before a byte is sent, the
 // helper's own uid is read with the native module and must be the owner's (the helper answers only for
-// the owner's processes, as their own user); then one request, `{ pid }`, and one answer. A helper that
-// does not answer (stopped, its socket gone, 5 s without an answer), one that is not the owner's, or its
-// refusal is `CwdUnread` with the reason, and the agent refuses the write with it (`peer-cwd`).
+// the owner's processes, as their own user); then one request, `{ pid }`, and one answer of at most
+// 4 KiB (a path is at most 1,024 bytes on macOS). A helper that does not answer (stopped, its socket
+// gone, 5 s without an answer), one that is not the owner's, an answer over 4 KiB (the connection is
+// closed then) or its refusal is `CwdUnread` with the reason, and the agent refuses the write with it
+// (`peer-cwd`).
 
 import net from 'node:net';
 import { startOf, type Proc } from './proc.ts';
@@ -15,6 +17,8 @@ export class CwdUnread extends Error {
     super(message);
   }
 }
+
+const MAX_ANSWER = 4096;
 
 export interface HelperClient {
   /** The helper's socket. */
@@ -30,14 +34,14 @@ export function askCwd(o: HelperClient, pid: number): Promise<string> {
   const ms = o.timeoutMs ?? 5000;
   return new Promise((resolve, reject) => {
     const c = net.createConnection(o.socket);
-    let data = '';
+    const chunks: Buffer[] = [];
+    let size = 0;
     let done = false;
     const finish = (f: () => void) => {
       if (done) return;
       done = true;
       f();
     };
-    c.setEncoding('utf8');
     c.setTimeout(ms, () => {
       c.destroy();
       finish(() => reject(new CwdUnread('cwd-helper-unreachable', `the working-directory helper on ${o.socket} did not answer within ${ms / 1000} s`)));
@@ -56,11 +60,18 @@ export function askCwd(o: HelperClient, pid: number): Promise<string> {
       }
       c.write(`${JSON.stringify({ pid })}\n`);
     });
-    c.on('data', x => (data += x));
+    c.on('data', (x: Buffer) => {
+      size += x.length;
+      if (size > MAX_ANSWER) {
+        c.destroy();
+        return finish(() => reject(new CwdUnread('cwd-helper-answer', `the working-directory helper on ${o.socket} answered more than ${MAX_ANSWER / 1024} KiB`)));
+      }
+      chunks.push(x);
+    });
     c.on('end', () => finish(() => {
       let a: { ok?: unknown; cwd?: unknown; code?: unknown; reason?: unknown };
       try {
-        a = JSON.parse(data) as typeof a;
+        a = JSON.parse(Buffer.concat(chunks).toString('utf8')) as typeof a;
       } catch {
         return reject(new CwdUnread('cwd-helper-answer', `the working-directory helper on ${o.socket} gave no answer`));
       }

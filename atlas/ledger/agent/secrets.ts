@@ -13,7 +13,8 @@
 //   agent, or that group or others may write: the config names the module the agent loads, the
 //   owner's uid and where the token goes, so its integrity is the code's (review N1).
 // The working-directory helper (ledger/cwd-helper/, koine/0.3/A05/T03) checks its own socket directory
-// and native module the same way, as the owner's user.
+// and native module the same way, as the owner's user, and its directory also against the agent's
+// primary group and others' rights (cwd-helper/helper.ts checkHelperSocketDir).
 
 import { closeSync, constants, fstatSync, lstatSync, openSync, readFileSync, type Stats } from 'node:fs';
 

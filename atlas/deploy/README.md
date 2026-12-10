@@ -162,7 +162,8 @@ installs nothing; installing it is a deployment item ([Deployment items](#deploy
 and its working-directory helper item 11) and takes the owner's approval. The templates and the steps:
 
 1. A system user for the agent (no login shell, no home in `/Users`), and a group that holds only it
-   and the owner's user. Only the agent's user reads its secrets: the Ed25519 signing key (PKCS #8
+   and the owner's user, the agent's primary group (the helper of step 10 checks its directory's group
+   against it). Only the agent's user reads its secrets: the Ed25519 signing key (PKCS #8
    PEM) and the ledger token, each a regular file of its own with mode 0600 (the agent refuses to
    start otherwise).
 2. Build it as root with an official Node build of version 24 or later that root owns (not
@@ -308,9 +309,10 @@ and its working-directory helper item 11) and takes the owner's approval. The te
      no `procinfo` or `pidcwd`, and neither the helper nor the new agent starts with it.
    - Its socket's directory, made by root: owned by the owner's user, its group the one of step 1,
      mode 0750 (`sudo install -d -o <owner> -g <group> -m 0750 <dir>`, in a directory root owns, the
-     socket's path under 104 bytes). The helper refuses to start when group or others may write it, or
-     as root, and makes its socket 0660 in it: the agent's user, in the group, may connect, and no other
-     user but the owner's.
+     socket's path under 104 bytes). The helper refuses to start as root, or when the directory is not
+     the owner's, its group is not the agent's primary group (`/usr/bin/id -g <agent's uid>`), group or
+     others may write it, or others have any right on it; it makes its socket 0660 in it: the agent's
+     user, in the group, may connect, and no other user but the owner's.
    - `launchd/ledger-cwd-helper.plist` (`UserName` the owner's user, `KeepAlive`, the bundle run by the
      Node of step 2 with `--socket <dir>/s`, `--agent-uid` the agent's uid and `--peercred` the
      installed module; its log a file of the owner's): replace its placeholders, copy it as root to

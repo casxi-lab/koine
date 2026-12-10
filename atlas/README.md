@@ -1944,8 +1944,8 @@ The server's storage, endpoints and tokens are in [deploy/README.md](deploy/READ
   process that used the socket before the reading (`LOCAL_PEERPID`), on Linux that of the one that
   connected (`SO_PEERCRED`), and that process's directory is the one read; a peer that exits between
   connecting and the first reading of its start while the pid is reused by then (the new process's
-  directory would be read; the pid space has to wrap round in milliseconds); and the
-  owner's own processes may stop the helper or put another in its place, as they may `cd` (OD-D388):
+  directory would be read; the pid space has to wrap round in milliseconds); and the owner's own
+  processes may stop the helper or put another in its place, as they may `cd` (OD-D388):
   stopped, the agent refuses every write with the reason. `secrets.ts` refuses a secret that is not a regular
   file of the agent's user with mode 0600 or narrower, and a socket directory group or others may
   write, a TMPDIR that is not its own 0700 directory, and a config or `peercred.node` that is not a
@@ -1968,12 +1968,15 @@ The server's storage, endpoints and tokens are in [deploy/README.md](deploy/READ
   its own system user, and macOS lets only a process's own user or root read its working directory
   (`proc_pidinfo` answers EPERM), so a small process that runs as the owner's user reads it for the
   agent and does nothing else. On its socket (`--socket`; its directory the owner's, its group the
-  agent's, mode 0750, else it does not start; the socket 0660) it reads the peer's uid in the
-  `connection` callback and serves only the agent's (`--agent-uid`; `peer-uid` otherwise, nothing
-  read); one request `{ "pid": n }`, one answer `{ "ok": true, "cwd": … }`, only for a process whose real
-  and effective uid are its own (`not-owner`), else `no-process`, `cwd-unreadable` or `bad-request`. It
-  does not start as root. The agent (`cwd.ts`) reads the helper's uid right after connecting and takes
-  an answer only from the owner's (`cwdHelper` in its config, the helper's socket). `npm run -s
+  agent's primary group, written by no one else and with no right for others, so mode 0750, else it
+  does not start: `checkHelperSocketDir`, the group read with `/usr/bin/id -g <agent's uid>`; the
+  socket 0660) it reads the peer's uid in the `connection` callback and serves only the agent's
+  (`--agent-uid`; `peer-uid` otherwise, nothing read); one request `{ "pid": n }` of at most 256 bytes,
+  one answer `{ "ok": true, "cwd": … }`, only for a process whose real and effective uid are its own
+  (`not-owner`), else `no-process`, `cwd-unreadable` or `bad-request`; each connection is closed 5
+  seconds after it was accepted, answered or not. It does not start as root. The agent (`cwd.ts`) reads
+  the helper's uid right after connecting and takes an answer only from the owner's, of at most 4 KiB
+  (more is `cwd-helper-answer`; `cwdHelper` in its config, the helper's socket). `npm run -s
   ledger:cwd-helper:bundle -- <out.mjs>` bundles it as `ledger:agent` does the agent
   (`ledger/agent/bundle.mjs --cwd-helper`); it runs with the agent's Node and `peercred.node`
   (`node <out.mjs> --socket <path> --agent-uid <uid> --peercred <file>`; the installation is in

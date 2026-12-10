@@ -40,7 +40,7 @@
 
 import { execFileSync, type ChildProcess } from 'node:child_process';
 import { generateKeyPairSync } from 'node:crypto';
-import { chmodSync, cpSync, existsSync, mkdirSync, readdirSync, readFileSync, realpathSync, writeFileSync } from 'node:fs';
+import { chmodSync, chownSync, cpSync, existsSync, mkdirSync, readdirSync, readFileSync, realpathSync, writeFileSync } from 'node:fs';
 import { createServer, type Server } from 'node:http';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -152,6 +152,9 @@ async function main(): Promise<void> {
   chmodSync(path.join(dir, 'sock'), 0o750);
   mkdirSync(path.join(dir, 'cwd'));
   chmodSync(path.join(dir, 'cwd'), 0o750);
+  // The helper's directory has the agent's primary group, which it checks: here this user's (a new
+  // directory takes its parent's group on macOS, so it is set).
+  chownSync(path.join(dir, 'cwd'), process.getuid!(), process.getgid!());
   const { privateKey } = generateKeyPairSync('ed25519');
   const keyFile = secretFile(path.join(dir, 'key.pem'), privateKey.export({ type: 'pkcs8', format: 'pem' }) as string);
 

@@ -15,7 +15,7 @@
 
 import { type ChildProcess, execFileSync, spawn } from 'node:child_process';
 import { generateKeyPairSync } from 'node:crypto';
-import { chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, statSync } from 'node:fs';
+import { chmodSync, chownSync, existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, statSync } from 'node:fs';
 import net from 'node:net';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
@@ -26,7 +26,7 @@ import { askCwd, CwdUnread, peerProcess } from '../../ledger/agent/cwd.ts';
 import { parseStat, parseStatusUids, ProcError, ProcGone, procOf, startOf, type LinuxFs, type Proc } from '../../ledger/agent/proc.ts';
 import { listen, loadNative, PEERCRED_PATH, type PeerProcess, type ReadPeer } from '../../ledger/agent/socket.ts';
 import { Store } from '../../ledger/agent/store.ts';
-import { answerFor, serveHelper } from '../../ledger/cwd-helper/helper.ts';
+import { answerFor, checkHelperSocketDir, primaryGroupOf, serveHelper } from '../../ledger/cwd-helper/helper.ts';
 import { ACTOR, FakeServer, samplePlan, sampleEffectivity, spec } from './agent-fixture.ts';
 
 const ATLAS = fileURLToPath(new URL('../../', import.meta.url));
@@ -226,15 +226,115 @@ describe('the working-directory helper (ledger/cwd-helper/)', () => {
     await expect(askCwd({ socket: sock, owner: UID, readPeer: n.peercred }, 1)).rejects.toMatchObject({ code: 'not-owner' });
   });
 
-  it.skipIf(!built)('the bundle starts with only Node, itself and the native module; it refuses a socket directory group or others may write', { timeout: 60_000 }, async () => {
+  it('a request over 256 bytes is refused, and the connection closed once the peer ends; a connection held open is closed at the time limit, unanswered', LIMIT, async () => {
+    const d = tmp();
+    const logs: string[] = [];
+    const me: ReadPeer = () => ({ uid: UID, gid: 20, pid: 4242 });
+    const proc: Proc = { info: () => { throw new Error('not asked'); }, cwd: () => { throw new Error('not asked'); } };
+    const big = await serveHelper({ path: path.join(d, 'h'), agent: UID, owner: UID, readPeer: me, proc, log: m => logs.push(m), timeoutMs: 10_000 });
+    servers.push(big);
+    for (const body of ['x'.repeat(300), `{"pid":7,"pad":"${'x'.repeat(300)}"}\n`]) {
+      const answer = await new Promise<string>((resolve, reject) => {
+        const c = net.createConnection(path.join(d, 'h'));
+        let data = '';
+        c.setEncoding('utf8');
+        c.on('connect', () => c.write(body));
+        c.on('data', x => (data += x));
+        c.on('end', () => (resolve(data), c.end()));
+        c.on('error', reject);
+      });
+      expect(JSON.parse(answer)).toEqual({ ok: false, code: 'bad-request', reason: 'the request is too large' });
+      // closed by the peer's end, well within the time limit (10 s here)
+      let open = -1;
+      for (let i = 0; i < 20 && open !== 0; i++) {
+        await new Promise(r => setTimeout(r, 50));
+        open = await new Promise<number>(r => big.getConnections((_e, n) => r(n)));
+      }
+      expect(open).toBe(0);
+    }
+    expect(logs.filter(l => l.includes('closed a connection'))).toEqual([]);
+    // a request never finished: closed at the time limit (0.2 s here), with no answer
+    servers.push(await serveHelper({ path: path.join(d, 't'), agent: UID, owner: UID, readPeer: me, proc, log: m => logs.push(m), timeoutMs: 200 }));
+    const t0 = Date.now();
+    const held = await new Promise<{ data: string; ms: number }>(resolve => {
+      const c = net.createConnection(path.join(d, 't'));
+      let data = '';
+      c.setEncoding('utf8');
+      c.on('connect', () => c.write('{"pid":'));
+      c.on('data', x => (data += x));
+      c.on('close', () => resolve({ data, ms: Date.now() - t0 }));
+      c.on('error', () => undefined);
+    });
+    expect(held.data).toBe('');
+    expect(held.ms).toBeGreaterThanOrEqual(150);
+    expect(held.ms).toBeLessThan(5000);
+    expect(logs).toContain('cwd helper: closed a connection after 0.2 s');
+  });
+
+  it('the agent gives up on a helper that does not answer within its time limit, and on one that answers more than 4 KiB (the connection closed)', LIMIT, async () => {
+    const d = tmp();
+    const me: ReadPeer = () => ({ uid: UID, gid: 20, pid: 4242 });
+    const listenOn = async (name: string, onConnection: (s: net.Socket) => void) => {
+      const s = net.createServer(onConnection);
+      await new Promise<void>(resolve => s.listen(path.join(d, name), () => resolve()));
+      servers.push(s);
+      return path.join(d, name);
+    };
+    // accepts, reads, never answers
+    const mute = await listenOn('m', s => (s.on('error', () => undefined), s.resume()));
+    await expect(askCwd({ socket: mute, owner: UID, readPeer: me, timeoutMs: 200 }, 7)).rejects.toMatchObject({ code: 'cwd-helper-unreachable', message: expect.stringContaining('did not answer within 0.2 s') });
+    // answers 5,000 bytes and holds the connection: refused, and the agent closes it
+    let closed!: () => void;
+    const wasClosed = new Promise<void>(resolve => (closed = resolve));
+    const chatty = await listenOn('c', s => {
+      s.on('error', () => undefined);
+      s.on('close', () => closed());
+      s.resume();
+      s.write('x'.repeat(5000));
+    });
+    await expect(askCwd({ socket: chatty, owner: UID, readPeer: me }, 7)).rejects.toMatchObject({ code: 'cwd-helper-answer', message: expect.stringContaining('answered more than 4 KiB') });
+    await wasClosed;
+    // an answer of exactly 4 KiB is taken
+    const frame = `${JSON.stringify({ ok: true, cwd: '/' })}\n`.length;
+    const long = `/${'a'.repeat(4096 - frame)}`;
+    const full = await listenOn('f', s => {
+      s.on('error', () => undefined);
+      s.end(`${JSON.stringify({ ok: true, cwd: long })}\n`);
+    });
+    expect(Buffer.byteLength(`${JSON.stringify({ ok: true, cwd: long })}\n`)).toBe(4096);
+    expect(await askCwd({ socket: full, owner: UID, readPeer: me }, 7)).toBe(long);
+  });
+
+  it('the socket directory: the owner\'s, its group the agent\'s primary group, written by no one else and nothing for others; the primary group read with id -g', () => {
+    const st = (o: { uid?: number; gid?: number; mode: number; dir?: boolean }) => () => ({ isFile: () => false, isDirectory: () => o.dir ?? true, uid: o.uid ?? UID, gid: o.gid ?? 460, mode: 0o40000 | o.mode });
+    expect(() => checkHelperSocketDir('/d', UID, 460, st({ mode: 0o750 }))).not.toThrow();
+    expect(() => checkHelperSocketDir('/d', UID, 460, st({ mode: 0o710 }))).not.toThrow();
+    expect(() => checkHelperSocketDir('/d', UID, 460, st({ mode: 0o751 }))).toThrow(/mode 751: others may read or search it/);
+    expect(() => checkHelperSocketDir('/d', UID, 460, st({ mode: 0o754 }))).toThrow(/others may read or search it/);
+    expect(() => checkHelperSocketDir('/d', UID, 460, st({ mode: 0o770 }))).toThrow(/group or others may write it/);
+    expect(() => checkHelperSocketDir('/d', UID, 460, st({ mode: 0o750, gid: 20 }))).toThrow(/has group 20, not the agent's primary group 460/);
+    expect(() => checkHelperSocketDir('/d', UID, 460, st({ mode: 0o750, uid: UID + 1 }))).toThrow(/belongs to uid/);
+    expect(() => checkHelperSocketDir('/d', UID, 460, st({ mode: 0o750, dir: false }))).toThrow(/not a directory/);
+    const calls: string[][] = [];
+    expect(primaryGroupOf(460, (file, args) => (calls.push([file, ...args]), '460\n'))).toBe(460);
+    expect(calls).toEqual([['/usr/bin/id', '-g', '460']]);
+    expect(() => primaryGroupOf(9, () => { throw Object.assign(new Error('Command failed'), { stderr: 'id: 9: no such user\n' }); })).toThrow('the agent\'s uid 9 has no primary group (/usr/bin/id -g: id: 9: no such user)');
+    expect(() => primaryGroupOf(9, () => 'x\n')).toThrow(/not a group id/);
+    // for real, this user's
+    expect(primaryGroupOf(UID)).toBe(process.getgid!());
+  });
+
+  it.skipIf(!built)('the bundle starts with only Node, itself and the native module; it refuses a socket directory group or others may write, others may search, or whose group is not the agent\'s primary group', { timeout: 60_000 }, async () => {
     const d = tmp();
     const bundle = path.join(d, 'ledger-cwd-helper.mjs');
     const out = execFileSync(process.execPath, [path.join(ATLAS, 'ledger', 'agent', 'bundle.mjs'), '--cwd-helper', bundle], { encoding: 'utf8', cwd: ATLAS });
     expect(out).toMatch(/ledger-cwd-helper\.mjs [0-9a-f]{64}/);
-    const start = (sockDir: string, mode: number) => {
+    const start = (sockDir: string, mode: number, agentUid = UID) => {
       mkdirSync(sockDir);
       chmodSync(sockDir, mode);
-      const child = spawn(process.execPath, [bundle, '--socket', path.join(sockDir, 's'), '--agent-uid', String(UID), '--peercred', PEERCRED_PATH], { cwd: d, env: { PATH: '/usr/bin:/bin' }, stdio: ['ignore', 'ignore', 'pipe'] });
+      // its group this user's primary group, the agent's here (a new directory takes its parent's group on macOS)
+      chownSync(sockDir, UID, process.getgid!());
+      const child = spawn(process.execPath, [bundle, '--socket', path.join(sockDir, 's'), '--agent-uid', String(agentUid), '--peercred', PEERCRED_PATH], { cwd: d, env: { PATH: '/usr/bin:/bin' }, stdio: ['ignore', 'ignore', 'pipe'] });
       children.push(child);
       let err = '';
       child.stderr!.setEncoding('utf8');
@@ -255,6 +355,16 @@ describe('the working-directory helper (ledger/cwd-helper/)', () => {
     const loose = await start(path.join(d, 'b'), 0o770);
     expect(loose.state).toBe(1);
     expect(loose.err).toMatch(/group or others may write it/);
+    const searchable = await start(path.join(d, 'c'), 0o755);
+    expect(searchable.state).toBe(1);
+    expect(searchable.err).toMatch(/mode 755: others may read or search it/);
+    // root's primary group (0) is not this directory's
+    const otherGroup = await start(path.join(d, 'e'), 0o750, 0);
+    expect(otherGroup.state).toBe(1);
+    expect(otherGroup.err).toMatch(new RegExp(`has group ${process.getgid!()}, not the agent's primary group 0`));
+    const noUser = await start(path.join(d, 'f'), 0o750, 2147483646);
+    expect(noUser.state).toBe(1);
+    expect(noUser.err).toMatch(/the agent's uid 2147483646 has no primary group/);
   });
 
   it('the launchd template runs the helper as the owner, kept alive; deploy/README.md says how to install it', () => {
