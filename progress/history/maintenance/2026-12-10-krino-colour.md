@@ -44,9 +44,9 @@ resolves: [OD-D413]
 - 次序：lane 0–4 为五个在建项目；lane 5 起照键表行序，krino 可在第 6–8 槽之间任何位置。14 种次序（槽取 0–3 个，krino 在各个位置或未立项）两种模式各跑一次，28 次都过（`orders.txt`）。两种模式的 CVD 与浅色的正常视觉，最差的相邻对仍在五个项目之间（浅 CVD 9.1、正常 19.6；深 CVD 8.4）；深色的正常视觉最差的是 krino 对第 7 槽 17.8（两者相邻时），仍 ≥15；新的相邻对中 CVD 最差的是深色的第 7 槽对第 8 槽 9.3（`pairs.txt`）。
 - 第 7 槽的取法：OKLCH 色相与其余八色都差 34° 以上，取九色中最大的空档（aqua 与 blue 之间）；对可能相邻的 krino 与第 6、8 槽过 CVD ≥8、正常 ≥15，两种模式都 ≥3:1。它与 krepi、kalyx 的正常视觉 ΔE 约 11.6–12.9（`slot7-all-pairs.txt`），低于 15；第 7 槽最早在 lane 6，碰不到 lane 0–4，lane 与标签也总在颜色旁边。
 
-（低）墨色规则的说法与实际不符：`atlas/README.md` Project styles 一条写“white where it reaches 3:1 on the fill, else near-black, the rule of the five”，`atlas/shared/config.ts` 写“as STYLES chose”，但 kalyx 浅色 `#1baf7a` 用白字，对比度 2.82（APCA 白字仍较好）；实际做法更接近参考调色板的“白字，黄色除外”。本 PR 之前即如此，不改。
+（低）墨色的说法与实际不符：`atlas/README.md` Project styles 一条与 `atlas/shared/config.ts` 写“3:1 用白字，否则近黑”，但 kalyx 浅色 `#1baf7a` 用白字，对比度 2.82（APCA 仍是白字较好）。本 PR 之前即如此，不改。
 
-（低）`atlas/shared/config.ts` 注释说第 6、8 槽取参考调色板的绿、红，实际值（浅 `#008a17`/`#ec4647`、深 `#0aac23`/`#eb6263`）并非参考调色板的值（`#008300`、`#e34948`/`#e66767`）。本 PR 之前即如此，不改。
+（低）`atlas/shared/config.ts` 注释说第 6、8 槽取参考调色板的绿、红，实际值并非参考调色板的值（`#008300`、`#e34948`/`#e66767`）。本 PR 之前即如此，不改。
 
 ## 检查
 
@@ -60,10 +60,12 @@ resolves: [OD-D413]
 | vitest 全跑（`LEDGER_NATIVE_REQUIRED=1`） | 2648 个通过、3 个跳过；4 个失败都在 `tests/ledger/test-service.test.ts`，因工件目录下的 TMPDIR 超过 socket 路径的上限，换短 TMPDIR 重跑该文件 6 个都通过 |
 | `ci-extract`：克隆中以 main 的 koine@`44a12a30` 为第一父合本分支 | 通过，warning 5 条与登记表相符 |
 
+合入 main koine@`f9a91fda` 并改正之后，协调会话在 koine@`598e7638` 上重跑 diff-check、typecheck、`--worktree` 数据包（error、warning、`gate-*`、`active-slot-mismatch`、`next-step-shape` 都为 0）、merge-tree 与模拟合并 `18bdf8d8` 上的 `ci-extract`，都过（工件目录 `checks-coord/598e7638/`、`sim-598e7638/`）；其后只改本记录，全量 vitest 由 CI 跑。
+
 ## 审查
 
-〔待派〕
+复核 1 名（未参与编写，以工作流派出）看 koine@`cff1b64f`，结论“改后可合并”：中 1（深色正常视觉最差的相邻对是 krino 对第 7 槽 17.8，不在五个项目之间），低 5；独立复算 326 种键表行序都过相邻对校验，第 7 槽取青色成立，无须负责人定。报告在工件目录 `reviewer/report.md`，SHA-256 `ee5fa2e266a246678111280ce9d064b6d84ac5727d57e3fe65c654162c4b5866`。协调会话照改了中 1 与低 1–5（低 1 在 PR 正文，低 4 改 `LOGO_COLORS` 的注释）。核对 1 的结论在核对之后补写。
 
 ## 告知
 
-本 PR 改共享页面 `progress/projects/koine-0.3.md`（“已决定”加 OD-D413 一行）。照 [koine 交付计划](../../../plans/koine.md#任务行与执行) 的“共享页面的改动”，开 PR 时由协调会话告知 krepi、kalyx、kosmo、kyto 的项目会话，并告知 krino 的项目会话它在站点上的颜色：〔待发〕。站点上看到新颜色，要等 main 发布的新镜像由 homelab PR 换上，那个 PR 经负责人批准。
+本 PR 改共享页面 `progress/projects/koine-0.3.md`（“已决定”加 OD-D413 一行）。照 [koine 交付计划](../../../plans/koine.md#任务行与执行) 的“共享页面的改动”，开 PR 时由协调会话告知 krepi、kalyx、kosmo、kyto 的项目会话，并告知 krino 的项目会话它在站点上的颜色：开 PR 的告知在 2026-12-10T17:43:41Z 之前发出（与 koine#1113–koine#1116 同一则），合并之前另告。站点上看到新颜色，要等 main 发布的新镜像由 homelab PR 换上，那个 PR 经负责人批准。
