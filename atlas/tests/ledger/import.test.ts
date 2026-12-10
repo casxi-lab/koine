@@ -20,6 +20,7 @@ import { agentExportView } from '../../ledger/agent/export-view.ts';
 import { Store } from '../../ledger/agent/store.ts';
 import { Extras, RENDER_MARK, snapshotFiles, type ExportView } from '../../ledger/export/snapshot.ts';
 import { compareRendered, normalCell, unexplained, UNEXPLAINED } from '../../ledger/import/compare.ts';
+import { resolveDirs, type AnswerSource } from '../../ledger/import/answers.ts';
 import { adrFloor, importAt, IMPORTER_ACTOR, parseConfirmed, RECORDED_ELSEWHERE, RECORDED_NONE, RESERVED_FINDING, type Confirmed, type ImportResult } from '../../ledger/import/importer.ts';
 import { fromRoot, toRoot } from '../../ledger/import/links.ts';
 import { simulate } from '../../ledger/import/main.ts';
@@ -40,7 +41,7 @@ import { genesisFacts } from '../../shared/ledger/genesis.ts';
 import { guard } from '../../shared/ledger/guards.ts';
 import { jcs } from '../../shared/ledger/jcs.ts';
 import { nextSteps } from '../../shared/ledger/next.ts';
-import { replay } from '../../shared/ledger/projection.ts';
+import { replay, type LedgerEvent } from '../../shared/ledger/projection.ts';
 import { ACTOR, FakeServer, samplePlan, spec } from './agent-fixture.ts';
 
 // The replay of shared/ledger/projection.ts, counted (DD-242: the mirror starts a followed commit from a copy of the
@@ -155,8 +156,30 @@ class Repo {
   }
 }
 
-const imported = (r: Repo, commit = r.head(), o: { projects?: string[]; confirmed?: Confirmed[] } = {}) =>
-  importAt({ spec, tree: new GitTree(r.work, commit), git: new CliGit(r.work), projects: o.projects, planAt, effectiveDay: () => undefined, confirmed: o.confirmed });
+const imported = (r: Repo, commit = r.head(), o: { projects?: string[]; confirmed?: Confirmed[]; answers?: AnswerSource } = {}) =>
+  importAt({ spec, tree: new GitTree(r.work, commit), git: new CliGit(r.work), projects: o.projects, planAt, effectiveDay: () => undefined, confirmed: o.confirmed, answers: o.answers });
+
+/**
+ * An artifacts directory with answer files of the samples' decided decisions (koine/0.3/A05/T03 D1): OD-D274 in one
+ * file, OD-K61 in two whose later one is certain; the directories given are `koine-03` and `krepi` (this level).
+ */
+function answersDir(): { src: AnswerSource; art: string; file: (p: string) => string } {
+  const art = tmp();
+  const put = (p: string, v: Record<string, unknown>) => {
+    mkdirSync(path.dirname(path.join(art, p)), { recursive: true });
+    writeFileSync(path.join(art, p), `${JSON.stringify(v, null, 2)}\n`);
+  };
+  const answer = (id: string, number: string[], before: string) => ({
+    answer_id: id, number, task: '-', tool: 'AskUserQuestion', asked_by: '样例会话', answered_before: before,
+    answers: [{ header: '样例', question: '样例题？', options: [{ label: '推荐 (Recommended)', description: '样例' }], answer: '推荐 (Recommended)' }],
+  });
+  put('koine-03/owner-answers-od-d274.json', answer('OD-D274', ['OD-D274'], '2026-12-05T18:00:00Z'));
+  put('krepi/owner-answers-krepi-349.json', answer('krepi-349', ['OD-K61'], '2026-12-01T10:00Z'));
+  put('krepi/owner-answers-krepi-350.json', answer('krepi-350', ['OD-K61'], '2026-12-01T11:00Z'));
+  const file = (p: string) => readFileSync(path.join(art, p), 'utf8');
+  return { src: resolveDirs(art, [{ dir: 'koine-03', recursive: false }, { dir: 'krepi', recursive: false }]), art, file };
+}
+const sha256Of = (text: string) => createHash('sha256').update(text).digest('hex');
 
 const draftsOf = (res: ImportResult, commit: string) => importDrafts({ spec, commit, projects: res.projects, facts: res.facts, replay: res.replay, claims: res.claims }, []);
 
@@ -497,7 +520,7 @@ describe('the command (D1: no 21)', () => {
     }
     const summary = JSON.parse(stdout) as {
       commit: string; unexplained: number; script: Record<string, string>; inputs: { path: string; sha256: string }[]; outputs: Record<string, string>; hold?: unknown;
-      given: { confirmed?: string }; atlas: { commit: string; dirty: boolean } | null;
+      given: { confirmed?: string }; atlas: { commit: string; dirty: boolean } | null; answers: Record<string, unknown>;
     };
     expect(code).toBe(0);
     expect(summary.hold).toBeUndefined();
@@ -513,6 +536,9 @@ describe('the command (D1: no 21)', () => {
     expect(summary.atlas?.commit).toMatch(/^[0-9a-f]{40}$/);
     expect(typeof summary.atlas?.dirty).toBe('boolean');
     expect(readFileSync(path.join(out, 'candidates.tsv'), 'utf8').split('\n')[0]).toBe('project\tsubject\tfield\tvalue\tsource\tvalue_source\treason');
+    // no answer directory given: none read, the summary says so, every count 0, no report written (koine/0.3/A05/T03 d1 no 2, 33)
+    const zero = { nonconforming: 0, conflict: 0, 'sha-mismatch': 0, 'no-file': 0, filled: 0, latest: 0, undecidable: 0 };
+    expect(summary.answers).toEqual({ given: '未给目录', files: 0, conforming: 0, results: Object.fromEntries(PROJECTS.map(p => [p, zero])) });
   });
 });
 
@@ -606,6 +632,97 @@ describe('the rendered page and the comparison (D1: no 15, 18, 19)', () => {
     expect(snap.files.get('snapshot/kyto-0.1/slots.tsv')).toBeUndefined();
     // the decisions imported are T57's rows (asked and answered)
     expect(snap.files.get('snapshot/koine-0.3/decisions.tsv')!.split('\n').slice(1, -1).map(l => l.split('\t').slice(0, 2))).toEqual([['OD-D274', '已决定'], ['OD-D285', '已决定'], ['OD-D290', '待决']]);
+  });
+});
+
+describe('the answer files (koine/0.3/A05/T03 D1; d1 no 13–20, 33, 34)', () => {
+  it('a decided row takes its answer file\'s path and SHA-256; the drafts differ from an import without directories only there (no 13, 14, 20, 33)', LIMIT, async () => {
+    const r = new Repo();
+    const c = r.head();
+    const a = answersDir();
+    const without = await imported(r);
+    const res = await imported(r, c, { answers: a.src });
+    // the decided rows: OD-D274 (one file), OD-K61 (two, the later certain), the others no file
+    expect(res.answers!.decisions.map(d => [d.project, d.decision, d.result, d.file])).toEqual([
+      ['kalyx', 'OD-C20', 'no-file', null], ['koine', 'OD-D274', 'filled', 'koine-03/owner-answers-od-d274.json'], ['koine', 'OD-D285', 'no-file', null],
+      ['kosmo', 'OD-U80', 'no-file', null], ['krepi', 'OD-K60', 'no-file', null], ['krepi', 'OD-K61', 'latest', 'krepi/owner-answers-krepi-350.json'], ['kyto', 'OD-M12', 'no-file', null],
+    ]);
+    expect(factOf(res, 'decision.row', 'OD-D274')!.value).toEqual({
+      ...factOf(without, 'decision.row', 'OD-D274')!.value, file: 'koine-03/owner-answers-od-d274.json', sha256: sha256Of(a.file('koine-03/owner-answers-od-d274.json')),
+    });
+    // without directories: no row has the two items (OD-D389), and the report is not made
+    expect(without.answers).toBeUndefined();
+    expect(without.facts.filter(f => f.fact === 'decision.row').some(f => 'file' in f.value || 'sha256' in f.value)).toBe(false);
+    // what differs: the two decided rows' facts, and only their two items (and the ids, which digest the content)
+    const before = draftsOf(without, c);
+    const after = draftsOf(res, c);
+    expect(after.length).toBe(before.length);
+    const changed = after.map((d, i) => [d, before[i]] as const).filter(([x, y]) => jcs(x) !== jcs(y));
+    expect(changed.map(([x]) => (x.payload.value as { id: string }).id).sort()).toEqual(['OD-D274', 'OD-K61']);
+    for (const [x, y] of changed) {
+      const { file: _f, sha256: _s, ...rest } = x.payload.value as Record<string, unknown>;
+      expect({ ...x, id: y.id, payload: { ...x.payload, value: rest } }).toEqual(y);
+    }
+    // T57 (projection, both languages alike: tests/fixtures/ledger/projection.json): answer_file and sha256
+    const events = simulate(after);
+    const p = replay(spec, events);
+    expect(p.groups.main.decisions['OD-D274']).toMatchObject({ state: 'answered', file: 'koine-03/owner-answers-od-d274.json', sha256: sha256Of(a.file('koine-03/owner-answers-od-d274.json')) });
+    expect(p.groups.main.decisions['OD-D285']).toMatchObject({ state: 'answered', file: null, sha256: null });
+    const view: ExportView = { columns: t => TS.names(t), stages: new Map(Object.entries(STAGES)), planTasks: () => undefined, inActiveSlot: () => undefined };
+    const t57 = snapshotFiles(spec, p, Extras.from(spec, events), view, events).files.get('snapshot/koine-0.3/decisions.tsv')!.split('\n');
+    const col = t57[0].split('\t');
+    const row = t57.find(l => l.startsWith('OD-D274\t'))!.split('\t');
+    expect([row[col.indexOf('answer_file')], row[col.indexOf('sha256')]]).toEqual(['koine-03/owner-answers-od-d274.json', sha256Of(a.file('koine-03/owner-answers-od-d274.json'))]);
+    expect(t57.find(l => l.startsWith('OD-D285\t'))!.split('\t')[col.indexOf('answer_file')]).toBe('-');
+  });
+
+  it('the rendered pages with answer files are those without, and compare with the pages as before: unexplained 0 (no 34)', LIMIT, async () => {
+    const r = new Repo();
+    const c = r.head();
+    const a = answersDir();
+    const without = simulate(draftsOf(await imported(r), c));
+    const res = await imported(r, c, { answers: a.src });
+    const events = simulate(draftsOf(res, c));
+    const all = [];
+    for (const p of res.projects) {
+      const page = renderStatus({ spec, names }, p.project, p.stage, events);
+      expect(page).toBe(renderStatus({ spec, names }, p.project, p.stage, without));
+      all.push(...compareRendered({ ts: TS, project: p.project, commit: c, ...pagesOf(r, res, p.project), rendered: page, renderedPath: renderedPath(p.project, p.stage), candidates: res.candidates, recorded: res.carry.recorded }));
+    }
+    expect(unexplained(all)).toEqual([]);
+  });
+
+  it('the command: with directories, answers.tsv and answer-files.tsv and the summary\'s counts; a directory outside the artifacts directory is a usage error (no 1, 17–19)', { timeout: 180_000 }, async () => {
+    const r = new Repo(undefined, await planPages());
+    const a = answersDir();
+    const out = path.join(tmp(), 'out');
+    const atlas = fileURLToPath(new URL('../../', import.meta.url));
+    const tsx = path.join(atlas, 'node_modules', '.bin', 'tsx');
+    const run = (args: string[]) => {
+      try {
+        return { code: 0, out: execFileSync(tsx, ['ledger/import/main.ts', ...args], { cwd: atlas, encoding: 'utf8', timeout: 170_000, stdio: ['ignore', 'pipe', 'pipe'] }), err: '' };
+      } catch (e) {
+        const x = e as { status: number; stdout: string; stderr: string };
+        return { code: x.status, out: String(x.stdout), err: String(x.stderr) };
+      }
+    };
+    const bad = run(['--repo', r.work, '--out', path.join(tmp(), 'o'), '--answers', tmp(), '--artifacts', a.art]);
+    expect(bad.code).toBe(2);
+    expect(bad.err).toMatch(/is not a directory in the artifacts directory/);
+    const ok = run(['--repo', r.work, '--out', out, '--project', 'koine', '--project', 'krepi', '--answers', 'koine-03', '--answers-recursive', 'krepi', '--artifacts', a.art]);
+    expect(ok.code).toBe(0);
+    const summary = JSON.parse(ok.out) as { answers: Record<string, unknown>; outputs: Record<string, string> };
+    expect(summary.answers).toMatchObject({
+      given: [{ dir: 'koine-03', recursive: false }, { dir: 'krepi', recursive: true }], files: 3, conforming: 3, copies: {},
+      results: { koine: { filled: 1, 'no-file': 1 }, krepi: { latest: 1, 'no-file': 1 } },
+    });
+    expect(Object.keys(summary.outputs)).toEqual(expect.arrayContaining(['answers.tsv', 'answer-files.tsv']));
+    expect(readFileSync(path.join(out, 'answers.tsv'), 'utf8').split('\n').slice(0, 3)).toEqual([
+      'project\tdecision\tresult\tfile\tsha256\tothers\treason',
+      `koine\tOD-D274\tfilled\tkoine-03/owner-answers-od-d274.json\t${sha256Of(a.file('koine-03/owner-answers-od-d274.json'))}\t-\t-`,
+      'koine\tOD-D285\tno-file\t-\t-\t-\tno answer file read names it',
+    ]);
+    expect(readFileSync(path.join(out, 'answer-files.tsv'), 'utf8').split('\n')[1]).toBe(`koine-03\tkoine-03/owner-answers-od-d274.json\t${sha256Of(a.file('koine-03/owner-answers-od-d274.json'))}\tyes\t-\t-\tOD-D274\tOD-D274`);
   });
 });
 
@@ -706,7 +823,7 @@ describe('the continuous mirror (D2: no 23–27) and the held closes (DD-224)', 
    * and the reconciler; `pair()` makes another mirror and reconciler with empty states (both state
    * files lost) on the same ledger and clone.
    */
-  function world(o: { before?: (r: Repo) => void; confirmed?: Confirmed[] } = {}) {
+  function world(o: { before?: (r: Repo) => void; confirmed?: Confirmed[]; answers?: AnswerSource } = {}) {
     const r = new Repo({}, {}, { remote: true });
     o.before?.(r);
     const since = r.table({ koine: '影子' });
@@ -723,7 +840,7 @@ describe('the continuous mirror (D2: no 23–27) and the held closes (DD-224)', 
           const t = reconciler?.reconciledThrough();
           return typeof t === 'string' ? t : undefined;
         },
-        confirmed: o.confirmed ? () => o.confirmed! : undefined, now: () => '2026-12-06T12:00:00Z',
+        confirmed: o.confirmed ? () => o.confirmed! : undefined, answers: o.answers, now: () => '2026-12-06T12:00:00Z',
       });
       l.setMirror(mirror);
       reconciler = new Reconciler({
@@ -944,6 +1061,35 @@ describe('the continuous mirror (D2: no 23–27) and the held closes (DD-224)', 
       ['claim.confirm', 'koine/0.3/A05/T01', 'reconciler'], ['record.merged', 'progress/history/koine/2026-12-07-a05-t01-batch1.md', 'reconciler'],
     ]);
     expect(w.after(m).filter(e => e.mode === 'shadow').map(e => e.type)).toEqual(['claim.confirm', 'record.merged']);
+  });
+
+  it('an answer file corrected after the import: the rebuild does not stop with state-lost, and the next commit followed writes the corrected file (koine/0.3/A05/T03 d1 no 40)', LIMIT, async () => {
+    const a = answersDir();
+    const w = world({ answers: a.src });
+    await w.round();
+    const rowOf = () => {
+      const v = genesisFacts(spec, w.l.server.events).get('koine')!.get('decision.row\u0000OD-D274')!.value;
+      return [v.file, v.sha256];
+    };
+    expect(rowOf()).toEqual(['koine-03/owner-answers-od-d274.json', sha256Of(a.file('koine-03/owner-answers-od-d274.json'))]);
+    // a commit the mirror writes (a page), so the rebuild computes that commit again
+    const page = w.r.merge(w.r.edit('progress/projects/koine-0.3.md', '| 已开工，未勾选；', '| 批 1 开了；'));
+    await w.round();
+    expect(w.state()!.through).toBe(page);
+    // the file corrected (its SHA-256 changes), then both state files lost
+    const fixed = a.file('koine-03/owner-answers-od-d274.json').replace('样例会话', '样例会话（更正）');
+    writeFileSync(path.join(a.art, 'koine-03/owner-answers-od-d274.json'), fixed);
+    const n = w.l.server.events.length;
+    const q = w.pair();
+    await q.round();
+    expect(q.mirror.alarmNow()).toBeUndefined();
+    expect(q.st.mirror?.through).toBe(page);
+    expect(w.l.server.events.length).toBe(n);
+    // the next commit followed writes the decided row again with the corrected file; T57 reads it
+    w.r.merge({ 'progress/history/koine/2026-12-08-a05-t01-batch2.md': '---\nkind: batch\ndate: 2026-12-08\ntask: koine/0.3/A05/T01\nbatch: 2\ncriteria_checked: [D2]\n---\n\n本批勾选：D2\n' });
+    await q.round();
+    expect(rowOf()).toEqual(['koine-03/owner-answers-od-d274.json', sha256Of(fixed)]);
+    expect(replay(spec, w.l.server.events as LedgerEvent[]).groups.main.decisions['OD-D274'].sha256).toBe(sha256Of(fixed));
   });
 
   it('an intro the page adds, changes or drops while in the shadow period is written, written again or removed (DD-241)', LIMIT, async () => {

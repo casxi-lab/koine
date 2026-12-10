@@ -45,6 +45,11 @@
 // is in the answer to `status` (`import`); the cutover of a project waits until its cutover commit is
 // imported again. The import's replay reads the plan at each commit as the reconciler does.
 // The confirmed values are read once, at the start: a changed file takes effect after a restart.
+// `import`, optional (koine/0.3/A05/T03 D1): `answers`, a list of `{ dir, recursive }`, the directories
+// of the owner's answer files the import and the mirror fill the decided decisions from (relative to
+// `import.artifacts`, or absolute, and in it; `artifacts` by default `artifacts/` beside `worktrees`),
+// checked at the start and read again at each commit imported or followed (ledger/import/answers.ts);
+// without it no answer file is read (OD-D389). The agent's user must be able to read them.
 
 import { mkdirSync, readFileSync } from 'node:fs';
 import path from 'node:path';
@@ -65,6 +70,7 @@ import { CliGit } from '../reconcile/git.ts';
 import { githubPulls } from '../reconcile/github.ts';
 import { reconcileViews } from '../reconcile/views.ts';
 import { reconcileEveryMs, Reconciler, RECONCILER_ACTOR, SELF_CHECK_MS, type ReconcileState } from '../reconcile/reconcile.ts';
+import { importAnswersConfig } from '../import/answers.ts';
 import { IMPORTER_ACTOR, parseConfirmed, type Confirmed } from '../import/importer.ts';
 import { alternate, Mirror, type MirrorState } from '../import/mirror.ts';
 
@@ -145,6 +151,8 @@ async function main(): Promise<void> {
     const api = gh?.api === undefined ? undefined : checkServerUrl(String(gh.api)).toString();
     const pulls = gh === undefined ? undefined : githubPulls({ repo: String(gh.repo), token: readSecret(String(gh.tokenFile)).trim(), ...(api ? { api } : {}) });
     const confirmed = typeof rc.confirmed === 'string' ? readConfirmedFile(rc.confirmed) : undefined;
+    // The answer files' directories (koine/0.3/A05/T03 D1), checked now: each a directory in the artifacts directory.
+    const answers = importAnswersConfig(c.import, String(c.worktrees));
     // The plan at each commit the import, the mirror and the reconciler judge (koine/0.3/A03/T01), and
     // the findings view: one wiring, which the periodic review takes too (ledger/reconcile/views.ts).
     const { planAt, planReady, findingsAt } = reconcileViews(String(c.koine), () => main.spec, () => main.table);
@@ -157,7 +165,7 @@ async function main(): Promise<void> {
         const t = reconciler?.reconciledThrough();
         return typeof t === 'string' ? t : undefined;
       },
-      confirmed: confirmed ? () => confirmed : undefined, now, log,
+      confirmed: confirmed ? () => confirmed : undefined, answers, now, log,
     });
     reconciler = new Reconciler({
       spec: () => main.spec, git: new CliGit(String(c.koine)), pulls, events: () => store.mirror(),
