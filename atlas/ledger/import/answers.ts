@@ -13,7 +13,8 @@
 //   of the conversion manifest (koine's progress/data/koine-0.3/c00-t05-converted.tsv, read at the
 //   commit) is an original koine/0.3/C00/T05 converted, `converted-source` (no 12); then the copies by
 //   `answer_id`: an id the manifest has must have that row's `output_sha256`, wherever the file lies
-//   (else `sha-mismatch`; no 11); files with the same id and the same bytes count once (the first
+//   (else `sha-mismatch`), and of the files that have it the one at `converted/<output>` counts, the
+//   rest as no 9 has it (no 11); files with another id and the same bytes count once (the first
 //   directory given, then the smallest path), the rest `duplicate` (no 9), and files with the same id,
 //   not in the manifest, and different bytes are all `conflict` (no 10); last, whether the file keeps
 //   metadata.md's key table (no 6).
@@ -263,8 +264,11 @@ export function classify(files: readonly ReadFile[], manifest: Manifest): FileRo
   for (const [aid, rs] of groups) {
     const want = manifest.outputs.get(aid);
     if (want) {
+      // An id of the manifest (no 11): the bytes must be its output's; of those that are, the one at converted/<output> counts, then no 9.
+      const canon = `${CONVERTED}/${want.output}`;
       for (const r of rs) if (r.sha256 !== want.sha256) r.copy = 'sha-mismatch';
-      for (const r of rs.filter(r => r.sha256 === want.sha256).sort(first).slice(1)) r.copy = 'duplicate';
+      const good = rs.filter(r => r.sha256 === want.sha256).sort((a, b) => Number(a.path !== canon) - Number(b.path !== canon) || first(a, b));
+      for (const r of good.slice(1)) r.copy = 'duplicate';
     } else if (new Set(rs.map(r => r.sha256)).size > 1) {
       for (const r of rs) r.copy = 'conflict';
     } else {
