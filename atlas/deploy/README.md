@@ -298,8 +298,14 @@ and its working-directory helper item 11) and takes the owner's approval. The te
    owner's user reads it for the agent and nothing else. Without an answer from it the agent refuses
    every write, with the reason (`peer-cwd`). Installing it is a deployment item (item 11) and takes the
    owner's approval; it needs root once, for the directory, the plist and launchd:
-   - Its bundle: built and installed with the agent's in step 2 (`ledger-cwd-helper.mjs` beside
-     `ledger-agent.mjs`, the SHA-256 recorded); it runs with the same Node and `peercred.node`.
+   - Its bundle: built and installed with the agent's in step 2, from the same commit
+     (`ledger-cwd-helper.mjs` beside `ledger-agent.mjs`, the SHA-256 recorded); it runs with the same
+     Node and `peercred.node`. An agent installed from a commit before koine/0.3/A05/T03's second pull
+     request is rebuilt first, at a commit that has it (step 2: the agent's bundle, `peercred.node` and
+     this bundle, all three installed again) and given `cwdHelper` (step 4), and only then is the
+     helper installed and checked: the older agent reads the request's `cwd`, which the writing tool
+     no longer sends, and refuses every request with `cwd-not-absolute`; the older `peercred.node` has
+     no `procinfo` or `pidcwd`, and neither the helper nor the new agent starts with it.
    - Its socket's directory, made by root: owned by the owner's user, its group the one of step 1,
      mode 0750 (`sudo install -d -o <owner> -g <group> -m 0750 <dir>`, in a directory root owns, the
      socket's path under 104 bytes). The helper refuses to start when group or others may write it, or
@@ -479,8 +485,11 @@ koine/0.3/C01/T00; none is a criterion of a koine task. The `ledger` ruleset is 
    (or grant the same to others). Which directories the import reads is decided where the import is
    (koine/0.3/C01/T00, batch 1), not here.
 11. **The working-directory helper** (koine/0.3/A05/T03 D3; OD-D388, installed after that task's
-   second pull request is merged, OD-D419): step 10 of [Ledger agent](#ledger-agent), each step that
-   writes approved by the owner; then the check of step 10, as deployed (koine/0.3/A05/T03 D3 (ii)).
+   second pull request is merged, OD-D419): first the agent rebuilt and installed again from a commit
+   that has that pull request (steps 2 and 4 of [Ledger agent](#ledger-agent): its bundle,
+   `peercred.node` and the helper's bundle, and `cwdHelper` in its config), then step 10, each step
+   that writes approved by the owner; then the check of step 10, as deployed (koine/0.3/A05/T03 D3
+   (ii)), before that task closes.
 
 The writing tool (`npm run -s ledger:write`, [../README.md](../README.md#the-writing-tool)) reads
 the socket's peer right after it connects and sends nothing unless the peer runs as the agent's user
