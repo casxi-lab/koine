@@ -308,18 +308,20 @@ and its working-directory helper item 11) and takes the owner's approval. The te
    - `launchd/ledger-cwd-helper.plist` (`UserName` the owner's user, `KeepAlive`, the bundle run by the
      Node of step 2 with `--socket <dir>/s`, `--agent-uid` the agent's uid and `--peercred` the
      installed module; its log a file of the owner's): replace its placeholders, copy it as root to
-     `/Library/LaunchDaemons/casxi.ledger-cwd-helper.plist` (root:wheel, 0644), then `sudo launchctl
-     bootstrap system /Library/LaunchDaemons/casxi.ledger-cwd-helper.plist`. The agent's `cwdHelper`
-     (step 4) is `<dir>/s`; the agent asks the helper per request, so either may start first.
+     `/Library/LaunchDaemons/casxi.ledger-cwd-helper.plist` (root:wheel, 0644), then
+     `sudo launchctl bootstrap system /Library/LaunchDaemons/casxi.ledger-cwd-helper.plist`. The
+     agent's `cwdHelper` (step 4) is `<dir>/s`; the agent asks the helper per request, so either may
+     start first.
    - Check it: `stat -f '%Su:%Sg %Lp' <dir> <dir>/s` reads `<owner>:<group> 750` and `… 660`; its log
-     says `listening on`; a client the owner runs on `<dir>/s` is refused for its uid (`peer-uid`); from
-     a koine worktree whose name starts with `kalyx-`, `npm run -s ledger:write -- notice.send kalyx
-     --to koine --about x --kind consult` (a preview: nothing is written) names `kalyx`, and from
-     another koine worktree it names `koine` and refuses kalyx's subject (koine/0.3/A05/T03 D3 (ii)
-     records this, as the agent's user and the owner's are deployed); then `sudo launchctl bootout
-     system/casxi.ledger-cwd-helper`, and the same preview is refused with `peer-cwd` ("the
-     working-directory helper … does not answer"), and `sudo launchctl bootstrap system …` again. The
-     owner's own processes can stop the helper or put another on its socket, as they can `cd`
+     says `listening on`; a client the owner runs on `<dir>/s` is refused for its uid (`peer-uid`);
+     from a koine worktree whose name starts with `kalyx-`, the preview (nothing is written)
+     `npm run -s ledger:write -- notice.send kalyx --to koine --about x --kind consult` names
+     `kalyx`, and from another koine worktree it names `koine` and refuses kalyx's subject
+     (koine/0.3/A05/T03 D3 (ii) records this, as the agent's user and the owner's are deployed); then
+     `sudo launchctl bootout system/casxi.ledger-cwd-helper`, and the same preview is refused with
+     `peer-cwd` ("the working-directory helper … does not answer"), and
+     `sudo launchctl bootstrap system /Library/LaunchDaemons/casxi.ledger-cwd-helper.plist` again.
+     The owner's own processes can stop the helper or put another on its socket, as they can `cd`
      elsewhere (OD-D388): stopped, the agent refuses with the reason.
 
 The plan view and the active slots are koine/0.3/A03/T01's (batch 1): the agent reads the plan of
