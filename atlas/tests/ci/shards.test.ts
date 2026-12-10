@@ -92,7 +92,7 @@ describe('the hash rule', () => {
     expect(shardsOf(TABLE_FILES)).toEqual(PLACED);
   });
 
-  it('uses the hash rule for a file that is in a table only when the table lists it', () => {
+  it('places a file by the hash rule once the table no longer lists it', () => {
     const without = table.filter((r) => r.file !== 'tests/mid-b.test.ts');
     expect(shardsOf(['tests/mid-b.test.ts'], without)).toEqual({ 'tests/mid-b.test.ts': hashShard('tests/mid-b.test.ts', 3) });
   });
