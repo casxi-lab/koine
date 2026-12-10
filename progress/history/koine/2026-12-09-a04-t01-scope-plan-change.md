@@ -3,7 +3,7 @@ kind: plan-change
 date: 2026-12-09
 task: koine/0.3/A04/T01
 tasks: [koine/0.3/A04/T01, koine/0.3/A04, koine/0.3/C00/T01, koine/0.3/C00/T02, koine/0.3/C00/T04]
-baseline: [koine@1f82c455]
+baseline: [koine@1f82c455, koine@c4a13b8c]
 resolves: [OD-D387, OD-D390]
 ---
 

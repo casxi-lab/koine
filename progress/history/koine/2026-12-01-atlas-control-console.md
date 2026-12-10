@@ -1,6 +1,7 @@
 ---
 kind: plan-change
 date: 2026-12-01
+baseline: [koine@22e4278c]
 adrs: [ADR-0072]
 ---
 
