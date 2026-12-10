@@ -141,6 +141,8 @@ jobs:
       # 见 atlas/README.md 的 Use 一节）。LEDGER_NATIVE_REQUIRED：原生模块的用例不得因模块缺失而跳过；
       # LEDGER_PEER_SUDO：以 sudo -n 用 nobody 运行客户端，核对台账代理的 socket 因 uid 拒绝它；
       # --reporter=verbose：每个用例结束时各出一行，运行挂住时日志里能看到最后结束的是哪一例。
+      # --shard=i/3：各片含哪些文件不由 vitest 自带的分法定，由 atlas/vitest.config.ts 的 sequencer 照用时表
+      # atlas/ci/test-shards.tsv 与固定的两条规则定（见 atlas/README.md 的 Unit test shards 一节）。
       - name: 抽取器与单元测试（3 片）并行
         if: ${{ !cancelled() && steps.npm.outcome == 'success' }}
         working-directory: atlas

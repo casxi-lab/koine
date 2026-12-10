@@ -60,6 +60,7 @@ npm run -s ledger:review -- --repo <koine clone>  # the periodic review of the l
 npm run -s ledger:write -- <command> …  # the writing tool: a preview, or with --write a write (see The writing tool)
 npm run dev       # local site
 npm test          # parser tests
+npx vitest run --shard=<i>/3  # one of the job check's three unit-test shards (see Unit test shards)
 npm run build     # static build in dist/
 ```
 
@@ -1710,6 +1711,47 @@ npm run -s candidates -- four-kinds --json --data /path/to/scratch/data
   there is no bundle; 3 on any other failure (git, or an entity of the bundle without a field the
   command reads): nothing on standard output, and on standard error the exception's message on one
   line, then its stack trace.
+
+## Unit test shards
+
+The job `check` of `.github/workflows/check.yml` runs the unit tests in three shards beside the
+extractor, `npx vitest run --reporter=verbose --shard=<i>/3` for i = 1, 2, 3. Which files a shard
+runs is not vitest's own split (it sorts the paths' hashes and cuts them into equal counts, so adding
+or removing a file moves others between shards, and the counts ignore the files' times): the
+sequencer `ci/test-sequencer.ts` (`sequence.sequencer` in `vitest.config.ts`) keeps the files that
+two fixed rules (`ci/test-shards.ts`) put in shard i, from the time table `ci/test-shards.tsv`:
+
+- The time table: the header `file<TAB>span_ms`, then one row per test file, its path relative to
+  `atlas/` (`/`-separated) and the milliseconds one run of the job on `main` took for it (below).
+  A table that does not read (another header, a row without exactly two cells, a time that is not a
+  non-negative integer, a path that is not relative, a file listed twice) fails every sharded run.
+- The table rule, for the files in the table: every row, longest first and equal times by the
+  path's code point order, goes into the shard whose total so far is the smallest (equal totals: the
+  lowest shard number). The whole table is placed before the files that exist are taken, so a file
+  of the table that is removed keeps its place in the computation and moves no other.
+- The hash rule, for a file not in the table (a test file added since): the SHA-1 of its path
+  (relative to `atlas/`, `/`-separated, UTF-8), the first 8 hexadecimal digits as an unsigned integer,
+  modulo 3, plus 1. It depends on that path alone, so a new file runs in some shard without any change
+  to the configuration and moves no other file.
+- The shards depend on the table and the paths only: not on the order vitest gives the files, the
+  clock, the file system or vitest's version (vitest only gives the files, the shard's number and the
+  count). Each file is in exactly one shard, and the three together are every file. With another
+  count n, the same rules apply with n for 3; CI runs 3. Without `--shard` (`npx vitest run`,
+  `npm test`) every file runs. The order within a run is vitest's own. `npx vitest list --shard=…`
+  lists every file: vitest 5.1 does not shard the list.
+- Refreshing the table: take one complete run of the job `check` on `main` whose unit tests all
+  passed, and replace the whole table with every test file of that run; do not edit single rows or
+  mix runs. From its log (`gh run view <run> --log`), the lines of the step 抽取器与单元测试（3 片）并行
+  that start with `[vitest <i>/3]`, ANSI colour codes removed: a result line is `✓` (with `<n>ms`),
+  `↓` (skipped) or `×`, followed by the file's path relative to `atlas/` up to the first ` > `. Each
+  shard runs one worker on the runner's two cores, so a file's result lines are one block (check
+  it). A file's `span_ms` is the log time of its last result line minus that of the previous file's
+  last result line in the same shard (for a shard's first file, its `RUN  v<version>` line): loading,
+  the setup file, hooks and tests; a file whose tests are all skipped keeps its span. Files of the
+  same name in different directories are separate rows. The three shards' sums equal the Duration
+  vitest prints for each. A new table moves files between shards: run the job twice and compare the
+  shards' seconds (`timings.txt`) with the run before.
+- Tests: `tests/ci/shards.test.ts`, on a made-up table and its root `tests/fixtures/shards/`.
 
 ## Parse layer
 
