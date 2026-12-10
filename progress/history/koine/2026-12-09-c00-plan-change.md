@@ -2,7 +2,7 @@
 kind: plan-change
 date: 2026-12-09
 tasks: [koine/0.3/C00/T00, koine/0.3/C00/T01, koine/0.3/C00/T02, koine/0.3/C00/T03, koine/0.3/C00/T04]
-baseline: [koine@16042261]
+baseline: [koine@16042261, koine@6698ad7b, koine@dcb01e10, koine@12a78305]
 artifacts: [progress/data/koine-0.3/c00-plan-change.tsv]
 artifact_rows: {progress/data/koine-0.3/c00-plan-change.tsv: 30}
 artifact_sha256: {progress/data/koine-0.3/c00-plan-change.tsv: 584d38686e48f37ac1b5772d0348d57752d4a59275d20c88c836fd866b29c4eb}
