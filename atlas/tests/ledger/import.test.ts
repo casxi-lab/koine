@@ -1205,7 +1205,7 @@ describe('the continuous mirror (D2: no 23–27) and the held closes (DD-224)', 
     });
     w.l.head.rows = { koine: '台账' };
     const cutover = { type: 'cutover', subject: 'koine', project: 'koine', payload: { stage: '0.3', commit: cut, deadline: '2027-01-05' } };
-    const submit = () => w.l.agent.handle({ op: 'submit', cwd: '/w/worktrees/koine/0.3-c01-t00', actor: ACTOR, events: [cutover] });
+    const submit = () => w.l.agent.handle({ op: 'submit', actor: ACTOR, events: [cutover] }, '/w/worktrees/koine/0.3-c01-t00');
     // before the mirror reached it: refused
     expect(await submit()).toMatchObject({ ok: false, outcomes: [{ status: 'refused', code: 'not-mirrored' }] });
     const n = w.l.server.events.length;
@@ -1264,7 +1264,7 @@ describe('the continuous mirror (D2: no 23–27) and the held closes (DD-224)', 
     expect(holds(w)).toEqual(was);
     // the cutover goes in, and its state is the page's of the first parent
     const cutover = { type: 'cutover', subject: 'koine', project: 'koine', payload: { stage: '0.3', commit: cut, deadline: '2027-01-05' } };
-    expect(await w.l.agent.handle({ op: 'submit', cwd: '/w/worktrees/koine/0.3-c01-t00', actor: ACTOR, events: [cutover] })).toMatchObject({ ok: true, outcomes: [{ status: 'stored' }] });
+    expect(await w.l.agent.handle({ op: 'submit', actor: ACTOR, events: [cutover] }, '/w/worktrees/koine/0.3-c01-t00')).toMatchObject({ ok: true, outcomes: [{ status: 'stored' }] });
     expect(renderStatus({ spec, names }, 'koine', '0.3', w.l.server.events as Parameters<typeof renderStatus>[3])).toContain('| DD-224 |');
   });
 
@@ -1276,7 +1276,7 @@ describe('the continuous mirror (D2: no 23–27) and the held closes (DD-224)', 
     w.l.head.rows = { koine: '台账' };
     await w.round();
     const submit = (type: string, commit: string) =>
-      w.l.agent.handle({ op: 'submit', cwd: '/w/worktrees/koine/0.3-c01-t00', actor: ACTOR, events: [{ type, subject: 'koine', project: 'koine', payload: { stage: '0.3', commit, ...(type === 'cutover' ? { deadline: '2027-01-05' } : {}) } }] });
+      w.l.agent.handle({ op: 'submit', actor: ACTOR, events: [{ type, subject: 'koine', project: 'koine', payload: { stage: '0.3', commit, ...(type === 'cutover' ? { deadline: '2027-01-05' } : {}) } }] }, '/w/worktrees/koine/0.3-c01-t00');
     expect(await submit('cutover', cut)).toMatchObject({ ok: true });
     // the rollback pull request: the page rendered back (here: the page before the cutover with a finding registered
     // in the ledger meanwhile, DD-246, and a task row changed), the row 已回退, and a record merged with it

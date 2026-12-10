@@ -82,16 +82,23 @@ async function seed(s: Setup, mode = 'shadow'): Promise<void> {
 
 interface Ran { code: number; out: string[]; err: string[]; text: string }
 
-async function tool(s: Setup, argv: string[], o: { cwd?: string; env?: Record<string, string>; unreachable?: boolean } = {}): Promise<Ran> {
+/**
+ * The tool run in-process as if from `o.cwd` (its process's working directory; default the koine
+ * worktree), with npm's INIT_CWD `o.initCwd`. The agent is asked in-process, with the working directory
+ * the socket would read of the tool's process: that same directory (koine/0.3/A05/T03 D3; the socket
+ * and the helper run for real in cwd-helper.test.ts).
+ */
+async function tool(s: Setup, argv: string[], o: { cwd?: string; initCwd?: string; env?: Record<string, string>; unreachable?: boolean } = {}): Promise<Ran> {
   const out: string[] = [];
   const err: string[] = [];
+  const cwd = o.cwd ?? s.koine;
   const code = await run({
-    argv, cwd: o.cwd ?? s.koine, now: () => '2026-12-07T12:00:00Z', out: l => out.push(l), err: l => err.push(l),
+    argv, cwd, ...(o.initCwd ? { initCwd: o.initCwd } : {}), now: () => '2026-12-07T12:00:00Z', out: l => out.push(l), err: l => err.push(l),
     env: { ATLAS_SESSION_LABEL: 'calculator-12', ATLAS_LEDGER_SOCKET: path.join(s.root, 'sock'), ATLAS_LEDGER_AGENT_USER: '4242', ...o.env },
     local: async () => s.local,
     ask: async (_o, request) => {
       if (o.unreachable || !s.online.agent) throw new AgentUnreachable('connect ENOENT (test)');
-      return s.agent.handle(request);
+      return s.agent.handle(request, realpathSync(cwd));
     },
     readPeer: () => () => ({ uid: 4242, gid: 20, pid: 1 }),
   });
@@ -320,12 +327,12 @@ describe('drafts and the stale expect (no 2, 4)', () => {
     // Another writer stores an event on A after the agent last read the server.
     const real = s.agent.handle.bind(s.agent);
     let injected = false;
-    s.agent.handle = async (req: unknown) => {
+    s.agent.handle = async (req: unknown, cwd: string) => {
       if (!injected && (req as { op?: string }).op === 'submit') {
         injected = true;
         s.server.inject({ id: 'other-writer-1', type: 'task.resume', project: 'koine', subject: A, mode: 'shadow', source: 'session', actor: { session: 'project', label: 'other' }, at: '2026-12-07T11:59:00Z', payload: { basis: 'x' }, expect: 2, sig: SIG });
       }
-      return real(req);
+      return real(req, cwd);
     };
     const w = await tool(s, withKoine(s, ['task.resume', A, '--basis', 'b', '--write']));
     expect(w.code, w.text).toBe(0);
@@ -334,12 +341,12 @@ describe('drafts and the stale expect (no 2, 4)', () => {
     expect(s.server.events.slice(-2).map(e => [e.id, e.expect])).toEqual([['other-writer-1', 2], [expect.stringMatching(/^write-test-/), 7]]);
     // When the other writer's event makes the guard refuse, the second preview says so and nothing is sent.
     injected = false;
-    s.agent.handle = async (req: unknown) => {
+    s.agent.handle = async (req: unknown, cwd: string) => {
       if (!injected && (req as { op?: string }).op === 'submit') {
         injected = true;
         s.server.inject({ id: 'other-writer-2', type: 'wait.set', project: 'koine', subject: A, mode: 'shadow', source: 'session', actor: { session: 'project', label: 'other' }, at: '2026-12-07T11:59:00Z', payload: { reason: 'ci', criteria: [], on: 'x', until: 'y' }, expect: 8, sig: SIG });
       }
-      return real(req);
+      return real(req, cwd);
     };
     const n = s.server.events.length;
     const refused = await tool(s, withKoine(s, ['wait.set', A, '--reason', 'merge', '--criteria=', '--on', 'x', '--until', 'y', '--write']));
@@ -486,9 +493,12 @@ describe('DD-203: the socket\'s peer is the agent\'s user before anything is sen
     const d = realpathSync(mkdtempSync(path.join(tmpdir(), 'lp-')));
     dirs.push(d);
     const sock = path.join(d, 's');
+    const s0 = setup();
     const got: unknown[] = [];
     const readPeer = loadPeercred(PEERCRED_PATH);
-    servers.push(await listen({ path: sock, owner: process.getuid!(), readPeer, handle: async r => (got.push(r), { ok: true, rejected: [] }) }));
+    // The peer's working directory is not what this case is about: a stand-in for the helper (cwd-helper.test.ts has it for real).
+    const peer = { started: () => 's', cwd: async () => s0.koine };
+    servers.push(await listen({ path: sock, owner: process.getuid!(), readPeer, peer, handle: async r => (got.push(r), { ok: true, rejected: [] }) }));
     expect(await ask({ socket: sock, agentUid: process.getuid!(), readPeer }, { op: 'flush' })).toEqual({ ok: true, rejected: [] });
     expect(got).toHaveLength(1);
     await expect(ask({ socket: sock, agentUid: process.getuid!() + 1, readPeer }, { op: 'flush' })).rejects.toBeInstanceOf(PeerMismatch);
@@ -614,13 +624,84 @@ describe('modes and offline (no 80–87)', () => {
   });
 });
 
+describe('the project is the one of the process\'s working directory (koine/0.3/A05/T03 D3, DD-278)', () => {
+  it('--cwd is gone: a usage error, nothing asked or written; the bypass of DD-278 from a koine worktree to a kalyx- one fails', async () => {
+    const s = setup();
+    await seed(s);
+    const kalyx = path.join(s.w, 'koine/kalyx-0.2-f04-t00');
+    mkdirSync(kalyx, { recursive: true });
+    const real = s.agent.handle.bind(s.agent);
+    let asked = 0;
+    s.agent.handle = async (req: unknown, cwd: string) => (asked++, real(req, cwd));
+    const n = s.server.events.length;
+    // DD-278: a process in a koine worktree naming a kalyx- worktree with --cwd, writing kalyx's subject.
+    for (const flag of [['--cwd', kalyx], [`--cwd=${kalyx}`]]) {
+      const r = await tool(s, withKoine(s, ['task.resume', 'kalyx/0.2/F04/T00', '--basis', 'b', ...flag, '--write']));
+      expect(r.code, r.text).toBe(2);
+      expect(r.text).toContain('there is no --cwd');
+    }
+    expect(asked).toBe(0);
+    // Without it, from the koine worktree: koine's, and kalyx's subject is refused.
+    const k = await tool(s, withKoine(s, ['task.resume', 'kalyx/0.2/F04/T00', '--basis', 'b', '--write']));
+    expect(k.code, k.text).toBe(1);
+    expect(k.out[0]).toBe('koine: 影子 in the effectivity table, mode shadow');
+    expect(k.text).toContain('other-project-subject');
+    expect(s.server.events.length).toBe(n);
+    // Run in the kalyx- worktree: kalyx's.
+    const ok = await tool(s, withKoine(s, ['task.resume', 'kalyx/0.2/F04/T00', '--basis', 'b', '--write']), { cwd: kalyx });
+    expect(ok.code, ok.text).toBe(0);
+    expect(ok.out[0]).toBe('kalyx: 台账 in the effectivity table, mode ledger');
+    expect(s.server.events.at(-1)).toMatchObject({ project: 'kalyx', subject: 'kalyx/0.2/F04/T00', mode: 'ledger' });
+  });
+
+  it('the request carries no cwd; the agent is handed the tool process\'s own directory', async () => {
+    const s = setup();
+    await seed(s);
+    const seen: [unknown, string][] = [];
+    const real = s.agent.handle.bind(s.agent);
+    s.agent.handle = async (req: unknown, cwd: string) => (seen.push([req, cwd]), real(req, cwd));
+    expect((await tool(s, withKoine(s, ['task.resume', A, '--basis', 'b']))).code).toBe(0);
+    expect(seen).toHaveLength(1);
+    expect(seen[0][0]).not.toHaveProperty('cwd');
+    expect(seen[0][1]).toBe(realpathSync(s.koine));
+  });
+
+  it('npm\'s INIT_CWD is only where relative paths are read from (--draft, --file, fill), never the project', async () => {
+    const s = setup();
+    await seed(s);
+    // INIT_CWD a kalyx worktree, the process in the koine worktree: koine's, with the files read from INIT_CWD.
+    const elsewhere = path.join(s.w, 'kalyx/f04-t00');
+    const p = await tool(s, withKoine(s, ['task.resume', A, '--basis', 'b', '--json']), { initCwd: elsewhere });
+    expect(p.err).toContain('koine: 影子 in the effectivity table, mode shadow');
+    writeFileSync(path.join(elsewhere, 'draft.json'), p.out.join('\n'));
+    const w = await tool(s, withKoine(s, ['submit', '--draft', 'draft.json', '--write']), { initCwd: elsewhere });
+    expect(w.code, w.text).toBe(0);
+    expect(w.out[0]).toBe('koine: 影子 in the effectivity table, mode shadow');
+    expect(s.server.events.at(-1)).toMatchObject({ project: 'koine', subject: A, type: 'task.resume' });
+    // The same relative name is not found from the process's directory.
+    expect(existsSync(path.join(s.koine, 'draft.json'))).toBe(false);
+    // --file: the artifacts directory first, then INIT_CWD.
+    writeFileSync(path.join(elsewhere, 'answer.json'), '{"answer":"c"}\n');
+    expect((await tool(s, withKoine(s, ['task.pause', A, '--decision', 'OD-D1', '--record', 'r', '--write']))).code).toBe(0);
+    const u = await tool(s, withKoine(s, ['task.unpause', A, '--file', 'answer.json', '--record', 'r', '--write']), { initCwd: elsewhere });
+    expect(u.code, u.text).toBe(0);
+    expect(s.server.events.at(-1)).toMatchObject({ type: 'task.unpause', project: 'koine', payload: { file: 'answer.json', sha256: createHash('sha256').update('{"answer":"c"}\n').digest('hex') } });
+    // fill: the file named relative to INIT_CWD.
+    const rec = path.join(elsewhere, 'r.md');
+    writeFileSync(rec, '- {{OD-D:q}}\n');
+    const f = await tool(s, withKoine(s, ['fill', 'r.md']), { initCwd: elsewhere });
+    expect(f.code, f.text).toBe(0);
+    expect(f.out).toContain('{{OD-D:q}}: 1 place(s) in r.md');
+  });
+});
+
 describe('the command line', () => {
   it('lists, maps and switches', () => {
     const a = parseArgv(['decision.open', 'OD-D2', '--options', 'a', '--options=b, c', '--criteria', 'x#D1,y#D2', '--question', 'q', '--tasks', A, '--asked-by', 'x', '--write']);
     expect(a).toMatchObject({ command: 'decision.open', positionals: ['OD-D2'], switches: new Set(['write']) });
-    expect(draftOf('decision.open', a, { spec, cwd: '/' }).payload).toMatchObject({ options: ['a', 'b, c'], criteria: ['x#D1', 'y#D2'] });
+    expect(draftOf('decision.open', a, { spec, pathsFrom: '/' }).payload).toMatchObject({ options: ['a', 'b, c'], criteria: ['x#D1', 'y#D2'] });
     expect(parseArgv(['id', 'verify', '--rev', 'x']).command).toBe('id verify');
-    expect(draftOf('batch.open', parseArgv(['batch.open', A, '--batch', '2', '--criteria', 'D1', '--agents', '4']), { spec, cwd: '/' }).payload).toMatchObject({ agents: { total: 4 } });
+    expect(draftOf('batch.open', parseArgv(['batch.open', A, '--batch', '2', '--criteria', 'D1', '--agents', '4']), { spec, pathsFrom: '/' }).payload).toMatchObject({ agents: { total: 4 } });
     expect(worktreesOf('/x/projects/calculator/worktrees/koine/0.3-a')).toBe('/x/projects/calculator/worktrees');
     expect(worktreesOf('/x/projects/calculator/repos/koine')).toBe('/x/projects/calculator/worktrees');
   });

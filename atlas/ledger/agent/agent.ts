@@ -1,21 +1,23 @@
 // The ledger agent (ADR-0076 decisions 5 and 6; koine's docs/governance/metadata.md, `## 台账`, 写入者
 // and 编号与租约; koine/0.3/A05/T00 D3): the only writer of the ledger. Sessions reach it through the
-// writing tool on the local socket (socket.ts checks that the peer is the owner's user); it
-// recognises the project from the reported working directory, fills in `project`, `mode`, `source`,
+// writing tool on the local socket (socket.ts checks that the peer is the owner's user, and reads the
+// peer process's working directory: koine/0.3/A05/T03 D3, DD-278); it recognises the project from that
+// directory, never from the request, fills in `project`, `mode`, `source`,
 // `at`, `id` and `expect`, judges the event with the guards of atlas/shared (the one copy, which it
 // only calls; inventory row 66), signs it and posts it, or queues it while homelab is unreachable.
 //
-// Requests (one JSON object each; the writing tool of koine/0.3/A03/T01 sends them):
-//   { op: 'submit', cwd, actor, events: [draft, …] }   drafts: type, subject, payload, and optionally
-//                                                      project (declared), source, expect, note,
-//                                                      corrects, id
-//   { op: 'preview', cwd, actor, events: [draft, …] }  the drafts completed and judged as `submit`
-//                                                      would, each after the ones before it, neither
-//                                                      signed nor sent (koine/0.3/A03/T01: the writing
-//                                                      tool's preview; outside a worktree: not judged)
-//   { op: 'take', cwd, actor, prefix }                 the next number of the project's lease
-//   { op: 'flush', cwd, actor }                        post what waits, now
-//   { op: 'status', cwd, actor }                       what waits, refusals not yet told, the koine
+// Requests (one JSON object each; the writing tool of koine/0.3/A03/T01 sends them; the working
+// directory comes beside the request, from the socket, and a `cwd` in the request is not read):
+//   { op: 'submit', actor, events: [draft, …] }   drafts: type, subject, payload, and optionally
+//                                                 project (declared), source, expect, note,
+//                                                 corrects, id
+//   { op: 'preview', actor, events: [draft, …] }  the drafts completed and judged as `submit`
+//                                                 would, each after the ones before it, neither
+//                                                 signed nor sent (koine/0.3/A03/T01: the writing
+//                                                 tool's preview; outside a worktree: not judged)
+//   { op: 'take', actor, prefix }                 the next number of the project's lease
+//   { op: 'flush', actor }                        post what waits, now
+//   { op: 'status', actor }                       what waits, refusals not yet told, the koine
 //                                                      main commit the agent read, the export's
 //                                                      state and alarm (batch 3), the reconciler's
 //                                                      (koine/0.3/A05/T01) and the import's and
@@ -114,18 +116,22 @@ export class Agent {
     this.d = deps;
   }
 
-  /** One request at a time, in arrival order. */
-  handle(request: unknown): Promise<Answer> {
-    const run = this.tail.then(() => this.dispatch(request));
+  /**
+   * One request at a time, in arrival order. `cwd` is the working directory of the process that sent it,
+   * as the socket read it (socket.ts; the local preview passes the writing tool's own): the project is
+   * recognised from it (worktree.ts), not from the request.
+   */
+  handle(request: unknown, cwd: string): Promise<Answer> {
+    const run = this.tail.then(() => this.dispatch(request, cwd));
     this.tail = run.catch(() => undefined);
     return run;
   }
 
-  private async dispatch(req: unknown): Promise<Answer> {
+  private async dispatch(req: unknown, cwd: string): Promise<Answer> {
     if (!isObj(req)) return fail('bad-request', 'a request is a JSON object');
     const actor = req.actor;
     if (!isObj(actor) || typeof actor.session !== 'string' || typeof actor.label !== 'string') return fail('bad-request', 'the request has no actor');
-    const where = recognise(req.cwd, this.d.worktrees, this.d.spec.projects);
+    const where = recognise(cwd, this.d.worktrees, this.d.spec.projects);
     if (where.kind === 'refused') return fail(where.code, where.reason);
     const a = actor as unknown as Actor;
     if (where.kind === 'outside') {

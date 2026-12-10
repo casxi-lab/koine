@@ -1,8 +1,10 @@
 // The ledger's test service (koine/0.3/A05/T00 batch 3, D4; inventory row 79): one command starts
-// the server, the agent and the export on this machine; an event a session writes through the socket
-// reaches the temporary koine's `ledger` branch, signed with the test key. The service and its
-// children run in their own process group, stopped after the case; every wait has a time limit, and
-// nothing here waits synchronously on a process.
+// the server, the agent, its working-directory helper and the export on this machine; an event a
+// session writes through the socket reaches the temporary koine's `ledger` branch, signed with the test
+// key. The service and its children run in their own process group, stopped after the case; every wait
+// has a time limit, and nothing here waits synchronously on a process. The agent recognises the project
+// from the working directory of the process on its socket, read through the helper (koine/0.3/A05/T03
+// D3): this process asks from the case's worktree (`inDir`).
 
 import { execFile, spawn, type ChildProcess } from 'node:child_process';
 import { createPublicKey } from 'node:crypto';
@@ -55,8 +57,23 @@ const gitAsync = (repo: string, ...args: string[]): Promise<string> => new Promi
   execFile('git', ['-C', repo, ...args], { encoding: 'utf8', timeout: 5000 }, (e, out) => (e ? reject(e) : resolve(out)));
 });
 
-/** One request on the socket, its answer; fails after `ms` (10 s unless given). */
-function ask(sock: string, request: unknown, ms = 10_000): Promise<Record<string, unknown>> {
+/** Run `f` with this process in `dir` (the agent reads this process's working directory). */
+async function inDir<T>(dir: string, f: () => Promise<T>): Promise<T> {
+  const was = process.cwd();
+  process.chdir(dir);
+  try {
+    return await f();
+  } finally {
+    process.chdir(was);
+  }
+}
+
+/** One request on the socket from `cwd`, its answer; fails after `ms` (10 s unless given). */
+function ask(sock: string, cwd: string, request: unknown, ms = 10_000): Promise<Record<string, unknown>> {
+  return inDir(cwd, () => askHere(sock, request, ms));
+}
+
+function askHere(sock: string, request: unknown, ms: number): Promise<Record<string, unknown>> {
   return new Promise((resolve, reject) => {
     const c = net.createConnection(sock);
     let data = '';
@@ -132,7 +149,7 @@ describe('the test service (row 79)', () => {
     const until = async (what: string, ok: (s: Record<string, any>) => boolean) => {
       const end = Date.now() + 90_000;
       for (;;) {
-        const s = await ask(String(ready.socket), { op: 'status', cwd, actor }, 60_000);
+        const s = await ask(String(ready.socket), cwd, { op: 'status', actor }, 60_000);
         if (ok(s)) return s;
         if (Date.now() > end) throw new Error(`${what} not within 90 s:\n${err}`);
         await new Promise(r => setTimeout(r, 1000));
@@ -141,7 +158,7 @@ describe('the test service (row 79)', () => {
     // the import of koine at the first commit, then the reconciler's start there
     await until('the reconciler\'s start', s => s.reconcile?.through === ready.since && s.reconcile?.restored === true);
     const record = 'progress/history/koine/2026-12-07-a05-t01-x-batch1.md';
-    const answer = await ask(String(ready.socket), { op: 'submit', cwd, actor, events: [{ type: 'claim.propose', subject: 'koine/0.3/A05/T01', payload: { claim: 'checked', record, values: { criteria_checked: ['D1'] } } }] });
+    const answer = await ask(String(ready.socket), cwd, { op: 'submit', actor, events: [{ type: 'claim.propose', subject: 'koine/0.3/A05/T01', payload: { claim: 'checked', record, values: { criteria_checked: ['D1'] } } }] });
     expect(answer, err).toMatchObject({ ok: true, outcomes: [{ status: 'stored' }] });
     await new Promise(r => setTimeout(r, 1100));
     const closed = `${new Date().toISOString().slice(0, 19)}Z`;
@@ -192,7 +209,7 @@ describe('the test service (row 79)', () => {
     const actor = { session: 'project', label: 'test' };
     const origin = String(ready.origin);
     // the switched project takes a number: the agent leases DD's first segment
-    const took = await ask(socket, { op: 'take', cwd, actor, prefix: 'DD' });
+    const took = await ask(socket, cwd, { op: 'take', actor, prefix: 'DD' });
     expect(took, err).toMatchObject({ ok: true, number: expect.stringMatching(/^DD-[0-9]+$/) });
     const leases = async () => gitAsync(origin, 'show', 'ledger:snapshot/koine-0.3/leases.tsv').catch(() => '');
     const until = async (what: string, ok: () => Promise<boolean>) => {
@@ -220,7 +237,8 @@ describe('the test service (row 79)', () => {
     // the command, once the agent reads the row (it fetches main every second here)
     let r: Awaited<ReturnType<typeof submit>> | undefined;
     for (let i = 0; i < 30 && !r; i++) {
-      r = await submit({ repo: work, project: 'koine', socket, cwd, commit: merge }).catch(e => {
+      // step 2 runs in the session's worktree (no --cwd)
+      r = await inDir(cwd, () => submit({ repo: work, project: 'koine', socket, commit: merge })).catch(e => {
         if (!(e instanceof RollbackError) || !String(e.message).includes('effectivity')) throw e;
         return undefined;
       });
@@ -259,9 +277,9 @@ describe('the test service (row 79)', () => {
       });
       service.on('exit', code => (clearTimeout(timer), reject(new Error(`the service exited ${code}:\n${err}`))));
     });
-    expect(ready).toMatchObject({ ready: true, socket: path.join(dir, 'sock', 's'), origin: path.join(dir, 'origin.git') });
-    const answer = await ask(String(ready.socket), {
-      op: 'submit', cwd, actor: { session: 'project', label: 'test' },
+    expect(ready).toMatchObject({ ready: true, socket: path.join(dir, 'sock', 's'), origin: path.join(dir, 'origin.git'), cwdHelper: path.join(dir, 'cwd', 's') });
+    const answer = await ask(String(ready.socket), cwd, {
+      op: 'submit', actor: { session: 'project', label: 'test' },
       events: [{ type: 'notice.send', subject: 'koine', payload: { to: ['kalyx'], about: 'koine#1', kind: 'consult' } }],
     });
     expect(answer, err).toMatchObject({ ok: true, project: 'koine', outcomes: [{ status: 'stored', seq: 1 }] });
@@ -279,7 +297,7 @@ describe('the test service (row 79)', () => {
     expect(ev).toMatchObject({ seq: 1, type: 'notice.send', project: 'koine', mode: 'ledger', source: 'session' });
     expect(verifyEvent(createPublicKey(readFileSync(path.join(dir, 'key.pem'), 'utf8')), ev)).toBe(true);
     expect(await gitAsync(origin, 'show', 'ledger:snapshot/koine-0.3/notices.tsv')).toBe('seq\tkind\tabout\tto\tacked\n1\tconsult\tkoine#1\tkalyx\t-\n');
-    const status = await ask(String(ready.socket), { op: 'status', cwd, actor: { session: 'project', label: 'test' } });
+    const status = await ask(String(ready.socket), cwd, { op: 'status', actor: { session: 'project', label: 'test' } });
     expect(status).toMatchObject({ ok: true, koine: expect.stringMatching(/^[0-9a-f]{40}$/), export: { head: { seq: 1 } } });
     await stopGroup(service);
     expect(service.exitCode ?? service.signalCode).not.toBeNull();
@@ -309,11 +327,12 @@ describe('the test service (row 79)', () => {
     expect(ready.serverPid).toEqual(expect.any(Number));
     const tool = async (argv: string[]) => {
       const lines: string[] = [];
-      const code = await writeTool({
-        argv: [...argv, '--koine', path.join(dir, 'koine'), '--worktrees', path.join(d, 'w')], cwd, now: () => `${new Date().toISOString().slice(0, 19)}Z`,
+      // run from the worktree, as `npm run` there would: the agent reads this process's directory
+      const code = await inDir(cwd, () => writeTool({
+        argv: [...argv, '--koine', path.join(dir, 'koine'), '--worktrees', path.join(d, 'w')], cwd: process.cwd(), now: () => `${new Date().toISOString().slice(0, 19)}Z`,
         env: { ATLAS_SESSION_LABEL: 'test', ATLAS_LEDGER_SOCKET: String(ready.socket), ATLAS_LEDGER_AGENT_USER: String(process.getuid!()) },
         out: l => lines.push(l), err: l => lines.push(l),
-      });
+      }));
       return { code, text: lines.join('\n') };
     };
     const send = (about: string) => ['notice.send', 'koine', '--to', 'kalyx', '--about', about, '--kind', 'consult', '--write'];
