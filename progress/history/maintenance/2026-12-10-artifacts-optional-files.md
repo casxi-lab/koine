@@ -35,11 +35,12 @@ resolves: [DD-291, OD-D414]
 
 ## 不改的
 
-- **门与测试。** 抽取器从 T23 只读各行的键名（koine@ef1ae343:atlas/extractor/lib/metadata.ts:237、`:240`、`:334`），“值”一列是文字（`koine@ef1ae343:docs/governance/metadata.md:1108`），规格门不核对文字的内容（koine@ef1ae343:atlas/extractor/spec-gate.ts:514–515）；门读记录头的 `artifacts` 列表（koine@ef1ae343:atlas/extractor/record-gate.ts:304、`:336`），不读这一行的文字，也不按类别判。门读出的规则改前与改后相同（见[检查](#检查)），页首要求同 PR 改的检查与测试没有要改的；`atlas/tests/fixtures/` 中规则页的副本钉在更早的提交。
+- **门与测试。** 抽取器从 T23 只读各行的键名（koine@ef1ae343:atlas/extractor/lib/metadata.ts:237、`:240`、`:334`），“值”一列是文字（`koine@ef1ae343:docs/governance/metadata.md:1108`），规格门不核对文字的内容（koine@ef1ae343:atlas/extractor/spec-gate.ts:514–515）；门读记录头的 `artifacts` 列表（koine@ef1ae343:atlas/extractor/record-gate.ts:304、`:336`），不读这一行的文字，也不按类别判。门读出的规则改前与改后相同（见[检查](#检查)），页首要求同 PR 改的检查与测试没有要改的；`atlas/tests/fixtures/` 中规则页的副本是冻结的样例，不随规则页改（koine@ef1ae343:atlas/README.md:2816–2822）。
 - **ADR。** ADR-0042 与 ADR-0081 是决策原文，不改。
-- **已合并的记录。** 不改。koine 目录中头里列了三类以外文件的都是批次与关闭记录，列了规则页、计划、模板或代码的那些头由此合规（工件目录 `logs/artifacts-survey-ef1ae343.tsv`）。
+- **已合并的记录。** 不改。koine 目录中头里列了三类以外文件的都是批次与关闭记录，列了规则页、计划、模板或代码的那些头就类别而言由此合规（工件目录 `logs/artifacts-survey-ef1ae343.tsv`）。
 - **`koine/0.3/C00/T00` 的判法表。** 不变：A1、A5、A6 照旧，`koine/0.3/C00/T01`–`koine/0.3/C00/T04` 原样照搬。
-- **承接改为“—”。** 凭 OD-D414，同先例 DD-255、DD-256：koine 未切换，台账守卫不适用；切换之后维护记录只能处置承接为空的发现（koine@ef1ae343:docs/governance/metadata.md:543）。`koine/0.3/C00/T00` 一行的“登记 DD-287、DD-288、DD-291”不改：登记的事实不变。
+- **开工记录一句。** 不改：开工记录仍只列分母清单冻结的文件，“其余可列”不及于它，这一子句不在 OD-D414 之内；kalyx 1、kosmo 11、kyto 1 份开工记录另列了数据目录 README（工件目录 `logs/artifacts-survey-ef1ae343.tsv`），照“旧记录不改”留着。
+- **承接改为“—”。** OD-D414 定由本维护 PR 关闭 DD-291，本 PR 凭它把承接由 `koine/0.3/C00/T01`–`koine/0.3/C00/T04` 改为“—”，在“建议归属”末尾写新的承接与依据（同 koine@ef1ae343:docs/governance/metadata.md:408 的改归 (i)），再移入“已处置”。先例 DD-255、DD-256 处置时承接已是“—”：DD-255 登记时即是，DD-256 由登记它的关闭记录在复核后改（koine@356ae4fe），维护记录只移行；本条的改归与处置在同一个 PR 中。koine 未切换，台账守卫不适用；切换之后维护记录只能处置承接为空的发现，有承接任务的须先改归（`:543`）。`koine/0.3/C00/T00` 一行的“登记 DD-287、DD-288、DD-291”不改：登记的事实不变。
 
 ## 检查
 
@@ -49,20 +50,18 @@ resolves: [DD-291, OD-D414]
 | --- | --- |
 | `git diff --check origin/main...HEAD` | 无输出 |
 | `npm run typecheck` | 通过 |
-| vitest：读规则页、模板与记录的测试（`tests/records`、`tests/lib/metadata.test.ts`、`tests/gate` 等 26 个文件，列表在 `vitest.log`） | 550 个都通过；本 PR 不改 `atlas/`，没有全跑 |
+| vitest：读规则页、模板与记录的测试（`tests/records`、`tests/lib/metadata.test.ts`、`tests/gate` 等 26 个文件，列表在 `vitest.log`） | 550 个都通过；没有全跑，全跑由 CI 的作业 `check` 做 |
 | 门读出的规则，改前与改后 | 相同：表的规格、规则页的键表与门的规则逐字节相同（工件目录 `logs/rules-*.json`） |
 | `--worktree` 数据包 | error、warning、`gate-*`、`active-slot-mismatch`、`next-step-shape` 都为 0；本记录、模板与状态页没有诊断，规则页只有 main 上已有的 info 一条；DD-291 为已处置，OD-D414 的决定者为本记录 |
 | `ci-extract`：自己的克隆中以 main 的 koine@`ef1ae343` 为第一父合本分支 | 通过，warning 5 条与登记表相符 |
-| `git merge-tree` | 对 main 无冲突；对在途分支见下 |
-
-在途分支：`koine/maint-krino-colour` 与本分支都在状态页 OD-D412 之后加一行，冲突，后合并的一方两行都留、按编号排；`koine/0.3-a05-t03-b2` 也改规则页，无冲突；`koine/0.3-a04-t02-b1`、`docs/koine-0.3-c00-t00-b2` 无冲突。
+| `git merge-tree` | 对 main 无冲突 |
 
 本记录不属任何任务，切片不列它，状态页两行链到它。
 
 ## 审查
 
-〔待派〕
+复核 1 名（未参与编写，以工作流派出）看 koine@`419bc1b9`，结论“改后可合并”：中 1（承接改为“—”的依据与先例 DD-255、DD-256 不同，照实写），低 4（在途分支一段已过时、开工记录一句的并读、检查一节的理由、“由此合规”说宽）；门读出的规则改前改后相同，CI 的作业 `check` 通过。报告在项目组工件目录 `koine-03/maint-dd291/reviewer/report.md`，SHA-256 `1c046cc336329d909f20c1dc8c006e03ee3b1dc841b2535ba1444d9085d0e14e`。协调会话照报告所给的新句改了中 1 与低 1–4，只改文字；照 OD-D414 不另派核对。
 
 ## 告知
 
-〔待发〕协调会话在本 PR 开出时与合并之前告知 krepi、kalyx、kosmo、kyto 与 krino 的项目会话：本 PR 改了共享页面 `docs/governance/metadata.md`（`artifacts` 一行）与批次记录模板；各项目正在写的记录，组件文件、提案与数据文件照旧必列，三类以外本批改动的文件可列可不列，已写的不用改。
+协调会话在本 PR 开出时（2026-12-10T17:43:41Z 之前，与 koine#1114–koine#1117 同一则）与合并之前告知 krepi、kalyx、kosmo、kyto 与 krino 的项目会话：本 PR 改了共享页面 `docs/governance/metadata.md`（`artifacts` 一行）与批次记录模板；各项目正在写的记录，组件文件、提案与数据文件照旧必列，三类以外本批改动的文件可列可不列，已写的不用改。
