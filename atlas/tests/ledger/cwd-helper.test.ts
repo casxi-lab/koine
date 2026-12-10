@@ -384,4 +384,82 @@ describe('the agent recognises the project from its peer\'s working directory (D
     expect(a.seen).toEqual([path.join(w, 'koine', '0.3-x')]);
     expect(() => { throw new CwdUnread('x', 'y'); }).toThrow(CwdUnread);
   });
+
+  it('injected readings: a peer that leaves while its directory is read is gone (peer-gone), not unread; a start that cannot be read then leaves the directory\'s reason (peer-cwd); a second reading that fails otherwise is peer-unknown', LIMIT, async () => {
+    const d = tmp();
+    const w = path.join(d, 'w');
+    mkdirSync(path.join(w, 'koine', '0.3-x'), { recursive: true });
+    const a = agentOver(w);
+    const me: ReadPeer = () => ({ uid: UID, gid: 20, pid: 4242 });
+    const serve = async (name: string, peer: PeerProcess) => {
+      const sock = path.join(d, name);
+      servers.push(await listen({ path: sock, owner: UID, readPeer: me, peer, handle: (r, cwd) => a.agent.handle(r, cwd) }));
+      return sock;
+    };
+    const status = { op: 'status', actor: ACTOR };
+    /** A start read as `s` the first time, then what `next` gives or throws. */
+    const startThen = (next: () => string) => {
+      let n = 0;
+      return () => (++n === 1 ? 's' : next());
+    };
+    // the peer exits while the helper reads: the helper answers no-process (its /proc says Z), the agent's second reading finds it gone
+    const fs = fakeProcFs({ '/proc/4242/stat': STAT(4242, 'Z'), '/proc/4242/status': STATUS(UID) }, {});
+    const helper = path.join(d, 'h');
+    servers.push(await serveHelper({ path: helper, agent: UID, owner: UID, readPeer: me, proc: procOf({}, 'linux', fs) }));
+    const agentProc: Proc = { info: () => ({ uid: UID, ruid: UID, start: 's', zombie: false }), cwd: () => '/' };
+    const helperPeer = peerProcess(agentProc, { socket: helper, owner: UID, readPeer: me });
+    const gone = await serve('g', { started: startThen(() => { throw new ProcGone('no process 4242'); }), cwd: pid => helperPeer.cwd(pid) });
+    expect(await ask(gone, status)).toMatchObject({ ok: false, code: 'peer-gone', reason: expect.stringMatching(/^pid 4242 is gone: its working directory was not read \(.*no-process/) });
+    // another process under the pid by then
+    const another = await serve('a', { started: startThen(() => 't'), cwd: async () => { throw new CwdUnread('no-process', 'process 4242 has exited'); } });
+    expect(await ask(another, status)).toMatchObject({ ok: false, code: 'peer-gone', reason: expect.stringContaining('is another process now') });
+    // the start cannot be read then either, for another reason: the directory's reason stands
+    const unread = await serve('u', { started: startThen(() => { throw new ProcError('EIO', 'the start time of process 4242: EIO'); }), cwd: async () => { throw new CwdUnread('cwd-unreadable', 'the working-directory helper refused: cwd-unreadable: EACCES'); } });
+    expect(await ask(unread, status)).toMatchObject({ ok: false, code: 'peer-cwd', reason: expect.stringContaining('cwd-unreadable: EACCES') });
+    // the directory read, the second reading of the start fails other than gone (socket.ts): peer-unknown
+    const unknown = await serve('k', { started: startThen(() => { throw new ProcError('EIO', 'the start time of process 4242: EIO'); }), cwd: async () => path.join(w, 'koine', '0.3-x') });
+    expect(await ask(unknown, status)).toMatchObject({ ok: false, code: 'peer-unknown', reason: 'pid 4242: the start time of process 4242: EIO' });
+    expect(a.seen).toEqual([]);
+  });
+
+  it('a connection is accepted paused: not a byte of the request is read off it before the directory is known (pauseOnConnect)', LIMIT, async () => {
+    const d = tmp();
+    const w = path.join(d, 'w');
+    mkdirSync(path.join(w, 'koine', '0.3-x'), { recursive: true });
+    const a = agentOver(w);
+    const accepted: net.Socket[] = [];
+    let written!: () => void;
+    const wrote = new Promise<void>(resolve => (written = resolve));
+    let before: { bytesRead: number; buffered: number } | undefined;
+    const sock = path.join(d, 'p');
+    const server = await listen({
+      path: sock, owner: UID, readPeer: () => ({ uid: UID, gid: 20, pid: 4242 }), handle: (r, cwd) => a.agent.handle(r, cwd),
+      peer: {
+        started: () => 's',
+        cwd: async () => {
+          // the whole request is in the socket by now; give the server time to read it, were it reading
+          await wrote;
+          await new Promise(r => setTimeout(r, 300));
+          before = { bytesRead: accepted[0].bytesRead, buffered: accepted[0].readableLength };
+          return path.join(w, 'koine', '0.3-x');
+        },
+      },
+    });
+    servers.push(server);
+    server.on('connection', s => accepted.push(s));
+    const line = `${JSON.stringify({ op: 'status', actor: ACTOR, pad: 'x'.repeat(1000) })}\n`;
+    const answer = await new Promise<Record<string, unknown>>((resolve, reject) => {
+      const c = net.createConnection(sock);
+      let data = '';
+      c.setEncoding('utf8');
+      c.setTimeout(10_000, () => c.destroy(new Error(`no answer on ${sock} within 10 s`)));
+      c.on('connect', () => c.write(line, () => written()));
+      c.on('data', x => (data += x));
+      c.on('end', () => resolve(JSON.parse(data) as Record<string, unknown>));
+      c.on('error', reject);
+    });
+    expect(before).toEqual({ bytesRead: 0, buffered: 0 });
+    expect(answer).toMatchObject({ ok: true, project: 'koine' });
+    expect(accepted[0].bytesRead).toBe(Buffer.byteLength(line));
+  });
 });

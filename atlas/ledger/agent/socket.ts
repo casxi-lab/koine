@@ -13,11 +13,13 @@
 // Once the uid passed, and before the request is read, it asks for the process's working directory
 // (`PeerProcess.cwd`: through the working-directory helper, ledger/agent/cwd.ts, OD-D388), then reads
 // the start time again: only the same start counts. A process that is gone, or another one now under
-// that pid, is refused (`peer-gone`); a working directory that cannot be read is refused with the
-// reason (`peer-cwd`, the helper stopped among them). The request is read only then, and handed over
-// with that directory; a `cwd` in the request is not read. Whether the connection has ended is never
-// read off the stream. What this does not hold against is in atlas/README.md (Guards and the ledger
-// agent). Then one request, one JSON line each way.
+// that pid, is refused (`peer-gone`), also when its directory could not be read because it left (the
+// start is read again then too); a working directory that cannot be read otherwise is refused with the
+// reason (`peer-cwd`, the helper stopped among them). The connection is accepted paused
+// (`pauseOnConnect`): not a byte is read off it until the directory is known or the peer refused, and
+// the request is read only then and handed over with that directory; a `cwd` in the request is not
+// read. Whether the connection has ended is never read off the stream. What this does not hold against
+// is in atlas/README.md (Guards and the ledger agent). Then one request, one JSON line each way.
 
 import { chmodSync, lstatSync, unlinkSync } from 'node:fs';
 import { createRequire } from 'node:module';
@@ -88,9 +90,9 @@ export function prepareSocketPath(file: string): void {
 
 export async function listen(o: SocketOptions): Promise<net.Server> {
   prepareSocketPath(o.path);
-  const server = net.createServer(socket => {
-    // Nothing is read until the peer's working directory is known.
-    socket.pause();
+  // Accepted paused: nothing is read off the connection until the peer's working directory is known
+  // (`serve`) or the peer refused (`refuse`).
+  const server = net.createServer({ pauseOnConnect: true }, socket => {
     const refuse = (code: string, reason: string, extra: Record<string, unknown> = {}) => {
       o.log?.(`ledger agent: refused ${code}: ${reason}`);
       socket.end(`${JSON.stringify({ ok: false, code, reason, ...extra })}\n`);
@@ -113,20 +115,40 @@ export async function listen(o: SocketOptions): Promise<net.Server> {
     } catch (e) {
       return refuse(e instanceof ProcGone ? 'peer-gone' : 'peer-unknown', `pid ${pid}: ${(e as Error).message}`);
     }
+    /** The start time read again: the same process, gone (`ProcGone`) or another one; any other failure is thrown. */
+    const again = (): 'same' | 'gone' | 'another' => {
+      let now: string;
+      try {
+        now = o.peer.started(pid);
+      } catch (e) {
+        if (e instanceof ProcGone) return 'gone';
+        throw e;
+      }
+      return now === start ? 'same' : 'another';
+    };
+    const left = (now: 'gone' | 'another') => `pid ${pid} ${now === 'gone' ? 'is gone' : 'is another process now'}`;
     void (async () => {
       let cwd: string;
       try {
         cwd = await o.peer.cwd(pid);
       } catch (e) {
+        // A peer that left while its directory was read (the helper's `no-process`) is gone, not unread.
+        let now: 'same' | 'gone' | 'another' = 'same';
+        try {
+          now = again();
+        } catch {
+          // the start cannot be read either: the directory's reason stands
+        }
+        if (now !== 'same') return refuse('peer-gone', `${left(now)}: its working directory was not read (${(e as Error).message})`);
         return refuse('peer-cwd', `the working directory of pid ${pid} cannot be read: ${(e as Error).message}`);
       }
-      let again: string | undefined;
+      let now: 'same' | 'gone' | 'another';
       try {
-        again = o.peer.started(pid);
+        now = again();
       } catch (e) {
-        if (!(e instanceof ProcGone)) return refuse('peer-unknown', `pid ${pid}: ${(e as Error).message}`);
+        return refuse('peer-unknown', `pid ${pid}: ${(e as Error).message}`);
       }
-      if (again !== start) return refuse('peer-gone', `pid ${pid} ${again === undefined ? 'is gone' : 'is another process now'}: its working directory was not read from the process that connected`);
+      if (now !== 'same') return refuse('peer-gone', `${left(now)}: its working directory was not read from the process that connected`);
       serve(socket, cwd);
     })();
   });

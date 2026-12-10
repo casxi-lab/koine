@@ -1927,19 +1927,24 @@ The server's storage, endpoints and tokens are in [deploy/README.md](deploy/READ
   socket: it reads the peer's uid and pid in the `connection` callback, before any await, with the
   native module below, and serves only the owner's uid; in the same callback it reads the peer
   process's start time (`proc.ts`: sysctl `KERN_PROC_PID` on macOS, field 22 of `/proc/<pid>/stat` on
-  Linux; neither needs a right over the process). Then, before a byte of the request is read, it asks
-  for that process's working directory (`cwd.ts`, through the working-directory helper below) and reads
-  the start time again: only the same start counts. A process that is gone or that another process
-  replaced under the pid is refused with `peer-gone`, a directory that cannot be read (the helper
-  stopped, its refusal, no answer within 5 seconds) with `peer-cwd` and the reason, in the answer and the
-  log; nothing tells the agent from the stream that the connection ended, and nothing is read off it
-  for this. Only then is the request read, and the agent handles it with that directory; a `cwd` in the
-  request is not read. The window is the time between the connection and the second reading (a few
-  milliseconds; tens when the machine is loaded): a peer that changes its directory in it is recognised
-  by the directory read, as if it had changed before it ran. Not held against: a peer that forks and
-  leaves the socket to its child (the child's directory is not read; only done on purpose), and a peer
-  that exits between connecting and the first reading of its start while the pid is reused by then (the
-  new process's directory would be read; the pid space has to wrap round in milliseconds); and the
+  Linux; neither needs a right over the process). Then, before a byte of the request is read (the
+  connection is accepted paused, `pauseOnConnect`, and nothing is read off it until the directory is
+  known or the peer refused), it asks for that process's working directory (`cwd.ts`, through the
+  working-directory helper below) and reads the start time again: only the same start counts. A process
+  that is gone or that another process replaced under the pid is refused with `peer-gone`, also when its
+  directory could not be read because it had left (the helper's `no-process`: the start is read again
+  then too); a directory that cannot be read otherwise (the helper stopped, its refusal, no answer
+  within 5 seconds) with `peer-cwd` and the reason, in the answer and the log; nothing tells the agent
+  from the stream that the connection ended, and nothing is read off it for this. Only then is the
+  request read, and the agent handles it with that directory; a `cwd` in the request is not read. The
+  window is the time between the connection and the second reading (a few milliseconds; tens when the
+  machine is loaded): a peer that changes its directory in it is recognised by the directory read, as if
+  it had changed before it ran. Not held against: a peer that shares its socket with another process (it
+  forks, or passes the socket on; only done on purpose): the pid read is, on macOS, that of the last
+  process that used the socket before the reading (`LOCAL_PEERPID`), on Linux that of the one that
+  connected (`SO_PEERCRED`), and that process's directory is the one read; a peer that exits between
+  connecting and the first reading of its start while the pid is reused by then (the new process's
+  directory would be read; the pid space has to wrap round in milliseconds); and the
   owner's own processes may stop the helper or put another in its place, as they may `cd` (OD-D388):
   stopped, the agent refuses every write with the reason. `secrets.ts` refuses a secret that is not a regular
   file of the agent's user with mode 0600 or narrower, and a socket directory group or others may
