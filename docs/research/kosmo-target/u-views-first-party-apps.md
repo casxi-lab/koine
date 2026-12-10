@@ -627,7 +627,7 @@ kyklo 的几何区域与 kamp 的函数图在同一页：两者都用同一个�
 **接口与结果**
 
 - 框架经 `kosmo-sdk` 门面导出；三仓依赖 crates.io 上精确锁定的版本，首次发布前立项的以 submodule 锁定 kosmo 的标签提交过渡（A9 的 (a)）。
-- 视图数据契约（IF-25）按数据的提供方各自成约：绘图数据（kalyx 提供给 kamp 与 kosmo）、几何区域、证明目标与诊断的形态与版本；绘图一份在 kalyx 0.7 实例化之前，几何与证明在 kyklo、krino 立项时。
+- 视图数据契约（IF-25）按数据的提供方各自成约：绘图数据（kalyx 提供给 kamp 与 kosmo）、几何区域、证明目标与诊断的形态与版本；绘图一份在 kalyx 0.7 实例化之前，几何在 kyklo 立项时；证明一份由 krino 规定、kosmo 会签，v0 在 krino 0.1（`koine@a38db30f:docs/decisions/0087-krino-project.md:150`「v0 在 0.1」）。
 - 区域协议（W12）：附着、尺寸与视图版本、焦点代次、命令转发、关闭回收；同一套协议也给第三方应用。
 - 结果：分界 ADR 合入后，kamp、kyklo 的 `docs/scope.md` 中“与 kosmo 的分工”一项改写为已定；krino 立项时照 U08 改读。
 
