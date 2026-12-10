@@ -158,8 +158,8 @@ judges no rule (an event against a guard but right in form is stored).
 
 The ledger agent is the only writer of the ledger: sessions reach it through the writing tool on a
 local socket (what it does: [../README.md](../README.md#guards-and-the-ledger-agent)). The repository
-installs nothing; installing it is a deployment item ([Deployment items](#deployment-items), item 6)
-and takes the owner's approval. The template and the steps:
+installs nothing; installing it is a deployment item ([Deployment items](#deployment-items), item 6,
+and its working-directory helper item 11) and takes the owner's approval. The templates and the steps:
 
 1. A system user for the agent (no login shell, no home in `/Users`), and a group that holds only it
    and the owner's user. Only the agent's user reads its secrets: the Ed25519 signing key (PKCS #8
@@ -172,10 +172,11 @@ and takes the owner's approval. The template and the steps:
    SHA-256. In a checkout at the pinned commit (not a worktree, not the owner's): `npm ci
    --ignore-scripts`, `npm run -s native:build`, `npm run -s ledger:agent -- <out>`, which bundles
    the agent into one ES module with esbuild (a devDependency locked exactly; the same commit gives
-   the same bundle from any directory), and `npm run -s ledger:rebuild:bundle -- <out>`, which
-   bundles the rebuild the same way ([Rebuilding the ledger](#rebuilding-the-ledger)). Install the
+   the same bundle from any directory), `npm run -s ledger:rebuild:bundle -- <out>`, which
+   bundles the rebuild the same way ([Rebuilding the ledger](#rebuilding-the-ledger)), and `npm run -s
+   ledger:cwd-helper:bundle -- <out>`, which bundles the working-directory helper (step 10). Install the
    bundles and `native/peercred/build/Release/peercred.node` in a directory root owns, and record the
-   SHA-256 of each (the two bundle commands print theirs). At run time the agent needs only its
+   SHA-256 of each (the three bundle commands print theirs). At run time the agent needs only its
    bundle, `peercred.node` and that Node, and the rebuild only its bundle and that Node: no
    `node_modules`, no devDependencies, no transpiler and so no cache another user could fill. `git`
    and `ssh` are the system's. The build checkout is not needed afterwards.
@@ -197,8 +198,9 @@ and takes the owner's approval. The template and the steps:
    loopback, since the ledger token travels in a header; its ledger paths need their own Gateway
    routes), `tokenFile`, `keyFile`, `state` (the agent's own directory for its mirror and queues, mode
    0700: the agent refuses to start otherwise, since whoever writes them steers its guards),
-   `koine` (that clone), `fetchMinutes` and `peercred` (the installed `peercred.node`, an absolute
-   path; there is no default).
+   `koine` (that clone), `fetchMinutes`, `peercred` (the installed `peercred.node`, an absolute
+   path; there is no default) and `cwdHelper` (the working-directory helper's socket of step 10, an
+   absolute path; there is no default, and the agent does not start without it).
 5. `launchd/ledger-agent.plist` (`UserName` the agent's user, `KeepAlive`, `TMPDIR` the directory of
    step 3, the bundle run by the Node of step 2): replace its placeholders, copy it as root to
    `/Library/LaunchDaemons/casxi.ledger-agent.plist` (root:wheel, 0644), then
@@ -289,6 +291,36 @@ and takes the owner's approval. The template and the steps:
    directories again each round, going on once they read; the command `ledger:import` lists such an
    entry in `answer-files.tsv` instead (`unreadable: <code>`) and fills nothing read through that
    directory given ([../README.md](../README.md#import), `answers.ts`).
+10. The working-directory helper (koine/0.3/A05/T03 D3; OD-D388; what it does:
+   [../README.md](../README.md#guards-and-the-ledger-agent)). The agent recognises each writer's
+   project from the working directory of the process on its socket, and its own user cannot read it
+   (macOS lets only the process's own user and root read it), so a small helper that runs as the
+   owner's user reads it for the agent and nothing else. Without an answer from it the agent refuses
+   every write, with the reason (`peer-cwd`). Installing it is a deployment item (item 11) and takes the
+   owner's approval; it needs root once, for the directory, the plist and launchd:
+   - Its bundle: built and installed with the agent's in step 2 (`ledger-cwd-helper.mjs` beside
+     `ledger-agent.mjs`, the SHA-256 recorded); it runs with the same Node and `peercred.node`.
+   - Its socket's directory, made by root: owned by the owner's user, its group the one of step 1,
+     mode 0750 (`sudo install -d -o <owner> -g <group> -m 0750 <dir>`, in a directory root owns, the
+     socket's path under 104 bytes). The helper refuses to start when group or others may write it, or
+     as root, and makes its socket 0660 in it: the agent's user, in the group, may connect, and no other
+     user but the owner's.
+   - `launchd/ledger-cwd-helper.plist` (`UserName` the owner's user, `KeepAlive`, the bundle run by the
+     Node of step 2 with `--socket <dir>/s`, `--agent-uid` the agent's uid and `--peercred` the
+     installed module; its log a file of the owner's): replace its placeholders, copy it as root to
+     `/Library/LaunchDaemons/casxi.ledger-cwd-helper.plist` (root:wheel, 0644), then `sudo launchctl
+     bootstrap system /Library/LaunchDaemons/casxi.ledger-cwd-helper.plist`. The agent's `cwdHelper`
+     (step 4) is `<dir>/s`; the agent asks the helper per request, so either may start first.
+   - Check it: `stat -f '%Su:%Sg %Lp' <dir> <dir>/s` reads `<owner>:<group> 750` and `… 660`; its log
+     says `listening on`; a client the owner runs on `<dir>/s` is refused for its uid (`peer-uid`); from
+     a koine worktree whose name starts with `kalyx-`, `npm run -s ledger:write -- notice.send kalyx
+     --to koine --about x --kind consult` (a preview: nothing is written) names `kalyx`, and from
+     another koine worktree it names `koine` and refuses kalyx's subject (koine/0.3/A05/T03 D3 (ii)
+     records this, as the agent's user and the owner's are deployed); then `sudo launchctl bootout
+     system/casxi.ledger-cwd-helper`, and the same preview is refused with `peer-cwd` ("the
+     working-directory helper … does not answer"), and `sudo launchctl bootstrap system …` again. The
+     owner's own processes can stop the helper or put another on its socket, as they can `cd`
+     elsewhere (OD-D388): stopped, the agent refuses with the reason.
 
 The plan view and the active slots are koine/0.3/A03/T01's (batch 1): the agent reads the plan of
 its koine clone's main for the guards and the export's `tasks.tsv`, and the plan at each commit for
@@ -391,7 +423,8 @@ koine/0.3/C01/T00; none is a criterion of a koine task. The `ledger` ruleset is 
    agent's user reads its private half (step 7 of [Ledger agent](#ledger-agent)); read back.
 6. **The ledger agent.** Its system user, the build and the installation with launchd, its koine
    clone with a read-only credential (or a separate launchd job of the agent's user that fetches),
-   its own TMPDIR, the export's clone: steps 1–7 of [Ledger agent](#ledger-agent). The build needs
+   its own TMPDIR, the export's clone: steps 1–7 of [Ledger agent](#ledger-agent); it refuses every
+   write until the helper of item 11 answers. The build needs
    the Xcode command line tools, Python 3 and the node-gyp that npm carries; the agent needs none of
    them at run time. Then the public half of the signing key goes into `atlas/ledger/keys/` by a PR
    the owner approves (koine/0.3/C01/T00, batch 1), before anything is exported.
@@ -443,11 +476,16 @@ koine/0.3/C01/T00; none is a criterion of a koine task. The `ledger` ruleset is 
    the mode bits for the group, so the directories and files must also belong to the agent's group
    (or grant the same to others). Which directories the import reads is decided where the import is
    (koine/0.3/C01/T00, batch 1), not here.
+11. **The working-directory helper** (koine/0.3/A05/T03 D3; OD-D388, installed after that task's
+   second pull request is merged, OD-D419): step 10 of [Ledger agent](#ledger-agent), each step that
+   writes approved by the owner; then the check of step 10, as deployed (koine/0.3/A05/T03 D3 (ii)).
 
 The writing tool (`npm run -s ledger:write`, [../README.md](../README.md#the-writing-tool)) reads
 the socket's peer right after it connects and sends nothing unless the peer runs as the agent's user
 (DD-203): a session gives it the socket and that user (`ATLAS_LEDGER_SOCKET`,
-`ATLAS_LEDGER_AGENT_USER`, a user name or uid), and the native module built in its checkout.
+`ATLAS_LEDGER_AGENT_USER`, a user name or uid), and the native module built in its checkout. It runs
+in the project's worktree: the agent recognises the project from the working directory of the tool's
+process (through the helper of step 10), and there is no `--cwd`.
 
 ## Pusher
 
