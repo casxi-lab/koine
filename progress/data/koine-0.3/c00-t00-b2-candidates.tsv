@@ -1,0 +1,67 @@
+no	project	column	value	source	basis	confirmed_by
+1	krepi	状态	进行	koine@ef1ae343:progress/README.md:9（已启动项目表中的一行）	text	krepi 项目会话，koine#1097 征询的答复（2026-12-10）；附表 progress/data/koine-0.3/g00-t02-b2-consult.tsv:17
+2	krepi	工作状态	IN PROGRESS	koine@ef1ae343:progress/README.md:9 的“工作状态”格，照 progress/projects/krepi-0.1.md 的状态行推出（tracking.md 讲进度总览的一句）	text	krepi 项目会话，koine#1097 征询的答复（2026-12-10）；附表 progress/data/koine-0.3/g00-t02-b2-consult.tsv:17
+3	krepi	日期	2026-11-03	progress/history/krepi/2026-11-03-refoundation.md:3（立项记录的 date）	record	krepi 项目会话，koine#1097 征询的答复（2026-12-10）；附表 progress/data/koine-0.3/g00-t02-b2-consult.tsv:17
+4	krepi	继任	—	没有继任的项目（ADR-0079 决策 12）	rule	krepi 项目会话，koine#1097 征询的答复（2026-12-10）；附表 progress/data/koine-0.3/g00-t02-b2-consult.tsv:17
+5	krepi	仓库	krepi	koine@ef1ae343:progress/README.md:9（差异清单 no 562，a）	text	krepi 项目会话，koine#1097 征询的答复（2026-12-10）；附表 progress/data/koine-0.3/g00-t02-b2-consult.tsv:17
+6	kalyx	状态	进行	koine@ef1ae343:progress/README.md:10（已启动项目表中的一行）	text	kalyx 项目会话，koine#1097 征询的答复（2026-12-10）；附表 progress/data/koine-0.3/g00-t02-b2-consult.tsv:32
+7	kalyx	工作状态	IN PROGRESS	koine@ef1ae343:progress/README.md:10 的“工作状态”格，照 progress/projects/kalyx-0.2.md 的状态行推出（tracking.md 讲进度总览的一句）	text	kalyx 项目会话，koine#1097 征询的答复（2026-12-10）；附表 progress/data/koine-0.3/g00-t02-b2-consult.tsv:32
+8	kalyx	日期	2026-11-06	progress/history/kalyx/2026-11-06-refoundation.md:3（立项记录的 date）	record	kalyx 项目会话，koine#1097 征询的答复（2026-12-10）；附表 progress/data/koine-0.3/g00-t02-b2-consult.tsv:32
+9	kalyx	继任	—	没有继任的项目（ADR-0079 决策 12）	rule	kalyx 项目会话，koine#1097 征询的答复（2026-12-10）；附表 progress/data/koine-0.3/g00-t02-b2-consult.tsv:32
+10	kalyx	仓库	kalyx	koine@ef1ae343:progress/README.md:10（差异清单 no 563，a）	text	kalyx 项目会话，koine#1097 征询的答复（2026-12-10）；附表 progress/data/koine-0.3/g00-t02-b2-consult.tsv:32
+11	kosmo	状态	进行	koine@ef1ae343:progress/README.md:11（已启动项目表中的一行）	text	kosmo 项目会话，koine#1097 征询的答复（2026-12-10）；附表 progress/data/koine-0.3/g00-t02-b2-consult.tsv:44
+12	kosmo	工作状态	PLANNED	koine@ef1ae343:progress/README.md:11 的“工作状态”格，照 progress/projects/kosmo-0.2.md 的状态行推出（tracking.md 讲进度总览的一句）	text	kosmo 项目会话，koine#1097 征询的答复（2026-12-10）；附表 progress/data/koine-0.3/g00-t02-b2-consult.tsv:44
+13	kosmo	日期	2026-11-08	progress/history/kosmo/2026-11-08-founding.md:3（立项记录的 date）	record	kosmo 项目会话，koine#1097 征询的答复（2026-12-10）；附表 progress/data/koine-0.3/g00-t02-b2-consult.tsv:44
+14	kosmo	继任	—	没有继任的项目（ADR-0079 决策 12）	rule	kosmo 项目会话，koine#1097 征询的答复（2026-12-10）；附表 progress/data/koine-0.3/g00-t02-b2-consult.tsv:44
+15	kosmo	仓库	kosmo	koine@ef1ae343:progress/README.md:11（差异清单 no 564，a）	text	kosmo 项目会话，koine#1097 征询的答复（2026-12-10）；附表 progress/data/koine-0.3/g00-t02-b2-consult.tsv:44
+16	kyto	状态	进行	koine@ef1ae343:progress/README.md:12（已启动项目表中的一行）	text	kyto 项目会话，koine#1097 征询的答复（2026-12-10）；附表 progress/data/koine-0.3/g00-t02-b2-consult.tsv:72
+17	kyto	工作状态	IN PROGRESS	koine@ef1ae343:progress/README.md:12 的“工作状态”格，照 progress/projects/kyto-0.1.md 的状态行推出（tracking.md 讲进度总览的一句）	text	kyto 项目会话，koine#1097 征询的答复（2026-12-10）；附表 progress/data/koine-0.3/g00-t02-b2-consult.tsv:72
+18	kyto	日期	2026-11-08	progress/history/kyma/2026-11-08-founding.md:3（立项记录的 date）	record	kyto 项目会话，koine#1097 征询的答复（2026-12-10）；附表 progress/data/koine-0.3/g00-t02-b2-consult.tsv:72
+19	kyto	继任	—	没有继任的项目（ADR-0079 决策 12）	rule	kyto 项目会话，koine#1097 征询的答复（2026-12-10）；附表 progress/data/koine-0.3/g00-t02-b2-consult.tsv:72
+20	kyto	仓库	kyto	koine@ef1ae343:progress/README.md:12（差异清单 no 565，a）	text	kyto 项目会话，koine#1097 征询的答复（2026-12-10）；附表 progress/data/koine-0.3/g00-t02-b2-consult.tsv:72
+21	krino	状态	进行	koine@ef1ae343:progress/README.md:13（已启动项目表中的一行）	text	krino 项目会话，koine#1097 征询的答复（2026-12-10）
+22	krino	工作状态	PLANNED	koine@ef1ae343:progress/README.md:13 的“工作状态”格，照 progress/projects/krino-0.1.md 的状态行推出（tracking.md 讲进度总览的一句）	text	krino 项目会话，koine#1097 征询的答复（2026-12-10）
+23	krino	日期	2026-12-08	progress/history/krino/2026-12-08-founding.md:3（立项记录的 date）	record	krino 项目会话，koine#1097 征询的答复（2026-12-10）
+24	krino	继任	—	没有继任的项目（ADR-0079 决策 12）	rule	krino 项目会话，koine#1097 征询的答复（2026-12-10）
+25	krino	仓库	krino	koine@ef1ae343:progress/README.md:13（差异清单 no 567，a）	text	krino 项目会话，koine#1097 征询的答复（2026-12-10）
+26	koine	状态	进行	koine@ef1ae343:progress/README.md:14（已启动项目表中的一行）	text	koine 项目会话（开工记录盘点 no 81）
+27	koine	工作状态	IN PROGRESS	koine@ef1ae343:progress/README.md:14 的“工作状态”格，照 progress/projects/koine-0.3.md 的状态行推出（tracking.md 讲进度总览的一句）	text	koine 项目会话（开工记录盘点 no 81）
+28	koine	日期	2026-11-17	progress/history/koine/2026-11-17-founding.md:3（立项记录的 date）	record	koine 项目会话（开工记录盘点 no 81）
+29	koine	继任	—	没有继任的项目（ADR-0079 决策 12）	rule	koine 项目会话（开工记录盘点 no 81）
+30	koine	仓库	koine	koine@ef1ae343:progress/README.md:14（差异清单 no 571，a）	text	koine 项目会话（开工记录盘点 no 81）
+31	kamp	Project	casξ · kamp	docs/governance/repositories.md:22（产品名表）	text	-
+32	kamp	状态	只建仓	koine@ef1ae343:progress/README.md:22（建仓、没有计划与进度页）	text	-
+33	kamp	工作状态	—	状态不为“进行”（T16）	rule	-
+34	kamp	日期	2026-11-08	progress/history/maintenance/2026-11-08-kamp-krino-kyklo-repositories.md:3（建仓记录的 date；ADR-0029 为 2026-11-07 决定，仓库表“创建触发点”与该记录正文为 2026-11-07，差异清单 no 466）	candidate	待确认
+35	kamp	继任	—	没有继任的项目（ADR-0079 决策 12）	rule	-
+36	kamp	仓库	kamp	docs/governance/repositories.md:22（差异清单 no 566，a）	text	-
+37	kamp	当前权威记录	[仓库地图](../docs/governance/repositories.md#仓库)	只建仓的行写仓库地图的链接（T16）	rule	-
+38	kyklo	Project	casξ · kyklo	docs/governance/repositories.md:24（产品名表）	text	-
+39	kyklo	状态	只建仓	koine@ef1ae343:progress/README.md:22（建仓、没有计划与进度页）	text	-
+40	kyklo	工作状态	—	状态不为“进行”（T16）	rule	-
+41	kyklo	日期	2026-11-08	progress/history/maintenance/2026-11-08-kamp-krino-kyklo-repositories.md:3（建仓记录的 date；ADR-0029 为 2026-11-07 决定，仓库表“创建触发点”与该记录正文为 2026-11-07，差异清单 no 466）	candidate	待确认
+42	kyklo	继任	—	没有继任的项目（ADR-0079 决策 12）	rule	-
+43	kyklo	仓库	kyklo	docs/governance/repositories.md:24（差异清单 no 568，a）	text	-
+44	kyklo	当前权威记录	[仓库地图](../docs/governance/repositories.md#仓库)	只建仓的行写仓库地图的链接（T16）	rule	-
+45	kyma	Project	casξ · kyma	koine@ef1ae343:progress/README.md:20（表后一段的主语；T16 冻结的照原名）	text	kyto 项目会话，koine#1097 征询的答复（2026-12-10）
+46	kyma	状态	归档	koine@ef1ae343:progress/README.md:20（并入 kyto 并归档）	text	kyto 项目会话，koine#1097 征询的答复（2026-12-10）
+47	kyma	工作状态	—	状态不为“进行”（T16）	rule	kyto 项目会话，koine#1097 征询的答复（2026-12-10）
+48	kyma	日期	2026-11-10	koine@ef1ae343:progress/README.md:20；docs/governance/repositories.md（差异清单 no 569，a）	text	kyto 项目会话，koine#1097 征询的答复（2026-12-10）
+49	kyma	继任	kyto	koine@ef1ae343:progress/README.md:20（并入 kyto）；ADR-0079 决策 12	text	kyto 项目会话，koine#1097 征询的答复（2026-12-10）
+50	kyma	仓库	kyma	docs/governance/repositories.md（差异清单 no 570，a）	text	kyto 项目会话，koine#1097 征询的答复（2026-12-10）
+51	kyma	当前权威记录	[kyma 0.1 状态归档](../archive/progress/archive/kyma-0.1.md)；[ADR-0036](../docs/decisions/0036-kyma-into-kyto-and-hil.md)	koine@ef1ae343:progress/README.md:20 的链接：归档页在前、ADR 在后（OD-D310）	text	kyto 项目会话，koine#1097 征询的答复（2026-12-10）
+52	system	Project	casxi · System	koine@ef1ae343:progress/README.md:16（表后一段的主语；T16 冻结的照原名）	text	krepi 项目会话，koine#1097 征询的答复（2026-12-10）
+53	system	状态	冻结	koine@ef1ae343:progress/README.md:16（冻结）	text	krepi 项目会话，koine#1097 征询的答复（2026-12-10）
+54	system	工作状态	—	状态不为“进行”（T16）	rule	krepi 项目会话，koine#1097 征询的答复（2026-12-10）
+55	system	日期	2026-11-03	koine@ef1ae343:progress/README.md:16；docs/governance/repositories.md（差异清单 no 572，a）	text	krepi 项目会话，koine#1097 征询的答复（2026-12-10）
+56	system	继任	krepi	koine@ef1ae343:progress/README.md:16（重新立项为 krepi）；ADR-0079 决策 12	text	krepi 项目会话，koine#1097 征询的答复（2026-12-10）
+57	system	仓库	casxi-system	docs/governance/repositories.md（差异清单 no 573，a）	text	krepi 项目会话，koine#1097 征询的答复（2026-12-10）
+58	system	当前权威记录	[System 状态归档](../archive/progress/archive/system.md)；[ADR-0017](../docs/decisions/0017-krepi-refoundation.md)	koine@ef1ae343:progress/README.md:16 的链接：归档页在前、ADR 在后（OD-D310）	text	krepi 项目会话，koine#1097 征询的答复（2026-12-10）
+59	cas	Project	casxi · CAS	koine@ef1ae343:progress/README.md:18（表后一段的主语；T16 冻结的照原名）	text	kalyx 项目会话，koine#1097 征询的答复（2026-12-10）
+60	cas	状态	冻结	koine@ef1ae343:progress/README.md:18（冻结）	text	kalyx 项目会话，koine#1097 征询的答复（2026-12-10）
+61	cas	工作状态	—	状态不为“进行”（T16）	rule	kalyx 项目会话，koine#1097 征询的答复（2026-12-10）
+62	cas	日期	2026-11-05	koine@ef1ae343:progress/README.md:18；docs/governance/repositories.md（差异清单 no 574，a）	text	kalyx 项目会话，koine#1097 征询的答复（2026-12-10）
+63	cas	继任	kalyx	koine@ef1ae343:progress/README.md:18（CAS 在 kalyx 从地基重建）；ADR-0079 决策 12	text	kalyx 项目会话，koine#1097 征询的答复（2026-12-10）
+64	cas	仓库	casxi-cas	docs/governance/repositories.md（差异清单 no 575，a）	text	kalyx 项目会话，koine#1097 征询的答复（2026-12-10）
+65	cas	当前权威记录	[CAS 状态归档](../archive/progress/archive/cas.md)、[0.5 阶段状态归档](../archive/progress/archive/cas-0.5.md)、[CAS 计划归档](../archive/plans/archive/cas.md)、[CAS 迁移表](../archive/plans/cas-id-migration.md#2026-11-05-冻结与-kalyx-重建)；[ADR-0024](../docs/decisions/0024-kalyx-refoundation.md)	koine@ef1ae343:progress/README.md:18 的链接：归档页在前、ADR 在后（OD-D310）；另三个归档链接照 kalyx 的建议	text	kalyx 项目会话，koine#1097 征询的答复（2026-12-10）
+66	koine	角色	无	plans/koine.md“任务行与执行”一节的“角色”一条（ADR-0079 决策 6：kosmo、kyto、koine 写“角色：无”）	rule	-
