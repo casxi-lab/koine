@@ -1,13 +1,13 @@
 list	no	criterion	subject	field	class	disposition	written	location	note
-difflist	500	D4	docs/proposals/koine-findings-ledger.md	criteria	c	header-right	-	docs/proposals/koine-findings-ledger.md:6	头对，头不改（0.2 的 DD-168：由 koine 的项目会话定哪边对；正文“性质”一条与各节所讲的判据同头，旧读法读不出，推断为空）
-difflist	501	D4	docs/proposals/koine-ledger-rules.md	criteria	c	header-right	-	docs/proposals/koine-ledger-rules.md:6	头对，头不改（0.2 的 DD-168：由 koine 的项目会话定哪边对；正文“性质”一条与各节所讲的判据同头，旧读法读不出，推断为空）
-difflist	502	D4	docs/proposals/koine-line-citations.md	criteria	c	header-right	-	docs/proposals/koine-line-citations.md:6	头对，头不改（0.2 的 DD-168：由 koine 的项目会话定哪边对；正文“性质”一条与各节所讲的判据同头，旧读法读不出，推断为空）
-difflist	503	D4	docs/proposals/koine-page-columns.md	criteria	c	header-right	-	docs/proposals/koine-page-columns.md:6	头对，头不改（0.2 的 DD-168：由 koine 的项目会话定哪边对；正文“性质”一条与各节所讲的判据同头，旧读法读不出，推断为空）
-difflist	504	D4	docs/proposals/koine-page-split.md	criteria	c	header-right	-	docs/proposals/koine-page-split.md:6	头对，头不改（0.2 的 DD-168：由 koine 的项目会话定哪边对；正文“性质”一条与各节所讲的判据同头，旧读法读不出，推断为空）
-difflist	505	D4	docs/proposals/koine-process-rules.md	criteria	c	header-right	-	docs/proposals/koine-process-rules.md:6	头对，头不改（0.2 的 DD-168：由 koine 的项目会话定哪边对；正文“性质”一条与各节所讲的判据同头，旧读法读不出，推断为空）
-difflist	506	D4	docs/proposals/koine-record-fields.md	criteria	c	header-right	-	docs/proposals/koine-record-fields.md:6	头对，头不改（0.2 的 DD-168：由 koine 的项目会话定哪边对；正文“性质”一条与各节所讲的判据同头，旧读法读不出，推断为空）
-difflist	507	D4	docs/proposals/koine-single-record.md	criteria	c	header-right	-	docs/proposals/koine-single-record.md:6	头对，头不改（0.2 的 DD-168：由 koine 的项目会话定哪边对；正文“性质”一条与各节所讲的判据同头，旧读法读不出，推断为空）
-difflist	508	D4	docs/proposals/koine-table-spec.md	criteria	c	header-right	-	docs/proposals/koine-table-spec.md:6	头对，头不改（0.2 的 DD-168：由 koine 的项目会话定哪边对；正文“性质”一条与各节所讲的判据同头，旧读法读不出，推断为空）
+difflist	500	D4	docs/proposals/koine-findings-ledger.md	criteria	c	header-right	-	docs/proposals/koine-findings-ledger.md:6	头对，头不改：koine 的项目会话 2026-12-10T18:24:00Z 照 0.2 的 DD-168 定（头所列判据在正文“性质”一条或节名中都有，旧读法读不出，推断为空）
+difflist	501	D4	docs/proposals/koine-ledger-rules.md	criteria	c	header-right	-	docs/proposals/koine-ledger-rules.md:6	头对，头不改：koine 的项目会话 2026-12-10T18:24:00Z 照 0.2 的 DD-168 定（头所列判据在正文“性质”一条或节名中都有，旧读法读不出，推断为空）
+difflist	502	D4	docs/proposals/koine-line-citations.md	criteria	c	header-right	-	docs/proposals/koine-line-citations.md:6	头对，头不改：koine 的项目会话 2026-12-10T18:24:00Z 照 0.2 的 DD-168 定（头所列判据在正文“性质”一条或节名中都有，旧读法读不出，推断为空）
+difflist	503	D4	docs/proposals/koine-page-columns.md	criteria	c	header-right	-	docs/proposals/koine-page-columns.md:6	头对，头不改：koine 的项目会话 2026-12-10T18:24:00Z 照 0.2 的 DD-168 定（头所列判据在正文“性质”一条或节名中都有，旧读法读不出，推断为空）
+difflist	504	D4	docs/proposals/koine-page-split.md	criteria	c	header-right	-	docs/proposals/koine-page-split.md:6	头对，头不改：koine 的项目会话 2026-12-10T18:24:00Z 照 0.2 的 DD-168 定（头所列判据在正文“性质”一条或节名中都有，旧读法读不出，推断为空）
+difflist	505	D4	docs/proposals/koine-process-rules.md	criteria	c	header-right	-	docs/proposals/koine-process-rules.md:6	头对，头不改：koine 的项目会话 2026-12-10T18:24:00Z 照 0.2 的 DD-168 定（头所列判据在正文“性质”一条或节名中都有，旧读法读不出，推断为空）
+difflist	506	D4	docs/proposals/koine-record-fields.md	criteria	c	header-right	-	docs/proposals/koine-record-fields.md:6	头对，头不改：koine 的项目会话 2026-12-10T18:24:00Z 照 0.2 的 DD-168 定（头所列判据在正文“性质”一条或节名中都有，旧读法读不出，推断为空）
+difflist	507	D4	docs/proposals/koine-single-record.md	criteria	c	header-right	-	docs/proposals/koine-single-record.md:6	头对，头不改：koine 的项目会话 2026-12-10T18:24:00Z 照 0.2 的 DD-168 定（头所列判据在正文“性质”一条或节名中都有，旧读法读不出，推断为空）
+difflist	508	D4	docs/proposals/koine-table-spec.md	criteria	c	header-right	-	docs/proposals/koine-table-spec.md:6	头对，头不改：koine 的项目会话 2026-12-10T18:24:00Z 照 0.2 的 DD-168 定（头所列判据在正文“性质”一条或节名中都有，旧读法读不出，推断为空）
 difflist	509	D3	koine/0.3/G00/T00	预算	a	written	M，≤3 批	plans/koine-0.3.md:256	首子句照 T02，只把规模之后的“；”改为“，”，上限照原文
 difflist	510	D3	koine/0.3/G00/T05	预算	a	written	M，≤4 批	plans/koine-0.3.md:257	首子句照 T02，只把规模之后的“；”改为“，”，上限照原文
 difflist	511	D3	koine/0.3/G00/T01	预算	a	written	M，≤3 批	plans/koine-0.3.md:258	首子句照 T02，只把规模之后的“；”改为“，”，上限照原文
@@ -165,15 +165,15 @@ inventory	89	D4	koine-architecture-split.md	proposal	-	unchanged	-	docs/proposal
 inventory	90	D4	koine-context-ownership.md	proposal	-	unchanged	-	docs/proposals/koine-context-ownership.md:1	差异清单没有行，头不改
 inventory	91	D4	koine-document-fields.md	proposal	-	unchanged	-	docs/proposals/koine-document-fields.md:1	差异清单没有行，头不改
 inventory	92	D4	koine-document-model.md	proposal	-	unchanged	-	docs/proposals/koine-document-model.md:1	差异清单没有行，头不改
-inventory	93	D4	koine-findings-ledger.md	proposal	-	header-right	-	docs/proposals/koine-findings-ledger.md:1	差异清单有一行（criteria），见 difflist 行
-inventory	94	D4	koine-ledger-rules.md	proposal	-	header-right	-	docs/proposals/koine-ledger-rules.md:1	差异清单有一行（criteria），见 difflist 行
-inventory	95	D4	koine-line-citations.md	proposal	-	header-right	-	docs/proposals/koine-line-citations.md:1	差异清单有一行（criteria），见 difflist 行
-inventory	96	D4	koine-page-columns.md	proposal	-	header-right	-	docs/proposals/koine-page-columns.md:1	差异清单有一行（criteria），见 difflist 行
-inventory	97	D4	koine-page-split.md	proposal	-	header-right	-	docs/proposals/koine-page-split.md:1	差异清单有一行（criteria），见 difflist 行
-inventory	98	D4	koine-process-rules.md	proposal	-	header-right	-	docs/proposals/koine-process-rules.md:1	差异清单有一行（criteria），见 difflist 行
-inventory	99	D4	koine-record-fields.md	proposal	-	header-right	-	docs/proposals/koine-record-fields.md:1	差异清单有一行（criteria），见 difflist 行
-inventory	100	D4	koine-single-record.md	proposal	-	header-right	-	docs/proposals/koine-single-record.md:1	差异清单有一行（criteria），见 difflist 行
-inventory	101	D4	koine-table-spec.md	proposal	-	header-right	-	docs/proposals/koine-table-spec.md:1	差异清单有一行（criteria），见 difflist 行
+inventory	93	D4	koine-findings-ledger.md	proposal	-	header-right	-	docs/proposals/koine-findings-ledger.md:1	差异清单有一行（criteria），见 difflist 行；头对，koine 的项目会话 2026-12-10T18:24:00Z 定
+inventory	94	D4	koine-ledger-rules.md	proposal	-	header-right	-	docs/proposals/koine-ledger-rules.md:1	差异清单有一行（criteria），见 difflist 行；头对，koine 的项目会话 2026-12-10T18:24:00Z 定
+inventory	95	D4	koine-line-citations.md	proposal	-	header-right	-	docs/proposals/koine-line-citations.md:1	差异清单有一行（criteria），见 difflist 行；头对，koine 的项目会话 2026-12-10T18:24:00Z 定
+inventory	96	D4	koine-page-columns.md	proposal	-	header-right	-	docs/proposals/koine-page-columns.md:1	差异清单有一行（criteria），见 difflist 行；头对，koine 的项目会话 2026-12-10T18:24:00Z 定
+inventory	97	D4	koine-page-split.md	proposal	-	header-right	-	docs/proposals/koine-page-split.md:1	差异清单有一行（criteria），见 difflist 行；头对，koine 的项目会话 2026-12-10T18:24:00Z 定
+inventory	98	D4	koine-process-rules.md	proposal	-	header-right	-	docs/proposals/koine-process-rules.md:1	差异清单有一行（criteria），见 difflist 行；头对，koine 的项目会话 2026-12-10T18:24:00Z 定
+inventory	99	D4	koine-record-fields.md	proposal	-	header-right	-	docs/proposals/koine-record-fields.md:1	差异清单有一行（criteria），见 difflist 行；头对，koine 的项目会话 2026-12-10T18:24:00Z 定
+inventory	100	D4	koine-single-record.md	proposal	-	header-right	-	docs/proposals/koine-single-record.md:1	差异清单有一行（criteria），见 difflist 行；头对，koine 的项目会话 2026-12-10T18:24:00Z 定
+inventory	101	D4	koine-table-spec.md	proposal	-	header-right	-	docs/proposals/koine-table-spec.md:1	差异清单有一行（criteria），见 difflist 行；头对，koine 的项目会话 2026-12-10T18:24:00Z 定
 inventory	165	D4	krepi 6	consult	-	written	进行;IN PROGRESS;2026-11-03;—;krepi	progress/README.md:9	照写进项目表该项目一行；关闭记录写去向
 inventory	166	D4	kalyx 6	consult	-	written	进行;IN PROGRESS;2026-11-06;—;kalyx	progress/README.md:10	照写进项目表该项目一行；关闭记录写去向
 inventory	167	D4	kosmo 6	consult	-	written	进行;PLANNED;2026-11-08;—;kosmo	progress/README.md:11	照写进项目表该项目一行；关闭记录写去向
@@ -186,7 +186,7 @@ outside	o5	-	progress/history/koine/2026-12-09-a05-t03-start.md	artifacts	b	none
 outside	o6	-	progress/history/koine/2026-12-09-c00-plan-change.md	task	b	none	-	-	本批：b 不动（koine#1106）
 outside	o7	-	progress/history/koine/2026-12-09-c00-plan-change.md	tasks	c	header-right	-	-	本批：判法 T1（koine/0.3/C00/T05 正文写明不改）
 outside	o8	-	progress/history/koine/2026-12-09-c00-plan-change.md	prs	b	none	-	-	本批：b 不动
-outside	o9	-	progress/history/koine/2026-12-09-c00-plan-change.md	baseline	c	batch 3	-	-	批 3：照判法 B1 应回填 koine@6698ad7b、koine@dcb01e10、koine@12a78305，回填后该记录 16,413 字节，超过 16 KiB（record-size 为 error），正文不能改（ADR-0074 决策 12）；待 koine 的项目会话定，建议判头对（正文“基线”一条即 koine@16042261）
+outside	o9	-	progress/history/koine/2026-12-09-c00-plan-change.md	baseline	c	batch 3	-	-	归批 3（项目会话定判头对，判法在批 3 写）：照判法 B1 应回填 koine@6698ad7b、koine@dcb01e10（koine@12a78305 是 DD-287 钉的提交，B3），回填后该记录 16,397 字节，超过 16 KiB（record-size 为 error），正文不能改（ADR-0074 决策 12）
 outside	o10	-	progress/history/koine/2026-12-09-c00-plan-change.md	artifacts	c	header-right	-	-	本批：判法 A3（c00-t00-inventory.tsv 只被引用）
 outside	o11	-	progress/history/koine/2026-12-09-c00-t00-batch1.md	prs	b	none	-	-	本批：b 不动（koine#1107 合并之后新出）
 outside	o12	-	progress/history/koine/2026-12-10-a04-t02-start.md	prs	b	none	-	-	本批：b 不动（koine#1110）
