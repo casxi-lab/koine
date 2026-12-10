@@ -1,6 +1,7 @@
 ---
 kind: plan-change
 date: 2026-12-03
+baseline: [koine@f04bb6ce]
 adrs: [ADR-0077]
 findings: [DD-185]
 ---

@@ -1,7 +1,9 @@
 ---
 kind: plan-change
 date: 2026-11-21
+task: koine/0.1/G02/T00
 tasks: [koine/0.1/G02, koine/0.1/G02/T00, koine/0.1/A02, koine/0.1/A02/T03, koine/0.1/A02/T04, koine/0.1/C00/T01, koine/0.1/C00/T02]
+baseline: [koine@7364cd9c]
 artifacts: [progress/data/koine-0.1/findings-plan-change.tsv]
 findings: [DD-79, DD-80, DD-81, DD-82]
 resolves: [DD-36, DD-55, DD-61, DD-77]
