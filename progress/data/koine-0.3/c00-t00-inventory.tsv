@@ -1,0 +1,174 @@
+no	criterion	counted	part	location	key	current	planned	source	batch	note
+1	D3	否	page	plans/koine-0.3.md:1	plans/koine-0.3.md	UNMIGRATED_PAGES：T01、T02、T04	照 S02 计划页一侧改写：推进队列去“线”列、加“预留”列、P0 移到表前的列表，任务行预算格的首子句，讲线的句子照 ADR-0079；批 2 同一 PR 从 UNMIGRATED_PAGES 删去本页	任务行 D1、D3	2	-
+2	D3	否	page	plans/koine.md:1	plans/koine.md	UNMIGRATED_PAGES：-	“任务行与执行”一节加“角色：无”一条（ADR-0079 决策 6）；讲线的句子没有要改的（见 sentence 行）	任务行 D1、D3	2	-
+3	D4	否	page	progress/README.md:1	progress/README.md	UNMIGRATED_PAGES：T16	项目表照 T16 改写为每个项目一行、七列；表后讲冻结与并入归档的三段（:15、:17、:19）删去，第四段（:21）只删讲只建仓的一句，同段另两句保留（ADR-0079 决策 12）；批 2 同一 PR 从 UNMIGRATED_PAGES 删去本页	任务行 D1、D4	2	-
+4	D4	否	page	plans/koine-target-scope.md:1	plans/koine-target-scope.md	UNMIGRATED_PAGES：L03、L07	代码目录（L03，8 张）与拆分的代码（L07，1 张）的落点格照 S03 改写，落点、实例化状态与前提不改；批 3 同一 PR 从 UNMIGRATED_PAGES 删去本页	任务行 D1、D4	3	-
+5	D3	否	structure	plans/koine-0.3.md:414	推进队列表头	| 位次 | Task ID | 线 | 目标 |	去“线”列（各行的线名一并删去），加“预留”列：预留行写“是”、其余写“—”；P0 行移到表前的列表（T04，ADR-0079 决策 7、9）	metadata.md T04；差异清单的预留与 P 项行	2	去掉结构列之后，位次、Task ID 与目标逐行相同（D3 的脚本核对）
+6	D3	否	sentence	plans/koine-0.3.md:3	koine 0.3 阶段里程碑	四条线;灵活线;线	不改	ADR-0079 决策 5、14、15	-	页首的变更史（加灵活线、改为任务—会话推进），是事实，不是现行的做法
+7	D3	否	sentence	plans/koine-0.3.md:5	koine 0.3 阶段里程碑	G/C 线;“线”列;三条固定线;台账线;各线会话;四条线;数据线;灵活线;线列	改写	ADR-0079 决策 5、14、15	2	用语：“各线会话”的定义照 ADR-0079 决策 5 改为各项目会话（共用判据仍用这个词，保留词条只改定义）；三条固定线与灵活线一句改为历史说明（DD-190 的修复合并起由活动位数 N 取代，决策 1、14）
+8	D3	否	sentence	plans/koine-0.3.md:9	阶段目标	线	改写	ADR-0079 决策 5、14、15	2	阶段目标：“在数据线上”“在台账线上”去掉线名，主线的分工与次序不变
+9	D3	否	sentence	plans/koine-0.3.md:12	阶段目标	各线	改写	ADR-0079 决策 5、14、15	2	不含：“各线自己的规则含义”读作各项目（决策 5，照写）
+10	D3	否	sentence	plans/koine-0.3.md:13	阶段目标	该线	改写	ADR-0079 决策 5、14、15	2	边界：“该线自己的记录”“转该线确认”读作该项目会话（决策 5，照写）
+11	D3	否	sentence	plans/koine-0.3.md:30	阶段门	该线	不改	ADR-0079 决策 5、14、15	-	阶段门第 11 项是判据，照决策 5 读，不改
+12	D3	否	sentence	plans/koine-0.3.md:32	阶段门	该线	不改	ADR-0079 决策 5、14、15	-	阶段门第 13 项是判据，照决策 5 读，不改
+13	D3	否	sentence	plans/koine-0.3.md:58	组织原则	数据线	改写	ADR-0079 决策 5、14、15	2	组织原则：数据线的头两项改为 A 主线的头两项（推进队列导言写明由本任务改写）
+14	D3	否	sentence	plans/koine-0.3.md:60	组织原则	台账线	改写	ADR-0079 决策 5、14、15	2	组织原则：台账线的代码改为台账的任务（同上）
+15	D3	否	sentence	plans/koine-0.3.md:61	组织原则	数据线;线	改写	ADR-0079 决策 5、14、15	2	组织原则：台账线、数据线改为台账与数据层的任务，次序与重叠的理由不变（同上）
+16	D3	否	sentence	plans/koine-0.3.md:62	组织原则	三条固定线;按线;灵活线;线;线列	改写	ADR-0079 决策 5、14、15	2	组织原则“灵活线补空档”：改为 ADR-0079 取代之后的历史说明，活动位照 N（同上）
+17	D3	否	sentence	plans/koine-0.3.md:70	组织原则	G/C 线;各线	改写	ADR-0079 决策 5、14、15	2	组织原则：“G/C 线的空档”改为 G 与 C 主线任务的空档，“告知各线”改为各项目会话（同上）
+18	D3	否	sentence	plans/koine-0.3.md:73	组织原则	该线	改写	ADR-0079 决策 5、14、15	2	组织原则：“转该线确认”改为该项目会话（决策 5，照写）
+19	D3	否	sentence	plans/koine-0.3.md:85	共用判据	各线会话;线	不改	ADR-0079 决策 5、14、15	-	共用判据 DA 是判据，照决策 5 读
+20	D3	否	sentence	plans/koine-0.3.md:92	共用判据	该线	不改	ADR-0079 决策 5、14、15	-	共用判据 SC 是判据，照决策 5 读
+21	D3	否	sentence	plans/koine-0.3.md:99	共用判据	线	不改	ADR-0079 决策 5、14、15	-	共用判据 AT 是判据（“本线自己的 PR”读作本任务）
+22	D3	否	sentence	plans/koine-0.3.md:107	共用判据	数据线	不改	ADR-0079 决策 5、14、15	-	共用判据 SR 是判据；“数据线的活动位”照读法表 TS-17 koine 一格读
+23	D3	否	sentence	plans/koine-0.3.md:116	共用判据	该线	不改	ADR-0079 决策 5、14、15	-	共用判据 CU 是判据，照决策 5 读
+24	D3	否	sentence	plans/koine-0.3.md:233	依赖	三条线	改写	ADR-0079 决策 5、14、15	2	依赖：“三条线的第一项下游最大”改为各主线的第一项，数值不变
+25	D3	否	sentence	plans/koine-0.3.md:256	koine/0.3/G00 规格、字段与台账（决策）	各线;线	不改	ADR-0079 决策 5、14、15	-	任务行（判据与不含）照决策 5 读，任务行改动为 0（D3）
+26	D3	否	sentence	plans/koine-0.3.md:257	koine/0.3/G00 规格、字段与台账（决策）	各线;各线会话;线	不改	ADR-0079 决策 5、14、15	-	任务行（判据与不含）照决策 5 读，任务行改动为 0（D3）
+27	D3	否	sentence	plans/koine-0.3.md:258	koine/0.3/G00 规格、字段与台账（决策）	“线”列;线	不改	ADR-0079 决策 5、14、15	-	任务行（判据与不含）照决策 5 读，任务行改动为 0（D3）
+28	D3	否	sentence	plans/koine-0.3.md:259	koine/0.3/G00 规格、字段与台账（决策）	各线	不改	ADR-0079 决策 5、14、15	-	任务行（判据与不含）照决策 5 读，任务行改动为 0（D3）
+29	D3	否	sentence	plans/koine-0.3.md:260	koine/0.3/G00 规格、字段与台账（决策）	各线	不改	ADR-0079 决策 5、14、15	-	任务行（判据与不含）照决策 5 读，任务行改动为 0（D3）
+30	D3	否	sentence	plans/koine-0.3.md:270	koine/0.3/G01 组织级的 Actions 设置	四线;线	不改	ADR-0079 决策 5、14、15	-	任务行（判据与不含）照决策 5 读，任务行改动为 0（D3）
+31	D3	否	sentence	plans/koine-0.3.md:293	koine/0.3/A00 解析层与门	各线会话	不改	ADR-0079 决策 5、14、15	-	任务行（判据与不含）照决策 5 读，任务行改动为 0（D3）
+32	D3	否	sentence	plans/koine-0.3.md:294	koine/0.3/A00 解析层与门	各线会话	不改	ADR-0079 决策 5、14、15	-	任务行（判据与不含）照决策 5 读，任务行改动为 0（D3）
+33	D3	否	sentence	plans/koine-0.3.md:307	koine/0.3/A01 单一解析器	各线;线	不改	ADR-0079 决策 5、14、15	-	任务行（判据与不含）照决策 5 读，任务行改动为 0（D3）
+34	D3	否	sentence	plans/koine-0.3.md:317	koine/0.3/A02 抽取器按字段读	线;该线	不改	ADR-0079 决策 5、14、15	-	任务行（判据与不含）照决策 5 读，任务行改动为 0（D3）
+35	D3	否	sentence	plans/koine-0.3.md:318	koine/0.3/A02 抽取器按字段读	该线	不改	ADR-0079 决策 5、14、15	-	任务行（判据与不含）照决策 5 读，任务行改动为 0（D3）
+36	D3	否	sentence	plans/koine-0.3.md:329	koine/0.3/A03 写入工具与 skill	各线会话;线	不改	ADR-0079 决策 5、14、15	-	任务行（判据与不含）照决策 5 读，任务行改动为 0（D3）
+37	D3	否	sentence	plans/koine-0.3.md:330	koine/0.3/A03 写入工具与 skill	各线会话;线	不改	ADR-0079 决策 5、14、15	-	任务行（判据与不含）照决策 5 读，任务行改动为 0（D3）
+38	D3	否	sentence	plans/koine-0.3.md:340	koine/0.3/A04 预留	线列	不改	ADR-0079 决策 5、14、15	-	任务行（判据与不含）照决策 5 读，任务行改动为 0（D3）
+39	D3	否	sentence	plans/koine-0.3.md:351	koine/0.3/A05 台账	线	不改	ADR-0079 决策 5、14、15	-	任务行（判据与不含）照决策 5 读，任务行改动为 0（D3）
+40	D3	否	sentence	plans/koine-0.3.md:352	koine/0.3/A05 台账	本线	不改	ADR-0079 决策 5、14、15	-	任务行（判据与不含）照决策 5 读，任务行改动为 0（D3）
+41	D3	否	sentence	plans/koine-0.3.md:368	koine/0.3/C00 存量的机械迁移（git 一侧）	线;线列;该线	不改	ADR-0079 决策 5、14、15	-	任务行（判据与不含）照决策 5 读，任务行改动为 0（D3）
+42	D3	否	sentence	plans/koine-0.3.md:369	koine/0.3/C00 存量的机械迁移（git 一侧）	线	不改	ADR-0079 决策 5、14、15	-	任务行（判据与不含）照决策 5 读，任务行改动为 0（D3）
+43	D3	否	sentence	plans/koine-0.3.md:370	koine/0.3/C00 存量的机械迁移（git 一侧）	线;该线	不改	ADR-0079 决策 5、14、15	-	任务行（判据与不含）照决策 5 读，任务行改动为 0（D3）
+44	D3	否	sentence	plans/koine-0.3.md:371	koine/0.3/C00 存量的机械迁移（git 一侧）	线	不改	ADR-0079 决策 5、14、15	-	任务行（判据与不含）照决策 5 读，任务行改动为 0（D3）
+45	D3	否	sentence	plans/koine-0.3.md:372	koine/0.3/C00 存量的机械迁移（git 一侧）	四线;线;该线	不改	ADR-0079 决策 5、14、15	-	任务行（判据与不含）照决策 5 读，任务行改动为 0（D3）
+46	D3	否	sentence	plans/koine-0.3.md:373	koine/0.3/C00 存量的机械迁移（git 一侧）	各线;四线;该线	不改	ADR-0079 决策 5、14、15	-	任务行（判据与不含）照决策 5 读，任务行改动为 0（D3）
+47	D3	否	sentence	plans/koine-0.3.md:385	koine/0.3/C01 台账的导入与按项目切换	各线	不改	ADR-0079 决策 5、14、15	-	任务行（判据与不含）照决策 5 读，任务行改动为 0（D3）
+48	D3	否	sentence	plans/koine-0.3.md:386	koine/0.3/C01 台账的导入与按项目切换	线	不改	ADR-0079 决策 5、14、15	-	任务行（判据与不含）照决策 5 读，任务行改动为 0（D3）
+49	D3	否	sentence	plans/koine-0.3.md:387	koine/0.3/C01 台账的导入与按项目切换	线	不改	ADR-0079 决策 5、14、15	-	任务行（判据与不含）照决策 5 读，任务行改动为 0（D3）
+50	D3	否	sentence	plans/koine-0.3.md:388	koine/0.3/C01 台账的导入与按项目切换	线	不改	ADR-0079 决策 5、14、15	-	任务行（判据与不含）照决策 5 读，任务行改动为 0（D3）
+51	D3	否	sentence	plans/koine-0.3.md:389	koine/0.3/C01 台账的导入与按项目切换	线	不改	ADR-0079 决策 5、14、15	-	任务行（判据与不含）照决策 5 读，任务行改动为 0（D3）
+52	D3	否	sentence	plans/koine-0.3.md:393	推进队列	G/C 线;“线”列;三条固定线;台账线;四条线;固定线;按线;数据线;每条线;灵活线;线列	改写	ADR-0079 决策 5、14、15	2	推进队列导言：四条线、线列、每条线的取法改为活动位数 N 的取法；本句写明由本任务改写
+53	D3	否	sentence	plans/koine-0.3.md:397	推进队列	G/C 线;三条固定线;台账线;数据线;灵活线	改写	ADR-0079 决策 5、14、15	2	排序第 1 条：线名改为所指的主线任务，次序与理由不变
+54	D3	否	sentence	plans/koine-0.3.md:398	推进队列	G/C 线;台账线	改写	ADR-0079 决策 5、14、15	2	排序第 2 条：同上
+55	D3	否	sentence	plans/koine-0.3.md:399	推进队列	数据线	改写	ADR-0079 决策 5、14、15	2	排序第 3 条：同上
+56	D3	否	sentence	plans/koine-0.3.md:400	推进队列	数据线	改写	ADR-0079 决策 5、14、15	2	排序第 4 条：同上
+57	D3	否	sentence	plans/koine-0.3.md:401	推进队列	数据线;灵活线	改写	ADR-0079 决策 5、14、15	2	排序第 5 条：同上（“由灵活线接着做的不记”改为照 N 的读法）
+58	D3	否	sentence	plans/koine-0.3.md:402	推进队列	数据线	改写	ADR-0079 决策 5、14、15	2	排序第 6 条：同上
+59	D3	否	sentence	plans/koine-0.3.md:403	推进队列	台账线	改写	ADR-0079 决策 5、14、15	2	排序第 7 条：同上
+60	D3	否	sentence	plans/koine-0.3.md:404	推进队列	G/C 线;线	改写	ADR-0079 决策 5、14、15	2	排序第 8 条：同上
+61	D3	否	sentence	plans/koine-0.3.md:405	推进队列	G/C 线;数据线;线	改写	ADR-0079 决策 5、14、15	2	排序第 9 条：同上
+62	D3	否	sentence	plans/koine-0.3.md:407	推进队列	数据线	改写	ADR-0079 决策 5、14、15	2	排序第 11 条：同上（“数据线的活动位”照读法表 TS-17 koine 一格）
+63	D3	否	sentence	plans/koine-0.3.md:414	推进队列	线	结构	ADR-0079 决策 5、14、15	2	推进队列表头去“线”列、加“预留”列（T04；结构列，见 structure 行）
+64	D3	否	sentence	plans/koine-0.3.md:425	推进队列	数据线	不改	ADR-0079 决策 5、14、15	-	推进队列第 9 位的“目标”格：推进队列改动为 0，照决策 5、15 读
+65	D3	否	sentence	plans/koine-0.3.md:457	推进队列	G/C 线;数据线;线	改写	ADR-0079 决策 5、14、15	2	“决策的等待”：“G/C 线的六个决策任务”“这 1 个不归哪条线”改为不按线的说法，规则照读法表
+66	D3	否	sentence	plans/koine-0.3.md:458	推进队列	三条固定线;每条线;灵活线;线列	改写	ADR-0079 决策 5、14、15	2	“计划变更的检查”：每条线的活动位、线列、灵活线改为前 N 个的核对，DD-184、DD-185 的说明保留为历史
+67	D3	否	sentence	plans/koine-0.3.md:470	预算与止损	G/C 线;台账线;按线;数据线;灵活线	改写	ADR-0079 决策 5、14、15	2	预算：“按线分”一句改为按主线分，数值不变
+68	D3	否	sentence	plans/koine-0.3.md:472	预算与止损	该线	改写	ADR-0079 决策 5、14、15	2	余量的来由：“该线逐行确认”改为该项目会话（决策 5，照写）
+69	D3	否	sentence	plans/koine-0.3.md:477	预算与止损	三条线;四条线	改写	ADR-0079 决策 5、14、15	2	额度：三条线、四条线改为活动位数（同 ADR-0079 决策 5 的代理上限）
+70	D3	否	sentence	plans/koine.md:17	用语	线	不改	ADR-0079 决策 5、14、15	-	“线看板”在 0.4 实例化时改写（ADR-0079 决策 15）
+71	D3	否	sentence	plans/koine.md:22	用语	各线;线;该线	不改	ADR-0079 决策 5、14、15	-	用语“任务会话与项目会话”一条本身写定了线的读法
+72	D3	否	sentence	plans/koine.md:37	项目边界	线	不改	ADR-0079 决策 5、14、15	-	项目边界：讲各项目迁移一批的规则句，不是线的用法
+73	D3	否	sentence	plans/koine.md:58	仓库与工具	线	不改	ADR-0079 决策 5、14、15	-	动态 workflow：已写“线”改称项目会话
+74	D3	否	sentence	plans/koine.md:82	版本	线	不改	ADR-0079 决策 5、14、15	-	版本表 0.2 一行是已关闭版本的内容（线数的复核）
+75	D3	否	sentence	plans/koine.md:84	版本	线	不改	ADR-0079 决策 5、14、15	-	版本表 0.4 一行的“线看板”在 0.4 实例化时改写（ADR-0079 决策 15）
+76	D3	否	sentence	plans/koine.md:104	任务行与执行	G/C 线;台账线;四条线;按线;数据线;灵活线;线	不改	ADR-0079 决策 5、14、15	-	“活动位与会话”已照 ADR-0079 写，四条线一句是 DD-190 修复之前的过渡说明
+77	D4	否	project-row	progress/README.md:9	krepi	总览项目表现有一行	Project=casξ · krepi，状态=进行，工作状态=批 2 在其 head 上照第一个链接推出，台账生效表中为“台账”的写 `见台账`（T16），日期=2026-11-03，继任=—，仓库=krepi，当前权威记录=原格	状态：总览有此行；工作状态：开工提交上总览为 IN PROGRESS；日期：立项记录 progress/history/krepi/2026-11-03-refoundation.md 的 date；仓库：仓库键表与差异清单 (a) 行	2	krepi 项目会话已确认（2026-12-10 答复；g00-t02-b2-consult.tsv:17）
+78	D4	否	project-row	progress/README.md:10	kalyx	总览项目表现有一行	Project=casξ · kalyx，状态=进行，工作状态=批 2 在其 head 上照第一个链接推出，台账生效表中为“台账”的写 `见台账`（T16），日期=2026-11-06，继任=—，仓库=kalyx，当前权威记录=原格	同上（开工提交上 IN PROGRESS），立项记录 progress/history/kalyx/2026-11-06-refoundation.md	2	kalyx 项目会话已确认（2026-12-10 答复；同表 :32）
+79	D4	否	project-row	progress/README.md:11	kosmo	总览项目表现有一行	Project=casξ · kosmo，状态=进行，工作状态=批 2 在其 head 上照第一个链接推出，台账生效表中为“台账”的写 `见台账`（T16），日期=2026-11-08，继任=—，仓库=kosmo，当前权威记录=原格	同上（开工提交上 PLANNED），立项记录 progress/history/kosmo/2026-11-08-founding.md；日期是进入当前状态之日，0.2 实例化不改项目状态	2	kosmo 项目会话已确认（2026-12-10 答复；同表 :44）；0.2 第一份开工记录先于批 2 合并时推出 IN PROGRESS
+80	D4	否	project-row	progress/README.md:12	kyto	总览项目表现有一行	Project=casξ · kyto，状态=进行，工作状态=批 2 在其 head 上照第一个链接推出，台账生效表中为“台账”的写 `见台账`（T16），日期=2026-11-08，继任=—，仓库=kyto，当前权威记录=原格	同上（开工提交上 IN PROGRESS），立项记录 progress/history/kyma/2026-11-08-founding.md（kyto 的立项记录在 kyma 目录）；ktema 不写进本行	2	kyto 项目会话已确认（2026-12-10 答复；同表 :72）
+81	D4	否	project-row	progress/README.md:13	koine	总览项目表现有一行	Project=casξ · koine，状态=进行，工作状态=批 2 在其 head 上照第一个链接推出，台账生效表中为“台账”的写 `见台账`（T16），日期=2026-11-17，继任=—，仓库=koine，当前权威记录=原格	同上（开工提交上 IN PROGRESS），立项记录 progress/history/koine/2026-11-17-founding.md	2	koine 自己的行
+82	D4	否	project-row	progress/README.md:7	kamp	不在总览项目表（表后段落或仓库表）	Project=casξ · kamp，状态=只建仓，工作状态=—，日期=2026-11-08（待确认），继任=—，仓库=kamp，当前权威记录=仓库地图的链接	OD-D394：日期取建仓记录 progress/history/maintenance/2026-11-08-kamp-krino-kyklo-repositories.md 头的 date，标待确认（ADR-0029 同为 2026-11-08；仓库表“创建触发点”格与该记录正文为 2026-11-07，即差异清单 no 466）；状态：总览表后与仓库表“建仓”	2	没有项目会话；OD-D394 定写候选、标待确认
+83	D4	否	project-row	progress/README.md:7	krino	不在总览项目表（表后段落或仓库表）	Project=casξ · krino，状态=只建仓，工作状态=—，日期=2026-11-08（待确认），继任=—，仓库=krino，当前权威记录=仓库地图的链接；koine#1067（krino 立项）先于批 2 合并时：状态=进行，工作状态照第一个链接推出（今为 PLANNED），日期=2026-12-08（立项记录的 date），仓库=krino，当前权威记录的第一个链接 progress/projects/krino-0.1.md，其后照 #1067 那一行；晚于批 2 合并时照本行写，由 krino 合 main 时改，冲突以批 2 的列结构为底	同 kamp	2	krino 项目会话已确认两种情形（2026-12-10 答复）
+84	D4	否	project-row	progress/README.md:7	kyklo	不在总览项目表（表后段落或仓库表）	Project=casξ · kyklo，状态=只建仓，工作状态=—，日期=2026-11-08（待确认），继任=—，仓库=kyklo，当前权威记录=仓库地图的链接	同 kamp	2	没有项目会话；OD-D394 定写候选、标待确认
+85	D4	否	project-row	progress/README.md:7	kyma	不在总览项目表（表后段落或仓库表）	Project=casξ · kyma，状态=归档，工作状态=—，日期=2026-11-10，继任=kyto，仓库=kyma，当前权威记录=kyma 0.1 状态归档；ADR-0036	总览表后一段与仓库表“2026-11-10 并入 kyto 并归档”（差异清单 (a) 行）；继任照 ADR-0079 决策 12；并入的 ADR 照 OD-D310	2	kyto 项目会话已确认（2026-12-10 答复；同表 :72）
+86	D4	否	project-row	progress/README.md:7	system	不在总览项目表（表后段落或仓库表）	Project=casxi · System，状态=冻结，工作状态=—，日期=2026-11-03，继任=krepi，仓库=casxi-system，当前权威记录=System 状态归档；ADR-0017	总览表后一段、仓库表（差异清单 (a) 行）与 archive/progress/archive/system.md 页首“已冻结（2026-11-03）”；继任照 ADR-0079 决策 12；冻结的 ADR 照 OD-D310	2	krepi 项目会话已确认（2026-12-10 答复；同表 :17）
+87	D4	否	project-row	progress/README.md:7	cas	不在总览项目表（表后段落或仓库表）	Project=casxi · CAS，状态=冻结，工作状态=—，日期=2026-11-05，继任=kalyx，仓库=casxi-cas，当前权威记录=CAS 状态归档、0.5 阶段状态归档、CAS 计划归档、CAS 迁移表；ADR-0024	同上，ADR-0024；后三个链接取表后原句（kalyx 的建议）	2	kalyx 项目会话已确认（2026-12-10 答复；同表 :32）
+88	D4	否	role	plans/koine.md:96	角色	无此条	“任务行与执行”一节加一条“角色：无”（ADR-0079 决策 6：kosmo、kyto、koine 写“角色：无”）	ADR-0079 决策 6	2	-
+89	D4	否	proposal	docs/proposals/koine-architecture-split.md:1	koine-architecture-split.md	status=decided;task=koine/0.1/G00/T03;batch=1;criteria=[D1, D2, D3, D4];decided_by=[ADR-0058]	差异清单没有行，头不改	0.2 的 DD-168	2	-
+90	D4	否	proposal	docs/proposals/koine-context-ownership.md:1	koine-context-ownership.md	status=decided;task=koine/0.1/G00/T02;batch=1;criteria=[D1, D2, D3, D4];decided_by=[ADR-0056]	差异清单没有行，头不改	0.2 的 DD-168	2	-
+91	D4	否	proposal	docs/proposals/koine-document-fields.md:1	koine-document-fields.md	status=decided;task=koine/0.1/G00/T01;batch=1;criteria=[D1, D2, D3, D4, D5];decided_by=[ADR-0057]	差异清单没有行，头不改	0.2 的 DD-168	2	-
+92	D4	否	proposal	docs/proposals/koine-document-model.md:1	koine-document-model.md	status=decided;task=koine/0.1/G00/T00;batch=1;criteria=[D1, D2, D3, D4, D5];decided_by=[ADR-0055]	差异清单没有行，头不改	0.2 的 DD-168	2	-
+93	D4	否	proposal	docs/proposals/koine-findings-ledger.md:1	koine-findings-ledger.md	status=decided;task=koine/0.3/G00/T03;batch=1;criteria=[D2, D3, D4, D5];decided_by=[ADR-0082]	差异清单 第 500 行（criteria，c）：koine 项目会话定哪边对，只改头	0.2 的 DD-168	2	-
+94	D4	否	proposal	docs/proposals/koine-ledger-rules.md:1	koine-ledger-rules.md	status=decided;task=koine/0.3/G00/T05;batch=1;criteria=[D1, D2, D3, D4, D5];decided_by=[ADR-0080]	差异清单 第 501 行（criteria，c）：koine 项目会话定哪边对，只改头	0.2 的 DD-168	2	-
+95	D4	否	proposal	docs/proposals/koine-line-citations.md:1	koine-line-citations.md	status=decided;task=koine/0.2/G00/T02;batch=1;criteria=[D1, D2, D4];decided_by=[ADR-0070]	差异清单 第 502 行（criteria，c）：koine 项目会话定哪边对，只改头	0.2 的 DD-168	2	-
+96	D4	否	proposal	docs/proposals/koine-page-columns.md:1	koine-page-columns.md	status=decided;task=koine/0.3/G00/T02;batch=1;criteria=[D2, D3, D4, D5];decided_by=[ADR-0079]	差异清单 第 503 行（criteria，c）：koine 项目会话定哪边对，只改头	0.2 的 DD-168	2	-
+97	D4	否	proposal	docs/proposals/koine-page-split.md:1	koine-page-split.md	status=decided;task=koine/0.2/G00/T00;batch=1;criteria=[D1, D2, D3, D4, D5];decided_by=[ADR-0066]	差异清单 第 504 行（criteria，c）：koine 项目会话定哪边对，只改头	0.2 的 DD-168	2	-
+98	D4	否	proposal	docs/proposals/koine-process-rules.md:1	koine-process-rules.md	status=decided;task=koine/0.1/G02/T00;batch=1;criteria=[D1, D2];decided_by=[ADR-0060]	差异清单 第 505 行（criteria，c）：koine 项目会话定哪边对，只改头	0.2 的 DD-168	2	-
+99	D4	否	proposal	docs/proposals/koine-record-fields.md:1	koine-record-fields.md	status=decided;task=koine/0.3/G00/T01;batch=1;criteria=[D2, D3, D4, D5];decided_by=[ADR-0081]	差异清单 第 506 行（criteria，c）：koine 项目会话定哪边对，只改头	0.2 的 DD-168	2	-
+100	D4	否	proposal	docs/proposals/koine-single-record.md:1	koine-single-record.md	status=decided;task=koine/0.3/G00/T04;batch=1;criteria=[D2, D3, D4, D5];decided_by=[ADR-0083]	差异清单 第 507 行（criteria，c）：koine 项目会话定哪边对，只改头	0.2 的 DD-168	2	-
+101	D4	否	proposal	docs/proposals/koine-table-spec.md:1	koine-table-spec.md	status=decided;task=koine/0.3/G00/T00;batch=1;criteria=[D1, D2, D3, D4, D5];decided_by=[ADR-0078]	差异清单 第 508 行（criteria，c）：koine 项目会话定哪边对，只改头	0.2 的 DD-168	2	-
+102	D4	否	scope-row	plans/koine-target-scope.md:44	L03 M01	0.1（`koine/0.1/G00/T00`）	照文法读出，写法不改	g00-t00-three-cells-rows.tsv forms=LD01;ST04	3	落点、实例化状态与前提的含义不改（ADR-0075 决策 9）
+103	D4	否	scope-row	plans/koine-target-scope.md:45	L03 M02	0.1（`koine/0.1/G00/T00`）	照文法读出，写法不改	g00-t00-three-cells-rows.tsv forms=LD01;ST04	3	落点、实例化状态与前提的含义不改（ADR-0075 决策 9）
+104	D4	否	scope-row	plans/koine-target-scope.md:46	L03 M03	0.1：规则 `koine/0.1/G00/T00`，执行 `koine/0.1/C00/T00`	LD13 改写	g00-t00-three-cells-rows.tsv forms=LD10;LD13;ST04	3	落点、实例化状态与前提的含义不改（ADR-0075 决策 9）
+105	D4	否	scope-row	plans/koine-target-scope.md:47	L03 M04	0.1：检查 `koine/0.1/G00/T00`，处置与转为错误 `koine/0.1/C00/T03`	LD13 改写	g00-t00-three-cells-rows.tsv forms=LD10;LD13;ST04	3	落点、实例化状态与前提的含义不改（ADR-0075 决策 9）
+106	D4	否	scope-row	plans/koine-target-scope.md:48	L03 M05	0.5	照文法读出，写法不改	g00-t00-three-cells-rows.tsv forms=LD01;ST05	3	落点、实例化状态与前提的含义不改（ADR-0075 决策 9）
+107	D4	否	scope-row	plans/koine-target-scope.md:54	L03 Y01	0.1：规则 `koine/0.1/G00/T01`，回填 `koine/0.1/C00/T01`	LD13 改写	g00-t00-three-cells-rows.tsv forms=LD10;LD13;ST04	3	落点、实例化状态与前提的含义不改（ADR-0075 决策 9）
+108	D4	否	scope-row	plans/koine-target-scope.md:55	L03 Y02	0.1（`koine/0.1/G00/T02`）	照文法读出，写法不改	g00-t00-three-cells-rows.tsv forms=LD01;ST04	3	落点、实例化状态与前提的含义不改（ADR-0075 决策 9）
+109	D4	否	scope-row	plans/koine-target-scope.md:56	L03 Y03	0.1：规则 `koine/0.1/G00/T02`，回填 `koine/0.1/C00/T02`	LD13 改写	g00-t00-three-cells-rows.tsv forms=LD10;LD13;ST04	3	落点、实例化状态与前提的含义不改（ADR-0075 决策 9）
+110	D4	否	scope-row	plans/koine-target-scope.md:57	L03 Y04	0.1：抽取器一侧 `koine/0.1/A02/T00`；0.2：检查脚本一侧 `koine/0.2/A00/T01`，抽取器三种枚举（ADR 的 `status`、四类的 `lifecycle` 与样件记录的 `event`，0.1 只取了键）`koine/0.2/A01/T00`	LD13 改写；有拆分行：代码目录只列版本，部分与编号在拆分的代码（三格的文法“代码目录与拆分的代码”）；ST04 括注中编号之后的说明移到同一行的内容格；接收拆分的代码 Y04 一行的说明与 2026-11-28 计划变更的链接，接在内容格之后（OD-D396）	g00-t00-three-cells-rows.tsv forms=LD10;LD13;ST04	3	落点、实例化状态与前提的含义不改（ADR-0075 决策 9）
+111	D4	否	scope-row	plans/koine-target-scope.md:58	L03 Y05	0.2（`koine/0.2/G00/T02`）	照文法读出，写法不改	g00-t00-three-cells-rows.tsv forms=LD01;ST04	3	落点、实例化状态与前提的含义不改（ADR-0075 决策 9）
+112	D4	否	scope-row	plans/koine-target-scope.md:64	L03 D01	0.1（`koine/0.1/G01/T00`）	照文法读出，写法不改	g00-t00-three-cells-rows.tsv forms=LD01;ST04	3	落点、实例化状态与前提的含义不改（ADR-0075 决策 9）
+113	D4	否	scope-row	plans/koine-target-scope.md:65	L03 D02	0.1（`koine/0.1/G01/T01`）	照文法读出，写法不改	g00-t00-three-cells-rows.tsv forms=LD01;ST04	3	落点、实例化状态与前提的含义不改（ADR-0075 决策 9）
+114	D4	否	scope-row	plans/koine-target-scope.md:66	L03 D03	0.2（`koine/0.2/G01/T00`；krepi 当前阶段的状态页 `koine/0.2/C00/T00`）	ST04 括注中编号之后的说明移到同一行的内容格	g00-t00-three-cells-rows.tsv forms=LD01;LD10;ST04	3	落点、实例化状态与前提的含义不改（ADR-0075 决策 9）
+115	D4	否	scope-row	plans/koine-target-scope.md:67	L03 D04	0.2（`koine/0.2/G01/T00`；krepi 当前阶段的状态页 `koine/0.2/C00/T00`）	ST04 括注中编号之后的说明移到同一行的内容格	g00-t00-three-cells-rows.tsv forms=LD01;LD10;ST04	3	落点、实例化状态与前提的含义不改（ADR-0075 决策 9）
+116	D4	否	scope-row	plans/koine-target-scope.md:68	L03 D05	0.2：复核 `koine/0.2/G00/T00`（ADR-0066 定拆 krepi 当前阶段的两页）；实施 `koine/0.2/C00/T00`（随附的计划变更新建）	LD13 改写	g00-t00-three-cells-rows.tsv forms=LD10;LD13;ST04	3	落点、实例化状态与前提的含义不改（ADR-0075 决策 9）
+117	D4	否	scope-row	plans/koine-target-scope.md:69	L03 D06	0.2（`koine/0.2/G00/T01`）	照文法读出，写法不改	g00-t00-three-cells-rows.tsv forms=LD01;ST04	3	落点、实例化状态与前提的含义不改（ADR-0075 决策 9）
+118	D4	否	scope-row	plans/koine-target-scope.md:70	L03 D07	0.1：规则 `koine/0.1/G00/T03`，执行 `koine/0.1/C00/T03`	LD13 改写	g00-t00-three-cells-rows.tsv forms=LD10;LD13;ST04	3	落点、实例化状态与前提的含义不改（ADR-0075 决策 9）
+119	D4	否	scope-row	plans/koine-target-scope.md:76	L03 Q01	0.1（`koine/0.1/A01/T00`）	照文法读出，写法不改	g00-t00-three-cells-rows.tsv forms=LD01;ST04	3	落点、实例化状态与前提的含义不改（ADR-0075 决策 9）
+120	D4	否	scope-row	plans/koine-target-scope.md:77	L03 Q02	0.1（`koine/0.1/A01/T00`）	照文法读出，写法不改	g00-t00-three-cells-rows.tsv forms=LD01;ST04	3	落点、实例化状态与前提的含义不改（ADR-0075 决策 9）
+121	D4	否	scope-row	plans/koine-target-scope.md:78	L03 Q03	0.1（`koine/0.1/A01/T01`）	照文法读出，写法不改	g00-t00-three-cells-rows.tsv forms=LD01;ST04	3	落点、实例化状态与前提的含义不改（ADR-0075 决策 9）
+122	D4	否	scope-row	plans/koine-target-scope.md:79	L03 Q04	0.1（`koine/0.1/A01/T02`）	照文法读出，写法不改	g00-t00-three-cells-rows.tsv forms=LD01;ST04	3	落点、实例化状态与前提的含义不改（ADR-0075 决策 9）
+123	D4	否	scope-row	plans/koine-target-scope.md:80	L03 Q05	0.1（`koine/0.1/A01/T03`）	照文法读出，写法不改	g00-t00-three-cells-rows.tsv forms=LD01;ST04	3	落点、实例化状态与前提的含义不改（ADR-0075 决策 9）
+124	D4	否	scope-row	plans/koine-target-scope.md:86	L03 K01	0.1（`koine/0.1/A00/T00`）	照文法读出，写法不改	g00-t00-three-cells-rows.tsv forms=LD01;ST04	3	落点、实例化状态与前提的含义不改（ADR-0075 决策 9）
+125	D4	否	scope-row	plans/koine-target-scope.md:87	L03 K02	0.1（`koine/0.1/A00/T01`）	照文法读出，写法不改	g00-t00-three-cells-rows.tsv forms=LD01;ST04	3	落点、实例化状态与前提的含义不改（ADR-0075 决策 9）
+126	D4	否	scope-row	plans/koine-target-scope.md:88	L03 K03	0.2（`koine/0.2/A00/T00`）	照文法读出，写法不改	g00-t00-three-cells-rows.tsv forms=LD01;ST04	3	落点、实例化状态与前提的含义不改（ADR-0075 决策 9）
+127	D4	否	scope-row	plans/koine-target-scope.md:89	L03 K04	0.2（`koine/0.2/A00/T01`）	照文法读出，写法不改	g00-t00-three-cells-rows.tsv forms=LD01;ST04	3	落点、实例化状态与前提的含义不改（ADR-0075 决策 9）
+128	D4	否	scope-row	plans/koine-target-scope.md:90	L03 K05	0.3（`koine/0.3/G01/T00`）	照文法读出，写法不改	g00-t00-three-cells-rows.tsv forms=LD01;ST04	3	落点、实例化状态与前提的含义不改（ADR-0075 决策 9）
+129	D4	否	scope-row	plans/koine-target-scope.md:96	L03 L01	0.1（`koine/0.1/A01/T04`、`koine/0.1/A01/T05`）	照文法读出，写法不改	g00-t00-three-cells-rows.tsv forms=LD01;ST04	3	落点、实例化状态与前提的含义不改（ADR-0075 决策 9）
+130	D4	否	scope-row	plans/koine-target-scope.md:97	L03 L02	0.1（`koine/0.1/A01/T04`）	照文法读出，写法不改	g00-t00-three-cells-rows.tsv forms=LD01;ST04	3	落点、实例化状态与前提的含义不改（ADR-0075 决策 9）
+131	D4	否	scope-row	plans/koine-target-scope.md:98	L03 L03	0.1（`koine/0.1/G02/T00`）	照文法读出，写法不改	g00-t00-three-cells-rows.tsv forms=LD01;ST04	3	落点、实例化状态与前提的含义不改（ADR-0075 决策 9）
+132	D4	否	scope-row	plans/koine-target-scope.md:99	L03 L04	0.4（第 1 期）	LD19 改写	g00-t00-three-cells-rows.tsv forms=LD01;LD19;ST05	3	落点、实例化状态与前提的含义不改（ADR-0075 决策 9）
+133	D4	否	scope-row	plans/koine-target-scope.md:100	L03 L05	0.4（第 2 期）	LD19 改写	g00-t00-three-cells-rows.tsv forms=LD01;LD19;ST05	3	落点、实例化状态与前提的含义不改（ADR-0075 决策 9）
+134	D4	否	scope-row	plans/koine-target-scope.md:101	L03 L06	0.4（第 2 期；交接与额度显示在第 3 期）	LD19 改写	g00-t00-three-cells-rows.tsv forms=LD01;LD10;LD19;ST05	3	落点、实例化状态与前提的含义不改（ADR-0075 决策 9）
+135	D4	否	scope-row	plans/koine-target-scope.md:102	L03 L07	0.4（第 2 期）	LD19 改写	g00-t00-three-cells-rows.tsv forms=LD01;LD19;ST05	3	落点、实例化状态与前提的含义不改（ADR-0075 决策 9）
+136	D4	否	scope-row	plans/koine-target-scope.md:103	L03 L08	0.4（第 4 期，末期）	LD19 改写	g00-t00-three-cells-rows.tsv forms=LD01;LD19;ST05	3	落点、实例化状态与前提的含义不改（ADR-0075 决策 9）
+137	D4	否	scope-row	plans/koine-target-scope.md:104	L03 L09	0.4（第 4 期，末期；信号不够时退回固定阈值）	LD19 改写	g00-t00-three-cells-rows.tsv forms=LD01;LD10;LD19;ST05	3	落点、实例化状态与前提的含义不改（ADR-0075 决策 9）
+138	D4	否	scope-row	plans/koine-target-scope.md:105	L03 L10	0.4（第 2 期；只读镜像随第 1 期）	LD19 改写	g00-t00-three-cells-rows.tsv forms=LD01;LD10;LD19;ST05	3	落点、实例化状态与前提的含义不改（ADR-0075 决策 9）
+139	D4	否	scope-row	plans/koine-target-scope.md:106	L03 L11	0.4（第 1 期）	LD19 改写	g00-t00-three-cells-rows.tsv forms=LD01;LD19;ST05	3	落点、实例化状态与前提的含义不改（ADR-0075 决策 9）
+140	D4	否	scope-row	plans/koine-target-scope.md:107	L03 L12	0.4（计算与显示在第 1 期，按钮在第 2 期）	LD19 改写	g00-t00-three-cells-rows.tsv forms=LD01;LD19;ST05	3	落点、实例化状态与前提的含义不改（ADR-0075 决策 9）
+141	D4	否	scope-row	plans/koine-target-scope.md:108	L03 L13	0.4（第 1 期）	LD19 改写	g00-t00-three-cells-rows.tsv forms=LD01;LD19;ST05	3	落点、实例化状态与前提的含义不改（ADR-0075 决策 9）
+142	D4	否	scope-row	plans/koine-target-scope.md:109	L03 L14	0.4（第 1 期）	LD19 改写	g00-t00-three-cells-rows.tsv forms=LD01;LD19;ST05	3	落点、实例化状态与前提的含义不改（ADR-0075 决策 9）
+143	D4	否	scope-row	plans/koine-target-scope.md:110	L03 L15	0.4（第 2 期）	LD19 改写	g00-t00-three-cells-rows.tsv forms=LD01;LD19;ST05	3	落点、实例化状态与前提的含义不改（ADR-0075 决策 9）
+144	D4	否	scope-row	plans/koine-target-scope.md:116	L03 S01	0.3：规则 `koine/0.3/G00/T01`，读法 `koine/0.3/A02/T00`、`koine/0.3/A02/T01`，门 `koine/0.3/A00/T02`，存量 `koine/0.3/C00/T00`–`koine/0.3/C00/T04`	LD13 改写；区间的全号写法改为 `<首个编号>–<末段>`（OD-D362）：`koine/0.3/C00/T00–T04`	g00-t00-three-cells-rows.tsv forms=LD10;LD13;ST04	3	落点、实例化状态与前提的含义不改（ADR-0075 决策 9）
+145	D4	否	scope-row	plans/koine-target-scope.md:117	L03 S02	0.3：规则 `koine/0.3/G00/T02`，读法 `koine/0.3/A02/T00`，门 `koine/0.3/A00/T02`，各页 `koine/0.3/C00/T00`–`koine/0.3/C00/T04`	LD13 改写；区间的全号写法改为 `<首个编号>–<末段>`（OD-D362）：`koine/0.3/C00/T00–T04`	g00-t00-three-cells-rows.tsv forms=LD10;LD13;ST04	3	落点、实例化状态与前提的含义不改（ADR-0075 决策 9）
+146	D4	否	scope-row	plans/koine-target-scope.md:118	L03 S03	0.3：规则 `koine/0.3/G00/T00`，实施 `koine/0.3/A01/T00`，门 `koine/0.3/A00/T02`，三格的读法 `koine/0.3/A02/T00`、`koine/0.3/A02/T01`，三格的表 `koine/0.3/C00/T00`–`koine/0.3/C00/T04`	LD13 改写；区间的全号写法改为 `<首个编号>–<末段>`（OD-D362）：`koine/0.3/C00/T00–T04`	g00-t00-three-cells-rows.tsv forms=LD10;LD13;ST04	3	落点、实例化状态与前提的含义不改（ADR-0075 决策 9）
+147	D4	否	scope-row	plans/koine-target-scope.md:119	L03 S04	0.3：规则 `koine/0.3/G00/T03`，命令 `koine/0.3/A03/T01`，台账中的执行 `koine/0.3/C01/T00`–`koine/0.3/C01/T04`	LD13 改写；区间的全号写法改为 `<首个编号>–<末段>`（OD-D362）：`koine/0.3/C01/T00–T04`	g00-t00-three-cells-rows.tsv forms=LD10;LD13;ST04	3	落点、实例化状态与前提的含义不改（ADR-0075 决策 9）
+148	D4	否	scope-row	plans/koine-target-scope.md:120	L03 S05	0.3：规则 `koine/0.3/G00/T04`，读法与命令 `koine/0.3/A03/T00`	LD13 改写	g00-t00-three-cells-rows.tsv forms=LD10;LD13;ST04	3	落点、实例化状态与前提的含义不改（ADR-0075 决策 9）
+149	D4	否	scope-row	plans/koine-target-scope.md:121	L03 S06	0.3（`koine/0.3/A00/T00`）	照文法读出，写法不改	g00-t00-three-cells-rows.tsv forms=LD01;ST04	3	落点、实例化状态与前提的含义不改（ADR-0075 决策 9）
+150	D4	否	scope-row	plans/koine-target-scope.md:122	L03 S07	0.3（`koine/0.3/A01/T00`–`koine/0.3/A01/T03`）	区间的全号写法改为 `<首个编号>–<末段>`（OD-D362）：`koine/0.3/A01/T00–T03`	g00-t00-three-cells-rows.tsv forms=LD01;ST04	3	落点、实例化状态与前提的含义不改（ADR-0075 决策 9）
+151	D4	否	scope-row	plans/koine-target-scope.md:123	L03 S08	0.3：第 1 步 `koine/0.3/A02/T00`，第 2 步 `koine/0.3/A02/T01`	LD13 改写	g00-t00-three-cells-rows.tsv forms=LD10;LD13;ST04	3	落点、实例化状态与前提的含义不改（ADR-0075 决策 9）
+152	D4	否	scope-row	plans/koine-target-scope.md:124	L03 S09	0.3（`koine/0.3/A03/T00`、`koine/0.3/A03/T01`）	照文法读出，写法不改	g00-t00-three-cells-rows.tsv forms=LD01;ST04	3	落点、实例化状态与前提的含义不改（ADR-0075 决策 9）
+153	D4	否	scope-row	plans/koine-target-scope.md:125	L03 S10	0.3（`koine/0.3/A03/T00`、`koine/0.3/A03/T01`）	照文法读出，写法不改	g00-t00-three-cells-rows.tsv forms=LD01;ST04	3	落点、实例化状态与前提的含义不改（ADR-0075 决策 9）
+154	D4	否	scope-row	plans/koine-target-scope.md:126	L03 S11	0.3：第 1 步 `koine/0.3/A00/T01`，第 2 步 `koine/0.3/A00/T02`	LD13 改写	g00-t00-three-cells-rows.tsv forms=LD10;LD13;ST04	3	落点、实例化状态与前提的含义不改（ADR-0075 决策 9）
+155	D4	否	scope-row	plans/koine-target-scope.md:127	L03 S12	0.3（`koine/0.3/C00/T00`–`koine/0.3/C00/T04`）	区间的全号写法改为 `<首个编号>–<末段>`（OD-D362）：`koine/0.3/C00/T00–T04`	g00-t00-three-cells-rows.tsv forms=LD01;ST04	3	落点、实例化状态与前提的含义不改（ADR-0075 决策 9）
+156	D4	否	scope-row	plans/koine-target-scope.md:128	L03 S13	0.3：规则 `koine/0.3/G00/T05`，发现的部分 `koine/0.3/G00/T03`，实施 `koine/0.3/A05/T00`，写入接口 `koine/0.3/A03/T01`	LD13 改写	g00-t00-three-cells-rows.tsv forms=LD10;LD13;ST04	3	落点、实例化状态与前提的含义不改（ADR-0075 决策 9）
+157	D4	否	scope-row	plans/koine-target-scope.md:129	L03 S14	0.3：规则 `koine/0.3/G00/T05`，工具 `koine/0.3/A05/T01`、`koine/0.3/A05/T02`，切换 `koine/0.3/C01/T00`–`koine/0.3/C01/T04`	LD13 改写；区间的全号写法改为 `<首个编号>–<末段>`（OD-D362）：`koine/0.3/C01/T00–T04`	g00-t00-three-cells-rows.tsv forms=LD10;LD13;ST04	3	落点、实例化状态与前提的含义不改（ADR-0075 决策 9）
+158	D4	否	scope-row	plans/koine-target-scope.md:135	L03 E01	0.5	照文法读出，写法不改	g00-t00-three-cells-rows.tsv forms=LD01;ST05	3	落点、实例化状态与前提的含义不改（ADR-0075 决策 9）
+159	D4	否	scope-row	plans/koine-target-scope.md:136	L03 E02	0.5	照文法读出，写法不改	g00-t00-three-cells-rows.tsv forms=LD01;ST05	3	落点、实例化状态与前提的含义不改（ADR-0075 决策 9）
+160	D4	否	scope-row	plans/koine-target-scope.md:137	L03 E03	0.6	照文法读出，写法不改	g00-t00-three-cells-rows.tsv forms=LD01;ST05	3	落点、实例化状态与前提的含义不改（ADR-0075 决策 9）
+161	D4	否	scope-row	plans/koine-target-scope.md:138	L03 E04	0.6	照文法读出，写法不改	g00-t00-three-cells-rows.tsv forms=LD01;ST05	3	落点、实例化状态与前提的含义不改（ADR-0075 决策 9）
+162	D4	否	scope-row	plans/koine-target-scope.md:139	L03 E05	0.5	照文法读出，写法不改	g00-t00-three-cells-rows.tsv forms=LD01;ST05	3	落点、实例化状态与前提的含义不改（ADR-0075 决策 9）
+163	D4	否	scope-row	plans/koine-target-scope.md:140	L03 E06	0.5	照文法读出，写法不改	g00-t00-three-cells-rows.tsv forms=LD01;ST05	3	落点、实例化状态与前提的含义不改（ADR-0075 决策 9）
+164	D4	否	scope-row	plans/koine-target-scope.md:148	L07 Y04	0.1：抽取器一侧（`koine/0.1/A02/T00`）；0.2：检查脚本一侧（`koine/0.2/A00/T01`）与抽取器三种枚举（`koine/0.2/A01/T00`，2026-11-28 的 [计划变更](../progress/history/koine/2026-11-28-dd142-dd143-plan-change.md)）	LD18 改写；LD18 的说明与链接（2026-11-28 的计划变更）照 OD-D396 移到代码目录 Y04 一行的内容格，本格只留各部分的落点	g00-t00-three-cells-rows.tsv forms=LD10;LD18;ST04	3	落点、实例化状态与前提的含义不改（ADR-0075 决策 9）
+165	D4	是	consult	progress/data/koine-0.3/g00-t02-b2-consult.tsv:17	krepi 6	项目表 krepi 一行（进行、2026-11-03、—、krepi）；System 一行照总览现有说法	照写进项目表该项目一行（批 2），关闭记录写去向	承接；ADR-0079 决策 12	2	-
+166	D4	是	consult	progress/data/koine-0.3/g00-t02-b2-consult.tsv:32	kalyx 6	项目表 kalyx 一行（进行、2026-11-06、—、kalyx）；CAS 一行冻结、继任 kalyx	照写进项目表该项目一行（批 2），关闭记录写去向	承接；ADR-0079 决策 12	2	-
+167	D4	是	consult	progress/data/koine-0.3/g00-t02-b2-consult.tsv:44	kosmo 6	项目表 kosmo 一行（进行、2026-11-08、—、kosmo）	照写进项目表该项目一行（批 2），关闭记录写去向	承接；ADR-0079 决策 12	2	-
+168	D4	是	consult	progress/data/koine-0.3/g00-t02-b2-consult.tsv:72	kyto 6	项目表 kyto 一行（进行、2026-11-08、—、kyto）；ktema 不写进 kyto 一行；kyma 一行照现有说法	照写进项目表该项目一行（批 2），关闭记录写去向	本 PR 改；ADR-0079 决策 12（ktema 不进项目表）	2	-
+169	-	否	finding	progress/projects/koine-0.2.md:158	DD-168	OPEN，承接列含本任务	在任务行内，维持 OPEN：本任务做 koine 提案头的 (c) 9 行（D4，批 2），其余承接者照旧；0.2 状态页不改	0.2 状态页发现登记	2	-
+170	-	否	finding	progress/projects/koine-0.3.md:319	DD-195	OPEN，承接列含本任务	拒绝：本任务所改的 4 页在开工提交上照 DD-195 的读法复算为 0 处（bare_refs.mts）；C00/T01–T04 照旧承接；本 PR 从承接列删去本任务，理由写进建议归属	0.3 状态页发现登记	-	开工提交上 0 处
+171	-	否	finding	progress/projects/koine-0.2.md:202	DD-170	ABSORBED（koine/0.3/A00/T02），任务行 D2 点名	不承接；D2 照任务行：progress/history/koine/2026-11-28-g00-t02-close.md 不回填 artifact_rows、artifact_sha256，它的差异清单行（no 227–229）照 (b)(c) 的规则判	0.2 状态页发现登记；任务行 D2	1	-
+172	-	否	finding	atlas/extractor/spec-gate.ts:501	DD-287	未登记	本记录登记（中）：“未确认的留‘—’”（SC、阶段门第 11 项、组织原则、C00 五个任务行的 D4 与 ADR-0074 决策 12 的读法）与规格必填的格不合，门对必填列中的“—”报 error；OD-D394 定写机械可判的候选、标待确认，OD-D397 定由 koine 的项目会话另作计划变更改写，该记录 resolves 本行	本记录	2	OD-D394、OD-D397
+173	-	否	finding	koine@5086bc14:atlas/extractor/sources/status.ts:1361–1362	DD-288	未登记	本记录登记（中）：推送程序的生成器停在 koine@5086bc14，读照 T16 迁移后的项目表时对工作状态为“—”的行报 error；OD-D398 定在批 2 开出前换生成器与服务器镜像（homelab 一侧，koine 的项目会话办）；不归预留行；承接本任务	本记录（复核 1 中 2；项目组工件目录 atlas-pusher/last-push.json 的 generator）	2	OD-D398
