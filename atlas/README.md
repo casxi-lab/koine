@@ -901,9 +901,10 @@ D3's declarations) is read only when its file name starts with that day or a lat
   line is added or changed is judged whole, else only its added and changed rows.
   A type whose row key (行的键) names two of its columns is two tables split at those columns (T27:
   the repository and project key tables).
-- How: the tables `UNMIGRATED_PAGES` lists by page and type (41 pages with the types not yet
-  migrated on each, so `progress/README.md`'s T17 beside T16 is judged in full; each batch of
-  koine/0.3/C00 removes the pages it migrates) and every table on the pages of closed stages (a stage
+- How: the tables `UNMIGRATED_PAGES` lists by page and type (39 pages with the types not yet
+  migrated on each, the other tables of such a page judged in full; each batch of koine/0.3/C00
+  removes the pages it migrates, koine/0.3/C00/T00 batch 2 `plans/koine-0.3.md` and
+  `progress/README.md`) and every table on the pages of closed stages (a stage
   plan or status page whose stage is not its project's current one, by the first links of
   `progress/README.md`) are judged by header only, the variants written “迁移之前”
   and the old headers of `extractor/lib/legacy.ts` counting as headers there; every other table is
