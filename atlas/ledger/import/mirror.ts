@@ -49,7 +49,10 @@
 //   (`import.answers`) are read again at each commit imported or followed, as the import reads them, so
 //   a decision's answer file corrected since is written with the next commit followed. They are not in
 //   git, so the rebuild does not compare a decision.row's two items from them (write.ts `answersAside`,
-//   `asideId`): a file corrected since does not stop it with `state-lost`.
+//   `asideId`): a file corrected since does not stop it with `state-lost`. An entry of them that may hold an
+//   answer and is not read (a directory that does not list, a file that does not read, answers.ts
+//   `notRead`) holds the commit with the alarm `answers-unread`, nothing written, and the directories are
+//   read again at the next round: a fill is not written from what may not be the latest file.
 
 import type { Kept, Outcome } from '../agent/agent.ts';
 import type { IndexSource } from '../../shared/ledger/facts.ts';
@@ -58,7 +61,7 @@ import type { LedgerSpec } from '../../shared/ledger/spec.ts';
 import { copyCarry, decideMerge, emptyCarry, type Carry, type CommitTable, type Held, type MergeInput, type ReconcilePlan } from '../reconcile/decide.ts';
 import type { ReconcileGit } from '../reconcile/git.ts';
 import { readMerge, TableReader } from '../reconcile/reconcile.ts';
-import { answerInput, type AnswerInput, type AnswerSource } from './answers.ts';
+import { answerInput, notRead, type AnswerInput, type AnswerSource } from './answers.ts';
 import { factsAt, importAt, readAt, type Confirmed, type ImportRead, type ImportResult } from './importer.ts';
 import { BlobCache, GitTree } from './tree.ts';
 import { asideId, importDrafts, type WriteDraft } from './write.ts';
@@ -106,6 +109,9 @@ export interface MirrorDeps {
   now(): string;
   log?(m: string): void;
 }
+
+/** The alarm of an answer file that may hold an answer and is not read (answers.ts `notRead`): the commit is held, nothing written. */
+export const ANSWERS_UNREAD = 'answers-unread';
 
 export interface MirrorTick { imported: string[]; mirrored: number; stopped?: string; rebuilt?: boolean }
 
@@ -304,6 +310,11 @@ export class Mirror {
       this.alarm(r.hold.code, `the import at ${commit.slice(0, 8)}: ${r.hold.reason}`);
       return r.hold.code;
     }
+    const missing = notRead(r.answers);
+    if (missing) {
+      this.alarm(ANSWERS_UNREAD, `the import at ${commit.slice(0, 8)}: ${missing}; nothing written, read again at the next round`);
+      return ANSWERS_UNREAD;
+    }
     const stopped = await this.write(r, commit, finish);
     return stopped ?? r;
   }
@@ -314,6 +325,8 @@ export class Mirror {
       start: this.d.since, imported: Object.fromEntries(projects.map(p => [p, this.d.since])), through: this.d.since,
       last: Object.fromEntries(projects.map(p => [p, this.d.since])), held: r.held, carry: r.carry,
     };
+    // An alarm raised before (the import held: an answer file not read) does not stand once it is written.
+    this.early = undefined;
     this.d.state.save(this.s);
     this.d.log?.(`ledger import: ${projects.join(', ')} ${verb} at ${this.d.since.slice(0, 8)} (${r.facts.length} facts, ${r.replay.length} replayed events, ${r.claims.length} claims, ${r.candidates.length} candidates, ${r.held.length} held closes)`);
     return { imported: [...projects], mirrored: 0 };
@@ -408,6 +421,7 @@ export class Mirror {
       return { imported: [], mirrored: 0, stopped: there.hold.code };
     }
     this.s = { start: since, imported, through, last, held: first.held, carry: there.carry };
+    this.early = undefined;
     this.d.state.save(this.s);
     this.d.log?.(`ledger import: the state rebuilt from the ledger up to ${through.slice(0, 8)} (nothing written)`);
     return { imported: [], mirrored: 0, rebuilt: true };
@@ -494,8 +508,14 @@ export class Mirror {
         const read = await readAt({ spec, tree, projects: reading });
         const input = await readMerge(spec, this.d.git, commit, this.d.effectiveDay());
         const confirmed = this.d.confirmed?.() ?? [];
-        // The answer files as they are now (koine/0.3/A05/T03 D1): a file corrected since is written with this commit.
+        // The answer files as they are now (koine/0.3/A05/T03 D1): a file corrected since is written with this commit;
+        // an entry that may hold an answer and is not read holds the commit (a fill may not be the latest).
         const answers = await answerInput(this.d.answers, tree);
+        const missing = notRead(answers);
+        if (missing) {
+          this.alarm(ANSWERS_UNREAD, `${commit.slice(0, 8)}: ${missing}; nothing written, read again at the next round`);
+          return { imported: done, mirrored: n, stopped: ANSWERS_UNREAD };
+        }
         await this.d.planReady?.(commit);
         let carry: Carry | undefined;
         let hold: { code: string; reason: string } | undefined;

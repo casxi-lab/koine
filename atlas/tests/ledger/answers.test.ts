@@ -6,14 +6,15 @@
 // the mirror and the command on the five projects' samples are in import.test.ts.
 
 import { createHash } from 'node:crypto';
-import { cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
+import { execFileSync } from 'node:child_process';
+import { chmodSync, cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { afterEach, describe, expect, it } from 'vitest';
 import {
   AnswerDirError, answeredInterval, answerFills, answerFilesTsv, answerReport, answersSummary, answersTsv, CONVERTED, importAnswersConfig,
-  parseManifest, readAnswerFiles, resolveDirs, type AnswerDir, type AnswerReport,
+  MAX_ANSWER_BYTES, nonconformance, notRead, parseManifest, readAnswerFiles, resolveDirs, type AnswerDir, type AnswerReport,
 } from '../../ledger/import/answers.ts';
 import { answerSourceOf } from '../../ledger/import/main.ts';
 
@@ -48,10 +49,18 @@ const DECIDED = new Map([...Array.from({ length: 13 }, (_, i) => [`OD-D${i + 1}`
 const LINE: AnswerDir = { dir: 'line', recursive: false };
 const ALL: AnswerDir[] = [LINE, { dir: 'copy-a', recursive: false }, { dir: 'copy-b', recursive: false }, { dir: `${CONVERTED}/koine`, recursive: false }, { dir: 'deep', recursive: true }];
 
-function report(given: AnswerDir[] = ALL, decided: ReadonlyMap<string, string> = DECIDED): AnswerReport {
-  const src = resolveDirs(SAMPLES, given);
-  return answerReport({ given: src.dirs.slice(), files: readAnswerFiles(src), manifest: parseManifest(manifestText()) }, decided);
+function report(given: AnswerDir[] = ALL, decided: ReadonlyMap<string, string> = DECIDED, art = SAMPLES): AnswerReport {
+  const src = resolveDirs(art, given);
+  return answerReport({ given: src.dirs.slice(), ...readAnswerFiles(src), manifest: parseManifest(manifestText()) }, decided);
 }
+/** A copy of the samples to change (a temporary artifacts directory). */
+const samples = () => {
+  const art = tmp();
+  cpSync(SAMPLES, art, { recursive: true });
+  return art;
+};
+/** Whether this process is kept out of a directory chmod 000 (not when it runs as root, which reads it anyway). */
+const permsHold = typeof process.getuid === 'function' && process.getuid() !== 0;
 const of = (r: AnswerReport, id: string) => r.decisions.find(d => d.decision === id)!;
 const fileOf = (r: AnswerReport, p: string) => r.files.find(f => f.path === p);
 
@@ -87,7 +96,7 @@ describe('reading the answer files (d1 no 1–19)', () => {
 
   it('a file with no answer_id and no number: only in answer-files.tsv, names no decision (no 8, 26)', () => {
     const r = report();
-    expect(fileOf(r, 'line/owner-answers-bare.json')).toMatchObject({ conforming: false, reason: 'answer_id missing or not text', answer_id: null, number: [] });
+    expect(fileOf(r, 'line/owner-answers-bare.json')).toMatchObject({ conforming: false, reason: 'answer_id missing or not text; number not a list or -', answer_id: null, number: [] });
     expect(r.decisions.some(d => d.file === 'line/owner-answers-bare.json' || d.others.includes('line/owner-answers-bare.json'))).toBe(false);
   });
 
@@ -111,23 +120,19 @@ describe('reading the answer files (d1 no 1–19)', () => {
   });
 
   it('an answer id of the manifest, the same bytes in several places: the one at converted/<output> counts wherever it is given, the rest duplicate as no 9 (no 11, 28)', () => {
-    const art = tmp();
-    cpSync(SAMPLES, art, { recursive: true });
+    const art = samples();
     for (const d of ['early', 'late']) {
       mkdirSync(path.join(art, d));
       cpSync(path.join(SAMPLES, C('owner-answers-conv-2.json')), path.join(art, d, 'owner-answers-conv-2.json'));
     }
-    const read = (given: AnswerDir[]) => {
-      const src = resolveDirs(art, given);
-      return answerReport({ given: src.dirs.slice(), files: readAnswerFiles(src), manifest: parseManifest(manifestText()) }, DECIDED);
-    };
-    const r = read([{ dir: 'early', recursive: false }, { dir: `${CONVERTED}/koine`, recursive: false }, { dir: 'late', recursive: false }]);
+    const given: AnswerDir[] = [{ dir: 'early', recursive: false }, { dir: `${CONVERTED}/koine`, recursive: false }, { dir: 'late', recursive: false }];
+    const r = report(given, DECIDED, art);
     expect(fileOf(r, C('owner-answers-conv-2.json'))!.copy).toBe('-');
     expect(fileOf(r, 'early/owner-answers-conv-2.json')!.copy).toBe('duplicate');
     expect(fileOf(r, 'late/owner-answers-conv-2.json')!.copy).toBe('duplicate');
     expect(of(r, 'OD-D8')).toMatchObject({ result: 'filled', file: C('owner-answers-conv-2.json'), sha256: sha(C('owner-answers-conv-2.json')) });
     // converted/ not given: the rest as no 9, the first directory given
-    const r2 = read([{ dir: 'late', recursive: false }, { dir: 'early', recursive: false }]);
+    const r2 = report([{ dir: 'late', recursive: false }, { dir: 'early', recursive: false }], DECIDED, art);
     expect(fileOf(r2, 'early/owner-answers-conv-2.json')!.copy).toBe('duplicate');
     expect(of(r2, 'OD-D8')).toMatchObject({ result: 'filled', file: 'late/owner-answers-conv-2.json' });
   });
@@ -155,7 +160,7 @@ describe('reading the answer files (d1 no 1–19)', () => {
     expect(of(r, 'OD-D9')).toMatchObject({ result: 'filled', file: C('owner-answers-conv-1.json') });
     // without the manifest the original would make the decision nonconforming
     const src = resolveDirs(SAMPLES, ALL);
-    expect(of(answerReport({ given: src.dirs.slice(), files: readAnswerFiles(src), manifest: parseManifest(undefined) }, DECIDED), 'OD-D9').result).toBe('nonconforming');
+    expect(of(answerReport({ given: src.dirs.slice(), ...readAnswerFiles(src), manifest: parseManifest(undefined) }, DECIDED), 'OD-D9').result).toBe('nonconforming');
   });
 
   it('a file below a directory given: --answers reads only that level, --answers-recursive reads it (no 1, 32)', () => {
@@ -180,7 +185,7 @@ describe('reading the answer files (d1 no 1–19)', () => {
     cpSync(SAMPLES, art, { recursive: true });
     symlinkSync(path.join(art, 'deep'), path.join(art, 'line', 'deep-link'));
     const src = resolveDirs(art, [{ dir: 'deep', recursive: true }, { dir: '.', recursive: true }]);
-    const files = readAnswerFiles(src);
+    const { files } = readAnswerFiles(src);
     const deep = files.filter(f => f.path === 'deep/nested/owner-answers-deep.json');
     expect(deep.map(f => f.dir)).toEqual(['deep/**']);
     expect(files.some(f => f.path.includes('deep-link'))).toBe(false);
@@ -199,7 +204,7 @@ describe('reading the answer files (d1 no 1–19)', () => {
     expect(files).toContain(`deep/**\tdeep/nested/owner-answers-deep.json\t${sha('deep/nested/owner-answers-deep.json')}\tyes\t-\t-\tdeep\tOD-D10`);
     expect(files.length - 2).toBe(r.files.length);
     expect(answersSummary(r, ['koine', 'krepi'], '/a')).toEqual({
-      artifacts: '/a', given: ALL, files: 21, conforming: 18, copies: { 'converted-source': 1, duplicate: 1, conflict: 2, 'sha-mismatch': 1 },
+      artifacts: '/a', given: ALL, files: 21, conforming: 18, unread: 0, copies: { 'converted-source': 1, duplicate: 1, conflict: 2, 'sha-mismatch': 1 },
       results: {
         koine: { nonconforming: 1, conflict: 1, 'sha-mismatch': 1, 'no-file': 2, filled: 4, latest: 2, undecidable: 2 },
         krepi: { nonconforming: 0, conflict: 0, 'sha-mismatch': 0, 'no-file': 1, filled: 0, latest: 0, undecidable: 0 },
@@ -231,6 +236,23 @@ describe('answered_before as an interval (no 15; the task row\'s reading)', () =
     expect(answeredInterval('2026-07-01T13:05 America/Los_Angeles')).toEqual({ from: t('2026-07-01T20:05:00Z'), to: t('2026-07-01T20:06:00Z') });
     expect(answeredInterval('2026-07-01T13:05 PDT')).toEqual({ from: t('2026-07-01T20:05:00Z'), to: t('2026-07-01T20:06:00Z') });
   });
+  it('the days the clocks change (review 1 L1): the hour they go back reads as both of its hours, the hour they go forward does not read', () => {
+    // 2026-11-01: 01:00–01:59 is there twice (PDT, then PST); before and after it, one offset
+    expect(answeredInterval('2026-11-01T01:30 PT')).toEqual({ from: t('2026-11-01T08:30:00Z'), to: t('2026-11-01T09:31:00Z') });
+    expect(answeredInterval('2026-11-01T01:xx America/Los_Angeles')).toEqual({ from: t('2026-11-01T08:00:00Z'), to: t('2026-11-01T10:00:00Z') });
+    expect(answeredInterval('2026-11-01T00:59 PT')).toEqual({ from: t('2026-11-01T07:59:00Z'), to: t('2026-11-01T08:00:00Z') });
+    expect(answeredInterval('2026-11-01T02:00 PT')).toEqual({ from: t('2026-11-01T10:00:00Z'), to: t('2026-11-01T10:01:00Z') });
+    // so 01:30 PT is not certainly before 08:45Z (it may be 09:30Z)
+    const a = answeredInterval('2026-11-01T01:30 PT')!, b = answeredInterval('2026-11-01T08:45Z')!;
+    expect(b.from >= a.to).toBe(false);
+    // 2026-03-08: 02:00–02:59 is not there; 01:59 is PST, 03:00 PDT
+    expect(answeredInterval('2026-03-08T02:30 PT')).toBeUndefined();
+    expect(answeredInterval('2026-03-08T02:xx America/Los_Angeles')).toBeUndefined();
+    expect(answeredInterval('2026-03-08T01:59 PT')).toEqual({ from: t('2026-03-08T09:59:00Z'), to: t('2026-03-08T10:00:00Z') });
+    expect(answeredInterval('2026-03-08T03:00 PT')).toEqual({ from: t('2026-03-08T10:00:00Z'), to: t('2026-03-08T10:01:00Z') });
+    // written with its offset, the hour is one
+    expect(answeredInterval('2026-11-01T01:30 PST')).toEqual({ from: t('2026-11-01T09:30:00Z'), to: t('2026-11-01T09:31:00Z') });
+  });
   it('anything else does not read: 原文无, prose after the time, seconds after a masked minute, a day that is not one', () => {
     for (const v of ['原文无', '2026-12-01T10:00:00Z（本文件写成的时刻）', '2026-12-01T10:0x:05Z', '2026-02-30', '2026-12-01T10:00', 'today', 7, null]) {
       expect(answeredInterval(v)).toBeUndefined();
@@ -238,7 +260,125 @@ describe('answered_before as an interval (no 15; the task row\'s reading)', () =
   });
 });
 
+describe('entries not read (review 1 M2, L2, L5)', () => {
+  it.skipIf(!permsHold)('a subdirectory that does not list: listed as unreadable, the reading goes on; what was read through that directory given fills nothing', () => {
+    const art = samples();
+    const locked = path.join(art, 'deep', 'locked');
+    mkdirSync(locked);
+    writeFileSync(path.join(locked, 'owner-answers-later.json'), readFileSync(path.join(SAMPLES, 'deep/nested/owner-answers-deep.json')));
+    chmodSync(locked, 0o000);
+    try {
+      const r = report([LINE, { dir: 'deep', recursive: true }], DECIDED, art);
+      expect(r.unread).toEqual([{ dir: 'deep/**', order: 1, path: 'deep/locked/', reason: 'unreadable: EACCES', uncertain: true }]);
+      // OD-D10's file was read, but deep/locked/ may hold a later answer: not filled
+      expect(of(r, 'OD-D10')).toMatchObject({ result: 'undecidable', file: null, others: ['deep/nested/owner-answers-deep.json'], reason: 'deep/** has entries not read (answer-files.tsv): the latest is not certain' });
+      expect(answerFills(r).has('OD-D10')).toBe(false);
+      // a decision read through another directory given is filled as before
+      expect(of(r, 'OD-D1')).toMatchObject({ result: 'filled', file: 'line/owner-answers-one.json' });
+      expect(answerFilesTsv(r).split('\n')).toContain('deep/**\tdeep/locked/\t-\tno\t-\tunreadable: EACCES\t-\t-');
+      expect(answersSummary(r, ['koine', 'krepi'])).toMatchObject({ files: 16, unread: 1 });
+      expect(notRead(r)).toBe('1 entry of the answer directories not read, first deep/locked/ (unreadable: EACCES)');
+    } finally {
+      chmodSync(locked, 0o755);
+    }
+  });
+
+  it.skipIf(!permsHold)('a file that does not read: listed as unreadable; an earlier file read through the same directory given is not taken for the latest', () => {
+    const art = samples();
+    const later = path.join(art, 'line', 'owner-answers-two-b.json');
+    chmodSync(later, 0o000);
+    try {
+      const r = report([LINE, { dir: 'copy-a', recursive: false }], DECIDED, art);
+      expect(r.unread).toEqual([{ dir: 'line', order: 0, path: 'line/owner-answers-two-b.json', reason: 'unreadable: EACCES', uncertain: true }]);
+      // only two-a (the earlier) is read: it is not filled as if it were the latest
+      expect(of(r, 'OD-D2')).toMatchObject({ result: 'undecidable', file: null, others: ['line/owner-answers-two-a.json'], reason: 'line has entries not read (answer-files.tsv): the latest is not certain' });
+      expect(of(r, 'OD-D1').result).toBe('undecidable');
+      // what does not fill stays as it was; another directory given fills
+      expect(of(r, 'OD-D5').result).toBe('nonconforming');
+      expect(of(r, 'OD-D6')).toMatchObject({ result: 'filled', file: 'copy-a/owner-answers-copy.json' });
+      expect(answerFilesTsv(r).split('\n')).toContain('line\tline/owner-answers-two-b.json\t-\tno\t-\tunreadable: EACCES\t-\t-');
+    } finally {
+      chmodSync(later, 0o644);
+    }
+  });
+
+  it('a symbolic link is listed and not followed; a name with a newline, a FIFO and a file over the limit are listed and not read, and make their directory given fill nothing (review 1 L2, L5)', () => {
+    const art = samples();
+    const link = path.join(art, 'link');
+    mkdirSync(link);
+    cpSync(path.join(SAMPLES, 'deep/nested/owner-answers-deep.json'), path.join(link, 'owner-answers-deep.json'));
+    symlinkSync(path.join(art, 'line', 'owner-answers-one.json'), path.join(link, 'owner-answers-one.json'));
+    const odd = path.join(art, 'odd');
+    mkdirSync(odd);
+    cpSync(path.join(SAMPLES, 'line/owner-answers-one.json'), path.join(odd, 'owner-answers-one.json'));
+    writeFileSync(path.join(odd, 'owner-answers-a\nb.json'), '{}');
+    execFileSync('mkfifo', [path.join(odd, 'owner-answers-fifo.json')]);
+    writeFileSync(path.join(odd, 'owner-answers-large.json'), Buffer.alloc(MAX_ANSWER_BYTES + 1, 0x20));
+    writeFileSync(path.join(odd, 'owner-answers-limit.json'), Buffer.concat([readFileSync(path.join(SAMPLES, 'copy-a/owner-answers-copy.json')), Buffer.alloc(MAX_ANSWER_BYTES - readFileSync(path.join(SAMPLES, 'copy-a/owner-answers-copy.json')).length, 0x20)]));
+    const src = resolveDirs(art, [{ dir: 'link', recursive: false }, { dir: 'odd', recursive: false }]);
+    const read = readAnswerFiles(src);
+    expect(read.files.map(f => f.path)).toEqual(['link/owner-answers-deep.json', 'odd/owner-answers-limit.json', 'odd/owner-answers-one.json']);
+    expect(read.unread.map(u => [u.path, u.reason, u.uncertain])).toEqual([
+      ['link/owner-answers-one.json', 'a symbolic link: not followed', false],
+      ['odd/owner-answers-a\nb.json', 'a newline in the name: not read', true],
+      ['odd/owner-answers-fifo.json', 'not a regular file', true],
+      ['odd/owner-answers-large.json', `larger than ${MAX_ANSWER_BYTES} bytes: not read`, true],
+    ]);
+    expect(read.uncertain).toEqual([1]);
+    const r = answerReport({ given: src.dirs.slice(), ...read, manifest: parseManifest(manifestText()) }, DECIDED);
+    // a symbolic link does not make link/ uncertain: OD-D10 is filled from the file there
+    expect(of(r, 'OD-D10')).toMatchObject({ result: 'filled', file: 'link/owner-answers-deep.json' });
+    expect(of(r, 'OD-D1').result).toBe('undecidable');
+    const tsv = answerFilesTsv(r).split('\n');
+    expect(tsv).toContain('link\tlink/owner-answers-one.json\t-\tno\t-\ta symbolic link: not followed\t-\t-');
+    expect(tsv).toContain('odd\todd/owner-answers-a\\nb.json\t-\tno\t-\ta newline in the name: not read\t-\t-');
+    expect(answersSummary(r, ['koine'])).toMatchObject({ files: 3, unread: 4 });
+  });
+});
+
+describe('the key table (no 6; review 1 L3)', () => {
+  const ok = {
+    answer_id: 'x', number: ['OD-D1'], task: '-', tool: 'AskUserQuestion', asked_by: '样例会话', answered_before: '2026-12-01T10:00Z',
+    answers: [{ header: '样例', question: '样例题？', options: [{ label: '推荐 (Recommended)', description: '样例' }], answer: '推荐 (Recommended)' }],
+  };
+  it('every key that does not keep it, joined by "; "', () => {
+    expect(nonconformance(ok)).toBe('');
+    // as kalyx's OD-C19: tool, number as a string, no answered_before, an answer without options
+    const c19 = { ...ok, tool: '对话（负责人主动指示）', number: 'OD-C19', answered_before: undefined, answers: [{ header: '样例', question: '样例题？', answer: '推荐' }] };
+    expect(nonconformance(c19)).toBe('tool; answered_before missing or not text; number not a list or -; an answer lacks header, question, options or answer');
+  });
+  it('each option has label and description', () => {
+    expect(nonconformance({ ...ok, answers: [{ ...ok.answers[0], options: [{ label: '推荐 (Recommended)' }] }] })).toBe('an option lacks label or description');
+    expect(nonconformance({ ...ok, answers: [{ ...ok.answers[0], options: ['推荐'] }] })).toBe('an option lacks label or description');
+    expect(nonconformance({ ...ok, answers: [{ ...ok.answers[0], options: [] }] })).toBe('');
+  });
+  it('原文无 stands for a value only in a converted file (`source`)', () => {
+    const none = { ...ok, asked_by: '原文无', answers: [{ ...ok.answers[0], options: [{ label: '推荐', description: '原文无' }] }] };
+    expect(nonconformance(none)).toBe('asked_by 原文无 outside a converted file; an option 原文无 outside a converted file');
+    expect(nonconformance({ ...none, source: { path: 'p', locator: 'l', sha256: '0'.repeat(64) } })).toBe('');
+  });
+});
+
 describe('the directories given and the agent\'s config (no 1, 3)', () => {
+  it.skipIf(!permsHold)('an artifacts directory or a directory given that cannot be searched says so, not that it does not exist (review 1 L4)', () => {
+    const outer = tmp();
+    const art = path.join(outer, 'art');
+    mkdirSync(path.join(art, 'p', 'q'), { recursive: true });
+    chmodSync(path.join(art, 'p'), 0o000);
+    try {
+      expect(() => resolveDirs(art, [{ dir: 'p/q', recursive: false }])).toThrow(/p\/q in .* cannot be read: EACCES/);
+    } finally {
+      chmodSync(path.join(art, 'p'), 0o755);
+    }
+    chmodSync(outer, 0o000);
+    try {
+      expect(() => resolveDirs(art, [{ dir: 'p', recursive: false }])).toThrow(`the artifacts directory ${art} cannot be read: EACCES`);
+    } finally {
+      chmodSync(outer, 0o755);
+    }
+    expect(() => resolveDirs(path.join(outer, 'gone'), [{ dir: 'p', recursive: false }])).toThrow(/does not exist/);
+  });
+
   it('a directory outside the artifacts directory, or not there, is a usage error (exit 2 of the command)', () => {
     const art = tmp();
     mkdirSync(path.join(art, 'in'));

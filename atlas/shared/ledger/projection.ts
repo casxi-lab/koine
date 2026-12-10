@@ -315,8 +315,8 @@ const GRADE_PREFIX = /^（[高中低]）/;
 const strOr = (v: unknown): string => (typeof v === 'string' ? v : '');
 const cellAt = (cells: unknown, i: number): string => (Array.isArray(cells) && typeof cells[i] === 'string' ? cells[i] : '');
 
-/** The n-th Sunday of a month (UTC calendar). */
-function nthSunday(y: number, month: number, n: number): number {
+/** The n-th Sunday of a month (UTC calendar); the import's reading of Pacific times takes it too (ledger/import/answers.ts). */
+export function nthSunday(y: number, month: number, n: number): number {
   const first = new Date(Date.UTC(y, month - 1, 1)).getUTCDay();
   return 1 + ((7 - first) % 7) + 7 * (n - 1);
 }

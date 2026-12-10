@@ -49,7 +49,8 @@
 // of the owner's answer files the import and the mirror fill the decided decisions from (relative to
 // `import.artifacts`, or absolute, and in it; `artifacts` by default `artifacts/` beside `worktrees`),
 // checked at the start and read again at each commit imported or followed (ledger/import/answers.ts);
-// without it no answer file is read (OD-D389). The agent's user must be able to read them.
+// without it no answer file is read (OD-D389). The agent's user must be able to read them: one it
+// cannot read holds the mirror with the alarm `answers-unread` in `status` (ledger/import/mirror.ts).
 
 import { mkdirSync, readFileSync } from 'node:fs';
 import path from 'node:path';

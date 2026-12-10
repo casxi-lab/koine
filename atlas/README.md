@@ -2377,7 +2377,7 @@ written in turn with the sessions' requests (`Agent.runInternal`).
   so the main group read for a commit holds every commit before it, and a criterion a plan change
   reopened is not read as effective from a main group that has yet to mirror the reopen (review 1 M1
   of koine/0.3/A05/T02). So any stop of the mirror (an alarm: a commit it cannot decide, a refused
-  event, `state-lost`, `main-rewritten`, `plan-unknown`) holds the reconciler too, for every project,
+  event, `state-lost`, `main-rewritten`, `plan-unknown`, `answers-unread`) holds the reconciler too, for every project,
   those read 台账 included; the agent's `status` shows the mirror's alarm beside the reconciler's state
   (`reconcile.mirror`; verification 1 N5).
 - Known limits: the self-check starts from the primed carry in the state file (the import's held
@@ -2451,16 +2451,29 @@ koine/0.3/A05/T02 D1 and D2), in `ledger/import/`:
   answer files, which are not in git. Only the directories given are read, each this level only or
   recursively, in the order given; a path met through two of them is read once, through the first;
   symbolic links are not followed. A file is read when its name is `owner-answers-*.json` and does not
-  end in `.v<n>.json`. Each file is classified, in this order: an original koine/0.3/C00/T05
-  converted (its SHA-256 is a `source_sha256` of `progress/data/koine-0.3/c00-t05-converted.tsv`,
-  read at the commit) is `converted-source` and names nothing; an `answer_id` of that manifest must
-  have its row's `output_sha256`, wherever the file lies (else `sha-mismatch`), and of the files that
-  have it the one at `doc-governance-2026-11-17/koine-03/answer-files/converted/<output>` counts, the
-  rest `duplicate` as below; other files with the same `answer_id` and the same bytes count once (the
-  first directory given, then the smallest path), the rest `duplicate`, and with different bytes, the
-  id not in the manifest, all are `conflict`; last,
-  whether it keeps the key table (required keys, `number` a list or `-`, `原文无` allowed in a
-  converted file). A file names the decided decisions among the ids of its `number` (a list, or a
+  end in `.v<n>.json`, and it is a regular file of at most 1 MiB (`MAX_ANSWER_BYTES`; the largest given
+  now is about 15 KB): it is checked with `lstat` and opened without following a link or waiting on a
+  FIFO, and checked again once open. A directory that does not list, and an entry so named that is not
+  read, do not stop the reading: each is a row of `answer-files.tsv` (no SHA-256, `conforming` no, the
+  `reason` why: `unreadable: <code>` such as `EACCES`, a symbolic link, a newline in the name, not a
+  regular file, larger than the limit; a directory's path ends in `/`) and counts in the summary's
+  `unread`. Each of these but a symbolic link may hold an answer the import cannot see, so a decision
+  that would be `filled` or `latest` from files one of which was read through the same directory given
+  is `undecidable` instead (its reason names that directory): the file read may not be the latest. A
+  decision answered only by such an entry stays `no-file`, and one whose files were read through other
+  directories given only is filled as before; make every directory given and each directory under a
+  recursive one listable (deploy/README.md, deployment item 10). Each file is classified, in this
+  order: an original koine/0.3/C00/T05 converted (its SHA-256 is a `source_sha256` of
+  `progress/data/koine-0.3/c00-t05-converted.tsv`, read at the commit) is `converted-source` and names
+  nothing; an `answer_id` of that manifest must have its row's `output_sha256`, wherever the file lies
+  (else `sha-mismatch`), and of the files that have it the one at
+  `doc-governance-2026-11-17/koine-03/answer-files/converted/<output>` counts, the rest `duplicate` as
+  below; other files with the same `answer_id` and the same bytes count once (the first directory
+  given, then the smallest path), the rest `duplicate`, and with different bytes, the id not in the
+  manifest, all are `conflict`; last, whether it keeps the key table (required keys, `number` a list
+  or `-`, each answer's `header`, `question`, `options` and `answer`, each option's `label` and
+  `description`; `原文无` only in a converted file), its `reason` naming every key that does not,
+  joined by `; `. A file names the decided decisions among the ids of its `number` (a list, or a
   whole string in a file that does not conform). Each decided decision's result is the first that
   holds of `nonconforming` (a file that names it does not conform: it may be a later answer),
   `conflict`, `sha-mismatch`, `no-file`, `filled` (one file), `latest` (several, the latest certain)
@@ -2468,11 +2481,15 @@ koine/0.3/A05/T02 D1 and D2), in `ledger/import/`:
   each `answered_before` read as an interval by what it writes (a second or a minute; short of the
   minute the span written, `13:0x` ten minutes, `14:xx` an hour; a date alone that day widened by a
   day on either side; `Z`, or Pacific time, `PST`, `PDT`, and `PT` or `America/Los_Angeles` by the
-  rule since 2007, as the converted files write it); the one that starts last is the latest when it
+  rule since 2007, as the converted files write it: the hour the clocks go back, 01:00–01:59 on the
+  first Sunday of November, reads as both of its hours, and a time in the hour they go forward,
+  02:00–02:59 on the second Sunday of March, does not read); the one that starts last is the latest when it
   starts no earlier than every other ends, and one that does not read (`原文无`, prose after the time)
   makes the decision undecidable. Where a decision's questions were asked in several rounds, the
   latest round's file is filled and the others are listed (0.3's DD-286). The directories are
-  checked first: each must be a directory in the artifacts directory.
+  checked first: each must be a directory in the artifacts directory (a path that cannot be searched
+  says so, with its error). On a volume that tells case apart (this one, and CI's) another spelling is
+  not that directory; on one that does not, another spelling is taken, and the reports write it as given.
 - `write.ts`: the events against the ledger as it is: the facts that changed (a row gone is written
   again with `removed: true`; a floor only when it rose), the replay's events, the importer's claims
   the ledger lacks. Ids carry the commit and a digest of the content (`ig-` facts, `ic-` the
@@ -2530,7 +2547,11 @@ koine/0.3/A05/T02 D1 and D2), in `ledger/import/`:
   (another spec) it replays. A section intro the page adds, changes or drops is written, written
   again or removed as a row is (DD-241).
   The answer files (`import.answers` of the agent's config) are read again at each commit imported
-  or followed, so an answer file corrected since is written with the next commit followed.
+  or followed, so an answer file corrected since is written with the next commit followed. An entry
+  of them that may hold an answer and is not read (`answers.ts`: a directory that does not list, a
+  file that does not read) holds that commit with the alarm `answers-unread`, nothing of it written,
+  so no fill is written from a file that may not be the latest; they are read again at the next round,
+  and the alarm clears once the commit is written.
   Its state is `import.json` in the agent's state directory and the `import` of the agent's `status`.
   When the state is lost while the ledger holds the import's facts, it is rebuilt (review 1 M2),
   after checking that what the mirror wrote is whole (verification 1 N1). The same commit and the
@@ -2544,7 +2565,9 @@ koine/0.3/A05/T02 D1 and D2), in `ledger/import/`:
   as `recompute` reads a commit, and when the ledger lacks one (that commit written in part, or the
   confirmed values changed since) it stops with `state-lost` and rebuilds nothing; the project
   session decides. A decided row's two items from its answer file are not compared there, so an
-  answer file corrected since does not stop it (koine/0.3/A05/T03 D1). Else each project's `imported` and `last` follow from the effectivity tables up to
+  answer file corrected since does not stop it (koine/0.3/A05/T03 D1). Where the commit written in
+  part lacks just an event that changed only those two items, the rebuild does not see it and does
+  not stop: the next commit followed writes the row with the file as it is then. Else each project's `imported` and `last` follow from the effectivity tables up to
   `through`, and `importAt(through)` gives the replay's carry there: from the root, every project
   imported read as 影子, which is the carry the mirror reached when no project was cut over, rolled
   back or moved to another stage in between (verification 1 N3; after one of these the rebuilt carry
@@ -2584,15 +2607,19 @@ that directory, by default the writing tool's (`artifacts/` beside the worktrees
 `ATLAS_LEDGER_WORKTREES` as it reads it). With directories it writes `answers.tsv` (each decided
 decision: `project`, `decision`, `result`, `file`, `sha256`, `others`, `reason`; the cause and the
 other files for `nonconforming`, `conflict` and `sha-mismatch`) and `answer-files.tsv` (each file
-read: `dir`, `path`, `sha256`, `conforming`, `copy`, `reason`, `answer_id`, `number`), and
+read, and each entry not read: `dir`, `path`, `sha256`, `conforming`, `copy`, `reason`, `answer_id`,
+`number`), and
 `answers` gives the directories and how each is read, the files, those that conform, the copies and
-each project's count by result; without, it reads no file, writes neither report, and `answers` says
-未给目录 with every count 0 (OD-D389), the rest as before. The replay reads the plan at each
+each project's count by result, with `unread` the rows of entries not read; without, it reads no
+file, writes neither report, and `answers` says 未给目录 with every count 0 (OD-D389), the rest as
+before. An entry not read is in the report, not an error: the exit code does not change for it. The replay reads the plan at each
 commit it replays from the clone (`ledger/plan.ts`; the extractor bundle `--data` that stood in for it
 is gone, koine/0.3/A03/T01). `--confirmed` is a TSV with the columns `subject`, `field` and
 `value`, and optionally `record` (a BLOCKED row's stop or pause record; the agent reads the same from
-`reconcile.confirmed`). Exit codes: 0 done, 1 the replay held,
-2 usage, 3 a difference without a destination.
+`reconcile.confirmed`). Exit codes: 0 done, 1 the replay held (`hold` in the summary) or an error
+that stopped the import (a commit or a page of the clone that does not read; nothing is written
+then), 2 usage (an answer directory or the artifacts directory not one, or not searchable, with the
+error), 3 a difference without a destination.
 
 Tests: `tests/ledger/import.test.ts`, on the five projects' samples in `tests/fixtures/import/`
 (status pages cut down from koine@b1769d4a, with synthetic rows added, and the records the replay

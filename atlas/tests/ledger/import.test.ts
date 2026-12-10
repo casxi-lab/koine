@@ -10,7 +10,7 @@
 
 import { execFileSync } from 'node:child_process';
 import { createHash, generateKeyPairSync } from 'node:crypto';
-import { cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { chmodSync, cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -26,7 +26,7 @@ import { fromRoot, toRoot } from '../../ledger/import/links.ts';
 import { simulate } from '../../ledger/import/main.ts';
 import { PlanSource, viewOn } from '../../ledger/plan.ts';
 import { stagePlanText } from './plan-fixture.ts';
-import { alternate, Mirror, type MirrorState } from '../../ledger/import/mirror.ts';
+import { alternate, ANSWERS_UNREAD, Mirror, type MirrorState } from '../../ledger/import/mirror.ts';
 import { tableSpecOf } from '../../ledger/import/read.ts';
 import { exportRenderer, renderedPath, renderStatus } from '../../ledger/import/render.ts';
 import { catFile, GitTree } from '../../ledger/import/tree.ts';
@@ -180,6 +180,8 @@ function answersDir(): { src: AnswerSource; art: string; file: (p: string) => st
   return { src: resolveDirs(art, [{ dir: 'koine-03', recursive: false }, { dir: 'krepi', recursive: false }]), art, file };
 }
 const sha256Of = (text: string) => createHash('sha256').update(text).digest('hex');
+/** Whether this process is kept out of a file or directory chmod 000 (not when it runs as root). */
+const permsHold = typeof process.getuid === 'function' && process.getuid() !== 0;
 
 const draftsOf = (res: ImportResult, commit: string) => importDrafts({ spec, commit, projects: res.projects, facts: res.facts, replay: res.replay, claims: res.claims }, []);
 
@@ -692,20 +694,22 @@ describe('the answer files (koine/0.3/A05/T03 D1; d1 no 13–20, 33, 34)', () =>
     expect(unexplained(all)).toEqual([]);
   });
 
+  /** The command ledger:import, its exit code and its output. */
+  const run = (args: string[]) => {
+    const atlas = fileURLToPath(new URL('../../', import.meta.url));
+    const tsx = path.join(atlas, 'node_modules', '.bin', 'tsx');
+    try {
+      return { code: 0, out: execFileSync(tsx, ['ledger/import/main.ts', ...args], { cwd: atlas, encoding: 'utf8', timeout: 170_000, stdio: ['ignore', 'pipe', 'pipe'] }), err: '' };
+    } catch (e) {
+      const x = e as { status: number; stdout: string; stderr: string };
+      return { code: x.status, out: String(x.stdout), err: String(x.stderr) };
+    }
+  };
+
   it('the command: with directories, answers.tsv and answer-files.tsv and the summary\'s counts; a directory outside the artifacts directory is a usage error (no 1, 17–19)', { timeout: 180_000 }, async () => {
     const r = new Repo(undefined, await planPages());
     const a = answersDir();
     const out = path.join(tmp(), 'out');
-    const atlas = fileURLToPath(new URL('../../', import.meta.url));
-    const tsx = path.join(atlas, 'node_modules', '.bin', 'tsx');
-    const run = (args: string[]) => {
-      try {
-        return { code: 0, out: execFileSync(tsx, ['ledger/import/main.ts', ...args], { cwd: atlas, encoding: 'utf8', timeout: 170_000, stdio: ['ignore', 'pipe', 'pipe'] }), err: '' };
-      } catch (e) {
-        const x = e as { status: number; stdout: string; stderr: string };
-        return { code: x.status, out: String(x.stdout), err: String(x.stderr) };
-      }
-    };
     const bad = run(['--repo', r.work, '--out', path.join(tmp(), 'o'), '--answers', tmp(), '--artifacts', a.art]);
     expect(bad.code).toBe(2);
     expect(bad.err).toMatch(/is not a directory in the artifacts directory/);
@@ -723,6 +727,28 @@ describe('the answer files (koine/0.3/A05/T03 D1; d1 no 13–20, 33, 34)', () =>
       'koine\tOD-D285\tno-file\t-\t-\t-\tno answer file read names it',
     ]);
     expect(readFileSync(path.join(out, 'answer-files.tsv'), 'utf8').split('\n')[1]).toBe(`koine-03\tkoine-03/owner-answers-od-d274.json\t${sha256Of(a.file('koine-03/owner-answers-od-d274.json'))}\tyes\t-\t-\tOD-D274\tOD-D274`);
+  });
+
+  it.skipIf(!permsHold)('the command: a subdirectory that does not list is listed, not thrown; the decisions read through that directory given are undecidable; exit 0 (review 1 M2, L4)', { timeout: 180_000 }, async () => {
+    const r = new Repo(undefined, await planPages());
+    const a = answersDir();
+    const locked = path.join(a.art, 'krepi', 'locked');
+    mkdirSync(locked);
+    chmodSync(locked, 0o000);
+    try {
+      const out = path.join(tmp(), 'out');
+      const res = run(['--repo', r.work, '--out', out, '--project', 'koine', '--project', 'krepi', '--answers', 'koine-03', '--answers-recursive', 'krepi', '--artifacts', a.art]);
+      expect(res.err).not.toMatch(/EACCES/);
+      expect(res.code).toBe(0);
+      const summary = JSON.parse(res.out) as { answers: Record<string, unknown> };
+      expect(summary.answers).toMatchObject({ files: 3, unread: 1, results: { koine: { filled: 1, 'no-file': 1 }, krepi: { undecidable: 1, latest: 0, 'no-file': 1 } } });
+      expect(readFileSync(path.join(out, 'answer-files.tsv'), 'utf8').split('\n')).toContain('krepi/**\tkrepi/locked/\t-\tno\t-\tunreadable: EACCES\t-\t-');
+      expect(readFileSync(path.join(out, 'answers.tsv'), 'utf8').split('\n')).toContain(
+        'krepi\tOD-K61\tundecidable\t-\t-\tkrepi/owner-answers-krepi-349.json;krepi/owner-answers-krepi-350.json\tkrepi/** has entries not read (answer-files.tsv): the latest is not certain',
+      );
+    } finally {
+      chmodSync(locked, 0o755);
+    }
   });
 });
 
@@ -1090,6 +1116,41 @@ describe('the continuous mirror (D2: no 23–27) and the held closes (DD-224)', 
     await q.round();
     expect(rowOf()).toEqual(['koine-03/owner-answers-od-d274.json', sha256Of(fixed)]);
     expect(replay(spec, w.l.server.events as LedgerEvent[]).groups.main.decisions['OD-D274'].sha256).toBe(sha256Of(fixed));
+  });
+
+  it.skipIf(!permsHold)('an answer file that does not read holds the import, then a commit followed, with the alarm answers-unread and nothing written; read again, the mirror goes on (review 1 M2)', LIMIT, async () => {
+    const a = answersDir();
+    const later = path.join(a.art, 'krepi', 'owner-answers-krepi-350.json');
+    const w = world({ answers: a.src });
+    const n0 = w.l.server.events.length;
+    chmodSync(later, 0o000);
+    try {
+      await w.round();
+      expect(w.state()).toBeUndefined();
+      expect(w.l.server.events.length).toBe(n0);
+      expect(w.mirror.status()).toEqual({ alarm: { code: ANSWERS_UNREAD, reason: expect.stringContaining('krepi/owner-answers-krepi-350.json (unreadable: EACCES)'), at: '2026-12-06T12:00:00Z' } });
+      expect(await w.reconciler.tick()).toMatchObject({ stopped: 'import' });
+    } finally {
+      chmodSync(later, 0o644);
+    }
+    await w.round();
+    expect(w.state()).toMatchObject({ through: w.since });
+    expect(w.mirror.alarmNow()).toBeUndefined();
+    // a commit followed while the file does not read: held there, nothing of it written
+    const page = w.r.merge(w.r.edit('progress/projects/koine-0.3.md', '| 已开工，未勾选；', '| 批 1 开了；'));
+    chmodSync(later, 0o000);
+    try {
+      const n = w.l.server.events.length;
+      await w.round();
+      expect(w.state()!.through).toBe(w.since);
+      expect(w.mirror.alarmNow()).toMatchObject({ code: ANSWERS_UNREAD, reason: expect.stringContaining(`${page.slice(0, 8)}: 1 entry of the answer directories not read`) });
+      expect(w.l.server.events.length).toBe(n);
+    } finally {
+      chmodSync(later, 0o644);
+    }
+    await w.round();
+    expect(w.state()!.through).toBe(page);
+    expect(w.mirror.alarmNow()).toBeUndefined();
   });
 
   it('an intro the page adds, changes or drops while in the shadow period is written, written again or removed (DD-241)', LIMIT, async () => {
