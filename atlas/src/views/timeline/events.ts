@@ -6,8 +6,8 @@ import {
   ArrowRightLeft, CircleMinus, CirclePlus, FileDiff, FilePen, Flag, GitBranchPlus, GitMerge, GitPullRequest, Lightbulb,
   LightbulbOff, MessageCircleQuestionMark, MessageSquareOff, Milestone, Scale, ScrollText, Tag, type LucideIcon,
 } from 'lucide-react';
-import { ACTIVE_PROJECTS } from '@shared/config';
-import type { ChangeEvent, Day, PullRequest, Result, Timeline, Work } from '@shared/model';
+import { ACTIVE_PROJECTS, isFrozen, onProjectsConfigured, PROJECT, PROJECTS } from '@shared/config';
+import type { ChangeEvent, Day, ProjectId, PullRequest, Result, Timeline, Work } from '@shared/model';
 import type { Atlas } from '@/data';
 // Relative, not '@/…': tests/site loads this module without the site's path aliases.
 import { dayOfTime, parseWorkResult } from '../../data/asof';
@@ -16,25 +16,42 @@ import { plainTitle } from '../../lib/format';
 
 export type FeedKind = ChangeEvent['kind'] | 'build-pr';
 
-/** Project groups of the activity histogram and the project filter (5 active + everything else). */
-export type ProjectGroup = 'krepi' | 'kosmo' | 'kalyx' | 'kyto' | 'koine' | 'other';
-export const GROUPS: ProjectGroup[] = ['krepi', 'kosmo', 'kalyx', 'kyto', 'koine', 'other'];
+/**
+ * Project groups of the activity histogram and the project filter: the founded projects (shared/config.ts
+ * ACTIVE_PROJECTS, in lane order) and 'other' for everything else. The tables below are rebuilt in place each time
+ * the projects are configured from a bundle (onProjectsConfigured).
+ */
+export type ProjectGroup = ProjectId | 'other';
+export const GROUPS: ProjectGroup[] = [];
 /** Stack order bottom → top (grey "other" first: validated adjacent pairs, see ActivityHistogram). */
-export const STACK: ProjectGroup[] = ['other', 'krepi', 'kosmo', 'kalyx', 'kyto', 'koine'];
-export const GROUP_LABEL: Record<ProjectGroup, string> = {
-  krepi: 'krepi', kosmo: 'kosmo', kalyx: 'kalyx', kyto: 'kyto', koine: 'koine', other: '其他',
-};
-export const GROUP_HINT: Record<ProjectGroup, string> = {
-  krepi: '内核与系统', kosmo: '桌面环境与 GUI 框架', kalyx: 'CAS 库', kyto: '硬件', koine: '文档治理与 atlas',
-  other: '冻结前身（casxi-system、casxi-cas、kyma）、casxi-build 与只建仓的仓库',
-};
+export const STACK: ProjectGroup[] = [];
+/** A group's label and hint: the project's (its style's label and role); "other" names what it holds. */
+export const GROUP_LABEL: Record<ProjectGroup, string> = {};
+export const GROUP_HINT: Record<ProjectGroup, string> = {};
 /** Mark colour of a group (CSS expression). "Other" is the de-emphasis grey. */
-export const GROUP_COLOR: Record<ProjectGroup, string> = {
-  krepi: 'var(--p-krepi)', kosmo: 'var(--p-kosmo)', kalyx: 'var(--p-kalyx)', kyto: 'var(--p-kyto)', koine: 'var(--p-koine)', other: 'var(--ink-3)',
-};
+export const GROUP_COLOR: Record<ProjectGroup, string> = {};
+
+onProjectsConfigured(() => {
+  GROUPS.splice(0, GROUPS.length, ...ACTIVE_PROJECTS, 'other');
+  STACK.splice(0, STACK.length, 'other', ...ACTIVE_PROJECTS);
+  for (const t of [GROUP_LABEL, GROUP_HINT, GROUP_COLOR]) for (const k of Object.keys(t)) delete t[k];
+  for (const p of ACTIVE_PROJECTS) {
+    GROUP_LABEL[p] = PROJECT[p].label;
+    GROUP_HINT[p] = PROJECT[p].role;
+    GROUP_COLOR[p] = `var(--p-${p})`;
+  }
+  // The frozen predecessors, the coordination repository and the repository-only projects, by their labels.
+  const predecessors = PROJECTS.filter(s => isFrozen(s.id)).map(s => s.label);
+  GROUP_LABEL.other = '其他';
+  GROUP_HINT.other = `${predecessors.length ? `冻结前身（${predecessors.join('、')}）、` : ''}casxi-build 与只建仓的仓库`;
+  GROUP_COLOR.other = 'var(--ink-3)';
+});
+
+/** Each group at zero, in stack order: the rows of the per-day counts. */
+export const zeroGroups = (): Record<ProjectGroup, number> => Object.fromEntries(STACK.map(g => [g, 0]));
 
 export function groupOf(project?: string): ProjectGroup {
-  return project && (ACTIVE_PROJECTS as string[]).includes(project) ? (project as ProjectGroup) : 'other';
+  return project && ACTIVE_PROJECTS.includes(project) ? project : 'other';
 }
 
 export interface FeedEvent extends Omit<ChangeEvent, 'kind'> {
@@ -264,7 +281,7 @@ export const CARDS: { key: string; title: string; metrics: MetricKey[]; wide?: b
 /** Count of events per day per group (histogram). */
 export function dailyCounts(events: FeedEvent[], days: Day[], groups: Set<ProjectGroup>): Map<Day, Record<ProjectGroup, number>> {
   const m = new Map<Day, Record<ProjectGroup, number>>();
-  for (const d of days) m.set(d, { krepi: 0, kosmo: 0, kalyx: 0, kyto: 0, koine: 0, other: 0 });
+  for (const d of days) m.set(d, zeroGroups());
   for (const e of events) {
     if (!groups.has(e.group)) continue;
     const r = m.get(e.day);
@@ -273,5 +290,6 @@ export function dailyCounts(events: FeedEvent[], days: Day[], groups: Set<Projec
   return m;
 }
 
-export const sumGroups = (r: Record<ProjectGroup, number>) => r.krepi + r.kosmo + r.kalyx + r.kyto + r.other;
+/** The events of a day's counts, every group summed. */
+export const sumGroups = (r: Record<ProjectGroup, number>) => GROUPS.reduce((n, g) => n + (r[g] ?? 0), 0);
 

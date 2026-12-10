@@ -46,8 +46,8 @@ import { existsSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
-import { configureIds, idKeys, type IdKeys } from '../shared/ids.ts';
-import type { Checkpoint, Diagnostic, Entity, Milestone, Task, Time, Version } from '../shared/model.ts';
+import { configureIds, idKeys } from '../shared/ids.ts';
+import type { BundleIds, Checkpoint, Diagnostic, Entity, Milestone, Task, Time, Version } from '../shared/model.ts';
 import { checkTaskArtifacts, gitArtifacts } from './artifacts.ts';
 import { buildDiffList, diffListCounts, diffListTsv, type DiffRow } from './diff-list.ts';
 import { bareRefGate } from './gate.ts';
@@ -56,6 +56,7 @@ import { BUILD, createContext, diag, sourceRef, type ExtractCtx } from './lib/co
 import { isEntryPoint } from './lib/entry.ts';
 import { readMetadataRules, withMetadataRules } from './lib/metadata.ts';
 import { readTableSpec, SPEC_PAGE, withTableSpec } from './lib/spec.ts';
+import { projectNames } from './lib/projects.ts';
 import { archivedProjects, liveIds, vocab } from './lib/vocab.ts';
 import { ledgerViewOf } from './lib/ledger-view.ts';
 import { claimDiagnostics, lagDiagnostic, shadowDiagnostics, unlinkedPrs } from './ledger-quality.ts';
@@ -173,7 +174,9 @@ export interface BundleOptions {
  */
 export async function buildBundle(ctx: ExtractCtx, opts: BundleOptions): Promise<JoinOutput> {
   const spec = await readTableSpec(ctx);
-  const ids = spec.spec ? vocab(spec.spec).ids : undefined;
+  // The keys of shared/ids.ts for the run, and for the bundle also the founded projects (Core.ids.founded, from which the
+  // site configures the projects it draws; not a key of the identifier grammar).
+  const ids: BundleIds | undefined = spec.spec ? { ...vocab(spec.spec).ids, founded: [...projectNames(spec.spec).founded] } : undefined;
   const before = idKeys();
   configureIds(ids ?? { repos: [], findings: [], decisions: [], staged: [] });
   try {
@@ -192,7 +195,7 @@ export async function buildBundle(ctx: ExtractCtx, opts: BundleOptions): Promise
   }
 }
 
-async function extractAndJoin(ctx: ExtractCtx, opts: BundleOptions, specDiagnostics: Diagnostic[], ids: IdKeys | undefined): Promise<JoinOutput> {
+async function extractAndJoin(ctx: ExtractCtx, opts: BundleOptions, specDiagnostics: Diagnostic[], ids: BundleIds | undefined): Promise<JoinOutput> {
   const timings = opts.timings ?? [];
   const env = opts.env ?? process.env;
   // The switched projects and their export (koine/0.3/A05/T02 D3), read once before the extractors that share it.
