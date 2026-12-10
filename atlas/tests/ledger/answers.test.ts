@@ -108,6 +108,15 @@ describe('reading the answer files (d1 no 1–19)', () => {
     const back = report([{ dir: 'copy-b', recursive: false }, { dir: 'copy-a', recursive: false }]);
     expect(of(back, 'OD-D6')).toMatchObject({ result: 'filled', file: 'copy-b/owner-answers-copy.json' });
     expect(fileOf(back, 'copy-a/owner-answers-copy.json')!.copy).toBe('duplicate');
+    // an answer id of the manifest the same: a copy with its output_sha256 in a directory given before converted/ counts
+    const art = tmp();
+    cpSync(SAMPLES, art, { recursive: true });
+    mkdirSync(path.join(art, 'early'));
+    cpSync(path.join(SAMPLES, C('owner-answers-conv-2.json')), path.join(art, 'early', 'owner-answers-conv-2.json'));
+    const src = resolveDirs(art, [{ dir: 'early', recursive: false }, { dir: `${CONVERTED}/koine`, recursive: false }]);
+    const r2 = answerReport({ given: src.dirs.slice(), files: readAnswerFiles(src), manifest: parseManifest(manifestText()) }, DECIDED);
+    expect(fileOf(r2, C('owner-answers-conv-2.json'))!.copy).toBe('duplicate');
+    expect(of(r2, 'OD-D8')).toMatchObject({ result: 'filled', file: 'early/owner-answers-conv-2.json' });
   });
 
   it('the same answer id, bytes not the same, not in the manifest: both conflict, the decision not filled (no 10, 29)', () => {

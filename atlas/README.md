@@ -2454,10 +2454,9 @@ koine/0.3/A05/T02 D1 and D2), in `ledger/import/`:
   end in `.v<n>.json`. Each file is classified, in this order: an original koine/0.3/C00/T05
   converted (its SHA-256 is a `source_sha256` of `progress/data/koine-0.3/c00-t05-converted.tsv`,
   read at the commit) is `converted-source` and names nothing; an `answer_id` of that manifest must
-  have its row's `output_sha256`, wherever the file lies (else `sha-mismatch`), and of those that
-  have it the one at `doc-governance-2026-11-17/koine-03/answer-files/converted/<output>` counts;
-  other files with the same `answer_id` and the same bytes count once (the first directory given,
-  then the smallest path), the rest `duplicate`, and with different bytes all are `conflict`; last,
+  have its row's `output_sha256`, wherever the file lies (else `sha-mismatch`); files with the same
+  `answer_id` and the same bytes count once (the first directory given, then the smallest path), the
+  rest `duplicate`, and with different bytes, the id not in the manifest, all are `conflict`; last,
   whether it keeps the key table (required keys, `number` a list or `-`, `原文无` allowed in a
   converted file). A file names the decided decisions among the ids of its `number` (a list, or a
   whole string in a file that does not conform). Each decided decision's result is the first that

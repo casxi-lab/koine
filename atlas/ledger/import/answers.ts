@@ -12,11 +12,11 @@
 // - Each file is classified in this order (no 16): a file whose SHA-256 is the `source_sha256` of a row
 //   of the conversion manifest (koine's progress/data/koine-0.3/c00-t05-converted.tsv, read at the
 //   commit) is an original koine/0.3/C00/T05 converted, `converted-source` (no 12); then the copies by
-//   `answer_id`: an id the manifest has must have that row's `output_sha256` (else `sha-mismatch`), and
-//   of the files that have it the one at `converted/<output>` counts (no 11); elsewhere files with the
-//   same id and the same bytes count once (the first directory given, then the smallest path), the rest
-//   `duplicate` (no 9), and files with the same id and different bytes are all `conflict` (no 10); last,
-//   whether the file keeps metadata.md's key table (no 6).
+//   `answer_id`: an id the manifest has must have that row's `output_sha256`, wherever the file lies
+//   (else `sha-mismatch`; no 11); files with the same id and the same bytes count once (the first
+//   directory given, then the smallest path), the rest `duplicate` (no 9), and files with the same id,
+//   not in the manifest, and different bytes are all `conflict` (no 10); last, whether the file keeps
+//   metadata.md's key table (no 6).
 // - What a file names: the decided decisions among the ids of its `number` (a list, or a whole string
 //   in a file that does not conform; no 7, 8, 13); `duplicate` and `converted-source` name none.
 // - Each decided decision's result is the first that holds of `nonconforming`, `conflict`,
@@ -263,10 +263,8 @@ export function classify(files: readonly ReadFile[], manifest: Manifest): FileRo
   for (const [aid, rs] of groups) {
     const want = manifest.outputs.get(aid);
     if (want) {
-      const canon = `${CONVERTED}/${want.output}`;
       for (const r of rs) if (r.sha256 !== want.sha256) r.copy = 'sha-mismatch';
-      const good = rs.filter(r => r.sha256 === want.sha256).sort((a, b) => Number(a.path !== canon) - Number(b.path !== canon) || first(a, b));
-      for (const r of good.slice(1)) r.copy = 'duplicate';
+      for (const r of rs.filter(r => r.sha256 === want.sha256).sort(first).slice(1)) r.copy = 'duplicate';
     } else if (new Set(rs.map(r => r.sha256)).size > 1) {
       for (const r of rs) r.copy = 'conflict';
     } else {
