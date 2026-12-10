@@ -199,7 +199,7 @@ basis: [progress/history/krepi/2026-11-11-f04-t08-start.md]
 | `tasks` | 记录改动的其他任务或里程碑 |
 | `prs` | 实现仓库的 PR，以及加入本记录的 PR 以外的 koine PR；可含不计入预算的 PR（计入的见 `budget_prs`）。正文中其余的 PR 是提及：提及的 PR 是正文引用减去字段值（[ADR-0081](../decisions/0081-koine-record-fields.md) 决策 4） |
 | `merges` | 实现仓库的合并提交 |
-| `artifacts` | 本批产生或改动的文件：组件文件、提案、数据文件，限正文点名、且本批的合并提交（或本记录所在的 PR）确实改动了的；关闭记录另列按判据冻结了 SHA-256 的文件；开工记录只列分母清单冻结的文件（[口径的统一](../../progress/history/maintenance/2026-11-13-artifacts-definition.md)）；条目数与 SHA-256 的声明写在 `artifact_rows`、`artifact_sha256` |
+| `artifacts` | 本批产生或改动的文件，限正文点名、且本批的合并提交（或本记录所在的 PR）确实改动了的：其中的组件文件、提案与数据文件必列，其余的（如规则页、计划、模板、代码与数据目录的 README）可列，不列不算缺（负责人 2026-12-10 定，OD-D414，[维护记录](../../progress/history/maintenance/2026-12-10-artifacts-optional-files.md)）；关闭记录另列按判据冻结了 SHA-256 的文件；开工记录只列分母清单冻结的文件（[口径的统一](../../progress/history/maintenance/2026-11-13-artifacts-definition.md)）；条目数与 SHA-256 的声明写在 `artifact_rows`、`artifact_sha256` |
 | `adrs` | 本次工作引入或采纳的 ADR，只引用的不列；正文中其余的 ADR 是提及 |
 | `findings` | 本记录登记的发现；已合并的记录追加一节时，本键与 `resolves` 都可在末尾增项（见表下“追加的一节”） |
 | `resolves` | 本记录解决的发现与负责人决定项 |
