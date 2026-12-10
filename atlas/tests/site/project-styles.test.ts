@@ -1,12 +1,14 @@
-// The projects the site draws (shared/config.ts; koine/0.3/A02/T02 D5, OD-D358, OD-D359): configured from the bundle's
-// founded projects (Core.ids.founded) and project entities. The twelve styles config.ts wrote at koine@49372248 (the
-// start of koine/0.3/A02/T02) stay as they were; a founded project without a style of its own takes the next lane from 5,
-// the next categorical slot from 6 and its entity's label and role (atlas/README.md, Project styles). The site modules
-// that derive from the projects (src/views/timeline/events.ts) are loaded by a computed path, as tests/site does.
+// The projects the site draws (shared/config.ts; koine/0.3/A02/T02 D5, OD-D358, OD-D359, OD-D413): configured from the
+// bundle's founded projects (Core.ids.founded) and project entities. The twelve styles config.ts wrote at koine@49372248
+// (the start of koine/0.3/A02/T02) stay as they were; a founded project without a style of its own takes the next lane
+// from 5, its entity's label and role, and its colour: krino its logo's (OD-D413), every other one the next categorical
+// slot from 6 (atlas/README.md, Project styles). The site modules that derive from the projects
+// (src/views/timeline/events.ts) are loaded by a computed path, as tests/site does.
 
 import { afterEach, describe, expect, it } from 'vitest';
 import {
-  ACTIVE_PROJECTS, configureProjects, NEUTRAL, NEW_SLOTS, PROJECT, PROJECTS, projectStyles, repositoryLane, type ProjectFacts,
+  ACTIVE_PROJECTS, configureProjects, LOGO_COLORS, NEUTRAL, NEW_SLOTS, PROJECT, PROJECTS, projectStyles, repositoryLane,
+  type ProjectFacts,
 } from '../../shared/config.ts';
 import type { Core, Entity } from '../../shared/model.ts';
 
@@ -24,7 +26,11 @@ interface EventsModule {
 const events = () => import(/* @vite-ignore */ site('views/timeline/events.ts')) as Promise<EventsModule>;
 const atlasModule = () => import(/* @vite-ignore */ site('data/atlas.ts')) as Promise<{ buildAtlas(core: Core): unknown }>;
 
-/** id, lane, colour (light, dark) and ink (light, dark) of the twelve styles of koine@49372248:atlas/shared/config.ts:24–61. */
+/**
+ * id, lane, colour (light, dark) and ink (light, dark) of the twelve styles of koine@49372248:atlas/shared/config.ts:24–61,
+ * the styles STYLES still writes: OD-D413 gives krino its logo's colour once founded (LOGO_COLORS), and its grey here
+ * stays its style while it is not.
+ */
 const AT_START: [string, number, string, string, string, string][] = [
   ['krepi', 0, '#2a78d6', '#3987e5', '#ffffff', '#ffffff'],
   ['kosmo', 1, '#eb6834', '#d95926', '#ffffff', '#ffffff'],
@@ -42,6 +48,14 @@ const AT_START: [string, number, string, string, string, string][] = [
 const row = (s: (typeof PROJECTS)[number]) => [s.id, s.lane, s.color.light, s.color.dark, s.ink.light, s.ink.dark];
 /** The founded projects of the key table at the start, in its order (krepi, kalyx, kosmo, kyto, koine). */
 const FOUNDED = ['krepi', 'kalyx', 'kosmo', 'kyto', 'koine'];
+/** krino's colour and ink, light and dark (OD-D413): its logo's tile #6250D6 and the reference palette's dark violet. */
+const KRINO = { color: { light: '#6250d6', dark: '#9085e9' }, ink: { light: '#ffffff', dark: '#ffffff' } };
+/** The categorical slots 6–8 after OD-D413: green, teal (no longer violet) and red, with their inks. */
+const SLOTS = [
+  { color: { light: '#008a17', dark: '#0aac23' }, ink: { light: '#ffffff', dark: '#ffffff' } },
+  { color: { light: '#1f9bba', dark: '#0a819d' }, ink: { light: '#ffffff', dark: '#ffffff' } },
+  { color: { light: '#ec4647', dark: '#eb6263' }, ink: { light: '#ffffff', dark: '#ffffff' } },
+];
 const facts = (id: string, more: Partial<ProjectFacts> = {}): ProjectFacts => ({ id, displayName: `casξ · ${id}`, role: `${id} 的角色`, state: 'active', ...more });
 
 describe('the styles of the projects before a bundle is read (D5)', () => {
@@ -89,19 +103,18 @@ describe('a founded project without a style of its own (OD-D358, OD-D359)', () =
     expect(repositoryLane()).toBe(6);
   });
 
-  it('takes slots 6–8 in the key table\'s order, then neutral grey; a role the entity does not state is none', () => {
-    const founded = ['krepi', 'kalyx', 'kosmo', 'kyto', 'kamp', 'krino', 'kyklo', 'koine', 'kzeta'];
-    const styles = projectStyles(founded, [facts('krino', { role: '' }), facts('kzeta')]);
+  it('takes slots 6–8 in the key table\'s order, krino taking none, then neutral grey; a role the entity does not state is none', () => {
+    const founded = ['krepi', 'kalyx', 'kosmo', 'kyto', 'kamp', 'krino', 'kyklo', 'koine', 'kzeta', 'kxi'];
+    const styles = projectStyles(founded, [facts('krino', { role: '' }), facts('kzeta'), facts('kxi')]);
     const added = styles.filter(s => s.lane >= 5 && founded.includes(s.id));
     expect(added.map(s => [s.id, s.lane, s.label, s.role, s.color, s.ink])).toEqual([
       ['kamp', 5, 'kamp', '', NEW_SLOTS[0].color, NEW_SLOTS[0].ink],
-      ['krino', 6, 'casξ · krino', '', NEW_SLOTS[1].color, NEW_SLOTS[1].ink],
-      ['kyklo', 7, 'kyklo', '', NEW_SLOTS[2].color, NEW_SLOTS[2].ink],
-      ['kzeta', 8, 'casξ · kzeta', 'kzeta 的角色', NEUTRAL.color, NEUTRAL.ink],
+      ['krino', 6, 'casξ · krino', '', KRINO.color, KRINO.ink],
+      ['kyklo', 7, 'kyklo', '', NEW_SLOTS[1].color, NEW_SLOTS[1].ink],
+      ['kzeta', 8, 'casξ · kzeta', 'kzeta 的角色', NEW_SLOTS[2].color, NEW_SLOTS[2].ink],
+      ['kxi', 9, 'casξ · kxi', 'kxi 的角色', NEUTRAL.color, NEUTRAL.ink],
     ]);
-    // Violet's ink is near-black on dark: white is below 3:1 on #9887ef.
-    expect(NEW_SLOTS[1].ink).toEqual({ light: '#ffffff', dark: '#0b0b0b' });
-    expect(styles.find(s => s.id === 'build')?.lane).toBe(10);
+    expect(styles.find(s => s.id === 'build')?.lane).toBe(11);
     expect(styles.filter(s => ['kamp', 'krino', 'kyklo'].includes(s.id))).toHaveLength(3);
   });
 
@@ -124,6 +137,65 @@ describe('a founded project without a style of its own (OD-D358, OD-D359)', () =
     });
     expect(ACTIVE_PROJECTS).toEqual(['krepi', 'kzeta']);
     expect([PROJECT.kzeta.label, PROJECT.kzeta.role, PROJECT.kzeta.lane]).toEqual(['casξ · kzeta', '虚构的项目', 5]);
+  });
+});
+
+describe('krino\'s own colour, its logo\'s, and the slots after it (OD-D413)', () => {
+  afterEach(() => configureProjects(undefined));
+
+  /** The key table's founded projects now (koine#1067, ADR-0087), in its order. */
+  const NOW = ['krepi', 'kalyx', 'kosmo', 'kyto', 'krino', 'koine'];
+  const krinoFacts = facts('krino', { displayName: 'casξ · krino', role: 'krino 的角色', repo: { owner: 'casxi-lab', name: 'krino' } });
+
+  it('krino founded takes lane 5, its logo\'s colour and white ink, not a categorical slot, and its entity\'s label and role', () => {
+    configureProjects(NOW, [...FOUNDED.map(id => facts(id)), krinoFacts]);
+    expect(LOGO_COLORS.get('krino')).toEqual(KRINO);
+    expect(PROJECT.krino).toEqual({
+      id: 'krino', label: 'casξ · krino', role: 'krino 的角色', lane: 5, ...KRINO, repo: { owner: 'casxi-lab', name: 'krino' },
+    });
+    expect(ACTIVE_PROJECTS).toEqual(['krepi', 'kosmo', 'kalyx', 'kyto', 'koine', 'krino']);
+    // Drawn once: its grey style is dropped; the others as they were, the repository-only and coordination lanes one down.
+    expect(PROJECTS.filter(s => s.id === 'krino')).toHaveLength(1);
+    const moved = AT_START.filter(([id]) => id !== 'krino').map(([id, lane, ...rest]) => [id, lane >= 5 ? lane + 1 : lane, ...rest]);
+    expect(PROJECTS.filter(s => s.id !== 'krino').map(row)).toEqual(moved);
+    expect(repositoryLane()).toBe(6);
+    // No project takes a slot: krino's colour is none of them.
+    expect(PROJECTS.filter(s => NEW_SLOTS.some(n => n.color.light === s.color.light))).toEqual([]);
+  });
+
+  it('a project founded after krino takes slot 6, the first: krino takes none', () => {
+    configureProjects([...NOW, 'kzeta'], [krinoFacts, facts('kzeta')]);
+    expect([PROJECT.krino.lane, PROJECT.krino.color, PROJECT.krino.ink]).toEqual([5, KRINO.color, KRINO.ink]);
+    expect([PROJECT.kzeta.lane, PROJECT.kzeta.color, PROJECT.kzeta.ink]).toEqual([6, SLOTS[0].color, SLOTS[0].ink]);
+    expect([PROJECT.kamp.lane, PROJECT.kyklo.lane, PROJECT.build.lane]).toEqual([7, 7, 8]);
+  });
+
+  it('krino founded with kamp and kyklo: each its lane and colour in the key table\'s order, wherever krino\'s row falls', () => {
+    const lanes = (founded: string[]) => projectStyles(founded, [krinoFacts])
+      .filter(s => ['kamp', 'krino', 'kyklo', 'build'].includes(s.id)).map(s => [s.id, s.lane, s.color, s.ink]);
+    // krino's row before kamp's and kyklo's.
+    expect(lanes(['krepi', 'kalyx', 'kosmo', 'kyto', 'krino', 'kamp', 'kyklo', 'koine'])).toEqual([
+      ['krino', 5, KRINO.color, KRINO.ink], ['kamp', 6, SLOTS[0].color, SLOTS[0].ink], ['kyklo', 7, SLOTS[1].color, SLOTS[1].ink],
+      ['build', 9, { light: '#52514e', dark: '#c3c2b7' }, { light: '#ffffff', dark: '#0b0b0b' }],
+    ]);
+    // Between them.
+    expect(lanes(['krepi', 'kalyx', 'kosmo', 'kyto', 'kamp', 'krino', 'kyklo', 'koine']).slice(0, 3)).toEqual([
+      ['kamp', 5, SLOTS[0].color, SLOTS[0].ink], ['krino', 6, KRINO.color, KRINO.ink], ['kyklo', 7, SLOTS[1].color, SLOTS[1].ink],
+    ]);
+    // After them.
+    expect(lanes(['krepi', 'kalyx', 'kosmo', 'kyto', 'kamp', 'kyklo', 'krino', 'koine']).slice(0, 3)).toEqual([
+      ['kamp', 5, SLOTS[0].color, SLOTS[0].ink], ['kyklo', 6, SLOTS[1].color, SLOTS[1].ink], ['krino', 7, KRINO.color, KRINO.ink],
+    ]);
+    // Each of the three drawn once, the twelve styles' count kept.
+    const all = projectStyles(['krepi', 'kalyx', 'kosmo', 'kyto', 'kamp', 'krino', 'kyklo', 'koine'], [krinoFacts]);
+    expect(all.map(s => s.id).sort()).toEqual(AT_START.map(([id]) => id).sort());
+  });
+
+  it('slot 7 is teal, white ink in both modes; slots 6 and 8 as they were', () => {
+    expect(NEW_SLOTS).toEqual(SLOTS);
+    // White reaches 3:1 on teal in both modes (3.25 on #1f9bba, 4.53 on #0a819d), as on krino's (5.77, 3.13).
+    expect(NEW_SLOTS[1].ink).toEqual({ light: '#ffffff', dark: '#ffffff' });
+    expect(NEW_SLOTS.map(s => s.color.light)).not.toContain('#6a4ce2');
   });
 });
 
