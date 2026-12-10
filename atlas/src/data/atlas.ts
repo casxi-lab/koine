@@ -1,8 +1,9 @@
 // In-memory indexes over the bundle's Core, built once after loading.
 
 import type {
-  Core, Doc, Edge, Entity, EntityId, EntityKind, ProjectId, RepoInfo,
+  Core, Doc, Edge, Entity, EntityId, EntityKind, Project, ProjectId, RepoInfo,
 } from '@shared/model';
+import { configureProjects } from '../../shared/config.ts';
 import { configureIds, configureStaged, ownWorkShape } from '../../shared/ids.ts';
 
 /** The entity type(s) of a kind. ('record' and 'adr' also match Doc, whose kind can be either.) */
@@ -106,6 +107,9 @@ export function buildAtlas(core: Core): Atlas {
   const staged = core.ids?.staged ?? stagedProjectsOf(core);
   if (core.ids) configureIds({ ...core.ids, staged });
   else configureStaged(staged);
+  // The projects the site draws: the bundle's founded projects (the key table's) and its project entities, whose labels,
+  // roles, repositories and states the projects without a style of their own take (shared/config.ts).
+  configureProjects(core.ids?.founded, core.entities.filter((e): e is Project => e.kind === 'project'));
   const repos = new Map(core.repos.map(r => [r.key, r]));
   const byId = new Map<EntityId, Entity>();
   const docs = new Map<EntityId, Doc>();

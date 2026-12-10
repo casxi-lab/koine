@@ -9,6 +9,7 @@
 // casxi-cas 0.5) are not drawn as live dependencies; the stats count them so the page can say so.
 // Task counts follow the rest of the site: cancelled tasks are counted apart.
 
+import { ACTIVE_PROJECTS, PROJECT } from '@shared/config';
 import type { EdgeKind, EntityId, Milestone, ProjectId, SourceRef, Task, Version, Work } from '@shared/model';
 import { parseWorkId } from '@shared/ids';
 import type { Atlas } from '@/data';
@@ -146,8 +147,8 @@ export function scopeVersions(atlas: Atlas, ids: EntityId[], focus?: EntityId): 
     .sort((a, b) => projectOrder(a.project) - projectOrder(b.project) || a.order - b.order);
 }
 
-const LANE: Record<string, number> = { krepi: 0, kosmo: 1, kalyx: 2, kyto: 3, koine: 4 };
-const projectOrder = (p?: string) => (p && p in LANE ? LANE[p] : 9);
+/** A founded project's lane (shared/config.ts), others after them. */
+const projectOrder = (p?: string) => (p && ACTIVE_PROJECTS.includes(p) ? PROJECT[p].lane : Number.MAX_SAFE_INTEGER);
 
 /** Task id of a relation endpoint (criteria resolve to their task). */
 function endpointOf(atlas: Atlas, id: EntityId): { id: EntityId; key?: string; kind: 'task' | 'milestone' } | undefined {
