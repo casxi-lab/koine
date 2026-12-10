@@ -637,13 +637,19 @@ npm run sync -- --worktree /path/to/koine-worktree --out /path/to/scratch/data
   not founded; a frozen or archived predecessor founded again keeps its grey style, so no project
   is styled twice. Every other founded project, one of these three founded later too, takes in the
   key table's order: the next lane from 5 (the repository-only and coordination lanes move down by
-  one each), the next of categorical slots 6–8 (green, violet, red; `NEW_SLOTS`), neutral grey
-  once they are used up, with the ink of its slot (white where it reaches 3:1 on the fill, else
-  near-black, the rule of the five; grey's is white), and its entity's `displayName` as label and
-  `role` as role; a role the entity does not state (info `project-no-role`) is shown as none, never
-  filled in from prose or this file. The eight slots pass the dataviz validator's adjacent-pair
-  checks in lane order in both modes (light on `#fcfcfb`, dark on `#1a1a19`; three light slots are
-  below 3:1 and rely on the lane and the label beside them, as before). Slot 6's green and slot
+  one each), its colour, and its entity's `displayName` as label and `role` as role; a role the
+  entity does not state (info `project-no-role`) is shown as none, never filled in from prose or
+  this file. krino's colour is its own (`LOGO_COLORS`, OD-D413): light `#6250d6`, the tile of its
+  logo, as the five's light steps are their logos'; dark `#9085e9`, the reference palette's dark
+  step of that hue, as the five's are; white ink in both; it takes no categorical slot. Every other
+  one takes the next of categorical slots 6–8 (green, teal, red; `NEW_SLOTS`), neutral grey once
+  they are used up, with the ink of its slot (white where it reaches 3:1 on the fill, else
+  near-black, the rule of the five; grey's is white). Slot 7 is teal (light `#1f9bba`, dark
+  `#0a819d`), not the reference palette's violet, which is krino's logo colour (the slot's violet,
+  `#6a4ce2`, was hardly told from krino's). The five's colours, krino's and the three slots pass the
+  dataviz validator's adjacent-pair checks in lane order in both modes (light on `#fcfcfb`, dark on
+  `#1a1a19`) wherever krino's key table row falls among the slots'; three light steps of the five
+  are below 3:1 and rely on the lane and the label beside them, as before. Slot 6's green and slot
   8's red are of the hue families of the status colours `good` and `critical`: status is never
   drawn in a project hue (icon, border and label, `WORK_STYLE`), and a project hue never stands
   alone, so the two are told apart by their marks, not their hue. What derives from the projects
@@ -653,7 +659,8 @@ npm run sync -- --worktree /path/to/koine-worktree --out /path/to/scratch/data
   order (`projectRank`: lane, a frozen or archived project after the project of its lane, by
   `Project.state`), and the texts that name projects (the overview's 项目 section, the roadmap's
   frozen and repository-only options, the burn-up charts' empty state).
-  `tests/site/project-styles.test.ts` pins the twelve styles and the rule.
+  `tests/site/project-styles.test.ts` pins the twelve styles, krino's colour, the slots and the
+  rule.
 - Findings registers: the 承接任务 column, where a table has it, names the tasks that handle a
   finding (`Finding.assignees`, then also `ownerTasks`); a cell that is not `—` or backticked task
   ids joined by `、` names none (the stage checks report it, the error `finding-assignee-format`, and an id
