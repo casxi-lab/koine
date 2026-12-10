@@ -931,7 +931,7 @@ Z01–Z21，共 21 个。范围：仓库布局与机械检查、拆仓触发、�
 | IF-22 完整兼容与桌面环境 | PTY 上的终端、Linux 桌面程序的显示兼容、工具包后端 | C09、U12、J06–J13、H17 |
 | IF-23 显示协议（ui / 各应用 / system，由 ui 规定） | 会话与身份、角色与配额、surface 与缓冲、视图与嵌入插槽、输入事件与焦点代次、剪贴板与拖放、受限绘制目标、输出与呈现反馈、截屏授权、可信标示区、重连与 epoch、版本协商与错误；外壳扩展；与 Wayland 的对照表 | S01、S03–S06、S09、S12–S16、K01、K04、H16 |
 | IF-24 显示与输入设备服务（system / ui，由 system 规定） | kosmo 一侧的消费方假设与设备端口：输出枚举、扫描缓冲、原子提交与更新区域、完成与同步事件、面板电源、热插拔与 epoch；规范化输入事件、设备描述、LED 与保留停止键的配置 | I08、K01、K03、K05、S04、S08、S10 |
-| IF-25 视图数据契约（cas / ui / 绘图 / 几何 / 证明；规定者由 kalyx 0.7 实例化之前的分界 ADR 定，kosmo 的立场是由数据的提供方规定） | 绘图数据、几何区域、证明目标与诊断的形态与版本 | U02、U06、U07、U08、C12 |
+| IF-25 视图数据契约（cas / ui / 绘图 / 几何 / 证明；证明一份由 krino 规定、kosmo 会签，v0 在 krino 0.1、v1 在 krino 0.4，krino 1.0 冻结（[ADR-0087](../docs/decisions/0087-krino-project.md) 决策 27）；绘图与几何两份的规定者由 kalyx 0.7 实例化之前的分界 ADR 定，kosmo 的立场是由数据的提供方规定） | 绘图数据、几何区域、证明目标与诊断的形态与版本 | U02、U06、U07、U08、C12 |
 | IF-26 小组件脚本接口（system / ui / 小组件，规定者未定） | 受限画布命令、授权的变量读取、事件投递、绘制预算 | C13、U15–U18 |
 
 ### 未覆盖与归属待定
@@ -1052,7 +1052,7 @@ kosmo 与 krepi、kalyx 等项目之间的交付、请求与登记。“登记�
 | Quantities with units（L02） | 结构化数学版的 Y10（单位与量值的显示）与 U01（单位与设置） | kalyx（L 域） | `koine@036c1059:plans/kosmo-target-scope.md:216`；`koine@036c1059:plans/kosmo-target-scope.md:592`；`koine@036c1059:plans/kalyx-target-scope.md:311`；`koine@38147935:plans/krepi-target-scope.md:42` |
 | Vectors and matrices（L03） | 0.3 的 E10（编辑模型）；结构化数学版的 E10（结构化输入） | kalyx（G0a 在 kalyx 0.4） | `koine@036c1059:plans/kosmo-target-scope.md:743`；`koine@38147935:docs/research/kosmo-target/e-math-editing.md:1078`；`kosmo@3b77fc2:docs/architecture.md:156` |
 | Table columns（L04） | 结构化数学版的 U09（数据表视图与数据应用）与 C05（表格网格） | 数据组件：表格组件 kanabo 或 kosmo 的数据应用，归属待定（OD-U07） | `koine@036c1059:plans/kosmo-target-scope.md:261`；`koine@036c1059:plans/kosmo-target-scope.md:881`；`koine@38147935:plans/krepi-target-scope.md:45` |
-| Sample sequences（L05） | 结构化数学版的 U02（绘图数据的接收）与 C06（坐标平面与版本化视口）；视图数据契约 IF-25 | 绘图数据的提供方（IF-25 的规定者由分界 ADR 定）；krepi 一侧随 krepi 0.9 的 IF-15 规格 | `koine@036c1059:plans/kosmo-target-scope.md:254`；`koine@036c1059:plans/kosmo-target-scope.md:923`；`koine@38147935:plans/krepi-target-scope.md:606`；`kosmo@3b77fc2:docs/scope.md:121` |
+| Sample sequences（L05） | 结构化数学版的 U02（绘图数据的接收）与 C06（坐标平面与版本化视口）；视图数据契约 IF-25 | 绘图数据的提供方（IF-25 绘图一份的规定者由分界 ADR 定）；krepi 一侧随 krepi 0.9 的 IF-15 规格 | `koine@036c1059:plans/kosmo-target-scope.md:254`；`koine@036c1059:plans/kosmo-target-scope.md:923`；`koine@38147935:plans/krepi-target-scope.md:606`；`kosmo@3b77fc2:docs/scope.md:121` |
 | Complex numbers（L06） | 0.3 的 E12（随 kalyx 0.2 的升级）与 N17（IF-12 v2，按 P3 的编码）；结构化数学版的 Y06（与 P1 的分界）与 Y08（O8：复数域模式；复数的显示形式是纯呈现选项） | kalyx | `koine@38147935:docs/architecture/application-platform.md:107`；`koine@036c1059:plans/kalyx-target-scope.md:87`；`koine@036c1059:plans/kosmo-target-scope.md:449`；`koine@036c1059:plans/kosmo-target-scope.md:590`；`koine@38147935:docs/research/kosmo-target/y-math-typesetting.md:777` |
 | Geometric objects（L07） | 结构化数学版的 U07（几何视图的宿主与交互分工）与 C06；视图数据契约 IF-25 | kyklo（kalyx 0.7 的 Q 域只做数学内核） | `koine@036c1059:plans/kosmo-target-scope.md:259`；`koine@036c1059:plans/kosmo-target-scope.md:880`；`koine@38147935:plans/krepi-target-scope.md:44`；`koine@38147935:docs/research/kosmo-target/n-documents-linked-values.md:1438` |
 | Proof objects（L08） | 编程与证明版的 U08（证明区域与检查记录）与 C12（诊断列表与证明目标视图）；视图数据契约 IF-25 | krino | `koine@036c1059:plans/kosmo-target-scope.md:260`；`koine@036c1059:plans/kosmo-target-scope.md:896`；`koine@38147935:docs/research/kosmo-target/u-views-first-party-apps.md:796` |
