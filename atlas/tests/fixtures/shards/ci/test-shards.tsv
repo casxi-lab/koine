@@ -1,0 +1,8 @@
+file	span_ms
+tests/big.test.ts	100
+tests/mid-a.test.ts	60
+tests/mid-b.test.ts	60
+tests/small.test.ts	40
+tests/x/～.test.ts	10
+tests/x/😀.test.ts	10
+tests/zero.test.ts	0
