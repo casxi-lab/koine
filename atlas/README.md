@@ -322,7 +322,8 @@ npm run sync -- --worktree /path/to/koine-worktree --out /path/to/scratch/data
   (`| 代码 | 名称 | 归属 | 落点 |`, one table per domain) is a code entry `scope:kyto:<code>`, read
   as kosmo's (`extractor/sources/plans-scope.ts`): the name, the domain (the `###` heading), the
   research section the code cell links and the 拆分的代码 cell as text. 落点 is kept as written and
-  gives no version, 归属 is not read, and the 代码 column of the 条目 table stays unread. Each row
+  gives no version, 归属 is not read, and the 代码 column of the 条目 table stays unread here (the
+  three cells of the target scopes read it into `cells.codes`, below). Each row
   that cannot be read, or not fully, is one warning: a row of a table whose first header is 代码 but
   whose header is another (`table-header-drift`, not read), a first cell that is no code
   (`scope-code`), a code read before (`scope-duplicate`), a code cell that links no file under
@@ -721,9 +722,18 @@ npm run sync -- --worktree /path/to/koine-worktree --out /path/to/scratch/data
   or both, the part name first, OD-D363), kyto's 落点 cell by line, a 前提 cell by clause with each
   reference's relation (前提, 见, 反向 for 以本条目为前提, 提及 otherwise; krepi's pending clauses mention only),
   the 状态 cell's instantiation state, the former names of “（原名「X」）”, kyto's entry table 代码
-  column (`cells.codes`, whose ids the join checks as it does `codes`) and the catalogue's 所挂条目.
+  column (`cells.codes`, whose ids the join checks as it does `codes`; codes separated by `、`,
+  none followed by a bracket, koine/0.3/A04/T01) and the catalogue's 所挂条目.
   A cell not written so, or with a piece the reading takes as none, leaves its field out, not
-  read in part. The T36 edges add the krepi 落点 cell's entry
+  read in part. kalyx's 整体落点 (L09) is read by code, each an entity of its own (koine/0.3/A04/T01,
+  0.3's DD-279, DD-284): a code followed by one bracket of instantiation ids (or by none) is read
+  with its row's version, a code whose brackets the gate reports is not, and the other codes of
+  its row are; a code cell with a piece that is no code (a bracket before a code or between two)
+  is not read at all, nor is a row whose version cell is no version of the value type 版本 (x.y,
+  a row of the version table: not “之后”, “起” or a range). krepi's 代码清单 (T37) is not read into
+  fields: its check against the landings (`scope-count-mismatch`) counts the codes outside its
+  brackets, nested ones too, as the gate's 个数 of T37 and L09 does (`outsideBrackets`). The T36
+  edges add the krepi 落点 cell's entry
   references (`Edge.entries`). kyto's codes take versions in `cells` only, their `versions` staying empty until
   koine/0.3/A02/T01; only a kalyx catalogue code that its catalogue's landing places and neither
   整体落点 nor 拆分的代码 lists becomes an entry where it was `scope-unplaced`, its versions likewise
@@ -871,7 +881,7 @@ D3's declarations) is read only when its file name starts with that day or a lat
 | `spec-table-header` | a table directly in a type's own section (the summary's 节, one heading), with the type's first column, whose header is neither the type's columns nor a variant (a root TSV: its first line is not the type's columns) | the header line |
 | `spec-table-section` | a table with a type's header on the type's page, outside the type's section | the header line |
 | `spec-cell-required` | a required cell is empty | the row |
-| `spec-cell-value` | a cell is not of its column's value type (the value-type table of the start record; enumerations, shapes and key tables read from the spec; work ids against the stage plans the bundle has; the three cells by `extractor/lib/three-cells.ts`) | the row |
+| `spec-cell-value` | a cell is not of its column's value type (the value-type table of the start record; enumerations, shapes and key tables read from the spec; work ids against the stage plans the bundle has; the three cells by `extractor/lib/three-cells.ts`; a code list by its `codeList`, L09's codes each followed by one bracket of instantiation ids at most and T37's and L11's by none, a code with any other bracket and a piece that is no code (a bracket before a code or between two) being the cell's one problem) | the row |
 | `spec-cell-constraint` | a reading of the type the start record writes (T04 ranks from 1 over every row, T02 dependencies of the task id's project and the budget's first clause `<规模>，<上限> <单位>` (个 allowed before the unit, a ，-clause after it read by people), T09 COMPLETE with PASS or QUALIFIED, T14 assignees and states by sub-table, T16 work state by project state, T18 versions and the key-name columns once per table, T37 and L09 counts, T54 not 0, the code catalogue's landing a subset of its split parts' versions) | the row (the subset: the catalogue row, or the split row when only it changed) |
 | `spec-tsv-dialect` | a root TSV (T40, T41) breaks the data-file dialect (`extractor/lib/tsv.ts`): a data row on an added or changed line, or the header and the file as a whole (a byte order mark, no LF at the end) whenever the file changes; a CR is a problem of its line. For T40, the known list, only the file as a whole (no LF at the end): its header, rows, CRs and byte order mark are the line citation check's (`citations-known`, above), on every run | the line (0: the file) |
 | `spec-enum-mismatch` | 工作状态 or 验证结果 enumerate other values on `metadata.md` than on `docs/governance/tracking.md`, when either page changed | none |

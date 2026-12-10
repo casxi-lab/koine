@@ -24,8 +24,11 @@
 //
 // 三格的文法 (koine/0.3/A02/T00 D1): each cell of L01–L11 and T36 that the spec's grammar reads, written so as
 // a whole (lib/three-cells.ts, the gate's judgement), is read into `cells` of its entry (ScopeCells) and
-// the T36 edges' `entries`; a cell not written so leaves its field out (OD-D319 question 4). The readings
-// above are not switched (D5): the fields beside `cells` read as before, whichever writing a page has. Only
+// the T36 edges' `entries`; a cell not written so leaves its field out (OD-D319 question 4). kalyx's 整体落点
+// (L09) is read by code (koine/0.3/A04/T01): a code whose bracket the gate reports is left out and the other codes of
+// its row are read, and a row whose version cell is no version of the value type 版本 is not read (wholeRow); krepi's
+// 代码清单 (T37), not read into fields, is checked against the landings by the codes outside its brackets. The
+// readings above are not switched (D5): the fields beside `cells` read as before, whichever writing a page has. Only
 // where the old reading cannot read a writing of the grammar at all is the new one taken (the migration
 // window, no 71): a kalyx catalogue code that its catalogue's landing places (written so) and neither 整体落点
 // nor 拆分的代码 lists is an entry (with no versions until the switch, koine/0.3/A02/T01), no
@@ -44,8 +47,8 @@ import { parseMd, type MdDoc, type MdRow, type MdSection, type MdTable } from '.
 import { codeShape } from '../lib/vocab.ts';
 import { bindTable, cellAt, headerText, plainAt, tableSpec, typedTables, type BoundTable } from '../lib/spec.ts';
 import {
-  codeProject, entryRefsIn, partVersions, readAliases, readCodeSegments, readEntryRef, readLanding, readLandingItem, readLines, readPrerequisites,
-  readState, splitOutside, type CellReading,
+  codeList, codeProject, entryRefsIn, outsideBrackets, partVersions, readAliases, readCodeSegments, readEntryRef, readLanding, readLines,
+  readPrerequisites, readState, splitOutside, type CellReading,
 } from '../lib/three-cells.ts';
 import { cell, KREPI_TARGET_CODES, KREPI_TARGET_PAGE, NONE, plain, splitTop, uniq } from './plans-util.ts';
 
@@ -124,11 +127,15 @@ function entryRefsOf(r: CellReading | undefined, text: string | undefined): Entr
   return refs.every(x => x !== undefined) ? refs as EntryRef[] : undefined;
 }
 
-/** A code list cell (代码列表: codes separated by 、, notes in brackets left out) read as the project's codes, or undefined. */
+/**
+ * kyto's entry table 代码 cell (L11, the value type 代码列表) read as the project's codes, as a whole as the gate judges it
+ * (`codeList`: codes separated by 、, none followed by a bracket; koine/0.3/A04/T01), or undefined: the cell is then not
+ * read, the entry's other cells are (OD-D319 question 4).
+ */
 function codeListOf(r: CellReading | undefined, text: string | undefined): EntityId[] | undefined {
   if (!r || text === undefined) return undefined;
-  const codes = text.replace(/`/g, '').replace(/（[^（）]*）/g, '').trim().split('、').map(x => x.trim());
-  return codes.every(c => codeProject(c, r.project, r.keys)) ? codes.map(c => scopeId(r.project, c)) : undefined;
+  const items = codeList(text, c => codeProject(c, r.project, r.keys) !== undefined, r.words.projects, false);
+  return items && items.every(x => x.problem === undefined) ? items.map(x => scopeId(r.project, x.code)) : undefined;
 }
 
 /** The instantiation states of the spec (the value type 实例化状态). */
@@ -358,7 +365,8 @@ export function parseKrepiCodes(text: string, path: string, ctx: ParseCtx, readi
     const lb = listTable!.b;
     const v = /^(\d+\.\d+)$/.exec(plain(cellAt(lb, row, 0) ?? ''))?.[1];
     if (!v) continue;
-    const listed = uniq([...plain(cellAt(lb, row, 1) ?? '').matchAll(codeShape('krepi', true))].map(m => m[0])).sort();
+    // The codes outside brackets (koine/0.3/A04/T01): a code in a bracket, which the gate reports, is not listed.
+    const listed = uniq([...outsideBrackets(plain(cellAt(lb, row, 1) ?? '')).matchAll(codeShape('krepi', true))].map(m => m[0])).sort();
     const placed = items.filter(c => c.code.versions.includes(`krepi@${v}`)).map(c => c.code.code!).sort();
     const stated = Number(plain(cellAt(lb, row, 2) ?? ''));
     if (listed.join() !== placed.join() || (stated && stated !== listed.length)) {
@@ -538,20 +546,25 @@ function instantiation(status: string | undefined): { instantiatedAs?: EntityId[
 }
 
 /**
- * The codes of a kalyx 整体落点 row (L09) read by 三格的文法: the version cell and each code's notes (the
- * instantiation ids written after it, as in a landing cell's head) as one part; [] when the row is not
- * written so (a version that is none, a piece that is no code, a note that is no id).
+ * The codes of a kalyx 整体落点 row (L09) read by 三格的文法, as the gate judges the row (koine/0.3/A04/T01): the
+ * version cell and each code's bracket of instantiation ids (as in a landing cell's head) as one part. The version cell
+ * is a version of the value type 版本 (x.y and a row of the version table, the gate's `cellProblem`; not “之后”, “起”
+ * or a range, 0.3's DD-284), else the row is not read. The code cell is read by code (`codeList`): a code whose brackets
+ * the gate reports is not read and the other codes of the row are, each an entity of its own (DD-279); a cell with a
+ * piece that is no code is not read at all.
  */
 function wholeRow(version: string, codes: string, r: CellReading): [string, LandingPart[]][] {
-  const item = readLandingItem(version.replace(/`/g, ''), r);
-  if (!item || (item.kind !== 'version' && item.kind !== 'after')) return [];
+  const v = version.replace(/`/g, '').trim();
+  if (!/^\d+\.\d+$/.test(v) || (r.versions.length > 0 && !r.versions.includes(`${r.project}@${v}`))) return [];
   const out: [string, LandingPart[]][] = [];
-  for (const piece of splitOutside(codes.replace(/`/g, ''), '、')) {
-    const m = /^([^（）]+?)\s*(（.*）)?$/.exec(piece.trim());
-    if (!m || !codeProject(m[1], 'kalyx', r.keys)) return [];
-    const parts = readLanding(`${item.text}${m[2] ?? ''}`, r);
-    if (!parts) return [];
-    out.push([m[1], parts]);
+  for (const c of codeList(codes, x => codeProject(x, r.project, r.keys) !== undefined, r.words.projects, true) ?? []) {
+    if (c.problem !== undefined) continue;
+    const parts = readLanding(c.note === undefined ? v : `${v}（${c.note}）`, r);
+    // Left out without a diagnostic, as the reading leaves out what it cannot read and only the gate reports (OD-D319
+    // question 4). The gate took this code (an x.y version and a bracket of ids by `instantiationIds`, the shape
+    // `readLanding` reads after a version), so `parts` is not expected to be undefined (none in review 1's 40 edge cases);
+    // were it, only this code would be left out, the other codes of the row read (DD-279).
+    if (parts) out.push([c.code, parts]);
   }
   return out;
 }
