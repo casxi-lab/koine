@@ -14,8 +14,7 @@
 # origin/ledger，没有这个分支或公钥时只报 info。镜像的构建、冒烟与发布仍由 atlas-image.yml 承担。
 # 各段打印起止时刻与秒数，最后一步汇总，作时长的读数。时限 20 分钟，即 OD-D314 所定的上限：原按开工时 runner
 # 上的读数（抽取器与 3 片单元测试并行，两次运行最长 682 秒）加 50% 定为 18 分钟
-# （progress/history/koine/2026-12-08-a01-t03-plan-change.md），用时逼近之后由负责人提到上限
-# （OD-D400，progress/history/koine/2026-12-09-a04-t02-plan-change.md）。
+# （progress/history/koine/2026-12-08-a01-t03-plan-change.md），用时逼近之后由负责人提到上限（OD-D400、OD-D401）。
 # action 按完整提交 SHA 钉住，注释写版本。
 name: check
 
