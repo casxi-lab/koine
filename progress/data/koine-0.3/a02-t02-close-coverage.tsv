@@ -76,7 +76,7 @@ no	group	disposition	batch	location	outcome	start_hits	head_hits	note
 75	scope	generic	1	atlas/extractor/sources/plans-scope.ts:662	走通用读法	1	0	parseKoineScope 删去，koine 走 parseCodeScope（L03 的表照旧认）
 76	scope	key-table	1	atlas/extractor/sources/plans-scope.ts:730	改读项目键表	1	0	-
 77	-	exception	-	atlas/extractor/sources/plans-scope.ts:846	保留的例外，照旧	3	3	-
-78	-	exception	-	atlas/extractor/spec-gate.ts:85	保留的例外，照旧	13	15	另归 DD-282 的 diff-list.ts MIGRATION_TASKS（项目 → C00 迁移任务，同为 C00 迁移的过渡常量、新项目不进；同性质、不同构造，交复核判断）
+78	-	exception	-	atlas/extractor/spec-gate.ts:85	保留的例外，照旧	13	15	另归 DD-282 的 diff-list.ts:73–74 MIGRATION_TASKS（项目 → C00 迁移任务）；批 2 复核 1 第 3 条认可：同为 C00 迁移的过渡常量、新项目不进，UNMIGRATED_PAGES 由 C00 逐批删减，MIGRATION_TASKS 随差异清单留存
 79	-	exception	-	atlas/extractor/spec-gate.ts:441	保留的例外，照旧	2	2	-
 80	-	exception	-	atlas/extractor/spec-gate.ts:592	保留的例外，照旧	1	1	-
 81	site	key-table	2	atlas/shared/config.ts:142	改读项目键表	0	0	已立项的项目取 Core.ids.founded（抽取器写出键表的已立项行），项目实体给标签、角色、仓库与状态；没有 founded 的旧数据包照有样式的五个（改动之前的画法）
