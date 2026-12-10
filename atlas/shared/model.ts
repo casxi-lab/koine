@@ -1320,6 +1320,16 @@ export interface RepoInfo {
   url: string;                     // https://github.com/<owner>/<name>
 }
 
+/**
+ * The keys of the table spec a bundle carries (Core.ids): those of the identifier grammar (shared/ids.ts IdKeys), and
+ * the founded projects of the project key table (主线字母 not "—", OD-D356), in its order (extractor/lib/projects.ts),
+ * from which the site configures the projects it draws (shared/config.ts configureProjects). A bundle written before
+ * koine/0.3/A02/T02 has no `founded`: the site then draws the projects with a style of their own as founded.
+ */
+export interface BundleIds extends IdKeys {
+  founded?: ProjectId[];
+}
+
 /** data/core.json */
 export interface Core {
   schema: 1;
@@ -1329,8 +1339,9 @@ export interface Core {
   edges: Edge[];                    // all non-'mentions' edges
   diagnostics: Diagnostic[];
   /** The repository keys, finding prefixes, decision letters and staged projects of the table spec at the
-   *  commit read (shared/ids.ts `configureIds`); absent when the commit's metadata.md gives no key tables. */
-  ids?: IdKeys;
+   *  commit read (shared/ids.ts `configureIds`), and its founded projects; absent when the commit's metadata.md gives
+   *  no key tables. */
+  ids?: BundleIds;
   /** The ledger export read for the switched projects (koine/0.3/A05/T02 D3); absent when none is switched. */
   ledger?: LedgerInfo;
 }

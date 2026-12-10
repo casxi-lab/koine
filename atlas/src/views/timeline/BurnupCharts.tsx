@@ -7,6 +7,7 @@
 
 import { BarChart3, Table2 } from 'lucide-react';
 import { useMemo, useState, type KeyboardEvent, type PointerEvent } from 'react';
+import { ACTIVE_PROJECTS, PROJECT } from '@shared/config';
 import type { Checkpoint, Day, EntityId, Tag, Timeline, Version } from '@shared/model';
 import { EntityChip } from '@/components/EntityChip';
 import { PhaseBadge } from '@/components/PhaseBadge';
@@ -50,6 +51,15 @@ export interface BurnupChartsProps {
   /** Select a period (used by the empty state to jump to the days with data). */
   onRange?: (from: Day, to: Day) => void;
 }
+
+/** The founded projects with a burn-up series, in lane order. */
+function burnupProjects(atlas: ReturnType<typeof useAtlas>, burnup: Timeline['burnup']): string[] {
+  const withSeries = new Set(Object.keys(burnup).map(v => atlas.get(v)?.project));
+  return ACTIVE_PROJECTS.filter(p => withSeries.has(p));
+}
+
+/** “a、b 或 c”. */
+const orList = (xs: readonly string[]) => (xs.length > 1 ? `${xs.slice(0, -1).join('、')} 或 ${xs[xs.length - 1]}` : xs.join(''));
 
 export function BurnupCharts({ versions, burnup, events, from, to, view, onView, desktop, onRange }: BurnupChartsProps) {
   const atlas = useAtlas();
@@ -122,7 +132,7 @@ export function BurnupCharts({ versions, burnup, events, from, to, view, onView,
         </p>
       )}
       {withSeries.length === 0 ? (
-        <EmptyState title="所选项目没有已实例化的版本">选择 krepi、kosmo、kalyx 或 kyto 以查看燃起图。</EmptyState>
+        <EmptyState title="所选项目没有已实例化的版本">选择 {orList(burnupProjects(atlas, burnup).map(p => PROJECT[p].label))} 以查看燃起图。</EmptyState>
       ) : days.length === 0 ? (
         <EmptyState
           title="所选时段内没有燃起数据"
