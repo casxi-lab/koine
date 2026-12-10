@@ -7,8 +7,12 @@
 // case is the row it names: a gate case and a reading case per row, each variant of a row (its cell's ` / `-separated
 // writings) a row of a page. The gate's verdict is the table's `verdict` (`accept` is not reported; `error` and
 // `unchanged` are, one problem per cell); the reading's is written per row below as the table's `reading` column says
-// it, and is in the case's name. Then one regression case per finding, the samples of the start record's reproduction
-// (D1). The words and key tables are the spec fixture's (tests/lib/spec-setup.ts, tests/fixtures/spec-gate/).
+// it, and is in the case's name. The gate's message is pinned where the table's `gate` column says which: a cell
+// reported as no list of codes (不是代码列表, 一段不是代码) ends so, a cell whose code's bracket is reported (报 <代码> 的括注)
+// names that code. Then one regression case per finding, the samples of the start record's reproduction (D1); the gate's
+// 个数 on nested brackets; and the spec's code list columns, of which only L09's takes a bracket (the gate's
+// CODE_LIST_NOTES_TYPE). The words and key tables are the spec fixture's (tests/lib/spec-setup.ts,
+// tests/fixtures/spec-gate/).
 
 import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
@@ -17,8 +21,9 @@ import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 import type { Entity, ScopeItem } from '../../shared/model.ts';
 import { parseCtx } from '../../extractor/lib/context.ts';
+import { parseTableSpec } from '../../extractor/lib/spec.ts';
 import { cellReading, parseKalyxScope, parseKrepiCodes, parseKytoScope } from '../../extractor/sources/plans-scope.ts';
-import { rulesFromTexts, tableProblems, type GateRules } from '../../extractor/spec-gate.ts';
+import { CODE_LIST_NOTES_TYPE, rulesFromTexts, tableProblems, type GateRules } from '../../extractor/spec-gate.ts';
 import { parseMd } from '../../parse/md.ts';
 
 const ROOT = fileURLToPath(new URL('../../../', import.meta.url));
@@ -39,15 +44,24 @@ const rules = (): GateRules => rulesFromTexts({ spec: SPEC, documents: DOCS, rea
 
 /** A Markdown table of `header` and `rows`. */
 const table = (header: string[], rows: string[][]) => [`| ${header.join(' | ')} |`, `| ${header.map(() => '---').join(' | ')} |`, ...rows.map(r => `| ${r.join(' | ')} |`), ''];
+/** `s` without its brackets （…）, nested ones too. */
+const unbracketed = (s: string): string => (s.replace(/（[^（）]*）/g, '') === s ? s : unbracketed(s.replace(/（[^（）]*）/g, '')));
 /** The number of codes the gate's 个数 counts in a code list cell (brackets left out), so that only the cell is judged. */
-const count = (cell: string) => String(cell.replace(/`/g, '').replace(/（[^（）]*）/g, '').split('、').filter(x => x.trim()).length);
+const count = (cell: string) => String(unbracketed(cell.replace(/`/g, '')).split('、').filter(x => x.trim()).length);
 
-interface Case { no: number; table: string; column: string; cell: string; verdict: string; reading: string; failsBefore: string }
+interface Case { no: number; table: string; column: string; cell: string; verdict: string; gate: string; reading: string; failsBefore: string }
 const text = readFileSync(join(ROOT, CASES), 'utf8');
 const [head, ...lines] = text.trimEnd().split('\n').map(l => l.split('\t'));
-const ROWS: Case[] = lines.map(([no, tbl, column, cell, verdict, , reading, , failsBefore]) => ({ no: Number(no), table: tbl, column, cell, verdict, reading, failsBefore }));
+const ROWS: Case[] = lines.map(([no, tbl, column, cell, verdict, gate, reading, , failsBefore]) => ({ no: Number(no), table: tbl, column, cell, verdict, gate, reading, failsBefore }));
 /** The writings of a row's cell. */
 const variants = (c: Case) => c.cell.split(' / ');
+/** Whether the table's `gate` column has the cell reported as no list of codes, the message the gate wrote before. */
+const notAList = (c: Case) => /不是代码列表|一段不是代码/.test(c.gate);
+/** The code whose bracket the table's `gate` column has reported in variant `i` (“报 X1（A1）的括注”: X1, then A1), or undefined. */
+const reportedCode = (c: Case, i: number) => {
+  const m = /^报 ([A-Z]+\d+)(?:（([A-Z]+\d+)）)? ?的括注/.exec(c.gate);
+  return m ? (i > 0 && m[2] ? m[2] : m[1]) : undefined;
+};
 
 // The code cells of the rows that vary the version cell (the table names their codes in its `reading` column).
 const VERSION_CODES: Record<number, string> = { 22: 'G1、G2', 23: 'G3', 24: 'G4', 25: 'G5', 32: 'H5' };
@@ -86,12 +100,14 @@ const l11 = ROWS.filter(c => c.table === 'L11').flatMap(c => variants(c).map(v =
 const kytoPage = ['# kyto 目标全集', '', '## 条目', '', ...table(['条目', '内容', '代码', '需求编号', '前提', '落点（横握；翻盖；共用）', '状态'],
   l11.map(({ v }, i) => [`甲${i + 1}`, 'x', v, `N${i + 1}`, '—', '横握 0.1；翻盖 —；共用 —', '未实例化']))].join('\n');
 
-function krepiPage(cell: string): string {
+function krepiPage(cell: string, n = count(cell)): string {
   return ['# krepi 目标全集', '', '## 代码目录', '', '### KO 内核对象', '',
     ...table(['代码', '名称', '所挂条目', '验证等级', '落点'], [['KO01', 'n', '每版例行（x）', 'A3', '0.2'], ['KO02', 'n', '每版例行（x）', 'A3', '0.2'], ['KO03', 'n', '每版例行（x）', 'A3', '0.3']]),
-    '## 代码清单', '', ...table(['版本', '代码', '个数'], [['0.2', cell, count(cell)], ['0.3', 'KO03', '1']])].join('\n');
+    '## 代码清单', '', ...table(['版本', '代码', '个数'], [['0.2', cell, n], ['0.3', 'KO03', '1']])].join('\n');
 }
 const krepiLine = (page: string, cell: string) => page.split('\n').indexOf(`| 0.2 | ${cell} | ${count(cell)} |`) + 1;
+/** A kalyx page with only its 整体落点 table, of `rows`. */
+const whole = (rows: string[][]) => ['# kalyx 目标全集', '', '## 覆盖核对', '', '### 整体落点', '', ...table(['版本', '代码', '个数'], rows)].join('\n');
 
 /** The gate's problems on `line`, as `<code> <message>`. */
 const at = (ps: readonly { code: string; line: number; message: string }[], line: number) => ps.filter(p => p.line === line).map(p => `${p.code} ${p.message}`);
@@ -107,6 +123,8 @@ describe('the frozen table', () => {
     // Every row has a reading case below.
     const read = [...Object.keys(L09_READING), ...Object.keys(L11_CODES_READ)].map(Number);
     expect(ROWS.filter(c => c.table !== 'T37').map(c => c.no).sort((a, b) => a - b)).toEqual(read.sort((a, b) => a - b));
+    // The rows whose gate message the cases below pin, as the `gate` column reads: no list of codes, a code's bracket.
+    expect([ROWS.filter(notAList).map(c => c.no), ROWS.filter(c => reportedCode(c, 0)).map(c => c.no)]).toEqual([[18, 21, 31, 33, 34], [7, 8, 20]]);
   });
 });
 
@@ -129,13 +147,18 @@ describe('the gate on the 34 rows: `accept` not reported, `error` and `unchanged
       }
       expect(got).toHaveLength(variants(c).length);
       for (const line of lines) expect(line).toBeGreaterThan(0);
-      for (const ps of got) {
+      got.forEach((ps, i) => {
         if (c.verdict === 'accept') expect(ps).toEqual([]);
         else {
           expect(ps).toHaveLength(1);
           expect(ps[0]).toMatch(new RegExp(`^spec-cell-value ${c.table}: column ${c.column} \\(`));
+          // The message as the `gate` column says it: the cell is no list of codes (the message as before), or the code
+          // whose bracket is reported.
+          if (notAList(c)) expect(ps[0]).toMatch(/ is not a list of codes$/);
+          const code = reportedCode(c, i);
+          if (code !== undefined) expect(ps[0]).toContain(code);
         }
-      }
+      });
     });
   }
 });
@@ -184,7 +207,6 @@ describe('the reading on the 34 rows', () => {
 
 describe('the findings, the samples of the start record\'s reproduction (D1)', () => {
   const r = rules();
-  const whole = (rows: string[][]) => ['# kalyx 目标全集', '', '## 覆盖核对', '', '### 整体落点', '', ...table(['版本', '代码', '个数'], rows)].join('\n');
 
   it('DD-279: L09 reports the bracket that is no instantiation id and reads the other codes of its row', () => {
     const page = whole([['0.2', 'X1（说明）、X2（`kalyx/0.2/V00`）', '2']]);
@@ -229,5 +251,55 @@ describe('the findings, the samples of the start record\'s reproduction (D1)', (
     expect([cells('G1'), cells('G2'), cells('G3')?.versions]).toEqual([undefined, undefined, ['kalyx@0.3']]);
     // The old field as before.
     expect(read.items.find(i => i.id === 'scope:kalyx:G1')?.versions).toEqual(['kalyx@0.3+']);
+  });
+});
+
+describe('the gate\'s 个数 (T37, L09) counts the codes outside brackets, nested ones too, as the reading\'s check does', () => {
+  const r = rules();
+
+  it('T37 KO01（a（b）、c）、KO02 and L09 B1（a（b）、c）、B2 are two codes: the cell\'s one problem and no 个数 problem', () => {
+    const cell = 'KO01（a（b）、c）、KO02';
+    const codes = krepiPage(cell, '2');
+    expect(at(tableProblems('plans/krepi-target-codes.md', parseMd(codes), r, false), lineOf(codes, '| 0.2 |'))).toEqual([
+      'spec-cell-value T37: column 代码 (代码列表): KO01 is followed by a bracket (the codes of this column take none)',
+    ]);
+    // The reading's check of 代码清单 lists the same two, the codes landing in 0.2.
+    const read = parseKrepiCodes(codes, 'plans/krepi-target-codes.md', ctx, cellReading('krepi', KREPI));
+    expect(read.diagnostics.filter(d => d.src?.line === lineOf(codes, '| 0.2 |')).map(d => d.code)).toEqual([]);
+    const page = whole([['0.3', 'B1（a（b）、c）、B2', '2']]);
+    expect(at(tableProblems('plans/kalyx-target-scope.md', parseMd(page), r, false), lineOf(page, '| 0.3 |'))).toEqual([
+      'spec-cell-value L09: column 代码 (代码列表): "a（b）" in the bracket after B1 is no instantiation id (the bracket after a code holds instantiation ids only, separated by 、)',
+    ]);
+  });
+
+  it('a 个数 other than the codes outside brackets is reported (the control of the case above)', () => {
+    const codes = krepiPage('KO01（a（b）、c）、KO02', '3');
+    expect(at(tableProblems('plans/krepi-target-codes.md', parseMd(codes), r, false), lineOf(codes, '| 0.2 |')).filter(p => p.startsWith('spec-cell-constraint'))).toEqual([
+      'spec-cell-constraint T37: 个数 3, 2 codes listed',
+    ]);
+    const page = whole([['0.3', 'B1（a（b）、c）、B2', '3']]);
+    expect(at(tableProblems('plans/kalyx-target-scope.md', parseMd(page), r, false), lineOf(page, '| 0.3 |')).filter(p => p.startsWith('spec-cell-constraint'))).toEqual([
+      'spec-cell-constraint L09: 个数 3, 2 codes listed',
+    ]);
+  });
+});
+
+describe('the spec\'s code list columns: only L09\'s takes a bracket after a code (the gate\'s CODE_LIST_NOTES_TYPE)', () => {
+  const REAL_SPEC = readFileSync(join(ROOT, 'docs/governance/metadata.md'), 'utf8');
+  /** The columns of value type 代码列表 on a spec page, as `<type> <column>`, and the types whose 说明 cell of one writes 实例化编号的括注. */
+  const codeLists = (page: string) => {
+    const cols = [...parseTableSpec(page, parseCtx('0'.repeat(40))).spec!.types.values()]
+      .flatMap(t => t.columns.filter(c => c.valueType === '代码列表').map(c => ({ id: t.id, name: c.name, note: c.note })));
+    return { columns: cols.map(c => `${c.id} ${c.name}`).sort(), notes: cols.filter(c => c.note.includes('实例化编号的括注')).map(c => c.id) };
+  };
+
+  for (const [label, page] of [['docs/governance/metadata.md', REAL_SPEC], ['the fixture', SPEC]]) {
+    it(`${label}: 代码列表 is the 代码 column of T37, L09 and L11, and only L09's 说明 cell writes 实例化编号的括注`, () => {
+      expect(codeLists(page)).toEqual({ columns: ['L09 代码', 'L11 代码', 'T37 代码'], notes: ['L09'] });
+    });
+  }
+
+  it('the gate takes a bracket after a code in the type whose 说明 cell writes so', () => {
+    expect([CODE_LIST_NOTES_TYPE]).toEqual(codeLists(REAL_SPEC).notes);
   });
 });
