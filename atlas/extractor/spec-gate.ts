@@ -23,7 +23,9 @@
 //   (`spec-cell-required`), each cell by its value type (`spec-cell-value`) and the type-specific
 //   readings (`spec-cell-constraint`, key
 //   names and versions once per table among them), the three cells by lib/three-cells.ts, with the
-//   code catalogue's landing a subset of its split parts' versions. The status-row, finding and
+//   code catalogue's landing a subset of its split parts' versions, and the code lists by its `codeList`
+//   (L09's codes each followed by one bracket of instantiation ids at most, T37's and L11's by none;
+//   koine/0.3/A04/T01). The status-row, finding and
 //   decision tables (T08, T09, T12–T14) are judged as the spec writes them today.
 // - Projects in the ledger (koine/0.3/A05/T01 D3, inventory rows 52–55; ADR-0076 decision 10, ADR-0080
 //   decision 21): the projects whose row of the effectivity table (T55, docs/governance/tracking.md)
@@ -56,7 +58,7 @@ import { categoriesOf, isFrozenMaterial, parseDocumentRules, type DocumentRules 
 import { LEGACY_HEADERS } from './lib/legacy.ts';
 import { budgetScales, enumeration, parseTableSpec, readTableSpec, SPEC_PAGE, withTableSpec, type TableSpec, type TableType } from './lib/spec.ts';
 import {
-  codeProject, entryCodeProblems, isEntryRef, isPrerequisiteRef, isWorkRef, landingProblems, landingVersions, milestoneShapeOf, prerequisiteProblems,
+  codeList, codeProject, entryCodeProblems, isEntryRef, isPrerequisiteRef, isWorkRef, landingProblems, landingVersions, milestoneShapeOf, prerequisiteProblems,
   readThreeCellWords, splitOutside, taskShapeOf, type ThreeCellWords,
 } from './lib/three-cells.ts';
 import { readTsv, tsvItems, tsvValue } from './lib/tsv.ts';
@@ -570,8 +572,13 @@ export function cellProblem(vt: string, raw: string, plain: string, required: bo
       return c.links > 0 ? undefined : 'no Markdown link';
     case '代码':
       return isCode(raw, c.project, r) ? undefined : `"${v}" is not a code of ${c.project ?? 'any project'}`;
-    case '代码列表':
-      return parenless(plain).split('、').every(x => isCode(x.trim(), c.project, r)) ? undefined : `"${v}" is not a list of codes`;
+    case '代码列表': {
+      // L09's codes may each be followed by a bracket of instantiation ids; T37's and L11's by none (koine/0.3/A04/T01).
+      const items = codeList(plain, x => isCode(x, c.project, r), projectKeys(r), c.id === 'L09');
+      if (!items) return `"${v}" is not a list of codes`;
+      const bad = items.flatMap(x => (x.problem ? [x.problem] : []));
+      return bad.length > 0 ? bad.join('; ') : undefined;
+    }
     case '引用列表':
       return splitOutside(parenless(plain), '、').every(x => isRef(x, r) || isEntryRef(x, projectKeys(r))) ? undefined : `"${v}" is not a list of references`;
     case '键名':

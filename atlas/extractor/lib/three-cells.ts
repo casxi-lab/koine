@@ -29,6 +29,12 @@
 //   own).
 // - The code catalogue's landing is a subset of the union of its split parts' versions
 //   (`landingVersions`; krepi's 〔表外〕 parts are left out of the union).
+// - A code list cell (the value type 代码列表) is codes separated by 、 (`codeList`; koine/0.3/A04/T01): in kalyx's
+//   整体落点 (L09) each code may be followed by one bracket of instantiation ids, in the landing notes' shape; krepi's
+//   代码清单 (T37) and kyto's 条目表 (L11) write no bracket after a code. A code whose brackets are not so is the
+//   cell's problem, and is not read while the other codes of the cell are (L09's unit of reading is the code, each an
+//   entity of its own; L11's the cell); a piece that is no code (a bracket before a code or between two) makes the
+//   cell no code list, read as nothing.
 //
 // The extractor reads the values of a cell written so (koine/0.3/A02/T00 D1; the `read…` functions at the
 // end, into ScopeCells of shared/model.ts): only a cell that is written as the grammar says as a whole,
@@ -395,6 +401,48 @@ export function entryCodeProblems(cell: string, w: ThreeCellWords, codeShape: (c
         if (item) out.push(item);
         if (b) out.push(...codeListProblems(b.inner, w, codeShape));
       } else out.push(...codeListProblems(part, w, codeShape));
+    }
+  }
+  return out;
+}
+
+/** One code of a code list cell (`codeList`): the code and the bracket after it, or why its brackets are not taken. */
+export interface CodeListItem {
+  code: string;
+  /** The bracket after the code as written (L09: instantiation ids), when it is taken. */
+  note?: string;
+  /** Why the brackets after the code are not taken, when they are not: the gate reports it, and the code is not read. */
+  problem?: string;
+}
+
+/**
+ * A code list cell (the value type 代码列表; koine/0.3/A04/T01) by code: codes separated by 、 outside brackets, each maybe
+ * followed by brackets (`trailingBracket`, from the last one back; a space before them is taken, as `trailingBracket`
+ * takes it after a landing cell's head). With `notes` (kalyx's 整体落点, L09: 各代码之后可带实例化编号的括注) a code may
+ * have one bracket, of instantiation ids separated by 、, each one by `instantiationIds` (the shape of the landing cell's
+ * notes, OD-D362: by shape, of any project of `projects`, not by definition); without it (krepi's 代码清单 T37, kyto's
+ * 条目表 L11, where the spec writes no bracket) a code has none. A code whose brackets are not so has a `problem`, the
+ * other codes of the cell are taken. Undefined when a piece is no code followed by brackets (a bracket before a code or
+ * between two, an ASCII or half bracket, no code at all): the cell is then no code list as a whole.
+ */
+export function codeList(cell: string, codeShape: (c: string) => boolean, projects: readonly string[], notes: boolean): CodeListItem[] | undefined {
+  const out: CodeListItem[] = [];
+  for (const piece of splitOutside(cell.replace(/`/g, '').trim(), '、')) {
+    let code = piece;
+    const brackets: string[] = [];
+    for (let b = trailingBracket(code); b; b = trailingBracket(code)) {
+      brackets.unshift(b.inner);
+      code = b.before;
+    }
+    if (!codeShape(code)) return undefined;
+    if (brackets.length === 0) out.push({ code });
+    else if (!notes) out.push({ code, problem: `${code} is followed by a bracket (the codes of this column take none)` });
+    else if (brackets.length > 1) out.push({ code, problem: `${code} is followed by ${brackets.length} brackets (one, of instantiation ids, at most)` });
+    else if (brackets[0].trim() === '') out.push({ code, problem: `the bracket after ${code} is empty` });
+    else {
+      const bad = splitOutside(brackets[0], '、').find(x => !isWorkId(x, projects));
+      out.push(bad === undefined ? { code, note: brackets[0] }
+        : { code, problem: `"${bad}" in the bracket after ${code} is no instantiation id (the bracket after a code holds instantiation ids only, separated by 、)` });
     }
   }
   return out;
