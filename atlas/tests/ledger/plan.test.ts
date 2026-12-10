@@ -209,7 +209,7 @@ describe('the agent\'s guards on the plan view (no 73)', () => {
     });
     return { agent, server };
   }
-  const submit = (agent: Agent, events: unknown[]) => agent.handle({ op: 'submit', cwd: '/w/worktrees/koine/0.3-a03-t01-b1', actor: ACTOR, events });
+  const submit = (agent: Agent, events: unknown[]) => agent.handle({ op: 'submit', actor: ACTOR, events }, '/w/worktrees/koine/0.3-a03-t01-b1');
 
   it('opening a batch and proposing a start are judged by the slots, the dependencies and the last record; none answers plan-unknown', LIMIT, async () => {
     const server = new FakeServer();

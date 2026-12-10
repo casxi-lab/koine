@@ -1,5 +1,6 @@
 // Which project a writer works for (写入者, 认项目; ADR-0076 decision 5): the ledger agent reads it
-// from the working directory the writing tool reports (inventory rows 51–54). The path must be
+// from the working directory of the process on its socket (inventory rows 51–54; koine/0.3/A05/T03 D3,
+// DD-278: socket.ts, through the working-directory helper), the writing tool from its own. The path must be
 // absolute and normalised (no `.`, `..`, doubled or trailing `/`) and lie in a worktree
 // `<worktrees>/<repository>/<topic>`:
 // - an implementation repository's worktree is that repository's project (`worktrees/kalyx/x`);
@@ -8,9 +9,8 @@
 // - anything else is outside a worktree (a main checkout `repos/<repository>`, `Calculator/`): task
 //   events are refused there, events of no task wait unsigned for the next run in a worktree;
 // - from `tools/skills/` or the `skills-live` worktree the writer is refused outright.
-// Residual (OD-D232, question 1): the agent's own user cannot read the owner's processes' working
-// directories, so the path is the one the tool reports; the socket's peer check says only that the
-// owner's user is calling.
+// The agent's own user cannot read the owner's processes' working directories (OD-D232 question 1,
+// OD-D380): the helper that runs as the owner's user reads them for it (OD-D388).
 
 import path from 'node:path';
 

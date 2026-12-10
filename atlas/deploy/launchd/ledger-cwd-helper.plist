@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!-- TEMPLATE, not installed: the repository installs nothing (installing the helper is a deployment
+     item, deploy/README.md, Ledger agent, with the owner's approval; koine/0.3/A05/T03, OD-D388).
+     The ledger agent's working-directory helper as a system daemon running as the owner's user, kept
+     alive: it tells the agent the working directory of one of the owner's processes and nothing else.
+     Replace @OWNER@ (the owner's user name), @NODE@ (the absolute path of the Node runtime root owns,
+     the agent's), @HELPER@ (the bundled helper, `npm run -s ledger:cwd-helper:bundle`, in the
+     root-owned directory beside the agent's bundle), @SOCKET@ (the helper's socket, in a directory of
+     the owner's user whose group is the agent's group, mode 0750), @AGENT_UID@ (the agent's uid),
+     @PEERCRED@ (the installed peercred.node, the agent's) and @LOG@ (a file of the owner's user), copy
+     it as root to /Library/LaunchDaemons/casxi.ledger-cwd-helper.plist (root:wheel, 0644), then
+       launchctl bootstrap system /Library/LaunchDaemons/casxi.ledger-cwd-helper.plist -->
+<plist version="1.0">
+<dict>
+  <key>Label</key><string>casxi.ledger-cwd-helper</string>
+  <key>UserName</key><string>@OWNER@</string>
+  <key>ProgramArguments</key>
+  <array>
+    <string>@NODE@</string>
+    <string>@HELPER@</string>
+    <string>--socket</string><string>@SOCKET@</string>
+    <string>--agent-uid</string><string>@AGENT_UID@</string>
+    <string>--peercred</string><string>@PEERCRED@</string>
+  </array>
+  <key>EnvironmentVariables</key>
+  <dict>
+    <key>PATH</key><string>/usr/bin:/bin:/usr/sbin:/sbin</string>
+  </dict>
+  <key>KeepAlive</key><true/>
+  <key>RunAtLoad</key><true/>
+  <key>Umask</key><integer>63</integer>
+  <key>StandardOutPath</key><string>@LOG@</string>
+  <key>StandardErrorPath</key><string>@LOG@</string>
+</dict>
+</plist>

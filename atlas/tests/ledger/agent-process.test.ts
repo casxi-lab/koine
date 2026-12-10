@@ -180,7 +180,7 @@ describe('the agent\'s TMPDIR (H1) and state directory (verification r2, L3)', (
 
 describe('the bundled agent (H1)', () => {
   /** Bundle the agent, write its secrets and config, start it; resolve once it listens or exits, or after 15 s ('no answer', killed). */
-  async function start(o: { tmpMode: number; owner: number; configMode?: number; peercred?: string | null; stateMode?: number }) {
+  async function start(o: { tmpMode: number; owner: number; configMode?: number; peercred?: string | null; stateMode?: number; cwdHelper?: string | null }) {
     const d = tmp();
     const bundle = path.join(d, 'ledger-agent.mjs');
     const out = execFileSync(process.execPath, [path.join(ATLAS, 'ledger', 'agent', 'bundle.mjs'), bundle], { encoding: 'utf8', cwd: ATLAS });
@@ -208,6 +208,8 @@ describe('the bundled agent (H1)', () => {
       socket: path.join(sockDir, 's'), owner: o.owner, worktrees: '/w/worktrees', server: 'http://127.0.0.1:9',
       tokenFile: secret('token', 't'.repeat(40)), keyFile: secret('key.pem', privateKey.export({ type: 'pkcs8', format: 'pem' }) as string),
       state: path.join(d, 'state'), koine: clone, ...(o.peercred === null ? {} : { peercred: o.peercred ?? PEERCRED_PATH }),
+      // the working-directory helper's socket (koine/0.3/A05/T03 D3); asked per request, not at the start
+      ...(o.cwdHelper === null ? {} : { cwdHelper: o.cwdHelper ?? path.join(d, 'cwd', 's') }),
     }));
     chmodSync(config, o.configMode ?? 0o644);
     // Only Node and the bundle: no node_modules beside it, run from the bundle's directory.
@@ -268,7 +270,12 @@ describe('the bundled agent (H1)', () => {
     const state = await start({ tmpMode: 0o700, owner: process.getuid!(), stateMode: 0o755 });
     expect(state.state).toBe(1);
     expect(state.err()).toMatch(/state .* has mode 755, not 700/);
-  }, 120000);
+    for (const cwdHelper of [null, 'cwd/s']) {
+      const helper = await start({ tmpMode: 0o700, owner: process.getuid!(), cwdHelper });
+      expect(helper.state).toBe(1);
+      expect(helper.err()).toMatch(/no absolute path for cwdHelper/);
+    }
+  }, 180000);
   it('the same commit gives the same bundle from atlas/ and from the repository root (verification L-c)', () => {
     const d = tmp();
     const a = execFileSync(process.execPath, [path.join(ATLAS, 'ledger', 'agent', 'bundle.mjs'), path.join(d, 'a.mjs')], { encoding: 'utf8', cwd: ATLAS });

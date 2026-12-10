@@ -179,8 +179,11 @@ describe('the floor and the voids (no 129, 128\'s drafts)', () => {
     const rev = r.git('rev-parse', 'HEAD').trim();
     // the rollback pull request, merged: the page's floor of OD-D is 310
     r.merge(Object.fromEntries((await prepare({ repo: r.work, rev, project: 'koine', day: '2026-12-07', nextItems: () => [] })).files));
-    const o = { repo: r.work, project: 'koine', socket: path.join(r.dir, 'no-agent.sock'), cwd: r.work, commit: 'c'.repeat(40) };
-    const args = ['--project', 'koine', '--repo', r.work, '--submit', o.socket, '--cwd', r.work, '--commit', o.commit];
+    const o = { repo: r.work, project: 'koine', socket: path.join(r.dir, 'no-agent.sock'), commit: 'c'.repeat(40) };
+    const args = ['--project', 'koine', '--repo', r.work, '--submit', o.socket, '--commit', o.commit];
+    // there is no --cwd: step 2 runs in the session's worktree (koine/0.3/A05/T03 D3)
+    expect(await rollback([...args, '--cwd', r.work])).toBe(2);
+    expect(await rollback([...args, `--cwd=${r.work}`])).toBe(2);
     // the floor is the ledger's: on to the agent (there is none here)
     const reached = await submit(o).catch((e: unknown) => e);
     expect(reached).toBeInstanceOf(Error);
