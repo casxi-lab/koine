@@ -12,8 +12,10 @@
 # info 不挡。同一入口另有台账快照的核对与“台账引用”一步（台账生效表中为“台账”的项目，其记录中的号对照导出
 # 分支 ledger 上的租约与下限、签名对照所读提交第一父上的公钥目录，指向页在例外节之外不改），都读检出时取到的
 # origin/ledger，没有这个分支或公钥时只报 info。镜像的构建、冒烟与发布仍由 atlas-image.yml 承担。
-# 各段打印起止时刻与秒数，最后一步汇总，作时长的读数。时限 18 分钟：开工时 runner 上的读数（抽取器与 3 片单元
-# 测试并行，两次运行最长 682 秒）加 50%，上限 20 分钟（progress/history/koine/2026-12-08-a01-t03-plan-change.md）。
+# 各段打印起止时刻与秒数，最后一步汇总，作时长的读数。时限 20 分钟，即 OD-D314 所定的上限：原按开工时 runner
+# 上的读数（抽取器与 3 片单元测试并行，两次运行最长 682 秒）加 50% 定为 18 分钟
+# （progress/history/koine/2026-12-08-a01-t03-plan-change.md），用时逼近之后由负责人提到上限
+# （OD-D400，progress/history/koine/2026-12-09-a04-t02-plan-change.md）。
 # action 按完整提交 SHA 钉住，注释写版本。
 name: check
 
@@ -37,7 +39,7 @@ jobs:
   check:
     name: check
     runs-on: ubuntu-24.04-arm
-    timeout-minutes: 18
+    timeout-minutes: 20
     permissions:
       contents: read
     env:
