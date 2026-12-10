@@ -438,7 +438,7 @@ pub trait ScratchContext {
 **前置条件**
 
 - 锚 K3：kalyx 0.3 的 O-ENV、O-PRG 与 P3（kalyx 0.1 没有会话与绑定）。
-- 0.4 的部分：锚 P2，krepi 0.2「文档与 GUI 桥接」的文档服务（IF-12 的 krepi 一侧含“Scratchpad 隔离”：`casxi-build@51cefbdc:docs/architecture/interfaces.md:22`「文档/问题/页/区域、Scratchpad 隔离、源/环境/设置版本」）；W 域的 W15 文档客户端（0.4）。
+- 0.4 的部分：锚 P2，krepi 0.2「文档与 GUI 桥接」的文档服务（IF-12 的 krepi 一侧含“Scratchpad 隔离”：`koine@dc7e16bc:docs/architecture/interfaces.md:27`「文档/问题/页/区域、Scratchpad 隔离、源/环境/设置版本」）；W 域的 W15 文档客户端（0.4）。
 - 负责人 2026-11-09 已定（B47、B60、B61）。
 - IF-12 的逐版登记（N17）：上下文中绑定的表示（名字、种类、值或定义、版本）与生命周期。
 
@@ -660,7 +660,7 @@ pub enum StructEdit {
 }
 ```
 
-结果：结构操作经 W15 作为语义编辑提交，结果是新版本，或可区分的拒绝（上限、冲突、版本过期）；跨问题的复制与移动先走 N06 的复制计划。区域可选的应用种类来自 krepi 的静态应用登记，应用描述含提供的区域类型（`casxi-build@51cefbdc:docs/architecture/interfaces.md:21`「应用描述的显示字段（显示名、图标、入口、默认打开者、提供的区域类型与应用间调用」）。
+结果：结构操作经 W15 作为语义编辑提交，结果是新版本，或可区分的拒绝（上限、冲突、版本过期）；跨问题的复制与移动先走 N06 的复制计划。区域可选的应用种类来自 krepi 的静态应用登记，应用描述含提供的区域类型（`koine@dc7e16bc:docs/architecture/interfaces.md:26`「应用描述的显示字段（显示名、图标、入口、默认打开者、提供的区域类型与应用间调用」）。
 
 **前置条件**
 
@@ -1346,7 +1346,7 @@ pub enum DragEdit { SetSource { region: RegionId, content: TypedBytes }, Assign 
 **前置条件**
 
 - 图形视图在结构化数学版：锚 K7（kalyx 0.7 的可靠采样）、kamp 与 kyklo 的分界 ADR 与 kamp 立项。负责人 2026-11-09 已定（B67、B68）：图形视图的产品级最早时点在锁定 kalyx 0.7 之后；框架提供坐标平面（C06），kamp 渲染图层；追踪、拖动与图例的归属留给分界 ADR。
-- N10 的联动；N08 的同页分屏（同页放置要它，否则只能新建页）；W13 的应用间调用与应用描述中“应用间调用”的字段（`casxi-build@51cefbdc:docs/architecture/interfaces.md:21`）。
+- N10 的联动；N08 的同页分屏（同页放置要它，否则只能新建页）；W13 的应用间调用与应用描述中“应用间调用”的字段（`koine@dc7e16bc:docs/architecture/interfaces.md:26`）。
 - 负责人 2026-11-09 已定（B45）：图形区域是提供方自己的 surface，由桌面环境平铺。
 - 定义的改写要读回：kalyx 0.7 的 P1 结构化输出之前用显示文本读回（E07），之后按 E11 与 Y06 的分界。
 
@@ -1382,7 +1382,7 @@ pub enum DragEdit { SetSource { region: RegionId, content: TypedBytes }, Assign 
 
 **功能描述**
 
-以 kosmo 的固定提交逐版登记 kosmo 的 IF-12 值表示需求：kosmo 保存或交换的内容要类型化值与文档服务提供什么。IF-12 的定义：`casxi-build@51cefbdc:docs/architecture/interfaces.md:22`「文档/问题/页/区域、Scratchpad 隔离、源/环境/设置版本、类型化变量/单位/矩阵/表格；增量依赖、纯计算缓存键/上限与版本提交」。krepi 0.2「文档与 GUI 桥接」以它为前提：`casxi-build@51cefbdc:plans/krepi-target-scope.md:290`「CAS 与 kosmo 的值表示需求以固定提交登记」。负责人 2026-11-09 已定（B28）：逐版登记，每个改变保存或交换内容的 kosmo 版本更新需求文档并追加登记行，krepi 实例化前自由更新，之后按接口变更流程并经 krepi 确认；kosmo 登记框架与 kosmo 仓库内应用的需求，kamp、kyklo、krino 与数据应用在各自立项时补登。
+以 kosmo 的固定提交逐版登记 kosmo 的 IF-12 值表示需求：kosmo 保存或交换的内容要类型化值与文档服务提供什么。IF-12 的定义：`koine@dc7e16bc:docs/architecture/interfaces.md:27`「文档/问题/页/区域、Scratchpad 隔离、源/环境/设置版本、类型化变量/单位/矩阵/表格；增量依赖、纯计算缓存键/上限与版本提交」。krepi 0.2「文档与 GUI 桥接」以它为前提：`casxi-build@51cefbdc:plans/krepi-target-scope.md:290`「CAS 与 kosmo 的值表示需求以固定提交登记」。负责人 2026-11-09 已定（B28）：逐版登记，每个改变保存或交换内容的 kosmo 版本更新需求文档并追加登记行，krepi 实例化前自由更新，之后按接口变更流程并经 krepi 确认；kosmo 登记框架与 kosmo 仓库内应用的需求，kamp、kyklo、krino 与数据应用在各自立项时补登。
 
 需求文档在 kosmo 中只写技术内容：`koine@036c1059:plans/kosmo.md:34`「所以 IF-12 需求文档与 IF-03 的 kosmo 侧规则在 kosmo 中只写技术内容，代码与 kosmo 文档的对应只记在本仓库。」版本与代码的对照只记在 casxi-build 的接口表。
 
@@ -1406,7 +1406,7 @@ casxi-build 接口表中的一行：版次、`kosmo@<40 位 SHA>:<路径>`、条
 **理论基础**
 
 - 消费方先写需求、提供方据此设计并冻结契约：IF-12 的提供方是 krepi，kosmo 是消费方之一；需求越早以固定提交出现，krepi 0.2 的实例化越有依据。
-- 版本化、类型化与有界：`casxi-build@51cefbdc:docs/architecture/interfaces.md:76`「版本化、类型化和有界原则已定，具体 schema 随接口实现冻结」；登记项只增，改变已有项的含义时，对应内容类型的主版本加一（与 Protocol Buffers“字段号不复用”同一原则）。
+- 版本化、类型化与有界：`koine@dc7e16bc:docs/architecture/interfaces.md:83`「版本化、类型化和有界原则已定，具体 schema 随接口实现冻结」；登记项只增，改变已有项的含义时，对应内容类型的主版本加一（与 Protocol Buffers“字段号不复用”同一原则）。
 - 需求按版本增长：锚 K3 带来类型化值、绑定与依赖；接上文档服务带来结构、语义编辑与提交历史；结构化数学版带来单位、结构化输入输出与库引用。
 
 **实际应用**
@@ -1441,7 +1441,7 @@ casxi-build 接口表中的一行：版次、`kosmo@<40 位 SHA>:<路径>`、条
 1. 登记项与 kosmo 的类型或测试一一对应（`kosmo/0.1/F04/T01` D1 已要求指向类型或测试名）。
 2. 每版的增删改由脚本比对上一版的条目清单，写进登记行。
 3. kosmo 文档中不写计划代码与私有仓库名（`kosmo/0.1/F04/T01` D3 的检索为 0）；版本与代码的对照只在 casxi-build。
-4. krepi 实例化「文档与 GUI 桥接」之后，改动走接口变更流程：`casxi-build@51cefbdc:docs/architecture/interfaces.md:50`「在本文件或相关设计决策说明变更原因、受影响仓库及兼容策略。」并取得 krepi 的确认。
+4. krepi 实例化「文档与 GUI 桥接」之后，改动走接口变更流程：`koine@dc7e16bc:docs/architecture/interfaces.md:57`「在本文件或相关设计决策说明变更原因、受影响仓库及兼容策略。」并取得 krepi 的确认。
 5. kosmo 0.1 状态页的 UD-13（“以后”清单漏了复数、几何对象与证明对象）在 `kosmo/0.1/F04/T01` D2 处置；几何对象等值种类在 kosmo 之外没有提出方，kosmo 只登记显示与编辑所需的字段。
 6. 编码版本标签与未知版本的处理是 v2 的必填项：kosmo 链接的 kalyx 与 krepi 锁定的 kalyx 若不同版（依赖集对齐所防的情形），这两项决定能否安全地降级。
 
@@ -1465,7 +1465,7 @@ casxi-build 接口表中的一行：版次、`kosmo@<40 位 SHA>:<路径>`、条
 
 **功能描述**
 
-IF-06 的参与方含 ui：`casxi-build@51cefbdc:docs/architecture/interfaces.md:16`「EL0 VFS/bundle/tmpfs、目录授权与真实短 I/O；写完成/原子可见/耐久分开，结果未知可查询」。kosmo 一侧的义务（研究的推断，写进 kosmo 的设计规则与 IF-12 的保存部分）：
+IF-06 的参与方含 ui：`casxi-build@51cefbdc:docs/architecture/interfaces.md:16`「EL0 VFS/bundle/tmpfs、目录授权与真实短 I/O；写完成/原子可见/耐久分开，结果未知可查询」（现行见 `koine@dc7e16bc:docs/architecture/interfaces.md:21`）。kosmo 一侧的义务（研究的推断，写进 kosmo 的设计规则与 IF-12 的保存部分）：
 
 1. 文档只经文档服务读写：kosmo 不直接写文档文件；保存、打开、重命名、删除文档都是文档服务的请求，崩溃一致性只在一处实现。
 2. 保存状态的四种结果：写完成、原子可见、耐久、结果未知，界面分别表达；tmpfs 阶段显示“未持久”；结果未知时按请求身份查询。

@@ -1,5 +1,5 @@
 // The reading options of `npm run sync` (extractor/main.ts parseSyncArgs): `--ref <key>=<rev>`,
-// `--worktree <dir>`, `--void-adr <nnnn>` and `--ledger-review <file>`, and the usage errors (exit code 2).
+// `--worktree <dir>`, `--void-adr <nnnn>`, `--ledger-review <file>` and `--diff-list <file>`, and the usage errors (exit code 2).
 
 import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
@@ -18,6 +18,10 @@ describe('npm run sync options', () => {
 
   it('resolves --ledger-review, the periodic review\'s result file, from the current directory (koine/0.3/A05/T01 D4)', () => {
     expect(parseSyncArgs(['--ledger-review', 'r.json'])).toEqual({ revs: {}, ledgerReview: resolve('r.json') });
+  });
+
+  it('resolves --diff-list, the file of the diff list, from the current directory (koine/0.3/A02/T00 D3)', () => {
+    expect(parseSyncArgs(['--diff-list', 'd.tsv'])).toEqual({ revs: {}, diffList: resolve('d.tsv') });
   });
 
   it('resolves --worktree from the current directory', () => {
@@ -49,5 +53,10 @@ describe('npm run sync options', () => {
   it('takes the ADR numbers voided in the ledger as --void-adr <nnnn> (koine/0.3/A05/T01, row 43)', () => {
     expect(parseSyncArgs(['--void-adr', '0099', '--void-adr=0101'])).toEqual({ revs: {}, voidAdrs: [99, 101] });
     for (const v of ['99', '0000', 'ADR-0099', '00999']) expect(() => parseSyncArgs(['--void-adr', v]), v).toThrow(/expected an ADR number of four digits/);
+  });
+
+  it('takes the ADR numbers the ledger still leases as --leased-adr <nnnn> (DD-265)', () => {
+    expect(parseSyncArgs(['--leased-adr', '0100', '--void-adr', '0099', '--leased-adr=0102'])).toEqual({ revs: {}, voidAdrs: [99], leasedAdrs: [100, 102] });
+    for (const v of ['99', '0000', 'ADR-0099', '00999']) expect(() => parseSyncArgs(['--leased-adr', v]), v).toThrow(/--leased-adr .*expected an ADR number of four digits/);
   });
 });

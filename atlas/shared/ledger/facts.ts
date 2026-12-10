@@ -7,8 +7,11 @@
 // - when each wait in force was set (its seq), for koine's pass-over of the first to arrive;
 // - the claims pending per subject (a proposal not yet confirmed or rejected), shown only;
 // - the seq of each record's `record.merged` (the order the records merged, 0.3's DD-207);
-// - the findings and their 承接任务: the imported `finding.row` facts in force (genesis.ts); the
-//   findings of `finding.*` events join them when their projection is in atlas/shared (batch 2).
+// - the findings and their 承接任务: the projection's findings (projection.ts; koine/0.3/A03/T01 batch
+//   3), but a row the import holds OPEN outside the table of open findings (等补记录: OPEN until its
+//   backfill record merges, ADR-0082 decision 18) reads as not open while the projection holds it
+//   OPEN, after a note, a grade or a claim on it too (review 1, H-2), so it runs no reserved row; once
+//   a confirmation or the row imported again changes its state, the projection's state is read.
 
 import { genesisStep, type Fact } from './genesis.ts';
 import type { FindingFacts, LedgerFacts, TaskFacts } from './next.ts';
@@ -24,8 +27,11 @@ export interface FactsIndex {
   /** Record path → the seq of its `record.merged`. */
   merged: ReadonlyMap<string, number>;
   /** Per project. */
-  findings: ReadonlyMap<string, readonly FindingFacts[]>;
+  findings: ReadonlyMap<string, readonly IndexedFinding[]>;
 }
+
+/** An imported finding row as the index keeps it; `awaiting`: OPEN outside the table of open findings (等补记录). */
+export interface IndexedFinding extends FindingFacts { awaiting: boolean }
 
 const isObj = (v: unknown): v is Record<string, unknown> => v !== null && typeof v === 'object' && !Array.isArray(v);
 const strList = (v: unknown): string[] => (Array.isArray(v) ? v.filter((x): x is string => typeof x === 'string') : []);
@@ -83,13 +89,14 @@ export class FactsIndexer {
   index(): FactsIndex {
     const claims = new Map<string, Set<string>>();
     for (const p of this.pending.values()) claims.set(p.subject, (claims.get(p.subject) ?? new Set()).add(p.claim));
-    const findings = new Map<string, FindingFacts[]>();
+    const findings = new Map<string, IndexedFinding[]>();
     for (const [project, facts] of this.facts) {
-      const list: FindingFacts[] = [];
+      const list: IndexedFinding[] = [];
       for (const f of facts.values()) {
         if (f.fact !== 'finding.row' || typeof f.value.id !== 'string') continue;
         const stage = typeof f.value.stage === 'string' ? f.value.stage.split('/')[1] : undefined;
-        list.push({ id: f.value.id, open: f.value.table === 'open' && f.value.state === 'OPEN', ...(stage ? { stage } : {}), assignees: strList(f.value.assignees) });
+        const awaiting = f.value.table !== 'open' && f.value.state === 'OPEN';
+        list.push({ id: f.value.id, open: f.value.state === 'OPEN' && !awaiting, ...(stage ? { stage } : {}), assignees: strList(f.value.assignees), awaiting });
       }
       findings.set(project, list);
     }
@@ -148,7 +155,16 @@ export function ledgerFacts(spec: LedgerSpec, g: Group, project: string, indexOf
     },
     ...(slots !== undefined ? { slots } : {}),
     get findings() {
-      return ix()?.findings.get(project) ?? [];
+      // The projection's findings of the project; an imported row awaiting its backfill record is not open while the projection holds it OPEN.
+      const imported = new Map((ix()?.findings.get(project) ?? []).map(f => [f.id, f]));
+      const out: FindingFacts[] = [];
+      for (const [id, f] of Object.entries(g.findings)) {
+        if (ownerOf(spec, id) !== project) continue;
+        const awaiting = imported.get(id)?.awaiting === true;
+        out.push({ id, open: f.state === spec.finding.open && !awaiting, ...(f.stage.includes('/') ? { stage: f.stage.split('/')[1] } : {}), assignees: f.assignees });
+        imported.delete(id);
+      }
+      return [...out, ...[...imported.values()].map(({ awaiting: _, ...row }) => row)];
     },
     decisions,
     notices,

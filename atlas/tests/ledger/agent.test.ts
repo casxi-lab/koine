@@ -134,7 +134,8 @@ describe('what the agent fills in (rows 55–58, 90)', () => {
     const { agent } = setup();
     const task = { session: 'task', label: 't' };
     expect(await agent.handle({ op: 'take', cwd: KOINE, actor: task, prefix: 'OD-D' })).toMatchObject({ ok: false, code: 'not-project-session' });
-    expect(await submit(agent, KOINE, [{ type: 'finding.register', subject: 'DD-300', payload: {} }], task)).toMatchObject({ outcomes: [{ code: 'not-project-session' }] });
+    const finding = { stage: 'koine/0.3', date: '2026-12-08', severity: '中', origin: 'o', text: 't', suggestion: 's', assignees: [] };
+    expect(await submit(agent, KOINE, [{ type: 'finding.open', subject: 'DD-300', payload: finding }], task)).toMatchObject({ outcomes: [{ code: 'not-project-session' }] });
     expect(await submit(agent, KOINE, [resume()], { ...task, role: 'proof' })).toMatchObject({ outcomes: [{ code: 'proof-not-by-project' }] });
     expect(await submit(agent, KOINE, [resume()], { ...ACTOR, role: 'proof' })).toMatchObject({ ok: true });
   });

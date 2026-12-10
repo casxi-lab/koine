@@ -42,12 +42,12 @@
 //   is `见台账`, not a state (no join-project-state-derived).
 
 import type {
-  Adr, Artifact, Backlinks, Batch, ChangeEvent, Checkpoint, Commit, Component, Confidence, Core, Criterion, Day, DeciderVia, Diagnostic,
+  Adr, Artifact, Backlinks, Batch, BundleIds, ChangeEvent, Checkpoint, Commit, Component, Confidence, Core, Criterion, Day, DeciderVia, Diagnostic,
   Doc, DocFields, DocShard, Edge, Entity, EntityId, Finding, FindingState, HistoryRecord, Milestone, OwnerDecision,
   Phase, Project, PullRequest, RepoInfo, ScopeItem, SearchDoc, Stage, StatusCounts, Tag, Task, Time, Timeline,
   Version, Work,
 } from '../shared/model.ts';
-import { parseWorkId, scanRefs, type IdKeys } from '../shared/ids.ts';
+import { parseWorkId, scanRefs } from '../shared/ids.ts';
 import { diag } from './lib/context.ts';
 import { batchKinds } from './lib/metadata.ts';
 import { archivedId, archivedProjects, liveIds, vocab } from './lib/vocab.ts';
@@ -90,8 +90,8 @@ export interface JoinInput {
   history?: HistoricalRegisters;
   /** Diagnostics of the run itself (repository context). */
   diagnostics?: Diagnostic[];
-  /** The keys of shared/ids.ts the run read from the table spec (Core.ids). */
-  ids?: IdKeys;
+  /** The keys of shared/ids.ts the run read from the table spec, and its founded projects (Core.ids). */
+  ids?: BundleIds;
   /** The ledger export read for the switched projects (lib/ledger-view.ts; koine/0.3/A05/T02 D3). */
   ledger?: LedgerView;
   /**
@@ -178,16 +178,20 @@ type Denominators = Map<string, { total?: number; counts?: number[]; record: Ent
  * else it stays where the text put it, or is dropped when it was loose. Several counters of one
  * criterion are never summed: the one with the denominator's total is the value, `text` keeps them
  * all, and `confidence` is 'low' when none fits the denominator. Each batch's `progress` (and its
- * record's) is rewritten to the result, so the matrix, the timeline and the record page agree.
+ * record's) is rewritten to the result, so the matrix, the timeline and the record page agree. A
+ * batch's counters are judged by `at(record)`, the denominators as they stood when its record was
+ * written (0.3's DD-211), when given, else by `denominators`.
  */
 export function assignCounters(
   keys: string[], batches: Batch[], records: readonly HistoryRecord[], denominators: Denominators,
+  at?: (record: EntityId) => Denominators,
 ): Map<string, Criterion['progress']> {
   const out = new Map<string, Criterion['progress']>();
-  const totalOf = (k: string) => denominators.get(k)?.total;
-  const fits = (k: string, m: number) => { const d = denominators.get(k); return !!d && (d.total === m || (d.counts ?? []).includes(m)); };
   const byKey = (a: string, b: string) => Number(a.slice(1)) - Number(b.slice(1)) || a.localeCompare(b);
   for (const b of batches) {
+    const den = at?.(b.record) ?? denominators;
+    const totalOf = (k: string) => den.get(k)?.total;
+    const fits = (k: string, m: number) => { const d = den.get(k); return !!d && (d.total === m || (d.counts ?? []).includes(m)); };
     const r = records.find(x => x.id === b.record);
     const entries: { key?: string; done: number; total: number; text: string; loose: boolean }[] = [];
     for (const [k, v] of Object.entries(b.progress)) {
@@ -199,7 +203,7 @@ export function assignCounters(
     }
     if (entries.length === 0) continue;
     for (const e of entries) {
-      if (e.key && denominators.has(e.key) && !fits(e.key, e.total)) {
+      if (e.key && den.has(e.key) && !fits(e.key, e.total)) {
         const alt = keys.filter(x => x !== e.key && totalOf(x) === e.total);
         if (alt.length === 1) e.key = alt[0];
       }
@@ -217,7 +221,7 @@ export function assignCounters(
       const pick = g.find(e => e.total === total) ?? g.find(e => fits(key, e.total)) ?? g[0];
       const text = uniq(g.map(e => e.text)).join('、');
       progress[key] = text;
-      const unsure = denominators.has(key) && !fits(key, pick.total);
+      const unsure = den.has(key) && !fits(key, pick.total);
       const list = out.get(key) ?? out.set(key, []).get(key)!;
       list.push({
         record: b.record, batch: b.n, done: pick.done, total: pick.total, ...(b.day ? { day: b.day } : {}),
@@ -729,6 +733,21 @@ export function join(input: JoinInput): JoinOutput {
   }
 
   const criteria = new Map(all<Criterion>('criterion').map(c => [c.id, c]));
+  // Denominators records state under a criterion reference (`<task>#Dn`, ADR-0081 decision 7), by task.
+  const stating = new Map<EntityId, { r: HistoryRecord; k: string; d: NonNullable<HistoryRecord['denominators']>[string] }[]>();
+  for (const r of records) {
+    if (r.fieldConfidence?.denominators !== 'front-matter') continue;
+    for (const [ref, d] of Object.entries(r.denominators ?? {})) {
+      const m = /^(.+)#(D[1-9]\d*)$/.exec(ref);
+      if (m) (stating.get(m[1]) ?? stating.set(m[1], []).get(m[1])!).push({ r, k: m[2], d });
+    }
+  }
+  /** Records in the order they were stated: day, the time they were added (the working tree's last), a start record after the others of one PR, path. */
+  const statedOrder = (a: HistoryRecord, b: HistoryRecord) => {
+    const added = (r: HistoryRecord) => (r.addedAt ? Date.parse(r.addedAt) : Number.MAX_SAFE_INTEGER);
+    return (a.day ?? '').localeCompare(b.day ?? '') || added(a) - added(b)
+      || Number(a.recordKind === 'start') - Number(b.recordKind === 'start') || a.id.localeCompare(b.id);
+  };
   for (const t of tasks) {
     const rs = recordsOf.get(t.id) ?? [];
     const primary = primaryOf.get(t.id) ?? [];
@@ -756,18 +775,41 @@ export function join(input: JoinInput): JoinOutput {
     t.batches = batches;
     // Criteria: first tick, counter progress, denominators.
     const starts = primary.filter(r => r.recordKind === 'start');
-    // Denominators from the latest start record that states them.
+    // Denominators (ADR-0081 decision 7; 0.3's DD-211): each criterion's from the latest record that
+    // states it, a start record of the task (its front matter, else its 分母清单) or any other record
+    // whose front matter writes `denominators`: one of the task's own under the criterion key, any
+    // record under the criterion reference (stating, above).
     const denominators = new Map<string, { total?: number; text?: string; counts?: number[]; record: EntityId }>();
-    for (const s of starts) for (const [k, d] of Object.entries(s.denominators ?? {})) denominators.set(k, { ...d, record: s.id });
-    const counters = assignCounters(t.criteria.map(id => criteria.get(id)?.key).filter((k): k is string => !!k), batches, primary, denominators);
+    const own = primary.filter(r => r.recordKind === 'start' || r.fieldConfidence?.denominators === 'front-matter')
+      .flatMap(r => Object.entries(r.denominators ?? {}).filter(([k]) => !k.includes('#')).map(([k, d]) => ({ r, k, d })));
+    const statements = [...own, ...(stating.get(t.id) ?? [])].sort((a, b) => statedOrder(a.r, b.r));
+    for (const x of statements) denominators.set(x.k, { ...x.d, record: x.r.id });
+    // A batch's counts are judged by the denominators as they stood when its record was written (a
+    // claim's denominator is the latest stated by then): those of the records stated no later than it
+    // (statedOrder), itself included, and of those added with it (the same day and time added: one
+    // PR, or both in the working tree), whatever their paths say; a criterion none of them states
+    // takes its first.
+    const recordOf = new Map(primary.map(r => [r.id, r]));
+    const addedWith = (a: HistoryRecord, b: HistoryRecord) => a.day === b.day && a.addedAt === b.addedAt;
+    const denominatorsAt = (id: EntityId): Denominators => {
+      const r = recordOf.get(id);
+      if (!r) return denominators;
+      const at: Denominators = new Map();
+      for (const x of statements) if (!at.has(x.k) || statedOrder(x.r, r) <= 0 || addedWith(x.r, r)) at.set(x.k, { ...x.d, record: x.r.id });
+      return at;
+    };
+    const counters = assignCounters(t.criteria.map(id => criteria.get(id)?.key).filter((k): k is string => !!k), batches, primary, denominators, denominatorsAt);
     // Ticks stated outside a criteria line, by any record that names the task (records.ts StatedTick).
     const stated = rs.flatMap(r => ((r as RecordX).ticks ?? []).filter(k => k.task === t.id).map(k => ({ r, k })))
       .sort((a, b) => TICK_RANK[a.k.from] - TICK_RANK[b.k.from]);
     for (const cid of t.criteria) {
       const c = criteria.get(cid);
       if (!c) continue;
+      // A start record's `criteria_checked` ticks at batch 0 (ADR-0081 decision 8).
+      const atStart = starts.find(r => r.fieldConfidence?.criteria === 'front-matter' && r.checked.includes(c.key));
       const first = batches.find(b => b.checked.includes(c.key));
-      if (first) c.checked = { batch: first.n, record: first.record, ...(first.day ? { day: first.day } : {}), prs: first.prs };
+      if (atStart) c.checked = { batch: 0, record: atStart.id, ...(atStart.day ? { day: atStart.day } : {}), prs: ownPrs(t.id, atStart.prs) };
+      else if (first) c.checked = { batch: first.n, record: first.record, ...(first.day ? { day: first.day } : {}), prs: first.prs };
       else {
         // Ticked outside a numbered batch: the criteria line of another record of the task (a
         // directive or decision record), else a stated tick.
@@ -1113,7 +1155,13 @@ export function join(input: JoinInput): JoinOutput {
   for (const p of input.status.pages) if (p.version && !p.archived && p.assigneeColumn !== undefined) columnOf.set(p.version, p.assigneeColumn);
   // N, the number of active slots, from the `## 活动位数` section of the stage's status page (T54).
   const slotsOf = new Map<EntityId, number>();
-  for (const p of input.status.pages) if (p.version && !p.archived && p.slots !== undefined && !slotsOf.has(p.version)) slotsOf.set(p.version, p.slots);
+  for (const p of input.status.pages) {
+    if (!p.version || p.archived || p.slots === undefined || slotsOf.has(p.version)) continue;
+    slotsOf.set(p.version, p.slots);
+    // The row as written (T54): N, the decision that set it and the day it took effect.
+    const v = get<Version>(p.version, 'version');
+    if (v) v.activeSlots = { count: p.slots, ...p.slotsSet };
+  }
   for (const v of versions) if (columnOf.has(v.id)) v.assigneeColumn = columnOf.get(v.id);
   const reservedRunnable = (t: Task) => (columnOf.get(t.version)
     ? findings.some(f => f.present && f.version === t.version && f.state === 'open' && f.stateSource === 'column' && (f.assignees ?? []).includes(t.id))
@@ -1469,6 +1517,8 @@ function refsOf(e: Entity): Refs {
     case 'stage': return [['versions', e.versions]];
     case 'scope-item': return [
       ['version', [e.version]], ['versions', e.versions ?? []], ['instantiatedAs', e.instantiatedAs ?? []], ['items', e.items ?? []], ['codes', e.codes ?? []],
+      // kyto's entry → code relation of its 代码 column (三格的文法, koine/0.3/A02/T00 inventory no 69).
+      ['cells.codes', e.cells?.codes ?? []],
     ];
     case 'sample': return [['records', e.records]];
     case 'component': return [['sections', e.sections]];

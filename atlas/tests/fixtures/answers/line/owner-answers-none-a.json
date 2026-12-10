@@ -1,0 +1,32 @@
+{
+  "answer_id": "none-a",
+  "number": [
+    "OD-D4"
+  ],
+  "task": "koine/0.3/A05/T03",
+  "tool": "原文无",
+  "asked_by": "样例会话",
+  "answered_before": "原文无",
+  "answers": [
+    {
+      "header": "样例",
+      "question": "样例题？",
+      "options": [
+        {
+          "label": "推荐 (Recommended)",
+          "description": "样例"
+        },
+        {
+          "label": "另一项",
+          "description": "样例"
+        }
+      ],
+      "answer": "推荐"
+    }
+  ],
+  "source": {
+    "path": "koine-03/STATE.md",
+    "locator": "第 1 行",
+    "sha256": "0000000000000000000000000000000000000000000000000000000000000000"
+  }
+}

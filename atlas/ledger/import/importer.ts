@@ -20,14 +20,20 @@
 // - the candidate table: every value it could not read from a column, with the line, where the
 //   value came from and why someone has to look (ADR-0082 decision 18; ADR-0076 decision 11:
 //   values not decided stay `—` and go to the project); a value the project confirmed (`confirmed`)
-//   replaces it (to_id, from_id, to_project).
+//   replaces it (to_id, from_id, to_project);
+// - each decided decision's answer file, when directories of answer files are given (answers.ts;
+//   koine/0.3/A05/T03 D1, OD-D375): the decided `decision.row` the import writes takes `file` and
+//   `sha256` (T57's `answer_file` and `sha256`) where one file is found or the latest of several is
+//   certain, and the report says for each decided decision what was found; given none, nothing is
+//   read (OD-D389). Answer files are not in git: the same commit and the same files give the same
+//   import.
 //
 // Nothing is read from prose or a note cell (共用判据 AT): the typed columns by the table spec,
 // records by their YAML heads, the 下一步 tags and the findings intro by the extractor's readings.
 
 import { createHash } from 'node:crypto';
 import type { TableSpec } from '../../extractor/lib/spec.ts';
-import { PASS_OVER_PROJECTS, SEVERITY_FROM, WAIT_TAGS } from '../../extractor/sources/stage-pages.ts';
+import { passesOver, SEVERITY_FROM, WAIT_TAGS } from '../../extractor/sources/stage-pages.ts';
 import { assigneesOf, parseProgressReadme } from '../../extractor/sources/status.ts';
 import type { IndexSource } from '../../shared/ledger/facts.ts';
 import { factKey } from '../../shared/ledger/genesis.ts';
@@ -39,6 +45,7 @@ import { decideMerge, emptyCarry, type Carry, type CommitTable, type Held, type 
 import type { ReconcileGit } from '../reconcile/git.ts';
 import { readMerge } from '../reconcile/reconcile.ts';
 import { readHead, type Head } from '../reconcile/records.ts';
+import { answerFills, answerInput, answerReport, type AnswerInput, type AnswerReport, type AnswerSource } from './answers.ts';
 import { linkTargets, toRoot } from './links.ts';
 import { readPage, tableSpecOf, withSpec, type PageRead, type Row } from './read.ts';
 import type { GitTree } from './tree.ts';
@@ -76,6 +83,8 @@ export interface ImportOptions {
   confirmed?: readonly Confirmed[];
   /** Replay the records (default true); the mirror re-reads only the pages at a later commit. */
   replay?: boolean;
+  /** The directories of answer files the decided decisions are filled from (answers.ts); none: none read (OD-D389). */
+  answers?: AnswerSource;
 }
 
 export interface ImportResult {
@@ -94,6 +103,8 @@ export interface ImportResult {
   hold?: { code: string; reason: string };
   /** What was read, with SHA-256 (inventory no 21). */
   inputs: { path: string; sha256: string }[];
+  /** What the answer files gave each decided decision; undefined when no directory was given (OD-D389). */
+  answers?: AnswerReport;
 }
 
 const OVERVIEW = 'progress/README.md';
@@ -134,7 +145,7 @@ export async function stagePages(tree: GitTree, ts: TableSpec, only?: readonly s
     const stem = p.statusPage.slice(0, -'.md'.length);
     const pages = files.filter(f => f.startsWith(`${stem}-`) && /^[a-z][0-9]{2}\.md$/.test(f.slice(stem.length + 1))).sort();
     // Already closed koine stages: their open findings are imported (ADR-0082 decisions 15, 16).
-    const closed = PASS_OVER_PROJECTS.has(p.project)
+    const closed = passesOver(p.project)
       ? files.filter(f => new RegExp(`^progress/projects/${p.project}-[0-9]+\\.[0-9]+\\.md$`).test(f) && f !== p.statusPage).sort()
       : [];
     out.push({ project: p.project, stage: m[2], page: p.statusPage, pages, closed });
@@ -386,8 +397,13 @@ function projectFacts(x: Ctx, p: ImportedProject, reads: Map<string, PageRead>, 
     }
   }
 
+  // The intros of the stage page's seven sections, as written, links rebased to the root (DD-241).
+  for (const [kind, intro] of Object.entries(reads.get(p.page)?.intros ?? {})) {
+    fact(x, p.project, 'section.intro', { section: kind, page: p.page, lines: intro.lines.map(l => toRoot(l, p.page)) }, at(commit, p.page, intro.line));
+  }
+
   // koine's decision task waiting on the owner, by the tags of 下一步 (OD-D285 question 3).
-  if (PASS_OVER_PROJECTS.has(p.project)) {
+  if (passesOver(p.project)) {
     for (const n of reads.get(p.page)?.next ?? []) {
       const tag = n.tags.find(t => WAIT_TAGS.includes(t));
       if (!tag || x.waited.has(n.task)) continue;
@@ -526,6 +542,12 @@ function findingRow(x: Ctx, p: ImportedProject, r: Row, after: string | null, sr
 /** What the import reads at a commit, before any fact is made (the pages, the records' heads, the floors). */
 export interface ImportRead {
   commit: string;
+  /**
+   * The table spec of the commit's metadata.md: the facts are made with it as the parsers' (withSpec), as the pages
+   * were read, since a reading such as the 承接任务 column's (extractor/sources/status.ts assigneesOf) takes the
+   * founded projects of its project key table (koine/0.3/A02/T02).
+   */
+  ts: TableSpec;
   projects: ImportedProject[];
   reads: Map<string, PageRead>;
   heads: Map<string, { path: string; head: Head }[]>;
@@ -561,7 +583,7 @@ export async function readAt(o: Pick<ImportOptions, 'tree' | 'spec' | 'projects'
     fl.set(p.project, [...(await floors(tree, spec, p.project)), ...(adr ? [adr] : [])]);
   }
   const inputs = [...texts].map(([path, text]) => ({ path, sha256: sha256(text) })).sort(byPath);
-  return { commit, projects, reads, heads, floors: fl, inputs };
+  return { commit, ts, projects, reads, heads, floors: fl, inputs };
 }
 
 /**
@@ -571,19 +593,32 @@ export async function readAt(o: Pick<ImportOptions, 'tree' | 'spec' | 'projects'
  */
 export function factsAt(
   spec: LedgerSpec, read: ImportRead, state: Projection, events: readonly { type: string; subject: string; payload: Record<string, unknown>; mode?: string }[],
-  confirmed: readonly Confirmed[] = [], recorded: Readonly<Record<string, string>> = {}, whole = true,
-): Pick<ImportResult, 'facts' | 'claims' | 'candidates'> {
+  confirmed: readonly Confirmed[] = [], recorded: Readonly<Record<string, string>> = {}, whole = true, answers?: AnswerInput,
+): Pick<ImportResult, 'facts' | 'claims' | 'candidates' | 'answers'> {
   const x: Ctx = {
     spec, commit: read.commit, facts: [], claims: [], candidates: [], recorded, whole, waited: new Set(),
     confirmed: new Map(confirmed.map(c => [`${c.subject}\u0000${c.field}`, c.value])),
     confirmedRecord: new Map(confirmed.filter(c => c.record).map(c => [`${c.subject}\u0000${c.field}`, c.record!])),
   };
   const replayed = confirmedKeys(events.filter(e => e.mode === undefined || e.mode === 'derived' || e.mode === 'ledger'));
-  for (const p of read.projects) {
-    for (const f of read.floors.get(p.project) ?? []) fact(x, p.project, 'id.floor', { prefix: f.prefix, max: f.max }, at(read.commit, f.path, f.line));
-    projectFacts(x, p, read.reads, read.heads.get(p.project) ?? [], state, replayed);
-  }
-  return { facts: x.facts, claims: x.claims, candidates: x.candidates };
+  // With the commit's spec as the parsers' and the id patterns, as readAt read the pages: outside it (the command
+  // ledger:import, the mirror) no spec is the run's.
+  withSpec(read.ts, () => {
+    for (const p of read.projects) {
+      for (const f of read.floors.get(p.project) ?? []) fact(x, p.project, 'id.floor', { prefix: f.prefix, max: f.max }, at(read.commit, f.path, f.line));
+      projectFacts(x, p, read.reads, read.heads.get(p.project) ?? [], state, replayed);
+    }
+  });
+  if (!answers) return { facts: x.facts, claims: x.claims, candidates: x.candidates };
+  // The decided decision.row facts written take their answer file (koine/0.3/A05/T03 D1, answers.ts).
+  const decided = new Map(x.facts.filter(f => f.fact === 'decision.row' && f.value.table === 'decided').map(f => [String(f.value.id), f.project]));
+  const report = answerReport(answers, decided);
+  const fills = answerFills(report);
+  const facts = x.facts.map(f => {
+    const a = f.fact === 'decision.row' && f.value.table === 'decided' ? fills.get(String(f.value.id)) : undefined;
+    return a ? { ...f, value: { ...f.value, file: a.file, sha256: a.sha256 } } : f;
+  });
+  return { facts, claims: x.claims, candidates: x.candidates, answers: report };
 }
 
 /** The import of the projects at the tree's commit (no events written: the caller writes them). */
@@ -601,7 +636,7 @@ export async function importAt(o: ImportOptions): Promise<ImportResult> {
     carry = r.carry;
     hold = r.hold;
   }
-  const made = factsAt(o.spec, read, state, replay, o.confirmed, carry.recorded);
+  const made = factsAt(o.spec, read, state, replay, o.confirmed, carry.recorded, true, await answerInput(o.answers, o.tree));
   // A task the importer closes is not handed over as held as well (review 1 L1).
   const closed = new Set(made.claims.filter(c => c.claim === 'close').map(c => c.subject));
   carry = { ...carry, held: carry.held.filter(h => !closed.has(h.subject)) };

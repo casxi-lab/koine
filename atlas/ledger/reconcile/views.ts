@@ -1,12 +1,13 @@
 // The views the reconciler, the import and the mirror judge a commit with, as one wiring: the plan
 // view of koine/0.3/A03/T01 at each commit (ledger/plan.ts over atlas/shared/ledger/next.ts, on the
-// ledger's projection then and its events) and the findings view (koine/0.3/A03/T01 wires it in its
-// batch 2; until then no finding has an assignee). The ledger agent (ledger/agent/main.ts) and the
+// ledger's projection then and its events) and the findings view (atlas/shared/ledger/findings.ts:
+// the assignees the findings projection holds then; koine/0.3/A03/T01 batch 3, no 32). The ledger agent (ledger/agent/main.ts) and the
 // periodic review (ledger/review/, koine/0.3/A05/T01 D4) both take them from here, so the review
 // computes the claims again with what the agent computed them with.
 
 import type { TableSpec } from '../../extractor/lib/spec.ts';
 import type { IndexSource } from '../../shared/ledger/facts.ts';
+import { findingView } from '../../shared/ledger/findings.ts';
 import type { FindingView } from '../../shared/ledger/guards.ts';
 import type { Projection } from '../../shared/ledger/projection.ts';
 import type { LedgerSpec } from '../../shared/ledger/spec.ts';
@@ -31,6 +32,6 @@ export function reconcileViews(repo: string, spec: () => LedgerSpec, fallback: (
   return {
     planAt: (commit, state, events) => plans.view(spec(), commit, state, events),
     planReady: commit => plans.load(commit),
-    findingsAt: () => ({ assignees: () => undefined }),
+    findingsAt: state => findingView(state.groups.main),
   };
 }

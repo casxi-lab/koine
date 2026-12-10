@@ -8,8 +8,9 @@
 | --- | --- | --- |
 | casξ · krepi | IN PROGRESS | [krepi 0.1 状态](projects/krepi-0.1.md)；[0.1 阶段计划](../plans/krepi-0.1.md)、[krepi 交付计划](../plans/krepi.md)、[目标全集](../plans/krepi-target-scope.md)；立项见 [ADR-0017](../docs/decisions/0017-krepi-refoundation.md) 与 [重新立项记录](history/krepi/2026-11-03-refoundation.md) |
 | casξ · kalyx | IN PROGRESS | [kalyx 0.2 状态](projects/kalyx-0.2.md)；[0.2 阶段计划](../plans/kalyx-0.2.md)、[kalyx 交付计划](../plans/kalyx.md)、[目标全集](../plans/kalyx-target-scope.md)；立项见 [ADR-0024](../docs/decisions/0024-kalyx-refoundation.md) 与 [立项记录](history/kalyx/2026-11-06-refoundation.md) |
-| casξ · kosmo | IN PROGRESS | [kosmo 0.1 状态](projects/kosmo-0.1.md)；[0.1 阶段计划](../plans/kosmo-0.1.md)、[kosmo 交付计划](../plans/kosmo.md)、[目标全集](../plans/kosmo-target-scope.md)；立项见 [ADR-0030](../docs/decisions/0030-kosmo-project.md) 与 [立项记录](history/kosmo/2026-11-08-founding.md) |
+| casξ · kosmo | PLANNED | [kosmo 0.2 状态](projects/kosmo-0.2.md)；[0.2 阶段计划](../plans/kosmo-0.2.md)、[kosmo 交付计划](../plans/kosmo.md)、[目标全集](../plans/kosmo-target-scope.md)；立项见 [ADR-0030](../docs/decisions/0030-kosmo-project.md) 与 [立项记录](history/kosmo/2026-11-08-founding.md) |
 | casξ · kyto | IN PROGRESS | [kyto 0.1 状态](projects/kyto-0.1.md)；[0.1 阶段计划](../plans/kyto-0.1.md)、[kyto 交付计划](../plans/kyto.md)、[目标全集](../plans/kyto-target-scope.md)；立项见 [ADR-0031](../docs/decisions/0031-kyma-kyto-hardware-line.md) 与 [立项记录](history/kyma/2026-11-08-founding.md) |
+| casξ · krino | PLANNED | [krino 0.1 状态](projects/krino-0.1.md)；[0.1 阶段计划](../plans/krino-0.1.md)、[krino 交付计划](../plans/krino.md)、[目标全集](../plans/krino-target-scope.md)；立项见 [ADR-0087](../docs/decisions/0087-krino-project.md) 与 [立项记录](history/krino/2026-12-08-founding.md) |
 | casξ · koine | IN PROGRESS | [koine 0.3 状态](projects/koine-0.3.md)；[0.3 阶段计划](../plans/koine-0.3.md)、[koine 交付计划](../plans/koine.md)、[目标全集](../plans/koine-target-scope.md)；立项见 [ADR-0054](../docs/decisions/0054-koine-project.md) 与 [立项记录](history/koine/2026-11-17-founding.md) |
 
 casxi · System 于 2026-11-03 冻结，重新立项为 krepi（[ADR-0017](../docs/decisions/0017-krepi-refoundation.md)）。冻结时的状态与证据入口见 [System 状态归档](../archive/progress/archive/system.md)，任务定义见 [System 计划归档](../archive/plans/archive/system.md)，旧编号的去向见 [krepi 旧编号对照](../plans/krepi-id-migration.md)。
@@ -18,7 +19,7 @@ casxi · CAS 于 2026-11-05 冻结，CAS 在 kalyx 从地基重建（[ADR-0024](
 
 casξ · kyma 于 2026-11-10 并入 kyto 并归档（[ADR-0036](../docs/decisions/0036-kyma-into-kyto-and-hil.md)）。归档时的状态见 [kyma 0.1 状态归档](../archive/progress/archive/kyma-0.1.md)，任务定义见 [kyma 计划归档](../archive/plans/archive/kyma.md)，kyma/… 编号的去向见 [重新实例化记录](history/kyto/2026-11-10-reinstantiation.md)，仓库的归档见 [归档记录](history/maintenance/2026-11-10-kyma-archive.md)。
 
-build 是协调仓库。kamp、krino 与 kyklo 按 [ADR-0029](../docs/decisions/0029-kamp-krino-kyklo-repositories.md) 建仓，三者没有计划与进度页。krepi 中使用 kosmo 的 R04 交互闭环见 [krepi 目标全集](../plans/krepi-target-scope.md) 的 0.2 与 [0.2 前复核的已定输入](../plans/krepi-target-scope.md#02-前复核的已定输入负责人-2026-11-08)。
+build 是协调仓库。kamp 与 kyklo 按 [ADR-0029](../docs/decisions/0029-kamp-krino-kyklo-repositories.md) 建仓，二者没有计划与进度页；krino 同按 ADR-0029 建仓，2026-12-08 立项（[ADR-0087](../docs/decisions/0087-krino-project.md)），计划与状态见上表。krepi 中使用 kosmo 的 R04 交互闭环见 [krepi 目标全集](../plans/krepi-target-scope.md) 的 0.2 与 [0.2 前复核的已定输入](../plans/krepi-target-scope.md#02-前复核的已定输入负责人-2026-11-08)。
 
 ## 跨项目阶段
 

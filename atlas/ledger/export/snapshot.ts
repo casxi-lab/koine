@@ -8,7 +8,9 @@
 //   active-slot function (koine/0.3/A03/T01: ledger/plan.ts and atlas/shared/ledger/next.ts, through
 //   `slots`, which also gives the `wait` and `work_state` the function reads: an idle reserved row is
 //   PLANNED, a started task out of the slots BLOCKED). While they answer undefined the file is not
-//   written.
+//   written. `batch` is next.ts's `currentBatch` on the stage's plan (`plan`), the same the next-step
+//   function and the guards take: a task that ran batches before its project's import holds no batch
+//   event for them, and its records give the batch (0.3's DD-277; koine/0.3/A05/T03 D2).
 // - decisions.tsv (T57), leases.tsv (T58), notices.tsv (T59) and slots.tsv (T60, only after a
 //   `slots.set`): in the directory of the project's current stage, from the effectivity table (T55).
 //   T57's `recorded_in` is where the decision is recorded, from the injected `recordedIn`: the
@@ -16,9 +18,9 @@
 //   not stored in the ledger (DD-222, OD-D284; koine/0.3/A05/T01). `-` while it does not know.
 // - findings.tsv (T61; the plan change of 2026-12-05, DD-213, row 91): in the directory of the
 //   project's current stage, one row per finding the injected findings projection gives for the
-//   project, from the main group and the exported events (all its findings, of earlier stages too,
-//   ADR-0082 decision 9), ordered by number; koine/0.3/A03/T01 writes the projection, in
-//   atlas/shared, and wires it. While it answers undefined the file is not written.
+//   project, from the main group (all its findings, of earlier stages too, ADR-0082 decision 9),
+//   ordered by number; the agent injects atlas/shared/ledger/findings.ts's findingRows over the
+//   projection's findings (koine/0.3/A03/T01 batch 3). While it answers undefined the file is not written.
 // - status.md: the page the injected renderer gives (koine/0.3/A05/T02, ledger/import/render.ts, from
 //   the imported facts and the main group), written only when its head says that the ledger generated
 //   it and it is not authoritative.
@@ -34,7 +36,7 @@
 import { splitNumber } from '../../shared/ledger/guards.ts';
 import { byCodePoint, groupOfEvent, slotsOf, type Group, type LedgerEvent, type Projection, type TaskState } from '../../shared/ledger/projection.ts';
 import { isSharedPrefix, type LedgerSpec } from '../../shared/ledger/spec.ts';
-import type { Slots, TaskSlot } from '../../shared/ledger/next.ts';
+import { currentBatch, type PlanStage, type Slots, type TaskSlot } from '../../shared/ledger/next.ts';
 import { shownWait, shownWork, stopUntils } from '../../shared/ledger/wait.ts';
 import { tsvTable, type Cell } from './tsv.ts';
 
@@ -63,9 +65,9 @@ export type FindingRow = Readonly<Record<string, Cell>>;
 /**
  * What the findings projection reads: the projection's main group and the exported events in seq
  * order (both groups). The rows come from the findings of the shared projection in `group`
- * (koine/0.3/A03/T01 D1 adds them to atlas/shared, the server alike); `events` only supply values
- * the projection does not keep, as Extras does for T57. Not a second projection built from the
- * events: the judgement is in one place (ADR-0076 decision 4).
+ * (atlas/shared/ledger/projection.ts, the server alike; koine/0.3/A03/T01 no 32); `events` are for
+ * the other readers (the slots, the rendered page). Not a second projection built from the events:
+ * the judgement is in one place (ADR-0076 decision 4).
  */
 export interface FindingsInput { group: Group; events: readonly LedgerEvent[] }
 
@@ -84,6 +86,8 @@ export interface ExportView {
    * its reading, and inActiveSlot is not asked.
    */
   slots?(project: string, stage: string, input: FindingsInput): Slots | undefined;
+  /** The stage's plan (its tasks and merged records), for T56's `batch` (next.ts currentBatch; DD-277); without it, the ledger's batch. */
+  plan?(project: string, stage: string): PlanStage | undefined;
   /**
    * The status page rendered from a stage's tables (file name → text) and the ledger (the main group
    * and the exported events: ledger/import/render.ts, koine/0.3/A05/T02); undefined while unwired.
@@ -91,7 +95,7 @@ export interface ExportView {
   render?(project: string, stage: string, tables: ReadonlyMap<string, string>, input?: FindingsInput): string | undefined;
   /** The numbers of a prefix the agent handed to sessions and no event names yet (the store's `taken`). */
   taken?(prefix: string): readonly number[];
-  /** The rows of T61 for a project, from the shared projection's findings (FindingsInput); undefined while unwired (koine/0.3/A03/T01 wires it). */
+  /** The rows of T61 for a project, from the shared projection's findings (FindingsInput; findingRows); undefined while unwired. */
   findings?(project: string, input: FindingsInput): readonly FindingRow[] | undefined;
   /** Where a decision is recorded (T57's `recorded_in`): the reconciler's, from records and ADRs (DD-222, OD-D284); undefined when not known. */
   recordedIn?(decision: string): string | undefined;
@@ -147,15 +151,17 @@ function table(view: ExportView, type: SnapshotType, rows: readonly Row[], notes
  * (`slots`), its slot, wait and work state; a task the reading lacks (cancelled, or not in the plan)
  * holds no slot.
  */
-function taskRow(spec: LedgerSpec, view: ExportView, extras: Extras, task: string, t: TaskState | undefined, slots?: Slots): Row | undefined {
+function taskRow(spec: LedgerSpec, view: ExportView, extras: Extras, task: string, t: TaskState | undefined, slots?: Slots, plan?: PlanStage): Row | undefined {
   const r: TaskSlot | undefined = slots?.tasks.get(task);
   // Without the function's reading: a designation holds a slot, a release only undoes it (OD-D293 question 1).
   const slot = slots ? r?.active ?? false : t?.slot === 'assign' ? true : view.inActiveSlot(task);
   if (slot === undefined) return undefined;
-  if (!t) return row('T56', [task, r?.work ?? spec.work.planned, spec.work.result, '', null, null, null, null, null, null, slot ? '是' : '否', [], [], 0]);
+  // The batch the next-step function and the guards take (DD-277): the ledger's, or the last its merged records give.
+  const batch = plan ? currentBatch(plan, task, t?.batch) : t?.batch ?? null;
+  if (!t) return row('T56', [task, r?.work ?? spec.work.planned, spec.work.result, '', batch, null, null, null, null, null, slot ? '是' : '否', [], [], 0]);
   const wait = r ? r.wait : shownWait(t, { inSlot: slot, stopUntil: extras.stopUntil.get(task) ?? null });
   const work = r ? r.work : shownWork(spec, t, wait);
-  return row('T56', [task, work, t.result, START[t.start], t.batch, t.phase, t.round, wait?.reason, wait?.on, wait?.until, slot ? '是' : '否', t.checked, t.pending, t.seq]);
+  return row('T56', [task, work, t.result, START[t.start], batch, t.phase, t.round, wait?.reason, wait?.on, wait?.until, slot ? '是' : '否', t.checked, t.pending, t.seq]);
 }
 
 /** T56 of a project's stage; undefined while the plan or the slot function is unwired. */
@@ -163,11 +169,12 @@ function tasksRows(spec: LedgerSpec, view: ExportView, extras: Extras, g: Group,
   const plan = view.planTasks(project, stage);
   if (plan === undefined) return undefined;
   const slots = view.slots?.(project, stage, { group: g, events });
+  const stagePlan = view.plan?.(project, stage);
   const prefix = `${project}/${stage}/`;
   const ids = [...new Set([...plan, ...Object.keys(g.tasks).filter(k => k.startsWith(prefix))])].sort(byCodePoint);
   const rows: Row[] = [];
   for (const id of ids) {
-    const r = taskRow(spec, view, extras, id, own(g.tasks, id), slots);
+    const r = taskRow(spec, view, extras, id, own(g.tasks, id), slots, stagePlan);
     if (!r) return undefined;
     rows.push(r);
   }

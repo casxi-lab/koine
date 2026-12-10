@@ -7,14 +7,17 @@
 // request's test merge commit).
 
 import { createPublicKey, generateKeyPairSync, type KeyObject } from 'node:crypto';
-import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { mkdirSync, readFileSync, symlinkSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { afterAll, describe, expect, it, vi } from 'vitest';
 import {
-  judgeLedgerRefs, leasedPrefixes, numberTokens, outsideExceptions, pointerChange, POINTER_EXCEPTIONS, readLedgerRefs, voidAdrArgs,
+  judgeLedgerRefs, leasedPrefixes, ledgerAdrArgs, numberTokens, outsideExceptions, pointerChange, POINTER_EXCEPTIONS, readLedgerRefs,
 } from '../../ci/ledger-refs.ts';
 import { ciExtract } from '../../ci/main.ts';
 import { parseCtx } from '../../extractor/lib/context.ts';
+import { GitRepo } from '../../extractor/lib/git.ts';
+import { readLedgerAdrs, sync } from '../../extractor/main.ts';
+import type { Core } from '../../shared/model.ts';
 import { parseTableSpec } from '../../extractor/lib/spec.ts';
 import { ledgerOf } from '../../extractor/spec-gate.ts';
 import { effectivityRowsWith, ledgerStages } from '../../ledger/agent/effectivity.ts';
@@ -372,11 +375,33 @@ describe('ADR numbers (rows 37, 43)', () => {
     expect(problems((await step(before, before.change(adr('0102', ['koine'])))).lines)).toEqual([]);
   });
 
-  it('gives the voided ADR numbers to the extractor', LIMIT, async () => {
+  it('gives the voided ADR numbers and the leased ones to the extractor (DD-265)', LIMIT, async () => {
     const w = world({ koine: '台账' });
     const refs = await readLedgerRefs(w.dir, w.change({ 'README.md': 'x\n' }));
     expect(refs.voidAdrs).toEqual([99]);
-    expect(voidAdrArgs(refs)).toEqual(['--void-adr', '0099']);
+    expect(refs.leasedAdrs).toEqual([100]);
+    expect(ledgerAdrArgs(refs)).toEqual(['--void-adr', '0099', '--leased-adr', '0100']);
+  });
+
+  it('reads them whenever the branch reads, whatever the effectivity table says; says why when it does not (DD-266)', LIMIT, async () => {
+    // no row, 影子, and every project rolled back (the last one in 台账 too): the same numbers as in 台账
+    for (const rows of [{}, { koine: '影子' }, { koine: '已回退', krepi: '已回退', kalyx: '已回退', kosmo: '已回退', kyto: '已回退' }] as Record<string, string>[]) {
+      const w = world(rows);
+      const refs = await readLedgerRefs(w.dir, w.change({ 'README.md': 'x\n' }));
+      expect([refs.ledger.size, refs.voidAdrs, refs.leasedAdrs, refs.adrsNotRead], JSON.stringify(rows)).toEqual([0, [99], [100], undefined]);
+    }
+    // no branch: none read, and why
+    const none = world({}, { ledger: null });
+    const refs = await readLedgerRefs(none.dir, none.change({ 'README.md': 'x\n' }));
+    expect([refs.voidAdrs, refs.leasedAdrs, refs.adrsNotRead]).toEqual([[], [], 'the ledger branch origin/ledger does not exist']);
+  });
+
+  it('says why when the branch loads and does not replay, and goes on (review 1 L4 of batch 5)', LIMIT, async () => {
+    // an event the replay cannot apply (a batch opened on a subject that is no task): read on every run, no project in 台账
+    const w = world({}, { ledger: [...LEDGER, ev('batch.open', 'koine', 'koine', { batch: 1 })] });
+    const refs = await readLedgerRefs(w.dir, w.change({ 'README.md': 'x\n' }));
+    expect([refs.voidAdrs, refs.leasedAdrs]).toEqual([[], []]);
+    expect(refs.adrsNotRead).toMatch(/^origin\/ledger [0-9a-f]{8} does not replay: \S/);
   });
 });
 
@@ -494,11 +519,125 @@ describe('in npm run ci-extract (row 35)', () => {
       }
     };
     const ok = await run(good);
-    expect(ok.calls[0].slice(-2)).toEqual(['--void-adr', '0099']);
+    expect(ok.calls[0].slice(-4)).toEqual(['--void-adr', '0099', '--leased-adr', '0100']);
+    expect(ok.log).toContain('ci-extract: ADR numbers of the ledger: voided 0099; leased 0100');
     expect(ok.log).toContain('ci-extract: ledger references: 0 problem(s)');
     expect(ok.code).toBe(0);
     const no = await run(bad);
     expect(no.log.filter(l => l.startsWith('ci-extract: error: ledger-pointer-changed: '))).toHaveLength(1);
     expect(no.code).toBe(1);
+  });
+});
+
+describe('in npm run sync at origin/main (the pusher\'s run) and from a working tree (DD-260)', () => {
+  // Every leasing project in 台账, ADR-0008 leased to koine and voided in the ledger: main holds ADR-0001–ADR-0007 and
+  // ADR-0009 (its second commit, so the step reads the table at its first parent as under the CI entry).
+  const five = { koine: '台账', krepi: '台账', kalyx: '台账', kosmo: '台账', kyto: '台账' };
+  const adrs = Object.fromEntries([1, 2, 3, 4, 5, 6, 7, 9].map(n => [`docs/decisions/${String(n).padStart(4, '0')}-x.md`, `# ADR-${String(n).padStart(4, '0')}：样例\n`]));
+  const voided = () => {
+    const w = world(five, { ledger: [floor('koine', 'DD', 224), lease('koine', 'ADR', 8, 8), ev('id.void', 'koine', 'ADR', { from: 8, to: 8 })] });
+    const head = commitFiles(w.dir, adrs, 'adrs', '2026-12-06T13:00:00Z');
+    return { w, head };
+  };
+
+  it('reads the voided ADR numbers as the CI entry does, at the commit read; a run at --ref or given --void-adr or --leased-adr takes what it is given', LIMIT, async () => {
+    const { w, head } = voided();
+    const ctx: { build: GitRepo; buildHead: string; voidAdrs?: ReadonlySet<number>; leasedAdrs?: ReadonlySet<number> } = { build: new GitRepo(w.dir, 'casxi-build'), buildHead: head };
+    try {
+      expect((await readLedgerRefs(w.dir, head)).voidAdrs).toEqual([8]);
+      expect(await readLedgerAdrs(ctx, { revs: {} })).toBe(`ADR numbers of the ledger, read as the CI entry reads them at ${head.slice(0, 7)}: voided 0008; leased none`);
+      expect([[...ctx.voidAdrs!], ctx.leasedAdrs]).toEqual([[8], undefined]);
+      const pinned: typeof ctx = { build: ctx.build, buildHead: head };
+      expect(await readLedgerAdrs(pinned, { revs: { 'casxi-build': head } })).toBeUndefined();
+      expect(await readLedgerAdrs(pinned, { revs: {}, voidAdrs: [99] })).toBeUndefined();
+      expect(await readLedgerAdrs(pinned, { revs: {}, leasedAdrs: [99] })).toBeUndefined();
+      expect([pinned.voidAdrs, pinned.leasedAdrs]).toEqual([undefined, undefined]);
+      // before any project reads 台账 there are none to read, and the run says so (DD-266: read whatever the table says)
+      const before = world({ koine: '影子' }, { ledger: [floor('koine', 'DD', 224)] });
+      const at = commitFiles(before.dir, adrs, 'adrs', '2026-12-06T13:00:00Z');
+      const none: typeof ctx = { build: new GitRepo(before.dir, 'casxi-build'), buildHead: at };
+      expect(await readLedgerAdrs(none, { revs: {} })).toMatch(/: voided none; leased none$/);
+      expect(none.voidAdrs).toBeUndefined();
+      none.build.close();
+      // no ledger branch: it says that none were read, and why (DD-266)
+      const nowhere = world({ koine: '影子' }, { ledger: null });
+      const there = commitFiles(nowhere.dir, adrs, 'adrs', '2026-12-06T13:00:00Z');
+      const unread: typeof ctx = { build: new GitRepo(nowhere.dir, 'casxi-build'), buildHead: there };
+      expect(await readLedgerAdrs(unread, { revs: {} })).toMatch(/: not read \(the ledger branch origin\/ledger does not exist\)$/);
+      unread.build.close();
+    } finally {
+      ctx.build.close();
+    }
+  });
+
+  /** `npm run sync` on the world `w` as the pusher runs it (casxi-build at origin/main, here main) or in a working tree of it. */
+  let runs = 0;
+  function bundle(w: World) {
+    const repos = join(tmp.dir, `sync-repos-${++runs}`);
+    mkdirSync(repos, { recursive: true });
+    symlinkSync(w.dir, join(repos, 'casxi-build'), 'dir');
+    const wt = join(tmp.dir, `sync-wt-${runs}`);
+    git(w.dir, 'worktree', 'add', '--quiet', '--detach', wt, 'main');
+    const numbering = async (args: string[]) => {
+      const out = join(tmp.dir, `sync-out-${++runs}`, 'data');
+      const log = vi.spyOn(console, 'log').mockImplementation(() => undefined);
+      const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+      const error = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+      try {
+        await sync([...args, '--out', out], { ...process.env, CASXI_REPOS: repos, ATLAS_CACHE: 'off' });
+        const lines = log.mock.calls.map(c => c.join(' ')).filter(l => /^(void )?ADR numbers/.test(l));
+        const core = JSON.parse(readFileSync(join(out, 'core.json'), 'utf8')) as Core;
+        return { lines, adr: core.diagnostics.filter(d => d.code === 'adr-numbering').map(d => d.message) };
+      } finally {
+        log.mockRestore();
+        warn.mockRestore();
+        error.mockRestore();
+      }
+    };
+    return { numbering, wt };
+  }
+
+  it('the bundle has no adr-numbering for the voided number, at origin/main and in a working tree', { timeout: 300_000 }, async () => {
+    const { w } = voided();
+    const { numbering, wt } = bundle(w);
+    // the pusher's run: casxi-build at origin/main (here main), no --ref
+    expect(await numbering([])).toEqual({ lines: [expect.stringMatching(/: voided 0008; leased none$/)], adr: [] });
+    // a working tree
+    expect(await numbering(['--worktree', wt])).toEqual({ lines: [expect.stringMatching(/: voided 0008; leased none$/)], adr: [] });
+  });
+
+  it('nor for ADR numbers leased and not merged: after a rollback, merged out of order, leased and not used (DD-265)', { timeout: 300_000 }, async () => {
+    // koine rolled back (OD-D331: back to git), the others in 台账; ADR-0008 leased to kalyx and not merged yet, ADR-0009
+    // leased to koine and merged before it, ADR-0010 leased to krepi and not used (not voided until its stage closes)
+    const w = world({ ...five, koine: '已回退' }, { ledger: [floor('koine', 'DD', 224), lease('kalyx', 'ADR', 8, 8), lease('koine', 'ADR', 9, 9), lease('krepi', 'ADR', 10, 10)] });
+    commitFiles(w.dir, adrs, 'adrs', '2026-12-06T13:00:00Z');
+    const { numbering, wt } = bundle(w);
+    const read = { lines: [expect.stringMatching(/: voided none; leased 0008, 0009, 0010$/)], adr: [] };
+    expect(await numbering([])).toEqual(read);
+    expect(await numbering(['--worktree', wt])).toEqual(read);
+  });
+
+  it('nor after the last project in 台账 rolled back too; a run that reads none says so and why (DD-266)', { timeout: 300_000 }, async () => {
+    const back = Object.fromEntries(Object.keys(five).map(p => [p, '已回退']));
+    const w = world(back, { ledger: [floor('koine', 'DD', 224), lease('koine', 'ADR', 8, 8), ev('id.void', 'koine', 'ADR', { from: 8, to: 8 })] });
+    commitFiles(w.dir, adrs, 'adrs', '2026-12-06T13:00:00Z');
+    expect(await bundle(w).numbering([])).toEqual({ lines: [expect.stringMatching(/: voided 0008; leased none$/)], adr: [] });
+    // without the ledger branch: not read, said so; the numbering then has its gap
+    const nowhere = world(back, { ledger: null });
+    commitFiles(nowhere.dir, adrs, 'adrs', '2026-12-06T13:00:00Z');
+    expect(await bundle(nowhere).numbering([])).toEqual({
+      lines: [expect.stringMatching(/: not read \(the ledger branch origin\/ledger does not exist\)$/)],
+      adr: ['ADR numbers must be unique and contiguous from 0001 (gap at 0008)'],
+    });
+  });
+
+  it('but an ADR file on the voided number passes the step and is adr-numbering, naming the number (DD-272, OD-D345)', { timeout: 300_000 }, async () => {
+    const { w } = voided();
+    const reuse = commitFiles(w.dir, { 'docs/decisions/0008-x.md': '# ADR-0008：样例\n' }, 'adr 0008', '2026-12-06T14:00:00Z');
+    expect(problems((await step(w, reuse)).lines)).toEqual([]);
+    const { numbering, wt } = bundle(w);
+    const read = { lines: [expect.stringMatching(/: voided 0008; leased none$/)], adr: ['ADR-0008: 0008 is voided in the ledger, and a voided ADR number is never given again (ADR-0076 decision 7)'] };
+    expect(await numbering([])).toEqual(read);
+    expect(await numbering(['--worktree', wt])).toEqual(read);
   });
 });

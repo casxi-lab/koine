@@ -38,6 +38,7 @@ import type { Diagnostic, ProjectId } from '../../shared/model.ts';
 import { parseMd, type MdDoc, type MdRow, type MdSection, type MdTable } from '../../parse/md.ts';
 import { diag, type ExtractCtx, type ParseCtx } from './context.ts';
 import { LEGACY_DECISION_LETTERS, LEGACY_HEADERS, type LegacyHeader } from './legacy.ts';
+import { readThreeCellWords, type ThreeCellWords } from './three-cells.ts';
 
 export const SPEC_PAGE = 'docs/governance/metadata.md';
 
@@ -58,6 +59,11 @@ export interface SpecColumn {
   alts: string[];
   valueType: string;
   required: boolean;
+  /**
+   * The 说明 cell as written (code spans kept): the T02 预算 column's enumerates the scales after 规模
+   * (budgetScales). Not in TableSpec.fingerprint: only those scales are read from it.
+   */
+  note: string;
 }
 
 export interface TableType {
@@ -102,6 +108,11 @@ export function enumeration(cell: string): string[] {
   return m ? [...m[0].matchAll(/`([^`]+)`/g)].map(x => x[1]) : [];
 }
 
+/** The scales T02's 预算 column enumerates after 规模 in its 说明 (`S`、`M` 或 `L`), from the cell as written. */
+export function budgetScales(note: string): string[] {
+  return enumeration(/规模\s*(`.*)$/.exec(note)?.[1] ?? '');
+}
+
 /** A column cell's name and other names. */
 function columnName(plain: string): { name: string; alts: string[] } {
   const m = /^(.*?)（(?:或|[a-z][a-z0-9-]* 为)“([^”]+)”）$/.exec(plain.trim());
@@ -116,6 +127,8 @@ export class TableSpec {
     readonly enums: ReadonlyMap<string, readonly string[]>,
     readonly repoKeys: readonly RepoKey[],
     readonly projectKeys: readonly ProjectKey[],
+    /** The words of the section 三格的文法 (lib/three-cells.ts), when the page has it: the target scopes' cells are read by them. */
+    readonly threeCells?: ThreeCellWords,
   ) {}
 
   type(id: string): TableType | undefined {
@@ -166,9 +179,17 @@ export class TableSpec {
     return new Map(this.projectKeys.filter(p => p.decisionLetter).map(p => [p.decisionLetter!, p.key as ProjectId]));
   }
 
-  /** A digest of everything the spec gives (cache keys of parses that read it). */
+  /**
+   * A digest of everything the spec gives (cache keys of parses that read it): of the columns' 说明 cells
+   * only what is read from them, the scales of T02's 预算 column (budgetScales), so wording, links and IDs
+   * in them do not change it; and the words of 三格的文法 (`threeCells`), which the target scopes are read by.
+   */
   get fingerprint(): string {
-    this.fp ??= createHash('sha1').update(JSON.stringify([[...this.types.values()], [...this.enums], this.repoKeys, this.projectKeys])).digest('hex').slice(0, 12);
+    if (this.fp === undefined) {
+      const types = [...this.types.values()].map(t => ({ ...t, columns: t.columns.map(({ note: _note, ...c }) => c) }));
+      const scales = budgetScales(this.type('T02')?.columns[5]?.note ?? '');
+      this.fp = createHash('sha1').update(JSON.stringify([types, [...this.enums], this.repoKeys, this.projectKeys, scales, this.threeCells ?? null])).digest('hex').slice(0, 12);
+    }
     return this.fp;
   }
 }
@@ -221,6 +242,7 @@ export function parseTableSpec(text: string, ctx: ParseCtx): { spec?: TableSpec;
     }
     const cols: SpecColumn[] = columns.rows.map((r: MdRow) => ({
       ...columnName(r.plain[0] ?? ''), valueType: (r.plain[1] ?? '').trim(), required: (r.plain[2] ?? '').trim() === '是',
+      note: (r.cells[3] ?? '').trim(),
     }));
     // The variants: the backticked a|b|c strings of the lead (the lines before the column table)
     // after its word 变体 ("表头的变体：…", "变体：…"); a header the lead writes before it is the list's.
@@ -271,7 +293,7 @@ export function parseTableSpec(text: string, ctx: ParseCtx): { spec?: TableSpec;
       }
     }
   }
-  return { spec: new TableSpec(types, enums, repoKeys, projectKeys), diagnostics };
+  return { spec: new TableSpec(types, enums, repoKeys, projectKeys, readThreeCellWords(text, projectKeys.map(p => p.key))), diagnostics };
 }
 
 /** The spec of a run: `history` when the head has none and is read as history (see the module comment). */

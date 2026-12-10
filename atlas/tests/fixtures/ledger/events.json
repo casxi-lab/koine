@@ -409,7 +409,7 @@
   },
   {
     "id": "fixture-chain-018",
-    "type": "finding.register",
+    "type": "finding.open",
     "project": "koine",
     "subject": "DD-205",
     "expect": 0,
@@ -421,12 +421,20 @@
     },
     "at": "2026-12-05T04:17:00Z",
     "payload": {
-      "severity": "中"
+      "stage": "koine/0.3",
+      "date": "2026-12-05",
+      "severity": "中",
+      "origin": "koine/0.3/A05/T00 批 1",
+      "text": "节导言没有渲染",
+      "suggestion": "建议改归 koine/0.3/A05/T01",
+      "assignees": [
+        "koine/0.3/A05/T00"
+      ]
     },
     "sig": "qdx5JpxurFfomnyUKXXQhnBoVdTv+FK8RTwW7cJkpZZDqp41UQZgkxDSHPFMFCbi9wic4/+0hYNHHQSFsmju1A==",
     "seq": 18,
     "prev": "13f8f9ef43c841da883ce3628293593c5a3ac7661894a4f7724ca53e14a4940f",
-    "hash": "d00ab60276e101f55d8f090a8ae54cd8e5b651f1bfab9678ef475493d9e0ec32"
+    "hash": "ea19a8b7b4afd5add44da452857e2763fb0faee729d76a732a6ffabdc9854c6c"
   },
   {
     "id": "fixture-chain-019",
@@ -451,8 +459,8 @@
     },
     "sig": "HHqYInbitotDP9ost+CKqenBuYomRg+XTnSu4R6tEETHxjlovhH031lyuIb6+uyBkCTJrZ6iEh7D/1vXQL5T0w==",
     "seq": 19,
-    "prev": "d00ab60276e101f55d8f090a8ae54cd8e5b651f1bfab9678ef475493d9e0ec32",
-    "hash": "f320adce8698324d56ab2590d4684f302b0e6f7f2f7544fb39bacbd6037e9993"
+    "prev": "ea19a8b7b4afd5add44da452857e2763fb0faee729d76a732a6ffabdc9854c6c",
+    "hash": "f7b98f49d0d9e58bfaccc233dacf27912a8c04db4eb92ce227c398be33f389cd"
   },
   {
     "id": "fixture-chain-020",
@@ -474,8 +482,8 @@
     },
     "sig": "SajXtiWk52V4SBbluAMR/xcD+b2SpQC//yyF+m0W0myKVwQ+yCul6iCtJkopsZiXj3qyZ96TJBwVJZSZlMv4jA==",
     "seq": 20,
-    "prev": "f320adce8698324d56ab2590d4684f302b0e6f7f2f7544fb39bacbd6037e9993",
-    "hash": "9f08ddf6dda8d579931346f7f229100b4cfe2bcbac440356a5d1458433d23bd5"
+    "prev": "f7b98f49d0d9e58bfaccc233dacf27912a8c04db4eb92ce227c398be33f389cd",
+    "hash": "9e3fd613bd0da4d28a0fd2c32da9d8293095dd865a3f709c8ff7358a09db81c7"
   },
   {
     "id": "fixture-chain-021",
@@ -497,8 +505,8 @@
     },
     "sig": "obfzfE+uuR5RdE07XXPQb1gtM8VYrsH9XuPnVom26y5Ty+PMcmTpjB4u58+EXM00A+w22Yl3yfNhZZcJ/kxvTA==",
     "seq": 21,
-    "prev": "9f08ddf6dda8d579931346f7f229100b4cfe2bcbac440356a5d1458433d23bd5",
-    "hash": "991004facf721bd80bd3c0bda9121b3273a073e5c126bb58b04454848a46c83e"
+    "prev": "9e3fd613bd0da4d28a0fd2c32da9d8293095dd865a3f709c8ff7358a09db81c7",
+    "hash": "5650c87287b37878917b551b481229076c8023b044bfaf11a95a940452a3cb17"
   },
   {
     "id": "fixture-chain-022",
@@ -525,8 +533,8 @@
     },
     "sig": "NsGcODebaNpeTbtxlfGDok9uLXVMS04++aqJ5NzuVlg9BP4VmrCndR+7zBpqxJoS3yUIa1dJy8iTazOe20P2ag==",
     "seq": 22,
-    "prev": "991004facf721bd80bd3c0bda9121b3273a073e5c126bb58b04454848a46c83e",
-    "hash": "d8820b685923507651ea735c432bb1b611abb1dcc5c4efde956e2632a15b0014"
+    "prev": "5650c87287b37878917b551b481229076c8023b044bfaf11a95a940452a3cb17",
+    "hash": "7b052d0fb1d6578566cd34124f07770d2e3685c8c5c90d8a535402875d4ba423"
   },
   {
     "id": "fixture-chain-023",
@@ -553,8 +561,8 @@
     },
     "sig": "VrTxTkAWtNb5QQ5jsdj91PPCvkm7b4Zj3Nqid57Xbf8gWoBp4CBILeCXUBxqvnfi8ofiLK3NORfNLxnYdDIiUw==",
     "seq": 23,
-    "prev": "d8820b685923507651ea735c432bb1b611abb1dcc5c4efde956e2632a15b0014",
-    "hash": "5704e718615dafe01cc50e65db55f2b257267479733f13917a7fe005b8aefd23"
+    "prev": "7b052d0fb1d6578566cd34124f07770d2e3685c8c5c90d8a535402875d4ba423",
+    "hash": "27030530c96437feb73dc394fc3615ef9a687f76a7bcd5db15f5032571df6a2c"
   },
   {
     "id": "fixture-chain-024",
@@ -581,8 +589,8 @@
     },
     "sig": "R3b99HCvQ+5kdx4wMCwICk4YD6ZZT9tjUj2dPkggZPcd5dqumYryV5MCe0xWe3puRf35LSYNNa4H7Hwx/kfAyA==",
     "seq": 24,
-    "prev": "5704e718615dafe01cc50e65db55f2b257267479733f13917a7fe005b8aefd23",
-    "hash": "175c67c43cef99524f64c6bf971becbc1111a9bee76a148aed4027564381d101"
+    "prev": "27030530c96437feb73dc394fc3615ef9a687f76a7bcd5db15f5032571df6a2c",
+    "hash": "6458323d751636a47a9953c7862898c726314f8608f7340c63d45acbfb13e976"
   },
   {
     "id": "fixture-chain-025",
@@ -609,8 +617,8 @@
     },
     "sig": "d/A+UJt05nNvILH24tst8zJHqAAF6NnbXRJbHJ68a2NM1Fx6lCxPdZxYrZPUInuQcKWPjwZFqILuhNddGLITCg==",
     "seq": 25,
-    "prev": "175c67c43cef99524f64c6bf971becbc1111a9bee76a148aed4027564381d101",
-    "hash": "cece0adb481d3d2d6a84707f7c8223524d8a6aa3916e9032d541a058ec53d0b1"
+    "prev": "6458323d751636a47a9953c7862898c726314f8608f7340c63d45acbfb13e976",
+    "hash": "3a6da4271fcf8355e2cff36141aa9380fe9a61218e3ebabdef36be736208f01c"
   },
   {
     "id": "fixture-chain-026",
@@ -638,8 +646,8 @@
     },
     "sig": "KJ0HQOTuv+ARbZmTYhpyleEXbOCk4evvHsW3Ys/pvdrL//ufoxieTr9TKQ9RPp7kHaqaTaayjUHeK3KNzu1hdg==",
     "seq": 26,
-    "prev": "cece0adb481d3d2d6a84707f7c8223524d8a6aa3916e9032d541a058ec53d0b1",
-    "hash": "cbdc31ce27fa741db682839d6b620c80ee4d009fcfb0684a99635c275f304866"
+    "prev": "3a6da4271fcf8355e2cff36141aa9380fe9a61218e3ebabdef36be736208f01c",
+    "hash": "afa2c50ae42aebf4f6309283d681bfc7d4dd6cad4c6cbd6d18a210bbad9d1b9c"
   },
   {
     "id": "fixture-chain-027",
@@ -661,8 +669,8 @@
     },
     "sig": "UabX10cv6pJE+1qsftxAsaRftqkcaoRGqlOsyadBWqIW9DcG7aL80tR6xHPVjZZRAeB2fGvJUk4oJ7YZLz7DuQ==",
     "seq": 27,
-    "prev": "cbdc31ce27fa741db682839d6b620c80ee4d009fcfb0684a99635c275f304866",
-    "hash": "960fe3f69a9ebf323037dd52d307bc54e38fa91dc2608f13c7028f95ae4f7f9b"
+    "prev": "afa2c50ae42aebf4f6309283d681bfc7d4dd6cad4c6cbd6d18a210bbad9d1b9c",
+    "hash": "250eb6df0360d799623a053a4ab4f6974b3a570589ea26e7c3143d86b69ac37d"
   },
   {
     "id": "fixture-chain-028",
@@ -682,8 +690,8 @@
     },
     "sig": "r0vYp7SU13GAHrEfRT027kiEniQlrnCHmDipIT34ccr5zCIgIbg0zW9c3SG0RnbaTH7QRRWitp7qyx9fKDZyEQ==",
     "seq": 28,
-    "prev": "960fe3f69a9ebf323037dd52d307bc54e38fa91dc2608f13c7028f95ae4f7f9b",
-    "hash": "83aeb8de18c53eb494b98e125b6b02944a085339585f9d20b4fefd17d677e3e1"
+    "prev": "250eb6df0360d799623a053a4ab4f6974b3a570589ea26e7c3143d86b69ac37d",
+    "hash": "c4b54c1f53daa573c270fce0a63a843bfa4e1f7427197c575264f999286f0756"
   },
   {
     "id": "fixture-chain-029",
@@ -704,8 +712,8 @@
     },
     "sig": "zJgN3MFrZfmkHFOSDHN/ws0A+kuoAL5JdrFqdNPtUzuTHOiVXkbuHqf7IHelGepDdPWGZr35mlXlR01zlkh5Aw==",
     "seq": 29,
-    "prev": "83aeb8de18c53eb494b98e125b6b02944a085339585f9d20b4fefd17d677e3e1",
-    "hash": "83c8504bb7ee9e0395b8251dc0039ea5599cb2f3ebcd0f3511c81a4eeca873b5"
+    "prev": "c4b54c1f53daa573c270fce0a63a843bfa4e1f7427197c575264f999286f0756",
+    "hash": "0d2c94820ad9c82797774ed74c861d956262eddfc8310e0b458cbb390990482f"
   },
   {
     "id": "fixture-chain-030",
@@ -728,8 +736,8 @@
     },
     "sig": "cea88Z7O39H63btk/txirGSGHE0eSiXbO+Eh6OFgzuXDic5GX4AuNxYY8x4fVokP6JgE90VmpRDv7XT1KEkOAA==",
     "seq": 30,
-    "prev": "83c8504bb7ee9e0395b8251dc0039ea5599cb2f3ebcd0f3511c81a4eeca873b5",
-    "hash": "94dd2b7b776138e32c1a17372dba5b504426c7addbca3f292c11a3e110c706d3"
+    "prev": "0d2c94820ad9c82797774ed74c861d956262eddfc8310e0b458cbb390990482f",
+    "hash": "2301398451165db4ce072860be59ad5d6d51fd0e8411aae95e481a6a72fbe8fa"
   },
   {
     "id": "fixture-chain-031",
@@ -749,8 +757,8 @@
     },
     "sig": "KjoLV7VQ7WHKDo4sBHpyBluKriGoa40Y7OgCu5hImsLvW0HfY4yWz9DD9NhHJfpeKLlOPfBjODkCjGmH1pPJkw==",
     "seq": 31,
-    "prev": "94dd2b7b776138e32c1a17372dba5b504426c7addbca3f292c11a3e110c706d3",
-    "hash": "b496d90bdfe6b90a0218fde25aaab543fc7025605a64ff4772f44a87e0ecb7fc"
+    "prev": "2301398451165db4ce072860be59ad5d6d51fd0e8411aae95e481a6a72fbe8fa",
+    "hash": "662b725fa6b13a7e253707adac5fa034dba93579792ad89d2bcfbdab26d6d4c5"
   },
   {
     "id": "fixture-chain-032",
@@ -770,8 +778,8 @@
     },
     "sig": "NRQJt8tWSeQCL1PfAjkKXxkrqHupcz4fYaCLIGkOtgmueGpZBu3Tn5vPqJEad1/vzbK1TDwpM8ZyaJWAt+LdDg==",
     "seq": 32,
-    "prev": "b496d90bdfe6b90a0218fde25aaab543fc7025605a64ff4772f44a87e0ecb7fc",
-    "hash": "5782edd3fa085ef47b3deb2d6f60693384b622d0452f25b19fad92d8a84086c4"
+    "prev": "662b725fa6b13a7e253707adac5fa034dba93579792ad89d2bcfbdab26d6d4c5",
+    "hash": "a3eac174eb89398509bc45f513cad0a901e463175dd0cc6650355e35bbd3b91e"
   },
   {
     "id": "fixture-chain-033",
@@ -793,8 +801,8 @@
     },
     "sig": "QCRzDNwjqIBEuONmECEIhTaVRN/cidh4eo9Z6FkQaMGtWFLEtAKix1aSCazKPM8uFHryAVuxZWCiD57c5Sy5Sg==",
     "seq": 33,
-    "prev": "5782edd3fa085ef47b3deb2d6f60693384b622d0452f25b19fad92d8a84086c4",
-    "hash": "5ca8464c878fee1fcf67a329cc5c36140770bd7b4fea59b7b82dd4cac820ec43"
+    "prev": "a3eac174eb89398509bc45f513cad0a901e463175dd0cc6650355e35bbd3b91e",
+    "hash": "29fcf689d2d6c38cc4bae969a3febcb5e90685e5a3e699f0bee4f8cf09bf6eab"
   },
   {
     "id": "fixture-chain-034",
@@ -815,8 +823,8 @@
     },
     "sig": "zNjF6fuzexUdm7uSJ5Zyr0+EZ6U2dNMawdfpJ9zaxHC4KehPeN2/A8aGaHn8UAKQEyQJhKpz6xtDs/U5mrkL6w==",
     "seq": 34,
-    "prev": "5ca8464c878fee1fcf67a329cc5c36140770bd7b4fea59b7b82dd4cac820ec43",
-    "hash": "a8b4385d37afbc340a50ed68632a5fe4b3e6d8cc72e70cb2c144e11307518473"
+    "prev": "29fcf689d2d6c38cc4bae969a3febcb5e90685e5a3e699f0bee4f8cf09bf6eab",
+    "hash": "211a91dd7563942943445df4c485c449e00529bd09f2a5f4edb73b5e8ae91b03"
   },
   {
     "id": "fixture-chain-035",
@@ -839,8 +847,8 @@
     },
     "sig": "R7KKchPzcBO0xxNEiqNlknijkP3KKP+1Ud0Odu9Li6Si1o5g/Q5YXmjUb2fh425JCWIRy+LPTV2JMBDjskQxoQ==",
     "seq": 35,
-    "prev": "a8b4385d37afbc340a50ed68632a5fe4b3e6d8cc72e70cb2c144e11307518473",
-    "hash": "d43535209363782c23c5eeda2fbce05a92973fb7c90bd6c6a6dca4c486a2cff3"
+    "prev": "211a91dd7563942943445df4c485c449e00529bd09f2a5f4edb73b5e8ae91b03",
+    "hash": "ecc211b36f1e9974b1b3c77fa4a2e6ec5c3a3ce45e664dfd42785035ca30e709"
   },
   {
     "id": "fixture-chain-036",
@@ -861,8 +869,8 @@
     },
     "sig": "sRhg1UP6TDJXm1YBadgZxUxO127CsiRJhI1rKkpzrTMAku3rbh7DYqL9tnWigrfyOn1wjoT6tdTEt5+5FT3T4g==",
     "seq": 36,
-    "prev": "d43535209363782c23c5eeda2fbce05a92973fb7c90bd6c6a6dca4c486a2cff3",
-    "hash": "b70d05e6d241b463c844e5eab416f4e781406780190a8b8a76c35148b61653ae"
+    "prev": "ecc211b36f1e9974b1b3c77fa4a2e6ec5c3a3ce45e664dfd42785035ca30e709",
+    "hash": "5ea73fb82dfb666cc539d35c0ab336fe67aa4ae6a07a04381bba52e8162b70fe"
   },
   {
     "id": "fixture-chain-037",
@@ -885,8 +893,8 @@
     },
     "sig": "4+M24DNwWDkxRQwKDclSv5X2t5l9ZE+IA7Z9VBs/8joCNy55XagqOxpdpc68IowKDgCX0IbbCvDcDeulZ4eB1A==",
     "seq": 37,
-    "prev": "b70d05e6d241b463c844e5eab416f4e781406780190a8b8a76c35148b61653ae",
-    "hash": "f50bec10c1f87fe1c6491a500d0de2ea7f725190ebaea5bcab7c91c077110d9e"
+    "prev": "5ea73fb82dfb666cc539d35c0ab336fe67aa4ae6a07a04381bba52e8162b70fe",
+    "hash": "4901274c416dd4c91bca17d33e97d997085b65acd450a44a3e06a5b162d4cbf4"
   },
   {
     "id": "fixture-chain-038",
@@ -908,8 +916,8 @@
     },
     "sig": "vjQgZnpvJRb3xLzDGW+H+NunKkeIZ+B+jiKpok+9VnDDOB9+q5n2XpwBJPHP7I/1jbjWRYU3hiTZcHcVfjEs6w==",
     "seq": 38,
-    "prev": "f50bec10c1f87fe1c6491a500d0de2ea7f725190ebaea5bcab7c91c077110d9e",
-    "hash": "d3d3d3ebf3cf51e8cc08251fd4a87ca374bbcf565d2e27612a398eb6e96a653f"
+    "prev": "4901274c416dd4c91bca17d33e97d997085b65acd450a44a3e06a5b162d4cbf4",
+    "hash": "381372d32b041d63a0e6201918d1f5f960f7ffb15f3912b7d3f958ca13d314a8"
   },
   {
     "id": "fixture-chain-039",
@@ -930,8 +938,8 @@
     },
     "sig": "7tSaeh8m1nLX7wSk5GFMEqK7oZZ9lFEphskJPxVt0O+Fskg480sVxdnBJNZoIa5pC7EhZZ7/6PXr9ifQwyLVlQ==",
     "seq": 39,
-    "prev": "d3d3d3ebf3cf51e8cc08251fd4a87ca374bbcf565d2e27612a398eb6e96a653f",
-    "hash": "a80aeb3712010d1fc248ed2cbb61884ac827f07a2da3af31bb17763f0edc57ce"
+    "prev": "381372d32b041d63a0e6201918d1f5f960f7ffb15f3912b7d3f958ca13d314a8",
+    "hash": "64f69443c6b23cda1d2918820161bf723a3d08419d02f9a74080b5ccd3bde7bc"
   },
   {
     "id": "fixture-chain-040",
@@ -952,8 +960,8 @@
     },
     "sig": "+aAwqa1SSP6XzwGM70yB3h37v6ZcM1xmUB1dq711c45WtKm0km6da3IvJC3pYXBfu6969D7lypvC0UuWeTVAGw==",
     "seq": 40,
-    "prev": "a80aeb3712010d1fc248ed2cbb61884ac827f07a2da3af31bb17763f0edc57ce",
-    "hash": "067b5c663b0d5a2b855362230ba8e47cb86a3ef19518ec1dff64577a1a682408"
+    "prev": "64f69443c6b23cda1d2918820161bf723a3d08419d02f9a74080b5ccd3bde7bc",
+    "hash": "e72ecc3609e7dc864b710e3337f01feb466f155b4649be311126eadc30894d02"
   },
   {
     "id": "fixture-chain-041",
@@ -976,8 +984,8 @@
     "corrects": 9,
     "note": "更正第 9 个事件的阶段",
     "seq": 41,
-    "prev": "067b5c663b0d5a2b855362230ba8e47cb86a3ef19518ec1dff64577a1a682408",
-    "hash": "e48b6791d656cacda9b308cd5f45b0b08060e0659503f9cc6d68e8262ca21af5"
+    "prev": "e72ecc3609e7dc864b710e3337f01feb466f155b4649be311126eadc30894d02",
+    "hash": "6462aee36385850cb083dc24753e2a027110a4a6414c536a5950214aac529385"
   },
   {
     "id": "fixture-chain-042",
@@ -1002,8 +1010,8 @@
     },
     "sig": "NJLf07YFWJmAXvRYHRWX/NtpX5PLckDoDpJ+t4mGv2gaVTTEjvDC8iiBxlSQPiAlAXHnwcBVIL0EYzP34sKaxg==",
     "seq": 42,
-    "prev": "e48b6791d656cacda9b308cd5f45b0b08060e0659503f9cc6d68e8262ca21af5",
-    "hash": "aae19f40604ae3b0b4b50c91b082bb2f617841ff452d0f66b58eab70a8addec8"
+    "prev": "6462aee36385850cb083dc24753e2a027110a4a6414c536a5950214aac529385",
+    "hash": "69ec6e23745229986bd519ec1c7ab5b6b9743694493733c1acd1e1ebeb738a02"
   },
   {
     "id": "fixture-chain-043",
@@ -1029,8 +1037,8 @@
     },
     "sig": "GyM3u3g09lBamzmsX/b34kdZElBwbhnDTrCZkGQdSis9TYxGUxuaAoyZ/QUoR2/6qDUgcRaHjKzCfzslusGKWg==",
     "seq": 43,
-    "prev": "aae19f40604ae3b0b4b50c91b082bb2f617841ff452d0f66b58eab70a8addec8",
-    "hash": "52d7580efe75b37d7bc9f67a903c9d9e1eb6d5e94c89e6ac3e8cd8493bc640c7"
+    "prev": "69ec6e23745229986bd519ec1c7ab5b6b9743694493733c1acd1e1ebeb738a02",
+    "hash": "f8e839e1e0250d4fa1fe7d93ac46a65be32d95dda4ce9adbe0e4c9158fc60264"
   },
   {
     "id": "fixture-chain-044",
@@ -1057,8 +1065,8 @@
     },
     "sig": "Yl2lHwbxaiqNQysBOZYdOfLEbbCShndeSKcw1oV699avoLcuK3qv3bVAsdXI7fZgjHnDAN9rLuotxo2GDbo/HA==",
     "seq": 44,
-    "prev": "52d7580efe75b37d7bc9f67a903c9d9e1eb6d5e94c89e6ac3e8cd8493bc640c7",
-    "hash": "525c6a69dac9f4644ce57a92be6a980ef3085bb9c347475f9a7f38bfea94f281"
+    "prev": "f8e839e1e0250d4fa1fe7d93ac46a65be32d95dda4ce9adbe0e4c9158fc60264",
+    "hash": "d3c2f5506dd6e7a638b64fe202b597897dc3d37b192f7ea904acb34f2a439cdd"
   },
   {
     "id": "fixture-chain-045",
@@ -1085,8 +1093,8 @@
     },
     "sig": "5AR3Rr2gGSn7SQsroMGASS3y+KwSRsje1/so99YWRx3cIOCIeVeQBsb8UMqeWIsabn4Sqqf8eDYKMWGWPUhtvA==",
     "seq": 45,
-    "prev": "525c6a69dac9f4644ce57a92be6a980ef3085bb9c347475f9a7f38bfea94f281",
-    "hash": "ca029f5316df55557f0eccd68699bc348abf06122d3ae0a0632fafb42f045b1d"
+    "prev": "d3c2f5506dd6e7a638b64fe202b597897dc3d37b192f7ea904acb34f2a439cdd",
+    "hash": "82723be406412eca88222ec26c848134f8dcd6bcb54f7f36e6cd73969cd6425e"
   },
   {
     "id": "fixture-chain-046",
@@ -1110,8 +1118,8 @@
     },
     "sig": "dqqLzy3v8eBpEP4oIvbATLD/lSkpPjDejSpDPd6L/XZGpGCd328IhzED9yd9GwgcS+S1O91WBt/YwdZWRMLFPg==",
     "seq": 46,
-    "prev": "ca029f5316df55557f0eccd68699bc348abf06122d3ae0a0632fafb42f045b1d",
-    "hash": "da9c733ab25286eabb15d0e22d6ae300fcf5635c3bc45ee31bd281a21af282b1"
+    "prev": "82723be406412eca88222ec26c848134f8dcd6bcb54f7f36e6cd73969cd6425e",
+    "hash": "59ceb226745d4c403619d60d195c742ce6a9e79eedadbc7d9a8f4eeb2fe3bef7"
   },
   {
     "id": "fixture-chain-047",
@@ -1133,8 +1141,8 @@
     },
     "sig": "S3ilP5fiJcm9yzKCLAJYMbqzU7rgbAVCWs5FF7JEz1HQJAFGKjN36fUItJviRlY5YxAFX3Nj5zSU4xEHD6XVRw==",
     "seq": 47,
-    "prev": "da9c733ab25286eabb15d0e22d6ae300fcf5635c3bc45ee31bd281a21af282b1",
-    "hash": "f554cfb87303754f99d5acdb2ec7b998cf9aa4445a3ce3fbf542932e20260b0f"
+    "prev": "59ceb226745d4c403619d60d195c742ce6a9e79eedadbc7d9a8f4eeb2fe3bef7",
+    "hash": "debee4cfa58dc3246744b247bcc98fadde42f5ad13b630249ccc100017842db1"
   },
   {
     "id": "fixture-chain-048",
@@ -1161,8 +1169,8 @@
     },
     "sig": "BV6pHpuv17OSt9LOnUtbe1/k5PmGlgypzfR23y1kwB+LSOtnl03W8cVU/wE0y6i3JlgMpqtSBMvUuKvEnPX2bg==",
     "seq": 48,
-    "prev": "f554cfb87303754f99d5acdb2ec7b998cf9aa4445a3ce3fbf542932e20260b0f",
-    "hash": "b07583e003c11df577de3557c5be469d50c1372d59c28da5e631f8efc857f59c"
+    "prev": "debee4cfa58dc3246744b247bcc98fadde42f5ad13b630249ccc100017842db1",
+    "hash": "5e2fc9abddc3271f6622fa1a3a663849de35633e72ff242587ce0a3a1885c023"
   },
   {
     "id": "fixture-chain-049",
@@ -1190,8 +1198,8 @@
     },
     "sig": "EU5wXwQUYnM5tRvHJKNzLOmHdAcBhcujkbbo4u9lMOfXVJivH6vDpdk40HF5YCuf6XcE/RMMCICXNuFPcBcCSw==",
     "seq": 49,
-    "prev": "b07583e003c11df577de3557c5be469d50c1372d59c28da5e631f8efc857f59c",
-    "hash": "11a8ced1c8b37072a9db0429fa92a7ca0db10d30ad1594601691627504b0d84b"
+    "prev": "5e2fc9abddc3271f6622fa1a3a663849de35633e72ff242587ce0a3a1885c023",
+    "hash": "3afdb57344a6773789ec2607604a56aa0142d8775bb383060d7368d2c341d4a0"
   },
   {
     "id": "fixture-chain-050",
@@ -1223,8 +1231,8 @@
     },
     "sig": "avhkTz6QN2cjm7zvZzjL3uqet9JXD/yB7u7yIsmsZn7xPgEzx2uYgFygdRtoChXNHmDRv0jPqzPSbVQcigd0HQ==",
     "seq": 50,
-    "prev": "11a8ced1c8b37072a9db0429fa92a7ca0db10d30ad1594601691627504b0d84b",
-    "hash": "4aca01ded16dd2467b7c82f6779c293bc162916df559f836fbd5cc1c3e61db70"
+    "prev": "3afdb57344a6773789ec2607604a56aa0142d8775bb383060d7368d2c341d4a0",
+    "hash": "a725aea13afc0c26a61f72404c8ff89c97ffaf0dc011a5e6d84ea8f647e84507"
   },
   {
     "id": "fixture-chain-051",
@@ -1252,14 +1260,16 @@
           "结论",
           "记入"
         ],
-        "date": "2026-12-04"
+        "date": "2026-12-04",
+        "file": "doc-governance-2026-11-17/koine-03/owner-answers-od-d230.json",
+        "sha256": "abababababababababababababababababababababababababababababababab"
       },
       "source": "koine@9bfc435a:progress/projects/koine-0.3.md:150"
     },
     "sig": "oCaKiIXfzkfM63+oc+5SpIT3CLD/662T5c0QHC1Mam/F/hctASlvlekZso6CZn81He+7p4m7No03BH+G9BIg7Q==",
     "seq": 51,
-    "prev": "4aca01ded16dd2467b7c82f6779c293bc162916df559f836fbd5cc1c3e61db70",
-    "hash": "626c196bd484565e82c3c1c6d0e402af8f5c1a675966b3f869007269ee430b97"
+    "prev": "a725aea13afc0c26a61f72404c8ff89c97ffaf0dc011a5e6d84ea8f647e84507",
+    "hash": "22d012d190f2c07314e034839d32387c5a7715a9e2960bd6c1bfef426d190a4b"
   },
   {
     "id": "fixture-chain-052",
@@ -1292,8 +1302,8 @@
     },
     "sig": "ZPw9cKT3D12kb1xPoXHu/ir3SOoMvngXlcGmGN+t0JIZCHo4HzwePRAei9Z7VQElk4svwC+r7wd812Rzs4toLQ==",
     "seq": 52,
-    "prev": "626c196bd484565e82c3c1c6d0e402af8f5c1a675966b3f869007269ee430b97",
-    "hash": "da59a5d0bad3f9cb2db421ba0b64919a44d9ea881594a5b4050ae5fc154e22a5"
+    "prev": "22d012d190f2c07314e034839d32387c5a7715a9e2960bd6c1bfef426d190a4b",
+    "hash": "9d5b8ba9c8e4e1c7bfca03450a25dfe617c7d0d16f5e5e93b482e763d09d7b23"
   },
   {
     "id": "fixture-chain-053",
@@ -1320,8 +1330,8 @@
     },
     "sig": "gt+EmLiAMPJLqfRUPmxPlYZFEBgiemU8xX+Dq2bIATb8NfX7wCtaFWI4K/0TZJSdFEYjbJ7UGg+qbrcwxQZJ4w==",
     "seq": 53,
-    "prev": "da59a5d0bad3f9cb2db421ba0b64919a44d9ea881594a5b4050ae5fc154e22a5",
-    "hash": "fe03af6e121043df7b1ae09a2a9eb57e6138166b33abf845fd82d6cd5fb9ab5f"
+    "prev": "9d5b8ba9c8e4e1c7bfca03450a25dfe617c7d0d16f5e5e93b482e763d09d7b23",
+    "hash": "6e04d7fe15717f0bc1ca592ef044ef326c868008b712ccd35337eacb2e5fc86d"
   },
   {
     "id": "fixture-chain-054",
@@ -1349,8 +1359,8 @@
     },
     "sig": "zBul43JReQvBnASXPehdkm1yWczAHuvNSRlaK8d9A8khwmzGKkvdMACznD+uujhu1jJ/2rhWAZukcegW0yBGRg==",
     "seq": 54,
-    "prev": "fe03af6e121043df7b1ae09a2a9eb57e6138166b33abf845fd82d6cd5fb9ab5f",
-    "hash": "50a0b9afd7841c6b6bda4aa9f1c0836c6090b7341580fa2bc8f63bae23d38e1e"
+    "prev": "6e04d7fe15717f0bc1ca592ef044ef326c868008b712ccd35337eacb2e5fc86d",
+    "hash": "1debf3be961f0e90e3abf1dca43b5f9e5f7fbe0640e185508b85bda4e53af282"
   },
   {
     "id": "fixture-chain-055",
@@ -1376,8 +1386,8 @@
     },
     "sig": "9SVv4Fm8i6KpXcrgnppoDgrqgLEmcu2HS94fzDMCowYFmD/HeNSHLqH0TDoI6d/etTFZu5K1AVYQOxn5WcNXBg==",
     "seq": 55,
-    "prev": "50a0b9afd7841c6b6bda4aa9f1c0836c6090b7341580fa2bc8f63bae23d38e1e",
-    "hash": "029fc5410988aff161474c110d46e507d6eaf0552f881cef59ba389993bc47ad"
+    "prev": "1debf3be961f0e90e3abf1dca43b5f9e5f7fbe0640e185508b85bda4e53af282",
+    "hash": "dd3744caa2a5a52cb8c08c23bba8d720bb2368693fd9f03612a95398fad206ec"
   },
   {
     "id": "fixture-chain-056",
@@ -1402,8 +1412,8 @@
     },
     "sig": "iSANaW0pzThpMPxTOJ9Eq4+HiIp5VVj1S+GzLvL/MLsE6XXpdb1VFlA8JpF9TSBpuDnkLpa0JtQFOP8RFP6wOw==",
     "seq": 56,
-    "prev": "029fc5410988aff161474c110d46e507d6eaf0552f881cef59ba389993bc47ad",
-    "hash": "8860c7f5071cebbc651f96f9431a9744109cb8ee3d66d7cd43d7e4eeec87a30c"
+    "prev": "dd3744caa2a5a52cb8c08c23bba8d720bb2368693fd9f03612a95398fad206ec",
+    "hash": "56e617744ad2b9e2a022648474c5410aa7962bd58cee66d2c5def365da2dcea6"
   },
   {
     "id": "fixture-chain-057",
@@ -1428,8 +1438,8 @@
     },
     "sig": "R5+xMOwV/UeR32pMi0Sf1cgyEI1IoKsIAHJJEBXo8sRvPiUeth1xtCbzba4EOsAgOAsQpwKn2x/gVYyDCLS1vQ==",
     "seq": 57,
-    "prev": "8860c7f5071cebbc651f96f9431a9744109cb8ee3d66d7cd43d7e4eeec87a30c",
-    "hash": "d132e13cfcacf3b05c2ca2314c2cffb1d994e2094bb3cb78d031dbd3197cd652"
+    "prev": "56e617744ad2b9e2a022648474c5410aa7962bd58cee66d2c5def365da2dcea6",
+    "hash": "d8464acfcefd43f9f9c9add30b2aa5bb33db2e3524983c954d2742b2cfb05e87"
   },
   {
     "id": "fixture-chain-058",
@@ -1452,11 +1462,480 @@
     },
     "sig": "v8PJQ17BcC+Iz3mtWv+vPOtVy5E+YFOl1zoZddKMD7uhg5kfqpOGS1+C/w2//yiC0LDQbok9NdcdJH1UdFMkmg==",
     "seq": 58,
-    "prev": "d132e13cfcacf3b05c2ca2314c2cffb1d994e2094bb3cb78d031dbd3197cd652",
-    "hash": "126795568b1f03fcf1ca0b8b16c8f0869b756189cee6c086f7ead2f263b28209"
+    "prev": "d8464acfcefd43f9f9c9add30b2aa5bb33db2e3524983c954d2742b2cfb05e87",
+    "hash": "5ed3f236e88b058862c944f72c42c273653aade7ad04e76da538f1081798101f"
   },
   {
     "id": "fixture-chain-059",
+    "type": "finding.grade",
+    "project": "koine",
+    "subject": "DD-205",
+    "expect": 18,
+    "mode": "ledger",
+    "source": "session",
+    "actor": {
+      "session": "project",
+      "label": "calculator-12"
+    },
+    "at": "2026-12-05T04:58:00Z",
+    "payload": {
+      "severity": "高",
+      "basis": "复核 1 M-2"
+    },
+    "sig": "AyZyjKJ3/+u6T+lFADIW0Fonk3Lrk/iijSQYH7qvJentMSMyOL6fX252FXrpPTb3LM+mFOLF1PNAbVQ4C4ImVw==",
+    "seq": 59,
+    "prev": "5ed3f236e88b058862c944f72c42c273653aade7ad04e76da538f1081798101f",
+    "hash": "9f89f8ab97fc22a9a4e5cfd2d9f566e2e22ce0c64bde911f96bd304eb4587536"
+  },
+  {
+    "id": "fixture-chain-060",
+    "type": "finding.assign",
+    "project": "koine",
+    "subject": "DD-205",
+    "expect": 59,
+    "mode": "ledger",
+    "source": "session",
+    "actor": {
+      "session": "project",
+      "label": "calculator-12"
+    },
+    "at": "2026-12-05T04:59:00Z",
+    "payload": {
+      "assignees": [
+        "koine/0.3/A05/T00",
+        "koine/0.3/A05/T01"
+      ],
+      "basis": "OD-D236"
+    },
+    "sig": "OR+FIrsdAYwoxlK4LrY4wJzyoUUQLytU4Ph4zF4FJ5yW5bNMMep3gtRQW8/D9x9qlQyhHFgV24i41qZgVpPtZA==",
+    "seq": 60,
+    "prev": "9f89f8ab97fc22a9a4e5cfd2d9f566e2e22ce0c64bde911f96bd304eb4587536",
+    "hash": "218f895d2fcc32a205f6364fdc558428e8f02fc7829d965de0e5f3c3f6b5e693"
+  },
+  {
+    "id": "fixture-chain-061",
+    "type": "claim.propose",
+    "project": "koine",
+    "subject": "DD-205",
+    "expect": 60,
+    "mode": "ledger",
+    "source": "session",
+    "actor": {
+      "session": "project",
+      "label": "calculator-12"
+    },
+    "at": "2026-12-05T05:00:00Z",
+    "payload": {
+      "claim": "finding",
+      "record": "progress/history/koine/2026-12-06-a05-t00-batch1.md",
+      "values": {
+        "resolves": [
+          "DD-205"
+        ]
+      }
+    },
+    "sig": "eJVjugMR5cnpxaFg3fhWgnNOgQP/LSsdVRo0Rpk9vVUBN059SYbcsyry7GBvicnjE6nTurgvIJb8AVYEY/SH3Q==",
+    "seq": 61,
+    "prev": "218f895d2fcc32a205f6364fdc558428e8f02fc7829d965de0e5f3c3f6b5e693",
+    "hash": "1e47c293cf11693ceb4ca21634cb140864b0e558f59eeef21a852339479f9f4f"
+  },
+  {
+    "id": "fixture-chain-062",
+    "type": "claim.reject",
+    "project": "koine",
+    "subject": "DD-205",
+    "expect": 61,
+    "mode": "ledger",
+    "source": "reconciler",
+    "actor": {
+      "session": "project",
+      "label": "calculator-12"
+    },
+    "at": "2026-12-05T05:01:00Z",
+    "payload": {
+      "claim": "finding",
+      "record": "progress/history/koine/2026-12-06-a05-t00-batch1.md",
+      "values": {
+        "resolves": [
+          "DD-205"
+        ]
+      },
+      "reason": "记录未合并"
+    },
+    "sig": "6ZuZVPIqI4pIKUzFPrvkL9CMl2YWpDAsANUIjMFZUzLqwQDo2qlD5fy2W/5kTisZ3NCyYrQPvUJLHpap2qtjjQ==",
+    "seq": 62,
+    "prev": "1e47c293cf11693ceb4ca21634cb140864b0e558f59eeef21a852339479f9f4f",
+    "hash": "1bbe380bc336d73a9bc5c2b24a00ea0e05b97374a222546d5ab217ef1803e373"
+  },
+  {
+    "id": "fixture-chain-063",
+    "type": "finding.open",
+    "project": "koine",
+    "subject": "DD-206",
+    "expect": 0,
+    "mode": "ledger",
+    "source": "session",
+    "actor": {
+      "session": "project",
+      "label": "calculator-12"
+    },
+    "at": "2026-12-05T05:02:00Z",
+    "payload": {
+      "stage": "koine/0.3",
+      "date": "2026-12-05",
+      "severity": "中",
+      "origin": "koine#913",
+      "text": "两边都要改",
+      "suggestion": "改归 krepi 与 kalyx",
+      "assignees": []
+    },
+    "sig": "yddf8i/HhH1fjETi5gH0/glIjPq67K9shTF/oZZqHx7o2+9NV+Ay5S1D/NpACgJJl/KBSVTuWHLf7rO7PgP+Mw==",
+    "seq": 63,
+    "prev": "1bbe380bc336d73a9bc5c2b24a00ea0e05b97374a222546d5ab217ef1803e373",
+    "hash": "37950721c560aacabd66b54c0aea3d69d63aad8dcabe584a389e874dd3444cab"
+  },
+  {
+    "id": "fixture-chain-064",
+    "type": "finding.transfer",
+    "project": "koine",
+    "subject": "DD-206",
+    "expect": 63,
+    "mode": "ledger",
+    "source": "session",
+    "actor": {
+      "session": "project",
+      "label": "calculator-12"
+    },
+    "at": "2026-12-05T05:03:00Z",
+    "payload": {
+      "to": [
+        "krepi",
+        "kalyx"
+      ],
+      "basis": "OD-D236"
+    },
+    "sig": "HnLcJ2WUw3fX0InETYUkKrytSfD3yFhaV8gRMvSiO6x3bUD6c9WHcm4qRUss9x8cQbZIByX805q/3mYXrmKVww==",
+    "seq": 64,
+    "prev": "37950721c560aacabd66b54c0aea3d69d63aad8dcabe584a389e874dd3444cab",
+    "hash": "4eb6a95522a50fc58d4f28e0994401511bf41b64dc01c32a720375e4205d974c"
+  },
+  {
+    "id": "fixture-chain-065",
+    "type": "finding.open",
+    "project": "krepi",
+    "subject": "KD-300",
+    "expect": 0,
+    "mode": "ledger",
+    "source": "session",
+    "actor": {
+      "session": "project",
+      "label": "calculator-12"
+    },
+    "at": "2026-12-05T05:04:00Z",
+    "payload": {
+      "stage": "krepi/0.1",
+      "date": "2026-12-05",
+      "severity": "中",
+      "origin": "koine#913",
+      "text": "两边都要改",
+      "suggestion": "—",
+      "assignees": [
+        "krepi/0.1/F03/T05"
+      ],
+      "from": "DD-206"
+    },
+    "sig": "SNLMxwJY9OZ6cxj7kl3OK/tJKz6oLcjrHaPYMHqCZc400R+qy18UW1rtUEnfn/pS6zxV6ELGeMaczKXTcAHa4w==",
+    "seq": 65,
+    "prev": "4eb6a95522a50fc58d4f28e0994401511bf41b64dc01c32a720375e4205d974c",
+    "hash": "7cac0de0f9bb91677c41722f8d3deea7e762f441079a51ae96a9dd781021d819"
+  },
+  {
+    "id": "fixture-chain-066",
+    "type": "finding.transfer",
+    "project": "koine",
+    "subject": "DD-206",
+    "expect": 64,
+    "mode": "ledger",
+    "source": "session",
+    "actor": {
+      "session": "project",
+      "label": "calculator-12"
+    },
+    "at": "2026-12-05T05:05:00Z",
+    "payload": {
+      "to": [
+        "krepi",
+        "kalyx"
+      ],
+      "basis": "OD-D236",
+      "to_id": [
+        "-",
+        "CD-40"
+      ]
+    },
+    "sig": "e/oDlK3vckA3WxgJirvwP+DvyE+7NhNHvmIwW/Ir84fFrVOYEYGa9SnVy1Ry84Cm/1h3E32j1mmSa9UJXnS4NQ==",
+    "corrects": 64,
+    "seq": 66,
+    "prev": "7cac0de0f9bb91677c41722f8d3deea7e762f441079a51ae96a9dd781021d819",
+    "hash": "266bc7ff062b0bf22c493e5073148b4c65d010464be744efa0b04975e378b8a4"
+  },
+  {
+    "id": "fixture-chain-067",
+    "type": "finding.note",
+    "project": "koine",
+    "subject": "DD-205",
+    "expect": 62,
+    "mode": "ledger",
+    "source": "session",
+    "actor": {
+      "session": "project",
+      "label": "calculator-12"
+    },
+    "at": "2026-12-05T05:06:00Z",
+    "payload": {
+      "text": "复核时补的依据",
+      "basis": "koine#1036"
+    },
+    "sig": "ebtvoLRV+9NgUhmTISYQOzZHLk5Et7RO/ivNWEHt++Q9WVOqzslUywdmR5N/qEsj++Z741C4W5Ee9ufG6wCKeA==",
+    "seq": 67,
+    "prev": "266bc7ff062b0bf22c493e5073148b4c65d010464be744efa0b04975e378b8a4",
+    "hash": "1d43d2cf4e2cebbe1bd2272980a1d9dc7d2920997a3c7ddf917ddae41c2ec62d"
+  },
+  {
+    "id": "fixture-chain-068",
+    "type": "claim.confirm",
+    "project": "koine",
+    "subject": "DD-205",
+    "expect": 67,
+    "mode": "ledger",
+    "source": "reconciler",
+    "actor": {
+      "session": "project",
+      "label": "calculator-12"
+    },
+    "at": "2026-12-05T05:07:00Z",
+    "payload": {
+      "claim": "finding",
+      "record": "progress/history/koine/2026-12-06-a05-t00-batch1.md",
+      "values": {
+        "defers": [
+          "DD-205"
+        ]
+      },
+      "commit": "c0ffee0000000000000000000000000000000000"
+    },
+    "sig": "DgtuF6rfz+WsRDfOUa5D3ZQFyrJV/MV608VtlthlblrDf41009Ul86Zy49SPt4fh74rdXa+DH8B+NrwOtYx5Jw==",
+    "seq": 68,
+    "prev": "1d43d2cf4e2cebbe1bd2272980a1d9dc7d2920997a3c7ddf917ddae41c2ec62d",
+    "hash": "93d07a636000445f09bba2f5d85b78dc467929c161117a99e900e047939d5c30"
+  },
+  {
+    "id": "fixture-chain-069",
+    "type": "finding.reopen",
+    "project": "koine",
+    "subject": "DD-205",
+    "expect": 68,
+    "mode": "ledger",
+    "source": "session",
+    "actor": {
+      "session": "project",
+      "label": "calculator-12"
+    },
+    "at": "2026-12-05T05:08:00Z",
+    "payload": {
+      "assignees": [
+        "koine/0.3/A05/T00",
+        "koine/0.3/A05/T01"
+      ],
+      "decision": "OD-D236"
+    },
+    "sig": "H857v/bFkisyFVA5mVmxDxNzBom1Pf5bHDi5d37XQTEpva1Zidibh+ChlUDzVK5qtI0wnJoPUVrag2Iv66u8DA==",
+    "seq": 69,
+    "prev": "93d07a636000445f09bba2f5d85b78dc467929c161117a99e900e047939d5c30",
+    "hash": "d7b2328c365a5aa8617bd3ee9b6c048cac52c5cbfc1f96a8c5c68aacc2a03366"
+  },
+  {
+    "id": "fixture-chain-070",
+    "type": "claim.confirm",
+    "project": "koine",
+    "subject": "DD-205",
+    "expect": 69,
+    "mode": "ledger",
+    "source": "reconciler",
+    "actor": {
+      "session": "project",
+      "label": "calculator-12"
+    },
+    "at": "2026-12-05T05:09:00Z",
+    "payload": {
+      "claim": "finding",
+      "record": "progress/history/koine/2026-12-04-a05-t00-start.md",
+      "values": {
+        "rejects": [
+          "DD-205"
+        ],
+        "task": "koine/0.3/A05/T00"
+      },
+      "commit": "c0ffee0000000000000000000000000000000000"
+    },
+    "sig": "6w8kFwuKMwddMUG+XSaEijJFULuXf81p5fD9JwcaBoEWoYUhD/ymknEKuye1kXVGmz0/DRNqkdTbaReXI0mKHw==",
+    "seq": 70,
+    "prev": "d7b2328c365a5aa8617bd3ee9b6c048cac52c5cbfc1f96a8c5c68aacc2a03366",
+    "hash": "c00723806b5a7c93ec43b9ac669a161beee8581c621fba227cce835d4f1f0805"
+  },
+  {
+    "id": "fixture-chain-071",
+    "type": "claim.propose",
+    "project": "koine",
+    "subject": "DD-205",
+    "expect": 70,
+    "mode": "ledger",
+    "source": "session",
+    "actor": {
+      "session": "project",
+      "label": "calculator-12"
+    },
+    "at": "2026-12-05T05:10:00Z",
+    "payload": {
+      "claim": "finding",
+      "record": "progress/history/koine/2026-12-06-a05-t00-batch1.md",
+      "values": {
+        "resolves": [
+          "DD-205"
+        ]
+      }
+    },
+    "sig": "EIydaym3yM7ydEOympXykUdseBW0SSC4Rd7YznfqC6poyfitMNSLsy797Iha+L4JDDXDJSCu37ASposGpWIoPA==",
+    "seq": 71,
+    "prev": "c00723806b5a7c93ec43b9ac669a161beee8581c621fba227cce835d4f1f0805",
+    "hash": "006d3d1c43fb40aa88b2df053090d00b6660606d2d209d575657f0f008fa8fb0"
+  },
+  {
+    "id": "fixture-chain-072",
+    "type": "finding.grade",
+    "project": "koine",
+    "subject": "DD-206",
+    "expect": 0,
+    "mode": "shadow",
+    "source": "session",
+    "actor": {
+      "session": "project",
+      "label": "calculator-12"
+    },
+    "at": "2026-12-05T05:11:00Z",
+    "payload": {
+      "severity": "低",
+      "basis": "影子期的试写"
+    },
+    "sig": "MJRNOHGYKkZCZHcJCr4XHV/OjsQEREDNw6UpZghUWnE9/QGvwenE8SVU0ataQ2vaLEza3jywRhj7DJN60CZFGQ==",
+    "seq": 72,
+    "prev": "006d3d1c43fb40aa88b2df053090d00b6660606d2d209d575657f0f008fa8fb0",
+    "hash": "8e3c450c14e8ad8d1f832810107886a72e04fa0d22bb7a7ab8e3ea179d15bb78"
+  },
+  {
+    "id": "fixture-chain-073",
+    "type": "claim.confirm",
+    "project": "koine",
+    "subject": "DD-205",
+    "expect": 71,
+    "mode": "ledger",
+    "source": "reconciler",
+    "actor": {
+      "session": "project",
+      "label": "calculator-12"
+    },
+    "at": "2026-12-05T05:12:00Z",
+    "payload": {
+      "claim": "finding",
+      "record": "progress/history/koine/2026-12-06-a05-t00-batch1.md",
+      "values": {
+        "resolves": [
+          "DD-205"
+        ]
+      },
+      "commit": "c0ffee0000000000000000000000000000000000"
+    },
+    "sig": "BeP1slZSLzN0gM+wDXzl4nqneMqEGowUkrcuV1RnCcNGDJf2bWM4VANxY9VpRwDbR81FRzPfFqbvNKBJC0BQyg==",
+    "seq": 73,
+    "prev": "8e3c450c14e8ad8d1f832810107886a72e04fa0d22bb7a7ab8e3ea179d15bb78",
+    "hash": "92b1127ad70603342070588a3d9eb7c9d5b6b95c5c0318b407b38f0eba97c6fa"
+  },
+  {
+    "id": "fixture-chain-074",
+    "type": "genesis",
+    "project": "koine",
+    "subject": "koine",
+    "expect": 58,
+    "mode": "derived",
+    "source": "importer",
+    "actor": {
+      "session": "project",
+      "label": "calculator-12"
+    },
+    "at": "2026-12-05T05:13:00Z",
+    "payload": {
+      "fact": "finding.row",
+      "value": {
+        "id": "DD-190",
+        "page": "progress/projects/koine-0.3.md",
+        "table": "open",
+        "after": null,
+        "cells": [
+          "DD-190",
+          "2026-12-01",
+          "OPEN",
+          "koine/0.3/A05/T00 批 1",
+          "（中）导入的行",
+          "建议改归 koine/0.3/A05/T01",
+          "`koine/0.3/A05/T00`"
+        ],
+        "stage": "koine/0.3",
+        "date": "2026-12-01",
+        "severity": "中",
+        "state": "OPEN",
+        "origin": "koine/0.3/A05/T00 批 1",
+        "assignees": [
+          "koine/0.3/A05/T00"
+        ],
+        "closed_stage": null
+      },
+      "source": "koine@9bfc435a:progress/projects/koine-0.3.md:250"
+    },
+    "sig": "DYe/sM/fQDuiv83Tx2YnmLaBXSRnnLkecucEHNgWcyJ61GWDzTiTIJUGrtll03IWMxz8NO2Zsk26P6FyrBfE4A==",
+    "seq": 74,
+    "prev": "92b1127ad70603342070588a3d9eb7c9d5b6b95c5c0318b407b38f0eba97c6fa",
+    "hash": "315fb7c43ef9bf1c7a582909de910c01b4d4489083fb6ec997a27eac81a13fd4"
+  },
+  {
+    "id": "fixture-chain-075",
+    "type": "finding.open",
+    "project": "koine",
+    "subject": "DD-205",
+    "expect": 0,
+    "mode": "shadow",
+    "source": "session",
+    "actor": {
+      "session": "project",
+      "label": "calculator-12"
+    },
+    "at": "2026-12-05T05:14:00Z",
+    "payload": {
+      "stage": "koine/0.3",
+      "date": "2026-12-05",
+      "severity": "中",
+      "origin": "koine/0.3/A05/T00 批 1",
+      "text": "节导言没有渲染（更正）",
+      "suggestion": "建议改归 koine/0.3/A05/T01",
+      "assignees": []
+    },
+    "sig": "7fFmR/8NYVdJ/NOH0x+ww97MQsc8mTrlkkA8XsECKdvvjoKfpRrXqYSYfAnOXJmloKW7LyfFgSNnUiOt+sjMhg==",
+    "corrects": 18,
+    "seq": 75,
+    "prev": "315fb7c43ef9bf1c7a582909de910c01b4d4489083fb6ec997a27eac81a13fd4",
+    "hash": "9059541d0e4c449aed72e4aa001fb8068e14e0b149f411b07a0ef39366595bec"
+  },
+  {
+    "id": "fixture-chain-076",
     "type": "claim.confirm",
     "project": "koine",
     "subject": "koine/0.3/A05/T00",
@@ -1467,7 +1946,7 @@
       "session": "project",
       "label": "calculator-12"
     },
-    "at": "2026-12-05T04:58:00Z",
+    "at": "2026-12-05T05:15:00Z",
     "payload": {
       "claim": "merged",
       "record": "progress/history/koine/2026-12-07-a05-t00-plan-change.md",
@@ -1484,9 +1963,9 @@
       },
       "commit": "c0ffee0000000000000000000000000000000000"
     },
-    "sig": "AyZyjKJ3/+u6T+lFADIW0Fonk3Lrk/iijSQYH7qvJentMSMyOL6fX252FXrpPTb3LM+mFOLF1PNAbVQ4C4ImVw==",
-    "seq": 59,
-    "prev": "126795568b1f03fcf1ca0b8b16c8f0869b756189cee6c086f7ead2f263b28209",
-    "hash": "04ba330d64e46903dc67c4c5519d79fef51df6f106f90b6191621a6491f339e6"
+    "sig": "3lr+ZRyx9mReJIF84IhhJgX4vVN1O8ZQgRhqkDB03zl1EjM8QlhIC4JeSLhrehHug5e3VDX45gl3aaMY8ZbSqQ==",
+    "seq": 76,
+    "prev": "9059541d0e4c449aed72e4aa001fb8068e14e0b149f411b07a0ef39366595bec",
+    "hash": "9708e8d8ad5f5de96b6576849b52b9fc53aa0d4504a2d147e0c0d02db5b4986d"
   }
 ]

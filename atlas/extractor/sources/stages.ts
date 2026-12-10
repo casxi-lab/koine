@@ -3,8 +3,9 @@
 // progress/data/koine-0.3/a01-t01-port-map.tsv names each Python function and test and where it went). Every
 // judgment is an error, as the checker's were, with the checker's message; the codes are below.
 //
-// Five projects use the stage format, each checked on its own with its prefix and streams (PROJECTS): krepi,
-// kalyx and kosmo (F, P, V), kyto (E, M, H) and koine (G, C, A, X). For a project <p>, every stage plan
+// The founded projects of the project key table use the stage format (lib/projects.ts; koine/0.3/A02/T02), each checked
+// on its own with its prefix and the streams of its row (stageProjects): krepi, kalyx and kosmo (F, P, V), kyto (E, M,
+// H) and koine (G, C, A, X) at the time of writing. For a project <p>, every stage plan
 // plans/<p>-<x.y>.md and its status page progress/projects/<p>-<x.y>.md are read; a stage split by milestone
 // (ADR-0066) adds the milestone pages <p>-<x.y>-<m>.md beside both, in the order of the milestone rows of the
 // index plan, whose rows count as the stage's (the sections stay on the index pages).
@@ -49,8 +50,8 @@
 //   in the last checkpoint.
 // - Guardrails 2 and 9 (`stage-handoffs`, `stage-depth`, `stage-depth-unstated`): a task receives at most
 //   HANDOFF_LIMIT cross-milestone handoffs (rows of other milestones whose 不含 cell names it); the chain of
-//   unfinished tasks is at most the limit the project's delivery plan states ("链深上限为 N"), the depthLimit of
-//   PROJECTS when the page is not there. The counts (stages, milestones, tasks, depth, handoffs, BLOCKED tasks and
+//   unfinished tasks is at most the limit the project's delivery plan states ("链深上限为 N"), the limit of
+//   FOUNDING_DEPTH when the page is not there (none for a project founded later). The counts (stages, milestones, tasks, depth, handoffs, BLOCKED tasks and
 //   their downstream, cancelled tasks, checkpoints) are `StageCounts`.
 // - References in every document outside history and decisions (`stage-reference-undefined`,
 //   `stage-range-invalid`, `stage-range-undefined`): an ID of the project and the members of a range are defined;
@@ -73,10 +74,11 @@ import type { Diagnostic, Entity, ProjectId, Project, SourceRef, Version } from 
 import { parseMd, type MdDoc } from '../../parse/md.ts';
 import { diag, emptyPart, isMarkdownDocument, type ExtractCtx, type ParseCtx, type Part } from '../lib/context.ts';
 import { compareStages, ledgerSrc, ledgerViewOf, renderedPage } from '../lib/ledger-view.ts';
+import { projectNames, ruleHas } from '../lib/projects.ts';
 import { bindTable, historyRun } from '../lib/spec.ts';
 import { proseLines } from './front-matter.ts';
-import { queueTable } from './plans-stage.ts';
-import { bare, IDENT, LETTERS, sectionSpan, STREAMS, typedRows } from './stage-read.ts';
+import { queueReserved, queueTable, taskTables } from './plans-stage.ts';
+import { bare, ident, sectionSpan, stageLetters, stageStreams, typedRows } from './stage-read.ts';
 import { checkOverview, checkStagePages, currentStatusPages, type StageRead } from './stage-pages.ts';
 import { checkLedger, LEDGER } from './id-ledger.ts';
 
@@ -125,26 +127,46 @@ const RETIRED_CURRENT = 'kyto-';
 const B = '(?<![0-9A-Za-z_])';
 const E = '(?![0-9A-Za-z_])';
 
-/** An ID of any project in running text; group 1 is its prefix. */
-const ANY_REFERENCE = new RegExp(`${B}([a-z]+)/\\d+\\.\\d+/[${LETTERS}]\\d{2}(?:/T\\d{2})?${E}`, 'g');
+/** An ID of any project in running text; group 1 is its prefix (the streams of the run's projects). */
+const anyReference = () => new RegExp(`${B}([a-z]+)/\\d+\\.\\d+/[${stageLetters()}]\\d{2}(?:/T\\d{2})?${E}`, 'g');
 
-/** The projects and what each sets (the checker's Project; the limits are the values when each was founded). */
-export const PROJECTS: readonly StageProject[] = [
-  // krepi's cancelled IDs before the ledger retired stay in its 作废编号 table (ADR-0071).
-  { name: 'krepi', streams: STREAMS.krepi, ledger: LEDGER, depthLimit: 19, depthRule: 'guardrail 9', cancelledTables: [{ path: LEDGER, heading: '作废编号', depth: 3 }], ownDependenciesOnly: false, retired: [] },
-  { name: 'kalyx', streams: STREAMS.kalyx, depthLimit: 12, depthRule: 'the depth guardrail', cancelledTables: [], ownDependenciesOnly: false, retired: [] },
-  { name: 'kosmo', streams: STREAMS.kosmo, depthLimit: 12, depthRule: 'the depth guardrail', cancelledTables: [], ownDependenciesOnly: false, retired: [] },
-  // kyto writes cross-project prerequisites in the criteria; kyma's IDs and its own of other streams are void (ADR-0036).
-  {
-    name: 'kyto', streams: STREAMS.kyto, depthLimit: 4, depthRule: 'the depth guardrail', cancelledTables: [], ownDependenciesOnly: true, retired: [
-      { pattern: new RegExp(`${B}kyma/\\d+\\.\\d+/[A-Z]\\d{2}(?:/T\\d{2})?${E}`, 'g'),
-        reason: 'kyma IDs are void since kyma was merged into kyto (ADR-0036); new IDs: progress/history/kyto/2026-11-10-reinstantiation.md' },
-      { pattern: new RegExp(`${B}kyto/\\d+\\.\\d+/(?![${STREAMS.kyto}])[A-Z]\\d{2}(?:/T\\d{2})?${E}`, 'g'),
-        reason: 'kyto uses only the E, M and H streams (plans/kyto.md)' },
-    ],
-  },
-  { name: 'koine', streams: STREAMS.koine, depthLimit: 6, depthRule: 'the depth guardrail', cancelledTables: [], ownDependenciesOnly: true, retired: [] },
-];
+/**
+ * The depth limit of guardrail 9 each project had when it was founded, read when its delivery plan is not there, and how
+ * messages name the guardrail (the checker's Project; DD-219 moves them to a field, koine/0.3/A02/T01). A project founded
+ * later has none: its delivery plan states it ("链深上限为 N"), and without the plan no limit is judged.
+ */
+const FOUNDING_DEPTH: Readonly<Record<string, { limit: number; rule: string }>> = {
+  krepi: { limit: 19, rule: 'guardrail 9' },
+  kalyx: { limit: 12, rule: 'the depth guardrail' },
+  kosmo: { limit: 12, rule: 'the depth guardrail' },
+  kyto: { limit: 4, rule: 'the depth guardrail' },
+  koine: { limit: 6, rule: 'the depth guardrail' },
+};
+const NO_DEPTH = { limit: Number.POSITIVE_INFINITY, rule: 'the depth guardrail' };
+
+/**
+ * The projects in the stage format, in the key table's order, and what each sets: the founded projects of the key table
+ * with the streams of their rows (lib/projects.ts), the depth limit they were founded with (FOUNDING_DEPTH), krepi's
+ * retired ID ledger and cancelled IDs before it retired (ADR-0071), kyto's retired IDs (kyma's and its own of other
+ * streams are void, ADR-0036), and whether the dependency cells name only the project's own IDs (PROJECT_RULES).
+ */
+export function stageProjects(): StageProject[] {
+  const streams = stageStreams();
+  return projectNames().founded.map(name => {
+    const depth = FOUNDING_DEPTH[name] ?? NO_DEPTH;
+    return {
+      name, streams: streams[name], depthLimit: depth.limit, depthRule: depth.rule,
+      ...(name === 'krepi' ? { ledger: LEDGER, cancelledTables: [{ path: LEDGER, heading: '作废编号', depth: 3 }] } : { cancelledTables: [] }),
+      ownDependenciesOnly: !ruleHas('foreignDependencies', name),
+      retired: name === 'kyto' ? [
+        { pattern: new RegExp(`${B}kyma/\\d+\\.\\d+/[A-Z]\\d{2}(?:/T\\d{2})?${E}`, 'g'),
+          reason: 'kyma IDs are void since kyma was merged into kyto (ADR-0036); new IDs: progress/history/kyto/2026-11-10-reinstantiation.md' },
+        { pattern: new RegExp(`${B}kyto/\\d+\\.\\d+/(?![${streams.kyto}])[A-Z]\\d{2}(?:/T\\d{2})?${E}`, 'g'),
+          reason: 'kyto uses only the E, M and H streams (plans/kyto.md)' },
+      ] : [],
+    };
+  });
+}
 
 /** What the checks count for one project (the checker's <p>_stage… counts; written by batch 2, D3). */
 export interface StageCounts {
@@ -165,7 +187,7 @@ export interface StagesInput {
   files: ReadonlyMap<string, string>;
   /** The plans of closed stages (read with the old headers too). */
   closed?: ReadonlySet<string>;
-  /** The projects to check (all of PROJECTS by default). */
+  /** The projects to check (all of stageProjects by default). */
   projects?: readonly ProjectId[];
   /**
    * The SHA-256 the retired ledger is checked against: LEDGER_SHA256 (sources/id-ledger.ts) by default; the tests give
@@ -238,7 +260,7 @@ function references(text: string, g: Grammar): Set<string> {
 }
 
 const stageOf = (id: string): [number, number] => {
-  const m = IDENT.exec(id)!;
+  const m = ident().exec(id)!;
   return [Number(m[1]), Number(m[2])];
 };
 const stageLabel = (id: string) => stageOf(id).join('.');
@@ -246,7 +268,7 @@ const laterStage = (a: string, b: string) => {
   const [x, y] = [stageOf(a), stageOf(b)];
   return x[0] > y[0] || (x[0] === y[0] && x[1] > y[1]);
 };
-const isTask = (id: string) => IDENT.exec(id)?.[5] !== undefined;
+const isTask = (id: string) => ident().exec(id)?.[5] !== undefined;
 const parentOf = (id: string) => id.slice(0, id.lastIndexOf('/'));
 const sorted = (xs: Iterable<string>) => [...xs].sort();
 
@@ -281,7 +303,7 @@ function stagePages(files: ReadonlyMap<string, string>, docs: ReadonlyMap<string
     for (const kind of ['plan', 'state'] as const) if (path.slice(0, cut) === dirs[kind]) pages[kind].set(m[2].toUpperCase(), path);
   }
   const index = docs.get(plan);
-  const order = index ? typedRows(index, ['T01', 'T02', 'T05'], legacy).map(r => r.cells[0]).filter(id => IDENT.test(id) && !isTask(id)).map(id => id.slice(id.lastIndexOf('/') + 1)) : [];
+  const order = index ? typedRows(index, ['T01', 'T02', 'T05'], legacy).map(r => r.cells[0]).filter(id => ident().test(id) && !isTask(id)).map(id => id.slice(id.lastIndexOf('/') + 1)) : [];
   const place = (m: string) => (order.includes(m) ? order.indexOf(m) : order.length);
   const byPlace = (a: string, b: string) => place(a) - place(b) || (a < b ? -1 : a > b ? 1 : 0);
   return {
@@ -329,6 +351,11 @@ function checkProject(p: StageProject, input: StagesInput, docs: ReadonlyMap<str
   for (const plan of sorted([...input.files.keys()].filter(k => stageFile.test(k)))) {
     const m = stageFile.exec(plan)!;
     const stage: [number, number] = [Number(m[1]), Number(m[2])];
+    /** A milestone ID of this stage (the section titles taskTables reads). */
+    const isStageMilestone = (id: string) => {
+      const w = g.ident.exec(id);
+      return !!w && w[5] === undefined && Number(w[1]) === stage[0] && Number(w[2]) === stage[1];
+    };
     const label = `${m[1]}.${m[2]}`;
     stages.push(label);
     const legacy = input.closed?.has(plan) ?? false;
@@ -362,7 +389,11 @@ function checkProject(p: StageProject, input: StagesInput, docs: ReadonlyMap<str
       if (index) read[page.kind] = page.path;
       const span = page.kind === 'plan' && index ? sectionSpan(prose.get(page.path)!, 2, '取消的任务') : undefined;
       if (page.kind === 'plan' && index) allowed.set(page.path, span);
-      const rows = page.kind === 'plan' ? typedRows(doc, ['T01', 'T02', 'T05'], legacy) : typedRows(doc, ['T08', 'T09'], legacy);
+      // A plan page's task rows are those of the task tables in its milestone sections, as the entities read them (taskTables, 0.3's DD-221).
+      const rows = page.kind === 'plan'
+        ? [...typedRows(doc, ['T01', 'T05'], legacy), ...taskTables(doc, isStageMilestone, legacy).flatMap(x => x.tables.flatMap(({ t }) => t.rows.map(r => ({ line: r.line, cells: r.cells.map(bare) }))))]
+          .sort((a, b) => a.line - b.line)
+        : typedRows(doc, ['T08', 'T09'], legacy);
       for (const { line, cells } of rows) {
         if (cells.length === 0 || !cells[0].startsWith(`${name}/`)) continue;
         const id = cells[0];
@@ -415,13 +446,13 @@ function checkProject(p: StageProject, input: StagesInput, docs: ReadonlyMap<str
           definitions.set(id, deps);
           definedAt.set(id, at);
           if (task && p.ownDependenciesOnly) {
-            const others = new Set([...cells[2].matchAll(ANY_REFERENCE)].filter(x => x[1] !== name && !retired(x[0], p)).map(x => x[0]));
+            const others = new Set([...cells[2].matchAll(anyReference())].filter(x => x[1] !== name && !retired(x[0], p)).map(x => x[0]));
             for (const other of sorted(others)) {
               report('stage-dep-foreign', `${page.path}:${line}: ${id} names ${other} in its dependency cell; cross-project prerequisites belong in the criteria`, at);
             }
           }
           if (task) exclusions.set(id, references(cells[4], g));
-          if (p.streams.includes('P') && 'FV'.includes(w[3]) && deps.some(dep => IDENT.exec(dep)![3] === 'P')) {
+          if (p.streams.includes('P') && 'FV'.includes(w[3]) && deps.some(dep => ident().exec(dep)![3] === 'P')) {
             report('stage-dep-performance', `${id}: ${w[3] === 'F' ? 'feature' : 'verification'} work depends on a performance task`, at);
           }
         } else {
@@ -607,7 +638,9 @@ function checkProject(p: StageProject, input: StagesInput, docs: ReadonlyMap<str
       }
     }
     const rule = prose.get(path)!.find(l => RESERVED_RULE.test(l));
-    for (const id of sorted([...(rule ? references(rule, g) : [])].filter(x => owner.has(x)))) {
+    // The SR line's tasks; where it names none (the migrated writing), the queue's 预留 column (plans-stage.ts queueReserved).
+    const named = [...(rule ? references(rule, g) : [])];
+    for (const id of sorted((named.length > 0 ? named : queueReserved(doc, legacy)).filter(x => owner.has(x)))) {
       if (owner.get(id) !== found.length - 1) report('stage-checkpoint-reserved', `${id}: reserved task is not in the last version checkpoint`, definedAt.get(id));
     }
   }
@@ -741,7 +774,7 @@ export function retiredExempt(path: string): boolean {
   return exempt.size > 0 || name.includes(RETIRED_LEDGER);
 }
 
-/** The checks of every project of PROJECTS on `input` (each project on its own). */
+/** The checks of every project of stageProjects on `input` (each project on its own). */
 export function checkStages(input: StagesInput, ctx: ParseCtx): StagesResult {
   const docs = new Map<string, MdDoc>();
   const prose = new Map<string, string[]>();
@@ -759,7 +792,7 @@ export function checkStages(input: StagesInput, ctx: ParseCtx): StagesResult {
   const diagnostics: Diagnostic[] = [];
   const counts = new Map<ProjectId, StageCounts>();
   const current = currentStatusPages(input.files);
-  for (const p of PROJECTS.filter(x => !input.projects || input.projects.includes(x.name))) counts.set(p.name, checkProject(p, input, docs, prose, current, ctx, diagnostics));
+  for (const p of stageProjects().filter(x => !input.projects || input.projects.includes(x.name))) counts.set(p.name, checkProject(p, input, docs, prose, current, ctx, diagnostics));
   // The progress overview, once, on a run of every project (check-docs ran validate_overview after the five projects).
   if (!input.projects) checkOverview(input.files, (code, message, at) => diagnostics.push(diag('error', code, message, ctx.src(at.path, at.line))), new Set(input.ledger?.keys() ?? []));
   return { diagnostics, counts };
@@ -783,10 +816,10 @@ export function closedStagePlans(entities: readonly Entity[]): Set<string> {
 
 /**
  * The counts of each project as scripts/check-docs.py printed them (`<p>_stages=1`, …, `<p>_stage_downstream[<ID>]=n`;
- * koine/0.3/A01/T01 D3), one line per project in the order of PROJECTS.
+ * koine/0.3/A01/T01 D3), one line per project in the order of stageProjects.
  */
 export function stageCountLines(counts: ReadonlyMap<ProjectId, StageCounts>): string[] {
-  return PROJECTS.filter(p => counts.has(p.name)).map(p => {
+  return stageProjects().filter(p => counts.has(p.name)).map(p => {
     const c = counts.get(p.name)!;
     const n = p.name;
     const keys: [string, number][] = [

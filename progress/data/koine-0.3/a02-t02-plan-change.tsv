@@ -1,0 +1,55 @@
+location	category	before	after	basis
+plans/koine-0.3.md:3	计数与摘要	页首止于 11 个里程碑、34 个任务	加一句 2026-12-08 的计划变更：共 11 个里程碑、35 个任务	OD-D342
+plans/koine-0.3.md:9	计数与摘要	阶段目标：A 主线止于写入工具与 skill	另加 `koine/0.3/A02/T02` 一句	OD-D342
+plans/koine-0.3.md:20	计数与摘要	阶段门第 1 项：本页的 34 个任务	35 个任务（其余文字不改：已含“以后由计划变更新建的任务”）	OD-D342;规则推出
+plans/koine-0.3.md:47	计数与摘要	里程碑表 A02：2 个任务全部 COMPLETE	加新项目接入；3 个任务全部 COMPLETE	OD-D342
+plans/koine-0.3.md:54	计数与摘要	各节关闭的代码（护栏 3）：A02	加“`koine/0.3/A02/T02` 不关闭代码”	设计定
+plans/koine-0.3.md:96	适用范围	AT 适用 A02/T00、A02/T01	改为 `koine/0.3/A02/T00`–`koine/0.3/A02/T02`	OD-D342;规则推出
+plans/koine-0.3.md:110	计数与摘要	SR：其余 33 个任务	其余 34 个任务	规则推出
+plans/koine-0.3.md:224	依赖	依赖图没有该节点	加孤立节点 `A02T02`（没有边；开工前提在前提表）	设计定
+plans/koine-0.3.md:227	依赖	链深一句：G02/T00 无依赖	加 `koine/0.3/A02/T02`：无验收依赖、链深 1、开工前提见前提表；最大链深仍为 3	OD-D343;规则推出
+plans/koine-0.3.md:231	依赖	传递下游为 0 的六项	加 `koine/0.3/A02/T02`	规则推出
+plans/koine-0.3.md:236	依赖	依赖一节没有前提表	节末加开工前提一条与前提表一行：`koine/0.3/A02/T02` 的 D1–D6 等 `koine/0.3/A02/T00#D1`，关系“前提”	OD-D343;设计定
+plans/koine-0.3.md:306	计数与摘要	A02 导言与退出条件：2 个任务	导言加新项目接入；3 个任务；`koine/0.3/A02/T02` 不关闭代码	OD-D342;设计定
+plans/koine-0.3.md:311	变更	`koine/0.3/A02/T01` 交付物：`atlas/shared/config.ts` 中项目的硬写改读项目表	删去这一句，移入 `koine/0.3/A02/T02`（D2、D5）	OD-D342;规则推出
+plans/koine-0.3.md:311	变更	`koine/0.3/A02/T01` 的“不含”两项	加第一项：项目名单的集中与改读项目键表（`koine/0.3/A02/T02`，同一里程碑，不计跨里程碑移交）	OD-D342
+plans/koine-0.3.md:312	变更	-	新增任务行 `koine/0.3/A02/T02`（全文在本行）：判据 D1–D6，M，≤2 个 `atlas/` 的 PR，验收依赖“—”	OD-D342;OD-D343;设计定
+plans/koine-0.3.md:312	变更	任务行开头一句、D2、D3、D4（krino 复用 L02 的列）	开头一句写 L02、L07 与读法表的项目列；D2 加读法表（T30）的项目列跟随项目键表、读者与用例不写死项目列；D3 加 L07 的列，规格中 L02、L07 两节的标题、总表两行的表类型名与“所在页”、L02“代码”列的说明与三格的文法首句同改；D4 加两种情形（读法表多一列、L07 一节）	OD-D342
+plans/koine-0.3.md:312	变更	“不含”：krino 接入台账（到目标全集 0.4 或 krino 自己的版本再定）；新的表类型	krino 接入台账（OD-D344；发现登记 DD-270）；新的表类型（登记为发现，TS-08）：两项都有护栏 2 的去处	规则推出
+plans/koine-0.3.md:401	排序	排序说明 13 条	加第 14 条	OD-D343;位次为设计定
+plans/koine-0.3.md:428	排序	第 23 位为 `koine/0.3/C00/T00`	第 23 位为 `koine/0.3/A02/T02`（线列 A1），其后各位顺延	OD-D343;位次为设计定
+plans/koine-0.3.md:429	排序	第 23 位 `koine/0.3/C00/T00`	第 24 位（顺延）	位次为设计定
+plans/koine-0.3.md:430	排序	第 24 位 `koine/0.3/C00/T01`	第 25 位（顺延）	位次为设计定
+plans/koine-0.3.md:431	排序	第 25 位 `koine/0.3/C00/T02`	第 26 位（顺延）	位次为设计定
+plans/koine-0.3.md:432	排序	第 26 位 `koine/0.3/C00/T03`	第 27 位（顺延）	位次为设计定
+plans/koine-0.3.md:433	排序	第 27 位 `koine/0.3/C00/T04`	第 28 位（顺延）	位次为设计定
+plans/koine-0.3.md:434	排序	第 28 位 `koine/0.3/C01/T01`	第 29 位（顺延）	位次为设计定
+plans/koine-0.3.md:435	排序	第 29 位 `koine/0.3/C01/T02`	第 30 位（顺延）	位次为设计定
+plans/koine-0.3.md:436	排序	第 30 位 `koine/0.3/C01/T03`	第 31 位（顺延）	位次为设计定
+plans/koine-0.3.md:437	排序	第 31 位 `koine/0.3/C01/T04`	第 32 位（顺延）	位次为设计定
+plans/koine-0.3.md:438	排序	第 32 位 `koine/0.3/A03/T00`	第 33 位（顺延）	位次为设计定
+plans/koine-0.3.md:439	排序	第 33 位 `koine/0.3/A02/T01`	第 34 位（顺延）	位次为设计定
+plans/koine-0.3.md:440	排序	第 34 位 `koine/0.3/A04/T00`	第 35 位（顺延）	位次为设计定
+plans/koine-0.3.md:454	预算	`atlas/` 的 PR：任务列	加 `koine/0.3/A02/T02`（2）	OD-D342
+plans/koine-0.3.md:454	预算	`atlas/` 的 PR：`koine/0.3/A03/T01`（4）	（5）：照任务行改正旧值，OD-D324 的计划变更只改了任务行	规则推出
+plans/koine-0.3.md:454	预算	`atlas/` 的 PR：45 个、S/M/L 1 / 11 / 2、止损 67	48 个、1 / 12 / 2、止损 72（48×1.5）	OD-D342;规则推出
+plans/koine-0.3.md:457	预算	任务总数 34（S 6、M 25、L 3）	35（S 6、M 26、L 3）	OD-D342
+plans/koine-0.3.md:457	预算	按线分：数据线 27 个 PR	29 个 PR（新任务在 A02，推进队列线列 A1）	规则推出
+plans/koine-0.3.md:457	预算	按线分：台账线 18 个 PR	19 个 PR（`koine/0.3/A03/T01` 改正为 5）	规则推出
+plans/koine-0.3.md:460	预算	估计一条止于 34 个任务、48 批	加 2026-12-08 一句：35 个任务、`atlas/` 的 PR 48 个（同时改正 `koine/0.3/A03/T01` 的旧值），仍低于 ADR-0074 复核条件的 36 个任务	OD-D342
+progress/projects/koine-0.3.md:7	计数与摘要	导言止于 34 个任务	加一句：共 11 个里程碑、35 个任务	OD-D342
+progress/projects/koine-0.3.md:18	计数与摘要	里程碑行 A02：2 个任务	3 个任务	OD-D342
+progress/projects/koine-0.3.md:46	变更	状态行 `koine/0.3/A02/T01`：链接台账的计划变更	另链接本记录（移出一句）；加任务行 `koine/0.3/A02/T02`（PLANNED / NOT RUN）	OD-D342;OD-D343
+progress/projects/koine-0.3.md:49	变更	状态行 `koine/0.3/A04/T00`：预留，已处置 6 项	加“承接 DD-269”	规则推出
+progress/projects/koine-0.3.md:77	排序	“下一步”两项	加第 3 项 `koine/0.3/A02/T02`（活动，未开工）：以 `--worktree` 数据包照 TS-17 一格重算，N=6 时它是第 3 个可执行条目	OD-D343;规则推出
+progress/projects/koine-0.3.md:78	排序	“下一步”没有 `koine/0.3/A04/T00`	加第 4 项 `koine/0.3/A04/T00`（活动，已开工）：DD-269 承接它，照共用判据 SR 可执行，N=6 时是第 4 个可执行条目	规则推出
+progress/projects/koine-0.3.md:265	变更	-	“已决定”加 OD-D342–OD-D344，排在 OD-D341 之后（koine#1064 先合并，合入 main 时照编号解冲突）	OD-D342;OD-D343;OD-D344
+progress/projects/koine-0.3.md:303	变更	-	发现登记加 DD-269（中）：切片不带前提表的行，承接 `koine/0.3/A04/T00`	规则推出
+progress/projects/koine-0.3.md:304	变更	-	发现登记加 DD-270（中）：krino 接入台账没有落点，承接“—”	OD-D344;规则推出
+plans/koine.md:83	计数与摘要	版本表 0.3 一行：11 个里程碑、34 个任务	35 个任务，注明 2026-12-08 的计划变更	OD-D342
+plans/koine.md:83	计数与摘要	版本表 0.3 一行的内容：抽取器按字段读（A02）	抽取器按字段读与新项目接入（A02）	OD-D342
+plans/koine-target-scope.md:188	计数与摘要	0.3 一节：共 34 个任务	加一句：共 11 个里程碑、35 个任务	OD-D342
+plans/koine-target-scope.md:197	落点	里程碑与代码表 A02 一行	加“`koine/0.3/A02/T02`（新项目接入）不关闭代码”：新任务的落点是 0.3 的 A02，不改任何代码的落点	OD-D342;规则推出
+plans/koine-target-scope.md:208	计数与摘要	规模估计：34 个任务、A 主线 14 个、`atlas/` 的 PR 45 个	35 个任务、A 主线 15 个、`atlas/` 的 PR 48 个	OD-D342
+progress/data/koine-0.3/README.md:47	索引	-	加附表 `a02-t02-plan-change.tsv` 一行	设计定
+-	别线引用	其他项目的页面按位次或编号引用的 koine 0.3 任务	0：其他项目的页面不按位次引用 koine 0.3 的推进队列；按编号引用的 `koine/0.3/A04/T00`、`koine/0.3/C00/T01`、`koine/0.3/C00/T02`（kalyx 0.2、kyto 0.1 的状态页）编号不变，不引用 `koine/0.3/A02/T01`	规则推出

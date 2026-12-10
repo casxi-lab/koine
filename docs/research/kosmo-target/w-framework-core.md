@@ -69,7 +69,7 @@ W 域是 kosmo 的 GUI 开发框架中与内容无关的核心：应用怎样描
 | R1 | 绘制只读视图模型 | `kosmo:AGENTS.md:7`「Drawing reads only view models. Rendering never runs a computation and never」；`casxi-build@51cefbdc:docs/architecture/application-platform.md:93`「UI 绘制函数只消费视图模型。」 | 绘制入口在类型上拿不到可变的模型、作业句柄与设备句柄 | W01、W02 |
 | R2 | 数据流 | `casxi-build@51cefbdc:docs/architecture/application-platform.md:99`「目标数据流：`输入 → 编辑模型/命令 → 版本化作业 → 后端 → 匹配版本的结果 → 视图模型 → 渲染`。」 | 框架的更新循环按这个次序组织 | W01、W02 |
 | R3 | 版本 | `kosmo:AGENTS.md:13`「Show a result or diagnostic only against the source, environment and settings」；`casxi-build@51cefbdc:docs/architecture/application-platform.md:111`「旧版诊断不能标注到新版输入上。」 | 绑定层携带版本，旧结果在框架层过滤 | W02、W14 |
-| R4 | 焦点代次 | `kosmo:docs/scope.md:73`「Input that belongs to an earlier focus generation never reaches a new view.」；`casxi-build@51cefbdc:docs/architecture/microkernel.md:159`「旧焦点代次的输入不送达新视图」 | 控件与区域有带代次的身份，事件分发入口检查代次 | W01、W11、W12 |
+| R4 | 焦点代次 | `kosmo:docs/scope.md:73`「Input that belongs to an earlier focus generation never reaches a new view.」；`koine@dc7e16bc:docs/architecture/microkernel.md:59`「旧焦点代次的输入不送达新视图」 | 控件与区域有带代次的身份，事件分发入口检查代次 | W01、W11、W12 |
 | R5 | 受限画布 | `kosmo:docs/scope.md:70`「Backends never draw on the screen. A program that needs its own graphics gets」；`casxi-build@51cefbdc:docs/architecture/application-platform.md:95`「需要自定义图形的程序获得受限画布/绘制目标：它是 kosmo 显示协议中的对象，绘制命令由受信的一方光栅化，尺寸、命令数、缓冲大小及寿命受 kosmo 的画布宿主控制」 | 框架提供受限画布的宿主，命令数与缓冲有上限 | W11（C 域的 C13） |
 | R6 | 缓存核算 | `kosmo:docs/scope.md:74`「Memory for frames, fonts, images and history caches is accounted apart from」；`casxi-build@51cefbdc:docs/architecture/application-platform.md:85`「与计算内存分开计量；低内存时可丢弃可重建缓存」 | 帧、字形、图层、图像与历史缓存按类别计量，可重建的可丢弃 | W17 |
 | R7 | 重启重建 | `kosmo:docs/scope.md:77`「After a restart, kosmo rebuilds its views. Documents and jobs never depend」 | 视图是派生状态，可以从文档与会话状态重建 | W01、W13 |
@@ -346,7 +346,7 @@ pub struct DisplayParams { pub size: Size, pub scale: Scale, pub rotation: Rotat
 - 文字度量来自 G 域（G04 的整形与断行、G05 的字体）；数学叶子的度量来自 Y 域（Y03 的排版引擎，0.3）。
 - 布局的数值表示（整数定点、确定的浮点等）由 0.1 的框架设计 ADR 写定，属于 G 域与 Z 域 Z12 的确定性规则。
 - 字号档的设置由系统设置提供（H 域的 H08）；持久化走 krepi 文件服务的系统配置区（负责人 2026-11-09 已定，B56）。
-- 产品屏的分辨率与方向由 kyma 的选型决定（未选型），所以分辨率矩阵在实例化时按当时的候选写定。
+- 产品屏的分辨率与方向由 kyto 的选型决定（未选型），所以分辨率矩阵在实例化时按当时的候选写定。
 
 **工程要点**
 
@@ -522,7 +522,7 @@ pub enum UndoOutcome { Local, Document(CommitId), Conflict { since: EnvVersion }
 
 **功能描述**
 
-W06 定外观参数的来源与应用方式：颜色、字体、字号档、间距、线宽、焦点环、圆角等以**设计记号**（design tokens）给出，控件只引用记号的名字；高对比度与大字号是记号的另一套取值；单色或部分刷新的屏若被选为产品屏，有对应的变体（是否需要取决于 kyma 的选型）。桌面环境、第一方应用与第三方应用共用一套系统外观。W06 还承担每一版的“外观与无障碍基线”：版本门写明当时做到的大字号、高对比度、可见焦点与对比度检查。
+W06 定外观参数的来源与应用方式：颜色、字体、字号档、间距、线宽、焦点环、圆角等以**设计记号**（design tokens）给出，控件只引用记号的名字；高对比度与大字号是记号的另一套取值；单色或部分刷新的屏若被选为产品屏，有对应的变体（是否需要取决于 kyto 的选型）。桌面环境、第一方应用与第三方应用共用一套系统外观。W06 还承担每一版的“外观与无障碍基线”：版本门写明当时做到的大字号、高对比度、可见焦点与对比度检查。
 
 **示例**
 
@@ -560,7 +560,7 @@ pub fn contrast_ratio(fg: Srgb, bg: Srgb) -> Ratio;   // CI 中按记号对计�
 - 负责人 2026-11-09 已定（B59）：1.0 的无障碍做到大字体、高对比度、可见焦点与无障碍树，朗读与中文输入法不在 1.0。
 - 负责人 2026-11-09 已定（B21）：只用不改动的 OFL-1.1 字体文件；字体在 G 域（G05）。
 - 负责人 2026-11-09 已定（B11）：主题的 API 到 kosmo 1.0 才承诺稳定（J 域的 J02 在 1.0 给出组件与主题的稳定承诺）。
-- 单色或部分刷新屏的变体只在 kyma 选定这类屏时需要（未选型）。
+- 单色或部分刷新屏的变体只在 kyto 选定这类屏时需要（未选型）。
 - 系统外观怎样传到第三方应用，研究没有写定通道；本文的建议是主题记号随系统设置由外壳持有，框架经平台接口读取并订阅变化，在 0.2 实例化时定。
 
 **工程要点**
@@ -608,7 +608,7 @@ W07 决定帧何时产生、时间从哪里来。两部分：
 **理论基础**
 
 - 事件循环要知道“下一个截止时间”才能阻塞等待：Slint 的平台接口用 `update_timers_and_animations()` 推进定时器与动画，用 `duration_until_next_timer_update()` 告诉事件循环可以等多久；没有线程的 MCU 也能这样运行。
-- 帧节流：显示服务有帧回调或完成栅栏时（`casxi-build@51cefbdc:docs/architecture/microkernel.md:159`「kosmo 显示服务器的可信核心验证 surface 所属、裁剪、格式、容量与 fence/完成寿命」），客户端按它节流，就不会产生显示不了的帧；按方向 4，这一机制在 kosmo 的显示服务器（S 域的 S08、S09）。
+- 帧节流：显示服务有帧回调或完成栅栏时（`koine@dc7e16bc:docs/architecture/microkernel.md:59`「kosmo 显示服务器的可信核心验证 surface 所属、裁剪、格式、容量与 fence/完成寿命」），客户端按它节流，就不会产生显示不了的帧；按方向 4，这一机制在 kosmo 的显示服务器（S 域的 S08、S09）。
 - 软件渲染下动画的成本按面积计：每帧光栅化的量与更新区域的面积成正比，所以动画只用于小区域；不做依赖帧率的物理动画，动画按时间而不是按帧数推进，丢帧时位置仍正确。
 
 **实际应用**
@@ -1071,7 +1071,7 @@ W13 给每个应用一个统一的“应用”抽象：
 
 - 组件模型的“类型与实现的绑定”：COM 用类标识绑定实现，OpenDoc 按部件类型绑定部件编辑器；casξ 的区域类型与默认打开者是同类的绑定。
 - 能力安全：身份不可伪造，持有身份不等于获得权限；调用者身份来自认证端点（`casxi-build@51cefbdc:docs/architecture/application-platform.md:41`「调用者身份来自认证端点，不能信任消息自报 AppId。」）；描述不是授权（`casxi-build@51cefbdc:docs/architecture/application-platform.md:61`「描述文件不是自动授予所有权限的依据，实际授权由系统策略决定。」）。
-- 文档状态与视图状态分离：进程可以随时被回收，再从文档状态重建（R7）；`casxi-build@51cefbdc:docs/architecture/microkernel.md:53`「应用重启重建视图；文档/作业不依赖视图指针。编辑缓冲未提交部分不承诺自动保留」。
+- 文档状态与视图状态分离：进程可以随时被回收，再从文档状态重建（R7）；`koine@dc7e16bc:docs/architecture/microkernel.md:21`「应用重启重建视图；文档/作业不依赖视图指针。编辑缓冲未提交部分不承诺自动保留」。
 - 作业属于会话：`kosmo:docs/scope.md:52`「Closing a view is separate from stopping its jobs: a job belongs to the document session and continues or is cancelled according to an explicit background policy」。
 
 **实际应用**
@@ -1384,7 +1384,7 @@ impl Framework {
 
 **前置条件**
 
-- 应用可用内存的实测：`casxi-build@51cefbdc:docs/architecture/interfaces.md:66`「完整 RAM/缓存与应用保留量仍需实测」；设备上的应用内存预算由 krepi 定，数字由真实样例测量后制定。
+- 应用可用内存的实测：`koine@dc7e16bc:docs/architecture/interfaces.md:74`「完整 RAM/缓存与应用保留量仍需实测」；设备上的应用内存预算由 krepi 定，数字由真实样例测量后制定。
 - krepi 的内存压力通知协议未定：研究登记为发现，交 krepi 0.2「文档与 GUI 桥接」实例化，作为 kosmo 对 krepi 的需求随需求文档登记。
 - 字形缓存的计量在 G 域（G05 的 0.3 部分）；服务器一侧的配额在 S17。
 - 负责人 2026-11-09 已定（B12）：P 主线在主机 GUI 版设主机侧、设备与文档集成版设设备侧，阈值在测量前定；内存预算的设备数值随设备侧。

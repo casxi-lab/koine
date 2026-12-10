@@ -21,7 +21,7 @@ import { keyText, parseRegister, REGISTER, REGISTER_TYPE } from '../../ci/warnin
 import { tableSpec } from '../../extractor/lib/spec.ts';
 import { SPEC_GATE_FROM } from '../../extractor/spec-gate.ts';
 import { laDay } from '../../extractor/timeline.ts';
-import { documentsPageInRepos, FROZEN_PAGE_RULES, frozenPagesInRepos, readmeLinking, SPEC_PAGE_IN_REPOS, withoutLinksOut, withoutStageIds } from '../lib/spec-setup.ts';
+import { documentsPageInRepos, FROZEN_LOCK_PIN_IN_REPOS, FROZEN_PAGE_RULES, frozenPagesInRepos, readmeLinking, SPEC_PAGE_IN_REPOS, withoutLinksOut, withoutStageIds } from '../lib/spec-setup.ts';
 import type { Core, Diagnostic, Entity } from '../../shared/model.ts';
 import { commitFiles, git, GIT_ENV, initRepo, tempDir } from '../lib/temp-repo.ts';
 
@@ -233,7 +233,9 @@ describe('npm run ci-extract', () => {
   it('links casxi-build to the checkout, clones the four public repositories and passes --ref casxi-build=<rev>', async () => {
     const work = newWork();
     const extract = vi.fn(async (_argv: readonly string[], _env: NodeJS.ProcessEnv) => 0);
-    const run = await captured(() => ciExtract(['--rev', A, '--work', work], { ...GIT_ENV, KEEP: 'kept' }, { checkout: koine, cloneUrl: source, extract, now: BEFORE }));
+    // The environment's pin of the lock of the frozen CAS files is not passed on (extractor/sources/cas.ts).
+    const given = { ...GIT_ENV, KEEP: 'kept', ATLAS_FROZEN_LOCK_SHA256: FROZEN_LOCK_PIN_IN_REPOS };
+    const run = await captured(() => ciExtract(['--rev', A, '--work', work], given, { checkout: koine, cloneUrl: source, extract, now: BEFORE }));
     // The extractor writes no bundle here, so there are no warnings to compare: 1.
     expect(run.result).toBe(1);
 
@@ -255,16 +257,28 @@ describe('npm run ci-extract', () => {
     expect(argv).toEqual(['--ref', `casxi-build=${A}`, '--out', join(work, 'data')]);
     expect(env.CASXI_REPOS).toBe(repos);
     expect(env.KEEP).toBe('kept');
+    expect('ATLAS_FROZEN_LOCK_SHA256' in env).toBe(false);
 
     expect(run.log).toEqual([
       `ci-extract: casxi-build is the checkout ${koine} (${join(repos, 'casxi-build')}), read at ${A}`,
       ...CLONED.map(key => expect.stringMatching(new RegExp(`^ci-extract: cloned ${key} from ${literal(source(key))} \\(\\d+\\.\\d s\\)$`))),
       'ci-extract: not cloned (private): kamp, krino, kyklo, casxi-cas, casxi-system',
+      // Step 7's ADR numbers, read whatever the effectivity table says (DD-266): the invented koine has no ledger branch.
+      'ci-extract: ADR numbers of the ledger: not read (the ledger branch origin/ledger does not exist)',
       `ci-extract: CASXI_REPOS=${repos} npm run sync -- --ref casxi-build=${A} --out ${join(work, 'data')}`,
       'ci-extract: no bundle was written, so there is no warning list',
       'ci-extract: the extractor exited 0',
       'ci-extract: the warnings cannot be compared with extractor-warnings.tsv without a bundle; exit 1',
     ]);
+  });
+
+  it("passes the pin of an invented repository's lock from its dependencies, not from the environment", async () => {
+    const extract = vi.fn(async (_argv: readonly string[], _env: NodeJS.ProcessEnv) => 0);
+    const other = 'f'.repeat(64);
+    await captured(() => ciExtract(['--rev', A, '--work', newWork()], { ...GIT_ENV, ATLAS_FROZEN_LOCK_SHA256: other },
+      { checkout: koine, cloneUrl: source, extract, now: BEFORE, frozenLockSha256: FROZEN_LOCK_PIN_IN_REPOS }));
+    expect(extract).toHaveBeenCalledTimes(1);
+    expect(extract.mock.calls[0][1].ATLAS_FROZEN_LOCK_SHA256).toBe(FROZEN_LOCK_PIN_IN_REPOS);
   });
 
   it('clones from https://github.com/casxi-lab/<key>.git by default, without credentials or a prompt', async () => {
@@ -308,7 +322,7 @@ describe('npm run ci-extract', () => {
 
   it('logs every warning diagnostic one per line and exits 0 when they match the register', async () => {
     const work = newWork();
-    const run = await captured(() => ciExtract(['--rev', D, '--work', work], viaGithub(), { checkout: koine, now: BEFORE }));
+    const run = await captured(() => ciExtract(['--rev', D, '--work', work], viaGithub(), { checkout: koine, now: BEFORE, frozenLockSha256: FROZEN_LOCK_PIN_IN_REPOS }));
     expect(run.result).toBe(0);
     const core = JSON.parse(readFileSync(join(work, 'data', 'core.json'), 'utf8')) as Core;
     expect(core.repos.map(r => [r.key, r.ref, r.head])).toEqual([
@@ -339,7 +353,7 @@ describe('npm run ci-extract', () => {
     // At C the register is the copy of koine's: the invented koine gives the five repo-missing
     // warnings it registers, not its search-budget warning, and three warnings of its own.
     const work = newWork();
-    const run = await captured(() => ciExtract(['--rev', C, '--work', work], viaGithub(), { checkout: koine, now: BEFORE }));
+    const run = await captured(() => ciExtract(['--rev', C, '--work', work], viaGithub(), { checkout: koine, now: BEFORE, frozenLockSha256: FROZEN_LOCK_PIN_IN_REPOS }));
     expect(run.result).toBe(1);
     const own = parseRegister(fixture('register-invented.tsv'), COLUMNS).rows.filter(r => r.code !== 'repo-missing');
     const at = run.log.indexOf('ci-extract: the extractor exited 0');
@@ -360,7 +374,7 @@ describe('npm run ci-extract', () => {
     const work = newWork();
     const nowhere = join(tmp.dir, 'nowhere', 'kalyx');
     const cloneUrl = (key: string) => (key === 'kalyx' ? nowhere : githubCloneUrl(key));
-    const run = await captured(() => ciExtract(['--rev', D, '--work', work], viaGithub(), { checkout: koine, cloneUrl, now: BEFORE }));
+    const run = await captured(() => ciExtract(['--rev', D, '--work', work], viaGithub(), { checkout: koine, cloneUrl, now: BEFORE, frozenLockSha256: FROZEN_LOCK_PIN_IN_REPOS }));
     expect(run.result).toBe(1);
     expect(run.log).toContainEqual(expect.stringMatching(new RegExp(`^ci-extract: could not clone kalyx from ${literal(nowhere)} \\(exit 128: .+, \\d+\\.\\d s\\); kalyx is absent$`)));
     expect(existsSync(join(work, 'repos', 'kalyx'))).toBe(false);
@@ -378,7 +392,7 @@ describe('npm run ci-extract', () => {
 
   it('exits 1 without comparing when an error diagnostic remains, and when koine cannot be read at the revision', async () => {
     const work = newWork();
-    const run = await captured(() => ciExtract(['--rev', B, '--work', work], GIT_ENV, { checkout: koine, cloneUrl: source, now: BEFORE }));
+    const run = await captured(() => ciExtract(['--rev', B, '--work', work], GIT_ENV, { checkout: koine, cloneUrl: source, now: BEFORE, frozenLockSha256: FROZEN_LOCK_PIN_IN_REPOS }));
     expect(run.result).toBe(1);
     expect(run.error).toContainEqual(expect.stringMatching(/^error: adr-title: docs\/decisions\/0001-sample\.md: /));
     expect(run.log.slice(-2)).toEqual(['ci-extract: the extractor exited 1', 'ci-extract: the warnings are not compared with extractor-warnings.tsv, since the extractor failed']);
@@ -386,7 +400,7 @@ describe('npm run ci-extract', () => {
     expect(run.log.some(l => l.startsWith('ci-extract: unregistered'))).toBe(false);
 
     const gone = newWork();
-    const unread = await captured(() => ciExtract(['--rev', 'no-such-rev', '--work', gone], GIT_ENV, { checkout: koine, cloneUrl: source, now: BEFORE }));
+    const unread = await captured(() => ciExtract(['--rev', 'no-such-rev', '--work', gone], GIT_ENV, { checkout: koine, cloneUrl: source, now: BEFORE, frozenLockSha256: FROZEN_LOCK_PIN_IN_REPOS }));
     expect(unread.result).toBe(1);
     expect(unread.warn).toContainEqual(expect.stringMatching(/^error: repo-ref-missing: casxi-build: "no-such-rev" does not resolve/));
     expect(unread.log.slice(-3)).toEqual([

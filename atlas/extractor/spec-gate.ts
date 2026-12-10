@@ -23,7 +23,9 @@
 //   (`spec-cell-required`), each cell by its value type (`spec-cell-value`) and the type-specific
 //   readings (`spec-cell-constraint`, key
 //   names and versions once per table among them), the three cells by lib/three-cells.ts, with the
-//   code catalogue's landing a subset of its split parts' versions. The status-row, finding and
+//   code catalogue's landing a subset of its split parts' versions, and the code lists by its `codeList`
+//   (L09's codes each followed by one bracket of instantiation ids at most, T37's and L11's by none;
+//   koine/0.3/A04/T01). The status-row, finding and
 //   decision tables (T08, T09, T12–T14) are judged as the spec writes them today.
 // - Projects in the ledger (koine/0.3/A05/T01 D3, inventory rows 52–55; ADR-0076 decision 10, ADR-0080
 //   decision 21): the projects whose row of the effectivity table (T55, docs/governance/tracking.md)
@@ -54,13 +56,15 @@ import { commitHeader, unpairedLines } from './gate.ts';
 import { diag, type ExtractCtx, type ParseCtx } from './lib/context.ts';
 import { categoriesOf, isFrozenMaterial, parseDocumentRules, type DocumentRules } from './lib/documents.ts';
 import { LEGACY_HEADERS } from './lib/legacy.ts';
-import { enumeration, parseTableSpec, readTableSpec, SPEC_PAGE, withTableSpec, type TableSpec, type TableType } from './lib/spec.ts';
+import { budgetScales, enumeration, parseTableSpec, readTableSpec, SPEC_PAGE, withTableSpec, type TableSpec, type TableType } from './lib/spec.ts';
 import {
-  entryCodeProblems, isEntryRef, landingProblems, landingVersions, prerequisiteProblems, readThreeCellWords, splitOutside, type ThreeCellWords,
+  codeList, codeProject, entryCodeProblems, isEntryRef, isPrerequisiteRef, isWorkRef, landingProblems, landingVersions, milestoneShapeOf, outsideBrackets,
+  prerequisiteProblems, readThreeCellWords, splitOutside, taskShapeOf, type ThreeCellWords,
 } from './lib/three-cells.ts';
 import { readTsv, tsvItems, tsvValue } from './lib/tsv.ts';
 import { dataDir, dataFileProblems, datedRecordDay, readRecordRules, recordProblems, registeredFiles, registerProblems, type RecordRules } from './record-gate.ts';
 import { KNOWN_TYPE } from './sources/citations.ts';
+import { budgetHead } from './sources/plans-util.ts';
 import { parseProgressReadme } from './sources/status.ts';
 import { laDay } from './timeline.ts';
 
@@ -462,53 +466,34 @@ interface CellCtx {
 const unticked = (s: string) => s.replace(/`/g, '').trim();
 const parenless = (s: string) => s.replace(/（[^（）]*）/g, '').trim();
 
+/**
+ * The one table type whose code list (the value type 代码列表) takes a bracket after a code: kalyx's 整体落点 (L09), whose
+ * 代码 column's 说明 cell on the spec page writes 各代码之后可带实例化编号的括注; the other two code list columns, krepi's
+ * 代码清单 (T37) and kyto's 条目 (L11), write none (koine/0.3/A04/T01). tests/plans/code-lists.test.ts reads the spec
+ * page and fails when it no longer writes so.
+ */
+export const CODE_LIST_NOTES_TYPE = 'L09';
+
 function projectKeys(r: GateRules): string[] {
   return r.spec.projectKeys.map(p => p.key);
 }
 
 function taskShape(r: GateRules): RegExp {
-  return new RegExp(`^(?:${projectKeys(r).join('|')})/\\d+\\.\\d+/[A-Z]\\d{2}/T\\d{2}$`);
+  return taskShapeOf(r.spec);
 }
 
 function milestoneShape(r: GateRules): RegExp {
-  return new RegExp(`^(?:${projectKeys(r).join('|')})/\\d+\\.\\d+/[A-Z]\\d{2}$`);
+  return milestoneShapeOf(r.spec);
 }
 
 /** Whether `s` is a code of `project` (any project's when undefined), by the project key table's shapes. */
 function isCode(s: string, project: string | undefined, r: GateRules): boolean {
-  const text = unticked(s.replace(/\[([^\]]*)\]\([^)]*\)/g, '$1'));
-  const shapes = r.spec.projectKeys.filter(p => !project || p.key === project).flatMap(p => p.codeShapes);
-  return shapes.some(sh => new RegExp(`^(?:${sh})$`).test(text));
+  return codeProject(s, project, r.spec) !== undefined;
 }
 
 /** Whether `s` is a reference of 引用的写法: a work id, criterion reference or tag. */
 function isRef(s: string, r: GateRules): boolean {
-  const x = unticked(s);
-  if (taskShape(r).test(x) || milestoneShape(r).test(x)) return true;
-  const crit = /^(.+)#D\d+$/.exec(x);
-  if (crit && taskShape(r).test(crit[1])) return true;
-  return new RegExp(`^(?:${r.spec.repoKeys.map(k => k.key).join('|')})@v\\d+\\.\\d+\\.0(?:-dev\\.\\d+)?$`).test(x);
-}
-
-/**
- * Whether `s` (as written, a code span allowed) is a reference a prerequisite cell may write after
- * its relation word (三格的文法, 前提: 判据级前提与所等的 ADR、授权写“前提：”，只为说明出处的写“见”):
- * a reference of 引用的写法 (isRef), a code, an ADR (`ADR-0080`, maybe followed by 决策 n) or a
- * decision number; after 见 also a repository path (a file name with a letter extension, maybe with
- * #anchor or :line), a Markdown link
- * and a pinned citation `<repository key>@<commit>:<path>[:<line>]`.
- */
-function isPrerequisiteRef(s: string, relation: '前提' | '见', r: GateRules): boolean {
-  const x = unticked(s);
-  if (isRef(x, r) || isCode(x, undefined, r)) return true;
-  if (/^ADR-\d{4}(?: ?决策 ?\d+(?:–\d+)?)?$/.test(x)) return true;
-  const letters = r.spec.projectKeys.flatMap(p => (p.decisionLetter ? [p.decisionLetter] : [])).join('');
-  if (new RegExp(`^OD-[${letters}]?\\d{2,3}$`).test(x)) return true;
-  if (relation !== '见') return false;
-  if (/^\[[^\]]+\]\([^()\s]+\)$/.test(s.trim())) return true;
-  const line = '(?::\\d+(?:[–-]\\d+)?)?';
-  if (new RegExp(`^(?:${r.spec.repoKeys.map(k => k.key).join('|')})@[0-9a-f]{7,40}:[^\\s:]+${line}$`).test(x)) return true;
-  return new RegExp(`^(?!/)(?!.*(?:^|/)\\.\\.(?:/|$))[\\w./-]+\\.[A-Za-z][A-Za-z0-9]*(?:#\\S+)?${line}$`).test(x);
+  return isWorkRef(s, r.spec);
 }
 
 const validDay = (s: string) => {
@@ -595,8 +580,13 @@ export function cellProblem(vt: string, raw: string, plain: string, required: bo
       return c.links > 0 ? undefined : 'no Markdown link';
     case '代码':
       return isCode(raw, c.project, r) ? undefined : `"${v}" is not a code of ${c.project ?? 'any project'}`;
-    case '代码列表':
-      return parenless(plain).split('、').every(x => isCode(x.trim(), c.project, r)) ? undefined : `"${v}" is not a list of codes`;
+    case '代码列表': {
+      // L09's codes may each be followed by a bracket of instantiation ids; T37's and L11's by none (koine/0.3/A04/T01).
+      const items = codeList(plain, x => isCode(x, c.project, r), projectKeys(r), c.id === CODE_LIST_NOTES_TYPE);
+      if (!items) return `"${v}" is not a list of codes`;
+      const bad = items.flatMap(x => (x.problem ? [x.problem] : []));
+      return bad.length > 0 ? bad.join('; ') : undefined;
+    }
     case '引用列表':
       return splitOutside(parenless(plain), '、').every(x => isRef(x, r) || isEntryRef(x, projectKeys(r))) ? undefined : `"${v}" is not a list of references`;
     case '键名':
@@ -619,7 +609,7 @@ export function cellProblem(vt: string, raw: string, plain: string, required: bo
     }
     case '前提': {
       // Read as written (links and code spans kept), a line break being a space.
-      const p = prerequisiteProblems(raw.replace(/<br\s*\/?>/gi, ' '), (s, relation) => isPrerequisiteRef(s, relation, r), projectKeys(r));
+      const p = prerequisiteProblems(raw.replace(/<br\s*\/?>/gi, ' '), (s, relation) => isPrerequisiteRef(s, relation, r.spec), projectKeys(r));
       return p.length > 0 ? p.join('; ') : undefined;
     }
     case '条目引用':
@@ -680,7 +670,8 @@ function constraintProblems(id: string, t: MdTable, row: MdTable['rows'][number]
     if (state !== undefined && state !== '进行' && work !== undefined && work !== '—') out.push(`T16: a project in ${state} has work state ${work || '(empty)'}, not —`);
   }
   if (id === 'T37' || id === 'L09') {
-    const codes = parenless(row.plain[colOf(1)] ?? '').split('、').filter(x => x.trim());
+    // The codes outside brackets, nested ones too, as the reading's check of 代码清单 counts them (koine/0.3/A04/T01).
+    const codes = outsideBrackets(row.plain[colOf(1)] ?? '').split('、').filter(x => x.trim());
     const n = cell(2);
     if (n !== undefined && /^\d+$/.test(n) && Number(n) !== codes.length) out.push(`${id}: 个数 ${n}, ${codes.length} codes listed`);
   }
@@ -701,29 +692,12 @@ function constraintProblems(id: string, t: MdTable, row: MdTable['rows'][number]
  * read. Undefined when it is.
  */
 export function budgetProblem(cell: string, note: string, r: Pick<GateRules, 'spec'>): string | undefined {
-  const first = splitOutside(cell.trim(), '；')[0];
-  const scales = enumeration(/规模\s*(`.*)$/.exec(note)?.[1] ?? '');
+  const scales = budgetScales(note);
   const units = r.spec.enumeration('预算单位');
   if (scales.length === 0 || units.length === 0) return undefined;
-  const head = budgetHead(first, scales, units);
-  let rest = head ? first.slice(head[0].length) : undefined;
-  // The composition in brackets right after the unit (nested brackets kept), then nothing or a ，-clause.
-  if (rest?.startsWith('（')) {
-    let depth = 0, end = -1;
-    for (let i = 0; i < rest.length && end === -1; i++) {
-      if (rest[i] === '（') depth++;
-      else if (rest[i] === '）' && --depth === 0) end = i;
-    }
-    rest = end === -1 ? undefined : rest.slice(end + 1);
-  }
-  return rest !== undefined && (rest === '' || rest.startsWith('，')) ? undefined : `"${first}" is not written <规模>，<上限> <单位> (规模 ${scales.join('、')}; 单位 ${units.join('、')})`;
-}
-
-const escAlt = (xs: readonly string[]) => [...xs].sort((a, b) => b.length - a.length).map(x => x.replace(/[.*+?^${}()|[\]\\/]/g, '\\$&')).join('|');
-
-/** The head `<规模>，<上限> [个 ]<单位>` of a budget cell's first clause and its unit, or undefined. */
-function budgetHead(first: string, scales: readonly string[], units: readonly string[]): (RegExpExecArray & { unit?: string }) | null {
-  return new RegExp(`^(?:${escAlt(scales)})，≤?\\d+ (?:个 )?(${escAlt(units)})(?=（|，|$)`).exec(first);
+  // The head and the composition in brackets right after the unit (sources/plans-util.ts), then nothing or a ，-clause.
+  const rest = budgetHead(cell, scales, units)?.rest;
+  return rest !== undefined && (rest === '' || rest.startsWith('，')) ? undefined : `"${splitOutside(cell.trim(), '；')[0]}" is not written <规模>，<上限> <单位> (规模 ${scales.join('、')}; 单位 ${units.join('、')})`;
 }
 
 /**
@@ -731,11 +705,7 @@ function budgetHead(first: string, scales: readonly string[], units: readonly st
  * `budgetProblem`), or undefined when the clause is not written so (a page before its migration).
  */
 export function budgetUnit(cell: string, r: Pick<GateRules, 'spec' | 'places'>): string | undefined {
-  const first = splitOutside(cell.trim(), '；')[0];
-  const scales = enumeration(/规模\s*(`.*)$/.exec(r.places.get('T02')?.rawNotes[5] ?? '')?.[1] ?? '');
-  const units = r.spec.enumeration('预算单位');
-  if (scales.length === 0 || units.length === 0) return undefined;
-  return budgetHead(first, scales, units)?.[1];
+  return budgetHead(cell, budgetScales(r.places.get('T02')?.rawNotes[5] ?? ''), r.spec.enumeration('预算单位'))?.unit;
 }
 
 /** The problems of a root TSV of type `id` (T40, T41) in `lines` (every line when omitted). */

@@ -44,11 +44,10 @@ export function deeperThan(value: unknown, limit: number): boolean {
   return false;
 }
 
-/** The kind of a type in the spec, `finding.<name>` under `finding.*`. */
+/** The kind of a type in the spec (only the kinds it names). */
 export function specKind(spec: LedgerSpec, type: unknown) {
   if (typeof type !== 'string') return undefined;
-  if (Object.hasOwn(spec.kinds, type) && type !== 'finding.*') return spec.kinds[type];
-  return new RegExp(spec.findingKind).test(type) ? spec.kinds['finding.*'] : undefined;
+  return Object.hasOwn(spec.kinds, type) ? spec.kinds[type] : undefined;
 }
 
 /** Why `value` is not of `type` (undefined when it is). */

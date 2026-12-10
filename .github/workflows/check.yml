@@ -1,19 +1,20 @@
-# koine 仓库的必过检查，两个作业并行；规则集要求作业 check 与 extractor。
-# 作业 check 在精确的候选提交上运行：目标为 main 的 PR 的 head，或推送到 main 的提交。仓库根的检查
-# 每次都运行：按 requirements.txt 以 --require-hashes 装 .venv，运行 scripts/check-docs.py、对本次
-# 改动的 git diff --check 与 scripts/ 下的 test_*.py；Node.js 与 atlas/ 的 npm ci 也每次都装。atlas/、
-# 本文件、ledger-review.yml（单元测试读它）、scripts/ 或 docs/governance/metadata.md 有改动时另运行
-# atlas/ 的类型检查与单元测试（之前以 npm run -s native:build 编译台账代理的原生模块，单元测试要求它在，
-# 并以 nobody 运行一个客户端，核对它因 uid 被拒）；atlas/ 或本文件有改动时另运行 atlas/deploy 的服务器与
-# 推送程序测试。镜像的构建、冒烟与发布仍由 atlas-image.yml 承担，本文件不调用它。
-# 作业 extractor 每次都运行 atlas/ 的抽取器（入口 atlas/ci/main.ts）：PR 上读 GitHub 为它建的测试合并
-# 提交（github.sha，第一父为 main 的头，第二父为 PR 的 head），推送时读推送到 main 的提交；另以匿名
-# 克隆读四个公开的组件仓库。error 级诊断为 0，且 warning 与所读提交上仓库根的登记表
-# extractor-warnings.tsv 逐条相符（登记表之外的 warning、过期的登记行与发现编号未定义的行都为 0）
-# 才通过；info 不挡。同一入口另有台账快照的核对与“台账引用”一步（koine/0.3/A05/T01 D3：台账生效表中
-# 为“台账”的项目，其记录中的号对照导出分支 ledger 上的租约与下限、签名对照所读提交第一父上的公钥目录，
-# 指向页在例外节之外不改），都读检出时取到的 origin/ledger，没有这个分支或公钥时只报 info。两个解析器
-# 的比较（K04）已由 koine/0.3/A01/T01 批 3 退役（ADR-0074 决策 5）。
+# koine 仓库的必过检查：一个作业 check，规则集只要求它（ADR-0086）。仓库根不再有 Python 检查（scripts/ 与
+# requirements.txt 已删，不建 .venv）；文档的检查都是 atlas/ 抽取器的诊断。作业读 github.sha：PR 上是 GitHub
+# 为它建的测试合并提交（第一父为 main 的头，第二父为 PR 的 head），推送时是推送到 main 的提交；不按改动的路径
+# 跳过任何一步，每次都运行：
+#   - 对本次改动的 git diff --check：PR 上只看 PR 自身的改动（PR 基点与 head 的合并基到第二父），推送时为推送
+#     之前的提交到所读的提交；
+#   - atlas/ 按锁文件安装、类型检查、台账代理的原生模块；
+#   - 抽取器（入口 atlas/ci/main.ts）与单元测试并行，单元测试以 vitest 分 3 片同时运行；
+#   - atlas/deploy 的服务器与推送程序测试。
+# 抽取器另以匿名克隆读四个公开的组件仓库；error 级诊断为 0，且 warning 与所读提交上仓库根的登记表
+# extractor-warnings.tsv 逐条相符（登记表之外的 warning、过期的登记行与发现编号未定义的行都为 0）才通过；
+# info 不挡。同一入口另有台账快照的核对与“台账引用”一步（台账生效表中为“台账”的项目，其记录中的号对照导出
+# 分支 ledger 上的租约与下限、签名对照所读提交第一父上的公钥目录，指向页在例外节之外不改），都读检出时取到的
+# origin/ledger，没有这个分支或公钥时只报 info。镜像的构建、冒烟与发布仍由 atlas-image.yml 承担。
+# 各段打印起止时刻与秒数，最后一步汇总，作时长的读数。时限 20 分钟，即 OD-D314 所定的上限：原按开工时 runner
+# 上的读数（抽取器与 3 片单元测试并行，两次运行最长 682 秒）加 50% 定为 18 分钟
+# （progress/history/koine/2026-12-08-a01-t03-plan-change.md），用时逼近之后由负责人提到上限（OD-D400、OD-D401）。
 # action 按完整提交 SHA 钉住，注释写版本。
 name: check
 
@@ -37,92 +38,73 @@ jobs:
   check:
     name: check
     runs-on: ubuntu-24.04-arm
-    # atlas/ 的单元测试一步在 runner 上已到 6–9 分钟，10 分钟的时限不够（负责人 2026-12-07 定，OD-D297）；
-    # 分片或提速之后再定时限，由 koine/0.3/A01/T03 承接。作业 extractor 仍为 10 分钟。
     timeout-minutes: 20
     permissions:
       contents: read
     env:
       PYTHONDONTWRITEBYTECODE: "1"
     steps:
-      # 完整历史：本次改动的范围要用到 PR 基点的合并基或推送之前的提交。
-      - name: 检出候选提交及其历史
+      - name: 作业开始
+        run: |
+          date -u +%s > "$RUNNER_TEMP/job-start"
+          echo "作业开始 $(date -u +%FT%TZ)；nproc $(nproc)"
+
+      # 完整历史：抽取器以所读提交的第一父链为历史，git diff --check 要用到 PR 基点的合并基或推送之前的提交。
+      # fetch-depth 为 0 时检出取全部分支（+refs/heads/*:refs/remotes/origin/*），导出分支 ledger 随之取到
+      # origin/ledger，台账快照与“台账引用”读它；不另起带凭据的 fetch（persist-credentials 为 false）。
+      - name: 检出所读的提交及其历史
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          ref: ${{ github.sha }}
           fetch-depth: 0
           persist-credentials: false
 
-      # 本次改动是 base 到 HEAD：PR 的 base 是基点与 head 的合并基；main 的 base 是推送之前的提交，
-      # 它不可用（新建分支或强制推送）时取 HEAD 的第一父提交。
-      - name: 确定本次改动的范围
-        id: range
+      # timed 名字 命令…：运行命令，打印它的起止时刻与秒数，记入 timings.txt，返回它的退出码。
+      - name: 计时的函数
+        run: |
+          cat > "$RUNNER_TEMP/timed.sh" <<'EOF'
+          timed() {
+            local name=$1; shift
+            local t0 t1 rc=0
+            t0=$(date -u +%s)
+            echo "[$name] 开始 $(date -u -d @"$t0" +%FT%TZ)"
+            "$@" || rc=$?
+            t1=$(date -u +%s)
+            echo "[$name] 结束 $(date -u -d @"$t1" +%FT%TZ) 秒数 $((t1 - t0)) 退出码 $rc"
+            echo "$name $((t1 - t0)) $rc" >> "$RUNNER_TEMP/timings.txt"
+            return "$rc"
+          }
+          EOF
+
+      # 本次改动：PR 上是 PR 基点与 head（第二父）的合并基到 head；推送时是推送之前的提交到所读的提交，它不可用
+      # （新建分支或强制推送）时取第一父。之后各步在前一步失败时照常运行，一次运行报告全部失败。
+      - name: 对本次改动的 git diff --check
         env:
           PR_BASE: ${{ github.event.pull_request.base.sha }}
           PUSH_BEFORE: ${{ github.event.before }}
         run: |
+          . "$RUNNER_TEMP/timed.sh"
           if [ "$GITHUB_EVENT_NAME" = pull_request ]; then
-            base=$(git merge-base "$PR_BASE" HEAD)
+            head=$(git rev-parse HEAD^2)
+            base=$(git merge-base "$PR_BASE" "$head")
           elif [ -n "$PUSH_BEFORE" ] && git cat-file -e "$PUSH_BEFORE^{commit}" 2>/dev/null; then
+            head=$(git rev-parse HEAD)
             base=$PUSH_BEFORE
           else
+            head=$(git rev-parse HEAD)
             base=$(git rev-parse HEAD^1)
           fi
-          if git diff --quiet "$base" HEAD -- atlas/ .github/workflows/check.yml; then
-            atlas=false
-          else
-            atlas=true
-          fi
-          # atlas/ 的测试读 metadata.md 的规格（如 tests/ledger/import.test.ts）与定时复核的工作流
-          # （tests/ledger/review.test.ts）；改 scripts/ 时也运行它们。
-          if git diff --quiet "$base" HEAD -- atlas/ .github/workflows/check.yml .github/workflows/ledger-review.yml scripts/ docs/governance/metadata.md; then
-            atlas_tests=false
-          else
-            atlas_tests=true
-          fi
-          echo "base=$base" >> "$GITHUB_OUTPUT"
-          echo "atlas=$atlas" >> "$GITHUB_OUTPUT"
-          echo "atlas_tests=$atlas_tests" >> "$GITHUB_OUTPUT"
-          echo "本次改动：$base..$(git rev-parse HEAD)，atlas/ 的类型检查与单元测试：$atlas_tests，atlas/deploy 的测试：$atlas"
+          echo "本次改动：$base..$head"
+          timed diff-check git diff --check "$base" "$head"
 
-      # 3.14 在 requirements.txt 的哈希覆盖之内（Linux aarch64 的 manylinux wheel）；--only-binary
-      # 使不在覆盖之内的版本失败，而不是改从源码包构建。
+      # atlas/deploy 的测试只用 Python 标准库。
       - name: 装 Python 3.14
+        id: python
+        if: ${{ !cancelled() }}
         uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: "3.14"
 
-      - name: 按 requirements.txt 装 .venv
-        id: venv
-        run: |
-          python3 --version
-          python3 -m venv .venv
-          .venv/bin/python -m pip install --disable-pip-version-check --no-input \
-            --require-hashes --only-binary=:all: -r requirements.txt
-
-      # 之后各步在前一步失败时照常运行，一次运行报告全部失败。
-      - name: scripts/check-docs.py
-        if: ${{ !cancelled() && steps.venv.outcome == 'success' }}
-        run: .venv/bin/python -B scripts/check-docs.py
-
-      - name: 对本次改动的 git diff --check
-        if: ${{ !cancelled() && steps.range.outcome == 'success' }}
-        env:
-          BASE: ${{ steps.range.outputs.base }}
-        run: git diff --check "$BASE" HEAD
-
-      - name: scripts/ 下的 test_*.py
-        if: ${{ !cancelled() && steps.venv.outcome == 'success' }}
-        run: |
-          status=0
-          for test in scripts/test_*.py; do
-            echo "::group::$test"
-            .venv/bin/python -B "$test" || status=1
-            echo "::endgroup::"
-          done
-          exit "$status"
-
-      # Node.js 与 npm ci 每次都装，不论本次改动。
       - name: 装 Node.js 24
         id: node
         if: ${{ !cancelled() }}
@@ -134,65 +116,65 @@ jobs:
         id: npm
         if: ${{ !cancelled() && steps.node.outcome == 'success' }}
         working-directory: atlas
-        run: npm ci --ignore-scripts --no-audit --no-fund
+        run: |
+          . "$RUNNER_TEMP/timed.sh"
+          timed npm-ci npm ci --ignore-scripts --no-audit --no-fund
 
       - name: atlas/ 的类型检查
-        if: ${{ !cancelled() && steps.npm.outcome == 'success' && steps.range.outputs.atlas_tests == 'true' }}
+        if: ${{ !cancelled() && steps.npm.outcome == 'success' }}
         working-directory: atlas
-        run: npm run typecheck
+        run: |
+          . "$RUNNER_TEMP/timed.sh"
+          timed typecheck npm run typecheck
 
-      # 台账代理的原生模块（atlas/native/peercred，Linux 一支为 SO_PEERCRED）：只由这一步编译，安装脚本
-      # 照旧对一切包关闭；用 npm 自带的 node-gyp 与所装 Node 的头文件，不下载。
+      # 台账代理的原生模块（atlas/native/peercred，Linux 一支为 SO_PEERCRED）：只由这一步编译，安装脚本照旧对
+      # 一切包关闭；用 npm 自带的 node-gyp 与所装 Node 的头文件，不下载。单元测试要求它在。
       - name: atlas/ 的原生模块
-        if: ${{ !cancelled() && steps.npm.outcome == 'success' && steps.range.outputs.atlas_tests == 'true' }}
+        if: ${{ !cancelled() && steps.npm.outcome == 'success' }}
         working-directory: atlas
-        run: npm run -s native:build
+        run: |
+          . "$RUNNER_TEMP/timed.sh"
+          timed native npm run -s native:build
 
-      # LEDGER_NATIVE_REQUIRED：原生模块的用例不得因模块缺失而跳过；LEDGER_PEER_SUDO：以 sudo -n 用
-      # nobody 运行客户端，核对台账代理的 socket 因 uid 拒绝它。--reporter=verbose：每个用例结束时各出一行，
-      # 运行挂住时日志里能看到最后结束的是哪一例。
-      - name: atlas/ 的单元测试
-        if: ${{ !cancelled() && steps.npm.outcome == 'success' && steps.range.outputs.atlas_tests == 'true' }}
+      # 抽取器在后台与单元测试的 3 片同时运行，各自的输出逐行加前缀写进日志，四个都结束后这一步才结束，任一失败
+      # 即失败。抽取器以非 0 结束时以它的退出码结束，否则与登记表比较，逐条列出不相符的，不相符时以 1 结束（用法
+      # 见 atlas/README.md 的 Use 一节）。LEDGER_NATIVE_REQUIRED：原生模块的用例不得因模块缺失而跳过；
+      # LEDGER_PEER_SUDO：以 sudo -n 用 nobody 运行客户端，核对台账代理的 socket 因 uid 拒绝它；
+      # --reporter=verbose：每个用例结束时各出一行，运行挂住时日志里能看到最后结束的是哪一例。
+      - name: 抽取器与单元测试（3 片）并行
+        if: ${{ !cancelled() && steps.npm.outcome == 'success' }}
         working-directory: atlas
         env:
           LEDGER_NATIVE_REQUIRED: "1"
           LEDGER_PEER_SUDO: "1"
-        run: npx vitest run --reporter=verbose
+        run: |
+          . "$RUNNER_TEMP/timed.sh"
+          t0=$(date -u +%s)
+          echo "[并行] 开始 $(date -u -d @"$t0" +%FT%TZ)"
+          ( timed extractor npm run -s ci-extract -- --rev "$GITHUB_SHA" --work "$RUNNER_TEMP/atlas-ci" 2>&1 \
+              | sed -u 's/^/[extractor] /' ) &
+          pids=("$!")
+          for i in 1 2 3; do
+            ( timed "vitest-$i/3" npx vitest run --reporter=verbose --shard="$i/3" 2>&1 \
+                | sed -u "s|^|[vitest $i/3] |" ) &
+            pids+=("$!")
+          done
+          status=0
+          for pid in "${pids[@]}"; do wait "$pid" || status=1; done
+          t1=$(date -u +%s)
+          echo "[并行] 结束 $(date -u -d @"$t1" +%FT%TZ) 秒数 $((t1 - t0)) 失败 $status"
+          echo "parallel $((t1 - t0)) $status" >> "$RUNNER_TEMP/timings.txt"
+          exit "$status"
 
       - name: atlas/deploy 的服务器与推送程序测试
-        if: ${{ !cancelled() && steps.range.outputs.atlas == 'true' }}
+        if: ${{ !cancelled() && steps.python.outcome == 'success' }}
         working-directory: atlas/deploy
-        run: python3 -m unittest discover -s tests -t .
+        run: |
+          . "$RUNNER_TEMP/timed.sh"
+          timed deploy-tests python3 -m unittest discover -s tests -t .
 
-  # 抽取器的检查：所读的提交见文件头；用法见 atlas/README.md 的 Use 一节。
-  extractor:
-    name: extractor
-    runs-on: ubuntu-24.04-arm
-    timeout-minutes: 10
-    permissions:
-      contents: read
-    steps:
-      # 完整历史：抽取器以所读提交的第一父链为历史。fetch-depth 为 0 时检出取全部分支
-      # （+refs/heads/*:refs/remotes/origin/*），导出分支 ledger 随之取到 origin/ledger，台账快照与
-      # “台账引用”读它；不另起带凭据的 fetch（persist-credentials 为 false）。
-      - name: 检出所读的提交及其历史
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          ref: ${{ github.sha }}
-          fetch-depth: 0
-          persist-credentials: false
-
-      - name: 装 Node.js 24
-        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
-        with:
-          node-version: 24
-
-      - name: atlas/ 按锁文件安装
-        working-directory: atlas
-        run: npm ci --ignore-scripts --no-audit --no-fund
-
-      # 匿名克隆 krepi、kalyx、kosmo 与 kyto，warning 逐条写进日志；抽取器以非 0 结束时以它的退出码
-      # 结束，否则与登记表比较，逐条列出不相符的，不相符时以 1 结束。
-      - name: 抽取器
-        working-directory: atlas
-        run: npm run -s ci-extract -- --rev "$GITHUB_SHA" --work "$RUNNER_TEMP/atlas-ci"
+      - name: 各段的秒数
+        if: ${{ always() }}
+        run: |
+          cat "$RUNNER_TEMP/timings.txt" 2>/dev/null || true
+          s=$(cat "$RUNNER_TEMP/job-start"); echo "作业到此 $(( $(date -u +%s) - s )) 秒"

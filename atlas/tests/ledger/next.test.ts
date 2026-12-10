@@ -10,6 +10,7 @@ import {
   activeSlots, budgetText, initialSlots, keyText, nextSteps, planView, readBudget,
   type LedgerFacts, type NextStepsFn, type PlanRecord, type PlanStage, type PlanTask,
 } from '../../shared/ledger/next.ts';
+import { guard } from '../../shared/ledger/guards.ts';
 import { replay, type LedgerEvent } from '../../shared/ledger/projection.ts';
 import { ACTOR, spec } from './agent-fixture.ts';
 
@@ -92,6 +93,19 @@ class Ledger {
     this.add('genesis', project, { fact: 'finding.row', value: { id, table: open ? 'open' : 'disposed', state: open ? 'OPEN' : 'RESOLVED', stage: `${project}/${stage}`, assignees }, source: `koine@0000000:progress/projects/${project}-${stage}.md:1` }, { mode: 'derived', source: 'importer' });
     return this;
   }
+  /** An imported row awaiting its backfill record (等补记录): OPEN, but in the table of disposed findings. */
+  awaiting(project: string, id: string, stage: string, assignees: string[]): this {
+    this.add('genesis', project, { fact: 'finding.row', value: { id, table: 'disposed', state: 'OPEN', stage: `${project}/${stage}`, assignees }, source: `koine@0000000:progress/projects/${project}-${stage}.md:1` }, { mode: 'derived', source: 'importer' });
+    return this;
+  }
+  /** A finding event or a claim on a finding (发现), written after the import. */
+  onFinding(id: string, type: 'finding.note' | 'finding.grade' | 'claim.propose' | 'claim.confirm', key = 'resolves'): this {
+    const record = 'progress/history/koine/2026-12-07-backfill.md';
+    const payload: Record<string, unknown> = type === 'finding.note' ? { text: '补的依据', basis: 'koine#1' } : type === 'finding.grade' ? { severity: '中', basis: 'b' }
+      : { claim: 'finding', record, values: { [key]: [id] }, ...(type === 'claim.confirm' ? { commit: 'c'.repeat(40) } : {}) };
+    this.add(type, id, payload, type === 'claim.confirm' ? { source: 'reconciler' } : {});
+    return this;
+  }
   /** The importer's genesis `slots.set` of a status page (its value carries no stage: the page's path gives it). */
   importedSlots(project: string, n: number, page: string): this {
     this.add('genesis', project, { fact: 'slots.set', value: { slots: n, decision: '', date: '2026-11-20', page, cells: [] }, source: `koine@0000000:${page}:1` }, { mode: 'derived', source: 'importer' });
@@ -142,6 +156,22 @@ describe('the active slots (no 59–68)', () => {
     expect(s.tasks.get(R)).toMatchObject({ idle: true, active: false, work: 'PLANNED', wait: null });
     l.finding('krepi', 'KD-92', '0.1', [R]);
     expect(activeSlots(stage('krepi', '0.1', tasks), l.facts('krepi')).active).toEqual(['krepi/0.1/F00/T00', R, 'krepi/0.1/F00/T01']);
+  });
+
+  it('an imported row awaiting its backfill record (等补记录) runs no reserved row, after a note, a grade or a claim on it too; its confirmation is read (review 1, H-2)', () => {
+    const R = K(5);
+    const ts = [task(K(0)), task(K(1)), task(R, { reserved: true })];
+    const runs = (l: Ledger) => activeSlots(stage('koine', '0.3', ts), l.facts('koine')).tasks.get(R)?.active;
+    const awaiting = () => new Ledger().slots('koine', 2).awaiting('koine', 'DD-800', '0.3', [R]);
+    expect(runs(awaiting())).toBe(false);
+    for (const type of ['finding.note', 'finding.grade', 'claim.propose'] as const) {
+      const l = awaiting().onFinding('DD-800', type);
+      expect(runs(l), type).toBe(false);
+      expect(l.facts('koine').findings.find(f => f.id === 'DD-800'), type).toEqual({ id: 'DD-800', open: false, stage: '0.3', assignees: [R] });
+    }
+    // the backfill record's confirmation disposes of it; an OPEN row of the open table runs the reserved row, after a note too
+    expect(awaiting().onFinding('DD-800', 'claim.confirm').facts('koine').findings.find(f => f.id === 'DD-800')).toMatchObject({ open: false });
+    expect(runs(new Ledger().slots('koine', 2).finding('koine', 'DD-801', '0.3', [R]).onFinding('DD-801', 'finding.note'))).toBe(true);
   });
 
   it('no 61 kalyx: by place, a waiting task holds its slot (owner-decision, counterpart, merge, ci)', () => {
@@ -503,6 +533,32 @@ describe('the plan view of the guards and the reconciler (no 73–75)', () => {
     expect([v.stageClosed('koine'), v.stageClosed('krepi')]).toEqual([false, undefined]);
     expect(v.inActiveSlot('krepi/0.1/F00/T00')).toBeUndefined();
     expect(planView([{ ...plan, closed: true }], p => l.facts(p), new Map([['koine', '0.3']])).stageClosed('koine')).toBe(true);
+  });
+
+  it('a task whose batches ran before the import (records, no batch event) opens the batch after its last record: the function, the plan view and the guard agree (批号连续; the D5 trial, batch 6)', () => {
+    const A = K(0);
+    // Five batches merged before the import: the ledger holds the start (replayed from the start record) and no batch.open.
+    const records = [rec(A, 'start', { batches: { 5: [], 6: ['D2'] } }), ...[1, 2, 3, 4, 5].map(b => rec(A, 'batch', { batch: b }))];
+    const plan = stage('koine', '0.3', [task(A)], records);
+    const l = new Ledger().slots('koine', 1).start(A).check(A, ['D1']);
+    const r = nextSteps(plan, l.facts('koine'));
+    expect(r.tasks.get(A)!.step).toMatchObject({ kind: 'open-batch', batch: 6, criteria: ['D2'] });
+    expect(r.items[0].criteria).toBe('批 6，D2');
+    const v = planView([plan], p => l.facts(p), new Map([['koine', '0.3']]));
+    expect([v.previousRecordMerged(A), v.lastRecordedBatch(A), v.lastRecordedBatch('krepi/0.1/F00/T00')]).toEqual([true, 5, undefined]);
+    const judge = (events: LedgerEvent[], batch: number, mode: string) => guard({
+      spec, state: replay(spec, events), plan: v, effectivity: () => (mode === 'shadow' ? '影子' : '台账'), writer: 'koine',
+    }, { type: 'batch.open', project: 'koine', subject: A, mode, source: 'session', actor: ACTOR, payload: { batch, criteria: ['D2'] } })?.reason ?? null;
+    // After the cutover (main group) and in a shadow trial (the reconciler's start in the shadow group) alike.
+    const shadow = l.events.map(e => (e.type === 'slots.set' ? e : { ...e, mode: 'shadow' }));
+    for (const [events, mode] of [[l.events, 'ledger'], [shadow, 'shadow']] as const) {
+      expect(judge(events, 6, mode)).toBeNull();
+      expect(judge(events, 1, mode)).toBe(`${A}'s next batch is 6, not 1`);
+    }
+    // A batch the ledger opened after the import counts as before: once batch 6 is open, 7 follows its record.
+    const opened = new Ledger().slots('koine', 1).start(A).open(A, 6);
+    expect(nextSteps(stage('koine', '0.3', [task(A)], [...records, rec(A, 'batch', { batch: 6 })]), opened.facts('koine')).tasks.get(A)!.step).toMatchObject({ kind: 'open-batch', batch: 7 });
+    expect(nextSteps(plan, opened.facts('koine')).tasks.get(A)!.step).toMatchObject({ kind: 'in-flight', batch: 6 });
   });
 });
 

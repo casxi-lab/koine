@@ -420,6 +420,7 @@ successor: [krepi:docs/conventions/smp.md]
 | 工作状态 | `PLANNED`、`IN PROGRESS`、`BLOCKED` 或 `COMPLETE` | `IN PROGRESS` | 含义见 [跟踪约定](tracking.md#工作状态与验证结果)；进度总览只取前两个 |
 | 验证结果 | `NOT RUN`、`PASS`、`FAILED` 或 `QUALIFIED` | `NOT RUN` | 同上 |
 | 发现状态 | `OPEN`、`ABSORBED`、`RESOLVED`、`TRANSFERRED` 或 `DEFERRED` | `OPEN` | 含义见 [计划与状态页的表](#计划与状态页的表) 的“发现登记”一条 |
+| 严重度 | `高`、`中`、`低` 或 `未分级` | `中` | `未分级` 只由导入器写 |
 | 样件状态 | `已授权未下单`、`已下单`、`已到货` 或 `已开箱` | `已到货` | 只在 kyto |
 | 预算单位 | `PR`、`批` 或 `atlas/ 的 PR` | `批` | `PR` 指按该项目读法表 TS-03 一格计入预算的 PR，默认是实现仓库的 PR，含 koine 或其他仓库时构成写在括注（ADR-0079 决策 11）；`批` 是 koine 的批，`atlas/ 的 PR` 是 koine 中 `atlas/` 的 PR；S01 的记录键与 S02 的预算列都用它 |
 | 线名 | `A1`、`A2` 或 `G/C` | `G/C` | 只在 koine 0.3 的推进队列，退出：DD-190 的修复合并之后不用于取活动位，由 `koine/0.3/C00/T00` 删去该列（ADR-0079 决策 1、14） |
@@ -489,12 +490,12 @@ successor: [krepi:docs/conventions/smp.md]
 | [T41](#t41-warning-登记表) | warning 登记表 | `extractor-warnings.tsv` | — | — | — |
 | [T54](#t54-状态页活动位数) | 状态页：活动位数 | 当前阶段状态页 | `## 活动位数` | — | — |
 | [L01](#l01-目标全集krepi-的代码目录) | 目标全集：krepi 的代码目录 | `plans/krepi-target-codes.md` | `## 代码目录` 下 17 个域各一节 | — | 代码 |
-| [L02](#l02-目标全集kosmo-的代码目录) | 目标全集：kosmo 的代码目录 | `plans/kosmo-target-scope.md` | `## 代码目录` 下各域一节 | — | 代码 |
+| [L02](#l02-目标全集代码目录kosmo-与没有专用表类型的项目) | 目标全集：代码目录（kosmo 与没有专用表类型的项目） | `plans/<项目>-target-scope.md`（krepi、kalyx、koine、kyto 的代码目录另有表类型：L01、L03–L06） | `## 代码目录` 下各域一节 | — | 代码 |
 | [L03](#l03-目标全集koine-的代码目录) | 目标全集：koine 的代码目录 | `plans/koine-target-scope.md` | `## 代码目录` 下各域一节 | — | 代码 |
 | [L04](#l04-目标全集kyto-的代码目录) | 目标全集：kyto 的代码目录 | `plans/kyto-target-scope.md` | `## 代码目录` 下各域一节 | — | 代码 |
 | [L05](#l05-目标全集kalyx-的旧项) | 目标全集：kalyx 的旧项 | `plans/kalyx-target-scope.md` | `### 旧项` | — | 代码 |
 | [L06](#l06-目标全集kalyx-的地基组件) | 目标全集：kalyx 的地基组件 | `plans/kalyx-target-scope.md` | `### 地基组件` | — | 代码 |
-| [L07](#l07-目标全集拆分的代码krepikosmokytokoine) | 目标全集：拆分的代码（krepi、kosmo、kyto、koine） | 各项目目标全集（krepi 为 `plans/krepi-target-codes.md`） | `## 拆分的代码`（或“覆盖核对”下同名一节） | — | 代码 |
+| [L07](#l07-目标全集拆分的代码kalyx-之外的项目) | 目标全集：拆分的代码（kalyx 之外的项目） | `plans/<项目>-target-scope.md`、`plans/krepi-target-codes.md`（krepi 的在代码目录页；kalyx 的拆分的代码为 L08） | `## 拆分的代码`（或“覆盖核对”下同名一节） | — | 代码 |
 | [L08](#l08-目标全集kalyx-的拆分的代码) | 目标全集：kalyx 的拆分的代码 | `plans/kalyx-target-scope.md` | `### 拆分的代码` | — | 代码 |
 | [L09](#l09-目标全集kalyx-的整体落点) | 目标全集：kalyx 的整体落点 | `plans/kalyx-target-scope.md` | `### 整体落点` | — | 版本 |
 | [L10](#l10-目标全集krepi-的条目表) | 目标全集：krepi 的条目表 | `plans/krepi-target-v<x.y>.md` 与 `plans/krepi-target-scope.md` | “本版的条目”与“翻盖接入 HIL 之后的第一次实例化” | — | 条目 |
@@ -520,7 +521,7 @@ koine 仓库 `progress/data/<阶段>/` 下的 TSV（ADR-0073 决策 3 的长表�
 
 ### 三格的文法
 
-五个项目目标全集中落点、实例化状态与前提三格与条目引用的格内文法（ADR-0075 决策 7、8；负责人选五个项目一种写法，OD-D185 第 6–10 题）。适用 L01–L11 与 T36 的“krepi 落点”格；迁移只改写法，代码的落点、条目的状态与前提的含义不改（ADR-0075 决策 9）。
+各项目目标全集中落点、实例化状态与前提三格与条目引用的格内文法（ADR-0075 决策 7、8；负责人选五个项目一种写法，OD-D185 第 6–10 题）。适用 L01–L11 与 T36 的“krepi 落点”格；迁移只改写法，代码的落点、条目的状态与前提的含义不改（ADR-0075 决策 9）。
 
 | 记号 | 写法 | 读出 |
 | --- | --- | --- |
@@ -1010,13 +1011,13 @@ koine 仓库 `progress/data/<阶段>/` 下的 TSV（ADR-0073 决策 3 的长表�
 | 验证等级 | 文字 | 是 | — |
 | 落点 | 落点 | 是 | 代码目录的落点只列版本 |
 
-### L02 目标全集：kosmo 的代码目录
+### L02 目标全集：代码目录（kosmo 与没有专用表类型的项目）
 
 三格的写法见 [三格的文法](#三格的文法)。
 
 | 列 | 值类型 | 必填 | 说明 |
 | --- | --- | --- | --- |
-| 代码 | 代码 | 是 | 链接到研究小节 |
+| 代码 | 代码 | 是 | 有目标研究目录的项目（如 kosmo）链接到研究小节，没有的只写代码 |
 | 名称 | 文字 | 是 | — |
 | 落点 | 落点 | 是 | 同上 |
 
@@ -1063,7 +1064,7 @@ koine 仓库 `progress/data/<阶段>/` 下的 TSV（ADR-0073 决策 3 的长表�
 | 落点 | 落点 | 是 | 以本格为准（OD-D185 第 10 题） |
 | 计划的首个生产调用者 | 文字 | 是 | — |
 
-### L07 目标全集：拆分的代码（krepi、kosmo、kyto、koine）
+### L07 目标全集：拆分的代码（kalyx 之外的项目）
 
 三格的写法见 [三格的文法](#三格的文法)。
 

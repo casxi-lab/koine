@@ -26,12 +26,13 @@
 
 import type { IdKeys } from './ids.ts';
 
-/** Project keys. Frozen and archived predecessors are projects too, shown as frozen lanes or nodes. */
-export type ProjectId =
-  | 'krepi' | 'kalyx' | 'kosmo' | 'kyto' | 'koine' // active projects with stage plans
-  | 'system' | 'cas' | 'kyma'                      // frozen / archived (casxi-system, casxi-cas, kyma)
-  | 'kamp' | 'krino' | 'kyklo'                     // repositories without plans (ADR-0029)
-  | 'build';                                       // casxi-build itself (governance, maintenance)
+/**
+ * A project key: a key of the project key table (koine's docs/governance/metadata.md#项目键表) at the commit read, but
+ * those that are not projects (extractor/lib/projects.ts). Not enumerated here: a project founded by its row of the
+ * table is one with no change to the model. Frozen and archived predecessors are projects too, shown as frozen lanes
+ * or nodes; `build` is koine itself (governance, maintenance).
+ */
+export type ProjectId = string;
 
 export type Work = 'PLANNED' | 'IN PROGRESS' | 'BLOCKED' | 'COMPLETE' | 'CANCELLED';
 export type Result = 'NOT RUN' | 'PASS' | 'FAILED' | 'QUALIFIED';
@@ -129,6 +130,15 @@ export interface Project extends EntityBase {
   versions: EntityId[];     // in order
   frozenAt?: { day: Day; ref?: string; adr?: EntityId };  // e.g. casxi-cas f2d2fba, ADR-0024
   successor?: ProjectId;    // system→krepi, cas→kalyx, kyma→kyto
+  /**
+   * The 日期 of its row of progress/README.md's project table (T16) once the table has the header of
+   * the migration (ADR-0079 decision 12): the day the project entered the state of its row (立项, 建仓,
+   * 并入 or 冻结), whatever the state. Absent under the header before the migration. A frozen or
+   * archived project's day is also `frozenAt.day`, as before.
+   */
+  stateDay?: Day;
+  /** The 仓库 cell of that row (T16): its repository keys, in order; absent under the header before the migration. */
+  repos?: string[];
 }
 
 export interface Version extends EntityBase {
@@ -180,6 +190,18 @@ export interface Version extends EntityBase {
    * Before the first entry the version had no status rows (did not exist yet).
    */
   phaseHistory?: { day: Day; phase: Phase }[];
+  /**
+   * The plan changes of its queue that are no tasks (T04, ADR-0079 decision 7): the items of the list
+   * before the queue table that start with `P<n>：`, then the rows of the table whose 位次 is `P<n>`
+   * (the writing before the migration; text from 目标), as written. Absent when there are none.
+   */
+  queueChanges?: { key: string; text: Md; src?: SourceRef }[];
+  /**
+   * The one row of the `## 活动位数` section of its status page (T54, ADR-0079 decision 2): the number
+   * of active slots, the decision that set it (none for "—") and the day it took effect. Absent
+   * without the section; the active slots then take the initial value.
+   */
+  activeSlots?: { count: number; decision?: EntityId; day?: Day };
 }
 
 export interface StatusCounts {
@@ -237,6 +259,15 @@ export interface Budget {
   prLimitText?: string;        // e.g. "≤4 PR（kyto）"
   /** The first "≤N 批" figure: koine counts casxi-build-only tasks in batches (ADR-0054 decision 8). */
   batchLimit?: number;
+  /**
+   * The first clause of the cell written as T02 has it after the migration, `<规模>，<上限> <单位>`
+   * (ADR-0079 decisions 10, 11): the scale and the unit, values the spec enumerates (T02's 预算 column,
+   * value type 预算单位); the limit as written, `≤N` (`atMost`) or `N`; the composition in the
+   * brackets right after the unit. Absent when the first clause is not written so (a page before its
+   * migration writes the scale only); `size`, `prLimit` and `batchLimit` are read as before, and from this
+   * head only where that reading reads no scale (the migration window, koine/0.3/A02/T00 inventory no 71).
+   */
+  head?: { size: string; limit: number; atMost: boolean; unit: string; composition?: Md };
 }
 
 export interface Task extends EntityBase {
@@ -256,6 +287,8 @@ export interface Task extends EntityBase {
   queueLabel?: Md;             // 目标 cell of the queue
   /** 线 cell of the queue where the queue has that column and the cell is not `—` (koine: A, G/C; in 0.3 A1, A2, G/C). */
   queueLine?: string;
+  /** 预留 cell of the queue where the queue has that column (T04, ADR-0079 decision 9): true for 是, false for —. */
+  queueReserved?: boolean;
   checkpoint?: EntityId;
   work: Work;
   result: Result;
@@ -709,7 +742,8 @@ export interface HistoryRecord extends EntityBase, Partial<DocFields> {
    *  "交付：[显示栈提案] 原位修订"); it is then the first of `prs`. */
   selfPr?: true;
   merges: EntityId[];
-  baseline: EntityId[];           // commits named as the baseline (start records)
+  /** Commits named as the baseline: a start record's, or (front matter `baseline`, ADR-0081 decision 6) the commits a batch, close, stop, decision, plan-change or review record's readings, changes or reviews rest on. */
+  baseline: EntityId[];
   artifacts: Artifact[];
   /**
    * ADRs introduced or decided here: a decision record's "（ADR-NNNN）" H1, an ADR the text says the
@@ -724,6 +758,40 @@ export interface HistoryRecord extends EntityBase, Partial<DocFields> {
   /** 分母清单 (start records): `counts` are the figures the item names outside parentheses ("冻结句
    *  93 项；…Charon 7 项" → 93, 7); the join ties a counter to the criterion whose counts hold its total. */
   denominators?: Record<string, { total?: number; text?: Md; counts?: number[] }>;
+  // The keys of ADR-0081 (S01 of the 0.3 target scope) that no field above holds, read from the front
+  // matter as written (koine's docs/governance/metadata.md#历史记录). A key the record does not write
+  // is absent: none, never 0 or an empty list, and nothing of it is inferred from the text (ADR-0081
+  // decision 1; the readings that switch to the fields are koine/0.3/A02/T01's). A value of the wrong
+  // shape is not read, the whole key, and nothing here reports it: the gate does (extractor/record-gate.ts),
+  // only on a record whose file name's day is SPEC_GATE_FROM or later: `spec-record-value` checks all
+  // of its NEW_KEYS when a commit adds or changes any line of the record, `spec-record-declaration`
+  // checks artifact_rows and artifact_sha256 (and DD-206 the findings of absorbs, rejects and defers)
+  // when a commit adds or changes a line of that key; an older record's value, and `answers` always,
+  // is dropped without a diagnostic.
+  /** `criteria_others`: the criteria of other tasks the record ticks, as criterion references (`<task>#Dn`; decision 9). */
+  criteriaOthers?: EntityId[];
+  /** `budget_used`: the task's budget used after this batch, in the unit of its budget cell's first clause (decision 10). */
+  budgetUsed?: number;
+  /** `budget_prs`: the PRs of this batch that count against the budget (decision 11; `koine#n` as `casxi-build#n`). */
+  budgetPrs?: EntityId[];
+  /** `gate_runs_used`: the task's full gate runs used after this batch (decision 12). */
+  gateRunsUsed?: number;
+  /** `artifact_rows`: path of a data file of `artifacts` → its number of data rows (decision 13). */
+  artifactRows?: Record<string, number>;
+  /** `artifact_sha256`: path of a data file of `artifacts` → the SHA-256 of the whole file (decision 13). */
+  artifactSha256?: Record<string, string>;
+  /** `absorbs`, `rejects`, `defers`: the findings absorbed, rejected or deferred (decision 14). */
+  absorbs?: EntityId[];
+  rejects?: EntityId[];
+  defers?: EntityId[];
+  /** `batches`: batch number → the criterion keys that batch is to tick, `[]` for a batch that ticks none (decision 15). */
+  batchPlan?: Record<string, string[]>;
+  /** `reviews`: one item per review report (decision 16). */
+  reviews?: RecordReview[];
+  /** `result`: the verification result of a close (or single) record (decision 17). */
+  result?: Result;
+  /** `answers`: answer numbers (decision 18; not written in 0.3). */
+  answers?: string[];
   /** Counters of the criteria line that the text ties to no criterion ("…，冻结句清单完成 9/93");
    *  the join moves those whose total is exactly one criterion's denominator into `progress`. */
   looseProgress?: string[];
@@ -757,6 +825,21 @@ export interface HistoryRecord extends EntityBase, Partial<DocFields> {
   sample?: string;                // sample: model as written
   event?: 'ordered' | 'arrived' | 'unboxed';
   addedCommit?: string;           // casxi-build commit that added the file (full SHA)
+}
+
+/**
+ * One item of a record's `reviews` key (ADR-0081 decision 16), as written: `commit` and `pr` with
+ * `koine` named `casxi-build`, as everywhere in the bundle; `draftSha256` is `draft_sha256`.
+ */
+export interface RecordReview {
+  round: number;
+  role: string;
+  lens?: string;
+  commit?: EntityId;
+  draftSha256?: string;
+  verdict: string;
+  sha256: string;
+  pr?: EntityId;
 }
 
 /**
@@ -809,6 +892,12 @@ export interface ProposalInfo {
   batch?: number;
   criteria: string[];
   decidedBy?: EntityId[];         // ADRs that cite it in 依据
+  /**
+   * The keys of its front matter (docs/governance/metadata.md, 提案), each read when it has its shape
+   * (koine/0.3/A02/T00, 0.2's DD-168): `task` a task id, `batch` a positive whole number, `criteria` criterion
+   * keys, `decided_by` ADRs. The fields above stay the old inferences (D5).
+   */
+  head?: { task?: EntityId; batch?: number; criteria?: string[]; decidedBy?: EntityId[] };
 }
 
 /**
@@ -899,12 +988,135 @@ export interface ScopeItem extends EntityBase {
   codes?: EntityId[];
   /** krepi items: the 代码 cell by part (本版, 先行部分 and 余部 in a version; 浮动, 待定, 不排 in none). */
   codeParts?: ScopeCodePart[];
+  /**
+   * The three cells and the entry references as the spec's 三格的文法 writes them (koine/0.3/A02/T00 D1;
+   * docs/governance/metadata.md): a cell written so, as a whole, is read into its field here; a cell that
+   * is not leaves its field out (OD-D319 question 4), its old reading in the fields above unchanged (D5).
+   */
+  cells?: ScopeCells;
 }
 
 export interface ScopeCodePart {
   label: string;
   version?: EntityId;
   codes: EntityId[];
+}
+
+/** The cells of a target-scope entry read by 三格的文法; each field present only where its cell is written as the grammar says. */
+export interface ScopeCells {
+  /** The code catalogue's 落点 (L01–L06); kalyx's 整体落点 row (L09): its version and the code's notes. */
+  landing?: LandingPart[];
+  /** 各部分的落点 of the code's split row (L07, L08). */
+  split?: LandingPart[];
+  /**
+   * A code's versions: the union of its split parts' where it has a split row, else its landing's. A split row
+   * not written so gives none (not the landing's, which lists a subset: krepi's the versions its scale counts).
+   */
+  versions?: EntityId[];
+  /** krepi's entry tables (L10): the 代码 cell by segment. */
+  segments?: CodeSegment[];
+  /** kyto's entry table (L11): the 落点 cell by line, 横握, 翻盖, 共用 in the order written. */
+  lines?: { line: string; parts: LandingPart[] }[];
+  /** kyto's entry table (L11): the codes of its 代码 cell. */
+  codes?: EntityId[];
+  /** 状态 (L10, L11): the instantiation state. */
+  state?: string;
+  /** 前提 (L11) and 前提与待决定 (L10), by clause. */
+  prerequisites?: PrerequisiteClause[];
+  /** krepi's code catalogue (L01): 所挂条目 when it is entry references. */
+  attached?: EntryRef[];
+  /** The entry cell (L10): the former names its “（原名「X」）” registers. */
+  aliases?: string[];
+}
+
+/** One item of a landing: a version, a range, “之后”, “起”, a landing word, a version with a position word, 并入 or “—”. */
+export interface LandingItem {
+  kind: 'version' | 'range' | 'after' | 'from' | 'word' | 'position' | 'merged' | 'none';
+  /** As written. */
+  text: string;
+  /**
+   * The version rows it lands in, in the version table's order: a version, a version with a position word; a
+   * range and “起” expanded over the table (“之后” rows left out); “x.y 之后” its row when the table has one.
+   * None for a landing word, 并入, “—”, and a version the table has no row for.
+   */
+  versions: EntityId[];
+  /** The landing word, or the position word after the version. */
+  word?: string;
+  /** 并入: the codes merged into. */
+  merged?: EntityId[];
+}
+
+/** One part of a landing cell (“（线 ）头：部分名（括注）”); a cell without parts is one part without a name. */
+export interface LandingPart {
+  /** kyto's line the part starts with. */
+  line?: string;
+  items: LandingItem[];
+  /** The part name, its notes removed. */
+  name?: string;
+  /** The versions of its items. */
+  versions: EntityId[];
+  /** Instantiation ids of its notes, ranges expanded. */
+  instantiatedAs?: EntityId[];
+  /** 前提： of its notes: a code or an entry reference. */
+  prerequisites?: CellRef[];
+  /** krepi's split codes: the attached entries, each with its relative position. */
+  entries?: EntryRef[];
+  /** krepi: marked 〔表外〕. */
+  outside?: true;
+}
+
+/** An entry reference, “项目（ 目标全集）（ 版本）「名称」”, names written together sharing the prefix. */
+export interface EntryRef {
+  project: ProjectId;
+  /** Written with 目标全集. */
+  scope?: true;
+  /** The version written: where it belonged when written, not checked. */
+  version?: string;
+  names: string[];
+  /** `scope:<project>:<name>` of each name. */
+  ids: EntityId[];
+  /** The part after it (“的翻盖部分”: 翻盖). */
+  part?: string;
+  /** The relative position after it (本版, 先行, 余部). */
+  position?: string;
+}
+
+/** A reference written in a cell, with the entities it names (none for a path, link or pinned citation). */
+export interface CellRef {
+  text: string;
+  ids: EntityId[];
+}
+
+/** One clause of a prerequisite cell. */
+export interface PrerequisiteClause {
+  /** The label it starts with (“第一段：”). */
+  label?: string;
+  text: string;
+  /**
+   * Its references: after 前提： a prerequisite, after 见 a reference to see; an entry reference or work id
+   * without a relation word a mention (no relation), one followed by 以本条目为前提 a reverse prerequisite.
+   */
+  refs: (CellRef & { relation: '前提' | '见' | '反向' | '提及' })[];
+  /** krepi's 前提与待决定: a decision still to take (“…时问：”, “…之内问：”, “要不要提问由…决定”). */
+  pending?: true;
+}
+
+/** A segment of krepi's entry table 代码 cell: “段头：…”, its parts ；-separated. */
+export interface CodeSegment {
+  /** 本版, 先行部分, 余部 or a landing word. */
+  head: string;
+  parts: {
+    /** The landing item the codes are in brackets after. */
+    item?: LandingItem;
+    /** The page's version for 本版, else the item's versions. */
+    versions: EntityId[];
+    /**
+     * The codes, each with the brackets after it: its part name in this segment, its instantiation ids where a
+     * bracket is those (each 、-separated piece an instantiation id, ranges expanded), or both, the part name's
+     * bracket first (OD-D363).
+     */
+    codes: { code: EntityId; part?: string; instantiatedAs?: EntityId[]; outside?: true }[];
+  }[];
 }
 
 export interface Sample extends EntityBase {
@@ -1030,6 +1242,12 @@ export interface Edge {
   /** Read from a target-scope document (plans/<p>-target-scope.md: 前提 cells, the krepi 跨项目条目
    *  table), or a version summary of such edges: planned intent for versions not yet instantiated. */
   targetScope?: true;
+  /** 未满足时 of the prerequisite table (T06) row the edge is read from, as written: what the plan says
+   *  happens while the prerequisite is not met (no fact is read from it). */
+  unmet?: Md;
+  /** The krepi 跨项目条目 table (T36): the entry references of the row's krepi 落点 cell written as 三格的文法
+   *  writes them (koine/0.3/A02/T00 D1); the edge's ends are still the old reading's (D5). */
+  entries?: EntryRef[];
 }
 
 export type EdgeKind =
@@ -1102,6 +1320,16 @@ export interface RepoInfo {
   url: string;                     // https://github.com/<owner>/<name>
 }
 
+/**
+ * The keys of the table spec a bundle carries (Core.ids): those of the identifier grammar (shared/ids.ts IdKeys), and
+ * the founded projects of the project key table (主线字母 not "—", OD-D356), in its order (extractor/lib/projects.ts),
+ * from which the site configures the projects it draws (shared/config.ts configureProjects). A bundle written before
+ * koine/0.3/A02/T02 has no `founded`: the site then draws the projects with a style of their own as founded.
+ */
+export interface BundleIds extends IdKeys {
+  founded?: ProjectId[];
+}
+
 /** data/core.json */
 export interface Core {
   schema: 1;
@@ -1110,9 +1338,10 @@ export interface Core {
   entities: Entity[];               // everything except document text
   edges: Edge[];                    // all non-'mentions' edges
   diagnostics: Diagnostic[];
-  /** The repository keys, finding prefixes and decision letters of the table spec at the commit read
-   *  (shared/ids.ts `configureIds`); absent when the commit's metadata.md gives no key tables. */
-  ids?: IdKeys;
+  /** The repository keys, finding prefixes, decision letters and staged projects of the table spec at the
+   *  commit read (shared/ids.ts `configureIds`), and its founded projects; absent when the commit's metadata.md gives
+   *  no key tables. */
+  ids?: BundleIds;
   /** The ledger export read for the switched projects (koine/0.3/A05/T02 D3); absent when none is switched. */
   ledger?: LedgerInfo;
 }

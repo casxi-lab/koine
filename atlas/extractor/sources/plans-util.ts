@@ -3,18 +3,26 @@
 import type { Budget, EntityId, Md, ProjectId } from '../../shared/model.ts';
 import { parseWorkId } from '../../shared/ids.ts';
 import { plainText, type MdRow } from '../../parse/md.ts';
+import { alternation as keys, projectNames, projectPattern } from '../lib/projects.ts';
+import { splitOutside } from '../lib/three-cells.ts';
 
-export const ACTIVE: readonly ProjectId[] = ['krepi', 'kalyx', 'kosmo', 'kyto', 'koine'];
-/** Projects with stage plans; kyma had them until it was merged into kyto (read for older commits). */
-export const STAGED: readonly ProjectId[] = ['krepi', 'kalyx', 'kosmo', 'kyto', 'koine', 'kyma'];
-export const STAGE_FILE = /^plans\/(krepi|kalyx|kosmo|kyto|koine|kyma)-(\d+\.\d+)\.md$/;
+/** The founded projects (lib/projects.ts): their delivery plans, stage plans and target scopes are read. */
+export const activeProjects = (): readonly ProjectId[] => projectNames().founded;
+/** Projects with stage plans: the founded ones and kyma, which had them until it was merged into kyto (older commits). */
+export const stagedProjects = (): readonly ProjectId[] => projectNames().staged;
+/** A stage plan: plans/<p>-<x.y>.md of a staged project. */
+export const stageFile = () => projectPattern('stage-file', p => new RegExp(`^plans\\/(${keys(p.staged)})-(\\d+\\.\\d+)\\.md$`));
 /**
  * A milestone page of a stage plan split by milestone (ADR-0066 decisions 2, 3): plans/<p>-<x.y>-<milestone>.md
  * beside the index page plans/<p>-<x.y>.md, <milestone> the last segment of the milestone ID in lower case.
  */
-export const MILESTONE_PLAN_FILE = /^plans\/(krepi|kalyx|kosmo|kyto|koine|kyma)-(\d+\.\d+)-([a-z]\d{2})\.md$/;
-/** Stage plans archived with their project (plans/archive/cas-0.5.md, plans/archive/kyma-0.1.md): frozen versions. */
-export const ARCHIVED_STAGE_FILE = /^plans\/archive\/(krepi|kalyx|kosmo|kyto|koine|kyma|cas|system)-(\d+\.\d+)\.md$/;
+export const milestonePlanFile = () =>
+  projectPattern('milestone-plan-file', p => new RegExp(`^plans\\/(${keys(p.staged)})-(\\d+\\.\\d+)-([a-z]\\d{2})\\.md$`));
+/**
+ * Stage plans archived with their project (plans/archive/cas-0.5.md, plans/archive/kyma-0.1.md): frozen versions; of any
+ * project of the key table.
+ */
+export const archivedStageFile = () => projectPattern('archived-stage-file', p => new RegExp(`^plans\\/archive\\/(${keys(p.all)})-(\\d+\\.\\d+)\\.md$`));
 /** The krepi target scope's per-version pages (since ADR-0052; earlier its items were under ### 0.x). */
 export const KREPI_TARGET_PAGE = /^plans\/krepi-target-v(\d+\.\d+)\.md$/;
 /** The krepi target scope's code catalogue (since ADR-0052). */
@@ -193,6 +201,43 @@ export function parseBudget(raw: Md): Budget {
     }
   }
   return b;
+}
+
+/** A regular-expression alternation of the words `xs`, longer first. */
+const alternation = (xs: readonly string[]) => [...xs].sort((a, b) => b.length - a.length).map(x => x.replace(/[.*+?^${}()|[\]\\/]/g, '\\$&')).join('|');
+
+/** The head of a 预算 cell's first clause, `<规模>，<上限> <单位>` and the composition right after it (T02). */
+export interface BudgetHead extends NonNullable<Budget['head']> {
+  /** The rest of the first clause after the head and the composition: "" or a clause after "，" when the clause is written as T02 has it. */
+  rest?: string;
+}
+
+/**
+ * The head of the first clause (before the first "；" outside brackets and code spans) of a 预算 cell in
+ * plain text: a scale of `scales`, "，", an upper bound `≤N` or `N`, maybe the measure word 个, a unit of
+ * `units` (the value type 预算单位), then maybe the composition in brackets right after the unit (nested
+ * brackets kept); `rest` is what follows, undefined when the bracket does not close (ADR-0079 decisions 10,
+ * 11: "L，≤5 个 `atlas/` 的 PR"). Undefined when the clause does not start so (a cell before its page's
+ * migration writes the scale only) or `scales` or `units` is empty. The one reading of the head: the task
+ * entities (sources/plans-stage.ts) and the gate (spec-gate.ts budgetProblem, budgetUnit) take it.
+ */
+export function budgetHead(cell: string, scales: readonly string[], units: readonly string[]): BudgetHead | undefined {
+  if (scales.length === 0 || units.length === 0) return undefined;
+  const first = splitOutside(cell.trim(), '；')[0];
+  const m = new RegExp(`^(${alternation(scales)})，(≤?)(\\d+) (?:个 )?(${alternation(units)})(?=（|，|$)`).exec(first);
+  if (!m) return undefined;
+  const head: BudgetHead = { size: m[1], limit: Number(m[3]), atMost: m[2] === '≤', unit: m[4] };
+  let rest: string | undefined = first.slice(m[0].length);
+  if (rest.startsWith('（')) {
+    let depth = 0, end = -1;
+    for (let i = 0; i < rest.length && end === -1; i++) {
+      if (rest[i] === '（') depth++;
+      else if (rest[i] === '）' && --depth === 0) end = i;
+    }
+    if (end !== -1) head.composition = rest.slice(1, end);
+    rest = end === -1 ? undefined : rest.slice(end + 1);
+  }
+  return rest === undefined ? head : { ...head, rest };
 }
 
 export interface CriterionPart {

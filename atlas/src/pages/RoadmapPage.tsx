@@ -10,6 +10,7 @@
 import { Info, List, Network, Search, Settings2, Spline, TriangleAlert, X } from 'lucide-react';
 import { AnimatePresence, motion } from 'motion/react';
 import { useCallback, useEffect, useMemo, useState } from 'react';
+import { ACTIVE_PROJECTS, isFrozen, projectState, PROJECTS } from '@shared/config';
 import { PageHeader } from '@/components/Layout';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -289,15 +290,18 @@ function Toolbar({ model, matches, onSubmitSearch }: { model: RoadmapModel; matc
   );
 }
 
+/** The labels of the projects `pick` takes, in their order (shared/config.ts PROJECTS), joined. */
+const labelsOf = (pick: (project: string) => boolean) => PROJECTS.filter(s => pick(s.id)).map(s => s.label).join('、');
+
 function Options() {
   const [params, update] = useRoadmapParams();
   const desktop = useIsDesktop();
   const o = params.options;
   const rows: [key: string, label: string, hint: string, on: boolean, fallback: boolean][] = [
     ['future', '显示未实例化版本', '版本表中还没有阶段计划的版本', o.future, true],
-    ['frozen', '显示冻结项目', 'casxi-system、casxi-cas、kyma 在后继项目泳道的顶层', o.frozen, true],
+    ['frozen', '显示冻结项目', `${labelsOf(p => isFrozen(p))} 在后继项目泳道的顶层`, o.frozen, true],
     ['seg', '按检查点分段', '已实例化版本按检查点分段，连线接到所在检查点', o.segments, true],
-    ['repos', '显示只建仓的项目', 'kamp、krino、kyklo（ADR-0029，没有计划）', o.repos, false],
+    ['repos', '显示只建仓的项目', `${labelsOf(p => projectState(p) === 'repo-only' && !ACTIVE_PROJECTS.includes(p))}（ADR-0029，没有计划）`, o.repos, false],
     ['scoperank', '目标全集前提参与排序', '试看：远期条目之间的前提也参与分层（最弱的约束，成环时先忽略）；默认只画线（示意）', !!o.scopeRank, false],
     ['stages', '显示 R 阶段轨道', '画布左侧的 R00–R06 轨道（桌面）', params.stages, true],
   ];

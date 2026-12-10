@@ -1,0 +1,52 @@
+id	bucket	disposition	owner_decision	target_anchor	action	source
+UD-04	B4-DEFER-0.2+	DEFERRED	OD-U112	plans/kosmo-target-scope.md 0.3 E10; plans/kalyx-target-scope.md 0.3 X5, 0.4 G0a	移入已处置并清空过时承接 F04/T00; 解除条件: kalyx 0.3 实例化时再提 B32	koine@812274fb:progress/projects/kosmo-0.1.md:205
+UD-16	B4-DEFER-0.2+	DEFERRED	OD-U112	plans/kosmo-target-scope.md 0.5 H11, S10 (IF-07)	移入已处置; 解除条件: krepi/0.1/F01/T05 开工与 kosmo 0.5 H11/S10 实例化	koine@812274fb:progress/projects/kosmo-0.1.md:206
+UD-20	B4-DEFER-0.2+	DEFERRED	OD-U112	plans/kosmo-target-scope.md C08, C12 (编程与证明版)	移入已处置; 解除条件: krino 立项定接口或 C08/C12 实例化	koine@812274fb:progress/projects/kosmo-0.1.md:207
+UD-21	B4-DEFER-0.2+	DEFERRED	OD-U112	plans/kosmo-target-scope.md U02 (结构化数学版)	移入已处置; 解除条件: kalyx 0.7 实例化前 kamp/kalyx/kosmo 分界 ADR	koine@812274fb:progress/projects/kosmo-0.1.md:208
+UD-22	B4-DEFER-0.2+	DEFERRED	OD-U112	plans/kosmo-target-scope.md U11 (编程与证明版); kalyx 1.0 P5	移入已处置; 解除条件: U11 实例化与 kalyx 1.0 P5	koine@812274fb:progress/projects/kosmo-0.1.md:209
+UD-23	B4-DEFER-0.2+	DEFERRED	OD-U112	plans/kosmo-target-scope.md N13 (结构化数学版); plans/krepi-target-v0.2.md 第 31 题	移入已处置; 解除条件: krepi 0.2 实例化问 B-20/第 31 题与 kosmo N13 实例化	koine@812274fb:progress/projects/kosmo-0.1.md:210
+UD-24	B3-FIX-IN-KOINE-DOCS	TRANSFERRED	OD-U112	docs/architecture/interfaces.md (归档声明已有)	移入已处置转 TRANSFERRED 交 koine 维护并告知 koine 0.3	koine@812274fb:progress/projects/kosmo-0.1.md:211
+UD-26	B4-DEFER-0.2+	DEFERRED	OD-U112	plans/kosmo-target-scope.md 跨项目表 kamp/kyklo/krino	移入已处置; 解除条件: 三仓各自立项或首个修改其 README/范围页任务开工	koine@812274fb:progress/projects/kosmo-0.1.md:212
+UD-27	B4-DEFER-0.2+	DEFERRED	OD-U112	plans/kosmo-target-scope.md 0.4 H06; plans/krepi-target-v0.2.md B-11	移入已处置; 解除条件: krepi 0.2 实例化 B-11 与 kosmo 0.4 H06 实例化	koine@812274fb:progress/projects/kosmo-0.1.md:213
+UD-28	B1-RESOLVED-ALREADY	RESOLVED	OD-U112	docs/decisions/0049-krepi-display-input-connections.md 决策 3; ADR-0051 决策 27	补引 ADR-0049 决策 3 与 ADR-0051 决策 27/复核条件 5, 本次计划变更转 RESOLVED	koine@812274fb:progress/projects/kosmo-0.1.md:214
+UD-29	B4-DEFER-0.2+	DEFERRED	OD-U112	plans/kosmo-target-scope.md 0.8 J07 (CAP-19)	移入已处置; 解除条件: krepi 0.6 安全生命周期及 kosmo 0.8 J07 实例化	koine@812274fb:progress/projects/kosmo-0.1.md:215
+UD-36	B3-FIX-IN-KOINE-DOCS	ABSORBED	OD-U112	kosmo/0.1/F05/T01 D2 (README.md, CONTRIBUTING.md)	纳入 F05/T01 D2: 补列 kosmo 显示栈提案并告知 koine 0.3	koine@812274fb:progress/projects/kosmo-0.1.md:216
+UD-38	B3-FIX-IN-KOINE-DOCS	RESOLVED	OD-U112	plans/kosmo-0.1.md 显示栈 ADR 复核节; plans/kosmo-target-scope.md 0.2 I08	本次计划变更补明 L4/L7 复核后续触发由 0.2 复核行 I08 承接并清旧承接, 转 RESOLVED	koine@812274fb:progress/projects/kosmo-0.1.md:217
+UD-40	B3-FIX-IN-KOINE-DOCS	ABSORBED	OD-U112	kosmo/0.1/F05/T01 D2 (docs/research/kosmo-target/ 13 份文档)	纳入 F05/T01 D2: 同行原位零行偏移清理 64 行（83 处）kyma 与 plans/kyma-0.1.md 路径	koine@812274fb:progress/projects/kosmo-0.1.md:218
+UD-47	B5-NEEDS-OWNER-CALL	RESOLVED	OD-U111	plans/kosmo.md 分配规则第 4 条; 0.2 首个用户调用者	本次计划变更写入 0.1 地基豁免 (TimerTable 单测覆盖, 首个用户调用者延 0.2), 转 RESOLVED	koine@812274fb:progress/projects/kosmo-0.1.md:219
+UD-51	B4-DEFER-0.2+	DEFERRED	OD-U112	plans/kosmo-target-scope.md 0.3 Z04; ADR-0045 复核条件 3	移入已处置; 解除条件: krepi/0.1/F05/T00 COMPLETE 或 kosmo 0.3 Z04 实例化	koine@812274fb:progress/projects/kosmo-0.1.md:220
+UD-53	B4-DEFER-0.2+	DEFERRED	OD-U112	plans/kosmo-target-scope.md 0.2 S17; ADR-0051 复核条件 14	移入已处置; 解除条件: kosmo 0.2 S17 实例化时复核 ADR-0051 决策 13	koine@812274fb:progress/projects/kosmo-0.1.md:221
+UD-54	B5-NEEDS-OWNER-CALL	RESOLVED	OD-U111	plans/kosmo.md 分配规则第 4 条; 0.2/0.4 首个用户调用者	本次计划变更写入 0.1 引擎能力豁免 (测试键位表覆盖多层键与长按), 转 RESOLVED	koine@812274fb:progress/projects/kosmo-0.1.md:222
+UD-55	B4-DEFER-0.2+	DEFERRED	OD-U112	plans/kosmo-target-scope.md 0.2 S15	移入已处置; 解除条件: kosmo 0.2 S15 承接任务开工时核对 OFL-1.1 原文与 FAQ	koine@812274fb:progress/projects/kosmo-0.1.md:223
+UD-58	B3-FIX-IN-KOINE-DOCS	RESOLVED	OD-U112	plans/kosmo-target-scope.md kosmo 范围页能力行覆盖表	本次计划变更按 kosmo@dc0f347f:docs/scope.md:96-146 5 大类 27 行重对照更新, 转 RESOLVED	koine@812274fb:progress/projects/kosmo-0.1.md:224
+UD-59	B4-DEFER-0.2+	DEFERRED	OD-U112	plans/kosmo-target-scope.md 0.2 I12 (需求逐版更新)	移入已处置; 解除条件: kosmo 0.2 队首或 krepi 0.2 实例化前按分配规则第 6/8 条建行	koine@812274fb:progress/projects/kosmo-0.1.md:225
+UD-60	B3-FIX-IN-KOINE-DOCS	RESOLVED	OD-U112	plans/kosmo-0.1.md F01/T01 D4, F02/T00 D1	本次计划变更补明上限之内 47 条 ok 答案对齐已结案冻结事实 (不重开判据), 转 RESOLVED	koine@812274fb:progress/projects/kosmo-0.1.md:226
+UD-66	B4-DEFER-0.2+	DEFERRED	OD-U112	plans/kosmo-target-scope.md 0.5/0.6 S07, S10	已在 S07 补注非正方形屏提前于 0.2 复核并移入已处置; 解除条件: kyto/0.1/E00/T03 D5 选型 ADR 或 0.5/0.6 实例化	koine@812274fb:progress/projects/kosmo-0.1.md:227
+UD-67	B2-FIX-IN-KOSMO-F05	ABSORBED	OD-U113	kosmo/0.1/F05/T01 D1 (framework/math-kalyx/src/output/tests.rs)	纳入 F05/T01 D1: 补 Parameter(f(x)) 单测钉住 inside 并杀死变异 X02	koine@812274fb:progress/projects/kosmo-0.1.md:228
+UD-68	B3-FIX-IN-KOINE-DOCS	ABSORBED	OD-U112	kosmo/0.1/F05/T01 D2 (docs/research/kosmo-target/ 11 份文档)	纳入 F05/T01 D2: 同行原位零行偏移核验与对齐 microkernel/interfaces/standard-library-support 引文	koine@812274fb:progress/projects/kosmo-0.1.md:229
+UD-70	B2-FIX-IN-KOSMO-F05	ABSORBED	OD-U113	kosmo/0.1/F05/T01 D1 (.github/workflows/check.yml)	纳入 F05/T01 D1: check 作业补 timeout-minutes: 45	koine@812274fb:progress/projects/kosmo-0.1.md:230
+UD-71	B3-FIX-IN-KOINE-DOCS	RESOLVED	OD-U112	docs/decisions/0044-kosmo-host-stub-single-worker.md 后续变更	本次计划变更在 ADR-0044 后续变更补 1 句注记 (正文不改) 并清旧承接, 转 RESOLVED	koine@812274fb:progress/projects/kosmo-0.1.md:231
+UD-72	B3-FIX-IN-KOINE-DOCS	RESOLVED	OD-U112	plans/kosmo.md 任务行与执行-合并	本次计划变更补写 detached worktrees/kosmo/<主题> --no-ff 合并与主 checkout 不动, 转 RESOLVED	koine@812274fb:progress/projects/kosmo-0.1.md:232
+UD-73	B3-FIX-IN-KOINE-DOCS	RESOLVED	OD-U112	plans/kosmo.md 任务行与执行-活动位核对	本次计划变更增写活动位核对 (atlas 抽取器 active-slot-mismatch 为 0), 转 RESOLVED	koine@812274fb:progress/projects/kosmo-0.1.md:233
+UD-75	B3-FIX-IN-KOINE-DOCS	RESOLVED	OD-U112	plans/kosmo.md 依赖方向第 6 条	本次计划变更补入直接二字 (导出 crate 没有直接外部依赖) 对齐 ADR-0033 决策 21, 转 RESOLVED	koine@812274fb:progress/projects/kosmo-0.1.md:234
+UD-76	B3-FIX-IN-KOINE-DOCS	RESOLVED	OD-U112	plans/kosmo-0.1.md 跨项目时点表末行	本次计划变更将消费方改为 krepi 0.2 实例化、最迟时点改为实例化之前, 转 RESOLVED	koine@812274fb:progress/projects/kosmo-0.1.md:235
+UD-78	B4-DEFER-0.2+	DEFERRED	OD-U112	plans/kosmo-target-scope.md 0.4 N06, 0.5 H08, IF-12 逐版更新	移入已处置; 解除条件: kosmo 0.4 实例化定 N06 取法及 IF-12 下一次逐版更新	koine@812274fb:progress/projects/kosmo-0.1.md:236
+UD-80	B3-FIX-IN-KOINE-DOCS	RESOLVED	OD-U112	plans/kosmo.md 精简规则 (OD-U11)	本次计划变更写入一批工作预算含本批 koine 记录 PR 级 0 审查, 转 RESOLVED	koine@812274fb:progress/projects/kosmo-0.1.md:237
+UD-81	B3-FIX-IN-KOINE-DOCS	RESOLVED	OD-U112	plans/kosmo.md 精简规则 (OD-U12)	本次计划变更写入开工 PR 审查结论写进 PR 正文、报告放工件目录、开工记录不另写审查节, 转 RESOLVED	koine@812274fb:progress/projects/kosmo-0.1.md:238
+UD-84	B5-NEEDS-OWNER-CALL	RESOLVED	OD-U111	plans/kosmo.md 依赖与供应链; 0.3 E12	本次计划变更固化传递依赖内部特性由评审与 K18 覆盖、kalyx 侧收紧留 0.3 E12, 转 RESOLVED	koine@812274fb:progress/projects/kosmo-0.1.md:239
+UD-85	B5-NEEDS-OWNER-CALL	RESOLVED	OD-U111	plans/kosmo.md 依赖与供应链	本次计划变更固化传递包版本单独成 PR 边界与 K13 drift 报告, 转 RESOLVED	koine@812274fb:progress/projects/kosmo-0.1.md:240
+UD-87	B5-NEEDS-OWNER-CALL	DEFERRED	OD-U111	docs/decisions/0045-kosmo-framework-rendering-determinism.md 后续变更; 0.3 Z14	已在 ADR-0045 后续变更补 cut-out 注记 (L7 不变) 并移入已处置; 解除条件: kosmo 0.3 Z14 实例化补参考帧时间测量	koine@812274fb:progress/projects/kosmo-0.1.md:241
+UD-91	B2-FIX-IN-KOSMO-F05	ABSORBED	OD-U113	kosmo/0.1/F05/T01 D1 (framework/ui/src/app.rs)	纳入 F05/T01 D1: 第 3 个 compile_fail 文档测试换用真实 kosmo_platform::SurfacePort	koine@812274fb:progress/projects/kosmo-0.1.md:242
+UD-92	B3-FIX-IN-KOINE-DOCS	RESOLVED	OD-U112	plans/kosmo.md 机械检查表 K19-K22	本次计划变更增补 K19-K22 并更新四步说明, 转 RESOLVED	koine@812274fb:progress/projects/kosmo-0.1.md:243
+UD-97	B5-NEEDS-OWNER-CALL	RESOLVED	OD-U111	plans/kosmo.md 依赖与供应链; kosmo CONTRIBUTING.md 安全公告段	本次计划变更固化每周安全公告 cargo-audit 不在放行清单覆盖内、限制见 CONTRIBUTING.md, 转 RESOLVED	koine@812274fb:progress/projects/kosmo-0.1.md:244
+UD-99	B4-DEFER-0.2+	DEFERRED	OD-U112	plans/kosmo-target-scope.md 0.2 K08, 0.4 K02	移入已处置; 解除条件: kosmo 0.2 实例化或首个键盘滚动消费任务 (K08/C02/N02)	koine@812274fb:progress/projects/kosmo-0.1.md:245
+UD-100	B2-FIX-IN-KOSMO-F05	ABSORBED	OD-U113	kosmo/0.1/F05/T01 D1 (xtask/src/golden.rs, golden/tests.rs, main.rs)	纳入 F05/T01 D1: 加写入器接缝与 golden --verify 端到端及分派单测 (级 1 纯测试接缝)	koine@812274fb:progress/projects/kosmo-0.1.md:246
+UD-101	B4-DEFER-0.2+	DEFERRED	OD-U112	plans/kosmo-target-scope.md 0.3 E17	已在 E17 补注 0.1 仅文字显示、错误标记随 0.3 并移入已处置; 解除条件: kosmo 0.3 E17 实例化	koine@812274fb:progress/projects/kosmo-0.1.md:247
+UD-105	B5-NEEDS-OWNER-CALL	RESOLVED	OD-U111	plans/kosmo.md 分配规则第 4 条	本次计划变更写入 0.1 测试/工具入口豁免 (kosmo-ui::layout 与 paint), 转 RESOLVED	koine@812274fb:progress/projects/kosmo-0.1.md:248
+UD-106	B5-NEEDS-OWNER-CALL	RESOLVED	OD-U111	plans/kosmo.md 依赖与供应链	本次计划变更固化 desktop/ 与 framework/ 同名放行条目及锁文件裁剪一致由评审维持, 转 RESOLVED	koine@812274fb:progress/projects/kosmo-0.1.md:249
+UD-109	B5-NEEDS-OWNER-CALL	DEFERRED	OD-U110	plans/kosmo-0.1.md 阶段门第 4 项; plans/kosmo-target-scope.md 0.5 Z07	本次计划变更对齐阶段门第 4 项 (视图树 0.1 A1 契约与正反例) 并移入已处置; 解除条件: kosmo 0.5 Z07 实例化补有界穷举与冻结向量	koine@812274fb:progress/projects/kosmo-0.1.md:250
+UD-110	B2-FIX-IN-KOSMO-F05	OPEN	OD-U113	kosmo/0.1/F05/T00 D2 (kosmo README.md Status)	保留 OPEN 归属 kosmo/0.1/F05/T00, 待 F05/T01 关闭后在 F05/T00 D2 结案	koine@812274fb:progress/projects/kosmo-0.1.md:251
+UD-112	B2-FIX-IN-KOSMO-F05	ABSORBED	OD-U113	kosmo/0.1/F05/T01 D1 (.githooks/commit-msg, xtask/src/commits.rs)	纳入 F05/T01 D1: 补提交标题后须空一行检查与负例	koine@812274fb:progress/projects/kosmo-0.1.md:252
+UD-113	B2-FIX-IN-KOSMO-F05	ABSORBED	OD-U113	kosmo/0.1/F05/T01 D1 (framework/client/tests/d2_headless_server.rs)	纳入 F05/T01 D1: 修复 hc06_reverse_destroy_and_clean_stop 固定 1..=12 步进偶发死锁	koine@812274fb:progress/projects/kosmo-0.1.md:253
+UD-114	B5-NEEDS-OWNER-CALL	RESOLVED	OD-U111	casxi-lab/kosmo 仓库设置; plans/kosmo.md 合并	已于 2026-12-08T22:28:39Z 关闭 squash merge (allow_squash_merge: true -> false) 并写入 plans/kosmo.md, 转 RESOLVED	koine@812274fb:progress/projects/kosmo-0.1.md:254
+UD-115	B2-FIX-IN-KOSMO-F05	OPEN	OD-U113	kosmo/0.1/F05/T00 D2/D4 (kosmo 4 处内部文档漂移)	保留 OPEN 归属 kosmo/0.1/F05/T00, 待 F05/T01 关闭后按 OD-U114 边界结案	koine@812274fb:progress/projects/kosmo-0.1.md:255

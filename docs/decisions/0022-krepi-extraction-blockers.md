@@ -15,6 +15,7 @@ basis: [docs/proposals/krepi-extraction-blockers.md, progress/history/krepi/2026
 
 - 日期：2026-11-05（America/Los_Angeles）。
 - 状态：已采纳；规则以本 ADR 为准，批 2（krepi PR #3）合并后对 krepi 的使用者以 krepi `docs/conventions/provable-subset.md` 为准；待逐项决定的拒绝登记在 [0.1 状态](../../progress/projects/krepi-0.1.md#待负责人决定) 的“待负责人决定”。
+- 后续变更：2026-12-09 负责人决定（OD-K63，[计划变更记录](../../progress/history/krepi/2026-12-09-v02-t01-plan-change.md)）对决策 2 第 4 点（已合入代码按 R6 改名走通道 (c)）与决策 4 第 2 项（R6 不在通道 (b)）开单次例外：`krepi/0.1/V02/T01` 自己出 1 个只改名的源码 PR，把 `objects::Owner` 改为 `ObjectOwner`。只限这一处，其他情形照旧，正文不改。
 - 依据：负责人 2026-11-05 在会话中采纳 [比较提案](../proposals/krepi-extraction-blockers.md)（下称提案）决策摘要的全部推荐（事项 1 选 C，事项 2–4 都选 (1)），同时批准提案“ADR 提交同步改的文字”列出的改动；判据见 [开工记录](../../progress/history/krepi/2026-11-04-f01-t06-start.md)，改动见 [F01 决策记录](../../progress/history/krepi/2026-11-05-f01-decisions.md)。
 - 关系：交付 `krepi/0.1/F01/T06` D3（D1、D2、D4–D6 在批 2 的 krepi PR #3）；对 OD-K14（原 OD-02）作出结论。补充 [ADR-0018](0018-krepi-0.1-plan-change.md) 决策 5(b) 的做法（决策 4、7）与决策 15 中 [ADR-0008](0008-kernel-formal-verification.md) 决策 1、3 的读法（决策 8）；ADR-0008、ADR-0018 的正文与 TS-14 的条文不改。
 

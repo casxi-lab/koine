@@ -117,3 +117,11 @@ export function tsvValue(field: string): string | undefined {
 export function tsvList(field: string): string[] {
   return tsvItems(field).map(x => tsvValue(x) ?? '');
 }
+
+/**
+ * Whether `path` is a data file of this repository (metadata.md#数据文件): a TSV of a directory of
+ * progress/data/, or one of the two root TSVs.
+ */
+export function isDataFile(path: string): boolean {
+  return /^progress\/data\/[^/]+\/[^/]+\.tsv$/.test(path) || path === 'citations-known.tsv' || path === 'extractor-warnings.tsv';
+}

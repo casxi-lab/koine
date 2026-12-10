@@ -2,7 +2,7 @@
 // docs/governance/task-scoping.md, 读法表, the TS-17 and TS-18 cells of each project; metadata.md,
 // 等待原因 and the T10 item of 计划与状态页的表): pure functions, without I/O, of the plan entities (from
 // git: a stage plan's tasks, its queue and the tasks' merged records) and the ledger's facts (the
-// projection's tasks, slots, decisions and notices, the imported findings). One copy (ADR-0076
+// projection's tasks, slots, decisions, notices and findings). One copy (ADR-0076
 // decision 4), called by:
 // - the ledger agent's guards and the writing tool through it (planView: active slot, dependencies,
 //   the last record, the stage's close), the reconciler and the continuous mirror at each commit
@@ -199,6 +199,24 @@ function recordsOf(plan: PlanStage, task: string, facts?: Pick<LedgerFacts, 'mer
 /** Whether the record of batch `k` of `task` (or its start record, for no batch) is merged. */
 export function recordMerged(plan: PlanStage, task: string, k: number | null): boolean {
   return recordsOf(plan, task).some(r => (k === null ? r.kind === 'start' || r.kind === 'single' : BATCH_KINDS.has(r.kind) && r.batch === k));
+}
+
+/** The largest `batch` of the task's merged batch records (batch, close, stop, decision, single); null without one. */
+export function lastRecordedBatch(plan: PlanStage, task: string): number | null {
+  let k: number | null = null;
+  for (const r of recordsOf(plan, task)) if (BATCH_KINDS.has(r.kind) && typeof r.batch === 'number' && (k === null || r.batch > k)) k = r.batch;
+  return k;
+}
+
+/**
+ * The batch a task is at: the larger of the one the ledger opened (`batch.open`, `batch.phase`) and the
+ * last its merged records give; null without either. A task that ran batches before its project's
+ * import holds no batch event for them, so its next batch follows its records (批号连续; found in
+ * koine/0.3/A03/T01's D5 trial: the import gives no batch).
+ */
+export function currentBatch(plan: PlanStage, task: string, batch: number | null | undefined): number | null {
+  const recorded = lastRecordedBatch(plan, task);
+  return batch === null || batch === undefined ? recorded : recorded === null ? batch : Math.max(batch, recorded);
 }
 
 function inFlightOf(plan: PlanStage, id: string, x: TaskFacts | undefined): boolean {
@@ -477,8 +495,9 @@ function stepOf(
   // 7. In a slot, dependencies effective, not started: start (ask the number of agents). A reserved row is rule 11's.
   if (!started && !t.reserved) return { kind: 'start', askAgents: true };
   // 8. Started, its last record effective, budget left, criteria left, no batch open: open batch k with its criteria.
-  if (started && !allEffective && !spent && recordMerged(plan, t.id, x!.batch)) {
-    const k = (x!.batch ?? 0) + 1;
+  const at = currentBatch(plan, t.id, x?.batch);
+  if (started && !allEffective && !spent && recordMerged(plan, t.id, at)) {
+    const k = (at ?? 0) + 1;
     const batches = latestBatches(plan, t.id, facts);
     const crit = batches && Object.hasOwn(batches, String(k)) ? [...batches[String(k)]] : null;
     return { kind: 'open-batch', batch: k, criteria: crit, askAgents: true };
@@ -499,7 +518,7 @@ function nextLine(plan: PlanStage, t: PlanTask, x: TaskFacts | undefined, s: Tas
   let criteria: string;
   if (!started) criteria = '本批判据待开工记录';
   else {
-    const k = inFlightOf(plan, t.id, x) ? x!.batch! : (x!.batch ?? 0) + 1;
+    const k = inFlightOf(plan, t.id, x) ? x!.batch! : (currentBatch(plan, t.id, x?.batch) ?? 0) + 1;
     const batches = latestBatches(plan, t.id, facts);
     if (batches && Object.hasOwn(batches, String(k))) {
       const keys = batches[String(k)];
@@ -525,9 +544,15 @@ export interface PlanViewAll {
   inActiveSlot(task: string): boolean | undefined;
   dependenciesComplete(task: string): boolean | undefined;
   previousRecordMerged(task: string): boolean | undefined;
+  /** The largest batch of the task's merged batch records (null: none), for batch.open's next batch. */
+  lastRecordedBatch(task: string): number | null | undefined;
   stageClosed(project: string): boolean | undefined;
   criteria(task: string): readonly string[] | undefined;
   cancelled(task: string): boolean | undefined;
+  /** Whether the task is defined in its stage's plan (a finding's assignees, guards.ts). */
+  taskDefined(task: string): boolean | undefined;
+  /** Whether the view read the plan of a stage (`<project>/<version>`): the guards name a stage it lacks (review 1, M-4). */
+  stageRead(stage: string): boolean;
   /** The stage's active slots (memoised), for T56. */
   slots(project: string, stage: string): Slots | undefined;
 }
@@ -563,7 +588,11 @@ export function planView(stages: readonly PlanStage[], factsOf: (project: string
     previousRecordMerged: task => {
       const s = stageOf(task);
       if (!s) return undefined;
-      return recordMerged(s, task, factsOfStage(s.project, s.stage).task(task)?.batch ?? null);
+      return recordMerged(s, task, currentBatch(s, task, factsOfStage(s.project, s.stage).task(task)?.batch));
+    },
+    lastRecordedBatch: task => {
+      const s = stageOf(task);
+      return s ? lastRecordedBatch(s, task) : undefined;
     },
     stageClosed: project => {
       const stage = current.get(project);
@@ -579,6 +608,11 @@ export function planView(stages: readonly PlanStage[], factsOf: (project: string
       const t = s ? taskOf(s, task) : undefined;
       return t ? t.cancelled === true : undefined;
     },
+    taskDefined: task => {
+      const s = stageOf(task);
+      return s ? taskOf(s, task) !== undefined : undefined;
+    },
+    stageRead: stage => byKey.has(stage),
     slots: (project, stage) => {
       const s = byKey.get(`${project}/${stage}`);
       return s ? slotsOf(s) : undefined;

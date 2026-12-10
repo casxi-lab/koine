@@ -11,7 +11,7 @@ export interface LedgerSpec {
   /** The server's keys of a stored event, and the `prev` of the first event. */
   chainKeys: string[];
   zeroHash: string;
-  /** The pattern of the kinds that fall under `finding.*`. */
+  /** The pattern of the finding kinds (`finding.open` … `finding.note`). */
   findingKind: string;
   /** The events that act on the main group whatever their mode. */
   mainEvents: { type: string; fact?: string }[];
@@ -32,6 +32,8 @@ export interface LedgerSpec {
   sharedPrefixes: string[];
   /** The work states and the verification result a projected task takes, from the spec's enumerations. */
   work: { planned: string; active: string; blocked: string; complete: string; result: string };
+  /** The finding states a projected finding takes and the severity only the importer writes, from the spec's enumerations (发现状态, 严重度). */
+  finding: { open: string; absorbed: string; resolved: string; transferred: string; deferred: string; unclassified: string };
 }
 
 /** Whether `prefix` is a shared lease prefix (`ADR`). */

@@ -16,6 +16,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { parseCtx } from '../../extractor/lib/context.ts';
 import { parseTableSpec } from '../../extractor/lib/spec.ts';
 import { Agent } from '../../ledger/agent/agent.ts';
+import { agentExportView } from '../../ledger/agent/export-view.ts';
 import { KoineMain } from '../../ledger/agent/koine-main.ts';
 import { signEvent } from '../../ledger/agent/sign.ts';
 import { Store } from '../../ledger/agent/store.ts';
@@ -30,6 +31,7 @@ import { eventHash } from '../../ledger/hash.ts';
 import { withEffectivity } from '../../ledger/test-service.ts';
 import { jcs } from '../../shared/ledger/jcs.ts';
 import { ZERO_HASH } from '../../shared/ledger/kinds.ts';
+import { findingRows } from '../../shared/ledger/findings.ts';
 import { groupOfEvent, replay, type LedgerEvent, type TaskState } from '../../shared/ledger/projection.ts';
 import { shownWait, shownWork, stopUntilOf, stopUntils } from '../../shared/ledger/wait.ts';
 import { A, ACTOR, FakeServer, sampleEffectivity, samplePlan, spec } from './agent-fixture.ts';
@@ -849,6 +851,60 @@ describe('snapshots (rows 70–72 and 91)', () => {
     expect(seen).toHaveLength(1);
     expect(seen[0].events).toBe(evs);
     expect(jcs(seen[0].group)).toBe(jcs(replay(spec, evs).groups.main));
+  });
+  it('T61 from the findings projection, as the agent wires it (findingRows; koine/0.3/A03/T01 no 33): graded, transferred and awaiting receipt, a disposition pending', () => {
+    const rec = 'progress/history/koine/2026-12-06-a05-t00-batch1.md';
+    const evs = sealed(privateKey, [
+      finding('DD-210'), finding('DD-9'), finding('DD-300', { mode: 'shadow' }), finding('UD-5', { project: 'kosmo' }),
+      { type: 'finding.grade', subject: 'DD-9', payload: { severity: '高', basis: '复核 1' } },
+      { type: 'finding.transfer', subject: 'DD-9', payload: { to: ['krepi', 'kosmo'], basis: 'OD-D236', to_id: ['-', 'UD-5'] } },
+      { type: 'claim.propose', subject: 'DD-210', payload: { claim: 'finding', record: rec, values: { resolves: ['DD-210'] } } },
+    ]);
+    const out = snapshotFiles(spec, replay(spec, evs), Extras.from(spec, evs), view({ findings: (p, input) => findingRows(spec, input.group, p) }), evs);
+    const [header, ...body] = rows(out.files.get('snapshot/koine-0.3/findings.tsv')!);
+    expect(header).toEqual(COLUMNS.T61);
+    const cell = (r: string[], c: string) => r[header.indexOf(c)];
+    expect(body.map(r => [cell(r, 'id'), cell(r, 'severity'), cell(r, 'state'), cell(r, 'to_project'), cell(r, 'to_id'), cell(r, 'pending'), cell(r, 'seq')])).toEqual([
+      ['DD-9', '高', 'OPEN', 'krepi;kosmo', '\\-;UD-5', '-', '6'],
+      ['DD-210', '中', 'OPEN', '-', '-', `resolves ${rec}`, '7'],
+    ]);
+    expect(cell(body[0], 'text')).toBe('finding DD-9');
+    expect(cell(body[1], 'assignees')).toBe(A);
+  });
+  it('T61 through the view the ledger agent builds (agentExportView, ledger/agent/export-view.ts; review 1 M-2): the rows of the findings projection, main\'s columns and stages', () => {
+    const evs = sealed(privateKey, [
+      finding('DD-210'), finding('DD-9'), finding('DD-300', { mode: 'shadow' }),
+      { type: 'finding.grade', subject: 'DD-9', payload: { severity: '高', basis: '复核 1' } },
+    ]);
+    const asked: string[] = [];
+    const main = { spec, columns: COLUMNS, stages: new Map([['koine', '0.3']]), plan: { commit: 'c'.repeat(40), stages: [], current: new Map() }, table };
+    const v = agentExportView({ main: () => main, taken: () => [], recordedIn: d => (asked.push(d), undefined) });
+    const out = snapshotFiles(spec, replay(spec, evs), Extras.from(spec, evs), v, evs);
+    const [header, ...body] = rows(out.files.get('snapshot/koine-0.3/findings.tsv')!);
+    expect(header).toEqual(COLUMNS.T61);
+    expect(body.map(r => [r[header.indexOf('id')], r[header.indexOf('severity')], r[header.indexOf('seq')]])).toEqual([['DD-9', '高', '4'], ['DD-210', '中', '1']]);
+    expect(out.notes.filter(n => n.includes('findings.tsv'))).toEqual([]);
+  });
+  it('status.md through the view the ledger agent builds: once switched, a decision the ledger answered is in 已决定 with the reconciler\'s 记入, a finding it registered in 发现登记 (DD-240)', () => {
+    const cells = ['OD-D290', '要不要', '`koine/0.3/A05/T01` D1', '要；决定前停在 D1'];
+    const evs = sealed(privateKey, [
+      { type: 'genesis', subject: 'koine', mode: 'derived', payload: { fact: 'decision.row', value: { id: 'OD-D290', page: 'progress/projects/koine-0.3.md', table: 'open', after: null, cells }, source: 'koine@0000000:progress/projects/koine-0.3.md:40' } },
+      { type: 'cutover', subject: 'koine', payload: { stage: '0.3', commit: 'c'.repeat(40), deadline: '2027-01-06' } },
+      finding('DD-9'),
+      { type: 'decision.answer', subject: 'OD-D290', payload: { answer: '要', answered_by: 'owner', file: 'a.json', sha256: 'a'.repeat(64) }, at: '2026-12-08T20:00:00Z' },
+    ]);
+    const main = { spec, columns: COLUMNS, stages: new Map([['koine', '0.3']]), plan: { commit: 'c'.repeat(40), stages: [], current: new Map() }, table };
+    const record = 'progress/history/koine/2026-12-08-a05-t01-batch2.md';
+    const v = agentExportView({ main: () => main, taken: () => [], recordedIn: d => (d === 'OD-D290' ? record : undefined) });
+    const page = snapshotFiles(spec, replay(spec, evs), Extras.from(spec, evs), v, evs).files.get('snapshot/koine-0.3/status.md')!;
+    expect(page.split('\n## 待负责人决定\n')[1].split('\n### 已决定\n')[0]).not.toContain('OD-D290');
+    // before the cutover the page is the page as imported: OD-D290 open, no DD-9
+    const before = evs.filter(e => e.type !== 'cutover');
+    const shadow = snapshotFiles(spec, replay(spec, before), Extras.from(spec, before), v, before).files.get('snapshot/koine-0.3/status.md')!;
+    expect(shadow.split('\n## 待负责人决定\n')[1].split('\n### 已决定\n')[0]).toContain('| OD-D290 | 要不要 |');
+    expect(shadow).not.toContain('DD-9');
+    expect(page).toContain(`| OD-D290 | 2026-12-08 | 要 | [2026-12-08-a05-t01-batch2](../../${record}) |`);
+    expect(page).toContain(`| DD-9 | 2026-12-05 | OPEN | koine/0.3/A05/T00 批 4 | （中）finding DD-9 | koine/0.3/A03/T01 | \`${A}\` |`);
   });
   it('T61 lists: to_id keeps the order of to_project, and a project that has not received the finding is - there, written \\- (batch 4, review L3)', () => {
     const evs = sealed(privateKey, [finding('DD-210')]);

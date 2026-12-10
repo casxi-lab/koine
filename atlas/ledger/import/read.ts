@@ -3,7 +3,11 @@
 // T12, T13, T14; ADR-0078), each row with its cells as written and the typed columns read by the
 // spec's value types, nothing else from prose; the `下一步` items (T10) for koine's two wait tags,
 // and the sources the `## 发现登记` intro gives (kosmo), both through the extractor's own readings
-// (parseStatusPage, findingIntroSources), so the importer adds no second reading of a page.
+// (parseStatusPage, findingIntroSources), so the importer adds no second reading of a page. The intro
+// of each of the seven sections (the lines between its heading and its first table, or its first
+// heading when it has none) is read as written, for the rendered page to write it back (DD-241): what
+// the extractor reads in an intro (the findings' sources, the decisions decided in prose) reads the
+// same on the rendered page.
 //
 // A krepi stage page is split (ADR-0066): the index page holds every section but the tasks, whose rows
 // are in the one table at the head of each milestone page.
@@ -53,6 +57,26 @@ export interface PageRead {
   headings: Partial<Record<TableKind, number>>;
   /** The header cells of each kind's first table, as written. */
   headers: Partial<Record<TableKind, string[]>>;
+  /** Each section's intro as written (its first line's number and its lines, blank ends dropped); none when empty. */
+  intros: Partial<Record<TableKind, SectionIntro>>;
+}
+
+/** A section's intro: the lines between its heading and its first table or heading, blank ends dropped. */
+export interface SectionIntro { line: number; lines: string[] }
+
+/** The intro of `section` in `lines` (the page's), or undefined when it has none. */
+function introOf(lines: readonly string[], section: MdSection): SectionIntro | undefined {
+  const out: string[] = [];
+  let first = -1;
+  for (let n = section.bodyLine - 1; n < lines.length; n++) {
+    const l = lines[n];
+    if (l.trimStart().startsWith('|') || /^#{1,6} /.test(l)) break;
+    if (first === -1 && l.trim() === '') continue;
+    if (first === -1) first = n + 1;
+    out.push(l);
+  }
+  while (out.length && out[out.length - 1].trim() === '') out.pop();
+  return out.length ? { line: first, lines: out } : undefined;
 }
 
 /** The table spec of a metadata.md text. */
@@ -110,12 +134,16 @@ export function readPage(path: string, text: string, commit: string, o: { milest
     const first = doc.allSections().find(s => s.depth === 2);
     const tables = doc.tables().filter(t => first === undefined || t.line < first.line);
     take('tasks', typedTables(tables, 'T09'));
-    return { path, rows, next: [], hints: new Map(), misfits, headings, headers };
+    return { path, rows, next: [], hints: new Map(), misfits, headings, headers, intros: {} };
   }
+  const lines = text.split('\n');
+  const intros: PageRead['intros'] = {};
   for (const kind of TABLE_KINDS) {
     const section = sectionOf(doc, TABLE_HEADING[kind]);
     if (!section) continue;
     headings[kind] = section.line;
+    const intro = introOf(lines, section);
+    if (intro) intros[kind] = intro;
     let tables = doc.tables(section);
     // The open tables stop at their sub-section (已决定, 已处置).
     if (kind === 'open-decisions' || kind === 'open-findings') {
@@ -128,5 +156,5 @@ export function readPage(path: string, text: string, commit: string, o: { milest
   const src = { repo: 'casxi-build', path, sha: commit };
   const next = registers ? parseStatusPage(text, src).next : [];
   const hints = registers ? findingIntroSources(text, src) : new Map<string, SourceHint>();
-  return { path, rows, next, hints, misfits, headings, headers };
+  return { path, rows, next, hints, misfits, headings, headers, intros };
 }

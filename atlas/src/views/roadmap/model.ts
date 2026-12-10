@@ -39,7 +39,7 @@
 // else to its versions: the waiting item at its last version, the prerequisite at its first (the
 // same reading as the bundle's version summaries).
 
-import { ACTIVE_PROJECTS, PROJECT } from '@shared/config';
+import { ACTIVE_PROJECTS, PROJECT, repositoryLane } from '@shared/config';
 import type { Edge, EdgeKind, Entity, EntityId, Project, ProjectId, SourceRef, Stage, Version } from '@shared/model';
 import type { Atlas } from '@/data';
 
@@ -242,10 +242,8 @@ type MilestoneSplit = Map<string, { free: boolean; groups: EntityId[][] }>;
 // ------------------------------------------------------------------------------------------------
 
 const isFrozenProject = (p: Project) => p.state === 'frozen' || p.state === 'archived';
-const REPO_LANE = 5;
-
 function laneOf(project: ProjectId): number {
-  return PROJECT[project]?.lane ?? REPO_LANE;
+  return PROJECT[project]?.lane ?? repositoryLane();
 }
 
 function cmp(a: string, b: string) {
@@ -294,7 +292,7 @@ function buildPass(atlas: Atlas, options: RoadmapOptions, split: MilestoneSplit)
       cards.push(newCard(p.id, 'frozen', p.project, laneOf(p.successor ?? p.project), -1, { projectEntity: p }));
     } else if (p.state === 'repo-only') {
       if (!options.repos) continue;
-      cards.push(newCard(p.id, 'repo', p.project, REPO_LANE, 0, { projectEntity: p }));
+      cards.push(newCard(p.id, 'repo', p.project, repositoryLane(), 0, { projectEntity: p }));
     }
   }
   for (const v of atlas.ofKind('version')) {

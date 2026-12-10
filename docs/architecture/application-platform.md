@@ -5,7 +5,7 @@ projects: [krepi, kosmo]
 
 # 可扩展应用平台设计
 
-本设计落实 [ADR-0003](../decisions/0003-extensible-application-platform.md) 与 [ADR-0005](../decisions/0005-rust-microkernel.md)。微内核保护域、启动授权、IPC/共享缓冲及故障恢复由 [微内核架构](microkernel.md) 统一定义；本文维护应用与服务语义。架构方向已采纳；内核 ABI 的版本规则见 ADR-0021（第一版为 v1），服务协议与文档格式仍是草案；它描述未来交付，不能据此推断任何接口或应用已实现。实际验收见 [krepi 0.1 阶段状态](../../progress/projects/krepi-0.1.md) 与 [kosmo 0.1 阶段状态](../../progress/projects/kosmo-0.1.md)，具体实现顺序、源码落点与必需验收门见 [krepi 目标全集](../../plans/krepi-target-scope.md) 与 [kosmo 目标全集](../../plans/kosmo-target-scope.md)。
+本设计落实 [ADR-0003](../decisions/0003-extensible-application-platform.md) 与 [ADR-0005](../decisions/0005-rust-microkernel.md)。微内核保护域、启动授权、IPC/共享缓冲及故障恢复由 [微内核架构](microkernel.md) 统一定义；本文维护应用与服务语义。架构方向已采纳；内核 ABI 的版本规则见 ADR-0021（第一版为 v1），服务协议与文档格式仍是草案；它描述未来交付，不能据此推断任何接口或应用已实现。实际验收见 [krepi 0.1 阶段状态](../../progress/projects/krepi-0.1.md) 与 [kosmo 0.1](../../progress/projects/kosmo-0.1.md)、[0.2 阶段状态](../../progress/projects/kosmo-0.2.md)，具体实现顺序、源码落点与必需验收门见 [krepi 目标全集](../../plans/krepi-target-scope.md) 与 [kosmo 目标全集](../../plans/kosmo-target-scope.md)。
 
 ## 目标与参考边界
 
@@ -129,4 +129,4 @@ Python 与本地形式化源码编译、产物运行、证明检查分别验收�
 
 ## 实施与验证入口
 
-任务与依赖仅在 [krepi 目标全集](../../plans/krepi-target-scope.md) 与 [kosmo 目标全集](../../plans/kosmo-target-scope.md) 维护；实际结果仅在 [krepi 0.1 阶段状态](../../progress/projects/krepi-0.1.md) 与 [kosmo 0.1 阶段状态](../../progress/projects/kosmo-0.1.md) 维护。新增应用应复用内核机制和版本化服务，通过登记、后端适配与视图完成接入；服务扩展仍需权限、版本、配额和故障测试。串口/离屏客户端可以先验证协议，不能替代真实 GUI 或设备联合验收。
+任务与依赖仅在 [krepi 目标全集](../../plans/krepi-target-scope.md) 与 [kosmo 目标全集](../../plans/kosmo-target-scope.md) 维护；实际结果仅在 [krepi 0.1 阶段状态](../../progress/projects/krepi-0.1.md) 与 [kosmo 0.1](../../progress/projects/kosmo-0.1.md)、[0.2 阶段状态](../../progress/projects/kosmo-0.2.md) 维护。新增应用应复用内核机制和版本化服务，通过登记、后端适配与视图完成接入；服务扩展仍需权限、版本、配额和故障测试。串口/离屏客户端可以先验证协议，不能替代真实 GUI 或设备联合验收。

@@ -318,7 +318,7 @@ Z03 管进入 kosmo 的每一个外部包与资产：
 
 **功能描述**
 
-Z04 让 kosmo 在 krepi 上的可移植性变成可审的数据：一张入库的 std 接口放行表，列出要在 krepi 上运行的 kosmo crate 用到的标准库路径（模块、类型、函数与 trait），检查拒绝表外的路径；同一张表作为 IF-21（用户态标准库与工具链）的需求登记交给 krepi。负责人 2026-11-09 已定（B23）：放行表在与 krepi 0.2 配对的设备首版的前一版设立，即 0.3，同时作为 IF-21 的需求登记。IF-21 的范围见 `casxi-build@51cefbdc:docs/architecture/interfaces.md:31`「Rust `std`、libc/libm、C++ 库/ABI runtime」。
+Z04 让 kosmo 在 krepi 上的可移植性变成可审的数据：一张入库的 std 接口放行表，列出要在 krepi 上运行的 kosmo crate 用到的标准库路径（模块、类型、函数与 trait），检查拒绝表外的路径；同一张表作为 IF-21（用户态标准库与工具链）的需求登记交给 krepi。负责人 2026-11-09 已定（B23）：放行表在与 krepi 0.2 配对的设备首版的前一版设立，即 0.3，同时作为 IF-21 的需求登记。IF-21 的范围见 `koine@dc7e16bc:docs/architecture/interfaces.md:36`「Rust `std`、libc/libm、C++ 库/ABI runtime」。
 
 表按用途分三类：
 
@@ -335,7 +335,7 @@ Z04 让 kosmo 在 krepi 上的可移植性变成可审的数据：一张入库�
 **理论基础**
 
 - 一个目标平台上的 `std` 是一组能力，不是全有或全无：krepi 0.1 的 SDK 切片不含线程，`casxi-build@51cefbdc:plans/krepi-0.1.md:343`「线程、pthread 与动态 TLS（目标全集 0.2「线程化运行时、熵与挂钟」）」写在它的“不含”列。kosmo 用到的每条路径都是对 krepi 的一条需求；把它们列出来，需求就有了冻结的清单，而不是在集成时一次性暴露。
-- 不伪装目标：`casxi-build@51cefbdc:docs/architecture/standard-library-support.md:119`「不得仅为让依赖编译而伪装 Linux target。」依赖要能在 krepi 的用户态 target 上真实构建，所以表与交叉构建是同一件事的两面：表管 kosmo 自己的源码，交叉构建管依赖。
+- 不伪装目标：`koine@dc7e16bc:docs/architecture/standard-library-support.md:126`「不得仅为让依赖编译而伪装 Linux target。」依赖要能在 krepi 的用户态 target 上真实构建，所以表与交叉构建是同一件事的两面：表管 kosmo 自己的源码，交叉构建管依赖。
 - 先清点、后设门：放行表在 0.1 就设，代价是框架代码频繁变化时反复改表；在设备首版的前一版设，清点一次即可、离设备集成足够近，表能反映真实需要（研究的理由，B23 采纳）。
 
 **实际应用**
@@ -1008,7 +1008,7 @@ Z12 写下使 kosmo 的输出在不同主机上逐字节相同的规则，并尽
 
 **功能描述**
 
-Z13 把“从按键到屏幕上可见的变化”的时间拆成可测的段，并让设备上的测量能分解到 kosmo 内部。IF-20（性能证据）要求 `casxi-build@51cefbdc:docs/architecture/interfaces.md:30`「输入→Job→呈现关联追踪……取消各阶段」；全链路的口径是 `casxi-build@51cefbdc:docs/architecture/interfaces.md:46`「全链路追踪分别记录排队、计算、传输、版本提交、布局/显示提交和实际呈现」，最小追踪链是 `casxi-build@51cefbdc:docs/architecture/cas-system-codesign.md:110`「最小追踪链为 **输入 → Job 准入/排队 → 分派 → CAS/FFI 计算 → 结果传输/版本提交 → 排版/显示提交 → 实际呈现**」。按方向 4，输入路由、合成提交与呈现反馈的时刻都在 kosmo 的显示服务器，所以 IF-20 的参与方加 ui（负责人 2026-11-09 已定，B27）。
+Z13 把“从按键到屏幕上可见的变化”的时间拆成可测的段，并让设备上的测量能分解到 kosmo 内部。IF-20（性能证据）要求 `koine@dc7e16bc:docs/architecture/interfaces.md:35`「输入→Job→呈现关联追踪……取消各阶段」；全链路的口径是 `koine@dc7e16bc:docs/architecture/interfaces.md:53`「全链路追踪分别记录排队、计算、传输、版本提交、布局/显示提交和实际呈现」，最小追踪链是 `casxi-build@51cefbdc:docs/architecture/cas-system-codesign.md:110`「最小追踪链为 **输入 → Job 准入/排队 → 分派 → CAS/FFI 计算 → 结果传输/版本提交 → 排版/显示提交 → 实际呈现**」。按方向 4，输入路由、合成提交与呈现反馈的时刻都在 kosmo 的显示服务器，所以 IF-20 的参与方加 ui（负责人 2026-11-09 已定，B27）。
 
 追踪点（研究推荐的划分）：
 
@@ -1034,18 +1034,18 @@ Z13 把“从按键到屏幕上可见的变化”的时间拆成可测的段，�
 L = t_{\mathrm{scan}} + t_{\mathrm{drv}} + t_{\mathrm{route}} + t_{\mathrm{app}} + t_{\mathrm{commit}} + t_{\mathrm{comp}} + t_{\mathrm{wait}} + t_{\mathrm{out}} + t_{\mathrm{panel}}
 ```
 
-键盘扫描与驱动处理属 kyma 的键盘与 krepi 的驱动；路由属 kosmo 的可信核心；应用处理与绘制属应用（kosmo 框架或第三方）；提交是客户端到服务器的 IPC；合成属 kosmo 的服务器；扫描输出与面板响应属显示控制器与屏幕。若合成在提交之后的下一次刷新时进行、事件到达的时刻相对刷新周期均匀分布，等待刷新的期望约为半个周期，最坏接近一个周期：
+键盘扫描与驱动处理属 kyto 的键盘与 krepi 的驱动；路由属 kosmo 的可信核心；应用处理与绘制属应用（kosmo 框架或第三方）；提交是客户端到服务器的 IPC；合成属 kosmo 的服务器；扫描输出与面板响应属显示控制器与屏幕。若合成在提交之后的下一次刷新时进行、事件到达的时刻相对刷新周期均匀分布，等待刷新的期望约为半个周期，最坏接近一个周期：
 
 ```math
 \mathbb{E}[t_{\mathrm{wait}}] \approx \frac{T}{2}, \qquad 0 \le t_{\mathrm{wait}} \lt T, \qquad T = \frac{1}{f_{\mathrm{refresh}}}
 ```
 
-60 Hz 时 $T \approx 16.7$ ms；产品屏的刷新方式未定（kyma 的选型）。
+60 Hz 时 $T \approx 16.7$ ms；产品屏的刷新方式未定（kyto 的选型）。
 
 **理论基础**
 
 - 量级参照，不是 kosmo 的阈值：0.1 s 是感觉“立即响应”的界，1 s 是思路不被打断的界，10 s 是注意力保持的界（Nielsen 1993）；Dan Luu 用高速相机测“按键开始移动到屏幕更新完成”，1983 年的 Apple IIe 约 30 ms，测到的现代台式机与笔记本约 50–200 ms，他引用的分析认为主要开销来自多个周期不对齐的扫描与跨进程交接；直接触控拖动时人能察觉 5–10 ms 以上的延迟（Ng 等 2012，检索摘要），键盘输入的阈值不同，不能直接套用；Android 把 5 s 内未响应输入事件判为“应用无响应”，可作“无响应”检测的上界参考。
-- 合成器是这条链上唯一每帧都要经过的共享环节，它的段要小且稳定；跨进程交接的次数是时延的主要来源之一，所以兼容路径（多一跳）与原生路径分开测量：`casxi-build@51cefbdc:docs/architecture/standard-library-support.md:121`「原生与 Linux 兼容目标分别构建和测试」。
+- 合成器是这条链上唯一每帧都要经过的共享环节，它的段要小且稳定；跨进程交接的次数是时延的主要来源之一，所以兼容路径（多一跳）与原生路径分开测量：`koine@dc7e16bc:docs/architecture/standard-library-support.md:128`「原生与 Linux 兼容目标分别构建和测试」。
 - 阈值在测量之前由负责人定：`casxi-build@51cefbdc:plans/krepi-target-scope.md:291`「输入与取消的时延阈值在测量前由负责人决定」；kosmo 的公开文字同样写 `kosmo:docs/scope.md:124`「No numeric targets for start-up, cancellation or response time have been set;」。先测同一实现的自然波动：`casxi-build@51cefbdc:plans/krepi-target-scope.md:215`「先测同一实现的自然波动，再定阈值」。
 
 **实际应用**
@@ -1110,7 +1110,7 @@ P 不挡 F 与 V：`koine@036c1059:plans/krepi.md:55`「功能与形式化验证
 
 - 用确定的代理量替代有噪声的时间量：托管 runner 上的墙钟相差近一倍，`casxi-build@51cefbdc:progress/history/krepi/2026-11-08-f00-t06-start.md:20`「最近 21 次 check 运行 67–139 s，全部成功」（各次是不同的提交，代码变化与 runner 差异混在一起），噪声与真实变化难以分开（研究的推断）。
 - 帧预算：60 Hz 时一帧约 16.7 ms，30 Hz 时约 33.3 ms；触及的像素数与绘制的字形数是确定的，可以作 CI 中的代理，耗时只在固定主机与设备上测。
-- 先基线、后预算，不事后改阈值：`casxi-build@51cefbdc:docs/architecture/microkernel.md:186`「数值目标在首份真实基线后、优化前写入版本化预算」，并且 `casxi-build@51cefbdc:docs/architecture/microkernel.md:186`「也不能事后改变阈值掩盖回归」；冻结的时点是 `casxi-build@51cefbdc:docs/architecture/cas-system-codesign.md:120`「基线建立后、开始优化前，冻结算例规模、内存上限、交互/取消预算与最低收益或允许回归阈值。」
+- 先基线、后预算，不事后改阈值：`casxi-build@51cefbdc:docs/architecture/microkernel.md:186`「数值目标在首份真实基线后、优化前写入版本化预算」（ADR-0058 索引见 `koine@dc7e16bc:docs/architecture/microkernel.md:69`），并且 `casxi-build@51cefbdc:docs/architecture/microkernel.md:186`「也不能事后改变阈值掩盖回归」；冻结的时点是 `casxi-build@51cefbdc:docs/architecture/cas-system-codesign.md:120`「基线建立后、开始优化前，冻结算例规模、内存上限、交互/取消预算与最低收益或允许回归阈值。」
 
 **实际应用**
 
@@ -1159,7 +1159,7 @@ P 不挡 F 与 V：`koine@036c1059:plans/krepi.md:55`「功能与形式化验证
 
 Z15 验收两件事在满载下仍成立：正确性（旧结果从不显示）与响应性（作业运行时输入与回显照常，取消到终态的时间有界）。对象是 Pi 5 四核满载、长 CAS 作业运行时的交互，与 krepi 0.3「多核收益与满载交互」配对：`casxi-build@51cefbdc:plans/krepi-target-scope.md:316`「四核满载下真实 GUI 输入→呈现与取消→终态的尾延迟」；能力的要求是 `casxi-build@51cefbdc:docs/product/capabilities.md:78`「计算满载时保留 GUI/输入/停止预算」。
 
-停止的各阶段分别计时：`casxi-build@51cefbdc:docs/architecture/interfaces.md:46`「取消确认、所有 worker 停止和资源可复用分别计时」，即本地反馈（界面显示“正在取消”）、取消确认、所有工作进程停止、资源可复用、终态在界面上呈现。按负责人已定的停止键路径（A8 的 (c)），短按经 kosmo 服务器取消焦点内的作业，保留停止键的长按由 krepi 输入驱动识别、直通 root supervisor，服务器无响应时仍有效；两条路径的各阶段分开记录。
+停止的各阶段分别计时：`koine@dc7e16bc:docs/architecture/interfaces.md:53`「取消确认、所有 worker 停止和资源可复用分别计时」，即本地反馈（界面显示“正在取消”）、取消确认、所有工作进程停止、资源可复用、终态在界面上呈现。按负责人已定的停止键路径（A8 的 (c)），短按经 kosmo 服务器取消焦点内的作业，保留停止键的长按由 krepi 输入驱动识别、直通 root supervisor，服务器无响应时仍有效；两条路径的各阶段分开记录。
 
 **示例**
 
@@ -1168,12 +1168,12 @@ Pi 5 四核满载、一个长 CAS 作业在运行；使用者改输入。旧结�
 **理论基础**
 
 - 有界队列、背压与优先级；“过期即丢弃”越早做，浪费的布局与光栅工作越少。
-- 调度份额：`casxi-build@51cefbdc:docs/architecture/microkernel.md:123`「后台类预留最低份额并在类内轮转，GUI/input/control 类也有有限份额」；控制端点的保留资源：`casxi-build@51cefbdc:docs/architecture/microkernel.md:60`「控制端点有预留消息/对象和 CPU 预算」。
+- 调度份额：`casxi-build@51cefbdc:docs/architecture/microkernel.md:123`「后台类预留最低份额并在类内轮转，GUI/input/control 类也有有限份额」（ADR-0058 索引见 `krepi@5448b88:docs/architecture.md#scheduling-and-budgets`）；控制端点的保留资源：`casxi-build@51cefbdc:docs/architecture/microkernel.md:60`「控制端点有预留消息/对象和 CPU 预算」（ADR-0058 索引见 `krepi@5448b88:docs/architecture.md#protection-domains`）。
 - 分位数的样本量：经验 p99 是第 $\lceil 0.99 n \rceil$ 个次序统计量，样本太少时它就是最大值附近的一两个点；推断：每个条件至少约 1,000 个样本，p99 才有意义。
 
 **实际应用**
 
-- PERF-02 交互负载：`casxi-build@51cefbdc:docs/architecture/microkernel.md:180`「后台 CAS/采样/Python/证明编译时输入到呈现、停止到终态、文件保存」。
+- PERF-02 交互负载：`casxi-build@51cefbdc:docs/architecture/microkernel.md:180`「后台 CAS/采样/Python/证明编译时输入到呈现、停止到终态、文件保存」（ADR-0058 索引见 `koine@dc7e16bc:docs/architecture/microkernel.md:69`）。
 - Wayland 的先例：服务端输出缓冲满就断开客户端；默认上限 4 KiB 时常有客户端被断开，Mutter 47 与 KWin 把默认上限提到 1 MiB，Wayland 1.23 增加了按客户端连接设定上限的接口（检索摘要）。说明队列上限的数值要按实际负载定（S17）。
 
 **接口与结果**
@@ -1496,7 +1496,7 @@ casξ 整机按四条流程验收，每条都经过 kosmo：`kosmo:docs/scope.md
 **前置条件**
 
 - krepi 0.5「采集、外设控制与小组件」的 IF-15（模拟源先行）与「电脑伴侣与交换」（`casxi-build@51cefbdc:plans/krepi-target-scope.md:352`「备份与恢复；截图与报告导出」）。
-- kyma 的采集器件（未排期）；kalyx 0.6 的 M1 与 M8、kalyx 0.7 的 L 与 Q6。
+- kyto 的采集器件（未排期）；kalyx 0.6 的 M1 与 M8、kalyx 0.7 的 L 与 Q6。
 - 拟合图由哪个组件画没有分配：`kamp:docs/scope.md:135`「Which component draws that graph has not been assigned.」；数据应用与采集界面的归属待定（B69，U09、U10、U21）。
 
 **工程要点**

@@ -23,7 +23,7 @@ import type { Replay, ReplayPair } from '../../shared/replay.ts';
 import type { Slice } from '../../shared/slice.ts';
 import { replay, type ReplayRun } from '../../replay/main.ts';
 import { slice } from '../../slice/main.ts';
-import { documentsPageInRepos, FROZEN_PAGE_RULES, frozenPagesInRepos, readmeLinking, SPEC_PAGE_IN_REPOS } from '../lib/spec-setup.ts';
+import { documentsPageInRepos, FROZEN_LOCK_ENV_IN_REPOS, FROZEN_PAGE_RULES, frozenPagesInRepos, readmeLinking, SPEC_PAGE_IN_REPOS } from '../lib/spec-setup.ts';
 import { commitFiles, git, GIT_ENV, initRepo, tempDir } from '../lib/temp-repo.ts';
 
 const T = (n: number) => `kosmo/0.1/F00/T0${n}`;
@@ -109,7 +109,8 @@ const tmp = tempDir('replay');
 const root = join(tmp.dir, 'repos');
 const koine = join(root, 'casxi-build');
 const kosmoDir = join(root, 'kosmo');
-const ENV = () => ({ ...process.env, CASXI_REPOS: root });
+// The pin of the invented koine's own lock of the frozen CAS files (frozenPagesInRepos).
+const ENV = () => ({ ...process.env, ...FROZEN_LOCK_ENV_IN_REPOS, CASXI_REPOS: root });
 let C = '', K1 = '', K2 = '', KS = '';
 const commits: Record<string, string> = {};
 
@@ -344,8 +345,12 @@ describe('exit codes', () => {
     const other = join(tmp.dir, 'bad');
     const k = join(other, 'casxi-build');
     initRepo(k, 'https://github.com/casxi-lab/koine.git');
-    // A stage plan without a milestone table or a queue is an error of the extractor.
-    commitFiles(k, { 'plans/kosmo-0.1.md': `# kosmo 0.1\n\n| Task ID | 交付物 | 验收依赖 | 完成判据 | 不含 | 预算 |\n| --- | --- | --- | --- | --- | --- |\n${ROWS[0]}\n` }, 'base');
+    // A stage plan without a milestone table or a queue is an error of the extractor. The table spec names the projects
+    // replayed (replayProjects: kosmo is founded in its project key table).
+    commitFiles(k, {
+      'docs/governance/metadata.md': SPEC_PAGE_IN_REPOS,
+      'plans/kosmo-0.1.md': `# kosmo 0.1\n\n| Task ID | 交付物 | 验收依赖 | 完成判据 | 不含 | 预算 |\n| --- | --- | --- | --- | --- | --- |\n${ROWS[0]}\n`,
+    }, 'base');
     commitFiles(k, { [T00_START]: record('start', T(0), ['x']) }, 'start');
     const head = commitFiles(k, { [`${H}/2026-11-03-f00-t00-close.md`]: record('close', T(0), ['x']) }, 'close');
     const r = await run(['--work', join(tmp.dir, 'w-bad'), '--ref', `casxi-build=${head}`], { ...process.env, CASXI_REPOS: other });

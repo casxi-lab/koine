@@ -11,9 +11,9 @@ Casxi（CASΞ / CΞ）的协调仓库 `casxi-lab/koine`（2026-11-17 由 `casxi-
 
 | 要做什么 | 入口 |
 | --- | --- |
-| 继续当前工作 | [工作区](progress/WORKSPACE.md) → [krepi 0.1 当前状态](progress/projects/krepi-0.1.md) / [kalyx 0.2 当前状态](progress/projects/kalyx-0.2.md) / [kosmo 0.1 当前状态](progress/projects/kosmo-0.1.md) / [kyto 0.1 当前状态](progress/projects/kyto-0.1.md) / [koine 0.3 当前状态](progress/projects/koine-0.3.md) |
-| 看要交付什么 | [产品能力 CAP-01–23](docs/product/capabilities.md) → [跨项目路线图](plans/roadmap.md)；krepi、kalyx、kosmo、kyto 与 koine 的长期范围分别见 [krepi 目标全集](plans/krepi-target-scope.md)、[kalyx 目标全集](plans/kalyx-target-scope.md)、[kosmo 目标全集](plans/kosmo-target-scope.md)、[kyto 目标全集](plans/kyto-target-scope.md) 与 [koine 目标全集](plans/koine-target-scope.md) |
-| 查看具体任务与依赖 | [krepi 交付计划](plans/krepi.md) → [krepi 0.1 阶段](plans/krepi-0.1.md)；[kalyx 交付计划](plans/kalyx.md) → [kalyx 0.2 阶段](plans/kalyx-0.2.md)（实例化决定见 [ADR-0028](docs/decisions/0028-kalyx-0.2-instantiation.md)，上一阶段见 [kalyx 0.1 阶段](plans/kalyx-0.1.md)）；[kosmo 交付计划](plans/kosmo.md) → [kosmo 0.1 阶段](plans/kosmo-0.1.md)（立项决定见 [ADR-0030](docs/decisions/0030-kosmo-project.md)）；[kyto 交付计划](plans/kyto.md) → [kyto 0.1 阶段](plans/kyto-0.1.md)（立项决定见 [ADR-0031](docs/decisions/0031-kyma-kyto-hardware-line.md)，kyma 并入与 HIL 见 [ADR-0036](docs/decisions/0036-kyma-into-kyto-and-hil.md)）；[koine 交付计划](plans/koine.md) → [koine 0.3 阶段](plans/koine-0.3.md)（立项决定见 [ADR-0054](docs/decisions/0054-koine-project.md)，上一阶段见 [koine 0.2 阶段](plans/koine-0.2.md)）；[krepi 旧编号对照](plans/krepi-id-migration.md) / [System 迁移](archive/plans/id-migration.md) / [CAS 迁移](archive/plans/cas-id-migration.md) |
+| 继续当前工作 | [工作区](progress/WORKSPACE.md) → [krepi 0.1 当前状态](progress/projects/krepi-0.1.md) / [kalyx 0.2 当前状态](progress/projects/kalyx-0.2.md) / [kosmo 0.2 当前状态](progress/projects/kosmo-0.2.md) / [kyto 0.1 当前状态](progress/projects/kyto-0.1.md) / [krino 0.1 当前状态](progress/projects/krino-0.1.md) / [koine 0.3 当前状态](progress/projects/koine-0.3.md) |
+| 看要交付什么 | [产品能力 CAP-01–23](docs/product/capabilities.md) → [跨项目路线图](plans/roadmap.md)；krepi、kalyx、kosmo、kyto、krino 与 koine 的长期范围分别见 [krepi 目标全集](plans/krepi-target-scope.md)、[kalyx 目标全集](plans/kalyx-target-scope.md)、[kosmo 目标全集](plans/kosmo-target-scope.md)、[kyto 目标全集](plans/kyto-target-scope.md)、[krino 目标全集](plans/krino-target-scope.md) 与 [koine 目标全集](plans/koine-target-scope.md) |
+| 查看具体任务与依赖 | [krepi 交付计划](plans/krepi.md) → [krepi 0.1 阶段](plans/krepi-0.1.md)；[kalyx 交付计划](plans/kalyx.md) → [kalyx 0.2 阶段](plans/kalyx-0.2.md)（实例化决定见 [ADR-0028](docs/decisions/0028-kalyx-0.2-instantiation.md)，上一阶段见 [kalyx 0.1 阶段](plans/kalyx-0.1.md)）；[kosmo 交付计划](plans/kosmo.md) → [kosmo 0.2 阶段](plans/kosmo-0.2.md)（立项决定见 [ADR-0030](docs/decisions/0030-kosmo-project.md)，上一阶段见 [kosmo 0.1 阶段](plans/kosmo-0.1.md)）；[kyto 交付计划](plans/kyto.md) → [kyto 0.1 阶段](plans/kyto-0.1.md)（立项决定见 [ADR-0031](docs/decisions/0031-kyma-kyto-hardware-line.md)，kyma 并入与 HIL 见 [ADR-0036](docs/decisions/0036-kyma-into-kyto-and-hil.md)）；[krino 交付计划](plans/krino.md) → [krino 0.1 阶段](plans/krino-0.1.md)（立项决定见 [ADR-0087](docs/decisions/0087-krino-project.md)）；[koine 交付计划](plans/koine.md) → [koine 0.3 阶段](plans/koine-0.3.md)（立项决定见 [ADR-0054](docs/decisions/0054-koine-project.md)，上一阶段见 [koine 0.2 阶段](plans/koine-0.2.md)）；[krepi 旧编号对照](plans/krepi-id-migration.md) / [System 迁移](archive/plans/id-migration.md) / [CAS 迁移](archive/plans/cas-id-migration.md) |
 | 查阅冻结的 System 计划 | [ADR-0017](docs/decisions/0017-krepi-refoundation.md) → [System 计划归档](archive/plans/archive/system.md) / [System 状态归档](archive/progress/archive/system.md)；过程见 [重新立项记录](progress/history/krepi/2026-11-03-refoundation.md) |
 | 查阅冻结的 CAS 计划 | [ADR-0024](docs/decisions/0024-kalyx-refoundation.md) → [CAS 计划归档](archive/plans/archive/cas.md) / [0.5 阶段](archive/plans/archive/cas-0.5.md) / [版本计划](archive/plans/archive/cas-versions.md) / [目标功能全集](archive/plans/archive/cas-target-scope.md) / [CAS 状态归档](archive/progress/archive/cas.md)；过程见 [kalyx 立项记录](progress/history/kalyx/2026-11-06-refoundation.md) |
 | 查阅冻结的 kyma 计划 | [ADR-0036](docs/decisions/0036-kyma-into-kyto-and-hil.md) → [kyma 计划归档](archive/plans/archive/kyma.md) / [0.1 阶段](archive/plans/archive/kyma-0.1.md) / [目标全集](archive/plans/archive/kyma-target-scope.md) / [kyma 0.1 状态归档](archive/progress/archive/kyma-0.1.md)；过程见 [归档记录](progress/history/maintenance/2026-11-10-kyma-archive.md) 与 [重新实例化记录](progress/history/kyto/2026-11-10-reinstantiation.md) |
@@ -34,17 +34,16 @@ Casxi（CASΞ / CΞ）的协调仓库 `casxi-lab/koine`（2026-11-17 由 `casxi-
 | [`docs/decisions/`](docs/decisions/) | 已采纳决策及其理由、替代关系 |
 | [`docs/governance/`](docs/governance/) | 仓库、依赖、跟踪与同步规则 |
 | [`docs/research/`](docs/research/) | 有日期和边界的候选研究 |
-| [`docs/proposals/`](docs/proposals/) | System 功能需求、规格设计及证明准入提案；krepi 决策任务的比较提案；CAS 提案记录（冻结前） |
+| [`docs/proposals/`](docs/proposals/) | System 功能需求、规格设计及证明准入提案；krepi 决策任务的比较提案；kosmo 显示栈提案（[立场清单](docs/proposals/kosmo-display-stack.md)）；CAS 提案记录（冻结前） |
 | [`plans/`](plans/) | 交付范围、任务依赖、编号迁移；archive/plans/archive/ 为冻结的旧计划 |
 | [`progress/projects/`](progress/projects/) | 项目聚合入口与各阶段唯一的当前状态 |
 | [`progress/history/`](progress/history/) | 已发生的验证与管理记录 |
 | [`templates/`](templates/) | 实际执行时使用的记录模板 |
-| [`scripts/`](scripts/) | 本仓文档一致性检查 |
 | [`tools/heavy/`](tools/heavy/) | 本机共用的重任务锁 heavy.sh、配置、测试与部署说明 |
 | [`.github/`](.github/) | CI 工作流与图像资源 |
 
 产品方向以 Rust/AArch64 自研微内核与 BCM2712 平台为基础：开发板为 Raspberry Pi 5 整板与 CM5（Raspberry Pi Compute Module 5），首个产品有横握手持直板与翻盖小本两个形态族，整机都用 CM5 加 kyto 自研载板（[ADR-0039](docs/decisions/0039-kyto-form-families-and-cm5-platform.md)）；CAS/UI 使用普通 Rust `std`，完整应用环境、多核及真实计算并行是必需目标。计划和决策不表示功能已实现；精确结果及限定范围只读项目状态页。
 
-首次运行先用 `python3 -m venv .venv` 创建本仓环境（[`.gitignore`](.gitignore) 忽略 `.venv/`），再用 `.venv/bin/python -m pip install --require-hashes -r requirements.txt` 装入 [`requirements.txt`](requirements.txt) 锁定版本与哈希的 PyYAML；文档维护后运行 `.venv/bin/python scripts/check-docs.py` 和 `git diff --check`。只有 YAML 头的检查用 PyYAML（[文档元数据](docs/governance/metadata.md)），其余检查只用 Python 标准库；不跨仓共享环境，每个 worktree 各建一个。
+文档的检查都是 `atlas/` 抽取器的诊断，本仓库没有 Python 检查，worktree 不建 `.venv`（[ADR-0086](docs/decisions/0086-koine-single-gate.md)；旧 worktree 中留下的 `.venv/` 仍由 [`.gitignore`](.gitignore) 忽略）。每个 worktree 先在 `atlas/` 中运行一次 `npm ci`；文档维护后运行 `git diff --check`，并在 `atlas/` 中以 `npm run -s ci-extract -- --rev <提交> --work <新目录>` 检查所给的提交，命令与 CI 唯一的作业 `check` 相同，见 [提交前检查](CONTRIBUTING.md#提交前检查)。
 
 三个仓库共用的重任务锁 `heavy.sh` 及其配置在 `tools/heavy/`，用法见 [README](tools/heavy/README.md)，部署与回退见 [DEPLOY](tools/heavy/DEPLOY.md)；本机安装在项目组的 `artifacts/casxi-cas/locks/`，与这里逐字节相同，更新时整体替换。

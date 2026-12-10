@@ -8,7 +8,9 @@
 // | unchecked  | `criteria_unchecked`                                              | batch, close, stop, decision  |
 // | progress   | `criteria_progress`, its denominator from the latest `denominators` | batch, close, stop, decision |
 // | close      | `closes: true` and `result`                                       | close                         |
-// | finding    | `resolves`, `absorbs`, `rejects`, `defers` (one claim per number)  | by the key tables             |
+// | finding    | `resolves`, `absorbs`, `rejects`, `defers` (one claim per number;  | by the key tables             |
+// |            | `rejects` with the record's `task`, which the projection takes out |                               |
+// |            | of the finding's assignees: 开工时拒绝, ADR-0082 decision 3)        |                               |
 // | merged     | the record's path and merge commit (`record.merged`)              | every record                  |
 //
 // A plan change's `criteria_reopened` is no claim (由记录推出、不立宣称): the reconciler confirms the
@@ -153,7 +155,7 @@ function claimsOf(spec: LedgerSpec, head: Head): Omit<RecordReading, 'path' | 'd
   for (const [key, kinds] of Object.entries(FINDING_KEYS)) {
     if (kinds !== 'all' && (kind === undefined || !kinds.includes(kind))) continue;
     for (const id of strList(head[key])) {
-      if (findingShape.test(id)) claims.push({ subject: id, claim: 'finding', values: { [key]: [id] } });
+      if (findingShape.test(id)) claims.push({ subject: id, claim: 'finding', values: { [key]: [id], ...(key === 'rejects' && task ? { task } : {}) } });
       else if (key === 'resolves' && decisionShape.test(id)) decisions.push(id);
     }
   }

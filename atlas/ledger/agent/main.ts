@@ -31,9 +31,9 @@
 // the answer to `status`, HEAD.json's `reconciled_through` is its last commit whose events the export
 // has written, and T57's `recorded_in` is where it found each decision first recorded (records'
 // `resolves`, ADRs' `concludes`). The plan view at each commit is the one of koine/0.3/A03/T01 (the
-// plan read at that commit of the clone, on the ledger's projection then); until its batch 2 wires
-// the findings view, a commit whose finding disposition is judged after a cutover holds with the
-// alarm `plan-unknown`.
+// plan read at that commit of the clone, on the ledger's projection then), and the findings view the
+// findings projection then (its batch 3); a finding disposed of after a cutover that the ledger does
+// not hold holds the commit with the alarm `plan-unknown`.
 //
 // With `reconcile`, the import and the continuous mirror run too (koine/0.3/A05/T02, ledger/import/),
 // in turn with the reconciler one commit at a time (review 1 M1): the projects whose rows the commit `since` holds are
@@ -45,6 +45,12 @@
 // is in the answer to `status` (`import`); the cutover of a project waits until its cutover commit is
 // imported again. The import's replay reads the plan at each commit as the reconciler does.
 // The confirmed values are read once, at the start: a changed file takes effect after a restart.
+// `import`, optional (koine/0.3/A05/T03 D1): `answers`, a list of `{ dir, recursive }`, the directories
+// of the owner's answer files the import and the mirror fill the decided decisions from (relative to
+// `import.artifacts`, or absolute, and in it; `artifacts` by default `artifacts/` beside `worktrees`),
+// checked at the start and read again at each commit imported or followed (ledger/import/answers.ts);
+// without it no answer file is read (OD-D389). The agent's user must be able to read them: one it
+// cannot read holds the mirror with the alarm `answers-unread` in `status` (ledger/import/mirror.ts).
 
 import { mkdirSync, readFileSync } from 'node:fs';
 import path from 'node:path';
@@ -52,6 +58,7 @@ import { Exporter, startExport } from '../export/exporter.ts';
 import { LedgerRepo } from '../export/repo.ts';
 import type { ExportView } from '../export/snapshot.ts';
 import { Agent } from './agent.ts';
+import { agentExportView } from './export-view.ts';
 import { followMain, KoineMain } from './koine-main.ts';
 import { checkInstalledFile, checkPrivateDir, checkSocketDir, checkTmpDir, readSecret } from './secrets.ts';
 import { checkServerUrl, httpServer } from './server.ts';
@@ -64,9 +71,9 @@ import { CliGit } from '../reconcile/git.ts';
 import { githubPulls } from '../reconcile/github.ts';
 import { reconcileViews } from '../reconcile/views.ts';
 import { reconcileEveryMs, Reconciler, RECONCILER_ACTOR, SELF_CHECK_MS, type ReconcileState } from '../reconcile/reconcile.ts';
+import { importAnswersConfig } from '../import/answers.ts';
 import { IMPORTER_ACTOR, parseConfirmed, type Confirmed } from '../import/importer.ts';
 import { alternate, Mirror, type MirrorState } from '../import/mirror.ts';
-import { exportRenderer } from '../import/render.ts';
 
 const log = (m: string) => console.error(`${new Date().toISOString().slice(0, 19)}Z ${m}`);
 
@@ -111,17 +118,14 @@ async function main(): Promise<void> {
     checkPrivateDir(ex.repo, 'export.repo');
     const repo = new LedgerRepo(ex.repo, { identity: { name: String(ex.name ?? 'atlas ledger export'), email: String(ex.email ?? 'ledger-export@koine.invalid') } });
     // The plan's tasks and the active slots of main's plan on the exported projection (koine/0.3/A03/T01);
-    // the status page rendered from the imported facts and the projection (koine/0.3/A05/T02).
-    const render = exportRenderer(() => ({ spec: main.spec, names: t => main.table.names(t) }));
-    const view = (): ExportView => ({
-      columns: t => main.columns[t], stages: main.stages,
-      planTasks: (p, stage) => main.plan.stages.find(x => x.project === p && x.stage === stage)?.tasks.filter(t => !t.cancelled).map(t => t.id),
-      inActiveSlot: () => false,
-      slots: (p, stage, input) => viewOn(main.spec, main.plan, input.group, input.events).slots(p, stage),
+    // T61 from the findings projection (its batch 3, DD-213); the status page rendered from the imported
+    // facts and the projection (koine/0.3/A05/T02).
+    // The view is agent/export-view.ts's (a test reads the same wiring; review 1 M-2).
+    const view = (): ExportView => agentExportView({
+      main: () => main,
       taken: prefix => store.projects().flatMap(p => store.project(p).taken[prefix] ?? []),
-      // T57's recorded_in: where the reconciler found each decision recorded (DD-222, OD-D284).
+      // T57's recorded_in and the rendered page's 记入: where the reconciler found each decision recorded (DD-222, OD-D284; DD-240).
       recordedIn: d => reconciler?.recordedIn(d),
-      render,
     });
     exporter = new Exporter({
       spec: () => main.spec, keys: () => main.keys, view, server, mirror: () => store.mirror(), projection: (seq, spec) => agent.projectionAt(seq, spec), repo, now, reconciledThrough: seq => (reconciler ? reconciler.reconciledThrough(seq) : 0), log,
@@ -148,6 +152,8 @@ async function main(): Promise<void> {
     const api = gh?.api === undefined ? undefined : checkServerUrl(String(gh.api)).toString();
     const pulls = gh === undefined ? undefined : githubPulls({ repo: String(gh.repo), token: readSecret(String(gh.tokenFile)).trim(), ...(api ? { api } : {}) });
     const confirmed = typeof rc.confirmed === 'string' ? readConfirmedFile(rc.confirmed) : undefined;
+    // The answer files' directories (koine/0.3/A05/T03 D1), checked now: each a directory in the artifacts directory.
+    const answers = importAnswersConfig(c.import, String(c.worktrees));
     // The plan at each commit the import, the mirror and the reconciler judge (koine/0.3/A03/T01), and
     // the findings view: one wiring, which the periodic review takes too (ledger/reconcile/views.ts).
     const { planAt, planReady, findingsAt } = reconcileViews(String(c.koine), () => main.spec, () => main.table);
@@ -160,7 +166,7 @@ async function main(): Promise<void> {
         const t = reconciler?.reconciledThrough();
         return typeof t === 'string' ? t : undefined;
       },
-      confirmed: confirmed ? () => confirmed : undefined, now, log,
+      confirmed: confirmed ? () => confirmed : undefined, answers, now, log,
     });
     reconciler = new Reconciler({
       spec: () => main.spec, git: new CliGit(String(c.koine)), pulls, events: () => store.mirror(),

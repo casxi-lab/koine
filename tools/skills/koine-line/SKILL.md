@@ -1,8 +1,17 @@
-推进 casξ 的一条任务线（krepi、kalyx、kosmo、kyto 或 koine 的阶段任务）时先调用：开工与续作的第一步、取任务切片、续作文件，再按手上的事转到另外五个 skill。
+推进 casξ 的阶段任务（krepi、kalyx、kosmo、kyto 或 koine，任务会话或项目会话）时先调用：开工与续作的第一步、取任务切片、续作文件，手写工作态在项目切换到台账前后的两种写法，再按手上的事转到另外五个 skill。
 
-# koine-line：推进线
+# koine-line：推进任务
 
 这里只有步骤与链接，规则以链接到的页面为准。链接文字是 koine 仓库内的路径：到任务的 worktree 里按这个路径打开，或用 `git -C <koine 主 checkout> show origin/main:<路径>` 读；别从本文件所在的目录出发解析相对链接，经 `Calculator/.claude/skills/` 解析会打开 `Calculator/` 下另一份同名文件。安装、更新与各账号的加载核对见 [`tools/skills/README.md`](../README.md)。项目组的 `~/Documents/Repository/projects/calculator/AGENTS.md` 不在仓库中、不能链接，用到它的步骤写出这个路径与其中的节名。标“仓库中还没有权威页”的步骤，所用规则登记在该步链接的发现登记中。
+
+## 两种写法
+
+本 skill 与另外五个中手写工作态的步骤（状态页的任务行、里程碑行、活动位数与“下一步”，待负责人决定与发现两表，编号，告知，批内阶段与审查轮次）按项目的切换状态各写两句；切换状态以 [`docs/governance/tracking.md#台账生效表`](../../../docs/governance/tracking.md#台账生效表) 为准。
+
+- 未切换（表中没有该项目，或为“影子”“已回退”）：照旧手写 git 上的状态页。
+- 已切换（为“台账”）：该项目当前阶段的状态页是指向页，不改（[`docs/governance/metadata.md#指向页`](../../../docs/governance/metadata.md#指向页)）；工作态由会话在任务的 worktree 中用写入工具写进台账：`cd <worktree>/atlas && npm run -s ledger:write -- <命令> … --write`，不加 `--write` 只预演（命令与选项见 [`atlas/README.md#the-writing-tool`](../../../atlas/README.md#the-writing-tool)，事件与守卫见 [`docs/governance/metadata.md#台账`](../../../docs/governance/metadata.md#台账)）；台账代理按工作目录认项目：krepi、kalyx、kosmo、kyto 的会话在目录名以本项目键加 `-` 开头的 koine worktree 中运行；在 koine 的其他 worktree 中运行会被认作 koine，写本项目的主体即被拒（[`docs/governance/metadata.md#写入者`](../../../docs/governance/metadata.md#写入者) 的“认项目”一条）；读工作态看 `ledger` 分支上该项目当前阶段的快照与渲染页（`snapshot/<项目>-<阶段>/`，[`docs/governance/metadata.md#导出对账与重建`](../../../docs/governance/metadata.md#导出对账与重建)）。记录照旧写、照旧经 PR 合并，其中的宣称由对账器确认；一份记录宣称了什么、台账中待证的是哪些，用 `npm run -s ledger:write -- pending --pr <编号>` 看。
+- 影子期中的 koine（表中 koine 为“影子”）：照未切换的写，另以写入工具把同一件事试写一次（这时它取 `shadow` 模式；试写的号只作对照，不写进记录，[`docs/governance/metadata.md#三种模式`](../../../docs/governance/metadata.md#三种模式)）。影子期中的其他项目只照未切换的写。
+- 写台账的是会话：会话派出的代理与工作流不写，只交回预演输出（加 `--json`）或事件草稿，会话核对后以 `submit --draft <文件> --write` 写；代理起草的记录中要新登的号写占位，由项目会话在提交之前填入（[`docs/governance/tracking.md#一次工作的记录流程`](../../../docs/governance/tracking.md#一次工作的记录流程) 中“写台账”一段）。
 
 ## 第一步
 
@@ -17,13 +26,13 @@
    ```
 
    两者不同，照 [`tools/skills/README.md#更新`](../README.md#更新) 快进 `skills-live`；快进不成，就在本次的报告中写明 skill 落后于 main，再接着做。
-4. 每个要动的仓库都看一遍根目录、分支、HEAD 与未提交的改动（[`AGENTS.md`](../../../AGENTS.md) 第一条）；别的会话留下的东西不碰。接手别人交出的线时，做完这一步转到 `koine-handoff` 的“接手”一节（[`tools/skills/koine-handoff/SKILL.md#接手`](../koine-handoff/SKILL.md#接手)）。
+4. 每个要动的仓库都看一遍根目录、分支、HEAD 与未提交的改动（[`AGENTS.md`](../../../AGENTS.md) 第一条）；别的会话留下的东西不碰。接手别人交出的工作时，做完这一步转到 `koine-handoff` 的“接手”一节（[`tools/skills/koine-handoff/SKILL.md#接手`](../koine-handoff/SKILL.md#接手)）。
 
 ## 选任务
 
-5. 打开这条线的阶段状态页与阶段计划的推进队列；文件在哪里见 [`docs/governance/tracking.md#标识与职责`](../../../docs/governance/tracking.md#标识与职责)。
-6. 活动位的总则是 [`docs/governance/task-scoping.md#排序与记录`](../../../docs/governance/task-scoping.md#排序与记录) 的 TS-17、TS-18；各项目的读法在它的交付计划“任务行与执行”一节，koine 在 [`docs/governance/task-scoping.md#读法表`](../../../docs/governance/task-scoping.md#读法表) 的 koine 一列。只接活动位上的任务，一次只做一个。
-7. 任务的范围只按任务行（[`docs/governance/task-scoping.md#任务行`](../../../docs/governance/task-scoping.md#任务行) 的 TS-01）；途中看到的别的问题去登记，不顺手改（[`docs/governance/task-scoping.md#开工与执行`](../../../docs/governance/task-scoping.md#开工与执行) 的 TS-08）。
+5. 打开本项目的阶段状态页与阶段计划的推进队列；文件在哪里见 [`docs/governance/tracking.md#标识与职责`](../../../docs/governance/tracking.md#标识与职责)。未切换的项目照旧在状态页读工作态；[已切换](../../../docs/governance/tracking.md#台账生效表)的项目，状态页是指向页，工作态读 `ledger` 分支上的快照（`snapshot/<项目>-<阶段>/`，任务为 `tasks.tsv`，[`docs/governance/metadata.md#t56-台账快照任务`](../../../docs/governance/metadata.md#t56-台账快照任务)），推进队列仍在阶段计划。
+6. 活动位的总则是 [`docs/governance/task-scoping.md#排序与记录`](../../../docs/governance/task-scoping.md#排序与记录) 的 TS-17、TS-18；各项目的读法在它的交付计划“任务行与执行”一节，koine 在 [`docs/governance/task-scoping.md#读法表`](../../../docs/governance/task-scoping.md#读法表) 的 koine 一列。只接活动位上的任务，一次只做一个。未切换的项目照旧从状态页的“下一步”与活动位数读；[已切换](../../../docs/governance/tracking.md#台账生效表)的项目，活动位由 `atlas/shared` 的函数从台账与计划算出（[`atlas/README.md#active-slots-and-the-next-step`](../../../atlas/README.md#active-slots-and-the-next-step)），读快照 `tasks.tsv` 的 `slot` 一列；活动位数的登记写 `slots.set`，负责人另行指定与让出写 `slot.assign`、`slot.release`（[`docs/governance/metadata.md#事件`](../../../docs/governance/metadata.md#事件)）。
+7. 任务的范围只按任务行（[`docs/governance/task-scoping.md#任务行`](../../../docs/governance/task-scoping.md#任务行) 的 TS-01）；途中看到的别的问题去登记，不顺手改（[`docs/governance/task-scoping.md#开工与执行`](../../../docs/governance/task-scoping.md#开工与执行) 的 TS-08）。未切换的项目登在状态页的发现登记；[已切换](../../../docs/governance/tracking.md#台账生效表)的项目写 `finding.open`，由持租约的项目会话写；两种的做法都见 [`tools/skills/koine-record/SKILL.md#批次记录`](../koine-record/SKILL.md#批次记录) 第 12 步。
 
 ## 取上下文
 
@@ -48,7 +57,7 @@
 
 ## 按手上的事转到别的 skill
 
-把下面这些事交给工作流或子代理做时，提示中写什么、结果怎样核对，见 [`docs/governance/tracking.md#一次工作的记录流程`](../../../docs/governance/tracking.md#一次工作的记录流程) 中“工作流与子代理也调用 skill”与“派出代理写明模型与推理等级”两条。
+把下面这些事交给工作流或子代理做时，提示中写什么、结果怎样核对，见 [`docs/governance/tracking.md#一次工作的记录流程`](../../../docs/governance/tracking.md#一次工作的记录流程) 中“工作流与子代理也调用 skill”与“派出代理写明模型与推理等级”两条；已切换的项目，代理只交回写入工具的预演输出或草稿，见同一节“写台账”一段与上文“两种写法”。
 
 14. 写开工、批次、关闭、停止或决定记录：调用 `koine-record`（[`tools/skills/koine-record/SKILL.md`](../koine-record/SKILL.md)）。
 15. 改计划或写 ADR：调用 `koine-plan-change`（[`tools/skills/koine-plan-change/SKILL.md`](../koine-plan-change/SKILL.md)）。
@@ -57,13 +66,13 @@
 
 ## 检查、合并与收尾
 
-18. 检查：koine 照 [`CONTRIBUTING.md#提交前检查`](../../../CONTRIBUTING.md#提交前检查)，新建的 worktree 先照该节第 1 项建它自己的 `.venv`；实现仓库照它自己的 README。重任务经 heavy.sh，用法见 [`tools/heavy/README.md#usage`](../../heavy/README.md#usage)，哪些命令必须经它见项目组的 `~/Documents/Repository/projects/calculator/AGENTS.md`（“重任务”一节，不在仓库中）。
-19. 改共享页面（哪些页算，见 [`plans/koine.md#用语`](../../../plans/koine.md#用语)）的 PR，告知与合并的时机照 [`plans/koine.md#任务行与执行`](../../../plans/koine.md#任务行与执行) 中“共享页面的改动”一条。
-20. 合并：照这条线交付计划“任务行与执行”中的“合并”一条（[`plans/koine.md#任务行与执行`](../../../plans/koine.md#任务行与执行)、[`plans/krepi.md#任务行与执行`](../../../plans/krepi.md#任务行与执行)、[`plans/kalyx.md#任务行与执行`](../../../plans/kalyx.md#任务行与执行)、[`plans/kosmo.md#任务行与执行`](../../../plans/kosmo.md#任务行与执行)、[`plans/kyto.md#任务行与执行`](../../../plans/kyto.md#任务行与执行)）。合并的 PR 动了 `tools/skills/`，接着照 [`tools/skills/README.md#更新`](../README.md#更新) 快进 `skills-live`。
+18. 检查：koine 照 [`CONTRIBUTING.md#提交前检查`](../../../CONTRIBUTING.md#提交前检查)，与 CI 唯一的作业 `check` 同一组命令，新建的 worktree 在 `atlas/` 中 `npm ci` 一次，不建 `.venv`；实现仓库照它自己的 README。重任务经 heavy.sh，用法见 [`tools/heavy/README.md#usage`](../../heavy/README.md#usage)，哪些命令必须经它见项目组的 `~/Documents/Repository/projects/calculator/AGENTS.md`（“重任务”一节，不在仓库中）。
+19. 改共享页面（哪些页算，见 [`plans/koine.md#用语`](../../../plans/koine.md#用语)）的 PR，告知与合并的时机照 [`plans/koine.md#任务行与执行`](../../../plans/koine.md#任务行与执行) 中“共享页面的改动”一条。未切换的项目照旧只在消息与记录中告知；[已切换](../../../docs/governance/tracking.md#台账生效表)的项目，发出告知时另写 `notice.send <任务编号> --to <项目键> --about <PR> --kind shared-page --write`，收方的项目会话答复时写 `notice.ack`，0.3 中可由发方转录（[`docs/governance/metadata.md#告知与回执`](../../../docs/governance/metadata.md#告知与回执)）。
+20. 合并：照本项目交付计划“任务行与执行”中的“合并”一条（[`plans/koine.md#任务行与执行`](../../../plans/koine.md#任务行与执行)、[`plans/krepi.md#任务行与执行`](../../../plans/krepi.md#任务行与执行)、[`plans/kalyx.md#任务行与执行`](../../../plans/kalyx.md#任务行与执行)、[`plans/kosmo.md#任务行与执行`](../../../plans/kosmo.md#任务行与执行)、[`plans/kyto.md#任务行与执行`](../../../plans/kyto.md#任务行与执行)）。合并的 PR 动了 `tools/skills/`，接着照 [`tools/skills/README.md#更新`](../README.md#更新) 快进 `skills-live`。未切换的项目照旧，批内阶段不另记；[已切换](../../../docs/governance/tracking.md#台账生效表)的项目，请负责人批准合并时写 `batch.phase <任务编号> --batch <k> --phase awaiting-owner --write`，CI 与审查都过时（要负责人批准的在批准之后）写 `--phase ready`，有实现 PR 的批（实现仓库的批与 koine `atlas/` 的任务）在实现 PR 合并时写 `--phase recording`，koine 仓库根的批没有实现 PR、不写；等合并期间写 `wait.set`（`--reason merge`，`--on` 写 PR），合并后写 `wait.clear`（[`docs/governance/metadata.md#批内阶段`](../../../docs/governance/metadata.md#批内阶段)、[`docs/governance/metadata.md#等待原因`](../../../docs/governance/metadata.md#等待原因)）。
 21. 清理用过的 worktree：清理的条件见项目组的 `~/Documents/Repository/projects/calculator/AGENTS.md`（“会话规则”一节中“磁盘清理”一条，不在仓库中）；`skills-live` 不在清理之列，见 [`progress/WORKSPACE.md`](../../../progress/WORKSPACE.md) 中它的一行。
 
 ## 停下
 
 22. 碰到 TS-07 的任一停止条件（[`docs/governance/task-scoping.md#开工与执行`](../../../docs/governance/task-scoping.md#开工与执行)）：调用 `koine-record` 写停止记录。
 23. 负责人只是叫暂停一下：怎样处理，见 [`docs/governance/tracking.md#一次工作的记录流程`](../../../docs/governance/tracking.md#一次工作的记录流程) 中讲“先停一下”的一条。
-24. 一个工作窗口结束：koine 照 [`plans/koine.md#任务行与执行`](../../../plans/koine.md#任务行与执行) 中“额度”一条报告用量；再改写续作文件的“当前位置”，代理用量一项也写上。要把线交给别的会话或账号，接着调用 `koine-handoff`，照它的“交出”一节做（[`tools/skills/koine-handoff/SKILL.md#交出`](../koine-handoff/SKILL.md#交出)）。
+24. 一个工作窗口结束：koine 照 [`plans/koine.md#任务行与执行`](../../../plans/koine.md#任务行与执行) 中“额度”一条报告用量；再改写续作文件的“当前位置”，代理用量一项也写上。要把手上的工作交给别的会话或账号，接着调用 `koine-handoff`，照它的“交出”一节做（[`tools/skills/koine-handoff/SKILL.md#交出`](../koine-handoff/SKILL.md#交出)）。

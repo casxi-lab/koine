@@ -373,6 +373,34 @@ describe('ADR files', () => {
       .toEqual(['ADR numbers must be unique and contiguous from 0001 (gap at 0002; voided in the ledger: 0005)']);
   });
 
+  it('takes ADR numbers the ledger still leases as held, as the voided ones (DD-265, OD-D338)', () => {
+    const set = () => ['0001-multi-repository.md', '0003-extensible-application-platform.md', '0004-raspberry-pi-5-platform.md'].map(n => parse(n));
+    const numbering = (ctx: Parameters<typeof linkAdrs>[1]) => linkAdrs(set(), ctx).diagnostics.filter(d => d.code === 'adr-numbering').map(d => d.message);
+    // ADR-0002 leased and not merged yet, merged after ADR-0003 and ADR-0004, or leased and not used until it is voided
+    expect(numbering({ leasedAdrs: new Set([2]) })).toEqual([]);
+    // with voided ones; leased numbers since merged count once
+    expect(numbering({ voidAdrs: new Set([6]), leasedAdrs: new Set([2, 3, 4, 5]) })).toEqual([]);
+    // a leased number does not stand for another one
+    expect(numbering({ leasedAdrs: new Set([3, 5]) })).toEqual(['ADR numbers must be unique and contiguous from 0001 (gap at 0002; leased in the ledger, not merged: 0005)']);
+  });
+
+  it('reports an ADR on a number the ledger voided, naming the number (DD-272, OD-D345)', () => {
+    const set = () => ['0001-multi-repository.md', '0003-extensible-application-platform.md', '0004-raspberry-pi-5-platform.md'].map(n => parse(n));
+    const numbering = (ctx: Parameters<typeof linkAdrs>[1]) => linkAdrs(set(), ctx).diagnostics.filter(d => d.code === 'adr-numbering').map(d => [d.message, d.src?.path]);
+    // ADR-0003 took 0003 after the ledger voided it: the run from 0001 holds (0002 voided too), the ADR is reported
+    expect(numbering({ voidAdrs: new Set([2, 3]) })).toEqual([
+      ['ADR-0003: 0003 is voided in the ledger, and a voided ADR number is never given again (ADR-0076 decision 7)', 'docs/decisions/0003-extensible-application-platform.md'],
+    ]);
+    // each such ADR, beside a gap
+    expect(numbering({ voidAdrs: new Set([3, 4]) }).map(([m]) => m)).toEqual([
+      'ADR numbers must be unique and contiguous from 0001 (gap at 0002; voided in the ledger: 0003, 0004)',
+      'ADR-0003: 0003 is voided in the ledger, and a voided ADR number is never given again (ADR-0076 decision 7)',
+      'ADR-0004: 0004 is voided in the ledger, and a voided ADR number is never given again (ADR-0076 decision 7)',
+    ]);
+    // a number leased and merged is not voided: nothing to report
+    expect(numbering({ voidAdrs: new Set([2]), leasedAdrs: new Set([3]) })).toEqual([]);
+  });
+
   it('reads creation and amendments from the first-parent log', () => {
     const c = (sha: string, pr: number | undefined, changes: [string, string, string?][]) => ({
       sha, parents: [], t: '2026-11-01T00:00:00-07:00', ct: 0, author: '', authorEmail: '', subject: '', body: '',
@@ -644,5 +672,22 @@ describe('front matter is authoritative over the header prose', () => {
     for (const code of ['adr-date-drift', 'adr-status-unknown']) {
       expect(p.diagnostics.filter(d => d.code === code).map(d => d.level)).toEqual(['warning']);
     }
+  });
+});
+
+describe('the baseline written as the spec writes a commit (0.3\'s DD-200)', () => {
+  const read = (raw: string) => parseBaselines(raw, 1).map(b => [b.repo, b.sha, b.primary]);
+  it('reads 仓库键@提交 without backticks and the whole reference in a code span', () => {
+    // As the gate's suggested rewrite of main@ writes it (koine@913bf36c:atlas/extractor/gate.ts:99).
+    expect(read('koine@abc12345（开工）；krepi@def5678')).toEqual([['koine', 'abc12345', true], ['krepi', 'def5678', true]]);
+    expect(read('`koine@abc12345`；写作时 `koine@0123abcd`')).toEqual([['koine', 'abc12345', true], ['koine', '0123abcd', false]]);
+    // The SHA in backticks, as before, and the forms mixed, in the order written.
+    expect(read('kyto@def5678；koine@`abc12345`')).toEqual([['kyto', 'def5678', true], ['koine', 'abc12345', true]]);
+  });
+  it('reads no citation, no commit after the first sentence and no main@ without a repository', () => {
+    expect(read('koine@abc12345。例子中的 `krepi@e099b40` 取自其开工记录；引文写作 `koine@abc12345:plans/x.md:3`')).toEqual([['koine', 'abc12345', true]]);
+    expect(read('引文写作 `koine@abc12345:plans/x.md:3`；main@abc12345；`main@0123abcd`')).toEqual([]);
+    // In the first sentence's brackets: the 。 there does not end it.
+    expect(read('koine@abc12345（写作时 koine@0123abcd。）')).toEqual([['koine', 'abc12345', true], ['koine', '0123abcd', false]]);
   });
 });

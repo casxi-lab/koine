@@ -32,10 +32,16 @@ export interface ExtractCtx extends ParseCtx {
   /** casxi-build's first-parent history as the extractor replays it; read it with `firstParentHistory`. */
   history?: History;
   /**
-   * ADR numbers voided in the ledger, which ADR numbering takes as gaps (sources/adrs.ts linkAdrs):
-   * `npm run sync -- --void-adr <nnnn>`, given by the CI entry from the ledger branch (ci/ledger-refs.ts).
+   * ADR numbers voided in the ledger, which ADR numbering holds as placeholders (sources/adrs.ts linkAdrs):
+   * `npm run sync -- --void-adr <nnnn>`, given by the CI entry from the ledger branch (ci/ledger-refs.ts),
+   * or read the same way by a run given none at origin/main or from a working tree (main.ts readLedgerAdrs, DD-260).
    */
   voidAdrs?: ReadonlySet<number>;
+  /**
+   * ADR numbers the ledger still leases, which ADR numbering takes as held as it does the voided ones (DD-265):
+   * `--leased-adr <nnnn>`, given and read as `voidAdrs` is.
+   */
+  leasedAdrs?: ReadonlySet<number>;
 }
 
 /**
@@ -88,13 +94,13 @@ export function parseCtx(sha: string, repo: string = BUILD): ParseCtx {
   return { buildHead: sha, src: (path, line, endLine, anchor) => sourceRef(repo, sha, path, line, endLine, anchor) };
 }
 
-/** Path segments casxi-build's check-docs.py ignores (`IGNORED`), and node_modules. */
+/** Path segments casxi-build's check-docs.py ignored (`IGNORED`), and node_modules. */
 const IGNORED = new Set(['.git', '.venv', 'artifacts', 'work', '__pycache__', 'node_modules']);
 /** Top-level directories that are not documents: the site's own code and fixtures in the koine
  *  repository (casxi-build ADR-0054), which have their own checks. */
 const NOT_DOCUMENTS = new Set(['atlas']);
 
-/** Whether `path` is a Markdown document as check-docs.py reads them: `*.md`, outside atlas/ and the IGNORED segments. */
+/** Whether `path` is a Markdown document as check-docs.py read them: `*.md`, outside atlas/ and the IGNORED segments. */
 export function isMarkdownDocument(path: string): boolean {
   return path.endsWith('.md') && !path.split('/').some(s => IGNORED.has(s)) && !NOT_DOCUMENTS.has(path.split('/')[0]);
 }
@@ -190,10 +196,10 @@ export interface OpenedContext {
 /**
  * Open the repositories (REPO_KEYS by default) as `read` says and build the ExtractCtx at
  * casxi-build's head (a WorktreeSnapshot with `read.worktree`, and its BranchBase). `read.worktree`
- * and a revision of casxi-build exclude each other. `voidAdrs`: the ADR numbers voided in the ledger
- * (ExtractCtx.voidAdrs).
+ * and a revision of casxi-build exclude each other. `voidAdrs`, `leasedAdrs`: the ADR numbers voided and leased in the
+ * ledger (ExtractCtx.voidAdrs, ExtractCtx.leasedAdrs).
  */
-export async function createContext(opts: { keys?: readonly string[]; env?: NodeJS.ProcessEnv; voidAdrs?: readonly number[] } & ReadOptions = {}): Promise<OpenedContext> {
+export async function createContext(opts: { keys?: readonly string[]; env?: NodeJS.ProcessEnv; voidAdrs?: readonly number[]; leasedAdrs?: readonly number[] } & ReadOptions = {}): Promise<OpenedContext> {
   if (opts.worktree !== undefined && opts.revs && Object.hasOwn(opts.revs, BUILD)) {
     throw new Error(`a working tree and a revision of ${BUILD} cannot both be read`);
   }
@@ -217,6 +223,7 @@ export async function createContext(opts: { keys?: readonly string[]; env?: Node
     ...(branch ? { branch } : {}),
     history: new History(build, info.head, branch),
     ...(opts.voidAdrs && opts.voidAdrs.length > 0 ? { voidAdrs: new Set(opts.voidAdrs) } : {}),
+    ...(opts.leasedAdrs && opts.leasedAdrs.length > 0 ? { leasedAdrs: new Set(opts.leasedAdrs) } : {}),
   };
   return { ctx, diagnostics, close };
 }

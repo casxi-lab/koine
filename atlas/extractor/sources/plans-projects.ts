@@ -8,9 +8,10 @@ import type {
 import { scanRefs } from '../../shared/ids.ts';
 import { diag, type ParseCtx } from '../lib/context.ts';
 import { parseMd } from '../../parse/md.ts';
+import { alternation, projectNames } from '../lib/projects.ts';
 import { cellAt, headerText, typedTables } from '../lib/spec.ts';
 import { vocab } from '../lib/vocab.ts';
-import { cell, NONE, plain, resolvePath, splitTop, STAGE_FILE, stripTicks } from './plans-util.ts';
+import { cell, NONE, plain, resolvePath, splitTop, stageFile, stripTicks } from './plans-util.ts';
 
 /** A version with the fields the model does not have yet (see model_requests). */
 export interface PlanVersion extends Version {
@@ -31,7 +32,8 @@ export interface ProjectPlan {
   diagnostics: Diagnostic[];
 }
 
-const P = '(krepi|kalyx|kosmo|kyto|koine|kyma)';
+/** A project named in a version table cell or a sentence of progress/README.md: a staged project (lib/projects.ts), as group 1. */
+const projectGroup = () => `(${alternation(projectNames().staged)})`;
 
 /** Version id and label of a version-table cell: "0.1", "0.2 起", "1.0 之后", "编程与证明版（暂记 0.6，次序浮动）". */
 export function versionLabel(project: string, cellPlain: string): { id: EntityId; version: string; floating: boolean } | undefined {
@@ -47,9 +49,9 @@ export function versionLabel(project: string, cellPlain: string): { id: EntityId
 
 /** Parse plans/<p>.md: header sentence and version table. `known` holds the paths that exist. */
 export function parseProjectPlan(text: string, path: string, ctx: ParseCtx, known?: ReadonlySet<string>): ProjectPlan | undefined {
-  const pm = /^plans\/(krepi|kalyx|kosmo|kyto|koine|kyma)\.md$/.exec(path);
-  if (!pm) return undefined;
-  const project = pm[1] as ProjectId;
+  const pm = /^plans\/([a-z]+)\.md$/.exec(path);
+  if (!pm || !projectNames().staged.includes(pm[1])) return undefined;
+  const project = pm[1];
   const doc = parseMd(text);
   const out: ProjectPlan = { project, versions: [], edges: [], diagnostics: [] };
   const d = (level: Diagnostic['level'], code: string, message: string, line?: number) =>
@@ -90,7 +92,7 @@ export function parseProjectPlan(text: string, path: string, ctx: ParseCtx, know
       for (const l of row.links.filter(x => x.cell === c.plan)) {
         const p = resolvePath(path, l.url);
         if (!p) continue;
-        if (STAGE_FILE.test(p)) planPath = p;
+        if (stageFile().test(p)) planPath = p;
         else if (/^progress\/projects\/[a-z]+-\d+\.\d+\.md$/.test(p)) statusPath = p;
       }
       prevPlan = { plan: planPath, status: statusPath, cell: planCell };
@@ -132,6 +134,7 @@ export function parseRelations(raw: Md, from: EntityId, project: ProjectId, path
   for (const clause of splitTop(raw, '；')) {
     const text = plain(clause);
     if (/^不|不以|不等|不依赖/.test(text)) continue;
+    const P = projectGroup();
     const when = new RegExp(`${P} \\d+\\.\\d+\\s*(期间|后段|门前后)`).exec(text)?.[2];
     const timing = when === '期间' ? 'during' as const : when === '后段' ? 'late' as const : when === '门前后' ? 'around' as const : undefined;
     const add = (to: EntityId, kind: EdgeKind) => out.push({
@@ -274,6 +277,14 @@ export function parseProjects(
       // 0.3's DD-225). A 状态 outside the vocabulary (the status reader's error) leaves it to the other sources.
       const written = pb.col(1) === -1 ? undefined : plain(cellAt(pb, row, 1) ?? '').trim();
       const fixed = written === undefined ? undefined : states.get(written);
+      // The migration's header (T16, ADR-0079 decision 12): every row's 日期, the day the project entered the state of its
+      // row, and its 仓库, the repository keys; read as written, whatever the state (the facts above are not read from them).
+      if (written !== undefined) {
+        const stateDay = plain(cellAt(pb, row, 3) ?? '').trim();
+        if (/^\d{4}-\d{2}-\d{2}$/.test(stateDay)) p.stateDay = stateDay;
+        const repos = splitTop(plain(cellAt(pb, row, 5) ?? ''), '、').map(x => x.trim()).filter(x => x !== '' && !NONE.test(x));
+        if (repos.length > 0) p.repos = repos;
+      }
       if (written === undefined || (states.has(written) && fixed === undefined)) {
         const work = plain(cellAt(pb, row, 2) ?? '');
         p.state = work === 'PLANNED' ? 'planned' : 'active';
@@ -314,7 +325,7 @@ export function parseProjects(
       const adr = /ADR-(\d{4})/.exec(sentence);
       p.displayName ??= `${m[1]} · ${m[2]}`;
       p.frozenAt = { ...(p.frozenAt ?? {}), day: m[3], ...(adr ? { adr: `ADR-${adr[1]}` } : {}) };
-      const succ = new RegExp(`(?<![0-9A-Za-z_/])${P}(?![0-9A-Za-z_/])`).exec(sentence.slice(m[0].length - m[4].length));
+      const succ = new RegExp(`(?<![0-9A-Za-z_/])${projectGroup()}(?![0-9A-Za-z_/])`).exec(sentence.slice(m[0].length - m[4].length));
       if (succ) {
         p.successor = succ[1] as ProjectId;
         if (!successors.some(s => s.from === key)) successors.push({ from: key, to: succ[1] as ProjectId, label: plain(sentence).slice(0, 160), src: ctx.src(README, i + 1) });
@@ -354,6 +365,7 @@ export function parseProjects(
       versions: x.versions ?? [],
       ...(x.frozenAt?.day ? { frozenAt: x.frozenAt as Project['frozenAt'] } : {}),
       ...(x.successor ? { successor: x.successor } : {}),
+      ...(x.stateDay ? { stateDay: x.stateDay } : {}), ...(x.repos ? { repos: x.repos } : {}),
       ...(x.src ? { src: x.src } : {}),
     });
   }
