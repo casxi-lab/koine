@@ -1,0 +1,184 @@
+location	no	group	disposition	batch	how	brought_by	note
+atlas/candidates/main.ts:264	109	-	exception	-	unchanged from 49372248:246	-	-
+atlas/ci/ledger-refs.ts:93	100	-	exception	-	unchanged from 49372248:93	-	-
+atlas/ci/ledger-refs.ts:94	100	-	exception	-	unchanged from 49372248:94	-	-
+atlas/ci/ledger-refs.ts:95	100	-	exception	-	unchanged from 49372248:95	-	-
+atlas/ci/ledger-refs.ts:96	100	-	exception	-	unchanged from 49372248:96	-	-
+atlas/ci/main.ts:65	101	-	exception	-	unchanged from 49372248:65	-	-
+atlas/deploy/atlas_pusher/pusher.py:64	102	-	exception	-	unchanged from 49372248:64	-	-
+atlas/deploy/atlas_pusher/pusher.py:65	102	-	exception	-	unchanged from 49372248:65	-	-
+atlas/deploy/atlas_pusher/pusher.py:66	102	-	exception	-	unchanged from 49372248:66	-	-
+atlas/deploy/atlas_pusher/pusher.py:67	102	-	exception	-	unchanged from 49372248:67	-	-
+atlas/deploy/atlas_pusher/pusher.py:68	102	-	exception	-	unchanged from 49372248:68	-	-
+atlas/deploy/atlas_pusher/pusher.py:69	102	-	exception	-	unchanged from 49372248:69	-	-
+atlas/deploy/atlas_pusher/pusher.py:70	102	-	exception	-	unchanged from 49372248:70	-	-
+atlas/deploy/smoke-container.py:98	103	-	exception	-	unchanged from 49372248:98	-	-
+atlas/extractor/component-refs.ts:48	104	-	exception	-	unchanged from 49372248:48	-	-
+atlas/extractor/component-refs.ts:49	104	-	exception	-	unchanged from 49372248:49	-	-
+atlas/extractor/diff-list.ts:73	78	-	exception	-	changed line, by MANUAL	koine#1078	DD-282（koine#1078 合并于开工之后），协调会话决定 A
+atlas/extractor/diff-list.ts:74	78	-	exception	-	changed line, by MANUAL	koine#1078	DD-282（koine#1078 合并于开工之后），协调会话决定 A
+atlas/extractor/diff-list.ts:268	112	-	exception	-	changed line, by MANUAL	koine#1078	DD-282（koine#1078 合并于开工之后），协调会话决定 A
+atlas/extractor/diff-list.ts:497	112	-	exception	-	changed line, by MANUAL	koine#1078	DD-282（koine#1078 合并于开工之后），协调会话决定 A
+atlas/extractor/diff-list.ts:498	112	-	exception	-	changed line, by MANUAL	koine#1078	DD-282（koine#1078 合并于开工之后），协调会话决定 A
+atlas/extractor/diff-list.ts:547	71	-	exception	-	changed line, by MANUAL	koine#1078	DD-282（koine#1078 合并于开工之后），协调会话决定 A
+atlas/extractor/diff-list.ts:550	72	-	exception	-	changed line, by MANUAL	koine#1078	DD-282（koine#1078 合并于开工之后），协调会话决定 A
+atlas/extractor/diff-list.ts:551	71	-	exception	-	changed line, by MANUAL	koine#1078	DD-282（koine#1078 合并于开工之后），协调会话决定 A
+atlas/extractor/lib/ledger-view.ts:414	108	-	exception	-	unchanged from 49372248:414	-	-
+atlas/extractor/lib/legacy.ts:40	68	-	exception	-	unchanged from 49372248:40	-	-
+atlas/extractor/lib/legacy.ts:56	68	-	exception	-	unchanged from 49372248:56	-	-
+atlas/extractor/lib/legacy.ts:70	68	-	exception	-	unchanged from 49372248:70	-	-
+atlas/extractor/lib/legacy.ts:97	69	-	exception	-	unchanged from 49372248:97	-	-
+atlas/extractor/lib/legacy.ts:98	69	-	exception	-	unchanged from 49372248:98	-	-
+atlas/extractor/lib/legacy.ts:109	3	ids	key-table	1	changed line, by MANUAL	koine#1084	-
+atlas/extractor/lib/projects.ts:34	2	ids	key-table	1	changed line, by MANUAL	koine#1084	-
+atlas/extractor/lib/projects.ts:40	24	rules	exception	1	changed line, by MANUAL	koine#1084	-
+atlas/extractor/lib/projects.ts:45	34	rules	exception	1	changed line, by MANUAL	koine#1084	-
+atlas/extractor/lib/projects.ts:47	35	rules	exception	1	changed line, by MANUAL	koine#1084	-
+atlas/extractor/lib/projects.ts:49	36	rules	exception	1	changed line, by MANUAL	koine#1084	-
+atlas/extractor/lib/repos.ts:18	105	-	exception	-	unchanged from 49372248:18	-	-
+atlas/extractor/sources/adrs.ts:367	62	-	exception	-	unchanged from 49372248:367	-	-
+atlas/extractor/sources/adrs.ts:368	62	-	exception	-	unchanged from 49372248:368	-	-
+atlas/extractor/sources/adrs.ts:371	62	-	exception	-	unchanged from 49372248:371	-	-
+atlas/extractor/sources/adrs.ts:378	63	-	exception	-	unchanged from 49372248:378	-	-
+atlas/extractor/sources/adrs.ts:379	63	-	exception	-	unchanged from 49372248:379	-	-
+atlas/extractor/sources/adrs.ts:864	64	-	exception	-	unchanged from 49372248:864	-	-
+atlas/extractor/sources/cas.ts:63	66	-	exception	-	unchanged from 49372248:63	-	-
+atlas/extractor/sources/citations.ts:50	65	-	exception	-	unchanged from 49372248:50	-	-
+atlas/extractor/sources/components.ts:21	106	-	exception	-	unchanged from 49372248:21	-	-
+atlas/extractor/sources/components.ts:25	106	-	exception	-	unchanged from 49372248:25	-	-
+atlas/extractor/sources/contracts.ts:36	107	-	exception	-	unchanged from 49372248:36	-	-
+atlas/extractor/sources/contracts.ts:38	107	-	exception	-	unchanged from 49372248:38	-	-
+atlas/extractor/sources/docs.ts:389	61	-	exception	-	unchanged from 49372248:386	-	-
+atlas/extractor/sources/front-matter.ts:160	50	-	exception	-	unchanged from 49372248:156	-	-
+atlas/extractor/sources/front-matter.ts:416	51	-	exception	-	unchanged from 49372248:412	-	-
+atlas/extractor/sources/front-matter.ts:705	52	-	exception	-	unchanged from 49372248:701	-	-
+atlas/extractor/sources/id-ledger.ts:29	67	-	exception	-	unchanged from 49372248:29	-	-
+atlas/extractor/sources/plans-scope.ts:145	70	-	exception	-	unchanged from 49372248:143	-	-
+atlas/extractor/sources/plans-scope.ts:189	71	-	exception	-	unchanged from 49372248:187	-	-
+atlas/extractor/sources/plans-scope.ts:207	71	-	exception	-	unchanged from 49372248:205	-	-
+atlas/extractor/sources/plans-scope.ts:220	71	-	exception	-	unchanged from 49372248:218	-	-
+atlas/extractor/sources/plans-scope.ts:256	71	-	exception	-	unchanged from 49372248:254	-	-
+atlas/extractor/sources/plans-scope.ts:275	71	-	exception	-	unchanged from 49372248:273	-	-
+atlas/extractor/sources/plans-scope.ts:323	71	-	exception	-	unchanged from 49372248:321	-	-
+atlas/extractor/sources/plans-scope.ts:329	71	-	exception	-	unchanged from 49372248:327	-	-
+atlas/extractor/sources/plans-scope.ts:336	71	-	exception	-	unchanged from 49372248:334	-	-
+atlas/extractor/sources/plans-scope.ts:337	71	-	exception	-	unchanged from 49372248:335	-	-
+atlas/extractor/sources/plans-scope.ts:361	71	-	exception	-	unchanged from 49372248:359	-	-
+atlas/extractor/sources/plans-scope.ts:415	72	-	exception	-	unchanged from 49372248:413	-	-
+atlas/extractor/sources/plans-scope.ts:451	72	-	exception	-	unchanged from 49372248:449	-	-
+atlas/extractor/sources/plans-scope.ts:453	72	-	exception	-	unchanged from 49372248:451	-	-
+atlas/extractor/sources/plans-scope.ts:506	72	-	exception	-	unchanged from 49372248:504	-	-
+atlas/extractor/sources/plans-scope.ts:511	72	-	exception	-	unchanged from 49372248:509	-	-
+atlas/extractor/sources/plans-scope.ts:521	72	-	exception	-	unchanged from 49372248:519	-	-
+atlas/extractor/sources/plans-scope.ts:551	73	-	exception	-	unchanged from 49372248:549	-	-
+atlas/extractor/sources/plans-scope.ts:569	73	-	exception	-	unchanged from 49372248:567	-	-
+atlas/extractor/sources/plans-scope.ts:602	73	-	exception	-	unchanged from 49372248:600	-	-
+atlas/extractor/sources/plans-scope.ts:617	73	-	exception	-	unchanged from 49372248:615	-	-
+atlas/extractor/sources/plans-scope.ts:634	73	-	exception	-	unchanged from 49372248:632	-	-
+atlas/extractor/sources/plans-scope.ts:649	73	-	exception	-	unchanged from 49372248:647	-	-
+atlas/extractor/sources/plans-scope.ts:846	77	-	exception	-	changed line, by MANUAL	koine#1084	-
+atlas/extractor/sources/plans-scope.ts:847	77	-	exception	-	unchanged from 49372248:847	-	-
+atlas/extractor/sources/plans-scope.ts:851	77	-	exception	-	unchanged from 49372248:851	-	-
+atlas/extractor/sources/plans-stage.ts:708	25	-	exception	-	unchanged from 49372248:705	-	-
+atlas/extractor/sources/plans-util.ts:29	15	-	exception	-	unchanged from 49372248:22	-	-
+atlas/extractor/sources/plans.ts:168	17	scope	generic	1	unchanged from 49372248:161	-	-
+atlas/extractor/sources/plans.ts:169	17	scope	generic	1	unchanged from 49372248:162	-	-
+atlas/extractor/sources/plans.ts:170	17	scope	generic	1	unchanged from 49372248:163	-	-
+atlas/extractor/sources/plans.ts:172	17	scope	generic	1	unchanged from 49372248:165	-	-
+atlas/extractor/sources/plans.ts:173	17	scope	generic	1	unchanged from 49372248:167	-	-
+atlas/extractor/sources/plans.ts:224	18	-	exception	-	unchanged from 49372248:218	-	-
+atlas/extractor/sources/plans.ts:254	19	-	exception	-	unchanged from 49372248:248	-	-
+atlas/extractor/sources/plans.ts:255	19	-	exception	-	unchanged from 49372248:249	-	-
+atlas/extractor/sources/plans.ts:370	20	-	exception	-	unchanged from 49372248:364	-	-
+atlas/extractor/sources/records.ts:203	54	records	generic	1	changed line, by MANUAL	koine#1084	-
+atlas/extractor/sources/records.ts:301	55	-	exception	-	unchanged from 49372248:294	-	-
+atlas/extractor/sources/records.ts:1340	56	-	exception	-	unchanged from 49372248:1333	-	-
+atlas/extractor/sources/records.ts:1405	57	-	exception	-	unchanged from 49372248:1398	-	-
+atlas/extractor/sources/records.ts:1428	57	-	exception	-	unchanged from 49372248:1421	-	-
+atlas/extractor/sources/records.ts:1954	58	-	exception	-	unchanged from 49372248:1947	-	-
+atlas/extractor/sources/records.ts:2250	59	-	exception	-	unchanged from 49372248:2243	-	-
+atlas/extractor/sources/stage-pages.ts:69	33	-	exception	-	unchanged from 49372248:67	-	-
+atlas/extractor/sources/stages.ts:139	28	-	exception	-	changed line, by MANUAL	koine#1084	-
+atlas/extractor/sources/stages.ts:140	28	-	exception	-	changed line, by MANUAL	koine#1084	-
+atlas/extractor/sources/stages.ts:141	28	-	exception	-	changed line, by MANUAL	koine#1084	-
+atlas/extractor/sources/stages.ts:142	28	-	exception	-	changed line, by MANUAL	koine#1084	-
+atlas/extractor/sources/stages.ts:143	28	-	exception	-	changed line, by MANUAL	koine#1084	-
+atlas/extractor/sources/stages.ts:159	29	-	exception	-	changed line, by MANUAL	koine#1084	-
+atlas/extractor/sources/stages.ts:161	31	-	exception	-	changed line, by MANUAL	koine#1084	-
+atlas/extractor/sources/stages.ts:163	31	-	exception	-	changed line, by MANUAL	koine#1084	-
+atlas/extractor/sources/status.ts:1401	40	-	exception	-	unchanged from 49372248:1396	-	-
+atlas/extractor/sources/status.ts:1409	40	-	exception	-	unchanged from 49372248:1404	-	-
+atlas/extractor/spec-gate.ts:86	78	-	exception	-	unchanged from 49372248:86	-	-
+atlas/extractor/spec-gate.ts:87	78	-	exception	-	unchanged from 49372248:87	-	-
+atlas/extractor/spec-gate.ts:88	78	-	exception	-	unchanged from 49372248:88	-	-
+atlas/extractor/spec-gate.ts:89	78	-	exception	-	unchanged from 49372248:89	-	-
+atlas/extractor/spec-gate.ts:90	78	-	exception	-	unchanged from 49372248:90	-	-
+atlas/extractor/spec-gate.ts:92	78	-	exception	-	unchanged from 49372248:92	-	-
+atlas/extractor/spec-gate.ts:93	78	-	exception	-	unchanged from 49372248:93	-	-
+atlas/extractor/spec-gate.ts:94	78	-	exception	-	unchanged from 49372248:94	-	-
+atlas/extractor/spec-gate.ts:95	78	-	exception	-	unchanged from 49372248:95	-	-
+atlas/extractor/spec-gate.ts:96	78	-	exception	-	unchanged from 49372248:96	-	-
+atlas/extractor/spec-gate.ts:97	78	-	exception	-	unchanged from 49372248:97	-	-
+atlas/extractor/spec-gate.ts:98	78	-	exception	-	unchanged from 49372248:98	-	-
+atlas/extractor/spec-gate.ts:99	78	-	exception	-	unchanged from 49372248:99	-	-
+atlas/extractor/spec-gate.ts:441	79	-	exception	-	unchanged from 49372248:441	-	-
+atlas/extractor/spec-gate.ts:445	79	-	exception	-	unchanged from 49372248:445	-	-
+atlas/extractor/spec-gate.ts:592	80	-	exception	-	unchanged from 49372248:592	-	-
+atlas/extractor/timeline.ts:470	44	-	exception	-	unchanged from 49372248:463	-	-
+atlas/extractor/timeline.ts:471	44	-	exception	-	unchanged from 49372248:464	-	-
+atlas/ledger/agent/worktree.ts:35	110	-	exception	-	unchanged from 49372248:35	-	-
+atlas/ledger/agent/worktree.ts:36	110	-	exception	-	unchanged from 49372248:36	-	-
+atlas/ledger/agent/worktree.ts:37	110	-	exception	-	unchanged from 49372248:37	-	-
+atlas/ledger/import/importer.ts:260	111	-	exception	-	unchanged from 49372248:260	-	-
+atlas/ledger/reconcile/records.ts:195	112	-	exception	-	unchanged from 49372248:195	-	-
+atlas/ledger/review/review.ts:99	113	-	exception	-	unchanged from 49372248:99	-	-
+atlas/ledger/test-service.ts:164	114	-	exception	-	unchanged from 49372248:164	-	-
+atlas/ledger/test-service.ts:179	114	-	exception	-	unchanged from 49372248:179	-	-
+atlas/ledger/test-service.ts:226	114	-	exception	-	unchanged from 49372248:226	-	-
+atlas/ledger/write/forms.ts:36	115	-	exception	-	unchanged from 49372248:36	-	-
+atlas/ledger/write/main.ts:96	116	-	exception	-	unchanged from 49372248:96	-	-
+atlas/replay/main.ts:75	120	-	exception	-	unchanged from 49372248:72	-	-
+atlas/replay/main.ts:244	121	-	exception	-	unchanged from 49372248:213	-	-
+atlas/replay/main.ts:246	121	-	exception	-	unchanged from 49372248:215	-	-
+atlas/replay/main.ts:623	123	-	exception	-	unchanged from 49372248:589	-	-
+atlas/replay/main.ts:651	124	-	exception	-	unchanged from 49372248:617	-	-
+atlas/replay/main.ts:767	141	-	exception	-	changed line, by MANUAL	koine#1084	-
+atlas/scripts/write-contract-golden.ts:33	126	-	exception	-	unchanged from 49372248:33	-	-
+atlas/scripts/write-contract-golden.ts:34	126	-	exception	-	unchanged from 49372248:34	-	-
+atlas/scripts/write-contract-golden.ts:35	126	-	exception	-	unchanged from 49372248:35	-	-
+atlas/scripts/write-contract-golden.ts:36	126	-	exception	-	unchanged from 49372248:36	-	-
+atlas/scripts/write-slice-golden.ts:41	127	-	exception	-	unchanged from 49372248:41	-	-
+atlas/shared/config.ts:34	82	site	exception	2	unchanged from 49372248:25	-	-
+atlas/shared/config.ts:36	82	site	exception	2	unchanged from 49372248:27	-	-
+atlas/shared/config.ts:37	82	site	exception	2	unchanged from 49372248:28	-	-
+atlas/shared/config.ts:39	82	site	exception	2	unchanged from 49372248:30	-	-
+atlas/shared/config.ts:40	82	site	exception	2	unchanged from 49372248:31	-	-
+atlas/shared/config.ts:42	82	site	exception	2	unchanged from 49372248:33	-	-
+atlas/shared/config.ts:43	82	site	exception	2	unchanged from 49372248:34	-	-
+atlas/shared/config.ts:45	82	site	exception	2	unchanged from 49372248:36	-	-
+atlas/shared/config.ts:46	82	site	exception	2	unchanged from 49372248:37	-	-
+atlas/shared/config.ts:48	82	site	exception	2	unchanged from 49372248:39	-	-
+atlas/shared/config.ts:55	82	site	exception	2	unchanged from 49372248:46	-	-
+atlas/shared/config.ts:57	82	site	exception	2	unchanged from 49372248:48	-	-
+atlas/shared/config.ts:58	82	site	exception	2	unchanged from 49372248:49	-	-
+atlas/shared/config.ts:60	82	site	exception	2	unchanged from 49372248:51	-	-
+atlas/shared/config.ts:61	82	site	exception	2	unchanged from 49372248:52	-	-
+atlas/shared/config.ts:63	82	site	exception	2	unchanged from 49372248:54	-	-
+atlas/shared/config.ts:64	82	site	exception	2	unchanged from 49372248:55	-	-
+atlas/shared/config.ts:66	82	site	exception	2	unchanged from 49372248:57	-	-
+atlas/shared/ids.ts:118	7	-	exception	-	unchanged from 49372248:110	-	-
+atlas/shared/ledger/guards.ts:440	117	-	exception	-	unchanged from 49372248:434	-	-
+atlas/shared/ledger/guards.ts:441	117	-	exception	-	unchanged from 49372248:435	-	-
+atlas/shared/ledger/guards.ts:442	117	-	exception	-	unchanged from 49372248:436	-	-
+atlas/shared/ledger/guards.ts:443	117	-	exception	-	unchanged from 49372248:437	-	-
+atlas/shared/ledger/next.ts:146	118	-	exception	-	unchanged from 49372248:146	-	-
+atlas/shared/ledger/next.ts:147	118	-	exception	-	unchanged from 49372248:147	-	-
+atlas/shared/ledger/next.ts:152	118	-	exception	-	unchanged from 49372248:152	-	-
+atlas/shared/replay.ts:168	9	-	exception	-	unchanged from 49372248:165	-	-
+atlas/slice/main.ts:257	128	-	exception	-	unchanged from 49372248:255	-	-
+atlas/slice/main.ts:264	129	-	exception	-	unchanged from 49372248:262	-	-
+atlas/src/lib/github.ts:11	98	-	exception	-	unchanged from 49372248:11	-	-
+atlas/src/lib/ledger.ts:87	99	-	exception	-	unchanged from 49372248:87	-	-
+atlas/src/views/lists/quality/model.ts:141	97	-	exception	-	unchanged from 49372248:141	-	-
+atlas/src/views/lists/quality/model.ts:142	97	-	exception	-	unchanged from 49372248:142	-	-
+atlas/src/views/roadmap/model.ts:66	96	-	exception	-	unchanged from 49372248:66	-	-
