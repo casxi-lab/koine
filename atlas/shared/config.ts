@@ -89,9 +89,10 @@ export const NEW_SLOTS: readonly Pick<ProjectStyle, 'color' | 'ink'>[] = [
 ];
 /**
  * The founded projects without a style below NEW_LANE that take their logo's colour instead of a slot of NEW_SLOTS
- * (OD-D413), with its ink; they take their lane, label and role as the others do (`projectStyles`). krino: light is the
- * tile of its logo (krino .github/assets/logo.svg, #6250D6), as the light steps of the five of STYLES are their logos';
- * dark is the reference palette's dark step of the same hue (slot 7, violet), as the five's are; white reaches 3:1 on both.
+ * (OD-D413), with its ink; an entry is added only by an owner's decision, the others follow OD-D358. They take their
+ * lane, label and role as the others do (`projectStyles`). krino: light is the tile of its logo (krino
+ * .github/assets/logo.svg, #6250D6), as the light steps of the five of STYLES are their logos'; dark is the reference
+ * palette's dark step of the same hue (slot 7, violet), as the five's are; white reaches 3:1 on both.
  */
 export const LOGO_COLORS: ReadonlyMap<ProjectId, Pick<ProjectStyle, 'color' | 'ink'>> = new Map([
   ['krino', { color: { light: '#6250d6', dark: '#9085e9' }, ink: { light: '#ffffff', dark: '#ffffff' } }],
