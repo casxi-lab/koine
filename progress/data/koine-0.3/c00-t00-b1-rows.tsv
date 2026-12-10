@@ -1,0 +1,500 @@
+no	subject	field	class	rule	judgment	disposition	written	note
+1	progress/history/koine/2026-11-17-founding.md	prs	b	b-none	b	none	-	-
+2	progress/history/koine/2026-11-17-founding.md	baseline	b	b-none	b	none	-	-
+3	progress/history/koine/2026-11-18-a00-t00-close.md	prs	c	c-line	P3	header-right	-	casxi-build#483: P3; casxi-build#484: P3; casxi-build#485: P3; casxi-build#486: P3; casxi-build#487: P3
+4	progress/history/koine/2026-11-18-a02-t01-batch1.md	budget_used	b	b-none	b	none	-	-
+5	progress/history/koine/2026-11-18-a02-t01-batch2.md	budget_used	b	b-none	b	none	-	-
+6	progress/history/koine/2026-11-18-a02-t01-start.md	baseline	c	c-line	B2	header-right	-	casxi-build@4d5d455: B2
+7	progress/history/koine/2026-11-18-a02-t01-start.md	findings	c	c-line	F1	header-right	-	DD-16: F1; DD-27: F1
+8	progress/history/koine/2026-11-18-c00-t00-batch1.md	prs	b	b-none	b	none	-	-
+9	progress/history/koine/2026-11-18-c00-t00-batch1.md	resolves	b	b-none	b	none	-	-
+10	progress/history/koine/2026-11-18-c00-t00-close.md	prs	b	b-none	b	none	-	-
+11	progress/history/koine/2026-11-18-c00-t00-close.md	budget_used	b	b-none	b	none	-	-
+12	progress/history/koine/2026-11-18-c00-t00-plan-change.md	task	a	a-backfill	a	backfill	koine/0.1/C00/T00	-
+13	progress/history/koine/2026-11-18-c00-t00-plan-change.md	prs	b	b-none	b	none	-	-
+14	progress/history/koine/2026-11-18-c00-t00-plan-change.md	baseline	a	a-backfill	a	backfill	koine@c0b177a8	-
+15	progress/history/koine/2026-11-18-c00-t00-start.md	baseline	c	c-line	B2	header-right	-	casxi-build@4d5d455: B2
+16	progress/history/koine/2026-11-18-c00-t00-start.md	resolves	b	b-none	b	none	-	-
+17	progress/history/koine/2026-11-18-g00-t00-batch1.md	prs	b	b-none	b	none	-	-
+18	progress/history/koine/2026-11-18-g00-t00-close.md	prs	b	b-none	b	none	-	-
+19	progress/history/koine/2026-11-18-g00-t00-close.md	budget_used	b	b-none	b	none	-	-
+20	progress/history/koine/2026-11-18-g00-t00-plan-change.md	baseline	a	a-backfill	a	backfill	koine@c3c7c028	-
+21	progress/history/koine/2026-11-18-g00-t00-start.md	baseline	c	c-line	B2	header-right	-	casxi-build@a569d1b: B2
+22	progress/history/koine/2026-11-18-g00-t00-start.md	artifacts	b	b-none	b	none	-	-
+23	progress/history/koine/2026-11-18-g00-t01-batch1.md	prs	b	b-none	b	none	-	-
+24	progress/history/koine/2026-11-18-g00-t01-close.md	prs	b	b-none	b	none	-	-
+25	progress/history/koine/2026-11-18-g00-t01-close.md	budget_used	b	b-none	b	none	-	-
+26	progress/history/koine/2026-11-18-g00-t01-start.md	baseline	c	c-line	B2	header-right	-	casxi-build@a569d1b: B2
+27	progress/history/koine/2026-11-18-g00-t02-batch1.md	prs	b	b-none	b	none	-	-
+28	progress/history/koine/2026-11-18-g00-t02-close.md	prs	b	b-none	b	none	-	-
+29	progress/history/koine/2026-11-18-g00-t02-close.md	budget_used	b	b-none	b	none	-	-
+30	progress/history/koine/2026-11-18-g00-t02-start.md	baseline	c	c-line	B2	header-right	-	casxi-build@a569d1b: B2
+31	progress/history/koine/2026-11-19-a01-t00-batch1.md	artifacts	c	c-line	A2	header-right	-	README.md: A2
+32	progress/history/koine/2026-11-19-a01-t00-batch1.md	budget_used	b	b-none	b	none	-	-
+33	progress/history/koine/2026-11-19-a01-t00-close.md	prs	c	c-line	P2	header-right	-	casxi-build#519: P2 (2026-11-19-a01-t00-batch1.md)
+34	progress/history/koine/2026-11-19-a01-t00-close.md	artifacts	c	c-line	A2	header-right	-	README.md: A2
+35	progress/history/koine/2026-11-19-a01-t00-close.md	budget_used	b	b-none	b	none	-	-
+36	progress/history/koine/2026-11-19-a01-t00-start.md	baseline	c	c-line	B2	header-right	-	casxi-build@c3894d6: B2
+37	progress/history/koine/2026-11-19-a01-t01-batch1.md	artifacts	c	c-line	A2	header-right	-	README.md: A2
+38	progress/history/koine/2026-11-19-a01-t01-batch1.md	budget_used	b	b-none	b	none	-	-
+39	progress/history/koine/2026-11-19-a01-t01-close.md	prs	c	c-line	P2	header-right	-	casxi-build#533: P2 (2026-11-19-a01-t01-batch1.md)
+40	progress/history/koine/2026-11-19-a01-t01-close.md	artifacts	c	c-line	A2	header-right	-	README.md: A2
+41	progress/history/koine/2026-11-19-a01-t01-close.md	budget_used	b	b-none	b	none	-	-
+42	progress/history/koine/2026-11-19-a01-t01-start.md	prs	b	b-none	b	none	-	-
+43	progress/history/koine/2026-11-19-a01-t01-start.md	resolves	c	c-line	R1	header-right	-	DD-27: R1
+44	progress/history/koine/2026-11-19-a02-t01-batch3.md	prs	c	c-line	P3	header-right	-	casxi-build#304: P3
+45	progress/history/koine/2026-11-19-a02-t01-batch3.md	budget_used	b	b-none	b	none	-	-
+46	progress/history/koine/2026-11-19-a02-t01-batch4.md	budget_used	b	b-none	b	none	-	-
+47	progress/history/koine/2026-11-19-a02-t01-batch5.md	budget_used	b	b-none	b	none	-	-
+48	progress/history/koine/2026-11-19-a02-t01-batch6.md	prs	c	c-line	P3	header-right	-	casxi-build#542: P3
+49	progress/history/koine/2026-11-19-a02-t01-batch6.md	budget_used	b	b-none	b	none	-	-
+50	progress/history/koine/2026-11-19-c00-t03-batch1.md	prs	b	b-none	b	none	-	-
+51	progress/history/koine/2026-11-19-c00-t03-batch1.md	resolves	c	c-line	R1	header-right	-	KD-212: R1
+52	progress/history/koine/2026-11-19-c00-t03-batch1.md	budget_used	b	b-none	b	none	-	-
+53	progress/history/koine/2026-11-19-c00-t03-batch2.md	prs	b	b-none	b	none	-	-
+54	progress/history/koine/2026-11-19-c00-t03-batch2.md	budget_used	b	b-none	b	none	-	-
+55	progress/history/koine/2026-11-19-c00-t03-close.md	prs	b	b-none	b	none	-	-
+56	progress/history/koine/2026-11-19-c00-t03-close.md	budget_used	b	b-none	b	none	-	-
+57	progress/history/koine/2026-11-19-g00-t03-batch1.md	prs	b	b-none	b	none	-	-
+58	progress/history/koine/2026-11-19-g00-t03-close.md	prs	b	b-none	b	none	-	-
+59	progress/history/koine/2026-11-19-g00-t03-close.md	budget_used	b	b-none	b	none	-	-
+60	progress/history/koine/2026-11-19-g00-t03-start.md	baseline	c	c-line	B2	header-right	-	casxi-build@a569d1b: B2
+61	progress/history/koine/2026-11-19-g00-t03-start.md	denominators	c	c-line	N1	header-right	-	D1: N1 (15)
+62	progress/history/koine/2026-11-19-g01-t00-start.md	prs	b	b-none	b	none	-	-
+63	progress/history/koine/2026-11-19-g01-t00-start.md	baseline	c	c-line	B2	header-right	-	casxi-build@a569d1b: B2
+64	progress/history/koine/2026-11-19-g01-t00-start.md	artifacts	c	c-line	A4;A5	header-right	-	progress/data/koine-0.1/g01-t00-d1-excluded.tsv: A4 (changed); progress/data/koine-0.1/g01-t00-d1-outside.tsv: A4 (changed); progress/data/koine-0.1/README.md: A5 (changed)
+65	progress/history/koine/2026-11-19-g01-t00-start.md	denominators	c	c-line	N1	header-right	-	D3: N1 (115)
+66	progress/history/koine/2026-11-20-a01-t04-batch1.md	prs	b	b-none	b	none	-	-
+67	progress/history/koine/2026-11-20-a01-t04-batch1.md	budget_used	b	b-none	b	none	-	-
+68	progress/history/koine/2026-11-20-a01-t04-close.md	prs	b	b-none	b	none	-	-
+69	progress/history/koine/2026-11-20-a01-t04-close.md	budget_used	b	b-none	b	none	-	-
+70	progress/history/koine/2026-11-20-a01-t04-plan-change.md	task	a	a-backfill	a	backfill	koine/0.1/A01/T04	-
+71	progress/history/koine/2026-11-20-a01-t04-plan-change.md	prs	b	b-none	b	none	-	-
+72	progress/history/koine/2026-11-20-a01-t04-plan-change.md	baseline	a	a-backfill	a	backfill	koine@c7ba27b7	-
+73	progress/history/koine/2026-11-20-a01-t04-start.md	resolves	b	b-none	b	none	-	-
+74	progress/history/koine/2026-11-20-a01-t04-start.md	denominators	c	c-line	N1	header-right	-	D1: N1 (4)
+75	progress/history/koine/2026-11-20-a01-t05-close.md	prs	b	b-none	b	none	-	-
+76	progress/history/koine/2026-11-20-a01-t05-close.md	artifacts	c	c-line	A3;A5	header-right	-	progress/data/koine-0.1/a01-t05-plan-change.tsv: A3; progress/data/koine-0.1/README.md: A5 (changed)
+77	progress/history/koine/2026-11-20-a01-t05-close.md	budget_used	b	b-none	b	none	-	-
+78	progress/history/koine/2026-11-20-a01-t05-plan-change.md	task	a	a-backfill	a	backfill	koine/0.1/A01/T05	-
+79	progress/history/koine/2026-11-20-a01-t05-plan-change.md	prs	b	b-none	b	none	-	-
+80	progress/history/koine/2026-11-20-a01-t05-plan-change.md	baseline	a	a-backfill	a	backfill	koine@8f8f2ea4	-
+81	progress/history/koine/2026-11-20-a02-t00-start.md	prs	b	b-none	b	none	-	-
+82	progress/history/koine/2026-11-20-a02-t02-dd71-plan-change.md	task	a	a-backfill	a	backfill	koine/0.1/A02/T02	-
+83	progress/history/koine/2026-11-20-a02-t02-dd71-plan-change.md	prs	b	b-none	b	none	-	-
+84	progress/history/koine/2026-11-20-a02-t02-dd71-plan-change.md	baseline	a	a-backfill	a	backfill	koine@88f2e1de	-
+85	progress/history/koine/2026-11-20-a02-t02-plan-change.md	task	a	a-backfill	a	backfill	koine/0.1/A02/T02	-
+86	progress/history/koine/2026-11-20-a02-t02-plan-change.md	prs	b	b-none	b	none	-	-
+87	progress/history/koine/2026-11-20-a02-t02-plan-change.md	baseline	a	a-backfill	a	backfill	koine@ad2567b9	-
+88	progress/history/koine/2026-11-20-g01-t00-close.md	prs	b	b-none	b	none	-	-
+89	progress/history/koine/2026-11-20-g01-t00-close.md	artifacts	c	c-line	A5	header-right	-	progress/data/koine-0.1/README.md: A5 (changed)
+90	progress/history/koine/2026-11-20-g01-t00-close.md	budget_used	b	b-none	b	none	-	-
+91	progress/history/koine/2026-11-20-g01-t01-batch1.md	prs	b	b-none	b	none	-	-
+92	progress/history/koine/2026-11-20-g01-t01-batch1.md	budget_used	b	b-none	b	none	-	-
+93	progress/history/koine/2026-11-20-g01-t01-batch2.md	prs	b	b-none	b	none	-	-
+94	progress/history/koine/2026-11-20-g01-t01-batch2.md	artifacts	c	c-line	A5	header-right	-	progress/data/koine-0.1/README.md: A5 (changed)
+95	progress/history/koine/2026-11-20-g01-t01-batch2.md	budget_used	b	b-none	b	none	-	-
+96	progress/history/koine/2026-11-20-g01-t01-batch3.md	prs	b	b-none	b	none	-	-
+97	progress/history/koine/2026-11-20-g01-t01-batch3.md	artifacts	c	c-line	A3	header-right	-	progress/data/koine-0.1/g01-t01-d3-session-rules.tsv: A3
+98	progress/history/koine/2026-11-20-g01-t01-batch3.md	budget_used	b	b-none	b	none	-	-
+99	progress/history/koine/2026-11-20-g01-t01-plan-change.md	task	a	a-backfill	a	backfill	koine/0.1/G01/T01	-
+100	progress/history/koine/2026-11-20-g01-t01-plan-change.md	prs	b	b-none	b	none	-	-
+101	progress/history/koine/2026-11-20-g01-t01-plan-change.md	baseline	a	a-backfill	a	backfill	koine@e3f885fc	-
+102	progress/history/koine/2026-11-20-g01-t01-plan-change.md	artifacts	c	c-line	A3	header-right	-	progress/data/koine-0.1/a01-t04-skill-steps-close.tsv: A3
+103	progress/history/koine/2026-11-20-g01-t01-start.md	baseline	c	c-line	B2	header-right	-	casxi-build@a569d1b: B2
+104	progress/history/koine/2026-11-21-a02-t00-batch1.md	artifacts	c	c-line	A3	header-right	-	progress/data/koine-0.1/a02-t00-checks.tsv: A3
+105	progress/history/koine/2026-11-21-a02-t00-batch1.md	budget_used	b	b-none	b	none	-	-
+106	progress/history/koine/2026-11-21-a02-t00-batch2.md	artifacts	c	c-line	A3;A2	header-right	-	progress/data/koine-0.1/a02-t00-lists.tsv: A3; README.md: A2
+107	progress/history/koine/2026-11-21-a02-t00-batch2.md	budget_used	b	b-none	b	none	-	-
+108	progress/history/koine/2026-11-21-a02-t00-close.md	prs	c	c-line	P2	header-right	-	casxi-build#572: P2 (2026-11-21-a02-t00-batch1.md); casxi-build#588: P2 (2026-11-21-a02-t00-batch2.md)
+109	progress/history/koine/2026-11-21-a02-t00-close.md	budget_used	b	b-none	b	none	-	-
+110	progress/history/koine/2026-11-21-dd94-dd89-plan-change.md	task	a	a-backfill	a	backfill	koine/0.1/A02/T04	-
+111	progress/history/koine/2026-11-21-dd94-dd89-plan-change.md	prs	b	b-none	b	none	-	-
+112	progress/history/koine/2026-11-21-dd94-dd89-plan-change.md	baseline	a	a-backfill	a	backfill	koine@c06e47d9;koine@85452625	-
+113	progress/history/koine/2026-11-21-findings-plan-change.md	task	a	a-backfill	a	backfill	koine/0.1/G02/T00	-
+114	progress/history/koine/2026-11-21-findings-plan-change.md	prs	b	b-none	b	none	-	-
+115	progress/history/koine/2026-11-21-findings-plan-change.md	baseline	a	a-backfill	a	backfill	koine@7364cd9c	-
+116	progress/history/koine/2026-11-21-g01-t01-close.md	prs	b	b-none	b	none	-	-
+117	progress/history/koine/2026-11-21-g01-t01-close.md	artifacts	c	c-line	A3	header-right	-	progress/data/koine-0.1/g01-t01-d3-agents-clauses.tsv: A3
+118	progress/history/koine/2026-11-21-g01-t01-close.md	budget_used	b	b-none	b	none	-	-
+119	progress/history/koine/2026-11-21-g02-t00-batch1.md	prs	b	b-none	b	none	-	-
+120	progress/history/koine/2026-11-21-g02-t00-batch1.md	budget_used	b	b-none	b	none	-	-
+121	progress/history/koine/2026-11-21-g02-t00-dd86-plan-change.md	task	a	a-backfill	a	backfill	koine/0.1/G02/T00	-
+122	progress/history/koine/2026-11-21-g02-t00-dd86-plan-change.md	prs	b	b-none	b	none	-	-
+123	progress/history/koine/2026-11-21-g02-t00-dd86-plan-change.md	baseline	a	a-backfill	a	backfill	koine@6d592015	-
+124	progress/history/koine/2026-11-21-g02-t00-start.md	artifacts	c	c-line	A5	header-right	-	progress/data/koine-0.1/README.md: A5 (changed)
+125	progress/history/koine/2026-11-21-g02-t00-start.md	denominators	c	c-line	N1	header-right	-	D2: N1 (5); D4: N1 (12)
+126	progress/history/koine/2026-11-22-a01-t02-start.md	prs	b	b-none	b	none	-	-
+127	progress/history/koine/2026-11-22-a02-t02-close.md	budget_used	b	b-none	b	none	-	-
+128	progress/history/koine/2026-11-22-a02-t02-start.md	prs	b	b-none	b	none	-	-
+129	progress/history/koine/2026-11-22-a02-t04-close.md	prs	c	c-line	P3	header-right	-	casxi-build#580: P3; casxi-build#588: P3; casxi-build#592: P3; casxi-build#595: P3; casxi-build#599: P3
+130	progress/history/koine/2026-11-22-a02-t04-close.md	budget_used	b	b-none	b	none	-	-
+131	progress/history/koine/2026-11-22-a02-t04-plan-change.md	task	a	a-backfill	a	backfill	koine/0.1/A02/T04	-
+132	progress/history/koine/2026-11-22-a02-t04-plan-change.md	prs	b	b-none	b	none	-	-
+133	progress/history/koine/2026-11-22-a02-t04-plan-change.md	baseline	a	a-backfill	a	backfill	koine@120fde78	-
+134	progress/history/koine/2026-11-22-a02-t04-plan-change.md	artifacts	c	c-line	A5	header-right	-	progress/data/koine-0.1/README.md: A5 (changed)
+135	progress/history/koine/2026-11-22-a02-t04-start.md	prs	b	b-none	b	none	-	-
+136	progress/history/koine/2026-11-22-c00-t02-batch1.md	prs	b	b-none	b	none	-	-
+137	progress/history/koine/2026-11-22-c00-t02-batch1.md	artifacts	c	c-line	A3	header-right	-	progress/data/koine-0.1/c00-t02-d1-rows.tsv: A3
+138	progress/history/koine/2026-11-22-c00-t02-batch2.md	prs	b	b-none	b	none	-	-
+139	progress/history/koine/2026-11-22-c00-t02-batch2.md	artifacts	c	c-line	A3	header-right	-	plans/kosmo-0.1.md: A3; progress/data/koine-0.1/c00-t02-d1-rows.tsv: A3
+140	progress/history/koine/2026-11-22-c00-t02-start.md	prs	b	b-none	b	none	-	-
+141	progress/history/koine/2026-11-22-c00-t04-close.md	prs	b	b-none	b	none	-	-
+142	progress/history/koine/2026-11-22-c00-t04-close.md	budget_used	b	b-none	b	none	-	-
+143	progress/history/koine/2026-11-22-g02-t00-batch2.md	prs	b	b-none	b	none	-	-
+144	progress/history/koine/2026-11-22-g02-t00-batch2.md	budget_used	b	b-none	b	none	-	-
+145	progress/history/koine/2026-11-22-g02-t00-close.md	prs	b	b-none	b	none	-	-
+146	progress/history/koine/2026-11-22-g02-t00-close.md	artifacts	c	c-line	A3;A5	header-right	-	progress/data/koine-0.1/g02-t00-d3-places.tsv: A3; progress/data/koine-0.1/g02-t00-d4-steprefs.tsv: A3; progress/data/koine-0.1/README.md: A5 (changed)
+147	progress/history/koine/2026-11-22-g02-t00-close.md	resolves	c	c-line	R1	header-right	-	DD-100: R1
+148	progress/history/koine/2026-11-22-g02-t00-close.md	budget_used	b	b-none	b	none	-	-
+149	progress/history/koine/2026-11-23-a01-t02-batch1.md	artifacts	c	c-line	A3;A2	header-right	-	progress/data/koine-0.1/a01-t02-d1-files.tsv: A3; README.md: A2
+150	progress/history/koine/2026-11-23-a01-t02-batch1.md	budget_used	b	b-none	b	none	-	-
+151	progress/history/koine/2026-11-23-a01-t02-close.md	prs	c	c-line	P2;P3	header-right	-	casxi-build#636: P2 (2026-11-23-a01-t02-batch1.md); casxi-build#640: P3
+152	progress/history/koine/2026-11-23-a01-t02-close.md	artifacts	c	c-line	A2	header-right	-	README.md: A2
+153	progress/history/koine/2026-11-23-a01-t02-close.md	budget_used	b	b-none	b	none	-	-
+154	progress/history/koine/2026-11-23-c00-t01-start.md	artifacts	c	c-line	A4	header-right	-	progress/data/koine-0.1/c00-t01-d2-values.tsv: A4 (changed)
+155	progress/history/koine/2026-11-23-c00-t02-batch3.md	prs	b	b-none	b	none	-	-
+156	progress/history/koine/2026-11-23-c00-t02-batch3.md	artifacts	c	c-line	A3	header-right	-	plans/kyto-0.1.md: A3; progress/data/koine-0.1/c00-t02-d1-rows.tsv: A3
+157	progress/history/koine/2026-11-23-c00-t02-close.md	prs	b	b-none	b	none	-	-
+158	progress/history/koine/2026-11-23-c00-t02-close.md	resolves	c	c-line	R1	header-right	-	KD-233: R1
+159	progress/history/koine/2026-11-23-c00-t02-close.md	budget_used	b	b-none	b	none	-	-
+160	progress/history/koine/2026-11-24-0.2-instantiation.md	prs	b	b-none	b	none	-	-
+161	progress/history/koine/2026-11-24-0.2-instantiation.md	baseline	b	b-none	b	none	-	-
+162	progress/history/koine/2026-11-24-0.2-instantiation.md	artifacts	c	c-line	A5	header-right	-	progress/data/koine-0.2/README.md: A5 (changed)
+163	progress/history/koine/2026-11-24-a00-t01-batch1.md	budget_used	b	b-none	b	none	-	-
+164	progress/history/koine/2026-11-24-a00-t01-close.md	prs	c	c-line	P1	header-right	-	casxi-build#664: P1 (added this record)
+165	progress/history/koine/2026-11-24-a00-t01-plan-change.md	task	a	a-backfill	a	backfill	koine/0.1/A00/T01	-
+166	progress/history/koine/2026-11-24-a00-t01-plan-change.md	prs	b	b-none	b	none	-	-
+167	progress/history/koine/2026-11-24-a00-t01-plan-change.md	baseline	a	a-backfill	a	backfill	koine@735923c8	-
+168	progress/history/koine/2026-11-24-a00-t01-plan-change.md	findings	b	b-none	b	none	-	-
+169	progress/history/koine/2026-11-24-a01-t03-close.md	artifacts	c	c-line	A2	header-right	-	README.md: A2
+170	progress/history/koine/2026-11-24-a01-t03-close.md	budget_used	b	b-none	b	none	-	-
+171	progress/history/koine/2026-11-24-a01-t03-start.md	prs	b	b-none	b	none	-	-
+172	progress/history/koine/2026-11-24-a01-t03-start.md	resolves	c	c-line	R1	header-right	-	DD-29: R1; DD-109: R1
+173	progress/history/koine/2026-11-24-a02-t01-close.md	prs	b	b-none	b	none	-	-
+174	progress/history/koine/2026-11-24-a02-t01-close.md	budget_used	b	b-none	b	none	-	-
+175	progress/history/koine/2026-11-24-a02-t03-close.md	artifacts	c	c-line	A3	header-right	-	progress/data/koine-0.1/a02-t03-d1-codes.tsv: A3; progress/data/koine-0.1/a02-t03-d4-codes.tsv: A3
+176	progress/history/koine/2026-11-24-a02-t03-close.md	budget_used	b	b-none	b	none	-	-
+177	progress/history/koine/2026-11-24-c00-t01-batch1.md	prs	b	b-none	b	none	-	-
+178	progress/history/koine/2026-11-24-c00-t01-batch1.md	artifacts	c	c-line	A3;A5	header-right	-	progress/data/koine-0.1/c00-t01-d1-files.tsv: A3; progress/data/koine-0.1/c00-t01-d2-values.tsv: A3; progress/data/koine-0.1/README.md: A5 (changed)
+179	progress/history/koine/2026-11-24-c00-t01-close.md	prs	b	b-none	b	none	-	-
+180	progress/history/koine/2026-11-24-c00-t01-close.md	artifacts	c	c-line	A5	header-right	-	progress/data/koine-0.1/README.md: A5 (changed)
+181	progress/history/koine/2026-11-24-c00-t01-close.md	budget_used	b	b-none	b	none	-	-
+182	progress/history/koine/2026-11-25-a00-t00-batch1.md	prs	b	b-none	b	none	-	-
+183	progress/history/koine/2026-11-25-a00-t00-batch1.md	artifacts	c	c-line	A3	header-right	-	progress/data/koine-0.2/a00-t00-d1-warnings.tsv: A3
+184	progress/history/koine/2026-11-25-a00-t00-batch1.md	budget_used	b	b-none	b	none	-	-
+185	progress/history/koine/2026-11-25-a00-t00-close.md	prs	c	c-line	P1	header-right	-	casxi-build#690: P1 (added this record)
+186	progress/history/koine/2026-11-25-a00-t00-close.md	artifacts	c	c-line	A3	header-right	-	progress/data/koine-0.2/a00-t00-b1-tests.tsv: A3
+187	progress/history/koine/2026-11-25-a00-t00-close.md	budget_used	b	b-none	b	none	-	-
+188	progress/history/koine/2026-11-25-a00-t00-start.md	prs	b	b-none	b	none	-	-
+189	progress/history/koine/2026-11-25-a00-t00-start.md	artifacts	c	c-line	A5	header-right	-	progress/data/koine-0.2/README.md: A5 (changed)
+190	progress/history/koine/2026-11-25-a00-t00-start.md	resolves	c	c-line	R1	header-right	-	DD-116: R1; DD-117: R1
+191	progress/history/koine/2026-11-25-dd117-plan-change.md	task	a	a-backfill	a	backfill	koine/0.2/A01/T03	-
+192	progress/history/koine/2026-11-25-dd117-plan-change.md	tasks	c	c-line	T1	header-right	-	koine/0.2/A01/T00: T1
+193	progress/history/koine/2026-11-25-dd117-plan-change.md	baseline	a	a-backfill	a	backfill	koine@287e5dad	-
+194	progress/history/koine/2026-11-25-g00-t00-batch1.md	prs	b	b-none	b	none	-	-
+195	progress/history/koine/2026-11-25-g00-t00-batch1.md	artifacts	c	c-line	A3;A5	header-right	-	progress/data/koine-0.2/instantiation-conflicts.tsv: A3; progress/data/koine-0.2/README.md: A5 (changed)
+196	progress/history/koine/2026-11-25-g00-t00-batch1.md	budget_used	b	b-none	b	none	-	-
+197	progress/history/koine/2026-11-25-g00-t00-close.md	prs	b	b-none	b	none	-	-
+198	progress/history/koine/2026-11-25-g00-t00-close.md	artifacts	c	c-line	A1;A5	backfill	CONTRIBUTING.md;docs/governance/tracking.md;plans/koine.md	CONTRIBUTING.md: A1 (changed); docs/governance/tracking.md: A1 (changed); plans/koine.md: A1 (changed); progress/data/koine-0.2/README.md: A5 (changed)
+199	progress/history/koine/2026-11-25-g00-t00-close.md	budget_used	b	b-none	b	none	-	-
+200	progress/history/koine/2026-11-25-g00-t00-plan-change.md	task	a	a-backfill	a	backfill	koine/0.2/C00/T00	-
+201	progress/history/koine/2026-11-25-g00-t00-plan-change.md	tasks	c	c-line	T1	header-right	-	koine/0.2/G00/T00: T1
+202	progress/history/koine/2026-11-25-g00-t00-plan-change.md	baseline	a	a-backfill	a	backfill	koine@1ce5c39a	-
+203	progress/history/koine/2026-11-25-g00-t00-plan-change.md	artifacts	c	c-line	A5	header-right	-	progress/data/koine-0.2/README.md: A5 (changed)
+204	progress/history/koine/2026-11-25-g00-t00-start.md	artifacts	c	c-line	A4;A5	header-right	-	progress/data/koine-0.2/instantiation-conflicts.tsv: A4; progress/data/koine-0.2/README.md: A5 (changed)
+205	progress/history/koine/2026-11-25-g00-t02-start.md	prs	b	b-none	b	none	-	-
+206	progress/history/koine/2026-11-25-g00-t02-start.md	artifacts	c	c-line	A5	header-right	-	progress/data/koine-0.2/README.md: A5 (changed)
+207	progress/history/koine/2026-11-28-a00-t01-batch1.md	prs	b	b-none	b	none	-	-
+208	progress/history/koine/2026-11-28-a00-t01-batch1.md	artifacts	c	c-line	A3;A5	header-right	-	progress/data/koine-0.2/a00-t01-d3-differences.tsv: A3; progress/data/koine-0.2/README.md: A5 (changed)
+209	progress/history/koine/2026-11-28-a00-t01-batch1.md	budget_used	b	b-none	b	none	-	-
+210	progress/history/koine/2026-11-28-a00-t01-batch2.md	prs	b	b-none	b	none	-	-
+211	progress/history/koine/2026-11-28-a00-t01-batch2.md	artifacts	c	c-line	A3;A5	header-right	-	progress/data/koine-0.2/a00-t01-d1-items.tsv: A3; progress/data/koine-0.2/README.md: A5 (changed)
+212	progress/history/koine/2026-11-28-a00-t01-batch2.md	budget_used	b	b-none	b	none	-	-
+213	progress/history/koine/2026-11-28-a00-t01-close.md	prs	c	c-line	P1	header-right	-	casxi-build#745: P1 (added this record)
+214	progress/history/koine/2026-11-28-a00-t01-close.md	budget_used	b	b-none	b	none	-	-
+215	progress/history/koine/2026-11-28-a00-t01-start.md	prs	b	b-none	b	none	-	-
+216	progress/history/koine/2026-11-28-a00-t01-start.md	artifacts	c	c-line	A5	header-right	-	progress/data/koine-0.2/README.md: A5 (changed)
+217	progress/history/koine/2026-11-28-dd142-dd143-plan-change.md	task	a	a-backfill	a	backfill	koine/0.2/A00/T01	-
+218	progress/history/koine/2026-11-28-dd142-dd143-plan-change.md	baseline	a	a-backfill	a	backfill	koine@91adf962	-
+219	progress/history/koine/2026-11-28-dd142-dd143-plan-change.md	artifacts	c	c-line	A5	header-right	-	progress/data/koine-0.2/README.md: A5 (changed)
+220	progress/history/koine/2026-11-28-g00-t01-start.md	artifacts	c	c-line	A5	header-right	-	progress/data/koine-0.2/README.md: A5 (changed)
+221	progress/history/koine/2026-11-28-g00-t02-b2-plan-change.md	task	a	a-backfill	a	backfill	koine/0.2/G00/T02	-
+222	progress/history/koine/2026-11-28-g00-t02-b2-plan-change.md	baseline	a	a-backfill	a	backfill	koine@8977aa64;koine@287e5dad	-
+223	progress/history/koine/2026-11-28-g00-t02-b2-plan-change.md	artifacts	c	c-line	A3;A5	header-right	-	progress/data/koine-0.2/g00-t02-d2-known.tsv: A3; progress/data/koine-0.2/README.md: A5 (changed)
+224	progress/history/koine/2026-11-28-g00-t02-batch1.md	prs	b	b-none	b	none	-	-
+225	progress/history/koine/2026-11-28-g00-t02-batch1.md	artifacts	c	c-line	A5	header-right	-	progress/data/koine-0.2/README.md: A5 (changed)
+226	progress/history/koine/2026-11-28-g00-t02-batch1.md	budget_used	b	b-none	b	none	-	-
+227	progress/history/koine/2026-11-28-g00-t02-close.md	prs	b	b-none	b	none	-	-
+228	progress/history/koine/2026-11-28-g00-t02-close.md	artifacts	c	c-line	A1;A3	backfill	docs/governance/documents.md;docs/governance/metadata.md;templates/task-start.md	docs/governance/documents.md: A1 (changed); docs/governance/metadata.md: A1 (changed); progress/data/koine-0.2/g00-t02-b1-d2-outside.tsv: A3; progress/data/koine-0.2/g00-t02-d2-known.tsv: A3; templates/task-start.md: A1 (changed)
+229	progress/history/koine/2026-11-28-g00-t02-close.md	budget_used	b	b-none	b	none	-	-
+230	progress/history/koine/2026-11-30-a01-t00-batch1.md	prs	b	b-none	b	none	-	-
+231	progress/history/koine/2026-11-30-a01-t00-batch1.md	budget_used	b	b-none	b	none	-	-
+232	progress/history/koine/2026-11-30-a01-t00-batch2.md	prs	b	b-none	b	none	-	-
+233	progress/history/koine/2026-11-30-a01-t00-batch2.md	budget_used	b	b-none	b	none	-	-
+234	progress/history/koine/2026-11-30-a01-t00-start.md	artifacts	c	c-line	A5	header-right	-	progress/data/koine-0.2/README.md: A5 (changed)
+235	progress/history/koine/2026-11-30-dd138-dd139-dd144-dd145-dd154-dd161-plan-change.md	baseline	a	a-backfill	a	backfill	koine@72e1fdab	-
+236	progress/history/koine/2026-11-30-dd138-dd139-dd144-dd145-dd154-dd161-plan-change.md	artifacts	b	b-none	b	none	-	-
+237	progress/history/koine/2026-11-30-g00-t01-b1-plan-change.md	task	a	a-backfill	a	backfill	koine/0.2/G00/T01	-
+238	progress/history/koine/2026-11-30-g00-t01-b1-plan-change.md	baseline	a	a-backfill	a	backfill	koine@959e5ec2;koine@8977aa64	-
+239	progress/history/koine/2026-11-30-g00-t01-b1-plan-change.md	artifacts	b	b-none	b	none	-	-
+240	progress/history/koine/2026-11-30-g00-t01-batch1.md	prs	b	b-none	b	none	-	-
+241	progress/history/koine/2026-11-30-g00-t01-batch1.md	artifacts	b	b-none	b	none	-	-
+242	progress/history/koine/2026-11-30-g00-t01-batch1.md	budget_used	b	b-none	b	none	-	-
+243	progress/history/koine/2026-11-30-g00-t01-close.md	prs	b	b-none	b	none	-	-
+244	progress/history/koine/2026-11-30-g00-t01-close.md	budget_used	b	b-none	b	none	-	-
+245	progress/history/koine/2026-11-30-g01-t00-batch1.md	prs	b	b-none	b	none	-	-
+246	progress/history/koine/2026-11-30-g01-t00-batch1.md	budget_used	b	b-none	b	none	-	-
+247	progress/history/koine/2026-11-30-g01-t00-start.md	artifacts	c	c-line	A5	header-right	-	progress/data/koine-0.2/README.md: A5 (changed)
+248	progress/history/koine/2026-11-30-g01-t00-start.md	resolves	c	c-line	R1	header-right	-	DD-164: R1
+249	progress/history/koine/2026-12-01-a01-t00-close.md	prs	b	b-none	b	none	-	-
+250	progress/history/koine/2026-12-01-a01-t00-close.md	budget_used	b	b-none	b	none	-	-
+251	progress/history/koine/2026-12-01-a01-t01-batch1.md	prs	b	b-none	b	none	-	-
+252	progress/history/koine/2026-12-01-a01-t01-batch1.md	budget_used	b	b-none	b	none	-	-
+253	progress/history/koine/2026-12-01-a01-t01-batch2.md	prs	b	b-none	b	none	-	-
+254	progress/history/koine/2026-12-01-a01-t01-batch2.md	budget_used	b	b-none	b	none	-	-
+255	progress/history/koine/2026-12-01-a01-t01-close.md	prs	b	b-none	b	none	-	-
+256	progress/history/koine/2026-12-01-a01-t01-close.md	budget_used	b	b-none	b	none	-	-
+257	progress/history/koine/2026-12-01-a01-t03-batch1.md	prs	b	b-none	b	none	-	-
+258	progress/history/koine/2026-12-01-a01-t03-batch1.md	budget_used	b	b-none	b	none	-	-
+259	progress/history/koine/2026-12-01-a01-t03-close.md	prs	b	b-none	b	none	-	-
+260	progress/history/koine/2026-12-01-a01-t03-close.md	budget_used	b	b-none	b	none	-	-
+261	progress/history/koine/2026-12-01-a01-t03-start.md	artifacts	b	b-none	b	none	-	-
+262	progress/history/koine/2026-12-01-atlas-control-console.md	baseline	a	a-backfill	a	backfill	koine@22e4278c	-
+263	progress/history/koine/2026-12-01-data-layer.md	prs	b	b-none	b	none	-	-
+264	progress/history/koine/2026-12-01-data-layer.md	baseline	a	a-backfill	a	backfill	koine@036c1059	-
+265	progress/history/koine/2026-12-01-g01-t00-batch2.md	prs	b	b-none	b	none	-	-
+266	progress/history/koine/2026-12-01-g01-t00-batch2.md	budget_used	b	b-none	b	none	-	-
+267	progress/history/koine/2026-12-01-g01-t00-batch3.md	prs	b	b-none	b	none	-	-
+268	progress/history/koine/2026-12-01-g01-t00-batch3.md	budget_used	b	b-none	b	none	-	-
+269	progress/history/koine/2026-12-01-g01-t00-batch4.md	prs	b	b-none	b	none	-	-
+270	progress/history/koine/2026-12-01-g01-t00-batch4.md	budget_used	b	b-none	b	none	-	-
+271	progress/history/koine/2026-12-01-g01-t00-close.md	prs	b	b-none	b	none	-	-
+272	progress/history/koine/2026-12-01-g01-t00-close.md	budget_used	b	b-none	b	none	-	-
+273	progress/history/koine/2026-12-01-g01-t00-dd138-plan-change.md	task	a	a-backfill	a	backfill	koine/0.2/G01/T00	-
+274	progress/history/koine/2026-12-01-g01-t00-dd138-plan-change.md	prs	b	b-none	b	none	-	-
+275	progress/history/koine/2026-12-01-g01-t00-dd138-plan-change.md	baseline	a	a-backfill	a	backfill	koine@4b001855	-
+276	progress/history/koine/2026-12-01-g01-t00-dd138-plan-change.md	artifacts	c	c-line	A3;A5	header-right	-	progress/data/koine-0.2/g01-t00-d4-citations.tsv: A3; progress/data/koine-0.2/README.md: A5 (changed)
+277	progress/history/koine/2026-12-01-g01-t00-dd138-plan-change.md	resolves	b	b-none	b	none	-	-
+278	progress/history/koine/2026-12-02-a01-t02-batch1.md	budget_used	b	b-none	b	none	-	-
+279	progress/history/koine/2026-12-02-a01-t02-batch2.md	budget_used	b	b-none	b	none	-	-
+280	progress/history/koine/2026-12-02-a01-t02-batch3.md	budget_used	b	b-none	b	none	-	-
+281	progress/history/koine/2026-12-02-a01-t02-close.md	prs	b	b-none	b	none	-	-
+282	progress/history/koine/2026-12-02-a01-t02-close.md	budget_used	b	b-none	b	none	-	-
+283	progress/history/koine/2026-12-02-c00-t00-batch2.md	prs	b	b-none	b	none	-	-
+284	progress/history/koine/2026-12-02-c00-t00-batch2.md	budget_used	b	b-none	b	none	-	-
+285	progress/history/koine/2026-12-02-c00-t00-close.md	prs	b	b-none	b	none	-	-
+286	progress/history/koine/2026-12-02-c00-t00-close.md	budget_used	b	b-none	b	none	-	-
+287	progress/history/koine/2026-12-02-c00-t00-plan-change.md	task	a	a-backfill	a	backfill	koine/0.2/C00/T00	-
+288	progress/history/koine/2026-12-02-c00-t00-plan-change.md	prs	b	b-none	b	none	-	-
+289	progress/history/koine/2026-12-02-c00-t00-plan-change.md	baseline	a	a-backfill	a	backfill	koine@a86972a2	-
+290	progress/history/koine/2026-12-02-c00-t00-start.md	prs	b	b-none	b	none	-	-
+291	progress/history/koine/2026-12-02-c00-t00-start.md	artifacts	c	c-line	A5	header-right	-	progress/data/koine-0.2/README.md: A5 (changed)
+292	progress/history/koine/2026-12-02-c00-t00-stop.md	prs	b	b-none	b	none	-	-
+293	progress/history/koine/2026-12-02-c00-t00-stop.md	budget_used	b	b-none	b	none	-	-
+294	progress/history/koine/2026-12-02-checkpoint-v0.2.0.md	artifacts	b	b-none	b	none	-	-
+295	progress/history/koine/2026-12-03-0.3-instantiation.md	prs	b	b-none	b	none	-	-
+296	progress/history/koine/2026-12-03-0.3-instantiation.md	baseline	b	b-none	b	none	-	-
+297	progress/history/koine/2026-12-03-0.3-instantiation.md	artifacts	c	c-line	A5	header-right	-	progress/data/koine-0.3/README.md: A5 (changed)
+298	progress/history/koine/2026-12-03-a00-t00-batch1.md	prs	c	c-line	P2	header-right	-	casxi-build#868: P2 (2026-12-04-a00-t00-close.md)
+299	progress/history/koine/2026-12-03-a00-t00-batch1.md	budget_used	b	b-none	b	none	-	-
+300	progress/history/koine/2026-12-03-a00-t00-plan-change.md	task	a	a-backfill	a	backfill	koine/0.3/A00/T00	-
+301	progress/history/koine/2026-12-03-a00-t00-plan-change.md	baseline	a	a-backfill	a	backfill	koine@6d430013;koine@d795676b	-
+302	progress/history/koine/2026-12-03-a00-t00-start.md	artifacts	c	c-line	A4	header-right	-	progress/data/koine-0.3/instantiation-inferences.tsv: A4
+303	progress/history/koine/2026-12-03-a04-t00-batch1.md	budget_used	a	a-backfill	a	backfill	1	-
+304	progress/history/koine/2026-12-03-a04-t00-batch2.md	budget_used	a	a-backfill	a	backfill	2	-
+305	progress/history/koine/2026-12-03-a04-t00-start.md	resolves	c	c-line	R1	header-right	-	DD-184: R1
+306	progress/history/koine/2026-12-03-c00-t02-t04-plan-change.md	task	a	a-backfill	a	backfill	koine/0.3/C00/T02	-
+307	progress/history/koine/2026-12-03-c00-t02-t04-plan-change.md	tasks	c	c-line	T1	header-right	-	koine/0.3/G00/T00: T1
+308	progress/history/koine/2026-12-03-c00-t02-t04-plan-change.md	baseline	a	a-backfill	a	backfill	koine@6d430013	-
+309	progress/history/koine/2026-12-03-c00-t02-t04-plan-change.md	artifacts	c	c-line	A5	header-right	-	progress/data/koine-0.3/README.md: A5 (changed)
+310	progress/history/koine/2026-12-03-flex-line-plan-change.md	prs	b	b-none	b	none	-	-
+311	progress/history/koine/2026-12-03-flex-line-plan-change.md	baseline	a	a-backfill	a	backfill	koine@f04bb6ce	-
+312	progress/history/koine/2026-12-03-flex-line-plan-change.md	resolves	b	b-none	b	none	-	-
+313	progress/history/koine/2026-12-03-g00-t00-batch1.md	prs	b	b-none	b	none	-	-
+314	progress/history/koine/2026-12-03-g00-t00-batch1.md	artifacts	c	c-line	A5	header-right	-	progress/data/koine-0.3/README.md: A5 (changed)
+315	progress/history/koine/2026-12-03-g00-t00-batch1.md	budget_used	b	b-none	b	none	-	-
+316	progress/history/koine/2026-12-03-g00-t00-close.md	prs	b	b-none	b	none	-	-
+317	progress/history/koine/2026-12-03-g00-t00-close.md	artifacts	c	c-line	A5	header-right	-	progress/data/koine-0.3/README.md: A5 (changed)
+318	progress/history/koine/2026-12-03-g00-t00-close.md	budget_used	b	b-none	b	none	-	-
+319	progress/history/koine/2026-12-03-g00-t00-start.md	artifacts	b	b-none	b	none	-	-
+320	progress/history/koine/2026-12-03-g00-t00-start.md	denominators	c	c-line	N1	header-right	-	D1: N1 (64)
+321	progress/history/koine/2026-12-03-g00-t02-batch1.md	prs	b	b-none	b	none	-	-
+322	progress/history/koine/2026-12-03-g00-t02-batch1.md	artifacts	c	c-line	A5	header-right	-	progress/data/koine-0.3/README.md: A5 (changed)
+323	progress/history/koine/2026-12-03-g00-t02-batch1.md	budget_used	b	b-none	b	none	-	-
+324	progress/history/koine/2026-12-03-g00-t02-start.md	artifacts	c	c-line	A4	header-right	-	progress/data/koine-0.3/ledger-findings-reassign.tsv: A4; progress/data/koine-0.3/ledger-review-notes.tsv: A4
+325	progress/history/koine/2026-12-03-g00-t02-start.md	denominators	c	c-line	N1	header-right	-	D1: N1 (24)
+326	progress/history/koine/2026-12-03-g00-t05-batch1.md	prs	b	b-none	b	none	-	-
+327	progress/history/koine/2026-12-03-g00-t05-batch1.md	artifacts	c	c-line	A3;A5	header-right	-	progress/data/koine-0.3/g00-t05-denominators.tsv: A3; progress/data/koine-0.3/README.md: A5 (changed)
+328	progress/history/koine/2026-12-03-g00-t05-batch1.md	budget_used	b	b-none	b	none	-	-
+329	progress/history/koine/2026-12-03-g00-t05-start.md	artifacts	c	c-line	A4	header-right	-	progress/data/koine-0.3/ledger-findings-reassign.tsv: A4
+330	progress/history/koine/2026-12-03-g01-t00-close.md	prs	b	b-none	b	none	-	-
+331	progress/history/koine/2026-12-03-g01-t00-close.md	artifacts	c	c-line	A5	header-right	-	progress/data/koine-0.3/README.md: A5 (changed)
+332	progress/history/koine/2026-12-03-g01-t00-close.md	findings	b	b-none	b	none	-	-
+333	progress/history/koine/2026-12-03-g01-t00-close.md	budget_used	b	b-none	b	none	-	-
+334	progress/history/koine/2026-12-03-g01-t00-start.md	prs	b	b-none	b	none	-	-
+335	progress/history/koine/2026-12-03-ledger-plan-change.md	baseline	a	a-backfill	a	backfill	koine@158e0551	-
+336	progress/history/koine/2026-12-03-ledger-plan-change.md	artifacts	b	b-none	b	none	-	-
+337	progress/history/koine/2026-12-03-org-actions-landing-grammar.md	baseline	a	a-backfill	a	backfill	koine@102e55a2	-
+338	progress/history/koine/2026-12-04-a00-t00-close.md	budget_used	b	b-none	b	none	-	-
+339	progress/history/koine/2026-12-04-a00-t00-plan-change.md	task	a	a-backfill	a	backfill	koine/0.3/A00/T00	-
+340	progress/history/koine/2026-12-04-a00-t00-plan-change.md	prs	b	b-none	b	none	-	-
+341	progress/history/koine/2026-12-04-a00-t00-plan-change.md	baseline	a	a-backfill	a	backfill	koine@efe43471	-
+342	progress/history/koine/2026-12-04-a00-t00-plan-change.md	artifacts	b	b-none	b	none	-	-
+343	progress/history/koine/2026-12-04-a00-t01-plan-change.md	task	a	a-backfill	a	backfill	koine/0.3/A00/T01	-
+344	progress/history/koine/2026-12-04-a00-t01-plan-change.md	baseline	a	a-backfill	a	backfill	koine@193d0290	-
+345	progress/history/koine/2026-12-04-a01-t00-batch1.md	artifacts	c	c-line	A3	header-right	-	progress/data/koine-0.3/a01-t00-d2.tsv: A3
+346	progress/history/koine/2026-12-04-a01-t00-batch1.md	budget_used	b	b-none	b	none	-	-
+347	progress/history/koine/2026-12-04-a01-t00-batch2.md	artifacts	c	c-line	A1	backfill	CONTRIBUTING.md	CONTRIBUTING.md: A1 (changed); deleted since, written as koine@43357fbd:scripts/check_metadata.py, koine@43357fbd:scripts/parser_facts.py (metadata.md 须存在的读法, OD-D329)
+348	progress/history/koine/2026-12-04-a01-t00-batch2.md	budget_used	b	b-none	b	none	-	-
+349	progress/history/koine/2026-12-04-a01-t00-plan-change.md	task	a	a-backfill	a	backfill	koine/0.3/A01/T00	-
+350	progress/history/koine/2026-12-04-a01-t00-plan-change.md	prs	b	b-none	b	none	-	-
+351	progress/history/koine/2026-12-04-a01-t00-plan-change.md	baseline	a	a-backfill	a	backfill	koine@7e38b688	-
+352	progress/history/koine/2026-12-04-a01-t00-plan-change.md	resolves	b	b-none	b	none	-	-
+353	progress/history/koine/2026-12-04-a04-t00-batch3.md	findings	c	c-line	F1	header-right	-	MD-38: F1
+354	progress/history/koine/2026-12-04-a04-t00-batch3.md	budget_used	a	a-backfill	a	backfill	4	-
+355	progress/history/koine/2026-12-04-a05-t00-start.md	prs	b	b-none	b	none	-	-
+356	progress/history/koine/2026-12-04-c00-t05-d5-plan-change.md	task	a	a-backfill	a	backfill	koine/0.3/C00/T05	-
+357	progress/history/koine/2026-12-04-c00-t05-d5-plan-change.md	baseline	a	a-backfill	a	backfill	koine@ce2e61f7	-
+358	progress/history/koine/2026-12-04-c00-t05-d5-plan-change.md	artifacts	b	b-none	b	none	-	-
+359	progress/history/koine/2026-12-04-c00-t05-plan-change.md	task	a	a-backfill	a	backfill	koine/0.3/C00/T05	-
+360	progress/history/koine/2026-12-04-c00-t05-plan-change.md	baseline	a	a-backfill	a	backfill	koine@51f0d4e4	-
+361	progress/history/koine/2026-12-04-c00-t05-plan-change.md	artifacts	c	c-line	A5	header-right	-	progress/data/koine-0.3/README.md: A5 (changed)
+362	progress/history/koine/2026-12-04-c00-t05-start.md	prs	b	b-none	b	none	-	-
+363	progress/history/koine/2026-12-04-c00-t05-start.md	artifacts	c	c-line	A5	header-right	-	progress/data/koine-0.3/README.md: A5 (changed)
+364	progress/history/koine/2026-12-04-g00-t01-batch1.md	prs	b	b-none	b	none	-	-
+365	progress/history/koine/2026-12-04-g00-t01-batch1.md	artifacts	c	c-line	A3;A5	header-right	-	progress/data/koine-0.3/g00-t01-record-facts.tsv: A3; progress/data/koine-0.3/README.md: A5 (changed)
+366	progress/history/koine/2026-12-04-g00-t01-batch1.md	budget_used	b	b-none	b	none	-	-
+367	progress/history/koine/2026-12-04-g00-t01-close.md	prs	b	b-none	b	none	-	-
+368	progress/history/koine/2026-12-04-g00-t01-close.md	artifacts	c	c-line	A3;A5	header-right	-	progress/data/koine-0.3/g00-t05-b2-consult.tsv: A3; progress/data/koine-0.3/ledger-consult-850.tsv: A3; progress/data/koine-0.3/README.md: A5 (changed)
+369	progress/history/koine/2026-12-04-g00-t01-start.md	prs	b	b-none	b	none	-	-
+370	progress/history/koine/2026-12-04-g00-t01-start.md	artifacts	c	c-line	A4	header-right	-	progress/data/koine-0.3/g00-t00-table-types.tsv: A4; progress/data/koine-0.3/g00-t02-plan-facts.tsv: A4; progress/data/koine-0.3/instantiation-inferences.tsv: A4; progress/data/koine-0.3/instantiation-reviews.tsv: A4; progress/data/koine-0.3/ledger-consult-850.tsv: A4; progress/data/koine-0.3/ledger-findings-reassign.tsv: A4
+371	progress/history/koine/2026-12-04-g00-t02-close.md	prs	b	b-none	b	none	-	-
+372	progress/history/koine/2026-12-04-g00-t02-close.md	artifacts	c	c-line	A1;A3	backfill	AGENTS.md	AGENTS.md: A1 (changed); progress/data/koine-0.3/g00-t02-lines.tsv: A3; progress/data/koine-0.3/ledger-review-notes.tsv: A3
+373	progress/history/koine/2026-12-04-g00-t02-close.md	budget_used	b	b-none	b	none	-	-
+374	progress/history/koine/2026-12-04-g00-t02-plan-change.md	task	a	a-backfill	a	backfill	koine/0.3/G00/T02	-
+375	progress/history/koine/2026-12-04-g00-t02-plan-change.md	baseline	a	a-backfill	a	backfill	koine@51f0d4e4	-
+376	progress/history/koine/2026-12-04-g00-t03-start.md	artifacts	c	c-line	A4	header-right	-	progress/data/koine-0.3/ledger-findings-reassign.tsv: A4
+377	progress/history/koine/2026-12-04-g00-t05-close.md	prs	b	b-none	b	none	-	-
+378	progress/history/koine/2026-12-04-g00-t05-close.md	artifacts	c	c-line	A3;A5	header-right	-	progress/data/koine-0.3/g00-t05-work-facts.tsv: A3; progress/data/koine-0.3/README.md: A5 (changed)
+379	progress/history/koine/2026-12-04-g00-t05-close.md	budget_used	b	b-none	b	none	-	-
+380	progress/history/koine/2026-12-05-a00-t01-close.md	prs	c	c-line	P3	header-right	-	casxi-build#908: P3
+381	progress/history/koine/2026-12-05-a00-t01-close.md	resolves	c	c-line	R2	header-right	-	DD-193: R2
+382	progress/history/koine/2026-12-05-a00-t02-d1-plan-change.md	tasks	b	b-none	b	none	-	-
+383	progress/history/koine/2026-12-05-a00-t02-d1-plan-change.md	baseline	a	a-backfill	a	backfill	koine@60e34d26	-
+384	progress/history/koine/2026-12-05-a00-t02-d1-plan-change.md	artifacts	b	b-none	b	none	-	-
+385	progress/history/koine/2026-12-05-a00-t02-plan-change.md	tasks	c	c-line	T1	header-right	-	koine/0.3/A00/T01: T1
+386	progress/history/koine/2026-12-05-a00-t02-plan-change.md	baseline	a	a-backfill	a	backfill	koine@60e34d26	-
+387	progress/history/koine/2026-12-05-a00-t02-start.md	denominators	c	c-line	N1	header-right	-	D1: N1 (41)
+388	progress/history/koine/2026-12-05-a01-t00-close.md	prs	c	c-line	P2	header-right	-	casxi-build#888: P2 (2026-12-04-a01-t00-batch1.md); casxi-build#900: P2 (2026-12-04-a01-t00-batch2.md)
+389	progress/history/koine/2026-12-05-a01-t00-close.md	artifacts	c	c-line	A1;A3	backfill	atlas/README.md	atlas/README.md: A1 (changed); progress/data/koine-0.3/a01-t00-d2-check.tsv: A3; progress/data/koine-0.3/a01-t00-yaml.tsv: A3; deleted since, written as koine@d7055417:scripts/check-docs.py (metadata.md 须存在的读法, OD-D329)
+390	progress/history/koine/2026-12-05-a01-t00-plan-change.md	tasks	c	c-line	T2	header-right	-	koine/0.3/A01/T00: T2
+391	progress/history/koine/2026-12-05-a01-t00-plan-change.md	prs	b	b-none	b	none	-	-
+392	progress/history/koine/2026-12-05-a01-t00-plan-change.md	baseline	a	a-backfill	a	backfill	koine@3942d0bf;koine@f1d3582d	-
+393	progress/history/koine/2026-12-05-a01-t01-start.md	resolves	c	c-line	R2	header-right	-	DD-150: R2
+394	progress/history/koine/2026-12-05-a01-t02-start.md	resolves	c	c-line	R1	header-right	-	DD-169: R1
+395	progress/history/koine/2026-12-05-a03-t00-plan-change.md	task	a	a-backfill	a	backfill	koine/0.3/A03/T00	-
+396	progress/history/koine/2026-12-05-a03-t00-plan-change.md	tasks	c	c-line	T1	header-right	-	koine/0.3/G00/T04: T1
+397	progress/history/koine/2026-12-05-a03-t00-plan-change.md	baseline	a	a-backfill	a	backfill	koine@a9b2a6fb	-
+398	progress/history/koine/2026-12-05-a05-t00-batch1.md	artifacts	c	c-line	A3	header-right	-	progress/data/koine-0.3/a05-t00-inventory.tsv: A3
+399	progress/history/koine/2026-12-05-a05-t00-batch1.md	budget_used	b	b-none	b	none	-	-
+400	progress/history/koine/2026-12-05-a05-t00-batch2.md	artifacts	c	c-line	A3	header-right	-	progress/data/koine-0.3/a05-t00-inventory.tsv: A3
+401	progress/history/koine/2026-12-05-a05-t00-batch3.md	artifacts	c	c-line	A3	header-right	-	progress/data/koine-0.3/a05-t00-inventory.tsv: A3
+402	progress/history/koine/2026-12-05-a05-t00-close.md	artifacts	c	c-line	A3	header-right	-	progress/data/koine-0.3/a05-t00-inventory.tsv: A3; progress/data/koine-0.3/g00-t05-work-facts.tsv: A3
+403	progress/history/koine/2026-12-05-a05-t00-dd213-plan-change.md	baseline	a	a-backfill	a	backfill	koine@a9b2a6fb	-
+404	progress/history/koine/2026-12-05-a05-t00-dd213-plan-change.md	artifacts	b	b-none	b	none	-	-
+405	progress/history/koine/2026-12-05-a05-t02-plan-change.md	task	a	a-backfill	a	backfill	koine/0.3/A05/T02	-
+406	progress/history/koine/2026-12-05-a05-t02-plan-change.md	tasks	c	c-line	T1	header-right	-	koine/0.3/G00/T03: T1
+407	progress/history/koine/2026-12-05-a05-t02-plan-change.md	baseline	a	a-backfill	a	backfill	koine@3942d0bf	-
+408	progress/history/koine/2026-12-05-c00-t05-batch1.md	prs	b	b-none	b	none	-	-
+409	progress/history/koine/2026-12-05-c00-t05-d1-plan-change.md	baseline	a	a-backfill	a	backfill	koine@3942d0bf	-
+410	progress/history/koine/2026-12-05-c00-t05-d1-plan-change.md	artifacts	b	b-none	b	none	-	-
+411	progress/history/koine/2026-12-05-g00-t03-batch1.md	prs	b	b-none	b	none	-	-
+412	progress/history/koine/2026-12-05-g00-t03-batch1.md	artifacts	c	c-line	A5	header-right	-	progress/data/koine-0.3/README.md: A5 (changed)
+413	progress/history/koine/2026-12-05-g00-t03-batch1.md	budget_used	b	b-none	b	none	-	-
+414	progress/history/koine/2026-12-05-g00-t03-close.md	prs	b	b-none	b	none	-	-
+415	progress/history/koine/2026-12-05-g00-t03-close.md	artifacts	c	c-line	A5	header-right	-	progress/data/koine-0.3/README.md: A5 (changed)
+416	progress/history/koine/2026-12-05-g00-t04-batch1.md	prs	b	b-none	b	none	-	-
+417	progress/history/koine/2026-12-05-g00-t04-batch1.md	artifacts	c	c-line	A3;A5	header-right	-	progress/data/koine-0.3/g00-t04-denominators.tsv: A3; progress/data/koine-0.3/README.md: A5 (changed)
+418	progress/history/koine/2026-12-05-g00-t04-close.md	prs	b	b-none	b	none	-	-
+419	progress/history/koine/2026-12-05-g00-t04-close.md	artifacts	c	c-line	A1	backfill	atlas/tests/lib/metadata.test.ts	atlas/tests/lib/metadata.test.ts: A1 (changed)
+420	progress/history/koine/2026-12-05-g02-t00-plan-change.md	task	a	a-backfill	a	backfill	koine/0.3/G02/T00	-
+421	progress/history/koine/2026-12-05-g02-t00-plan-change.md	baseline	a	a-backfill	a	backfill	koine@4758271c;koine@24c2e7c2	-
+422	progress/history/koine/2026-12-06-a00-t02-batch1.md	artifacts	c	c-line	A3	header-right	-	progress/data/koine-0.3/a00-t02-d1-pages.tsv: A3
+423	progress/history/koine/2026-12-06-a00-t02-d3-plan-change.md	tasks	b	b-none	b	none	-	-
+424	progress/history/koine/2026-12-06-a00-t02-d3-plan-change.md	baseline	a	a-backfill	a	backfill	koine@60e34d26	-
+425	progress/history/koine/2026-12-06-a01-t01-batch2.md	artifacts	c	c-line	A3	header-right	-	progress/data/koine-0.3/a01-t01-d3.tsv: A3
+426	progress/history/koine/2026-12-06-a03-t01-dd227-plan-change.md	artifacts	b	b-none	b	none	-	-
+427	progress/history/koine/2026-12-06-a03-t01-plan-change.md	baseline	a	a-backfill	a	backfill	koine@60eeb84d	-
+428	progress/history/koine/2026-12-06-a03-t01-start.md	prs	b	b-none	b	none	-	-
+429	progress/history/koine/2026-12-06-a03-t01-start.md	artifacts	c	c-line	A4	header-right	-	progress/data/koine-0.3/ledger-findings-reassign.tsv: A4
+430	progress/history/koine/2026-12-06-a05-t01-dd222-plan-change.md	baseline	a	a-backfill	a	backfill	koine@6e2a975b	-
+431	progress/history/koine/2026-12-06-a05-t01-dd222-plan-change.md	artifacts	b	b-none	b	none	-	-
+432	progress/history/koine/2026-12-06-a05-t01-plan-change.md	baseline	a	a-backfill	a	backfill	koine@3191947d	-
+433	progress/history/koine/2026-12-06-a05-t01-start.md	prs	b	b-none	b	none	-	-
+434	progress/history/koine/2026-12-06-a05-t02-dd224-plan-change.md	artifacts	b	b-none	b	none	-	-
+435	progress/history/koine/2026-12-06-a05-t02-plan-change.md	baseline	a	a-backfill	a	backfill	koine@57c777d3	-
+436	progress/history/koine/2026-12-06-a05-t02-start.md	prs	b	b-none	b	none	-	-
+437	progress/history/koine/2026-12-07-a01-t02-d3-plan-change.md	artifacts	b	b-none	b	none	-	-
+438	progress/history/koine/2026-12-07-a03-t01-dd233-plan-change.md	artifacts	b	b-none	b	none	-	-
+439	progress/history/koine/2026-12-07-a04-t00-batch4.md	resolves	c	c-line	R1	header-right	-	DD-239: R1
+440	progress/history/koine/2026-12-07-a05-t02-dd230-plan-change.md	artifacts	b	b-none	b	none	-	-
+441	progress/history/koine/2026-12-07-c00-t05-close.md	prs	b	b-none	b	none	-	-
+442	progress/history/koine/2026-12-07-c00-t05-d2-plan-change.md	baseline	a	a-backfill	a	backfill	koine@f4846c6f	-
+443	progress/history/koine/2026-12-07-c00-t05-d2-plan-change.md	artifacts	b	b-none	b	none	-	-
+444	progress/history/koine/2026-12-07-g02-t00-close.md	prs	b	b-none	b	none	-	-
+445	progress/history/koine/2026-12-08-a01-t03-batch1.md	artifacts	c	c-line	A3	header-right	-	progress/data/koine-0.3/a01-t03-frozen-lock.tsv: A3
+446	progress/history/koine/2026-12-08-a01-t03-batch2.md	artifacts	c	c-line	A3	header-right	-	progress/data/koine-0.3/a01-t03-d4.tsv: A3
+447	progress/history/koine/2026-12-08-a01-t03-close.md	prs	b	b-none	b	none	-	-
+448	progress/history/koine/2026-12-08-a01-t03-start.md	artifacts	c	c-line	A4	header-right	-	progress/data/koine-0.3/a01-t03-port-map.tsv: A4 (changed)
+449	progress/history/koine/2026-12-08-a01-t03-start.md	denominators	c	c-line	N1	header-right	-	D1: N1 (26)
+450	progress/history/koine/2026-12-08-a02-t00-batch2.md	findings	b	b-none	b	none	-	-
+451	progress/history/koine/2026-12-08-a02-t00-dd263-plan-change.md	artifacts	b	b-none	b	none	-	-
+452	progress/history/koine/2026-12-08-a02-t00-plan-change.md	baseline	b	b-none	b	none	-	-
+453	progress/history/koine/2026-12-08-a02-t02-plan-change.md	task	b	b-none	b	none	-	-
+454	progress/history/koine/2026-12-08-a02-t02-plan-change.md	baseline	c	c-line	B1	backfill	koine@14fdd06d	casxi-build@14fdd06: B1
+455	progress/history/koine/2026-12-08-a02-t02-start.md	prs	b	b-none	b	none	-	-
+456	progress/history/koine/2026-12-08-a03-t01-dd240-dd241-dd242-dd243-dd260-plan-change.md	baseline	c	c-line	B1	backfill	koine@5df9d298	casxi-build@5df9d29: B1
+457	progress/history/koine/2026-12-08-a03-t01-dd240-dd241-dd242-dd243-dd260-plan-change.md	artifacts	b	b-none	b	none	-	-
+458	progress/history/koine/2026-12-09-a04-t01-plan-change.md	task	b	b-none	b	none	-	-
+459	progress/history/koine/2026-12-09-a04-t01-scope-plan-change.md	baseline	c	c-line	B1	backfill	koine@c4a13b8c	casxi-build@c4a13b8: B1
+460	progress/history/koine/2026-12-09-a04-t01-scope-plan-change.md	findings	b	b-none	b	none	-	-
+461	progress/history/koine/2026-12-09-a04-t01-start.md	denominators	c	c-line	N1	header-right	-	D1: N1 (3)
+462	progress/history/koine/2026-12-09-a05-t03-plan-change.md	task	b	b-none	b	none	-	-
+463	progress/history/koine/2026-12-09-c01-t00-start.md	resolves	c	c-line	R1	header-right	-	DD-199: R1; DD-201: R1; DD-210: R1; DD-216: R1; DD-262: R1; DD-280: R1
+464	progress/history/kyma/2026-11-08-founding.md	prs	b	b-none	b	none	-	-
+465	progress/history/kyma/2026-11-08-founding.md	baseline	b	b-none	b	none	-	-
+466	progress/history/maintenance/2026-11-08-kamp-krino-kyklo-repositories.md	date	c	c-line	D1	header-right	-	2026-11-07: D1 (file name 2026-11-08)
+467	progress/history/maintenance/2026-11-12-record-metadata-kalyx.md	resolves	b	b-none	b	none	-	-
+468	progress/history/maintenance/2026-11-12-record-metadata-krepi.md	prs	b	b-none	b	none	-	-
+469	progress/history/maintenance/2026-11-12-record-metadata-relax.md	prs	b	b-none	b	none	-	-
+470	progress/history/maintenance/2026-11-13-artifacts-definition.md	artifacts	b	b-none	b	none	-	-
+471	progress/history/maintenance/2026-11-13-disposed-findings-restore.md	resolves	b	b-none	b	none	-	-
+472	progress/history/maintenance/2026-11-13-register-structure.md	prs	b	b-none	b	none	-	-
+473	progress/history/maintenance/2026-11-18-atlas-rename.md	date	c	c-line	D1	header-right	-	2026-11-17: D1 (file name 2026-11-18)
+474	progress/history/maintenance/2026-11-18-atlas-rename.md	prs	c	c-line	P1	header-right	-	casxi-build#478: P1 (added this record)
+475	progress/history/maintenance/2026-12-01-atlas-total-complete.md	prs	b	b-none	b	none	-	-
+476	progress/history/maintenance/2026-12-01-commit-msg-blank-line.md	prs	b	b-none	b	none	-	-
+477	progress/history/maintenance/2026-12-08-koine-03-exit-resolves.md	artifacts	b	b-none	b	none	-	-
+478	progress/history/koine/2026-11-19-a01-t00-start.md	absorbs	a	a-backfill	a	backfill	DD-03	-
+479	progress/history/koine/2026-11-19-a01-t01-start.md	absorbs	a	a-backfill	a	backfill	DD-26	-
+480	progress/history/koine/2026-11-20-a02-t00-start.md	absorbs	a	a-backfill	a	backfill	DD-10;DD-12;DD-28	-
+481	progress/history/koine/2026-11-20-g01-t01-start.md	absorbs	a	a-backfill	a	backfill	DD-13	-
+482	progress/history/koine/2026-11-22-a01-t02-start.md	absorbs	a	a-backfill	a	backfill	DD-103;DD-104	-
+483	progress/history/koine/2026-11-22-c00-t02-start.md	absorbs	a	a-backfill	a	backfill	DD-09	-
+484	progress/history/koine/2026-11-23-c00-t01-start.md	absorbs	a	a-backfill	a	backfill	DD-11	-
+485	progress/history/koine/2026-11-24-a01-t03-start.md	absorbs	a	a-backfill	a	backfill	DD-31	-
+486	progress/history/koine/2026-11-24-a02-t03-start.md	absorbs	a	a-backfill	a	backfill	DD-66	-
+487	progress/history/koine/2026-11-25-a00-t00-start.md	absorbs	a	a-backfill	a	backfill	DD-02;DD-93	-
+488	progress/history/koine/2026-11-25-g00-t00-start.md	absorbs	a	a-backfill	a	backfill	DD-29	-
+489	progress/history/koine/2026-11-25-g00-t02-start.md	absorbs	a	a-backfill	a	backfill	DD-09;DD-107;DD-120	-
+490	progress/history/koine/2026-11-28-a00-t01-start.md	absorbs	a	a-backfill	a	backfill	DD-99;DD-102;DD-110;DD-113	-
+491	progress/history/koine/2026-11-28-g00-t01-start.md	absorbs	a	a-backfill	a	backfill	DD-103;DD-106;DD-115	-
+492	progress/history/koine/2026-11-30-a01-t00-start.md	absorbs	a	a-backfill	a	backfill	DD-21;DD-85;DD-92;DD-101;DD-104;DD-105;DD-111;DD-143	-
+493	progress/history/koine/2026-11-30-g01-t00-start.md	absorbs	a	a-backfill	a	backfill	DD-39	-
+494	progress/history/koine/2026-12-01-a01-t01-start.md	absorbs	a	a-backfill	a	backfill	DD-96;DD-108;DD-109;DD-144;DD-145	-
+495	progress/history/koine/2026-12-01-a01-t03-start.md	absorbs	a	a-backfill	a	backfill	DD-117	-
+496	progress/history/koine/2026-12-02-c00-t00-start.md	absorbs	a	a-backfill	a	backfill	DD-30;DD-131;DD-138;DD-139;DD-154	-
+497	progress/history/koine/2026-12-03-a00-t00-start.md	absorbs	a	a-backfill	a	backfill	DD-157;DD-171;DD-187	-
+498	progress/history/koine/2026-12-04-a00-t01-start.md	absorbs	a	a-backfill	a	backfill	DD-189;DD-193	-
+499	progress/history/koine/2026-12-04-a01-t00-start.md	absorbs	a	a-backfill	a	backfill	DD-149;DD-158;DD-194	-
