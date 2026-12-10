@@ -1,8 +1,9 @@
-// The projects the site draws (shared/config.ts; koine/0.3/A02/T02 D5, OD-D358, OD-D359, OD-D413): configured from the
-// bundle's founded projects (Core.ids.founded) and project entities. The twelve styles config.ts wrote at koine@49372248
-// (the start of koine/0.3/A02/T02) stay as they were; a founded project without a style of its own takes the next lane
-// from 5, its entity's label and role, and its colour: krino its logo's (OD-D413), every other one the next categorical
-// slot from 6 (atlas/README.md, Project styles). The site modules that derive from the projects
+// The projects the site draws (shared/config.ts; koine/0.3/A02/T02 D5, OD-D358, OD-D359, OD-D413, OD-D429): configured
+// from the bundle's founded projects (Core.ids.founded) and project entities. The twelve styles config.ts wrote at
+// koine@49372248 (the start of koine/0.3/A02/T02) stay as they were; a founded project without a style of its own takes
+// the next lane from 5, its key as label, as the five's (OD-D429, not its entity's displayName), its entity's role, and
+// its colour: krino its logo's (OD-D413), every other one the next categorical slot from 6 (atlas/README.md, Project
+// styles). The site modules that derive from the projects
 // (src/views/timeline/events.ts) are loaded by a computed path, as tests/site does.
 
 import { afterEach, describe, expect, it } from 'vitest';
@@ -10,7 +11,7 @@ import {
   ACTIVE_PROJECTS, configureProjects, LOGO_COLORS, NEUTRAL, NEW_SLOTS, PROJECT, PROJECTS, projectStyles, repositoryLane,
   type ProjectFacts,
 } from '../../shared/config.ts';
-import type { Core, Entity } from '../../shared/model.ts';
+import type { Core, Entity, Project } from '../../shared/model.ts';
 
 const site = (p: string) => new URL(`../../src/${p}`, import.meta.url).pathname;
 interface EventsModule {
@@ -56,7 +57,9 @@ const SLOTS = [
   { color: { light: '#1f9bba', dark: '#0a819d' }, ink: { light: '#ffffff', dark: '#ffffff' } },
   { color: { light: '#ec4647', dark: '#eb6263' }, ink: { light: '#ffffff', dark: '#ffffff' } },
 ];
-const facts = (id: string, more: Partial<ProjectFacts> = {}): ProjectFacts => ({ id, displayName: `casξ · ${id}`, role: `${id} 的角色`, state: 'active', ...more });
+/** A project entity as the bundle gives it: its displayName is the `casξ · <key>` of its plan and the progress overview. */
+type Facts = ProjectFacts & Pick<Project, 'displayName'>;
+const facts = (id: string, more: Partial<Facts> = {}): Facts => ({ id, displayName: `casξ · ${id}`, role: `${id} 的角色`, state: 'active', ...more });
 
 describe('the styles of the projects before a bundle is read (D5)', () => {
   it('are the twelve styles of config.ts at the start, with the five projects in progress founded', () => {
@@ -87,12 +90,12 @@ describe('the styles of the projects at the start (D5)', () => {
 describe('a founded project without a style of its own (OD-D358, OD-D359)', () => {
   afterEach(() => configureProjects(undefined));
 
-  it('a repository-only project founded later drops its grey style and takes lane 5, slot 6 and its entity\'s label and role', () => {
+  it('a repository-only project founded later drops its grey style and takes lane 5, slot 6, its key as label and its entity\'s role', () => {
     // kamp founded by its key table row: after kyto in the table's order.
     const founded = ['krepi', 'kalyx', 'kosmo', 'kyto', 'kamp', 'koine'];
     configureProjects(founded, [...FOUNDED.map(id => facts(id)), facts('kamp', { displayName: 'casξ · kamp', role: '绘图', repo: { owner: 'casxi-lab', name: 'kamp' } })]);
     expect(PROJECT.kamp).toEqual({
-      id: 'kamp', label: 'casξ · kamp', role: '绘图', lane: 5, ...NEW_SLOTS[0], repo: { owner: 'casxi-lab', name: 'kamp' },
+      id: 'kamp', label: 'kamp', role: '绘图', lane: 5, ...NEW_SLOTS[0], repo: { owner: 'casxi-lab', name: 'kamp' },
     });
     expect(NEW_SLOTS[0]).toEqual({ color: { light: '#008a17', dark: '#0aac23' }, ink: { light: '#ffffff', dark: '#ffffff' } });
     expect(ACTIVE_PROJECTS).toEqual(['krepi', 'kosmo', 'kalyx', 'kyto', 'koine', 'kamp']);
@@ -109,10 +112,10 @@ describe('a founded project without a style of its own (OD-D358, OD-D359)', () =
     const added = styles.filter(s => s.lane >= 5 && founded.includes(s.id));
     expect(added.map(s => [s.id, s.lane, s.label, s.role, s.color, s.ink])).toEqual([
       ['kamp', 5, 'kamp', '', NEW_SLOTS[0].color, NEW_SLOTS[0].ink],
-      ['krino', 6, 'casξ · krino', '', KRINO.color, KRINO.ink],
+      ['krino', 6, 'krino', '', KRINO.color, KRINO.ink],
       ['kyklo', 7, 'kyklo', '', NEW_SLOTS[1].color, NEW_SLOTS[1].ink],
-      ['kzeta', 8, 'casξ · kzeta', 'kzeta 的角色', NEW_SLOTS[2].color, NEW_SLOTS[2].ink],
-      ['kxi', 9, 'casξ · kxi', 'kxi 的角色', NEUTRAL.color, NEUTRAL.ink],
+      ['kzeta', 8, 'kzeta', 'kzeta 的角色', NEW_SLOTS[2].color, NEW_SLOTS[2].ink],
+      ['kxi', 9, 'kxi', 'kxi 的角色', NEUTRAL.color, NEUTRAL.ink],
     ]);
     expect(styles.find(s => s.id === 'build')?.lane).toBe(11);
     expect(styles.filter(s => ['kamp', 'krino', 'kyklo'].includes(s.id))).toHaveLength(3);
@@ -136,7 +139,7 @@ describe('a founded project without a style of its own (OD-D358, OD-D359)', () =
       ids: { repos: [], findings: [], decisions: [], staged: ['krepi', 'kzeta'], founded: ['krepi', 'kzeta'] },
     });
     expect(ACTIVE_PROJECTS).toEqual(['krepi', 'kzeta']);
-    expect([PROJECT.kzeta.label, PROJECT.kzeta.role, PROJECT.kzeta.lane]).toEqual(['casξ · kzeta', '虚构的项目', 5]);
+    expect([PROJECT.kzeta.label, PROJECT.kzeta.role, PROJECT.kzeta.lane]).toEqual(['kzeta', '虚构的项目', 5]);
   });
 });
 
@@ -147,11 +150,11 @@ describe('krino\'s own colour, its logo\'s, and the slots after it (OD-D413)', (
   const NOW = ['krepi', 'kalyx', 'kosmo', 'kyto', 'krino', 'koine'];
   const krinoFacts = facts('krino', { displayName: 'casξ · krino', role: 'krino 的角色', repo: { owner: 'casxi-lab', name: 'krino' } });
 
-  it('krino founded takes lane 5, its logo\'s colour and white ink, not a categorical slot, and its entity\'s label and role', () => {
+  it('krino founded takes lane 5, its logo\'s colour and white ink, not a categorical slot, its key as label and its entity\'s role', () => {
     configureProjects(NOW, [...FOUNDED.map(id => facts(id)), krinoFacts]);
     expect(LOGO_COLORS.get('krino')).toEqual(KRINO);
     expect(PROJECT.krino).toEqual({
-      id: 'krino', label: 'casξ · krino', role: 'krino 的角色', lane: 5, ...KRINO, repo: { owner: 'casxi-lab', name: 'krino' },
+      id: 'krino', label: 'krino', role: 'krino 的角色', lane: 5, ...KRINO, repo: { owner: 'casxi-lab', name: 'krino' },
     });
     expect(ACTIVE_PROJECTS).toEqual(['krepi', 'kosmo', 'kalyx', 'kyto', 'koine', 'krino']);
     // Drawn once: its grey style is dropped; the others as they were, the repository-only and coordination lanes one down.
@@ -199,6 +202,32 @@ describe('krino\'s own colour, its logo\'s, and the slots after it (OD-D413)', (
   });
 });
 
+describe('the label of a founded project without a style of its own is its key, as the five\'s (OD-D429)', () => {
+  afterEach(() => configureProjects(undefined));
+
+  it('krino: its entity\'s displayName is casξ · krino, its label krino, on the time line too', async () => {
+    const now = ['krepi', 'kalyx', 'kosmo', 'kyto', 'krino', 'koine'];
+    configureProjects(now, [...FOUNDED.map(id => facts(id)), facts('krino', { displayName: 'casξ · krino' })]);
+    expect(PROJECT.krino.label).toBe('krino');
+    // Each founded project's label is its key: the five's written in STYLES, krino's by projectStyles.
+    expect(ACTIVE_PROJECTS.map(id => PROJECT[id].label)).toEqual(['krepi', 'kosmo', 'kalyx', 'kyto', 'koine', 'krino']);
+    expect((await events()).GROUP_LABEL.krino).toBe('krino');
+  });
+
+  it('a fictional project: whatever its entity\'s displayName, its label is its key, configured by buildAtlas too', async () => {
+    for (const displayName of ['casξ · kzeta', 'casxi · Kzeta', 'Kzeta']) {
+      expect(projectStyles([...FOUNDED, 'kzeta'], [facts('kzeta', { displayName })]).find(s => s.id === 'kzeta')?.label).toBe('kzeta');
+    }
+    const { buildAtlas } = await atlasModule();
+    const kzeta = { id: 'kzeta', kind: 'project', project: 'kzeta', title: 'casξ · kzeta', displayName: 'casξ · kzeta', role: '虚构的项目', state: 'active', versions: [] } as unknown as Entity;
+    buildAtlas({
+      schema: 1, generatedAt: '2026-12-10T00:00:00-08:00', repos: [], edges: [], diagnostics: [], entities: [kzeta],
+      ids: { repos: [], findings: [], decisions: [], staged: [...FOUNDED, 'kzeta'], founded: [...FOUNDED, 'kzeta'] },
+    });
+    expect([PROJECT.kzeta.label, PROJECT.kzeta.role]).toEqual(['kzeta', '虚构的项目']);
+  });
+});
+
 describe('the project groups of the time line follow the founded projects (no 90–92)', () => {
   afterEach(() => configureProjects(undefined));
 
@@ -209,7 +238,7 @@ describe('the project groups of the time line follow the founded projects (no 90
     expect(ev.GROUP_COLOR.kyto).toBe('var(--p-kyto)');
     configureProjects([...FOUNDED, 'kzeta'], [facts('kzeta', { role: '虚构的项目' })]);
     expect(ev.GROUPS).toEqual(['krepi', 'kosmo', 'kalyx', 'kyto', 'koine', 'kzeta', 'other']);
-    expect([ev.GROUP_LABEL.kzeta, ev.GROUP_HINT.kzeta, ev.GROUP_COLOR.kzeta]).toEqual(['casξ · kzeta', '虚构的项目', 'var(--p-kzeta)']);
+    expect([ev.GROUP_LABEL.kzeta, ev.GROUP_HINT.kzeta, ev.GROUP_COLOR.kzeta]).toEqual(['kzeta', '虚构的项目', 'var(--p-kzeta)']);
     expect(ev.zeroGroups()).toEqual({ other: 0, krepi: 0, kosmo: 0, kalyx: 0, kyto: 0, koine: 0, kzeta: 0 });
     const counts = ev.dailyCounts([{ day: '2026-12-09', group: 'kzeta' }], ['2026-12-09'], new Set(ev.GROUPS));
     expect(counts.get('2026-12-09')?.kzeta).toBe(1);
