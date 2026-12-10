@@ -5,14 +5,14 @@ tasks: [koine/0.3/C00/T00, koine/0.3/C00/T01, koine/0.3/C00/T02, koine/0.3/C00/T
 baseline: [koine@16042261]
 artifacts: [progress/data/koine-0.3/c00-plan-change.tsv]
 artifact_rows: {progress/data/koine-0.3/c00-plan-change.tsv: 28}
-artifact_sha256: {progress/data/koine-0.3/c00-plan-change.tsv: 351b5c278b57ded61fc52d255926c6a88b6a69a589b48ce8233a35c96f136745}
+artifact_sha256: {progress/data/koine-0.3/c00-plan-change.tsv: 4a61695f132bd10108eacee703341a21c6240b773565617977b98c9743258fde}
 resolves: [DD-287, OD-D403]
 ---
 
 # 计划变更记录：C00 迁移中判定不了的格写候选、标“待确认”（OD-D394、OD-D397，承接 DD-287）
 
 - 日期/时区：2026-12-09（America/Los_Angeles；读数写 UTC）。
-- 性质：负责人决定的计划变更（[TS-06](../../../docs/governance/task-scoping.md#开工与执行)：改写共用判据 SC 第 3 条与 `koine/0.3/C00/T00`–`koine/0.3/C00/T04` 的 D4，连同阶段门第 11 项与组织原则中的同义句）。项目会话做的阶段级变更，不写 `task`；`tasks` 另列 `koine/0.3/C00`：SC 与阶段门第 11 项是它五个迁移任务共用的判据（里程碑一节不改）。判据条数、分母、依赖、推进队列的位次与预算都不变，不新增、不取消任务；五行都没有勾选的判据，不写 `criteria_reopened`。只记录负责人决定，按 TS-03 不计入任何任务预算。
+- 性质：负责人决定的计划变更（[TS-06](../../../docs/governance/task-scoping.md#开工与执行)：改写共用判据 SC 第 3 条与 `koine/0.3/C00/T00`–`koine/0.3/C00/T04` 的 D4，连同阶段门第 11 项与组织原则中的同义句）。项目会话做的阶段级变更，不写 `task`；`tasks` 另列 `koine/0.3/C00`：SC 与阶段门第 11 项是它五个迁移任务共用的判据（里程碑一节不改）。判据条数、分母、依赖、推进队列的位次与预算都不变，不新增、不取消任务；所改的 D4 与 SC（D6 所引）都还没有勾选（`koine/0.3/C00/T00` 批 1 只勾 D2），不写 `criteria_reopened`。只记录负责人决定，按 TS-03 不计入任何任务预算。
 - 依据：
   - OD-D394（回答文件 `doc-governance-2026-11-17/koine-03/owner-answers-od-d394.json` 第 1 题，SHA-256 `1f538fc5e08ca796576a18f8a73aa905a0a5cc70980d271dc1046ba127bd0488`，`answered_before` 2026-12-10T01:44:14Z；导言同目录 `questions-od-d394.md`，`006977d3` 开头）：选推荐项“写机械可判的候选，标待确认”，原文：“取记录头的 date（2026-11-08）写进页，候选表标“待确认”，确认后去标记；C00 各任务都这样写，不写“—”。门能过，批 2 不等别人；代价是 SC 那一句要随批 2 另作计划变更改写（经你批准）。”另两项为“取 2026-11-07”“照 SC 留“—”，先改规格与门”。
   - OD-D397（同目录 `owner-answers-od-d397.json` 第 1 题，SHA-256 `246e076b85cebc7f920ebc393433099c5d9f695bf80ca14bae77ad32792b9e6a`，`answered_before` 2026-12-10T02:31:26Z）：选推荐项“单独一份，C00/T01 开工前合”：koine#1097 合并之后单作一份计划变更，一次改全 SC、阶段门第 11 项、组织原则、五行的 D4，写明 ADR-0074 决策 12 的读法，经负责人批准合并之后才开 `koine/0.3/C00/T01` 与 `koine/0.3/C00/T00` 批 2（另两项为“并入 koine#1097”“照原答，随批 2 改”）。
@@ -34,7 +34,7 @@ resolves: [DD-287, OD-D403]
 | 同页组织原则“对其他项目只改写法与位置” | 判定不了的值转该线确认，未确认的留“—”并登记 DD | 写候选、标“待确认”转该线确认，确认后去标记，未确认的登记；取不出候选的照 SC | OD-D394 |
 | 同页 `koine/0.3/C00/T00`–`koine/0.3/C00/T04` 的 D4（9 处） | ……转该线（或该项目线）确认，未确认的留“—”并登记 DD | 写候选、在候选表标“待确认”，转……确认，未确认的登记 DD，取不出候选的照 SC；每行第一处链接本记录 | OD-D394 |
 | [ADR-0074](../../../docs/decisions/0074-koine-data-layer.md) 页首“后续变更” | — | 加注记，正文不改（见“ADR-0074 决策 12 的读法”） | OD-D397；注记设计定 |
-| [0.3 状态页](../../projects/koine-0.3.md) | DD-287 OPEN | DD-287 RESOLVED，移入“已处置”；“已决定”加 OD-D403；`koine/0.3/C00/T00`、`koine/0.3/C00/T01`、`koine/0.3/C00/T03` 的状态行链接本记录（另两行加了超过 300 字符，由任务行链接） | OD-D397、OD-D403；规则推出 |
+| [0.3 状态页](../../projects/koine-0.3.md) | DD-287 OPEN | DD-287 RESOLVED，移入“已处置”；“已决定”加 OD-D403；`koine/0.3/C00/T01`、`koine/0.3/C00/T03` 的状态行链接本记录（另三行加了会超过 300 字符，C00/T00 一行算上其批 1 的改动，由任务行链接） | OD-D397、OD-D403；规则推出 |
 
 不改的：其他判据、分母与预算，任务行的其余文字，规格 `docs/governance/metadata.md` 与门 `atlas/extractor/spec-gate.ts`，“下一步”、活动位数与推进队列，`koine/0.3/C00/T00` 的开工记录与它的两个数据文件。
 
