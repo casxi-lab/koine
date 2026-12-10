@@ -24,13 +24,13 @@ resolves: [OD-D413]
 
 | 位置 | 改动 |
 | --- | --- |
-| `atlas/shared/config.ts` 新表 `LOGO_COLORS` | 只有 krino 一项：浅 `#6250d6`（logo 色块，同五个项目浅色取 logo 的做法），深 `#9085e9`（参考调色板同一色相的深色一档，五个项目的深色都这样取），两种模式都是白字 |
-| 同文件 `projectStyles` | 给立项后没有自己样式的项目取色时先查 `LOGO_COLORS`，查不到再取下一个槽；有 logo 色的不占槽，krino 之后立项的项目仍从第 6 槽取起。lane、标签、角色与仓库照旧（krino 为 lane 5，标签与角色取实体的 `displayName`、`role`） |
-| 同文件 `NEW_SLOTS` | 第 7 槽由紫色换成青色：浅 `#1f9bba`、深 `#0a819d`，两种模式都是白字；第 6、8 槽不变；注释照改 |
-| 同文件，不改的 | `STYLES` 一字不改（五个在建项目、三个前身、kamp、krino、kyklo 的灰色只建仓样式与 `build`）；`ownStyle`、`addedOf`、`NEW_LANE` 不改。krino 的灰色样式仍只在未立项时用，立项后丢掉，所以不会画两次 |
-| `atlas/README.md` 的 Project styles 一条 | 照实改写：krino 的颜色取自 logo（OD-D413）、不占槽；第 7 槽为青色及其缘由；校验覆盖 krino 在各槽之间的任何位置 |
-| `atlas/tests/site/project-styles.test.ts` | 头注加 OD-D413；`AT_START` 的值不变（它钉 `STYLES`），注释写明 krino 的灰色仍是未立项时的样式；加四例：krino 立项后取 logo 色、不取槽，标签与角色取实体；krino 之后立项的项目取第 6 槽；krino 与 kamp、kyklo 一起立项时三种行序下各自的 lane 与颜色，每个只画一次；新的第 7 槽与墨色。原“第 6–8 槽依次取”一例改为 krino 夹在中间、不占槽，多加一个项目到中性灰 |
-| `atlas/tests/plans/kzeta.test.ts` | 核对后不改：其中 krino 未立项，kamp、kzeta 取 `NEW_SLOTS` 的写法照旧成立 |
+| `atlas/shared/config.ts` 新表 `LOGO_COLORS` | 只有 krino：浅 `#6250d6`（logo 色块，同五个项目浅色的取法），深 `#9085e9`（参考调色板同一色相的深色一档，同五个项目），两种模式都是白字 |
+| 同文件 `projectStyles` | 立项后没有自己样式的项目先查 `LOGO_COLORS`，查不到再取下一个槽；有 logo 色的不占槽，krino 之后立项的仍从第 6 槽取起。lane、标签、角色与仓库照旧（krino 为 lane 5，标签与角色取实体） |
+| 同文件 `NEW_SLOTS` | 第 7 槽由紫色换成青色：浅 `#1f9bba`、深 `#0a819d`，都是白字；第 6、8 槽不变 |
+| 同文件，不改的 | `STYLES`、`ownStyle`、`addedOf`、`NEW_LANE` 不改。krino 的灰色样式仍只在未立项时用、立项后丢掉，不会画两次 |
+| `atlas/README.md` 的 Project styles 一条 | 照实改写：krino 的颜色取自 logo、不占槽；第 7 槽为青色及缘由；校验覆盖 krino 在各槽之间的任何位置 |
+| `atlas/tests/site/project-styles.test.ts` | `AT_START` 的值不变（它钉 `STYLES`），注释写明 krino 的灰色仍是未立项时的样式；加四例：krino 立项后取 logo 色、不取槽，标签与角色取实体；之后立项的取第 6 槽；与 kamp、kyklo 一起立项时三种行序下各自的 lane 与颜色，各画一次；新的第 7 槽与墨色。“第 6–8 槽依次取”一例改为 krino 夹在中间、不占槽 |
+| `atlas/tests/plans/kzeta.test.ts` | 核对后不改：其中 krino 未立项 |
 
 ## 配色校验
 
@@ -46,7 +46,15 @@ resolves: [OD-D413]
 
 ## 检查
 
-〔待填〕
+在 koine@`db5170de` 上运行，重任务经 `heavy.sh`，日志在工件目录：
+
+| 检查 | 结果 |
+| --- | --- |
+| `git diff --check origin/main...HEAD` | 无输出 |
+| `npm run typecheck`、`native:build` | 通过 |
+| `--worktree` 数据包 | error、warning、`gate-*`、`active-slot-mismatch`、`next-step-shape` 都为 0；本记录与所改各页没有诊断；OD-D413 的决定者为本记录 |
+| vitest 全跑（`LEDGER_NATIVE_REQUIRED=1`） | 2648 个通过、3 个跳过；4 个失败都在 `tests/ledger/test-service.test.ts`，因工件目录下的 TMPDIR 超过 socket 路径的上限，换短 TMPDIR 重跑该文件 6 个都通过 |
+| `ci-extract`：克隆中以 main 的 koine@`44a12a30` 为第一父合本分支 | 通过，warning 5 条与登记表相符 |
 
 ## 审查
 
