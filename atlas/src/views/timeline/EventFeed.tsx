@@ -26,7 +26,11 @@ type Row =
   | { type: 'header'; key: string; label: React.ReactNode; count: number; sub?: string }
   | { type: 'event'; key: string; e: FeedEvent };
 
-const PROJECT_ORDER = new Map(PROJECTS.map((p, i) => [p.id as string, i]));
+/** The projects' order (shared/config.ts PROJECTS, configured from the bundle). */
+const projectOrder = (p: string) => {
+  const i = PROJECTS.findIndex(s => s.id === p);
+  return i < 0 ? 99 : i;
+};
 
 function groupRows(events: FeedEvent[], by: GroupBy): Row[] {
   const sorted = [...events].sort((a, b) => b.ms - a.ms || a.id.localeCompare(b.id));
@@ -39,7 +43,7 @@ function groupRows(events: FeedEvent[], by: GroupBy): Row[] {
     else groups.set(k, [e]);
   }
   let keys = [...groups.keys()];
-  if (by === 'project') keys.sort((a, b) => (PROJECT_ORDER.get(a) ?? 99) - (PROJECT_ORDER.get(b) ?? 99));
+  if (by === 'project') keys.sort((a, b) => projectOrder(a) - projectOrder(b));
   if (by === 'kind') keys.sort((a, b) => KIND_ORDER.indexOf(a as FeedKind) - KIND_ORDER.indexOf(b as FeedKind));
   const rows: Row[] = [];
   for (const k of keys) {

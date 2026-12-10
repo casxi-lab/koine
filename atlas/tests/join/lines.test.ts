@@ -216,9 +216,10 @@ describe('N from the 活动位数 section (T54)', () => {
   it('the row on the version: N, the decision that set it (none for —) and the day (koine/0.3/A02/T00 no 31–33)', () => {
     expect(other('krepi', '0.1', 'F', 4).r.activeSlots).toEqual({ count: 4, day: '2026-12-04' });
     const q = queueOf('kalyx', '0.2', 'F');
-    const body = '| 活动位数 | 决定 | 日期 |\n| --- | --- | --- |\n| 2 | OD-F12 | 2026-12-06 |';
+    // A decision number of a letter no row of the key table has, nor a project's founding row would (krino's F).
+    const body = '| 活动位数 | 决定 | 日期 |\n| --- | --- | --- |\n| 2 | OD-Z12 | 2026-12-06 |';
     const r = run('kalyx', '0.2', plan('kalyx', '0.2', q.rows), page('kalyx', '0.2', ids(q.rows), { [q.T(0)]: 'COMPLETE' }, nextFor(q.runnable, 2), { slots: body }));
-    expect([r.slots, r.activeSlots, r.mismatches]).toEqual([2, { count: 2, decision: 'OD-F12', day: '2026-12-06' }, []]);
+    expect([r.slots, r.activeSlots, r.mismatches]).toEqual([2, { count: 2, decision: 'OD-Z12', day: '2026-12-06' }, []]);
   });
 
   it('the owner changes N: 下一步 written for the old N is reported', () => {

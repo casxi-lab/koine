@@ -23,9 +23,9 @@ import { useIsDesktop } from '@/lib/media';
 import { RepoTag, repoProject } from '@/views/task/RepoTag';
 import { ActivityHistogram } from '@/views/timeline/ActivityHistogram';
 import { dayRange, fmtInt, mdw, rangeLabel } from '@/views/timeline/dates';
-import { GROUP_COLOR, GROUP_HINT, GROUP_LABEL, groupOf, STACK, type ProjectGroup } from '@/views/timeline/events';
+import { GROUP_COLOR, GROUP_HINT, GROUP_LABEL, groupOf, STACK, zeroGroups, type ProjectGroup } from '@/views/timeline/events';
 import { RichTitle } from '@/components/RichTitle';
-import { ChipList, projectOptions, ShortDay } from '../bits';
+import { ChipList, projectOptions, projectRank, ShortDay } from '../bits';
 import { ChartCard, DataTable, LegendKey } from '../charts/ChartCard';
 import { DateRangeChips, DateRangeMenu, inRange, rangeText, type DayRange } from '../DateRange';
 import { ChoiceMenu, FilterBar, SearchField, type Choice, type Facet, type Flag } from '../filters';
@@ -46,15 +46,15 @@ interface Row {
   hay: string;
 }
 
-const REPO_ORDER = ['casxi-build', 'krepi', 'kosmo', 'kalyx', 'kyto', 'kyma', 'kamp', 'krino', 'kyklo', 'casxi-system', 'casxi-cas'];
-const repoRank = (r: string) => (REPO_ORDER.indexOf(r) + 1 || 99);
+/** Repositories in the lane order of the projects they belong to (projectRank), then by name. */
+const byRepo = (a: string, b: string) => projectRank(repoProject(a)) - projectRank(repoProject(b)) || a.localeCompare(b);
 
 function compare(key: SortKey): (a: Row, b: Row) => number {
   const merged = (a: Row, b: Row) => (a.pr.mergedAt ?? '').localeCompare(b.pr.mergedAt ?? '');
   switch (key) {
     case 'merged': return merged;
-    case 'number': return (a, b) => repoRank(a.pr.repo) - repoRank(b.pr.repo) || a.pr.number - b.pr.number;
-    case 'repo': return (a, b) => repoRank(a.pr.repo) - repoRank(b.pr.repo) || merged(b, a);
+    case 'number': return (a, b) => byRepo(a.pr.repo, b.pr.repo) || a.pr.number - b.pr.number;
+    case 'repo': return (a, b) => byRepo(a.pr.repo, b.pr.repo) || merged(b, a);
     case 'tasks': return (a, b) => a.pr.tasks.length - b.pr.tasks.length || merged(a, b);
     case 'records': return (a, b) => a.pr.records.length - b.pr.records.length || merged(a, b);
   }
@@ -125,14 +125,14 @@ export default function PrsView() {
     const m = new Map<Day, Record<ProjectGroup, number>>();
     for (const x of all) {
       if (!x.day || !passes(x, 'range')) continue;
-      const r = m.get(x.day) ?? { krepi: 0, kosmo: 0, kalyx: 0, kyto: 0, koine: 0, other: 0 };
+      const r = m.get(x.day) ?? zeroGroups();
       r[x.group]++;
       m.set(x.day, r);
     }
     return m;
   }, [all, passes]);
   const groupTotals = useMemo(() => {
-    const t: Record<ProjectGroup, number> = { krepi: 0, kosmo: 0, kalyx: 0, kyto: 0, koine: 0, other: 0 };
+    const t = zeroGroups();
     for (const x of filtered) t[x.group]++;
     return t;
   }, [filtered]);
@@ -148,7 +148,7 @@ export default function PrsView() {
     };
     const rc = count('r', x => x.pr.repo);
     const pc = count('p', x => x.pr.project);
-    const repoKeys = [...new Set(all.map(x => x.pr.repo))].sort((a, b) => repoRank(a) - repoRank(b));
+    const repoKeys = [...new Set(all.map(x => x.pr.repo))].sort(byRepo);
     return [
       {
         key: 'r', label: '仓库', value: repos, onChange: setRepos,

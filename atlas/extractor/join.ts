@@ -42,12 +42,12 @@
 //   is `见台账`, not a state (no join-project-state-derived).
 
 import type {
-  Adr, Artifact, Backlinks, Batch, ChangeEvent, Checkpoint, Commit, Component, Confidence, Core, Criterion, Day, DeciderVia, Diagnostic,
+  Adr, Artifact, Backlinks, Batch, BundleIds, ChangeEvent, Checkpoint, Commit, Component, Confidence, Core, Criterion, Day, DeciderVia, Diagnostic,
   Doc, DocFields, DocShard, Edge, Entity, EntityId, Finding, FindingState, HistoryRecord, Milestone, OwnerDecision,
   Phase, Project, PullRequest, RepoInfo, ScopeItem, SearchDoc, Stage, StatusCounts, Tag, Task, Time, Timeline,
   Version, Work,
 } from '../shared/model.ts';
-import { parseWorkId, scanRefs, type IdKeys } from '../shared/ids.ts';
+import { parseWorkId, scanRefs } from '../shared/ids.ts';
 import { diag } from './lib/context.ts';
 import { batchKinds } from './lib/metadata.ts';
 import { archivedId, archivedProjects, liveIds, vocab } from './lib/vocab.ts';
@@ -90,8 +90,8 @@ export interface JoinInput {
   history?: HistoricalRegisters;
   /** Diagnostics of the run itself (repository context). */
   diagnostics?: Diagnostic[];
-  /** The keys of shared/ids.ts the run read from the table spec (Core.ids). */
-  ids?: IdKeys;
+  /** The keys of shared/ids.ts the run read from the table spec, and its founded projects (Core.ids). */
+  ids?: BundleIds;
   /** The ledger export read for the switched projects (lib/ledger-view.ts; koine/0.3/A05/T02 D3). */
   ledger?: LedgerView;
   /**
