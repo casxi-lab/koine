@@ -1,0 +1,151 @@
+no	group	disposition	batch	location	outcome	start_hits	head_hits	note
+1	ids	key-table	1	atlas/shared/model.ts:35	改读项目键表	3	0	-
+2	ids	key-table	1	atlas/extractor/lib/projects.ts:34	例外名单 PROJECT_RULES 的一项	1	1	ktema：不是项目（OD-D361），vocab.ts untypedProjects 取它，info spec-key-untyped 照报
+3	ids	key-table	1	atlas/extractor/lib/projects.ts:85	改读项目键表	1	1	kyma 的 EMHF 作归档项目的旧写法留在 lib/legacy.ts LEGACY_PROJECTS（例外，照旧）
+4	ids	key-table	1	atlas/extractor/lib/vocab.ts:97	改读项目键表	1	0	IdKeys.staged：已立项的项目与 kyma（LEGACY_PROJECTS）；不写出 staged 的旧数据包，buildAtlas 从它的版本实体推出；批 2 另写 Core.ids.founded（已立项的项目，键表序）
+5	ids	key-table	1	atlas/shared/ids.ts:19	改读项目键表	1	0	-
+6	ids	key-table	1	atlas/shared/ids.ts:20	改读项目键表	1	0	system、cas 的旧形状照旧（SYSTEM、CAS）
+7	-	exception	-	atlas/shared/ids.ts:118	保留的例外，照旧	1	1	-
+8	ids	key-table	1	atlas/shared/replay.ts:17	改读项目键表	1	0	-
+9	-	exception	-	atlas/shared/replay.ts:168	保留的例外，照旧	1	1	-
+10	pages	key-table	1	atlas/extractor/sources/plans-util.ts:10	改读项目键表	1	0	-
+11	pages	key-table	1	atlas/extractor/sources/plans-util.ts:12	改读项目键表	1	0	-
+12	pages	key-table	1	atlas/extractor/sources/plans-util.ts:14	改读项目键表	1	0	-
+13	pages	key-table	1	atlas/extractor/sources/plans-util.ts:20	改读项目键表	1	0	-
+14	pages	key-table	1	atlas/extractor/sources/plans-util.ts:25	改读项目键表	1	0	-
+15	-	exception	-	atlas/extractor/sources/plans-util.ts:27	保留的例外，照旧	1	1	-
+16	pages	key-table	1	atlas/extractor/sources/plans.ts:55	改读项目键表	1	0	-
+17	scope	generic	1	atlas/extractor/sources/plans.ts:175	走通用读法	7	5	krepi、kalyx、kyto 的专用解析器保留（scopeParsers 的三项）；其余已立项的项目走 parseCodeScope
+18	-	exception	-	atlas/extractor/sources/plans.ts:224	保留的例外，照旧	1	1	-
+19	-	exception	-	atlas/extractor/sources/plans.ts:254	保留的例外，照旧	2	2	-
+20	-	exception	-	atlas/extractor/sources/plans.ts:370	保留的例外，照旧	1	1	-
+21	pages	key-table	1	atlas/extractor/sources/plans.ts:447	改读项目键表	1	0	-
+22	pages	key-table	1	atlas/extractor/sources/plans-projects.ts:36	改读项目键表	1	0	-
+23	pages	key-table	1	atlas/extractor/sources/plans-projects.ts:53	改读项目键表	1	0	-
+24	rules	exception	1	atlas/extractor/sources/plans-stage.ts:699	例外名单 PROJECT_RULES 的一项	1	1	PROJECT_RULES.foreignDependencies 只列 krepi、kalyx、kosmo；同一行也是 no 30 的名单
+25	-	exception	-	atlas/extractor/sources/plans-stage.ts:708	保留的例外，照旧	1	1	-
+26	pages	key-table	1	atlas/extractor/sources/plans-stage.ts:912	改读项目键表	1	0	-
+27	pages	key-table	1	atlas/extractor/sources/stages.ts:153	改读项目键表	6	0	FOUNDING_DEPTH（no 28）、krepi 的作废编号表（no 29）、kyto 的退役编号（no 31）在 stageProjects 中保留
+28	-	exception	-	atlas/extractor/sources/stages.ts:139	保留的例外，照旧	0	5	-
+29	-	exception	-	atlas/extractor/sources/stages.ts:159	保留的例外，照旧	0	1	-
+30	rules	exception	1	atlas/extractor/sources/stages.ts:160	例外名单 PROJECT_RULES 的一项	0	0	同 no 24 的名单：不在名单的项目只写本项目的依赖
+31	-	exception	-	atlas/extractor/sources/stages.ts:161	保留的例外，照旧	0	2	-
+32	pages	key-table	1	atlas/extractor/sources/stage-read.ts:14	改读项目键表	1	0	-
+33	-	exception	-	atlas/extractor/sources/stage-pages.ts:69	保留的例外，照旧	1	1	-
+34	rules	exception	1	atlas/extractor/sources/stage-pages.ts:426	例外名单 PROJECT_RULES 的一项	1	1	PROJECT_RULES.reservedFirst：koine
+35	rules	exception	1	atlas/extractor/sources/stage-pages.ts:94	例外名单 PROJECT_RULES 的一项	1	1	PROJECT_RULES.passOver：koine（ledger/import/importer.ts 同用 passesOver）
+36	rules	exception	1	atlas/extractor/page-slots.ts:61	例外名单 PROJECT_RULES 的一项	1	1	PROJECT_RULES.noteWaits：koine
+37	pages	key-table	1	atlas/extractor/sources/status.ts:473	改读项目键表	1	0	archive/ 下的状态页取键表的全部行，progress/projects/ 下取 paged（已立项、kyma、system、cas）
+38	pages	key-table	1	atlas/extractor/sources/status.ts:1245	改读项目键表	1	0	-
+39	pages	key-table	1	atlas/extractor/sources/status.ts:1252	改读项目键表	1	0	-
+40	-	exception	-	atlas/extractor/sources/status.ts:1401	保留的例外，照旧	2	2	-
+41	pages	key-table	1	atlas/extractor/timeline.ts:214	改读项目键表	1	0	-
+42	pages	key-table	1	atlas/extractor/timeline.ts:414	改读项目键表	2	0	-
+43	pages	key-table	1	atlas/extractor/timeline.ts:426	改读项目键表	1	0	-
+44	-	exception	-	atlas/extractor/timeline.ts:469	保留的例外，照旧	2	2	-
+45	pages	key-table	1	atlas/extractor/timeline.ts:634	改读项目键表	1	0	-
+46	pages	key-table	1	atlas/extractor/timeline.ts:639	改读项目键表	1	0	-
+47	pages	key-table	1	atlas/extractor/timeline.ts:642	改读项目键表	1	0	-
+48	pages	key-table	1	atlas/extractor/timeline.ts:728	改读项目键表	1	0	withStages：已立项的项目，另加 LEGACY_PROJECTS 中有阶段的 kyma、cas
+49	records	key-table	1	atlas/extractor/sources/front-matter.ts:78	改读项目键表	1	0	-
+50	-	exception	-	atlas/extractor/sources/front-matter.ts:160	保留的例外，照旧	1	1	-
+51	-	exception	-	atlas/extractor/sources/front-matter.ts:416	保留的例外，照旧	1	1	-
+52	-	exception	-	atlas/extractor/sources/front-matter.ts:705	保留的例外，照旧	1	1	-
+53	records	key-table	1	atlas/extractor/sources/records.ts:198	改读项目键表	1	0	LEGACY_DIRS（system、cas）照旧
+54	records	generic	1	atlas/extractor/sources/records.ts:203	走通用读法	2	1	PROJECT_REPO_ALIAS：koine、system、cas、build 四项；其余项目键同名的仓库键
+55	-	exception	-	atlas/extractor/sources/records.ts:301	保留的例外，照旧	1	1	-
+56	-	exception	-	atlas/extractor/sources/records.ts:1340	保留的例外，照旧	1	1	-
+57	-	exception	-	atlas/extractor/sources/records.ts:1405	保留的例外，照旧	2	2	-
+58	-	exception	-	atlas/extractor/sources/records.ts:1954	保留的例外，照旧	1	1	-
+59	-	exception	-	atlas/extractor/sources/records.ts:2250	保留的例外，照旧	1	1	-
+60	records	key-table	1	atlas/extractor/sources/docs.ts:72	改读项目键表	1	0	-
+61	-	exception	-	atlas/extractor/sources/docs.ts:389	保留的例外，照旧	1	1	-
+62	-	exception	-	atlas/extractor/sources/adrs.ts:366	保留的例外，照旧	3	3	-
+63	-	exception	-	atlas/extractor/sources/adrs.ts:377	保留的例外，照旧	2	2	-
+64	-	exception	-	atlas/extractor/sources/adrs.ts:864	保留的例外，照旧	1	1	-
+65	-	exception	-	atlas/extractor/sources/citations.ts:50	保留的例外，照旧	1	1	-
+66	-	exception	-	atlas/extractor/sources/cas.ts:63	保留的例外，照旧	1	1	-
+67	-	exception	-	atlas/extractor/sources/id-ledger.ts:29	保留的例外，照旧	1	1	-
+68	-	exception	-	atlas/extractor/lib/legacy.ts:37	保留的例外，照旧	3	3	-
+69	-	exception	-	atlas/extractor/lib/legacy.ts:97	保留的例外，照旧	2	2	-
+70	-	exception	-	atlas/extractor/sources/plans-scope.ts:143	保留的例外，照旧	1	1	-
+71	-	exception	-	atlas/extractor/sources/plans-scope.ts:186	保留的例外，照旧	10	12	另归 DD-282 的 diff-list.ts 中 krepi 条目的“代码”与 krepi 代码的“所挂条目”两种差异行（krepi 专用表类型的字段）
+72	-	exception	-	atlas/extractor/sources/plans-scope.ts:413	保留的例外，照旧	6	7	另归 DD-282 的 diff-list.ts 中 kyto 条目的“代码”差异行（kyto 专用表类型的字段）
+73	-	exception	-	atlas/extractor/sources/plans-scope.ts:545	保留的例外，照旧	6	6	-
+74	scope	generic	1	atlas/extractor/sources/plans-scope.ts:662	走通用读法	1	0	parseKosmoScope 删去，kosmo 走 parseCodeScope
+75	scope	generic	1	atlas/extractor/sources/plans-scope.ts:662	走通用读法	1	0	parseKoineScope 删去，koine 走 parseCodeScope（L03 的表照旧认）
+76	scope	key-table	1	atlas/extractor/sources/plans-scope.ts:730	改读项目键表	1	0	-
+77	-	exception	-	atlas/extractor/sources/plans-scope.ts:846	保留的例外，照旧	3	3	-
+78	-	exception	-	atlas/extractor/spec-gate.ts:85	保留的例外，照旧	13	15	另归 DD-282 的 diff-list.ts MIGRATION_TASKS（项目 → C00 迁移任务，同为 C00 迁移的过渡常量、新项目不进；同性质、不同构造，交复核判断）
+79	-	exception	-	atlas/extractor/spec-gate.ts:441	保留的例外，照旧	2	2	-
+80	-	exception	-	atlas/extractor/spec-gate.ts:592	保留的例外，照旧	1	1	-
+81	site	key-table	2	atlas/shared/config.ts:142	改读项目键表	0	0	已立项的项目取 Core.ids.founded（抽取器写出键表的已立项行），项目实体给标签、角色、仓库与状态；没有 founded 的旧数据包照有样式的五个（改动之前的画法）
+82	site	exception	2	atlas/shared/config.ts:33	保留的例外，照旧	18	18	STYLES 的 12 个样式不变（lane、颜色与文字色，tests/site/project-styles.test.ts 钉住）；kamp、krino、kyklo 的样式只在未立项时用；其余已立项项目照 projectStyles：lane 从 5 起、分类色第 6–8 槽（NEW_SLOTS）、用尽取 NEUTRAL；只建仓与协调仓库的 lane 相对后移
+83	site	key-table	2	atlas/shared/config.ts:148	改读项目键表	1	0	ACTIVE_PROJECTS：已立项的项目，照 lane 的次序
+84	site	key-table	2	atlas/src/shell/AppShell.tsx:117	改读项目键表	5	0	标志下每个已立项项目一条，颜色 projectColor
+85	site	generic	2	atlas/src/views/graph/model.ts:151	走通用读法	1	0	已立项项目照 config 的 lane，其余在后
+86	site	generic	2	atlas/src/views/lists/bits.tsx:221	走通用读法	1	0	projectRank：lane，冻结、归档（Project.state，isFrozen）的在同 lane 项目之后
+87	site	generic	2	atlas/src/views/lists/prs/PrsView.tsx:50	走通用读法	1	0	按仓库所属项目的 projectRank 排，同位按名称（casxi-build 由第 1 位移到 lane 6 的位置）
+88	site	key-table	2	atlas/src/views/lists/prs/PrsView.tsx:128	改读项目键表	2	0	zeroGroups()：各组取 STACK（已立项的项目与 other）；同改 groupTotals 一处
+89	site	key-table	2	atlas/src/views/overview/model.ts:445	改读项目键表	1	0	-
+90	site	key-table	2	atlas/src/views/timeline/events.ts:34	改读项目键表	6	0	GROUPS、STACK、GROUP_LABEL、GROUP_HINT、GROUP_COLOR 随 configureProjects 就地重建；组的说明取样式的 role（kyto 的说明由“硬件”变为“硬件：电气、结构与 HIL”）
+91	site	key-table	2	atlas/src/views/timeline/events.ts:284	改读项目键表	1	0	-
+92	site	key-table	2	atlas/src/views/timeline/events.ts:294	改读项目键表	1	0	GROUPS 求和，koine 计入（修复前失败的用例 tests/site/timeline-groups.test.ts）
+93	site	key-table	2	atlas/src/pages/OverviewPage.tsx:148	改读项目键表	1	0	已立项项目的标签，照 lane 的次序
+94	site	key-table	2	atlas/src/pages/RoadmapPage.tsx:304	改读项目键表	1	0	未立项的只建仓项目（Project.state repo-only）的标签
+95	site	key-table	2	atlas/src/views/timeline/BurnupCharts.tsx:135	改读项目键表	1	0	有燃起数据的已立项项目的标签（koine 也有时随之列出）
+96	-	exception	-	atlas/src/views/roadmap/model.ts:66	保留的例外，照旧	1	1	-
+97	-	exception	-	atlas/src/views/lists/quality/model.ts:141	保留的例外，照旧	2	2	-
+98	-	exception	-	atlas/src/lib/github.ts:6	保留的例外，照旧	1	1	-
+99	-	exception	-	atlas/src/lib/ledger.ts:85	保留的例外，照旧	1	1	-
+100	-	exception	-	atlas/ci/ledger-refs.ts:92	保留的例外，照旧	4	4	-
+101	-	exception	-	atlas/ci/main.ts:65	保留的例外，照旧	1	1	-
+102	-	exception	-	atlas/deploy/atlas_pusher/pusher.py:62	保留的例外，照旧	7	7	-
+103	-	exception	-	atlas/deploy/smoke-container.py:98	保留的例外，照旧	1	1	-
+104	-	exception	-	atlas/extractor/component-refs.ts:48	保留的例外，照旧	2	2	-
+105	-	exception	-	atlas/extractor/lib/repos.ts:17	保留的例外，照旧	1	1	-
+106	-	exception	-	atlas/extractor/sources/components.ts:21	保留的例外，照旧	2	2	-
+107	-	exception	-	atlas/extractor/sources/contracts.ts:36	保留的例外，照旧	2	2	-
+108	-	exception	-	atlas/extractor/lib/ledger-view.ts:414	保留的例外，照旧	1	1	-
+109	-	exception	-	atlas/candidates/main.ts:263	保留的例外，照旧	1	1	-
+110	-	exception	-	atlas/ledger/agent/worktree.ts:35	保留的例外，照旧	3	3	-
+111	-	exception	-	atlas/ledger/import/importer.ts:260	保留的例外，照旧	1	1	-
+112	-	exception	-	atlas/ledger/reconcile/records.ts:195	保留的例外，照旧	1	4	另归 DD-282 的 diff-list.ts 中 build 读作 koine 的三处（recordProject 与项目表的 build 一行，本仓库）
+113	-	exception	-	atlas/ledger/review/review.ts:99	保留的例外，照旧	1	1	-
+114	-	exception	-	atlas/ledger/test-service.ts:164	保留的例外，照旧	3	3	-
+115	-	exception	-	atlas/ledger/write/forms.ts:36	保留的例外，照旧	1	1	-
+116	-	exception	-	atlas/ledger/write/main.ts:96	保留的例外，照旧	1	1	-
+117	-	exception	-	atlas/shared/ledger/guards.ts:439	保留的例外，照旧	4	4	-
+118	-	exception	-	atlas/shared/ledger/next.ts:145	保留的例外，照旧	3	3	-
+119	pages	key-table	1	atlas/replay/main.ts:85	改读项目键表	1	0	-
+120	-	exception	-	atlas/replay/main.ts:75	保留的例外，照旧	1	1	-
+121	-	exception	-	atlas/replay/main.ts:244	保留的例外，照旧	2	2	-
+122	pages	key-table	1	atlas/replay/main.ts:329	改读项目键表	2	0	-
+123	-	exception	-	atlas/replay/main.ts:623	保留的例外，照旧	1	1	-
+124	-	exception	-	atlas/replay/main.ts:651	保留的例外，照旧	1	1	-
+125	pages	key-table	1	atlas/replay/main.ts:721	改读项目键表	1	0	-
+126	-	exception	-	atlas/scripts/write-contract-golden.ts:32	保留的例外，照旧	4	4	-
+127	-	exception	-	atlas/scripts/write-slice-golden.ts:41	保留的例外，照旧	1	1	-
+128	-	exception	-	atlas/slice/main.ts:257	保留的例外，照旧	1	1	-
+129	-	exception	-	atlas/slice/main.ts:264	保留的例外，照旧	1	1	-
+130	tests	generic	1	atlas/tests/lib/metadata.test.ts:366	按形状核对，不写死行	0	0	-
+131	tests	generic	1	atlas/tests/lib/metadata.test.ts:346	按形状核对，不写死行	0	0	-
+132	-	exception	-	atlas/tests/records/records.test.ts:544	保留的例外，照旧	0	0	-
+133	tests	key-table	1	atlas/tests/readings/readings.test.ts:18	改读项目键表	0	0	-
+134	tests	generic	2	atlas/tests/plans/kzeta.test.ts:54	走通用读法	0	0	夹具 T30 的项目列（tests/fixtures/lib/metadata.md，不变）与夹具键表的已立项行同序，readings.test.ts 照夹具键表取列核对；多一行、多一列的情形由 kzeta 用例另加（tests/plans/kzeta.test.ts）
+135	tests	exception	2	atlas/tests/join/lines.test.ts:220	保留的例外，照旧	0	0	不是项目名单；测试输入的决定编号改用键表各行与 krino 立项都不用的字母 Z（OD-F12 → OD-Z12）
+136	-	exception	-	atlas/extractor/lib/repos.ts:28	保留的例外，照旧	0	0	-
+137	-	exception	-	atlas/extractor/sources/plans-util.ts:173	保留的例外，照旧	0	0	-
+138	-	exception	-	atlas/extractor/sources/status.ts:853	保留的例外，照旧	0	0	-
+139	-	exception	-	atlas/extractor/sources/adrs.ts:288	保留的例外，照旧	0	0	-
+140	-	exception	-	atlas/extractor/sources/front-matter.ts:378	保留的例外，照旧	0	0	-
+141	-	exception	-	atlas/replay/main.ts:767	保留的例外，照旧	0	1	-
+142	-	exception	-	atlas/src/views/graph/scope.ts:48	保留的例外，照旧	0	0	-
+143	-	exception	-	atlas/src/pages/GraphPage.tsx:42	保留的例外，照旧	0	0	-
+144	-	exception	-	atlas/src/pages/GraphPage.tsx:165	保留的例外，照旧	0	0	-
+145	-	exception	-	atlas/src/views/graph/Toolbar.tsx:422	保留的例外，照旧	0	0	-
+146	site	key-table	2	atlas/src/pages/RoadmapPage.tsx:302	改读项目键表	0	0	冻结、归档项目（Project.state）的标签
+147	tests	key-table	1	atlas/tests/stages/stages.test.ts:784	改读项目键表	0	0	-
+148	-	exception	-	atlas/tests/plans/real.test.ts:86	保留的例外，照旧	0	0	-
+149	site	key-table	2	atlas/e2e/overview.spec.ts:285	改读项目键表	0	0	已立项的项目取数据包的 Core.ids.founded
+150	site	key-table	2	atlas/e2e/lists.spec.ts:423	改读项目键表	0	0	同上
