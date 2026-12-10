@@ -2,6 +2,7 @@
 kind: plan-change
 date: 2026-12-03
 tasks: [koine/0.3/G00, koine/0.3/A02, koine/0.3/A03, koine/0.3/A05, koine/0.3/C00, koine/0.3/C01, koine/0.3/G00/T00, koine/0.3/G00/T01, koine/0.3/G00/T02, koine/0.3/G00/T03, koine/0.3/G00/T05, koine/0.3/A00/T00, koine/0.3/A00/T02, koine/0.3/A01/T01, koine/0.3/A01/T02, koine/0.3/A02/T00, koine/0.3/A02/T01, koine/0.3/A03/T00, koine/0.3/A03/T01, koine/0.3/A04/T00, koine/0.3/A05/T00, koine/0.3/A05/T01, koine/0.3/A05/T02, koine/0.3/C00/T00, koine/0.3/C00/T01, koine/0.3/C00/T02, koine/0.3/C00/T03, koine/0.3/C00/T04, koine/0.3/C01/T00, koine/0.3/C01/T01, koine/0.3/C01/T02, koine/0.3/C01/T03, koine/0.3/C01/T04]
+baseline: [koine@158e0551]
 adrs: [ADR-0076]
 findings: [DD-184]
 ---
