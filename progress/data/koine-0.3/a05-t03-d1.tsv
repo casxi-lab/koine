@@ -10,29 +10,31 @@ no	part	item	rule	basis
 9	copy	相同副本	`answer_id` 相同、SHA-256 也相同的几份只算一份（所给目录在前的先，同一目录取路径小的），其余记 `duplicate`	复核 1 中 2
 10	copy	内容不同	`answer_id` 相同而 SHA-256 不同的几份都记 `conflict`，它们点到的决定不填；清单中有的 `answer_id` 照第 11 行	复核 1 中 2
 11	manifest	清单	在 `--rev` 上读 `progress/data/koine-0.3/c00-t05-converted.tsv`：`answer_id` 为某行的文件，SHA-256 须等于该行的 `output_sha256`，不等记 `sha-mismatch`，不论路径（`koine-03/answer-files/converted-b1/` 一类的旧副本由此报出）；相等的几份以 `koine-03/answer-files/converted/<output>` 处的为准，其余照第 9 行	任务行;复核 1 中 2
-12	match	对上	余下合规格的文件，`number` 列表含“已决定”中一个决定的编号（导入器写出、表为已决定的 `decision.row`）即对上；`number` 为 `-` 的不对上，所以一个决定的题横跨几份而只有几份写了编号的，只对上写了的几份（如 kosmo 的 OD-U116：三份 `-` 的不对上，`owner-answers-kosmo-20261209T2017Z.json` 对上，T2113Z 照第 7 行，结果为 `nonconforming`）	任务行;规则推出
-13	match	一份	填它相对项目组工件目录的路径与全部字节的 SHA-256	任务行
-14	match	多份	取 `answered_before` 最晚的一份，其余列进 `others`；区间读照任务行括注，最晚的一份分不出即不填	任务行;OD-D381
-15	result	次序	每个已决定的决定，`result` 依次取第一个成立的：`nonconforming`、`conflict`、`sha-mismatch`、`no-file`（没有对上）、`filled`（一份）、`latest`（多份分得出）、`undecidable`（分不出）；只有 `filled`、`latest` 填	设计定
-16	report	`answers.tsv`	`--out` 下，每个已决定的决定一行：`project`、`decision`、`result`、`file`、`sha256`、`others`、`reason`	设计定
-17	report	`answer-files.tsv`	`--out` 下，每个读到的文件一行：`dir`、`path`、`sha256`、`conforming`、`copy`（`-`、`duplicate`、`conflict` 或 `sha-mismatch`）、`reason`、`answer_id`、`number`	设计定;复核 1 中 3
-18	report	`summary.json`	加 `answers`：所给目录与读法、文件数、合规格数、按项目按 `result` 的计数；退出码不变	任务行;设计定
-19	projection	投影	T57 的两列从导入的 `decision.row` 取，`atlas/shared` 的投影与 `atlas_server/ledger.py` 同改，跨语言样例重写（部署事项第 1 项要两边一致）	任务行
-20	case	一份	一个决定只有一份合规格的文件写它的编号：`filled`，两列为该文件的路径与 SHA-256	任务行
-21	case	多份分得出	两份写同一编号，`answered_before` 写到秒、先后分明：`latest`，填后一份，前一份在 `others`	OD-D381
-22	case	多份分不出	两份写同一编号，`answered_before` 都只写同一日期：`undecidable`，不填	任务行
-23	case	`原文无`	两份写同一编号，其一的 `answered_before` 为 `原文无`：`undecidable`，不填	任务行
-24	case	读得出编号	`number` 写成字符串的文件，另有一份合规格的写同一编号：`nonconforming`，`file` 为前者，不填	复核 1 中 1
-25	case	读不出编号	没有 `answer_id` 与 `number` 的文件：只在 `answer-files.tsv`，`conforming` 为 `no`，不影响任何决定	复核 1 中 1
-26	case	旧版	与正本同目录的 `<名>.v1.json`：不读，`answer-files.tsv` 中没有它	规则推出
-27	case	相同副本	同一回答逐字节相同的两份在两个所给目录中：算一份，后给的目录中那份为 `duplicate`，决定照常填	复核 1 中 2
-28	case	内容不同的副本	同一 `answer_id`、不在清单中的两份字节不同：都为 `conflict`，点到的决定不填	复核 1 中 2
-29	case	与清单不符	清单中某行 `answer_id` 的文件 SHA-256 与 `output_sha256` 不等：`sha-mismatch`，不填	任务行
-30	case	只读该层与递归	下层目录中的文件：`--answers` 不读，`--answers-recursive` 读	任务行
-31	case	不给目录	不给任何目录：两列为空，报告写“未给目录”、计数为 0，其余输出与改前逐字节相同	OD-D389
-32	case	渲染页	以上样例的渲染页对原页逐行对照，`unexplained` 仍为 0	任务行
-33	dir	krepi	`krepi/answers/` 与 `koine-03/answer-files/converted/krepi/`，都只读该层	各线答复
-34	dir	kalyx	`kalyx/`（递归）与 `koine-03/answer-files/converted/kalyx/`（只读该层）	各线答复
-35	dir	kosmo	`kosmo/owner-answers/` 与 `koine-03/answer-files/converted/kosmo/`，都只读该层（`kosmo/0.1-f08-t03/` 下是副本）	各线答复
-36	dir	kyto	`kyto/0.1-line/owner-answers/` 与 `koine-03/answer-files/converted/kyto/`，都只读该层	各线答复
-37	dir	koine	`koine-03/`、`koine-03/answer-files/format-fix-20261208/rewritten/`、`koine-03/answer-files/format-fix-20261209/rewritten/`、`model-selection-2026-12/` 与 `koine-03/answer-files/converted/koine/`，都只读该层：koine 的回答文件写在 `koine-03/` 这一层（规则页“放在本项目的项目组工件目录”），同层的旧文件没有 `answer_id` 与 `number`（DD-262、DD-280），重写件在两个 `rewritten/`（OD-D336），OD-D265、OD-D266 的两份在 `model-selection-2026-12/`（`format-fix-20261206.tsv` 所列）；不递归：下层是任务工件中的副本、C00/T05 的中间产物（`c00-t05/`、`converted-b1/`，约 5 万份同名副本）与已转换的旧原文	设计定
+12	manifest	已转换的原文	SHA-256 等于清单某行 `source_sha256` 的文件（JSON 原文的 `source_sha256` 是整个文件的）是 C00/T05 已转换的原文：`copy` 记 `converted-source`，不点到任何决定，以转换出的文件为准	任务行;设计定
+13	match	对上	余下合规格的文件，`number` 列表含“已决定”中一个决定的编号（导入器写出、表为已决定的 `decision.row`）即对上；`number` 为 `-` 的不对上，所以一个决定的题横跨几份而只有几份写了编号的，只对上写了的几份（如 kosmo 的 OD-U116：三份 `-` 的不对上，`owner-answers-kosmo-20261209T2017Z.json` 对上，T2113Z 照第 7 行，结果为 `nonconforming`）	任务行;规则推出
+14	match	一份	填它相对项目组工件目录的路径与全部字节的 SHA-256	任务行
+15	match	多份	取 `answered_before` 最晚的一份，其余列进 `others`；区间读照任务行括注，最晚的一份分不出即不填	任务行;OD-D381
+16	result	次序	每个已决定的决定，`result` 依次取第一个成立的：`nonconforming`、`conflict`、`sha-mismatch`、`no-file`（没有对上）、`filled`（一份）、`latest`（多份分得出）、`undecidable`（分不出）；只有 `filled`、`latest` 填	设计定
+17	report	`answers.tsv`	`--out` 下，每个已决定的决定一行：`project`、`decision`、`result`、`file`、`sha256`、`others`、`reason`	设计定
+18	report	`answer-files.tsv`	`--out` 下，每个读到的文件一行：`dir`、`path`、`sha256`、`conforming`、`copy`（`-`、`duplicate`、`conflict`、`sha-mismatch` 或 `converted-source`）、`reason`、`answer_id`、`number`	设计定;复核 1 中 3
+19	report	`summary.json`	加 `answers`：所给目录与读法、文件数、合规格数、按项目按 `result` 的计数；退出码不变	任务行;设计定
+20	projection	投影	T57 的两列从导入的 `decision.row` 取，`atlas/shared` 的投影与 `atlas_server/ledger.py` 同改，跨语言样例重写（部署事项第 1 项要两边一致）	任务行
+21	case	一份	一个决定只有一份合规格的文件写它的编号：`filled`，两列为该文件的路径与 SHA-256	任务行
+22	case	多份分得出	两份写同一编号，`answered_before` 写到秒、先后分明：`latest`，填后一份，前一份在 `others`	OD-D381
+23	case	多份分不出	两份写同一编号，`answered_before` 都只写同一日期：`undecidable`，不填	任务行
+24	case	`原文无`	两份写同一编号，其一的 `answered_before` 为 `原文无`：`undecidable`，不填	任务行
+25	case	读得出编号	`number` 写成字符串的文件，另有一份合规格的写同一编号：`nonconforming`，`file` 为前者，不填	复核 1 中 1
+26	case	读不出编号	没有 `answer_id` 与 `number` 的文件：只在 `answer-files.tsv`，`conforming` 为 `no`，不影响任何决定	复核 1 中 1
+27	case	旧版	与正本同目录的 `<名>.v1.json`：不读，`answer-files.tsv` 中没有它	规则推出
+28	case	相同副本	同一回答逐字节相同的两份在两个所给目录中：算一份，后给的目录中那份为 `duplicate`，决定照常填	复核 1 中 2
+29	case	内容不同的副本	同一 `answer_id`、不在清单中的两份字节不同：都为 `conflict`，点到的决定不填	复核 1 中 2
+30	case	与清单不符	清单中某行 `answer_id` 的文件 SHA-256 与 `output_sha256` 不等：`sha-mismatch`，不填	任务行
+31	case	已转换的原文	清单某行的原文（SHA-256 为该行的 `source_sha256`）与它转换出的文件都在所给目录中：原文为 `converted-source`，决定照转换出的文件填	设计定
+32	case	只读该层与递归	下层目录中的文件：`--answers` 不读，`--answers-recursive` 读	任务行
+33	case	不给目录	不给任何目录：两列为空，报告写“未给目录”、计数为 0，其余输出与改前逐字节相同	OD-D389
+34	case	渲染页	以上样例的渲染页对原页逐行对照，`unexplained` 仍为 0	任务行
+35	dir	krepi	`krepi/answers/` 与 `koine-03/answer-files/converted/krepi/`，都只读该层	各线答复
+36	dir	kalyx	`kalyx/`（递归）与 `koine-03/answer-files/converted/kalyx/`（只读该层）	各线答复
+37	dir	kosmo	`kosmo/owner-answers/` 与 `koine-03/answer-files/converted/kosmo/`，都只读该层（`kosmo/0.1-f08-t03/` 下是副本）	各线答复
+38	dir	kyto	`kyto/0.1-line/owner-answers/` 与 `koine-03/answer-files/converted/kyto/`，都只读该层	各线答复
+39	dir	koine	`koine-03/`、`koine-03/answer-files/format-fix-20261208/rewritten/`、`koine-03/answer-files/format-fix-20261209/rewritten/`、`model-selection-2026-12/`、`koine-03/answer-files/converted/koine/`，与 `koine-03/` 下开工时含回答文件的 28 个任务子目录（`a00-t00/`、`a00-t01/`、`a00-t02/`、`a00-t02/b1/`、`a00-t02/b2/`、`a01-t00/`、`a01-t01/b1/`、`a01-t01/b2/`、`a01-t02/b1/`、`a03-t01/`、`a04-t00/`、`a05-t00/`、`a05-t00/b4/`、`a05-t01/`、`a05-t01/b1/`、`a05-t02/`、`adr-0077/`、`g00-t00/`、`g00-t01/`、`g00-t02/`、`g00-t03/`、`g00-t04/b2/`、`g00-t05/`、`g01-t00/`、`g02-t00-pc/`、`handoff/`、`instantiation/`、`start/`），都只读该层：koine 的回答文件写在 `koine-03/` 这一层（规则页“放在本项目的项目组工件目录”），同层的旧文件没有 `answer_id` 与 `number`（DD-262、DD-280），重写件在两个 `rewritten/`（OD-D336），OD-D265、OD-D266 的两份在 `model-selection-2026-12/`（`format-fix-20261206.tsv` 所列）；早先的作答写在任务子目录，其中 C00/T05 已转换的原文照第 12 行不计，OD-D205 起未转换的由这些子目录读到；不递归 `koine-03/`：下层另有 C00/T05 的中间产物（`c00-t05/`、`converted-b1/`，约 5 万份同名副本）	设计定
