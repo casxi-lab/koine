@@ -186,7 +186,7 @@ outside	o5	-	progress/history/koine/2026-12-09-a05-t03-start.md	artifacts	b	none
 outside	o6	-	progress/history/koine/2026-12-09-c00-plan-change.md	task	b	none	-	-	本批：b 不动（koine#1106）
 outside	o7	-	progress/history/koine/2026-12-09-c00-plan-change.md	tasks	c	header-right	-	-	本批：判法 T1（koine/0.3/C00/T05 正文写明不改）
 outside	o8	-	progress/history/koine/2026-12-09-c00-plan-change.md	prs	b	none	-	-	本批：b 不动
-outside	o9	-	progress/history/koine/2026-12-09-c00-plan-change.md	baseline	c	backfill	koine@6698ad7b;koine@dcb01e10;koine@12a78305	progress/history/koine/2026-12-09-c00-plan-change.md:5	本批：判法 B1（复核 1、批准之后合入的 main；DD-287 的行号钉在 12a78305）
+outside	o9	-	progress/history/koine/2026-12-09-c00-plan-change.md	baseline	c	batch 3	-	-	批 3：照判法 B1 应回填 koine@6698ad7b、koine@dcb01e10、koine@12a78305，回填后该记录 16,413 字节，超过 16 KiB（record-size 为 error），正文不能改（ADR-0074 决策 12）；待 koine 的项目会话定，建议判头对（正文“基线”一条即 koine@16042261）
 outside	o10	-	progress/history/koine/2026-12-09-c00-plan-change.md	artifacts	c	header-right	-	-	本批：判法 A3（c00-t00-inventory.tsv 只被引用）
 outside	o11	-	progress/history/koine/2026-12-09-c00-t00-batch1.md	prs	b	none	-	-	本批：b 不动（koine#1107 合并之后新出）
 outside	o12	-	progress/history/koine/2026-12-10-a04-t02-start.md	prs	b	none	-	-	本批：b 不动（koine#1110）
