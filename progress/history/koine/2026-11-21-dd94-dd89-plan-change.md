@@ -1,7 +1,9 @@
 ---
 kind: plan-change
 date: 2026-11-21
+task: koine/0.1/A02/T04
 tasks: [koine/0.1/A02/T04, koine/0.1/C00, koine/0.1/C00/T04]
+baseline: [koine@c06e47d9, koine@85452625]
 artifacts: [progress/data/koine-0.1/dd94-dd89-plan-change.tsv]
 ---
 
