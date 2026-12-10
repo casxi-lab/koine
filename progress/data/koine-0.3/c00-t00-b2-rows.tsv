@@ -1,0 +1,196 @@
+list	no	criterion	subject	field	class	disposition	written	location	note
+difflist	500	D4	docs/proposals/koine-findings-ledger.md	criteria	c	header-right	-	docs/proposals/koine-findings-ledger.md:6	头对，头不改：koine 的项目会话 2026-12-10T18:24:00Z 照 0.2 的 DD-168 定（头所列判据在正文“性质”一条或节名中都有，旧读法读不出，推断为空）
+difflist	501	D4	docs/proposals/koine-ledger-rules.md	criteria	c	header-right	-	docs/proposals/koine-ledger-rules.md:6	头对，头不改：koine 的项目会话 2026-12-10T18:24:00Z 照 0.2 的 DD-168 定（头所列判据在正文“性质”一条或节名中都有，旧读法读不出，推断为空）
+difflist	502	D4	docs/proposals/koine-line-citations.md	criteria	c	header-right	-	docs/proposals/koine-line-citations.md:6	头对，头不改：koine 的项目会话 2026-12-10T18:24:00Z 照 0.2 的 DD-168 定（头所列判据在正文“性质”一条或节名中都有，旧读法读不出，推断为空）
+difflist	503	D4	docs/proposals/koine-page-columns.md	criteria	c	header-right	-	docs/proposals/koine-page-columns.md:6	头对，头不改：koine 的项目会话 2026-12-10T18:24:00Z 照 0.2 的 DD-168 定（头所列判据在正文“性质”一条或节名中都有，旧读法读不出，推断为空）
+difflist	504	D4	docs/proposals/koine-page-split.md	criteria	c	header-right	-	docs/proposals/koine-page-split.md:6	头对，头不改：koine 的项目会话 2026-12-10T18:24:00Z 照 0.2 的 DD-168 定（头所列判据在正文“性质”一条或节名中都有，旧读法读不出，推断为空）
+difflist	505	D4	docs/proposals/koine-process-rules.md	criteria	c	header-right	-	docs/proposals/koine-process-rules.md:6	头对，头不改：koine 的项目会话 2026-12-10T18:24:00Z 照 0.2 的 DD-168 定（头所列判据在正文“性质”一条或节名中都有，旧读法读不出，推断为空）
+difflist	506	D4	docs/proposals/koine-record-fields.md	criteria	c	header-right	-	docs/proposals/koine-record-fields.md:6	头对，头不改：koine 的项目会话 2026-12-10T18:24:00Z 照 0.2 的 DD-168 定（头所列判据在正文“性质”一条或节名中都有，旧读法读不出，推断为空）
+difflist	507	D4	docs/proposals/koine-single-record.md	criteria	c	header-right	-	docs/proposals/koine-single-record.md:6	头对，头不改：koine 的项目会话 2026-12-10T18:24:00Z 照 0.2 的 DD-168 定（头所列判据在正文“性质”一条或节名中都有，旧读法读不出，推断为空）
+difflist	508	D4	docs/proposals/koine-table-spec.md	criteria	c	header-right	-	docs/proposals/koine-table-spec.md:6	头对，头不改：koine 的项目会话 2026-12-10T18:24:00Z 照 0.2 的 DD-168 定（头所列判据在正文“性质”一条或节名中都有，旧读法读不出，推断为空）
+difflist	509	D3	koine/0.3/G00/T00	预算	a	written	M，≤3 批	plans/koine-0.3.md:256	首子句照 T02，只把规模之后的“；”改为“，”，上限照原文
+difflist	510	D3	koine/0.3/G00/T05	预算	a	written	M，≤4 批	plans/koine-0.3.md:257	首子句照 T02，只把规模之后的“；”改为“，”，上限照原文
+difflist	511	D3	koine/0.3/G00/T01	预算	a	written	M，≤3 批	plans/koine-0.3.md:258	首子句照 T02，只把规模之后的“；”改为“，”，上限照原文
+difflist	512	D3	koine/0.3/G00/T02	预算	a	written	M，≤3 批	plans/koine-0.3.md:259	首子句照 T02，只把规模之后的“；”改为“，”，上限照原文
+difflist	513	D3	koine/0.3/G00/T03	预算	a	written	M，≤3 批	plans/koine-0.3.md:260	首子句照 T02，只把规模之后的“；”改为“，”，上限照原文
+difflist	514	D3	koine/0.3/G00/T04	预算	a	written	M，≤2 批	plans/koine-0.3.md:261	首子句照 T02，只把规模之后的“；”改为“，”，上限照原文
+difflist	515	D3	koine/0.3/G01/T00	预算	a	written	S，1 批	plans/koine-0.3.md:271	首子句照 T02，只把规模之后的“；”改为“，”，上限照原文；head 上差异清单以 c 列出（旧读法一律写 ≤N），见 DD-293
+difflist	516	D3	koine/0.3/G02/T00	预算	a	written	S，1 批	plans/koine-0.3.md:281	首子句照 T02，只把规模之后的“；”改为“，”，上限照原文；head 上差异清单以 c 列出（旧读法一律写 ≤N），见 DD-293
+difflist	517	D3	koine/0.3/A00/T00	预算	a	written	M，≤3 atlas/ 的 PR	plans/koine-0.3.md:293	首子句照 T02，只把规模之后的“；”改为“，”，上限照原文
+difflist	518	D3	koine/0.3/A00/T01	预算	a	written	S，1 atlas/ 的 PR	plans/koine-0.3.md:294	首子句照 T02，只把规模之后的“；”改为“，”，上限照原文；head 上差异清单以 c 列出（旧读法一律写 ≤N），见 DD-293
+difflist	519	D3	koine/0.3/A00/T02	预算	a	written	M，≤2 atlas/ 的 PR	plans/koine-0.3.md:295	首子句照 T02，只把规模之后的“；”改为“，”，上限照原文
+difflist	520	D3	koine/0.3/A01/T00	预算	a	written	M，≤3 atlas/ 的 PR	plans/koine-0.3.md:305	首子句照 T02，只把规模之后的“；”改为“，”，上限照原文
+difflist	521	D3	koine/0.3/A01/T01	预算	a	written	M，≤3 atlas/ 的 PR	plans/koine-0.3.md:306	首子句照 T02，只把规模之后的“；”改为“，”，上限照原文
+difflist	522	D3	koine/0.3/A01/T02	预算	a	written	M，≤3 atlas/ 的 PR	plans/koine-0.3.md:307	首子句照 T02，只把规模之后的“；”改为“，”，上限照原文
+difflist	523	D3	koine/0.3/A01/T03	预算	a	written	M，≤3 atlas/ 的 PR	plans/koine-0.3.md:308	首子句照 T02，只把规模之后的“；”改为“，”，上限照原文
+difflist	524	D3	koine/0.3/A02/T00	预算	a	written	L，≤5 atlas/ 的 PR	plans/koine-0.3.md:318	首子句照 T02，只把规模之后的“；”改为“，”，上限照原文
+difflist	525	D3	koine/0.3/A02/T01	预算	a	written	M，≤4 atlas/ 的 PR	plans/koine-0.3.md:319	首子句照 T02，只把规模之后的“；”改为“，”，上限照原文
+difflist	526	D3	koine/0.3/A02/T02	预算	a	written	M，≤2 atlas/ 的 PR	plans/koine-0.3.md:320	首子句照 T02，只把规模之后的“；”改为“，”，上限照原文
+difflist	527	D3	koine/0.3/A03/T00	预算	a	written	M，≤3 atlas/ 的 PR	plans/koine-0.3.md:330	首子句照 T02，只把规模之后的“；”改为“，”，上限照原文
+difflist	528	D3	koine/0.3/A03/T01	预算	a	written	M，≤6 atlas/ 的 PR	plans/koine-0.3.md:331	首子句照 T02，只把规模之后的“；”改为“，”，上限照原文
+difflist	529	D3	koine/0.3/A04/T00	预留	a	written	是	plans/koine-0.3.md:458	推进队列“预留”列
+difflist	530	D3	koine/0.3/A04/T00	预算	a	written	L，≤8 atlas/ 的 PR	plans/koine-0.3.md:341	首子句照 T02，只把规模之后的“；”改为“，”，上限照原文
+difflist	531	D3	koine/0.3/A04/T01	预算	a	written	S，1 atlas/ 的 PR	plans/koine-0.3.md:342	首子句照 T02，只把规模之后的“；”改为“，”，上限照原文；head 上差异清单以 c 列出（旧读法一律写 ≤N），见 DD-293
+difflist	532	D3	koine/0.3/A05/T00	预算	a	written	L，≤5 atlas/ 的 PR	plans/koine-0.3.md:353	首子句照 T02，只把规模之后的“；”改为“，”，上限照原文
+difflist	533	D3	koine/0.3/A05/T01	预算	a	written	M，≤3 atlas/ 的 PR	plans/koine-0.3.md:354	首子句照 T02，只把规模之后的“；”改为“，”，上限照原文
+difflist	534	D3	koine/0.3/A05/T02	预算	a	written	M，≤3 atlas/ 的 PR	plans/koine-0.3.md:355	首子句照 T02，只把规模之后的“；”改为“，”，上限照原文
+difflist	535	D3	koine/0.3/A05/T03	预算	a	written	M，≤2 atlas/ 的 PR	plans/koine-0.3.md:356	首子句照 T02，只把规模之后的“；”改为“，”，上限照原文
+difflist	536	D3	koine/0.3/C00/T00	预算	a	written	M，≤3 批	plans/koine-0.3.md:370	首子句照 T02，只把规模之后的“；”改为“，”，上限照原文
+difflist	537	D3	koine/0.3/C00/T01	预算	a	written	M，≤3 批	plans/koine-0.3.md:371	首子句照 T02，只把规模之后的“；”改为“，”，上限照原文
+difflist	538	D3	koine/0.3/C00/T02	预算	a	written	M，≤4 批	plans/koine-0.3.md:372	首子句照 T02，只把规模之后的“；”改为“，”，上限照原文
+difflist	539	D3	koine/0.3/C00/T03	预算	a	written	M，≤3 批	plans/koine-0.3.md:373	首子句照 T02，只把规模之后的“；”改为“，”，上限照原文
+difflist	540	D3	koine/0.3/C00/T04	预算	a	written	M，≤4 批	plans/koine-0.3.md:374	首子句照 T02，只把规模之后的“；”改为“，”，上限照原文
+difflist	541	D3	koine/0.3/C00/T05	预算	a	written	M，≤3 批	plans/koine-0.3.md:375	首子句照 T02，只把规模之后的“；”改为“，”，上限照原文
+difflist	542	D3	koine/0.3/C01/T00	预算	a	written	M，≤3 批	plans/koine-0.3.md:387	首子句照 T02，只把规模之后的“；”改为“，”，上限照原文
+difflist	543	D3	koine/0.3/C01/T01	预算	a	written	S，1 批	plans/koine-0.3.md:388	首子句照 T02，只把规模之后的“；”改为“，”，上限照原文；head 上差异清单以 c 列出（旧读法一律写 ≤N），见 DD-293
+difflist	544	D3	koine/0.3/C01/T02	预算	a	written	S，1 批	plans/koine-0.3.md:389	首子句照 T02，只把规模之后的“；”改为“，”，上限照原文；head 上差异清单以 c 列出（旧读法一律写 ≤N），见 DD-293
+difflist	545	D3	koine/0.3/C01/T03	预算	a	written	S，1 批	plans/koine-0.3.md:390	首子句照 T02，只把规模之后的“；”改为“，”，上限照原文；head 上差异清单以 c 列出（旧读法一律写 ≤N），见 DD-293
+difflist	546	D3	koine/0.3/C01/T04	预算	a	written	M，≤2 批	plans/koine-0.3.md:391	首子句照 T02，只把规模之后的“；”改为“，”，上限照原文
+difflist	547	D3	koine@0.3 P0	P 项	a	written	P0：（表前的列表）	plans/koine-0.3.md:417	P0 照原文移到表前的列表（T04）
+difflist	548	D3	koine/0.3/A02/T02#D1	前提	b	unchanged	-	plans/koine-0.3.md:239	前提表（T06）不改，逐字相同
+difflist	549	D3	koine/0.3/A02/T02#D2	前提	b	unchanged	-	plans/koine-0.3.md:239	前提表（T06）不改，逐字相同
+difflist	550	D3	koine/0.3/A02/T02#D3	前提	b	unchanged	-	plans/koine-0.3.md:239	前提表（T06）不改，逐字相同
+difflist	551	D3	koine/0.3/A02/T02#D4	前提	b	unchanged	-	plans/koine-0.3.md:239	前提表（T06）不改，逐字相同
+difflist	552	D3	koine/0.3/A02/T02#D5	前提	b	unchanged	-	plans/koine-0.3.md:239	前提表（T06）不改，逐字相同
+difflist	553	D3	koine/0.3/A02/T02#D6	前提	b	unchanged	-	plans/koine-0.3.md:239	前提表（T06）不改，逐字相同
+difflist	554	D3	koine/0.3/C00/T01#D4	前提	b	unchanged	-	plans/koine-0.3.md:240	前提表（T06）不改，逐字相同
+difflist	555	D3	koine/0.3/C00/T01#D5	前提	b	unchanged	-	plans/koine-0.3.md:240	前提表（T06）不改，逐字相同
+difflist	556	D3	koine/0.3/C00/T02#D4	前提	b	unchanged	-	plans/koine-0.3.md:243	前提表（T06）不改，逐字相同
+difflist	557	D3	koine/0.3/C00/T02#D5	前提	b	unchanged	-	plans/koine-0.3.md:243	前提表（T06）不改，逐字相同
+difflist	558	D3	koine/0.3/C00/T04#D4	前提	b	unchanged	-	plans/koine-0.3.md:244	前提表（T06）不改，逐字相同
+difflist	559	D3	koine/0.3/C00/T04#D5	前提	b	unchanged	-	plans/koine-0.3.md:244	前提表（T06）不改，逐字相同
+difflist	560	D3	koine/0.3/C01/T00#D1	前提	b	unchanged	-	plans/koine-0.3.md:241	前提表（T06）不改，逐字相同
+difflist	561	D3	koine/0.3/C01/T00#D3	前提	b	unchanged	-	plans/koine-0.3.md:242	前提表（T06）不改，逐字相同
+difflist	562	D4	project:krepi	仓库	a	written	krepi	progress/README.md:9	项目表（T16）一格，候选表有该格的来源
+difflist	563	D4	project:kalyx	仓库	a	written	kalyx	progress/README.md:10	项目表（T16）一格，候选表有该格的来源
+difflist	564	D4	project:kosmo	仓库	a	written	kosmo	progress/README.md:11	项目表（T16）一格，候选表有该格的来源
+difflist	565	D4	project:kyto	仓库	a	written	kyto	progress/README.md:12	项目表（T16）一格，候选表有该格的来源
+difflist	566	D4	project:kamp	仓库	a	written	kamp	progress/README.md:15	项目表（T16）一格，候选表有该格的来源
+difflist	567	D4	project:krino	仓库	a	written	krino	progress/README.md:13	项目表（T16）一格，候选表有该格的来源
+difflist	568	D4	project:kyklo	仓库	a	written	kyklo	progress/README.md:16	项目表（T16）一格，候选表有该格的来源
+difflist	569	D4	project:kyma	日期	a	written	2026-11-10	progress/README.md:17	项目表（T16）一格，候选表有该格的来源
+difflist	570	D4	project:kyma	仓库	a	written	kyma	progress/README.md:17	项目表（T16）一格，候选表有该格的来源
+difflist	571	D4	project:koine	仓库	a	written	koine	progress/README.md:14	项目表（T16）一格，候选表有该格的来源
+difflist	572	D4	project:system	日期	a	written	2026-11-03	progress/README.md:18	项目表（T16）一格，候选表有该格的来源
+difflist	573	D4	project:system	仓库	a	written	casxi-system	progress/README.md:18	项目表（T16）一格，候选表有该格的来源
+difflist	574	D4	project:cas	日期	a	written	2026-11-05	progress/README.md:19	项目表（T16）一格，候选表有该格的来源
+difflist	575	D4	project:cas	仓库	a	written	casxi-cas	progress/README.md:19	项目表（T16）一格，候选表有该格的来源
+inventory	1	D3	plans/koine-0.3.md	page	-	removed from UNMIGRATED_PAGES	-	plans/koine-0.3.md:1	门整页全判为 0
+inventory	2	D3	plans/koine.md	page	-	role added	-	plans/koine.md:1	不在过渡常量；加“角色：无”一条
+inventory	3	D4	progress/README.md	page	-	removed from UNMIGRATED_PAGES	-	progress/README.md:1	门整页全判为 0
+inventory	6	D3	koine 0.3 阶段里程碑	sentence	-	unchanged	-	plans/koine-0.3.md:3	逐字相同
+inventory	7	D3	koine 0.3 阶段里程碑	sentence	-	rewritten	-	plans/koine-0.3.md:5	改写，所在行与盘点的位置对上
+inventory	8	D3	阶段目标	sentence	-	rewritten	-	plans/koine-0.3.md:9	改写，所在行与盘点的位置对上
+inventory	9	D3	阶段目标	sentence	-	rewritten	-	plans/koine-0.3.md:12	改写，所在行与盘点的位置对上
+inventory	10	D3	阶段目标	sentence	-	rewritten	-	plans/koine-0.3.md:13	改写，所在行与盘点的位置对上
+inventory	11	D3	阶段门	sentence	-	unchanged	-	plans/koine-0.3.md:30	逐字相同
+inventory	12	D3	阶段门	sentence	-	unchanged	-	plans/koine-0.3.md:32	逐字相同
+inventory	13	D3	组织原则	sentence	-	rewritten	-	plans/koine-0.3.md:58	改写，所在行与盘点的位置对上
+inventory	14	D3	组织原则	sentence	-	rewritten	-	plans/koine-0.3.md:60	改写，所在行与盘点的位置对上
+inventory	15	D3	组织原则	sentence	-	rewritten	-	plans/koine-0.3.md:61	改写，所在行与盘点的位置对上
+inventory	16	D3	组织原则	sentence	-	rewritten	-	plans/koine-0.3.md:62	改写，所在行与盘点的位置对上
+inventory	17	D3	组织原则	sentence	-	rewritten	-	plans/koine-0.3.md:70	改写，所在行与盘点的位置对上
+inventory	18	D3	组织原则	sentence	-	rewritten	-	plans/koine-0.3.md:73	改写，所在行与盘点的位置对上
+inventory	19	D3	共用判据	sentence	-	unchanged	-	plans/koine-0.3.md:85	逐字相同
+inventory	20	D3	共用判据	sentence	-	unchanged	-	plans/koine-0.3.md:92	逐字相同
+inventory	21	D3	共用判据	sentence	-	unchanged	-	plans/koine-0.3.md:99	逐字相同
+inventory	22	D3	共用判据	sentence	-	unchanged	-	plans/koine-0.3.md:107	逐字相同
+inventory	23	D3	共用判据	sentence	-	unchanged	-	plans/koine-0.3.md:116	逐字相同
+inventory	24	D3	依赖	sentence	-	rewritten	-	plans/koine-0.3.md:234	改写，所在行与盘点的位置对上
+inventory	25	D3	koine/0.3/G00 规格、字段与台账（决策）	sentence	-	unchanged	-	plans/koine-0.3.md:257	预算格之前逐字相同（预算格见 D3 的预算行）
+inventory	26	D3	koine/0.3/G00 规格、字段与台账（决策）	sentence	-	unchanged	-	plans/koine-0.3.md:258	预算格之前逐字相同（预算格见 D3 的预算行）
+inventory	27	D3	koine/0.3/G00 规格、字段与台账（决策）	sentence	-	unchanged	-	plans/koine-0.3.md:259	预算格之前逐字相同（预算格见 D3 的预算行）
+inventory	28	D3	koine/0.3/G00 规格、字段与台账（决策）	sentence	-	unchanged	-	plans/koine-0.3.md:260	预算格之前逐字相同（预算格见 D3 的预算行）
+inventory	29	D3	koine/0.3/G00 规格、字段与台账（决策）	sentence	-	unchanged	-	plans/koine-0.3.md:261	预算格之前逐字相同（预算格见 D3 的预算行）
+inventory	30	D3	koine/0.3/G01 组织级的 Actions 设置	sentence	-	unchanged	-	plans/koine-0.3.md:271	预算格之前逐字相同（预算格见 D3 的预算行）
+inventory	31	D3	koine/0.3/A00 解析层与门	sentence	-	unchanged	-	plans/koine-0.3.md:294	预算格之前逐字相同（预算格见 D3 的预算行）
+inventory	32	D3	koine/0.3/A00 解析层与门	sentence	-	unchanged	-	plans/koine-0.3.md:295	预算格之前逐字相同（预算格见 D3 的预算行）
+inventory	33	D3	koine/0.3/A01 单一解析器	sentence	-	unchanged	-	plans/koine-0.3.md:308	预算格之前逐字相同（预算格见 D3 的预算行）
+inventory	34	D3	koine/0.3/A02 抽取器按字段读	sentence	-	unchanged	-	plans/koine-0.3.md:318	预算格之前逐字相同（预算格见 D3 的预算行）
+inventory	35	D3	koine/0.3/A02 抽取器按字段读	sentence	-	unchanged	-	plans/koine-0.3.md:319	预算格之前逐字相同（预算格见 D3 的预算行）
+inventory	36	D3	koine/0.3/A03 写入工具与 skill	sentence	-	unchanged	-	plans/koine-0.3.md:330	预算格之前逐字相同（预算格见 D3 的预算行）
+inventory	37	D3	koine/0.3/A03 写入工具与 skill	sentence	-	unchanged	-	plans/koine-0.3.md:331	预算格之前逐字相同（预算格见 D3 的预算行）
+inventory	38	D3	koine/0.3/A04 预留	sentence	-	unchanged	-	plans/koine-0.3.md:341	预算格之前逐字相同（预算格见 D3 的预算行）
+inventory	39	D3	koine/0.3/A05 台账	sentence	-	unchanged	-	plans/koine-0.3.md:353	预算格之前逐字相同（预算格见 D3 的预算行）
+inventory	40	D3	koine/0.3/A05 台账	sentence	-	unchanged	-	plans/koine-0.3.md:354	预算格之前逐字相同（预算格见 D3 的预算行）
+inventory	41	D3	koine/0.3/C00 存量的机械迁移（git 一侧）	sentence	-	unchanged	-	plans/koine-0.3.md:370	预算格之前逐字相同（预算格见 D3 的预算行）
+inventory	42	D3	koine/0.3/C00 存量的机械迁移（git 一侧）	sentence	-	unchanged	-	plans/koine-0.3.md:371	预算格之前逐字相同（预算格见 D3 的预算行）
+inventory	43	D3	koine/0.3/C00 存量的机械迁移（git 一侧）	sentence	-	unchanged	-	plans/koine-0.3.md:372	预算格之前逐字相同（预算格见 D3 的预算行）
+inventory	44	D3	koine/0.3/C00 存量的机械迁移（git 一侧）	sentence	-	unchanged	-	plans/koine-0.3.md:373	预算格之前逐字相同（预算格见 D3 的预算行）
+inventory	45	D3	koine/0.3/C00 存量的机械迁移（git 一侧）	sentence	-	unchanged	-	plans/koine-0.3.md:374	预算格之前逐字相同（预算格见 D3 的预算行）
+inventory	46	D3	koine/0.3/C00 存量的机械迁移（git 一侧）	sentence	-	unchanged	-	plans/koine-0.3.md:375	预算格之前逐字相同（预算格见 D3 的预算行）
+inventory	47	D3	koine/0.3/C01 台账的导入与按项目切换	sentence	-	unchanged	-	plans/koine-0.3.md:387	预算格之前逐字相同（预算格见 D3 的预算行）
+inventory	48	D3	koine/0.3/C01 台账的导入与按项目切换	sentence	-	unchanged	-	plans/koine-0.3.md:388	预算格之前逐字相同（预算格见 D3 的预算行）
+inventory	49	D3	koine/0.3/C01 台账的导入与按项目切换	sentence	-	unchanged	-	plans/koine-0.3.md:389	预算格之前逐字相同（预算格见 D3 的预算行）
+inventory	50	D3	koine/0.3/C01 台账的导入与按项目切换	sentence	-	unchanged	-	plans/koine-0.3.md:390	预算格之前逐字相同（预算格见 D3 的预算行）
+inventory	51	D3	koine/0.3/C01 台账的导入与按项目切换	sentence	-	unchanged	-	plans/koine-0.3.md:391	预算格之前逐字相同（预算格见 D3 的预算行）
+inventory	52	D3	推进队列	sentence	-	rewritten	-	plans/koine-0.3.md:395	改写，所在行与盘点的位置对上
+inventory	53	D3	推进队列	sentence	-	rewritten	-	plans/koine-0.3.md:399	改写，所在行与盘点的位置对上
+inventory	54	D3	推进队列	sentence	-	rewritten	-	plans/koine-0.3.md:400	改写，所在行与盘点的位置对上
+inventory	55	D3	推进队列	sentence	-	rewritten	-	plans/koine-0.3.md:401	改写，所在行与盘点的位置对上
+inventory	56	D3	推进队列	sentence	-	rewritten	-	plans/koine-0.3.md:402	改写，所在行与盘点的位置对上
+inventory	57	D3	推进队列	sentence	-	rewritten	-	plans/koine-0.3.md:403	改写，所在行与盘点的位置对上
+inventory	58	D3	推进队列	sentence	-	rewritten	-	plans/koine-0.3.md:404	改写，所在行与盘点的位置对上
+inventory	59	D3	推进队列	sentence	-	rewritten	-	plans/koine-0.3.md:405	改写，所在行与盘点的位置对上
+inventory	60	D3	推进队列	sentence	-	rewritten	-	plans/koine-0.3.md:406	改写，所在行与盘点的位置对上
+inventory	61	D3	推进队列	sentence	-	rewritten	-	plans/koine-0.3.md:407	改写，所在行与盘点的位置对上
+inventory	62	D3	推进队列	sentence	-	rewritten	-	plans/koine-0.3.md:409	改写，所在行与盘点的位置对上
+inventory	63	D3	推进队列	sentence	-	structure	-	plans/koine-0.3.md:419	表头去“线”列、加“预留”列
+inventory	64	D3	推进队列	sentence	-	unchanged	-	plans/koine-0.3.md:429	推进队列该行的“目标”格逐字相同
+inventory	65	D3	推进队列	sentence	-	rewritten	-	plans/koine-0.3.md:462	改写，所在行与盘点的位置对上
+inventory	66	D3	推进队列	sentence	-	rewritten	-	plans/koine-0.3.md:463	改写，所在行与盘点的位置对上
+inventory	67	D3	预算与止损	sentence	-	rewritten	-	plans/koine-0.3.md:475	改写，所在行与盘点的位置对上
+inventory	68	D3	预算与止损	sentence	-	rewritten	-	plans/koine-0.3.md:477	改写，所在行与盘点的位置对上
+inventory	69	D3	预算与止损	sentence	-	rewritten	-	plans/koine-0.3.md:482	改写，所在行与盘点的位置对上
+inventory	70	D3	用语	sentence	-	unchanged	-	plans/koine.md:17	逐字相同（plans/koine.md 只在其后加“角色”一行）
+inventory	71	D3	用语	sentence	-	unchanged	-	plans/koine.md:22	逐字相同（plans/koine.md 只在其后加“角色”一行）
+inventory	72	D3	项目边界	sentence	-	unchanged	-	plans/koine.md:37	逐字相同（plans/koine.md 只在其后加“角色”一行）
+inventory	73	D3	仓库与工具	sentence	-	unchanged	-	plans/koine.md:58	逐字相同（plans/koine.md 只在其后加“角色”一行）
+inventory	74	D3	版本	sentence	-	unchanged	-	plans/koine.md:82	逐字相同（plans/koine.md 只在其后加“角色”一行）
+inventory	75	D3	版本	sentence	-	unchanged	-	plans/koine.md:84	逐字相同（plans/koine.md 只在其后加“角色”一行）
+inventory	76	D3	任务行与执行	sentence	-	unchanged	-	plans/koine.md:104	逐字相同（plans/koine.md 只在其后加“角色”一行）
+inventory	77	D4	krepi	project-row	-	written	进行;IN PROGRESS;2026-11-03;—;krepi	progress/README.md:9	七列一行（T16），各格来源见候选表
+inventory	78	D4	kalyx	project-row	-	written	进行;IN PROGRESS;2026-11-06;—;kalyx	progress/README.md:10	七列一行（T16），各格来源见候选表
+inventory	79	D4	kosmo	project-row	-	written	进行;PLANNED;2026-11-08;—;kosmo	progress/README.md:11	七列一行（T16），各格来源见候选表
+inventory	80	D4	kyto	project-row	-	written	进行;IN PROGRESS;2026-11-08;—;kyto	progress/README.md:12	七列一行（T16），各格来源见候选表
+inventory	81	D4	koine	project-row	-	written	进行;IN PROGRESS;2026-11-17;—;koine	progress/README.md:14	七列一行（T16），各格来源见候选表
+inventory	82	D4	kamp	project-row	-	written	只建仓;—;2026-11-08;—;kamp	progress/README.md:15	七列一行（T16），各格来源见候选表
+inventory	83	D4	krino	project-row	-	written	进行;PLANNED;2026-12-08;—;krino	progress/README.md:13	七列一行（T16），各格来源见候选表
+inventory	84	D4	kyklo	project-row	-	written	只建仓;—;2026-11-08;—;kyklo	progress/README.md:16	七列一行（T16），各格来源见候选表
+inventory	85	D4	kyma	project-row	-	written	归档;—;2026-11-10;kyto;kyma	progress/README.md:17	七列一行（T16），各格来源见候选表
+inventory	86	D4	system	project-row	-	written	冻结;—;2026-11-03;krepi;casxi-system	progress/README.md:18	七列一行（T16），各格来源见候选表
+inventory	87	D4	cas	project-row	-	written	冻结;—;2026-11-05;kalyx;casxi-cas	progress/README.md:19	七列一行（T16），各格来源见候选表
+inventory	88	D4	角色	role	-	written	无	plans/koine.md:105	ADR-0079 决策 6
+inventory	89	D4	koine-architecture-split.md	proposal	-	unchanged	-	docs/proposals/koine-architecture-split.md:1	差异清单没有行，头不改
+inventory	90	D4	koine-context-ownership.md	proposal	-	unchanged	-	docs/proposals/koine-context-ownership.md:1	差异清单没有行，头不改
+inventory	91	D4	koine-document-fields.md	proposal	-	unchanged	-	docs/proposals/koine-document-fields.md:1	差异清单没有行，头不改
+inventory	92	D4	koine-document-model.md	proposal	-	unchanged	-	docs/proposals/koine-document-model.md:1	差异清单没有行，头不改
+inventory	93	D4	koine-findings-ledger.md	proposal	-	header-right	-	docs/proposals/koine-findings-ledger.md:1	差异清单有一行（criteria），见 difflist 行；头对，koine 的项目会话 2026-12-10T18:24:00Z 定
+inventory	94	D4	koine-ledger-rules.md	proposal	-	header-right	-	docs/proposals/koine-ledger-rules.md:1	差异清单有一行（criteria），见 difflist 行；头对，koine 的项目会话 2026-12-10T18:24:00Z 定
+inventory	95	D4	koine-line-citations.md	proposal	-	header-right	-	docs/proposals/koine-line-citations.md:1	差异清单有一行（criteria），见 difflist 行；头对，koine 的项目会话 2026-12-10T18:24:00Z 定
+inventory	96	D4	koine-page-columns.md	proposal	-	header-right	-	docs/proposals/koine-page-columns.md:1	差异清单有一行（criteria），见 difflist 行；头对，koine 的项目会话 2026-12-10T18:24:00Z 定
+inventory	97	D4	koine-page-split.md	proposal	-	header-right	-	docs/proposals/koine-page-split.md:1	差异清单有一行（criteria），见 difflist 行；头对，koine 的项目会话 2026-12-10T18:24:00Z 定
+inventory	98	D4	koine-process-rules.md	proposal	-	header-right	-	docs/proposals/koine-process-rules.md:1	差异清单有一行（criteria），见 difflist 行；头对，koine 的项目会话 2026-12-10T18:24:00Z 定
+inventory	99	D4	koine-record-fields.md	proposal	-	header-right	-	docs/proposals/koine-record-fields.md:1	差异清单有一行（criteria），见 difflist 行；头对，koine 的项目会话 2026-12-10T18:24:00Z 定
+inventory	100	D4	koine-single-record.md	proposal	-	header-right	-	docs/proposals/koine-single-record.md:1	差异清单有一行（criteria），见 difflist 行；头对，koine 的项目会话 2026-12-10T18:24:00Z 定
+inventory	101	D4	koine-table-spec.md	proposal	-	header-right	-	docs/proposals/koine-table-spec.md:1	差异清单有一行（criteria），见 difflist 行；头对，koine 的项目会话 2026-12-10T18:24:00Z 定
+inventory	165	D4	krepi 6	consult	-	written	进行;IN PROGRESS;2026-11-03;—;krepi	progress/README.md:9	照写进项目表该项目一行；关闭记录写去向
+inventory	166	D4	kalyx 6	consult	-	written	进行;IN PROGRESS;2026-11-06;—;kalyx	progress/README.md:10	照写进项目表该项目一行；关闭记录写去向
+inventory	167	D4	kosmo 6	consult	-	written	进行;PLANNED;2026-11-08;—;kosmo	progress/README.md:11	照写进项目表该项目一行；关闭记录写去向
+inventory	168	D4	kyto 6	consult	-	written	进行;IN PROGRESS;2026-11-08;—;kyto	progress/README.md:12	照写进项目表该项目一行；关闭记录写去向
+outside	o1	D3	koine/0.3/A04/T02	预算	a	written	S，1 atlas/ 的 PR	plans/koine-0.3.md:343	本批：D3 冻结的 37 格之外（koine#1102），同法迁移；head 上以 c 列出，见 DD-293
+outside	o2	-	progress/history/koine/2026-12-09-a04-t02-plan-change.md	task	b	none	-	-	本批：b 不动（koine#1102）
+outside	o3	-	progress/history/koine/2026-12-09-a04-t02-plan-change.md	baseline	c	backfill	koine@16042261	progress/history/koine/2026-12-09-a04-t02-plan-change.md:5	本批：批 1 判法 B1（复核 1 之后合入的 main）
+outside	o4	-	progress/history/koine/2026-12-09-a05-t03-start.md	prs	b	none	-	-	本批：b 不动
+outside	o5	-	progress/history/koine/2026-12-09-a05-t03-start.md	artifacts	b	none	-	-	本批：b 不动
+outside	o6	-	progress/history/koine/2026-12-09-c00-plan-change.md	task	b	none	-	-	本批：b 不动（koine#1106）
+outside	o7	-	progress/history/koine/2026-12-09-c00-plan-change.md	tasks	c	header-right	-	-	本批：判法 T1（koine/0.3/C00/T05 正文写明不改）
+outside	o8	-	progress/history/koine/2026-12-09-c00-plan-change.md	prs	b	none	-	-	本批：b 不动
+outside	o9	-	progress/history/koine/2026-12-09-c00-plan-change.md	baseline	c	batch 3	-	-	归批 3（项目会话定判头对，判法在批 3 写）：照判法 B1 应回填 koine@6698ad7b、koine@dcb01e10（koine@12a78305 是 DD-287 钉的提交，B3），回填后该记录 16,397 字节，超过 16 KiB（record-size 为 error），正文不能改（ADR-0074 决策 12）
+outside	o10	-	progress/history/koine/2026-12-09-c00-plan-change.md	artifacts	c	header-right	-	-	本批：判法 A3（c00-t00-inventory.tsv 只被引用）
+outside	o11	-	progress/history/koine/2026-12-09-c00-t00-batch1.md	prs	b	none	-	-	本批：b 不动（koine#1107 合并之后新出）
+outside	o12	-	progress/history/koine/2026-12-10-a04-t02-start.md	prs	b	none	-	-	本批：b 不动（koine#1110）
+outside	o13	-	progress/history/krepi/2026-12-09-v02-t01-stop.md	prs	b	other task	-	-	归 koine/0.3/C00/T04
+outside	o14	-	progress/history/krino/2026-12-08-founding.md	baseline	b	other task	-	-	不归 C00 的任务（task 为 -）
+outside	o15	D4	project:krino	仓库	a	written	krino	progress/README.md:13	本批：冻结清单 no 567，位置随 koine#1067 移到总览
+outside	o16	D4	project:koine	仓库	a	written	koine	progress/README.md:14	本批：冻结清单 no 571，位置随 koine#1067 移一行

@@ -79,14 +79,14 @@ export const SPEC_GATE_FROM: Day = '2026-12-08';
 
 /**
  * The pages not yet migrated and, for each, the types on it not yet migrated (the start record's D1
- * list, progress/data/koine-0.3/a00-t02-d1-pages.tsv, 41 pages with its `types` column): those
- * tables are judged by header and cells per row only, the other tables of the page in full (on
- * progress/README.md T16 only, so T17 in full). Each batch of koine/0.3/C00/T00–T04 removes the
- * pages it migrates, in the same pull request.
+ * list, progress/data/koine-0.3/a00-t02-d1-pages.tsv, 41 pages with its `types` column, less the
+ * pages migrated since: 39 pages): those tables are judged by header and cells per row only, the
+ * other tables of the page in full. Each batch of koine/0.3/C00/T00–T04 removes the pages it
+ * migrates, in the same pull request (koine/0.3/C00/T00 batch 2: plans/koine-0.3.md and
+ * progress/README.md).
  */
 export const UNMIGRATED_PAGES: ReadonlyMap<string, readonly string[]> = new Map<string, readonly string[]>([
   ['plans/kalyx-0.2.md', ['T01', 'T02', 'T03', 'T04']],
-  ['plans/koine-0.3.md', ['T01', 'T02', 'T04']],
   ['plans/kosmo-0.1.md', ['T01', 'T02', 'T03', 'T04', 'T07']],
   ['plans/krepi-0.1.md', ['T01', 'T03', 'T04', 'T05']],
   ['plans/kyto-0.1.md', ['T01', 'T02', 'T04', 'T06']],
@@ -99,7 +99,6 @@ export const UNMIGRATED_PAGES: ReadonlyMap<string, readonly string[]> = new Map<
   ['plans/krepi-target-scope.md', ['T36', 'L10']],
   ...['0.2', '0.3', '0.4', '0.5', '0.6', '0.7', '0.8', '0.9', '1.0', '1.1'].map((v): [string, readonly string[]] => [`plans/krepi-target-v${v}.md`, ['L10']]),
   ['plans/kyto-target-scope.md', ['L04', 'L07', 'L11']],
-  ['progress/README.md', ['T16']],
 ]);
 
 /** Whether tables of type `id` on `path` are judged by header and cells per row only: listed for the page in UNMIGRATED_PAGES, or a page of a closed stage. */
