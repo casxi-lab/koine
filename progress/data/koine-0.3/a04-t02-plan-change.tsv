@@ -1,10 +1,7 @@
 location	category	before	after	basis
-.github/workflows/check.yml:15	变更	文件头注释：时限 18 分钟，开工读数加 50%，上限 20 分钟	时限 20 分钟即上限；原为 18 分钟的来由不删；加 OD-D400 与本记录	OD-D400
-.github/workflows/check.yml:42	变更	作业 `check` 的时限 18 分钟	20 分钟（OD-D314 所定的上限）	OD-D400
-CONTRIBUTING.md:132	变更	“提交前检查”中 CI 一段：时限 18 分钟	时限 20 分钟（只改这个数）	OD-D400
-plans/koine-0.3.md:3	计数与摘要	页首止于同日的 `koine/0.3/A05/T03` 计划变更：11 个里程碑、37 个任务	加一句：同日的计划变更在 `koine/0.3/A04` 加 `koine/0.3/A04/T02`（承接 DD-289，时限提到 20 分钟），共 11 个里程碑、38 个任务	OD-D400
+plans/koine-0.3.md:3	计数与摘要	页首止于同日的 `koine/0.3/A05/T03` 计划变更：11 个里程碑、37 个任务	加一句：同日的计划变更在 `koine/0.3/A04` 加 `koine/0.3/A04/T02`（承接 DD-289），共 11 个里程碑、38 个任务	OD-D400
 plans/koine-0.3.md:20	计数与摘要	阶段门第 1 项：本页的 37 个任务	38 个任务（其余文字不改）	OD-D400;规则推出
-plans/koine-0.3.md:24	变更	阶段门第 5 项：用时不超过它的 timeout（10 分钟）；10 分钟是实例化时的时限，此后由 OD-D297、OD-D314 改过	（20 分钟，OD-D400），与作业现行的时限一致	设计定
+plans/koine-0.3.md:24	变更	阶段门第 5 项：用时不超过它的 timeout（10 分钟）；10 分钟是实例化时的时限，此后由 OD-D297、OD-D314 改过	（20 分钟，OD-D400、OD-D401），与 koine#1104 合并后作业的时限一致	OD-D401;设计定
 plans/koine-0.3.md:49	计数与摘要	里程碑表 A04：成果到“预留行超限时新建的 S 级行”；关闭条件 `koine/0.3/A04/T01` COMPLETE	成果加“作业 `check` 的分片平衡”；关闭条件加 `koine/0.3/A04/T02` COMPLETE	OD-D400;规则推出
 plans/koine-0.3.md:96	适用范围	共用判据 AT 的适用：`koine/0.3/A04/T00`、`koine/0.3/A04/T01`	`koine/0.3/A04/T00`–`koine/0.3/A04/T02`	规则推出
 plans/koine-0.3.md:110	计数与摘要	SR 的关闭条件：其余 36 个任务	其余 37 个任务	规则推出
@@ -13,8 +10,8 @@ plans/koine-0.3.md:230	依赖	链深一段说到 `koine/0.3/A05/T03` 为止	加�
 plans/koine-0.3.md:234	依赖	BLOCKED 的传递下游：为 0 的任务到 `koine/0.3/A05/T03`	加 `koine/0.3/A04/T02`	规则推出
 plans/koine-0.3.md:335	计数与摘要	A04 一节的导言只有预留行与 `koine/0.3/A04/T01`	加一句：`koine/0.3/A04/T02` 的来由与依据	OD-D400
 plans/koine-0.3.md:337	计数与摘要	A04 的退出条件：`koine/0.3/A04/T01` COMPLETE；承接 DD-279、DD-283、DD-284	加 `koine/0.3/A04/T02` COMPLETE 与 DD-289（`koine/0.3/A04/T02`）；仍不关闭代码（护栏 3）	OD-D400;规则推出
-plans/koine-0.3.md:343	变更	—	加任务行 `koine/0.3/A04/T02`（全文在计划页与本记录）：D1–D6，S，1 个 `atlas/` 的 PR，验收依赖“—”	OD-D400;设计定
-plans/koine-0.3.md:415	排序	排序说明到第 16 条	加第 17 条：新任务的位次与理由	OD-D400;设计定
+plans/koine-0.3.md:343	变更	—	加任务行 `koine/0.3/A04/T02`（全文在计划页）：D1–D6（D4 照 OD-D407；D2 的“缩短最慢的一片”收窄为把文件移出最慢一片），S，1 个 `atlas/` 的 PR（探测 PR 不计入），验收依赖“—”	OD-D400;OD-D407;设计定
+plans/koine-0.3.md:415	排序	排序说明到第 16 条	加第 17 条：新任务的位次与理由；止险一侧已由 koine#1104 先合（OD-D401）	OD-D400;OD-D401;设计定
 plans/koine-0.3.md:446	排序	第 27 位为 `koine/0.3/C00/T01`	第 27 位为新任务（线列 A1），其后顺延	OD-D400;设计定
 plans/koine-0.3.md:447	排序	第 27 位 `koine/0.3/C00/T01`	第 28 位（顺延）	规则推出
 plans/koine-0.3.md:448	排序	第 28 位 `koine/0.3/C00/T02`	第 29 位（顺延）	规则推出
@@ -45,6 +42,10 @@ progress/projects/koine-0.3.md:7	计数与摘要	导言止于 37 个任务	加�
 progress/projects/koine-0.3.md:20	计数与摘要	里程碑行 A04：预留；2 个任务	预留；3 个任务（新任务 PLANNED，工作状态与验证结果不变）	OD-D400;规则推出
 progress/projects/koine-0.3.md:51	变更	—	加任务行 `koine/0.3/A04/T02`（PLANNED / NOT RUN）：未开工，承接 DD-289，链接本记录	OD-D400
 progress/projects/koine-0.3.md:82	排序	“下一步”第 5、6 项为 `koine/0.3/C00/T01`、`koine/0.3/C00/T02`	第 5 项为 `koine/0.3/A04/T02`（活动，未开工），第 6 项为 `koine/0.3/C00/T01`；`koine/0.3/C00/T02`（未开工）落到前 6 个之外、不记 BLOCKED；以 `--worktree` 数据包照 TS-17 一格重算	OD-D400;规则推出
-progress/projects/koine-0.3.md:314	变更	—	“已决定”加 OD-D400（链接本记录）	OD-D400
-progress/projects/koine-0.3.md:359	变更	—	发现登记加 DD-289（中，OPEN，承接 `koine/0.3/A04/T02`）	OD-D400
+progress/projects/koine-0.3.md:321	变更	—	“已决定”加 OD-D400（链接本记录）	OD-D400
+progress/projects/koine-0.3.md:322	变更	—	“已决定”加 OD-D401（链接本记录与 koine#1104）	OD-D401
+progress/projects/koine-0.3.md:323	变更	—	“已决定”加 OD-D406（链接本记录）	OD-D406
+progress/projects/koine-0.3.md:324	变更	—	“已决定”加 OD-D407（链接本记录）	OD-D407
+progress/projects/koine-0.3.md:371	变更	—	发现登记加 DD-289（中，OPEN，承接 `koine/0.3/A04/T02`；建议归属写 OD-D400 与 OD-D401）	OD-D400;OD-D401
+progress/projects/koine-0.3.md:372	变更	—	发现登记加 DD-290（中，OPEN，承接“—”：`koine/0.3/A04/T02` 的 D4 读数之后写新 ADR）	OD-D406
 -	别线引用	-	0：其他项目的页面不按位次引用本页的推进队列，按编号引用的几行编号不变	规则推出
