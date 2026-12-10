@@ -20,7 +20,13 @@
 // - the candidate table: every value it could not read from a column, with the line, where the
 //   value came from and why someone has to look (ADR-0082 decision 18; ADR-0076 decision 11:
 //   values not decided stay `—` and go to the project); a value the project confirmed (`confirmed`)
-//   replaces it (to_id, from_id, to_project).
+//   replaces it (to_id, from_id, to_project);
+// - each decided decision's answer file, when directories of answer files are given (answers.ts;
+//   koine/0.3/A05/T03 D1, OD-D375): the decided `decision.row` the import writes takes `file` and
+//   `sha256` (T57's `answer_file` and `sha256`) where one file is found or the latest of several is
+//   certain, and the report says for each decided decision what was found; given none, nothing is
+//   read (OD-D389). Answer files are not in git: the same commit and the same files give the same
+//   import.
 //
 // Nothing is read from prose or a note cell (共用判据 AT): the typed columns by the table spec,
 // records by their YAML heads, the 下一步 tags and the findings intro by the extractor's readings.
@@ -39,6 +45,7 @@ import { decideMerge, emptyCarry, type Carry, type CommitTable, type Held, type 
 import type { ReconcileGit } from '../reconcile/git.ts';
 import { readMerge } from '../reconcile/reconcile.ts';
 import { readHead, type Head } from '../reconcile/records.ts';
+import { answerFills, answerInput, answerReport, type AnswerInput, type AnswerReport, type AnswerSource } from './answers.ts';
 import { linkTargets, toRoot } from './links.ts';
 import { readPage, tableSpecOf, withSpec, type PageRead, type Row } from './read.ts';
 import type { GitTree } from './tree.ts';
@@ -76,6 +83,8 @@ export interface ImportOptions {
   confirmed?: readonly Confirmed[];
   /** Replay the records (default true); the mirror re-reads only the pages at a later commit. */
   replay?: boolean;
+  /** The directories of answer files the decided decisions are filled from (answers.ts); none: none read (OD-D389). */
+  answers?: AnswerSource;
 }
 
 export interface ImportResult {
@@ -94,6 +103,8 @@ export interface ImportResult {
   hold?: { code: string; reason: string };
   /** What was read, with SHA-256 (inventory no 21). */
   inputs: { path: string; sha256: string }[];
+  /** What the answer files gave each decided decision; undefined when no directory was given (OD-D389). */
+  answers?: AnswerReport;
 }
 
 const OVERVIEW = 'progress/README.md';
@@ -582,8 +593,8 @@ export async function readAt(o: Pick<ImportOptions, 'tree' | 'spec' | 'projects'
  */
 export function factsAt(
   spec: LedgerSpec, read: ImportRead, state: Projection, events: readonly { type: string; subject: string; payload: Record<string, unknown>; mode?: string }[],
-  confirmed: readonly Confirmed[] = [], recorded: Readonly<Record<string, string>> = {}, whole = true,
-): Pick<ImportResult, 'facts' | 'claims' | 'candidates'> {
+  confirmed: readonly Confirmed[] = [], recorded: Readonly<Record<string, string>> = {}, whole = true, answers?: AnswerInput,
+): Pick<ImportResult, 'facts' | 'claims' | 'candidates' | 'answers'> {
   const x: Ctx = {
     spec, commit: read.commit, facts: [], claims: [], candidates: [], recorded, whole, waited: new Set(),
     confirmed: new Map(confirmed.map(c => [`${c.subject}\u0000${c.field}`, c.value])),
@@ -598,7 +609,16 @@ export function factsAt(
       projectFacts(x, p, read.reads, read.heads.get(p.project) ?? [], state, replayed);
     }
   });
-  return { facts: x.facts, claims: x.claims, candidates: x.candidates };
+  if (!answers) return { facts: x.facts, claims: x.claims, candidates: x.candidates };
+  // The decided decision.row facts written take their answer file (koine/0.3/A05/T03 D1, answers.ts).
+  const decided = new Map(x.facts.filter(f => f.fact === 'decision.row' && f.value.table === 'decided').map(f => [String(f.value.id), f.project]));
+  const report = answerReport(answers, decided);
+  const fills = answerFills(report);
+  const facts = x.facts.map(f => {
+    const a = f.fact === 'decision.row' && f.value.table === 'decided' ? fills.get(String(f.value.id)) : undefined;
+    return a ? { ...f, value: { ...f.value, file: a.file, sha256: a.sha256 } } : f;
+  });
+  return { facts, claims: x.claims, candidates: x.candidates, answers: report };
 }
 
 /** The import of the projects at the tree's commit (no events written: the caller writes them). */
@@ -616,7 +636,7 @@ export async function importAt(o: ImportOptions): Promise<ImportResult> {
     carry = r.carry;
     hold = r.hold;
   }
-  const made = factsAt(o.spec, read, state, replay, o.confirmed, carry.recorded);
+  const made = factsAt(o.spec, read, state, replay, o.confirmed, carry.recorded, true, await answerInput(o.answers, o.tree));
   // A task the importer closes is not handed over as held as well (review 1 L1).
   const closed = new Set(made.claims.filter(c => c.claim === 'close').map(c => c.subject));
   carry = { ...carry, held: carry.held.filter(h => !closed.has(h.subject)) };
