@@ -347,12 +347,15 @@ describe('kyto 的代码 (no 68–69, 0.1\'s DD-112)', () => {
     ]);
   });
 
-  it('no 69: 条目表“代码”列读出代码 — the entry → code relation, notes in brackets left out; a cell of other text none', () => {
+  it('no 69: 条目表“代码”列读出代码 — the entry → code relation; a cell with a bracket after a code or of other text none', () => {
+    // A bracket after a code is the gate's error since koine/0.3/A04/T01 (0.3's DD-283; the spec writes none in this
+    // column): the cell is not read as a whole (OD-D319 question 4), where it was read with the bracket left out.
     const r = kyto([
-      ['甲', '内容', 'S01、S02（背光部分）', 'N01', '—', '横握 0.1；翻盖 0.1；共用 —', '未实例化'],
+      ['甲', '内容', 'S01、S02', 'N01', '—', '横握 0.1；翻盖 0.1；共用 —', '未实例化'],
       ['乙', '内容', 'S01 等', 'N01', '—', '横握 0.1；翻盖 0.1；共用 —', '未实例化'],
+      ['丙', '内容', 'S01、S02（背光部分）', 'N01', '—', '横握 0.1；翻盖 0.1；共用 —', '未实例化'],
     ], [['S01', '屏', '自研', '0.1'], ['S02', '背光', '自研', '0.1']]);
-    expect([entry(r.items, 'scope:kyto:甲').cells?.codes, entry(r.items, 'scope:kyto:乙').cells?.codes]).toEqual([['scope:kyto:S01', 'scope:kyto:S02'], undefined]);
+    expect(['甲', '乙', '丙'].map(x => entry(r.items, `scope:kyto:${x}`).cells?.codes)).toEqual([['scope:kyto:S01', 'scope:kyto:S02'], undefined, undefined]);
     // The old reading still reads no codes for the entries (D5).
     expect(entry(r.items, 'scope:kyto:甲').codes).toBeUndefined();
   });

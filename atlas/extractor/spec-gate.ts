@@ -23,7 +23,9 @@
 //   (`spec-cell-required`), each cell by its value type (`spec-cell-value`) and the type-specific
 //   readings (`spec-cell-constraint`, key
 //   names and versions once per table among them), the three cells by lib/three-cells.ts, with the
-//   code catalogue's landing a subset of its split parts' versions. The status-row, finding and
+//   code catalogue's landing a subset of its split parts' versions, and the code lists by its `codeList`
+//   (L09's codes each followed by one bracket of instantiation ids at most, T37's and L11's by none;
+//   koine/0.3/A04/T01). The status-row, finding and
 //   decision tables (T08, T09, T12–T14) are judged as the spec writes them today.
 // - Projects in the ledger (koine/0.3/A05/T01 D3, inventory rows 52–55; ADR-0076 decision 10, ADR-0080
 //   decision 21): the projects whose row of the effectivity table (T55, docs/governance/tracking.md)
@@ -56,8 +58,8 @@ import { categoriesOf, isFrozenMaterial, parseDocumentRules, type DocumentRules 
 import { LEGACY_HEADERS } from './lib/legacy.ts';
 import { budgetScales, enumeration, parseTableSpec, readTableSpec, SPEC_PAGE, withTableSpec, type TableSpec, type TableType } from './lib/spec.ts';
 import {
-  codeProject, entryCodeProblems, isEntryRef, isPrerequisiteRef, isWorkRef, landingProblems, landingVersions, milestoneShapeOf, prerequisiteProblems,
-  readThreeCellWords, splitOutside, taskShapeOf, type ThreeCellWords,
+  codeList, codeProject, entryCodeProblems, isEntryRef, isPrerequisiteRef, isWorkRef, landingProblems, landingVersions, milestoneShapeOf, outsideBrackets,
+  prerequisiteProblems, readThreeCellWords, splitOutside, taskShapeOf, type ThreeCellWords,
 } from './lib/three-cells.ts';
 import { readTsv, tsvItems, tsvValue } from './lib/tsv.ts';
 import { dataDir, dataFileProblems, datedRecordDay, readRecordRules, recordProblems, registeredFiles, registerProblems, type RecordRules } from './record-gate.ts';
@@ -464,6 +466,14 @@ interface CellCtx {
 const unticked = (s: string) => s.replace(/`/g, '').trim();
 const parenless = (s: string) => s.replace(/（[^（）]*）/g, '').trim();
 
+/**
+ * The one table type whose code list (the value type 代码列表) takes a bracket after a code: kalyx's 整体落点 (L09), whose
+ * 代码 column's 说明 cell on the spec page writes 各代码之后可带实例化编号的括注; the other two code list columns, krepi's
+ * 代码清单 (T37) and kyto's 条目 (L11), write none (koine/0.3/A04/T01). tests/plans/code-lists.test.ts reads the spec
+ * page and fails when it no longer writes so.
+ */
+export const CODE_LIST_NOTES_TYPE = 'L09';
+
 function projectKeys(r: GateRules): string[] {
   return r.spec.projectKeys.map(p => p.key);
 }
@@ -570,8 +580,13 @@ export function cellProblem(vt: string, raw: string, plain: string, required: bo
       return c.links > 0 ? undefined : 'no Markdown link';
     case '代码':
       return isCode(raw, c.project, r) ? undefined : `"${v}" is not a code of ${c.project ?? 'any project'}`;
-    case '代码列表':
-      return parenless(plain).split('、').every(x => isCode(x.trim(), c.project, r)) ? undefined : `"${v}" is not a list of codes`;
+    case '代码列表': {
+      // L09's codes may each be followed by a bracket of instantiation ids; T37's and L11's by none (koine/0.3/A04/T01).
+      const items = codeList(plain, x => isCode(x, c.project, r), projectKeys(r), c.id === CODE_LIST_NOTES_TYPE);
+      if (!items) return `"${v}" is not a list of codes`;
+      const bad = items.flatMap(x => (x.problem ? [x.problem] : []));
+      return bad.length > 0 ? bad.join('; ') : undefined;
+    }
     case '引用列表':
       return splitOutside(parenless(plain), '、').every(x => isRef(x, r) || isEntryRef(x, projectKeys(r))) ? undefined : `"${v}" is not a list of references`;
     case '键名':
@@ -655,7 +670,8 @@ function constraintProblems(id: string, t: MdTable, row: MdTable['rows'][number]
     if (state !== undefined && state !== '进行' && work !== undefined && work !== '—') out.push(`T16: a project in ${state} has work state ${work || '(empty)'}, not —`);
   }
   if (id === 'T37' || id === 'L09') {
-    const codes = parenless(row.plain[colOf(1)] ?? '').split('、').filter(x => x.trim());
+    // The codes outside brackets, nested ones too, as the reading's check of 代码清单 counts them (koine/0.3/A04/T01).
+    const codes = outsideBrackets(row.plain[colOf(1)] ?? '').split('、').filter(x => x.trim());
     const n = cell(2);
     if (n !== undefined && /^\d+$/.test(n) && Number(n) !== codes.length) out.push(`${id}: 个数 ${n}, ${codes.length} codes listed`);
   }
