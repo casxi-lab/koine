@@ -1,19 +1,22 @@
 // The ledger's test service (koine/0.3/A05/T00 D4, inventory row 79): one command starts, on this
-// machine, the atlas server with a new ledger, the ledger agent with a test key, and the export to a
-// temporary koine repository, for koine/0.3/A03/T01 D5 and koine/0.3/A05/T01 D5 to run against:
+// machine, the atlas server with a new ledger, the ledger agent with a test key, its working-directory
+// helper (koine/0.3/A05/T03 D3; both as this user, which stands for the owner and for the agent's user
+// alike), and the export to a temporary koine repository, for koine/0.3/A03/T01 D5 and
+// koine/0.3/A05/T01 D5 to run against:
 //
 //   npm run -s ledger:test-service -- --dir <new directory> [--state <project>:<stage>:<state> …]
 //                                     [--worktrees <dir>] [--every <seconds>] [--fetch <seconds>]
 //                                     [--reconcile [--pulls <file>]]
 //
-// --dir must not exist or be empty, and short (the socket is <dir>/sock/s; macOS allows 104 bytes).
+// --dir must not exist or be empty, and short (the sockets are <dir>/sock/s and <dir>/cwd/s; macOS allows 104 bytes).
 // Everything lives in it and stays after the service stops: the server's data and ledger file
 // (ledger.db), the tokens, the test key (key.pem; its public half is the only row of the temporary
 // koine's atlas/ledger/keys/), the temporary koine (origin.git: main holds this checkout's
 // metadata.md, tracking.md with the --state rows in its effectivity table, default koine:0.3:影子,
 // and the key directory), the agent's clone of it (koine/), the export's clone (export/), whose
 // pushes land in origin.git's `ledger`, and the agent's state. --worktrees is where the writing tool
-// must run (default: the worktrees root two levels above this checkout); --every is the export's
+// must run (default: the worktrees root two levels above this checkout; the agent recognises the
+// project from the working directory of the process on its socket, read through the helper); --every is the export's
 // interval (default 2 seconds); --fetch how often the agent fetches the temporary koine's main (default
 // the agent's 5 minutes; a test that merges into origin.git's main, such as a rollback pull request
 // changing the effectivity table, gives a few seconds: koine/0.3/A05/T02 no 128).
@@ -29,15 +32,15 @@
 //   "open": [{ "number", "files": [path, …] }] }.
 //
 // When everything listens it prints one JSON line on stdout: { ready, socket, server, pages, origin,
-// export, owner, worktrees, since, github, serverPid } (since: the reconciler's start, or null; github:
+// export, owner, worktrees, since, github, serverPid, cwdHelper } (since: the reconciler's start, or null; github:
 // the stand-in's URL, or null; serverPid: the server's process, which a test may stop and continue to
-// make homelab unreachable, koine/0.3/A03/T01 inventory no 80). The logs of the server and the agent go to stderr. SIGINT or SIGTERM
-// stops both; if one of them exits, the other is stopped and the service exits 1. Needs python3,
-// git and the native module (`npm run -s native:build`).
+// make homelab unreachable, koine/0.3/A03/T01 inventory no 80; cwdHelper: the helper's socket). The logs of the server, the
+// helper and the agent go to stderr. SIGINT or SIGTERM stops them; if one of them exits, the others are stopped and the
+// service exits 1. Needs python3, git and the native module (`npm run -s native:build`).
 
 import { execFileSync, type ChildProcess } from 'node:child_process';
 import { generateKeyPairSync } from 'node:crypto';
-import { chmodSync, cpSync, existsSync, mkdirSync, readdirSync, readFileSync, realpathSync, writeFileSync } from 'node:fs';
+import { chmodSync, chownSync, cpSync, existsSync, mkdirSync, readdirSync, readFileSync, realpathSync, writeFileSync } from 'node:fs';
 import { createServer, type Server } from 'node:http';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -147,6 +150,11 @@ async function main(): Promise<void> {
   chmodSync(path.join(dir, 'tmp'), 0o700);
   mkdirSync(path.join(dir, 'sock'));
   chmodSync(path.join(dir, 'sock'), 0o750);
+  mkdirSync(path.join(dir, 'cwd'));
+  chmodSync(path.join(dir, 'cwd'), 0o750);
+  // The helper's directory has the agent's primary group, which it checks: here this user's (a new
+  // directory takes its parent's group on macOS, so it is set).
+  chownSync(path.join(dir, 'cwd'), process.getuid!(), process.getgid!());
   const { privateKey } = generateKeyPairSync('ed25519');
   const keyFile = secretFile(path.join(dir, 'key.pem'), privateKey.export({ type: 'pkcs8', format: 'pem' }) as string);
 
@@ -217,13 +225,19 @@ async function main(): Promise<void> {
     const server = await startLedgerServer({ dir, spec: path.join(dir, 'spec.json') });
     watch('server', server.child);
     const ledgerToken = server.ledgerTokenFile;
+    // The working-directory helper, bundled as installed (ledger/cwd-helper/), serving this user as the agent's.
+    const helperBundle = path.join(dir, 'cwd-helper.mjs');
+    execFileSync(process.execPath, [path.join(ATLAS, 'ledger', 'agent', 'bundle.mjs'), '--cwd-helper', helperBundle], { cwd: ATLAS, stdio: ['ignore', 'ignore', 'inherit'] });
+    const cwdHelper = path.join(dir, 'cwd', 's');
+    const helper = await startProcess('cwd-helper', process.execPath, [helperBundle, '--socket', cwdHelper, '--agent-uid', String(process.getuid!()), '--peercred', PEERCRED_PATH], { cwd: dir, env: { PATH: process.env.PATH ?? '/usr/bin:/bin' } }, /listening on /);
+    watch('cwd-helper', helper.child);
     const bundle = path.join(dir, 'agent.mjs');
     execFileSync(process.execPath, [path.join(ATLAS, 'ledger', 'agent', 'bundle.mjs'), bundle], { cwd: ATLAS, stdio: ['ignore', 'ignore', 'inherit'] });
     const socket = path.join(dir, 'sock', 's');
     const config = path.join(dir, 'config.json');
     writeFileSync(config, JSON.stringify({
       socket, owner: process.getuid!(), worktrees, server: server.upload, tokenFile: ledgerToken, keyFile,
-      state: path.join(dir, 'state'), koine: path.join(dir, 'koine'), peercred: PEERCRED_PATH,
+      state: path.join(dir, 'state'), koine: path.join(dir, 'koine'), peercred: PEERCRED_PATH, cwdHelper,
       ...(fetchSeconds === undefined ? {} : { fetchMinutes: fetchSeconds / 60 }),
       export: { repo: path.join(dir, 'export'), everySeconds: every, name: 'test service export', email: 'test-service@koine.invalid' },
       ...(since ? {
@@ -238,7 +252,7 @@ async function main(): Promise<void> {
     watch('agent', agent.child);
     process.stdout.write(`${JSON.stringify({
       ready: true, socket, server: server.upload, pages: server.pages, origin: path.join(dir, 'origin.git'), export: path.join(dir, 'export'),
-      owner: process.getuid!(), worktrees, since: since ?? null, github: github ?? null, serverPid: server.child.pid ?? null,
+      owner: process.getuid!(), worktrees, since: since ?? null, github: github ?? null, serverPid: server.child.pid ?? null, cwdHelper,
     })}\n`);
   } catch (e) {
     log((e as Error).message);

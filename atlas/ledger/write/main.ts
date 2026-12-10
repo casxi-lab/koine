@@ -7,6 +7,14 @@
 // ledger agent's socket after its peer is checked (DD-203, client.ts); a draft refused for a stale
 // `expect` (`server-409`) is previewed again on what the agent now holds and sent once more (no 2).
 //
+// The project (写入者, 认项目): the ledger agent recognises it from the working directory of this
+// process, which it reads itself (koine/0.3/A05/T03 D3, DD-278; ledger/agent/socket.ts); the tool
+// recognises it locally from the same directory, its own (for the mode line and the local preview).
+// There is no --cwd (a usage error): run the tool in the project's worktree. Under `npm run` the
+// process runs in the checkout's atlas/, so the worktree is the one whose atlas/ runs it. npm's
+// INIT_CWD (else the working directory) is only where relative paths of --draft, --file and fill are
+// read from.
+//
 // D3: the mode is the effectivity table's, read with ledger/agent/effectivity.ts (through the agent's
 // reading of main): a project without a row only previews; 影子 and 已回退 write `shadow`, 台账
 // `ledger` (no 83). The tool writes events only, no page, nothing twice (no 84). A number taken in
@@ -40,8 +48,10 @@ const ROOT = fileURLToPath(new URL('../../..', import.meta.url));
 export interface WriteDeps {
   argv: readonly string[];
   env: Readonly<Record<string, string | undefined>>;
-  /** Where the tool was run (npm's INIT_CWD, else the process's). */
+  /** The process's own working directory (process.cwd()): the project is recognised from it, as the ledger agent reads it. */
   cwd: string;
+  /** npm's INIT_CWD, where relative paths of --draft, --file and fill are read from; the working directory without it. */
+  initCwd?: string;
   now(): string;
   out(line: string): void;
   err(line: string): void;
@@ -92,7 +102,9 @@ async function main(d: WriteDeps): Promise<number> {
   if (!args.command) throw new UsageError('no command');
   if (args.command === 'replay' || args.command === 'status') throw new UsageError(`there is no ${args.command}: the agent posts what waits itself, and every answer says what waits and what was refused (inventory no 87)`);
   if (!known.includes(args.command)) throw new UsageError(`no command ${args.command}`);
-  const cwd = realpathSync(path.resolve(one(args, 'cwd') ?? d.cwd));
+  if (args.flags.has('cwd')) throw new UsageError('there is no --cwd: the ledger agent recognises the project from the working directory of the process (koine/0.3/A05/T03); run the tool in the project\'s worktree');
+  const cwd = realpathSync(path.resolve(d.cwd));
+  const pathsFrom = path.resolve(d.initCwd ?? d.cwd);
   const koine = path.resolve(one(args, 'koine') ?? ROOT);
   const worktrees = path.resolve(one(args, 'worktrees') ?? d.env.ATLAS_LEDGER_WORKTREES ?? worktreesOf(koine));
   const local = await (d.local ?? readLocal)(koine);
@@ -115,7 +127,7 @@ async function main(d: WriteDeps): Promise<number> {
 
   const actor = actorOf(args, d.env);
   const agent = agentOptions(d, args, write || args.command === 'take' || args.command === 'fill' || args.command === 'flush');
-  const toAgent = (request: Record<string, unknown>) => (d.ask ?? askSocket)(agent!, { ...request, cwd, actor });
+  const toAgent = (request: Record<string, unknown>) => (d.ask ?? askSocket)(agent!, { ...request, actor });
 
   switch (args.command) {
     case 'flush': {
@@ -126,12 +138,12 @@ async function main(d: WriteDeps): Promise<number> {
     case 'take':
       return take(d, args, toAgent, write);
     case 'fill':
-      return fill(d, args, cwd, toAgent, write, mode, spec);
+      return fill(d, args, pathsFrom, toAgent, write, mode, spec);
   }
 
-  const drafts = args.command === 'submit' ? draftsOfPreview(readFileSync(path.resolve(cwd, need(one(args, 'draft'), '--draft')), 'utf8'))
+  const drafts = args.command === 'submit' ? draftsOfPreview(readFileSync(path.resolve(pathsFrom, need(one(args, 'draft'), '--draft')), 'utf8'))
     : [args.command === 'start' ? startDraft(args) : draftOf(args.command, args, {
-      spec, cwd, artifacts: path.resolve(worktrees, '..', 'artifacts'),
+      spec, pathsFrom, artifacts: path.resolve(worktrees, '..', 'artifacts'),
       ...(project ? { project } : {}), ...(project && local.pages.stages.get(project) ? { stage: local.pages.stages.get(project) } : {}),
     })];
   for (const w of batchWarnings(local, drafts)) d.err(`warning: ${w}`);
@@ -148,7 +160,7 @@ async function main(d: WriteDeps): Promise<number> {
     unreachable = e.message;
     d.err(`the ledger agent does not answer: ${e.message}`);
     d.err(`local preview on origin/ledger${local.ledger ? ` at seq ${local.events.at(-1)?.seq ?? 0}${local.ledger.at ? `, exported at ${local.ledger.at}` : ''}` : ' (no branch: no events)'}`);
-    first = await localAgent(local, realpathOr(worktrees), d.now).handle({ op: 'preview', cwd, actor, events: drafts });
+    first = await localAgent(local, realpathOr(worktrees), d.now).handle({ op: 'preview', actor, events: drafts }, cwd);
   }
   print(d, args, first);
   if (!first.ok) return 1;
@@ -293,12 +305,12 @@ async function take(d: WriteDeps, args: Args, toAgent: (r: Record<string, unknow
   return 0;
 }
 
-async function fill(d: WriteDeps, args: Args, cwd: string, toAgent: (r: Record<string, unknown>) => Promise<Answer>, write: boolean, mode: string | undefined, spec: Local['pages']['spec']): Promise<number> {
+async function fill(d: WriteDeps, args: Args, pathsFrom: string, toAgent: (r: Record<string, unknown>) => Promise<Answer>, write: boolean, mode: string | undefined, spec: Local['pages']['spec']): Promise<number> {
   if (args.positionals.length === 0) throw new UsageError('fill <file> …');
-  const texts = new Map(args.positionals.map(f => [path.resolve(cwd, f), readFileSync(path.resolve(cwd, f), 'utf8')]));
+  const texts = new Map(args.positionals.map(f => [path.resolve(pathsFrom, f), readFileSync(path.resolve(pathsFrom, f), 'utf8')]));
   const ps = placeholders(spec, texts);
   if (ps instanceof Error) throw new Exit(1, ps.message);
-  for (const p of ps) d.out(`{{${p.prefix}:${p.label}}}: ${p.count} place(s) in ${p.files.map(f => path.relative(cwd, f)).join(', ')}`);
+  for (const p of ps) d.out(`{{${p.prefix}:${p.label}}}: ${p.count} place(s) in ${p.files.map(f => path.relative(pathsFrom, f)).join(', ')}`);
   if (ps.length === 0) return 0;
   if (!write) {
     d.out(`preview: with --write, ${ps.length} number(s) are taken from this project's leases and written in`);
@@ -354,7 +366,7 @@ async function numbersCommand(d: WriteDeps, args: Args, koine: string, local: Lo
 
 if (process.argv[1] && realpathSync(process.argv[1]) === realpathSync(fileURLToPath(import.meta.url))) {
   run({
-    argv: process.argv.slice(2), env: process.env, cwd: process.env.INIT_CWD ?? process.cwd(),
+    argv: process.argv.slice(2), env: process.env, cwd: process.cwd(), ...(process.env.INIT_CWD ? { initCwd: process.env.INIT_CWD } : {}),
     now: () => `${new Date().toISOString().slice(0, 19)}Z`, out: l => process.stdout.write(`${l}\n`), err: l => process.stderr.write(`${l}\n`),
   }).then(code => process.exit(code), e => {
     process.stderr.write(`ledger:write: ${(e as Error).stack ?? (e as Error).message}\n`);

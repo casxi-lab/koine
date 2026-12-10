@@ -33,7 +33,7 @@ const SWITCHES = new Set(['write', 'json', 'help']);
 const ENVELOPE_FLAGS = ['note', 'corrects', 'id', 'project'] as const;
 
 /** Options of the tool itself, not of a payload. */
-export const TOOL_FLAGS = ['cwd', 'socket', 'agent-user', 'koine', 'worktrees', 'draft', 'rev', 'base', 'pr', 'count', 'label', 'session', 'role', ...ENVELOPE_FLAGS];
+export const TOOL_FLAGS = ['socket', 'agent-user', 'koine', 'worktrees', 'draft', 'rev', 'base', 'pr', 'count', 'label', 'session', 'role', ...ENVELOPE_FLAGS];
 
 export class UsageError extends Error {}
 
@@ -126,18 +126,18 @@ function valueOf(field: string, t: LedgerType, raw: string[]): unknown {
 }
 
 /** The SHA-256 of a file's bytes (an answer file, transcribed with its path; inventory no 15). */
-export function fileSha256(file: string, cwd: string): string {
-  return createHash('sha256').update(readFileSync(path.resolve(cwd, file))).digest('hex');
+export function fileSha256(file: string, pathsFrom: string): string {
+  return createHash('sha256').update(readFileSync(path.resolve(pathsFrom, file))).digest('hex');
 }
 
 /**
  * An answer file as the payload writes it: its path in the project group's artifacts directory
  * (`decision.answer`'s `file`, 事件; `artifacts`, beside the worktrees). A relative path is looked up
- * there first, then from the working directory; a file that lies in the artifacts directory is written
+ * there first, then from `pathsFrom` (npm's INIT_CWD; koine/0.3/A05/T03); a file that lies in the artifacts directory is written
  * relative to it, any other as given. `read` is the file whose bytes give the SHA-256 (no 15; found in
  * koine/0.3/A03/T01's D5 trial: from a worktree, the path the rule names could not be given).
  */
-export function answerFile(file: string, c: { cwd: string; artifacts?: string }): { file: string; read: string } {
+export function answerFile(file: string, c: { pathsFrom: string; artifacts?: string }): { file: string; read: string } {
   const real = (p: string) => (existsSync(p) ? realpathSync(p) : p);
   const artifacts = c.artifacts === undefined ? undefined : real(c.artifacts);
   const inArtifacts = (p: string) => {
@@ -148,7 +148,7 @@ export function answerFile(file: string, c: { cwd: string; artifacts?: string })
     const read = real(path.resolve(artifacts, file));
     return { file: inArtifacts(read) ?? file, read };
   }
-  const read = real(path.resolve(c.cwd, file));
+  const read = real(path.resolve(c.pathsFrom, file));
   return { file: inArtifacts(read) ?? file, read };
 }
 
@@ -158,7 +158,8 @@ export interface DraftContext {
   project?: string;
   /** The stage of the writer's project in the effectivity table (slots.set's default `stage`). */
   stage?: string;
-  cwd: string;
+  /** Where relative paths are read from: npm's INIT_CWD, else the process's working directory (koine/0.3/A05/T03). */
+  pathsFrom: string;
   /** The project group's artifacts directory, where answer files are (answerFile). */
   artifacts?: string;
 }
@@ -185,7 +186,7 @@ export function draftOf(kind: string, args: Args, c: DraftContext): Record<strin
   if (typeof payload.file === 'string' && 'sha256' in fields) {
     const f = answerFile(payload.file, c);
     payload.file = f.file;
-    const sum = fileSha256(f.read, c.cwd);
+    const sum = fileSha256(f.read, c.pathsFrom);
     if (payload.sha256 !== undefined && payload.sha256 !== sum) throw new UsageError(`--sha256 is not the SHA-256 of ${payload.file} (${sum})`);
     payload.sha256 = sum;
   }
@@ -257,7 +258,9 @@ export const USAGE = `usage: npm run -s ledger:write -- <command> [<subject>] [f
   pending [--rev <rev> | --pr <n>]         claims to prove and numbers new on a branch or pull request
 
 Without --write a command previews: the drafts completed and the guards' answer, nothing written.
-Options: --cwd (default: where npm was run), --socket (ATLAS_LEDGER_SOCKET), --agent-user
+The project is the one of the worktree the tool runs in (its process's working directory, which
+the ledger agent reads; there is no --cwd); relative paths of --draft, --file and fill are read
+from where npm was run. Options: --socket (ATLAS_LEDGER_SOCKET), --agent-user
 (ATLAS_LEDGER_AGENT_USER: the ledger agent's user, checked on the socket), --koine (the checkout),
 --worktrees, --label/--session/--role (the actor; ATLAS_SESSION_LABEL), --note, --corrects, --id,
 --project (declared, outside a worktree). Exit: 0 done, 1 refused, 2 usage, 3 the agent unreachable

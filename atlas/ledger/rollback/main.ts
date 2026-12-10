@@ -3,7 +3,7 @@
 //
 //   npm run -s ledger:rollback -- --project <key> [--repo <koine>] [--rev <revision>] [--ledger <ref>] [--since <commit>]
 //                                 [--day <YYYY-MM-DD>] [--out <directory>]
-//   npm run -s ledger:rollback -- --project <key> --submit <socket> --cwd <worktree> --commit <merge commit> [--repo …]
+//   npm run -s ledger:rollback -- --project <key> --submit <socket> --commit <merge commit> [--repo …]   (in the session's worktree)
 //
 // The first form prepares the rollback pull request. At --rev of --repo (default HEAD of the koine checkout this atlas
 // is in) the project's row of the effectivity table (T55) must read 台账; from the export on the `ledger` branch
@@ -23,7 +23,8 @@
 // in docs/decisions/ at --rev (OD-D331, DD-243).
 //
 // The second form, after the rollback pull request is merged and the agent reads its row as 已回退, writes through the
-// ledger agent's socket, as the project's session at --cwd: the `rollback` (stage, --commit) unless the ledger already
+// ledger agent's socket, as the project's session in whose worktree it runs (the agent recognises the project from the
+// working directory of this process; there is no --cwd, koine/0.3/A05/T03 D3): the `rollback` (stage, --commit) unless the ledger already
 // holds it, then the `id.void` of each unused tail of the project's leases in the export, and of each ADR number it
 // leased whose file docs/decisions/ at HEAD does not hold (rollback.ts voidDrafts; the export read after the session's
 // last event reached it). It prints the agent's answers. It writes nothing while the status page at HEAD gives a floor
@@ -226,7 +227,6 @@ export interface SubmitOptions {
   repo: string;
   project: string;
   socket: string;
-  cwd: string;
   commit: string;
   ledger?: string;
   label?: string;
@@ -250,25 +250,29 @@ export async function submit(o: SubmitOptions): Promise<{ rollback?: Record<stri
   const actor = { session: 'project', label: o.label ?? 'ledger:rollback' };
   let rollback: Record<string, unknown> | undefined;
   if (group.cutovers[o.project]?.state !== 'rollback') {
-    rollback = await ask(o.socket, { op: 'submit', cwd: o.cwd, actor, events: [{ type: 'rollback', subject: o.project, payload: { stage: row.stage, commit: o.commit } }] });
+    rollback = await ask(o.socket, { op: 'submit', actor, events: [{ type: 'rollback', subject: o.project, payload: { stage: row.stage, commit: o.commit } }] });
     if (rollback.ok !== true) throw new RollbackError(`the agent refused the rollback: ${JSON.stringify(rollback)}`);
   }
   const drafts = voidDrafts(spec, group, o.project, voidInput(o.repo, 'HEAD', events));
-  const voids = drafts.length ? await ask(o.socket, { op: 'submit', cwd: o.cwd, actor, events: drafts }) : { ok: true, outcomes: [] };
+  const voids = drafts.length ? await ask(o.socket, { op: 'submit', actor, events: drafts }) : { ok: true, outcomes: [] };
   if (voids.ok !== true) throw new RollbackError(`the agent refused the voids: ${JSON.stringify(voids)}`);
   return { ...(rollback ? { rollback } : {}), voids, drafts };
 }
 
 const USAGE = 'usage: npm run -s ledger:rollback -- --project <key> [--repo <koine>] [--rev <revision>] [--ledger <ref>] [--since <commit>] [--day <YYYY-MM-DD>] [--out <directory>]\n'
-  + '       npm run -s ledger:rollback -- --project <key> --submit <socket> --cwd <worktree> --commit <merge commit> [--repo <koine>] [--ledger <ref>]';
+  + '       npm run -s ledger:rollback -- --project <key> --submit <socket> --commit <merge commit> [--repo <koine>] [--ledger <ref>]   (in the session\'s worktree)';
 
 /** `npm run ledger:rollback` with `argv`; returns the exit code. */
 export async function rollback(argv: readonly string[], next?: NextStepsFn): Promise<number> {
+  if (argv.some(a => a === '--cwd' || a.startsWith('--cwd='))) {
+    console.error(`there is no --cwd: the agent recognises the project from the working directory of the process (koine/0.3/A05/T03); run step 2 in the session's worktree\n${USAGE}`);
+    return 2;
+  }
   let values: Record<string, string | undefined>;
   try {
     ({ values } = parseArgs({
       args: [...argv], strict: true, allowPositionals: false,
-      options: Object.fromEntries(['project', 'repo', 'rev', 'ledger', 'since', 'day', 'out', 'submit', 'cwd', 'commit'].map(k => [k, { type: 'string' as const }])),
+      options: Object.fromEntries(['project', 'repo', 'rev', 'ledger', 'since', 'day', 'out', 'submit', 'commit'].map(k => [k, { type: 'string' as const }])),
     }) as { values: Record<string, string | undefined> });
   } catch (e) {
     console.error(`${(e as Error).message}\n${USAGE}`);
@@ -276,7 +280,7 @@ export async function rollback(argv: readonly string[], next?: NextStepsFn): Pro
   }
   const bad = !values.project ? '--project is required'
     : values.day !== undefined && !/^\d{4}-\d{2}-\d{2}$/.test(values.day) ? `--day ${values.day}: expected YYYY-MM-DD`
-    : values.submit !== undefined && (!values.cwd || !/^[0-9a-f]{40}$/.test(values.commit ?? '')) ? '--submit needs --cwd and --commit (40 hex digits)'
+    : values.submit !== undefined && !/^[0-9a-f]{40}$/.test(values.commit ?? '') ? '--submit needs --commit (40 hex digits)'
     : values.submit !== undefined && values.out !== undefined ? '--submit and --out are two steps' : undefined;
   if (bad) {
     console.error(`${bad}\n${USAGE}`);
@@ -285,7 +289,7 @@ export async function rollback(argv: readonly string[], next?: NextStepsFn): Pro
   const repo = path.resolve(values.repo ?? path.join(ATLAS, '..'));
   try {
     if (values.submit !== undefined) {
-      const r = await submit({ repo, project: values.project!, socket: values.submit, cwd: path.resolve(values.cwd!), commit: values.commit!, ...(values.ledger ? { ledger: values.ledger } : {}) });
+      const r = await submit({ repo, project: values.project!, socket: values.submit, commit: values.commit!, ...(values.ledger ? { ledger: values.ledger } : {}) });
       console.log(JSON.stringify({ project: values.project, ...r }));
       return 0;
     }

@@ -9,7 +9,10 @@
 // or http on the loopback), tokenFile and keyFile (the ledger token; the Ed25519 signing key,
 // PKCS #8 PEM; both 0600, the agent's), state (its own 0700 directory), koine (the agent's own koine clone,
 // fetched every fetchMinutes, default 5), peercred (the installed native module, an absolute path;
-// no default). TMPDIR must be the agent's own 0700 directory; the config and peercred.node must be
+// no default), cwdHelper (the working-directory helper's socket, an absolute path; no default:
+// koine/0.3/A05/T03 D3, OD-D388, ledger/cwd-helper/; the agent recognises each writer's project from
+// the working directory the helper reads, and refuses every write while the helper does not answer).
+// TMPDIR must be the agent's own 0700 directory; the config and peercred.node must be
 // regular files of root or the agent that no one else may write. The plan view and the active slots
 // (koine/0.3/A03/T01: atlas/shared/ledger/next.ts over the plan ledger/plan.ts reads from the clone's
 // main, on the ledger's projection) serve the guards and the export's tasks.tsv.
@@ -62,8 +65,10 @@ import { agentExportView } from './export-view.ts';
 import { followMain, KoineMain } from './koine-main.ts';
 import { checkInstalledFile, checkPrivateDir, checkSocketDir, checkTmpDir, readSecret } from './secrets.ts';
 import { checkServerUrl, httpServer } from './server.ts';
+import { peerProcess } from './cwd.ts';
+import { procOf } from './proc.ts';
 import { privateKey } from './sign.ts';
-import { listen, loadPeercred } from './socket.ts';
+import { listen, loadNative } from './socket.ts';
 import { Store } from './store.ts';
 import { SPEC_GATE_FROM } from '../../extractor/spec-gate.ts';
 import { viewOn } from '../plan.ts';
@@ -96,7 +101,10 @@ async function main(): Promise<void> {
   const server = httpServer(String(c.server), token);
   if (typeof c.peercred !== 'string' || !path.isAbsolute(c.peercred)) throw new Error('the config names no absolute path for peercred');
   checkInstalledFile(c.peercred);
-  const readPeer = loadPeercred(c.peercred);
+  if (typeof c.cwdHelper !== 'string' || !path.isAbsolute(c.cwdHelper)) throw new Error('the config names no absolute path for cwdHelper (the working-directory helper\'s socket)');
+  const native = loadNative(c.peercred);
+  const readPeer = native.peercred;
+  const peer = peerProcess(procOf(native), { socket: c.cwdHelper, owner: Number(c.owner), readPeer });
   const koine = new KoineMain(String(c.koine));
   try {
     await koine.fetch();
@@ -202,7 +210,7 @@ async function main(): Promise<void> {
     startExport(exporter, Number((ex as Record<string, unknown>).everySeconds ?? 10) * 1000);
     void exporter.tick();
   }
-  await listen({ path: String(c.socket), owner: Number(c.owner), readPeer, handle: r => agent.handle(r), log });
+  await listen({ path: String(c.socket), owner: Number(c.owner), readPeer, peer, handle: (r, cwd) => agent.handle(r, cwd), log });
   log(`ledger agent: listening on ${String(c.socket)} (koine main ${main.commit.slice(0, 8)})`);
 }
 
