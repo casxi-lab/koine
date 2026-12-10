@@ -16,13 +16,14 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { Agent, type Kept } from '../../ledger/agent/agent.ts';
+import { agentExportView } from '../../ledger/agent/export-view.ts';
 import { Store } from '../../ledger/agent/store.ts';
 import { Extras, RENDER_MARK, snapshotFiles, type ExportView } from '../../ledger/export/snapshot.ts';
 import { compareRendered, normalCell, unexplained, UNEXPLAINED } from '../../ledger/import/compare.ts';
 import { adrFloor, importAt, IMPORTER_ACTOR, parseConfirmed, RECORDED_ELSEWHERE, RECORDED_NONE, RESERVED_FINDING, type Confirmed, type ImportResult } from '../../ledger/import/importer.ts';
 import { fromRoot, toRoot } from '../../ledger/import/links.ts';
 import { simulate } from '../../ledger/import/main.ts';
-import { PlanSource } from '../../ledger/plan.ts';
+import { PlanSource, viewOn } from '../../ledger/plan.ts';
 import { stagePlanText } from './plan-fixture.ts';
 import { alternate, Mirror, type MirrorState } from '../../ledger/import/mirror.ts';
 import { tableSpecOf } from '../../ledger/import/read.ts';
@@ -34,8 +35,11 @@ import { CliGit } from '../../ledger/reconcile/git.ts';
 import { Reconciler, RECONCILER_ACTOR, type ReconcileState } from '../../ledger/reconcile/reconcile.ts';
 import { tableSpec, useTableSpecOutsideRuns } from '../../extractor/lib/spec.ts';
 import { configureIds, idKeys } from '../../shared/ids.ts';
+import { factsIndex, ledgerFacts } from '../../shared/ledger/facts.ts';
 import { genesisFacts } from '../../shared/ledger/genesis.ts';
+import { guard } from '../../shared/ledger/guards.ts';
 import { jcs } from '../../shared/ledger/jcs.ts';
+import { nextSteps } from '../../shared/ledger/next.ts';
 import { replay } from '../../shared/ledger/projection.ts';
 import { ACTOR, FakeServer, samplePlan, spec } from './agent-fixture.ts';
 
@@ -602,6 +606,53 @@ describe('the rendered page and the comparison (D1: no 15, 18, 19)', () => {
     expect(snap.files.get('snapshot/kyto-0.1/slots.tsv')).toBeUndefined();
     // the decisions imported are T57's rows (asked and answered)
     expect(snap.files.get('snapshot/koine-0.3/decisions.tsv')!.split('\n').slice(1, -1).map(l => l.split('\t').slice(0, 2))).toEqual([['OD-D274', '已决定'], ['OD-D285', '已决定'], ['OD-D290', '待决']]);
+  });
+});
+
+describe('T56\'s batch for a task the import gives no batch event (0.3\'s DD-277; koine/0.3/A05/T03 D2)', () => {
+  /** The samples imported at main with the plan of each commit, and the export through the agent's view (the plan read at main). */
+  async function exportedSamples() {
+    const r = new Repo(undefined, await planPages());
+    const c = r.head();
+    const src = new PlanSource(r.work);
+    const res = await importAt({ spec, tree: new GitTree(r.work, c), git: new CliGit(r.work), planAt: (x, st, ev) => src.view(spec, x, st, ev), planReady: x => src.load(x), effectiveDay: () => undefined });
+    expect(res.hold).toBeUndefined();
+    const events = simulate(draftsOf(res, c));
+    const p = replay(spec, events);
+    const plan = await src.load(c);
+    const columns = Object.fromEntries(['T56', 'T57', 'T58', 'T59', 'T60', 'T61'].map(t => [t, TS.names(t)])) as Record<'T56', string[]>;
+    const view = agentExportView({ main: () => ({ spec, columns: columns as never, stages: new Map(Object.entries(STAGES)), plan, table: TS }), taken: () => [], recordedIn: () => undefined });
+    const files = snapshotFiles(spec, p, Extras.from(spec, events), view, events).files;
+    const batchOf = (task: string) => {
+      const [project, stage] = task.split('/');
+      const lines = files.get(`snapshot/${project}-${stage}/tasks.tsv`)!.split('\n');
+      const head = lines[0].split('\t');
+      return lines.find(l => l.startsWith(`${task}\t`))!.split('\t')[head.indexOf('batch')];
+    };
+    return { events, p, plan, batchOf };
+  }
+
+  it('the tasks whose batch records merged before the import read their last batch, not -: kosmo/0.1/F07/T01 and krepi/0.1/F00/T01 1, koine/0.3/G00/T03 2, koine/0.3/A05/T00 1', LIMIT, async () => {
+    const x = await exportedSamples();
+    // the import gives none of them a batch event
+    for (const t of ['kosmo/0.1/F07/T01', 'krepi/0.1/F00/T01', 'koine/0.3/G00/T03', 'koine/0.3/A05/T00']) expect(x.p.groups.main.tasks[t]?.batch ?? null).toBeNull();
+    expect(['kosmo/0.1/F07/T01', 'krepi/0.1/F00/T01', 'koine/0.3/G00/T03', 'koine/0.3/A05/T00'].map(x.batchOf)).toEqual(['1', '1', '2', '1']);
+    // a task with no batch record and no event: -
+    expect(x.batchOf('koine/0.3/A05/T01')).toBe('-');
+  });
+
+  it('the same batch as the next-step function and the guard: krepi/0.1/F00/T01 reads 1, the function opens batch 2, the guard lets batch 2 open and refuses 3', LIMIT, async () => {
+    const x = await exportedSamples();
+    const T = 'krepi/0.1/F00/T01';
+    expect(x.batchOf(T)).toBe('1');
+    const stage = x.plan.stages.find(s => s.project === 'krepi' && s.stage === '0.1')!;
+    const step = nextSteps(stage, ledgerFacts(spec, x.p.groups.main, 'krepi', factsIndex(spec, x.events), '0.1')).tasks.get(T)!.step;
+    expect(step).toMatchObject({ kind: 'open-batch', batch: 2 });
+    const judge = (batch: number) => guard({
+      spec, state: x.p, plan: viewOn(spec, x.plan, x.p, x.events), effectivity: () => '台账', writer: 'krepi',
+    }, { type: 'batch.open', project: 'krepi', subject: T, mode: 'ledger', source: 'session', actor: ACTOR, payload: { batch, criteria: ['D2'] } as Record<string, unknown> })?.reason ?? null;
+    expect(judge(2)).toBeNull();
+    expect(judge(3)).toBe(`${T}'s next batch is 2, not 3`);
   });
 });
 

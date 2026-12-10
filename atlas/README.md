@@ -2084,7 +2084,8 @@ project.
   `batch.phase`) and the largest `batch` of its merged batch records (batch, close, stop, decision,
   single): a task that ran batches before its project's import holds no batch event for them, so
   `open-batch`, the 下一步 item and the guard of `batch.open` (批号连续) all name the batch after its
-  last record, not batch 1 (found in koine/0.3/A03/T01's D5 trial).
+  last record, not batch 1 (found in koine/0.3/A03/T01's D5 trial), and T56's `batch` is that batch
+  (0.3's DD-277; koine/0.3/A05/T03 D2).
 - `ledger/plan.ts` reads the plan at a commit of a koine clone: the stage plans of the overview's
   current stages (and any stage asked for, such as the effectivity table's) by the extractor's own
   `parseStagePlan`, and the YAML heads of the records under `progress/history/<project>/` naming their
@@ -2149,7 +2150,9 @@ The agent exports the ledger to koine's `ledger` branch (koine's `metadata.md`, 
   the plan view and the active-slot function are injected, koine/0.3/A03/T01: `planTasks` and `slots`,
   which gives the slot, the wait and the work state of the function, so an idle reserved row reads
   PLANNED and a started task out of the slots BLOCKED; the file is not written while they answer
-  undefined), `decisions.tsv` (T57; its `recorded_in` from the injected
+  undefined; its `batch` is `currentBatch` on the stage's plan, `plan` of the view, so a task whose
+  batches ran before the import reads the last its records give, as the next step and the guard take
+  it: 0.3's DD-277, koine/0.3/A05/T03 D2), `decisions.tsv` (T57; its `recorded_in` from the injected
   `recordedIn`, the reconciler's: DD-222, OD-D284), `leases.tsv`, `notices.tsv` (T58, T59) and
   `slots.tsv` (T60, after a `slots.set`) in the directory of the project's current stage (the
   effectivity table's 阶段), `findings.tsv` there too (T61: one row per finding of the project, of
