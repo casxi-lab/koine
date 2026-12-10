@@ -6,7 +6,8 @@
 // (`configureProjects`, called by src/data/atlas.ts buildAtlas): the founded projects of the project key
 // table (Core.ids.founded) and the project entities' labels, roles, repositories and states. STYLES keeps
 // the styles written here; a founded project without a style of its own takes one by the rule of
-// `projectStyles` (lane, categorical slot and ink; atlas/README.md "Project styles").
+// `projectStyles` (lane; its logo's colour where LOGO_COLORS has one, else a categorical slot; and ink;
+// atlas/README.md "Project styles").
 
 import type { Project, ProjectId, ProjectState, Work } from './model.ts';
 
@@ -73,18 +74,29 @@ const STYLES: readonly ProjectStyle[] = [
 export const NEW_LANE = 5;
 
 /**
- * The categorical slots of the founded projects without a style below NEW_LANE, in the key table's order: slots 6–8
- * of the reference palette (green, violet, red), after the five of STYLES. The eight pass the adjacent-pair checks in
- * lane order in both modes (light on #fcfcfb, dark on #1a1a19); the ink is white where it reaches 3:1 on the fill, else
- * near-black, as STYLES chose. Green and red share their hue families with the status colours `good` and `critical`;
- * status is never drawn in a project's hue (WORK_STYLE), so the two never stand for each other. Past the last slot a
- * founded project takes NEUTRAL.
+ * The categorical slots of the founded projects without a style below NEW_LANE or a colour in LOGO_COLORS, in the key
+ * table's order, after the five of STYLES: slot 6 green and slot 8 red of the reference palette, and slot 7 teal, not
+ * the reference palette's violet, which is krino's logo colour (OD-D413). With the five and krino's colour wherever its
+ * key table row falls among slots 6–8, they pass the adjacent-pair checks in lane order in both modes (light on #fcfcfb,
+ * dark on #1a1a19); the ink is white where it reaches 3:1 on the fill, else near-black, as STYLES chose. Green and red
+ * share their hue families with the status colours `good` and `critical`; status is never drawn in a project's hue
+ * (WORK_STYLE), so the two never stand for each other. Past the last slot a founded project takes NEUTRAL.
  */
 export const NEW_SLOTS: readonly Pick<ProjectStyle, 'color' | 'ink'>[] = [
   { color: { light: '#008a17', dark: '#0aac23' }, ink: { light: '#ffffff', dark: '#ffffff' } },
-  { color: { light: '#6a4ce2', dark: '#9887ef' }, ink: { light: '#ffffff', dark: '#0b0b0b' } },
+  { color: { light: '#1f9bba', dark: '#0a819d' }, ink: { light: '#ffffff', dark: '#ffffff' } },
   { color: { light: '#ec4647', dark: '#eb6263' }, ink: { light: '#ffffff', dark: '#ffffff' } },
 ];
+/**
+ * The founded projects without a style below NEW_LANE that take their logo's colour instead of a slot of NEW_SLOTS
+ * (OD-D413), with its ink; an entry is added only by an owner's decision, the others follow OD-D358. They take their
+ * lane, label and role as the others do (`projectStyles`). krino: light is the tile of its logo (krino
+ * .github/assets/logo.svg, #6250D6), as the light steps of the five of STYLES are their logos'; dark is the reference
+ * palette's dark step of the same hue (slot 7, violet), as the five's are; white reaches 3:1 on both.
+ */
+export const LOGO_COLORS: ReadonlyMap<ProjectId, Pick<ProjectStyle, 'color' | 'ink'>> = new Map([
+  ['krino', { color: { light: '#6250d6', dark: '#9085e9' }, ink: { light: '#ffffff', dark: '#ffffff' } }],
+]);
 /** The neutral grey of the repository-only and frozen projects, with their ink. */
 export const NEUTRAL: Pick<ProjectStyle, 'color' | 'ink'> = { color: { light: '#898781', dark: '#898781' }, ink: { light: '#ffffff', dark: '#ffffff' } };
 
@@ -103,18 +115,19 @@ const addedOf = (founded: readonly ProjectId[]) => founded.filter(id => !STYLES.
  * The styles of the projects, for `founded` (the founded projects of the key table, in its order) and the project
  * entities `facts`. Each style of STYLES stays as it is, but that a repository-only project's (from NEW_LANE on) is
  * dropped once the project is founded. Each founded project without a style below NEW_LANE (`addedOf`) takes, in the
- * order of `founded`: the next lane from NEW_LANE, the next slot of NEW_SLOTS (NEUTRAL past the last), its entity's
- * `displayName` as label (its key without an entity), its `role` (empty when the entity states none: the site then
- * shows none) and its repository; the styles from NEW_LANE on move down by as many lanes, and the added styles come
- * before the first of them.
+ * order of `founded`: the next lane from NEW_LANE, its colour in LOGO_COLORS or else the next slot of NEW_SLOTS
+ * (NEUTRAL past the last; a project of LOGO_COLORS takes no slot), its entity's `displayName` as label (its key
+ * without an entity), its `role` (empty when the entity states none: the site then shows none) and its repository;
+ * the styles from NEW_LANE on move down by as many lanes, and the added styles come before the first of them.
  */
 export function projectStyles(founded: readonly ProjectId[], facts: readonly ProjectFacts[] = []): ProjectStyle[] {
   const added = addedOf(founded);
   const byId = new Map(facts.map(f => [f.id, f]));
+  let slot = 0;
   const extra = added.map((id, i): ProjectStyle => {
     const f = byId.get(id);
     return {
-      id, label: f?.displayName || id, role: f?.role ?? '', lane: NEW_LANE + i, ...(NEW_SLOTS[i] ?? NEUTRAL),
+      id, label: f?.displayName || id, role: f?.role ?? '', lane: NEW_LANE + i, ...(LOGO_COLORS.get(id) ?? NEW_SLOTS[slot++] ?? NEUTRAL),
       ...(f?.repo ? { repo: { owner: f.repo.owner, name: f.repo.name } } : {}),
     };
   });
