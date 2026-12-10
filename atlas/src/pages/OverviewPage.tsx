@@ -10,6 +10,7 @@ import {
 } from 'lucide-react';
 import { useEffect, useMemo } from 'react';
 import { Link } from 'react-router';
+import { ACTIVE_PROJECTS, PROJECT } from '@shared/config';
 import { Section } from '@/components/Layout';
 import { ProgressBar, ProgressLegend } from '@/components/ProgressBar';
 import { buttonVariants } from '@/components/ui/button';
@@ -144,7 +145,7 @@ export default function OverviewPage() {
       {/* Seven tiles: one row only from 85rem (1360px), where the labels fit; 4 + 3 from lg, 3 + 3 + 1 from sm. */}
       <KpiRow items={kpis} className="lg:grid-cols-4 xl:grid-cols-4 min-[85rem]:grid-cols-7" />
 
-      <Section title="项目" description="krepi、kosmo、kalyx、kyto、koine 的当前版本" actions={<ProgressLegend className="max-sm:hidden" />}>
+      <Section title="项目" description={`${ACTIVE_PROJECTS.map(p => PROJECT[p].label).join('、')} 的当前版本`} actions={<ProgressLegend className="max-sm:hidden" />}>
         <div className="grid min-w-0 gap-4 lg:grid-cols-2">
           {summaries.map((s, i) => (
             <Reveal key={s.project.id} index={i} className="h-full">

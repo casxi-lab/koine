@@ -33,6 +33,7 @@ import { splitFrontMatter } from '../parse/frontmatter.ts';
 import type { Doc, Edge, Entity, EntityId, LandingPart, ScopeItem, Task, Version, Project, Finding } from '../shared/model.ts';
 import type { ExtractCtx } from './lib/context.ts';
 import { readMetadataRules } from './lib/metadata.ts';
+import { projectNames } from './lib/projects.ts';
 import { entryRefsAt } from './lib/three-cells.ts';
 import { NEW_KEYS } from './record-gate.ts';
 import { readRecords, type ParsedRecord } from './sources/records.ts';
@@ -620,7 +621,9 @@ export async function buildDiffList(input: DiffListInput): Promise<{ rows: DiffR
   const texts = new Map<string, string>();
   await Promise.all(paths.map(async p => { const t = await ctx.snap.readText(p); if (t !== undefined) texts.set(p, t); }));
   const findings = new Map(entities.filter((e): e is Finding => e.kind === 'finding').map(f => [f.id, f]));
-  const projects = Object.keys(MIGRATION_TASKS);
+  // The projects a proposal's file name may start with: the staged projects of the run's spec (lib/projects.ts), so a
+  // project founded later has its proposals as any other's, with no migration task.
+  const projects = projectNames().staged;
   const lines = new Map(planPaths.map(p => [p, (texts.get(p) ?? '').split('\n')]));
   const scope = entities.filter((e): e is ScopeItem => e.kind === 'scope-item');
   const registered = new Map<EntityId, EntityId[]>();

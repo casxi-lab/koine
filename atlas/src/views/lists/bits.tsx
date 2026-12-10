@@ -7,7 +7,7 @@ import {
 } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { Link } from 'react-router';
-import { PROJECT } from '@shared/config';
+import { isFrozen, PROJECT } from '@shared/config';
 import type { Day, EntityId, FindingState, SourceRef } from '@shared/model';
 import { ProjectBadge } from '@/components/ProjectBadge';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
@@ -217,7 +217,8 @@ export function StatTile({
 // ------------------------------------------------------------------------------------------------
 // Projects
 
-export const projectRank = (p?: string) => (p ? (PROJECT[p]?.lane ?? 9) * 10 + (['system', 'cas', 'kyma'].includes(p) ? 5 : 0) : 99);
+/** A project's place in lists: its lane, a frozen or archived project after the project of its lane; unknown last. */
+export const projectRank = (p?: string) => (p ? (PROJECT[p]?.lane ?? 9) * 10 + (isFrozen(p) ? 5 : 0) : 99);
 export const byProject = (a?: string, b?: string) => projectRank(a) - projectRank(b) || (a ?? '').localeCompare(b ?? '');
 
 /** Facet options for the projects present in `values` (with counts), in lane order. */
