@@ -4,9 +4,9 @@ date: 2026-12-09
 tasks: [koine/0.3/C00/T00, koine/0.3/C00/T01, koine/0.3/C00/T02, koine/0.3/C00/T03, koine/0.3/C00/T04]
 baseline: [koine@16042261]
 artifacts: [progress/data/koine-0.3/c00-plan-change.tsv]
-artifact_rows: {progress/data/koine-0.3/c00-plan-change.tsv: 29}
-artifact_sha256: {progress/data/koine-0.3/c00-plan-change.tsv: 2cf6a9fe979fef97ba6d75fa171f4a81f29360d9f765daa3abe1402617235a81}
-resolves: [DD-287, OD-D403, OD-D409]
+artifact_rows: {progress/data/koine-0.3/c00-plan-change.tsv: 30}
+artifact_sha256: {progress/data/koine-0.3/c00-plan-change.tsv: 584d38686e48f37ac1b5772d0348d57752d4a59275d20c88c836fd866b29c4eb}
+resolves: [DD-287, OD-D403, OD-D409, OD-D411]
 ---
 
 # 计划变更记录：C00 迁移中判定不了的格写候选、标“待确认”（OD-D394、OD-D397，承接 DD-287）
@@ -20,13 +20,13 @@ resolves: [DD-287, OD-D403, OD-D409]
   - OD-D403（同目录 `owner-answers-od-d401.json` 第 3 题，SHA-256 `acc86c09aa3762aef9cbef2ce35f352402ee06e637edd62e15950248f4e3c274`，`answered_before` 2026-12-10T05:31:33Z；题面导言同目录 `questions-od-d401.md`，SHA-256 `14cb89c4128fc0012aeb87c9701cb0086f286d7b7087269d19d99005ff821eaa`）：本变更怎样写，选推荐项“有空位就派写作 1 + 复核 1”：改正后加核对 1，复核过后问负责人批准（另两项为“我自己写，派复核 1”“等 C00/T00 批 1 合并后再写”）。本记录登进“已决定”。
   - OD-D409（同目录 `owner-answers-od-d409.json`，SHA-256 `a2f8d49af7071189f38b20f0746675f5d465758b620c09289e3e2cb74c52672f`，`answered_before` 2026-12-10T07:16:43Z；题面导言同目录 `questions-od-d409.md`，SHA-256 `038ba398f9de719412f93ae5480c7c8e674c23ece5c5033a8c7a7b40bdbcd1cb`）：复核 1 交回之后、改正之前问“确认后去标记”怎样写，选推荐项“写进 SC，改同一候选表”（另两项为“写进 SC，记在后一批的附表”“不写，留给各任务开工记录”）；做法见下面“分界”。本记录登进“已决定”。
   - 缘起：DD-287（中，`koine/0.3/C00/T00` 开工记录登记）；本记录 `resolves` 它，移入“已处置”。
-- 批准：〔待问〕
-- 基线：koine@`16042261`（koine#1104 的合并）；复核 1 之后合入 main（koine@`6698ad7b`，含 koine#1105、koine#1102）。DD-287 钉在 koine@`12a78305`，到基线之间 `plans/koine-0.3.md`、ADR-0074 与 `atlas/extractor/spec-gate.ts` 都没有改动：计划页 `:30`、`:73`、`:92`、`:368`–`:372`（9 处），ADR `:80`。koine#1102 在任务行之前加了两行（依赖图与任务表各一行），五行任务行在本 PR 上为 `:370`–`:374`，其余行号不变；本变更不增减行。
-- 做法：写作者（先调用 `koine-line`、`koine-plan-change`）以项目组工件目录 `doc-governance-2026-11-17/koine-03/c00-plan-change/scripts/edits.py` 在基线上逐处唯一替换，附表由同目录 `scripts/tsv.py` 写出。复核 1（改后可合并，中 2、低 9）之后的改正（先调用 `koine-line`、`koine-plan-change`、`koine-record`）照复核与 OD-D409 改两个脚本（改前的版本存同目录 `scripts-62077bf7/`），在合入之后的 main（koine@`6698ad7b`）上重跑：计划页、ADR-0074、状态页与数据目录 README 由 `edits.py` 写出，附表由 `tsv.py` 在最后一个提交上写出（行号、条数，新句逐处对照所在行）；本记录是手写的。
+- 批准：OD-D411（本记录登进“已决定”）：核对 1 之后问，选推荐项“批准，含各处写法”；同目录 `owner-answers-od-d411.json` 第 1 题，SHA-256 `f2ffe36cc56e80e3631d97d96492bd6bb4aca91e1f8d92ce6e4a095ef00b4905`，`answered_before` 2026-12-10T09:04:02Z；题面导言 `questions-od-d411.md`。
+- 基线：koine@`16042261`（koine#1104 的合并）；复核 1 之后合入 main（koine@`6698ad7b`，含 koine#1105、koine#1102），批准之后再合入 koine@`dcb01e10`。DD-287 钉在 koine@`12a78305`，到基线之间 `plans/koine-0.3.md`、ADR-0074 与 `atlas/extractor/spec-gate.ts` 都没有改动：计划页 `:30`、`:73`、`:92`、`:368`–`:372`（9 处），ADR `:80`。koine#1102 在任务行之前加了两行（依赖图与任务表各一行），五行任务行在本 PR 上为 `:370`–`:374`，其余行号不变；本变更不增减行。
+- 做法：写作者（先调用 `koine-line`、`koine-plan-change`）以项目组工件目录 `doc-governance-2026-11-17/koine-03/c00-plan-change/scripts/edits.py` 在基线上逐处唯一替换，附表由同目录 `scripts/tsv.py` 写出。复核 1（改后可合并，中 2、低 9）之后的改正（先调用 `koine-line`、`koine-plan-change`、`koine-record`）照复核与 OD-D409 改两个脚本（改前的版本存同目录 `scripts-62077bf7/`），在合入之后的 main（koine@`6698ad7b`）上重跑：计划页、ADR-0074、状态页与数据目录 README 由 `edits.py` 写出，附表由 `tsv.py` 在最后一个提交上写出（行号、条数，新句逐处对照所在行）；批准之后加 OD-D411 一行，在 koine@`dcb01e10` 上重跑（改前存 `scripts-19f9f8c7/`）；本记录是手写的。
 
 ## 变更
 
-逐处的原句与新句见附表 [`c00-plan-change.tsv`](../../data/koine-0.3/c00-plan-change.tsv)（29 行：变更 21、索引 1，其余七类各 1 行写 0）。
+逐处的原句与新句见附表 [`c00-plan-change.tsv`](../../data/koine-0.3/c00-plan-change.tsv)（30 行：变更 22、索引 1，其余七类各 1 行写 0）。
 
 | 位置 | 原文 | 改为 | 批准 |
 | --- | --- | --- | --- |
@@ -35,7 +35,7 @@ resolves: [DD-287, OD-D403, OD-D409]
 | 同页组织原则“对其他项目只改写法与位置” | 判定不了的值转该线确认，未确认的留“—”并登记 DD | 迁移（C00/T00–T04）中写候选、标“待确认”转该线确认，确认后去标记，未确认的登记；去标记的做法与取不出候选的格照 SC；导入（C01）照 ADR-0076 决策 11 | OD-D394、OD-D409；限于迁移为设计定 |
 | 同页 `koine/0.3/C00/T00`–`koine/0.3/C00/T04` 的 D4（9 处） | ……转该线（或该项目线）确认，未确认的留“—”并登记 DD | 写候选、在候选表标“待确认”，转……确认，未确认的登记 DD，取不出候选的照 SC；每行第一处链接本记录 | OD-D394 |
 | [ADR-0074](../../../docs/decisions/0074-koine-data-layer.md) 页首“后续变更” | — | 加注记，正文不改（见“ADR-0074 决策 12 的读法”） | OD-D397；注记设计定 |
-| [0.3 状态页](../../projects/koine-0.3.md) | DD-287 OPEN | DD-287 RESOLVED，移入“已处置”；“已决定”加 OD-D403、OD-D409；`koine/0.3/C00/T01`、`koine/0.3/C00/T03` 的状态行链接本记录。C00/T02（291 字符）、C00/T04（281）加一个链接（至少 54 字符）就超过 300，C00/T00 由它的批 1（koine#1107）写到 300；这三行由任务行链接。A04/T01 并入 DD-283、DD-284 的计划变更给 C00/T02、C00/T04 都加了链接（C00/T04 省去编号才放下），本次连链接都放不下 | OD-D397、OD-D403、OD-D409；规则推出 |
+| [0.3 状态页](../../projects/koine-0.3.md) | DD-287 OPEN | DD-287 RESOLVED，移入“已处置”；“已决定”加 OD-D403、OD-D409、OD-D411；`koine/0.3/C00/T01`、`koine/0.3/C00/T03` 的状态行链接本记录。C00/T02（291 字符）、C00/T04（281）加一个链接（至少 54 字符）就超过 300，C00/T00 由它的批 1（koine#1107）写到 300；这三行由任务行链接 | OD-D397、OD-D403、OD-D409、OD-D411；规则推出 |
 
 不改的：其他判据、分母与预算，任务行的其余文字，规格 `docs/governance/metadata.md` 与门 `atlas/extractor/spec-gate.ts`，“下一步”、活动位数与推进队列，`koine/0.3/C00/T00` 的开工记录与它的两个数据文件。
 

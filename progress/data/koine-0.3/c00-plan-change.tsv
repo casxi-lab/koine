@@ -17,9 +17,10 @@ progress/projects/koine-0.3.md:57	变更	状态行 `koine/0.3/C00/T01`：……[
 progress/projects/koine-0.3.md:58	变更	状态行 `koine/0.3/C00/T02`（第 4 列 291 字符）	不改：连链接都放不下（加一个链接至少 54 字符），会超过 300 字符（TS-19），由阶段计划的任务行链接；`koine/0.3/A04/T01` 并入 DD-283、DD-284 的计划变更给这一行与 `koine/0.3/C00/T04` 都加了链接（后者省去编号才放下），本次只加链接也超过	规则推出
 progress/projects/koine-0.3.md:59	变更	状态行 `koine/0.3/C00/T03`：……[计划变更](台账)改写	末尾加“，[计划变更](本记录)改 D4”（第 4 列 195 字符）	规则推出
 progress/projects/koine-0.3.md:60	变更	状态行 `koine/0.3/C00/T04`（第 4 列 281 字符）	不改：同 `koine/0.3/C00/T02`（加一个链接至少 54 字符）	规则推出
-progress/projects/koine-0.3.md:323	变更	-	“已决定”在 OD-D401 之后加 OD-D403 一行（回答文件 `owner-answers-od-d401.json` 第 3 题，写回答时刻与题面导言），记入本记录	OD-D403
-progress/projects/koine-0.3.md:327	变更	-	“已决定”在 OD-D408 之后加 OD-D409 一行（回答文件 `owner-answers-od-d409.json`，写回答时刻与题面导言），记入本记录	OD-D409
-progress/projects/koine-0.3.md:435	变更	发现登记 DD-287，OPEN	RESOLVED，移到“已处置”末行；建议归属末尾加“已由本记录改写这五处、写明决策 12 的读法（OD-D397、OD-D403）”，其余各格不改	OD-D397;OD-D403;规则推出
+progress/projects/koine-0.3.md:324	变更	-	“已决定”在 OD-D401 之后加 OD-D403 一行（回答文件 `owner-answers-od-d401.json` 第 3 题，写回答时刻与题面导言），记入本记录	OD-D403
+progress/projects/koine-0.3.md:328	变更	-	“已决定”在 OD-D408 之后加 OD-D409 一行（回答文件 `owner-answers-od-d409.json`，写回答时刻与题面导言），记入本记录	OD-D409
+progress/projects/koine-0.3.md:329	变更	-	“已决定”在 OD-D409 之后加 OD-D411 一行（负责人批准本变更的文本；回答文件 `owner-answers-od-d411.json` 第 1 题，写回答时刻与题面导言），记入本记录	OD-D411
+progress/projects/koine-0.3.md:437	变更	发现登记 DD-287，OPEN	RESOLVED，移到“已处置”末行；建议归属末尾加“已由本记录改写这五处、写明决策 12 的读法（OD-D397、OD-D403）”，其余各格不改	OD-D397;OD-D403;规则推出
 progress/data/koine-0.3/README.md:51	索引	-	加附表 `c00-plan-change.tsv` 一行（在 `a04-t02-plan-change.tsv` 一行之后）	规则推出
 -	计数与摘要	-	0：不增减任务与里程碑；页首、阶段门第 1 项、里程碑表与 C00 的退出条件不变	规则推出
 -	适用范围	-	0：共用判据 SC 仍适用 `koine/0.3/C00/T00`–`koine/0.3/C00/T04`；`koine/0.3/C00/T05` 没有这类句子（它的交付物一格对原文没有的字段写“原文无”），SC 也不适用于它，不改；导入（`koine/0.3/C01`）照 ADR-0076 决策 11，不在此列	规则推出
