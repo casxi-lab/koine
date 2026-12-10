@@ -632,8 +632,9 @@ npm run sync -- --worktree /path/to/koine-worktree --out /path/to/scratch/data
   their successors' lanes, and the repository-only projects and the coordination repository on
   the lanes after them (5 and 6 while no other project is founded: these two lanes are relative).
   A repository-only project's style (kamp, krino, kyklo) is used only while its key table row is
-  not founded. Every other founded project, one of these three founded later too, takes in the key
-  table's order: the next lane from 5 (the repository-only and coordination lanes move down by
+  not founded; a frozen or archived predecessor founded again keeps its grey style, so no project
+  is styled twice. Every other founded project, one of these three founded later too, takes in the
+  key table's order: the next lane from 5 (the repository-only and coordination lanes move down by
   one each), the next of categorical slots 6–8 (green, violet, red; `NEW_SLOTS`), neutral grey
   once they are used up, with the ink of its slot (white where it reaches 3:1 on the fill, else
   near-black, the rule of the five; grey's is white), and its entity's `displayName` as label and

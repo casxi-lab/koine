@@ -105,6 +105,15 @@ describe('a founded project without a style of its own (OD-D358, OD-D359)', () =
     expect(styles.filter(s => ['kamp', 'krino', 'kyklo'].includes(s.id))).toHaveLength(3);
   });
 
+  it('keeps the grey style of a frozen or archived predecessor founded again: no project is styled twice', () => {
+    const founded = [...FOUNDED, 'kyma'];
+    expect(projectStyles(founded, [facts('kyma')]).map(row)).toEqual(AT_START);
+    configureProjects(founded, [...FOUNDED.map(id => facts(id)), facts('kyma')]);
+    expect(PROJECTS.map(row)).toEqual(AT_START);
+    expect(ACTIVE_PROJECTS).toEqual(['krepi', 'kosmo', 'kalyx', 'kyto', 'kyma', 'koine']);
+    expect(repositoryLane()).toBe(5);
+  });
+
   it('is configured from a bundle by buildAtlas: Core.ids.founded and the project entity', async () => {
     const { buildAtlas } = await atlasModule();
     const entity = (id: string, x: Record<string, unknown> = {}) => ({ id, kind: 'project', project: id, title: id, displayName: id, role: '', state: 'active', versions: [], ...x }) as unknown as Entity;

@@ -93,18 +93,23 @@ export type ProjectFacts = Pick<Project, 'id' | 'displayName' | 'role' | 'state'
 
 /** Whether a style written here is that of a founded project: below NEW_LANE, with a colour of its own. */
 const ownStyle = (id: ProjectId) => STYLES.some(s => s.id === id && s.lane < NEW_LANE && s.color.light !== NEUTRAL.color.light);
+/**
+ * The founded projects that take a new style: those without a style below NEW_LANE. A frozen or archived predecessor
+ * founded again keeps its grey style on its successor's lane, so no project is styled twice.
+ */
+const addedOf = (founded: readonly ProjectId[]) => founded.filter(id => !STYLES.some(s => s.id === id && s.lane < NEW_LANE));
 
 /**
  * The styles of the projects, for `founded` (the founded projects of the key table, in its order) and the project
  * entities `facts`. Each style of STYLES stays as it is, but that a repository-only project's (from NEW_LANE on) is
- * dropped once the project is founded. Each founded project without a style of its own takes, in the order of
- * `founded`: the next lane from NEW_LANE, the next slot of NEW_SLOTS (NEUTRAL past the last), its entity's
+ * dropped once the project is founded. Each founded project without a style below NEW_LANE (`addedOf`) takes, in the
+ * order of `founded`: the next lane from NEW_LANE, the next slot of NEW_SLOTS (NEUTRAL past the last), its entity's
  * `displayName` as label (its key without an entity), its `role` (empty when the entity states none: the site then
  * shows none) and its repository; the styles from NEW_LANE on move down by as many lanes, and the added styles come
  * before the first of them.
  */
 export function projectStyles(founded: readonly ProjectId[], facts: readonly ProjectFacts[] = []): ProjectStyle[] {
-  const added = founded.filter(id => !ownStyle(id));
+  const added = addedOf(founded);
   const byId = new Map(facts.map(f => [f.id, f]));
   const extra = added.map((id, i): ProjectStyle => {
     const f = byId.get(id);
@@ -143,7 +148,7 @@ export function configureProjects(founded: readonly ProjectId[] | undefined, fac
   ACTIVE_PROJECTS.splice(0, ACTIVE_PROJECTS.length, ...f.filter(id => PROJECT[id]).sort((a, b) => PROJECT[a].lane - PROJECT[b].lane));
   STATES.clear();
   for (const x of facts) STATES.set(x.id, x.state);
-  repoLane = NEW_LANE + f.filter(id => !ownStyle(id)).length;
+  repoLane = NEW_LANE + addedOf(f).length;
   for (const fn of listeners) fn();
 }
 
