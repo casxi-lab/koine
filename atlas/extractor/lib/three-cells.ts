@@ -115,6 +115,16 @@ export function splitOutside(s: string, sep: string): string[] {
   return out;
 }
 
+/**
+ * `s` without its brackets （…）, nested ones too (from the innermost out): the codes of a code list cell outside its
+ * brackets, which the gate's 个数 (extractor/spec-gate.ts) and the check of krepi's 代码清单 against the landings
+ * (sources/plans-scope.ts) both count (koine/0.3/A04/T01).
+ */
+export const outsideBrackets = (s: string): string => {
+  const t = s.replace(/（[^（）]*）/g, '');
+  return t === s ? s : outsideBrackets(t);
+};
+
 /** `s` without its last bracket （…） (nested brackets inside it kept) and that bracket's content; undefined when `s` does not end with one. */
 function trailingBracket(s: string): { before: string; inner: string } | undefined {
   const t = s.trimEnd();

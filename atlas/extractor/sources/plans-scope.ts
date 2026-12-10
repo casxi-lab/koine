@@ -47,8 +47,8 @@ import { parseMd, type MdDoc, type MdRow, type MdSection, type MdTable } from '.
 import { codeShape } from '../lib/vocab.ts';
 import { bindTable, cellAt, headerText, plainAt, tableSpec, typedTables, type BoundTable } from '../lib/spec.ts';
 import {
-  codeList, codeProject, entryRefsIn, partVersions, readAliases, readCodeSegments, readEntryRef, readLanding, readLines, readPrerequisites,
-  readState, splitOutside, type CellReading,
+  codeList, codeProject, entryRefsIn, outsideBrackets, partVersions, readAliases, readCodeSegments, readEntryRef, readLanding, readLines,
+  readPrerequisites, readState, splitOutside, type CellReading,
 } from '../lib/three-cells.ts';
 import { cell, KREPI_TARGET_CODES, KREPI_TARGET_PAGE, NONE, plain, splitTop, uniq } from './plans-util.ts';
 
@@ -137,12 +137,6 @@ function codeListOf(r: CellReading | undefined, text: string | undefined): Entit
   const items = codeList(text, c => codeProject(c, r.project, r.keys) !== undefined, r.words.projects, false);
   return items && items.every(x => x.problem === undefined) ? items.map(x => scopeId(r.project, x.code)) : undefined;
 }
-
-/** `s` without its brackets （…）, nested ones too: a 代码清单 row lists the codes outside them, as the gate's 个数 counts. */
-const outsideBrackets = (s: string): string => {
-  const t = s.replace(/（[^（）]*）/g, '');
-  return t === s ? s : outsideBrackets(t);
-};
 
 /** The instantiation states of the spec (the value type 实例化状态). */
 const states = () => tableSpec()?.enumeration('实例化状态') ?? [];
@@ -566,6 +560,10 @@ function wholeRow(version: string, codes: string, r: CellReading): [string, Land
   for (const c of codeList(codes, x => codeProject(x, r.project, r.keys) !== undefined, r.words.projects, true) ?? []) {
     if (c.problem !== undefined) continue;
     const parts = readLanding(c.note === undefined ? v : `${v}（${c.note}）`, r);
+    // Left out without a diagnostic, as the reading leaves out what it cannot read and only the gate reports (OD-D319
+    // question 4). The gate took this code (an x.y version and a bracket of ids by `instantiationIds`, the shape
+    // `readLanding` reads after a version), so `parts` is not expected to be undefined (none in review 1's 40 edge cases);
+    // were it, only this code would be left out, the other codes of the row read (DD-279).
     if (parts) out.push([c.code, parts]);
   }
   return out;

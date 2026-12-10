@@ -322,7 +322,8 @@ npm run sync -- --worktree /path/to/koine-worktree --out /path/to/scratch/data
   (`| 代码 | 名称 | 归属 | 落点 |`, one table per domain) is a code entry `scope:kyto:<code>`, read
   as kosmo's (`extractor/sources/plans-scope.ts`): the name, the domain (the `###` heading), the
   research section the code cell links and the 拆分的代码 cell as text. 落点 is kept as written and
-  gives no version, 归属 is not read, and the 代码 column of the 条目 table stays unread. Each row
+  gives no version, 归属 is not read, and the 代码 column of the 条目 table stays unread here (the
+  three cells of the target scopes read it into `cells.codes`, below). Each row
   that cannot be read, or not fully, is one warning: a row of a table whose first header is 代码 but
   whose header is another (`table-header-drift`, not read), a first cell that is no code
   (`scope-code`), a code read before (`scope-duplicate`), a code cell that links no file under
@@ -731,7 +732,8 @@ npm run sync -- --worktree /path/to/koine-worktree --out /path/to/scratch/data
   is not read at all, nor is a row whose version cell is no version of the value type 版本 (x.y,
   a row of the version table: not “之后”, “起” or a range). krepi's 代码清单 (T37) is not read into
   fields: its check against the landings (`scope-count-mismatch`) counts the codes outside its
-  brackets, as the gate's 个数 does. The T36 edges add the krepi 落点 cell's entry
+  brackets, nested ones too, as the gate's 个数 of T37 and L09 does (`outsideBrackets`). The T36
+  edges add the krepi 落点 cell's entry
   references (`Edge.entries`). kyto's codes take versions in `cells` only, their `versions` staying empty until
   koine/0.3/A02/T01; only a kalyx catalogue code that its catalogue's landing places and neither
   整体落点 nor 拆分的代码 lists becomes an entry where it was `scope-unplaced`, its versions likewise
