@@ -105,6 +105,9 @@ export function AppShell() {
 // ------------------------------------------------------------------------------------------------
 
 function Brand({ compact }: { compact?: boolean }) {
+  // The shell is drawn before the bundle is read; reading it configures the founded projects (buildAtlas,
+  // shared/config.ts configureProjects). Subscribing to it draws the stripes again once it is in.
+  useAtlasState();
   return (
     <Link to="/" className="flex min-w-0 items-center gap-2.5 rounded-md text-ink-1 no-underline" aria-label="atlas 总览">
       <span aria-hidden className="relative flex size-7 shrink-0 items-center justify-center rounded-lg bg-ink-1 text-[17px] font-semibold leading-none text-surface">
