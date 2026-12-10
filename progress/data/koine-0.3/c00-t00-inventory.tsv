@@ -170,4 +170,4 @@ no	criterion	counted	part	location	key	current	planned	source	batch	note
 169	\-	否	finding	progress/projects/koine-0.2.md:158	DD-168	OPEN，承接列含本任务	纳入本任务的一份（koine 提案头的 (c) 9 行，D4，批 2），维持 OPEN，其余承接者照旧；0.2 状态页不改	0.2 状态页发现登记	2	\-
 170	\-	否	finding	progress/projects/koine-0.3.md:319	DD-195	OPEN，承接列含本任务	拒绝：本任务所改的 4 页在开工提交上照 DD-195 的读法复算为 0 处（bare_refs.mts）；C00/T01–T04 照旧承接；本 PR 从承接列删去本任务，理由写进建议归属	0.3 状态页发现登记	\-	开工提交上 0 处
 171	\-	否	finding	progress/projects/koine-0.2.md:202	DD-170	ABSORBED（koine/0.3/A00/T02），任务行 D2 点名	不承接；D2 照任务行：progress/history/koine/2026-11-28-g00-t02-close.md 不回填 artifact_rows、artifact_sha256，它的差异清单行（no 227–229）照 (b)(c) 的规则判	0.2 状态页发现登记；任务行 D2	1	\-
-172	\-	否	finding	atlas/extractor/spec-gate.ts:501	DD-286	未登记	本记录登记（中）：共用判据 SC 的“未确认的留“—””与规格必填的格（T16 的日期等）不合，门对必填列中的“—”报 error；维持 OPEN，承接 C00/T00–T04，本任务照第 1 题的回答	本记录	2	待负责人定（第 1 题）
+172	\-	否	finding	atlas/extractor/spec-gate.ts:501	DD-287	未登记	本记录登记（中）：共用判据 SC 的“未确认的留“—””与规格必填的格（T16 的日期等）不合，门对必填列中的“—”报 error；维持 OPEN，承接 C00/T00–T04，本任务照第 1 题的回答	本记录	2	待负责人定（第 1 题）
