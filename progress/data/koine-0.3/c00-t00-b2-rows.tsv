@@ -14,10 +14,10 @@ difflist	511	D3	koine/0.3/G00/T01	预算	a	written	M，≤3 批	plans/koine-0.3.
 difflist	512	D3	koine/0.3/G00/T02	预算	a	written	M，≤3 批	plans/koine-0.3.md:259	首子句照 T02，只把规模之后的“；”改为“，”，上限照原文
 difflist	513	D3	koine/0.3/G00/T03	预算	a	written	M，≤3 批	plans/koine-0.3.md:260	首子句照 T02，只把规模之后的“；”改为“，”，上限照原文
 difflist	514	D3	koine/0.3/G00/T04	预算	a	written	M，≤2 批	plans/koine-0.3.md:261	首子句照 T02，只把规模之后的“；”改为“，”，上限照原文
-difflist	515	D3	koine/0.3/G01/T00	预算	a	written	S，1 批	plans/koine-0.3.md:271	首子句照 T02，只把规模之后的“；”改为“，”，上限照原文；head 上差异清单以 c 列出（旧读法一律写 ≤N），见 DD-〔新 2〕
-difflist	516	D3	koine/0.3/G02/T00	预算	a	written	S，1 批	plans/koine-0.3.md:281	首子句照 T02，只把规模之后的“；”改为“，”，上限照原文；head 上差异清单以 c 列出（旧读法一律写 ≤N），见 DD-〔新 2〕
+difflist	515	D3	koine/0.3/G01/T00	预算	a	written	S，1 批	plans/koine-0.3.md:271	首子句照 T02，只把规模之后的“；”改为“，”，上限照原文；head 上差异清单以 c 列出（旧读法一律写 ≤N），见 DD-293
+difflist	516	D3	koine/0.3/G02/T00	预算	a	written	S，1 批	plans/koine-0.3.md:281	首子句照 T02，只把规模之后的“；”改为“，”，上限照原文；head 上差异清单以 c 列出（旧读法一律写 ≤N），见 DD-293
 difflist	517	D3	koine/0.3/A00/T00	预算	a	written	M，≤3 atlas/ 的 PR	plans/koine-0.3.md:293	首子句照 T02，只把规模之后的“；”改为“，”，上限照原文
-difflist	518	D3	koine/0.3/A00/T01	预算	a	written	S，1 atlas/ 的 PR	plans/koine-0.3.md:294	首子句照 T02，只把规模之后的“；”改为“，”，上限照原文；head 上差异清单以 c 列出（旧读法一律写 ≤N），见 DD-〔新 2〕
+difflist	518	D3	koine/0.3/A00/T01	预算	a	written	S，1 atlas/ 的 PR	plans/koine-0.3.md:294	首子句照 T02，只把规模之后的“；”改为“，”，上限照原文；head 上差异清单以 c 列出（旧读法一律写 ≤N），见 DD-293
 difflist	519	D3	koine/0.3/A00/T02	预算	a	written	M，≤2 atlas/ 的 PR	plans/koine-0.3.md:295	首子句照 T02，只把规模之后的“；”改为“，”，上限照原文
 difflist	520	D3	koine/0.3/A01/T00	预算	a	written	M，≤3 atlas/ 的 PR	plans/koine-0.3.md:305	首子句照 T02，只把规模之后的“；”改为“，”，上限照原文
 difflist	521	D3	koine/0.3/A01/T01	预算	a	written	M，≤3 atlas/ 的 PR	plans/koine-0.3.md:306	首子句照 T02，只把规模之后的“；”改为“，”，上限照原文
@@ -30,7 +30,7 @@ difflist	527	D3	koine/0.3/A03/T00	预算	a	written	M，≤3 atlas/ 的 PR	plans/
 difflist	528	D3	koine/0.3/A03/T01	预算	a	written	M，≤6 atlas/ 的 PR	plans/koine-0.3.md:331	首子句照 T02，只把规模之后的“；”改为“，”，上限照原文
 difflist	529	D3	koine/0.3/A04/T00	预留	a	written	是	plans/koine-0.3.md:458	推进队列“预留”列
 difflist	530	D3	koine/0.3/A04/T00	预算	a	written	L，≤8 atlas/ 的 PR	plans/koine-0.3.md:341	首子句照 T02，只把规模之后的“；”改为“，”，上限照原文
-difflist	531	D3	koine/0.3/A04/T01	预算	a	written	S，1 atlas/ 的 PR	plans/koine-0.3.md:342	首子句照 T02，只把规模之后的“；”改为“，”，上限照原文；head 上差异清单以 c 列出（旧读法一律写 ≤N），见 DD-〔新 2〕
+difflist	531	D3	koine/0.3/A04/T01	预算	a	written	S，1 atlas/ 的 PR	plans/koine-0.3.md:342	首子句照 T02，只把规模之后的“；”改为“，”，上限照原文；head 上差异清单以 c 列出（旧读法一律写 ≤N），见 DD-293
 difflist	532	D3	koine/0.3/A05/T00	预算	a	written	L，≤5 atlas/ 的 PR	plans/koine-0.3.md:353	首子句照 T02，只把规模之后的“；”改为“，”，上限照原文
 difflist	533	D3	koine/0.3/A05/T01	预算	a	written	M，≤3 atlas/ 的 PR	plans/koine-0.3.md:354	首子句照 T02，只把规模之后的“；”改为“，”，上限照原文
 difflist	534	D3	koine/0.3/A05/T02	预算	a	written	M，≤3 atlas/ 的 PR	plans/koine-0.3.md:355	首子句照 T02，只把规模之后的“；”改为“，”，上限照原文
@@ -42,9 +42,9 @@ difflist	539	D3	koine/0.3/C00/T03	预算	a	written	M，≤3 批	plans/koine-0.3.
 difflist	540	D3	koine/0.3/C00/T04	预算	a	written	M，≤4 批	plans/koine-0.3.md:374	首子句照 T02，只把规模之后的“；”改为“，”，上限照原文
 difflist	541	D3	koine/0.3/C00/T05	预算	a	written	M，≤3 批	plans/koine-0.3.md:375	首子句照 T02，只把规模之后的“；”改为“，”，上限照原文
 difflist	542	D3	koine/0.3/C01/T00	预算	a	written	M，≤3 批	plans/koine-0.3.md:387	首子句照 T02，只把规模之后的“；”改为“，”，上限照原文
-difflist	543	D3	koine/0.3/C01/T01	预算	a	written	S，1 批	plans/koine-0.3.md:388	首子句照 T02，只把规模之后的“；”改为“，”，上限照原文；head 上差异清单以 c 列出（旧读法一律写 ≤N），见 DD-〔新 2〕
-difflist	544	D3	koine/0.3/C01/T02	预算	a	written	S，1 批	plans/koine-0.3.md:389	首子句照 T02，只把规模之后的“；”改为“，”，上限照原文；head 上差异清单以 c 列出（旧读法一律写 ≤N），见 DD-〔新 2〕
-difflist	545	D3	koine/0.3/C01/T03	预算	a	written	S，1 批	plans/koine-0.3.md:390	首子句照 T02，只把规模之后的“；”改为“，”，上限照原文；head 上差异清单以 c 列出（旧读法一律写 ≤N），见 DD-〔新 2〕
+difflist	543	D3	koine/0.3/C01/T01	预算	a	written	S，1 批	plans/koine-0.3.md:388	首子句照 T02，只把规模之后的“；”改为“，”，上限照原文；head 上差异清单以 c 列出（旧读法一律写 ≤N），见 DD-293
+difflist	544	D3	koine/0.3/C01/T02	预算	a	written	S，1 批	plans/koine-0.3.md:389	首子句照 T02，只把规模之后的“；”改为“，”，上限照原文；head 上差异清单以 c 列出（旧读法一律写 ≤N），见 DD-293
+difflist	545	D3	koine/0.3/C01/T03	预算	a	written	S，1 批	plans/koine-0.3.md:390	首子句照 T02，只把规模之后的“；”改为“，”，上限照原文；head 上差异清单以 c 列出（旧读法一律写 ≤N），见 DD-293
 difflist	546	D3	koine/0.3/C01/T04	预算	a	written	M，≤2 批	plans/koine-0.3.md:391	首子句照 T02，只把规模之后的“；”改为“，”，上限照原文
 difflist	547	D3	koine@0.3 P0	P 项	a	written	P0：（表前的列表）	plans/koine-0.3.md:417	P0 照原文移到表前的列表（T04）
 difflist	548	D3	koine/0.3/A02/T02#D1	前提	b	unchanged	-	plans/koine-0.3.md:239	前提表（T06）不改，逐字相同
@@ -178,7 +178,7 @@ inventory	165	D4	krepi 6	consult	-	written	进行;IN PROGRESS;2026-11-03;—;kre
 inventory	166	D4	kalyx 6	consult	-	written	进行;IN PROGRESS;2026-11-06;—;kalyx	progress/README.md:10	照写进项目表该项目一行；关闭记录写去向
 inventory	167	D4	kosmo 6	consult	-	written	进行;PLANNED;2026-11-08;—;kosmo	progress/README.md:11	照写进项目表该项目一行；关闭记录写去向
 inventory	168	D4	kyto 6	consult	-	written	进行;IN PROGRESS;2026-11-08;—;kyto	progress/README.md:12	照写进项目表该项目一行；关闭记录写去向
-outside	o1	D3	koine/0.3/A04/T02	预算	a	written	S，1 atlas/ 的 PR	plans/koine-0.3.md:343	本批：D3 冻结的 37 格之外（koine#1102），同法迁移；head 上以 c 列出，见 DD-〔新 2〕
+outside	o1	D3	koine/0.3/A04/T02	预算	a	written	S，1 atlas/ 的 PR	plans/koine-0.3.md:343	本批：D3 冻结的 37 格之外（koine#1102），同法迁移；head 上以 c 列出，见 DD-293
 outside	o2	-	progress/history/koine/2026-12-09-a04-t02-plan-change.md	task	b	none	-	-	本批：b 不动（koine#1102）
 outside	o3	-	progress/history/koine/2026-12-09-a04-t02-plan-change.md	baseline	c	backfill	koine@16042261	progress/history/koine/2026-12-09-a04-t02-plan-change.md:5	本批：批 1 判法 B1（复核 1 之后合入的 main）
 outside	o4	-	progress/history/koine/2026-12-09-a05-t03-start.md	prs	b	none	-	-	本批：b 不动
