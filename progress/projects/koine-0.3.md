@@ -17,7 +17,7 @@
 | koine/0.3/A01 | COMPLETE | PASS | 单一解析器；4 个任务；T00–T03 COMPLETE |
 | koine/0.3/A02 | IN PROGRESS | NOT RUN | 抽取器按字段读；3 个任务；T00、T02 COMPLETE |
 | koine/0.3/A03 | IN PROGRESS | NOT RUN | 写入工具与 skill；2 个任务；T01 COMPLETE |
-| koine/0.3/A04 | IN PROGRESS | NOT RUN | 预留；3 个任务；T01 COMPLETE |
+| koine/0.3/A04 | IN PROGRESS | NOT RUN | 预留；3 个任务；T01 COMPLETE；T02 IN PROGRESS |
 | koine/0.3/A05 | IN PROGRESS | NOT RUN | 台账；4 个任务；T00–T02 COMPLETE；T03 IN PROGRESS |
 | koine/0.3/C00 | IN PROGRESS | NOT RUN | 存量的机械迁移（git 一侧）；6 个任务；T05 COMPLETE；T00 IN PROGRESS |
 | koine/0.3/C01 | IN PROGRESS | NOT RUN | 台账的导入与按项目切换；5 个任务；T00 IN PROGRESS |
@@ -48,7 +48,7 @@
 | koine/0.3/A03/T01 | COMPLETE | PASS | D1–D6 勾选；[开工](../history/koine/2026-12-06-a03-t01-start.md)、[关闭](../history/koine/2026-12-09-a03-t01-close.md)；纳入 DD-191、DD-197、DD-203、DD-207、DD-217、DD-227、DD-233、DD-240–DD-243、DD-260、DD-264–DD-266、DD-272；登记 DD-232、DD-234、DD-262、DD-263、DD-271、DD-277、DD-278；预算 M，≤6 个 `atlas/` 的 PR，用 6 |
 | koine/0.3/A04/T00 | PLANNED | NOT RUN | 预留，已处置 8 项；[开工](../history/koine/2026-12-03-a04-t00-start.md)、[批 6](../history/koine/2026-12-08-a04-t00-batch6.md)、[批 7](../history/koine/2026-12-09-a04-t00-batch7.md)；预算 L，≤8 个 PR，用 8 |
 | koine/0.3/A04/T01 | COMPLETE | PASS | D1–D5 勾选；[开工](../history/koine/2026-12-09-a04-t01-start.md)、[关闭](../history/koine/2026-12-09-a04-t01-close.md)；0.3 的 [DD-279、DD-283、DD-284](#已处置) RESOLVED；[计划变更](../history/koine/2026-12-09-a04-t01-plan-change.md)新增，开工时并入 DD-283、DD-284；登记 DD-283–DD-285；预算 S，1 个 `atlas/` 的 PR，用 1 |
-| koine/0.3/A04/T02 | PLANNED | NOT RUN | 未开工；承接 0.3 的 [DD-289](#发现登记)；[计划变更](../history/koine/2026-12-09-a04-t02-plan-change.md)新增 |
+| koine/0.3/A04/T02 | IN PROGRESS | NOT RUN | 未勾判据；[开工](../history/koine/2026-12-10-a04-t02-start.md)；承接 0.3 的 [DD-289](#发现登记)；[计划变更](../history/koine/2026-12-09-a04-t02-plan-change.md)新增；负责人已定 OD-D410；预算 S，1 个 `atlas/` 的 PR，用 0 |
 | koine/0.3/A05/T00 | COMPLETE | PASS | D1–D6 勾选；[开工](../history/koine/2026-12-04-a05-t00-start.md)、[关闭](../history/koine/2026-12-05-a05-t00-close.md)、[计划变更](../history/koine/2026-12-05-a05-t00-dd213-plan-change.md)；登记 DD-203、DD-204、DD-213、DD-214、DD-216、DD-217；预算 L，≤5 个 `atlas/` 的 PR，用 4 |
 | koine/0.3/A05/T01 | COMPLETE | PASS | D1–D6 勾选；[关闭](../history/koine/2026-12-07-a05-t01-close.md)；[DD-208、DD-222](#已处置) ABSORBED，纳入 [DD-204](#发现登记) 的标签一项；登记 [DD-236–DD-238](#发现登记)；计划变更：[D4](../history/koine/2026-12-06-a05-t01-plan-change.md)、[D1](../history/koine/2026-12-06-a05-t01-dd222-plan-change.md)；预算 M，≤3 个 `atlas/` 的 PR，用 3 |
 | koine/0.3/A05/T02 | COMPLETE | PASS | D1–D6 勾选（D3 104/104）；[开工](../history/koine/2026-12-06-a05-t02-start.md)、[关闭](../history/koine/2026-12-08-a05-t02-close.md)；DD-214、DD-224、DD-230、DD-234 ABSORBED；登记 [DD-240、DD-241、DD-243](#发现登记)；计划变更见[开工记录](../history/koine/2026-12-06-a05-t02-start.md#计划变更)；预算 M，≤3 个 `atlas/` 的 PR，用 3 |
@@ -78,7 +78,7 @@
 1. `koine/0.3/C01/T00`（活动，已开工）：批 1，D1；剩余预算 M，≤3 批，用 0。
 2. `koine/0.3/A05/T03`（活动，已开工）：批 1，D1、D2；剩余预算 M，≤2 个 `atlas/` 的 PR，用 0。
 3. `koine/0.3/C00/T00`（活动，已开工）：批 1，D2；剩余预算 M，≤3 批，用 0。
-4. `koine/0.3/A04/T02`（活动，未开工）：本批判据待开工记录；剩余预算 S，1 个 `atlas/` 的 PR，用 0。
+4. `koine/0.3/A04/T02`（活动，已开工）：批 1，D1–D6；剩余预算 S，1 个 `atlas/` 的 PR，用 0。
 5. `koine/0.3/C00/T01`（活动，未开工）：本批判据待开工记录；剩余预算 M，≤3 批，用 0。
 6. `koine/0.3/C00/T02`（活动，未开工）：本批判据待开工记录；剩余预算 M，≤4 批，用 0。
 
@@ -324,6 +324,7 @@
 | OD-D406 | 2026-12-09 | koine#1102 复核 1（改后可合并，中 3、低 7）之后、改正之前，项目会话以问题工具问两题（OD-D406、OD-D407），第 1 题 ADR-0086 复核条件第 1 条已触发（main 上 9 次 push 运行 8 次超过 18 分钟的 80%，提到 20 分钟后仍有 5 次超过 960 s）、该 ADR 写明复核结论写入新的 ADR，怎样办，选推荐项“登发现，量过之后写新 ADR”：koine#1102 登一条中级发现（DD-290），`koine/0.3/A04/T02` 的 D4 量过之后项目会话再问、写一份短 ADR 记复核结论，只记录决定的 ADR PR 不计预算（先例 OD-D70）；OD-D400、OD-D401 写作止险与平衡的措施（另两项为“本 PR 附一份短 ADR”“照原稿，不写 ADR”）；回答文件 `doc-governance-2026-11-17/koine-03/owner-answers-od-d406.json`（第 1 题），SHA-256 `182b877e82c285f4d2dc8da39d9a3ce155f3caca500a3906b99a5106dbe30698` | [计划变更记录](../history/koine/2026-12-09-a04-t02-plan-change.md) |
 | OD-D407 | 2026-12-09 | 同一组第 2 题，`koine/0.3/A04/T02` 平衡成功怎样判（D4；原稿量一次，“最慢一片 ÷ 三片平均”低于基线最小值约 1.30 就算过），选推荐项“比值 ≤1.15，量两次取较长”：比值不超过 1.15 且低于基线最小值；在 runner 上量两次，取较长的一次判 960 s（同 A01/T03 “至少两次、取最长”；另两项为“照原稿”“只看作业用时”）；回答文件同 OD-D406（第 2 题），SHA-256 `182b877e82c285f4d2dc8da39d9a3ce155f3caca500a3906b99a5106dbe30698` | [计划变更记录](../history/koine/2026-12-09-a04-t02-plan-change.md) |
 | OD-D408 | 2026-12-09 | koine#1102 核对 1（通过，低 5）之后，项目会话照 TS-06 以问题工具问一题，批准这份计划变更的文本，选推荐项“批准，含各处设计定”：照现稿合并，六处设计定都照写（放在 A04、编号 T02；推进队列第 27 位，`koine/0.3/C00/T02` 退出活动位；判据 D1–D6 及对 OD-D400“缩短最慢的一片”的收窄；时限维持 20 分钟；阶段门第 5 项改为 20 分钟；D4 两次运行的比值都不超过 1.15，取作业用时较长的一次判 960 s）（另三项为“批准，D4 只看较长那次”“改后再给我看”“暂不合并”）；回答文件 `doc-governance-2026-11-17/koine-03/owner-answers-od-d408.json`，SHA-256 `ba3630680dafb133c355a345730db03ae7cc36ec8e36d43ddb52a532d919d779` | [计划变更记录](../history/koine/2026-12-09-a04-t02-plan-change.md) |
+| OD-D410 | 2026-12-10 | koine#1102 合并（koine@`6698ad7b`）之后，项目会话以问题工具问一题，`koine/0.3/A04/T02` 的开工记录怎样派，选推荐项“照 OD-D327，现在派”：写作 1 + 复核 1，改正后加核对 1（另两项为写作一侧省用量的派法、等 koine#1103 合并后再开）；回答文件 `doc-governance-2026-11-17/koine-03/owner-answers-od-d410.json`，SHA-256 `4f21d4a9a4b00b56115f075e21e267165c05a0baa43c7d1e64f5571b651e6059`，`answered_before` 2026-12-10T08:41:53Z；题面导言同目录 `questions-od-d410.md` | [`koine/0.3/A04/T02` 开工记录](../history/koine/2026-12-10-a04-t02-start.md#负责人的决定) |
 
 ## 发现登记
 
