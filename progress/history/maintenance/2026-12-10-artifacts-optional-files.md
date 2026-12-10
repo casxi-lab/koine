@@ -7,7 +7,7 @@ resolves: [DD-291, OD-D414]
 # 2026-12-10：记录头 `artifacts` 的三类必列、其余可列（DD-291，OD-D414）
 
 - 日期/时区：2026-12-10（America/Los_Angeles）。
-- 依据：负责人选推荐项 OD-D414（见[负责人的决定](#负责人的决定)）。不对应任何任务行，不占活动位，不计入任何任务的预算。不写 ADR：改一个键的取值口径，照 [ADR-0042](../../../docs/decisions/0042-document-metadata.md) 决策 5 在同一个 PR 中改规则页、模板、检查与测试，写一份维护记录（koine@ef1ae343:docs/decisions/0042-document-metadata.md:55；规则页页首同此，koine@ef1ae343:docs/governance/metadata.md:8）。先例：[2026-11-13](2026-11-13-artifacts-definition.md)（改的正是这一行）、[2026-12-08](2026-12-08-reviews-and-deleted-paths.md)（OD-D321、OD-D329）。
+- 依据：负责人选推荐项 OD-D414（见[负责人的决定](#负责人的决定)）。不对应任务行，不占活动位，不计入任何预算。不写 ADR：改一个键的取值口径，照 [ADR-0042](../../../docs/decisions/0042-document-metadata.md) 决策 5 在同一个 PR 中改规则页、模板、检查与测试，写一份维护记录（koine@ef1ae343:docs/decisions/0042-document-metadata.md:55；规则页页首同此，koine@ef1ae343:docs/governance/metadata.md:8）。先例：[2026-11-13](2026-11-13-artifacts-definition.md)（改的正是这一行）、[2026-12-08](2026-12-08-reviews-and-deleted-paths.md)（OD-D321、OD-D329）。
 - 执行：作者代理 1 名，分支 `koine/maint-dd291`，基点 koine@`ef1ae343`（koine#1107 的合并，DD-291 已登记在 main 上），先用 Skill 工具调用 `koine-line` 与 `koine-record`；原始输出在项目组工件目录 `artifacts/doc-governance-2026-11-17/koine-03/maint-dd291/`（不入库，下称工件目录）。
 
 ## 问题
@@ -31,19 +31,33 @@ resolves: [DD-291, OD-D414]
 | [批次记录模板](../../../templates/batch-record.md)“其余的键” | `artifacts` 一句对齐：括号中补“或本记录所在的 PR”（同规则页），再写三类必列、其余可列、不列不算缺 |
 | [koine 0.3 状态](../../projects/koine-0.3.md) | DD-291 的承接改为“—”（凭 OD-D414）、改 RESOLVED，移到“已处置”末尾；“已决定”加 OD-D414；更新时间改为 2026-12-10 |
 
-规则页讲 `artifacts` 的另几处与新句相合：“须存在的读法”只讲路径怎样判存在（`:40`）；`artifact_rows` 的路径须在 `artifacts` 中（`:206`）与单份记录冻结的数据文件（`:317`）都是必列的数据文件。别的模板不限定类别：单份记录只写冻结的数据文件列进 `artifacts`（koine@ef1ae343:templates/single-record.md:47），步骤记录与联合验收只写“制品”（koine@ef1ae343:templates/step-record.md:12、koine@ef1ae343:templates/integration-record.md:12）。都不改。
+规则页讲 `artifacts` 的另几处与新句相合：“须存在的读法”只讲路径怎样判存在（`:40`）；`artifact_rows` 的路径（`:206`）与单份记录冻结的文件（`:317`）都是必列的数据文件。别的模板不限定类别：单份记录只写冻结的数据文件列进 `artifacts`（koine@ef1ae343:templates/single-record.md:47），步骤记录与联合验收只写“制品”（koine@ef1ae343:templates/step-record.md:12、koine@ef1ae343:templates/integration-record.md:12）。都不改。
 
 ## 不改的
 
-- **门与测试。** 抽取器从 T23 只读各行的键名（koine@ef1ae343:atlas/extractor/lib/metadata.ts:237、`:240`、`:334`），“值”一列是文字（`koine@ef1ae343:docs/governance/metadata.md:1108`），规格门不核对文字的内容（koine@ef1ae343:atlas/extractor/spec-gate.ts:514–515）；门读记录头的 `artifacts` 列表（koine@ef1ae343:atlas/extractor/record-gate.ts:304、`:336`），不读这一行的文字，也不按类别判。门读出的规则改前与改后相同（见[检查](#检查)），页首要求同 PR 改的检查与测试没有要改的；`atlas/tests/fixtures/` 中规则页的副本钉在更早的提交，不改。
-- **ADR。** ADR-0042 与 [ADR-0081](../../../docs/decisions/0081-koine-record-fields.md) 是决策原文，不改。
+- **门与测试。** 抽取器从 T23 只读各行的键名（koine@ef1ae343:atlas/extractor/lib/metadata.ts:237、`:240`、`:334`），“值”一列是文字（`koine@ef1ae343:docs/governance/metadata.md:1108`），规格门不核对文字的内容（koine@ef1ae343:atlas/extractor/spec-gate.ts:514–515）；门读记录头的 `artifacts` 列表（koine@ef1ae343:atlas/extractor/record-gate.ts:304、`:336`），不读这一行的文字，也不按类别判。门读出的规则改前与改后相同（见[检查](#检查)），页首要求同 PR 改的检查与测试没有要改的；`atlas/tests/fixtures/` 中规则页的副本钉在更早的提交。
+- **ADR。** ADR-0042 与 ADR-0081 是决策原文，不改。
 - **已合并的记录。** 不改。koine 目录中头里列了三类以外文件的都是批次与关闭记录，列了规则页、计划、模板或代码的那些头由此合规（工件目录 `logs/artifacts-survey-ef1ae343.tsv`）。
 - **`koine/0.3/C00/T00` 的判法表。** 不变：A1、A5、A6 照旧，`koine/0.3/C00/T01`–`koine/0.3/C00/T04` 原样照搬。
 - **承接改为“—”。** 凭 OD-D414，同先例 DD-255、DD-256：koine 未切换，台账守卫不适用；切换之后维护记录只能处置承接为空的发现（koine@ef1ae343:docs/governance/metadata.md:543）。`koine/0.3/C00/T00` 一行的“登记 DD-287、DD-288、DD-291”不改：登记的事实不变。
 
 ## 检查
 
-〔待填〕
+在 koine@`1d776b10` 上运行，重任务经 `heavy.sh --short`（工件目录 `checks-1d776b10/`）：
+
+| 检查 | 结果 |
+| --- | --- |
+| `git diff --check origin/main...HEAD` | 无输出 |
+| `npm run typecheck` | 通过 |
+| vitest：读规则页、模板与记录的测试（`tests/records`、`tests/lib/metadata.test.ts`、`tests/gate` 等 26 个文件，列表在 `vitest.log`） | 550 个都通过；本 PR 不改 `atlas/`，没有全跑 |
+| 门读出的规则，改前与改后 | 相同：表的规格、规则页的键表与门的规则逐字节相同（工件目录 `logs/rules-*.json`） |
+| `--worktree` 数据包 | error、warning、`gate-*`、`active-slot-mismatch`、`next-step-shape` 都为 0；本记录、模板与状态页没有诊断，规则页只有 main 上已有的 info 一条；DD-291 为已处置，OD-D414 的决定者为本记录 |
+| `ci-extract`：自己的克隆中以 main 的 koine@`ef1ae343` 为第一父合本分支 | 通过，warning 5 条与登记表相符 |
+| `git merge-tree` | 对 main 无冲突；对在途分支见下 |
+
+在途分支：`koine/maint-krino-colour` 与本分支都在状态页 OD-D412 之后加一行，冲突，后合并的一方两行都留、按编号排；`koine/0.3-a05-t03-b2` 也改规则页，无冲突；`koine/0.3-a04-t02-b1`、`docs/koine-0.3-c00-t00-b2` 无冲突。
+
+本记录不属任何任务，切片不列它，状态页两行链到它。
 
 ## 审查
 
