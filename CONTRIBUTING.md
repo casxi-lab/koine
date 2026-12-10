@@ -119,7 +119,7 @@ git config --local --get core.hooksPath
 - 后续按交付目标使用 `docs/`、`work/`、`fix/`、`refactor/` 等主题分支；一个里程碑可以包含多次提交。
 - 跨仓库改动各自提交；先提交和验证被依赖仓库，再更新直接父仓的 submodule 指针。
 - 建立远程协作后，krepi 任务的一个 PR 对应一个 Task ID 的一批，批次记录在 YAML 头之后的第一行写明本批勾选的判据，同时写进 YAML 头（[TS-09](docs/governance/task-scoping.md#开工与执行)），并在进度记录交叉引用；提交、推送、合并、镜像生成和真机验收分别记录。
-- krepi、kalyx、kosmo、kyto 与 koine 的任务完成一批的适用验证之后，先提交并推送，再推进下一批。
+- krepi、kalyx、kosmo、kyto、krino 与 koine 的任务完成一批的适用验证之后，先提交并推送，再推进下一批。
 - 不改写其他任务的工作，不默认创建远程仓库或推送。远程操作按实际任务授权范围执行。不由规划自动触发采购、远程创建、发布或写卡。
 
 ## 提交前检查
