@@ -14,8 +14,8 @@
 | casξ · koine | 进行 | IN PROGRESS | 2026-11-17 | — | koine | [koine 0.3 状态](projects/koine-0.3.md)；[0.3 阶段计划](../plans/koine-0.3.md)、[koine 交付计划](../plans/koine.md)、[目标全集](../plans/koine-target-scope.md)；立项见 [ADR-0054](../docs/decisions/0054-koine-project.md) 与 [立项记录](history/koine/2026-11-17-founding.md) |
 | casξ · kamp | 只建仓 | — | 2026-11-08 | — | kamp | [仓库地图](../docs/governance/repositories.md#仓库) |
 | casξ · kyklo | 只建仓 | — | 2026-11-08 | — | kyklo | [仓库地图](../docs/governance/repositories.md#仓库) |
-| casξ · kyma | 归档 | — | 2026-11-10 | kyto | kyma | [kyma 0.1 状态归档](../archive/progress/archive/kyma-0.1.md)；[ADR-0036](../docs/decisions/0036-kyma-into-kyto-and-hil.md) |
-| casxi · System | 冻结 | — | 2026-11-03 | krepi | casxi-system | [System 状态归档](../archive/progress/archive/system.md)；[ADR-0017](../docs/decisions/0017-krepi-refoundation.md) |
+| casξ · kyma | 归档 | — | 2026-11-10 | kyto | kyma | [kyma 0.1 状态归档](../archive/progress/archive/kyma-0.1.md)、[kyma 计划归档](../archive/plans/archive/kyma.md)、[重新实例化记录](history/kyto/2026-11-10-reinstantiation.md)、[归档记录](history/maintenance/2026-11-10-kyma-archive.md)；[ADR-0036](../docs/decisions/0036-kyma-into-kyto-and-hil.md) |
+| casxi · System | 冻结 | — | 2026-11-03 | krepi | casxi-system | [System 状态归档](../archive/progress/archive/system.md)、[System 计划归档](../archive/plans/archive/system.md)、[krepi 旧编号对照](../plans/krepi-id-migration.md)；[ADR-0017](../docs/decisions/0017-krepi-refoundation.md) |
 | casxi · CAS | 冻结 | — | 2026-11-05 | kalyx | casxi-cas | [CAS 状态归档](../archive/progress/archive/cas.md)、[0.5 阶段状态归档](../archive/progress/archive/cas-0.5.md)、[CAS 计划归档](../archive/plans/archive/cas.md)、[CAS 迁移表](../archive/plans/cas-id-migration.md#2026-11-05-冻结与-kalyx-重建)；[ADR-0024](../docs/decisions/0024-kalyx-refoundation.md) |
 
 build 是协调仓库。krepi 中使用 kosmo 的 R04 交互闭环见 [krepi 目标全集](../plans/krepi-target-scope.md) 的 0.2 与 [0.2 前复核的已定输入](../plans/krepi-target-scope.md#02-前复核的已定输入负责人-2026-11-08)。

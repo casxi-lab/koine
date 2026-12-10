@@ -49,14 +49,14 @@ no	project	column	value	source	basis	confirmed_by
 48	kyma	日期	2026-11-10	koine@ef1ae343:progress/README.md:20；docs/governance/repositories.md（差异清单 no 569，a）	text	kyto 项目会话，koine#1097 征询的答复（2026-12-10）
 49	kyma	继任	kyto	koine@ef1ae343:progress/README.md:20（并入 kyto）；ADR-0079 决策 12	text	kyto 项目会话，koine#1097 征询的答复（2026-12-10）
 50	kyma	仓库	kyma	docs/governance/repositories.md（差异清单 no 570，a）	text	kyto 项目会话，koine#1097 征询的答复（2026-12-10）
-51	kyma	当前权威记录	[kyma 0.1 状态归档](../archive/progress/archive/kyma-0.1.md)；[ADR-0036](../docs/decisions/0036-kyma-into-kyto-and-hil.md)	koine@ef1ae343:progress/README.md:20 的链接：归档页在前、ADR 在后（OD-D310）	text	kyto 项目会话，koine#1097 征询的答复（2026-12-10）
+51	kyma	当前权威记录	[kyma 0.1 状态归档](../archive/progress/archive/kyma-0.1.md)、[kyma 计划归档](../archive/plans/archive/kyma.md)、[重新实例化记录](history/kyto/2026-11-10-reinstantiation.md)、[归档记录](history/maintenance/2026-11-10-kyma-archive.md)；[ADR-0036](../docs/decisions/0036-kyma-into-kyto-and-hil.md)	koine@ef1ae343:progress/README.md:20 的链接：归档页在前、ADR 在后（OD-D310）；另带的链接照该项目会话的答复	text	kyto 项目会话，koine#1116 开出之后的答复（2026-12-10）
 52	system	Project	casxi · System	koine@ef1ae343:progress/README.md:16（表后一段的主语；T16 冻结的照原名）	text	krepi 项目会话，koine#1097 征询的答复（2026-12-10）
 53	system	状态	冻结	koine@ef1ae343:progress/README.md:16（冻结）	text	krepi 项目会话，koine#1097 征询的答复（2026-12-10）
 54	system	工作状态	—	状态不为“进行”（T16）	rule	krepi 项目会话，koine#1097 征询的答复（2026-12-10）
 55	system	日期	2026-11-03	koine@ef1ae343:progress/README.md:16；docs/governance/repositories.md（差异清单 no 572，a）	text	krepi 项目会话，koine#1097 征询的答复（2026-12-10）
 56	system	继任	krepi	koine@ef1ae343:progress/README.md:16（重新立项为 krepi）；ADR-0079 决策 12	text	krepi 项目会话，koine#1097 征询的答复（2026-12-10）
 57	system	仓库	casxi-system	docs/governance/repositories.md（差异清单 no 573，a）	text	krepi 项目会话，koine#1097 征询的答复（2026-12-10）
-58	system	当前权威记录	[System 状态归档](../archive/progress/archive/system.md)；[ADR-0017](../docs/decisions/0017-krepi-refoundation.md)	koine@ef1ae343:progress/README.md:16 的链接：归档页在前、ADR 在后（OD-D310）	text	krepi 项目会话，koine#1097 征询的答复（2026-12-10）
+58	system	当前权威记录	[System 状态归档](../archive/progress/archive/system.md)、[System 计划归档](../archive/plans/archive/system.md)、[krepi 旧编号对照](../plans/krepi-id-migration.md)；[ADR-0017](../docs/decisions/0017-krepi-refoundation.md)	koine@ef1ae343:progress/README.md:16 的链接：归档页在前、ADR 在后（OD-D310）；另带的链接照该项目会话的答复	text	krepi 项目会话，koine#1116 开出之后的答复（2026-12-10）
 59	cas	Project	casxi · CAS	koine@ef1ae343:progress/README.md:18（表后一段的主语；T16 冻结的照原名）	text	kalyx 项目会话，koine#1097 征询的答复（2026-12-10）
 60	cas	状态	冻结	koine@ef1ae343:progress/README.md:18（冻结）	text	kalyx 项目会话，koine#1097 征询的答复（2026-12-10）
 61	cas	工作状态	—	状态不为“进行”（T16）	rule	kalyx 项目会话，koine#1097 征询的答复（2026-12-10）
