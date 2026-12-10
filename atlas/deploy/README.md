@@ -273,7 +273,22 @@ and takes the owner's approval. The template and the steps:
    wrote) is written whole at the next round first; a later commit the mirror wrote in part stops it
    with `state-lost`, which the project session decides as for the reconciler. `reconcile.confirmed`
    is read once, at the start: restart the agent after changing it. The export writes each imported
-   project's rendered `status.md`.
+   project's rendered `status.md`. Optional `import` (koine/0.3/A05/T03 D1): `answers`, a list of
+   `{ "dir": …, "recursive": true|false }`, the directories of the owner's answer files the import
+   and the mirror fill the decided decisions from (T57's `answer_file` and `sha256`; what is read and
+   how: [../README.md](../README.md#import), `answers.ts`), each relative to `import.artifacts` or
+   absolute and in it; `artifacts`, the project group's artifacts directory, an absolute path, by
+   default `artifacts/` beside `worktrees`. The agent checks them at its start (a directory that is
+   not one in the artifacts directory stops it) and reads them again at each commit imported or
+   followed, so a corrected answer file is written with the next commit; without `import.answers` it
+   reads none (OD-D389) and T57's two columns stay empty for the imported decisions. The agent's user
+   must list and search every directory given, every directory under one read recursively, and read
+   the files in them (deployment item 10). A directory or an answer file it cannot read does not stop
+   the agent: the mirror holds that commit with the alarm `answers-unread` (`status`: `import.alarm`,
+   and `reconcile.mirror` beside the reconciler, which waits), writes nothing of it, and reads the
+   directories again each round, going on once they read; the command `ledger:import` lists such an
+   entry in `answer-files.tsv` instead (`unreadable: <code>`) and fills nothing read through that
+   directory given ([../README.md](../README.md#import), `answers.ts`).
 
 The plan view and the active slots are koine/0.3/A03/T01's (batch 1): the agent reads the plan of
 its koine clone's main for the guards and the export's `tasks.tsv`, and the plan at each commit for
@@ -406,6 +421,28 @@ koine/0.3/C01/T00; none is a criterion of a koine task. The `ledger` ruleset is 
    export's tip, and `/quality` lists the review's diagnostics (`ledger-…`). The workflow needs no
    setting: it runs on main once merged; a manual run (`gh workflow run ledger-review.yml`) is the
    first check.
+10. **The answer files readable by the agent's user** (koine/0.3/A05/T03 D1). The directories of
+   `import.answers` (step 9 of [Ledger agent](#ledger-agent)) are under the project group's artifacts
+   directory, which belongs to the owner's user: on this Mac the agent's user can read them today only
+   because the Repository volume ignores ownership (`Owners: Disabled`), and `projects/` is 0700, so
+   with ownership on it reads nothing. Give the agent's group (step 1) search access down to each
+   directory given, read and search access to it and, for one read recursively, to every directory
+   under it, and read access to the answer files in them; or keep the volume's ownership off and write
+   that down where the deployment is recorded. Any directory under a recursive one that the group
+   cannot list, a line's work directory among them, holds the mirror (`answers-unread`, step 9) until
+   it can. Then check once, for each directory given, that nothing is left out (each command prints
+   nothing):
+
+   ```sh
+   find <dir> -type d ! -perm -g+rx                       # read recursively: every directory
+   find <dir> -maxdepth 0 -type d ! -perm -g+rx           # this level only: the directory itself
+   find <dir> -name 'owner-answers-*.json' ! -perm -g+r   # the answer files (-maxdepth 1 for this level)
+   ```
+
+   and once as the agent's user that it lists each directory and reads a file in it. The checks read
+   the mode bits for the group, so the directories and files must also belong to the agent's group
+   (or grant the same to others). Which directories the import reads is decided where the import is
+   (koine/0.3/C01/T00, batch 1), not here.
 
 The writing tool (`npm run -s ledger:write`, [../README.md](../README.md#the-writing-tool)) reads
 the socket's peer right after it connects and sends nothing unless the peer runs as the agent's user

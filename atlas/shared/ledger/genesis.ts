@@ -9,7 +9,8 @@
 // | milestone.row    | id, page, after, cells, work, result                                       | T08                              |
 // | task.row         | id, page, after, cells, work, result                                       | T09                              |
 // | slots.set        | slots, decision, date, page, cells                                         | T54                              |
-// | decision.row     | id, page, table (open, decided), after, cells, date                         | T12, T13                         |
+// | decision.row     | id, page, table (open, decided), after, cells, date, and file, sha256 of    | T12, T13; the answer files given |
+// |                  | a decided row's answer file when the import found it (koine/0.3/A05/T03)    | (ledger/import/answers.ts)       |
 // | finding.row      | id, page, table (open, disposed), after, cells, stage, date, severity,      | T14                              |
 // |                  | state, origin, assignees, closed_stage, and to_project, to_id, from_id      |                                  |
 // |                  | when the project confirmed them                                             |                                  |
@@ -29,7 +30,8 @@
 // The projection (projection.ts and the server's) reads the facts named after an event kind as that
 // kind would act (`slots.set`, `wait.set`, `task.stop`, `task.pause`) and `decision.row` as a
 // decision asked (open) or answered (decided), so the guards, T56, T57 and T60 see what was imported
-// (T60's initial value, OD-D285 question 2); the rows and the intros (`lines`, as written, links
+// (T60's initial value, OD-D285 question 2; T57's answer_file and sha256 from a decided row's `file`
+// and `sha256`); the rows and the intros (`lines`, as written, links
 // rebased to the root as `cells`; DD-241) are read by the renderer.
 
 import { groupOfEvent, type LedgerEvent } from './projection.ts';

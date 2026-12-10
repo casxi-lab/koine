@@ -4,7 +4,10 @@
 // the replay's events of the new commits and the importer's claims the ledger lacks (只发差异事件).
 // Ids are the commit's and a digest of the content (`ig-` genesis, `ic-` importer claims; the replay's
 // are `im-`), so the same import computed again writes nothing new (the agent skips an id it holds
-// with the same content).
+// with the same content). A decided `decision.row`'s answer file (`file`, `sha256`; koine/0.3/A05/T03
+// D1) is read outside git, so the same commit gives the same import only with the same files; the
+// mirror's rebuild compares the facts with those two items aside (`answersAside`, `asideId`; its d1
+// no 40), and the next commit mirrored writes the file as it is then.
 
 import { createHash } from 'node:crypto';
 import { factKey, genesisFacts } from '../../shared/ledger/genesis.ts';
@@ -50,6 +53,28 @@ export interface WriteInput {
    * page; mirror.ts `readHere`, DD-264): their facts read there (the floors) are compared, none of theirs is removed.
    */
   unread?: readonly string[];
+  /** Compare a decision.row without its answer file's two items (the mirror's rebuild, koine/0.3/A05/T03 D1). */
+  answersAside?: boolean;
+}
+
+/** The two items a decided decision.row takes from its answer file (koine/0.3/A05/T03 D1). */
+export const ANSWER_ITEMS = ['file', 'sha256'] as const;
+
+/** A fact's value with a decision.row's answer file aside. */
+export function withoutAnswer(fact: unknown, value: Record<string, unknown>): Record<string, unknown> {
+  if (fact !== 'decision.row') return value;
+  return Object.fromEntries(Object.entries(value).filter(([k]) => !(ANSWER_ITEMS as readonly string[]).includes(k)));
+}
+
+/**
+ * An event's or a draft's id with a decision.row's answer file aside: a genesis `ig-` id of a decision.row is
+ * computed again without the two items; any other id is itself (the rebuild's comparison, koine/0.3/A05/T03 D1).
+ */
+export function asideId(e: { id?: unknown; type: string; project?: unknown; payload?: unknown }): string {
+  const id = String(e.id ?? '');
+  const m = /^ig-([0-9a-f]{12})-/.exec(id);
+  if (!m || e.type !== 'genesis' || !isObj(e.payload) || e.payload.fact !== 'decision.row' || !isObj(e.payload.value)) return id;
+  return `ig-${m[1]}-${digest({ project: e.project, ...e.payload, value: withoutAnswer('decision.row', e.payload.value) })}`;
 }
 
 /** What to write, in order: the genesis facts that differ, the replay's events, the importer's claims the ledger lacks. */
@@ -67,7 +92,7 @@ export function importDrafts(w: WriteInput, events: readonly LedgerEvent[]): Wri
       const was = now.get(k);
       if (f.fact === 'id.floor') {
         if (was && typeof was.value.max === 'number' && (f.value.max as number) <= was.value.max) continue;
-      } else if (was && jcs(was.value) === jcs(f.value)) {
+      } else if (was && (w.answersAside ? jcs(withoutAnswer(f.fact, was.value)) === jcs(withoutAnswer(f.fact, f.value)) : jcs(was.value) === jcs(f.value))) {
         continue;
       }
       const payload = { fact: f.fact, value: f.value, source: f.source };

@@ -8,7 +8,9 @@
 //   active-slot function (koine/0.3/A03/T01: ledger/plan.ts and atlas/shared/ledger/next.ts, through
 //   `slots`, which also gives the `wait` and `work_state` the function reads: an idle reserved row is
 //   PLANNED, a started task out of the slots BLOCKED). While they answer undefined the file is not
-//   written.
+//   written. `batch` is next.ts's `currentBatch` on the stage's plan (`plan`), the same the next-step
+//   function and the guards take: a task that ran batches before its project's import holds no batch
+//   event for them, and its records give the batch (0.3's DD-277; koine/0.3/A05/T03 D2).
 // - decisions.tsv (T57), leases.tsv (T58), notices.tsv (T59) and slots.tsv (T60, only after a
 //   `slots.set`): in the directory of the project's current stage, from the effectivity table (T55).
 //   T57's `recorded_in` is where the decision is recorded, from the injected `recordedIn`: the
@@ -34,7 +36,7 @@
 import { splitNumber } from '../../shared/ledger/guards.ts';
 import { byCodePoint, groupOfEvent, slotsOf, type Group, type LedgerEvent, type Projection, type TaskState } from '../../shared/ledger/projection.ts';
 import { isSharedPrefix, type LedgerSpec } from '../../shared/ledger/spec.ts';
-import type { Slots, TaskSlot } from '../../shared/ledger/next.ts';
+import { currentBatch, type PlanStage, type Slots, type TaskSlot } from '../../shared/ledger/next.ts';
 import { shownWait, shownWork, stopUntils } from '../../shared/ledger/wait.ts';
 import { tsvTable, type Cell } from './tsv.ts';
 
@@ -84,6 +86,8 @@ export interface ExportView {
    * its reading, and inActiveSlot is not asked.
    */
   slots?(project: string, stage: string, input: FindingsInput): Slots | undefined;
+  /** The stage's plan (its tasks and merged records), for T56's `batch` (next.ts currentBatch; DD-277); without it, the ledger's batch. */
+  plan?(project: string, stage: string): PlanStage | undefined;
   /**
    * The status page rendered from a stage's tables (file name → text) and the ledger (the main group
    * and the exported events: ledger/import/render.ts, koine/0.3/A05/T02); undefined while unwired.
@@ -147,15 +151,17 @@ function table(view: ExportView, type: SnapshotType, rows: readonly Row[], notes
  * (`slots`), its slot, wait and work state; a task the reading lacks (cancelled, or not in the plan)
  * holds no slot.
  */
-function taskRow(spec: LedgerSpec, view: ExportView, extras: Extras, task: string, t: TaskState | undefined, slots?: Slots): Row | undefined {
+function taskRow(spec: LedgerSpec, view: ExportView, extras: Extras, task: string, t: TaskState | undefined, slots?: Slots, plan?: PlanStage): Row | undefined {
   const r: TaskSlot | undefined = slots?.tasks.get(task);
   // Without the function's reading: a designation holds a slot, a release only undoes it (OD-D293 question 1).
   const slot = slots ? r?.active ?? false : t?.slot === 'assign' ? true : view.inActiveSlot(task);
   if (slot === undefined) return undefined;
-  if (!t) return row('T56', [task, r?.work ?? spec.work.planned, spec.work.result, '', null, null, null, null, null, null, slot ? '是' : '否', [], [], 0]);
+  // The batch the next-step function and the guards take (DD-277): the ledger's, or the last its merged records give.
+  const batch = plan ? currentBatch(plan, task, t?.batch) : t?.batch ?? null;
+  if (!t) return row('T56', [task, r?.work ?? spec.work.planned, spec.work.result, '', batch, null, null, null, null, null, slot ? '是' : '否', [], [], 0]);
   const wait = r ? r.wait : shownWait(t, { inSlot: slot, stopUntil: extras.stopUntil.get(task) ?? null });
   const work = r ? r.work : shownWork(spec, t, wait);
-  return row('T56', [task, work, t.result, START[t.start], t.batch, t.phase, t.round, wait?.reason, wait?.on, wait?.until, slot ? '是' : '否', t.checked, t.pending, t.seq]);
+  return row('T56', [task, work, t.result, START[t.start], batch, t.phase, t.round, wait?.reason, wait?.on, wait?.until, slot ? '是' : '否', t.checked, t.pending, t.seq]);
 }
 
 /** T56 of a project's stage; undefined while the plan or the slot function is unwired. */
@@ -163,11 +169,12 @@ function tasksRows(spec: LedgerSpec, view: ExportView, extras: Extras, g: Group,
   const plan = view.planTasks(project, stage);
   if (plan === undefined) return undefined;
   const slots = view.slots?.(project, stage, { group: g, events });
+  const stagePlan = view.plan?.(project, stage);
   const prefix = `${project}/${stage}/`;
   const ids = [...new Set([...plan, ...Object.keys(g.tasks).filter(k => k.startsWith(prefix))])].sort(byCodePoint);
   const rows: Row[] = [];
   for (const id of ids) {
-    const r = taskRow(spec, view, extras, id, own(g.tasks, id), slots);
+    const r = taskRow(spec, view, extras, id, own(g.tasks, id), slots, stagePlan);
     if (!r) return undefined;
     rows.push(r);
   }

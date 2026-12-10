@@ -270,8 +270,10 @@ function mark(t: TaskState, verb: string, crit: string[]): void {
  * A genesis fact named after an event kind acts as that kind would (shared/ledger/genesis.ts;
  * koine/0.3/A05/T02 D1, 设计定): `task.stop` and `task.pause` stop and pause the task they name,
  * `wait.set` sets its wait, `slots.set` the project's slots (T60's initial value, OD-D285 question 2),
- * and `decision.row` holds the decision as asked (`table: open`) or answered; `removed: true` undoes
- * it. The other facts (rows the renderer reads) and malformed values change nothing.
+ * and `decision.row` holds the decision as asked (`table: open`) or answered, with its answer file's
+ * `file` and `sha256` when the import found them (T57's `answer_file` and `sha256`; koine/0.3/A05/T03
+ * D1); `removed: true` undoes it. The other facts (rows the renderer reads) and malformed values change
+ * nothing.
  */
 function genesisFact(spec: LedgerSpec, g: Group, ev: LedgerEvent, fact: unknown, v: Record<string, unknown>): void {
   const gone = v.removed === true;
@@ -292,7 +294,7 @@ function genesisFact(spec: LedgerSpec, g: Group, ev: LedgerEvent, fact: unknown,
     }
   } else if (fact === 'decision.row' && typeof v.id === 'string' && new RegExp(spec.shapes.decision).test(v.id)) {
     if (gone) delete g.decisions[v.id];
-    else g.decisions[v.id] = { state: v.table === 'open' ? 'open' : 'answered', tasks: [], criteria: [], file: null, sha256: null, seq: ev.seq };
+    else g.decisions[v.id] = { state: v.table === 'open' ? 'open' : 'answered', tasks: [], criteria: [], file: strOrNull(v.file), sha256: strOrNull(v.sha256), seq: ev.seq };
   } else if (fact === 'finding.row' && typeof v.id === 'string' && new RegExp(spec.shapes.finding).test(v.id)) {
     if (gone) {
       delete g.findings[v.id];
@@ -313,8 +315,8 @@ const GRADE_PREFIX = /^（[高中低]）/;
 const strOr = (v: unknown): string => (typeof v === 'string' ? v : '');
 const cellAt = (cells: unknown, i: number): string => (Array.isArray(cells) && typeof cells[i] === 'string' ? cells[i] : '');
 
-/** The n-th Sunday of a month (UTC calendar). */
-function nthSunday(y: number, month: number, n: number): number {
+/** The n-th Sunday of a month (UTC calendar); the import's reading of Pacific times takes it too (ledger/import/answers.ts). */
+export function nthSunday(y: number, month: number, n: number): number {
   const first = new Date(Date.UTC(y, month - 1, 1)).getUTCDay();
   return 1 + ((7 - first) % 7) + 7 * (n - 1);
 }

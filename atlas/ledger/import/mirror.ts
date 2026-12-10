@@ -45,6 +45,14 @@
 // - Each commit it follows starts from the projection the agent keeps of the stored events (DD-242: the
 //   `Kept` its write hands the computation, under the same spec), a copy of it, as the reconciler reads it
 //   (DD-217), not from a replay of the whole ledger; without it (another writer, another spec) a replay.
+// - The answer files (koine/0.3/A05/T03 D1; answers.ts): the directories of the agent's config
+//   (`import.answers`) are read again at each commit imported or followed, as the import reads them, so
+//   a decision's answer file corrected since is written with the next commit followed. They are not in
+//   git, so the rebuild does not compare a decision.row's two items from them (write.ts `answersAside`,
+//   `asideId`): a file corrected since does not stop it with `state-lost`. An entry of them that may hold an
+//   answer and is not read (a directory that does not list, a file that does not read, answers.ts
+//   `notRead`) holds the commit with the alarm `answers-unread`, nothing written, and the directories are
+//   read again at the next round: a fill is not written from what may not be the latest file.
 
 import type { Kept, Outcome } from '../agent/agent.ts';
 import type { IndexSource } from '../../shared/ledger/facts.ts';
@@ -53,9 +61,10 @@ import type { LedgerSpec } from '../../shared/ledger/spec.ts';
 import { copyCarry, decideMerge, emptyCarry, type Carry, type CommitTable, type Held, type MergeInput, type ReconcilePlan } from '../reconcile/decide.ts';
 import type { ReconcileGit } from '../reconcile/git.ts';
 import { readMerge, TableReader } from '../reconcile/reconcile.ts';
+import { answerInput, notRead, type AnswerInput, type AnswerSource } from './answers.ts';
 import { factsAt, importAt, readAt, type Confirmed, type ImportRead, type ImportResult } from './importer.ts';
 import { BlobCache, GitTree } from './tree.ts';
-import { importDrafts, type WriteDraft } from './write.ts';
+import { asideId, importDrafts, type WriteDraft } from './write.ts';
 
 export interface MirrorState {
   /** The import's commit (the reconciler's start). */
@@ -95,9 +104,14 @@ export interface MirrorDeps {
   target(): string | undefined;
   /** Values the projects confirmed for the candidate table (importer.ts, CONFIRMED_FIELDS). */
   confirmed?(): readonly Confirmed[];
+  /** The directories of answer files (the agent's `import`; answers.ts), read at each commit; none: none read. */
+  answers?: AnswerSource;
   now(): string;
   log?(m: string): void;
 }
+
+/** The alarm of an answer file that may hold an answer and is not read (answers.ts `notRead`): the commit is held, nothing written. */
+export const ANSWERS_UNREAD = 'answers-unread';
 
 export interface MirrorTick { imported: string[]; mirrored: number; stopped?: string; rebuilt?: boolean }
 
@@ -135,11 +149,13 @@ const appended = (events: readonly LedgerEvent[], drafts: readonly WriteDraft[])
  * a copy of it (the records' events are applied to the copy; the agent's own is left as it is), else
  * from a replay of `events`. Both give the same drafts, byte for byte. `unread`: the projects cut over at
  * the commit (`readHere`'s `cutover`, DD-264), whose pages are not read: only their floors are compared,
- * nothing of theirs is removed.
+ * nothing of theirs is removed. `answers`: the answer files read for this commit (answers.ts); `aside`: the
+ * rebuild's comparison, a decision.row's two items from them aside (write.ts `answersAside`).
  */
 export function followDrafts(
   spec: LedgerSpec, commit: string, read: ImportRead, input: MergeInput, parent: CommitTable, plan: (state: Projection) => ReconcilePlan,
   events: readonly LedgerEvent[], carry: Carry, confirmed: readonly Confirmed[], kept?: Projection, unread: readonly string[] = [],
+  answers?: AnswerInput, aside = false,
 ): { hold: { code: string; reason: string } } | { drafts: WriteDraft[]; carry: Carry } {
   // The projects cut over at this commit (DD-264): their pages are not read, only their floors.
   if (unread.length > 0) {
@@ -152,14 +168,14 @@ export function followDrafts(
   const replayed = d.drafts.map(x => ({ ...x, id: x.id.replace(/^rc-/, 'im-'), source: 'reconciler' as const }));
   let seq = state.seq;
   for (const x of replayed) applyEvent(spec, state, { ...x, seq: ++seq } as unknown as LedgerEvent);
-  const made = factsAt(spec, read, state, [...events, ...replayed], confirmed, d.carry.recorded, false);
+  const made = factsAt(spec, read, state, [...events, ...replayed], confirmed, d.carry.recorded, false, answers);
   // A close the importer closes is not held for a later confirmation as well (review 1 L1).
   const closed = new Set([
     ...events.filter(e => e.type === 'claim.confirm' && e.source === 'importer' && e.payload.claim === 'close').map(e => e.subject),
     ...made.claims.filter(c => c.claim === 'close').map(c => c.subject),
   ]);
   return {
-    drafts: importDrafts({ spec, commit, projects: read.projects, facts: made.facts, replay: replayed, claims: made.claims, unread }, events),
+    drafts: importDrafts({ spec, commit, projects: read.projects, facts: made.facts, replay: replayed, claims: made.claims, unread, answersAside: aside }, events),
     carry: { ...d.carry, held: d.carry.held.filter(h => !closed.has(h.subject)) },
   };
 }
@@ -284,7 +300,7 @@ export class Mirror {
   private importAtCommit(commit: string, projects: readonly string[]): Promise<ImportResult> {
     return importAt({
       spec: this.d.spec(), tree: new GitTree(this.d.repo, commit, this.cache), git: this.d.git, projects, planAt: this.d.planAt, planReady: this.d.planReady,
-      effectiveDay: this.d.effectiveDay, confirmed: this.d.confirmed?.(),
+      effectiveDay: this.d.effectiveDay, confirmed: this.d.confirmed?.(), answers: this.d.answers,
     });
   }
 
@@ -293,6 +309,11 @@ export class Mirror {
     if (r.hold) {
       this.alarm(r.hold.code, `the import at ${commit.slice(0, 8)}: ${r.hold.reason}`);
       return r.hold.code;
+    }
+    const missing = notRead(r.answers);
+    if (missing) {
+      this.alarm(ANSWERS_UNREAD, `the import at ${commit.slice(0, 8)}: ${missing}; nothing written, read again at the next round`);
+      return ANSWERS_UNREAD;
     }
     const stopped = await this.write(r, commit, finish);
     return stopped ?? r;
@@ -304,6 +325,8 @@ export class Mirror {
       start: this.d.since, imported: Object.fromEntries(projects.map(p => [p, this.d.since])), through: this.d.since,
       last: Object.fromEntries(projects.map(p => [p, this.d.since])), held: r.held, carry: r.carry,
     };
+    // An alarm raised before (the import held: an answer file not read) does not stand once it is written.
+    this.early = undefined;
     this.d.state.save(this.s);
     this.d.log?.(`ledger import: ${projects.join(', ')} ${verb} at ${this.d.since.slice(0, 8)} (${r.facts.length} facts, ${r.replay.length} replayed events, ${r.claims.length} claims, ${r.candidates.length} candidates, ${r.held.length} held closes)`);
     return { imported: [...projects], mirrored: 0 };
@@ -340,7 +363,8 @@ export class Mirror {
 
   /**
    * The state rebuilt from the ledger and main (review 1 M2): the import is the same at the same commit
-   * (no 1), so `importAt(since)` gives the held closes again and `importAt(through)` the replay's carry
+   * and with the same answer files (no 1; koine/0.3/A05/T03 D1: the held closes and the carry do not
+   * read them), so `importAt(since)` gives the held closes again and `importAt(through)` the replay's carry
    * there; `through` is the last commit of main after the start that an event of the mirror names (`ig-`,
    * `im-`, `ic-`; a commit that wrote nothing needs nothing written again), and each project's `imported`
    * and `last` follow from the effectivity tables of the commits up to it. Written whole first
@@ -397,6 +421,7 @@ export class Mirror {
       return { imported: [], mirrored: 0, stopped: there.hold.code };
     }
     this.s = { start: since, imported, through, last, held: first.held, carry: there.carry };
+    this.early = undefined;
     this.d.state.save(this.s);
     this.d.log?.(`ledger import: the state rebuilt from the ledger up to ${through.slice(0, 8)} (nothing written)`);
     return { imported: [], mirrored: 0, rebuilt: true };
@@ -405,7 +430,8 @@ export class Mirror {
   /**
    * How many of the mirror's events of `through` the ledger lacks (verification 1 N1): its drafts computed
    * again on the ledger before its first event (the projects imported whole there, then the ones it
-   * follows, with the carry `importAt` gives on its first parent), against the ids the ledger holds.
+   * follows, with the carry `importAt` gives on its first parent), against the ids the ledger holds; a
+   * decision.row's two items from its answer file aside, which are read outside git (koine/0.3/A05/T03 D1).
    */
   private async lacking(through: string, imported: Record<string, string>, events: readonly LedgerEvent[]): Promise<number | { code: string; reason: string }> {
     const spec = this.d.spec();
@@ -422,8 +448,8 @@ export class Mirror {
     if (fresh.length > 0) {
       const r = await this.importAtCommit(through, fresh);
       if (r.hold) return r.hold;
-      const drafts = importDrafts({ spec, commit: through, projects: r.projects, facts: r.facts, replay: r.replay, claims: r.claims }, ledger);
-      want.push(...drafts.map(d => d.id));
+      const drafts = importDrafts({ spec, commit: through, projects: r.projects, facts: r.facts, replay: r.replay, claims: r.claims, answersAside: true }, ledger);
+      want.push(...drafts.map(d => asideId(d)));
       ledger = appended(ledger, drafts);
       carry = mergeCarry(carry, r.carry);
     }
@@ -432,14 +458,16 @@ export class Mirror {
     const here = readHere(parentAll, await this.tables.on(through), p => before.includes(p));
     const reading = [...here.follow, ...here.back].sort();
     if (reading.length > 0) {
-      const read = await readAt({ spec, tree: new GitTree(this.d.repo, through, this.cache), projects: reading });
+      const tree = new GitTree(this.d.repo, through, this.cache);
+      const read = await readAt({ spec, tree, projects: reading });
       const input = await readMerge(spec, this.d.git, through, this.d.effectiveDay());
       await this.d.planReady?.(through);
-      const f = followDrafts(spec, through, read, input, parent, st => this.d.planAt(through, st, ledger), ledger, carry, this.d.confirmed?.() ?? [], undefined, here.cutover);
+      const answers = await answerInput(this.d.answers, tree);
+      const f = followDrafts(spec, through, read, input, parent, st => this.d.planAt(through, st, ledger), ledger, carry, this.d.confirmed?.() ?? [], undefined, here.cutover, answers, true);
       if ('hold' in f) return f.hold;
-      want.push(...f.drafts.map(d => d.id));
+      want.push(...f.drafts.map(d => asideId(d)));
     }
-    const have = new Set(events.map(e => String(e.id ?? '')));
+    const have = new Set(events.map(e => asideId(e)));
     return want.filter(id => !have.has(id)).length;
   }
 
@@ -476,9 +504,18 @@ export class Mirror {
       const reading = [...here.follow, ...here.back].sort();
       if (reading.length > 0) {
         const spec = this.d.spec();
-        const read = await readAt({ spec, tree: new GitTree(this.d.repo, commit, this.cache), projects: reading });
+        const tree = new GitTree(this.d.repo, commit, this.cache);
+        const read = await readAt({ spec, tree, projects: reading });
         const input = await readMerge(spec, this.d.git, commit, this.d.effectiveDay());
         const confirmed = this.d.confirmed?.() ?? [];
+        // The answer files as they are now (koine/0.3/A05/T03 D1): a file corrected since is written with this commit;
+        // an entry that may hold an answer and is not read holds the commit (a fill may not be the latest).
+        const answers = await answerInput(this.d.answers, tree);
+        const missing = notRead(answers);
+        if (missing) {
+          this.alarm(ANSWERS_UNREAD, `${commit.slice(0, 8)}: ${missing}; nothing written, read again at the next round`);
+          return { imported: done, mirrored: n, stopped: ANSWERS_UNREAD };
+        }
         await this.d.planReady?.(commit);
         let carry: Carry | undefined;
         let hold: { code: string; reason: string } | undefined;
@@ -486,7 +523,7 @@ export class Mirror {
           // The commit's records replayed on the ledger as it is, then the pages read on the result: from a copy
           // of the agent's kept projection when it is under this spec (DD-242), its index for the plan view.
           const k = kept?.spec === spec ? kept : undefined;
-          const f = followDrafts(spec, commit, read, input, parent, st => this.d.planAt(commit, st, k ? () => k.index() : events), events, s.carry, confirmed, k?.state, here.cutover);
+          const f = followDrafts(spec, commit, read, input, parent, st => this.d.planAt(commit, st, k ? () => k.index() : events), events, s.carry, confirmed, k?.state, here.cutover, answers);
           if ('hold' in f) {
             hold = f.hold;
             return undefined;

@@ -1,6 +1,7 @@
 // The export's view the ledger agent wires (ledger/agent/main.ts), apart so that a test reads the same
 // wiring (koine/0.3/A03/T01 batch 3, review 1 M-2): the columns and stages of main's pages, the plan's
-// tasks and the active slots of main's plan on the exported projection (koine/0.3/A03/T01), the
+// tasks and the active slots of main's plan on the exported projection (koine/0.3/A03/T01), the stage's
+// plan for T56's batch (next.ts currentBatch; 0.3's DD-277, koine/0.3/A05/T03 D2), the
 // numbers handed out, T57's recorded_in (DD-222, OD-D284), T61 from the findings projection
 // (atlas/shared/ledger/findings.ts's findingRows; DD-213) and the status page the renderer gives
 // (koine/0.3/A05/T02; ledger/import/render.ts with main's table spec, its 记入 T57's recorded_in, DD-240).
@@ -28,6 +29,7 @@ export function agentExportView(d: AgentExportViewDeps): ExportView {
     planTasks: (p, stage) => d.main().plan.stages.find(x => x.project === p && x.stage === stage)?.tasks.filter(t => !t.cancelled).map(t => t.id),
     inActiveSlot: () => false,
     slots: (p, stage, input) => viewOn(d.main().spec, d.main().plan, input.group, input.events).slots(p, stage),
+    plan: (p, stage) => d.main().plan.stages.find(x => x.project === p && x.stage === stage),
     taken: prefix => d.taken(prefix),
     recordedIn: decision => d.recordedIn(decision),
     findings: (p, input) => findingRows(d.main().spec, input.group, p),

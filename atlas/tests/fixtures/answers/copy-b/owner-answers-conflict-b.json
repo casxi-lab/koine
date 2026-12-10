@@ -1,0 +1,27 @@
+{
+  "answer_id": "conflict",
+  "number": [
+    "OD-D7"
+  ],
+  "task": "koine/0.3/A05/T03",
+  "tool": "AskUserQuestion",
+  "asked_by": "样例会话",
+  "answered_before": "2026-12-04T11:05Z",
+  "answers": [
+    {
+      "header": "样例",
+      "question": "样例题？",
+      "options": [
+        {
+          "label": "推荐 (Recommended)",
+          "description": "样例"
+        },
+        {
+          "label": "另一项",
+          "description": "样例"
+        }
+      ],
+      "answer": "推荐"
+    }
+  ]
+}

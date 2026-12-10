@@ -1260,14 +1260,16 @@
           "结论",
           "记入"
         ],
-        "date": "2026-12-04"
+        "date": "2026-12-04",
+        "file": "doc-governance-2026-11-17/koine-03/owner-answers-od-d230.json",
+        "sha256": "abababababababababababababababababababababababababababababababab"
       },
       "source": "koine@9bfc435a:progress/projects/koine-0.3.md:150"
     },
     "sig": "oCaKiIXfzkfM63+oc+5SpIT3CLD/662T5c0QHC1Mam/F/hctASlvlekZso6CZn81He+7p4m7No03BH+G9BIg7Q==",
     "seq": 51,
     "prev": "a725aea13afc0c26a61f72404c8ff89c97ffaf0dc011a5e6d84ea8f647e84507",
-    "hash": "1812f2c24f3efcac3156d11cc6c7a54b13c679e146466f7cc95b0586dd31aee9"
+    "hash": "22d012d190f2c07314e034839d32387c5a7715a9e2960bd6c1bfef426d190a4b"
   },
   {
     "id": "fixture-chain-052",
@@ -1300,8 +1302,8 @@
     },
     "sig": "ZPw9cKT3D12kb1xPoXHu/ir3SOoMvngXlcGmGN+t0JIZCHo4HzwePRAei9Z7VQElk4svwC+r7wd812Rzs4toLQ==",
     "seq": 52,
-    "prev": "1812f2c24f3efcac3156d11cc6c7a54b13c679e146466f7cc95b0586dd31aee9",
-    "hash": "83a923ee5b6b7b36d7de0ec25a314bcfe653e31cc7cbed8519e027184569af27"
+    "prev": "22d012d190f2c07314e034839d32387c5a7715a9e2960bd6c1bfef426d190a4b",
+    "hash": "9d5b8ba9c8e4e1c7bfca03450a25dfe617c7d0d16f5e5e93b482e763d09d7b23"
   },
   {
     "id": "fixture-chain-053",
@@ -1328,8 +1330,8 @@
     },
     "sig": "gt+EmLiAMPJLqfRUPmxPlYZFEBgiemU8xX+Dq2bIATb8NfX7wCtaFWI4K/0TZJSdFEYjbJ7UGg+qbrcwxQZJ4w==",
     "seq": 53,
-    "prev": "83a923ee5b6b7b36d7de0ec25a314bcfe653e31cc7cbed8519e027184569af27",
-    "hash": "a84721905f853ad6bc8cf056241341da18d3641035a991cf556557b8af5b71a0"
+    "prev": "9d5b8ba9c8e4e1c7bfca03450a25dfe617c7d0d16f5e5e93b482e763d09d7b23",
+    "hash": "6e04d7fe15717f0bc1ca592ef044ef326c868008b712ccd35337eacb2e5fc86d"
   },
   {
     "id": "fixture-chain-054",
@@ -1357,8 +1359,8 @@
     },
     "sig": "zBul43JReQvBnASXPehdkm1yWczAHuvNSRlaK8d9A8khwmzGKkvdMACznD+uujhu1jJ/2rhWAZukcegW0yBGRg==",
     "seq": 54,
-    "prev": "a84721905f853ad6bc8cf056241341da18d3641035a991cf556557b8af5b71a0",
-    "hash": "1c831f9695e6759967a3d3c3d6076bd001d1819db4fb58f20953be8b658ab050"
+    "prev": "6e04d7fe15717f0bc1ca592ef044ef326c868008b712ccd35337eacb2e5fc86d",
+    "hash": "1debf3be961f0e90e3abf1dca43b5f9e5f7fbe0640e185508b85bda4e53af282"
   },
   {
     "id": "fixture-chain-055",
@@ -1384,8 +1386,8 @@
     },
     "sig": "9SVv4Fm8i6KpXcrgnppoDgrqgLEmcu2HS94fzDMCowYFmD/HeNSHLqH0TDoI6d/etTFZu5K1AVYQOxn5WcNXBg==",
     "seq": 55,
-    "prev": "1c831f9695e6759967a3d3c3d6076bd001d1819db4fb58f20953be8b658ab050",
-    "hash": "336eb17b5b1cb5ba699ec7760bf40a1b97d4a54d7840ea0ae869ac60c02aac4e"
+    "prev": "1debf3be961f0e90e3abf1dca43b5f9e5f7fbe0640e185508b85bda4e53af282",
+    "hash": "dd3744caa2a5a52cb8c08c23bba8d720bb2368693fd9f03612a95398fad206ec"
   },
   {
     "id": "fixture-chain-056",
@@ -1410,8 +1412,8 @@
     },
     "sig": "iSANaW0pzThpMPxTOJ9Eq4+HiIp5VVj1S+GzLvL/MLsE6XXpdb1VFlA8JpF9TSBpuDnkLpa0JtQFOP8RFP6wOw==",
     "seq": 56,
-    "prev": "336eb17b5b1cb5ba699ec7760bf40a1b97d4a54d7840ea0ae869ac60c02aac4e",
-    "hash": "5be3713ba1512c25d5e0d49275cb7b785f4c5d52fceecd4f215ec8a15a8a30a6"
+    "prev": "dd3744caa2a5a52cb8c08c23bba8d720bb2368693fd9f03612a95398fad206ec",
+    "hash": "56e617744ad2b9e2a022648474c5410aa7962bd58cee66d2c5def365da2dcea6"
   },
   {
     "id": "fixture-chain-057",
@@ -1436,8 +1438,8 @@
     },
     "sig": "R5+xMOwV/UeR32pMi0Sf1cgyEI1IoKsIAHJJEBXo8sRvPiUeth1xtCbzba4EOsAgOAsQpwKn2x/gVYyDCLS1vQ==",
     "seq": 57,
-    "prev": "5be3713ba1512c25d5e0d49275cb7b785f4c5d52fceecd4f215ec8a15a8a30a6",
-    "hash": "7b5db730b1f56153cba66048b3ec0ba9d30e57dc62289b0e19b9198e68340869"
+    "prev": "56e617744ad2b9e2a022648474c5410aa7962bd58cee66d2c5def365da2dcea6",
+    "hash": "d8464acfcefd43f9f9c9add30b2aa5bb33db2e3524983c954d2742b2cfb05e87"
   },
   {
     "id": "fixture-chain-058",
@@ -1460,8 +1462,8 @@
     },
     "sig": "v8PJQ17BcC+Iz3mtWv+vPOtVy5E+YFOl1zoZddKMD7uhg5kfqpOGS1+C/w2//yiC0LDQbok9NdcdJH1UdFMkmg==",
     "seq": 58,
-    "prev": "7b5db730b1f56153cba66048b3ec0ba9d30e57dc62289b0e19b9198e68340869",
-    "hash": "b85a07c5994317f1169a6dd5fab8056fdbb1109ac85b34d2893f3f468b5d888b"
+    "prev": "d8464acfcefd43f9f9c9add30b2aa5bb33db2e3524983c954d2742b2cfb05e87",
+    "hash": "5ed3f236e88b058862c944f72c42c273653aade7ad04e76da538f1081798101f"
   },
   {
     "id": "fixture-chain-059",
@@ -1482,8 +1484,8 @@
     },
     "sig": "AyZyjKJ3/+u6T+lFADIW0Fonk3Lrk/iijSQYH7qvJentMSMyOL6fX252FXrpPTb3LM+mFOLF1PNAbVQ4C4ImVw==",
     "seq": 59,
-    "prev": "b85a07c5994317f1169a6dd5fab8056fdbb1109ac85b34d2893f3f468b5d888b",
-    "hash": "afa01eab1daebc2d85a40683fd82a5d9d9c86d0cee4bf4e38a9a9bb4b5ac6269"
+    "prev": "5ed3f236e88b058862c944f72c42c273653aade7ad04e76da538f1081798101f",
+    "hash": "9f89f8ab97fc22a9a4e5cfd2d9f566e2e22ce0c64bde911f96bd304eb4587536"
   },
   {
     "id": "fixture-chain-060",
@@ -1507,8 +1509,8 @@
     },
     "sig": "OR+FIrsdAYwoxlK4LrY4wJzyoUUQLytU4Ph4zF4FJ5yW5bNMMep3gtRQW8/D9x9qlQyhHFgV24i41qZgVpPtZA==",
     "seq": 60,
-    "prev": "afa01eab1daebc2d85a40683fd82a5d9d9c86d0cee4bf4e38a9a9bb4b5ac6269",
-    "hash": "491fd46b26dd6448aba4c049231485b79673a04e13bbabd927967a4c58225372"
+    "prev": "9f89f8ab97fc22a9a4e5cfd2d9f566e2e22ce0c64bde911f96bd304eb4587536",
+    "hash": "218f895d2fcc32a205f6364fdc558428e8f02fc7829d965de0e5f3c3f6b5e693"
   },
   {
     "id": "fixture-chain-061",
@@ -1534,8 +1536,8 @@
     },
     "sig": "eJVjugMR5cnpxaFg3fhWgnNOgQP/LSsdVRo0Rpk9vVUBN059SYbcsyry7GBvicnjE6nTurgvIJb8AVYEY/SH3Q==",
     "seq": 61,
-    "prev": "491fd46b26dd6448aba4c049231485b79673a04e13bbabd927967a4c58225372",
-    "hash": "60f6c9cb7c67527a0f99acc794510503dfd9540b10520d47895f0c75f40a79a6"
+    "prev": "218f895d2fcc32a205f6364fdc558428e8f02fc7829d965de0e5f3c3f6b5e693",
+    "hash": "1e47c293cf11693ceb4ca21634cb140864b0e558f59eeef21a852339479f9f4f"
   },
   {
     "id": "fixture-chain-062",
@@ -1562,8 +1564,8 @@
     },
     "sig": "6ZuZVPIqI4pIKUzFPrvkL9CMl2YWpDAsANUIjMFZUzLqwQDo2qlD5fy2W/5kTisZ3NCyYrQPvUJLHpap2qtjjQ==",
     "seq": 62,
-    "prev": "60f6c9cb7c67527a0f99acc794510503dfd9540b10520d47895f0c75f40a79a6",
-    "hash": "191cf89b9cae40067ba77523828186523f5571b69b2b5fa156354c29dbd721ab"
+    "prev": "1e47c293cf11693ceb4ca21634cb140864b0e558f59eeef21a852339479f9f4f",
+    "hash": "1bbe380bc336d73a9bc5c2b24a00ea0e05b97374a222546d5ab217ef1803e373"
   },
   {
     "id": "fixture-chain-063",
@@ -1589,8 +1591,8 @@
     },
     "sig": "yddf8i/HhH1fjETi5gH0/glIjPq67K9shTF/oZZqHx7o2+9NV+Ay5S1D/NpACgJJl/KBSVTuWHLf7rO7PgP+Mw==",
     "seq": 63,
-    "prev": "191cf89b9cae40067ba77523828186523f5571b69b2b5fa156354c29dbd721ab",
-    "hash": "dfb4df98acbbdac19ae7902f6c54232239c3c322fe9747c29de50a649e43fb1d"
+    "prev": "1bbe380bc336d73a9bc5c2b24a00ea0e05b97374a222546d5ab217ef1803e373",
+    "hash": "37950721c560aacabd66b54c0aea3d69d63aad8dcabe584a389e874dd3444cab"
   },
   {
     "id": "fixture-chain-064",
@@ -1614,8 +1616,8 @@
     },
     "sig": "HnLcJ2WUw3fX0InETYUkKrytSfD3yFhaV8gRMvSiO6x3bUD6c9WHcm4qRUss9x8cQbZIByX805q/3mYXrmKVww==",
     "seq": 64,
-    "prev": "dfb4df98acbbdac19ae7902f6c54232239c3c322fe9747c29de50a649e43fb1d",
-    "hash": "164977ce1b9be2f86efe12d8308a39c37e143735568045eab1b0e04bd657c7ec"
+    "prev": "37950721c560aacabd66b54c0aea3d69d63aad8dcabe584a389e874dd3444cab",
+    "hash": "4eb6a95522a50fc58d4f28e0994401511bf41b64dc01c32a720375e4205d974c"
   },
   {
     "id": "fixture-chain-065",
@@ -1644,8 +1646,8 @@
     },
     "sig": "SNLMxwJY9OZ6cxj7kl3OK/tJKz6oLcjrHaPYMHqCZc400R+qy18UW1rtUEnfn/pS6zxV6ELGeMaczKXTcAHa4w==",
     "seq": 65,
-    "prev": "164977ce1b9be2f86efe12d8308a39c37e143735568045eab1b0e04bd657c7ec",
-    "hash": "d5ccd952a1c0eac37c50234602da51b786fea85d376ed7dd7b09d81b05da1572"
+    "prev": "4eb6a95522a50fc58d4f28e0994401511bf41b64dc01c32a720375e4205d974c",
+    "hash": "7cac0de0f9bb91677c41722f8d3deea7e762f441079a51ae96a9dd781021d819"
   },
   {
     "id": "fixture-chain-066",
@@ -1674,8 +1676,8 @@
     "sig": "e/oDlK3vckA3WxgJirvwP+DvyE+7NhNHvmIwW/Ir84fFrVOYEYGa9SnVy1Ry84Cm/1h3E32j1mmSa9UJXnS4NQ==",
     "corrects": 64,
     "seq": 66,
-    "prev": "d5ccd952a1c0eac37c50234602da51b786fea85d376ed7dd7b09d81b05da1572",
-    "hash": "de0ef8969b8f95e0b8caf25ea910c6c46a777537f63b788439c1018d79e80961"
+    "prev": "7cac0de0f9bb91677c41722f8d3deea7e762f441079a51ae96a9dd781021d819",
+    "hash": "266bc7ff062b0bf22c493e5073148b4c65d010464be744efa0b04975e378b8a4"
   },
   {
     "id": "fixture-chain-067",
@@ -1696,8 +1698,8 @@
     },
     "sig": "ebtvoLRV+9NgUhmTISYQOzZHLk5Et7RO/ivNWEHt++Q9WVOqzslUywdmR5N/qEsj++Z741C4W5Ee9ufG6wCKeA==",
     "seq": 67,
-    "prev": "de0ef8969b8f95e0b8caf25ea910c6c46a777537f63b788439c1018d79e80961",
-    "hash": "4893043849e9bc2e42c6e1610bc1665f9a912111efe116f954292e2e461eb411"
+    "prev": "266bc7ff062b0bf22c493e5073148b4c65d010464be744efa0b04975e378b8a4",
+    "hash": "1d43d2cf4e2cebbe1bd2272980a1d9dc7d2920997a3c7ddf917ddae41c2ec62d"
   },
   {
     "id": "fixture-chain-068",
@@ -1724,8 +1726,8 @@
     },
     "sig": "DgtuF6rfz+WsRDfOUa5D3ZQFyrJV/MV608VtlthlblrDf41009Ul86Zy49SPt4fh74rdXa+DH8B+NrwOtYx5Jw==",
     "seq": 68,
-    "prev": "4893043849e9bc2e42c6e1610bc1665f9a912111efe116f954292e2e461eb411",
-    "hash": "dbdc92269bd7ee8e374f1dc82d20d4f443962cd9e7c249a0cfe04942d472b72d"
+    "prev": "1d43d2cf4e2cebbe1bd2272980a1d9dc7d2920997a3c7ddf917ddae41c2ec62d",
+    "hash": "93d07a636000445f09bba2f5d85b78dc467929c161117a99e900e047939d5c30"
   },
   {
     "id": "fixture-chain-069",
@@ -1749,8 +1751,8 @@
     },
     "sig": "H857v/bFkisyFVA5mVmxDxNzBom1Pf5bHDi5d37XQTEpva1Zidibh+ChlUDzVK5qtI0wnJoPUVrag2Iv66u8DA==",
     "seq": 69,
-    "prev": "dbdc92269bd7ee8e374f1dc82d20d4f443962cd9e7c249a0cfe04942d472b72d",
-    "hash": "6700076a1b8bf832202f34b8551520a91f32ae30a9abe19d7b6b0fceb9cdef6f"
+    "prev": "93d07a636000445f09bba2f5d85b78dc467929c161117a99e900e047939d5c30",
+    "hash": "d7b2328c365a5aa8617bd3ee9b6c048cac52c5cbfc1f96a8c5c68aacc2a03366"
   },
   {
     "id": "fixture-chain-070",
@@ -1778,8 +1780,8 @@
     },
     "sig": "6w8kFwuKMwddMUG+XSaEijJFULuXf81p5fD9JwcaBoEWoYUhD/ymknEKuye1kXVGmz0/DRNqkdTbaReXI0mKHw==",
     "seq": 70,
-    "prev": "6700076a1b8bf832202f34b8551520a91f32ae30a9abe19d7b6b0fceb9cdef6f",
-    "hash": "1f5349dd078e82003e405c780a1a5dfb1d1e8d45df9e3020692c24df59558682"
+    "prev": "d7b2328c365a5aa8617bd3ee9b6c048cac52c5cbfc1f96a8c5c68aacc2a03366",
+    "hash": "c00723806b5a7c93ec43b9ac669a161beee8581c621fba227cce835d4f1f0805"
   },
   {
     "id": "fixture-chain-071",
@@ -1805,8 +1807,8 @@
     },
     "sig": "EIydaym3yM7ydEOympXykUdseBW0SSC4Rd7YznfqC6poyfitMNSLsy797Iha+L4JDDXDJSCu37ASposGpWIoPA==",
     "seq": 71,
-    "prev": "1f5349dd078e82003e405c780a1a5dfb1d1e8d45df9e3020692c24df59558682",
-    "hash": "d106f6efe7ee4a4c863a7c3b72e79fa77152c5ce2fa6c38c54b77d5eb2741369"
+    "prev": "c00723806b5a7c93ec43b9ac669a161beee8581c621fba227cce835d4f1f0805",
+    "hash": "006d3d1c43fb40aa88b2df053090d00b6660606d2d209d575657f0f008fa8fb0"
   },
   {
     "id": "fixture-chain-072",
@@ -1827,8 +1829,8 @@
     },
     "sig": "MJRNOHGYKkZCZHcJCr4XHV/OjsQEREDNw6UpZghUWnE9/QGvwenE8SVU0ataQ2vaLEza3jywRhj7DJN60CZFGQ==",
     "seq": 72,
-    "prev": "d106f6efe7ee4a4c863a7c3b72e79fa77152c5ce2fa6c38c54b77d5eb2741369",
-    "hash": "eeb27ece8b36d2d6cbe5b77bd5be4c29274d70abe9af4068569c5d096b30f5a7"
+    "prev": "006d3d1c43fb40aa88b2df053090d00b6660606d2d209d575657f0f008fa8fb0",
+    "hash": "8e3c450c14e8ad8d1f832810107886a72e04fa0d22bb7a7ab8e3ea179d15bb78"
   },
   {
     "id": "fixture-chain-073",
@@ -1855,8 +1857,8 @@
     },
     "sig": "BeP1slZSLzN0gM+wDXzl4nqneMqEGowUkrcuV1RnCcNGDJf2bWM4VANxY9VpRwDbR81FRzPfFqbvNKBJC0BQyg==",
     "seq": 73,
-    "prev": "eeb27ece8b36d2d6cbe5b77bd5be4c29274d70abe9af4068569c5d096b30f5a7",
-    "hash": "fa4b84a1c90a1c483e81bded34cd74536223db6e148b55525f15c2de8acfc921"
+    "prev": "8e3c450c14e8ad8d1f832810107886a72e04fa0d22bb7a7ab8e3ea179d15bb78",
+    "hash": "92b1127ad70603342070588a3d9eb7c9d5b6b95c5c0318b407b38f0eba97c6fa"
   },
   {
     "id": "fixture-chain-074",
@@ -1901,8 +1903,8 @@
     },
     "sig": "DYe/sM/fQDuiv83Tx2YnmLaBXSRnnLkecucEHNgWcyJ61GWDzTiTIJUGrtll03IWMxz8NO2Zsk26P6FyrBfE4A==",
     "seq": 74,
-    "prev": "fa4b84a1c90a1c483e81bded34cd74536223db6e148b55525f15c2de8acfc921",
-    "hash": "36b1b77e4161a269eac6506521551a7f94a3d5c29236478f50279892c2835027"
+    "prev": "92b1127ad70603342070588a3d9eb7c9d5b6b95c5c0318b407b38f0eba97c6fa",
+    "hash": "315fb7c43ef9bf1c7a582909de910c01b4d4489083fb6ec997a27eac81a13fd4"
   },
   {
     "id": "fixture-chain-075",
@@ -1929,8 +1931,8 @@
     "sig": "7fFmR/8NYVdJ/NOH0x+ww97MQsc8mTrlkkA8XsECKdvvjoKfpRrXqYSYfAnOXJmloKW7LyfFgSNnUiOt+sjMhg==",
     "corrects": 18,
     "seq": 75,
-    "prev": "36b1b77e4161a269eac6506521551a7f94a3d5c29236478f50279892c2835027",
-    "hash": "0d1c7741286b289e2242ee68c058d2ab07596e3cd2f670fdb0c0ef3d55cc5dfb"
+    "prev": "315fb7c43ef9bf1c7a582909de910c01b4d4489083fb6ec997a27eac81a13fd4",
+    "hash": "9059541d0e4c449aed72e4aa001fb8068e14e0b149f411b07a0ef39366595bec"
   },
   {
     "id": "fixture-chain-076",
@@ -1963,7 +1965,7 @@
     },
     "sig": "3lr+ZRyx9mReJIF84IhhJgX4vVN1O8ZQgRhqkDB03zl1EjM8QlhIC4JeSLhrehHug5e3VDX45gl3aaMY8ZbSqQ==",
     "seq": 76,
-    "prev": "0d1c7741286b289e2242ee68c058d2ab07596e3cd2f670fdb0c0ef3d55cc5dfb",
-    "hash": "185bfb158bb3ffa9bed0c3a162cd6d5b1e440c74a475573183babe427cb67bbe"
+    "prev": "9059541d0e4c449aed72e4aa001fb8068e14e0b149f411b07a0ef39366595bec",
+    "hash": "9708e8d8ad5f5de96b6576849b52b9fc53aa0d4504a2d147e0c0d02db5b4986d"
   }
 ]

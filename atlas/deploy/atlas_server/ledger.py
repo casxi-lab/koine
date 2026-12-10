@@ -462,7 +462,8 @@ def _imported_stage(spec, v):
 def _genesis_fact(spec, g, ev, fact, v):
     """A genesis fact named after an event kind acts as that kind would (projection.ts's genesisFact;
     koine/0.3/A05/T02): task.stop, task.pause, wait.set, slots.set, and decision.row as a decision
-    asked or answered; removed: true undoes it; other facts change nothing."""
+    asked or answered, with its answer file's file and sha256 when the import found them
+    (koine/0.3/A05/T03 D1); removed: true undoes it; other facts change nothing."""
     gone = v.get("removed") is True
     if fact in ("task.stop", "task.pause", "wait.set") and isinstance(v.get("task"), str) and spec.is_shape("task", v["task"]):
         if fact == "wait.set" and not gone and not isinstance(v.get("reason"), str):
@@ -491,7 +492,8 @@ def _genesis_fact(spec, g, ev, fact, v):
             g["decisions"].pop(v["id"], None)
         else:
             g["decisions"][v["id"]] = {"state": "open" if v.get("table") == "open" else "answered", "tasks": [], "criteria": [],
-                                       "file": None, "sha256": None, "seq": ev["seq"]}
+                                       "file": _str_or_none(v.get("file")), "sha256": _str_or_none(v.get("sha256")),
+                                       "seq": ev["seq"]}
     elif fact == "finding.row" and isinstance(v.get("id"), str) and spec.is_shape("finding", v["id"]):
         if gone:
             g["findings"].pop(v["id"], None)
