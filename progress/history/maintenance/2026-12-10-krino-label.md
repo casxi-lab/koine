@@ -38,7 +38,17 @@ resolves: [OD-D429]
 
 ## 检查
 
-〔检查后补〕
+在 koine@`3ca02702` 上运行，重任务经 `heavy.sh`，日志在工件目录 `3ca02702/`：
+
+| 检查 | 结果 |
+| --- | --- |
+| `git diff --check origin/main...HEAD` | 无输出 |
+| `npm run typecheck`、`native:build` | 通过 |
+| `--worktree` 数据包 | error、warning、`gate-*`、`active-slot-mismatch`、`next-step-shape` 都为 0；本记录与所改各页没有诊断；OD-D429 的决定者为本记录，不挂任务 |
+| vitest 全跑（`LEDGER_NATIVE_REQUIRED=1`，短 TMPDIR） | 2667 个通过、3 个跳过、1 个失败：`tests/ledger/read-export-gate.test.ts` 的一例中，子进程 `git hash-object -w --stdin` 挂起 25 分钟、不耗 CPU，作者结束该子进程后此例报失败；单独重跑该文件 2 个都通过。本 PR 不改 `atlas/ledger/` 与 `atlas/tests/ledger/` |
+| 所改的两个测试文件 | 26 个通过（提交之前）；把 `config.ts` 换回基点的标签取法时，`project-styles.test.ts` 有 7 个失败，新加的两例在内 |
+| `ci-extract`：克隆中以 main 的 koine@`b0a5c84d` 为第一父合本分支（模拟合并 `da379757`） | 通过，warning 5 条与登记表相符 |
+| Playwright：`e2e/overview.spec.ts` 中立项一个只建仓项目的一例 | 通过；总览“项目”一节的说明为“krepi、kosmo、kalyx、kyto、koine、krino 的当前版本”，总览与时间线都没有 `casξ · krino`（截图在工件目录 `screens/`，只供复核） |
 
 ## 审查
 
