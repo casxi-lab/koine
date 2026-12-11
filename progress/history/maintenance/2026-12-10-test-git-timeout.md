@@ -13,7 +13,7 @@ resolves: [OD-D441, DD-297]
 ## 问题
 
 - **DD-297**（[koine 0.3 状态](../../projects/koine-0.3.md#已处置)，koine#1122 的[维护记录](2026-12-10-krino-label.md#发现)登记）：`atlas/tests/lib/ledger-branch.ts` 的 `run` 以 `execFileSync` 调 git、经 stdin 喂数据，不带 `timeout`（koine@4c793c27:atlas/tests/lib/ledger-branch.ts:46–47，`hash-object -w --stdin` 在 `:58`）；`atlas/tests/ledger/review.test.ts` 的 `gitIn` 同样（koine@4c793c27:atlas/tests/ledger/review.test.ts:50，用在 `:123`–`:128`）。同步的子进程阻塞 worker 的事件循环，用例的时限是这个循环中的计时器，子进程不结束它就不触发：koine#1122 的一轮全跑中，`git hash-object -w --stdin` 停了 25 分钟，该例 300 s 的时限（koine@4c793c27:atlas/tests/ledger/read-export-gate.test.ts:19）没有触发，只能人手结束。同源的第一次见 `koine/0.3/A04/T01` [关闭记录](../koine/2026-12-09-a04-t01-close.md) 的（低）一行。
-- 用到这两个助手的各例的时限：vitest 的 `testTimeout` 60 s、`hookTimeout` 120 s（koine@4c793c27:atlas/vitest.config.ts:21、`:23`）；`review.test.ts` 的 `LIMIT` 60 s（`:37`）；经 `tests/ledger/fixture-read.ts` 的 `exportAt` 用到 `commitBranch` 的各文件中，`read-export.test.ts` 120 s（koine@4c793c27:atlas/tests/ledger/read-export.test.ts:20），其余 300 s。最短的是 60 s。
+- 用到这两个助手的各例的时限：vitest 的 `testTimeout` 60 s、`hookTimeout` 120 s（koine@4c793c27:atlas/vitest.config.ts:21、`:23`）；`review.test.ts` 的 `LIMIT` 60 s（koine@4c793c27:atlas/tests/ledger/review.test.ts:37）；经 `tests/ledger/fixture-read.ts` 的 `exportAt` 用到 `commitBranch` 的各文件中，`read-export.test.ts` 120 s（koine@4c793c27:atlas/tests/ledger/read-export.test.ts:20），其余 300 s。最短的是 60 s。
 
 ## 负责人的决定
 
@@ -32,7 +32,19 @@ resolves: [OD-D441, DD-297]
 
 ## 检查
 
-〔待填〕
+在 koine@`a2b89c74` 上运行（vitest 全跑在第一个提交 koine@`29eacf32` 上，其后只加本记录、改状态页，再后只改本记录），重任务经 `heavy.sh`，日志在工件目录 `a2b89c74/`、`29eacf32/`：
+
+| 检查 | 结果 |
+| --- | --- |
+| `git diff --check origin/main...HEAD` | 无输出 |
+| `npm run typecheck`、`native:build` | 通过 |
+| `--worktree` 数据包 | error、warning、`gate-*`、`active-slot-mismatch`、`next-step-shape` 都为 0；本记录、状态页与所改的三个测试文件没有诊断；OD-D441 的决定者为本记录，不带任务；DD-297 读作 RESOLVED |
+| 新加的 `tests/lib/ledger-branch.test.ts` | 2 个通过，超时一例 1,007 ms |
+| 演示（工件目录 `demo-block.txt`） | 同一条卡住的 git 照改前 `run` 的调法（不带时限）调用，阻塞到旁边的读者 3 s 后打开 FIFO 才返回，其间 1 s 到期的计时器到 3,024 ms 才触发；带 1 s 时限与 SIGKILL 时 1,002 ms 抛出 `ETIMEDOUT` |
+| vitest 全跑（`LEDGER_NATIVE_REQUIRED=1`，短 TMPDIR） | 165 个文件中 164 个通过、1 个跳过；2,696 例中 2,693 个通过、3 个跳过、没有失败；356 s，没有挂起 |
+| 读状态页的 `tests/stages/stages.test.ts` 与新测试 | 94 个通过 |
+| `ci-extract`：自己的克隆中以 main 的 koine@`4c793c27` 为第一父合本分支（模拟合并 `085f0616`） | 通过，warning 5 条与登记表相符 |
+| merge-tree | 对 main 与 koine#1125 无冲突；对 koine#1124（head `648056bf`）在状态页“已处置”的末尾冲突：两边各加一行，后合并的一方照编号两行都留，DD-290 在 DD-297 之前 |
 
 ## 审查
 
@@ -40,4 +52,4 @@ resolves: [OD-D441, DD-297]
 
 ## 告知
 
-本 PR 改共享页面 `progress/projects/koine-0.3.md`（“已决定”加 OD-D441 一行，DD-297 一行改 RESOLVED、移到“已处置”）。照 [koine 交付计划](../../../plans/koine.md#任务行与执行) 的“共享页面的改动”，开 PR 时与合并之前由项目会话告知 krepi、kalyx、kosmo、kyto 与 krino 的项目会话：各项目正在写的记录不受影响；本 PR 只改 `atlas/tests/`，不改产品代码与数据包。
+本 PR 改共享页面 `progress/projects/koine-0.3.md`（“已决定”加 OD-D441 一行，DD-297 一行改 RESOLVED、移到“已处置”）。照 [koine 交付计划](../../../plans/koine.md#任务行与执行) 的“共享页面的改动”，开 PR 时与合并之前由项目会话告知 krepi、kalyx、kosmo、kyto 与 krino 的项目会话：各项目正在写的记录不受影响；本 PR 的代码只改 `atlas/tests/`，不改产品代码与数据包。
