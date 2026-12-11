@@ -1,0 +1,9 @@
+#!/usr/bin/env -S python3 -I
+# Executable wrapper: runs archive-offload.py from the directory this file really is in.
+import os
+import runpy
+import sys
+
+_script = os.path.join(os.path.dirname(os.path.realpath(__file__)), "archive-offload.py")
+sys.argv[0] = _script
+runpy.run_path(_script, run_name="__main__")
