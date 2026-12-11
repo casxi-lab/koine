@@ -1,6 +1,6 @@
 # koine 的工作流 skill
 
-本目录是 casξ 各项目的任务会话与项目会话所用 Claude Code skill 的源文件：六个 skill，加上推进任务用的续作文件模板，由 `koine/0.1/A01/T04` 交付（[开工记录](../../progress/history/koine/2026-11-20-a01-t04-start.md)）。源文件在 koine 中版本化、本机经链接装进会话开工目录下的 `.claude/skills/`，这是负责人的决定 OD-D13（[`progress/projects/koine-0.1.md#已决定`](../../progress/projects/koine-0.1.md#已决定)）。开工目录有两个：Claude rc 的根目录 `/Volumes/Repository` 与兼容入口 `Calculator/`，两处各装一份链接（OD-D454，[`progress/projects/koine-0.3.md#已决定`](../../progress/projects/koine-0.3.md#已决定)）。会话从 [`AGENTS.md`](../../AGENTS.md) 中“开工、续作、选任务”一行（指向 `koine-line`）进入。
+本目录是 casξ 各项目的任务会话与项目会话所用 Claude Code skill 的源文件：六个 skill，加上推进任务用的续作文件模板，由 `koine/0.1/A01/T04` 交付（[开工记录](../../progress/history/koine/2026-11-20-a01-t04-start.md)）。源文件在 koine 中版本化、本机经链接装进会话开工目录下的 `.claude/skills/`，这是负责人的决定 OD-D13（[`progress/projects/koine-0.1.md#已决定`](../../progress/projects/koine-0.1.md#已决定)）。开工目录有两个：Claude rc 的根目录 `/Volumes/Repository`（OD-D454）与兼容入口 `Calculator/`；兼容入口保留期间两处各装一份链接（读法，负责人确认，OD-D456）。两项见 [`progress/projects/koine-0.3.md#已决定`](../../progress/projects/koine-0.3.md#已决定)。会话从 [`AGENTS.md`](../../AGENTS.md) 中“开工、续作、选任务”一行（指向 `koine-line`）进入。
 
 ## 六个 skill
 
@@ -70,4 +70,4 @@ done
 
 ## 各账号能否加载
 
-四个账号的本机会话按开工目录读同一处链接：从 `/Volumes/Repository` 开工的读 `/Volumes/Repository/.claude/skills/`，从兼容入口 `Calculator/` 开工的读 `Calculator/.claude/skills/`；两处的链接都指向同一个 `skills-live`。逐个账号的核对方法与判定照开工记录的 D1（[冻结判据](../../progress/history/koine/2026-11-20-a01-t04-start.md#冻结判据)）：由该账号自己的会话（或负责人为它新开的会话）回报所见的 skill 名称，并调用一次 `koine-line`；推进 koine 的会话不在账号目录里运行任何命令。结果写进该任务的关闭记录。
+四个账号的本机会话按开工目录读各自那一处的链接：从 `/Volumes/Repository` 开工的读 `/Volumes/Repository/.claude/skills/`，从兼容入口 `Calculator/` 开工的读 `Calculator/.claude/skills/`；两处的链接都指向同一个 `skills-live`。逐个账号的核对方法与判定照开工记录的 D1（[冻结判据](../../progress/history/koine/2026-11-20-a01-t04-start.md#冻结判据)）：由该账号自己的会话（或负责人为它新开的会话）回报所见的 skill 名称，并调用一次 `koine-line`；推进 koine 的会话不在账号目录里运行任何命令。结果写进该任务的关闭记录。
