@@ -81,6 +81,6 @@ resolves: [OD-D437, DD-295]
 - 作业 `image`（149669311606，success，01:39:47Z–01:58:12Z）：“Check the publication inputs”与“Publish the tested image and record its digest”两步都是 success，不是 skipped。
 - 作业日志第 12,180 行：`4c793c27a6ab834b600f70e9cddd3608d79126b0: digest: sha256:a5f7b6ca8308310ae04b63299c5f232fc35032bbb3de2a9930bafc2a5f6e0333`。
 - 注解 0 条，作业日志中也没有“Canceling since”。
-- 读数在项目组工件目录 `koine-03/maint-image-concurrency/readback-4c793c27/`，各原始文件列在其 `SHA256SUMS`（SHA-256 `da2f1d53477ec5d392237600c6db780de0c29b6749af9924c41e50e164f009f5`）。第一次取作业日志被 `gh` 拒绝（响应含终端转义序列，`job-image.refused.txt`），以 `--allow-escape-sequences` 重取；摘要 `readback.out` 的末三行由项目会话补写。
+- 读数在项目组工件目录 `koine-03/maint-image-concurrency/readback-4c793c27/`，各原始文件列在其 `SHA256SUMS`（SHA-256 `da2f1d53477ec5d392237600c6db780de0c29b6749af9924c41e50e164f009f5`）。第一次取作业日志被 `gh` 拒绝（响应含终端转义序列，`job-image.refused.txt`），以 `--allow-escape-sequences` 重取；摘要 `readback.out` 的末四行（第 8–11 行：两行说明、摘要行与“Canceling since”的计数）由项目会话补写。
 
 据此 DD-295 记 RESOLVED，YAML 头的 `resolves` 末尾加 DD-295；上文各节不改。本节由 OD-D443 的维护 PR 追加（[维护记录](2026-12-10-image-timeout.md)）。

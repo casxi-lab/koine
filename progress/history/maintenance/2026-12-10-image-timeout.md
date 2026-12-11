@@ -44,8 +44,12 @@ resolves: [OD-D443, DD-299]
 
 ## 审查
 
-〔待派〕
+复核 1 名（未参与编写，以工作流派出）看 koine@`29d0d6f2`，结论“改后可合并”：时限一行与头注合 OD-D443（`yaml` 包比对只有 `jobs.image.timeout-minutes` 不同），2,100 s 对最长读数 1,342 s 余 758 s，`check` 的 20 分钟与 ADR-0086 都不受牵动；以 GET 重读运行 48691942919 与作业 149669311606，四份原始文件与回读逐字节相同，追加一节覆盖“DD-295 的处置”所列各项；无高、中，低 3；重做的 `--worktree` 数据包、`ci-extract` 与 merge-tree 都与本记录相符，无须负责人定。报告在工件目录 `reviewer/report.md`，SHA-256 `10020825d2b0ed29e5f7d2e375cf0eae1b69560cb950706293c9b746a37f1b69`。处置：低 1–3 照改：低 1 把 koine#1123 记录追加一节中“末三行”改为“末四行”，低 2 把写作者交回的归属观察写成[发现](#发现)一节的（低）行，低 3 在[告知](#告知)补“触发它的”，PR 正文同改。照 OD-D443 不另派核对。
+
+## 发现
+
+- （低）koine#1123 的维护记录（koine@4c793c27:progress/history/maintenance/2026-12-10-image-concurrency.md:68）与状态页 DD-299 一行的“发现”格，把“Extractor and site unit tests”一步的 1,174 s 也归到 koine#1123 的运行。以 GET 核对：1,174 s 是 main 上 koine@`3fa244d3` 的运行 48676153514（作业 149614603101）；koine#1123 的 PR 运行 48684033863（作业 149641999794）为 1,203 s（工件目录 `step-jobs-attribution.tsv`，SHA-256 `3f7e02da18b6f07276370b49713bd8368ceede22c775990ed3aa9643e61d992d`）。两处是已合并的原文，不改；本记录“问题”一节按核对后的归属写。
 
 ## 告知
 
-本 PR 改共享页面 `progress/projects/koine-0.3.md`（“已决定”加 OD-D443 一行，DD-295、DD-299 两行改 RESOLVED、移到“已处置”）。照 [koine 交付计划](../../../plans/koine.md#任务行与执行) 的“共享页面的改动”，开 PR 时与合并之前由项目会话告知 krepi、kalyx、kosmo、kyto 与 krino 的项目会话：各项目正在写的记录不受影响；合并之后 main 上镜像作业的时限为 35 分钟，每个合并提交照旧有自己的镜像。
+本 PR 改共享页面 `progress/projects/koine-0.3.md`（“已决定”加 OD-D443 一行，DD-295、DD-299 两行改 RESOLVED、移到“已处置”）。照 [koine 交付计划](../../../plans/koine.md#任务行与执行) 的“共享页面的改动”，开 PR 时与合并之前由项目会话告知 krepi、kalyx、kosmo、kyto 与 krino 的项目会话：各项目正在写的记录不受影响；合并之后 main 上镜像作业的时限为 35 分钟，每个触发它的合并提交照旧有自己的镜像。
