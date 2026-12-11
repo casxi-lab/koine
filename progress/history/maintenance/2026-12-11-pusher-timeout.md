@@ -9,7 +9,7 @@ resolves: [DD-315, OD-D479]
 
 - 日期/时区：2026-12-11（America/Los_Angeles）。
 - 依据：负责人选推荐项 OD-D479（见[负责人的决定](#负责人的决定)）：开维护 PR，照 OD-D327 派，写作 1 + 复核 1；不对应任务行，不占活动位，不计入任何预算，检查与审查都过之后由项目会话经合并队列合并；不写 ADR。先例：[OD-D443 的维护记录](2026-12-10-image-timeout.md)、[OD-D441 的维护记录](2026-12-10-test-git-timeout.md)。
-- 执行：作者代理 1 名（opus，推理等级 high），分支 `koine/maint-pusher-timeout`，基点 koine@`c9654fde`（koine#1163 的合并），先用 Skill 工具调用 `koine-line` 与 `koine-record`；原始输出在项目组工件目录 `artifacts/doc-governance-2026-11-17/koine-03/maint-pusher-timeout/`（不入库，下称工件目录）。
+- 执行：作者代理 1 名（opus，推理等级 high），分支 `koine/maint-pusher-timeout`，基点 koine@`c9654fde`（koine#1163 的合并），先用 Skill 工具调用 `koine-line` 与 `koine-record`；复核与修正见[审查](#审查)；原始输出在项目组工件目录 `artifacts/doc-governance-2026-11-17/koine-03/maint-pusher-timeout/`（不入库，下称工件目录）。
 
 ## 问题
 
@@ -26,7 +26,10 @@ resolves: [DD-315, OD-D479]
 ## 处置
 
 - 2026-12-11T21:38Z 项目会话停掉孤儿 PID 50971：SIGTERM 无效（见[问题](#问题)），改以 SIGKILL。
-- 已装的 `~/Library/LaunchAgents/atlas-pusher.plist` 由项目会话照 OD-D479 改（备份、去掉两键、保留 `Nice` 10）：改好与重新加载的时刻〔待填：项目会话〕；第 2 题的手动运行的时刻与结果〔待填：项目会话〕。
+- 21:05Z 起的运行于 22:05:08Z 第四次超时，抽取器 PID 88013 成孤儿，项目会话 22:05:27Z 照上一节的授权以 SIGKILL 停掉；推送程序 22:05:30Z 退出。
+- 22:05:36Z 项目会话照 OD-D479 改已装的 `~/Library/LaunchAgents/atlas-pusher.plist`：去掉 `ProcessType` 与 `LowPriorityIO`，保留 `Nice` 10；改前的文件存为项目组工件目录 `atlas-pusher-diag-20261211/atlas-pusher.plist.before-od-d479`（SHA-256 `a4a5c85337b41d1bf395fa092bf230cb68acbb356f446b861bea37b4e9c6ae3c`），新文件为同目录 `atlas-pusher.plist.new`（`13a90b14fbd4b3f64ad3099fe44f3b6df2da5e71f819ffbafa42f8221c49bc4c`）；以 `launchctl bootout` 与 `bootstrap` 重新加载，`launchctl print` 读到 nice 10。
+- 第 2 题的手动运行：重新加载时 `RunAtLoad` 立即起的那次运行承担了它，没有另起：22:05:56Z 生成（atlas `34e02e4b`，koine `c9654fde`），22:19:56Z 上传 bundle `20261211T221954Z-a1d83e718210`，`failures.json` 被删去，告警清零；用时 14 分钟（含拉取镜像、台账复查与检查，内存仍紧），在一小时之内。其后 main-sync 于 22:25:02Z 把 koine 主 checkout 快进到 `878391f0`。
+- 以上时刻取自 `~/Library/Logs/atlas-pusher.log` 与项目组工件目录 `doc-governance-2026-11-17/STATE.md` 22:05Z–22:25Z 各行。
 - 本 PR 只改代码、测试、模板与说明，不部署，不碰在跑的推送程序。
 
 ## 改法
@@ -34,34 +37,29 @@ resolves: [DD-315, OD-D479]
 | 位置 | 改动 |
 | --- | --- |
 | `atlas/deploy/atlas_pusher/pusher.py` | 新函数 `run_in_group`：以 `start_new_session=True` 起命令，使它在自己的会话与进程组中；时限到时对整个组 `killpg(SIGKILL)`，再以 30 s 为限收齐输出并回收子进程，抛出照旧的 `TimeoutExpired`（文字不变），带到时为止的输出；等待中出现任何异常（含 `KeyboardInterrupt`）同样杀组、回收再抛出。`run_cmd` 的全部调用（git、npm、tsx）与 `run_review` 改经它 |
-| 同上，报错 | `run_cmd` 时限的消息照旧为 `<程序> failed: Command '[…]' timed out after N seconds`，`line` 照旧为空，所以 `failures.json` 的 `lastError` 与报给服务器的行不变；`detail` 新写到时为止的 stdout 与 stderr，于是 `last-failure.log` 首行照旧、其下多了这段输出（以前为空）。取舍：输出照非零退出的写法不截断，供以后诊断；它本来就在内存中。`run_review` 时限照旧返回 `None` 与同一行说明，到时为止的输出放进 stdout 一项（stderr 在标记行之后），所以 `ledger-review-failed` 的消息不被其中的错误行顶替，`review/last-failure.log` 多了这段输出 |
-| 同上，停止信号 | 子进程另立进程组后，发给推送程序进程组的信号到不了它们。`run()` 在主线程中给 SIGTERM、SIGINT、SIGHUP 装处理（原为忽略的照旧忽略，结束后恢复）：先 SIGKILL 正在等待的各组（登记在 `_RUNNING`，含 `ls-remote` 的工作线程），再抛出 `Stopped`（`BaseException`，失败记录与状态上报的 `except Exception` 拦不住它）；`run()` 记一行 `stopped by <信号>`，释放锁，以 128 + 信号号退出，不计失败、不上报，下一次运行照常重来。主线程正在起命令时收到信号，等命令登记之后再抛；第二个信号只杀组 |
+| 同上，报错 | `run_cmd` 时限的消息照旧为 `<程序> failed: Command '[…]' timed out after N seconds`，`line` 照旧为空，所以 `failures.json` 的 `lastError` 与报给服务器的行不变；`detail` 新写到时为止的 stdout 与 stderr，于是 `last-failure.log` 首行照旧、其下多了这段输出（以前为空；项目会话确认这一读法）。取舍：输出照非零退出的写法不截断，供以后诊断；它本来就在内存中。`run_review` 时限照旧返回 `None` 与同一行说明，到时为止的输出放进 stdout 一项（stderr 在标记行之后），所以 `ledger-review-failed` 的消息不被其中的错误行顶替，`review/last-failure.log` 多了这段输出 |
+| 同上，停止信号 | 子进程另立进程组后，发给推送程序进程组的信号到不了它们。`run()` 在主线程中给 SIGTERM、SIGINT、SIGHUP、SIGQUIT 装处理（原为忽略的照旧忽略，结束后恢复）：先 SIGKILL 正在等待的各组（登记在 `_RUNNING`，含 `ls-remote` 的工作线程），再抛出 `Stopped`（`BaseException`，失败记录与状态上报的 `except Exception` 拦不住它）；`run()` 记一行 `stopped by <信号>`，释放锁，以 128 + 信号号退出，不计失败、不上报，下一次运行照常重来。主线程正在起命令时收到信号，等命令登记之后再抛，起命令失败（`OSError`）则改抛 `Stopped`；第二个信号只杀组 |
 | 同上，`read_token` | 30 s 的 `security` 调用不改：它不另起进程，时限杀它不留东西；留在推送程序的组里，发给该组的信号照旧到得了它。写一行注释 |
-| `atlas/deploy/tests/test_pusher_processes.py`（新） | 子进程起一个忽略 SIGTERM 的孙进程（pid 与 pgid 写进文件）：`run_cmd` 与 `run_review` 各一例，时限 2 s，断言报错文字照旧、`detail` 或 stdout 带到时为止的输出、命令自成一组且孙进程在组内、孙进程与命令 5 s 内消失；等待中由 SIGALRM 抛 `KeyboardInterrupt` 一例；另起一个推送程序进程，只对它发 SIGTERM、SIGINT、SIGHUP（同 launchd 对作业发信号），断言命令与孙进程消失、以 128 + 信号退出、日志有 `stopped by`、没有 `failures.json`；运行之后信号处理复原。各例的进程在 tearDown 中按进程组 SIGKILL（在测试进程自己组中的按 pid） |
+| `atlas/deploy/tests/test_pusher_processes.py`（新） | 子进程起一个忽略 SIGTERM 的孙进程（pid 与 pgid 写进文件）：`run_cmd` 与 `run_review` 各一例，时限 5 s，断言报错文字照旧、`detail` 或 stdout 带到时为止的输出、命令自成一组且孙进程在组内、孙进程与命令 5 s 内消失；等待中由 SIGALRM 抛 `KeyboardInterrupt` 一例；另起一个自动运行的推送程序进程（令牌文件，服务器不可达），只对它发 SIGTERM、SIGINT、SIGHUP、SIGQUIT（同 launchd 对作业发信号），断言命令与孙进程消失、以 128 + 信号退出、日志有 `stopped by`，没有 `failures.json` 与 `last-failure.log`、日志没有失败与上报行；起命令时收到信号而 `Popen` 抛 `OSError`（替身）一例抛 `Stopped`；运行之后信号处理复原。各例的进程在 tearDown 中按进程组 SIGKILL（在测试进程自己组中的按 pid） |
 | `atlas/deploy/launchd/atlas-pusher.plist` | 去掉 `ProcessType` Background 与 `LowPriorityIO`，保留 `Nice` 10；头注“at background priority”改为在 Nice 10、不用后台策略，并写明原因，指向本记录 |
-| `atlas/deploy/README.md` | `## Pusher` 中 launchd 一段的“at background priority”改为 `Nice` 10，加一句为什么不用后台策略；讲失败的一段补：每条命令自成进程组，时限与停止信号时杀整个组；`## Tests` 一段补新测试 |
-| [koine 0.3 状态](../../projects/koine-0.3.md) | “已决定”按编号加 OD-D479 一行；“已处置”加 DD-315 一行（RESOLVED） |
+| `atlas/deploy/README.md` | `## Pusher` 中 launchd 一段的“at background priority”改为 `Nice` 10，加一句为什么不用后台策略；讲失败的一段补：每条命令自成进程组，时限与停止信号时杀整个组，手动运行时作业控制与推送程序被 SIGKILL 不带到命令；`## Tests` 一段补新测试 |
+| [koine 0.3 状态](../../projects/koine-0.3.md) | “已决定”按编号加 OD-D479 一行；“已处置”加 DD-315 一行（RESOLVED，来源写 koine#1168） |
 
 别处不改：全仓库 grep 推送程序的“background priority”“Background”“LowPriorityIO”，只有上面的模板与 README；krepi 关闭记录中的 `ProcessType`（koine@c9654fde:progress/history/krepi/2026-12-01-f00-t04-close.md:33）是 krepi 的夜跑模板，与本事无关。`generate` 与 `run_review` 的 3,600 s、`run_cmd` 默认的 900 s 都不改（`run_review` 的值提为常量 `REVIEW_TIMEOUT`，供测试替换）。
 
 ## 检查
 
-在 koine@`8a9b84e5` 上运行，重任务经 `heavy.sh --short`，TMPDIR 在工件目录下，日志在工件目录 `writer/checks/8a9b84e5/`；其后的提交只改本记录，最终 head 上同一组检查重跑（PR 正文）：
-
-| 检查 | 结果 |
-| --- | --- |
-| `git diff --check origin/main...HEAD` | 无输出 |
-| `cd atlas/deploy && python3 -m unittest discover -s tests -t . -v` | 130 例都通过（新文件 5 例，其中停止信号一例分 SIGTERM、SIGINT、SIGHUP 三个子例）；跑完没有留下测试起的进程 |
-| 反证：`pusher.py` 换回 koine@`c9654fde` 的写法（只把 `run_review` 的 3600 换成 `REVIEW_TIMEOUT`，并补上测试读的几个名字；工件目录 `writer/counterproof/pusher-counterproof.py`，SHA-256 `e55150616731e58fa6329faaf0981c8b418ebfc716cd5be3f5ccfa763a0901bb`），`python3 -m unittest tests.test_pusher_processes -v` | 7 处失败：两例时限、`KeyboardInterrupt` 一例与停止信号的三个子例都是“grandchild … still runs”，信号处理一例是处理没有装上；换回修复后 5 例都通过（`writer/counterproof/counterproof-2.log`） |
-| `plutil -lint` 模板 | OK |
-| `ci-extract --rev 8a9b84e5…`（第一父 koine@`1ebef786`） | 抽取器 exit 0，error 0；5 条 warning 与登记表相符 |
-| `--worktree` 数据包，查本记录与状态页 | 状态页没有诊断；本记录只有 `record-size`（info，超过 8 KiB）；OD-D479 读作 decided、决定者为本记录、不带任务，DD-315 读作 resolved。`atlas/deploy/` 不在语料中 |
-
-本机是 macOS；`check` 与 `atlas-image.yml` 在 ubuntu 上跑同一组 deploy 测试，新测试只用 POSIX 的进程组、`ps` 与 `setitimer`。
+〔待填：检查结果〕
 
 ## 审查
 
-〔待派〕
+- 复核 1：opus，推理等级 high，未参与编写，以工作流派出；看 koine@`abdadc80`；结论“可以合并”，高 0、中 0、低 5。报告为工件目录 `reviewer/review-report.md`，SHA-256 `3b7e65baab03c671763f187a927f3ec9fe56d170c1a83025ac1747ce2077f9f6`。五条都在本 PR 内改：
+  - R1（停止信号一例以 `dry_run` 运行，“没有 `failures.json`”是空断言）：该例改为自动运行，另断言没有 `last-failure.log`、没有失败与上报行。
+  - R2（2 s 时限要包住两次解释器启动，余量小）：两例改为 5 s。
+  - R3（SIGQUIT 与作业控制带不到命令）：`STOP_SIGNALS` 加 SIGQUIT，测试覆盖；README 写明作业控制与 SIGKILL 不带到命令。
+  - R4（起命令时收到停止信号而 `Popen` 又抛 `OSError`，停止被推迟）：这时改抛 `Stopped`，加一例。
+  - R5（状态页 DD-315 的来源写分支名）：改为 koine#1168。
+- 修正：修正者 1 名（opus，推理等级 high，未参与编写与复核），看 koine@`abdadc80`，代码、测试与 README 改于 koine@`e728986a`，记录与状态页改于其后的提交；R1、R3、R4 的反证见[检查](#检查)。
 
 ## 合并后
 
