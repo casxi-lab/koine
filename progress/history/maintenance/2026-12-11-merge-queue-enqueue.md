@@ -29,7 +29,14 @@ date: 2026-12-11
 
 ## 检查
 
-〔开 PR 前补〕
+在 koine@`7dd1036c` 上运行，重任务经 `heavy.sh --short`，日志在工件目录 `checks/`：
+
+| 检查 | 结果 |
+| --- | --- |
+| `git diff --check origin/main...HEAD` | 无输出 |
+| `ci-extract --rev 7dd1036c…`（第一父 koine@`07734d2a`） | 抽取器 exit 0，error 0；5 条 warning 与登记表相符 |
+| vitest `tests/stages tests/links tests/records tests/math` | 24 个文件、496 个通过 |
+| `--worktree` 数据包，查所改两个文件 | 都没有诊断 |
 
 ## 审查
 
