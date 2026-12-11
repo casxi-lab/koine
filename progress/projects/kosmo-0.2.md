@@ -27,7 +27,7 @@
 | kosmo/0.2/F00/T00 | COMPLETE | PASS | 批 1 勾选 D1–D3（kosmo#73 → `kosmo@26059b19`，新增第 65 条，接口表追加登记并告知 `krepi` 会话；[UD-59](kosmo-0.1.md#已处置) 转 RESOLVED）；见 [关闭记录](../history/kosmo/2026-12-10-f00-t00-close.md) |
 | kosmo/0.2/F00/T01 | COMPLETE | PASS | 2 批全勾 D1–D6（D1 22/22，[ADR-0089](../../docs/decisions/0089-kosmo-gui-threat-model.md) koine#1139→`koine@80764065`，kosmo#75→`kosmo@bba58eb5`）；[开工](../history/kosmo/2026-12-10-f00-t01-start.md)、[批 1](../history/kosmo/2026-12-10-f00-t01-batch1.md)、[关闭](../history/kosmo/2026-12-10-f00-t01-close.md) |
 | kosmo/0.2/F00/T02 | COMPLETE | PASS | 2 批全勾 D1–D5（[开工](../history/kosmo/2026-12-10-f00-t02-start.md)、[批 1](../history/kosmo/2026-12-10-f00-t02-batch1.md)、[关闭](../history/kosmo/2026-12-10-f00-t02-close.md)；kosmo#72→`kosmo@94b27902`、kosmo#74→`kosmo@d6ffa00b`）；[UD-116](kosmo-0.1.md#已处置) 转 `RESOLVED` |
-| kosmo/0.2/F00/T03 | COMPLETE | PASS | 2 批全勾 D1–D6（[ADR-0090](../../docs/decisions/0090-kosmo-display-framework-02-supplement.md) `1870f4f9`，kosmo#78→`8827c7f2`，2/≤2 PR）；[UD-53、UD-55](kosmo-0.1.md#已处置) RESOLVED；[开工](../history/kosmo/2026-12-10-f00-t03-start.md)、[批 1](../history/kosmo/2026-12-11-f00-t03-batch1.md)、[关闭](../history/kosmo/2026-12-11-f00-t03-close.md) |
+| kosmo/0.2/F00/T03 | COMPLETE | PASS | D1–D6（[ADR-0090](../../docs/decisions/0090-kosmo-display-framework-02-supplement.md)，kosmo#78，2/≤2 PR）；[UD-53/55](kosmo-0.1.md#已处置) RESOLVED；[开工](../history/kosmo/2026-12-10-f00-t03-start.md)、[批 1](../history/kosmo/2026-12-11-f00-t03-batch1.md)、[关闭](../history/kosmo/2026-12-11-f00-t03-close.md) |
 | kosmo/0.2/F01/T00 | PLANNED | NOT RUN | 未开工 |
 | kosmo/0.2/F01/T01 | PLANNED | NOT RUN | 未开工 |
 | kosmo/0.2/F01/T02 | PLANNED | NOT RUN | 未开工 |
