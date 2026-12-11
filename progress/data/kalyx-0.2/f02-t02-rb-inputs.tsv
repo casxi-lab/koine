@@ -1,0 +1,9 @@
+rb_id	operation	input	expected	work	storage	note
+B01	subs	input = x - y, binding = [x = y, y = x]	-x + y	实测	实测	同时交换代入（单遍替换，对齐 CLI 切片第 398 行）
+B02	subs	input = x^2 + y*z, binding = [x = y + 1, y = x, z = 2]	2*x + (1 + y)^2	实测	实测	多符号同时非递归代入（含幂与乘积重建）
+B03	f-subs	input = sqrt(x^2) + log(y), scope = x: positive, y: nonzero, binding = [x = a + 1, y = b]	log(b) + sqrt((1 + a)^2) (condition: and(b != 0, is_nonzero(b), is_positive(1 + a)), scope: -)	实测	实测	正面与否定事实转条件（6 类掩码按 Property::ALL 编码，守 FEX-R09 不自动改写）
+B04	f-subs	input = sin(x) + log(y), scope = x: real, y: positive, binding = [x = z]	log(y) + sin(z) (condition: is_real(z), scope: y: positive)	实测	实测	被替换符号 x 移出作用域转为条件，未替换符号 y 保留于作用域
+B05	f-subs	input = substitute(rootn(x, 3), x = 8) + derivative(rootn(x, 3), x, 2), scope = -, binding = [x = -8]	substitute(derivative(rootn(x, 3), x, 2), x = -8) + substitute(rootn(x, 3), x = 8) (condition: and(defined(substitute(derivative(rootn(x, 3), x, 2), x = -8)), defined(substitute(rootn(x, 3), x = 8))), scope: -)	实测	实测	形式 substitute 绑定遮蔽与形式 derivative 外包代入（对齐 root_calls 样本）
+B06	at	input = (x^2 - 1)/(x - 1), point = 2, variable = x	3	实测	实测	被约去因子存在时在有效点求值（对齐 CLI 切片第 12 行）
+B07	at	input = 1/t, point = 1/2 + 1/3, variable = t	6/5	实测	实测	表达式点与具名变量求值（对齐 CLI 切片第 13 行）
+B08	subs / f-subs / at (2 MiB 栈深度)	500 层嵌套 sin(sin(...(x)...)) 的 subs/f-subs（x = y + 1）与深层嵌套有理分式的 at（x = 2）	在 2 MiB 测试线程栈上无栈溢出完成，工作量与存储受限额保护	实测	实测	验证显式堆栈迭代代入与有理求值（零原生递归），不触发栈溢出
