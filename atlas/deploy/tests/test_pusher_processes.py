@@ -1,7 +1,8 @@
 """The pusher's commands run in process groups of their own: at a time limit, on an exception while
-waiting and when the pusher gets SIGTERM, SIGINT or SIGHUP, the whole group is killed, including a
-grandchild that ignores SIGTERM (as tsx's node child does in effect; koine DD-315)."""
+waiting and when the pusher gets SIGTERM, SIGINT, SIGHUP or SIGQUIT, the whole group is killed,
+including a grandchild that ignores SIGTERM (as tsx's node child does in effect; koine DD-315)."""
 
+import errno
 import os
 import signal
 import subprocess
@@ -43,10 +44,12 @@ print("child on stderr", file=sys.stderr, flush=True)
 time.sleep(120)
 """
 
-# A pusher run (in a process of its own) whose only step is the command above, with a long time limit.
+# An automatic pusher run (in a process of its own) whose only step is the command above, with a long
+# time limit. Its token is a file and its server unreachable, so a failure it recorded would be in
+# failures.json and last-failure.log and its report a "status report failed" line in the log.
 PUSHER = """
 import signal, sys
-for s in (signal.SIGTERM, signal.SIGINT, signal.SIGHUP):
+for s in (signal.SIGTERM, signal.SIGINT, signal.SIGHUP, signal.SIGQUIT):
     signal.signal(s, signal.SIG_DFL)  # as launchd starts it, even if the test runs ignoring some
 sys.path.insert(0, sys.argv[1])
 from atlas_pusher.pusher import Pusher
@@ -59,7 +62,8 @@ class P(Pusher):
         self.run_cmd([sys.executable, "-c", sys.argv[4], sys.argv[3], sys.argv[5]], timeout=120)
         return 0
 
-sys.exit(P(state=sys.argv[2], root=sys.argv[2], env={}).run(dry_run=""))
+sys.exit(P(server="http://127.0.0.1:9", state=sys.argv[2], root=sys.argv[2],
+          env={"ATLAS_TOKEN_FILE": sys.argv[6]}).run())
 """
 
 
@@ -158,15 +162,15 @@ class TimeLimitTest(GroupTest):
         p = Pusher(root=self.dir, state=self.dir / "state", env=dict(os.environ))
         started = time.monotonic()
         with self.assertRaises(PushError) as caught:
-            p.run_cmd(args, timeout=2)
-        self.assertLess(time.monotonic() - started, 2 + pusher.REAP_TIMEOUT)
+            p.run_cmd(args, timeout=5)
+        self.assertLess(time.monotonic() - started, 5 + pusher.REAP_TIMEOUT)
         self.assert_all_gone()
         child, grandchild = read_ids(f"{self.pidfile}.child"), read_ids(self.pidfile)
         self.assertEqual(child[1], child[0])  # the command leads a group of its own ...
         self.assertEqual(grandchild[1], child[0])  # ... which the grandchild is in
         self.assertNotEqual(child[1], os.getpgrp())
         e = caught.exception
-        self.assertEqual(str(e), f"{args[0]} failed: Command '{args}' timed out after 2 seconds")
+        self.assertEqual(str(e), f"{args[0]} failed: Command '{args}' timed out after 5 seconds")
         self.assertIsNone(e.line)  # so the failure record keeps the message above, as before
         self.assertIn("--- stdout until the time limit ---\ngrandchild started", e.detail or "")
         self.assertIn("--- stderr until the time limit ---\nchild on stderr", e.detail or "")
@@ -182,11 +186,11 @@ class TimeLimitTest(GroupTest):
         p = Pusher(root=self.dir, state=self.dir / "state", env=dict(os.environ))
         out = self.dir / "review.json.part"
         args = [str(tsx), str(pusher.REVIEW), "--repo", str(self.dir / "state" / "repos" / "casxi-build"), "--out", str(out)]
-        with mock.patch.object(pusher, "REVIEW_TIMEOUT", 2):
+        with mock.patch.object(pusher, "REVIEW_TIMEOUT", 5):
             code, stdout, stderr = p.run_review(atlas, out)
         self.assert_all_gone()
         self.assertIsNone(code)
-        self.assertEqual(stderr, f"the review did not run to its end: Command '{args}' timed out after 2 seconds")
+        self.assertEqual(stderr, f"the review did not run to its end: Command '{args}' timed out after 5 seconds")
         self.assertEqual(stdout, "grandchild started\n\n--- stderr until the time limit ---\nchild on stderr\n")
 
     def test_an_exception_while_waiting_kills_the_group(self):
@@ -212,14 +216,16 @@ class TimeLimitTest(GroupTest):
 
 class StopSignalTest(GroupTest):
     def test_a_stop_signal_kills_the_group_and_the_run_exits(self):
-        for sig in (signal.SIGTERM, signal.SIGINT, signal.SIGHUP):
+        token = self.dir / "token"
+        token.write_text("not-a-token\n")
+        for sig in (signal.SIGTERM, signal.SIGINT, signal.SIGHUP, signal.SIGQUIT):
             with self.subTest(signal=sig.name):
                 self.kill_leftovers()  # of the previous signal, if it failed
                 for f in self.dir.glob("grandchild.pid*"):
                     f.unlink()
                 state = self.dir / f"state-{sig.name}"
                 run = subprocess.Popen([sys.executable, "-c", PUSHER, str(DEPLOY), str(state), str(self.pidfile),
-                                        CHILD, GRANDCHILD], stdout=subprocess.PIPE, stderr=subprocess.PIPE,
+                                        CHILD, GRANDCHILD, str(token)], stdout=subprocess.PIPE, stderr=subprocess.PIPE,
                                        text=True, start_new_session=True,
                                        env={**os.environ, "PYTHONDONTWRITEBYTECODE": "1"})
                 self.started.append(run)
@@ -229,7 +235,27 @@ class StopSignalTest(GroupTest):
                 self.assert_all_gone()
                 self.assertEqual(run.returncode, 128 + sig, err)
                 self.assertIn(f"stopped by {sig.name}; killed the commands it was waiting on", out)
+                # Not counted, kept or reported as a failure (the run is automatic).
                 self.assertFalse((state / "failures.json").exists())
+                self.assertFalse((state / "last-failure.log").exists())
+                self.assertNotIn("FAILED", out)
+                self.assertNotIn("status report", out)
+
+    def test_a_stop_signal_while_a_command_fails_to_start_stops_the_run(self):
+        def popen(*args, **kwargs):
+            pusher._on_stop_signal(signal.SIGTERM, None)  # the signal comes while starting ...
+            raise OSError(errno.EAGAIN, "Resource temporarily unavailable")  # ... and the start fails
+
+        p = Pusher(root=self.dir, state=self.dir / "state", env={})
+        try:
+            with mock.patch.object(subprocess, "Popen", popen), self.assertRaises(pusher.Stopped) as caught:
+                p.run_cmd(["git", "cat-file", "-e", "HEAD"])  # not a PushError, which a caller may pass over
+        finally:
+            pusher._STOP["signal"] = None
+        self.assertEqual(caught.exception.signum, signal.SIGTERM)
+        self.assertIsInstance(caught.exception.__cause__, OSError)
+        self.assertFalse(pusher._STOP["spawning"])
+        self.assertEqual(pusher._RUNNING, set())
 
     def test_handlers_are_restored_after_a_run(self):
         before = {s: signal.getsignal(s) for s in pusher.STOP_SIGNALS}

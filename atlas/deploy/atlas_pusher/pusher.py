@@ -37,9 +37,9 @@ session and process group of its own (run_in_group). At its time limit, and on a
 it is waited on, the whole group gets SIGKILL, so the node process tsx starts goes with it: killing
 tsx alone left that process running with ppid 1 and still writing work/data, and SIGTERM does not
 stop it (tsx's child only forwards the signal to its parent). Since those groups no longer receive
-a signal sent to the pusher's own group, a run that gets SIGTERM, SIGINT or SIGHUP (launchctl
-bootout, logout, Ctrl-C) kills the groups it is waiting on, logs the signal and exits 128 + its
-number; it is not counted as a failure (koine DD-315).
+a signal sent to the pusher's own group, a run that gets SIGTERM, SIGINT, SIGHUP or SIGQUIT
+(launchctl bootout, logout, Ctrl-C, Ctrl-\\) kills the groups it is waiting on, logs the signal and
+exits 128 + its number; it is not counted as a failure (koine DD-315).
 """
 
 import concurrent.futures
@@ -89,7 +89,7 @@ REVIEW = Path("ledger") / "review" / "main.ts"  # the periodic review, in the si
 GIT_ENV = {"GIT_TERMINAL_PROMPT": "0", "LC_ALL": "C"}
 REVIEW_TIMEOUT = 3600  # seconds; the extractor has the same limit (generate)
 REAP_TIMEOUT = 30  # seconds to collect the output and exit of a command after its group got SIGKILL
-STOP_SIGNALS = (signal.SIGTERM, signal.SIGINT, signal.SIGHUP)
+STOP_SIGNALS = (signal.SIGTERM, signal.SIGINT, signal.SIGHUP, signal.SIGQUIT)
 
 
 class PushError(Exception):
@@ -139,7 +139,9 @@ def run_in_group(args, timeout, cwd=None, env=None):
     session and process group of its own. At the time limit the whole group gets SIGKILL and the
     TimeoutExpired raised carries the output written until then (`stdout`, `stderr`, as text); any
     other exception while it is waited on (KeyboardInterrupt, Stopped) kills the group too and is
-    raised again. The command itself is reaped in every case."""
+    raised again. The command itself is reaped in every case. When starting the command fails
+    (OSError) after a stop signal came, Stopped is raised instead, so the stop is not lost to a
+    caller that handles the failure."""
     p = None
     main = threading.current_thread() is threading.main_thread()
     try:
@@ -149,6 +151,12 @@ def run_in_group(args, timeout, cwd=None, env=None):
             p = subprocess.Popen(args, cwd=cwd, env=env, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
                                  text=True, start_new_session=True)
             _RUNNING.add(p)
+        except BaseException as e:
+            # A stop signal while starting raised nothing (above); if the start failed too, the stop
+            # must still end the run rather than the failure, which run_cmd turns into a PushError.
+            if _STOP["signal"] is not None and not isinstance(e, Stopped):
+                raise Stopped(_STOP["signal"]) from e
+            raise
         finally:
             if main:
                 _STOP["spawning"] = False

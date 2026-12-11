@@ -527,8 +527,12 @@ fixed) and uploads it. A failure changes nothing on the server and is retried by
 Each command it waits on (git, npm, the extractor and the review) runs in a process group of its
 own, and at its time limit the whole group is killed (SIGKILL), so no process the command started
 keeps running into the next run; the output written until then goes to `last-failure.log`. A run
-that gets SIGTERM, SIGINT or SIGHUP (`launchctl bootout`, logout, Ctrl-C) kills those groups too,
-logs `stopped by <signal>` and exits 128 + the signal's number without counting a failure.
+that gets SIGTERM, SIGINT, SIGHUP or SIGQUIT (`launchctl bootout`, logout, Ctrl-C, `Ctrl-\`) kills
+those groups too, logs `stopped by <signal>` and exits 128 + the signal's number without counting a
+failure. Other signals to the pusher do not reach the commands: run by hand in a terminal, job
+control (Ctrl-Z's SIGTSTP, SIGSTOP, SIGCONT) stops and continues the pusher only, not the command it
+waits on, and a pusher killed with SIGKILL, which it cannot handle, leaves the command's group
+running.
 
 **The periodic review of the ledger** (koine/0.3/A05/T01 D4, OD-D279 question 4;
 [../README.md](../README.md#periodic-review)). Each run also asks `git ls-remote` for koine's export
