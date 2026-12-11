@@ -50,6 +50,7 @@ npm run ledger:spec -- --out <file>   # the ledger spec the server reads (see Le
 npm run ledger:fixtures               # rewrite the ledger's cross-language samples (see Ledger)
 npm run -s native:build               # build the ledger agent's native peer check (see Ledger)
 npm run -s ledger:agent -- <out.mjs>  # bundle the ledger agent into one file for installing (see Ledger)
+npm run -s ledger:cwd-helper:bundle -- <out.mjs>  # bundle the agent's working-directory helper the same way (see Ledger)
 npm run -s ledger:test-service -- --dir <new dir>  # the server, the agent and the export on this machine (see Ledger)
 npm run -s ledger:shadow -- --out <report.json>  # the shadow comparison of one commit, the daily report (see Shadow comparison)
 npm run -s ledger:rollback -- --project <key> [--out <worktree>]  # render a switched project back (see Rollback)
@@ -1956,7 +1957,8 @@ The server's storage, endpoints and tokens are in [deploy/README.md](deploy/READ
   project again at the cutover's commit (the injected `mirrored`; `not-mirrored`, or
   `mirror-unknown` when no mirror runs).
 - `ledger/agent/` is the ledger agent, the only writer: `worktree.ts` recognises the project from the
-  working directory the writing tool reports (absolute and normalised; `worktrees/<repository>/<topic>`;
+  working directory of the process on the socket, which `socket.ts` reads (below; never from the
+  request; koine/0.3/A05/T03 D3, DD-278) (absolute and normalised; `worktrees/<repository>/<topic>`;
   a koine worktree by its name's project prefix, else koine; main checkouts and `Calculator/` are
   outside; `tools/skills/` and `skills-live` are refused); `agent.ts` fills in `project`, `mode` (from
   the effectivity table, `effectivity.ts`), `source` (by channel: a session gets `session`, or
@@ -1974,8 +1976,29 @@ The server's storage, endpoints and tokens are in [deploy/README.md](deploy/READ
   the numbers taken from the leases and the refusals not yet told; `take` hands out the next number of
   the project's lease, leases the next segment when one number is left and homelab answers, and
   refuses with `lease-exhausted` when none is left and homelab does not. `socket.ts` serves the local
-  socket: it reads the peer's uid in the `connection` callback, before any await, with the native
-  module below, and serves only the owner's uid. `secrets.ts` refuses a secret that is not a regular
+  socket: it reads the peer's uid and pid in the `connection` callback, before any await, with the
+  native module below, and serves only the owner's uid; in the same callback it reads the peer
+  process's start time (`proc.ts`: sysctl `KERN_PROC_PID` on macOS, field 22 of `/proc/<pid>/stat` on
+  Linux; neither needs a right over the process). Then, before a byte of the request is read (the
+  connection is accepted paused, `pauseOnConnect`, and nothing is read off it until the directory is
+  known or the peer refused), it asks for that process's working directory (`cwd.ts`, through the
+  working-directory helper below) and reads the start time again: only the same start counts. A process
+  that is gone or that another process replaced under the pid is refused with `peer-gone`, also when its
+  directory could not be read because it had left (the helper's `no-process`: the start is read again
+  then too); a directory that cannot be read otherwise (the helper stopped, its refusal, no answer
+  within 5 seconds) with `peer-cwd` and the reason, in the answer and the log; nothing tells the agent
+  from the stream that the connection ended, and nothing is read off it for this. Only then is the
+  request read, and the agent handles it with that directory; a `cwd` in the request is not read. The
+  window is the time between the connection and the second reading (a few milliseconds; tens when the
+  machine is loaded): a peer that changes its directory in it is recognised by the directory read, as if
+  it had changed before it ran. Not held against: a peer that shares its socket with another process (it
+  forks, or passes the socket on; only done on purpose): the pid read is, on macOS, that of the last
+  process that used the socket before the reading (`LOCAL_PEERPID`), on Linux that of the one that
+  connected (`SO_PEERCRED`), and that process's directory is the one read; a peer that exits between
+  connecting and the first reading of its start while the pid is reused by then (the new process's
+  directory would be read; the pid space has to wrap round in milliseconds); and the owner's own
+  processes may stop the helper or put another in its place, as they may `cd` (OD-D388):
+  stopped, the agent refuses every write with the reason. `secrets.ts` refuses a secret that is not a regular
   file of the agent's user with mode 0600 or narrower, and a socket directory group or others may
   write, a TMPDIR that is not its own 0700 directory, and a config or `peercred.node` that is not a
   regular file of root or the agent, or that others may write. `koine-main.ts` reads the ledger spec
@@ -1993,14 +2016,39 @@ The server's storage, endpoints and tokens are in [deploy/README.md](deploy/READ
   (`node <out.mjs> --config <file>`; the installation is in
   [deploy/README.md](deploy/README.md#ledger-agent)). The server's URL must be https, or http on the
   loopback; after homelab does not answer, the client backs off for 30 seconds.
+- `ledger/cwd-helper/` is the working-directory helper (koine/0.3/A05/T03 D3, OD-D388): the agent runs as
+  its own system user, and macOS lets only a process's own user or root read its working directory
+  (`proc_pidinfo` answers EPERM), so a small process that runs as the owner's user reads it for the
+  agent and does nothing else. On its socket (`--socket`; its directory the owner's, its group the
+  agent's primary group, written by no one else and with no right for others, so mode 0750, else it
+  does not start: `checkHelperSocketDir`, the group read with `/usr/bin/id -g <agent's uid>`; the
+  socket 0660) it reads the peer's uid in the `connection` callback and serves only the agent's
+  (`--agent-uid`; `peer-uid` otherwise, nothing read); one request `{ "pid": n }` of at most 256 bytes,
+  one answer `{ "ok": true, "cwd": … }`, only for a process whose real and effective uid are its own
+  (`not-owner`), else `no-process`, `cwd-unreadable` or `bad-request`; each connection is closed 5
+  seconds after it was accepted, answered or not. It does not start as root. The agent (`cwd.ts`) reads
+  the helper's uid right after connecting and takes an answer only from the owner's, of at most 4 KiB
+  (more is `cwd-helper-answer`; `cwdHelper` in its config, the helper's socket). `npm run -s
+  ledger:cwd-helper:bundle -- <out.mjs>` bundles it as `ledger:agent` does the agent
+  (`ledger/agent/bundle.mjs --cwd-helper`); it runs with the agent's Node and `peercred.node`
+  (`node <out.mjs> --socket <path> --agent-uid <uid> --peercred <file>`; the installation is in
+  [deploy/README.md](deploy/README.md#ledger-agent), step 10). On Linux (CI) it reads
+  `/proc/<pid>/cwd` as the same user.
 - `native/peercred/` is the in-repo N-API module that reads the peer's credentials of a Unix socket
-  (`LOCAL_PEERCRED` and, for the log, `LOCAL_PEERPID` on macOS; `SO_PEERCRED` on Linux, for CI).
+  (`LOCAL_PEERCRED` and `LOCAL_PEERPID` on macOS; `SO_PEERCRED` on Linux, for CI), and on macOS a
+  process's uids, start time and whether it has exited (`procinfo`, sysctl `KERN_PROC_PID`) and its
+  working directory (`pidcwd`, `proc_pidinfo` `PROC_PIDVNODEPATHINFO`); Linux reads these from `/proc`
+  in `ledger/agent/proc.ts`.
   `npm run -s native:build` builds it with the node-gyp npm carries against the running Node's own
   headers (`--nodedir`, nothing downloaded); it needs a C compiler (on macOS the Xcode command line
   tools) and Python 3. Install scripts stay off (`npm ci --ignore-scripts`); the module is not in
   `package-lock.json`, and only this explicit step builds it.
 - Tests: `tests/ledger/guards.test.ts`, `agent.test.ts` (with an in-memory stand-in for the server's
-  ledger paths, `agent-fixture.ts`), `agent-socket.test.ts` (the native module and the socket) and
+  ledger paths, `agent-fixture.ts`), `agent-socket.test.ts` (the native module and the socket),
+  `cwd-helper.test.ts` (the reading of processes, the helper and the agent's socket asking it: a peer in
+  a `kalyx-` koine worktree is kalyx's, DD-278's request naming another worktree is not read, a peer gone
+  or replaced and a helper stopped are refused; real on this platform with one user standing for the
+  owner and the agent's user, Linux's refusals of `/proc` injected) and
   `agent-process.test.ts` (the bundle started as installed, the koine clone, the server client). The
   native cases skip when the module is not built, except where `LEDGER_NATIVE_REQUIRED=1`, as in CI,
   which also runs a client as `nobody` through `sudo -n` (`LEDGER_PEER_SUDO=1`). On macOS the
@@ -2012,7 +2060,13 @@ The server's storage, endpoints and tokens are in [deploy/README.md](deploy/READ
 ### The writing tool
 
 `npm run -s ledger:write -- <command> [<subject>] [flags] [--write] [--json]` (`ledger/write/`;
-koine/0.3/A03/T01 D1 and D3) is how a session writes the ledger, from the task's worktree. A command
+koine/0.3/A03/T01 D1 and D3) is how a session writes the ledger, from the task's worktree: the ledger
+agent recognises the project from the working directory of the tool's process, which it reads itself
+(Guards and the ledger agent, above; koine/0.3/A05/T03 D3), and under `npm run` that is the `atlas/` of
+the checkout it runs in. There is no `--cwd` (a usage error, exit 2): run the tool in the project's
+worktree (for krepi, kalyx, kosmo and kyto, a koine worktree whose name starts with the project's key
+and `-`, or their own repository's). npm's `INIT_CWD` (else the working directory) is only where the
+relative paths of `--draft`, `--file` (after the artifacts directory) and `fill` are read from. A command
 per kind a session writes, named after the kind (`batch.open`, `batch.phase`, `task.stop`,
 `task.resume`, `task.pause`, `task.unpause`, `wait.set`, `wait.clear`, `slots.set`, `slot.assign`,
 `slot.release`, `decision.open`, `decision.answer`, `id.lease`, `id.return`, `id.void`,
@@ -2026,7 +2080,7 @@ takes commas or the flag again, a list of text the flag once per item, `--agents
 and `slots.set`'s `stage` defaults to the project's row (DD-233). An answer file (`--file` of
 `decision.answer`, `task.pause` and `task.unpause`) is written as its path in the project group's artifacts
 directory (`artifacts/` beside the worktrees' root), as koine's `metadata.md` (事件) asks: a relative
-path is looked up there first, then from the working directory, and a file that lies in that
+path is looked up there first, then from where npm was run (`INIT_CWD`), and a file that lies in that
 directory is written relative to it (`answerFile` in `forms.ts`; found in the D5 trial, below).
 Beside them: `start <task> --record <path>` (the start's `claim.propose`, made when the start
 record's pull request opens), `submit --draft <file>`, `take <prefix>`, `fill <file> …`, `flush`,
@@ -2050,7 +2104,9 @@ and every answer says what waits and what was refused when posted later.
   An agent that does not answer is reported with the reason; nothing is written (exit 3) and the
   preview is judged locally (`local.ts`): the agent's own code, in memory, on the events of
   `origin/ledger` in the checkout and the pages of its `origin/main`, against a server never reached;
-  nothing is kept.
+  nothing is kept. The project of the mode line and of the local preview is recognised from the tool's
+  own working directory, the one the agent reads. An agent whose helper does not answer refuses with
+  `peer-cwd` and the reason (exit 1).
 - Modes. The effectivity table (read through the agent's reading of main, `effectivity.ts`): a
   project without a row previews only; 影子 and 已回退 write `shadow`, 台账 `ledger`. The tool writes
   events only, never a page. A number taken in a shadow trial is for comparison only, and `fill`
@@ -2919,8 +2975,8 @@ decision 13; koine/0.3/A05/T02 D5, inventory no 127–131), in `ledger/rollback/
 ```sh
 # 1. the rollback pull request, on a branch of koine (its worktree)
 npm run -s ledger:rollback -- --project <key> [--repo <koine>] [--rev <revision>] [--ledger <ref>] [--since <commit>] [--day <YYYY-MM-DD>] --out <worktree>
-# 2. once it is merged and the agent reads the row 已回退, as the project's session
-npm run -s ledger:rollback -- --project <key> --submit <agent socket> --cwd <the session's worktree> --commit <its merge commit>
+# 2. once it is merged and the agent reads the row 已回退, as the project's session, in its worktree
+npm run -s ledger:rollback -- --project <key> --submit <agent socket> --commit <its merge commit>
 ```
 
 - Step 1 needs the project's T55 row to read 台账 at `--rev` (default HEAD of `--repo`, default the
@@ -2949,7 +3005,9 @@ npm run -s ledger:rollback -- --project <key> --submit <agent socket> --cwd <the
   by the command, written by hand in the rollback pull request: guardrail 10 and the sentences that
   depend on the status page, as the cutover changed them (ADR-0080 decision 32), and for koine the
   plan change of the next cutover (ADR-0076 decision 13; koine's `metadata.md`, 切换、回退与演练).
-- Step 2 writes, through the agent's socket as the session at `--cwd`, the `rollback` (stage and the
+- Step 2 writes, through the agent's socket as the session in whose worktree it runs (the agent
+  recognises the project from the working directory of its process; there is no `--cwd`, a usage error,
+  koine/0.3/A05/T03 D3), the `rollback` (stage and the
   merge commit) unless the export holds it, then an `id.void` for each unused tail of the project's
   leases in the export (after the largest number an event names in each leased segment), and for
   each ADR number the project leased (a segment still leased whose lease event is the project's) that

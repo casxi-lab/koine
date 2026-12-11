@@ -1021,7 +1021,7 @@ describe('at most 30 seconds (row 74) and the agent\'s status (row 75)', () => {
     });
     s.add([notice('koine#1')]);
     await s.exporter.tick();
-    const a = await agent.handle({ op: 'status', cwd: '/w/worktrees/koine/0.3-x', actor: ACTOR });
+    const a = await agent.handle({ op: 'status', actor: ACTOR }, '/w/worktrees/koine/0.3-x');
     expect(a).toMatchObject({ ok: true, koine: 'a'.repeat(40), export: { state: 'exported', head: { seq: 1 } } });
   });
 });
@@ -1036,7 +1036,7 @@ describe('the agent\'s kept projection (DD-217; koine/0.3/A03/T01 no 88)', () =>
       spec, store, server: s.server, key: privateKey, worktrees: '/w/worktrees', plan: samplePlan(), effectivity: sampleEffectivity({ koine: '台账' }),
       now: () => '2026-12-05T10:00:00Z',
     });
-    const ask = (op: 'submit' | 'preview', about: string) => agent.handle({ op, cwd: '/w/worktrees/koine/0.3-x', actor: ACTOR, events: [{ type: 'notice.send', subject: A, payload: { to: ['krepi'], about, kind: 'consult' } }] });
+    const ask = (op: 'submit' | 'preview', about: string) => agent.handle({ op, actor: ACTOR, events: [{ type: 'notice.send', subject: A, payload: { to: ['krepi'], about, kind: 'consult' } }] }, '/w/worktrees/koine/0.3-x');
     const send = async (about: string) => expect(await ask('submit', about)).toMatchObject({ ok: true });
     await send('koine#1');
     await s.exporter.tick();
