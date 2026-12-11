@@ -187,8 +187,10 @@ describe('kzeta founded by a row of the key table and its pages (D4)', () => {
       buildAtlas(r.core);
       expect(ACTIVE_PROJECTS).toEqual(['krepi', 'kosmo', 'kalyx', 'kyto', 'koine', 'kzeta']);
       expect(PROJECT.kzeta).toEqual({
-        id: 'kzeta', label: 'casξ · kzeta', role: '虚构的绘图项目', lane: 5, ...NEW_SLOTS[0], repo: { owner: 'casxi-lab', name: 'kzeta' },
+        id: 'kzeta', label: 'kzeta', role: '虚构的绘图项目', lane: 5, ...NEW_SLOTS[0], repo: { owner: 'casxi-lab', name: 'kzeta' },
       });
+      // Its key as label, as the five's (OD-D429), not the displayName its plan's line 3 gives the entity.
+      expect(r.core.entities.find((e): e is Project => e.kind === 'project' && e.id === 'kzeta')?.displayName).toBe('casξ · kzeta');
       expect(PROJECT.krino.lane).toBe(6);
     } finally {
       configureProjects(undefined);
@@ -247,9 +249,10 @@ describe('the checks on kzeta\'s pages report what is wrong (D4)', () => {
     try {
       buildAtlas(r.core);
       expect(ACTIVE_PROJECTS).toEqual(['krepi', 'kosmo', 'kalyx', 'kyto', 'koine', 'kamp', 'kzeta']);
-      // kamp: no entity of its own in this koine (no plan, no row of the repository map): its key as label, no role.
+      // kamp: no entity of its own in this koine (no plan, no row of the repository map): no role; its key as label, as
+      // every founded project's (OD-D429).
       expect([PROJECT.kamp.label, PROJECT.kamp.role, PROJECT.kamp.lane, PROJECT.kamp.color]).toEqual(['kamp', '', 5, NEW_SLOTS[0].color]);
-      expect([PROJECT.kzeta.label, PROJECT.kzeta.lane, PROJECT.kzeta.color]).toEqual(['casξ · kzeta', 6, NEW_SLOTS[1].color]);
+      expect([PROJECT.kzeta.label, PROJECT.kzeta.lane, PROJECT.kzeta.color]).toEqual(['kzeta', 6, NEW_SLOTS[1].color]);
       expect([PROJECT.krino.lane, PROJECT.kyklo.lane, PROJECT.build.lane]).toEqual([7, 7, 8]);
     } finally {
       configureProjects(undefined);

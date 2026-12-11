@@ -138,7 +138,8 @@ test('logo draws a stripe per founded project on the first page', async ({ page 
   const logos = page.locator('a[aria-label="atlas 总览"]');
   await expect(logos).toHaveCount(2);
   for (const logo of await logos.all()) await expect(logo.locator('span.absolute > span')).toHaveCount(founded.length + 1);
-  await expect(page.getByText(/ 的当前版本$/).first()).toContainText(added!.displayName);
+  // Its label is its key, as the five's (OD-D429), not its entity's displayName.
+  await expect(page.getByText(/ 的当前版本$/).first()).toContainText(`、${added!.id} 的当前版本`);
   expect(errors).toEqual([]);
 });
 
