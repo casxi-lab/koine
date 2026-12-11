@@ -57,6 +57,8 @@ resolves: [OD-D437]
 
 `atlas/` 的代码与测试不改，也没有测试读这个工作流，全量 vitest 不在本机跑。
 
+合入 main koine@`2030ed36`（koine#1122 的合并，状态页发现登记一处冲突照编号两边各取）并照复核改正之后，协调会话在 koine@`44dd2369` 上重跑 diff-check、typecheck、`--worktree` 数据包（error、warning、`gate-*`、`active-slot-mismatch`、`next-step-shape` 都为 0；本记录超过 8 KiB，报 `record-size`，为 info；DD-299 读作 OPEN）、merge-tree 与 `ci-extract`，都过（工件目录 `checks-coord/44dd2369/`）；其后只改本记录。
+
 ## 审查
 
 复核 1 名（未参与编写，以工作流派出）看 koine@`a0c14f07`，结论“改后可合并”：`concurrency` 的改法合 OD-D437，三种事件（含重跑与 fork 的 PR）的分组读对；中 1（作业 `image` 的 25 分钟时限余量约 200 s，超时的合并提交同样没有镜像），低 5；独立以 `yaml` 包比对改前改后两份文件（只有 `concurrency` 不同）、重做 `--worktree` 数据包与 merge-tree，都与本记录相符，无须负责人定。报告在工件目录 `reviewer/report.md`，SHA-256 `2eb25a52e286be41ca7545e20d2efb18636ef749c0cc3ccc855dbde10a44df52`。处置：中 1 登为 DD-299（见[发现](#发现)），不在本 PR 改；低 1–5 照改：低 1 把[检查](#检查)一节钉到 koine@`a0c14f07`，低 2 把写作者的两条观察写成[发现](#发现)一节的（低）行，低 3 与报告第 7 条补的回读各项写进 [DD-295 的处置](#dd-295-的处置)，低 4 改 PR 正文两处，低 5 在状态页 OD-D437 一行的代价补“多用 runner 分钟”。照 OD-D437 不另派核对。
