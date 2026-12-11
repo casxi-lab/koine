@@ -1,6 +1,6 @@
 # kalyx 0.2 阶段：当前状态
 
-- 更新时间：2026-12-09（America/Los_Angeles）。
+- 更新时间：2026-12-10（America/Los_Angeles）。
 - 范围、依赖、完成判据与 [推进队列](../../plans/kalyx-0.2.md#推进队列) 见 [0.2 阶段计划](../../plans/kalyx-0.2.md)；项目总则、等级表与护栏子集见 [kalyx 交付计划](../../plans/kalyx.md)；0.3 起的范围见 [目标全集](../../plans/kalyx-target-scope.md)；cas/… 编号的去向见 [CAS 迁移表](https://github.com/casxi-lab/koine/blob/0d68b4621eedac11ac664b4cb66e408e4483de03/archive/plans/cas-id-migration.md#2026-11-05-冻结与-kalyx-重建)；0.1 的状态见 [0.1 阶段状态](kalyx-0.1.md)。
 - 规则：状态值的含义见 [跟踪约定](../../docs/governance/tracking.md#工作状态与验证结果)，开工、停止与记录规则见 [任务边界与防扩张规则](../../docs/governance/task-scoping.md)。状态行第 4 列不超过 300 个字符，只写判据勾选、批次、阻塞与链接，叙述放在历史记录。里程碑行的 IN PROGRESS 表示已有任务开工或结案、尚未全部完成。
 
@@ -12,7 +12,7 @@
 | --- | --- | --- | --- |
 | kalyx/0.2/F00 | COMPLETE | PASS | 基座：全量向量、两项决策与输出规则；4 个任务；T00–T03 COMPLETE |
 | kalyx/0.2/F01 | COMPLETE | PASS | 项核心扩展、函数注册表与证据类型；5 个任务；T00–T04 COMPLETE |
-| kalyx/0.2/F02 | IN PROGRESS | NOT RUN | 函数表达式；6 个任务；T00、T01、T03 COMPLETE；T04 IN PROGRESS |
+| kalyx/0.2/F02 | IN PROGRESS | NOT RUN | 函数表达式；6 个任务；T00、T01、T03、T04 COMPLETE |
 | kalyx/0.2/F03 | COMPLETE | PASS | 系数域：整数、素域与多项式环；7 个任务；T00–T06 COMPLETE |
 | kalyx/0.2/F04 | COMPLETE | PASS | 有理数域上的精确代数；3 个任务；T00–T02 COMPLETE |
 | kalyx/0.2/F05 | COMPLETE | PASS | 数域与 Completeness 类型；2 个任务；T00、T01 COMPLETE |
@@ -41,7 +41,7 @@
 | kalyx/0.2/F02/T01 | COMPLETE | PASS | D1–D6 勾选；kalyx#85、kalyx#86（kalyx@0399c56），收口 47910107695；PR 用 2/4；OD-C21；[开工](../history/kalyx/2026-12-07-f02-t01-start.md)、[批 1](../history/kalyx/2026-12-07-f02-t01-batch1.md)、[结案](../history/kalyx/2026-12-07-f02-t01-close.md) |
 | kalyx/0.2/F02/T02 | PLANNED | NOT RUN | 未开工；`InvalidBinding` 前移至 `F04/T02`，见 [计划变更](../history/kalyx/2026-12-08-f04-t02-plan-change.md) |
 | kalyx/0.2/F02/T03 | COMPLETE | PASS | D1–D5 勾选；kalyx#92、kalyx#93（kalyx@aa72bb1a），收口 48235833113；PR 用 2/3；OD-C26；[开工](../history/kalyx/2026-12-08-f02-t03-start.md)、[批 1](../history/kalyx/2026-12-08-f02-t03-batch1.md)、[结案](../history/kalyx/2026-12-08-f02-t03-close.md) |
-| kalyx/0.2/F02/T04 | IN PROGRESS | NOT RUN | D1–D2 勾选；kalyx#94（kalyx@405773c0），main CI 48388784140；PR 用 1/3（余 ≤2）；OD-C27；[开工](../history/kalyx/2026-12-09-f02-t04-start.md)、[批 1](../history/kalyx/2026-12-09-f02-t04-batch1.md) |
+| kalyx/0.2/F02/T04 | COMPLETE | PASS | D1–D5 勾选；kalyx#94、kalyx#95（kalyx@9776c509），收口 48706816357；PR 用 2/3；OD-C27；[开工](../history/kalyx/2026-12-09-f02-t04-start.md)、[批 1](../history/kalyx/2026-12-09-f02-t04-batch1.md)、[结案](../history/kalyx/2026-12-10-f02-t04-close.md) |
 | kalyx/0.2/F02/T05 | PLANNED | NOT RUN | 未开工 |
 | kalyx/0.2/F03/T00 | COMPLETE | PASS | D1–D6 勾选；kalyx #32、#33、#34（main `28738af`），CI 43152223605；PR 用 3/3；含 0.1 的 [CD-03](kalyx-0.1.md#发现登记)；[开工](../history/kalyx/2026-11-11-f03-t00-start.md)、[批 1](../history/kalyx/2026-11-11-f03-t00-batch1.md)、[结案](../history/kalyx/2026-11-11-f03-t00-close.md) |
 | kalyx/0.2/F03/T01 | COMPLETE | PASS | D1–D4 勾选；kalyx #31（main `142397d`），CI 43133742494；PR 用 1/2；[开工](../history/kalyx/2026-11-11-f03-t01-start.md)、[结案](../history/kalyx/2026-11-11-f03-t01-close.md) |
@@ -83,8 +83,8 @@ krepi 到达预警的条件见 [推进队列](../../plans/kalyx-0.2.md#推进队
 
 按 [推进队列](../../plans/kalyx-0.2.md#推进队列) 投影（TS-17）；活动位是队列中前 3 个可执行条目。
 
-1. `kalyx/0.2/F02/T04`（活动，已开工）：批 2，D3、D4、D5；剩余预算 M，≤3 PR，用 1。
-2. `kalyx/0.2/F06/T01`（活动，未开工）：本批判据待开工记录；剩余预算 M，≤4 PR，用 0。
+1. `kalyx/0.2/F06/T01`（活动，未开工）：本批判据待开工记录；剩余预算 M，≤4 PR，用 0。
+2. `kalyx/0.2/F02/T05`（活动，未开工）：本批判据待开工记录；剩余预算 M，≤2 PR，用 0。
 3. `kalyx/0.2/F02/T02`（活动，未开工）：本批判据待开工记录；剩余预算 M，≤3 PR，用 0。
 
 ## 待负责人决定
