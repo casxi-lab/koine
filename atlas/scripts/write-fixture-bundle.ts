@@ -16,6 +16,7 @@ import { configureIds, scanRefs } from '../shared/ids.ts';
 import { parseCtx } from '../extractor/lib/context.ts';
 import { parseTableSpec } from '../extractor/lib/spec.ts';
 import { vocab } from '../extractor/lib/vocab.ts';
+import { mergeDocFields } from '../extractor/join.ts';
 import type {
   Adr, Backlinks, ChangeEvent, Core, Criterion, Decision, Doc, DocKind, Edge, Entity, EntityId, Finding,
   HistoryRecord, Lifecycle, Milestone, OwnerDecision, Project, ProjectId, PullRequest, RecordKind, RepoInfo, Result, SearchDoc,
@@ -521,23 +522,26 @@ pr(BUILD, 313, 'ADR-0036: hardware direction', '2026-11-10', [], [], 'build');
 pr(BUILD, 314, 'krepi/0.1/F00/T01 close record', '2026-11-05', ['krepi/0.1/F00/T01'], [REC_CLOSE], 'build');
 
 // ------------------------------------------------------------------------------------------------
-// Doc entities for every text, one shard
+// Document fields for every text, one shard. As in the bundle (shared/model.ts, Conventions): one entity
+// per id, so the fields of an ADR file fold into its Adr and those of a history record into its
+// HistoryRecord, by the join's own mergeDocFields, and an ADR's text is keyed by its ADR id; every other
+// file is a Doc of kind 'doc'.
 
-const SHARD = 'd000.json';
+const SHARD = 'd000';
 const DOC_META: Record<string, {
-  kind: Doc['kind']; docKind: DocKind; title: string; project?: ProjectId; created: string;
+  docKind: DocKind; title: string; project?: ProjectId; created: string;
   category?: string; lifecycle?: Lifecycle; successor?: string[];
 }> = {
-  [PLAN_KREPI]: { kind: 'doc', docKind: 'stage-plan', title: 'krepi 0.1 阶段计划', project: 'krepi', created: '2026-10-28' },
-  [STATUS_KREPI]: { kind: 'doc', docKind: 'status', title: 'krepi 0.1 状态', project: 'krepi', created: '2026-10-29' },
-  [PLAN_KALYX]: { kind: 'doc', docKind: 'stage-plan', title: 'kalyx 0.2 阶段计划', project: 'kalyx', created: '2026-10-30' },
-  [ADR21]: { kind: 'adr', docKind: 'adr', title: 'ADR-0021：工具链固定', created: '2026-11-04' },
-  [ADR36]: { kind: 'adr', docKind: 'adr', title: 'ADR-0036：硬件方向', created: '2026-11-10' },
-  [REC_START]: { kind: 'record', docKind: 'record', title: 'krepi/0.1/F00/T01 开工', project: 'krepi', created: '2026-11-03' },
-  [REC_CLOSE]: { kind: 'record', docKind: 'record', title: 'krepi/0.1/F00/T01 关闭', project: 'krepi', created: '2026-11-05' },
-  [REC_BATCH]: { kind: 'record', docKind: 'record', title: 'kalyx/0.2/F03/T01 第 1 批', project: 'kalyx', created: '2026-11-11' },
+  [PLAN_KREPI]: { docKind: 'stage-plan', title: 'krepi 0.1 阶段计划', project: 'krepi', created: '2026-10-28' },
+  [STATUS_KREPI]: { docKind: 'status', title: 'krepi 0.1 状态', project: 'krepi', created: '2026-10-29' },
+  [PLAN_KALYX]: { docKind: 'stage-plan', title: 'kalyx 0.2 阶段计划', project: 'kalyx', created: '2026-10-30' },
+  [ADR21]: { docKind: 'adr', title: 'ADR-0021：工具链固定', created: '2026-11-04' },
+  [ADR36]: { docKind: 'adr', title: 'ADR-0036：硬件方向', created: '2026-11-10' },
+  [REC_START]: { docKind: 'record', title: 'krepi/0.1/F00/T01 开工', project: 'krepi', created: '2026-11-03' },
+  [REC_CLOSE]: { docKind: 'record', title: 'krepi/0.1/F00/T01 关闭', project: 'krepi', created: '2026-11-05' },
+  [REC_BATCH]: { docKind: 'record', title: 'kalyx/0.2/F03/T01 第 1 批', project: 'kalyx', created: '2026-11-11' },
   [LEGACY]: {
-    kind: 'doc', docKind: 'architecture', title: '旧版启动链说明', created: '2026-11-02',
+    docKind: 'architecture', title: '旧版启动链说明', created: '2026-11-02',
     category: 'architecture', lifecycle: 'legacy', successor: ['krepi:docs/boot.md'],
   },
 };
@@ -545,16 +549,20 @@ const shard: Record<string, string> = {};
 for (const [path, m] of Object.entries(DOC_META)) {
   const text = texts[path];
   const fm = text.startsWith('---\n') ? Object.fromEntries(text.split('\n---\n')[0].split('\n').slice(1).map(l => l.split(': ')).map(([k, v]) => [k, v?.replace(/^"|"$/g, '')])) : undefined;
-  add<Doc>({
-    id: path, kind: m.kind, title: m.title, project: m.project, path, docKind: m.docKind,
+  const doc: Doc = {
+    id: path, kind: 'doc', title: m.title, project: m.project, path, docKind: m.docKind,
     ...(m.category ? { category: m.category } : {}), ...(m.lifecycle ? { lifecycle: m.lifecycle } : {}), ...(m.successor ? { successor: m.successor } : {}),
     headings: headingsOf(text),
     bytes: Buffer.byteLength(text), contentShard: SHARD, frontMatter: fm,
     created: { t: timeOn(m.created), commit: commitOn(m.created), pr: prOn(m.created) },
     lastChanged: { t: timeOn('2026-11-11'), commit: commitOn('2026-11-11'), pr: prOn('2026-11-11') },
     src: at(path),
-  });
-  shard[path] = text;
+  };
+  // The entity the file stands for, as the join finds it: the ADR whose file it is, else the entity of the same id.
+  const owner = entities.findIndex(e => (e.kind === 'adr' && e.src?.path === path) || e.id === path);
+  if (owner < 0) add(doc);
+  else entities[owner] = mergeDocFields(entities[owner], doc);
+  shard[owner < 0 ? path : entities[owner].id] = text;
 }
 
 // ------------------------------------------------------------------------------------------------
@@ -562,12 +570,12 @@ for (const [path, m] of Object.entries(DOC_META)) {
 
 const known = new Set(entities.map(e => e.id));
 const backlinks: Backlinks = {};
-for (const [path, text] of Object.entries(shard)) {
+for (const [id, text] of Object.entries(shard)) {
   text.split('\n').forEach((l, i) => {
     for (const r of scanRefs(l, { bareNumbers: false })) {
-      if (!known.has(r.id) || r.id === path) continue;
+      if (!known.has(r.id) || r.id === id) continue;
       const list = (backlinks[r.id] ??= []);
-      if (!list.some(b => b.from === path && b.line === i + 1)) list.push({ from: path, line: i + 1 });
+      if (!list.some(b => b.from === id && b.line === i + 1)) list.push({ from: id, line: i + 1 });
     }
   });
 }
@@ -654,7 +662,7 @@ const files: [string, unknown][] = [
   ['timeline.json', timeline],
   ['backlinks.json', backlinks],
   ['search.json', search],
-  [`docs/${SHARD}`, shard],
+  [`docs/${SHARD}.json`, shard],
 ];
 mkdirSync(join(out, 'docs'), { recursive: true });
 const manifest: { file: string; bytes: number; sha256: string }[] = [];
