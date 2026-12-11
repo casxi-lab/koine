@@ -1,0 +1,20 @@
+file	line	case_id	command	args	kind	expected	disposition	category	note
+`vectors/cli_cases.tsv`	32	algebra/complex-at-rejects-excluded-point	complex-at	`0/(x^2+1)\ti`	OutsideDomain	-	replay	-	可去空洞 `x^2 + 1 != 0` 在 `i` 处被排除，报 `OutsideDomain`（仅入口帧）
+`vectors/cli_cases.tsv`	33	algebra/complex-at-with-named-variable	complex-at	`t^2+1\ti\t--var\tt`	ok	`0`	replay	-	命名变量 `t` 在 `i` 处求值 `i^2 + 1 = 0`
+`vectors/cli_cases.tsv`	34	algebra/complex-divides-gaussian-rationals	complex	`(1+2*i)/(3-4*i)`	ok	`(-1/5) + (2/5)*i`	replay	-	高斯有理数除法，重放解析期望为 `ComplexAlgebraic` 精确比对
+`vectors/cli_cases.tsv`	35	algebra/complex-equal-principal-square-root	complex-equal	`principal(3+4*i,2)\t2+i\t--work\t1000000`	ok	`true`	budget	-	含 `--work 1000000` 走 `Disposition::Budget`（`tests/slices.rs:581-583`）；批 3 按 `ADR-0038` Q12 在 `vectors/README.md` 与 `tests/slices.rs` 加 `principal`/`radical` 写法映射并在 T18 默认限额集成测试验证 `rootn(3+4*i, 2) == 2 + i`
+`vectors/cli_cases.tsv`	36	algebra/complex-imaginary-part	complex-imag	`3+4*i`	ok	`4`	replay	-	复数虚部得 `RealAlgebraic(4)`
+`vectors/cli_cases.tsv`	37	algebra/complex-minpoly-of-gaussian-integer	complex-minpoly	`1+i`	ok	`x^2 - 2*x + 2`	replay	-	规范项 `2 - 2*x + x^2` 与期望解析后结构相等
+`vectors/cli_cases.tsv`	38	algebra/complex-real-part	complex-real	`3+4*i`	ok	`3`	replay	-	复数实部得 `RealAlgebraic(3)`
+`vectors/cli_cases.tsv`	39	algebra/complex-rejects-division-by-zero	complex	`i/0`	DivisionByZero	-	replay	-	复标量除零报 `DivisionByZero`
+`vectors/cli_cases.tsv`	40	algebra/complex-rejects-empty-work	complex	`i\t--work\t`	usage	-	usage	-	退出码 2 用法错误，走 `Disposition::Usage`（不入 `differences.tsv`）
+`vectors/cli_cases.tsv`	41	algebra/complex-rejects-negative-work	complex	`i\t--work\t-1`	usage	-	usage	-	退出码 2 用法错误，走 `Disposition::Usage`（不入 `differences.tsv`）
+`vectors/cli_cases.tsv`	42	algebra/complex-root-rejects-index-past-the-roots	complex-root	`x^2+1\t2`	InvalidBinding	-	replay	c2	`OD-C31` Q3-A：越界复根下标在 kalyx 报 `OutsideDomain`（与 `alg-root` 及 `ADR-0038` Q7/Q23(4)/r Q6 一致），批 3 记入 `KNOWN_COMPLEX_ALGEBRAIC_DIFFERENCES` 与 `differences.tsv`
+`vectors/cli_cases.tsv`	43	algebra/complex-root-selects-by-index	complex-root	`x^2+1\t1`	ok	`(0) + (1)*i`	replay	-	按 `(Re, Im)` 升序（`-i`, `i`）取下标 1 得 `i`
+`vectors/cli_cases.tsv`	44	algebra/complex-roots-rejects-zero-polynomial	complex-roots	`0`	OutsideDomain	-	replay	-	零多项式有无穷多复根，报 `OutsideDomain`
+`vectors/cli_cases.tsv`	45	algebra/complex-roots-with-multiplicity	complex-roots	`(x^2+1)^2`	ok	`(0) + (-1)*i; multiplicity: 2\n(0) + (1)*i; multiplicity: 2\n`	replay	-	重放逐行解析 `(ComplexAlgebraic, u64)` 有序根表与 `Answer::ComplexRoots` 精确比对
+`vectors/cli_cases.tsv`	46	algebra/complex-work-limit	complex	`i\t--work\t0`	ResourceLimit	-	replay	-	`max_work = 0` 报 `ResourceLimit(Work)`
+`vectors/cli_cases.tsv`	48	algebra/conjugate-negates-imaginary-part	conjugate	`1+2*i`	ok	`(1) + (-2)*i`	replay	-	复共轭 `1 - 2*i`
+`vectors/cli_cases.tsv`	128	algebra/norm2-of-gaussian-integer	norm2	`3+4*i`	ok	`25`	replay	-	模方 `3^2 + 4^2 = 25`（`RealAlgebraic`）
+`vectors/cli_cases.tsv`	136	algebra/principal-root-of-minus-one	principal-root	`-1\t2`	ok	`(0) + (1)*i`	replay	-	主值平方根 `sqrt(-1) = i`
+`vectors/cli_cases.tsv`	137	algebra/principal-root-rejects-zero-degree	principal-root	`1\t0`	OutsideDomain	-	replay	-	0 次根报 `OutsideDomain`
