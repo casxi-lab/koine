@@ -42,6 +42,8 @@ resolves: [OD-D443, DD-299]
 
 没有读这个作业时限的测试（见[改法](#改法)）；`atlas/` 不改，全量 vitest 不在本机跑。其后的提交只改本记录。
 
+koine#1124 合并（koine@`87c127ea`）之后，项目会话把 main 合进分支（koine@`c39c1ae5`），状态页三处冲突照编号两边各取：“已决定”OD-D443 在 OD-D446 之前；发现登记去掉 OPEN 的 DD-299、留 DD-300、DD-301；“已处置”依次为 DD-290、DD-295、DD-299。在该提交上重跑 diff-check、typecheck、`--worktree` 数据包（error、warning、`gate-*`、`active-slot-mismatch`、`next-step-shape` 都为 0）、merge-tree 与 `ci-extract`，都过（工件目录 `checks-coord/c39c1ae5/`）；其后只改本记录。
+
 ## 审查
 
 复核 1 名（未参与编写，以工作流派出）看 koine@`29d0d6f2`，结论“改后可合并”：时限一行与头注合 OD-D443（`yaml` 包比对只有 `jobs.image.timeout-minutes` 不同），2,100 s 对最长读数 1,342 s 余 758 s，`check` 的 20 分钟与 ADR-0086 都不受牵动；以 GET 重读运行 48691942919 与作业 149669311606，四份原始文件与回读逐字节相同，追加一节覆盖“DD-295 的处置”所列各项；无高、中，低 3；重做的 `--worktree` 数据包、`ci-extract` 与 merge-tree 都与本记录相符，无须负责人定。报告在工件目录 `reviewer/report.md`，SHA-256 `10020825d2b0ed29e5f7d2e375cf0eae1b69560cb950706293c9b746a37f1b69`。处置：低 1–3 照改：低 1 把 koine#1123 记录追加一节中“末三行”改为“末四行”，低 2 把写作者交回的归属观察写成[发现](#发现)一节的（低）行，低 3 在[告知](#告知)补“触发它的”，PR 正文同改。照 OD-D443 不另派核对。
