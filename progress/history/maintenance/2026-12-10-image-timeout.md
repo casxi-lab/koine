@@ -29,7 +29,18 @@ resolves: [OD-D443, DD-299]
 
 ## 检查
 
-〔待填〕
+在 koine@`61766bfd` 上运行，重任务经 `heavy.sh --short`，日志在工件目录 `checks-61766bfd/` 与工件目录根：
+
+| 检查 | 结果 |
+| --- | --- |
+| `git diff --check origin/main...HEAD` | 无输出 |
+| `npm run typecheck`、`native:build` | 通过 |
+| 工作流的语法 | `actionlint` 本机没有，NOT RUN；`yaml` 包读改前改后两份文件都没有错误与警告，只有 `jobs.image.timeout-minutes` 不同（25、35） |
+| `--worktree` 数据包 | error、warning、`gate-*`、`active-slot-mismatch`、`next-step-shape` 都为 0；本记录与状态页没有诊断，OD-D437 的维护记录只有 `record-size`（13,700 字节，info）；OD-D443 为 decided、决定者为本记录、不带任务；DD-295、DD-299 为 resolved |
+| `ci-extract`：克隆中以 main 的 koine@`4c793c27` 为第一父合本分支（模拟合并 `59e299c0`） | 通过，warning 5 条与登记表相符 |
+| merge-tree | 对 main 与 koine#1125 无冲突；对 koine#1124 在状态页“已处置”表末冲突一处（两边都在 DD-291 之后加行），见 PR 正文 |
+
+没有读这个作业时限的测试（见[改法](#改法)）；`atlas/` 不改，全量 vitest 不在本机跑。其后的提交只改本记录。
 
 ## 审查
 
