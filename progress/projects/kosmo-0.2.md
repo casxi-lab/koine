@@ -1,6 +1,6 @@
 # kosmo 0.2 阶段：当前状态
 
-- 更新时间：2026-12-09（America/Los_Angeles）。
+- 更新时间：2026-12-10（America/Los_Angeles）。
 - 范围、依赖、完成判据、阶段门与 [推进队列](../../plans/kosmo-0.2.md#推进队列) 见 [0.2 阶段计划](../../plans/kosmo-0.2.md)；项目总则、护栏子集与评审分级见 [kosmo 交付计划](../../plans/kosmo.md)；0.3–1.0 的版本与子功能见 [目标全集](../../plans/kosmo-target-scope.md)；0.1 的状态与发现见 [0.1 阶段状态](kosmo-0.1.md)。
 - 规则：状态值的含义见 [跟踪约定](../../docs/governance/tracking.md#工作状态与验证结果)，开工、停止与记录规则见 [任务边界与防扩张规则](../../docs/governance/task-scoping.md)。状态行第 4 列不超过 300 个字符，只写判据勾选、批次、阻塞与链接，不写队列位次（以推进队列为准），叙述放在历史记录。里程碑行的工作状态、验证结果与说明由任务行推出，“下一步”每项只写 Task ID、本批判据与剩余预算，写法见 [文档元数据](../../docs/governance/metadata.md#计划与状态页的表)。
 
@@ -10,7 +10,7 @@
 
 | ID | 工作状态 | 验证结果 | 说明 |
 | --- | --- | --- | --- |
-| kosmo/0.2/F00 | PLANNED | NOT RUN | 登记、决策与基座；4 个任务 |
+| kosmo/0.2/F00 | IN PROGRESS | NOT RUN | 登记、决策与基座；4 个任务；T02 IN PROGRESS |
 | kosmo/0.2/F01 | PLANNED | NOT RUN | 锁定面增补与可信核心；5 个任务 |
 | kosmo/0.2/F02 | PLANNED | NOT RUN | 一行编辑的撤销；1 个任务 |
 | kosmo/0.2/F03 | PLANNED | NOT RUN | 弹出层、菜单与对话框；4 个任务 |
@@ -26,7 +26,7 @@
 | --- | --- | --- | --- |
 | kosmo/0.2/F00/T00 | PLANNED | NOT RUN | 未开工；承接 0.1 的 [UD-59](kosmo-0.1.md#发现登记) |
 | kosmo/0.2/F00/T01 | PLANNED | NOT RUN | 未开工 |
-| kosmo/0.2/F00/T02 | PLANNED | NOT RUN | 未开工；承接 0.1 的 [UD-116](kosmo-0.1.md#发现登记) |
+| kosmo/0.2/F00/T02 | IN PROGRESS | NOT RUN | 已开工（[开工记录](../history/kosmo/2026-12-10-f00-t02-start.md)）；批 1 待 D1、D2（含 D5 文档），批 2 待 D3–D5；纳入 0.1 的 [UD-116](kosmo-0.1.md#已处置) |
 | kosmo/0.2/F00/T03 | PLANNED | NOT RUN | 未开工；承接 0.1 的 [UD-53、UD-55](kosmo-0.1.md#发现登记) |
 | kosmo/0.2/F01/T00 | PLANNED | NOT RUN | 未开工 |
 | kosmo/0.2/F01/T01 | PLANNED | NOT RUN | 未开工 |
@@ -61,7 +61,7 @@
 
 1. `kosmo/0.2/F00/T00`（活动，未开工）：本批判据待开工记录；剩余预算 S，1 PR，用 0。
 2. `kosmo/0.2/F00/T01`（活动，未开工）：本批判据待开工记录；剩余预算 M，≤2 PR，用 0。
-3. `kosmo/0.2/F00/T02`（活动，未开工）：本批判据待开工记录；剩余预算 M，≤2 PR，用 0。
+3. `kosmo/0.2/F00/T02`（活动，已开工）：批 1，D1、D2；剩余预算 M，≤2 PR，用 0。
 4. `kosmo/0.2/F02/T00`（可执行，不在活动位）：本批判据待开工记录；剩余预算 M，≤3 PR，用 0。
 5. `kosmo/0.2/F05/T00`（可执行，不在活动位）：本批判据待开工记录；剩余预算 S，1 PR，用 0。
 
