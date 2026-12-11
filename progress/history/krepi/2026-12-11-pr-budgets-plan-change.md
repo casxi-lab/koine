@@ -4,7 +4,7 @@ date: 2026-12-11
 tasks: [krepi/0.1/V03/T01, krepi/0.1/V07/T01, krepi/0.1/V10/T01]
 baseline: [koine@6a615cbb]
 resolves: [KD-346]
-reviews: [{round: 1, role: review, commit: koine@cf665939, verdict: changes, sha256: f93dd51408ba02b81fe0afb60db5a30cd02f768a202b26952881600143b5f5f7}]
+reviews: [{round: 1, role: review, commit: koine@cf665939, verdict: changes, sha256: f93dd51408ba02b81fe0afb60db5a30cd02f768a202b26952881600143b5f5f7}, {round: 1, role: verify, commit: koine@02260138, verdict: pass, sha256: 2945d1dce6910257bfcaebd6dc0676de913842f0f2fce4a7d30b9473a3404f5b}]
 ---
 
 # 计划变更记录：三个精化行的 PR 预算（OD-K64）
@@ -43,3 +43,4 @@ reviews: [{round: 1, role: review, commit: koine@cf665939, verdict: changes, sha
 - 护栏 9（[交付计划](../../../plans/krepi.md#护栏)）：只改预算格，依赖图不变；链深 12、跨里程碑移交 3、BLOCKED 0，与改动前相同。
 - 派生处：照 [跟踪约定](../../../docs/governance/tracking.md#编号与变更) 的八类逐类看过。没有新增任务行，只有“预算”一类相关：krepi 没有单列的预算表；交付计划“每版的规模上限（决策 14）”一条的基数 291 是 2026-11-13 的数，阈值在 0.1 阶段门校准时重取，本变更不改它。0.1 各行 PR 上限的合计因本变更加 3，规模为 M 的行少 2 个、L 的多 2 个。其余七类不涉及。
 - 审查：级 0（[交付计划](../../../plans/krepi.md#任务行与执行)“审查”一条），1 轮。第 1 轮强复核看 `koine@cf665939`：改后可合并，中 1、低 5，都采纳。R1 请负责人批准本变更，题中写明两行由 M 改为 L（见“依据”）；R2 补本节；R3 OD-K64 的“记入”加本记录；R4 写明“证明 PR 与登记 PR ≤4 个”的构成；R5 归属移进 PR 一项的括注，变更表逐字写；R6 锚点改为“已处置”。报告存在项目组工件目录 `artifacts/krepi/kd346/review/`（`rec-R1.md`，SHA-256 `f93dd51408ba02b81fe0afb60db5a30cd02f768a202b26952881600143b5f5f7`）。
+- 确认：第 1 轮确认（轻）看 `koine@02260138`：CONFIRMED，R1–R6 都改好，另有 2 条低级可选意见，都采纳：V1 本节的检查读数以合并前 CI 的 `check` 为准；V2 `reviews` 补本项。报告 `rec-V1.md`（SHA-256 `2945d1dce6910257bfcaebd6dc0676de913842f0f2fce4a7d30b9473a3404f5b`）。
