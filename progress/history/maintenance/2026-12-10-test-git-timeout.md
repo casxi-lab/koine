@@ -17,7 +17,7 @@ resolves: [OD-D441, DD-297]
 
 ## 负责人的决定
 
-- **OD-D441**：koine#1122 合并（koine@`2030ed36`）、koine#1123 复核改正并推送之后，项目会话“Koine 0.3 [3feee0]”以问题工具问三题（OD-D441–OD-D443），第 1 题 DD-297 怎么处置。选项：(1)“维护 PR 加 timeout”（推荐）：给 `atlas/tests/lib/ledger-branch.ts` 的 `run` 与 `review.test.ts` 的 `gitIn` 加 `timeout`，卡住的子进程在该例时限内报错；写作 1 + 复核 1，不占活动位、不计预算，CI 跑全量 vitest；代价是多一个 PR。(2)“留给后续任务承接”：由下一个改 `atlas/tests/ledger/` 的任务承接；代价是现在没有排到这样的任务，其间本机全跑仍可能停住。(3)“维持现状”：遇到再人手结束子进程，DD-297 留 OPEN。回答选 (1)；回答文件 `doc-governance-2026-11-17/koine-03/owner-answers-od-d441.json`（第 1 题），SHA-256 `2660cac403991ababa61df4f300dec694ae8e34b59865751db05834af2a8e369`，`answered_before` 2026-12-11T01:38:45Z；题面导言同目录 `questions-od-d441.md`，SHA-256 `80b6f25cca9f6c02f1eb6eebc495e4de8cd82902c91d59a89ce665d66a8fb3c2`。第 2、3 题（OD-D442、OD-D443）不在本记录登记。
+- **OD-D441**：koine#1122 合并（koine@`2030ed36`）、koine#1123 复核改正并推送之后，项目会话“Koine 0.3 [3feee0]”以问题工具问三题（OD-D441–OD-D443），第 1 题：“DD-297：并行全跑 vitest 时，ledger 测试经 execFileSync 调的 git 子进程可能挂起（koine#1122 的一轮停了 25 分钟，只能人手结束），该例 300 s 的时限不触发。只是测试代码。怎么处置？”选项：(1)“维护 PR 加 timeout”（推荐）：给 `atlas/tests/lib/ledger-branch.ts` 的 `run` 与 `review.test.ts` 的 `gitIn` 加 `timeout`，卡住的子进程在该例时限内报错；写作 1 + 复核 1，不占活动位、不计预算，CI 跑全量 vitest；代价是多一个 PR。(2)“留给后续任务承接”：由下一个改 `atlas/tests/ledger/` 的任务承接；代价是现在没有排到这样的任务，其间本机全跑仍可能停住。(3)“维持现状”：遇到再人手结束子进程，DD-297 留 OPEN。回答选 (1)；回答文件 `doc-governance-2026-11-17/koine-03/owner-answers-od-d441.json`（第 1 题），SHA-256 `2660cac403991ababa61df4f300dec694ae8e34b59865751db05834af2a8e369`，`answered_before` 2026-12-11T01:38:45Z；题面导言同目录 `questions-od-d441.md`，SHA-256 `80b6f25cca9f6c02f1eb6eebc495e4de8cd82902c91d59a89ce665d66a8fb3c2`。第 2、3 题（OD-D442、OD-D443）不在本记录登记。
 
 ## 改法
 
