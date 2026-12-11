@@ -23,7 +23,7 @@ import { CliGit } from '../../ledger/reconcile/git.ts';
 import { Reconciler, RECONCILER_ACTOR, type ReconcileState } from '../../ledger/reconcile/reconcile.ts';
 import { reviewDiagnostics } from '../../ledger/review/file.ts';
 import { reviewLine, reviewMain } from '../../ledger/review/main.ts';
-import { expectedTags, MERGE_QUEUE_PREFIX, notCarried, parseRemoteRefs, review, REVIEW_CODES, unexpectedRefs, type RemoteRef, type ReviewOptions } from '../../ledger/review/review.ts';
+import { expectedTags, MERGE_QUEUE_BRANCH, notCarried, parseRemoteRefs, review, REVIEW_CODES, unexpectedRefs, type RemoteRef, type ReviewOptions } from '../../ledger/review/review.ts';
 import { ledgerSpec } from '../../ledger/spec-json.ts';
 import { jcs } from '../../shared/ledger/jcs.ts';
 import { ZERO_HASH } from '../../shared/ledger/kinds.ts';
@@ -393,16 +393,21 @@ describe('unexpected branches and tags (no 62)', () => {
     expect(codes(await review({ repo: k.origin, main: k.head(), refsError: 'no network' }))).toEqual([`info ${REVIEW_CODES.noExport}`, `info ${REVIEW_CODES.refs}`]);
   });
 
-  it('a merge queue\'s temporary branch (gh-readonly-queue/…, OD-D461) is expected, its tip no pull request\'s head; only that prefix', () => {
-    expect(MERGE_QUEUE_PREFIX).toBe('gh-readonly-queue/');
+  it('a merge queue\'s temporary branch (gh-readonly-queue/main/pr-<n>-<sha> with refs/pull/<n>/head, OD-D461) is expected, its tip no pull request\'s head; nothing else under the prefix', () => {
+    expect(MERGE_QUEUE_BRANCH.source).toBe('^gh-readonly-queue\\/main\\/pr-([0-9]+)-[0-9a-f]{40}$');
+    const sha = '1'.repeat(40);
     const refs: RemoteRef[] = parseRemoteRefs([
       `${'1'.repeat(40)}\trefs/heads/main`, `${'2'.repeat(40)}\trefs/heads/ledger`,
-      `${'3'.repeat(40)}\trefs/heads/gh-readonly-queue/main/pr-7-${'1'.repeat(40)}`, `${'4'.repeat(40)}\trefs/pull/7/head`,
+      `${'3'.repeat(40)}\trefs/heads/gh-readonly-queue/main/pr-7-${sha}`, `${'4'.repeat(40)}\trefs/pull/7/head`,
       `${'5'.repeat(40)}\trefs/heads/gh-readonly-queue-main`, `${'6'.repeat(40)}\trefs/heads/koine/gh-readonly-queue/main`,
       `${'7'.repeat(40)}\trefs/heads/Gh-readonly-queue/main/pr-8`, `${'8'.repeat(40)}\trefs/tags/gh-readonly-queue/main/pr-7`,
+      // under the prefix, but not the queue's branch of a pull request among the refs (review 1, medium 1)
+      `${'9'.repeat(40)}\trefs/heads/gh-readonly-queue/foo`, `${'a'.repeat(40)}\trefs/heads/gh-readonly-queue/main/pr-99-${sha}`,
+      `${'b'.repeat(40)}\trefs/heads/gh-readonly-queue/other/pr-7-${sha}`,
     ].join('\n'));
     expect(unexpectedRefs(refs, new Set()).map(r => r.ref)).toEqual([
       'refs/heads/gh-readonly-queue-main', 'refs/heads/koine/gh-readonly-queue/main', 'refs/heads/Gh-readonly-queue/main/pr-8', 'refs/tags/gh-readonly-queue/main/pr-7',
+      'refs/heads/gh-readonly-queue/foo', `refs/heads/gh-readonly-queue/main/pr-99-${sha}`, `refs/heads/gh-readonly-queue/other/pr-7-${sha}`,
     ]);
   });
 });

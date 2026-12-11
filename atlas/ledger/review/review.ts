@@ -34,8 +34,8 @@
 //    commit of that history, a file there and lines it has.
 // 5. Unexpected branches and tags (row 62; 设计定, DD-204, OD-D279 question 1): from the remote's refs
 //    (`git ls-remote`), a branch is expected when it is main, ledger, a merge queue's temporary branch
-//    (`MERGE_QUEUE_PREFIX`, OD-D461) or its tip is the head of a pull request (open, merged or closed:
-//    `refs/pull/<n>/head`); a tag when a checkpoint record of koine on
+//    for a pull request the refs list (`MERGE_QUEUE_BRANCH`, OD-D461) or its tip is the head of a pull
+//    request (open, merged or closed: `refs/pull/<n>/head`); a tag when a checkpoint record of koine on
 //    main (`kind: checkpoint`, `tag: koine@<name>` or `casxi-build@<name>`) names it. Each other one is
 //    a warning; the run does not fail on it.
 //
@@ -126,24 +126,31 @@ export function parseRemoteRefs(text: string): RemoteRef[] {
 }
 
 /**
- * The prefix of the temporary branches a merge queue makes (`gh-readonly-queue/<base>/pr-<n>-<sha>`,
- * GitHub's docs on managing a merge queue): main merges through a queue (OD-D461), so while a pull
- * request waits in it such a branch exists, its tip a merge commit that is no pull request's head.
+ * The name of the temporary branch a merge queue makes for a pull request into main (group 1: the
+ * pull request's number). main merges through a queue (OD-D461), so while a pull request waits in it
+ * such a branch exists, its tip a merge commit that is no pull request's head. The prefix
+ * `gh-readonly-queue/<base>` is in GitHub's docs on managing a merge queue; the shape `pr-<n>-<sha>`
+ * after it is observed, and item 4 of the trial run checks it. Only this shape, with
+ * `refs/pull/<n>/head` among the refs, is taken for a queue's branch: another branch the deploy key
+ * makes under the prefix is still listed (the residual risk of ADR-0076 decision 8).
  */
-export const MERGE_QUEUE_PREFIX = 'gh-readonly-queue/';
+export const MERGE_QUEUE_BRANCH = /^gh-readonly-queue\/main\/pr-([0-9]+)-[0-9a-f]{40}$/;
 
 /**
  * The branches and tags that are not expected (row 62): a branch other than main, ledger and a merge
- * queue's temporary branch (`MERGE_QUEUE_PREFIX`) whose tip is no pull request's head, a tag no
- * checkpoint record names (`tags`). Peeled tag lines (`^{}`) and other namespaces are not read.
+ * queue's temporary branch for a pull request among the refs (`MERGE_QUEUE_BRANCH`) whose tip is no
+ * pull request's head, a tag no checkpoint record names (`tags`). Peeled tag lines (`^{}`) and other
+ * namespaces are not read.
  */
 export function unexpectedRefs(refs: readonly RemoteRef[], tags: ReadonlySet<string>): RemoteRef[] {
   const heads = new Set(refs.filter(r => /^refs\/pull\/[0-9]+\/head$/.test(r.ref)).map(r => r.sha));
+  const prs = new Set(refs.flatMap(r => /^refs\/pull\/([0-9]+)\/head$/.exec(r.ref)?.[1] ?? []));
+  const queued = (name: string) => { const m = MERGE_QUEUE_BRANCH.exec(name); return m !== null && prs.has(m[1]); };
   const out: RemoteRef[] = [];
   for (const r of refs) {
     if (r.ref.startsWith('refs/heads/')) {
       const name = r.ref.slice('refs/heads/'.length);
-      if (name !== 'main' && name !== 'ledger' && !name.startsWith(MERGE_QUEUE_PREFIX) && !heads.has(r.sha)) out.push(r);
+      if (name !== 'main' && name !== 'ledger' && !queued(name) && !heads.has(r.sha)) out.push(r);
     } else if (r.ref.startsWith('refs/tags/') && !r.ref.endsWith('^{}')) {
       if (!tags.has(r.ref.slice('refs/tags/'.length))) out.push(r);
     }

@@ -4,11 +4,12 @@
 // parent (`base`: main's head under a pull request's test merge commit; main's head, or the entry
 // ahead of it in the queue, under a merge queue's merge commit (OD-D461), which is where the pull
 // request will be merged; the main commit before a push), the export branch `origin/ledger` as the
-// checkout has it (the job's checkout fetches every branch, ledger with them) and the public key directory atlas/ledger/keys/ at `base`. It judges no
-// claim: what it reports depends only on the change from `base` to `rev` and on what the export
-// holds (row 48). git runs read-only; the extractor reads the branch only for the projects in 台账
-// (extractor/lib/ledger-view.ts), not its leases: the step gives it the ADR numbers the ledger voided and
-// leases (`--void-adr`, `--leased-adr`).
+// checkout has it (the job's checkout fetches every branch, ledger with them) and the public key
+// directory atlas/ledger/keys/ at `base`. It judges no claim: what it reports depends only on the
+// change from `base` to `rev` and on what the export holds (row 48). git runs read-only; the
+// extractor reads the branch only for the projects in 台账 (extractor/lib/ledger-view.ts), not its
+// leases: the step gives it the ADR numbers the ledger voided and leases (`--void-adr`,
+// `--leased-adr`).
 //
 // - Which projects: those whose row of the effectivity table (T55, docs/governance/tracking.md) reads
 //   台账 at `base`, read with ledger/agent/effectivity.ts (the one reader, row 51): numbers are judged

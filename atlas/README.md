@@ -986,10 +986,10 @@ npm run -s ci-extract -- --rev "$(git rev-parse HEAD)" --work /path/to/scratch/c
   full SHA: for a pull request the test merge commit GitHub makes, whose first parent is `main`,
   in the merge queue the merge commit the queue makes, whose first parent is `main` or the entry
   ahead of it, for a push to `main` the commit pushed), the four clones at their `origin/main`.
-  kamp, krino, kyklo, casxi-cas and casxi-system are private and never cloned, and a clone that fails (no
-  network, a repository no longer public) is logged and leaves that repository out in the same
-  way: each is the warning `repo-missing`, the run goes on, and records' artifacts in it keep their
-  pins as written.
+  kamp, krino, kyklo, casxi-cas and casxi-system are private and never cloned, and a clone that
+  fails (no network, a repository no longer public) is logged and leaves that repository out in the
+  same way: each is the warning `repo-missing`, the run goes on, and records' artifacts in it keep
+  their pins as written.
 - Warning register: `extractor-warnings.tsv` at the top level of koine, read at `<rev>` with
   `git show <rev>:extractor-warnings.tsv` (never from the working tree, so commit a change to it
   before a local run). It is a TSV file: UTF-8, tab-separated, the header line of the five columns
@@ -2802,11 +2802,13 @@ clone): only their names and the commits they name. `review.ts`:
    record is only found. Each genesis event's source `koine@<commit>:<path>:<line>` names a commit of
    that history, a file there and lines it has. One process reads them all (`git cat-file --batch`).
 5. Unexpected branches and tags (设计定, DD-204, OD-D279 question 1): a branch is expected when it is
-   main, ledger, a temporary branch of the merge queue main merges through (its name starts with
-   `gh-readonly-queue/`, the constant `MERGE_QUEUE_PREFIX`; OD-D461), or its tip is the head of a pull
-   request, open, merged or closed (`refs/pull/<n>/head` in the remote's refs); a tag when a
-   checkpoint record of koine on main (`kind: checkpoint`, `tag` `koine@<name>` or
-   `casxi-build@<name>`) names it; each other one is the warning
+   main, ledger, a temporary branch of the merge queue main merges through (OD-D461; the pattern
+   `MERGE_QUEUE_BRANCH`: `gh-readonly-queue/main/pr-<n>-<40 hex digits>`, and `refs/pull/<n>/head`
+   is in the remote's refs; the prefix is GitHub's, the shape after it observed and checked in the
+   trial run; for the queue's branches the residual check of ADR-0076 decision 8 takes this shape
+   only), or its tip is the head of a pull request, open, merged or closed (`refs/pull/<n>/head` in
+   the remote's refs); a tag when a checkpoint record of koine on main (`kind: checkpoint`, `tag`
+   `koine@<name>` or `casxi-build@<name>`) names it; each other one is the warning
    `ledger-review-unexpected-ref`, which does not fail the run. Refs that cannot be listed are
    `ledger-review-refs`.
 
@@ -2911,12 +2913,13 @@ koine/0.3/A05/T02 D3). With no switched project nothing below changes the bundle
   `reconciled_through` is not the main commit the run stands on nor after it: a working tree's
   branch base, else the first parent of the commit read, which a pull request's test merge commit, a
   merge queue's merge commit or main's newest merge is not reconciled through yet); 影子差异
-  (`ledger-shadow-diff`: each difference of the shadow report `ATLAS_SHADOW_REPORT=<file>` names, before any cutover too); 未关联的
-  PR (`ledger-pr-unlinked`: a PR merged after a cutover that changes that project's records and whose
-  merge commit no claim confirms). The shadow report (koine/0.3/A05/T02 D4) is one JSON object
-  (`ShadowReport` of `extractor/ledger-quality.ts`): `schema` 1, `day`, `commit` and `ledger` (the main
-  and branch commits compared), `differences` (each `project`, `kind` entity, edge or next, `id`, and
-  the two sides' values `page` and `export`) and `sha256` (`page`, `export`).
+  (`ledger-shadow-diff`: each difference of the shadow report `ATLAS_SHADOW_REPORT=<file>` names,
+  before any cutover too); 未关联的 PR (`ledger-pr-unlinked`: a PR merged after a cutover that
+  changes that project's records and whose merge commit no claim confirms). The shadow report
+  (koine/0.3/A05/T02 D4) is one JSON object (`ShadowReport` of `extractor/ledger-quality.ts`):
+  `schema` 1, `day`, `commit` and `ledger` (the main and branch commits compared), `differences`
+  (each `project`, `kind` entity, edge or next, `id`, and the two sides' values `page` and `export`)
+  and `sha256` (`page`, `export`).
 
 Tests: `tests/ledger/read-export.test.ts` (the view and the pages, on the importer's samples exported
 through batch 1's importer and renderer, `tests/ledger/fixture-read.ts`), `read-export-page-form.test.ts`
