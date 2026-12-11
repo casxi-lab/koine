@@ -48,8 +48,9 @@ const tmp = () => {
 
 const GIT_ENV = { ...process.env, GIT_CONFIG_NOSYSTEM: '1', GIT_CONFIG_GLOBAL: '/dev/null', GIT_AUTHOR_NAME: 't', GIT_AUTHOR_EMAIL: 't@example.invalid', GIT_COMMITTER_NAME: 't', GIT_COMMITTER_EMAIL: 't@example.invalid' };
 const git = (cwd: string, ...args: string[]) => execFileSync('git', ['-C', cwd, ...args], { encoding: 'utf8', env: GIT_ENV }).trim();
-// Fed through stdin; gitSync kills a command that does not finish within GIT_TIMEOUT_MS and names it (DD-297).
-const gitIn = (cwd: string, input: string, ...args: string[]) => gitSync(['-C', cwd, ...args], { env: GIT_ENV, input }).trim();
+// Fed through stdin; gitSync kills a command that does not finish within GIT_TIMEOUT_MS and names it and its
+// directory, so the directory goes as cwd rather than -C (DD-297).
+const gitIn = (cwd: string, input: string, ...args: string[]) => gitSync(args, { cwd, env: GIT_ENV, input }).trim();
 
 // The pinned copy of koine's metadata.md (DD-234: the cases do not read the page as it is now).
 const METADATA = readFileSync(new URL('../fixtures/ledger/metadata.md', import.meta.url), 'utf8');
