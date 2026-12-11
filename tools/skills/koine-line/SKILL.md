@@ -2,7 +2,7 @@
 
 # koine-line：推进任务
 
-这里只有步骤与链接，规则以链接到的页面为准。链接文字是 koine 仓库内的路径：到任务的 worktree 里按这个路径打开，或用 `git -C <koine 主 checkout> show origin/main:<路径>` 读；别从本文件所在的目录出发解析相对链接，经 `Calculator/.claude/skills/` 解析会打开 `Calculator/` 下另一份同名文件。安装、更新与各账号的加载核对见 [`tools/skills/README.md`](../README.md)。项目组的 `~/Documents/Repository/projects/calculator/AGENTS.md` 不在仓库中、不能链接，用到它的步骤写出这个路径与其中的节名。标“仓库中还没有权威页”的步骤，所用规则登记在该步链接的发现登记中。
+这里只有步骤与链接，规则以链接到的页面为准。链接文字是 koine 仓库内的路径：到任务的 worktree 里按这个路径打开，或用 `git -C <koine 主 checkout> show origin/main:<路径>` 读；别从本文件所在的目录出发解析相对链接，经 `/Volumes/Repository/.claude/skills/` 或兼容入口 `Calculator/.claude/skills/` 解析，打开的是该开工目录下的同名路径（如它的 `AGENTS.md`），不是 koine 中的文件。安装、更新与各账号的加载核对见 [`tools/skills/README.md`](../README.md)。项目组的 `~/Documents/Repository/projects/calculator/AGENTS.md` 不在仓库中、不能链接，用到它的步骤写出这个路径与其中的节名。标“仓库中还没有权威页”的步骤，所用规则登记在该步链接的发现登记中。
 
 ## 两种写法
 
