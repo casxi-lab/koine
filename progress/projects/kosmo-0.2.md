@@ -26,7 +26,7 @@
 | --- | --- | --- | --- |
 | kosmo/0.2/F00/T00 | IN PROGRESS | NOT RUN | 批 1 进行中（D1–D3）；纳入 0.1 的 [UD-59](kosmo-0.1.md#发现登记)；见 [开工记录](../history/kosmo/2026-12-10-f00-t00-start.md) |
 | kosmo/0.2/F00/T01 | PLANNED | NOT RUN | 未开工 |
-| kosmo/0.2/F00/T02 | IN PROGRESS | NOT RUN | 已开工（[开工记录](../history/kosmo/2026-12-10-f00-t02-start.md)）；批 1 待 D1、D2（含 D5 文档），批 2 待 D3–D5；纳入 0.1 的 [UD-116](kosmo-0.1.md#已处置) |
+| kosmo/0.2/F00/T02 | IN PROGRESS | NOT RUN | 批 1 已合并（[开工](../history/kosmo/2026-12-10-f00-t02-start.md)、[批 1](../history/kosmo/2026-12-10-f00-t02-batch1.md)，kosmo#72→`kosmo@94b27902`）；已勾 D1、D2（落 D5 文档），批 2 待 D3–D5（[UD-116](kosmo-0.1.md#已处置)） |
 | kosmo/0.2/F00/T03 | PLANNED | NOT RUN | 未开工；承接 0.1 的 [UD-53、UD-55](kosmo-0.1.md#发现登记) |
 | kosmo/0.2/F01/T00 | PLANNED | NOT RUN | 未开工 |
 | kosmo/0.2/F01/T01 | PLANNED | NOT RUN | 未开工 |
@@ -61,7 +61,7 @@
 
 1. `kosmo/0.2/F00/T00`（活动，已开工）：批 1，D1–D3；剩余预算 S，1 PR，用 0。
 2. `kosmo/0.2/F00/T01`（活动，未开工）：本批判据待开工记录；剩余预算 M，≤2 PR，用 0。
-3. `kosmo/0.2/F00/T02`（活动，已开工）：批 1，D1、D2；剩余预算 M，≤2 PR，用 0。
+3. `kosmo/0.2/F00/T02`（活动，已开工）：批 2，D3–D5；剩余预算 M，≤2 PR，用 1。
 4. `kosmo/0.2/F02/T00`（可执行，不在活动位）：本批判据待开工记录；剩余预算 M，≤3 PR，用 0。
 5. `kosmo/0.2/F05/T00`（可执行，不在活动位）：本批判据待开工记录；剩余预算 S，1 PR，用 0。
 
