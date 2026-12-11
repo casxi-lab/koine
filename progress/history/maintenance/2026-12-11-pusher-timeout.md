@@ -49,7 +49,18 @@ resolves: [DD-315, OD-D479]
 
 ## 检查
 
-〔待填：检查结果〕
+代码与测试定于 koine@`e728986a`，之后的提交不改 `atlas/`。检查在 koine@`902aa985` 上运行，重任务经 `heavy.sh --short`，TMPDIR 在工件目录下，日志在工件目录 `fix/checks/902aa985/`；其后的提交只改本节，最终 head 上同一组检查重跑（PR 正文）：
+
+| 检查 | 结果 |
+| --- | --- |
+| `git diff --check origin/main...HEAD`（origin/main koine@`de4fe80d`，合并基 koine@`c9654fde`） | 无输出 |
+| `cd atlas/deploy && python3 -m unittest discover -s tests -t . -v` | 131 例都通过（新文件 6 例，停止信号一例分 SIGTERM、SIGINT、SIGHUP、SIGQUIT 四个子例）；新文件再连跑 3 次都通过；跑完没有留下测试起的进程 |
+| 反证：koine@`e728986a` 的 `atlas/deploy` 以 `git archive` 取三份副本，各去掉一处修复（工件目录 `fix/counterproof/`，脚本 `fix/scripts/make_counterproof.py`），跑新文件 | R1（停止也记失败）：停止信号一例四个子例都在“没有 `failures.json`”处失败；R3（`STOP_SIGNALS` 去掉 SIGQUIT）：SIGQUIT 子例“grandchild … still runs”；R4（去掉改抛）：新例得到 `PushError`。复核 1 之前对 koine@`c9654fde` 写法的反证（7 处失败）见工件目录 `writer/counterproof/` |
+| `plutil -lint` 模板（本轮未改） | OK |
+| `ci-extract --rev 902aa985…`（第一父 koine@`e728986a`） | 抽取器 exit 0，error 0；5 条 warning 与登记表相符 |
+| `--worktree` 数据包，查本记录、状态页、DD-315、OD-D479 | 本记录只有 `record-size`（info，超过 8 KiB）；其余没有诊断；OD-D479 读作 decided、决定者为本记录，DD-315 读作 resolved |
+
+本机是 macOS；`check` 与 `atlas-image.yml` 在 ubuntu 上跑同一组 deploy 测试，新测试只用 POSIX 的进程组、`ps` 与 `setitimer`。
 
 ## 审查
 
