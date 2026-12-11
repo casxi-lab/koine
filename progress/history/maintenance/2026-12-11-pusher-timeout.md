@@ -46,7 +46,18 @@ resolves: [DD-315, OD-D479]
 
 ## 检查
 
-〔待填：检查结果〕
+在 koine@`8a9b84e5` 上运行，重任务经 `heavy.sh --short`，TMPDIR 在工件目录下，日志在工件目录 `writer/checks/8a9b84e5/`；其后的提交只改本记录，最终 head 上同一组检查重跑（PR 正文）：
+
+| 检查 | 结果 |
+| --- | --- |
+| `git diff --check origin/main...HEAD` | 无输出 |
+| `cd atlas/deploy && python3 -m unittest discover -s tests -t . -v` | 130 例都通过（新文件 5 例，其中停止信号一例分 SIGTERM、SIGINT、SIGHUP 三个子例）；跑完没有留下测试起的进程 |
+| 反证：`pusher.py` 换回 koine@`c9654fde` 的写法（只把 `run_review` 的 3600 换成 `REVIEW_TIMEOUT`，并补上测试读的几个名字；工件目录 `writer/counterproof/pusher-counterproof.py`，SHA-256 `e55150616731e58fa6329faaf0981c8b418ebfc716cd5be3f5ccfa763a0901bb`），`python3 -m unittest tests.test_pusher_processes -v` | 7 处失败：两例时限、`KeyboardInterrupt` 一例与停止信号的三个子例都是“grandchild … still runs”，信号处理一例是处理没有装上；换回修复后 5 例都通过（`writer/counterproof/counterproof-2.log`） |
+| `plutil -lint` 模板 | OK |
+| `ci-extract --rev 8a9b84e5…`（第一父 koine@`1ebef786`） | 抽取器 exit 0，error 0；5 条 warning 与登记表相符 |
+| `--worktree` 数据包，查本记录与状态页 | 状态页没有诊断；本记录只有 `record-size`（info，超过 8 KiB）；OD-D479 读作 decided、决定者为本记录、不带任务，DD-315 读作 resolved。`atlas/deploy/` 不在语料中 |
+
+本机是 macOS；`check` 与 `atlas-image.yml` 在 ubuntu 上跑同一组 deploy 测试，新测试只用 POSIX 的进程组、`ps` 与 `setitimer`。
 
 ## 审查
 
