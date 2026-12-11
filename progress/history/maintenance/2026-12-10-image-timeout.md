@@ -42,7 +42,7 @@ resolves: [OD-D443, DD-299]
 
 没有读这个作业时限的测试（见[改法](#改法)）；`atlas/` 不改，全量 vitest 不在本机跑。其后的提交只改本记录。
 
-koine#1124 合并（koine@`87c127ea`）之后，项目会话把 main 合进分支（koine@`c39c1ae5`），状态页三处冲突照编号两边各取：“已决定”OD-D443 在 OD-D446 之前；发现登记去掉 OPEN 的 DD-299、留 DD-300、DD-301；“已处置”依次为 DD-290、DD-295、DD-299。在该提交上重跑 diff-check、typecheck、`--worktree` 数据包（error、warning、`gate-*`、`active-slot-mismatch`、`next-step-shape` 都为 0）、merge-tree 与 `ci-extract`，都过（工件目录 `checks-coord/c39c1ae5/`）；其后只改本记录。
+koine#1124 合并（koine@`87c127ea`）之后，项目会话把 main 合进分支（koine@`c39c1ae5`），状态页三处冲突照编号两边各取：“已决定”OD-D443 在 OD-D446 之前；发现登记去掉 OPEN 的 DD-299、留 DD-300、DD-301；“已处置”依次为 DD-290、DD-295、DD-299。在该提交上重跑 diff-check、typecheck、`--worktree` 数据包（error、warning、`gate-*`、`active-slot-mismatch`、`next-step-shape` 都为 0）、merge-tree 与 `ci-extract`，都过（工件目录 `checks-coord/c39c1ae5/`）。koine#1128 合并（koine@`87fe0e25`）之后又合进 main（koine@`37dc00e7`，没有冲突），同一组检查重跑都过（`checks-coord/37dc00e7/`）；其后只改本记录。
 
 ## 审查
 
