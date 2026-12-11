@@ -1,6 +1,6 @@
 # kosmo 0.2 阶段：当前状态
 
-- 更新时间：2026-12-10（America/Los_Angeles）。
+- 更新时间：2026-12-11（America/Los_Angeles）。
 - 范围、依赖、完成判据、阶段门与 [推进队列](../../plans/kosmo-0.2.md#推进队列) 见 [0.2 阶段计划](../../plans/kosmo-0.2.md)；项目总则、护栏子集与评审分级见 [kosmo 交付计划](../../plans/kosmo.md)；0.3–1.0 的版本与子功能见 [目标全集](../../plans/kosmo-target-scope.md)；0.1 的状态与发现见 [0.1 阶段状态](kosmo-0.1.md)。
 - 规则：状态值的含义见 [跟踪约定](../../docs/governance/tracking.md#工作状态与验证结果)，开工、停止与记录规则见 [任务边界与防扩张规则](../../docs/governance/task-scoping.md)。状态行第 4 列不超过 300 个字符，只写判据勾选、批次、阻塞与链接，不写队列位次（以推进队列为准），叙述放在历史记录。里程碑行的工作状态、验证结果与说明由任务行推出，“下一步”每项只写 Task ID、本批判据与剩余预算，写法见 [文档元数据](../../docs/governance/metadata.md#计划与状态页的表)。
 
@@ -15,7 +15,7 @@
 | kosmo/0.2/F02 | IN PROGRESS | NOT RUN | 一行编辑的撤销；1 个任务；T00 IN PROGRESS |
 | kosmo/0.2/F03 | PLANNED | NOT RUN | 弹出层、菜单与对话框；4 个任务 |
 | kosmo/0.2/F04 | PLANNED | NOT RUN | 命令面板与帧时钟；2 个任务 |
-| kosmo/0.2/F05 | IN PROGRESS | NOT RUN | 跨客户端复制粘贴；2 个任务；T00 IN PROGRESS |
+| kosmo/0.2/F05 | IN PROGRESS | NOT RUN | 跨客户端复制粘贴；2 个任务；T00 COMPLETE |
 | kosmo/0.2/F06 | PLANNED | NOT RUN | 受信呈现与逻辑输出；2 个任务 |
 | kosmo/0.2/F07 | PLANNED | NOT RUN | 重连；1 个任务 |
 | kosmo/0.2/F08 | PLANNED | NOT RUN | 0.2 收尾；1 个任务 |
@@ -40,7 +40,7 @@
 | kosmo/0.2/F03/T03 | PLANNED | NOT RUN | 未开工；承接 0.1 的 [UD-99](kosmo-0.1.md#发现登记) |
 | kosmo/0.2/F04/T00 | PLANNED | NOT RUN | 未开工 |
 | kosmo/0.2/F04/T01 | PLANNED | NOT RUN | 未开工 |
-| kosmo/0.2/F05/T00 | IN PROGRESS | NOT RUN | 已开工（[开工记录](../history/kosmo/2026-12-10-f05-t00-start.md)）；批 1 待 D1–D4（D2 冻结 5 组，沿用决策 13）；纳入 0.1 的 [UD-53](kosmo-0.1.md#已处置)（与 `kosmo/0.2/F00/T03` 共同承接） |
+| kosmo/0.2/F05/T00 | COMPLETE | PASS | 批 1 全勾 D1–D4（D2 5/5，沿用决策 13，kosmo#76→`kosmo@4726ea4b`）；[UD-53](kosmo-0.1.md#已处置) 本半边完成维持 ABSORBED（待 `F00/T03` 结案）；[开工](../history/kosmo/2026-12-10-f05-t00-start.md)、[关闭](../history/kosmo/2026-12-11-f05-t00-close.md) |
 | kosmo/0.2/F05/T01 | PLANNED | NOT RUN | 未开工 |
 | kosmo/0.2/F06/T00 | PLANNED | NOT RUN | 未开工 |
 | kosmo/0.2/F06/T01 | PLANNED | NOT RUN | 未开工 |
@@ -61,9 +61,9 @@
 
 1. `kosmo/0.2/F00/T03`（活动，已开工）：批 1，D1–D5；剩余预算 M，≤2 PR，用 0。
 2. `kosmo/0.2/F02/T00`（活动，已开工）：批 1，D1–D3；剩余预算 M，≤3 PR，用 0。
-3. `kosmo/0.2/F05/T00`（活动，已开工）：批 1，D1–D4；剩余预算 S，1 PR，用 0。
-4. `kosmo/0.2/F03/T00`（可执行，不在活动位）：本批判据待开工记录；剩余预算 M，≤4 PR，用 0。
-5. `kosmo/0.2/F01/T03`（可执行，不在活动位）：本批判据待开工记录；剩余预算 M，≤3 PR，用 0。
+3. `kosmo/0.2/F03/T00`（活动，未开工）：本批判据待开工记录；剩余预算 M，≤4 PR，用 0。
+4. `kosmo/0.2/F01/T03`（可执行，不在活动位）：本批判据待开工记录；剩余预算 M，≤3 PR，用 0。
+5. `kosmo/0.2/F01/T04`（可执行，不在活动位）：本批判据待开工记录；剩余预算 M，≤3 PR，用 0。
 
 ## 待负责人决定
 
