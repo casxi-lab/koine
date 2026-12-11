@@ -2,7 +2,7 @@
 
 # koine-record：任务记录
 
-这里只有步骤与链接，规则以链接到的页面为准。链接文字是 koine 仓库内的路径，在 koine 的任务 worktree 中打开（读法同 [`tools/skills/koine-line/SKILL.md`](../koine-line/SKILL.md) 开头一段）。记录交给工作流或子代理写时，提示中写什么、交回的结果怎样核对，见 [`docs/governance/tracking.md#一次工作的记录流程`](../../../docs/governance/tracking.md#一次工作的记录流程) 中“工作流与子代理也调用 skill”与“派出代理写明模型与推理等级”两条；已切换到台账的项目，代理不写台账，只交回写入工具的预演输出或草稿（同一节“写台账”一段）。手写工作态的步骤（第 4、6、9、10、12、15、18、20 步）按项目的切换状态分两句写，读法见 [`tools/skills/koine-line/SKILL.md#两种写法`](../koine-line/SKILL.md#两种写法)。
+这里只有步骤与链接，规则以链接到的页面为准。链接文字是 koine 仓库内的路径，在 koine 的任务 worktree 中打开（读法同 [`tools/skills/koine-line/SKILL.md`](../koine-line/SKILL.md) 开头一段）。记录交给工作流或子代理写时，提示中写什么、交回的结果怎样核对，见 [`docs/governance/tracking.md#一次工作的记录流程`](../../../docs/governance/tracking.md#一次工作的记录流程) 中“工作流与子代理也调用 skill”与“派出代理写明模型与推理等级”两条；在 Antigravity 中派代理时用 swarm 派，调用 `swarm` 工具、照对照表给每个 worker 定模型（规则在后一条，[`docs/decisions/0091-koine-antigravity-swarm.md`](../../../docs/decisions/0091-koine-antigravity-swarm.md)）；已切换到台账的项目，代理不写台账，只交回写入工具的预演输出或草稿（同一节“写台账”一段）。手写工作态的步骤（第 4、6、9、10、12、15、18、20 步）按项目的切换状态分两句写，读法见 [`tools/skills/koine-line/SKILL.md#两种写法`](../koine-line/SKILL.md#两种写法)。
 
 ## 五种记录都要做的
 
