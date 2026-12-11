@@ -10,7 +10,7 @@
 
 | ID | 工作状态 | 验证结果 | 说明 |
 | --- | --- | --- | --- |
-| kosmo/0.2/F00 | COMPLETE | PASS | 登记、决策与基座；4 个任务全部 COMPLETE（T00–T03） |
+| kosmo/0.2/F00 | COMPLETE | PASS | 登记、决策与基座；4 个任务；T00–T03 COMPLETE |
 | kosmo/0.2/F01 | PLANNED | NOT RUN | 锁定面增补与可信核心；5 个任务 |
 | kosmo/0.2/F02 | IN PROGRESS | NOT RUN | 一行编辑的撤销；1 个任务；T00 IN PROGRESS |
 | kosmo/0.2/F03 | PLANNED | NOT RUN | 弹出层、菜单与对话框；4 个任务 |
