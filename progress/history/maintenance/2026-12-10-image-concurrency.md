@@ -2,7 +2,7 @@
 kind: maintenance
 date: 2026-12-10
 findings: [DD-299]
-resolves: [OD-D437]
+resolves: [OD-D437, DD-295]
 ---
 
 # 2026-12-10：镜像工作流在 main 上按提交分组、不取消（OD-D437，DD-295）
@@ -72,3 +72,15 @@ resolves: [OD-D437]
 ## 告知
 
 本 PR 改共享页面 `progress/projects/koine-0.3.md`（“已决定”加 OD-D437 一行，DD-295 一行的“建议归属”末尾加一句）。照 [koine 交付计划](../../../plans/koine.md#任务行与执行) 的“共享页面的改动”，开 PR 时与合并之前由项目会话告知 krepi、kalyx、kosmo、kyto 与 krino 的项目会话：各项目正在写的记录不受影响；合并之后 main 上的镜像运行不再互相取消，每个触发它的合并提交都有自己的镜像。
+
+## 追加：DD-295 的回读（2026-12-10）
+
+照上文 [DD-295 的处置](#dd-295-的处置)，koine#1123 合并（koine@`4c793c27`）之后，项目会话以 GET 回读了它在 main 上的镜像运行，各项都与该节所写相符：
+
+- 运行 48691942919：`event` 为 `push`，`head_branch` 为 `main`，`head_sha` 为 `4c793c27a6ab834b600f70e9cddd3608d79126b0`（koine#1123 的合并提交），`path` 为 `.github/workflows/atlas-image.yml`，`run_attempt` 为 1（没有重跑）；结论 success，2026-12-11T01:39:40Z 起，01:58:12Z 止。
+- 作业 `image`（149669311606，success，01:39:47Z–01:58:12Z）：“Check the publication inputs”与“Publish the tested image and record its digest”两步都是 success，不是 skipped。
+- 作业日志第 12,180 行：`4c793c27a6ab834b600f70e9cddd3608d79126b0: digest: sha256:a5f7b6ca8308310ae04b63299c5f232fc35032bbb3de2a9930bafc2a5f6e0333`。
+- 注解 0 条，作业日志中也没有“Canceling since”。
+- 读数在项目组工件目录 `koine-03/maint-image-concurrency/readback-4c793c27/`，各原始文件列在其 `SHA256SUMS`（SHA-256 `da2f1d53477ec5d392237600c6db780de0c29b6749af9924c41e50e164f009f5`）。第一次取作业日志被 `gh` 拒绝（响应含终端转义序列，`job-image.refused.txt`），以 `--allow-escape-sequences` 重取；摘要 `readback.out` 的末三行由项目会话补写。
+
+据此 DD-295 记 RESOLVED，YAML 头的 `resolves` 末尾加 DD-295；上文各节不改。本节由 OD-D443 的维护 PR 追加（[维护记录](2026-12-10-image-timeout.md)）。
