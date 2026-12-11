@@ -44,7 +44,7 @@ resolves: [OD-D441, DD-297]
 | vitest 全跑（`LEDGER_NATIVE_REQUIRED=1`，短 TMPDIR） | 165 个文件中 164 个通过、1 个跳过；2,696 例中 2,693 个通过、3 个跳过、没有失败；356 s，没有挂起 |
 | 读状态页的 `tests/stages/stages.test.ts` 与新测试 | 94 个通过 |
 | `ci-extract`：自己的克隆中以 main 的 koine@`4c793c27` 为第一父合本分支（模拟合并 `085f0616`） | 通过，warning 5 条与登记表相符 |
-| merge-tree | 对 main 与 koine#1125 无冲突；对 koine#1124（head `648056bf`）在状态页“已处置”的末尾冲突：两边各加一行，后合并的一方照编号两行都留，DD-290 在 DD-297 之前 |
+| merge-tree（开着的 PR 取 2026-12-11T02:21Z 的 head） | 对 main 与 koine#1125 无冲突；对 koine#1124（`648056bf`）与 koine#1126（`29d0d6f2`）都在状态页冲突：前者在“已处置”末尾加 DD-290，后者加 OD-D443、把 DD-295、DD-299 移到“已处置”。后合并的一方照编号两边都留：OD-D441 在 OD-D443 之前；发现登记去掉 DD-295、DD-297、DD-299；“已处置”末尾依次为 DD-290、DD-295、DD-297、DD-299 |
 
 ## 审查
 
