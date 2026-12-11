@@ -1,0 +1,3 @@
+kind	level	component	line	condition	scope	display_rule	display_test	reading	roundtrip_test	encoding	note
+real-algebraic	答案（`Answer::RealAlgebraic`）	实根与代数数	answer	无	无	契约“Display”一节：有理数写有理数文本；无理数写 `root(m, k)`，`m` 为以 `x` 书写的首一最小多项式规范项文本、`k` 为 0 起始实根下标（单行可见 ASCII）	T17	输入文法可读回（`root(p, k)`）	T18、T12	值模型与编码在 0.3（X5/X7）	`alg`、`alg-root`、`radical`、`alg-at` 命令的实代数数结果；`docs/semantics.md` 值种类表第 17 项答案
+algebraic-constant	项中的形状（`TermKind::Constant`，实代数常量）	项核心 / 实根与代数数	value 或 answer（项内）	无	无	项核心契约“Display”一节：写为 `root(m, k)`，`m` 为以 `x` 书写的首一最小多项式规范项文本、`k` 为 0 起始实根下标（单行可见 ASCII）；无闭式表示的次数 >= 3 非二项式实代数数	T17	输入文法可读回（`root(p, k)`）	T18、T12	值模型与编码在 0.3（X5/X7）	`src/command/tests.rs` `shape_kinds(TermKind::Constant)` 扩为 `["constant", "algebraic-constant"]`；`docs/semantics.md` 值种类表共 30 行
