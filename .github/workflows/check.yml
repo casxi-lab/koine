@@ -1,9 +1,10 @@
 # koine 仓库的必过检查：一个作业 check，规则集只要求它（ADR-0086）。仓库根不再有 Python 检查（scripts/ 与
 # requirements.txt 已删，不建 .venv）；文档的检查都是 atlas/ 抽取器的诊断。作业读 github.sha：PR 上是 GitHub
-# 为它建的测试合并提交（第一父为 main 的头，第二父为 PR 的 head），推送时是推送到 main 的提交；不按改动的路径
-# 跳过任何一步，每次都运行：
-#   - 对本次改动的 git diff --check：PR 上只看 PR 自身的改动（PR 基点与 head 的合并基到第二父），推送时为推送
-#     之前的提交到所读的提交；
+# 为它建的测试合并提交（第一父为 main 的头，第二父为 PR 的 head），合并队列中（merge_group，OD-D461）是队列为
+# 这个 PR 建的合并提交（第一父为 main 的头或队列中排在它前面的一项，第二父为 PR 的 head），推送时是推送到 main
+# 的提交；不按改动的路径跳过任何一步，每次都运行：
+#   - 对本次改动的 git diff --check：PR 上只看 PR 自身的改动（PR 基点与 head 的合并基到第二父），合并队列中为
+#     第一父到所读的提交，推送时为推送之前的提交到所读的提交；
 #   - atlas/ 按锁文件安装、类型检查、台账代理的原生模块；
 #   - 抽取器（入口 atlas/ci/main.ts）与单元测试并行，单元测试以 vitest 分 3 片同时运行；
 #   - atlas/deploy 的服务器与推送程序测试。
@@ -18,13 +19,19 @@
 # action 按完整提交 SHA 钉住，注释写版本。
 name: check
 
+# merge_group：PR 进合并队列时 GitHub 发出（只有 checks_requested 一种），规则集要求的 check 在队列为它建的合并
+# 提交上运行，通过之后队列才把它合进 main（OD-D461）。
 on:
   pull_request:
+    branches: [main]
+  merge_group:
+    types: [checks_requested]
     branches: [main]
   push:
     branches: [main]
 
-# 同一 PR 的新推送取消旧 head 的运行；main 上的运行不取消。
+# 同一 PR 的新推送取消旧 head 的运行；main 上的运行与合并队列中的运行都按所读的提交分组（merge_group 没有
+# pull_request.number），不取消。
 concurrency:
   group: check-${{ github.event.pull_request.number || github.sha }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
@@ -77,7 +84,8 @@ jobs:
           EOF
 
       # 本次改动：PR 上是 PR 基点与 head（第二父）的合并基到 head；推送时是推送之前的提交到所读的提交，它不可用
-      # （新建分支或强制推送）时取第一父。之后各步在前一步失败时照常运行，一次运行报告全部失败。
+      # （新建分支或强制推送）时取第一父。合并队列中 event.before 为空，走最后一支：第一父（main 的头或队列中排在
+      # 前面的一项）到所读的提交，即这个 PR 合上去的改动。之后各步在前一步失败时照常运行，一次运行报告全部失败。
       - name: 对本次改动的 git diff --check
         env:
           PR_BASE: ${{ github.event.pull_request.base.sha }}
