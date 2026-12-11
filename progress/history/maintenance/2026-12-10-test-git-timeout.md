@@ -33,7 +33,7 @@ resolves: [OD-D441, DD-297]
 
 ## 检查
 
-vitest 全跑与演示在合 main 之前做：全跑在第一个提交 koine@`29eacf32` 上，其余在 koine@`a2b89c74` 上（日志在工件目录 `29eacf32/`、`a2b89c74/`）；合 main（koine@`e36bbcf7`）并照复核改正之后，下表其余各项在 koine@`87dc1740` 上重做，其后只改本记录（日志在工件目录 `fix/87dc1740/`）。重任务经 `heavy.sh`：
+vitest 全跑与演示在合 main 之前做：全跑在第一个提交 koine@`29eacf32` 上，其余在 koine@`a2b89c74` 上（日志在工件目录 `29eacf32/`、`a2b89c74/`）；合 main（koine@`e36bbcf7`）并照复核改正之后，下表其余各项在 koine@`87dc1740` 上重做；koine#1126 合并（koine@`68d77f19`）之后再合 main（koine@`54d455dd`，状态页照编号解三处：OD-D441 在 OD-D443 之前，发现登记去掉 OPEN 的 DD-295、DD-297，“已处置”依次为 DD-295、DD-299、DD-297），diff-check、typecheck、`--worktree` 数据包、merge-tree 与 `ci-extract` 重跑都过；其后只改本记录（日志在工件目录 `fix/87dc1740/`）。重任务经 `heavy.sh`：
 
 | 检查 | 结果 |
 | --- | --- |
