@@ -39,7 +39,7 @@ basis: [progress/history/kosmo/2026-12-10-f00-t03-start.md]
   - 落实 [ADR-0033](0033-kosmo-long-term-plan.md) 决策 31 的 L4/L6/L7/L8/L10/L12 锁定面规则与 B21 字体许可规则（`UD-55`）。
   - 与 [ADR-0089](0089-kosmo-gui-threat-model.md) 的 `DEC-01`（外层受信呈现）、`DEC-03`（剪贴板整份封存）与 `DEC-04`（预留 `Capture` 槽位 `Bind` 返回 `Unsupported`）一致；不改 ADR-0089 正文与页首注记。
   - 交付 `kosmo/0.2/F00/T03` D1–D5（批 1）；对 `OD-U118` 作出结论。
-- 基线：`koine@f9a7a436`（含 `koine#1147` 开工记录合并提交 `koine@32c64bae`）；`kosmo@4726ea4b`（相对开工基线 `kosmo@bba58eb5`，`docs/architecture.md` `Framework`/`Rendering`/`Display stack` 目标行号、`layout.toml` 及 `display/compositor/src/compose.rs:26` 均 0 偏移）。
+- 基线：`koine@f9a7a436`（含 `koine#1147` 开工记录合并提交 `koine@32c64bae`）；`kosmo@4726ea4b`（相对开工基线 `kosmo@bba58eb5`，`docs/architecture.md` `Framework`/`Rendering`/`Display stack` 目标行号、`layout.toml` 及 `kosmo@4726ea4b:display/compositor/src/compose.rs:26` 均 0 偏移）。
 - 公开性：本 ADR 在私有的 koine 仓库中。批 2（D6）写入公开仓库 `kosmo` 的 `docs/architecture.md` 框架与显示栈两节须用纯技术英文，不出现计划、任务、ADR、提案、锁定面或目标全集代码编号，不出现私有仓库名，推送前做 0 命中检索且相对链接失效为 0。
 
 ## 背景
@@ -153,7 +153,7 @@ basis: [progress/history/kosmo/2026-12-10-f00-t03-start.md]
 10. **L4、L10、L12 核对与 L6–L8 锁定面写定（L10 负责人已定：`OD-U118` `DEC-05` (a)；L4/L12 规则推出，依据 `OD-U116`、`LOCK-01`、`RD-07`）。**
     - **L4（事件记录，`ADR-0043` 决策 19）——不改。** `InputRecord`、`RecordBody`、`KeyEvent`、`KeyAction`、`ModSet(u16)` 与 `MonoTime` 在 0.2 零结构变动；新增 `NamedKey` `10..=13` 严格遵循 L4 既有只增编号规则（`koine@f9a7a436:docs/decisions/0043-kosmo-edit-structure-versions-jobs-events.md:151`）；指点/触摸字段留目标全集 0.8 的 K10。
     - **L10（设备端口与客户端传输，`ADR-0051` 决策 33–38、45–47）——不改（`OD-U118` `DEC-05` (a)）。** `DisplayDevice`（已含 `MAX_OUTPUTS = 4`、`OutputId`、`EpochChanged`、`HolderLost`）、`InputDevice`、`StopPort` 与 `ClientTransport` 6 个方法均保持不变；`F07/T00` 的客户端重连循环经 `ClientTransport` trait 之外的重连工厂闭包（如 `FnMut() -> Result<T, TransportError>`）构造新会话连接并完成 L8 `Session` v2 重连握手，测试中由 `ChannelTransport` 工厂返回新回环通道。
-    - **L12（键位表引擎与停止键服务器一段，`ADR-0051` 决策 39–44）——兼容增补 `HOST_US` 4 个滚动键；停止键与层状态机不变。** `ADR-0051` 决策 43.1 因 0.1 无消费者未收入上下与翻页键；0.2 为 `kosmo/0.2/F03/T03`（`UD-99`）在 `display/server/src/keymap.rs` `HOST_US` 兼容增补 4 条 `TimingKind::Repeat` 映射：
+    - **L12（键位表引擎与停止键服务器一段，`ADR-0051` 决策 39–44）——兼容增补 `HOST_US` 4 个滚动键；停止键与层状态机不变。** `ADR-0051` 决策 43 第 1 点因 0.1 无消费者未收入上下与翻页键；0.2 为 `kosmo/0.2/F03/T03`（`UD-99`）在 `display/server/src/keymap.rs` `HOST_US` 兼容增补 4 条 `TimingKind::Repeat` 映射：
       - `0x07:0x52`（Up Arrow）→ `KeyMeaning::Named(NamedKey::UP)`（`10`）
       - `0x07:0x51`（Down Arrow）→ `KeyMeaning::Named(NamedKey::DOWN)`（`11`）
       - `0x07:0x4B`（Page Up）→ `KeyMeaning::Named(NamedKey::PAGE_UP)`（`12`）
