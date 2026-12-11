@@ -1,7 +1,7 @@
 ---
 kind: adr
 date: 2026-12-11
-status: proposed
+status: accepted
 projects: [kosmo]
 relations:
   - {type: supplements, adr: ADR-0045, part: "补充 0.2 框架平台接口（L6）与带透明度的像素格式（L7）"}
@@ -16,9 +16,9 @@ basis: [progress/history/kosmo/2026-12-10-f00-t03-start.md]
 
 # ADR-0090：kosmo 显示栈与框架的 0.2 补充
 
-- 日期：2026-12-11（America/Los_Angeles）；负责人的设计选型决定作于 2026-12-11（`OD-U118`）。
-- 编号：0090。写作与开 PR 前第 1 次四源复查时，`origin/main`（`koine@f9a7a436`）上最大编号为 0089（[ADR-0089](0089-kosmo-gui-threat-model.md)）；当前开放 PR 仅 `koine#1153` 与 `koine#1154`（均不含 ADR），远端分支与本机各 worktree 均无占用 0090 或更高编号的草稿（`台账生效表` 为空，按旧规查空号）。检查脚本要求编号连续，合并之前再复查一次，先合并者取号；若被占用，本 ADR 顺延并在同一 PR 内替换全部引用。
-- 状态：提案待负责人最终批准（`q-09` 批准后于合并前将 YAML 头 `status` 改为 `accepted`）。标“负责人已定（`OD-U118`，`DEC-0x`）”或“负责人已定（`OD-U116` / `OD-U117`）”的各条直接来自对应决定；标“规则推出”的各条由已定输入、冻结的开工附表及既有 ADR 推出。
+- 日期：2026-12-11（America/Los_Angeles）；负责人的决定作于 2026-12-11。
+- 编号：0090。写作与开 PR 前复查时，`origin/main`（`koine@f9a7a436`）上最大编号为 0089（[ADR-0089](0089-kosmo-gui-threat-model.md)）；当前开放 PR 仅 `koine#1153`、`koine#1154` 与 `koine#1155`（均不含 ADR），远端分支与本机各 worktree 均无占用 0090 或更高编号的草稿（`台账生效表` 为空，按旧规查空号）。检查脚本要求编号连续，合并之前再复查一次，先合并者取号；若被占用，本 ADR 顺延并在同一 PR 内替换全部引用。
+- 状态：已采纳（已完成级 0 独立复核与负责人 `q-09` 最终批准）。标“负责人已定（`OD-U118`，`DEC-0x`）”或“负责人已定（`OD-U116` / `OD-U117`）”的各条直接来自对应决定；标“规则推出”的各条由已定输入、冻结的开工附表及既有 ADR 推出。
 - 后续变更：暂无。
 - 依据：回答原文与题稿保存在项目组工件目录（不入库）：
   1. `OD-U118`（`artifacts/kosmo/owner-answers/owner-answers-kosmo-20261211T1723Z.json`，SHA-256 `d13ef72b8a50030ea38f5b8f554455484242d1ad0c5341173b1d377604f4a585`，`answered_before` `2026-12-11T17:21:50Z`；题稿 `artifacts/kosmo/0.2-wave2/q-08-wave2-decisions.md`，SHA-256 `2c0af6ba9138ee75e54340c9b047cedb0247d7e97bec7f072dffef81dfb52834`），本任务 5 项设计选型均选推荐项：
@@ -27,11 +27,13 @@ basis: [progress/history/kosmo/2026-12-10-f00-t03-start.md]
      - Q3 / `DEC-03`（推荐项）：`(Recommended) 单对象 13 Clipboard 对齐 ADR-0089 DEC-03 整份封存 + Dialog 归 AppView v2（12 Popup、13 Clipboard、14 Output、15 FrameCredit、16 PresentationFeedback、17 Capture 预留）`
      - Q4 / `DEC-04`（推荐项）：`(Recommended) Session v2 单帧上限提至 8_192 B（v1 保持 512 B），剪贴板整份快照内联为有界帧段，L6-02 MAX_CLIPBOARD_BYTES 同步定为 4_096 B`
      - Q5 / `DEC-05`（推荐项）：`(Recommended) L10 ClientTransport 保持“不改”（重连工厂闭包置于 trait 外），且 L6 同轮内 RegionGen 递增后丢弃该轮剩余缓冲键`
-     - （同份回答文件另含 Q6 执行安排与 Q7 `kosmo/0.2/F02/T00` 粒度选型，不属于本 ADR 技术条款。）
-  2. 前置负责人决定：`OD-U116`（[0.2 实例化记录](../../progress/history/kosmo/2026-12-09-0.2-instantiation.md)：`ADR-0051` 决策 13 沿用、L4/L10/L12 一并写入本 ADR）与 `OD-U117`（[ADR-0089](0089-kosmo-gui-threat-model.md)：`DEC-01` 受信呈现单列外层、`DEC-03` 剪贴板整份封存、`DEC-04` 预留 `Capture` 协议槽位且 `Bind` 返回 `Unsupported`）。
-  3. 任务行 `kosmo/0.2/F00/T03`（`koine@f9a7a436:plans/kosmo-0.2.md:291`）、[开工记录](../../progress/history/kosmo/2026-12-10-f00-t03-start.md)（`koine#1147`）及 4 份冻结附表：`progress/data/kosmo-0.2/f00-t03-d1-l6.tsv`（6 行，SHA-256 `897b53d834642430961f8da8f60a27b5519ae5af66f92634402c57aba9c56196`）、`f00-t03-d3-l8.tsv`（17 行，SHA-256 `d28dfb8d7b48fb85fcfb41cebd2459af26dbb4c6f8ab24a67f9ae9533173437d`）、`f00-t03-decisions.tsv`（8 行，SHA-256 `f5f899f82eec5ce60cd13f04ef991df6655612c4016333521509708ed28c4db0`）、`f00-t03-readings.tsv`（10 行，SHA-256 `8ca343c3d458f04a1044f6dd995737798bc2b6723386ffd972476d11bdeb1790`）。
-  4. `UD-55` OFL-1.1 开工核对详卷：`artifacts/kosmo/0.2-f00-t03/ud55-ofl11-audit.md`（SHA-256 `ddf23d17ee38cd6e9f221700fbed48e218252bb6dd9c9c9c5aa8fb66eae09800`，不入库）。
-  5. 既有决定：[ADR-0033](0033-kosmo-long-term-plan.md)（锁定面归属表与 B21）、[ADR-0043](0043-kosmo-edit-structure-versions-jobs-events.md)（L4 事件记录与 `NamedKey` 编号规则）、[ADR-0045](0045-kosmo-framework-rendering-determinism.md)（L6 平台接口与 L7 渲染/像素格式）、[ADR-0051](0051-kosmo-display-stack.md)（L8 协议 v0、决策 13/17/27/43、L10/L12 与复核条件第 2、14 条）、[ADR-0089](0089-kosmo-gui-threat-model.md)（L9 GUI 威胁模型与可信基）。
+     - （同份回答文件另含与本 ADR 技术条款无关的题项，不录于此。）
+  2. `q-09` 最终批准（`artifacts/kosmo/owner-answers/owner-answers-kosmo-20261211T1754Z.json`，SHA-256 `a4a8bcfc17cb1d5bd5849e6d4adeb08374b1851558d2a861a08f8c8d60c50fb4`，`answered_before` `2026-12-11T17:54:51Z`；题稿 `artifacts/kosmo/0.2-wave2/q-09-adr0090-approve.md`，SHA-256 `37fa1e011b507610cf8adf93d5b2e3c90e63a4203d6ae12896da213a1292a73d`）：
+     - Q1（推荐项）：批准 `ADR-0090`（`OD-U118`），改为 `accepted` 并清除 2 条页首 `info`，开 PR 前与合并前双查 `0090` 空号、CI 通过后由会话合并，随即推进 `F00/T03` 批 2（`kosmo` 架构文档与关闭记录）。（同份回答文件另含与本 ADR 无关的题项，不录于此。）
+  3. 前置负责人决定：`OD-U116`（[0.2 实例化记录](../../progress/history/kosmo/2026-12-09-0.2-instantiation.md)：`ADR-0051` 决策 13 沿用、L4/L10/L12 一并写入本 ADR）与 `OD-U117`（[ADR-0089](0089-kosmo-gui-threat-model.md)：`DEC-01` 受信呈现单列外层、`DEC-03` 剪贴板整份封存、`DEC-04` 预留 `Capture` 协议槽位且 `Bind` 返回 `Unsupported`）。
+  4. 任务行 `kosmo/0.2/F00/T03`（`koine@f9a7a436:plans/kosmo-0.2.md:291`）、[开工记录](../../progress/history/kosmo/2026-12-10-f00-t03-start.md)（`koine#1147`）及 4 份冻结附表：`progress/data/kosmo-0.2/f00-t03-d1-l6.tsv`（6 行，SHA-256 `897b53d834642430961f8da8f60a27b5519ae5af66f92634402c57aba9c56196`）、`f00-t03-d3-l8.tsv`（17 行，SHA-256 `d28dfb8d7b48fb85fcfb41cebd2459af26dbb4c6f8ab24a67f9ae9533173437d`）、`f00-t03-decisions.tsv`（8 行，SHA-256 `f5f899f82eec5ce60cd13f04ef991df6655612c4016333521509708ed28c4db0`）、`f00-t03-readings.tsv`（10 行，SHA-256 `8ca343c3d458f04a1044f6dd995737798bc2b6723386ffd972476d11bdeb1790`）。
+  5. `UD-55` OFL-1.1 开工核对详卷：`artifacts/kosmo/0.2-f00-t03/ud55-ofl11-audit.md`（SHA-256 `ddf23d17ee38cd6e9f221700fbed48e218252bb6dd9c9c9c5aa8fb66eae09800`，不入库）。
+  6. 既有决定：[ADR-0033](0033-kosmo-long-term-plan.md)（锁定面归属表与 B21）、[ADR-0043](0043-kosmo-edit-structure-versions-jobs-events.md)（L4 事件记录与 `NamedKey` 编号规则）、[ADR-0045](0045-kosmo-framework-rendering-determinism.md)（L6 平台接口与 L7 渲染/像素格式）、[ADR-0051](0051-kosmo-display-stack.md)（L8 协议 v0、决策 13/17/27/43、L10/L12 与复核条件第 2、14 条）、[ADR-0089](0089-kosmo-gui-threat-model.md)（L9 GUI 威胁模型与可信基）。
 - 关系：
   - 补充 [ADR-0045](0045-kosmo-framework-rendering-determinism.md)（补充 0.2 框架平台接口 L6 与带透明度的像素格式 L7；不改 ADR-0045 正文与页首注记）。
   - 补充 [ADR-0051](0051-kosmo-display-stack.md)（补充 0.2 显示协议 v0 兼容追加 L8、受信呈现资产生成方式、UD-55 核对结论与 L10/L12 核对；不改 ADR-0051 正文与页首注记）。
@@ -238,7 +240,7 @@ basis: [progress/history/kosmo/2026-12-10-f00-t03-start.md]
 
 ## 执行与证据
 
-- 本 ADR 随 `kosmo/0.2/F00/T03` 批 1 PR 合入（预算 M，≤2 PR 中的第 1 个，级 0，经负责人 `q-09` 最终批准后将 `status` 改为 `accepted` 并合并）。同一 PR 包含批 1 记录 [2026-12-11-f00-t03-batch1.md](../../progress/history/kosmo/2026-12-11-f00-t03-batch1.md) 与 [0.2 阶段状态](../../progress/projects/kosmo-0.2.md)（任务行、下一步、已决定 `OD-U118`）。
+- 本 ADR 随 `kosmo/0.2/F00/T03` 批 1 PR 合入（预算 M，≤2 PR 中的第 1 个，级 0，已获负责人 `q-09` 最终批准并定为 `status: accepted`）。同一 PR 包含批 1 记录 [2026-12-11-f00-t03-batch1.md](../../progress/history/kosmo/2026-12-11-f00-t03-batch1.md) 与 [0.2 阶段状态](../../progress/projects/kosmo-0.2.md)（任务行、下一步、已决定 `OD-U118`）。
 - **给下游的输入（不改各任务判据，由对应任务开工记录照纳入）**：
   - `kosmo/0.2/F01/T00`（级 2）：按决策 4–6 交付 `L8-01`–`L8-17` 全部线格式、版本协商（v1 `512 B` / v2 `8_192 B`）、`12..=17`（含 `17 Capture` `Bind -> Unsupported`）、`7..=11` 预留消息与 `Bind -> Unsupported`、19 行 `wayland_table` 检查及 `IF-23` 再登记。
   - `kosmo/0.2/F01/T01`（级 2）：按决策 1–3 交付 `L6-01`–`L6-06`（含 `MAX_CLIPBOARD_BYTES = 4_096 B`、同轮 `RegionGen` 尾键丢弃）、无头后端与一致性套件、显示服务器后端冻结“不支持”清单，以及 `Rgba8Premul` Alpha 转换与光栅/合成金样（0.1 不透明金样不变）。
@@ -250,7 +252,7 @@ basis: [progress/history/kosmo/2026-12-10-f00-t03-start.md]
 
 ## 负责人的回答
 
-以下照录负责人经提问工具作出的 `OD-U118` 中属于本任务的技术选型决定（原文见项目组工件目录 `artifacts/kosmo/owner-answers/owner-answers-kosmo-20261211T1723Z.json`，SHA-256 `d13ef72b8a50030ea38f5b8f554455484242d1ad0c5341173b1d377604f4a585`，不入库）：
+以下照录负责人经提问工具作出的 `OD-U118` 中属于本任务的技术选型与最终批准决定（原文见项目组工件目录 `artifacts/kosmo/owner-answers/owner-answers-kosmo-20261211T1723Z.json`，SHA-256 `d13ef72b8a50030ea38f5b8f554455484242d1ad0c5341173b1d377604f4a585`，及 `owner-answers-kosmo-20261211T1754Z.json`，SHA-256 `a4a8bcfc17cb1d5bd5849e6d4adeb08374b1851558d2a861a08f8c8d60c50fb4`，不入库）：
 
 | 日期（LA） | 项 | 决策 | 所选（原文） | 备注 |
 | --- | --- | --- | --- | --- |
@@ -259,3 +261,4 @@ basis: [progress/history/kosmo/2026-12-10-f00-t03-start.md]
 | 2026-12-11 | `DEC-03` | 5、6 | `(Recommended) 单对象 13 Clipboard 对齐 ADR-0089 DEC-03 整份封存 + Dialog 归 AppView v2（12 Popup、13 Clipboard、14 Output、15 FrameCredit、16 PresentationFeedback、17 Capture 预留）` | 推荐项（`q-08` Q3） |
 | 2026-12-11 | `DEC-04` | 2、5、6 | `(Recommended) Session v2 单帧上限提至 8_192 B（v1 保持 512 B），剪贴板整份快照内联为有界帧段，L6-02 MAX_CLIPBOARD_BYTES 同步定为 4_096 B` | 推荐项（`q-08` Q4） |
 | 2026-12-11 | `DEC-05` | 2、10 | `(Recommended) L10 ClientTransport 保持“不改”（重连工厂闭包置于 trait 外），且 L6 同轮内 RegionGen 递增后丢弃该轮剩余缓冲键` | 推荐项（`q-08` Q5） |
+| 2026-12-11 | 最终批准 | 全文 | 批准 `ADR-0090`（`OD-U118`），改为 `accepted` 并清除 2 条页首 `info`，双查 `0090` 空号、CI 通过后由会话合并并推进 `F00/T03` 批 2（`kosmo` 架构文档与关闭记录） | 推荐项（`q-09` Q1） |
