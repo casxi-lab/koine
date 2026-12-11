@@ -8,7 +8,7 @@ resolves: [OD-D437]
 
 - 日期/时区：2026-12-10（America/Los_Angeles）。
 - 依据：负责人选推荐项 OD-D437（见[负责人的决定](#负责人的决定)）：开维护 PR，照 OD-D327 派，写作 1 + 复核 1；不对应任务行，不占活动位，不计入任何预算，检查与审查都过之后由项目会话合并；不写 ADR。先例：[OD-D413 的维护记录](2026-12-10-krino-colour.md)、[OD-D321、OD-D329 的维护记录](2026-12-08-reviews-and-deleted-paths.md)。
-- 执行：作者代理 1 名，分支 `koine/maint-image-concurrency`，基点 koine@`109434b5`（koine#1121 的合并，DD-295 已登记在 main 上），先用 Skill 工具调用 `koine-line` 与 `koine-record`；原始输出在项目组工件目录 `artifacts/doc-governance-2026-11-17/koine-03/maint-image-concurrency/`（不入库，下称工件目录）。
+- 执行：作者代理 1 名，分支 `koine/maint-image-concurrency`，从 koine@`109434b5`（koine#1121 的合并，DD-295 已登记在 main 上）建，开 PR 之前变基到 koine@`a2fbb575`（koine#1120 的合并），状态页的两处冲突照编号两边各取，先用 Skill 工具调用 `koine-line` 与 `koine-record`；原始输出在项目组工件目录 `artifacts/doc-governance-2026-11-17/koine-03/maint-image-concurrency/`（不入库，下称工件目录）。
 
 ## 问题
 
@@ -43,7 +43,18 @@ resolves: [OD-D437]
 
 ## 检查
 
-〔待填〕
+在本分支的 head 上运行（第一个提交 koine@`4f013edc` 之后只改本记录），重任务经 `heavy.sh --short`，日志在工件目录：
+
+| 检查 | 结果 |
+| --- | --- |
+| `git diff --check origin/main...HEAD` | 无输出 |
+| `npm run typecheck`、`native:build` | 通过 |
+| 工作流的语法 | `actionlint` 本机没有，NOT RUN；`yaml` 包读出的 `concurrency` 两个值即上文所写 |
+| `--worktree` 数据包 | error、warning、`gate-*`、`active-slot-mismatch`、`next-step-shape` 都为 0；本记录与状态页没有诊断；OD-D437 的决定者为本记录，不带任务；DD-295 仍为 OPEN |
+| `ci-extract`：克隆中以 main 的 koine@`a2fbb575` 为第一父合本分支 | 通过，warning 5 条与登记表相符 |
+| merge-tree | 对 main 无冲突；对在途的 koine#1122 在状态页冲突，见 PR 正文 |
+
+`atlas/` 的代码与测试不改，也没有测试读这个工作流，全量 vitest 不在本机跑。
 
 ## 审查
 
