@@ -4,6 +4,9 @@ name: Test, build and publish the server image
 # repository variables of the homelab-build casxi-atlas Step 3 bootstrap (GAR repository, keyless
 # publisher bound to main and this workflow); pull requests only test and build. Runs only when atlas/,
 # this file or docs/governance/metadata.md changes (the image carries the ledger spec built from it).
+# Runs are grouped as in check.yml: a pull request's new head cancels the run of its older head, but a
+# run on main is grouped by its commit and not cancelled, so a later merge neither cancels nor replaces
+# it and every merge commit that triggers this workflow gets its own image (DD-295, OD-D437).
 
 on:
   pull_request:
@@ -17,8 +20,8 @@ permissions:
   contents: read
 
 concurrency:
-  group: image-${{ github.ref }}
-  cancel-in-progress: true
+  group: image-${{ github.event.pull_request.number || github.sha }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   image:

@@ -4,10 +4,10 @@
 //
 // The projects the site draws (PROJECTS, PROJECT, ACTIVE_PROJECTS) are configured from the bundle
 // (`configureProjects`, called by src/data/atlas.ts buildAtlas): the founded projects of the project key
-// table (Core.ids.founded) and the project entities' labels, roles, repositories and states. STYLES keeps
-// the styles written here; a founded project without a style of its own takes one by the rule of
-// `projectStyles` (lane; its logo's colour where LOGO_COLORS has one, else a categorical slot; and ink;
-// atlas/README.md "Project styles").
+// table (Core.ids.founded) and the project entities' roles, repositories and states. STYLES keeps the
+// styles written here; a founded project without a style of its own takes one by the rule of
+// `projectStyles` (lane; its key as label, as the five of STYLES, OD-D429; its logo's colour where
+// LOGO_COLORS has one, else a categorical slot; and ink; atlas/README.md "Project styles").
 
 import type { Project, ProjectId, ProjectState, Work } from './model.ts';
 
@@ -100,8 +100,8 @@ export const LOGO_COLORS: ReadonlyMap<ProjectId, Pick<ProjectStyle, 'color' | 'i
 /** The neutral grey of the repository-only and frozen projects, with their ink. */
 export const NEUTRAL: Pick<ProjectStyle, 'color' | 'ink'> = { color: { light: '#898781', dark: '#898781' }, ink: { light: '#ffffff', dark: '#ffffff' } };
 
-/** What the site reads of a project entity of the bundle. */
-export type ProjectFacts = Pick<Project, 'id' | 'displayName' | 'role' | 'state'> & { repo?: Project['repo'] };
+/** What the site reads of a project entity of the bundle (not its `displayName`: a label is the project's key, OD-D429). */
+export type ProjectFacts = Pick<Project, 'id' | 'role' | 'state'> & { repo?: Project['repo'] };
 
 /** Whether a style written here is that of a founded project: below NEW_LANE, with a colour of its own. */
 const ownStyle = (id: ProjectId) => STYLES.some(s => s.id === id && s.lane < NEW_LANE && s.color.light !== NEUTRAL.color.light);
@@ -116,9 +116,10 @@ const addedOf = (founded: readonly ProjectId[]) => founded.filter(id => !STYLES.
  * entities `facts`. Each style of STYLES stays as it is, but that a repository-only project's (from NEW_LANE on) is
  * dropped once the project is founded. Each founded project without a style below NEW_LANE (`addedOf`) takes, in the
  * order of `founded`: the next lane from NEW_LANE, its colour in LOGO_COLORS or else the next slot of NEW_SLOTS
- * (NEUTRAL past the last; a project of LOGO_COLORS takes no slot), its entity's `displayName` as label (its key
- * without an entity), its `role` (empty when the entity states none: the site then shows none) and its repository;
- * the styles from NEW_LANE on move down by as many lanes, and the added styles come before the first of them.
+ * (NEUTRAL past the last; a project of LOGO_COLORS takes no slot), its key as label, as the five of STYLES are
+ * labelled (OD-D429; not its entity's `displayName`, such as `casξ · krino`), its entity's `role` (empty when the
+ * entity states none or there is no entity: the site then shows none) and its repository; the styles from NEW_LANE on
+ * move down by as many lanes, and the added styles come before the first of them.
  */
 export function projectStyles(founded: readonly ProjectId[], facts: readonly ProjectFacts[] = []): ProjectStyle[] {
   const added = addedOf(founded);
@@ -127,7 +128,7 @@ export function projectStyles(founded: readonly ProjectId[], facts: readonly Pro
   const extra = added.map((id, i): ProjectStyle => {
     const f = byId.get(id);
     return {
-      id, label: f?.displayName || id, role: f?.role ?? '', lane: NEW_LANE + i, ...(LOGO_COLORS.get(id) ?? NEW_SLOTS[slot++] ?? NEUTRAL),
+      id, label: id, role: f?.role ?? '', lane: NEW_LANE + i, ...(LOGO_COLORS.get(id) ?? NEW_SLOTS[slot++] ?? NEUTRAL),
       ...(f?.repo ? { repo: { owner: f.repo.owner, name: f.repo.name } } : {}),
     };
   });
