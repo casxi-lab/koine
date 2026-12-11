@@ -293,11 +293,12 @@ Batches are under `v1/<group>/<category>/<batch>/<attempt>/`: `part-NNNN-<sha256
 (`tests/fake_gcloud.py`: create-only, failures exit 1, a wrong `--content-md5` is refused,
 reads by `#generation`, the service account cannot delete, the owner can delete and restore)
 and a fake `heavy.sh`; age keys are generated with `age-keygen` inside the test's temporary
-directory. `TMPDIR` must be on the Repository volume. Run from this directory:
+directory. `TMPDIR` must be on the Repository volume. The suite took about 15 minutes on a
+loaded machine, so it runs through heavy.sh without `--short`, from this directory:
 
 ```sh
 TMPDIR=<short directory on the Repository volume> \
-  <heavy.sh> --short python3 -I -m unittest discover -s tests -v
+  <heavy.sh> python3 -I -m unittest discover -s tests -v
 ```
 
 The tests skip when `zstd`, `age`, `age-keygen`, `bsdtar`, `shasum`, `git` or `lsof` is

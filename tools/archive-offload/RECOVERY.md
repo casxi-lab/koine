@@ -46,9 +46,9 @@ restored within the soft-delete period, its generation may have changed: find it
 accept it when `shasum -a 256` matches the SHA-256 in the name.
 
 The manifest is written only after every part was read back and checked; the receipt is written
-only after the owner approved removing the local copy. An attempt with a manifest but no
-receipt was verified but never approved; its parts are still good copies of the files as they
-were when it was packed.
+only after the owner approved the attempt (to remove the local copy, or to keep it with the
+cloud copy as a backup). An attempt with a manifest but no receipt was verified but never
+approved; its parts are still good copies of the files as they were when it was packed.
 
 ## Steps
 

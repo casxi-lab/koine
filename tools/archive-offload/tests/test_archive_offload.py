@@ -4,7 +4,7 @@ fake heavy.sh, age keys generated in the test's own temporary directory.
 Run from tools/archive-offload/ through the lock (README.md, Tests):
 
     TMPDIR=<short directory on the Repository volume> \\
-      heavy.sh --short python3 -I -m unittest discover -s tests -v
+      heavy.sh python3 -I -m unittest discover -s tests -v
 """
 
 import base64
