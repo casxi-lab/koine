@@ -12,7 +12,7 @@
 | --- | --- | --- | --- |
 | kosmo/0.2/F00 | COMPLETE | PASS | 登记、决策与基座；4 个任务；T00–T03 COMPLETE |
 | kosmo/0.2/F01 | PLANNED | NOT RUN | 锁定面增补与可信核心；5 个任务 |
-| kosmo/0.2/F02 | IN PROGRESS | NOT RUN | 一行编辑的撤销；1 个任务；T00 IN PROGRESS |
+| kosmo/0.2/F02 | COMPLETE | PASS | 一行编辑的撤销；1 个任务；T00 COMPLETE |
 | kosmo/0.2/F03 | PLANNED | NOT RUN | 弹出层、菜单与对话框；4 个任务 |
 | kosmo/0.2/F04 | PLANNED | NOT RUN | 命令面板与帧时钟；2 个任务 |
 | kosmo/0.2/F05 | IN PROGRESS | NOT RUN | 跨客户端复制粘贴；2 个任务；T00 COMPLETE |
@@ -33,7 +33,7 @@
 | kosmo/0.2/F01/T02 | PLANNED | NOT RUN | 未开工 |
 | kosmo/0.2/F01/T03 | PLANNED | NOT RUN | 未开工 |
 | kosmo/0.2/F01/T04 | PLANNED | NOT RUN | 未开工 |
-| kosmo/0.2/F02/T00 | IN PROGRESS | NOT RUN | 批 1 勾选 D1–D3（D2 14/14，E15 定按时间分组 500 ms，kosmo#77→`kosmo@31c34e38`，1/≤3 PR）；待批 2 D4–D6；[开工](../history/kosmo/2026-12-10-f02-t00-start.md)、[批 1](../history/kosmo/2026-12-11-f02-t00-batch1.md) |
+| kosmo/0.2/F02/T00 | COMPLETE | PASS | 2 批全勾 D1–D6（D2 14/14，E15 500 ms；kosmo#77→`kosmo@31c34e38`、kosmo#79→`kosmo@e7ce8ff5`，2/≤3 PR）；[开工](../history/kosmo/2026-12-10-f02-t00-start.md)、[批 1](../history/kosmo/2026-12-11-f02-t00-batch1.md)、[关闭](../history/kosmo/2026-12-11-f02-t00-close.md) |
 | kosmo/0.2/F03/T00 | PLANNED | NOT RUN | 未开工 |
 | kosmo/0.2/F03/T01 | PLANNED | NOT RUN | 未开工 |
 | kosmo/0.2/F03/T02 | PLANNED | NOT RUN | 未开工 |
@@ -59,11 +59,11 @@
 
 按 [推进队列](../../plans/kosmo-0.2.md#推进队列) 投影（TS-17），活动位是队列中前 3 个可执行条目，另列活动位之外位次最靠前的 2 个可执行条目。
 
-1. `kosmo/0.2/F02/T00`（活动，已开工）：批 2，D4–D6；剩余预算 M，≤3 PR，用 1。
-2. `kosmo/0.2/F03/T00`（活动，未开工）：本批判据待开工记录；剩余预算 M，≤4 PR，用 0。
-3. `kosmo/0.2/F01/T03`（活动，未开工）：本批判据待开工记录；剩余预算 M，≤3 PR，用 0。
-4. `kosmo/0.2/F01/T04`（可执行，不在活动位）：本批判据待开工记录；剩余预算 M，≤3 PR，用 0。
-5. `kosmo/0.2/F01/T00`（可执行，不在活动位）：本批判据待开工记录；剩余预算 M，≤3 PR，用 0。
+1. `kosmo/0.2/F03/T00`（活动，未开工）：本批判据待开工记录；剩余预算 M，≤4 PR，用 0。
+2. `kosmo/0.2/F01/T03`（活动，未开工）：本批判据待开工记录；剩余预算 M，≤3 PR，用 0。
+3. `kosmo/0.2/F01/T04`（活动，未开工）：本批判据待开工记录；剩余预算 M，≤3 PR，用 0。
+4. `kosmo/0.2/F01/T00`（可执行，不在活动位）：本批判据待开工记录；剩余预算 M，≤3 PR，用 0。
+5. `kosmo/0.2/F01/T01`（可执行，不在活动位）：本批判据待开工记录；剩余预算 M，≤3 PR，用 0。
 
 ## 待负责人决定
 
