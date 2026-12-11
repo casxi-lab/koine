@@ -524,6 +524,11 @@ its own atlas clone (running `npm ci` when the lockfile changes), runs the extra
 `CASXI_REPOS` set to the mirrors, checks the bundle as the server will plus a full JSON parse and the
 mirrored heads, packs a deterministic tar.gz (manifest first, then sorted; times, owners and modes
 fixed) and uploads it. A failure changes nothing on the server and is retried by the next run.
+Each command it waits on (git, npm, the extractor and the review) runs in a process group of its
+own, and at its time limit the whole group is killed (SIGKILL), so no process the command started
+keeps running into the next run; the output written until then goes to `last-failure.log`. A run
+that gets SIGTERM, SIGINT or SIGHUP (`launchctl bootout`, logout, Ctrl-C) kills those groups too,
+logs `stopped by <signal>` and exits 128 + the signal's number without counting a failure.
 
 **The periodic review of the ledger** (koine/0.3/A05/T01 D4, OD-D279 question 4;
 [../README.md](../README.md#periodic-review)). Each run also asks `git ls-remote` for koine's export
@@ -560,8 +565,10 @@ older server commit) gives none, and is not asked again until the export or the 
 **launchd.** `launchd/atlas-pusher.plist` is a template: replace `@REPO@`, `@PYTHON@`, `@PATH@`
 (git, node and npm must be on it), `@HOME@` and `@SERVER@`, copy it to `~/Library/LaunchAgents/` and
 `launchctl bootstrap gui/$(id -u) ~/Library/LaunchAgents/atlas-pusher.plist`. It runs every
-10 minutes at background priority and logs to `~/Library/Logs/atlas-pusher.log`; pause it with
-`launchctl bootout gui/$(id -u)/atlas-pusher`.
+10 minutes at `Nice` 10 and logs to `~/Library/Logs/atlas-pusher.log`; pause it with
+`launchctl bootout gui/$(id -u)/atlas-pusher`. It does not use the background policy
+(`ProcessType` Background, `LowPriorityIO`): under it macOS throttles the job's I/O, paging
+included, and while memory was tight the extractor ran past its hour (koine DD-315, OD-D479).
 
 ## Tests
 
@@ -574,7 +581,8 @@ TypeScript contract), both listeners (outpost header, headers, gzip, ETag, histo
 checks, refusals that keep the served bundle, atomic switching under concurrent reads, retention,
 re-activation, restart), and the pusher (deterministic tarball, refusal of invalid bundles, the
 volume check, the token sources, change detection and mirror isolation against local git remotes and
-a local server, dry runs, the lock). On the shared Mac, run them through the heavy-jobs lock.
+a local server, dry runs, the lock, and the killing of a command's process group at its time limit
+and on a stop signal). On the shared Mac, run them through the heavy-jobs lock.
 
 ## The site's side
 
