@@ -1,6 +1,6 @@
 # koine 仓库（原 casxi-build）工作约定
 
-本页只写两样：什么工作先读哪页、调用哪个 skill，以及几条硬规则；规则的正文都在所链的页面。各账号从 `Calculator/` 开工的会话另守项目组的 `~/Documents/Repository/projects/calculator/AGENTS.md`（不在本仓库中）。两份的分工：项目组的只写本机环境的规则（本机存储、重任务与“会话规则”的前四条）与指向；koine 的流程规则以本仓库中的所属页为准。
+本页只写两样：什么工作先读哪页、调用哪个 skill，以及几条硬规则；规则的正文都在所链的页面。各账号从 `/Volumes/Repository`（Claude rc 的根目录）或兼容入口 `Calculator/` 开工的会话另守项目组的 `~/Documents/Repository/projects/calculator/AGENTS.md`（不在本仓库中）。两份的分工：项目组的只写本机环境的规则（本机存储、重任务与“会话规则”的前四条）与指向；koine 的流程规则以本仓库中的所属页为准。
 
 ## 路由
 
