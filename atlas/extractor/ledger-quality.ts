@@ -67,7 +67,7 @@ export function claimDiagnostics(view: LedgerView, repo: string): Diagnostic[] {
  * `ledger-export-lag`: `head` is the main commit the run stands on: a working tree's first-parent base on its branch,
  * else the first parent of the commit read (a pull request's test merge commit is never reconciled, and on main the
  * newest merge is not yet; review 1 L6). Under a merge queue's merge commit (OD-D461) that first parent is main's head
- * or the entry ahead of it in the queue, which is not on main yet and so gives the info as well. `isAncestor(a, b)`
+ * or the entry ahead of it in the queue; the latter is not on main yet, so it gives the info as well. `isAncestor(a, b)`
  * whether a is b or an ancestor of it.
  */
 export async function lagDiagnostic(view: LedgerView, repo: string, head: string, isAncestor: (a: string, b: string) => Promise<boolean>): Promise<Diagnostic[]> {

@@ -27,8 +27,8 @@
 //    info line. `npm run sync` reads the branch only for the projects in 台账 (extractor/lib/ledger-view.ts).
 // 7. 台账引用 (ci/ledger-refs.ts, koine/0.3/A05/T01 D3): for the projects in 台账 at `<rev>`'s first
 //    parent (main's head under a pull request's test merge commit; main's head, or the entry ahead
-//    of it in the queue, under a merge queue's merge commit, OD-D461), the numbers the change adds to their records against the leases and floors of
-//    `origin/ledger` (signatures with the key directory of the first parent), and their pointer
+//    of it in the queue, under a merge queue's merge commit, OD-D461), the numbers the change adds
+//    to their records against the leases and floors of `origin/ledger` (signatures with the key directory of the first parent), and their pointer
 //    pages against the exception sections; a problem is an error line and exit 1, an info line when
 //    the branch or a key is missing. What it reads is read before step 3, which gets the ADR numbers
 //    the ledger voided and still leases (`--void-adr`, `--leased-adr`; DD-265), read whenever the
