@@ -102,10 +102,10 @@ waiver is recorded in the plan, the question and the receipt.
 
 | label | rule |
 | --- | --- |
-| `top` (K1) | files at the batch root up to `limits.k1_top_mib`; scripts and lists up to `limits.k1_scripts_mib` at depth 2 or less; paths a README or MANIFEST names in backquotes |
-| `manifest` (K2) | manifest-like files (`SHA256SUMS`, `*.sha256`, `MANIFEST*`, `*.list`, `cleanup-result.json` ...) and README files at depth 3 or less |
-| `cited_path` (K3) | every path under the batch that a note or repository cites, files up to `limits.k3_path_mib` (larger ones are listed as cited but offloaded, and their directory gets `_OFFLOADED.txt`) |
-| `cited_run` (K3b) | files that contain a cited run id or 12+ hex digit prefix, up to `limits.k3b_file_mib` each and `limits.k3b_token_mib` per token |
+| `top` (K1) | files at the batch root up to `limits.k1_top_mib`; files directly in a top-level `scripts/` or `lists/` up to `limits.k1_scripts_mib`; paths that a root README or MANIFEST names in backquotes |
+| `manifest` (K2) | manifest-like names (`manifest.json`, `*manifest*.json` but not `lake-manifest.json`, `MANIFEST*`, names containing `SUMS`, `*.sha256`, `*sha256*.txt`, `*sha256*.json`) at any depth, and README files at depth 3 or less |
+| `cited_path` (K3) | every path under the batch that a note or repository cites: a file up to `limits.k3_path_mib`, a directory whose files total at most that; a larger cited file or directory is offloaded, listed as cited but offloaded in the receipt, the question and `OFFLOADED.md`, and a directory gets `_OFFLOADED.txt` |
+| `cited_run` (K3b) | files of up to `limits.k3b_file_mib` whose path holds a cited run id (`YYYYMMDDTHHMMSSZ`) or whose SHA-256 starts with a cited hex prefix (8 or more digits), at most `limits.k3b_token_mib` per id or prefix |
 | `cited_sha` (K4) | files whose SHA-256 is cited on `origin/main` of `citations.k4_repos`, up to `limits.k4_mib` (never the empty file's) |
 | `link` (K5) | every symbolic link, stored as its text, never followed |
 

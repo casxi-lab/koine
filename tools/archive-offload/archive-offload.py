@@ -4279,7 +4279,8 @@ def selftest_pack(cfg: Config, root: str, name: str, entries: list[dict], sums: 
                   out: str) -> None:
     fd = os.open(out, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
     try:
-        z = start([cfg.program("zstd"), "-q", "-10", "--long=30", "-T2", "-c"],
+        z = start([cfg.program("zstd"), "-q", f"-{cfg.Z['level']}", f"--long={cfg.Z['long']}",
+                   f"-T{cfg.Z['threads']}", "-c"],
                   stdin=subprocess.PIPE, stdout=subprocess.PIPE)
         a = start([cfg.program("age"), "-e", "-R", cfg.recipients], stdin=z.stdout, stdout=fd)
         z.stdout.close()
