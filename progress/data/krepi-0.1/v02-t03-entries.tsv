@@ -1,0 +1,19 @@
+row	task	component	entries	functions	contract	prs	plan	note
+EN01	krepi/0.1/V03/T01	context	6	5	koine@4fd8f8db:progress/data/krepi-0.1/v03-t00-entries.tsv（E01–E06）	≤3（陈述 1，证明与登记 1，改写 ≤1）	plans/krepi-0.1-v03.md:14	V03/T00 表 E 冻结：核心 6 行含 2 个常量行，汇编行 X01 按 D4 排除；函数取 roots
+EN02	krepi/0.1/V04/T00	budget-ledger	9	9	koine@4fd8f8db:progress/data/krepi-0.1/v04-t00-entries.tsv（E01–E09）	≤3（规格 1，证明 ≤2）	plans/krepi-0.1-v04.md:13	已 COMPLETE，作回测；V04/T00 表 E 冻结
+EN03	krepi/0.1/V04/T01	budget-ledger	9	9	koine@4fd8f8db:progress/data/krepi-0.1/v04-t00-entries.tsv（E01–E09）	≤4（陈述 1，证明与登记 ≤3）	plans/krepi-0.1-v04.md:14	同上一行
+EN04	krepi/0.1/V05/T00	capabilities	11	12	krepi@adde591:docs/domains/objects-capabilities/capabilities/contract.md:85–95	≤3（规格 1，证明 ≤2）	plans/krepi-0.1-v05.md:13	commit 与 abort 同一行
+EN05	krepi/0.1/V05/T01	capabilities	11	12	krepi@adde591:docs/domains/objects-capabilities/capabilities/contract.md:85–95	≤4（陈述 1，证明与登记 ≤3）	plans/krepi-0.1-v05.md:14	同上一行
+EN06	krepi/0.1/V06/T00	ipc	9	9	krepi@adde591:docs/domains/ipc-waits/ipc/contract.md:110–118	≤3（规格 1，证明 ≤2）	plans/krepi-0.1-v06.md:13	-
+EN07	krepi/0.1/V06/T01	ipc	9	9	krepi@adde591:docs/domains/ipc-waits/ipc/contract.md:110–118	≤4（陈述 1，证明与登记 ≤3）	plans/krepi-0.1-v06.md:14	-
+EN08	krepi/0.1/V06/T02	composition	-	-	koine@4fd8f8db:plans/krepi-0.1-v06.md:15	≤4（陈述 1，证明 ≤3）	plans/krepi-0.1-v06.md:15	组合任务，没有入口表；分母为 D1 的 3 条组合义务；所在分道含 budget-ledger、capabilities、ipc、waits
+EN09	krepi/0.1/V07/T00	waits	12	17	krepi@adde591:docs/domains/ipc-waits/waits/contract.md:110–121	≤3（规格 1，证明 ≤2）	plans/krepi-0.1-v07.md:13	5 行各点名 2 个函数
+EN10	krepi/0.1/V07/T01	waits	12	17	krepi@adde591:docs/domains/ipc-waits/waits/contract.md:110–121	≤4（陈述 1，证明与登记 ≤3）	plans/krepi-0.1-v07.md:14	同上一行
+EN11	krepi/0.1/V08/T00	dispatch	6	6	krepi@adde591:docs/domains/runtime-sdk/dispatch/contract.md:138–143	≤3（规格 1，证明 ≤2）	plans/krepi-0.1-v08.md:13	含 1 个常量行；函数含 Plan::new；任务行 D4 冻结“分派函数与 validate 两项”、2 个目标
+EN12	krepi/0.1/V08/T01	dispatch	6	6	krepi@adde591:docs/domains/runtime-sdk/dispatch/contract.md:138–143	≤4（陈述 1，证明与登记 ≤3）	plans/krepi-0.1-v08.md:14	同上一行
+EN13	krepi/0.1/V09/T00	creation	10	9	krepi@adde591:docs/domains/objects-capabilities/creation/contract.md:115–124	≤3（规格 1，证明 ≤2）	plans/krepi-0.1-v09.md:13	含 1 个常量行
+EN14	krepi/0.1/V09/T01	creation	10	9	krepi@adde591:docs/domains/objects-capabilities/creation/contract.md:115–124	≤4（陈述 1，证明与登记 ≤3）	plans/krepi-0.1-v09.md:14	同上一行
+EN15	krepi/0.1/V10/T00	vm	13	13	krepi@adde591:docs/domains/memory/vm/contract.md:124–136	≤3（规格 1，证明 ≤2）	plans/krepi-0.1-v10.md:13	含 1 个常量行；:137 的适配器 krepi_arch::frames::apply（unsafe）照 page-tables 的先例按 D4 排除
+EN16	krepi/0.1/V10/T01	vm	13	13	krepi@adde591:docs/domains/memory/vm/contract.md:124–136	≤4（陈述 1，证明与登记 ≤3）	plans/krepi-0.1-v10.md:14	同上一行
+EN17	krepi/0.1/V11/T00	lifecycle	11	10	krepi@adde591:docs/domains/objects-capabilities/lifecycle/contract.md:119–129	≤3（规格 1，证明 ≤2）	plans/krepi-0.1-v11.md:13	含 1 个常量行；:135–141 的 ABI 操作表不计
+EN18	krepi/0.1/V11/T01	lifecycle	11	10	krepi@adde591:docs/domains/objects-capabilities/lifecycle/contract.md:119–129	≤4（陈述 1，证明与登记 ≤3）	plans/krepi-0.1-v11.md:14	同上一行
