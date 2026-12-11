@@ -15,7 +15,7 @@ procedure (also stored in the bucket), [`DEPLOY.md`](DEPLOY.md) the installation
 | file | role |
 | --- | --- |
 | `archive-offload.py` | the tool: one file, Python 3.12 or newer, standard library only |
-| `archive-offload` | executable wrapper (`/bin/sh`): runs `archive-offload.py` from its real directory with the interpreter linked as `python3` next to it (`DEPLOY.md`, step 2; without that link, as in a checkout, `python3` from `PATH`) |
+| `archive-offload` | executable wrapper (`/bin/sh`): runs `archive-offload.py` from its real directory with the interpreter linked as `python3` next to it (`DEPLOY.md`, step 2; without that link, as in a checkout, `python3` from `PATH`; a link that is there but broken or not executable is an error, never a reason to use `PATH`) |
 | `archive-offload.toml` | policy: paths, bucket, program versions, limits, citation scan |
 | `RECOVERY.md` | manual recovery without the tool |
 | `DEPLOY.md` | installation, one-time setup, wave 0 |
@@ -49,7 +49,7 @@ selects another configuration (default: `archive-offload.toml` next to the tool)
 | `audit --local \| --citations \| --remote` | the stub files (`offload/receipt.json`, `offload/index.jsonl.gz`, `offload/SHA256SUMS.gz`, `OFFLOADED.md`, `_OFFLOADED.txt`) against the SHA-256 recorded when the stub was written, and the kept and pinned files against the index; new citations of cloud-only files; every object of the attempts in `uploaded`, `verified` and the approved states by generation, the `_meta` objects and the bucket assertions |
 | `drill [--seed N]` | read back `audit.drill_parts` payload parts, weighted by size, decrypt with the working identity and check every member against the index |
 | `gc-report` | print generation-bound `gcloud storage rm` lines; a session never runs them, only the owner does, with their own login |
-| `selftest [--remote]` | synthetic batch: pack, V1, the tool's restore, the manual recipe under zsh, bash and fish; `--remote` adds the wave-0 bucket checks |
+| `selftest [--remote]` | synthetic batch: pack, V1, the tool's restore, the manual recipe under zsh, bash and fish; `--remote` adds the wave-0 bucket checks and times `gcloud storage hash` on a local file of `limits.crc32c_probe_mib` (never uploaded) |
 
 `KEY` is `<group>:<category>/<batch>`, for example
 `calculator:disk-cleanup/20261029T032334Z-casxi-cas-target-retired`.
@@ -74,25 +74,51 @@ failed, locked by another run or not planned (the message says which). The tool 
 | side state | meaning | way out |
 | --- | --- | --- |
 | `held` | the plan found a reason not to offload (below); never set once removal has started | fix, or `--waive` a waivable reason, then `plan` |
-| `changed` | the batch changed under the tool (lstat, hash, dev/ino, a directory became a link) | `plan` again |
-| `failed` | `failed_verify` (V3 or V4 differed) or `name_taken` (an object name was already used) | `plan` again; `gc-report` lists the void objects |
+| `changed` | before the approval, the batch changed under the tool (lstat, hash, dev/ino, a directory became a link); the attempt is void | `plan` again |
+| `failed` | before the approval, `failed_verify` (V3 or V4 differed) or `name_taken` (an object name was already used); the attempt is void | `plan` again; `gc-report` lists the void objects |
 | `kept_local` | the owner chose to keep the local copy; the cloud copy stays as a backup | none needed |
 | `withdrawn` | the owner withdrew the attempt | `gc-report` lists its objects |
 | `restored` | `restore --all --in-place` put the whole batch back | never planned again |
 
-A new `plan` closes the open attempt as `abandoned`. After the stub is written the batch can no
-longer be planned again (`plan` reads the state again under the batch lock and refuses a batch
-with `offload/receipt.json`); `pin` is the way to keep more files.
+A new `plan` closes the open attempt as `abandoned`. Once the attempt is approved the batch is
+never planned again: `plan` reads the state again under the batch lock and refuses a batch that
+is `approved` or in a later state, or that has `offload/receipt.json`, and says what to do
+instead (`run` continues an approved attempt; after the stub `pin` keeps more files).
+
+After the approval nothing voids the attempt. A change, a failed read-back or keys that no
+longer fit leave the batch `approved` or `stubbed` (the message is in `last_error`) and the
+attempt approved, so `audit --remote` checks it and `gc-report` never lists its objects. The
+way on depends on what was noticed:
+
+- The batch changed (before the stub: the batch directory was replaced; from the stub on: a
+  kept file, a directory or a link changed, or there is a new entry): put it back as it was,
+  then `run` again. If that cannot be done, stop and tell the owner; the attempt stays
+  protected meanwhile.
+- `recipients.txt` or the working identity changed: put back the `recipients.txt` and
+  `site.toml` the attempt was packed with and its working identity, then `run` again.
+  (Before the approval the approval check stops instead, the batch stays `verified`, and a new
+  `plan` packs for the new keys.)
+- A payload file changed after the stub: below.
+- An object is not there, its generation changed, or the receipt's read-back failed:
+  [Failures](#failures).
+
+From the stub on (`stubbed`), a payload file whose lstat changed (Spotlight may touch a file's
+ctime, for example while the owner reviews the stub after `--until stub`) is hashed again by
+the freeze check: a plain file with one link and the indexed size and content, whose fstat did
+not change while it was hashed, is removed, and its unlink compares it with the stat it was
+hashed at. One whose content differs is not in the cloud and stops the run:
+
+- before any removal: put it back as it was, or, to keep that version, move it out of the batch
+  and `pin` its path (pin puts the indexed version back for good: before any removal a missing
+  payload file stops the run); then run again;
+- after a removal has started: to keep that version, move it out of the batch, then run again
+  (the indexed version stays in the cloud; `pin` can put it back later).
 
 A removal that skips changed files (the last check before each `unlink`, below) leaves the
-batch `stubbed`, with the skipped paths under `removal_partial` in `status --json`; the attempt
-stays approved, so `audit --remote` checks it and `gc-report` never lists its objects. `run`
-again: a skipped file that is still a plain file with one link and the indexed size and
-content is removed (the freeze check hashes it and the unlink compares it with the stat it
-was hashed at); one whose content differs stops the run, since that version is not in the
-cloud: move it out of the batch to keep it, then run again (`pin` can put the indexed version
-back afterwards). A change that the tool notices after the approval (`changed`) leaves the
-attempt approved as well.
+batch `stubbed`, with the skipped paths under `removal_partial` in `status --json`; `run`
+again handles them as above. A skipped file that is gone before any later removal has started
+was moved out by hand: `offload/deleted.jsonl` logs it with `"moved_out": true` (the tool did
+not remove it; below).
 
 Hold reasons: `credential` (a file name or content that looks like a key), `hardlink`,
 `special_file`, `unreadable`, `readonly_dir`, `name_newline`, `name_encoding` (not UTF-8),
@@ -182,7 +208,12 @@ each directory that lost cited content. Existing files such as `README.md` are n
   removed with `unlink` relative to its directory fd; a file that differs is kept (see States).
   `offload/deleted.jsonl` is written as it goes (fsync every `limits.fsync_every`), empty
   directories are removed. A crash between an unlink and its log line is recovered on the next
-  run (the line is added with `"recovered": true`).
+  run (the line is added with `"recovered": true`: the tool removed the file). A file that an
+  earlier run kept (`removal_partial`) and that is gone before any later removal has started
+  was moved out by hand: its line has `"moved_out": true` (the tool did not remove it; the
+  cloud holds the indexed version, the moved one is wherever it was moved) and is written
+  before the run removes anything. Once a later removal has started, a kept file that is gone
+  counts as recovered, since that removal may have unlinked it.
 
 The deletion set is the intersection of: plan entries packed in V1, the manifest of the same
 plan, parts V3-verified by generation, the owner's `delete` choice, minus kept files and pins.
@@ -250,14 +281,18 @@ file cannot be locked. A leftover inner process keeps the lock, so a new run ski
   nothing is written or removed. Tell the owner now: they restore the generation within the
   90-day soft-delete period (`gcloud storage restore 'gs://<bucket>/<object>#<generation>'`);
   then run again. Whether a restored object keeps its generation is checked in wave 0
-  (`DEPLOY.md`); the tool never follows a changed generation: before removal, plan again;
-  after removal, report it to the owner (the object is still found by name and its SHA-256,
-  [`RECOVERY.md`](RECOVERY.md)).
+  (`DEPLOY.md`); the tool never follows a changed generation: before the approval (the
+  approval check stops and the batch stays `verified`), plan again; after it (`approved` or
+  later, which `plan` refuses), stop and report it to the owner, the attempt stays protected
+  (the object is still found by name and its SHA-256, [`RECOVERY.md`](RECOVERY.md)).
 - **A bucket assertion fails** (soft delete not 90 days, versioning on, per-object retention
   off, default class, IAM differs from `gcs.bucket_iam`): removal stops; the owner puts the
   setting back.
-- **`name_taken`, `failed_verify`, `changed`**: the attempt is void; plan again. `gc-report`
-  prints the owner's delete lines for the void objects.
+- **`name_taken`, `failed_verify`, `changed`** before the approval: the attempt is void; plan
+  again. `gc-report` prints the owner's delete lines for the void objects. After the approval
+  they leave the attempt approved ([States](#states)): a changed batch is put back; a failed
+  read-back of the receipt is run again and, if it fails again, reported to the owner, as is a
+  name taken.
 - **`audit --remote` is overdue**: the cloud copies are not sealed (owner decision); their
   protection is the upload service account without delete rights, the 90-day soft delete and a
   monthly `audit --remote` (at most `audit.remote_max_days` days apart). `status` and `doctor`
@@ -286,7 +321,7 @@ keys.
 | `[gcs]` | `project`, `bucket`, `service_account`, `prefix`, `storage_class`, `soft_delete_seconds`, `retention_field` (the bucket field that shows per-object retention is enabled; empty = the known names), `bucket_iam` (the exact policy, with the custom reader role's binding) |
 | `[programs.<name>]` | `path`, `version_regex`, `min`, `below` |
 | `[compression]` | `recipients`, `level`, `fast_level`, `compressed_fraction`, `long`, `threads`, `compressed_exts` |
-| `[limits]` | part size and members, stub cap, keep-set sizes, free space and headroom, `--short` limits, restore limits, deep sample, upload tries and timeout, `fsync_every`, `crc32c` |
+| `[limits]` | part size and members, stub cap, keep-set sizes, free space and headroom, `--short` limits, restore limits, deep sample, upload tries and timeout, `fsync_every`, `crc32c`, `crc32c_probe_mib` (the local file `selftest --remote` times `gcloud storage hash` on) |
 | `[eligibility]` | `min_age_days`, `state_recent_days`, `lsof_timeout_s`, `doc_globs`, `result_globs` |
 | `[citations]` | where to scan and what to skip (above); `min_name_len` and `generic_names` for worktree names |
 | `[secrets]` | `name_globs`, `patterns`, `max_text_mib` |

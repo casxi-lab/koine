@@ -83,7 +83,8 @@ class Fail(Exception):
 
 
 class Changed(Fail):
-    """The batch changed under the tool: the attempt is void; plan again."""
+    """The batch changed under the tool: before the approval the attempt is void (plan again);
+    after it the attempt stays approved (README.md, States)."""
 
 
 class HeavyNotRun(Fail):
@@ -91,8 +92,9 @@ class HeavyNotRun(Fail):
 
 
 class VerifyFailed(Fail):
-    """A read-back or deep check found different bytes: the attempt is void (failed_verify);
-    its objects go to gc-report; plan again."""
+    """A read-back or deep check found different bytes: before the approval the attempt is void
+    (failed_verify), its objects go to gc-report (plan again); after it the attempt stays
+    approved (README.md, States)."""
 
 
 # ------------------------------------------------------------------------ small helpers
@@ -899,6 +901,16 @@ def last_remote_audit(cfg: Config) -> dict | None:
 def audited(s: dict) -> bool:
     """A batch whose current attempt audit --remote checks and gc-report protects."""
     return s.get("state") in AUDITED_STATES or bool(s.get("removal_partial"))
+
+
+def way_on(st: dict) -> str:
+    """What to do when the attempt cannot go on (README.md, States and Failures): before the
+    approval a new plan; after it plan refuses the batch, so the attempt stays as it is."""
+    if st.get("state") in APPROVED_STATES or st.get("removal_partial"):
+        return ("the attempt stays approved and protected, and plan refuses the batch: put "
+                "back what changed, then run again; if that cannot be done, stop and tell the "
+                "owner (README.md, States)")
+    return "plan again"
 
 
 def remote_audit_warning(cfg: Config) -> str | None:
@@ -1839,13 +1851,13 @@ def load_plan(cfg: Config, st: dict) -> tuple[dict, list[dict]]:
     with open(pl["path"], "rb") as f:
         raw = f.read()
     if sha256_bytes(raw) != pl["sha256"]:
-        raise Fail(f"{st['batch']}: the plan file changed (SHA-256 differs); plan again")
+        raise Fail(f"{st['batch']}: the plan file changed (SHA-256 differs); {way_on(st)}")
     plan = json.loads(raw)
     inv_path = os.path.join(os.path.dirname(pl["path"]), plan["inventory"]["file"])
     with open(inv_path, "rb") as f:
         inv_gz = f.read()
     if sha256_bytes(inv_gz) != plan["inventory"]["sha256"]:
-        raise Fail(f"{st['batch']}: the inventory changed (SHA-256 differs); plan again")
+        raise Fail(f"{st['batch']}: the inventory changed (SHA-256 differs); {way_on(st)}")
     entries = [json.loads(line) for line in gzip.decompress(inv_gz).splitlines() if line]
     return plan, entries
 
@@ -2106,8 +2118,11 @@ def upload_object(cfg: Config, gcs: GCS, st: dict, rec: dict, path: str, meta: d
                 warn(f"{obj}: gcloud cp exited {rc} but the object is there and matches")
             break
         st.setdefault("name_taken", []).append({"object": obj, "generation": d["generation"]})
+        way = ("the attempt stays approved and protected: stop and tell the owner (README.md, "
+               "Failures)" if st.get("state") in APPROVED_STATES
+               else "the attempt is void; plan again")
         raise Fail(f"{obj}: name taken by a different object (generation {d['generation']}); "
-                   "the attempt is void; plan again")
+                   f"{way}")
     else:
         raise Fail(f"{obj}: upload failed {tries} times")
     problems = []
@@ -2563,12 +2578,17 @@ def load_approval(path: str) -> tuple[dict, str, dict]:
 def check_keys(cfg: Config, st: dict) -> None:
     """At the approval check and before removal: recipients.txt is still the approved file the
     attempt was packed for, and the working identity still opens the attempt's encrypted
-    manifest. Otherwise the parts may open only with the breakglass key: nothing is deleted."""
+    manifest. Otherwise the parts may open only with the breakglass key: nothing is deleted.
+    The way on depends on the state (README.md, States): before the approval a new plan packs
+    for the new keys; after it the batch is never planned again."""
     got = check_recipients(cfg)
     if got != st.get("recipients_sha256"):
+        way = ("Put back the recipients.txt and site.toml the attempt was packed with, and its "
+               "working identity, then run again (the attempt is approved: plan refuses the "
+               "batch)." if st.get("state") in APPROVED_STATES
+               else "Plan again to pack for the new recipients.")
         raise Fail(f"{st['batch']}: recipients.txt changed since the attempt was packed "
-                   f"({st.get('recipients_sha256')} then, {got} now); nothing is deleted. "
-                   "Plan again to pack for the new recipients.")
+                   f"({st.get('recipients_sha256')} then, {got} now); nothing is deleted. {way}")
     mf = st.get("manifest") or {}
     if not mf.get("file"):
         raise Fail(f"{st['batch']}: the attempt has no manifest yet")
@@ -2576,7 +2596,8 @@ def check_keys(cfg: Config, st: dict) -> None:
         back = decrypt_small(cfg, os.path.join(st["attempt_dir"], mf["file"]))
     except Fail as e:
         raise Fail(f"{st['batch']}: the working identity {cfg.identity} does not open the "
-                   f"attempt's manifest; nothing is deleted ({str(e).strip()[-200:]})")
+                   "attempt's manifest; nothing is deleted. Put back the working identity whose "
+                   f"public key is in recipients.txt, then run again ({str(e).strip()[-200:]})")
     if sha256_bytes(back) != mf["plain_sha256"]:
         raise Fail(f"{st['batch']}: the decrypted manifest differs from the local one; nothing "
                    "is deleted")
@@ -2860,10 +2881,11 @@ def stat_key(s: os.stat_result) -> tuple[int, int, int, int, int]:
 
 
 def recheck_content(chain: DirChain, e: dict, s: os.stat_result) -> tuple[tuple | None, str]:
-    """A payload file whose lstat changed after the removal had started (for example its ctime,
-    touched by Spotlight between the freeze check and its unlink): it may still be removed when
-    it is a plain file of one link whose content equals the index (the cloud holds the same
-    bytes). Returns (the stat it was hashed at, "") or (None, why not)."""
+    """A payload file whose lstat changed once the stub was written (for example its ctime,
+    touched by Spotlight after `--until stub` or between the freeze check and its unlink): it
+    may still be removed when it is a plain file of one link whose content equals the index
+    (the cloud holds the same bytes). Returns (the stat it was hashed at, "") or (None, why
+    not)."""
     if not stat.S_ISREG(s.st_mode) or s.st_nlink != 1 or s.st_size != e["s"]:
         return None, "it is no longer a plain file of the indexed size and one link"
     fd = chain.open_file(e["p"])
@@ -2884,10 +2906,13 @@ def recheck_content(chain: DirChain, e: dict, s: os.stat_result) -> tuple[tuple 
 
 def freeze_check(cfg: Config, st: dict, plan: dict, entries: list[dict],
                  dset: dict[str, dict], deleted: set[str], started: bool,
-                 rechecked: dict[str, tuple] | None = None) -> list[str]:
+                 rechecked: dict[str, tuple] | None = None,
+                 absent: set[str] | None = None) -> list[str]:
     """Before every removal (also a resumed one). Returns the problems; any problem stops.
-    After a removal has started, a payload file whose lstat changed but whose content still
-    equals the index is put into rechecked (path -> the stat it was hashed at)."""
+    Once the stub is written (stubbed) or a removal has started, a payload file whose lstat
+    changed but whose content still equals the index is put into rechecked (path -> the stat
+    it was hashed at). A payload file of the deletion set that is gone, not logged, after a
+    removal had started is put into absent."""
     probs: list[str] = []
     key = st["batch"]
     root = batch_real(cfg, key)
@@ -2921,6 +2946,8 @@ def freeze_check(cfg: Config, st: dict, plan: dict, entries: list[dict],
                 continue
             if s is None:
                 if e["p"] not in pins and (e["p"] in deleted or (started and e["p"] in dset)):
+                    if absent is not None and e["p"] not in deleted:
+                        absent.add(e["p"])
                     continue
                 probs.append(f"{e['p']}: missing")
                 continue
@@ -2940,15 +2967,25 @@ def freeze_check(cfg: Config, st: dict, plan: dict, entries: list[dict],
                     probs.append(f"{e['p']}: pinned file hash differs")
                 continue
             if not same_entry(e, s):
-                if started and rechecked is not None and e["t"] == "f" and e["p"] in dset \
-                        and e["p"] not in deleted:
+                if (started or st.get("state") == "stubbed") and rechecked is not None \
+                        and e["t"] == "f" and e["p"] in dset and e["p"] not in deleted:
                     at, why = recheck_content(chain, e, s)
                     if at is not None:
                         rechecked[e["p"]] = at
                         continue
-                    probs.append(f"{e['p']}: changed after the removal started: {why}. To keep "
-                                 "this version, move it out of the batch, then run again (the "
-                                 "indexed version stays in the cloud; 'pin' puts it back)")
+                    if started:
+                        probs.append(f"{e['p']}: changed after the removal started: {why}. To "
+                                     "keep this version, move it out of the batch, then run "
+                                     "again (the indexed version stays in the cloud; 'pin' puts "
+                                     "it back)")
+                    else:
+                        # before any removal a payload file may not be missing: the way to
+                        # keep a new version is to move it out and pin the indexed one back
+                        probs.append(f"{e['p']}: lstat differs from the index and it was hashed "
+                                     f"again: {why}. Put it back as it was; or, to keep this "
+                                     "version, move it out of the batch and 'pin' this path "
+                                     "(pin puts the indexed version back for good); then run "
+                                     "again")
                     continue
                 probs.append(f"{e['p']}: lstat differs from the index")
                 continue
@@ -2986,8 +3023,8 @@ def freeze_check(cfg: Config, st: dict, plan: dict, entries: list[dict],
     for sub, where in cit["batches"][key]["paths"].items():
         touched = sub in dset or any(p.startswith(sub + "/") for p in dset)
         if touched and sub not in allowed:
-            probs.append(f"new citation of offloaded {sub!r} at {where[0]}: plan again "
-                         "(or pin)")
+            probs.append(f"new citation of offloaded {sub!r} at {where[0]}: 'pin' the cited "
+                         "files (plan refuses a stubbed batch), then run again")
     for err in cit["errors"]:
         probs.append(f"citations: {err}")
     return probs
@@ -3035,12 +3072,21 @@ def remove_payload(cfg: Config, st: dict) -> dict:
         raise Fail(f"{key}: the deletion set is empty although the plan has "
                    f"{plan['payload']['files']} payload files; nothing deleted")
     logged = {r["p"] for r in read_jsonl(os.path.join(od, "deleted.jsonl"))}
+    events = read_jsonl(os.path.join(od, "events.jsonl"))
     # a payload file may be missing only after an earlier removal of this batch had started
     # (a crash between an unlink and its log line); on a first removal it is a change
-    started = any(r.get("event") == "removal-start"
-                  for r in read_jsonl(os.path.join(od, "events.jsonl")))
+    started = any(r.get("event") == "removal-start" for r in events)
+    # a file an earlier run kept (removal_partial) and that is gone before any later removal
+    # has started was moved out by hand, as the stop message says to do with a new version;
+    # once a later removal has started, a kept file that is gone may be one that removal
+    # unlinked just before a crash took its log line (recovered)
+    last_skip = max((i for i, r in enumerate(events) if r.get("event") == "skipped"),
+                    default=-1)
+    kept = set() if any(r.get("event") == "removal-start" for r in events[last_skip + 1:]) \
+        else set((st.get("removal_partial") or {}).get("skipped_paths", []))
     rechecked: dict[str, tuple] = {}
-    probs = freeze_check(cfg, st, plan, entries, dset, logged, started, rechecked)
+    absent: set[str] = set()
+    probs = freeze_check(cfg, st, plan, entries, dset, logged, started, rechecked, absent)
     if probs:
         append_jsonl(os.path.join(od, "events.jsonl"), {"time": now_iso(), "event":
                                                         "freeze-check-failed", "problems":
@@ -3048,16 +3094,28 @@ def remove_payload(cfg: Config, st: dict) -> dict:
         raise Fail(f"{key}: freeze check failed; nothing deleted in this run:\n  "
                    + "\n  ".join(probs[:30]))
     df_before = free_bytes(root)
-    append_jsonl(os.path.join(od, "events.jsonl"), {"time": now_iso(), "event": "removal-start",
-                                                    "files": len(dset)})
+    moved = sorted(absent & kept, key=pathkey)
     expect = {"": (plan["root"]["dev"], plan["root"]["ino"])}
     expect.update({e["p"]: (e["dev"], e["ino"]) for e in entries if e["t"] == "d"})
     skipped = []
     removed = recovered = 0
     dl = os.open(os.path.join(od, "deleted.jsonl"),
                  os.O_WRONLY | os.O_APPEND | os.O_NOFOLLOW)
-    chain = DirChain(root, expect)
+    chain = None
     try:
+        # the moved-out files are logged before this run removes anything, so a crash later in
+        # this run cannot make them look like its own unlinks
+        for rel in moved:
+            e = dset[rel]
+            write_all(dl, (jdump({"p": rel, "h": e["h"], "s": e["s"], "t": now_iso(),
+                                  "moved_out": True}) + "\n").encode())
+        os.fsync(dl)
+        logged |= set(moved)
+        append_jsonl(os.path.join(od, "events.jsonl"), {"time": now_iso(),
+                                                        "event": "removal-start",
+                                                        "files": len(dset),
+                                                        "moved_out": len(moved)})
+        chain = DirChain(root, expect)
         pending = 0
         for rel in sorted(dset, key=pathkey):
             if rel in logged:
@@ -3071,8 +3129,8 @@ def remove_payload(cfg: Config, st: dict) -> dict:
                                       "recovered": True}) + "\n").encode())
                 recovered += 1
                 continue
-            # the last check: the file is exactly the one planned (or, after the removal had
-            # started, the one the freeze check hashed); anything else is kept
+            # the last check: the file is exactly the one planned (or, once the stub was
+            # written, the one the freeze check hashed again); anything else is kept
             want = rechecked.get(rel) or (e["dev"], e["ino"], e["s"], e["mt"], e["ct"])
             if not stat.S_ISREG(s.st_mode) or stat_key(s) != tuple(want):
                 skipped.append(rel)
@@ -3088,14 +3146,15 @@ def remove_payload(cfg: Config, st: dict) -> dict:
         os.fsync(dl)
     finally:
         os.close(dl)
-        chain.close()
+        if chain is not None:
+            chain.close()
     rmdirs = 0
     if not skipped:
         rmdirs = remove_empty_dirs(cfg, root, entries, expect)
     df_after = free_bytes(root)
     rec = {"time": now_iso(), "event": "removed", "files": removed, "recovered": recovered,
-           "rechecked": len(rechecked), "skipped": len(skipped), "rmdir": rmdirs,
-           "df_before": df_before, "df_after": df_after}
+           "moved_out": len(moved), "rechecked": len(rechecked), "skipped": len(skipped),
+           "rmdir": rmdirs, "df_before": df_before, "df_after": df_after}
     append_jsonl(os.path.join(od, "events.jsonl"), rec)
     if skipped:
         append_jsonl(os.path.join(od, "events.jsonl"), {"time": now_iso(),
@@ -3431,6 +3490,20 @@ def select_batches(cfg: Config, args) -> list[str]:
     raise Fail("give --batch KEY (repeatable) or --all")
 
 
+def not_planned_again(k: str, why: str) -> str:
+    """plan's refusal of an approved, stubbed or restored batch, with the way on for its
+    state (README.md, States)."""
+    if why == "approved":
+        hint = "'run' continues the approved attempt; it writes the stub"
+    elif why == "kept_local":
+        hint = "the local copy stays and the cloud copy is its backup"
+    elif why == "restored":
+        hint = "the whole batch was restored in place"
+    else:
+        hint = "'pin' keeps a file, 'restore' brings files back"
+    return f"{k}: {why}; not planned again ({hint})"
+
+
 def cmd_plan(cfg: Config, args) -> int:
     refuse_inside_heavy("plan")
     preflight(cfg)
@@ -3450,7 +3523,7 @@ def cmd_plan(cfg: Config, args) -> int:
         for k in keys:
             st = load_state(cfg, k)
             if st and st.get("state") in DONE_STATES:
-                say(f"{k}: {st['state']}; not planned again")
+                say(not_planned_again(k, st["state"]))
                 continue
             if not batch_is_dir(cfg, k):
                 say(f"{k}: no such batch directory (a link is not a batch)")
@@ -3470,8 +3543,7 @@ def cmd_plan(cfg: Config, args) -> int:
                 why = "stub written"
             if why:
                 lk.release()
-                say(f"{k}: {why}; not planned again ('pin' keeps a file, 'restore' brings "
-                    "files back)")
+                say(not_planned_again(k, why))
                 continue
             locks[k] = lk
             todo.append(k)
@@ -3739,9 +3811,13 @@ def run_batch(cfg: Config, key: str, lk: BatchLock, args, appr, appr_sha, info) 
         if st.get("state") not in APPROVED_STATES:
             close_attempt(st, "failed_verify")
             st["state"] = "failed"
+            way = "the attempt is void; plan again"
+        else:
+            way = (f"the attempt stays {st['state']} and protected; run again, and if it fails "
+                   "again stop and tell the owner (README.md, Failures)")
         save_state(cfg, st)
         event(cfg, "failed_verify", key, error=str(v)[:2000])
-        say(f"{key}: verification failed: {v}; the attempt is void; plan again")
+        say(f"{key}: verification failed: {v}; {way}")
         return 3
     except Changed as c:
         st = load_state(cfg, key) or st
@@ -3749,9 +3825,14 @@ def run_batch(cfg: Config, key: str, lk: BatchLock, args, appr, appr_sha, info) 
         if st.get("state") not in APPROVED_STATES:
             close_attempt(st, "changed")
             st["state"] = "changed"
+            way = "the attempt is void; plan again"
+        else:
+            way = (f"the attempt stays {st['state']} and protected (plan refuses the batch): put "
+                   "the batch back as it was, then run again; if that cannot be done, stop and "
+                   "tell the owner (README.md, States)")
         save_state(cfg, st)
         event(cfg, "changed", key, error=str(c))
-        say(f"{key}: changed: {c}")
+        say(f"{key}: changed: {c}; {way}")
         return 3
     except Fail as f:
         st2 = load_state(cfg, key) or st
@@ -3791,6 +3872,16 @@ def parse_archive_ref(cfg: Config, text: str) -> tuple[str, str] | None:
     if not m:
         return None
     return batch_key(cfg, m.group("cat"), m.group("name")), clean_sub(m.group("sub"))
+
+
+def receipt_objects(receipt: dict) -> list[dict]:
+    """The objects a stub's receipt binds: every object the approval check described (parts,
+    index and manifest, with their MD5) and every part."""
+    out: dict[tuple[str, str], str | None] = {}
+    for o in receipt.get("approval_check", []) + receipt.get("parts", []):
+        ref = (o["object"], str(o["generation"]))
+        out[ref] = out.get(ref) or o.get("md5_b64")
+    return [{"object": ob, "generation": gen, "md5_b64": md5} for (ob, gen), md5 in out.items()]
 
 
 def stubbed_batches(cfg: Config) -> list[str]:
@@ -3920,7 +4011,14 @@ def cmd_pin(cfg: Config, args) -> int:
     key, sub = ref
     root = batch_real(cfg, key)
     if not os.path.isfile(os.path.join(root, "offload", "receipt.json")):
-        raise Fail(f"{key} has no stub yet: plan again to keep the file instead")
+        state = (load_state(cfg, key) or {}).get("state")
+        if state == "approved":
+            way = "'run' writes it first (the attempt is approved: plan refuses the batch)"
+        elif state == "kept_local":
+            way = "nothing to pin: the owner chose to keep the local copy"
+        else:
+            way = "plan again to keep the file instead"
+        raise Fail(f"{key} has no stub yet: {way}")
     lk = BatchLock(cfg, key)
     if not lk.acquire("pin"):
         raise Fail(f"{key} is locked by another run")
@@ -4054,16 +4152,37 @@ def audit_remote(cfg: Config, include_test: bool = False) -> int:
             else:
                 say(f"test object {o['object']}#{d['generation']} is there, MD5 {d['md5_b64']}, "
                     f"metadata sha256 {d['metadata'].get('sha256')}")
+    seen: set[tuple[str, str]] = set()
+
+    def check(batch: str, o: dict) -> None:
+        nonlocal checked
+        ref = (o["object"], str(o["generation"]))
+        if ref in seen:
+            return
+        seen.add(ref)
+        checked += 1
+        d = gcs.describe(o["object"], str(o["generation"]))
+        if d is None:
+            probs.append(f"{batch}: {o['object']}#{o['generation']} is not there")
+        elif o.get("md5_b64") and d["md5_b64"] != o["md5_b64"]:
+            probs.append(f"{batch}: {o['object']}: MD5 differs")
+
     for s in all_states(cfg):
         if not audited(s):
             continue
         for o in attempt_objects(s):
-            checked += 1
-            d = gcs.describe(o["object"], o["generation"])
-            if d is None:
-                probs.append(f"{s['batch']}: {o['object']}#{o['generation']} is not there")
-            elif d["md5_b64"] != o["md5_b64"]:
-                probs.append(f"{s['batch']}: {o['object']}: MD5 differs")
+            check(s["batch"], o)
+    # the attempt a stub's receipt names, whatever the state file says (as gc-report): a state
+    # file that lost the approval does not take these objects out of the audit
+    for k in stubbed_batches(cfg):
+        try:
+            with open(os.path.join(batch_path(cfg, k), "offload", "receipt.json"), "rb") as f:
+                rc = json.load(f)
+        except (OSError, ValueError) as err:
+            probs.append(f"{k}: offload/receipt.json cannot be read: {err}")
+            continue
+        for o in receipt_objects(rc):
+            check(k, o)
     for m in read_jsonl(cfg.d("log", "meta-objects.jsonl")):
         if not m.get("generation"):
             continue
@@ -4483,6 +4602,37 @@ def selftest_pack(cfg: Config, root: str, name: str, entries: list[dict], sums: 
         os.close(fd)
 
 
+def crc32c_speed(cfg: Config, gcs: GCS, t: str, start_secs: float) -> bool:
+    """How fast `gcloud storage hash` computes a CRC32C here (wave 0, item 0.6): a local file of
+    limits.crc32c_probe_mib random MiB, hashed locally and never uploaded. The 1 KiB call's
+    time stands for gcloud's own start; the rest is the hash. A 1 KiB file says nothing about
+    a missing compiled CRC32C (gcloud then hashes in pure Python, some MiB/s), a part of
+    limits.part_max_mib does."""
+    mib = int(cfg.L["crc32c_probe_mib"])
+    path = cfg.d("work", f"selftest-{t}-crc32c-probe.bin")
+    fd = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW, 0o600)
+    try:
+        try:
+            for _ in range(mib):
+                write_all(fd, os.urandom(MiB))
+        finally:
+            os.close(fd)
+        t0 = time.monotonic()
+        gcs.crc32c(path)
+        secs = time.monotonic() - t0
+    except (Fail, OSError) as e:
+        say(f"FAIL  0.6 gcloud storage hash of a local {mib} MiB file: {e}")
+        return False
+    finally:
+        os.unlink(path)
+    rate = mib / max(secs - start_secs, 1e-3)
+    part = int(cfg.L["part_max_mib"])
+    say(f"ok    0.6 gcloud storage hash of a local {mib} MiB file (not uploaded): {secs:.1f} s, "
+        f"{rate:.0f} MiB/s after gcloud's start; about {part / rate + start_secs:.0f} s for a "
+        f"part of {part} MiB (DEPLOY.md, wave 0, item 0.6)")
+    return True
+
+
 def selftest_remote(cfg: Config) -> bool:
     """Wave-0 checks that the tool can run as the service account on test/<UTC>/ objects:
     0.1 create, 0.2 no delete and no overwrite, 0.3 a wrong MD5 is refused, 0.4 exit codes,
@@ -4518,6 +4668,7 @@ def selftest_remote(cfg: Config) -> bool:
         else:
             say(f"ok    0.6 gcloud storage hash CRC32C {local} equals describe's "
                 f"({secs:.1f} s for 1 KiB)")
+            ok = crc32c_speed(cfg, gcs, t, secs) and ok
     except Fail as e:
         ok = False
         say(f"FAIL  0.6 gcloud storage hash: {e}")

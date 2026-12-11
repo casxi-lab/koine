@@ -110,6 +110,18 @@ Every part starts with a member `<batch>/.offload-parts/part-NNNN.SHA256SUMS` li
 files of that part. That member is the tool's and is not one of the batch's files. Member
 modification times in the tar are whole seconds; the index has them to the nanosecond.
 
+## The stub's deletion log
+
+A batch whose payload was removed keeps `offload/deleted.jsonl` on disk: one line per payload
+file that is no longer there, with `p`, `h` and `s` as in the index and `t` the time. The
+indexed version (`h`) of every such file is in the cloud. Two kinds of line say more:
+
+- `"recovered": true`: the tool removed the file; a crash lost its line, and the next run wrote
+  it.
+- `"moved_out": true`: the tool did not remove the file. It changed while the tool was removing
+  the batch, so the tool kept it, and it was then moved out of the batch by hand; that version
+  is wherever it was moved to and is not in the cloud.
+
 ## A full batch
 
 The manifest gives each part a role. Unpack the `stub` parts first (part 0, and the next few

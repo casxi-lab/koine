@@ -271,6 +271,7 @@ upload_tries = 3
 upload_timeout_s = 600
 fsync_every = 2
 crc32c = {o['crc32c']}
+crc32c_probe_mib = 1
 [eligibility]
 min_age_days = {o['min_age_days']}
 state_recent_days = 14
@@ -308,13 +309,15 @@ drill_parts = 2
             json.dump(b, f)
         self.write_iam()
 
-    def write_iam(self, reader=True, extra=(), reader_permissions=AO.READER_PERMISSIONS):
+    def write_iam(self, reader=True, extra=(), reader_permissions=AO.READER_PERMISSIONS,
+                  drop=()):
         """The bucket policy (the service account's rights in the fake gcloud) and the custom
-        reader role's permissions (OD-D476)."""
+        reader role's permissions (OD-D476); drop leaves out predefined roles' bindings."""
         bindings = [
             {"role": "roles/storage.legacyBucketOwner", "members": ["projectOwner:test-project"]},
             {"role": "roles/storage.objectCreator", "members": [f"serviceAccount:{SA}"]},
             {"role": "roles/storage.objectViewer", "members": [f"serviceAccount:{SA}"]}]
+        bindings = [b for b in bindings if b["role"] not in drop]
         if reader:
             bindings.append({"role": READER_ROLE, "members": [f"serviceAccount:{SA}"]})
         bindings += list(extra)
@@ -473,6 +476,13 @@ drill_parts = 2
         self.tc.assertEqual(self.state()["state"], "planned", self.state().get("reasons"))
         self.run("run", "--batch", KEY, "--deep", deep)
         self.tc.assertEqual(self.state()["state"], "verified")
+
+
+def xattr_touch(path):
+    """Change only a file's ctime, as Finder or Spotlight metadata would (an extended
+    attribute)."""
+    subprocess.run(["/usr/bin/xattr", "-w", "org.casxi.test", str(time.time_ns()), path],
+                   check=True)
 
 
 class LsofHook:
@@ -823,6 +833,50 @@ class TestFreezeAndChanges(Base):
         self.assertIn("new entry", out)
         self.assertTrue(os.path.exists(os.path.join(root, "evidence/data/p2.bin")))
 
+    def test_ctime_changed_after_the_stub_is_hashed_again_and_removed(self):
+        """Between --until stub and the removal (the canary's review) only the ctime of a
+        payload file changes: the freeze check hashes it again and it is removed."""
+        sb = self.sb
+        sb.to_verified(deep="none")
+        sb.run("run", "--approval", sb.approval(), "--until", "stub")
+        target = os.path.join(sb.batch_dir(), "evidence/data/p3.bin")
+        xattr_touch(target)
+        sb.run("run", "--batch", KEY)
+        st = sb.state()
+        self.assertEqual(st["state"], "offloaded")
+        self.assertEqual(st["removal"]["rechecked"], 1)
+        self.assertFalse(os.path.lexists(target))
+        (line,) = [d for d in AO.read_jsonl(os.path.join(sb.batch_dir(), "offload/deleted.jsonl"))
+                   if d["p"] == "evidence/data/p3.bin"]
+        self.assertNotIn("recovered", line)
+        self.assertNotIn("moved_out", line)
+
+    def test_new_content_after_the_stub_stops_and_the_way_on_works(self):
+        """New content after the stub, before any removal: the run stops; moving the file out
+        and pinning its path, as the message says, lets the removal go on."""
+        sb = self.sb
+        sb.to_verified(deep="none")
+        sb.run("run", "--approval", sb.approval(), "--until", "stub")
+        rel = "evidence/data/p3.bin"
+        target = os.path.join(sb.batch_dir(), rel)
+        with open(target, "r+b") as f:
+            f.write(b"new content")
+        rc, out = sb.run("run", "--batch", KEY, ok=False)
+        self.assertIn(f"{rel}: lstat differs from the index and it was hashed again: its "
+                      "content differs from the index", out)
+        self.assertIn("move it out of the batch and 'pin' this path", out)
+        self.assertTrue(os.path.exists(target))
+        self.assertEqual(sb.state()["state"], "stubbed")
+        kept = os.path.join(sb.S, "kept-p3.bin")
+        os.rename(target, kept)
+        sb.run("pin", f"archives/disk-cleanup/{BATCH}/{rel}")
+        sb.run("run", "--batch", KEY)
+        self.assertEqual(sb.state()["state"], "offloaded")
+        with open(target, "rb") as f:
+            self.assertEqual(f.read(), sb.files[rel])
+        with open(kept, "rb") as f:
+            self.assertTrue(f.read().startswith(b"new content"))
+
 
 class TestPartialRemoval(Base):
     """A removal that kept a changed file (design 10.1: Spotlight may touch a file's ctime):
@@ -913,6 +967,68 @@ class TestPartialRemoval(Base):
         sb.run("run", "--batch", KEY)
         self.assertEqual(sb.state()["state"], "offloaded")
 
+    def test_a_kept_file_moved_out_by_hand_is_logged_as_moved_out(self):
+        sb = self.sb
+        target, _ = self.partly_removed()
+        with open(target, "r+b") as f:
+            f.write(b"new content")
+        sb.run("run", "--batch", KEY, ok=False)
+        os.rename(target, os.path.join(sb.S, "kept-p3.bin"))
+        sb.run("run", "--batch", KEY)
+        st = sb.state()
+        self.assertEqual(st["state"], "offloaded")
+        self.assertEqual((st["removal"]["moved_out"], st["removal"]["recovered"]), (1, 0))
+        (line,) = [d for d in AO.read_jsonl(os.path.join(sb.batch_dir(), "offload/deleted.jsonl"))
+                   if d["p"] == "evidence/data/p3.bin"]
+        self.assertIs(line.get("moved_out"), True)
+        self.assertNotIn("recovered", line)
+
+    def test_a_kept_file_unlinked_before_a_crash_is_logged_as_recovered(self):
+        """The contrast: a later run removes the kept file and crashes before its log line;
+        the next run logs it as recovered, not as moved out."""
+        sb = self.sb
+        target, _ = self.partly_removed()
+        cfg = sb.cfg()
+        AO.preflight(cfg)
+        st = AO.load_state(cfg, KEY)
+        real_unlink = os.unlink
+
+        def crashing_unlink(path, *a, dir_fd=None):
+            real_unlink(path, *a, dir_fd=dir_fd)
+            if dir_fd is not None:
+                raise SystemExit("simulated crash after unlink, before the log line")
+
+        with mock.patch.object(AO.os, "unlink", crashing_unlink):
+            with self.assertRaises(SystemExit):
+                AO.remove_payload(cfg, st)
+        self.assertFalse(os.path.lexists(target))
+        sb.run("run", "--batch", KEY)
+        st = sb.state()
+        self.assertEqual(st["state"], "offloaded")
+        self.assertEqual((st["removal"]["moved_out"], st["removal"]["recovered"]), (0, 1))
+        (line,) = [d for d in AO.read_jsonl(os.path.join(sb.batch_dir(), "offload/deleted.jsonl"))
+                   if d["p"] == "evidence/data/p3.bin"]
+        self.assertIs(line.get("recovered"), True)
+        self.assertNotIn("moved_out", line)
+
+    def test_audit_remote_checks_a_stub_whose_state_lost_the_approval(self):
+        sb = self.sb
+        sb.to_verified(deep="none")
+        sb.run("run", "--approval", sb.approval())
+        st = sb.state()
+        part = self.removed_part()
+        st.setdefault("history", []).append({
+            "attempt": st["attempt"], "status": "abandoned",
+            "objects": [{"object": o["object"], "generation": o["generation"],
+                         "sha256": o["sha256"]} for o in AO.attempt_objects(st)]})
+        st["state"] = "held"
+        sb.save_state(st)
+        rc, out = sb.run("audit", "--remote")
+        r = sb.owner("storage", "rm", f"gs://{BUCKET}/{part['object']}#{part['generation']}")
+        self.assertEqual(r.returncode, 0, r.stderr)
+        rc, out = sb.run("audit", "--remote", ok=False)
+        self.assertIn(f"{part['object']}#{part['generation']} is not there", out)
+
     def test_a_stub_is_never_planned_again_nor_listed_whatever_the_state_says(self):
         sb = self.sb
         sb.to_verified(deep="none")
@@ -969,6 +1085,67 @@ class TestKeysAtRemoval(Base):
         self.assertIn("freeze check failed", out)
         self.assertIn("does not open the attempt's manifest", out)
         self.assertTrue(os.path.exists(os.path.join(sb.batch_dir(), "evidence/data/p1.bin")))
+
+
+class TestWayOnAfterTheApproval(Base):
+    """After the approval plan refuses the batch: every message names a way on that works."""
+
+    def test_batch_replaced_after_the_approval_says_put_it_back(self):
+        sb = self.sb
+        sb.to_verified(deep="none")
+        sb.run("run", "--approval", sb.approval(), "--until", "approve")
+        root = sb.batch_dir()
+        aside = os.path.join(sb.S, "aside")
+        os.rename(root, aside)
+        os.mkdir(root)
+        rc, out = sb.run("run", "--batch", KEY, ok=None)
+        self.assertEqual(rc, 3, out)
+        self.assertIn("the attempt stays approved and protected (plan refuses the batch): put "
+                      "the batch back as it was, then run again", out)
+        self.assertNotIn("plan again", out)
+        rc, out = sb.run("plan", "--batch", KEY, ok=None)
+        self.assertIn("approved; not planned again ('run' continues the approved attempt", out)
+        rc, out = sb.run("pin", f"archives/disk-cleanup/{BATCH}/evidence/data/p1.bin", ok=False)
+        self.assertIn("'run' writes it first", out)
+        self.assertEqual(sb.state()["state"], "approved")
+        os.rmdir(root)
+        os.rename(aside, root)
+        sb.run("run", "--batch", KEY)
+        self.assertEqual(sb.state()["state"], "offloaded")
+
+    def test_keys_rotated_after_the_stub_say_put_them_back(self):
+        sb = self.sb
+        sb.to_verified(deep="none")
+        sb.run("run", "--approval", sb.approval(), "--until", "stub")
+        site = os.path.join(sb.sdir, "site.toml")
+        saved = {}
+        for p in (sb.recipients, site, sb.identity):
+            with open(p, "rb") as f:
+                saved[p] = f.read()
+        os.unlink(sb.identity)
+        subprocess.run([which("age-keygen"), "-o", sb.identity], check=True, capture_output=True)
+        pubs = [subprocess.run([which("age-keygen"), "-y", p], check=True,
+                               capture_output=True).stdout.decode().strip()
+                for p in (sb.identity, sb.breakglass)]
+        with open(sb.recipients, "w") as f:
+            f.write("\n".join(pubs) + "\n")
+        with open(sb.recipients, "rb") as f:
+            rsha = sha(f.read())
+        with open(site, "w") as f:
+            f.write(f'recipients_sha256 = "{rsha}"\n')
+        rc, out = sb.run("run", "--batch", KEY, ok=False)
+        self.assertIn("Put back the recipients.txt and site.toml the attempt was packed with, "
+                      "and its working identity, then run again", out)
+        self.assertNotIn("Plan again", out)
+        rc, out = sb.run("plan", "--batch", KEY, ok=None)
+        self.assertIn("stubbed; not planned again ('pin' keeps a file", out)
+        self.assertTrue(os.path.exists(os.path.join(sb.batch_dir(), "evidence/data/p1.bin")))
+        for p, data in saved.items():
+            with open(p, "wb") as f:
+                f.write(data)
+        os.chmod(sb.identity, 0o600)
+        sb.run("run", "--batch", KEY)
+        self.assertEqual(sb.state()["state"], "offloaded")
 
 
 class TestCrashAndResume(Base):
@@ -1547,6 +1724,64 @@ class TestSelftest(Base):
                            capture_output=True, env=env)
         self.assertEqual(r.returncode, 9)
 
+    def test_selftest_remote_times_the_crc32c_on_a_local_file(self):
+        sb = self.sb
+        rc, out = sb.run("selftest", "--remote")
+        self.assertIn("ok    0.6 gcloud storage hash of a local 1 MiB file (not uploaded)", out)
+        self.assertIn("MiB/s after gcloud's start; about", out)
+        self.assertIn("for a part of 1 MiB", out)
+        hashes = [c for c in sb.calls() if c["args"][:2] == ["storage", "hash"]]
+        self.assertEqual(len(hashes), 2)
+        probe = [c for c in hashes if c["args"][-1].endswith("-crc32c-probe.bin")]
+        self.assertEqual(len(probe), 1)
+        self.assertEqual(probe[0]["as"], "owner")  # local only: no impersonation, no bucket
+        self.assertFalse(os.path.exists(probe[0]["args"][-1]))
+        self.assertEqual([o["name"] for o in sb.objects() if "probe" in o["name"]], [])
+
+    def test_wrapper_ignores_cdpath_and_never_falls_back_from_a_broken_link(self):
+        sb = self.sb
+        inst = os.path.join(sb.S, "inst")
+        d = os.path.join(inst, "bin")
+        os.makedirs(d)
+        for n in ("archive-offload", "archive-offload.py", "archive-offload.toml"):
+            shutil.copy2(os.path.join(TOOL_DIR, n), os.path.join(d, n))
+        link = os.path.join(d, "python3")
+        os.symlink(os.path.realpath(sys.executable), link)
+        old = os.path.join(sb.S, "oldpy")
+        os.makedirs(old)
+        with open(os.path.join(old, "python3"), "w") as f:
+            f.write("#!/bin/sh\necho 'Python 3.9 from PATH' >&2; exit 9\n")
+        os.chmod(os.path.join(old, "python3"), 0o755)
+        # CDPATH names a directory that also has a bin/: cd must not use it (nor print it)
+        other = os.path.join(sb.S, "other")
+        os.makedirs(os.path.join(other, "bin"))
+        env = dict(sb.env(), PATH=old + ":/usr/bin:/bin", CDPATH=other)
+
+        def run():
+            return subprocess.run(["bin/archive-offload", "--version"], capture_output=True,
+                                  env=env, cwd=inst)
+        r = run()
+        self.assertEqual((r.returncode, r.stdout.decode().strip()), (0, AO.TOOL_ID), r.stderr)
+        # a link to nothing, and a link to a file that is not executable: an error, not PATH
+        os.unlink(link)
+        os.symlink(os.path.join(sb.S, "no-such-python"), link)
+        r = run()
+        self.assertEqual(r.returncode, 1, r.stderr)
+        self.assertIn(b"is not an executable interpreter", r.stderr)
+        plain = os.path.join(sb.S, "plain-file")
+        with open(plain, "w") as f:
+            f.write("not a program\n")
+        os.chmod(plain, 0o644)
+        os.unlink(link)
+        os.symlink(plain, link)
+        r = run()
+        self.assertEqual(r.returncode, 1, r.stderr)
+        self.assertIn(b"is not an executable interpreter", r.stderr)
+        # no link at all (a checkout): python3 from PATH
+        os.unlink(link)
+        r = run()
+        self.assertEqual(r.returncode, 9, r.stderr)
+
     def test_wrapper_and_volume_checks(self):
         r = subprocess.run([WRAPPER, "--version"], capture_output=True)
         self.assertEqual(r.stdout.decode().strip(), AO.TOOL_ID)
@@ -1580,6 +1815,26 @@ class TestBucketIam(Base):
         rc, out = sb.run("doctor", ok=None)
         self.assertIn("FAIL  bucket: gcloud storage buckets describe failed", out)
         # the binding put back: removal goes on
+        sb.write_iam()
+        sb.run("run", "--batch", KEY)
+        self.assertEqual(sb.state()["state"], "offloaded")
+
+    def test_a_missing_binding_is_reported_by_name(self):
+        """The policy is readable (the reader role is there) but the service account's
+        objectCreator binding is gone: the freeze check, audit --remote and doctor name it."""
+        sb = self.sb
+        sb.to_verified(deep="none")
+        sb.run("run", "--approval", sb.approval(), "--until", "stub")
+        sb.write_iam(drop=("roles/storage.objectCreator",))
+        missing = f"missing bucket IAM binding roles/storage.objectCreator serviceAccount:{SA}"
+        rc, out = sb.run("run", "--batch", KEY, ok=False)
+        self.assertIn("freeze check failed", out)
+        self.assertIn(missing, out)
+        self.assertTrue(os.path.exists(os.path.join(sb.batch_dir(), "evidence/data/p1.bin")))
+        rc, out = sb.run("audit", "--remote", ok=False)
+        self.assertIn(missing, out)
+        rc, out = sb.run("doctor", ok=None)
+        self.assertIn("FAIL  bucket: " + missing, out)
         sb.write_iam()
         sb.run("run", "--batch", KEY)
         self.assertEqual(sb.state()["state"], "offloaded")
