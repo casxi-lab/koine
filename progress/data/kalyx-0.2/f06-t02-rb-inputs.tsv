@@ -1,0 +1,13 @@
+rb_id	operation	input	expected	work	storage	note
+B01	`complex`	`(1 + 2*i) / (3 - 4*i)`	`-1/5 + 2/5*i`（`ComplexAlgebraic`）	实测	实测	有理高斯复数四则求值与规范化；恰足/-1 `ResourceLimit`；1..=K 取消与回滚不变
+B02	`complex-roots`	`x^3 - 2`（`var = x`）	3 个复根（共轭对 + 实根，各重数 1）	实测	实测	不可约三次复根隔离、无 `d^2` 投影；恰足/-1 `ResourceLimit`；1..=K 取消与回滚不变
+B03	`complex-root`	`x^3 - 2`，`index = 1`（`var = x`）	`croot(-2 + x^3, 1)`（上半平面非实根）	实测	实测	隔离、规范 `(Re, Im)` 排序与按 0 起始下标选取；恰足/-1 `ResourceLimit`；1..=K 取消与回滚不变
+B04	`conjugate`	`croot(-2 + x^3, 1)`	`croot(-2 + x^3, 0)`	实测	实测	复代数常量输入解析与镜像共轭；恰足/-1 `ResourceLimit`；1..=K 取消与回滚不变
+B05	`norm2`	`3 + 4*i`（另测 `croot(-2 + x^3, 1)`）	`25`（及 `root(-4 + x^3, 0)`）	实测	实测	模方投影专用入口；恰足/-1 `ResourceLimit`；1..=K 取消与回滚不变
+B06	`principal-root`	`-8`，`degree = 3`	`1 + i*sqrt(3)`（`croot(4 - 2*x + x^2, 1)`）	实测	实测	主值根 `Arg in (-pi, pi]` 与象限选根；恰足/-1 `ResourceLimit`；1..=K 取消与回滚不变
+B07	`complex-minpoly`	`1 + i`（`var = x`）	`2 - 2*x + x^2`（`Answer::Term`）	实测	实测	复代数数最小多项式重建与项转换；恰足/-1 `ResourceLimit`；1..=K 取消与回滚不变
+B08	`complex-at`	`t^2 + 1`，`point = i`（`var = t`）	`0`（`ComplexAlgebraic`）	实测	实测	命名变量有理函数复代数点求值（仅入口帧）；恰足/-1 `ResourceLimit`；1..=K 取消与回滚不变
+B09	`complex-equal`	`rootn(3 + 4*i, 2)`，`right = 2 + i`	`true (evidence: proved)`（`Answer::Query`）	实测	实测	复代数数主值根与结构判等（带 `Evidence`）；恰足/-1 `ResourceLimit`；1..=K 取消与回滚不变
+B10	`complex-real`	`croot(-2 + x^3, 1)`	`root(1/4 + x^3, 0)`（`-2^(1/3)/2`）	实测	实测	高次实部投影专用入口；恰足/-1 `ResourceLimit`；1..=K 取消与回滚不变
+B11	`complex-imag`	`croot(-2 + x^3, 1)`	`root(-27/16 + x^6, 1)`（`sqrt(3)*2^(1/3)/2`）	实测	实测	高次虚部投影专用入口（纯有理系数结式）；恰足/-1 `ResourceLimit`；1..=K 取消与回滚不变
+B12	`eval`（`croot` 解析与 2 MiB 栈深度）	`croot(-2 + x^3, 1) + 1`（及深层嵌套 `croot`/`complex` 表达）	`1 + croot(-2 + x^3, 1)`	实测	实测	归入阶段门第 17 项“解析器”与“实根与代数数”；含 2 MiB 栈深度与 1,000 组固定种子随机请求
