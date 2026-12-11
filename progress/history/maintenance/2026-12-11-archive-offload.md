@@ -54,7 +54,16 @@ Repository 盘上的清理归档共 93.6 GiB（OD-D468 题面），都是唯一�
 
 ## 检查
 
-〔待填〕
+在 koine@`188e68f5` 与 koine@`3c30b5c0` 上（`atlas/` 自基点未改；后者只改工具的 README、RECOVERY、`SHA256SUMS` 与测试文件头的说明），其后只改本记录；最终 head 的数据包与 `ci-extract` 见 PR 正文。重任务经 `heavy.sh`，日志在工件目录 `logs/`：
+
+| 检查 | 结果 |
+| --- | --- |
+| `git diff --check origin/main...HEAD` | 无输出 |
+| `npm run typecheck`；vitest `tests/stages tests/links tests/pages tests/citations` | 通过；13 个文件 311 例全过 |
+| `--worktree` 数据包（koine@`188e68f5`） | error、warning、`gate-*`、`active-slot-mismatch`、`next-step-shape` 与 `link-*` 都为 0，`document_unreachable=0`；状态页没有诊断，本记录只有 info `record-size`；OD-D468–OD-D472 为 decided、不带任务、决定者为本记录；DD-310 读作 open |
+| 工具测试，unittest 40 例 | 经 `heavy.sh --short`（工具代码同 koine@`188e68f5`）全过，909 s，超过 15 分钟；照派单改不加 `--short`，在 koine@`3c30b5c0` 上重跑，全过，596 s（日志 `logs/t8-3c30b5c0.log`） |
+| merge-tree | 对 main koine@`1870f4f9` 与 koine#1157 无冲突；对 koine#1154，状态页“已决定”冲突一处（两边都在 OD-D459 之后加行），照编号留 OD-D459–OD-D461、OD-D468–OD-D472 |
+| 外部程序（`command -v` 与 `--version`） | zstd 1.5.7、age 1.3.2、age-keygen、bsdtar 3.5.3、shasum 6.02、Python 3.14.8，fish、zsh、bash 都在；gcloud 583.0.0 只跑了 `--version`；没有装任何东西 |
 
 ## 发现
 
