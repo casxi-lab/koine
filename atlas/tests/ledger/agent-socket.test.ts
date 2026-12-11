@@ -17,7 +17,7 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
 import { checkSocketDir, readSecret } from '../../ledger/agent/secrets.ts';
-import { listen, loadPeercred, peerOf, PEERCRED_PATH, type ReadPeer } from '../../ledger/agent/socket.ts';
+import { listen, loadPeercred, peerOf, PEERCRED_PATH, type PeerProcess, type ReadPeer } from '../../ledger/agent/socket.ts';
 
 const built = existsSync(PEERCRED_PATH);
 const required = process.env.LEDGER_NATIVE_REQUIRED === '1';
@@ -92,11 +92,17 @@ function clientScript(dir: string) {
   return client;
 }
 
+/**
+ * The peer process as the helper would give it (koine/0.3/A05/T03 D3): the reading of the peer's working
+ * directory is not what these cases are about; cwd-helper.test.ts has it for real.
+ */
+const PEER: PeerProcess = { started: () => 's', cwd: async () => '/w/worktrees/koine/0.3-x' };
+
 async function serve(readPeer: ReadPeer, owner = process.getuid!(), mode?: number) {
   const dir = tmp();
   const sock = path.join(dir, 's');
   const seen: unknown[] = [];
-  servers.push(await listen({ path: sock, owner, readPeer, mode, handle: async r => (seen.push(r), { ok: true, echo: r }) }));
+  servers.push(await listen({ path: sock, owner, readPeer, peer: PEER, mode, handle: async r => (seen.push(r), { ok: true, echo: r }) }));
   return { dir, sock, seen };
 }
 
@@ -171,12 +177,22 @@ describe('the socket serves only the owner (row 50)', () => {
   it('replaces a socket an earlier run left, and nothing else', LIMIT, async () => {
     const { sock } = await serve(() => ({ uid: process.getuid!(), gid: 0, pid: 0 }));
     servers.splice(0).forEach(s => s.close());
-    servers.push(await listen({ path: sock, owner: process.getuid!(), readPeer: () => ({ uid: process.getuid!(), gid: 0, pid: 0 }), handle: async () => ({ ok: true }) }));
+    servers.push(await listen({ path: sock, owner: process.getuid!(), readPeer: () => ({ uid: process.getuid!(), gid: 0, pid: 1 }), peer: PEER, handle: async () => ({ ok: true }) }));
     expect(await ask(sock, {})).toEqual({ ok: true });
     const file = path.join(tmp(), 'f');
     writeFileSync(file, 'x');
-    await expect(listen({ path: file, owner: 0, readPeer: () => ({ uid: 0, gid: 0, pid: 0 }), handle: async () => ({}) })).rejects.toThrow(/not a socket/);
+    await expect(listen({ path: file, owner: 0, readPeer: () => ({ uid: 0, gid: 0, pid: 0 }), peer: PEER, handle: async () => ({}) })).rejects.toThrow(/not a socket/);
     expect(readFileSync(file, 'utf8')).toBe('x');
+  });
+  it('a refused connection is closed once the peer ends: none is left open (koine/0.3/A05/T03)', LIMIT, async () => {
+    const { sock } = await serve(() => ({ uid: 4242, gid: 20, pid: 1 }));
+    for (let i = 0; i < 5; i++) expect(await ask(sock, { op: 'status' })).toMatchObject({ code: 'peer-uid' });
+    let open = -1;
+    for (let i = 0; i < 40 && open !== 0; i++) {
+      await new Promise(r => setTimeout(r, 50));
+      open = await new Promise<number>(r => servers[0].getConnections((_e, n) => r(n)));
+    }
+    expect(open).toBe(0);
   });
   it('the socket file has mode 0660', LIMIT, async () => {
     const { sock } = await serve(() => ({ uid: process.getuid!(), gid: 0, pid: 0 }));

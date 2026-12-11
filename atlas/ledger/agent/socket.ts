@@ -1,28 +1,56 @@
 // The ledger agent's local socket (inventory row 50; OD-D232 question 1, OD-D233): only the owner's
 // macOS user may write. In the `connection` callback, before any await, the agent reads the peer's
-// credentials with the in-repo N-API module atlas/native/peercred (`LOCAL_PEERCRED` on macOS,
-// `SO_PEERCRED` on Linux for CI) from the connection's file descriptor; an exception, a missing
-// descriptor, an unexpected `xucred` or a uid other than the owner's closes the connection with the
-// reason, and no request is read. The descriptor comes from Node's private `_handle.fd`
-// (tests/ledger/agent-socket.test.ts pins it). Then one request, one JSON line each way.
+// credentials with the in-repo N-API module atlas/native/peercred (`LOCAL_PEERCRED` and
+// `LOCAL_PEERPID` on macOS, `SO_PEERCRED` on Linux for CI) from the connection's file descriptor; an
+// exception, a missing descriptor, an unexpected `xucred` or a uid other than the owner's closes the
+// connection with the reason, and no request is read. The descriptor comes from Node's private
+// `_handle.fd` (tests/ledger/agent-socket.test.ts pins it).
+//
+// The project is recognised from the peer process's working directory (写入者, 认项目; ADR-0076
+// decision 5; koine/0.3/A05/T03 D3, DD-278), never from the request: in the same callback, with the
+// uid and the pid, the agent reads the process's start time (`PeerProcess.started`: sysctl
+// KERN_PROC_PID on macOS, /proc/<pid>/stat field 22 on Linux; no right over the process needed).
+// Once the uid passed, and before the request is read, it asks for the process's working directory
+// (`PeerProcess.cwd`: through the working-directory helper, ledger/agent/cwd.ts, OD-D388), then reads
+// the start time again: only the same start counts. A process that is gone, or another one now under
+// that pid, is refused (`peer-gone`), also when its directory could not be read because it left (the
+// start is read again then too); a working directory that cannot be read otherwise is refused with the
+// reason (`peer-cwd`, the helper stopped among them). The connection is accepted paused
+// (`pauseOnConnect`): not a byte is read off it until the directory is known or the peer refused, and
+// the request is read only then and handed over with that directory; a `cwd` in the request is not
+// read. Whether the connection has ended is never read off the stream. What this does not hold against
+// is in atlas/README.md (Guards and the ledger agent). Then one request, one JSON line each way.
 
 import { chmodSync, lstatSync, unlinkSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import net from 'node:net';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { ProcGone, type NativeProc } from './proc.ts';
 
 export interface PeerCred { uid: number; gid: number; pid: number }
 export type ReadPeer = (fd: number) => PeerCred;
 
+/** What the agent reads of the peer process (koine/0.3/A05/T03 D3; ledger/agent/cwd.ts peerProcess). */
+export interface PeerProcess {
+  /** Its start time, synchronously (an opaque value; `ProcGone` when it is not there or has exited). */
+  started(pid: number): string;
+  /** Its working directory (through the working-directory helper). */
+  cwd(pid: number): Promise<string>;
+}
+
 /** Where `npm run -s native:build` puts the module in a checkout (tests; the installed agent's config names it). */
 export const PEERCRED_PATH = fileURLToPath(new URL('../../native/peercred/build/Release/peercred.node', import.meta.url));
 
-/** The module's `peercred`, from an absolute path (a bare name would be looked up in node_modules). */
-export function loadPeercred(file: string): ReadPeer {
+/** The module, from an absolute path (a bare name would be looked up in node_modules): `peercred`, and on macOS `procinfo` and `pidcwd` (ledger/agent/proc.ts). */
+export function loadNative(file: string): NativeProc & { peercred: ReadPeer } {
   if (!path.isAbsolute(file)) throw new Error(`peercred ${JSON.stringify(file)} is not an absolute path`);
-  const mod = createRequire(import.meta.url)(file) as { peercred: ReadPeer };
-  return mod.peercred;
+  return createRequire(import.meta.url)(file) as NativeProc & { peercred: ReadPeer };
+}
+
+/** The module's `peercred`, from an absolute path. */
+export function loadPeercred(file: string): ReadPeer {
+  return loadNative(file).peercred;
 }
 
 /** The peer of a connection, read now, synchronously; throws when the connection has no descriptor. */
@@ -37,7 +65,10 @@ export interface SocketOptions {
   /** The owner's uid: the only peer served. */
   owner: number;
   readPeer: ReadPeer;
-  handle(request: unknown): Promise<unknown>;
+  /** The peer process's start time and working directory. */
+  peer: PeerProcess;
+  /** One request, with the working directory of the process that sent it. */
+  handle(request: unknown, cwd: string): Promise<unknown>;
   log?(message: string): void;
   /** Mode of the socket file (0660: the agent's user and the group that holds the owner's user). */
   mode?: number;
@@ -45,30 +76,83 @@ export interface SocketOptions {
 
 const MAX_REQUEST = 4 << 20;
 
-export async function listen(o: SocketOptions): Promise<net.Server> {
-  // A socket left by an earlier run is replaced; anything else at the path is a mistake in the config.
+/** A socket left by an earlier run is replaced; anything else at the path is a mistake in the config. */
+export function prepareSocketPath(file: string): void {
   let old;
   try {
-    old = lstatSync(o.path);
+    old = lstatSync(file);
   } catch {
     old = undefined;
   }
-  if (old && !old.isSocket()) throw new Error(`${o.path} exists and is not a socket`);
-  if (old) unlinkSync(o.path);
-  const server = net.createServer(socket => {
+  if (old && !old.isSocket()) throw new Error(`${file} exists and is not a socket`);
+  if (old) unlinkSync(file);
+}
+
+export async function listen(o: SocketOptions): Promise<net.Server> {
+  prepareSocketPath(o.path);
+  // Accepted paused: nothing is read off the connection until the peer's working directory is known
+  // (`serve`) or the peer refused (`refuse`).
+  const server = net.createServer({ pauseOnConnect: true }, socket => {
+    const refuse = (code: string, reason: string, extra: Record<string, unknown> = {}) => {
+      o.log?.(`ledger agent: refused ${code}: ${reason}`);
+      socket.end(`${JSON.stringify({ ok: false, code, reason, ...extra })}\n`);
+      // Read on, discarding, so the peer's end closes the connection (a socket never read stays open).
+      socket.resume();
+    };
+    socket.on('error', () => undefined);
     let peer: PeerCred;
     try {
       peer = peerOf(socket, o.readPeer);
     } catch (e) {
-      o.log?.(`ledger agent: refused a connection: ${(e as Error).message}`);
-      socket.end(`${JSON.stringify({ ok: false, code: 'peer-unknown', reason: (e as Error).message })}\n`);
-      return;
+      return refuse('peer-unknown', (e as Error).message);
     }
-    if (peer.uid !== o.owner) {
-      o.log?.(`ledger agent: refused uid ${peer.uid} (pid ${peer.pid})`);
-      socket.end(`${JSON.stringify({ ok: false, code: 'peer-uid', reason: `uid ${peer.uid} is not the owner's`, uid: peer.uid })}\n`);
-      return;
+    if (peer.uid !== o.owner) return refuse('peer-uid', `uid ${peer.uid} is not the owner's`, { uid: peer.uid });
+    const pid = peer.pid;
+    if (!Number.isInteger(pid) || pid <= 0) return refuse('peer-unknown', 'the peer\'s pid cannot be read');
+    let start: string;
+    try {
+      start = o.peer.started(pid);
+    } catch (e) {
+      return refuse(e instanceof ProcGone ? 'peer-gone' : 'peer-unknown', `pid ${pid}: ${(e as Error).message}`);
     }
+    /** The start time read again: the same process, gone (`ProcGone`) or another one; any other failure is thrown. */
+    const again = (): 'same' | 'gone' | 'another' => {
+      let now: string;
+      try {
+        now = o.peer.started(pid);
+      } catch (e) {
+        if (e instanceof ProcGone) return 'gone';
+        throw e;
+      }
+      return now === start ? 'same' : 'another';
+    };
+    const left = (now: 'gone' | 'another') => `pid ${pid} ${now === 'gone' ? 'is gone' : 'is another process now'}`;
+    void (async () => {
+      let cwd: string;
+      try {
+        cwd = await o.peer.cwd(pid);
+      } catch (e) {
+        // A peer that left while its directory was read (the helper's `no-process`) is gone, not unread.
+        let now: 'same' | 'gone' | 'another' = 'same';
+        try {
+          now = again();
+        } catch {
+          // the start cannot be read either: the directory's reason stands
+        }
+        if (now !== 'same') return refuse('peer-gone', `${left(now)}: its working directory was not read (${(e as Error).message})`);
+        return refuse('peer-cwd', `the working directory of pid ${pid} cannot be read: ${(e as Error).message}`);
+      }
+      let now: 'same' | 'gone' | 'another';
+      try {
+        now = again();
+      } catch (e) {
+        return refuse('peer-unknown', `pid ${pid}: ${(e as Error).message}`);
+      }
+      if (now !== 'same') return refuse('peer-gone', `${left(now)}: its working directory was not read from the process that connected`);
+      serve(socket, cwd);
+    })();
+  });
+  const serve = (socket: net.Socket, cwd: string) => {
     let buf = '';
     socket.setEncoding('utf8');
     socket.on('data', chunk => {
@@ -87,7 +171,7 @@ export async function listen(o: SocketOptions): Promise<net.Server> {
         socket.end(`${JSON.stringify({ ok: false, code: 'bad-request', reason: 'the request is not JSON' })}\n`);
         return;
       }
-      o.handle(request).then(
+      o.handle(request, cwd).then(
         answer => socket.end(`${JSON.stringify(answer)}\n`),
         e => {
           o.log?.(`ledger agent: error ${(e as Error).name}`);
@@ -95,8 +179,8 @@ export async function listen(o: SocketOptions): Promise<net.Server> {
         },
       );
     });
-    socket.on('error', () => undefined);
-  });
+    socket.resume();
+  };
   return new Promise((resolve, reject) => {
     server.once('error', reject);
     server.listen(o.path, () => {

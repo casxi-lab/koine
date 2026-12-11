@@ -192,7 +192,7 @@ describe('after a rebuild the agent goes on (row 82)', () => {
       spec, store, server, key: privateKey, worktrees: '/w/worktrees', plan: samplePlan({ slots: [A], complete: [A], merged: [A] }),
       effectivity: sampleEffectivity({ koine: '影子' }), now: () => `2026-12-05T11:${String(t++ % 60).padStart(2, '0')}:00Z`,
     });
-    const submit = (about: string) => agent.handle({ op: 'submit', cwd: '/w/worktrees/koine/0.3-b4', actor: ACTOR, events: [{ type: 'notice.send', subject: 'koine', payload: { to: ['kalyx'], about, kind: 'consult' } }] });
+    const submit = (about: string) => agent.handle({ op: 'submit', actor: ACTOR, events: [{ type: 'notice.send', subject: 'koine', payload: { to: ['kalyx'], about, kind: 'consult' } }] }, '/w/worktrees/koine/0.3-b4');
     for (let i = 1; i <= 5; i++) expect(await submit(`koine#${i}`)).toMatchObject({ ok: true, outcomes: [{ status: 'stored' }] });
     first.online = false;
     expect(await submit('koine#6')).toMatchObject({ ok: true, outcomes: [{ status: 'queued' }] });

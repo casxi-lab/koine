@@ -9,6 +9,10 @@
 // (ledger/rebuild.ts) the same way, installed beside the agent's bundle and run as the agent's user
 // with the same Node (atlas/deploy/README.md, Rebuilding the ledger); default output
 // .cache/ledger-rebuild/ledger-rebuild.mjs.
+// `npm run -s ledger:cwd-helper:bundle -- [<out.mjs>]` (`--cwd-helper`) bundles the working-directory
+// helper (ledger/cwd-helper/main.ts; koine/0.3/A05/T03 D3, OD-D388) the same way, installed beside the
+// agent's bundle and run as the owner's user with the same Node (atlas/deploy/README.md, Ledger agent);
+// default output .cache/ledger-cwd-helper/ledger-cwd-helper.mjs.
 import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
@@ -17,10 +21,11 @@ import { build } from 'esbuild';
 
 const atlas = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
 const args = process.argv.slice(2);
-const rebuild = args[0] === '--rebuild';
-if (rebuild) args.shift();
-const name = rebuild ? 'ledger-rebuild' : 'ledger-agent';
-const entry = rebuild ? path.join(atlas, 'ledger', 'rebuild.ts') : path.join(atlas, 'ledger', 'agent', 'main.ts');
+const which = args[0] === '--rebuild' || args[0] === '--cwd-helper' ? args.shift() : undefined;
+const name = which === '--rebuild' ? 'ledger-rebuild' : which === '--cwd-helper' ? 'ledger-cwd-helper' : 'ledger-agent';
+const entry = which === '--rebuild' ? path.join(atlas, 'ledger', 'rebuild.ts')
+  : which === '--cwd-helper' ? path.join(atlas, 'ledger', 'cwd-helper', 'main.ts')
+  : path.join(atlas, 'ledger', 'agent', 'main.ts');
 const out = path.resolve(args[0] ?? path.join(atlas, '.cache', name, `${name}.mjs`));
 await build({
   // atlas/ as the working directory, so the bundle (whose comments name the sources by path) is the

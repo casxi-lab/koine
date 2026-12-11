@@ -1,7 +1,8 @@
 // The ledger agent (koine/0.3/A05/T00 batch 2, D3; inventory rows 51–65, 67, 68 and 90): project
 // recognition, the fields it fills in, signing, the offline queue, numbers from the leases and the
 // local mirror. The server is the in-memory stand-in of agent-fixture.ts; the socket and the native
-// module are in agent-socket.test.ts.
+// module are in agent-socket.test.ts, the peer's working directory read through the helper in
+// cwd-helper.test.ts (koine/0.3/A05/T03 D3): here it is handed to `handle` beside the request.
 
 import { generateKeyPairSync, type KeyObject } from 'node:crypto';
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
@@ -48,7 +49,7 @@ function setup(o: Partial<AgentDeps> = {}) {
   return { dir, server, deps, agent: new Agent(deps), publicKey };
 }
 
-const submit = (agent: Agent, cwd: string, events: unknown[], actor: Record<string, unknown> = ACTOR): Promise<Answer> => agent.handle({ op: 'submit', cwd, actor, events });
+const submit = (agent: Agent, cwd: string, events: unknown[], actor: Record<string, unknown> = ACTOR): Promise<Answer> => agent.handle({ op: 'submit', actor, events }, cwd);
 const resume = (subject = A) => ({ type: 'task.resume', subject, payload: { basis: 'b' } });
 
 describe('which project (rows 51–54)', () => {
@@ -76,6 +77,14 @@ describe('which project (rows 51–54)', () => {
     expect(recognise(`${W}/koine`, W, projects)).toEqual({ kind: 'outside' });
     expect(recognise(`${W}/koine/skills-live`, W, projects)).toMatchObject({ kind: 'refused', code: 'skills' });
     expect(recognise(`${W}/koine/0.3-x/tools/skills/koine-line`, W, projects)).toMatchObject({ kind: 'refused', code: 'skills' });
+  });
+  it('the directory is the one handed beside the request (the socket reads it of the peer process), never a cwd in the request (koine/0.3/A05/T03 D3, DD-278)', async () => {
+    const { agent, server } = setup();
+    const kalyx = { type: 'notice.send', subject: 'kalyx', payload: { to: ['koine'], about: 'kalyx#1', kind: 'consult' } };
+    expect(await agent.handle({ op: 'submit', cwd: `${W}/koine/kalyx-0.2-cd57`, actor: ACTOR, events: [kalyx] }, KOINE)).toMatchObject({ ok: false, project: 'koine', outcomes: [{ status: 'refused', code: 'other-project-subject' }] });
+    expect(await agent.handle({ op: 'submit', cwd: KOINE, actor: ACTOR, events: [kalyx] }, `${W}/koine/kalyx-0.2-cd57/atlas`)).toMatchObject({ ok: true, project: 'kalyx', outcomes: [{ status: 'stored' }] });
+    expect(server.events).toMatchObject([{ project: 'kalyx', subject: 'kalyx', mode: 'ledger' }]);
+    expect(await agent.handle({ op: 'status', cwd: KOINE, actor: ACTOR }, '/w/repos/koine')).toMatchObject({ ok: false, code: 'not-in-worktree' });
   });
   it('the agent refuses task events from outside a worktree and from tools/skills/', async () => {
     const { agent } = setup();
@@ -133,7 +142,7 @@ describe('what the agent fills in (rows 55–58, 90)', () => {
   it('new numbers only from the project session; a proof session\'s events through the project session (row 56)', async () => {
     const { agent } = setup();
     const task = { session: 'task', label: 't' };
-    expect(await agent.handle({ op: 'take', cwd: KOINE, actor: task, prefix: 'OD-D' })).toMatchObject({ ok: false, code: 'not-project-session' });
+    expect(await agent.handle({ op: 'take', actor: task, prefix: 'OD-D' }, KOINE)).toMatchObject({ ok: false, code: 'not-project-session' });
     const finding = { stage: 'koine/0.3', date: '2026-12-08', severity: '中', origin: 'o', text: 't', suggestion: 's', assignees: [] };
     expect(await submit(agent, KOINE, [{ type: 'finding.open', subject: 'DD-300', payload: finding }], task)).toMatchObject({ outcomes: [{ code: 'not-project-session' }] });
     expect(await submit(agent, KOINE, [resume()], { ...task, role: 'proof' })).toMatchObject({ outcomes: [{ code: 'proof-not-by-project' }] });
@@ -169,16 +178,16 @@ describe('offline (rows 59–62)', () => {
     // Meanwhile the ledger holds a wait on A and an event on T01 the queued ones did not expect.
     s.server.inject({ id: 'other-000001', type: 'wait.set', project: 'koine', subject: A, mode: 'shadow', source: 'session', actor: ACTOR, at: '2026-12-05T11:30:00Z', payload: wait.payload, expect: 0, sig: 'A'.repeat(86) + '==' });
     s.server.inject({ id: 'other-000002', type: 'task.pause', project: 'koine', subject: 'koine/0.3/A05/T01', mode: 'shadow', source: 'session', actor: ACTOR, at: '2026-12-05T11:30:00Z', payload: { decision: 'OD-D236', record: 'r' }, expect: 0, sig: 'A'.repeat(86) + '==' });
-    const answer = await s.agent.handle({ op: 'status', cwd: KOINE, actor: ACTOR });
+    const answer = await s.agent.handle({ op: 'status', actor: ACTOR }, KOINE);
     expect(answer.rejected.map(r => [r.type, r.code])).toEqual([['wait.set', 'wait-set'], ['task.resume', 'server-409']]);
     expect(s.server.posted).toEqual([]);
-    expect((await s.agent.handle({ op: 'status', cwd: KOINE, actor: ACTOR })).rejected).toEqual([]);
+    expect((await s.agent.handle({ op: 'status', actor: ACTOR }, KOINE)).rejected).toEqual([]);
   });
   it('numbers of the lease are used offline as online (row 61)', async () => {
     const s = setup();
-    expect(await s.agent.handle({ op: 'take', cwd: KOINE, actor: ACTOR, prefix: 'OD-D' })).toMatchObject({ ok: true, number: 'OD-D1' });
+    expect(await s.agent.handle({ op: 'take', actor: ACTOR, prefix: 'OD-D' }, KOINE)).toMatchObject({ ok: true, number: 'OD-D1' });
     s.server.online = false;
-    const take = await s.agent.handle({ op: 'take', cwd: KOINE, actor: ACTOR, prefix: 'OD-D' });
+    const take = await s.agent.handle({ op: 'take', actor: ACTOR, prefix: 'OD-D' }, KOINE);
     expect(take).toMatchObject({ ok: true, number: 'OD-D2' });
     const open = { type: 'decision.open', subject: 'OD-D2', payload: { question: 'q', options: ['a'], tasks: [A], criteria: [], asked_by: 'calculator-12' } };
     expect(await submit(s.agent, KOINE, [open])).toMatchObject({ ok: true, outcomes: [{ status: 'queued' }] });
@@ -194,9 +203,9 @@ describe('offline (rows 59–62)', () => {
     expect(await submit(s.agent, '/w/repos/koine', [send])).toMatchObject({ ok: true, outcomes: [{ status: 'queued' }] });
     expect(await submit(s.agent, '/w/repos/koine', [{ ...send, project: undefined }])).toMatchObject({ ok: false, code: 'no-declared-project' });
     expect(s.deps.store.project('koine').queue).toMatchObject([{ signed: false }]);
-    await s.agent.handle({ op: 'flush', cwd: KRYPI, actor: ACTOR });
+    await s.agent.handle({ op: 'flush', actor: ACTOR }, KRYPI);
     expect(s.server.events).toEqual([]);
-    await s.agent.handle({ op: 'flush', cwd: KOINE, actor: ACTOR });
+    await s.agent.handle({ op: 'flush', actor: ACTOR }, KOINE);
     expect(s.server.events).toMatchObject([{ type: 'notice.send', project: 'koine', mode: 'shadow', source: 'session' }]);
     expect(s.deps.store.project('koine').queue).toEqual([]);
   });
@@ -205,17 +214,17 @@ describe('offline (rows 59–62)', () => {
 describe('review 1: the queue and the order of checks (M1, M3, L1–L3)', () => {
   it('a return queued offline is posted later: the queue it is judged against leaves it out (M1)', async () => {
     const s = setup();
-    expect(await s.agent.handle({ op: 'take', cwd: KOINE, actor: ACTOR, prefix: 'OD-D' })).toMatchObject({ number: 'OD-D1' });
+    expect(await s.agent.handle({ op: 'take', actor: ACTOR, prefix: 'OD-D' }, KOINE)).toMatchObject({ number: 'OD-D1' });
     s.server.online = false;
     expect(await submit(s.agent, KOINE, [{ type: 'id.return', subject: 'OD-D', payload: { from: 6, to: 10 } }])).toMatchObject({ ok: true, outcomes: [{ status: 'queued' }] });
     s.server.online = true;
-    const answer = await s.agent.handle({ op: 'status', cwd: KOINE, actor: ACTOR });
+    const answer = await s.agent.handle({ op: 'status', actor: ACTOR }, KOINE);
     expect(answer.rejected).toEqual([]);
     expect(s.server.events.map(e => e.type)).toEqual(['id.lease', 'id.return']);
   });
   it('numbers handed to a session are not returned (L2)', async () => {
     const s = setup();
-    for (let i = 0; i < 7; i++) await s.agent.handle({ op: 'take', cwd: KOINE, actor: ACTOR, prefix: 'OD-D' });
+    for (let i = 0; i < 7; i++) await s.agent.handle({ op: 'take', actor: ACTOR, prefix: 'OD-D' }, KOINE);
     expect(await submit(s.agent, KOINE, [{ type: 'id.return', subject: 'OD-D', payload: { from: 7, to: 10 } }])).toMatchObject({ outcomes: [{ code: 'number-used' }] });
     expect(await submit(s.agent, KOINE, [{ type: 'id.return', subject: 'OD-D', payload: { from: 8, to: 10 } }])).toMatchObject({ ok: true });
   });
@@ -231,10 +240,10 @@ describe('review 1: the queue and the order of checks (M1, M3, L1–L3)', () => 
     s.server.post = async () => {
       throw new Error('boom');
     };
-    await expect(s.agent.handle({ op: 'flush', cwd: KOINE, actor: ACTOR })).rejects.toThrow('boom');
+    await expect(s.agent.handle({ op: 'flush', actor: ACTOR }, KOINE)).rejects.toThrow('boom');
     expect(s.deps.store.project('koine').queue).toMatchObject([{ signed: false }]);
     s.server.post = post;
-    await s.agent.handle({ op: 'flush', cwd: KOINE, actor: ACTOR });
+    await s.agent.handle({ op: 'flush', actor: ACTOR }, KOINE);
     expect(s.server.events).toMatchObject([{ type: 'notice.send' }]);
     expect(s.deps.store.project('koine').queue).toEqual([]);
   });
@@ -246,7 +255,7 @@ describe('review 1: the queue and the order of checks (M1, M3, L1–L3)', () => 
     const queued = s.deps.store.project('koine').queue[0];
     s.server.online = true;
     s.server.inject(queued.signed ? queued.event : {});
-    const answer = await s.agent.handle({ op: 'status', cwd: KOINE, actor: ACTOR });
+    const answer = await s.agent.handle({ op: 'status', actor: ACTOR }, KOINE);
     expect(answer.rejected).toEqual([]);
     expect(s.server.events).toHaveLength(1);
     expect(s.deps.store.project('koine').queue).toEqual([]);
@@ -260,7 +269,7 @@ describe('review 1: the queue and the order of checks (M1, M3, L1–L3)', () => 
     expect(id).toMatch(/^agent-test-/);
     // Sent before a crash that came before it was dequeued: the server holds an event with that id.
     s.server.inject({ id, type: 'notice.send', project: 'koine', subject: 'koine', mode: 'shadow', source: 'session', actor: ACTOR, at: '2026-12-05T11:00:00Z', payload: send.payload, expect: 0, sig: 'A'.repeat(86) + '==' });
-    const flushed = await s.agent.handle({ op: 'flush', cwd: KOINE, actor: ACTOR });
+    const flushed = await s.agent.handle({ op: 'flush', actor: ACTOR }, KOINE);
     expect(flushed.rejected).toEqual([]); // dequeued as stored, not sent again and refused (verification r2, L2)
     expect(s.server.events.map(e => e.id)).toEqual([id]);
     expect(s.deps.store.project('koine').queue).toEqual([]);
@@ -273,18 +282,18 @@ describe('review 1: the queue and the order of checks (M1, M3, L1–L3)', () => 
     await submit(s.agent, KOINE, [{ type: 'wait.set', subject: A, id: 'reused-000001', payload: { reason: 'ci', criteria: [], on: 'x', until: 'y' } }]);
     s.server.online = true;
     s.server.inject({ ...other, id: 'reused-000001' });
-    expect((await s.agent.handle({ op: 'status', cwd: KOINE, actor: ACTOR })).rejected).toMatchObject([{ id: 'reused-000001', code: 'server-409' }]);
+    expect((await s.agent.handle({ op: 'status', actor: ACTOR }, KOINE)).rejected).toMatchObject([{ id: 'reused-000001', code: 'server-409' }]);
     // unsigned, queued outside a worktree
     s.server.inject({ ...other, id: 'reused-000002', expect: 1 });
     await submit(s.agent, '/w/repos/koine', [{ type: 'notice.send', subject: 'koine', project: 'koine', id: 'reused-000002', payload: { to: ['krepi'], about: 'a', kind: 'consult' } }]);
-    expect((await s.agent.handle({ op: 'flush', cwd: KOINE, actor: ACTOR })).rejected).toMatchObject([{ id: 'reused-000002', code: 'server-409' }]);
+    expect((await s.agent.handle({ op: 'flush', actor: ACTOR }, KOINE)).rejected).toMatchObject([{ id: 'reused-000002', code: 'server-409' }]);
     expect(s.server.events.map(e => e.type)).toEqual(['task.resume', 'task.resume']);
   });
   it('what a session wrote goes to the log as JSON strings (verification L-d)', async () => {
     const lines: string[] = [];
     const s = setup({ log: m => lines.push(m) });
     await submit(s.agent, '/w/repos/koine', [{ type: 'notice.send', subject: 'koine', project: 'koine', id: 'bad\nforged line', payload: { to: ['krepi'], about: 'a', kind: 'consult' } }]);
-    await s.agent.handle({ op: 'flush', cwd: KOINE, actor: ACTOR });
+    await s.agent.handle({ op: 'flush', actor: ACTOR }, KOINE);
     expect(lines.some(l => l.includes('"bad\\nforged line"'))).toBe(true);
     expect(lines.every(l => !l.includes('\n'))).toBe(true);
   });
@@ -296,33 +305,33 @@ describe('review 1: the queue and the order of checks (M1, M3, L1–L3)', () => 
     const row = { project: 'kosmo', type: 'genesis', subject: 'kosmo', payload: { fact: 'task.row', value: { id: 'kosmo/0.1/F08/T02', page: 'progress/projects/kosmo-0.1.md', after: null, cells: ['`kosmo/0.1/F08/T02`', 'COMPLETE', 'PASS', 'n'], work: 'COMPLETE', result: 'PASS' }, source: 'koine@3942d0bf:progress/projects/kosmo-0.1.md:40' } };
     const out = await s.agent.submitInternal('importer', { session: 'project', label: 'importer' }, [row, close]);
     expect(out).toMatchObject([{ status: 'stored' }, { status: 'stored' }]);
-    expect(await s.agent.handle({ op: 'take', cwd: KOINE, actor: { ...ACTOR, role: 'proof' }, prefix: 'OD-D' })).toMatchObject({ ok: false, code: 'proof-takes-no-number' });
+    expect(await s.agent.handle({ op: 'take', actor: { ...ACTOR, role: 'proof' }, prefix: 'OD-D' }, KOINE)).toMatchObject({ ok: false, code: 'proof-takes-no-number' });
   });
 });
 
 describe('leases and the mirror (rows 63–65)', () => {
   it('leases and queues are the project\'s, not the session\'s: a second session goes on with the numbers left (row 63)', async () => {
     const s = setup();
-    expect(await s.agent.handle({ op: 'take', cwd: KOINE, actor: { session: 'project', label: 'calculator-12' }, prefix: 'DD' })).toMatchObject({ number: 'DD-1' });
-    expect(await s.agent.handle({ op: 'take', cwd: `${W}/koine/0.3-g00-t03`, actor: { session: 'project', label: 'calculator-7' }, prefix: 'DD' })).toMatchObject({ number: 'DD-2' });
+    expect(await s.agent.handle({ op: 'take', actor: { session: 'project', label: 'calculator-12' }, prefix: 'DD' }, KOINE)).toMatchObject({ number: 'DD-1' });
+    expect(await s.agent.handle({ op: 'take', actor: { session: 'project', label: 'calculator-7' }, prefix: 'DD' }, `${W}/koine/0.3-g00-t03`)).toMatchObject({ number: 'DD-2' });
     expect(s.deps.store.project('koine').taken).toEqual({ DD: [1, 2] });
     expect(s.deps.store.projects()).toEqual(['koine']);
   });
   it('when the lease is used up and homelab unreachable, taking a number is refused with lease-exhausted (row 64)', async () => {
     const s = setup();
     s.server.online = false;
-    expect(await s.agent.handle({ op: 'take', cwd: KOINE, actor: ACTOR, prefix: 'OD-D' })).toMatchObject({ ok: false, code: 'lease-exhausted' });
+    expect(await s.agent.handle({ op: 'take', actor: ACTOR, prefix: 'OD-D' }, KOINE)).toMatchObject({ ok: false, code: 'lease-exhausted' });
     s.server.online = true;
-    for (let i = 1; i <= 9; i++) await s.agent.handle({ op: 'take', cwd: KOINE, actor: ACTOR, prefix: 'OD-D' });
+    for (let i = 1; i <= 9; i++) await s.agent.handle({ op: 'take', actor: ACTOR, prefix: 'OD-D' }, KOINE);
     // Ten numbers a lease; with one left the agent leased the next segment.
     expect(s.server.events.filter(e => e.type === 'id.lease').map(e => e.payload)).toEqual([{ from: 1, to: 10 }, { from: 11, to: 20 }]);
     s.server.online = false;
-    for (let i = 10; i <= 20; i++) expect(await s.agent.handle({ op: 'take', cwd: KOINE, actor: ACTOR, prefix: 'OD-D' })).toMatchObject({ number: `OD-D${i}` });
-    expect(await s.agent.handle({ op: 'take', cwd: KOINE, actor: ACTOR, prefix: 'OD-D' })).toMatchObject({ ok: false, code: 'lease-exhausted' });
+    for (let i = 10; i <= 20; i++) expect(await s.agent.handle({ op: 'take', actor: ACTOR, prefix: 'OD-D' }, KOINE)).toMatchObject({ number: `OD-D${i}` });
+    expect(await s.agent.handle({ op: 'take', actor: ACTOR, prefix: 'OD-D' }, KOINE)).toMatchObject({ ok: false, code: 'lease-exhausted' });
   });
   it('ADR: the project that writes the ADR leases one number when it takes one, never ahead; offline it is refused as lease-exhausted (OD-D301 question 2)', async () => {
     const all = Object.fromEntries(leasingProjects(spec).map(p => [p, '台账' as const]));
-    const take = (agent: Agent, cwd: string) => agent.handle({ op: 'take', cwd, actor: ACTOR, prefix: 'ADR' });
+    const take = (agent: Agent, cwd: string) => agent.handle({ op: 'take', actor: ACTOR, prefix: 'ADR' }, cwd);
     const before = setup();
     expect(await take(before.agent, KALYX)).toMatchObject({ ok: false, code: 'shared-before-all-ledger' });
     const s = setup({ effectivity: sampleEffectivity(all) });
@@ -363,7 +372,7 @@ describe('leases and the mirror (rows 63–65)', () => {
   });
 });
 
-const preview = (agent: Agent, cwd: string, events: unknown[], actor: Record<string, unknown> = ACTOR): Promise<Answer> => agent.handle({ op: 'preview', cwd, actor, events });
+const preview = (agent: Agent, cwd: string, events: unknown[], actor: Record<string, unknown> = ACTOR): Promise<Answer> => agent.handle({ op: 'preview', actor, events }, cwd);
 const waitOn = (subject = A) => ({ type: 'wait.set', subject, payload: { reason: 'ci', criteria: [], on: 'x', until: 'y' } });
 
 describe('the preview (koine/0.3/A03/T01 inventory no 1–4 and 82)', () => {
@@ -515,11 +524,11 @@ describe('the agent signs only with the key main names for the next seq (batch 4
     let dir = keyDir([['old', 1, null, other]]);
     const s = setup({ keys: () => dir });
     expect(await submit(s.agent, '/w/repos/koine', [{ ...send('koine#1'), project: 'koine' }])).toMatchObject({ ok: true, outcomes: [{ status: 'queued' }] });
-    await s.agent.handle({ op: 'flush', cwd: KOINE, actor: ACTOR });
+    await s.agent.handle({ op: 'flush', actor: ACTOR }, KOINE);
     expect(s.server.events).toEqual([]);
     expect(s.deps.store.project('koine')).toMatchObject({ queue: [{ signed: false }], rejections: [] });
     dir = keyDir([['new', 1, null, s.deps.key]]);
-    await s.agent.handle({ op: 'flush', cwd: KOINE, actor: ACTOR });
+    await s.agent.handle({ op: 'flush', actor: ACTOR }, KOINE);
     expect(s.server.events).toMatchObject([{ type: 'notice.send', subject: 'koine', seq: 1 }]);
     expect(s.deps.store.project('koine').queue).toEqual([]);
   });
