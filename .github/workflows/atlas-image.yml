@@ -7,6 +7,7 @@ name: Test, build and publish the server image
 # Runs are grouped as in check.yml: a pull request's new head cancels the run of its older head, but a
 # run on main is grouped by its commit and not cancelled, so a later merge neither cancels nor replaces
 # it and every merge commit that triggers this workflow gets its own image (DD-295, OD-D437).
+# The image job's time limit leaves room for the full, unsharded vitest run (DD-299, OD-D443).
 
 on:
   pull_request:
@@ -27,7 +28,7 @@ jobs:
   image:
     if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
     runs-on: ${{ vars.ACTIONS_RUNNER || 'ubuntu-24.04' }}
-    timeout-minutes: 25
+    timeout-minutes: 35
     permissions:
       contents: read
       id-token: write
