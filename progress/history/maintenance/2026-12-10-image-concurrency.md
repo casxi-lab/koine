@@ -65,7 +65,7 @@ resolves: [OD-D437]
 
 - DD-299（中）：作业 `image` 的时限是 25 分钟（koine@a0c14f07:.github/workflows/atlas-image.yml:30），vitest 在其中不分片（koine@a0c14f07:.github/workflows/atlas-image.yml:58–59）。main 上 koine@`f9a91fda`、`0cacad75`、`b0a5c84d`、`3fa244d3` 四次推送运行，该作业用时 1,256–1,342 s；本 PR 的运行 1,299 s，其中“Extractor and site unit tests”一步 1,174–1,203 s；余量约 160–240 s（工件目录 `reviewer/image-job-durations.txt`）。至今没有超时过，但超时的那次合并提交没有自己的镜像，与 DD-295 同一后果；ADR-0086 的复核条件只看作业 `check`，管不到它。它关工作流的配置，不只是文档措辞，照 TS-08 不属低级，为中。建议归属：项目会话问负责人：维护 PR 提高该作业的时限，或改镜像工作流中 vitest 的跑法；不是抽取器缺陷，不归预留行。本 PR 不改。
 - （低）手动运行重发同一 tag：在 main 某提交上手动运行本工作流，会在该提交的推送运行之后再推一次 `$GITHUB_SHA` 这个 tag（koine@a0c14f07:.github/workflows/atlas-image.yml:126–127）。构建不是逐字节可复现的，tag 会改指新的摘要；推送运行的摘要仍在它的作业日志中，homelab 照摘要钉。改前在推送运行之后手动运行也是如此，本 PR 不改。
-- （低）CONTRIBUTING“提交前检查”第 1 项（koine@a0c14f07:CONTRIBUTING.md:127）“改 `atlas/` 或它读的规则页、工作流时另运行……`npx vitest run`”有两种读法：`atlas/` 不读 `atlas-image.yml`（只在 `atlas/ci/main.ts:2`、`atlas/extractor/sources/citations.ts:21` 的注释中提到 `check.yml`），照“它读的”读不必跑，照“改工作流时”读要跑。本 PR 照前一种读，PR 上的 `check` 与本工作流都跑了全量 vitest。
+- （低）CONTRIBUTING“提交前检查”第 1 项（koine@a0c14f07:CONTRIBUTING.md:127）“改 `atlas/` 或它读的规则页、工作流时另运行……`npx vitest run`”有两种读法：`atlas/` 不读 `atlas-image.yml`（只在 koine@a0c14f07:atlas/ci/main.ts:2、koine@a0c14f07:atlas/extractor/sources/citations.ts:21 的注释中提到 `check.yml`），照“它读的”读不必跑，照“改工作流时”读要跑。本 PR 照前一种读，PR 上的 `check` 与本工作流都跑了全量 vitest。
 
 ## 告知
 
