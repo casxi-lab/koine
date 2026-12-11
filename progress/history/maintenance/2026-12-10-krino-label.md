@@ -1,6 +1,7 @@
 ---
 kind: maintenance
 date: 2026-12-10
+findings: [DD-297, DD-298]
 resolves: [OD-D429]
 ---
 
@@ -38,21 +39,26 @@ resolves: [OD-D429]
 
 ## 检查
 
-在 koine@`3ca02702` 上运行，重任务经 `heavy.sh`，日志在工件目录 `3ca02702/`：
+在 koine@`3ca02702` 上运行（Playwright 一行另见该行），重任务经 `heavy.sh`，日志在工件目录 `3ca02702/`：
 
 | 检查 | 结果 |
 | --- | --- |
 | `git diff --check origin/main...HEAD` | 无输出 |
 | `npm run typecheck`、`native:build` | 通过 |
 | `--worktree` 数据包 | error、warning、`gate-*`、`active-slot-mismatch`、`next-step-shape` 都为 0；本记录与所改各页没有诊断；OD-D429 的决定者为本记录，不挂任务 |
-| vitest 全跑（`LEDGER_NATIVE_REQUIRED=1`，短 TMPDIR） | 2667 个通过、3 个跳过、1 个失败：`tests/ledger/read-export-gate.test.ts` 的一例中，子进程 `git hash-object -w --stdin` 挂起 25 分钟、不耗 CPU，作者结束该子进程后此例报失败；单独重跑该文件 2 个都通过。本 PR 不改 `atlas/ledger/` 与 `atlas/tests/ledger/` |
-| 所改的两个测试文件 | 26 个通过（提交之前）；把 `config.ts` 换回基点的标签取法时，`project-styles.test.ts` 有 7 个失败，新加的两例在内 |
+| vitest 全跑（`LEDGER_NATIVE_REQUIRED=1`，短 TMPDIR） | 2667 个通过、3 个跳过、1 个失败：`tests/ledger/read-export-gate.test.ts` 的一例中，子进程 `git hash-object -w --stdin` 挂起 25 分钟、不耗 CPU，作者结束该子进程后此例报失败；单独重跑该文件 2 个都通过。本 PR 不改 `atlas/ledger/` 与 `atlas/tests/ledger/`；这一挂起登为 DD-297（见[发现](#发现)） |
+| 所改的两个测试文件 | 26 个通过（提交之前）；把 `config.ts` 换回基点的标签取法时，`project-styles.test.ts` 有 7 个失败，新加的两例在内，`kzeta.test.ts` 另有 2 个失败（复核 1 补出），共 9 个 |
 | `ci-extract`：克隆中以 main 的 koine@`b0a5c84d` 为第一父合本分支（模拟合并 `da379757`） | 通过，warning 5 条与登记表相符 |
-| Playwright：`e2e/overview.spec.ts` 中立项一个只建仓项目的一例 | 通过；总览“项目”一节的说明为“krepi、kosmo、kalyx、kyto、koine、krino 的当前版本”，总览与时间线都没有 `casξ · krino`（截图在工件目录 `screens/`，只供复核） |
+| Playwright：`e2e/overview.spec.ts` 中立项一个只建仓项目的一例 | 通过：代码是 koine@`3ca02702` 的，数据包取自提交 1 修订之前的版本（与它只差 OD-D429 一行的文字，站点的项目数据相同）；总览“项目”一节的说明为“krepi、kosmo、kalyx、kyto、koine、krino 的当前版本”，总览与时间线都没有 `casξ · krino`（截图在工件目录 `screens/`，只供复核）。复核 1 在 koine@`2e8c56be` 上以自建的数据包重跑，通过；`config.ts` 换回基点的取法时失败。该用例不在作业 `check` 中，登为 DD-298 |
 
 ## 审查
 
-〔待派〕
+复核 1 名（未参与编写，以工作流派出）看 koine@`2e8c56be`，结论“改后可合并”：中 2（并行全跑时 ledger 测试的 `git` 子进程挂起、`atlas/e2e/` 不在作业 `check` 中，照 TS-08 都不属低级，登为中），低 5；独立重做 `--worktree` 数据包、定向 vitest、换回基点取法的反证（两个测试文件 9 例失败、Playwright 用例失败）、本地构建站点的检查与模拟合并 `3d84b2b8`（第一父 main koine@`3fa244d3`）上的 `ci-extract`，都与本记录相符，无须负责人定。报告在工件目录 `reviewer/report.md`，SHA-256 `03769bae993c96d410ee50ede1e4007f56ee8352a8b0dc62d767ed546b3f7a1f`。处置：中 2 登为 DD-297、DD-298（见[发现](#发现)）；低 1–5 照改：低 1 把 README 的 Project styles 一条重新折行，低 2 照现状重写 PR 正文的冲突一节，低 3、低 4 补正本记录的[检查](#检查)一节，低 5 把 `buildAtlas` 的注释改为实体给状态、角色与仓库（只改注释）。核对 1：〔待核对〕。
+
+## 发现
+
+- DD-297（中）：并行全跑 vitest 时，ledger 测试的 `git` 子进程可能挂起、整个运行停住。本 PR 的一轮中，`tests/ledger/read-export-gate.test.ts` 经 `ReadRepo.exportAt`（`koine@2e8c56be:atlas/tests/ledger/fixture-read.ts:147`）→ `commitBranch` → `run` 调用的 `git hash-object -w --stdin` 停了 25 分钟、不耗 CPU（见[检查](#检查)）。`run` 以 `execFileSync` 调 git、不带 `timeout`（`koine@2e8c56be:atlas/tests/lib/ledger-branch.ts:46`–`:47`、`:58`），`atlas/tests/ledger/review.test.ts` 的 `gitIn` 同样（`koine@2e8c56be:atlas/tests/ledger/review.test.ts:50`、`:123`）；同步的子进程阻塞 worker 的事件循环，该例 300 s 的时限（`koine@2e8c56be:atlas/tests/ledger/read-export-gate.test.ts:19`）因此不触发，只能人手结束子进程。同源的第一次是 `koine/0.3/A04/T01` 关闭记录的（低）一行（`tests/ledger/shadow.test.ts`，`koine@2e8c56be:progress/history/koine/2026-12-09-a04-t01-close.md:59`）。这是测试的缺陷，不是 TS-08 低级所指的文档漂移（`koine@2e8c56be:docs/governance/task-scoping.md:40`），所以为中。建议归属：给 `atlas/tests/lib/ledger-branch.ts` 的 `run`（以及 `atlas/tests/ledger/review.test.ts` 中的 `gitIn`）加 `timeout`，让卡住的子进程在 vitest 的时限之内报错；承接待项目会话定（维护 PR，或下一个改 `atlas/tests/ledger/` 的任务）；不是抽取器缺陷，不归预留行。本 PR 不改测试代码。
+- DD-298（中）：`atlas/docs/design.md` 把 `npm run e2e`（Playwright）列为质量门（`koine@2e8c56be:atlas/docs/design.md:170`），作业 `check` 的各步不跑它（`koine@2e8c56be:.github/workflows/check.yml:81`–`:176`），CONTRIBUTING 的提交前检查也不列它（`koine@2e8c56be:CONTRIBUTING.md:127`）；typecheck 只覆盖 `atlas/e2e/` 的类型、覆盖不到行为，本 PR 改的用例（`koine@2e8c56be:atlas/e2e/overview.spec.ts:141`–`:142`）只在本机跑过。这是 TS-08 点名的测试盲点（`koine@2e8c56be:docs/governance/task-scoping.md:40`），所以为中。建议归属：项目会话问负责人：把读数据包的 e2e 用例纳入作业 `check` 与提交前检查（作业用时另算，见 DD-290 的余量），或在 `atlas/docs/design.md` 与 CONTRIBUTING 写明 e2e 只在本机跑；不是抽取器缺陷，不归预留行。本 PR 不改 CI 与 design.md。
 
 ## 告知
 

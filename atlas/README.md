@@ -641,7 +641,8 @@ npm run sync -- --worktree /path/to/koine-worktree --out /path/to/scratch/data
   entity's `displayName`, the `casξ · <key>` of its delivery plan's line 3 and of the progress
   overview), and its entity's `role` as role; a role the entity does not state (info
   `project-no-role`) is shown as none, never filled in from prose or this file. krino's colour
-  is its own (`LOGO_COLORS`, OD-D413): light `#6250d6`, the tile of its logo, as the five's light steps are their logos'; dark `#9085e9`, the reference palette's dark
+  is its own (`LOGO_COLORS`, OD-D413): light `#6250d6`, the tile of its
+  logo, as the five's light steps are their logos'; dark `#9085e9`, the reference palette's dark
   step of that hue, as the five's are; white ink in both; it takes no categorical slot. Every other
   one takes the next of categorical slots 6–8 (green, teal, red; `NEW_SLOTS`), neutral grey once
   they are used up, with the ink of its slot (white where it reaches 3:1 on the fill, else
