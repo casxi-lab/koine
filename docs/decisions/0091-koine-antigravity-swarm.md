@@ -19,7 +19,7 @@ concludes: [OD-D462, OD-D463, OD-D464, OD-D465, OD-D466, OD-D467, OD-D473, OD-D4
 # ADR-0091：Antigravity 中用 swarm 派代理，照对照表定 worker 的模型
 
 - 日期：2026-12-11（America/Los_Angeles）；负责人的决定作于 2026-12-11。
-- 编号：0091。写作时 main（koine@`f9a7a436`，koine#1152 的合并）上最大的编号是 0089，kosmo 的 koine#1156 占用 0090（2026-12-11T18:19Z 查）；koine#1156 已于 2026-12-11T19:03:21Z 以 koine@`1870f4f9` 合并，0091 是下一个空号。修正后变基到 koine@`9af7393f` 再查（2026-12-11T19:43Z），main 上最大的是 0090，开着的 koine#1154、koine#1158 都不加 ADR。开 PR 与合并之前再查一次。
+- 编号：0091。写作时 main（koine@`f9a7a436`，koine#1152 的合并）上最大的编号是 0089，kosmo 的 koine#1156 占用 0090（2026-12-11T18:19Z 查）；koine#1156 已于 2026-12-11T19:03:21Z 以 koine@`1870f4f9` 合并，0091 是下一个空号。修正后变基到 koine@`9af7393f` 再查（2026-12-11T19:43Z），main 上最大的是 0090，开着的 koine#1154、koine#1158 都不加 ADR。再变基到 koine@`07734d2a`（koine#1154 的合并）查（2026-12-11T20:17Z），main 上最大的仍是 0090，开着的 koine#1159 不加 ADR。合并之前再查一次。
 - 状态：已采纳（经负责人批准后合并）。
   - 标“负责人已定”的各条直接来自依据中的回答，写明题号；不是推荐项的注明。
   - 标“规则推出”的各条由回答、测试读数或现行规则推出，所依的写在标签里。
@@ -52,7 +52,7 @@ concludes: [OD-D462, OD-D463, OD-D464, OD-D465, OD-D466, OD-D467, OD-D473, OD-D4
   - 与 [ADR-0085](0085-koine-single-view-same-vendor.md) 决策 1 一致：swarm 的 Claude worker 可作多视角中的另一家。
   - 与 [ADR-0054](0054-koine-project.md) 决策 11 一致：koine 不设额度上限、照旧在工作窗口结束报告用量（决策 4）。
   - 修订以外的各条关系都不在被关系的 ADR 加注记。
-- 基线：koine@`f9a7a436`；照复核 1 修正后变基到 koine@`9af7393f`（koine#1157 的合并）。
+- 基线：koine@`f9a7a436`；照复核 1 修正后变基到 koine@`9af7393f`（koine#1157 的合并），再变基到 koine@`07734d2a`（koine#1154 的合并）。
 - 公开性：本 ADR 与所改的页都在私有的 koine 仓库中；各项目照本 ADR 在公开仓库中写的文字不点名、不链接私有仓库。
 
 ## 背景
@@ -141,7 +141,7 @@ concludes: [OD-D462, OD-D463, OD-D464, OD-D465, OD-D466, OD-D467, OD-D473, OD-D4
 - 代价：
   - kalyx、kosmo 等 Antigravity 会话凡派代理都会开 swarm，协调者的唤醒调用随之增加，额度用量明显上升（OD-D473 所选项的说明）；不设上限，超支要事后才知道，一个项目可能用尽某一家的额度，影响别的项目级 2 的另一家视角（OD-D474 题面各项的代价）。
   - 与 swarm 工具说明“不要自行开”的本意相反（OD-D474 题面第 3 项的代价）：工具一侧的说明对平常的派代理指向 `invoke_subagent`（依据 12 后半句），与决策 5 相反；会话照 skill 开 swarm 属工具许的“读到的 skill 明确要求调用”一类（S4c），会话只凭自己判断开则在三种之外，工具一侧可能不照做；skill 中的一句超出“只写步骤与链接”。
-  - Antigravity 的 worker 没有 Skill 工具，跟踪约定“工作流与子代理也调用 skill”一条写的“用 Skill 工具调用”对它怎样做未定（DD-312）；交接时开着的 swarm 怎样处理，`koine-handoff` 交出一节没有列（DD-314）。
+  - Antigravity 的 worker 没有 Skill 工具，跟踪约定“工作流与子代理也调用 skill”一条写的“用 Skill 工具调用”对它怎样做未定（DD-312）；交接时开着的 swarm 怎样处理，`koine-handoff` 交出一节没有列（DD-313）。
   - S4a、S4c 各只有 1 次，提示都点名了 skill；转发层的触发、worker 再加 worker 与额度用完都没有测，靠收结果时的 `status` 核对兜底。
 
 ## 复核条件
@@ -156,6 +156,6 @@ concludes: [OD-D462, OD-D463, OD-D464, OD-D465, OD-D466, OD-D467, OD-D473, OD-D4
 
 ## 执行与证据
 
-- 本 ADR 随一个 koine PR 合入，同一 PR 改：跟踪约定的一条（决策 7）；`tools/skills/` 中 `koine-line`、`koine-record`、`koine-review`、`koine-impl-pr` 四个 `SKILL.md` 的一句与 `tools/skills/README.md`“写法”的一条（决策 5）；ADR-0084 页首“后续变更”的注记；0.3 状态页“已决定”加 OD-D462–OD-D467、OD-D473、OD-D474，发现登记加 DD-310–DD-314。它不属于任何任务，不计入任务预算（读法表 koine 一列 TS-03）。
-- 实际次序：复核 1 名（强档，未参与编写）在征询之前做了，报告 `art:swarm-adr/review/review-report.md`（`d27a73c5f0d29ca42a7a11033c92294f422bb991a1d14270ac01fff3e2919e3c`），本 PR 照它修正；之后征询 krepi、kalyx、kosmo、kyto、krino 五个项目会话（台账未切换，只在消息与记录中征询；koine 交付计划“共享页面的改动”一条只列四个项目，没有 krino，DD-313），答复写进依据 15；征询答复改动了正文的，对改动部分派核对 1 名；负责人批准在征询与核对之后，合并之前告知（依据 16；不属任务的 ADR 每次另问，见 0.3 状态页 DD-300）。
+- 本 ADR 随一个 koine PR 合入，同一 PR 改：跟踪约定的一条（决策 7）；`tools/skills/` 中 `koine-line`、`koine-record`、`koine-review`、`koine-impl-pr` 四个 `SKILL.md` 的一句与 `tools/skills/README.md`“写法”的一条（决策 5）；ADR-0084 页首“后续变更”的注记；0.3 状态页“已决定”加 OD-D462–OD-D467、OD-D473、OD-D474，发现登记加 DD-310–DD-313。它不属于任何任务，不计入任务预算（读法表 koine 一列 TS-03）。
+- 实际次序：复核 1 名（强档，未参与编写）在征询之前做了，报告 `art:swarm-adr/review/review-report.md`（`d27a73c5f0d29ca42a7a11033c92294f422bb991a1d14270ac01fff3e2919e3c`），本 PR 照它修正；之后征询 krepi、kalyx、kosmo、kyto、krino 五个项目会话（台账未切换，只在消息与记录中征询；koine 交付计划“共享页面的改动”一条自 koine#1154 起列了 krino），答复写进依据 15；征询答复改动了正文的，对改动部分派核对 1 名；负责人批准在征询与核对之后，合并之前告知（依据 16；不属任务的 ADR 每次另问，见 0.3 状态页 DD-300）。
 - 合并之后：合并的会话照 `tools/skills/README.md` 的“更新”一节快进 `skills-live` 并核对两个树 ID；四个 skill 的说明行不变，转发层不用重新生成；项目会话同时照决策 6 换上对照表第 8 版并记改动表；同一份告知发给五个项目：自合并起 Antigravity 中派代理照决策 1–5，已开的 swarm 与已派出的代理不追改。
