@@ -10,7 +10,7 @@
 
 | ID | 工作状态 | 验证结果 | 说明 |
 | --- | --- | --- | --- |
-| kosmo/0.2/F00 | IN PROGRESS | NOT RUN | 登记、决策与基座；4 个任务；T00、T01、T02 IN PROGRESS |
+| kosmo/0.2/F00 | IN PROGRESS | NOT RUN | 登记、决策与基座；4 个任务；T00、T02 COMPLETE；T01 IN PROGRESS |
 | kosmo/0.2/F01 | PLANNED | NOT RUN | 锁定面增补与可信核心；5 个任务 |
 | kosmo/0.2/F02 | PLANNED | NOT RUN | 一行编辑的撤销；1 个任务 |
 | kosmo/0.2/F03 | PLANNED | NOT RUN | 弹出层、菜单与对话框；4 个任务 |
@@ -24,9 +24,9 @@
 
 | ID | 工作状态 | 验证结果 | 说明 |
 | --- | --- | --- | --- |
-| kosmo/0.2/F00/T00 | IN PROGRESS | NOT RUN | 批 1 进行中（D1–D3）；纳入 0.1 的 [UD-59](kosmo-0.1.md#发现登记)；见 [开工记录](../history/kosmo/2026-12-10-f00-t00-start.md) |
+| kosmo/0.2/F00/T00 | COMPLETE | PASS | 批 1 勾选 D1–D3（kosmo#73 → `kosmo@26059b19`，新增第 65 条，接口表追加登记并告知 `krepi` 会话；[UD-59](kosmo-0.1.md#已处置) 转 RESOLVED）；见 [关闭记录](../history/kosmo/2026-12-10-f00-t00-close.md) |
 | kosmo/0.2/F00/T01 | IN PROGRESS | NOT RUN | 批 1 完成（D1–D5，D1 22/22，[ADR-0089](../../docs/decisions/0089-kosmo-gui-threat-model.md)）；批 2 待 D6；预算 M，≤2 PR，用 1；[开工记录](../history/kosmo/2026-12-10-f00-t01-start.md)、[批 1](../history/kosmo/2026-12-10-f00-t01-batch1.md) |
-| kosmo/0.2/F00/T02 | IN PROGRESS | NOT RUN | 已开工（[开工记录](../history/kosmo/2026-12-10-f00-t02-start.md)）；批 1 待 D1、D2（含 D5 文档），批 2 待 D3–D5；纳入 0.1 的 [UD-116](kosmo-0.1.md#已处置) |
+| kosmo/0.2/F00/T02 | COMPLETE | PASS | 2 批全勾 D1–D5（[开工](../history/kosmo/2026-12-10-f00-t02-start.md)、[批 1](../history/kosmo/2026-12-10-f00-t02-batch1.md)、[关闭](../history/kosmo/2026-12-10-f00-t02-close.md)；kosmo#72→`kosmo@94b27902`、kosmo#74→`kosmo@d6ffa00b`）；[UD-116](kosmo-0.1.md#已处置) 转 `RESOLVED` |
 | kosmo/0.2/F00/T03 | PLANNED | NOT RUN | 未开工；承接 0.1 的 [UD-53、UD-55](kosmo-0.1.md#发现登记) |
 | kosmo/0.2/F01/T00 | PLANNED | NOT RUN | 未开工 |
 | kosmo/0.2/F01/T01 | PLANNED | NOT RUN | 未开工 |
@@ -59,11 +59,10 @@
 
 按 [推进队列](../../plans/kosmo-0.2.md#推进队列) 投影（TS-17），活动位是队列中前 3 个可执行条目，另列活动位之外位次最靠前的 2 个可执行条目。
 
-1. `kosmo/0.2/F00/T00`（活动，已开工）：批 1，D1–D3；剩余预算 S，1 PR，用 0。
-2. `kosmo/0.2/F00/T01`（活动，已开工）：批 2，D6；剩余预算 M，≤2 PR，用 1。
-3. `kosmo/0.2/F00/T02`（活动，已开工）：批 1，D1、D2；剩余预算 M，≤2 PR，用 0。
-4. `kosmo/0.2/F02/T00`（可执行，不在活动位）：本批判据待开工记录；剩余预算 M，≤3 PR，用 0。
-5. `kosmo/0.2/F05/T00`（可执行，不在活动位）：本批判据待开工记录；剩余预算 S，1 PR，用 0。
+1. `kosmo/0.2/F00/T01`（活动，已开工）：批 2，D6；剩余预算 M，≤2 PR，用 1。
+2. `kosmo/0.2/F02/T00`（活动，未开工）：本批判据待开工记录；剩余预算 M，≤3 PR，用 0。
+3. `kosmo/0.2/F05/T00`（活动，未开工）：本批判据待开工记录；剩余预算 S，1 PR，用 0。
+4. `kosmo/0.2/F03/T00`（可执行，不在活动位）：本批判据待开工记录；剩余预算 M，≤4 PR，用 0。
 
 ## 待负责人决定
 
@@ -80,7 +79,7 @@
 | 编号 | 决定日期 | 结论 | 记入 |
 | --- | --- | --- | --- |
 | OD-U116 | 2026-12-09 | kosmo 0.2 实例化的决定，问题工具五次共 15 题，都选推荐项：本会话接任 kosmo 项目会话；研究 6 个代理，设计 3 名架构师加 1 名评委（写作、复核、核对另计，共 8 个）；两项决策任务（GUI 威胁模型 ADR；显示栈与框架的 0.2 补充 ADR，另写 L4、L10、L12）；推进队列 UD-59 行第 1、S18 第 2；UC 的调用者分开交；S17 沿用 ADR-0051 决策 13；N=3；不写实例化 ADR；UD-116、UD-53、UD-55、UD-59、UD-99 改由 0.2 的任务承接；`kosmo/0.2/F05/T01`、`kosmo/0.2/F06/T00` 的服务器外壳部分与 `kosmo/0.2/F03/T02` 中改动会话与角色、视图树、焦点的 PR 按级 2；按定稿写作；批准本次计划变更，CI 过后由项目会话合并（另一题是本机工作树的清理） | [实例化记录](../history/kosmo/2026-12-09-0.2-instantiation.md#负责人的决定)；回答文件 `owner-answers-kosmo-20261209T1810Z.json`、`owner-answers-kosmo-20261209T1904Z.json`、`owner-answers-kosmo-20261209T1906Z.json`、`owner-answers-kosmo-20261209T2017Z.json`、`owner-answers-kosmo-20261209T2113Z.json`（项目组工件目录 `kosmo/owner-answers/`） |
-| OD-U117 | 2026-12-10 | `kosmo/0.2/F00/T01`（S18 GUI 威胁模型 ADR）5 项设计选型，问题工具两次共 5 题，4 题选推荐项、1 题选非推荐项：`DEC-01` 逻辑状态归可信标示纯核心 `kosmo-indicator`（D1），像素绘制单列为 `kosmo-server` Tier A 外层受信呈现模块；`DEC-02` 列为 `krepi 0.6` 外部引用对象（仅登记边界假设与门第 8 项输入，A2 留在 `kosmo` 工程）；`DEC-05` 沿用 ADR-0051 决策 26，0.2 仍与 `kosmo-server` 同进程、维持可拆分 `WindowPolicy` 边界；`DEC-03` 剪贴板中介 `kosmo-clipboard` 采用复制时整份封存交付（Eager snapshot on copy）；`DEC-04`（非推荐项）在 `kosmo-proto` 预留 `Capture` 槽位但绑定返回 `Unsupported`（具体 `>= 12` 对象号与对照表行交 `kosmo/0.2/F00/T03` D3 定号，发布构建仍 0 角色 0 入口）。最终 ADR 合并待级 0 审阅与负责人批准 | [ADR-0089](../../docs/decisions/0089-kosmo-gui-threat-model.md#负责人的回答)、[批 1 记录](../history/kosmo/2026-12-10-f00-t01-batch1.md)；回答文件 `owner-answers-kosmo-20261211T0616Z.json`、`owner-answers-kosmo-20261211T0617Z.json`（项目组工件目录 `kosmo/owner-answers/`） |
+| OD-U117 | 2026-12-10 | `kosmo/0.2/F00/T01`（S18 GUI 威胁模型 ADR）5 项设计选型，问题工具两次共 5 题，4 题选推荐项、1 题选非推荐项：`DEC-01` 逻辑状态归可信标示纯核心 `kosmo-indicator`（D1），像素绘制单列为 `kosmo-server` Tier A 外层受信呈现模块；`DEC-02` 列为 `krepi 0.6` 外部引用对象（仅登记边界假设与门第 8 项输入，A2 留在 `kosmo` 工程）；`DEC-05` 沿用 ADR-0051 决策 26，0.2 仍与 `kosmo-server` 同进程、维持可拆分 `WindowPolicy` 边界；`DEC-03` 剪贴板中介 `kosmo-clipboard` 采用复制时整份封存交付（Eager snapshot on copy）；`DEC-04`（非推荐项）在 `kosmo-proto` 预留 `Capture` 槽位但绑定返回 `Unsupported`（具体 `>= 12` 对象号与对照表行交 `kosmo/0.2/F00/T03` D3 定号，发布构建仍 0 角色 0 入口）。级 0 审阅通过，负责人批准 ADR-0089 合并 | [ADR-0089](../../docs/decisions/0089-kosmo-gui-threat-model.md#负责人的回答)、[批 1 记录](../history/kosmo/2026-12-10-f00-t01-batch1.md)；回答文件 `owner-answers-kosmo-20261211T0616Z.json`、`owner-answers-kosmo-20261211T0617Z.json`、`owner-answers-kosmo-20261211T0658Z.json`（项目组工件目录 `kosmo/owner-answers/`） |
 
 ## 发现登记
 

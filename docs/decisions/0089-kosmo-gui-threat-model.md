@@ -17,8 +17,8 @@ basis: [progress/history/kosmo/2026-12-10-f00-t01-start.md]
 # ADR-0089：kosmo GUI 威胁模型与可信基清单（S18）
 
 - 日期：2026-12-10（America/Los_Angeles）；负责人的决定作于 2026-12-10。
-- 编号：0089。写作时 `origin/main`（koine@`ccfedc4d`）上最大的编号是 0088（[ADR-0088](0088-koine-single-gate-review.md)）；全部开放 PR（koine#1130、koine#1133）、本地与远端分支及本机各 worktree 中均无占用 0089 或更高编号的草稿（`台账生效表` 为空，按旧规查空号）。检查脚本要求编号连续，开 PR 之前与合并之前各复查一次，先合并者取号；与 `kosmo/0.2/F00/T03` 错开送审；若被占用，本 ADR 顺延并在同一 PR 内替换全部引用。
-- 状态：已采纳（已完成 `Krepi 0.1` 送审前征询，待级 0 审阅与负责人最终批准后合并）。标“负责人已定（OD-U117，DEC-0x）”的各条直接来自下列选型决定；标“规则推出”的各条由已定输入、冻结的开工附表及既有 ADR 推出。
+- 编号：0089。写作时 `origin/main`（koine@`ccfedc4d`）与开 PR 前第 1 次复查时 `origin/main`（koine@`cf4cdc25`）上最大的编号均为 0088（[ADR-0088](0088-koine-single-gate-review.md)）；当前全部开放 PR 仅维护 PR koine#1137，四源（`origin/main`、开放 PR、本地与远端分支及本机各 worktree）均无占用 0089 或更高编号的草稿（`台账生效表` 为空，按旧规查空号）。检查脚本要求编号连续，合并之前再复查一次，先合并者取号；与 `kosmo/0.2/F00/T03` 错开送审；若被占用，本 ADR 顺延并在同一 PR 内替换全部引用。
+- 状态：已采纳（已完成 `Krepi 0.1` 送审前征询、级 0 审阅与负责人最终批准，开 PR 后合并前再告知 `Krepi 0.1`）。标“负责人已定（OD-U117，DEC-0x）”的各条直接来自下列选型决定；标“规则推出”的各条由已定输入、冻结的开工附表及既有 ADR 推出。
 - 后续变更：暂无。
 - 依据：回答原文与题稿保存在项目组工件目录（不入库）：
   1. `OD-U117` 第 1 组（`artifacts/kosmo/owner-answers/owner-answers-kosmo-20261211T0616Z.json`，`answered_before` `2026-12-11T06:16:17Z`；题稿 `artifacts/kosmo/0.2-f00-t01/q-04a-l9-tcb.md`，SHA-256 `ee722ffced381c5bddad268b33afe0a9462caf588385858b07838bd4226443a2`）：
@@ -28,8 +28,10 @@ basis: [progress/history/kosmo/2026-12-10-f00-t01-start.md]
   2. `OD-U117` 第 2 组（`artifacts/kosmo/owner-answers/owner-answers-kosmo-20261211T0617Z.json`，`answered_before` `2026-12-11T06:17:46Z`；题稿 `artifacts/kosmo/0.2-f00-t01/q-04b-pure-cores.md`，SHA-256 `5279f5b8a12c0ded2e65624201388ee58e4cd57ad8365d1b64ce5dceb6879fb5`）：
      - `DEC-03`（推荐项）：`(Recommended) 复制时整份封存交付（Eager snapshot on copy）`
      - `DEC-04`（**非推荐项**；原推荐项为“0.2 不要协议对象，机制与角色只在测试构建存在”）：`在 kosmo-proto 预留 Capture 槽位但绑定返回 Unsupported`
-  3. 任务行 `kosmo/0.2/F00/T01`（`koine@ccfedc4d:plans/kosmo-0.2.md:289`）与 [开工记录](../../progress/history/kosmo/2026-12-10-f00-t01-start.md)（koine#1132）及冻结附表 `progress/data/kosmo-0.2/f00-t01-d1-threats.tsv`（22 行，SHA-256 `a25cafe032200540514e4c97bd9b43d824447917c2d537fd123f84e3a6401180`）、`f00-t01-decisions.tsv`（10 行，SHA-256 `17134f5843be119fdd38302eb90cb538cc73725680e8874319a5d84fa5287dd8`）、`f00-t01-readings.tsv`（10 行，SHA-256 `3a3dfe1f92afd598f77311640f7aafbae87466ac463daf7dfbbff5e3326aeff2`）。
-  4. 既有决定与计划：[ADR-0020](0020-krepi-threat-model-integrity.md)（krepi 威胁模型，无 GUI 一节）、[ADR-0033](0033-kosmo-long-term-plan.md)（决策 19 A6 与决策 31 L9）、[ADR-0051](0051-kosmo-display-stack.md)（决策 19、22、26、27 与复核条件第 6 条）、[ADR-0052](0052-krepi-long-term-plan.md)（决策 31 与决策 40）、[krepi 0.6 目标](../../plans/krepi-target-v0.6.md) 与 [kosmo 0.2 实例化记录](../../progress/history/kosmo/2026-12-09-0.2-instantiation.md)。
+  3. 最终批准（`artifacts/kosmo/owner-answers/owner-answers-kosmo-20261211T0658Z.json`，`answered_before` `2026-12-11T06:58:17Z`；题稿 `artifacts/kosmo/0.2-f00-t01/q-05-adr0089-approve.md`，SHA-256 `ad7f86fb9d8b9b8d58107114b8dba8bae6041850028f65fa50252d529cc4afe9`）：
+     - Q1（推荐项）：`(Recommended) 批准 ADR-0089，完成合并前告知 Krepi 0.1、空号复查与 CI 后由本会话合并`
+  4. 任务行 `kosmo/0.2/F00/T01`（`koine@ccfedc4d:plans/kosmo-0.2.md:289`）与 [开工记录](../../progress/history/kosmo/2026-12-10-f00-t01-start.md)（koine#1132）及冻结附表 `progress/data/kosmo-0.2/f00-t01-d1-threats.tsv`（22 行，SHA-256 `a25cafe032200540514e4c97bd9b43d824447917c2d537fd123f84e3a6401180`）、`f00-t01-decisions.tsv`（10 行，SHA-256 `17134f5843be119fdd38302eb90cb538cc73725680e8874319a5d84fa5287dd8`）、`f00-t01-readings.tsv`（10 行，SHA-256 `3a3dfe1f92afd598f77311640f7aafbae87466ac463daf7dfbbff5e3326aeff2`）。
+  5. 既有决定与计划：[ADR-0020](0020-krepi-threat-model-integrity.md)（krepi 威胁模型，无 GUI 一节）、[ADR-0033](0033-kosmo-long-term-plan.md)（决策 19 A6 与决策 31 L9）、[ADR-0051](0051-kosmo-display-stack.md)（决策 19、22、26、27 与复核条件第 6 条）、[ADR-0052](0052-krepi-long-term-plan.md)（决策 31 与决策 40）、[krepi 0.6 目标](../../plans/krepi-target-v0.6.md) 与 [kosmo 0.2 实例化记录](../../progress/history/kosmo/2026-12-09-0.2-instantiation.md)。
 - 关系：
   - 补充 [ADR-0020](0020-krepi-threat-model-integrity.md)（新增 GUI 威胁模型与可信基清单；不改变 ADR-0020 任一句的读法，不涉及 `reinterprets`，ADR-0020 正文不改、页首不加注记）。
   - 重新确定 [ADR-0051](0051-kosmo-display-stack.md) 复核条件第 6 条的适用（逐条复核决策 19、22、26、27）；扩展 [ADR-0051](0051-kosmo-display-stack.md) 决策 19、22：0.1 既定 5 个可信模块不变，自 0.2 起扩充为 0.2 完整 L9 可信模块清单；ADR-0051 正文不改、页首不加注记。
@@ -337,4 +339,4 @@ basis: [progress/history/kosmo/2026-12-10-f00-t01-start.md]
 | 2026-12-10 | `DEC-05` | 11 | `(Recommended) 沿用：0.2 仍与 kosmo-server 同进程、维持可拆分 WindowPolicy 边界，留待以后复核` | 推荐项（`owner-answers-kosmo-20261211T0616Z.json` Q3） |
 | 2026-12-10 | `DEC-03` | 8 | `(Recommended) 复制时整份封存交付（Eager snapshot on copy）` | 推荐项（`owner-answers-kosmo-20261211T0617Z.json` Q1） |
 | 2026-12-10 | `DEC-04` | 10 | `在 kosmo-proto 预留 Capture 槽位但绑定返回 Unsupported` | **非推荐项**（`owner-answers-kosmo-20261211T0617Z.json` Q2） |
-| 待填 | ADR 批准 | 全部 | 已完成 `Krepi 0.1` 征询（无冲突），待级 0 审阅后请负责人批准合并 | — |
+| 2026-12-10 | ADR 批准 | 全部 | (Recommended) 批准 ADR-0089，完成合并前告知 Krepi 0.1、空号复查与 CI 后由本会话合并 | 推荐项（`owner-answers-kosmo-20261211T0658Z.json` Q1）；级 0 审阅 `pass`（`b1-r1.md`），开 PR 后合并前告知 `Krepi 0.1` |

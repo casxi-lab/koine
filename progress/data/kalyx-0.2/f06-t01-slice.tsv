@@ -1,0 +1,13 @@
+file	line	case_id	command	args	kind	expected	disposition	category	note
+`vectors/cli_cases.tsv`	2	algebra/alg-at-rejects-excluded-point	alg-at	`0/(x^2-2)\troot(x^2-2,1)`	OutsideDomain	-	replay	-	可去空洞点 `root(x^2-2, 1)` 保留排除条件，报 `OutsideDomain`（并带 `N2` 帧）
+`vectors/cli_cases.tsv`	3	algebra/alg-at-with-named-variable	alg-at	`t^2+1\troot(t^2-2,1)\t--var\tt`	ok	`3`	replay	-	带 `--var t`；`root(t^2-2, 1)` 局部符号 `t` 精确求值
+`vectors/cli_cases.tsv`	4	algebra/alg-compare-orders-roots	alg-compare	`root(x^2-2,1)\troot(x^2-3,1)`	ok	`-1`	replay	-	比较 `sqrt(2) < sqrt(3)` 得 `-1`（`Answer::Term`）
+`vectors/cli_cases.tsv`	5	algebra/alg-rejects-division-by-zero	alg	`1/(root(x^2-2,1)-root(x^2-2,1))`	DivisionByZero	-	replay	-	精确代数判零检出零分母，报 `DivisionByZero`
+`vectors/cli_cases.tsv`	6	algebra/alg-root-rejects-missing-real-root	alg-root	`x^2+1\t0`	InvalidBinding	-	replay	c2	`OD-C28` Q4-A：无实根越界下标在 kalyx 报 `OutsideDomain`（`ADR-0038` Q7/Q23(4)/Q6），批 3 写入 `differences.tsv`
+`vectors/cli_cases.tsv`	7	algebra/alg-root-rejects-negative-index	alg-root	`x^2-2\t-1`	Syntax	-	replay	c2	`OD-C28` Q4-A：`index` 按值表达式读入 `-1` 后域检查报 `OutsideDomain`（`ADR-0038` G1(4)/Q13(3)），批 3 写入 `differences.tsv`
+`vectors/cli_cases.tsv`	8	algebra/alg-root-selects-by-index	alg-root	`(x-1)^3*(x+2)\t1`	ok	`1`	replay	-	按互异实根升序（`-2, 1`）选下标 1，重数折叠得 `1`
+`vectors/cli_cases.tsv`	9	algebra/alg-squares-real-root	alg	`root(x^2-2,1)^2`	ok	`2`	replay	-	无理数平方经结式/幂折叠为精确有理数 `2`
+`vectors/cli_cases.tsv`	110	algebra/minpoly-of-sum-of-roots	minpoly	`root(x^2-2,1)+root(x^2-3,1)`	ok	`x^4 - 10*x^2 + 1`	replay	-	规范项 `1 - 10*x^2 + x^4` 与期望解析后结构相等
+`vectors/cli_cases.tsv`	111	algebra/minpoly-without-expression-fails	minpoly	-	Syntax	-	replay	-	空参数经 `("minpoly", []) => ("", vec![])` 传空 `input`，报 `Syntax`
+`vectors/cli_cases.tsv`	138	algebra/radical-odd-root-of-negative	radical	`-8\t3`	ok	`-2`	replay	-	奇次实根保号，`-8` 的三次实根为 `-2`
+`vectors/cli_cases.tsv`	139	algebra/radical-rejects-even-root-of-negative	radical	`-2\t2`	OutsideDomain	-	replay	-	偶次实根拒绝负数，报 `OutsideDomain`
