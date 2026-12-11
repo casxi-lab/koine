@@ -1,9 +1,17 @@
-#!/usr/bin/env -S python3 -I
-# Executable wrapper: runs archive-offload.py from the directory this file really is in.
-import os
-import runpy
-import sys
-
-_script = os.path.join(os.path.dirname(os.path.realpath(__file__)), "archive-offload.py")
-sys.argv[0] = _script
-runpy.run_path(_script, run_name="__main__")
+#!/bin/sh
+# Executable wrapper: runs archive-offload.py from the directory this file really is in, with
+# the interpreter linked as python3 next to it (DEPLOY.md, step 2: an absolute path chosen at
+# installation, so the stubs' commands do not depend on PATH). Without that link (a checkout)
+# it uses python3 from PATH; the tool itself refuses Python older than 3.12.
+f=$0
+while [ -L "$f" ]; do
+  l=$(readlink -- "$f") || exit 1
+  case $l in
+    /*) f=$l ;;
+    *) f=$(dirname -- "$f")/$l ;;
+  esac
+done
+d=$(cd -P -- "$(dirname -- "$f")" && pwd -P) || exit 1
+py=$d/python3
+[ -x "$py" ] || py=python3
+exec "$py" -I "$d/archive-offload.py" "$@"

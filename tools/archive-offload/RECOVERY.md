@@ -78,7 +78,9 @@ shasum -a 256 p.age                                 # must equal <sha> in the na
 mkdir NEWDIR
 age -d -i <identity> p.age | zstd -d --long=31 | tar -xpf - -C NEWDIR [<batch>/<path>]
 
-# 6. check every file of the part against the list packed with it
+# 6. check every file of the part against the list packed with it (skip this step when the
+#    list is empty: a part of only directories and links has none, and shasum exits 1 on an
+#    empty list)
 cd NEWDIR/<batch> && shasum -a 256 -c .offload-parts/part-0003.SHA256SUMS
 ```
 

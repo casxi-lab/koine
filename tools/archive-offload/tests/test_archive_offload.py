@@ -11,12 +11,14 @@ import base64
 import gzip
 import hashlib
 import importlib.util
+import io
 import json
 import os
 import shutil
 import stat
 import subprocess
 import sys
+import tarfile
 import tempfile
 import time
 import unittest
@@ -29,6 +31,7 @@ WRAPPER = os.path.join(TOOL_DIR, "archive-offload")
 FAKE_GCLOUD = os.path.join(HERE, "fake_gcloud.py")
 BUCKET = "test-bucket"
 SA = "repo-archive-offload@test-project.iam.gserviceaccount.com"
+READER_ROLE = "projects/test-project/roles/archiveOffloadBucketReader"
 VOLUME = "/Volumes/Repository"
 BATCH = "20261001T000000Z-test"
 KEY = f"calculator:disk-cleanup/{BATCH}"
@@ -204,6 +207,7 @@ bucket_iam = [
   {{ role = "roles/storage.legacyBucketOwner", members = ["projectOwner:test-project"] }},
   {{ role = "roles/storage.objectCreator", members = ["serviceAccount:{SA}"] }},
   {{ role = "roles/storage.objectViewer", members = ["serviceAccount:{SA}"] }},
+  {{ role = "{READER_ROLE}", members = ["serviceAccount:{SA}"] }},
 ]
 [programs.zstd]
 path = "{which('zstd')}"
@@ -302,13 +306,22 @@ drill_parts = 2
         b.update(over)
         with open(os.path.join(self.gcs, "bucket.json"), "w") as f:
             json.dump(b, f)
+        self.write_iam()
+
+    def write_iam(self, reader=True, extra=(), reader_permissions=AO.READER_PERMISSIONS):
+        """The bucket policy (the service account's rights in the fake gcloud) and the custom
+        reader role's permissions (OD-D476)."""
+        bindings = [
+            {"role": "roles/storage.legacyBucketOwner", "members": ["projectOwner:test-project"]},
+            {"role": "roles/storage.objectCreator", "members": [f"serviceAccount:{SA}"]},
+            {"role": "roles/storage.objectViewer", "members": [f"serviceAccount:{SA}"]}]
+        if reader:
+            bindings.append({"role": READER_ROLE, "members": [f"serviceAccount:{SA}"]})
+        bindings += list(extra)
         with open(os.path.join(self.gcs, "iam.json"), "w") as f:
-            json.dump({"bindings": [
-                {"role": "roles/storage.legacyBucketOwner",
-                 "members": ["projectOwner:test-project"]},
-                {"role": "roles/storage.objectCreator", "members": [f"serviceAccount:{SA}"]},
-                {"role": "roles/storage.objectViewer", "members": [f"serviceAccount:{SA}"]}]},
-                f)
+            json.dump({"bindings": bindings}, f)
+        with open(os.path.join(self.gcs, "roles.json"), "w") as f:
+            json.dump({READER_ROLE: list(reader_permissions)}, f)
 
     def _git(self):
         g = which("git")
@@ -462,6 +475,64 @@ drill_parts = 2
         self.tc.assertEqual(self.state()["state"], "verified")
 
 
+class LsofHook:
+    """Puts a wrapper in place of [programs.lsof] that, once armed, changes one file's ctime
+    (chmod) and then runs the real lsof. The freeze check runs lsof after its lstat pass and
+    before the unlink loop, so the change lands between the freeze check and the unlink."""
+
+    def __init__(self, sb, target):
+        self.trig = os.path.join(sb.S, "touch-on-lsof")
+        w = os.path.join(sb.bin, "lsof")
+        with open(w, "w") as f:
+            f.write(f"#!/bin/sh\nif [ -e '{self.trig}' ]; then rm -f '{self.trig}'; "
+                    f"chmod 0600 '{target}'; fi\nexec {which('lsof')} \"$@\"\n")
+        os.chmod(w, 0o755)
+        with open(sb.cfg_path) as f:
+            text = f.read()
+        old = f'[programs.lsof]\npath = "{which("lsof")}"'
+        assert old in text
+        with open(sb.cfg_path, "w") as f:
+            f.write(text.replace(old, f'[programs.lsof]\npath = "{w}"'))
+
+    def arm(self):
+        open(self.trig, "w").close()
+
+
+def tree(root):
+    """rel -> (type, mode, sha256 | link text, mtime_ns), without reserved names and the
+    parts' own lists."""
+    out = {}
+    for rel, name, st in AO.walk_tree(root):
+        if AO.is_reserved(rel) or rel.split("/")[0] == AO.PARTS_DIR:
+            continue
+        mode = stat.S_IMODE(st.st_mode)
+        if stat.S_ISDIR(st.st_mode):
+            out[rel] = ("d", mode, None, st.st_mtime_ns)
+        elif stat.S_ISLNK(st.st_mode):
+            out[rel] = ("l", None, os.readlink(os.path.join(root, rel)), st.st_mtime_ns)
+        else:
+            with open(os.path.join(root, rel), "rb") as f:
+                out[rel] = ("f", mode, sha(f.read()), st.st_mtime_ns)
+    return out
+
+
+def tree_diff(before, after, mtime_types=("f", "d", "l"), whole_seconds=False):
+    """Missing and extra entries, content (type, mode, sha256, link text) and mtime."""
+    out = {"missing": [], "extra": sorted(set(after) - set(before)), "content": [], "mtime": []}
+    for rel, b in before.items():
+        a = after.get(rel)
+        if a is None:
+            out["missing"].append(rel)
+            continue
+        if a[:3] != b[:3]:
+            out["content"].append((rel, b[:3], a[:3]))
+        if b[0] in mtime_types:
+            bm, am = (b[3] // 10 ** 9, a[3] // 10 ** 9) if whole_seconds else (b[3], a[3])
+            if bm != am:
+                out["mtime"].append(rel)
+    return out
+
+
 class Base(unittest.TestCase):
     sandbox_options: dict = {}
 
@@ -470,6 +541,16 @@ class Base(unittest.TestCase):
 
     def tearDown(self):
         self.sb.cleanup()
+
+    def partly_removed(self, rel="evidence/data/p3.bin"):
+        """run --approval with rel's ctime changed between the freeze check and its unlink."""
+        sb = self.sb
+        sb.to_verified(deep="none")
+        target = os.path.join(sb.batch_dir(), rel)
+        LsofHook(sb, target).arm()
+        rc, out = sb.run("run", "--approval", sb.approval(), ok=None)
+        self.assertEqual(rc, 3, out)
+        return target, out
 
 
 class TestFullCycle(Base):
@@ -679,6 +760,213 @@ class TestFreezeAndChanges(Base):
         self.assertTrue(os.path.exists(os.path.join(sb.batch_dir(), "evidence/data/p4.bin")))
         sb.run("audit", "--citations")
         sb.run("audit", "--local")
+
+    def test_file_changed_between_freeze_check_and_unlink_is_kept(self):
+        sb = self.sb
+        target, out = self.partly_removed()
+        root = sb.batch_dir()
+        self.assertTrue(os.path.exists(target), out)
+        deleted = {d["p"] for d in AO.read_jsonl(os.path.join(root, "offload/deleted.jsonl"))}
+        self.assertNotIn("evidence/data/p3.bin", deleted)
+        self.assertIn("evidence/data/p1.bin", deleted)
+        self.assertFalse(os.path.lexists(os.path.join(root, "evidence/data/p1.bin")))
+        st = sb.state()
+        self.assertEqual(st["state"], "stubbed", out)
+        self.assertEqual(st["removal_partial"]["skipped_paths"], ["evidence/data/p3.bin"])
+
+    def test_link_in_place_of_the_batch_directory_is_not_planned(self):
+        sb = self.sb
+        real = sb.make_batch()
+        sb.standard_citations()
+        # the batch name is a link to a directory outside the archives (here: a worktree)
+        other = os.path.join(sb.repo, "projects/calculator/worktrees/koine/live")
+        os.makedirs(os.path.dirname(other))
+        os.rename(real, other)
+        os.symlink(other, real)
+        rc, out = sb.run("plan", "--batch", KEY, ok=None)
+        self.assertIn("a link is not a batch", out)
+        self.assertFalse(os.path.exists(os.path.join(sb.sdir, "state", AO.keyfs(KEY) + ".json")))
+        with self.assertRaises(AO.Fail):
+            AO.batch_real(sb.cfg(), KEY)
+        rc, out = sb.run("plan", "--all")
+        self.assertNotIn(KEY, out)
+        self.assertTrue(os.path.exists(os.path.join(other, "evidence/data/p1.bin")))
+
+    def test_payload_directory_swapped_for_a_link_to_a_copy_before_removal(self):
+        sb = self.sb
+        sb.to_verified(deep="none")
+        sb.run("run", "--approval", sb.approval(), "--until", "stub")
+        d = os.path.join(sb.batch_dir(), "evidence/data")
+        copy = os.path.join(sb.S, "outside3", "data")
+        shutil.copytree(d, copy, symlinks=True)
+        moved = os.path.join(sb.S, "moved-data")
+        os.rename(d, moved)
+        os.symlink(copy, d)
+        rc, out = sb.run("run", "--batch", KEY, ok=None)
+        self.assertNotEqual(rc, 0, out)
+        self.assertEqual(sorted(os.listdir(copy)), sorted(os.listdir(moved)))
+
+    def test_hardlinks_made_after_the_plan_stop_removal(self):
+        sb = self.sb
+        sb.to_verified(deep="none")
+        sb.run("run", "--approval", sb.approval(), "--until", "stub")
+        root = sb.batch_dir()
+        os.link(os.path.join(root, "evidence/data/p1.bin"), os.path.join(sb.S, "hard-p1.bin"))
+        rc, out = sb.run("run", "--batch", KEY, ok=False)
+        self.assertIn("evidence/data/p1.bin: lstat differs", out)
+        os.unlink(os.path.join(sb.S, "hard-p1.bin"))
+        os.link(os.path.join(root, "evidence/data/p2.bin"),
+                os.path.join(root, "evidence/p2-hard.bin"))
+        rc, out = sb.run("run", "--batch", KEY, ok=False)
+        self.assertIn("new entry", out)
+        self.assertTrue(os.path.exists(os.path.join(root, "evidence/data/p2.bin")))
+
+
+class TestPartialRemoval(Base):
+    """A removal that kept a changed file (design 10.1: Spotlight may touch a file's ctime):
+    the batch stays stubbed and its attempt approved and protected."""
+
+    def removed_part(self):
+        st = self.sb.state()
+        plan, entries = AO.load_plan(self.sb.cfg(), st)
+        n = next(e["part"] for e in entries if e["p"] == "evidence/data/p1.bin")
+        return st["parts"][n]
+
+    def test_audit_remote_still_checks_the_batch(self):
+        sb = self.sb
+        self.partly_removed()
+        part = self.removed_part()
+        sb.run("audit", "--remote")
+        r = sb.owner("storage", "rm", f"gs://{BUCKET}/{part['object']}#{part['generation']}")
+        self.assertEqual(r.returncode, 0, r.stderr)
+        rc, out = sb.run("audit", "--remote", ok=False)
+        self.assertIn(part["object"], out)
+
+    def test_plan_is_refused_and_gc_report_keeps_the_objects(self):
+        sb = self.sb
+        self.partly_removed()
+        history = sb.state().get("history", [])
+        rc, out = sb.run("plan", "--batch", KEY, ok=None)
+        self.assertIn("not planned again", out)
+        self.assertEqual(sb.state().get("history", []), history)
+        rc, out = sb.run("gc-report")
+        self.assertNotIn("gcloud storage rm", out)
+        d = os.path.join(sb.S, "d1")
+        sb.run("restore", "--batch", KEY, "--path", "evidence/data/p1.bin", "--dest", d)
+        with open(os.path.join(d, BATCH, "evidence/data/p1.bin"), "rb") as f:
+            self.assertEqual(f.read(), sb.files["evidence/data/p1.bin"])
+
+    def test_run_again_removes_a_kept_file_whose_content_is_unchanged(self):
+        sb = self.sb
+        target, _ = self.partly_removed()
+        sb.run("run", "--batch", KEY)
+        st = sb.state()
+        self.assertEqual(st["state"], "offloaded")
+        self.assertNotIn("removal_partial", st)
+        self.assertEqual(st["removal"]["rechecked"], 1)
+        self.assertFalse(os.path.lexists(target))
+        deleted = AO.read_jsonl(os.path.join(sb.batch_dir(), "offload/deleted.jsonl"))
+        self.assertIn("evidence/data/p3.bin", {d["p"] for d in deleted})
+        sb.run("audit", "--remote")
+        d = os.path.join(sb.S, "d3")
+        sb.run("restore", "--batch", KEY, "--path", "evidence/data/p3.bin", "--dest", d)
+        with open(os.path.join(d, BATCH, "evidence/data/p3.bin"), "rb") as f:
+            self.assertEqual(f.read(), sb.files["evidence/data/p3.bin"])
+
+    def test_a_kept_file_with_new_content_stops_until_moved_out(self):
+        sb = self.sb
+        target, _ = self.partly_removed()
+        with open(target, "r+b") as f:
+            f.write(b"new content")
+        rc, out = sb.run("run", "--batch", KEY, ok=False)
+        self.assertIn("evidence/data/p3.bin: changed after the removal started", out)
+        self.assertIn("move it out of the batch", out)
+        self.assertTrue(os.path.exists(target))
+        self.assertEqual(sb.state()["state"], "stubbed")
+        kept = os.path.join(sb.S, "kept-p3.bin")
+        os.rename(target, kept)
+        sb.run("run", "--batch", KEY)
+        self.assertEqual(sb.state()["state"], "offloaded")
+        with open(kept, "rb") as f:
+            self.assertTrue(f.read().startswith(b"new content"))
+
+    def test_change_after_approval_keeps_the_attempt(self):
+        sb = self.sb
+        sb.to_verified(deep="none")
+        sb.run("run", "--approval", sb.approval(), "--until", "approve")
+        self.assertEqual(sb.state()["state"], "approved")
+        root = sb.batch_dir()
+        aside = os.path.join(sb.S, "aside")
+        os.rename(root, aside)
+        os.mkdir(root)
+        rc, out = sb.run("run", "--batch", KEY, ok=None)
+        self.assertEqual(rc, 3, out)
+        st = sb.state()
+        self.assertEqual(st["state"], "approved", out)
+        self.assertIn("attempt", st)
+        rc, out = sb.run("gc-report")
+        self.assertNotIn("gcloud storage rm", out)
+        os.rmdir(root)
+        os.rename(aside, root)
+        sb.run("run", "--batch", KEY)
+        self.assertEqual(sb.state()["state"], "offloaded")
+
+    def test_a_stub_is_never_planned_again_nor_listed_whatever_the_state_says(self):
+        sb = self.sb
+        sb.to_verified(deep="none")
+        sb.run("run", "--approval", sb.approval())
+        st = sb.state()
+        # a state file that lost the approval: held, the attempt closed as abandoned
+        st.setdefault("history", []).append({
+            "attempt": st["attempt"], "status": "abandoned",
+            "objects": [{"object": o["object"], "generation": o["generation"],
+                         "sha256": o["sha256"]} for o in AO.attempt_objects(st)]})
+        st["state"] = "held"
+        sb.save_state(st)
+        rc, out = sb.run("gc-report")
+        self.assertNotIn("gcloud storage rm", out)
+        rc, out = sb.run("plan", "--batch", KEY, ok=None)
+        self.assertIn("stub written; not planned again", out)
+        self.assertEqual(sb.state()["state"], "held")
+
+
+class TestKeysAtRemoval(Base):
+    def new_working_identity(self):
+        sb = self.sb
+        os.unlink(sb.identity)
+        subprocess.run([which("age-keygen"), "-o", sb.identity], check=True,
+                       capture_output=True)
+        os.chmod(sb.identity, 0o600)
+
+    def test_recipients_rotated_after_packing_stop_the_approval(self):
+        sb = self.sb
+        sb.to_verified(deep="none")
+        # the working identity is replaced; recipients.txt and site.toml are rewritten for the
+        # new key and the same breakglass key
+        self.new_working_identity()
+        pubs = [subprocess.run([which("age-keygen"), "-y", p], check=True,
+                               capture_output=True).stdout.decode().strip()
+                for p in (sb.identity, sb.breakglass)]
+        with open(sb.recipients, "w") as f:
+            f.write("\n".join(pubs) + "\n")
+        with open(sb.recipients, "rb") as f:
+            rsha = sha(f.read())
+        with open(os.path.join(sb.sdir, "site.toml"), "w") as f:
+            f.write(f'recipients_sha256 = "{rsha}"\n')
+        rc, out = sb.run("run", "--approval", sb.approval(), ok=False)
+        self.assertIn("recipients.txt changed since the attempt was packed", out)
+        self.assertEqual(sb.state()["state"], "verified")
+        self.assertTrue(os.path.exists(os.path.join(sb.batch_dir(), "evidence/data/p1.bin")))
+
+    def test_working_identity_lost_after_the_stub_stops_removal(self):
+        sb = self.sb
+        sb.to_verified(deep="none")
+        sb.run("run", "--approval", sb.approval(), "--until", "stub")
+        self.new_working_identity()
+        rc, out = sb.run("run", "--batch", KEY, ok=False)
+        self.assertIn("freeze check failed", out)
+        self.assertIn("does not open the attempt's manifest", out)
+        self.assertTrue(os.path.exists(os.path.join(sb.batch_dir(), "evidence/data/p1.bin")))
 
 
 class TestCrashAndResume(Base):
@@ -1010,6 +1298,129 @@ class TestRestoreAndAudit(Base):
         rc, out = sb.run("audit", "--local", ok=False)
         self.assertIn("README.md\tHASH DIFFERS", out)
 
+    def test_audit_local_reports_changed_stub_files(self):
+        sb = self.sb
+        self.offloaded()
+        root = sb.batch_dir()
+        sb.run("audit", "--local")
+        for rel in ("offload/receipt.json", "OFFLOADED.md", "bigdir/_OFFLOADED.txt"):
+            with open(os.path.join(root, rel), "ab") as f:
+                f.write(b"\n")
+        rc, out = sb.run("audit", "--local", ok=False)
+        for rel in ("offload/receipt.json", "OFFLOADED.md", "bigdir/_OFFLOADED.txt"):
+            self.assertIn(f"{rel}\tSTUB CHANGED", out)
+
+    def test_audit_remote_checks_a_verified_attempt(self):
+        sb = self.sb
+        sb.to_verified(deep="none")
+        sb.run("audit", "--remote")
+        part = sb.state()["parts"][-1]
+        sb.owner("storage", "rm", f"gs://{BUCKET}/{part['object']}#{part['generation']}")
+        rc, out = sb.run("audit", "--remote", ok=False)
+        self.assertIn(f"{part['object']}#{part['generation']} is not there", out)
+
+    def test_restore_refuses_an_object_whose_md5_differs(self):
+        sb = self.sb
+        self.offloaded()
+        st = sb.state()
+        plan, entries = AO.load_plan(sb.cfg(), st)
+        e = next(x for x in entries if x["p"] == "evidence/data/p1.bin")
+        part = st["parts"][e["part"]]
+        p = os.path.join(sb.gcs, "objects.json")
+        with open(p) as f:
+            db = json.load(f)
+        for o in db["objects"]:
+            if o["name"] == part["object"]:
+                o["md5"] = base64.b64encode(b"\0" * 16).decode()
+        with open(p, "w") as f:
+            json.dump(db, f)
+        rc, out = sb.run("restore", "--batch", KEY, "--path", "evidence/data/p1.bin", ok=False)
+        self.assertIn("size or MD5 differs", out)
+
+    def test_restore_three_ways_matches_the_batch(self):
+        """The tool to --dest, RECOVERY.md by hand from the bucket's bytes, the tool in place."""
+        sb = self.sb
+        sb.to_verified(deep="none")
+        root = sb.batch_dir()
+        before = tree(root)
+        sb.run("run", "--approval", sb.approval())
+        self.assertEqual(sb.state()["state"], "offloaded")
+        d1 = os.path.join(sb.S, "dest-all")
+        sb.run("restore", "--batch", KEY, "--all", "--dest", d1)
+        dest = tree_diff(before, tree(os.path.join(d1, BATCH)))
+        st = sb.state()
+        manual = os.path.join(sb.S, "manual")
+        os.makedirs(os.path.join(manual, "x"))
+        for p in sorted(st["parts"], key=lambda p: (p["role"] != "stub", p["n"])):
+            url = f"gs://{BUCKET}/{p['object']}#{p['generation']}"
+            data = subprocess.run([os.path.join(sb.bin, "gcloud"), "storage", "cat", url],
+                                  check=True, capture_output=True).stdout
+            self.assertEqual(sha(data), p["object"].rsplit("-", 1)[1].split(".")[0])
+            pf = os.path.join(manual, "p.age")
+            with open(pf, "wb") as f:
+                f.write(data)
+            r = subprocess.run(["/bin/sh", "-c", f'"{which("age")}" -d -i "{sb.identity}" "{pf}"'
+                                f' | "{which("zstd")}" -d --long=31 | /usr/bin/tar -xpf - -C '
+                                f'"{manual}/x"'], capture_output=True)
+            self.assertEqual(r.returncode, 0, r.stderr)
+            lst = os.path.join(manual, "x", BATCH, AO.PARTS_DIR, f"part-{p['n']:04d}.SHA256SUMS")
+            if os.path.getsize(lst):  # RECOVERY.md step 6: an empty list is skipped
+                r = subprocess.run([which("shasum"), "-a", "256", "-c", lst],
+                                   cwd=os.path.join(manual, "x", BATCH), capture_output=True)
+                self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+            os.unlink(pf)
+        by_hand = tree_diff(before, tree(os.path.join(manual, "x", BATCH)), mtime_types=("f",),
+                            whole_seconds=True)
+        sb.run("restore", "--batch", KEY, "--all", "--in-place")
+        in_place = tree_diff(before, tree(root))
+        for name, d in (("--dest", dest), ("by hand", by_hand), ("--in-place", in_place)):
+            for k in ("missing", "extra", "content", "mtime"):
+                self.assertEqual(d[k], [], f"{name}: {k}")
+
+    def test_in_place_restore_and_pin_do_not_follow_a_link_where_a_directory_was(self):
+        sb = self.sb
+        self.offloaded()
+        root = sb.batch_dir()
+        self.assertFalse(os.path.lexists(os.path.join(root, "evidence/data")))  # rmdir'ed
+        outside = os.path.join(sb.S, "outside2")
+        os.makedirs(outside)
+        os.symlink(outside, os.path.join(root, "evidence/data"))
+        rc, out = sb.run("restore", "--batch", KEY, "--path", "evidence/data/p1.bin",
+                         "--in-place", ok=False)
+        self.assertEqual(os.listdir(outside), [])
+        rc, out = sb.run("pin", f"archives/disk-cleanup/{BATCH}/evidence/data/p1.bin", ok=False)
+        self.assertEqual(os.listdir(outside), [])
+
+    def test_extractor_refuses_escaping_members(self):
+        sb = self.sb
+        dest = os.path.join(sb.S, "xdest")
+        tmp = os.path.join(sb.S, "xtmp")
+        os.makedirs(dest)
+        os.makedirs(tmp)
+        names = (f"{BATCH}/../evil", "/abs/evil", "OTHER/evil", f"{BATCH}/a/../../evil")
+        buf = io.BytesIO()
+        with tarfile.open(fileobj=buf, mode="w|", format=tarfile.PAX_FORMAT) as t:
+            for name in names:
+                ti = tarfile.TarInfo(name)
+                ti.size = 4
+                t.addfile(ti, io.BytesIO(b"evil"))
+        want = {"../evil": {"t": "f", "s": 4, "h": sha(b"evil"), "m": "0644", "mt": 0}}
+        refused = 0
+        for name in names:
+            ex = AO.Extractor(dest, BATCH, want, tmp, False, os.path.join(sb.S, "j.jsonl"))
+            buf.seek(0)
+            with tarfile.open(fileobj=buf, mode="r|") as t:
+                for m in t:
+                    if m.name != name:
+                        continue
+                    try:
+                        ex.member(t, m)
+                    except AO.Fail:
+                        refused += 1
+        self.assertEqual(refused, 4)
+        self.assertFalse(os.path.lexists(os.path.join(sb.S, "evil")))
+        self.assertEqual(os.listdir(dest), [])
+
     def test_restore_refuses_when_the_object_is_gone(self):
         sb = self.sb
         self.offloaded()
@@ -1096,7 +1507,7 @@ class TestSelftest(Base):
         rc, out = sb.run("selftest", "--remote")
         for item in ("0.1/0.6 created", "0.2 rm refused", "0.2/0.4 overwrite refused",
                      "0.2 overwrite without a precondition refused", "0.3 wrong MD5 refused",
-                     "0.7 retention refused"):
+                     "0.6 gcloud storage hash CRC32C", "0.7 retention refused"):
             self.assertIn(item, out)
         (t,) = AO.read_jsonl(os.path.join(sb.sdir, "log", "test-objects.jsonl"))
         sb.run("audit", "--remote", "--include-test")
@@ -1109,6 +1520,30 @@ class TestSelftest(Base):
         self.assertIn(f"{t['object']}#{t['generation']} is there", out)
         rc, out = sb.run("gc-report")
         self.assertIn("wave-0 test object", out)
+
+    def test_wrapper_runs_the_linked_interpreter(self):
+        sb = self.sb
+        d = os.path.join(sb.S, "installed")
+        os.makedirs(d)
+        for n in ("archive-offload", "archive-offload.py", "archive-offload.toml"):
+            shutil.copy2(os.path.join(TOOL_DIR, n), os.path.join(d, n))
+        os.symlink(os.path.realpath(sys.executable), os.path.join(d, "python3"))
+        # a PATH whose python3 is too old (as /usr/bin/python3 3.9 is)
+        old = os.path.join(sb.S, "oldpy")
+        os.makedirs(old)
+        with open(os.path.join(old, "python3"), "w") as f:
+            f.write("#!/bin/sh\necho 'Python 3.9 from PATH' >&2; exit 9\n")
+        os.chmod(os.path.join(old, "python3"), 0o755)
+        env = dict(sb.env(), PATH=old + ":/usr/bin:/bin")
+        link = os.path.join(sb.S, "ao-link")
+        os.symlink(os.path.join(d, "archive-offload"), link)
+        for exe in (os.path.join(d, "archive-offload"), link):
+            r = subprocess.run([exe, "--version"], capture_output=True, env=env)
+            self.assertEqual(r.stdout.decode().strip(), AO.TOOL_ID, r.stderr)
+        os.unlink(os.path.join(d, "python3"))
+        r = subprocess.run([os.path.join(d, "archive-offload"), "--version"],
+                           capture_output=True, env=env)
+        self.assertEqual(r.returncode, 9)
 
     def test_wrapper_and_volume_checks(self):
         r = subprocess.run([WRAPPER, "--version"], capture_output=True)
@@ -1124,6 +1559,60 @@ class TestSelftest(Base):
         os.symlink(sb.S, sb.link)
         rc, out = sb.run("status", ok=False)
         self.assertIn("points to", out)
+
+
+class TestBucketIam(Base):
+    """The custom reader role bound on the bucket to the service account (OD-D476)."""
+
+    def test_missing_reader_binding_fails_closed(self):
+        sb = self.sb
+        sb.to_verified(deep="none")
+        sb.run("run", "--approval", sb.approval(), "--until", "stub")
+        sb.write_iam(reader=False)
+        rc, out = sb.run("run", "--batch", KEY, ok=False)
+        self.assertIn("freeze check failed", out)
+        self.assertIn("storage.buckets.get", out)
+        self.assertTrue(os.path.exists(os.path.join(sb.batch_dir(), "evidence/data/p1.bin")))
+        rc, out = sb.run("audit", "--remote", ok=False)
+        self.assertIn("buckets describe failed (as the service account)", out)
+        rc, out = sb.run("doctor", ok=None)
+        self.assertIn("FAIL  bucket: gcloud storage buckets describe failed", out)
+        # the binding put back: removal goes on
+        sb.write_iam()
+        sb.run("run", "--batch", KEY)
+        self.assertEqual(sb.state()["state"], "offloaded")
+
+    def test_reader_binding_alone_is_not_enough_for_the_policy(self):
+        sb = self.sb
+        sb.to_verified(deep="none")
+        sb.write_iam(reader_permissions=("storage.buckets.get",))
+        rc, out = sb.run("audit", "--remote", ok=False)
+        self.assertIn("get-iam-policy failed (as the service account)", out)
+
+    def test_an_extra_delete_right_fails(self):
+        sb = self.sb
+        sb.to_verified(deep="none")
+        sb.run("audit", "--remote")
+        sb.write_iam(extra=[{"role": "roles/storage.objectAdmin",
+                             "members": [f"serviceAccount:{SA}"]}])
+        rc, out = sb.run("audit", "--remote", ok=False)
+        self.assertIn(f"unexpected bucket IAM binding roles/storage.objectAdmin "
+                      f"serviceAccount:{SA}", out)
+        rc, out = sb.run("doctor", ok=None)
+        self.assertIn("FAIL  bucket: unexpected bucket IAM binding roles/storage.objectAdmin", out)
+        sb.run("run", "--approval", sb.approval(), "--until", "stub")
+        rc, out = sb.run("run", "--batch", KEY, ok=False)
+        self.assertIn("freeze check failed", out)
+        self.assertTrue(os.path.exists(os.path.join(sb.batch_dir(), "evidence/data/p1.bin")))
+
+    def test_a_reader_role_that_can_delete_fails_wave_0(self):
+        sb = self.sb
+        sb.write_iam(reader_permissions=AO.READER_PERMISSIONS + ("storage.objects.delete",))
+        rc, out = sb.run("selftest", "--remote", ok=False)
+        self.assertIn("FAIL  0.2 the service account could delete the test object", out)
+        rc, out = sb.run("doctor", ok=None)
+        self.assertIn(f"gcloud iam roles describe archiveOffloadBucketReader "
+                      f"--project=test-project", out)
 
 
 if __name__ == "__main__":

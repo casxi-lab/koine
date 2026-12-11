@@ -5,12 +5,17 @@ on a directory instead of a bucket.
 Semantics modelled on Cloud Storage as the design describes it:
 - objects are only created, never overwritten by the service account: a create with
   --if-generation-match=0 on a live name fails, an overwrite without it needs delete
-  permission, which the service account lacks;
+  permission;
 - every failure exits 1 (as gcloud does), with a message on stderr;
 - a wrong --content-md5 is refused and creates nothing;
 - objects are read by generation (`gs://b/o#gen`);
-- the service account (any call with --impersonate-service-account) cannot delete, so a
-  client-side hash mismatch leaves the corrupt object behind;
+- a call with --impersonate-service-account=SA has the permissions that the bucket policy
+  (<root>/iam.json) grants serviceAccount:SA, through the predefined roles below and the custom
+  roles in <root>/roles.json ({"projects/<p>/roles/<id>": [permissions]}). With the policy the
+  tests write, the service account can create and read objects and read the bucket settings
+  and policy (the custom reader role, OD-D476), but cannot delete, so a client-side hash
+  mismatch leaves the corrupt object behind; without the reader binding, `buckets describe`
+  and `get-iam-policy` are refused;
 - a call without impersonation acts as the owner, who can delete (soft delete) and restore;
   the tests use it to play "a principal with delete rights deleted the object".
 
@@ -29,6 +34,21 @@ ROOT = sys.argv[1]
 ARGS = sys.argv[2:]
 NOT_FOUND = 1
 SA_FLAG = "--impersonate-service-account="
+# predefined roles, the permissions the tool's calls need (Cloud Storage IAM roles)
+ROLE_PERMISSIONS = {
+    "roles/storage.objectCreator": {"storage.objects.create"},
+    "roles/storage.objectViewer": {"storage.objects.get", "storage.objects.list"},
+    "roles/storage.objectAdmin": {"storage.objects.create", "storage.objects.delete",
+                                  "storage.objects.get", "storage.objects.list",
+                                  "storage.objects.restore", "storage.objects.update",
+                                  "storage.objects.setRetention"},
+    "roles/storage.legacyBucketReader": {"storage.buckets.get", "storage.objects.list"},
+    "roles/storage.legacyBucketOwner": {"storage.buckets.get", "storage.buckets.getIamPolicy",
+                                        "storage.buckets.setIamPolicy", "storage.buckets.update",
+                                        "storage.objects.create", "storage.objects.delete",
+                                        "storage.objects.list"},
+    "roles/storage.legacyObjectOwner": {"storage.objects.get", "storage.objects.update"},
+}
 
 
 def load(path, default):
@@ -63,6 +83,23 @@ def crc32c(data: bytes) -> str:
 def die(msg, code=1):
     sys.stderr.write("ERROR: " + msg + "\n")
     sys.exit(code)
+
+
+def sa_permissions(sa):
+    """What the bucket policy grants serviceAccount:<sa>."""
+    roles = dict(ROLE_PERMISSIONS)
+    roles.update({k: set(v) for k, v in load(os.path.join(ROOT, "roles.json"), {}).items()})
+    perms = set()
+    for b in load(os.path.join(ROOT, "iam.json"), {"bindings": []}).get("bindings", []):
+        if f"serviceAccount:{sa}" in b.get("members", []):
+            perms |= roles.get(b["role"], set())
+    return perms
+
+
+def need(sa, perms, perm):
+    if sa is not None and perm not in perms:
+        die(f"HTTPError 403: {sa} does not have {perm} access to the Google Cloud Storage "
+            "bucket. Permission '" + perm + "' denied on resource (or it may not exist).")
 
 
 def fault(op, name):
@@ -132,7 +169,8 @@ def main():
             flags[k] = v
         else:
             pos.append(a)
-    sa = any(a.startswith(SA_FLAG) for a in ARGS)
+    sa = next((a[len(SA_FLAG):] for a in ARGS if a.startswith(SA_FLAG)), None)
+    perms = sa_permissions(sa) if sa is not None else set()
     with open(os.path.join(ROOT, "calls.jsonl"), "a") as f:
         f.write(json.dumps({"args": ARGS, "as": "sa" if sa else "owner"}) + "\n")
     if pos[:1] == [] and "version" in flags:
@@ -151,12 +189,12 @@ def main():
         md5 = base64.b64encode(hashlib.md5(data).digest()).decode()
         if "content-md5" in flags and flags["content-md5"] != md5:
             die("HTTPError 400: Provided MD5 hash does not match the calculated MD5 hash")
+        need(sa, perms, "storage.objects.create")
         live = find(d, bucket, name)
         if live is not None:
             if flags.get("if-generation-match") == "0":
                 die("HTTPError 412: At least one of the pre-conditions you specified did not hold.")
-            if sa:
-                die("HTTPError 403: caller does not have storage.objects.delete access")
+            need(sa, perms, "storage.objects.delete")
             live["live"] = False
             live["soft_deleted"] = True
         meta = {}
@@ -169,12 +207,18 @@ def main():
         o = create(d, bucket, name, data, flags.get("storage-class", "STANDARD"), meta)
         save(os.path.join(ROOT, "objects.json"), d)
         if act == "corrupt":
+            if sa is None or "storage.objects.delete" in perms:
+                o["live"] = False
+                o["soft_deleted"] = True
+                save(os.path.join(ROOT, "objects.json"), d)
+                die("Hash mismatch: the object was deleted")
             die("Hash mismatch: deleting the object... HTTPError 403: caller does not have "
                 "storage.objects.delete access")
         if act == "fail_after_create":
             die("simulated network failure after the object was created")
         return
     if cmd == ["storage", "objects", "describe"]:
+        need(sa, perms, "storage.objects.get")
         bucket, name, gen = parse_url(pos[3])
         o = find(d, bucket, name, gen)
         if o is None:
@@ -182,6 +226,7 @@ def main():
         print(json.dumps(describe_json(o)))
         return
     if pos[:2] == ["storage", "cat"]:
+        need(sa, perms, "storage.objects.get")
         bucket, name, gen = parse_url(pos[2])
         o = find(d, bucket, name, gen)
         if o is None:
@@ -201,8 +246,7 @@ def main():
         return
     if pos[:2] == ["storage", "rm"]:
         bucket, name, gen = parse_url(pos[2])
-        if sa:
-            die("HTTPError 403: caller does not have storage.objects.delete access")
+        need(sa, perms, "storage.objects.delete")
         o = find(d, bucket, name, gen)
         if o is None:
             die(f"gs://{bucket}/{name} not found: 404.")
@@ -212,8 +256,7 @@ def main():
         return
     if pos[:2] == ["storage", "restore"]:
         bucket, name, gen = parse_url(pos[2])
-        if sa:
-            die("HTTPError 403: caller does not have storage.objects.restore access")
+        need(sa, perms, "storage.objects.restore")
         for o in d["objects"]:
             if o["bucket"] == bucket and o["name"] == name and o["generation"] == gen \
                     and o["soft_deleted"]:
@@ -223,13 +266,14 @@ def main():
                 return
         die("no soft-deleted object")
     if cmd == ["storage", "objects", "update"]:
-        if sa:
-            die("HTTPError 403: caller does not have storage.objects.setRetention access")
+        need(sa, perms, "storage.objects.setRetention")
         die("not modelled", 2)
     if cmd == ["storage", "buckets", "describe"]:
+        need(sa, perms, "storage.buckets.get")
         print(json.dumps(load(os.path.join(ROOT, "bucket.json"), {})))
         return
     if cmd == ["storage", "buckets", "get-iam-policy"]:
+        need(sa, perms, "storage.buckets.getIamPolicy")
         print(json.dumps(load(os.path.join(ROOT, "iam.json"), {"bindings": []})))
         return
     if pos[:2] == ["config", "get"]:

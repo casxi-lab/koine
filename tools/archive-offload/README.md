@@ -15,7 +15,7 @@ procedure (also stored in the bucket), [`DEPLOY.md`](DEPLOY.md) the installation
 | file | role |
 | --- | --- |
 | `archive-offload.py` | the tool: one file, Python 3.12 or newer, standard library only |
-| `archive-offload` | executable wrapper: runs `archive-offload.py` from its real directory |
+| `archive-offload` | executable wrapper (`/bin/sh`): runs `archive-offload.py` from its real directory with the interpreter linked as `python3` next to it (`DEPLOY.md`, step 2; without that link, as in a checkout, `python3` from `PATH`) |
 | `archive-offload.toml` | policy: paths, bucket, program versions, limits, citation scan |
 | `RECOVERY.md` | manual recovery without the tool |
 | `DEPLOY.md` | installation, one-time setup, wave 0 |
@@ -38,7 +38,7 @@ selects another configuration (default: `archive-offload.toml` next to the tool)
 
 | command | what it does |
 | --- | --- |
-| `doctor [--offline]` | installed files against `SHA256SUMS`, volume, free space, programs, heavy.sh, state directory mode, recipients, identity, gcloud settings; bucket settings and IAM unless `--offline`; warns when `audit --remote` is overdue |
+| `doctor [--offline]` | installed files against `SHA256SUMS`, the interpreter link `bin/python3`, volume, free space, programs, heavy.sh, state directory mode, recipients, identity, gcloud settings; bucket settings and IAM unless `--offline`; warns when `audit --remote` is overdue |
 | `plan (--batch KEY ... \| --all) [--waive REASON:KEY]` | V0: citation scan, inventory, keep set, parts, eligibility; a new plan opens a new attempt |
 | `run [--batch KEY ...] [--until STEP] [--deep none\|sample\|all]` | pack (V1), upload (V2), read back (V3), deep check (V4), then write the owner's question file |
 | `run --approval FILE [--until STEP]` | approval check, receipt, stub, freeze check, removal |
@@ -46,9 +46,9 @@ selects another configuration (default: `archive-offload.toml` next to the tool)
 | `where QUERY [--glob]` | offline: find a path, a SHA-256 or a prefix of 8+ hex digits in the stub indexes; says whether each hit is on disk or cloud only |
 | `restore --batch KEY (--path P \| --prefix P \| --all) [--dest DIR \| --in-place] [--yes-cost]` | restore from the cloud (default destination `<state>/restore/<UTC>-<key>/`) |
 | `pin archives/<category>/<batch>/<path> [--yes-cost]` | put one file back in place for good; later freeze checks and audits keep it |
-| `audit --local \| --citations \| --remote` | stub files against the index; new citations of cloud-only files; every recorded object by generation and the bucket assertions |
+| `audit --local \| --citations \| --remote` | the stub files (`offload/receipt.json`, `offload/index.jsonl.gz`, `offload/SHA256SUMS.gz`, `OFFLOADED.md`, `_OFFLOADED.txt`) against the SHA-256 recorded when the stub was written, and the kept and pinned files against the index; new citations of cloud-only files; every object of the attempts in `uploaded`, `verified` and the approved states by generation, the `_meta` objects and the bucket assertions |
 | `drill [--seed N]` | read back `audit.drill_parts` payload parts, weighted by size, decrypt with the working identity and check every member against the index |
-| `gc-report` | print, never run, generation-bound `gcloud storage rm` lines for the owner |
+| `gc-report` | print generation-bound `gcloud storage rm` lines; a session never runs them, only the owner does, with their own login |
 | `selftest [--remote]` | synthetic batch: pack, V1, the tool's restore, the manual recipe under zsh, bash and fish; `--remote` adds the wave-0 bucket checks |
 
 `KEY` is `<group>:<category>/<batch>`, for example
@@ -73,7 +73,7 @@ failed, locked by another run or not planned (the message says which). The tool 
 
 | side state | meaning | way out |
 | --- | --- | --- |
-| `held` | the plan found a reason not to offload (below) | fix, or `--waive` a waivable reason, then `plan` |
+| `held` | the plan found a reason not to offload (below); never set once removal has started | fix, or `--waive` a waivable reason, then `plan` |
 | `changed` | the batch changed under the tool (lstat, hash, dev/ino, a directory became a link) | `plan` again |
 | `failed` | `failed_verify` (V3 or V4 differed) or `name_taken` (an object name was already used) | `plan` again; `gc-report` lists the void objects |
 | `kept_local` | the owner chose to keep the local copy; the cloud copy stays as a backup | none needed |
@@ -81,7 +81,18 @@ failed, locked by another run or not planned (the message says which). The tool 
 | `restored` | `restore --all --in-place` put the whole batch back | never planned again |
 
 A new `plan` closes the open attempt as `abandoned`. After the stub is written the batch can no
-longer be planned again; `pin` is the way to keep more files.
+longer be planned again (`plan` reads the state again under the batch lock and refuses a batch
+with `offload/receipt.json`); `pin` is the way to keep more files.
+
+A removal that skips changed files (the last check before each `unlink`, below) leaves the
+batch `stubbed`, with the skipped paths under `removal_partial` in `status --json`; the attempt
+stays approved, so `audit --remote` checks it and `gc-report` never lists its objects. `run`
+again: a skipped file that is still a plain file with one link and the indexed size and
+content is removed (the freeze check hashes it and the unlink compares it with the stat it
+was hashed at); one whose content differs stops the run, since that version is not in the
+cloud: move it out of the batch to keep it, then run again (`pin` can put the indexed version
+back afterwards). A change that the tool notices after the approval (`changed`) leaves the
+attempt approved as well.
 
 Hold reasons: `credential` (a file name or content that looks like a key), `hardlink`,
 `special_file`, `unreadable`, `readonly_dir`, `name_newline`, `name_encoding` (not UTF-8),
@@ -91,7 +102,7 @@ Hold reasons: `credential` (a file name or content that looks like a key), `hard
 (an open file or working directory under the batch, or a heavy.sh slot naming it),
 `small_payload` (`limits.min_payload_mib`), `stub_cap` (the stub would exceed
 max(`limits.stub_cap_min_gib`, `limits.stub_cap_fraction` of the batch)),
-`changed_during_plan`, `changed_during_delete` (set by a removal that skipped files), and the
+`changed_during_plan`, and the
 waivable `mentioned_in_state` (a `STATE.md` or similar note changed in
 the last `eligibility.state_recent_days` days names the batch), `cited_sha_missing` (a cited
 SHA-256 on the same line as a citation of the batch matches no file) and `incomplete_docs` (no
@@ -160,12 +171,15 @@ each directory that lost cited content. Existing files such as `README.md` are n
 - **Approval check** (`run --approval`): the file's bindings must equal the local state item by
   item, and every bound object must still be there at its generation with its MD5. Then the
   receipt is uploaded (encrypted) and read back, and the stub is written.
-- **Freeze check and removal** (heavy.sh, inside the slot, holding the batch lock): no new
-  entries (Finder's `.DS_Store` and `__pycache__` ignored); every entry to remove has the planned
-  lstat; stub files have their hashes; every object is there by generation with its MD5; the
-  bucket assertions hold; no open file, working directory or heavy.sh slot under the batch;
-  citations scanned again (pins honoured). Then each file is checked once more with `fstatat`
-  (dev, ino, size, mtime, ctime, type) and removed with `unlink` relative to its directory fd;
+- **Freeze check and removal** (heavy.sh, inside the slot, holding the batch lock):
+  `recipients.txt` is still the file the attempt was packed for and the working identity opens
+  the attempt's encrypted manifest (checked at the approval check too: otherwise the parts may
+  open only with the breakglass key); no new entries (Finder's `.DS_Store` and `__pycache__`
+  ignored); every entry to remove has the planned lstat; kept files have their hashes; every
+  object is there by generation with its MD5; the bucket assertions hold; no open file, working
+  directory or heavy.sh slot under the batch; citations scanned again (pins honoured). Then
+  each file is checked once more with `fstatat` (dev, ino, size, mtime, ctime, type) and
+  removed with `unlink` relative to its directory fd; a file that differs is kept (see States).
   `offload/deleted.jsonl` is written as it goes (fsync every `limits.fsync_every`), empty
   directories are removed. A crash between an unlink and its log line is recovered on the next
   run (the line is added with `"recovered": true`).
@@ -175,7 +189,8 @@ plan, parts V3-verified by generation, the owner's `delete` choice, minus kept f
 
 ## The approval file
 
-The owner's answer file holds a block (top level or under `archive_offload`):
+The owner's answer file (numbered OD-D and stored with the koine 0.3 project session's answer
+files, OD-D472) holds a block (top level or under `archive_offload`):
 
 ```json
 {
@@ -214,10 +229,11 @@ file cannot be locked. A leftover inner process keeps the lock, so a new run ski
 ## Restore
 
 - `restore` reads the stub index offline, fetches only the parts it needs, by generation, and
-  checks each part's ciphertext SHA-256. Members are unpacked by the tool itself: absolute
-  paths, `..`, and members leaving `<batch>/` are refused; files are written to a temporary file
-  on the same volume, hashed while written and linked into place only when the hash matches;
-  links are recreated, never followed; modes and mtimes are set without following links.
+  checks each part's size and MD5 (described) and ciphertext SHA-256 against the receipt.
+  Members are unpacked by the tool itself: absolute paths, `..`, and members leaving
+  `<batch>/` are refused; files are written to a temporary file on the same volume, hashed
+  while written and linked into place only when the hash matches; links are recreated, never
+  followed; modes and mtimes (links' too) are set without following links.
 - Every placed path is journalled; if a part turns out bad, the placed paths are removed.
 - In place, an existing entry that matches the index (type, size, SHA-256, link text) is
   counted as verified and skipped; one that differs stops the restore and is never
@@ -249,10 +265,16 @@ file cannot be locked. A leftover inner process keeps the lock, so a new run ski
 
 ## Doctor
 
-`doctor` runs as the session. The service account can read objects but may not be able to
-read bucket settings or the IAM policy; then the bucket checks fail closed and the owner reads
-them (`gcloud storage buckets describe`, `gcloud storage buckets get-iam-policy`). Principals
-with delete or bucket-update rights at project level are read by the owner
+`doctor` runs as the session; its bucket checks, like the freeze check and `audit --remote`,
+read the bucket settings and IAM policy as the service account, never with the owner's login.
+The service account reads them through a custom role that holds only `storage.buckets.get` and
+`storage.buckets.getIamPolicy`, bound on this bucket alone (owner decision OD-D476; `DEPLOY.md`,
+step 1); that binding is part of `gcs.bucket_iam`. Without it the bucket checks fail closed and
+nothing is removed; a binding that is not in `gcs.bucket_iam` (for example one that adds delete
+rights) fails them too. The service account cannot read the custom role's definition: the owner
+reads it (`gcloud iam roles describe <role id> --project <project>`, printed by `doctor`), and
+wave 0, item 0.2, shows that the service account still cannot delete. Principals with delete or
+bucket-update rights at project level are read by the owner
 (`gcloud projects get-iam-policy <project>`). The service account must have no user-managed
 keys.
 
@@ -261,7 +283,7 @@ keys.
 | table | keys |
 | --- | --- |
 | `[paths]` | `repository_root`, `volume_link`/`volume_target`/`volume_mount`/`volume_uuid` (checked on every call), `state_dir`, `archives_dir`, `group`, `categories`, `heavy`, `identity` |
-| `[gcs]` | `project`, `bucket`, `service_account`, `prefix`, `storage_class`, `soft_delete_seconds`, `retention_field` (the bucket field that shows per-object retention is enabled; empty = the known names), `bucket_iam` (the exact policy) |
+| `[gcs]` | `project`, `bucket`, `service_account`, `prefix`, `storage_class`, `soft_delete_seconds`, `retention_field` (the bucket field that shows per-object retention is enabled; empty = the known names), `bucket_iam` (the exact policy, with the custom reader role's binding) |
 | `[programs.<name>]` | `path`, `version_regex`, `min`, `below` |
 | `[compression]` | `recipients`, `level`, `fast_level`, `compressed_fraction`, `long`, `threads`, `compressed_exts` |
 | `[limits]` | part size and members, stub cap, keep-set sizes, free space and headroom, `--short` limits, restore limits, deep sample, upload tries and timeout, `fsync_every`, `crc32c` |
@@ -272,10 +294,12 @@ keys.
 
 Site facts written once at setup live in `<state>/site.toml`: `recipients_sha256`, the SHA-256
 of the approved `recipients.txt` (the one the last breakglass drill used). Packing refuses
-any other recipients file.
+any other recipients file; the approval check and the freeze check refuse any file other than
+the one the attempt was packed for.
 
-State directory (`paths.state_dir`, mode 0700): `bin/` (the installed tool), `recipients.txt`,
-`site.toml`, `state/` (one JSON per batch), `plans/`, `citations/`, `questions/`, `locks/`,
+State directory (`paths.state_dir`, mode 0700): `bin/` (the installed tool and its `python3`
+link), `recipients.txt`, `site.toml`, `state/` (one JSON per batch), `plans/`, `citations/`,
+`questions/`, `locks/`,
 `log/` (`events.jsonl`, `audit.jsonl`, `drills.jsonl`, `meta-objects.jsonl`,
 `test-objects.jsonl`), `work/` (attempts, temporary files, gcloud tracker files), `restore/`.
 
@@ -291,7 +315,9 @@ Batches are under `v1/<group>/<category>/<batch>/<attempt>/`: `part-NNNN-<sha256
 
 `tests/` runs locally, not in CI: synthetic batches only, a fake `gcloud`
 (`tests/fake_gcloud.py`: create-only, failures exit 1, a wrong `--content-md5` is refused,
-reads by `#generation`, the service account cannot delete, the owner can delete and restore)
+reads by `#generation`, the service account has the rights the bucket policy gives it through
+the predefined roles and the custom reader role, so it cannot delete, the owner can delete and
+restore)
 and a fake `heavy.sh`; age keys are generated with `age-keygen` inside the test's temporary
 directory. `TMPDIR` must be on the Repository volume. The suite took about 15 minutes on a
 loaded machine, so it runs through heavy.sh without `--short`, from this directory:

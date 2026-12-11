@@ -23,12 +23,15 @@ prefix = "v1"
 storage_class = "ARCHIVE"
 soft_delete_seconds = 7776000                  # 90 days
 retention_field = ""                           # set from wave 0, item 0.7
-# The bucket IAM policy must be exactly this (doctor, audit --remote, freeze check).
+# The bucket IAM policy must be exactly this (doctor, audit --remote, freeze check). The last
+# binding is the read-only custom role (storage.buckets.get, storage.buckets.getIamPolicy) that
+# lets the service account read the bucket settings and this policy (OD-D476, DEPLOY.md step 1).
 bucket_iam = [
   { role = "roles/storage.legacyBucketOwner", members = ["projectOwner:obsidian-373501"] },
   { role = "roles/storage.legacyObjectOwner", members = ["projectOwner:obsidian-373501"] },
   { role = "roles/storage.objectCreator", members = ["serviceAccount:repo-archive-offload@obsidian-373501.iam.gserviceaccount.com"] },
   { role = "roles/storage.objectViewer", members = ["serviceAccount:repo-archive-offload@obsidian-373501.iam.gserviceaccount.com"] },
+  { role = "projects/obsidian-373501/roles/archiveOffloadBucketReader", members = ["serviceAccount:repo-archive-offload@obsidian-373501.iam.gserviceaccount.com"] },
 ]
 
 [programs.zstd]

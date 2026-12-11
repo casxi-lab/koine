@@ -23,14 +23,20 @@ SA=repo-archive-offload@$P.iam.gserviceaccount.com
    `RECOVERY.md`; `(cd "$S" && shasum -a 256 -c SHA256SUMS)` passes.
 3. The programs are the configured ones: `zstd`, `age`, `age-keygen` (Homebrew), `gcloud`,
    `bsdtar`, `shasum`, `lsof`, `git`. `doctor --offline` (step 2) checks each path and version
-   range.
+   range. Python 3.12 or newer at an absolute path, for example Homebrew's
+   `/opt/homebrew/bin/python3.14` (not `/usr/bin/python3`, which is 3.9 on this Mac).
 
 ## 1. One-time cloud setup (owner)
 
-Show this block to the owner; the owner runs it. It creates the bucket with 90-day soft delete
-and per-object retention enabled (no object is ever sealed by the tool: owner decision), the
-upload service account with create and read rights on this bucket only, and the owner's right
-to impersonate it.
+Show this block to the owner; the owner runs it, with their own login (a session never runs
+it). It creates the bucket with 90-day soft delete and per-object retention enabled (no object
+is ever sealed by the tool: owner decision), the upload service account with create and read
+rights on this bucket only, a custom role with read rights on the bucket's settings and IAM
+policy bound to the service account on this bucket only (owner decision OD-D476: the freeze
+check, `doctor` and `audit --remote` read them as the service account and never fall back to
+the owner's login; neither `roles/storage.objectCreator` nor `roles/storage.objectViewer` holds
+`storage.buckets.get` or `storage.buckets.getIamPolicy`), and the owner's right to impersonate
+the service account.
 
 ```sh
 gcloud storage buckets create gs://$B --project=$P --location=us-west1 --default-storage-class=ARCHIVE \
@@ -46,43 +52,45 @@ gcloud iam service-accounts create repo-archive-offload --project=$P \
   --display-name="Repository archive offload (create+read, no delete)"
 gcloud storage buckets add-iam-policy-binding gs://$B --member=serviceAccount:$SA --role=roles/storage.objectCreator
 gcloud storage buckets add-iam-policy-binding gs://$B --member=serviceAccount:$SA --role=roles/storage.objectViewer
+# OD-D476: read-only custom role for the bucket settings and IAM policy, bound on this bucket only
+gcloud iam roles create archiveOffloadBucketReader --project=$P \
+  --title="archive-offload bucket settings reader" \
+  --description="Reads the archive bucket's settings and IAM policy; no object or bucket changes" \
+  --permissions=storage.buckets.get,storage.buckets.getIamPolicy --stage=GA
+gcloud storage buckets add-iam-policy-binding gs://$B --member=serviceAccount:$SA \
+  --role=projects/$P/roles/archiveOffloadBucketReader
 gcloud iam service-accounts add-iam-policy-binding $SA --project=$P \
   --member=user:<owner account> --role=roles/iam.serviceAccountTokenCreator
 ```
 
-**Reading the bucket settings (needs the owner's decision).** The freeze check before every
-removal and `audit --remote` assert the bucket settings (soft delete 90 days, versioning off,
-per-object retention on) and the exact bucket IAM policy, as the service account. Neither
-`roles/storage.objectCreator` nor `roles/storage.objectViewer` holds `storage.buckets.get` or
-`storage.buckets.getIamPolicy`, so with the setup above these checks fail, and the tool fails
-closed: nothing is ever removed. The tool never falls back to the owner's login. One way that
-adds read rights only: a custom role with exactly those two permissions, bound on this bucket
-to the service account, and added to `gcs.bucket_iam` in `archive-offload.toml` (a reviewed
-change):
-
-```sh
-gcloud iam roles create archiveOffloadBucketReader --project=$P \
-  --title="archive-offload bucket settings reader" \
-  --permissions=storage.buckets.get,storage.buckets.getIamPolicy
-gcloud storage buckets add-iam-policy-binding gs://$B --member=serviceAccount:$SA \
-  --role=projects/$P/roles/archiveOffloadBucketReader
-```
+The bucket policy is then exactly `gcs.bucket_iam` in `archive-offload.toml`: projectOwner's
+two legacy bindings and the service account's `objectCreator`, `objectViewer` and
+`projects/$P/roles/archiveOffloadBucketReader`. `doctor`, the freeze check and `audit --remote`
+fail on a missing binding or any other one. The service account cannot read the role's
+definition; the owner checks it once here and in wave 0, item 0.8:
+`gcloud iam roles describe archiveOffloadBucketReader --project=$P` lists exactly those two
+permissions.
 
 ## 2. Install the tool (session)
 
 ```sh
+PY=/opt/homebrew/bin/python3.14                         # the chosen interpreter: absolute, 3.12+
 umask 077; mkdir -p "$A/bin"; chmod 700 "$A" "$A/bin"
 for f in archive-offload.py archive-offload archive-offload.toml README.md RECOVERY.md SHA256SUMS; do
   cp "$S/$f" "$A/bin/$f.new"; done
 (cd "$A/bin" && sed 's/  \(.*\)$/  \1.new/' SHA256SUMS.new | shasum -a 256 -c -)
 for f in archive-offload.py archive-offload archive-offload.toml README.md RECOVERY.md SHA256SUMS; do
   mv "$A/bin/$f.new" "$A/bin/$f"; done
+ln -s "$PY" "$A/bin/python3.new" && mv -f "$A/bin/python3.new" "$A/bin/python3"
 chmod 0500 "$A/bin/archive-offload" "$A/bin/archive-offload.py"
 "$A/bin/archive-offload" --version
 "$A/bin/archive-offload" doctor --offline     # reports what step 3 has not set up yet
 ```
 
-Each file changes only by `rename(2)` of a complete file; a run already going keeps the code it
+The wrapper runs `bin/python3`, so the commands written into the stubs work from any shell
+whatever its `PATH`; `doctor` checks that the link is absolute and points to Python 3.12 or
+newer. The link is not in `SHA256SUMS` (it is this Mac's choice, not reviewed code). Each file
+changes only by `rename(2)` of a complete file; a run already going keeps the code it
 started with. An update repeats this step with the new reviewed files. To go back, install the
 previous reviewed commit the same way.
 
@@ -120,14 +128,25 @@ into the adoption record and `$A/log/`.
 | 0.3 | a wrong `--content-md5` is refused and creates nothing | `selftest --remote` |
 | 0.4 | every gcloud failure exits 1; describing the name tells the cases apart | `selftest --remote` (exit codes and stderr printed) |
 | 0.5 | an interrupted resumable upload and the `ifGenerationMatch=0` timing; tracker files under `$A/work/gcloud-tracker` | owner and session: a ~100 MB test object, interrupted (Ctrl-C) and re-run with `gcloud storage cp` as the service account |
-| 0.6 | describe returns generation, MD5 and CRC32C; `cat '#<generation>'` reads an ARCHIVE object; truncation is caught | `selftest --remote`; the tests cover truncation with the fake |
+| 0.6 | describe returns generation, MD5 and CRC32C; `cat '#<generation>'` reads an ARCHIVE object; `gcloud storage hash --skip-md5 --format=json` gives `crc32c_hash` equal to describe's, and how long it takes (`limits.crc32c`; slow without google-crc32c); truncation is caught | `selftest --remote` (prints the CRC32C and the seconds for 1 KiB); the tests cover truncation with the fake |
 | 0.7 | the service account cannot set a retention; the bucket's per-object retention is on (write the field name into `gcs.retention_field`) | `selftest --remote`; owner: `gcloud storage buckets describe gs://$B --format=json` |
-| 0.8 | bucket IAM exactly as asserted, versioning off, soft delete 90 days, the service account has no user-managed keys | `doctor` (after the decision in step 1); owner: `gcloud iam service-accounts keys list --iam-account=$SA --managed-by=user` |
+| 0.8 | bucket IAM exactly as asserted (with the reader role, OD-D476), versioning off, soft delete 90 days, the service account has no user-managed keys, the reader role holds only its two permissions | `doctor`; owner: `gcloud iam service-accounts keys list --iam-account=$SA --managed-by=user` and `gcloud iam roles describe archiveOffloadBucketReader --project=$P` |
 | 0.9 | the lien from per-object retention exists | owner, with the alpha component: `gcloud alpha resource-manager liens list --project=$P`; otherwise recorded as not checked |
 | 0.10 | effective `storage/process_count`, `thread_count`, composite uploads, tracker directory, file logging | `doctor` prints them |
 | 0.11 | the manual recipe and the wrapper work under zsh, bash and fish | `selftest` |
 | 0.12 | the whole flow on a synthetic batch | the tests (fake gcloud) and `selftest` (pack, V1, restore); against the real bucket `selftest --remote`. The tool uploads batches only from the configured categories, so the first full flow on the real bucket is the canary, which stops before removal until the owner has reviewed it |
 | 0.13 | soft-delete recovery | owner: `gcloud storage rm 'gs://$B/<test object>#<generation>'`; session: `audit --remote --include-test` must report it; owner: `gcloud storage restore 'gs://$B/<test object>#<generation>'`; session: `audit --remote --include-test` again, and record whether the generation, the MD5 and the `sha256` metadata survived. If the generation changes, the tool needs a mapping (old to new generation) before wave 1: a reviewed change |
+
+**Timing the citation scan.** `plan` runs the citation scan (`_citations`: every note, the
+memory directories and `origin/main` of every repository, whatever the batch) on heavy.sh's
+short lane, which is for jobs known to end within 15 minutes; it has not been timed. Before
+wave 1, the session runs `plan --batch calculator:disk-cleanup/20261027T060200Z` (local only:
+nothing is uploaded or removed) and reads the job's run time in heavy.sh's event log (the
+`release` line's `seconds`, matched by `lease` to the `enqueue` line tagged
+`archive-offload _citations`; `tools/heavy/README.md`, Event log). Over 15 minutes, the short
+lane is wrong for it: do not plan further; change the tool to choose the lane by size, as the
+`_plan` step does (a reviewed change), and time it again. The time goes into the adoption
+record.
 
 After wave 0, `gc-report` prints the owner's delete lines for the test objects.
 
@@ -138,9 +157,10 @@ clean, its answer file is written and its notices are sent.
 
 1. **Canary** `disk-cleanup/20261027T060200Z`: `plan`, `run --deep all`; the owner runs a
    breakglass drill on one part on another machine (RECOVERY.md); `restore --all --dest` and a
-   full tree compare; a full `audit --remote` before the question; the owner reviews the receipt
-   and `OFFLOADED.md` before the removal. Check that the cited receipts stayed (K3b) and that
-   `audit --citations` is clean.
+   full tree compare; a full `audit --remote` before the question (it checks the verified
+   attempt); `run --approval FILE --until stub`, then the owner reviews the receipt and
+   `OFFLOADED.md`, then `run --approval FILE`. Check that the cited receipts stayed (K3b) and
+   that `audit --citations` is clean.
 2. **1b** `20261105T194340Z-line6-domains-batch2` (read-only files, bundles, a cited large
    directory): full restore and compare before wave 2.
 3. **Waves 2–4** as the design lists them, at most 10 batches per question, oldest first.
@@ -149,4 +169,8 @@ clean, its answer file is written and its notices are sent.
 
 Only after the canary, with the owner's approval: the pointer in the project group's
 `AGENTS.md` (disk cleanup and heavy jobs), the sentence in `REPOSITORY-LAYOUT.md`, and the
-memory pointer. None of them is changed by this tool or this page.
+memory pointer. About the bucket the pointer says that sessions never run `rm` on it and that
+the generation-bound `rm` lines `gc-report` prints are run only by the owner. On the koine side
+there is no task row: the tool came in as a koine maintenance PR with its record, and the
+koine 0.3 project session operates it (OD-D472). None of them is changed by this tool or this
+page.
