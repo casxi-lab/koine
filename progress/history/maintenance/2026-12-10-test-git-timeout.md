@@ -33,19 +33,19 @@ resolves: [OD-D441, DD-297]
 
 ## 检查
 
-在 koine@`a2b89c74` 上运行（vitest 全跑在第一个提交 koine@`29eacf32` 上，其后只加本记录、改状态页，再后只改本记录），重任务经 `heavy.sh`，日志在工件目录 `a2b89c74/`、`29eacf32/`：
+vitest 全跑与演示在合 main 之前做：全跑在第一个提交 koine@`29eacf32` 上，其余在 koine@`a2b89c74` 上（日志在工件目录 `29eacf32/`、`a2b89c74/`）；合 main（koine@`e36bbcf7`）并照复核改正之后，下表其余各项在 koine@`87dc1740` 上重做，其后只改本记录（日志在工件目录 `fix/87dc1740/`）。重任务经 `heavy.sh`：
 
 | 检查 | 结果 |
 | --- | --- |
 | `git diff --check origin/main...HEAD` | 无输出 |
-| `npm run typecheck`、`native:build` | 通过 |
-| `--worktree` 数据包 | error、warning、`gate-*`、`active-slot-mismatch`、`next-step-shape` 都为 0；本记录、状态页与所改的三个测试文件没有诊断；OD-D441 的决定者为本记录，不带任务；DD-297 读作 RESOLVED |
-| 新加的 `tests/lib/ledger-branch.test.ts` | 2 个通过，超时一例 1,007 ms |
+| `npm run typecheck` | 通过；`native:build` 在合 main 之前通过，main 带来的改动不涉及 `atlas/` |
+| `--worktree` 数据包 | error、warning、`gate-*`、`active-slot-mismatch`、`next-step-shape` 都为 0；状态页与所改的三个测试文件没有诊断，本记录只有 `record-size`（超过 8 KiB）；OD-D441 的决定者为本记录，不带任务；DD-297 读作 RESOLVED，DD-303、DD-304 读作 OPEN |
+| 定向 vitest（`LEDGER_NATIVE_REQUIRED=1`，短 TMPDIR）：`tests/lib/ledger-branch.test.ts`、`tests/ledger/review.test.ts`、经 `commitBranch` 用到 `run` 的 `tests/ledger/read-export-gate.test.ts` | 3 个文件 18 例都通过 |
+| 读状态页的 `tests/stages/stages.test.ts` 与新测试 | 94 个通过，超时一例 1,010 ms |
 | 演示（工件目录 `demo-block.txt`） | 同一条卡住的 git 照改前 `run` 的调法（不带时限）调用，阻塞到旁边的读者 3 s 后打开 FIFO 才返回，其间 1 s 到期的计时器到 3,024 ms 才触发；带 1 s 时限与 SIGKILL 时 1,002 ms 抛出 `ETIMEDOUT` |
-| vitest 全跑（`LEDGER_NATIVE_REQUIRED=1`，短 TMPDIR） | 165 个文件中 164 个通过、1 个跳过；2,696 例中 2,693 个通过、3 个跳过、没有失败；356 s，没有挂起 |
-| 读状态页的 `tests/stages/stages.test.ts` 与新测试 | 94 个通过 |
-| `ci-extract`：自己的克隆中以 main 的 koine@`4c793c27` 为第一父合本分支（模拟合并 `085f0616`） | 通过，warning 5 条与登记表相符 |
-| merge-tree（开着的 PR 取 2026-12-11T02:21Z 的 head） | 对 main 与 koine#1125 无冲突；对 koine#1124（`648056bf`）与 koine#1126（`29d0d6f2`）都在状态页冲突：前者在“已处置”末尾加 DD-290，后者加 OD-D443、把 DD-295、DD-299 移到“已处置”。后合并的一方照编号两边都留：OD-D441 在 OD-D443 之前；发现登记去掉 DD-295、DD-297、DD-299；“已处置”末尾依次为 DD-290、DD-295、DD-297、DD-299 |
+| vitest 全跑（koine@`29eacf32`，`LEDGER_NATIVE_REQUIRED=1`，短 TMPDIR） | 165 个文件中 164 个通过、1 个跳过；2,696 例中 2,693 个通过、3 个跳过、没有失败；356 s，没有挂起 |
+| `ci-extract`：自己的克隆中以 main 的 koine@`87fe0e25` 为第一父合本分支（模拟合并 `bf474bf0`） | 通过，warning 5 条与登记表相符 |
+| merge-tree（开着的 PR 取 2026-12-11T04:12Z 的 head） | 对 main、koine#1129（`6af0440f`）与 koine#1130（`b87e560e`）无冲突；对 koine#1125（`711b2e5c`）与 koine#1126（`96e74a73`）都在状态页冲突，后合并的一方照编号两边都留：与前者，“已决定”依次 OD-D441、OD-D445、OD-D446，发现登记依次 DD-300–DD-304；与后者，OD-D441 在 OD-D443 之前，发现登记去掉 DD-295、DD-297、DD-299，“已处置”末尾照合入的先后接在 DD-290 之后 |
 
 ## 审查
 
