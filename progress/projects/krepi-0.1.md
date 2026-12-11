@@ -20,7 +20,7 @@
 | krepi/0.1/F06 | PLANNED | NOT RUN | 作业服务与 R03；2 个任务 |
 | krepi/0.1/V00 | IN PROGRESS | NOT RUN | 证明工程、CI 门与声明；16 个任务；T00、T05–T07、T09、T12、T13、T15、T16 COMPLETE |
 | krepi/0.1/V01 | COMPLETE | PASS | FDT 有界解析与页表逻辑的规格与精化；3 个任务；T00–T02 COMPLETE |
-| krepi/0.1/V02 | IN PROGRESS | NOT RUN | 对象表的规格与精化；差分随机测试试点；工作量校准与计划复核；4 个任务；T00、T01 COMPLETE |
+| krepi/0.1/V02 | IN PROGRESS | NOT RUN | 对象表的规格与精化；差分随机测试试点；工作量校准与计划复核；4 个任务；T00、T01 COMPLETE；T03 IN PROGRESS |
 | krepi/0.1/V03 | IN PROGRESS | NOT RUN | 上下文校验的规格与精化；2 个任务；T00 COMPLETE |
 | krepi/0.1/V04 | IN PROGRESS | NOT RUN | 调度预算账本的规格与精化；2 个任务；T00 COMPLETE |
 | krepi/0.1/V05 | PLANNED | NOT RUN | capability 的规格与精化；2 个任务 |
@@ -69,7 +69,7 @@
 
 按 [推进队列](../../plans/krepi-0.1.md#推进队列) 投影；活动位是队列中前 3 个可执行条目（TS-17）。
 
-1. `krepi/0.1/V02/T03`（活动，未开工）：本批判据待开工记录；剩余预算 S，1 批（koine，每批 1 个 PR，不计 PR 预算），用 0。
+1. `krepi/0.1/V02/T03`（活动，已开工）：批 1，D1–D4；剩余预算 S，1 批（koine，每批 1 个 PR，不计 PR 预算），用 0。
 2. `krepi/0.1/F03/T05`（活动，未开工）：本批判据待开工记录；剩余预算 M，≤4 PR，用 0。
 3. `krepi/0.1/V02/T02`（活动，未开工）：本批判据待开工记录；剩余预算 M，≤3 PR，完整门 ≤2 次，用 0。
 
