@@ -1,0 +1,43 @@
+---
+kind: maintenance
+date: 2026-12-10
+resolves: [OD-D441, DD-297]
+---
+
+# 2026-12-10：测试助手经 stdin 调的 git 加时限（OD-D441，DD-297）
+
+- 日期/时区：2026-12-10（America/Los_Angeles）。
+- 依据：负责人选推荐项 OD-D441（见[负责人的决定](#负责人的决定)）：开维护 PR，照 OD-D327 派，写作 1 + 复核 1；不对应任务行，不占活动位，不计入任何预算，检查与审查都过之后由项目会话合并；不写 ADR。先例：[OD-D429 的维护记录](2026-12-10-krino-label.md)、[OD-D437 的维护记录](2026-12-10-image-concurrency.md)。
+- 执行：作者代理 1 名，分支 `koine/maint-test-git-timeout`，从 koine@`4c793c27`（koine#1123 的合并）建，先用 Skill 工具调用 `koine-line` 与 `koine-record`；原始输出在项目组工件目录 `artifacts/doc-governance-2026-11-17/koine-03/maint-test-git-timeout/`（不入库，下称工件目录）。
+
+## 问题
+
+- **DD-297**（[koine 0.3 状态](../../projects/koine-0.3.md#已处置)，koine#1122 的[维护记录](2026-12-10-krino-label.md#发现)登记）：`atlas/tests/lib/ledger-branch.ts` 的 `run` 以 `execFileSync` 调 git、经 stdin 喂数据，不带 `timeout`（koine@4c793c27:atlas/tests/lib/ledger-branch.ts:46–47，`hash-object -w --stdin` 在 `:58`）；`atlas/tests/ledger/review.test.ts` 的 `gitIn` 同样（koine@4c793c27:atlas/tests/ledger/review.test.ts:50，用在 `:123`–`:128`）。同步的子进程阻塞 worker 的事件循环，用例的时限是这个循环中的计时器，子进程不结束它就不触发：koine#1122 的一轮全跑中，`git hash-object -w --stdin` 停了 25 分钟，该例 300 s 的时限（koine@4c793c27:atlas/tests/ledger/read-export-gate.test.ts:19）没有触发，只能人手结束。同源的第一次见 `koine/0.3/A04/T01` [关闭记录](../koine/2026-12-09-a04-t01-close.md) 的（低）一行。
+- 用到这两个助手的各例的时限：vitest 的 `testTimeout` 60 s、`hookTimeout` 120 s（koine@4c793c27:atlas/vitest.config.ts:21、`:23`）；`review.test.ts` 的 `LIMIT` 60 s（`:37`）；经 `tests/ledger/fixture-read.ts` 的 `exportAt` 用到 `commitBranch` 的各文件中，`read-export.test.ts` 120 s（koine@4c793c27:atlas/tests/ledger/read-export.test.ts:20），其余 300 s。最短的是 60 s。
+
+## 负责人的决定
+
+- **OD-D441**：koine#1122 合并（koine@`2030ed36`）、koine#1123 复核改正并推送之后，项目会话“Koine 0.3 [3feee0]”以问题工具问三题（OD-D441–OD-D443），第 1 题 DD-297 怎么处置。选项：(1)“维护 PR 加 timeout”（推荐）：给 `atlas/tests/lib/ledger-branch.ts` 的 `run` 与 `review.test.ts` 的 `gitIn` 加 `timeout`，卡住的子进程在该例时限内报错；写作 1 + 复核 1，不占活动位、不计预算，CI 跑全量 vitest；代价是多一个 PR。(2)“留给后续任务承接”：由下一个改 `atlas/tests/ledger/` 的任务承接；代价是现在没有排到这样的任务，其间本机全跑仍可能停住。(3)“维持现状”：遇到再人手结束子进程，DD-297 留 OPEN。回答选 (1)；回答文件 `doc-governance-2026-11-17/koine-03/owner-answers-od-d441.json`（第 1 题），SHA-256 `2660cac403991ababa61df4f300dec694ae8e34b59865751db05834af2a8e369`，`answered_before` 2026-12-11T01:38:45Z；题面导言同目录 `questions-od-d441.md`，SHA-256 `80b6f25cca9f6c02f1eb6eebc495e4de8cd82902c91d59a89ce665d66a8fb3c2`。第 2、3 题（OD-D442、OD-D443）不在本记录登记。
+
+## 改法
+
+| 位置 | 改动 |
+| --- | --- |
+| `atlas/tests/lib/ledger-branch.ts` | 新增常量 `GIT_TIMEOUT_MS`（20 s）、错误类 `GitTimeoutError` 与函数 `gitSync`：以 `execFileSync` 调 git，带 `timeout` 与 `killSignal: 'SIGKILL'`；超时（`ETIMEDOUT`）时抛出 `GitTimeoutError`，消息写命令、目录、stdin 的字节数与时限，原错误作 `cause`，其余错误照旧抛出。`run` 改经 `gitSync`。`commitBranch` 读分支头的 `rev-parse` 失败时照旧当作没有分支，`GitTimeoutError` 则照抛：否则加上的时限到时，这一处会把它吞掉、当作没有分支。头注加一句 |
+| `atlas/tests/ledger/review.test.ts` | `gitIn` 改经 `gitSync`（同一常量、同一错误），加一行注释；`git` 等其他助手不改 |
+| `atlas/tests/lib/ledger-branch.test.ts`（新） | 两例：`git hash-object -w --stdin` 的 `GIT_TRACE` 指向无人读的 FIFO，git 打开它时阻塞、不耗 CPU，以 1 s 的时限调 `gitSync`，约 1 s 抛出 `GitTimeoutError`，消息照实写出命令；正常结束的命令照旧返回输出，失败的命令照旧抛出它自己的错误 |
+| 不改的 | 产品代码；`atlas/tests/` 中的其他助手 |
+
+时限取 20 s：在用到这两个助手的各例最短的时限 60 s 之下，给该例此前已用的时间留 40 s；又远大于正常用时：以记时的 git 包装在本机并行跑用到它们的 8 个测试文件（改前的代码），`run` 所调的几种命令 1,971 次，中位 20.9 ms、最长 125.7 ms，`gitIn` 的 93 次，中位 22.3 ms、最长 57.5 ms（工件目录 `timing/summary.txt`）。时限到时 `execFileSync` 自己的错误只写 `spawnSync git ETIMEDOUT`，所以另抛写明命令的错误；`SIGKILL` 不能被捕获或忽略。
+
+## 检查
+
+〔待填〕
+
+## 审查
+
+〔待派〕
+
+## 告知
+
+本 PR 改共享页面 `progress/projects/koine-0.3.md`（“已决定”加 OD-D441 一行，DD-297 一行改 RESOLVED、移到“已处置”）。照 [koine 交付计划](../../../plans/koine.md#任务行与执行) 的“共享页面的改动”，开 PR 时与合并之前由项目会话告知 krepi、kalyx、kosmo、kyto 与 krino 的项目会话：各项目正在写的记录不受影响；本 PR 只改 `atlas/tests/`，不改产品代码与数据包。
