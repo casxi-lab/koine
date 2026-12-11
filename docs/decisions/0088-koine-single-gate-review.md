@@ -72,4 +72,4 @@ basis: [progress/history/koine/2026-12-09-a04-t02-plan-change.md, progress/histo
 
 ## 执行与证据
 
-本 ADR 随一个只记录负责人决定的 koine PR 合入，不属任何任务行、不占活动位、不计预算（OD-D406，先例 OD-D70；TS-03，读法表 koine 一格）。同一 PR：ADR-0086 页首“后续变更”的注记；[0.3 状态页](../../progress/projects/koine-0.3.md)“已决定”加 OD-D436，DD-290 记 RESOLVED、移入“已处置”；一份 [维护记录](../../progress/history/maintenance/2026-12-10-single-gate-review.md) 以 `resolves` 列 DD-290（ADR 没有这个键；未切换的项目状态页上的 RESOLVED 要有记录列出，否则台账导入时停在 OPEN、等补记录，[文档元数据](../governance/metadata.md#发现) 的“导入”一条）。合并之前由 1 名未参与编写的代理复核（OD-D436 照 OD-D327）。
+本 ADR 随一个只记录负责人决定的 koine PR 合入，不属任何任务行、不占活动位、不计预算（OD-D406，先例 OD-D70；TS-03，读法表 koine 一格）。同一 PR：ADR-0086 页首“后续变更”的注记；[0.3 状态页](../../progress/projects/koine-0.3.md)“已决定”加 OD-D436 与合并的批准方式 OD-D446，DD-290 记 RESOLVED、移入“已处置”，发现登记加复核 1 的两条中级候选 DD-300、DD-301；一份 [维护记录](../../progress/history/maintenance/2026-12-10-single-gate-review.md) 以 `resolves` 列 DD-290（ADR 没有这个键；未切换的项目状态页上的 RESOLVED 要有记录列出，否则台账导入时停在 OPEN、等补记录，[文档元数据](../governance/metadata.md#发现) 的“导入”一条）。合并之前由 1 名未参与编写的代理复核（OD-D436 照 OD-D327）。
