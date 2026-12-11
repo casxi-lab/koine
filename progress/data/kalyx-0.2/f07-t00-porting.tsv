@@ -1,0 +1,2 @@
+fixture	rows	sha256	source	kalyx	reader	header	note
+fixtures/real_relations.tsv	288	7fee3267ee0923742644e53a4efa6cf2de8ef180872ef3b296c1aa732f1102ac	冻结树（以 MIT 公开）	`tests/fixtures/real_relations.tsv`	T08	L1 原行已为中性（`# seed=212145664; id\tsource\toperator\tsolutions\tdomain`），逐字节原样搬运保留 SHA-256，出处记入 `PORTING.md` 与 `tests/fixtures/README.md`	289 物理行（1 注释头 + 288 数据行，48 表达式 × 6 关系符，24,570 字节）；与 `fixture-destinations.tsv` 摘要完全一致；来源 `cas-project@f2d2fba26cbf09474e6df8e59650014ae58dec78:fixtures/real_relations.tsv`
