@@ -12,7 +12,7 @@
 | --- | --- | --- | --- |
 | kalyx/0.2/F00 | COMPLETE | PASS | 基座：全量向量、两项决策与输出规则；4 个任务；T00–T03 COMPLETE |
 | kalyx/0.2/F01 | COMPLETE | PASS | 项核心扩展、函数注册表与证据类型；5 个任务；T00–T04 COMPLETE |
-| kalyx/0.2/F02 | IN PROGRESS | NOT RUN | 函数表达式；6 个任务；T00、T01、T03、T04 COMPLETE |
+| kalyx/0.2/F02 | IN PROGRESS | NOT RUN | 函数表达式；6 个任务；T00、T01、T03、T04 COMPLETE；T05 IN PROGRESS |
 | kalyx/0.2/F03 | COMPLETE | PASS | 系数域：整数、素域与多项式环；7 个任务；T00–T06 COMPLETE |
 | kalyx/0.2/F04 | COMPLETE | PASS | 有理数域上的精确代数；3 个任务；T00–T02 COMPLETE |
 | kalyx/0.2/F05 | COMPLETE | PASS | 数域与 Completeness 类型；2 个任务；T00、T01 COMPLETE |
@@ -42,7 +42,7 @@
 | kalyx/0.2/F02/T02 | PLANNED | NOT RUN | 未开工；`InvalidBinding` 前移至 `F04/T02`，见 [计划变更](../history/kalyx/2026-12-08-f04-t02-plan-change.md) |
 | kalyx/0.2/F02/T03 | COMPLETE | PASS | D1–D5 勾选；kalyx#92、kalyx#93（kalyx@aa72bb1a），收口 48235833113；PR 用 2/3；OD-C26；[开工](../history/kalyx/2026-12-08-f02-t03-start.md)、[批 1](../history/kalyx/2026-12-08-f02-t03-batch1.md)、[结案](../history/kalyx/2026-12-08-f02-t03-close.md) |
 | kalyx/0.2/F02/T04 | COMPLETE | PASS | D1–D5 勾选；kalyx#94、kalyx#95（kalyx@9776c509），收口 48706816357；PR 用 2/3；OD-C27；[开工](../history/kalyx/2026-12-09-f02-t04-start.md)、[批 1](../history/kalyx/2026-12-09-f02-t04-batch1.md)、[结案](../history/kalyx/2026-12-10-f02-t04-close.md) |
-| kalyx/0.2/F02/T05 | PLANNED | NOT RUN | 未开工 |
+| kalyx/0.2/F02/T05 | IN PROGRESS | NOT RUN | 批 1 待开（单批结案 D1–D4）；预算 M，≤2 PR，用 0；OD-C29；[开工](../history/kalyx/2026-12-10-f02-t05-start.md) |
 | kalyx/0.2/F03/T00 | COMPLETE | PASS | D1–D6 勾选；kalyx #32、#33、#34（main `28738af`），CI 43152223605；PR 用 3/3；含 0.1 的 [CD-03](kalyx-0.1.md#发现登记)；[开工](../history/kalyx/2026-11-11-f03-t00-start.md)、[批 1](../history/kalyx/2026-11-11-f03-t00-batch1.md)、[结案](../history/kalyx/2026-11-11-f03-t00-close.md) |
 | kalyx/0.2/F03/T01 | COMPLETE | PASS | D1–D4 勾选；kalyx #31（main `142397d`），CI 43133742494；PR 用 1/2；[开工](../history/kalyx/2026-11-11-f03-t01-start.md)、[结案](../history/kalyx/2026-11-11-f03-t01-close.md) |
 | kalyx/0.2/F03/T02 | COMPLETE | PASS | D1–D4 勾选；kalyx #37、#38（main `f715039`），CI 43411128343；PR 用 2/2；[开工](../history/kalyx/2026-11-12-f03-t02-start.md)、[计划变更](../history/kalyx/2026-11-12-f03-t02-plan-change.md)、[批 1](../history/kalyx/2026-11-13-f03-t02-batch1.md)、[结案](../history/kalyx/2026-11-13-f03-t02-close.md) |
@@ -77,14 +77,14 @@
 | --- | --- | --- |
 | `v0.2.0` | 未打 | — |
 
-krepi 到达预警的条件见 [推进队列](../../plans/kalyx-0.2.md#推进队列)。截至本页更新时都未触发：kalyx 0.2 已开工 `kalyx/0.2/F00/T00`、`kalyx/0.2/V00/T00`、`kalyx/0.2/F00/T02`、`kalyx/0.2/F00/T01`、`kalyx/0.2/V00/T01`、`kalyx/0.2/F01/T00`、`kalyx/0.2/F03/T00`、`kalyx/0.2/F03/T01`、`kalyx/0.2/F01/T01`、`kalyx/0.2/F01/T02`、`kalyx/0.2/F03/T02`、`kalyx/0.2/F00/T03`、`kalyx/0.2/V02/T00`、`kalyx/0.2/V01/T00`、`kalyx/0.2/F03/T03`、`kalyx/0.2/V02/T01`、`kalyx/0.2/V03/T00`、`kalyx/0.2/F03/T04`、`kalyx/0.2/F01/T03`、`kalyx/0.2/F05/T01`、`kalyx/0.2/F03/T05`、`kalyx/0.2/F04/T00`、`kalyx/0.2/F03/T06`、`kalyx/0.2/F06/T00`、`kalyx/0.2/F01/T04`、`kalyx/0.2/F02/T00`、`kalyx/0.2/F04/T01`、`kalyx/0.2/F02/T01`、`kalyx/0.2/F05/T00`、`kalyx/0.2/F04/T02`、`kalyx/0.2/F02/T03` 与 `kalyx/0.2/F02/T04`，开工时各核对一次；`krepi/0.1/F04/T07`（krepi 推进队列第 84 位）与 `krepi/0.1/F06/T00`（第 88 位）未开工，锁定 `v0.3.0` 的 `krepi/0.1/F06/T01` 在第 89 位。
+krepi 到达预警的条件见 [推进队列](../../plans/kalyx-0.2.md#推进队列)。截至本页更新时都未触发：kalyx 0.2 已开工 `kalyx/0.2/F00/T00`、`kalyx/0.2/V00/T00`、`kalyx/0.2/F00/T02`、`kalyx/0.2/F00/T01`、`kalyx/0.2/V00/T01`、`kalyx/0.2/F01/T00`、`kalyx/0.2/F03/T00`、`kalyx/0.2/F03/T01`、`kalyx/0.2/F01/T01`、`kalyx/0.2/F01/T02`、`kalyx/0.2/F03/T02`、`kalyx/0.2/F00/T03`、`kalyx/0.2/V02/T00`、`kalyx/0.2/V01/T00`、`kalyx/0.2/F03/T03`、`kalyx/0.2/V02/T01`、`kalyx/0.2/V03/T00`、`kalyx/0.2/F03/T04`、`kalyx/0.2/F01/T03`、`kalyx/0.2/F05/T01`、`kalyx/0.2/F03/T05`、`kalyx/0.2/F04/T00`、`kalyx/0.2/F03/T06`、`kalyx/0.2/F06/T00`、`kalyx/0.2/F01/T04`、`kalyx/0.2/F02/T00`、`kalyx/0.2/F04/T01`、`kalyx/0.2/F02/T01`、`kalyx/0.2/F05/T00`、`kalyx/0.2/F04/T02`、`kalyx/0.2/F02/T03`、`kalyx/0.2/F02/T04` 与 `kalyx/0.2/F02/T05`，开工时各核对一次；`krepi/0.1/F04/T07`（krepi 推进队列第 84 位）与 `krepi/0.1/F06/T00`（第 88 位）未开工，锁定 `v0.3.0` 的 `krepi/0.1/F06/T01` 在第 89 位。
 
 ## 下一步
 
 按 [推进队列](../../plans/kalyx-0.2.md#推进队列) 投影（TS-17）；活动位是队列中前 3 个可执行条目。
 
 1. `kalyx/0.2/F06/T01`（活动，未开工）：本批判据待开工记录；剩余预算 M，≤4 PR，用 0。
-2. `kalyx/0.2/F02/T05`（活动，未开工）：本批判据待开工记录；剩余预算 M，≤2 PR，用 0。
+2. `kalyx/0.2/F02/T05`（活动，已开工）：批 1，D1–D4；剩余预算 M，≤2 PR，用 0。
 3. `kalyx/0.2/F02/T02`（活动，未开工）：本批判据待开工记录；剩余预算 M，≤3 PR，用 0。
 
 ## 待负责人决定
@@ -124,6 +124,7 @@ krepi 到达预警的条件见 [推进队列](../../plans/kalyx-0.2.md#推进队
 | OD-C25 | 2026-12-08 | `kalyx/0.2/F04/T02` 批 3 级 2 评审处置 1 题（取推荐方案 a）：多元命令 `variables` 角色中出现保留名（`pi`、`i`、`undefined`）统一按 `kalyx@f7b1fcc:docs/architecture.md:672`、`MultivariateRing::new` 与 `mdiff` 步骤 5 报 `Fault(Unsupported)`（整名 span），`parse_names` 复用 `crate::term::check_name` + `Error::with_span_offset`（非法标识符报 `Syntax` 首非法字符 span，空段与重名仍报 `Syntax`）；在本结案记录与本页说明对冻结 `f04-t02-operations.tsv` `O06`/`O08` 的修正，不改已冻结 TSV、不另开计划变更 PR | [结案记录](../history/kalyx/2026-12-08-f04-t02-close.md)（回答号 `kalyx-20261208T2029Z`，`5fbc09f2`） |
 | OD-C26 | 2026-12-08 | `kalyx/0.2/F02/T03` 开工 4 题（均取推荐项）：A1 严守 0.2 条件文法（无已删 `offcut`/`stable`/`continuous`）与 `FEX-R09` 边界，仅在离割线/实路径/局部常值可证处应用注册表导数槽公式，不可证处保留 `derivative` 形式节点与 `defined(...)`，零积保留存在条件，不自动执行 `f-refine` 值改写；经 `functions/differentiate.rs` 单一 helper 读注册表并配 `#[cfg(test)]` 槽位计数（不改 `src/registry.rs`）；A2 在 `RationalFunction` 新增 `derivative` 与 `evaluate`，`rat-diff` 复用 `Answer::RationalFunction`、`f-diff` 复用 `Answer::FunctionValue`（均无新值种类）；`functions.tsv`（96 行）与 `calculus_rational.tsv`（320 行）原字节搬入 `tests/fixtures/`，测试读取层把 12 条 `(1+k*x^2)^(1/3)` 映射为 `rootn(..., 3)`（另配原写法报 `NonIntegerExponent` 负例与测试侧 x=0 精确求值器）；A3 启用 `function_derivatives` 全部 3,144 行（待启用切片 7→6，`[78, 0, 324]`，库待启用行归零），在 `tests/slices.rs` 补 `f-diff`/`rat-diff`/`differentiate` 映射与 `RationalFunction` 比对并更新原以 `diff` 待启用为例的单测，0.2 规范差异行用精确 1-对-1 排序清单锁定并在 koine `differences.tsv` 逐行登记交 `F08/T00` D1 确认；A4 分 2 批（用 2/3 PR，留 1 PR 余量，均级 1：批 1 交付函数求导内核、`RationalFunction::{derivative,evaluate}`、两份夹具 416 行与契约，勾 D1 及 D2 库/夹具；批 2 交付 `f-diff`/`rat-diff` 命令、CR、CS 切片、RB 与结案），同时批准本轮开工记录 2 个代理额度（1 起草 + 1 只读独立核对）并直接完成开工记录 PR 合并 | [开工记录](../history/kalyx/2026-12-08-f02-t03-start.md)（回答号 `kalyx-20261208T2234Z`，`a5e78eeb`） |
 | OD-C27 | 2026-12-09 | `kalyx/0.2/F02/T04` 开工 4 题（均取推荐项）：A1 `center` 取不含自由符号的闭项（含自由符号报 `Fault(UnknownSymbol)`），`order` 守 `ADR-0038` Q13(3)/Q19（`0..=max_exponent`，`order == 0` 得空系数表与 `O((x-(c))^0)`，负/非整数/符号报 `OutsideDomain`，超限报 `ResourceLimit(Exponent)`），分支点（`log`/`sqrt` 在 0）、割线与隐藏零首项等未求值情形以 `coefficients: None` 留于 `Answer::Series(SeriesExpansion)` 并保留元数据；A2 向 `src/registry.rs` 增 3 个无字段 `FunctionExpansion` 变体（`ArcsineIntegral`、`ArccosineIntegral`、`ArctangentIntegral`，15 豁免槽外零 `Empty`），严守护栏 6 可证明子集并附核对表，`FunctionValue::series` 守 `FEX-R09`（不调 `FunctionValue::refine`）；A3 `f-series` 入 `OPERATIONS`（30→31），增 `Answer::Series`（15→16）与值种类 `series`（单行可见 ASCII 与往返解析测试，入 `docs/semantics.md`），更新回退界 `M`/`B`（311/602）与 `docs/architecture.md` 首个生产调用者，启用 `series` 切片 164 行（差异 1-对-1 入 `differences.tsv` 交 `F08/T00` D1），`CD-15` 续加 E59 并在 `functions/contract.md`（`FEX-R12`）与 `public-api.md` 交叉引用；A4 分 2 批（用 2/3 PR，留 1 缓冲，全级 1：批 1 D1–D2，批 2 D3–D5 结案），批准开工 2 个子代理（1 起草 + 1 独立只读核验），保留 3 份历史空闲 worktree 不动 | [开工记录](../history/kalyx/2026-12-09-f02-t04-start.md)（回答号 `kalyx-20261209T0944Z`，`c0b8f789`） |
+| OD-C29 | 2026-12-10 | `kalyx/0.2/F02/T05` 开工 4 题（均取推荐项，并行批准开工与批 1 执行，保留历史空闲 worktree 不动）：Q1 保持 `src/registry.rs`、`src/functions/refine.rs` 与 `src/command/tests.rs` 零改动（保护栏 6 子集 46/0 与棘轮不变，且与 `F06/T01` 在 `src/` 零重叠），将 39 槽 `SlotId`、15 项 `EXEMPT_SLOTS`、统一 `check_registry_completeness`、D2 程序化负例生成器（11×24=264 非豁免清槽 + `quarter_turns[0..4]` 逐位校验 + 15/15 豁免删项）及 D1 三入口（`f-refine`/`f-diff`/`f-series`）11 函数读槽测试全置 `src/registry/tests.rs`（`#[cfg(test)]`）；Q2 冻结 18 组正则点用例（12 主 + 6 次，均至 `order = 6`、`k = 0..=5`），以测试侧迭代精确 `Term` 求值器（支持 `Piecewise`、零 `f64`/libm）按 `Term::equals` 核对 `f^(k)(c)/k!` 与级数系数一致，并核 11 函数规范名解析/显示往返及全部 D3 必填槽类别与 10 条恒等式；Q3 级 1 单批结案（1/2 PR，留 1 缓冲），开工与批 1 按 ADR-0084 级 0/级 1 默认角色配置执行；Q4 核对 `docs/architecture.md:106-117` 与 `:147` 不变、更新 `:551-556` 读者时态为已实现，更新 `docs/components/registry/contract.md` 记入负例名并清零冻结第 5 条偏差（7/7 已修正、`Current deviations: None`），新增 `f02-t05-regular-points.tsv`（18 行）与 `f02-t05-tests.tsv`（11 行），直接引用既有 `f01-t01-{slots,exemptions,identities}.tsv` | [开工记录](../history/kalyx/2026-12-10-f02-t05-start.md)（回答号 `kalyx-20261211T0522Z`，`defd8b51`） |
 
 ## 发现登记
 
