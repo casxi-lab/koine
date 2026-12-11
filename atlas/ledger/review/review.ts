@@ -33,8 +33,9 @@
 //    so its record is only found. Each genesis event's source `koine@<commit>:<path>:<line>` names a
 //    commit of that history, a file there and lines it has.
 // 5. Unexpected branches and tags (row 62; 设计定, DD-204, OD-D279 question 1): from the remote's refs
-//    (`git ls-remote`), a branch is expected when it is main, ledger, or its tip is the head of a pull
-//    request (open, merged or closed: `refs/pull/<n>/head`); a tag when a checkpoint record of koine on
+//    (`git ls-remote`), a branch is expected when it is main, ledger, a merge queue's temporary branch
+//    (`MERGE_QUEUE_PREFIX`, OD-D461) or its tip is the head of a pull request (open, merged or closed:
+//    `refs/pull/<n>/head`); a tag when a checkpoint record of koine on
 //    main (`kind: checkpoint`, `tag: koine@<name>` or `casxi-build@<name>`) names it. Each other one is
 //    a warning; the run does not fail on it.
 //
@@ -125,9 +126,16 @@ export function parseRemoteRefs(text: string): RemoteRef[] {
 }
 
 /**
- * The branches and tags that are not expected (row 62): a branch other than main and ledger whose tip
- * is no pull request's head, a tag no checkpoint record names (`tags`). Peeled tag lines (`^{}`) and
- * other namespaces are not read.
+ * The prefix of the temporary branches a merge queue makes (`gh-readonly-queue/<base>/pr-<n>-<sha>`,
+ * GitHub's docs on managing a merge queue): main merges through a queue (OD-D461), so while a pull
+ * request waits in it such a branch exists, its tip a merge commit that is no pull request's head.
+ */
+export const MERGE_QUEUE_PREFIX = 'gh-readonly-queue/';
+
+/**
+ * The branches and tags that are not expected (row 62): a branch other than main, ledger and a merge
+ * queue's temporary branch (`MERGE_QUEUE_PREFIX`) whose tip is no pull request's head, a tag no
+ * checkpoint record names (`tags`). Peeled tag lines (`^{}`) and other namespaces are not read.
  */
 export function unexpectedRefs(refs: readonly RemoteRef[], tags: ReadonlySet<string>): RemoteRef[] {
   const heads = new Set(refs.filter(r => /^refs\/pull\/[0-9]+\/head$/.test(r.ref)).map(r => r.sha));
@@ -135,7 +143,7 @@ export function unexpectedRefs(refs: readonly RemoteRef[], tags: ReadonlySet<str
   for (const r of refs) {
     if (r.ref.startsWith('refs/heads/')) {
       const name = r.ref.slice('refs/heads/'.length);
-      if (name !== 'main' && name !== 'ledger' && !heads.has(r.sha)) out.push(r);
+      if (name !== 'main' && name !== 'ledger' && !name.startsWith(MERGE_QUEUE_PREFIX) && !heads.has(r.sha)) out.push(r);
     } else if (r.ref.startsWith('refs/tags/') && !r.ref.endsWith('^{}')) {
       if (!tags.has(r.ref.slice('refs/tags/'.length))) out.push(r);
     }

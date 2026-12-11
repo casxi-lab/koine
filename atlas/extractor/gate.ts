@@ -4,7 +4,8 @@
 //
 // - Input: the lines `git diff -M` (renames detected) adds between the commit read, R, and its first
 //   parent P (lib/git.ts `lineDiff`): for a pull request's test merge commit that is the pull
-//   request against main, for a push to main the merged change. With `--worktree`, R is the working
+//   request against main, for a merge queue's merge commit (OD-D461) the pull request against main
+//   or the entry ahead of it in the queue, for a push to main the merged change. With `--worktree`, R is the working
 //   tree (the files of its index, at their working-tree versions) and P is K of lib/history.ts, the
 //   newest commit of origin/main's first-parent chain that HEAD contains. Only koine is read.
 // - Not judged: a commit without a parent; a commit whose committer date (America/Los_Angeles) is

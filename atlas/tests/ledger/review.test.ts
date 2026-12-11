@@ -23,7 +23,7 @@ import { CliGit } from '../../ledger/reconcile/git.ts';
 import { Reconciler, RECONCILER_ACTOR, type ReconcileState } from '../../ledger/reconcile/reconcile.ts';
 import { reviewDiagnostics } from '../../ledger/review/file.ts';
 import { reviewLine, reviewMain } from '../../ledger/review/main.ts';
-import { expectedTags, notCarried, parseRemoteRefs, review, REVIEW_CODES, unexpectedRefs, type RemoteRef, type ReviewOptions } from '../../ledger/review/review.ts';
+import { expectedTags, MERGE_QUEUE_PREFIX, notCarried, parseRemoteRefs, review, REVIEW_CODES, unexpectedRefs, type RemoteRef, type ReviewOptions } from '../../ledger/review/review.ts';
 import { ledgerSpec } from '../../ledger/spec-json.ts';
 import { jcs } from '../../shared/ledger/jcs.ts';
 import { ZERO_HASH } from '../../shared/ledger/kinds.ts';
@@ -391,6 +391,19 @@ describe('unexpected branches and tags (no 62)', () => {
     // the refs that cannot be listed are an error (info only without the export)
     expect(codes(await review({ repo: k.origin, main: k.head(), ledger: git(k.origin, 'rev-parse', 'ledger'), refsError: 'no network' }))).toEqual([`error ${REVIEW_CODES.refs}`]);
     expect(codes(await review({ repo: k.origin, main: k.head(), refsError: 'no network' }))).toEqual([`info ${REVIEW_CODES.noExport}`, `info ${REVIEW_CODES.refs}`]);
+  });
+
+  it('a merge queue\'s temporary branch (gh-readonly-queue/…, OD-D461) is expected, its tip no pull request\'s head; only that prefix', () => {
+    expect(MERGE_QUEUE_PREFIX).toBe('gh-readonly-queue/');
+    const refs: RemoteRef[] = parseRemoteRefs([
+      `${'1'.repeat(40)}\trefs/heads/main`, `${'2'.repeat(40)}\trefs/heads/ledger`,
+      `${'3'.repeat(40)}\trefs/heads/gh-readonly-queue/main/pr-7-${'1'.repeat(40)}`, `${'4'.repeat(40)}\trefs/pull/7/head`,
+      `${'5'.repeat(40)}\trefs/heads/gh-readonly-queue-main`, `${'6'.repeat(40)}\trefs/heads/koine/gh-readonly-queue/main`,
+      `${'7'.repeat(40)}\trefs/heads/Gh-readonly-queue/main/pr-8`, `${'8'.repeat(40)}\trefs/tags/gh-readonly-queue/main/pr-7`,
+    ].join('\n'));
+    expect(unexpectedRefs(refs, new Set()).map(r => r.ref)).toEqual([
+      'refs/heads/gh-readonly-queue-main', 'refs/heads/koine/gh-readonly-queue/main', 'refs/heads/Gh-readonly-queue/main/pr-8', 'refs/tags/gh-readonly-queue/main/pr-7',
+    ]);
   });
 });
 

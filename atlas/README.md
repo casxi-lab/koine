@@ -860,6 +860,8 @@ job `check` fails on any of them:
   `npm run sync -- --worktree <dir>` judges the working tree against K: what a pull request of the
   branch would add to main, uncommitted changes included, before any date. The CI job reads, for a
   pull request, the test merge commit GitHub makes (first parent main, so the pull request's whole
+  change), in the merge queue (`merge_group`, OD-D461) the merge commit the queue makes for the pull
+  request (first parent main or the entry ahead of it in the queue, so again the pull request's
   change) and, for a push to main, the commit pushed against the main commit before it. A pull
   request merged on or after `BARE_REFS_FROM` needs a run of the job from that day on before it is
   merged (push a commit to it, or update it with main, GitHub's Update branch): a test merge commit
@@ -982,7 +984,8 @@ npm run -s ci-extract -- --rev "$(git rev-parse HEAD)" --work /path/to/scratch/c
   extractor's (`ATLAS_CACHE`), so a local run may reuse it; the CI job starts without one.
 - Repositories: koine at `<rev>` (any name git resolves to a commit in the checkout; CI passes a
   full SHA: for a pull request the test merge commit GitHub makes, whose first parent is `main`,
-  for a push to `main` the commit pushed), the four clones at their `origin/main`. kamp, krino,
+  in the merge queue the merge commit the queue makes, whose first parent is `main` or the entry
+  ahead of it, for a push to `main` the commit pushed), the four clones at their `origin/main`. kamp, krino,
   kyklo, casxi-cas and casxi-system are private and never cloned, and a clone that fails (no
   network, a repository no longer public) is logged and leaves that repository out in the same
   way: each is the warning `repo-missing`, the run goes on, and records' artifacts in it keep their
@@ -2799,8 +2802,9 @@ clone): only their names and the commits they name. `review.ts`:
    record is only found. Each genesis event's source `koine@<commit>:<path>:<line>` names a commit of
    that history, a file there and lines it has. One process reads them all (`git cat-file --batch`).
 5. Unexpected branches and tags (设计定, DD-204, OD-D279 question 1): a branch is expected when it is
-   main, ledger, or its tip is the head of a pull request, open, merged or closed (`refs/pull/<n>/head`
-   in the remote's refs); a tag when a checkpoint record of koine on main (`kind: checkpoint`, `tag`
+   main, ledger, a temporary branch of the merge queue main merges through (its name starts with
+   `gh-readonly-queue/`, the constant `MERGE_QUEUE_PREFIX`; OD-D461), or its tip is the head of a pull
+   request, open, merged or closed (`refs/pull/<n>/head` in the remote's refs); a tag when a checkpoint record of koine on main (`kind: checkpoint`, `tag`
    `koine@<name>` or `casxi-build@<name>`) names it; each other one is the warning
    `ledger-review-unexpected-ref`, which does not fail the run. Refs that cannot be listed are
    `ledger-review-refs`.
@@ -2904,8 +2908,8 @@ koine/0.3/A05/T02 D3). With no switched project nothing below changes the bundle
   with; or still pending at the export time, its message saying the pull request may still be open:
   the extractor does not read GitHub, and the reconciler rejects the claim once it reads a close); 导出滞后 (`ledger-export-lag`: HEAD.json's
   `reconciled_through` is not the main commit the run stands on nor after it: a working tree's
-  branch base, else the first parent of the commit read, which a pull request's test merge commit or
-  main's newest merge is not reconciled through yet); 影子差异 (`ledger-shadow-diff`: each
+  branch base, else the first parent of the commit read, which a pull request's test merge commit, a
+  merge queue's merge commit or main's newest merge is not reconciled through yet); 影子差异 (`ledger-shadow-diff`: each
   difference of the shadow report `ATLAS_SHADOW_REPORT=<file>` names, before any cutover too); 未关联的
   PR (`ledger-pr-unlinked`: a PR merged after a cutover that changes that project's records and whose
   merge commit no claim confirms). The shadow report (koine/0.3/A05/T02 D4) is one JSON object

@@ -1,8 +1,9 @@
 // The step 台账引用 of the CI entry (step 7 of ci/main.ts; koine/0.3/A05/T01 D3, inventory rows
 // 35–51; ADR-0076 decisions 7 and 10, ADR-0080 decisions 17 and 20–23; koine's
 // docs/governance/metadata.md, 编号与租约 and 指向页). It reads the commit read (`rev`), its first
-// parent (`base`: main's head under a pull request's test merge commit, the main commit before a
-// push), the export branch `origin/ledger` as the checkout has it (the job's checkout fetches every
+// parent (`base`: main's head under a pull request's test merge commit; main's head, or the entry
+// ahead of it in the queue, under a merge queue's merge commit (OD-D461), which is where the pull
+// request will be merged; the main commit before a push), the export branch `origin/ledger` as the checkout has it (the job's checkout fetches every
 // branch, ledger with them) and the public key directory atlas/ledger/keys/ at `base`. It judges no
 // claim: what it reports depends only on the change from `base` to `rev` and on what the export
 // holds (row 48). git runs read-only; the extractor reads the branch only for the projects in 台账
