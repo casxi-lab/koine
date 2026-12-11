@@ -27,7 +27,7 @@
 | kosmo/0.2/F00/T00 | COMPLETE | PASS | 批 1 勾选 D1–D3（kosmo#73 → `kosmo@26059b19`，新增第 65 条，接口表追加登记并告知 `krepi` 会话；[UD-59](kosmo-0.1.md#已处置) 转 RESOLVED）；见 [关闭记录](../history/kosmo/2026-12-10-f00-t00-close.md) |
 | kosmo/0.2/F00/T01 | COMPLETE | PASS | 2 批全勾 D1–D6（D1 22/22，[ADR-0089](../../docs/decisions/0089-kosmo-gui-threat-model.md) koine#1139→`koine@80764065`，kosmo#75→`kosmo@bba58eb5`）；[开工](../history/kosmo/2026-12-10-f00-t01-start.md)、[批 1](../history/kosmo/2026-12-10-f00-t01-batch1.md)、[关闭](../history/kosmo/2026-12-10-f00-t01-close.md) |
 | kosmo/0.2/F00/T02 | COMPLETE | PASS | 2 批全勾 D1–D5（[开工](../history/kosmo/2026-12-10-f00-t02-start.md)、[批 1](../history/kosmo/2026-12-10-f00-t02-batch1.md)、[关闭](../history/kosmo/2026-12-10-f00-t02-close.md)；kosmo#72→`kosmo@94b27902`、kosmo#74→`kosmo@d6ffa00b`）；[UD-116](kosmo-0.1.md#已处置) 转 `RESOLVED` |
-| kosmo/0.2/F00/T03 | IN PROGRESS | NOT RUN | 已开工（[开工记录](../history/kosmo/2026-12-10-f00-t03-start.md)，冻结 D1=6、D3=17，纳入 [UD-53、UD-55](kosmo-0.1.md#已处置)）；待批 1（D1–D5，补充 ADR 与选型）；用 0/≤2 PR |
+| kosmo/0.2/F00/T03 | IN PROGRESS | NOT RUN | 批 1 勾选 D1–D5（D1 6/6、D3 17/17，[ADR-0090](../../docs/decisions/0090-kosmo-display-framework-02-supplement.md) 已获 `q-09` 批准，`OD-U118`）；[开工](../history/kosmo/2026-12-10-f00-t03-start.md)、[批 1](../history/kosmo/2026-12-11-f00-t03-batch1.md)；待批 2（D6）；用 1/≤2 PR |
 | kosmo/0.2/F01/T00 | PLANNED | NOT RUN | 未开工 |
 | kosmo/0.2/F01/T01 | PLANNED | NOT RUN | 未开工 |
 | kosmo/0.2/F01/T02 | PLANNED | NOT RUN | 未开工 |
@@ -59,7 +59,7 @@
 
 按 [推进队列](../../plans/kosmo-0.2.md#推进队列) 投影（TS-17），活动位是队列中前 3 个可执行条目，另列活动位之外位次最靠前的 2 个可执行条目。
 
-1. `kosmo/0.2/F00/T03`（活动，已开工）：批 1，D1–D5；剩余预算 M，≤2 PR，用 0。
+1. `kosmo/0.2/F00/T03`（活动，已开工）：批 2，D6；剩余预算 M，≤2 PR，用 1。
 2. `kosmo/0.2/F02/T00`（活动，已开工）：批 1，D1–D3；剩余预算 M，≤3 PR，用 0。
 3. `kosmo/0.2/F03/T00`（活动，未开工）：本批判据待开工记录；剩余预算 M，≤4 PR，用 0。
 4. `kosmo/0.2/F01/T03`（可执行，不在活动位）：本批判据待开工记录；剩余预算 M，≤3 PR，用 0。
@@ -81,6 +81,7 @@
 | --- | --- | --- | --- |
 | OD-U116 | 2026-12-09 | kosmo 0.2 实例化的决定，问题工具五次共 15 题，都选推荐项：本会话接任 kosmo 项目会话；研究 6 个代理，设计 3 名架构师加 1 名评委（写作、复核、核对另计，共 8 个）；两项决策任务（GUI 威胁模型 ADR；显示栈与框架的 0.2 补充 ADR，另写 L4、L10、L12）；推进队列 UD-59 行第 1、S18 第 2；UC 的调用者分开交；S17 沿用 ADR-0051 决策 13；N=3；不写实例化 ADR；UD-116、UD-53、UD-55、UD-59、UD-99 改由 0.2 的任务承接；`kosmo/0.2/F05/T01`、`kosmo/0.2/F06/T00` 的服务器外壳部分与 `kosmo/0.2/F03/T02` 中改动会话与角色、视图树、焦点的 PR 按级 2；按定稿写作；批准本次计划变更，CI 过后由项目会话合并（另一题是本机工作树的清理） | [实例化记录](../history/kosmo/2026-12-09-0.2-instantiation.md#负责人的决定)；回答文件 `owner-answers-kosmo-20261209T1810Z.json`、`owner-answers-kosmo-20261209T1904Z.json`、`owner-answers-kosmo-20261209T1906Z.json`、`owner-answers-kosmo-20261209T2017Z.json`、`owner-answers-kosmo-20261209T2113Z.json`（项目组工件目录 `kosmo/owner-answers/`） |
 | OD-U117 | 2026-12-10 | `kosmo/0.2/F00/T01`（S18 GUI 威胁模型 ADR）5 项设计选型，问题工具两次共 5 题，4 题选推荐项、1 题选非推荐项：`DEC-01` 逻辑状态归可信标示纯核心 `kosmo-indicator`（D1），像素绘制单列为 `kosmo-server` Tier A 外层受信呈现模块；`DEC-02` 列为 `krepi 0.6` 外部引用对象（仅登记边界假设与门第 8 项输入，A2 留在 `kosmo` 工程）；`DEC-05` 沿用 ADR-0051 决策 26，0.2 仍与 `kosmo-server` 同进程、维持可拆分 `WindowPolicy` 边界；`DEC-03` 剪贴板中介 `kosmo-clipboard` 采用复制时整份封存交付（Eager snapshot on copy）；`DEC-04`（非推荐项）在 `kosmo-proto` 预留 `Capture` 槽位但绑定返回 `Unsupported`（具体 `>= 12` 对象号与对照表行交 `kosmo/0.2/F00/T03` D3 定号，发布构建仍 0 角色 0 入口）。级 0 审阅通过，负责人批准 ADR-0089 合并 | [ADR-0089](../../docs/decisions/0089-kosmo-gui-threat-model.md#负责人的回答)、[批 1 记录](../history/kosmo/2026-12-10-f00-t01-batch1.md)；回答文件 `owner-answers-kosmo-20261211T0616Z.json`、`owner-answers-kosmo-20261211T0617Z.json`、`owner-answers-kosmo-20261211T0658Z.json`（项目组工件目录 `kosmo/owner-answers/`） |
+| OD-U118 | 2026-12-11 | `kosmo/0.2/F00/T03`（0.2 显示栈与框架补充 ADR）5 项设计选型与最终批准，问题工具 `q-08` Q1–Q5 与 `q-09` Q1 全选推荐项：`DEC-01` 启用既有 `Rgba8Premul` 为 0.2 规范 Alpha 格式（保留 `Argb8888Premul` 扫描输出转换，0.1 金样不变）；`DEC-02` 预生成入库纯 MIT `.px` 受信呈现位图与 `MANIFEST.toml` + `xtask` 重新生成与 SHA-256 核对（零 `build.rs`，`UD-55` 核对与 B21 零冲突）；`DEC-03` 单对象 `13 Clipboard` 对齐 `ADR-0089` `DEC-03` 整份封存 + `Dialog` 归 `AppView` v2（12 号起一次定号 `12 Popup`、`13 Clipboard`、`14 Output`、`15 FrameCredit`、`16 PresentationFeedback`、`17 Capture` 预留 `Bind` 返回 `Unsupported`）；`DEC-04` `Session` v2 单帧上限提至 `8_192 B`（v1 保持 `512 B`），剪贴板整份快照内联为有界帧段，`L6-02` `MAX_CLIPBOARD_BYTES` 同步定为 `4_096 B`；`DEC-05` L10 `ClientTransport` 保持“不改”（重连工厂闭包置于 trait 外），且 L6 同轮内 `RegionGen` 递增后丢弃该轮剩余缓冲键。级 0 独立复核通过，负责人于 `q-09` 最终批准 ADR-0090 改为 `accepted` 并在 CI 通过后合并、随即推进批 2 | [ADR-0090](../../docs/decisions/0090-kosmo-display-framework-02-supplement.md#负责人的回答)、[批 1 记录](../history/kosmo/2026-12-11-f00-t03-batch1.md)；回答文件 `owner-answers-kosmo-20261211T1723Z.json`、`owner-answers-kosmo-20261211T1754Z.json`（项目组工件目录 `kosmo/owner-answers/`） |
 
 ## 发现登记
 
