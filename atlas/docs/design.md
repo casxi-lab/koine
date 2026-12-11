@@ -170,5 +170,5 @@ Visual language (from the old timeline, fixed per the dataviz method):
 - `e2e/smoke.spec.ts`: every route renders without console errors at 390×844 and 1440×900, light and
   dark. CI runs it on the fixture bundle (`scripts/write-fixture-bundle.ts`) with one worker, in the
   workflow `.github/workflows/e2e.yml` for pull requests and pushes to `main` that change `atlas/`; it
-  is not a required check (OD-D459). The other e2e specs are written against the real bundle and run
-  locally (`npm run e2e`).
+  is not a required check (OD-D459). Most of the other e2e specs are written against the real
+  bundle; all of them run locally (`npm run e2e`).
