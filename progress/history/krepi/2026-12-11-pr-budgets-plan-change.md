@@ -4,6 +4,7 @@ date: 2026-12-11
 tasks: [krepi/0.1/V03/T01, krepi/0.1/V07/T01, krepi/0.1/V10/T01]
 baseline: [koine@6a615cbb]
 resolves: [KD-346]
+reviews: [{round: 1, role: review, commit: koine@cf665939, verdict: changes, sha256: f93dd51408ba02b81fe0afb60db5a30cd02f768a202b26952881600143b5f5f7}]
 ---
 
 # 计划变更记录：三个精化行的 PR 预算（OD-K64）
@@ -21,14 +22,15 @@ resolves: [KD-346]
 
 | 位置 | 原文 | 改为 | 批准 |
 | --- | --- | --- | --- |
-| [V03 阶段计划](../../../plans/krepi-0.1-v03.md) `krepi/0.1/V03/T01` 的预算格 | M；≤3 PR（陈述 PR 1 个，证明与登记 PR 1 个，ADR-0022 通道 (b) 的改写 PR ≤1 个） | M；≤4 PR（陈述 PR 1 个，证明 PR 1 个，登记 PR 1 个，ADR-0022 通道 (b) 的改写 PR ≤1 个）；末尾链接本记录 | OD-K64 |
-| [V07 阶段计划](../../../plans/krepi-0.1-v07.md) `krepi/0.1/V07/T01` 的预算格 | M；≤4 PR（陈述 PR 1 个，证明 PR 与登记 PR ≤3 个） | L；≤5 PR（陈述 PR 1 个，证明 PR 与登记 PR ≤4 个）；末尾链接本记录 | OD-K64 |
-| [V10 阶段计划](../../../plans/krepi-0.1-v10.md) `krepi/0.1/V10/T01` 的预算格 | 同上一行 | 同上一行 | OD-K64 |
-| 三行的状态行（[V03](../../projects/krepi-0.1-v03.md)、[V07](../../projects/krepi-0.1-v07.md)、[V10](../../projects/krepi-0.1-v10.md)） | 未开工 | 未开工；写新的预算并链接本记录 | — |
-| [状态页](../../projects/krepi-0.1.md#发现登记) KD-346 | OPEN | RESOLVED，写明处置，移入“已处置” | OD-K64 |
+| [V03 阶段计划](../../../plans/krepi-0.1-v03.md) `krepi/0.1/V03/T01` 的预算格，PR 一项 | M；≤3 PR（陈述 PR 1 个，证明与登记 PR 1 个，ADR-0022 通道 (b) 的改写 PR ≤1 个） | M；≤4 PR（陈述 PR 1 个，证明 PR 1 个，登记 PR 1 个，ADR-0022 通道 (b) 的改写 PR ≤1 个；由 ≤3 改为 ≤4，负责人 2026-12-11 定，OD-K64，见计划变更记录） | OD-K64 |
+| [V07 阶段计划](../../../plans/krepi-0.1-v07.md) `krepi/0.1/V07/T01` 的预算格，规模与 PR 一项 | M；≤4 PR（陈述 PR 1 个，证明 PR 与登记 PR ≤3 个） | L；≤5 PR（陈述 PR 1 个，证明 PR 与登记 PR ≤4 个；由 M、≤4 改为 L、≤5，负责人 2026-12-11 定，OD-K64，见计划变更记录） | OD-K64 |
+| [V10 阶段计划](../../../plans/krepi-0.1-v10.md) `krepi/0.1/V10/T01` 的预算格，规模与 PR 一项 | 同上一行 | 同上一行 | OD-K64 |
+| 三行的状态行（[V03](../../projects/krepi-0.1-v03.md)、[V07](../../projects/krepi-0.1-v07.md)、[V10](../../projects/krepi-0.1-v10.md)） | 未开工 | 未开工；预算改为 ≤4 PR（V03/T01），或 L、≤5 PR（V07/T01、V10/T01），链接本记录 | — |
+| [状态页](../../projects/krepi-0.1.md#已处置) KD-346 | OPEN | RESOLVED，写明处置，移入“已处置” | OD-K64 |
+| [状态页](../../projects/krepi-0.1.md#已决定) OD-K64 的“记入” | 关闭记录 | 关闭记录，计划变更记录 | — |
 | 状态页 KD-347 的建议归属 | 末尾写“补充读法，见关闭记录” | 加“负责人 `krepi-386` 认可”并链接本记录 | `krepi-386` |
 
-预算格中完整门（≤2 次）与陈述审查（≤3 轮）两项都不改。
+预算格中完整门（≤2 次）与陈述审查（≤3 轮）两项都不改。`krepi/0.1/V07/T01`、`krepi/0.1/V10/T01` 的“证明 PR 与登记 PR ≤4 个”由表 DV 的 EN10、EN16 来：证明 PR ≤2 个、登记 PR 1 个、改写或改名 PR 0–1 个；改写 PR 计入该行证明与登记 PR 的上限（[ADR-0022](../../../docs/decisions/0022-krepi-extraction-blockers.md) 决策 4 第 3 项）。该项所举“多数行为≤3 个、`krepi/0.1/V03/T01` 只有 1 个”是当时的预算格，与现行的不同（`krepi/0.1/V03/T01` 的改写 PR 已单列），ADR 正文不改。
 
 ## 旧新对照
 
@@ -36,4 +38,7 @@ resolves: [KD-346]
 
 ## 核对
 
-TBD
+- 检查：提交后在改好的 worktree 上带 `--worktree` 重做数据包，抽取器以 0 退出；活动位仍为 `krepi/0.1/F03/T05`、`krepi/0.1/V02/T02`、`krepi/0.1/V05/T00`，没有 `active-slot-mismatch`。`ci-extract` 在以 main 为第一父、树与 head 相同的临时合并提交上跑，以 0 退出，警告与 `extractor-warnings.tsv` 相符。
+- 护栏 9（[交付计划](../../../plans/krepi.md#护栏)）：只改预算格，依赖图不变；链深 12、跨里程碑移交 3、BLOCKED 0，与改动前相同。
+- 派生处：照 [跟踪约定](../../../docs/governance/tracking.md#编号与变更) 的八类逐类看过。没有新增任务行，只有“预算”一类相关：krepi 没有单列的预算表；交付计划“每版的规模上限（决策 14）”一条的基数 291 是 2026-11-13 的数，阈值在 0.1 阶段门校准时重取，本变更不改它。0.1 各行 PR 上限的合计因本变更加 3，规模为 M 的行少 2 个、L 的多 2 个。其余七类不涉及。
+- 审查：级 0（[交付计划](../../../plans/krepi.md#任务行与执行)“审查”一条），1 轮。第 1 轮强复核看 `koine@cf665939`：改后可合并，中 1、低 5，都采纳。R1 请负责人批准本变更，题中写明两行由 M 改为 L（见“依据”）；R2 补本节；R3 OD-K64 的“记入”加本记录；R4 写明“证明 PR 与登记 PR ≤4 个”的构成；R5 归属移进 PR 一项的括注，变更表逐字写；R6 锚点改为“已处置”。报告存在项目组工件目录 `artifacts/krepi/kd346/review/`（`rec-R1.md`，SHA-256 `f93dd51408ba02b81fe0afb60db5a30cd02f768a202b26952881600143b5f5f7`）。
