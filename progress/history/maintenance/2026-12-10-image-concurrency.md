@@ -1,6 +1,7 @@
 ---
 kind: maintenance
 date: 2026-12-10
+findings: [DD-299]
 resolves: [OD-D437]
 ---
 
@@ -39,11 +40,11 @@ resolves: [OD-D437]
 
 ## DD-295 的处置
 
-本 PR 不把 DD-295 记 RESOLVED。本 PR 改了 `.github/workflows/atlas-image.yml`，它的合并提交在 main 上触发一次镜像运行。合并之后由项目会话回读这次运行：运行的提交是本 PR 的合并提交（读的是新的 `concurrency`），结论成功，“Publish the tested image and record its digest”一步写出镜像摘要。回读过了，照 [文档元数据](../../../docs/governance/metadata.md#历史记录) 表下“追加的一节”在本记录末尾加一节，`resolves` 末尾加 DD-295，状态页 DD-295 一行改 RESOLVED、移到“已处置”。
+本 PR 不把 DD-295 记 RESOLVED。本 PR 改了 `.github/workflows/atlas-image.yml`，它的合并提交在 main 上触发一次镜像运行。合并之后由项目会话以 GET 回读这次运行：`event` 为 `push`，`head_branch` 为 `main`，`head_sha` 为本 PR 的合并提交，`path` 为 `.github/workflows/atlas-image.yml`（push 运行用该提交上的工作流文件，即新的 `concurrency`），记下 `run_attempt`；作业 `image` 的“Check the publication inputs”与“Publish the tested image and record its digest”两步结论为 success，不是 skipped（发布输入缺失时后一步跳过，运行照样 success）；镜像摘要从该作业日志中 `<合并提交>: digest: sha256:<64 位十六进制>` 一行读（`actions/jobs/<作业号>/logs`；步骤摘要不能经 REST 读出）；注解中没有“Canceling since…”。运行失败或超时而重跑的，写明是第几次运行。回读过了，照 [文档元数据](../../../docs/governance/metadata.md#历史记录) 表下“追加的一节”在本记录末尾加一节，`resolves` 末尾加 DD-295，状态页 DD-295 一行改 RESOLVED、移到“已处置”。
 
 ## 检查
 
-在本分支的 head 上运行（第一个提交 koine@`4f013edc` 之后只改本记录），重任务经 `heavy.sh --short`，日志在工件目录：
+在 koine@`a0c14f07` 上运行（第一个提交 koine@`4f013edc` 之后只改本记录），重任务经 `heavy.sh --short`，日志在工件目录：
 
 | 检查 | 结果 |
 | --- | --- |
@@ -58,7 +59,13 @@ resolves: [OD-D437]
 
 ## 审查
 
-〔待派〕
+复核 1 名（未参与编写，以工作流派出）看 koine@`a0c14f07`，结论“改后可合并”：`concurrency` 的改法合 OD-D437，三种事件（含重跑与 fork 的 PR）的分组读对；中 1（作业 `image` 的 25 分钟时限余量约 200 s，超时的合并提交同样没有镜像），低 5；独立以 `yaml` 包比对改前改后两份文件（只有 `concurrency` 不同）、重做 `--worktree` 数据包与 merge-tree，都与本记录相符，无须负责人定。报告在工件目录 `reviewer/report.md`，SHA-256 `2eb25a52e286be41ca7545e20d2efb18636ef749c0cc3ccc855dbde10a44df52`。处置：中 1 登为 DD-299（见[发现](#发现)），不在本 PR 改；低 1–5 照改：低 1 把[检查](#检查)一节钉到 koine@`a0c14f07`，低 2 把写作者的两条观察写成[发现](#发现)一节的（低）行，低 3 与报告第 7 条补的回读各项写进 [DD-295 的处置](#dd-295-的处置)，低 4 改 PR 正文两处，低 5 在状态页 OD-D437 一行的代价补“多用 runner 分钟”。照 OD-D437 不另派核对。
+
+## 发现
+
+- DD-299（中）：作业 `image` 的时限是 25 分钟（koine@a0c14f07:.github/workflows/atlas-image.yml:30），vitest 在其中不分片（koine@a0c14f07:.github/workflows/atlas-image.yml:58–59）。main 上 koine@`f9a91fda`、`0cacad75`、`b0a5c84d`、`3fa244d3` 四次推送运行，该作业用时 1,256–1,342 s；本 PR 的运行 1,299 s，其中“Extractor and site unit tests”一步 1,174–1,203 s；余量约 160–240 s（工件目录 `reviewer/image-job-durations.txt`）。至今没有超时过，但超时的那次合并提交没有自己的镜像，与 DD-295 同一后果；ADR-0086 的复核条件只看作业 `check`，管不到它。它关工作流的配置，不只是文档措辞，照 TS-08 不属低级，为中。建议归属：项目会话问负责人：维护 PR 提高该作业的时限，或改镜像工作流中 vitest 的跑法；不是抽取器缺陷，不归预留行。本 PR 不改。
+- （低）手动运行重发同一 tag：在 main 某提交上手动运行本工作流，会在该提交的推送运行之后再推一次 `$GITHUB_SHA` 这个 tag（koine@a0c14f07:.github/workflows/atlas-image.yml:126–127）。构建不是逐字节可复现的，tag 会改指新的摘要；推送运行的摘要仍在它的作业日志中，homelab 照摘要钉。改前在推送运行之后手动运行也是如此，本 PR 不改。
+- （低）CONTRIBUTING“提交前检查”第 1 项（koine@a0c14f07:CONTRIBUTING.md:127）“改 `atlas/` 或它读的规则页、工作流时另运行……`npx vitest run`”有两种读法：`atlas/` 不读 `atlas-image.yml`（只在 `atlas/ci/main.ts:2`、`atlas/extractor/sources/citations.ts:21` 的注释中提到 `check.yml`），照“它读的”读不必跑，照“改工作流时”读要跑。本 PR 照前一种读，PR 上的 `check` 与本工作流都跑了全量 vitest。
 
 ## 告知
 
