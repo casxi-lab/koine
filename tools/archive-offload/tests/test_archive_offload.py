@@ -476,16 +476,18 @@ drill_parts = 2
 
 
 class LsofHook:
-    """Puts a wrapper in place of [programs.lsof] that, once armed, changes one file's ctime
-    (chmod) and then runs the real lsof. The freeze check runs lsof after its lstat pass and
-    before the unlink loop, so the change lands between the freeze check and the unlink."""
+    """Puts a wrapper in place of [programs.lsof] that, once armed, changes one file's mode and
+    so its ctime (chmod u+x: a chmod to the mode the file already has may leave the ctime
+    alone, and the files' mode depends on the umask) and then runs the real lsof. The freeze
+    check runs lsof after its lstat pass and before the unlink loop, so the change lands
+    between the freeze check and the unlink."""
 
     def __init__(self, sb, target):
         self.trig = os.path.join(sb.S, "touch-on-lsof")
         w = os.path.join(sb.bin, "lsof")
         with open(w, "w") as f:
             f.write(f"#!/bin/sh\nif [ -e '{self.trig}' ]; then rm -f '{self.trig}'; "
-                    f"chmod 0600 '{target}'; fi\nexec {which('lsof')} \"$@\"\n")
+                    f"chmod u+x '{target}'; fi\nexec {which('lsof')} \"$@\"\n")
         os.chmod(w, 0o755)
         with open(sb.cfg_path) as f:
             text = f.read()
