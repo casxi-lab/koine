@@ -21,13 +21,13 @@ basis: [progress/history/koine/2026-12-09-a04-t02-plan-change.md, progress/histo
   2. OD-D406（[0.3 状态页“已决定”](../../progress/projects/koine-0.3.md#已决定)）：登 DD-290，`koine/0.3/A04/T02` 的 D4 量过之后由项目会话再问、写一份短 ADR 记复核结论，只记录决定的 ADR PR 不计预算；OD-D400、OD-D401 是止险与平衡的措施，不是复核结论。
   3. `koine/0.3/A04/T02` 的 [计划变更](../../progress/history/koine/2026-12-09-a04-t02-plan-change.md)（触发时的读数）与 [关闭记录](../../progress/history/koine/2026-12-10-a04-t02-close.md)（D4 的两次读数）；平衡之后 main 上的读数见背景 3，原始输出在工件目录 `koine-03/dd290/` 与 `koine-03/adr-0088/readings/`。
 - 关系：重新确定 [ADR-0086](0086-koine-single-gate.md) 复核条件第 1 条的适用：复核作业 `check` 的用时，结论为维持单一作业与时限；改变 [ADR-0086](0086-koine-single-gate.md) 复核条件第 1 条中“时限”的读法：照现行的 20 分钟读，线为 960 s。ADR-0086 的正文不改，页首“后续变更”一条的注记随本 PR 加入。
-- 基线：koine@`a2fbb575`；main 上的读数到 koine@`109434b5` 的 push 运行为止。
+- 基线：koine@`a2fbb575`；main 上的读数到它的 push 运行为止（2026-12-11T00:55Z 读）。
 - 公开性：本 ADR 与所改的页都在私有的 koine 仓库中；不改公开仓库。
 
 ## 背景
 
 1. ADR-0086 决策 4 把 CI 并成一个作业 `check`，时限 18 分钟、上限 20 分钟（`koine@a2fbb575:docs/decisions/0086-koine-single-gate.md:51`）；复核条件第 1 条为“作业 `check` 在 main 上的用时超过时限的 80%，或 DD-237 的判法超线”（`:89`），复核结论写入新的 ADR（`:94`）。
-2. 触发与止险：[计划变更](../../progress/history/koine/2026-12-09-a04-t02-plan-change.md)读 main 上 9 次 push 运行（750–1,012 s），8 次超过 18 分钟的 80%（864 s）、5 次超过 960 s；vitest 内建的分片不看用时，最慢一片是三片平均的 1.30–1.35 倍。OD-D400 把时限提到 OD-D314 所定的上限 20 分钟、新建 `koine/0.3/A04/T02` 平衡分片；OD-D401 把时限一行拆为 koine#1104 先合（`koine@a2fbb575:.github/workflows/check.yml:41`）。`koine/0.3/A04/T02`（koine#1114，合并 koine@`f4eb150f`）按入库的用时表分片，D4 两次的比值 1.0348、1.0243，较长的作业 938 s（[关闭记录](../../progress/history/koine/2026-12-10-a04-t02-close.md)）。平衡之前 2026-12-10 main 上的 7 次为 731–1,120 s（工件目录 `koine-03/dd290/main-jobs.txt`）。
+2. 触发与止险：[计划变更](../../progress/history/koine/2026-12-09-a04-t02-plan-change.md)读 main 上 9 次 push 运行（750–1,012 s），8 次超过 18 分钟的 80%（864 s）、5 次超过 960 s；vitest 内建的分片不看用时，最慢一片是三片平均的 1.30–1.35 倍。OD-D400 把时限提到 OD-D314 所定的上限 20 分钟、新建 `koine/0.3/A04/T02` 平衡分片；OD-D401 把时限一行拆为 koine#1104 先合（`koine@a2fbb575:.github/workflows/check.yml:41`）。`koine/0.3/A04/T02`（koine#1114，合并 koine@`f4eb150f`）按入库的用时表分片，D4 两次的比值 1.0348、1.0243，较长的作业 938 s（[关闭记录](../../progress/history/koine/2026-12-10-a04-t02-close.md)）。平衡合并之前紧挨着的 7 次 main 上的 push 运行为 731–1,120 s（工件目录 `koine-03/dd290/main-jobs.txt`）。
 3. 平衡合并之后 main 上的 push 运行，都成功；作业为 job 的 `started_at` 到 `completed_at`，其余各列取自“各段的秒数”一步的日志（工件目录 `koine-03/adr-0088/readings/segments.txt`）：
 
    | 运行 | 提交 | 作业 | 并行一步 | 片 1/2/3 | 比值 | 抽取器 | `atlas/deploy` |
@@ -37,8 +37,9 @@ basis: [progress/history/koine/2026-12-09-a04-t02-plan-change.md, progress/histo
    | 48663339636 | `b0a5c84d` | 890 | 827 | 785/827/810 | 1.0244 | 589 | 39 |
    | 48676153705 | `3fa244d3` | 926 | 859 | 822/859/845 | 1.0202 | 680 | 40 |
    | 48678781431 | `109434b5` | 673 | 612 | 574/603/612 | 1.0263 | 463 | 40 |
+   | 48682084439 | `a2fbb575` | 874 | 814 | 779/814/800 | 1.0205 | 589 | 39 |
 
-   作业的九成以上是并行一步，它等最慢的一片；三片已经平衡（比值 1.020–1.030），其余各步合计 21–28 s。最长的 926 s 离 960 s 余 34 s。koine@`3fa244d3` 与 koine@`109434b5` 之间 `atlas/` 与 `.github/` 没有改动，作业相差 253 s，是 runner 的快慢（`ubuntu-24.04-arm`，日志中 `nproc` 为 2）。
+   作业的九成以上是并行一步，它等最慢的一片；三片已经平衡（比值 1.020–1.030），其余各步合计 21–28 s。最长的 926 s 离 960 s 余 34 s。koine@`3fa244d3` 与 koine@`109434b5` 之间 `atlas/` 与 `.github/` 没有改动，作业相差 253 s，随 runner 的快慢变（`ubuntu-24.04-arm`，日志中 `nproc` 为 2）。
 
 ## 决策
 
