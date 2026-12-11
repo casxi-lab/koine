@@ -1,0 +1,2 @@
+fixture	rows	sha256	source	kalyx	reader	header	note
+fixtures/complex_roots.tsv	32	b96130bfeb209977dd29583bb06084edfa4456c9d13418790a2dc13439d305bf	冻结树（以 MIT 公开）	`tests/fixtures/complex_roots.tsv`	T17	原字节搬运：首行 `# seed=212146176; independent exact product construction` 已为中性出处、零私有仓库命中，保持 SHA-256 与 `fixture-destinations.tsv:9` 逐字节一致（同 `PORTING.md:84-85` 先例）	33 物理行（1 注释头 + 32 数据行，4,318 字节，2 列 `poly_expr` 与 `;` 分隔 `re,im_sq,im_sign,mult`）；`PORTING.md` 与 `tests/fixtures/README.md` 记来源 `cas-project@f2d2fba26cbf09474e6df8e59650014ae58dec78:fixtures/complex_roots.tsv`
