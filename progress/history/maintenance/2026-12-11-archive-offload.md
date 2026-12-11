@@ -1,16 +1,16 @@
 ---
 kind: maintenance
 date: 2026-12-11
-findings: [DD-310]
-resolves: [OD-D468, OD-D469, OD-D470, OD-D471, OD-D472]
+findings: [DD-314]
+resolves: [OD-D468, OD-D469, OD-D470, OD-D471, OD-D472, OD-D476, DD-314]
 ---
 
-# 2026-12-11：归档外移工具 archive-offload（OD-D468–OD-D472）
+# 2026-12-11：归档外移工具 archive-offload（OD-D468–OD-D472、OD-D476）
 
 - 日期/时区：2026-12-11（America/Los_Angeles）。
-- 依据：负责人的决定 OD-D468–OD-D472（见[负责人的决定](#负责人的决定)）。维护 PR，照 OD-D327 派强档，写作 1 + 复核 1；不对应任务行，不占活动位，不计入任何预算，检查与审查都过之后由项目会话合并；不写 ADR（见[别处不改](#别处不改)）。先例：[`tools/heavy/`](../../../tools/heavy/README.md)（本机工具，测试在本机经 heavy.sh 跑）。
+- 依据：负责人的决定 OD-D468–OD-D472 与 OD-D476（见[负责人的决定](#负责人的决定)）。维护 PR，照 OD-D327 派写作 1 + 复核 1；不对应任务行，不占活动位，不计入任何预算，检查与审查都过之后由项目会话合并；不写 ADR（见[别处不改](#别处不改)）。先例：[`tools/heavy/`](../../../tools/heavy/README.md)（本机工具，测试在本机经 heavy.sh 跑）。
 - 设计：项目组工件目录 `artifacts/archive-offload-design/20261211T102618Z/DESIGN.md`（第 2 版），SHA-256 `4f1a75e739c43c1021d78d05553105a3615887c117e17bd10ca19a6c8544fba5`；工具照其第 8.1 节写。
-- 执行：作者代理 1 名，分支 `koine/maint-archive-offload`，基点 koine@`1870f4f9`（koine#1156 的合并），先用 Skill 工具调用 `koine-line` 与 `koine-record`；派单 `doc-governance-2026-11-17/koine-03/takeover-20261206/archive-offload-writer-prompt.md`，SHA-256 `f042033c27c5a609f36f69bef4a94d170f8e8800059517f2ba2d37c97bd16103`；原始输出在 `doc-governance-2026-11-17/koine-03/archive-offload/writer/`（不入库，下称工件目录）。
+- 执行：作者代理 1 名，分支 `koine/maint-archive-offload`，基点 koine@`1870f4f9`（koine#1156 的合并），先用 Skill 工具调用 `koine-line` 与 `koine-record`；派单 `doc-governance-2026-11-17/koine-03/takeover-20261206/archive-offload-writer-prompt.md`，SHA-256 `f042033c27c5a609f36f69bef4a94d170f8e8800059517f2ba2d37c97bd16103`；原始输出在 `doc-governance-2026-11-17/koine-03/archive-offload/writer/`（不入库，下称工件目录）。复核 1 之后由改正者代理 1 名照复核意见与项目会话的处置改，变基到 koine@`c9654fde`（koine#1163 的合并）；派单同目录 `archive-offload-fix-prompt.md`，SHA-256 `61733ba749b7e6344266998b22bad40d5bb01e4e6d7dc77bdbc39c58af30a4f0`，原始输出在 `koine-03/archive-offload/fix/`。
 
 ## 问题
 
@@ -27,60 +27,68 @@ Repository 盘上的清理归档共 93.6 GiB（OD-D468 题面），都是唯一�
   - **OD-D471**（第 4 题）选推荐项：本机工作钥匙加另一台机器上的离线 breakglass。
 - `owner-answers-archive-offload-20261211T1738Z.json`，SHA-256 `c262341b51c947479d5abfabc786a2e49003263b36a616b0813ea2b1a930eb62`（原件同名，SHA-256 `c84a87765fd281464dce34ba494580c7db7c6c99a4d2a8f6a4b5689884ac202c`），`answered_before` 2026-12-11T17:38:41Z：**OD-D472**（第 5 题）选推荐项：由 koine 0.3 项目会话运营，工具 PR 作维护 PR，逐波提问、回答登 OD-D。
 
+复核 1 之后，koine 0.3 项目会话“Koine 0.3 [3feee0]”以问题工具再问一题（题面 `koine-03/archive-offload/questions-od-d476.md`，SHA-256 `3ed588e539b493883082ee0ea5d10c02a9ed338a3acb14791ac4b45da7bff5ee`）：
+
+- `answers/owner-answers-archive-offload-od-d476.json`，SHA-256 `35957ec9e2853b10d5a1bc1fe22f6fea85baf6b01c7cc2b334f350f500f08b72`，`answered_before` 2026-12-11T21:14:47Z：**OD-D476** 选推荐项“建只读自定义角色”：只含 `storage.buckets.get` 与 `storage.buckets.getIamPolicy`，在 `obsidian-373501` 中建，只以桶级绑定给上传服务账号；只定做法，不授权云端操作，命令部署时由负责人执行。处置 DD-314（见[发现](#发现)）。
+
 ## 改法
 
 | 位置 | 改动 |
 | --- | --- |
 | `tools/archive-offload/archive-offload.py`（新） | 工具，单文件，Python 3.12+，只用标准库；外部程序只经子进程，版本范围在配置中、启动时查 |
-| `tools/archive-offload/archive-offload`（新，可执行） | 包装：从自己的真实目录运行 `archive-offload.py` |
-| `tools/archive-offload/archive-offload.toml`（新） | 路径、桶、程序与版本范围、压缩、限额、资格、引用扫描、秘密筛查、审计 |
-| `tools/archive-offload/{README,RECOVERY,DEPLOY}.md`（新） | 唯一的用法文档；不用工具的手工恢复（也上传到桶）；部署、一次性设置与第 0 波 |
+| `tools/archive-offload/archive-offload`（新，可执行） | 包装（`/bin/sh`）：从自己的真实目录，以旁边的 `python3` 链接（安装时选定的绝对路径）运行 `archive-offload.py` |
+| `tools/archive-offload/archive-offload.toml`（新） | 路径、桶（`gcs.bucket_iam` 含 OD-D476 的读角色绑定）、程序与版本范围、压缩、限额、资格、引用扫描、秘密筛查、审计 |
+| `tools/archive-offload/{README,RECOVERY,DEPLOY}.md`（新） | 唯一的用法文档；不用工具的手工恢复（也上传到桶）；部署、一次性设置（含 OD-D476 的建角色与桶级绑定，负责人执行）与第 0 波 |
 | `tools/archive-offload/SHA256SUMS`（新） | 前五个文件的 SHA-256，`doctor` 与部署核对 |
-| `tools/archive-offload/tests/`（新） | 假 `gcloud` 与测试，本机跑、不进 CI |
+| `tools/archive-offload/tests/`（新） | 假 `gcloud`（按桶 IAM 给服务账号权限）与测试，含复核 1 的测试，本机跑、不进 CI |
 | [`README.md`](../../../README.md) | 目录表加 `tools/archive-offload/` 一行，链到工具的 README |
-| [koine 0.3 状态](../../projects/koine-0.3.md) | “已决定”加 OD-D468–OD-D472 五行（在 OD-D459 之后），不带任务，记入本记录；发现登记加 DD-310（OPEN） |
+| [koine 0.3 状态](../../projects/koine-0.3.md) | “已决定”加 OD-D468–OD-D472 与 OD-D476 六行（在 OD-D461 之后），不带任务，记入本记录；发现登记“已处置”加 DD-314（RESOLVED） |
 
 ## 工具与测试的要点
 
 - 命令照设计第 8.1 节：`doctor`、`plan`、`run`、`status`、`where`、`restore`、`pin`、`audit`、`drill`、`gc-report`、`selftest`；没有加封命令，也没有单独的删除命令，本地负载只在 `run --approval FILE` 的批准核对与冻结核对之后删。删除集合为 V1 成员 ∩ 同一 plan 的 manifest ∩ 按 generation V3 过的块 ∩ 负责人选“删”，减去留盘与 pin。
 - 重步骤（引用扫描、plan、打包、V4、删除、大的恢复）作为同一脚本的内层子命令经 heavy.sh 跑，批次锁的 fd 以 `pass_fds` 继承并核对；顶层见 `HEAVY_LEASE` 即拒绝；heavy.sh 以 125 加“NOT run”退出时照原样报告、不改为锁外运行；工具自己从不以 125 退出。
-- 测试（`tests/`，unittest）：假 `gcloud` 只建不覆盖、失败一律退 1、拒收错的 `--content-md5`、按 `#generation` 读、服务账号不能删，负责人可删可恢复；假 heavy.sh；age 钥匙在测试临时目录里生成，`TMPDIR` 在 Repository 盘上。用例覆盖设计所列各项：全流程与撤销外移、冻结（新条目、原地改写而 mtime 不变、对象被删、桶断言、新引用后 pin）、续跑、unlink 之后日志之前崩溃、锁继承与孤儿子进程、heavy.sh 退 125、重新 plan、链接不跟随与目录换成链接、只读文件、长路径、非 ASCII 名、原地恢复遇到已存在条目、批准核对时对象已不在、`gc-report` 不列已批准尝试、上传失败与 name taken、V3 截断、各种挂起原因、批准绑定不符、`selftest --remote` 与 0.13 的演练。
+- 测试（`tests/`，unittest）：假 `gcloud` 只建不覆盖、失败一律退 1、拒收错的 `--content-md5`、按 `#generation` 读，服务账号的权限照桶 IAM 的绑定（预定义角色与自定义读角色）给，不能删，负责人可删可恢复；假 heavy.sh；age 钥匙在测试临时目录里生成，`TMPDIR` 在 Repository 盘上。用例覆盖设计所列各项：全流程与撤销外移、冻结（新条目、原地改写而 mtime 不变、对象被删、桶断言、新引用后 pin）、续跑、unlink 之后日志之前崩溃、锁继承与孤儿子进程、heavy.sh 退 125、重新 plan、链接不跟随与目录换成链接、只读文件、长路径、非 ASCII 名、原地恢复遇到已存在条目、批准核对时对象已不在、`gc-report` 不列已批准尝试、上传失败与 name taken、V3 截断、各种挂起原因、批准绑定不符、`selftest --remote` 与 0.13 的演练；复核 1 之后加的见[审查](#审查)。
 
 ## 别处不改
 
-- ADR、CI 与 CONTRIBUTING 不改。“本仓库没有 Python 检查”（koine@1870f4f9:README.md:48、koine@1870f4f9:CONTRIBUTING.md:127、koine@1870f4f9:.github/workflows/check.yml:1–2）指文档的检查：ADR-0086 退役的是仓库根 `scripts/` 的 Python 检查，新的判定写进抽取器（koine@1870f4f9:docs/decisions/0086-koine-single-gate.md:45），`atlas/deploy` 的 Python 测试在其范围之外（同页 :79）、由 `check` 跑（koine@1870f4f9:.github/workflows/check.yml:171–176）；本工具不做文档检查，`tools/*/**` 是“本机工具”一类（koine@1870f4f9:docs/governance/documents.md:33），测试照 heavy 的先例只在本机跑（koine@1870f4f9:tools/heavy/README.md:501–506）。另一说：照字面，合并后仓库里有一组 CI 不跑的 Python 测试，与“一个门、本机与 CI 同一组命令”的用意不一致，工具以后的改动可能在测试失败时合并。取第一说，不问负责人；后一说记为下面的低级发现。
+- ADR、CI 与 CONTRIBUTING 不改。“本仓库没有 Python 检查”（koine@1870f4f9:README.md:47、koine@1870f4f9:CONTRIBUTING.md:127、koine@1870f4f9:.github/workflows/check.yml:1–2）指文档的检查：ADR-0086 退役的是仓库根 `scripts/` 的 Python 检查，新的判定写进抽取器（koine@1870f4f9:docs/decisions/0086-koine-single-gate.md:45），`atlas/deploy` 的 Python 测试在其范围之外（同页 :79）、由 `check` 跑（koine@1870f4f9:.github/workflows/check.yml:171–176）；本工具不做文档检查，`tools/*/**` 是“本机工具”一类（koine@1870f4f9:docs/governance/documents.md:33），测试照 heavy 的先例只在本机跑（koine@1870f4f9:tools/heavy/README.md:501–506）。另一说：照字面，合并后仓库里有一组 CI 不跑的 Python 测试，与“一个门、本机与 CI 同一组命令”的用意不一致，工具以后的改动可能在测试失败时合并。取第一说，不问负责人；后一说记为下面的低级发现。
 - 项目组的 `AGENTS.md` 与 `REPOSITORY-LAYOUT.md` 不在仓库中；设计第 8.2 节的规则改动另经负责人批准，不在本 PR。
 - 设计目录、`archives/` 与云端都不动；不部署。
 
 ## 检查
 
-在 koine@`188e68f5` 与 koine@`3c30b5c0` 上（`atlas/` 自基点未改；后者只改工具的 README、RECOVERY、`SHA256SUMS` 与测试文件头的说明），其后只改本记录；最终 head 的数据包与 `ci-extract` 见 PR 正文。重任务经 `heavy.sh`，日志在工件目录 `logs/`：
+写作者在 koine@`188e68f5`、`3c30b5c0`（旧基点 `1870f4f9`）上跑过的检查见工件目录 `writer/`。改正后的工具与测试在 koine@`17c98375`（变基前为 `428f1416`，`tools/archive-offload` 的树相同，`d04af4c1`），其后只改本记录与状态页；最终 head 的 `git diff --check`、数据包与 `ci-extract` 见 PR 正文。重任务经 `heavy.sh`，日志在 `koine-03/archive-offload/fix/logs/`：
 
 | 检查 | 结果 |
 | --- | --- |
-| `git diff --check origin/main...HEAD` | 无输出 |
-| `npm run typecheck`；vitest `tests/stages tests/links tests/pages tests/citations` | 通过；13 个文件 311 例全过 |
-| `--worktree` 数据包（koine@`188e68f5`） | error、warning、`gate-*`、`active-slot-mismatch`、`next-step-shape` 与 `link-*` 都为 0，`document_unreachable=0`；状态页没有诊断，本记录只有 info `record-size`；OD-D468–OD-D472 为 decided、不带任务、决定者为本记录；DD-310 读作 open |
-| 工具测试，unittest 40 例 | 经 `heavy.sh --short`（工具代码同 koine@`188e68f5`）全过，909 s，超过 15 分钟；照派单改不加 `--short`，在 koine@`3c30b5c0` 上重跑，全过，596 s（日志 `logs/t8-3c30b5c0.log`） |
-| merge-tree | 对 main koine@`1870f4f9` 与 koine#1157 无冲突；对 koine#1154，状态页“已决定”冲突一处（两边都在 OD-D459 之后加行），照编号留 OD-D459–OD-D461、OD-D468–OD-D472 |
-| 外部程序（`command -v` 与 `--version`） | zstd 1.5.7、age 1.3.2、age-keygen、bsdtar 3.5.3、shasum 6.02、Python 3.14.8，fish、zsh、bash 都在；gcloud 583.0.0 只跑了 `--version`；没有装任何东西 |
+| 工具测试，unittest 63 例（写作者 40 例；复核者 12 例改写为 11 例并入，部分删除后的 plan 与照 `gc-report` 删除后恢复两例合一；新加 12 例），不加 `--short`（koine@`428f1416`） | 全过，918 s（`tests-full-428f1416.log`）；前一次在 `bb4895e9` 上 5 例失败，是测试的 lsof 钩子在 umask 077 下 chmod 不改 ctime，`17c98375` 改钩子后重跑 |
+| 反证：每条修复单独换回 `d09c7aa4` 的写法，在副本中跑对应的测试 | 20 次运行中 19 次照预期失败（`mutants-428f1416.log`）；只换回 H1 第 1 步时“plan 被拒、gc-report 不列”一例仍过，因为第 3、4 步各自挡住，H1 各步一起换回时它失败 |
+| 外部程序 | 同写作者；真的 `gcloud`、`gsutil`、`age` 都没有连 GCP |
 
 ## 发现
 
-- DD-310（中，OPEN）：上传服务账号读不到桶设置与桶 IAM，冻结核对与 `audit --remote` 只能判失败，部署之后删不了任何批次；见状态页。编号是占位，由项目会话定。
+- DD-314（中，RESOLVED；写作者登记时占位 DD-310，DD-310–DD-313 已由 koine#1161 占用，改号）：上传服务账号读不到桶设置与桶 IAM，冻结核对与 `audit --remote` 只能判失败，部署之后删不了任何批次。负责人 OD-D476 定做法；本 PR 处置：`DEPLOY.md` 第 1 节写建角色 `archiveOffloadBucketReader`（`--permissions=storage.buckets.get,storage.buckets.getIamPolicy --stage=GA`）与桶级绑定的命令、由负责人执行，这条绑定写进 `gcs.bucket_iam`，`doctor`、冻结核对与 `audit --remote` 照此核对；见状态页。
 - （低）设计第 3.1 节把 `v1/_meta/RECOVERY.md`、`v1/_meta/recipients.txt` 写成定名；服务账号不能覆盖，内容一改就传不上去。工具改用以内容 SHA-256 命名（`RECOVERY-<sha256>.md`、`recipients-<sha256>.txt`），RECOVERY 与 README 照此写。
 - （低）设计第 12 节 0.13 未定：软删除恢复后 generation 变不变。工具不跟随改变的 generation（删前停、删后报），`audit --remote --include-test` 供第 0 波实测；若会变，另做映射。
 - （低）koine 的规则页没有写 `tools/` 下工具的本机测试何时跑、结果记在哪里（见[别处不改](#别处不改)的另一说）；本 PR 照 heavy 的先例写进本记录与工具的 README。
 
 ## 审查
 
-〔待派〕
+复核 1（1 人，未参与写作）看 koine@`d09c7aa4`，结论改后可合并：高 1、中 3、低 12。报告 `koine-03/archive-offload/reviewer/review-report.md`，SHA-256 `f17ef75b955893aee162053f22649d1b41766d653af6f6617ead7e95c8129e1c`。项目会话定高、中四条都在本 PR 内改、不登发现，低 12 条照改；改正见 koine@`a2f3e492` 与 `17c98375`，复核者的测试并入 `tests/`（改写成现有写法），在改好的代码上都过；把修复换回 `d09c7aa4` 的写法，对应的测试失败（见[检查](#检查)，改正者报告逐条列出）。
+
+- H1（采纳）：删除跳过了改动的文件时批次仍为 `stubbed`、尝试仍是已批准，`audit --remote` 照查，`gc-report` 不列；再 `run` 时，内容仍等于索引的照删（冻结核对重算哈希，unlink 前比对重算时的 stat），内容不同的停下、提示移出批次。另：批准之后的 `changed` 不关尝试；`plan` 取锁后重读状态、有存根收据的不再 plan；`gc-report` 保护存根收据所指的尝试；`audit --remote` 也查 `uploaded`、`verified`（同修 L4）。
+- M1（采纳）：批次目录本身是链接时拒绝（`plan` 与取批次路径的各处），提问摘要写实际路径。
+- M2（采纳）：批准核对与冻结核对要求收件人仍是打包时那份、工作钥匙能解开该尝试的 manifest。
+- M3（采纳）：加“冻结核对与 unlink 之间改动的文件留下”一例。
+- 低（都采纳）：L1、L2 改本记录与 PR 正文；L3 存根文件的 SHA-256 记进状态，`audit --local` 比对；L5 手工第 6 步注明空清单跳过；L6 `--dest` 恢复链接的 mtime；L7 恢复时比 MD5；L8 `DEPLOY.md` 第 0 波写引用扫描的计时与超过 15 分钟的做法；L9 canary 先 `--until stub`；L10 `selftest --remote` 调用 `gcloud storage hash` 并与 describe 比对、计时；L11 改写法：解释器的绝对路径不写进包装首行（那样已装文件与 `SHA256SUMS` 不符），包装改为 `/bin/sh`，运行旁边安装时建的 `python3` 链接，`doctor` 核对它；L12 本节与[检查](#检查)照最终 head 重写。
+- 设计稿第 2 版报告“不在本次范围内的问题”第 2、3 条：`DEPLOY.md` 第 6 节与 README 照实写“会话不执行 `rm`，`gc-report` 打印的 `rm` 只由负责人执行”与 OD-D472（维护 PR，回答登 OD-D）；设计稿不改。
 
 ## 合并后要做的事
 
 由项目会话（OD-D472）做，每一步照 [`DEPLOY.md`](../../../tools/archive-offload/DEPLOY.md)：
 
-1. 一次性设置命令先给负责人看，同意后由负责人执行；DD-310 的做法同时问。
+1. 一次性设置命令（含 OD-D476 的建角色与桶级绑定）先给负责人看，同意后由负责人执行。
 2. 部署到项目组的 `artifacts/archive-offload/`（核对 `SHA256SUMS` 后整文件改名替换），写 `recipients.txt` 与 `site.toml`。
 3. 第 0 波（0.1–0.13）全部通过；canary（`disk-cleanup/20261027T060200Z`）；之后逐波回填，每波一个问题，回答登 OD-D。
 4. 设计第 8.2 节的项目组规则改动，canary 之后经负责人批准。
@@ -88,4 +96,4 @@ Repository 盘上的清理归档共 93.6 GiB（OD-D468 题面），都是唯一�
 
 ## 告知
 
-本 PR 改共享页面 `README.md` 与 `progress/projects/koine-0.3.md`。照 [koine 交付计划](../../../plans/koine.md#任务行与执行)的“共享页面的改动”，开 PR 时与合并之前由项目会话告知 krepi、kalyx、kosmo、kyto 与 krino 的项目会话：根 README 的目录表多一行，规则不变，各项目正在写的记录不受影响。
+本 PR 改共享页面 `README.md` 与 `progress/projects/koine-0.3.md`（OD-D468–OD-D472、OD-D476，DD-314）。照 [koine 交付计划](../../../plans/koine.md#任务行与执行)的“共享页面的改动”，开 PR 时与合并之前由项目会话告知 krepi、kalyx、kosmo、kyto 与 krino 的项目会话：根 README 的目录表多一行，规则不变，各项目正在写的记录不受影响。
