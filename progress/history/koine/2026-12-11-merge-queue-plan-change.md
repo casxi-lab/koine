@@ -14,7 +14,7 @@ resolves: [OD-D460, OD-D461]
 
 ## 问题
 
-规则集 27544034 的必过检查 `check` 开着“合并前必须跟上 main”（`strict_required_status_checks_policy: true`，2026-12-11 读，项目组工件目录 `doc-governance-2026-11-17/koine-03/merge-queue/raw/ruleset-27544034.json`，SHA-256 `cf6e414f0635edada044135fcc2483d846039b5f2e97d504f91b3c26c7d335ee`），流程页照它写：“开出之后把 main 合进分支、不强推，重跑检查再合并”（`koine@4fd8f8db:plans/koine.md:107`，`koine@4fd8f8db:plans/koine-0.3.md:94`）。`check` 自 2026-12-09 起约 15 分钟，每次 main 前进，开着的 PR 都要再合 main、再跑一次。
+规则集 27544034 的必过检查 `check` 开着“合并前必须跟上 main”（`strict_required_status_checks_policy: true`；2026-12-11 的回读在项目组工件目录 `doc-governance-2026-11-17/koine-03/merge-queue/raw/ruleset-27544034.json`，SHA-256 `cf6e414f0635edada044135fcc2483d846039b5f2e97d504f91b3c26c7d335ee`），流程页照它写：“开出之后把 main 合进分支、不强推，重跑检查再合并”（`koine@4fd8f8db:plans/koine.md:107`，`koine@4fd8f8db:plans/koine-0.3.md:94`）。`check` 自 2026-12-09 起约 15 分钟，每次 main 前进，开着的 PR 都要再合 main、再跑一次。
 
 量度（OD-D460；报告 `koine-03/merge-queue/measure-report.md`，SHA-256 `1e7179edf14d0d159dc3d8816ed7cd961be265fa966a5cb789a647b44c6ae966`；GitHub 只用 GET）：窗口内 420 个合并的 PR，自 12-09T00:42Z 起的 87 个中 28 个（32%）在通过检查之后被迫重跑（13 个两次以上）；追赶运行与因合 main 被取消的运行约 1,143 runner 分钟，占这段 PR 运行分钟的 34%；多等合计 688–1,397 分钟；会话开出 PR 之后手工合 main 155 次；140 次追赶运行失败 0 次。模拟合并队列（并行 3、每组合并 1）：约 1,267 runner 分钟，进队到合并中位约 15.4 分钟、p90 约 17.2 分钟。
 
@@ -29,21 +29,20 @@ resolves: [OD-D460, OD-D461]
 
 - 改的是交付计划的执行规则与共用判据 SC 的合并做法，是 TS-06 的计划变更；ADR 是决策任务的交付物，这次没有任务行，做法由负责人以 OD-D461 直接定。
 - 先例：OD-D22 以计划变更把 ADR-0054 决策 8 的“变基合并”改为“开出之后把 main 合进分支”，没有写 ADR（[计划变更](2026-11-21-findings-plan-change.md)）；规则集加“须经 PR”时，负责人选的是给 ADR-0076 加注记（OD-D372）。
-- [ADR-0086](../../../docs/decisions/0086-koine-single-gate.md) 决策 5 的字面（必过检查只有 `check`）不变。[ADR-0076](../../../docs/decisions/0076-koine-ledger-task-board.md) 决策 8 的“main 的规则集不变”（`koine@4fd8f8db:docs/decisions/0076-koine-ledger-task-board.md:107`）不再成立，照 `koine@4fd8f8db:atlas/deploy/README.md:430` 的“gets a note there, or an ADR of its own”取注记，写法同该 ADR 对 OD-D375 计划变更的注记。[元数据](../../../docs/governance/metadata.md#adr) 的注记规则只管 ADR 之间的关系，不要求注记。ADR-0086 的注记（决策 4 的作业另在队列中运行）是设计定，审阅可删。
+- [ADR-0086](../../../docs/decisions/0086-koine-single-gate.md) 决策 5 的字面（必过检查只有 `check`）不变。[ADR-0076](../../../docs/decisions/0076-koine-ledger-task-board.md) 决策 8 的“main 的规则集不变”（`koine@4fd8f8db:docs/decisions/0076-koine-ledger-task-board.md:107`）不再成立，照 `koine@4fd8f8db:atlas/deploy/README.md:430`（“gets a note there, or an ADR of its own”）加注记，写法同它对 OD-D375 计划变更的注记；[元数据](../../../docs/governance/metadata.md#adr) 的注记规则只管 ADR 之间，不要求这条。ADR-0086 的注记（决策 4 的作业另在队列中运行）是设计定，审阅可删。
 
 ## 变更
 
 | 位置 | 原文 | 改为 | 批准 |
 | --- | --- | --- | --- |
-| 交付计划“共享页面的改动”（`koine@4fd8f8db:plans/koine.md:107`） | 开出之后把 main 合进分支、不强推，重跑检查再合并 | 开出之后不强推，检查与审查都过后（要负责人批准的在批准之后）以 `gh pr merge <n> -R casxi-lab/koine --merge --match-head-commit <head 的完整 SHA>` 进队，队列在 main 加上排在前面的 PR 上再跑 `check`、通过后合并；只在有文本冲突，或 PR 自身的 `check` 要读 main 上后来的提交才能通过（如修好的门、改过的登记表）时把 main 合进分支；“合并前”告知读作进队之前；规则集写入并回读之前照旧 | OD-D461；括注“要负责人批准的”与合 main 的第二种情形为设计定 |
-| 同页“合并”（`:109`） | GitHub 仓库设置的 0.3 一项；“PR 照现行做法以合并提交合并” | 0.3 一项加“OD-D461 的合并队列”；写入并回读之后合并都经队列，命令照上一条，不改共享页面的 PR 同样，方式为合并提交（MERGE），每组 1 个 | OD-D461 |
-| 0.3 阶段计划 SC 第 5 条（`koine@4fd8f8db:plans/koine-0.3.md:94`） | 开出之后把 main 合进分支、不强推，重跑检查再合并 | 开出之后不强推，照交付计划“共享页面的改动”一条经合并队列合并，“合并前再告知”读作进队之前；写入并回读之前照旧 | OD-D461 |
-| `koine@4fd8f8db:CONTRIBUTING.md:132` | 作业读测试合并提交（第一父为 main 的头）；PR 在它通过之后合并 | 另写合并队列中读队列的合并提交（第一父为 main 的头或排在前面的一项）、`git diff --check` 为第一父到所读的提交；PR 通过之后进队、队列中也通过才合并；`repo-missing` 使队列中的运行失败时重新进队 | 规则推出 |
-| `koine@4fd8f8db:docs/governance/metadata.md:46`（门读什么） | PR 上为测试合并提交对 main，推送时为合并提交对前一个 main 提交 | 加“合并队列中为队列建的合并提交对 main 或排在前面的一项” | 规则推出 |
-| `.github/workflows/check.yml` | 触发 `pull_request`、`push` | 加 `merge_group`（`checks_requested`，`main`）；页首、并发组与 `git diff --check` 一步的注释写合并队列中的读法（并发组按提交、不取消；`event.before` 为空，走 `base=HEAD^1`）；作业名、runner、时限与步骤不变（ADR-0086） | OD-D461 |
-| `koine@4fd8f8db:.github/workflows/atlas-image.yml:7–9` | 每个合并提交都有自己的镜像 | 补一句：不在队列中运行，队列每组只合 1 个，每个合并提交仍各有一次推送 | 规则推出 |
-| 台账的定时复核（`atlas/ledger/review/review.ts`、测试、`atlas/README.md` 复核第 5 项） | 预期的分支：main、ledger、指向 PR head 的 | 另加名字以 `gh-readonly-queue/` 开头的队列临时分支（常量 `MERGE_QUEUE_PREFIX`，只这一前缀） | OD-D461；前缀为项目会话所定 |
-| `atlas/ci/main.ts`、`atlas/ci/ledger-refs.ts`、`atlas/extractor/gate.ts`、`atlas/extractor/ledger-quality.ts` 的注释与 `atlas/README.md` 对应三处 | 只写 PR 的测试合并提交与推送 | 补合并队列的合并提交：第一父为 main 的头或排在前面的一项；逻辑不改 | 规则推出 |
+| 交付计划“共享页面的改动”（`koine@4fd8f8db:plans/koine.md:107`） | 开出之后把 main 合进分支、不强推，重跑检查再合并 | 检查与审查都过后（要负责人批准的在批准之后）以 `gh pr merge <n> -R casxi-lab/koine --merge --match-head-commit <head 的完整 SHA>` 进队，队列在 main 加上排在前面的 PR 上再跑 `check`、通过后合并；只在有文本冲突，或 PR 自身的 `check` 要读 main 上后来的提交才能通过时合 main；“合并前”告知读作进队之前；写入并回读之前照旧 | OD-D461；括注与合 main 的第二种情形为设计定 |
+| 同页“合并”（`:109`） | PR 照现行做法以合并提交合并 | 仓库设置的 0.3 一项加“OD-D461 的合并队列”；写入并回读之后都经队列，方式为合并提交（MERGE），每组 1 个 | OD-D461 |
+| 0.3 阶段计划 SC 第 5 条（`koine@4fd8f8db:plans/koine-0.3.md:94`） | 同第 1 行原文 | 照交付计划那一条经合并队列合并，“合并前再告知”读作进队之前；写入并回读之前照旧 | OD-D461 |
+| `koine@4fd8f8db:CONTRIBUTING.md:132`、`koine@4fd8f8db:docs/governance/metadata.md:46` | 作业与门只写 PR 的测试合并提交与推送 | 加队列的合并提交（第一父为 main 的头或排在前面的一项）；CONTRIBUTING 另写进队、队列中也通过才合并，`repo-missing` 时重新进队 | 规则推出 |
+| `.github/workflows/check.yml` | 触发 `pull_request`、`push` | 加 `merge_group`（`checks_requested`，`main`）；注释写队列中的读法：并发组按提交、不取消，`git diff --check` 走 `base=HEAD^1`；作业名、runner、时限与步骤不变（ADR-0086） | OD-D461 |
+| `koine@4fd8f8db:.github/workflows/atlas-image.yml:7–9` | 每个合并提交都有自己的镜像 | 补：不在队列中运行，每组只合 1 个，每个合并提交仍各有一次推送 | 规则推出 |
+| `atlas/ledger/review/review.ts`、其测试与 `atlas/README.md` 复核第 5 项 | 预期 main、ledger 与指向 PR head 的分支 | 另预期名字以 `gh-readonly-queue/` 开头的队列临时分支（常量 `MERGE_QUEUE_PREFIX`，只此前缀） | OD-D461；前缀为项目会话所定 |
+| `atlas/ci/main.ts`、`atlas/ci/ledger-refs.ts`、`atlas/extractor/gate.ts`、`atlas/extractor/ledger-quality.ts` 的注释与 `atlas/README.md` 三处 | 只写 PR 的测试合并提交与推送 | 补队列的合并提交；逻辑不改 | 规则推出 |
 | ADR-0076、ADR-0086 的“后续变更” | — | 各加一条注记，正文不改 | OD-D461；ADR-0086 一条为设计定 |
 | [0.3 阶段状态](../../projects/koine-0.3.md) | — | “已决定”加 OD-D460、OD-D461；更新时间 | 规则推出 |
 
@@ -83,7 +82,13 @@ SC 第 5 条由 `koine/0.3/C00/T00`–`koine/0.3/C00/T04` 的 D6（“按共用�
 
 ## 检查
 
-〔待填〕
+读数取自 koine@`4e409c68`，之后只改了 `atlas/` 中注释与 README 的折行和本记录的“变更”“检查”两节；最终 head 上的全部读数（含全量 vitest 与 ci-extract）写在 PR 正文。重任务都经 `heavy.sh`。
+
+- `git diff --check origin/main...HEAD`：无输出。
+- `npm run typecheck` 与 `npx vitest run tests/ledger/review.test.ts`（15 例）：通过。
+- 三个工作流以 `atlas/` 的 `yaml` 2.9.1 解析通过（本机没有 PyYAML 与 actionlint）。
+- `--worktree` 数据包：error、warning、`gate-*`、`active-slot-mismatch`、`next-step-shape`、`link-*` 为 0；本记录只有 info `record-size`；OD-D460、OD-D461 为 decided、不带任务、决定者为本记录。任务表、依赖与推进队列都不改，护栏 9 的依赖图不变。
+- merge-tree：对 origin/main 无冲突；koine 没有开着的 PR；对 `koine/maint-e2e-smoke` 的本地 head koine@`0b022a04`（未推送）在状态页“已决定”冲突一处（它的 OD-D459 对本记录的两行），按编号两边各取。
 
 ## 审查
 
