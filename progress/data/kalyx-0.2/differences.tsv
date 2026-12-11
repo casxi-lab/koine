@@ -464,3 +464,27 @@ vectors/root_calls.tsv	real_series_77	kalyx/0.2/F02/T04	-	ok series(x, center: 1
 vectors/root_calls.tsv	real_series_79	kalyx/0.2/F02/T04	-	ok series(x, center: 1, order: 3; coefficients: [0: 1, 1: 1]; O((x-(1))^3); source: x where and(x >= -1, x <= 1) assuming {x:real})	ok series(x, center: 1, order: 3; unevaluated) where and(x <= 1, x >= -1) assuming {x: real}	CD-61	-
 vectors/root_calls.tsv	real_series_80	kalyx/0.2/F02/T04	c4	ok series(x, center: 1, order: 3; coefficients: [0: 1, 1: 1/3, 2: -1/9]; O((x-(1))^3); source: (x)^(1/3) assuming {x:real})	NonIntegerExponent	-	-
 vectors/root_calls.tsv	real_series_81	kalyx/0.2/F02/T04	c4	ok series(x, center: 1, order: 3; coefficients: [0: 1, 1: y, 2: (1/2*((y)^(2) + (-1*y)))]; O((x-(1))^3); source: (x)^(y) where is_nonzero(x) assuming {x:real})	NonIntegerExponent	-	-
+vectors/cli_cases.tsv	algebra/alg-root-rejects-missing-real-root	kalyx/0.2/F06/T01	c2	InvalidBinding	OutsideDomain	-	-
+vectors/cli_cases.tsv	algebra/alg-root-rejects-negative-index	kalyx/0.2/F06/T01	c2	Syntax	OutsideDomain	-	-
+vectors/root_calls.tsv	none_substitute_neg_8_38	kalyx/0.2/F02/T02	-	ok rootn(-8, 3)	ok exp(log(rootn(-8, 3)))	CD-61	-
+vectors/root_calls.tsv	none_substitute_neg_8_47	kalyx/0.2/F02/T02	-	ok 1	Syntax	CD-63	-
+vectors/root_calls.tsv	none_substitute_neg_8_48	kalyx/0.2/F02/T02	-	ok 0	Syntax	CD-63	-
+vectors/root_calls.tsv	none_substitute_neg_8_55	kalyx/0.2/F02/T02	c1	Unsupported	ok rootn(-8, y) where and(y >= 1, is_integer(y))	-	-
+vectors/root_calls.tsv	none_substitute_neg_8_64	kalyx/0.2/F02/T02	-	OutsideDomain	Syntax	CD-65	-
+vectors/root_calls.tsv	none_substitute_neg_8_68	kalyx/0.2/F02/T02	-	ok cos(-8)	ok cos(-8 + 2*pi)	CD-61	-
+vectors/root_calls.tsv	none_substitute_neg_8_69	kalyx/0.2/F02/T02	-	ok tan(-8) where is_nonzero(cos(-8))	ok -tan(8) where cos(8) != 0	CD-60	-
+vectors/root_calls.tsv	none_substitute_neg_8_76	kalyx/0.2/F02/T02	-	ok -8	ok log(exp(-8))	CD-61	-
+vectors/root_calls.tsv	none_substitute_neg_8_77	kalyx/0.2/F02/T02	-	ok -8	ok exp(log(-8))	CD-61	-
+vectors/root_calls.tsv	none_substitute_neg_8_80	kalyx/0.2/F02/T02	c4	ok (-8)^(1/3)	NonIntegerExponent	-	-
+vectors/root_calls.tsv	none_substitute_neg_8_81	kalyx/0.2/F02/T02	c4	ok (-8)^(y)	NonIntegerExponent	-	-
+vectors/root_calls.tsv	real_substitute_neg_8_38	kalyx/0.2/F02/T02	-	ok rootn(-8, 3)	ok exp(log(rootn(-8, 3)))	CD-61	-
+vectors/root_calls.tsv	real_substitute_neg_8_47	kalyx/0.2/F02/T02	-	ok 1	Syntax	CD-63	-
+vectors/root_calls.tsv	real_substitute_neg_8_48	kalyx/0.2/F02/T02	-	ok 1	Syntax	CD-63	-
+vectors/root_calls.tsv	real_substitute_neg_8_55	kalyx/0.2/F02/T02	c1	Unsupported	ok rootn(-8, y) where and(y >= 1, is_integer(y))	-	-
+vectors/root_calls.tsv	real_substitute_neg_8_64	kalyx/0.2/F02/T02	-	OutsideDomain	Syntax	CD-65	-
+vectors/root_calls.tsv	real_substitute_neg_8_68	kalyx/0.2/F02/T02	-	ok cos(-8)	ok cos(-8 + 2*pi)	CD-61	-
+vectors/root_calls.tsv	real_substitute_neg_8_69	kalyx/0.2/F02/T02	-	ok tan(-8) where is_nonzero(cos(-8))	ok -tan(8) where cos(8) != 0	CD-60	-
+vectors/root_calls.tsv	real_substitute_neg_8_76	kalyx/0.2/F02/T02	-	ok -8	ok log(exp(-8))	CD-61	-
+vectors/root_calls.tsv	real_substitute_neg_8_77	kalyx/0.2/F02/T02	-	ok -8	ok exp(log(-8))	CD-61	-
+vectors/root_calls.tsv	real_substitute_neg_8_80	kalyx/0.2/F02/T02	c4	ok (-8)^(1/3)	NonIntegerExponent	-	-
+vectors/root_calls.tsv	real_substitute_neg_8_81	kalyx/0.2/F02/T02	c4	ok (-8)^(y)	NonIntegerExponent	-	-
