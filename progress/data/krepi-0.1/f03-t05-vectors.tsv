@@ -1,0 +1,34 @@
+id	source	test	case	entries	contract	note
+as-01	casxi-system@ec8305c:src/arch/aarch64/asid/tests.rs:4	pool_reserves_zero_and_enforces_capacity	重放	Asids	AS:1227	-
+as-02	casxi-system@ec8305c:src/arch/aarch64/asid/tests.rs:12	invalidation_failure_retains_lease_until_successful_retry	重放	Asids	AS:1228	行为变化：失败的失效是没有跟 release 的计划（AS:1195–1199）
+as-03	casxi-system@ec8305c:src/arch/aarch64/asid/tests.rs:45	invalid_tokens_never_invoke_invalidation	重放	Asids	AS:1229	-
+as-04	casxi-system@ec8305c:src/arch/aarch64/asid/tests.rs:79	exhausted_generations_never_wrap_or_prevent_other_slots_from_allocating	重放	Asids	AS:1230	测试设置代次
+as-05	casxi-system@ec8305c:src/arch/aarch64/asid/tests.rs:94	full_eight_bit_asid_range_is_available	重放	Asids	AS:1231	-
+as-06	casxi-system@ec8305c:src/arch/aarch64/asid/tests.rs:104	zero_capacity_is_invalid	重放	Asids	AS:1232	行为变化：AsidCapacity 取代 panic（AS:1200–1203）
+as-07	casxi-system@ec8305c:src/arch/aarch64/asid/tests.rs:110	capacity_cannot_exceed_eight_bit_asids	重放	Asids、check_processes	AS:1233	行为变化同 as-06
+as-08	casxi-system@ec8305c:src/execution/tests/creation.rs:4	malformed_layout_and_asid_capacity_are_rejected_without_panics	部分	Asids	AS:1239	只留 ASID 容量 0 与 256
+as-09	casxi-system@ec8305c:src/execution/tests/creation.rs:44	every_zero_failure_rolls_back_all_pages_objects_and_asids	部分	Asids	AS:1240	只留 ASID 一半
+as-10	casxi-system@ec8305c:src/execution/tests/creation.rs:77	prepare_failure_cancels_before_scrub_and_never_publishes_metadata	部分	Asids	AS:1241	只留 ASID 一半
+as-11	casxi-system@ec8305c:src/execution/tests/creation.rs:108	quota_capacity_and_object_capacity_fail_before_touching_backing	部分	Asids	AS:1242	只留 ASID 被占时 Exhausted 且不写
+as-12	casxi-system@ec8305c:src/execution/tests/creation.rs:142	out_of_memory_and_metadata_exhaustion_restore_partial_allocations	无本页用例	-	AS:1243	页属创建组件与页归属表（AS:1216）；移植记录写理由
+as-13	casxi-system@ec8305c:src/execution/tests/creation.rs:166	successful_creation_charges_all_categories_and_one_mapping_obligation	部分	Asids、TablePool	AS:1244	只留 1:1 与槽的段
+as-14	casxi-system@ec8305c:src/execution/tests/creation.rs:199	owner_generation_exhaustion_never_wraps_or_touches_backing	无本页用例	-	AS:1245	owner 标识属创建组件；移植记录写理由
+as-15	casxi-system@ec8305c:src/execution/tests/layouts.rs:20	mixed_layouts_charge_actual_pages_and_reclaim_out_of_order	部分	TablePool	AS:1255	只留段的复用与不共表
+as-16	casxi-system@ec8305c:src/execution/tests/layouts.rs:64	bad_layout_or_insufficient_quota_has_no_allocation_or_object_side_effects	无本页用例	-	AS:1256	布局与配额属创建与 VM；移植记录写理由
+as-17	casxi-system@ec8305c:src/execution/tests/layouts.rs:114	variable_allocation_failures_preserve_a_live_domain	部分	Asids、TablePool	AS:1257	-
+as-18	casxi-system@ec8305c:src/execution/tests/layouts.rs:164	failed_invalidation_retains_exact_large_charge_until_retry	部分	Asids	AS:1258	只留释放顺序
+as-19	casxi-system@ec8305c:src/execution/tests/capacity.rs:95	fourth_domain_rollback_preserves_three_live_contexts_and_all_backing	部分	Asids	AS:1268	-
+as-20	casxi-system@ec8305c:src/execution/tests/capacity.rs:177	four_domains_use_distinct_leases_and_fifth_rejection_has_no_backend_effects	部分	Asids、TablePool	AS:1269	-
+as-21	casxi-system@ec8305c:src/execution/tests/capacity.rs:243	middle_domain_reuse_invalidates_only_its_lease_and_preserves_three_survivors	部分	Asids、TablePool	AS:1270	-
+as-22	casxi-system@ec8305c:src/userspace/tests.rs:8	empty_buffers_do_not_require_an_address_or_valid_bounds	重放	check_range	AS:1279	-
+as-23	casxi-system@ec8305c:src/userspace/tests.rs:16	lower_boundary_is_inclusive	重放	check_range	AS:1280	-
+as-24	casxi-system@ec8305c:src/userspace/tests.rs:31	upper_boundary_is_exclusive_but_an_end_may_equal_it	重放	check_range	AS:1281	-
+as-25	casxi-system@ec8305c:src/userspace/tests.rs:50	address_addition_must_not_wrap	重放	check_range	AS:1282	-
+as-26	casxi-system@ec8305c:src/userspace/tests.rs:60	transfer_limit_is_inclusive	重放	check_range	AS:1283	-
+as-27	casxi-system@ec8305c:src/userspace/tests.rs:75	length_limit_takes_precedence_over_invalid_addresses	重放	check_range	AS:1284	-
+as-28	casxi-system@ec8305c:src/userspace/tests.rs:89	nonempty_buffers_fail_with_a_zero_limit	重放	check_range	AS:1285	-
+as-29	casxi-system@ec8305c:src/userspace/tests.rs:97	crossing_a_page_boundary_is_a_valid_address_interval	重放	check_range	AS:1286	-
+as-30	casxi-system@ec8305c:src/userspace/tests.rs:108	high_addresses_are_preserved_without_truncation	重放	check_range	AS:1287	-
+as-31	casxi-system@ec8305c:src/userspace/tests.rs:128	empty_or_reversed_windows_reject_nonempty_buffers	重放	check_range	AS:1288	-
+as-32	casxi-system@ec8305c:src/arch/aarch64/address.rs:36	direct_spans_preserve_high_pa_and_reject_range_wrap	无本页用例	-	AS:1294	属 page_tables::direct_address；对应 krepi 已有测试 kernel/src/page_tables/tests/kinds.rs:56；移植记录写明，PT:513–516 的互指一并改正
+as-33	casxi-system@ec8305c:src/arch/aarch64/address.rs:49	both_walk_regions_have_matching_policies_and_ttbr0_asids	无本页用例	-	AS:1295	属 krepi_arch::mmu::enable 的 TCR_EL1；对应测试在批 1 核定（候选 kernel/arch/src/mmu/tests.rs:23）；移植记录写明
