@@ -9,7 +9,7 @@ resolves: [DD-318, DD-319, DD-327, DD-328, OD-D483, OD-D484, OD-D497, OD-D498, O
 
 - 日期/时区：2026-12-11（America/Los_Angeles）。
 - 依据：DD-318、DD-319 由 koine#1179 登记（[koine 0.3 状态](../../projects/koine-0.3.md#已处置)）；DD-327、DD-328 与 `retention_field` 来自第 0 波（见[第 0 波读数](#第-0-波读数)），DD-328 的取舍由负责人 OD-D499、OD-D500 定。维护 PR：写作（先后 2 名）、复核 1（OD-D327），改正之后核对 1；不对应任务行、不占活动位、不计入预算，由项目会话（OD-D472）合并；不写 ADR，规则与 CI 不改。
-- 执行：分支 `koine/maint-archive-offload-w0fix`，基点 koine@`16258b92`（koine#1179 的合并），写作中两次合入 main（koine@`0944598e`、koine@`ad593a2d`）。写作者 2 名（都是 opus，推理等级 xhigh），都先用 Skill 工具调用 `koine-line`、`koine-impl-pr` 与 `koine-record`：写作 1 修 DD-318、DD-319、DD-327，DD-328 照派单停在设计、交回题稿（派单 `doc-governance-2026-11-17/koine-03/takeover-20261206/archive-offload-w0fix-writer-prompt.md`，SHA-256 `cbf44077fc2d1eaee963e3a7cbb0660811ac1063658ca478171b456d029b0034`）；负责人定 OD-D499、OD-D500 之后写作 2 实现 DD-328（同目录 `archive-offload-w0fix-writer2-prompt.md`，SHA-256 `eacf88717880e6e425c1dd1810d40e86bbaf5f2f31ebe2998f8c6a628e05786e`）。原始输出在项目组工件目录 `doc-governance-2026-11-17/koine-03/archive-offload/`（不入库，下称工件目录）的 `w0fix/`。
+- 执行：分支 `koine/maint-archive-offload-w0fix`，基点 koine@`16258b92`（koine#1179 的合并），其间三次合入 main（koine@`0944598e`、koine@`ad593a2d`、koine@`ad61e87a`）。写作者 2 名（都是 opus，推理等级 xhigh），都先用 Skill 工具调用 `koine-line`、`koine-impl-pr` 与 `koine-record`：写作 1 修 DD-318、DD-319、DD-327，DD-328 照派单停在设计、交回题稿（派单 `doc-governance-2026-11-17/koine-03/takeover-20261206/archive-offload-w0fix-writer-prompt.md`，SHA-256 `cbf44077fc2d1eaee963e3a7cbb0660811ac1063658ca478171b456d029b0034`）；负责人定 OD-D499、OD-D500 之后写作 2 实现 DD-328（同目录 `archive-offload-w0fix-writer2-prompt.md`，SHA-256 `eacf88717880e6e425c1dd1810d40e86bbaf5f2f31ebe2998f8c6a628e05786e`）。原始输出在项目组工件目录 `doc-governance-2026-11-17/koine-03/archive-offload/`（不入库，下称工件目录）的 `w0fix/`。
 
 ## 第 0 波读数
 
@@ -34,43 +34,34 @@ resolves: [DD-318, DD-319, DD-327, DD-328, OD-D483, OD-D484, OD-D497, OD-D498, O
 
 ## 改法
 
-DD-318、DD-319、DD-327 的工具与测试改于 koine@`4342aab4`，README、RECOVERY 与 `SHA256SUMS` 改于 koine@`fb5b5df2`，表中行号钉在 koine@`fb5b5df2` 的 `tools/archive-offload/archive-offload.py` 上；删除的判定与守卫都不变。
+DD-318、DD-319、DD-327 改于 koine@`4342aab4`（工具与测试）与 koine@`fb5b5df2`（文档与 `SHA256SUMS`），DD-328 改于 koine@`8a6c787c` 与 koine@`1824dfa0`（同上），复核 1 之后的改正见[审查](#审查)；逐项的改法与测试见 koine#1185 正文的 Changes 一节，这里只留要点。行号钉在 `tools/archive-offload/archive-offload.py`，DD-328 在 koine@`8a6c787c`，其余在 koine@`fb5b5df2`。删除的判定与守卫都不变。
 
 | 件 | 改动 |
 | --- | --- |
-| DD-318 | `finish` 在子进程退出、stderr 读完之后关闭 stdout 与 stderr 的管道（`close_pipes`，:284–298）。同类两处一并改：`kill_quietly` 在杀掉之后也关（连同 stdin，:301–313）；`run_inner` 读完 heavy.sh 的 stderr 即关（:776–782） |
-| DD-319 | `read_jsonl` 与 `bad_line_message`（:220–258）逐行读，某行不是 JSON 对象就抛 `BadLogLine`（既是 `Fail` 也是 `ValueError`，:100–102，`audit --remote` 照旧把读不了的存根日志记作问题），报出文件、行号与该行起始字节：没有换行的末行写明是写到一半被打断，给出要截到的字节数（`head -c`）与 RECOVERY 的一节；其他坏行写明交负责人。不静默修复，不跳过。RECOVERY 新加“A half-written log line”一节：先留副本，截到所报的字节，再跑；README 的 Failures 一节加一条 |
-| DD-327 | `selftest` 在建好的工作目录的真实路径下做（`real_on_volume`，:610–616、:4567–4571），同真实批次经 `batch_real` 取真实路径。逐处核对了 `O_NOFOLLOW_ANY`（只在 `DirChain`，:1157）与 `DirChain` 的每个调用者：`scan_batch`、`read_rel`、`pack_part`、冻结核对与删除（`freeze_check`、`remove_payload`、`remove_empty_dirs`）的根都取自 `batch_real`；`compare_tree` 由 `deep_part` 传入 `batch_real`；恢复（`Extractor`）只对目标根用 `O_NOFOLLOW`，不查路径上的链接；只有 `selftest_pack` 用了经链接的路径 |
-| `retention_field` | `archive-offload.toml` 写 `retention_field = "per_object_retention"`（OD-D498）；`bucket_problems` 不改，配置了字段名就只读这一个字段 |
-| 版本与清单 | `VERSION` 改为 1.0.1（README 没写版本号的规矩，只改了修复，取补丁号）；`SHA256SUMS` 照 DEPLOY 第 0 节第 2 条所列五个文件重算 |
+| DD-318 | `finish` 在子进程退出、stderr 读完之后关 stdout 与 stderr 的管道（`close_pipes`，:284–298），同类的 `run_inner` 读完 heavy.sh 的 stderr 即关（:776–782）。出错路径的 `kill_quietly` 照 1.0.0 只杀、只收，不关：另一线程还在读的管道，关时要等读返回，被杀的子进程留下拿着管道的孙进程就一直等（复核 1 R1） |
+| DD-319 | `read_jsonl` 逐行读，不是 JSON 对象的行抛 `BadLogLine`（:100–102、:220–258），报出文件、行号与起始字节，缺换行的末行另给要截到的字节数；不修复、不跳过。RECOVERY 新加“A half-written log line” |
+| DD-327 | `selftest` 在工作目录的真实路径下做（`real_on_volume`，:610–616、:4567–4571）。`O_NOFOLLOW_ANY` 只在 `DirChain`（:1157），逐处核对了它的调用者：根都取自 `batch_real`，只有 `selftest_pack` 经链接；恢复（`Extractor`）只对目标根用 `O_NOFOLLOW` |
+| `retention_field` | `archive-offload.toml` 写 `retention_field = "per_object_retention"`（OD-D498）；`bucket_problems` 不改 |
+| DD-328 | 新命令 `regen --object NAME --old GEN [--approval FILE]`（:4587–4854）只认工具记过的对象，`GEN` 须是顺着对照的当前号；以服务账号核大小、MD5、CRC32C、`sha256` 元数据与名字里的 SHA-256、`attempt`、`plan-sha256`、ARCHIVE、不拼接，再按新号全量回读（V3）；任一不符什么都不记。谁定照 OD-D499（另：状态文件不含其尝试的存根也要负责人，`packed`、`uploaded` 与 `name_taken` 不映射），要负责人的没给回答文件就写题面、退出 3，回答文件逐项绑定批次、尝试、对象、新旧号与 SHA-256；只追加照 OD-D500。读云端的各处顺着对照（`GenMap`，:699–759，冲突或成环就停），批准核对与冻结核对只跟带批准的对照，`gc-report` 保护整条链 |
+| 版本与清单 | `VERSION` 改为 1.0.1（只改了修复，取补丁号）；`SHA256SUMS` 照 DEPLOY 第 0 节第 2 条所列五个文件重算 |
 
-写作 1 的测试加 12 例：根经链接的沙箱中 `selftest` 的本机部分（DD-327 的回归）、链接本身与整轮外移（打包、V4 全查、冻结核对、删除、`pin` 原地恢复、`audit --local`）；`finish` 与 `kill_quietly` 关管道，进程内 `selftest --remote` 不再有 `ResourceWarning`；坏行三例单元与一例集成（存根 `events.jsonl` 末尾半行：`run` 停下不删、`audit --remote` 报出，照 RECOVERY 的命令截掉后外移做完）；配置的保留字段与随附配置的读法。
-
-DD-328 照 OD-D499、OD-D500 改于 koine@`8a6c787c`（工具、假 gcloud 与测试）与 koine@`1824dfa0`（README、RECOVERY、DEPLOY、`SHA256SUMS`），行号钉在 koine@`8a6c787c`：
-
-- 新命令 `regen --object NAME --old GEN [--approval FILE]`（:4587–4854）只认工具记过的对象（状态文件的当前与作废尝试、存根的收据与收据对象、`_meta`、测试对象），`GEN` 须是顺着对照的当前号。以服务账号核对：旧号已不在，名字另有没用过的活号；大小、MD5、CRC32C 与记下的相同；`sha256` 元数据与名字里的 SHA-256 等于记下的（测试对象的旧行没有时取对象自己的元数据）；批次对象的 `attempt`、`plan-sha256` 相同；ARCHIVE，不拼接；最后按新号全量回读（V3）定同一份字节。任一不符就什么都不记，`log/events.jsonl` 记 `regen-refused`。
-- 谁定（OD-D499）：`verified`、`approved`、`stubbed`、删了一部分的批次与状态文件不含其尝试的存根，要负责人的回答文件（schema `casxi.archive-offload.generation-approval.v1`，逐项绑定批次、尝试、对象、新旧号与 SHA-256），没给就写题面、退出 3、不记；已删完、`kept_local`、`restored`、作废尝试、`_meta` 与测试对象核对后直接记，提示告诉负责人；`packed`、`uploaded` 的尝试与 `name_taken` 不映射（重新 plan）。
-- 只追加（OD-D500）：`log/generations.jsonl`，属于存根所记尝试的另写进存根 `offload/events.jsonl`（写存根时抄进已有的）。收据、`OFFLOADED.md` 与索引不改；`OFFLOADED.md` 的模板加一句 generation 会变、看哪里（现在没有存根）。
-- 顺着对照（`GenMap`，:699–759，冲突或成环就停）：批准核对与冻结核对（每一跳要带负责人批准）、V3、V4、`restore`、`where`、`drill`、`audit --remote`、`gc-report`（保护整条链，作废尝试与测试对象按当前号印删除命令）。批准核对记的仍是身份号，另加 `live_generation`，删除集合不变；对象不在时报错写出活号与 `regen` 命令。
-- 测试对象行加记 SHA-256、MD5、字节与 CRC32C；假 gcloud 的 `restore` 改为换新 generation。README 加“Restored objects”一节、改 Failures，命令表补 `regen` 与 `audit --remote --include-test`（低级观察）；RECOVERY 写会变与 `generation` 行；DEPLOY 0.13 写 `regen`。版本仍为 1.0.1。
-
-写作 2 的测试加 5 例（各项拒绝；外移完后直接记与各处跟随，两次恢复成链，没有状态文件时由存根认收据对象；存根之后的批准，手写无批准的对照被冻结核对拒；`uploaded` 拒绝、作废尝试与 `_meta`；`GenMap` 单元），跟改 2 例（批准核对时对象不在；第 0 波软删除演练）。
+测试：写作 1 加 12 例，写作 2 加 5 例、跟改 2 例（各件的回归，列在 koine#1185 正文），改正加 4 例、改 1 例（见[审查](#审查)）。
 
 ## 检查
 
-日志在工件目录 `w0fix/logs/`；工具测试在导出副本中跑（写作 1 `w0fix/snap-fb5b5df2/`，写作 2 `w0fix/snap-w2a/`），`TMPDIR` 在工件目录下。
+日志在工件目录 `w0fix/logs/`（写作 1、2）与 `w0fix/fixer/logs/`（改正）；工具测试都在导出副本中跑，`TMPDIR` 在工件目录下。
 
 | 检查 | 结果 |
 | --- | --- |
-| `git diff --check origin/main...HEAD` | 无输出（main koine@`ad593a2d`） |
-| 工具测试全跑：经 heavy.sh `--short`（派单），`-W default` | 写作 1：93 例全过，730.7 s（`tests-full-fb5b5df2.log`，`d7989d57…`）；写作 2：98 例全过（新加 5 例），868.8 s（`tests-full-w2a.log`，`a07d8191…`）；都无 `ResourceWarning` |
-| 反证：变异体各去掉一处修复 | 都被杀。写作 1 的 5 个（`mut/summary.txt`，`cb0e8971…`）：去掉 `real_on_volume`、`finish` 或 `kill_quietly` 不关管道、旧 `read_jsonl`、随附配置不写字段。写作 2 的 5 个（`mut2/summary.txt`，`33549e06…`）：`regen` 不做 V3、冻结核对放过未批准的对照、`restore` 不顺对照、写存根时不抄已有对照，各 1 例失败；未删完的批次当作会话直接记，3 例失败 |
-| `selftest` 本机部分与 DD-327 的回归 | 以命令行在测试沙箱自建的状态目录中跑（`selftest-cli.log`）：根经链接时 1.0.0 在 `selftest_pack` 照第 0 波报 Errno 62（koine@16258b92:tools/archive-offload/archive-offload.py:1095），1.0.1 通过；根不经链接时两版都通过 |
-| `ci-extract`（`heavy.sh --short`）：模拟合并 koine@`b62454c4`，第一父 main koine@`ad593a2d`，第二父 koine@`d3ff5e24` | 退出 0；error 0；warning 5 条（`repo-missing`）与 `extractor-warnings.tsv` 相符，未登记 0、过期 0、发现编号未定义 0；没有项目读台账（`ci-extract-b62454c4.log`） |
-| 同一数据包的诊断与实体读数：本记录、状态页与工具的 README、RECOVERY、DEPLOY | 本记录只有 info `record-size`；其余无诊断；DD-318、DD-319、DD-327、DD-328 读作 resolved，DD-329 读作 open，OD-D483、OD-D484、OD-D497–OD-D500 读作本记录决定（`diagnostics-b62454c4.txt`） |
-| 提交说明 | 经 `.githooks/commit-msg` 都退出 0；没有 AI 署名（`commit-msg-check*.txt`） |
-| merge-tree | koine@`d3ff5e24` 对 main、koine#1182、koine#1183 都干净；对本地分支 `docs/koine-0.3-c00-t00-b3`、`docs/koine-0.3-c00-t01-b1`、`docs/koine-0.3-c01-t00-b1` 只在状态页冲突，双方在只追加的表的同一处加行，编号不重（`merge-tree-d3ff5e24.log`） |
-| 私有名称检索（`git log -p origin/main..HEAD` 与 PR 文件） | 新增 1,246 行与提交说明 0 处；PR 文件中的命中都已在 main 上，各文件数目相同（`private-names-d3ff5e24.txt`） |
+| `git diff --check origin/main...HEAD` | 无输出（main koine@`ad61e87a`） |
+| 工具测试全跑：经 heavy.sh `--short`，`-W default` | 都全过，都无 `ResourceWarning`：写作 1 93 例，730.7 s（`tests-full-fb5b5df2.log`，`d7989d57…`）；写作 2 98 例，868.8 s（`tests-full-w2a.log`，`a07d8191…`）；改正 102 例，727.4 s（`fixer/logs/tests-full-7d873f44.log`，`39008d92…`） |
+| 反证：变异体各去掉一处修复 | 都被杀：写作 1 的 5 个（`mut/summary.txt`，`cb0e8971…`；其中 `kill_quietly` 不关管道一个，R1 之后是现行做法）、写作 2 的 5 个（`mut2/summary.txt`，`33549e06…`）、改正的 4 个（复核的 r1–r3 与 `kill_quietly` 关管道，`fixer/logs/mut/summary.txt`，`6f41aa2a…`） |
+| `selftest` 本机部分与 DD-327 的回归 | 以命令行在沙箱的状态目录中跑（`selftest-cli.log`）：根经链接时 1.0.0 照第 0 波报 Errno 62，1.0.1 通过；不经链接时两版都通过 |
+| `ci-extract`（`heavy.sh --short`）：模拟合并 koine@`〔待填〕`，第一父 main koine@`ad61e87a`，第二父 koine@`〔待填〕` | 退出 0；error 0；warning 5 条（`repo-missing`）与 `extractor-warnings.tsv` 相符，未登记 0、过期 0、发现编号未定义 0；没有项目读台账（`fixer/logs/ci-extract-〔待填〕.log`） |
+| 同一数据包的诊断与实体读数：本记录、状态页与工具的 README、RECOVERY、DEPLOY | 本记录只有 info `record-size`；其余无诊断；DD-318、DD-319、DD-327、DD-328 读作 resolved，DD-329 读作 open，OD-D483、OD-D484、OD-D497–OD-D500 读作本记录决定（`fixer/logs/diagnostics-〔待填〕.txt`） |
+| 提交说明 | 经 `.githooks/commit-msg` 都退出 0；没有 AI 署名 |
+| merge-tree | 〔待填〕 |
+| 私有名称检索（`git log -p origin/main..HEAD` 与 PR 文件） | 〔待填〕 |
 | 外部程序 | 测试只用假 `gcloud`；没有连 GCP，没有碰真实状态目录 |
 
 ## 发现
@@ -82,7 +73,14 @@ DD-328 照 OD-D499、OD-D500 改于 koine@`8a6c787c`（工具、假 gcloud 与�
 
 ## 审查
 
-〔待派〕
+- 复核 1（强档，opus，推理等级 xhigh，未参与写作）：看 koine@`17560cfe`，结论“改后可合并”，中 3、低 1；四条都改对，DD-328 合 OD-D499、OD-D500（删除集合与条件没放宽，批准核对与冻结核对只跟带批准的对照，`gc-report` 印不出已批准尝试的任何一代），写作 2 的六处保守取舍都安全；全量 98 例全过，探针 9 例全过，变异体 6 个存活 3 个。报告为工件目录 `w0fix/reviewer/review-report.md`，SHA-256 `529c7671b84ed2004f498de42a88a65477b95884682902e96e6a9546151edec4`。项目会话的处置（都采纳）：
+  - R1（中）：`kill_quietly` 关管道，被杀的子进程留下拿着 stderr 的孙进程时一直等到它退出（复核的探针 49.5 s，1.0.0 为 0 s）。改回 1.0.0 的做法（DD-318 只要求 `finish`），`run_inner` 不动；加一例孙进程拿着管道时 30 s 内返回，原有一例改为断言不关。
+  - R2（中）：DD-328 三处守卫没有回归，复核的变异体 r1–r3 存活。照复核的探针加 3 例：`verified` 上手写的未批准对照在批准核对处被拒；删掉状态文件后 `regen` 退出 3、写题面、不记；回答文件逐个少绑六项之一都报 `does not bind`、不记。
+  - R3（中）：记录余量不够写审查。压缩“改法”（细节引 koine#1185 正文）与“检查”（合并读数），判据、证据与 SHA-256 不删。
+  - 低：RECOVERY“A half-written log line”补一句：丢的若是存根 `events.jsonl` 的 `generation` 行，从 `<state>/log/generations.jsonl` 照抄；不编号。
+  - 观察 P1b、P5、P9（对照的批准只核类型，回答文件可以没有 `answer_id`，缺换行的完整末行照读）与批次批准或 1.0.0 相同，不改。
+- 改正：改正者 1 名（强档，opus，推理等级 xhigh，未参与写作与复核），照上面的处置改并合入 main（koine@`ad61e87a`）：工具与测试 koine@`5f6228e8`，RECOVERY 与 `SHA256SUMS` koine@`1574e34c`，本记录与状态页其后的提交；新测试杀死 r1–r3 与 R1 的变异（见[检查](#检查)）。派单 `doc-governance-2026-11-17/koine-03/takeover-20261206/archive-offload-w0fix-fixer-prompt.md`（SHA-256 `86a5894f589596448bb17682e0bf0864195446b9537d1798f30a24fcfeeb0ebe`），报告为工件目录 `w0fix/fixer/fixer-report.md`。
+- 核对 1：〔核对 1〕
 
 ## 告知
 
