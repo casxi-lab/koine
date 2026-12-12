@@ -1,38 +1,38 @@
 task	work_state	verdict	start	batch	phase	round	wait	wait_on	until	slot	criteria_checked	criteria_pending	seq
-krepi/0.1/F00/T00	PLANNED	NOT RUN	-	1	-	-	-	-	-	是	D1;D6	-	1309
-krepi/0.1/F00/T01	PLANNED	NOT RUN	-	1	-	-	-	-	-	否	D1;D2;D3;D4;D5;D6	-	1315
-krepi/0.1/F00/T02	PLANNED	NOT RUN	-	1	-	-	-	-	-	否	D1;D2;D3;D4;D5;D6	-	1325
-krepi/0.1/F00/T03	PLANNED	NOT RUN	-	3	-	-	-	-	-	否	D1;D2;D3;D4;D5;D6	-	1348
-krepi/0.1/F00/T04	BLOCKED	NOT RUN	生效	3	-	-	not-in-slot	-	-	否	D1;D2;D3;D4;D5;D6	-	2558
-krepi/0.1/F00/T05	BLOCKED	NOT RUN	生效	1	-	-	not-in-slot	-	-	否	D1;D2;D3;D4;D5	-	2001
-krepi/0.1/F00/T06	PLANNED	NOT RUN	-	4	-	-	-	-	-	否	D1;D2;D3;D4;D5;D6	-	1392
-krepi/0.1/F00/T07	PLANNED	NOT RUN	-	1	-	-	-	-	-	否	D1;D2;D3;D4;D5;D6	-	1318
-krepi/0.1/F00/T08	PLANNED	NOT RUN	-	2	-	-	-	-	-	否	D1;D2;D3;D4	-	1429
-krepi/0.1/F00/T09	BLOCKED	NOT RUN	生效	2	-	-	not-in-slot	-	-	否	D1;D2;D3;D4;D5	-	2430
-krepi/0.1/F01/T00	PLANNED	NOT RUN	-	2	-	-	-	-	-	是	D1;D2;D6	-	1333
-krepi/0.1/F01/T01	PLANNED	NOT RUN	-	2	-	-	-	-	-	是	D1;D2;D3;D6	-	1339
-krepi/0.1/F01/T02	PLANNED	NOT RUN	-	4	-	-	-	-	-	否	D1;D2;D3;D4;D5	-	1402
-krepi/0.1/F01/T03	PLANNED	NOT RUN	-	4	-	-	-	-	-	否	D1;D2;D3;D4;D5;D6	-	1432
-krepi/0.1/F01/T04	BLOCKED	NOT RUN	生效	4	-	-	not-in-slot	-	-	否	D1;D2;D3;D4;D5;D6	-	1815
+krepi/0.1/F00/T00	COMPLETE	PASS	-	1	-	-	-	-	-	否	D1;D6	-	3791
+krepi/0.1/F00/T01	COMPLETE	PASS	-	1	-	-	-	-	-	否	D1;D2;D3;D4;D5;D6	-	3792
+krepi/0.1/F00/T02	COMPLETE	PASS	-	1	-	-	-	-	-	否	D1;D2;D3;D4;D5;D6	-	3793
+krepi/0.1/F00/T03	COMPLETE	PASS	-	3	-	-	-	-	-	否	D1;D2;D3;D4;D5;D6	-	3794
+krepi/0.1/F00/T04	COMPLETE	PASS	生效	3	-	-	-	-	-	否	D1;D2;D3;D4;D5;D6	-	3795
+krepi/0.1/F00/T05	COMPLETE	PASS	生效	1	-	-	-	-	-	否	D1;D2;D3;D4;D5	-	3796
+krepi/0.1/F00/T06	COMPLETE	PASS	-	4	-	-	-	-	-	否	D1;D2;D3;D4;D5;D6	-	3797
+krepi/0.1/F00/T07	COMPLETE	PASS	-	1	-	-	-	-	-	否	D1;D2;D3;D4;D5;D6	-	3798
+krepi/0.1/F00/T08	COMPLETE	PASS	-	2	-	-	-	-	-	否	D1;D2;D3;D4	-	3799
+krepi/0.1/F00/T09	COMPLETE	PASS	生效	2	-	-	-	-	-	否	D1;D2;D3;D4;D5	-	3800
+krepi/0.1/F01/T00	COMPLETE	PASS	-	2	-	-	-	-	-	否	D1;D2;D6	-	3801
+krepi/0.1/F01/T01	COMPLETE	PASS	-	2	-	-	-	-	-	否	D1;D2;D3;D6	-	3802
+krepi/0.1/F01/T02	COMPLETE	PASS	-	4	-	-	-	-	-	否	D1;D2;D3;D4;D5	-	3803
+krepi/0.1/F01/T03	COMPLETE	PASS	-	4	-	-	-	-	-	否	D1;D2;D3;D4;D5;D6	-	3804
+krepi/0.1/F01/T04	COMPLETE	PASS	生效	4	-	-	-	-	-	否	D1;D2;D3;D4;D5;D6	-	3805
 krepi/0.1/F01/T05	PLANNED	NOT RUN	-	-	-	-	-	-	-	否	-	-	0
-krepi/0.1/F01/T06	PLANNED	NOT RUN	-	2	-	-	-	-	-	否	D1;D2;D4;D5;D6	-	1342
+krepi/0.1/F01/T06	COMPLETE	PASS	-	2	-	-	-	-	-	否	D1;D2;D4;D5;D6	-	3806
 krepi/0.1/F01/T07	PLANNED	NOT RUN	-	-	-	-	-	-	-	否	-	-	0
-krepi/0.1/F02/T00	PLANNED	NOT RUN	-	3	-	-	-	-	-	否	D1;D2;D3;D4;D5;D6	-	1421
-krepi/0.1/F02/T01	BLOCKED	NOT RUN	生效	3	-	-	not-in-slot	-	-	否	D1;D2;D3;D4;D5;D6	-	2109
-krepi/0.1/F02/T02	BLOCKED	NOT RUN	生效	3	-	-	not-in-slot	-	-	否	D1;D2;D3;D4;D5;D6	-	2614
+krepi/0.1/F02/T00	COMPLETE	PASS	-	3	-	-	-	-	-	否	D1;D2;D3;D4;D5;D6	-	3807
+krepi/0.1/F02/T01	COMPLETE	PASS	生效	3	-	-	-	-	-	否	D1;D2;D3;D4;D5;D6	-	3808
+krepi/0.1/F02/T02	COMPLETE	PASS	生效	3	-	-	-	-	-	否	D1;D2;D3;D4;D5;D6	-	3809
 krepi/0.1/F02/T03	PLANNED	NOT RUN	-	-	-	-	-	-	-	否	-	-	0
-krepi/0.1/F02/T04	PLANNED	NOT RUN	-	2	-	-	-	-	-	否	D1;D2;D3;D4;D5	-	1436
-krepi/0.1/F02/T05	BLOCKED	NOT RUN	生效	1	-	-	not-in-slot	-	-	否	D1;D2;D3;D4;D5	-	2218
-krepi/0.1/F03/T00	BLOCKED	NOT RUN	生效	3	-	-	not-in-slot	-	-	否	D1;D2;D3;D4;D5;D6	-	2677
+krepi/0.1/F02/T04	COMPLETE	PASS	-	2	-	-	-	-	-	否	D1;D2;D3;D4;D5	-	3810
+krepi/0.1/F02/T05	COMPLETE	PASS	生效	1	-	-	-	-	-	否	D1;D2;D3;D4;D5	-	3811
+krepi/0.1/F03/T00	COMPLETE	PASS	生效	3	-	-	-	-	-	否	D1;D2;D3;D4;D5;D6	-	3812
 krepi/0.1/F03/T01	PLANNED	NOT RUN	-	-	-	-	-	-	-	否	-	-	0
 krepi/0.1/F03/T02	PLANNED	NOT RUN	-	-	-	-	-	-	-	否	-	-	0
 krepi/0.1/F03/T03	PLANNED	NOT RUN	-	-	-	-	-	-	-	否	-	-	0
 krepi/0.1/F03/T04	PLANNED	NOT RUN	-	-	-	-	-	-	-	否	-	-	0
-krepi/0.1/F03/T05	BLOCKED	NOT RUN	生效	1	-	-	not-in-slot	-	-	否	-	-	3640
+krepi/0.1/F03/T05	IN PROGRESS	NOT RUN	生效	1	-	-	-	-	-	是	-	-	3640
 krepi/0.1/F03/T06	PLANNED	NOT RUN	-	-	-	-	-	-	-	否	-	-	0
-krepi/0.1/F03/T07	PLANNED	NOT RUN	-	2	-	-	-	-	-	否	D1;D2;D3;D4	-	1441
-krepi/0.1/F03/T08	PLANNED	NOT RUN	-	2	-	-	-	-	-	否	D1;D2;D3;D4;D5	-	1465
-krepi/0.1/F03/T09	PLANNED	NOT RUN	-	2	-	-	-	-	-	否	D1;D2;D3;D4	-	1447
+krepi/0.1/F03/T07	COMPLETE	PASS	-	2	-	-	-	-	-	否	D1;D2;D3;D4	-	3813
+krepi/0.1/F03/T08	COMPLETE	PASS	-	2	-	-	-	-	-	否	D1;D2;D3;D4;D5	-	3814
+krepi/0.1/F03/T09	COMPLETE	PASS	-	2	-	-	-	-	-	否	D1;D2;D3;D4	-	3815
 krepi/0.1/F03/T10	PLANNED	NOT RUN	-	-	-	-	-	-	-	否	-	-	0
 krepi/0.1/F03/T11	PLANNED	NOT RUN	-	-	-	-	-	-	-	否	-	-	0
 krepi/0.1/F04/T00	PLANNED	NOT RUN	-	-	-	-	-	-	-	否	-	-	0
@@ -43,7 +43,7 @@ krepi/0.1/F04/T04	PLANNED	NOT RUN	-	-	-	-	-	-	-	否	-	-	0
 krepi/0.1/F04/T05	PLANNED	NOT RUN	-	-	-	-	-	-	-	否	-	-	0
 krepi/0.1/F04/T06	PLANNED	NOT RUN	-	-	-	-	-	-	-	否	-	-	0
 krepi/0.1/F04/T07	PLANNED	NOT RUN	-	-	-	-	-	-	-	否	-	-	0
-krepi/0.1/F04/T08	PLANNED	NOT RUN	-	3	-	-	-	-	-	否	D1;D2;D3;D4;D5;D6	-	1475
+krepi/0.1/F04/T08	COMPLETE	PASS	-	3	-	-	-	-	-	否	D1;D2;D3;D4;D5;D6	-	3816
 krepi/0.1/F04/T09	PLANNED	NOT RUN	-	-	-	-	-	-	-	否	-	-	0
 krepi/0.1/F04/T10	PLANNED	NOT RUN	-	-	-	-	-	-	-	否	-	-	0
 krepi/0.1/F05/T00	PLANNED	NOT RUN	-	-	-	-	-	-	-	否	-	-	0
@@ -51,34 +51,34 @@ krepi/0.1/F05/T01	PLANNED	NOT RUN	-	-	-	-	-	-	-	否	-	-	0
 krepi/0.1/F05/T02	PLANNED	NOT RUN	-	-	-	-	-	-	-	否	-	-	0
 krepi/0.1/F06/T00	PLANNED	NOT RUN	-	-	-	-	-	-	-	否	-	-	0
 krepi/0.1/F06/T01	PLANNED	NOT RUN	-	-	-	-	-	-	-	否	-	-	0
-krepi/0.1/V00/T00	PLANNED	NOT RUN	-	7	-	-	-	-	-	否	D1;D2;D3;D4;D5;D6	-	1359
+krepi/0.1/V00/T00	COMPLETE	PASS	-	7	-	-	-	-	-	否	D1;D2;D3;D4;D5;D6	-	3817
 krepi/0.1/V00/T04	PLANNED	NOT RUN	-	-	-	-	-	-	-	否	-	-	0
-krepi/0.1/V00/T05	BLOCKED	NOT RUN	生效	4	-	-	not-in-slot	-	-	否	D1;D2;D3;D4;D5;D6	-	1749
-krepi/0.1/V00/T06	PLANNED	NOT RUN	-	3	-	-	-	-	-	否	D1;D2;D3;D4;D5;D6	-	1458
-krepi/0.1/V00/T07	BLOCKED	NOT RUN	生效	4	-	-	not-in-slot	-	-	否	D1;D2;D3;D4;D5;D6	-	1654
+krepi/0.1/V00/T05	COMPLETE	PASS	生效	4	-	-	-	-	-	否	D1;D2;D3;D4;D5;D6	-	3818
+krepi/0.1/V00/T06	COMPLETE	PASS	-	3	-	-	-	-	-	否	D1;D2;D3;D4;D5;D6	-	3819
+krepi/0.1/V00/T07	COMPLETE	PASS	生效	4	-	-	-	-	-	否	D1;D2;D3;D4;D5;D6	-	3820
 krepi/0.1/V00/T08	PLANNED	NOT RUN	-	-	-	-	-	-	-	否	-	-	0
-krepi/0.1/V00/T09	PLANNED	NOT RUN	-	3	-	-	-	-	-	否	D1;D2;D3;D4;D5;D6	-	1385
+krepi/0.1/V00/T09	COMPLETE	PASS	-	3	-	-	-	-	-	否	D1;D2;D3;D4;D5;D6	-	3821
 krepi/0.1/V00/T10	PLANNED	NOT RUN	-	-	-	-	-	-	-	否	-	-	0
 krepi/0.1/V00/T11	PLANNED	NOT RUN	-	-	-	-	-	-	-	否	-	-	0
-krepi/0.1/V00/T12	BLOCKED	NOT RUN	生效	1	-	-	not-in-slot	-	-	否	D1;D2;D3	-	1779
-krepi/0.1/V00/T13	BLOCKED	NOT RUN	生效	1	-	-	not-in-slot	-	-	否	D1;D2;D3;D4	-	2147
+krepi/0.1/V00/T12	COMPLETE	PASS	生效	1	-	-	-	-	-	否	D1;D2;D3	-	3822
+krepi/0.1/V00/T13	COMPLETE	PASS	生效	1	-	-	-	-	-	否	D1;D2;D3;D4	-	3823
 krepi/0.1/V00/T14	PLANNED	NOT RUN	-	-	-	-	-	-	-	否	-	-	0
-krepi/0.1/V00/T15	BLOCKED	NOT RUN	生效	4	-	-	not-in-slot	-	-	否	D1;D2;D3;D4;D5;D6	-	2318
-krepi/0.1/V00/T16	BLOCKED	NOT RUN	生效	1	-	-	not-in-slot	-	-	否	D1;D2;D3;D4;D5	-	2369
+krepi/0.1/V00/T15	COMPLETE	PASS	生效	4	-	-	-	-	-	否	D1;D2;D3;D4;D5;D6	-	3824
+krepi/0.1/V00/T16	COMPLETE	PASS	生效	1	-	-	-	-	-	否	D1;D2;D3;D4;D5	-	3825
 krepi/0.1/V00/T17	PLANNED	NOT RUN	-	-	-	-	-	-	-	否	-	-	0
 krepi/0.1/V00/T18	PLANNED	NOT RUN	-	-	-	-	-	-	-	否	-	-	0
-krepi/0.1/V01/T00	BLOCKED	NOT RUN	生效	5	-	-	not-in-slot	-	-	否	D1;D2;D3;D4;D5;D6	-	1959
-krepi/0.1/V01/T01	BLOCKED	NOT RUN	生效	9	-	-	not-in-slot	-	-	否	D1;D2;D3;D4;D5;D6	-	2400
-krepi/0.1/V01/T02	BLOCKED	NOT RUN	生效	2	-	-	not-in-slot	-	-	否	D1;D2;D3;D4;D5	-	2197
-krepi/0.1/V02/T00	BLOCKED	NOT RUN	生效	2	-	-	not-in-slot	-	-	否	D1;D2;D3;D4;D5;D6	-	2466
+krepi/0.1/V01/T00	COMPLETE	PASS	生效	5	-	-	-	-	-	否	D1;D2;D3;D4;D5;D6	-	3826
+krepi/0.1/V01/T01	COMPLETE	PASS	生效	9	-	-	-	-	-	否	D1;D2;D3;D4;D5;D6	-	3827
+krepi/0.1/V01/T02	COMPLETE	PASS	生效	2	-	-	-	-	-	否	D1;D2;D3;D4;D5	-	3828
+krepi/0.1/V02/T00	COMPLETE	PASS	生效	2	-	-	-	-	-	否	D1;D2;D3;D4;D5;D6	-	3829
 krepi/0.1/V02/T01	COMPLETE	PASS	生效	4	-	-	-	-	-	否	D1;D2;D3;D4;D5;D6	-	3530
-krepi/0.1/V02/T02	BLOCKED	NOT RUN	生效	1	-	-	not-in-slot	-	-	否	-	-	3634
+krepi/0.1/V02/T02	IN PROGRESS	NOT RUN	生效	1	-	-	-	-	-	是	-	-	3634
 krepi/0.1/V02/T03	COMPLETE	PASS	生效	1	-	-	-	-	-	否	D1;D2;D3;D4	-	3561
-krepi/0.1/V03/T00	BLOCKED	NOT RUN	生效	2	-	-	not-in-slot	-	-	否	D1;D2;D3;D4;D5;D6	-	2456
+krepi/0.1/V03/T00	COMPLETE	PASS	生效	2	-	-	-	-	-	否	D1;D2;D3;D4;D5;D6	-	3830
 krepi/0.1/V03/T01	PLANNED	NOT RUN	-	-	-	-	-	-	-	否	-	-	0
-krepi/0.1/V04/T00	BLOCKED	NOT RUN	生效	2	-	-	not-in-slot	-	-	否	D1;D2;D3;D4;D5;D6	-	2517
+krepi/0.1/V04/T00	COMPLETE	PASS	生效	2	-	-	-	-	-	否	D1;D2;D3;D4;D5;D6	-	3831
 krepi/0.1/V04/T01	PLANNED	NOT RUN	-	-	-	-	-	-	-	否	-	-	0
-krepi/0.1/V05/T00	PLANNED	NOT RUN	-	-	-	-	-	-	-	否	-	-	0
+krepi/0.1/V05/T00	PLANNED	NOT RUN	-	-	-	-	-	-	-	是	-	-	0
 krepi/0.1/V05/T01	PLANNED	NOT RUN	-	-	-	-	-	-	-	否	-	-	0
 krepi/0.1/V06/T00	PLANNED	NOT RUN	-	-	-	-	-	-	-	否	-	-	0
 krepi/0.1/V06/T01	PLANNED	NOT RUN	-	-	-	-	-	-	-	否	-	-	0
