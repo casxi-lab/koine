@@ -107,13 +107,15 @@ function usage(message: string): never {
   process.exit(2);
 }
 
-/** tracking.md with `rows` in the effectivity table (T55). */
+/** tracking.md with `rows` as the effectivity table's rows (T55), in place of the rows it has. */
 export function withEffectivity(tracking: string, rows: readonly string[]): string {
   const lines = tracking.split('\n');
   const at = lines.findIndex(l => l === '## 台账生效表');
   const sep = lines.findIndex((l, i) => i > at && l === '| --- | --- | --- |');
   if (at === -1 || sep === -1) throw new Error('tracking.md has no effectivity table');
-  lines.splice(sep + 1, 0, ...rows);
+  let end = sep + 1;
+  while (end < lines.length && lines[end].startsWith('|')) end++;
+  lines.splice(sep + 1, end - sep - 1, ...rows);
   return lines.join('\n');
 }
 

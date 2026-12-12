@@ -124,7 +124,8 @@ describe('what the agent fills in (rows 55–58, 90)', () => {
     const tracking = '# x\n\n## 台账生效表\n\n| 项目 | 阶段 | 状态 |\n| --- | --- | --- |\n| koine | 0.3 | 影子 |\n| `kalyx` | 0.2 | 台账 |\n| kosmo | 0.1 | 已回退 |\n';
     expect([...parseEffectivity(tracking, metadata)]).toEqual([['koine', '影子'], ['kalyx', '台账'], ['kosmo', '已回退']]);
     expect(() => parseEffectivity(tracking.replace('影子', '切换中'), metadata)).toThrow(/state/);
-    expect(parseEffectivity(readFileSync(new URL('../../../docs/governance/tracking.md', import.meta.url), 'utf8'), metadata).size).toBe(0);
+    expect([...parseEffectivity(readFileSync(new URL('../../../docs/governance/tracking.md', import.meta.url), 'utf8'), metadata)]).toEqual(
+      ['koine', 'kalyx', 'kosmo', 'kyto', 'krepi'].map(p => [p, '影子']));
   });
   it('a session cannot write as the importer, the reconciler or the exporter (row 90)', async () => {
     const { agent, server } = setup();
