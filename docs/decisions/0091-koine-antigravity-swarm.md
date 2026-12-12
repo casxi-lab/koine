@@ -21,7 +21,7 @@ concludes: [OD-D462, OD-D463, OD-D464, OD-D465, OD-D466, OD-D467, OD-D473, OD-D4
 # ADR-0091：Antigravity 中用 swarm 派代理，照对照表定 worker 的模型
 
 - 日期：2026-12-11（America/Los_Angeles）；负责人的决定作于 2026-12-11。
-- 编号：0091。写作时 main（koine@`f9a7a436`，koine#1152 的合并）上最大的编号是 0089，kosmo 的 koine#1156 占用 0090（2026-12-11T18:19Z 查）；koine#1156 已于 2026-12-11T19:03:21Z 以 koine@`1870f4f9` 合并，0091 是下一个空号。修正后变基到 koine@`9af7393f` 再查（2026-12-11T19:43Z），main 上最大的是 0090，开着的 koine#1154、koine#1158 都不加 ADR。再变基到 koine@`07734d2a`（koine#1154 的合并）查（2026-12-11T20:17Z），main 上最大的仍是 0090，开着的 koine#1159 不加 ADR。照征询答复修正时把 main（koine@`b9c9c7ff`，koine#1168 的合并）合进分支再查（2026-12-12T01:01Z），main 上最大的仍是 0090，开着的 koine#1165 不加 ADR。合并之前再查一次。
+- 编号：0091。写作时 main（koine@`f9a7a436`，koine#1152 的合并）上最大的编号是 0089，kosmo 的 koine#1156 占用 0090（2026-12-11T18:19Z 查）；koine#1156 已于 2026-12-11T19:03:21Z 以 koine@`1870f4f9` 合并，0091 是下一个空号。修正后变基到 koine@`9af7393f` 再查（2026-12-11T19:43Z），main 上最大的是 0090，开着的 koine#1154、koine#1158 都不加 ADR。再变基到 koine@`07734d2a`（koine#1154 的合并）查（2026-12-11T20:17Z），main 上最大的仍是 0090，开着的 koine#1159 不加 ADR。照征询答复修正时把 main（koine@`b9c9c7ff`，koine#1168 的合并）合进分支再查（2026-12-12T01:01Z），main 上最大的仍是 0090，开着的 koine#1165 不加 ADR。再把 main（koine@`f95829a0`，koine#1165、koine#1170 的合并）合进分支查（2026-12-12T01:51Z），main 上最大的仍是 0090，两者都没有加 ADR，开着的 PR 只有本 PR 加 ADR。合并之前再查一次。
 - 状态：已采纳（经负责人批准后合并）。
   - 标“负责人已定”的各条直接来自依据中的回答，写明题号；不是推荐项的注明。
   - 标“规则推出”的各条由回答、测试读数或现行规则推出，所依的写在标签里。
@@ -48,7 +48,7 @@ concludes: [OD-D462, OD-D463, OD-D464, OD-D465, OD-D466, OD-D467, OD-D473, OD-D4
   15. 征询的答复（写法照 [ADR-0085](0085-koine-single-view-same-vendor.md) 依据 3，另加处置表）：征询于 2026-12-11T20:28Z 发给 krepi、kalyx、kosmo、kyto、krino 五个项目会话（kalyx、kosmo 经 `agentapi`），对准 koine#1161 的 koine@`a78e2ea0`，期限 2026-12-12T16:00Z（`art:notices/2026-12-11-consult-adr-0091.md`，`60f2a4464d4441007b62218460a0b92ecad05bf1517f544ecd43c4f689dc6cc2`）。五份答复都在期限之前收到，原文存同目录，时刻照项目会话的续作文件。五方都没有异议，所提的都是写法：
      - krino（Krino 0.1 [dcac62]，20:30:15Z，`from-krino-reply-adr-0091.md`，`f476420c4cb2577f3f401b30de6ae43cb2f84a62534d6ecc9a0d8626a1fe86a4`）：“对决策 1–7 没有异议”；两种读法“不表态”；建议派出方在 Antigravity 之外时，要协调者“把 worker 的结果原文与 status 的模型列原样转回，不概述、不筛选”；只在级 2 多视角审查的另一家视角用到 Antigravity，0.1 的任务都未开工；页面“没有”要随改的。
      - kyto（Kyto 0.1 [45d532]，20:37:34Z，`from-kyto-reply-adr-0091.md`，`3e95cde357a642b9ab89385bab571e23f68fbd55eceb02cd175adcee2ed59bde`）：“没有异议；下面 5 条是写法建议，都不挡合并”：Claude Code 会话怎样经 swarm 取另一家视角；skill 的一句改为“会话在 Antigravity 中运行时……（Claude Code 会话照旧）”；跟踪约定的出处补批准题号；“swarm 的 Claude worker 可作另一家”限于作者为 Gemini 时，ADR-0084 决策 12 第 1 项注明；不取 `flash` 的理由改写，批准题两项各写代价。两种读法“稍倾向‘轻档检索仍可用 flash’”；现在不在 Antigravity 中派代理，从第一个要另一家视角的批起照新写法；页面“不用改”。
-     - kosmo（Kosmo 0.2 [d1ccda96]，经 calculator-ca 转发，20:55:02Z 之前，`from-kosmo-reply-adr-0091.md`，`5af74c8bc95756bc093a7768948ed4585871ea857c4e28405de5d47fb338989f`）：“无阻塞异议”；两种读法“建议采纳‘一律经 swarm 派’”；两条“非阻塞实践观察”：brief 写 `skills-live/tools/skills/<name>/SKILL.md` 的路径令 worker 读文件，“及时回收已完工的审查/核对/lead worker……有助于控制协调者贴板唤醒的额度消耗”；从第三批起照新写法；“无需随本 ADR 改动任何 kosmo 页面”。
+     - kosmo（Kosmo 0.2 [d1ccda96]，经 calculator-ca 转发，20:55:02Z 之前，`from-kosmo-reply-adr-0091.md`，`5af74c8bc95756bc093a7768948ed4585871ea857c4e28405de5d47fb338989f`）：“无阻塞异议”；两种读法“建议采纳‘一律经 swarm 派’”；两条“非阻塞实践观察”：brief 写 `skills-live/tools/skills/<name>/SKILL.md` 的路径令 worker 读文件，“及时回收已完工的审查/核对/lead worker（保留 monitor）有助于控制协调者贴板唤醒的额度消耗”；从第三批起照新写法；“无需随本 ADR 改动任何 kosmo 页面”。
      - krepi（Krepi 0.1 [a9cd95]，20:55:02Z 之前，`from-krepi-reply-adr-0091.md`，`ec5eb3878d31a752b1e18d58480aeae38c5e2302e0bd56f62057c85ba98cdf7d`；补充两句 21:58:59Z，`from-krepi-adr-0091-main-sync-addendum.md`，`afba064a2bd95eae340171129d4a183a53cd420602eb3eeb82a23a7a8c76752f`）：11 条，第 1 条为主：级 2 的另一家审查者由项目会话经 `agentapi` 以 `new-conversation --model=…` 单开，“一个会话只承担一个审查角色，开出后核对 planModel”，在 krepi/0.1/V02/T01 开过 4 次，ADR 没有说归不归它管；其余为 skill 一句的范围、核“家”、承担角色的会话不转派、`fork` 与板的独立性、narrator 与 monitor、ADR-0085 决策 2 第 3 项的限定、附和 krino、`flash` 的理由与出处、Gemini 额度的读数（12-09 至 12-10 周用量 89.4%–95.4%，12-11 重置后 4.9%）、无 workspace 的会话读主 checkout 的旧 skill；两种读法“不反对任何一种”；没有在 Antigravity 会话内部派过代理；页面不随本 PR 改。补充：main-sync 快进主 checkout 之后，第 11 条“会缓解成‘读 main，滞后至多 5 分钟，而不是 skills-live’”，并报 21:58Z koine 主 checkout 仍落后 525 个提交。
      - kalyx（kalyx 0.2，Antigravity `84fe3f1f`，经 calculator-db 转发，2026-12-12T00:55:00Z，`from-kalyx-reply-adr-0091.md`，`3513f3b29ef8e638c42e8f3d26fca654191099c35d480760643f5de06b15d701`）：对整体方案“无异议”；两种读法建议会话未开 swarm 时“纯只读轻档检索”可用 `flash`，“若负责人在批准题确认一律经 swarm 派，kalyx 0.2 也可直接照办”；两条“实操旁注（不要求改正文）”：(1) brief 要素只写在私有贴板与私有归档，(2) worker 没有 Skill 工具时由 brief 指明读 skill 的源文件，交接前关停 worker 或在交接说明中注明；已开 swarm 的两个任务不追改，合并、快进 `skills-live` 并换上第 8 版后自新开的每一批起照新写法；页面无需改，另附注项目组共用页“`Calculator/AGENTS.md` 第 25、27、32 行”仍写“子代理”。
 
@@ -61,7 +61,7 @@ concludes: [OD-D462, OD-D463, OD-D464, OD-D465, OD-D466, OD-D467, OD-D473, OD-D4
      | C3 | krepi 3、kyto 4 | 采纳 | 决策 2 第 2 项核档位与家；关系一条与“收益”改为与被审工作的作者不同家的 worker；“未改变的事项”写 ADR-0084 决策 12 第 1 项此后的读法 |
      | C4 | krepi 4 | 采纳 | 决策 5 第 4 项 |
      | C5 | krepi 5 | 采纳 | 决策 2 第 5 项；背景 3“未测的”加 `fork` |
-     | C6 | krepi 6，kosmo 观察 2 | 采纳；kosmo 的观察只作做法建议，不作规则 | 决策 3 第 2 项；“后果与取舍”额度一句 |
+     | C6 | krepi 6，kosmo 观察 2 | 采纳；kosmo 的观察只作做法建议，不作规则；kosmo 现在保留 monitor，合并后新开的 swarm 照决策 3 第 2 项 | 决策 3 第 2 项；“后果与取舍”额度一句 |
      | C7 | krepi 7 | 采纳 | 决策 3 第 1、4 项 |
      | C8 | kyto 5，krepi 9 前半与 10，kalyx、kosmo 对两种读法的意见 | 采纳理由的改写；“一律经 swarm”仍是读法，两种读法各写代价与各项目的倾向，交批准题 | 决策 5 第 2 项、“不采纳的方案”、跟踪约定的括注；依据 16 |
      | C9 | kyto 3、krepi 9 后半 | 采纳 | 跟踪约定标为读法的几处补“随批准题 OD-D477 确认”；“执行与证据”写负责人选另一种读法时合并之前怎样改 |
@@ -117,7 +117,7 @@ concludes: [OD-D462, OD-D463, OD-D464, OD-D465, OD-D466, OD-D467, OD-D473, OD-D4
    - 协调者与 worker 都不把所派的模型换掉，停下报告；档位不降低；级 2 审查有两个及以上视角时，必需的另一家不降为同家（限定照 ADR-0085 决策 2 第 3 项：只对两个及以上视角适用；规则推出，征询 krepi 7，依据 15）。
    - 内建 skill 在额度用完时让协调者换模型（背景 4），所以这一句由开 swarm 的一方写进给协调者的 `/swarm` 提示或消息；会话照 skill 自己开 swarm、自己作协调者的，照跟踪约定的那一条；协调者再写进给 worker 的 brief。写进提示的话另加一句：不加 narrator 与 monitor；要加的，照决策 1 写 `model`，照本条不换模型。内建 skill 让协调者在建 swarm 的同一轮加 narrator 与 monitor、不写 `model`（跑协调者自己的模型），narrator 额度用完时还换它的模型（依据 11）；三次测试的提示或临时 skill 都写了不加（依据 6–8；设计定，随本 ADR 审阅；征询 krepi 6，依据 15）。
    - 这一条是用完时的做法，不是额度上限（决策 4）。
-   - 停下之后由派出的会话处置：多视角中必需的另一家，照 ADR-0084 决策 12 第 4 项问负责人；单视角的，可以改派同家、同档（规则推出：ADR-0085 决策 1、决策 2 第 3 项）。
+   - 停下之后由派出的会话处置：多视角中必需的另一家，照 ADR-0084 决策 12 第 4 项问负责人；单视角的，可以改派同家、同档，负责人为该批指定换家的除外（规则推出：ADR-0085 决策 1、决策 2 第 3 项、决策 3）。
 
 ### 谁可以开 swarm（OD-D474）
 
@@ -164,7 +164,7 @@ concludes: [OD-D462, OD-D463, OD-D464, OD-D465, OD-D466, OD-D467, OD-D473, OD-D4
 ## 未改变的事项
 
 - ADR-0084 的其余决策：决策 1、3–24 的正文不改；决策 10（模型名只在对照表）；决策 12 第 1 项（另一家怎样取在对照表，OD-D464）；决策 24（正文只管负责人另开的会话；决策 5 第 3 项 (ii) 的单开会话照它的写明与记录办）。
-- ADR-0084 决策 12 第 1 项“换家要另开会话”此后的读法：Claude Code 一侧，决策 5 第 3 项的 (i)–(iii) 都算另开，(ii)、(iii) 不必由负责人开（(iii) 中承担视角的是协调者所加的 worker）；Antigravity 一侧，与被审工作的作者不同家的 swarm worker 是协调者开的单独会话，也算另开（读法，随批准题 OD-D477 确认；征询 kyto 4，依据 15）。
+- ADR-0084 决策 12 第 1 项“换家要另开会话”此后的读法：Claude Code 一侧，决策 5 第 3 项的 (i)–(iii) 都算另开，(ii)、(iii) 不必由负责人开（(iii) 中承担视角的是协调者所加的 worker）；Antigravity 一侧换家不必另开会话，与被审工作的作者不同家的 swarm worker 即可，它不是决策 24 的另开会话（决策 2 第 4 项；读法，随批准题 OD-D477 确认；征询 kyto 4，依据 15）。
 - ADR-0085 与 ADR-0054 决策 11。
 - Claude Code 一侧的派法（决策 5 第 3 项的三种做法都属这一侧）；各项目的评审分级、审查的人数、轮数与视角数。
 - 由另一会话经 `agentapi` 开的协调会话自己的模型与等级，本 ADR 不定（背景 5，DD-310）。
