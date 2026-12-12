@@ -44,7 +44,7 @@ koine	koine/0.3/A05/T03	wait	不确认	导入时不在等待中，不写 `wait.r
 koine	koine/0.3/C00/T00	wait	不确认	导入时不在等待中，不写 `wait.reason`（OD-D285 第 3 题）；之后的等待由写入工具写
 koine	koine/0.3/C00/T01	wait	不确认	导入时不在等待中，不写 `wait.reason`（OD-D285 第 3 题）；之后的等待由写入工具写
 koine	koine/0.3/C00/T02	wait	不确认	导入时不在等待中，不写 `wait.reason`（OD-D285 第 3 题）；之后的等待由写入工具写
-koine	koine/0.3/C01/T00	wait	不确认	导入时不在等待中，不写 `wait.reason`（OD-D285 第 3 题）；之后的等待由写入工具写
+koine	koine/0.3/C01/T00	wait	不确认	导入时不在等待中，不写 `wait.reason`（OD-D285 第 3 题）；任务行的“批 2 等 `koine/0.3/A05/T03`”是前提表给批 2 合并定的前提，不是等待（记成等待就不占活动位、为 BLOCKED）；之后的等待由写入工具写
 koine	OD-D167	recorded_in	照导入	不在 `CONFIRMED_FIELDS`；T57 的 `recorded_in` 为 `-`，日后列出它的记录回填（ADR-0081 决策 27），批 2 的切换 PR 之前核对（DD-228）
 koine	OD-D168	recorded_in	照导入	不在 `CONFIRMED_FIELDS`；T57 的 `recorded_in` 为 `-`，日后列出它的记录回填（ADR-0081 决策 27），批 2 的切换 PR 之前核对（DD-228）
 koine	OD-D169	recorded_in	照导入	不在 `CONFIRMED_FIELDS`；T57 的 `recorded_in` 为 `-`，日后列出它的记录回填（ADR-0081 决策 27），批 2 的切换 PR 之前核对（DD-228）
@@ -69,6 +69,7 @@ koine	OD-D254	recorded_in	照导入	不在 `CONFIRMED_FIELDS`；照 OD-D287 先�
 koine	DD-310	state	照导入	不在 `CONFIRMED_FIELDS`；页上已处置而没有记录的 `resolves` 列它，补记录合并之前台账为 OPEN，由 koine 项目会话补记或照现状（DD-228）
 kosmo	kosmo/0.2/F01/T03	wait	转该线	`koine/0.3/C01/T03` 的 D1 由 kosmo 线确认（DD-228）
 kosmo	kosmo/0.2/F01/T04	wait	转该线	`koine/0.3/C01/T03` 的 D1 由 kosmo 线确认（DD-228）
+kosmo	kosmo/0.2/F03/T00	wait	转该线	`koine/0.3/C01/T03` 的 D1 由 kosmo 线确认（DD-228）
 kosmo	OD-U06	tasks	转该线	`koine/0.3/C01/T03` 的 D1 由 kosmo 线确认（DD-228）
 kosmo	OD-U07	tasks	转该线	`koine/0.3/C01/T03` 的 D1 由 kosmo 线确认（DD-228）
 kosmo	OD-U09	tasks	转该线	`koine/0.3/C01/T03` 的 D1 由 kosmo 线确认（DD-228）
