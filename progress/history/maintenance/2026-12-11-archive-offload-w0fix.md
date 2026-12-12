@@ -60,7 +60,7 @@ DD-318、DD-319、DD-327 改于 koine@`4342aab4`（工具与测试）与 koine@`
 | `ci-extract`（`heavy.sh --short`）：模拟合并 koine@`a7ed8cfd`，第一父 main koine@`9ae992d5`，第二父 koine@`a11eb0c2` | 退出 0；error 0；warning 5 条（`repo-missing`）与 `extractor-warnings.tsv` 相符，未登记 0、过期 0、发现编号未定义 0；没有项目读台账（`fixer/logs/ci-extract-a7ed8cfd.log`） |
 | 同一数据包的诊断与实体读数：本记录、状态页与工具的 README、RECOVERY、DEPLOY | 本记录只有 info `record-size`；其余无诊断；DD-318、DD-319、DD-327、DD-328 读作 resolved，DD-329 读作 open，OD-D483、OD-D484、OD-D497–OD-D500 读作本记录决定（`fixer/logs/diagnostics-a7ed8cfd.txt`） |
 | 提交说明 | 经 `.githooks/commit-msg` 都退出 0；没有 AI 署名 |
-| merge-tree | 对 main 与 koine#1184 干净；对 koine#1187、#1188 与本地分支 `docs/koine-0.3-c01-t00-b1` 只在状态页冲突，双方在只追加的表的同一处加行，编号不重（`fixer/logs/merge-tree-a11eb0c2.log`） |
+| merge-tree | 对 main 与 koine#1184 干净；对 koine#1187、koine#1188 与本地分支 `docs/koine-0.3-c01-t00-b1` 只在状态页冲突，双方在只追加的表的同一处加行，编号不重（`fixer/logs/merge-tree-a11eb0c2.log`） |
 | 私有名称检索（`git log -p origin/main..HEAD` 与 PR 文件） | 新增 1,380 行与提交说明 0 处；PR 文件中的命中都已在 main 上，各文件数目相同（`fixer/logs/private-names-a11eb0c2.txt`） |
 | 外部程序 | 测试只用假 `gcloud`；没有连 GCP，没有碰真实状态目录 |
 
