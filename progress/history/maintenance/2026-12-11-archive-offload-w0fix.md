@@ -48,7 +48,7 @@ DD-318、DD-319、DD-327 的工具与测试改于 koine@`4342aab4`，README、RE
 
 DD-328 照 OD-D499、OD-D500 改于 koine@`8a6c787c`（工具、假 gcloud 与测试）与 koine@`1824dfa0`（README、RECOVERY、DEPLOY、`SHA256SUMS`），行号钉在 koine@`8a6c787c`：
 
-- 新命令 `regen --object NAME --old GEN [--approval FILE]`（:4586–4854）只认工具记过的对象（状态文件的当前与作废尝试、存根的收据与收据对象、`_meta`、测试对象），`GEN` 须是顺着对照的当前号。以服务账号核对：旧号已不在，名字另有没用过的活号；大小、MD5、CRC32C 与记下的相同；`sha256` 元数据与名字里的 SHA-256 等于记下的（测试对象的旧行没有时取对象自己的元数据）；批次对象的 `attempt`、`plan-sha256` 相同；ARCHIVE，不拼接；最后按新号全量回读（V3）定同一份字节。任一不符就什么都不记，`log/events.jsonl` 记 `regen-refused`。
+- 新命令 `regen --object NAME --old GEN [--approval FILE]`（:4587–4854）只认工具记过的对象（状态文件的当前与作废尝试、存根的收据与收据对象、`_meta`、测试对象），`GEN` 须是顺着对照的当前号。以服务账号核对：旧号已不在，名字另有没用过的活号；大小、MD5、CRC32C 与记下的相同；`sha256` 元数据与名字里的 SHA-256 等于记下的（测试对象的旧行没有时取对象自己的元数据）；批次对象的 `attempt`、`plan-sha256` 相同；ARCHIVE，不拼接；最后按新号全量回读（V3）定同一份字节。任一不符就什么都不记，`log/events.jsonl` 记 `regen-refused`。
 - 谁定（OD-D499）：`verified`、`approved`、`stubbed`、删了一部分的批次与状态文件不含其尝试的存根，要负责人的回答文件（schema `casxi.archive-offload.generation-approval.v1`，逐项绑定批次、尝试、对象、新旧号与 SHA-256），没给就写题面、退出 3、不记；已删完、`kept_local`、`restored`、作废尝试、`_meta` 与测试对象核对后直接记，提示告诉负责人；`packed`、`uploaded` 的尝试与 `name_taken` 不映射（重新 plan）。
 - 只追加（OD-D500）：`log/generations.jsonl`，属于存根所记尝试的另写进存根 `offload/events.jsonl`（写存根时抄进已有的）。收据、`OFFLOADED.md` 与索引不改；`OFFLOADED.md` 的模板加一句 generation 会变、看哪里（现在没有存根）。
 - 顺着对照（`GenMap`，:699–759，冲突或成环就停）：批准核对与冻结核对（每一跳要带负责人批准）、V3、V4、`restore`、`where`、`drill`、`audit --remote`、`gc-report`（保护整条链，作废尝试与测试对象按当前号印删除命令）。批准核对记的仍是身份号，另加 `live_generation`，删除集合不变；对象不在时报错写出活号与 `regen` 命令。
@@ -63,14 +63,14 @@ DD-328 照 OD-D499、OD-D500 改于 koine@`8a6c787c`（工具、假 gcloud 与�
 | 检查 | 结果 |
 | --- | --- |
 | `git diff --check origin/main...HEAD` | 无输出（main koine@`ad593a2d`） |
-| 工具测试全跑：经 heavy.sh `--short`（派单），`-W default` | 写作 1：93 例全过，730.7 s（`tests-full-fb5b5df2.log`，`d7989d57…`）；写作 2：〔N〕 例全过，〔T〕 s（`tests-full-w2a.log`，`〔TH〕…`）；都无 `ResourceWarning` |
-| 反证：变异体各去掉一处修复 | 都被杀。写作 1 的 5 个（`mut/summary.txt`，`cb0e8971…`）：去掉 `real_on_volume`、`finish` 或 `kill_quietly` 不关管道、旧 `read_jsonl`、随附配置不写字段。写作 2 的 5 个（`mut2/summary.txt`，`〔MH〕…`）：〔MUT〕 |
+| 工具测试全跑：经 heavy.sh `--short`（派单），`-W default` | 写作 1：93 例全过，730.7 s（`tests-full-fb5b5df2.log`，`d7989d57…`）；写作 2：98 例全过（新加 5 例），868.8 s（`tests-full-w2a.log`，`a07d8191…`）；都无 `ResourceWarning` |
+| 反证：变异体各去掉一处修复 | 都被杀。写作 1 的 5 个（`mut/summary.txt`，`cb0e8971…`）：去掉 `real_on_volume`、`finish` 或 `kill_quietly` 不关管道、旧 `read_jsonl`、随附配置不写字段。写作 2 的 5 个（`mut2/summary.txt`，`33549e06…`）：`regen` 不做 V3、冻结核对放过未批准的对照、`restore` 不顺对照、写存根时不抄已有对照，各 1 例失败；未删完的批次当作会话直接记，3 例失败 |
 | `selftest` 本机部分与 DD-327 的回归 | 以命令行在测试沙箱自建的状态目录中跑（`selftest-cli.log`）：根经链接时 1.0.0 在 `selftest_pack` 照第 0 波报 Errno 62（koine@16258b92:tools/archive-offload/archive-offload.py:1095），1.0.1 通过；根不经链接时两版都通过 |
-| `ci-extract`（`heavy.sh --short`）：模拟合并 koine@`〔SIM〕`，第一父 main，第二父本 PR 的 head | 退出 0；error 0；warning 〔W〕 条（`repo-missing`）与 `extractor-warnings.tsv` 相符，未登记 0、过期 0、发现编号未定义 0；没有项目读台账（`ci-extract-〔SIM〕.log`） |
-| 同一数据包的诊断与实体读数：本记录、状态页与工具的 README、RECOVERY、DEPLOY | 本记录只有 info `record-size`；其余无诊断；DD-318、DD-319、DD-327、DD-328 读作 resolved，DD-329 读作 open，OD-D483、OD-D484、OD-D497–OD-D500 读作本记录决定（`diagnostics-〔SIM〕.txt`） |
+| `ci-extract`（`heavy.sh --short`）：模拟合并 koine@`b62454c4`，第一父 main koine@`ad593a2d`，第二父 koine@`d3ff5e24` | 退出 0；error 0；warning 5 条（`repo-missing`）与 `extractor-warnings.tsv` 相符，未登记 0、过期 0、发现编号未定义 0；没有项目读台账（`ci-extract-b62454c4.log`） |
+| 同一数据包的诊断与实体读数：本记录、状态页与工具的 README、RECOVERY、DEPLOY | 本记录只有 info `record-size`；其余无诊断；DD-318、DD-319、DD-327、DD-328 读作 resolved，DD-329 读作 open，OD-D483、OD-D484、OD-D497–OD-D500 读作本记录决定（`diagnostics-b62454c4.txt`） |
 | 提交说明 | 经 `.githooks/commit-msg` 都退出 0；没有 AI 署名（`commit-msg-check*.txt`） |
-| merge-tree | 〔MT〕 |
-| 私有名称检索（`git log -p origin/main..HEAD` 与 PR 文件） | 〔PN〕 |
+| merge-tree | koine@`d3ff5e24` 对 main、koine#1182、koine#1183 都干净；对本地分支 `docs/koine-0.3-c00-t00-b3`、`docs/koine-0.3-c00-t01-b1`、`docs/koine-0.3-c01-t00-b1` 只在状态页冲突，双方在只追加的表的同一处加行，编号不重（`merge-tree-d3ff5e24.log`） |
+| 私有名称检索（`git log -p origin/main..HEAD` 与 PR 文件） | 新增 1,246 行与提交说明 0 处；PR 文件中的命中都已在 main 上，各文件数目相同（`private-names-d3ff5e24.txt`） |
 | 外部程序 | 测试只用假 `gcloud`；没有连 GCP，没有碰真实状态目录 |
 
 ## 发现
