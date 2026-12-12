@@ -9,7 +9,7 @@ resolves: [DD-318, DD-319, DD-327, DD-328, OD-D483, OD-D484, OD-D497, OD-D498, O
 
 - 日期/时区：2026-12-11（America/Los_Angeles）。
 - 依据：DD-318、DD-319 由 koine#1179 登记（[koine 0.3 状态](../../projects/koine-0.3.md#已处置)）；DD-327、DD-328 与 `retention_field` 来自第 0 波（见[第 0 波读数](#第-0-波读数)），DD-328 的取舍由负责人 OD-D499、OD-D500 定。维护 PR：写作（先后 2 名）、复核 1（OD-D327），改正之后核对 1；不对应任务行、不占活动位、不计入预算，由项目会话（OD-D472）合并；不写 ADR，规则与 CI 不改。
-- 执行：分支 `koine/maint-archive-offload-w0fix`，基点 koine@`16258b92`（koine#1179 的合并），其间三次合入 main（koine@`0944598e`、koine@`ad593a2d`、koine@`ad61e87a`）。写作者 2 名（都是 opus，推理等级 xhigh），都先用 Skill 工具调用 `koine-line`、`koine-impl-pr` 与 `koine-record`：写作 1 修 DD-318、DD-319、DD-327，DD-328 照派单停在设计、交回题稿（派单 `doc-governance-2026-11-17/koine-03/takeover-20261206/archive-offload-w0fix-writer-prompt.md`，SHA-256 `cbf44077fc2d1eaee963e3a7cbb0660811ac1063658ca478171b456d029b0034`）；负责人定 OD-D499、OD-D500 之后写作 2 实现 DD-328（同目录 `archive-offload-w0fix-writer2-prompt.md`，SHA-256 `eacf88717880e6e425c1dd1810d40e86bbaf5f2f31ebe2998f8c6a628e05786e`）。原始输出在项目组工件目录 `doc-governance-2026-11-17/koine-03/archive-offload/`（不入库，下称工件目录）的 `w0fix/`。
+- 执行：分支 `koine/maint-archive-offload-w0fix`，基点 koine@`16258b92`（koine#1179 的合并），其间四次合入 main（koine@`0944598e`、koine@`ad593a2d`、koine@`ad61e87a`、koine@`9ae992d5`）。写作者 2 名（都是 opus，推理等级 xhigh），都先用 Skill 工具调用 `koine-line`、`koine-impl-pr` 与 `koine-record`：写作 1 修 DD-318、DD-319、DD-327，DD-328 照派单停在设计、交回题稿（派单 `doc-governance-2026-11-17/koine-03/takeover-20261206/archive-offload-w0fix-writer-prompt.md`，SHA-256 `cbf44077fc2d1eaee963e3a7cbb0660811ac1063658ca478171b456d029b0034`）；负责人定 OD-D499、OD-D500 之后写作 2 实现 DD-328（同目录 `archive-offload-w0fix-writer2-prompt.md`，SHA-256 `eacf88717880e6e425c1dd1810d40e86bbaf5f2f31ebe2998f8c6a628e05786e`）。原始输出在项目组工件目录 `doc-governance-2026-11-17/koine-03/archive-offload/`（不入库，下称工件目录）的 `w0fix/`。
 
 ## 第 0 波读数
 
@@ -53,15 +53,15 @@ DD-318、DD-319、DD-327 改于 koine@`4342aab4`（工具与测试）与 koine@`
 
 | 检查 | 结果 |
 | --- | --- |
-| `git diff --check origin/main...HEAD` | 无输出（main koine@`ad61e87a`） |
+| `git diff --check origin/main...HEAD` | 无输出（main koine@`9ae992d5`） |
 | 工具测试全跑：经 heavy.sh `--short`，`-W default` | 都全过，都无 `ResourceWarning`：写作 1 93 例，730.7 s（`tests-full-fb5b5df2.log`，`d7989d57…`）；写作 2 98 例，868.8 s（`tests-full-w2a.log`，`a07d8191…`）；改正 102 例，727.4 s（`fixer/logs/tests-full-7d873f44.log`，`39008d92…`） |
 | 反证：变异体各去掉一处修复 | 都被杀：写作 1 的 5 个（`mut/summary.txt`，`cb0e8971…`；其中 `kill_quietly` 不关管道一个，R1 之后是现行做法）、写作 2 的 5 个（`mut2/summary.txt`，`33549e06…`）、改正的 4 个（复核的 r1–r3 与 `kill_quietly` 关管道，`fixer/logs/mut/summary.txt`，`6f41aa2a…`） |
 | `selftest` 本机部分与 DD-327 的回归 | 以命令行在沙箱的状态目录中跑（`selftest-cli.log`）：根经链接时 1.0.0 照第 0 波报 Errno 62，1.0.1 通过；不经链接时两版都通过 |
-| `ci-extract`（`heavy.sh --short`）：模拟合并 koine@`〔待填〕`，第一父 main koine@`ad61e87a`，第二父 koine@`〔待填〕` | 退出 0；error 0；warning 5 条（`repo-missing`）与 `extractor-warnings.tsv` 相符，未登记 0、过期 0、发现编号未定义 0；没有项目读台账（`fixer/logs/ci-extract-〔待填〕.log`） |
-| 同一数据包的诊断与实体读数：本记录、状态页与工具的 README、RECOVERY、DEPLOY | 本记录只有 info `record-size`；其余无诊断；DD-318、DD-319、DD-327、DD-328 读作 resolved，DD-329 读作 open，OD-D483、OD-D484、OD-D497–OD-D500 读作本记录决定（`fixer/logs/diagnostics-〔待填〕.txt`） |
+| `ci-extract`（`heavy.sh --short`）：模拟合并 koine@`a7ed8cfd`，第一父 main koine@`9ae992d5`，第二父 koine@`a11eb0c2` | 退出 0；error 0；warning 5 条（`repo-missing`）与 `extractor-warnings.tsv` 相符，未登记 0、过期 0、发现编号未定义 0；没有项目读台账（`fixer/logs/ci-extract-a7ed8cfd.log`） |
+| 同一数据包的诊断与实体读数：本记录、状态页与工具的 README、RECOVERY、DEPLOY | 本记录只有 info `record-size`；其余无诊断；DD-318、DD-319、DD-327、DD-328 读作 resolved，DD-329 读作 open，OD-D483、OD-D484、OD-D497–OD-D500 读作本记录决定（`fixer/logs/diagnostics-a7ed8cfd.txt`） |
 | 提交说明 | 经 `.githooks/commit-msg` 都退出 0；没有 AI 署名 |
-| merge-tree | 〔待填〕 |
-| 私有名称检索（`git log -p origin/main..HEAD` 与 PR 文件） | 〔待填〕 |
+| merge-tree | 对 main 与 koine#1184 干净；对 koine#1187、#1188 与本地分支 `docs/koine-0.3-c01-t00-b1` 只在状态页冲突，双方在只追加的表的同一处加行，编号不重（`fixer/logs/merge-tree-a11eb0c2.log`） |
+| 私有名称检索（`git log -p origin/main..HEAD` 与 PR 文件） | 新增 1,380 行与提交说明 0 处；PR 文件中的命中都已在 main 上，各文件数目相同（`fixer/logs/private-names-a11eb0c2.txt`） |
 | 外部程序 | 测试只用假 `gcloud`；没有连 GCP，没有碰真实状态目录 |
 
 ## 发现
@@ -78,10 +78,10 @@ DD-318、DD-319、DD-327 改于 koine@`4342aab4`（工具与测试）与 koine@`
   - R2（中）：DD-328 三处守卫没有回归，复核的变异体 r1–r3 存活。照复核的探针加 3 例：`verified` 上手写的未批准对照在批准核对处被拒；删掉状态文件后 `regen` 退出 3、写题面、不记；回答文件逐个少绑六项之一都报 `does not bind`、不记。
   - R3（中）：记录余量不够写审查。压缩“改法”（细节引 koine#1185 正文）与“检查”（合并读数），判据、证据与 SHA-256 不删。
   - 低：RECOVERY“A half-written log line”补一句：丢的若是存根 `events.jsonl` 的 `generation` 行，从 `<state>/log/generations.jsonl` 照抄；不编号。
-  - 观察 P1b、P5、P9（对照的批准只核类型，回答文件可以没有 `answer_id`，缺换行的完整末行照读）与批次批准或 1.0.0 相同，不改。
-- 改正：改正者 1 名（强档，opus，推理等级 xhigh，未参与写作与复核），照上面的处置改并合入 main（koine@`ad61e87a`）：工具与测试 koine@`5f6228e8`，RECOVERY 与 `SHA256SUMS` koine@`1574e34c`，本记录与状态页其后的提交；新测试杀死 r1–r3 与 R1 的变异（见[检查](#检查)）。派单 `doc-governance-2026-11-17/koine-03/takeover-20261206/archive-offload-w0fix-fixer-prompt.md`（SHA-256 `86a5894f589596448bb17682e0bf0864195446b9537d1798f30a24fcfeeb0ebe`），报告为工件目录 `w0fix/fixer/fixer-report.md`。
+  - 观察 P1b、P5、P9（对照的批准只核类型、可无 `answer_id`，缺换行的完整末行照读）与批次批准或 1.0.0 相同，不改。
+- 改正：改正者 1 名（强档，opus，推理等级 xhigh，未参与写作与复核），照上面的处置改并合入 main（koine@`ad61e87a`、koine@`9ae992d5`）：工具与测试 koine@`5f6228e8`，RECOVERY 与 `SHA256SUMS` koine@`1574e34c`，本记录与状态页其后的提交；新测试杀死 r1–r3 与 R1 的变异（见[检查](#检查)）。派单 `doc-governance-2026-11-17/koine-03/takeover-20261206/archive-offload-w0fix-fixer-prompt.md`（SHA-256 `86a5894f589596448bb17682e0bf0864195446b9537d1798f30a24fcfeeb0ebe`），报告为工件目录 `w0fix/fixer/fixer-report.md`。
 - 核对 1：〔核对 1〕
 
 ## 告知
 
-本 PR 改共享页面 [koine 0.3 状态](../../projects/koine-0.3.md)：DD-318、DD-319 移到“已处置”，加 DD-327、DD-328（已处置）、DD-329（发现登记）与 OD-D483、OD-D484、OD-D497–OD-D500（已决定）。照 [koine 交付计划](../../../plans/koine.md#任务行与执行)的“共享页面的改动”，开 PR 时与合并之前由项目会话告知 krepi、kalyx、kosmo、kyto 与 krino 的项目会话：规则不变。合并之后由项目会话照 DEPLOY 第 2 节重装，以真实状态目录（不用覆盖项）重跑 `selftest --remote`，做引用扫描计时，并可照 DEPLOY 0.13 以 `regen` 记下第 0 波 1 KiB 测试对象的新 generation（事后告诉负责人）。
+本 PR 改共享页面 [koine 0.3 状态](../../projects/koine-0.3.md)：DD-318、DD-319 移到“已处置”，加 DD-327、DD-328（已处置）、DD-329（发现登记）与 OD-D483、OD-D484、OD-D497–OD-D500（已决定）。照 [koine 交付计划](../../../plans/koine.md#任务行与执行)的“共享页面的改动”，开 PR 时与合并之前由项目会话告知 krepi、kalyx、kosmo、kyto 与 krino 的项目会话：规则不变。合并之后由项目会话照 DEPLOY 第 2 节重装，不用覆盖项重跑 `selftest --remote`，做引用扫描计时，并可照 DEPLOY 0.13 以 `regen` 记下第 0 波测试对象的新 generation（事后告诉负责人）。
