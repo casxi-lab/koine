@@ -6,7 +6,7 @@ kalyx/0.2/F00/T03	BLOCKED	NOT RUN	生效	2	-	-	not-in-slot	-	-	否	D1;D2;D3;D4;D
 kalyx/0.2/F01/T00	PLANNED	NOT RUN	-	1	-	-	-	-	-	否	D1;D2;D3;D4	-	1548
 kalyx/0.2/F01/T01	PLANNED	NOT RUN	-	1	-	-	-	-	-	否	D1;D2;D3;D4;D5;D6	-	1292
 kalyx/0.2/F01/T02	PLANNED	NOT RUN	-	1	-	-	-	-	-	否	D1;D2;D3;D4	-	1294
-kalyx/0.2/F01/T03	BLOCKED	NOT RUN	生效	4	-	-	not-in-slot	-	-	否	-	-	2500
+kalyx/0.2/F01/T03	BLOCKED	NOT RUN	生效	4	-	-	not-in-slot	-	-	否	D1;D2;D3;D4;D5;D6	-	2573
 kalyx/0.2/F01/T04	PLANNED	NOT RUN	-	2	-	-	-	-	-	否	-	-	0
 kalyx/0.2/F02/T00	PLANNED	NOT RUN	-	4	-	-	-	-	-	否	-	-	0
 kalyx/0.2/F02/T01	PLANNED	NOT RUN	-	2	-	-	-	-	-	否	-	-	0
@@ -18,14 +18,14 @@ kalyx/0.2/F03/T00	PLANNED	NOT RUN	-	2	-	-	-	-	-	否	D1;D2;D3;D4;D5;D6	-	1552
 kalyx/0.2/F03/T01	PLANNED	NOT RUN	-	1	-	-	-	-	-	否	D1;D2;D3;D4	-	1555
 kalyx/0.2/F03/T02	BLOCKED	NOT RUN	生效	2	-	-	not-in-slot	-	-	否	D1;D2;D3;D4	-	1622
 kalyx/0.2/F03/T03	BLOCKED	NOT RUN	生效	1	-	-	not-in-slot	-	-	否	D1;D2;D3;D4	-	1812
-kalyx/0.2/F03/T04	PLANNED	NOT RUN	-	2	-	-	-	-	-	否	-	-	0
-kalyx/0.2/F03/T05	PLANNED	NOT RUN	-	4	-	-	-	-	-	否	-	-	0
+kalyx/0.2/F03/T04	BLOCKED	NOT RUN	生效	2	-	-	not-in-slot	-	-	否	D1;D2;D3;D4	-	2529
+kalyx/0.2/F03/T05	BLOCKED	NOT RUN	生效	4	-	-	not-in-slot	-	-	否	D1;D2;D3;D4;D5;D6	-	2590
 kalyx/0.2/F03/T06	PLANNED	NOT RUN	-	3	-	-	-	-	-	否	-	-	0
 kalyx/0.2/F04/T00	PLANNED	NOT RUN	-	3	-	-	-	-	-	否	-	-	0
 kalyx/0.2/F04/T01	PLANNED	NOT RUN	-	3	-	-	-	-	-	否	-	-	0
 kalyx/0.2/F04/T02	PLANNED	NOT RUN	-	3	-	-	-	-	-	否	-	-	0
 kalyx/0.2/F05/T00	PLANNED	NOT RUN	-	2	-	-	-	-	-	否	-	-	0
-kalyx/0.2/F05/T01	PLANNED	NOT RUN	-	1	-	-	-	-	-	否	-	-	0
+kalyx/0.2/F05/T01	BLOCKED	NOT RUN	生效	1	-	-	not-in-slot	-	-	否	D1;D2;D3	-	2514
 kalyx/0.2/F06/T00	PLANNED	NOT RUN	-	3	-	-	-	-	-	否	-	-	0
 kalyx/0.2/F06/T01	PLANNED	NOT RUN	-	3	-	-	-	-	-	否	-	-	0
 kalyx/0.2/F06/T02	PLANNED	NOT RUN	-	3	-	-	-	-	-	否	-	-	0
