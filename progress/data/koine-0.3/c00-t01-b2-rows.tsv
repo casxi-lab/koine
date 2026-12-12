@@ -1,0 +1,80 @@
+list	no	criterion	subject	field	class	disposition	written	location	note
+difflist	219	D3	kalyx/0.2/F00/T00	预算	a	written	M，≤4 PR	plans/kalyx-0.2.md:162	首子句照 T02，只把规模之后的“；”改为“，”，上限与单位照原文
+difflist	220	D3	kalyx/0.2/F00/T01	预算	a	written	M，≤2 PR	plans/kalyx-0.2.md:163	首子句照 T02，只把规模之后的“；”改为“，”，上限与单位照原文
+difflist	221	D3	kalyx/0.2/F00/T02	预算	a	written	M，≤2 PR	plans/kalyx-0.2.md:164	首子句照 T02，只把规模之后的“；”改为“，”，上限与单位照原文
+difflist	222	D3	kalyx/0.2/F00/T03	预算	a	written	M，≤3 PR	plans/kalyx-0.2.md:165	首子句照 T02，只把规模之后的“；”改为“，”，上限与单位照原文
+difflist	223	D3	kalyx/0.2/F01/T00	预算	a	written	S，1 PR	plans/kalyx-0.2.md:177	首子句照 T02，只把规模之后的“；”改为“，”，上限与单位照原文；原文不带 ≤，照写 1，head 上差异清单以 c 列出（旧读法一律写 ≤N），见 DD-293
+difflist	224	D3	kalyx/0.2/F01/T01	预算	a	written	M，≤3 PR	plans/kalyx-0.2.md:178	首子句照 T02，只把规模之后的“；”改为“，”，上限与单位照原文
+difflist	225	D3	kalyx/0.2/F01/T02	预算	a	written	S，1 PR	plans/kalyx-0.2.md:179	首子句照 T02，只把规模之后的“；”改为“，”，上限与单位照原文；原文不带 ≤，照写 1，head 上差异清单以 c 列出（旧读法一律写 ≤N），见 DD-293
+difflist	226	D3	kalyx/0.2/F01/T03	预算	a	written	M，≤4 PR	plans/kalyx-0.2.md:180	首子句照 T02，只把规模之后的“；”改为“，”，上限与单位照原文
+difflist	227	D3	kalyx/0.2/F01/T04	预算	a	written	M，≤3 PR	plans/kalyx-0.2.md:181	首子句照 T02，只把规模之后的“；”改为“，”，上限与单位照原文
+difflist	228	D3	kalyx/0.2/F02/T00	预算	a	written	L，≤5 PR	plans/kalyx-0.2.md:193	首子句照 T02，只把规模之后的“；”改为“，”，上限与单位照原文
+difflist	229	D3	kalyx/0.2/F02/T01	预算	a	written	M，≤4 PR	plans/kalyx-0.2.md:194	首子句照 T02，只把规模之后的“；”改为“，”，上限与单位照原文
+difflist	230	D3	kalyx/0.2/F02/T02	预算	a	written	M，≤3 PR	plans/kalyx-0.2.md:195	首子句照 T02，只把规模之后的“；”改为“，”，上限与单位照原文
+difflist	231	D3	kalyx/0.2/F02/T03	预算	a	written	M，≤3 PR	plans/kalyx-0.2.md:196	首子句照 T02，只把规模之后的“；”改为“，”，上限与单位照原文
+difflist	232	D3	kalyx/0.2/F02/T04	预算	a	written	M，≤3 PR	plans/kalyx-0.2.md:197	首子句照 T02，只把规模之后的“；”改为“，”，上限与单位照原文
+difflist	233	D3	kalyx/0.2/F02/T05	预算	a	written	M，≤2 PR	plans/kalyx-0.2.md:198	首子句照 T02，只把规模之后的“；”改为“，”，上限与单位照原文
+difflist	234	D3	kalyx/0.2/F03/T00	预算	a	written	M，≤3 PR	plans/kalyx-0.2.md:210	首子句照 T02，只把规模之后的“；”改为“，”，上限与单位照原文
+difflist	235	D3	kalyx/0.2/F03/T01	预算	a	written	M，≤2 PR	plans/kalyx-0.2.md:211	首子句照 T02，只把规模之后的“；”改为“，”，上限与单位照原文
+difflist	236	D3	kalyx/0.2/F03/T02	预算	a	written	M，≤2 PR	plans/kalyx-0.2.md:212	首子句照 T02，只把规模之后的“；”改为“，”，上限与单位照原文
+difflist	237	D3	kalyx/0.2/F03/T03	预算	a	written	S，1 PR	plans/kalyx-0.2.md:213	首子句照 T02，只把规模之后的“；”改为“，”，上限与单位照原文；原文不带 ≤，照写 1，head 上差异清单以 c 列出（旧读法一律写 ≤N），见 DD-293
+difflist	238	D3	kalyx/0.2/F03/T04	预算	a	written	M，≤3 PR	plans/kalyx-0.2.md:214	首子句照 T02，只把规模之后的“；”改为“，”，上限与单位照原文
+difflist	239	D3	kalyx/0.2/F03/T05	预算	a	written	L，≤5 PR	plans/kalyx-0.2.md:215	首子句照 T02，只把规模之后的“；”改为“，”，上限与单位照原文
+difflist	240	D3	kalyx/0.2/F03/T06	预算	a	written	M，≤4 PR	plans/kalyx-0.2.md:216	首子句照 T02，只把规模之后的“；”改为“，”，上限与单位照原文
+difflist	241	D3	kalyx/0.2/F04/T00	预算	a	written	M，≤3 PR	plans/kalyx-0.2.md:228	首子句照 T02，只把规模之后的“；”改为“，”，上限与单位照原文
+difflist	242	D3	kalyx/0.2/F04/T01	预算	a	written	M，≤4 PR	plans/kalyx-0.2.md:229	首子句照 T02，只把规模之后的“；”改为“，”，上限与单位照原文
+difflist	243	D3	kalyx/0.2/F04/T02	预算	a	written	L，≤5 PR	plans/kalyx-0.2.md:230	首子句照 T02，只把规模之后的“；”改为“，”，上限与单位照原文
+difflist	244	D3	kalyx/0.2/F05/T00	预算	a	written	M，≤3 PR	plans/kalyx-0.2.md:242	首子句照 T02，只把规模之后的“；”改为“，”，上限与单位照原文
+difflist	245	D3	kalyx/0.2/F05/T01	预算	a	written	S，1 PR	plans/kalyx-0.2.md:243	首子句照 T02，只把规模之后的“；”改为“，”，上限与单位照原文；原文不带 ≤，照写 1，head 上差异清单以 c 列出（旧读法一律写 ≤N），见 DD-293
+difflist	246	D3	kalyx/0.2/F06/T00	预算	a	written	M，≤3 PR	plans/kalyx-0.2.md:255	首子句照 T02，只把规模之后的“；”改为“，”，上限与单位照原文
+difflist	247	D3	kalyx/0.2/F06/T01	预算	a	written	M，≤4 PR	plans/kalyx-0.2.md:256	首子句照 T02，只把规模之后的“；”改为“，”，上限与单位照原文
+difflist	248	D3	kalyx/0.2/F06/T02	预算	a	written	M，≤4 PR	plans/kalyx-0.2.md:257	首子句照 T02，只把规模之后的“；”改为“，”，上限与单位照原文
+difflist	249	D3	kalyx/0.2/F06/T03	预算	a	written	M，≤3 PR	plans/kalyx-0.2.md:258	首子句照 T02，只把规模之后的“；”改为“，”，上限与单位照原文
+difflist	250	D3	kalyx/0.2/F07/T00	预算	a	written	M，≤3 PR	plans/kalyx-0.2.md:270	首子句照 T02，只把规模之后的“；”改为“，”，上限与单位照原文
+difflist	251	D3	kalyx/0.2/F08/T00	预算	a	written	M，≤2 PR	plans/kalyx-0.2.md:282	首子句照 T02，只把规模之后的“；”改为“，”，上限与单位照原文
+difflist	252	D3	kalyx/0.2/V00/T00	预算	a	written	L，≤6 PR	plans/kalyx-0.2.md:296	首子句照 T02，只把规模之后的“；”改为“，”，上限与单位照原文
+difflist	253	D3	kalyx/0.2/V00/T01	预算	a	written	S，1 PR	plans/kalyx-0.2.md:297	首子句照 T02，只把规模之后的“；”改为“，”，上限与单位照原文；原文不带 ≤，照写 1，head 上差异清单以 c 列出（旧读法一律写 ≤N），见 DD-293
+difflist	254	D3	kalyx/0.2/V00/T02	预算	a	written	S，1 PR	plans/kalyx-0.2.md:298	首子句照 T02，只把规模之后的“；”改为“，”，上限与单位照原文；原文不带 ≤，照写 1，head 上差异清单以 c 列出（旧读法一律写 ≤N），见 DD-293
+difflist	255	D3	kalyx/0.2/V01/T00	预算	a	written	M，≤4 PR	plans/kalyx-0.2.md:310	首子句照 T02，只把规模之后的“；”改为“，”，上限与单位照原文
+difflist	256	D3	kalyx/0.2/V02/T00	预算	a	written	M，≤3 PR	plans/kalyx-0.2.md:322	首子句照 T02，只把规模之后的“；”改为“，”，上限与单位照原文
+difflist	257	D3	kalyx/0.2/V02/T01	预算	a	written	M，≤3 PR	plans/kalyx-0.2.md:323	首子句照 T02，只把规模之后的“；”改为“，”，上限与单位照原文
+difflist	258	D3	kalyx/0.2/V03/T00	预算	a	written	M，≤3 PR	plans/kalyx-0.2.md:335	首子句照 T02，只把规模之后的“；”改为“，”，上限与单位照原文
+difflist	259	D3	kalyx@0.2 P0	P 项	a	written	P0：（表前的列表）	plans/kalyx-0.2.md:354	P0 照原文移到推进队列表前的列表（T04，ADR-0079 决策 7），表头不变
+inventory	1	D3	plans/kalyx-0.2.md	page	-	removed from UNMIGRATED_PAGES	-	plans/kalyx-0.2.md:1	本批改写（D3），同 PR 从过渡常量删去；整页全判只余 :44 一处（DD-294）
+inventory	2	D3	plans/kalyx.md	page	-	role added	-	plans/kalyx.md:1	不在过渡常量；“线数”一条改写（no 20），其后加“角色”一条（no 25）
+inventory	4	D3	推进队列表头	structure	-	structure	-	plans/kalyx-0.2.md:356	表头不变（0.2 没有预留行，ADR-0079 决策 9）；P0 移到表前的列表（:354）
+inventory	5	D3	阶段目标	sentence	-	unchanged	-	plans/kalyx-0.2.md:9	逐字相同
+inventory	6	D3	组织原则	sentence	-	rewritten	-	plans/kalyx-0.2.md:81	改写，所在行与盘点的位置对上；候选表有改写后的整行，待 kalyx 确认
+inventory	7	D3	kalyx/0.2/F00 基座：全量向量、两项决策与输出规则	sentence	-	unchanged	-	plans/kalyx-0.2.md:154	逐字相同
+inventory	8	D3	kalyx/0.2/F07 不等式	sentence	-	rewritten	-	plans/kalyx-0.2.md:262	改写，所在行与盘点的位置对上；候选表有改写后的整行，待 kalyx 确认
+inventory	9	D3	kalyx/0.2/V00 证明工程：照抄的门、校准与 A3 结论	sentence	-	unchanged	-	plans/kalyx-0.2.md:296	预算格之前逐字相同（预算格见 D3 的预算行）
+inventory	10	D3	推进队列	sentence	-	rewritten	-	plans/kalyx-0.2.md:339	改写，所在行与盘点的位置对上；候选表有改写后的整行，待 kalyx 确认
+inventory	11	D3	推进队列	sentence	-	rewritten	-	plans/kalyx-0.2.md:341	改写，所在行与盘点的位置对上；候选表有改写后的整行，待 kalyx 确认
+inventory	12	D3	推进队列	sentence	-	unchanged	-	plans/kalyx-0.2.md:343	逐字相同
+inventory	13	D3	推进队列	sentence	-	rewritten	-	plans/kalyx-0.2.md:347	改写，所在行与盘点的位置对上；候选表有改写后的整行，待 kalyx 确认
+inventory	14	D3	推进队列	sentence	-	rewritten	-	plans/kalyx-0.2.md:348	改写，所在行与盘点的位置对上；候选表有改写后的整行，待 kalyx 确认
+inventory	15	D3	推进队列	sentence	-	unchanged	-	plans/kalyx-0.2.md:351	逐字相同
+inventory	16	D3	版本	sentence	-	unchanged	-	plans/kalyx.md:36	逐字相同
+inventory	17	D3	版本	sentence	-	unchanged	-	plans/kalyx.md:40	逐字相同
+inventory	18	D3	版本	sentence	-	unchanged	-	plans/kalyx.md:42	逐字相同
+inventory	19	D3	版本	sentence	-	unchanged	-	plans/kalyx.md:51	逐字相同
+inventory	20	D3	任务行与执行	sentence	-	rewritten	-	plans/kalyx.md:70	改写，所在行与盘点的位置对上；候选表有改写后的整行，待 kalyx 确认
+inventory	21	D3	向量与差异	sentence	-	unchanged	-	plans/kalyx.md:162	逐字相同
+inventory	22	D3	跨项目关系	sentence	-	unchanged	-	plans/kalyx.md:168	逐字相同
+inventory	23	D3	跨项目关系	sentence	-	unchanged	-	plans/kalyx.md:169	逐字相同
+inventory	24	D4	kalyx	project-row	-	checked	进行;IN PROGRESS;2026-11-06;—;kalyx	progress/README.md:10	只核对：与 koine#1116（koine@b0a5c84d）所写的一行逐字相同，各值同盘点所列与 c00-t00-b2-candidates.tsv 的 kalyx 各行
+inventory	25	D4	角色	role	-	written	`PF`（证明作者，A2 规格行的证明；规格作者可以就是任务会话，不另登）	plans/kalyx.md:71	ADR-0079 决策 6 的原文，在改写后的 no 20 一行之后
+inventory	90	D4	kalyx 1 第 4 点	consult	-	written	-	plans/kalyx.md:71	照写：角色一条；D4 计入（counted 为是）
+inventory	91	D4	kalyx 2 第 2 点	consult	-	written	-	plans/kalyx-0.2.md:354	照写：P0 移到表前的列表；D4 计入（counted 为是）
+inventory	92	D4	kalyx 5	consult	-	written	-	plans/kalyx-0.2.md:162	照写：40 格的首子句（difflist no 219–258，:162–:335）；D4 计入（counted 为是）
+inventory	94	D4	kalyx 批 2 第 3 点	consult	-	written	-	plans/kalyx.md:71	照写：角色一条的文字照决策 6；D4 计入（counted 为是）
+inventory	109	-	DD-168	finding	-	none	-	progress/projects/koine-0.2.md:158	base 上 docs/proposals/ 38 份中文件名以 kalyx- 开头的与头中出现 kalyx 的都是 0，属 kalyx 的部分 0 行；0.2 状态页不改
+inventory	112	-	CD-58	finding	-	rewritten	-	progress/projects/kalyx-0.2.md:195	其余旧线数句由 no 6、8、10、11、13、14、20 改写；kalyx 0.2 状态页导言的“前 3 个”在状态页，不在本任务
+outside	o1	-	progress/history/kalyx/2026-12-10-f02-t04-close.md	artifacts	c	header-right	-	progress/history/kalyx/2026-12-10-f02-t04-close.md:19	批 1 记作 o1（A3，header-right），本批不改
+outside	o2	-	progress/history/kalyx/2026-12-11-f02-t02-close.md	artifacts	c	backfill	progress/data/kalyx-0.2/differences.tsv	progress/history/kalyx/2026-12-11-f02-t02-close.md:20	批 1 记作 o2（A1;A3，归批 2）：A1 一项照回填（koine#1152 改了该表），kalyx 已认可；其余各项 A3 头对，head 上仍以 c 列出
+outside	o3	-	progress/history/kalyx/2026-12-11-f02-t05-close.md	artifacts	c	header-right	-	progress/history/kalyx/2026-12-11-f02-t05-close.md:19	批 1 记作 o3（A3，header-right），本批不改
+outside	o4	-	progress/history/kalyx/2026-12-11-f06-t01-close.md	artifacts	c	backfill	progress/data/kalyx-0.2/differences.tsv	progress/history/kalyx/2026-12-11-f06-t01-close.md:20	批 1 记作 o4（A1;A3，归批 2）：A1 一项照回填（koine#1151 改了该表），kalyx 已认可；其余各项 A3 头对，head 上仍以 c 列出
+outside	o5	-	progress/history/kalyx/2026-12-11-f07-t00-start.md	findings	b	none	-	progress/history/kalyx/2026-12-11-f07-t00-start.md:31	批 1 记作 o5（b，none），本批不改
+outside	o6	-	progress/history/kalyx/2026-12-11-f06-t02-close.md	artifacts	c	backfill	progress/data/kalyx-0.2/differences.tsv	progress/history/kalyx/2026-12-11-f06-t02-close.md:22	批 1 记作 o6（A1;A3，归批 2）：A1 一项照回填（koine#1180 改了该表），kalyx 已认可；其余各项 A3 头对，head 上仍以 c 列出
+outside	o7	-	progress/history/kalyx/2026-12-11-f07-t00-close.md	artifacts	c	backfill	progress/data/kalyx-0.2/differences.tsv	progress/history/kalyx/2026-12-11-f07-t00-close.md:19	批 1 记作 o7（A1;A3，归批 2）：A1 一项照回填（koine#1182 改了该表），kalyx 已认可；其余各项 A3 头对，head 上仍以 c 列出
+outside	o8	-	progress/history/kalyx/2026-12-11-f07-t00-close.md	resolves	b	none	-	progress/history/kalyx/2026-12-11-f07-t00-close.md:38	批 1 记作 o8（b，none），本批不改
