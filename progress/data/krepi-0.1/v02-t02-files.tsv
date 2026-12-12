@@ -1,12 +1,12 @@
 row	batch	class	paths	reading	estimate	cap	criterion	content
 FM01	1	Lean 驱动（陈述侧）	verification/Krepi/ 下的新模块（路径在 PR 中写定）	插入行	450–800	940	D1、D6	世界状态（表、写集、审计、游离配额记录）、19 个入口的解释器、JSON 行的读写、规格状态的规范文本（表示函数的 Lean 一侧）、main
-FM02	1	Lake 工程与 Lean 侧自测	verification/lakefile.toml 的 lean_exe、verification/Krepi/SpecTests/Objects/ 下的自测	插入行	80–250	250	D1	lean_exe 一节；对几条固定的 JSON 行检查解释器与规范文本的 #guard
+FM02	1	Lake 工程、陈述哈希与 Lean 侧自测	verification/lakefile.toml 的 lean_exe、verification/statements.json 的 hash、verification/Krepi/SpecTests/Objects/ 下的自测	插入行	80–250	250	D1	lean_exe 一节；陈述哈希；对几条固定的 JSON 行检查解释器与规范文本的 #guard
 FM03	1	文档	docs/ 下的改动	净增	80–200	300	D6	docs/formal-verification.md 的 Layout 与命令表加驱动与 lean_exe、镜像内构建的说明；objects 的 specification.md 或 proof.md 一句指针
 FM04	2	测试（核心，#[cfg(test)]）	kernel/src/objects/tests/drt.rs 及子文件、kernel/src/objects/tests.rs 的一行	插入行	650–1,250	1,430	D1、D6	逐行读写、19 个入口的分派、表示函数的 Rust 一侧（投影与规范文本）、行格式往返与每入口 1 例的自测
-FM05	2	工具（xtask）	xtask/src/formal/drt.rs 与子模块、xtask/src/main.rs 的命令登记	插入行	850–1,500	1,760	D1	生成器（确定的 PRNG、10% 非法、符号句柄）、两侧进程、逐步比较、复现命令、两个负例的打补丁与期望检出
-FM06	2	测试（xtask）	FM05 各文件的测试与夹具	插入行	450–1,000	1,090	D1	生成器的确定性与比例、编解码往返、比较器、负例夹具
-FM07	2	文档	docs/ 下的改动	净增	120–250	375	D6	测试约定中 mod drt 由 planned 改为现状、两种交换格式与命令、verification/drt/ 登记
-FM08	3	工具与 CI	xtask/src/formal/drt/ 的最小化、xtask/src/check/ 的快速线接线、.github/workflows/nightly.yml	插入行	260–560	615	D2、D3	删步骤的最小化与引用修复、快速线的路径判断、夜间作业
-FM09	3	测试（xtask）	FM08 各文件的测试	插入行	150–300	340	D2、D3	最小化夹具、路径判断与命令行
+FM05	2	工具与 CI	xtask/src/formal/drt.rs 与子模块、xtask/src/main.rs 的命令登记、xtask/src/check/ 的相应改动、.github/workflows/check.yml 的 formal step 作业	插入行	900–1,600	1,880	D1	生成器（确定的 PRNG、10% 非法、符号句柄与字面引用）、两侧进程、逐步比较、复现命令、两个负例的打补丁与期望检出；formal step 作业中带 deadline 的 DRT 一步
+FM06	2	测试（xtask）	FM05 各文件的测试与夹具	插入行	500–1,100	1,200	D1	生成器的确定性与比例、编解码往返、比较器、负例夹具、工作流与命令的测试
+FM07	2	文档	docs/ 下的改动	净增	120–250	380	D6	测试约定中 mod drt 由 planned 改为现状、两种交换格式与命令、verification/drt/ 登记
+FM08	3	工具与 CI	xtask/src/formal/drt/ 的最小化、xtask/src/check/ 与 .github/workflows/check.yml 的 DRT 一步、.github/workflows/nightly.yml	插入行	260–560	620	D2、D3	删步骤的最小化与引用修复、DRT 一步改为回放语料、夜间作业
+FM09	3	测试（xtask）	FM08 各文件的测试	插入行	150–300	340	D2、D3	最小化夹具、语料回放与命令行
 FM10	3	语料	verification/drt/objects/	条数	≤200 条	200 条	D2、D3	最小化语料，每条 ≤64 步，带种子；不计行数上限
-FM11	3	文档	docs/ 下的改动	净增	100–250	375	D2–D4	两条运行线与时限、语料与复现、不一致的分类
+FM11	3	文档	docs/ 下的改动	净增	100–250	380	D2–D4	两条运行线与时限、语料与复现、不一致的分类
