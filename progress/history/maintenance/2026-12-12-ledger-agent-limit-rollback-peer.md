@@ -43,11 +43,11 @@ resolves: [DD-334, DD-335]
 
 ## 检查
 
-代码与测试定于 koine@`56de04dd`，之后的提交不改 `atlas/`，代码一侧的检查都在它上面跑；重任务经 `heavy.sh --short`，TMPDIR 取 Repository 盘根下 `rcT/` 中的短目录（测试服务与 Node v24 拒绝 104 字节以上的 socket 路径），跑完删去；日志在工件目录 `fix-r1/checks/`。写作者在 koine@`c8f5b3a3`（模拟合并 `85aaefee`，第一父 koine@`b02c4711`）上的检查见工件目录 `checks/c8f5b3a3/`：
+代码与测试定于 koine@`56de04dd`，之后的提交不改 `atlas/`，代码一侧的检查都在它上面跑；数据包、模拟合并与 merge-tree 在 koine@`e9dbfc5a` 上，其后的提交只改本节，最终 head 上重跑的读数见 PR 正文。重任务经 `heavy.sh --short`，TMPDIR 取 Repository 盘根下 `rcT/` 中的短目录（测试服务与 Node v24 拒绝 104 字节以上的 socket 路径），跑完删去；日志在工件目录 `fix-r1/checks/`。写作者在 koine@`c8f5b3a3`（模拟合并 `85aaefee`，第一父 koine@`b02c4711`）上的检查见工件目录 `checks/c8f5b3a3/`：
 
 | 检查 | 结果 |
 | --- | --- |
-| `git diff --check origin/main...HEAD`（origin/main 为 koine@`672da470`） | 无输出 |
+| `git diff --check origin/main...HEAD`（origin/main 为 koine@`eb5fc8e1`，koine#1201 的合并） | 无输出 |
 | `npm run typecheck` | 退出 0 |
 | `npx vitest run tests/ledger` | 686 例：685 过、1 跳过（`nobody` 一例只在 CI），没有失败，测试服务 6 例在内；没有计时的偶发，不用另跑 |
 | `npx vitest run tests/records tests/stages tests/links` | 481 例都过 |
@@ -55,10 +55,10 @@ resolves: [DD-334, DD-335]
 | DD-335 三例在 head 上 | 都过；原两例在基点的代码上都败（写作者，工件目录 `checks/before-fix-2/base/`：替身代理收到了 `op: submit`） |
 | 复核 1 的探针（`reviewer/probes/probe-dd334.mts`）在 head 上，两个 Node 各 10 次 | 写入工具的客户端一次写出 6 MiB、裸对端一次写 10 MiB：都 10/10 读到 `too-large`；正好上限的一行照常处理，多一个字符答 `too-large`；半开的超限对端 1.5 s 后已关；上限之后多读 72 KiB，在 Node 的缓冲里 |
 | 三个打包命令在 head 上预建 | 见[后续](#后续) |
-| `--worktree` 数据包 | 〔待填 W〕 |
-| `ci-extract`（模拟合并 `〔sim〕`，第一父 koine@`672da470`） | 〔待填 C〕 |
-| 第一父的抽取器（克隆在 koine@`672da470`）与推送程序的生成器 koine@`34e02e4b`（`last-push.json` 只读）各以 `--ref` 读 head 与模拟合并 | 〔待填 D〕 |
-| `git merge-tree` 对 origin/main 与在途的 koine#1200、koine#1201、koine#1204、koine#1208 的 head | 〔待填 M〕 |
+| `--worktree` 数据包 | error、warning、`gate-*`、`active-slot-mismatch`、`next-step-shape` 都为 0；本记录只有 `record-size`（info），状态页没有诊断；DD-334、DD-335 读作 resolved，DD-336、DD-337 读作 open |
+| `ci-extract`（模拟合并 `bf16112a`，第一父 koine@`eb5fc8e1`） | 抽取器退出 0，error 0；5 条 warning 与登记表相符 |
+| 第一父的抽取器（克隆在 koine@`eb5fc8e1`）与推送程序的生成器 koine@`34e02e4b`（`last-push.json` 只读）各以 `--ref` 读 head 与模拟合并 | 四次都退出 0，全为 info（读 head 636 条，读模拟合并 640 条） |
+| `git merge-tree` 对 origin/main 与在途的 koine#1200、koine#1204、koine#1208、koine#1209 的 head | 对 origin/main、koine#1208、koine#1209 无冲突；对 koine#1200、koine#1204 各有冲突（状态页 3 块，koine#1204 另有 `progress/data/koine-0.3/README.md` 1 块），块数与不含本 PR 时相同；合并结果中 DD-334–DD-337 各一行，都不在冲突块中 |
 
 ## 发现
 
