@@ -1,7 +1,9 @@
 ---
 kind: plan-change
 date: 2026-11-14
+task: kalyx/0.2/V01/T00
 tasks: [kalyx/0.2/V01/T00]
+baseline: [casxi-build@c3c1207, kalyx@edf0c95]
 artifacts: [progress/data/kalyx-0.2/v01-t00-files.tsv, progress/data/kalyx-0.2/v01-t00-properties.tsv]
 ---
 
