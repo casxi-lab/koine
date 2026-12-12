@@ -215,9 +215,10 @@ and its working-directory helper item 11) and takes the owner's approval. The te
    bare clone of koine for the export (`git clone --bare`, not `--mirror`: with
    `remote.origin.mirror` set, git refuses the export's push of one refspec), the agent's own
    directory with mode 0700 (the agent refuses to start otherwise), whose `origin` takes pushes with
-   the export's deploy key, the only deploy key of the `ledger` ruleset (koine's `metadata.md`,
-   导出、对账与重建). The agent's user has no home under `/Users` and launchd gives it no terminal,
-   so the clone names its ssh: `git -C <clone> config core.sshCommand "ssh -i <deploy key> -o
+   the export's deploy key, the only deploy key with write access and so the only one the `ledger`
+   ruleset lets update it (the clone of step 4 has a read-only one, OD-D377, which cannot push;
+   koine's `metadata.md`, 导出、对账与重建). The agent's user has no home under `/Users` and launchd
+   gives it no terminal, so the clone names its ssh: `git -C <clone> config core.sshCommand "ssh -i <deploy key> -o
    IdentitiesOnly=yes -o UserKnownHostsFile=<known_hosts> -o StrictHostKeyChecking=yes"`, with the
    deploy key readable by the agent's user only and `<known_hosts>` holding GitHub's published host
    keys, owned by root (an unknown host key then fails the push at once instead of asking). In the
@@ -393,8 +394,9 @@ sudo -u <agent user> env -i PATH=/usr/bin:/bin TMPDIR=<agent tmp> <node> <dir>/l
 
 What deploying the ledger takes, outside koine (ADR-0076 decision 25): each is done in homelab-build
 or in GitHub's settings with the owner's approval, after koine/0.3/A05/T00 is merged and before
-koine/0.3/C01/T00; none is a criterion of a koine task. The `ledger` ruleset is already written
-(koine/0.3/G00/T05 D5).
+koine/0.3/C01/T00, read as before the batch of koine/0.3/C01/T00 that depends on the item (OD-D370;
+its start record, 外部前提: a criterion that depends on an item not yet done is NOT RUN); none is a
+criterion of a koine task. The `ledger` ruleset is already written (koine/0.3/G00/T05 D5).
 
 1. **The image pinned.** The atlas image of the merge commit, by the digest its
    `atlas-image.yml` run published, pinned in homelab and read back; it carries
@@ -418,19 +420,25 @@ koine/0.3/C01/T00; none is a criterion of a koine task. The `ledger` ruleset is 
    annotation, the deployment notes, its Longhorn backup and whether `gcs-offsite` covers it are
    changed and checked in homelab-build; the `ledger` branch is the main off-site copy.
 5. **The export key.** First, with the owner's approval, main's ruleset (27544034) gets a rule that
-   changes must come through a pull request (OD-D232, question 2; DD-204): a `PUT` replaces the
-   whole `rules`, so it sends the three rules it has (`deletion`, `non_fast_forward`,
-   `required_status_checks` strict with `check` and `extractor`, integration 15368) and the new
-   `pull_request` (no approving review required, merge allowed), with `bypass_actors` still empty;
-   the read-back is checked rule by rule. What remains: the export key can still push the head
-   branch of an open PR and create tags, so PRs are merged with their head pinned
-   (`--match-head-commit`), and the periodic review lists unexpected tags with unexpected branches
-   (koine/0.3/A05/T01 D4, taken in at its start by the plan change of OD-D279;
-   `.github/workflows/ledger-review.yml`, item 9). ADR-0076 decision 8 says main's ruleset does not
-   change: the change gets a note there, or an ADR of its own, when it is written.
-   Then the export's deploy key (write access) on koine: the only deploy key, and so the only key
-   the `ledger` ruleset lets update `ledger` (koine's `metadata.md`, 导出、对账与重建); only the
-   agent's user reads its private half (step 7 of [Ledger agent](#ledger-agent)); read back.
+   changes must come through a pull request (OD-D232, question 2; DD-204; OD-D372, written with
+   OD-D485's approval on 2026-12-12): a `PUT` replaces the whole `rules`, so it sends the rules the
+   read-back just before gives (since OD-D461: `deletion`, `non_fast_forward`,
+   `required_status_checks` with `check` alone, integration 15368, not strict, and `merge_queue`)
+   and the new `pull_request` (no approving review required, merge methods unchanged), with
+   `bypass_actors` still empty; the read-back is checked rule by rule (GitHub adds defaults the body
+   did not send, such as `require_extra_approval_for_unattributed_changes`). What remains: the
+   export key can still push the head branch of an open PR and create tags, so PRs are merged with
+   their head pinned (`--match-head-commit`; through the merge queue, `enqueuePullRequest` with
+   `expectedHeadOid`: koine's progress/history/maintenance/2026-12-11-merge-queue-enqueue.md), and
+   the periodic review lists unexpected tags with unexpected branches (koine/0.3/A05/T01 D4, taken
+   in at its start by the plan change of OD-D279; `.github/workflows/ledger-review.yml`, item 9).
+   ADR-0076 decision 8 said main's ruleset does not change: OD-D461 and OD-D372 changed it, and the
+   ADR notes both.
+   Then the export's deploy key (write access) on koine: the only deploy key with write access, and
+   so the only key the `ledger` ruleset lets update `ledger` (koine's `metadata.md`, 导出、对账与重建);
+   the agent's koine clone has a read-only deploy key (OD-D377; item 6), which cannot push, so the
+   ruleset's bypass of deploy keys as a class does nothing for it. Only the agent's user reads the
+   export key's private half (step 7 of [Ledger agent](#ledger-agent)); read back.
 6. **The ledger agent.** Its system user, the build and the installation with launchd, its koine
    clone with a read-only credential (or a separate launchd job of the agent's user that fetches),
    its own TMPDIR, the export's clone: steps 1–7 of [Ledger agent](#ledger-agent); it refuses every
@@ -438,7 +446,8 @@ koine/0.3/C01/T00; none is a criterion of a koine task. The `ledger` ruleset is 
    the Xcode command line tools, Python 3 and the node-gyp that npm carries; the agent needs none of
    them at run time. Then the public half of the signing key goes into `atlas/ledger/keys/` by a PR
    the owner approves (koine/0.3/C01/T00, batch 1), before anything is exported.
-7. **A rebuild rehearsed on the volume.** Once deployed, and before koine/0.3/C01/T00, one rebuild
+7. **A rebuild rehearsed on the volume.** Once deployed, and before koine/0.3/C01/T00's batch 2 is
+   merged (OD-D370), one rebuild
    on the homelab volume, timed: a second server whose ledger file is on that volume (`--ledger-db`
    a file of its own, `--ledger-init`, and the sample's ledger spec with `--ledger-spec`), rebuilt
    over the network from a branch as large as the close record's sample (`npm run -s ledger:bench`
