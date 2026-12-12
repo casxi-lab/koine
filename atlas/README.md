@@ -2303,9 +2303,9 @@ The agent exports the ledger to koine's `ledger` branch (koine's `metadata.md`, 
   order: the first starts at seq 1, each next one right after the previous `last_seq`, and only the
   last (the key in use) leaves `last_seq` as `-`. Each row's key is `<key>.pem`, the Ed25519 public
   key as SPKI PEM; nothing else is in the directory. An event is verified with the key whose range
-  holds its seq, so old events keep their old key after a change. This commit holds only the header:
-  the keys come with the PR the owner approves after the agent is installed (koine/0.3/C01/T00, batch
-  1). A change of key flushes the agent's queue, closes the old row at the last seq it signed and adds
+  holds its seq, so old events keep their old key after a change. The first key, `agent-20261211`
+  (from seq 1), came with the PR the owner approves after the agent is installed (koine/0.3/C01/T00,
+  batch 1). A change of key flushes the agent's queue, closes the old row at the last seq it signed and adds
   the new row in one PR. The agent reads the directory with the rest of main (`koine-main.ts`).
 
 `npm run -s ledger:test-service -- --dir <new dir> [--state <project>:<stage>:<state> …] [--worktrees
