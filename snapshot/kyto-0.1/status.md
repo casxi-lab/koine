@@ -8,8 +8,8 @@
 | --- | --- | --- | --- |
 | kyto/0.1/H00 | COMPLETE | PASS | HIL 首版；4 个任务；T00–T03 COMPLETE |
 | kyto/0.1/H01 | PLANNED | NOT RUN | HIL 输入注入与显示采集（第一段）；2 个任务 |
-| kyto/0.1/E00 | IN PROGRESS | NOT RUN | 两族产品屏、键盘与电源的比较与选型；5 个任务；T00 IN PROGRESS；T01–T04 BLOCKED |
-| kyto/0.1/M00 | IN PROGRESS | NOT RUN | 工具与结构草模；3 个任务；T00 COMPLETE；T01 BLOCKED |
+| kyto/0.1/E00 | IN PROGRESS | NOT RUN | 两族产品屏、键盘与电源的比较与选型；5 个任务；T00–T04 BLOCKED |
+| kyto/0.1/M00 | IN PROGRESS | NOT RUN | 工具与结构草模；3 个任务；T00 COMPLETE；T01 IN PROGRESS |
 
 ## 任务
 
