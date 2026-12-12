@@ -1,0 +1,23 @@
+token_id	category	token_name	standard_value	high_contrast_value	scales_with_tier	notes	source
+TK-01	color	ColorToken::Background	#FFFFFF	#000000	no	0.1 既有色值保持逐字节不变	kosmo@e7ce8ff5:framework/ui/src/tokens.rs:104
+TK-02	color	ColorToken::Text	#1A1A1A	#FFFFFF	no	0.1 既有色值保持逐字节不变	kosmo@e7ce8ff5:framework/ui/src/tokens.rs:105
+TK-03	color	ColorToken::TextSecondary	#595959	#E0E0E0	no	0.1 既有色值保持逐字节不变	kosmo@e7ce8ff5:framework/ui/src/tokens.rs:106
+TK-04	color	ColorToken::Accent	#1F5FBF	#66D9FF	no	0.1 既有色值保持逐字节不变	kosmo@e7ce8ff5:framework/ui/src/tokens.rs:107
+TK-05	color	ColorToken::Error	#B3261E	#FF8080	no	0.1 既有色值保持逐字节不变	kosmo@e7ce8ff5:framework/ui/src/tokens.rs:108
+TK-06	color	ColorToken::Surface	#F2F4F7	#141414	no	0.2 新增：按钮与分组框填充底色	koine@b9c9c7ff:plans/kosmo-0.2.md:341
+TK-07	color	ColorToken::Border	#595959	#FFFFFF	no	0.2 新增：分隔线、按钮与分组框边框色	koine@b9c9c7ff:plans/kosmo-0.2.md:341
+TK-08	color	ColorToken::FocusRing	#1F5FBF	#FFE600	no	0.2 新增：键盘焦点环高可见色	koine@b9c9c7ff:docs/research/kosmo-target/w-framework-core.md:571
+TK-09	color	ColorToken::TextDisabled	#737373	#A6A6A6	no	0.2 新增：禁用控件文字色	koine@b9c9c7ff:plans/kosmo-0.2.md:341
+TK-10	color	ColorToken::AccentText	#FFFFFF	#000000	no	0.2 新增：默认按钮 Accent 底色上的前景文字	koine@b9c9c7ff:plans/kosmo-0.2.md:341
+TK-11	space	Space::Xs	2 px (128 u)	2 px (128 u)	no	0.1 既有间距保持不变	kosmo@e7ce8ff5:framework/ui/src/tokens.rs:97
+TK-12	space	Space::S	4 px (256 u)	4 px (256 u)	no	0.1 既有间距保持不变	kosmo@e7ce8ff5:framework/ui/src/tokens.rs:98
+TK-13	space	Space::M	8 px (512 u)	8 px (512 u)	no	0.1 既有间距保持不变	kosmo@e7ce8ff5:framework/ui/src/tokens.rs:99
+TK-14	space	Space::L	16 px (1024 u)	16 px (1024 u)	no	0.1 既有间距保持不变	kosmo@e7ce8ff5:framework/ui/src/tokens.rs:100
+TK-15	font_size	FontSize::Small	12/15/18/24 px（100/125/150/200%）	12/15/18/24 px（同左）	yes	四个字号档均为精确整数 Fx（768/960/1152/1536 u）	kosmo@e7ce8ff5:framework/ui/src/tokens.rs:101
+TK-16	font_size	FontSize::Body	16/20/24/32 px（100/125/150/200%）	16/20/24/32 px（同左）	yes	四个字号档均为精确整数 Fx（1024/1280/1536/2048 u）	kosmo@e7ce8ff5:framework/ui/src/tokens.rs:102
+TK-17	font_size	FontSize::Large	24/30/36/48 px（100/125/150/200%）	24/30/36/48 px（同左）	yes	四个字号档均为精确整数 Fx（1536/1920/2304/3072 u）	kosmo@e7ce8ff5:framework/ui/src/tokens.rs:103
+TK-18	size	SizeToken::BorderWidth	1 px (64 u)	2 px (128 u)	no	高对比度下加粗边框以提升可辨度	koine@b9c9c7ff:docs/research/kosmo-target/w-framework-core.md:525
+TK-19	size	SizeToken::FocusRingWidth	2 px (128 u)	3 px (192 u)	no	高对比度下加粗键盘焦点环	koine@b9c9c7ff:docs/research/kosmo-target/w-framework-core.md:571
+TK-20	size	SizeToken::SeparatorThickness	1 px (64 u)	2 px (128 u)	no	分隔线厚度，由 Separator 消费	koine@b9c9c7ff:plans/kosmo-0.2.md:341
+TK-21	size	SizeToken::ProgressHeight	8/10/12/16 px（100/125/150/200%）	10/12/14/18 px（同左）	yes	进度条高度随字号档缩放，消除控件字面量	koine@b9c9c7ff:plans/kosmo-0.2.md:341
+TK-22	size	SizeToken::CornerRadius	4 px (256 u)	2 px (128 u)	no	按钮与分组框圆角半径，由控件经记号取值	koine@b9c9c7ff:docs/research/kosmo-target/c-controls.md:136

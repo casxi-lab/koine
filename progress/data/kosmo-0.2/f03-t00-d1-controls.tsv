@@ -1,0 +1,10 @@
+control_id	control	build_in_02	counted	first_caller	a11y_role	layout_golden	pixel_golden	disposition	source
+C01-01	Button（按钮：普通、默认、取消、禁用与焦点态）	yes	yes	kosmo/0.2/F03/T03 D2/D4（计算器与外壳模态对话框动作按钮）	Role::Button（带名字与禁用态）	layout-button	button	建于 kosmo-controls（批 2）；开关按钮子变体无 0.2 调用者，并入 UD-118 不建	koine@b9c9c7ff:docs/research/kosmo-target/c-controls.md:63
+C01-02	Separator（分隔线：水平或垂直纯排版线，不交互）	yes	yes	kosmo/0.2/F03/T03 D1/D2/D4（上下文菜单分隔项与对话框按钮区分隔线）	Role::Splitter（纯分隔语义，不交互）	layout-separator	separator	建于 kosmo-controls（批 2）；线宽与颜色全取设计记号	koine@b9c9c7ff:docs/research/kosmo-target/c-controls.md:68
+C01-03	GroupBox（分组框：带标题与边框的纯排版分组容器，不交互）	yes	yes	kosmo/0.2/F03/T03 D2/D4（模态对话框标题与内容分组，并服务 F04/T01 命令面板分区）	Role::Group（带标题名）	layout-group-box	group-box	建于 kosmo-controls（批 2）；边框、底色与内边距全取设计记号	koine@b9c9c7ff:docs/research/kosmo-target/c-controls.md:68
+C01-04	ProgressIndicator（进度指示：确定百分比或步数与视图模型相位驱动的不确定进度）	yes	yes	kosmo/0.2/F04/T00 D5（UC：计算器运行中作业的进度指示；帧时钟动画驱动归 F04/T00）	Role::ProgressIndicator（带名字与数值或不确定态）	layout-progress-indicator	progress-indicator	建于 kosmo-controls（批 2）；不含帧时钟动画循环（已交 F04/T00）	koine@b9c9c7ff:docs/research/kosmo-target/c-controls.md:69
+C01-U1	Checkbox（复选框）	no	no	-	-	-	-	无 0.2 调用者（设置页在目标全集 0.5 H08、变量绑定在 0.5 C04；F03/T03 勾选为 MenuItem 命令状态）；登记 UD-118，不建	koine@b9c9c7ff:plans/kosmo-0.2.md:181
+C01-U2	Switch（开关）	no	no	-	-	-	-	无 0.2 调用者（F04/T01 外观切换为命令面板命令而非设置页开关；设置页在目标全集 0.5 H08）；登记 UD-118，不建	koine@b9c9c7ff:plans/kosmo-0.2.md:179
+C01-U3	RadioGroup（单选组）	no	no	-	-	-	-	无 0.2 调用者（设置页与选项组在目标全集 0.5 H08）；登记 UD-118，不建	koine@b9c9c7ff:docs/research/kosmo-target/c-controls.md:64
+C01-U4	SplitView（分隔视图）	no	no	-	-	-	-	无 0.2 调用者（页内分屏与多区域布局在目标全集 0.4/0.5 W12 与 H02）；登记 UD-118，不建	koine@b9c9c7ff:docs/research/kosmo-target/c-controls.md:67
+C01-U5	KeyHintBar（键位提示条）	no	no	-	-	-	-	无 0.2 调用者（F03/T03 快捷键显示在菜单项内，底栏键位提示条待产品键盘 0.4/0.5 K08）；登记 UD-118，不建	koine@b9c9c7ff:docs/research/kosmo-target/c-controls.md:70

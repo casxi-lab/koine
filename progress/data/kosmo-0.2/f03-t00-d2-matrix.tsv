@@ -1,0 +1,17 @@
+cell_id	font_tier	body_px	container	viewport_px	scene_summary	expected_overflow	ud104_check	source
+MX-01	Standard（100%）	16	Grid（两列权重 1:1 历史网格置于 ScrollView）	640x360	8 条历史记录，左列输入表达式、右列结果值，含列间距与行间距	x=false,y=false	-	koine@b9c9c7ff:plans/kosmo-0.2.md:341
+MX-02	Standard（100%）	16	Flex（纵向主轴：输入 0 + 结果 0 + 滚动历史网格 1）	640x360	计算器根列由 Flex 分配剩余高度给 ScrollView，输入与结果置顶不随历史滚动	x=false,y=false	验证 ScrollView 在纵向 Flex 内可滚动且偏移大于 0	koine@b9c9c7ff:progress/projects/kosmo-0.1.md:270
+MX-03	Standard（100%）	16	FixedHeight（Column 内含 4 行高定高容器包 ScrollView）	640x360	定高容器按 FontSize::Body 行高倍率 4 行限高，内部 8 项列表产生独立滚动	x=false,y=false	验证 ScrollView 在 Column+FixedHeight 内可滚动且偏移大于 0	koine@b9c9c7ff:progress/projects/kosmo-0.1.md:270
+MX-04	Standard（100%）	16	NestedFlexGrid（Flex+Grid+GroupBox+Button+Separator+ProgressIndicator）	640x360	典型对话框与进度组合置于 ScrollView，全控件与两列操作按钮区重排	x=false,y=false	-	koine@b9c9c7ff:plans/kosmo-0.2.md:341
+MX-05	Large（125%）	20	Grid（两列权重 1:1 历史网格置于 ScrollView）	640x360	同 MX-01，字号切至 125%（15/20/30 px）重排	x=false,y=false	-	koine@b9c9c7ff:plans/kosmo-0.2.md:341
+MX-06	Large（125%）	20	Flex（纵向主轴：输入 0 + 结果 0 + 滚动历史网格 1）	640x360	同 MX-02，字号切至 125% 重排，剩余视口高度收窄仍可滚动	x=false,y=false	验证 ScrollView 偏移有界且大于 0	koine@b9c9c7ff:progress/projects/kosmo-0.1.md:270
+MX-07	Large（125%）	20	FixedHeight（Column 内含 4 行高定高容器包 ScrollView）	640x360	同 MX-03，4 行高度随 125% 行高同步放大且不超过 360 px 视口	x=false,y=false	验证 ScrollView 偏移有界且大于 0	koine@b9c9c7ff:progress/projects/kosmo-0.1.md:270
+MX-08	Large（125%）	20	NestedFlexGrid（Flex+Grid+GroupBox+Button+Separator+ProgressIndicator）	640x360	同 MX-04，125% 字号下文字折行重排无溢出	x=false,y=false	-	koine@b9c9c7ff:plans/kosmo-0.2.md:341
+MX-09	ExtraLarge（150%）	24	Grid（两列权重 1:1 历史网格置于 ScrollView）	640x360	同 MX-01，字号切至 150%（18/24/36 px）重排	x=false,y=false	-	koine@b9c9c7ff:plans/kosmo-0.2.md:341
+MX-10	ExtraLarge（150%）	24	Flex（纵向主轴：输入 0 + 结果 0 + 滚动历史网格 1）	640x360	同 MX-02，150% 字号下历史滚动区自动收缩并维持独立滚动	x=false,y=false	验证 ScrollView 偏移有界且大于 0	koine@b9c9c7ff:progress/projects/kosmo-0.1.md:270
+MX-11	ExtraLarge（150%）	24	FixedHeight（Column 内含 4 行高定高容器包 ScrollView）	640x360	同 MX-03，4 行高度随 150% 行高同步放大且无溢出	x=false,y=false	验证 ScrollView 偏移有界且大于 0	koine@b9c9c7ff:progress/projects/kosmo-0.1.md:270
+MX-12	ExtraLarge（150%）	24	NestedFlexGrid（Flex+Grid+GroupBox+Button+Separator+ProgressIndicator）	640x360	同 MX-04，150% 字号下整页单区重排无溢出	x=false,y=false	-	koine@b9c9c7ff:plans/kosmo-0.2.md:341
+MX-13	Double（200%）	32	Grid（两列权重 1:1 历史网格置于 ScrollView）	640x360	同 MX-01，字号切至 200%（24/32/48 px）重排	x=false,y=false	-	koine@b9c9c7ff:docs/research/kosmo-target/w-framework-core.md:589
+MX-14	Double（200%）	32	Flex（纵向主轴：输入 0 + 结果 0 + 滚动历史网格 1）	640x360	同 MX-02，200% 字号下单区整页布局仍保留滚动历史区	x=false,y=false	验证 ScrollView 偏移有界且大于 0	koine@b9c9c7ff:progress/projects/kosmo-0.1.md:270
+MX-15	Double（200%）	32	FixedHeight（Column 内含 4 行高定高容器包 ScrollView）	640x360	同 MX-03，4 行高度（4 * 38.4 = 153.6 px）在 360 px 视口内无溢出	x=false,y=false	验证 ScrollView 偏移有界且大于 0	koine@b9c9c7ff:progress/projects/kosmo-0.1.md:270
+MX-16	Double（200%）	32	NestedFlexGrid（Flex+Grid+GroupBox+Button+Separator+ProgressIndicator）	640x360	同 MX-04，200% 字号下单区整页流式重排无溢出（另在 1024x600 与 960x480 复核）	x=false,y=false	-	koine@b9c9c7ff:docs/research/kosmo-target/w-framework-core.md:589
