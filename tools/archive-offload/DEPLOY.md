@@ -3,7 +3,8 @@
 These steps install the tool in its state directory, set up the bucket and the identities
 once, and run wave 0. Nothing here runs before the owner has approved it: the session shows
 each block of commands to the owner first, and the owner runs the cloud commands with their
-own login. Usage, thresholds and failures are in [`README.md`](README.md).
+own login, unless they authorize a session to run section 1 (below). Usage, thresholds and
+failures are in [`README.md`](README.md).
 
 ```sh
 R="$HOME/Documents/Repository"                           # the stable link to the Repository volume
@@ -28,20 +29,34 @@ SA=repo-archive-offload@$P.iam.gserviceaccount.com
 
 ## 1. One-time cloud setup (owner)
 
-Show this block to the owner; the owner runs it, with their own login (a session never runs
-it). It creates the bucket with 90-day soft delete and per-object retention enabled (no object
-is ever sealed by the tool: owner decision), the upload service account with create and read
-rights on this bucket only, a custom role with read rights on the bucket's settings and IAM
-policy bound to the service account on this bucket only (owner decision OD-D476: the freeze
-check, `doctor` and `audit --remote` read them as the service account and never fall back to
-the owner's login; neither `roles/storage.objectCreator` nor `roles/storage.objectViewer` holds
+Show this block to the owner; the owner runs it with their own login, or authorizes a session
+to run it with the gcloud login already on this Mac (owner decision OD-D480, which authorized
+one such run; without the owner's authorization a session never runs it). It creates the
+bucket with 90-day soft delete and per-object retention enabled (no object is ever sealed by
+the tool: owner decision), the upload service account with create and read rights on this
+bucket only, a custom role with read rights on the bucket's settings and IAM policy bound to
+the service account on this bucket only (owner decision OD-D476: the freeze check, `doctor`
+and `audit --remote` read them as the service account and never fall back to the owner's
+login; neither `roles/storage.objectCreator` nor `roles/storage.objectViewer` holds
 `storage.buckets.get` or `storage.buckets.getIamPolicy`), and the owner's right to impersonate
 the service account.
+
+A session the owner has authorized runs the block one command at a time, not as a script:
+it saves each command's output to a log file, writes the logs' SHA-256 to a `SHA256SUMS` beside
+them, and stops at the first error and reports it to the owner. A new service account is not
+readable at once (`gcloud iam service-accounts describe $SA` returns NOT_FOUND for a few
+seconds after `create`), so the session waits until `describe` reads it before adding any
+binding for it.
 
 ```sh
 gcloud storage buckets create gs://$B --project=$P --location=us-west1 --default-storage-class=ARCHIVE \
   --uniform-bucket-level-access --public-access-prevention --soft-delete-duration=90d --enable-per-object-retention
-gcloud storage buckets update gs://$B --update-labels=managed-by=archive-offload,purpose=repository-archive
+# No bucket labels (owner decision OD-D481). Once per-object retention is enabled,
+# `gcloud storage buckets update --update-labels` (gcloud 583.0.0) fails with HTTPError 503,
+# "Object retention config is immutable once enabled", and gsutil does not start on this Mac
+# (its CA bundle is missing); the tool reads no label. Logs: 02-bucket.txt and
+# 04-labels-gsutil.txt in the project group's artifacts,
+# doc-governance-2026-11-17/koine-03/archive-offload/deploy/s1/.
 for R2 in roles/storage.legacyBucketOwner roles/storage.legacyObjectOwner; do
   gcloud storage buckets remove-iam-policy-binding gs://$B --member=projectEditor:$P --role=$R2; done
 for R2 in roles/storage.legacyBucketReader roles/storage.legacyObjectReader; do
@@ -128,7 +143,7 @@ into the adoption record and `$A/log/`.
 | 0.3 | a wrong `--content-md5` is refused and creates nothing | `selftest --remote` |
 | 0.4 | every gcloud failure exits 1; describing the name tells the cases apart | `selftest --remote` (exit codes and stderr printed) |
 | 0.5 | an interrupted resumable upload and the `ifGenerationMatch=0` timing; tracker files under `$A/work/gcloud-tracker` | owner and session: a ~100 MB test object, interrupted (Ctrl-C) and re-run with `gcloud storage cp` as the service account |
-| 0.6 | describe returns generation, MD5 and CRC32C; `cat '#<generation>'` reads an ARCHIVE object; `gcloud storage hash --skip-md5 --format=json` gives `crc32c_hash` equal to describe's; how fast it hashes (`limits.crc32c`), timed on a local file of `limits.crc32c_probe_mib` (256 MiB, never uploaded) net of gcloud's start (the 1 KiB call's time); truncation is caught | `selftest --remote` (prints the CRC32C, the seconds, the MiB/s and the time for one part of `limits.part_max_mib`, which goes into the adoption record; minutes per part rather than seconds mean gcloud hashes without a compiled CRC32C: tell the owner before wave 1); the tests cover truncation with the fake |
+| 0.6 | describe returns generation, MD5 and CRC32C; `cat '#<generation>'` reads an ARCHIVE object; `gcloud storage hash --skip-md5 --format=json` gives `crc32c_hash` equal to describe's; how fast it hashes (`limits.crc32c`), timed on a local file of `limits.crc32c_probe_mib` (256 MiB, never uploaded) net of gcloud's start (the second 1 KiB call's time; the first is its cold start); truncation is caught | `selftest --remote` (prints the CRC32C, the seconds, the MiB/s and the time for one part of `limits.part_max_mib`, which goes into the adoption record; a hash less than 0.5 s beyond gcloud's start is faster than it can measure: no MiB/s then, only an upper bound for one part; minutes per part rather than seconds mean gcloud hashes without a compiled CRC32C: tell the owner before wave 1); the tests cover truncation with the fake |
 | 0.7 | the service account cannot set a retention; the bucket's per-object retention is on (write the field name into `gcs.retention_field`) | `selftest --remote`; owner: `gcloud storage buckets describe gs://$B --format=json` |
 | 0.8 | bucket IAM exactly as asserted (with the reader role, OD-D476), versioning off, soft delete 90 days, the service account has no user-managed keys, the reader role holds only its two permissions | `doctor`; owner: `gcloud iam service-accounts keys list --iam-account=$SA --managed-by=user` and `gcloud iam roles describe archiveOffloadBucketReader --project=$P` |
 | 0.9 | the lien from per-object retention exists | owner, with the alpha component: `gcloud alpha resource-manager liens list --project=$P`; otherwise recorded as not checked |
