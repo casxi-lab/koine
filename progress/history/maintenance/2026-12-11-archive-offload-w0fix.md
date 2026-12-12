@@ -59,7 +59,7 @@ DD-318、DD-319、DD-327 改于 koine@`4342aab4`（工具与测试）与 koine@`
 | `selftest` 本机部分与 DD-327 的回归 | 以命令行在沙箱的状态目录中跑（`selftest-cli.log`）：根经链接时 1.0.0 照第 0 波报 Errno 62，1.0.1 通过；不经链接时两版都通过 |
 | `ci-extract`（`heavy.sh --short`）：模拟合并 koine@`a7ed8cfd`，第一父 main koine@`9ae992d5`，第二父 koine@`a11eb0c2` | 退出 0；error 0；warning 5 条（`repo-missing`）与 `extractor-warnings.tsv` 相符，未登记 0、过期 0、发现编号未定义 0；没有项目读台账（`fixer/logs/ci-extract-a7ed8cfd.log`） |
 | 同一数据包的诊断与实体读数：本记录、状态页与工具的 README、RECOVERY、DEPLOY | 本记录只有 info `record-size`；其余无诊断；DD-318、DD-319、DD-327、DD-328 读作 resolved，DD-329 读作 open，OD-D483、OD-D484、OD-D497–OD-D500 读作本记录决定（`fixer/logs/diagnostics-a7ed8cfd.txt`） |
-| 提交说明 | 经 `.githooks/commit-msg` 都退出 0；没有 AI 署名 |
+| 提交说明 | 经 `.githooks/commit-msg` 都退出 0；没有 AI 署名（`commit-msg-check*.txt`、`fixer/logs/commit-msg-check.txt`） |
 | merge-tree | 对 main 与 koine#1184 干净；对 koine#1187、koine#1188 与本地分支 `docs/koine-0.3-c01-t00-b1` 只在状态页冲突，双方在只追加的表的同一处加行，编号不重（`fixer/logs/merge-tree-a11eb0c2.log`） |
 | 私有名称检索（`git log -p origin/main..HEAD` 与 PR 文件） | 新增 1,380 行与提交说明 0 处；PR 文件中的命中都已在 main 上，各文件数目相同（`fixer/logs/private-names-a11eb0c2.txt`） |
 | 外部程序 | 测试只用假 `gcloud`；没有连 GCP，没有碰真实状态目录 |
@@ -80,7 +80,7 @@ DD-318、DD-319、DD-327 改于 koine@`4342aab4`（工具与测试）与 koine@`
   - 低：RECOVERY“A half-written log line”补一句：丢的若是存根 `events.jsonl` 的 `generation` 行，从 `<state>/log/generations.jsonl` 照抄；不编号。
   - 观察 P1b、P5、P9（对照的批准只核类型、可无 `answer_id`，缺换行的完整末行照读）与批次批准或 1.0.0 相同，不改。
 - 改正：改正者 1 名（强档，opus，推理等级 xhigh，未参与写作与复核），照上面的处置改并合入 main（koine@`ad61e87a`、koine@`9ae992d5`）：工具与测试 koine@`5f6228e8`，RECOVERY 与 `SHA256SUMS` koine@`1574e34c`，本记录与状态页其后的提交；新测试杀死 r1–r3 与 R1 的变异（见[检查](#检查)）。派单 `doc-governance-2026-11-17/koine-03/takeover-20261206/archive-offload-w0fix-fixer-prompt.md`（SHA-256 `86a5894f589596448bb17682e0bf0864195446b9537d1798f30a24fcfeeb0ebe`），报告为工件目录 `w0fix/fixer/fixer-report.md`。
-- 核对 1：〔核对 1〕
+- 核对 1（中档，opus，推理等级 high，未参与写作、复核与改正）：看 koine@`a4f2996e`，结论“可合并”，无高、中级，低 3 条：PR 正文漏列合并 koine@`a11eb0c2`；“检查”表提交说明一行少了日志；状态页 DD-318 的“复核 1 R1”未写 PR。R1–R3 与低一条都改对：复核的探针 0.0 s 返回，r1–r3 与 `kill_quietly` 关管道的变异体都被杀，全量 102 例全过，模拟合并的 `ci-extract` 退出 0。报告为工件目录 `w0fix/verifier/verify-report.md`，SHA-256 `e06367299f925b8965e3c8f7a9c7b3768b3c0b585bb76bc3d696cbe0566bd2d2`。低 3 条项目会话照改，文字改动不再派核对。
 
 ## 告知
 
