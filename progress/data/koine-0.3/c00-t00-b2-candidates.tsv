@@ -32,14 +32,14 @@ no	project	column	value	source	basis	confirmed_by
 31	kamp	Project	casξ · kamp	docs/governance/repositories.md:22（产品名表）	text	-
 32	kamp	状态	只建仓	koine@ef1ae343:progress/README.md:22（建仓、没有计划与进度页）	text	-
 33	kamp	工作状态	—	状态不为“进行”（T16）	rule	-
-34	kamp	日期	2026-11-08	progress/history/maintenance/2026-11-08-kamp-krino-kyklo-repositories.md:3（建仓记录的 date；负责人 2026-11-07 决定建仓（仓库表），建库与推送在 2026-11-08（建仓记录与 ADR-0029 的 date、两库的根提交），差异清单 no 466）	candidate	负责人 OD-D428，回答文件 doc-governance-2026-11-17/koine-03/owner-answers-od-d426.json 第 3 题（2026-12-10）
+34	kamp	日期	2026-11-08	progress/history/maintenance/2026-11-08-kamp-krino-kyklo-repositories.md:3（建仓记录的 date；负责人 2026-11-07 决定建仓（仓库表），建库与推送在 2026-11-08（建仓记录与 ADR-0029 的 date、两库的根提交），差异清单 no 466）	candidate	负责人 OD-D428，回答文件 doc-governance-2026-11-17/koine-03/owner-answers-od-d426.v1.json 第 3 题（2026-12-10）
 35	kamp	继任	—	没有继任的项目（ADR-0079 决策 12）	rule	-
 36	kamp	仓库	kamp	docs/governance/repositories.md:22（差异清单 no 566，a）	text	-
 37	kamp	当前权威记录	[仓库地图](../docs/governance/repositories.md#仓库)	只建仓的行写仓库地图的链接（T16）	rule	-
 38	kyklo	Project	casξ · kyklo	docs/governance/repositories.md:24（产品名表）	text	-
 39	kyklo	状态	只建仓	koine@ef1ae343:progress/README.md:22（建仓、没有计划与进度页）	text	-
 40	kyklo	工作状态	—	状态不为“进行”（T16）	rule	-
-41	kyklo	日期	2026-11-08	progress/history/maintenance/2026-11-08-kamp-krino-kyklo-repositories.md:3（建仓记录的 date；负责人 2026-11-07 决定建仓（仓库表），建库与推送在 2026-11-08（建仓记录与 ADR-0029 的 date、两库的根提交），差异清单 no 466）	candidate	负责人 OD-D428，回答文件 doc-governance-2026-11-17/koine-03/owner-answers-od-d426.json 第 3 题（2026-12-10）
+41	kyklo	日期	2026-11-08	progress/history/maintenance/2026-11-08-kamp-krino-kyklo-repositories.md:3（建仓记录的 date；负责人 2026-11-07 决定建仓（仓库表），建库与推送在 2026-11-08（建仓记录与 ADR-0029 的 date、两库的根提交），差异清单 no 466）	candidate	负责人 OD-D428，回答文件 doc-governance-2026-11-17/koine-03/owner-answers-od-d426.v1.json 第 3 题（2026-12-10）
 42	kyklo	继任	—	没有继任的项目（ADR-0079 决策 12）	rule	-
 43	kyklo	仓库	kyklo	docs/governance/repositories.md:24（差异清单 no 568，a）	text	-
 44	kyklo	当前权威记录	[仓库地图](../docs/governance/repositories.md#仓库)	只建仓的行写仓库地图的链接（T16）	rule	-
