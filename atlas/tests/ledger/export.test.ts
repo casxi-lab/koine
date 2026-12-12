@@ -676,11 +676,11 @@ describe('the key directory atlas/ledger/keys/ (row 78)', () => {
     git(path.join(d, 'clone'), 'fetch', '-q', 'origin');
     expect((await new KoineMain(path.join(d, 'clone')).read()).keys).toBeInstanceOf(Error);
   });
-  it('the directory on this commit holds the format and no key yet (the keys come with koine/0.3/C01/T00)', () => {
+  it('the directory on this commit holds the agent\'s key from seq 1 (koine/0.3/C01/T00 batch 1)', () => {
     const d = path.join(ROOT, KEYS_DIR);
     const files = new Map(readdirSync(d).map(f => [f, readFileSync(path.join(d, f), 'utf8')]));
-    expect([...files.keys()]).toEqual(['keys.tsv']);
-    expect(parseKeyDirectory(files).ranges).toEqual([]);
+    expect([...files.keys()].sort()).toEqual(['agent-20261211.pem', 'keys.tsv']);
+    expect(parseKeyDirectory(files).ranges.map(r => [r.key, r.first, r.last])).toEqual([['agent-20261211', 1, null]]);
   });
 });
 

@@ -1,0 +1,403 @@
+project	decision	result	file	sha256	others	reason
+kalyx	OD-C02	undecidable	-	-	doc-governance-2026-11-17/koine-03/answer-files/converted/kalyx/owner-answers-kalyx-0.2-v01-t00-STATUS-10.json;doc-governance-2026-11-17/koine-03/answer-files/converted/kalyx/owner-answers-kalyx-0.2-v01-t00-STATUS-9.json	the latest of 2 is not certain
+kalyx	OD-C03	filled	doc-governance-2026-11-17/koine-03/answer-files/converted/kalyx/owner-answers-kalyx-dd61-slot-check-STATE-1.json	3afd1c2d7d5a206cc7723399ee18f258cc2337f4c4650bedea9553528226311d	-	-
+kalyx	OD-C04	undecidable	-	-	doc-governance-2026-11-17/koine-03/answer-files/converted/kalyx/owner-answers-kalyx-0.2-v02-t01-start-ANSWERS-2.json;doc-governance-2026-11-17/koine-03/answer-files/converted/kalyx/owner-answers-kalyx-0.2-v02-t01-start-ANSWERS-4.json	the latest of 2 is not certain
+kalyx	OD-C05	undecidable	-	-	doc-governance-2026-11-17/koine-03/answer-files/converted/kalyx/owner-answers-kalyx-0.2-v03-t00-start-ANSWERS-1.json;doc-governance-2026-11-17/koine-03/answer-files/converted/kalyx/owner-answers-kalyx-0.2-v03-t00-start-ANSWERS-3.json;doc-governance-2026-11-17/koine-03/answer-files/converted/kalyx/owner-answers-kalyx-0.2-v03-t00-start-ANSWERS-4.json;doc-governance-2026-11-17/koine-03/answer-files/converted/kalyx/owner-answers-kalyx-0.2-v03-t00-start-ANSWERS-5.json	the latest of 4 is not certain
+kalyx	OD-C06	undecidable	-	-	doc-governance-2026-11-17/koine-03/answer-files/converted/kalyx/owner-answers-kalyx-0.2-line-STATE.before-takeover-20261203-1.json;doc-governance-2026-11-17/koine-03/answer-files/converted/kalyx/owner-answers-kalyx-0.2-line-STATE.before-takeover-20261203-2.json;doc-governance-2026-11-17/koine-03/answer-files/converted/kalyx/owner-answers-kalyx-0.2-line-STATE.before-takeover-20261203-3.json;doc-governance-2026-11-17/koine-03/answer-files/converted/kalyx/owner-answers-kalyx-0.2-line-STATE.before-takeover-20261203-4.json;doc-governance-2026-11-17/koine-03/answer-files/converted/kalyx/owner-answers-kalyx-0.2-line-STATE.before-takeover-20261203-5.json	answered_before does not read: doc-governance-2026-11-17/koine-03/answer-files/converted/kalyx/owner-answers-kalyx-0.2-line-STATE.before-takeover-20261203-3.json
+kalyx	OD-C07	filled	doc-governance-2026-11-17/koine-03/answer-files/converted/kalyx/owner-answers-kalyx-0.2-line-STATE.before-takeover-20261203-7.json	5a25fc5e9cc99f3498e17cebf237d1692d3bf45cc509f4120e28672b5d91cb70	-	-
+kalyx	OD-C08	filled	doc-governance-2026-11-17/koine-03/answer-files/converted/kalyx/owner-answers-kalyx-0.2-line-STATE.before-takeover-20261203-9.json	9006d07d05974d6d6725154a1d9e7e1cfc66bfbf4525bae84878112744049de1	-	-
+kalyx	OD-C09	undecidable	-	-	doc-governance-2026-11-17/koine-03/answer-files/converted/kalyx/owner-answers-kalyx-0.2-line-STATE.before-takeover-20261203-10.json;doc-governance-2026-11-17/koine-03/answer-files/converted/kalyx/owner-answers-kalyx-0.2-line-STATE.before-takeover-20261203-11.json;doc-governance-2026-11-17/koine-03/answer-files/converted/kalyx/owner-answers-kalyx-0.2-line-STATE.before-takeover-20261203-12.json	the latest of 3 is not certain
+kalyx	OD-C10	filled	doc-governance-2026-11-17/koine-03/answer-files/converted/kalyx/owner-answers-kalyx-0.2-line-STATE.before-takeover-20261203-16.json	f705216ca0eb4d2e0897f5b7fd60514f7c8c8557ed17a7190f027cc78e365063	-	-
+kalyx	OD-C11	undecidable	-	-	doc-governance-2026-11-17/koine-03/answer-files/converted/kalyx/owner-answers-kalyx-0.2-line-STATE.before-takeover-20261203-17.json;doc-governance-2026-11-17/koine-03/answer-files/converted/kalyx/owner-answers-kalyx-0.2-line-STATE.before-takeover-20261203-19.json	the latest of 2 is not certain
+kalyx	OD-C12	undecidable	-	-	doc-governance-2026-11-17/koine-03/answer-files/converted/kalyx/owner-answers-kalyx-0.2-line-STATE.before-takeover-20261203-18.json;doc-governance-2026-11-17/koine-03/answer-files/converted/kalyx/owner-answers-kalyx-0.2-line-STATE.before-takeover-20261203-20.json;doc-governance-2026-11-17/koine-03/answer-files/converted/kalyx/owner-answers-kalyx-0.2-line-STATE.before-takeover-20261203-21.json	the latest of 3 is not certain
+kalyx	OD-C13	filled	doc-governance-2026-11-17/koine-03/answer-files/converted/kalyx/owner-answers-kalyx-0.2-line-STATE.before-takeover-20261203-22.json	b22e305696c406189d052e57f15fba4d8805e76b3d7a4836999042ecb702131e	-	-
+kalyx	OD-C14	filled	doc-governance-2026-11-17/koine-03/answer-files/converted/kalyx/owner-answers-kalyx-0.2-line-STATE.before-takeover-20261203-23.json	44d2e91c0d1cd96112229e1f9a1aa7f638e0e5c6926dc193d3dcf44ad1d691f1	-	-
+kalyx	OD-C15	latest	doc-governance-2026-11-17/koine-03/answer-files/converted/kalyx/owner-answers-kalyx-0.2-line-STATE.before-takeover-20261203-25.json	ef2539ad7d6330d811ab48393c444cda79546b4a53b4b136a7d10b1509b55ea8	doc-governance-2026-11-17/koine-03/answer-files/converted/kalyx/owner-answers-kalyx-0.2-line-STATE.before-takeover-20261203-24.json	-
+kalyx	OD-C16	filled	kalyx/0.2-line/owner-answers-kalyx-20261204T2153Z.json	437079d85205f63526cc831ebd56aaaa0c1785842a14b7d4cc79854775230125	-	-
+kalyx	OD-C17	nonconforming	kalyx/0.2-line/owner-answers-kalyx-20261205T0415Z.json	b20a1e77a8cbca9d71adb82d8c7b606609e69a6161642bf9bcd040af2540e529	-	an answer lacks header, question, options or answer
+kalyx	OD-C18	nonconforming	kalyx/0.2-line/owner-answers-kalyx-20261205T0930Z.json	9fac88570306dfbf9aec2ac743af7029986c4d5b7c6cdd2190141fe6dac2c972	-	an answer lacks header, question, options or answer
+kalyx	OD-C19	nonconforming	kalyx/0.2-line/owner-answers-kalyx-20261206T0134Z.json	2836af7f98a441dea12923cf384b2c7099c6dfec8f78b0b6ce9c706180da00b3	-	tool; answered_before missing or not text; number not a list or -; an answer lacks header, question, options or answer
+kalyx	OD-C20	filled	kalyx/0.2-line/owner-answers-kalyx-20261206T1116Z.json	deb513578bef0ec73e7f673d69aa3e2748fa73f0a4cf29d659d04a818aeac1cb	-	-
+kalyx	OD-C21	no-file	-	-	-	no answer file read names it
+kalyx	OD-C22	no-file	-	-	-	no answer file read names it
+kalyx	OD-C23	no-file	-	-	-	no answer file read names it
+kalyx	OD-C24	no-file	-	-	-	no answer file read names it
+kalyx	OD-C25	no-file	-	-	-	no answer file read names it
+kalyx	OD-C26	no-file	-	-	-	no answer file read names it
+kalyx	OD-C27	no-file	-	-	-	no answer file read names it
+kalyx	OD-C28	no-file	-	-	-	no answer file read names it
+kalyx	OD-C29	no-file	-	-	-	no answer file read names it
+kalyx	OD-C30	no-file	-	-	-	no answer file read names it
+kalyx	OD-C31	no-file	-	-	-	no answer file read names it
+kalyx	OD-C32	no-file	-	-	-	no answer file read names it
+koine	OD-D167	filled	doc-governance-2026-11-17/koine-03/answer-files/converted/koine/owner-answers-OD-D167.json	44dfb7c32cbd0ab5310f61481f1c18134cfbb9c86ea102657ecf2b4f990612b4	-	-
+koine	OD-D168	filled	doc-governance-2026-11-17/koine-03/answer-files/converted/koine/owner-answers-OD-D168.json	92015b8ac8cebd50412dc5dec449bd99215399211bd5794e622975a1717ad677	-	-
+koine	OD-D169	filled	doc-governance-2026-11-17/koine-03/answer-files/converted/koine/owner-answers-OD-D169.json	064450f6779174e72f11b257645e3ad67448acff0725ceb350c907eb43f891e0	-	-
+koine	OD-D170	filled	doc-governance-2026-11-17/koine-03/answer-files/converted/koine/owner-answers-OD-D170.json	562505503b7cd4e9ada91b104840beab67addda033eda80804cb9ae8fa935219	-	-
+koine	OD-D171	filled	doc-governance-2026-11-17/koine-03/answer-files/converted/koine/owner-answers-OD-D171.json	d5b4e73d583c9cd5b5ee47ca20a24b961c8224bed7e82b7c096e9c6a1bbdf996	-	-
+koine	OD-D172	filled	doc-governance-2026-11-17/koine-03/answer-files/converted/koine/owner-answers-OD-D172.json	bd96558c488a4126ae9bd1a16e158211e4574ffc390e6d1559b12f249a4133ff	-	-
+koine	OD-D173	filled	doc-governance-2026-11-17/koine-03/answer-files/converted/koine/owner-answers-OD-D173.json	75e8d226040dbd2afc076be103a234abe9114bb4a081dc097b46c8d56e6633b1	-	-
+koine	OD-D174	filled	doc-governance-2026-11-17/koine-03/answer-files/converted/koine/owner-answers-OD-D174.json	a4060a121ff848c60454ec10d5f09ce2064f88f33730c7573e33baf9b82c336c	-	-
+koine	OD-D175	filled	doc-governance-2026-11-17/koine-03/answer-files/converted/koine/owner-answers-OD-D175.json	edccc021844a9f4261196a34d40c1ca618bc191bad52eecabfdcadd8352e4fe3	-	-
+koine	OD-D176	filled	doc-governance-2026-11-17/koine-03/answer-files/converted/koine/owner-answers-OD-D176.json	9b7af7bcb74eca6258c638351c0d4cffc72b621a71dbc903cfaec7484bdd9904	-	-
+koine	OD-D177	filled	doc-governance-2026-11-17/koine-03/answer-files/converted/koine/owner-answers-OD-D177.json	d6ead37437a8950c0ad94d5194eb2d1b342c43d7187b80072e3f22307ed6208a	-	-
+koine	OD-D178	filled	doc-governance-2026-11-17/koine-03/answer-files/converted/koine/owner-answers-OD-D178.json	e5f52d998e5da3680fa245d42984baad37c9bfd9ba840db470fa9f2082fd3264	-	-
+koine	OD-D179	filled	doc-governance-2026-11-17/koine-03/answer-files/converted/koine/owner-answers-OD-D179.json	95450140e7becaf8c9d5e1ff4a219ffde6d98838946c924da0de414171df6153	-	-
+koine	OD-D180	filled	doc-governance-2026-11-17/koine-03/answer-files/converted/koine/owner-answers-OD-D180.json	4b5a88b23136c2c74ef5d4fe7dcb806badb6357839b1fa0f6ba9eedae232028e	-	-
+koine	OD-D181	filled	doc-governance-2026-11-17/koine-03/answer-files/converted/koine/owner-answers-OD-D181.json	a36db37c032d2a727eae5a91616721793c386c41f0984e6c2a07471293e1c751	-	-
+koine	OD-D182	filled	doc-governance-2026-11-17/koine-03/answer-files/converted/koine/owner-answers-OD-D182.json	181826438b1b2ebcc4c90fd464fb38b9ab79e426f71652a7e7ff5c7d56cd2928	-	-
+koine	OD-D183	filled	doc-governance-2026-11-17/koine-03/answer-files/converted/koine/owner-answers-OD-D183.json	a58cbee316fc23b575564436e86355f3092ccc9e90770d1b7f1d73f09a21cfed	-	-
+koine	OD-D184	filled	doc-governance-2026-11-17/koine-03/answer-files/converted/koine/owner-answers-OD-D184.json	2ca9c4fcdb76ddb960d06594ce82eca1de6a604d9d33975f3cd535261f77bacf	-	-
+koine	OD-D185	filled	doc-governance-2026-11-17/koine-03/answer-files/converted/koine/owner-answers-OD-D185.json	33dc0cda6d2d9e90598180e106cd365bebc693bba49e5396b19bc5450d36bb83	-	-
+koine	OD-D186	filled	doc-governance-2026-11-17/koine-03/answer-files/converted/koine/owner-answers-OD-D186.json	730e4ab2e9b1c70bfeb603c71472e69b79593295db13f0a05063f457a8b0f891	-	-
+koine	OD-D187	filled	doc-governance-2026-11-17/koine-03/answer-files/converted/koine/owner-answers-OD-D187.json	e25d0485151f20ed45dd9412ec505deffef9decf46f2235cd3aba6d72393eb7b	-	-
+koine	OD-D188	filled	doc-governance-2026-11-17/koine-03/answer-files/converted/koine/owner-answers-OD-D188.json	74f9d4631b6de898d4f449b1349780ca125a83b4a7898388eb8d98731bd07f7a	-	-
+koine	OD-D189	filled	doc-governance-2026-11-17/koine-03/answer-files/converted/koine/owner-answers-OD-D189.json	7238393579eb5da89d33d6d8a0776b9963bf15eeebb41eb0269972e7b432cc21	-	-
+koine	OD-D190	filled	doc-governance-2026-11-17/koine-03/answer-files/converted/koine/owner-answers-OD-D190.json	52108f8df3ce55bb077dda5cc43a9745af5aebca063352949f12860fa0e26951	-	-
+koine	OD-D191	filled	doc-governance-2026-11-17/koine-03/answer-files/converted/koine/owner-answers-OD-D191.json	2c2b015672ab7c07188dfab09fba5a2eb7166438fbf7d58234ff9c849b0eb846	-	-
+koine	OD-D192	filled	doc-governance-2026-11-17/koine-03/answer-files/converted/koine/owner-answers-OD-D192.json	8d106f4bce060dd56401802ae05dc490bc8a4baedf4179bdbbb1c5b0092c08b7	-	-
+koine	OD-D193	filled	doc-governance-2026-11-17/koine-03/answer-files/converted/koine/owner-answers-OD-D193.json	820d5cafdcedc2c05daf9b98d7e8b0cf8497f1f3bef5a397d39acb3ac0d277f1	-	-
+koine	OD-D194	filled	doc-governance-2026-11-17/koine-03/answer-files/converted/koine/owner-answers-OD-D194.json	c253bf5894e58d74a156791657c0724be2198e8893ff751f603dfb351b1d5091	-	-
+koine	OD-D195	filled	doc-governance-2026-11-17/koine-03/answer-files/converted/koine/owner-answers-OD-D195.json	a40510013441300fd6e976ce34b84251babe381d284d5fd997cdd5785538ce92	-	-
+koine	OD-D196	filled	doc-governance-2026-11-17/koine-03/answer-files/converted/koine/owner-answers-OD-D196.json	b0ec20d023074388a7c25e97f2e1acb1942e6e96795043dfef2941b2ffe30f5b	-	-
+koine	OD-D197	filled	doc-governance-2026-11-17/koine-03/answer-files/converted/koine/owner-answers-OD-D197.json	92fab6336c1c88c0a78061c12cbde13b6b78429a066e5fe6784a3ffe03be12d8	-	-
+koine	OD-D198	filled	doc-governance-2026-11-17/koine-03/answer-files/converted/koine/owner-answers-OD-D198.json	b8bfff4dd5937319f733c6676277ed4f9dfde0bd9439f115d1c9d838612632d4	-	-
+koine	OD-D199	filled	doc-governance-2026-11-17/koine-03/answer-files/converted/koine/owner-answers-OD-D199.json	7b35632ef73ad537534aefb05e263bb9584aa9fd3ba32c00f721b2d16e63ec9c	-	-
+koine	OD-D200	filled	doc-governance-2026-11-17/koine-03/answer-files/converted/koine/owner-answers-OD-D200.json	203ec4ec2d33b1ca2807eab68c3f904e6089c1b1448ea9edb1075c4c33920a5b	-	-
+koine	OD-D201	filled	doc-governance-2026-11-17/koine-03/answer-files/converted/koine/owner-answers-OD-D201.json	41998827ecf4f05ec182b417415b4017c8a7062d52e445d4d02a0b834b3aee05	-	-
+koine	OD-D202	filled	doc-governance-2026-11-17/koine-03/answer-files/converted/koine/owner-answers-OD-D202.json	7460cbbbf861560d2d077f2e12562ed2d48a1d61a858dba2d6a5840459c10c2c	-	-
+koine	OD-D203	filled	doc-governance-2026-11-17/koine-03/answer-files/converted/koine/owner-answers-OD-D203.json	0295d21bb22b03f7f6a84c9643e74da31417b80c24c616151878beb51d78968c	-	-
+koine	OD-D204	filled	doc-governance-2026-11-17/koine-03/answer-files/converted/koine/owner-answers-OD-D204.json	b54360e4a2637760bbeb90351040275a9bcf3bb0f50bdebca9015bc02a595825	-	-
+koine	OD-D205	filled	doc-governance-2026-11-17/koine-03/answer-files/format-fix-20261212/rewritten/owner-answers-od-d205.json	6d3991fa202fb70d3eab96a3f226ece37d769666cb3e4fbafe4166d41d206ef1	-	-
+koine	OD-D206	filled	doc-governance-2026-11-17/koine-03/g00-t02/owner-answers-od-d206.json	2ef8a8f79d4838af4ff6bb4325289d904cf7f7ee920fe58442a6168fe221dde4	-	-
+koine	OD-D207	filled	doc-governance-2026-11-17/koine-03/g00-t02/owner-answers-od-d207.json	a8c06ca71e0c3d13d73900a0450decdc13fb9244e0f0e491c7b68b46ed6e1127	-	-
+koine	OD-D208	filled	doc-governance-2026-11-17/koine-03/start/owner-answers-od-d208.json	021a2b4fc6a4e7950371fc82cc5b50fda1d88d2baf4cc15d053747db433c7cc0	-	-
+koine	OD-D209	filled	doc-governance-2026-11-17/koine-03/c00-t05/owner-answers-od-d209.json	e37da351f0f86c24cd3d31051dd58e3490fd8a12cf17d403460a846d04b3ec84	-	-
+koine	OD-D210	filled	doc-governance-2026-11-17/koine-03/c00-t05/owner-answers-od-d210.json	d809d842cf07c621a061b9e18d09c80967adfdb7a97cee90ab18ffc4578ef9db	-	-
+koine	OD-D211	filled	doc-governance-2026-11-17/koine-03/a00-t00/owner-answers-od-d211.json	d8c3ca1b5a732f1f96aed8f81493585bb0865a72c0ad51721f49968ee449cf95	-	-
+koine	OD-D212	filled	doc-governance-2026-11-17/koine-03/c00-t05/owner-answers-od-d212.json	00b4451a5903e37b2df6567ddd87c8b471c32d452761485527ffe6d8f9ffd6a4	-	-
+koine	OD-D213	filled	doc-governance-2026-11-17/koine-03/g00-t02/owner-answers-od-d213.json	60dd8b84b7e38722487d78a51b5fd5aff06cce297bad6f754abd0858079a4d8f	-	-
+koine	OD-D214	filled	doc-governance-2026-11-17/koine-03/answer-files/format-fix-20261212/rewritten/owner-answers-od-d214.json	0c456038ac9626ff0d9da0fe20c1a3451a79dffc0fb45258b816edfcb458e1b6	-	-
+koine	OD-D215	filled	doc-governance-2026-11-17/koine-03/g00-t05/owner-answers-od-d215.json	b3f8c7d09e6a2c0ae43ed3f664a14839dea203efe69a03e6c1a64691c624203f	-	-
+koine	OD-D216	filled	doc-governance-2026-11-17/koine-03/a00-t01/owner-answers-od-d216.json	bf2204efeb765acbe40695d7017d34abf2b6cb386b8f564736322d700b2c90cf	-	-
+koine	OD-D217	filled	doc-governance-2026-11-17/koine-03/c00-t05/owner-answers-od-d217.json	5ef827c13d14752b8ae0220dd9de75b789bc98f623c664afd5e3ff705ee7ba5a	-	-
+koine	OD-D218	filled	doc-governance-2026-11-17/koine-03/a00-t01/owner-answers-od-d218.json	b2602761bb560fb214ca96e346d3df86be357c6e4697c42c3298aa5941eb40bc	-	-
+koine	OD-D219	filled	doc-governance-2026-11-17/koine-03/c00-t05/owner-answers-od-d219.json	c5059784575b260f263cc573e6d590b6f0a4541540c304260e2cc0392ca352a7	-	-
+koine	OD-D220	filled	doc-governance-2026-11-17/koine-03/a01-t00/owner-answers-od-d220.json	43fcc75d575f430a452cf8498321e2bd0d521f0e4d793a9d6649c52dd5e0bccc	-	-
+koine	OD-D221	filled	doc-governance-2026-11-17/koine-03/g00-t05/owner-answers-od-d221.json	b0747ab4fa392cdf3aff3bdb278822031c8dbcdb6c3bb709c0d181dc1be3139a	-	-
+koine	OD-D222	filled	doc-governance-2026-11-17/koine-03/g00-t01/owner-answers-od-d222.json	a974d2a1a2d0565b8868fa21d2920a61d970a9eae74c8527ec131ba0f3604c98	-	-
+koine	OD-D223	filled	doc-governance-2026-11-17/koine-03/c00-t05/owner-answers-od-d223.json	29a987c2f56cc78136805facd27278f1e0275c8da3a5b6198765f1f8fc76678b	-	-
+koine	OD-D224	filled	doc-governance-2026-11-17/koine-03/c00-t05/owner-answers-od-d224.json	339bc5f66cbbdac316f5541a84f0ca436795bcbe65b6431dcdb2ea5128214c60	-	-
+koine	OD-D225	filled	doc-governance-2026-11-17/koine-03/a01-t00/owner-answers-od-d225.json	fe98f9f82a9698d602787e1a09ae0f76931c58701aff4a721defa9a4d5a17247	-	-
+koine	OD-D226	filled	doc-governance-2026-11-17/koine-03/a00-t01/owner-answers-od-d226.json	ad92b53b94124b5009a74585555d351faa7aaf17cb58a0e04eedae02f14e0784	-	-
+koine	OD-D227	filled	doc-governance-2026-11-17/koine-03/a01-t00/owner-answers-od-d227.json	b64ce2a380b233f69cff9a1243559df1a737f3899780deb81105ae69ac542047	-	-
+koine	OD-D228	filled	doc-governance-2026-11-17/koine-03/handoff/owner-answers-od-d228.json	0709fb6e5fbbcdf76fc3b8e62fbc1197fbb359b7ecf74bfa63b18b973be18e0b	-	-
+koine	OD-D229	filled	doc-governance-2026-11-17/koine-03/handoff/owner-answers-od-d229.json	84e603bf96dc92ff699ec609e6d8605ec6e7e99a30afc5f7a65b1778f8c4a874	-	-
+koine	OD-D230	filled	doc-governance-2026-11-17/koine-03/a00-t01/owner-answers-od-d230.json	908f3155750f69954ea251cca4118e121647bb57d3c9974074cc8695452d45ad	-	-
+koine	OD-D231	filled	doc-governance-2026-11-17/koine-03/a05-t00/owner-answers-od-d231.json	0e43ddce3ad39f009dcaa1cbccfe9103712393440f1b6aa9771f71406a7ba631	-	-
+koine	OD-D232	filled	doc-governance-2026-11-17/koine-03/a05-t00/owner-answers-od-d232.json	9327ea892048940656fcd5f2e07ff4014202474cbad36c653bfb715863ebedda	-	-
+koine	OD-D233	filled	doc-governance-2026-11-17/koine-03/a05-t00/owner-answers-od-d233.json	786597bbfe053532e5b4d9e9224fa16d1619fb4837033caf020dbce46473e5c1	-	-
+koine	OD-D234	filled	doc-governance-2026-11-17/koine-03/g00-t01/owner-answers-od-d234.json	fee6f267640f9f1fecd332c9299500aaf4ab658b1dea116fa50ee7d23ffc2f7c	-	-
+koine	OD-D235	filled	doc-governance-2026-11-17/koine-03/a05-t00/owner-answers-od-d235.json	0b68d6e83bdb4aa12d7a6946d9259fe7c9806fa665d578536578de933852b27f	-	-
+koine	OD-D236	filled	doc-governance-2026-11-17/koine-03/a01-t00/owner-answers-od-d236.json	a80957b973672cd16178ab2f397819b7f22b4c59765403df8455b616f42439ee	-	-
+koine	OD-D237	filled	doc-governance-2026-11-17/koine-03/g00-t01/owner-answers-od-d237.json	b21cb5eeb1198fee7dea8c8e637e54b934706c12861ba72c83ac39037550f9a8	-	-
+koine	OD-D238	filled	doc-governance-2026-11-17/koine-03/g00-t03/owner-answers-od-d238.json	11b73a32ca718e773ab7ad08b94e49941df310beb2410130cdddf5e86f7abf78	-	-
+koine	OD-D239	filled	doc-governance-2026-11-17/koine-03/g00-t01/owner-answers-od-d239.json	5123ed6e5c2485aed55b0d533ffca509b01a7fcec652aff47f32fa09ff5a9de2	-	-
+koine	OD-D240	filled	doc-governance-2026-11-17/koine-03/g00-t01/owner-answers-od-d240.json	a52f3ce0f0c17a284775dc5bc0f810de4455582fa2833fa196b4c9dfa396b0fc	-	-
+koine	OD-D241	filled	doc-governance-2026-11-17/koine-03/g00-t01/owner-answers-od-d241.json	099f082c305639c7c9a04c9c5c8efdfe5e669cc6a7f40b76fe3a17697cf58362	-	-
+koine	OD-D242	filled	doc-governance-2026-11-17/koine-03/g00-t01/owner-answers-od-d242.json	d080a72838cd46d060b0e61a85c8c3acb383f31fa5feee616bf6baea44ac7873	-	-
+koine	OD-D243	filled	doc-governance-2026-11-17/koine-03/g00-t01/owner-answers-od-d243.json	6f3e555693c0d248d7cff6ee1309d399023897a589b7548932001eda203f54dc	-	-
+koine	OD-D244	filled	doc-governance-2026-11-17/koine-03/g00-t03/owner-answers-od-d244.json	d140649623065961b533bcf23250380bb203e3e2970c938f8259e410f983a69e	-	-
+koine	OD-D245	filled	doc-governance-2026-11-17/koine-03/a00-t01/owner-answers-od-d245.json	b78d1c4b46a9e447ebc7e4ea272fbd4b6523ca25342bfcdfcf76942bff48602d	-	-
+koine	OD-D246	filled	doc-governance-2026-11-17/koine-03/g00-t01/owner-answers-od-d246.json	2aafdecd78d48e165082fea72416795e7486ad79d7a2095f026a83a802517bad	-	-
+koine	OD-D247	filled	doc-governance-2026-11-17/koine-03/g00-t01/owner-answers-od-d247.json	65ac111afd942d39863c5aeadb312feccbd2107b3fc57729f2e3abab81beda63	-	-
+koine	OD-D248	filled	doc-governance-2026-11-17/koine-03/g00-t03/owner-answers-od-d248.json	6720e6a8c72a006c2a01b9f33297adc6a7d9682a27d7ac94281502fc657c5875	-	-
+koine	OD-D249	filled	doc-governance-2026-11-17/koine-03/owner-answers-od-d249.json	59d17552438a112b59b411911d3beeec0c2f705e317da6042721772367963858	-	-
+koine	OD-D250	filled	doc-governance-2026-11-17/koine-03/g00-t03/owner-answers-od-d250.json	7ec39cf92b86d081b99abcaa06c69036af542d98ed3baaaf9b8da7ea7deb3d6b	-	-
+koine	OD-D251	filled	doc-governance-2026-11-17/koine-03/g00-t03/owner-answers-od-d251.json	23fd3c2325f079033f8e064e1cb8d924d513534d2a0f82eb69797dd70f243456	-	-
+koine	OD-D252	filled	doc-governance-2026-11-17/koine-03/c00-t05/owner-answers-od-d252.json	e778a33ac73e1049dd0d403fe6ffafd46c567616c3aab4a56e4fa89c8a87023f	-	-
+koine	OD-D253	filled	doc-governance-2026-11-17/koine-03/c00-t05/owner-answers-od-d253.json	53e60aefe78b022f0e90a178bd14e97f03ee0f60afc37548dd34f1f16e4f27cf	-	-
+koine	OD-D254	filled	doc-governance-2026-11-17/koine-03/a01-t00/owner-answers-od-d254.json	4bd948f42f791e8f19e2f329d292242b6d6d950df015e7ff87e613194aff6e17	-	-
+koine	OD-D255	filled	doc-governance-2026-11-17/koine-03/g00-t03/owner-answers-od-d255.json	4aaa7a5e79a0b9b4a58cfed83507b42e9e4853885ee14c2d11fd490320602672	-	-
+koine	OD-D256	filled	doc-governance-2026-11-17/koine-03/owner-answers-od-d256.json	c172b7e7eaa1caa86433211bd811ef7627271a7401b9f03ddecf03c7f80371e3	-	-
+koine	OD-D257	filled	doc-governance-2026-11-17/koine-03/a00-t02/owner-answers-od-d257.json	7b936eccabc13e25f93f4b04ed1bc1747c5d5e881670506d17ca3c963a130139	-	-
+koine	OD-D258	filled	doc-governance-2026-11-17/koine-03/owner-answers-od-d258.json	69e4d10d146ba50e4143e594fc8dfc17c9a94139f8171f3da20d14a5d76f923d	-	-
+koine	OD-D259	filled	doc-governance-2026-11-17/koine-03/owner-answers-od-d259.json	ce826f50def3c498ecbb112c7a1de296c4bde22a3d60afbd30091f68bf0da7b7	-	-
+koine	OD-D260	filled	doc-governance-2026-11-17/koine-03/owner-answers-od-d260.json	fbfdf212abec8cdd75f106534df1c0bb5e642de75ef589a219ca5098fea48f0d	-	-
+koine	OD-D261	filled	doc-governance-2026-11-17/koine-03/g00-t04/b2/owner-answers-od-d261.json	1a2783fe6a2264ae453f66e08f4ff8cb1df8fabc4d89eaae46964452ba618d83	-	-
+koine	OD-D262	filled	doc-governance-2026-11-17/koine-03/g00-t04/b2/owner-answers-od-d262.json	63d474282c49dab70dc6f875a64adf085510a8d8056c7b333597164894d39137	-	-
+koine	OD-D263	filled	doc-governance-2026-11-17/koine-03/a05-t00/b4/owner-answers-od-d263.json	9b1c7238f170c596133fdd6e0932c1a30feb21f97b378f3a0f35e2a6afabf665	-	-
+koine	OD-D265	filled	model-selection-2026-12/owner-answers-model-selection-20261206T0233Z.json	e5007ac9a60c143c756be64be545d6ad81104686be397f912a6a64b3fd043fca	-	-
+koine	OD-D266	filled	model-selection-2026-12/owner-answers-model-selection-20261206T0325Z.json	0c673d6a1330c2d0f64e7ef4d534aa2ea1710c800235f482c2692dc384afd766	-	-
+koine	OD-D267	filled	doc-governance-2026-11-17/koine-03/owner-answers-od-d267.json	76aee24d7075b99eb7a6526b6482f6fa3086c42d4dcc9cfe85a87530839c0d8d	-	-
+koine	OD-D268	filled	doc-governance-2026-11-17/koine-03/owner-answers-od-d268.json	c47d258857d58390f23fc02dfb48f164734b6ca5226afb0e45f6fd28535465c2	-	-
+koine	OD-D269	filled	doc-governance-2026-11-17/koine-03/answer-files/format-fix-20261212/rewritten/owner-answers-od-d269.json	1183179f9b5ba8b082898afce3fa7cdc2903b293007a47883e5624515d4b26a8	-	-
+koine	OD-D270	filled	doc-governance-2026-11-17/koine-03/owner-answers-od-d270.json	1e8629be731fa363ac2ff15f55f20098c9fcbc107d641629ef8133cf8f4d544f	-	-
+koine	OD-D271	filled	doc-governance-2026-11-17/koine-03/g00-t04/b2/owner-answers-od-d271.json	2ca21329af22a410c73a57badfa74fe3a63d0397535d719a8057331f9dfab15f	-	-
+koine	OD-D272	filled	doc-governance-2026-11-17/koine-03/g00-t04/b2/owner-answers-od-d272.json	0a85a506e8ce52cefccfb2834b8c394d77bc9f74825f7ea5af13f2ed9bcabcf2	-	-
+koine	OD-D273	filled	doc-governance-2026-11-17/koine-03/owner-answers-od-d273.json	0ac2c96116eed78757a84cb8cec902c80f22420ea74f99fc9beb029bfa5ef1c8	-	-
+koine	OD-D274	filled	doc-governance-2026-11-17/koine-03/owner-answers-od-d274.json	2412b1227178a99534629d5ce8012196c6740a6814075a9be28e6532ba9fc416	-	-
+koine	OD-D275	filled	doc-governance-2026-11-17/koine-03/a01-t01/b1/owner-answers-od-d275.json	4eff982c73bbcd92b198d75e0baa616ae28b2a4d65a77e5c736d45a09e63bc06	-	-
+koine	OD-D276	filled	doc-governance-2026-11-17/koine-03/owner-answers-od-d276.json	69ca3bda99997f9ac7eed2c402f314029981650f8f7af03ab41613f153e642d0	-	-
+koine	OD-D277	filled	doc-governance-2026-11-17/koine-03/g02-t00-pc/owner-answers-od-d277.json	1d21926b731af471d42c327a6900c6aff3bfcf39f97587cf0d36bcb55249508a	-	-
+koine	OD-D278	filled	doc-governance-2026-11-17/koine-03/a00-t02/b2/owner-answers-od-d278.json	36b2b1b377fae4b86db29ea44005e097e4d70802fc6b56eb26f00b4374496361	-	-
+koine	OD-D279	filled	doc-governance-2026-11-17/koine-03/a05-t01/owner-answers-od-d279.json	b2f5d40c89d7f844fcc34b615c7c11cf011d83f5aec9f1964230cb3df1643878	-	-
+koine	OD-D280	filled	doc-governance-2026-11-17/koine-03/a00-t02/b2/owner-answers-od-d280.json	704c1d2067c2a5e940b4b7cc81c1946bede3184165bba7aed224f7967a8f6611	-	-
+koine	OD-D281	filled	doc-governance-2026-11-17/koine-03/a01-t01/b2/owner-answers-od-d281.json	f4f12fa1b4915586548ee191b93397239855b8c762683d00c6b15c9db70caa52	-	-
+koine	OD-D282	filled	doc-governance-2026-11-17/koine-03/a05-t01/b1/owner-answers-od-d282.json	06578226f86e5cbe219f807c08414996dd37546f1492fa3cf5243637f8750b34	-	-
+koine	OD-D283	filled	doc-governance-2026-11-17/koine-03/a00-t02/b2/owner-answers-od-d283.json	257ff53b6da539ca9ea354c4c120886118ddae66af638f5090906f55ea33da64	-	-
+koine	OD-D284	filled	doc-governance-2026-11-17/koine-03/a05-t01/b1/owner-answers-od-d284.json	76fd611c52262bcfd3fc7d1460f85a9db15b29344149fa9ac8f95eff7cc0285f	-	-
+koine	OD-D285	filled	doc-governance-2026-11-17/koine-03/a05-t02/owner-answers-od-d285.json	0c8fab42b77f7ca28537fa16e4511fa432c2e2d76101212b3f321351d2d06483	-	-
+koine	OD-D286	filled	doc-governance-2026-11-17/koine-03/a05-t02/owner-answers-od-d286.json	c273b1911924d22f9ada11ee995869d1759edc1366f5a18d0304bf47accfa28a	-	-
+koine	OD-D287	filled	doc-governance-2026-11-17/koine-03/a05-t01/b1/owner-answers-od-d287.json	81a65e4752a1a186a3f25f5b8afce066a6ebd3d83819cb5b88732088ebc2a84b	-	-
+koine	OD-D288	filled	doc-governance-2026-11-17/koine-03/owner-answers-od-d288.json	699769d471bf09b0afe401061e9943a6a4d3d583f7d26cdb326aac1b453779a7	-	-
+koine	OD-D289	filled	doc-governance-2026-11-17/koine-03/a03-t01/owner-answers-od-d289.json	b8f38f4a348a1ffcae954441341506416934c643e237beaccf7e88d293c22b88	-	-
+koine	OD-D290	filled	doc-governance-2026-11-17/koine-03/a03-t01/owner-answers-od-d290.json	789dcf67fb54bd0ca7191494a386cc16355f92a178e96e88f9f428086b276a5e	-	-
+koine	OD-D291	filled	doc-governance-2026-11-17/koine-03/owner-answers-od-d291.json	541b4a285f4d101c006d542dc5922a28dd2f40a50c23c1399435bf3c660f7903	-	-
+koine	OD-D292	filled	doc-governance-2026-11-17/koine-03/owner-answers-od-d292.json	7f7a3eb1453090518a07db22239a8a9b5eaa068eae2547ae66da6818aa4c17df	-	-
+koine	OD-D293	filled	doc-governance-2026-11-17/koine-03/owner-answers-od-d293.json	c763e3dbfc8becfc5d93516a94b26288cd15a653972071eb65bcd93e95b19cdb	-	-
+koine	OD-D294	filled	doc-governance-2026-11-17/koine-03/owner-answers-od-d294.json	07a686ab8e3077ab593f3710377ff7ed2bf758e017c657d9036584192b42c15e	-	-
+koine	OD-D295	filled	doc-governance-2026-11-17/koine-03/owner-answers-od-d295.json	7a9e107b855e69f6359c9b9200f19437b0130d9f8cd2a1611a7bf0eea9dd0a2f	-	-
+koine	OD-D296	filled	doc-governance-2026-11-17/koine-03/owner-answers-od-d296.json	82b40690b3586e70d25226a22b532bbf3e80e3d80b2f9cd162947b6afdbf49c4	-	-
+koine	OD-D297	filled	doc-governance-2026-11-17/koine-03/owner-answers-od-d297.json	fbe18feadbef2bba8b6ebc74b79e5ebcba96912ce3099f04debf82db33a0fad4	-	-
+koine	OD-D298	filled	doc-governance-2026-11-17/koine-03/owner-answers-od-d298.json	7eef81ec0d02da2813dee37328307c6afddab87d49d44d6d51c1da872fbf95dd	-	-
+koine	OD-D299	filled	doc-governance-2026-11-17/koine-03/owner-answers-od-d299.json	b86b5be2253176157618b6353669e8f99e846dda52ab1b9daeba667c5bbf7cb2	-	-
+koine	OD-D300	filled	doc-governance-2026-11-17/koine-03/owner-answers-od-d300.json	e6232b8ef19ef973ac9126ae8b175f98d66a11c7f28d2eeeb22a7eb7a1f05400	-	-
+koine	OD-D301	filled	doc-governance-2026-11-17/koine-03/owner-answers-od-d301.json	f248cbefbe268d4d6f425b354a94aa60ea6bd87dda2b05c2058c1855cce4c9e0	-	-
+koine	OD-D302	filled	doc-governance-2026-11-17/koine-03/owner-answers-od-d302.json	8b94bcc3d994be5d13bd00b97415d16db241f960614e2e5536bfc6ccd80139b3	-	-
+koine	OD-D303	filled	doc-governance-2026-11-17/koine-03/owner-answers-od-d303.json	6d38a2630fb3889ccb1433cf6c039d2c48af58bb8716208f28e6c8a266423837	-	-
+koine	OD-D304	filled	doc-governance-2026-11-17/koine-03/owner-answers-od-d304.json	d29ca3374cbcc4a61c00e878e9a6ced6215d0cab99ed639bb2b513a80fd8c70a	-	-
+koine	OD-D305	filled	doc-governance-2026-11-17/koine-03/owner-answers-od-d305.json	5a7741e497a505a89b395a51e45f4ea1465448373f0670d1275eed96ac6139cb	-	-
+koine	OD-D306	filled	doc-governance-2026-11-17/koine-03/owner-answers-od-d306.json	3a4129c89aa2a6a8d14b4d6a4d74fcfd09c60c96835591bbb95deff4fe72784b	-	-
+koine	OD-D307	filled	doc-governance-2026-11-17/koine-03/owner-answers-od-d307.json	0cee1aeccc64cae2bf391cae99e5c9a6b1553da79ef7e64e36b8a85ac6695ec2	-	-
+koine	OD-D308	filled	doc-governance-2026-11-17/koine-03/owner-answers-od-d308.json	210a839bf544e01731f7d4c85268f3cddf8dfddbb6f1b11a7b2c49b19f9d17d5	-	-
+koine	OD-D309	filled	doc-governance-2026-11-17/koine-03/owner-answers-od-d309.json	7a07aa1ac6c97516cb4faf2827bb676b7b04b347046f2e3db86afd738d0d877e	-	-
+koine	OD-D310	filled	doc-governance-2026-11-17/koine-03/owner-answers-od-d310.json	348428bca984bc8cdc94e89c92ec56f848c64f6f66c1231146aa400607569f8d	-	-
+koine	OD-D311	filled	doc-governance-2026-11-17/koine-03/owner-answers-od-d311.json	c863daa2b82f9fbfa9d344f5df44af0251c9bc2c5ffaa596d2b419c20e65599a	-	-
+koine	OD-D312	filled	doc-governance-2026-11-17/koine-03/owner-answers-od-d312.json	76c3b71516ce0d5bd8a9c762f92f52de29da8b5cf21d1d46c6897289218c91ab	-	-
+koine	OD-D313	filled	doc-governance-2026-11-17/koine-03/owner-answers-od-d313.json	77f13fd950d580d3f02b1a7e57ece89fe09d29b6dbebea4b42f51a8bac596286	-	-
+koine	OD-D314	filled	doc-governance-2026-11-17/koine-03/answer-files/format-fix-20261208/rewritten/owner-answers-od-d314.json	ba0ae73183da8cbc28356c8fec6401a39770d0a70b361e9f1445315e0731db7f	-	-
+koine	OD-D315	filled	doc-governance-2026-11-17/koine-03/answer-files/format-fix-20261208/rewritten/owner-answers-od-d315.json	d4fe460663b3f5e78ea0c4acf0c761a66f7f8ed0763a2c8cadba6585233b4116	-	-
+koine	OD-D316	filled	doc-governance-2026-11-17/koine-03/answer-files/format-fix-20261208/rewritten/owner-answers-od-d315.json	d4fe460663b3f5e78ea0c4acf0c761a66f7f8ed0763a2c8cadba6585233b4116	-	-
+koine	OD-D317	filled	doc-governance-2026-11-17/koine-03/answer-files/format-fix-20261208/rewritten/owner-answers-od-d317.json	853750b44a95fe069964f58489670161b685ed1434f741d983623f5192ef57a8	-	-
+koine	OD-D318	latest	doc-governance-2026-11-17/koine-03/answer-files/format-fix-20261208/rewritten/owner-answers-od-d319.json	79f2ceac98305c01c9271e9b52de4416a47a8604e38ffb0e7e47b0a666e6df60	doc-governance-2026-11-17/koine-03/answer-files/format-fix-20261208/rewritten/owner-answers-od-d318.json	-
+koine	OD-D319	latest	doc-governance-2026-11-17/koine-03/answer-files/format-fix-20261208/rewritten/owner-answers-od-d319-2.json	ae7136a2f79395b113b68c0848a21ee75c6accfbff0db45d3053f91b2395ce61	doc-governance-2026-11-17/koine-03/answer-files/format-fix-20261208/rewritten/owner-answers-od-d319.json	-
+koine	OD-D320	filled	doc-governance-2026-11-17/koine-03/owner-answers-od-d320.json	f15e40f3b93e5713c9d16b8c5ede29dc8c348087e735268eea44cfacb20314ff	-	-
+koine	OD-D321	filled	doc-governance-2026-11-17/koine-03/owner-answers-od-d320.json	f15e40f3b93e5713c9d16b8c5ede29dc8c348087e735268eea44cfacb20314ff	-	-
+koine	OD-D322	filled	doc-governance-2026-11-17/koine-03/owner-answers-od-d320.json	f15e40f3b93e5713c9d16b8c5ede29dc8c348087e735268eea44cfacb20314ff	-	-
+koine	OD-D323	filled	doc-governance-2026-11-17/koine-03/owner-answers-od-d320.json	f15e40f3b93e5713c9d16b8c5ede29dc8c348087e735268eea44cfacb20314ff	-	-
+koine	OD-D324	filled	doc-governance-2026-11-17/koine-03/owner-answers-od-d324.json	453af9c6b1a118cf6fce6fc8d13a98080e60377fb3a14909d177a58373ab30a1	-	-
+koine	OD-D325	filled	doc-governance-2026-11-17/koine-03/owner-answers-od-d324.json	453af9c6b1a118cf6fce6fc8d13a98080e60377fb3a14909d177a58373ab30a1	-	-
+koine	OD-D326	filled	doc-governance-2026-11-17/koine-03/owner-answers-od-d324.json	453af9c6b1a118cf6fce6fc8d13a98080e60377fb3a14909d177a58373ab30a1	-	-
+koine	OD-D327	filled	doc-governance-2026-11-17/koine-03/owner-answers-od-d327.json	3d0cb93ac9484beed248b33adcf60463b6439c1c026209df67c68ad1c8200217	-	-
+koine	OD-D328	filled	doc-governance-2026-11-17/koine-03/owner-answers-od-d327.json	3d0cb93ac9484beed248b33adcf60463b6439c1c026209df67c68ad1c8200217	-	-
+koine	OD-D329	filled	doc-governance-2026-11-17/koine-03/owner-answers-od-d327.json	3d0cb93ac9484beed248b33adcf60463b6439c1c026209df67c68ad1c8200217	-	-
+koine	OD-D330	filled	doc-governance-2026-11-17/koine-03/owner-answers-od-d327.json	3d0cb93ac9484beed248b33adcf60463b6439c1c026209df67c68ad1c8200217	-	-
+koine	OD-D331	filled	doc-governance-2026-11-17/koine-03/owner-answers-od-d331.json	2378df88e9d7acc0baa8dc817044ad4cf590f51e897e3a2d51038361924ceb3f	-	-
+koine	OD-D332	filled	doc-governance-2026-11-17/koine-03/owner-answers-od-d331.json	2378df88e9d7acc0baa8dc817044ad4cf590f51e897e3a2d51038361924ceb3f	-	-
+koine	OD-D333	filled	doc-governance-2026-11-17/koine-03/owner-answers-od-d333.json	61baaffe2f1f91e03e6bb3893a58e44a6e0e7ad53eee99025b9e566588b1e7cc	-	-
+koine	OD-D334	filled	doc-governance-2026-11-17/koine-03/owner-answers-od-d333.json	61baaffe2f1f91e03e6bb3893a58e44a6e0e7ad53eee99025b9e566588b1e7cc	-	-
+koine	OD-D335	filled	doc-governance-2026-11-17/koine-03/owner-answers-od-d333.json	61baaffe2f1f91e03e6bb3893a58e44a6e0e7ad53eee99025b9e566588b1e7cc	-	-
+koine	OD-D336	filled	doc-governance-2026-11-17/koine-03/owner-answers-od-d333.json	61baaffe2f1f91e03e6bb3893a58e44a6e0e7ad53eee99025b9e566588b1e7cc	-	-
+koine	OD-D337	filled	doc-governance-2026-11-17/koine-03/owner-answers-od-d337.json	820f41f29cd68e3db96ddb271390dc38f25ae4bacd61aa3e1b0de092d547bc4b	-	-
+koine	OD-D338	filled	doc-governance-2026-11-17/koine-03/owner-answers-od-d337.json	820f41f29cd68e3db96ddb271390dc38f25ae4bacd61aa3e1b0de092d547bc4b	-	-
+koine	OD-D339	filled	doc-governance-2026-11-17/koine-03/owner-answers-od-d337.json	820f41f29cd68e3db96ddb271390dc38f25ae4bacd61aa3e1b0de092d547bc4b	-	-
+koine	OD-D340	filled	doc-governance-2026-11-17/koine-03/owner-answers-od-d337.json	820f41f29cd68e3db96ddb271390dc38f25ae4bacd61aa3e1b0de092d547bc4b	-	-
+koine	OD-D341	filled	doc-governance-2026-11-17/koine-03/owner-answers-od-d341.json	dc9e98db7a554751b5d6932d6a23c27561cd3bab6d40339942c14eae74e02d7b	-	-
+koine	OD-D342	filled	doc-governance-2026-11-17/koine-03/answer-files/format-fix-20261212/rewritten/owner-answers-od-d342.json	abde92c4ba911687dc1eb5ba3ecd5c5e1d10df3384fb316f1e78e4cb264fb9ef	-	-
+koine	OD-D343	filled	doc-governance-2026-11-17/koine-03/answer-files/format-fix-20261212/rewritten/owner-answers-od-d342.json	abde92c4ba911687dc1eb5ba3ecd5c5e1d10df3384fb316f1e78e4cb264fb9ef	-	-
+koine	OD-D344	filled	doc-governance-2026-11-17/koine-03/answer-files/format-fix-20261212/rewritten/owner-answers-od-d342.json	abde92c4ba911687dc1eb5ba3ecd5c5e1d10df3384fb316f1e78e4cb264fb9ef	-	-
+koine	OD-D345	filled	doc-governance-2026-11-17/koine-03/owner-answers-od-d345.json	ba1f91c60bce891e98aadc966ab940acea248503d6fd7949e9f097d077140f4a	-	-
+koine	OD-D346	filled	doc-governance-2026-11-17/koine-03/owner-answers-od-d345.json	ba1f91c60bce891e98aadc966ab940acea248503d6fd7949e9f097d077140f4a	-	-
+koine	OD-D347	filled	doc-governance-2026-11-17/koine-03/owner-answers-od-d347.json	1ff848f6fec6bf07cbd5c7275037d8c5c9c9776aa6b0e8d994851fbc43fa4131	-	-
+koine	OD-D348	filled	doc-governance-2026-11-17/koine-03/owner-answers-od-d347.json	1ff848f6fec6bf07cbd5c7275037d8c5c9c9776aa6b0e8d994851fbc43fa4131	-	-
+koine	OD-D349	filled	doc-governance-2026-11-17/koine-03/owner-answers-od-d349.json	4fee1c7084334faf07886ecbd939702bdfca30d7899405e37a1cc881fddca073	-	-
+koine	OD-D350	filled	doc-governance-2026-11-17/koine-03/owner-answers-od-d349.json	4fee1c7084334faf07886ecbd939702bdfca30d7899405e37a1cc881fddca073	-	-
+koine	OD-D351	filled	doc-governance-2026-11-17/koine-03/owner-answers-od-d351.json	8a53bbdd64e2af52b11f31df97ce51c561c392e1b643b4b926be87822d4c2e7e	-	-
+koine	OD-D352	filled	doc-governance-2026-11-17/koine-03/owner-answers-od-d351.json	8a53bbdd64e2af52b11f31df97ce51c561c392e1b643b4b926be87822d4c2e7e	-	-
+koine	OD-D353	filled	doc-governance-2026-11-17/koine-03/owner-answers-od-d351.json	8a53bbdd64e2af52b11f31df97ce51c561c392e1b643b4b926be87822d4c2e7e	-	-
+koine	OD-D355	filled	doc-governance-2026-11-17/koine-03/owner-answers-od-d355.json	ffbdd015047e8a2002d439bad8f54f44d10023d70f4341d2744ad0cce0ebe701	-	-
+koine	OD-D356	filled	doc-governance-2026-11-17/koine-03/owner-answers-od-d355.json	ffbdd015047e8a2002d439bad8f54f44d10023d70f4341d2744ad0cce0ebe701	-	-
+koine	OD-D357	filled	doc-governance-2026-11-17/koine-03/owner-answers-od-d355.json	ffbdd015047e8a2002d439bad8f54f44d10023d70f4341d2744ad0cce0ebe701	-	-
+koine	OD-D358	filled	doc-governance-2026-11-17/koine-03/owner-answers-od-d355.json	ffbdd015047e8a2002d439bad8f54f44d10023d70f4341d2744ad0cce0ebe701	-	-
+koine	OD-D359	filled	doc-governance-2026-11-17/koine-03/owner-answers-od-d359.json	2af1c66b693b1493198be257055a708dc09fbd56a49d71323d3a777d834f06db	-	-
+koine	OD-D360	filled	doc-governance-2026-11-17/koine-03/owner-answers-od-d359.json	2af1c66b693b1493198be257055a708dc09fbd56a49d71323d3a777d834f06db	-	-
+koine	OD-D361	filled	doc-governance-2026-11-17/koine-03/owner-answers-od-d361.json	a88d2513b57e301216cbed41f6c520744d92c69bfbdcbc81f34f0a2a1a4be951	-	-
+koine	OD-D362	filled	doc-governance-2026-11-17/koine-03/owner-answers-od-d362.json	9dc7032f3b58c74443798b91a55909b5a62599c1c711bcaf67647694924b3101	-	-
+koine	OD-D363	filled	doc-governance-2026-11-17/koine-03/owner-answers-od-d362.json	9dc7032f3b58c74443798b91a55909b5a62599c1c711bcaf67647694924b3101	-	-
+koine	OD-D364	filled	doc-governance-2026-11-17/koine-03/owner-answers-od-d364.json	c0dabc4b9aab090bc0024bd11c1d80548d08e65868ddcdc2448066d490501c5c	-	-
+koine	OD-D365	filled	doc-governance-2026-11-17/koine-03/answer-files/format-fix-20261209/rewritten/owner-answers-od-d365.json	725d829ddf820626899d26c1af003661c761fa5e01352a93a00b3f9590df00a7	-	-
+koine	OD-D366	filled	doc-governance-2026-11-17/koine-03/answer-files/format-fix-20261209/rewritten/owner-answers-od-d365.json	725d829ddf820626899d26c1af003661c761fa5e01352a93a00b3f9590df00a7	-	-
+koine	OD-D367	filled	doc-governance-2026-11-17/koine-03/answer-files/format-fix-20261209/rewritten/owner-answers-od-d365.json	725d829ddf820626899d26c1af003661c761fa5e01352a93a00b3f9590df00a7	-	-
+koine	OD-D368	filled	doc-governance-2026-11-17/koine-03/owner-answers-od-d368.json	09af8f21a3eee64544c9093c4e0d41b68363958ad44d54aa385f550a921d9366	-	-
+koine	OD-D369	filled	doc-governance-2026-11-17/koine-03/owner-answers-od-d368.json	09af8f21a3eee64544c9093c4e0d41b68363958ad44d54aa385f550a921d9366	-	-
+koine	OD-D370	filled	doc-governance-2026-11-17/koine-03/owner-answers-od-d370.json	787b33d6a76493d893916f6921c32f23ceadba169811fd48ebf1ee0409631176	-	-
+koine	OD-D371	filled	doc-governance-2026-11-17/koine-03/owner-answers-od-d370.json	787b33d6a76493d893916f6921c32f23ceadba169811fd48ebf1ee0409631176	-	-
+koine	OD-D372	filled	doc-governance-2026-11-17/koine-03/owner-answers-od-d370.json	787b33d6a76493d893916f6921c32f23ceadba169811fd48ebf1ee0409631176	-	-
+koine	OD-D373	filled	doc-governance-2026-11-17/koine-03/owner-answers-od-d370.json	787b33d6a76493d893916f6921c32f23ceadba169811fd48ebf1ee0409631176	-	-
+koine	OD-D374	filled	doc-governance-2026-11-17/koine-03/owner-answers-od-d374.json	9469b7ab2457d95e70fb0b44c9b2e2e489f77fd0b5f6d4d3baeb9ad0cffb5684	-	-
+koine	OD-D375	filled	doc-governance-2026-11-17/koine-03/owner-answers-od-d374.json	9469b7ab2457d95e70fb0b44c9b2e2e489f77fd0b5f6d4d3baeb9ad0cffb5684	-	-
+koine	OD-D376	filled	doc-governance-2026-11-17/koine-03/owner-answers-od-d374.json	9469b7ab2457d95e70fb0b44c9b2e2e489f77fd0b5f6d4d3baeb9ad0cffb5684	-	-
+koine	OD-D377	filled	doc-governance-2026-11-17/koine-03/owner-answers-od-d374.json	9469b7ab2457d95e70fb0b44c9b2e2e489f77fd0b5f6d4d3baeb9ad0cffb5684	-	-
+koine	OD-D378	filled	doc-governance-2026-11-17/koine-03/owner-answers-od-d378.json	a8cee5f80bc0f4977a7ffbccaaedbff5cf11f1ee69c4e4dd7d559c6e738ccf98	-	-
+koine	OD-D379	filled	doc-governance-2026-11-17/koine-03/owner-answers-od-d379.json	f4c801f967f77cda03d8b9b60d42b4085dc0b67fce748a3749e3ccedd93a7dfb	-	-
+koine	OD-D380	filled	doc-governance-2026-11-17/koine-03/owner-answers-od-d379.json	f4c801f967f77cda03d8b9b60d42b4085dc0b67fce748a3749e3ccedd93a7dfb	-	-
+koine	OD-D381	filled	doc-governance-2026-11-17/koine-03/owner-answers-od-d379.json	f4c801f967f77cda03d8b9b60d42b4085dc0b67fce748a3749e3ccedd93a7dfb	-	-
+koine	OD-D382	filled	doc-governance-2026-11-17/koine-03/owner-answers-od-d379.json	f4c801f967f77cda03d8b9b60d42b4085dc0b67fce748a3749e3ccedd93a7dfb	-	-
+koine	OD-D387	filled	doc-governance-2026-11-17/koine-03/owner-answers-od-d387.json	b32d652a3dde0e3eda9d860d4671d00a02c8d2b8e9c610d0bc3452a1838b46da	-	-
+koine	OD-D388	filled	doc-governance-2026-11-17/koine-03/owner-answers-od-d388.json	4e07ac1814c2e9ee6c518ceed37a1d758e4011f203f041dcf6de5b6692f82063	-	-
+koine	OD-D389	filled	doc-governance-2026-11-17/koine-03/owner-answers-od-d388.json	4e07ac1814c2e9ee6c518ceed37a1d758e4011f203f041dcf6de5b6692f82063	-	-
+koine	OD-D390	filled	doc-governance-2026-11-17/koine-03/owner-answers-od-d390.json	f841887ce6d8754bd0180f622b5700458270b1c35d49acfac717e548e4268d62	-	-
+koine	OD-D391	filled	doc-governance-2026-11-17/koine-03/owner-answers-od-d391.json	6a4d5f6ee2859dc68d1c7f2fc552c3a8f31043a9edd0e21d8b97e2ca6ab6a3b5	-	-
+koine	OD-D392	filled	doc-governance-2026-11-17/koine-03/owner-answers-od-d392.json	5b39f0d6c7672c8d6327d603c7a11d7c505bbdc793102f243648aa009308a52d	-	-
+koine	OD-D393	filled	doc-governance-2026-11-17/koine-03/owner-answers-od-d392.json	5b39f0d6c7672c8d6327d603c7a11d7c505bbdc793102f243648aa009308a52d	-	-
+koine	OD-D394	filled	doc-governance-2026-11-17/koine-03/owner-answers-od-d394.json	1f538fc5e08ca796576a18f8a73aa905a0a5cc70980d271dc1046ba127bd0488	-	-
+koine	OD-D395	filled	doc-governance-2026-11-17/koine-03/owner-answers-od-d394.json	1f538fc5e08ca796576a18f8a73aa905a0a5cc70980d271dc1046ba127bd0488	-	-
+koine	OD-D396	filled	doc-governance-2026-11-17/koine-03/owner-answers-od-d394.json	1f538fc5e08ca796576a18f8a73aa905a0a5cc70980d271dc1046ba127bd0488	-	-
+koine	OD-D397	filled	doc-governance-2026-11-17/koine-03/owner-answers-od-d397.json	246e076b85cebc7f920ebc393433099c5d9f695bf80ca14bae77ad32792b9e6a	-	-
+koine	OD-D398	filled	doc-governance-2026-11-17/koine-03/owner-answers-od-d397.json	246e076b85cebc7f920ebc393433099c5d9f695bf80ca14bae77ad32792b9e6a	-	-
+koine	OD-D399	filled	doc-governance-2026-11-17/koine-03/owner-answers-od-d399.json	310083b15e575e7db911a82330c73bd7aa8fccc390b949d669fcbaf9f1950188	-	-
+koine	OD-D400	filled	doc-governance-2026-11-17/koine-03/owner-answers-od-d400.json	be18c8c8256a0a67ad58c40553b2b98484edcdfcc568f0930076bd3f9453b4d7	-	-
+koine	OD-D401	filled	doc-governance-2026-11-17/koine-03/owner-answers-od-d401.json	acc86c09aa3762aef9cbef2ce35f352402ee06e637edd62e15950248f4e3c274	-	-
+koine	OD-D402	filled	doc-governance-2026-11-17/koine-03/owner-answers-od-d401.json	acc86c09aa3762aef9cbef2ce35f352402ee06e637edd62e15950248f4e3c274	-	-
+koine	OD-D403	filled	doc-governance-2026-11-17/koine-03/owner-answers-od-d401.json	acc86c09aa3762aef9cbef2ce35f352402ee06e637edd62e15950248f4e3c274	-	-
+koine	OD-D404	filled	doc-governance-2026-11-17/koine-03/owner-answers-od-d404.json	e51d09bf14e8f1339b17ad4a46254b1a3950162ef0a1caa5817dcf40efa3f4fe	-	-
+koine	OD-D405	filled	doc-governance-2026-11-17/koine-03/owner-answers-od-d405.json	a1a1e8a6374bfa501c988e80d9b779134a5ce4d8fc94ffedeff0f4950d21caef	-	-
+koine	OD-D406	filled	doc-governance-2026-11-17/koine-03/owner-answers-od-d406.json	182b877e82c285f4d2dc8da39d9a3ce155f3caca500a3906b99a5106dbe30698	-	-
+koine	OD-D407	filled	doc-governance-2026-11-17/koine-03/owner-answers-od-d406.json	182b877e82c285f4d2dc8da39d9a3ce155f3caca500a3906b99a5106dbe30698	-	-
+koine	OD-D408	filled	doc-governance-2026-11-17/koine-03/owner-answers-od-d408.json	ba3630680dafb133c355a345730db03ae7cc36ec8e36d43ddb52a532d919d779	-	-
+koine	OD-D409	filled	doc-governance-2026-11-17/koine-03/owner-answers-od-d409.json	a2f8d49af7071189f38b20f0746675f5d465758b620c09289e3e2cb74c52672f	-	-
+koine	OD-D410	filled	doc-governance-2026-11-17/koine-03/owner-answers-od-d410.json	4f21d4a9a4b00b56115f075e21e267165c05a0baa43c7d1e64f5571b651e6059	-	-
+koine	OD-D411	nonconforming	doc-governance-2026-11-17/koine-03/owner-answers-od-d411.json	f2ffe36cc56e80e3631d97d96492bd6bb4aca91e1f8d92ce6e4a095ef00b4905	-	task missing or not text; an answer lacks header, question, options or answer
+koine	OD-D412	nonconforming	doc-governance-2026-11-17/koine-03/owner-answers-od-d411.json	f2ffe36cc56e80e3631d97d96492bd6bb4aca91e1f8d92ce6e4a095ef00b4905	-	task missing or not text; an answer lacks header, question, options or answer
+koine	OD-D413	filled	doc-governance-2026-11-17/koine-03/owner-answers-od-d413.json	05aa9033ce01936e7ed5665d95919ae91ad87a064feaff967b95c78d05a5c1f9	-	-
+koine	OD-D414	nonconforming	doc-governance-2026-11-17/koine-03/owner-answers-od-d414.json	a2b5df9fac99f405b4ec994cf2e0647e17a9d6437e8128dfd6bd5f107bce188f	-	task missing or not text
+koine	OD-D415	nonconforming	doc-governance-2026-11-17/koine-03/owner-answers-od-d414.json	a2b5df9fac99f405b4ec994cf2e0647e17a9d6437e8128dfd6bd5f107bce188f	-	task missing or not text
+koine	OD-D416	nonconforming	doc-governance-2026-11-17/koine-03/owner-answers-od-d414.json	a2b5df9fac99f405b4ec994cf2e0647e17a9d6437e8128dfd6bd5f107bce188f	-	task missing or not text
+koine	OD-D417	nonconforming	doc-governance-2026-11-17/koine-03/owner-answers-od-d414.json	a2b5df9fac99f405b4ec994cf2e0647e17a9d6437e8128dfd6bd5f107bce188f	-	task missing or not text
+koine	OD-D419	filled	doc-governance-2026-11-17/koine-03/answer-files/format-fix-20261212/rewritten/owner-answers-od-d418.json	19fcba12279b16c5bc2ab3232517c31511953920599098102ab87258613bb17e	-	-
+koine	OD-D420	filled	doc-governance-2026-11-17/koine-03/answer-files/format-fix-20261212/rewritten/owner-answers-od-d418.json	19fcba12279b16c5bc2ab3232517c31511953920599098102ab87258613bb17e	-	-
+koine	OD-D421	filled	doc-governance-2026-11-17/koine-03/answer-files/format-fix-20261212/rewritten/owner-answers-od-d418.json	19fcba12279b16c5bc2ab3232517c31511953920599098102ab87258613bb17e	-	-
+koine	OD-D422	filled	doc-governance-2026-11-17/koine-03/answer-files/format-fix-20261212/rewritten/owner-answers-od-d422.json	c728f6bd5abb184e94f06dfea3e87380eb1ccb5138484c2584f3dfca36cc6a0f	-	-
+koine	OD-D423	filled	doc-governance-2026-11-17/koine-03/answer-files/format-fix-20261212/rewritten/owner-answers-od-d422.json	c728f6bd5abb184e94f06dfea3e87380eb1ccb5138484c2584f3dfca36cc6a0f	-	-
+koine	OD-D424	filled	doc-governance-2026-11-17/koine-03/answer-files/format-fix-20261212/rewritten/owner-answers-od-d422.json	c728f6bd5abb184e94f06dfea3e87380eb1ccb5138484c2584f3dfca36cc6a0f	-	-
+koine	OD-D425	filled	doc-governance-2026-11-17/koine-03/answer-files/format-fix-20261212/rewritten/owner-answers-od-d422.json	c728f6bd5abb184e94f06dfea3e87380eb1ccb5138484c2584f3dfca36cc6a0f	-	-
+koine	OD-D426	filled	doc-governance-2026-11-17/koine-03/answer-files/format-fix-20261212/rewritten/owner-answers-od-d426.json	99674213257cbe02edf1e0dfdaa20062df6609a6bc309c2e5a69960da423e97b	-	-
+koine	OD-D427	filled	doc-governance-2026-11-17/koine-03/answer-files/format-fix-20261212/rewritten/owner-answers-od-d426.json	99674213257cbe02edf1e0dfdaa20062df6609a6bc309c2e5a69960da423e97b	-	-
+koine	OD-D428	filled	doc-governance-2026-11-17/koine-03/answer-files/format-fix-20261212/rewritten/owner-answers-od-d426.json	99674213257cbe02edf1e0dfdaa20062df6609a6bc309c2e5a69960da423e97b	-	-
+koine	OD-D429	nonconforming	doc-governance-2026-11-17/koine-03/owner-answers-od-d429.json	f6e945b7b2d001ae741dffa5ffd9604da2d587e7904f3b93cbc361bad3f90ccb	-	task missing or not text
+koine	OD-D430	nonconforming	doc-governance-2026-11-17/koine-03/owner-answers-od-d430.json	fbd37857ca85e0112f6f6c379038d0ef892cb2d231fa0e3935e58477c27e2aab	-	task missing or not text
+koine	OD-D431	filled	doc-governance-2026-11-17/koine-03/answer-files/format-fix-20261212/rewritten/owner-answers-od-d431.json	b79c76d265655eff92874094d081068bcf9ec30ee85bc4d3fd5ee17eaa949a51	-	-
+koine	OD-D432	filled	doc-governance-2026-11-17/koine-03/answer-files/format-fix-20261212/rewritten/owner-answers-od-d431.json	b79c76d265655eff92874094d081068bcf9ec30ee85bc4d3fd5ee17eaa949a51	-	-
+koine	OD-D433	filled	doc-governance-2026-11-17/koine-03/answer-files/format-fix-20261212/rewritten/owner-answers-od-d431.json	b79c76d265655eff92874094d081068bcf9ec30ee85bc4d3fd5ee17eaa949a51	-	-
+koine	OD-D434	filled	doc-governance-2026-11-17/koine-03/answer-files/format-fix-20261212/rewritten/owner-answers-od-d431.json	b79c76d265655eff92874094d081068bcf9ec30ee85bc4d3fd5ee17eaa949a51	-	-
+koine	OD-D436	filled	doc-governance-2026-11-17/koine-03/owner-answers-od-d436.json	5ea4cc4516e16b62d877be0cb961b2c38b7e59ae901d202f59e9717903767516	-	-
+koine	OD-D437	filled	doc-governance-2026-11-17/koine-03/owner-answers-od-d436.json	5ea4cc4516e16b62d877be0cb961b2c38b7e59ae901d202f59e9717903767516	-	-
+koine	OD-D440	filled	doc-governance-2026-11-17/koine-03/owner-answers-od-d438.json	8635ed4b0aa3ad766e2fd8bc1ad992993872dcf1affcf6a52623f9e721cb6b2d	-	-
+koine	OD-D441	filled	doc-governance-2026-11-17/koine-03/owner-answers-od-d441.json	2660cac403991ababa61df4f300dec694ae8e34b59865751db05834af2a8e369	-	-
+koine	OD-D442	filled	doc-governance-2026-11-17/koine-03/owner-answers-od-d441.json	2660cac403991ababa61df4f300dec694ae8e34b59865751db05834af2a8e369	-	-
+koine	OD-D443	filled	doc-governance-2026-11-17/koine-03/owner-answers-od-d441.json	2660cac403991ababa61df4f300dec694ae8e34b59865751db05834af2a8e369	-	-
+koine	OD-D444	filled	doc-governance-2026-11-17/koine-03/owner-answers-od-d444.json	7bb6ecbef4f032164ce0ede93e39a0d9914c82f22cbea3025ca9a3c8aee3c226	-	-
+koine	OD-D445	filled	doc-governance-2026-11-17/koine-03/owner-answers-od-d445.json	7dbad9d63774e684fd887d29c17bab19051c1b1135fae9f7dc21a46e4fc9ec4b	-	-
+koine	OD-D446	filled	doc-governance-2026-11-17/koine-03/owner-answers-od-d445.json	7dbad9d63774e684fd887d29c17bab19051c1b1135fae9f7dc21a46e4fc9ec4b	-	-
+koine	OD-D447	filled	doc-governance-2026-11-17/koine-03/answer-files/format-fix-20261212/rewritten/owner-answers-od-d447.json	b1461de053ffcb78e4b8a5e52c7f70aa3cbd7c269eee81b308ee80354d9630e4	-	-
+koine	OD-D448	nonconforming	doc-governance-2026-11-17/koine-03/owner-answers-od-d448.json	b453f682fcc1f955379ea76a55a0db11e007a0bc91c648f8825fd64a61ddba01	-	number not a list or -
+koine	OD-D449	no-file	-	-	-	no answer file read names it
+koine	OD-D450	filled	doc-governance-2026-11-17/koine-03/answer-files/format-fix-20261212/rewritten/owner-answers-od-d450.json	d9dcf08a253f4e6081a08d99af3bf351ea4dbce6d7e6a8670ed08ad923305ea0	-	-
+koine	OD-D451	filled	doc-governance-2026-11-17/koine-03/answer-files/format-fix-20261212/rewritten/owner-answers-od-d451.json	5ced9c76afd3f72b663cb65abb1927fa47036c7f91cafbc1ef375267ea1d33f4	-	-
+koine	OD-D452	filled	doc-governance-2026-11-17/koine-03/answer-files/format-fix-20261212/rewritten/owner-answers-od-d451.json	5ced9c76afd3f72b663cb65abb1927fa47036c7f91cafbc1ef375267ea1d33f4	-	-
+koine	OD-D453	filled	doc-governance-2026-11-17/koine-03/answer-files/format-fix-20261212/rewritten/owner-answers-od-d453.json	56e26e8045a8d904ef3a23d5c7cdc684e0cd09d4004d5d008c8cecb73e5764bd	-	-
+koine	OD-D454	filled	doc-governance-2026-11-17/koine-03/answer-files/format-fix-20261212/rewritten/owner-answers-od-d454.json	c7a5eefe797dee815cfc29e1360cd5a40594947ff4f92c8e35f5481d169ce4f4	-	-
+koine	OD-D455	filled	doc-governance-2026-11-17/koine-03/answer-files/format-fix-20261212/rewritten/owner-answers-od-d455.json	1568155049eb7af1119ba236f27cf44fc3603e871aac2293b99378db49c80593	-	-
+koine	OD-D456	filled	doc-governance-2026-11-17/koine-03/answer-files/format-fix-20261212/rewritten/owner-answers-od-d455.json	1568155049eb7af1119ba236f27cf44fc3603e871aac2293b99378db49c80593	-	-
+koine	OD-D457	filled	doc-governance-2026-11-17/koine-03/owner-answers-od-d457.json	8b1844d662118d5e202795181446fad2445037445b0c59957842b4bac8cf5ffa	-	-
+koine	OD-D458	filled	doc-governance-2026-11-17/koine-03/owner-answers-od-d458.json	566f68e53b972eb1b81916d4ac0b2fc65aba9c415b9cf05ddf18952044e859da	-	-
+koine	OD-D459	filled	doc-governance-2026-11-17/koine-03/answer-files/format-fix-20261212/rewritten/owner-answers-od-d459.json	6807e1a37f928fe04820a4b09c8dd4263cd6daced56ee972b63a0b4ff9c95a54	-	-
+koine	OD-D460	filled	doc-governance-2026-11-17/koine-03/answer-files/format-fix-20261212/rewritten/owner-answers-od-d459.json	6807e1a37f928fe04820a4b09c8dd4263cd6daced56ee972b63a0b4ff9c95a54	-	-
+koine	OD-D461	filled	doc-governance-2026-11-17/koine-03/answer-files/format-fix-20261212/rewritten/owner-answers-od-d461.json	4c36d253781aab819c916ab3d75bc417742df18e152810350c958b8259c686f5	-	-
+koine	OD-D462	filled	model-selection-2026-12/owner-answers-model-selection-20261211T1035Z.json	5e1e9c0c25ec8fba8ed7fa797d43f3d1065ca702500c4843649bfdd2e91c3012	-	-
+koine	OD-D463	filled	doc-governance-2026-11-17/koine-03/answer-files/format-fix-20261212/rewritten/owner-answers-od-d463.json	35e46073c07f34114930aaf993b8c7202ee405ed2c2d5d347c977b2fb3a38ac2	-	-
+koine	OD-D464	filled	doc-governance-2026-11-17/koine-03/answer-files/format-fix-20261212/rewritten/owner-answers-od-d463.json	35e46073c07f34114930aaf993b8c7202ee405ed2c2d5d347c977b2fb3a38ac2	-	-
+koine	OD-D465	filled	doc-governance-2026-11-17/koine-03/answer-files/format-fix-20261212/rewritten/owner-answers-od-d465.json	d5d8eb750d3a031058e0e3d530e725b292ae0e845edf9e8ae83fb8f776f0ab91	-	-
+koine	OD-D466	filled	doc-governance-2026-11-17/koine-03/answer-files/format-fix-20261212/rewritten/owner-answers-od-d465.json	d5d8eb750d3a031058e0e3d530e725b292ae0e845edf9e8ae83fb8f776f0ab91	-	-
+koine	OD-D467	filled	model-selection-2026-12/owner-answers-model-selection-20261211T1730Z.json	a958b8c242d7a064ce8b615aef1c8a816a7b64fc3426f3975e9e4808a980b846	-	-
+koine	OD-D468	filled	doc-governance-2026-11-17/koine-03/archive-offload/answers/owner-answers-archive-offload-20261211T1737Z.json	8d062ca9d7128a7ece54d7f6cc18f5e1b768402b249786331d4dfd463e9dce38	-	-
+koine	OD-D469	filled	doc-governance-2026-11-17/koine-03/archive-offload/answers/owner-answers-archive-offload-20261211T1737Z.json	8d062ca9d7128a7ece54d7f6cc18f5e1b768402b249786331d4dfd463e9dce38	-	-
+koine	OD-D470	filled	doc-governance-2026-11-17/koine-03/archive-offload/answers/owner-answers-archive-offload-20261211T1737Z.json	8d062ca9d7128a7ece54d7f6cc18f5e1b768402b249786331d4dfd463e9dce38	-	-
+koine	OD-D471	filled	doc-governance-2026-11-17/koine-03/archive-offload/answers/owner-answers-archive-offload-20261211T1737Z.json	8d062ca9d7128a7ece54d7f6cc18f5e1b768402b249786331d4dfd463e9dce38	-	-
+koine	OD-D472	filled	doc-governance-2026-11-17/koine-03/archive-offload/answers/owner-answers-archive-offload-20261211T1738Z.json	c262341b51c947479d5abfabc786a2e49003263b36a616b0813ea2b1a930eb62	-	-
+koine	OD-D473	filled	doc-governance-2026-11-17/koine-03/answer-files/format-fix-20261212/rewritten/owner-answers-od-d473.json	6ea398b94eefc265e4a733dbd0a5298b7609206b2b2c50fe466da0e748682965	-	-
+koine	OD-D474	filled	doc-governance-2026-11-17/koine-03/answer-files/format-fix-20261212/rewritten/owner-answers-od-d473.json	6ea398b94eefc265e4a733dbd0a5298b7609206b2b2c50fe466da0e748682965	-	-
+koine	OD-D476	filled	doc-governance-2026-11-17/koine-03/answer-files/format-fix-20261212/rewritten/owner-answers-archive-offload-od-d476.json	761fc0269d2c5526d871ed8e102563299ab6b489950bbf573a62acce2d8eabe4	-	-
+koine	OD-D477	filled	doc-governance-2026-11-17/koine-03/owner-answers-od-d477.json	192b56e20e96fc2cfe41f398c41d2f314e10fc355a4c9e56e098563ace0a0a8c	-	-
+koine	OD-D478	filled	doc-governance-2026-11-17/koine-03/owner-answers-od-d477.json	192b56e20e96fc2cfe41f398c41d2f314e10fc355a4c9e56e098563ace0a0a8c	-	-
+koine	OD-D479	filled	doc-governance-2026-11-17/koine-03/answer-files/format-fix-20261212/rewritten/owner-answers-od-d479.json	917408c1480c30bc10a95e882306d2356b814068ad422de412363aae5d7ac7e3	-	-
+koine	OD-D480	nonconforming	doc-governance-2026-11-17/koine-03/archive-offload/answers/owner-answers-archive-offload-od-d480.json	07794a63aa9696c92106ea95c8884d01df8bfa7c8e7319af61e1045f83cdee89	-	number not a list or -; an option lacks label or description
+koine	OD-D481	nonconforming	doc-governance-2026-11-17/koine-03/archive-offload/answers/owner-answers-archive-offload-od-d481.json	c2aef5540f1a11f65b644b66e251e88fce634b0a38e01799ca6235cd1e4ba844	-	an option lacks label or description
+koine	OD-D482	nonconforming	doc-governance-2026-11-17/koine-03/archive-offload/answers/owner-answers-archive-offload-od-d481.json	c2aef5540f1a11f65b644b66e251e88fce634b0a38e01799ca6235cd1e4ba844	-	an option lacks label or description
+koine	OD-D483	filled	doc-governance-2026-11-17/koine-03/archive-offload/answers/owner-answers-archive-offload-od-d483.json	711ef9913409f2ccd65753686acccf32723de4542d63505d5e26a6ab6e66ac7b	-	-
+koine	OD-D484	filled	doc-governance-2026-11-17/koine-03/archive-offload/answers/owner-answers-archive-offload-od-d483.json	711ef9913409f2ccd65753686acccf32723de4542d63505d5e26a6ab6e66ac7b	-	-
+koine	OD-D485	filled	doc-governance-2026-11-17/koine-03/owner-answers-od-d485.json	ccaffe27d3da69707a8df0dbd849c82619f8a0fd2047f8ccfd1fcae99840b1e5	-	-
+koine	OD-D486	filled	doc-governance-2026-11-17/koine-03/owner-answers-od-d485.json	ccaffe27d3da69707a8df0dbd849c82619f8a0fd2047f8ccfd1fcae99840b1e5	-	-
+koine	OD-D487	filled	doc-governance-2026-11-17/koine-03/owner-answers-od-d485.json	ccaffe27d3da69707a8df0dbd849c82619f8a0fd2047f8ccfd1fcae99840b1e5	-	-
+koine	OD-D488	filled	doc-governance-2026-11-17/koine-03/owner-answers-od-d485.json	ccaffe27d3da69707a8df0dbd849c82619f8a0fd2047f8ccfd1fcae99840b1e5	-	-
+koine	OD-D489	filled	doc-governance-2026-11-17/koine-03/owner-answers-od-d485.json	ccaffe27d3da69707a8df0dbd849c82619f8a0fd2047f8ccfd1fcae99840b1e5	-	-
+koine	OD-D490	filled	doc-governance-2026-11-17/koine-03/owner-answers-od-d485.json	ccaffe27d3da69707a8df0dbd849c82619f8a0fd2047f8ccfd1fcae99840b1e5	-	-
+koine	OD-D491	filled	doc-governance-2026-11-17/koine-03/owner-answers-od-d491.json	25346f03439e225b92a44c3ab1dd474e18305e7f2df175f389bd0599cae93342	-	-
+koine	OD-D492	filled	doc-governance-2026-11-17/koine-03/owner-answers-od-d492.json	ba1d2ec47a11daea9234a5ec1b10bd477bdaaa79124575ba775c206fc4be3971	-	-
+koine	OD-D493	filled	doc-governance-2026-11-17/koine-03/owner-answers-od-d493.json	f6ae35783524eede10b4004a25e2087961d6dbfee7bdbd93db1898b3e024aebd	-	-
+koine	OD-D494	filled	doc-governance-2026-11-17/koine-03/owner-answers-od-d494.json	f33971269eacadddccbd4d76efb6068abadc3afbbbe9ad6aa3e1733d6fb6dda9	-	-
+koine	OD-D495	filled	doc-governance-2026-11-17/koine-03/owner-answers-od-d495.json	2f4f52676de1c6d999bc59d81c5ab8a90e34173c91a1acf9c687088be8658c55	-	-
+koine	OD-D496	filled	doc-governance-2026-11-17/koine-03/owner-answers-od-d496.json	13612071b898ee17f4d02111e1ddea62fd20f1cc75df7bb068d367e8ec3c261c	-	-
+koine	OD-D497	filled	doc-governance-2026-11-17/koine-03/archive-offload/answers/owner-answers-archive-offload-od-d497.json	1727c6f1b511ab723f274ee1527d0193d94ec57e0f1f20830c664e4e34367406	-	-
+koine	OD-D498	filled	doc-governance-2026-11-17/koine-03/archive-offload/answers/owner-answers-archive-offload-od-d498.json	eaaf2b092cf7295c299ddbe5bbe29e13c4785a8f2f2107712ee2719eb8ea0f78	-	-
+koine	OD-D499	filled	doc-governance-2026-11-17/koine-03/archive-offload/answers/owner-answers-archive-offload-od-d499.json	94499580b577a21a125e3d8fda76b6073dd0f0c03df68afbfd86212f03402acc	-	-
+koine	OD-D500	filled	doc-governance-2026-11-17/koine-03/archive-offload/answers/owner-answers-archive-offload-od-d499.json	94499580b577a21a125e3d8fda76b6073dd0f0c03df68afbfd86212f03402acc	-	-
+kosmo	OD-U116	nonconforming	kosmo/owner-answers/owner-answers-kosmo-20261209T2113Z.json	02b5e4e0dbcf67accb1f0ce3794052d4eb581fa469dd354962ddb90e835c6de7	kosmo/owner-answers/owner-answers-kosmo-20261209T2017Z.json	number not a list or -
+kosmo	OD-U117	no-file	-	-	-	no answer file read names it
+kosmo	OD-U118	no-file	-	-	-	no answer file read names it
+krepi	OD-K27	filled	doc-governance-2026-11-17/koine-03/answer-files/converted/krepi/owner-answers-krepi-v00-t05-batch3-decisions-2026-11-14-4.json	f91e0c24860d2480bc1a311033799440af1d25e655ebbd966ebe62f4e61befd3	-	-
+krepi	OD-K28	undecidable	-	-	doc-governance-2026-11-17/koine-03/answer-files/converted/krepi/owner-answers-krepi-v00-t05-batch4-decisions-2026-11-14-4.json;doc-governance-2026-11-17/koine-03/answer-files/converted/krepi/owner-answers-krepi-v00-t05-batch4-decisions-2026-11-14-5.json	the latest of 2 is not certain
+krepi	OD-K30	undecidable	-	-	doc-governance-2026-11-17/koine-03/answer-files/converted/krepi/owner-answers-krepi-v01-t00-owner-answers-2026-11-18-kd190-1.json;doc-governance-2026-11-17/koine-03/answer-files/converted/krepi/owner-answers-krepi-v01-t00-owner-answers-2026-11-18-kd190-2.json	the latest of 2 is not certain
+krepi	OD-K31	undecidable	-	-	doc-governance-2026-11-17/koine-03/answer-files/converted/krepi/owner-answers-krepi-v01-t00-proof-owner-answers-2026-11-18-3.json;doc-governance-2026-11-17/koine-03/answer-files/converted/krepi/owner-answers-krepi-v01-t00-proof-owner-answers-2026-11-18-9.json	the latest of 2 is not certain
+krepi	OD-K32	filled	doc-governance-2026-11-17/koine-03/answer-files/converted/krepi/owner-answers-krepi-75.json	0c87d761343a307fef7782e9702fceaccd1f7860aacd4865dc40dd18ec4941d0	-	-
+krepi	OD-K33	undecidable	-	-	doc-governance-2026-11-17/koine-03/answer-files/converted/krepi/owner-answers-krepi-78.json;doc-governance-2026-11-17/koine-03/answer-files/converted/krepi/owner-answers-krepi-79.json;doc-governance-2026-11-17/koine-03/answer-files/converted/krepi/owner-answers-krepi-80.json	the latest of 3 is not certain
+krepi	OD-K34	undecidable	-	-	doc-governance-2026-11-17/koine-03/answer-files/converted/krepi/owner-answers-krepi-108.json;doc-governance-2026-11-17/koine-03/answer-files/converted/krepi/owner-answers-krepi-109.json;doc-governance-2026-11-17/koine-03/answer-files/converted/krepi/owner-answers-krepi-110.json;doc-governance-2026-11-17/koine-03/answer-files/converted/krepi/owner-answers-krepi-111.json;doc-governance-2026-11-17/koine-03/answer-files/converted/krepi/owner-answers-krepi-112.json;doc-governance-2026-11-17/koine-03/answer-files/converted/krepi/owner-answers-krepi-113.json;doc-governance-2026-11-17/koine-03/answer-files/converted/krepi/owner-answers-krepi-114.json;doc-governance-2026-11-17/koine-03/answer-files/converted/krepi/owner-answers-krepi-115.json;doc-governance-2026-11-17/koine-03/answer-files/converted/krepi/owner-answers-krepi-116.json	the latest of 9 is not certain
+krepi	OD-K35	undecidable	-	-	doc-governance-2026-11-17/koine-03/answer-files/converted/krepi/owner-answers-krepi-117.json;doc-governance-2026-11-17/koine-03/answer-files/converted/krepi/owner-answers-krepi-120.json;doc-governance-2026-11-17/koine-03/answer-files/converted/krepi/owner-answers-krepi-121.json;doc-governance-2026-11-17/koine-03/answer-files/converted/krepi/owner-answers-krepi-122.json;doc-governance-2026-11-17/koine-03/answer-files/converted/krepi/owner-answers-krepi-v01-t01-proof-owner-answers-17.json	the latest of 5 is not certain
+krepi	OD-K36	filled	doc-governance-2026-11-17/koine-03/answer-files/converted/krepi/owner-answers-krepi-130.json	4ac367e83b688cca94a7221e3cc132d2e2c9843757019bc31ca14708c4cd3779	-	-
+krepi	OD-K37	latest	doc-governance-2026-11-17/koine-03/answer-files/converted/krepi/owner-answers-krepi-149.json	5d5b54cfb9848a84a8e3f0a9d8c9b4ea5677ab362a6da8ee1caf086fcdbb9a92	doc-governance-2026-11-17/koine-03/answer-files/converted/krepi/owner-answers-krepi-133.json;doc-governance-2026-11-17/koine-03/answer-files/converted/krepi/owner-answers-krepi-140.json;doc-governance-2026-11-17/koine-03/answer-files/converted/krepi/owner-answers-krepi-141.json;doc-governance-2026-11-17/koine-03/answer-files/converted/krepi/owner-answers-krepi-142.json;doc-governance-2026-11-17/koine-03/answer-files/converted/krepi/owner-answers-krepi-143.json;doc-governance-2026-11-17/koine-03/answer-files/converted/krepi/owner-answers-krepi-144.json;doc-governance-2026-11-17/koine-03/answer-files/converted/krepi/owner-answers-krepi-145.json;doc-governance-2026-11-17/koine-03/answer-files/converted/krepi/owner-answers-krepi-146.json;doc-governance-2026-11-17/koine-03/answer-files/converted/krepi/owner-answers-krepi-147.json;doc-governance-2026-11-17/koine-03/answer-files/converted/krepi/owner-answers-krepi-148.json	-
+krepi	OD-K38	undecidable	-	-	doc-governance-2026-11-17/koine-03/answer-files/converted/krepi/owner-answers-krepi-150.json;doc-governance-2026-11-17/koine-03/answer-files/converted/krepi/owner-answers-krepi-151.json;doc-governance-2026-11-17/koine-03/answer-files/converted/krepi/owner-answers-krepi-152.json;doc-governance-2026-11-17/koine-03/answer-files/converted/krepi/owner-answers-krepi-153.json;doc-governance-2026-11-17/koine-03/answer-files/converted/krepi/owner-answers-krepi-154.json	the latest of 5 is not certain
+krepi	OD-K39	latest	doc-governance-2026-11-17/koine-03/answer-files/converted/krepi/owner-answers-krepi-172.json	6f9bd9c4dfe6d4c5c18a270e918aa98667b1e9690fbff046e519468fdb4124f6	doc-governance-2026-11-17/koine-03/answer-files/converted/krepi/owner-answers-krepi-170.json;doc-governance-2026-11-17/koine-03/answer-files/converted/krepi/owner-answers-krepi-171.json	-
+krepi	OD-K40	undecidable	-	-	doc-governance-2026-11-17/koine-03/answer-files/converted/krepi/owner-answers-krepi-174.json;doc-governance-2026-11-17/koine-03/answer-files/converted/krepi/owner-answers-krepi-175.json;doc-governance-2026-11-17/koine-03/answer-files/converted/krepi/owner-answers-krepi-176.json	the latest of 3 is not certain
+krepi	OD-K41	latest	doc-governance-2026-11-17/koine-03/answer-files/converted/krepi/owner-answers-krepi-189.json	d581b7e1ae2bf98d10d2e71dbeec747d184814936d40e7148f02d3e7da5a1f2b	doc-governance-2026-11-17/koine-03/answer-files/converted/krepi/owner-answers-krepi-185.json;doc-governance-2026-11-17/koine-03/answer-files/converted/krepi/owner-answers-krepi-186.json	-
+krepi	OD-K42	latest	doc-governance-2026-11-17/koine-03/answer-files/converted/krepi/owner-answers-krepi-194.json	b281620d0309a7a03ab5ad64e64554ed7f1d193ce95fdd4776299347ce60c489	doc-governance-2026-11-17/koine-03/answer-files/converted/krepi/owner-answers-krepi-190.json;doc-governance-2026-11-17/koine-03/answer-files/converted/krepi/owner-answers-krepi-191.json;doc-governance-2026-11-17/koine-03/answer-files/converted/krepi/owner-answers-krepi-192.json;doc-governance-2026-11-17/koine-03/answer-files/converted/krepi/owner-answers-krepi-193.json	-
+krepi	OD-K43	latest	doc-governance-2026-11-17/koine-03/answer-files/converted/krepi/owner-answers-krepi-189.json	d581b7e1ae2bf98d10d2e71dbeec747d184814936d40e7148f02d3e7da5a1f2b	doc-governance-2026-11-17/koine-03/answer-files/converted/krepi/owner-answers-krepi-187.json;doc-governance-2026-11-17/koine-03/answer-files/converted/krepi/owner-answers-krepi-188.json	-
+krepi	OD-K44	undecidable	-	-	doc-governance-2026-11-17/koine-03/answer-files/converted/krepi/owner-answers-krepi-203.json;doc-governance-2026-11-17/koine-03/answer-files/converted/krepi/owner-answers-krepi-204.json;doc-governance-2026-11-17/koine-03/answer-files/converted/krepi/owner-answers-krepi-205.json	the latest of 3 is not certain
+krepi	OD-K45	latest	doc-governance-2026-11-17/koine-03/answer-files/converted/krepi/owner-answers-krepi-210.json	2243dcd0ec0c4c22f170483e4ce1e62bf568823db38bd317b8f7a95a3d64df3b	doc-governance-2026-11-17/koine-03/answer-files/converted/krepi/owner-answers-krepi-206.json;doc-governance-2026-11-17/koine-03/answer-files/converted/krepi/owner-answers-krepi-207.json;doc-governance-2026-11-17/koine-03/answer-files/converted/krepi/owner-answers-krepi-208.json;doc-governance-2026-11-17/koine-03/answer-files/converted/krepi/owner-answers-krepi-209.json	-
+krepi	OD-K46	latest	doc-governance-2026-11-17/koine-03/answer-files/converted/krepi/owner-answers-krepi-225.json	bf3a8db49627598bfa184a5255aad29233a97f7b7dae3c0b3e8a585f77dd022e	doc-governance-2026-11-17/koine-03/answer-files/converted/krepi/owner-answers-krepi-219.json;doc-governance-2026-11-17/koine-03/answer-files/converted/krepi/owner-answers-krepi-220.json;doc-governance-2026-11-17/koine-03/answer-files/converted/krepi/owner-answers-krepi-221.json;doc-governance-2026-11-17/koine-03/answer-files/converted/krepi/owner-answers-krepi-222.json	-
+krepi	OD-K47	latest	doc-governance-2026-11-17/koine-03/answer-files/converted/krepi/owner-answers-krepi-232.json	a3affe33f0196b2658159ad476a804dd42345a2fd12cba7e462a6c242ca25535	doc-governance-2026-11-17/koine-03/answer-files/converted/krepi/owner-answers-krepi-224.json	-
+krepi	OD-K48	latest	doc-governance-2026-11-17/koine-03/answer-files/converted/krepi/owner-answers-krepi-236.json	38c74e1c66c993c0ca6b0d58324850a2f3a920ddfcb5859a6e8ee858cb76b67d	doc-governance-2026-11-17/koine-03/answer-files/converted/krepi/owner-answers-krepi-234.json;doc-governance-2026-11-17/koine-03/answer-files/converted/krepi/owner-answers-krepi-235.json	-
+krepi	OD-K49	latest	doc-governance-2026-11-17/koine-03/answer-files/converted/krepi/owner-answers-krepi-241.json	cb44cd9f551bfdd4428b7d0bcb0dfa784590095281a829ac0c4d54168e0d2cd9	doc-governance-2026-11-17/koine-03/answer-files/converted/krepi/owner-answers-krepi-237.json;doc-governance-2026-11-17/koine-03/answer-files/converted/krepi/owner-answers-krepi-238.json;doc-governance-2026-11-17/koine-03/answer-files/converted/krepi/owner-answers-krepi-239.json;doc-governance-2026-11-17/koine-03/answer-files/converted/krepi/owner-answers-krepi-240.json	-
+krepi	OD-K50	latest	doc-governance-2026-11-17/koine-03/answer-files/converted/krepi/owner-answers-krepi-247.json	9dc92eb3911eecdc6bfbbab421349066f3de75e6804b4db792aef2a03465f7b2	doc-governance-2026-11-17/koine-03/answer-files/converted/krepi/owner-answers-krepi-229.json;doc-governance-2026-11-17/koine-03/answer-files/converted/krepi/owner-answers-krepi-242.json;doc-governance-2026-11-17/koine-03/answer-files/converted/krepi/owner-answers-krepi-243.json;doc-governance-2026-11-17/koine-03/answer-files/converted/krepi/owner-answers-krepi-244.json;doc-governance-2026-11-17/koine-03/answer-files/converted/krepi/owner-answers-krepi-245.json	-
+krepi	OD-K51	undecidable	-	-	doc-governance-2026-11-17/koine-03/answer-files/converted/krepi/owner-answers-krepi-250.json;doc-governance-2026-11-17/koine-03/answer-files/converted/krepi/owner-answers-krepi-251.json;doc-governance-2026-11-17/koine-03/answer-files/converted/krepi/owner-answers-krepi-252.json;doc-governance-2026-11-17/koine-03/answer-files/converted/krepi/owner-answers-krepi-253.json	the latest of 4 is not certain
+krepi	OD-K52	latest	doc-governance-2026-11-17/koine-03/answer-files/converted/krepi/owner-answers-krepi-260.json	7ce4f1268e1eaf2ce5ceed5b684a86782f88a32c2bad8bf49c15e05d786f0313	doc-governance-2026-11-17/koine-03/answer-files/converted/krepi/owner-answers-krepi-255.json;doc-governance-2026-11-17/koine-03/answer-files/converted/krepi/owner-answers-krepi-256.json;doc-governance-2026-11-17/koine-03/answer-files/converted/krepi/owner-answers-krepi-257.json;doc-governance-2026-11-17/koine-03/answer-files/converted/krepi/owner-answers-krepi-258.json;doc-governance-2026-11-17/koine-03/answer-files/converted/krepi/owner-answers-krepi-259.json	-
+krepi	OD-K53	latest	doc-governance-2026-11-17/koine-03/answer-files/converted/krepi/owner-answers-krepi-272.json	a26bbeb0f9a95ad85d1d0ac3e74980d90dd1572e9c19f6d0744a5809bf642404	doc-governance-2026-11-17/koine-03/answer-files/converted/krepi/owner-answers-krepi-265.json;doc-governance-2026-11-17/koine-03/answer-files/converted/krepi/owner-answers-krepi-266.json;doc-governance-2026-11-17/koine-03/answer-files/converted/krepi/owner-answers-krepi-267.json;doc-governance-2026-11-17/koine-03/answer-files/converted/krepi/owner-answers-krepi-268.json;doc-governance-2026-11-17/koine-03/answer-files/converted/krepi/owner-answers-krepi-269.json;doc-governance-2026-11-17/koine-03/answer-files/converted/krepi/owner-answers-krepi-270.json;doc-governance-2026-11-17/koine-03/answer-files/converted/krepi/owner-answers-krepi-271.json	-
+krepi	OD-K54	latest	doc-governance-2026-11-17/koine-03/answer-files/converted/krepi/owner-answers-krepi-281.json	b46943b0e5fdb85800001348f9c82664791f21d973d5dee281748e2a2d4eba83	doc-governance-2026-11-17/koine-03/answer-files/converted/krepi/owner-answers-krepi-276.json;doc-governance-2026-11-17/koine-03/answer-files/converted/krepi/owner-answers-krepi-277.json;doc-governance-2026-11-17/koine-03/answer-files/converted/krepi/owner-answers-krepi-278.json;doc-governance-2026-11-17/koine-03/answer-files/converted/krepi/owner-answers-krepi-279.json;doc-governance-2026-11-17/koine-03/answer-files/converted/krepi/owner-answers-krepi-280.json	-
+krepi	OD-K55	undecidable	-	-	doc-governance-2026-11-17/koine-03/answer-files/converted/krepi/owner-answers-krepi-282.json;doc-governance-2026-11-17/koine-03/answer-files/converted/krepi/owner-answers-krepi-283.json;doc-governance-2026-11-17/koine-03/answer-files/converted/krepi/owner-answers-krepi-284.json	the latest of 3 is not certain
+krepi	OD-K56	undecidable	-	-	doc-governance-2026-11-17/koine-03/answer-files/converted/krepi/owner-answers-krepi-288.json;doc-governance-2026-11-17/koine-03/answer-files/converted/krepi/owner-answers-krepi-289.json;doc-governance-2026-11-17/koine-03/answer-files/converted/krepi/owner-answers-krepi-290.json;doc-governance-2026-11-17/koine-03/answer-files/converted/krepi/owner-answers-krepi-291.json;doc-governance-2026-11-17/koine-03/answer-files/converted/krepi/owner-answers-krepi-292.json;doc-governance-2026-11-17/koine-03/answer-files/converted/krepi/owner-answers-krepi-293.json;doc-governance-2026-11-17/koine-03/answer-files/converted/krepi/owner-answers-krepi-294.json;doc-governance-2026-11-17/koine-03/answer-files/converted/krepi/owner-answers-krepi-295.json;doc-governance-2026-11-17/koine-03/answer-files/converted/krepi/owner-answers-krepi-296.json;doc-governance-2026-11-17/koine-03/answer-files/converted/krepi/owner-answers-krepi-297.json;doc-governance-2026-11-17/koine-03/answer-files/converted/krepi/owner-answers-krepi-298.json;doc-governance-2026-11-17/koine-03/answer-files/converted/krepi/owner-answers-krepi-299.json;doc-governance-2026-11-17/koine-03/answer-files/converted/krepi/owner-answers-krepi-300.json	the latest of 13 is not certain
+krepi	OD-K57	latest	doc-governance-2026-11-17/koine-03/answer-files/converted/krepi/owner-answers-krepi-307.json	950892c2a20ddbad64f10ef3f9380e470bb9b1f2ae537f5905ee59aba27da415	doc-governance-2026-11-17/koine-03/answer-files/converted/krepi/owner-answers-krepi-303.json;doc-governance-2026-11-17/koine-03/answer-files/converted/krepi/owner-answers-krepi-305.json;doc-governance-2026-11-17/koine-03/answer-files/converted/krepi/owner-answers-krepi-306.json	-
+krepi	OD-K58	undecidable	-	-	doc-governance-2026-11-17/koine-03/answer-files/converted/krepi/owner-answers-krepi-318.json;doc-governance-2026-11-17/koine-03/answer-files/converted/krepi/owner-answers-krepi-319.json;doc-governance-2026-11-17/koine-03/answer-files/converted/krepi/owner-answers-krepi-320.json;doc-governance-2026-11-17/koine-03/answer-files/converted/krepi/owner-answers-krepi-322.json;doc-governance-2026-11-17/koine-03/answer-files/converted/krepi/owner-answers-krepi-323.json	the latest of 5 is not certain
+krepi	OD-K59	latest	doc-governance-2026-11-17/koine-03/answer-files/converted/krepi/owner-answers-krepi-326.json	80fc51c8da5e2a9f6effa4aad094dd47a35b7538172c10b32750cddde46bc935	doc-governance-2026-11-17/koine-03/answer-files/converted/krepi/owner-answers-krepi-310.json;doc-governance-2026-11-17/koine-03/answer-files/converted/krepi/owner-answers-krepi-317.json;doc-governance-2026-11-17/koine-03/answer-files/converted/krepi/owner-answers-krepi-321.json;doc-governance-2026-11-17/koine-03/answer-files/converted/krepi/owner-answers-krepi-324.json;doc-governance-2026-11-17/koine-03/answer-files/converted/krepi/owner-answers-krepi-325.json	-
+krepi	OD-K60	undecidable	-	-	doc-governance-2026-11-17/koine-03/answer-files/converted/krepi/owner-answers-krepi-334.json;doc-governance-2026-11-17/koine-03/answer-files/converted/krepi/owner-answers-krepi-337.json;doc-governance-2026-11-17/koine-03/answer-files/converted/krepi/owner-answers-krepi-338.json;doc-governance-2026-11-17/koine-03/answer-files/converted/krepi/owner-answers-krepi-339.json;doc-governance-2026-11-17/koine-03/answer-files/converted/krepi/owner-answers-krepi-340.json	the latest of 5 is not certain
+krepi	OD-K61	latest	doc-governance-2026-11-17/koine-03/answer-files/converted/krepi/owner-answers-krepi-344.json	70ebf31adbd53088d091ec7a043a82dde1e585e6aca60f6f72b19391fb78f55c	doc-governance-2026-11-17/koine-03/answer-files/converted/krepi/owner-answers-krepi-329.json;doc-governance-2026-11-17/koine-03/answer-files/converted/krepi/owner-answers-krepi-342.json;doc-governance-2026-11-17/koine-03/answer-files/converted/krepi/owner-answers-krepi-343.json	-
+krepi	OD-K62	nonconforming	krepi/answers/owner-answers-krepi-352.json	be48a68aa3dc5218f3c9220a59373e87f45e2a9b251d25d175791fbe7dab8a1c	krepi/answers/owner-answers-krepi-351.json	tool
+krepi	OD-K63	latest	krepi/answers/owner-answers-krepi-361.json	0918c860bebdd3839b91ab6697f8f076784e07146358388f338600dd35f1ae20	krepi/answers/owner-answers-krepi-360.json	-
+krepi	OD-K64	nonconforming	krepi/answers/owner-answers-krepi-385.json	108bd8e2714daaceda514393797b1d5d439667b12af39023ac479dab7aa8b9c1	-	number not a list or -
+krepi	OD-K65	no-file	-	-	-	no answer file read names it
+krepi	OD-K66	no-file	-	-	-	no answer file read names it
+krepi	OD-K67	no-file	-	-	-	no answer file read names it
+kyto	OD-M02	filled	doc-governance-2026-11-17/koine-03/answer-files/converted/kyto/owner-answers-kyto-36.json	252e2c9ed0c5d066ac7fb08cc2905cb1d619b0931b3e59630d0d66f7a6dd8e88	-	-
+kyto	OD-M03	undecidable	-	-	doc-governance-2026-11-17/koine-03/answer-files/converted/kyto/owner-answers-kyto-103.json;doc-governance-2026-11-17/koine-03/answer-files/converted/kyto/owner-answers-kyto-104.json;doc-governance-2026-11-17/koine-03/answer-files/converted/kyto/owner-answers-kyto-105.json;doc-governance-2026-11-17/koine-03/answer-files/converted/kyto/owner-answers-kyto-106.json;doc-governance-2026-11-17/koine-03/answer-files/converted/kyto/owner-answers-kyto-107.json;doc-governance-2026-11-17/koine-03/answer-files/converted/kyto/owner-answers-kyto-108.json	the latest of 6 is not certain
+kyto	OD-M04	filled	doc-governance-2026-11-17/koine-03/answer-files/converted/kyto/owner-answers-kyto-112.json	720dd92651ccce222c2423b7edc69c999cced50e6cda363b4d44272b59255860	-	-
+kyto	OD-M05	undecidable	-	-	doc-governance-2026-11-17/koine-03/answer-files/converted/kyto/owner-answers-kyto-121.json;doc-governance-2026-11-17/koine-03/answer-files/converted/kyto/owner-answers-kyto-122.json;doc-governance-2026-11-17/koine-03/answer-files/converted/kyto/owner-answers-kyto-123.json	the latest of 3 is not certain
+kyto	OD-M06	filled	doc-governance-2026-11-17/koine-03/answer-files/converted/kyto/owner-answers-kyto-130.json	8d65d7273f580614d61317b80426befd9ae76423604bd8cc1e4f6357e65158e1	-	-

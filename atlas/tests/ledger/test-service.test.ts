@@ -90,6 +90,7 @@ describe('the test service (row 79)', () => {
   it('writes the --state rows into the effectivity table of the temporary koine', () => {
     const tracking = '# t\n\n## 台账生效表\n\n| 项目 | 阶段 | 状态 |\n| --- | --- | --- |\n\n## next\n';
     expect(withEffectivity(tracking, ['| koine | 0.3 | 台账 |'])).toBe('# t\n\n## 台账生效表\n\n| 项目 | 阶段 | 状态 |\n| --- | --- | --- |\n| koine | 0.3 | 台账 |\n\n## next\n');
+    expect(withEffectivity(tracking.replace('| --- | --- | --- |\n', '| --- | --- | --- |\n| kalyx | 0.2 | 影子 |\n| koine | 0.3 | 影子 |\n'), ['| koine | 0.3 | 台账 |'])).toBe(withEffectivity(tracking, ['| koine | 0.3 | 台账 |']));
     expect(() => withEffectivity('# t\n', [])).toThrow(/no effectivity table/);
   });
 
