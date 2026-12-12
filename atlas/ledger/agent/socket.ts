@@ -19,7 +19,9 @@
 // (`pauseOnConnect`): not a byte is read off it until the directory is known or the peer refused, and
 // the request is read only then and handed over with that directory; a `cwd` in the request is not
 // read. Whether the connection has ended is never read off the stream. What this does not hold against
-// is in atlas/README.md (Guards and the ledger agent). Then one request, one JSON line each way.
+// is in atlas/README.md (Guards and the ledger agent). Then one request, one JSON line each way. A
+// request over 4 MiB is answered `too-large`, and nothing more is read off the connection or kept: it
+// is closed once the answer is flushed, whether or not the peer writes on (DD-334).
 
 import { chmodSync, lstatSync, unlinkSync } from 'node:fs';
 import { createRequire } from 'node:module';
@@ -155,12 +157,17 @@ export async function listen(o: SocketOptions): Promise<net.Server> {
   const serve = (socket: net.Socket, cwd: string) => {
     let buf = '';
     socket.setEncoding('utf8');
-    socket.on('data', chunk => {
-      buf += chunk;
-      if (buf.length > MAX_REQUEST) {
-        socket.end(`${JSON.stringify({ ok: false, code: 'too-large', reason: 'the request is too large' })}\n`);
+    const read = (chunk: string) => {
+      if (buf.length + chunk.length > MAX_REQUEST) {
+        // Over the limit: not a byte more is read or kept (DD-334). The answer is written, then the
+        // connection closed once it is flushed, whether or not the peer writes on.
+        socket.off('data', read);
+        socket.pause();
+        buf = '';
+        socket.end(`${JSON.stringify({ ok: false, code: 'too-large', reason: 'the request is too large' })}\n`, () => socket.destroy());
         return;
       }
+      buf += chunk;
       const nl = buf.indexOf('\n');
       if (nl === -1) return;
       socket.pause();
@@ -178,7 +185,8 @@ export async function listen(o: SocketOptions): Promise<net.Server> {
           socket.end(`${JSON.stringify({ ok: false, code: 'internal', reason: 'internal error' })}\n`);
         },
       );
-    });
+    };
+    socket.on('data', read);
     socket.resume();
   };
   return new Promise((resolve, reject) => {

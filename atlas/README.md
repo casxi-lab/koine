@@ -1991,7 +1991,9 @@ The server's storage, endpoints and tokens are in [deploy/README.md](deploy/READ
   then too); a directory that cannot be read otherwise (the helper stopped, its refusal, no answer
   within 5 seconds) with `peer-cwd` and the reason, in the answer and the log; nothing tells the agent
   from the stream that the connection ended, and nothing is read off it for this. Only then is the
-  request read, and the agent handles it with that directory; a `cwd` in the request is not read. The
+  request read, and the agent handles it with that directory; a `cwd` in the request is not read. A
+  request over 4 MiB is answered `too-large`, and then nothing more is read off the connection or kept:
+  it is closed once the answer is flushed, whether or not the peer writes on (DD-334). The
   window is the time between the connection and the second reading (a few milliseconds; tens when the
   machine is loaded): a peer that changes its directory in it is recognised by the directory read, as if
   it had changed before it ran. Not held against: a peer that shares its socket with another process (it
@@ -2047,7 +2049,8 @@ The server's storage, endpoints and tokens are in [deploy/README.md](deploy/READ
   tools) and Python 3. Install scripts stay off (`npm ci --ignore-scripts`); the module is not in
   `package-lock.json`, and only this explicit step builds it.
 - Tests: `tests/ledger/guards.test.ts`, `agent.test.ts` (with an in-memory stand-in for the server's
-  ledger paths, `agent-fixture.ts`), `agent-socket.test.ts` (the native module and the socket),
+  ledger paths, `agent-fixture.ts`), `agent-socket.test.ts` (the native module and the socket, a
+  request over the limit),
   `cwd-helper.test.ts` (the reading of processes, the helper and the agent's socket asking it: a peer in
   a `kalyx-` koine worktree is kalyx's, DD-278's request naming another worktree is not read, a peer gone
   or replaced and a helper stopped are refused; real on this platform with one user standing for the

@@ -215,6 +215,89 @@ describe('the socket serves only the owner (row 50)', () => {
   });
 });
 
+describe('a request over the limit (DD-334)', () => {
+  // The agent's limit, 4 MiB (socket.ts MAX_REQUEST), in characters; the request is ASCII here.
+  const MAX = 4 << 20;
+  /**
+   * The agent's side of each connection, watched: the chunks emitted to the agent's reading after the request
+   * passed the limit (each one the agent would append to its buffer), the errors, and when it closed.
+   */
+  function watch(server: net.Server) {
+    const sides: { socket: net.Socket; after: number; errors: string[]; closed: Promise<void> }[] = [];
+    server.on('connection', (socket: net.Socket) => {
+      let total = 0;
+      const side = { socket, after: 0, errors: [] as string[], closed: new Promise<void>(r => socket.on('close', () => r())) };
+      socket.on('error', e => side.errors.push((e as NodeJS.ErrnoException).code ?? e.message));
+      // registered before the agent's own reading (which starts once the peer's directory is read), so it
+      // sees each chunk before the agent does
+      socket.on('data', (x: string | Buffer) => {
+        if (total > MAX) side.after += 1;
+        total += x.length;
+      });
+      sides.push(side);
+    });
+    return sides;
+  }
+  /** A peer that sends the request over the limit and reads the answer; half-open, so its own end never closes the connection. */
+  function overLimit(sock: string, then: (c: net.Socket) => void) {
+    const c = net.createConnection({ path: sock, allowHalfOpen: true });
+    let data = '';
+    let answered = false;
+    // EPIPE or ECONNRESET once the agent closed: expected, the answer has been read by then.
+    c.on('error', () => undefined);
+    c.setEncoding('utf8');
+    c.on('connect', () => c.write('x'.repeat(MAX + 1)));
+    c.on('data', (x: string) => {
+      data += x;
+      if (!answered && data.includes('\n')) {
+        answered = true;
+        then(c);
+      }
+    });
+    return { c, answer: () => data };
+  }
+  const within = (p: Promise<void>, ms: number) => Promise.race([p, new Promise<void>(r => setTimeout(r, ms))]);
+
+  it('a peer that writes on after the answer: nothing more reaches the agent\'s reading, and the connection is closed', LIMIT, async () => {
+    const { sock, seen } = await serve(() => ({ uid: process.getuid!(), gid: 0, pid: 1 }));
+    const sides = watch(servers[0]);
+    const peer = overLimit(sock, c => c.write('y'.repeat(8 << 20)));
+    try {
+      await within(new Promise<void>(r => peer.c.on('close', () => r())), 3000);
+      expect(peer.answer().endsWith('\n')).toBe(true);
+      expect(JSON.parse(peer.answer())).toMatchObject({ ok: false, code: 'too-large' });
+      expect(seen).toEqual([]);
+      expect(sides).toHaveLength(1);
+      // No chunk after the limit was handed to the agent's reading, so none was appended to its buffer; the
+      // connection is closed by the agent itself, not by an error.
+      expect(sides[0].after, `errors on the agent's side: ${sides[0].errors.join(', ') || 'none'}`).toBe(0);
+      expect(sides[0].errors).toEqual([]);
+      // the 8 MiB written after the answer were not read off the connection
+      expect(sides[0].socket.bytesRead).toBeLessThan(MAX + (1 << 20));
+      expect(sides[0].socket.destroyed).toBe(true);
+    } finally {
+      peer.c.destroy();
+    }
+  });
+
+  it('a peer that goes quiet after the answer, without ending: the agent closes the connection and drops what it read', LIMIT, async () => {
+    const { sock } = await serve(() => ({ uid: process.getuid!(), gid: 0, pid: 1 }));
+    const sides = watch(servers[0]);
+    let answered!: () => void;
+    const got = new Promise<void>(r => (answered = r));
+    const peer = overLimit(sock, () => answered());
+    try {
+      await within(got, 5000);
+      expect(JSON.parse(peer.answer())).toMatchObject({ ok: false, code: 'too-large' });
+      await within(sides[0].closed, 2000);
+      expect(sides[0].socket.destroyed).toBe(true);
+      expect(await new Promise<number>(r => servers[0].getConnections((_e, n) => r(n)))).toBe(0);
+    } finally {
+      peer.c.destroy();
+    }
+  });
+});
+
 describe('secrets and the socket directory (row 48)', () => {
   const fake = (o: { file?: boolean; dir?: boolean; uid?: number; mode: number }) => () => ({
     isFile: () => o.file ?? true, isDirectory: () => o.dir ?? false, uid: o.uid ?? process.getuid!(), mode: o.mode,
