@@ -1,6 +1,7 @@
 ---
 kind: plan-change
 date: 2026-11-17
+baseline: [casxi-build@d044c54d]
 findings: [MD-23, MD-24]
 ---
 
