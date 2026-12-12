@@ -15,10 +15,28 @@ single Perl file (`/usr/bin/perl` 5.34 and core modules only) plus its policy fi
 
 The three files are kept under version control in casxi-build (`tools/heavy/`, with
 `SHA256SUMS`, their checksums; `DEPLOY.md`, the steps that replace the installed files; and
-`tests/`, the test suite, see "Tests" below). This file describes version 2.0.1
+`tests/`, the test suite, see "Tests" below). This file describes version 2.1.0
 (`heavy.sh --version`). Development material (it may be removed by a later cleanup;
 nothing here depends on it): the design survey
 `artifacts/casxi-cas/scratch/check-speed/plan2/u5-heavy-lock.md`.
+
+## Changes in 2.1.0
+
+- **`--short` jobs backfill normal slots the head cannot use.** While the head of the queue
+  waits for more normal slots than are free (a `--need 2` or `--need 3` job, also the
+  `--front --need 2` check), the first `--short` ticket behind it may take the free ones
+  instead of leaving them empty. Protection (owner's decision OD-D510): no new backfill
+  while the head is a `--front` ticket or once it has waited `short_max_seconds`; jobs
+  already backfilled run on. See "Short lane and backfill".
+- **`short-overrun` for every `--short` job**, whatever slot it holds (2.0.1 logged it only
+  in a short slot), since the backfill's bound rests on short jobs keeping to that limit.
+- **Log and `--status`.** `admit`, `release` and `short-overrun` of a backfilled job carry
+  `backfill` (the head's lease); `defer` has the reasons `backfill-head-front` and
+  `backfill-head-waited` (the protection at work); `--status` marks a backfilled slot.
+- **Nothing else changes**: tickets, leases and slot directories keep their format,
+  `heavy.conf` has no new key, and the short lane, memory admission and the v1 rules are as
+  before. 2.0.1 and 2.1.0 can run on the lock directory at once (see "Upgrading from
+  2.0.1").
 
 ## Changes in 2.0.1
 
@@ -45,7 +63,7 @@ nothing here depends on it): the design survey
 
 ```sh
 heavy.sh <command> [args...]                 # long job, normal slot, strict FIFO
-heavy.sh --short <command> [args...]         # any job known to end within ~15 min: may also use the short slot
+heavy.sh --short <command> [args...]         # any job known to end within ~15 min: may also use the short slot, or backfill normal slots the head cannot use
 heavy.sh --front <command> [args...]         # only the reviewed, next-to-merge full check
 heavy.sh --low <command> [args...]           # run under taskpolicy -c utility
 heavy.sh --normal <command> [args...]        # cancel the automatic low priority
@@ -53,7 +71,7 @@ heavy.sh --need K <command> [args...]        # hold K normal slots at once
 heavy.sh --tag TEXT <command> [args...]      # free text recorded in the log
 heavy.sh -- <command starting with -> ...
 
-heavy.sh --status [--json]     # read-only: slots, holders, queue, v1 processes, memory
+heavy.sh --status [--json]     # read-only: slots, holders (backfill marked), queue, v1 processes, memory
 heavy.sh --reclaim [--json]    # like --status, after removing slots/tickets of dead holders
 heavy.sh --check               # parse heavy.conf, print the effective policy (JSON)
 heavy.sh --want N [--wait S]   # inside a job: ask for N extra slots, print the grant
@@ -119,8 +137,8 @@ the command does not run in that case either.
 | Key | Default file | Meaning |
 | --- | --- | --- |
 | `slots` | 3 | normal slots `slot-1 … slot-N` (v1 used `HEAVY_SLOTS`, default 3) |
-| `short_slots` | 1 | extra slots `slot-s1 …` for `--short` jobs (any `--short` job); 0 disables the lane |
-| `short_max_seconds` | 900 | a short job running longer is logged (`short-overrun`), not stopped |
+| `short_slots` | 1 | extra slots `slot-s1 …` for `--short` jobs (any `--short` job); 0 disables the lane (not the backfill) |
+| `short_max_seconds` | 900 | a `--short` job running longer is logged (`short-overrun`), not stopped; once the head of the queue has waited this long, no new backfill starts (0 turns backfilling off) |
 | `poll_seconds` | 5 | how often a waiter re-checks (v1: 20 s) |
 | `lease_poll_seconds` | 2 | how often a running wrapper serves the want/granted handshake |
 | `sample_seconds` | 60 | per-job process-tree RSS and swap-out baseline sampling |
@@ -145,7 +163,10 @@ lowered) exits 125 at its next poll (`need-exceeds-slots`), so it never blocks t
 - **Queue.** Every waiter holds a ticket `queue/<seq>`. Normal slots go strictly in ticket
   order: only the head is admitted, and only when it can get all `--need` slots, so a stream
   of 1-slot jobs cannot starve a 3-slot job. `--front` tickets come before all others (FIFO
-  among themselves). There is no backfilling: while the head waits, free slots stay free.
+  among themselves). The one exception is a backfill by a `--short` job: while the head
+  waits for more slots than are free, the first short ticket behind it may use them, within
+  a bound (see "Short lane and backfill"). Other jobs never backfill: free slots that the
+  head cannot use stay free for it unless a short job takes them.
 - **Stopped waiters.** Each waiter touches its ticket on every poll. A ticket not touched for
   `stalled_polls × poll_seconds + 1 s` (16 s; a waiter stopped with Ctrl-Z or SIGSTOP) is
   passed over, logged once as `head-stalled` by the waiter that goes first; the stopped
@@ -175,13 +196,41 @@ lowered) exits 125 at its next poll (`need-exceeds-slots`), so it never blocks t
   directory whose lease lock it holds, a census that saw it as held never gives its index
   away, and one that resumes having judged it dead leaves an index that a v1 process took
   meanwhile to that process (it counts as a v1 waiter there).
-- **Short lane.** The short slots are open to every `--short` job, from any repository: a
-  job known to end within about 15 minutes (`short_max_seconds`) may say so. A `--short`
-  job is in the normal queue like any other. In addition, the first short ticket that the
-  lane can serve (`--need` ≤ `short_slots`) takes a short slot whenever one is free. A
-  short job takes the short slot first, and a normal slot only when no short slot is free
-  and it is the head, so the normal slot stays for the long job behind it. A short job
-  that runs longer is logged (`short-overrun`), not stopped. v1 never looks at `slot-s*`.
+- **Short lane and backfill.** The short slots are open to every `--short` job, from any
+  repository: a job known to end within about 15 minutes (`short_max_seconds`) may say so.
+  A `--short` job is in the normal queue like any other, and two more ways are open to it.
+  v1 never looks at `slot-s*`.
+  - *Short slots.* The first short ticket that the lane can serve (`--need` ≤
+    `short_slots`) takes a short slot whenever one is free. A short job takes the short slot
+    first, and a normal slot as the head only when no short slot is free, so the normal slot
+    stays for the long job behind it.
+  - *Backfill.* When the head needs more normal slots than are free, those slots would stay
+    empty until enough are free for it. The first short ticket behind the head (in queue
+    order; it may need more than one slot) takes them instead when all of these hold: no
+    short slot serves it; the free normal slots are enough for all its `--need` and fewer
+    than the head's `--need`; the head is not a `--front` ticket; and the head has waited
+    less than `short_max_seconds` since it took its ticket (its `since`; a ticket whose time
+    cannot be read counts as having waited that long). When the head can get all its slots
+    they are left to it, also while memory admission or an older v1 waiter defers it. Later
+    short tickets do not backfill past the first one, even while it cannot use the free
+    slots, so a stream of 1-slot short jobs cannot starve a `--short --need 2` one, as in
+    the queue itself. A backfill is a normal slot in every other respect: it leaves free
+    slots to older v1 waiters for `v1_defer_seconds` and passes memory admission. It is
+    logged as `admit` with `backfill` (the head's lease), and `heavy.sh --status` marks the
+    slot `[backfill behind L<seq>]`.
+  - *The bound.* While the head is a `--front` ticket, or once it has waited
+    `short_max_seconds`, no new backfill starts (`defer` with `reason` `backfill-head-front`
+    or `backfill-head-waited`); jobs already backfilled run to their end. A short job's
+    length is a convention only: one that runs longer than `short_max_seconds` is logged
+    (`short-overrun`, for every `--short` job, whatever slot it holds), not stopped. If
+    short jobs keep to it, every backfill that holds a slot while a head waits started before
+    that head had waited `short_max_seconds` and ends before it has waited twice as long. So
+    the head gets its slots no later than it would have without backfilling or
+    2 × `short_max_seconds` (30 min) after it took its ticket, whichever is later: a head
+    that would have waited `short_max_seconds` (15 min) or more anyway waits at most
+    `short_max_seconds` longer, and so does a `--front` head (only backfills that started
+    before it arrived can hold its slots). A short job that overruns delays the head by as
+    much as it overruns; memory admission and v1 waiters delay a head as before.
 - **Memory admission.** With nothing held the head is always admitted (background load cannot
   block the machine forever). A second or later concurrent slot (any lane, also a lease's
   extra slot) is deferred while memory pressure, swap used or the swap-out rate exceed the
@@ -355,7 +404,7 @@ the old inode), keep polling every 20 s and keep using `slot-1 … slot-3`. v2:
   the head leaves it enough free normal slots, for up to `v1_defer_seconds` (25 s) per freed
   slot (`defer` with `reason: v1-waiter`, then `v1-defer-expired` if the v1 waiter did not
   take it, for example because its `HEAVY_SLOTS` excludes that index). `--front` tickets and
-  the short lane do not wait for v1 waiters.
+  the short lane do not wait for v1 waiters; a backfill does, as any normal slot.
 
 A v1 instance is a `bash [options] <lockdir>/heavy*.sh …` process: the form the kernel gives
 a `#!/bin/bash` script, with option clusters that do not contain `c` (a
@@ -370,6 +419,34 @@ The only double-grant path left is the v1-against-v1 race of the old script, whi
 today and ends with the last v1 instance. One known inconvenience: if both a wrapper and its
 guardian are killed (`kill -9` of each, by pid) during the transition, the dead 0555 directory
 waits for the next v2 census (any `heavy.sh` call, or `heavy.sh --reclaim`).
+
+## Upgrading from 2.0.1
+
+`heavy.sh` is replaced by a rename (koine `tools/heavy/DEPLOY.md`). Every 2.0.1 process keeps
+running 2.0.1 to its end (wrappers, guardians, waiters already queued, which run their jobs
+under 2.0.1 rules once admitted); new calls, also the nested calls of 2.0.1 jobs, run 2.1.0.
+The format of the lock directory does not change: tickets, leases, slot directories and
+`state.lock` are the same, a 2.1.0 lease lock holds `2.1.0`, and a backfilled 2.1.0 lease
+has one more file, `leases/L<seq>/backfill`, which 2.0.1 ignores and removes with the lease
+like any other. While both run:
+
+- Only 2.1.0 waiters backfill. A 2.1.0 short ticket judges the head by the head's ticket,
+  which both versions write the same way (`need`, `rank`, `since`), so a 2.0.1 head is
+  protected as a 2.1.0 one is: no backfill past a `--front` head or one that has waited
+  `short_max_seconds`. The 2.0.1 head is not told: it sees those slots held, as it sees any
+  holder, and is admitted once it can get all its slots.
+- A 2.0.1 short ticket never backfills. While it is the first short ticket behind the head,
+  the 2.1.0 short tickets behind it do not backfill either (they keep their order) until it
+  is served as before; this lasts only while 2.0.1 waiters queued before the switch remain.
+- 2.0.1 waiters count a backfilled slot as an ordinary held normal slot; the `--status` of
+  2.0.1 does not mark it.
+- Nested calls are unchanged: one inside a 2.1.0 lease runs inline under either version
+  (the lease lock is not empty and `nested` exists from admission, as with 2.0.1), and so
+  does a 2.1.0 nested call inside a 2.0.1 lease.
+- `short-overrun` comes from 2.1.0 short jobs in any slot, from 2.0.1 ones only in a short
+  slot; the log carries both versions in `v`.
+- After a rollback to 2.0.1 (`DEPLOY.md`, step 5), backfilled jobs keep their slots until
+  they end; 2.0.1 treats them as normal holders.
 
 ## Upgrading from 2.0.0
 
@@ -401,6 +478,7 @@ slot bound hold across them. The differences while both run:
 | `leases/L<seq>/want`, `granted` | job / wrapper | lease API |
 | `leases/L<seq>/nested`, `unit.<level>`, `inline.<pid>` | nested calls / wrapper | locks of inline nested calls (`nested` exists from admission until the release begins; `inline.<pid>` holds the call's command, no longer held once that call was killed) |
 | `leases/L<seq>/orphans` | wrapper | UTC time since which the job has ended and processes it left running keep the slots |
+| `leases/L<seq>/backfill` | wrapper | a `--short` job admitted by backfill: the lease of the head whose slots it uses (2.1.0) |
 | `slot-<i>/`, `slot-s<i>/` | holder | `lease` (v2 only), `pid`, `cmd`, `since`, `extra` (an extra slot of the lease API only); mode 0555 for v2 |
 | `state/mem` | v2 | JSON list of recent `{t, swapouts}` samples (swap-out baseline) |
 | `state/v1` | v2 | JSON `{t, procs}`: the last v1 process picture (pid, start, state, strict) |
@@ -418,14 +496,14 @@ line has:
 | `ts` | UTC time with milliseconds, `2026-10-27T11:24:46.439Z` |
 | `event` | event name, below |
 | `pid` | pid of the process that wrote the line (wrapper, guardian, nested call or a census) |
-| `v` | heavy.sh version, `2.0.1` (`2.0.0` from processes that started before the upgrade) |
+| `v` | heavy.sh version, `2.1.0` (`2.0.1` from processes that started before the upgrade) |
 | `lease` | `L<seq>` (most events) |
 
 | Event | Written when | Further fields |
 | --- | --- | --- |
 | `enqueue` | a waiter takes its ticket | `need`, `class` (normal/short), `prio` (low/normal), `front` (bool), `tag`, `cmd`, `nested_in` (lease, for a nested call that queues) |
-| `admit` | slots granted | `slots` (`["1"]`, `["s1"]`, `["1","2"]`), `lane`, `prio`, `waited` (s), `memory` (idle/ok/probe-failed), `mem` (sample: `t`, `pressure`, `swap_used_mib`, `swapouts`, `swapout_rate`), `occupied_before`, `cmd` |
-| `defer` | the head may not take its slot yet (on each change of reason) | `reason` (pressure/swap-used/swap-rate/swap-rate-unknown with `mem`; v1-waiter with `v1_waiters`), `occupied` |
+| `admit` | slots granted | `slots` (`["1"]`, `["s1"]`, `["1","2"]`), `lane`, `prio`, `waited` (s), `memory` (idle/ok/probe-failed), `mem` (sample: `t`, `pressure`, `swap_used_mib`, `swapouts`, `swapout_rate`), `occupied_before`, `cmd`; for a backfill (lane normal) also `backfill` (the head's lease), `head_need`, `head_waited` (s) |
+| `defer` | the head may not take its slot yet, or a short job may not backfill (on each change of reason) | `reason` (pressure/swap-used/swap-rate/swap-rate-unknown with `mem`; v1-waiter with `v1_waiters`; backfill-head-front/backfill-head-waited, the protection, with `head`, `head_need`, `head_waited` (s), `free_normal`), `occupied` |
 | `v1-defer-expired` | the head stops waiting for an older v1 waiter | `v1_waiters`, `seconds` |
 | `head-stalled` | a waiter passes a stopped one | `stalled` (its seq), `stalled_pid`, `idle` (s) |
 | `need-exceeds-slots` | a waiter's `--need` no longer fits `heavy.conf` (it exits 125) | `need`, `slots`, `short_slots`, `waited` |
@@ -435,9 +513,9 @@ line has:
 | `leftover` | the job ended while an inline nested call still runs | `inline` (pids), `status` |
 | `orphans` | the job ended and processes it left running still hold the lease lock: the wrapper keeps the slots until none does | `status` |
 | `nested-lost` | the same, and an inline nested call had been killed (`kill -9`), so its command may be among them (logged instead of `orphans`) | `inline` (pids of the killed calls), `status` |
-| `release` | the job ended and the wrapper released | `slots`, `status` (exit code, 128+n for signals), `signal` (forwarded, if any), `seconds` (the job's run time), `peak_tree_rss_kib`, `prio`, `lane`, `leftover_seconds` (if it waited for a nested call), `orphans_seconds` (if it waited for leftover processes, after `orphans` or `nested-lost`), `nested_lost_seconds` (after `nested-lost`) |
+| `release` | the job ended and the wrapper released | `slots`, `status` (exit code, 128+n for signals), `signal` (forwarded, if any), `seconds` (the job's run time), `peak_tree_rss_kib`, `prio`, `lane`, `backfill` (if admitted by backfill), `leftover_seconds` (if it waited for a nested call), `orphans_seconds` (if it waited for leftover processes, after `orphans` or `nested-lost`), `nested_lost_seconds` (after `nested-lost`) |
 | `grow` / `shrink` | a lease took / returned an extra slot | `slot`, `held`, `memory` (grow); `by: guardian` (shrink after the wrapper died) |
-| `short-overrun` | a short-lane job passed `short_max_seconds` | `seconds`, `limit` |
+| `short-overrun` | a `--short` job passed `short_max_seconds`, in any slot (2.0.1: only in a short slot) | `seconds`, `limit`, `lane`, `backfill` (if admitted by backfill) |
 | `wrapper-lost` | the guardian saw its wrapper die | `wrapper_pid`, `slots` (pid files rewritten) |
 | `reclaim` | a dead holder's slots were removed | census: `slot`, `kind` (v1/v2), `holder_pid`, `since`, `cmd`, `why` (pid-not-v1, if so), `by: census`; guardian: `slots`, `left_to_v1`, `reason` (wrapper-lost/lease-ended/release-interrupted), `by: guardian`. When a lease's last holder ends, a waiter's census may come before its guardian |
 | `left-to-v1` | a dead v2 directory was made writable for a v1 waiter | `slot`, `holder_pid`, `v1_waiters` |
@@ -451,9 +529,9 @@ line has:
 Example (one job, 3 lines; values illustrative, `cmd` shortened):
 
 ```json
-{"class":"normal","cmd":"/Users/…/worktrees/casxi-cas/wave7: cargo xtask formal run --target prime-field","event":"enqueue","front":false,"lease":"L000000041","need":1,"pid":57388,"prio":"low","tag":null,"ts":"2026-10-27T11:24:46.439Z","v":"2.0.1"}
-{"cmd":"…","event":"admit","lane":"normal","lease":"L000000041","mem":{"pressure":1,"swap_used_mib":3683,"swapout_rate":0,"swapouts":58895,"t":1793100286.44},"memory":"ok","occupied_before":2,"pid":57388,"prio":"low","slots":["3"],"ts":"2026-10-27T11:24:46.443Z","v":"2.0.1","waited":0}
-{"event":"release","lane":"normal","lease":"L000000041","peak_tree_rss_kib":2843120,"pid":57388,"prio":"low","seconds":1980.4,"signal":null,"slots":["3"],"status":0,"ts":"2026-10-27T11:57:46.900Z","v":"2.0.1"}
+{"class":"normal","cmd":"/Users/…/worktrees/casxi-cas/wave7: cargo xtask formal run --target prime-field","event":"enqueue","front":false,"lease":"L000000041","need":1,"pid":57388,"prio":"low","tag":null,"ts":"2026-10-27T11:24:46.439Z","v":"2.1.0"}
+{"cmd":"…","event":"admit","lane":"normal","lease":"L000000041","mem":{"pressure":1,"swap_used_mib":3683,"swapout_rate":0,"swapouts":58895,"t":1793100286.44},"memory":"ok","occupied_before":2,"pid":57388,"prio":"low","slots":["3"],"ts":"2026-10-27T11:24:46.443Z","v":"2.1.0","waited":0}
+{"event":"release","lane":"normal","lease":"L000000041","peak_tree_rss_kib":2843120,"pid":57388,"prio":"low","seconds":1980.4,"signal":null,"slots":["3"],"status":0,"ts":"2026-10-27T11:57:46.900Z","v":"2.1.0"}
 ```
 
 `artifacts/casxi-cas/scratch/check-speed/plan2/scripts/u5/heavy_log_report.py LOGDIR
@@ -472,7 +550,9 @@ pressure level 2; `bench-r3.out`) gave lower figures everywhere, release 3 / 6 m
 baseline 1161 / 1241 ms, and one with the queued wait for `state.lock` of 2.0.1 (load
 54–60, pressure level 2; `bench-r4.out`) gave idle 81 / 152 ms, release 4 / 19 ms and no
 baseline 1178 / 1195 ms. (2.0.1 adds one open and one `flock` of the lease lock to each
-release, a few microseconds; the bench was not re-run for that.) A release takes
+release, a few microseconds; 2.1.0 adds, for a `--short` waiter behind the head while a
+normal slot is free, one look at the queue it already holds and one date parse per poll;
+the bench was re-run for neither.) A release takes
 `state.lock` at the first try when it is free; when it is busy it waits in the lock's
 queue, in its turn like every other instance (one `heavy-lock` child, about 3 ms to fork),
 and goes on without it after 5 s (`state-lock-stuck`).
@@ -515,10 +595,13 @@ A passing run ends with `passed N, failed 0 in S s` and exits 0 (the groups are 
 under `tests/run/` (ignored by Git) with fake jobs; nothing touches the live lock directory,
 and the suite first clears every `HEAVY_` variable but `HEAVY_TEST_SRC`, so that none of its
 calls joins or grows the outer lease or takes an option from the caller's environment.
-`tests/v1-heavy.sh` is a byte copy of the v1 script and `tests/heavy-2.0.0.sh` one of
-heavy.sh 2.0.0 (both SHA-256 checked), which the interoperation and upgrade tests run beside
-this version on the same lock directory; `tests/sample-load.sh` is a load sampler written
-for v1 that reads the slot directories, which one of them runs on a v2 slot. Many checks
+`tests/v1-heavy.sh` is a byte copy of the v1 script, and `tests/heavy-2.0.0.sh` and
+`tests/heavy-2.0.1.sh` are byte copies of heavy.sh 2.0.0 and 2.0.1 (all three SHA-256
+checked), which the interoperation and upgrade tests run beside this version on the same
+lock directory (`t_upgrade` for 2.0.0, `t_backfill_upgrade` for 2.0.1); the backfill
+groups are `t_backfill`, `t_backfill_guard` and `t_backfill_upgrade`.
+`tests/sample-load.sh` is a load sampler written for v1 that reads the slot directories,
+which one of them runs on a v2 slot. Many checks
 measure timing, so on a heavily loaded machine one can fail now and then; the last line then
 names the groups to rerun (`rerun the groups that failed: …/test_heavy.sh t_a t_b`), and
 every group must pass, in the full run or in a rerun. `HEAVY_TEST_SRC=<file>` runs the

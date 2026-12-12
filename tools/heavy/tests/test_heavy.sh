@@ -6,9 +6,10 @@
 # vm_stat). The v1 script is tests/v1-heavy.sh, a byte copy of the bash
 # locks/heavy.sh that v2 replaced (SHA-256 checked below); a test copies it
 # with only the LOCK line redirected to its private root (and, where it says
-# so, the 20 s poll shortened). tests/heavy-2.0.0.sh is a byte copy of the
-# installed heavy.sh 2.0.0 (SHA-256 checked below), which the upgrade tests run
-# beside this version. tests/sample-load.sh is a copy of a load sampler written
+# so, the 20 s poll shortened). tests/heavy-2.0.0.sh and tests/heavy-2.0.1.sh
+# are byte copies of heavy.sh 2.0.0 and 2.0.1 as installed (SHA-256 checked
+# below), which the upgrade tests run beside this version (t_upgrade and
+# t_backfill_upgrade). tests/sample-load.sh is a copy of a load sampler written
 # for v1 that reads the slot directories; a test runs it on a v2 slot. Nothing
 # here writes to the live lock directory or to /tmp, and every signal goes to a
 # process this suite started.
@@ -32,6 +33,8 @@ V1=$HERE/v1-heavy.sh
 V1_SHA=4c5a07a90b040926855f9b366090809d82265c2adc41937160041eec61876549
 V200=$HERE/heavy-2.0.0.sh
 V200_SHA=bec6986d5535c8ca985e909abe396590a0a3e913178d80621c3b62fef98495b7
+V201=$HERE/heavy-2.0.1.sh
+V201_SHA=3bf86af7a92a3ed31a149c75b2647ad48e889b11c8f93d0031d1ac650b9cc833
 BASE=$HERE/run
 FJ=$HERE/fakejob.sh
 mkdir -p "$BASE/tmp"
@@ -42,6 +45,9 @@ now() { /usr/bin/perl -MTime::HiRes=time -e 'printf "%.3f\n", time'; }
 
 [ "$(shasum -a 256 "$V1" | cut -d' ' -f1)" = "$V1_SHA" ] || { echo "v1-heavy.sh is not the v1 script"; exit 2; }
 [ "$(shasum -a 256 "$V200" | cut -d' ' -f1)" = "$V200_SHA" ] || { echo "heavy-2.0.0.sh is not heavy.sh 2.0.0"; exit 2; }
+[ "$(shasum -a 256 "$V201" | cut -d' ' -f1)" = "$V201_SHA" ] || { echo "heavy-2.0.1.sh is not heavy.sh 2.0.1"; exit 2; }
+# the version of the script under test, as its log lines carry it in "v"
+VTEST=$(/usr/bin/perl "$SRC" --version | sed 's/^heavy\.sh //')
 
 setup() {   # setup NAME [conf lines...]
   T=$BASE/$1; shift
@@ -195,6 +201,22 @@ hold_state() {
 }
 state() { ps -o state= -p "$1" 2>/dev/null | cut -c1; }   # state PID: R, S, T, ... (empty once gone)
 secs() { /usr/bin/perl -e "printf '%.2f', $2 - $1"; }   # secs T0 T1
+# gatejob: $G is a job like fakejob.sh (start and end lines in $FJ_OUT, its pid in
+# $FJ_OUT.pids) that runs until `gate_open NAME`; call it as "$G" NAME - so that NAME is
+# the second-last word of its command line, as for fakejob.sh (lease_of, admit_field)
+gatejob() {
+  G=$T/gate.sh
+  cat > "$G" <<EOF
+#!/bin/sh
+t() { /usr/bin/perl -MTime::HiRes=time -e 'printf "%.3f", time'; }
+echo "\$1 \$\$" >> "\$FJ_OUT.pids"
+echo "start \$1 \$(t)" >> "\$FJ_OUT"
+while [ ! -e "$T/out/go-\$1" ]; do sleep 0.05; done
+echo "end \$1 \$(t)" >> "\$FJ_OUT"
+EOF
+  chmod +x "$G"
+}
+gate_open() { for n in "$@"; do touch "$T/out/go-$n"; done; }
 
 # ------------------------------------------------------------------ basics
 
@@ -444,6 +466,145 @@ t_short_rules() {
   check short_rules "the long job behind it ran in slot-1 beside it" overlaps s long
 }
 
+t_backfill() {
+  # Backfill (2.1.0): the head waits for 2 normal slots, only slot-2 is free and slot-s1
+  # is taken; a --short job behind it takes slot-2 instead of leaving it empty
+  setup backfill "short_slots = 1"; setconf slots 2; gatejob
+  "$H" "$G" A - 2>/dev/null & wait_until 5 slot_exists 1
+  "$H" --short "$G" S0 - 2>/dev/null & wait_until 5 slot_exists s1
+  "$H" --need 2 "$FJ" H 0.2 2>/dev/null & wait_until 5 enq_ge 3
+  "$H" --short "$G" S1 - 2>/dev/null & wait_until 8 eval 'grep -q "^start S1 " "$FJ_OUT"'
+  lh=$(lease_of H); l1=$(lease_of S1)
+  "$H" --status > "$T/out/status"; "$H" --status --json > "$T/out/status.json"
+  nh=$(started H)
+  gate_open S1; wait_until 5 eval '[ ! -d "$T/locks/slot-2" ]'
+  gate_open A; wait_until 5 grep -q '^end H ' "$FJ_OUT"; gate_open S0; wait
+  check backfill "a --short job took the free normal slot the --need 2 head could not use (slot-2, lane normal, backfill = the head's lease)" \
+    eq "$(admit_field S1 slots) $(admit_field S1 lane) $(admit_field S1 backfill) $(admit_field S1 head_need)" "[\"2\"] \"normal\" \"$lh\" 2"
+  check backfill "... while the head still waited; the head ran once slot-1 and slot-2 were both free" \
+    eq "$nh:$(/usr/bin/perl -e "print $(t_of start H) >= $(t_of end S1) && $(t_of start H) >= $(t_of end A) ? 'after' : 'before'")" "0:after"
+  check backfill "--status marks the backfilled slot" grep -Eq "^  slot-2 +v2 live +$l1 .*\[backfill behind $lh\]" "$T/out/status"
+  check backfill "... --status --json too" python3 -I -c "
+import json, sys
+s = json.load(open('$T/out/status.json')); sys.exit(not [h for h in s['holders'] if h['slot'] == '2' and h.get('backfill') == '$lh'])"
+  check backfill "the release of the backfilled job names the head; nothing left behind" \
+    eq "$(event_field release "$l1" backfill):$(no_slots_left && echo clean)" "\"$lh\":clean"
+
+  # the head could take all the free slots (memory admission defers it): a short job
+  # behind it leaves them to it (it does not even try: no defer of its own)
+  setup backfill_fits "short_slots = 1"; setconf slots 2; gatejob
+  "$H" --short "$G" S0 - 2>/dev/null & wait_until 5 slot_exists s1
+  mem 2 100 0
+  "$H" --need 2 "$FJ" H 0.2 2>/dev/null & wait_until 5 has_event defer reason pressure
+  "$H" --short "$FJ" S1 0.2 2>/dev/null & wait_until 5 enq_ge 3; sleep 1
+  l1=$(lease_of S1); n1=$(started S1); d1=$(events | grep '"event":"defer"' | grep -c "\"lease\":\"$l1\"")
+  mem 1 100 0
+  wait_until 8 grep -q '^end S1 ' "$FJ_OUT"; gate_open S0; wait
+  check backfill "a head that can get all the free slots keeps them: the short job behind it did not backfill (started $n1, defers $d1)" \
+    eq "$n1:$d1:$(admit_order | tr '\n' ' '):$(admit_field S1 backfill)" "0:0:S0 H S1 :null"
+
+  # the head is a --front ticket: no backfill
+  setup backfill_front "short_slots = 1"; setconf slots 2; gatejob
+  "$H" "$G" A - 2>/dev/null & wait_until 5 slot_exists 1
+  "$H" --short "$G" S0 - 2>/dev/null & wait_until 5 slot_exists s1
+  "$H" --front --need 2 "$FJ" F 0.2 2>/dev/null & wait_until 5 enq_ge 3
+  "$H" --short "$FJ" S1 0.2 2>/dev/null & wait_until 5 enq_ge 4
+  lf=$(lease_of F); l1=$(lease_of S1)
+  wait_until 5 eval '[ -n "$(event_field defer "$l1" reason)" ]'; sleep 0.5
+  n1=$(started S1)
+  gate_open A; wait_until 8 grep -q '^end S1 ' "$FJ_OUT"; gate_open S0; wait
+  check backfill "the head is a --front ticket: the short job behind it left slot-2 free (logged defer backfill-head-front, head named)" \
+    eq "$n1:$(event_field defer "$l1" reason):$(event_field defer "$l1" head)" "0:\"backfill-head-front\":\"$lf\""
+  check backfill "... it ran after the --front head, not by backfill" eq "$(admit_order | tr '\n' ' '):$(admit_field S1 backfill)" "A S0 F S1 :null"
+
+  # order among short tickets: only the first short ticket behind the head backfills; a
+  # '--short --need 2' one that cannot use the one free slot keeps the later ones back
+  setup backfill_order "short_slots = 1"; setconf slots 2; gatejob
+  "$H" "$G" A - 2>/dev/null & wait_until 5 slot_exists 1
+  "$H" --short "$G" S0 - 2>/dev/null & wait_until 5 slot_exists s1
+  "$H" --need 2 "$FJ" H 0.2 2>/dev/null & wait_until 5 enq_ge 3
+  "$H" --short --need 2 "$FJ" N2 0.2 2>/dev/null & wait_until 5 enq_ge 4
+  "$H" --short "$FJ" S2 0.2 2>/dev/null & wait_until 5 enq_ge 5; sleep 1.2
+  n2=$(started S2)
+  gate_open A; wait_until 8 grep -q '^end S2 ' "$FJ_OUT"; gate_open S0; wait
+  check backfill "a 1-slot short job does not backfill past an earlier '--short --need 2' ticket (FIFO among short tickets)" \
+    eq "$n2:$(admit_order | tr '\n' ' ')" "0:A S0 H N2 S2 "
+  # two 1-slot short jobs: the earlier one backfills first, also when the later one polls
+  # while it is stopped (Ctrl-Z for less than the stall limit of 3 s: it keeps its place)
+  setup backfill_fifo "short_slots = 1"; setconf slots 2; gatejob
+  "$H" "$G" A - 2>/dev/null & wait_until 5 slot_exists 1
+  "$H" "$G" B - 2>/dev/null & wait_until 5 slot_exists 2
+  "$H" --short "$G" S0 - 2>/dev/null & wait_until 5 slot_exists s1
+  "$H" --need 2 "$FJ" H 0.2 2>/dev/null & wait_until 5 enq_ge 4
+  "$HERE/jobctl.pl" "$T/out/s1.pid" "$H" --short "$G" S1 - 2>/dev/null & wait_until 5 enq_ge 5
+  "$H" --short "$G" S2 - 2>/dev/null & wait_until 5 enq_ge 6
+  p1=$(cat "$T/out/s1.pid"); kill -TSTP "$p1"; wait_until 3 eval '[ "$(state "$p1")" = T ]'
+  gate_open B; wait_until 5 eval '[ ! -d "$T/locks/slot-2" ]'; sleep 1
+  n2=$(started S2); st=$(state "$p1")
+  kill -CONT "$p1"; wait_until 5 eval 'grep -q "^start S1 " "$FJ_OUT"'
+  lh=$(lease_of H)
+  gate_open S1; wait_until 5 eval 'grep -q "^start S2 " "$FJ_OUT"'
+  gate_open S2 A; wait_until 8 grep -q '^end H ' "$FJ_OUT"; gate_open S0; wait
+  check backfill "the later of two 1-slot short jobs did not take the freed slot while the earlier one was stopped (state $st)" \
+    eq "$n2:$st" "0:T"
+  check backfill "... the earlier one backfilled after SIGCONT, the later one after it; the head after both" \
+    eq "$(admit_order | tr '\n' ' '):$(admit_field S1 backfill):$(admit_field S2 backfill)" "A B S0 S1 S2 H :\"$lh\":\"$lh\""
+  check backfill "... never more than 2 jobs in normal slots plus 1 in the short slot; nothing left behind" \
+    eq "$(le "$(max_overlap)" 3 && echo bound):$(no_slots_left && echo clean)" "bound:clean"
+}
+
+t_backfill_guard() {
+  # The protection: once the head has waited short_max_seconds (4 s here), no new backfill
+  # starts; the job already backfilled is not stopped, and its overrun is logged
+  setup backfill_waited "short_slots = 1" "short_max_seconds = 4"; setconf slots 2; gatejob
+  "$H" "$G" A - 2>/dev/null & wait_until 5 slot_exists 1
+  "$H" --short "$G" S0 - 2>/dev/null & wait_until 5 slot_exists s1
+  "$H" --need 2 "$FJ" H 0.2 2>/dev/null & wait_until 5 enq_ge 3
+  "$H" --short "$G" S1 - 2>/dev/null & wait_until 5 slot_exists 2
+  "$H" --short "$G" S2 - 2>/dev/null & wait_until 5 enq_ge 5
+  lh=$(lease_of H); l1=$(lease_of S1); l2=$(lease_of S2)
+  wait_until 8 eval '[ -n "$(event_field short-overrun "$l1" lane)" ]'
+  gate_open S1; wait_until 5 eval '[ ! -d "$T/locks/slot-2" ]'
+  wait_until 5 eval '[ -n "$(event_field defer "$l2" reason)" ]'; sleep 0.6
+  n2=$(started S2)
+  gate_open A S2; wait_until 8 grep -q '^end S2 ' "$FJ_OUT"; gate_open S0; wait
+  w1=$(admit_field S1 head_waited)
+  check backfill_guard "the first short job backfilled while the head had waited less than short_max_seconds (${w1} s)" \
+    eq "$(admit_field S1 backfill):$([[ "$w1" =~ ^[0-9.]+$ ]] && /usr/bin/perl -e "exit !($w1 < 4)" && echo under)" "\"$lh\":under"
+  check backfill_guard "... it ran past short_max_seconds and was not stopped (exit 0 after $(secs "$(t_of start S1)" "$(t_of end S1)") s); short-overrun logged with lane and backfill" \
+    eq "$(event_field release "$l1" status):$(/usr/bin/perl -e "print $(t_of end S1) - $(t_of start S1) >= 4 ? 'ran' : 'short'"):$(event_field short-overrun "$l1" lane):$(event_field short-overrun "$l1" backfill)" \
+    "0:ran:\"normal\":\"$lh\""
+  check backfill_guard "once the head had waited short_max_seconds, the next short job left the freed slot to it (defer backfill-head-waited, head named)" \
+    eq "$n2:$(event_field defer "$l2" reason):$(event_field defer "$l2" head)" "0:\"backfill-head-waited\":\"$lh\""
+  check backfill_guard "... the head ran before it; nothing left behind" \
+    eq "$(admit_order | tr '\n' ' '):$(admit_field S2 backfill):$(no_slots_left && echo clean)" "A S0 S1 H S2 :null:clean"
+
+  # memory admission applies to a backfill as to any second concurrent slot
+  setup backfill_mem "short_slots = 1"; setconf slots 2; gatejob
+  "$H" "$G" A - 2>/dev/null & wait_until 5 slot_exists 1
+  "$H" --short "$G" S0 - 2>/dev/null & wait_until 5 slot_exists s1
+  "$H" --need 2 "$FJ" H 0.2 2>/dev/null & wait_until 5 enq_ge 3
+  mem 2 100 0
+  "$H" --short "$G" S1 - 2>/dev/null & wait_until 5 enq_ge 4
+  lh=$(lease_of H); l1=$(lease_of S1)
+  wait_until 5 eval '[ -n "$(event_field defer "$l1" reason)" ]'; sleep 0.5
+  n1=$(started S1)
+  mem 1 100 0; wait_until 8 eval 'grep -q "^start S1 " "$FJ_OUT"'
+  gate_open S1 A; wait_until 8 grep -q '^end H ' "$FJ_OUT"; gate_open S0; wait
+  check backfill_guard "under memory pressure the backfill was deferred (defer pressure), then admitted once memory recovered" \
+    eq "$n1:$(event_field defer "$l1" reason):$(admit_field S1 backfill)" "0:\"pressure\":\"$lh\""
+
+  # short-overrun is logged for every --short job, also one that holds a normal slot as
+  # the head (2.0.1 logged it only in a short slot)
+  setup short_overrun_normal "short_slots = 1" "short_max_seconds = 1"; setconf slots 1; gatejob
+  "$H" --short "$G" S0 - 2>/dev/null & wait_until 5 slot_exists s1
+  "$H" --short "$FJ" S1 2.5 2>/dev/null & wait_until 8 grep -q '^end S1 ' "$FJ_OUT"
+  gate_open S0; wait
+  l1=$(lease_of S1)
+  check backfill_guard "a --short head in a normal slot that runs past short_max_seconds is logged (lane normal, no backfill)" \
+    eq "$(admit_field S1 lane):$(event_field short-overrun "$l1" lane):$(event_field short-overrun "$l1" backfill)" "\"normal\":\"normal\":null"
+}
+
 t_need_shrink() {
   setup need_shrink
   "$H" "$FJ" h 1 2>/dev/null & wait_until 5 enq_ge 1
@@ -594,7 +755,7 @@ t_upgrade() {
   cp "$V200" "$T/locks/heavy-2.0.0.sh"; chmod +x "$T/locks/heavy-2.0.0.sh"
   /usr/bin/perl -e 'alarm shift; exec @ARGV' 10 "$T/locks/heavy-2.0.0.sh" /bin/sh -c "\"$H\" \"$FJ\" inner 0.3" 2>/dev/null; rc=$?
   check upgrade "a nested call of this version inside a 2.0.0 lease runs inline (exit $rc, slots = 1, no deadlock)" \
-    eq "$rc:$(started inner):$(events | grep '"event":"nested"' | grep -c '"v":"2.0.1"')" "0:1:1"
+    eq "$rc:$(started inner):$(events | grep '"event":"nested"' | grep -c "\"v\":\"$VTEST\"")" "0:1:1"
   # the switch itself: a 2.0.0 holder and a 2.0.0 waiter running when heavy.sh is
   # replaced; then new calls run this version, and the bound holds across versions
   setup upgrade_switch; setconf slots 1
@@ -609,14 +770,57 @@ t_upgrade() {
   v=$("$H" --version)
   for n in a b; do "$H" "$FJ" new$n 0.3 2>/dev/null & done
   wait $o1; r1=$?; wait $o2; r2=$?; wait
-  check upgrade "after the switch new calls run $v; the 2.0.0 holder and waiter finished normally" eq "$v:$r1:$r2" "heavy.sh 2.0.1:0:0"
+  check upgrade "after the switch new calls run $v; the 2.0.0 holder and waiter finished normally" eq "$v:$r1:$r2" "heavy.sh $VTEST:0:0"
   check upgrade "2.0.0 and this version together: never more than 1 job at once; all four ran" \
     eq "$(max_overlap):$(grep -c ^end "$FJ_OUT")" "1:4"
   check upgrade "the 2.0.0 waiter's nested call ran inline in its lease" \
     eq "$(count_event nested):$(event_field nested "$(lease_of old2)" level)" "1:0"
-  n0=$(events | grep -c '"v":"2.0.0"'); n1=$(events | grep -c '"v":"2.0.1"')
+  n0=$(events | grep -c '"v":"2.0.0"'); n1=$(events | grep -c "\"v\":\"$VTEST\"")
   check upgrade "... the log has lines of both versions ($n0, $n1); nothing left behind" \
     eq "$([ "$n0" -gt 0 ] && [ "$n1" -gt 0 ] && echo both):$(no_slots_left && echo clean)" "both:clean"
+}
+
+t_backfill_upgrade() {
+  # heavy.sh 2.0.1 and this version on one lock directory, as during an upgrade by rename:
+  # a 2.0.1 head, a 2.0.1 short ticket (it never backfills) and short tickets of this
+  # version behind it
+  setup backfill_upgrade "short_slots = 1"; setconf slots 2; gatejob
+  O=$T/locks/heavy-2.0.1.sh; cp "$V201" "$O"; chmod +x "$O"
+  "$O" "$G" A - 2>/dev/null & wait_until 5 slot_exists 1
+  "$O" --short "$G" S0 - 2>/dev/null & wait_until 5 slot_exists s1
+  "$O" --need 2 "$FJ" H 0.2 2>/dev/null & wait_until 5 enq_ge 3
+  "$O" --short "$G" Sold - 2>/dev/null & so=$!; wait_until 5 enq_ge 4
+  "$H" --short "$G" Snew - 2>/dev/null & wait_until 5 enq_ge 5; sleep 1.2
+  n1=$(started Sold):$(started Snew)
+  kill -TERM $so; wait $so; rso=$?
+  wait_until 5 eval 'grep -q "^start Snew " "$FJ_OUT"'
+  lh=$(lease_of H); ln=$(lease_of Snew)
+  "$H" --status > "$T/out/status-new"; "$O" --status > "$T/out/status-old"
+  setconf short_max_seconds 1                                  # the 2.0.1 head has now waited longer
+  "$H" --short "$FJ" S3 0.2 2>/dev/null & wait_until 5 enq_ge 6
+  l3=$(lease_of S3)
+  gate_open Snew; wait_until 5 eval '[ -n "$(event_field defer "$l3" reason)" ]'; sleep 0.5
+  n3=$(started S3)
+  gate_open A; wait_until 8 grep -q '^end S3 ' "$FJ_OUT"; gate_open S0; wait
+  check backfill_upgrade "a 2.0.1 short ticket first behind a 2.0.1 head: neither it nor the short ticket of this version behind it backfills" \
+    eq "$n1" "0:0"
+  check backfill_upgrade "... once it left (exit $rso), the short job of this version backfilled behind the 2.0.1 head (its ticket read for need, rank, since)" \
+    eq "$(admit_field Snew slots):$(admit_field Snew backfill):$(admit_field Snew head_need)" "[\"2\"]:\"$lh\":2"
+  check backfill_upgrade "... --status of this version marks the slot, that of 2.0.1 shows it as an ordinary live holder" \
+    eq "$(grep -Ec "^  slot-2 +v2 live +$ln .*\[backfill behind $lh\]" "$T/out/status-new"):$(grep -Ec "^  slot-2 +v2 live +$ln " "$T/out/status-old"):$(grep -Fc '[backfill behind' "$T/out/status-old")" "1:1:0"
+  check backfill_upgrade "the protection holds for a 2.0.1 head: after it had waited short_max_seconds, no new backfill (defer backfill-head-waited)" \
+    eq "$n3:$(event_field defer "$l3" reason):$(event_field defer "$l3" head)" "0:\"backfill-head-waited\":\"$lh\""
+  check backfill_upgrade "... the 2.0.1 head (its own log lines say 2.0.1) ran once both slots were free; bound held; nothing left behind" \
+    eq "$(admit_order | tr '\n' ' '):$(event_field admit "$lh" v):$(le "$(max_overlap)" 3 && echo bound):$(no_slots_left && echo clean)" \
+    "A S0 Snew H S3 :\"2.0.1\":bound:clean"
+  # nested calls across the two versions run inline (slots = 1: no deadlock)
+  setup backfill_upgrade_nested; setconf slots 1
+  O=$T/locks/heavy-2.0.1.sh; cp "$V201" "$O"; chmod +x "$O"
+  /usr/bin/perl -e 'alarm shift; exec @ARGV' 10 "$H" /bin/sh -c "\"$O\" \"$FJ\" in1 0.2" 2>/dev/null; r1=$?
+  /usr/bin/perl -e 'alarm shift; exec @ARGV' 10 "$O" /bin/sh -c "\"$H\" \"$FJ\" in2 0.2" 2>/dev/null; r2=$?
+  check backfill_upgrade "a 2.0.1 nested call inside a lease of this version, and the reverse, both run inline (exit $r1, $r2)" \
+    eq "$r1:$r2:$(started in1):$(started in2):$(events | grep '"event":"nested"' | grep -c '"v":"2.0.1"'):$(events | grep '"event":"nested"' | grep -c "\"v\":\"$VTEST\"")" \
+    "0:0:1:1:1:1"
 }
 
 t_dead_waiter() {
@@ -1383,11 +1587,12 @@ for line in sys.stdin:
 print(\"     %d lines\" % n)'"
 }
 
-ALL="t_exit_codes t_bound t_fifo_multislot t_front t_short_lane t_short_rules t_conf_live t_need_shrink t_env_ignored
+ALL="t_exit_codes t_bound t_fifo_multislot t_front t_short_lane t_short_rules t_backfill t_backfill_guard
+t_conf_live t_need_shrink t_env_ignored
 t_nested t_stalled t_jobctl
 t_dead_wrapper t_kill_job t_orphans t_dead_waiter t_signals t_eintr t_lockwait t_failsafe
 t_interop_v1_holds t_interop_v2_holds t_interop_mixed t_interop_kill_wrapper t_interop_dead_v1_left
-t_interop_dead_v1_reclaimed t_interop_starting t_deploy t_upgrade t_interop_v1_fair t_v1_detect t_reboot
+t_interop_dead_v1_reclaimed t_interop_starting t_deploy t_upgrade t_backfill_upgrade t_interop_v1_fair t_v1_detect t_reboot
 t_paths t_low t_memory t_lease_api t_status t_latency t_log_wellformed"
 SUITE_T0=$(now)
 for t in ${@:-$ALL}; do
