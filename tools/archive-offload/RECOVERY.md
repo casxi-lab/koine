@@ -125,6 +125,27 @@ indexed version (`h`) of every such file is in the cloud. Two kinds of line say 
   and said to move it out, and it was moved out of the batch by hand before any later removal
   started; that version is wherever it was moved to and is not in the cloud.
 
+## A half-written log line
+
+The stub's `offload/events.jsonl`, `offload/deleted.jsonl` and `offload/pins.jsonl`, like the
+tool's own logs, hold one JSON object per line, each line written whole with its newline. A
+crash or a power loss while a line is written can leave the last line cut off, without its
+newline. The tool then stops before it changes anything and names the file, the line and the
+byte it starts at (`<first byte>` below); it never repairs a log itself. Cut that line off and
+keep the damaged file:
+
+```sh
+cd <directory of the file>
+cp -p <file> <file>.cut-<UTC>                        # the damaged file, kept
+head -c <first byte> <file>.cut-<UTC> > <file>.new   # every line before the cut-off one
+chmod 600 <file>.new && mv <file>.new <file>
+```
+
+Then run the tool again. The kept copy shows what the lost line began with. The next run
+writes a lost `deleted.jsonl` line again (`"recovered": true`); a lost `pins.jsonl` line is a
+pin that was not recorded: pin that path again. A bad line that is not the last one, or that
+ends with a newline, was not cut off this way: leave the file as it is and tell the owner.
+
 ## A full batch
 
 The manifest gives each part a role. Unpack the `stub` parts first (part 0, and the next few

@@ -298,6 +298,13 @@ file cannot be locked. A leftover inner process keeps the lock, so a new run ski
   they leave the attempt approved ([States](#states)): a changed batch is put back; a failed
   read-back of the receipt is run again and, if it fails again, reported to the owner, as is a
   name taken.
+- **A log line is not a JSON object** (the stub's `offload/events.jsonl`, `deleted.jsonl` or
+  `pins.jsonl`, or a log under `<state>/log/`): the command stops before it changes anything
+  and names the file, the line and the byte it starts at; the tool never repairs a log. A last
+  line without its newline was cut off by a crash or a power loss: keep a copy, cut the file
+  there and run again ([`RECOVERY.md`](RECOVERY.md#a-half-written-log-line)); any other bad
+  line: leave the file and tell the owner. `audit --remote` reports a stub whose
+  `offload/events.jsonl` has such a line as a problem and goes on with the others.
 - **`audit --remote` is overdue**: the cloud copies are not sealed (owner decision); their
   protection is the upload service account without delete rights, the 90-day soft delete and a
   monthly `audit --remote` (at most `audit.remote_max_days` days apart). `status` and `doctor`
