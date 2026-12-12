@@ -80,7 +80,7 @@ resolves: [DD-334, DD-335]
   - 低 7：照改，回退“写了回退、作废没写成”补一例。
   - 低 5、低 6：登为 DD-336、DD-337（见[发现](#发现)），本 PR 不改代码。
 - 改正：改正者 1 名（未参与写作与复核），照上面的处置改；派单 `doc-governance-2026-11-17/koine-03/takeover-20261206/maint-ledger-dd334-dd335-fixer-prompt.md`（SHA-256 `ef8dbdfee13c8d02b2804075e561336d96d3b43afca29ab3489b8ddcb05a5c35`），报告为工件目录 `fix-r1/fixer-report.md`。
-- 核对 1：〔待派〕
+- 核对 1：未参与编写、复核与改正，看 koine@`f8acfb0a`：通过。中 1 的改法（新例在 koine@`3dc96393` 上败、在基点与 head 上过，两个 Node 相同；计时器在连接关闭时清掉）、低 1–4、7、DD-336、DD-337 的登记、bundle 读数、数据包与在 main koine@`fa7eaa9c` 上的模拟合并都复现。报告为工件目录 `verifier/report.md`。
 
 ## 后续
 
