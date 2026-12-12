@@ -1,7 +1,9 @@
 ---
 kind: plan-change
 date: 2026-11-15
+task: kyto/0.1/M00/T00
 tasks: [kyto/0.1/M00/T00]
+baseline: [casxi-build@13c1708, kyto@f447c36]
 criteria_reopened:
   - {task: kyto/0.1/M00/T00, after_batch: 1, criteria: [D1, D3, D4]}
 adrs: [ADR-0047]

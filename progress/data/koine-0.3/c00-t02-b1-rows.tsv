@@ -1,0 +1,128 @@
+no	subject	field	class	rule	judgment	disposition	written	note
+1	progress/history/kyto/2026-11-10-reinstantiation.md	prs	b	b-none	b	none	-	-
+2	progress/history/kyto/2026-11-10-reinstantiation.md	baseline	a	a-backfill	a	backfill	casxi-build@d3f6c5a;casxi-build@74ed244;casxi-build@8db578a;kyto@5c3a799;kyma@3dd6dd9;krepi@8af7f86	-
+3	progress/history/kyto/2026-11-11-e00-owner-pause.md	task	b	b-none	b	none	-	-
+4	progress/history/kyto/2026-11-11-e00-owner-pause.md	baseline	b	b-none	b	none	-	-
+5	progress/history/kyto/2026-11-11-form-platform-plan-change.md	baseline	a	a-backfill	a	backfill	casxi-build@a0c7045;kyto@5c3a799	-
+6	progress/history/kyto/2026-11-11-h01-first-segment-plan-change.md	baseline	a	a-backfill	a	backfill	casxi-build@1606402;kyto@69c5268	-
+7	progress/history/kyto/2026-11-11-hil-receipt-plan-change.md	baseline	a	a-backfill	a	backfill	casxi-build@c414c63;kyto@69c5268	-
+8	progress/history/kyto/2026-11-11-long-term-plan.md	kind	b	b-none	b	none	-	-
+9	progress/history/kyto/2026-11-11-long-term-plan.md	date	c	c-line:D1	D1	header-right	-	2026-11-12: D1 (header 2026-11-11 is the file name date; the date line: 2026-11-12 first)
+10	progress/history/kyto/2026-11-11-long-term-plan.md	baseline	a	a-backfill	a	backfill	casxi-build@c7bdb98;kyto@69c5268	-
+11	progress/history/kyto/2026-11-11-m00-t01-owner-pause.md	task	b	b-none	b	none	-	-
+12	progress/history/kyto/2026-11-11-m00-t01-owner-pause.md	baseline	b	b-none	b	none	-	-
+13	progress/history/kyto/2026-11-12-h00-t00-start.md	prs	b	b-none	b	none	-	-
+14	progress/history/kyto/2026-11-13-h00-t00-batch1.md	date	c	c-line:D1	D1	header-right	-	2026-11-12: D1 (header 2026-11-13 is the file name date; the date line: 2026-11-12 first)
+15	progress/history/kyto/2026-11-13-h00-t00-batch1.md	artifacts	b	b-none	b	none	-	-
+16	progress/history/kyto/2026-11-13-h00-t00-batch2.md	artifacts	c	c-line:A1–A6	A6	header-right	-	kyto:docs/scope.md: A6 (changed by kyto@84c59cb)
+17	progress/history/kyto/2026-11-13-h00-t00-batch3.md	artifacts	c	c-line:A1–A6	A6	header-right	-	kyto:docs/scope.md: A6 (changed by kyto@fdabb09); kyto:tools/examples/payload/: A6 (changed by kyto@fdabb09)
+18	progress/history/kyto/2026-11-13-h00-t00-close.md	artifacts	c	c-line:A1–A6	A6	header-right	-	kyto:docs/scope.md: A6 (changed by kyto@76c4796); kyto:tools/examples/captures/: A6 (changed by kyto@76c4796)
+19	progress/history/kyto/2026-11-13-h00-t01-batch1.md	artifacts	c	c-line:A1–A6	A6	header-right	-	kyto:docs/scope.md: A6 (changed by kyto@c7d36e8)
+20	progress/history/kyto/2026-11-13-h00-t01-batch2.md	artifacts	c	c-line:A1–A6	A6	header-right	-	kyto:docs/bench/formats.md: A6 (changed by kyto@8a1d740); kyto:docs/bench/requirements.md: A6 (changed by kyto@8a1d740); kyto:docs/scope.md: A6 (changed by kyto@8a1d740); kyto:tools/kyto-bench-core/src/verdict.rs: A6 (changed by kyto@8a1d740); kyto:tools/kyto-bench/tests/data/recorded/: A6 (changed by kyto@8a1d740)
+21	progress/history/kyto/2026-11-13-h00-t01-close.md	artifacts	c	c-line:A1–A6	A6	header-right	-	kyto:tools/kyto-bench/tests/data/corpus/: A6 (changed by kyto@227816c)
+22	progress/history/kyto/2026-11-13-h00-t01-start.md	prs	b	b-none	b	none	-	-
+23	progress/history/kyto/2026-11-13-h00-t01-start.md	artifacts	c	c-line:A1–A6	A5	header-right	-	casxi-build:progress/data/kyto-0.1/README.md: A5 (changed by koine#372)
+24	progress/history/kyto/2026-11-13-h00-t02-receipt-reading-plan-change.md	task	a	a-backfill	a	backfill	kyto/0.1/H00/T02	-
+25	progress/history/kyto/2026-11-13-h00-t02-receipt-reading-plan-change.md	baseline	a	a-backfill	a	backfill	casxi-build@5bb064f;kyto@227816c	-
+26	progress/history/kyto/2026-11-13-h00-t02-start.md	prs	b	b-none	b	none	-	-
+27	progress/history/kyto/2026-11-13-h00-t02-start.md	artifacts	c	c-line:A1–A6	A5	header-right	-	casxi-build:progress/data/kyto-0.1/README.md: A5 (changed by koine#388)
+28	progress/history/kyto/2026-11-14-e00-t00-start.md	prs	b	b-none	b	none	-	-
+29	progress/history/kyto/2026-11-14-e00-t00-start.md	artifacts	c	c-line:A1–A6	A5	header-right	-	casxi-build:progress/data/kyto-0.1/README.md: A5 (changed by koine#413)
+30	progress/history/kyto/2026-11-14-e00-t00-stop.md	prs	c	c-line:P1–P4	P1	header-right	-	casxi-build#415: P1 (the PR that added this record)
+31	progress/history/kyto/2026-11-14-e00-t00-stop.md	budget_used	a	a-backfill	a	backfill	1	-
+32	progress/history/kyto/2026-11-14-e00-t01-start.md	prs	b	b-none	b	none	-	-
+33	progress/history/kyto/2026-11-14-e00-t01-start.md	artifacts	c	c-line:A1–A6	A5	header-right	-	casxi-build:progress/data/kyto-0.1/README.md: A5 (changed by koine#417)
+34	progress/history/kyto/2026-11-14-e00-t01-start.md	findings	b	b-none	b	none	-	-
+35	progress/history/kyto/2026-11-14-h00-t02-batch2.md	artifacts	c	c-line:A1–A6	A6	header-right	-	kyto:docs/scope.md: A6 (changed by kyto@f447c36)
+36	progress/history/kyto/2026-11-14-h00-t02-meter-order.md	task	b	b-none	b	none	-	-
+37	progress/history/kyto/2026-11-14-h00-t02-meter-order.md	sample	c	c-line:SM1	SM1	header-right	-	测量硬件: SM1 (the class name in the title; the header names the model)
+38	progress/history/kyto/2026-11-15-e00-t01-stop.md	prs	c	c-line:P1–P4	P1	header-right	-	casxi-build#419: P1 (the PR that added this record)
+39	progress/history/kyto/2026-11-15-e00-t01-stop.md	budget_used	a	a-backfill	a	backfill	1	-
+40	progress/history/kyto/2026-11-15-e00-t02-start.md	prs	b	b-none	b	none	-	-
+41	progress/history/kyto/2026-11-15-e00-t02-start.md	artifacts	c	c-line:A1–A6	A5	header-right	-	casxi-build:progress/data/kyto-0.1/README.md: A5 (changed by koine#435)
+42	progress/history/kyto/2026-11-15-e00-t02-stop.md	prs	c	c-line:P1–P4	P1	header-right	-	casxi-build#449: P1 (the PR that added this record)
+43	progress/history/kyto/2026-11-15-e00-t02-stop.md	budget_used	a	a-backfill	a	backfill	1	-
+44	progress/history/kyto/2026-11-15-h00-t02-stop.md	budget_used	b	b-none	b	none	-	-
+45	progress/history/kyto/2026-11-15-m00-t00-batch1.md	prs	c	c-line:P1–P4	P1	header-right	-	casxi-build#422: P1 (the PR that added this record)
+46	progress/history/kyto/2026-11-15-m00-t00-batch1.md	budget_used	b	b-none	b	none	-	-
+47	progress/history/kyto/2026-11-15-m00-t00-batch2.md	prs	c	c-line:P1–P4	P1	header-right	-	casxi-build#426: P1 (the PR that added this record)
+48	progress/history/kyto/2026-11-15-m00-t00-batch2.md	budget_used	b	b-none	b	none	-	-
+49	progress/history/kyto/2026-11-15-m00-t00-close.md	batch	c	c-line:BT1	BT1	header-right	-	3: BT1 (header 4; batches of the task 1,2,3,4; batch 3 is 2026-11-15-m00-t00-decision.md)
+50	progress/history/kyto/2026-11-15-m00-t00-close.md	resolves	b	b-none	b	none	-	-
+51	progress/history/kyto/2026-11-15-m00-t00-decision.md	prs	b	b-none	b	none	-	-
+52	progress/history/kyto/2026-11-15-m00-t00-decision.md	baseline	a	a-backfill	a	backfill	casxi-build@8924fb7;kyto@f447c36	-
+53	progress/history/kyto/2026-11-15-m00-t00-decision.md	budget_used	b	b-none	b	none	-	-
+54	progress/history/kyto/2026-11-15-m00-t00-runner-plan-change.md	task	a	a-backfill	a	backfill	kyto/0.1/M00/T00	-
+55	progress/history/kyto/2026-11-15-m00-t00-runner-plan-change.md	prs	b	b-none	b	none	-	-
+56	progress/history/kyto/2026-11-15-m00-t00-runner-plan-change.md	baseline	a	a-backfill	a	backfill	casxi-build@13c1708;kyto@f447c36	-
+57	progress/history/kyto/2026-11-15-m00-t00-start.md	prs	b	b-none	b	none	-	-
+58	progress/history/kyto/2026-11-15-m00-t00-start.md	artifacts	c	c-line:A1–A6	A5	header-right	-	casxi-build:progress/data/kyto-0.1/README.md: A5 (changed by koine#420)
+59	progress/history/kyto/2026-11-16-scope-plan-change.md	task	a	a-backfill	a	backfill	kyto/0.1/E00/T02	-
+60	progress/history/kyto/2026-11-16-scope-plan-change.md	prs	b	b-none	b	none	-	-
+61	progress/history/kyto/2026-11-16-scope-plan-change.md	baseline	a	a-backfill	a	backfill	casxi-build@549794a;kyto@2736a16	-
+62	progress/history/kyto/2026-11-16-scope-plan-change.md	artifacts	c	c-line:A1–A6	A5	header-right	-	casxi-build:progress/data/kyto-0.1/README.md: A5 (changed by koine#453)
+63	progress/history/kyto/2026-11-17-krepi-renumber-plan-change.md	baseline	a	a-backfill	a	backfill	casxi-build@d044c54d	-
+64	progress/history/kyto/2026-11-18-e00-t03-start.md	prs	b	b-none	b	none	-	-
+65	progress/history/kyto/2026-11-18-e00-t03-start.md	artifacts	c	c-line:A1–A6	A5	header-right	-	casxi-build:progress/data/kyto-0.1/README.md: A5 (changed by koine#489)
+66	progress/history/kyto/2026-11-18-e00-t03-start.md	resolves	b	b-none	b	none	-	-
+67	progress/history/kyto/2026-11-18-e00-t03-stop.md	prs	c	c-line:P1–P4	P1	header-right	-	casxi-build#501: P1 (the PR that added this record)
+68	progress/history/kyto/2026-11-18-e00-t03-stop.md	budget_used	a	a-backfill	a	backfill	1	-
+69	progress/history/kyto/2026-11-18-e00-t04-md25-plan-change.md	task	a	a-backfill	a	backfill	kyto/0.1/E00/T04	-
+70	progress/history/kyto/2026-11-18-e00-t04-md25-plan-change.md	prs	b	b-none	b	none	-	-
+71	progress/history/kyto/2026-11-18-e00-t04-md25-plan-change.md	baseline	a	a-backfill	a	backfill	koine@240190ac;kyto@2ae223e	-
+72	progress/history/kyto/2026-11-18-e00-t04-start.md	prs	b	b-none	b	none	-	-
+73	progress/history/kyto/2026-11-18-e00-t04-start.md	artifacts	c	c-line:A1–A6	A5	header-right	-	casxi-build:progress/data/kyto-0.1/README.md: A5 (changed by koine#491)
+74	progress/history/kyto/2026-11-18-e00-t04-start.md	resolves	b	b-none	b	none	-	-
+75	progress/history/kyto/2026-11-18-e00-t04-stop.md	prs	c	c-line:P1–P4	P1	header-right	-	casxi-build#502: P1 (the PR that added this record)
+76	progress/history/kyto/2026-11-18-e00-t04-stop.md	budget_used	a	a-backfill	a	backfill	1	-
+77	progress/history/kyto/2026-11-18-h00-t02-meter-arrival.md	task	b	b-none	b	none	-	-
+78	progress/history/kyto/2026-11-18-h00-t02-meter-arrival.md	sample	c	c-line:SM1	SM1	header-right	-	测量硬件: SM1 (the class name in the title; the header names the model)
+79	progress/history/kyto/2026-11-18-h00-t02-meter-unboxing.md	task	b	b-none	b	none	-	-
+80	progress/history/kyto/2026-11-18-h00-t02-meter-unboxing.md	sample	c	c-line:SM1	SM1	header-right	-	测量硬件: SM1 (the class name in the title; the header names the model)
+81	progress/history/kyto/2026-11-19-e00-t02-pouch-plan-change.md	task	a	a-backfill	a	backfill	kyto/0.1/E00/T02	-
+82	progress/history/kyto/2026-11-19-e00-t02-pouch-plan-change.md	prs	b	b-none	b	none	-	-
+83	progress/history/kyto/2026-11-19-e00-t02-pouch-plan-change.md	baseline	a	a-backfill	a	backfill	koine@4e75e604	-
+84	progress/history/kyto/2026-11-19-m00-t01-start.md	artifacts	c	c-line:A1–A6	A5	header-right	-	casxi-build:progress/data/kyto-0.1/README.md: A5 (changed by koine#514)
+85	progress/history/kyto/2026-11-19-m00-t01-stop.md	budget_used	a	a-backfill	a	backfill	0	-
+86	progress/history/kyto/2026-11-21-h00-t02-close.md	budget_used	b	b-none	b	none	-	-
+87	progress/history/kyto/2026-11-21-h00-t03-close.md	prs	b	b-none	b	none	-	-
+88	progress/history/kyto/2026-11-21-h00-t03-start.md	prs	b	b-none	b	none	-	-
+89	progress/history/kyto/2026-11-21-h00-t03-start.md	artifacts	c	c-line:A1–A6	A5	header-right	-	casxi-build:progress/data/kyto-0.1/README.md: A5 (changed by koine#581)
+90	progress/history/kyto/2026-11-22-e00-t00-batch2.md	artifacts	c	c-line:A1–A6	A5	header-right	-	casxi-build:progress/data/kyto-0.1/README.md: A5 (changed by koine#619)
+91	progress/history/kyto/2026-11-22-e00-t00-batch2.md	budget_used	a	a-backfill	a	backfill	2	-
+92	progress/history/kyto/2026-11-22-e00-t02-stop.md	prs	c	c-line:P1–P4	P1	header-right	-	casxi-build#599: P1 (the PR that added this record)
+93	progress/history/kyto/2026-11-22-e00-t02-stop.md	budget_used	a	a-backfill	a	backfill	2	-
+94	progress/history/kyto/2026-11-22-landscape-7in-plan-change.md	task	a	a-backfill	a	backfill	kyto/0.1/E00/T00	-
+95	progress/history/kyto/2026-11-22-landscape-7in-plan-change.md	prs	b	b-none	b	none	-	-
+96	progress/history/kyto/2026-11-22-landscape-7in-plan-change.md	baseline	a	a-backfill	a	backfill	koine@f9ef3b5a	-
+97	progress/history/kyto/2026-11-22-m00-t01-batch1.md	artifacts	c	c-line:A1–A6	A6	header-right	-	casxi-build:docs/governance/documents.md: A6 (changed by koine@52275cba)
+98	progress/history/kyto/2026-11-22-m00-t01-batch1.md	budget_used	a	a-backfill	a	backfill	1	-
+99	progress/history/kyto/2026-11-23-landscape-redo-plan-change.md	task	a	a-backfill	a	backfill	kyto/0.1/M00/T01	-
+100	progress/history/kyto/2026-11-23-landscape-redo-plan-change.md	prs	b	b-none	b	none	-	-
+101	progress/history/kyto/2026-11-23-landscape-redo-plan-change.md	baseline	a	a-backfill	a	backfill	koine@8e9114cd	-
+102	progress/history/kyto/2026-11-23-m00-t01-stop.md	budget_used	a	a-backfill	a	backfill	1	-
+103	progress/history/kyto/2026-11-23-supplement2-count-plan-change.md	task	a	a-backfill	a	backfill	kyto/0.1/E00/T00	-
+104	progress/history/kyto/2026-11-23-supplement2-count-plan-change.md	prs	b	b-none	b	none	-	-
+105	progress/history/kyto/2026-11-23-supplement2-count-plan-change.md	baseline	a	a-backfill	a	backfill	koine@1ce64dbe	-
+106	progress/history/kyto/2026-11-28-koine-g00-t02-reply.md	prs	b	b-none	b	none	-	-
+107	progress/history/kyto/2026-12-02-e00-t00-stop.md	prs	c	c-line:P1–P4	P2	header-right	-	casxi-build#414: P2 (2026-11-14-e00-t00-stop.md); casxi-build#617: P2 (2026-11-22-e00-t00-batch2.md)
+108	progress/history/kyto/2026-12-02-e00-t00-stop.md	artifacts	c	c-line:A1–A6	A5	header-right	-	casxi-build:progress/data/kyto-0.1/README.md: A5 (changed by koine#822)
+109	progress/history/kyto/2026-12-02-e00-t00-stop.md	budget_used	a	a-backfill	a	backfill	3	-
+110	progress/history/kyto/2026-12-08-md20-md38-backfill.md	kind	b	b-none	b	none	-	-
+111	progress/history/kyto/2026-12-08-md20-md38-backfill.md	prs	c	c-line:P1–P4	P1	header-right	-	casxi-build#1017: P1 (the PR that added this record)
+112	progress/history/kyto/2026-12-10-e00-t01-stop.md	prs	c	c-line:P1–P4	P2	header-right	-	casxi-build#418: P2 (2026-11-15-e00-t01-stop.md)
+113	progress/history/kyto/2026-12-10-e00-t01-stop.md	artifacts	c	c-line:A1–A6	A5	header-right	-	casxi-build:progress/data/kyto-0.1/README.md: A5 (changed by koine#1119)
+114	progress/history/kyto/2026-11-11-hil-receipt-plan-change.md	absorbs	a	a-backfill	a	backfill	MD-03;MD-04	-
+115	progress/history/kyto/2026-11-12-h00-t00-start.md	absorbs	a	a-backfill	a	backfill	MD-09	-
+116	progress/history/kyto/2026-11-13-h00-t01-start.md	absorbs	a	a-backfill	a	backfill	MD-12;MD-13	-
+117	progress/history/kyto/2026-11-13-h00-t02-receipt-reading-plan-change.md	absorbs	a	a-backfill	a	backfill	MD-15	-
+118	progress/history/kyto/2026-11-13-h00-t02-start.md	absorbs	a	a-backfill	a	backfill	MD-01;MD-16	-
+119	progress/history/kyto/2026-11-15-m00-t00-start.md	absorbs	a	a-backfill	a	backfill	MD-07	-
+120	progress/history/kyto/2026-11-16-scope-plan-change.md	absorbs	a	a-backfill	a	backfill	MD-18;MD-22	-
+121	progress/history/kyto/2026-11-18-e00-t04-md25-plan-change.md	absorbs	a	a-backfill	a	backfill	MD-25	-
+122	progress/history/kyto/2026-11-21-h00-t03-start.md	absorbs	a	a-backfill	a	backfill	MD-02;MD-14;MD-27;MD-28	-
+o1	progress/history/kyto/2026-12-11-m00-t01-batch2.md	prs	c	-	P1	header-right	-	outside the frozen list (added after a2fbb575, file date 2026-12-11); casxi-build#1177: P1 (the PR that added this record)
+o2	progress/history/kyto/2026-12-12-amoled-and-form-v3-plan-change.md	task	b	-	b	none	-	outside the frozen list (added after a2fbb575, file date 2026-12-12): b, not changed
+o3	progress/history/kyto/2026-12-12-amoled-and-form-v3-plan-change.md	baseline	b	-	b	none	-	outside the frozen list (added after a2fbb575, file date 2026-12-12): b, not changed
+o4	progress/history/kyto/2026-12-12-m00-t01-stop.md	prs	b	-	b	none	-	outside the frozen list (added after a2fbb575, file date 2026-12-12): b, not changed
+o5	progress/history/kyto/2026-12-12-m00-t01-stop.md	budget_used	b	-	b	none	-	outside the frozen list (added after a2fbb575, file date 2026-12-12): b, not changed
