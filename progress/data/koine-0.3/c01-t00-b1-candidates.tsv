@@ -1,0 +1,130 @@
+project	subject	field	disposition	destination
+kalyx	kalyx/0.2/F00/T00	start	转该线	`koine/0.3/C01/T01` 的 D1 由 kalyx 线确认（DD-228）
+kalyx	kalyx/0.2/F00/T01	start	转该线	`koine/0.3/C01/T01` 的 D1 由 kalyx 线确认（DD-228）
+kalyx	kalyx/0.2/F00/T02	start	转该线	`koine/0.3/C01/T01` 的 D1 由 kalyx 线确认（DD-228）
+kalyx	kalyx/0.2/F01/T00	start	转该线	`koine/0.3/C01/T01` 的 D1 由 kalyx 线确认（DD-228）
+kalyx	kalyx/0.2/F01/T01	start	转该线	`koine/0.3/C01/T01` 的 D1 由 kalyx 线确认（DD-228）
+kalyx	kalyx/0.2/F01/T02	start	转该线	`koine/0.3/C01/T01` 的 D1 由 kalyx 线确认（DD-228）
+kalyx	kalyx/0.2/F03/T00	start	转该线	`koine/0.3/C01/T01` 的 D1 由 kalyx 线确认（DD-228）
+kalyx	kalyx/0.2/F03/T01	start	转该线	`koine/0.3/C01/T01` 的 D1 由 kalyx 线确认（DD-228）
+kalyx	kalyx/0.2/F06/T02	wait	转该线	`koine/0.3/C01/T01` 的 D1 由 kalyx 线确认（DD-228）
+kalyx	kalyx/0.2/F07/T00	wait	转该线	`koine/0.3/C01/T01` 的 D1 由 kalyx 线确认（DD-228）
+kalyx	kalyx/0.2/V00/T00	start	转该线	`koine/0.3/C01/T01` 的 D1 由 kalyx 线确认（DD-228）
+kalyx	kalyx/0.2/V00/T01	start	转该线	`koine/0.3/C01/T01` 的 D1 由 kalyx 线确认（DD-228）
+kalyx	OD-C07	recorded_in	转该线	`koine/0.3/C01/T01` 的 D1 由 kalyx 线确认（DD-228）
+kalyx	OD-C08	recorded_in	转该线	`koine/0.3/C01/T01` 的 D1 由 kalyx 线确认（DD-228）
+kalyx	OD-C09	recorded_in	转该线	`koine/0.3/C01/T01` 的 D1 由 kalyx 线确认（DD-228）
+kalyx	OD-C10	recorded_in	转该线	`koine/0.3/C01/T01` 的 D1 由 kalyx 线确认（DD-228）
+kalyx	OD-C11	recorded_in	转该线	`koine/0.3/C01/T01` 的 D1 由 kalyx 线确认（DD-228）
+kalyx	OD-C12	recorded_in	转该线	`koine/0.3/C01/T01` 的 D1 由 kalyx 线确认（DD-228）
+kalyx	OD-C13	recorded_in	转该线	`koine/0.3/C01/T01` 的 D1 由 kalyx 线确认（DD-228）
+kalyx	OD-C14	recorded_in	转该线	`koine/0.3/C01/T01` 的 D1 由 kalyx 线确认（DD-228）
+kalyx	OD-C15	recorded_in	转该线	`koine/0.3/C01/T01` 的 D1 由 kalyx 线确认（DD-228）
+kalyx	OD-C16	recorded_in	转该线	`koine/0.3/C01/T01` 的 D1 由 kalyx 线确认（DD-228）
+kalyx	OD-C17	recorded_in	转该线	`koine/0.3/C01/T01` 的 D1 由 kalyx 线确认（DD-228）
+kalyx	OD-C18	recorded_in	转该线	`koine/0.3/C01/T01` 的 D1 由 kalyx 线确认（DD-228）
+kalyx	OD-C19	recorded_in	转该线	`koine/0.3/C01/T01` 的 D1 由 kalyx 线确认（DD-228）
+kalyx	OD-C20	recorded_in	转该线	`koine/0.3/C01/T01` 的 D1 由 kalyx 线确认（DD-228）
+kalyx	OD-C21	recorded_in	转该线	`koine/0.3/C01/T01` 的 D1 由 kalyx 线确认（DD-228）
+kalyx	OD-C22	recorded_in	转该线	`koine/0.3/C01/T01` 的 D1 由 kalyx 线确认（DD-228）
+kalyx	OD-C23	recorded_in	转该线	`koine/0.3/C01/T01` 的 D1 由 kalyx 线确认（DD-228）
+kalyx	OD-C24	recorded_in	转该线	`koine/0.3/C01/T01` 的 D1 由 kalyx 线确认（DD-228）
+kalyx	OD-C25	recorded_in	转该线	`koine/0.3/C01/T01` 的 D1 由 kalyx 线确认（DD-228）
+kalyx	OD-C26	recorded_in	转该线	`koine/0.3/C01/T01` 的 D1 由 kalyx 线确认（DD-228）
+kalyx	OD-C27	recorded_in	转该线	`koine/0.3/C01/T01` 的 D1 由 kalyx 线确认（DD-228）
+kalyx	OD-C28	recorded_in	转该线	`koine/0.3/C01/T01` 的 D1 由 kalyx 线确认（DD-228）
+kalyx	OD-C29	recorded_in	转该线	`koine/0.3/C01/T01` 的 D1 由 kalyx 线确认（DD-228）
+kalyx	OD-C30	recorded_in	转该线	`koine/0.3/C01/T01` 的 D1 由 kalyx 线确认（DD-228）
+kalyx	OD-C31	recorded_in	转该线	`koine/0.3/C01/T01` 的 D1 由 kalyx 线确认（DD-228）
+kalyx	OD-C32	recorded_in	转该线	`koine/0.3/C01/T01` 的 D1 由 kalyx 线确认（DD-228）
+kalyx	CD-09	state	转该线	`koine/0.3/C01/T01` 的 D1 由 kalyx 线确认（DD-228）
+kalyx	CD-58	state	转该线	`koine/0.3/C01/T01` 的 D1 由 kalyx 线确认（DD-228）
+koine	koine/0.3/A04/T00	work	照导入	不在 `CONFIRMED_FIELDS`；预留行空闲时页上 PLANNED，台账随开工生效（SR）；活动位怎样读空闲的预留行由批 2 的影子对照核对（DD-228）
+koine	koine/0.3/A05/T03	wait	不确认	导入时不在等待中，不写 `wait.reason`（OD-D285 第 3 题）；之后的等待由写入工具写
+koine	koine/0.3/C00/T00	wait	不确认	导入时不在等待中，不写 `wait.reason`（OD-D285 第 3 题）；之后的等待由写入工具写
+koine	koine/0.3/C00/T01	wait	不确认	导入时不在等待中，不写 `wait.reason`（OD-D285 第 3 题）；之后的等待由写入工具写
+koine	koine/0.3/C00/T02	wait	不确认	导入时不在等待中，不写 `wait.reason`（OD-D285 第 3 题）；之后的等待由写入工具写
+koine	koine/0.3/C01/T00	wait	不确认	导入时不在等待中，不写 `wait.reason`（OD-D285 第 3 题）；之后的等待由写入工具写
+koine	OD-D167	recorded_in	照导入	不在 `CONFIRMED_FIELDS`；T57 的 `recorded_in` 为 `-`，日后列出它的记录回填（ADR-0081 决策 27），批 2 的切换 PR 之前核对（DD-228）
+koine	OD-D168	recorded_in	照导入	不在 `CONFIRMED_FIELDS`；T57 的 `recorded_in` 为 `-`，日后列出它的记录回填（ADR-0081 决策 27），批 2 的切换 PR 之前核对（DD-228）
+koine	OD-D169	recorded_in	照导入	不在 `CONFIRMED_FIELDS`；T57 的 `recorded_in` 为 `-`，日后列出它的记录回填（ADR-0081 决策 27），批 2 的切换 PR 之前核对（DD-228）
+koine	OD-D170	recorded_in	照导入	不在 `CONFIRMED_FIELDS`；T57 的 `recorded_in` 为 `-`，日后列出它的记录回填（ADR-0081 决策 27），批 2 的切换 PR 之前核对（DD-228）
+koine	OD-D171	recorded_in	照导入	不在 `CONFIRMED_FIELDS`；T57 的 `recorded_in` 为 `-`，日后列出它的记录回填（ADR-0081 决策 27），批 2 的切换 PR 之前核对（DD-228）
+koine	OD-D172	recorded_in	照导入	不在 `CONFIRMED_FIELDS`；T57 的 `recorded_in` 为 `-`，日后列出它的记录回填（ADR-0081 决策 27），批 2 的切换 PR 之前核对（DD-228）
+koine	OD-D194	recorded_in	照导入	不在 `CONFIRMED_FIELDS`；T57 的 `recorded_in` 为 `-`，日后列出它的记录回填（ADR-0081 决策 27），批 2 的切换 PR 之前核对（DD-228）
+koine	OD-D199	recorded_in	照导入	不在 `CONFIRMED_FIELDS`；T57 的 `recorded_in` 为 `-`，日后列出它的记录回填（ADR-0081 决策 27），批 2 的切换 PR 之前核对（DD-228）
+koine	OD-D205	recorded_in	照导入	不在 `CONFIRMED_FIELDS`；T57 的 `recorded_in` 为 `-`，日后列出它的记录回填（ADR-0081 决策 27），批 2 的切换 PR 之前核对（DD-228）
+koine	OD-D208	recorded_in	照导入	不在 `CONFIRMED_FIELDS`；T57 的 `recorded_in` 为 `-`，日后列出它的记录回填（ADR-0081 决策 27），批 2 的切换 PR 之前核对（DD-228）
+koine	OD-D213	recorded_in	照导入	不在 `CONFIRMED_FIELDS`；T57 的 `recorded_in` 为 `-`，日后列出它的记录回填（ADR-0081 决策 27），批 2 的切换 PR 之前核对（DD-228）
+koine	OD-D228	recorded_in	照导入	不在 `CONFIRMED_FIELDS`；T57 的 `recorded_in` 为 `-`，日后列出它的记录回填（ADR-0081 决策 27），批 2 的切换 PR 之前核对（DD-228）
+koine	OD-D229	recorded_in	照导入	不在 `CONFIRMED_FIELDS`；T57 的 `recorded_in` 为 `-`，日后列出它的记录回填（ADR-0081 决策 27），批 2 的切换 PR 之前核对（DD-228）
+koine	OD-D237	recorded_in	照导入	不在 `CONFIRMED_FIELDS`；照 OD-D287 先列出者为记入处，页上记入格不同，批 2 的切换 PR 之前改页或照现状（DD-228）
+koine	OD-D239	recorded_in	照导入	不在 `CONFIRMED_FIELDS`；照 OD-D287 先列出者为记入处，页上记入格不同，批 2 的切换 PR 之前改页或照现状（DD-228）
+koine	OD-D240	recorded_in	照导入	不在 `CONFIRMED_FIELDS`；照 OD-D287 先列出者为记入处，页上记入格不同，批 2 的切换 PR 之前改页或照现状（DD-228）
+koine	OD-D241	recorded_in	照导入	不在 `CONFIRMED_FIELDS`；照 OD-D287 先列出者为记入处，页上记入格不同，批 2 的切换 PR 之前改页或照现状（DD-228）
+koine	OD-D243	recorded_in	照导入	不在 `CONFIRMED_FIELDS`；照 OD-D287 先列出者为记入处，页上记入格不同，批 2 的切换 PR 之前改页或照现状（DD-228）
+koine	OD-D246	recorded_in	照导入	不在 `CONFIRMED_FIELDS`；照 OD-D287 先列出者为记入处，页上记入格不同，批 2 的切换 PR 之前改页或照现状（DD-228）
+koine	OD-D247	recorded_in	照导入	不在 `CONFIRMED_FIELDS`；照 OD-D287 先列出者为记入处，页上记入格不同，批 2 的切换 PR 之前改页或照现状（DD-228）
+koine	OD-D254	recorded_in	照导入	不在 `CONFIRMED_FIELDS`；照 OD-D287 先列出者为记入处，页上记入格不同，批 2 的切换 PR 之前改页或照现状（DD-228）
+koine	DD-198	to_id	确认	确认文件 `c01-t00-confirmed.tsv`：`to_project` 为 kyto;kalyx，`to_id` 为 MD-38;CD-58（kyto 0.1 的 MD-38、kalyx 0.2 的 CD-58）
+kosmo	kosmo/0.2/F01/T04	wait	转该线	`koine/0.3/C01/T03` 的 D1 由 kosmo 线确认（DD-228）
+kosmo	OD-U06	tasks	转该线	`koine/0.3/C01/T03` 的 D1 由 kosmo 线确认（DD-228）
+kosmo	OD-U07	tasks	转该线	`koine/0.3/C01/T03` 的 D1 由 kosmo 线确认（DD-228）
+kosmo	OD-U09	tasks	转该线	`koine/0.3/C01/T03` 的 D1 由 kosmo 线确认（DD-228）
+krepi	OD-K02	tasks	转该线	`koine/0.3/C01/T04` 的 D1 由 krepi 线确认（DD-228）
+krepi	OD-K05	tasks	转该线	`koine/0.3/C01/T04` 的 D1 由 krepi 线确认（DD-228）
+krepi	OD-K08	tasks	转该线	`koine/0.3/C01/T04` 的 D1 由 krepi 线确认（DD-228）
+krepi	OD-K11	tasks	转该线	`koine/0.3/C01/T04` 的 D1 由 krepi 线确认（DD-228）
+krepi	OD-K29	tasks	转该线	`koine/0.3/C01/T04` 的 D1 由 krepi 线确认（DD-228）
+krepi	OD-K61	recorded_in	转该线	`koine/0.3/C01/T04` 的 D1 由 krepi 线确认（DD-228）
+krepi	OD-K59	recorded_in	转该线	`koine/0.3/C01/T04` 的 D1 由 krepi 线确认（DD-228）
+krepi	OD-K55	recorded_in	转该线	`koine/0.3/C01/T04` 的 D1 由 krepi 线确认（DD-228）
+krepi	OD-K54	recorded_in	转该线	`koine/0.3/C01/T04` 的 D1 由 krepi 线确认（DD-228）
+krepi	OD-K53	recorded_in	转该线	`koine/0.3/C01/T04` 的 D1 由 krepi 线确认（DD-228）
+krepi	OD-K52	recorded_in	转该线	`koine/0.3/C01/T04` 的 D1 由 krepi 线确认（DD-228）
+krepi	OD-K50	recorded_in	转该线	`koine/0.3/C01/T04` 的 D1 由 krepi 线确认（DD-228）
+krepi	OD-K49	recorded_in	转该线	`koine/0.3/C01/T04` 的 D1 由 krepi 线确认（DD-228）
+krepi	OD-K47	recorded_in	转该线	`koine/0.3/C01/T04` 的 D1 由 krepi 线确认（DD-228）
+krepi	OD-K45	recorded_in	转该线	`koine/0.3/C01/T04` 的 D1 由 krepi 线确认（DD-228）
+krepi	OD-K44	recorded_in	转该线	`koine/0.3/C01/T04` 的 D1 由 krepi 线确认（DD-228）
+krepi	OD-K43	recorded_in	转该线	`koine/0.3/C01/T04` 的 D1 由 krepi 线确认（DD-228）
+krepi	OD-K42	recorded_in	转该线	`koine/0.3/C01/T04` 的 D1 由 krepi 线确认（DD-228）
+krepi	OD-K41	recorded_in	转该线	`koine/0.3/C01/T04` 的 D1 由 krepi 线确认（DD-228）
+krepi	OD-K40	recorded_in	转该线	`koine/0.3/C01/T04` 的 D1 由 krepi 线确认（DD-228）
+krepi	OD-K39	recorded_in	转该线	`koine/0.3/C01/T04` 的 D1 由 krepi 线确认（DD-228）
+krepi	OD-K36	recorded_in	转该线	`koine/0.3/C01/T04` 的 D1 由 krepi 线确认（DD-228）
+krepi	KD-49	to_id	转该线	`koine/0.3/C01/T04` 的 D1 由 krepi 线确认（DD-228）
+krepi	KD-86	to_id	转该线	`koine/0.3/C01/T04` 的 D1 由 krepi 线确认（DD-228）
+krepi	KD-87	to_id	转该线	`koine/0.3/C01/T04` 的 D1 由 krepi 线确认（DD-228）
+krepi	KD-88	to_id	转该线	`koine/0.3/C01/T04` 的 D1 由 krepi 线确认（DD-228）
+krepi	KD-193	to_id	转该线	`koine/0.3/C01/T04` 的 D1 由 krepi 线确认（DD-228）
+krepi	KD-206	state	转该线	`koine/0.3/C01/T04` 的 D1 由 krepi 线确认（DD-228）
+krepi	krepi/0.1/F00/T00	start	转该线	`koine/0.3/C01/T04` 的 D1 由 krepi 线确认（DD-228）
+krepi	krepi/0.1/F00/T01	start	转该线	`koine/0.3/C01/T04` 的 D1 由 krepi 线确认（DD-228）
+krepi	krepi/0.1/F00/T02	start	转该线	`koine/0.3/C01/T04` 的 D1 由 krepi 线确认（DD-228）
+krepi	krepi/0.1/F00/T03	start	转该线	`koine/0.3/C01/T04` 的 D1 由 krepi 线确认（DD-228）
+krepi	krepi/0.1/F00/T06	start	转该线	`koine/0.3/C01/T04` 的 D1 由 krepi 线确认（DD-228）
+krepi	krepi/0.1/F00/T07	start	转该线	`koine/0.3/C01/T04` 的 D1 由 krepi 线确认（DD-228）
+krepi	krepi/0.1/F00/T08	start	转该线	`koine/0.3/C01/T04` 的 D1 由 krepi 线确认（DD-228）
+krepi	krepi/0.1/F01/T00	start	转该线	`koine/0.3/C01/T04` 的 D1 由 krepi 线确认（DD-228）
+krepi	krepi/0.1/F01/T01	start	转该线	`koine/0.3/C01/T04` 的 D1 由 krepi 线确认（DD-228）
+krepi	krepi/0.1/F01/T02	start	转该线	`koine/0.3/C01/T04` 的 D1 由 krepi 线确认（DD-228）
+krepi	krepi/0.1/F01/T03	start	转该线	`koine/0.3/C01/T04` 的 D1 由 krepi 线确认（DD-228）
+krepi	krepi/0.1/F01/T06	start	转该线	`koine/0.3/C01/T04` 的 D1 由 krepi 线确认（DD-228）
+krepi	krepi/0.1/F02/T00	start	转该线	`koine/0.3/C01/T04` 的 D1 由 krepi 线确认（DD-228）
+krepi	krepi/0.1/F02/T04	start	转该线	`koine/0.3/C01/T04` 的 D1 由 krepi 线确认（DD-228）
+krepi	krepi/0.1/F03/T07	start	转该线	`koine/0.3/C01/T04` 的 D1 由 krepi 线确认（DD-228）
+krepi	krepi/0.1/F03/T08	start	转该线	`koine/0.3/C01/T04` 的 D1 由 krepi 线确认（DD-228）
+krepi	krepi/0.1/F03/T09	start	转该线	`koine/0.3/C01/T04` 的 D1 由 krepi 线确认（DD-228）
+krepi	krepi/0.1/F04/T08	start	转该线	`koine/0.3/C01/T04` 的 D1 由 krepi 线确认（DD-228）
+krepi	krepi/0.1/V00/T00	start	转该线	`koine/0.3/C01/T04` 的 D1 由 krepi 线确认（DD-228）
+krepi	krepi/0.1/V00/T06	start	转该线	`koine/0.3/C01/T04` 的 D1 由 krepi 线确认（DD-228）
+krepi	krepi/0.1/V00/T09	start	转该线	`koine/0.3/C01/T04` 的 D1 由 krepi 线确认（DD-228）
+kyto	kyto/0.1/E00/T00	wait.reason	转该线	`koine/0.3/C01/T02` 的 D1 由 kyto 线确认（DD-228）
+kyto	kyto/0.1/E00/T01	wait.reason	转该线	`koine/0.3/C01/T02` 的 D1 由 kyto 线确认（DD-228）
+kyto	kyto/0.1/E00/T02	wait.reason	转该线	`koine/0.3/C01/T02` 的 D1 由 kyto 线确认（DD-228）
+kyto	kyto/0.1/E00/T03	wait.reason	转该线	`koine/0.3/C01/T02` 的 D1 由 kyto 线确认（DD-228）
+kyto	kyto/0.1/E00/T04	wait.reason	转该线	`koine/0.3/C01/T02` 的 D1 由 kyto 线确认（DD-228）
+kyto	kyto/0.1/M00/T01	wait	转该线	`koine/0.3/C01/T02` 的 D1 由 kyto 线确认（DD-228）
+kyto	OD-M03	recorded_in	转该线	`koine/0.3/C01/T02` 的 D1 由 kyto 线确认（DD-228）
+kyto	OD-M06	recorded_in	转该线	`koine/0.3/C01/T02` 的 D1 由 kyto 线确认（DD-228）
