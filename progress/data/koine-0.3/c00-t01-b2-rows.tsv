@@ -63,7 +63,7 @@ inventory	21	D3	向量与差异	sentence	-	unchanged	-	plans/kalyx.md:162	逐字
 inventory	22	D3	跨项目关系	sentence	-	unchanged	-	plans/kalyx.md:168	逐字相同
 inventory	23	D3	跨项目关系	sentence	-	unchanged	-	plans/kalyx.md:169	逐字相同
 inventory	24	D4	kalyx	project-row	-	checked	进行;IN PROGRESS;2026-11-06;—;kalyx	progress/README.md:10	只核对：与 koine#1116（koine@b0a5c84d）所写的一行逐字相同，各值同盘点所列与 c00-t00-b2-candidates.tsv 的 kalyx 各行
-inventory	25	D4	角色	role	-	written	`PF`（证明作者，A2 规格行的证明；规格作者可以就是任务会话，不另登）	plans/kalyx.md:71	ADR-0079 决策 6 的原文，在改写后的 no 20 一行之后
+inventory	25	D4	角色	role	-	written	`PF`（证明作者，A2 规格行的证明；规格作者可以就是任务会话，不另登），见 [ADR-0079](../docs/decisions/0079-koine-plan-page-columns.md) 决策 6。	plans/kalyx.md:71	ADR-0079 决策 6 的原文，在改写后的 no 20 一行之后
 inventory	90	D4	kalyx 1 第 4 点	consult	-	written	-	plans/kalyx.md:71	照写：角色一条；D4 计入（counted 为是）
 inventory	91	D4	kalyx 2 第 2 点	consult	-	written	-	plans/kalyx-0.2.md:354	照写：P0 移到表前的列表；D4 计入（counted 为是）
 inventory	92	D4	kalyx 5	consult	-	written	-	plans/kalyx-0.2.md:162	照写：40 格的首子句（difflist no 219–258，:162–:335）；D4 计入（counted 为是）
