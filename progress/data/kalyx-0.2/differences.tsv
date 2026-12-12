@@ -489,3 +489,4 @@ vectors/root_calls.tsv	real_substitute_neg_8_77	kalyx/0.2/F02/T02	-	ok -8	ok exp
 vectors/root_calls.tsv	real_substitute_neg_8_80	kalyx/0.2/F02/T02	c4	ok (-8)^(1/3)	NonIntegerExponent	-	-
 vectors/root_calls.tsv	real_substitute_neg_8_81	kalyx/0.2/F02/T02	c4	ok (-8)^(y)	NonIntegerExponent	-	-
 vectors/cli_cases.tsv	algebra/complex-root-rejects-index-past-the-roots	kalyx/0.2/F06/T02	c2	InvalidBinding	OutsideDomain	-	-
+vectors/cli_cases.tsv	equations/interval-rejects-closed-infinite-endpoint	kalyx/0.2/F07/T00	-	InvalidInterval	unmappable (interval 0 inf [])	CD-66	-
