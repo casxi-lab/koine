@@ -221,29 +221,29 @@
   <text class="ts" id="sv-caption-2" x="249.5" y="173.44" text-anchor="start">front face at left</text>
   </g>
   <text class="th" x="166.5" y="4.6">Candidate A: S1 Pouch uConsole (1:1 mm)</text>
-  <text class="tleg" x="167" y="11">Focus E60RA-I-MW560-N (6.0in, no-touch)</text>
-  <text class="tleg" x="167" y="13.25">Snaptron Dome/Overlay; 2x LP906090JH</text>
-  <text class="tleg" x="167" y="15.5">Target &lt;=20 mm (16.89 mm, diff -3.11)</text>
+  <text class="tleg" x="170" y="11">Focus E60RA-I-MW560-N (6.0in, no-touch)</text>
+  <text class="tleg" x="170" y="13.25">Snaptron Dome/Overlay; 2x LP906090JH</text>
+  <text class="tleg" x="170" y="15.5">Target &lt;=20 mm (16.89 mm, diff -3.11)</text>
   <g id="legend">
-  <text class="tlegh" x="167" y="19.5">Legend (1:1 mm, 100%)</text>
-  <text class="tleg" x="167" y="21.75">solid black: outline, screen, keys</text>
-  <text class="tleg" x="167" y="24">grey dashed: carrier, power, door</text>
-  <text class="tleg" x="167" y="26.25">red dashed: CM5 55x40 (underside)</text>
-  <text class="tleg" x="167" y="28.5">orange tint: passive TIM thermal</text>
-  <text class="tleg" x="167" y="30.75">surface to metal back (no vent)</text>
-  <text class="tleg" x="167" y="33">purple box: reserved fan header</text>
-  <text class="tleg" x="167" y="35.25">green dashed: battery bay &amp; cells</text>
-  <text class="tleg" x="167" y="37.5">blue dash-dot: +4x5 keypad var.</text>
-  <text class="tleg" x="167" y="39.75">orange (ref): F5 R53.3, M95 R68.7,</text>
-  <text class="tleg" x="167" y="42">grip R18, grip band 96 mm</text>
-  <text class="tleg" x="167" y="44.25">Wall 1.5 mm; passive TIM (no fan)</text>
-  <text class="tleg" x="167" y="46.5">DWC2 est: 26.54 mm; 0 keys clipped</text>
-  <text class="tleg" x="167" y="48.75">Touch -CA (+2.08): 18.97 mm &lt;=20</text>
+  <text class="tlegh" x="170" y="19.5">Legend (1:1 mm, 100%)</text>
+  <text class="tleg" x="170" y="21.75">solid black: outline, screen, keys</text>
+  <text class="tleg" x="170" y="24">grey dashed: carrier, power, door</text>
+  <text class="tleg" x="170" y="26.25">red dashed: CM5 55x40 (underside)</text>
+  <text class="tleg" x="170" y="28.5">orange tint: passive TIM thermal</text>
+  <text class="tleg" x="170" y="30.75">surface to metal back (no vent)</text>
+  <text class="tleg" x="170" y="33">purple box: reserved fan header</text>
+  <text class="tleg" x="170" y="35.25">green dashed: battery bay &amp; cells</text>
+  <text class="tleg" x="170" y="37.5">blue dash-dot: +4x5 keypad var.</text>
+  <text class="tleg" x="170" y="39.75">orange (ref): F5 R53.3, M95 R68.7,</text>
+  <text class="tleg" x="170" y="42">grip R18, grip band 96 mm</text>
+  <text class="tleg" x="170" y="44.25">Wall 1.5 mm; passive TIM (no fan)</text>
+  <text class="tleg" x="170" y="46.5">DWC2 est: 26.54 mm; 0 keys clipped</text>
+  <text class="tleg" x="170" y="48.75">Touch -CA (+2.08): 18.97 mm &lt;=20</text>
   </g>
-  <text class="tleg" x="167" y="148">Flat slab: 16.89 mm (&lt;=20, -3.11)</text>
-  <text class="tleg" x="167" y="150.25">Scr: 1.5+2.35+1.5+1.6+7.44+1+1.5=16.89</text>
-  <text class="tleg" x="167" y="152.5">Bat: 3.2+0.5+10.7(9.7+1)+1.5=15.90</text>
-  <text class="tleg" x="167" y="154.75">Thermal: CM5 backplate behind screen</text>
+  <text class="tleg" x="170" y="148">Flat slab: 16.89 mm (&lt;=20, -3.11)</text>
+  <text class="tleg" x="170" y="150.25">Scr: 1.5+2.35+1.5+1.6+7.44+1+1.5=16.89</text>
+  <text class="tleg" x="170" y="152.5">Bat: 3.2+0.5+10.7(9.7+1)+1.5=15.90</text>
+  <text class="tleg" x="170" y="154.75">Thermal: CM5 backplate behind screen</text>
   <g id="scale-bar">
   <line id="scale-100" x1="169" y1="185.5" x2="269" y2="185.5" stroke="#000" stroke-width="0.4"/>
   <line x1="169" y1="185.5" x2="169" y2="183.5" stroke="#000" stroke-width="0.25"/>
