@@ -1,6 +1,6 @@
 # kyto 0.1 阶段：当前状态
 
-- 更新时间：2026-12-11（America/Los_Angeles）。
+- 更新时间：2026-12-12（America/Los_Angeles）。
 - 范围、依赖、完成判据与 [推进队列](../../plans/kyto-0.1.md#推进队列) 见 [0.1 阶段计划](../../plans/kyto-0.1.md)；项目总则、护栏子集与评审分级见 [kyto 交付计划](../../plans/kyto.md)；0.1 之后的范围见 [目标全集](../../plans/kyto-target-scope.md)。
 - 规则：状态值的含义见 [跟踪约定](../../docs/governance/tracking.md#工作状态与验证结果)，开工、停止与记录规则见 [任务边界与防扩张规则](../../docs/governance/task-scoping.md)。状态行第 4 列不超过 300 个字符：任务行只写判据勾选、批次、阻塞与链接，叙述放在历史记录；里程碑行的工作状态、验证结果与说明由任务行推出，写法见 [文档元数据](../../docs/governance/metadata.md#计划与状态页的表) 的“状态行”一条。在 ADR 判据上等负责人决定的任务占活动位（见推进队列）。
 
@@ -31,7 +31,7 @@
 | kyto/0.1/E00/T03 | BLOCKED | NOT RUN | D1–D4 勾选；[提案](../../docs/proposals/kyto-screen-clamshell.md) koine#498（main `1b4fa24a`）；PR 用 1/2；D5 等翻盖形态 ADR（`kyto/0.1/M00/T02` D4）合入，不在活动位；[开工](../history/kyto/2026-11-18-e00-t03-start.md)、[停止记录](../history/kyto/2026-11-18-e00-t03-stop.md) |
 | kyto/0.1/E00/T04 | BLOCKED | NOT RUN | D1–D4 勾选；[提案](../../docs/proposals/kyto-keyboard-clamshell.md) koine#500（main `e96a6dbb`）；PR 用 1/2；D5 等翻盖形态 ADR 合入，不在活动位；D6 含 MD-18、MD-25 的两句；[开工](../history/kyto/2026-11-18-e00-t04-start.md)、[停止记录](../history/kyto/2026-11-18-e00-t04-stop.md) |
 | kyto/0.1/M00/T00 | COMPLETE | PASS | D1–D6 勾选；kyto #14（main `2736a16`）；PR 3/4；[开工](../history/kyto/2026-11-15-m00-t00-start.md)、[批 1](../history/kyto/2026-11-15-m00-t00-batch1.md)、[批 2](../history/kyto/2026-11-15-m00-t00-batch2.md)、[决策](../history/kyto/2026-11-15-m00-t00-decision.md)、[关闭](../history/kyto/2026-11-15-m00-t00-close.md) |
-| kyto/0.1/M00/T01 | IN PROGRESS | NOT RUN | D1、D2 勾选；[提案](../../docs/proposals/kyto-form-landscape.md)（批 2 koine#1174）；PR 用 2/4；[开工](../history/kyto/2026-11-19-m00-t01-start.md)、[批 1](../history/kyto/2026-11-22-m00-t01-batch1.md)、[停止](../history/kyto/2026-11-23-m00-t01-stop.md)、[批 2](../history/kyto/2026-12-11-m00-t01-batch2.md) |
+| kyto/0.1/M00/T01 | IN PROGRESS | NOT RUN | D1、D2 重开待批 3；[提案](../../docs/proposals/kyto-form-landscape.md)；PR 用 2/5；[开工](../history/kyto/2026-11-19-m00-t01-start.md)、[批 1](../history/kyto/2026-11-22-m00-t01-batch1.md)、[批 2](../history/kyto/2026-12-11-m00-t01-batch2.md)、[计划变更](../history/kyto/2026-12-12-m00-t01-form-v3-plan-change.md) |
 | kyto/0.1/M00/T02 | PLANNED | NOT RUN | 未开工；翻盖形态；D1 所等的翻盖产品屏、翻盖键盘与电源三份提案都已合入（电源的软包补充 koine#598）；D3 的纸模由负责人或其指定的人制作；开工记录处置 ADR-0050 决策 5 与 kosmo 像素宽高比的输入 |
 
 ## 下一步
@@ -39,7 +39,7 @@
 按 [推进队列](../../plans/kyto-0.1.md#推进队列) 投影（TS-17）；活动位是队列中前 N 个可执行条目。
 
 1. `kyto/0.1/H01/T00`（活动，未开工）：本批判据待开工记录；剩余预算 M，≤2 PR，用 0。
-2. `kyto/0.1/M00/T01`（活动，已开工）：批 3，D3；剩余预算 M，≤4 PR，用 2。
+2. `kyto/0.1/M00/T01`（活动，已开工）：批 3，D1、D2；剩余预算 M，≤5 PR，用 2。
 3. `kyto/0.1/M00/T02`（活动，未开工）：本批判据待开工记录；剩余预算 M，≤3 PR，用 0。
 
 ## 样件登记
@@ -70,6 +70,7 @@
 | OD-M04 | 2026-11-22 | 横握的屏放宽到 5–7.3″（推荐项为 5–7.0″）；`kyto/0.1/E00/T00` 另加 7″ 一档的第二份补充，≤3 个（推荐项为补充仍 ≤3 个、腾出 1 个名额给 7″）；ADR 与计划变更同一 PR，级 0（第 112 批） | [ADR-0061](../../docs/decisions/0061-kyto-landscape-screen-range.md)；[7″ 补充的计划变更记录](../history/kyto/2026-11-22-landscape-7in-plan-change.md) |
 | OD-M05 | 2026-11-23 | `kyto/0.1/E00/T00` 第二份补充的候选放宽到 ≤5 个（第 121 批推荐项为替换 E70GA、仍 ≤3 个；第 122 批推荐项为 ≤4 个）；EastRising ER-TFT6.95-1 作第 4 个候选，CDTech S070BWX86EP 作第 5 个（第 123 批，推荐项为第 5 个名额空着）（第 121–123 批） | [ADR-0062](../../docs/decisions/0062-kyto-second-screen-supplement-count.md)；[候选数的计划变更记录](../history/kyto/2026-11-23-supplement2-count-plan-change.md) |
 | OD-M06 | 2026-11-28 | koine 会话为 `koine/0.2/G00/T02` 批 2 所作的征询与转告（行号引文的写法，koine 的 OD-D93 选 (a)）：kyto 目标研究共用约定的“内部引用”两处与 8 份研究页首照 (a) 改，由 kyto 线开级 0 文档 PR；负责人 2026-11-28 经提问选“像 kosmo 一样现在改”（推荐项为登一条 MD，随批 3 记录 PR）（第 130 批） | [答复记录](../history/kyto/2026-11-28-koine-g00-t02-reply.md) |
+| OD-M07 | 2026-12-12 | `kyto/0.1/M00/T01` 三候选 v3 造型定调：三候选统一取 7.0″ 屏与穹顶片键盘，A 改 17.16 mm L 形双软包全平板，B 改双排 21700 满下半背壳（27.60 mm），C 改 11.5 mm 矩形下壳＋15° 仰角 90° 顶折三角上罩（37.56 mm，超 29 mm 记代价），B/C 以 21700 主画图、文字对照 18650；重开批 2 后 D1、D2，预算 ≤4→≤5 PR（第 166–168 批） | [v3 造型的计划变更记录](../history/kyto/2026-12-12-m00-t01-form-v3-plan-change.md) |
 
 ## 发现登记
 
