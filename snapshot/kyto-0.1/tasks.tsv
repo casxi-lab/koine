@@ -4,8 +4,8 @@ kyto/0.1/E00/T01	BLOCKED	NOT RUN	-	2	-	-	stopped	-	—	否	-	-	1235
 kyto/0.1/E00/T02	BLOCKED	NOT RUN	-	2	-	-	stopped	-	—	否	-	-	1237
 kyto/0.1/E00/T03	BLOCKED	NOT RUN	-	1	-	-	stopped	-	—	否	-	-	1239
 kyto/0.1/E00/T04	BLOCKED	NOT RUN	-	1	-	-	stopped	-	—	否	-	-	1241
-kyto/0.1/H00/T00	IN PROGRESS	NOT RUN	生效	4	-	-	-	-	-	是	-	-	1296
-kyto/0.1/H00/T01	PLANNED	NOT RUN	-	3	-	-	-	-	-	否	-	-	0
+kyto/0.1/H00/T00	IN PROGRESS	NOT RUN	生效	4	-	-	-	-	-	是	D1;D2;D3;D4;D5;D6	-	1630
+kyto/0.1/H00/T01	BLOCKED	NOT RUN	生效	3	-	-	not-in-slot	-	-	否	-	-	1634
 kyto/0.1/H00/T02	PLANNED	NOT RUN	-	3	-	-	-	-	-	否	-	-	0
 kyto/0.1/H00/T03	PLANNED	NOT RUN	-	3	-	-	-	-	-	否	-	-	0
 kyto/0.1/H01/T00	PLANNED	NOT RUN	-	-	-	-	-	-	-	否	-	-	0
