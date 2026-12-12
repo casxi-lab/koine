@@ -1,0 +1,352 @@
+no	criterion	counted	part	location	key	current	planned	source	batch	note
+1	D3	否	page	plans/kosmo-0.2.md:1	plans/kosmo-0.2.md	UNMIGRATED_PAGES：-	当前阶段 0.2 的阶段计划，2026-12-09 实例化时已照 ADR-0079 写：推进队列表头 `位次|Task ID|检查点|目标`（T04 的 kosmo 变体），P0 已在表前的列表，不设预留列，没有前提、不设前提表（决策 7–9）；22 个预算格中 3 格的上限照原文写 `1`，差异清单为 (c)，引 DD-293、不改；讲线数、活动位数与前提位置的句子都已合 ADR-0079（sentence 行都不改）；不在 UNMIGRATED_PAGES，开工提交上整页全判为 0；批 2 核对本页改动为 0	任务行 D1、D3	2	-
+2	D3	否	page	plans/kosmo.md:1	plans/kosmo.md	UNMIGRATED_PAGES：-	“任务行与执行”一节的“线数”“跨项目登记与参与行”两条、分配规则第 1 条与“兼容与移植仓库”一条中讲线数、活动位数与前提位置的句子照 ADR-0079 决策 2、4、8、14、15 改写，“线数”一条之后加“角色”一条（决策 6）；版本表的“同上”不在任务行内，不改	任务行 D1、D3	2	-
+3	D4	否	page	plans/kosmo-target-scope.md:1	plans/kosmo-target-scope.md	UNMIGRATED_PAGES：L02、L07	代码目录（L02 197 行）与拆分的代码（L07 100 行）照 S03：L02 照读，L07 改 1 行（S07 的 0.6 一段，候选，kosmo 确认），差异清单 (a) 1 行（S07 的版本）随之读出；`:542`、`:647` 的复核一句与 `:642` 的“由 kosmo 的线执行”在批 2 改（附表 :54，scope-text 行）；代码的落点、条目的状态与前提的含义不改；批 3 同一 PR 从 UNMIGRATED_PAGES 删去本页，批 3 期间 kosmo 不改 L02、L07	任务行 D1、D4	3	-
+4	D3	否	structure	plans/kosmo-0.2.md:441	推进队列表头	| 位次 | Task ID | 检查点 | 目标 |	表头不变：0.2 实例化时已照 ADR-0079 写，`位次|Task ID|检查点|目标`（T04 的 kosmo 变体，决策 9 不设预留列）；P0 已在表前的列表（决策 7）；0.1 的 P0、P1 与“P1 先于 P0 合入”一句在已关闭的页上，不迁；本页不改	metadata.md T04；kosmo 0.2 实例化记录 progress/history/kosmo/2026-12-09-0.2-instantiation.md；g00-t02-b2-consult.tsv:39	2	位次、Task ID、检查点与目标逐行相同（D3 的脚本核对）
+5	D3	否	sentence	plans/kosmo-0.2.md:99	版本检查点	活动位	不改	ADR-0079 决策 5、14、15	-	“核对与记录”一条“不占活动位”：0.2 实例化时已不写持有活动任务的会话（附表 :50 所说 0.1 的写法），照旧
+6	D3	否	sentence	plans/kosmo-0.2.md:169	跨项目登记在交付行内	写在判据里	不改	ADR-0079 决策 5、14、15	-	跨项目登记的“期限写在判据里”：讲期限，不讲前提的位置（决策 8 只管前提），照旧
+7	D3	否	sentence	plans/kosmo-0.2.md:187	决策、等待与合并	活动位	不改	ADR-0079 决策 5、14、15	-	“决策的等待”占住活动位：照交付计划与读法表，合 ADR-0079 决策 3
+8	D3	否	sentence	plans/kosmo-0.2.md:423	推进队列	前 3 个;活动位	不改	ADR-0079 决策 5、14、15	-	推进队列导言已写前 N 个（N=3，OD-U116；不设“活动位数”一节，取初值 3）与“不设线”，合决策 1、2
+9	D3	否	sentence	plans/kosmo-0.2.md:425	推进队列	活动位	不改	ADR-0079 决策 5、14、15	-	表前的计划变更“不占活动位”：决策 7 的写法
+10	D3	否	sentence	plans/kosmo-0.2.md:429	推进队列	活动位	不改	ADR-0079 决策 5、14、15	-	“等待”一条占住活动位：同第 187 行
+11	D3	否	sentence	plans/kosmo-0.2.md:431	推进队列	活动位	不改	ADR-0079 决策 5、14、15	-	“走法”第 1 项：按 N=3 写的活动位推演，不讲线
+12	D3	否	sentence	plans/kosmo-0.2.md:432	推进队列	活动位	不改	ADR-0079 决策 5、14、15	-	“走法”第 2 项：同上
+13	D3	否	sentence	plans/kosmo-0.2.md:433	推进队列	活动位	不改	ADR-0079 决策 5、14、15	-	“走法”第 3 项：同上
+14	D3	否	sentence	plans/kosmo-0.2.md:434	推进队列	活动位	不改	ADR-0079 决策 5、14、15	-	“走法”第 4 项：同上
+15	D3	否	sentence	plans/kosmo-0.2.md:436	推进队列	活动位	不改	ADR-0079 决策 5、14、15	-	“走法”第 6 项：同上
+16	D3	否	sentence	plans/kosmo-0.2.md:438	推进队列	活动位	不改	ADR-0079 决策 5、14、15	-	“挤出”一条：讲活动位与 TS-18，不讲线
+17	D3	否	sentence	plans/kosmo-0.2.md:439	推进队列	活动位	不改	ADR-0079 决策 5、14、15	-	“计划变更的检查”中的“活动位核对”：照交付计划的同名一条
+18	D3	否	sentence	plans/kosmo.md:85	仓库内部布局与拆仓触发	kosmo 的线	改写	ADR-0079 决策 5、14、15	2	“兼容与移植仓库”一条“由 kosmo 的线执行”改为“是 kosmo 的任务，占 kosmo 的活动位，由任务会话做”（决策 15 对 ADR-0033 决策 30 的读法；附表 :47）
+19	D3	否	sentence	plans/kosmo.md:148	分配规则	写在判据里;活动位	改写	ADR-0079 决策 5、14、15	2	分配规则第 1 条“跨项目前提写在判据里”改为写在该版阶段计划 `## 依赖` 一节的前提表（T06），“未满足时记 BLOCKED 并离开活动位”照留（决策 8；附表 :48）
+20	D3	否	sentence	plans/kosmo.md:175	任务行与执行	kosmo 的线;另持;开第 2 条线;条线;活动位;线数	改写	ADR-0079 决策 5、14、15	2	“线数”一条改为“活动位数”一条：前 N 个可执行条目（N 由负责人定、登在状态页，初值 3，决策 2），任务会话与项目会话（决策 4、5）；至多 1 条线、另持、“不占它们的线”删去（决策 14、15）；配对两版的复核一句照决策 15 的原文写；条名与写法是候选，kosmo 确认（附表 :49）
+21	D3	否	sentence	plans/kosmo.md:176	任务行与执行	活动位	不改	ADR-0079 决策 5、14、15	-	“决策、会签与参与的等待”占住活动位：合 ADR-0079 决策 3 与读法表，照旧
+22	D3	否	sentence	plans/kosmo.md:177	任务行与执行	写在判据里;活动位	改写	ADR-0079 决策 5、14、15	2	“跨项目登记与参与行”一条“跨项目前提……写在判据里，不写进依赖列”改为写在前提表（T06），其余照旧（决策 8；附表 :48）
+23	D3	否	sentence	plans/kosmo.md:187	任务行与执行	活动位	不改	ADR-0079 决策 5、14、15	-	“活动位核对”一条：已照 ADR-0079 写（2026-12-08 的 kosmo 计划变更），照旧
+24	D4	否	project-row	progress/README.md:11	kosmo	总览项目表现有一行	Project=casξ · kosmo，状态=进行，工作状态=批 2 在其 head 上照第一个链接推出，台账生效表中为“台账”的写 `见台账`（T16），日期=2026-11-08，继任=—，仓库=kosmo，当前权威记录=原格；本行由 `koine/0.3/C00/T00` 批 2（koine#1116，已合并为 koine@b0a5c84d）写，本任务只核对：开工提交上进度总览 kosmo 一行与上列各值相同，批 2 在其 head 上再核	开工提交上进度总览已是该行（progress/README.md:11，koine#1116 合入）；立项记录 progress/history/kosmo/2026-11-08-founding.md；g00-t02-b2-consult.tsv:44	2	kosmo 项目会话已确认（2026-12-10 答复，C00/T00 的盘点 no 79）
+25	D4	否	role	plans/kosmo.md:175	角色	无此条	“任务行与执行”一节在改写后的“活动位数”一条之后加“- **角色**：无（[ADR-0079](../docs/decisions/0079-koine-plan-page-columns.md) 决策 6）。”，同 koine、kyto 交付计划的写法	ADR-0079 决策 6；g00-t02-b2-consult.tsv:46；g00-t02-b2-session-consult.tsv:29	2	-
+26	D4	否	proposal	docs/proposals/kosmo-display-stack.md:1	kosmo-display-stack.md	task=kosmo/0.1/F04/T02;batch=1;criteria=[D1, D2, D3];status=open	差异清单 第 195 行（batch，c）、第 196 行（criteria，c）、第 197 行（decided_by，c）：kosmo 项目会话定哪边对，只改头	0.2 的 DD-168	2	-
+27	D4	是	scope-row	plans/kosmo-target-scope.md:84	L02 S01	0.1、0.4、0.8、1.0	照文法读出，写法不改	g00-t00-three-cells-rows.tsv forms=LD02;ST05	3	落点、实例化状态与前提的含义不改（ADR-0075 决策 9）
+28	D4	是	scope-row	plans/kosmo-target-scope.md:85	L02 S02	0.1	照文法读出，写法不改	g00-t00-three-cells-rows.tsv forms=LD01;ST05	3	落点、实例化状态与前提的含义不改（ADR-0075 决策 9）
+29	D4	是	scope-row	plans/kosmo-target-scope.md:86	L02 S03	0.1、0.4	照文法读出，写法不改	g00-t00-three-cells-rows.tsv forms=LD02;ST05	3	落点、实例化状态与前提的含义不改（ADR-0075 决策 9）
+30	D4	是	scope-row	plans/kosmo-target-scope.md:87	L02 S04	0.1、0.4、0.5	照文法读出，写法不改	g00-t00-three-cells-rows.tsv forms=LD02;ST05	3	落点、实例化状态与前提的含义不改（ADR-0075 决策 9）
+31	D4	是	scope-row	plans/kosmo-target-scope.md:88	L02 S05	0.1、0.5	照文法读出，写法不改	g00-t00-three-cells-rows.tsv forms=LD02;ST05	3	落点、实例化状态与前提的含义不改（ADR-0075 决策 9）
+32	D4	是	scope-row	plans/kosmo-target-scope.md:89	L02 S06	0.2、0.7	照文法读出，写法不改	g00-t00-three-cells-rows.tsv forms=LD02;ST05	3	落点、实例化状态与前提的含义不改（ADR-0075 决策 9）
+33	D4	是	scope-row	plans/kosmo-target-scope.md:90	L02 S07	0.1、0.4、0.5、0.6	差异清单 (a) 行（版本，旧读法 0.1、0.4、0.5、0.6；字段为空，因为拆分的代码 L07 S07 一行读不出）由 L07 S07 一行的改写了结，本行文字不改；批 3 的 D5 核对字段的版本等于 inferred	g00-t00-three-cells-rows.tsv forms=LD02;ST05	3	落点、实例化状态与前提的含义不改（ADR-0075 决策 9）
+34	D4	是	scope-row	plans/kosmo-target-scope.md:91	L02 S08	0.2、0.4、0.5、0.6	照文法读出，写法不改	g00-t00-three-cells-rows.tsv forms=LD02;ST05	3	落点、实例化状态与前提的含义不改（ADR-0075 决策 9）
+35	D4	是	scope-row	plans/kosmo-target-scope.md:92	L02 S09	0.2、0.4、0.5	照文法读出，写法不改	g00-t00-three-cells-rows.tsv forms=LD02;ST05	3	落点、实例化状态与前提的含义不改（ADR-0075 决策 9）
+36	D4	是	scope-row	plans/kosmo-target-scope.md:93	L02 S10	0.2、0.4、0.5、0.6	照文法读出，写法不改	g00-t00-three-cells-rows.tsv forms=LD02;ST05	3	落点、实例化状态与前提的含义不改（ADR-0075 决策 9）
+37	D4	是	scope-row	plans/kosmo-target-scope.md:94	L02 S11	0.8	照文法读出，写法不改	g00-t00-three-cells-rows.tsv forms=LD01;ST05	3	落点、实例化状态与前提的含义不改（ADR-0075 决策 9）
+38	D4	是	scope-row	plans/kosmo-target-scope.md:95	L02 S12	0.2、0.5、0.8	照文法读出，写法不改	g00-t00-three-cells-rows.tsv forms=LD02;ST05	3	落点、实例化状态与前提的含义不改（ADR-0075 决策 9）
+39	D4	是	scope-row	plans/kosmo-target-scope.md:96	L02 S13	0.2、0.4、0.5、0.8、1.0 之后	照文法读出，写法不改	g00-t00-three-cells-rows.tsv forms=LD02;LD03;ST05	3	落点、实例化状态与前提的含义不改（ADR-0075 决策 9）
+40	D4	是	scope-row	plans/kosmo-target-scope.md:97	L02 S14	0.2、0.4、0.8	照文法读出，写法不改	g00-t00-three-cells-rows.tsv forms=LD02;ST05	3	落点、实例化状态与前提的含义不改（ADR-0075 决策 9）
+41	D4	是	scope-row	plans/kosmo-target-scope.md:98	L02 S15	0.2、0.5	照文法读出，写法不改	g00-t00-three-cells-rows.tsv forms=LD02;ST05	3	落点、实例化状态与前提的含义不改（ADR-0075 决策 9）
+42	D4	是	scope-row	plans/kosmo-target-scope.md:99	L02 S16	0.1、0.2	照文法读出，写法不改	g00-t00-three-cells-rows.tsv forms=LD02;ST05	3	落点、实例化状态与前提的含义不改（ADR-0075 决策 9）
+43	D4	是	scope-row	plans/kosmo-target-scope.md:100	L02 S17	0.2、0.4、0.5	照文法读出，写法不改	g00-t00-three-cells-rows.tsv forms=LD02;ST05	3	落点、实例化状态与前提的含义不改（ADR-0075 决策 9）
+44	D4	是	scope-row	plans/kosmo-target-scope.md:101	L02 S18	0.2	照文法读出，写法不改	g00-t00-three-cells-rows.tsv forms=LD01;ST05	3	落点、实例化状态与前提的含义不改（ADR-0075 决策 9）
+45	D4	是	scope-row	plans/kosmo-target-scope.md:109	L02 K01	0.1、0.4	照文法读出，写法不改	g00-t00-three-cells-rows.tsv forms=LD02;ST05	3	落点、实例化状态与前提的含义不改（ADR-0075 决策 9）
+46	D4	是	scope-row	plans/kosmo-target-scope.md:110	L02 K02	0.1、0.4、0.5、0.6	照文法读出，写法不改	g00-t00-three-cells-rows.tsv forms=LD02;ST05	3	落点、实例化状态与前提的含义不改（ADR-0075 决策 9）
+47	D4	是	scope-row	plans/kosmo-target-scope.md:111	L02 K03	0.1、0.4	照文法读出，写法不改	g00-t00-three-cells-rows.tsv forms=LD02;ST05	3	落点、实例化状态与前提的含义不改（ADR-0075 决策 9）
+48	D4	是	scope-row	plans/kosmo-target-scope.md:112	L02 K04	0.1、0.4、0.5	照文法读出，写法不改	g00-t00-three-cells-rows.tsv forms=LD02;ST05	3	落点、实例化状态与前提的含义不改（ADR-0075 决策 9）
+49	D4	是	scope-row	plans/kosmo-target-scope.md:113	L02 K05	0.1、0.4、0.5、0.6	照文法读出，写法不改	g00-t00-three-cells-rows.tsv forms=LD02;ST05	3	落点、实例化状态与前提的含义不改（ADR-0075 决策 9）
+50	D4	是	scope-row	plans/kosmo-target-scope.md:114	L02 K06	0.1、0.2	照文法读出，写法不改	g00-t00-three-cells-rows.tsv forms=LD02;ST05	3	落点、实例化状态与前提的含义不改（ADR-0075 决策 9）
+51	D4	是	scope-row	plans/kosmo-target-scope.md:115	L02 K07	0.1	照文法读出，写法不改	g00-t00-three-cells-rows.tsv forms=LD01;ST05	3	落点、实例化状态与前提的含义不改（ADR-0075 决策 9）
+52	D4	是	scope-row	plans/kosmo-target-scope.md:116	L02 K08	0.1、0.2、0.5、0.6	照文法读出，写法不改	g00-t00-three-cells-rows.tsv forms=LD02;ST05	3	落点、实例化状态与前提的含义不改（ADR-0075 决策 9）
+53	D4	是	scope-row	plans/kosmo-target-scope.md:117	L02 K09	0.2、0.5、1.0 之后	照文法读出，写法不改	g00-t00-three-cells-rows.tsv forms=LD02;LD03;ST05	3	落点、实例化状态与前提的含义不改（ADR-0075 决策 9）
+54	D4	是	scope-row	plans/kosmo-target-scope.md:118	L02 K10	0.2、0.8、1.0 之后	照文法读出，写法不改	g00-t00-three-cells-rows.tsv forms=LD02;LD03;ST05	3	落点、实例化状态与前提的含义不改（ADR-0075 决策 9）
+55	D4	是	scope-row	plans/kosmo-target-scope.md:126	L02 W01	0.1	照文法读出，写法不改	g00-t00-three-cells-rows.tsv forms=LD01;ST05	3	落点、实例化状态与前提的含义不改（ADR-0075 决策 9）
+56	D4	是	scope-row	plans/kosmo-target-scope.md:127	L02 W02	0.1	照文法读出，写法不改	g00-t00-three-cells-rows.tsv forms=LD01;ST05	3	落点、实例化状态与前提的含义不改（ADR-0075 决策 9）
+57	D4	是	scope-row	plans/kosmo-target-scope.md:128	L02 W03	0.1、0.2	照文法读出，写法不改	g00-t00-three-cells-rows.tsv forms=LD02;ST05	3	落点、实例化状态与前提的含义不改（ADR-0075 决策 9）
+58	D4	是	scope-row	plans/kosmo-target-scope.md:129	L02 W04	0.1、0.2	照文法读出，写法不改	g00-t00-three-cells-rows.tsv forms=LD02;ST05	3	落点、实例化状态与前提的含义不改（ADR-0075 决策 9）
+59	D4	是	scope-row	plans/kosmo-target-scope.md:130	L02 W05	0.2、0.5	照文法读出，写法不改	g00-t00-three-cells-rows.tsv forms=LD02;ST05	3	落点、实例化状态与前提的含义不改（ADR-0075 决策 9）
+60	D4	是	scope-row	plans/kosmo-target-scope.md:131	L02 W06	0.1、0.2、1.0	照文法读出，写法不改	g00-t00-three-cells-rows.tsv forms=LD02;ST05	3	落点、实例化状态与前提的含义不改（ADR-0075 决策 9）
+61	D4	是	scope-row	plans/kosmo-target-scope.md:132	L02 W07	0.1、0.2	照文法读出，写法不改	g00-t00-three-cells-rows.tsv forms=LD02;ST05	3	落点、实例化状态与前提的含义不改（ADR-0075 决策 9）
+62	D4	是	scope-row	plans/kosmo-target-scope.md:133	L02 W08	0.1、1.0、1.0 之后	照文法读出，写法不改	g00-t00-three-cells-rows.tsv forms=LD02;LD03;ST05	3	落点、实例化状态与前提的含义不改（ADR-0075 决策 9）
+63	D4	是	scope-row	plans/kosmo-target-scope.md:134	L02 W09	0.1、0.2、0.4	照文法读出，写法不改	g00-t00-three-cells-rows.tsv forms=LD02;ST05	3	落点、实例化状态与前提的含义不改（ADR-0075 决策 9）
+64	D4	是	scope-row	plans/kosmo-target-scope.md:135	L02 W10	0.2、0.4	照文法读出，写法不改	g00-t00-three-cells-rows.tsv forms=LD02;ST05	3	落点、实例化状态与前提的含义不改（ADR-0075 决策 9）
+65	D4	是	scope-row	plans/kosmo-target-scope.md:136	L02 W11	0.2、0.4、0.5	照文法读出，写法不改	g00-t00-three-cells-rows.tsv forms=LD02;ST05	3	落点、实例化状态与前提的含义不改（ADR-0075 决策 9）
+66	D4	是	scope-row	plans/kosmo-target-scope.md:137	L02 W12	0.4、0.5	照文法读出，写法不改	g00-t00-three-cells-rows.tsv forms=LD02;ST05	3	落点、实例化状态与前提的含义不改（ADR-0075 决策 9）
+67	D4	是	scope-row	plans/kosmo-target-scope.md:138	L02 W13	0.1、0.4	照文法读出，写法不改	g00-t00-three-cells-rows.tsv forms=LD02;ST05	3	落点、实例化状态与前提的含义不改（ADR-0075 决策 9）
+68	D4	是	scope-row	plans/kosmo-target-scope.md:139	L02 W14	0.1、0.4	照文法读出，写法不改	g00-t00-three-cells-rows.tsv forms=LD02;ST05	3	落点、实例化状态与前提的含义不改（ADR-0075 决策 9）
+69	D4	是	scope-row	plans/kosmo-target-scope.md:140	L02 W15	0.4	照文法读出，写法不改	g00-t00-three-cells-rows.tsv forms=LD01;ST05	3	落点、实例化状态与前提的含义不改（ADR-0075 决策 9）
+70	D4	是	scope-row	plans/kosmo-target-scope.md:141	L02 W16	0.4、0.5	照文法读出，写法不改	g00-t00-three-cells-rows.tsv forms=LD02;ST05	3	落点、实例化状态与前提的含义不改（ADR-0075 决策 9）
+71	D4	是	scope-row	plans/kosmo-target-scope.md:142	L02 W17	0.3、0.4、0.5	照文法读出，写法不改	g00-t00-three-cells-rows.tsv forms=LD02;ST05	3	落点、实例化状态与前提的含义不改（ADR-0075 决策 9）
+72	D4	是	scope-row	plans/kosmo-target-scope.md:150	L02 G01	0.1、0.2	照文法读出，写法不改	g00-t00-three-cells-rows.tsv forms=LD02;ST05	3	落点、实例化状态与前提的含义不改（ADR-0075 决策 9）
+73	D4	是	scope-row	plans/kosmo-target-scope.md:151	L02 G02	0.1	照文法读出，写法不改	g00-t00-three-cells-rows.tsv forms=LD01;ST05	3	落点、实例化状态与前提的含义不改（ADR-0075 决策 9）
+74	D4	是	scope-row	plans/kosmo-target-scope.md:152	L02 G03	1.0 之后	照文法读出，写法不改	g00-t00-three-cells-rows.tsv forms=LD03;ST05	3	落点、实例化状态与前提的含义不改（ADR-0075 决策 9）
+75	D4	是	scope-row	plans/kosmo-target-scope.md:153	L02 G04	0.1、0.3	照文法读出，写法不改	g00-t00-three-cells-rows.tsv forms=LD02;ST05	3	落点、实例化状态与前提的含义不改（ADR-0075 决策 9）
+76	D4	是	scope-row	plans/kosmo-target-scope.md:154	L02 G05	0.1、0.3	照文法读出，写法不改	g00-t00-three-cells-rows.tsv forms=LD02;ST05	3	落点、实例化状态与前提的含义不改（ADR-0075 决策 9）
+77	D4	是	scope-row	plans/kosmo-target-scope.md:155	L02 G06	0.5、0.8	照文法读出，写法不改	g00-t00-three-cells-rows.tsv forms=LD02;ST05	3	落点、实例化状态与前提的含义不改（ADR-0075 决策 9）
+78	D4	是	scope-row	plans/kosmo-target-scope.md:163	L02 C01	0.1、0.2	照文法读出，写法不改	g00-t00-three-cells-rows.tsv forms=LD02;ST05	3	落点、实例化状态与前提的含义不改（ADR-0075 决策 9）
+79	D4	是	scope-row	plans/kosmo-target-scope.md:164	L02 C02	0.2、0.5	照文法读出，写法不改	g00-t00-three-cells-rows.tsv forms=LD02;ST05	3	落点、实例化状态与前提的含义不改（ADR-0075 决策 9）
+80	D4	是	scope-row	plans/kosmo-target-scope.md:165	L02 C03	0.2	照文法读出，写法不改	g00-t00-three-cells-rows.tsv forms=LD01;ST05	3	落点、实例化状态与前提的含义不改（ADR-0075 决策 9）
+81	D4	是	scope-row	plans/kosmo-target-scope.md:166	L02 C04	0.5	照文法读出，写法不改	g00-t00-three-cells-rows.tsv forms=LD01;ST05	3	落点、实例化状态与前提的含义不改（ADR-0075 决策 9）
+82	D4	是	scope-row	plans/kosmo-target-scope.md:167	L02 C05	0.7	照文法读出，写法不改	g00-t00-three-cells-rows.tsv forms=LD01;ST05	3	落点、实例化状态与前提的含义不改（ADR-0075 决策 9）
+83	D4	是	scope-row	plans/kosmo-target-scope.md:168	L02 C06	0.7	照文法读出，写法不改	g00-t00-three-cells-rows.tsv forms=LD01;ST05	3	落点、实例化状态与前提的含义不改（ADR-0075 决策 9）
+84	D4	是	scope-row	plans/kosmo-target-scope.md:169	L02 C07	0.6	照文法读出，写法不改	g00-t00-three-cells-rows.tsv forms=LD01;ST05	3	落点、实例化状态与前提的含义不改（ADR-0075 决策 9）
+85	D4	是	scope-row	plans/kosmo-target-scope.md:170	L02 C08	0.6	照文法读出，写法不改	g00-t00-three-cells-rows.tsv forms=LD01;ST05	3	落点、实例化状态与前提的含义不改（ADR-0075 决策 9）
+86	D4	是	scope-row	plans/kosmo-target-scope.md:171	L02 C09	0.6	照文法读出，写法不改	g00-t00-three-cells-rows.tsv forms=LD01;ST05	3	落点、实例化状态与前提的含义不改（ADR-0075 决策 9）
+87	D4	是	scope-row	plans/kosmo-target-scope.md:172	L02 C10	0.4	照文法读出，写法不改	g00-t00-three-cells-rows.tsv forms=LD01;ST05	3	落点、实例化状态与前提的含义不改（ADR-0075 决策 9）
+88	D4	是	scope-row	plans/kosmo-target-scope.md:173	L02 C11	0.4	照文法读出，写法不改	g00-t00-three-cells-rows.tsv forms=LD01;ST05	3	落点、实例化状态与前提的含义不改（ADR-0075 决策 9）
+89	D4	是	scope-row	plans/kosmo-target-scope.md:174	L02 C12	0.6	照文法读出，写法不改	g00-t00-three-cells-rows.tsv forms=LD01;ST05	3	落点、实例化状态与前提的含义不改（ADR-0075 决策 9）
+90	D4	是	scope-row	plans/kosmo-target-scope.md:175	L02 C13	0.6、0.8	照文法读出，写法不改	g00-t00-three-cells-rows.tsv forms=LD02;ST05	3	落点、实例化状态与前提的含义不改（ADR-0075 决策 9）
+91	D4	是	scope-row	plans/kosmo-target-scope.md:183	L02 E01	0.1	照文法读出，写法不改	g00-t00-three-cells-rows.tsv forms=LD01;ST05	3	落点、实例化状态与前提的含义不改（ADR-0075 决策 9）
+92	D4	是	scope-row	plans/kosmo-target-scope.md:184	L02 E02	0.1、0.3	照文法读出，写法不改	g00-t00-three-cells-rows.tsv forms=LD02;ST05	3	落点、实例化状态与前提的含义不改（ADR-0075 决策 9）
+93	D4	是	scope-row	plans/kosmo-target-scope.md:185	L02 E03	0.1	照文法读出，写法不改	g00-t00-three-cells-rows.tsv forms=LD01;ST05	3	落点、实例化状态与前提的含义不改（ADR-0075 决策 9）
+94	D4	是	scope-row	plans/kosmo-target-scope.md:186	L02 E04	0.1	照文法读出，写法不改	g00-t00-three-cells-rows.tsv forms=LD01;ST05	3	落点、实例化状态与前提的含义不改（ADR-0075 决策 9）
+95	D4	是	scope-row	plans/kosmo-target-scope.md:187	L02 E05	0.1	照文法读出，写法不改	g00-t00-three-cells-rows.tsv forms=LD01;ST05	3	落点、实例化状态与前提的含义不改（ADR-0075 决策 9）
+96	D4	是	scope-row	plans/kosmo-target-scope.md:188	L02 E06	0.1	照文法读出，写法不改	g00-t00-three-cells-rows.tsv forms=LD01;ST05	3	落点、实例化状态与前提的含义不改（ADR-0075 决策 9）
+97	D4	是	scope-row	plans/kosmo-target-scope.md:189	L02 E07	0.1	照文法读出，写法不改	g00-t00-three-cells-rows.tsv forms=LD01;ST05	3	落点、实例化状态与前提的含义不改（ADR-0075 决策 9）
+98	D4	是	scope-row	plans/kosmo-target-scope.md:190	L02 E08	0.1	照文法读出，写法不改	g00-t00-three-cells-rows.tsv forms=LD01;ST05	3	落点、实例化状态与前提的含义不改（ADR-0075 决策 9）
+99	D4	是	scope-row	plans/kosmo-target-scope.md:191	L02 E09	0.3	照文法读出，写法不改	g00-t00-three-cells-rows.tsv forms=LD01;ST05	3	落点、实例化状态与前提的含义不改（ADR-0075 决策 9）
+100	D4	是	scope-row	plans/kosmo-target-scope.md:192	L02 E10	0.3、0.7	照文法读出，写法不改	g00-t00-three-cells-rows.tsv forms=LD02;ST05	3	落点、实例化状态与前提的含义不改（ADR-0075 决策 9）
+101	D4	是	scope-row	plans/kosmo-target-scope.md:193	L02 E11	0.7	照文法读出，写法不改	g00-t00-three-cells-rows.tsv forms=LD01;ST05	3	落点、实例化状态与前提的含义不改（ADR-0075 决策 9）
+102	D4	是	scope-row	plans/kosmo-target-scope.md:194	L02 E12	0.3、0.7	照文法读出，写法不改	g00-t00-three-cells-rows.tsv forms=LD02;ST05	3	落点、实例化状态与前提的含义不改（ADR-0075 决策 9）
+103	D4	是	scope-row	plans/kosmo-target-scope.md:195	L02 E13	0.3	照文法读出，写法不改	g00-t00-three-cells-rows.tsv forms=LD01;ST05	3	落点、实例化状态与前提的含义不改（ADR-0075 决策 9）
+104	D4	是	scope-row	plans/kosmo-target-scope.md:196	L02 E14	0.3、0.7	照文法读出，写法不改	g00-t00-three-cells-rows.tsv forms=LD02;ST05	3	落点、实例化状态与前提的含义不改（ADR-0075 决策 9）
+105	D4	是	scope-row	plans/kosmo-target-scope.md:197	L02 E15	0.2、0.3	照文法读出，写法不改	g00-t00-three-cells-rows.tsv forms=LD02;ST05	3	落点、实例化状态与前提的含义不改（ADR-0075 决策 9）
+106	D4	是	scope-row	plans/kosmo-target-scope.md:198	L02 E16	0.1、0.3、0.7、1.0	照文法读出，写法不改	g00-t00-three-cells-rows.tsv forms=LD02;ST05	3	落点、实例化状态与前提的含义不改（ADR-0075 决策 9）
+107	D4	是	scope-row	plans/kosmo-target-scope.md:199	L02 E17	0.1、0.3	照文法读出，写法不改	g00-t00-three-cells-rows.tsv forms=LD02;ST05	3	落点、实例化状态与前提的含义不改（ADR-0075 决策 9）
+108	D4	是	scope-row	plans/kosmo-target-scope.md:207	L02 Y01	0.1、0.3	照文法读出，写法不改	g00-t00-three-cells-rows.tsv forms=LD02;ST05	3	落点、实例化状态与前提的含义不改（ADR-0075 决策 9）
+109	D4	是	scope-row	plans/kosmo-target-scope.md:208	L02 Y02	0.1、0.3	照文法读出，写法不改	g00-t00-three-cells-rows.tsv forms=LD02;ST05	3	落点、实例化状态与前提的含义不改（ADR-0075 决策 9）
+110	D4	是	scope-row	plans/kosmo-target-scope.md:209	L02 Y03	0.3	照文法读出，写法不改	g00-t00-three-cells-rows.tsv forms=LD01;ST05	3	落点、实例化状态与前提的含义不改（ADR-0075 决策 9）
+111	D4	是	scope-row	plans/kosmo-target-scope.md:210	L02 Y04	0.3	照文法读出，写法不改	g00-t00-three-cells-rows.tsv forms=LD01;ST05	3	落点、实例化状态与前提的含义不改（ADR-0075 决策 9）
+112	D4	是	scope-row	plans/kosmo-target-scope.md:211	L02 Y05	0.3	照文法读出，写法不改	g00-t00-three-cells-rows.tsv forms=LD01;ST05	3	落点、实例化状态与前提的含义不改（ADR-0075 决策 9）
+113	D4	是	scope-row	plans/kosmo-target-scope.md:212	L02 Y06	0.3、0.7	照文法读出，写法不改	g00-t00-three-cells-rows.tsv forms=LD02;ST05	3	落点、实例化状态与前提的含义不改（ADR-0075 决策 9）
+114	D4	是	scope-row	plans/kosmo-target-scope.md:213	L02 Y07	0.3	照文法读出，写法不改	g00-t00-three-cells-rows.tsv forms=LD01;ST05	3	落点、实例化状态与前提的含义不改（ADR-0075 决策 9）
+115	D4	是	scope-row	plans/kosmo-target-scope.md:214	L02 Y08	0.3、0.7	照文法读出，写法不改	g00-t00-three-cells-rows.tsv forms=LD02;ST05	3	落点、实例化状态与前提的含义不改（ADR-0075 决策 9）
+116	D4	是	scope-row	plans/kosmo-target-scope.md:215	L02 Y09	0.1、0.3	照文法读出，写法不改	g00-t00-three-cells-rows.tsv forms=LD02;ST05	3	落点、实例化状态与前提的含义不改（ADR-0075 决策 9）
+117	D4	是	scope-row	plans/kosmo-target-scope.md:216	L02 Y10	0.7	照文法读出，写法不改	g00-t00-three-cells-rows.tsv forms=LD01;ST05	3	落点、实例化状态与前提的含义不改（ADR-0075 决策 9）
+118	D4	是	scope-row	plans/kosmo-target-scope.md:217	L02 Y11	0.5	照文法读出，写法不改	g00-t00-three-cells-rows.tsv forms=LD01;ST05	3	落点、实例化状态与前提的含义不改（ADR-0075 决策 9）
+119	D4	是	scope-row	plans/kosmo-target-scope.md:218	L02 Y12	0.3、0.7、0.8	照文法读出，写法不改	g00-t00-three-cells-rows.tsv forms=LD02;ST05	3	落点、实例化状态与前提的含义不改（ADR-0075 决策 9）
+120	D4	是	scope-row	plans/kosmo-target-scope.md:219	L02 Y13	0.1、0.3	照文法读出，写法不改	g00-t00-three-cells-rows.tsv forms=LD02;ST05	3	落点、实例化状态与前提的含义不改（ADR-0075 决策 9）
+121	D4	是	scope-row	plans/kosmo-target-scope.md:220	L02 Y14	1.0	照文法读出，写法不改	g00-t00-three-cells-rows.tsv forms=LD01;ST05	3	落点、实例化状态与前提的含义不改（ADR-0075 决策 9）
+122	D4	是	scope-row	plans/kosmo-target-scope.md:228	L02 N01	0.1、0.3	照文法读出，写法不改	g00-t00-three-cells-rows.tsv forms=LD02;ST05	3	落点、实例化状态与前提的含义不改（ADR-0075 决策 9）
+123	D4	是	scope-row	plans/kosmo-target-scope.md:229	L02 N02	0.3、0.5	照文法读出，写法不改	g00-t00-three-cells-rows.tsv forms=LD02;ST05	3	落点、实例化状态与前提的含义不改（ADR-0075 决策 9）
+124	D4	是	scope-row	plans/kosmo-target-scope.md:230	L02 N03	0.3	照文法读出，写法不改	g00-t00-three-cells-rows.tsv forms=LD01;ST05	3	落点、实例化状态与前提的含义不改（ADR-0075 决策 9）
+125	D4	是	scope-row	plans/kosmo-target-scope.md:231	L02 N04	0.3、0.4	照文法读出，写法不改	g00-t00-three-cells-rows.tsv forms=LD02;ST05	3	落点、实例化状态与前提的含义不改（ADR-0075 决策 9）
+126	D4	是	scope-row	plans/kosmo-target-scope.md:232	L02 N05	0.7	照文法读出，写法不改	g00-t00-three-cells-rows.tsv forms=LD01;ST05	3	落点、实例化状态与前提的含义不改（ADR-0075 决策 9）
+127	D4	是	scope-row	plans/kosmo-target-scope.md:233	L02 N06	0.4	照文法读出，写法不改	g00-t00-three-cells-rows.tsv forms=LD01;ST05	3	落点、实例化状态与前提的含义不改（ADR-0075 决策 9）
+128	D4	是	scope-row	plans/kosmo-target-scope.md:234	L02 N07	0.4、0.5	照文法读出，写法不改	g00-t00-three-cells-rows.tsv forms=LD02;ST05	3	落点、实例化状态与前提的含义不改（ADR-0075 决策 9）
+129	D4	是	scope-row	plans/kosmo-target-scope.md:235	L02 N08	0.5	照文法读出，写法不改	g00-t00-three-cells-rows.tsv forms=LD01;ST05	3	落点、实例化状态与前提的含义不改（ADR-0075 决策 9）
+130	D4	是	scope-row	plans/kosmo-target-scope.md:236	L02 N09	0.4、0.5	照文法读出，写法不改	g00-t00-three-cells-rows.tsv forms=LD02;ST05	3	落点、实例化状态与前提的含义不改（ADR-0075 决策 9）
+131	D4	是	scope-row	plans/kosmo-target-scope.md:237	L02 N10	0.5	照文法读出，写法不改	g00-t00-three-cells-rows.tsv forms=LD01;ST05	3	落点、实例化状态与前提的含义不改（ADR-0075 决策 9）
+132	D4	是	scope-row	plans/kosmo-target-scope.md:238	L02 N11	0.5	照文法读出，写法不改	g00-t00-three-cells-rows.tsv forms=LD01;ST05	3	落点、实例化状态与前提的含义不改（ADR-0075 决策 9）
+133	D4	是	scope-row	plans/kosmo-target-scope.md:239	L02 N12	0.5	照文法读出，写法不改	g00-t00-three-cells-rows.tsv forms=LD01;ST05	3	落点、实例化状态与前提的含义不改（ADR-0075 决策 9）
+134	D4	是	scope-row	plans/kosmo-target-scope.md:240	L02 N13	0.5、0.7	照文法读出，写法不改	g00-t00-three-cells-rows.tsv forms=LD02;ST05	3	落点、实例化状态与前提的含义不改（ADR-0075 决策 9）
+135	D4	是	scope-row	plans/kosmo-target-scope.md:241	L02 N14	0.5	照文法读出，写法不改	g00-t00-three-cells-rows.tsv forms=LD01;ST05	3	落点、实例化状态与前提的含义不改（ADR-0075 决策 9）
+136	D4	是	scope-row	plans/kosmo-target-scope.md:242	L02 N15	0.5	照文法读出，写法不改	g00-t00-three-cells-rows.tsv forms=LD01;ST05	3	落点、实例化状态与前提的含义不改（ADR-0075 决策 9）
+137	D4	是	scope-row	plans/kosmo-target-scope.md:243	L02 N16	0.7	照文法读出，写法不改	g00-t00-three-cells-rows.tsv forms=LD01;ST05	3	落点、实例化状态与前提的含义不改（ADR-0075 决策 9）
+138	D4	是	scope-row	plans/kosmo-target-scope.md:244	L02 N17	0.1、0.2、0.3	照文法读出，写法不改	g00-t00-three-cells-rows.tsv forms=LD02;ST05	3	落点、实例化状态与前提的含义不改（ADR-0075 决策 9）
+139	D4	是	scope-row	plans/kosmo-target-scope.md:245	L02 N18	0.5	照文法读出，写法不改	g00-t00-three-cells-rows.tsv forms=LD01;ST05	3	落点、实例化状态与前提的含义不改（ADR-0075 决策 9）
+140	D4	是	scope-row	plans/kosmo-target-scope.md:253	L02 U01	0.1、0.3、0.4、0.5、0.7、1.0	照文法读出，写法不改	g00-t00-three-cells-rows.tsv forms=LD02;ST05	3	落点、实例化状态与前提的含义不改（ADR-0075 决策 9）
+141	D4	是	scope-row	plans/kosmo-target-scope.md:254	L02 U02	0.7	照文法读出，写法不改	g00-t00-three-cells-rows.tsv forms=LD01;ST05	3	落点、实例化状态与前提的含义不改（ADR-0075 决策 9）
+142	D4	是	scope-row	plans/kosmo-target-scope.md:255	L02 U03	0.7	照文法读出，写法不改	g00-t00-three-cells-rows.tsv forms=LD01;ST05	3	落点、实例化状态与前提的含义不改（ADR-0075 决策 9）
+143	D4	是	scope-row	plans/kosmo-target-scope.md:256	L02 U04	0.7	照文法读出，写法不改	g00-t00-three-cells-rows.tsv forms=LD01;ST05	3	落点、实例化状态与前提的含义不改（ADR-0075 决策 9）
+144	D4	是	scope-row	plans/kosmo-target-scope.md:257	L02 U05	0.7	照文法读出，写法不改	g00-t00-three-cells-rows.tsv forms=LD01;ST05	3	落点、实例化状态与前提的含义不改（ADR-0075 决策 9）
+145	D4	是	scope-row	plans/kosmo-target-scope.md:258	L02 U06	0.7	照文法读出，写法不改	g00-t00-three-cells-rows.tsv forms=LD01;ST05	3	落点、实例化状态与前提的含义不改（ADR-0075 决策 9）
+146	D4	是	scope-row	plans/kosmo-target-scope.md:259	L02 U07	0.7	照文法读出，写法不改	g00-t00-three-cells-rows.tsv forms=LD01;ST05	3	落点、实例化状态与前提的含义不改（ADR-0075 决策 9）
+147	D4	是	scope-row	plans/kosmo-target-scope.md:260	L02 U08	0.6	照文法读出，写法不改	g00-t00-three-cells-rows.tsv forms=LD01;ST05	3	落点、实例化状态与前提的含义不改（ADR-0075 决策 9）
+148	D4	是	scope-row	plans/kosmo-target-scope.md:261	L02 U09	0.7	照文法读出，写法不改	g00-t00-three-cells-rows.tsv forms=LD01;ST05	3	落点、实例化状态与前提的含义不改（ADR-0075 决策 9）
+149	D4	是	scope-row	plans/kosmo-target-scope.md:262	L02 U10	0.7	照文法读出，写法不改	g00-t00-three-cells-rows.tsv forms=LD01;ST05	3	落点、实例化状态与前提的含义不改（ADR-0075 决策 9）
+150	D4	是	scope-row	plans/kosmo-target-scope.md:263	L02 U11	0.6	照文法读出，写法不改	g00-t00-three-cells-rows.tsv forms=LD01;ST05	3	落点、实例化状态与前提的含义不改（ADR-0075 决策 9）
+151	D4	是	scope-row	plans/kosmo-target-scope.md:264	L02 U12	0.6	照文法读出，写法不改	g00-t00-three-cells-rows.tsv forms=LD01;ST05	3	落点、实例化状态与前提的含义不改（ADR-0075 决策 9）
+152	D4	是	scope-row	plans/kosmo-target-scope.md:265	L02 U13	0.4、0.6	照文法读出，写法不改	g00-t00-three-cells-rows.tsv forms=LD02;ST05	3	落点、实例化状态与前提的含义不改（ADR-0075 决策 9）
+153	D4	是	scope-row	plans/kosmo-target-scope.md:266	L02 U14	0.6	照文法读出，写法不改	g00-t00-three-cells-rows.tsv forms=LD01;ST05	3	落点、实例化状态与前提的含义不改（ADR-0075 决策 9）
+154	D4	是	scope-row	plans/kosmo-target-scope.md:267	L02 U15	0.8	照文法读出，写法不改	g00-t00-three-cells-rows.tsv forms=LD01;ST05	3	落点、实例化状态与前提的含义不改（ADR-0075 决策 9）
+155	D4	是	scope-row	plans/kosmo-target-scope.md:268	L02 U16	0.8	照文法读出，写法不改	g00-t00-three-cells-rows.tsv forms=LD01;ST05	3	落点、实例化状态与前提的含义不改（ADR-0075 决策 9）
+156	D4	是	scope-row	plans/kosmo-target-scope.md:269	L02 U17	0.8	照文法读出，写法不改	g00-t00-three-cells-rows.tsv forms=LD01;ST05	3	落点、实例化状态与前提的含义不改（ADR-0075 决策 9）
+157	D4	是	scope-row	plans/kosmo-target-scope.md:270	L02 U18	0.8	照文法读出，写法不改	g00-t00-three-cells-rows.tsv forms=LD01;ST05	3	落点、实例化状态与前提的含义不改（ADR-0075 决策 9）
+158	D4	是	scope-row	plans/kosmo-target-scope.md:271	L02 U19	0.8	照文法读出，写法不改	g00-t00-three-cells-rows.tsv forms=LD01;ST05	3	落点、实例化状态与前提的含义不改（ADR-0075 决策 9）
+159	D4	是	scope-row	plans/kosmo-target-scope.md:272	L02 U20	0.8	照文法读出，写法不改	g00-t00-three-cells-rows.tsv forms=LD01;ST05	3	落点、实例化状态与前提的含义不改（ADR-0075 决策 9）
+160	D4	是	scope-row	plans/kosmo-target-scope.md:273	L02 U21	0.8	照文法读出，写法不改	g00-t00-three-cells-rows.tsv forms=LD01;ST05	3	落点、实例化状态与前提的含义不改（ADR-0075 决策 9）
+161	D4	是	scope-row	plans/kosmo-target-scope.md:281	L02 H01	0.1、0.4	照文法读出，写法不改	g00-t00-three-cells-rows.tsv forms=LD02;ST05	3	落点、实例化状态与前提的含义不改（ADR-0075 决策 9）
+162	D4	是	scope-row	plans/kosmo-target-scope.md:282	L02 H02	0.1、0.2	照文法读出，写法不改	g00-t00-three-cells-rows.tsv forms=LD02;ST05	3	落点、实例化状态与前提的含义不改（ADR-0075 决策 9）
+163	D4	是	scope-row	plans/kosmo-target-scope.md:283	L02 H03	0.1、0.4、0.5	照文法读出，写法不改	g00-t00-three-cells-rows.tsv forms=LD02;ST05	3	落点、实例化状态与前提的含义不改（ADR-0075 决策 9）
+164	D4	是	scope-row	plans/kosmo-target-scope.md:284	L02 H04	0.1、0.4	照文法读出，写法不改	g00-t00-three-cells-rows.tsv forms=LD02;ST05	3	落点、实例化状态与前提的含义不改（ADR-0075 决策 9）
+165	D4	是	scope-row	plans/kosmo-target-scope.md:285	L02 H05	0.1、0.2、0.4、0.5	照文法读出，写法不改	g00-t00-three-cells-rows.tsv forms=LD02;ST05	3	落点、实例化状态与前提的含义不改（ADR-0075 决策 9）
+166	D4	是	scope-row	plans/kosmo-target-scope.md:286	L02 H06	0.1、0.4、0.5、0.6	照文法读出，写法不改	g00-t00-three-cells-rows.tsv forms=LD02;ST05	3	落点、实例化状态与前提的含义不改（ADR-0075 决策 9）
+167	D4	是	scope-row	plans/kosmo-target-scope.md:287	L02 H07	0.1、0.4、0.5、0.8	照文法读出，写法不改	g00-t00-three-cells-rows.tsv forms=LD02;ST05	3	落点、实例化状态与前提的含义不改（ADR-0075 决策 9）
+168	D4	是	scope-row	plans/kosmo-target-scope.md:288	L02 H08	0.4、0.5、0.6	照文法读出，写法不改	g00-t00-three-cells-rows.tsv forms=LD02;ST05	3	落点、实例化状态与前提的含义不改（ADR-0075 决策 9）
+169	D4	是	scope-row	plans/kosmo-target-scope.md:289	L02 H09	0.5	照文法读出，写法不改	g00-t00-three-cells-rows.tsv forms=LD01;ST05	3	落点、实例化状态与前提的含义不改（ADR-0075 决策 9）
+170	D4	是	scope-row	plans/kosmo-target-scope.md:290	L02 H10	0.5	照文法读出，写法不改	g00-t00-three-cells-rows.tsv forms=LD01;ST05	3	落点、实例化状态与前提的含义不改（ADR-0075 决策 9）
+171	D4	是	scope-row	plans/kosmo-target-scope.md:291	L02 H11	0.4、0.5	照文法读出，写法不改	g00-t00-three-cells-rows.tsv forms=LD02;ST05	3	落点、实例化状态与前提的含义不改（ADR-0075 决策 9）
+172	D4	是	scope-row	plans/kosmo-target-scope.md:292	L02 H12	0.5、0.8	照文法读出，写法不改	g00-t00-three-cells-rows.tsv forms=LD02;ST05	3	落点、实例化状态与前提的含义不改（ADR-0075 决策 9）
+173	D4	是	scope-row	plans/kosmo-target-scope.md:293	L02 H13	0.4、0.5、0.8	照文法读出，写法不改	g00-t00-three-cells-rows.tsv forms=LD02;ST05	3	落点、实例化状态与前提的含义不改（ADR-0075 决策 9）
+174	D4	是	scope-row	plans/kosmo-target-scope.md:294	L02 H14	0.4、0.5、0.8	照文法读出，写法不改	g00-t00-three-cells-rows.tsv forms=LD02;ST05	3	落点、实例化状态与前提的含义不改（ADR-0075 决策 9）
+175	D4	是	scope-row	plans/kosmo-target-scope.md:295	L02 H15	0.1、0.4	照文法读出，写法不改	g00-t00-three-cells-rows.tsv forms=LD02;ST05	3	落点、实例化状态与前提的含义不改（ADR-0075 决策 9）
+176	D4	是	scope-row	plans/kosmo-target-scope.md:296	L02 H16	0.2	照文法读出，写法不改	g00-t00-three-cells-rows.tsv forms=LD01;ST05	3	落点、实例化状态与前提的含义不改（ADR-0075 决策 9）
+177	D4	是	scope-row	plans/kosmo-target-scope.md:297	L02 H17	0.8	照文法读出，写法不改	g00-t00-three-cells-rows.tsv forms=LD01;ST05	3	落点、实例化状态与前提的含义不改（ADR-0075 决策 9）
+178	D4	是	scope-row	plans/kosmo-target-scope.md:305	L02 J01	0.6	照文法读出，写法不改	g00-t00-three-cells-rows.tsv forms=LD01;ST05	3	落点、实例化状态与前提的含义不改（ADR-0075 决策 9）
+179	D4	是	scope-row	plans/kosmo-target-scope.md:306	L02 J02	0.6、1.0	照文法读出，写法不改	g00-t00-three-cells-rows.tsv forms=LD02;ST05	3	落点、实例化状态与前提的含义不改（ADR-0075 决策 9）
+180	D4	是	scope-row	plans/kosmo-target-scope.md:307	L02 J03	0.8	照文法读出，写法不改	g00-t00-three-cells-rows.tsv forms=LD01;ST05	3	落点、实例化状态与前提的含义不改（ADR-0075 决策 9）
+181	D4	是	scope-row	plans/kosmo-target-scope.md:308	L02 J04	0.6	照文法读出，写法不改	g00-t00-three-cells-rows.tsv forms=LD01;ST05	3	落点、实例化状态与前提的含义不改（ADR-0075 决策 9）
+182	D4	是	scope-row	plans/kosmo-target-scope.md:309	L02 J05	0.8	照文法读出，写法不改	g00-t00-three-cells-rows.tsv forms=LD01;ST05	3	落点、实例化状态与前提的含义不改（ADR-0075 决策 9）
+183	D4	是	scope-row	plans/kosmo-target-scope.md:310	L02 J06	0.8、1.0 之后	照文法读出，写法不改	g00-t00-three-cells-rows.tsv forms=LD01;LD03;ST05	3	落点、实例化状态与前提的含义不改（ADR-0075 决策 9）
+184	D4	是	scope-row	plans/kosmo-target-scope.md:311	L02 J07	0.8	照文法读出，写法不改	g00-t00-three-cells-rows.tsv forms=LD01;ST05	3	落点、实例化状态与前提的含义不改（ADR-0075 决策 9）
+185	D4	是	scope-row	plans/kosmo-target-scope.md:312	L02 J08	0.8、1.0 之后	照文法读出，写法不改	g00-t00-three-cells-rows.tsv forms=LD01;LD03;ST05	3	落点、实例化状态与前提的含义不改（ADR-0075 决策 9）
+186	D4	是	scope-row	plans/kosmo-target-scope.md:313	L02 J09	0.8	照文法读出，写法不改	g00-t00-three-cells-rows.tsv forms=LD01;ST05	3	落点、实例化状态与前提的含义不改（ADR-0075 决策 9）
+187	D4	是	scope-row	plans/kosmo-target-scope.md:314	L02 J10	0.8	照文法读出，写法不改	g00-t00-three-cells-rows.tsv forms=LD01;ST05	3	落点、实例化状态与前提的含义不改（ADR-0075 决策 9）
+188	D4	是	scope-row	plans/kosmo-target-scope.md:315	L02 J11	0.8	照文法读出，写法不改	g00-t00-three-cells-rows.tsv forms=LD01;ST05	3	落点、实例化状态与前提的含义不改（ADR-0075 决策 9）
+189	D4	是	scope-row	plans/kosmo-target-scope.md:316	L02 J12	0.8	照文法读出，写法不改	g00-t00-three-cells-rows.tsv forms=LD01;ST05	3	落点、实例化状态与前提的含义不改（ADR-0075 决策 9）
+190	D4	是	scope-row	plans/kosmo-target-scope.md:317	L02 J13	0.8	照文法读出，写法不改	g00-t00-three-cells-rows.tsv forms=LD01;ST05	3	落点、实例化状态与前提的含义不改（ADR-0075 决策 9）
+191	D4	是	scope-row	plans/kosmo-target-scope.md:325	L02 I01	0.1	照文法读出，写法不改	g00-t00-three-cells-rows.tsv forms=LD01;ST05	3	落点、实例化状态与前提的含义不改（ADR-0075 决策 9）
+192	D4	是	scope-row	plans/kosmo-target-scope.md:326	L02 I02	0.1	照文法读出，写法不改	g00-t00-three-cells-rows.tsv forms=LD01;ST05	3	落点、实例化状态与前提的含义不改（ADR-0075 决策 9）
+193	D4	是	scope-row	plans/kosmo-target-scope.md:327	L02 I03	0.1	照文法读出，写法不改	g00-t00-three-cells-rows.tsv forms=LD01;ST05	3	落点、实例化状态与前提的含义不改（ADR-0075 决策 9）
+194	D4	是	scope-row	plans/kosmo-target-scope.md:328	L02 I04	0.1、0.3	照文法读出，写法不改	g00-t00-three-cells-rows.tsv forms=LD02;ST05	3	落点、实例化状态与前提的含义不改（ADR-0075 决策 9）
+195	D4	是	scope-row	plans/kosmo-target-scope.md:329	L02 I05	0.1	照文法读出，写法不改	g00-t00-three-cells-rows.tsv forms=LD01;ST05	3	落点、实例化状态与前提的含义不改（ADR-0075 决策 9）
+196	D4	是	scope-row	plans/kosmo-target-scope.md:330	L02 I06	0.1	照文法读出，写法不改	g00-t00-three-cells-rows.tsv forms=LD01;ST05	3	落点、实例化状态与前提的含义不改（ADR-0075 决策 9）
+197	D4	是	scope-row	plans/kosmo-target-scope.md:331	L02 I07	0.3、0.8	照文法读出，写法不改	g00-t00-three-cells-rows.tsv forms=LD02;ST05	3	落点、实例化状态与前提的含义不改（ADR-0075 决策 9）
+198	D4	是	scope-row	plans/kosmo-target-scope.md:332	L02 I08	0.1、0.2、0.4、0.5、0.6、0.8	照文法读出，写法不改	g00-t00-three-cells-rows.tsv forms=LD02;ST05	3	落点、实例化状态与前提的含义不改（ADR-0075 决策 9）
+199	D4	是	scope-row	plans/kosmo-target-scope.md:333	L02 I09	0.1、0.4、0.6	照文法读出，写法不改	g00-t00-three-cells-rows.tsv forms=LD02;ST05	3	落点、实例化状态与前提的含义不改（ADR-0075 决策 9）
+200	D4	是	scope-row	plans/kosmo-target-scope.md:334	L02 I10	0.4	照文法读出，写法不改	g00-t00-three-cells-rows.tsv forms=LD01;ST05	3	落点、实例化状态与前提的含义不改（ADR-0075 决策 9）
+201	D4	是	scope-row	plans/kosmo-target-scope.md:335	L02 I11	0.4	照文法读出，写法不改	g00-t00-three-cells-rows.tsv forms=LD01;ST05	3	落点、实例化状态与前提的含义不改（ADR-0075 决策 9）
+202	D4	是	scope-row	plans/kosmo-target-scope.md:336	L02 I12	0.1、0.2	照文法读出，写法不改	g00-t00-three-cells-rows.tsv forms=LD02;ST05	3	落点、实例化状态与前提的含义不改（ADR-0075 决策 9）
+203	D4	是	scope-row	plans/kosmo-target-scope.md:344	L02 Z01	0.1、0.8	照文法读出，写法不改	g00-t00-three-cells-rows.tsv forms=LD02;ST05	3	落点、实例化状态与前提的含义不改（ADR-0075 决策 9）
+204	D4	是	scope-row	plans/kosmo-target-scope.md:345	L02 Z02	0.1	照文法读出，写法不改	g00-t00-three-cells-rows.tsv forms=LD01;ST05	3	落点、实例化状态与前提的含义不改（ADR-0075 决策 9）
+205	D4	是	scope-row	plans/kosmo-target-scope.md:346	L02 Z03	0.1	照文法读出，写法不改	g00-t00-three-cells-rows.tsv forms=LD01;ST05	3	落点、实例化状态与前提的含义不改（ADR-0075 决策 9）
+206	D4	是	scope-row	plans/kosmo-target-scope.md:347	L02 Z04	0.3	照文法读出，写法不改	g00-t00-three-cells-rows.tsv forms=LD01;ST05	3	落点、实例化状态与前提的含义不改（ADR-0075 决策 9）
+207	D4	是	scope-row	plans/kosmo-target-scope.md:348	L02 Z05	0.1	照文法读出，写法不改	g00-t00-three-cells-rows.tsv forms=LD01;ST05	3	落点、实例化状态与前提的含义不改（ADR-0075 决策 9）
+208	D4	是	scope-row	plans/kosmo-target-scope.md:349	L02 Z06	0.1、0.5、1.0	照文法读出，写法不改	g00-t00-three-cells-rows.tsv forms=LD02;ST05	3	落点、实例化状态与前提的含义不改（ADR-0075 决策 9）
+209	D4	是	scope-row	plans/kosmo-target-scope.md:350	L02 Z07	0.4、0.5、0.8	照文法读出，写法不改	g00-t00-three-cells-rows.tsv forms=LD02;ST05	3	落点、实例化状态与前提的含义不改（ADR-0075 决策 9）
+210	D4	是	scope-row	plans/kosmo-target-scope.md:351	L02 Z08	0.1	照文法读出，写法不改	g00-t00-three-cells-rows.tsv forms=LD01;ST05	3	落点、实例化状态与前提的含义不改（ADR-0075 决策 9）
+211	D4	是	scope-row	plans/kosmo-target-scope.md:352	L02 Z09	0.1、0.2	照文法读出，写法不改	g00-t00-three-cells-rows.tsv forms=LD02;ST05	3	落点、实例化状态与前提的含义不改（ADR-0075 决策 9）
+212	D4	是	scope-row	plans/kosmo-target-scope.md:353	L02 Z10	0.1	照文法读出，写法不改	g00-t00-three-cells-rows.tsv forms=LD01;ST05	3	落点、实例化状态与前提的含义不改（ADR-0075 决策 9）
+213	D4	是	scope-row	plans/kosmo-target-scope.md:354	L02 Z11	0.1、0.4	照文法读出，写法不改	g00-t00-three-cells-rows.tsv forms=LD02;ST05	3	落点、实例化状态与前提的含义不改（ADR-0075 决策 9）
+214	D4	是	scope-row	plans/kosmo-target-scope.md:355	L02 Z12	0.1	照文法读出，写法不改	g00-t00-three-cells-rows.tsv forms=LD01;ST05	3	落点、实例化状态与前提的含义不改（ADR-0075 决策 9）
+215	D4	是	scope-row	plans/kosmo-target-scope.md:356	L02 Z13	0.2、0.4	照文法读出，写法不改	g00-t00-three-cells-rows.tsv forms=LD02;ST05	3	落点、实例化状态与前提的含义不改（ADR-0075 决策 9）
+216	D4	是	scope-row	plans/kosmo-target-scope.md:357	L02 Z14	0.3、0.5	照文法读出，写法不改	g00-t00-three-cells-rows.tsv forms=LD02;ST05	3	落点、实例化状态与前提的含义不改（ADR-0075 决策 9）
+217	D4	是	scope-row	plans/kosmo-target-scope.md:358	L02 Z15	0.5	照文法读出，写法不改	g00-t00-three-cells-rows.tsv forms=LD01;ST05	3	落点、实例化状态与前提的含义不改（ADR-0075 决策 9）
+218	D4	是	scope-row	plans/kosmo-target-scope.md:359	L02 Z16	0.1、0.4、0.8	照文法读出，写法不改	g00-t00-three-cells-rows.tsv forms=LD02;ST05	3	落点、实例化状态与前提的含义不改（ADR-0075 决策 9）
+219	D4	是	scope-row	plans/kosmo-target-scope.md:360	L02 Z17	0.1、0.4	照文法读出，写法不改	g00-t00-three-cells-rows.tsv forms=LD02;ST05	3	落点、实例化状态与前提的含义不改（ADR-0075 决策 9）
+220	D4	是	scope-row	plans/kosmo-target-scope.md:361	L02 Z18	0.5、0.8	照文法读出，写法不改	g00-t00-three-cells-rows.tsv forms=LD02;ST05	3	落点、实例化状态与前提的含义不改（ADR-0075 决策 9）
+221	D4	是	scope-row	plans/kosmo-target-scope.md:362	L02 Z19	0.8	照文法读出，写法不改	g00-t00-three-cells-rows.tsv forms=LD01;ST05	3	落点、实例化状态与前提的含义不改（ADR-0075 决策 9）
+222	D4	是	scope-row	plans/kosmo-target-scope.md:363	L02 Z20	0.8	照文法读出，写法不改	g00-t00-three-cells-rows.tsv forms=LD01;ST05	3	落点、实例化状态与前提的含义不改（ADR-0075 决策 9）
+223	D4	是	scope-row	plans/kosmo-target-scope.md:364	L02 Z21	0.4、0.6	照文法读出，写法不改	g00-t00-three-cells-rows.tsv forms=LD02;ST05	3	落点、实例化状态与前提的含义不改（ADR-0075 决策 9）
+224	D4	是	scope-row	plans/kosmo-target-scope.md:697	L07 S01	0.1：路线与对象模型的决定、v0 规格、编解码与对照表初版（暂定）；0.4：v0 冻结与 krepi 传输；0.8：兼容对照表；1.0：v1 冻结	照文法读出，写法不改	g00-t00-three-cells-rows.tsv forms=LD10	3	落点、实例化状态与前提的含义不改（ADR-0075 决策 9）
+225	D4	是	scope-row	plans/kosmo-target-scope.md:698	L07 S03	0.1：主机上的模拟身份；0.4：krepi 认证端点	照文法读出，写法不改	g00-t00-three-cells-rows.tsv forms=LD10	3	落点、实例化状态与前提的含义不改（ADR-0075 决策 9）
+226	D4	是	scope-row	plans/kosmo-target-scope.md:699	L07 S04	0.1：状态机、主机缓冲与封存；0.4：krepi 共享缓冲、撤权与租约；0.5：A2	照文法读出，写法不改	g00-t00-three-cells-rows.tsv forms=LD10	3	落点、实例化状态与前提的含义不改（ADR-0075 决策 9）
+227	D4	是	scope-row	plans/kosmo-target-scope.md:700	L07 S05	0.1：全部机制；0.5：A2	照文法读出，写法不改	g00-t00-three-cells-rows.tsv forms=LD10	3	落点、实例化状态与前提的含义不改（ADR-0075 决策 9）
+228	D4	是	scope-row	plans/kosmo-target-scope.md:701	L07 S06	0.2：协议预留；0.7：跨进程嵌入，条件是一页多应用的组合方式改为单进程宿主或宿主嵌套视口	照文法读出，写法不改	g00-t00-three-cells-rows.tsv forms=LD10	3	落点、实例化状态与前提的含义不改（ADR-0075 决策 9）
+229	D4	是	scope-row	plans/kosmo-target-scope.md:702	L07 S07	0.1：软件合成与格式转换；0.4：Pi 5 实测；0.5：产品屏格式与局部更新；0.6：翻盖产品屏的格式与局部更新（`kyto/0.1/E00/T03` 选定非正方形像素屏时提前于 0.2 复核物理尺寸与按轴补偿，UD-66）	0.6 一段末尾的括注“（`kyto/0.1/E00/T03` 选定非正方形像素屏时提前于 0.2 复核物理尺寸与按轴补偿，UD-66）”以编号开头，文法读作实例化编号的括注，其中的条件不是编号或前提，整页全判报 spec-cell-value（本页只此 1 处）；L07 没有内容或组件格，候选把 UD-66 移到括注之首、写作“（UD-66：`kyto/0.1/E00/T03` 选定非正方形像素屏时提前于 0.2 复核物理尺寸与按轴补偿）”，括注不再以编号开头，读作部分名的一部分，文字与含义不变，kosmo 确认	g00-t00-three-cells-rows.tsv forms=LD10	3	落点、实例化状态与前提的含义不改（ADR-0075 决策 9）
+230	D4	是	scope-row	plans/kosmo-target-scope.md:703	L07 S08	0.2：仿真；0.4：开发显示的同步来源；0.5：产品屏；0.6：翻盖产品屏	照文法读出，写法不改	g00-t00-three-cells-rows.tsv forms=LD10	3	落点、实例化状态与前提的含义不改（ADR-0075 决策 9）
+231	D4	是	scope-row	plans/kosmo-target-scope.md:704	L07 S09	0.2：协议与仿真；0.4：QEMU、Pi 5 与 HIL；0.5：满载尾延迟	照文法读出，写法不改	g00-t00-three-cells-rows.tsv forms=LD10	3	落点、实例化状态与前提的含义不改（ADR-0075 决策 9）
+232	D4	是	scope-row	plans/kosmo-target-scope.md:705	L07 S10	0.2：逻辑输出；0.4：HDMI；0.5：产品屏方向与背光策略；0.6：翻盖产品屏方向与背光策略、翻盖合盖与开盖（合上与打开时的面板电源与熄屏）	照文法读出，写法不改	g00-t00-three-cells-rows.tsv forms=LD10	3	落点、实例化状态与前提的含义不改（ADR-0075 决策 9）
+233	D4	是	scope-row	plans/kosmo-target-scope.md:706	L07 S12	0.2：机制与测试（不开放采集接口）；0.5：受限模式策略；0.8：采集接口、CAP-17 导出与 A2	照文法读出，写法不改	g00-t00-three-cells-rows.tsv forms=LD10	3	落点、实例化状态与前提的含义不改（ADR-0075 决策 9）
+234	D4	是	scope-row	plans/kosmo-target-scope.md:707	L07 S13	0.2：剪贴板中介的机制；0.4：设备上的文字与结构化数学；0.5：受限模式进出、A2；0.8：兼容类型映射；1.0 之后：拖放	照文法读出，写法不改	g00-t00-three-cells-rows.tsv forms=LD03;LD10	3	落点、实例化状态与前提的含义不改（ADR-0075 决策 9）
+235	D4	是	scope-row	plans/kosmo-target-scope.md:708	L07 S14	0.2：协议、客户端库与杀进程测试；0.4：接 supervisor；0.8：替 Linux 程序重连	照文法读出，写法不改	g00-t00-three-cells-rows.tsv forms=LD10	3	落点、实例化状态与前提的含义不改（ADR-0075 决策 9）
+236	D4	是	scope-row	plans/kosmo-target-scope.md:709	L07 S15	0.2：机制与预渲染位图；0.5：随受限模式、A2	照文法读出，写法不改	g00-t00-three-cells-rows.tsv forms=LD10	3	落点、实例化状态与前提的含义不改（ADR-0075 决策 9）
+237	D4	是	scope-row	plans/kosmo-target-scope.md:710	L07 S16	0.1：特权扩展 v0（暂定）与窗口策略模块的首个策略；0.2：定稿：显隐、层次、焦点转移与报告（随 H16）	照文法读出，写法不改	g00-t00-three-cells-rows.tsv forms=LD10	3	落点、实例化状态与前提的含义不改（ADR-0075 决策 9）
+238	D4	是	scope-row	plans/kosmo-target-scope.md:711	L07 S17	0.2：有界队列与轮转；0.4：设备上的洪泛负例；0.5：满载	照文法读出，写法不改	g00-t00-three-cells-rows.tsv forms=LD10	3	落点、实例化状态与前提的含义不改（ADR-0075 决策 9）
+239	D4	是	scope-row	plans/kosmo-target-scope.md:712	L07 K01	0.1：事件脚本按 IF-04 的形状、规范化事件记录与主机键鼠归一；0.4：USB HID 与 virtio-input	照文法读出，写法不改	g00-t00-three-cells-rows.tsv forms=LD10	3	落点、实例化状态与前提的含义不改（ADR-0075 决策 9）
+240	D4	是	scope-row	plans/kosmo-target-scope.md:713	L07 K02	0.1：引擎与主机键位表；0.4：开发键盘；0.5：产品键盘；0.6：翻盖产品键盘	照文法读出，写法不改	g00-t00-three-cells-rows.tsv forms=LD10	3	落点、实例化状态与前提的含义不改（ADR-0075 决策 9）
+241	D4	是	scope-row	plans/kosmo-target-scope.md:714	L07 K03	0.1：全部机制；0.4：设备验证	照文法读出，写法不改	g00-t00-three-cells-rows.tsv forms=LD10	3	落点、实例化状态与前提的含义不改（ADR-0075 决策 9）
+242	D4	是	scope-row	plans/kosmo-target-scope.md:715	L07 K04	0.1：全部机制（A1）；0.4：设备验证；0.5：A2	照文法读出，写法不改	g00-t00-three-cells-rows.tsv forms=LD10	3	落点、实例化状态与前提的含义不改（ADR-0075 决策 9）
+243	D4	是	scope-row	plans/kosmo-target-scope.md:716	L07 K05	0.1：短按路径（模拟 supervisor）；0.4：紧急路径的 kosmo 一侧（驱动一段在 krepi）；0.5：产品键盘的停止键、A2（并入 K04）；0.6：翻盖产品键盘的停止键	照文法读出，写法不改	g00-t00-three-cells-rows.tsv forms=LD10	3	落点、实例化状态与前提的含义不改（ADR-0075 决策 9）
+244	D4	是	scope-row	plans/kosmo-target-scope.md:717	L07 K06	0.1：单区域焦点；0.2：两级焦点	照文法读出，写法不改	g00-t00-three-cells-rows.tsv forms=LD10	3	落点、实例化状态与前提的含义不改（ADR-0075 决策 9）
+245	D4	是	scope-row	plans/kosmo-target-scope.md:718	L07 K08	0.1：最小键位表；0.2：主机与设备键位表分开；0.5：产品键盘；0.6：翻盖产品键盘	照文法读出，写法不改	g00-t00-three-cells-rows.tsv forms=LD10	3	落点、实例化状态与前提的含义不改（ADR-0075 决策 9）
+246	D4	是	scope-row	plans/kosmo-target-scope.md:719	L07 K09	0.2：协议对象预留；0.5：接口（随 Notes 与语言范围）；1.0 之后：中文输入法引擎	照文法读出，写法不改	g00-t00-three-cells-rows.tsv forms=LD03;LD10	3	落点、实例化状态与前提的含义不改（ADR-0075 决策 9）
+247	D4	是	scope-row	plans/kosmo-target-scope.md:720	L07 K10	0.2：对象预留；0.8：兼容路径的指点；1.0 之后：原生应用的指点与触摸	照文法读出，写法不改	g00-t00-three-cells-rows.tsv forms=LD03;LD10	3	落点、实例化状态与前提的含义不改（ADR-0075 决策 9）
+248	D4	是	scope-row	plans/kosmo-target-scope.md:721	L07 W03	0.1：行、列、滚动与基线；0.2：网格与字号档	照文法读出，写法不改	g00-t00-three-cells-rows.tsv forms=LD10	3	落点、实例化状态与前提的含义不改（ADR-0075 决策 9）
+249	D4	是	scope-row	plans/kosmo-target-scope.md:722	L07 W04	0.1：最小命令表；0.2：菜单与命令面板的数据模型	照文法读出，写法不改	g00-t00-three-cells-rows.tsv forms=LD10	3	落点、实例化状态与前提的含义不改（ADR-0075 决策 9）
+250	D4	是	scope-row	plans/kosmo-target-scope.md:723	L07 W05	0.2：控件本地撤销；0.5：文档级撤销	照文法读出，写法不改	g00-t00-three-cells-rows.tsv forms=LD10	3	落点、实例化状态与前提的含义不改（ADR-0075 决策 9）
+251	D4	是	scope-row	plans/kosmo-target-scope.md:724	L07 W06	0.1：最小设计记号；0.2：高对比度与字号档；1.0：1.0 外观与无障碍基线	照文法读出，写法不改	g00-t00-three-cells-rows.tsv forms=LD10	3	落点、实例化状态与前提的含义不改（ADR-0075 决策 9）
+252	D4	是	scope-row	plans/kosmo-target-scope.md:725	L07 W07	0.1：时间注入与单线程事件循环的时钟；0.2：统一帧时钟与动画调度（输入是服务器的帧事件，B51）	照文法读出，写法不改	g00-t00-three-cells-rows.tsv forms=LD10	3	落点、实例化状态与前提的含义不改（ADR-0075 决策 9）
+253	D4	是	scope-row	plans/kosmo-target-scope.md:726	L07 W08	0.1：无障碍树与测试查询；1.0：1.0 基线；1.0 之后：设备上的辅助技术与数学内容的无障碍	照文法读出，写法不改	g00-t00-three-cells-rows.tsv forms=LD03;LD10	3	落点、实例化状态与前提的含义不改（ADR-0075 决策 9）
+254	D4	是	scope-row	plans/kosmo-target-scope.md:727	L07 W09	0.1：字体覆盖检查；0.2：界面文字外置、区域数据编入与数学记号不本地化的机制；0.4：界面语言（B59：首个设备版本之前另定）	照文法读出，写法不改	g00-t00-three-cells-rows.tsv forms=LD10	3	落点、实例化状态与前提的含义不改（ADR-0075 决策 9）
+255	D4	是	scope-row	plans/kosmo-target-scope.md:728	L07 W10	0.2：应用内与接剪贴板中介；0.4：设备上	照文法读出，写法不改	g00-t00-three-cells-rows.tsv forms=LD10	3	落点、实例化状态与前提的含义不改（ADR-0075 决策 9）
+256	D4	是	scope-row	plans/kosmo-target-scope.md:729	L07 W11	0.2：多 surface 与覆盖层；0.4：同进程区域宿主；0.5：跨进程图层	照文法读出，写法不改	g00-t00-three-cells-rows.tsv forms=LD10	3	落点、实例化状态与前提的含义不改（ADR-0075 决策 9）
+257	D4	是	scope-row	plans/kosmo-target-scope.md:730	L07 W12	0.4：同进程文档区域；0.5：跨进程区域	照文法读出，写法不改	g00-t00-three-cells-rows.tsv forms=LD10	3	落点、实例化状态与前提的含义不改（ADR-0075 决策 9）
+258	D4	是	scope-row	plans/kosmo-target-scope.md:731	L07 W13	0.1：单线程事件循环与主机应用骨架；0.4：krepi 登记、生命周期与重建	照文法读出，写法不改	g00-t00-three-cells-rows.tsv forms=LD10	3	落点、实例化状态与前提的含义不改（ADR-0075 决策 9）
+259	D4	是	scope-row	plans/kosmo-target-scope.md:732	L07 W14	0.1：作业层的规则、主机作业层与协议桩；0.4：换 krepi Job 协议	照文法读出，写法不改	g00-t00-three-cells-rows.tsv forms=LD10	3	落点、实例化状态与前提的含义不改（ADR-0075 决策 9）
+260	D4	是	scope-row	plans/kosmo-target-scope.md:733	L07 W16	0.4：默认放行的检查点；0.5：受限模式	照文法读出，写法不改	g00-t00-three-cells-rows.tsv forms=LD10	3	落点、实例化状态与前提的含义不改（ADR-0075 决策 9）
+261	D4	是	scope-row	plans/kosmo-target-scope.md:734	L07 W17	0.3：主机计量；0.4：接内存压力信号；0.5：设备数值	照文法读出，写法不改	g00-t00-three-cells-rows.tsv forms=LD10	3	落点、实例化状态与前提的含义不改（ADR-0075 决策 9）
+262	D4	是	scope-row	plans/kosmo-target-scope.md:735	L07 G01	0.1：显示列表、更新区域与保留式缓存；0.2：客户端的帧调度	照文法读出，写法不改	g00-t00-three-cells-rows.tsv forms=LD10	3	落点、实例化状态与前提的含义不改（ADR-0075 决策 9）
+263	D4	是	scope-row	plans/kosmo-target-scope.md:736	L07 G04	0.1：文字栈的选型、界面文字的最小切片；0.3：回退与双向文字	照文法读出，写法不改	g00-t00-three-cells-rows.tsv forms=LD10	3	落点、实例化状态与前提的含义不改（ADR-0075 决策 9）
+264	D4	是	scope-row	plans/kosmo-target-scope.md:737	L07 G05	0.1：两款固定字体的选型、两款固定字体；0.3：数学字体的选型、数学字体与字形缓存计量	照文法读出，写法不改	g00-t00-three-cells-rows.tsv forms=LD10	3	落点、实例化状态与前提的含义不改（ADR-0075 决策 9）
+265	D4	是	scope-row	plans/kosmo-target-scope.md:738	L07 G06	0.5：Notes 图片；0.8：导出用 PNG	照文法读出，写法不改	g00-t00-three-cells-rows.tsv forms=LD10	3	落点、实例化状态与前提的含义不改（ADR-0075 决策 9）
+266	D4	是	scope-row	plans/kosmo-target-scope.md:739	L07 C01	0.1：标签、列表与滚动；0.2：其余基础控件	照文法读出，写法不改	g00-t00-three-cells-rows.tsv forms=LD10	3	落点、实例化状态与前提的含义不改（ADR-0075 决策 9）
+267	D4	是	scope-row	plans/kosmo-target-scope.md:740	L07 C02	0.2：单行文字框；0.5：Notes 文字区	照文法读出，写法不改	g00-t00-three-cells-rows.tsv forms=LD10	3	落点、实例化状态与前提的含义不改（ADR-0075 决策 9）
+268	D4	是	scope-row	plans/kosmo-target-scope.md:741	L07 C13	0.6：工作进程的内联图像；0.8：小组件	照文法读出，写法不改	g00-t00-three-cells-rows.tsv forms=LD10	3	落点、实例化状态与前提的含义不改（ADR-0075 决策 9）
+269	D4	是	scope-row	plans/kosmo-target-scope.md:742	L07 E02	0.1：一行；0.3：二维	照文法读出，写法不改	g00-t00-three-cells-rows.tsv forms=LD10	3	落点、实例化状态与前提的含义不改（ADR-0075 决策 9）
+270	D4	是	scope-row	plans/kosmo-target-scope.md:743	L07 E10	0.3：编辑模型；0.7：结构化输入	照文法读出，写法不改	g00-t00-three-cells-rows.tsv forms=LD10	3	落点、实例化状态与前提的含义不改（ADR-0075 决策 9）
+271	D4	是	scope-row	plans/kosmo-target-scope.md:744	L07 E12	0.3：kalyx 0.2、kalyx 0.3；0.7：0.7	照文法读出，写法不改	g00-t00-three-cells-rows.tsv forms=LD10	3	落点、实例化状态与前提的含义不改（ADR-0075 决策 9）
+272	D4	是	scope-row	plans/kosmo-target-scope.md:745	L07 E14	0.3：静态表；0.7：注册表目录	照文法读出，写法不改	g00-t00-three-cells-rows.tsv forms=LD10	3	落点、实例化状态与前提的含义不改（ADR-0075 决策 9）
+273	D4	是	scope-row	plans/kosmo-target-scope.md:746	L07 E15	0.2：一行编辑的撤销与重做；0.3：二维编辑的撤销与重做	照文法读出，写法不改	g00-t00-three-cells-rows.tsv forms=LD10	3	落点、实例化状态与前提的含义不改（ADR-0075 决策 9）
+274	D4	是	scope-row	plans/kosmo-target-scope.md:747	L07 E16	0.1：0.1 一节；0.3：0.2 一节、0.3 一节；0.7：0.7 一节；1.0：冻结	照文法读出，写法不改	g00-t00-three-cells-rows.tsv forms=LD10	3	落点、实例化状态与前提的含义不改（ADR-0075 决策 9）
+275	D4	是	scope-row	plans/kosmo-target-scope.md:748	L07 E17	0.1：一维（错误位置仅在结果视图以文字显示）；0.3：二维（含编辑控件上的错误标记与金样，UD-101）	照文法读出，写法不改	g00-t00-three-cells-rows.tsv forms=LD10	3	落点、实例化状态与前提的含义不改（ADR-0075 决策 9）
+276	D4	是	scope-row	plans/kosmo-target-scope.md:749	L07 Y01	0.1：kalyx 0.1 的行种类；0.3：P0 的行种类	照文法读出，写法不改	g00-t00-three-cells-rows.tsv forms=LD10	3	落点、实例化状态与前提的含义不改（ADR-0075 决策 9）
+277	D4	是	scope-row	plans/kosmo-target-scope.md:750	L07 Y02	0.1：节点种类、原点标记与版面查询接口的规则；0.3：实现	照文法读出，写法不改	g00-t00-three-cells-rows.tsv forms=LD10	3	落点、实例化状态与前提的含义不改（ADR-0075 决策 9）
+278	D4	是	scope-row	plans/kosmo-target-scope.md:751	L07 Y06	0.3：精确有理数；0.7：与 P1 的分界	照文法读出，写法不改	g00-t00-three-cells-rows.tsv forms=LD10	3	落点、实例化状态与前提的含义不改（ADR-0075 决策 9）
+279	D4	是	scope-row	plans/kosmo-target-scope.md:752	L07 Y08	0.3：O8 之前的模型；0.7：O8	照文法读出，写法不改	g00-t00-three-cells-rows.tsv forms=LD10	3	落点、实例化状态与前提的含义不改（ADR-0075 决策 9）
+280	D4	是	scope-row	plans/kosmo-target-scope.md:753	L07 Y09	0.1：文本截断；0.3：结构化省略与展开	照文法读出，写法不改	g00-t00-three-cells-rows.tsv forms=LD10	3	落点、实例化状态与前提的含义不改（ADR-0075 决策 9）
+281	D4	是	scope-row	plans/kosmo-target-scope.md:754	L07 Y12	0.3：纯文本与表现型导出；0.7：内容型 MathML；0.8：图像导出	照文法读出，写法不改	g00-t00-three-cells-rows.tsv forms=LD10	3	落点、实例化状态与前提的含义不改（ADR-0075 决策 9）
+282	D4	是	scope-row	plans/kosmo-target-scope.md:755	L07 Y13	0.1：最小结果视图；0.3：完整	照文法读出，写法不改	g00-t00-three-cells-rows.tsv forms=LD10	3	落点、实例化状态与前提的含义不改（ADR-0075 决策 9）
+283	D4	是	scope-row	plans/kosmo-target-scope.md:756	L07 N01	0.1：显示文本读回的复用；0.3：复制 P3 类型化值	照文法读出，写法不改	g00-t00-three-cells-rows.tsv forms=LD10	3	落点、实例化状态与前提的含义不改（ADR-0075 决策 9）
+284	D4	是	scope-row	plans/kosmo-target-scope.md:757	L07 N02	0.3：引用、清除与回翻；0.5：持久（文档服务）	照文法读出，写法不改	g00-t00-three-cells-rows.tsv forms=LD10	3	落点、实例化状态与前提的含义不改（ADR-0075 决策 9）
+285	D4	是	scope-row	plans/kosmo-target-scope.md:758	L07 N04	0.3：主机桩（O-ENV）；0.4：文档服务中的作用域	照文法读出，写法不改	g00-t00-three-cells-rows.tsv forms=LD10	3	落点、实例化状态与前提的含义不改（ADR-0075 决策 9）
+286	D4	是	scope-row	plans/kosmo-target-scope.md:759	L07 N07	0.4：最小结构；0.5：导航	照文法读出，写法不改	g00-t00-three-cells-rows.tsv forms=LD10	3	落点、实例化状态与前提的含义不改（ADR-0075 决策 9）
+287	D4	是	scope-row	plans/kosmo-target-scope.md:760	L07 N09	0.4：内存后端的保存重开；0.5：耐久与断电	照文法读出，写法不改	g00-t00-three-cells-rows.tsv forms=LD10	3	落点、实例化状态与前提的含义不改（ADR-0075 决策 9）
+288	D4	是	scope-row	plans/kosmo-target-scope.md:761	L07 N13	0.5：默认隔离与显式导入；0.7：库引用	照文法读出，写法不改	g00-t00-three-cells-rows.tsv forms=LD10	3	落点、实例化状态与前提的含义不改（ADR-0075 决策 9）
+289	D4	是	scope-row	plans/kosmo-target-scope.md:762	L07 N17	0.1：v1；0.2：逐版登记（保存或交换的内容有变时，B28）；0.3：按 P3 的 v2	照文法读出，写法不改	g00-t00-three-cells-rows.tsv forms=LD10	3	落点、实例化状态与前提的含义不改（ADR-0075 决策 9）
+290	D4	是	scope-row	plans/kosmo-target-scope.md:763	L07 U01	0.1：终端中的一行计算器、框架上的一行计算器；0.3：二维输入、结果与历史；0.4：设备上的一行计算器；0.5：文档中的计算区域；0.7：单位与设置；1.0：1.0 计算器	照文法读出，写法不改	g00-t00-three-cells-rows.tsv forms=LD10	3	落点、实例化状态与前提的含义不改（ADR-0075 决策 9）
+291	D4	是	scope-row	plans/kosmo-target-scope.md:764	L07 U13	0.4：最小程序区域；0.6：完整编程应用	照文法读出，写法不改	g00-t00-three-cells-rows.tsv forms=LD10	3	落点、实例化状态与前提的含义不改（ADR-0075 决策 9）
+292	D4	是	scope-row	plans/kosmo-target-scope.md:765	L07 H01	0.1：外壳骨架；0.4：设备第一屏	照文法读出，写法不改	g00-t00-three-cells-rows.tsv forms=LD10	3	落点、实例化状态与前提的含义不改（ADR-0075 决策 9）
+293	D4	是	scope-row	plans/kosmo-target-scope.md:766	L07 H02	0.1：全屏优先、每页一个区域的首个策略；0.2：弹出层与对话框分角色、按键导航、页内分区归文档布局的规则	照文法读出，写法不改	g00-t00-three-cells-rows.tsv forms=LD10	3	落点、实例化状态与前提的含义不改（ADR-0075 决策 9）
+294	D4	是	scope-row	plans/kosmo-target-scope.md:767	L07 H03	0.1：应用描述显示字段的需求（对 krepi）；0.4：静态登记；0.5：安装的应用	照文法读出，写法不改	g00-t00-three-cells-rows.tsv forms=LD10	3	落点、实例化状态与前提的含义不改（ADR-0075 决策 9）
+295	D4	是	scope-row	plans/kosmo-target-scope.md:768	L07 H04	0.1：模型；0.4：设备	照文法读出，写法不改	g00-t00-three-cells-rows.tsv forms=LD10	3	落点、实例化状态与前提的含义不改（ADR-0075 决策 9）
+296	D4	是	scope-row	plans/kosmo-target-scope.md:769	L07 H05	0.1：非受信界面的模型；0.2：受信呈现；0.4：非受信界面与受信呈现的设备切片；0.5：受信部分的状态	照文法读出，写法不改	g00-t00-three-cells-rows.tsv forms=LD10	3	落点、实例化状态与前提的含义不改（ADR-0075 决策 9）
+297	D4	是	scope-row	plans/kosmo-target-scope.md:770	L07 H06	0.1：视图模型（模拟来源）；0.4：时间与作业；0.5：电量与受限；0.6：网络状态	照文法读出，写法不改	g00-t00-three-cells-rows.tsv forms=LD10	3	落点、实例化状态与前提的含义不改（ADR-0075 决策 9）
+298	D4	是	scope-row	plans/kosmo-target-scope.md:771	L07 H07	0.1：视图模型；0.4：作业完成；0.5：电源与存储；0.8：伴侣与采集	照文法读出，写法不改	g00-t00-three-cells-rows.tsv forms=LD10	3	落点、实例化状态与前提的含义不改（ADR-0075 决策 9）
+299	D4	是	scope-row	plans/kosmo-target-scope.md:772	L07 H08	0.4：输入与关于；0.5：背光、休眠与持久化；0.6：网络：入网与开关	照文法读出，写法不改	g00-t00-three-cells-rows.tsv forms=LD10	3	落点、实例化状态与前提的含义不改（ADR-0075 决策 9）
+300	D4	是	scope-row	plans/kosmo-target-scope.md:773	L07 H11	0.4：外壳重启与视图重建；0.5：休眠、恢复与低电保存	照文法读出，写法不改	g00-t00-three-cells-rows.tsv forms=LD10	3	落点、实例化状态与前提的含义不改（ADR-0075 决策 9）
+301	D4	是	scope-row	plans/kosmo-target-scope.md:774	L07 H12	0.5：原生应用与库；0.8：小组件	照文法读出，写法不改	g00-t00-three-cells-rows.tsv forms=LD10	3	落点、实例化状态与前提的含义不改（ADR-0075 决策 9）
+302	D4	是	scope-row	plans/kosmo-target-scope.md:775	L07 H13	0.4：文档列表（内存后端）；0.5：文件与持久化；0.8：导入导出	照文法读出，写法不改	g00-t00-three-cells-rows.tsv forms=LD10	3	落点、实例化状态与前提的含义不改（ADR-0075 决策 9）
+303	D4	是	scope-row	plans/kosmo-target-scope.md:776	L07 H14	0.4：关闭与强制关闭；0.5：powerbox 与授权；0.8：第三方框架的文件对话框	照文法读出，写法不改	g00-t00-three-cells-rows.tsv forms=LD10	3	落点、实例化状态与前提的含义不改（ADR-0075 决策 9）
+304	D4	是	scope-row	plans/kosmo-target-scope.md:777	L07 H15	0.1：呈现与故障注入；0.4：设备	照文法读出，写法不改	g00-t00-three-cells-rows.tsv forms=LD10	3	落点、实例化状态与前提的含义不改（ADR-0075 决策 9）
+305	D4	是	scope-row	plans/kosmo-target-scope.md:778	L07 J02	0.6：第一层冻结；1.0：稳定条件的决定、组件与主题的稳定承诺	照文法读出，写法不改	g00-t00-three-cells-rows.tsv forms=LD10	3	落点、实例化状态与前提的含义不改（ADR-0075 决策 9）
+306	D4	是	scope-row	plans/kosmo-target-scope.md:779	L07 J06	0.8：SDL3 与 winit 的原生后端；1.0 之后：Qt QPA，视需求	照文法读出，写法不改	g00-t00-three-cells-rows.tsv forms=LD03;LD10	3	落点、实例化状态与前提的含义不改（ADR-0075 决策 9）
+307	D4	是	scope-row	plans/kosmo-target-scope.md:780	L07 J08	0.8：每个 X11 程序一个 rootless Xwayland（A10 子项 (ii) 已定纳入）；1.0 之后：X11 经 Xwayland 的完整度	照文法读出，写法不改	g00-t00-three-cells-rows.tsv forms=LD03;LD10	3	落点、实例化状态与前提的含义不改（ADR-0075 决策 9）
+308	D4	是	scope-row	plans/kosmo-target-scope.md:781	L07 I04	0.1：行模式；0.3：原始模式（可选）	照文法读出，写法不改	g00-t00-three-cells-rows.tsv forms=LD10	3	落点、实例化状态与前提的含义不改（ADR-0075 决策 9）
+309	D4	是	scope-row	plans/kosmo-target-scope.md:782	L07 I07	0.3：DRM 会话合成器（可选：负责人要求在 krepi 的产品驱动之前试产品屏时，由计划变更插入锚 HW 之后的任一版）；0.8：Wayland 前端	照文法读出，写法不改	g00-t00-three-cells-rows.tsv forms=LD10	3	落点、实例化状态与前提的含义不改（ADR-0075 决策 9）
+310	D4	是	scope-row	plans/kosmo-target-scope.md:783	L07 I08	0.1：端口定义与一致性测试、需求 v1；0.2：按锚 T04 的复核（触发时建行；后续若再触发 ADR-0033 锁定面表 L4、L7 的复核条件一并由本行承接，UD-38）；0.4：krepi 实现的最小帧缓冲子集（kosmo 一侧的一致性）；0.5：产品屏与背光；0.6：翻盖产品屏与背光；0.8：显示与输入设备服务其余部分的适配（视需要）	照文法读出，写法不改	g00-t00-three-cells-rows.tsv forms=LD10	3	落点、实例化状态与前提的含义不改（ADR-0075 决策 9）
+311	D4	是	scope-row	plans/kosmo-target-scope.md:784	L07 I09	0.1：对集成入口的需求 v1（含依赖集对齐）；0.4：集成入口；0.6：ABI/SDK v1 时复核	照文法读出，写法不改	g00-t00-three-cells-rows.tsv forms=LD10	3	落点、实例化状态与前提的含义不改（ADR-0075 决策 9）
+312	D4	是	scope-row	plans/kosmo-target-scope.md:785	L07 I12	0.1：提案与登记；0.2：锚 T04 之后的复核与需求 v2（触发时建行）	照文法读出，写法不改	g00-t00-three-cells-rows.tsv forms=LD10	3	落点、实例化状态与前提的含义不改（ADR-0075 决策 9）
+313	D4	是	scope-row	plans/kosmo-target-scope.md:786	L07 Z01	0.1：三个产品工作区、布局与方向规则、纯核心检查；0.8：兼容与移植仓库的布局与检查入口	照文法读出，写法不改	g00-t00-three-cells-rows.tsv forms=LD10	3	落点、实例化状态与前提的含义不改（ADR-0075 决策 9）
+314	D4	是	scope-row	plans/kosmo-target-scope.md:787	L07 Z06	0.1：0.1 的等级表；0.5：A2 登记；1.0：标签说明的等级	照文法读出，写法不改	g00-t00-three-cells-rows.tsv forms=LD10	3	落点、实例化状态与前提的含义不改（ADR-0075 决策 9）
+315	D4	是	scope-row	plans/kosmo-target-scope.md:788	L07 Z07	0.4：照抄与 V00；0.5：四个状态机的 A2 规格；0.8：截屏授权的 A2	照文法读出，写法不改	g00-t00-three-cells-rows.tsv forms=LD10	3	落点、实例化状态与前提的含义不改（ADR-0075 决策 9）
+316	D4	是	scope-row	plans/kosmo-target-scope.md:789	L07 Z09	0.1：作业终态与旧结果；0.2：焦点代次的交错	照文法读出，写法不改	g00-t00-three-cells-rows.tsv forms=LD10	3	落点、实例化状态与前提的含义不改（ADR-0075 决策 9）
+317	D4	是	scope-row	plans/kosmo-target-scope.md:790	L07 Z11	0.1：全部；0.4：交 krepi 的 HIL 重放	照文法读出，写法不改	g00-t00-three-cells-rows.tsv forms=LD10	3	落点、实例化状态与前提的含义不改（ADR-0075 决策 9）
+318	D4	是	scope-row	plans/kosmo-target-scope.md:791	L07 Z13	0.2：服务器追踪点；0.4：HIL 整段时延	照文法读出，写法不改	g00-t00-three-cells-rows.tsv forms=LD10	3	落点、实例化状态与前提的含义不改（ADR-0075 决策 9）
+319	D4	是	scope-row	plans/kosmo-target-scope.md:792	L07 Z14	0.3：主机侧计数门；0.5：设备侧	照文法读出，写法不改	g00-t00-three-cells-rows.tsv forms=LD10	3	落点、实例化状态与前提的含义不改（ADR-0075 决策 9）
+320	D4	是	scope-row	plans/kosmo-target-scope.md:793	L07 Z16	0.1：形式；0.4：登记；0.8：联合验收	照文法读出，写法不改	g00-t00-three-cells-rows.tsv forms=LD10	3	落点、实例化状态与前提的含义不改（ADR-0075 决策 9）
+321	D4	是	scope-row	plans/kosmo-target-scope.md:794	L07 Z17	0.1：主机部分；0.4：设备部分	照文法读出，写法不改	g00-t00-three-cells-rows.tsv forms=LD10	3	落点、实例化状态与前提的含义不改（ADR-0075 决策 9）
+322	D4	是	scope-row	plans/kosmo-target-scope.md:795	L07 Z18	0.5：子集；0.8：其余	照文法读出，写法不改	g00-t00-three-cells-rows.tsv forms=LD10	3	落点、实例化状态与前提的含义不改（ADR-0075 决策 9）
+323	D4	是	scope-row	plans/kosmo-target-scope.md:796	L07 Z21	0.4：机制版；0.6：完整	照文法读出，写法不改	g00-t00-three-cells-rows.tsv forms=LD10	3	落点、实例化状态与前提的含义不改（ADR-0075 决策 9）
+324	D4	是	consult	progress/data/koine-0.3/g00-t02-b2-consult.tsv:39	kosmo 2（后半）	P0、P1 两行原样移到表前的列表，“P1 先于 P0 合入”一句随之移	已符：0.2 的 P0 已在推进队列表前的列表（structure 行）；0.1 的 P0、P1 与“P1 先于 P0 合入”一句在已关闭的页上，不迁（page 行 plans/kosmo-0.1.md）	承接；ADR-0079 决策 7	2	-
+325	D4	是	consult	progress/data/koine-0.3/g00-t02-b2-consult.tsv:40	kosmo 3	前提表写“无”（批 2 答复第 4 条收回，改为不设表）；消费方表照旧；读法表 TS-18 kosmo 一格“写在判据里”改为“写在前提表”，其余半句照旧	已符：kosmo 0.2 没有前提，不设前提表（决策 8）；消费方表（T07）照旧；读法表一格已由 G00/T02 改	本 PR 改；读法表 TS-18 kosmo 一格；ADR-0079 决策 8（没有前提的阶段不设表）	2	-
+326	D4	是	consult	progress/data/koine-0.3/g00-t02-b2-consult.tsv:43	kosmo 5（后半）	F04/T02、F04/T03 写作“S，1 批（只改 koine）”，括注保留	不适用：`kosmo/0.1/F04/T02`、`kosmo/0.1/F04/T03` 的预算格在已关闭的 0.1 页上，不迁；0.2 的 22 个预算格已照决策 10 写（3 格引 DD-293）	本 PR 改；ADR-0079 决策 10	2	-
+327	D4	是	consult	progress/data/koine-0.3/g00-t02-b2-consult.tsv:45	kosmo 另	F08/T01 进行中，迁移那一批与本线的记录 PR 撞上时先告知	每批开 PR 时与合并前告知 kosmo 的项目会话，判定不了的值转它确认（SC、D6），各批记录写告知与答复；`kosmo/0.1/F08/T01` 已关闭，撞上 kosmo 的记录 PR 时照 D6 的合并条件等；每批都做，在最后一批（批 3）计	承接；共用判据 SC	3	-
+328	D4	是	consult	progress/data/koine-0.3/g00-t02-b2-consult.tsv:46	kosmo 批 2 确认 4	交付计划写“角色：无”	角色一条写“无”（role 行，批 2）	承接；ADR-0079 决策 6	2	-
+329	D4	是	consult	progress/data/koine-0.3/g00-t02-b2-consult.tsv:47	kosmo 批 2 迁移 1	plans/kosmo.md:81“由 kosmo 的线执行”改为“是 kosmo 的任务，占 kosmo 的活动位，由任务会话做”（不套“<项目> 线”读作项目会话的通读）	`plans/kosmo.md:85`（附表写成时的 :81）“由 kosmo 的线执行”照改（sentence 行，批 2）	承接；ADR-0079 决策 15	2	-
+330	D4	是	consult	progress/data/koine-0.3/g00-t02-b2-consult.tsv:48	kosmo 批 2 迁移 2	plans/kosmo.md:140、:169“跨项目前提……写在判据里”改为“写在前提表”（kosmo 现在没有前提）	`plans/kosmo.md:148`、`:177`（附表写成时的 :140、:169）“跨项目前提……写在判据里”改为写在前提表（sentence 行，批 2）	承接；ADR-0079 决策 8	2	-
+331	D4	是	consult	progress/data/koine-0.3/g00-t02-b2-consult.tsv:49	kosmo 批 2 迁移 3	plans/kosmo.md:167“线数”一条改为活动位数 N 与任务会话，配对版本的复核一句照 ADR-0079 决策 15 的原文	`plans/kosmo.md:175`（附表写成时的 :167）“线数”一条改为活动位数 N 与任务会话，复核一句照决策 15 的原文（sentence 行，批 2）	承接；ADR-0079 决策 2、4、15	2	-
+332	D4	是	consult	progress/data/koine-0.3/g00-t02-b2-consult.tsv:50	kosmo 批 2 迁移 4	plans/kosmo-0.1.md:51“当时不持有活动任务的会话”改为“负责人或项目会话”	不适用：`plans/kosmo-0.1.md:51` 在已关闭的页上，不迁；0.2 的同一条（`plans/kosmo-0.2.md:99`）已不写持有活动任务的会话（sentence 行，不改）	承接；ADR-0079 决策 5	2	-
+333	D4	是	consult	progress/data/koine-0.3/g00-t02-b2-consult.tsv:51	kosmo 批 2 迁移 5	plans/kosmo-0.1.md:80、:348 的“一条线”删去或改为 N	不适用：`plans/kosmo-0.1.md:80`、`:349`（附表写成时的 :348）在已关闭的页上，不迁；0.2 的两页没有“一条线”（sentence 行）	承接；ADR-0079 决策 2	2	-
+334	D4	是	consult	progress/data/koine-0.3/g00-t02-b2-consult.tsv:52	kosmo 批 2 迁移 6	plans/kosmo-0.1.md:346 队列导言的“前 3 个”“不超过 3 个”改为 N；P0、P1 一句随 P 行移到表前	不适用：`plans/kosmo-0.1.md:347`（附表写成时的 :346）在已关闭的页上，不迁；0.2 的队列导言（`plans/kosmo-0.2.md:423`）已写前 N 个（N=3），P0 已在表前（sentence 行，不改）	承接；ADR-0079 决策 2、7	2	-
+335	D4	是	consult	progress/data/koine-0.3/g00-t02-b2-consult.tsv:53	kosmo 批 2 迁移 7	plans/kosmo-0.1.md:350–354 按线讲的“走法”与第 1–4 项删去或改为历史说明；:355–356 第 5、6 项与 :349“等待”一条照旧	不适用：`plans/kosmo-0.1.md:351–355`（附表写成时的 :350–354）在已关闭的页上，不迁；0.2 的“走法”（`plans/kosmo-0.2.md:430–436`）已按活动位写（sentence 行，不改）	承接；ADR-0079 决策 14、15	2	-
+336	D4	是	consult	progress/data/koine-0.3/g00-t02-b2-consult.tsv:54	kosmo 批 2 迁移 8	plans/kosmo-target-scope.md:542、:647 的复核一句照 ADR-0079 决策 15 的原文改；:642“由 kosmo 的线执行”同迁移 1	目标全集 `:542`、`:647` 的复核一句照决策 15 的原文改，`:642`“由 kosmo 的线执行”同迁移 1（scope-text 行，批 2）	承接；ADR-0079 决策 15	2	-
+337	D4	否	consult	progress/data/koine-0.3/g00-t02-b2-session-consult.tsv:27	kosmo 确认 2	复核句照原文写进决策 15 与 ADR-0033 的注记；kosmo 的页由 C00/T03 照改（附表批 2 迁移 3、8）	出处：复核一句照决策 15 的原文，kosmo 的页由本任务照改（附表 :49、:54）	采纳	-	-
+338	D4	否	consult	progress/data/koine-0.3/g00-t02-b2-session-consult.tsv:29	kosmo 确认 4	附表 kosmo 3 一行改为“不设表”；角色写“无”（附表；C00/T02、C00/T03 的 D4 注明）	出处：角色写“无”（附表 :46，role 行）；“不设前提表”见附表 :40	采纳	-	-
+339	D4	否	consult	progress/data/koine-0.3/g00-t02-b2-session-consult.tsv:30	kosmo 迁移清单	整段并入附表（批 2 迁移 1–10）；C00/T01–T04 的 D3 改为“讲线数、活动位数与前提位置的句子”；kosmo 状态页两处在 DD-190 修好之后由 C01/T03 或项目会话改	出处：迁移清单整段并入附表（g00-t02-b2-consult.tsv:47–56，本任务 :47–:54）；kosmo 状态页两处归 `koine/0.3/C01/T03` 或项目会话，不在本任务	采纳	-	-
+340	D2	否	rule	progress/data/koine-0.3/c00-t00-b1-rules.tsv:1	S1	判法表没有这一情形（批 1 的判法表冻结，不改）	回填使记录超过 16 KiB（TS-19 的 error）时不回填、判头对，在该批记录写一行；照搬 C00/T01（盘点 no 104）；开工提交上带 (a)(c) 行、文件名日期不早于 SIZE_FROM（2026-12-02）的 kosmo 记录 45 份，最大 8,166 字节（progress/history/kosmo/2026-12-09-0.2-instantiation.md），预计 0 行（回填之后过 8 KiB 只给警告）；更早的记录不核对体量	koine/0.3/C00/T01 开工记录的盘点 no 104（koine 的项目会话定）	1	补充的判法，照搬
+341	D2	否	rule	progress/data/koine-0.3/c00-t00-b1-rules.tsv:1	M1	判法表没有 merges 一键	merges 的 (c) 行照 P1–P4 读，PR 换作合并提交：同一任务另一份记录（先前的批）自己的 merges 已列的判头对，同 P2；候选，kosmo 线判定（D2）	koine/0.3/C00/T01 开工记录的盘点 no 105；本记录差异清单 merges 1 行	1	补充的判法，照搬
+342	D5	否	page	plans/kosmo-0.1.md:1	plans/kosmo-0.1.md	UNMIGRATED_PAGES：T01、T02、T03、T04、T07	不迁：0.1 已关闭（进度总览 kosmo 一行的第一个链接指 projects/kosmo-0.2.md），迁已关闭阶段的页超出 S02；门对关闭阶段的页只判表头（closedStage），批 2 同一 PR 从 UNMIGRATED_PAGES 删去本页，不改门对现行页的判定（阶段门第 8 项要常量为空；C00/T00 照搬清单“开工时先定 D3 怎样读”）；T03 一行见 DD-294	任务行 D1、D3（当前阶段）；项目会话定，kosmo 无异议（开工前告知的回执）	2	附表 :39、:43、:50–:53 中只关 0.1 的部分随之不适用
+343	D4	否	scope-text	plans/kosmo-target-scope.md:542	0.5 的 A2 时点	线数在本版实例化时复核：多于约 30 个任务时，复核是否只为 A2 规格开第 2 条线（A11）	照 ADR-0079 决策 15 的原文改写复核一句：与 krepi 0.6 配对的本版实例化时多于约 30 个任务的，项目会话复核本版的活动位数是否够用，以及是否把可信核心的 A2 规格的任务排进前 N 个，结论由负责人定；写法是候选，kosmo 确认	g00-t02-b2-consult.tsv:54（批 2 迁移 8）；ADR-0079 决策 15；检索 `线数|条线|kosmo 的线|另持|活动位|写在判据里` 在开工提交上本页只命中 :542、:546（“一条线性历史”，不讲线）、:642、:647、:1085	2	-
+344	D4	否	scope-text	plans/kosmo-target-scope.md:642	0.8 的兼容与移植仓库	其中的任务编为 kosmo 当时版本的任务、由 kosmo 的线执行（设计 Q3 的 (a)）	“由 kosmo 的线执行”改为“是 kosmo 的任务，占 kosmo 的活动位，由任务会话做”（决策 15 对 ADR-0033 决策 30 的读法；同交付计划 :85）	g00-t02-b2-consult.tsv:54（批 2 迁移 8）；ADR-0079 决策 15	2	-
+345	D4	否	scope-text	plans/kosmo-target-scope.md:647	0.8 的线数	线数在本版实例化时复核：若兼容仍是 1.0 必需且本版多于约 30 个任务，复核是否开第 2 条线（A11）	照决策 15 的原文改写：与 krepi 0.9 配对的本版实例化时多于约 30 个任务、兼容仍是 1.0 必需的，项目会话复核本版的活动位数是否够用，以及是否把兼容的任务排进前 N 个，结论由负责人定；条目名“线数”改为候选“活动位数”；写法是候选，kosmo 确认	g00-t02-b2-consult.tsv:54（批 2 迁移 8）；ADR-0079 决策 15	2	-
+346	D4	否	scope-text	plans/kosmo-target-scope.md:1085	线数（A11）	见 kosmo 交付计划的 [任务行与执行](kosmo.md#任务行与执行)	不改：A11 的题名与指向交付计划的链接，不写线数的规则，锚点在批 2 之后仍有效；不在任务行与附表 :54 之内；交付计划“线数”一条改名之后题名与所指不一，记作低级发现，交 kosmo 自定	决定与边界一节；g00-t02-b2-consult.tsv:54 只点名 :542、:642、:647	-	-
+347	-	否	finding	progress/projects/koine-0.2.md:158	DD-168	OPEN，承接列含本任务	在任务行内（D4，批 2）：kosmo 的提案 1 份（docs/proposals/kosmo-display-stack.md），差异清单 3 行 (c)（batch、criteria、decided_by），由 kosmo 的项目会话定哪边对、只改头；候选：batch、criteria 头对（正文推断为空），decided_by 照 ADR-0051 回填，kosmo 确认；0.2 状态页不改，其余承接者照旧	0.2 状态页发现登记	2	-
+348	-	否	finding	progress/projects/koine-0.3.md:428	DD-195	OPEN，承接列含本任务	拒绝：本任务所改的三页在开工提交上照该行的读法复算（bare_refs.mts），都在 plans/kosmo-target-scope.md（:3 两处、:9、:33 两处、:68、:385、:399、:455、:507、:544、:832、:957、:966、:1070–:1072；`#263`、`#270`），各批改的行（:542、:642、:647、:702 与交付计划的四句）中 0 处，plans/kosmo-0.2.md 与 plans/kosmo.md 0 处；plans/kosmo-0.1.md 不改（只删常量项），8 处不计；本 PR 从承接列删去本任务，理由写进处置格	0.3 状态页发现登记	-	开工提交上 17 处
+349	-	否	finding	progress/projects/koine-0.3.md:457	DD-293	OPEN，承接 koine/0.3/A02/T01；C00/T01–T04 同类的行引它	引它：plans/kosmo-0.2.md 的 3 个预算格（`kosmo/0.2/F00/T00`、`kosmo/0.2/F05/T00`、`kosmo/0.2/F08/T00`，原文 `S，1 PR`）0.2 实例化时已照 ADR-0079 决策 10 写，上限照原文 `1`，差异清单为 (c)（旧读法 `上限=≤1`），照原文不改，不另登	差异清单 3 行预算	2	-
+350	-	否	finding	progress/projects/koine-0.3.md:458	DD-294	OPEN，承接列含本任务	拒绝：kosmo 0.1 的 T03 行（plans/kosmo-0.1.md:36）在已关闭阶段的页上，不在 S02（D3 只改当前阶段 0.2 的计划页）；本任务不改该页，批 2 只从过渡常量删去它，门对关闭阶段的页只判表头；开工提交上裸引用门照读法报该行 4 处（`#1`、`#7`、`#10`、`#26`），整页全判对该行不报 spec-cell-value（任务格逐个写编号）；本 PR 从承接列删去本任务	0.3 状态页发现登记；probes/full-gate-d88c56d7.tsv、probes/bare-refs-4pages.tsv	-	-
+351	-	否	finding	progress/projects/koine-0.3.md:474	DD-322	OPEN，承接“—”；C00/T01–T04 开工时照盘点逐行列出	照盘点逐行列出：L02 197 行、L07 100 行中，落点格写在部分名里、不在括注中的实例化编号 0 行；L07 写了括注的 23 行中只有 S07（:702）的括注以编号开头（scope-row 行），其余是部分名的一部分；kosmo 的表不写逐行的实例化编号（ST05）；批 3 照搬 verify_d4.py 的（版本，编号）对照	0.3 状态页发现登记；开工提交上的检索（工件目录 probes/）	3	-
