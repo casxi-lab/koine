@@ -9,7 +9,7 @@
 | krepi/0.1/F03/T02 | PLANNED | NOT RUN | 交付物引用共用判据 FD（[计划变更](../history/krepi/2026-12-02-findings-cleanup-plan-change.md)） |
 | krepi/0.1/F03/T03 | PLANNED | NOT RUN | 交付物引用共用判据 FD（[计划变更](../history/krepi/2026-12-02-findings-cleanup-plan-change.md)） |
 | krepi/0.1/F03/T04 | PLANNED | NOT RUN | 交付物引用共用判据 FD（[计划变更](../history/krepi/2026-12-02-findings-cleanup-plan-change.md)） |
-| krepi/0.1/F03/T05 | PLANNED | NOT RUN | 交付物引用共用判据 FD（[计划变更](../history/krepi/2026-12-02-findings-cleanup-plan-change.md)） |
+| krepi/0.1/F03/T05 | IN PROGRESS | NOT RUN | 3 批加 1 个余量 PR，批 1 纯主机、不勾判据；KD-162、KD-165、KD-207 纳入，KD-348 新登记；见 [开工记录](../history/krepi/2026-12-11-f03-t05-start.md) |
 | krepi/0.1/F03/T06 | PLANNED | NOT RUN | 交付物引用共用判据 FD（[计划变更](../history/krepi/2026-12-02-findings-cleanup-plan-change.md)） |
 | krepi/0.1/F03/T07 | COMPLETE | PASS | D1–D4 均已勾选；krepi #35 `0f2fc85`（objects，向量 36 项）、#38 `5e3c8d8`（capabilities，向量 38 项）；负责人认可 3 项偏离；KD-121、KD-124、KD-125 新登记，KD-108 改写；见 [关闭记录](../history/krepi/2026-11-10-f03-t07-close.md)、[开工记录](../history/krepi/2026-11-10-f03-t07-start.md)、[批 1](../history/krepi/2026-11-10-f03-t07-batch1.md) |
 | krepi/0.1/F03/T08 | COMPLETE | PASS | D1–D5 均已勾选；krepi #41 `7c1d4bf`（scheduling）、#42 `7b131a5`（ipc-waits 与 capabilities 一格）；负责人认可 3 项偏离；KD-142–KD-144 新登记，KD-106、KD-125 已删去；见 [关闭记录](../history/krepi/2026-11-11-f03-t08-close.md)、[开工记录](../history/krepi/2026-11-10-f03-t08-start.md)、[批 1](../history/krepi/2026-11-11-f03-t08-batch1.md) |

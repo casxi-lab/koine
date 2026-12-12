@@ -1,0 +1,33 @@
+row	criterion	subject	where	trigger	expected	contract	batch
+TC01	D1	进程容量超过 ASID 容量的固定错误	主机：板的启动检查次序（批 2）；核心另有 asid_capacity 四种输入与 check_processes 255、256 的测试（批 1）	容量记录 processes = 256，ASID 容量 255	启动检查以 AsidCapacity 停，在划出任何存储之前；不退回默认记录	AS:199–207、:1063–1064	2
+TC02	D1	释放顺序：解除映射 → TLBI ASIDE1 与 DSB → 复用	QEMU virt，测试镜像 E3（批 3，1 次运行）	创建并销毁的地址空间多于 ASID 容量（≥256 轮），每轮写入并读回各自的值	每次复用的 choose 都在 load_kernel_tables、invalidate_asid 与 release 之后；新地址空间读不到旧映射；记录逐轮相同	AS:221–249、:1095–1097	3
+TC03	D1	切换地址空间不做整体失效	主机（工具对 release 构建的反汇编检查）	__el0_return 与切换路径	切换路径中没有 TLBI	AS:259–265、:515	2
+TC04	D1	同一 VA 在两个进程中映射到不同 PA	QEMU virt，测试镜像 E2（批 3，1 次运行，至少两个进程）	两个进程在同一用户 VA 映射各自的私有页，写入不同值，经多次切换	每个进程读回自己的值；两页的 PA 不同（由内核记录）；切换后读回 TTBR0_EL1 的根与 ASID 为本进程的（return-ttbr0 的测试名）	AS:173–183	3
+TC05	D2	Svc	QEMU virt，测试镜像 E2（批 3，1 次运行，至少两个进程）	svc #0；另以 svc #1	svc #0 进分派并返回；立即数非 0 返回 UNSUPPORTED_OPERATION，不是故障；类别由 classify 给出；记录行含向量号、ESR、ELR、FAR（帧中的值原样）	AS:529、:1071–1079	3
+TC06	D2	DataAbort	QEMU virt，测试镜像 E2（批 3，1 次运行，至少两个进程）	读栈的 guard	类别由 classify 给出；记录行含向量号、ESR、ELR、FAR（帧中的值原样）	AS:530、:1071–1079	3
+TC07	D2	InstructionAbort	QEMU virt，测试镜像 E2（批 3，1 次运行，至少两个进程）	执行数据页	类别由 classify 给出；记录行含向量号、ESR、ELR、FAR（帧中的值原样）	AS:531、:1071–1079	3
+TC08	D2	PcAlignment	QEMU virt，测试镜像 E2（批 3，1 次运行，至少两个进程）	跳到不是 4 的倍数的地址	类别由 classify 给出；记录行含向量号、ESR、ELR、FAR（帧中的值原样）	AS:532、:1071–1079	3
+TC09	D2	SpAlignment	QEMU virt，测试镜像 E2（批 3，1 次运行，至少两个进程）	SP 不是 16 的倍数时以 SP 为基址的 load	类别由 classify 给出；记录行含向量号、ESR、ELR、FAR（帧中的值原样）	AS:533、:1071–1079	3
+TC10	D2	TrappedAccess	QEMU virt，测试镜像 E2（批 3，1 次运行，至少两个进程）	读 CNTP_CTL_EL0	类别由 classify 给出；记录行含向量号、ESR、ELR、FAR（帧中的值原样）	AS:534、:1071–1079	3
+TC11	D2	Breakpoint	QEMU virt，测试镜像 E2（批 3，1 次运行，至少两个进程）	BRK	类别由 classify 给出；记录行含向量号、ESR、ELR、FAR（帧中的值原样）	AS:535、:1071–1079	3
+TC12	D2	Unknown	QEMU virt，测试镜像 E2（批 3，1 次运行，至少两个进程）	UDF	类别由 classify 给出；记录行含向量号、ESR、ELR、FAR（帧中的值原样）	AS:536、:1071–1079	3
+TC13	D2	Other	QEMU virt，测试镜像 E2（批 3，1 次运行，至少两个进程）	CPACR_EL1.FPEN 不许 EL0 时的 FP/SIMD 指令（EC 0x07）；F03/T06 先合并时由测试镜像清 FPEN	类别由 classify 给出；记录行含向量号、ESR、ELR、FAR（帧中的值原样）	AS:537、:1071–1079	3
+TC14	D2	Irq	QEMU virt，测试镜像 E2（批 3，1 次运行，至少两个进程）	定时器 IRQ 打断 EL0 的循环	类别 Irq；被打断的进程再运行时继续循环；记录同上	AS:538、:1071–1079	3
+TC15	D2	每 CPU 单内核栈，阻塞调用经续作完成	QEMU virt，测试镜像 E2（批 3，1 次运行，至少两个进程）	测试镜像专用的阻塞调用：线程停下，完成者（另一进程的调用或定时器 IRQ）由测试镜像直接把结果写进它保存的上下文的 x0、x1（不经 Context::set_return_values，F03/T06）	线程再运行时在 x0、x1 读到结果；每次进入都从本 CPU 内核栈的栈顶开始（entry-stack 的测试名）	AS:853–890；ADR-0021 EX-6	3
+TC16	D3	DataTranslation	QEMU virt，测试镜像 E2（批 3，1 次运行，至少两个进程）	读栈的 guard	用户故障：classify 的类与原因类、故障记录（原因类、EC 位，规定的原因带 FAR），该进程不再运行，另一进程继续运行并报告，内核哨兵不变；记录行含向量号、ESR、ELR、FAR	AS:569	3
+TC17	D3	DataPermission	QEMU virt，测试镜像 E2（批 3，1 次运行，至少两个进程）	经内核映射写内核哨兵	用户故障：classify 的类与原因类、故障记录（原因类、EC 位，规定的原因带 FAR），该进程不再运行，另一进程继续运行并报告，内核哨兵不变；记录行含向量号、ESR、ELR、FAR；哨兵不变	AS:570、:589–591	3
+TC18	D3	InstructionTranslation	QEMU virt，测试镜像 E2（批 3，1 次运行，至少两个进程）	跳到 EL0 窗口内未映射的页	用户故障：classify 的类与原因类、故障记录（原因类、EC 位，规定的原因带 FAR），该进程不再运行，另一进程继续运行并报告，内核哨兵不变；记录行含向量号、ESR、ELR、FAR	AS:571	3
+TC19	D3	InstructionPermission	QEMU virt，测试镜像 E2（批 3，1 次运行，至少两个进程）	执行数据页	用户故障：classify 的类与原因类、故障记录（原因类、EC 位，规定的原因带 FAR），该进程不再运行，另一进程继续运行并报告，内核哨兵不变；记录行含向量号、ESR、ELR、FAR	AS:572	3
+TC20	D3	Alignment	QEMU virt，测试镜像 E2（批 3，1 次运行，至少两个进程）	跳到不是 4 的倍数的地址	用户故障：classify 的类与原因类、故障记录（原因类、EC 位，规定的原因带 FAR），该进程不再运行，另一进程继续运行并报告，内核哨兵不变；记录行含向量号、ESR、ELR、FAR	AS:573	3
+TC21	D3	Undefined	QEMU virt，测试镜像 E2（批 3，1 次运行，至少两个进程）	UDF	用户故障：classify 的类与原因类、故障记录（原因类、EC 位，规定的原因带 FAR），该进程不再运行，另一进程继续运行并报告，内核哨兵不变；记录行含向量号、ESR、ELR、FAR	AS:574	3
+TC22	D3	TrappedAccess	QEMU virt，测试镜像 E2（批 3，1 次运行，至少两个进程）	读 PMCCNTR_EL0	用户故障：classify 的类与原因类、故障记录（原因类、EC 位，规定的原因带 FAR），该进程不再运行，另一进程继续运行并报告，内核哨兵不变；记录行含向量号、ESR、ELR、FAR	AS:575	3
+TC23	D3	Breakpoint	QEMU virt，测试镜像 E2（批 3，1 次运行，至少两个进程）	BRK #0x76	用户故障：classify 的类与原因类、故障记录（原因类、EC 位，规定的原因带 FAR），该进程不再运行，另一进程继续运行并报告，内核哨兵不变；记录行含向量号、ESR、ELR、FAR	AS:576	3
+TC24	D3	Other	QEMU virt，测试镜像 E2（批 3，1 次运行，至少两个进程）	FPEN 不许 EL0 时的 FP/SIMD 指令（EC 0x07）；F03/T06 先合并时由测试镜像清 FPEN	用户故障：classify 的类与原因类、故障记录（原因类、EC 位，规定的原因带 FAR），该进程不再运行，另一进程继续运行并报告，内核哨兵不变；记录行含向量号、ESR、ELR、FAR	AS:577	3
+TC25	D4	从只读启动包与 BootInfo 启动	QEMU virt，测试镜像 E1（批 2，冷启动 3 次）	启动接线照契约第 1–8 步（第 3、5、7 步由测试镜像代行，开工时的决定 2 与执行者写定第 2 条：初始上下文照 CX 写入，不经 Context::new 与 validate）	root 在 BOOT_INFO 读到启动信息、经 BUNDLE_WINDOW 读到目录，首条指令时的寄存器照契约	AS:598–694、:1092–1094	2
+TC26	D4	代码页以 IC 失效原语发布	QEMU virt，测试镜像 E1（批 2，冷启动 3 次）	每个 RX 段在 root 首条指令之前经 krepi_arch::cache::invalidate_code_to_pou 发布	发布记录在首次返回之前；root 执行 RX 段的代码	AS:642–646	2
+TC27	D4	冷启动不读串口即进入 EL0，3 次一致	QEMU virt，测试镜像 E1（批 2，冷启动 3 次）	不送串口输入，冷启动 3 次	3 次转录逐字节相同；转录中进入 EL0 的记录不依赖输入	AS:1018–1020	2
+TC28	D4	EL0 测试 harness	QEMU virt，测试镜像 E1（批 2，冷启动 3 次）	启动包构造工具、harness 的 root 程序与测试镜像的 el0_dispatch，接口写进测试约定或功能文档	E1、E2、E3 都经它构建；krepi/0.1/F04/T00、T02、T05、T06 能照接口加用例（审查核对）	计划行 D4	2
+TC29	D5	EL0 读 CNTVCT_EL0 与 CNTFRQ_EL0	QEMU virt，测试镜像 E1（批 2，冷启动 3 次）	EL0 连读两次 CNTVCT_EL0 并读 CNTFRQ_EL0	不陷入；第二次不小于第一次，频率非 0	AS:785–815	2
+TC30	D5	EL0 访问物理计时器被陷入	QEMU virt，测试镜像 E2（批 3，1 次运行，至少两个进程）	读 CNTPCT_EL0	EC 0x18，原因类 TrappedAccess	AS:800、:1088–1091	3
+TC31	D5	EL0 访问 PMU 寄存器被陷入	QEMU virt，测试镜像 E2（批 3，1 次运行，至少两个进程）	读 PMCR_EL0	EC 0x18，原因类 TrappedAccess	AS:801	3
+TC32	D5	EL0 访问调试通信寄存器被陷入	QEMU virt，测试镜像 E2（批 3，1 次运行，至少两个进程）	读 DBGDTR_EL0	EC 0x18，原因类 TrappedAccess	AS:802、:1090–1091	3
