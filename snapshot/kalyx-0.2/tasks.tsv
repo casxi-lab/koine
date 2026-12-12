@@ -11,8 +11,8 @@ kalyx/0.2/F01/T04	COMPLETE	PASS	生效	2	-	-	-	-	-	否	D1;D2;D3;D4	-	2889
 kalyx/0.2/F02/T00	COMPLETE	PASS	生效	4	-	-	-	-	-	否	D1;D2;D3;D4;D5;D6	-	2926
 kalyx/0.2/F02/T01	COMPLETE	PASS	生效	2	-	-	-	-	-	否	D1;D2;D3;D4;D5;D6	-	3025
 kalyx/0.2/F02/T02	PLANNED	NOT RUN	-	2	-	-	-	-	-	否	-	-	0
-kalyx/0.2/F02/T03	BLOCKED	NOT RUN	生效	2	-	-	not-in-slot	-	-	否	D1	-	3241
-kalyx/0.2/F02/T04	PLANNED	NOT RUN	-	2	-	-	-	-	-	否	-	-	0
+kalyx/0.2/F02/T03	COMPLETE	PASS	生效	2	-	-	-	-	-	否	D1;D2;D3;D4;D5	-	3271
+kalyx/0.2/F02/T04	BLOCKED	NOT RUN	生效	2	-	-	not-in-slot	-	-	否	D1;D2	-	3311
 kalyx/0.2/F02/T05	PLANNED	NOT RUN	-	1	-	-	-	-	-	否	-	-	0
 kalyx/0.2/F03/T00	PLANNED	NOT RUN	-	2	-	-	-	-	-	否	D1;D2;D3;D4;D5;D6	-	1552
 kalyx/0.2/F03/T01	PLANNED	NOT RUN	-	1	-	-	-	-	-	否	D1;D2;D3;D4	-	1555
