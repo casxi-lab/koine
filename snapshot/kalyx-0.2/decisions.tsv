@@ -1,9 +1,9 @@
 id	state	asked_at	answered_at	tasks	criteria	answer_file	sha256	recorded_in	seq
-OD-C02	已决定	-	-	-	-	-	-	-	56
-OD-C03	已决定	-	-	-	-	doc-governance-2026-11-17/koine-03/answer-files/converted/kalyx/owner-answers-kalyx-dd61-slot-check-STATE-1.json	3afd1c2d7d5a206cc7723399ee18f258cc2337f4c4650bedea9553528226311d	-	57
-OD-C04	已决定	-	-	-	-	-	-	-	58
-OD-C05	已决定	-	-	-	-	-	-	-	59
-OD-C06	已决定	-	-	-	-	-	-	-	60
+OD-C02	已决定	-	-	-	-	-	-	progress/history/kalyx/2026-11-14-v01-t00-p06-plan-change.md	56
+OD-C03	已决定	-	-	-	-	doc-governance-2026-11-17/koine-03/answer-files/converted/kalyx/owner-answers-kalyx-dd61-slot-check-STATE-1.json	3afd1c2d7d5a206cc7723399ee18f258cc2337f4c4650bedea9553528226311d	progress/history/kalyx/2026-11-21-slot-check-plan-change.md	57
+OD-C04	已决定	-	-	-	-	-	-	progress/history/kalyx/2026-11-24-v02-t01-plan-change.md	58
+OD-C05	已决定	-	-	-	-	-	-	progress/history/kalyx/2026-11-25-v03-t00-plan-change.md	59
+OD-C06	已决定	-	-	-	-	-	-	progress/history/kalyx/2026-11-27-v03-t00-close.md	60
 OD-C07	已决定	-	-	-	-	doc-governance-2026-11-17/koine-03/answer-files/converted/kalyx/owner-answers-kalyx-0.2-line-STATE.before-takeover-20261203-7.json	5a25fc5e9cc99f3498e17cebf237d1692d3bf45cc509f4120e28672b5d91cb70	-	61
 OD-C08	已决定	-	-	-	-	doc-governance-2026-11-17/koine-03/answer-files/converted/kalyx/owner-answers-kalyx-0.2-line-STATE.before-takeover-20261203-9.json	9006d07d05974d6d6725154a1d9e7e1cfc66bfbf4525bae84878112744049de1	-	62
 OD-C09	已决定	-	-	-	-	-	-	-	63

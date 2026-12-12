@@ -53,9 +53,9 @@ krepi/0.1/F06/T00	PLANNED	NOT RUN	-	-	-	-	-	-	-	否	-	-	0
 krepi/0.1/F06/T01	PLANNED	NOT RUN	-	-	-	-	-	-	-	否	-	-	0
 krepi/0.1/V00/T00	PLANNED	NOT RUN	-	7	-	-	-	-	-	否	D1;D2;D3;D4;D5;D6	-	1359
 krepi/0.1/V00/T04	PLANNED	NOT RUN	-	-	-	-	-	-	-	否	-	-	0
-krepi/0.1/V00/T05	PLANNED	NOT RUN	-	4	-	-	-	-	-	否	-	-	0
+krepi/0.1/V00/T05	BLOCKED	NOT RUN	生效	4	-	-	not-in-slot	-	-	否	D3;D4;D5	-	1742
 krepi/0.1/V00/T06	PLANNED	NOT RUN	-	3	-	-	-	-	-	否	D1;D2;D3;D4;D5;D6	-	1458
-krepi/0.1/V00/T07	BLOCKED	NOT RUN	生效	4	-	-	not-in-slot	-	-	否	D3;D4;D5	-	1641
+krepi/0.1/V00/T07	BLOCKED	NOT RUN	生效	4	-	-	not-in-slot	-	-	否	D1;D2;D3;D4;D5;D6	-	1654
 krepi/0.1/V00/T08	PLANNED	NOT RUN	-	-	-	-	-	-	-	否	-	-	0
 krepi/0.1/V00/T09	PLANNED	NOT RUN	-	3	-	-	-	-	-	否	D1;D2;D3;D4;D5;D6	-	1385
 krepi/0.1/V00/T10	PLANNED	NOT RUN	-	-	-	-	-	-	-	否	-	-	0
