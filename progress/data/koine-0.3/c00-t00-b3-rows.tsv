@@ -1,0 +1,164 @@
+list	no	criterion	subject	field	class	disposition	written	location	note
+difflist	576	D4	scope:koine:M01	实例化编号	b	none	-	plans/koine-target-scope.md:44	b 不动：旧读法不读 koine 代码的实例化编号，切换（koine/0.3/A02/T01）后读字段
+difflist	577	D4	scope:koine:M02	实例化编号	b	none	-	plans/koine-target-scope.md:45	b 不动：旧读法不读 koine 代码的实例化编号，切换（koine/0.3/A02/T01）后读字段
+difflist	578	D4	scope:koine:Y02	实例化编号	b	none	-	plans/koine-target-scope.md:55	b 不动：旧读法不读 koine 代码的实例化编号，切换（koine/0.3/A02/T01）后读字段
+difflist	579	D4	scope:koine:Y04	版本	a	written	0.1、0.2	plans/koine-target-scope.md:57	版本由三格的文法读出，与旧读法相同；head 上这一行不再列出
+difflist	580	D4	scope:koine:Y05	实例化编号	b	none	-	plans/koine-target-scope.md:58	b 不动：旧读法不读 koine 代码的实例化编号，切换（koine/0.3/A02/T01）后读字段
+difflist	581	D4	scope:koine:D01	实例化编号	b	none	-	plans/koine-target-scope.md:64	b 不动：旧读法不读 koine 代码的实例化编号，切换（koine/0.3/A02/T01）后读字段
+difflist	582	D4	scope:koine:D02	实例化编号	b	none	-	plans/koine-target-scope.md:65	b 不动：旧读法不读 koine 代码的实例化编号，切换（koine/0.3/A02/T01）后读字段
+difflist	583	D4	scope:koine:D03	版本	a	written	0.2（`koine/0.2/G01/T00`、`koine/0.2/C00/T00`）	plans/koine-target-scope.md:66	版本由三格的文法读出，与旧读法相同；head 上这一行不再列出
+difflist	584	D4	scope:koine:D04	版本	a	written	0.2（`koine/0.2/G01/T00`、`koine/0.2/C00/T00`）	plans/koine-target-scope.md:67	版本由三格的文法读出，与旧读法相同；head 上这一行不再列出
+difflist	585	D4	scope:koine:D05	版本	a	written	0.2：复核（ADR-0066 定拆 krepi 当前阶段的两页）（`koine/0.2/G00/T00`）；0.2：实施（随附的计划变更新建）（`koine/0.2/C00/T00`）	plans/koine-target-scope.md:68	版本由三格的文法读出，与旧读法相同；head 上这一行不再列出
+difflist	586	D4	scope:koine:D06	实例化编号	b	none	-	plans/koine-target-scope.md:69	b 不动：旧读法不读 koine 代码的实例化编号，切换（koine/0.3/A02/T01）后读字段
+difflist	587	D4	scope:koine:Q01	实例化编号	b	none	-	plans/koine-target-scope.md:76	b 不动：旧读法不读 koine 代码的实例化编号，切换（koine/0.3/A02/T01）后读字段
+difflist	588	D4	scope:koine:Q02	实例化编号	b	none	-	plans/koine-target-scope.md:77	b 不动：旧读法不读 koine 代码的实例化编号，切换（koine/0.3/A02/T01）后读字段
+difflist	589	D4	scope:koine:Q03	实例化编号	b	none	-	plans/koine-target-scope.md:78	b 不动：旧读法不读 koine 代码的实例化编号，切换（koine/0.3/A02/T01）后读字段
+difflist	590	D4	scope:koine:Q04	实例化编号	b	none	-	plans/koine-target-scope.md:79	b 不动：旧读法不读 koine 代码的实例化编号，切换（koine/0.3/A02/T01）后读字段
+difflist	591	D4	scope:koine:Q05	实例化编号	b	none	-	plans/koine-target-scope.md:80	b 不动：旧读法不读 koine 代码的实例化编号，切换（koine/0.3/A02/T01）后读字段
+difflist	592	D4	scope:koine:K01	实例化编号	b	none	-	plans/koine-target-scope.md:86	b 不动：旧读法不读 koine 代码的实例化编号，切换（koine/0.3/A02/T01）后读字段
+difflist	593	D4	scope:koine:K02	实例化编号	b	none	-	plans/koine-target-scope.md:87	b 不动：旧读法不读 koine 代码的实例化编号，切换（koine/0.3/A02/T01）后读字段
+difflist	594	D4	scope:koine:K03	实例化编号	b	none	-	plans/koine-target-scope.md:88	b 不动：旧读法不读 koine 代码的实例化编号，切换（koine/0.3/A02/T01）后读字段
+difflist	595	D4	scope:koine:K04	实例化编号	b	none	-	plans/koine-target-scope.md:89	b 不动：旧读法不读 koine 代码的实例化编号，切换（koine/0.3/A02/T01）后读字段
+difflist	596	D4	scope:koine:K05	实例化编号	b	none	-	plans/koine-target-scope.md:90	b 不动：旧读法不读 koine 代码的实例化编号，切换（koine/0.3/A02/T01）后读字段
+difflist	597	D4	scope:koine:L01	实例化编号	b	none	-	plans/koine-target-scope.md:96	b 不动：旧读法不读 koine 代码的实例化编号，切换（koine/0.3/A02/T01）后读字段
+difflist	598	D4	scope:koine:L02	实例化编号	b	none	-	plans/koine-target-scope.md:97	b 不动：旧读法不读 koine 代码的实例化编号，切换（koine/0.3/A02/T01）后读字段
+difflist	599	D4	scope:koine:L03	实例化编号	b	none	-	plans/koine-target-scope.md:98	b 不动：旧读法不读 koine 代码的实例化编号，切换（koine/0.3/A02/T01）后读字段
+difflist	600	D4	scope:koine:L04	版本	a	written	0.4：第 1 期	plans/koine-target-scope.md:99	版本由三格的文法读出，与旧读法相同；head 上这一行不再列出
+difflist	601	D4	scope:koine:L05	版本	a	written	0.4：第 2 期	plans/koine-target-scope.md:100	版本由三格的文法读出，与旧读法相同；head 上这一行不再列出
+difflist	602	D4	scope:koine:L06	版本	a	written	0.4：第 2 期；0.4：交接与额度显示在第 3 期	plans/koine-target-scope.md:101	版本由三格的文法读出，与旧读法相同；head 上这一行不再列出
+difflist	603	D4	scope:koine:L07	版本	a	written	0.4：第 2 期	plans/koine-target-scope.md:102	版本由三格的文法读出，与旧读法相同；head 上这一行不再列出
+difflist	604	D4	scope:koine:L08	版本	a	written	0.4：第 4 期，末期	plans/koine-target-scope.md:103	版本由三格的文法读出，与旧读法相同；head 上这一行不再列出
+difflist	605	D4	scope:koine:L09	版本	a	written	0.4：第 4 期，末期；0.4：信号不够时退回固定阈值	plans/koine-target-scope.md:104	版本由三格的文法读出，与旧读法相同；head 上这一行不再列出
+difflist	606	D4	scope:koine:L10	版本	a	written	0.4：第 2 期；0.4：只读镜像随第 1 期	plans/koine-target-scope.md:105	版本由三格的文法读出，与旧读法相同；head 上这一行不再列出
+difflist	607	D4	scope:koine:L11	版本	a	written	0.4：第 1 期	plans/koine-target-scope.md:106	版本由三格的文法读出，与旧读法相同；head 上这一行不再列出
+difflist	608	D4	scope:koine:L12	版本	a	written	0.4：计算与显示在第 1 期；0.4：按钮在第 2 期	plans/koine-target-scope.md:107	版本由三格的文法读出，与旧读法相同；head 上这一行不再列出
+difflist	609	D4	scope:koine:L13	版本	a	written	0.4：第 1 期	plans/koine-target-scope.md:108	版本由三格的文法读出，与旧读法相同；head 上这一行不再列出
+difflist	610	D4	scope:koine:L14	版本	a	written	0.4：第 1 期	plans/koine-target-scope.md:109	版本由三格的文法读出，与旧读法相同；head 上这一行不再列出
+difflist	611	D4	scope:koine:L15	版本	a	written	0.4：第 2 期	plans/koine-target-scope.md:110	版本由三格的文法读出，与旧读法相同；head 上这一行不再列出
+difflist	612	D4	scope:koine:S06	实例化编号	b	none	-	plans/koine-target-scope.md:121	b 不动：旧读法不读 koine 代码的实例化编号，切换（koine/0.3/A02/T01）后读字段
+difflist	613	D4	scope:koine:S07	版本	a	written	0.3（`koine/0.3/A01/T00–T03`）	plans/koine-target-scope.md:122	版本由三格的文法读出，与旧读法相同；head 上这一行不再列出
+difflist	614	D4	scope:koine:S09	实例化编号	b	none	-	plans/koine-target-scope.md:124	b 不动：旧读法不读 koine 代码的实例化编号，切换（koine/0.3/A02/T01）后读字段
+difflist	615	D4	scope:koine:S10	实例化编号	b	none	-	plans/koine-target-scope.md:125	b 不动：旧读法不读 koine 代码的实例化编号，切换（koine/0.3/A02/T01）后读字段
+difflist	616	D4	scope:koine:S12	版本	a	written	0.3（`koine/0.3/C00/T00–T04`）	plans/koine-target-scope.md:127	版本由三格的文法读出，与旧读法相同；head 上这一行不再列出
+inventory	102	D4	L03 M01	scope-row	-	unchanged	-	plans/koine-target-scope.md:44	照文法读出，写法不改
+inventory	103	D4	L03 M02	scope-row	-	unchanged	-	plans/koine-target-scope.md:45	照文法读出，写法不改
+inventory	104	D4	L03 M03	scope-row	-	rewritten	0.1：规则（`koine/0.1/G00/T00`）；0.1：执行（`koine/0.1/C00/T00`）	plans/koine-target-scope.md:46	一角色一部分：版本：角色（编号）
+inventory	105	D4	L03 M04	scope-row	-	rewritten	0.1：检查（`koine/0.1/G00/T00`）；0.1：处置与转为错误（`koine/0.1/C00/T03`）	plans/koine-target-scope.md:47	一角色一部分：版本：角色（编号）
+inventory	106	D4	L03 M05	scope-row	-	unchanged	-	plans/koine-target-scope.md:48	照文法读出，写法不改
+inventory	107	D4	L03 Y01	scope-row	-	rewritten	0.1：规则（`koine/0.1/G00/T01`）；0.1：回填（`koine/0.1/C00/T01`）	plans/koine-target-scope.md:54	一角色一部分：版本：角色（编号）
+inventory	108	D4	L03 Y02	scope-row	-	unchanged	-	plans/koine-target-scope.md:55	照文法读出，写法不改
+inventory	109	D4	L03 Y03	scope-row	-	rewritten	0.1：规则（`koine/0.1/G00/T02`）；0.1：回填（`koine/0.1/C00/T02`）	plans/koine-target-scope.md:56	一角色一部分：版本：角色（编号）
+inventory	110	D4	L03 Y04	scope-row	-	rewritten	0.1、0.2	plans/koine-target-scope.md:57	有拆分行：代码目录只列版本，部分与编号在拆分的代码；编号之后的说明与 L07 Y04 的说明、链接移到内容格（OD-D396）；内容格接上移来的说明
+inventory	111	D4	L03 Y05	scope-row	-	unchanged	-	plans/koine-target-scope.md:58	照文法读出，写法不改
+inventory	112	D4	L03 D01	scope-row	-	unchanged	-	plans/koine-target-scope.md:64	照文法读出，写法不改
+inventory	113	D4	L03 D02	scope-row	-	unchanged	-	plans/koine-target-scope.md:65	照文法读出，写法不改
+inventory	114	D4	L03 D03	scope-row	-	rewritten	0.2（`koine/0.2/G01/T00`、`koine/0.2/C00/T00`）	plans/koine-target-scope.md:66	括注中编号之后的说明移到内容格；内容格接上移来的说明
+inventory	115	D4	L03 D04	scope-row	-	rewritten	0.2（`koine/0.2/G01/T00`、`koine/0.2/C00/T00`）	plans/koine-target-scope.md:67	括注中编号之后的说明移到内容格；内容格接上移来的说明
+inventory	116	D4	L03 D05	scope-row	-	rewritten	0.2：复核（ADR-0066 定拆 krepi 当前阶段的两页）（`koine/0.2/G00/T00`）；0.2：实施（随附的计划变更新建）（`koine/0.2/C00/T00`）	plans/koine-target-scope.md:68	一角色一部分：版本：角色（编号）
+inventory	117	D4	L03 D06	scope-row	-	unchanged	-	plans/koine-target-scope.md:69	照文法读出，写法不改
+inventory	118	D4	L03 D07	scope-row	-	rewritten	0.1：规则（`koine/0.1/G00/T03`）；0.1：执行（`koine/0.1/C00/T03`）	plans/koine-target-scope.md:70	一角色一部分：版本：角色（编号）
+inventory	119	D4	L03 Q01	scope-row	-	unchanged	-	plans/koine-target-scope.md:76	照文法读出，写法不改
+inventory	120	D4	L03 Q02	scope-row	-	unchanged	-	plans/koine-target-scope.md:77	照文法读出，写法不改
+inventory	121	D4	L03 Q03	scope-row	-	unchanged	-	plans/koine-target-scope.md:78	照文法读出，写法不改
+inventory	122	D4	L03 Q04	scope-row	-	unchanged	-	plans/koine-target-scope.md:79	照文法读出，写法不改
+inventory	123	D4	L03 Q05	scope-row	-	unchanged	-	plans/koine-target-scope.md:80	照文法读出，写法不改
+inventory	124	D4	L03 K01	scope-row	-	unchanged	-	plans/koine-target-scope.md:86	照文法读出，写法不改
+inventory	125	D4	L03 K02	scope-row	-	unchanged	-	plans/koine-target-scope.md:87	照文法读出，写法不改
+inventory	126	D4	L03 K03	scope-row	-	unchanged	-	plans/koine-target-scope.md:88	照文法读出，写法不改
+inventory	127	D4	L03 K04	scope-row	-	unchanged	-	plans/koine-target-scope.md:89	照文法读出，写法不改
+inventory	128	D4	L03 K05	scope-row	-	unchanged	-	plans/koine-target-scope.md:90	照文法读出，写法不改
+inventory	129	D4	L03 L01	scope-row	-	unchanged	-	plans/koine-target-scope.md:96	照文法读出，写法不改
+inventory	130	D4	L03 L02	scope-row	-	unchanged	-	plans/koine-target-scope.md:97	照文法读出，写法不改
+inventory	131	D4	L03 L03	scope-row	-	unchanged	-	plans/koine-target-scope.md:98	照文法读出，写法不改
+inventory	132	D4	L03 L04	scope-row	-	rewritten	0.4：第 1 期	plans/koine-target-scope.md:99	分期改为部分，一期一部分，原文的字不变
+inventory	133	D4	L03 L05	scope-row	-	rewritten	0.4：第 2 期	plans/koine-target-scope.md:100	分期改为部分，一期一部分，原文的字不变
+inventory	134	D4	L03 L06	scope-row	-	rewritten	0.4：第 2 期；0.4：交接与额度显示在第 3 期	plans/koine-target-scope.md:101	分期改为部分，一期一部分，原文的字不变
+inventory	135	D4	L03 L07	scope-row	-	rewritten	0.4：第 2 期	plans/koine-target-scope.md:102	分期改为部分，一期一部分，原文的字不变
+inventory	136	D4	L03 L08	scope-row	-	rewritten	0.4：第 4 期，末期	plans/koine-target-scope.md:103	分期改为部分，一期一部分，原文的字不变
+inventory	137	D4	L03 L09	scope-row	-	rewritten	0.4：第 4 期，末期；0.4：信号不够时退回固定阈值	plans/koine-target-scope.md:104	分期改为部分，一期一部分，原文的字不变
+inventory	138	D4	L03 L10	scope-row	-	rewritten	0.4：第 2 期；0.4：只读镜像随第 1 期	plans/koine-target-scope.md:105	分期改为部分，一期一部分，原文的字不变
+inventory	139	D4	L03 L11	scope-row	-	rewritten	0.4：第 1 期	plans/koine-target-scope.md:106	分期改为部分，一期一部分，原文的字不变
+inventory	140	D4	L03 L12	scope-row	-	rewritten	0.4：计算与显示在第 1 期；0.4：按钮在第 2 期	plans/koine-target-scope.md:107	分期改为部分，一期一部分，原文的字不变
+inventory	141	D4	L03 L13	scope-row	-	rewritten	0.4：第 1 期	plans/koine-target-scope.md:108	分期改为部分，一期一部分，原文的字不变
+inventory	142	D4	L03 L14	scope-row	-	rewritten	0.4：第 1 期	plans/koine-target-scope.md:109	分期改为部分，一期一部分，原文的字不变
+inventory	143	D4	L03 L15	scope-row	-	rewritten	0.4：第 2 期	plans/koine-target-scope.md:110	分期改为部分，一期一部分，原文的字不变
+inventory	144	D4	L03 S01	scope-row	-	rewritten	0.3：规则（`koine/0.3/G00/T01`）；0.3：读法（`koine/0.3/A02/T00`、`koine/0.3/A02/T01`）；0.3：门（`koine/0.3/A00/T02`）；0.3：存量（`koine/0.3/C00/T00–T04`）	plans/koine-target-scope.md:116	一角色一部分：版本：角色（编号）；区间写作短式（OD-D362）
+inventory	145	D4	L03 S02	scope-row	-	rewritten	0.3：规则（`koine/0.3/G00/T02`）；0.3：读法（`koine/0.3/A02/T00`）；0.3：门（`koine/0.3/A00/T02`）；0.3：各页（`koine/0.3/C00/T00–T04`）	plans/koine-target-scope.md:117	一角色一部分：版本：角色（编号）；区间写作短式（OD-D362）
+inventory	146	D4	L03 S03	scope-row	-	rewritten	0.3：规则（`koine/0.3/G00/T00`）；0.3：实施（`koine/0.3/A01/T00`）；0.3：门（`koine/0.3/A00/T02`）；0.3：三格的读法（`koine/0.3/A02/T00`、`koine/0.3/A02/T01`）；0.3：三格的表（`koine/0.3/C00/T00–T04`）	plans/koine-target-scope.md:118	一角色一部分：版本：角色（编号）；区间写作短式（OD-D362）
+inventory	147	D4	L03 S04	scope-row	-	rewritten	0.3：规则（`koine/0.3/G00/T03`）；0.3：命令（`koine/0.3/A03/T01`）；0.3：台账中的执行（`koine/0.3/C01/T00–T04`）	plans/koine-target-scope.md:119	一角色一部分：版本：角色（编号）；区间写作短式（OD-D362）
+inventory	148	D4	L03 S05	scope-row	-	rewritten	0.3：规则（`koine/0.3/G00/T04`）；0.3：读法与命令（`koine/0.3/A03/T00`）	plans/koine-target-scope.md:120	一角色一部分：版本：角色（编号）
+inventory	149	D4	L03 S06	scope-row	-	unchanged	-	plans/koine-target-scope.md:121	照文法读出，写法不改
+inventory	150	D4	L03 S07	scope-row	-	rewritten	0.3（`koine/0.3/A01/T00–T03`）	plans/koine-target-scope.md:122	区间写作短式（OD-D362）
+inventory	151	D4	L03 S08	scope-row	-	rewritten	0.3：第 1 步（`koine/0.3/A02/T00`）；0.3：第 2 步（`koine/0.3/A02/T01`）	plans/koine-target-scope.md:123	一角色一部分：版本：角色（编号）
+inventory	152	D4	L03 S09	scope-row	-	unchanged	-	plans/koine-target-scope.md:124	照文法读出，写法不改
+inventory	153	D4	L03 S10	scope-row	-	unchanged	-	plans/koine-target-scope.md:125	照文法读出，写法不改
+inventory	154	D4	L03 S11	scope-row	-	rewritten	0.3：第 1 步（`koine/0.3/A00/T01`）；0.3：第 2 步（`koine/0.3/A00/T02`）	plans/koine-target-scope.md:126	一角色一部分：版本：角色（编号）
+inventory	155	D4	L03 S12	scope-row	-	rewritten	0.3（`koine/0.3/C00/T00–T04`）	plans/koine-target-scope.md:127	区间写作短式（OD-D362）
+inventory	156	D4	L03 S13	scope-row	-	rewritten	0.3：规则（`koine/0.3/G00/T05`）；0.3：发现的部分（`koine/0.3/G00/T03`）；0.3：实施（`koine/0.3/A05/T00`）；0.3：写入接口（`koine/0.3/A03/T01`）	plans/koine-target-scope.md:128	一角色一部分：版本：角色（编号）
+inventory	157	D4	L03 S14	scope-row	-	rewritten	0.3：规则（`koine/0.3/G00/T05`）；0.3：工具（`koine/0.3/A05/T01`、`koine/0.3/A05/T02`）；0.3：切换（`koine/0.3/C01/T00–T04`）	plans/koine-target-scope.md:129	一角色一部分：版本：角色（编号）；区间写作短式（OD-D362）
+inventory	158	D4	L03 E01	scope-row	-	unchanged	-	plans/koine-target-scope.md:135	照文法读出，写法不改
+inventory	159	D4	L03 E02	scope-row	-	unchanged	-	plans/koine-target-scope.md:136	照文法读出，写法不改
+inventory	160	D4	L03 E03	scope-row	-	unchanged	-	plans/koine-target-scope.md:137	照文法读出，写法不改
+inventory	161	D4	L03 E04	scope-row	-	unchanged	-	plans/koine-target-scope.md:138	照文法读出，写法不改
+inventory	162	D4	L03 E05	scope-row	-	unchanged	-	plans/koine-target-scope.md:139	照文法读出，写法不改
+inventory	163	D4	L03 E06	scope-row	-	unchanged	-	plans/koine-target-scope.md:140	照文法读出，写法不改
+inventory	164	D4	L07 Y04	scope-row	-	rewritten	0.1：抽取器一侧（`koine/0.1/A02/T00`）；0.2：检查脚本一侧（`koine/0.2/A00/T01`）；0.2：抽取器三种枚举（`koine/0.2/A01/T00`）	plans/koine-target-scope.md:148	各部分的落点，一角色一部分；说明与链接移到 L03 Y04 的内容格（OD-D396）
+inventory	165	D4	krepi 6	consult	-	written	进行;IN PROGRESS;2026-11-03;—;krepi	progress/README.md:9	批 2 照写进项目表该项目一行（附表 4 行，计入 D4）
+inventory	166	D4	kalyx 6	consult	-	written	进行;IN PROGRESS;2026-11-06;—;kalyx	progress/README.md:10	批 2 照写进项目表该项目一行（附表 4 行，计入 D4）
+inventory	167	D4	kosmo 6	consult	-	written	进行;PLANNED;2026-11-08;—;kosmo	progress/README.md:11	批 2 照写进项目表该项目一行（附表 4 行，计入 D4）
+inventory	168	D4	kyto 6	consult	-	written	进行;IN PROGRESS;2026-11-08;—;kyto	progress/README.md:12	批 2 照写进项目表该项目一行（附表 4 行，计入 D4）
+inventory	169	-	DD-168	finding	-	kept open	-	progress/projects/koine-0.2.md:158	本任务的部分（koine 提案头 9 份，差异清单 no 500–508）批 2 由 koine 的项目会话定头对；0.2 的 DD-168 维持 OPEN，0.2 状态页不改，其余承接者照旧
+inventory	170	-	DD-195	finding	-	rejected	-	progress/projects/koine-0.3.md:319	开工时拒绝（开工记录 rejects），本任务从承接列删去；koine/0.3/C00/T01–T04 照旧承接
+inventory	171	-	DD-170	finding	-	not taken	-	progress/projects/koine-0.2.md:202	不承接（已 ABSORBED）；D2 照任务行，2026-11-28-g00-t02-close.md 不回填 artifact_rows、artifact_sha256，差异清单 no 227–229 批 1 照判法表判（b 不动 2 行、c 头对 1 行）
+inventory	172	-	DD-287	finding	-	resolved	-	atlas/extractor/spec-gate.ts:501	OD-D397 的计划变更（koine#1106，2026-12-09-c00-plan-change.md）resolves，已处置
+inventory	173	-	DD-288	finding	-	resolved	-	koine@5086bc14:atlas/extractor/sources/status.ts:1361–1362	批 1 记录 resolves：推送程序的生成器与服务器镜像照 OD-D398、OD-D404 换（homelab#221），已处置
+outside	o2	-	progress/history/koine/2026-12-09-a04-t02-plan-change.md	task	b	none	-	-	b 不动（批 2 已记）
+outside	o4	-	progress/history/koine/2026-12-09-a05-t03-start.md	prs	b	none	-	-	b 不动（批 2 已记）
+outside	o5	-	progress/history/koine/2026-12-09-a05-t03-start.md	artifacts	b	none	-	-	b 不动（批 2 已记）
+outside	o6	-	progress/history/koine/2026-12-09-c00-plan-change.md	task	b	none	-	-	b 不动（批 2 已记）
+outside	o7	-	progress/history/koine/2026-12-09-c00-plan-change.md	tasks	c	header-right	-	-	T1：koine/0.3/C00/T05 正文写明不改（批 2）
+outside	o8	-	progress/history/koine/2026-12-09-c00-plan-change.md	prs	b	none	-	-	b 不动（批 2 已记）
+outside	o9	-	progress/history/koine/2026-12-09-c00-plan-change.md	baseline	c	header-right	-	-	S1（c00-t01-inventory.tsv no 104）：照 B1 应回填 koine@6698ad7b、koine@dcb01e10，回填后 16,397 字节，超过 16 KiB，正文不能改；koine 的项目会话 2026-12-10T18:24:00Z 定头对、不回填（本批）
+outside	o10	-	progress/history/koine/2026-12-09-c00-plan-change.md	artifacts	c	header-right	-	-	A3：c00-t00-inventory.tsv 只被引用（批 2）
+outside	o11	-	progress/history/koine/2026-12-09-c00-t00-batch1.md	prs	b	none	-	-	b 不动（批 2 已记）
+outside	o12	-	progress/history/koine/2026-12-10-a04-t02-start.md	prs	b	none	-	-	b 不动（批 2 已记）
+outside	o17	-	progress/history/koine/2026-12-10-c00-t00-batch2.md	prs	b	none	-	-	b 不动（批 2 之后合入 main 的记录）
+outside	o18	-	progress/history/koine/2026-12-10-c00-t01-start.md	prs	b	none	-	-	b 不动（批 2 之后合入 main 的记录）
+outside	o19	-	progress/history/koine/2026-12-10-c00-t01-start.md	artifacts	c	header-right	-	-	A4：开工记录只引用批 1 的判法表，不是它冻结的分母清单
+outside	o20	-	progress/history/koine/2026-12-10-c00-t02-plan-change.md	resolves	c	header-right	-	-	R1：kyto 的 MD-39 只被提及，由 kyto 自己处置
+outside	o21	-	progress/history/koine/2026-12-10-c00-t02-start.md	prs	b	none	-	-	b 不动（批 2 之后合入 main 的记录）
+outside	o22	-	progress/history/koine/2026-12-10-c00-t02-start.md	artifacts	c	header-right	-	-	A4：开工记录只引用批 1 的判法表，不是它冻结的分母清单
+outside	o23	-	progress/history/koine/2026-12-10-c00-t02-start.md	resolves	b	none	-	-	b 不动（批 2 之后合入 main 的记录）
+outside	o24	-	progress/history/koine/2026-12-11-merge-queue-plan-change.md	prs	b	none	-	-	b 不动（批 2 之后合入 main 的记录）
+outside	o25	-	progress/history/maintenance/2026-12-10-artifacts-optional-files.md	prs	b	none	-	-	b 不动（批 2 之后合入 main 的记录）
+outside	o26	-	progress/history/maintenance/2026-12-10-handoff-notices.md	prs	b	none	-	-	b 不动（批 2 之后合入 main 的记录）
+outside	o27	-	progress/history/maintenance/2026-12-10-image-concurrency.md	prs	b	none	-	-	b 不动（批 2 之后合入 main 的记录）
+outside	o28	-	progress/history/maintenance/2026-12-10-image-timeout.md	resolves	c	header-right	-	-	R1：DD-295 由 OD-D437 的维护记录（2026-12-10-image-concurrency.md）resolves，本记录只提及
+outside	o29	-	progress/history/maintenance/2026-12-10-krino-label.md	prs	b	none	-	-	b 不动（批 2 之后合入 main 的记录）
+outside	o30	-	progress/history/maintenance/2026-12-10-rc-root.md	prs	b	none	-	-	b 不动（批 2 之后合入 main 的记录）
+outside	o31	-	progress/history/maintenance/2026-12-10-single-gate-review.md	prs	b	none	-	-	b 不动（批 2 之后合入 main 的记录）
+outside	o32	-	progress/history/maintenance/2026-12-10-test-git-timeout.md	prs	b	none	-	-	b 不动（批 2 之后合入 main 的记录）
+outside	o33	-	progress/history/maintenance/2026-12-11-archive-offload.md	prs	b	none	-	-	b 不动（批 2 之后合入 main 的记录）
+outside	o34	-	progress/history/maintenance/2026-12-11-e2e-smoke.md	prs	b	none	-	-	b 不动（批 2 之后合入 main 的记录）
+outside	o35	-	progress/history/maintenance/2026-12-11-pusher-timeout.md	prs	b	none	-	-	b 不动（批 2 之后合入 main 的记录）
+outside	o1	D3	koine/0.3/A04/T02	预算	c	written	-	plans/koine-0.3.md:343	批 2 照 D3 迁移（冻结的 37 格之外，koine#1102）；首子句照原文写 1，差异清单以 c 列出（DD-293）
+new	n1	D4	scope:koine:M03	实例化编号	b	none	-	plans/koine-target-scope.md:46	b：本批改写后三格读出编号，旧读法不读；切换（koine/0.3/A02/T01）后读字段，同冻结的 b 行
+new	n2	D4	scope:koine:M04	实例化编号	b	none	-	plans/koine-target-scope.md:47	b：本批改写后三格读出编号，旧读法不读；切换（koine/0.3/A02/T01）后读字段，同冻结的 b 行
+new	n3	D4	scope:koine:Y01	实例化编号	b	none	-	plans/koine-target-scope.md:54	b：本批改写后三格读出编号，旧读法不读；切换（koine/0.3/A02/T01）后读字段，同冻结的 b 行
+new	n4	D4	scope:koine:Y03	实例化编号	b	none	-	plans/koine-target-scope.md:56	b：本批改写后三格读出编号，旧读法不读；切换（koine/0.3/A02/T01）后读字段，同冻结的 b 行
+new	n5	D4	scope:koine:Y04	实例化编号	b	none	-	plans/koine-target-scope.md:57	b：本批改写后三格读出编号，旧读法不读；切换（koine/0.3/A02/T01）后读字段，同冻结的 b 行
+new	n6	D4	scope:koine:D03	实例化编号	b	none	-	plans/koine-target-scope.md:66	b：本批改写后三格读出编号，旧读法不读；切换（koine/0.3/A02/T01）后读字段，同冻结的 b 行
+new	n7	D4	scope:koine:D04	实例化编号	b	none	-	plans/koine-target-scope.md:67	b：本批改写后三格读出编号，旧读法不读；切换（koine/0.3/A02/T01）后读字段，同冻结的 b 行
+new	n8	D4	scope:koine:D05	实例化编号	b	none	-	plans/koine-target-scope.md:68	b：本批改写后三格读出编号，旧读法不读；切换（koine/0.3/A02/T01）后读字段，同冻结的 b 行
+new	n9	D4	scope:koine:D07	实例化编号	b	none	-	plans/koine-target-scope.md:70	b：本批改写后三格读出编号，旧读法不读；切换（koine/0.3/A02/T01）后读字段，同冻结的 b 行
+new	n10	D4	scope:koine:S01	实例化编号	b	none	-	plans/koine-target-scope.md:116	b：本批改写后三格读出编号，旧读法不读；切换（koine/0.3/A02/T01）后读字段，同冻结的 b 行
+new	n11	D4	scope:koine:S02	实例化编号	b	none	-	plans/koine-target-scope.md:117	b：本批改写后三格读出编号，旧读法不读；切换（koine/0.3/A02/T01）后读字段，同冻结的 b 行
+new	n12	D4	scope:koine:S03	实例化编号	b	none	-	plans/koine-target-scope.md:118	b：本批改写后三格读出编号，旧读法不读；切换（koine/0.3/A02/T01）后读字段，同冻结的 b 行
+new	n13	D4	scope:koine:S04	实例化编号	b	none	-	plans/koine-target-scope.md:119	b：本批改写后三格读出编号，旧读法不读；切换（koine/0.3/A02/T01）后读字段，同冻结的 b 行
+new	n14	D4	scope:koine:S05	实例化编号	b	none	-	plans/koine-target-scope.md:120	b：本批改写后三格读出编号，旧读法不读；切换（koine/0.3/A02/T01）后读字段，同冻结的 b 行
+new	n15	D4	scope:koine:S07	实例化编号	b	none	-	plans/koine-target-scope.md:122	b：本批改写后三格读出编号，旧读法不读；切换（koine/0.3/A02/T01）后读字段，同冻结的 b 行
+new	n16	D4	scope:koine:S08	实例化编号	b	none	-	plans/koine-target-scope.md:123	b：本批改写后三格读出编号，旧读法不读；切换（koine/0.3/A02/T01）后读字段，同冻结的 b 行
+new	n17	D4	scope:koine:S11	实例化编号	b	none	-	plans/koine-target-scope.md:126	b：本批改写后三格读出编号，旧读法不读；切换（koine/0.3/A02/T01）后读字段，同冻结的 b 行
+new	n18	D4	scope:koine:S12	实例化编号	b	none	-	plans/koine-target-scope.md:127	b：本批改写后三格读出编号，旧读法不读；切换（koine/0.3/A02/T01）后读字段，同冻结的 b 行
+new	n19	D4	scope:koine:S13	实例化编号	b	none	-	plans/koine-target-scope.md:128	b：本批改写后三格读出编号，旧读法不读；切换（koine/0.3/A02/T01）后读字段，同冻结的 b 行
+new	n20	D4	scope:koine:S14	实例化编号	b	none	-	plans/koine-target-scope.md:129	b：本批改写后三格读出编号，旧读法不读；切换（koine/0.3/A02/T01）后读字段，同冻结的 b 行

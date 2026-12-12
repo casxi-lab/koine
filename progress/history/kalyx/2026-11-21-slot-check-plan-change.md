@@ -1,6 +1,7 @@
 ---
 kind: plan-change
 date: 2026-11-21
+baseline: [koine@2ae35743]
 findings: [CD-31]
 resolves: [CD-31, OD-C03]
 ---

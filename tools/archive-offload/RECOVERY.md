@@ -34,16 +34,20 @@ test/<UTC>/...                                self-test objects only
   every download.
 - `<attempt>` is a UTC time. A batch can have several attempts; only some are complete.
 - Objects are written once and never replaced. Read them by generation (`gs://...#<gen>`);
-  the receipt and the manifest list the generation of every object.
+  the receipt and the manifest list the generation every object had when it was uploaded.
 - Custom metadata on each part: `sha256`, `tar-sha256`, `plain-bytes`, `members`, `part`,
   `attempt`, `plan-sha256`, `tool`.
 
 ## Which attempt to use
 
 An attempt is complete when it has a `receipt-*` object and every object its manifest lists is
-still there. Use the latest complete attempt of a batch. If an object was deleted and then
-restored within the soft-delete period, its generation may have changed: find it by name and
-accept it when `shasum -a 256` matches the SHA-256 in the name.
+still there. Use the latest complete attempt of a batch. An object that was deleted and then
+restored within the soft-delete period comes back with a new generation (same bytes and
+metadata; seen in the bucket's first tests): find it by name (`gcloud storage ls -a
+'gs://<bucket>/<name>'` lists its live generation) and use it when `shasum -a 256` matches the
+SHA-256 in the name. The batch's stub on disk lists such objects in `offload/events.jsonl`: each
+line with `"event":"generation"` gives `object`, `old` and `new` (the stub's other files keep
+the generation of the upload).
 
 The manifest is written only after every part was read back and checked; the receipt is written
 only after the owner approved the attempt (to remove the local copy, or to keep it with the
@@ -124,6 +128,29 @@ indexed version (`h`) of every such file is in the cloud. Two kinds of line say 
   the batch (also after a removal that was interrupted), so the tool kept it or stopped on it
   and said to move it out, and it was moved out of the batch by hand before any later removal
   started; that version is wherever it was moved to and is not in the cloud.
+
+## A half-written log line
+
+The stub's `offload/events.jsonl`, `offload/deleted.jsonl` and `offload/pins.jsonl`, like the
+tool's own logs, hold one JSON object per line, each line written whole with its newline. A
+crash or a power loss while a line is written can leave the last line cut off, without its
+newline. The tool then stops before it changes anything and names the file, the line and the
+byte it starts at (`<first byte>` below); it never repairs a log itself. Cut that line off and
+keep the damaged file:
+
+```sh
+cd <directory of the file>
+cp -p <file> <file>.cut-<UTC>                        # the damaged file, kept
+head -c <first byte> <file>.cut-<UTC> > <file>.new   # every line before the cut-off one
+chmod 600 <file>.new && mv <file>.new <file>
+```
+
+Then run the tool again. The kept copy shows what the lost line began with. The next run
+writes a lost `deleted.jsonl` line again (`"recovered": true`); a lost `pins.jsonl` line is a
+pin that was not recorded: pin that path again. A lost `generation` line of the stub's
+`events.jsonl` is not written again: copy that line as it is from the tool's
+`<state>/log/generations.jsonl`. A bad line that is not the last one, or that ends with a
+newline, was not cut off this way: leave the file as it is and tell the owner.
 
 ## A full batch
 
