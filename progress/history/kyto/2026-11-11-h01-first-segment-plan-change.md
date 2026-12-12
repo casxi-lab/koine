@@ -2,6 +2,7 @@
 kind: plan-change
 date: 2026-11-11
 tasks: [kyto/0.1/H01, kyto/0.1/H01/T00, kyto/0.1/H01/T01]
+baseline: [casxi-build@1606402, kyto@69c5268]
 ---
 
 # kyto 0.1 计划变更：插入「HIL 输入注入与显示采集」的第一段（2026-11-11）

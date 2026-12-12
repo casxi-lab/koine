@@ -1,8 +1,11 @@
 ---
 kind: plan-change
 date: 2026-11-16
+task: kyto/0.1/E00/T02
 tasks: [kyto/0.1/E00/T02, kyto/0.1/E00/T04]
+baseline: [casxi-build@549794a, kyto@2736a16]
 artifacts: [progress/data/kyto-0.1/e00-t02-doc-locations.tsv]
+absorbs: [MD-18, MD-22]
 findings: [MD-21, MD-22]
 resolves: [MD-18, MD-22]
 ---
