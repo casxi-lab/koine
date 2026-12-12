@@ -22,7 +22,7 @@ service_account = "repo-archive-offload@obsidian-373501.iam.gserviceaccount.com"
 prefix = "v1"
 storage_class = "ARCHIVE"
 soft_delete_seconds = 7776000                  # 90 days
-retention_field = ""                           # set from wave 0, item 0.7
+retention_field = "per_object_retention"       # wave 0, item 0.7 (OD-D498)
 # The bucket IAM policy must be exactly this (doctor, audit --remote, freeze check). The last
 # binding is the read-only custom role (storage.buckets.get, storage.buckets.getIamPolicy) that
 # lets the service account read the bucket settings and this policy (OD-D476, DEPLOY.md step 1).
