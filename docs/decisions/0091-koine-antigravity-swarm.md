@@ -67,7 +67,7 @@ concludes: [OD-D462, OD-D463, OD-D464, OD-D465, OD-D466, OD-D467, OD-D473, OD-D4
      | C9 | kyto 3、krepi 9 后半 | 采纳 | 跟踪约定标为读法的几处补“负责人 OD-D477 确认”；“执行与证据”写负责人选另一种读法时合并之前怎样改 |
      | C10 | krepi 1 末、11 与补充，kalyx 旁注 (2) 与附注，kosmo 观察 1 | 采纳，只改 0.3 状态页 DD-310–DD-312 的现有行，不另登号 | DD-310 补 krepi 单开会话的先例，范围仍只管经 `agentapi` 开的 `/swarm` 协调会话自己的模型；DD-311 补无 workspace 的会话读主 checkout 的 skill；DD-312 补 kalyx、kosmo 现在的做法与项目组共用页的“子代理” |
      | C11 | kalyx 旁注 (1)、(2) 与启用时机，kosmo 的启用时机与观察，krino、kyto、krepi 派代理的情形，各项目“页面不用改”，krepi 补充 | 只记录，不改正文 | kalyx 的 brief 要素只在私有贴板与私有归档，合乎“公开性”一条；各项目的启用时机与“执行与证据”的“已开的 swarm 与已派出的代理不追改”相合；五方都写页面不用改；krepi 补充中主 checkout 落后的读数，已由 main-sync 于 2026-12-11T22:25:02Z 快进 koine 主 checkout（`8bf6f30c..878391f0`）消除（本机 `~/Library/Logs/main-sync.log`），DD-311 照“读 main，至多滞后 5 分钟”写 |
-  16. 负责人的批准题与随后一题，回答文件 `art:owner-answers-od-d477.json`（`192b56e20e96fc2cfe41f398c41d2f314e10fc355a4c9e56e098563ace0a0a8c`，02:17:44Z 之前）与 `art:owner-answers-od-d493.json`（`f6ae35783524eede10b4004a25e2087961d6dbfee7bdbd93db1898b3e024aebd`，02:19:55Z 之前），题面导言 `art:questions-od-d477.md`（`fcc2f6490ceec9ebda481fa9c49d46f51bc42471ec1d4f968c6c0b853795557b`）：
+  16. 负责人的批准题与随后一题，回答文件 `art:owner-answers-od-d477.json`（`192b56e20e96fc2cfe41f398c41d2f314e10fc355a4c9e56e098563ace0a0a8c`，2026-12-12T02:17:44Z 之前）与 `art:owner-answers-od-d493.json`（`f6ae35783524eede10b4004a25e2087961d6dbfee7bdbd93db1898b3e024aebd`，2026-12-12T02:19:55Z 之前），题面导言 `art:questions-od-d477.md`（`fcc2f6490ceec9ebda481fa9c49d46f51bc42471ec1d4f968c6c0b853795557b`）：
      - OD-D477 选推荐项“批准，一律经 swarm”。随它确认的读法与做法：依据 5 两题的搭配照 OD-D474；决策 4 各分句的标签（“不另问”为读法，报告项为设计定）；决策 5 第 2 项“一律经 swarm 派”（另一种读法“轻档检索仍可用 `flash` 子代理”是选项 2，没有选）；照征询答复新写进的做法（决策 2 第 2、5 项，决策 3 第 1、2、4 项，决策 5 第 3、4 项，“未改变的事项”中 ADR-0084 决策 12 第 1 项的读法）。
      - OD-D478 选“在本 ADR 定”，不是推荐项（推荐项为“登 DD-310，下一份 ADR 定”）：经 `agentapi` 开的 `/swarm` 协调会话自己的模型在本 ADR 定（决策 8）；所选项的说明写明改动部分派核对 1 名、再问负责人批准，OD-D477 的合并推迟到核对之后。
      - OD-D493 选“与所加 worker 的最高档同档”，不是推荐项（推荐项为“轻档，且长期只分派”，另一项为“中档，且长期只分派”）：协调者照这次要它加的 worker 中最高的一档；所选项的说明写“其余同推荐项”，即协调者只加 worker、原样转回，不承担审查与汇总，作长期规则（决策 8）。
@@ -156,10 +156,10 @@ concludes: [OD-D462, OD-D463, OD-D464, OD-D465, OD-D466, OD-D467, OD-D473, OD-D4
    - 第 8 版在合并之前备好稿，合并后与快进 `skills-live` 同时换上，记改动表，与合并后的告知（执行与证据）同一份发出；第 7 版与本 ADR 之间不留过渡（换上的时机为设计定，随本 ADR 审阅）。
 7. **规则页：[跟踪约定](../governance/tracking.md#一次工作的记录流程)“派出代理写明模型与推理等级”一条，调用参数加 swarm 的 `add{model}`，另加一段写决策 1–5 与决策 8（规则推出：决策 1–5、8；同一 PR 改，照 [文档元数据](../governance/metadata.md) 页首一段）。** 不改模板、检查脚本与测试：同 ADR-0084 决策 6，不加机器判定，也没有增改种类、键或枚举值。
 8. **经 `agentapi` 开的 `/swarm` 协调会话：开的一方以 `--model` 写明协调者的模型，照这次要它加的 worker 中最高的一档；协调者只加 worker、原样转回，不承担审查与汇总（负责人已定：OD-D478“在本 ADR 定”，OD-D493“与所加 worker 的最高档同档”，两题都不是推荐项；处置 DD-310）。**
-   - 开的一方以 `agentapi new-conversation --model=<对照表 Antigravity 一列该档的模型名>` 开协调会话，开出后核对它所跑的模型（`planModel`），与决策 5 第 3 项 (ii) 同法。模型不可用时 `agentapi` 退回 `flash`；所跑的与所写的不同，照决策 3 停下报告，不以退回的模型分派（规则推出：决策 2 第 2 项、决策 3）。
-   - “最高的一档”取这次提示要协调者加的 worker 中档位最高的一个，例如要加强档的写作者与中档的核对者时照强档。之后要加更高一档的 worker，另开协调会话（设计定）。
+   - 开的一方以 `agentapi new-conversation --model=<对照表 Antigravity 一列该档的模型名>` 开协调会话，开出后核对它所跑的模型（`planModel`），与决策 5 第 3 项 (ii) 同法。模型不可用时 `agentapi` 退回 `flash`；所跑的低于所写的档位（如退回 `flash`），停下报告，不以退回的模型分派（设计定，随本 ADR 审阅：OD-D493 要协调者不低于所加的最高一档，与决策 3 的“档位不降低”同向）。
+   - “最高的一档”取这次提示要协调者加的 worker 中档位最高的一个，例如要加强档的写作者与中档的核对者时照强档。之后要加更高一档的 worker，另开协调会话（设计定，随本 ADR 审阅）。
    - 协调者只加 worker，把 worker 的结果原文与 `status` 的模型列原样转回，额度用完向开的一方报告；不承担审查与汇总，不作结论（负责人已定：OD-D493 所选项的说明“其余同推荐项”，即推荐项的“长期只分派”）。开的一方照转回的模型列核对（决策 2 第 2 项）。
-   - 协调会话所写的模型与 `planModel` 的读数，照 ADR-0084 决策 24 的写明与记录办，同决策 5 第 3 项 (ii)。
+   - 开的一方在自己的续作文件中记下所写的模型与 `planModel` 的读数（设计定，随本 ADR 审阅；协调会话没有续作文件，同决策 5 第 3 项 (ii) 由开的一方记）。
    - 本条管任何会话经 `agentapi` 开的 `/swarm` 协调会话（Claude Code 会话照决策 5 第 3 项 (iii) 开的也在内）。在 Antigravity 中运行、自己开 swarm 的会话，协调者就是会话本身，本条不管（“未改变的事项”）。
 
 ## 不采纳的方案
@@ -179,7 +179,7 @@ concludes: [OD-D462, OD-D463, OD-D464, OD-D465, OD-D466, OD-D467, OD-D473, OD-D4
 - ADR-0084 决策 12 第 1 项“换家要另开会话”此后的读法：Claude Code 一侧，决策 5 第 3 项的 (i)–(iii) 都算另开，(ii)、(iii) 不必由负责人开（(iii) 中承担视角的是协调者所加的 worker）；Antigravity 一侧换家不必另开会话，与被审工作的作者不同家的 swarm worker 即可，它不是决策 24 的另开会话（决策 2 第 4 项；读法，负责人 OD-D477 确认；征询 kyto 4，依据 15）。
 - ADR-0085 与 ADR-0054 决策 11。
 - Claude Code 一侧的派法（决策 5 第 3 项的三种做法都属这一侧）；各项目的评审分级、审查的人数、轮数与视角数。
-- 在 Antigravity 中运行、自己开 swarm 的会话，协调者就是会话本身，它的模型照 ADR-0084 决策 24 与各项目的开法，决策 8 不管。
+- 在 Antigravity 中运行、自己开 swarm 的会话，协调者就是会话本身，跑的是该会话自己的模型（照开它的那一条或各项目的开法），决策 8 不管。
 - koine 0.3 同时运行的代理至多 6 个（OD-D183，只管 koine 0.3）不改；决策 2 认 worker 是派出的代理，所以 koine 会话开的 swarm worker 计入其中（规则推出：决策 2）。各账号的并发上限不在本 ADR 之内。
 - 模板、检查脚本与测试；`tools/skills/README.md` 只在“写法”一条加例外的指向（决策 5）；项目组工件目录中的对照表、转发层与生成脚本（不在仓库中）。
 
@@ -194,7 +194,7 @@ concludes: [OD-D462, OD-D463, OD-D464, OD-D465, OD-D466, OD-D467, OD-D473, OD-D4
   - Antigravity 的 worker 没有 Skill 工具，跟踪约定“工作流与子代理也调用 skill”一条写的“用 Skill 工具调用”对它怎样做未定（DD-312）；经 `agentapi` 开、没有 workspace 的会话读的是 koine 主 checkout 工作区中的 skill，不是 `skills-live`（DD-311）；交接时开着的 swarm 怎样处理，`koine-handoff` 交出一节没有列（DD-313）。
   - 独立的视角不放进同一个 swarm（决策 2 第 5 项），所以一批要几个互相独立的 Antigravity 视角时，要开几个 swarm（协调者的调用随之增加），或照决策 2 第 5 项写 brief、各自把报告写成文件。
   - S4a、S4c 各只有 1 次，提示都点名了 skill；转发层的触发、worker 再加 worker 与额度用完都没有测，靠收结果时的 `status` 核对兜底。
-- 经 `agentapi` 开的协调者照所加 worker 的最高档开（决策 8）：派强档 worker 时协调者也在强档，它每被 worker 贴板唤醒一次约 2 次调用，Gemini 额度用得比照轻档多（OD-D493 的代价，负责人选了最保守的一项）；换来的是协调者不低于它所派的任何一档。
+  - 经 `agentapi` 开的协调者照所加 worker 的最高档开（决策 8）：派强档 worker 时协调者也在强档，它每被 worker 贴板唤醒一次约 2 次调用，Gemini 额度用得比照轻档多（OD-D493 的代价，负责人选了最保守的一项）；换来的是协调者不低于它所派的任何一档。
 
 ## 复核条件
 
@@ -203,14 +203,13 @@ concludes: [OD-D462, OD-D463, OD-D464, OD-D465, OD-D466, OD-D467, OD-D473, OD-D4
 - 额度用完时协调者或 worker 不顾提示换了模型：复核决策 3。
 - OD-D474 不设上限的观察项：某一家的额度因 swarm 在重置之前提前用尽，或因此某个项目的级 2 审查找不到另一家：复核决策 4，看要不要设上限（同 ADR-0054 的复核条件）。
 - Antigravity 会话照四个 skill 派代理而没有开 swarm（转发层只把会话转去读源文件，S4c 测到的触发写法是 skill 明确写“用 swarm”，转发层能否同样触发没有测），或开了 swarm 而协调者不照表定模型、落在自己的模型上（`status` 核对发现）：复核决策 5，看要不要改转发层的写法，或在 brief 与 `/swarm` 提示中写模型名。
-
 - 经 `agentapi` 开的协调会话开出后所跑的模型与 `--model` 所写不符（`planModel` 核对发现），或照最高档开协调者使某一家的额度提前用尽：复核决策 8。
 
 复核结论写入新的 ADR，不追改本 ADR。
 
 ## 执行与证据
 
-- 本 ADR 随一个 koine PR 合入，同一 PR 改：跟踪约定的一条（决策 7）；`tools/skills/` 中 `koine-line`、`koine-record`、`koine-review`、`koine-impl-pr` 四个 `SKILL.md` 的一句与 `tools/skills/README.md`“写法”的一条（决策 5）；ADR-0084 页首“后续变更”的注记；0.3 状态页“已决定”加 OD-D462–OD-D467、OD-D473、OD-D474、OD-D477、OD-D478、OD-D493〔与 OD-D494〕，发现登记加 DD-311–DD-313，DD-310 由决策 8 处置、记在“已处置”。它不属于任何任务，不计入任务预算（读法表 koine 一列 TS-03）。
+- 本 ADR 随一个 koine PR 合入，同一 PR 改：跟踪约定的一条（决策 7）；`tools/skills/` 中 `koine-line`、`koine-record`、`koine-review`、`koine-impl-pr` 四个 `SKILL.md` 的一句与 `tools/skills/README.md`“写法”的一条（决策 5）；ADR-0084 页首“后续变更”的注记；0.3 状态页“已决定”加 OD-D462–OD-D467、OD-D473、OD-D474、OD-D477、OD-D478、OD-D493〔待填：OD-D494〕，发现登记加 DD-311–DD-313，DD-310 由决策 8 处置、记在“已处置”。它不属于任何任务，不计入任务预算（读法表 koine 一列 TS-03）。
 - 实际次序：复核 1 名（强档，未参与编写）在征询之前做了，报告 `art:swarm-adr/review/review-report.md`（`d27a73c5f0d29ca42a7a11033c92294f422bb991a1d14270ac01fff3e2919e3c`），本 PR 照它修正；之后开 koine#1161，征询 krepi、kalyx、kosmo、kyto、krino 五个项目会话（台账未切换，只在消息与记录中征询；koine 交付计划“共享页面的改动”一条自 koine#1154 起列了 krino），五方都在期限之前答复，写进依据 15；照答复改了正文（依据 15 的处置表），修正之前把 main 合进分支、不变基；对改动部分派核对 1 名；负责人批准（OD-D477）在核对之后；负责人同时定协调会话的模型在本 ADR 定（OD-D478）、照哪一档（OD-D493），改动部分（决策 8 及各处跟改）另派核对 1 名，之后再问负责人批准（OD-D494），合并之前告知（依据 16；不属任务的 ADR 每次另问，见 0.3 状态页 DD-300）。
 - 负责人在 OD-D477 选了“一律经 swarm”，另一种读法（轻档的检索可用 `flash` 子代理）不用；原先写的改法（改跟踪约定那一条、四个 skill 的一句与对照表第 8 版稿，征询 kyto 3，依据 15）因此不做。
 - 合并之后：合并的会话照 `tools/skills/README.md` 的“更新”一节快进 `skills-live` 并核对两个树 ID；四个 skill 的说明行不变，转发层不用重新生成；项目会话同时照决策 6 换上对照表第 8 版并记改动表；同一份告知发给五个项目：自合并起，在 Antigravity 中运行的会话派代理照决策 1–5，Claude Code 会话取 Antigravity 的另一家视角照决策 5 第 3、4 项，经 `agentapi` 开 `/swarm` 协调会话照决策 8；已开的 swarm 与已派出的代理不追改。
