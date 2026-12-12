@@ -1,0 +1,76 @@
+# kosmo 0.2 阶段：当前状态（由台账生成，非权威）
+
+- 由台账生成，非权威：由台账代理从台账的事件渲染，与状态页同格式（koine/0.3/A05/T02）；项目切换之前与回退之后以 git 上的状态页为准，链接指向 koine 的 main。
+
+## 里程碑
+
+| ID | 工作状态 | 验证结果 | 说明 |
+| --- | --- | --- | --- |
+| kosmo/0.2/F00 | COMPLETE | PASS | 登记、决策与基座；4 个任务；T00–T03 COMPLETE |
+| kosmo/0.2/F01 | IN PROGRESS | NOT RUN | 锁定面增补与可信核心；5 个任务；T03、T04 COMPLETE |
+| kosmo/0.2/F02 | COMPLETE | PASS | 一行编辑的撤销；1 个任务；T00 COMPLETE |
+| kosmo/0.2/F03 | IN PROGRESS | NOT RUN | 弹出层、菜单与对话框；4 个任务；T00 COMPLETE |
+| kosmo/0.2/F04 | PLANNED | NOT RUN | 命令面板与帧时钟；2 个任务 |
+| kosmo/0.2/F05 | IN PROGRESS | NOT RUN | 跨客户端复制粘贴；2 个任务；T00 COMPLETE |
+| kosmo/0.2/F06 | PLANNED | NOT RUN | 受信呈现与逻辑输出；2 个任务 |
+| kosmo/0.2/F07 | PLANNED | NOT RUN | 重连；1 个任务 |
+| kosmo/0.2/F08 | PLANNED | NOT RUN | 0.2 收尾；1 个任务 |
+
+## 任务
+
+| ID | 工作状态 | 验证结果 | 说明 |
+| --- | --- | --- | --- |
+| kosmo/0.2/F00/T00 | PLANNED | NOT RUN | 批 1 勾选 D1–D3（kosmo#73 → `kosmo@26059b19`，新增第 65 条，接口表追加登记并告知 `krepi` 会话；[UD-59](../../progress/projects/kosmo-0.1.md#已处置) 转 RESOLVED）；见 [关闭记录](../../progress/history/kosmo/2026-12-10-f00-t00-close.md) |
+| kosmo/0.2/F00/T01 | PLANNED | NOT RUN | 2 批全勾 D1–D6（D1 22/22，[ADR-0089](../../docs/decisions/0089-kosmo-gui-threat-model.md) koine#1139→`koine@80764065`，kosmo#75→`kosmo@bba58eb5`）；[开工](../../progress/history/kosmo/2026-12-10-f00-t01-start.md)、[批 1](../../progress/history/kosmo/2026-12-10-f00-t01-batch1.md)、[关闭](../../progress/history/kosmo/2026-12-10-f00-t01-close.md) |
+| kosmo/0.2/F00/T02 | PLANNED | NOT RUN | 2 批全勾 D1–D5（[开工](../../progress/history/kosmo/2026-12-10-f00-t02-start.md)、[批 1](../../progress/history/kosmo/2026-12-10-f00-t02-batch1.md)、[关闭](../../progress/history/kosmo/2026-12-10-f00-t02-close.md)；kosmo#72→`kosmo@94b27902`、kosmo#74→`kosmo@d6ffa00b`）；[UD-116](../../progress/projects/kosmo-0.1.md#已处置) 转 `RESOLVED` |
+| kosmo/0.2/F00/T03 | PLANNED | NOT RUN | D1–D6（[ADR-0090](../../docs/decisions/0090-kosmo-display-framework-02-supplement.md)，kosmo#78，2/≤2 PR）；[UD-53/55](../../progress/projects/kosmo-0.1.md#已处置) RESOLVED；[开工](../../progress/history/kosmo/2026-12-10-f00-t03-start.md)、[批 1](../../progress/history/kosmo/2026-12-11-f00-t03-batch1.md)、[关闭](../../progress/history/kosmo/2026-12-11-f00-t03-close.md) |
+| kosmo/0.2/F01/T00 | PLANNED | NOT RUN | 未开工 |
+| kosmo/0.2/F01/T01 | PLANNED | NOT RUN | 未开工 |
+| kosmo/0.2/F01/T02 | PLANNED | NOT RUN | 未开工 |
+| kosmo/0.2/F01/T03 | PLANNED | NOT RUN | 2 批全勾 D1–D5（D2 14/14、D3 5/5 RB、D4 371 态/5,796 跳；kosmo#81→`kosmo@2c22dedb`、kosmo#83→`kosmo@565f3dc3`，2/≤3 PR）；[开工](../../progress/history/kosmo/2026-12-11-f01-t03-start.md)、[批 1](../../progress/history/kosmo/2026-12-11-f01-t03-batch1.md)、[关闭](../../progress/history/kosmo/2026-12-11-f01-t03-close.md) |
+| kosmo/0.2/F01/T04 | PLANNED | NOT RUN | 2 批全勾 D1–D5（D2 12/12、D3 12/12、D4 288 态/5,184 跳与 161 态/1,717 跳；kosmo#80→`kosmo@90cf737a`、kosmo#84→`kosmo@2f5ffd65`，2/≤3 PR）；[开工](../../progress/history/kosmo/2026-12-11-f01-t04-start.md)、[批 1](../../progress/history/kosmo/2026-12-11-f01-t04-batch1.md)、[关闭](../../progress/history/kosmo/2026-12-11-f01-t04-close.md) |
+| kosmo/0.2/F02/T00 | PLANNED | NOT RUN | 2 批全勾 D1–D6（D2 14/14，E15 500 ms；kosmo#77→`kosmo@31c34e38`、kosmo#79→`kosmo@e7ce8ff5`，2/≤3 PR）；[开工](../../progress/history/kosmo/2026-12-10-f02-t00-start.md)、[批 1](../../progress/history/kosmo/2026-12-11-f02-t00-batch1.md)、[关闭](../../progress/history/kosmo/2026-12-11-f02-t00-close.md) |
+| kosmo/0.2/F03/T00 | PLANNED | NOT RUN | 3 批全勾 D1–D6（D1 4/4、89 金样、kosmo#82/kosmo#85/kosmo#86，3/≤4 PR）；[UD-118](#发现登记) OPEN；[开工](../../progress/history/kosmo/2026-12-11-f03-t00-start.md)、[批 1](../../progress/history/kosmo/2026-12-11-f03-t00-batch1.md)、[批 2](../../progress/history/kosmo/2026-12-11-f03-t00-batch2.md)、[关闭](../../progress/history/kosmo/2026-12-11-f03-t00-close.md) |
+| kosmo/0.2/F03/T01 | PLANNED | NOT RUN | 未开工 |
+| kosmo/0.2/F03/T02 | PLANNED | NOT RUN | 未开工 |
+| kosmo/0.2/F03/T03 | PLANNED | NOT RUN | 未开工；承接 0.1 的 [UD-99](../../progress/projects/kosmo-0.1.md#发现登记) |
+| kosmo/0.2/F04/T00 | PLANNED | NOT RUN | 未开工 |
+| kosmo/0.2/F04/T01 | PLANNED | NOT RUN | 未开工 |
+| kosmo/0.2/F05/T00 | PLANNED | NOT RUN | 批 1 全勾 D1–D4（D2 5/5，沿用决策 13，kosmo#76→`kosmo@4726ea4b`）；[UD-53](../../progress/projects/kosmo-0.1.md#已处置) 本半边完成维持 ABSORBED（待 `F00/T03` 结案）；[开工](../../progress/history/kosmo/2026-12-10-f05-t00-start.md)、[关闭](../../progress/history/kosmo/2026-12-11-f05-t00-close.md) |
+| kosmo/0.2/F05/T01 | PLANNED | NOT RUN | 未开工 |
+| kosmo/0.2/F06/T00 | PLANNED | NOT RUN | 未开工 |
+| kosmo/0.2/F06/T01 | PLANNED | NOT RUN | 未开工 |
+| kosmo/0.2/F07/T00 | PLANNED | NOT RUN | 未开工 |
+| kosmo/0.2/F08/T00 | PLANNED | NOT RUN | 未开工 |
+
+## 待负责人决定
+
+下列事项需要负责人决定；涉及的任务在决定前停在对应判据（TS-07 第 8 项），agent 不调查替代方案。每项附推荐默认值与受影响的判据（[精简规则](../../plans/kosmo.md#精简规则)）；决定记入 ADR 或计划变更后，从本表删去该行，在下面的“已决定”子表加一行，不在导言中写一句话（[文档元数据](../../docs/governance/metadata.md#计划与状态页的表)）。编号跨版本接续 0.1（OD-U01 起），0.2 自 OD-U116 起。OD-U06、OD-U07、OD-U09 是 0.1 关闭时仍未定的事项，0.2 实例化时从 [0.1 阶段状态](../../progress/projects/kosmo-0.1.md#待负责人决定) 移来；OD-U09 的“涉及”一格原写 `scripts/check-docs.py`，该脚本已退役，移来时改指它的去处。
+
+| 编号 | 待决定事项 | 涉及的任务与判据 | 推荐默认值与决定前的处理 |
+| --- | --- | --- | --- |
+| OD-U06 | 界面语言的范围：只用英文到 1.0，或自首个设备版本起加简体中文（决定字体体积与是否要中文输入法） | 目标全集 0.4 的 W09（界面语言部分）与 0.4 的前提；`kosmo/0.1/F06/T02` 的两款字体 | 负责人 2026-11-09 接受的推荐默认（B59）：在首个设备版本（0.4）实例化之前另定；研究建议在设备内存预算有实测之后定，没有推荐语言本身。决定前不带中日韩字体，本地化与字体覆盖检查的机制照做（`kosmo/0.1/F06/T02`、目标全集 0.2 的 W09） |
+| OD-U07 | 数据应用（数据表与统计）与金融界面的归属：kosmo 仓库内的数据应用，或另立组件 | 目标全集的 U09、U10 与 0.8 的 U21（都写“归属待定”），以及它们所在版本的前提 | 负责人 2026-11-09 接受的推荐默认（B69）：现在不定，在 kalyx 0.6 实例化或与 krepi 0.9 配对的 kosmo 版本（0.8）实例化之前定；届时若归 kosmo，金融并入数据应用或计算器，统计图由数据应用用坐标平面画，函数与拟合曲线由 kamp 画。0.1 不受影响 |
+| OD-U09 | 检查脚本是否校验目标全集代码的引用（拆分或改名代码时，非历史文件中写作“目标全集 0.x 的代码”的引用现在要人工核对） | `atlas/` 的抽取器（原写 `scripts/check-docs.py`，已由 [ADR-0086](../../docs/decisions/0086-koine-single-gate.md) 决策 1 退役，文档检查都在抽取器）；不涉及 kosmo 的任务 | 候选：(a) 校验被引用的代码在目标全集的代码表中，且所写版本是它的落点之一（次序浮动的两版只写代码，不校验版本）；(b) 只校验代码存在；(c) 不加，人工核对。研究没有推荐；本次推荐 (a)：版本落点在各版实例化时会变，(a) 能同时查出过时的版本。决定前，拆分或改名代码的变更人工核对非历史引用 |
+
+### 已决定
+
+| 编号 | 决定日期 | 结论 | 记入 |
+| --- | --- | --- | --- |
+| OD-U116 | 2026-12-09 | kosmo 0.2 实例化的决定，问题工具五次共 15 题，都选推荐项：本会话接任 kosmo 项目会话；研究 6 个代理，设计 3 名架构师加 1 名评委（写作、复核、核对另计，共 8 个）；两项决策任务（GUI 威胁模型 ADR；显示栈与框架的 0.2 补充 ADR，另写 L4、L10、L12）；推进队列 UD-59 行第 1、S18 第 2；UC 的调用者分开交；S17 沿用 ADR-0051 决策 13；N=3；不写实例化 ADR；UD-116、UD-53、UD-55、UD-59、UD-99 改由 0.2 的任务承接；`kosmo/0.2/F05/T01`、`kosmo/0.2/F06/T00` 的服务器外壳部分与 `kosmo/0.2/F03/T02` 中改动会话与角色、视图树、焦点的 PR 按级 2；按定稿写作；批准本次计划变更，CI 过后由项目会话合并（另一题是本机工作树的清理） | [实例化记录](../../progress/history/kosmo/2026-12-09-0.2-instantiation.md#负责人的决定)；回答文件 `owner-answers-kosmo-20261209T1810Z.json`、`owner-answers-kosmo-20261209T1904Z.json`、`owner-answers-kosmo-20261209T1906Z.json`、`owner-answers-kosmo-20261209T2017Z.json`、`owner-answers-kosmo-20261209T2113Z.json`（项目组工件目录 `kosmo/owner-answers/`） |
+| OD-U117 | 2026-12-10 | `kosmo/0.2/F00/T01`（S18 GUI 威胁模型 ADR）5 项设计选型，问题工具两次共 5 题，4 题选推荐项、1 题选非推荐项：`DEC-01` 逻辑状态归可信标示纯核心 `kosmo-indicator`（D1），像素绘制单列为 `kosmo-server` Tier A 外层受信呈现模块；`DEC-02` 列为 `krepi 0.6` 外部引用对象（仅登记边界假设与门第 8 项输入，A2 留在 `kosmo` 工程）；`DEC-05` 沿用 ADR-0051 决策 26，0.2 仍与 `kosmo-server` 同进程、维持可拆分 `WindowPolicy` 边界；`DEC-03` 剪贴板中介 `kosmo-clipboard` 采用复制时整份封存交付（Eager snapshot on copy）；`DEC-04`（非推荐项）在 `kosmo-proto` 预留 `Capture` 槽位但绑定返回 `Unsupported`（具体 `>= 12` 对象号与对照表行交 `kosmo/0.2/F00/T03` D3 定号，发布构建仍 0 角色 0 入口）。级 0 审阅通过，负责人批准 ADR-0089 合并 | [ADR-0089](../../docs/decisions/0089-kosmo-gui-threat-model.md#负责人的回答)、[批 1 记录](../../progress/history/kosmo/2026-12-10-f00-t01-batch1.md)；回答文件 `owner-answers-kosmo-20261211T0616Z.json`、`owner-answers-kosmo-20261211T0617Z.json`、`owner-answers-kosmo-20261211T0658Z.json`（项目组工件目录 `kosmo/owner-answers/`） |
+| OD-U118 | 2026-12-11 | `kosmo/0.2/F00/T03`（0.2 显示栈与框架补充 ADR）5 项设计选型与最终批准，问题工具 `q-08` Q1–Q5 与 `q-09` Q1 全选推荐项：`DEC-01` 启用既有 `Rgba8Premul` 为 0.2 规范 Alpha 格式（保留 `Argb8888Premul` 扫描输出转换，0.1 金样不变）；`DEC-02` 预生成入库纯 MIT `.px` 受信呈现位图与 `MANIFEST.toml` + `xtask` 重新生成与 SHA-256 核对（零 `build.rs`，`UD-55` 核对与 B21 零冲突）；`DEC-03` 单对象 `13 Clipboard` 对齐 `ADR-0089` `DEC-03` 整份封存 + `Dialog` 归 `AppView` v2（12 号起一次定号 `12 Popup`、`13 Clipboard`、`14 Output`、`15 FrameCredit`、`16 PresentationFeedback`、`17 Capture` 预留 `Bind` 返回 `Unsupported`）；`DEC-04` `Session` v2 单帧上限提至 `8_192 B`（v1 保持 `512 B`），剪贴板整份快照内联为有界帧段，`L6-02` `MAX_CLIPBOARD_BYTES` 同步定为 `4_096 B`；`DEC-05` L10 `ClientTransport` 保持“不改”（重连工厂闭包置于 trait 外），且 L6 同轮内 `RegionGen` 递增后丢弃该轮剩余缓冲键。级 0 独立复核通过，负责人于 `q-09` 最终批准 ADR-0090 改为 `accepted` 并在 CI 通过后合并、随即推进批 2 | [ADR-0090](../../docs/decisions/0090-kosmo-display-framework-02-supplement.md#负责人的回答)、[批 1 记录](../../progress/history/kosmo/2026-12-11-f00-t03-batch1.md)；回答文件 `owner-answers-kosmo-20261211T1723Z.json`、`owner-answers-kosmo-20261211T1754Z.json`（项目组工件目录 `kosmo/owner-answers/`） |
+
+## 发现登记
+
+执行中发现、不在当前任务冻结清单内的问题登记在此（TS-08），当前任务不处理；归属任务开工时把相关条目纳入开工记录或拒绝。状态、来源、承接任务与“已处置”子表按 [文档元数据](../../docs/governance/metadata.md#计划与状态页的表) 写：处置过的行移到该子表，不删。编号跨版本接续 0.1（UD-01 起），0.2 自 UD-117 起；实例化时由 0.2 的任务承接的 0.1 的发现（UD-53、UD-55、UD-59、UD-99、UD-116）留在 [0.1 阶段状态](../../progress/projects/kosmo-0.1.md#发现登记)，由承接任务开工时纳入。
+
+| 编号 | 日期 | 状态 | 来源 | 发现 | 建议归属 | 承接任务 |
+| --- | --- | --- | --- | --- | --- | --- |
+| UD-117 | 2026-12-09 | OPEN | kyto 0.1 线对 0.2 实例化征询的答复（[实例化记录](../../progress/history/kosmo/2026-12-09-0.2-instantiation.md#送审与告知)） | （中）kyto 横握产品屏的候选中，补充二的 Focus E70RA-FW1700-N（该部分的起草建议）与 Focus E70GA-I-MW800-CB 都是 1024 × 600 对 154.21 × 85.92 mm，像素宽高比约 1.052:1（`koine@3aa08044:docs/proposals/kyto-screen-landscape.md:887`、`koine@3aa08044:docs/proposals/kyto-screen-landscape.md:912`、`koine@3aa08044:docs/proposals/kyto-screen-landscape.md:1150`）；UD-66 只写了翻盖的两款，横握的选型 ADR（`kyto/0.1/E00/T00` D5）也可能选定非方形像素的屏 | 同 UD-66：目标全集产品屏的部分（S07、S10 的 0.5 横握部分）实例化时纳入或拒绝：端口是否给出物理尺寸或像素宽高比，渲染是否按轴补偿；横握的选型 ADR 若选定非方形像素的屏，交下一次 kosmo 计划变更提前定；kyto 线答应在选型 ADR 合入时告知 | — |
+| UD-118 | 2026-12-11 | OPEN | `kosmo/0.2/F03/T00` 开工记录（[开工](../../progress/history/kosmo/2026-12-11-f03-t00-start.md)） | （中）`C01` 其余基础控件中 `Checkbox`（复选框）、`Switch`（开关）、`RadioGroup`（单选组）、`SplitView`（分隔视图）、`KeyHintBar`（键位提示条）以及 `ToggleButton` 子变体与 `List` 虚拟化/多选在 0.2 全部任务中均无用户可见调用者（见 [f03-t00-d1-controls.tsv](../../progress/data/kosmo-0.2/f03-t00-d1-controls.tsv)）；按分配规则第 4 条与计划页组织原则不在 0.2 建造 | 经计划变更移至目标全集 0.4/0.5 有首个用户可见调用者的版本（设置页 0.5 `H08`、变量绑定 0.5 `C04`、多区域分屏 0.4/0.5 `W12`/`H02`、产品键盘键位提示 0.4/0.5 `K08`、文件与长列表 0.5 `H13`/`C05`） | — |
+
+### 已处置
+
+| 编号 | 日期 | 状态 | 来源 | 发现 | 建议归属 | 承接任务 |
+| --- | --- | --- | --- | --- | --- | --- |
