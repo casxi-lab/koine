@@ -1,0 +1,260 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="277mm" height="190mm" viewBox="0 0 277 190">
+  <title>Candidate A: S1 Pouch uConsole (1:1 mm)</title>
+  <desc>Front view and right-end side view at 1:1 in millimetres. Outline 152.43 x 175.54 x 16.89 mm; keypad variant widens to 197 mm.</desc>
+  <defs>
+    <clipPath id="clip-a"><rect x="12" y="7.5" width="152.43" height="175.54"/></clipPath>
+    <marker id="arr" viewBox="0 0 6 6" refX="5.5" refY="3" markerWidth="4" markerHeight="4" orient="auto-start-reverse"><path d="M0,0 L6,3 L0,6 z" fill="#000"/></marker>
+    <style>
+    .ol { fill: none; stroke: #000; stroke-width: 0.5; }
+    .scr { fill: #f2f2f2; stroke: #000; stroke-width: 0.3; }
+    .aa { fill: #d9e6f2; stroke: #2a5d8f; stroke-width: 0.2; }
+    .key { fill: #fff; fill-opacity: 0.45; stroke: #000; stroke-width: 0.18; }
+    .keyx { fill: none; stroke: #999; stroke-width: 0.15; stroke-dasharray: 0.6 0.6; }
+    .keyhot { fill: #ffe9a8; fill-opacity: 0.78; stroke: #000; stroke-width: 0.25; }
+    .hid { fill: none; stroke: #444; stroke-width: 0.25; stroke-dasharray: 1.5 1; }
+    .cm5 { fill: none; stroke: #b0281a; stroke-width: 0.35; stroke-dasharray: 1.5 1; }
+    .therm { fill: #d94f26; fill-opacity: 0.10; stroke: #d94f26; stroke-width: 0.3; stroke-dasharray: 2 0.8 0.5 0.8; }
+    .fanhdr { fill: #7a3d9a; stroke: #7a3d9a; stroke-width: 0.2; }
+    .bat { fill: none; stroke: #1f7a3a; stroke-width: 0.35; stroke-dasharray: 2 1; }
+    .var { fill: none; stroke: #0057b8; stroke-width: 0.3; stroke-dasharray: 3 1 0.6 1; }
+    .zoneb { fill: none; stroke: #8a5a00; stroke-width: 0.3; stroke-dasharray: 4 1.2 1 1.2; }
+    .reachF { fill: none; stroke: #c05000; stroke-width: 0.35; }
+    .reachM { fill: none; stroke: #c05000; stroke-width: 0.3; stroke-dasharray: 2 1; }
+    .grip { fill: #c05000; fill-opacity: 0.12; stroke: #c05000; stroke-width: 0.2; }
+    .band { fill: none; stroke: #c05000; stroke-width: 1.0; stroke-opacity: 0.6; }
+    .zone { fill: #888; fill-opacity: 0.12; stroke: #555; stroke-width: 0.2; stroke-dasharray: 1 0.6; }
+    .port { fill: #333; stroke: none; }
+    .dim { fill: none; stroke: #000; stroke-width: 0.15; }
+    .lay { stroke: #000; stroke-width: 0.12; }
+    text { font-family: Helvetica, Arial, sans-serif; fill: #000; }
+    .t { font-size: 2.1px; }
+    .ts { font-size: 1.7px; }
+    .tz { font-size: 1.7px; fill: #8a5a00; }
+    .tt { font-size: 1.7px; fill: #b03a18; }
+    .th { font-size: 3.1px; font-weight: bold; }
+    </style>
+  </defs>
+  <rect x="0" y="0" width="277" height="190" fill="#fff"/>
+  <g id="front-view">
+  <g id="variant">
+  <rect id="variant-outline" class="var" x="164.43" y="7.5" width="44.57" height="175.54"/>
+  <rect class="var" x="162.75" y="91.79" width="9.5" height="8.5"/>
+  <rect class="var" x="173.75" y="91.79" width="9.5" height="8.5"/>
+  <rect class="var" x="184.75" y="91.79" width="9.5" height="8.5"/>
+  <rect class="var" x="195.75" y="91.79" width="9.5" height="8.5"/>
+  <rect class="var" x="162.75" y="101.79" width="9.5" height="8.5"/>
+  <rect class="var" x="173.75" y="101.79" width="9.5" height="8.5"/>
+  <rect class="var" x="184.75" y="101.79" width="9.5" height="8.5"/>
+  <rect class="var" x="195.75" y="101.79" width="9.5" height="8.5"/>
+  <rect class="var" x="162.75" y="111.79" width="9.5" height="8.5"/>
+  <rect class="var" x="173.75" y="111.79" width="9.5" height="8.5"/>
+  <rect class="var" x="184.75" y="111.79" width="9.5" height="8.5"/>
+  <rect class="var" x="195.75" y="111.79" width="9.5" height="8.5"/>
+  <rect class="var" x="162.75" y="121.79" width="9.5" height="8.5"/>
+  <rect class="var" x="173.75" y="121.79" width="9.5" height="8.5"/>
+  <rect class="var" x="184.75" y="121.79" width="9.5" height="8.5"/>
+  <rect class="var" x="195.75" y="121.79" width="9.5" height="8.5"/>
+  <rect class="var" x="162.75" y="131.79" width="9.5" height="8.5"/>
+  <rect class="var" x="173.75" y="131.79" width="9.5" height="8.5"/>
+  <rect class="var" x="184.75" y="131.79" width="9.5" height="8.5"/>
+  <rect class="var" x="195.75" y="131.79" width="9.5" height="8.5"/>
+  <text class="ts" x="186.715" y="77.04" text-anchor="middle">VARIANT: +4x5 keypad</text>
+  <text class="ts" x="186.715" y="79.34" text-anchor="middle">11.0x10.0 (QWERTY -1.715)</text>
+  <text class="ts" x="186.715" y="81.64" text-anchor="middle">outline widens to</text>
+  <text class="t" x="186.715" y="84.24" text-anchor="middle" id="dim-W-variant">197 mm</text>
+  </g>
+  <rect id="outline" class="ol" x="12" y="7.5" width="152.43" height="175.54" rx="3.5"/>
+  <g id="reach" clip-path="url(#clip-a)">
+  <circle class="grip" cx="12" cy="158.64" r="18"/>
+  <circle class="reachF" cx="12" cy="138.34" r="53.3"/>
+  <circle class="reachM" cx="12" cy="125.44" r="68.7"/>
+  <circle class="grip" cx="164.43" cy="158.64" r="18"/>
+  <circle class="reachF" cx="164.43" cy="138.34" r="53.3"/>
+  <circle class="reachM" cx="164.43" cy="125.44" r="68.7"/>
+  </g>
+  <line class="band" x1="11.2" y1="183.04" x2="11.2" y2="87.04"/>
+  <line class="band" x1="165.23" y1="183.04" x2="165.23" y2="87.04"/>
+  <g id="screen">
+  <rect id="screen-outline" class="scr" x="14" y="9.5" width="147.63" height="75.04"/>
+  <rect id="aa" class="aa" x="17.5" y="13" width="136.08" height="68.04"/>
+  <text class="ts" x="19.5" y="76.54" text-anchor="start">Focus E60RA-I-MW560-N: 147.63x75.04x2.35 (no-touch); 90deg CCW</text>
+  <text class="ts" x="19.5" y="79.04" text-anchor="start">AA 136.08x68.04 (1440x720); bezels L2.0/R2.8/T2.0 (AA L5.5/R10.85/T5.5)</text>
+  </g>
+  <g id="keys">
+  <rect id="kb-area" x="16.715" y="91.04" width="143" height="50" fill="none" stroke="none"/>
+  <rect class="keyhot" x="17.465" y="91.79" width="9.5" height="8.5" rx="0.8"/>
+  <rect class="key" x="28.465" y="91.79" width="9.5" height="8.5" rx="0.8"/>
+  <rect class="key" x="39.465" y="91.79" width="9.5" height="8.5" rx="0.8"/>
+  <rect class="key" x="50.465" y="91.79" width="9.5" height="8.5" rx="0.8"/>
+  <rect class="key" x="61.465" y="91.79" width="9.5" height="8.5" rx="0.8"/>
+  <rect class="key" x="72.465" y="91.79" width="9.5" height="8.5" rx="0.8"/>
+  <rect class="key" x="83.465" y="91.79" width="9.5" height="8.5" rx="0.8"/>
+  <rect class="key" x="94.465" y="91.79" width="9.5" height="8.5" rx="0.8"/>
+  <rect class="key" x="105.465" y="91.79" width="9.5" height="8.5" rx="0.8"/>
+  <rect class="key" x="116.465" y="91.79" width="9.5" height="8.5" rx="0.8"/>
+  <rect class="key" x="127.465" y="91.79" width="9.5" height="8.5" rx="0.8"/>
+  <rect class="key" x="138.465" y="91.79" width="9.5" height="8.5" rx="0.8"/>
+  <rect class="keyhot" x="149.465" y="91.79" width="9.5" height="8.5" rx="0.8"/>
+  <rect class="key" x="17.465" y="101.79" width="9.5" height="8.5" rx="0.8"/>
+  <rect class="key" x="28.465" y="101.79" width="9.5" height="8.5" rx="0.8"/>
+  <rect class="key" x="39.465" y="101.79" width="9.5" height="8.5" rx="0.8"/>
+  <rect class="key" x="50.465" y="101.79" width="9.5" height="8.5" rx="0.8"/>
+  <rect class="key" x="61.465" y="101.79" width="9.5" height="8.5" rx="0.8"/>
+  <rect class="key" x="72.465" y="101.79" width="9.5" height="8.5" rx="0.8"/>
+  <rect class="key" x="83.465" y="101.79" width="9.5" height="8.5" rx="0.8"/>
+  <rect class="key" x="94.465" y="101.79" width="9.5" height="8.5" rx="0.8"/>
+  <rect class="key" x="105.465" y="101.79" width="9.5" height="8.5" rx="0.8"/>
+  <rect class="key" x="116.465" y="101.79" width="9.5" height="8.5" rx="0.8"/>
+  <rect class="key" x="127.465" y="101.79" width="9.5" height="8.5" rx="0.8"/>
+  <rect class="key" x="138.465" y="101.79" width="9.5" height="8.5" rx="0.8"/>
+  <rect class="key" x="149.465" y="101.79" width="9.5" height="8.5" rx="0.8"/>
+  <rect class="key" x="17.465" y="111.79" width="9.5" height="8.5" rx="0.8"/>
+  <rect class="key" x="28.465" y="111.79" width="9.5" height="8.5" rx="0.8"/>
+  <rect class="key" x="39.465" y="111.79" width="9.5" height="8.5" rx="0.8"/>
+  <rect class="key" x="50.465" y="111.79" width="9.5" height="8.5" rx="0.8"/>
+  <rect class="key" x="61.465" y="111.79" width="9.5" height="8.5" rx="0.8"/>
+  <rect class="key" x="72.465" y="111.79" width="9.5" height="8.5" rx="0.8"/>
+  <rect class="key" x="83.465" y="111.79" width="9.5" height="8.5" rx="0.8"/>
+  <rect class="key" x="94.465" y="111.79" width="9.5" height="8.5" rx="0.8"/>
+  <rect class="key" x="105.465" y="111.79" width="9.5" height="8.5" rx="0.8"/>
+  <rect class="key" x="116.465" y="111.79" width="9.5" height="8.5" rx="0.8"/>
+  <rect class="key" x="127.465" y="111.79" width="9.5" height="8.5" rx="0.8"/>
+  <rect class="key" x="138.465" y="111.79" width="9.5" height="8.5" rx="0.8"/>
+  <rect class="key" x="149.465" y="111.79" width="9.5" height="8.5" rx="0.8"/>
+  <rect class="key" x="17.465" y="121.79" width="9.5" height="8.5" rx="0.8"/>
+  <rect class="key" x="28.465" y="121.79" width="9.5" height="8.5" rx="0.8"/>
+  <rect class="key" x="39.465" y="121.79" width="9.5" height="8.5" rx="0.8"/>
+  <rect class="key" x="50.465" y="121.79" width="9.5" height="8.5" rx="0.8"/>
+  <rect class="key" x="61.465" y="121.79" width="9.5" height="8.5" rx="0.8"/>
+  <rect class="key" x="72.465" y="121.79" width="9.5" height="8.5" rx="0.8"/>
+  <rect class="key" x="83.465" y="121.79" width="9.5" height="8.5" rx="0.8"/>
+  <rect class="key" x="94.465" y="121.79" width="9.5" height="8.5" rx="0.8"/>
+  <rect class="key" x="105.465" y="121.79" width="9.5" height="8.5" rx="0.8"/>
+  <rect class="key" x="116.465" y="121.79" width="9.5" height="8.5" rx="0.8"/>
+  <rect class="key" x="127.465" y="121.79" width="9.5" height="8.5" rx="0.8"/>
+  <rect class="key" x="138.465" y="121.79" width="9.5" height="8.5" rx="0.8"/>
+  <rect class="key" x="149.465" y="121.79" width="9.5" height="8.5" rx="0.8"/>
+  <rect class="key" x="17.465" y="131.79" width="9.5" height="8.5" rx="0.8"/>
+  <rect class="key" x="28.465" y="131.79" width="9.5" height="8.5" rx="0.8"/>
+  <rect class="key" x="39.465" y="131.79" width="9.5" height="8.5" rx="0.8"/>
+  <rect class="key" x="50.465" y="131.79" width="9.5" height="8.5" rx="0.8"/>
+  <rect class="key" x="61.465" y="131.79" width="9.5" height="8.5" rx="0.8"/>
+  <rect class="key" x="72.465" y="131.79" width="9.5" height="8.5" rx="0.8"/>
+  <rect class="key" x="83.465" y="131.79" width="9.5" height="8.5" rx="0.8"/>
+  <rect class="key" x="94.465" y="131.79" width="9.5" height="8.5" rx="0.8"/>
+  <rect class="key" x="105.465" y="131.79" width="9.5" height="8.5" rx="0.8"/>
+  <rect class="key" x="116.465" y="131.79" width="9.5" height="8.5" rx="0.8"/>
+  <rect class="key" x="127.465" y="131.79" width="9.5" height="8.5" rx="0.8"/>
+  <rect class="key" x="138.465" y="131.79" width="9.5" height="8.5" rx="0.8"/>
+  <rect class="key" x="149.465" y="131.79" width="9.5" height="8.5" rx="0.8"/>
+  <text class="ts" x="22.215" y="96.64" text-anchor="middle">STOP</text>
+  <text class="ts" x="154.215" y="96.64" text-anchor="middle">PWR</text>
+  </g>
+  <rect id="carrier-outline" class="hid" x="52" y="12.04" width="104" height="69"/>
+  <text class="ts" x="152" y="15.54" text-anchor="end">carrier 104x69 (design)</text>
+  <circle class="hid" cx="54.5" cy="78.54" r="1.25"/>
+  <circle class="hid" cx="54.5" cy="14.54" r="1.25"/>
+  <circle class="hid" cx="153.5" cy="78.54" r="1.25"/>
+  <circle class="hid" cx="153.5" cy="14.54" r="1.25"/>
+  <rect id="fan-header" class="fanhdr" x="58" y="18.04" width="6" height="4"/>
+  <text class="ts" x="65.2" y="20.84" text-anchor="start">fan hdr (reserved)</text>
+  <g id="cm5">
+  <rect id="thermal-surface" class="therm" x="94" y="29.04" width="55" height="40"/>
+  <rect id="cm5-outline" class="cm5" x="94" y="29.04" width="55" height="40"/>
+  <text class="ts" x="121.5" y="46.54" text-anchor="middle">CM5 55x40 (underside)</text>
+  <text class="ts" x="121.5" y="49.04" text-anchor="middle">4x M2.5 at 48x33</text>
+  <text class="tt" x="121.5" y="52.04" text-anchor="middle">passive thermal surface (no fan vent)</text>
+  <text class="ts" x="121.5" y="36.54" text-anchor="middle">pins 101-200; DWC2 (103/105) right</text>
+  <text class="ts" x="98.2" y="60.54" text-anchor="start">U.FL</text>
+  <circle class="cm5" cx="97.5" cy="65.54" r="1.25"/>
+  <circle class="cm5" cx="97.5" cy="32.54" r="1.25"/>
+  <circle class="cm5" cx="145.5" cy="65.54" r="1.25"/>
+  <circle class="cm5" cx="145.5" cy="32.54" r="1.25"/>
+  <rect class="cm5" x="108.2" y="30.44" width="21.6" height="3.2"/>
+  <rect class="cm5" x="108.2" y="64.44" width="21.6" height="3.2"/>
+  <circle class="cm5" cx="96.567" cy="60.04" r="0.8"/>
+  </g>
+  <rect id="power-section" class="hid" x="56" y="39.04" width="32" height="36"/>
+  <text class="ts" x="72" y="57.04" text-anchor="middle">power section</text>
+  <g id="battery">
+  <rect id="battery-bay" class="bat" x="26.715" y="87.04" width="123" height="94.5"/>
+  <rect class="bat" x="27.215" y="87.54" width="60.5" height="93.5"/>
+  <rect class="bat" x="88.715" y="87.54" width="60.5" height="93.5"/>
+  <text class="ts" x="57.465" y="163.54" text-anchor="middle">LP906090JH (60.5x93.5)</text>
+  <text class="ts" x="118.965" y="163.54" text-anchor="middle">LP906090JH (60.5x93.5)</text>
+  </g>
+  <rect id="battery-door" class="hid" x="25.715" y="86.54" width="125" height="95"/>
+  <rect id="top-ANT" class="zone" x="15" y="7.5" width="30" height="8"/>
+  <text class="ts" x="30" y="6" text-anchor="middle">ANT zone</text>
+  <rect id="top-HOST1" class="port" x="96" y="6.3" width="9" height="4.7"/>
+  <text class="ts" x="100.5" y="5.7" text-anchor="middle">host 1</text>
+  <rect id="top-HOST2" class="port" x="109" y="6.3" width="9" height="4.7"/>
+  <text class="ts" x="113.5" y="5.7" text-anchor="middle">host 2</text>
+  <rect id="top-USB-C" class="port" x="124.5" y="6.3" width="9" height="4.7"/>
+  <text class="ts" x="129" y="5.7" text-anchor="middle">USB-C</text>
+  <rect id="side-SERVICE" class="port" x="160.93" y="45.04" width="4.7" height="18"/>
+  <text class="ts" x="167.63" y="54.04" text-anchor="middle" transform="rotate(-90 167.63 54.04)">service (cover)</text>
+  </g>
+  <line class="dim" x1="12" y1="185.84" x2="164.43" y2="185.84" marker-start="url(#arr)" marker-end="url(#arr)"/>
+  <text class="t" x="88.215" y="188.24" text-anchor="middle" id="dim-W">152.43 mm</text>
+  <line class="dim" x1="5.5" y1="7.5" x2="5.5" y2="183.04" marker-start="url(#arr)" marker-end="url(#arr)"/>
+  <text class="t" x="4.6" y="95.27" text-anchor="middle" transform="rotate(-90 4.6 95.27)" id="dim-H">175.54 mm</text>
+  <g id="side-view">
+  <polygon id="side-outline" class="ol" points="234,7.5 250.89,7.5 250.89,183.04 234,183.04"/>
+  <rect id="sv-screen" class="lay" fill="#f2f2f2" x="235.5" y="9.5" width="2.35" height="75.04"/>
+  <rect id="sv-carrier" class="lay" fill="#9ccf9c" x="239.35" y="12.04" width="1.6" height="69"/>
+  <rect id="sv-cm5" class="lay" fill="#f4b6ac" x="240.95" y="29.04" width="7.44" height="40"/>
+  <rect id="sv-tim" class="lay" fill="#f5a47d" x="248.39" y="29.04" width="1" height="40"/>
+  <rect id="sv-keys" class="lay" fill="#ffffff" x="234" y="91.04" width="3.2" height="50"/>
+  <rect id="sv-battery" class="bat" fill="none" x="237.7" y="87.04" width="10.7" height="94.5"/>
+  <rect class="bat" fill="#e6f5ea" x="238.2" y="87.54" width="9.7" height="93.5"/>
+  <line class="dim" x1="234" y1="4" x2="250.89" y2="4" marker-start="url(#arr)" marker-end="url(#arr)"/>
+  <text class="t" id="dim-T" x="242.445" y="3.2" text-anchor="middle">16.89 mm</text>
+  <line class="dim" x1="234" y1="48.04" x2="250.89" y2="48.04" marker-start="url(#arr)" marker-end="url(#arr)"/>
+  <text class="ts" id="dim-Zs" x="251.89" y="48.64">16.89 mm (slab)</text>
+  <line class="dim" x1="234" y1="135.04" x2="249.9" y2="135.04" marker-start="url(#arr)" marker-end="url(#arr)"/>
+  <text class="ts" id="dim-Zb" x="251.89" y="135.64">15.9 min (pad flush)</text>
+  <text class="ts" x="242.445" y="186.04" text-anchor="middle">side view (right end)</text>
+  <text class="ts" x="242.445" y="188.04" text-anchor="middle">front face at left</text>
+  </g>
+  <text class="th" x="168" y="4.5">Candidate A: S1 Pouch uConsole (1:1 mm)</text>
+  <text class="ts" x="168" y="7.1">Focus E60RA-I-MW560-N (6.0in) + Snaptron Dome/Overlay</text>
+  <text class="ts" x="168" y="9.3">2x LP906090JH behind keys; CM5 behind screen</text>
+  <text class="ts" x="168" y="11.5">Target &lt;=20 mm (16.89 mm, -3.11 mm)</text>
+  <text class="t" x="168" y="14">Legend (1:1 mm, print at 100 %)</text>
+  <text class="ts" x="168" y="16.35">solid black: outline, screen, keys</text>
+  <text class="ts" x="168" y="18.7">grey dashed: carrier, power, door</text>
+  <text class="ts" x="168" y="21.05">red dashed: CM5 55x40 (underside)</text>
+  <text class="ts" x="168" y="23.4">orange-red tint: passive TIM thermal</text>
+  <text class="ts" x="168" y="25.75">surface to metal back (no fan vent)</text>
+  <text class="ts" x="168" y="28.1">purple box: reserved fan header</text>
+  <text class="ts" x="168" y="30.45">green dashed: battery bay &amp; cells</text>
+  <text class="ts" x="168" y="32.8">blue dash-dot: +4x5 keypad variant</text>
+  <text class="ts" x="168" y="35.15">orange (ref): F5 R53.3, M95 R68.7,</text>
+  <text class="ts" x="168" y="37.5">grip corner R18, grip band 96 mm</text>
+  <text class="ts" x="168" y="39.85">Wall 1.5 mm; passive TIM (no fan)</text>
+  <text class="ts" x="168" y="42.2">DWC2 est: 26.54 mm; 0 keys clipped</text>
+  <text class="ts" x="168" y="44.55">Touch -CA (+2.08): 18.97 mm &lt;=20</text>
+  <text class="ts" x="169" y="147">Flat slab: 16.89 mm (&lt;=20, -3.11)</text>
+  <text class="ts" x="169" y="149.3">Scr: 1.5+2.35+1.5+1.6+7.44+1+1.5=16.89</text>
+  <text class="ts" x="169" y="151.6">Bat: 3.2+0.5+10.7(9.7+1)+1.5=15.90</text>
+  <text class="ts" x="169" y="153.9">Thermal: CM5 backplate behind screen</text>
+  <g id="scale-bar">
+  <line id="scale-100" x1="169" y1="185.5" x2="269" y2="185.5" stroke="#000" stroke-width="0.4"/>
+  <line x1="169" y1="185.5" x2="169" y2="183.5" stroke="#000" stroke-width="0.25"/>
+  <line x1="179" y1="185.5" x2="179" y2="184.5" stroke="#000" stroke-width="0.25"/>
+  <line x1="189" y1="185.5" x2="189" y2="184.5" stroke="#000" stroke-width="0.25"/>
+  <line x1="199" y1="185.5" x2="199" y2="184.5" stroke="#000" stroke-width="0.25"/>
+  <line x1="209" y1="185.5" x2="209" y2="184.5" stroke="#000" stroke-width="0.25"/>
+  <line x1="219" y1="185.5" x2="219" y2="183.5" stroke="#000" stroke-width="0.25"/>
+  <line x1="229" y1="185.5" x2="229" y2="184.5" stroke="#000" stroke-width="0.25"/>
+  <line x1="239" y1="185.5" x2="239" y2="184.5" stroke="#000" stroke-width="0.25"/>
+  <line x1="249" y1="185.5" x2="249" y2="184.5" stroke="#000" stroke-width="0.25"/>
+  <line x1="259" y1="185.5" x2="259" y2="184.5" stroke="#000" stroke-width="0.25"/>
+  <line x1="269" y1="185.5" x2="269" y2="183.5" stroke="#000" stroke-width="0.25"/>
+  <text class="t" x="169" y="188.3">0</text>
+  <text class="t" x="269" y="188.3" text-anchor="end">100 mm</text>
+  <text class="ts" x="219" y="188.3" text-anchor="middle">scale bar: verify with ruler at 100 %</text>
+  </g>
+</svg>
