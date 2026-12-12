@@ -142,24 +142,23 @@ outside	o33	-	progress/history/maintenance/2026-12-11-archive-offload.md	prs	b	n
 outside	o34	-	progress/history/maintenance/2026-12-11-e2e-smoke.md	prs	b	none	-	-	b 不动（批 2 之后合入 main 的记录）
 outside	o35	-	progress/history/maintenance/2026-12-11-pusher-timeout.md	prs	b	none	-	-	b 不动（批 2 之后合入 main 的记录）
 outside	o1	D3	koine/0.3/A04/T02	预算	c	written	-	plans/koine-0.3.md:343	批 2 照 D3 迁移（冻结的 37 格之外，koine#1102）；首子句照原文写 1，差异清单以 c 列出（DD-293）
-new	n1	-	progress/history/koine/2026-12-11-c00-t00-close.md	prs	b	none	-	progress/history/koine/2026-12-11-c00-t00-close.md:18	b 不动：本 PR 加的记录
-new	n2	D4	scope:koine:M03	实例化编号	b	none	-	plans/koine-target-scope.md:46	b：本批改写后三格读出编号，旧读法不读；切换（koine/0.3/A02/T01）后读字段，同冻结的 b 行
-new	n3	D4	scope:koine:M04	实例化编号	b	none	-	plans/koine-target-scope.md:47	b：本批改写后三格读出编号，旧读法不读；切换（koine/0.3/A02/T01）后读字段，同冻结的 b 行
-new	n4	D4	scope:koine:Y01	实例化编号	b	none	-	plans/koine-target-scope.md:54	b：本批改写后三格读出编号，旧读法不读；切换（koine/0.3/A02/T01）后读字段，同冻结的 b 行
-new	n5	D4	scope:koine:Y03	实例化编号	b	none	-	plans/koine-target-scope.md:56	b：本批改写后三格读出编号，旧读法不读；切换（koine/0.3/A02/T01）后读字段，同冻结的 b 行
-new	n6	D4	scope:koine:Y04	实例化编号	b	none	-	plans/koine-target-scope.md:57	b：本批改写后三格读出编号，旧读法不读；切换（koine/0.3/A02/T01）后读字段，同冻结的 b 行
-new	n7	D4	scope:koine:D03	实例化编号	b	none	-	plans/koine-target-scope.md:66	b：本批改写后三格读出编号，旧读法不读；切换（koine/0.3/A02/T01）后读字段，同冻结的 b 行
-new	n8	D4	scope:koine:D04	实例化编号	b	none	-	plans/koine-target-scope.md:67	b：本批改写后三格读出编号，旧读法不读；切换（koine/0.3/A02/T01）后读字段，同冻结的 b 行
-new	n9	D4	scope:koine:D05	实例化编号	b	none	-	plans/koine-target-scope.md:68	b：本批改写后三格读出编号，旧读法不读；切换（koine/0.3/A02/T01）后读字段，同冻结的 b 行
-new	n10	D4	scope:koine:D07	实例化编号	b	none	-	plans/koine-target-scope.md:70	b：本批改写后三格读出编号，旧读法不读；切换（koine/0.3/A02/T01）后读字段，同冻结的 b 行
-new	n11	D4	scope:koine:S01	实例化编号	b	none	-	plans/koine-target-scope.md:116	b：本批改写后三格读出编号，旧读法不读；切换（koine/0.3/A02/T01）后读字段，同冻结的 b 行
-new	n12	D4	scope:koine:S02	实例化编号	b	none	-	plans/koine-target-scope.md:117	b：本批改写后三格读出编号，旧读法不读；切换（koine/0.3/A02/T01）后读字段，同冻结的 b 行
-new	n13	D4	scope:koine:S03	实例化编号	b	none	-	plans/koine-target-scope.md:118	b：本批改写后三格读出编号，旧读法不读；切换（koine/0.3/A02/T01）后读字段，同冻结的 b 行
-new	n14	D4	scope:koine:S04	实例化编号	b	none	-	plans/koine-target-scope.md:119	b：本批改写后三格读出编号，旧读法不读；切换（koine/0.3/A02/T01）后读字段，同冻结的 b 行
-new	n15	D4	scope:koine:S05	实例化编号	b	none	-	plans/koine-target-scope.md:120	b：本批改写后三格读出编号，旧读法不读；切换（koine/0.3/A02/T01）后读字段，同冻结的 b 行
-new	n16	D4	scope:koine:S07	实例化编号	b	none	-	plans/koine-target-scope.md:122	b：本批改写后三格读出编号，旧读法不读；切换（koine/0.3/A02/T01）后读字段，同冻结的 b 行
-new	n17	D4	scope:koine:S08	实例化编号	b	none	-	plans/koine-target-scope.md:123	b：本批改写后三格读出编号，旧读法不读；切换（koine/0.3/A02/T01）后读字段，同冻结的 b 行
-new	n18	D4	scope:koine:S11	实例化编号	b	none	-	plans/koine-target-scope.md:126	b：本批改写后三格读出编号，旧读法不读；切换（koine/0.3/A02/T01）后读字段，同冻结的 b 行
-new	n19	D4	scope:koine:S12	实例化编号	b	none	-	plans/koine-target-scope.md:127	b：本批改写后三格读出编号，旧读法不读；切换（koine/0.3/A02/T01）后读字段，同冻结的 b 行
-new	n20	D4	scope:koine:S13	实例化编号	b	none	-	plans/koine-target-scope.md:128	b：本批改写后三格读出编号，旧读法不读；切换（koine/0.3/A02/T01）后读字段，同冻结的 b 行
-new	n21	D4	scope:koine:S14	实例化编号	b	none	-	plans/koine-target-scope.md:129	b：本批改写后三格读出编号，旧读法不读；切换（koine/0.3/A02/T01）后读字段，同冻结的 b 行
+new	n1	D4	scope:koine:M03	实例化编号	b	none	-	plans/koine-target-scope.md:46	b：本批改写后三格读出编号，旧读法不读；切换（koine/0.3/A02/T01）后读字段，同冻结的 b 行
+new	n2	D4	scope:koine:M04	实例化编号	b	none	-	plans/koine-target-scope.md:47	b：本批改写后三格读出编号，旧读法不读；切换（koine/0.3/A02/T01）后读字段，同冻结的 b 行
+new	n3	D4	scope:koine:Y01	实例化编号	b	none	-	plans/koine-target-scope.md:54	b：本批改写后三格读出编号，旧读法不读；切换（koine/0.3/A02/T01）后读字段，同冻结的 b 行
+new	n4	D4	scope:koine:Y03	实例化编号	b	none	-	plans/koine-target-scope.md:56	b：本批改写后三格读出编号，旧读法不读；切换（koine/0.3/A02/T01）后读字段，同冻结的 b 行
+new	n5	D4	scope:koine:Y04	实例化编号	b	none	-	plans/koine-target-scope.md:57	b：本批改写后三格读出编号，旧读法不读；切换（koine/0.3/A02/T01）后读字段，同冻结的 b 行
+new	n6	D4	scope:koine:D03	实例化编号	b	none	-	plans/koine-target-scope.md:66	b：本批改写后三格读出编号，旧读法不读；切换（koine/0.3/A02/T01）后读字段，同冻结的 b 行
+new	n7	D4	scope:koine:D04	实例化编号	b	none	-	plans/koine-target-scope.md:67	b：本批改写后三格读出编号，旧读法不读；切换（koine/0.3/A02/T01）后读字段，同冻结的 b 行
+new	n8	D4	scope:koine:D05	实例化编号	b	none	-	plans/koine-target-scope.md:68	b：本批改写后三格读出编号，旧读法不读；切换（koine/0.3/A02/T01）后读字段，同冻结的 b 行
+new	n9	D4	scope:koine:D07	实例化编号	b	none	-	plans/koine-target-scope.md:70	b：本批改写后三格读出编号，旧读法不读；切换（koine/0.3/A02/T01）后读字段，同冻结的 b 行
+new	n10	D4	scope:koine:S01	实例化编号	b	none	-	plans/koine-target-scope.md:116	b：本批改写后三格读出编号，旧读法不读；切换（koine/0.3/A02/T01）后读字段，同冻结的 b 行
+new	n11	D4	scope:koine:S02	实例化编号	b	none	-	plans/koine-target-scope.md:117	b：本批改写后三格读出编号，旧读法不读；切换（koine/0.3/A02/T01）后读字段，同冻结的 b 行
+new	n12	D4	scope:koine:S03	实例化编号	b	none	-	plans/koine-target-scope.md:118	b：本批改写后三格读出编号，旧读法不读；切换（koine/0.3/A02/T01）后读字段，同冻结的 b 行
+new	n13	D4	scope:koine:S04	实例化编号	b	none	-	plans/koine-target-scope.md:119	b：本批改写后三格读出编号，旧读法不读；切换（koine/0.3/A02/T01）后读字段，同冻结的 b 行
+new	n14	D4	scope:koine:S05	实例化编号	b	none	-	plans/koine-target-scope.md:120	b：本批改写后三格读出编号，旧读法不读；切换（koine/0.3/A02/T01）后读字段，同冻结的 b 行
+new	n15	D4	scope:koine:S07	实例化编号	b	none	-	plans/koine-target-scope.md:122	b：本批改写后三格读出编号，旧读法不读；切换（koine/0.3/A02/T01）后读字段，同冻结的 b 行
+new	n16	D4	scope:koine:S08	实例化编号	b	none	-	plans/koine-target-scope.md:123	b：本批改写后三格读出编号，旧读法不读；切换（koine/0.3/A02/T01）后读字段，同冻结的 b 行
+new	n17	D4	scope:koine:S11	实例化编号	b	none	-	plans/koine-target-scope.md:126	b：本批改写后三格读出编号，旧读法不读；切换（koine/0.3/A02/T01）后读字段，同冻结的 b 行
+new	n18	D4	scope:koine:S12	实例化编号	b	none	-	plans/koine-target-scope.md:127	b：本批改写后三格读出编号，旧读法不读；切换（koine/0.3/A02/T01）后读字段，同冻结的 b 行
+new	n19	D4	scope:koine:S13	实例化编号	b	none	-	plans/koine-target-scope.md:128	b：本批改写后三格读出编号，旧读法不读；切换（koine/0.3/A02/T01）后读字段，同冻结的 b 行
+new	n20	D4	scope:koine:S14	实例化编号	b	none	-	plans/koine-target-scope.md:129	b：本批改写后三格读出编号，旧读法不读；切换（koine/0.3/A02/T01）后读字段，同冻结的 b 行
