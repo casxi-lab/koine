@@ -29,10 +29,12 @@
     .lay { stroke: #000; stroke-width: 0.12; }
     text { font-family: Helvetica, Arial, sans-serif; fill: #000; }
     .t { font-size: 2.1px; }
-    .ts { font-size: 1.7px; }
-    .tz { font-size: 1.7px; fill: #8a5a00; }
-    .tt { font-size: 1.7px; fill: #b03a18; }
-    .th { font-size: 3.1px; font-weight: bold; }
+    .ts { font-size: 1.7px; paint-order: stroke; stroke: #fff; stroke-width: 0.45px; stroke-linejoin: round; }
+    .tz { font-size: 1.7px; fill: #8a5a00; paint-order: stroke; stroke: #fff; stroke-width: 0.45px; stroke-linejoin: round; }
+    .tt { font-size: 1.7px; fill: #b03a18; paint-order: stroke; stroke: #fff; stroke-width: 0.45px; stroke-linejoin: round; }
+    .tleg { font-size: 1.5px; fill: #000; }
+    .tlegh { font-size: 1.8px; font-weight: bold; fill: #000; }
+    .th { font-size: 2.9px; font-weight: bold; }
     </style>
   </defs>
   <rect x="0" y="0" width="277" height="190" fill="#fff"/>
@@ -152,7 +154,7 @@
   <text class="ts" x="154.215" y="96.64" text-anchor="middle">PWR</text>
   </g>
   <rect id="carrier-outline" class="hid" x="52" y="12.04" width="104" height="69"/>
-  <text class="ts" x="152" y="15.54" text-anchor="end">carrier 104x69 (design)</text>
+  <text class="ts" x="149.5" y="15.54" text-anchor="end">carrier 104x69 (design)</text>
   <circle class="hid" cx="54.5" cy="78.54" r="1.25"/>
   <circle class="hid" cx="54.5" cy="14.54" r="1.25"/>
   <circle class="hid" cx="153.5" cy="78.54" r="1.25"/>
@@ -201,45 +203,47 @@
   <line class="dim" x1="5.5" y1="7.5" x2="5.5" y2="183.04" marker-start="url(#arr)" marker-end="url(#arr)"/>
   <text class="t" x="4.6" y="95.27" text-anchor="middle" transform="rotate(-90 4.6 95.27)" id="dim-H">175.54 mm</text>
   <g id="side-view">
-  <polygon id="side-outline" class="ol" points="234,7.5 250.89,7.5 250.89,183.04 234,183.04"/>
-  <rect id="sv-screen" class="lay" fill="#f2f2f2" x="235.5" y="9.5" width="2.35" height="75.04"/>
-  <rect id="sv-carrier" class="lay" fill="#9ccf9c" x="239.35" y="12.04" width="1.6" height="69"/>
-  <rect id="sv-cm5" class="lay" fill="#f4b6ac" x="240.95" y="29.04" width="7.44" height="40"/>
-  <rect id="sv-tim" class="lay" fill="#f5a47d" x="248.39" y="29.04" width="1" height="40"/>
-  <rect id="sv-keys" class="lay" fill="#ffffff" x="234" y="91.04" width="3.2" height="50"/>
-  <rect id="sv-battery" class="bat" fill="none" x="237.7" y="87.04" width="10.7" height="94.5"/>
-  <rect class="bat" fill="#e6f5ea" x="238.2" y="87.54" width="9.7" height="93.5"/>
-  <line class="dim" x1="234" y1="4" x2="250.89" y2="4" marker-start="url(#arr)" marker-end="url(#arr)"/>
-  <text class="t" id="dim-T" x="242.445" y="3.2" text-anchor="middle">16.89 mm</text>
-  <line class="dim" x1="234" y1="48.04" x2="250.89" y2="48.04" marker-start="url(#arr)" marker-end="url(#arr)"/>
-  <text class="ts" id="dim-Zs" x="251.89" y="48.64">16.89 mm (slab)</text>
-  <line class="dim" x1="234" y1="135.04" x2="249.9" y2="135.04" marker-start="url(#arr)" marker-end="url(#arr)"/>
-  <text class="ts" id="dim-Zb" x="251.89" y="135.64">15.9 min (pad flush)</text>
-  <text class="ts" x="242.445" y="186.04" text-anchor="middle">side view (right end)</text>
-  <text class="ts" x="242.445" y="188.04" text-anchor="middle">front face at left</text>
+  <polygon id="side-outline" class="ol" points="231,7.5 247.89,7.5 247.89,183.04 231,183.04"/>
+  <rect id="sv-screen" class="lay" fill="#f2f2f2" x="232.5" y="9.5" width="2.35" height="75.04"/>
+  <rect id="sv-carrier" class="lay" fill="#9ccf9c" x="236.35" y="12.04" width="1.6" height="69"/>
+  <rect id="sv-cm5" class="lay" fill="#f4b6ac" x="237.95" y="29.04" width="7.44" height="40"/>
+  <rect id="sv-tim" class="lay" fill="#f5a47d" x="245.39" y="29.04" width="1" height="40"/>
+  <rect id="sv-keys" class="lay" fill="#ffffff" x="231" y="91.04" width="3.2" height="50"/>
+  <rect id="sv-battery" class="bat" fill="none" x="234.7" y="87.04" width="10.7" height="94.5"/>
+  <rect class="bat" fill="#e6f5ea" x="235.2" y="87.54" width="9.7" height="93.5"/>
+  <line class="dim" x1="231" y1="4" x2="247.89" y2="4" marker-start="url(#arr)" marker-end="url(#arr)"/>
+  <text class="t" id="dim-T" x="239.445" y="3.2" text-anchor="middle">16.89 mm</text>
+  <line class="dim" x1="231" y1="48.04" x2="247.89" y2="48.04" marker-start="url(#arr)" marker-end="url(#arr)"/>
+  <text class="ts" id="dim-Zs" x="248.89" y="48.64">16.89 mm (slab)</text>
+  <line class="dim" x1="231" y1="135.04" x2="246.9" y2="135.04" marker-start="url(#arr)" marker-end="url(#arr)"/>
+  <text class="ts" id="dim-Zb" x="248.89" y="135.64">15.9 min (flush)</text>
+  <text class="ts" id="sv-caption-1" x="249.5" y="171.04" text-anchor="start">side view (right end)</text>
+  <text class="ts" id="sv-caption-2" x="249.5" y="173.44" text-anchor="start">front face at left</text>
   </g>
-  <text class="th" x="168" y="4.5">Candidate A: S1 Pouch uConsole (1:1 mm)</text>
-  <text class="ts" x="168" y="7.1">Focus E60RA-I-MW560-N (6.0in) + Snaptron Dome/Overlay</text>
-  <text class="ts" x="168" y="9.3">2x LP906090JH behind keys; CM5 behind screen</text>
-  <text class="ts" x="168" y="11.5">Target &lt;=20 mm (16.89 mm, -3.11 mm)</text>
-  <text class="t" x="168" y="14">Legend (1:1 mm, print at 100 %)</text>
-  <text class="ts" x="168" y="16.35">solid black: outline, screen, keys</text>
-  <text class="ts" x="168" y="18.7">grey dashed: carrier, power, door</text>
-  <text class="ts" x="168" y="21.05">red dashed: CM5 55x40 (underside)</text>
-  <text class="ts" x="168" y="23.4">orange-red tint: passive TIM thermal</text>
-  <text class="ts" x="168" y="25.75">surface to metal back (no fan vent)</text>
-  <text class="ts" x="168" y="28.1">purple box: reserved fan header</text>
-  <text class="ts" x="168" y="30.45">green dashed: battery bay &amp; cells</text>
-  <text class="ts" x="168" y="32.8">blue dash-dot: +4x5 keypad variant</text>
-  <text class="ts" x="168" y="35.15">orange (ref): F5 R53.3, M95 R68.7,</text>
-  <text class="ts" x="168" y="37.5">grip corner R18, grip band 96 mm</text>
-  <text class="ts" x="168" y="39.85">Wall 1.5 mm; passive TIM (no fan)</text>
-  <text class="ts" x="168" y="42.2">DWC2 est: 26.54 mm; 0 keys clipped</text>
-  <text class="ts" x="168" y="44.55">Touch -CA (+2.08): 18.97 mm &lt;=20</text>
-  <text class="ts" x="169" y="147">Flat slab: 16.89 mm (&lt;=20, -3.11)</text>
-  <text class="ts" x="169" y="149.3">Scr: 1.5+2.35+1.5+1.6+7.44+1+1.5=16.89</text>
-  <text class="ts" x="169" y="151.6">Bat: 3.2+0.5+10.7(9.7+1)+1.5=15.90</text>
-  <text class="ts" x="169" y="153.9">Thermal: CM5 backplate behind screen</text>
+  <text class="th" x="166.5" y="4.6">Candidate A: S1 Pouch uConsole (1:1 mm)</text>
+  <text class="tleg" x="167" y="11">Focus E60RA-I-MW560-N (6.0in, no-touch)</text>
+  <text class="tleg" x="167" y="13.25">Snaptron Dome/Overlay; 2x LP906090JH</text>
+  <text class="tleg" x="167" y="15.5">Target &lt;=20 mm (16.89 mm, diff -3.11)</text>
+  <g id="legend">
+  <text class="tlegh" x="167" y="19.5">Legend (1:1 mm, 100%)</text>
+  <text class="tleg" x="167" y="21.75">solid black: outline, screen, keys</text>
+  <text class="tleg" x="167" y="24">grey dashed: carrier, power, door</text>
+  <text class="tleg" x="167" y="26.25">red dashed: CM5 55x40 (underside)</text>
+  <text class="tleg" x="167" y="28.5">orange tint: passive TIM thermal</text>
+  <text class="tleg" x="167" y="30.75">surface to metal back (no vent)</text>
+  <text class="tleg" x="167" y="33">purple box: reserved fan header</text>
+  <text class="tleg" x="167" y="35.25">green dashed: battery bay &amp; cells</text>
+  <text class="tleg" x="167" y="37.5">blue dash-dot: +4x5 keypad var.</text>
+  <text class="tleg" x="167" y="39.75">orange (ref): F5 R53.3, M95 R68.7,</text>
+  <text class="tleg" x="167" y="42">grip R18, grip band 96 mm</text>
+  <text class="tleg" x="167" y="44.25">Wall 1.5 mm; passive TIM (no fan)</text>
+  <text class="tleg" x="167" y="46.5">DWC2 est: 26.54 mm; 0 keys clipped</text>
+  <text class="tleg" x="167" y="48.75">Touch -CA (+2.08): 18.97 mm &lt;=20</text>
+  </g>
+  <text class="tleg" x="167" y="148">Flat slab: 16.89 mm (&lt;=20, -3.11)</text>
+  <text class="tleg" x="167" y="150.25">Scr: 1.5+2.35+1.5+1.6+7.44+1+1.5=16.89</text>
+  <text class="tleg" x="167" y="152.5">Bat: 3.2+0.5+10.7(9.7+1)+1.5=15.90</text>
+  <text class="tleg" x="167" y="154.75">Thermal: CM5 backplate behind screen</text>
   <g id="scale-bar">
   <line id="scale-100" x1="169" y1="185.5" x2="269" y2="185.5" stroke="#000" stroke-width="0.4"/>
   <line x1="169" y1="185.5" x2="169" y2="183.5" stroke="#000" stroke-width="0.25"/>
