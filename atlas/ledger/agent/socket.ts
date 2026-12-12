@@ -19,7 +19,12 @@
 // (`pauseOnConnect`): not a byte is read off it until the directory is known or the peer refused, and
 // the request is read only then and handed over with that directory; a `cwd` in the request is not
 // read. Whether the connection has ended is never read off the stream. What this does not hold against
-// is in atlas/README.md (Guards and the ledger agent). Then one request, one JSON line each way.
+// is in atlas/README.md (Guards and the ledger agent). Then one request, one JSON line each way. A
+// request over 4 MiB is answered `too-large`, and nothing more is handed to the agent's reading or kept
+// (DD-334): the stream is paused, and what Node still buffers goes with the connection. It is closed
+// a second after the answer is flushed (TOO_LARGE_CLOSE_MS), not at once, so that a peer still writing
+// its request (the writing tool sends it in one write) reads the answer first; a peer that writes on,
+// or goes quiet without ending, is closed all the same.
 
 import { chmodSync, lstatSync, unlinkSync } from 'node:fs';
 import { createRequire } from 'node:module';
@@ -75,6 +80,14 @@ export interface SocketOptions {
 }
 
 const MAX_REQUEST = 4 << 20;
+
+/**
+ * How long after a `too-large` answer is flushed its connection is closed (DD-334). The answer already sits
+ * in the peer's socket buffer then; a peer that reads, even one still writing its request, takes it in
+ * milliseconds (tens on a loaded machine). Until the close, nothing is read past the paused stream's own
+ * buffer, and the request's buffer is already dropped.
+ */
+export const TOO_LARGE_CLOSE_MS = 1000;
 
 /** A socket left by an earlier run is replaced; anything else at the path is a mistake in the config. */
 export function prepareSocketPath(file: string): void {
@@ -155,12 +168,21 @@ export async function listen(o: SocketOptions): Promise<net.Server> {
   const serve = (socket: net.Socket, cwd: string) => {
     let buf = '';
     socket.setEncoding('utf8');
-    socket.on('data', chunk => {
-      buf += chunk;
-      if (buf.length > MAX_REQUEST) {
-        socket.end(`${JSON.stringify({ ok: false, code: 'too-large', reason: 'the request is too large' })}\n`);
+    const read = (chunk: string) => {
+      if (buf.length + chunk.length > MAX_REQUEST) {
+        // Over the limit: nothing more is handed to this reading or kept (DD-334). The answer is written,
+        // and the connection closed a moment after it is flushed, not at once: destroyed right away, a
+        // peer still writing its request got EPIPE and never read the answer (review 1 of koine#1207).
+        socket.off('data', read);
+        socket.pause();
+        buf = '';
+        socket.end(`${JSON.stringify({ ok: false, code: 'too-large', reason: 'the request is too large' })}\n`, () => {
+          const close = setTimeout(() => socket.destroy(), TOO_LARGE_CLOSE_MS);
+          socket.once('close', () => clearTimeout(close));
+        });
         return;
       }
+      buf += chunk;
       const nl = buf.indexOf('\n');
       if (nl === -1) return;
       socket.pause();
@@ -178,7 +200,8 @@ export async function listen(o: SocketOptions): Promise<net.Server> {
           socket.end(`${JSON.stringify({ ok: false, code: 'internal', reason: 'internal error' })}\n`);
         },
       );
-    });
+    };
+    socket.on('data', read);
     socket.resume();
   };
   return new Promise((resolve, reject) => {

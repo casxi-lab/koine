@@ -28,7 +28,6 @@
 // Exit: 0 done, 1 refused (or a collision of `id verify`), 2 usage, 3 the agent unreachable, 4 the
 // socket's peer is not the agent's user.
 
-import { execFileSync } from 'node:child_process';
 import { readFileSync, realpathSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -38,7 +37,7 @@ import type { Answer, Outcome } from '../agent/agent.ts';
 import { modeFor } from '../agent/effectivity.ts';
 import { loadPeercred, PEERCRED_PATH, type ReadPeer } from '../agent/socket.ts';
 import { recognise } from '../agent/worktree.ts';
-import { AgentUnreachable, ask as askSocket, PeerMismatch, type ClientOptions } from './client.ts';
+import { AgentUnreachable, agentUidOf, ask as askSocket, NoSuchUser, PeerMismatch, type ClientOptions } from './client.ts';
 import { draftOf, draftsOfPreview, one, OTHER_COMMANDS, parseArgv, SESSION_KINDS, startDraft, UsageError, USAGE, type Args } from './forms.ts';
 import { localAgent, readLocal, type Local } from './local.ts';
 import { filled, pendingClaims, placeholders, verifyNumbers, newNumbers } from './numbers.ts';
@@ -228,16 +227,14 @@ function agentOptions(d: WriteDeps, args: Args, needed: boolean): ClientOptions 
     if (needed) throw new UsageError('the ledger agent: --socket and --agent-user (ATLAS_LEDGER_SOCKET, ATLAS_LEDGER_AGENT_USER)');
     return undefined;
   }
-  const agentUid = /^[0-9]+$/.test(user) ? Number(user) : (d.uidOf ?? uidOf)(user);
-  return { socket, agentUid, readPeer: (d.readPeer ?? (() => loadPeercred(PEERCRED_PATH)))() };
-}
-
-function uidOf(user: string): number {
+  let agentUid: number;
   try {
-    return Number(execFileSync('id', ['-u', user], { encoding: 'utf8' }).trim());
-  } catch {
-    throw new UsageError(`no user ${user}`);
+    agentUid = agentUidOf(user, d.uidOf);
+  } catch (e) {
+    if (e instanceof NoSuchUser) throw new UsageError(e.message);
+    throw e;
   }
+  return { socket, agentUid, readPeer: (d.readPeer ?? (() => loadPeercred(PEERCRED_PATH)))() };
 }
 
 /** DD-207 (inventory no 38): a batch.open whose criteria differ from those the latest merged record that writes `batches` gives that batch. */

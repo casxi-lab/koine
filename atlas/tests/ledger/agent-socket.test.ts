@@ -18,6 +18,7 @@ import path from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
 import { checkSocketDir, readSecret } from '../../ledger/agent/secrets.ts';
 import { listen, loadPeercred, peerOf, PEERCRED_PATH, type PeerProcess, type ReadPeer } from '../../ledger/agent/socket.ts';
+import { ask as askAgent } from '../../ledger/write/client.ts';
 
 const built = existsSync(PEERCRED_PATH);
 const required = process.env.LEDGER_NATIVE_REQUIRED === '1';
@@ -212,6 +213,127 @@ describe('the socket serves only the owner (row 50)', () => {
     expect(r.status, r.stderr).toBe(0);
     expect(JSON.parse(r.stdout)).toMatchObject({ ok: false, code: 'peer-uid', uid: nobody });
     expect(seen).toEqual([]);
+  });
+});
+
+describe('a request over the limit (DD-334)', () => {
+  // The agent's limit, 4 MiB (socket.ts MAX_REQUEST), in characters; the request is ASCII here.
+  const MAX = 4 << 20;
+  /**
+   * The agent's side of each connection, watched: the chunks emitted to the agent's reading after the request
+   * passed the limit (each one the agent would append to its buffer), the errors, and when it closed.
+   */
+  function watch(server: net.Server) {
+    const sides: { socket: net.Socket; after: number; errors: string[]; closed: Promise<void> }[] = [];
+    server.on('connection', (socket: net.Socket) => {
+      let total = 0;
+      const side = { socket, after: 0, errors: [] as string[], closed: new Promise<void>(r => socket.on('close', () => r())) };
+      socket.on('error', e => side.errors.push((e as NodeJS.ErrnoException).code ?? e.message));
+      // registered before the agent's own reading (which starts once the peer's directory is read), so it
+      // sees each chunk before the agent does
+      socket.on('data', (x: string | Buffer) => {
+        if (total > MAX) side.after += 1;
+        total += x.length;
+      });
+      sides.push(side);
+    });
+    return sides;
+  }
+  /** A peer that sends the request over the limit and reads the answer; half-open, so its own end never closes the connection. */
+  function overLimit(sock: string, then: (c: net.Socket) => void) {
+    const c = net.createConnection({ path: sock, allowHalfOpen: true });
+    let data = '';
+    let answered = false;
+    // EPIPE or ECONNRESET once the agent closed: expected, the answer has been read by then.
+    c.on('error', () => undefined);
+    c.setEncoding('utf8');
+    c.on('connect', () => c.write('x'.repeat(MAX + 1)));
+    c.on('data', (x: string) => {
+      data += x;
+      if (!answered && data.includes('\n')) {
+        answered = true;
+        then(c);
+      }
+    });
+    return { c, answer: () => data };
+  }
+  const within = (p: Promise<void>, ms: number) => Promise.race([p, new Promise<void>(r => setTimeout(r, ms))]);
+  /**
+   * How long a case waits for the agent to close a connection over the limit: well past its delay (socket.ts
+   * TOO_LARGE_CLOSE_MS, 1 s), with room for a loaded machine. A number here, so the cases run on the code before it.
+   */
+  const CLOSED_WITHIN = 5000;
+
+  it('a peer that writes on after the answer: nothing more reaches the agent\'s reading, and the connection is closed', LIMIT, async () => {
+    const { sock, seen } = await serve(() => ({ uid: process.getuid!(), gid: 0, pid: 1 }));
+    const sides = watch(servers[0]);
+    const peer = overLimit(sock, c => c.write('y'.repeat(8 << 20)));
+    try {
+      // the agent closes a second after the answer: wait well past that
+      await within(new Promise<void>(r => peer.c.on('close', () => r())), CLOSED_WITHIN);
+      expect(peer.answer().endsWith('\n')).toBe(true);
+      expect(JSON.parse(peer.answer())).toMatchObject({ ok: false, code: 'too-large' });
+      expect(seen).toEqual([]);
+      expect(sides).toHaveLength(1);
+      // No chunk after the limit was handed to the agent's reading, so none was appended to its buffer; the
+      // connection is closed by the agent itself, not by an error.
+      expect(sides[0].after, `errors on the agent's side: ${sides[0].errors.join(', ') || 'none'}`).toBe(0);
+      expect(sides[0].errors).toEqual([]);
+      // the 8 MiB written after the answer were not read off the connection
+      expect(sides[0].socket.bytesRead).toBeLessThan(MAX + (1 << 20));
+      expect(sides[0].socket.destroyed).toBe(true);
+    } finally {
+      peer.c.destroy();
+    }
+  });
+
+  it('a peer that goes quiet after the answer, without ending: the agent closes the connection and drops what it read', LIMIT, async () => {
+    const { sock } = await serve(() => ({ uid: process.getuid!(), gid: 0, pid: 1 }));
+    const sides = watch(servers[0]);
+    let answered!: () => void;
+    const got = new Promise<void>(r => (answered = r));
+    const peer = overLimit(sock, () => answered());
+    try {
+      await within(got, 5000);
+      expect(JSON.parse(peer.answer())).toMatchObject({ ok: false, code: 'too-large' });
+      await within(sides[0].closed, CLOSED_WITHIN);
+      expect(sides[0].socket.destroyed).toBe(true);
+      expect(await new Promise<number>(r => servers[0].getConnections((_e, n) => r(n)))).toBe(0);
+    } finally {
+      peer.c.destroy();
+    }
+  });
+
+  it('a peer that writes the whole request over the limit at once reads the answer, the writing tool\'s client too (review 1 of koine#1207)', LIMIT, async () => {
+    const { sock, seen } = await serve(() => ({ uid: process.getuid!(), gid: 0, pid: 1 }));
+    const sides = watch(servers[0]);
+    // A raw peer: one write of the limit and 1 MiB more, no newline, reading while it writes. Closed at once
+    // after the answer, it got EPIPE on its pending write and read nothing.
+    const raw = await new Promise<string>(resolve => {
+      const c = net.createConnection(sock);
+      let data = '';
+      c.setEncoding('utf8');
+      c.on('error', () => undefined);
+      c.on('connect', () => c.write('x'.repeat(MAX + (1 << 20))));
+      c.on('data', (x: string) => {
+        data += x;
+        if (data.includes('\n')) c.destroy();
+      });
+      c.on('close', () => resolve(data));
+    });
+    expect(raw.endsWith('\n'), `the peer read ${JSON.stringify(raw)}`).toBe(true);
+    expect(JSON.parse(raw)).toMatchObject({ ok: false, code: 'too-large' });
+    // The writing tool's client (ledger/write/client.ts) sends its request in one write too: it reads the
+    // answer, where it reported the agent unreachable (EPIPE) and fell back to the local preview.
+    const uid = process.getuid!();
+    const request = { op: 'preview', pad: 'x'.repeat(MAX + (1 << 20)) };
+    await expect(askAgent({ socket: sock, agentUid: uid, readPeer: () => ({ uid, gid: 0, pid: 1 }), timeoutMs: 10_000 }, request))
+      .resolves.toMatchObject({ ok: false, code: 'too-large' });
+    expect(seen).toEqual([]);
+    expect(sides).toHaveLength(2);
+    // and the agent closes both connections
+    await within(Promise.all(sides.map(x => x.closed)).then(() => undefined), CLOSED_WITHIN);
+    expect(sides.map(x => x.socket.destroyed)).toEqual([true, true]);
   });
 });
 
