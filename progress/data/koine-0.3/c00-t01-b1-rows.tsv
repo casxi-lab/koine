@@ -1,0 +1,224 @@
+no	subject	field	class	rule	judgment	disposition	written	note
+1	progress/history/kalyx/2026-11-06-f00-t00-batch1.md	budget_used	b	b-none	b	none	-	-
+2	progress/history/kalyx/2026-11-06-f00-t00-batch2.md	budget_used	b	b-none	b	none	-	-
+3	progress/history/kalyx/2026-11-06-f00-t00-start.md	denominators	c	c-line:N1	N1	header-right	-	D5: N1 (not in the header; the body freezes D5 when batch 2 merges: no count at the start)
+4	progress/history/kalyx/2026-11-06-f00-t01-batch1.md	budget_used	b	b-none	b	none	-	-
+5	progress/history/kalyx/2026-11-06-f00-t01-start.md	denominators	c	c-line:N1	N1	header-right	-	D1: N1 (header 58, in the body's line)
+6	progress/history/kalyx/2026-11-06-f00-t02.md	kind	b	b-none	b	none	-	-
+7	progress/history/kalyx/2026-11-06-f01-t00-batch1.md	prs	b	b-none	b	none	-	-
+8	progress/history/kalyx/2026-11-06-f01-t00-batch1.md	budget_used	b	b-none	b	none	-	-
+9	progress/history/kalyx/2026-11-06-f01-t00-batch2.md	budget_used	b	b-none	b	none	-	-
+10	progress/history/kalyx/2026-11-06-f01-t00-start.md	denominators	c	c-line:N1	N1	header-right	-	D2: N1 (not in the header; the D2 line lists 4 decisions with up to 3 candidates each and 2 prototypes, no one frozen count); D3: N1 (header 22, in the body's line)
+11	progress/history/kalyx/2026-11-06-f01-t01-batch1.md	budget_used	b	b-none	b	none	-	-
+12	progress/history/kalyx/2026-11-06-f01-t01-start.md	denominators	c	c-line:N1	N1	header-right	-	D1: N1 (header 12, in the body's line)
+13	progress/history/kalyx/2026-11-06-f01-t02-batch1.md	budget_used	b	b-none	b	none	-	-
+14	progress/history/kalyx/2026-11-06-f01-t02-start.md	denominators	c	c-line:N1	N1	header-right	-	D3: N1 (header 6, in the body's line); D4: N1 (header 32, in the body's line)
+15	progress/history/kalyx/2026-11-06-f01-t03-batch1.md	budget_used	b	b-none	b	none	-	-
+16	progress/history/kalyx/2026-11-06-f01-t03-start.md	denominators	c	c-line:N1	N1	header-right	-	D2: N1 (header 32, in the body's line); D3: N1 (header 5, in the body's line)
+17	progress/history/kalyx/2026-11-06-f01-t04-batch1.md	budget_used	b	b-none	b	none	-	-
+18	progress/history/kalyx/2026-11-06-f01-t04-start.md	denominators	c	c-line:N1	N1	header-right	-	D1: N1 (not in the header; two counts of different units: 6 negative cases; 7 property groups of 1,000 cases)
+19	progress/history/kalyx/2026-11-06-f01-t04-stop.md	budget_used	b	b-none	b	none	-	-
+20	progress/history/kalyx/2026-11-06-f01-t05-start.md	denominators	c	c-line:N1	N1	header-right	-	D3: N1 (not in the header; 3 cases plus one 20,000-deep nesting case, no one frozen count written); D4: N1 (not in the header; two counts of different units: 10,000 cases plus 1,000 groups)
+21	progress/history/kalyx/2026-11-06-refoundation.md	baseline	b	b-none	b	none	-	-
+22	progress/history/kalyx/2026-11-07-checkpoint-v0.1.0-retag.md	prs	b	b-none	b	none	-	-
+23	progress/history/kalyx/2026-11-07-f00-t03-batch1.md	budget_used	b	b-none	b	none	-	-
+24	progress/history/kalyx/2026-11-07-f00-t03-start.md	denominators	b	b-none	b	none	-	-
+25	progress/history/kalyx/2026-11-07-f01-t05-batch1.md	artifacts	c	c-line:A1–A6	A3	header-right	-	kalyx:vectors/r02.tsv: A3
+26	progress/history/kalyx/2026-11-07-f01-t05-batch1.md	budget_used	b	b-none	b	none	-	-
+27	progress/history/kalyx/2026-11-07-f02-t00-batch1.md	budget_used	b	b-none	b	none	-	-
+28	progress/history/kalyx/2026-11-07-f02-t00-start.md	denominators	c	c-line:N1	N1	header-right	-	D2: N1 (not in the header; a product and a sum of groups (5 x 1,000 plus 225), no one frozen count written)
+29	progress/history/kalyx/2026-11-07-f02-t00-stop.md	budget_used	b	b-none	b	none	-	-
+30	progress/history/kalyx/2026-11-07-f02-t01-batch1.md	budget_used	b	b-none	b	none	-	-
+31	progress/history/kalyx/2026-11-07-f02-t01-start.md	denominators	c	c-line:N1	N1	header-right	-	D1: N1 (not in the header; positive and negative cases counted apart (3; 4)); D2: N1 (not in the header; one over-limit negative case plus one property test, different units); D5: N1 (header 2; the line says two tables)
+32	progress/history/kalyx/2026-11-07-f02-t02-batch1.md	budget_used	b	b-none	b	none	-	-
+33	progress/history/kalyx/2026-11-07-f02-t02-start.md	denominators	c	c-line:N1	N1	header-right	-	D1: N1 (not in the header; three kinds of cases counted apart (2; 1; 1)); D4: N1 (not in the header; a pass of the guard, no count); D5: N1 (not in the header; a rewrite with 0 broken links, no count)
+34	progress/history/kalyx/2026-11-07-f02-t03-batch1.md	budget_used	b	b-none	b	none	-	-
+35	progress/history/kalyx/2026-11-07-f02-t03-start.md	denominators	c	c-line:N1	N1	header-right	-	D1: N1 (not in the header; 58 entries plus 1 negative case, different units); D3: N1 (not in the header; 58 x 100 runs plus 1 profile, different units); D5: N1 (not in the header; one freeze of the allowlist and one CI run, different units)
+36	progress/history/kalyx/2026-11-07-f02-t04-batch1.md	budget_used	b	b-none	b	none	-	-
+37	progress/history/kalyx/2026-11-07-f02-t04-start.md	denominators	c	c-line:N1	N1	header-right	-	D1: N1 (not in the header; 5 call sites and 3 tests, different units); D2: N1 (header 2; one CI run without the lock and one with it)
+38	progress/history/kalyx/2026-11-08-0.2-instantiation.md	prs	b	b-none	b	none	-	-
+39	progress/history/kalyx/2026-11-08-0.2-instantiation.md	baseline	b	b-none	b	none	-	-
+40	progress/history/kalyx/2026-11-08-0.2-instantiation.md	findings	c	c-line:F1–F2	F1	header-right	-	KD-44: F1 (registered by the krepi session in casxi-build#244, not this PR); KD-45: F1 (registered by the krepi session in casxi-build#244, not this PR); KD-46: F1 (registered by the krepi session in casxi-build#244, not this PR)
+41	progress/history/kalyx/2026-11-08-f00-t00-start.md	prs	b	b-none	b	none	-	-
+42	progress/history/kalyx/2026-11-08-f00-t00-start.md	denominators	c	c-line:N1	N1	header-right	-	D3: N1 (not in the header; several tables counted apart (25 kinds; 24 and 9 limit fields; 5 operations, 4 scopes; 9 categories)); D5: N1 (not in the header; 6 new files and 6 negative cases, different units)
+43	progress/history/kalyx/2026-11-08-v00-t00-start.md	prs	b	b-none	b	none	-	-
+44	progress/history/kalyx/2026-11-10-f00-t00-batch1.md	artifacts	c	c-line:A1–A6	A3	header-right	-	kalyx:tests/cli.rs: A3
+45	progress/history/kalyx/2026-11-10-f00-t00-batch1.md	budget_used	b	b-none	b	none	-	-
+46	progress/history/kalyx/2026-11-10-f00-t00-batch2.md	artifacts	c	c-line:A1–A6	A3	header-right	-	kalyx:Cargo.lock: A3
+47	progress/history/kalyx/2026-11-10-f00-t00-batch2.md	budget_used	b	b-none	b	none	-	-
+48	progress/history/kalyx/2026-11-10-f00-t00-close.md	artifacts	c	c-line:A1–A6	A3	header-right	-	casxi-build:progress/data/kalyx-0.2/slices.tsv: A3
+49	progress/history/kalyx/2026-11-10-f00-t00-close.md	budget_used	b	b-none	b	none	-	-
+50	progress/history/kalyx/2026-11-10-f00-t01-start.md	artifacts	b	b-none	b	none	-	-
+51	progress/history/kalyx/2026-11-10-f00-t01-start.md	denominators	b	b-none	b	none	-	-
+52	progress/history/kalyx/2026-11-10-f00-t02-batch1.md	prs	b	b-none	b	none	-	-
+53	progress/history/kalyx/2026-11-10-f00-t02-batch1.md	artifacts	b	b-none	b	none	-	-
+54	progress/history/kalyx/2026-11-10-f00-t02-batch1.md	budget_used	b	b-none	b	none	-	-
+55	progress/history/kalyx/2026-11-10-f00-t02-close.md	budget_used	b	b-none	b	none	-	-
+56	progress/history/kalyx/2026-11-10-f00-t02-start.md	prs	b	b-none	b	none	-	-
+57	progress/history/kalyx/2026-11-10-f01-t00-start.md	denominators	b	b-none	b	none	-	-
+58	progress/history/kalyx/2026-11-10-v00-t00-batch1.md	budget_used	b	b-none	b	none	-	-
+59	progress/history/kalyx/2026-11-10-v00-t00-batch2.md	artifacts	c	c-line:A1–A6	A3	header-right	-	casxi-build:progress/data/kalyx-0.2/v00-t00-copy-list.tsv: A3
+60	progress/history/kalyx/2026-11-10-v00-t00-batch2.md	budget_used	b	b-none	b	none	-	-
+61	progress/history/kalyx/2026-11-10-v00-t00-close.md	artifacts	c	c-line:A1–A6	A3	header-right	-	casxi-build:progress/data/kalyx-0.2/v00-t00-copy-list.tsv: A3; casxi-build:progress/data/kalyx-0.2/v00-t00-rewrites.tsv: A3; kalyx:Cargo.toml: A3
+62	progress/history/kalyx/2026-11-10-v00-t00-close.md	budget_used	b	b-none	b	none	-	-
+63	progress/history/kalyx/2026-11-10-v00-t00-plan-change.md	task	a	a-backfill	a	backfill	kalyx/0.2/V00/T00	-
+64	progress/history/kalyx/2026-11-10-v00-t01-start.md	prs	b	b-none	b	none	-	-
+65	progress/history/kalyx/2026-11-10-v00-t01-start.md	denominators	c	c-line:N1	N1	header-right	-	D1: N1 (header 49, in the body's line)
+66	progress/history/kalyx/2026-11-11-f00-t01-batch1.md	prs	b	b-none	b	none	-	-
+67	progress/history/kalyx/2026-11-11-f00-t01-batch1.md	artifacts	b	b-none	b	none	-	-
+68	progress/history/kalyx/2026-11-11-f00-t01-batch1.md	budget_used	b	b-none	b	none	-	-
+69	progress/history/kalyx/2026-11-11-f00-t01-close.md	budget_used	b	b-none	b	none	-	-
+70	progress/history/kalyx/2026-11-11-f01-t00-close.md	budget_used	b	b-none	b	none	-	-
+71	progress/history/kalyx/2026-11-11-f03-t00-batch1.md	artifacts	c	c-line:A1–A6	A3	header-right	-	casxi-build:progress/data/kalyx-0.2/f03-t00-changes.tsv: A3; casxi-build:progress/data/kalyx-0.2/f03-t00-operations.tsv: A3; casxi-build:progress/data/kalyx-0.2/f03-t00-rb-inputs.tsv: A3; casxi-build:progress/data/kalyx-0.2/f03-t00-tests.tsv: A3; casxi-build:progress/data/kalyx-0.2/f03-t00-witnesses.tsv: A3
+72	progress/history/kalyx/2026-11-11-f03-t00-batch1.md	budget_used	b	b-none	b	none	-	-
+73	progress/history/kalyx/2026-11-11-f03-t00-close.md	artifacts	c	c-line:A1–A6	A3	header-right	-	casxi-build:progress/data/kalyx-0.2/f03-t00-changes.tsv: A3; casxi-build:progress/data/kalyx-0.2/f03-t00-operations.tsv: A3; casxi-build:progress/data/kalyx-0.2/f03-t00-rb-inputs.tsv: A3; casxi-build:progress/data/kalyx-0.2/f03-t00-tests.tsv: A3; casxi-build:progress/data/kalyx-0.2/f03-t00-witnesses.tsv: A3
+74	progress/history/kalyx/2026-11-11-f03-t00-close.md	budget_used	b	b-none	b	none	-	-
+75	progress/history/kalyx/2026-11-11-f03-t00-start.md	prs	b	b-none	b	none	-	-
+76	progress/history/kalyx/2026-11-11-f03-t00-start.md	denominators	b	b-none	b	none	-	-
+77	progress/history/kalyx/2026-11-11-f03-t01-close.md	artifacts	c	c-line:A1–A6	A3	header-right	-	casxi-build:progress/data/kalyx-0.2/f03-t01-checks.tsv: A3; casxi-build:progress/data/kalyx-0.2/f03-t01-porting.tsv: A3; kalyx:src/coefficient.rs: A3
+78	progress/history/kalyx/2026-11-11-f03-t01-close.md	budget_used	b	b-none	b	none	-	-
+79	progress/history/kalyx/2026-11-11-f03-t01-start.md	prs	b	b-none	b	none	-	-
+80	progress/history/kalyx/2026-11-11-v00-t01-close.md	prs	b	b-none	b	none	-	-
+81	progress/history/kalyx/2026-11-11-v00-t01-close.md	budget_used	b	b-none	b	none	-	-
+82	progress/history/kalyx/2026-11-12-f01-t01-close.md	artifacts	c	c-line:A1–A6	A3;A6	header-right	-	casxi-build:progress/data/kalyx-0.2/f01-t01-exemptions.tsv: A3; casxi-build:progress/data/kalyx-0.2/f01-t01-identities.tsv: A3; casxi-build:progress/data/kalyx-0.2/f01-t01-slots.tsv: A3; casxi-build:progress/data/kalyx-0.2/f01-t01-tests.tsv: A3; kalyx:docs/architecture.md: A6 (changed by kalyx@40e8716); kalyx:PORTING.md: A6 (changed by kalyx@40e8716); kalyx:src/lib.rs: A6 (changed by kalyx@40e8716); kalyx:src/registry/tests.rs: A6 (changed by kalyx@40e8716)
+83	progress/history/kalyx/2026-11-12-f01-t01-close.md	budget_used	b	b-none	b	none	-	-
+84	progress/history/kalyx/2026-11-12-f01-t01-start.md	prs	b	b-none	b	none	-	-
+85	progress/history/kalyx/2026-11-12-f01-t02-close.md	artifacts	c	c-line:A1–A6	A3;A6	header-right	-	casxi-build:progress/data/kalyx-0.2/f01-t02-conventions.tsv: A3; casxi-build:progress/data/kalyx-0.2/f01-t02-operations.tsv: A3; casxi-build:progress/data/kalyx-0.2/f01-t02-tests.tsv: A3; kalyx:api/root-names.txt: A6 (changed by kalyx@414dfaf); kalyx:docs/conventions/public-api.md: A6 (changed by kalyx@414dfaf); kalyx:src/lib.rs: A6 (changed by kalyx@414dfaf)
+86	progress/history/kalyx/2026-11-12-f01-t02-close.md	budget_used	b	b-none	b	none	-	-
+87	progress/history/kalyx/2026-11-12-f01-t02-start.md	prs	b	b-none	b	none	-	-
+88	progress/history/kalyx/2026-11-12-f03-t02-plan-change.md	task	a	a-backfill	a	backfill	kalyx/0.2/F03/T02	-
+89	progress/history/kalyx/2026-11-12-f03-t02-plan-change.md	baseline	a	a-backfill	a	backfill	casxi-build@191edbc	-
+90	progress/history/kalyx/2026-11-12-f03-t02-start.md	prs	b	b-none	b	none	-	-
+91	progress/history/kalyx/2026-11-12-f03-t02-start.md	denominators	c	c-line:N1	N1	header-right	-	D2: N1 (header 4; tests T47-T50); D3: N1 (header 38; checks 36 plus mutants 2)
+92	progress/history/kalyx/2026-11-13-f00-t03-batch1.md	artifacts	c	c-line:A1–A6	A3;A6	header-right	-	casxi-build:progress/data/kalyx-0.2/f00-t03-changes.tsv: A3; casxi-build:progress/data/kalyx-0.2/f00-t03-cosign.tsv: A3; casxi-build:progress/data/kalyx-0.2/f00-t03-enums.tsv: A3; casxi-build:progress/data/kalyx-0.2/f00-t03-tests.tsv: A3; kalyx:src/lib.rs: A6 (changed by kalyx@aac1f78)
+93	progress/history/kalyx/2026-11-13-f00-t03-batch1.md	budget_used	b	b-none	b	none	-	-
+94	progress/history/kalyx/2026-11-13-f00-t03-close.md	artifacts	c	c-line:A1–A6	A3;A6	header-right	-	casxi-build:progress/data/kalyx-0.2/f00-t03-categories.tsv: A3; casxi-build:progress/data/kalyx-0.2/f00-t03-changes.tsv: A3; casxi-build:progress/data/kalyx-0.2/f00-t03-cosign.tsv: A3; casxi-build:progress/data/kalyx-0.2/f00-t03-rb-inputs.tsv: A3; casxi-build:progress/data/kalyx-0.2/f00-t03-tests.tsv: A3; kalyx:src/command/: A6 (changed by kalyx@40eeafa); kalyx:src/context/limits.rs: A6 (changed by kalyx@40eeafa); kalyx:src/error.rs: A6 (changed by kalyx@40eeafa)
+95	progress/history/kalyx/2026-11-13-f00-t03-close.md	resolves	b	b-none	b	none	-	-
+96	progress/history/kalyx/2026-11-13-f00-t03-start.md	prs	b	b-none	b	none	-	-
+97	progress/history/kalyx/2026-11-13-f03-t02-batch1.md	artifacts	c	c-line:A1–A6	A3;A6	header-right	-	casxi-build:progress/data/kalyx-0.2/f03-t02-checks.tsv: A3; casxi-build:progress/data/kalyx-0.2/f03-t02-mutants.tsv: A3; casxi-build:progress/data/kalyx-0.2/f03-t02-operations.tsv: A3; casxi-build:progress/data/kalyx-0.2/f03-t02-tests.tsv: A3; kalyx:src/coefficient.rs: A6 (changed by kalyx@5e1a895); kalyx:src/coefficient/: A6 (changed by kalyx@5e1a895)
+98	progress/history/kalyx/2026-11-13-f03-t02-batch1.md	budget_used	b	b-none	b	none	-	-
+99	progress/history/kalyx/2026-11-13-f03-t02-close.md	artifacts	c	c-line:A1–A6	A3;A6	header-right	-	casxi-build:progress/data/kalyx-0.2/f03-t02-operations.tsv: A3; kalyx:docs/architecture.md: A6 (changed by kalyx@f715039)
+100	progress/history/kalyx/2026-11-13-f03-t02-close.md	budget_used	b	b-none	b	none	-	-
+101	progress/history/kalyx/2026-11-13-v02-t00-batch1.md	artifacts	c	c-line:A1–A6	A3	header-right	-	casxi-build:progress/data/kalyx-0.2/v02-t00-files.tsv: A3; casxi-build:progress/data/kalyx-0.2/v02-t00-requirements.tsv: A3; casxi-build:progress/data/kalyx-0.2/v02-t00-sp.tsv: A3
+102	progress/history/kalyx/2026-11-13-v02-t00-review-kxrv1.md	artifacts	b	b-none	b	none	-	-
+103	progress/history/kalyx/2026-11-13-v02-t00-review-kxrv2.md	artifacts	b	b-none	b	none	-	-
+104	progress/history/kalyx/2026-11-13-v02-t00-start.md	prs	b	b-none	b	none	-	-
+105	progress/history/kalyx/2026-11-14-v01-t00-batch1.md	artifacts	c	c-line:A1–A6	A3	header-right	-	casxi-build:progress/data/kalyx-0.2/v01-t00-files.tsv: A3
+106	progress/history/kalyx/2026-11-14-v01-t00-batch2.md	artifacts	c	c-line:A1–A6	A3	header-right	-	casxi-build:progress/data/kalyx-0.2/v01-t00-sp.tsv: A3
+107	progress/history/kalyx/2026-11-14-v01-t00-close.md	prs	c	c-line:P1–P4	P2	header-right	-	kalyx#45: P2 (2026-11-14-v01-t00-batch1.md); kalyx#47: P2 (2026-11-14-v01-t00-batch3.md)
+108	progress/history/kalyx/2026-11-14-v01-t00-close.md	merges	c	c-line:M1	M1	header-right	-	kalyx@edf0c95: M1 as P2 (2026-11-14-v01-t00-batch1.md); kalyx@f4d2956: M1 as P2 (2026-11-14-v01-t00-batch3.md)
+109	progress/history/kalyx/2026-11-14-v01-t00-close.md	artifacts	c	c-line:A1–A6	A3	header-right	-	casxi-build:progress/data/kalyx-0.2/v01-t00-sp.tsv: A3
+110	progress/history/kalyx/2026-11-14-v01-t00-p06-plan-change.md	task	a	a-backfill	a	backfill	kalyx/0.2/V01/T00	-
+111	progress/history/kalyx/2026-11-14-v01-t00-p06-plan-change.md	baseline	a	a-backfill	a	backfill	casxi-build@79b0ffb;kalyx@a7f9b4e	-
+112	progress/history/kalyx/2026-11-14-v01-t00-p06-plan-change.md	findings	b	b-none	b	none	-	-
+113	progress/history/kalyx/2026-11-14-v01-t00-plan-change.md	task	a	a-backfill	a	backfill	kalyx/0.2/V01/T00	-
+114	progress/history/kalyx/2026-11-14-v01-t00-plan-change.md	baseline	a	a-backfill	a	backfill	casxi-build@4507987	-
+115	progress/history/kalyx/2026-11-14-v01-t00-plan-change.md	artifacts	b	b-none	b	none	-	-
+116	progress/history/kalyx/2026-11-14-v01-t00-plan-change.md	findings	b	b-none	b	none	-	-
+117	progress/history/kalyx/2026-11-14-v01-t00-proof-budget-plan-change.md	task	a	a-backfill	a	backfill	kalyx/0.2/V01/T00	-
+118	progress/history/kalyx/2026-11-14-v01-t00-proof-budget-plan-change.md	baseline	a	a-backfill	a	backfill	casxi-build@c3c1207;kalyx@edf0c95	-
+119	progress/history/kalyx/2026-11-14-v01-t00-review-kxrv3.md	artifacts	b	b-none	b	none	-	-
+120	progress/history/kalyx/2026-11-14-v01-t00-review-kxrv4.md	artifacts	b	b-none	b	none	-	-
+121	progress/history/kalyx/2026-11-14-v01-t00-review-kxrv5.md	artifacts	b	b-none	b	none	-	-
+122	progress/history/kalyx/2026-11-14-v01-t00-review-kxrv6.md	artifacts	b	b-none	b	none	-	-
+123	progress/history/kalyx/2026-11-14-v01-t00-review-kxrv7.md	artifacts	b	b-none	b	none	-	-
+124	progress/history/kalyx/2026-11-14-v01-t00-review-kxrv7.md	findings	b	b-none	b	none	-	-
+125	progress/history/kalyx/2026-11-14-v01-t00-start.md	prs	b	b-none	b	none	-	-
+126	progress/history/kalyx/2026-11-14-v02-t00-batch2.md	artifacts	c	c-line:A1–A6	A3	header-right	-	casxi-build:progress/data/kalyx-0.2/v02-t00-sp.tsv: A3
+127	progress/history/kalyx/2026-11-14-v02-t00-close.md	artifacts	c	c-line:A1–A6	A3	header-right	-	casxi-build:progress/data/kalyx-0.2/v02-t00-sp.tsv: A3
+128	progress/history/kalyx/2026-11-15-f03-t03-close.md	artifacts	c	c-line:A1–A6	A6	header-right	-	kalyx:docs/architecture.md: A6 (changed by kalyx@af0d54d)
+129	progress/history/kalyx/2026-11-15-f03-t03-close.md	budget_used	b	b-none	b	none	-	-
+130	progress/history/kalyx/2026-11-15-f03-t03-start.md	prs	b	b-none	b	none	-	-
+131	progress/history/kalyx/2026-11-15-f03-t03-start.md	artifacts	c	c-line:A1–A6	A4	header-right	-	kalyx:docs/components/elimination/contract.md: A4; kalyx:src/coefficient/: A4; kalyx:src/elimination.rs: A4; kalyx:src/elimination/tests.rs: A4
+132	progress/history/kalyx/2026-11-15-f03-t03-start.md	denominators	c	c-line:N1	N1	header-right	-	D2: N1 (header 20; tests T09-T28)
+133	progress/history/kalyx/2026-11-17-krepi-adr0052-plan-change.md	baseline	a	a-backfill	a	backfill	casxi-build@d044c54d	-
+134	progress/history/kalyx/2026-11-21-slot-check-plan-change.md	baseline	a	a-backfill	a	backfill	koine@2ae35743	-
+135	progress/history/kalyx/2026-11-21-slot-check-plan-change.md	resolves	c	c-line:R1–R3	R1	header-right	-	DD-61: R1 (koine 0.1's finding, cited as the basis; koine disposes of kalyx's item)
+136	progress/history/kalyx/2026-11-24-v02-t01-batch1.md	artifacts	c	c-line:A1–A6	A3	header-right	-	casxi-build:progress/data/kalyx-0.2/v02-t01-files.tsv: A3; casxi-build:progress/data/kalyx-0.2/v02-t01-requirements.tsv: A3
+137	progress/history/kalyx/2026-11-24-v02-t01-close.md	artifacts	c	c-line:A1–A6	A3	header-right	-	casxi-build:progress/data/kalyx-0.2/v02-t01-sp.tsv: A3
+138	progress/history/kalyx/2026-11-24-v02-t01-plan-change.md	task	a	a-backfill	a	backfill	kalyx/0.2/V02/T01	-
+139	progress/history/kalyx/2026-11-24-v02-t01-plan-change.md	baseline	a	a-backfill	a	backfill	koine@735923c8	-
+140	progress/history/kalyx/2026-11-24-v02-t01-plan-change.md	artifacts	b	b-none	b	none	-	-
+141	progress/history/kalyx/2026-11-24-v02-t01-review-kxrv8.md	artifacts	b	b-none	b	none	-	-
+142	progress/history/kalyx/2026-11-24-v02-t01-review-kxrv8.md	findings	b	b-none	b	none	-	-
+143	progress/history/kalyx/2026-11-24-v02-t01-start.md	prs	b	b-none	b	none	-	-
+144	progress/history/kalyx/2026-11-25-v03-t00-plan-change.md	task	a	a-backfill	a	backfill	kalyx/0.2/V03/T00	-
+145	progress/history/kalyx/2026-11-25-v03-t00-plan-change.md	baseline	a	a-backfill	a	backfill	koine@c88104fa	-
+146	progress/history/kalyx/2026-11-25-v03-t00-plan-change.md	artifacts	b	b-none	b	none	-	-
+147	progress/history/kalyx/2026-11-25-v03-t00-start.md	prs	b	b-none	b	none	-	-
+148	progress/history/kalyx/2026-11-26-v03-t00-batch1.md	artifacts	c	c-line:A1–A6	A3	header-right	-	casxi-build:progress/data/kalyx-0.2/v03-t00-files.tsv: A3; casxi-build:progress/data/kalyx-0.2/v03-t00-requirements.tsv: A3
+149	progress/history/kalyx/2026-11-26-v03-t00-review-kxrv10.md	artifacts	b	b-none	b	none	-	-
+150	progress/history/kalyx/2026-11-26-v03-t00-review-kxrv9.md	artifacts	b	b-none	b	none	-	-
+151	progress/history/kalyx/2026-11-26-v03-t00-review-kxrv9.md	findings	b	b-none	b	none	-	-
+152	progress/history/kalyx/2026-11-27-v03-t00-close.md	artifacts	c	c-line:A1–A6	A3	header-right	-	kalyx:docs/architecture.md: A3
+153	progress/history/kalyx/2026-11-30-f01-t03-batch1.md	artifacts	c	c-line:A1–A6	A3;A6	header-right	-	casxi-build:progress/data/kalyx-0.2/f01-t03-findings.tsv: A3; kalyx:src/term.rs: A6 (changed by kalyx@ae21b5f); kalyx:src/term/: A6 (changed by kalyx@ae21b5f)
+154	progress/history/kalyx/2026-11-30-f01-t03-batch1.md	budget_used	b	b-none	b	none	-	-
+155	progress/history/kalyx/2026-11-30-f01-t03-start.md	prs	b	b-none	b	none	-	-
+156	progress/history/kalyx/2026-11-30-f03-t04-batch1.md	artifacts	c	c-line:A1–A6	A3;A6	header-right	-	casxi-build:progress/data/kalyx-0.2/f03-t04-operations.tsv: A3; kalyx:src/coefficient.rs: A6 (changed by kalyx@83331b8); kalyx:src/coefficient/: A6 (changed by kalyx@83331b8); kalyx:src/number.rs: A6 (changed by kalyx@83331b8); kalyx:src/number/integer.rs: A6 (changed by kalyx@83331b8)
+157	progress/history/kalyx/2026-11-30-f03-t04-batch1.md	budget_used	b	b-none	b	none	-	-
+158	progress/history/kalyx/2026-11-30-f03-t04-plan-change.md	task	a	a-backfill	a	backfill	kalyx/0.2/F03/T04	-
+159	progress/history/kalyx/2026-11-30-f03-t04-plan-change.md	baseline	a	a-backfill	a	backfill	koine@c3157e9c	-
+160	progress/history/kalyx/2026-11-30-f03-t04-plan-change.md	artifacts	b	b-none	b	none	-	-
+161	progress/history/kalyx/2026-11-30-f03-t04-start.md	prs	b	b-none	b	none	-	-
+162	progress/history/kalyx/2026-11-30-f03-t04-start.md	artifacts	c	c-line:A1–A6	A4	header-right	-	casxi-build:progress/data/kalyx-0.2/f03-t00-witnesses.tsv: A4
+163	progress/history/kalyx/2026-11-30-f03-t05-plan-change.md	task	a	a-backfill	a	backfill	kalyx/0.2/F03/T05	-
+164	progress/history/kalyx/2026-11-30-f03-t05-plan-change.md	baseline	a	a-backfill	a	backfill	koine@a8929c24	-
+165	progress/history/kalyx/2026-11-30-f03-t05-start.md	prs	b	b-none	b	none	-	-
+166	progress/history/kalyx/2026-11-30-f03-t05-start.md	resolves	c	c-line:R1–R3	R1	header-right	-	CD-18: R1 (absorbed by kalyx/0.2/V02/T01 (no 212); only mentioned here)
+167	progress/history/kalyx/2026-11-30-f05-t01-close.md	artifacts	c	c-line:A1–A6	A3;A6	header-right	-	casxi-build:progress/data/kalyx-0.2/f05-t01-operations.tsv: A3; casxi-build:progress/data/kalyx-0.2/f05-t01-tests.tsv: A3; kalyx:api/public-enums.txt: A6 (changed by kalyx@0906e1a); kalyx:api/root-names.txt: A6 (changed by kalyx@0906e1a); kalyx:docs/conventions/public-api.md: A6 (changed by kalyx@0906e1a); kalyx:README.md: A6 (changed by kalyx@0906e1a); kalyx:src/lib.rs: A6 (changed by kalyx@0906e1a); kalyx:tests/root_names.rs: A6 (changed by kalyx@0906e1a)
+168	progress/history/kalyx/2026-11-30-f05-t01-close.md	budget_used	b	b-none	b	none	-	-
+169	progress/history/kalyx/2026-11-30-f05-t01-start.md	prs	b	b-none	b	none	-	-
+170	progress/history/kalyx/2026-12-01-f01-t03-batch2.md	artifacts	c	c-line:A1–A6	A6	header-right	-	kalyx:docs/semantics.md: A6 (changed by kalyx@ac7d535)
+171	progress/history/kalyx/2026-12-01-f01-t03-batch3.md	prs	c	c-line:P1–P4	P3	header-right	-	kalyx#60: P3 (kalyx/0.2/F03/T05 batch 1, merged into main while this PR was open)
+172	progress/history/kalyx/2026-12-01-f01-t03-batch3.md	merges	c	c-line:M1	M1	header-right	-	kalyx@5d009bb: M1 as P3 (the merge of kalyx#60 (kalyx/0.2/F03/T05 batch 1), merged into main while this PR was open)
+173	progress/history/kalyx/2026-12-01-f03-t05-batch1.md	artifacts	c	c-line:A1–A6	A3	header-right	-	casxi-build:progress/data/kalyx-0.2/f03-t05-tests.tsv: A3
+174	progress/history/kalyx/2026-12-01-f03-t05-batch2.md	prs	c	c-line:P1–P4	P3	header-right	-	kalyx#61: P3 (kalyx/0.2/F01/T03 batch 3, merged into main while this PR was open)
+175	progress/history/kalyx/2026-12-01-f03-t05-batch2.md	merges	c	c-line:M1	M1	header-right	-	kalyx@95df2d6: M1 as P3 (the merge of kalyx#61 (kalyx/0.2/F01/T03 batch 3), merged into main while this PR was open)
+176	progress/history/kalyx/2026-12-01-f03-t05-close.md	prs	c	c-line:P1–P4	P2	header-right	-	kalyx#60: P2 (2026-12-01-f03-t05-batch1.md); kalyx#62: P2 (2026-12-01-f03-t05-batch2.md); kalyx#63: P2 (2026-12-01-f03-t05-batch3.md); kalyx#65: P2 (2026-12-01-f03-t05-batch3.md)
+177	progress/history/kalyx/2026-12-01-f03-t05-close.md	merges	c	c-line:M1	M1	header-right	-	kalyx@5d009bb: M1 as P2 (2026-12-01-f03-t05-batch1.md); kalyx@1576381: M1 as P2 (2026-12-01-f03-t05-batch2.md); kalyx@c3bbf95: M1 as P2 (2026-12-01-f03-t05-batch3.md); kalyx@fec9952: M1 as P2 (2026-12-01-f03-t05-batch3.md)
+178	progress/history/kalyx/2026-12-01-f03-t05-close.md	artifacts	c	c-line:A1–A6	A3	header-right	-	kalyx:src/: A3
+179	progress/history/kalyx/2026-12-04-f03-t06-batch2.md	artifacts	c	c-line:A1–A6	A3	header-right	-	kalyx:verification/open.json: A3
+180	progress/history/kalyx/2026-12-04-f03-t06-batch2.md	resolves	b	b-none	b	none	-	-
+181	progress/history/kalyx/2026-12-04-f04-t00-batch1.md	artifacts	c	c-line:A1–A6	A3	header-right	-	casxi-build:progress/data/kalyx-0.2/f04-t00-primes.tsv: A3
+182	progress/history/kalyx/2026-12-04-f04-t00-batch1.md	findings	b	b-none	b	none	-	-
+183	progress/history/kalyx/2026-12-04-f04-t00-close.md	prs	c	c-line:P1–P4	P2	header-right	-	kalyx#67: P2 (2026-12-04-f04-t00-batch1.md); kalyx#68: P2 (2026-12-04-f04-t00-batch2.md)
+184	progress/history/kalyx/2026-12-04-f04-t00-close.md	merges	c	c-line:M1	M1	header-right	-	kalyx@c761c2a: M1 as P2 (2026-12-04-f04-t00-batch1.md); kalyx@f47611c: M1 as P2 (2026-12-04-f04-t00-batch2.md)
+185	progress/history/kalyx/2026-12-04-f04-t00-close.md	artifacts	c	c-line:A1–A6	A3	header-right	-	casxi-build:progress/data/kalyx-0.2/f01-t02-cd15.tsv: A3; casxi-build:progress/data/kalyx-0.2/f04-t00-rb-inputs.tsv: A3; kalyx:docs/components/algebra/contract.md: A3; kalyx:docs/components/command/contract.md: A3; kalyx:docs/semantics.md: A3; kalyx:tests/fixtures/advanced_algebra.tsv: A3
+186	progress/history/kalyx/2026-12-05-f01-t04-close.md	prs	c	c-line:P1–P4	P2	header-right	-	kalyx#76: P2 (2026-12-05-f01-t04-batch1.md)
+187	progress/history/kalyx/2026-12-05-f01-t04-close.md	merges	c	c-line:M1	M1	header-right	-	kalyx@6d7b28a: M1 as P2 (2026-12-05-f01-t04-batch1.md)
+188	progress/history/kalyx/2026-12-05-f01-t04-close.md	artifacts	c	c-line:A1–A6	A3	header-right	-	kalyx:docs/architecture.md: A3
+189	progress/history/kalyx/2026-12-05-f03-t06-close.md	prs	c	c-line:P1–P4	P2	header-right	-	kalyx#70: P2 (2026-12-04-f03-t06-batch1.md); kalyx#71: P2 (2026-12-04-f03-t06-batch2.md)
+190	progress/history/kalyx/2026-12-05-f03-t06-close.md	merges	c	c-line:M1	M1	header-right	-	kalyx@c7246c5: M1 as P2 (2026-12-04-f03-t06-batch1.md); kalyx@f22e797: M1 as P2 (2026-12-04-f03-t06-batch2.md)
+191	progress/history/kalyx/2026-12-05-f03-t06-close.md	artifacts	c	c-line:A1–A6	A3	header-right	-	kalyx:docs/formal-verification.md: A3; kalyx:tests/fixtures/multivariate.tsv: A3
+192	progress/history/kalyx/2026-12-05-f06-t00-close.md	prs	c	c-line:P1–P4	P2	header-right	-	kalyx#73: P2 (2026-12-05-f06-t00-batch1.md); kalyx#74: P2 (2026-12-05-f06-t00-batch2.md)
+193	progress/history/kalyx/2026-12-05-f06-t00-close.md	merges	c	c-line:M1	M1	header-right	-	kalyx@1b1a637: M1 as P2 (2026-12-05-f06-t00-batch2.md); kalyx@5580b01: M1 as P2 (2026-12-05-f06-t00-batch1.md)
+194	progress/history/kalyx/2026-12-05-f06-t00-close.md	artifacts	c	c-line:A1–A6	A3	header-right	-	kalyx:tests/fixtures/real-roots.tsv: A3; kalyx:tests/fixtures/root-count-work.tsv: A3
+195	progress/history/kalyx/2026-12-05-f06-t00-plan-change.md	baseline	a	a-backfill	a	backfill	koine@13fff23b	-
+196	progress/history/kalyx/2026-12-06-f02-t00-close.md	prs	c	c-line:P1–P4	P2	header-right	-	kalyx#78: P2 (2026-12-05-f02-t00-batch1.md); kalyx#79: P2 (2026-12-05-f02-t00-batch2.md); kalyx#80: P2 (2026-12-06-f02-t00-batch3.md)
+197	progress/history/kalyx/2026-12-06-f02-t00-close.md	merges	c	c-line:M1	M1	header-right	-	kalyx@5ee9c82: M1 as P2 (2026-12-06-f02-t00-batch3.md); kalyx@b047613: M1 as P2 (2026-12-05-f02-t00-batch2.md); kalyx@c87d714: M1 as P2 (2026-12-05-f02-t00-batch1.md)
+198	progress/history/kalyx/2026-12-06-f04-t01-close.md	prs	c	c-line:P1–P4	P2	header-right	-	kalyx#82: P2 (2026-12-06-f04-t01-batch1.md)
+199	progress/history/kalyx/2026-12-06-f04-t01-close.md	merges	c	c-line:M1	M1	header-right	-	kalyx@8aa139a: M1 as P2 (2026-12-06-f04-t01-batch1.md)
+200	progress/history/kalyx/2026-12-06-f04-t01-close.md	artifacts	c	c-line:A1–A6	A3	header-right	-	kalyx:api/public-enums.txt: A3; kalyx:api/root-names.txt: A3; kalyx:src/coefficient/: A3; kalyx:src/error.rs: A3; kalyx:vectors/r02.tsv: A3
+201	progress/history/kalyx/2026-12-07-f02-t01-close.md	prs	c	c-line:P1–P4	P2	header-right	-	kalyx#85: P2 (2026-12-07-f02-t01-batch1.md)
+202	progress/history/kalyx/2026-12-07-f02-t01-close.md	merges	c	c-line:M1	M1	header-right	-	kalyx@d972406: M1 as P2 (2026-12-07-f02-t01-batch1.md)
+203	progress/history/kalyx/2026-12-07-f05-t00-close.md	prs	c	c-line:P1–P4	P2	header-right	-	kalyx#87: P2 (2026-12-07-f05-t00-batch1.md)
+204	progress/history/kalyx/2026-12-07-f05-t00-close.md	merges	c	c-line:M1	M1	header-right	-	kalyx@e3b2dca: M1 as P2 (2026-12-07-f05-t00-batch1.md)
+205	progress/history/kalyx/2026-12-07-f05-t00-close.md	artifacts	c	c-line:A1–A6	A3	header-right	-	kalyx:src/coefficient/number_field.rs: A3
+206	progress/history/kalyx/2026-12-08-f02-t03-close.md	artifacts	c	c-line:A1–A6	A3	header-right	-	kalyx:docs/semantics.md: A3; kalyx:src/error.rs: A3; kalyx:src/registry.rs: A3; kalyx:src/syntax/: A3
+207	progress/history/kalyx/2026-12-08-f04-t02-close.md	prs	c	c-line:P1–P4	P2	header-right	-	kalyx#89: P2 (2026-12-08-f04-t02-batch1.md); kalyx#90: P2 (2026-12-08-f04-t02-batch2.md)
+208	progress/history/kalyx/2026-12-08-f04-t02-close.md	merges	c	c-line:M1	M1	header-right	-	kalyx@15c9e05: M1 as P2 (2026-12-08-f04-t02-batch1.md); kalyx@a0dea7e: M1 as P2 (2026-12-08-f04-t02-batch2.md)
+209	progress/history/kalyx/2026-12-08-f04-t02-close.md	artifacts	c	c-line:A1–A6	A3	header-right	-	kalyx:src/multivariate/: A3; kalyx:src/syntax/: A3; kalyx:tests/fixtures/multivariate_factors.tsv: A3; kalyx:vectors/r02.tsv: A3
+210	progress/history/kalyx/2026-12-08-f04-t02-close.md	findings	b	b-none	b	none	-	-
+211	progress/history/kalyx/2026-12-08-f04-t02-plan-change.md	baseline	b	b-none	b	none	-	-
+212	progress/history/kalyx/2026-11-24-v02-t01-start.md	absorbs	a	a-backfill	a	backfill	CD-18	-
+213	progress/history/kalyx/2026-11-25-v03-t00-start.md	absorbs	a	a-backfill	a	backfill	CD-23	-
+214	progress/history/kalyx/2026-11-30-f01-t03-start.md	absorbs	a	a-backfill	a	backfill	CD-10;CD-24;CD-25;CD-27;CD-28	-
+215	progress/history/kalyx/2026-11-30-f03-t04-start.md	absorbs	a	a-backfill	a	backfill	CD-12;CD-21	-
+216	progress/history/kalyx/2026-11-30-f03-t05-start.md	absorbs	a	a-backfill	a	backfill	CD-13;CD-16;CD-32	-
+217	progress/history/kalyx/2026-12-04-f03-t06-start.md	absorbs	a	a-backfill	a	backfill	CD-37;CD-39	-
+218	progress/history/kalyx/2026-12-04-f04-t00-start.md	absorbs	a	a-backfill	a	backfill	CD-56	-
+o1	progress/history/kalyx/2026-12-10-f02-t04-close.md	artifacts	c	-	A3	header-right	-	outside the frozen list (added after 55530474, file date 2026-12-10); kalyx:src/error.rs: A3; kalyx:src/registry.rs: A3; kalyx:src/syntax/: A3
+o2	progress/history/kalyx/2026-12-11-f02-t02-close.md	artifacts	c	-	A1;A3	batch 2	-	outside the frozen list (added after 55530474, file date 2026-12-11); casxi-build:progress/data/kalyx-0.2/differences.tsv: A1 (changed by koine#1152); kalyx:src/error.rs: A3; kalyx:src/registry.rs: A3; kalyx:src/syntax/: A3; kalyx:src/term/: A3; kalyx:tests/term_properties.rs: A3; not written in batch 1 (outside the frozen list): to batch 2, the project session decides
+o3	progress/history/kalyx/2026-12-11-f02-t05-close.md	artifacts	c	-	A3	header-right	-	outside the frozen list (added after 55530474, file date 2026-12-11); kalyx:docs/semantics.md: A3; kalyx:src/command/: A3; kalyx:src/error.rs: A3; kalyx:src/functions/: A3; kalyx:src/registry.rs: A3; kalyx:src/syntax/: A3; kalyx:src/term/: A3
+o4	progress/history/kalyx/2026-12-11-f06-t01-close.md	artifacts	c	-	A1;A3	batch 2	-	outside the frozen list (added after 55530474, file date 2026-12-11); casxi-build:progress/data/kalyx-0.2/differences.tsv: A1 (changed by koine#1151); kalyx:docs/architecture.md: A3; kalyx:tests/term_properties.rs: A3; kalyx:vectors/r02.tsv: A3; not written in batch 1 (outside the frozen list): to batch 2, the project session decides
+o5	progress/history/kalyx/2026-12-11-f07-t00-start.md	findings	b	-	b	none	-	outside the frozen list (added after 55530474, file date 2026-12-11): b, not changed
