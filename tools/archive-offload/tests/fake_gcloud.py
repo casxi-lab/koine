@@ -17,7 +17,8 @@ Semantics modelled on Cloud Storage as the design describes it:
   mismatch leaves the corrupt object behind; without the reader binding, `buckets describe`
   and `get-iam-policy` are refused;
 - a call without impersonation acts as the owner, who can delete (soft delete) and restore;
-  the tests use it to play "a principal with delete rights deleted the object".
+  the tests use it to play "a principal with delete rights deleted the object". A restore
+  makes a new live object with a new generation (wave 0, item 0.13), as Cloud Storage does.
 
 Faults are read from <root>/faults.json, a list of {"op", "match", "action", "count"}.
 Every call is appended to <root>/calls.jsonl.
@@ -141,10 +142,13 @@ def data_path(o):
 
 
 def describe_json(o):
-    return {"bucket": o["bucket"], "name": o["name"], "generation": o["generation"],
-            "size": o["size"], "md5_hash": o["md5"], "crc32c_hash": o["crc32c"],
-            "storage_class": o["storage_class"], "custom_fields": o["meta"],
-            "storage_url": f"gs://{o['bucket']}/{o['name']}#{o['generation']}"}
+    d = {"bucket": o["bucket"], "name": o["name"], "generation": o["generation"],
+         "size": o["size"], "md5_hash": o["md5"], "crc32c_hash": o["crc32c"],
+         "storage_class": o["storage_class"], "custom_fields": o["meta"],
+         "storage_url": f"gs://{o['bucket']}/{o['name']}#{o['generation']}"}
+    if o.get("component_count"):  # a composite object (the tests set it by hand)
+        d["component_count"] = o["component_count"]
+    return d
 
 
 def create(d, bucket, name, data, storage_class, meta):
@@ -255,14 +259,23 @@ def main():
         save(os.path.join(ROOT, "objects.json"), d)
         return
     if pos[:2] == ["storage", "restore"]:
+        # as Cloud Storage does (wave 0, item 0.13): the restored object is a new live object
+        # with a new generation and the same bytes, MD5, CRC32C, storage class and metadata;
+        # the soft-deleted generation is not described any more
         bucket, name, gen = parse_url(pos[2])
         need(sa, perms, "storage.objects.restore")
         for o in d["objects"]:
             if o["bucket"] == bucket and o["name"] == name and o["generation"] == gen \
-                    and o["soft_deleted"]:
-                o["live"] = True
-                o["soft_deleted"] = False
+                    and o["soft_deleted"] and not o.get("restored_as"):
+                if find(d, bucket, name) is not None:
+                    die("HTTPError 412: a live object of that name exists")
+                with open(data_path(o), "rb") as f:
+                    data = f.read()
+                n = create(d, bucket, name, data, o["storage_class"], dict(o["meta"]))
+                n["md5"], n["crc32c"] = o["md5"], o["crc32c"]
+                o["restored_as"] = n["generation"]
                 save(os.path.join(ROOT, "objects.json"), d)
+                sys.stderr.write(f"Restoring gs://{bucket}/{name}#{gen}...\n")
                 return
         die("no soft-deleted object")
     if cmd == ["storage", "objects", "update"]:

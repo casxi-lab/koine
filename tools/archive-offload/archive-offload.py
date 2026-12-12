@@ -61,6 +61,10 @@ SCHEMA_MANIFEST = "casxi.archive-offload.manifest.v1"
 SCHEMA_RECEIPT = "casxi.archive-offload.v1"
 SCHEMA_APPROVAL = "casxi.archive-offload.approval.v1"
 SCHEMA_QUESTION = "casxi.archive-offload.question.v1"
+SCHEMA_GEN_APPROVAL = "casxi.archive-offload.generation-approval.v1"
+SCHEMA_GEN_QUESTION = "casxi.archive-offload.generation-question.v1"
+GEN_BINDING = ("batch", "attempt", "object", "old_generation", "new_generation", "sha256")
+NAME_SHA_RE = re.compile(r"-([0-9a-f]{64})\.")
 HEAVY_NOT_RUN = "the command was NOT run and no slot is held"
 O_NOFOLLOW_ANY = getattr(os, "O_NOFOLLOW_ANY", 0)
 HEX64 = re.compile(r"[0-9a-f]{64}")
@@ -692,6 +696,69 @@ def close_attempt(st: dict, status: str) -> None:
         st.pop(k, None)
 
 
+# ------------------------------------------------------------------------ restored objects
+
+class GenMap:
+    """The old -> new generations that regen recorded (README.md, Restored objects). An object
+    the owner restores from soft delete comes back with a new generation (wave 0, item 0.13).
+    The generation recorded at upload stays the object's identity (manifest, receipt, approval
+    bindings, deletion set); every read of the bucket follows the map to the current one."""
+
+    def __init__(self, lines: list[dict]):
+        self.next: dict[tuple[str, str], tuple[str, dict]] = {}
+        for r in lines:
+            k = (str(r["object"]), str(r["old"]))
+            new = str(r["new"])
+            have = self.next.get(k)
+            if have is not None and have[0] != new:
+                raise Fail(f"{k[0]}: generation {k[1]} is mapped to both {have[0]} and {new}; "
+                           "neither is read: tell the owner (README.md, Restored objects)")
+            if have is None:
+                self.next[k] = (new, r)
+
+    def follow(self, obj: str, gen) -> tuple[str, list[dict]]:
+        """The current generation and the mapping lines that lead to it."""
+        gen = str(gen)
+        hops: list[dict] = []
+        seen = {gen}
+        while (obj, gen) in self.next:
+            gen, r = self.next[(obj, gen)]
+            if gen in seen:
+                raise Fail(f"{obj}: the generation map has a cycle at {gen}; tell the owner")
+            seen.add(gen)
+            hops.append(r)
+        return gen, hops
+
+    def chain(self, obj: str, gen) -> list[str]:
+        """The recorded generation and every one it was mapped to."""
+        return [str(gen)] + [str(h["new"]) for h in self.follow(obj, gen)[1]]
+
+
+def generation_lines(path: str) -> list[dict]:
+    return [r for r in read_jsonl(path) if r.get("event") == "generation"]
+
+
+def gen_map(cfg: Config, roots=()) -> GenMap:
+    """The state directory's log/generations.jsonl and the generation lines in the
+    offload/events.jsonl of the given stubs (a stub holds a copy of its attempt's lines)."""
+    lines = generation_lines(cfg.d("log", "generations.jsonl"))
+    for root in roots:
+        lines += generation_lines(os.path.join(root, "offload", "events.jsonl"))
+    return GenMap(lines)
+
+
+def stub_roots(cfg: Config, key: str) -> list[str]:
+    """The batch directory, when it has a stub."""
+    p = batch_path(cfg, key)
+    return [p] if os.path.isfile(os.path.join(p, "offload", "receipt.json")) else []
+
+
+def unapproved(hops: list[dict]) -> bool:
+    """A mapping line that the owner did not approve (regen records those only for objects
+    whose batch has no removal left to do: OD-D499)."""
+    return any(not isinstance(h.get("approval"), dict) for h in hops)
+
+
 # ------------------------------------------------------------------------ locks
 
 class BatchLock:
@@ -906,6 +973,21 @@ class GCS:
             raise Fail("gcloud storage buckets get-iam-policy failed (as the service account): "
                        + r.stderr.decode("utf-8", "replace").strip()[-400:])
         return json.loads(r.stdout)
+
+
+def live_note(gcs: GCS, obj: str, gen: str) -> str:
+    """For a message about obj#gen not being there: the live generation of the name, if any. An
+    object the owner restored from soft delete has a new generation; regen checks it and
+    records the mapping (README.md, Restored objects)."""
+    try:
+        live = gcs.describe(obj)
+    except Fail:
+        return ""
+    if live is None or live["generation"] == str(gen):
+        return ""
+    return (f" (live generation {live['generation']}: if the owner restored it, the session "
+            f"checks and maps it with 'regen --object {obj} --old {gen}'; README.md, Restored "
+            "objects)")
 
 
 def bucket_problems(cfg: Config, gcs: GCS) -> list[str]:
@@ -2200,10 +2282,12 @@ def upload_object(cfg: Config, gcs: GCS, st: dict, rec: dict, path: str, meta: d
     rec["uploaded"] = now_iso()
 
 
-def readback(cfg: Config, gcs: GCS, rec: dict) -> None:
-    """V3: stream the recorded generation and compare SHA-256 and length with the local
-    values (gcloud storage cat does not check them itself)."""
-    p = gcs.cat(rec["object"], rec["generation"])
+def readback(cfg: Config, gcs: GCS, rec: dict, gen: str | None = None) -> None:
+    """V3: stream the object's current generation (the recorded one, or the one regen mapped it
+    to; regen passes the new one as gen) and compare SHA-256 and length with the local values
+    (gcloud storage cat does not check them itself)."""
+    gen = gen or gen_map(cfg).follow(rec["object"], rec["generation"])[0]
+    p = gcs.cat(rec["object"], gen)
     h = hashlib.sha256()
     n = 0
     for b in iter(lambda: p.stdout.read(CHUNK), b""):
@@ -2211,9 +2295,9 @@ def readback(cfg: Config, gcs: GCS, rec: dict) -> None:
         n += len(b)
     rc, err = finish(p)
     if rc != 0:
-        raise Fail(f"V3 {rec['object']}#{rec['generation']}: gcloud cat exit {rc}: {err[-300:]}")
+        raise Fail(f"V3 {rec['object']}#{gen}: gcloud cat exit {rc}: {err[-300:]}")
     if h.hexdigest() != rec["sha256"] or n != rec["bytes"]:
-        raise VerifyFailed(f"V3 {rec['object']}#{rec['generation']}: read back {n} bytes with "
+        raise VerifyFailed(f"V3 {rec['object']}#{gen}: read back {n} bytes with "
                            f"SHA-256 {h.hexdigest()}, expected {rec['bytes']} / {rec['sha256']}")
     rec["v3"] = now_iso()
 
@@ -2263,7 +2347,7 @@ def deep_part(cfg: Config, st: dict, n: int) -> dict:
     os.mkdir(work, 0o700)
     try:
         cipher = os.path.join(work, "p.age")
-        p = gcs.cat(part["object"], part["generation"])
+        p = gcs.cat(part["object"], gen_map(cfg).follow(part["object"], part["generation"])[0])
         h = hashlib.sha256()
         fd = os.open(cipher, os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW, 0o600)
         try:
@@ -2665,9 +2749,16 @@ def check_keys(cfg: Config, st: dict) -> None:
                    "is deleted")
 
 
+def unapproved_message(key: str, obj: str, gen: str, cur: str) -> str:
+    return (f"{key}: {obj}: generation {gen} is mapped to {cur} without the owner's approval; "
+            "this batch's removal is not done, so the mapping needs it (OD-D499; README.md, "
+            "Restored objects)")
+
+
 def approval_check(cfg: Config, st: dict, appr: dict) -> list[dict]:
     """The approval's bindings equal the local state, item by item, and every bound object is
-    still there at its recorded generation with its MD5. Anything else stops the batch."""
+    still there at its recorded generation, or the one regen mapped it to with the owner's
+    approval, with its MD5. Anything else stops the batch."""
     want = bindings(st)
     for k in ("attempt", "plan_sha256", "manifest_sha256"):
         if appr.get(k) != want[k]:
@@ -2679,16 +2770,26 @@ def approval_check(cfg: Config, st: dict, appr: dict) -> list[dict]:
         raise Fail(f"{st['batch']}: the approval's objects differ from the local state")
     check_keys(cfg, st)
     gcs = GCS(cfg)
+    gm = gen_map(cfg, stub_roots(cfg, st["batch"]))
     seen = []
     for o in attempt_objects(st):
-        d = gcs.describe(o["object"], o["generation"])
+        cur, hops = gm.follow(o["object"], o["generation"])
+        if unapproved(hops):
+            raise Fail(unapproved_message(st["batch"], o["object"], o["generation"], cur)
+                       + "; nothing was written or deleted")
+        d = gcs.describe(o["object"], cur)
         if d is None:
-            raise Fail(f"{st['batch']}: {o['object']}#{o['generation']} is not there (deleted or "
-                       "overwritten). Nothing was written or deleted; the owner restores it "
-                       "within the soft-delete period, then run again (README.md, Failures).")
-        if d["generation"] != o["generation"] or d["md5_b64"] != o["md5_b64"]:
+            raise Fail(f"{st['batch']}: {o['object']}#{cur} is not there (deleted or "
+                       f"overwritten){live_note(gcs, o['object'], cur)}. Nothing was written or "
+                       "deleted; the owner restores it within the soft-delete period, then run "
+                       "again (README.md, Failures).")
+        if d["generation"] != cur or d["md5_b64"] != o["md5_b64"]:
             raise Fail(f"{st['batch']}: {o['object']}: generation or MD5 differs")
-        seen.append({"object": o["object"], "generation": d["generation"], "md5_b64": d["md5_b64"]})
+        # the recorded generation stays the identity (the deletion set compares it)
+        rec = {"object": o["object"], "generation": o["generation"], "md5_b64": d["md5_b64"]}
+        if cur != o["generation"]:
+            rec["live_generation"] = cur
+        seen.append(rec)
     return seen
 
 
@@ -2827,6 +2928,8 @@ cd NEWDIR/{name} && shasum -a 256 -c {PARTS_DIR}/part-{p0['n']:04d}.SHA256SUMS
 ```
 
 自己的账号有读权限时去掉 `--impersonate-service-account` 一项。完整步骤见云端 `{cfg.gcs['prefix']}/_meta/` 下的 RECOVERY。
+
+上表与上例中的 generation 是上传时的。对象若被删后由负责人从软删除恢复，generation 会变：工具记下的新旧对照在 `offload/events.jsonl` 的 `generation` 行（本文件不改）；手工取时照 RECOVERY 按名字找到活的 generation，`shasum -a 256` 与名字里的 SHA-256 相同才用。
 """.encode()
 
 
@@ -2887,6 +2990,11 @@ def step_stub(cfg: Config, st: dict, receipt: bytes) -> None:
     append_jsonl(os.path.join(od, "events.jsonl"), {
         "time": now_iso(), "event": "stubbed", "attempt": st["attempt"], "tool": TOOL_ID,
         "receipt": {k: rc[k] for k in ("object", "generation", "sha256", "md5_b64")}})
+    # the old -> new generations regen recorded for this attempt before the stub was written:
+    # the stub lists them too (OD-D500), as it lists those recorded later
+    for r in generation_lines(cfg.d("log", "generations.jsonl")):
+        if r.get("batch") == st["batch"] and r.get("attempt") == st["attempt"]:
+            append_jsonl(os.path.join(od, "events.jsonl"), r)
     st["state"] = "stubbed"
     save_state(cfg, st)
     event(cfg, "stubbed", st["batch"], attempt=st["attempt"])
@@ -3076,13 +3184,21 @@ def freeze_check(cfg: Config, st: dict, plan: dict, entries: list[dict],
     finally:
         chain.close()
     gcs = GCS(cfg)
+    try:
+        gm = gen_map(cfg, [root])
+    except Fail as e:
+        return probs + [str(e)]
     for o in attempt_objects(st):
-        d = gcs.describe(o["object"], o["generation"])
+        cur, hops = gm.follow(o["object"], o["generation"])
+        if unapproved(hops):
+            probs.append(unapproved_message(key, o["object"], o["generation"], cur))
+            continue
+        d = gcs.describe(o["object"], cur)
         if d is None:
-            probs.append(f"{o['object']}#{o['generation']} is not there: the owner restores it "
-                         "within the soft-delete period, then run again")
+            probs.append(f"{o['object']}#{cur} is not there{live_note(gcs, o['object'], cur)}: "
+                         "the owner restores it within the soft-delete period, then run again")
         elif d["md5_b64"] != o["md5_b64"]:
-            probs.append(f"{o['object']}#{o['generation']}: MD5 differs")
+            probs.append(f"{o['object']}#{cur}: MD5 differs")
     probs += [f"bucket: {p}" for p in bucket_problems(cfg, gcs)]
     probs += eligibility_live(cfg, key)
     # new citations of payload paths since the plan
@@ -3488,17 +3604,21 @@ def restore(cfg: Config, key: str, *, path: str | None, prefix: str | None, all_
     journal = os.path.join(journal_dir, f"RESTORE-{now_stamp()}-{keyfs(key)}.jsonl")
     ex = Extractor(dest_root, name, want, tmpdir, in_place, journal)
     gcs = GCS(cfg)
+    gm = gen_map(cfg, stub_roots(cfg, key))
     try:
         for n in parts_needed:
             p = pmap[n]
-            d = gcs.describe(p["object"], p["generation"])
+            # the receipt's generation, or the one regen mapped it to (the receipt is not
+            # rewritten: OD-D500)
+            gen = gm.follow(p["object"], p["generation"])[0]
+            d = gcs.describe(p["object"], gen)
             if d is None:
-                raise Fail(f"{p['object']}#{p['generation']} is not there: the owner restores it "
-                           "within the soft-delete period (README.md, Failures)")
+                raise Fail(f"{p['object']}#{gen} is not there{live_note(gcs, p['object'], gen)}: "
+                           "the owner restores it within the soft-delete period (README.md, "
+                           "Failures)")
             if d["size"] != p["bytes"] or d["md5_b64"] != p["md5_b64"]:
-                raise Fail(f"{p['object']}#{p['generation']}: size or MD5 differs from the "
-                           "receipt")
-            src = gcs.cat(p["object"], p["generation"])
+                raise Fail(f"{p['object']}#{gen}: size or MD5 differs from the receipt")
+            src = gcs.cat(p["object"], gen)
             dec = Decryptor(cfg, src.stdout)
             try:
                 with tarfile.open(fileobj=dec.tar, mode="r|", encoding="utf-8") as tar:
@@ -3513,7 +3633,7 @@ def restore(cfg: Config, key: str, *, path: str | None, prefix: str | None, all_
             if rc != 0:
                 raise Fail(f"gcloud cat {p['object']}: exit {rc}: {err[-200:]}")
             if dec.sha.hexdigest() != p["sha256"]:
-                raise Fail(f"{p['object']}#{p['generation']}: ciphertext SHA-256 differs; "
+                raise Fail(f"{p['object']}#{gen}: ciphertext SHA-256 differs; "
                            "everything placed by this restore is removed again")
         # modes and mtimes of directories last (deepest first)
         for e in sorted((e for e in want.values() if e["t"] == "d"), key=lambda e: pathkey(e["p"]),
@@ -4004,14 +4124,16 @@ def cmd_where(cfg: Config, args) -> int:
         head, entries, receipt = stub_index(cfg, k)
         pmap = {p["n"]: p for p in receipt["parts"]}
         root = batch_path(cfg, k)
+        gm = gen_map(cfg, [root])
         for e in entries:
             if not pred(k, e):
                 continue
             found += 1
             on_disk = os.path.lexists(os.path.join(root, e["p"]))
             p = pmap.get(e["part"])
+            gen = gm.follow(p["object"], p["generation"])[0] if p else None
             say(f"{k}\t{e['p']}\t{e['t']}\t{e.get('h') or e.get('l') or ''}\tpart {e['part']}\t"
-                + (f"gs://{receipt['bucket']}/{p['object']}#{p['generation']}" if p else "-")
+                + (f"gs://{receipt['bucket']}/{p['object']}#{gen}" if p else "-")
                 + f"\t{'on disk' if on_disk else 'cloud only'}"
                 + (f"\tkeep={e['keep']}" if e.get("keep") else ""))
             if found >= args.limit:
@@ -4220,39 +4342,51 @@ def audit_remote(cfg: Config, include_test: bool = False) -> int:
     gcs = GCS(cfg)
     probs = []
     checked = 0
-    if include_test:
-        # wave 0, item 0.13: the wave-0 test objects too (after the owner deleted one, this
-        # must report it; after the owner restored it, the generation it came back with)
-        for o in read_jsonl(cfg.d("log", "test-objects.jsonl")):
-            checked += 1
-            d = gcs.describe(o["object"], o["generation"])
-            live = gcs.describe(o["object"])
-            if d is None:
-                probs.append(f"test: {o['object']}#{o['generation']} is not there"
-                             + (f" (live generation {live['generation']})" if live else ""))
-            else:
-                say(f"test object {o['object']}#{d['generation']} is there, MD5 {d['md5_b64']}, "
-                    f"metadata sha256 {d['metadata'].get('sha256')}")
+    state_lines: list[dict] = []
+    try:
+        state_lines = generation_lines(cfg.d("log", "generations.jsonl"))
+        gm = GenMap(state_lines)
+    except Fail as err:
+        probs.append(f"log/generations.jsonl: {err}")
+        state_lines, gm = [], GenMap([])
+    # one check per object at its current generation (the recorded one, or the one regen mapped
+    # it to): an object in a state file and a receipt, or a test object listed at its old and
+    # its new generation, is read once
     seen: set[tuple[str, str]] = set()
 
-    def check(batch: str, o: dict) -> None:
+    def check(label: str, o: dict, m: GenMap, test: bool = False) -> None:
         nonlocal checked
-        ref = (o["object"], str(o["generation"]))
+        try:
+            gen, hops = m.follow(o["object"], o["generation"])
+        except Fail as err:
+            probs.append(f"{label}: {err}")
+            return
+        ref = (o["object"], gen)
         if ref in seen:
             return
         seen.add(ref)
         checked += 1
-        d = gcs.describe(o["object"], str(o["generation"]))
+        d = gcs.describe(o["object"], gen)
         if d is None:
-            probs.append(f"{batch}: {o['object']}#{o['generation']} is not there")
+            probs.append(f"{label}: {o['object']}#{gen} is not there"
+                         + live_note(gcs, o["object"], gen))
         elif o.get("md5_b64") and d["md5_b64"] != o["md5_b64"]:
-            probs.append(f"{batch}: {o['object']}: MD5 differs")
+            probs.append(f"{label}: {o['object']}: MD5 differs")
+        elif test:
+            say(f"test object {o['object']}#{gen} is there, MD5 {d['md5_b64']}, metadata sha256 "
+                f"{d['metadata'].get('sha256')}"
+                + (f" (recorded as #{o['generation']}, mapped by regen)" if hops else ""))
 
+    if include_test:
+        # wave 0, item 0.13: the wave-0 test objects too (after the owner deleted one, this
+        # must report it; after the owner restored it and regen mapped it, the new generation)
+        for o in read_jsonl(cfg.d("log", "test-objects.jsonl")):
+            check("test", o, gm, test=True)
     for s in all_states(cfg):
         if not audited(s):
             continue
         for o in attempt_objects(s):
-            check(s["batch"], o)
+            check(s["batch"], o, gm)
     # the attempt a stub's receipt names, whatever the state file says (as gc-report): a state
     # file that lost the approval does not take these objects out of the audit
     for k in stubbed_batches(cfg):
@@ -4262,21 +4396,29 @@ def audit_remote(cfg: Config, include_test: bool = False) -> int:
         except (OSError, ValueError) as err:
             probs.append(f"{k}: offload/receipt.json cannot be read: {err}")
             continue
-        for o in receipt_objects(rc):
-            check(k, o)
-        # the receipt object itself, as the stub's log names it (the receipt cannot name
-        # itself); it is under the attempt's prefix, which gc-report never lists
         try:
             evs = read_jsonl(os.path.join(batch_path(cfg, k), "offload", "events.jsonl"))
         except (OSError, ValueError) as err:
             probs.append(f"{k}: offload/events.jsonl cannot be read: {err}")
+            evs = None
+        # the stub's own copy of its attempt's mappings counts too (OD-D500)
+        try:
+            gk = GenMap(state_lines + [r for r in evs or [] if r.get("event") == "generation"])
+        except Fail as err:
+            probs.append(f"{k}: {err}")
+            gk = gm
+        for o in receipt_objects(rc):
+            check(k, o, gk)
+        if evs is None:
             continue
+        # the receipt object itself, as the stub's log names it (the receipt cannot name
+        # itself); it is under the attempt's prefix, which gc-report never lists
         pre = object_prefix(cfg, k, str(rc.get("attempt"))) + "/"
         named = [r["receipt"] for r in evs if r.get("event") == "stubbed"
                  and r.get("attempt") == rc.get("attempt") and isinstance(r.get("receipt"), dict)]
         for o in named:
             if str(o.get("object", "")).startswith(pre + "receipt-") and o.get("generation"):
-                check(k, o)
+                check(k, o, gk)
             else:
                 probs.append(f"{k}: offload/events.jsonl names a receipt object outside attempt "
                              f"{rc.get('attempt')}: {o.get('object')}#{o.get('generation')}")
@@ -4284,14 +4426,8 @@ def audit_remote(cfg: Config, include_test: bool = False) -> int:
             probs.append(f"{k}: neither offload/events.jsonl nor a state file names the receipt "
                          f"object of attempt {rc.get('attempt')}; it is not checked")
     for m in read_jsonl(cfg.d("log", "meta-objects.jsonl")):
-        if not m.get("generation"):
-            continue
-        checked += 1
-        d = gcs.describe(m["object"], m["generation"])
-        if d is None:
-            probs.append(f"_meta: {m['object']}#{m['generation']} is not there")
-        elif d["md5_b64"] != m["md5_b64"]:
-            probs.append(f"_meta: {m['object']}: MD5 differs")
+        if m.get("generation"):
+            check("_meta", m, gm)
     probs += [f"bucket: {p}" for p in bucket_problems(cfg, gcs)]
     rec = {"time": now_iso(), "kind": "remote", "ok": not probs, "objects": checked,
            "problems": probs[:100]}
@@ -4301,8 +4437,9 @@ def audit_remote(cfg: Config, include_test: bool = False) -> int:
     say(f"audit --remote: {checked} objects, {len(probs)} problems")
     if probs:
         say("Tell the owner now: deleted objects are restored by the owner within the 90-day "
-            "soft-delete period, then V3 is redone; changed settings are put back by the owner "
-            "(README.md, Failures).")
+            "soft-delete period, then the session maps each to its new generation with regen "
+            "(V3 by the new generation; README.md, Restored objects); changed settings are put "
+            "back by the owner (README.md, Failures).")
     return 1 if probs else 0
 
 
@@ -4334,7 +4471,8 @@ def cmd_drill(cfg: Config, args) -> int:
         head, entries, receipt = stub_index(cfg, k)
         name = batch_name(cfg, k)
         items = {f"{name}/{e['p']}": e for e in entries if e["part"] == p["n"]}
-        src = gcs.cat(p["object"], p["generation"])
+        gen = gen_map(cfg, stub_roots(cfg, k)).follow(p["object"], p["generation"])[0]
+        src = gcs.cat(p["object"], gen)
         dec = Decryptor(cfg, src.stdout)
         seen = 0
         sums_ok = False
@@ -4358,7 +4496,7 @@ def cmd_drill(cfg: Config, args) -> int:
             raise
         rc, err = finish(src)
         ok = rc == 0 and dec.sha.hexdigest() == p["sha256"] and seen == len(items) and sums_ok
-        results.append({"batch": k, "object": p["object"], "generation": p["generation"],
+        results.append({"batch": k, "object": p["object"], "generation": gen,
                         "ok": ok, "members": seen})
         say(f"drill {k} part {p['n']}: {'ok' if ok else 'FAILED'} ({seen} members)")
     rec = {"time": now_iso(), "kind": "drill", "ok": all(r["ok"] for r in results),
@@ -4372,27 +4510,37 @@ def cmd_drill(cfg: Config, args) -> int:
 
 def cmd_gc_report(cfg: Config, args) -> int:
     """Print, never run, the generation-bound deletes for the owner: failed, name-taken,
-    withdrawn and abandoned attempts and used wave-0 test objects. Never an object of an
-    approved attempt or of a restored batch; every line is described first."""
+    withdrawn and abandoned attempts and used wave-0 test objects, each at its current
+    generation (regen's mapping). Never an object of an approved attempt or of a restored
+    batch, at any generation it was mapped to; every line is described first."""
     check_volume(cfg)
     gcs = GCS(cfg)
+    stubs = stubbed_batches(cfg)
+    gm = gen_map(cfg, [batch_path(cfg, k) for k in stubs])
     protected: set[tuple[str, str]] = set()
+
+    def protect(obj: str, gen) -> None:
+        protected.update((obj, g) for g in gm.chain(obj, gen))
+
     restored_prefixes = []
     states = all_states(cfg)
     for s in states:
         if s.get("state") in APPROVED_STATES or s.get("removal_partial"):
-            protected |= {(o["object"], o["generation"]) for o in attempt_objects(s)}
+            for o in attempt_objects(s):
+                protect(o["object"], o["generation"])
         if s.get("state") == "restored":
             cat, name = parse_key(cfg, s["batch"])
             restored_prefixes.append(f"{cfg.gcs['prefix']}/{cfg.group}/{cat}/{name}/")
     # every object of the attempt a stub's receipt names stays, whatever the state file says
     stub_prefixes = []
-    for k in stubbed_batches(cfg):
+    for k in stubs:
         with open(os.path.join(batch_path(cfg, k), "offload", "receipt.json"), "rb") as f:
             rc = json.load(f)
         stub_prefixes.append(object_prefix(cfg, k, rc["attempt"]) + "/")
-        protected |= {(p["object"], str(p["generation"])) for p in rc.get("parts", [])}
+        for p in rc.get("parts", []):
+            protect(p["object"], p["generation"])
     lines = []
+    listed: set[tuple[str, str]] = set()
     for s in states:
         for h in s.get("history", []):
             if h["status"] not in ("failed_verify", "name_taken", "withdrawn", "abandoned",
@@ -4400,24 +4548,31 @@ def cmd_gc_report(cfg: Config, args) -> int:
                 continue
             pre = object_prefix(cfg, s["batch"], h["attempt"]) + "/"
             for o in h.get("objects", []):
-                if (o["object"], o["generation"]) in protected or not o["object"].startswith(pre)\
+                gen, hops = gm.follow(o["object"], o["generation"])
+                if (o["object"], gen) in protected or not o["object"].startswith(pre) \
                         or any(o["object"].startswith(r)
-                               for r in restored_prefixes + stub_prefixes):
+                               for r in restored_prefixes + stub_prefixes) \
+                        or (o["object"], gen) in listed:
                     continue
-                d = gcs.describe(o["object"], o["generation"])
+                d = gcs.describe(o["object"], gen)
                 if d is None:
                     continue
                 if not o.get("name_taken") and d["metadata"].get("attempt") != h["attempt"]:
-                    warn(f"{o['object']}#{o['generation']}: metadata does not name attempt "
+                    warn(f"{o['object']}#{gen}: metadata does not name attempt "
                          f"{h['attempt']}; not listed")
                     continue
+                listed.add((o["object"], gen))
                 note = "  # name taken: not created by this attempt's upload" \
                     if o.get("name_taken") else ""
-                lines.append(f"gcloud storage rm '{gcs.url(o['object'], o['generation'])}'  "
+                note += f"  # recorded as #{o['generation']}, mapped by regen" if hops else ""
+                lines.append(f"gcloud storage rm '{gcs.url(o['object'], gen)}'  "
                              f"# {s['batch']} attempt {h['attempt']} ({h['status']}){note}")
     for t in read_jsonl(cfg.d("log", "test-objects.jsonl")):
-        if t["object"].startswith("test/") and gcs.describe(t["object"], t["generation"]):
-            lines.append(f"gcloud storage rm '{gcs.url(t['object'], t['generation'])}'  "
+        gen = gm.follow(t["object"], t["generation"])[0]
+        if t["object"].startswith("test/") and (t["object"], gen) not in listed \
+                and gcs.describe(t["object"], gen):
+            listed.add((t["object"], gen))
+            lines.append(f"gcloud storage rm '{gcs.url(t['object'], gen)}'  "
                          "# wave-0 test object")
     say("# archive-offload gc-report " + now_iso())
     say("# For the owner to run with their own login (the service account cannot delete).")
@@ -4426,6 +4581,276 @@ def cmd_gc_report(cfg: Config, args) -> int:
         say(ln)
     if not lines:
         say("# nothing to delete")
+    return 0
+
+
+# ------------------------------------------------------------------------ regen (restored objects)
+
+# who may record a mapping (OD-D499): the owner approves it while the batch's removal is not
+# done; otherwise regen records it after its checks and the owner is told afterwards
+OWNER, SESSION, REFUSED = "owner", "session", "refused"
+
+
+def known_objects(cfg: Config) -> list[dict]:
+    """Every object the tool recorded, with what it recorded about it (generation, SHA-256,
+    size, MD5, CRC32C, attempt, plan) and who may map it (group, why)."""
+    out: dict[tuple[str, str], dict] = {}
+
+    def add(rec: dict) -> None:
+        rec["generation"] = str(rec["generation"])
+        k = (rec["object"], rec["generation"])
+        if k not in out or (rec["group"] == OWNER and out[k]["group"] != OWNER):
+            out[k] = rec
+
+    held = set()
+    for st in all_states(cfg):
+        key, state = st["batch"], st.get("state")
+        if st.get("attempt"):
+            held.add((key, st["attempt"]))
+            if state in ("verified", "approved", "stubbed") or st.get("removal_partial"):
+                group, why = OWNER, f"{key} is {state}: its removal is not done"
+            elif state in ("offloaded", "kept_local", "restored"):
+                group, why = SESSION, f"{key} is {state}"
+            else:
+                group, why = REFUSED, (f"{key} is {state}: its attempt was not verified; plan "
+                                       "again (the attempt is closed as abandoned; regen then "
+                                       "maps its objects for gc-report)")
+            recs = [dict(p, kind="part") for p in st.get("parts", [])]
+            recs += [dict(st[k], kind=k) for k in ("index", "manifest", "receipt") if st.get(k)]
+            for r in recs:
+                if r.get("generation"):
+                    add({"object": r["object"], "generation": r["generation"],
+                         "sha256": r["sha256"], "bytes": r.get("bytes"),
+                         "md5_b64": r.get("md5_b64"),
+                         "crc32c_b64": r.get("crc32c_remote") or r.get("crc32c_b64"),
+                         "kind": r["kind"], "batch": key, "attempt": st["attempt"],
+                         "plan_sha256": (st.get("plan") or {}).get("sha256"),
+                         "group": group, "why": why})
+        for h in st.get("history", []):
+            for o in h.get("objects", []):
+                base = {"object": o["object"], "generation": o["generation"], "batch": key,
+                        "attempt": h["attempt"], "kind": "void"}
+                if o.get("name_taken"):
+                    add(dict(base, group=REFUSED, why="the name was taken by another upload: "
+                             "not this tool's bytes (gc-report lists it for the owner)"))
+                else:
+                    add(dict(base, sha256=o.get("sha256"), plan_sha256=h.get("plan_sha256"),
+                             group=SESSION, why=f"attempt {h['attempt']} of {key} is closed "
+                             f"({h['status']})"))
+    # a stub whose attempt no state file holds: whether its removal is done is not known
+    for k in stubbed_batches(cfg):
+        root = batch_path(cfg, k)
+        try:
+            with open(os.path.join(root, "offload", "receipt.json"), "rb") as f:
+                rc = json.load(f)
+            evs = read_jsonl(os.path.join(root, "offload", "events.jsonl"))
+        except (OSError, ValueError):
+            continue
+        if (k, rc.get("attempt")) in held:
+            continue
+        base = {"batch": k, "attempt": rc.get("attempt"), "plan_sha256": rc.get("plan_sha256"),
+                "group": OWNER, "why": f"{k} has a stub of attempt {rc.get('attempt')} that no "
+                "state file holds: whether its removal is done is not known"}
+        md5s = {(o["object"], str(o["generation"])): o.get("md5_b64")
+                for o in rc.get("approval_check", [])}
+        recs = [dict(p, kind="part") for p in rc.get("parts", [])]
+        recs += [{"object": rc.get("index_object"), "generation": rc.get("index_generation"),
+                  "kind": "index"},
+                 {"object": rc.get("manifest_object"), "generation": rc.get("manifest_generation"),
+                  "sha256": rc.get("manifest_sha256"), "kind": "manifest"}]
+        recs += [dict(r["receipt"], kind="receipt") for r in evs if r.get("event") == "stubbed"
+                 and r.get("attempt") == rc.get("attempt") and isinstance(r.get("receipt"), dict)]
+        for r in recs:
+            if not r.get("object") or not r.get("generation"):
+                continue
+            m = NAME_SHA_RE.search(r["object"].rsplit("/", 1)[-1])
+            add(dict(base, object=r["object"], generation=r["generation"], kind=r["kind"],
+                     sha256=r.get("sha256") or (m.group(1) if m else None), bytes=r.get("bytes"),
+                     md5_b64=r.get("md5_b64") or md5s.get((r["object"], str(r["generation"])))))
+    for m in read_jsonl(cfg.d("log", "meta-objects.jsonl")):
+        if m.get("generation"):
+            add({"object": m["object"], "generation": m["generation"], "sha256": m.get("sha256"),
+                 "bytes": m.get("bytes"), "md5_b64": m.get("md5_b64"),
+                 "crc32c_b64": m.get("crc32c_remote"), "kind": "meta", "group": SESSION,
+                 "why": "a _meta object"})
+    for t in read_jsonl(cfg.d("log", "test-objects.jsonl")):
+        add({"object": t["object"], "generation": t["generation"], "sha256": t.get("sha256"),
+             "bytes": t.get("bytes"), "md5_b64": t.get("md5_b64"),
+             "crc32c_b64": t.get("crc32c_b64"), "kind": "test", "group": SESSION,
+             "why": "a wave-0 test object"})
+    return list(out.values())
+
+
+def find_known(cfg: Config, obj: str, old: str) -> tuple[dict, list[str]]:
+    """The recorded object whose current generation (after the mappings) is old, and its
+    chain of generations."""
+    gm = gen_map(cfg, [batch_path(cfg, k) for k in stubbed_batches(cfg)])
+    recs = [r for r in known_objects(cfg) if r["object"] == obj]
+    if not recs:
+        raise Fail(f"{obj} is not an object the tool recorded (state files, stub receipts, "
+                   "log/meta-objects.jsonl, log/test-objects.jsonl); nothing is mapped")
+    match = [(r, gm.chain(obj, r["generation"])) for r in recs]
+    match = [(r, c) for r, c in match if c[-1] == old]
+    if not match:
+        cur = sorted({gm.chain(obj, r["generation"])[-1] for r in recs})
+        raise Fail(f"{obj}: {old} is not its current generation ({', '.join(cur)}; a generation "
+                   "regen already mapped is followed to the new one); nothing is mapped")
+    if len({r["generation"] for r, _ in match}) > 1:
+        raise Fail(f"{obj}: several recorded objects lead to {old}; nothing is mapped (tell the "
+                   "owner)")
+    return match[0]
+
+
+def regen_check(cfg: Config, gcs: GCS, rec: dict, old: str,
+                chain: list[str]) -> tuple[list[str], dict | None, dict]:
+    """The checks before a mapping old -> live is recorded (README.md, Restored objects).
+    Returns (problems, the live object, the readings); V3 by the new generation decides
+    whether the bytes are the same, the other items come first."""
+    obj = rec["object"]
+    if gcs.describe(obj, old) is not None:
+        return [f"{obj}#{old} is still there: nothing to map"], None, {}
+    live = gcs.describe(obj)
+    if live is None:
+        return [f"{obj} has no live generation: the owner restores {obj}#{old} within the "
+                "soft-delete period first"], None, {}
+    new = live["generation"]
+    if new in chain:
+        return [f"the live generation {new} is one it had before ({' -> '.join(chain)})"], live, {}
+    meta = live.get("metadata") or {}
+    sha, sha_from = rec.get("sha256"), "recorded"
+    if not sha and rec["kind"] == "test":
+        # a wave-0 test object listed by hand or by 1.0.0 (no SHA-256 in its line): its own
+        # sha256 metadata, which the uploader set and a restore keeps; V3 must give it
+        sha, sha_from = meta.get("sha256"), "metadata"
+    if not HEX64.fullmatch(sha or ""):
+        return [f"no SHA-256 is recorded for {obj}"], live, {}
+    probs = []
+    have = {"bytes": live["size"], "md5_b64": live["md5_b64"], "crc32c_b64": live["crc32c_b64"]}
+    for k, label in (("bytes", "size"), ("md5_b64", "MD5"), ("crc32c_b64", "CRC32C")):
+        if rec.get(k) is not None and have[k] != rec[k]:
+            probs.append(f"{label} {have[k]} differs from the recorded {rec[k]}")
+    if meta.get("sha256") != sha:
+        probs.append(f"sha256 metadata {meta.get('sha256')} differs from {sha}")
+    m = NAME_SHA_RE.search(obj.rsplit("/", 1)[-1])
+    if m and m.group(1) != sha:
+        probs.append(f"the SHA-256 in the name differs from {sha}")
+    if rec["kind"] in ("part", "index", "manifest", "receipt", "void"):
+        if meta.get("attempt") != rec.get("attempt"):
+            probs.append(f"attempt metadata {meta.get('attempt')} differs from {rec.get('attempt')}")
+        if rec.get("plan_sha256") and meta.get("plan-sha256") != rec["plan_sha256"]:
+            probs.append(f"plan-sha256 metadata {meta.get('plan-sha256')} differs from "
+                         f"{rec['plan_sha256']}")
+    if live["storage_class"] != cfg.gcs["storage_class"]:
+        probs.append(f"storage class {live['storage_class']}")
+    if live.get("component_count"):
+        probs.append("a composite object")
+    readings = {"old": old, "new": new, "bytes": live["size"], "md5_b64": live["md5_b64"],
+                "crc32c_b64": live["crc32c_b64"], "metadata": meta,
+                "storage_class": live["storage_class"], "sha256": sha, "sha256_from": sha_from}
+    if probs:
+        return probs, live, readings
+    v = {"object": obj, "generation": old, "sha256": sha,
+         "bytes": rec["bytes"] if rec.get("bytes") is not None else live["size"]}
+    try:
+        with upload_lock(cfg):
+            readback(cfg, gcs, v, gen=new)
+    except Fail as e:  # a VerifyFailed too
+        return [str(e)], live, readings
+    readings["v3"] = v["v3"]
+    return [], live, readings
+
+
+def load_generation_approval(path: str) -> tuple[list[dict], str, dict]:
+    with open(path, "rb") as f:
+        raw = f.read()
+    try:
+        doc = json.loads(raw)
+    except json.JSONDecodeError as e:
+        raise Fail(f"{path}: not JSON: {e}")
+    block = doc.get("archive_offload", doc) if isinstance(doc, dict) else None
+    if not isinstance(block, dict) or block.get("schema") != SCHEMA_GEN_APPROVAL \
+            or not isinstance(block.get("objects"), list):
+        raise Fail(f"{path}: no '{SCHEMA_GEN_APPROVAL}' block with objects")
+    info = {k: doc.get(k) for k in ("answer_id", "number", "answered_before", "asked_by")}
+    return block["objects"], sha256_bytes(raw), info
+
+
+def cmd_regen(cfg: Config, args) -> int:
+    """Map an object the owner restored from soft delete to its new generation (DD-328): check
+    it against what was recorded, read it back by the new generation (V3), and append old ->
+    new to log/generations.jsonl and, for an object of a stub's attempt, to the stub's
+    offload/events.jsonl. Nothing already written is changed (OD-D500)."""
+    refuse_inside_heavy("regen")
+    preflight(cfg)
+    cfg.program("gcloud")
+    obj, old = args.object, str(args.old)
+    rec, chain = find_known(cfg, obj, old)
+    lk = None
+    if rec.get("batch"):
+        lk = BatchLock(cfg, rec["batch"])
+        if not lk.acquire("regen"):
+            raise Fail(f"{rec['batch']} is locked by another run; nothing is mapped")
+    try:
+        # again under the batch lock: the state may have moved on meanwhile
+        rec, chain = find_known(cfg, obj, old)
+        if rec["group"] == REFUSED:
+            raise Fail(f"{obj}: not mapped: {rec['why']}")
+        return regen_object(cfg, args, rec, old, chain)
+    finally:
+        if lk:
+            lk.release()
+
+
+def regen_object(cfg: Config, args, rec: dict, old: str, chain: list[str]) -> int:
+    obj = rec["object"]
+    gcs = GCS(cfg)
+    probs, live, readings = regen_check(cfg, gcs, rec, old, chain)
+    if probs:
+        event(cfg, "regen-refused", rec.get("batch"), object=obj, old=old, problems=probs[:20])
+        raise Fail(f"{obj}#{old}: not mapped, nothing was recorded:\n  " + "\n  ".join(probs)
+                   + "\nTell the owner (README.md, Restored objects).")
+    new = live["generation"]
+    binding = {"batch": rec.get("batch"), "attempt": rec.get("attempt"), "object": obj,
+               "old_generation": old, "new_generation": new, "sha256": readings["sha256"]}
+    approval = None
+    if args.approval:
+        entries, asha, info = load_generation_approval(args.approval)
+        if not any(isinstance(e, dict) and {k: None if e.get(k) is None else str(e[k])
+                                            for k in GEN_BINDING} == binding for e in entries):
+            raise Fail(f"{args.approval} does not bind {jdump(binding)}; nothing is mapped")
+        approval = {"file": os.path.abspath(args.approval), "sha256": asha, **info}
+    elif rec["group"] == OWNER:
+        q = {"schema": SCHEMA_GEN_QUESTION, "created": now_iso(), "why": rec["why"],
+             "recorded": {k: rec.get(k) for k in ("batch", "attempt", "kind", "object",
+                                                  "generation", "sha256", "bytes", "md5_b64",
+                                                  "crc32c_b64")},
+             "chain": chain, "readings": readings,
+             "approval_template": {"schema": SCHEMA_GEN_APPROVAL, "objects": [binding]}}
+        path = cfg.d("questions", f"{now_stamp()}-generation-{keyfs(rec['batch'])}-"
+                                  f"{_secrets.token_hex(4)}.json")
+        write_atomic(path, jpretty(q), exclusive=True)
+        event(cfg, "regen-question", rec["batch"], object=obj, old=old, new=new, question=path)
+        say(f"{obj}: {old} -> {new} passed every check (V3 {readings['v3']}); {rec['why']}, so "
+            f"the mapping needs the owner's approval (OD-D499). Ask with {path}, then run "
+            "regen again with --approval FILE. Nothing was recorded.")
+        return 3
+    line = {"time": now_iso(), "event": "generation", "tool": TOOL_ID, "object": obj,
+            "old": old, "new": new, "recorded_generation": rec["generation"], "kind": rec["kind"],
+            "batch": rec.get("batch"), "attempt": rec.get("attempt"), "sha256": readings["sha256"],
+            "bytes": live["size"], "md5_b64": live["md5_b64"], "crc32c_b64": live["crc32c_b64"],
+            "v3": readings["v3"], "approval": approval}
+    append_jsonl(cfg.d("log", "generations.jsonl"), line)
+    if rec.get("batch") and stub_roots(cfg, rec["batch"]):
+        root = batch_path(cfg, rec["batch"])
+        with open(os.path.join(root, "offload", "receipt.json"), "rb") as f:
+            if json.load(f).get("attempt") == rec.get("attempt"):
+                append_jsonl(os.path.join(root, "offload", "events.jsonl"), line)
+    event(cfg, "generation", rec.get("batch"), object=obj, old=old, new=new,
+          approval=(approval or {}).get("sha256"))
+    say(f"mapped {obj}: generation {old} -> {new} (size, MD5, CRC32C and metadata as recorded; "
+        f"V3 by {new} read the recorded SHA-256 {readings['sha256']})")
+    if approval is None:
+        say(f"Recorded without the owner's approval ({rec['why']}; OD-D499): tell the owner now.")
     return 0
 
 
@@ -4780,9 +5205,11 @@ def selftest_objects(cfg: Config, gcs: GCS, t: str, path: str, data: bytes) -> b
     rec = {"object": obj, "sha256": sha256_bytes(data), "md5_b64": md5, "bytes": len(data)}
     fake = {"attempt": "wave0", "plan": {"sha256": "-"}}
     upload_object(cfg, gcs, fake, rec, path, object_meta(fake, None, "test"))
-    append_jsonl(cfg.d("log", "test-objects.jsonl"), {"object": obj,
-                                                      "generation": rec["generation"],
-                                                      "time": now_iso()})
+    # what regen compares a restored test object with (wave 0, item 0.13)
+    append_jsonl(cfg.d("log", "test-objects.jsonl"), {
+        "object": obj, "generation": rec["generation"], "time": now_iso(),
+        "sha256": rec["sha256"], "md5_b64": md5, "bytes": len(data),
+        "crc32c_b64": rec.get("crc32c_remote")})
     readback(cfg, gcs, rec)
     say(f"ok    0.1/0.6 created {obj}#{rec['generation']} and read it back")
     # the upload compares this CRC32C with describe's (limits.crc32c): check the output shape
@@ -4915,6 +5342,12 @@ def build_parser() -> argparse.ArgumentParser:
 
     p = sub.add_parser("gc-report", help="print (never run) deletes for the owner")
     p.set_defaults(func=cmd_gc_report)
+
+    p = sub.add_parser("regen", help="map an object the owner restored to its new generation")
+    p.add_argument("--object", required=True, metavar="NAME")
+    p.add_argument("--old", required=True, metavar="GENERATION")
+    p.add_argument("--approval", metavar="FILE")
+    p.set_defaults(func=cmd_regen)
 
     p = sub.add_parser("selftest", help="synthetic batch, shells; --remote: wave-0 objects")
     p.add_argument("--remote", action="store_true")

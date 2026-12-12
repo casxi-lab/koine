@@ -483,6 +483,47 @@ drill_parts = 2
         self.run("run", "--batch", KEY, "--deep", deep)
         self.tc.assertEqual(self.state()["state"], "verified")
 
+    # -- restored objects (regen)
+    def live_generation(self, obj):
+        live = [o["generation"] for o in self.objects() if o["name"] == obj and o["live"]]
+        return live[0] if live else None
+
+    def delete_and_restore(self, obj, gen):
+        """The owner deletes obj#gen and restores it; it comes back with a new generation."""
+        url = f"gs://{BUCKET}/{obj}#{gen}"
+        for args in (("storage", "rm", url), ("storage", "restore", url)):
+            r = self.owner(*args)
+            self.tc.assertEqual(r.returncode, 0, r.stderr)
+        new = self.live_generation(obj)
+        self.tc.assertNotIn(new, (None, gen))
+        return new
+
+    def generations(self):
+        return AO.read_jsonl(os.path.join(self.sdir, "log", "generations.jsonl"))
+
+    def stub_generations(self, name=BATCH):
+        return [(e["object"], e["old"], e["new"]) for e in
+                AO.read_jsonl(os.path.join(self.batch_dir(name), "offload", "events.jsonl"))
+                if e.get("event") == "generation"]
+
+    def gen_question(self):
+        d = os.path.join(self.sdir, "questions")
+        return max((os.path.join(d, n) for n in os.listdir(d) if "-generation-" in n),
+                   key=lambda p: os.stat(p).st_mtime_ns)
+
+    def gen_approval(self, tamper=None):
+        """The owner's answer to the latest regen question (its approval_template)."""
+        with open(self.gen_question()) as f:
+            block = json.load(f)["approval_template"]
+        if tamper:
+            tamper(block)
+        doc = {"answer_id": "test-gen", "number": ["OD-DTEST2"],
+               "answered_before": AO.now_iso(), "archive_offload": block}
+        path = os.path.join(self.S, f"gen-approval-{time.time_ns()}.json")
+        with open(path, "w") as f:
+            json.dump(doc, f)
+        return path
+
 
 def xattr_touch(path):
     """Change only a file's ctime, as Finder or Spotlight metadata would (an extended
@@ -734,16 +775,45 @@ class TestFreezeAndChanges(Base):
         sb = self.sb
         sb.to_verified()
         part = sb.state()["parts"][-1]
-        r = sb.owner("storage", "rm", f"gs://{BUCKET}/{part['object']}#{part['generation']}")
+        obj, old = part["object"], part["generation"]
+        r = sb.owner("storage", "rm", f"gs://{BUCKET}/{obj}#{old}")
         self.assertEqual(r.returncode, 0, r.stderr)
         rc, out = sb.run("run", "--approval", sb.approval(), ok=False)
         self.assertIn("is not there", out)
         self.assertEqual(sb.state()["state"], "verified")
         self.assertFalse(os.path.exists(os.path.join(sb.batch_dir(), "OFFLOADED.md")))
-        # the owner restores it within the soft-delete period; the same generation comes back
-        sb.owner("storage", "restore", f"gs://{BUCKET}/{part['object']}#{part['generation']}")
+        # the owner restores it within the soft-delete period: it comes back with a new
+        # generation (wave 0, item 0.13), which nothing follows until regen maps it
+        r = sb.owner("storage", "restore", f"gs://{BUCKET}/{obj}#{old}")
+        self.assertEqual(r.returncode, 0, r.stderr)
+        new = sb.live_generation(obj)
+        self.assertNotIn(new, (None, old))
+        rc, out = sb.run("run", "--approval", sb.approval(), ok=False)
+        self.assertIn(f"live generation {new}", out)
+        self.assertIn(f"regen --object {obj} --old {old}", out)
+        # the batch is verified, its removal not done: regen checks, writes the question and
+        # records nothing until the owner approves (OD-D499)
+        rc, out = sb.run("regen", "--object", obj, "--old", old, ok=None)
+        self.assertEqual(rc, 3, out)
+        self.assertEqual(sb.generations(), [])
+        sb.run("regen", "--object", obj, "--old", old, "--approval", sb.gen_approval())
+        (line,) = sb.generations()
+        self.assertEqual((line["old"], line["new"], line["sha256"]), (old, new, part["sha256"]))
+        self.assertEqual(line["approval"]["number"], ["OD-DTEST2"])
         sb.run("run", "--approval", sb.approval())
-        self.assertEqual(sb.state()["state"], "offloaded")
+        st = sb.state()
+        self.assertEqual(st["state"], "offloaded")
+        # the recorded generation stays the identity: the part is in the deletion set
+        self.assertEqual(st["parts"][-1]["generation"], old)
+        d = next(x for x in st["approval"]["describe"] if x["object"] == obj)
+        self.assertEqual((d["generation"], d["live_generation"]), (old, new))
+        plan, entries = AO.load_plan(sb.cfg(), st)
+        deleted = AO.read_jsonl(os.path.join(sb.batch_dir(), "offload/deleted.jsonl"))
+        self.assertEqual({x["p"] for x in deleted},
+                         {e["p"] for e in entries if e["t"] == "f" and not e["keep"]})
+        # the stub, written after the mapping, lists it too (OD-D500)
+        self.assertEqual(sb.stub_generations(), [(obj, old, new)])
+        sb.run("audit", "--remote")
 
     def test_object_gone_at_freeze_check(self):
         sb = self.sb
@@ -1812,17 +1882,35 @@ class TestSelftest(Base):
                      "0.2 overwrite without a precondition refused", "0.3 wrong MD5 refused",
                      "0.6 gcloud storage hash CRC32C", "0.7 retention refused"):
             self.assertIn(item, out)
-        (t,) = AO.read_jsonl(os.path.join(sb.sdir, "log", "test-objects.jsonl"))
+        tlog = os.path.join(sb.sdir, "log", "test-objects.jsonl")
+        (t,) = AO.read_jsonl(tlog)
+        # what regen compares a restored test object with
+        self.assertRegex(t["sha256"], "^[0-9a-f]{64}$")
+        self.assertEqual((t["bytes"], len(t["md5_b64"]), len(t["crc32c_b64"])), (1024, 24, 8))
         sb.run("audit", "--remote", "--include-test")
         url = f"gs://{BUCKET}/{t['object']}#{t['generation']}"
         sb.owner("storage", "rm", url)
         rc, out = sb.run("audit", "--remote", "--include-test", ok=False)
         self.assertIn(f"{t['object']}#{t['generation']} is not there", out)
         sb.owner("storage", "restore", url)
+        new = sb.live_generation(t["object"])
+        self.assertNotIn(new, (None, t["generation"]))
+        rc, out = sb.run("audit", "--remote", "--include-test", ok=False)
+        self.assertIn(f"{t['object']}#{t['generation']} is not there (live generation {new}", out)
+        # as wave 0's line (1.0.0 wrote only the object and the generation): regen takes the
+        # object's own sha256 metadata, V3 must give it; a test object is recorded at once and
+        # the owner told afterwards (OD-D499)
+        with open(tlog, "w") as f:
+            f.write(json.dumps({k: t[k] for k in ("object", "generation", "time")}) + "\n")
+        rc, out = sb.run("regen", "--object", t["object"], "--old", t["generation"])
+        self.assertIn("tell the owner now", out)
+        (line,) = sb.generations()
+        self.assertEqual((line["new"], line["sha256"], line["approval"]), (new, t["sha256"], None))
         rc, out = sb.run("audit", "--remote", "--include-test")
-        self.assertIn(f"{t['object']}#{t['generation']} is there", out)
+        self.assertIn(f"{t['object']}#{new} is there", out)
         rc, out = sb.run("gc-report")
-        self.assertIn("wave-0 test object", out)
+        self.assertIn(f"{t['object']}#{new}'  # wave-0 test object", out)
+        self.assertNotIn(f"#{t['generation']}'", out)
 
     def test_wrapper_runs_the_linked_interpreter(self):
         sb = self.sb
@@ -2281,6 +2369,208 @@ class TestRetentionField(Base):
             def bucket_iam(self):
                 return policy
         self.assertEqual(AO.bucket_problems(cfg, Bucket()), [])
+
+
+
+class TestRegen(Base):
+    """DD-328: an object the owner restored from soft delete has a new generation; regen checks
+    it and records old -> new (OD-D499, OD-D500); every read of the bucket follows it."""
+
+    def tamper(self, obj, gen, change):
+        """Change the fake bucket's record of obj#gen (or its bytes); returns the undo."""
+        p = os.path.join(self.sb.gcs, "objects.json")
+        with open(p) as f:
+            keep = f.read()
+        data = os.path.join(self.sb.gcs, "data", gen)
+        with open(data, "rb") as f:
+            kept_bytes = f.read()
+        db = json.loads(keep)
+        (o,) = [x for x in db["objects"] if x["name"] == obj and x["generation"] == gen]
+        change(o, data)
+        with open(p, "w") as f:
+            json.dump(db, f)
+
+        def undo():
+            with open(p, "w") as f:
+                f.write(keep)
+            with open(data, "wb") as f:
+                f.write(kept_bytes)
+        return undo
+
+    def test_every_check_refuses_and_records_nothing(self):
+        sb = self.sb
+        sb.to_verified(deep="none")
+        st = sb.state()
+        part = st["parts"][-1]
+        obj, old = part["object"], part["generation"]
+        rc, out = sb.run("regen", "--object", "v1/no/such/object", "--old", "1", ok=False)
+        self.assertIn("not an object the tool recorded", out)
+        rc, out = sb.run("regen", "--object", obj, "--old", old, ok=False)
+        self.assertIn(f"{obj}#{old} is still there: nothing to map", out)
+        new = sb.delete_and_restore(obj, old)
+        rc, out = sb.run("regen", "--object", obj, "--old", "1", ok=False)
+        self.assertIn(f"1 is not its current generation ({old}", out)
+
+        def flip(o, data):
+            with open(data, "rb") as f:
+                b = bytearray(f.read())
+            b[-1] ^= 0xFF
+            with open(data, "wb") as f:
+                f.write(b)
+        zero16 = base64.b64encode(bytes(16)).decode()
+        for change, want in (
+                (lambda o, d: o.update(size=o["size"] + 1), "size"),
+                (lambda o, d: o.update(md5=zero16), "MD5"),
+                (lambda o, d: o.update(crc32c="AAAAAA=="), "CRC32C"),
+                (lambda o, d: o["meta"].update(sha256="0" * 64), "sha256 metadata"),
+                (lambda o, d: o["meta"].update(attempt="20000101T000000Z"), "attempt metadata"),
+                (lambda o, d: o["meta"].update({"plan-sha256": "0" * 64}),
+                 "plan-sha256 metadata"),
+                (lambda o, d: o.update(storage_class="STANDARD"), "storage class STANDARD"),
+                (lambda o, d: o.update(component_count=2), "a composite object"),
+                (flip, f"V3 {obj}#{new}: read back")):
+            undo = self.tamper(obj, new, change)
+            rc, out = sb.run("regen", "--object", obj, "--old", old, ok=False)
+            self.assertIn("not mapped, nothing was recorded", out)
+            self.assertIn(want, out)
+            undo()
+        # every check passes: the batch is verified, so the owner approves first (OD-D499)
+        rc, out = sb.run("regen", "--object", obj, "--old", old, ok=None)
+        self.assertEqual(rc, 3, out)
+        self.assertIn("needs the owner's approval", out)
+
+        def other_new(block):
+            block["objects"][0]["new_generation"] = old
+
+        def other_sha(block):
+            block["objects"][0]["sha256"] = "0" * 64
+        for path, want in ((sb.gen_approval(tamper=other_new), "does not bind"),
+                           (sb.gen_approval(tamper=other_sha), "does not bind"),
+                           (sb.approval(), "no 'casxi.archive-offload.generation-approval.v1'")):
+            rc, out = sb.run("regen", "--object", obj, "--old", old, "--approval", path, ok=False)
+            self.assertIn(want, out)
+        self.assertEqual(sb.generations(), [])
+        refused = [e for e in AO.read_jsonl(os.path.join(sb.sdir, "log", "events.jsonl"))
+                   if e["event"] == "regen-refused"]
+        self.assertEqual(len(refused), 10)
+        self.assertEqual(sb.state()["parts"], st["parts"])
+
+    def test_an_offloaded_batch_is_mapped_at_once_and_every_read_follows(self):
+        sb = self.sb
+        sb.to_verified(deep="none")
+        sb.run("run", "--approval", sb.approval())
+        st = sb.state()
+        plan, entries = AO.load_plan(sb.cfg(), st)
+        e = next(x for x in entries if x["p"] == "evidence/data/p1.bin")
+        part = st["parts"][e["part"]]
+        obj, g0 = part["object"], part["generation"]
+        sb.run("audit", "--local")
+        g1 = sb.delete_and_restore(obj, g0)
+        rc, out = sb.run("restore", "--batch", KEY, "--path", "evidence/data/p1.bin", ok=False)
+        self.assertIn(f"live generation {g1}", out)
+        # offloaded: recorded after the checks, the owner told afterwards (OD-D499)
+        rc, out = sb.run("regen", "--object", obj, "--old", g0)
+        self.assertIn("tell the owner now", out)
+        # lost and restored again: a chain g0 -> g1 -> g2
+        g2 = sb.delete_and_restore(obj, g1)
+        rc, out = sb.run("regen", "--object", obj, "--old", g0, ok=False)
+        self.assertIn(f"{g0} is not its current generation ({g1}", out)
+        sb.run("regen", "--object", obj, "--old", g1)
+        self.assertEqual([(x["old"], x["new"]) for x in sb.generations()], [(g0, g1), (g1, g2)])
+        self.assertEqual(sb.stub_generations(), [(obj, g0, g1), (obj, g1, g2)])
+        # the stub's files are not rewritten (OD-D500)
+        sb.run("audit", "--local")
+        rc, out = sb.run("where", f"archives/disk-cleanup/{BATCH}/evidence/data/p1.bin")
+        self.assertIn(f"{obj}#{g2}", out)
+        rc, out = sb.run("restore", "--batch", KEY, "--path", "evidence/data/p1.bin")
+        dest = out.strip().rsplit(" under ", 1)[1]
+        with open(os.path.join(dest, "evidence/data/p1.bin"), "rb") as f:
+            self.assertEqual(f.read(), sb.files["evidence/data/p1.bin"])
+        sb.run("audit", "--remote")
+        rc, out = sb.run("gc-report")
+        self.assertNotIn("gcloud storage rm", out)
+        # the receipt object, named only by the stub's log: the stub's copy of the mapping is
+        # enough once the state file and the state directory's log are gone
+        r0 = st["receipt"]["generation"]
+        sb.delete_and_restore(st["receipt"]["object"], r0)
+        sb.run("regen", "--object", st["receipt"]["object"], "--old", r0)
+        os.unlink(os.path.join(sb.sdir, "state", AO.keyfs(KEY) + ".json"))
+        os.unlink(os.path.join(sb.sdir, "log", "generations.jsonl"))
+        rc, out = sb.run("audit", "--remote")
+        self.assertIn(" 0 problems", out)
+
+    def test_after_the_stub_the_owner_approves_and_an_unapproved_mapping_is_not_followed(self):
+        sb = self.sb
+        sb.to_verified(deep="none")
+        sb.run("run", "--approval", sb.approval(), "--until", "stub")
+        st = sb.state()
+        self.assertEqual(st["state"], "stubbed")
+        obj, old = st["index"]["object"], st["index"]["generation"]
+        new = sb.delete_and_restore(obj, old)
+        rc, out = sb.run("run", "--batch", KEY, ok=False)
+        self.assertIn("freeze check failed", out)
+        self.assertIn(f"live generation {new}", out)
+        # a mapping written by hand, without the owner's approval, is not followed
+        log = os.path.join(sb.sdir, "log", "generations.jsonl")
+        AO.append_jsonl(log, {"event": "generation", "object": obj, "old": old, "new": new,
+                              "batch": KEY, "attempt": st["attempt"], "approval": None})
+        rc, out = sb.run("run", "--batch", KEY, ok=False)
+        self.assertIn(f"generation {old} is mapped to {new} without the owner's approval", out)
+        self.assertTrue(os.path.exists(os.path.join(sb.batch_dir(), "evidence/data/p1.bin")))
+        os.unlink(log)
+        rc, out = sb.run("regen", "--object", obj, "--old", old, ok=None)
+        self.assertEqual(rc, 3, out)
+        sb.run("regen", "--object", obj, "--old", old, "--approval", sb.gen_approval())
+        self.assertEqual(sb.stub_generations(), [(obj, old, new)])
+        sb.run("run", "--batch", KEY)
+        self.assertEqual(sb.state()["state"], "offloaded")
+        self.assertFalse(os.path.exists(os.path.join(sb.batch_dir(), "evidence/data/p1.bin")))
+
+    def test_an_unverified_attempt_is_refused_a_void_one_and_meta_are_mapped(self):
+        sb = self.sb
+        sb.make_batch()
+        sb.run("plan", "--batch", KEY)
+        sb.run("run", "--batch", KEY, "--until", "upload")
+        self.assertEqual(sb.state()["state"], "uploaded")
+        part = sb.state()["parts"][0]
+        obj, old = part["object"], part["generation"]
+        new = sb.delete_and_restore(obj, old)
+        rc, out = sb.run("regen", "--object", obj, "--old", old, ok=False)
+        self.assertIn("its attempt was not verified; plan again", out)
+        sb.run("plan", "--batch", KEY)
+        self.assertEqual(sb.state()["history"][-1]["status"], "abandoned")
+        rc, out = sb.run("gc-report")
+        self.assertNotIn(f"{obj}#", out)
+        # a closed attempt: recorded at once, gc-report prints the new generation
+        sb.run("regen", "--object", obj, "--old", old)
+        rc, out = sb.run("gc-report")
+        self.assertIn(f"{obj}#{new}'  # {KEY} attempt", out)
+        self.assertIn(f"recorded as #{old}, mapped by regen", out)
+        # a _meta object
+        m = AO.read_jsonl(os.path.join(sb.sdir, "log", "meta-objects.jsonl"))[0]
+        mnew = sb.delete_and_restore(m["object"], m["generation"])
+        rc, out = sb.run("audit", "--remote", ok=False)
+        self.assertIn(f"_meta: {m['object']}#{m['generation']} is not there (live generation "
+                      f"{mnew}", out)
+        sb.run("regen", "--object", m["object"], "--old", m["generation"])
+        sb.run("audit", "--remote")
+
+
+class TestGenMap(unittest.TestCase):
+    def test_follow_chain_conflict_cycle_and_approval(self):
+        def line(o, a, b, approval=None):
+            return {"event": "generation", "object": o, "old": a, "new": b, "approval": approval}
+        m = AO.GenMap([line("o", "1", "2"), line("o", "2", "3"), line("o", "1", "2"),
+                       line("p", "1", "9", {"sha256": "x"})])
+        self.assertEqual(m.chain("o", "1"), ["1", "2", "3"])
+        self.assertEqual(m.follow("o", 2)[0], "3")
+        self.assertEqual(m.follow("o", "7"), ("7", []))
+        self.assertTrue(AO.unapproved(m.follow("o", "1")[1]))
+        self.assertFalse(AO.unapproved(m.follow("p", "1")[1]))
+        with self.assertRaisesRegex(AO.Fail, "mapped to both 2 and 4"):
+            AO.GenMap([line("o", "1", "2"), line("o", "1", "4")])
+        with self.assertRaisesRegex(AO.Fail, "cycle"):
+            AO.GenMap([line("o", "1", "2"), line("o", "2", "1")]).follow("o", "1")
 
 
 if __name__ == "__main__":
