@@ -9,6 +9,7 @@ Run from tools/archive-offload/ through the lock (README.md, Tests):
 
 import base64
 import contextlib
+import gc
 import gzip
 import hashlib
 import importlib.util
@@ -23,6 +24,7 @@ import tarfile
 import tempfile
 import time
 import unittest
+import warnings
 from unittest import mock
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -98,8 +100,10 @@ class Sandbox:
     tool's state directory, a fake gcloud, a fake heavy.sh, age keys, notes that cite the
     batch and a git repository with an origin."""
 
-    def __init__(self, testcase, **cfg_over):
+    def __init__(self, testcase, root_via_link=False, **cfg_over):
         self.tc = testcase
+        # repository_root through the link, as ~/Documents/Repository is on the Mac (DD-327)
+        self.root_via_link = root_via_link
         self.S = os.path.realpath(tempfile.mkdtemp(prefix="ao-"))
         os.chmod(self.S, 0o700)
         self.repo = os.path.join(self.S, "repo")
@@ -181,11 +185,12 @@ exec "$@"
 
     def write_config(self):
         o = dict(part_max_mib=1, part_max_members=6, min_payload_mib=0, k3_path_mib=1,
-                 min_age_days=0, crc32c="true", deep_sample_parts=3, short_max_files=50000)
+                 min_age_days=0, crc32c="true", deep_sample_parts=3, short_max_files=50000,
+                 retention_field="")
         o.update(self.cfg_over)
         text = f"""schema = 1
 [paths]
-repository_root = "{self.repo}"
+repository_root = "{self.link if self.root_via_link else self.repo}"
 volume_link = "{self.link}"
 volume_target = "{self.repo}"
 volume_mount = "{VOLUME}"
@@ -203,7 +208,7 @@ service_account = "{SA}"
 prefix = "v1"
 storage_class = "ARCHIVE"
 soft_delete_seconds = 7776000
-retention_field = ""
+retention_field = "{o['retention_field']}"
 bucket_iam = [
   {{ role = "roles/storage.legacyBucketOwner", members = ["projectOwner:test-project"] }},
   {{ role = "roles/storage.objectCreator", members = ["serviceAccount:{SA}"] }},
@@ -2093,6 +2098,189 @@ class TestBucketIam(Base):
         rc, out = sb.run("doctor", ok=None)
         self.assertIn(f"gcloud iam roles describe archiveOffloadBucketReader "
                       f"--project=test-project", out)
+
+
+
+class TestRootThroughALink(Base):
+    """DD-327: the state directory and the archives reached through a link on the path, as
+    paths.repository_root (~/Documents/Repository) is on the Mac. DirChain opens its root with
+    O_NOFOLLOW_ANY, which refuses a link anywhere on the path."""
+
+    sandbox_options = {"root_via_link": True}
+
+    def test_the_state_directory_is_reached_through_the_link(self):
+        cfg = self.sb.cfg()
+        self.assertTrue(cfg.state.startswith(self.sb.link + "/"), cfg.state)
+        self.assertNotEqual(os.path.realpath(cfg.state), cfg.state)
+
+    def test_selftest_local(self):
+        sb = self.sb
+        rc, out = sb.run("selftest")
+        self.assertIn("ok    pack and V1 round trip", out)
+        self.assertIn("ok    restore with the tool's extractor", out)
+        self.assertNotIn("FAIL", out)
+        work = os.path.join(sb.sdir, "work")
+        self.assertEqual([n for n in os.listdir(work) if n.startswith("selftest-")], [])
+
+    def test_a_batch_goes_through_every_step_that_opens_directories_without_links(self):
+        """plan (scan_batch, read_rel), pack, the deep check (compare_tree), the freeze check,
+        the removal and rmdir, an in-place restore and pin (Extractor): every root they open
+        is a batch's real path (batch_real) or below it."""
+        sb = self.sb
+        sb.to_verified(deep="all")
+        sb.run("run", "--approval", sb.approval())
+        self.assertEqual(sb.state()["state"], "offloaded")
+        root = sb.batch_dir()
+        self.assertFalse(os.path.lexists(os.path.join(root, "evidence/data")))  # rmdir
+        sb.run("pin", f"archives/disk-cleanup/{BATCH}/evidence/data/p1.bin")
+        with open(os.path.join(root, "evidence/data/p1.bin"), "rb") as f:
+            self.assertEqual(f.read(), sb.files["evidence/data/p1.bin"])
+        sb.run("audit", "--local")
+
+
+class TestPipesAreClosed(Base):
+    """DD-318: the parent's ends of a child's pipes are closed once it has exited."""
+
+    def test_finish_closes_stdout_and_stderr(self):
+        p = AO.start([sys.executable, "-I", "-c",
+                      "import sys; print('out'); print('err', file=sys.stderr)"],
+                     stdout=subprocess.PIPE)
+        self.assertEqual(p.stdout.read(), b"out\n")
+        rc, err = AO.finish(p)
+        self.assertEqual((rc, err), (0, "err"))
+        self.assertTrue(p.stdout.closed)
+        self.assertTrue(p.stderr.closed)
+
+    def test_kill_quietly_closes_every_pipe(self):
+        p = AO.start(["/bin/sleep", "30"], stdin=subprocess.PIPE, stdout=subprocess.PIPE)
+        AO.kill_quietly(p)
+        self.assertIsNotNone(p.returncode)
+        self.assertTrue(p.stdin.closed and p.stdout.closed and p.stderr.closed)
+
+    def test_selftest_remote_in_process_leaves_no_pipe_to_the_collector(self):
+        """The symptom: read-backs (gcloud storage cat through start and finish) left their
+        pipes unclosed, and the in-process tests printed ResourceWarning."""
+        cfg = self.sb.cfg()
+        AO.preflight(cfg)
+        with warnings.catch_warnings(record=True) as caught:
+            warnings.simplefilter("always", ResourceWarning)
+            with contextlib.redirect_stdout(io.StringIO()):
+                ok = AO.selftest_remote(cfg)
+            gc.collect()
+        self.assertTrue(ok)
+        self.assertEqual([str(w.message) for w in caught
+                          if issubclass(w.category, ResourceWarning)], [])
+
+
+class TestBadLogLine(Base):
+    """DD-319: a JSON Lines log whose line is not a JSON object stops the command with the
+    file, the line, its first byte and the way on; nothing is changed or skipped."""
+
+    def write(self, data):
+        p = os.path.join(self.sb.S, "log.jsonl")
+        with open(p, "wb") as f:
+            f.write(data)
+        return p
+
+    def test_a_cut_off_last_line_is_named_with_the_byte_to_cut_at(self):
+        good = b'{"a":1}\n\n{"b":2}\n'
+        data = good + b'{"p":"evidence/da'
+        p = self.write(data)
+        with self.assertRaises(AO.Fail) as cm:
+            AO.read_jsonl(p)
+        self.assertIsInstance(cm.exception, ValueError)
+        msg = str(cm.exception)
+        self.assertIn(f"{p}: line 4 (from byte {len(good)}) is not a JSON object and has no "
+                      "newline at its end", msg)
+        self.assertIn(f"head -c {len(good)}", msg)
+        self.assertIn("RECOVERY.md, A half-written log line", msg)
+        with open(p, "rb") as f:
+            self.assertEqual(f.read(), data)  # never repaired here
+
+    def test_a_bad_line_that_is_not_the_last_says_tell_the_owner(self):
+        for data in (b'{"a":1}\n{"p":"x{"time":"t"}\n{"b":2}\n', b'{"a":1}\n[1]\n',
+                     b'{"a":1}\n\xff\xfe\n'):
+            p = self.write(data)
+            with self.assertRaises(AO.BadLogLine) as cm:
+                AO.read_jsonl(p)
+            self.assertIn(f"{p}: line 2 (from byte 8) is not a JSON object. Nothing was "
+                          "changed. It is not a cut-off last line: keep the file as it is and "
+                          "tell the owner", str(cm.exception))
+            self.assertNotIn("head -c", str(cm.exception))
+
+    def test_whole_lines_are_read_as_before(self):
+        self.assertEqual(AO.read_jsonl(self.write(b'{"a":1}\n\n{"b":2}')),
+                         [{"a": 1}, {"b": 2}])
+        self.assertEqual(AO.read_jsonl(os.path.join(self.sb.S, "missing.jsonl")), [])
+
+    def test_a_cut_off_stub_line_stops_the_run_and_the_recovery_recipe_works(self):
+        """The stub's events.jsonl ends with half a line: run stops before it removes anything
+        and names the line; audit --remote reports it; the RECOVERY.md recipe, run as written,
+        lets the removal go on."""
+        sb = self.sb
+        sb.to_verified(deep="none")
+        sb.run("run", "--approval", sb.approval(), "--until", "stub")
+        od = os.path.join(sb.batch_dir(), "offload")
+        events = os.path.join(od, "events.jsonl")
+        size = os.path.getsize(events)
+        with open(events, "ab") as f:
+            f.write(b'{"time":"2026-12-12T00:00:00Z","event":"remo')
+        rc, out = sb.run("run", "--batch", KEY, ok=False)
+        self.assertIn(f"offload/events.jsonl: line 2 (from byte {size}) is not a JSON object "
+                      "and has no newline at its end", out)
+        self.assertNotIn("Traceback", out)
+        self.assertTrue(os.path.exists(os.path.join(sb.batch_dir(), "evidence/data/p1.bin")))
+        self.assertEqual(AO.read_jsonl(os.path.join(od, "deleted.jsonl")), [])
+        self.assertEqual(sb.state()["state"], "stubbed")
+        rc, out = sb.run("audit", "--remote", ok=False)
+        self.assertIn(f"{KEY}: offload/events.jsonl cannot be read: ", out)
+        # RECOVERY.md, A half-written log line
+        r = subprocess.run(["/bin/sh", "-c",
+                            f'cd "{od}" && cp -p events.jsonl events.jsonl.cut-20261212T000000Z '
+                            f'&& head -c {size} events.jsonl.cut-20261212T000000Z > '
+                            'events.jsonl.new && chmod 600 events.jsonl.new && '
+                            'mv events.jsonl.new events.jsonl'], capture_output=True)
+        self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertEqual(os.path.getsize(events), size)
+        self.assertEqual(stat.S_IMODE(os.stat(events).st_mode), 0o600)
+        sb.run("run", "--batch", KEY)
+        self.assertEqual(sb.state()["state"], "offloaded")
+        sb.run("audit", "--remote")
+
+
+class TestRetentionField(Base):
+    """OD-D498: [gcs] retention_field names the field wave 0 read (item 0.7); the tool reads the
+    bucket the same way."""
+
+    sandbox_options = {"retention_field": "per_object_retention"}
+
+    def test_the_configured_field_is_read(self):
+        sb = self.sb
+        sb.write_bucket(object_retention=None, per_object_retention={"mode": "Enabled"})
+        cfg = sb.cfg()
+        self.assertEqual(AO.bucket_problems(cfg, AO.GCS(cfg)), [])
+        sb.write_bucket(per_object_retention={"mode": "Disabled"})
+        (prob,) = AO.bucket_problems(cfg, AO.GCS(cfg))
+        self.assertIn("per-object retention is not shown as enabled (fields "
+                      "['per_object_retention']", prob)
+
+    def test_the_shipped_configuration_names_the_field_wave_0_read(self):
+        cfg = AO.Config(AO.default_config_path())
+        self.assertEqual(cfg.gcs["retention_field"], "per_object_retention")
+        # the bucket as wave 0 described it (deploy/w0/05-bucket-describe.json, the fields the
+        # check reads) and the policy the configuration asserts
+        described = {"default_storage_class": "ARCHIVE",
+                     "per_object_retention": {"mode": "Enabled"},
+                     "soft_delete_policy": {"retentionDurationSeconds": "7776000"}}
+        policy = {"bindings": [dict(b) for b in cfg.gcs["bucket_iam"]]}
+
+        class Bucket:
+            def bucket_describe(self):
+                return described
+
+            def bucket_iam(self):
+                return policy
+        self.assertEqual(AO.bucket_problems(cfg, Bucket()), [])
 
 
 if __name__ == "__main__":

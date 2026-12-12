@@ -40,7 +40,7 @@ if sys.version_info < (3, 12):  # pragma: no cover - checked before anything els
 
 import tomllib  # noqa: E402  (after the version check)
 
-VERSION = "1.0.0"
+VERSION = "1.0.1"
 TOOL_ID = "archive-offload/" + VERSION
 SCRIPT = os.path.realpath(__file__)
 HERE = os.path.dirname(SCRIPT)
@@ -95,6 +95,11 @@ class VerifyFailed(Fail):
     """A read-back or deep check found different bytes: before the approval the attempt is void
     (failed_verify), its objects go to gc-report (plan again); after it the attempt stays
     approved (README.md, States)."""
+
+
+class BadLogLine(Fail, ValueError):
+    """A line of a JSON Lines log that is not a JSON object (read_jsonl). Also a ValueError,
+    so the callers that report an unreadable log as a problem (audit) still do."""
 
 
 # ------------------------------------------------------------------------ small helpers
@@ -213,11 +218,44 @@ def append_jsonl(path: str, rec: dict, sync: bool = True) -> None:
 
 
 def read_jsonl(path: str) -> list[dict]:
+    """Every line a JSON object (append_jsonl writes each whole, newline included). A line
+    that is not one stops the caller with the file, the line, its first byte and what to do;
+    nothing is changed here, nothing is skipped (RECOVERY.md, A half-written log line)."""
     try:
         with open(path, "rb") as f:
-            return [json.loads(line) for line in f if line.strip()]
+            data = f.read()
     except FileNotFoundError:
         return []
+    out = []
+    pos = n = 0
+    while pos < len(data):
+        end = data.find(b"\n", pos)
+        last = end < 0
+        line = data[pos:] if last else data[pos:end]
+        n += 1
+        if line.strip():
+            try:
+                rec = json.loads(line)
+            except ValueError:  # JSONDecodeError, UnicodeDecodeError
+                rec = None
+            if not isinstance(rec, dict):
+                raise BadLogLine(bad_line_message(path, n, pos, last))
+            out.append(rec)
+        if last:
+            break
+        pos = end + 1
+    return out
+
+
+def bad_line_message(path: str, n: int, pos: int, last: bool) -> str:
+    where = f"{path}: line {n} (from byte {pos}) is not a JSON object"
+    if last:
+        return (f"{where} and has no newline at its end: a write was cut off (a crash or a "
+                "power loss). Nothing was changed. Keep a copy of the file, cut it to its first "
+                f"{pos} bytes (head -c {pos}), then run again (RECOVERY.md, A half-written log "
+                "line)")
+    return (f"{where}. Nothing was changed. It is not a cut-off last line: keep the file as it "
+            "is and tell the owner (RECOVERY.md, A half-written log line)")
 
 
 def gzip_bytes(data: bytes) -> bytes:
@@ -243,10 +281,20 @@ def start(cmd: list[str], *, stdin=None, stdout=None, env=None, cwd=None) -> sub
     return p
 
 
+def close_pipes(p: subprocess.Popen, stdin: bool = False) -> None:
+    """Close the parent's ends of the child's pipes once it has exited and its output has been
+    read (DD-318: otherwise they are left to the garbage collector); stdin too after a kill."""
+    for f in ((p.stdin,) if stdin else ()) + (p.stdout, p.stderr):
+        if f is not None:
+            with contextlib.suppress(OSError, ValueError):
+                f.close()
+
+
 def finish(p: subprocess.Popen) -> tuple[int, str]:
     rc = p.wait()
     t, buf = p._ao_err  # type: ignore[attr-defined]
     t.join()
+    close_pipes(p)
     return rc, (buf[0] if buf else b"").decode("utf-8", "replace").strip()
 
 
@@ -259,6 +307,10 @@ def kill_quietly(*procs) -> None:
                 p.kill()
         with contextlib.suppress(Exception):
             p.wait(timeout=30)
+            err = getattr(p, "_ao_err", None)
+            if err is not None:
+                err[0].join(timeout=30)
+            close_pipes(p, stdin=True)
 
 
 class HashReader:
@@ -555,6 +607,15 @@ def batch_real(cfg: Config, key: str) -> str:
     return p
 
 
+def real_on_volume(cfg: Config, path: str) -> str:
+    """A directory's real path, with no link left on it (DirChain opens its root with
+    O_NOFOLLOW_ANY), on the volume."""
+    p = os.path.realpath(path)
+    if not p.startswith(cfg.volume_target + "/"):
+        raise Fail(f"{path} resolves outside {cfg.volume_target}: {p}")
+    return p
+
+
 def object_prefix(cfg: Config, key: str, attempt: str) -> str:
     cat, name = parse_key(cfg, key)
     return f"{cfg.gcs['prefix']}/{cfg.group}/{cat}/{name}/{attempt}"
@@ -712,11 +773,12 @@ def run_inner(cfg: Config, step: str, argv: list[str], *, short: bool,
     env = {k: v for k, v in os.environ.items() if k != "HEAVY_NESTED"}
     p = subprocess.Popen(cmd, pass_fds=fds, stderr=subprocess.PIPE, env=env)
     lines = []
-    for raw in p.stderr:
-        line = raw.decode("utf-8", "replace")
-        sys.stderr.write(line)
-        sys.stderr.flush()
-        lines.append(line)
+    with p.stderr:
+        for raw in p.stderr:
+            line = raw.decode("utf-8", "replace")
+            sys.stderr.write(line)
+            sys.stderr.flush()
+            lines.append(line)
     rc = p.wait()
     if rc == 125 and any(HEAVY_NOT_RUN in ln for ln in lines):
         raise HeavyNotRun(f"heavy.sh did not run '{step}' (exit 125, nothing was done). Fix the "
@@ -4502,6 +4564,11 @@ def cmd_selftest(cfg: Config, args) -> int:
     os.makedirs(work, mode=0o700)
     ok = True
     try:
+        # DirChain opens the synthetic batch with O_NOFOLLOW_ANY, which refuses a link anywhere
+        # on its path, and the state directory is reached through ~/Documents/Repository, a
+        # link: work below the real path, as a real batch is opened at its real path
+        # (batch_real; DD-327)
+        work = real_on_volume(cfg, work)
         name = "20000101T000000Z-selftest"
         root = os.path.join(work, name)
         make_synthetic_batch(root)
