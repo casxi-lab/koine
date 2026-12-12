@@ -17,6 +17,7 @@ import io
 import json
 import os
 import shutil
+import signal
 import stat
 import subprocess
 import sys
@@ -2227,7 +2228,8 @@ class TestRootThroughALink(Base):
 
 
 class TestPipesAreClosed(Base):
-    """DD-318: the parent's ends of a child's pipes are closed once it has exited."""
+    """DD-318: finish closes the parent's ends of a child's pipes once it has exited;
+    kill_quietly, on error paths, only kills and reaps."""
 
     def test_finish_closes_stdout_and_stderr(self):
         p = AO.start([sys.executable, "-I", "-c",
@@ -2239,11 +2241,35 @@ class TestPipesAreClosed(Base):
         self.assertTrue(p.stdout.closed)
         self.assertTrue(p.stderr.closed)
 
-    def test_kill_quietly_closes_every_pipe(self):
+    @staticmethod
+    def close_after_kill(p):
+        p._ao_err[0].join(timeout=30)
+        for f in (p.stdin, p.stdout, p.stderr):
+            f.close()
+
+    def test_kill_quietly_kills_and_leaves_the_pipes(self):
         p = AO.start(["/bin/sleep", "30"], stdin=subprocess.PIPE, stdout=subprocess.PIPE)
         AO.kill_quietly(p)
         self.assertIsNotNone(p.returncode)
-        self.assertTrue(p.stdin.closed and p.stdout.closed and p.stderr.closed)
+        self.assertFalse(p.stdin.closed or p.stdout.closed or p.stderr.closed)
+        self.close_after_kill(p)
+
+    def test_kill_quietly_returns_while_a_grandchild_holds_the_pipes(self):
+        """Closing a pipe that the stderr thread still reads waits for that read, and a
+        grandchild holding the pipe keeps it open as long as it lives: kill_quietly must not
+        wait for it."""
+        p = AO.start(["/bin/sh", "-c", "sleep 60 & echo $!; exec sleep 1000"],
+                     stdin=subprocess.PIPE, stdout=subprocess.PIPE)
+        grandchild = int(p.stdout.readline())
+        try:
+            t0 = time.monotonic()
+            AO.kill_quietly(p)
+            self.assertLess(time.monotonic() - t0, 30)
+            self.assertIsNotNone(p.returncode)
+        finally:
+            with contextlib.suppress(ProcessLookupError):
+                os.kill(grandchild, signal.SIGKILL)
+            self.close_after_kill(p)
 
     def test_selftest_remote_in_process_leaves_no_pipe_to_the_collector(self):
         """The symptom: read-backs (gcloud storage cat through start and finish) left their
@@ -2525,6 +2551,64 @@ class TestRegen(Base):
         sb.run("run", "--batch", KEY)
         self.assertEqual(sb.state()["state"], "offloaded")
         self.assertFalse(os.path.exists(os.path.join(sb.batch_dir(), "evidence/data/p1.bin")))
+
+    def test_an_unapproved_mapping_is_refused_at_the_approval_check(self):
+        sb = self.sb
+        sb.to_verified(deep="none")
+        st = sb.state()
+        part = st["parts"][-1]
+        obj, old = part["object"], part["generation"]
+        new = sb.delete_and_restore(obj, old)
+        AO.append_jsonl(os.path.join(sb.sdir, "log", "generations.jsonl"),
+                        {"event": "generation", "object": obj, "old": old, "new": new,
+                         "batch": KEY, "attempt": st["attempt"], "approval": None})
+        rc, out = sb.run("run", "--approval", sb.approval(), ok=False)
+        self.assertIn(f"generation {old} is mapped to {new} without the owner's approval", out)
+        self.assertIn("Restored objects); nothing was written or deleted", out)
+        self.assertNotIn("freeze check failed", out)
+        self.assertEqual(sb.state()["state"], "verified")
+        self.assertFalse(os.path.exists(os.path.join(sb.batch_dir(), "offload")))
+        self.assertFalse(os.path.exists(os.path.join(sb.batch_dir(), "OFFLOADED.md")))
+
+    def test_a_stub_that_no_state_file_holds_needs_the_owner(self):
+        """Whether such a batch's removal is done is not known (OD-D499)."""
+        sb = self.sb
+        sb.to_verified(deep="none")
+        sb.run("run", "--approval", sb.approval())
+        st = sb.state()
+        self.assertEqual(st["state"], "offloaded")
+        part = st["parts"][-1]
+        obj, old = part["object"], part["generation"]
+        os.unlink(os.path.join(sb.sdir, "state", AO.keyfs(KEY) + ".json"))
+        new = sb.delete_and_restore(obj, old)
+        rc, out = sb.run("regen", "--object", obj, "--old", old, ok=None)
+        self.assertEqual(rc, 3, out)
+        self.assertIn("that no state file holds", out)
+        with open(sb.gen_question()) as f:
+            (b,) = json.load(f)["approval_template"]["objects"]
+        self.assertEqual((b["batch"], b["attempt"], b["object"], b["old_generation"],
+                          b["new_generation"]), (KEY, st["attempt"], obj, old, new))
+        self.assertEqual(sb.generations(), [])
+        self.assertEqual(sb.stub_generations(), [])
+
+    def test_an_answer_that_leaves_out_any_binding_is_refused(self):
+        sb = self.sb
+        sb.to_verified(deep="none")
+        sb.run("run", "--approval", sb.approval(), "--until", "stub")
+        part = sb.state()["parts"][-1]
+        obj, old = part["object"], part["generation"]
+        new = sb.delete_and_restore(obj, old)
+        rc, out = sb.run("regen", "--object", obj, "--old", old, ok=None)
+        self.assertEqual(rc, 3, out)
+        for k in AO.GEN_BINDING:
+            path = sb.gen_approval(tamper=lambda b, k=k: b["objects"][0].pop(k))
+            rc, out = sb.run("regen", "--object", obj, "--old", old, "--approval", path,
+                             ok=False)
+            self.assertIn("does not bind", out, k)
+            self.assertEqual(sb.generations(), [], k)
+            self.assertEqual(sb.stub_generations(), [], k)
+        sb.run("regen", "--object", obj, "--old", old, "--approval", sb.gen_approval())
+        self.assertEqual(sb.stub_generations(), [(obj, old, new)])
 
     def test_an_unverified_attempt_is_refused_a_void_one_and_meta_are_mapped(self):
         sb = self.sb

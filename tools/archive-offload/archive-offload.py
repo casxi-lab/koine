@@ -285,10 +285,10 @@ def start(cmd: list[str], *, stdin=None, stdout=None, env=None, cwd=None) -> sub
     return p
 
 
-def close_pipes(p: subprocess.Popen, stdin: bool = False) -> None:
+def close_pipes(p: subprocess.Popen) -> None:
     """Close the parent's ends of the child's pipes once it has exited and its output has been
-    read (DD-318: otherwise they are left to the garbage collector); stdin too after a kill."""
-    for f in ((p.stdin,) if stdin else ()) + (p.stdout, p.stderr):
+    read (DD-318: otherwise they are left to the garbage collector)."""
+    for f in (p.stdout, p.stderr):
         if f is not None:
             with contextlib.suppress(OSError, ValueError):
                 f.close()
@@ -303,6 +303,9 @@ def finish(p: subprocess.Popen) -> tuple[int, str]:
 
 
 def kill_quietly(*procs) -> None:
+    """On an error path: kill and reap, nothing more. The pipes are left to the collector
+    (DD-318 closes them in finish only): closing one that another thread still reads waits
+    for that read, which a grandchild holding the pipe keeps open as long as it lives."""
     for p in procs:
         if p is None:
             continue
@@ -311,10 +314,6 @@ def kill_quietly(*procs) -> None:
                 p.kill()
         with contextlib.suppress(Exception):
             p.wait(timeout=30)
-            err = getattr(p, "_ao_err", None)
-            if err is not None:
-                err[0].join(timeout=30)
-            close_pipes(p, stdin=True)
 
 
 class HashReader:
