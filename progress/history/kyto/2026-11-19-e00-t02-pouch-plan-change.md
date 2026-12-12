@@ -1,7 +1,9 @@
 ---
 kind: plan-change
 date: 2026-11-19
+task: kyto/0.1/E00/T02
 tasks: [kyto/0.1/E00/T02]
+baseline: [koine@4e75e604]
 criteria_reopened:
   - {task: kyto/0.1/E00/T02, after_batch: 1, criteria: [D1, D2, D3, D4]}
 ---

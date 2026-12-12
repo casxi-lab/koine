@@ -1,7 +1,10 @@
 ---
 kind: plan-change
 date: 2026-11-13
+task: kyto/0.1/H00/T02
 tasks: [kyto/0.1/H00/T02]
+baseline: [casxi-build@5bb064f, kyto@227816c]
+absorbs: [MD-15]
 resolves: [MD-15]
 ---
 

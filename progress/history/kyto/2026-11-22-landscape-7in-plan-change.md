@@ -1,7 +1,9 @@
 ---
 kind: plan-change
 date: 2026-11-22
+task: kyto/0.1/E00/T00
 tasks: [kyto/0.1/E00/T00, kyto/0.1/M00/T01]
+baseline: [koine@f9ef3b5a]
 adrs: [ADR-0061]
 ---
 
