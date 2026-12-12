@@ -147,8 +147,10 @@ chmod 600 <file>.new && mv <file>.new <file>
 
 Then run the tool again. The kept copy shows what the lost line began with. The next run
 writes a lost `deleted.jsonl` line again (`"recovered": true`); a lost `pins.jsonl` line is a
-pin that was not recorded: pin that path again. A bad line that is not the last one, or that
-ends with a newline, was not cut off this way: leave the file as it is and tell the owner.
+pin that was not recorded: pin that path again. A lost `generation` line of the stub's
+`events.jsonl` is not written again: copy that line as it is from the tool's
+`<state>/log/generations.jsonl`. A bad line that is not the last one, or that ends with a
+newline, was not cut off this way: leave the file as it is and tell the owner.
 
 ## A full batch
 
