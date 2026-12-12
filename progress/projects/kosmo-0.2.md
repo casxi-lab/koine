@@ -11,9 +11,9 @@
 | ID | 工作状态 | 验证结果 | 说明 |
 | --- | --- | --- | --- |
 | kosmo/0.2/F00 | COMPLETE | PASS | 登记、决策与基座；4 个任务；T00–T03 COMPLETE |
-| kosmo/0.2/F01 | IN PROGRESS | NOT RUN | 锁定面增补与可信核心；5 个任务；T04 IN PROGRESS |
+| kosmo/0.2/F01 | IN PROGRESS | NOT RUN | 锁定面增补与可信核心；5 个任务；T03、T04 IN PROGRESS |
 | kosmo/0.2/F02 | COMPLETE | PASS | 一行编辑的撤销；1 个任务；T00 COMPLETE |
-| kosmo/0.2/F03 | PLANNED | NOT RUN | 弹出层、菜单与对话框；4 个任务 |
+| kosmo/0.2/F03 | IN PROGRESS | NOT RUN | 弹出层、菜单与对话框；4 个任务；T00 IN PROGRESS |
 | kosmo/0.2/F04 | PLANNED | NOT RUN | 命令面板与帧时钟；2 个任务 |
 | kosmo/0.2/F05 | IN PROGRESS | NOT RUN | 跨客户端复制粘贴；2 个任务；T00 COMPLETE |
 | kosmo/0.2/F06 | PLANNED | NOT RUN | 受信呈现与逻辑输出；2 个任务 |
@@ -31,10 +31,10 @@
 | kosmo/0.2/F01/T00 | PLANNED | NOT RUN | 未开工 |
 | kosmo/0.2/F01/T01 | PLANNED | NOT RUN | 未开工 |
 | kosmo/0.2/F01/T02 | PLANNED | NOT RUN | 未开工 |
-| kosmo/0.2/F01/T03 | PLANNED | NOT RUN | 未开工 |
-| kosmo/0.2/F01/T04 | IN PROGRESS | NOT RUN | 已开工（`kosmo-indicator`、`kosmo-capture`；D2 12 项、D3 12 项；批 1 预计 D1–D3，批 2 预计 D4–D5；M，≤3 PR，级 2）；见 [开工记录](../history/kosmo/2026-12-11-f01-t04-start.md) |
+| kosmo/0.2/F01/T03 | IN PROGRESS | NOT RUN | 已开工（D2 冻结 14 项，D3 冻结 5 组 RB，预计 2 批，批 1 推 D1–D3；预算 M，≤3 PR，用 0）；[开工](../history/kosmo/2026-12-11-f01-t03-start.md) |
+| kosmo/0.2/F01/T04 | IN PROGRESS | NOT RUN | 批 1 勾选 D1–D3（D2 12/12、D3 12/12，kosmo#80 → `kosmo@90cf737a`，1/≤3 PR）；批 2 推 D4–D5；[开工](../history/kosmo/2026-12-11-f01-t04-start.md)、[批 1](../history/kosmo/2026-12-11-f01-t04-batch1.md) |
 | kosmo/0.2/F02/T00 | COMPLETE | PASS | 2 批全勾 D1–D6（D2 14/14，E15 500 ms；kosmo#77→`kosmo@31c34e38`、kosmo#79→`kosmo@e7ce8ff5`，2/≤3 PR）；[开工](../history/kosmo/2026-12-10-f02-t00-start.md)、[批 1](../history/kosmo/2026-12-11-f02-t00-batch1.md)、[关闭](../history/kosmo/2026-12-11-f02-t00-close.md) |
-| kosmo/0.2/F03/T00 | PLANNED | NOT RUN | 未开工 |
+| kosmo/0.2/F03/T00 | IN PROGRESS | NOT RUN | 已开工（D1 冻结 N=4、无 0.2 调用者 5 项登 [UD-118](#发现登记)；D2/D3/D4 附表与 W09 零外部依赖方案冻结，批 1 拟交 D2–D3，M/≤4 PR 用 0）；见 [开工记录](../history/kosmo/2026-12-11-f03-t00-start.md) |
 | kosmo/0.2/F03/T01 | PLANNED | NOT RUN | 未开工 |
 | kosmo/0.2/F03/T02 | PLANNED | NOT RUN | 未开工 |
 | kosmo/0.2/F03/T03 | PLANNED | NOT RUN | 未开工；承接 0.1 的 [UD-99](kosmo-0.1.md#发现登记) |
@@ -59,9 +59,9 @@
 
 按 [推进队列](../../plans/kosmo-0.2.md#推进队列) 投影（TS-17），活动位是队列中前 3 个可执行条目，另列活动位之外位次最靠前的 2 个可执行条目。
 
-1. `kosmo/0.2/F03/T00`（活动，未开工）：本批判据待开工记录；剩余预算 M，≤4 PR，用 0。
-2. `kosmo/0.2/F01/T03`（活动，未开工）：本批判据待开工记录；剩余预算 M，≤3 PR，用 0。
-3. `kosmo/0.2/F01/T04`（活动，已开工）：批 1，D1–D3；剩余预算 M，≤3 PR，用 0。
+1. `kosmo/0.2/F03/T00`（活动，已开工）：批 1，D2、D3；剩余预算 M，≤4 PR，用 0。
+2. `kosmo/0.2/F01/T03`（活动，已开工）：批 1，D1–D3；剩余预算 M，≤3 PR，用 0。
+3. `kosmo/0.2/F01/T04`（活动，已开工）：批 2，D4–D5；剩余预算 M，≤3 PR，用 1。
 4. `kosmo/0.2/F01/T00`（可执行，不在活动位）：本批判据待开工记录；剩余预算 M，≤3 PR，用 0。
 5. `kosmo/0.2/F01/T01`（可执行，不在活动位）：本批判据待开工记录；剩余预算 M，≤3 PR，用 0。
 
@@ -90,6 +90,7 @@
 | 编号 | 日期 | 状态 | 来源 | 发现 | 建议归属 | 承接任务 |
 | --- | --- | --- | --- | --- | --- | --- |
 | UD-117 | 2026-12-09 | OPEN | kyto 0.1 线对 0.2 实例化征询的答复（[实例化记录](../history/kosmo/2026-12-09-0.2-instantiation.md#送审与告知)） | （中）kyto 横握产品屏的候选中，补充二的 Focus E70RA-FW1700-N（该部分的起草建议）与 Focus E70GA-I-MW800-CB 都是 1024 × 600 对 154.21 × 85.92 mm，像素宽高比约 1.052:1（`koine@3aa08044:docs/proposals/kyto-screen-landscape.md:887`、`koine@3aa08044:docs/proposals/kyto-screen-landscape.md:912`、`koine@3aa08044:docs/proposals/kyto-screen-landscape.md:1150`）；UD-66 只写了翻盖的两款，横握的选型 ADR（`kyto/0.1/E00/T00` D5）也可能选定非方形像素的屏 | 同 UD-66：目标全集产品屏的部分（S07、S10 的 0.5 横握部分）实例化时纳入或拒绝：端口是否给出物理尺寸或像素宽高比，渲染是否按轴补偿；横握的选型 ADR 若选定非方形像素的屏，交下一次 kosmo 计划变更提前定；kyto 线答应在选型 ADR 合入时告知 | — |
+| UD-118 | 2026-12-11 | OPEN | `kosmo/0.2/F03/T00` 开工记录（[开工](../history/kosmo/2026-12-11-f03-t00-start.md)） | （中）`C01` 其余基础控件中 `Checkbox`（复选框）、`Switch`（开关）、`RadioGroup`（单选组）、`SplitView`（分隔视图）、`KeyHintBar`（键位提示条）以及 `ToggleButton` 子变体与 `List` 虚拟化/多选在 0.2 全部任务中均无用户可见调用者（见 [f03-t00-d1-controls.tsv](../data/kosmo-0.2/f03-t00-d1-controls.tsv)）；按分配规则第 4 条与计划页组织原则不在 0.2 建造 | 经计划变更移至目标全集 0.4/0.5 有首个用户可见调用者的版本（设置页 0.5 `H08`、变量绑定 0.5 `C04`、多区域分屏 0.4/0.5 `W12`/`H02`、产品键盘键位提示 0.4/0.5 `K08`、文件与长列表 0.5 `H13`/`C05`） | — |
 
 ### 已处置
 
