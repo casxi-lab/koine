@@ -7,7 +7,6 @@ kalyx	kalyx/0.2/F01/T01	start	转该线	`koine/0.3/C01/T01` 的 D1 由 kalyx 线
 kalyx	kalyx/0.2/F01/T02	start	转该线	`koine/0.3/C01/T01` 的 D1 由 kalyx 线确认（DD-228）
 kalyx	kalyx/0.2/F03/T00	start	转该线	`koine/0.3/C01/T01` 的 D1 由 kalyx 线确认（DD-228）
 kalyx	kalyx/0.2/F03/T01	start	转该线	`koine/0.3/C01/T01` 的 D1 由 kalyx 线确认（DD-228）
-kalyx	kalyx/0.2/F07/T00	wait	转该线	`koine/0.3/C01/T01` 的 D1 由 kalyx 线确认（DD-228）
 kalyx	kalyx/0.2/V00/T00	start	转该线	`koine/0.3/C01/T01` 的 D1 由 kalyx 线确认（DD-228）
 kalyx	kalyx/0.2/V00/T01	start	转该线	`koine/0.3/C01/T01` 的 D1 由 kalyx 线确认（DD-228）
 kalyx	OD-C07	recorded_in	转该线	`koine/0.3/C01/T01` 的 D1 由 kalyx 线确认（DD-228）
@@ -38,6 +37,7 @@ kalyx	OD-C31	recorded_in	转该线	`koine/0.3/C01/T01` 的 D1 由 kalyx 线确�
 kalyx	OD-C32	recorded_in	转该线	`koine/0.3/C01/T01` 的 D1 由 kalyx 线确认（DD-228）
 kalyx	CD-09	state	转该线	`koine/0.3/C01/T01` 的 D1 由 kalyx 线确认（DD-228）
 kalyx	CD-58	state	转该线	`koine/0.3/C01/T01` 的 D1 由 kalyx 线确认（DD-228）
+kalyx	CD-45	state	转该线	`koine/0.3/C01/T01` 的 D1 由 kalyx 线确认（DD-228）
 koine	koine/0.3/A04/T00	work	照导入	不在 `CONFIRMED_FIELDS`；预留行空闲时页上 PLANNED，台账随开工生效（SR）；活动位怎样读空闲的预留行由批 2 的影子对照核对（DD-228）
 koine	koine/0.3/A05/T03	wait	不确认	导入时不在等待中，不写 `wait.reason`（OD-D285 第 3 题）；之后的等待由写入工具写
 koine	koine/0.3/C00/T00	wait	不确认	导入时不在等待中，不写 `wait.reason`（OD-D285 第 3 题）；之后的等待由写入工具写
