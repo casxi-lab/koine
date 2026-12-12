@@ -5,6 +5,9 @@ task: krepi/0.1/F03/T05
 tasks: [krepi/0.1/F03/T05]
 findings: [KD-358, KD-359]
 resolves: [OD-K71]
+reviews:
+  - {round: 1, role: review, commit: koine@00bbfe78, verdict: changes, sha256: 9d67f84a0f017e2dee5a6e1cf44974aea56c8a9e922019ae4bb884cfbd0e2044}
+  - {round: 1, role: verify, commit: koine@18b0292e, verdict: pass, sha256: 7af7c2b25d19b5cdf87d7fcad876ffb82624a7bdfcc03b89af7cd195a1cbced1}
 ---
 
 # 计划变更记录：krepi/0.1/F03/T05 批 3 中 TC09、TC32 在 CI 的 QEMU 上的读法
@@ -20,7 +23,7 @@ resolves: [OD-K71]
   - 第 2 题要另登的发现与第 1 题合登 KD-358：两者同为 CI 的 QEMU 的局限，承接相同。
   - 复核另查出 `krepi/0.1/F04/T05` D4 同受影响，登 KD-359。
 - 基线：koine@`672da470`；krepi@`dd66251`（只读）。
-- 审查：照 KP“审查”表决定记录一行，本会话起草。复核者（强，对准 `00bbfe78`）结论改后可合并，中 2（R1 D2 的改写要照实写明，R2 漏了 F04/T05 D4）、低 8，都已改入。确认者（轻）的结论写在 PR 中。
+- 审查：照 KP“审查”表决定记录一行，本会话起草。复核者（强，对准 `00bbfe78`）结论改后可合并，中 2（R1 D2 的改写要照实写明，R2 漏了 F04/T05 D4）、低 8，都已改入（`18b0292e`）；确认者（轻，对准 `18b0292e`）CONFIRMED，另报低 1（`reviews` 键未写），补在本提交。
 
 ## 核实
 
