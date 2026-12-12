@@ -40,6 +40,7 @@ Casxi（CASΞ / CΞ）的协调仓库 `casxi-lab/koine`（2026-11-17 由 `casxi-
 | [`progress/history/`](progress/history/) | 已发生的验证与管理记录 |
 | [`templates/`](templates/) | 实际执行时使用的记录模板 |
 | [`tools/heavy/`](tools/heavy/) | 本机共用的重任务锁 heavy.sh、配置、测试与部署说明 |
+| [`tools/archive-offload/`](tools/archive-offload/) | 已完成的清理归档批次外移到 GCS 的工具、配置与测试；用法见 [README](tools/archive-offload/README.md) |
 | [`.github/`](.github/) | CI 工作流与图像资源 |
 
 产品方向以 Rust/AArch64 自研微内核与 BCM2712 平台为基础：开发板为 Raspberry Pi 5 整板与 CM5（Raspberry Pi Compute Module 5），首个产品有横握手持直板与翻盖小本两个形态族，整机都用 CM5 加 kyto 自研载板（[ADR-0039](docs/decisions/0039-kyto-form-families-and-cm5-platform.md)）；CAS/UI 使用普通 Rust `std`，完整应用环境、多核及真实计算并行是必需目标。计划和决策不表示功能已实现；精确结果及限定范围只读项目状态页。
