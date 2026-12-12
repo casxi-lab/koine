@@ -85,7 +85,7 @@
 | krepi/0.1/F02/T02 | PLANNED | NOT RUN | D1–D6 均已勾选；krepi #96 `421c1b5`、#98 `9b0ebad`、#99 `ff01f41`（PR 3/4）；上板整份清单 PASS，作证据；勘误 9 项已处置，KD-315、KD-316 新登记；见 [关闭记录](../../progress/history/krepi/2026-12-02-f02-t02-close.md)、[开工记录](../../progress/history/krepi/2026-12-01-f02-t02-start.md)、[计划变更](../../progress/history/krepi/2026-12-01-f02-t02-plan-change.md) |
 | krepi/0.1/F02/T03 | PLANNED | NOT RUN | Pi 5 判据经 HIL；交付物引用共用判据 FD（[计划变更](../../progress/history/krepi/2026-12-02-findings-cleanup-plan-change.md)） |
 | krepi/0.1/F02/T04 | PLANNED | NOT RUN | D1–D5 均已勾选；krepi #31 `271f80a`（布局文档）、#32 `8fe0bee`（fdt 与 page-tables 两份契约，冻结向量 90、53 项）；KD-10 已删去，KD-103、KD-104 新登记；见 [关闭记录](../../progress/history/krepi/2026-11-10-f02-t04-close.md)、[开工记录](../../progress/history/krepi/2026-11-09-f02-t04-start.md)、[批 1](../../progress/history/krepi/2026-11-09-f02-t04-batch1.md) |
-| krepi/0.1/F02/T05 | PLANNED | NOT RUN | D1–D5 均已勾选；krepi #72 `d8cf185`（PR 1/2）；门 45518874575 VERIFIED，fdt 与 page-tables 为 SCOPED；KD-233、KD-257 已解决；见 [关闭记录](../../progress/history/krepi/2026-11-24-f02-t05-close.md)、[开工记录](../../progress/history/krepi/2026-11-24-f02-t05-start.md) |
+| krepi/0.1/F02/T05 | IN PROGRESS | NOT RUN | D1–D5 均已勾选；krepi #72 `d8cf185`（PR 1/2）；门 45518874575 VERIFIED，fdt 与 page-tables 为 SCOPED；KD-233、KD-257 已解决；见 [关闭记录](../../progress/history/krepi/2026-11-24-f02-t05-close.md)、[开工记录](../../progress/history/krepi/2026-11-24-f02-t05-start.md) |
 
 ### krepi/0.1/F03
 
@@ -149,7 +149,7 @@
 | krepi/0.1/V00/T10 | PLANNED | NOT RUN | 未开工 |
 | krepi/0.1/V00/T11 | PLANNED | NOT RUN | 未开工 |
 | krepi/0.1/V00/T12 | IN PROGRESS | NOT RUN | D1–D3 均已勾选；krepi #55 `177503e`；门 43768038255 VERIFIED，main 推送的收据复核为 CURRENT；KD-188 已解决；见 [关闭记录](../../progress/history/krepi/2026-11-15-v00-t12-close.md)、[开工记录](../../progress/history/krepi/2026-11-15-v00-t12-start.md) |
-| krepi/0.1/V00/T13 | PLANNED | NOT RUN | D1–D4 均已勾选；krepi #67 `852b53a`（PR 1/1，完整门 1/2）；门 45121110608 VERIFIED，main 推送的收据复核为 CURRENT；金丝雀 45127764198 BROKEN at gate（KD-238）；KD-186、KD-190 已解决；见 [关闭记录](../../progress/history/krepi/2026-11-22-v00-t13-close.md)、[开工记录](../../progress/history/krepi/2026-11-22-v00-t13-start.md) |
+| krepi/0.1/V00/T13 | IN PROGRESS | NOT RUN | D1–D4 均已勾选；krepi #67 `852b53a`（PR 1/1，完整门 1/2）；门 45121110608 VERIFIED，main 推送的收据复核为 CURRENT；金丝雀 45127764198 BROKEN at gate（KD-238）；KD-186、KD-190 已解决；见 [关闭记录](../../progress/history/krepi/2026-11-22-v00-t13-close.md)、[开工记录](../../progress/history/krepi/2026-11-22-v00-t13-start.md) |
 | krepi/0.1/V00/T14 | PLANNED | NOT RUN | 没有验收依赖，不在活动位，未写开工记录；承接 KD-212（koine 的 DD-22，ADR-0058 决策 3；[计划变更](../../progress/history/krepi/2026-11-19-v00-t14-plan-change.md)） |
 | krepi/0.1/V00/T15 | PLANNED | NOT RUN | D1–D6 均已勾选；krepi #76 `978ffd8`、#77 `20113b2`、#78 `b5400c9`、#79 `d6d66bd`（PR 4/6，完整门 1/3）；门 46008509468 VERIFIED（合成墙钟 1,492.064 s），main 推送的收据复核为 CURRENT；KD-269、KD-270、KD-274 已解决；见 [关闭记录](../../progress/history/krepi/2026-11-27-v00-t15-close.md)、[开工记录](../../progress/history/krepi/2026-11-26-v00-t15-start.md) |
 | krepi/0.1/V00/T16 | PLANNED | NOT RUN | D1–D5 均已勾选；krepi #84 `bbe9351`（PR 1/2，完整门 1/2）；校准 46162329441 清单 schema 3；门 46165437536 VERIFIED，main 推送的收据复核为 CURRENT；KD-281 已解决；见 [关闭记录](../../progress/history/krepi/2026-11-28-v00-t16-close.md)、[开工记录](../../progress/history/krepi/2026-11-28-v00-t16-start.md) |
@@ -161,8 +161,8 @@
 | ID | 工作状态 | 验证结果 | 说明 |
 | --- | --- | --- | --- |
 | krepi/0.1/V01/T00 | IN PROGRESS | NOT RUN | D1–D6 均已勾选；krepi #57 `16b05ca`、#59 `5a4e1c2`、#60 `1e664ce`、#61 `179b75c`、#62 `5448b88`；184 条陈述全部已证，门 44577607681 VERIFIED（完整门 1/2）；见 [关闭记录](../../progress/history/krepi/2026-11-19-v01-t00-close.md)、[开工记录](../../progress/history/krepi/2026-11-16-v01-t00-start.md) |
-| krepi/0.1/V01/T01 | PLANNED | NOT RUN | D1–D6 均已勾选；krepi #68、#70、#73、#75、#74、#81、#80、#83、#85，main `cb4f31c`（PR 9/9，完整门 3/4）；门 46203001653、46217538298 VERIFIED，main 推送的收据复核为 CURRENT；见 [关闭记录](../../progress/history/krepi/2026-11-28-v01-t01-close.md)、[开工记录](../../progress/history/krepi/2026-11-23-v01-t01-start.md) |
-| krepi/0.1/V01/T02 | PLANNED | NOT RUN | D1–D5 均已勾选；krepi #69 `0699670`、#71 `5ffa296`；184 条陈述全部已证，门 45460535723 VERIFIED（完整门 1/2）；见 [关闭记录](../../progress/history/krepi/2026-11-24-v01-t02-close.md)、[开工记录](../../progress/history/krepi/2026-11-23-v01-t02-start.md) |
+| krepi/0.1/V01/T01 | IN PROGRESS | NOT RUN | D1–D6 均已勾选；krepi #68、#70、#73、#75、#74、#81、#80、#83、#85，main `cb4f31c`（PR 9/9，完整门 3/4）；门 46203001653、46217538298 VERIFIED，main 推送的收据复核为 CURRENT；见 [关闭记录](../../progress/history/krepi/2026-11-28-v01-t01-close.md)、[开工记录](../../progress/history/krepi/2026-11-23-v01-t01-start.md) |
+| krepi/0.1/V01/T02 | IN PROGRESS | NOT RUN | D1–D5 均已勾选；krepi #69 `0699670`、#71 `5ffa296`；184 条陈述全部已证，门 45460535723 VERIFIED（完整门 1/2）；见 [关闭记录](../../progress/history/krepi/2026-11-24-v01-t02-close.md)、[开工记录](../../progress/history/krepi/2026-11-23-v01-t02-start.md) |
 
 ### krepi/0.1/V02
 
