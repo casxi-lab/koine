@@ -46,9 +46,10 @@ selects another configuration (default: `archive-offload.toml` next to the tool)
 | `where QUERY [--glob]` | offline: find a path, a SHA-256 or a prefix of 8+ hex digits in the stub indexes; says whether each hit is on disk or cloud only |
 | `restore --batch KEY (--path P \| --prefix P \| --all) [--dest DIR \| --in-place] [--yes-cost]` | restore from the cloud (default destination `<state>/restore/<UTC>-<key>/`) |
 | `pin archives/<category>/<batch>/<path> [--yes-cost]` | put one file back in place for good; later freeze checks and audits keep it |
-| `audit --local \| --citations \| --remote` | the stub files (`offload/receipt.json`, `offload/index.jsonl.gz`, `offload/SHA256SUMS.gz`, `OFFLOADED.md`, `_OFFLOADED.txt`) against the SHA-256 recorded when the stub was written, and the kept and pinned files against the index; new citations of cloud-only files; every object of the attempts in `uploaded`, `verified` and the approved states by generation, and of the attempt each stub names whatever the state file says (the objects its `offload/receipt.json` binds and the receipt object, which the `stubbed` line of its `offload/events.jsonl` names), the `_meta` objects and the bucket assertions |
+| `audit --local \| --citations \| --remote [--include-test]` | the stub files (`offload/receipt.json`, `offload/index.jsonl.gz`, `offload/SHA256SUMS.gz`, `OFFLOADED.md`, `_OFFLOADED.txt`) against the SHA-256 recorded when the stub was written, and the kept and pinned files against the index; new citations of cloud-only files; every object of the attempts in `uploaded`, `verified` and the approved states at their current generation (following `regen`), and of the attempt each stub names whatever the state file says (the objects its `offload/receipt.json` binds and the receipt object, which the `stubbed` line of its `offload/events.jsonl` names), the `_meta` objects and the bucket assertions; with `--include-test` also the wave-0 test objects (`DEPLOY.md`, wave 0, item 0.13) |
 | `drill [--seed N]` | read back `audit.drill_parts` payload parts, weighted by size, decrypt with the working identity and check every member against the index |
-| `gc-report` | print generation-bound `gcloud storage rm` lines; a session never runs them, only the owner does, with their own login |
+| `gc-report` | print generation-bound `gcloud storage rm` lines (each object at its current generation); a session never runs them, only the owner does, with their own login |
+| `regen --object NAME --old GEN [--approval FILE]` | after the owner restored an object from soft delete: check it and record its new generation ([Restored objects](#restored-objects)) |
 | `selftest [--remote]` | synthetic batch: pack, V1, the tool's restore, the manual recipe under zsh, bash and fish; `--remote` adds the wave-0 bucket checks and times `gcloud storage hash` on a local file of `limits.crc32c_probe_mib` (never uploaded) |
 
 `KEY` is `<group>:<category>/<batch>`, for example
@@ -64,7 +65,8 @@ There is no `seal` command and no separate removal command: removal only happens
 `run --approval`, after the approval check and the freeze check.
 
 Exit codes: 0 done; 1 failure (message on stderr); 2 usage; 3 a batch was held, changed,
-failed, locked by another run or not planned (the message says which). The tool never exits
+failed, locked by another run or not planned, or a mapping `regen` checked needs the owner's
+approval (the message says which). The tool never exits
 125, so heavy.sh's "not run" status cannot be mistaken for it.
 
 ## States
@@ -162,9 +164,11 @@ never removed, and a batch that already has one is held.
 Stub files: `OFFLOADED.md` (Chinese: what moved, the parts table, the restore commands, the
 manual recipe), `offload/receipt.json`, `offload/index.jsonl.gz`, `offload/SHA256SUMS.gz`,
 `offload/events.jsonl` (its `stubbed` line names the receipt object and generation, which the
-receipt, written before its upload, cannot hold), `offload/deleted.jsonl`,
-`offload/pins.jsonl`, and `_OFFLOADED.txt` in each directory that lost cited content. Existing
-files such as `README.md` are never rewritten.
+receipt, written before its upload, cannot hold; its `generation` lines list the attempt's
+objects restored from soft delete with their old and new generation:
+[Restored objects](#restored-objects)), `offload/deleted.jsonl`, `offload/pins.jsonl`, and
+`_OFFLOADED.txt` in each directory that lost cited content. Existing files such as
+`README.md` are never rewritten.
 
 ## The pipeline
 
@@ -199,17 +203,19 @@ files such as `README.md` are never rewritten.
 - **Question**: `<state>/questions/<UTC>-<key>.json`: the summary for the owner and an
   `approval_template` with the bindings.
 - **Approval check** (`run --approval`): the file's bindings must equal the local state item by
-  item, and every bound object must still be there at its generation with its MD5. Then the
-  receipt is uploaded (encrypted) and read back, and the stub is written.
+  item, and every bound object must still be there at its generation (or the one `regen`
+  mapped it to with the owner's approval) with its MD5. Then the receipt is uploaded
+  (encrypted) and read back, and the stub is written.
 - **Freeze check and removal** (heavy.sh, inside the slot, holding the batch lock):
   `recipients.txt` is still the file the attempt was packed for and the working identity opens
   the attempt's encrypted manifest (checked at the approval check too: otherwise the parts may
   open only with the breakglass key); no new entries (Finder's `.DS_Store` and `__pycache__`
   ignored); every entry to remove has the planned lstat; kept files have their hashes; every
-  object is there by generation with its MD5; the bucket assertions hold; no open file, working
-  directory or heavy.sh slot under the batch; citations scanned again (pins honoured). Then
-  each file is checked once more with `fstatat` (dev, ino, size, mtime, ctime, type) and
-  removed with `unlink` relative to its directory fd; a file that differs is kept (see States).
+  object is there by generation (likewise) with its MD5; the bucket assertions hold; no open
+  file, working directory or heavy.sh slot under the batch; citations scanned again (pins
+  honoured). Then each file is checked once more with `fstatat` (dev, ino, size, mtime, ctime,
+  type) and removed with `unlink` relative to its directory fd; a file that differs is kept
+  (see States).
   `offload/deleted.jsonl` is written as it goes (fsync every `limits.fsync_every`), empty
   directories are removed. A crash between an unlink and its log line is recovered on the next
   run (the line is added with `"recovered": true`: the tool removed the file). A file that an
@@ -264,7 +270,8 @@ file cannot be locked. A leftover inner process keeps the lock, so a new run ski
 
 ## Restore
 
-- `restore` reads the stub index offline, fetches only the parts it needs, by generation, and
+- `restore` reads the stub index offline, fetches only the parts it needs, by generation (the
+  receipt's, or the one `regen` mapped it to), and
   checks each part's size and MD5 (described) and ciphertext SHA-256 against the receipt.
   Members are unpacked by the tool itself: absolute paths, `..`, and members leaving
   `<batch>/` are refused; files are written to a temporary file on the same volume, hashed
@@ -280,16 +287,79 @@ file cannot be locked. A leftover inner process keeps the lock, so a new run ski
 - `restore --all --in-place` sets the batch to `restored`; the cloud copy stays and
   `gc-report` never lists it.
 
+## Restored objects
+
+An object the owner restores from soft delete comes back with a new generation and the same
+bytes, size, MD5, CRC32C, storage class and metadata (wave 0, item 0.13). The generation
+recorded at upload stays the object's identity: the state file, the manifest, the receipt, the
+stub, the approval bindings and the deletion set keep it (owner decision OD-D500). `regen`
+records the new generation, and every read of the bucket follows the recorded mappings, one
+after another for an object restored more than once: the approval check, the freeze check, V3,
+V4, `restore`, `where`, `drill`, `audit --remote` and `gc-report`.
+
+`regen --object NAME --old GEN` maps only objects the tool recorded (the attempts in the state
+files, a stub's receipt and receipt object, `log/meta-objects.jsonl`,
+`log/test-objects.jsonl`); `GEN` is the object's current generation as the tool knows it. It
+checks, as the service account, and records nothing if anything differs (the refusal goes to
+`log/events.jsonl`; tell the owner):
+
+- `GEN` is not there any more, and the name has a live generation it never had before;
+- the live object's size, MD5 and CRC32C equal the recorded ones; its `sha256` metadata and the
+  SHA-256 in its name equal the recorded SHA-256 (for a wave-0 test object listed without
+  one, its own `sha256` metadata stands for it); a batch object's `attempt` and `plan-sha256`
+  metadata are its attempt's; ARCHIVE, not composite;
+- then V3 by the new generation: the whole object is read back, and its SHA-256 and length must
+  equal the recorded ones. This decides that the bytes are the same.
+
+Who decides (owner decision OD-D499):
+
+- **The owner**, for the current attempt of a batch that is `verified`, `approved` or `stubbed`
+  or whose removal was partial, and for a stub's attempt that no state file holds. Without
+  `--approval`, `regen` writes `<state>/questions/<UTC>-generation-<key>-<hex>.json` (the
+  readings and an `approval_template`), records nothing and exits 3. The owner's answer file
+  holds the template's block (below); with `--approval FILE` it must bind the batch, the
+  attempt, the object, both generations and the SHA-256 exactly, and its SHA-256, `answer_id`,
+  `number` and `answered_before` go into the mapping. For these batches the approval check and
+  the freeze check follow approved mappings only.
+- **The session**, for `offloaded`, `kept_local` and `restored` batches, closed attempts (their
+  objects are for `gc-report`), `_meta` and wave-0 test objects: recorded after the checks; the
+  session tells the owner afterwards.
+- **Nobody** for an attempt not verified yet (`packed`, `uploaded`): plan again, which closes it
+  as abandoned; then its objects are mapped for `gc-report`. Nor for a name that another upload
+  took (`name_taken`).
+
+The mappings are only appended: every one to `<state>/log/generations.jsonl`, and one of an
+object of a stub's attempt also as a `generation` line to the stub's `offload/events.jsonl`
+(those recorded before the stub is written are copied when it is written). `receipt.json`,
+`OFFLOADED.md` and the index stay as written, with the generations of the upload (owner
+decision OD-D500). A line holds `object`, `old`, `new`, the recorded generation, the SHA-256,
+size, MD5 and CRC32C, the V3 time, the tool and the approval (null when the session recorded
+it). `gc-report` protects every generation an approved attempt's objects had and prints the
+deletes of closed attempts and test objects at their current generation.
+
+```json
+{
+  "answer_id": "...", "number": ["OD-..."], "answered_before": "...",
+  "archive_offload": {
+    "schema": "casxi.archive-offload.generation-approval.v1",
+    "objects": [
+      {"batch": "calculator:disk-cleanup/<batch>", "attempt": "<UTC>", "object": "v1/...",
+       "old_generation": "...", "new_generation": "...", "sha256": "..."}
+    ]
+  }
+}
+```
+
 ## Failures
 
 - **An object is not there** (approval check, freeze check, `audit --remote`, `restore`):
-  nothing is written or removed. Tell the owner now: they restore the generation within the
-  90-day soft-delete period (`gcloud storage restore 'gs://<bucket>/<object>#<generation>'`);
-  then run again. Whether a restored object keeps its generation is checked in wave 0
-  (`DEPLOY.md`); the tool never follows a changed generation: before the approval (the
-  approval check stops and the batch stays `verified`), plan again; after it (`approved` or
-  later, which `plan` refuses), stop and report it to the owner, the attempt stays protected
-  (the object is still found by name and its SHA-256, [`RECOVERY.md`](RECOVERY.md)).
+  nothing is written or removed; the message names the name's live generation, if it has one.
+  Tell the owner now: they restore the generation within the 90-day soft-delete period
+  (`gcloud storage restore 'gs://<bucket>/<object>#<generation>'`). The restored object comes
+  back with a new generation (wave 0, item 0.13), which the tool follows only once `regen` has
+  checked it and recorded the mapping ([Restored objects](#restored-objects)); then run again.
+  The attempt stays as it is meanwhile (the object is still found by name and its SHA-256,
+  [`RECOVERY.md`](RECOVERY.md)).
 - **A bucket assertion fails** (soft delete not 90 days, versioning on, per-object retention
   off, default class, IAM differs from `gcs.bucket_iam`): removal stops; the owner puts the
   setting back.
@@ -348,7 +418,8 @@ State directory (`paths.state_dir`, mode 0700): `bin/` (the installed tool and i
 link), `recipients.txt`, `site.toml`, `state/` (one JSON per batch), `plans/`, `citations/`,
 `questions/`, `locks/`,
 `log/` (`events.jsonl`, `audit.jsonl`, `drills.jsonl`, `meta-objects.jsonl`,
-`test-objects.jsonl`), `work/` (attempts, temporary files, gcloud tracker files), `restore/`.
+`test-objects.jsonl`, `generations.jsonl`), `work/` (attempts, temporary files, gcloud tracker
+files), `restore/`.
 
 ## Bucket layout
 
@@ -364,7 +435,7 @@ Batches are under `v1/<group>/<category>/<batch>/<attempt>/`: `part-NNNN-<sha256
 (`tests/fake_gcloud.py`: create-only, failures exit 1, a wrong `--content-md5` is refused,
 reads by `#generation`, the service account has the rights the bucket policy gives it through
 the predefined roles and the custom reader role, so it cannot delete, the owner can delete and
-restore)
+restore, and a restored object has a new generation)
 and a fake `heavy.sh`; age keys are generated with `age-keygen` inside the test's temporary
 directory. `TMPDIR` must be on the Repository volume. The suite took about 15 minutes on a
 loaded machine, so it runs through heavy.sh without `--short`, from this directory:

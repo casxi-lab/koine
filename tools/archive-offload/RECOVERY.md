@@ -34,16 +34,20 @@ test/<UTC>/...                                self-test objects only
   every download.
 - `<attempt>` is a UTC time. A batch can have several attempts; only some are complete.
 - Objects are written once and never replaced. Read them by generation (`gs://...#<gen>`);
-  the receipt and the manifest list the generation of every object.
+  the receipt and the manifest list the generation every object had when it was uploaded.
 - Custom metadata on each part: `sha256`, `tar-sha256`, `plain-bytes`, `members`, `part`,
   `attempt`, `plan-sha256`, `tool`.
 
 ## Which attempt to use
 
 An attempt is complete when it has a `receipt-*` object and every object its manifest lists is
-still there. Use the latest complete attempt of a batch. If an object was deleted and then
-restored within the soft-delete period, its generation may have changed: find it by name and
-accept it when `shasum -a 256` matches the SHA-256 in the name.
+still there. Use the latest complete attempt of a batch. An object that was deleted and then
+restored within the soft-delete period comes back with a new generation (same bytes and
+metadata; seen in the bucket's first tests): find it by name (`gcloud storage ls -a
+'gs://<bucket>/<name>'` lists its live generation) and use it when `shasum -a 256` matches the
+SHA-256 in the name. The batch's stub on disk lists such objects in `offload/events.jsonl`: each
+line with `"event":"generation"` gives `object`, `old` and `new` (the stub's other files keep
+the generation of the upload).
 
 The manifest is written only after every part was read back and checked; the receipt is written
 only after the owner approved the attempt (to remove the local copy, or to keep it with the
