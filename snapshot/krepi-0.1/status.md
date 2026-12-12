@@ -56,7 +56,7 @@
 | krepi/0.1/F00/T01 | PLANNED | NOT RUN | D1–D6 均已勾选；三仓 PR #2 已合并，main：krepi `786f3f4`、kosmo `d69db12`、kalyx `4bdc6db`；含 2026-11-04 计划变更；见 [关闭记录](../../progress/history/krepi/2026-11-04-f00-t01-close.md)、[开工记录](../../progress/history/krepi/2026-11-04-f00-t01-start.md) |
 | krepi/0.1/F00/T02 | PLANNED | NOT RUN | D1–D6 均已勾选；krepi #6 `80b53df`、kosmo #3 `e603a8b`、kalyx #3 `28b6f50`；三仓规则集已建，探测 PR 被拒；见 [关闭记录](../../progress/history/krepi/2026-11-05-f00-t02-close.md)、[开工记录](../../progress/history/krepi/2026-11-05-f00-t02-start.md) |
 | krepi/0.1/F00/T03 | PLANNED | NOT RUN | D1–D6 均已勾选；krepi #8 `02d9ef4`、#9 `30ef0be`、#11 `93473d1`；QEMU 运行器在 CI 的 QEMU 8.2.2 上通过；见 [关闭记录](../../progress/history/krepi/2026-11-06-f00-t03-close.md)、[开工记录](../../progress/history/krepi/2026-11-05-f00-t03-start.md) |
-| krepi/0.1/F00/T04 | PLANNED | NOT RUN | D1–D6 均已勾选；krepi#88 `dc9fce0`、ktema#5 `f75cafd`、ktema#6 `6653bcb`（PR 3/4）；首次定时运行 PASS、作证据（ktema `36ebb5d`）；KD-302 已解决；夜间 HIL 的固定维护人是负责人，夜间 FAIL、实验台故障、拒绝运行或收据不作证据时登记发现，在下一个工作会话内分派；见 [关闭记录](../../progress/history/krepi/2026-12-01-f00-t04-close.md)、[开工记录](../../progress/history/krepi/2026-11-28-f00-t04-start.md) |
+| krepi/0.1/F00/T04 | IN PROGRESS | NOT RUN | D1–D6 均已勾选；krepi#88 `dc9fce0`、ktema#5 `f75cafd`、ktema#6 `6653bcb`（PR 3/4）；首次定时运行 PASS、作证据（ktema `36ebb5d`）；KD-302 已解决；夜间 HIL 的固定维护人是负责人，夜间 FAIL、实验台故障、拒绝运行或收据不作证据时登记发现，在下一个工作会话内分派；见 [关闭记录](../../progress/history/krepi/2026-12-01-f00-t04-close.md)、[开工记录](../../progress/history/krepi/2026-11-28-f00-t04-start.md) |
 | krepi/0.1/F00/T05 | IN PROGRESS | NOT RUN | D1–D5 均已勾选；krepi #64 `19837a6`；门 44822789089 VERIFIED，main 的 check 44829276808 上传台账，收据复核为 CURRENT；见 [关闭记录](../../progress/history/krepi/2026-11-20-f00-t05-close.md)、[开工记录](../../progress/history/krepi/2026-11-20-f00-t05-start.md) |
 | krepi/0.1/F00/T06 | PLANNED | NOT RUN | D1–D6 均已勾选；krepi #21 `e88909c`、#23 `558a730`、#26 `cbcb10e`、#30 `3d3c62c`；见 [关闭记录](../../progress/history/krepi/2026-11-09-f00-t06-close.md)、[批 3 记录](../../progress/history/krepi/2026-11-09-f00-t06-batch3.md)、[开工记录](../../progress/history/krepi/2026-11-08-f00-t06-start.md) |
 | krepi/0.1/F00/T07 | PLANNED | NOT RUN | D1–D6 均已勾选；三仓已转 public，`main` 改写为根提交：krepi `4eff5f6`、kosmo `d3eb41c`、kalyx `af403dd`（负责人决定，不开 PR）；见 [关闭记录](../../progress/history/krepi/2026-11-04-f00-t07-close.md)、[开工记录](../../progress/history/krepi/2026-11-04-f00-t07-start.md) |
@@ -168,7 +168,7 @@
 
 | ID | 工作状态 | 验证结果 | 说明 |
 | --- | --- | --- | --- |
-| krepi/0.1/V02/T00 | PLANNED | NOT RUN | D1–D6 均已勾选；krepi #89 `bf8437a`（规格）、#92 `edfa3e4`（证明，`krau2`；PR 2/3）；114 条陈述已证，门 46354401095 VERIFIED（完整门 1/2，审查 1/3）；KD-297、KD-298 新登记；见 [关闭记录](../../progress/history/krepi/2026-11-29-v02-t00-close.md)、[批 1 记录](../../progress/history/krepi/2026-11-29-v02-t00-batch1.md)、[开工记录](../../progress/history/krepi/2026-11-29-v02-t00-start.md) |
+| krepi/0.1/V02/T00 | IN PROGRESS | NOT RUN | D1–D6 均已勾选；krepi #89 `bf8437a`（规格）、#92 `edfa3e4`（证明，`krau2`；PR 2/3）；114 条陈述已证，门 46354401095 VERIFIED（完整门 1/2，审查 1/3）；KD-297、KD-298 新登记；见 [关闭记录](../../progress/history/krepi/2026-11-29-v02-t00-close.md)、[批 1 记录](../../progress/history/krepi/2026-11-29-v02-t00-batch1.md)、[开工记录](../../progress/history/krepi/2026-11-29-v02-t00-start.md) |
 | krepi/0.1/V02/T01 | PLANNED | NOT RUN | D1–D6 均已勾选；改名 krepi#107 `11e9791`、陈述 krepi#106 `4429ae5`、证明 krepi#108 `ce40e2f`、登记 krepi#109 `adde591`；门 48740779581 VERIFIED（完整门 1/2），PR 4/4；KD-345 登记即处置；见 [关闭记录](../../progress/history/krepi/2026-12-10-v02-t01-close.md)、[开工记录](../../progress/history/krepi/2026-12-09-v02-t01-start.md) |
 | krepi/0.1/V02/T02 | PLANNED | NOT RUN | 3 批无余量，批 1 为陈述 PR（Lean 驱动与 `lean_exe`）、不勾判据；KD-331 纳入；见 [开工记录](../../progress/history/krepi/2026-12-11-v02-t02-start.md) |
 | krepi/0.1/V02/T03 | PLANNED | NOT RUN | D1–D4 均已勾选；表 CA、DV；计划复核 OD-K64（`krepi-385`）：三行 PR 预算的计划变更由 KD-346 承接，组合道由 KD-347 交 `krepi/0.1/V00/T11`；KD-275、KD-332 RESOLVED；见 [关闭记录](../../progress/history/krepi/2026-12-11-v02-t03-close.md)、[开工记录](../../progress/history/krepi/2026-12-11-v02-t03-start.md) |
@@ -177,14 +177,14 @@
 
 | ID | 工作状态 | 验证结果 | 说明 |
 | --- | --- | --- | --- |
-| krepi/0.1/V03/T00 | PLANNED | NOT RUN | D1–D6 均已勾选；krepi #90 `6da3fcf`（规格）、#91 `b89df74`（证明，`krau2`；PR 2/2）；40 条陈述全部已证，门 46349967193 VERIFIED（完整门 1/2，审查 1/3）；KD-296 新登记；见 [关闭记录](../../progress/history/krepi/2026-11-29-v03-t00-close.md)、[批 1 记录](../../progress/history/krepi/2026-11-29-v03-t00-batch1.md)、[开工记录](../../progress/history/krepi/2026-11-29-v03-t00-start.md) |
+| krepi/0.1/V03/T00 | IN PROGRESS | NOT RUN | D1–D6 均已勾选；krepi #90 `6da3fcf`（规格）、#91 `b89df74`（证明，`krau2`；PR 2/2）；40 条陈述全部已证，门 46349967193 VERIFIED（完整门 1/2，审查 1/3）；KD-296 新登记；见 [关闭记录](../../progress/history/krepi/2026-11-29-v03-t00-close.md)、[批 1 记录](../../progress/history/krepi/2026-11-29-v03-t00-batch1.md)、[开工记录](../../progress/history/krepi/2026-11-29-v03-t00-start.md) |
 | krepi/0.1/V03/T01 | PLANNED | NOT RUN | 未开工；预算改为 ≤4 PR（[计划变更](../../progress/history/krepi/2026-12-11-pr-budgets-plan-change.md)） |
 
 ### krepi/0.1/V04
 
 | ID | 工作状态 | 验证结果 | 说明 |
 | --- | --- | --- | --- |
-| krepi/0.1/V04/T00 | PLANNED | NOT RUN | D1–D6 均已勾选；krepi #93 `ae42cb9`（规格）、#94 `661a67a`（证明，`krau2`；PR 2/3）；129 条陈述已证，门 46558617418 VERIFIED（完整门 1/2，审查 1/3）；KD-300 新登记；见 [关闭记录](../../progress/history/krepi/2026-11-30-v04-t00-close.md)、[批 1 记录](../../progress/history/krepi/2026-11-30-v04-t00-batch1.md)、[开工记录](../../progress/history/krepi/2026-11-29-v04-t00-start.md) |
+| krepi/0.1/V04/T00 | IN PROGRESS | NOT RUN | D1–D6 均已勾选；krepi #93 `ae42cb9`（规格）、#94 `661a67a`（证明，`krau2`；PR 2/3）；129 条陈述已证，门 46558617418 VERIFIED（完整门 1/2，审查 1/3）；KD-300 新登记；见 [关闭记录](../../progress/history/krepi/2026-11-30-v04-t00-close.md)、[批 1 记录](../../progress/history/krepi/2026-11-30-v04-t00-batch1.md)、[开工记录](../../progress/history/krepi/2026-11-29-v04-t00-start.md) |
 | krepi/0.1/V04/T01 | PLANNED | NOT RUN | 未开工 |
 
 ### krepi/0.1/V05
