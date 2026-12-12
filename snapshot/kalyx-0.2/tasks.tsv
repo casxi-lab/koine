@@ -37,5 +37,5 @@ kalyx/0.2/V00/T01	PLANNED	NOT RUN	-	1	-	-	-	-	-	否	D1;D2;D3;D4	-	1558
 kalyx/0.2/V00/T02	PLANNED	NOT RUN	-	-	-	-	-	-	-	否	-	-	0
 kalyx/0.2/V01/T00	BLOCKED	NOT RUN	生效	4	-	-	not-in-slot	-	-	否	D1;D2;D3;D4;D5;D6	-	1757
 kalyx/0.2/V02/T00	BLOCKED	NOT RUN	生效	3	-	-	not-in-slot	-	-	否	D1;D2;D3;D4;D5;D6	-	1706
-kalyx/0.2/V02/T01	BLOCKED	NOT RUN	生效	2	-	-	not-in-slot	-	-	否	-	-	2208
-kalyx/0.2/V03/T00	PLANNED	NOT RUN	-	2	-	-	-	-	-	否	-	-	0
+kalyx/0.2/V02/T01	BLOCKED	NOT RUN	生效	2	-	-	not-in-slot	-	-	否	D1;D2;D3;D4;D5;D6	-	2234
+kalyx/0.2/V03/T00	BLOCKED	NOT RUN	生效	2	-	-	not-in-slot	-	-	否	D1	-	2300
