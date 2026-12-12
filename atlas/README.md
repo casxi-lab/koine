@@ -3045,8 +3045,8 @@ npm run -s ledger:rollback -- --project <key> --submit <agent socket> --agent-us
   the floor line, or the agent refuses or does not answer, 4 the socket's peer is not the agent's user.
 
 Tests: `tests/ledger/rollback.test.ts` (the five samples rendered back, the command, the floor and the
-voids, the socket's peer of step 2, the records, the findings and decisions after the cutover, the ADR
-numbers),
+voids, the socket's peer of step 2 and a failure after the rollback was written, the records, the
+findings and decisions after the cutover, the ADR numbers),
 `tests/ledger/test-service.test.ts` (no 128: on the test service, `--fetch 1` so
 the agent reads the merged rollback within a second, the voids reach main's T58).
 

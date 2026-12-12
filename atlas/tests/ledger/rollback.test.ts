@@ -19,7 +19,7 @@ import { normalCell } from '../../ledger/import/compare.ts';
 import { linkTargets, toRoot } from '../../ledger/import/links.ts';
 import { prepare, readExport, rollback, RollbackError, submit } from '../../ledger/rollback/main.ts';
 import { FLOOR_LINE, RECORDS_LINE, rollbackFloors, voidDrafts } from '../../ledger/rollback/rollback.ts';
-import { PeerMismatch } from '../../ledger/write/client.ts';
+import { AgentUnreachable, PeerMismatch } from '../../ledger/write/client.ts';
 import { replay } from '../../shared/ledger/projection.ts';
 import type { EventDraft } from '../lib/ledger-branch.ts';
 import { spec } from './agent-fixture.ts';
@@ -201,8 +201,11 @@ describe('the floor and the voids (no 129, 128\'s drafts)', () => {
 
 describe('DD-335: the second step sends only to the agent\'s user, as the writing tool does (DD-203)', () => {
   const built = existsSync(PEERCRED_PATH);
-  /** A stand-in for the agent on a socket, run by this process's user: it records each request and answers it stored. */
-  async function standIn(dir: string) {
+  /**
+   * A stand-in for the agent on a socket, run by this process's user: it records each request and answers it stored,
+   * or, when `answers` says no, ends the connection without an answer.
+   */
+  async function standIn(dir: string, answers: (request: Record<string, unknown>) => boolean = () => true) {
     const sock = path.join(dir, 'agent.sock');
     const seen: Record<string, unknown>[] = [];
     const server = net.createServer(c => {
@@ -213,21 +216,24 @@ describe('DD-335: the second step sends only to the agent\'s user, as the writin
         buf += x;
         const nl = buf.indexOf('\n');
         if (nl === -1) return;
-        seen.push(JSON.parse(buf.slice(0, nl)) as Record<string, unknown>);
-        c.end(`${JSON.stringify({ ok: true, outcomes: [{ status: 'stored' }], rejected: [] })}\n`);
+        const request = JSON.parse(buf.slice(0, nl)) as Record<string, unknown>;
+        seen.push(request);
+        if (answers(request)) c.end(`${JSON.stringify({ ok: true, outcomes: [{ status: 'stored' }], rejected: [] })}\n`);
+        else c.end();
       });
     });
     await new Promise<void>(resolve => server.listen(sock, resolve));
     return { sock, seen, close: () => new Promise<void>(resolve => server.close(() => resolve())) };
   }
   /** koine's rollback pull request merged: the row reads 已回退 and the page gives the ledger's floor. */
-  async function rolledBack(): Promise<ReadRepo> {
-    const { r } = await switched();
+  async function rolledBack(drafts?: Parameters<typeof switched>[0]): Promise<ReadRepo> {
+    const { r } = await switched(drafts);
     const rev = r.git('rev-parse', 'HEAD').trim();
     r.merge(Object.fromEntries((await prepare({ repo: r.work, rev, project: 'koine', day: '2026-12-07', nextItems: () => [] })).files));
     return r;
   }
   const rollbacks = (seen: readonly Record<string, unknown>[]) => seen.filter(q => (q.events as { type: string }[])[0]?.type === 'rollback');
+  const firstTypes = (seen: readonly Record<string, unknown>[]) => seen.map(q => (q.events as { type: string }[])[0]?.type);
 
   it.skipIf(!built)('another uid: disconnected, nothing sent, exit 4; the agent\'s uid, from the option or the environment: sent as before', LIMIT, async () => {
     const r = await rolledBack();
@@ -272,6 +278,32 @@ describe('DD-335: the second step sends only to the agent\'s user, as the writin
       expect(await rollback([...args, '--agent-user', 'no-such-user-dd335'], undefined, {})).toBe(2);
       expect(await rollback(['--project', 'koine', '--repo', r.work, '--agent-user', '0'], undefined, {})).toBe(2);
       expect(agent.seen).toEqual([]);
+    } finally {
+      await agent.close();
+    }
+  });
+
+  it('a failure after the rollback was written says that the rollback was written and the voids were not (review 1 of koine#1207)', LIMIT, async () => {
+    // a lease koine never used: after the rollback, step 2 has its tail to void
+    const r = await rolledBack(() => [{ type: 'id.lease', project: 'koine', subject: 'OD-D', payload: { from: 301, to: 310 }, mode: 'ledger' }]);
+    // the stand-in answers the rollback and gives the voids no answer
+    const agent = await standIn(r.dir, q => (q.events as { type: string }[])[0]?.type === 'rollback');
+    try {
+      const uid = process.getuid!();
+      const o = { repo: r.work, project: 'koine', socket: agent.sock, agentUid: uid, commit: 'c'.repeat(40) };
+      const unanswered = await submit({ ...o, readPeer: () => ({ uid, gid: 0, pid: 1 }) }).catch((e: unknown) => e);
+      expect(unanswered).toBeInstanceOf(AgentUnreachable);
+      expect((unanswered as Error).message).toMatch(/^the rollback was written, the voids were not: the ledger agent on \S+ gave no answer$/);
+      expect(firstTypes(agent.seen)).toEqual(['rollback', 'id.void']);
+      // the voids' connection has a peer of another uid: they are not sent
+      let peers = 0;
+      const other = await submit({ ...o, readPeer: () => ({ uid: peers++ === 0 ? uid : uid + 1, gid: 0, pid: 1 }) }).catch((e: unknown) => e);
+      expect(other).toBeInstanceOf(PeerMismatch);
+      expect((other as Error).message).toMatch(/^the rollback was written, the voids were not: the process on \S+ runs as uid \d+, not the ledger agent's \d+; disconnected, nothing was sent$/);
+      expect(firstTypes(agent.seen)).toEqual(['rollback', 'id.void', 'rollback']);
+      // before the rollback is written, nothing was
+      const first = await submit({ ...o, readPeer: () => ({ uid: uid + 1, gid: 0, pid: 1 }) }).catch((e: unknown) => e);
+      expect((first as Error).message).not.toMatch(/the rollback was written/);
     } finally {
       await agent.close();
     }
