@@ -1,4 +1,4 @@
-id	source	test	case	entries	contract	note
+row	source	test	case	entries	contract	note
 as-01	casxi-system@ec8305c:src/arch/aarch64/asid/tests.rs:4	pool_reserves_zero_and_enforces_capacity	重放	Asids	AS:1227	-
 as-02	casxi-system@ec8305c:src/arch/aarch64/asid/tests.rs:12	invalidation_failure_retains_lease_until_successful_retry	重放	Asids	AS:1228	行为变化：失败的失效是没有跟 release 的计划（AS:1195–1199）
 as-03	casxi-system@ec8305c:src/arch/aarch64/asid/tests.rs:45	invalid_tokens_never_invoke_invalidation	重放	Asids	AS:1229	-

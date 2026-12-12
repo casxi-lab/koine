@@ -1,4 +1,4 @@
-id	batch	class	paths	reading	estimate	cap	criterion	content
+row	batch	class	paths	reading	estimate	cap	criterion	content
 FM01	1	生产代码（核心）	kernel/src/address_space.rs、kernel/src/address_space/ 下的非测试文件	插入行	1,800–3,000	3,600	D1、D6	常量、asid_capacity、check_processes、check_kernel_ranges、TablePool、Asids、Space、check_range、classify、Directory、root_plan、BootInfo、Error
 FM02	1	测试（核心）	kernel/src/address_space 的测试、verification/vectors/memory/address-space.vectors	插入行	2,800–4,800	5,700	D1、D6	契约测试义务的主机测试；表 AV 有本页用例的 28 项与向量文件、结果文件
 FM03	1	注册表与资格	verification/targets.json、verification/qualification/、kernel/compile-fail/	插入行	50–300	450	D6	计划态目标 address-space；新写法的资格用例

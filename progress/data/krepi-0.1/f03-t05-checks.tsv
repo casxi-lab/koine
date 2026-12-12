@@ -1,4 +1,4 @@
-id	criterion	subject	where	trigger	expected	contract	batch
+row	criterion	subject	where	trigger	expected	contract	batch
 TC01	D1	进程容量超过 ASID 容量的固定错误	主机：板的启动检查次序（批 2）；核心另有 asid_capacity 四种输入与 check_processes 255、256 的测试（批 1）	容量记录 processes = 256，ASID 容量 255	启动检查以 AsidCapacity 停，在划出任何存储之前；不退回默认记录	AS:199–207、:1063–1064	2
 TC02	D1	释放顺序：解除映射 → TLBI ASIDE1 与 DSB → 复用	QEMU virt，测试镜像 E3（批 3，1 次运行）	创建并销毁的地址空间多于 ASID 容量（≥256 轮），每轮写入并读回各自的值	每次复用的 choose 都在 load_kernel_tables、invalidate_asid 与 release 之后；新地址空间读不到旧映射；记录逐轮相同	AS:221–249、:1095–1097	3
 TC03	D1	切换地址空间不做整体失效	主机（工具对 release 构建的反汇编检查）	__el0_return 与切换路径	切换路径中没有 TLBI；也是 OPEN 行 return-ttbr0 的测试名	AS:259–265、:515	2
