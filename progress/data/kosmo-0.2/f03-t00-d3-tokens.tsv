@@ -19,5 +19,5 @@ TK-17	font_size	FontSize::Large	24/30/36/48 px（100/125/150/200%）	24/30/36/48
 TK-18	size	SizeToken::BorderWidth	1 px (64 u)	2 px (128 u)	no	高对比度下加粗边框以提升可辨度	koine@b9c9c7ff:docs/research/kosmo-target/w-framework-core.md:525
 TK-19	size	SizeToken::FocusRingWidth	2 px (128 u)	3 px (192 u)	no	高对比度下加粗键盘焦点环	koine@b9c9c7ff:docs/research/kosmo-target/w-framework-core.md:571
 TK-20	size	SizeToken::SeparatorThickness	1 px (64 u)	2 px (128 u)	no	分隔线厚度，由 Separator 消费	koine@b9c9c7ff:plans/kosmo-0.2.md:341
-TK-21	size	SizeToken::ProgressHeight	8/10/12/16 px（100/125/150/200%）	10/12/14/18 px（同左）	yes	进度条高度随字号档缩放，消除控件字面量	koine@b9c9c7ff:plans/kosmo-0.2.md:341
+TK-21	size	SizeToken::ProgressHeight	8/10/12/16 px（100/125/150/200%）	10/12/14/18 px（标准 +2 px，对应 4 档）	yes	进度条高度随字号档缩放，消除控件字面量	koine@b9c9c7ff:plans/kosmo-0.2.md:341
 TK-22	size	SizeToken::CornerRadius	4 px (256 u)	2 px (128 u)	no	按钮与分组框圆角半径，由控件经记号取值	koine@b9c9c7ff:docs/research/kosmo-target/c-controls.md:136
