@@ -2819,8 +2819,12 @@ def step_stub(cfg: Config, st: dict, receipt: bytes) -> None:
         p = os.path.join(od, nm)
         if not os.path.lexists(p):
             write_atomic(p, b"", 0o600, tmpdir=od, exclusive=True)
-    append_jsonl(os.path.join(od, "events.jsonl"), {"time": now_iso(), "event": "stubbed",
-                                                    "attempt": st["attempt"], "tool": TOOL_ID})
+    # the receipt names every object but itself (it is written before it is uploaded): the
+    # stub's log names the receipt object, so audit --remote finds it without the state file
+    rc = st["receipt"]
+    append_jsonl(os.path.join(od, "events.jsonl"), {
+        "time": now_iso(), "event": "stubbed", "attempt": st["attempt"], "tool": TOOL_ID,
+        "receipt": {k: rc[k] for k in ("object", "generation", "sha256", "md5_b64")}})
     st["state"] = "stubbed"
     save_state(cfg, st)
     event(cfg, "stubbed", st["batch"], attempt=st["attempt"])
@@ -2907,12 +2911,14 @@ def recheck_content(chain: DirChain, e: dict, s: os.stat_result) -> tuple[tuple 
 def freeze_check(cfg: Config, st: dict, plan: dict, entries: list[dict],
                  dset: dict[str, dict], deleted: set[str], started: bool,
                  rechecked: dict[str, tuple] | None = None,
-                 absent: set[str] | None = None) -> list[str]:
+                 absent: set[str] | None = None,
+                 changed: set[str] | None = None) -> list[str]:
     """Before every removal (also a resumed one). Returns the problems; any problem stops.
     Once the stub is written (stubbed) or a removal has started, a payload file whose lstat
     changed but whose content still equals the index is put into rechecked (path -> the stat
     it was hashed at). A payload file of the deletion set that is gone, not logged, after a
-    removal had started is put into absent."""
+    removal had started is put into absent. One that is there but cannot be removed after a
+    removal had started (the message says to move it out) is put into changed."""
     probs: list[str] = []
     key = st["batch"]
     root = batch_real(cfg, key)
@@ -2974,6 +2980,8 @@ def freeze_check(cfg: Config, st: dict, plan: dict, entries: list[dict],
                         rechecked[e["p"]] = at
                         continue
                     if started:
+                        if changed is not None:
+                            changed.add(e["p"])
                         probs.append(f"{e['p']}: changed after the removal started: {why}. To "
                                      "keep this version, move it out of the batch, then run "
                                      "again (the indexed version stays in the cloud; 'pin' puts "
@@ -3084,13 +3092,24 @@ def remove_payload(cfg: Config, st: dict) -> dict:
                     default=-1)
     kept = set() if any(r.get("event") == "removal-start" for r in events[last_skip + 1:]) \
         else set((st.get("removal_partial") or {}).get("skipped_paths", []))
+    # likewise a file a failed freeze check named (changed_paths: there, but changed after a
+    # removal had started, so the message said to move it out) and that is gone, when no
+    # removal has started since that check: the tool unlinks nothing before a removal-start
+    last_start = max((i for i, r in enumerate(events) if r.get("event") == "removal-start"),
+                     default=-1)
+    for r in events[last_start + 1:]:
+        if r.get("event") == "freeze-check-failed":
+            kept.update(r.get("changed_paths") or [])
     rechecked: dict[str, tuple] = {}
     absent: set[str] = set()
-    probs = freeze_check(cfg, st, plan, entries, dset, logged, started, rechecked, absent)
+    changed: set[str] = set()
+    probs = freeze_check(cfg, st, plan, entries, dset, logged, started, rechecked, absent,
+                         changed)
     if probs:
-        append_jsonl(os.path.join(od, "events.jsonl"), {"time": now_iso(), "event":
-                                                        "freeze-check-failed", "problems":
-                                                        probs[:50]})
+        failed = {"time": now_iso(), "event": "freeze-check-failed", "problems": probs[:50]}
+        if changed:
+            failed["changed_paths"] = sorted(changed, key=pathkey)
+        append_jsonl(os.path.join(od, "events.jsonl"), failed)
         raise Fail(f"{key}: freeze check failed; nothing deleted in this run:\n  "
                    + "\n  ".join(probs[:30]))
     df_before = free_bytes(root)
@@ -4183,6 +4202,25 @@ def audit_remote(cfg: Config, include_test: bool = False) -> int:
             continue
         for o in receipt_objects(rc):
             check(k, o)
+        # the receipt object itself, as the stub's log names it (the receipt cannot name
+        # itself); it is under the attempt's prefix, which gc-report never lists
+        try:
+            evs = read_jsonl(os.path.join(batch_path(cfg, k), "offload", "events.jsonl"))
+        except (OSError, ValueError) as err:
+            probs.append(f"{k}: offload/events.jsonl cannot be read: {err}")
+            continue
+        pre = object_prefix(cfg, k, str(rc.get("attempt"))) + "/"
+        named = [r["receipt"] for r in evs if r.get("event") == "stubbed"
+                 and r.get("attempt") == rc.get("attempt") and isinstance(r.get("receipt"), dict)]
+        for o in named:
+            if str(o.get("object", "")).startswith(pre + "receipt-") and o.get("generation"):
+                check(k, o)
+            else:
+                probs.append(f"{k}: offload/events.jsonl names a receipt object outside attempt "
+                             f"{rc.get('attempt')}: {o.get('object')}#{o.get('generation')}")
+        if not named and not any(ob.startswith(pre + "receipt-") for ob, _ in seen):
+            probs.append(f"{k}: neither offload/events.jsonl nor a state file names the receipt "
+                         f"object of attempt {rc.get('attempt')}; it is not checked")
     for m in read_jsonl(cfg.d("log", "meta-objects.jsonl")):
         if not m.get("generation"):
             continue
@@ -4602,16 +4640,23 @@ def selftest_pack(cfg: Config, root: str, name: str, entries: list[dict], sums: 
         os.close(fd)
 
 
+CRC32C_RESOLUTION_S = 0.5  # below this beyond gcloud's start, the probe's hash time is noise
+
+
 def crc32c_speed(cfg: Config, gcs: GCS, t: str, start_secs: float) -> bool:
     """How fast `gcloud storage hash` computes a CRC32C here (wave 0, item 0.6): a local file of
-    limits.crc32c_probe_mib random MiB, hashed locally and never uploaded. The 1 KiB call's
-    time stands for gcloud's own start; the rest is the hash. A 1 KiB file says nothing about
-    a missing compiled CRC32C (gcloud then hashes in pure Python, some MiB/s), a part of
-    limits.part_max_mib does."""
+    limits.crc32c_probe_mib random MiB, hashed locally and never uploaded. gcloud's own start
+    is start_secs (a warm 1 KiB call); the rest is the hash. Less than CRC32C_RESOLUTION_S
+    beyond the start is faster than this can measure: no MiB/s is printed then, only an upper
+    bound for a part. A 1 KiB file says nothing about a missing compiled CRC32C (gcloud then
+    hashes in pure Python, some MiB/s), a part of limits.part_max_mib does. Any failure is
+    reported and the local file removed; the caller goes on with the other items."""
     mib = int(cfg.L["crc32c_probe_mib"])
     path = cfg.d("work", f"selftest-{t}-crc32c-probe.bin")
-    fd = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW, 0o600)
+    made = False
     try:
+        fd = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW, 0o600)
+        made = True
         try:
             for _ in range(mib):
                 write_all(fd, os.urandom(MiB))
@@ -4620,16 +4665,26 @@ def crc32c_speed(cfg: Config, gcs: GCS, t: str, start_secs: float) -> bool:
         t0 = time.monotonic()
         gcs.crc32c(path)
         secs = time.monotonic() - t0
-    except (Fail, OSError) as e:
+    except Exception as e:  # noqa: BLE001 - item 0.6 fails; the other items still run
         say(f"FAIL  0.6 gcloud storage hash of a local {mib} MiB file: {e}")
         return False
     finally:
-        os.unlink(path)
-    rate = mib / max(secs - start_secs, 1e-3)
+        if made:
+            with contextlib.suppress(FileNotFoundError):
+                os.unlink(path)
+    net = secs - start_secs
     part = int(cfg.L["part_max_mib"])
-    say(f"ok    0.6 gcloud storage hash of a local {mib} MiB file (not uploaded): {secs:.1f} s, "
-        f"{rate:.0f} MiB/s after gcloud's start; about {part / rate + start_secs:.0f} s for a "
-        f"part of {part} MiB (DEPLOY.md, wave 0, item 0.6)")
+    head = (f"ok    0.6 gcloud storage hash of a local {mib} MiB file (not uploaded): "
+            f"{secs:.1f} s, gcloud's start {start_secs:.1f} s")
+    if net < CRC32C_RESOLUTION_S:
+        say(f"{head}; the hash took less than {CRC32C_RESOLUTION_S} s beyond the start, faster "
+            f"than this can measure: under "
+            f"{part / mib * CRC32C_RESOLUTION_S + start_secs:.0f} s for a part of {part} MiB "
+            "(DEPLOY.md, wave 0, item 0.6)")
+        return True
+    rate = mib / net
+    say(f"{head}; {rate:.0f} MiB/s after gcloud's start; about {part / rate + start_secs:.0f} s "
+        f"for a part of {part} MiB (DEPLOY.md, wave 0, item 0.6)")
     return True
 
 
@@ -4639,12 +4694,21 @@ def selftest_remote(cfg: Config) -> bool:
     0.6 describe fields, cat#generation and the CRC32C of `storage hash`, 0.7 no retention by
     the service account."""
     gcs = GCS(cfg)
-    ok = True
     t = now_stamp()
-    obj = f"test/{t}/selftest-1k.bin"
     data = os.urandom(1024)
     path = cfg.d("work", f"selftest-{t}.bin")
     write_atomic(path, data, exclusive=True)
+    try:
+        return selftest_objects(cfg, gcs, t, path, data)
+    finally:
+        # the 1 KiB local file goes, whatever stopped the checks
+        with contextlib.suppress(FileNotFoundError):
+            os.unlink(path)
+
+
+def selftest_objects(cfg: Config, gcs: GCS, t: str, path: str, data: bytes) -> bool:
+    ok = True
+    obj = f"test/{t}/selftest-1k.bin"
     md5 = b64(hashlib.md5(data).digest())
     rec = {"object": obj, "sha256": sha256_bytes(data), "md5_b64": md5, "bytes": len(data)}
     fake = {"attempt": "wave0", "plan": {"sha256": "-"}}
@@ -4655,21 +4719,26 @@ def selftest_remote(cfg: Config) -> bool:
     readback(cfg, gcs, rec)
     say(f"ok    0.1/0.6 created {obj}#{rec['generation']} and read it back")
     # the upload compares this CRC32C with describe's (limits.crc32c): check the output shape
-    # and the time once here, not first on the canary
-    t0 = time.monotonic()
+    # and the time once here, not first on the canary. The first call is gcloud's cold start;
+    # the second stands for its start in the timing of item 0.6. Whatever fails here, 0.2, 0.3
+    # and 0.7 below still run.
     try:
+        t0 = time.monotonic()
         local = gcs.crc32c(path)
-        secs = time.monotonic() - t0
+        cold = time.monotonic() - t0
+        t0 = time.monotonic()
+        again = gcs.crc32c(path)
+        warm = time.monotonic() - t0
         d = gcs.describe(obj, rec["generation"])
-        if d is None or local != d["crc32c_b64"]:
+        if d is None or local != d["crc32c_b64"] or again != local:
             ok = False
-            say(f"FAIL  0.6 gcloud storage hash gave CRC32C {local}, describe "
+            say(f"FAIL  0.6 gcloud storage hash gave CRC32C {local} and {again}, describe "
                 f"{(d or {}).get('crc32c_b64')}")
         else:
             say(f"ok    0.6 gcloud storage hash CRC32C {local} equals describe's "
-                f"({secs:.1f} s for 1 KiB)")
-            ok = crc32c_speed(cfg, gcs, t, secs) and ok
-    except Fail as e:
+                f"({cold:.1f} s for 1 KiB, cold; {warm:.1f} s the second time)")
+            ok = crc32c_speed(cfg, gcs, t, warm) and ok
+    except Exception as e:  # noqa: BLE001 - item 0.6 fails; the other items still run
         ok = False
         say(f"FAIL  0.6 gcloud storage hash: {e}")
     r = gcs.run(["storage", "rm", gcs.url(obj, rec["generation"])])
@@ -4709,7 +4778,6 @@ def selftest_remote(cfg: Config) -> bool:
             "--clear-retention --override-unlocked-retention and checks IAM")
     else:
         say(f"ok    0.7 retention refused (exit {r.returncode})")
-    os.unlink(path)
     return ok
 
 

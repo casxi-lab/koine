@@ -46,7 +46,7 @@ selects another configuration (default: `archive-offload.toml` next to the tool)
 | `where QUERY [--glob]` | offline: find a path, a SHA-256 or a prefix of 8+ hex digits in the stub indexes; says whether each hit is on disk or cloud only |
 | `restore --batch KEY (--path P \| --prefix P \| --all) [--dest DIR \| --in-place] [--yes-cost]` | restore from the cloud (default destination `<state>/restore/<UTC>-<key>/`) |
 | `pin archives/<category>/<batch>/<path> [--yes-cost]` | put one file back in place for good; later freeze checks and audits keep it |
-| `audit --local \| --citations \| --remote` | the stub files (`offload/receipt.json`, `offload/index.jsonl.gz`, `offload/SHA256SUMS.gz`, `OFFLOADED.md`, `_OFFLOADED.txt`) against the SHA-256 recorded when the stub was written, and the kept and pinned files against the index; new citations of cloud-only files; every object of the attempts in `uploaded`, `verified` and the approved states by generation, the `_meta` objects and the bucket assertions |
+| `audit --local \| --citations \| --remote` | the stub files (`offload/receipt.json`, `offload/index.jsonl.gz`, `offload/SHA256SUMS.gz`, `OFFLOADED.md`, `_OFFLOADED.txt`) against the SHA-256 recorded when the stub was written, and the kept and pinned files against the index; new citations of cloud-only files; every object of the attempts in `uploaded`, `verified` and the approved states by generation, and of the attempt each stub names whatever the state file says (the objects its `offload/receipt.json` binds and the receipt object, which the `stubbed` line of its `offload/events.jsonl` names), the `_meta` objects and the bucket assertions |
 | `drill [--seed N]` | read back `audit.drill_parts` payload parts, weighted by size, decrypt with the working identity and check every member against the index |
 | `gc-report` | print generation-bound `gcloud storage rm` lines; a session never runs them, only the owner does, with their own login |
 | `selftest [--remote]` | synthetic batch: pack, V1, the tool's restore, the manual recipe under zsh, bash and fish; `--remote` adds the wave-0 bucket checks and times `gcloud storage hash` on a local file of `limits.crc32c_probe_mib` (never uploaded) |
@@ -112,13 +112,15 @@ hashed at. One whose content differs is not in the cloud and stops the run:
   and `pin` its path (pin puts the indexed version back for good: before any removal a missing
   payload file stops the run); then run again;
 - after a removal has started: to keep that version, move it out of the batch, then run again
-  (the indexed version stays in the cloud; `pin` can put it back later).
+  (the indexed version stays in the cloud; `pin` can put it back later). The failed check
+  names it under `changed_paths` in its `freeze-check-failed` line of `offload/events.jsonl`,
+  also when that removal was interrupted and skipped nothing.
 
 A removal that skips changed files (the last check before each `unlink`, below) leaves the
 batch `stubbed`, with the skipped paths under `removal_partial` in `status --json`; `run`
-again handles them as above. A skipped file that is gone before any later removal has started
-was moved out by hand: `offload/deleted.jsonl` logs it with `"moved_out": true` (the tool did
-not remove it; below).
+again handles them as above. A skipped file, or one a failed check named as above, that is
+gone before any later removal has started was moved out by hand: `offload/deleted.jsonl` logs
+it with `"moved_out": true` (the tool did not remove it; below).
 
 Hold reasons: `credential` (a file name or content that looks like a key), `hardlink`,
 `special_file`, `unreadable`, `readonly_dir`, `name_newline`, `name_encoding` (not UTF-8),
@@ -159,8 +161,10 @@ never removed, and a batch that already has one is held.
 
 Stub files: `OFFLOADED.md` (Chinese: what moved, the parts table, the restore commands, the
 manual recipe), `offload/receipt.json`, `offload/index.jsonl.gz`, `offload/SHA256SUMS.gz`,
-`offload/events.jsonl`, `offload/deleted.jsonl`, `offload/pins.jsonl`, and `_OFFLOADED.txt` in
-each directory that lost cited content. Existing files such as `README.md` are never rewritten.
+`offload/events.jsonl` (its `stubbed` line names the receipt object and generation, which the
+receipt, written before its upload, cannot hold), `offload/deleted.jsonl`,
+`offload/pins.jsonl`, and `_OFFLOADED.txt` in each directory that lost cited content. Existing
+files such as `README.md` are never rewritten.
 
 ## The pipeline
 
@@ -209,11 +213,12 @@ each directory that lost cited content. Existing files such as `README.md` are n
   `offload/deleted.jsonl` is written as it goes (fsync every `limits.fsync_every`), empty
   directories are removed. A crash between an unlink and its log line is recovered on the next
   run (the line is added with `"recovered": true`: the tool removed the file). A file that an
-  earlier run kept (`removal_partial`) and that is gone before any later removal has started
-  was moved out by hand: its line has `"moved_out": true` (the tool did not remove it; the
-  cloud holds the indexed version, the moved one is wherever it was moved) and is written
-  before the run removes anything. Once a later removal has started, a kept file that is gone
-  counts as recovered, since that removal may have unlinked it.
+  earlier run kept (`removal_partial`) or that a failed freeze check named after a removal had
+  started (`changed_paths`), and that is gone before any later removal has started, was moved
+  out by hand: its line has `"moved_out": true` (the tool did not remove it; the cloud holds
+  the indexed version, the moved one is wherever it was moved) and is written before the run
+  removes anything. Once a later removal has started, such a file that is gone counts as
+  recovered, since that removal may have unlinked it.
 
 The deletion set is the intersection of: plan entries packed in V1, the manifest of the same
 plan, parts V3-verified by generation, the owner's `delete` choice, minus kept files and pins.

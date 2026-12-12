@@ -8,6 +8,7 @@ Run from tools/archive-offload/ through the lock (README.md, Tests):
 """
 
 import base64
+import contextlib
 import gzip
 import hashlib
 import importlib.util
@@ -1011,6 +1012,124 @@ class TestPartialRemoval(Base):
         self.assertIs(line.get("recovered"), True)
         self.assertNotIn("moved_out", line)
 
+    def interrupted_then_changed(self):
+        """A removal interrupted before its second unlink, without skipping a file (no
+        removal_partial); p4.bin, still there, then gets new content, and the next run stops
+        on it and names it in its freeze-check-failed event."""
+        sb = self.sb
+        sb.to_verified(deep="none")
+        sb.run("run", "--approval", sb.approval(), "--until", "stub")
+        cfg = sb.cfg()
+        AO.preflight(cfg)
+        st = AO.load_state(cfg, KEY)
+        real_unlink = os.unlink
+        n = {"c": 0}
+
+        def interrupted_unlink(path, *a, dir_fd=None):
+            if dir_fd is not None:
+                n["c"] += 1
+                if n["c"] == 2:
+                    raise SystemExit("simulated interruption before the second unlink")
+            real_unlink(path, *a, dir_fd=dir_fd)
+
+        with mock.patch.object(AO.os, "unlink", interrupted_unlink):
+            with self.assertRaises(SystemExit):
+                AO.remove_payload(cfg, st)
+        target = os.path.join(sb.batch_dir(), "evidence/data/p4.bin")
+        self.assertTrue(os.path.exists(target))
+        self.assertNotIn("removal_partial", sb.state())
+        with open(target, "r+b") as f:
+            f.write(b"new content")
+        rc, out = sb.run("run", "--batch", KEY, ok=False)
+        self.assertIn("evidence/data/p4.bin: changed after the removal started", out)
+        self.assertIn("move it out of the batch, then run again", out)
+        (failed,) = [e for e in AO.read_jsonl(os.path.join(sb.batch_dir(), "offload/events.jsonl"))
+                     if e.get("event") == "freeze-check-failed"]
+        self.assertEqual(failed["changed_paths"], ["evidence/data/p4.bin"])
+        return target
+
+    def test_a_file_moved_out_after_an_interrupted_removal_is_logged_as_moved_out(self):
+        """Check 2's Q7 (DD-316, W1): the file the freeze check named after an interrupted
+        removal, moved out as told, is logged moved_out, before the run removes anything."""
+        sb = self.sb
+        target = self.interrupted_then_changed()
+        os.rename(target, os.path.join(sb.S, "kept-p4.bin"))
+        sb.run("run", "--batch", KEY)
+        st = sb.state()
+        self.assertEqual(st["state"], "offloaded")
+        self.assertEqual((st["removal"]["moved_out"], st["removal"]["recovered"]), (1, 0))
+        log = AO.read_jsonl(os.path.join(sb.batch_dir(), "offload/deleted.jsonl"))
+        (i,) = [i for i, d in enumerate(log) if d["p"] == "evidence/data/p4.bin"]
+        self.assertEqual(i, 1)  # after the interrupted removal's one line, before this run's
+        self.assertIs(log[i].get("moved_out"), True)
+        self.assertNotIn("recovered", log[i])
+
+    def test_a_named_file_put_back_and_unlinked_before_a_crash_is_logged_as_recovered(self):
+        """The contrast: the named file is put back as it was, a later removal starts, unlinks
+        it and crashes before its log line; the next run logs it as recovered, since a removal
+        has started after the freeze check that named it."""
+        sb = self.sb
+        target = self.interrupted_then_changed()
+        with open(target, "r+b") as f:
+            f.write(sb.files["evidence/data/p4.bin"][:len(b"new content")])
+        cfg = sb.cfg()
+        AO.preflight(cfg)
+        st = AO.load_state(cfg, KEY)
+        real_unlink = os.unlink
+
+        def crashing_unlink(path, *a, dir_fd=None):
+            real_unlink(path, *a, dir_fd=dir_fd)
+            if dir_fd is not None and path == "p4.bin":
+                raise SystemExit("simulated crash after unlink, before the log line")
+
+        with mock.patch.object(AO.os, "unlink", crashing_unlink):
+            with self.assertRaises(SystemExit):
+                AO.remove_payload(cfg, st)
+        self.assertFalse(os.path.lexists(target))
+        sb.run("run", "--batch", KEY)
+        st = sb.state()
+        self.assertEqual(st["state"], "offloaded")
+        self.assertEqual((st["removal"]["moved_out"], st["removal"]["recovered"]), (0, 1))
+        (line,) = [d for d in AO.read_jsonl(os.path.join(sb.batch_dir(), "offload/deleted.jsonl"))
+                   if d["p"] == "evidence/data/p4.bin"]
+        self.assertIs(line.get("recovered"), True)
+        self.assertNotIn("moved_out", line)
+
+    def test_audit_remote_checks_the_receipt_object_without_the_state_file(self):
+        """The receipt names every object but itself; the stub's log names the receipt object
+        (DD-316, W2). audit --remote counts it once with the state file and still checks it
+        without one."""
+        sb = self.sb
+        sb.to_verified(deep="none")
+        sb.run("run", "--approval", sb.approval())
+        st = sb.state()
+        rc = st["receipt"]
+        events = os.path.join(sb.batch_dir(), "offload/events.jsonl")
+        (stubbed,) = [e for e in AO.read_jsonl(events) if e.get("event") == "stubbed"]
+        self.assertEqual(stubbed["receipt"],
+                         {k: rc[k] for k in ("object", "generation", "sha256", "md5_b64")})
+        meta = [m for m in AO.read_jsonl(os.path.join(sb.sdir, "log", "meta-objects.jsonl"))
+                if m.get("generation")]
+        summary = f"audit --remote: {len(AO.attempt_objects(st)) + len(meta)} objects, 0 problems"
+        rc_, out = sb.run("audit", "--remote")
+        self.assertIn(summary, out)
+        os.unlink(os.path.join(sb.sdir, "state", AO.keyfs(KEY) + ".json"))
+        rc_, out = sb.run("audit", "--remote")
+        self.assertIn(summary, out)
+        r = sb.owner("storage", "rm", f"gs://{BUCKET}/{rc['object']}#{rc['generation']}")
+        self.assertEqual(r.returncode, 0, r.stderr)
+        rc_, out = sb.run("audit", "--remote", ok=False)
+        self.assertIn(f"{KEY}: {rc['object']}#{rc['generation']} is not there", out)
+        # a stub whose log no longer names it says so rather than passing over it
+        lines = AO.read_jsonl(events)
+        for e in lines:
+            e.pop("receipt", None)
+        with open(events, "w") as f:
+            f.write("".join(json.dumps(e) + "\n" for e in lines))
+        rc_, out = sb.run("audit", "--remote", ok=False)
+        self.assertIn(f"{KEY}: neither offload/events.jsonl nor a state file names the receipt "
+                      "object", out)
+
     def test_audit_remote_checks_a_stub_whose_state_lost_the_approval(self):
         sb = self.sb
         sb.to_verified(deep="none")
@@ -1728,15 +1847,119 @@ class TestSelftest(Base):
         sb = self.sb
         rc, out = sb.run("selftest", "--remote")
         self.assertIn("ok    0.6 gcloud storage hash of a local 1 MiB file (not uploaded)", out)
-        self.assertIn("MiB/s after gcloud's start; about", out)
-        self.assertIn("for a part of 1 MiB", out)
+        # the fake hashes in pure Python: either reading may come out, depending on the load
+        self.assertRegex(out, r"MiB/s after gcloud's start; about \d+ s for a part of 1 MiB|"
+                              r"faster than this can measure: under \d+ s for a part of 1 MiB")
         hashes = [c for c in sb.calls() if c["args"][:2] == ["storage", "hash"]]
-        self.assertEqual(len(hashes), 2)
+        self.assertEqual(len(hashes), 3)  # 1 KiB twice (cold, then gcloud's start), the probe
         probe = [c for c in hashes if c["args"][-1].endswith("-crc32c-probe.bin")]
         self.assertEqual(len(probe), 1)
+        self.assertEqual(hashes[0]["args"][-1], hashes[1]["args"][-1])
         self.assertEqual(probe[0]["as"], "owner")  # local only: no impersonation, no bucket
         self.assertFalse(os.path.exists(probe[0]["args"][-1]))
+        self.assertFalse(os.path.exists(hashes[0]["args"][-1]))
         self.assertEqual([o["name"] for o in sb.objects() if "probe" in o["name"]], [])
+
+    def timed_selftest_remote(self, costs):
+        """selftest --remote in this process, on a clock that only the `gcloud storage hash`
+        calls move: costs are the seconds of the 1 KiB call, of its second call and of the
+        probe's call, in that order. Returns (result, output)."""
+        cfg = self.sb.cfg()
+        AO.preflight(cfg)
+        clock = {"t": 1000.0}
+        left = list(costs)
+        real = AO.GCS.crc32c
+
+        def timed(gcs, path):
+            v = real(gcs, path)
+            clock["t"] += left.pop(0)
+            return v
+
+        out = io.StringIO()
+        with mock.patch.object(AO.GCS, "crc32c", timed), \
+                mock.patch.object(AO.time, "monotonic", lambda: clock["t"]), \
+                contextlib.redirect_stdout(out):
+            ok = AO.selftest_remote(cfg)
+        self.assertEqual(left, [])
+        return ok, out.getvalue()
+
+    def test_crc32c_timing_takes_the_warm_start_and_says_when_it_cannot_measure(self):
+        """DD-316, W3: gcloud's start is the second 1 KiB call (the first is its cold start);
+        a probe hashed in less than 0.5 s beyond that start gets no MiB/s, only a bound."""
+        ok, out = self.timed_selftest_remote([5.0, 0.3, 1.3])
+        self.assertTrue(ok, out)
+        self.assertIn("(5.0 s for 1 KiB, cold; 0.3 s the second time)", out)
+        self.assertIn("1.3 s, gcloud's start 0.3 s; 1 MiB/s after gcloud's start; about 1 s for "
+                      "a part of 1 MiB", out)
+        self.assertNotIn("faster than this can measure", out)
+
+    def test_crc32c_timing_faster_than_it_can_measure_prints_no_rate(self):
+        ok, out = self.timed_selftest_remote([5.0, 0.3, 0.6])
+        self.assertTrue(ok, out)
+        self.assertIn("0.6 s, gcloud's start 0.3 s; the hash took less than 0.5 s beyond the "
+                      "start, faster than this can measure: under 1 s for a part of 1 MiB", out)
+        self.assertNotIn("MiB/s", out)
+
+    def assert_the_other_items_ran(self, out):
+        for item in ("ok    0.2 rm refused", "ok    0.2/0.4 overwrite refused",
+                     "ok    0.2 overwrite without a precondition refused",
+                     "ok    0.3 wrong MD5 refused", "ok    0.7 retention refused"):
+            self.assertIn(item, out)
+        work = os.path.join(self.sb.sdir, "work")
+        self.assertEqual([n for n in os.listdir(work) if n.startswith("selftest-")], [])
+
+    def test_crc32c_probe_that_cannot_be_opened_skips_no_other_item(self):
+        """DD-316, W3: an OSError opening the probe file fails item 0.6 only; 0.2, 0.3 and 0.7
+        still run and no local file is left."""
+        cfg = self.sb.cfg()
+        AO.preflight(cfg)
+        real_open = os.open
+
+        def failing_open(path, flags, *a, **kw):
+            if str(path).endswith("-crc32c-probe.bin"):
+                raise OSError(28, "No space left on device", path)
+            return real_open(path, flags, *a, **kw)
+
+        out = io.StringIO()
+        with mock.patch.object(AO.os, "open", failing_open), contextlib.redirect_stdout(out):
+            ok = AO.selftest_remote(cfg)
+        self.assertFalse(ok)
+        self.assertIn("FAIL  0.6 gcloud storage hash of a local 1 MiB file: [Errno 28] No space "
+                      "left on device", out.getvalue())
+        self.assert_the_other_items_ran(out.getvalue())
+
+    def test_crc32c_probe_that_fails_while_written_is_removed(self):
+        cfg = self.sb.cfg()
+        AO.preflight(cfg)
+        real_urandom = os.urandom
+
+        def failing_urandom(n):
+            if n == AO.MiB:
+                raise OSError(5, "Input/output error")
+            return real_urandom(n)
+
+        out = io.StringIO()
+        with mock.patch.object(AO.os, "urandom", failing_urandom), \
+                contextlib.redirect_stdout(out):
+            ok = AO.selftest_remote(cfg)
+        self.assertFalse(ok)
+        self.assertIn("FAIL  0.6 gcloud storage hash of a local 1 MiB file: [Errno 5]",
+                      out.getvalue())
+        self.assert_the_other_items_ran(out.getvalue())
+
+    def test_any_error_of_the_crc32c_items_skips_no_other_item(self):
+        cfg = self.sb.cfg()
+        AO.preflight(cfg)
+
+        def broken(gcs, path):
+            raise RuntimeError("unexpected output")
+
+        out = io.StringIO()
+        with mock.patch.object(AO.GCS, "crc32c", broken), contextlib.redirect_stdout(out):
+            ok = AO.selftest_remote(cfg)
+        self.assertFalse(ok)
+        self.assertIn("FAIL  0.6 gcloud storage hash: unexpected output", out.getvalue())
+        self.assert_the_other_items_ran(out.getvalue())
 
     def test_wrapper_ignores_cdpath_and_never_falls_back_from_a_broken_link(self):
         sb = self.sb
