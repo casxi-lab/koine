@@ -4,7 +4,7 @@ krepi/0.1/F00/T01	PLANNED	NOT RUN	-	1	-	-	-	-	-	否	D1;D2;D3;D4;D5;D6	-	1315
 krepi/0.1/F00/T02	PLANNED	NOT RUN	-	1	-	-	-	-	-	否	D1;D2;D3;D4;D5;D6	-	1325
 krepi/0.1/F00/T03	PLANNED	NOT RUN	-	3	-	-	-	-	-	否	D1;D2;D3;D4;D5;D6	-	1348
 krepi/0.1/F00/T04	PLANNED	NOT RUN	-	3	-	-	-	-	-	否	-	-	0
-krepi/0.1/F00/T05	PLANNED	NOT RUN	-	1	-	-	-	-	-	否	-	-	0
+krepi/0.1/F00/T05	BLOCKED	NOT RUN	生效	1	-	-	not-in-slot	-	-	否	D1;D2;D3;D4;D5	-	2001
 krepi/0.1/F00/T06	PLANNED	NOT RUN	-	4	-	-	-	-	-	否	D1;D2;D3;D4;D5;D6	-	1392
 krepi/0.1/F00/T07	PLANNED	NOT RUN	-	1	-	-	-	-	-	否	D1;D2;D3;D4;D5;D6	-	1318
 krepi/0.1/F00/T08	PLANNED	NOT RUN	-	2	-	-	-	-	-	否	D1;D2;D3;D4	-	1429
@@ -18,7 +18,7 @@ krepi/0.1/F01/T05	PLANNED	NOT RUN	-	-	-	-	-	-	-	否	-	-	0
 krepi/0.1/F01/T06	PLANNED	NOT RUN	-	2	-	-	-	-	-	否	D1;D2;D4;D5;D6	-	1342
 krepi/0.1/F01/T07	PLANNED	NOT RUN	-	-	-	-	-	-	-	否	-	-	0
 krepi/0.1/F02/T00	PLANNED	NOT RUN	-	3	-	-	-	-	-	否	D1;D2;D3;D4;D5;D6	-	1421
-krepi/0.1/F02/T01	PLANNED	NOT RUN	-	3	-	-	-	-	-	否	-	-	0
+krepi/0.1/F02/T01	BLOCKED	NOT RUN	生效	3	-	-	not-in-slot	-	-	否	D2	-	1988
 krepi/0.1/F02/T02	PLANNED	NOT RUN	-	3	-	-	-	-	-	否	-	-	0
 krepi/0.1/F02/T03	PLANNED	NOT RUN	-	-	-	-	-	-	-	否	-	-	0
 krepi/0.1/F02/T04	PLANNED	NOT RUN	-	2	-	-	-	-	-	否	D1;D2;D3;D4;D5	-	1436
@@ -67,7 +67,7 @@ krepi/0.1/V00/T15	PLANNED	NOT RUN	-	4	-	-	-	-	-	否	-	-	0
 krepi/0.1/V00/T16	PLANNED	NOT RUN	-	1	-	-	-	-	-	否	-	-	0
 krepi/0.1/V00/T17	PLANNED	NOT RUN	-	-	-	-	-	-	-	否	-	-	0
 krepi/0.1/V00/T18	PLANNED	NOT RUN	-	-	-	-	-	-	-	否	-	-	0
-krepi/0.1/V01/T00	BLOCKED	NOT RUN	生效	5	-	-	not-in-slot	-	-	否	D1;D4	-	1891
+krepi/0.1/V01/T00	BLOCKED	NOT RUN	生效	5	-	-	not-in-slot	-	-	否	D1;D2;D3;D4;D5;D6	-	1959
 krepi/0.1/V01/T01	PLANNED	NOT RUN	-	9	-	-	-	-	-	否	-	-	0
 krepi/0.1/V01/T02	PLANNED	NOT RUN	-	2	-	-	-	-	-	否	-	-	0
 krepi/0.1/V02/T00	PLANNED	NOT RUN	-	2	-	-	-	-	-	否	-	-	0
