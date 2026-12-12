@@ -60,10 +60,12 @@ resolves: [OD-D510]
 | `git diff --check 672da470...HEAD`、`/usr/bin/perl -c tools/heavy/heavy.sh`、`bash -n tools/heavy/tests/test_heavy.sh`、`shasum -a 256 -c SHA256SUMS` | 无输出；syntax OK；通过；三行 OK |
 | 全套 `test_heavy.sh`（经活锁 `--short`，在 `tools/heavy/` 下；只用它在 `tests/run/` 下自建的私有锁目录，不碰 `locks/`） | koine@`be09dd9d` 第一次完整运行即全过：passed 256, failed 0，278 s；新三组各约 15 s、14 s、6 s；没有组要重跑 |
 | 修复前失败：新三组在 2.0.1 上（`HEAVY_TEST_SRC=tests/heavy-2.0.1.sh`，只换被测脚本） | passed 6, failed 18：回填本身、`--status` 的标记、`release`、`short-overrun` 与 `defer` 的新字段和原因、队首 short 任务占普通槽的超时、混合版本中的回填都失败；通过的 6 条是“不回填”一侧（2.0.1 本就不回填）与收尾 |
-| `--worktree` 数据包 | 〔待填〕 |
-| `ci-extract --rev`（第一父为 origin/main 的模拟合并） | 〔待填〕 |
-| 第一父的抽取器与推送程序的生成器以 `--ref` 读 head 与模拟合并 | 〔待填〕 |
-| `git merge-tree`：origin/main 与 koine#1200、koine#1201、koine#1204、koine#1207 | 〔待填〕 |
+| koine@`fb68f865` 的 `--worktree` 数据包 | error、warning、`gate-*`、`active-slot-mismatch`、`next-step-shape` 都为 0；本记录只有 `record-size`（info，13,458 字节）；OD-D510 读作 decided，决定者为本记录 |
+| `ci-extract --rev 716bf0e3…`（模拟合并，第一父 koine@`672da470`） | 抽取器 exit 0，error 0；5 条 warning 与 `extractor-warnings.tsv` 相符 |
+| 第一父的抽取器（本 PR 不改 `atlas/`）与推送程序的生成器 koine@`34e02e4b`（`last-push.json`，只读）以 `--ref` 读 head 与模拟合并 | 四次都 exit 0，各 639 条诊断，都是 info |
+| `git merge-tree`：origin/main（koine@`672da470`）、koine#1200、koine#1201、koine#1204、koine#1207 | 与 origin/main 及 koine#1201、koine#1204、koine#1207 都不冲突；与 koine#1200 在状态页冲突 2 处，与 origin/main 对它的冲突处数相同，合并后 OD-D510 只有一行 |
+
+最终 head 上的检查与 origin/main 其后的移动（koine#1201 已合并）见 PR 正文。
 
 ## 审查
 
