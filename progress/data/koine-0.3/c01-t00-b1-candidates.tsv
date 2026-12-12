@@ -66,7 +66,8 @@ koine	OD-D243	recorded_in	照导入	不在 `CONFIRMED_FIELDS`；照 OD-D287 先�
 koine	OD-D246	recorded_in	照导入	不在 `CONFIRMED_FIELDS`；照 OD-D287 先列出者为记入处，页上记入格不同，批 2 的切换 PR 之前改页或照现状（DD-228）
 koine	OD-D247	recorded_in	照导入	不在 `CONFIRMED_FIELDS`；照 OD-D287 先列出者为记入处，页上记入格不同，批 2 的切换 PR 之前改页或照现状（DD-228）
 koine	OD-D254	recorded_in	照导入	不在 `CONFIRMED_FIELDS`；照 OD-D287 先列出者为记入处，页上记入格不同，批 2 的切换 PR 之前改页或照现状（DD-228）
-koine	DD-198	to_id	确认	确认文件 `c01-t00-confirmed.tsv`：`to_project` 为 kyto;kalyx，`to_id` 为 MD-38;CD-58（kyto 0.1 的 MD-38、kalyx 0.2 的 CD-58）
+koine	DD-310	state	照导入	不在 `CONFIRMED_FIELDS`；页上已处置而没有记录的 `resolves` 列它，补记录合并之前台账为 OPEN，由 koine 项目会话补记或照现状（DD-228）
+kosmo	kosmo/0.2/F01/T03	wait	转该线	`koine/0.3/C01/T03` 的 D1 由 kosmo 线确认（DD-228）
 kosmo	kosmo/0.2/F01/T04	wait	转该线	`koine/0.3/C01/T03` 的 D1 由 kosmo 线确认（DD-228）
 kosmo	OD-U06	tasks	转该线	`koine/0.3/C01/T03` 的 D1 由 kosmo 线确认（DD-228）
 kosmo	OD-U07	tasks	转该线	`koine/0.3/C01/T03` 的 D1 由 kosmo 线确认（DD-228）
@@ -76,6 +77,7 @@ krepi	OD-K05	tasks	转该线	`koine/0.3/C01/T04` 的 D1 由 krepi 线确认（DD
 krepi	OD-K08	tasks	转该线	`koine/0.3/C01/T04` 的 D1 由 krepi 线确认（DD-228）
 krepi	OD-K11	tasks	转该线	`koine/0.3/C01/T04` 的 D1 由 krepi 线确认（DD-228）
 krepi	OD-K29	tasks	转该线	`koine/0.3/C01/T04` 的 D1 由 krepi 线确认（DD-228）
+krepi	OD-K65	recorded_in	转该线	`koine/0.3/C01/T04` 的 D1 由 krepi 线确认（DD-228）
 krepi	OD-K61	recorded_in	转该线	`koine/0.3/C01/T04` 的 D1 由 krepi 线确认（DD-228）
 krepi	OD-K59	recorded_in	转该线	`koine/0.3/C01/T04` 的 D1 由 krepi 线确认（DD-228）
 krepi	OD-K55	recorded_in	转该线	`koine/0.3/C01/T04` 的 D1 由 krepi 线确认（DD-228）
@@ -113,6 +115,7 @@ krepi	krepi/0.1/F01/T03	start	转该线	`koine/0.3/C01/T04` 的 D1 由 krepi 线
 krepi	krepi/0.1/F01/T06	start	转该线	`koine/0.3/C01/T04` 的 D1 由 krepi 线确认（DD-228）
 krepi	krepi/0.1/F02/T00	start	转该线	`koine/0.3/C01/T04` 的 D1 由 krepi 线确认（DD-228）
 krepi	krepi/0.1/F02/T04	start	转该线	`koine/0.3/C01/T04` 的 D1 由 krepi 线确认（DD-228）
+krepi	krepi/0.1/F03/T05	wait	转该线	`koine/0.3/C01/T04` 的 D1 由 krepi 线确认（DD-228）
 krepi	krepi/0.1/F03/T07	start	转该线	`koine/0.3/C01/T04` 的 D1 由 krepi 线确认（DD-228）
 krepi	krepi/0.1/F03/T08	start	转该线	`koine/0.3/C01/T04` 的 D1 由 krepi 线确认（DD-228）
 krepi	krepi/0.1/F03/T09	start	转该线	`koine/0.3/C01/T04` 的 D1 由 krepi 线确认（DD-228）
@@ -128,3 +131,4 @@ kyto	kyto/0.1/E00/T04	wait.reason	转该线	`koine/0.3/C01/T02` 的 D1 由 kyto 
 kyto	kyto/0.1/M00/T01	wait	转该线	`koine/0.3/C01/T02` 的 D1 由 kyto 线确认（DD-228）
 kyto	OD-M03	recorded_in	转该线	`koine/0.3/C01/T02` 的 D1 由 kyto 线确认（DD-228）
 kyto	OD-M06	recorded_in	转该线	`koine/0.3/C01/T02` 的 D1 由 kyto 线确认（DD-228）
+koine	DD-198	to_id	确认	确认文件 `c01-t00-confirmed.tsv`：`to_project` 为 kyto;kalyx，`to_id` 为 MD-38;CD-58（kyto 0.1 的 MD-38、kalyx 0.2 的 CD-58）；带确认文件的导入不再列它
