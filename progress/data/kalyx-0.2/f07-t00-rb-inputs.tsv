@@ -1,0 +1,13 @@
+rb_id	operation	input	expected	work	storage	note
+B01	`ineq`	`1/x > 0`（`variable = x`）	`completeness=complete; solutions=Ioi(0); domain=union(Iio(0), Ioi(0))`	实测	实测	单变量有理不等式符号表与极点排除；恰足/-1 `ResourceLimit`；1..=K 取消回滚
+B02	`interval`	`Ico(0, root(x^2 - 2, 1))`	`Ico(0, root(-2 + x^2, 1))`	实测	实测	含无理代数端点的 `set_input` 解析与单区间构造；同时归阶段门第 17 项“解析器”
+B03	`set`	`union(Icc(-1, 1), Ioo(1, 2))`	`Ico(-1, 2)`	实测	实测	多区间 `set_input` 解析与相邻区间规范合并；恰足/-1 `ResourceLimit`；1..=K 取消回滚
+B04	`set-union`	`Icc(-1, 1)`，`right = Ioo(1, 2)`	`Ico(-1, 2)`	实测	实测	双操作数集合并；恰足/-1 `ResourceLimit`；1..=K 取消回滚
+B05	`set-intersect`	`Icc(-1, 1)`，`right = Ico(1, 2)`	`Icc(1, 1)`	实测	实测	双操作数集合交（单点交集）；恰足/-1 `ResourceLimit`；1..=K 取消回滚
+B06	`set-difference`	`Icc(-1, 1)`，`right = Icc(0, 0)`	`union(Ico(-1, 0), Ioc(0, 1))`	实测	实测	双操作数集合差（挖去单点）；恰足/-1 `ResourceLimit`；1..=K 取消回滚
+B07	`set-complement`	`Icc(0, 0)`	`union(Iio(0), Ioi(0))`	实测	实测	集合补运算；恰足/-1 `ResourceLimit`；1..=K 取消回滚
+B08	`contains`	`Icc(0, root(x^2 - 2, 1))`，`point = rootn(2, 2)`	`truth=true; evidence=proved`（`Answer::Query`）	实测	实测	代数端点精确成员判定；恰足/-1 `ResourceLimit`；1..=K 取消回滚
+B09	`rel-and`	`1/x > 0`，`right = x <= 2`（`variable = x`）	`completeness=complete; solutions=Ioc(0, 2); domain=union(Iio(0), Ioi(0))`	实测	实测	关系合取与定义域交；恰足/-1 `ResourceLimit`；1..=K 取消回滚
+B10	`rel-or`	`t^2 < 1`，`right = t >= 1`（`variable = t`）	`completeness=complete; solutions=Ioi(-1); domain=reals()`	实测	实测	关系析取与命名变量；恰足/-1 `ResourceLimit`；1..=K 取消回滚
+B11	`rel-not`	`1/x > 0`（`variable = x`）	`completeness=complete; solutions=Iio(0); domain=union(Iio(0), Ioi(0))`	实测	实测	关系取非保持定义域；恰足/-1 `ResourceLimit`；1..=K 取消回滚
+B12	`parse_real_set`	`union(Iio(-1), Icc(0, root(x^2 - 2, 1)), Ioi(2))`	规范 `RealSet`（3 区间）	实测	实测	库层 `set_input` 解析器 RB 两侧与 1..=K 取消回滚；归阶段门第 17 项“解析器”

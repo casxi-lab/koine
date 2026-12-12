@@ -1,0 +1,20 @@
+file	line	case_id	command	args	kind	expected	disposition	category	note
+`vectors/cli_cases.tsv`	184	equations/contains-closed-algebraic-endpoint	contains	`[0,root(x^2-2,1)]\tradical(2,2)`	ok	`true`	replay	-	`ADR-0038` Q12 映射：`Icc(0, root(x^2-2, 1))` 与 `point = rootn(2, 2)`（与 `F06/T02` 协调 `radical` 重写）
+`vectors/cli_cases.tsv`	185	equations/contains-excludes-open-endpoint	contains	`[0,1)\t1`	ok	`false`	replay	-	`ADR-0038` Q12 映射：`Ico(0, 1)` 与 `point = 1`
+`vectors/cli_cases.tsv`	186	equations/contains-interior-point	contains	`[0,1)\t1/2`	ok	`true`	replay	-	`ADR-0038` Q12 映射：`Ico(0, 1)` 与 `point = 1/2`
+`vectors/cli_cases.tsv`	187	equations/contains-open-algebraic-endpoint	contains	`[0,root(x^2-2,1))\tradical(2,2)`	ok	`false`	replay	-	`ADR-0038` Q12 映射：`Ico(0, root(x^2-2, 1))` 与 `point = rootn(2, 2)`（与 `F06/T02` 协调 `radical` 重写）
+`vectors/cli_cases.tsv`	198	equations/ineq-missing-operands-fails	ineq	`x`	Syntax	-	replay	-	`input = "x"` 按 `condition_input` 读入缺关系符报 `Syntax`，零差异
+`vectors/cli_cases.tsv`	199	equations/ineq-reciprocal-is-positive	ineq	`1/x\t>\t0`	ok	`solutions: (0, inf)\ndomain: (-inf, 0) union (0, inf)`	replay	-	`ADR-0038` Q-G2 连接为 `1/x > 0`，解集与定义域经 Q12 集合比对
+`vectors/cli_cases.tsv`	200	equations/ineq-rejects-zero-divisor	ineq	`1/0\t>\t0`	DivisionByZero	-	replay	-	`ADR-0038` Q-G2 连接为 `1/0 > 0`，恒零分母报 `DivisionByZero`
+`vectors/cli_cases.tsv`	201	equations/ineq-square-is-nonpositive-with-named-variable	ineq	`t^2\t<=\t0\t--var\tt`	ok	`solutions: [0, 0]\ndomain: (-inf, inf)`	replay	-	命名变量 `t`，连接为 `t^2 <= 0`，单点解 `[0, 0]` 与全实数域
+`vectors/cli_cases.tsv`	202	equations/interval-real-line	interval	`-inf\tinf\t()`	ok	`(-inf, inf)`	replay	-	`ADR-0038` Q12 映射为 `reals()`
+`vectors/cli_cases.tsv`	203	equations/interval-rejects-closed-infinite-endpoint	interval	`0\tinf\t[]`	InvalidInterval	-	difference	unmappable	`ADR-0038:243,257` 无法映射（0.2 `set_input` 无 `inf` 记号且射线无穷端恒开），已登记 `CD-66` 并于批 3 记入 `differences.tsv`；`InvalidInterval` 由 T07 有限倒序端点检验
+`vectors/cli_cases.tsv`	218	equations/rel-and-intersects-solutions	rel-and	`1/x > 0\tx <= 2`	ok	`solutions: (0, 2]\ndomain: (-inf, 0) union (0, inf)`	replay	-	`input` 与 `right` 经 `condition_input` 求解并取交
+`vectors/cli_cases.tsv`	219	equations/rel-not-keeps-domain	rel-not	`1/x > 0`	ok	`solutions: (-inf, 0)\ndomain: (-inf, 0) union (0, inf)`	replay	-	`rel-not` 在定义域内取补，保持排除点 0
+`vectors/cli_cases.tsv`	220	equations/rel-or-rejects-foreign-symbol	rel-or	`x > 0\tx < y`	UnknownSymbol	-	replay	-	右侧含变量外符号 `y`，报 `UnknownSymbol`（并带 N1 嵌套帧 `1>ineq#0`）
+`vectors/cli_cases.tsv`	221	equations/rel-or-with-named-variable	rel-or	`t^2 < 1\tt >= 1\t--var\tt`	ok	`solutions: (-1, inf)\ndomain: (-inf, inf)`	replay	-	命名变量 `t`，`(-1, 1) ∪ [1, inf) = (-1, inf)`
+`vectors/cli_cases.tsv`	228	equations/set-complement-of-point	set-complement	`[0,0]`	ok	`(-inf, 0) union (0, inf)`	replay	-	`ADR-0038` Q12 映射：`Icc(0, 0)` 取补得 `union(Iio(0), Ioi(0))`
+`vectors/cli_cases.tsv`	229	equations/set-difference-removes-point	set-difference	`[-1,1]\t[0,0]`	ok	`[-1, 0) union (0, 1]`	replay	-	`ADR-0038` Q12 映射：`Icc(-1, 1)` 减 `Icc(0, 0)` 得 `union(Ico(-1, 0), Ioc(0, 1))`
+`vectors/cli_cases.tsv`	230	equations/set-empty	set	`empty`	ok	`empty set`	replay	-	`ADR-0038` Q12 映射：`union()` 得空集
+`vectors/cli_cases.tsv`	231	equations/set-intersect-single-point	set-intersect	`[-1,1]\t[1,2)`	ok	`[1, 1]`	replay	-	`ADR-0038` Q12 映射：`Icc(-1, 1)` 交 `Ico(1, 2)` 得单点 `Icc(1, 1)`
+`vectors/cli_cases.tsv`	232	equations/set-union-joins-adjacent-intervals	set-union	`[-1,1]\t(1,2)`	ok	`[-1, 2)`	replay	-	`ADR-0038` Q12 映射：`Icc(-1, 1)` 并 `Ioo(1, 2)` 合并得 `Ico(-1, 2)`

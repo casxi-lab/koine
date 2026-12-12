@@ -31,9 +31,19 @@ run adds one to <state>/failures.json, keeps the failing command's whole output 
 <state>/last-failure.log and reports the count, the first failure's time and the error line to
 the server (PUT with `X-Atlas-Report: pusher-status`), where the site shows a banner after a few
 failures in a row; the next successful run reports zero.
+
+Every command the pusher waits on (git, npm, the extractor and the review through tsx) runs in a
+session and process group of its own (run_in_group). At its time limit, and on any exception while
+it is waited on, the whole group gets SIGKILL, so the node process tsx starts goes with it: killing
+tsx alone left that process running with ppid 1 and still writing work/data, and SIGTERM does not
+stop it (tsx's child only forwards the signal to its parent). Since those groups no longer receive
+a signal sent to the pusher's own group, a run that gets SIGTERM, SIGINT, SIGHUP or SIGQUIT
+(launchctl bootout, logout, Ctrl-C, Ctrl-\\) kills the groups it is waiting on, logs the signal and
+exits 128 + its number; it is not counted as a failure (koine DD-315).
 """
 
 import concurrent.futures
+import contextlib
 import fcntl
 import gzip
 import hashlib
@@ -41,9 +51,11 @@ import json
 import os
 import re
 import shutil
+import signal
 import subprocess
 import sys
 import tarfile
+import threading
 import time
 import urllib.error
 import urllib.request
@@ -75,6 +87,9 @@ COMMIT = re.compile(r"[0-9a-f]{40}")
 KEEP_TARBALLS = 3
 REVIEW = Path("ledger") / "review" / "main.ts"  # the periodic review, in the site's directory
 GIT_ENV = {"GIT_TERMINAL_PROMPT": "0", "LC_ALL": "C"}
+REVIEW_TIMEOUT = 3600  # seconds; the extractor has the same limit (generate)
+REAP_TIMEOUT = 30  # seconds to collect the output and exit of a command after its group got SIGKILL
+STOP_SIGNALS = (signal.SIGTERM, signal.SIGINT, signal.SIGHUP, signal.SIGQUIT)
 
 
 class PushError(Exception):
@@ -84,6 +99,126 @@ class PushError(Exception):
     def __init__(self, message, detail=None, line=None):
         super().__init__(message)
         self.detail, self.line = detail, line
+
+
+class Stopped(BaseException):
+    """The run got one of STOP_SIGNALS. A BaseException, so that no `except Exception` on the way
+    (the failure record, the status report) holds it up."""
+
+    def __init__(self, signum):
+        super().__init__(signal.Signals(signum).name)
+        self.signum = signum
+
+
+# The commands being waited on (Popen objects, from any thread), and the stop signal once one came.
+# Set operations are atomic under the GIL, so the signal handler, which runs in the main thread
+# between two bytecodes, needs no lock (taking one the interrupted code holds would deadlock).
+_RUNNING = set()
+_STOP = {"signal": None, "spawning": False}
+
+
+def kill_group(p):
+    """SIGKILL the process group of `p`, which leads it (start_new_session). Only while `p` is not
+    reaped: until then its id cannot be reused, so the group is still the command's."""
+    if p.returncode is None:
+        try:
+            os.killpg(p.pid, signal.SIGKILL)
+        except OSError:  # the group is gone already
+            pass
+
+
+def _text(value):
+    """Output kept by TimeoutExpired: bytes on POSIX even with text=True."""
+    if isinstance(value, bytes):
+        return value.decode("utf-8", "replace")
+    return value or ""
+
+
+def run_in_group(args, timeout, cwd=None, env=None):
+    """subprocess.run(args, capture_output=True, text=True, timeout=timeout), with the command in a
+    session and process group of its own. At the time limit the whole group gets SIGKILL and the
+    TimeoutExpired raised carries the output written until then (`stdout`, `stderr`, as text); any
+    other exception while it is waited on (KeyboardInterrupt, Stopped) kills the group too and is
+    raised again. The command itself is reaped in every case. When starting the command fails
+    (OSError) after a stop signal came, Stopped is raised instead, so the stop is not lost to a
+    caller that handles the failure."""
+    p = None
+    main = threading.current_thread() is threading.main_thread()
+    try:
+        if main:
+            _STOP["spawning"] = True  # a stop signal now is raised below, once `p` is known
+        try:
+            p = subprocess.Popen(args, cwd=cwd, env=env, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
+                                 text=True, start_new_session=True)
+            _RUNNING.add(p)
+        except BaseException as e:
+            # A stop signal while starting raised nothing (above); if the start failed too, the stop
+            # must still end the run rather than the failure, which run_cmd turns into a PushError.
+            if _STOP["signal"] is not None and not isinstance(e, Stopped):
+                raise Stopped(_STOP["signal"]) from e
+            raise
+        finally:
+            if main:
+                _STOP["spawning"] = False
+        if _STOP["signal"] is not None:
+            raise Stopped(_STOP["signal"])
+        try:
+            out, err = p.communicate(timeout=timeout)
+        except subprocess.TimeoutExpired:
+            kill_group(p)
+            try:
+                out, err = p.communicate(timeout=REAP_TIMEOUT)
+            except subprocess.TimeoutExpired as late:  # a process outside the group holds the pipes
+                out, err = late.stdout, late.stderr
+            raise subprocess.TimeoutExpired(args, timeout, output=_text(out), stderr=_text(err)) from None
+    except BaseException:
+        if p is not None:
+            kill_group(p)
+            try:
+                p.wait(timeout=REAP_TIMEOUT)
+            except subprocess.TimeoutExpired:
+                pass  # still in an uninterruptible wait; it exits when that ends
+        raise
+    finally:
+        if p is not None:
+            _RUNNING.discard(p)
+            for f in (p.stdout, p.stderr):
+                if f is not None:
+                    f.close()
+    return subprocess.CompletedProcess(args, p.returncode, out, err)
+
+
+def _on_stop_signal(signum, frame):
+    """Kill the groups being waited on; raise Stopped in the main thread for the first signal (later
+    ones only kill). While the main thread is starting a command, the raise waits until the command
+    is in _RUNNING (run_in_group raises it then)."""
+    first = _STOP["signal"] is None
+    if first:
+        _STOP["signal"] = signum
+    for p in list(_RUNNING):
+        kill_group(p)
+    if first and not _STOP["spawning"]:
+        raise Stopped(signum)
+
+
+@contextlib.contextmanager
+def stop_on_signals():
+    """Within the block, STOP_SIGNALS raise Stopped after killing the commands' groups (main thread
+    only; a signal that was ignored, as under nohup, stays ignored). The handlers are restored after."""
+    if threading.current_thread() is not threading.main_thread():
+        yield
+        return
+    _STOP["signal"] = None
+    previous = {}
+    try:
+        for s in STOP_SIGNALS:
+            if signal.getsignal(s) is not signal.SIG_IGN:
+                previous[s] = signal.signal(s, _on_stop_signal)
+        yield
+    finally:
+        for s, handler in previous.items():
+            signal.signal(s, handler if handler is not None else signal.SIG_DFL)
+        _STOP["signal"] = None
 
 
 # The line that states an error (a JavaScript or Python exception, git's fatal:), which the last
@@ -128,6 +263,8 @@ def read_token(env=os.environ, run=subprocess.run, platform=sys.platform):
     if path:
         return Path(path).read_text().strip()
     if platform == "darwin":
+        # Not run_in_group: `security` starts no process of its own, so killing it at the time limit
+        # leaves nothing behind, and in the pusher's group it still gets a signal sent to that group.
         out = run(["security", "find-generic-password", "-s", TOKEN_ITEM, "-w"],
                   capture_output=True, text=True, timeout=30)
         if out.returncode == 0 and out.stdout.strip():
@@ -210,10 +347,16 @@ class Pusher:
         print(f"{time.strftime('%Y-%m-%dT%H:%M:%SZ', time.gmtime())} {message}", file=self.out, flush=True)
 
     def run_cmd(self, args, cwd=None, timeout=900, env=None):
+        """Run a command in its own process group (run_in_group); return its stdout. A time limit or
+        a non-zero exit raises PushError with the output (at a time limit, what it wrote until then)."""
         try:
-            p = subprocess.run(args, cwd=cwd, capture_output=True, text=True, timeout=timeout,
-                               env={**self.env, **GIT_ENV, **(env or {})})
-        except (OSError, subprocess.TimeoutExpired) as e:
+            p = run_in_group(args, timeout, cwd=cwd, env={**self.env, **GIT_ENV, **(env or {})})
+        except subprocess.TimeoutExpired as e:
+            command = ' '.join(str(a) for a in args)
+            raise PushError(f"{args[0]} failed: {e}",
+                            detail=f"$ {command}\n\n--- stdout until the time limit ---\n{e.stdout}\n"
+                                   f"--- stderr until the time limit ---\n{e.stderr}") from None
+        except OSError as e:
             raise PushError(f"{args[0]} failed: {e}") from None
         if p.returncode != 0:
             lines = (p.stderr or p.stdout).strip().splitlines()
@@ -361,11 +504,17 @@ class Pusher:
         return "generator" not in last or last.get("ledger") != ledger or last.get("generator") != generator
 
     def run_review(self, atlas_dir, out):
-        """`ledger/review/main.ts --repo <mirror> --out <out>` of the generator; returns its exit code and output."""
+        """`ledger/review/main.ts --repo <mirror> --out <out>` of the generator, in its own process group
+        (run_in_group); returns its exit code and output. At the time limit the code is None, the error
+        output is the one line saying so, and the output holds what the review wrote until then (its
+        stderr after a marker line, so that the error line stays the time limit's)."""
         args = [str(atlas_dir / "node_modules" / ".bin" / "tsx"), str(REVIEW), "--repo", str(self.state / "repos" / "casxi-build"), "--out", str(out)]
         try:
-            p = subprocess.run(args, cwd=atlas_dir, capture_output=True, text=True, timeout=3600, env={**self.env, **GIT_ENV})
-        except (OSError, subprocess.TimeoutExpired) as e:
+            p = run_in_group(args, REVIEW_TIMEOUT, cwd=atlas_dir, env={**self.env, **GIT_ENV})
+        except subprocess.TimeoutExpired as e:
+            partial = e.stdout + (f"\n--- stderr until the time limit ---\n{e.stderr}" if e.stderr else "")
+            return None, partial, f"the review did not run to its end: {e}"
+        except OSError as e:
             return None, "", f"the review did not run to its end: {e}"
         return p.returncode, p.stdout, p.stderr
 
@@ -444,16 +593,22 @@ class Pusher:
             return 0
         automatic = dry_run is None and bundle is None
         try:
-            code = self._run(dry_run, bundle, generator, force)
-        except (PushError, OSError) as e:
-            self.log(f"FAILED {e}")
-            if automatic:
-                self.record_failure(e)
-            return 1
-        else:
-            if automatic:
-                self.record_success()
-            return code
+            with stop_on_signals():
+                try:
+                    code = self._run(dry_run, bundle, generator, force)
+                except (PushError, OSError) as e:
+                    self.log(f"FAILED {e}")
+                    if automatic:
+                        self.record_failure(e)
+                    return 1
+                else:
+                    if automatic:
+                        self.record_success()
+                    return code
+        except Stopped as e:
+            # Not a failure of the run: nothing is counted or reported, and the next run starts over.
+            self.log(f"stopped by {e}; killed the commands it was waiting on")
+            return 128 + e.signum
         finally:
             held.close()
 
