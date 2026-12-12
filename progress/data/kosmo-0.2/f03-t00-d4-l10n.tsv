@@ -1,0 +1,24 @@
+entry_id	entry_kind	key_name	en_value	de_value	pseudo_rule	placeholders	notes	source
+L10N-M01	message	calc.window_title	Calculator	Rechner	accent+pad35+brackets	-	计算器窗口无障碍名与标题	kosmo@e7ce8ff5:desktop/calc/src/lib.rs:120
+L10N-M02	message	calc.history_title	History	Verlauf	accent+pad35+brackets	-	计算器历史区标题与无障碍名	kosmo@e7ce8ff5:desktop/calc/src/lib.rs:129
+L10N-M03	message	calc.input_label	Input	Eingabe	accent+pad35+brackets	-	计算器输入行标签	kosmo@e7ce8ff5:desktop/calc/src/lib.rs:123
+L10N-M04	message	calc.result_label	Result	Ergebnis	accent+pad35+brackets	-	计算器结果区标签	kosmo@e7ce8ff5:desktop/calc/src/lib.rs:126
+L10N-M05	message	calc.result_stale	Stale	Veraltet	accent+pad35+brackets	-	旧结果标注标签（数学值本身不经本地化）	kosmo@e7ce8ff5:framework/math-model/src/display.rs:33
+L10N-M06	message	calc.history_count	{count|one:1 entry|other:{count} entries}	{count|one:1 Eintrag|other:{count} Einträge}	accent+pad35+brackets（占位符保持原样）	count	复数规则与占位符完整性覆盖	koine@b9c9c7ff:docs/research/kosmo-target/w-framework-core.md:749
+L10N-M07	message	calc.status_running	Running	Wird ausgeführt	accent+pad35+brackets	-	作业运行中状态	koine@b9c9c7ff:progress/data/kosmo-0.1/f06-t02-d5-strings.tsv:13
+L10N-M08	message	calc.status_cancelled	Cancelled	Abgebrochen	accent+pad35+brackets	-	作业取消状态	koine@b9c9c7ff:progress/data/kosmo-0.1/f06-t02-d5-strings.tsv:11
+L10N-M09	message	cmd.evaluate	Evaluate	Berechnen	accent+pad35+brackets	-	语义命令标签：求值	koine@b9c9c7ff:docs/research/kosmo-target/w-framework-core.md:749
+L10N-M10	message	cmd.cancel	Cancel	Abbrechen	accent+pad35+brackets	-	语义命令标签与取消按钮	koine@b9c9c7ff:docs/research/kosmo-target/w-framework-core.md:381
+L10N-M11	message	cmd.undo	Undo	Rückgängig	accent+pad35+brackets	-	语义命令标签：撤销	kosmo@e7ce8ff5:framework/ui/src/command.rs:64
+L10N-M12	message	cmd.redo	Redo	Wiederholen	accent+pad35+brackets	-	语义命令标签：重做	kosmo@e7ce8ff5:framework/ui/src/command.rs:66
+L10N-M13	message	dialog.ok	OK	OK	accent+pad35+brackets	-	对话框默认确认按钮标签	koine@b9c9c7ff:docs/research/kosmo-target/c-controls.md:63
+L10N-M14	message	dialog.close	Close	Schließen	accent+pad35+brackets	-	对话框关闭按钮标签	koine@b9c9c7ff:docs/research/kosmo-target/c-controls.md:270
+L10N-M15	message	progress.percent	{percent}%	{percent} %	accent+pad35+brackets（占位符保持原样）	percent	进度指示确定态外壳数字格式	koine@b9c9c7ff:docs/research/kosmo-target/c-controls.md:69
+L10N-M16	message	progress.step	Step {current} of {total}	Schritt {current} von {total}	accent+pad35+brackets（占位符保持原样）	current;total	多占位符完整性检查覆盖	koine@b9c9c7ff:docs/research/kosmo-target/c-controls.md:69
+L10N-M17	message	shell.stop	Stop	Stopp	accent+pad35+brackets	-	外壳停止入口标签	koine@b9c9c7ff:progress/data/kosmo-0.1/f06-t02-d5-strings.tsv:13
+L10N-M18	message	shell.switch	Switch	Wechseln	accent+pad35+brackets	-	外壳切换入口标签	koine@b9c9c7ff:progress/data/kosmo-0.1/f06-t02-d5-strings.tsv:13
+L10N-D01	locale_data	decimal_separator	.	,	qps-ploc 取 .	-	仅用于外壳数字（如百分比与统计），数学小数点恒为 .	koine@b9c9c7ff:docs/research/kosmo-target/w-framework-core.md:750
+L10N-D02	locale_data	grouping_separator	,	.	qps-ploc 取 ,	-	仅用于外壳数字千位分组	koine@b9c9c7ff:docs/research/kosmo-target/w-framework-core.md:745
+L10N-D03	locale_data	percent_symbol	%	%	qps-ploc 取 %	-	外壳进度百分比符号与间距规则	koine@b9c9c7ff:docs/research/kosmo-target/w-framework-core.md:745
+L10N-D04	locale_data	list_separator	", "	", "	qps-ploc 取 ", "	-	外壳列表拼接分隔符（逗号加空格）	koine@b9c9c7ff:docs/research/kosmo-target/w-framework-core.md:745
+L10N-D05	locale_data	plural_rule	cardinal(one: n==1, other)	cardinal(one: n==1, other)	qps-ploc 同 en	-	编入二进制的复数选择表；覆盖 en、de、qps-ploc 三语言标签	koine@b9c9c7ff:docs/research/kosmo-target/w-framework-core.md:757
