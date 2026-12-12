@@ -11,7 +11,7 @@
 | ID | 工作状态 | 验证结果 | 说明 |
 | --- | --- | --- | --- |
 | kosmo/0.2/F00 | COMPLETE | PASS | 登记、决策与基座；4 个任务；T00–T03 COMPLETE |
-| kosmo/0.2/F01 | IN PROGRESS | NOT RUN | 锁定面增补与可信核心；5 个任务；T03、T04 IN PROGRESS |
+| kosmo/0.2/F01 | IN PROGRESS | NOT RUN | 锁定面增补与可信核心；5 个任务；T03 COMPLETE；T04 IN PROGRESS |
 | kosmo/0.2/F02 | COMPLETE | PASS | 一行编辑的撤销；1 个任务；T00 COMPLETE |
 | kosmo/0.2/F03 | IN PROGRESS | NOT RUN | 弹出层、菜单与对话框；4 个任务；T00 IN PROGRESS |
 | kosmo/0.2/F04 | PLANNED | NOT RUN | 命令面板与帧时钟；2 个任务 |
@@ -31,7 +31,7 @@
 | kosmo/0.2/F01/T00 | PLANNED | NOT RUN | 未开工 |
 | kosmo/0.2/F01/T01 | PLANNED | NOT RUN | 未开工 |
 | kosmo/0.2/F01/T02 | PLANNED | NOT RUN | 未开工 |
-| kosmo/0.2/F01/T03 | IN PROGRESS | NOT RUN | 批 1 勾选 D1–D3（D2 14/14、D3 5/5 RB，kosmo#81 → `kosmo@2c22dedb`，1/≤3 PR）；批 2 推 D4–D5；[开工](../history/kosmo/2026-12-11-f01-t03-start.md)、[批 1](../history/kosmo/2026-12-11-f01-t03-batch1.md) |
+| kosmo/0.2/F01/T03 | COMPLETE | PASS | 2 批全勾 D1–D5（D2 14/14、D3 5/5 RB、D4 371 态/5,796 跳；kosmo#81→`kosmo@2c22dedb`、kosmo#83→`kosmo@565f3dc3`，2/≤3 PR）；[开工](../history/kosmo/2026-12-11-f01-t03-start.md)、[批 1](../history/kosmo/2026-12-11-f01-t03-batch1.md)、[关闭](../history/kosmo/2026-12-11-f01-t03-close.md) |
 | kosmo/0.2/F01/T04 | IN PROGRESS | NOT RUN | 批 1 勾选 D1–D3（D2 12/12、D3 12/12，kosmo#80 → `kosmo@90cf737a`，1/≤3 PR）；批 2 推 D4–D5；[开工](../history/kosmo/2026-12-11-f01-t04-start.md)、[批 1](../history/kosmo/2026-12-11-f01-t04-batch1.md) |
 | kosmo/0.2/F02/T00 | COMPLETE | PASS | 2 批全勾 D1–D6（D2 14/14，E15 500 ms；kosmo#77→`kosmo@31c34e38`、kosmo#79→`kosmo@e7ce8ff5`，2/≤3 PR）；[开工](../history/kosmo/2026-12-10-f02-t00-start.md)、[批 1](../history/kosmo/2026-12-11-f02-t00-batch1.md)、[关闭](../history/kosmo/2026-12-11-f02-t00-close.md) |
 | kosmo/0.2/F03/T00 | IN PROGRESS | NOT RUN | 批 1 勾选 D2–D3（W03 `Grid`/`Flex`/`FixedBox` 16 格零溢出、W06 双对比度与 4 字号档及零字面量门，kosmo#82 → `kosmo@c4860957`，1/≤4 PR）；[UD-118](#发现登记) 仍 OPEN；批 2 推 D1、D4；[开工](../history/kosmo/2026-12-11-f03-t00-start.md)、[批 1](../history/kosmo/2026-12-11-f03-t00-batch1.md) |
@@ -60,10 +60,10 @@
 按 [推进队列](../../plans/kosmo-0.2.md#推进队列) 投影（TS-17），活动位是队列中前 3 个可执行条目，另列活动位之外位次最靠前的 2 个可执行条目。
 
 1. `kosmo/0.2/F03/T00`（活动，已开工）：批 2，D1、D4；剩余预算 M，≤4 PR，用 1。
-2. `kosmo/0.2/F01/T03`（活动，已开工）：批 2，D4–D5；剩余预算 M，≤3 PR，用 1。
-3. `kosmo/0.2/F01/T04`（活动，已开工）：批 2，D4–D5；剩余预算 M，≤3 PR，用 1。
-4. `kosmo/0.2/F01/T00`（可执行，不在活动位）：本批判据待开工记录；剩余预算 M，≤3 PR，用 0。
-5. `kosmo/0.2/F01/T01`（可执行，不在活动位）：本批判据待开工记录；剩余预算 M，≤3 PR，用 0。
+2. `kosmo/0.2/F01/T04`（活动，已开工）：批 2，D4–D5；剩余预算 M，≤3 PR，用 1。
+3. `kosmo/0.2/F01/T00`（活动，未开工）：本批判据待开工记录；剩余预算 M，≤3 PR，用 0。
+4. `kosmo/0.2/F01/T01`（可执行，不在活动位）：本批判据待开工记录；剩余预算 M，≤3 PR，用 0。
+5. `kosmo/0.2/F01/T02`（可执行，不在活动位）：本批判据待开工记录；剩余预算 M，≤2 PR，用 0。
 
 ## 待负责人决定
 
