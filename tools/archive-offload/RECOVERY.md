@@ -116,11 +116,14 @@ A batch whose payload was removed keeps `offload/deleted.jsonl` on disk: one lin
 file that is no longer there, with `p`, `h` and `s` as in the index and `t` the time. The
 indexed version (`h`) of every such file is in the cloud. Two kinds of line say more:
 
-- `"recovered": true`: the tool removed the file; a crash lost its line, and the next run wrote
-  it.
+- `"recovered": true`: the file went without a line once a removal of the batch had started,
+  and the tool had not kept it or stopped on it since that removal started; the next run wrote
+  the line. Normally the tool removed it and a crash lost its line (a file removed by hand in
+  that window looks the same).
 - `"moved_out": true`: the tool did not remove the file. It changed while the tool was removing
-  the batch, so the tool kept it, and it was then moved out of the batch by hand; that version
-  is wherever it was moved to and is not in the cloud.
+  the batch (also after a removal that was interrupted), so the tool kept it or stopped on it
+  and said to move it out, and it was moved out of the batch by hand before any later removal
+  started; that version is wherever it was moved to and is not in the cloud.
 
 ## A full batch
 
