@@ -71,9 +71,9 @@ krepi/0.1/V01/T00	BLOCKED	NOT RUN	生效	5	-	-	not-in-slot	-	-	否	D1;D2;D3;D4;D
 krepi/0.1/V01/T01	BLOCKED	NOT RUN	生效	9	-	-	not-in-slot	-	-	否	D1;D2;D3;D4;D5;D6	-	2400
 krepi/0.1/V01/T02	BLOCKED	NOT RUN	生效	2	-	-	not-in-slot	-	-	否	D1;D2;D3;D4;D5	-	2197
 krepi/0.1/V02/T00	BLOCKED	NOT RUN	生效	2	-	-	not-in-slot	-	-	否	D1;D2;D3;D4;D5;D6	-	2466
-krepi/0.1/V02/T01	BLOCKED	NOT RUN	生效	4	-	-	not-in-slot	-	-	否	D2	-	3444
+krepi/0.1/V02/T01	COMPLETE	PASS	生效	4	-	-	-	-	-	否	D1;D2;D3;D4;D5;D6	-	3530
 krepi/0.1/V02/T02	PLANNED	NOT RUN	-	1	-	-	-	-	-	否	-	-	0
-krepi/0.1/V02/T03	PLANNED	NOT RUN	-	1	-	-	-	-	-	否	-	-	0
+krepi/0.1/V02/T03	BLOCKED	NOT RUN	生效	1	-	-	not-in-slot	-	-	否	-	-	3542
 krepi/0.1/V03/T00	BLOCKED	NOT RUN	生效	2	-	-	not-in-slot	-	-	否	D1;D2;D3;D4;D5;D6	-	2456
 krepi/0.1/V03/T01	PLANNED	NOT RUN	-	-	-	-	-	-	-	否	-	-	0
 krepi/0.1/V04/T00	BLOCKED	NOT RUN	生效	2	-	-	not-in-slot	-	-	否	D1;D2;D3;D4;D5;D6	-	2517
