@@ -3,14 +3,32 @@
 // with atlas/native/peercred, as the agent reads the writer's; a peer that is not the agent's user
 // is disconnected and nothing is sent (DD-203; OD-D289 question 3; inventory no 37). A socket that
 // does not answer is `AgentUnreachable`: the tool reports why and writes nothing (OD-D290 question 3;
-// inventory no 81).
+// inventory no 81). The rollback's second step (ledger/rollback/main.ts) asks the agent through this
+// client too, with the same agent's user (DD-335).
 
+import { execFileSync } from 'node:child_process';
 import net from 'node:net';
 import type { Answer } from '../agent/agent.ts';
 import { peerOf, type ReadPeer } from '../agent/socket.ts';
 
 export class AgentUnreachable extends Error {}
 export class PeerMismatch extends Error {}
+/** `--agent-user` names no user. */
+export class NoSuchUser extends Error {}
+
+/** A user name's uid (`id -u`). */
+export function uidOf(user: string): number {
+  try {
+    return Number(execFileSync('id', ['-u', user], { encoding: 'utf8' }).trim());
+  } catch {
+    throw new NoSuchUser(`no user ${user}`);
+  }
+}
+
+/** The ledger agent's uid from `--agent-user` (`ATLAS_LEDGER_AGENT_USER`): a uid as it is, else a user name's. */
+export function agentUidOf(user: string, lookup: (user: string) => number = uidOf): number {
+  return /^[0-9]+$/.test(user) ? Number(user) : lookup(user);
+}
 
 export interface ClientOptions {
   socket: string;

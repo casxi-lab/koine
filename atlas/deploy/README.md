@@ -507,7 +507,10 @@ the socket's peer right after it connects and sends nothing unless the peer runs
 (DD-203): a session gives it the socket and that user (`ATLAS_LEDGER_SOCKET`,
 `ATLAS_LEDGER_AGENT_USER`, a user name or uid), and the native module built in its checkout. It runs
 in the project's worktree: the agent recognises the project from the working directory of the tool's
-process (through the helper of step 10), and there is no `--cwd`.
+process (through the helper of step 10), and there is no `--cwd`. The rollback's second step
+(`npm run -s ledger:rollback -- … --submit <socket>`, [../README.md](../README.md#rollback)) asks the
+agent through the same client, with the same check and the same `--agent-user`
+(`ATLAS_LEDGER_AGENT_USER`; DD-335).
 
 ## Pusher
 

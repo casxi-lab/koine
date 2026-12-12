@@ -239,7 +239,7 @@ describe('the test service (row 79)', () => {
     let r: Awaited<ReturnType<typeof submit>> | undefined;
     for (let i = 0; i < 30 && !r; i++) {
       // step 2 runs in the session's worktree (no --cwd)
-      r = await inDir(cwd, () => submit({ repo: work, project: 'koine', socket, commit: merge })).catch(e => {
+      r = await inDir(cwd, () => submit({ repo: work, project: 'koine', socket, agentUid: process.getuid!(), commit: merge })).catch(e => {
         if (!(e instanceof RollbackError) || !String(e.message).includes('effectivity')) throw e;
         return undefined;
       });

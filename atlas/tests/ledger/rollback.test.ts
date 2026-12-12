@@ -4,18 +4,22 @@
 // back equal their pages before the cutover line by line once the differences of writing (no 19: white space, links
 // rebased to the root, backticks) and the floor line are taken out; the floor is the largest number the ledger ever
 // leased, voided included, and the second step writes nothing while the page gives a lower one; the records merged from
-// the cutover on are linked from its status page. Review 1's M-3 to M-6 (koine/0.3/A05/T02 batch 3).
+// the cutover on are linked from its status page. Review 1's M-3 to M-6 (koine/0.3/A05/T02 batch 3). The second step
+// asks the agent only once the socket's peer reads as the agent's user, through the writing tool's client (DD-335).
 
-import { mkdtempSync, readFileSync } from 'node:fs';
+import { existsSync, mkdtempSync, readFileSync } from 'node:fs';
+import net from 'node:net';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
 import { reachedDocuments } from '../../extractor/sources/documents.ts';
+import { PEERCRED_PATH } from '../../ledger/agent/socket.ts';
 import { linkFacts } from '../../extractor/sources/links.ts';
 import { normalCell } from '../../ledger/import/compare.ts';
 import { linkTargets, toRoot } from '../../ledger/import/links.ts';
 import { prepare, readExport, rollback, RollbackError, submit } from '../../ledger/rollback/main.ts';
 import { FLOOR_LINE, RECORDS_LINE, rollbackFloors, voidDrafts } from '../../ledger/rollback/rollback.ts';
+import { PeerMismatch } from '../../ledger/write/client.ts';
 import { replay } from '../../shared/ledger/projection.ts';
 import type { EventDraft } from '../lib/ledger-branch.ts';
 import { spec } from './agent-fixture.ts';
@@ -179,8 +183,8 @@ describe('the floor and the voids (no 129, 128\'s drafts)', () => {
     const rev = r.git('rev-parse', 'HEAD').trim();
     // the rollback pull request, merged: the page's floor of OD-D is 310
     r.merge(Object.fromEntries((await prepare({ repo: r.work, rev, project: 'koine', day: '2026-12-07', nextItems: () => [] })).files));
-    const o = { repo: r.work, project: 'koine', socket: path.join(r.dir, 'no-agent.sock'), commit: 'c'.repeat(40) };
-    const args = ['--project', 'koine', '--repo', r.work, '--submit', o.socket, '--commit', o.commit];
+    const o = { repo: r.work, project: 'koine', socket: path.join(r.dir, 'no-agent.sock'), agentUid: process.getuid!(), commit: 'c'.repeat(40) };
+    const args = ['--project', 'koine', '--repo', r.work, '--submit', o.socket, '--agent-user', String(o.agentUid), '--commit', o.commit];
     // there is no --cwd: step 2 runs in the session's worktree (koine/0.3/A05/T03 D3)
     expect(await rollback([...args, '--cwd', r.work])).toBe(2);
     expect(await rollback([...args, `--cwd=${r.work}`])).toBe(2);
@@ -192,6 +196,85 @@ describe('the floor and the voids (no 129, 128\'s drafts)', () => {
     await r.exportAt(a, [...cutoverDrafts(cutovers), lease(301, 310), lease(311, 320)]);
     await expect(submit(o)).rejects.toThrow(/floor lower than the ledger's \(`OD-D` 310 < 320\)/);
     expect(await rollback(args)).toBe(3);
+  });
+});
+
+describe('DD-335: the second step sends only to the agent\'s user, as the writing tool does (DD-203)', () => {
+  const built = existsSync(PEERCRED_PATH);
+  /** A stand-in for the agent on a socket, run by this process's user: it records each request and answers it stored. */
+  async function standIn(dir: string) {
+    const sock = path.join(dir, 'agent.sock');
+    const seen: Record<string, unknown>[] = [];
+    const server = net.createServer(c => {
+      let buf = '';
+      c.setEncoding('utf8');
+      c.on('error', () => undefined);
+      c.on('data', (x: string) => {
+        buf += x;
+        const nl = buf.indexOf('\n');
+        if (nl === -1) return;
+        seen.push(JSON.parse(buf.slice(0, nl)) as Record<string, unknown>);
+        c.end(`${JSON.stringify({ ok: true, outcomes: [{ status: 'stored' }], rejected: [] })}\n`);
+      });
+    });
+    await new Promise<void>(resolve => server.listen(sock, resolve));
+    return { sock, seen, close: () => new Promise<void>(resolve => server.close(() => resolve())) };
+  }
+  /** koine's rollback pull request merged: the row reads 已回退 and the page gives the ledger's floor. */
+  async function rolledBack(): Promise<ReadRepo> {
+    const { r } = await switched();
+    const rev = r.git('rev-parse', 'HEAD').trim();
+    r.merge(Object.fromEntries((await prepare({ repo: r.work, rev, project: 'koine', day: '2026-12-07', nextItems: () => [] })).files));
+    return r;
+  }
+  const rollbacks = (seen: readonly Record<string, unknown>[]) => seen.filter(q => (q.events as { type: string }[])[0]?.type === 'rollback');
+
+  it.skipIf(!built)('another uid: disconnected, nothing sent, exit 4; the agent\'s uid, from the option or the environment: sent as before', LIMIT, async () => {
+    const r = await rolledBack();
+    const agent = await standIn(r.dir);
+    try {
+      const uid = process.getuid!();
+      const o = { repo: r.work, project: 'koine', socket: agent.sock, commit: 'c'.repeat(40) };
+      const args = ['--project', 'koine', '--repo', r.work, '--submit', agent.sock, '--commit', o.commit];
+      // the stand-in runs as this process's user: with another uid named the agent's, it is not the agent
+      const other = await submit({ ...o, agentUid: uid + 1 }).catch((e: unknown) => e);
+      expect(agent.seen).toEqual([]);
+      expect(other).toBeInstanceOf(PeerMismatch);
+      expect((other as Error).message).toMatch(/runs as uid \d+, not the ledger agent's \d+; disconnected, nothing was sent/);
+      expect(await rollback([...args, '--agent-user', String(uid + 1)], undefined, {})).toBe(4);
+      expect(await rollback(args, undefined, { ATLAS_LEDGER_AGENT_USER: String(uid + 1) })).toBe(4);
+      expect(agent.seen).toEqual([]);
+      // the agent's uid: the rollback goes
+      expect(await rollback([...args, '--agent-user', String(uid)], undefined, {})).toBe(0);
+      expect(rollbacks(agent.seen)).toHaveLength(1);
+      expect(agent.seen[0]).toMatchObject({ op: 'submit', actor: { session: 'project', label: 'ledger:rollback' }, events: [{ type: 'rollback', subject: 'koine', payload: { stage: '0.3', commit: o.commit } }] });
+      expect(await rollback(args, undefined, { ATLAS_LEDGER_AGENT_USER: String(uid) })).toBe(0);
+      expect(rollbacks(agent.seen)).toHaveLength(2);
+    } finally {
+      await agent.close();
+    }
+  });
+
+  it('a peer that cannot be read, or of another uid, is sent nothing; no agent\'s user, or no such user, is a usage error', LIMIT, async () => {
+    const r = await rolledBack();
+    const agent = await standIn(r.dir);
+    try {
+      const o = { repo: r.work, project: 'koine', socket: agent.sock, agentUid: process.getuid!(), commit: 'c'.repeat(40) };
+      const unread = await submit({ ...o, readPeer: () => { throw new Error('EVERSION'); } }).catch((e: unknown) => e);
+      expect(agent.seen).toEqual([]);
+      expect(unread).toBeInstanceOf(PeerMismatch);
+      expect((unread as Error).message).toMatch(/cannot be read: EVERSION; nothing was sent/);
+      const other = await submit({ ...o, readPeer: () => ({ uid: o.agentUid + 1, gid: 0, pid: 1 }) }).catch((e: unknown) => e);
+      expect(other).toBeInstanceOf(PeerMismatch);
+      expect(agent.seen).toEqual([]);
+      const args = ['--project', 'koine', '--repo', r.work, '--submit', agent.sock, '--commit', o.commit];
+      expect(await rollback(args, undefined, {})).toBe(2);
+      expect(await rollback([...args, '--agent-user', 'no-such-user-dd335'], undefined, {})).toBe(2);
+      expect(await rollback(['--project', 'koine', '--repo', r.work, '--agent-user', '0'], undefined, {})).toBe(2);
+      expect(agent.seen).toEqual([]);
+    } finally {
+      await agent.close();
+    }
   });
 });
 

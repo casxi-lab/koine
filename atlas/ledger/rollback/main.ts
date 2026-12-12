@@ -3,7 +3,8 @@
 //
 //   npm run -s ledger:rollback -- --project <key> [--repo <koine>] [--rev <revision>] [--ledger <ref>] [--since <commit>]
 //                                 [--day <YYYY-MM-DD>] [--out <directory>]
-//   npm run -s ledger:rollback -- --project <key> --submit <socket> --commit <merge commit> [--repo …]   (in the session's worktree)
+//   npm run -s ledger:rollback -- --project <key> --submit <socket> --agent-user <user> --commit <merge commit> [--repo …]
+//                                 (in the session's worktree; --agent-user or ATLAS_LEDGER_AGENT_USER)
 //
 // The first form prepares the rollback pull request. At --rev of --repo (default HEAD of the koine checkout this atlas
 // is in) the project's row of the effectivity table (T55) must read 台账; from the export on the `ledger` branch
@@ -28,14 +29,16 @@
 // holds it, then the `id.void` of each unused tail of the project's leases in the export, and of each ADR number it
 // leased whose file docs/decisions/ at HEAD does not hold (rollback.ts voidDrafts; the export read after the session's
 // last event reached it). It prints the agent's answers. It writes nothing while the status page at HEAD gives a floor
-// lower than the export's, or none (a lease after the first step): that is exit 3.
+// lower than the export's, or none (a lease after the first step): that is exit 3. It asks the agent through the
+// writing tool's client (ledger/write/client.ts; DD-335): right after connecting, before a byte is sent, the socket's
+// peer must run as the agent's user, --agent-user (else ATLAS_LEDGER_AGENT_USER; a user name or uid), as for
+// `ledger:write`; another peer, or one that cannot be read, is disconnected and sent nothing (exit 4).
 //
-// Prints one JSON line. Exit codes: 0 done, 2 usage, 3 the repository, the row, the export, the floor line or the
-// agent refuses.
+// Prints one JSON line. Exit codes: 0 done, 2 usage, 3 the repository, the row, the export, the floor line, or the
+// agent refuses or does not answer, 4 the socket's peer is not the agent's user.
 
 import { execFileSync } from 'node:child_process';
 import { mkdirSync, writeFileSync } from 'node:fs';
-import net from 'node:net';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
@@ -45,12 +48,14 @@ import { factsIndex, ledgerFacts } from '../../shared/ledger/facts.ts';
 import { nextSteps, type NextStepsFn } from '../../shared/ledger/next.ts';
 import { replay, type LedgerEvent } from '../../shared/ledger/projection.ts';
 import type { LedgerSpec } from '../../shared/ledger/spec.ts';
+import { loadPeercred, PEERCRED_PATH, type ReadPeer } from '../agent/socket.ts';
 import { BranchError, loadBranch } from '../export/branch.ts';
 import { tableSpecOf } from '../import/read.ts';
 import { GitTree } from '../import/tree.ts';
 import { AddOrder, PlanCache, readPlan } from '../plan.ts';
 import { adrConcludes, readHead, readRecord } from '../reconcile/records.ts';
 import { ledgerSpec } from '../spec-json.ts';
+import { AgentUnreachable, agentUidOf, ask, NoSuchUser, PeerMismatch } from '../write/client.ts';
 import { lowerFloors, overviewRow, pageFloors, rolledBackRow, rollbackFloors, rollbackPages, statusPage, voidDrafts } from './rollback.ts';
 
 const ATLAS = fileURLToPath(new URL('../../', import.meta.url));
@@ -203,30 +208,14 @@ export async function prepare(o: PrepareOptions): Promise<{ files: Map<string, s
   return { files, stage: row.stage, since, ledger, records, voids: voidDrafts(spec, group, o.project, voids).length };
 }
 
-/** One request on the agent's socket, its answer. */
-export function ask(socket: string, request: unknown, ms = 60_000): Promise<Record<string, unknown>> {
-  return new Promise((resolve, reject) => {
-    const c = net.createConnection(socket);
-    let data = '';
-    c.setEncoding('utf8');
-    c.setTimeout(ms, () => c.destroy(new Error(`no answer within ${ms / 1000} s`)));
-    c.on('connect', () => c.write(`${JSON.stringify(request)}\n`));
-    c.on('data', x => (data += x));
-    c.on('end', () => {
-      try {
-        resolve(JSON.parse(data) as Record<string, unknown>);
-      } catch {
-        reject(new Error(`the agent answered ${JSON.stringify(data.slice(0, 200))}`));
-      }
-    });
-    c.on('error', reject);
-  });
-}
-
 export interface SubmitOptions {
   repo: string;
   project: string;
   socket: string;
+  /** The uid the ledger agent runs as: the only peer a request goes to (DD-335; ledger/write/client.ts). */
+  agentUid: number;
+  /** The peer's credentials (atlas/native/peercred, loaded from PEERCRED_PATH before the first request when not given). */
+  readPeer?: ReadPeer;
   commit: string;
   ledger?: string;
   label?: string;
@@ -248,22 +237,35 @@ export async function submit(o: SubmitOptions): Promise<{ rollback?: Record<stri
   const low = lowerFloors(rollbackFloors(spec, group, o.project), pageFloors(blob(o.repo, `HEAD:${page}`) ?? ''));
   if (low.length) throw new RollbackError(`${page} at HEAD gives a floor lower than the ledger's (${low.join('、')}): correct its floor line in another pull request, then submit again`);
   const actor = { session: 'project', label: o.label ?? 'ledger:rollback' };
+  // the writing tool's client: the socket's peer is the agent's user before a byte is sent (DD-335)
+  const client = { socket: o.socket, agentUid: o.agentUid, readPeer: o.readPeer ?? loadPeercred(PEERCRED_PATH) };
   let rollback: Record<string, unknown> | undefined;
+  /** One request; a failure of the client says what this run wrote before it. */
+  const send = async (request: Record<string, unknown>): Promise<Record<string, unknown>> => {
+    try {
+      return { ...(await ask(client, request)) };
+    } catch (e) {
+      const before = rollback ? 'the rollback was written, the voids were not: ' : '';
+      if (e instanceof PeerMismatch) throw new PeerMismatch(`${before}${e.message}`);
+      if (e instanceof AgentUnreachable) throw new AgentUnreachable(`${before || 'nothing was written: '}${e.message}`);
+      throw e;
+    }
+  };
   if (group.cutovers[o.project]?.state !== 'rollback') {
-    rollback = await ask(o.socket, { op: 'submit', actor, events: [{ type: 'rollback', subject: o.project, payload: { stage: row.stage, commit: o.commit } }] });
+    rollback = await send({ op: 'submit', actor, events: [{ type: 'rollback', subject: o.project, payload: { stage: row.stage, commit: o.commit } }] });
     if (rollback.ok !== true) throw new RollbackError(`the agent refused the rollback: ${JSON.stringify(rollback)}`);
   }
   const drafts = voidDrafts(spec, group, o.project, voidInput(o.repo, 'HEAD', events));
-  const voids = drafts.length ? await ask(o.socket, { op: 'submit', actor, events: drafts }) : { ok: true, outcomes: [] };
+  const voids = drafts.length ? await send({ op: 'submit', actor, events: drafts }) : { ok: true, outcomes: [] };
   if (voids.ok !== true) throw new RollbackError(`the agent refused the voids: ${JSON.stringify(voids)}`);
   return { ...(rollback ? { rollback } : {}), voids, drafts };
 }
 
 const USAGE = 'usage: npm run -s ledger:rollback -- --project <key> [--repo <koine>] [--rev <revision>] [--ledger <ref>] [--since <commit>] [--day <YYYY-MM-DD>] [--out <directory>]\n'
-  + '       npm run -s ledger:rollback -- --project <key> --submit <socket> --commit <merge commit> [--repo <koine>] [--ledger <ref>]   (in the session\'s worktree)';
+  + '       npm run -s ledger:rollback -- --project <key> --submit <socket> --agent-user <user> --commit <merge commit> [--repo <koine>] [--ledger <ref>]   (in the session\'s worktree; --agent-user or ATLAS_LEDGER_AGENT_USER)';
 
-/** `npm run ledger:rollback` with `argv`; returns the exit code. */
-export async function rollback(argv: readonly string[], next?: NextStepsFn): Promise<number> {
+/** `npm run ledger:rollback` with `argv` (and `env`: ATLAS_LEDGER_AGENT_USER); returns the exit code. */
+export async function rollback(argv: readonly string[], next?: NextStepsFn, env: Readonly<Record<string, string | undefined>> = process.env): Promise<number> {
   if (argv.some(a => a === '--cwd' || a.startsWith('--cwd='))) {
     console.error(`there is no --cwd: the agent recognises the project from the working directory of the process (koine/0.3/A05/T03); run step 2 in the session's worktree\n${USAGE}`);
     return 2;
@@ -272,7 +274,7 @@ export async function rollback(argv: readonly string[], next?: NextStepsFn): Pro
   try {
     ({ values } = parseArgs({
       args: [...argv], strict: true, allowPositionals: false,
-      options: Object.fromEntries(['project', 'repo', 'rev', 'ledger', 'since', 'day', 'out', 'submit', 'commit'].map(k => [k, { type: 'string' as const }])),
+      options: Object.fromEntries(['project', 'repo', 'rev', 'ledger', 'since', 'day', 'out', 'submit', 'agent-user', 'commit'].map(k => [k, { type: 'string' as const }])),
     }) as { values: Record<string, string | undefined> });
   } catch (e) {
     console.error(`${(e as Error).message}\n${USAGE}`);
@@ -281,15 +283,32 @@ export async function rollback(argv: readonly string[], next?: NextStepsFn): Pro
   const bad = !values.project ? '--project is required'
     : values.day !== undefined && !/^\d{4}-\d{2}-\d{2}$/.test(values.day) ? `--day ${values.day}: expected YYYY-MM-DD`
     : values.submit !== undefined && !/^[0-9a-f]{40}$/.test(values.commit ?? '') ? '--submit needs --commit (40 hex digits)'
-    : values.submit !== undefined && values.out !== undefined ? '--submit and --out are two steps' : undefined;
+    : values.submit !== undefined && values.out !== undefined ? '--submit and --out are two steps'
+    : values.submit === undefined && values['agent-user'] !== undefined ? '--agent-user goes with --submit' : undefined;
   if (bad) {
     console.error(`${bad}\n${USAGE}`);
     return 2;
   }
+  // the agent's user, as for ledger:write (DD-335): the option, else the environment; a user name or uid
+  let agentUid = -1;
+  if (values.submit !== undefined) {
+    const user = values['agent-user'] ?? env.ATLAS_LEDGER_AGENT_USER;
+    let why = user ? undefined : '--submit needs --agent-user (ATLAS_LEDGER_AGENT_USER): the ledger agent\'s user, checked on the socket';
+    try {
+      if (user) agentUid = agentUidOf(user);
+    } catch (e) {
+      if (!(e instanceof NoSuchUser)) throw e;
+      why = e.message;
+    }
+    if (why) {
+      console.error(`${why}\n${USAGE}`);
+      return 2;
+    }
+  }
   const repo = path.resolve(values.repo ?? path.join(ATLAS, '..'));
   try {
     if (values.submit !== undefined) {
-      const r = await submit({ repo, project: values.project!, socket: values.submit, commit: values.commit!, ...(values.ledger ? { ledger: values.ledger } : {}) });
+      const r = await submit({ repo, project: values.project!, socket: values.submit, agentUid, commit: values.commit!, ...(values.ledger ? { ledger: values.ledger } : {}) });
       console.log(JSON.stringify({ project: values.project, ...r }));
       return 0;
     }
@@ -304,6 +323,15 @@ export async function rollback(argv: readonly string[], next?: NextStepsFn): Pro
     console.log(JSON.stringify({ project: values.project, stage: r.stage, since: r.since, ledger: r.ledger, files: [...r.files.keys()], records: r.records, voids: r.voids, written: values.out !== undefined }));
     return 0;
   } catch (e) {
+    // the writing tool's exit codes for its client's two failures (ledger/write/main.ts): 4 and 3
+    if (e instanceof PeerMismatch) {
+      console.error(`ledger:rollback: ${e.message}`);
+      return 4;
+    }
+    if (e instanceof AgentUnreachable) {
+      console.error(`ledger:rollback: ${e.message}`);
+      return 3;
+    }
     if (!(e instanceof RollbackError)) throw e;
     console.error(`ledger:rollback: ${e.message}`);
     return 3;

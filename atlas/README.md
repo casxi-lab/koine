@@ -2106,7 +2106,8 @@ and every answer says what waits and what was refused when posted later.
   `--session` (`project` by default), `--label` (or `ATLAS_SESSION_LABEL`) and `--role proof`.
 - The socket. `--socket` (`ATLAS_LEDGER_SOCKET`) and `--agent-user` (`ATLAS_LEDGER_AGENT_USER`, a user
   name or uid). Right after connecting, before a byte is sent, the tool reads the peer's credentials
-  with the native module and disconnects unless the peer runs as the agent's user (DD-203; exit 4).
+  with the native module and disconnects unless the peer runs as the agent's user (DD-203; exit 4);
+  the rollback's second step asks through the same client, `client.ts` (Rollback, below; DD-335).
   An agent that does not answer is reported with the reason; nothing is written (exit 3) and the
   preview is judged locally (`local.ts`): the agent's own code, in memory, on the events of
   `origin/ledger` in the checkout and the pages of its `origin/main`, against a server never reached;
@@ -2987,7 +2988,7 @@ decision 13; koine/0.3/A05/T02 D5, inventory no 127–131), in `ledger/rollback/
 # 1. the rollback pull request, on a branch of koine (its worktree)
 npm run -s ledger:rollback -- --project <key> [--repo <koine>] [--rev <revision>] [--ledger <ref>] [--since <commit>] [--day <YYYY-MM-DD>] --out <worktree>
 # 2. once it is merged and the agent reads the row 已回退, as the project's session, in its worktree
-npm run -s ledger:rollback -- --project <key> --submit <agent socket> --commit <its merge commit>
+npm run -s ledger:rollback -- --project <key> --submit <agent socket> --agent-user <the agent's user> --commit <its merge commit>
 ```
 
 - Step 1 needs the project's T55 row to read 台账 at `--rev` (default HEAD of `--repo`, default the
@@ -3031,11 +3032,18 @@ npm run -s ledger:rollback -- --project <key> --submit <agent socket> --commit <
   T58 shows the tails 作废. Read the export after the session's last event reached it. Before it
   writes, step 2 reads the floor line of the status page at HEAD: while it gives a prefix a lower
   floor than the export's, or none (a lease after step 1, or no such line), it writes nothing and
-  exits 3; correct the floor line in another pull request, then run step 2 again. Exit codes: 0,
-  2 usage, 3 the row, the export, the floor line or the agent refuses.
+  exits 3; correct the floor line in another pull request, then run step 2 again. It asks the agent
+  through the writing tool's client (`ledger/write/client.ts`; DD-335), with the writing tool's option
+  for the agent's user: `--agent-user` (else `ATLAS_LEDGER_AGENT_USER`; a user name or uid; without
+  either, or a name of no user, a usage error). Right after connecting, before a byte is sent, it reads
+  the peer's credentials with the native module (built in the checkout) and disconnects unless the peer
+  runs as that user; a peer that cannot be read is disconnected too (exit 4). When the rollback was
+  written and the voids were not, the message says so. Exit codes: 0, 2 usage, 3 the row, the export,
+  the floor line, or the agent refuses or does not answer, 4 the socket's peer is not the agent's user.
 
 Tests: `tests/ledger/rollback.test.ts` (the five samples rendered back, the command, the floor and the
-voids, the records, the findings and decisions after the cutover, the ADR numbers),
+voids, the socket's peer of step 2, the records, the findings and decisions after the cutover, the ADR
+numbers),
 `tests/ledger/test-service.test.ts` (no 128: on the test service, `--fetch 1` so
 the agent reads the merged rollback within a second, the voids reach main's T58).
 
