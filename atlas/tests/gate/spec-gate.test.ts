@@ -73,23 +73,26 @@ describe('where the spec places its types', () => {
     expect(typesOn('archive/plans/archive/kyma-0.1.md', r)).toEqual([]);
   });
 
-  it('knows the pages of closed stages from the overview, and the 39 pages not yet migrated with their types', () => {
+  it('knows the pages of closed stages from the overview, and the 38 pages not yet migrated with their types', () => {
     expect(closedStage('progress/projects/koine-0.2.md', r.currentStatus)).toBe(true);
     expect(closedStage('plans/koine-0.2.md', r.currentStatus)).toBe(true);
     expect(closedStage('plans/koine-0.3.md', r.currentStatus)).toBe(false);
     expect(closedStage('plans/krepi-0.1-f00.md', r.currentStatus)).toBe(false);
     expect(closedStage('plans/kalyx-0.1.md', r.currentStatus)).toBe(false); // no current page named for kalyx here
-    expect(UNMIGRATED_PAGES.size).toBe(39);
+    expect(UNMIGRATED_PAGES.size).toBe(38);
     expect([...UNMIGRATED_PAGES.keys()].filter(p => p.startsWith('plans/krepi-0.1-'))).toHaveLength(19);
-    // koine/0.3/C00/T00 batch 2 migrated koine's plan page and the overview.
+    // koine/0.3/C00/T00 batch 2 migrated koine's plan page and the overview, batch 3 its target scope.
     expect(UNMIGRATED_PAGES.has('progress/README.md')).toBe(false);
     expect(UNMIGRATED_PAGES.has('plans/koine-0.3.md')).toBe(false);
+    expect(UNMIGRATED_PAGES.has('plans/koine-target-scope.md')).toBe(false);
     expect(UNMIGRATED_PAGES.get('plans/krepi-target-codes.md')).toEqual(['T37', 'L01', 'L07']);
     expect(UNMIGRATED_PAGES.has('progress/projects/koine-0.3.md')).toBe(false);
     // By page and type: migrated pages are judged in full, a listed page's other types too, closed stages by structure.
     expect(structureOnly('progress/README.md', 'T16', r.currentStatus)).toBe(false);
     expect(structureOnly('progress/README.md', 'T17', r.currentStatus)).toBe(false);
     expect(structureOnly('plans/koine-0.3.md', 'T04', r.currentStatus)).toBe(false);
+    expect(structureOnly('plans/koine-target-scope.md', 'L03', r.currentStatus)).toBe(false);
+    expect(structureOnly('plans/kosmo-target-scope.md', 'L07', r.currentStatus)).toBe(true);
     expect(structureOnly('plans/kyto-0.1.md', 'T04', r.currentStatus)).toBe(true);
     expect(structureOnly('plans/kyto-0.1.md', 'T05', r.currentStatus)).toBe(false);
     expect(structureOnly('plans/koine-0.2.md', 'T05', r.currentStatus)).toBe(true);
