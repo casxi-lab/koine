@@ -197,4 +197,5 @@ Leave `state.lock`, `seq`, `queue/`, `leases/`, `state/` and `log/` in place.
   `mv -f "$L/heavy.conf.new" "$L/heavy.conf"`; waiting jobs pick it up on their next poll. A
   waiting `--need K` job that no longer fits a lowered `slots` exits 125
   (`need-exceeds-slots`) instead of blocking the queue. `short_max_seconds` bounds both the
-  short-job convention and the backfill (0 turns backfilling off).
+  short-job convention and the backfill (0 turns backfilling off, and makes every `--short`
+  job that runs longer than about a second log `short-overrun`).

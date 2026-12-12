@@ -27,7 +27,8 @@ eval 'exec /usr/bin/perl -x -S "$0" ${1+"$@"}'
 #                            nested, unit.*, inline.* locks of nested calls;
 #                            orphans (the job ended, processes it left run on);
 #                            backfill (a --short job in normal slots the head
-#                            of the queue could not use: the head's lease)
+#                            of the queue could not use: the head's lease;
+#                            these slots count as the head's for later backfills)
 #   slot-<i>/, slot-s<i>/    one directory per held slot: lease, pid, cmd, since;
 #                            the same view v1 and its readers use (mode 0555)
 #   state/mem                recent memory samples (swap-out rate baseline)
@@ -581,17 +582,20 @@ sub ticket_age {
 # order among themselves: only the first short ticket behind the head
 # backfills, and only when it gets all its slots at once, so a stream of 1-slot
 # short jobs cannot starve a `--short --need 2` one (the queue's own rule). The
-# protection: no new backfill while the head is a --front ticket or once it has
-# waited short_max_seconds; jobs already backfilled run on.
+# protection: slots held by backfills ($held normal slots) count as the head's,
+# so no backfill starts once the free slots and those are together enough for
+# the head (it then waits only for backfills that began before it could have
+# started without them); and no new backfill while the head is a --front ticket
+# or once it has waited short_max_seconds; jobs already backfilled run on.
 sub backfill_check {
-    my ($conf, $q, $seq, $need, $free) = @_;
+    my ($conf, $q, $seq, $need, $free, $held) = @_;
     my $head = $q->[0];
     my ($first) = grep { ($_->{class} // '') eq 'short' } @$q[1 .. $#$q];
     return ('not-first-short', $head, undef) unless $first && ($first->{seq} // 0) == $seq;
     return ('no-free-slot', $head, undef) if $free < $need;
     my $hneed = $head->{need} // '';
     return ('head-unknown', $head, undef) unless $hneed =~ /^[1-9]\d*$/ && ($head->{seq} // '') =~ /^\d+$/;
-    return ('head-fits', $head, undef) if $free >= $hneed;    # the slots are the head's: leave them to it
+    return ('head-fits', $head, undef) if $free + $held >= $hneed;    # the slots are the head's: leave them to it
     my $age = ticket_age($head, time);
     return ('head-front', $head, $age) if ($head->{rank} // 1) == 0;
     return ('head-waited', $head, $age) unless defined $age && $age < $conf->{short_max_seconds};
@@ -1236,8 +1240,13 @@ sub run_command {
         } elsif ($o{class} eq 'short' && $pos > 0 && @{$c->{free_normal}}) {
             # Backfill: free normal slots that the head cannot use now (it
             # needs more than are free) would stay free; a short job may take
-            # them, under the rules and the protection of backfill_check.
-            my ($why, $head, $age) = backfill_check($conf, \@q, $seq, $o{need}, scalar @{$c->{free_normal}});
+            # them, under the rules and the protection of backfill_check. The
+            # normal slots of live backfills count as the head's: a live v2
+            # lease whose directory has a `backfill` file (written, under
+            # state.lock, before its slots were taken, and removed after them).
+            my $held = grep { $_->{kind} eq 'v2' && $_->{state} eq 'live' && $_->{slot} =~ /^\d+$/
+                              && -e "$ROOT/leases/$_->{lease}/backfill" } @{$c->{holders}};
+            my ($why, $head, $age) = backfill_check($conf, \@q, $seq, $o{need}, scalar @{$c->{free_normal}}, $held);
             if ($why eq '') {
                 ($lane, @pick) = ('normal', map { "$_" } @{$c->{free_normal}}[0 .. $o{need} - 1]);
                 $backfill = { lease => sprintf('L%09d', $head->{seq}), need => 0 + $head->{need}, waited => $age };
@@ -1281,7 +1290,8 @@ sub run_command {
                 syswrite($lfh, "$VERSION\n") or die "cannot write lease lock $id: $!\n";
                 mkdir "$ROOT/leases/$id";
                 spit("$ROOT/leases/$id/granted", "0\n");
-                # For --status: which head's slots this short job backfills.
+                # Which head's slots this short job backfills (--status); also the
+                # mark by which later short tickets count its slots as the head's.
                 spit("$ROOT/leases/$id/backfill", "$backfill->{lease}\n") if $backfill;
                 # Nested calls run inline only while this file exists (inline_try).
                 sysopen(my $nf, "$ROOT/leases/$id/nested", O_WRONLY | O_CREAT, 0644)

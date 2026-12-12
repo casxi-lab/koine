@@ -605,6 +605,146 @@ t_backfill_guard() {
     eq "$(admit_field S1 lane):$(event_field short-overrun "$l1" lane):$(event_field short-overrun "$l1" backfill)" "\"normal\":\"normal\":null"
 }
 
+t_backfill_chain() {
+  # Normal slots that backfills hold count as the head's: once the head could have
+  # started without them, no new backfill takes the slots freed meanwhile, so the head
+  # waits only for the backfills already running, not for a relay of them (which could
+  # hold it up to about 2 x short_max_seconds). short_max_seconds is set far out of
+  # reach here, so that only this rule keeps the later short job back.
+  setup backfill_chain "short_slots = 1" "short_max_seconds = 60"; setconf slots 3; gatejob
+  "$H" "$G" A - 2>/dev/null & wait_until 5 slot_exists 1
+  "$H" "$G" B - 2>/dev/null & wait_until 5 slot_exists 2
+  "$H" --short "$G" S0 - 2>/dev/null & wait_until 5 slot_exists s1
+  "$H" --need 3 "$FJ" H 0.2 2>/dev/null & wait_until 5 enq_ge 4
+  "$H" --short "$G" S1 - 2>/dev/null & wait_until 5 eval 'grep -q "^start S1 " "$FJ_OUT"'
+  "$H" --short "$FJ" S2 0.2 2>/dev/null & wait_until 5 enq_ge 6
+  lh=$(lease_of H)
+  gate_open A B; wait_until 5 eval '[ ! -d "$T/locks/slot-1" ] && [ ! -d "$T/locks/slot-2" ]'; sleep 1
+  n2=$(started S2); nh=$(started H)
+  gate_open S1; wait_until 8 grep -q '^end H ' "$FJ_OUT"; wait_until 8 grep -q '^end S2 ' "$FJ_OUT"; gate_open S0; wait
+  check backfill_chain "the first short job backfilled the third slot behind the --need 3 head" \
+    eq "$(admit_field S1 slots):$(admit_field S1 backfill)" "[\"3\"]:\"$lh\""
+  check backfill_chain "slots freed while a backfill held the rest were left to the head: no relay of backfills (S2 started early: $n2)" \
+    eq "$n2:$nh:$(admit_order | tr '\n' ' '):$(admit_field S2 backfill):$(no_slots_left && echo clean)" "0:0:A B S0 S1 H S2 :null:clean"
+
+  # a backfill that began behind an earlier head counts for the next head too
+  setup backfill_chain_next "short_slots = 1" "short_max_seconds = 60"; setconf slots 3; gatejob
+  "$H" "$G" A - 2>/dev/null & wait_until 5 slot_exists 1
+  "$H" "$G" B - 2>/dev/null & wait_until 5 slot_exists 2
+  "$H" --short "$G" S0 - 2>/dev/null & wait_until 5 slot_exists s1
+  "$H" --need 2 "$FJ" H1 0.3 2>/dev/null & wait_until 5 enq_ge 4
+  "$H" --need 3 "$FJ" H2 0.2 2>/dev/null & wait_until 5 enq_ge 5
+  "$H" --short "$G" S1 - 2>/dev/null & wait_until 5 eval 'grep -q "^start S1 " "$FJ_OUT"'
+  "$H" --short "$FJ" S2 0.2 2>/dev/null & wait_until 5 enq_ge 7
+  lh1=$(lease_of H1)
+  gate_open A B; wait_until 8 grep -q '^end H1 ' "$FJ_OUT"; sleep 1
+  n2=$(started S2); nh2=$(started H2)
+  gate_open S1; wait_until 8 grep -q '^end S2 ' "$FJ_OUT"; gate_open S0; wait
+  check backfill_chain "a backfill behind the first head (slot-3) still counted for the next, --need 3, head: the slots the first head freed were left to it (S2 started early: $n2)" \
+    eq "$n2:$nh2:$(admit_field S1 backfill):$(admit_order | tr '\n' ' '):$(admit_field S2 backfill):$(no_slots_left && echo clean)" \
+    "0:0:\"$lh1\":A B S0 S1 H1 H2 S2 :null:clean"
+}
+
+# rewrite_since TICKET VALUE: under state.lock, rewrite in place (its waiter keeps the
+# flock on the file) the `since` of a waiting ticket; VALUE - removes the field
+rewrite_since() {
+  /usr/bin/perl -MFcntl=:flock -MJSON::PP -e '
+    my ($lockf, $f, $v) = @ARGV;
+    open my $l, ">>", $lockf or die; flock $l, LOCK_EX or die;
+    open my $t, "+<", $f or die; my $j = JSON::PP->new->decode(do { local $/; <$t> });
+    if ($v eq "-") { delete $j->{since} } else { $j->{since} = $v }
+    seek $t, 0, 0; truncate $t, 0; print {$t} JSON::PP->new->canonical->encode($j); close $t or die' \
+    "$T/locks/state.lock" "$1" "$2"
+}
+
+t_backfill_edges() {
+  # an older v1 waiter keeps its place against a backfill as against any normal slot
+  setup backfill_v1 "short_slots = 1" "v1_defer_seconds = 8" "v1_cache_seconds = 0"; setconf slots 2; gatejob
+  v1copy "$T/locks/heavy-v1.sh" 1.5
+  "$H" "$G" A - 2>/dev/null & wait_until 5 slot_exists 1
+  "$H" "$G" B - 2>/dev/null & wait_until 5 slot_exists 2
+  "$H" --short "$G" S0 - 2>/dev/null & wait_until 5 slot_exists s1
+  "$H" --need 2 "$FJ" H 0.2 2>/dev/null & wait_until 5 enq_ge 4
+  HEAVY_SLOTS=2 "$T/locks/heavy-v1.sh" "$G" W - 2>/dev/null &
+  sleep 1.2                                  # W is older than S1 (ps start times are whole seconds)
+  "$H" --short "$G" S1 - 2>/dev/null & wait_until 5 enq_ge 5
+  lh=$(lease_of H); l1=$(lease_of S1)
+  gate_open B; wait_until 8 eval 'grep -q "^start W " "$FJ_OUT"'
+  n1=$(started S1)
+  gate_open W; wait_until 8 eval 'grep -q "^start S1 " "$FJ_OUT"'
+  gate_open S1 A; wait_until 8 grep -q '^end H ' "$FJ_OUT"; gate_open S0; wait
+  check backfill_edges "a short job about to backfill left the freed slot to an older v1 waiter (defer v1-waiter; the v1 job ran in it)" \
+    eq "$n1:$(event_field defer "$l1" reason)" "0:\"v1-waiter\""
+  check backfill_edges "... and backfilled once the v1 job had ended; the head ran after it; nothing left behind" \
+    eq "$(admit_field S1 backfill):$(admit_order | tr '\n' ' '):$(no_slots_left && echo clean)" "\"$lh\":A B S0 S1 H :clean"
+
+  # the head's `since` lies ahead of the clock (a clock set back) or is missing: the head
+  # counts as having waited short_max_seconds, so no backfill
+  for v in 2099-01-01T00:00:00Z -; do
+    case $v in -) vn=missing ;; *) vn=future ;; esac
+    setup "backfill_since_$vn" "short_slots = 1"; setconf slots 2; gatejob
+    "$H" "$G" A - 2>/dev/null & wait_until 5 slot_exists 1
+    "$H" --short "$G" S0 - 2>/dev/null & wait_until 5 slot_exists s1
+    "$H" --need 2 "$FJ" H 0.2 2>/dev/null & wait_until 5 enq_ge 3
+    lh=$(lease_of H); rewrite_since "$T/locks/queue/${lh#L}" "$v"
+    "$H" --short "$FJ" S1 0.2 2>/dev/null & wait_until 5 enq_ge 4
+    l1=$(lease_of S1)
+    wait_until 5 eval '[ -n "$(event_field defer "$l1" reason)" ]'; sleep 0.5
+    n1=$(started S1)
+    gate_open A; wait_until 8 grep -q '^end S1 ' "$FJ_OUT"; gate_open S0; wait
+    check backfill_edges "the head's since is $vn: taken as waited, no backfill (defer backfill-head-waited, no head_waited); it ran after the head" \
+      eq "$n1:$(event_field defer "$l1" reason):$(event_field defer "$l1" head):$(event_field defer "$l1" head_waited):$(admit_order | tr '\n' ' '):$(admit_field S1 backfill)" \
+      "0:\"backfill-head-waited\":\"$lh\":null:A S0 H S1 :null"
+  done
+
+  # kill -9 of a backfilled job's wrapper: the guardian keeps the slot (still marked) while
+  # the job runs, then the slot goes with the lease directory and its `backfill` file
+  setup backfill_kill "short_slots = 0"; setconf slots 2; gatejob
+  "$H" "$G" A - 2>/dev/null & wait_until 5 slot_exists 1
+  "$H" --need 2 "$FJ" H 0.2 2>/dev/null & wait_until 5 enq_ge 2
+  "$H" --short "$G" S1 - 2>/dev/null & w1=$!; wait_until 5 eval 'grep -q "^start S1 " "$FJ_OUT"'
+  lh=$(lease_of H); l1=$(lease_of S1); bf=$(cat "$T/locks/leases/$l1/backfill" 2>/dev/null)
+  kill -9 $w1; wait $w1 2>/dev/null
+  wait_until 5 eval '[ "$(count_event wrapper-lost)" -ge 1 ]'
+  "$H" --status > "$T/out/status"
+  gate_open S1; wait_until 8 eval '[ ! -d "$T/locks/slot-2" ]'
+  gate_open A; wait_until 8 grep -q '^end H ' "$FJ_OUT"; wait
+  check backfill_edges "kill -9 of a backfilled job's wrapper: the guardian kept the slot, --status still marks it" \
+    eq "$bf:$(event_field wrapper-lost "$l1" event):$(grep -Ec "^  slot-2 +v2 live +$l1 .*\[backfill behind $lh\]" "$T/out/status")" "$lh:\"wrapper-lost\":1"
+  check backfill_edges "... once the job ended, the slot was reclaimed once with the lease directory; the head ran; nothing left behind" \
+    eq "$(events | grep '"event":"reclaim"' | grep -c "\"lease\":\"$l1\""):$(ls "$T/locks/leases" | grep -c "^$l1"):$(started H):$(no_slots_left && echo clean)" "1:0:1:clean"
+
+  # a '--short --need 2' job backfills when the free normal slots are enough for it
+  setup backfill_need2 "short_slots = 1"; setconf slots 3; gatejob
+  "$H" --short "$G" S0 - 2>/dev/null & wait_until 5 slot_exists s1
+  "$H" "$G" A - 2>/dev/null & wait_until 5 slot_exists 1
+  "$H" --need 3 "$FJ" H 0.2 2>/dev/null & wait_until 5 enq_ge 3
+  "$H" --short --need 2 "$G" N2 - 2>/dev/null & wait_until 5 eval 'grep -q "^start N2 " "$FJ_OUT"'
+  lh=$(lease_of H); ln=$(lease_of N2)
+  "$H" --status > "$T/out/status"
+  gate_open N2 A; wait_until 8 grep -q '^end H ' "$FJ_OUT"; gate_open S0; wait
+  check backfill_edges "a '--short --need 2' job backfilled both free normal slots behind a --need 3 head; --status marks both" \
+    eq "$(admit_field N2 slots):$(admit_field N2 backfill):$(admit_field N2 head_need):$(grep -Ec "^  slot-[23] +v2 live +$ln .*\[backfill behind $lh\]" "$T/out/status")" \
+    "[\"2\", \"3\"]:\"$lh\":3:2"
+  check backfill_edges "... the head ran after it; nothing left behind" \
+    eq "$(admit_order | tr '\n' ' '):$(no_slots_left && echo clean)" "S0 A N2 H :clean"
+
+  # short_max_seconds = 0 (a live change of heavy.conf) turns backfilling off, and every
+  # --short job that runs past its first sample (about 1 s) logs short-overrun
+  setup backfill_off "short_slots = 0"; setconf slots 2; gatejob
+  "$H" "$G" A - 2>/dev/null & wait_until 5 slot_exists 1
+  setconf short_max_seconds 0
+  "$H" --need 2 "$FJ" H 0.2 2>/dev/null & wait_until 5 enq_ge 2
+  "$H" --short "$FJ" S1 1.5 2>/dev/null & wait_until 5 enq_ge 3
+  l1=$(lease_of S1)
+  wait_until 5 eval '[ -n "$(event_field defer "$l1" reason)" ]'; sleep 0.5
+  n1=$(started S1)
+  gate_open A; wait_until 8 grep -q '^end S1 ' "$FJ_OUT"; wait
+  check backfill_edges "short_max_seconds = 0: no backfill (defer backfill-head-waited); the short job ran after the head" \
+    eq "$n1:$(event_field defer "$l1" reason):$(admit_order | tr '\n' ' '):$(admit_field S1 backfill)" "0:\"backfill-head-waited\":A H S1 :null"
+  check backfill_edges "... and its 1.5 s run logged short-overrun with limit 0" eq "$(event_field short-overrun "$l1" limit)" 0
+}
+
 t_need_shrink() {
   setup need_shrink
   "$H" "$FJ" h 1 2>/dev/null & wait_until 5 enq_ge 1
@@ -1588,7 +1728,7 @@ print(\"     %d lines\" % n)'"
 }
 
 ALL="t_exit_codes t_bound t_fifo_multislot t_front t_short_lane t_short_rules t_backfill t_backfill_guard
-t_conf_live t_need_shrink t_env_ignored
+t_backfill_chain t_backfill_edges t_conf_live t_need_shrink t_env_ignored
 t_nested t_stalled t_jobctl
 t_dead_wrapper t_kill_job t_orphans t_dead_waiter t_signals t_eintr t_lockwait t_failsafe
 t_interop_v1_holds t_interop_v2_holds t_interop_mixed t_interop_kill_wrapper t_interop_dead_v1_left

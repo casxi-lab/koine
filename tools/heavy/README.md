@@ -25,9 +25,10 @@ nothing here depends on it): the design survey
 - **`--short` jobs backfill normal slots the head cannot use.** While the head of the queue
   waits for more normal slots than are free (a `--need 2` or `--need 3` job, also the
   `--front --need 2` check), the first `--short` ticket behind it may take the free ones
-  instead of leaving them empty. Protection (owner's decision OD-D510): no new backfill
-  while the head is a `--front` ticket or once it has waited `short_max_seconds`; jobs
-  already backfilled run on. See "Short lane and backfill".
+  instead of leaving them empty. Protection (owner's decision OD-D510): slots held by
+  backfills count as the head's, and no new backfill starts while the head is a `--front`
+  ticket or once it has waited `short_max_seconds`; jobs already backfilled run on. See
+  "Short lane and backfill".
 - **`short-overrun` for every `--short` job**, whatever slot it holds (2.0.1 logged it only
   in a short slot), since the backfill's bound rests on short jobs keeping to that limit.
 - **Log and `--status`.** `admit`, `release` and `short-overrun` of a backfilled job carry
@@ -138,7 +139,7 @@ the command does not run in that case either.
 | --- | --- | --- |
 | `slots` | 3 | normal slots `slot-1 … slot-N` (v1 used `HEAVY_SLOTS`, default 3) |
 | `short_slots` | 1 | extra slots `slot-s1 …` for `--short` jobs (any `--short` job); 0 disables the lane (not the backfill) |
-| `short_max_seconds` | 900 | a `--short` job running longer is logged (`short-overrun`), not stopped; once the head of the queue has waited this long, no new backfill starts (0 turns backfilling off) |
+| `short_max_seconds` | 900 | a `--short` job running longer is logged (`short-overrun`), not stopped; once the head of the queue has waited this long, no new backfill starts (0 turns backfilling off, and makes every `--short` job that runs longer than about a second log `short-overrun`) |
 | `poll_seconds` | 5 | how often a waiter re-checks (v1: 20 s) |
 | `lease_poll_seconds` | 2 | how often a running wrapper serves the want/granted handshake |
 | `sample_seconds` | 60 | per-job process-tree RSS and swap-out baseline sampling |
@@ -207,10 +208,11 @@ lowered) exits 125 at its next poll (`need-exceeds-slots`), so it never blocks t
   - *Backfill.* When the head needs more normal slots than are free, those slots would stay
     empty until enough are free for it. The first short ticket behind the head (in queue
     order; it may need more than one slot) takes them instead when all of these hold: no
-    short slot serves it; the free normal slots are enough for all its `--need` and fewer
-    than the head's `--need`; the head is not a `--front` ticket; and the head has waited
-    less than `short_max_seconds` since it took its ticket (its `since`; a ticket whose time
-    cannot be read counts as having waited that long). When the head can get all its slots
+    short slot serves it; the free normal slots are enough for all its `--need`, and they
+    and the normal slots that backfills already hold are together fewer than the head's
+    `--need`; the head is not a `--front` ticket; and the head has waited less than
+    `short_max_seconds` since it took its ticket (its `since`; a ticket whose time cannot
+    be read counts as having waited that long). When the head can get all its slots
     they are left to it, also while memory admission or an older v1 waiter defers it. Later
     short tickets do not backfill past the first one, even while it cannot use the free
     slots, so a stream of 1-slot short jobs cannot starve a `--short --need 2` one, as in
@@ -222,15 +224,18 @@ lowered) exits 125 at its next poll (`need-exceeds-slots`), so it never blocks t
     `short_max_seconds`, no new backfill starts (`defer` with `reason` `backfill-head-front`
     or `backfill-head-waited`); jobs already backfilled run to their end. A short job's
     length is a convention only: one that runs longer than `short_max_seconds` is logged
-    (`short-overrun`, for every `--short` job, whatever slot it holds), not stopped. If
-    short jobs keep to it, every backfill that holds a slot while a head waits started before
-    that head had waited `short_max_seconds` and ends before it has waited twice as long. So
-    the head gets its slots no later than it would have without backfilling or
-    2 × `short_max_seconds` (30 min) after it took its ticket, whichever is later: a head
-    that would have waited `short_max_seconds` (15 min) or more anyway waits at most
-    `short_max_seconds` longer, and so does a `--front` head (only backfills that started
-    before it arrived can hold its slots). A short job that overruns delays the head by as
-    much as it overruns; memory admission and v1 waiters delay a head as before.
+    (`short-overrun`, for every `--short` job, whatever slot it holds), not stopped. Slots
+    that backfills hold count as the head's: no backfill starts once the free normal slots
+    and those held by backfills are together enough for the head. So, if short jobs keep to
+    the limit, every backfill that keeps a head waiting started before that head would have
+    got its slots without backfilling: a head, `--front` or not, gets its slots at most
+    `short_max_seconds` (15 min) later than without backfilling, and, as no backfill starts
+    once it has waited `short_max_seconds`, no later than 2 × `short_max_seconds` after its
+    ticket unless it would have waited that long anyway. A short job that overruns delays
+    the head by as much as it overruns; memory admission and v1 waiters delay a head as
+    before; the backfilled jobs' own memory use counts in the head's memory admission; and a
+    head passed over while stopped (see "Stopped waiters") is not protected until it polls
+    again.
 - **Memory admission.** With nothing held the head is always admitted (background load cannot
   block the machine forever). A second or later concurrent slot (any lane, also a lease's
   extra slot) is deferred while memory pressure, swap used or the swap-out rate exceed the
@@ -446,7 +451,8 @@ like any other. While both run:
 - `short-overrun` comes from 2.1.0 short jobs in any slot, from 2.0.1 ones only in a short
   slot; the log carries both versions in `v`.
 - After a rollback to 2.0.1 (`DEPLOY.md`, step 5), backfilled jobs keep their slots until
-  they end; 2.0.1 treats them as normal holders.
+  they end; 2.0.1 treats them as normal holders; 2.1.0 waiters still queued may backfill
+  until they are admitted.
 
 ## Upgrading from 2.0.0
 
@@ -478,7 +484,7 @@ slot bound hold across them. The differences while both run:
 | `leases/L<seq>/want`, `granted` | job / wrapper | lease API |
 | `leases/L<seq>/nested`, `unit.<level>`, `inline.<pid>` | nested calls / wrapper | locks of inline nested calls (`nested` exists from admission until the release begins; `inline.<pid>` holds the call's command, no longer held once that call was killed) |
 | `leases/L<seq>/orphans` | wrapper | UTC time since which the job has ended and processes it left running keep the slots |
-| `leases/L<seq>/backfill` | wrapper | a `--short` job admitted by backfill: the lease of the head whose slots it uses (2.1.0) |
+| `leases/L<seq>/backfill` | wrapper | a `--short` job admitted by backfill: the lease of the head whose slots it uses (2.1.0); later short tickets count the lease's normal slots as the head's |
 | `slot-<i>/`, `slot-s<i>/` | holder | `lease` (v2 only), `pid`, `cmd`, `since`, `extra` (an extra slot of the lease API only); mode 0555 for v2 |
 | `state/mem` | v2 | JSON list of recent `{t, swapouts}` samples (swap-out baseline) |
 | `state/v1` | v2 | JSON `{t, procs}`: the last v1 process picture (pid, start, state, strict) |
@@ -581,7 +587,7 @@ has waited and is about to take a slot.
 ## Tests
 
 The suite is in casxi-build `tools/heavy/tests/` and tests the `heavy.sh` beside that
-directory. It is a heavy job of about four minutes, so it runs through the installed lock on
+directory. It is a heavy job of about five minutes, so it runs through the installed lock on
 the short lane, from the root of a casxi-build checkout:
 
 ```sh
@@ -599,7 +605,8 @@ calls joins or grows the outer lease or takes an option from the caller's enviro
 `tests/heavy-2.0.1.sh` are byte copies of heavy.sh 2.0.0 and 2.0.1 (all three SHA-256
 checked), which the interoperation and upgrade tests run beside this version on the same
 lock directory (`t_upgrade` for 2.0.0, `t_backfill_upgrade` for 2.0.1); the backfill
-groups are `t_backfill`, `t_backfill_guard` and `t_backfill_upgrade`.
+groups are `t_backfill`, `t_backfill_guard`, `t_backfill_chain`, `t_backfill_edges` and
+`t_backfill_upgrade`.
 `tests/sample-load.sh` is a load sampler written for v1 that reads the slot directories,
 which one of them runs on a v2 slot. Many checks
 measure timing, so on a heavily loaded machine one can fail now and then; the last line then
