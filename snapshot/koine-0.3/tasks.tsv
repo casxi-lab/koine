@@ -5,12 +5,12 @@ koine/0.3/A00/T02	COMPLETE	PASS	生效	2	-	-	-	-	-	否	D1;D2;D3;D4;D5	-	3122
 koine/0.3/A01/T00	COMPLETE	PASS	生效	3	-	-	-	-	-	否	D1;D2;D3;D4;D5;D6	-	2852
 koine/0.3/A01/T01	COMPLETE	PASS	生效	3	-	-	-	-	-	否	D1;D2;D3;D4;D5;D6	-	2970
 koine/0.3/A01/T02	COMPLETE	PASS	生效	3	-	-	-	-	-	否	D1;D2;D3;D4;D5	-	3071
-koine/0.3/A01/T03	BLOCKED	NOT RUN	生效	3	-	-	not-in-slot	-	-	否	D1	-	3136
-koine/0.3/A02/T00	BLOCKED	NOT RUN	生效	4	-	-	not-in-slot	-	-	否	-	-	3140
+koine/0.3/A01/T03	COMPLETE	PASS	生效	3	-	-	-	-	-	否	D1;D2;D3;D4;D5;D6	-	3233
+koine/0.3/A02/T00	BLOCKED	NOT RUN	生效	4	-	-	not-in-slot	-	-	否	-	-	3238
 koine/0.3/A02/T01	PLANNED	NOT RUN	-	-	-	-	-	-	-	否	-	-	0
 koine/0.3/A02/T02	PLANNED	NOT RUN	-	2	-	-	-	-	-	否	-	-	0
 koine/0.3/A03/T00	PLANNED	NOT RUN	-	-	-	-	-	-	-	否	-	-	0
-koine/0.3/A03/T01	IN PROGRESS	NOT RUN	生效	6	-	-	-	-	-	是	D2;D3	-	3155
+koine/0.3/A03/T01	IN PROGRESS	NOT RUN	生效	6	-	-	-	-	-	是	D2;D3	-	3235
 koine/0.3/A04/T00	PLANNED	NOT RUN	生效	7	-	-	-	-	-	否	-	-	3051
 koine/0.3/A04/T01	PLANNED	NOT RUN	-	1	-	-	-	-	-	否	-	-	0
 koine/0.3/A04/T02	PLANNED	NOT RUN	-	1	-	-	-	-	-	否	-	-	0
