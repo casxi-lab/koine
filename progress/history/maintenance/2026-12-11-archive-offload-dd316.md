@@ -25,7 +25,7 @@ resolves: [DD-316, DD-317, OD-D480, OD-D481, OD-D482]
 
 三题都由 archive-offload 一线的“Koine 0.3 [3feee0]”以问题工具问；该线 2026-12-12T03:14Z 起由 Koine 0.3 [03bef1] 接手（负责人指定）。回答文件在工件目录 `answers/`：
 
-- `owner-answers-archive-offload-od-d480.json`，SHA-256 `07794a63aa9696c92106ea95c8884d01df8bfa7c8e7319af61e1045f83cdee89`，`answered_before` 2026-12-12T01:48:00Z（题面导言 `questions-od-d480.md`，SHA-256 `44f5023f66a17a06e20e961d0bfcafe249919c14060ce5deed0f2d45f5e177a1`）：**OD-D480** 问第 1 节是否现在执行（原文由负责人以自己的登录执行、会话不执行）；负责人以“其他”作答，不是推荐项：授权该会话以本机已登录的 gcloud 执行第 1 节，只限这一次。会话逐条执行、输出存档、遇错就停，日志在工件目录 `deploy/s1/`（`SHA256SUMS` 的 SHA-256 `a56bf1c6780686b5cdca172ff616b818732f572a14fe71a47eb7ff3b1860f941`，14 个文件）：只有标签一行失败，其余都成了，01:51:44Z 回读桶 IAM 与 `gcs.bucket_iam` 的 5 条相符；新建的服务账号随即 describe 得 NOT_FOUND，01:50:50Z 才读得到，之后才加绑定（`06-sa.txt`、`07-sa-bindings-role.txt`）。
+- `owner-answers-archive-offload-od-d480.json`，SHA-256 `07794a63aa9696c92106ea95c8884d01df8bfa7c8e7319af61e1045f83cdee89`，`answered_before` 2026-12-12T01:48:00Z（题面导言 `questions-od-d480.md`，SHA-256 `44f5023f66a17a06e20e961d0bfcafe249919c14060ce5deed0f2d45f5e177a1`）：**OD-D480** 问第 1 节是否现在执行（原文由负责人以自己的登录执行、会话不执行）；负责人以“其他”作答，不是推荐项：授权该会话以本机已登录的 gcloud 执行第 1 节，只限这一次。会话逐条执行、输出存档，日志在工件目录 `deploy/s1/`（`SHA256SUMS` 的 SHA-256 `a56bf1c6780686b5cdca172ff616b818732f572a14fe71a47eb7ff3b1860f941`，14 个文件）：标签一行失败后会话试 gsutil 不成，没有停下，接着执行其余各条，都成了，之后才以 OD-D481 问标签；01:51:44Z 回读桶 IAM 与 `gcs.bucket_iam` 的 5 条相符；新建的服务账号随即 describe 得 NOT_FOUND，01:50:50Z 才读得到，之后才加绑定（`06-sa.txt`、`07-sa-bindings-role.txt`）。
 - `owner-answers-archive-offload-od-d481.json`，SHA-256 `c2aef5540f1a11f65b644b66e251e88fce634b0a38e01799ca6235cd1e4ba844`，`answered_before` 2026-12-12T01:55:27Z：**OD-D481**（第 1 题）选推荐项“不加标签，DEPLOY 改掉这一行”；**OD-D482**（第 2 题）选推荐项“现在准备，两把都由我生成”：第 3 节的工作钥匙与 breakglass 都由负责人生成，本 PR 不因此改文件。
 
 ## 改法
@@ -74,7 +74,7 @@ resolves: [DD-316, DD-317, OD-D480, OD-D481, OD-D482]
   - R2（低，采纳改名）：本批的提交都在 America/Los_Angeles 的 2026-12-11，记录由 `2026-12-12-archive-offload-dd316.md` 改名为本名，`date`、标题、日期行与状态页的链接同改。
   - 写作者的偏离（复核 1 同意，项目会话接受）：DD-316 的“来源”一格保留 koine#1165（T14：来源写登记它的 PR），处置它的 PR 写在建议归属一格。
 - 改正：改正者 1 名（强档，opus，推理等级 xhigh，未参与写作与复核），照上面的处置与 OD-D480、OD-D481、OD-D482 改，并合入 main；`DEPLOY.md` 改于 koine@`aa7e5842`，本记录与状态页改于其后的提交；派单 `doc-governance-2026-11-17/koine-03/takeover-20261206/archive-offload-dd316-fixer-prompt.md`（SHA-256 `0addc3c480530519e1495a1f003508ddf4a1fbe29df178e0402a69d825fabfcd`），报告为工件目录 `dd316/fixer/fixer-report.md`。
-- 核对 1：〔核对 1〕
+- 核对 1（中档，opus，推理等级 high，未参与写作、复核与改正）：看 koine@`3b3e4a7b`，结论“改后可合并”，中 1、低 1。合并两侧没丢行；R1、R2、OD-D480–OD-D482、DD-317 都改对；工具目录只有 `DEPLOY.md` 变。V1（中）：OD-D480 一行与本记录写会话“遇错就停”，与日志不符，照实改写；V2（低）：DD-318 的“4 处”改为 2 处。项目会话照改，文字改动不再派核对。报告为工件目录 `dd316/verifier/verify-report.md`，SHA-256 `0851c3388d9418d15a7563bfe06140a944e7f410eb0409bbd88fc0479f0aa1dd`。
 
 ## 告知
 
