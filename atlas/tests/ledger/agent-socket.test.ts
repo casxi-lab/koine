@@ -18,6 +18,7 @@ import path from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
 import { checkSocketDir, readSecret } from '../../ledger/agent/secrets.ts';
 import { listen, loadPeercred, peerOf, PEERCRED_PATH, type PeerProcess, type ReadPeer } from '../../ledger/agent/socket.ts';
+import { ask as askAgent } from '../../ledger/write/client.ts';
 
 const built = existsSync(PEERCRED_PATH);
 const required = process.env.LEDGER_NATIVE_REQUIRED === '1';
@@ -257,13 +258,19 @@ describe('a request over the limit (DD-334)', () => {
     return { c, answer: () => data };
   }
   const within = (p: Promise<void>, ms: number) => Promise.race([p, new Promise<void>(r => setTimeout(r, ms))]);
+  /**
+   * How long a case waits for the agent to close a connection over the limit: well past its delay (socket.ts
+   * TOO_LARGE_CLOSE_MS, 1 s), with room for a loaded machine. A number here, so the cases run on the code before it.
+   */
+  const CLOSED_WITHIN = 5000;
 
   it('a peer that writes on after the answer: nothing more reaches the agent\'s reading, and the connection is closed', LIMIT, async () => {
     const { sock, seen } = await serve(() => ({ uid: process.getuid!(), gid: 0, pid: 1 }));
     const sides = watch(servers[0]);
     const peer = overLimit(sock, c => c.write('y'.repeat(8 << 20)));
     try {
-      await within(new Promise<void>(r => peer.c.on('close', () => r())), 3000);
+      // the agent closes a second after the answer: wait well past that
+      await within(new Promise<void>(r => peer.c.on('close', () => r())), CLOSED_WITHIN);
       expect(peer.answer().endsWith('\n')).toBe(true);
       expect(JSON.parse(peer.answer())).toMatchObject({ ok: false, code: 'too-large' });
       expect(seen).toEqual([]);
@@ -289,12 +296,44 @@ describe('a request over the limit (DD-334)', () => {
     try {
       await within(got, 5000);
       expect(JSON.parse(peer.answer())).toMatchObject({ ok: false, code: 'too-large' });
-      await within(sides[0].closed, 2000);
+      await within(sides[0].closed, CLOSED_WITHIN);
       expect(sides[0].socket.destroyed).toBe(true);
       expect(await new Promise<number>(r => servers[0].getConnections((_e, n) => r(n)))).toBe(0);
     } finally {
       peer.c.destroy();
     }
+  });
+
+  it('a peer that writes the whole request over the limit at once reads the answer, the writing tool\'s client too (review 1 of koine#1207)', LIMIT, async () => {
+    const { sock, seen } = await serve(() => ({ uid: process.getuid!(), gid: 0, pid: 1 }));
+    const sides = watch(servers[0]);
+    // A raw peer: one write of the limit and 1 MiB more, no newline, reading while it writes. Closed at once
+    // after the answer, it got EPIPE on its pending write and read nothing.
+    const raw = await new Promise<string>(resolve => {
+      const c = net.createConnection(sock);
+      let data = '';
+      c.setEncoding('utf8');
+      c.on('error', () => undefined);
+      c.on('connect', () => c.write('x'.repeat(MAX + (1 << 20))));
+      c.on('data', (x: string) => {
+        data += x;
+        if (data.includes('\n')) c.destroy();
+      });
+      c.on('close', () => resolve(data));
+    });
+    expect(raw.endsWith('\n'), `the peer read ${JSON.stringify(raw)}`).toBe(true);
+    expect(JSON.parse(raw)).toMatchObject({ ok: false, code: 'too-large' });
+    // The writing tool's client (ledger/write/client.ts) sends its request in one write too: it reads the
+    // answer, where it reported the agent unreachable (EPIPE) and fell back to the local preview.
+    const uid = process.getuid!();
+    const request = { op: 'preview', pad: 'x'.repeat(MAX + (1 << 20)) };
+    await expect(askAgent({ socket: sock, agentUid: uid, readPeer: () => ({ uid, gid: 0, pid: 1 }), timeoutMs: 10_000 }, request))
+      .resolves.toMatchObject({ ok: false, code: 'too-large' });
+    expect(seen).toEqual([]);
+    expect(sides).toHaveLength(2);
+    // and the agent closes both connections
+    await within(Promise.all(sides.map(x => x.closed)).then(() => undefined), CLOSED_WITHIN);
+    expect(sides.map(x => x.socket.destroyed)).toEqual([true, true]);
   });
 });
 
