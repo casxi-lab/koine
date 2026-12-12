@@ -61,13 +61,16 @@ DD-328 要改的是工具认云端对象的方式。派单要求设计中遇到�
 
 | 检查 | 结果 |
 | --- | --- |
-| `git diff --check origin/main...HEAD` | 〔待填〕 |
-| 工具测试全跑：经 heavy.sh `--short`（派单），`-W default` | 〔待填〕 |
+| `git diff --check origin/main...HEAD` | 无输出（main koine@`0944598e`） |
+| 工具测试全跑：经 heavy.sh `--short`（派单），`-W default` | 93 例全过（原有 81 例与新加 12 例），730.7 s，无 `ResourceWarning`（`tests-full-fb5b5df2.log`，`d7989d57…`） |
 | 新加的 12 例与原有的 `TestSelftest` 11 例（`--short`） | 23 例全过，44.9 s，无 `ResourceWarning`（`tests-new-1.log`） |
 | 反证：5 个变异体各去掉一处修复（`w0fix/mut/`） | 都被杀：去掉 `real_on_volume` 时链接沙箱的 `selftest` 照第 0 波报 Errno 62；`finish` 不关管道时 2 例失败；`kill_quietly` 不关时 1 例；旧 `read_jsonl` 时 3 例；随附配置不写字段时 1 例（`mut/summary.txt`，`cb0e8971…`） |
-| `selftest` 本机部分与 DD-327 的回归 | 在测试沙箱的状态目录（经链接与不经链接两种）中跑，见上两行；不碰真实状态目录与云端 |
-| `ci-extract`（`heavy.sh --short`，模拟合并提交） | 〔待填〕 |
-| 数据包的诊断与实体读数 | 〔待填〕 |
+| `selftest` 本机部分与 DD-327 的回归 | 除上面的测试外，以命令行在测试沙箱自建的状态目录中跑（`selftest-cli.log`）：根经链接时 1.0.0 在 `selftest_pack` 照第 0 波报 Errno 62（koine@16258b92:tools/archive-offload/archive-offload.py:1095），1.0.1 通过；根不经链接时两版都通过。不碰真实状态目录与云端 |
+| `ci-extract`（`heavy.sh --short`）：模拟合并 koine@`27ee3c38`，第一父 main koine@`0944598e`，第二父 koine@`a8553fa4` | 退出 0；error 0；warning 5 条（`repo-missing`）与 `extractor-warnings.tsv` 相符，未登记 0、过期 0、发现编号未定义 0；没有项目读台账（`ci-extract-27ee3c38.log`） |
+| 同一数据包的诊断与实体读数：本记录、状态页与工具的 README、RECOVERY、DEPLOY | 本记录只有 info `record-size`；其余无诊断；DD-318、DD-319、DD-327 读作 resolved，DD-328、DD-329 读作 open，OD-D483、OD-D484、OD-D497、OD-D498 读作本记录决定（`diagnostics-27ee3c38.txt`） |
+| 提交说明 | 经 `.githooks/commit-msg` 都退出 0；没有 AI 署名（`commit-msg-check.txt`） |
+| merge-tree | 对 main 干净；对本机在途的 `docs/koine-0.3-c00-t00-b3`、`docs/koine-0.3-c00-t01-b1`、`docs/koine-0.3-c01-t00-b1` 都只在状态页冲突，都是两边在只追加的表的同一处加行，编号不重；GitHub 上没有开着的 koine PR（`merge-tree.log`） |
+| 私有名称检索（`git log -p origin/main..HEAD` 与 PR 文件） | 加的行与提交说明中没有本机账号、邮箱与服务账号名；PR 文件中的命中都是 main 上已有的，条数与 main 相同 |
 | 外部程序 | 测试只用假 `gcloud`；没有连 GCP |
 
 ## 发现
