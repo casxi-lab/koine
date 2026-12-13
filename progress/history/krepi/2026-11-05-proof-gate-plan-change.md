@@ -2,6 +2,7 @@
 kind: plan-change
 date: 2026-11-05
 tasks: [krepi/0.1/F00/T06, krepi/0.1/F02/T01, krepi/0.1/F03/T00, krepi/0.1/F03/T04, krepi/0.1/F03/T05, krepi/0.1/F03/T06, krepi/0.1/V00/T00, krepi/0.1/V00/T05, krepi/0.1/V00/T06, krepi/0.1/V00/T07, krepi/0.1/V00/T08, krepi/0.1/V00/T09, krepi/0.1/V00/T11, krepi/0.1/V06/T02]
+baseline: [casxi-build@c5c17af, krepi@80b53df, casxi-cas@f2d2fba]
 adrs: [ADR-0023]
 resolves: [OD-K15]
 ---
