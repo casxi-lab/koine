@@ -25,7 +25,10 @@ eval 'exec /usr/bin/perl -x -S "$0" ${1+"$@"}'
 #                            holds the version of heavy.sh that created it
 #   leases/L<seq>/           want / granted files of the per-phase lease API;
 #                            nested, unit.*, inline.* locks of nested calls;
-#                            orphans (the job ended, processes it left run on)
+#                            orphans (the job ended, processes it left run on);
+#                            backfill (a --short job in normal slots the head
+#                            of the queue could not use: the head's lease;
+#                            these slots count as the head's for later backfills)
 #   slot-<i>/, slot-s<i>/    one directory per held slot: lease, pid, cmd, since;
 #                            the same view v1 and its readers use (mode 0555)
 #   state/mem                recent memory samples (swap-out rate baseline)
@@ -68,7 +71,7 @@ BEGIN {
     }
 }
 
-my $VERSION = '2.0.1';
+my $VERSION = '2.1.0';
 # Lock at open(2) where the system offers it (darwin), so that no other process
 # can probe a new ticket or lease between its creation and its lock.
 my $O_EXLOCK = eval { Fcntl::O_EXLOCK() } || 0;
@@ -550,6 +553,55 @@ sub older_v1_waiters {
     return [map { 0 + $_->[0] } grep { $_->[1] < $since + 1 && $_->[2] !~ /^[TZ]/ && kill(0, $_->[0]) } @$w];
 }
 
+# ---------------------------------------------------------------- backfill
+
+# Seconds since a ticket was taken: its `since` (UTC to the second, written the
+# same way by every version), or undef when that is missing, does not parse, or
+# lies ahead of the clock (a clock set back). backfill_check then takes the
+# conservative side: such a head counts as having waited long enough.
+sub ticket_age {
+    my ($t, $now) = @_;
+    my $since = $t->{since} // '';
+    my ($y, $mo, $d, $h, $mi, $s) = $since =~ /^(\d{4})-(\d\d)-(\d\d)T(\d\d):(\d\d):(\d\d)Z$/ or return undef;
+    # Days since 1970-01-01, proleptic Gregorian (H. Hinnant's days_from_civil).
+    my $yy = $y - ($mo <= 2 ? 1 : 0);
+    my $era = int($yy / 400);
+    my $yoe = $yy - $era * 400;
+    my $doy = int((153 * ($mo > 2 ? $mo - 3 : $mo + 9) + 2) / 5) + $d - 1;
+    my $doe = $yoe * 365 + int($yoe / 4) - int($yoe / 100) + $doy;
+    my $t0 = ($era * 146097 + $doe - 719468) * 86400 + $h * 3600 + $mi * 60 + $s;
+    return undef unless iso_s($t0) eq $since;    # not a time iso_s writes (2026-02-30, 24:00:00)
+    my $age = $now - $t0;
+    return $age >= 0 ? $age : undef;
+}
+
+# Backfill (2.1.0, OD-D510): may the --short ticket $seq, at a position > 0 of
+# the queue @$q as this waiter sees it and needing $need slots, take free normal
+# slots ($free of them) that the head cannot use now? Returns ('', head, age)
+# when it may, (reason, head, age) when it may not. Short tickets stay in FIFO
+# order among themselves: only the first short ticket behind the head
+# backfills, and only when it gets all its slots at once, so a stream of 1-slot
+# short jobs cannot starve a `--short --need 2` one (the queue's own rule). The
+# protection: slots held by backfills ($held normal slots) count as the head's,
+# so no backfill starts once the free slots and those are together enough for
+# the head (it then waits only for backfills that began before it could have
+# started without them); and no new backfill while the head is a --front ticket
+# or once it has waited short_max_seconds; jobs already backfilled run on.
+sub backfill_check {
+    my ($conf, $q, $seq, $need, $free, $held) = @_;
+    my $head = $q->[0];
+    my ($first) = grep { ($_->{class} // '') eq 'short' } @$q[1 .. $#$q];
+    return ('not-first-short', $head, undef) unless $first && ($first->{seq} // 0) == $seq;
+    return ('no-free-slot', $head, undef) if $free < $need;
+    my $hneed = $head->{need} // '';
+    return ('head-unknown', $head, undef) unless $hneed =~ /^[1-9]\d*$/ && ($head->{seq} // '') =~ /^\d+$/;
+    return ('head-fits', $head, undef) if $free + $held >= $hneed;    # the slots are the head's: leave them to it
+    my $age = ticket_age($head, time);
+    return ('head-front', $head, $age) if ($head->{rank} // 1) == 0;
+    return ('head-waited', $head, $age) unless defined $age && $age < $conf->{short_max_seconds};
+    return ('', $head, $age);
+}
+
 # ---------------------------------------------------------------- slots
 
 # Under state.lock. mkdir is the exclusive step (it also excludes v1 holders).
@@ -659,6 +711,8 @@ sub status {
         $h->{inline} = \@in if @in;
         my $o = slurp("$ROOT/leases/$h->{lease}/orphans");
         $h->{orphans_since} = $o if defined $o && $o ne '';
+        my $b = slurp("$ROOT/leases/$h->{lease}/backfill");
+        $h->{backfill} = $b if defined $b && $b =~ /^L\d+$/;
     }
     my @queue = map { my %t = %$_; delete $t{file}; $t{idle} = 0 + sprintf('%.1f', $t{idle} // 0);
                       $t{stalled} = $t{idle} > $limit ? \1 : \0; \%t } @{$c->{tickets}};
@@ -672,9 +726,10 @@ sub status {
         $VERSION, $conf->{slots}, $conf->{short_slots}, $c->{occupied}, scalar @queue,
         $m->{pressure} // '?', $m->{swap_used_mib} // '?';
     for my $h (@holders) {
-        printf "  slot-%-3s %-2s %-16s %-11s since %s  %s%s%s\n", $h->{slot}, $h->{kind},
+        printf "  slot-%-3s %-2s %-16s %-11s since %s  %s%s%s%s\n", $h->{slot}, $h->{kind},
             $h->{state} . ($h->{why} ? " ($h->{why})" : ''),
             $h->{kind} eq 'v2' ? $h->{lease} : 'pid ' . ($h->{pid} // '?'), $h->{since} // '?', $h->{cmd} // '',
+            $h->{backfill} ? "  [backfill behind $h->{backfill}]" : '',
             $h->{inline} ? '  [nested: ' . join(' ', @{$h->{inline}}) . ']' : '',
             $h->{orphans_since} ? "  [job ended; kept by processes it left running since $h->{orphans_since}]" : '';
     }
@@ -1110,9 +1165,10 @@ sub run_command {
     log_event('enqueue', lease => $id, need => 0 + $o{need}, class => $o{class}, prio => $prio,
               front => $o{front} ? \1 : \0, tag => $o{tag}, cmd => $cmdlog, $parent ? (nested_in => $parent) : ());
 
-    # ---- wait for admission: strict FIFO per lane (front tickets first)
+    # ---- wait for admission: strict FIFO per lane (front tickets first), and
+    # short jobs may backfill normal slots the head cannot use (backfill_check)
     $S{phase} = 'waiting';
-    my ($lane, $last_reason, $v1_defer_since, $v1_expired_logged, $prev_poll, %stall_logged);
+    my ($lane, $backfill, $last_reason, $v1_defer_since, $v1_expired_logged, $prev_poll, %stall_logged);
     my $polls = 0;
     while (1) {
         $polls++;
@@ -1176,10 +1232,31 @@ sub run_command {
         my @qs = grep { ($_->{class} // '') eq 'short' && ($_->{need} // 1) <= $conf->{short_slots} } @q;
         my $short_head = $o{class} eq 'short' && @qs && $qs[0]{seq} == $seq;
         my @pick;
+        $backfill = undef;
         if ($short_head && @{$c->{free_short}} >= $o{need}) {
             ($lane, @pick) = ('short', map { "s$_" } @{$c->{free_short}}[0 .. $o{need} - 1]);
         } elsif ($pos == 0 && @{$c->{free_normal}} >= $o{need}) {
             ($lane, @pick) = ('normal', map { "$_" } @{$c->{free_normal}}[0 .. $o{need} - 1]);
+        } elsif ($o{class} eq 'short' && $pos > 0 && @{$c->{free_normal}}) {
+            # Backfill: free normal slots that the head cannot use now (it
+            # needs more than are free) would stay free; a short job may take
+            # them, under the rules and the protection of backfill_check. The
+            # normal slots of live backfills count as the head's: a live v2
+            # lease whose directory has a `backfill` file (written, under
+            # state.lock, before its slots were taken, and removed after them).
+            my $held = grep { $_->{kind} eq 'v2' && $_->{state} eq 'live' && $_->{slot} =~ /^\d+$/
+                              && -e "$ROOT/leases/$_->{lease}/backfill" } @{$c->{holders}};
+            my ($why, $head, $age) = backfill_check($conf, \@q, $seq, $o{need}, scalar @{$c->{free_normal}}, $held);
+            if ($why eq '') {
+                ($lane, @pick) = ('normal', map { "$_" } @{$c->{free_normal}}[0 .. $o{need} - 1]);
+                $backfill = { lease => sprintf('L%09d', $head->{seq}), need => 0 + $head->{need}, waited => $age };
+            } elsif ($why =~ /^head-(?:front|waited)$/ && ($last_reason // '') ne "backfill-$why") {
+                # The protection at work: these slots stay free for the head.
+                log_event('defer', lease => $id, reason => "backfill-$why", head => sprintf('L%09d', $head->{seq}),
+                          head_need => 0 + $head->{need}, defined $age ? (head_waited => 0 + sprintf('%.1f', $age)) : (),
+                          free_normal => scalar @{$c->{free_normal}}, occupied => $c->{occupied});
+                $last_reason = "backfill-$why";
+            }
         }
         # A v1 waiter that arrived before this ticket keeps its place: leave it
         # enough free normal slots for up to v1_defer_seconds (v1 polls every 20 s).
@@ -1213,6 +1290,9 @@ sub run_command {
                 syswrite($lfh, "$VERSION\n") or die "cannot write lease lock $id: $!\n";
                 mkdir "$ROOT/leases/$id";
                 spit("$ROOT/leases/$id/granted", "0\n");
+                # Which head's slots this short job backfills (--status); also the
+                # mark by which later short tickets count its slots as the head's.
+                spit("$ROOT/leases/$id/backfill", "$backfill->{lease}\n") if $backfill;
                 # Nested calls run inline only while this file exists (inline_try).
                 sysopen(my $nf, "$ROOT/leases/$id/nested", O_WRONLY | O_CREAT, 0644)
                     or die "cannot create $ROOT/leases/$id/nested: $!\n";
@@ -1225,7 +1305,9 @@ sub run_command {
                     $lock->release;
                     log_event('admit', lease => $id, slots => [@{$S{slots}}], lane => $lane, prio => $prio,
                               waited => 0 + sprintf('%.1f', time - $enqueued), memory => $reason, mem => $m,
-                              occupied_before => $c->{occupied}, cmd => $cmdlog);
+                              occupied_before => $c->{occupied}, cmd => $cmdlog,
+                              $backfill ? (backfill => $backfill->{lease}, head_need => $backfill->{need},
+                                           head_waited => 0 + sprintf('%.1f', $backfill->{waited})) : ());
                     last;
                 }
                 # A v1 waiter took one of the indices since the census: undo, retry.
@@ -1415,9 +1497,12 @@ sub run_command {
                     $peak_rss = $rss if $rss > $peak_rss;
                 }
                 mem_record(mem_sample($conf));    # keeps the swap-out baseline fresh
-                if ($lane eq 'short' && !$over_short && $now - $started > $conf->{short_max_seconds}) {
+                # Every --short job, whatever slot it holds: the backfill's bound
+                # (and the short lane's) rests on short jobs keeping to the limit.
+                if ($o{class} eq 'short' && !$over_short && $now - $started > $conf->{short_max_seconds}) {
                     $over_short = 1;
-                    log_event('short-overrun', lease => $id, seconds => int($now - $started), limit => 0 + $conf->{short_max_seconds});
+                    log_event('short-overrun', lease => $id, seconds => int($now - $started), limit => 0 + $conf->{short_max_seconds},
+                              lane => $lane, $backfill ? (backfill => $backfill->{lease}) : ());
                 }
                 1;
             } or log_event('internal-error', lease => $id, phase => 'sample', error => "$@");
@@ -1457,6 +1542,7 @@ sub run_command {
     my @fwd = map { /^fwd-(.*)/ ? $1 : () } @pending;
     log_event('release', lease => $id, slots => [@{$S{slots}}], status => $code, signal => $fwd[0],
               seconds => 0 + sprintf('%.1f', ($ended // time) - $started), peak_tree_rss_kib => $peak_rss, prio => $prio, lane => $lane,
+              $backfill ? (backfill => $backfill->{lease}) : (),
               $leftover_since ? (leftover_seconds => 0 + sprintf('%.1f', time - $leftover_since)) : (),
               $orphans_since ? (orphans_seconds => 0 + sprintf('%.1f', time - $orphans_since)) : (),
               $lost_since ? (nested_lost_seconds => 0 + sprintf('%.1f', time - $lost_since)) : ());
