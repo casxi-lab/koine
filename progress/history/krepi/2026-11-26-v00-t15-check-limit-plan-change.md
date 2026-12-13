@@ -1,7 +1,9 @@
 ---
 kind: plan-change
 date: 2026-11-26
+task: krepi/0.1/V00/T15
 tasks: [krepi/0.1/V00/T15]
+baseline: [koine@5f304da8, krepi@162103f]
 ---
 
 # krepi 0.1 计划变更（2026-11-26）：krepi/0.1/V00/T15 批 1 加入快速线 check 作业时限的临时处置

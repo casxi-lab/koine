@@ -25,8 +25,8 @@
 // no `status` (no 87). Batch opens are compared with the latest merged record that writes `batches`
 // (DD-207): a difference is a warning, never a refusal (no 38).
 //
-// Exit: 0 done, 1 refused (or a collision of `id verify`), 2 usage, 3 the agent unreachable, 4 the
-// socket's peer is not the agent's user.
+// Exit: 0 done, 1 refused (or a collision of `id verify`), 2 usage (also when the native module cannot
+// be loaded, DD-337), 3 the agent unreachable, 4 the socket's peer is not the agent's user.
 
 import { readFileSync, realpathSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
@@ -35,9 +35,9 @@ import { GitRepo } from '../../extractor/lib/git.ts';
 import { latestBatches } from '../../shared/ledger/next.ts';
 import type { Answer, Outcome } from '../agent/agent.ts';
 import { modeFor } from '../agent/effectivity.ts';
-import { loadPeercred, PEERCRED_PATH, type ReadPeer } from '../agent/socket.ts';
+import type { ReadPeer } from '../agent/socket.ts';
 import { recognise } from '../agent/worktree.ts';
-import { AgentUnreachable, agentUidOf, ask as askSocket, NoSuchUser, PeerMismatch, type ClientOptions } from './client.ts';
+import { AgentUnreachable, agentUidOf, ask as askSocket, NativeUnavailable, NoSuchUser, peerReading, PeerMismatch, type ClientOptions } from './client.ts';
 import { draftOf, draftsOfPreview, one, OTHER_COMMANDS, parseArgv, SESSION_KINDS, startDraft, UsageError, USAGE, type Args } from './forms.ts';
 import { localAgent, readLocal, type Local } from './local.ts';
 import { filled, pendingClaims, placeholders, verifyNumbers, newNumbers } from './numbers.ts';
@@ -57,8 +57,9 @@ export interface WriteDeps {
   /** The koine checkout's reading (local.ts); injected in tests. */
   local?(koine: string): Promise<Local>;
   ask?(o: ClientOptions, request: Record<string, unknown>): Promise<Answer>;
+  /** Loads the peer reading (atlas/native/peercred by default; client.ts peerReading). */
   readPeer?(): ReadPeer;
-  /** A user name's uid (`id -u`). */
+  /** A user name's uid (`id -u -- <user>`). */
   uidOf?(user: string): number;
 }
 
@@ -234,7 +235,15 @@ function agentOptions(d: WriteDeps, args: Args, needed: boolean): ClientOptions 
     if (e instanceof NoSuchUser) throw new UsageError(e.message);
     throw e;
   }
-  return { socket, agentUid, readPeer: (d.readPeer ?? (() => loadPeercred(PEERCRED_PATH)))() };
+  // the native module, before anything is sent: one that cannot be loaded is a usage error, with how to build it (DD-337)
+  let readPeer: ReadPeer;
+  try {
+    readPeer = peerReading(d.readPeer ? () => d.readPeer!() : undefined);
+  } catch (e) {
+    if (e instanceof NativeUnavailable) throw new Exit(2, e.message);
+    throw e;
+  }
+  return { socket, agentUid, readPeer };
 }
 
 /** DD-207 (inventory no 38): a batch.open whose criteria differ from those the latest merged record that writes `batches` gives that batch. */
