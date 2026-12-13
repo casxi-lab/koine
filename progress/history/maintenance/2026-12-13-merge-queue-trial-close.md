@@ -52,5 +52,5 @@ resolves: [OD-D521, OD-D475, OD-D517]
 与计划变更同一轮。复核 1 由 1 名未参与编写的代理对 koine@`e12d55d7` 做：改后可合并（高 0、中 4、低 9）；报告在项目组工件目录 `doc-governance-2026-11-17/koine-03/rule-change-a/reviewer/report.md`，SHA-256 `8ead3fc7cfd635dce6a8ec7b1a98d3e6763f5934b4d3fcd6926fe6295017e71c`。
 
 - 各条都采纳，逐条处置见计划变更记录的[审查](../koine/2026-12-13-answer-numbering-review-plan-change.md#审查)。落在本记录的：中 4，所选项的两处测试问题登为 DD-350、DD-351（“负责人的决定”“发现”两节与状态页两行）；低 7，OD-D517 原件改引改名后的 `.v1.json`；低 8，DD-333 一句写明承接与未另重核。
-- 改正 1：koine@`63863b45`（派单在项目组工件目录 `doc-governance-2026-11-17/koine-03/takeover-20261206/rule-change-a-1228-fixer-prompt.md`，SHA-256 `f9fba279`…）。
-- 核对 1：〔待派〕
+- 改正 1：koine@`63863b45`、koine@`7b2efc94`（后者只填读数与“审查”一节；派单在项目组工件目录 `doc-governance-2026-11-17/koine-03/takeover-20261206/rule-change-a-1228-fixer-prompt.md`，SHA-256 `f9fba279`…）。
+- 核对 1 由 1 名未参与编写的代理对 koine@`7b2efc94` 做：改正都已落实，通过（另提低 4 条，项目会话照改）；报告在项目组工件目录 `doc-governance-2026-11-17/koine-03/rule-change-a/verifier/report.md`，SHA-256 `3ee8e4fd2fb89a07d03775d8fdf32cf4a01775e3ff4834f39ce71546133a05fb`。

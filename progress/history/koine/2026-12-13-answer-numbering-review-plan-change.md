@@ -4,7 +4,7 @@ date: 2026-12-13
 baseline: [koine@da80469d]
 findings: [DD-348]
 resolves: [OD-D531, OD-D533]
-reviews: [{round: 1, role: review, commit: koine@e12d55d7, verdict: changes, sha256: 8ead3fc7cfd635dce6a8ec7b1a98d3e6763f5934b4d3fcd6926fe6295017e71c}]
+reviews: [{round: 1, role: review, commit: koine@e12d55d7, verdict: changes, sha256: 8ead3fc7cfd635dce6a8ec7b1a98d3e6763f5934b4d3fcd6926fe6295017e71c}, {round: 1, role: verify, commit: koine@7b2efc94, verdict: pass, sha256: 3ee8e4fd2fb89a07d03775d8fdf32cf4a01775e3ff4834f39ce71546133a05fb}]
 ---
 
 # 计划变更记录：koine 只登影响计划、范围、规则的回答，合 main 后不另派核对（OD-D531、OD-D533）
@@ -87,8 +87,8 @@ reviews: [{round: 1, role: review, commit: koine@e12d55d7, verdict: changes, sha
 
 - 中 1：“维持现状”只指由发现承载的，规则题答维持现状而没有发现承载的照拿不准的登号。中 2：读数一条管各 PR。中 3：“核对”一节改钉所据的提交，加 CI 三项。中 4：两处测试问题登为 DD-350、DD-351（[维护记录](../maintenance/2026-12-13-merge-queue-trial-close.md#发现)）。
 - 低 1：登号的加“让出”的活动位。低 2：改为“自 OD-D531 之后的作答起”。低 3：两个 skill 的半句改为“登不登号照本项目现行规则”，PR 正文与告知同改，也回应 krino 0.1 项目会话对开 PR 告知的同一建议。低 4：DD-348 的现象收窄到守卫以 `no-basis` 拒绝的情形，建议归属加 `spec-json.ts:76`。低 5：取前一种，复核与核对都读 PR 上的 CI，复核照做为设计定，两个 skill 的概括句随改。低 6：改写不写 ADR 的依据。低 7、8：改在维护记录。低 9：回答号的写法只留 `metadata.md`，交付计划改为链接，状态页 OD-D531 一行写明设计定。
-- 改正 1：koine@`63863b45`（派单在项目组工件目录 `doc-governance-2026-11-17/koine-03/takeover-20261206/rule-change-a-1228-fixer-prompt.md`，SHA-256 `f9fba279`…）。
-- 核对 1：〔待派〕
+- 改正 1：koine@`63863b45`、koine@`7b2efc94`（后者只填读数与“审查”一节；派单在项目组工件目录 `doc-governance-2026-11-17/koine-03/takeover-20261206/rule-change-a-1228-fixer-prompt.md`，SHA-256 `f9fba279`…）。
+- 核对 1 由 1 名未参与编写的代理对 koine@`7b2efc94` 做：中 1–4、低 1–9 都已照处置落实，通过（另提低 4 条，项目会话照改）；报告在项目组工件目录 `doc-governance-2026-11-17/koine-03/rule-change-a/verifier/report.md`（SHA-256 见 `reviews`）。
 
 ## 告知
 
