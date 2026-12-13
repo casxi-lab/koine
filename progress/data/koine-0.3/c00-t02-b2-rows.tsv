@@ -71,7 +71,7 @@ inventory	337	D3	kyto/0.1/M00/T02#D1	prereq-row	-	written	kyto/0.1/E00/T02#D4;ky
 inventory	338	D3	判据中的前提句	criteria-prereq	-	unchanged	-	plans/kyto-0.1.md:108	DD-302：七句前提句照旧不改（任务行与判据的改动为 0）；:108 的判据文字在 main 上经 koine#1197、koine#1203 改过，本批不碰
 inventory	339	D3	线数（ADR-0041 决策 13）	scope-text	-	rewritten	-	plans/kyto-target-scope.md:1020	OD-D445：照 ADR-0079 决策 15 改读；该页的三格的表不动、常量留到批 3；候选表有改写后的整行，待 kyto 确认
 inventory	340	-	DD-168	finding	-	none	-	progress/projects/koine-0.2.md:158	kyto 的提案 8 份中 3 份的 decided_by 有 c 行（no 123–125），kyto 判定三份头都不改；0.2 状态页不改，其余承接者照旧
-inventory	342	-	DD-293	finding	-	none	-	progress/projects/koine-0.3.md:471	不适用：14 个预算格原文都带 ≤，迁移后不由 a 变为 c（head 上 14 行都消失）
+inventory	342	-	DD-293	finding	-	none	-	progress/projects/koine-0.3.md:472	不适用：14 个预算格原文都带 ≤，迁移后不由 a 变为 c（head 上 14 行都消失）
 inventory	343	-	MD-39	finding	-	none	-	progress/projects/kyto-0.1.md:99	纳入（OD-D445）：目标全集 :1020 本批改读（no 339）；MD-39 由 kyto 自己处置，koine 不改 kyto 的状态页
 outside	o1	-	progress/history/kyto/2026-12-11-m00-t01-batch2.md	prs	c	header-right	-	progress/history/kyto/2026-12-11-m00-t01-batch2.md:8	批 1 记作 o1（P1，header-right），本批不改
 outside	o2	-	progress/history/kyto/2026-12-12-amoled-and-form-v3-plan-change.md	task	b	none	-	progress/history/kyto/2026-12-12-amoled-and-form-v3-plan-change.md:11	批 1 记作 o2（b，none），本批不改
