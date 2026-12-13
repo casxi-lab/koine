@@ -1,0 +1,36 @@
+row	criterion	subject	where	trigger	expected	contract	batch
+CC01	D1	布局：9 组字段与编译期断言	主机（kernel/src/context.rs 的常量断言与 cx-02 的测试）	编译与主机测试	Context 为 repr(C)、16 字节对齐、816 字节；9 个 OFFSET_<NAME> 等于契约 Layout 表；断言共 11 条（大小 1、对齐 1、偏移 9）	CX:101–130	1
+CC02	D1	汇编的偏移取自核心常量	构建（fpsimd.rs 与 el0.rs 的 global_asm! const 操作数）	构建；改一个偏移常量即编译失败（CC19）	fpsimd.S 与 el0.S 不写数字偏移，只用 OFFSET_TPIDR、OFFSET_TPIDRRO、OFFSET_Q、OFFSET_FPCR、OFFSET_FPSR 与已有 4 个	CX:103–107、:343–346	2
+CC03	D1	状态按每线程分类	审查（模块文档注释对照契约 State fields）	批 1 PR 审查	模块文档写明：保存的上下文为每线程，q0–q31、FPCR、FPSR、TPIDR_EL0、TPIDRRO_EL0 与 FPEN 为每 CPU，所有者与线性化点照契约三行	CX:328–334	1
+CC04	D2	两进程交错 N=64 轮	QEMU virt，测试镜像 E4（批 2，1 次运行，两个进程）	每个进程各跑 64 轮，偶数轮以 SVC yield（测试镜像的诊断操作）结束，奇数轮自旋到定时器 IRQ 抢占；周期取板常量 TIMER_RATE（10 ms），轮转是镜像内两槽对换，不经 F03/T04	两个进程各报完成 64 轮（32 轮经 yield、32 轮经 IRQ），镜像只出汇总检查；窗口内没完成即失败，不设时间阈值（DR45）	CX:347–354	2
+CC05	D2	每轮逐项比对	QEMU virt，测试镜像 E4（批 2，1 次运行，两个进程）	每轮开始时进程按（进程、轮号）的公式写入 x0–x30、SP_EL0、NZCV、TPIDR_EL0、q0–q31 全 128 位、FPCR、FPSR，镜像按同一公式写保存的上下文的 tpidrro；切换回来后逐项读回	全部比对相等，失配计数为 0（汇总检查一条）；比对在 EL0 以汇编做，期望值不取自内核（OD-K70 第 4 题的读法）	CX:347–354	2
+CC06	D3	新进程首条指令处寄存器清零	QEMU virt，测试镜像 E4（批 2，1 次运行，两个进程）	以 Context::new 建的进程，在首条指令处先存下全部寄存器再比较	x0–x30、q0–q31、TPIDR_EL0、TPIDRRO_EL0 共 65 个值为 0（汇总检查一条）	CX:132–150、:355–357	2
+CC07	D3	默认 FPCR 与 FPSR	QEMU virt，测试镜像 E4（批 2，1 次运行，两个进程）	同 CC06	FPCR 等于 DEFAULT_FPCR = 0，FPSR = 0；SP_EL0 为给定栈顶，NZCV 为 0	CX:152–161、:355–357	2
+CC08	D4	EL1 FP 陷入回归（冷启动之后）	QEMU virt，既有用例 el1-fp-trap（F02/T00 D3）	不改	照旧 PASS：向量 4，类 fp，ESR EC 0x07，停机	CX:358–361；BO:383	2
+CC09	D4	内核保持软浮点：EL0 入口之后的 EL1 FP 陷入	QEMU virt，测试镜像 E4（批 2，1 次运行，两个进程）	最后一步：一次从 EL0 的入口进入 EL1 Rust 代码后，在站点符号处执行 FMOV D0, XZR	向量 4、EC 0x07、ELR 为该站点，报告后停机（fpen-window、el1-fp-trap 两条规则的测试）	CX:267–270、:279–280、:358–361	2
+CC10	D4	EL0 eager FP	QEMU virt，测试镜像 E4（批 2，1 次运行，两个进程）	EL0 在每轮使用 q 寄存器、FPCR、FPSR	E4 全程没有 EC 0x07 的 EL0 入口；E2 的第 11 个故障角色改写（执行者写定第 7 条）后 E2 照旧 PASS	CX:234–263	2
+CC11	D4	validate 拒绝非法 PC	QEMU virt，测试镜像 E5（批 3，1 次运行）	镜像把一个线程保存的 elr 改为代码区间外或不是 4 的倍数，再经 krepi_arch::el0 的安全返回	validate 给 ProgramCounter，不执行恢复与 ERET；该进程以用户故障结束，此后不在 EL0 执行任何指令；另一进程照常运行并报告	CX:182、:192–196、:362–364	3
+CC12	D4	validate 拒绝非法 SP	QEMU virt，测试镜像 E5（批 3，1 次运行）	同上，sp 不是 16 的倍数或在栈区间外	validate 给 StackPointer；其余同 CC11	CX:183、:362–364	3
+CC13	D4	validate 拒绝非法 PSTATE	QEMU virt，测试镜像 E5（批 3，1 次运行）	同上，spsr 在 NZCV_MASK 外与 USER_PSTATE 不同（如置 M[3:0] 为 EL1h）	validate 给 Pstate；其余同 CC11	CX:184、:197–204、:362–364	3
+CC14	D6	冻结入口清单	CX 入口表（表 E 的 E01–E06）	每个改入口的 PR	核心 6 行（CX:69–74）、契约所数 7 个入口、5 个根（targets.json 的 start_from），合并提交的 Rust 中都在，名字与签名照 CX（context::Error 改名 ContextError，同一 PR 改契约）；适配层一行（CX:75）为汇编，不入清单	CX:57–75	1
+CC15	D6	可提取性：formal scoped context 一次	CI 门运行（批 1 PR 的 full-check）	批准的 head 加 full-check	formal scoped context 为 SCOPED：5 个根都找到，Charon、Aeneas 无错误，生成定义以 --wfail 通过；日志摘要写进批 1 记录；结论记 SCOPED，不计入完整门	任务行 D6	1
+CC16	D6	资格用例：u128 数组元素	verification/qualification/（src/lib.rs 与 cases.json）	subset 与资格回归	新增 1 个用例，期望 translated；被拒时照 F01/T06 改写，规范没有覆盖的拒绝按停止条件 3	CXP 代码形状 1 与其后一段	1
+CC17	D6	资格用例：align(16) 属性	同上	同上	新增 1 个用例，期望 translated；同上	同上	1
+CC18	D6	编译期守卫 1：Bounds 字段私有	kernel/compile-fail/	cargo xtask check 的 subset 步骤	别的模块写 Bounds 的结构体字面量，期望 E0451	CXP 守卫 1	1
+CC19	D6	编译期守卫 2：布局断言	kernel/compile-fail/	同上	改一个偏移常量（如 OFFSET_ELR 256 → 264），期望 E0080；任务行“1 个负例”读作至少 1 个（V03/T00 开工记录第 12 条），两个守卫各 1 例	CXP 守卫 2	1
+CC20	D6	规格边界	每个 PR	CI 的 formal guard	verification/Krepi/Spec、SpecProperties、SpecTests、statements.json 与 targets.json 的 diff 为空，不带 spec 标签，formal guard 通过；改动入口属已 VERIFIED 目标时完整门即重验，失败不重试、写豁免转 V00/T08	任务行 D6	1–3
+CC21	D6	OPEN 的 code 一行与 formal check	CX 的 OPEN 表、verification/open.json	每个改 OPEN 表或 kernel/ 函数的 PR	批 1 在 CX 的 OPEN 表加一行 kernel/src/context.rs（code，Neither，承接者为目标 context 的精化证明，阶段 0.1），由 V03/T01 正式登记目标时删去；formal check --write 重生成 open.json，0 problems	CX:371–379；FV Legacy inventory and admission	1
+CC22	D6	OPEN：fpsimd.S#__fpsimd_save	CX 的 OPEN 表	批 2 PR	Test 一格写 E4 的比对检查（CC05） 的检查名（名字在 PR 中定）；去掉 (planned)；unsafe 与汇编站点写是否读写已验证状态	CX:383	2
+CC23	D6	OPEN：fpsimd.S#__fpsimd_restore	CX 的 OPEN 表	批 2 PR	Test 一格写 E4 的比对检查（CC05） 的检查名（名字在 PR 中定）；去掉 (planned)；unsafe 与汇编站点写是否读写已验证状态	CX:384	2
+CC24	D6	OPEN：fpsimd.S#save-fp	CX 的 OPEN 表	批 2 PR	Test 一格写 E4 的比对检查（CC05） 的检查名（名字在 PR 中定）；去掉 (planned)；unsafe 与汇编站点写是否读写已验证状态	CX:385	2
+CC25	D6	OPEN：fpsimd.S#save-tls	CX 的 OPEN 表	批 2 PR	Test 一格写 E4 的比对检查（CC05） 的检查名（名字在 PR 中定）；去掉 (planned)；unsafe 与汇编站点写是否读写已验证状态	CX:386	2
+CC26	D6	OPEN：fpsimd.S#fpen-window	CX 的 OPEN 表	批 2 PR	Test 一格写 E4 的 EL1 陷入检查（CC09） 的检查名（名字在 PR 中定）；去掉 (planned)；unsafe 与汇编站点写是否读写已验证状态	CX:387	2
+CC27	D6	OPEN：fpsimd.S#el1-fp-trap	CX 的 OPEN 表	批 2 PR	Test 一格写 E4 的 EL1 陷入检查（CC09）与 el1-fp-trap 的检查名（名字在 PR 中定）；去掉 (planned)；unsafe 与汇编站点写是否读写已验证状态	CX:388	2
+CC28	D6	OPEN：fpsimd.S#restore-fp	CX 的 OPEN 表	批 2 PR	Test 一格写 E4 的比对检查（CC05） 的检查名（名字在 PR 中定）；去掉 (planned)；unsafe 与汇编站点写是否读写已验证状态	CX:389	2
+CC29	D6	OPEN：fpsimd.S#restore-tls	CX 的 OPEN 表	批 2 PR	Test 一格写 E4 的比对检查（CC05，含 TPIDRRO_EL0） 的检查名（名字在 PR 中定）；去掉 (planned)；unsafe 与汇编站点写是否读写已验证状态	CX:390	2
+CC30	D6	OPEN：fpsimd.S#new-context-clear	CX 的 OPEN 表	批 2 PR	Test 一格写 E4 的首条指令检查（CC06、CC07） 的检查名（名字在 PR 中定）；去掉 (planned)；unsafe 与汇编站点写是否读写已验证状态	CX:391	2
+CC31	D6	OPEN：fpsimd.S（文件）	CX 的 OPEN 表	批 2 PR	Test 一格写 E4 的检查名；去掉 (planned)	CX:392	2
+CC32	D6	OPEN：fpsimd.rs（文件）	CX 的 OPEN 表	批 2 PR	Test 一格写 fpsimd.rs 的主机测试名与 E4；去掉 (planned)	CX:393	2
+CC33	D6	AS 的 return-no-kernel-value：TLS 与 FP/SIMD 部分（KD-357）	AS 的 OPEN 表	批 2 PR	Test 一格补 E4 的比对与首条指令检查名，删去“靠 fpsimd（planned）”一句；AS:521–530 的过渡段删去	AS:555、:1215	2
+CC34	D6	AS 的 return-validate	AS 的 OPEN 表	批 3 PR	Test 一格写 E5 三个负例的检查名（此前为 -）；__el0_return 只经 krepi_arch::el0 的安全返回调用	AS:551、:1211	3
+CC35	D6	共用判据 FD：功能文档	krepi docs/features/kernel/context.md	批 1 写 partial，批 3 改 implemented	ID krepi.kernel.context；本任务新建或搬运的 src/ 文件带 //! Feature: 行，context.rs 的 Feature 行改指新 ID；Examples 每例有 exN_ 测试，至少一例为被拒输入	FD；documentation.md	3
