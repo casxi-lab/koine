@@ -2,7 +2,7 @@ task	work_state	verdict	start	batch	phase	round	wait	wait_on	until	slot	criteria
 kyto/0.1/E00/T00	BLOCKED	NOT RUN	生效	4	-	-	stopped	-	—	否	D1;D2;D3;D4	-	4041
 kyto/0.1/E00/T01	BLOCKED	NOT RUN	生效	2	-	-	stopped	-	—	否	D1;D2;D3;D4	-	3446
 kyto/0.1/E00/T02	BLOCKED	NOT RUN	生效	2	-	-	stopped	-	—	否	D1;D2;D3;D4	-	2089
-kyto/0.1/E00/T03	BLOCKED	NOT RUN	生效	1	-	-	stopped	-	—	否	D1;D2;D3;D4	-	4327
+kyto/0.1/E00/T03	BLOCKED	NOT RUN	生效	2	-	-	stopped	-	—	否	D1;D2;D3;D4	-	4327
 kyto/0.1/E00/T04	IN PROGRESS	NOT RUN	生效	1	-	-	-	-	-	是	-	-	4304
 kyto/0.1/H00/T00	COMPLETE	PASS	生效	4	-	-	-	-	-	否	D1;D2;D3;D4;D5;D6	-	3832
 kyto/0.1/H00/T01	COMPLETE	PASS	生效	3	-	-	-	-	-	否	D1;D2;D3;D4;D5;D6	-	3833
