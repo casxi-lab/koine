@@ -1996,8 +1996,8 @@ The server's storage, endpoints and tokens are in [deploy/README.md](deploy/READ
   request over 4 MiB is answered `too-large`, and then nothing more is handed to the agent's reading or
   kept (DD-334; the stream is paused, and what Node still buffers, a chunk or so, goes with the
   connection). Once a request's line is read, nothing more is handed to the agent's reading, and what
-  it read is dropped before the request is handled (DD-336). After every answer and every refusal
-  (`too-large` and `bad-request` too) the connection is closed a second after the answer is flushed
+  it read is dropped before the request is handled (DD-336). After every answer (`too-large` and
+  `bad-request` too) and every refusal the connection is closed a second after it is flushed
   (`ANSWER_CLOSE_MS`), not at once, so that a peer still writing its request, as the writing tool does
   in one write, reads the answer first; a peer that writes on, or reads its answer and goes quiet
   without ending (half-open), is closed all the same (DD-334, DD-336, DD-341); an answer the peer never
