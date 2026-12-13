@@ -91,7 +91,7 @@
   <rect id="rear-slant-proj" x="10.500" y="20.000" width="169.160" height="6.835" fill="#e6eaef" stroke="#666" stroke-width="0.25"/>
   <text class="ts" x="95.08" y="18.40" text-anchor="middle">90deg crown rear slant proj. (6.83 mm, y 133.12-139.95)</text>
   <g id="screen">
-  <rect id="screen-outline" class="scr" x="12.500" y="28.747" width="165.160" height="71.206"/>
+  <rect id="screen-outline" class="scr" x="12.500" y="28.747" width="165.160" height="71.207"/>
   <rect id="aa" class="aa" x="17.180" y="31.094" width="154.560" height="66.513"/>
   <text class="ts" x="72.00" y="94.55" text-anchor="start">17deg tilted 6.67&quot; 20:9 AMOLED (true 74.46, proj 71.21); 90deg CCW</text>
   <text class="ts" x="72.00" y="97.25" text-anchor="start">AA 154.56x69.55 (proj 66.51); 1.65 dual-env (DFR 1.20)</text>
@@ -201,7 +201,7 @@
   <text class="ts" x="134.50" y="56.65" text-anchor="middle">pins 101-200; DWC2 (103/105)</text>
   <text class="ts" x="134.50" y="65.95" text-anchor="middle">CM5 55x40 (4.0 mm stack = 7.44)</text>
   <text class="ts" x="134.50" y="68.65" text-anchor="middle">4x M2.5 (48x33)</text>
-  <text class="tt" x="134.50" y="71.65" text-anchor="middle">flat base TIM (away from hands!)</text>
+  <text class="tt" x="134.50" y="71.65" text-anchor="middle">flat base TIM (behind scr, no vent)</text>
   </g>
   <g id="battery">
   <rect id="battery-bay" class="bat" x="22.500" y="22.786" width="142.600" height="22.400" rx="1.0"/>

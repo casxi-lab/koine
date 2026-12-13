@@ -182,34 +182,34 @@
   <text class="ts" x="38.00" y="60.96" text-anchor="middle">(x 3-53, y 72-122; +4.20 Z)</text>
   <text class="ts" x="38.00" y="63.76" text-anchor="middle">Free in Route A (native DSI)</text>
   </g>
-  <polygon id="carrier-outline" class="hid" points="65.000,92.460 114.500,92.460 114.500,59.960 175.500,59.960 175.500,25.460 65.000,25.460"/>
-  <text class="ts" x="169.00" y="27.86" text-anchor="end">carrier L-shape 110.5x67 (design)</text>
-  <circle class="hid" cx="67.500" cy="89.960" r="1.25"/>
-  <circle class="hid" cx="112.000" cy="89.960" r="1.25"/>
+  <polygon id="carrier-outline" class="hid" points="65.000,93.960 114.500,93.960 114.500,59.960 175.500,59.960 175.500,25.460 65.000,25.460"/>
+  <text class="ts" x="169.00" y="27.86" text-anchor="end">carrier L-shape 110.5x68.5 (design)</text>
+  <circle class="hid" cx="67.500" cy="91.460" r="1.25"/>
+  <circle class="hid" cx="112.000" cy="91.460" r="1.25"/>
   <circle class="hid" cx="67.500" cy="27.960" r="1.25"/>
   <circle class="hid" cx="173.000" cy="27.960" r="1.25"/>
   <rect id="fan-header" class="fanhdr" x="108.000" y="40.460" width="6.000" height="4.000"/>
   <text class="ts" x="111.00" y="46.96" text-anchor="middle">fan hdr</text>
-  <rect id="power-section" class="hid" x="117.000" y="31.960" width="51.000" height="26.500"/>
-  <text class="ts" x="142.50" y="43.96" text-anchor="middle">power 51x26.5</text>
-  <text class="ts" x="142.50" y="46.76" text-anchor="middle">(above Pouch 2)</text>
+  <rect id="power-section" class="hid" x="117.000" y="32.960" width="51.000" height="25.500"/>
+  <text class="ts" x="142.50" y="44.46" text-anchor="middle">power 51x25.5</text>
+  <text class="ts" x="142.50" y="47.26" text-anchor="middle">(above Pouch 2)</text>
   <g id="cm5">
-  <rect id="thermal-surface" class="therm" x="66.000" y="31.460" width="40.000" height="55.000"/>
-  <rect id="cm5-outline" class="cm5" x="66.000" y="31.460" width="40.000" height="55.000"/>
-  <circle class="cm5" cx="69.500" cy="34.960" r="1.25"/>
-  <circle class="cm5" cx="69.500" cy="82.960" r="1.25"/>
-  <circle class="cm5" cx="102.500" cy="34.960" r="1.25"/>
-  <circle class="cm5" cx="102.500" cy="82.960" r="1.25"/>
-  <rect class="cm5" x="67.400" y="50.660" width="3.2" height="21.6"/>
-  <rect class="cm5" x="101.400" y="50.660" width="3.2" height="21.6"/>
-  <circle class="cm5" cx="97.000" cy="83.893" r="0.8"/>
-  <text class="ts" x="95.40" y="84.36" text-anchor="end">U.FL</text>
-  <text class="ts" x="86.00" y="46.46" text-anchor="middle">pins 101-200 (L)</text>
-  <text class="ts" x="86.00" y="49.06" text-anchor="middle">DWC2 (103/105)</text>
-  <text class="ts" x="86.00" y="56.96" text-anchor="middle">CM5 40x55 (rot 90)</text>
-  <text class="ts" x="86.00" y="59.66" text-anchor="middle">4.0 stack = 7.44</text>
-  <text class="ts" x="86.00" y="62.36" text-anchor="middle">4x M2.5 (33x48)</text>
-  <text class="tt" x="86.00" y="65.66" text-anchor="middle">passive TIM (no vent)</text>
+  <rect id="thermal-surface" class="therm" x="66.000" y="32.960" width="40.000" height="55.000"/>
+  <rect id="cm5-outline" class="cm5" x="66.000" y="32.960" width="40.000" height="55.000"/>
+  <circle class="cm5" cx="69.500" cy="36.460" r="1.25"/>
+  <circle class="cm5" cx="69.500" cy="84.460" r="1.25"/>
+  <circle class="cm5" cx="102.500" cy="36.460" r="1.25"/>
+  <circle class="cm5" cx="102.500" cy="84.460" r="1.25"/>
+  <rect class="cm5" x="67.400" y="52.160" width="3.2" height="21.6"/>
+  <rect class="cm5" x="101.400" y="52.160" width="3.2" height="21.6"/>
+  <circle class="cm5" cx="97.000" cy="85.393" r="0.8"/>
+  <text class="ts" x="95.40" y="85.86" text-anchor="end">U.FL</text>
+  <text class="ts" x="86.00" y="47.96" text-anchor="middle">pins 101-200 (L)</text>
+  <text class="ts" x="86.00" y="50.56" text-anchor="middle">DWC2 (103/105)</text>
+  <text class="ts" x="86.00" y="58.46" text-anchor="middle">CM5 40x55 (rot 90)</text>
+  <text class="ts" x="86.00" y="61.16" text-anchor="middle">4.0 stack = 7.44</text>
+  <text class="ts" x="86.00" y="63.86" text-anchor="middle">4x M2.5 (33x48)</text>
+  <text class="tt" x="86.00" y="67.16" text-anchor="middle">passive TIM (no vent)</text>
   </g>
   <rect id="top-ANT" class="zone" x="13.000" y="22.000" width="30.000" height="8.000"/>
   <text class="ts" x="28.00" y="19.80" text-anchor="middle">ANT plastic</text>
@@ -231,9 +231,9 @@
   <g id="side-view">
   <polygon id="side-outline" class="ol-fill" points="247.500,22.000 264.350,22.000 264.350,158.460 247.500,158.460"/>
   <rect id="sv-screen" class="lay" fill="#a8c9ea" x="249.000" y="24.000" width="1.650" height="74.460"/>
-  <rect id="sv-carrier" class="lay" fill="#9ccf9c" x="252.150" y="25.460" width="1.600" height="67.000"/>
-  <rect id="sv-cm5" class="lay" fill="#f4b6ac" x="253.750" y="31.460" width="7.440" height="55.000"/>
-  <rect id="sv-tim" class="lay" fill="#f5a47d" x="261.190" y="31.460" width="1.660" height="55.000"/>
+  <rect id="sv-carrier" class="lay" fill="#9ccf9c" x="252.150" y="25.460" width="1.600" height="68.500"/>
+  <rect id="sv-cm5" class="lay" fill="#f4b6ac" x="253.750" y="32.960" width="7.440" height="55.000"/>
+  <rect id="sv-tim" class="lay" fill="#f5a47d" x="261.190" y="32.960" width="1.660" height="55.000"/>
   <rect id="sv-drv" class="drv" x="252.150" y="36.460" width="6.500" height="50.000"/>
   <rect id="sv-keys" class="lay" fill="#ffffff" x="247.500" y="102.460" width="3.200" height="50.000"/>
   <rect id="sv-battery-2" class="bat" x="252.150" y="61.960" width="10.700" height="94.500"/>
@@ -271,7 +271,7 @@
   <text class="tleg" x="209.5" y="65.50">  +1.5 = 16.85 mm (DFR 16.40)</text>
   <text class="tleg" x="209.5" y="68.05">CM5 T: 1.5+1.65+1.5+1.6+</text>
   <text class="tleg" x="209.5" y="70.60">  7.44+1.0+1.5 = 16.19 (15.74)</text>
-  <text class="tleg" x="209.5" y="73.15">DWC2 est: 38.96 mm</text>
+  <text class="tleg" x="209.5" y="73.15">DWC2 est: 40.46 mm</text>
   <text class="tleg" x="209.5" y="75.70">Keys: 65/65 (0 grip clip!)</text>
   <text class="tleg" x="209.5" y="78.25">M2.5 holes: &gt;=3.50 keepout</text>
   <text class="tleg" x="209.5" y="80.80">16:9 peer: 165.91x151.13x16.30</text>
@@ -295,5 +295,5 @@
   </g>
   <text class="tleg" x="118.0" y="180.5">Pure flat slab 16.85 mm (DFR1262 16.40; target &lt;=20.0, -3.15) | Mirrored L-pouch (+10 mm gap) + rot 90 CM5</text>
   <text class="tleg" x="118.0" y="183.2">6.67&quot; 20:9 AMOLED dual-env (DFR1262 162.56x74.46x1.20 / DXQ667003-V0 165.16x71.53x0.36+cover) | 65/65 keys</text>
-  <text class="tleg" x="118.0" y="185.9">D3 paper mockup target per ADR-0094 | Thermal: CM5 behind screen, away from palms/thumbs (no vent)</text>
+  <text class="tleg" x="118.0" y="185.9">D3 paper mockup target per ADR-0094 | Thermal: CM5 behind screen, above kbd (no vent; verify on D3)</text>
 </svg>
