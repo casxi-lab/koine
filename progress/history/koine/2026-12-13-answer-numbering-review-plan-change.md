@@ -78,7 +78,7 @@ reviews: [{round: 1, role: review, commit: koine@e12d55d7, verdict: changes, sha
 - 定号之前：`npm run typecheck` 退出 0；定向 vitest（`tests/records`、`tests/lib/metadata.test.ts`、`tests/stages`、`tests/links`、`tests/plans`、`tests/pages`、`tests/documents`、`tests/status`）48 个文件、954 例全过。
 - `git diff --check origin/main...HEAD` 无输出。
 - `--worktree` 数据包：error 0、warning 0，`gate-*`、`active-slot-mismatch`、`next-step-shape` 0；`finding-bad-id` 2 条为 info（占位留在 koine@`9a3d32d8` 的历史版本中）。填后探针（核对 1、`reviews` 第二项、批准与 `resolves` 填入）同为 0。
-- PR 上的 CI：`check` run 〔推送后读〕通过、`e2e-smoke` run 〔推送后读〕通过、`image` run 〔推送后读〕通过。
+- PR 上的 CI：`check`、`e2e-smoke`、`image` 在 koine@`da2e7740` 上都过（run 号见 PR 正文）。
 - 切片字节（main koine@`da80469d` 的数据包 → 本分支）：C00/T02 65,546（丢 1 段）→ 65,450（全留）；C00/T03 57,625 → 57,529；C00/T04 63,849 → 63,753；C01/T00 79,147 不变（留 61,750，丢 24 段）。减少的 96 B 是 SC 第 5 条删去的过渡句。
 
 ## 审查
