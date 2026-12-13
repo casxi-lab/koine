@@ -2314,6 +2314,9 @@ The agent exports the ledger to koine's `ledger` branch (koine's `metadata.md`, 
 - `repo.ts`: the export's own clone of koine. A batch is one commit built without a checkout
   (`hash-object`, a private index, `commit-tree`, the author and date from the config and the
   injected clock), pushed as `<commit>:refs/heads/ledger` and nothing else: no `+`, no force, no tags.
+  That form alone keeps the branch to fast-forwards: the `ledger` ruleset lets deploy keys as a class
+  bypass it, always (koine's `metadata.md`, 导出、对账与重建), so GitHub refuses neither a push that is
+  not a fast-forward nor a deletion by the export's key (DD-321).
   The branch's first commit has no parent, so it holds no `.github/` and starts no workflow; main's
   workflows run on pushes to main only.
 - `keys.ts`: the public key directory `atlas/ledger/keys/` on main. `keys.tsv` (columns `key`,

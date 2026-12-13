@@ -6,8 +6,10 @@
 // A batch is one commit built without a checkout: the blobs are written with `git hash-object`, the
 // tree with a private index file, the commit with `git commit-tree` (author and date from the
 // export's identity and the injected clock). It is pushed as `<commit>:refs/heads/ledger` and nothing
-// else: no `+`, no --force, no tags, no other ref, so a push that is not a fast-forward is refused
-// (the `ledger` ruleset forbids it on GitHub as well).
+// else: no `+`, no --force, no tags, no other ref, so a push that is not a fast-forward is refused.
+// That form alone keeps the branch to fast-forwards: the `ledger` ruleset on GitHub lets deploy keys as
+// a class bypass it, always (koine's metadata.md, 导出、对账与重建), so its rules against pushes that are
+// not fast-forwards and against deletion do not hold for the export's key (DD-321).
 //
 // git runs as a child process with a time limit, no terminal prompt and a low-speed limit for HTTP,
 // off the event loop.
