@@ -1,6 +1,7 @@
 ---
 kind: plan-change
 date: 2026-11-17
+baseline: [casxi-build@a569d1be]
 prs: ["casxi-build#460"]
 adrs: [ADR-0053]
 findings: [UD-57, UD-58, UD-59]
