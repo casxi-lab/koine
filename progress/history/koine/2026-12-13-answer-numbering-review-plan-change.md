@@ -73,13 +73,13 @@ reviews: [{round: 1, role: review, commit: koine@e12d55d7, verdict: changes, sha
 
 ## 核对
 
-读数取自 koine@`〔改正 1〕`（基点 koine@`da80469d`；定号之前的定向检查取自 koine@`9b7bb8ba`），其后的提交只填本节的读数与两份记录“审查”一节的提交号；命令都经 heavy.sh `--short`，原始输出在项目组工件目录 `doc-governance-2026-11-17/koine-03/rule-change-a/` 的 `runs/` 与 `fix-r1/runs/`。
+读数取自 koine@`63863b45`（基点 koine@`da80469d`；定号之前的定向检查取自 koine@`9b7bb8ba`），其后的提交只改本节与两份记录的“审查”一节；命令都经 heavy.sh `--short`，原始输出在项目组工件目录 `doc-governance-2026-11-17/koine-03/rule-change-a/` 的 `runs/` 与 `fix-r1/runs/`。
 
 - 定号之前：`npm run typecheck` 退出 0；定向 vitest（`tests/records`、`tests/lib/metadata.test.ts`、`tests/stages`、`tests/links`、`tests/plans`、`tests/pages`、`tests/documents`、`tests/status`）48 个文件、954 例全过。
 - `git diff --check origin/main...HEAD` 无输出。
-- `--worktree` 数据包：〔数据包〕
+- `--worktree` 数据包：error 0、warning 0，`gate-*`、`active-slot-mismatch`、`next-step-shape` 0；`finding-bad-id` 2 条为 info（占位留在 koine@`9a3d32d8` 的历史版本中）。填后探针（核对 1、`reviews` 第二项、批准与 `resolves` 填入）同为 0。
 - PR 上的 CI：`check` run 〔推送后读〕通过、`e2e-smoke` run 〔推送后读〕通过、`image` run 〔推送后读〕通过。
-- 切片字节（main 的数据包 → 本分支）：〔切片〕
+- 切片字节（main koine@`da80469d` 的数据包 → 本分支）：C00/T02 65,546（丢 1 段）→ 65,450（全留）；C00/T03 57,625 → 57,529；C00/T04 63,849 → 63,753；C01/T00 79,147 不变（留 61,750，丢 24 段）。减少的 96 B 是 SC 第 5 条删去的过渡句。
 
 ## 审查
 
@@ -87,7 +87,7 @@ reviews: [{round: 1, role: review, commit: koine@e12d55d7, verdict: changes, sha
 
 - 中 1：“维持现状”只指由发现承载的，规则题答维持现状而没有发现承载的照拿不准的登号。中 2：读数一条管各 PR。中 3：“核对”一节改钉所据的提交，加 CI 三项。中 4：两处测试问题登为 DD-350、DD-351（[维护记录](../maintenance/2026-12-13-merge-queue-trial-close.md#发现)）。
 - 低 1：登号的加“让出”的活动位。低 2：改为“自 OD-D531 之后的作答起”。低 3：两个 skill 的半句改为“登不登号照本项目现行规则”，PR 正文与告知同改，也回应 krino 0.1 项目会话对开 PR 告知的同一建议。低 4：DD-348 的现象收窄到守卫以 `no-basis` 拒绝的情形，建议归属加 `spec-json.ts:76`。低 5：取前一种，复核与核对都读 PR 上的 CI，复核照做为设计定，两个 skill 的概括句随改。低 6：改写不写 ADR 的依据。低 7、8：改在维护记录。低 9：回答号的写法只留 `metadata.md`，交付计划改为链接，状态页 OD-D531 一行写明设计定。
-- 改正 1：koine@`〔改正 1〕`（派单在项目组工件目录 `doc-governance-2026-11-17/koine-03/takeover-20261206/rule-change-a-1228-fixer-prompt.md`，SHA-256 `f9fba279`…）。
+- 改正 1：koine@`63863b45`（派单在项目组工件目录 `doc-governance-2026-11-17/koine-03/takeover-20261206/rule-change-a-1228-fixer-prompt.md`，SHA-256 `f9fba279`…）。
 - 核对 1：〔待派〕
 
 ## 告知
