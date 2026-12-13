@@ -31,7 +31,7 @@
 | kyto/0.1/E00/T03 | BLOCKED | NOT RUN | D1–D4 勾选；[提案](../../docs/proposals/kyto-screen-clamshell.md) koine#498（main `1b4fa24a`）；PR 用 1/2；D5 等翻盖形态 ADR（`kyto/0.1/M00/T02` D4）合入，不在活动位；[开工](../history/kyto/2026-11-18-e00-t03-start.md)、[停止记录](../history/kyto/2026-11-18-e00-t03-stop.md) |
 | kyto/0.1/E00/T04 | BLOCKED | NOT RUN | D1–D4 勾选；[提案](../../docs/proposals/kyto-keyboard-clamshell.md) koine#500（main `e96a6dbb`）；PR 用 1/2；D5 等翻盖形态 ADR 合入，不在活动位；D6 含 MD-18、MD-25 的两句；[开工](../history/kyto/2026-11-18-e00-t04-start.md)、[停止记录](../history/kyto/2026-11-18-e00-t04-stop.md) |
 | kyto/0.1/M00/T00 | COMPLETE | PASS | D1–D6 勾选；kyto #14（main `2736a16`）；PR 3/4；[开工](../history/kyto/2026-11-15-m00-t00-start.md)、[批 1](../history/kyto/2026-11-15-m00-t00-batch1.md)、[批 2](../history/kyto/2026-11-15-m00-t00-batch2.md)、[决策](../history/kyto/2026-11-15-m00-t00-decision.md)、[关闭](../history/kyto/2026-11-15-m00-t00-close.md) |
-| kyto/0.1/M00/T01 | IN PROGRESS | NOT RUN | D1、D2 重开待批 3（补充三已合入，解除阻塞）；[提案](../../docs/proposals/kyto-form-landscape.md)；PR 用 2/5；[批 2](../history/kyto/2026-12-11-m00-t01-batch2.md)、[变更](../history/kyto/2026-12-12-amoled-and-form-v3-plan-change.md)、[停止](../history/kyto/2026-12-12-m00-t01-stop.md) |
+| kyto/0.1/M00/T01 | IN PROGRESS | NOT RUN | D1、D2 勾选（批 3 重画 `koine@6836aa62`）；[提案](../../docs/proposals/kyto-form-landscape.md) koine#1211；PR 用 3/5；待 D3 纸模；[批 2](../history/kyto/2026-12-11-m00-t01-batch2.md)、[变更](../history/kyto/2026-12-12-amoled-and-form-v3-plan-change.md)、[批 3](../history/kyto/2026-12-12-m00-t01-batch3.md) |
 | kyto/0.1/M00/T02 | PLANNED | NOT RUN | 未开工；翻盖形态；D1 所等的翻盖产品屏、翻盖键盘与电源三份提案都已合入（电源的软包补充 koine#598）；D3 的纸模由负责人或其指定的人制作；开工记录处置 ADR-0050 决策 5 与 kosmo 像素宽高比的输入 |
 
 ## 下一步
@@ -39,7 +39,7 @@
 按 [推进队列](../../plans/kyto-0.1.md#推进队列) 投影（TS-17）；活动位是队列中前 N 个可执行条目。
 
 1. `kyto/0.1/H01/T00`（活动，未开工）：本批判据待开工记录；剩余预算 M，≤2 PR，用 0。
-2. `kyto/0.1/M00/T01`（活动，已开工）：批 3，D1–D2；剩余预算 M，≤5 PR，用 2。
+2. `kyto/0.1/M00/T01`（活动，已开工）：批 4，D3；剩余预算 M，≤5 PR，用 3。
 3. `kyto/0.1/M00/T02`（活动，未开工）：本批判据待开工记录；剩余预算 M，≤3 PR，用 0。
 
 ## 样件登记
