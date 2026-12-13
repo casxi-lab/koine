@@ -173,19 +173,20 @@
   <text class="tp" x="44.00" y="73.84" text-anchor="middle">Route C Driver Bay</text>
   <text class="tp" x="44.00" y="76.84" text-anchor="middle">50 x 50 x 6.5 mm</text>
   <text class="ts" x="44.00" y="79.84" text-anchor="middle">(x 9-59, y 65-115; +0.60 Z)</text>
-  <text class="ts" x="44.00" y="82.64" text-anchor="middle">gap +14.68 to 21700</text>
+  <text class="ts" x="44.00" y="82.64" text-anchor="middle">gap +14.18 to 21700</text>
   </g>
-  <rect id="carrier-outline" class="hid" x="71.000" y="43.845" width="99.000" height="48.000"/>
-  <text class="ts" x="161.00" y="46.84" text-anchor="end">flat carrier 99x48 (y 77-125)</text>
+  <rect id="carrier-outline" class="hid" x="71.000" y="41.345" width="99.000" height="50.500"/>
+  <rect id="carrier-hdmi-tab" class="hid" x="167.000" y="29.345" width="7.000" height="12.000"/>
+  <text class="ts" x="163.50" y="44.64" text-anchor="end">flat carrier 99x50.5 (y 77-127.5)</text>
   <circle class="hid" cx="73.500" cy="89.345" r="1.25"/>
-  <circle class="hid" cx="73.500" cy="46.345" r="1.25"/>
+  <circle class="hid" cx="73.500" cy="43.845" r="1.25"/>
   <circle class="hid" cx="167.500" cy="89.345" r="1.25"/>
-  <circle class="hid" cx="167.500" cy="46.345" r="1.25"/>
-  <rect id="fan-header" class="fanhdr" x="73.000" y="45.345" width="6.000" height="4.000"/>
-  <text class="ts" x="80.20" y="47.64" text-anchor="start">fan hdr</text>
-  <rect id="power-section" class="hid" x="72.000" y="51.845" width="33.000" height="36.000"/>
-  <text class="ts" x="88.50" y="68.84" text-anchor="middle">power</text>
-  <text class="ts" x="88.50" y="71.54" text-anchor="middle">33x36</text>
+  <circle class="hid" cx="167.500" cy="43.845" r="1.25"/>
+  <rect id="fan-header" class="fanhdr" x="80.000" y="44.345" width="6.000" height="4.000"/>
+  <text class="ts" x="87.20" y="46.84" text-anchor="start">fan hdr</text>
+  <rect id="power-section" class="hid" x="72.000" y="49.845" width="33.000" height="36.000"/>
+  <text class="ts" x="88.50" y="66.84" text-anchor="middle">power</text>
+  <text class="ts" x="88.50" y="69.54" text-anchor="middle">33x36</text>
   <g id="cm5">
   <rect id="thermal-surface" class="therm" x="107.000" y="49.845" width="55.000" height="40.000"/>
   <rect id="cm5-outline" class="cm5" x="107.000" y="49.845" width="55.000" height="40.000"/>
@@ -203,24 +204,24 @@
   <text class="tt" x="134.50" y="73.04" text-anchor="middle">flat base TIM (away from hands!)</text>
   </g>
   <g id="battery">
-  <rect id="battery-bay" class="bat" x="23.000" y="16.770" width="142.600" height="22.400" rx="1.0"/>
-  <rect class="bat-fill" x="23.500" y="17.270" width="70.800" height="21.400" rx="2.0"/>
-  <rect class="bat-fill" x="94.300" y="17.270" width="70.800" height="21.400" rx="2.0"/>
-  <text class="tg" x="94.30" y="28.37" text-anchor="middle">2x 21700 end-to-end (x 13.0-155.6; CM5 gap +10.68, scr +4.48)</text>
+  <rect id="battery-bay" class="bat" x="23.000" y="17.270" width="142.600" height="22.400" rx="1.0"/>
+  <rect class="bat-fill" x="23.500" y="17.770" width="70.800" height="21.400" rx="2.0"/>
+  <rect class="bat-fill" x="94.300" y="17.770" width="70.800" height="21.400" rx="2.0"/>
+  <text class="tg" x="94.30" y="28.87" text-anchor="middle">2x 21700 end-to-end (x 13.0-155.6; CM5 gap +10.18, scr +4.35)</text>
   </g>
-  <rect id="battery-door" class="hid" x="22.000" y="15.770" width="144.600" height="24.400"/>
+  <rect id="battery-door" class="hid" x="22.000" y="16.270" width="144.600" height="24.400"/>
   <rect id="side-ANT" class="zone" x="11.500" y="16.045" width="8.000" height="29.800"/>
   <text class="ts" x="15.50" y="30.94" text-anchor="middle" transform="rotate(-90 15.50 30.94)">ANT plastic</text>
   <rect id="side-SERVICE" class="port" x="8.800" y="53.845" width="4.700" height="18.000"/>
   <text class="ts" x="7.60" y="62.84" text-anchor="middle" transform="rotate(-90 7.60 62.84)">service (cover)</text>
   <rect id="side-USB-C" class="port" x="172.410" y="62.845" width="4.700" height="9.000"/>
   <text class="ts" x="178.11" y="67.84" text-anchor="start">USB-C</text>
-  <rect id="side-HOST1" class="port" x="172.410" y="50.845" width="4.700" height="9.000"/>
-  <text class="ts" x="178.11" y="55.84" text-anchor="start">host 1</text>
-  <rect id="side-HOST2" class="port" x="172.410" y="38.845" width="4.700" height="9.000"/>
-  <text class="ts" x="178.11" y="43.84" text-anchor="start">host 2</text>
-  <rect id="side-HDMI1" class="port" x="172.410" y="27.845" width="4.700" height="8.000"/>
-  <text class="ts" x="178.11" y="32.34" text-anchor="start">HDMI1</text>
+  <rect id="side-HOST1" class="port" x="172.410" y="52.345" width="4.700" height="9.000"/>
+  <text class="ts" x="178.11" y="57.34" text-anchor="start">host 1</text>
+  <rect id="side-HOST2" class="port" x="172.410" y="41.845" width="4.700" height="9.000"/>
+  <text class="ts" x="178.11" y="46.84" text-anchor="start">host 2</text>
+  <rect id="side-HDMI1" class="port" x="172.410" y="30.345" width="4.700" height="7.500"/>
+  <text class="ts" x="178.11" y="34.59" text-anchor="start">HDMI1 (L-tab)</text>
   </g>
   <line class="dim" x1="10.000" y1="171.845" x2="175.910" y2="171.845" marker-start="url(#arr)" marker-end="url(#arr)"/>
   <text class="t" id="dim-W" x="92.955" y="174.345" text-anchor="middle">165.91 mm</text>
@@ -235,20 +236,20 @@
   <rect id="sv-keys" class="lay" fill="#ffffff" x="261.000" y="112.845" width="3.200" height="50.000"/>
   <rect id="sv-tim" class="lay" fill="#f5a47d" x="270.000" y="49.845" width="1.000" height="40.000"/>
   <rect id="sv-cm5" class="lay" fill="#f4b6ac" x="262.560" y="49.845" width="7.440" height="40.000"/>
-  <rect id="sv-carrier" class="lay" fill="#9ccf9c" x="260.960" y="43.845" width="1.600" height="48.000"/>
+  <rect id="sv-carrier" class="lay" fill="#9ccf9c" x="260.960" y="41.345" width="1.600" height="50.500"/>
   <rect id="sv-drv" class="drv" x="264.500" y="53.845" width="6.500" height="50.000"/>
-  <polygon id="sv-screen" class="lay" fill="#a8c9ea" points="262.190,107.491 239.122,21.398 240.179,21.114 263.248,107.207"/>
-  <circle id="sv-battery-bay" class="bat" cx="259.800" cy="27.970" r="11.200"/>
-  <circle id="sv-battery" class="bat-fill" cx="259.800" cy="27.970" r="10.700"/>
-  <circle id="sv-18650" class="cyl18" cx="261.350" cy="25.950" r="9.150"/>
+  <polygon id="sv-screen" class="lay" fill="#a8c9ea" points="262.553,108.845 239.484,22.752 240.542,22.468 263.611,108.561"/>
+  <circle id="sv-battery-bay" class="bat" cx="259.800" cy="28.470" r="11.200"/>
+  <circle id="sv-battery" class="bat-fill" cx="259.800" cy="28.470" r="10.700"/>
+  <circle id="sv-18650" class="cyl18" cx="261.350" cy="26.920" r="9.150"/>
   <polyline points="238.09,23.33 240.60,22.66 239.93,20.15" fill="none" stroke="#c4511b" stroke-width="0.32"/>
   <line class="dim" x1="237.414" y1="11.300" x2="272.500" y2="11.300" marker-start="url(#arr)" marker-end="url(#arr)"/>
   <text class="t" id="dim-T" x="254.957" y="10.300" text-anchor="middle">35.09 mm crown</text>
   <line class="dim" x1="261.000" y1="171.845" x2="272.500" y2="171.845" marker-start="url(#arr)" marker-end="url(#arr)"/>
   <text class="t" id="dim-Zbase" x="266.750" y="174.345" text-anchor="middle">11.50</text>
   <text class="tt" x="236.21" y="21.32" text-anchor="end">90deg crown</text>
-  <text class="tg" x="236.21" y="28.47" text-anchor="end">21700 (+4.48)</text>
-  <text class="tb" x="236.21" y="31.47" text-anchor="end">dash: 18650</text>
+  <text class="tg" x="236.21" y="28.97" text-anchor="end">21700 (+4.35)</text>
+  <text class="tb" x="236.21" y="31.97" text-anchor="end">dash: 18650</text>
   <text class="tp" x="247.00" y="70.34" text-anchor="end">drv 50x6.5</text>
   <text class="tt" x="247.00" y="74.34" text-anchor="end">CM5 flat base</text>
   <line x1="247.60" y1="69.84" x2="264.50" y2="69.84" stroke="#6c3483" stroke-width="0.22" stroke-dasharray="1.0 0.6"/>
@@ -272,8 +273,8 @@
   <text class="tleg" x="209.0" y="114.35">Grip base: 11.50 mm (F5 dT -0.11 mm!)</text>
   <text class="tleg" x="209.0" y="116.90">H proj: 60 flat + 94.34 raised = 154.34</text>
   <text class="tleg" x="209.0" y="119.45">CM5 behind tilted scr (away from hands)</text>
-  <text class="tleg" x="209.0" y="122.00">Clearances: 21700 +4.48 scr / +10.68 CM5</text>
-  <text class="tleg" x="209.0" y="124.55">  Carrier +0.28 Z; Drv +0.60 Z / +14.68 bat</text>
+  <text class="tleg" x="209.0" y="122.00">Clearances: 21700 +4.35 scr / +10.18 CM5</text>
+  <text class="tleg" x="209.0" y="124.55">  Carrier +0.28 Z / +1.68 bat; Drv +14.18</text>
   <text class="tleg" x="209.0" y="127.10">DWC2 est: 50.41 mm (right USB-C -&gt; CM5)</text>
   <text class="tleg" x="209.0" y="129.65">Keys: 63/65 (2 clip); Ext HDMI: 1(C)/2(A)</text>
   <text class="tleg" x="209.0" y="132.20">20:9 var: 170.16x139.95x35.85 (13.5+17d)</text>

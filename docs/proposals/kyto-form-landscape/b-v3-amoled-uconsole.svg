@@ -183,9 +183,9 @@
   <circle class="hid" cx="167.500" cy="24.130" r="1.25"/>
   <rect id="fan-header" class="fanhdr" x="68.000" y="28.630" width="6.000" height="4.000"/>
   <text class="ts" x="75.20" y="31.13" text-anchor="start">fan hdr</text>
-  <rect id="power-section" class="hid" x="68.000" y="57.630" width="34.000" height="36.000"/>
-  <text class="ts" x="85.00" y="74.13" text-anchor="middle">power</text>
-  <text class="ts" x="85.00" y="76.83" text-anchor="middle">34x36</text>
+  <rect id="power-section" class="hid" x="68.000" y="55.630" width="34.000" height="36.000"/>
+  <text class="ts" x="85.00" y="72.13" text-anchor="middle">power</text>
+  <text class="ts" x="85.00" y="74.83" text-anchor="middle">34x36</text>
   <g id="cm5">
   <rect id="thermal-surface" class="therm" x="106.000" y="31.630" width="55.000" height="40.000"/>
   <rect id="cm5-outline" class="cm5" x="106.000" y="31.630" width="55.000" height="40.000"/>
