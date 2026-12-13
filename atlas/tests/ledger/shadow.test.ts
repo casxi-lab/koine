@@ -12,6 +12,7 @@ import path from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
 import { BUILD, createContext } from '../../extractor/lib/context.ts';
 import { isShadowReport } from '../../extractor/ledger-quality.ts';
+import { budgetCore, compareSides, itemBudgetCore, type ShadowSide } from '../../ledger/shadow/compare.ts';
 import { shadow, shadowReport, type ShadowResult } from '../../ledger/shadow/main.ts';
 import { activeSlots, type NextStepsFn } from '../../shared/ledger/next.ts';
 import type { Core } from '../../shared/model.ts';
@@ -185,5 +186,41 @@ describe('the daily report (no 125)', () => {
     } finally {
       done();
     }
+  });
+});
+
+describe('下一步\'s 剩余预算: the size, the limit and the budget used (OD-D537; DD-354)', () => {
+  const side = (items: string[]): ShadowSide => ({ core: { entities: [], edges: [] }, next: new Map([['koine', items]]) });
+  const diff = (page: string[], exp: string[]) => compareSides(['koine'], side(page), side(exp), () => 'progress/projects/koine-0.3.md').differences.map(d => [d.id, d.page, d.export]);
+  const item = (budget: string, task = 'koine/0.3/C00/T02', criteria = '批 2，D3') => `\`${task}\`（活动，已开工）：${criteria}；剩余预算 ${budget}。`;
+  // the 12-12 report's item 2: the page's short form, the function's text (ADR-0081 decision 30)
+  const short = 'M，≤4 批，用 1';
+  const full = 'M，≤4 批（记录 1 批，计划页与提案 1 批，目标全集中三格的表 2 批：机械改写 1 批、该线逐行确认 1 批），用尽按 TS-07 停止，用 1';
+
+  it('reads a budget as its size, its limit without the note and its budget used; another text as written', () => {
+    expect(budgetCore(full)).toBe(short);
+    expect(budgetCore(short)).toBe(short);
+    expect(budgetCore('S，1 批（切换 PR），用尽按 TS-07 停止，用 0')).toBe('S，1 批，用 0');
+    // a size alone and a clause after it; the old cells' clauses; full gate runs; no budget used declared
+    expect(budgetCore('M，用尽按 TS-07 停止，用 0')).toBe('M，用 0');
+    expect(budgetCore('M，≤4 PR（koine 2、krepi 2），完整门 ≤2 次，用 3、1')).toBe('M，≤4 PR，用 3、1');
+    expect(budgetCore('L，≤6 批，用量未声明')).toBe('L，≤6 批，用量未声明');
+    for (const other of ['待定', 'M，≤4 批', '≤4 批，用 1']) expect(budgetCore(other)).toBe(other);
+    expect(itemBudgetCore(item(full))).toBe(item(short));
+    expect(itemBudgetCore('`koine/0.3/C00/T02`（活动，已开工）：批 2，D3')).toBe('`koine/0.3/C00/T02`（活动，已开工）：批 2，D3');
+  });
+
+  it('the short form and the full text of the same values are equal', () => {
+    expect(diff([item(short)], [item(full)])).toEqual([]);
+    expect(diff([item('S，1 批，用 0', 'koine/0.3/C01/T01', '本批判据待开工记录')], [item('S，1 批（切换 PR），用尽按 TS-07 停止，用 0', 'koine/0.3/C01/T01', '本批判据待开工记录')])).toEqual([]);
+  });
+
+  it('a size, a limit or a budget used that differs is a difference; so are the tags, the criteria and the place, as before', () => {
+    for (const other of [full.replace(/^M/, 'L'), full.replace('≤4 批', '≤3 批'), full.replace('≤4 批', '≤4 PR'), full.replace(/用 1$/, '用 2')]) {
+      expect(diff([item(short)], [item(other)])).toEqual([['koine/0.3/C00/T02', `1. ${itemBudgetCore(item(short)).replace(/`/g, '')}`, `1. ${itemBudgetCore(item(other)).replace(/`/g, '')}`]]);
+    }
+    expect(diff([item(short)], [item(full, 'koine/0.3/C00/T02', '批 3，D3')])).toHaveLength(1);
+    expect(diff([item(short)], [item(full).replace('活动，已开工', '可执行，不在活动位')])).toHaveLength(1);
+    expect(diff([item(short), item(short, 'koine/0.3/C00/T03')], [item(full, 'koine/0.3/C00/T03'), item(full)]).map(([id]) => id)).toEqual(['koine/0.3/C00/T02', 'koine/0.3/C00/T03']);
   });
 });

@@ -2976,9 +2976,13 @@ npm run -s ledger:shadow -- [--ref <repository>=<revision>]... [--project <key>]
   say where or how a value was read (`READ_FIELDS`: the source, the export's marks, the history) and
   without the task's item of 下一步; each edge from or to one of its entities, by kind, from and to;
   and 下一步, item by item by its task, place and text with the import's differences of writing taken
-  out (`normalCell`). The page's 下一步 is the status page's list; the export's comes from the
-  injected `NextStepsFn` on the plan at the commit (`ledger/plan.ts` `readPlan`) and the facts of the
-  exported events (`shared/ledger/facts.ts`): the command injects `shared/ledger/next.ts` `nextSteps`
+  out (`normalCell`) and its 剩余预算 read as T10's value, the size, the limit and the budget used
+  (`budgetCore`: the note in parentheses after the first clause's limit and the other clauses left
+  out; the page writes the short form, `M，≤4 批，用 0`, the function the cell's clauses, ADR-0081
+  decision 30; a difference of writing, OD-D537, DD-354). The page's 下一步 is the status page's
+  list; the export's comes from the injected `NextStepsFn` on the plan at the commit
+  (`ledger/plan.ts` `readPlan`) and the facts of the exported events (`shared/ledger/facts.ts`): the
+  command injects `shared/ledger/next.ts` `nextSteps`
   (koine/0.3/A03/T01 batch 1, the one 下一步 the ledger gives), the tests a sample function
   (`sampleNext`, the daily report's case too), so that their cases do not move with A03/T01's rules.
 - The daily report: `--out` gets the `ShadowReport` (`extractor/ledger-quality.ts`: `schema` 1,
@@ -2991,7 +2995,8 @@ npm run -s ledger:shadow -- [--ref <repository>=<revision>]... [--project <key>]
 
 Tests: `tests/ledger/shadow.test.ts` (on the importer's samples; their standing differences are the
 import's 等补记录 alone: the section intros, kosmo's findings sources and the decisions kyto and krepi
-decided in prose, read the same on the rendered page, DD-241; the four exit codes).
+decided in prose, read the same on the rendered page, DD-241; the four exit codes; 剩余预算's short
+form and full text, OD-D537).
 
 ### Rollback
 
