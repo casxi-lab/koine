@@ -2,6 +2,7 @@
 kind: plan-change
 date: 2026-11-14
 tasks: [krepi/0.1/V00/T05]
+baseline: [casxi-build@ad6f324, krepi@437315b]
 findings: [KD-184]
 resolves: [OD-K27]
 ---

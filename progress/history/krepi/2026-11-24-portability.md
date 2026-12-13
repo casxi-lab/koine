@@ -1,6 +1,7 @@
 ---
 kind: plan-change
 date: 2026-11-24
+baseline: [koine@94194945, krepi@06996705, koine@a04bd240, koine@14f9895b]
 adrs: [ADR-0065]
 ---
 
