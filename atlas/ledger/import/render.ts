@@ -7,9 +7,12 @@
 // 已处置; headers from the table spec of main's metadata.md. The rows are the imported facts
 // (shared/ledger/genesis.ts) in the page's order (`after`), their links written relative to the
 // rendered page, with what the ledger holds over what the page said:
-// - a task's work state and verification result from the projection (the replayed records, the
-//   importer's close, the imported stops and pauses; inventory no 11), PLANNED and NOT RUN for a task
-//   the ledger has no event of;
+// - a task's work state as the active-slot function gives it where the caller gives that (`work`; the
+//   export's renderer: T56's work_state from the tasks.tsv the export wrote beside the page, snapshot.ts,
+//   the reading of atlas/shared/ledger/next.ts: an idle reserved row PLANNED, a started task out of the
+//   slots BLOCKED; 0.3's DD-227, DD-352), else from the projection; its verification result from the
+//   projection (the replayed records, the importer's close, the imported stops and pauses; inventory
+//   no 11), PLANNED and NOT RUN for a task the ledger has no event of;
 // - the active slots from the projection (T60's value, OD-D285 question 2);
 // - a finding's state as imported (RESOLVED only where a record resolves it, ADR-0082 decision 18),
 //   in the table its state belongs to;
@@ -36,6 +39,7 @@ import { genesisFacts, type Fact } from '../../shared/ledger/genesis.ts';
 import { splitNumber } from '../../shared/ledger/guards.ts';
 import { groupOfEvent, laDay, ownerOf, replay, slotsOf, type Finding, type Group, type LedgerEvent } from '../../shared/ledger/projection.ts';
 import type { LedgerSpec } from '../../shared/ledger/spec.ts';
+import { readTsv, tsvValue } from '../../extractor/lib/tsv.ts';
 import { RENDER_MARK } from '../export/snapshot.ts';
 import { fromRoot } from './links.ts';
 import { TABLE_HEADING, TABLE_TYPE, type TableKind } from './read.ts';
@@ -46,6 +50,11 @@ export interface RenderOptions {
   names(type: string): readonly string[];
   /** Where a decision is recorded (T57's recorded_in: a record's or an ADR's path from the root); undefined when not known. */
   recordedIn?(decision: string): string | undefined;
+  /**
+   * A task's work state as the active-slot function gives it (T56's work_state; DD-352); undefined: the
+   * projection's. Without it every task's is the projection's (the import's comparison, the rollback).
+   */
+  work?(task: string): string | undefined;
 }
 
 /** Where the export writes a stage's rendered page on the ledger branch. */
@@ -132,7 +141,7 @@ export function renderStatus(o: RenderOptions, project: string, stage: string, e
   const taskCells = (f: Fact): string[] => {
     const c = cellsOf(f);
     const t = Object.hasOwn(g.tasks, f.key) ? g.tasks[f.key] : undefined;
-    c[1] = t ? t.work : o.spec.work.planned;
+    c[1] = o.work?.(f.key) ?? (t ? t.work : o.spec.work.planned);
     c[2] = t ? t.result : o.spec.work.result;
     return c;
   };
@@ -230,11 +239,34 @@ export function renderStatus(o: RenderOptions, project: string, stage: string, e
   return `${out.join('\n').replace(/\n+$/, '')}\n`;
 }
 
-/** The export's `render` (ExportView.render): the rendered page, from the exported events and their main group. */
+/**
+ * The work state of each task of T56 (`tasks.tsv`, as the export wrote it for the stage), by task; undefined when the
+ * export wrote none (its plan view or the active-slot function unwired) or it lacks the two columns.
+ */
+export function t56Work(tables: ReadonlyMap<string, string>): Map<string, string> | undefined {
+  const text = tables.get('tasks.tsv');
+  if (text === undefined) return undefined;
+  const { table } = readTsv(text);
+  const [task, work] = [table.header.indexOf('task'), table.header.indexOf('work_state')];
+  if (task === -1 || work === -1) return undefined;
+  const out = new Map<string, string>();
+  for (const r of table.rows) {
+    const [id, w] = [tsvValue(r.fields[task] ?? '-'), tsvValue(r.fields[work] ?? '-')];
+    if (id && w) out.set(id, w);
+  }
+  return out;
+}
+
+/**
+ * The export's `render` (ExportView.render): the rendered page, from the exported events and their main group, a
+ * task's work state from T56 the export wrote beside it (`tables`; t56Work), so that the page and T56 agree (DD-352).
+ */
 export function exportRenderer(o: () => RenderOptions): (project: string, stage: string, tables: ReadonlyMap<string, string>, input?: { group: Group; events: readonly LedgerEvent[] }) => string | undefined {
-  return (project, stage, _tables, input) => {
+  return (project, stage, tables, input) => {
     if (!input) return undefined;
     const hasFacts = input.events.some(e => e.type === 'genesis' && e.subject === project && isObj(e.payload) && e.payload.fact !== 'id.floor');
-    return hasFacts ? renderStatus(o(), project, stage, input.events, input.group) : undefined;
+    if (!hasFacts) return undefined;
+    const work = t56Work(tables);
+    return renderStatus(work ? { ...o(), work: task => work.get(task) } : o(), project, stage, input.events, input.group);
   };
 }

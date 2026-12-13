@@ -11,7 +11,11 @@
 // - Edges: those from or to an entity of a compared project, by kind, from and to; an edge one side lacks is a
 //   difference.
 // - 下一步: each item by its task, its place and text with the differences of writing taken out (the import's
-//   comparison's, ledger/import/compare.ts normalCell: whitespace, backticks, links resolved from the status page).
+//   comparison's, ledger/import/compare.ts normalCell: whitespace, backticks, links resolved from the status page),
+//   and its 剩余预算 read as what T10 says it is, the size, the limit and the budget used (`budgetCore`): the page
+//   writes the short form of metadata.md's example (`M，≤4 批，用 0`), the ledger's function the cell's first clause
+//   with its note in parentheses and the cell's other clauses (ADR-0081 decision 30), a difference of writing and no
+//   relaxing of the daily comparison (OD-D537; DD-354). The tags, the batch's criteria and the place compare as before.
 //
 // A difference names the project, its kind, its id (`<entity> <field>`, `<kind> <from> → <to>`, the task) and the two
 // sides' values. The SHA-256 of each side is that of its compared text: one line per compared value, sorted.
@@ -76,14 +80,59 @@ function edgeKeys(edges: readonly Edge[], projects: ReadonlySet<string>, ids: Re
   return out;
 }
 
-/** Each 下一步 item of the compared projects: `<task>` → [project, `<place>. <text>`], the writing taken out. */
+/** Top-level parts of a budget text at `，`, outside parentheses (full-width or not) and inline code. */
+function budgetParts(s: string): string[] {
+  const out: string[] = [];
+  let depth = 0, code = false, cur = '';
+  for (const ch of s) {
+    if (ch === '`') code = !code;
+    else if (!code && (ch === '（' || ch === '(')) depth++;
+    else if (!code && (ch === '）' || ch === ')')) depth = Math.max(0, depth - 1);
+    if (ch === '，' && depth === 0 && !code) {
+      out.push(cur.trim());
+      cur = '';
+    } else cur += ch;
+  }
+  return [...out, cur.trim()];
+}
+
+const BUDGET_SIZE = /^(?:XL|[SML])$/;
+const BUDGET_LIMIT = /^≤?\s*[0-9]/;
+const BUDGET_USED = /^用(?:\s*[0-9]+(?:、[0-9]+)?|量未声明)$/;
+
+/**
+ * A 剩余预算 text as T10 gives its value (metadata.md, T10: 规模、上限与已用): the size, the limit of the first clause
+ * without the note in parentheses that follows it, and the used part (`用 n`, `用 n、g` or `用量未声明`), joined by
+ * `，`; the other clauses are left out. A text that does not read so (no size first, no used part last) is returned
+ * as written.
+ */
+export function budgetCore(text: string): string {
+  const parts = budgetParts(text.trim());
+  const used = parts[parts.length - 1];
+  if (parts.length < 2 || !BUDGET_SIZE.test(parts[0]) || !BUDGET_USED.test(used)) return text;
+  const limit = parts.length > 2 && BUDGET_LIMIT.test(parts[1]) ? parts[1].replace(/[（(][\s\S]*$/, '').trim() : undefined;
+  return [parts[0], ...(limit ? [limit] : []), used].join('，');
+}
+
+/** A 下一步 item with its 剩余预算 (after the last `剩余预算`, to the closing `。`) read as budgetCore gives it. */
+export function itemBudgetCore(item: string): string {
+  const at = item.lastIndexOf('剩余预算');
+  if (at === -1) return item;
+  const m = /^(\s*)([\s\S]*?)(。?\s*)$/.exec(item.slice(at + '剩余预算'.length))!;
+  return `${item.slice(0, at)}剩余预算${m[1]}${budgetCore(m[2])}${m[3]}`;
+}
+
+/**
+ * Each 下一步 item of the compared projects: `<task>` → [project, `<place>. <text>`], the writing taken out and the
+ * 剩余预算 read as its size, limit and budget used (itemBudgetCore; OD-D537).
+ */
 function nextItems(next: ReadonlyMap<string, readonly string[]>, projects: ReadonlySet<string>, pageOf: (project: string) => string): Map<string, [string, string]> {
   const out = new Map<string, [string, string]>();
   for (const [p, items] of next) {
     if (!projects.has(p)) continue;
     items.forEach((text, i) => {
       const task = /^`?([a-z]+\/[0-9]+\.[0-9]+\/[A-Z][0-9]{2}\/T[0-9]{2})`?/.exec(text.trim())?.[1] ?? `${p} ${i + 1}`;
-      out.set(task, [p, `${i + 1}. ${normalCell(text, pageOf(p)).replace(/\s+/g, ' ')}`]);
+      out.set(task, [p, `${i + 1}. ${itemBudgetCore(normalCell(text, pageOf(p)).replace(/\s+/g, ' '))}`]);
     });
   }
   return out;

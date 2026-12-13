@@ -73,7 +73,7 @@ export function pageForm(text: string, project: string, stage: string): string {
   return fromRoot(toRoot(text, renderedPage(project, stage)), statusPagePath(project, stage));
 }
 
-/** A row of T56 (tasks.tsv) as the extractor reads it. */
+/** A row of T56 (tasks.tsv) as the extractor reads it; `work` is the task's work state in the join (DD-352). */
 export interface TaskRow { work: string; verdict: string; start?: 'pending' | 'effective'; slot?: boolean; checked: string[]; pending: string[]; seq?: number }
 /** A row of T61 (findings.tsv). */
 export interface FindingRow { stage: string; state: string; pending?: string; seq?: number }

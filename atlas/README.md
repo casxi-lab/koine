@@ -2302,11 +2302,12 @@ The agent exports the ledger to koine's `ledger` branch (koine's `metadata.md`, 
   (`ledger/agent/export-view.ts`) injects `shared/ledger/findings.ts`'s `findingRows` over the main
   group's findings, `pending` the
   dispositions claimed and not confirmed joined by `；`; while none is injected the file is not
-  written), and `status.md` from the injected renderer (`render`, which gets the main group and the
-  exported events; koine/0.3/A05/T02: `ledger/import/render.ts`, Import below), written
-  only when its first lines say 由台账生成，非权威. The columns and their order are those of T56–T61 in
-  the `metadata.md` the agent read on main; a column the export does not know leaves that table out,
-  with a note. T56's `wait` shows one value, from `shownWait` of `shared/ledger/wait.ts` (the one
+  written), and `status.md` from the injected renderer (`render`, which gets the stage's tables
+  written before it, T56 among them, the main group and the exported events; koine/0.3/A05/T02:
+  `ledger/import/render.ts`, Import below), written only when its first lines say 由台账生成，非权威.
+  The columns and their order are those of T56–T61 in the `metadata.md` the agent read on main; a
+  column the export does not know leaves that table out, with a note. T56's `wait` shows one
+  value, from `shownWait` of `shared/ledger/wait.ts` (the one
   copy, for koine/0.3/A03/T01's active slots and next step too): `owner-pause`, else `stopped` (with
   the stop's `until`, read from the events by `stopUntils` of the same file), else the set wait (with its `on` and `until`), else `not-in-slot` for a started
   task without a slot (whose work state then reads BLOCKED). T58's `next` skips the numbers the agent
@@ -2644,9 +2645,12 @@ koine/0.3/A05/T02 D1 and D2), in `ledger/import/`:
   (review 1 L7). A decided row's answer file is read outside git, so its two items are compared aside
   where the mirror's rebuild computes a commit again (`answersAside`, `asideId`).
 - `render.ts`: the status page rendered from the ledger (the facts in the page's order, `after`; a
-  task's work state and result from the projection; the slots from the projection; each section's
-  intro as imported, between its heading and its table, DD-241), its first line saying 由台账生成，
-  非权威 and that the page in git is authoritative before the cutover and after a rollback, its links
+  task's work state the active-slot function's where the caller gives it, `RenderOptions.work`, else
+  the projection's: the export's `render` takes T56's `work_state` from the `tasks.tsv` it wrote beside
+  the page (`t56Work`), so an idle reserved row is PLANNED on both, DD-352, while the import's
+  comparison and the rollback give none; a task's result from the projection; the slots from the
+  projection; each section's intro as imported, between its heading and its table, DD-241), its
+  first line saying 由台账生成，非权威 and that the page in git is authoritative before the cutover and after a rollback, its links
   relative to `snapshot/<project>-<stage>/status.md`; the export's `render`
   (`exportRenderer`, built in the agent's export view with its `recordedIn`). Once the project is
   switched (its cutover in main reads `cutover`), the findings and the decisions come from the
@@ -2902,11 +2906,16 @@ koine/0.3/A05/T02 D3). With no switched project nothing below changes the bundle
   (`spec-gate.ts` `definitionsOf` with `exportedIds`, read through `ledgerViewOf`; 0.3's DD-230): the
   pointer page has no register and the rendered page holds only the imported rows, so a finding or a
   decision the ledger took after the import is defined by the export alone.
-- The join: what the export has no row of (a task a plan change added, a stage closed after the
-  switch) is the ledger's state when it has events of the task, else PLANNED, NOT RUN, without
-  `join-status-missing`; the active slots are T56's `slot` (`pageSlots` over the rendered page's rows
-  where T56 is not written; no `JoinInput.ledgerSlots`) and only a reserved row's is cross-checked: T56
-  is the export's reading at the branch head, so on a pull request that changes the plan it may lag; `Version.ledger` names the export, `Task.ledger` T56's seq, start
+- The join: a task of the stage read takes T56's `work_state` where T56 has a row of it (the
+  active-slot function's, as the export writes it: an idle reserved row PLANNED, a started task out
+  of the slots BLOCKED), over the rendered page's row and the projection (DD-352); what the export
+  has no row of (a task a plan change added, a stage closed after the switch) is the ledger's state
+  when it has events of the task, else PLANNED, NOT RUN, without `join-status-missing`; the active
+  slots are T56's `slot` (`pageSlots` over the rendered page's rows where T56 is not written; no
+  `JoinInput.ledgerSlots`) and only a reserved row's is cross-checked, its state as the rendered
+  page's row (else the projection) gives it, not T56's work state: T56 is the export's reading at
+  the branch head, so on a pull request that changes the plan it may lag; `Version.ledger` names
+  the export, `Task.ledger` T56's seq, start
   and slot, `Finding.ledger` and `OwnerDecision.ledger` T61's and T57's seq, `Criterion.ledger` a
   pending or rejected claim; `Core.ledger` the branch, its HEAD.json and where each seq is.
 - History (`timeline.ts`): from the commit whose table switches a project, its rendered page as the
@@ -2981,9 +2990,13 @@ npm run -s ledger:shadow -- [--ref <repository>=<revision>]... [--project <key>]
   say where or how a value was read (`READ_FIELDS`: the source, the export's marks, the history) and
   without the task's item of 下一步; each edge from or to one of its entities, by kind, from and to;
   and 下一步, item by item by its task, place and text with the import's differences of writing taken
-  out (`normalCell`). The page's 下一步 is the status page's list; the export's comes from the
-  injected `NextStepsFn` on the plan at the commit (`ledger/plan.ts` `readPlan`) and the facts of the
-  exported events (`shared/ledger/facts.ts`): the command injects `shared/ledger/next.ts` `nextSteps`
+  out (`normalCell`) and its 剩余预算 read as T10's value, the size, the limit and the budget used
+  (`budgetCore`: the note in parentheses after the first clause's limit and the other clauses left
+  out; the page writes the short form, `M，≤4 批，用 0`, the function the cell's clauses, ADR-0081
+  decision 30; a difference of writing, OD-D537, DD-354). The page's 下一步 is the status page's
+  list; the export's comes from the injected `NextStepsFn` on the plan at the commit
+  (`ledger/plan.ts` `readPlan`) and the facts of the exported events (`shared/ledger/facts.ts`): the
+  command injects `shared/ledger/next.ts` `nextSteps`
   (koine/0.3/A03/T01 batch 1, the one 下一步 the ledger gives), the tests a sample function
   (`sampleNext`, the daily report's case too), so that their cases do not move with A03/T01's rules.
 - The daily report: `--out` gets the `ShadowReport` (`extractor/ledger-quality.ts`: `schema` 1,
@@ -2996,7 +3009,8 @@ npm run -s ledger:shadow -- [--ref <repository>=<revision>]... [--project <key>]
 
 Tests: `tests/ledger/shadow.test.ts` (on the importer's samples; their standing differences are the
 import's 等补记录 alone: the section intros, kosmo's findings sources and the decisions kyto and krepi
-decided in prose, read the same on the rendered page, DD-241; the four exit codes).
+decided in prose, read the same on the rendered page, DD-241; the four exit codes; 剩余预算's short
+form and full text, OD-D537).
 
 ### Rollback
 
