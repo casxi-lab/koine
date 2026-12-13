@@ -14,7 +14,7 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { reachedDocuments } from '../../extractor/sources/documents.ts';
-import { PEERCRED_PATH } from '../../ledger/agent/socket.ts';
+import { PEERCRED_PATH, type ReadPeer } from '../../ledger/agent/socket.ts';
 import { linkFacts } from '../../extractor/sources/links.ts';
 import { normalCell } from '../../ledger/import/compare.ts';
 import { linkTargets, toRoot } from '../../ledger/import/links.ts';
@@ -28,12 +28,14 @@ import { pointerPage, ReadRepo, STAGES, tracking } from './fixture-read.ts';
 
 /**
  * Where `loadPeercred` loads the native module from: where it is asked, or, while a case sets `missing` (DD-337), a
- * path where nothing is built, as in a checkout that never ran `npm run -s native:build`.
+ * path where nothing is built, as in a checkout that never ran `npm run -s native:build`; while a case sets `standIn`,
+ * that reading instead of the module, for a case of step 2's command line that is not about the module and must run
+ * where it is not built (the image workflow's unit tests build none).
  */
-const native = vi.hoisted(() => ({ missing: undefined as string | undefined }));
+const native = vi.hoisted(() => ({ missing: undefined as string | undefined, standIn: undefined as ReadPeer | undefined }));
 vi.mock('../../ledger/agent/socket.ts', async importOriginal => {
   const real = await importOriginal<typeof import('../../ledger/agent/socket.ts')>();
-  return { ...real, loadPeercred: (file: string) => real.loadPeercred(native.missing ?? file) };
+  return { ...real, loadPeercred: (file: string) => native.standIn ?? real.loadPeercred(native.missing ?? file) };
 });
 
 const LIMIT = { timeout: 300_000 };
@@ -206,7 +208,13 @@ describe('the floor and the voids (no 129, 128\'s drafts)', () => {
     // the session leased again before the pull request merged: the page is lower, and nothing is written
     await r.exportAt(a, [...cutoverDrafts(cutovers), lease(301, 310), lease(311, 320)]);
     await expect(submit(o)).rejects.toThrow(/floor lower than the ledger's \(`OD-D` 310 < 320\)/);
-    expect(await rollback(args)).toBe(3);
+    // the command line loads the native module before it reads (DD-337): a stand-in, so the floor is reached unbuilt too
+    native.standIn = () => ({ uid: o.agentUid, gid: 0, pid: 1 });
+    try {
+      expect(await rollback(args)).toBe(3);
+    } finally {
+      native.standIn = undefined;
+    }
   });
 });
 
