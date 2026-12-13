@@ -24,14 +24,16 @@ const DOCS = readFileSync(join(FIX, 'documents.md'), 'utf8');
 const README = [
   '# 进度总览', '', '## 已启动项目', '',
   '| Project | 工作状态 | 当前权威记录 |', '| --- | --- | --- |',
-  '| casξ · koine | IN PROGRESS | [koine 0.3 状态](projects/koine-0.3.md) |', '',
+  '| casξ · koine | IN PROGRESS | [koine 0.3 状态](projects/koine-0.3.md) |',
+  '| casξ · kosmo | IN PROGRESS | [kosmo 0.2 状态](projects/kosmo-0.2.md) |', '',
 ].join('\n');
 const task = (id: string, path: string, budget: string) => ({ kind: 'task', id, work: 'IN PROGRESS', project: id.split('/')[0], src: { repo: 'casxi-build', path, sha: '0'.repeat(40), line: 1 }, budget: { raw: budget } });
 const ENTITIES = [
   task('koine/0.3/A00/T02', 'plans/koine-0.3.md', 'M；≤2 个 `atlas/` 的 PR'),
   task('kyto/0.2/E00/T00', 'plans/kyto-0.2.md', 'S，1 批（只改 kyto）；用尽按 TS-07 停止'),
   task('kyto/0.2/E00/T01', 'plans/kyto-0.2.md', 'S，1 PR；用尽按 TS-07 停止'),
-  // On a page of UNMIGRATED_PAGES (T02 listed): its unit is not read, though its first clause is migrated.
+  // On the page of a closed stage (kosmo 0.1; the overview names kosmo 0.2): its unit is not read, though its first
+  // clause is migrated.
   task('kosmo/0.1/F09/T05', 'plans/kosmo-0.1.md', 'S，1 批'),
   { kind: 'task', id: 'koine/0.3/A00/T09', work: 'CANCELLED', project: 'koine' },
   { kind: 'finding', id: 'DD-212', project: 'koine' },
@@ -111,8 +113,8 @@ describe('records from the effective day (D2)', () => {
     expect(await judge('progress/history/kyto/2026-12-08-e00-t00-stop.md', stop('kyto/0.2/E00/T00', false))).toEqual([
       '1 spec-record-required a stop record from 2026-12-07 on has no reviews, and its task\'s budget unit is 批 (OD-D257 question 3)',
     ]);
-    // A task whose plan page is in the transition constant: the unit is not read, only merges counts,
-    // also when its first clause is written as migrated (S，1 批).
+    // A task whose unit is not read, only merges counts: its first clause not migrated (koine/0.3/A00/T02), or its
+    // plan page judged by header only (a closed stage's), also when its first clause is written as migrated (S，1 批).
     expect(await judge('progress/history/koine/2026-12-08-a00-t02-decision.md', stop('koine/0.3/A00/T02', false).replace('kind: stop', 'kind: decision'))).toEqual([]);
     expect(await judge('progress/history/kosmo/2026-12-08-f09-t05-stop.md', stop('kosmo/0.1/F09/T05', false))).toEqual([]);
     expect(await judge('progress/history/kosmo/2026-12-08-f09-t05-stop.md', stop('kosmo/0.1/F09/T05', true))).toEqual([
