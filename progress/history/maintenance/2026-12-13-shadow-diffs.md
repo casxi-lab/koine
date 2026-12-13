@@ -45,17 +45,35 @@ resolves: [DD-352, DD-353, DD-354, OD-D537]
 
 ## 检查
 
-〔待写：检查表〕
+写作者：代码与测试在 koine@`dc256ab7`，日志在工件目录 `checks/`、`rerun/`、`class1/`、`bundles/`；模拟合并在克隆中（第一父 origin/main）。重任务经 `heavy.sh`：
+
+| 检查 | 结果 |
+| --- | --- |
+| `git diff --check 30e2d230...HEAD` | 没有输出，退出 0 |
+| `npm run typecheck` | 退出 0 |
+| `npx vitest run` | 166 个文件、2,709 例：2,705 过、3 跳过、1 败，只 `tests/lib/repos.test.ts:70`（DD-323：main 的头是 GitHub 的合并提交，本机 `%cI` 写作 `Z`），与本 PR 无关；本 PR 新加 5 例 |
+| 没建原生模块的克隆（`npm ci --ignore-scripts`），模拟合并 koine@`fb1bcaa3` | 改到的 9 个测试文件，148 例都过 |
+| `ledger:shadow` 重跑，`--ref` 与 `ATLAS_LEDGER_REF` 同原日报（`--short`） | 12-12（koine@`65710f63`，ledger@`36e21928`）、12-13（koine@`30e2d230`，ledger@`e0216d65`）各由 13 条降为 2 条，都是 DD-310 的 `state` 与 `resolvedTable`（类 1，旧提交上不可消）；页一侧的 SHA-256 不变 |
+| T56 与渲染页的任务表，五个项目（ledger@`36e21928`、`e0216d65`、`2e691a1f`、`f54eb7d0`） | 每次只有 `koine/0.3/A04/T00` 不同（IN PROGRESS 对 PLANNED），行数相等；所以 (b) 只改这一行的读法，别的项目的读数不变 |
+| 类 1：`ledger:import --project koine`（不连台账） | 模拟合并上 DD-310 为 RESOLVED、没有候选（候选 27、差异 22、无法解释 0）；main（koine@`1ac1ff36`）上为 OPEN、带“等补记录”候选（候选 28、差异 24） |
+| 三个打包命令（本用户，不用 sudo） | 见[后续](#后续) |
+| `--worktree` 数据包 | 号定为 DD-352–DD-355、OD-D537 之后：error、warning、`gate-*`、`active-slot-mismatch`、`next-step-shape` 都为 0 |
+| `git merge-tree` | origin/main 与 koine#1229 干净；koine#1224、koine#1225、koine#1226、koine#1228 只在状态页表末的相邻插入处冲突（koine#1224 在已决定、发现登记与已处置 3 块，其余在前两表各 2 块），两边都留、按编号排；`atlas/` 都不冲突 |
+| 五个号在 origin/main 与在途 PR 的 head 上 | 都没有用过 |
 
 ## 发现
 
-照 TS-08 都为中，号由项目会话定。前三条由本 PR 处置，DD-355 留给承接任务：
+编号的四条照 TS-08 为中，号由项目会话定；前三条由本 PR 处置，DD-355 留给承接任务。低级的写在末尾，不编号：
 
 - DD-352（中）：类 2，渲染页的任务表取投影的 `work`，抽取器取渲染页而不取 T56；日报每天 5 条。本 PR 处置（见[改法](#改法)）。
 - DD-353（中）：类 1，DD-310 页上 RESOLVED、没有记录 resolves，台账停在 OPEN；日报每天 2 条。本 PR 的[补记录](../koine/2026-12-13-dd310-backfill.md)处置。
 - DD-354（中）：类 3，T10 的剩余预算两种写法，对照照字面比；日报每天 6 条。本 PR 照 OD-D537 处置。
 - DD-355（中）：补试写已合并的记录时，开批与批内阶段被守卫拒绝（`start-not-effective`、`batch-not-next`、`batch-not-open`），OD-D524 要求被拒的一类登 DD；现象见调查报告第 2 节的汇总与第 3 节第 4 条。承接 `koine/0.3/C01/T00`，在批 2 记录逐份列出后了结；本 PR 不处置。
-- 12-12、12-13 两份已定的日报不补零：那两天的提交上页与台账确实不同，各条差异以前三条为去向。〔待写：从哪一天起为 0〕
+- 12-12、12-13 两份已定的日报不补零：那两天的提交上页与台账确实不同，各条差异以前三条为去向。类 2、类 3 改在读的一侧（抽取器与对照工具），日报用合并之后的 `atlas/` 跑即生效，不等重装；类 1 等镜像在合并提交上重导、导出之后生效。所以从本 PR 合并当天（America/Los_Angeles）的日报起差异应为 0。这是由重跑与模拟导入推得的，镜像与导出没有实测，合并当天由项目会话配对跑一次核实（调查报告第 4 节）。
+- （低）回退（`ledger/rollback`）与导入的对照照旧以投影渲染，不给 `work`：回退演练（`koine/0.3/C01/T00` D5）渲染的页上，空闲的预留行仍为 IN PROGRESS，与 T56 及切换之前的页不同（导入的差异表以预留行的规则解释它）。本 PR 不接，也就不碰 koine#1224 改的 `rollback/main.ts`。
+- （低）新的导出中渲染页与 T56 同源，join 的预留行核对中“slot 为否而 IN PROGRESS”一支只有旧导出走得到。
+- （低）代理的 bundle 从此带进 `extractor/lib/tsv.ts`，改它也改代理的 bundle。
+- （低）本记录引的 OD-D515、OD-D516、OD-D524 登在 koine#1225，OD-D531 登在 koine#1228，都还没合并；本 PR 先合并时这几个号在状态页上暂时没有行。
 
 ## 审查
 
@@ -63,7 +81,12 @@ resolves: [DD-352, DD-353, DD-354, OD-D537]
 
 ## 后续
 
-〔待写：重装、bundle、镜像〕
+- **重装（第 1 题，OD-D515）**：本 PR 与 koine#1224 都合并之后，项目会话出一次重装包，PIN 为那时的 main 提交，由负责人逐步批准运行。koine#1224 的安装包所写的预期值（代理 `4242c6b3…`，钉住核对 A/B 对的 atlas 树 `d462372c`）不再相合，要在实际的提交上重做。合并之前渲染页上空闲的预留行仍为 IN PROGRESS，日报不受影响（读 T56）；重装之后渲染页与 T56 相同。
+- **bundle 的变化**：照安装 README“可对照的值”的做法，用安装包的 Node v24.24.0，三个打包命令在 main（koine@`1ac1ff36`）、模拟合并与三方合并（main、koine#1224 与本 PR，克隆中 koine@`05bf649d`）上各建一次，都退出 0、建后干净。
+  - `ledger-agent.mjs`：main 为 `098f7c24…`，模拟合并为 `d2a248f7…`，三方合并为 `949119e4…`（重装的预演值）。main 到模拟合并、koine#1224 的预建到三方合并，两份差别相同：只是 `render.ts` 的改动，加上新打进的 `extractor/lib/tsv.ts`（`readTsv`、`tsvValue`）。
+  - `ledger-rebuild.mjs`（`1e66fcdf…`）、`ledger-cwd-helper.mjs`（`d98af5f7…`）三处相同；`peercred.node` 的节与符号三处相同。`join.ts`、`compare.ts` 不在任何 bundle 中；`snapshot.ts`、`ledger-view.ts` 只改注释。
+- **镜像与改钉**：`atlas_server` 与 `src/` 都不引入改到的模块，镜像不受影响；改钉照 OD-D516 随重装。抽取器的改动随推送程序跑的 main 生效。
+- **DD-355**：承接 `koine/0.3/C01/T00`，批 2 的记录逐份列出补试写被拒的各次。
 
 ## 告知
 
