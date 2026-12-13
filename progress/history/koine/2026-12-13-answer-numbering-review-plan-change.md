@@ -3,7 +3,7 @@ kind: plan-change
 date: 2026-12-13
 baseline: [koine@da80469d]
 findings: [DD-348]
-resolves: [OD-D531, OD-D533]
+resolves: [OD-D531, OD-D533, OD-D535]
 reviews: [{round: 1, role: review, commit: koine@e12d55d7, verdict: changes, sha256: 8ead3fc7cfd635dce6a8ec7b1a98d3e6763f5934b4d3fcd6926fe6295017e71c}, {round: 1, role: verify, commit: koine@7b2efc94, verdict: pass, sha256: 3ee8e4fd2fb89a07d03775d8fdf32cf4a01775e3ff4834f39ce71546133a05fb}]
 ---
 
@@ -12,7 +12,7 @@ reviews: [{round: 1, role: review, commit: koine@e12d55d7, verdict: changes, sha
 - 日期/时区：2026-12-13（America/Los_Angeles；读数写 UTC）。
 - 性质：负责人决定的计划变更（[TS-06](../../../docs/governance/task-scoping.md#开工与执行)）：改 [koine 交付计划](../../../plans/koine.md#任务行与执行)的编号表一行与“任务行与执行”的三条、[0.3 阶段计划](../../../plans/koine-0.3.md#组织原则)“决策用选择题”一条，连同 `docs/governance/metadata.md` 回答号一句、四个 skill 与 `tools/archive-offload/README.md`。项目会话做的阶段级变更，不改任务行，不写 `task`、`tasks`（OD-D240 第 4 题的读法）；判据、分母、依赖、推进队列与预算都不变。只记录负责人决定，按 TS-03 不计入任何任务预算。
 - 依据：OD-D531、OD-D533（下一节）。同一个 PR 另有合并队列试运行结束的[维护记录](../maintenance/2026-12-13-merge-queue-trial-close.md)（OD-D521）：`koine@da80469d:plans/koine.md:107` 是一整行，两件都改它。
-- 批准：OD-D533 的题面写明“合并要你批准”，本 PR 经负责人批准后合并。这一批准既是计划变更的批准，也是改规则页的 PR 的批准，照“负责人的回答”一条登 OD-D 号：〔待批〕（批准到后由项目会话登进“已决定”、列进 `resolves`，在此填号、回答文件的路径与 SHA-256）。
+- 批准：OD-D533 的题面写明“合并要你批准”，本 PR 经负责人批准后合并。这一批准既是计划变更的批准，也是改规则页的 PR 的批准，照“负责人的回答”一条登 OD-D 号：OD-D535，负责人以问题工具选“批准合并”，回答文件 `doc-governance-2026-11-17/koine-03/owner-answers-koine-20261213T2051Z.json` 第 1 题，SHA-256 `4eddb1eb48c2233072a013ad0cd32e4cd8b3f714cf65cf1cace19ce4cb274762`。
 - 基线：koine@`da80469d`（koine#1218 的合并），下文钉行都钉在它上。
 
 ## 负责人的决定
@@ -20,7 +20,7 @@ reviews: [{round: 1, role: review, commit: koine@e12d55d7, verdict: changes, sha
 - **OD-D531**（回答文件 `doc-governance-2026-11-17/koine-03/owner-answers-od-d531.json`，SHA-256 `02d2dd3cd5ae7fa1c6d13c33b06c5bd030730e9d6773877d5f54404e18e56949`，`answered_before` 2026-12-13T10:46:12Z）：负责人问为什么每次作答都登 OD-D 号、代理数与批数是不是也登，项目会话查实后给两条路，负责人在对话中定：“改成别的项目的写法：开批、代理数、档位这类操作性的回答只留 JSON，不登号；影响计划、范围、规则的才登 OD-D。”
 - **OD-D533**（回答文件 `doc-governance-2026-11-17/koine-03/owner-answers-koine-20261213T1123Z.json`，SHA-256 `ab8a46bbfa8d2d6486c44dce6546df23da56c5424906b35d9ce8af8019b75ec9`，`answered_before` 2026-12-13T11:23:38Z）：负责人问 koine PR 为什么慢，项目会话答复读数后问一题，选推荐项“先改两条”：合 main 后不再重派核对，只核冲突怎么解，读数以合并队列上的 CI 为准，记录不再写死会随 main 变的读数；核对代理不在本地重跑整套检查，复用 PR 的 CI 结果（另两项为“全套一起改”“先不改”）。题面写明与 OD-D531、OD-D532 一起做、合并要负责人批准。
 
-两条都由本记录登进 [0.3 阶段状态](../../projects/koine-0.3.md#已决定)的“已决定”，不带任务。OD-D532、OD-D534（已登号的清理）由清理 PR 登。
+两条与本 PR 的批准 OD-D535 都由本记录登进 [0.3 阶段状态](../../projects/koine-0.3.md#已决定)的“已决定”，不带任务。OD-D532、OD-D534（已登号的清理）由清理 PR 登。
 
 ## 为什么不写 ADR
 
@@ -42,7 +42,7 @@ reviews: [{round: 1, role: review, commit: koine@e12d55d7, verdict: changes, sha
 | `koine@da80469d:tools/skills/koine-plan-change/SKILL.md:15`（第 7 步）、`koine@da80469d:tools/skills/koine-record/SKILL.md:43`（第 20 步） | — | 加半句：登不登号照本项目现行规则，koine 链“负责人的回答” | OD-D531 |
 | `koine@da80469d:tools/skills/koine-review/SKILL.md:13`（第 4 步）、`koine@da80469d:tools/skills/koine-line/SKILL.md:69`（第 18 步） | — | 加一句、半句：koine 合 main 后不另派核对，复核者与核对者读 PR 上的 CI | OD-D533 |
 | `koine@da80469d:tools/archive-offload/README.md:234–235`、`:239`、`:342` 与 `SHA256SUMS` 中 README 一行 | 回答文件 “numbered OD-D”；例子 `"number": ["OD-..."]` | 以 koine 的回答号命名，批准本身不登号，例子 `"number": "-"`；散列随之更新 | OD-D531（改定 OD-D472 的“回答登 OD-D”） |
-| [0.3 阶段状态](../../projects/koine-0.3.md) | — | “已决定”加 OD-D531、OD-D533；发现登记加 DD-348；更新时间 | 规则推出 |
+| [0.3 阶段状态](../../projects/koine-0.3.md) | — | “已决定”加 OD-D531、OD-D533、OD-D535；发现登记加 DD-348；更新时间 | 规则推出 |
 
 不改的：`koine@da80469d:docs/governance/metadata.md:633`（`number` 读作作答时登的号）与 `:648`；`:412` 与 `koine@da80469d:docs/governance/tracking.md:37` 的已清的号由清理 PR 改；`koine@da80469d:docs/governance/metadata.md:586`（`verifying`，各项目通用）、`koine@da80469d:templates/batch-record.md:37`（共用模板）与 ADR-0084 决策 4；`koine@da80469d:tools/archive-offload/DEPLOY.md:190` 只写运营归属（OD-D472），没有登号的话。规则文字直接写出核对的做法，不引 OD-D327。
 

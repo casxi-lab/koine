@@ -438,6 +438,7 @@
 | OD-D521 | 2026-12-13 | 合并队列试运行（OD-D461）约 20 个 PR 经队列合并、没有出错之后，项目会话以问题工具问怎样结束，选推荐项“现在结束，写维护记录”（另两项为“项目会话自写，复核 1”“再试几天”）：删去四处过渡句，合并都经队列；回答文件 `doc-governance-2026-11-17/koine-03/owner-answers-od-d519.json` 第 3 题，SHA-256 `898ec8886603df5a2aa32f0e92f3b0e7f4d27d7932d23f5860bec2fadada57f1` | [维护记录](../history/maintenance/2026-12-13-merge-queue-trial-close.md#负责人的决定) |
 | OD-D531 | 2026-12-13 | 负责人问为什么每次作答都登 OD-D 号之后在对话中定：照别的项目的写法，只登影响计划、范围、规则的回答，开批、代理数、档位这类操作性的回答只留回答文件（回答号随之照 kalyx、kosmo 写 `koine-<UTC 时刻>`，为项目会话的读法，设计定）；回答文件 `doc-governance-2026-11-17/koine-03/owner-answers-od-d531.json`，SHA-256 `02d2dd3cd5ae7fa1c6d13c33b06c5bd030730e9d6773877d5f54404e18e56949` | [计划变更](../history/koine/2026-12-13-answer-numbering-review-plan-change.md#负责人的决定) |
 | OD-D533 | 2026-12-13 | 负责人问 koine PR 为什么慢之后，项目会话以问题工具问要不要改审查规则，选推荐项“先改两条”：合 main 后不再重派核对，读数以合并队列上的 CI 为准；核对者不在本地重跑整套检查，复用 PR 的 CI（另两项为“全套一起改”“先不改”）；合并要负责人批准；回答文件 `doc-governance-2026-11-17/koine-03/owner-answers-koine-20261213T1123Z.json`，SHA-256 `ab8a46bbfa8d2d6486c44dce6546df23da56c5424906b35d9ce8af8019b75ec9` | [计划变更](../history/koine/2026-12-13-answer-numbering-review-plan-change.md#负责人的决定) |
+| OD-D535 | 2026-12-13 | koine#1228（本计划变更与合并队列试运行结束的维护记录）复核 1、核对 1 都通过之后，项目会话以问题工具问批准合并吗，选推荐项“批准合并”（另一项为“先不批，我先看 PR”）：既是计划变更的批准，也是改规则页的 PR 的批准，照“负责人的回答”一条登号；回答文件 `doc-governance-2026-11-17/koine-03/owner-answers-koine-20261213T2051Z.json` 第 1 题，SHA-256 `4eddb1eb48c2233072a013ad0cd32e4cd8b3f714cf65cf1cace19ce4cb274762` | [计划变更](../history/koine/2026-12-13-answer-numbering-review-plan-change.md) |
 
 ## 发现登记
 
