@@ -1,0 +1,330 @@
+no	subject	field	class	rule	judgment	disposition	written	note
+1	progress/history/krepi/2026-11-03-f00-t00-close.md	budget_used	b	b-none	b	none	-	-
+2	progress/history/krepi/2026-11-03-f00-t00-start.md	criteria_checked	a	a-backfill	a	backfill	D2;D3;D4;D5	-
+3	progress/history/krepi/2026-11-03-layout-tiers-checkpoints.md	kind	b	b-none	b	none	-	-
+4	progress/history/krepi/2026-11-03-layout-tiers-checkpoints.md	prs	b	b-none	b	none	-	-
+5	progress/history/krepi/2026-11-03-layout-tiers-checkpoints.md	baseline	a	a-backfill	a	backfill	casxi-build@2544a88;krepi@ac5b5f0	-
+6	progress/history/krepi/2026-11-03-plan-change.md	baseline	a	a-backfill	a	backfill	casxi-build@a63d88b;krepi@ac5b5f0;casxi-cas@bc5e9de	-
+7	progress/history/krepi/2026-11-03-refoundation.md	baseline	b	b-none	b	none	-	-
+8	progress/history/krepi/2026-11-04-f00-t01-close.md	budget_used	b	b-none	b	none	-	-
+9	progress/history/krepi/2026-11-04-f00-t07-close.md	prs	b	b-none	b	none	-	-
+10	progress/history/krepi/2026-11-04-f00-t07-close.md	budget_used	b	b-none	b	none	-	-
+11	progress/history/krepi/2026-11-04-f01-architecture-rules.md	task	a	a-backfill	a	backfill	krepi/0.1/F01	task krepi/0.1/F01 is not an item of tasks ['krepi/0.1/F01/T00', 'krepi/0.1/F01/T01', 'krepi/0.1/F01/T02', 'krepi/0.1/F01/T03', 'krepi/0.1/F01/T04', 'krepi/0.1/F01/T05', 'krepi/0.1/F01/T06'] (a milestone; metadata.md: task is the main task or milestone)
+12	progress/history/krepi/2026-11-04-f01-t00-start.md	artifacts	b	b-none	b	none	-	-
+13	progress/history/krepi/2026-11-04-f01-t01-start.md	artifacts	b	b-none	b	none	-	-
+14	progress/history/krepi/2026-11-04-f01-t06-start.md	artifacts	b	b-none	b	none	-	-
+15	progress/history/krepi/2026-11-04-f01-t06-start.md	adrs	b	b-none	b	none	-	-
+16	progress/history/krepi/2026-11-05-f00-t02-close.md	budget_used	b	b-none	b	none	-	-
+17	progress/history/krepi/2026-11-05-f00-t03-batch1.md	criteria_progress	c	c-line:CP1	CP1	header-right	-	D1: CP1 (no D1 in the denominators of 2026-11-05-f00-t03-start.md, the task's latest record with denominators)
+18	progress/history/krepi/2026-11-05-f00-t03-start.md	denominators	c	c-line:N1	N1	header-right	-	D1: N1 (not in the header; the line counts several things in different units, not one frozen item count); D2: N1 (header 128; the count after the plan change this record appends (开工后的计划变更 2026-11-05); the 分母清单 line keeps the frozen 134; the batch records count over 128)
+19	progress/history/krepi/2026-11-05-f01-decisions.md	kind	b	b-none	b	none	-	-
+20	progress/history/krepi/2026-11-05-f01-decisions.md	task	a	a-backfill	a	backfill	krepi/0.1/F01	task krepi/0.1/F01 is not an item of tasks ['krepi/0.1/F01/T00', 'krepi/0.1/F01/T01', 'krepi/0.1/F01/T06'] (a milestone; metadata.md: task is the main task or milestone)
+21	progress/history/krepi/2026-11-05-f01-decisions.md	criteria_others	a	a-backfill	a	backfill	krepi/0.1/F01/T00#D3;krepi/0.1/F01/T00#D4;krepi/0.1/F01/T00#D5;krepi/0.1/F01/T01#D4;krepi/0.1/F01/T01#D5;krepi/0.1/F01/T06#D3	-
+22	progress/history/krepi/2026-11-05-f01-decisions.md	prs	b	b-none	b	none	-	-
+23	progress/history/krepi/2026-11-05-f01-t00-batch1.md	prs	b	b-none	b	none	-	-
+24	progress/history/krepi/2026-11-05-f01-t00-close.md	budget_used	b	b-none	b	none	-	-
+25	progress/history/krepi/2026-11-05-f01-t00-security-page.md	task	a	a-backfill	a	backfill	krepi/0.1/F01/T00	-
+26	progress/history/krepi/2026-11-05-f01-t01-batch1.md	prs	b	b-none	b	none	-	-
+27	progress/history/krepi/2026-11-05-f01-t01-close.md	budget_used	b	b-none	b	none	-	-
+28	progress/history/krepi/2026-11-05-f01-t06-batch1.md	prs	b	b-none	b	none	-	-
+29	progress/history/krepi/2026-11-05-f01-t06-close.md	budget_used	b	b-none	b	none	-	-
+30	progress/history/krepi/2026-11-05-proof-gate-plan-change.md	prs	b	b-none	b	none	-	-
+31	progress/history/krepi/2026-11-05-proof-gate-plan-change.md	baseline	a	a-backfill	a;DD	backfill	casxi-build@c5c17af;krepi@80b53df;casxi-cas@f2d2fba	casxi-build@4acbb6d: DD, not written (the body names an Aeneas commit (Aeneas main@4acbb6d), not a koine one: the text reading takes it as casxi-build and it is not in koine; no repository key for Aeneas, so it is not written)
+32	progress/history/krepi/2026-11-05-v00-t00-start.md	denominators	c	c-line:N1	N1	header-right	-	D1: N1 (header 31, on the body's line for D1); D3: N1 (not in the header; the line counts several things in different units, not one frozen item count); D5: N1 (not in the header; the line counts several things in different units, not one frozen item count); D6: N1 (not in the header; the line counts several things in different units, not one frozen item count)
+33	progress/history/krepi/2026-11-06-f00-t03-batch2.md	criteria_progress	c	c-line:CP1	CP1	header-right	-	D1: CP1 (no D1 in the denominators of 2026-11-05-f00-t03-start.md, the task's latest record with denominators)
+34	progress/history/krepi/2026-11-06-f00-t03-close.md	budget_used	b	b-none	b	none	-	-
+35	progress/history/krepi/2026-11-07-v00-t00-close.md	findings	b	b-none	b	none	-	-
+36	progress/history/krepi/2026-11-07-v00-t00-close.md	budget_used	b	b-none	b	none	-	-
+37	progress/history/krepi/2026-11-07-v00-t09-start.md	denominators	c	c-line:N1	N1	header-right	-	D1: N1 (not in the header; the line counts several things in different units, not one frozen item count); D2: N1 (not in the header; the line counts several things in different units, not one frozen item count); D5: N1 (not in the header; the line counts several things in different units, not one frozen item count); D6: N1 (not in the header; the line counts several things in different units, not one frozen item count)
+38	progress/history/krepi/2026-11-08-f00-t06-batch1.md	criteria_progress	b	b-none	b	none	-	-
+39	progress/history/krepi/2026-11-08-f00-t06-start.md	prs	b	b-none	b	none	-	-
+40	progress/history/krepi/2026-11-08-f00-t06-start.md	denominators	b	b-none	b	none	-	-
+41	progress/history/krepi/2026-11-08-f01-t02-batch1.md	prs	b	b-none	b	none	-	-
+42	progress/history/krepi/2026-11-08-f01-t02-batch1.md	baseline	a	a-backfill	a	backfill	casxi-build@864a4a6;casxi-build@0771d08;krepi@73b8aaa	-
+43	progress/history/krepi/2026-11-08-f01-t02-start.md	prs	b	b-none	b	none	-	-
+44	progress/history/krepi/2026-11-08-f01-t02-start.md	artifacts	b	b-none	b	none	-	-
+45	progress/history/krepi/2026-11-08-f01-t02-start.md	resolves	b	b-none	b	none	-	-
+46	progress/history/krepi/2026-11-08-f01-t02-start.md	denominators	c	c-line:N1	N1	header-right	-	D1: N1 (not in the header; the line counts several things in different units, not one frozen item count); D2: N1 (not in the header; the line counts several things in different units, not one frozen item count)
+47	progress/history/krepi/2026-11-08-f02-t00-batch1.md	criteria_progress	c	c-line:CP1	CP1	header-right	-	D6: CP1 (no D6 in the denominators of 2026-11-08-f02-t00-start.md, the task's latest record with denominators)
+48	progress/history/krepi/2026-11-08-f02-t00-batch1.md	findings	b	b-none	b	none	-	-
+49	progress/history/krepi/2026-11-08-f02-t00-start.md	prs	b	b-none	b	none	-	-
+50	progress/history/krepi/2026-11-08-f02-t00-start.md	artifacts	b	b-none	b	none	-	-
+51	progress/history/krepi/2026-11-08-f02-t00-start.md	resolves	b	b-none	b	none	-	-
+52	progress/history/krepi/2026-11-08-f02-t00-start.md	denominators	c	c-line:N1	N1	header-right	-	D2: N1 (not in the header; the line counts several things in different units, not one frozen item count); D4: N1 (not in the header; two lists of 4 each (primitives P1-P4, cases C7-C10), not one frozen item count); D5: N1 (header 16, on the body's line for D5); D6: N1 (not in the header; the line counts several things in different units, not one frozen item count)
+53	progress/history/krepi/2026-11-08-plan-change.md	prs	b	b-none	b	none	-	-
+54	progress/history/krepi/2026-11-08-plan-change.md	baseline	a	a-backfill	a	backfill	casxi-build@802b60b	-
+55	progress/history/krepi/2026-11-08-v00-t09-batch2.md	date	c	c-line:D1	D1	header-right	-	2026-11-07: D1 (header 2026-11-08 is the file name date; the date line: 2026-11-07 first)
+56	progress/history/krepi/2026-11-08-v00-t09-batch2.md	criteria_progress	b	b-none	b	none	-	-
+57	progress/history/krepi/2026-11-08-v00-t09-close.md	budget_used	b	b-none	b	none	-	-
+58	progress/history/krepi/2026-11-09-f00-t06-batch2.md	criteria_progress	b	b-none	b	none	-	-
+59	progress/history/krepi/2026-11-09-f00-t06-batch3.md	criteria_progress	b	b-none	b	none	-	-
+60	progress/history/krepi/2026-11-09-f00-t06-close.md	budget_used	b	b-none	b	none	-	-
+61	progress/history/krepi/2026-11-09-f00-t08-batch1.md	prs	b	b-none	b	none	-	-
+62	progress/history/krepi/2026-11-09-f00-t08-start.md	resolves	b	b-none	b	none	-	-
+63	progress/history/krepi/2026-11-09-f00-t08-start.md	denominators	b	b-none	b	none	-	-
+64	progress/history/krepi/2026-11-09-f01-t02-batch2.md	prs	b	b-none	b	none	-	-
+65	progress/history/krepi/2026-11-09-f01-t02-batch2.md	baseline	a	a-backfill	a	backfill	casxi-build@960cc1a;krepi@e88909c	-
+66	progress/history/krepi/2026-11-09-f01-t02-close.md	budget_used	b	b-none	b	none	-	-
+67	progress/history/krepi/2026-11-09-f01-t02-decisions.md	prs	b	b-none	b	none	-	-
+68	progress/history/krepi/2026-11-09-f01-t02-decisions.md	baseline	a	a-backfill	a	backfill	casxi-build@892cd44;krepi@ae3debf	-
+69	progress/history/krepi/2026-11-09-f01-t03-batch1.md	prs	b	b-none	b	none	-	-
+70	progress/history/krepi/2026-11-09-f01-t03-batch1.md	baseline	a	a-backfill	a	backfill	casxi-build@fb262b1;krepi@3d3c62c	-
+71	progress/history/krepi/2026-11-09-f01-t03-batch2.md	prs	b	b-none	b	none	-	-
+72	progress/history/krepi/2026-11-09-f01-t03-batch2.md	baseline	a	a-backfill	a	backfill	casxi-build@fb262b1;krepi@3d3c62c	-
+73	progress/history/krepi/2026-11-09-f01-t03-decisions.md	prs	b	b-none	b	none	-	-
+74	progress/history/krepi/2026-11-09-f01-t03-decisions.md	baseline	a	a-backfill	a	backfill	casxi-build@5d6ba28;krepi@271f80a	-
+75	progress/history/krepi/2026-11-09-f01-t03-start.md	artifacts	b	b-none	b	none	-	-
+76	progress/history/krepi/2026-11-09-f01-t03-start.md	resolves	b	b-none	b	none	-	-
+77	progress/history/krepi/2026-11-09-f01-t03-start.md	denominators	c	c-line:N1	N1;DD	dd	-	D1: N1 (not in the header; the line counts several things in different units, not one frozen item count); D2: N1 (not in the header; the line counts several things in different units, not one frozen item count); D3: DD (the body freezes D3 as 12 decision items (S1-S5, T1-T7; T1 and T2 deferrable under TS-06), one count the header does not write; the table has no backfill judgment for denominators (N1 only judges the counts the header writes) and the body is not changed); D4: N1 (not in the header; the D4 item has two sub-lists (3 required items of the trusted base, 79 rows of the target scope), not one frozen item count)
+78	progress/history/krepi/2026-11-09-f02-t00-batch2.md	criteria_progress	c	c-line:CP1	CP1	header-right	-	D5: CP1 (header 12/16 over D5=16 of 2026-11-08-f02-t00-start.md; the text's 12/16、6/10、8/8 adds other counts of the same criterion); D6: CP1 (no D6 in the denominators of 2026-11-08-f02-t00-start.md, the task's latest record with denominators)
+79	progress/history/krepi/2026-11-09-f02-t00-close.md	budget_used	b	b-none	b	none	-	-
+80	progress/history/krepi/2026-11-09-f02-t04-start.md	prs	b	b-none	b	none	-	-
+81	progress/history/krepi/2026-11-09-f02-t04-start.md	artifacts	b	b-none	b	none	-	-
+82	progress/history/krepi/2026-11-09-f02-t04-start.md	denominators	c	c-line:N1	N1	header-right	-	D1: N1 (not in the header; the line counts several things in different units, not one frozen item count); D2: N1 (not in the header; a starting count of descriptor kinds; the entries are frozen in batch 2, not one frozen item count); D3: N1 (not in the header; the line counts 18 sections, OPEN rows (≤8, frozen in batch 2) and 143 vectors, not one frozen item count)
+83	progress/history/krepi/2026-11-10-f00-t04-split.md	task	a	a-backfill	a	backfill	krepi/0.1/F00/T04	-
+84	progress/history/krepi/2026-11-10-f00-t04-split.md	prs	b	b-none	b	none	-	-
+85	progress/history/krepi/2026-11-10-f00-t04-split.md	baseline	a	a-backfill	a	backfill	casxi-build@cee291c;casxi-build@4d58e44;casxi-build@ab037d2;krepi@e823ddc	-
+86	progress/history/krepi/2026-11-10-f00-t08-close.md	artifacts	b	b-none	b	none	-	-
+87	progress/history/krepi/2026-11-10-f00-t08-close.md	budget_used	b	b-none	b	none	-	-
+88	progress/history/krepi/2026-11-10-f01-t03-close.md	budget_used	b	b-none	b	none	-	-
+89	progress/history/krepi/2026-11-10-f02-t04-close.md	budget_used	b	b-none	b	none	-	-
+90	progress/history/krepi/2026-11-10-f03-t07-start.md	prs	b	b-none	b	none	-	-
+91	progress/history/krepi/2026-11-10-f03-t07-start.md	artifacts	b	b-none	b	none	-	-
+92	progress/history/krepi/2026-11-10-f03-t07-start.md	denominators	c	c-line:N1	N1	header-right	-	D1: N1 (not in the header; the line counts several things in different units, not one frozen item count); D2: N1 (not in the header; the line counts several things in different units, not one frozen item count); D4: N1 (not in the header; the line counts several things in different units, not one frozen item count)
+93	progress/history/krepi/2026-11-10-f03-t08-start.md	prs	b	b-none	b	none	-	-
+94	progress/history/krepi/2026-11-10-f03-t08-start.md	artifacts	b	b-none	b	none	-	-
+95	progress/history/krepi/2026-11-10-f03-t08-start.md	findings	c	c-line:F1–F2	F1	header-right	-	KD-234: F1 (registered by the owner (the koine/0.1/G01/T00 reading-table consult; the register's 来源); the register's 发现 cell cites this record as the largest one, the body does not name it)
+96	progress/history/krepi/2026-11-10-f03-t08-start.md	denominators	c	c-line:N1	N1	header-right	-	D1: N1 (not in the header; the line counts several things in different units, not one frozen item count); D2: N1 (not in the header; the line counts several things in different units, not one frozen item count); D3: N1 (not in the header; the line counts several things in different units, not one frozen item count); D5: N1 (not in the header; the line counts several things in different units, not one frozen item count)
+97	progress/history/krepi/2026-11-10-f03-t09-batch1.md	criteria_progress	c	c-line:CP1	CP1	header-right	-	D4: CP1 (no D4 in the denominators of 2026-11-10-f03-t09-start.md, the task's latest record with denominators)
+98	progress/history/krepi/2026-11-10-f03-t09-batch1.md	budget_used	b	b-none	b	none	-	-
+99	progress/history/krepi/2026-11-10-f03-t09-close.md	budget_used	b	b-none	b	none	-	-
+100	progress/history/krepi/2026-11-10-f03-t09-start.md	prs	b	b-none	b	none	-	-
+101	progress/history/krepi/2026-11-10-f03-t09-start.md	artifacts	b	b-none	b	none	-	-
+102	progress/history/krepi/2026-11-10-f03-t09-start.md	resolves	c	c-line:R1–R3	R1	header-right	-	KD-104: R1 (takes over and disposes this component's part; KD-104 is rewritten as the remaining part and stays OPEN)
+103	progress/history/krepi/2026-11-10-f03-t09-start.md	denominators	c	c-line:N1	N1	header-right	-	D1: N1 (not in the header; the line counts several things in different units, not one frozen item count); D2: N1 (not in the header; the line counts several things in different units, not one frozen item count); D4: N1 (not in the header; the line counts several things in different units, not one frozen item count)
+104	progress/history/krepi/2026-11-10-v00-t06-batch1.md	criteria_progress	b	b-none	b	none	-	-
+105	progress/history/krepi/2026-11-10-v00-t06-batch1.md	budget_used	b	b-none	b	none	-	-
+106	progress/history/krepi/2026-11-10-v00-t06-batch2.md	budget_used	b	b-none	b	none	-	-
+107	progress/history/krepi/2026-11-10-v00-t06-close.md	budget_used	b	b-none	b	none	-	-
+108	progress/history/krepi/2026-11-10-v00-t06-start.md	prs	b	b-none	b	none	-	-
+109	progress/history/krepi/2026-11-10-v00-t06-start.md	denominators	c	c-line:N1	N1	header-right	-	D1: N1 (not in the header; the line counts several things in different units, not one frozen item count); D3: N1 (not in the header; the line counts several things in different units, not one frozen item count); D4: N1 (not in the header; the line counts several things in different units, not one frozen item count); D5: N1 (not in the header; the line counts several things in different units, not one frozen item count); D6: N1 (not in the header; the line counts several things in different units, not one frozen item count)
+110	progress/history/krepi/2026-11-11-f03-t08-batch1.md	criteria_progress	c	c-line:CP1	CP1	header-right	-	D4: CP1 (header 18/36 over D4=36 of 2026-11-10-f03-t08-start.md; the text's 18/36、1/2 adds other counts of the same criterion)
+111	progress/history/krepi/2026-11-11-f03-t08-batch1.md	budget_used	b	b-none	b	none	-	-
+112	progress/history/krepi/2026-11-11-f03-t08-close.md	budget_used	b	b-none	b	none	-	-
+113	progress/history/krepi/2026-11-11-f04-t08-batch1.md	criteria_progress	c	c-line:CP1	CP1	header-right	-	D5: CP1 (header 7/28 over D5=28 of 2026-11-11-f04-t08-start.md; the text's 7/28、1/4 adds other counts of the same criterion); D6: CP1 (no D6 in the denominators of 2026-11-11-f04-t08-start.md, the task's latest record with denominators)
+114	progress/history/krepi/2026-11-11-f04-t08-batch1.md	budget_used	b	b-none	b	none	-	-
+115	progress/history/krepi/2026-11-11-f04-t08-start.md	prs	b	b-none	b	none	-	-
+116	progress/history/krepi/2026-11-11-f04-t08-start.md	artifacts	b	b-none	b	none	-	-
+117	progress/history/krepi/2026-11-11-f04-t08-start.md	denominators	c	c-line:N1	N1	header-right	-	D1: N1 (not in the header; the line counts several things in different units, not one frozen item count); D2: N1 (not in the header; the line counts several things in different units, not one frozen item count); D3: N1 (not in the header; the line counts several things in different units, not one frozen item count); D4: N1 (not in the header; the line counts several things in different units, not one frozen item count); D6: N1 (not in the header; the line counts several things in different units, not one frozen item count)
+118	progress/history/krepi/2026-11-12-f04-t08-batch2.md	criteria_progress	c	c-line:CP1	CP1	header-right	-	D5: CP1 (header 21/28 over D5=28 of 2026-11-11-f04-t08-start.md; the text's 21/28、3/4 adds other counts of the same criterion); D6: CP1 (no D6 in the denominators of 2026-11-11-f04-t08-start.md, the task's latest record with denominators)
+119	progress/history/krepi/2026-11-12-f04-t08-batch2.md	budget_used	b	b-none	b	none	-	-
+120	progress/history/krepi/2026-11-12-f04-t08-close.md	criteria_progress	c	c-line:CP1	CP1	header-right	-	D5: CP1 (header 28/28 over D5=28 of 2026-11-11-f04-t08-start.md; the text's 28/28、4/4、1/1 adds other counts of the same criterion); D6: CP1 (no D6 in the denominators of 2026-11-11-f04-t08-start.md, the task's latest record with denominators)
+121	progress/history/krepi/2026-11-12-f04-t08-close.md	budget_used	b	b-none	b	none	-	-
+122	progress/history/krepi/2026-11-12-v00-t07-start.md	findings	b	b-none	b	none	-	-
+123	progress/history/krepi/2026-11-13-v00-t05-start.md	artifacts	b	b-none	b	none	-	-
+124	progress/history/krepi/2026-11-13-v00-t05-start.md	denominators	c	c-line:N1	N1	header-right	-	D6: N1 (header 1; the count the body freezes (“共 1 次”, “分母为 1”); the 分母清单 line spans the sub-items)
+125	progress/history/krepi/2026-11-14-plan-change.md	baseline	a	a-backfill	a	backfill	casxi-build@ad6f324;krepi@437315b	-
+126	progress/history/krepi/2026-11-14-v00-t05-batch3.md	artifacts	b	b-none	b	none	-	-
+127	progress/history/krepi/2026-11-14-v00-t05-close.md	artifacts	b	b-none	b	none	-	-
+128	progress/history/krepi/2026-11-14-v00-t12-plan-change.md	task	a	a-backfill	a	backfill	krepi/0.1/V00/T12	-
+129	progress/history/krepi/2026-11-14-v00-t12-plan-change.md	prs	b	b-none	b	none	-	-
+130	progress/history/krepi/2026-11-14-v00-t12-plan-change.md	baseline	a	a-backfill	a	backfill	casxi-build@47ab431;krepi@9f41b6e	-
+131	progress/history/krepi/2026-11-14-weekly-runs.md	kind	b	b-none	b	none	-	-
+132	progress/history/krepi/2026-11-14-weekly-runs.md	task	b	b-none	b	none	-	-
+133	progress/history/krepi/2026-11-14-weekly-runs.md	prs	b	b-none	b	none	-	-
+134	progress/history/krepi/2026-11-15-f01-t04-batch1.md	prs	b	b-none	b	none	-	-
+135	progress/history/krepi/2026-11-15-f01-t04-batch1.md	baseline	a	a-backfill	a	backfill	casxi-build@3b1ea82;krepi@177503e	-
+136	progress/history/krepi/2026-11-15-f01-t04-batch2.md	prs	b	b-none	b	none	-	-
+137	progress/history/krepi/2026-11-15-f01-t04-batch2.md	baseline	a	a-backfill	a	backfill	casxi-build@b0d1a76;krepi@177503e	-
+138	progress/history/krepi/2026-11-15-f01-t04-decisions.md	prs	b	b-none	b	none	-	-
+139	progress/history/krepi/2026-11-15-f01-t04-decisions.md	baseline	a	a-backfill	a	backfill	casxi-build@a926033	-
+140	progress/history/krepi/2026-11-15-f01-t04-decisions.md	artifacts	b	b-none	b	none	-	-
+141	progress/history/krepi/2026-11-15-f01-t04-start.md	artifacts	b	b-none	b	none	-	-
+142	progress/history/krepi/2026-11-15-f01-t04-start.md	adrs	b	b-none	b	none	-	-
+143	progress/history/krepi/2026-11-15-v00-t12-close.md	artifacts	b	b-none	b	none	-	-
+144	progress/history/krepi/2026-11-16-long-term-plan.md	prs	b	b-none	b	none	-	-
+145	progress/history/krepi/2026-11-16-long-term-plan.md	baseline	a	a-backfill	a	backfill	casxi-build@d09ad4e;krepi@ab35317;kosmo@145628c;kalyx@10d0670;kyto@227816c	-
+146	progress/history/krepi/2026-11-16-v01-t00-start.md	prs	b	b-none	b	none	-	-
+147	progress/history/krepi/2026-11-16-v01-t00-start.md	artifacts	c	c-line:A1–A6	A4	header-right	-	krepi:verification/Krepi/: A4; krepi:verification/statements.json: A4; krepi:verification/targets.json: A4; krepi:verification/vectors/: A4
+148	progress/history/krepi/2026-11-16-v01-t00-start.md	denominators	c	c-line:N1	N1	header-right	-	D4: N1 (header 22, on the body's line for D4)
+149	progress/history/krepi/2026-11-17-v01-t00-batch1.md	artifacts	c	c-line:A1–A6	A6	header-right	-	krepi:docs/formal-verification.md: A6 (changed by krepi@16b05ca)
+150	progress/history/krepi/2026-11-17-weekly-runs.md	kind	b	b-none	b	none	-	-
+151	progress/history/krepi/2026-11-17-weekly-runs.md	task	b	b-none	b	none	-	-
+152	progress/history/krepi/2026-11-17-weekly-runs.md	prs	b	b-none	b	none	-	-
+153	progress/history/krepi/2026-11-17-weekly-runs.md	findings	a	a-backfill	a	backfill	KD-238	-
+154	progress/history/krepi/2026-11-18-v00-t13-plan-change.md	task	a	a-backfill	a	backfill	krepi/0.1/V00/T13	-
+155	progress/history/krepi/2026-11-18-v00-t13-plan-change.md	prs	b	b-none	b	none	-	-
+156	progress/history/krepi/2026-11-18-v00-t13-plan-change.md	baseline	a	a-backfill	a	backfill	koine@3798196;krepi@6a15f41	-
+157	progress/history/krepi/2026-11-18-v01-t00-batch3.md	budget_used	b	b-none	b	none	-	-
+158	progress/history/krepi/2026-11-19-f02-t01-start.md	prs	b	b-none	b	none	-	-
+159	progress/history/krepi/2026-11-19-f02-t01-start.md	findings	c	c-line:F1–F2	F1	header-right	-	KD-235: F1 (registered from koine 0.1 DD-45 (koine/0.1/A01/T04 batch 1, koine#551; the register's 来源); the register's 发现 cell cites this record, the body does not name it)
+160	progress/history/krepi/2026-11-19-f02-t01-start.md	resolves	c	c-line:R1–R3	R1	header-right	-	KD-53: R1 (only this task's part is disposed (decision 1); the rest is left to the owner, the row stays OPEN)
+161	progress/history/krepi/2026-11-19-v00-t14-plan-change.md	task	a	a-backfill	a	backfill	krepi/0.1/V00/T14	-
+162	progress/history/krepi/2026-11-19-v00-t14-plan-change.md	prs	b	b-none	b	none	-	-
+163	progress/history/krepi/2026-11-19-v00-t14-plan-change.md	baseline	a	a-backfill	a	backfill	koine@0d0900a4;krepi@5448b88;koine@ea7f9aa9	-
+164	progress/history/krepi/2026-11-19-v00-t14-plan-change.md	artifacts	b	b-none	b	none	-	-
+165	progress/history/krepi/2026-11-19-v01-t00-batch4.md	budget_used	b	b-none	b	none	-	-
+166	progress/history/krepi/2026-11-19-v01-t00-cap-plan-change.md	task	a	a-backfill	a	backfill	krepi/0.1/V01/T00	-
+167	progress/history/krepi/2026-11-19-v01-t00-cap-plan-change.md	baseline	a	a-backfill	a	backfill	koine@d4a7f693;krepi@1e664ce	-
+168	progress/history/krepi/2026-11-19-v01-t00-close.md	prs	c	c-line:P1–P4	P2	header-right	-	krepi#57: P2 (2026-11-17-v01-t00-batch1.md); krepi#59: P2 (2026-11-18-v01-t00-batch2.md); krepi#60: P2 (2026-11-18-v01-t00-batch3.md); krepi#61: P2 (2026-11-19-v01-t00-batch4.md)
+169	progress/history/krepi/2026-11-19-v01-t00-close.md	merges	c	c-line:M1	M1	header-right	-	krepi@1e664ce: M1 as P2 (the merges of 2026-11-18-v01-t00-batch3.md, the same task); krepi@5a4e1c2: M1 as P2 (the merges of 2026-11-18-v01-t00-batch2.md, the same task); krepi@16b05ca: M1 as P2 (the merges of 2026-11-17-v01-t00-batch1.md, the same task); krepi@179b75c: M1 as P2 (the merges of 2026-11-19-v01-t00-batch4.md, the same task)
+170	progress/history/krepi/2026-11-19-v01-t00-close.md	budget_used	b	b-none	b	none	-	-
+171	progress/history/krepi/2026-11-20-f00-t05-close.md	findings	b	b-none	b	none	-	-
+172	progress/history/krepi/2026-11-20-f02-t01-batch1.md	date	c	c-line:D1	D1	header-right	-	2026-11-19: D1 (header 2026-11-20 is the file name date; the date line: 2026-11-19 first)
+173	progress/history/krepi/2026-11-20-f02-t01-batch1.md	resolves	c	c-line:R1–R3	R1	header-right	-	KD-22: R1 (mentioned: the first half was disposed by koine#543, the second half waits for 0.2, kept OPEN)
+174	progress/history/krepi/2026-11-20-f02-t01-batch1.md	budget_used	b	b-none	b	none	-	-
+175	progress/history/krepi/2026-11-20-f02-t01-review-krrv6.md	date	c	c-line:D1	D1	header-right	-	2026-11-19: D1 (header 2026-11-20 is the file name date; the date line: 2026-11-19 first)
+176	progress/history/krepi/2026-11-21-f02-t01-batch2.md	resolves	c	c-line:R1–R3	R1	header-right	-	KD-223: R1 (extended (registered by batch 1, 2026-11-20-f02-t01-batch1.md, in its findings); not resolved here)
+177	progress/history/krepi/2026-11-21-f02-t01-batch2.md	budget_used	b	b-none	b	none	-	-
+178	progress/history/krepi/2026-11-22-v00-t13-start.md	prs	b	b-none	b	none	-	-
+179	progress/history/krepi/2026-11-23-v01-t01-decision.md	prs	b	b-none	b	none	-	-
+180	progress/history/krepi/2026-11-23-v01-t01-start.md	prs	b	b-none	b	none	-	-
+181	progress/history/krepi/2026-11-23-v01-t01-start.md	artifacts	b	b-none	b	none	-	-
+182	progress/history/krepi/2026-11-23-v01-t01-start.md	denominators	c	c-line:N1	N1	header-right	-	D1: N1 (header 2, on the body's line for D1); D2: N1 (header 190, on the body's line for D2); D3: N1 (header 62, on the body's line for D3)
+183	progress/history/krepi/2026-11-23-v01-t02-start.md	prs	b	b-none	b	none	-	-
+184	progress/history/krepi/2026-11-23-v01-t02-start.md	denominators	c	c-line:N1	N1	header-right	-	D1: N1 (header 16, on the body's line for D1); D2: N1 (header 36, on the body's line for D2)
+185	progress/history/krepi/2026-11-24-portability.md	baseline	a	a-backfill	a	backfill	koine@94194945;krepi@06996705;koine@a04bd240;koine@14f9895b	-
+186	progress/history/krepi/2026-11-24-v01-t01-plan-change.md	task	a	a-backfill	a	backfill	krepi/0.1/V01/T01	-
+187	progress/history/krepi/2026-11-24-v01-t01-plan-change.md	tasks	c	c-line:T1–T3	T1	header-right	-	krepi/0.1/F02/T05: T1 (named as an acceptance dependency added to krepi/0.1/V01/T01's row; its own row is not altered); krepi/0.1/V01/T02: T1 (named as an acceptance dependency added to krepi/0.1/V01/T01's row; its own row is not altered)
+188	progress/history/krepi/2026-11-24-v01-t01-plan-change.md	baseline	a	a-backfill	a	backfill	koine@5dff1a03;krepi@d8cf185	-
+189	progress/history/krepi/2026-11-24-v01-t01-plan-change.md	artifacts	c	c-line:A1–A6	A5	header-right	-	casxi-build:progress/data/krepi-0.1/README.md: A5 (changed by koine#666)
+190	progress/history/krepi/2026-11-24-v01-t01-stop.md	findings	c	c-line:F1–F2	F1	header-right	-	KD-262: F1 (registered at the line level (ADR-0065 review answer 5; the register's 来源), riding with this stop record's PR; the body says it is not this batch's and is not listed in findings)
+191	progress/history/krepi/2026-11-24-v01-t02-close.md	prs	c	c-line:P1–P4	P2	header-right	-	krepi#69: P2 (2026-11-23-v01-t02-batch1.md)
+192	progress/history/krepi/2026-11-24-v01-t02-close.md	merges	c	c-line:M1	M1	header-right	-	krepi@0699670: M1 as P2 (the merges of 2026-11-23-v01-t02-batch1.md, the same task)
+193	progress/history/krepi/2026-11-24-v01-t02-close.md	artifacts	c	c-line:A1–A6	A3	header-right	-	krepi:docs/architecture.md: A3
+194	progress/history/krepi/2026-11-24-weekly-runs.md	kind	b	b-none	b	none	-	-
+195	progress/history/krepi/2026-11-24-weekly-runs.md	task	b	b-none	b	none	-	-
+196	progress/history/krepi/2026-11-24-weekly-runs.md	prs	b	b-none	b	none	-	-
+197	progress/history/krepi/2026-11-25-v01-t01-batch5.md	artifacts	c	c-line:A1–A6	A3	header-right	-	casxi-build:progress/data/krepi-0.1/v01-t01-mutants.tsv: A3
+198	progress/history/krepi/2026-11-25-v01-t01-decision.md	prs	b	b-none	b	none	-	-
+199	progress/history/krepi/2026-11-25-v01-t01-limits-stop.md	artifacts	c	c-line:A1–A6	A3	header-right	-	casxi-build:progress/data/krepi-0.1/v01-t01-mutants.tsv: A3
+200	progress/history/krepi/2026-11-25-v01-t01-plan-change.md	task	a	a-backfill	a	backfill	krepi/0.1/V01/T01	-
+201	progress/history/krepi/2026-11-25-v01-t01-plan-change.md	batch	b	b-none	b	none	-	-
+202	progress/history/krepi/2026-11-25-v01-t01-plan-change.md	baseline	a	a-backfill	a	backfill	koine@a7be2647;krepi@162103f	-
+203	progress/history/krepi/2026-11-25-v01-t01-stop.md	prs	b	b-none	b	none	-	-
+204	progress/history/krepi/2026-11-26-v00-t15-batch1.md	resolves	b	b-none	b	none	-	-
+205	progress/history/krepi/2026-11-26-v00-t15-check-limit-plan-change.md	task	a	a-backfill	a	backfill	krepi/0.1/V00/T15	-
+206	progress/history/krepi/2026-11-26-v00-t15-check-limit-plan-change.md	batch	b	b-none	b	none	-	-
+207	progress/history/krepi/2026-11-26-v00-t15-check-limit-plan-change.md	baseline	a	a-backfill	a	backfill	koine@5f304da8;krepi@162103f	-
+208	progress/history/krepi/2026-11-26-v00-t15-plan-change.md	task	a	a-backfill	a	backfill	krepi/0.1/V00/T15	-
+209	progress/history/krepi/2026-11-26-v00-t15-plan-change.md	prs	b	b-none	b	none	-	-
+210	progress/history/krepi/2026-11-26-v00-t15-plan-change.md	baseline	a	a-backfill	a	backfill	koine@6ef205bb;krepi@162103f	-
+211	progress/history/krepi/2026-11-26-v00-t15-start.md	prs	b	b-none	b	none	-	-
+212	progress/history/krepi/2026-11-27-f00-t09-plan-change.md	task	a	a-backfill	a	backfill	krepi/0.1/F00/T09	-
+213	progress/history/krepi/2026-11-27-f00-t09-plan-change.md	baseline	a	a-backfill	a	backfill	koine@cc7ff1a0;krepi@d6d66bd	-
+214	progress/history/krepi/2026-11-27-f00-t09-start.md	prs	b	b-none	b	none	-	-
+215	progress/history/krepi/2026-11-27-f00-t09-start.md	denominators	c	c-line:N1	N1	header-right	-	D2: N1 (header 7, on the body's line for D2)
+216	progress/history/krepi/2026-11-27-v00-t15-close.md	prs	c	c-line:P1–P4	P2	header-right	-	krepi#76: P2 (2026-11-26-v00-t15-batch1.md); krepi#77: P2 (2026-11-26-v00-t15-batch2.md); krepi#78: P2 (2026-11-27-v00-t15-batch3.md)
+217	progress/history/krepi/2026-11-27-v00-t15-close.md	merges	c	c-line:M1	M1	header-right	-	krepi@978ffd8: M1 as P2 (the merges of 2026-11-26-v00-t15-batch1.md, the same task); krepi@20113b2: M1 as P2 (the merges of 2026-11-26-v00-t15-batch2.md, the same task); krepi@b5400c9: M1 as P2 (the merges of 2026-11-27-v00-t15-batch3.md, the same task)
+218	progress/history/krepi/2026-11-27-v00-t15-close.md	artifacts	c	c-line:A1–A6	A3	header-right	-	casxi-build:progress/data/krepi-0.1/v00-t15-tests.tsv: A3
+219	progress/history/krepi/2026-11-27-v01-t01-batch7.md	artifacts	c	c-line:A1–A6	A3	header-right	-	casxi-build:progress/data/krepi-0.1/v01-t01-mutants.tsv: A3
+220	progress/history/krepi/2026-11-27-v01-t01-plan-change.md	task	a	a-backfill	a	backfill	krepi/0.1/V01/T01	-
+221	progress/history/krepi/2026-11-27-v01-t01-plan-change.md	batch	b	b-none	b	none	-	-
+222	progress/history/krepi/2026-11-27-v01-t01-plan-change.md	baseline	a	a-backfill	a	backfill	koine@a84a4c3a;krepi@d6d66bd	-
+223	progress/history/krepi/2026-11-28-f00-t04-start.md	denominators	c	c-line:N1	N1	header-right	-	D1: N1 (header 11, on the body's line for D1); D3: N1 (header 4, on the body's line for D3)
+224	progress/history/krepi/2026-11-28-v00-t16-start.md	prs	b	b-none	b	none	-	-
+225	progress/history/krepi/2026-11-28-v01-t01-batch8.md	prs	c	c-line:P1–P4	P2	header-right	-	krepi#68: P2 (2026-11-23-v01-t01-batch1.md); krepi#74: P2 (2026-11-25-v01-t01-batch5.md); krepi#80: P2 (2026-11-27-v01-t01-batch7.md)
+226	progress/history/krepi/2026-11-28-v01-t01-batch8.md	merges	c	c-line:M1	M1	header-right	-	krepi@0b78025: M1 as P2 (the merges of 2026-11-25-v01-t01-batch5.md, the same task); krepi@5f762de: M1 as P2 (the merges of 2026-11-23-v01-t01-batch1.md, the same task); krepi@b255154: M1 as P2 (the merges of 2026-11-27-v01-t01-batch7.md, the same task)
+227	progress/history/krepi/2026-11-28-v01-t01-batch8.md	artifacts	c	c-line:A1–A6	A5	header-right	-	casxi-build:progress/data/krepi-0.1/README.md: A5 (changed by koine#737)
+228	progress/history/krepi/2026-11-28-v01-t01-close.md	prs	c	c-line:P1–P4	P2	header-right	-	krepi#74: P2 (2026-11-25-v01-t01-batch5.md); krepi#75: P2 (2026-11-25-v01-t01-limits-stop.md); krepi#80: P2 (2026-11-27-v01-t01-batch7.md); krepi#81: P2 (2026-11-27-v01-t01-batch6.md)
+229	progress/history/krepi/2026-11-28-v01-t01-close.md	merges	c	c-line:M1	M1	header-right	-	krepi@0b78025: M1 as P2 (the merges of 2026-11-25-v01-t01-batch5.md, the same task); krepi@6b0e9fd: M1 as P2 (the merges of 2026-11-27-v01-t01-batch6.md, the same task); krepi@162103f: M1 as P2 (the merges of 2026-11-25-v01-t01-limits-stop.md, the same task); krepi@b255154: M1 as P2 (the merges of 2026-11-27-v01-t01-batch7.md, the same task)
+230	progress/history/krepi/2026-11-28-v01-t01-close.md	artifacts	c	c-line:A1–A6	A6	header-right	-	krepi:verification/Krepi/Proofs/: A6 (changed by krepi@cb4f31c)
+231	progress/history/krepi/2026-11-28-v01-t01-plan-change.md	task	a	a-backfill	a	backfill	krepi/0.1/V01/T01	-
+232	progress/history/krepi/2026-11-28-v01-t01-plan-change.md	batch	b	b-none	b	none	-	-
+233	progress/history/krepi/2026-11-28-v01-t01-plan-change.md	baseline	a	a-backfill	a	backfill	koine@1249aca3;krepi@eacbd86	-
+234	progress/history/krepi/2026-11-28-v01-t01-stop.md	tasks	b	b-none	b	none	-	-
+235	progress/history/krepi/2026-11-28-v01-t01-stop.md	merges	b	b-none	b	none	-	-
+236	progress/history/krepi/2026-11-29-f00-t04-batch1.md	budget_used	b	b-none	b	none	-	-
+237	progress/history/krepi/2026-11-29-f00-t04-decision.md	tasks	b	b-none	b	none	-	-
+238	progress/history/krepi/2026-11-29-f00-t09-close.md	prs	c	c-line:P1–P4	P2	header-right	-	krepi#82: P2 (2026-11-27-f00-t09-batch1.md)
+239	progress/history/krepi/2026-11-29-f00-t09-close.md	merges	c	c-line:M1	M1	header-right	-	krepi@eacbd86: M1 as P2 (the merges of 2026-11-27-f00-t09-batch1.md, the same task)
+240	progress/history/krepi/2026-11-29-f00-t09-close.md	artifacts	c	c-line:A1–A6	A6	header-right	-	krepi:.github/workflows/: A6 (changed by krepi@a024281)
+241	progress/history/krepi/2026-11-29-v02-t00-start.md	artifacts	c	c-line:A1–A6	A4	header-right	-	casxi-build:progress/data/krepi-0.1/v01-t00-sp.tsv: A4; casxi-build:progress/data/krepi-0.1/v02-t00-files.tsv: A4 (changed by koine#753; table OM (modules and imports), added by the start PR; the body says OM and S are not denominators)
+242	progress/history/krepi/2026-11-29-v02-t00-start.md	denominators	c	c-line:N1	N1	header-right	-	D4: N1 (header 8, on the body's line for D4)
+243	progress/history/krepi/2026-11-29-v03-t00-start.md	prs	b	b-none	b	none	-	-
+244	progress/history/krepi/2026-11-29-v03-t00-start.md	denominators	c	c-line:N1	N1	header-right	-	D3: N1 (header 29, on the body's line for D3); D4: N1 (header 6, on the body's line for D4)
+245	progress/history/krepi/2026-11-29-v04-t00-start.md	prs	b	b-none	b	none	-	-
+246	progress/history/krepi/2026-11-29-v04-t00-start.md	artifacts	c	c-line:A1–A6	A4	header-right	-	casxi-build:progress/data/krepi-0.1/v01-t00-sp.tsv: A4
+247	progress/history/krepi/2026-11-29-v04-t00-start.md	denominators	c	c-line:N1	N1	header-right	-	D3: N1 (header 45, on the body's line for D3)
+248	progress/history/krepi/2026-11-30-f03-t00-plan-change.md	task	a	a-backfill	a	backfill	krepi/0.1/F03/T00	-
+249	progress/history/krepi/2026-11-30-f03-t00-plan-change.md	prs	b	b-none	b	none	-	-
+250	progress/history/krepi/2026-11-30-f03-t00-plan-change.md	baseline	a	a-backfill	a	backfill	koine@9d53b2f7;krepi@661a67a	-
+251	progress/history/krepi/2026-11-30-f03-t00-start.md	prs	b	b-none	b	none	-	-
+252	progress/history/krepi/2026-11-30-f03-t00-start.md	artifacts	c	c-line:A1–A6	A4	header-right	-	casxi-build:progress/data/krepi-0.1/f03-t00-files.tsv: A4 (changed by koine#779; table FM (files and size limits), added by the start PR; not a denominator list (D1-D6 count tables FT, OV and OE)); casxi-build:progress/data/krepi-0.1/v02-t00-entries.tsv: A4; casxi-build:progress/data/krepi-0.1/v02-t00-vectors.tsv: A4
+253	progress/history/krepi/2026-11-30-f03-t00-start.md	denominators	c	c-line:N1	N1	header-right	-	D1: N1 (header 3, on the body's line for D1); D5: N1 (header 36, on the body's line for D5); D6: N1 (header 19, on the body's line for D6)
+254	progress/history/krepi/2026-12-01-f02-t02-batch1.md	prs	c	c-line:P1–P4	P3	header-right	-	krepi#97: P3 (a krepi PR outside this task (the tools cache limit), merged before krepi#96; named as the merge's context)
+255	progress/history/krepi/2026-12-01-f02-t02-batch1.md	merges	c	c-line:M1	M1	header-right	-	krepi@be3b82d: M1 as P3 (the merge of krepi#97, outside this task (as P3); named as a parent of this batch's merge 421c1b5)
+256	progress/history/krepi/2026-12-01-f02-t02-batch1.md	budget_used	b	b-none	b	none	-	-
+257	progress/history/krepi/2026-12-01-f02-t02-plan-change.md	task	a	a-backfill	a	backfill	krepi/0.1/F02/T02	-
+258	progress/history/krepi/2026-12-01-f02-t02-plan-change.md	prs	b	b-none	b	none	-	-
+259	progress/history/krepi/2026-12-01-f02-t02-plan-change.md	baseline	a	a-backfill	a	backfill	koine@72ca580c;koine@22e4278c;krepi@111e71c	-
+260	progress/history/krepi/2026-12-01-f02-t02-start.md	prs	b	b-none	b	none	-	-
+261	progress/history/krepi/2026-12-01-f02-t02-start.md	baseline	c	c-line:B1–B3	B2	header-right	-	krepi@22e4278: B2 (a start record: the koine main merged during the revision (koine#791), not a commit it fixes; its koine citations stay pinned on 72ca580c, already in baseline; the text reading also takes this koine commit as krepi's)
+262	progress/history/krepi/2026-12-01-f02-t02-start.md	artifacts	c	c-line:A1–A6	A4	header-right	-	casxi-build:progress/data/krepi-0.1/f02-t02-files.tsv: A4 (changed by koine#794; table PM (files and size limits), added by the start PR; not a denominator list); casxi-build:progress/data/krepi-0.1/f02-t02-vectors.tsv: A4 (changed by koine#794; table PV (D1's host tests), added by the start PR; not a denominator list: D1 counts table PL)
+263	progress/history/krepi/2026-12-01-f02-t02-start.md	denominators	c	c-line:N1	N1	header-right	-	D6: N1 (not in the header; the body says D6 is not counted (formal check and review))
+264	progress/history/krepi/2026-12-01-f03-t00-batch1.md	findings	c	c-line:F1–F2	F1	header-right	-	KD-303: F1 (registered by 2026-12-01-f03-t00-plan-change.md, in its findings); KD-304: F1 (registered by 2026-12-01-f03-t00-plan-change.md, in its findings); KD-305: F1 (registered by 2026-12-01-f03-t00-plan-change.md, in its findings)
+265	progress/history/krepi/2026-12-01-f03-t00-batch1.md	budget_used	b	b-none	b	none	-	-
+266	progress/history/krepi/2026-12-01-f03-t00-plan-change.md	task	a	a-backfill	a	backfill	krepi/0.1/F03/T00	-
+267	progress/history/krepi/2026-12-01-f03-t00-plan-change.md	tasks	b	b-none	b	none	-	-
+268	progress/history/krepi/2026-12-01-f03-t00-plan-change.md	batch	b	b-none	b	none	-	-
+269	progress/history/krepi/2026-12-01-f03-t00-plan-change.md	prs	b	b-none	b	none	-	-
+270	progress/history/krepi/2026-12-01-f03-t00-plan-change.md	baseline	a	a-backfill	a	backfill	koine@e9c5afdf	-
+271	progress/history/krepi/2026-12-01-f03-t00-plan-change.md	artifacts	c	c-line:A1–A6	A5	header-right	-	casxi-build:progress/data/krepi-0.1/README.md: A5 (changed by koine#788)
+272	progress/history/krepi/2026-12-01-weekly-runs.md	kind	b	b-none	b	none	-	-
+273	progress/history/krepi/2026-12-01-weekly-runs.md	task	b	b-none	b	none	-	-
+274	progress/history/krepi/2026-12-01-weekly-runs.md	prs	b	b-none	b	none	-	-
+275	progress/history/krepi/2026-12-01-weekly-runs.md	findings	a	a-backfill	a	backfill	KD-335	-
+276	progress/history/krepi/2026-12-02-f02-t02-batch2.md	budget_used	b	b-none	b	none	-	-
+277	progress/history/krepi/2026-12-02-f03-t00-plan-change.md	task	a	a-backfill	a	backfill	krepi/0.1/F03/T00	-
+278	progress/history/krepi/2026-12-02-f03-t00-plan-change.md	batch	b	b-none	b	none	-	-
+279	progress/history/krepi/2026-12-02-f03-t00-plan-change.md	baseline	a	a-backfill	a	backfill	koine@5086bc14;krepi@ff01f41	-
+280	progress/history/krepi/2026-12-02-f03-t00-plan-change.md	artifacts	c	c-line:A1–A6	A5	header-right	-	casxi-build:progress/data/krepi-0.1/README.md: A5 (changed by koine#834)
+281	progress/history/krepi/2026-12-02-findings-cleanup-plan-change.md	task	a	a-backfill	a	backfill	krepi/0.1/V00/T17	-
+282	progress/history/krepi/2026-12-02-findings-cleanup-plan-change.md	prs	b	b-none	b	none	-	-
+283	progress/history/krepi/2026-12-02-findings-cleanup-plan-change.md	baseline	a	a-backfill	a	backfill	koine@7c87844c;krepi@ff01f416	-
+284	progress/history/krepi/2026-12-03-f03-t00-b3-plan-change.md	task	a	a-backfill	a	backfill	krepi/0.1/F03/T00	-
+285	progress/history/krepi/2026-12-03-f03-t00-b3-plan-change.md	batch	b	b-none	b	none	-	-
+286	progress/history/krepi/2026-12-03-f03-t00-b3-plan-change.md	baseline	a	a-backfill	a	backfill	koine@158e0551;krepi@b36da77	-
+287	progress/history/krepi/2026-12-03-f03-t00-b3-plan-change.md	artifacts	c	c-line:A1–A6	A5	header-right	-	casxi-build:progress/data/krepi-0.1/README.md: A5 (changed by koine#849)
+288	progress/history/krepi/2026-12-03-f03-t00-batch2.md	budget_used	b	b-none	b	none	-	-
+289	progress/history/krepi/2026-12-03-f03-t00-close.md	artifacts	c	c-line:A1–A6	A6	header-right	-	krepi:docs/porting/pi5.md: A6 (changed by krepi@77b1360)
+290	progress/history/krepi/2026-12-03-f03-t00-plan-change.md	task	a	a-backfill	a	backfill	krepi/0.1/F03/T00	-
+291	progress/history/krepi/2026-12-03-f03-t00-plan-change.md	batch	b	b-none	b	none	-	-
+292	progress/history/krepi/2026-12-03-f03-t00-plan-change.md	baseline	a	a-backfill	a	backfill	koine@102e55a2;krepi@444b131	-
+293	progress/history/krepi/2026-12-03-f03-t00-plan-change.md	artifacts	c	c-line:A1–A6	A5	header-right	-	casxi-build:progress/data/krepi-0.1/README.md: A5 (changed by koine#844)
+294	progress/history/krepi/2026-12-08-hotpath-memo-review.md	kind	b	b-none	b	none	-	-
+295	progress/history/krepi/2026-12-08-hotpath-memo-review.md	task	b	b-none	b	none	-	-
+296	progress/history/krepi/2026-12-08-hotpath-memo-review.md	prs	b	b-none	b	none	-	-
+297	progress/history/krepi/2026-12-08-hotpath-memo-review.md	baseline	c	c-line:B1–B3	B3	header-right	-	casxi-build@9f3abae: B3 (the commit the outside memo was checked against; this review's koine citations rest on koine@58b57533, already in baseline)
+298	progress/history/krepi/2026-12-08-model-tiers-plan-change.md	baseline	b	b-none	b	none	-	-
+299	progress/history/krepi/2026-12-08-resolved-findings-backfill.md	kind	b	b-none	b	none	-	-
+300	progress/history/krepi/2026-12-08-resolved-findings-backfill.md	task	b	b-none	b	none	-	-
+301	progress/history/krepi/2026-12-08-resolved-findings-backfill.md	prs	c	c-line:P1–P4	P1	header-right	-	casxi-build#1022: P1 (the PR that added this record)
+302	progress/history/krepi/2026-12-08-weekly-runs.md	kind	b	b-none	b	none	-	-
+303	progress/history/krepi/2026-12-08-weekly-runs.md	prs	b	b-none	b	none	-	-
+304	progress/history/krepi/2026-12-09-v02-t01-start.md	artifacts	c	c-line:A1–A6	A4	header-right	-	casxi-build:progress/data/krepi-0.1/v02-t00-entries.tsv: A4
+305	progress/history/krepi/2026-12-09-v02-t01-start.md	resolves	b	b-none	b	none	-	-
+306	progress/history/krepi/2026-12-09-v02-t01-start.md	denominators	c	c-line:N1	N1	header-right	-	D2: N1 (header 38, on the body's line for D2); D3: N1 (header 24, on the body's line for D3); D4: N1 (not in the header; frozen in batch 1, not by this record (metadata.md: frozen later, written by the batch that freezes it))
+307	progress/history/krepi/2026-12-09-v02-t01-stop.md	prs	b	b-none	b	none	-	-
+308	progress/history/krepi/2026-12-10-v02-t01-close.md	prs	c	c-line:P1–P4	P2	header-right	-	krepi#107: P2 (2026-12-09-v02-t01-batch1.md)
+309	progress/history/krepi/2026-12-10-v02-t01-close.md	merges	c	c-line:M1	M1	header-right	-	krepi@11e9791: M1 as P2 (the merges of 2026-12-09-v02-t01-batch1.md, the same task)
+310	progress/history/krepi/2026-12-11-f03-t05-start.md	artifacts	c	c-line:A1–A6	A5	header-right	-	casxi-build:progress/data/krepi-0.1/README.md: A5 (changed by koine#1172)
+311	progress/history/krepi/2026-12-11-pr-budgets-plan-change.md	artifacts	b	b-none	b	none	-	-
+312	progress/history/krepi/2026-12-11-v02-t02-start.md	artifacts	c	c-line:A1–A6	A5;A4	header-right	-	casxi-build:progress/data/krepi-0.1/README.md: A5 (changed by koine#1183); casxi-build:progress/data/krepi-0.1/v02-t00-entries.tsv: A4
+313	progress/history/krepi/2026-12-11-v02-t03-close.md	prs	b	b-none	b	none	-	-
+314	progress/history/krepi/2026-12-11-v02-t03-close.md	artifacts	c	c-line:A1–A6	A5	header-right	-	casxi-build:progress/data/krepi-0.1/README.md: A5 (changed by koine#1155)
+315	progress/history/krepi/2026-12-11-v02-t03-start.md	artifacts	c	c-line:A1–A6	A4	header-right	-	casxi-build:progress/data/krepi-0.1/v01-t00-entries.tsv: A4; casxi-build:progress/data/krepi-0.1/v02-t00-entries.tsv: A4
+316	progress/history/krepi/2026-12-12-f03-t05-b3-plan-change.md	batch	b	b-none	b	none	-	-
+317	progress/history/krepi/2026-12-12-f03-t05-b3-plan-change.md	baseline	b	b-none	b	none	-	-
+318	progress/history/krepi/2026-12-12-f03-t05-b3-plan-change.md	artifacts	c	c-line:A1–A6	A5	header-right	-	casxi-build:progress/data/krepi-0.1/README.md: A5 (changed by koine#1206)
+319	progress/history/krepi/2026-12-12-f03-t05-b3-qemu-plan-change.md	tasks	c	c-line:T1–T3	T1	header-right	-	krepi/0.1/F03/T00: T1 (named as the precedent of writing tasks; its row is not altered)
+320	progress/history/krepi/2026-12-12-f03-t05-b3-qemu-plan-change.md	batch	b	b-none	b	none	-	-
+321	progress/history/krepi/2026-12-12-f03-t05-b3-qemu-plan-change.md	baseline	b	b-none	b	none	-	-
+322	progress/history/krepi/2026-12-12-f03-t05-b3-qemu-plan-change.md	artifacts	b	b-none	b	none	-	-
+323	progress/history/krepi/2026-12-12-f03-t05-close.md	findings	c	c-line:F1–F2	F1	header-right	-	KD-358: F1 (registered by 2026-12-12-f03-t05-b3-qemu-plan-change.md, in its findings)
+324	progress/history/krepi/2026-12-12-f03-t05-plan-change.md	tasks	b	b-none	b	none	-	-
+325	progress/history/krepi/2026-12-12-f03-t05-plan-change.md	batch	b	b-none	b	none	-	-
+326	progress/history/krepi/2026-12-12-f03-t05-plan-change.md	baseline	b	b-none	b	none	-	-
+327	progress/history/krepi/2026-12-12-f03-t05-plan-change.md	artifacts	c	c-line:A1–A6	A5	header-right	-	casxi-build:progress/data/krepi-0.1/README.md: A5 (changed by koine#1194)
+328	progress/history/krepi/2026-11-08-plan-change.md	absorbs	a	a-backfill	a	backfill	KD-23	-
+o1	progress/history/krepi/2026-12-12-target-codes-plan-change.md	prs	b	-	b	none	-	outside the frozen list (added after b92c7f1b, file date 2026-12-12): b, not changed
