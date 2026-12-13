@@ -1,6 +1,7 @@
 ---
 kind: plan-change
 date: 2026-11-13
+baseline: [casxi-build@c41e64e]
 ---
 
 # 计划变更记录：kosmo 版本表“配对与外部前提”一列的写法

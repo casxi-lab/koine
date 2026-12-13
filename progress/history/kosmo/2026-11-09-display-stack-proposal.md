@@ -2,6 +2,7 @@
 kind: plan-change
 date: 2026-11-09
 tasks: [krepi/0.1/F01/T04]
+baseline: [casxi-build@960cc1a]
 artifacts: [docs/proposals/kosmo-display-stack.md]
 ---
 
