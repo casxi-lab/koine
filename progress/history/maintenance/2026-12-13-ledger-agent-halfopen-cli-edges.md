@@ -62,10 +62,10 @@ resolves: [DD-336, DD-337, DD-321, OD-D522]
 | 探针：原生模块不在时跑命令行（基点在没建模块的克隆中，head 把构建暂时移开） | 基点：写入工具打出栈、退出 1；回退停在“row reads 影子”、退出 3。head：两者都退出 2，只出一行说明 |
 | 探针：连接 3 s 后代理还留几条 | 答复后半开（S1）：基点 1、head 0。拒绝后半开（S2）、答复 2 MiB 而对端不读（S3）：两边都是 1（见[发现](#发现)） |
 | 三个打包命令在 head 上预建 | 见[后续](#后续) |
-| `--worktree` 数据包 | 照提交的写法（占位 `DD-〔新 1〕`）：error 2（记录头 `front-matter-invalid`，状态页 `spec-cell-value`）、warning 2（`finding-bad-id`、`join-dangling-ref`），都出自占位；`gate-*`、`active-slot-mismatch`、`next-step-shape` 为 0。在工件目录的克隆中把占位试填作 DD-341 再做：五项都为 0 |
+| `--worktree` 数据包 | 照提交的写法（新发现写占位）：error 2（记录头 `front-matter-invalid`，状态页 `spec-cell-value`）、warning 2（`finding-bad-id`、`join-dangling-ref`），都出自占位；`gate-*`、`active-slot-mismatch`、`next-step-shape` 为 0。在工件目录的克隆中把占位试填作 DD-341 再做：五项都为 0 |
 | `ci-extract`（模拟合并，第一父 origin/main） | 占位：抽取器以 1 退出，同上两条 error。试填编号的模拟合并：抽取器退出 0；warning 5 条，是没克隆的私有库（`repo-missing`），与 `extractor-warnings.tsv` 相合 |
 | 第一父的抽取器与推送程序的生成器各以 `--ref` 读 head 与模拟合并 | 读试填编号的 head 与其模拟合并。第一父 koine@`b5179b32` 与生成器 koine@`2dac712d`（`last-push.json` 的 `generator`）四次都退出 0，error、warning、`gate-*` 都为 0 |
-| `git merge-tree` 对 origin/main、koine#1218 与两个同时在写的分支 | origin/main：干净，五个号各一行。koine#1218：它与 origin/main 本身在“已决定”冲突一块，本 PR 的 OD-D522 落进同一块。C00/T04 批 1 与 DD-332 计划变更两个分支：各冲突两块，都在状态页，是“已决定”与发现登记两表的相邻插入，两边都留、按编号排即可；两边的新发现也都写占位 `DD-〔新 1〕`，定号时要分开 |
+| `git merge-tree` 对 origin/main、koine#1218 与两个同时在写的分支 | origin/main：干净，五个号各一行。koine#1218：它与 origin/main 本身在“已决定”冲突一块，本 PR 的 OD-D522 落进同一块。C00/T04 批 1 与 DD-332 计划变更两个分支：各冲突两块，都在状态页，是“已决定”与发现登记两表的相邻插入，两边都留、按编号排即可；两边的新发现也都写了与本 PR 同一个占位，定号时要分开 |
 
 ## 发现
 
