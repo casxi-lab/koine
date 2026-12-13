@@ -1,7 +1,6 @@
 ---
 kind: plan-change
 date: 2026-11-04
-task: krepi/0.1/F01
 tasks: [krepi/0.1/F01/T00, krepi/0.1/F01/T01, krepi/0.1/F01/T02, krepi/0.1/F01/T03, krepi/0.1/F01/T04, krepi/0.1/F01/T05, krepi/0.1/F01/T06]
 ---
 
