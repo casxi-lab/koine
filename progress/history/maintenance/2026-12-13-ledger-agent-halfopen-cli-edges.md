@@ -70,7 +70,7 @@ resolves: [DD-336, DD-337, DD-321, OD-D522]
 | `ci-extract`（模拟合并，第一父 origin/main） | 抽取器退出 0；warning 5 条，是没克隆的私有库（`repo-missing`），与 `extractor-warnings.tsv` 相合 |
 | 第一父的抽取器与推送程序的生成器各以 `--ref` 读 head 与模拟合并 | 第一父 koine@`b5179b32` 与生成器 koine@`2dac712d`（`last-push.json` 的 `generator`）四次都退出 0，error、warning、`gate-*` 都为 0 |
 | `git merge-tree` 对 origin/main 与在途 PR（改正 2 在 head 上） | origin/main（koine@`30e2d230`）：干净，五个号各一行。koine#1225、koine#1226、koine#1228：各冲突两块，都是状态页两表末尾的相邻插入，两边都留、按编号排；koine#1229 干净 |
-| CI（`check`、`image`、`e2e-smoke`） | 〔推送后读〕 |
+| CI（`check`、`image`、`e2e-smoke`） | 都过（run 号见 PR 正文） |
 
 ## 发现
 
@@ -83,7 +83,7 @@ resolves: [DD-336, DD-337, DD-321, OD-D522]
 - 改正 1：改正者 1 名（未参与写作与复核），代码、用例与 README 在 koine@`1a1ccc9a`，记录与状态页在其后的提交；派单 `koine-03/takeover-20261206/maint-1224-fixer-prompt.md`（SHA-256 `7ebcc7b2…`），报告为工件目录 `fix-r1/fixer-report.md`。
 - 核对 1：未参与编写、复核与改正，看 koine@`70e321a9`：通过，可选低 2 条。`endThenClose` 与拒绝后的关闭无误，新例在基点代码上败、head 上过；中 1、低 1–4 照改，不写 `reviews` 与压缩成立；`agent-socket` 测试、`--worktree` 数据包与 bundle `ae339077…` 复现。报告 `koine-03/maint-ledger-dd336-dd337/verifier/report.md`（`67bcf345…`）。
 - 改正 2（未参与写作、复核与核对）：`image` 作业在写作者与改正 1 的 head 上都败，复核与核对读 CI 时它还没跑完；koine@`0244dbcc` 改用例，回退命令不改；koine@`e80af1c4` 与其后的提交照改核对 1 的低 1、低 2。派单 `koine-03/takeover-20261206/maint-1224-fixer2-prompt.md`（`7b5f1084…`），报告 `fix-r2/fixer-report.md`。
-- 核对 2：〔待派〕
+- 核对 2：未参与前几轮，看 koine@`12dd41f9`：通过，低 2 条可选。`image` 败因属实；替身只在 M-5 末行，两种环境都到地板，回退命令未改；低 1、低 2 照改，压缩未删证据。报告 `koine-03/maint-ledger-dd336-dd337/verifier2/report.md`（`84273fa1…`）。
 
 ## 后续
 
