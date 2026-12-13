@@ -7,6 +7,8 @@ criteria_reopened:
   - {task: kyto/0.1/M00/T01, after_batch: 3, criteria: [D1, D2]}
 baseline: [koine@4d19de13]
 adrs: [ADR-0094]
+reviews:
+  - {round: 1, role: review, commit: koine@896408c1, verdict: pass, sha256: fec40ccb63b0f8dc93db4ac25a615bca441461fb5ddb3360f3dc83f0cf523b97}
 ---
 
 # kyto 0.1 计划变更：`kyto/0.1/M00/T01` 补绘 6.67″ 20:9 正式 1:1 布局图与 D3 纸模口径（2026-12-12）
