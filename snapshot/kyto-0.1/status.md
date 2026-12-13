@@ -8,8 +8,8 @@
 | --- | --- | --- | --- |
 | kyto/0.1/H00 | COMPLETE | PASS | HIL 首版；4 个任务；T00–T03 COMPLETE |
 | kyto/0.1/H01 | PLANNED | NOT RUN | HIL 输入注入与显示采集（第一段）；2 个任务 |
-| kyto/0.1/E00 | IN PROGRESS | NOT RUN | 两族产品屏、键盘与电源的比较与选型；5 个任务；T00–T04 BLOCKED |
-| kyto/0.1/M00 | IN PROGRESS | NOT RUN | 工具与结构草模；3 个任务；T00 COMPLETE；T01 IN PROGRESS |
+| kyto/0.1/E00 | IN PROGRESS | NOT RUN | 两族产品屏、键盘与电源的比较与选型；5 个任务；T03、T04 IN PROGRESS；T00–T02 BLOCKED |
+| kyto/0.1/M00 | IN PROGRESS | NOT RUN | 工具与结构草模；3 个任务；T00 COMPLETE；T01 BLOCKED |
 
 ## 任务
 
@@ -24,11 +24,11 @@
 | kyto/0.1/E00/T00 | BLOCKED | NOT RUN | D1–D4 勾选；[提案](../../docs/proposals/kyto-screen-landscape.md)及三份补充；PR 用 4/5；D5 等横握形态 ADR 合入，不在活动位；[开工](../../progress/history/kyto/2026-11-14-e00-t00-start.md)、[批 3](../../progress/history/kyto/2026-12-02-e00-t00-stop.md)、[批 4](../../progress/history/kyto/2026-12-12-e00-t00-stop.md) |
 | kyto/0.1/E00/T01 | BLOCKED | NOT RUN | D1–D4 勾选；[提案](../../docs/proposals/kyto-keyboard-landscape.md)及其补充；PR 用 2/3；D5 等横握形态 ADR 合入，不在活动位；[开工](../../progress/history/kyto/2026-11-14-e00-t01-start.md)、[停止](../../progress/history/kyto/2026-11-15-e00-t01-stop.md)、[批 2](../../progress/history/kyto/2026-12-10-e00-t01-stop.md) |
 | kyto/0.1/E00/T02 | BLOCKED | NOT RUN | D1–D4 勾选；[提案](../../docs/proposals/kyto-power.md)；PR 用 2/4；D5 等两族形态 ADR 合入，不在活动位；[开工](../../progress/history/kyto/2026-11-15-e00-t02-start.md)、[批 1](../../progress/history/kyto/2026-11-15-e00-t02-stop.md)、[计划变更](../../progress/history/kyto/2026-11-19-e00-t02-pouch-plan-change.md)、[批 2](../../progress/history/kyto/2026-11-22-e00-t02-stop.md) |
-| kyto/0.1/E00/T03 | BLOCKED | NOT RUN | D1–D4 勾选；[提案](../../docs/proposals/kyto-screen-clamshell.md) koine#498（main `1b4fa24a`）；PR 用 1/2；D5 等翻盖形态 ADR（`kyto/0.1/M00/T02` D4）合入，不在活动位；[开工](../../progress/history/kyto/2026-11-18-e00-t03-start.md)、[停止记录](../../progress/history/kyto/2026-11-18-e00-t03-stop.md) |
-| kyto/0.1/E00/T04 | BLOCKED | NOT RUN | D1–D4 勾选；[提案](../../docs/proposals/kyto-keyboard-clamshell.md) koine#500（main `e96a6dbb`）；PR 用 1/2；D5 等翻盖形态 ADR 合入，不在活动位；D6 含 MD-18、MD-25 的两句；[开工](../../progress/history/kyto/2026-11-18-e00-t04-start.md)、[停止记录](../../progress/history/kyto/2026-11-18-e00-t04-stop.md) |
+| kyto/0.1/E00/T03 | IN PROGRESS | NOT RUN | D1–D4 重开待批 2（6.5–8.8″ AMOLED 补充一，ADR-0095）；[提案](../../docs/proposals/kyto-screen-clamshell.md) koine#498；PR 用 1/3；[开工](../../progress/history/kyto/2026-11-18-e00-t03-start.md)、[批 1 停止](../../progress/history/kyto/2026-11-18-e00-t03-stop.md)、[翻盖变更](../../progress/history/kyto/2026-12-13-clamshell-amoled-plan-change.md) |
+| kyto/0.1/E00/T04 | IN PROGRESS | NOT RUN | D1–D4 重开待批 2（超薄键盘补充一，ADR-0095）；[提案](../../docs/proposals/kyto-keyboard-clamshell.md) koine#500；PR 用 1/3；D6 含 MD-18、MD-25；[开工](../../progress/history/kyto/2026-11-18-e00-t04-start.md)、[批 1 停止](../../progress/history/kyto/2026-11-18-e00-t04-stop.md)、[翻盖变更](../../progress/history/kyto/2026-12-13-clamshell-amoled-plan-change.md) |
 | kyto/0.1/M00/T00 | COMPLETE | PASS | D1–D6 勾选；kyto #14（main `2736a16`）；PR 3/4；[开工](../../progress/history/kyto/2026-11-15-m00-t00-start.md)、[批 1](../../progress/history/kyto/2026-11-15-m00-t00-batch1.md)、[批 2](../../progress/history/kyto/2026-11-15-m00-t00-batch2.md)、[决策](../../progress/history/kyto/2026-11-15-m00-t00-decision.md)、[关闭](../../progress/history/kyto/2026-11-15-m00-t00-close.md) |
-| kyto/0.1/M00/T01 | IN PROGRESS | NOT RUN | D1、D2 勾选；[提案](../../docs/proposals/kyto-form-landscape.md) koine#1220；PR 用 4/6；D3 做 6.67″ 三套（ADR-0094）；[批 3](../../progress/history/kyto/2026-12-12-m00-t01-batch3.md)、[20:9 变更](../../progress/history/kyto/2026-12-12-form-20x9-svgs-plan-change.md)、[批 4](../../progress/history/kyto/2026-12-12-m00-t01-batch4.md) |
-| kyto/0.1/M00/T02 | PLANNED | NOT RUN | 未开工；翻盖形态；D1 所等的翻盖产品屏、翻盖键盘与电源三份提案都已合入（电源的软包补充 koine#598）；D3 的纸模由负责人或其指定的人制作；开工记录处置 ADR-0050 决策 5 与 kosmo 像素宽高比的输入 |
+| kyto/0.1/M00/T01 | BLOCKED | NOT RUN | D1、D2 勾选；[提案](../../docs/proposals/kyto-form-landscape.md) koine#1220；PR 用 4/6；TS-18 活动位顺让暂 BLOCKED（保留 6.67″ D3 口径，ADR-0094）；[批 4](../../progress/history/kyto/2026-12-12-m00-t01-batch4.md)、[批 5 停止](../../progress/history/kyto/2026-12-13-m00-t01-stop.md) |
+| kyto/0.1/M00/T02 | PLANNED | NOT RUN | 未开工；翻盖形态；D1 等原三份提案及 `E00/T03`、`E00/T04` 补充一（ADR-0095）合入；D3 纸模由负责人或其指定人制作；开工处置 ADR-0050 决策 5 与 kosmo 像素宽高比输入 |
 
 ## 待负责人决定
 
@@ -51,6 +51,7 @@
 | OD-M07 | 2026-12-12 | 横握屏新增窄边 AMOLED 补充三（≤3 个，可含至多 2 个 HDMI 输入模块，本任务合计至多 3 个非原生候选，预算 ≤5 PR）与两阶段显示演进（路线 A 原生 RP1 Video/eDPI Command Mode + `GPIO16 MIPI0_DSI_TE` 0.2 CM5IO 实测优先，路线 C `HDMI0` 0 增厚 `50×50×6.5 mm` 舱位兜底，路线 B2 `LIFCL-40` 备选）；`kyto/0.1/M00/T01` 重开 D1、D2 按统一 5 行 60 mm 键盘与补充三 AMOLED（7.0″ 16:9 主画＋6.67″ 20:9 变体对照）重画 v3 三形态（预算 ≤5 PR，先停等补充三合入）；取代草稿 `koine#1193`（第 166–177 批） | [ADR-0092](../../docs/decisions/0092-kyto-landscape-amoled-and-dsi-evolution.md)；[AMOLED 与 v3 形态计划变更记录](../../progress/history/kyto/2026-12-12-amoled-and-form-v3-plan-change.md) |
 | OD-M08 | 2026-12-12 | `kyto/0.1/E00/T00` 第三份补充候选上限放宽到 ≤6 个（第 180 批题 1 推荐按原有 3 个候选直接进级 1，负责人选放宽限制纳入所给型号作额外候选），保留 `TOH070XVT-02C`、`DFR1262`、`TOH548XVT-02C` 并增列宇锡 `YX070AMSHA01`、华御智能 7.0″、`DXQ667003-V0`（均原生 DSI，非原生上限不变）；仅对补充三局部放宽 R03 接受已归档 11 张本地截图及第 180 批核准的水印 PDF/`cp2-dfr1262` 套件页边界；增配 1 个中档级 0 审查代理，扩写复用 `s3-drafter`（第 180–181 批） | [ADR-0093](../../docs/decisions/0093-kyto-third-screen-supplement-count.md)；[补充三候选数计划变更记录](../../progress/history/kyto/2026-12-12-supplement3-count-plan-change.md) |
 | OD-M09 | 2026-12-12 | `kyto/0.1/M00/T01` 补绘 6.67″ 20:9 柔性 AMOLED 三张正式 1:1 A4 SVG 与既有 7.0″ 16:9 三张正式图同级入库，重开批 3 后 D1、D2 且预算由 ≤5 增为 ≤6 PR（0.1 总预算 46→47、1.5 倍线 69→70）；D3 纸模仅做 6.67″ 20:9 A/B/C 三套，本地 1:1 打印 PDF 于初稿跑通 3D 零干涉核验后导出（评审微调再刷新）；本变更与批 4 共配 8 个业务代理（第 184 批） | [ADR-0094](../../docs/decisions/0094-kyto-landscape-20x9-formal-svgs.md)；[6.67″ 20:9 正式图计划变更记录](../../progress/history/kyto/2026-12-12-form-20x9-svgs-plan-change.md) |
+| OD-M10 | 2026-12-13 | 翻盖屏放宽至 6.5–8.8″（两族重叠 6.5–7.3″），`kyto/0.1/E00/T03` 重开 D1–D4 增设 6.5–8.8″ AMOLED 补充一（≤5 个，非原生上限 1→2，两阶段显示演进与 `GPIO16 TE` 扩及翻盖，复用 `E00/T00` 补充三已审资料与 ADR-0093 局部 R03 放宽，预算 ≤3 PR）；经本地超薄键盘评估与三套 6.67″ 翻盖 v3 运动学预检复核，同步重开 `kyto/0.1/E00/T04` D1–D4 增设超薄翻盖键盘补充一（≤3 个：`Kailh PG1316S` 分立 USB/I²C 与 `Snaptron` 金属穹顶片阵列，预算 ≤3 PR）；`kyto/0.1/M00/T02` D1 定调 6.67″ 三套翻盖构型并另等两份新补充（0.1 总预算 47→49，1.5 倍线 70→73）；按 TS-18 暂记 `M00/T01` BLOCKED（保留全部图纸与折纸 PDF，`E00/T03` 补充一合入后自动解除）；本变更及两份补充全套批复上限 15 个业务代理（第 186–188 批） | [ADR-0095](../../docs/decisions/0095-kyto-clamshell-amoled-and-thin-keyboard.md)；[翻盖 AMOLED 与超薄键盘计划变更记录](../../progress/history/kyto/2026-12-13-clamshell-amoled-plan-change.md) |
 
 ## 发现登记
 
