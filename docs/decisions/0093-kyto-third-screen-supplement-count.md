@@ -15,7 +15,7 @@ basis: [progress/history/kyto/2026-12-12-amoled-and-form-v3-plan-change.md, prog
 - 日期：2026-12-12（America/Los_Angeles）；负责人的决定作于同日。
 - 编号：0093。写作时 main（`d88c56d7`）上最大的编号是 0092；本机各 worktree、本地分支与 origin 的分支中没有占用 0093 的草稿；开 PR 与合并前再查一次，先合并者取号。
 - 状态：已采纳（经负责人批准后合并）。决策 1、2、3（核心范围与两项确认）及决策 4 的代理增量为“负责人已定”，其中的规则例外边界、非原生计数与计划变更操作细则为“规则推出”（逐条标明）。
-- 后续变更：暂无。
+- 后续变更：2026-12-13 [ADR-0095](0095-kyto-clamshell-amoled-and-thin-keyboard.md) 扩展决策 3 中 11 张已归档淘宝截图及第 180 批核准出处边界的局部 R03 放宽，使其同样适用于 `kyto/0.1/E00/T03` 补充一复用的同一批 3 款额外 AMOLED 候选（一般 R03/R04 规则仍不变）。原文保留决策历史，正文不改。
 - 依据：`kyto/0.1/E00/T00` 批 4（第三份补充：5–7.3″ 窄边薄型 AMOLED）由 `s3-drafter` 在分支 `docs/kyto-e00-t00-screen-supplement3`（未开 PR）起草完毕，筛选出 3 个通过 R03 的公开候选（`Tailor Pixels TOH070XVT-02C`、`DFRobot DFR1262`、`Tailor Pixels TOH548XVT-02C`），占满 [ADR-0092](0092-kyto-landscape-amoled-and-dsi-evolution.md) 决策 1 的 `≤3` 个名额；同时，`s3-drafter` 提请确认三份公开 PDF 局部上游水印/声明页及 `DFR1262` 官方商店页套件级字段的引用边界。负责人于第 180、181 批作出决定（原话、选项与读法完整记在项目组工件目录 `kyto/0.1-line/decisions.md` 与 `kyto/0.1-line/owner-answers/owner-answers-kyto-180.json`、`181.json`，不入库）：
   - **第 180 批（候选方向与两项出处确认）**：
     - 题 1（补充三候选名单）：负责人未取推荐项（推荐项为按 `s3-drafter` 的 3 个候选直接进级 1），而是自由文本答复 **“放宽限制，取我给的型号作为额外候选”**（**不是推荐项**）。
