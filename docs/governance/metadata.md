@@ -624,7 +624,7 @@ ADR-0076 决策 1 的三类事实落到页与节（ADR-0080 决策 1）：
 
 负责人的回答只以回答文件为原文（负责人 2026-12-03 定，OD-D197 第 7 题的更正；2026-12-04 定现在就改，OD-D203 第 22 题）。格式是 2026-12-04 起各项目所用的过渡格式（项目组工件目录 `doc-governance-2026-11-17/koine-03/answer-files/format-interim.md`，SHA-256 以 `7d257e5c` 开头；OD-D204 第 1 题），键与含义不变，另加转换出的文件的出处（ADR-0080 决策 15）：
 
-- **何时、放在哪里。** 每次作答（一轮问题工具，或负责人在对话中说的一个决定）之后立即写一个文件，一次作答一个文件；放在本项目的项目组工件目录（不入库），文件名 `owner-answers-<回答号>.json`。回答号在项目内唯一，接各项目原有的序列：krepi 接 `owner-answers.md` 的项号（`krepi-<n>`），kyto 接 `decisions.md` 的批号（`kyto-<N>`），krino 接 `decisions.md` 的题号（`krino-<n>`；立项之前的第 1–40 题留在 `decisions.md`），kalyx、kosmo 写 `<项目键>-<UTC 时刻>`（如 `kalyx-20261204T0915Z`），koine 用这次作答登的 `OD-D` 号；转换出的文件照 `koine/0.3/C00/T05` 开工记录所写的回答号。
+- **何时、放在哪里。** 每次作答（一轮问题工具，或负责人在对话中说的一个决定）之后立即写一个文件，一次作答一个文件；放在本项目的项目组工件目录（不入库），文件名 `owner-answers-<回答号>.json`。回答号在项目内唯一，接各项目原有的序列：krepi 接 `owner-answers.md` 的项号（`krepi-<n>`），kyto 接 `decisions.md` 的批号（`kyto-<N>`），krino 接 `decisions.md` 的题号（`krino-<n>`；立项之前的第 1–40 题留在 `decisions.md`），kalyx、kosmo 写 `<项目键>-<UTC 时刻>`（如 `kalyx-20261204T0915Z`），koine 自 OD-D531 起同写 `koine-<UTC 时刻>`、此前用这次作答登的 `OD-D` 号（登不登号见 [koine 交付计划](../../plans/koine.md#任务行与执行)“负责人的回答”一条）；转换出的文件照 `koine/0.3/C00/T05` 开工记录所写的回答号。
 - **内容。** UTF-8 的 JSON 对象，键如下表：
 
 | 键 | 必填 | 值 |
