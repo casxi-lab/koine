@@ -1,7 +1,7 @@
 ---
 kind: maintenance
 date: 2026-12-13
-findings: [DD-〔新 2〕]
+findings: ["DD-〔新 2〕"]
 resolves: [OD-D521, OD-D475, OD-D517]
 ---
 
@@ -16,7 +16,7 @@ resolves: [OD-D521, OD-D475, OD-D517]
 
 - **OD-D521**（回答文件 `doc-governance-2026-11-17/koine-03/owner-answers-od-d519.json` 第 3 题，SHA-256 `898ec8886603df5a2aa32f0e92f3b0e7f4d27d7932d23f5860bec2fadada57f1`，`answered_before` 2026-12-13T10:18:27Z；题面导言同目录 `questions-od-d519.md`，SHA-256 `53b569b1b1622d066479ae8b06a2ecd9c1ddf9ed38bb3da960afe5293a67cc4d`）：问合并队列试运行怎样结束，选推荐项“现在结束，写维护记录”（另两项为“项目会话自写，复核 1”“再试几天”）。所选项原写同记录补登 OD-D517、OD-D383–OD-D386、OD-D264、OD-D354、OD-D501；照其后的 OD-D531、OD-D532，只补登照新规则要登的 OD-D475、OD-D517，其余由清理 PR 处理。
 - **OD-D475**（回答文件 `doc-governance-2026-11-17/koine-03/answer-files/format-fix-20261212/rewritten/owner-answers-od-d475.json`，SHA-256 `143dfdacc1c8ae29c956a6cc91b62ba545505737bcc7556cde3cbc85414811e7`，`answered_before` 2026-12-11T20:16:06Z；原件已改名 `koine-03/owner-answers-od-d475.v1.json`，SHA-256 `fd1edf13b2b09285dab0c24ec14d9b509c7e29832caa43a2777518109b09d3b9`，[进队命令的维护记录](2026-12-11-merge-queue-enqueue.md#问题)引的是它）：koine#1154 合并后问一题，批准把规则集 27544034 改为关 strict、加合并队列（MERGE，每组合 1 个，至多建 3 组，等 `check` 30 分钟），选推荐项“批准，现在照此写入”（另两项为“批准，等并行会话少时再写”“先不写”）；2026-12-11T20:16:15Z 写入并回读，试运行由此开始。
-- **OD-D517**（回答文件 `doc-governance-2026-11-17/koine-03/answer-files/format-fix-20261213/rewritten/owner-answers-od-d517.json`，SHA-256 `214a7e8826940914667a9f7f9e9f3a37b5854e06209fc4530baf218aec86da21`，`answered_before` 2026-12-13T03:34:49Z；原件 `koine-03/owner-answers-od-d517.json`，SHA-256 `3ce6e8c9c24edf05aef9e84c97c71a282211d713988ca63ad70bbbca342ca8ee`，由项目会话照 OD-D495 改名为 `.v1.json`）：heavy.sh 2.1.0 部署之后问一题，项目组 `AGENTS.md`“重任务”一节的“短任务”一条加不加回填与 `short-overrun` 的一句，选推荐项“加这一句”（另两项为“不改”“过几天再定”），已加。
+- **OD-D517**（回答文件 `doc-governance-2026-11-17/koine-03/answer-files/format-fix-20261213/rewritten/owner-answers-od-d517.json`，SHA-256 `214a7e8826940914667a9f7f9e9f3a37b5854e06209fc4530baf218aec86da21`，`answered_before` 2026-12-13T03:34:49Z；原件 `koine-03/owner-answers-od-d517.json`，SHA-256 `3ce6e8c9c24edf05aef9e84c97c71a282211d713988ca63ad70bbbca342ca8ee`，由项目会话照 OD-D495 改名为 `.v1.json`）：heavy.sh 2.1.0 部署之后问一题，项目组 `AGENTS.md`“重任务”一节的“短任务”一条加不加回填与 `short-overrun` 的一句，选推荐项“加这一句”（另两项为“不改”“过几天再定”），已加。重写件所在的目录加进台账代理的导入目录、旧文件改名，随 koine#1224 之后的重装一起做（回答文件 `doc-governance-2026-11-17/koine-03/owner-answers-koine-20261213T1903Z.json` 第 2 题，SHA-256 `ececf30a5ac0e2b6ea947bdcb6198495f92ecbe9b6073b5c8aea5b95a25d8083`，不登号）；做之前导入读到的只有格式不合的旧文件，OD-D517 的 T57 空着；它不是读不了的条目，镜像不停（`koine@da80469d:atlas/ledger/import/mirror.ts:48–55`）。
 
 三条都由本记录登进 [0.3 阶段状态](../../projects/koine-0.3.md#已决定)的“已决定”，不带任务：OD-D521 结束试运行、使新做法长期生效，OD-D475 是仓库设置，OD-D517 改项目组的规则，照 [交付计划](../../../plans/koine.md#任务行与执行)“负责人的回答”一条都登号。
 
@@ -32,12 +32,12 @@ resolves: [OD-D521, OD-D475, OD-D517]
 
 ## 改法
 
-| 位置（`koine@da80469d:`） | 删去 |
+| 位置 | 删去 |
 | --- | --- |
-| `plans/koine.md:107`“共享页面的改动” | 末句前的“规则集写入合并队列并回读之前照旧：开出之后把 main 合进分支、不强推，重跑检查再合并。” |
-| `plans/koine.md:109`“合并” | “规则集写入合并队列并回读之后，” |
-| `plans/koine-0.3.md:94` SC 第 5 条 | 括注末的“；规则集写入合并队列并回读之前照旧把 main 合进分支、重跑检查再合并” |
-| `CONTRIBUTING.md:132` CI 一段 | “规则集加合并队列之后，” |
+| `koine@da80469d:plans/koine.md:107`“共享页面的改动” | 末句前的“规则集写入合并队列并回读之前照旧：开出之后把 main 合进分支、不强推，重跑检查再合并。” |
+| `koine@da80469d:plans/koine.md:109`“合并” | “规则集写入合并队列并回读之后，” |
+| `koine@da80469d:plans/koine-0.3.md:94` SC 第 5 条 | 括注末的“；规则集写入合并队列并回读之前照旧把 main 合进分支、重跑检查再合并” |
+| `koine@da80469d:CONTRIBUTING.md:132` CI 一段 | “规则集加合并队列之后，” |
 
 四处即那份计划变更 :89 所列（“共享页面的改动”“合并”两条、SC 第 5 条与 `CONTRIBUTING.md` CI 一段），也与 OD-D521 题面所列相同。做法不变，仍以 `enqueuePullRequest` 进队。已合并的记录与 ADR-0076、ADR-0086 的注记只记当时，不改。
 

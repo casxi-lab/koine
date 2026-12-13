@@ -2,7 +2,7 @@
 kind: plan-change
 date: 2026-12-13
 baseline: [koine@da80469d]
-findings: [DD-〔新 1〕]
+findings: ["DD-〔新 1〕"]
 resolves: [OD-D531, OD-D533]
 ---
 
@@ -30,20 +30,20 @@ resolves: [OD-D531, OD-D533]
 
 ## 变更
 
-| 位置（`koine@da80469d:`） | 原文 | 改为 | 批准 |
+| 位置 | 原文 | 改为 | 批准 |
 | --- | --- | --- | --- |
-| `plans/koine.md:70` 编号表“待负责人决定” | 登记在状态页；编号跨版本接续 | 加“只登影响计划、范围、规则的回答”，链到下一行 | OD-D531 |
-| `plans/koine.md:102`“决策任务”之后 | — | 新加“负责人的回答”一条，作唯一的权威处：登号的三类与 TS-07 第 8 项、只留回答文件的一类，一次作答只给要登的题登号，兼有两类或拿不准的登号，回答号与 `number` 的写法，记录与 PR 正文怎样引不登号的回答 | OD-D531；细目、拿不准时登号与引法为设计定 |
-| `plans/koine.md:107`“共享页面的改动” | 只在冲突或要读 main 上后来的提交时把 main 合进分支 | 其后加“合进之后照‘审查’一条不另派核对” | OD-D533 |
-| `plans/koine.md:110`“审查” | 只写哪些 PR 派 1 名审查 | 加两条：合 main 之后不另派核对，会话只核冲突的解法与重算的读数，记录的读数写所据的提交、不写会随 main 失效的读数，main 前进后不改记录；核对者读 PR 上的 CI（`gh pr checks`，写运行号），只跑定向命令；冻结的判据另有要求的照判据（C01/T00 D1、SC 第 1 条） | OD-D533；读法与例子为设计定 |
-| `plans/koine-0.3.md:74`“决策用选择题” | 回答登记为 OD-D | 影响计划、范围、规则的回答登记为 OD-D，链交付计划 | OD-D531 |
-| `docs/governance/metadata.md:627` | koine 用这次作答登的 `OD-D` 号 | 自 OD-D531 起写 `koine-<UTC 时刻>`，此前照旧；登不登号链交付计划 | OD-D531 |
-| `tools/skills/koine-plan-change/SKILL.md:15`（第 7 步）、`tools/skills/koine-record/SKILL.md:43`（第 20 步） | — | 加半句：照本项目交付计划写明的登号范围，koine 链“负责人的回答” | OD-D531 |
-| `tools/skills/koine-review/SKILL.md:13`（第 4 步）、`tools/skills/koine-line/SKILL.md:69`（第 18 步） | — | 加一句、半句：koine 合 main 后不另派核对，核对者读 PR 上的 CI | OD-D533 |
-| `tools/archive-offload/README.md:234–235`、`:239`、`:342` 与 `SHA256SUMS` 中 README 一行 | 回答文件 “numbered OD-D”；例子 `"number": ["OD-..."]` | 以 koine 的回答号命名，批准本身不登号，例子 `"number": "-"`；散列随之更新 | OD-D531（改定 OD-D472 的“回答登 OD-D”） |
+| `koine@da80469d:plans/koine.md:70` 编号表“待负责人决定” | 登记在状态页；编号跨版本接续 | 加“只登影响计划、范围、规则的回答”，链到下一行 | OD-D531 |
+| `koine@da80469d:plans/koine.md:102`“决策任务”之后 | — | 新加“负责人的回答”一条，作唯一的权威处：登号的三类与 TS-07 第 8 项、只留回答文件的一类，一次作答只给要登的题登号，兼有两类或拿不准的登号，回答号与 `number` 的写法，记录与 PR 正文怎样引不登号的回答 | OD-D531；细目、拿不准时登号与引法为设计定 |
+| `koine@da80469d:plans/koine.md:107`“共享页面的改动” | 只在冲突或要读 main 上后来的提交时把 main 合进分支 | 其后加“合进之后照‘审查’一条不另派核对”；同一行的过渡句由维护记录删去 | OD-D533 |
+| `koine@da80469d:plans/koine.md:110`“审查” | 只写哪些 PR 派 1 名审查 | 加两条：合 main 之后不另派核对，会话只核冲突的解法与重算的读数，记录的读数写所据的提交、不写会随 main 失效的读数，main 前进后不改记录；核对者读 PR 上的 CI（`gh pr checks`，写运行号），只跑定向命令；冻结的判据另有要求的照判据（C01/T00 D1、SC 第 1 条） | OD-D533；读法与例子为设计定 |
+| `koine@da80469d:plans/koine-0.3.md:74`“决策用选择题” | 回答登记为 OD-D | 影响计划、范围、规则的回答登记为 OD-D，链交付计划 | OD-D531 |
+| `koine@da80469d:docs/governance/metadata.md:627` | koine 用这次作答登的 `OD-D` 号 | 自 OD-D531 起写 `koine-<UTC 时刻>`，此前照旧；登不登号链交付计划 | OD-D531 |
+| `koine@da80469d:tools/skills/koine-plan-change/SKILL.md:15`（第 7 步）、`koine@da80469d:tools/skills/koine-record/SKILL.md:43`（第 20 步） | — | 加半句：照本项目交付计划写明的登号范围，koine 链“负责人的回答” | OD-D531 |
+| `koine@da80469d:tools/skills/koine-review/SKILL.md:13`（第 4 步）、`koine@da80469d:tools/skills/koine-line/SKILL.md:69`（第 18 步） | — | 加一句、半句：koine 合 main 后不另派核对，核对者读 PR 上的 CI | OD-D533 |
+| `koine@da80469d:tools/archive-offload/README.md:234–235`、`:239`、`:342` 与 `SHA256SUMS` 中 README 一行 | 回答文件 “numbered OD-D”；例子 `"number": ["OD-..."]` | 以 koine 的回答号命名，批准本身不登号，例子 `"number": "-"`；散列随之更新 | OD-D531（改定 OD-D472 的“回答登 OD-D”） |
 | [0.3 阶段状态](../../projects/koine-0.3.md) | — | “已决定”加 OD-D531、OD-D533；发现登记加 DD-〔新 1〕；更新时间 | 规则推出 |
 
-不改的：`docs/governance/metadata.md:633`（`number` 读作作答时登的号）与 `:648`；`:412` 与 `docs/governance/tracking.md:37` 的已清的号由清理 PR 改；`docs/governance/metadata.md:586`（`verifying`，各项目通用）、`templates/batch-record.md:37`（共用模板）与 ADR-0084 决策 4；`tools/archive-offload/DEPLOY.md:190` 只写运营归属（OD-D472），没有登号的话。规则文字直接写出核对的做法，不引 OD-D327。
+不改的：`koine@da80469d:docs/governance/metadata.md:633`（`number` 读作作答时登的号）与 `:648`；`:412` 与 `koine@da80469d:docs/governance/tracking.md:37` 的已清的号由清理 PR 改；`koine@da80469d:docs/governance/metadata.md:586`（`verifying`，各项目通用）、`koine@da80469d:templates/batch-record.md:37`（共用模板）与 ADR-0084 决策 4；`koine@da80469d:tools/archive-offload/DEPLOY.md:190` 只写运营归属（OD-D472），没有登号的话。规则文字直接写出核对的做法，不引 OD-D327。
 
 ## 两类的界线
 
@@ -51,9 +51,9 @@ resolves: [OD-D531, OD-D533]
 
 ## 过渡
 
-- 自 OD-D531 作答（2026-12-13T10:46:12Z 之前）起照新写法：回答号 `koine-<UTC 时刻>`、文件名 `owner-answers-koine-<UTC 时刻>.json`（首份是 OD-D532 的 `koine-20261213T1054Z`）；`number` 列这次登的 OD-D 号，没有写 `-`；一次作答中有一题要登，只给该题登号。已有的 `owner-answers-koine-20261213T1903Z.json` 写了 `"number": []`，导入器读法与 `-` 相同（`koine@da80469d:atlas/ledger/import/answers.ts:288`），不重写。OD-D531 自己的文件仍是 `owner-answers-od-d531.json`。
-- 此前登的号（含已编号未登的 OD-D513–OD-D530）由清理 PR 照 OD-D532、OD-D534 处理；本 PR 不删任何“已决定”行，开着的 koine#1224–#1226 照原样合并。已合并的记录与 ADR 不改（`koine@da80469d:docs/governance/documents.md:98`）。
-- OD-D533 自作答起已用在 #1224–#1226 的复核上（项目组工件目录 `doc-governance-2026-11-17/koine-03/takeover-20261206/review-od-d533-addendum.md`，SHA-256 `85c13be9d8006191788605cdc70d886cc1cdd5384fceedec3acc5e706761cda8`）。
+- 自 OD-D531 作答（2026-12-13T10:46:12Z 之前）起照新写法：回答号 `koine-<UTC 时刻>`、文件名 `owner-answers-koine-<UTC 时刻>.json`（首份是 OD-D532 的 `koine-20261213T1054Z`）；`number` 列这次登的 OD-D 号，没有写 `-`；一次作答中有一题要登，只给该题登号。已有的 `doc-governance-2026-11-17/koine-03/owner-answers-koine-20261213T1903Z.json`（SHA-256 `ececf30a5ac0e2b6ea947bdcb6198495f92ecbe9b6073b5c8aea5b95a25d8083`）写了 `"number": []`，导入器读法与 `-` 相同（`koine@da80469d:atlas/ledger/import/answers.ts:288`），不重写。OD-D531 自己的文件仍是 `owner-answers-od-d531.json`。
+- 此前登的号（含已编号未登的 OD-D513–OD-D530）由清理 PR 照 OD-D532、OD-D534 处理；本 PR 不删任何“已决定”行，开着的 koine#1224、koine#1225、koine#1226 照原样合并。已合并的记录与 ADR 不改（`koine@da80469d:docs/governance/documents.md:98`）。
+- OD-D533 自作答起已用在 koine#1224、koine#1225、koine#1226 的复核上（项目组工件目录 `doc-governance-2026-11-17/koine-03/takeover-20261206/review-od-d533-addendum.md`，SHA-256 `85c13be9d8006191788605cdc70d886cc1cdd5384fceedec3acc5e706761cda8`）。
 - 以上过渡由项目会话定，负责人批准本 PR 时可改定。
 
 ## 对台账与导入的影响
