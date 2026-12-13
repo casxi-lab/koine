@@ -34,7 +34,7 @@ resolves: [OD-D510]
 | `short-overrun` | 改为每个 `--short` 任务都记，不论占哪种槽（:1492），带 `lane` 与 `backfill`。取舍：上界靠 short 任务守时，约定属于任务不属于槽，故队首 short 任务占普通槽的现有情形一并记；代价是事件多些 |
 | 日志与 `--status` | `admit` 加 `backfill`（当时队首票号）、`head_need`、`head_waited`；`release` 与 `short-overrun` 加 `backfill`；回填的租约目录多一个 `backfill` 文件（:1285；后来的 short 票凭它把这些槽算作队首的），`--status` 在该槽一行标 `[backfill behind L<seq>]`，`--json` 的 holders 带 `backfill` |
 | 版本 | 2.1.0（次版本：新增功能，票、租约、槽目录与 `heavy.conf` 的格式不变）。比较版本处：`inline_try` 只分租约锁空（2.0.0）与非空；`--status` 与事件的 `v` 只是打印 |
-| `README.md` | 版本与“Changes in 2.1.0”；Scheduling 的 Queue 去掉“no backfilling”，Short lane 改为“Short lane and backfill”（短槽、回填、上界），其余各节随改；新节“Upgrading from 2.0.1” |
+| `README.md` | 版本与“Changes in 2.1.0”；Scheduling 的 Queue 去掉“no backfilling”，Short lane 改为“Short lane and backfill”（短槽、回填、上界），另 7 节随改；新节“Upgrading from 2.0.1” |
 | `DEPLOY.md` | 改为从 2.0.1 换到 2.1.0：预检用 2.0.1 的三个 SHA-256，回退副本 `heavy-2.0.1.sh`，证据存工件目录 `deploy/`，冒烟作业也可经回填；回退与“Afterwards”同改（`AGENTS.md` 的建议见[后续](#后续)）；仍只写新文件再 `mv -f` |
 | 测试（`tests/test_heavy.sh`） | 新组 `t_backfill`（基本回填与 `--status`；队首能拿齐或是 `--front` 时不回填；short 票间的次序，含 Ctrl-Z 停住的先来者）、`t_backfill_guard`（等满后不再回填、已回填的不停并记 `short-overrun`；内存准入；队首 short 任务占普通槽超时也记）、`t_backfill_upgrade`（见[混合版本](#混合版本)，用 2.0.1 的逐字节副本 `tests/heavy-2.0.1.sh`）；`t_upgrade` 改读被测脚本的版本；闸门作业 `gatejob` 定各任务何时结束。复核 1 后加 `t_backfill_chain`、`t_backfill_edges`（见[审查](#审查)） |
 | `SHA256SUMS` | 照 DEPLOY 的命令重算（koine@`3f637768`）：heavy.sh `ed3c0a4b4799e5ed952a426d06c7c07cec5cab9139f826185685288134725fbc`，heavy.conf 不变，README.md `a5f3f2185b33931bb25c0381b096933a129d6ca4ab02de56b6d05830c07c0f83` |
@@ -86,7 +86,7 @@ resolves: [OD-D510]
 - 改正 1：改正者 1 名（未参与写作与复核），代码、测试、README 与 DEPLOY 改于 koine@`bc807ec3`，本记录改于其后；派单与写作派单同目录（`maint-heavy-short-backfill-fixer-prompt.md`，SHA-256 `7bd9477c…`），报告为工件目录 `fix-r1/fixer-report.md`。
 - 核对 1（看 koine@`a9cc2de2`）：不通过，中 1、低 2：`t_backfill_edges` 的 v1 等待者一段有竞态，五次运行败三次；上界“入队后 30 min”一句没算前一个队首传下的推迟；两处列保护时漏了新规则。中 1 的改法核过，p1 多等 4.00 s。报告为工件目录 `verifier/report.md`。
 - 改正 2：改正者 1 名，三条都采纳，改于 koine@`3f637768`：槽空出前停住 v1 等待者的 sleep 子进程，记下 `defer` 后才放它轮询，`defer` 另成一条；两条低照核对者的新句。`t_backfill_edges` 连跑 10 次、`t_backfill_chain` 3 次与全套（270/0）都过。派单同上目录（`maint-heavy-short-backfill-fixer2-prompt.md`，SHA-256 `dfb0f3bb…`），报告为工件目录 `fix-r2/fixer-report.md`。
-- 核对 2：〔待派〕
+- 核对 2（看 koine@`242d11d9`）：通过（有低级），低 1：[改法](#改法) 表中 README 一行的“其余各节随改”多说了未改的节。v1 等待者停住期间不轮询、仍算在跑，次序固定，逐点核过；`t_backfill_edges` 连跑 6 次、`t_backfill_chain` 3 次与全套（270/0）都过，关掉 v1 让位的变体 9/2。报告为工件目录 `verifier2/report.md`。
 
 ## 后续
 
