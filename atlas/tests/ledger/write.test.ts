@@ -3,21 +3,23 @@
 // (no 4), the stale expect (no 2), numbers (no 19–24), DD-203 (no 37), DD-207 (no 38) and the modes
 // and the offline cases (no 80–87). The ledger agent is the real one (ledger/agent/agent.ts) over the
 // in-memory server of agent-fixture.ts, asked in-process; the socket and its peer check run for real
-// in the DD-203 cases (native module).
+// in the DD-203 cases (native module). DD-337: the agent's user looked up as a name, and a native module
+// that cannot be loaded.
 
-import { execFileSync } from 'node:child_process';
+import { execFileSync, spawn } from 'node:child_process';
 import { createHash, generateKeyPairSync } from 'node:crypto';
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
 import net from 'node:net';
-import { tmpdir } from 'node:os';
+import { tmpdir, userInfo } from 'node:os';
 import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { afterEach, describe, expect, it } from 'vitest';
 import { Agent, type AgentDeps, type Answer } from '../../ledger/agent/agent.ts';
 import type { MainPages } from '../../ledger/agent/koine-main.ts';
 import { listen, loadPeercred, PEERCRED_PATH } from '../../ledger/agent/socket.ts';
 import { Store } from '../../ledger/agent/store.ts';
 import type { PlanAt } from '../../ledger/plan.ts';
-import { AgentUnreachable, ask, PeerMismatch } from '../../ledger/write/client.ts';
+import { AgentUnreachable, ask, NoSuchUser, PeerMismatch, uidOf } from '../../ledger/write/client.ts';
 import { draftOf, OTHER_COMMANDS, parseArgv, SESSION_KINDS } from '../../ledger/write/forms.ts';
 import type { Local } from '../../ledger/write/local.ts';
 import { run, worktreesOf } from '../../ledger/write/main.ts';
@@ -515,6 +517,77 @@ describe('DD-203: the socket\'s peer is the agent\'s user before anything is sen
     expect(code).toBe(4);
     expect(out.join('\n')).toMatch(/runs as uid [0-9]+, not the ledger agent's [0-9]+; disconnected, nothing was sent/);
     expect(got).toHaveLength(1);
+  });
+});
+
+describe('DD-337: the agent\'s user and the native module, where the tool and the rollback take them', () => {
+  /** `uidOf(user)` in a process of its own (tsx), with `env`: what it printed and what reached its standard error. */
+  function uidIn(dir: string, user: string, env: Record<string, string> = {}): Promise<{ status: number | null; stdout: string; stderr: string }> {
+    const script = path.join(dir, 'uid.ts');
+    writeFileSync(script, [
+      `import { uidOf } from ${JSON.stringify(new URL('../../ledger/write/client.ts', import.meta.url).href)};`,
+      'try {',
+      '  process.stdout.write(String(uidOf(process.env.DD337_USER ?? "")));',
+      '} catch (e) {',
+      '  process.stdout.write(`${(e as Error).constructor.name}: ${(e as Error).message}`);',
+      '}',
+    ].join('\n'));
+    const tsx = fileURLToPath(new URL('../../node_modules/.bin/tsx', import.meta.url));
+    return new Promise((resolve, reject) => {
+      const child = spawn(tsx, [script], { env: { ...process.env, DD337_USER: user, ...env }, stdio: ['ignore', 'pipe', 'pipe'] });
+      let stdout = '';
+      let stderr = '';
+      child.stdout.setEncoding('utf8').on('data', (x: string) => (stdout += x));
+      child.stderr.setEncoding('utf8').on('data', (x: string) => (stderr += x));
+      child.on('error', reject);
+      child.on('close', status => resolve({ status, stdout, stderr }));
+    });
+  }
+
+  it('a user is looked up as a name (`id -u -- <user>`), never as an option of id; a uid or a usage error, and id\'s own error stays in', { timeout: 60_000 }, async () => {
+    // `id -u -n` prints the user's name (a NaN uid, so every check failed), `id -u --` this user's uid
+    expect(() => uidOf('-n')).toThrow(NoSuchUser);
+    expect(() => uidOf('--')).toThrow(NoSuchUser);
+    expect(uidOf(userInfo().username)).toBe(process.getuid!());
+    expect(uidOf('root')).toBe(0);
+    const s = setup();
+    for (const user of ['-n', '--']) {
+      const r = await tool(s, withKoine(s, ['task.resume', A, '--basis', 'b']), { env: { ATLAS_LEDGER_AGENT_USER: user } });
+      expect(r.code, r.text).toBe(2);
+      expect(r.err).toContain(`ledger:write: no user ${user}`);
+    }
+    // In a process of its own: what id says of an option it does not know is not passed on.
+    const d = realpathSync(mkdtempSync(path.join(tmpdir(), 'lu-')));
+    dirs.push(d);
+    const x = await uidIn(d, '-x');
+    expect(x.stderr).toBe('');
+    expect(x.stdout).toBe('NoSuchUser: no user -x');
+    // An id that answers what is not a uid (found first on PATH): no uid, a usage error.
+    mkdirSync(path.join(d, 'bin'));
+    writeFileSync(path.join(d, 'bin', 'id'), '#!/bin/sh\necho not-a-uid\n', { mode: 0o755 });
+    const odd = await uidIn(d, 'root', { PATH: `${path.join(d, 'bin')}:${process.env.PATH ?? ''}` });
+    expect(odd.stderr).toBe('');
+    expect(odd.stdout).toBe('NoSuchUser: no uid for user root: id answered "not-a-uid"');
+  });
+
+  it('the native module that cannot be loaded (not built): a usage error, exit 2, that says how to build it; no stack, nothing sent', async () => {
+    const s = setup();
+    const missing = path.join(s.root, 'not-built', 'peercred.node');
+    for (const write of [false, true]) {
+      const asked: unknown[] = [];
+      const err: string[] = [];
+      const code = await run({
+        argv: withKoine(s, ['task.resume', A, '--basis', 'b', ...(write ? ['--write'] : [])]), cwd: s.koine, now: () => '2026-12-07T12:00:00Z', out: () => undefined, err: l => err.push(l),
+        env: { ATLAS_SESSION_LABEL: 'x', ATLAS_LEDGER_SOCKET: path.join(s.root, 'sock'), ATLAS_LEDGER_AGENT_USER: String(process.getuid!()) }, local: async () => s.local,
+        ask: async (_o, request) => (asked.push(request), { ok: true, outcomes: [], rejected: [] }),
+        // the default, loadPeercred(PEERCRED_PATH), where nothing is built
+        readPeer: () => loadPeercred(missing),
+      });
+      expect(code, err.join('\n')).toBe(2);
+      expect(err.join('\n')).toMatch(/^ledger:write: the native module atlas\/native\/peercred cannot be loaded \(.*peercred\.node.*\): build it with `npm run -s native:build` in atlas\/; nothing was sent$/);
+      expect(err.join('\n')).not.toMatch(/\n\s+at /);
+      expect(asked).toEqual([]);
+    }
   });
 });
 

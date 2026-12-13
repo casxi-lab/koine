@@ -4,24 +4,47 @@
 // is disconnected and nothing is sent (DD-203; OD-D289 question 3; inventory no 37). A socket that
 // does not answer is `AgentUnreachable`: the tool reports why and writes nothing (OD-D290 question 3;
 // inventory no 81). The rollback's second step (ledger/rollback/main.ts) asks the agent through this
-// client too, with the same agent's user (DD-335).
+// client too, with the same agent's user (DD-335). Both take the agent's user and the native module
+// here (DD-337): a name is looked up as a name, and a module that cannot be loaded is reported as such.
 
 import { execFileSync } from 'node:child_process';
 import net from 'node:net';
 import type { Answer } from '../agent/agent.ts';
-import { peerOf, type ReadPeer } from '../agent/socket.ts';
+import { loadPeercred, PEERCRED_PATH, peerOf, type ReadPeer } from '../agent/socket.ts';
 
 export class AgentUnreachable extends Error {}
 export class PeerMismatch extends Error {}
-/** `--agent-user` names no user. */
+/** `--agent-user` names no user, or id gives no uid for it. */
 export class NoSuchUser extends Error {}
+/** atlas/native/peercred cannot be loaded: not built in this checkout, or built for another Node (DD-337). */
+export class NativeUnavailable extends Error {}
 
-/** A user name's uid (`id -u`). */
+/**
+ * A user name's uid: `id -u -- <user>`, so that a name starting with `-` is a name and not an option of id
+ * (DD-337). What id answers must be a whole number, and what it writes on its standard error is not passed on.
+ */
 export function uidOf(user: string): number {
+  let out: string;
   try {
-    return Number(execFileSync('id', ['-u', user], { encoding: 'utf8' }).trim());
+    out = execFileSync('id', ['-u', '--', user], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] }).trim();
   } catch {
     throw new NoSuchUser(`no user ${user}`);
+  }
+  if (!/^[0-9]+$/.test(out)) throw new NoSuchUser(`no uid for user ${user}: id answered ${JSON.stringify(out)}`);
+  return Number(out);
+}
+
+/**
+ * The reading of a connection's peer, from `load` (atlas/native/peercred at PEERCRED_PATH by default). A module
+ * that cannot be loaded is `NativeUnavailable`, whose message says how to build it; the writing tool and the
+ * rollback exit with a usage error then, and send nothing (DD-337).
+ */
+export function peerReading(load: () => ReadPeer = () => loadPeercred(PEERCRED_PATH)): ReadPeer {
+  try {
+    return load();
+  } catch (e) {
+    const why = (e instanceof Error ? e.message : String(e)).split('\n')[0];
+    throw new NativeUnavailable(`the native module atlas/native/peercred cannot be loaded (${why}): build it with \`npm run -s native:build\` in atlas/; nothing was sent`);
   }
 }
 

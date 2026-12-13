@@ -2113,9 +2113,14 @@ and every answer says what waits and what was refused when posted later.
   reported. The actor is
   `--session` (`project` by default), `--label` (or `ATLAS_SESSION_LABEL`) and `--role proof`.
 - The socket. `--socket` (`ATLAS_LEDGER_SOCKET`) and `--agent-user` (`ATLAS_LEDGER_AGENT_USER`, a user
-  name or uid). Right after connecting, before a byte is sent, the tool reads the peer's credentials
-  with the native module and disconnects unless the peer runs as the agent's user (DD-203; exit 4);
-  the rollback's second step asks through the same client, `client.ts` (Rollback, below; DD-335).
+  name or uid; a name is looked up with `id -u -- <user>`, so one that starts with `-` is a name, and
+  a name of no user, or one id gives no whole number for, is a usage error, without what id writes on
+  its standard error; DD-337). Right after connecting, before a byte is sent, the tool reads the peer's
+  credentials with the native module and disconnects unless the peer runs as the agent's user (DD-203;
+  exit 4); the rollback's second step asks through the same client, `client.ts` (Rollback, below;
+  DD-335). The native module is loaded before anything is sent: one that cannot be loaded (not built
+  in the checkout, or built for another Node) is a usage error (exit 2) that says to run
+  `npm run -s native:build` (DD-337).
   An agent that does not answer is reported with the reason; nothing is written (exit 3) and the
   preview is judged locally (`local.ts`): the agent's own code, in memory, on the events of
   `origin/ledger` in the checkout and the pages of its `origin/main`, against a server never reached;
@@ -2149,10 +2154,11 @@ and every answer says what waits and what was refused when posted later.
   in no snapshot). The trial of D5 wrote a start, a batch open, a stop, a finding, a decision answer
   (after its question) and two leases this way; the batch open warned (DD-207) only because no
   merged record gives that batch's criteria yet.
-- Exit: 0 done, 1 refused (or a collision), 2 usage, 3 the agent unreachable, 4 the peer is not the
-  agent's user. Tests: `tests/ledger/write.test.ts` (each command previewed, written and refused, the
-  drafts, the stale expect, the numbers and the two precedents of `id verify`, the socket's peer, the
-  modes and the offline cases) and `test-service.test.ts` (the tool on the test service, its server
+- Exit: 0 done, 1 refused (or a collision), 2 usage (also the native module that cannot be loaded), 3
+  the agent unreachable, 4 the peer is not the agent's user. Tests: `tests/ledger/write.test.ts` (each
+  command previewed, written and refused, the drafts, the stale expect, the numbers and the two
+  precedents of `id verify`, the socket's peer, the agent's user looked up and the native module not
+  built, the modes and the offline cases) and `test-service.test.ts` (the tool on the test service, its server
   stopped and continued).
 
 ### Active slots and the next step
@@ -3043,14 +3049,18 @@ npm run -s ledger:rollback -- --project <key> --submit <agent socket> --agent-us
   exits 3; correct the floor line in another pull request, then run step 2 again. It asks the agent
   through the writing tool's client (`ledger/write/client.ts`; DD-335), with the writing tool's option
   for the agent's user: `--agent-user` (else `ATLAS_LEDGER_AGENT_USER`; a user name or uid; without
-  either, or a name of no user, a usage error). Right after connecting, before a byte is sent, it reads
-  the peer's credentials with the native module (built in the checkout) and disconnects unless the peer
-  runs as that user; a peer that cannot be read is disconnected too (exit 4). When the rollback was
-  written and the voids were not, the message says so. Exit codes: 0, 2 usage, 3 the row, the export,
-  the floor line, or the agent refuses or does not answer, 4 the socket's peer is not the agent's user.
+  either, or a name of no user, a usage error; looked up as the writing tool does, DD-337). Before it
+  reads anything, it loads the native module (built in the checkout): one that cannot be loaded is a
+  usage error (exit 2) that says to run `npm run -s native:build` (DD-337). Right after connecting,
+  before a byte is sent, it reads the peer's credentials with it and disconnects unless the peer runs
+  as that user; a peer that cannot be read is disconnected too (exit 4). When the rollback was written
+  and the voids were not, the message says so. Exit codes: 0, 2 usage (also the native module that
+  cannot be loaded), 3 the row, the export, the floor line, or the agent refuses or does not answer, 4
+  the socket's peer is not the agent's user.
 
 Tests: `tests/ledger/rollback.test.ts` (the five samples rendered back, the command, the floor and the
-voids, the socket's peer of step 2 and a failure after the rollback was written, the records, the
+voids, the socket's peer of step 2, a failure after the rollback was written and the native module not
+built, the records, the
 findings and decisions after the cutover, the ADR numbers),
 `tests/ledger/test-service.test.ts` (no 128: on the test service, `--fetch 1` so
 the agent reads the merged rollback within a second, the voids reach main's T58).

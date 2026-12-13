@@ -32,10 +32,13 @@
 // lower than the export's, or none (a lease after the first step): that is exit 3. It asks the agent through the
 // writing tool's client (ledger/write/client.ts; DD-335): right after connecting, before a byte is sent, the socket's
 // peer must run as the agent's user, --agent-user (else ATLAS_LEDGER_AGENT_USER; a user name or uid), as for
-// `ledger:write`; another peer, or one that cannot be read, is disconnected and sent nothing (exit 4).
+// `ledger:write`; another peer, or one that cannot be read, is disconnected and sent nothing (exit 4). The agent's
+// user and the native module are taken as the writing tool takes them (client.ts; DD-337): the module is loaded before
+// anything is read, and one that cannot be loaded is a usage error that says how to build it.
 //
-// Prints one JSON line. Exit codes: 0 done, 2 usage, 3 the repository, the row, the export, the floor line, or the
-// agent refuses or does not answer, 4 the socket's peer is not the agent's user.
+// Prints one JSON line. Exit codes: 0 done, 2 usage (also when the native module cannot be loaded), 3 the repository,
+// the row, the export, the floor line, or the agent refuses or does not answer, 4 the socket's peer is not the agent's
+// user.
 
 import { execFileSync } from 'node:child_process';
 import { mkdirSync, writeFileSync } from 'node:fs';
@@ -48,14 +51,14 @@ import { factsIndex, ledgerFacts } from '../../shared/ledger/facts.ts';
 import { nextSteps, type NextStepsFn } from '../../shared/ledger/next.ts';
 import { replay, type LedgerEvent } from '../../shared/ledger/projection.ts';
 import type { LedgerSpec } from '../../shared/ledger/spec.ts';
-import { loadPeercred, PEERCRED_PATH, type ReadPeer } from '../agent/socket.ts';
+import type { ReadPeer } from '../agent/socket.ts';
 import { BranchError, loadBranch } from '../export/branch.ts';
 import { tableSpecOf } from '../import/read.ts';
 import { GitTree } from '../import/tree.ts';
 import { AddOrder, PlanCache, readPlan } from '../plan.ts';
 import { adrConcludes, readHead, readRecord } from '../reconcile/records.ts';
 import { ledgerSpec } from '../spec-json.ts';
-import { AgentUnreachable, agentUidOf, ask, NoSuchUser, PeerMismatch } from '../write/client.ts';
+import { AgentUnreachable, agentUidOf, ask, NativeUnavailable, NoSuchUser, peerReading, PeerMismatch } from '../write/client.ts';
 import { lowerFloors, overviewRow, pageFloors, rolledBackRow, rollbackFloors, rollbackPages, statusPage, voidDrafts } from './rollback.ts';
 
 const ATLAS = fileURLToPath(new URL('../../', import.meta.url));
@@ -214,7 +217,7 @@ export interface SubmitOptions {
   socket: string;
   /** The uid the ledger agent runs as: the only peer a request goes to (DD-335; ledger/write/client.ts). */
   agentUid: number;
-  /** The peer's credentials (atlas/native/peercred, loaded from PEERCRED_PATH before the first request when not given). */
+  /** The peer's credentials (atlas/native/peercred, loaded before the first request when not given; `NativeUnavailable` when it cannot be). */
   readPeer?: ReadPeer;
   commit: string;
   ledger?: string;
@@ -238,7 +241,7 @@ export async function submit(o: SubmitOptions): Promise<{ rollback?: Record<stri
   if (low.length) throw new RollbackError(`${page} at HEAD gives a floor lower than the ledger's (${low.join('、')}): correct its floor line in another pull request, then submit again`);
   const actor = { session: 'project', label: o.label ?? 'ledger:rollback' };
   // the writing tool's client: the socket's peer is the agent's user before a byte is sent (DD-335)
-  const client = { socket: o.socket, agentUid: o.agentUid, readPeer: o.readPeer ?? loadPeercred(PEERCRED_PATH) };
+  const client = { socket: o.socket, agentUid: o.agentUid, readPeer: o.readPeer ?? peerReading() };
   let rollback: Record<string, unknown> | undefined;
   /** One request; a failure of the client says what this run wrote before it. */
   const send = async (request: Record<string, unknown>): Promise<Record<string, unknown>> => {
@@ -291,6 +294,7 @@ export async function rollback(argv: readonly string[], next?: NextStepsFn, env:
   }
   // the agent's user, as for ledger:write (DD-335): the option, else the environment; a user name or uid
   let agentUid = -1;
+  let readPeer: ReadPeer | undefined;
   if (values.submit !== undefined) {
     const user = values['agent-user'] ?? env.ATLAS_LEDGER_AGENT_USER;
     let why = user ? undefined : '--submit needs --agent-user (ATLAS_LEDGER_AGENT_USER): the ledger agent\'s user, checked on the socket';
@@ -304,11 +308,19 @@ export async function rollback(argv: readonly string[], next?: NextStepsFn, env:
       console.error(`${why}\n${USAGE}`);
       return 2;
     }
+    // the native module, before anything is read: one that cannot be loaded is a usage error (DD-337)
+    try {
+      readPeer = peerReading();
+    } catch (e) {
+      if (!(e instanceof NativeUnavailable)) throw e;
+      console.error(`ledger:rollback: ${e.message}`);
+      return 2;
+    }
   }
   const repo = path.resolve(values.repo ?? path.join(ATLAS, '..'));
   try {
     if (values.submit !== undefined) {
-      const r = await submit({ repo, project: values.project!, socket: values.submit, agentUid, commit: values.commit!, ...(values.ledger ? { ledger: values.ledger } : {}) });
+      const r = await submit({ repo, project: values.project!, socket: values.submit, agentUid, ...(readPeer ? { readPeer } : {}), commit: values.commit!, ...(values.ledger ? { ledger: values.ledger } : {}) });
       console.log(JSON.stringify({ project: values.project, ...r }));
       return 0;
     }

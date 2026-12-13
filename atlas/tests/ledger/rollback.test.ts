@@ -5,13 +5,14 @@
 // rebased to the root, backticks) and the floor line are taken out; the floor is the largest number the ledger ever
 // leased, voided included, and the second step writes nothing while the page gives a lower one; the records merged from
 // the cutover on are linked from its status page. Review 1's M-3 to M-6 (koine/0.3/A05/T02 batch 3). The second step
-// asks the agent only once the socket's peer reads as the agent's user, through the writing tool's client (DD-335).
+// asks the agent only once the socket's peer reads as the agent's user, through the writing tool's client (DD-335),
+// and with a native module that cannot be loaded it is a usage error that sends nothing (DD-337).
 
 import { existsSync, mkdtempSync, readFileSync } from 'node:fs';
 import net from 'node:net';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { reachedDocuments } from '../../extractor/sources/documents.ts';
 import { PEERCRED_PATH } from '../../ledger/agent/socket.ts';
 import { linkFacts } from '../../extractor/sources/links.ts';
@@ -24,6 +25,16 @@ import { replay } from '../../shared/ledger/projection.ts';
 import type { EventDraft } from '../lib/ledger-branch.ts';
 import { spec } from './agent-fixture.ts';
 import { pointerPage, ReadRepo, STAGES, tracking } from './fixture-read.ts';
+
+/**
+ * Where `loadPeercred` loads the native module from: where it is asked, or, while a case sets `missing` (DD-337), a
+ * path where nothing is built, as in a checkout that never ran `npm run -s native:build`.
+ */
+const native = vi.hoisted(() => ({ missing: undefined as string | undefined }));
+vi.mock('../../ledger/agent/socket.ts', async importOriginal => {
+  const real = await importOriginal<typeof import('../../ledger/agent/socket.ts')>();
+  return { ...real, loadPeercred: (file: string) => real.loadPeercred(native.missing ?? file) };
+});
 
 const LIMIT = { timeout: 300_000 };
 const repos: ReadRepo[] = [];
@@ -305,6 +316,25 @@ describe('DD-335: the second step sends only to the agent\'s user, as the writin
       const first = await submit({ ...o, readPeer: () => ({ uid: uid + 1, gid: 0, pid: 1 }) }).catch((e: unknown) => e);
       expect((first as Error).message).not.toMatch(/the rollback was written/);
     } finally {
+      await agent.close();
+    }
+  });
+
+  it('DD-337: the native module that cannot be loaded (not built): a usage error, exit 2, that says how to build it; no stack, nothing sent', LIMIT, async () => {
+    const r = await rolledBack();
+    const agent = await standIn(r.dir);
+    const errors: string[] = [];
+    const said = vi.spyOn(console, 'error').mockImplementation((...a: unknown[]) => void errors.push(a.join(' ')));
+    native.missing = path.join(r.dir, 'not-built', 'peercred.node');
+    try {
+      const args = ['--project', 'koine', '--repo', r.work, '--submit', agent.sock, '--agent-user', String(process.getuid!()), '--commit', 'c'.repeat(40)];
+      expect(await rollback(args, undefined, {})).toBe(2);
+      expect(errors.join('\n')).toMatch(/^ledger:rollback: the native module atlas\/native\/peercred cannot be loaded \(.*peercred\.node.*\): build it with `npm run -s native:build` in atlas\/; nothing was sent$/);
+      expect(errors.join('\n')).not.toMatch(/\n\s+at /);
+      expect(agent.seen).toEqual([]);
+    } finally {
+      native.missing = undefined;
+      said.mockRestore();
       await agent.close();
     }
   });
