@@ -16,7 +16,7 @@ basis: [progress/history/kyto/2026-12-13-clamshell-amoled-plan-change.md]
 
 # ADR-0095：kyto 翻盖屏放宽到 6.5–8.8″、新增 AMOLED 与超薄键盘补充并定调翻盖三形态
 
-- 日期：2026-12-13（America/Los_Angeles）；负责人的决定作于同日（第 186、187、188 批）。
+- 日期：2026-12-13（America/Los_Angeles）；负责人的决定作于同日。
 - 编号：0095。写作时 main（`da80469d`）上最大编号为 0094；本机各 worktree、本地分支与 origin 的分支中没有占用 0095 的草稿；开 PR 与合并前再查一次，先合并者取号。
 - 状态：已采纳（经负责人批准后合并）。决策 1–4 的核心范围、两份补充设置与三套翻盖造型方向为“负责人已定”，其中的两族重叠区间读法、补充候选上限细节、局部 R03 边界、预算增幅、TS-18 活动位顺让与跨项目边界为“规则推出”（逐条标明）；决策 5 为“规则推出”。
 - 后续变更：暂无。
@@ -28,10 +28,11 @@ basis: [progress/history/kyto/2026-12-13-clamshell-amoled-plan-change.md]
   - **第 187 批（2026-12-13，自由文本）**：
     - 负责人复看三套概念图、超薄键盘评估（确认 `Kailh PG1316S / CPG1316S01D02` 与定制穹顶片可把键盘总叠高从 Choc V1 的 `~12.1 mm` 压至 `5.0 mm` / `3.2 mm`，令 Clamshell-A/B/C 三套构型全面落地）及 v3 严谨版 1:1 工程预检图（含 Clamshell-A 闭合/张开侧视图 `+4.65 mm` 阶梯后凸台与三套 0°–125°/120° 2D SAT 铰链运动学校验），自由文本答复 **“好的，可以按你说的做吧”**，正式确认按提纲在 `koine#1218` 合并后提交本 ADR，同步重开 `E00/T03` 补充一与 `E00/T04` 补充一并更新 `M00/T02` D1。
   - **第 188 批（2026-12-13，2 题均取推荐项）**：
-    - 题 1（`/swarm` 代理预算，对应 MD-33 与 ADR-0091）：一次批齐上限 **15 个中档业务代理**（`ADR-0095` 级 0 独立审查 1 个 + `E00/T03` 补充一上限 7 个 + `E00/T04` 补充一上限 7 个；级 1 首轮无 major 时自动省去第 2 轮），待 `koine#1218` 合入后顺次推进。
+    - 题 1（代理预算，对应 MD-33 与 ADR-0091）：一次批齐上限 **15 个业务代理**（`ADR-0095` 级 0 独立审查 1 个 + `E00/T03` 补充一上限 7 个 + `E00/T04` 补充一上限 7 个；级 1 首轮无 major 时自动省去第 2 轮），待 `koine#1218` 合入后顺次推进。
     - 题 2（`M00/T01` TS-18 活动位顺让）：同意随 `ADR-0095` 按 TS-18 暂记 `M00/T01` BLOCKED（保留全部已勾 D1–D2、6 张正式 SVG 与本地折纸 PDF；`E00/T03` 补充一合入释放活动位后即自动解除）。
 - 关系：
-  - **修订 [ADR-0039](0039-kyto-form-families-and-cm5-platform.md)** 决策 1 中翻盖的屏幕尺寸（`7–8.8″` → `6.5–8.8″`，决策 1）与决策 9 中翻盖屏的非原生候选上限（`1` → `2`，决策 2），并**再改变 [ADR-0039](0039-kyto-form-families-and-cm5-platform.md)** 决策 9、11 中“每份屏/键盘提案 ≤3 个候选”在 `kyto/0.1/E00/T03` 与 `kyto/0.1/E00/T04` 的读法（决策 2、3）；正文不改，页首“后续变更”注记随本 PR 加入。
+  - **修订 [ADR-0039](0039-kyto-form-families-and-cm5-platform.md)** 决策 1 中翻盖的屏幕尺寸（`7–8.8″` → `6.5–8.8″`，决策 1）与决策 9 中翻盖屏的非原生候选上限（`1` → `2`，决策 2）；正文不改，页首“后续变更”注记随本 PR 加入。
+  - **改变 [ADR-0039](0039-kyto-form-families-and-cm5-platform.md)** 决策 9、11 中“每份屏/键盘提案 ≤3 个候选”在 `kyto/0.1/E00/T03` 与 `kyto/0.1/E00/T04` 的读法（决策 2、3），正文不改。
   - **修订 [ADR-0061](0061-kyto-landscape-screen-range.md)** 决策 2 中两族屏档的重叠区间（`7.0–7.3″` → `6.5–7.3″`，决策 1）；正文不改，页首“后续变更”注记随本 PR 加入。
   - **补充 [ADR-0092](0092-kyto-landscape-amoled-and-dsi-evolution.md)** 决策 2、3 并履行其复核条件第 4 条（翻盖屏亦放宽非原生上限、引入 AMOLED 补充并将两阶段显示演进覆盖翻盖，决策 2）；正文不改，页首“后续变更”注记随本 PR 加入。
   - **扩展 [ADR-0093](0093-kyto-third-screen-supplement-count.md)** 决策 3 中仅限 11 张已归档淘宝截图与第 180 批核准出处边界的局部 R03 放宽，使其同样适用于 `kyto/0.1/E00/T03` 补充一复用的同一批 3 款额外 AMOLED 候选（决策 2）；正文不改，页首“后续变更”注记随本 PR 加入。
@@ -45,7 +46,7 @@ basis: [progress/history/kyto/2026-12-13-clamshell-amoled-plan-change.md]
 2. 已合入的 [翻盖屏比较提案](../proposals/kyto-screen-clamshell.md)（`koine#498`，批 1）仅列 3 款 7.0″ TFT-LCD（厚 `6.25–15 mm`），且唯一的非原生名额已由桥接候选 `NHD-7.0 + SN65DSI83` 占用；已合入的 [横握屏比较提案](../proposals/kyto-screen-landscape.md) 补充三（`koine#1205`）与 [横握形态提案](../proposals/kyto-form-landscape.md) 批 4（`koine#1220`）已过级 1 审查，验证了 6.67″ `20:9` 柔性 AMOLED（`DXQ667003-V0` / `DFR1262`）与 7.0″ `16:9` 刚性 AMOLED 的机械与接口特性。
 3. 负责人要求开启翻盖线并优先选用 6.67″ `20:9` 柔性 AMOLED；本地超薄键盘评估（`kyto/0.1-m00-t02/precheck/clamshell-thin-keyboard-eval.md`，不入库）与三套 6.67″ 翻盖 3D 零干涉 + 0°–125°/120° 运动学 1:1 预检证实：
    - 既有 [翻盖键盘比较提案](../proposals/kyto-keyboard-clamshell.md)（`koine#500`，批 1）中 `Kailh Choc V1` 总叠高约 `12.1 mm`（15 mm 键距），`MNT Pocket Reform` 模组宽 `194.4 × 114.3 mm`，均使 6.67″ 翻盖明显偏厚或偏宽；
-   - `E00/T04` 批 1 当年已在盘保存官方规格书 `pg1316-ds`（`CPG1316S01D02-data-sheet.pdf`，高 `1.60 ± 0.05 mm`、全行程 `1.80 ± 0.2 mm`、导通 `1.3 ± 0.3 mm`、20M 次同模板寿命）的 **`Kailh PG1316S`** 超薄笔记本剪刀脚开关，2026-12 已在多家公开渠道（Beekeeb、Modulo Industries、Keycapsss、Holykeebs 及 JLCPCB `C42372112`，含配套 PG1316S 键帽）可查价与存档，含 PCB 与键帽总叠高仅 `~5.0 mm`（比 Choc V1 直省 `7.1 mm`）；而 `E00/T01` 补充一已过级 1 审查的 **`Snaptron` 金属穹顶片 + 定制面膜**（不开模，总叠高 `~3.2–3.5 mm`）亦可直接引入翻盖作极致超薄对照。
+   - `E00/T04` 批 1 时已在盘保存官方规格书 `pg1316-ds`（`CPG1316S01D02-data-sheet.pdf`，高 `1.60 ± 0.05 mm`、全行程 `1.80 ± 0.2 mm`、导通 `1.3 ± 0.3 mm`、20M 次同模板寿命）的 **`Kailh PG1316S`** 超薄笔记本剪刀脚开关，2026-12 已在多家公开渠道（Beekeeb、Modulo Industries、Keycapsss、Holykeebs 及 JLCPCB `C42372112`，含配套 PG1316S 键帽）可查价与存档，含 PCB 与键帽总叠高仅 `~5.0 mm`（比 Choc V1 直省 `7.1 mm`）；而 `E00/T01` 补充一已过级 1 审查的 **`Snaptron` 金属穹顶片 + 定制面膜**（不开模，总叠高 `~3.2–3.5 mm`）亦可直接引入翻盖作极致超薄对照。
 4. 现有 `kyto/0.1/E00/T03` 与 `E00/T04` 均在批 1 完成后因 D5 等翻盖形态 ADR 而记 `BLOCKED`；按 `ADR-0039` 决策 10 与 TS-06，放宽翻盖屏范围、放宽翻盖非原生上限、为 `E00/T03` 与 `E00/T04` 各增设补充一并更新 `M00/T02` D1 须经本 ADR 与计划变更同一 PR 合入。
 
 ## 决策
@@ -130,5 +131,5 @@ basis: [progress/history/kyto/2026-12-13-clamshell-amoled-plan-change.md]
   - `ADR-0039`、`ADR-0061`、`ADR-0092`、`ADR-0093` 页首“后续变更”注记；
   - [kyto 交付计划](../../plans/kyto.md)（用语）、[接口清单](../architecture/interfaces.md)（尚待决策一行）、[kyto 0.1 阶段计划](../../plans/kyto-0.1.md) 与 [kyto 0.1 状态](../../progress/projects/kyto-0.1.md)；
   - [计划变更记录](../../progress/history/kyto/2026-12-13-clamshell-amoled-plan-change.md) 与 [`kyto/0.1/M00/T01` 批 5 TS-18 停止记录](../../progress/history/kyto/2026-12-13-m00-t01-stop.md)。
-- 审查：级 0（1 轮、1 个独立视角，按第 188 批经 swarm 派中档 `gemini-4-neon-high` 独立审查），报告与处置存项目组工件目录 `kyto/0.1-m00-t02/adr-0095-plan-change/reviews/`，结论写入计划变更记录 YAML `reviews:` 与 PR 描述。
+- 审查：级 0（1 轮、1 个独立视角），报告与处置存项目组工件目录 `kyto/0.1-m00-t02/adr-0095-plan-change/reviews/`，结论写入计划变更记录 YAML `reviews:` 与 PR 描述。
 - 合入后：依次推进 `kyto/0.1/E00/T03` 批 2（AMOLED 补充一）与 `kyto/0.1/E00/T04` 批 2（超薄键盘补充一）；`E00/T03` 补充一合入记 D5 BLOCKED 后自动释放活动位解除 `M00/T01` TS-18 暂停；两份补充均合入后即开启 `kyto/0.1/M00/T02` 翻盖形态开工记录与批 1。
