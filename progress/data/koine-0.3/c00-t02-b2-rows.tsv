@@ -1,0 +1,85 @@
+list	no	criterion	subject	field	class	disposition	written	location	note
+difflist	123	D4	docs/proposals/kyto-cad-tools.md	decided_by	c	header-right	ADR-0048	docs/proposals/kyto-cad-tools.md:7	kyto 判定，头不改（ADR-0047 只改设计工具的 CI runner、授权试跑与重开选型，没有选定工具链组合；M00/T00 D5 的选型决定只有 ADR-0048）；head 上差异清单仍以 c 列出；出处见候选表“提案头”
+difflist	124	D4	docs/proposals/kyto-power.md	decided_by	c	header-right	-	docs/proposals/kyto-power.md:7	kyto 判定，头不改（ADR-0050 只把该提案的 P10 作 DWC2 设备口的依据，不是 E00/T02 的电源选型决定，E00/T02 仍 BLOCKED）；head 上差异清单仍以 c 列出；出处见候选表“提案头”
+difflist	125	D4	docs/proposals/kyto-prototype-budget.md	decided_by	c	header-right	ADR-0041	docs/proposals/kyto-prototype-budget.md:4	kyto 判定，头不改（该提案照 ADR-0041 决策 15 起草，决定的依据是 ADR-0041）；head 上差异清单仍以 c 列出；出处见候选表“提案头”
+difflist	126	D3	kyto/0.1/H00/T00	预算	a	written	M，≤4 PR	plans/kyto-0.1.md:80	首子句照 T02，只把规模之后的“；”改为“，”，上限与单位照原文
+difflist	127	D3	kyto/0.1/H00/T01	预算	a	written	M，≤3 PR	plans/kyto-0.1.md:81	首子句照 T02，只把规模之后的“；”改为“，”，上限与单位照原文
+difflist	128	D3	kyto/0.1/H00/T02	预算	a	written	M，≤4 PR	plans/kyto-0.1.md:82	首子句照 T02，只把规模之后的“；”改为“，”，上限与单位照原文
+difflist	129	D3	kyto/0.1/H00/T03	预算	a	written	M，≤3 PR	plans/kyto-0.1.md:83	首子句照 T02，只把规模之后的“；”改为“，”，上限与单位照原文
+difflist	130	D3	kyto/0.1/H01/T00	预算	a	written	M，≤2 PR	plans/kyto-0.1.md:95	首子句照 T02，只把规模之后的“；”改为“，”，上限与单位照原文
+difflist	131	D3	kyto/0.1/H01/T01	预算	a	written	M，≤2 PR	plans/kyto-0.1.md:96	首子句照 T02，只把规模之后的“；”改为“，”，上限与单位照原文
+difflist	132	D3	kyto/0.1/E00/T00	预算	a	written	M，≤5 PR	plans/kyto-0.1.md:108	首子句照 T02，只把规模之后的“；”改为“，”，上限与单位照原文；冻结的上限 ≤4，koine#1197（koine@d88c56d7）改为 ≤5，照 main 写，不改回
+difflist	133	D3	kyto/0.1/E00/T01	预算	a	written	M，≤3 PR	plans/kyto-0.1.md:109	首子句照 T02，只把规模之后的“；”改为“，”，上限与单位照原文
+difflist	134	D3	kyto/0.1/E00/T02	预算	a	written	M，≤4 PR	plans/kyto-0.1.md:110	首子句照 T02，只把规模之后的“；”改为“，”，上限与单位照原文
+difflist	135	D3	kyto/0.1/E00/T03	预算	a	written	M，≤2 PR	plans/kyto-0.1.md:111	首子句照 T02，只把规模之后的“；”改为“，”，上限与单位照原文
+difflist	136	D3	kyto/0.1/E00/T04	预算	a	written	M，≤2 PR	plans/kyto-0.1.md:112	首子句照 T02，只把规模之后的“；”改为“，”，上限与单位照原文
+difflist	137	D3	kyto/0.1/M00/T00	预算	a	written	M，≤4 PR	plans/kyto-0.1.md:124	首子句照 T02，只把规模之后的“；”改为“，”，上限与单位照原文
+difflist	138	D3	kyto/0.1/M00/T01	预算	a	written	M，≤6 PR	plans/kyto-0.1.md:125	首子句照 T02，只把规模之后的“；”改为“，”，上限与单位照原文；冻结的上限 ≤4，koine#1197（koine@d88c56d7）改为 ≤5，koine#1217（koine@cd589dd0）再改为 ≤6，照 main 写，不改回
+difflist	139	D3	kyto/0.1/M00/T02	预算	a	written	M，≤3 PR	plans/kyto-0.1.md:126	首子句照 T02，只把规模之后的“；”改为“，”，上限与单位照原文
+difflist	140	D3	kyto@0.1 P0	P 项	a	written	P0：（表前的列表）	plans/kyto-0.1.md:138	P0 照原文移到推进队列表前的列表（T04，ADR-0079 决策 7），表头不变；P0 的文字照 main（koine#1197、koine#1203、koine#1217 各加一项）
+difflist	141	D3	kyto@0.1 P1	P 项	a	written	P1：（表前的列表）	plans/kyto-0.1.md:139	P1 照原文移到推进队列表前的列表（T04，ADR-0079 决策 7），表头不变
+difflist	142	D3	kyto/0.1/E00/T00#D5	前提	b	written	前提 krepi/0.1/F01/T04#D4;前提 kyto/0.1/M00/T01#D4	plans/kyto-0.1.md:58	照写四列（b-prereq）：前提格只列引用（集合同 value），关系写 前提，旧两格与“未满足时”整句移入新的“未满足时”（“同上”展开）；head 上差异清单仍以 b 列出（旧读法读不出新格）
+difflist	143	D3	kyto/0.1/E00/T01#D5	前提	b	written	前提 krepi/0.1/F01/T04#D4;前提 kyto/0.1/M00/T01#D4	plans/kyto-0.1.md:59	照写四列（b-prereq）：前提格只列引用（集合同 value），关系写 前提，旧两格与“未满足时”整句移入新的“未满足时”（“同上”展开）；head 上差异清单仍以 b 列出（旧读法读不出新格）
+difflist	144	D3	kyto/0.1/E00/T02#D5	前提	b	written	前提 kyto/0.1/M00/T01#D4;前提 kyto/0.1/M00/T02#D4	plans/kyto-0.1.md:62	照写四列（b-prereq）：前提格只列引用（集合同 value），关系写 前提，旧两格与“未满足时”整句移入新的“未满足时”（“同上”展开）；head 上差异清单仍以 b 列出（旧读法读不出新格）
+difflist	145	D3	kyto/0.1/E00/T03#D5	前提	b	written	前提 krepi/0.1/F01/T04#D4;前提 kyto/0.1/M00/T02#D4	plans/kyto-0.1.md:60	照写四列（b-prereq）：前提格只列引用（集合同 value），关系写 前提，旧两格与“未满足时”整句移入新的“未满足时”（“同上”展开）；head 上差异清单仍以 b 列出（旧读法读不出新格）
+difflist	146	D3	kyto/0.1/E00/T04#D5	前提	b	written	前提 krepi/0.1/F01/T04#D4;前提 kyto/0.1/M00/T02#D4	plans/kyto-0.1.md:61	照写四列（b-prereq）：前提格只列引用（集合同 value），关系写 前提，旧两格与“未满足时”整句移入新的“未满足时”（“同上”展开）；head 上差异清单仍以 b 列出（旧读法读不出新格）
+difflist	147	D3	kyto/0.1/M00/T01#D1	前提	b	written	前提 kyto/0.1/E00/T00#D4;前提 kyto/0.1/E00/T01#D4;前提 kyto/0.1/E00/T02#D4	plans/kyto-0.1.md:63	照写四列（b-prereq）：前提格只列引用（集合同 value），关系写 前提，旧两格与“未满足时”整句移入新的“未满足时”（“同上”展开）；head 上差异清单仍以 b 列出（旧读法读不出新格）；该行照 main（koine#1197 加了第三份补充一句）
+difflist	148	D3	kyto/0.1/M00/T02#D1	前提	b	written	前提 kyto/0.1/E00/T02#D4;前提 kyto/0.1/E00/T03#D4;前提 kyto/0.1/E00/T04#D4	plans/kyto-0.1.md:64	照写四列（b-prereq）：前提格只列引用（集合同 value），关系写 前提，旧两格与“未满足时”整句移入新的“未满足时”（“同上”展开）；head 上差异清单仍以 b 列出（旧读法读不出新格）
+inventory	1	D3	plans/kyto-0.1.md	page	-	removed from UNMIGRATED_PAGES	-	plans/kyto-0.1.md:1	本批改写（D3），同 PR 从过渡常量删去；整页全判 31 → 0
+inventory	2	D3	plans/kyto.md	page	-	role added	-	plans/kyto.md:1	不在过渡常量；“判据级前提”“线数”“决策的等待”三条与护栏 9 改写（no 18–21），“活动位数”一条之后加“角色”一条（no 23）；版本表的“同上”不在任务行内，不改（开工记录的低级观察）
+inventory	4	D3	推进队列表头	structure	-	structure	-	plans/kyto-0.1.md:141	表头不变（0.1 不设预留行，ADR-0079 决策 9）；P0、P1 移到表前的列表（:138–:139）
+inventory	5	D3	依赖	sentence	-	rewritten	-	plans/kyto-0.1.md:54	改写，所在行与盘点的位置对上；候选表有改写后的整行，待 kyto 确认
+inventory	6	D3	依赖	sentence	-	unchanged	-	plans/kyto-0.1.md:58	前提表的一行：原“未满足时”一句（含“离开活动位”）逐字在新“未满足时”中
+inventory	7	D3	依赖	sentence	-	unchanged	-	plans/kyto-0.1.md:63	前提表的一行：原“未满足时”一句（含“离开活动位”）逐字在新“未满足时”中；基准是 main（该行经 koine@d88c56d7 改过）
+inventory	8	D3	依赖	sentence	-	unchanged	-	plans/kyto-0.1.md:66	逐字相同
+inventory	9	D3	kyto/0.1/E00 两族产品屏、键盘与电源的比较与选型	sentence	-	rewritten	-	plans/kyto-0.1.md:100	改写，所在行与盘点的位置对上；候选表有改写后的整行，待 kyto 确认；基准是 main（该行经 koine@d88c56d7 改过）
+inventory	10	D3	kyto/0.1/M00 工具与结构草模	sentence	-	rewritten	-	plans/kyto-0.1.md:116	改写，所在行与盘点的位置对上；候选表有改写后的整行，待 kyto 确认
+inventory	11	D3	推进队列	sentence	-	rewritten	-	plans/kyto-0.1.md:130	改写，所在行与盘点的位置对上；候选表有改写后的整行，待 kyto 确认
+inventory	12	D3	推进队列	sentence	-	rewritten	-	plans/kyto-0.1.md:132	改写，所在行与盘点的位置对上；候选表有改写后的整行，待 kyto 确认
+inventory	13	D3	推进队列	sentence	-	rewritten	-	plans/kyto-0.1.md:134	改写，所在行与盘点的位置对上；候选表有改写后的整行，待 kyto 确认
+inventory	14	D3	推进队列	sentence	-	unchanged	-	plans/kyto-0.1.md:138	P0 一行原样移到表前的列表，“不占活动位”照旧；基准是 main（该行经 koine@cd589dd0,88b19b97,d88c56d7 改过）
+inventory	15	D3	kyto 交付计划	sentence	-	unchanged	-	plans/kyto.md:3	逐字相同
+inventory	16	D3	任务行与执行	sentence	-	unchanged	-	plans/kyto.md:137	逐字相同
+inventory	17	D3	任务行与执行	sentence	-	unchanged	-	plans/kyto.md:144	逐字相同
+inventory	18	D3	任务行与执行	sentence	-	rewritten	-	plans/kyto.md:148	改写，所在行与盘点的位置对上；候选表有改写后的整行，待 kyto 确认
+inventory	19	D3	任务行与执行	sentence	-	rewritten	-	plans/kyto.md:149	改写，所在行与盘点的位置对上；候选表有改写后的整行，待 kyto 确认
+inventory	20	D3	任务行与执行	sentence	-	rewritten	-	plans/kyto.md:151	改写，所在行与盘点的位置对上；候选表有改写后的整行，待 kyto 确认
+inventory	21	D3	护栏	sentence	-	rewritten	-	plans/kyto.md:172	改写，所在行与盘点的位置对上；候选表有改写后的整行，待 kyto 确认
+inventory	22	D4	kyto	project-row	-	checked	进行;IN PROGRESS;2026-11-08;—;kyto	progress/README.md:12	只核对：与 koine#1116（koine@b0a5c84d）所写、开工提交上的一行逐字相同，各值同盘点所列；本批不改
+inventory	23	D4	角色	role	-	written	无（[ADR-0079](../docs/decisions/0079-koine-plan-page-columns.md) 决策 6）。	plans/kyto.md:150	ADR-0079 决策 6：kyto 写“角色：无”，在改写后的 no 19 一行之后；同 plans/koine.md 的写法；不计入 D4 的分母（counted 为否）
+inventory	24	D4	kyto-cad-tools.md	proposal	-	header-right	status=decided;task=kyto/0.1/M00/T00;batch=1;criteria=[D1, D2, D3];decided_by=[ADR-0048]	docs/proposals/kyto-cad-tools.md:1	差异清单 no 123（decided_by，c）：kyto 判定头不改（候选表“提案头”）
+inventory	25	D4	kyto-form-landscape.md	proposal	-	unchanged	status=open;task=kyto/0.1/M00/T01;batch=2;criteria=[D1, D2]	docs/proposals/kyto-form-landscape.md:1	差异清单没有行，头不改；头的 batch 在开工之后由 koine#1174 改为 2（批 1 已记），koine#1211（2026-12-13T00:50:41Z 合并为 koine@6836aa62，本批基点之后）再改为 3，只是 current 变了，不进分母（冻结的 current 为 status=open;task=kyto/0.1/M00/T01;batch=1;criteria=[D1, D2]）
+inventory	26	D4	kyto-keyboard-clamshell.md	proposal	-	unchanged	status=open;task=kyto/0.1/E00/T04;batch=1;criteria=[D1, D2, D3]	docs/proposals/kyto-keyboard-clamshell.md:1	差异清单没有行，头不改
+inventory	27	D4	kyto-keyboard-landscape.md	proposal	-	unchanged	status=open;task=kyto/0.1/E00/T01;batch=1;criteria=[D1, D2, D3]	docs/proposals/kyto-keyboard-landscape.md:1	差异清单没有行，头不改
+inventory	28	D4	kyto-power.md	proposal	-	header-right	status=open;task=kyto/0.1/E00/T02;batch=1;criteria=[D1, D2, D3]	docs/proposals/kyto-power.md:1	差异清单 no 124（decided_by，c）：kyto 判定头不改（候选表“提案头”）
+inventory	29	D4	kyto-prototype-budget.md	proposal	-	header-right	status=decided;decided_by=[ADR-0041]	docs/proposals/kyto-prototype-budget.md:1	差异清单 no 125（decided_by，c）：kyto 判定头不改（候选表“提案头”）
+inventory	30	D4	kyto-screen-clamshell.md	proposal	-	unchanged	status=open;task=kyto/0.1/E00/T03;batch=1;criteria=[D1, D2, D3]	docs/proposals/kyto-screen-clamshell.md:1	差异清单没有行，头不改
+inventory	31	D4	kyto-screen-landscape.md	proposal	-	unchanged	status=open;task=kyto/0.1/E00/T00;batch=1;criteria=[D1, D2, D3]	docs/proposals/kyto-screen-landscape.md:1	差异清单没有行，头不改；koine#1205 只改正文，头不变
+inventory	317	D4	kyto 2（后半）	consult	-	written	-	plans/kyto-0.1.md:138	照写：P0、P1 移到表前的列表；D4 计入（counted 为是）
+inventory	318	D4	kyto 3 第 2 点	consult	-	written	-	plans/kyto-0.1.md:56	照写：前提表加关系列，7 行都写 前提；D4 计入（counted 为是）
+inventory	319	D4	kyto 3 第 3 点	consult	-	written	-	plans/kyto-0.1.md:56	照写：前提表的“同上”展开为各行的值；D4 计入（counted 为是）
+inventory	320	D4	kyto 3 第 6 点	consult	-	written	-	plans/kyto-0.1.md:54	照写：:54、交付计划“判据级前提”与护栏 9 的“写在判据里”改为写在前提表；D4 计入（counted 为是）
+inventory	322	D4	kyto 批 2 第 3 点	consult	-	written	-	plans/kyto.md:149	照写：“活动位数”一条写进实验台与要负责人动手的批同时只开一个；D4 计入（counted 为是）
+inventory	330	D3	前提表表头	structure	-	structure	| 等待的判据 | 前提 | 关系 | 未满足时 |	plans/kyto-0.1.md:56	表头改为 T06 的迁移后表头，表仍在 ## 依赖 一节；导言第 54 行见 no 5
+inventory	331	D3	kyto/0.1/E00/T00#D5	prereq-row	-	written	krepi/0.1/F01/T04#D4;kyto/0.1/M00/T01#D4	plans/kyto-0.1.md:58	见差异清单 no 142；未满足时为候选，待 kyto 确认
+inventory	332	D3	kyto/0.1/E00/T01#D5	prereq-row	-	written	krepi/0.1/F01/T04#D4;kyto/0.1/M00/T01#D4	plans/kyto-0.1.md:59	见差异清单 no 143；未满足时为候选，待 kyto 确认
+inventory	333	D3	kyto/0.1/E00/T03#D5	prereq-row	-	written	krepi/0.1/F01/T04#D4;kyto/0.1/M00/T02#D4	plans/kyto-0.1.md:60	见差异清单 no 145；未满足时为候选，待 kyto 确认
+inventory	334	D3	kyto/0.1/E00/T04#D5	prereq-row	-	written	krepi/0.1/F01/T04#D4;kyto/0.1/M00/T02#D4	plans/kyto-0.1.md:61	见差异清单 no 146；未满足时为候选，待 kyto 确认
+inventory	335	D3	kyto/0.1/E00/T02#D5	prereq-row	-	written	kyto/0.1/M00/T01#D4;kyto/0.1/M00/T02#D4	plans/kyto-0.1.md:62	见差异清单 no 144；未满足时为候选，待 kyto 确认
+inventory	336	D3	kyto/0.1/M00/T01#D1	prereq-row	-	written	kyto/0.1/E00/T00#D4;kyto/0.1/E00/T01#D4;kyto/0.1/E00/T02#D4	plans/kyto-0.1.md:63	见差异清单 no 147；未满足时为候选，待 kyto 确认；该行照 main（koine@d88c56d7）
+inventory	337	D3	kyto/0.1/M00/T02#D1	prereq-row	-	written	kyto/0.1/E00/T02#D4;kyto/0.1/E00/T03#D4;kyto/0.1/E00/T04#D4	plans/kyto-0.1.md:64	见差异清单 no 148；未满足时为候选，待 kyto 确认
+inventory	338	D3	判据中的前提句	criteria-prereq	-	unchanged	-	plans/kyto-0.1.md:108	DD-302：七句前提句照旧不改（任务行与判据的改动为 0）；:108 的判据文字在 main 上经 koine#1197、koine#1203 改过，本批不碰
+inventory	339	D3	线数（ADR-0041 决策 13）	scope-text	-	rewritten	-	plans/kyto-target-scope.md:1020	OD-D445：照 ADR-0079 决策 15 改读；该页的三格的表不动、常量留到批 3；候选表有改写后的整行，待 kyto 确认
+inventory	340	-	DD-168	finding	-	none	-	progress/projects/koine-0.2.md:158	kyto 的提案 8 份中 3 份的 decided_by 有 c 行（no 123–125），kyto 判定三份头都不改；0.2 状态页不改，其余承接者照旧
+inventory	342	-	DD-293	finding	-	none	-	progress/projects/koine-0.3.md:472	不适用：14 个预算格原文都带 ≤，迁移后不由 a 变为 c（head 上 14 行都消失）
+inventory	343	-	MD-39	finding	-	none	-	progress/projects/kyto-0.1.md:99	纳入（OD-D445）：目标全集 :1020 本批改读（no 339）；MD-39 由 kyto 自己处置，koine 不改 kyto 的状态页
+outside	o1	-	progress/history/kyto/2026-12-11-m00-t01-batch2.md	prs	c	header-right	-	progress/history/kyto/2026-12-11-m00-t01-batch2.md:8	批 1 记作 o1（P1，header-right），本批不改
+outside	o2	-	progress/history/kyto/2026-12-12-amoled-and-form-v3-plan-change.md	task	b	none	-	progress/history/kyto/2026-12-12-amoled-and-form-v3-plan-change.md:11	批 1 记作 o2（b，none），本批不改
+outside	o3	-	progress/history/kyto/2026-12-12-amoled-and-form-v3-plan-change.md	baseline	b	none	-	progress/history/kyto/2026-12-12-amoled-and-form-v3-plan-change.md:11	批 1 记作 o3（b，none），本批不改
+outside	o4	-	progress/history/kyto/2026-12-12-m00-t01-stop.md	prs	b	none	-	progress/history/kyto/2026-12-12-m00-t01-stop.md:7	批 1 记作 o4（b，none），本批不改
+outside	o5	-	progress/history/kyto/2026-12-12-m00-t01-stop.md	budget_used	b	none	-	progress/history/kyto/2026-12-12-m00-t01-stop.md:7	批 1 记作 o5（b，none），本批不改
+outside	o6	-	progress/history/kyto/2026-12-12-supplement3-count-plan-change.md	prs	b	none	-	progress/history/kyto/2026-12-12-supplement3-count-plan-change.md:10	批 1 记录正文记下（koine#1203 合并后多的 1 行，b，读出加入它的 koine#1203），未进批 1 附表；不动
+outside	o7	-	progress/history/kyto/2026-12-12-e00-t00-stop.md	prs	c	header-right	-	progress/history/kyto/2026-12-12-e00-t00-stop.md:8	冻结清单以外，koine#1209 新加（koine@883d7fc0）；判法 P2，同批 1 附表 no 107（P2）；casxi-build#414: P2 (2026-11-14-e00-t00-stop.md); casxi-build#617: P2 (2026-11-22-e00-t00-batch2.md); casxi-build#817: P2 (2026-12-02-e00-t00-stop.md)；头对，回填 0，转 kyto 确认
+outside	o8	-	progress/history/kyto/2026-12-12-e00-t00-stop.md	artifacts	c	header-right	-	progress/history/kyto/2026-12-12-e00-t00-stop.md:12	冻结清单以外，koine#1209 新加（koine@883d7fc0）；判法 A5，同批 1 附表 no 108（A5）；casxi-build:progress/data/kyto-0.1/README.md: A5 (changed by koine#1209)；头对，回填 0，转 kyto 确认
+outside	o9	-	progress/history/kyto/2026-12-12-m00-t01-batch3.md	prs	c	header-right	-	progress/history/kyto/2026-12-12-m00-t01-batch3.md:8	冻结清单以外，koine#1213 新加（koine@4d19de13）；判法 P1，同批 1 附表 o1（P1）；casxi-build#1213: P1 (the PR that added this record)；头对，回填 0，转 kyto 确认
+outside	o10	-	progress/history/kyto/2026-12-12-m00-t01-batch4.md	prs	c	header-right	-	progress/history/kyto/2026-12-12-m00-t01-batch4.md:8	冻结清单以外，koine#1222 新加（koine@575f2765）；判法 P1，同批 1 附表 o1（P1）；casxi-build#1222: P1 (the PR that added this record)；头对，回填 0，转 kyto 确认
