@@ -2,7 +2,7 @@
 kind: plan-change
 date: 2026-12-13
 baseline: [koine@da80469d]
-findings: ["DD-〔新 1〕"]
+findings: [DD-348]
 resolves: [OD-D531, OD-D533]
 ---
 
@@ -41,7 +41,7 @@ resolves: [OD-D531, OD-D533]
 | `koine@da80469d:tools/skills/koine-plan-change/SKILL.md:15`（第 7 步）、`koine@da80469d:tools/skills/koine-record/SKILL.md:43`（第 20 步） | — | 加半句：照本项目交付计划写明的登号范围，koine 链“负责人的回答” | OD-D531 |
 | `koine@da80469d:tools/skills/koine-review/SKILL.md:13`（第 4 步）、`koine@da80469d:tools/skills/koine-line/SKILL.md:69`（第 18 步） | — | 加一句、半句：koine 合 main 后不另派核对，核对者读 PR 上的 CI | OD-D533 |
 | `koine@da80469d:tools/archive-offload/README.md:234–235`、`:239`、`:342` 与 `SHA256SUMS` 中 README 一行 | 回答文件 “numbered OD-D”；例子 `"number": ["OD-..."]` | 以 koine 的回答号命名，批准本身不登号，例子 `"number": "-"`；散列随之更新 | OD-D531（改定 OD-D472 的“回答登 OD-D”） |
-| [0.3 阶段状态](../../projects/koine-0.3.md) | — | “已决定”加 OD-D531、OD-D533；发现登记加 DD-〔新 1〕；更新时间 | 规则推出 |
+| [0.3 阶段状态](../../projects/koine-0.3.md) | — | “已决定”加 OD-D531、OD-D533；发现登记加 DD-348；更新时间 | 规则推出 |
 
 不改的：`koine@da80469d:docs/governance/metadata.md:633`（`number` 读作作答时登的号）与 `:648`；`:412` 与 `koine@da80469d:docs/governance/tracking.md:37` 的已清的号由清理 PR 改；`koine@da80469d:docs/governance/metadata.md:586`（`verifying`，各项目通用）、`koine@da80469d:templates/batch-record.md:37`（共用模板）与 ADR-0084 决策 4；`koine@da80469d:tools/archive-offload/DEPLOY.md:190` 只写运营归属（OD-D472），没有登号的话。规则文字直接写出核对的做法，不引 OD-D327。
 
@@ -64,7 +64,7 @@ resolves: [OD-D531, OD-D533]
 
 ## 发现
 
-- DD-〔新 1〕（中）：`hasDecisionBasis` 不认 koine 的回答号形状（`koine@da80469d:atlas/shared/ledger/guards.ts:439–454`），见状态页的发现登记。
+- DD-348（中）：`hasDecisionBasis` 不认 koine 的回答号形状（`koine@da80469d:atlas/shared/ledger/guards.ts:439–454`），见状态页的发现登记。
 
 ## 旧新对照
 
