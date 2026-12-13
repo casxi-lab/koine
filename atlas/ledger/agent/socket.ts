@@ -23,11 +23,12 @@
 // request over 4 MiB is answered `too-large`, and nothing more is handed to the agent's reading or kept
 // (DD-334): the stream is paused, and what Node still buffers goes with the connection. Once a request
 // line is read, the agent's reading is taken off the connection and what it read is dropped before
-// the request is handled (DD-336). Every answer of a request, `too-large` and `bad-request` too, is
-// followed by the close of its connection a second after the answer is flushed (ANSWER_CLOSE_MS), not
-// at once, so that a peer still writing its request (the writing tool sends it in one write) reads the
-// answer first; a peer that writes on, or reads its answer and goes quiet without ending (half-open),
-// is closed all the same (DD-334, DD-336). A peer that ends first closes the connection earlier.
+// the request is handled (DD-336). Every answer of a request, `too-large` and `bad-request` too, and
+// every refusal, is followed by the close of its connection a second after it is flushed
+// (ANSWER_CLOSE_MS), not at once, so that a peer still writing its request (the writing tool sends it
+// in one write) reads the answer first; a peer that writes on, or reads its answer and goes quiet
+// without ending (half-open), is closed all the same (DD-334, DD-336, DD-341). A peer that ends first
+// closes the connection earlier.
 
 import { chmodSync, lstatSync, unlinkSync } from 'node:fs';
 import { createRequire } from 'node:module';
@@ -85,12 +86,26 @@ export interface SocketOptions {
 const MAX_REQUEST = 4 << 20;
 
 /**
- * How long after an answer is flushed its connection is closed, unless the peer closed it first (DD-334,
- * DD-336). The answer already sits in the peer's socket buffer then; a peer that reads, even one still
- * writing its request, takes it in milliseconds (tens on a loaded machine). Until the close, nothing is
- * read past the paused stream's own buffer, and the request's buffer is already dropped.
+ * How long after an answer or a refusal is flushed its connection is closed, unless the peer closed it
+ * first (DD-334, DD-336, DD-341). The answer already sits in the peer's socket buffer then; a peer that
+ * reads, even one still writing its request, takes it in milliseconds (tens on a loaded machine). Until
+ * the close, nothing is read past the paused stream's own buffer, and the request's buffer is already
+ * dropped; after a refusal, what is read is discarded.
  */
 export const ANSWER_CLOSE_MS = 1000;
+
+/**
+ * Write the one line and end, then close the connection ANSWER_CLOSE_MS after it is flushed, not at once:
+ * destroyed right away, a peer still writing its request got EPIPE and never read the answer (review 1 of
+ * koine#1207); left open, a peer that reads it and does not end held the connection for good (DD-336,
+ * DD-341). The timer goes when the connection closes first.
+ */
+function endThenClose(socket: net.Socket, line: string): void {
+  socket.end(line, () => {
+    const close = setTimeout(() => socket.destroy(), ANSWER_CLOSE_MS);
+    socket.once('close', () => clearTimeout(close));
+  });
+}
 
 /** A socket left by an earlier run is replaced; anything else at the path is a mistake in the config. */
 export function prepareSocketPath(file: string): void {
@@ -111,8 +126,9 @@ export async function listen(o: SocketOptions): Promise<net.Server> {
   const server = net.createServer({ pauseOnConnect: true }, socket => {
     const refuse = (code: string, reason: string, extra: Record<string, unknown> = {}) => {
       o.log?.(`ledger agent: refused ${code}: ${reason}`);
-      socket.end(`${JSON.stringify({ ok: false, code, reason, ...extra })}\n`);
-      // Read on, discarding, so the peer's end closes the connection (a socket never read stays open).
+      endThenClose(socket, `${JSON.stringify({ ok: false, code, reason, ...extra })}\n`);
+      // Read on, discarding, so the peer's end closes the connection earlier (a socket never read stays
+      // open); a peer that does not end, or writes on, is closed after the refusal all the same (DD-341).
       socket.resume();
     };
     socket.on('error', () => undefined);
@@ -171,15 +187,8 @@ export async function listen(o: SocketOptions): Promise<net.Server> {
   const serve = (socket: net.Socket, cwd: string) => {
     let buf = '';
     socket.setEncoding('utf8');
-    /**
-     * The one answer, then the connection closed a moment after it is flushed, not at once: destroyed right
-     * away, a peer still writing its request got EPIPE and never read the answer (review 1 of koine#1207);
-     * left open, a peer that reads it and does not end held the connection for good (DD-336).
-     */
-    const answer = (a: unknown) => socket.end(`${JSON.stringify(a)}\n`, () => {
-      const close = setTimeout(() => socket.destroy(), ANSWER_CLOSE_MS);
-      socket.once('close', () => clearTimeout(close));
-    });
+    /** The one answer, then the connection closed a moment after it is flushed (endThenClose). */
+    const answer = (a: unknown) => endThenClose(socket, `${JSON.stringify(a)}\n`);
     const read = (chunk: string) => {
       if (buf.length + chunk.length > MAX_REQUEST) {
         // Over the limit: nothing more is handed to this reading or kept (DD-334).

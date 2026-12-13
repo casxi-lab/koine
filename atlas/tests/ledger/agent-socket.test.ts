@@ -380,6 +380,44 @@ describe('after the answer (DD-336)', () => {
   });
 });
 
+describe('after a refusal (DD-341)', () => {
+  it('a refused peer that does not end, or writes on: the agent closes the connection a second after the refusal', LIMIT, async () => {
+    const { sock, seen } = await serve(() => ({ uid: 4242, gid: 20, pid: 1 }));
+    const sides: { socket: net.Socket; closed: Promise<void> }[] = [];
+    servers[0].on('connection', (socket: net.Socket) => sides.push({ socket, closed: new Promise<void>(r => socket.on('close', () => r())) }));
+    /** A peer that sends a request and reads the refusal; half-open, so its own end never closes the connection. */
+    const refused = () => {
+      const c = net.createConnection({ path: sock, allowHalfOpen: true });
+      let data = '';
+      c.on('error', () => undefined);
+      c.setEncoding('utf8');
+      const answered = new Promise<void>(resolve => c.on('data', (x: string) => {
+        data += x;
+        if (data.includes('\n')) resolve();
+      }));
+      c.on('connect', () => c.write(`${JSON.stringify({ op: 'status' })}\n`));
+      return { c, answered, answer: () => data };
+    };
+    // one goes quiet after the refusal; the other writes on, 64 KiB every 5 ms, until its connection goes
+    const peers = [refused(), refused()];
+    const chunk = 'z'.repeat(64 << 10);
+    const writing = setInterval(() => peers[1].c.writable && peers[1].c.write(chunk), 5);
+    peers[1].c.on('close', () => clearInterval(writing));
+    try {
+      await within(Promise.all(peers.map(p => p.answered)), 5000);
+      for (const p of peers) expect(JSON.parse(p.answer())).toMatchObject({ ok: false, code: 'peer-uid', uid: 4242 });
+      expect(seen).toEqual([]);
+      expect(sides).toHaveLength(2);
+      await within(Promise.all(sides.map(x => x.closed)), CLOSED_WITHIN);
+      expect(sides.map(x => x.socket.destroyed)).toEqual([true, true]);
+      expect(await connections(servers[0])).toBe(0);
+    } finally {
+      clearInterval(writing);
+      for (const p of peers) p.c.destroy();
+    }
+  });
+});
+
 describe('secrets and the socket directory (row 48)', () => {
   const fake = (o: { file?: boolean; dir?: boolean; uid?: number; mode: number }) => () => ({
     isFile: () => o.file ?? true, isDirectory: () => o.dir ?? false, uid: o.uid ?? process.getuid!(), mode: o.mode,
