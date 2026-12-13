@@ -1,0 +1,166 @@
+list	no	criterion	subject	field	class	disposition	written	location	note
+difflist	260	D4	scope:kalyx:BC-TERMX	实例化编号	a	written	kalyx/0.2/F00、kalyx/0.2/F01、kalyx/0.2/F06、kalyx/0.2/V01	plans/kalyx-target-scope.md:64	编号写进代码目录的落点格，三格读出，等于 inferred；instantiatedAs 与第一父相同；head 上不再列出
+difflist	261	D4	scope:kalyx:X2	实例化编号	a	written	kalyx/0.2/F01、kalyx/0.2/F02	plans/kalyx-target-scope.md:70	编号写进代码目录的落点格，三格读出，等于 inferred；instantiatedAs 与第一父相同；head 上不再列出
+difflist	262	D4	scope:kalyx:F0	实例化编号	a	written	kalyx/0.2/F00、kalyx/0.2/F06	plans/kalyx-target-scope.md:89	编号写进代码目录的落点格，三格读出，等于 inferred；instantiatedAs 与第一父相同；head 上不再列出
+difflist	263	D4	scope:kalyx:P0	实例化编号	a	written	kalyx/0.2/F00、kalyx/0.2/F08	plans/kalyx-target-scope.md:99	编号写进代码目录的落点格，三格读出，等于 inferred；instantiatedAs 与第一父相同；head 上不再列出
+difflist	264	D4	scope:kalyx:X6	版本	a	written	kalyx@0.3	plans/kalyx-target-scope.md:76	版本由三格的文法自代码目录读出（cells.versions），等于 inferred；head 上这一行由 a 变为 b、值等于 inferred：旧读法的 versions 为空（DD-273 的一类，OD-D430），切换（koine/0.3/A02/T01）时消失
+difflist	265	D4	scope:kalyx:X8	版本	a	written	kalyx@0.4	plans/kalyx-target-scope.md:80	版本由三格的文法自代码目录读出（cells.versions），等于 inferred；head 上这一行由 a 变为 b、值等于 inferred：旧读法的 versions 为空（DD-273 的一类，OD-D430），切换（koine/0.3/A02/T01）时消失
+difflist	266	D4	scope:kalyx:ENG-VEC	版本	b	none	-	plans/kalyx-target-scope.md:57	b 不动：新读法（cells.versions，0.1 至 1.0）为准，旧读法少的 0.4–1.0 不算差异（koine#1199 的计划变更）；head 上仍为 b、值不变，旧读法为空（DD-273 的一类）
+difflist	267	D4	scope:kalyx:ENG-FORMAL	版本	a	written	kalyx@0.2、kalyx@0.3	plans/kalyx-target-scope.md:58	版本由三格的文法自代码目录读出（cells.versions），等于 inferred；head 上这一行由 a 变为 b、值等于 inferred：旧读法的 versions 为空（DD-273 的一类，OD-D430），切换（koine/0.3/A02/T01）时消失
+difflist	268	D4	scope:kalyx:ENG-FORMAL	实例化编号	a	written	kalyx/0.2/V00、kalyx/0.2/V01、kalyx/0.2/V02、kalyx/0.2/V03	plans/kalyx-target-scope.md:58	编号写进代码目录的落点格，三格读出，等于 inferred；instantiatedAs 与第一父相同；head 上不再列出
+difflist	269	D4	scope:kalyx:X1	版本	a	written	kalyx@0.1、kalyx@0.2	plans/kalyx-target-scope.md:68	版本由三格的文法自代码目录读出（cells.versions），等于 inferred；head 上这一行由 a 变为 b、值等于 inferred：旧读法的 versions 为空（DD-273 的一类，OD-D430），切换（koine/0.3/A02/T01）时消失
+difflist	270	D4	scope:kalyx:X1	实例化编号	a	written	kalyx/0.2/F03、kalyx/0.2/F05、kalyx/0.2/V02、kalyx/0.2/V03	plans/kalyx-target-scope.md:68	编号写进代码目录的落点格，三格读出，等于 inferred；instantiatedAs 与第一父相同；head 上不再列出
+inventory	26	D4	L06 ENG-VEC	scope-row	-	rewritten	0.1：R02 向量 58 条；0.2 队首：全量导出与切片重放框架，本版切片的汇总与差异接受（`kalyx/0.2/F00`、`kalyx/0.2/F08`）；0.3 起：各版启用本版代码对应的切片，只作差分神谕	plans/kalyx-target-scope.md:57	取拆分的代码一行的文字与实例化编号（ADR-0078 决策 11）
+inventory	27	D4	L06 ENG-FORMAL	scope-row	-	rewritten	0.2：照抄的门、A2 登记与 A3 的 OPEN 登记（`kalyx/0.2/V00–V03`）；0.3：A3 承接部分，即 context-budget、result-states 核心、function-registry 的规格，五个 A3 目标的精化，分片门与同步	plans/kalyx-target-scope.md:58	取拆分的代码一行的文字与实例化编号；区间写作 `<首个编号>–<末段>`（OD-D362）
+inventory	28	D4	L06 BC-CONV	scope-row	-	unchanged	-	plans/kalyx-target-scope.md:59	照文法读出，写法不改
+inventory	29	D4	L06 BC-ERR	scope-row	-	unchanged	-	plans/kalyx-target-scope.md:60	照文法读出，写法不改
+inventory	30	D4	L06 BC-CTX	scope-row	-	unchanged	-	plans/kalyx-target-scope.md:61	照文法读出，写法不改
+inventory	31	D4	L06 BC-NUM	scope-row	-	unchanged	-	plans/kalyx-target-scope.md:62	照文法读出，写法不改
+inventory	32	D4	L06 BC-TERM	scope-row	-	unchanged	-	plans/kalyx-target-scope.md:63	照文法读出，写法不改
+inventory	33	D4	L06 BC-TERMX	scope-row	-	rewritten	0.2（`kalyx/0.2/F00`、`kalyx/0.2/F01`、`kalyx/0.2/F06`、`kalyx/0.2/V01`）	plans/kalyx-target-scope.md:64	实例化编号从整体落点 0.2 一行移入落点格（ADR-0078 决策 11）
+inventory	34	D4	L06 BC-PARSE	scope-row	-	unchanged	-	plans/kalyx-target-scope.md:65	照文法读出，写法不改
+inventory	35	D4	L06 BC-CMD	scope-row	-	unchanged	-	plans/kalyx-target-scope.md:66	照文法读出，写法不改
+inventory	36	D4	L06 RT-SHARED	scope-row	-	rewritten	0.2：Completeness、Evidence、Truth 与统一约定（`kalyx/0.2/F01`、`kalyx/0.2/F05`）；0.3：Guarantee（前提：X3）	plans/kalyx-target-scope.md:67	取拆分的代码一行的文字与实例化编号；“，随 X3”写作“（前提：X3）”（g00-t00-b2-consult.tsv:26）
+inventory	37	D4	L06 X1	scope-row	-	rewritten	0.1： $\\mathbb{Q}[x]$ 切片；0.2：其余部分（`kalyx/0.2/F03`、`kalyx/0.2/F05`、`kalyx/0.2/V02`、`kalyx/0.2/V03`）	plans/kalyx-target-scope.md:68	取拆分的代码一行的文字与实例化编号；编号之后的说明“X1-EXT 是单独的代码”移到组件格；组件格接“：”（原格没有“：”，名称不变）
+inventory	38	D4	L06 X1-EXT	scope-row	-	rewritten	0.4	plans/kalyx-target-scope.md:69	“首个里程碑”移到组件格（接在“；”之后），落点格只写版本（ADR-0078 决策 11）
+inventory	39	D4	L06 X2	scope-row	-	rewritten	0.2（`kalyx/0.2/F01`、`kalyx/0.2/F02`）	plans/kalyx-target-scope.md:70	实例化编号从整体落点 0.2 一行移入落点格（ADR-0078 决策 11）
+inventory	40	D4	L06 X3	scope-row	-	unchanged	-	plans/kalyx-target-scope.md:71	照文法读出，写法不改
+inventory	41	D4	L06 X3-EVAL	scope-row	-	rewritten	0.5	plans/kalyx-target-scope.md:72	“首个里程碑”移到组件格（接在“；”之后），落点格只写版本（ADR-0078 决策 11）
+inventory	42	D4	L06 X4	scope-row	-	rewritten	0.5	plans/kalyx-target-scope.md:73	“首个里程碑”移到组件格（接在“；”之后），落点格只写版本（ADR-0078 决策 11）
+inventory	43	D4	L06 X5	scope-row	-	unchanged	-	plans/kalyx-target-scope.md:74	照文法读出，写法不改
+inventory	44	D4	L06 X5-VM	scope-row	-	unchanged	-	plans/kalyx-target-scope.md:75	照文法读出，写法不改
+inventory	45	D4	L06 X6	scope-row	-	rewritten	0.3	plans/kalyx-target-scope.md:76	“见 [X6](#x6)”移到组件格（接在“；”之后），落点格只写版本（ADR-0078 决策 11）
+inventory	46	D4	L06 X6-MAT	scope-row	-	rewritten	0.6	plans/kalyx-target-scope.md:77	“首个里程碑”移到组件格（原格没有“：”，接在“：”之后，名称不变），落点格只写版本（ADR-0078 决策 11）
+inventory	47	D4	L06 X7	scope-row	-	unchanged	-	plans/kalyx-target-scope.md:78	照文法读出，写法不改
+inventory	48	D4	L06 X7-SNAP	scope-row	-	rewritten	1.0	plans/kalyx-target-scope.md:79	“首个里程碑”移到组件格（原格没有“：”，接在“：”之后，名称不变），落点格只写版本（ADR-0078 决策 11）
+inventory	49	D4	L06 X8	scope-row	-	rewritten	0.4	plans/kalyx-target-scope.md:80	“首个里程碑，按资源画像准入”移到组件格（接在“；”之后），落点格只写版本（ADR-0078 决策 11）
+inventory	50	D4	L05 A0	scope-row	-	rewritten	0.2：除 `approx` 外的全部（`kalyx/0.2/F00`、`kalyx/0.2/F02`）；0.3：`approx`（前提：X3）	plans/kalyx-target-scope.md:88	照 ADR-0078 决策 11 写作“0.2：除 `approx` 外的全部（编号）；0.3：`approx`（前提：X3）”
+inventory	51	D4	L05 F0	scope-row	-	rewritten	0.2（`kalyx/0.2/F00`、`kalyx/0.2/F06`）	plans/kalyx-target-scope.md:89	实例化编号从整体落点 0.2 一行移入落点格（ADR-0078 决策 11）
+inventory	52	D4	L05 X3-ENTRY	scope-row	-	unchanged	-	plans/kalyx-target-scope.md:90	照文法读出，写法不改
+inventory	53	D4	L05 G0a	scope-row	-	unchanged	-	plans/kalyx-target-scope.md:91	照文法读出，写法不改
+inventory	54	D4	L05 G0b	scope-row	-	unchanged	-	plans/kalyx-target-scope.md:92	照文法读出，写法不改
+inventory	55	D4	L05 G0c	scope-row	-	unchanged	-	plans/kalyx-target-scope.md:93	照文法读出，写法不改
+inventory	56	D4	L05 G0d	scope-row	-	unchanged	-	plans/kalyx-target-scope.md:94	照文法读出，写法不改
+inventory	57	D4	L05 O-ENV	scope-row	-	unchanged	-	plans/kalyx-target-scope.md:95	照文法读出，写法不改
+inventory	58	D4	L05 O-CLI	scope-row	-	unchanged	-	plans/kalyx-target-scope.md:96	照文法读出，写法不改
+inventory	59	D4	L05 O-REPL	scope-row	-	unchanged	-	plans/kalyx-target-scope.md:97	照文法读出，写法不改
+inventory	60	D4	L05 O-PRG	scope-row	-	unchanged	-	plans/kalyx-target-scope.md:98	照文法读出，写法不改
+inventory	61	D4	L05 P0	scope-row	-	rewritten	0.2（`kalyx/0.2/F00`、`kalyx/0.2/F08`）	plans/kalyx-target-scope.md:99	实例化编号从整体落点 0.2 一行移入落点格（ADR-0078 决策 11）
+inventory	62	D4	L05 B64-LIB	scope-row	-	rewritten	0.3：标量源文件与 14 个 `fixtures/binary64-*.tsv` 中的标量夹具；0.6：`Binary64Matrix` 及其分解、特征与矩阵函数	plans/kalyx-target-scope.md:100	取拆分的代码一行的文字与实例化编号（ADR-0078 决策 11）
+inventory	63	D4	L09 0.1	scope-row	-	deleted	-	-	整行删去：以代码目录为准（ADR-0078 决策 11）
+inventory	64	D4	L09 0.2	scope-row	-	deleted	-	-	整行删去：以代码目录为准（ADR-0078 决策 11）
+inventory	65	D4	L09 0.3	scope-row	-	rewritten	O1、P3	plans/kalyx-target-scope.md:329	移出代码目录中的代码，个数 12 改为 2（ADR-0078 决策 11）
+inventory	66	D4	L09 0.4	scope-row	-	rewritten	F1、F3、F4、F5、F6、F7、F8、F9、B1、B4、B9、D2、D4	plans/kalyx-target-scope.md:330	移出代码目录中的代码，个数 18 改为 13（ADR-0078 决策 11）
+inventory	67	D4	L09 0.5	scope-row	-	rewritten	A1、A2、A3、A4、A5、A6、A7、A8、A9、A10、A11、B2、B3、B5、B6、B7、B10、C2、C3、C5、C6、C8、D1、D5、D6、E1、E2、E4、E5、E6、E7、E8、E9、G1、G2、G3、G4、G7、H1、H2、H4、H5、H6、H7	plans/kalyx-target-scope.md:331	移出代码目录中的代码，个数 47 改为 44（ADR-0078 决策 11）
+inventory	68	D4	L09 0.6	scope-row	-	rewritten	G5、G6、G8、I1、I2、I3、I4、I5、I6、I7、J1、J2、J3、J4、J5、J6、J7、K1、K2、K3、K4、K5、K6、K7、K8、M1、M2、M3、M4、M6、M7、M8、P6	plans/kalyx-target-scope.md:332	移出代码目录中的代码，个数 34 改为 33（ADR-0078 决策 11）
+inventory	69	D4	L09 0.7	scope-row	-	unchanged	-	plans/kalyx-target-scope.md:333	照文法读出，写法不改
+inventory	70	D4	L09 1.0	scope-row	-	rewritten	O6、O7、P4、P8	plans/kalyx-target-scope.md:334	移出代码目录中的代码，个数 5 改为 4（ADR-0078 决策 11）
+inventory	71	D4	L08 ENG-VEC	scope-row	-	deleted	-	-	整行删去：以代码目录为准（ADR-0078 决策 11）
+inventory	72	D4	L08 ENG-FORMAL	scope-row	-	deleted	-	-	整行删去：以代码目录为准（ADR-0078 决策 11）
+inventory	73	D4	L08 X1	scope-row	-	deleted	-	-	整行删去：以代码目录为准（ADR-0078 决策 11）
+inventory	74	D4	L08 RT-SHARED	scope-row	-	deleted	-	-	整行删去：以代码目录为准（ADR-0078 决策 11）
+inventory	75	D4	L08 A0	scope-row	-	deleted	-	-	整行删去：以代码目录为准（ADR-0078 决策 11）
+inventory	76	D4	L08 B64-LIB	scope-row	-	deleted	-	-	整行删去：以代码目录为准（ADR-0078 决策 11）
+inventory	77	D4	L08 F2	scope-row	-	unchanged	-	plans/kalyx-target-scope.md:340	照文法读出，写法不改
+inventory	78	D4	L08 C4	scope-row	-	unchanged	-	plans/kalyx-target-scope.md:341	照文法读出，写法不改
+inventory	79	D4	L08 C7	scope-row	-	unchanged	-	plans/kalyx-target-scope.md:342	照文法读出，写法不改
+inventory	80	D4	L08 D3	scope-row	-	unchanged	-	plans/kalyx-target-scope.md:343	照文法读出，写法不改
+inventory	81	D4	L08 M5	scope-row	-	unchanged	-	plans/kalyx-target-scope.md:344	照文法读出，写法不改
+inventory	82	D4	L08 O5	scope-row	-	unchanged	-	plans/kalyx-target-scope.md:345	照文法读出，写法不改
+inventory	83	D4	L08 H3	scope-row	-	unchanged	-	plans/kalyx-target-scope.md:346	照文法读出，写法不改
+inventory	84	D4	L08 P7	scope-row	-	unchanged	-	plans/kalyx-target-scope.md:347	照文法读出，写法不改
+inventory	85	D4	L08 B8	scope-row	-	unchanged	-	plans/kalyx-target-scope.md:348	照文法读出，写法不改
+inventory	86	D4	L08 C1	scope-row	-	unchanged	-	plans/kalyx-target-scope.md:349	照文法读出，写法不改
+inventory	87	D4	L08 E3	scope-row	-	unchanged	-	plans/kalyx-target-scope.md:350	照文法读出，写法不改
+inventory	88	D4	L08 B11	scope-row	-	unchanged	-	plans/kalyx-target-scope.md:351	照文法读出，写法不改
+inventory	89	D4	L08 P5	scope-row	-	unchanged	-	plans/kalyx-target-scope.md:352	照文法读出，写法不改
+inventory	106	D4	覆盖核对	scope-text	-	rewritten	代码目录 37、整体 122、拆分 13；“0.2 的落点后注…里程碑编号”一句挪到代码目录一节	plans/kalyx-target-scope.md:323	照盘点；脚本比对的两句是当时的事实，照写；数与句子转 kalyx 确认（候选表 no 2、3）
+inventory	107	D4	整域交付	scope-text	-	candidate	跨版本的子功能见 [拆分的代码](#拆分的代码)，代码目录中的代码见 [代码目录](#代码目录)	plans/kalyx-target-scope.md:45	盘点的候选句，待 kalyx 确认（候选表 no 1）
+inventory	108	D4	0.2 用户面	scope-text	-	unchanged	-	plans/kalyx-target-scope.md:113	不改：四个都是子功能，仍在拆分的代码
+inventory	93	D4	kalyx 末句	consult	-	written	-	-	每批开 PR 时与合并前告知 kalyx，判定不了的值转它确认（SC、D6）：批 1、批 2 与本批的告知与答复，在批 3 计
+inventory	95	D4	kalyx 1（前半）	consult	-	written	-	-	37 个代码挪进代码目录：31 个出整体落点、6 个出拆分的代码，6 个取拆分表的文字与实例化编号（随三格的表，不另计）
+inventory	96	D4	kalyx 1（随 X3）	consult	-	written	-	-	RT-SHARED、A0 的“，随 X3”写作“（前提：X3）”（随三格的表，不另计）
+inventory	97	D4	kalyx 1（覆盖核对）	consult	-	written	-	-	覆盖核对一段的数改为代码目录 37、整体 122、拆分 13，“0.2 的落点后注…”一句挪到代码目录（随三格的表，不另计）
+inventory	98	D4	kalyx 1（空行）	consult	-	written	-	-	整体落点 0.1、0.2 两行删去（随三格的表，不另计）
+inventory	99	D4	kalyx 1（个数）	consult	-	checked	-	-	“各版本的目标内容”各节不引用整体落点或拆分表的个数：verify_d4.py 在 head 上检索为 0（随三格的表，不另计）
+inventory	100	D4	kalyx 2（A0）	consult	-	written	-	-	A0 照 ADR-0078 决策 11 写（随三格的表，不另计）
+inventory	101	D4	kalyx 2（X6）	consult	-	written	-	-	X6 落点格只写 0.3，链接写进组件格（随三格的表，不另计）
+inventory	102	D4	kalyx 2（X8）	consult	-	written	-	-	“按资源画像准入”写进组件格（随三格的表，不另计）
+inventory	103	D4	kalyx 2（首个里程碑）	consult	-	written	-	-	六处“<版本> 首个里程碑”移到组件格（随三格的表，不另计）
+outside	o1	-	progress/history/kalyx/2026-12-10-f02-t04-close.md	artifacts	c	header-right	-	progress/history/kalyx/2026-12-10-f02-t04-close.md:19	批 2 的去向照旧（header-right），本批不改；head 上仍列出
+outside	o2	-	progress/history/kalyx/2026-12-11-f02-t02-close.md	artifacts	c	backfill	progress/data/kalyx-0.2/differences.tsv	progress/history/kalyx/2026-12-11-f02-t02-close.md:19	批 2 的去向照旧（backfill），本批不改；head 上仍列出
+outside	o3	-	progress/history/kalyx/2026-12-11-f02-t05-close.md	artifacts	c	header-right	-	progress/history/kalyx/2026-12-11-f02-t05-close.md:19	批 2 的去向照旧（header-right），本批不改；head 上仍列出
+outside	o4	-	progress/history/kalyx/2026-12-11-f06-t01-close.md	artifacts	c	backfill	progress/data/kalyx-0.2/differences.tsv	progress/history/kalyx/2026-12-11-f06-t01-close.md:19	批 2 的去向照旧（backfill），本批不改；head 上仍列出
+outside	o6	-	progress/history/kalyx/2026-12-11-f06-t02-close.md	artifacts	c	backfill	progress/data/kalyx-0.2/differences.tsv	progress/history/kalyx/2026-12-11-f06-t02-close.md:21	批 2 的去向照旧（backfill），本批不改；head 上仍列出
+outside	o7	-	progress/history/kalyx/2026-12-11-f07-t00-close.md	artifacts	c	backfill	progress/data/kalyx-0.2/differences.tsv	progress/history/kalyx/2026-12-11-f07-t00-close.md:18	批 2 的去向照旧（backfill），本批不改；head 上仍列出
+outside	o8	-	progress/history/kalyx/2026-12-11-f07-t00-close.md	resolves	b	none	-	progress/history/kalyx/2026-12-11-f07-t00-close.md:38	批 2 的去向照旧（none），本批不改；head 上仍列出
+outside	o5	-	progress/history/kalyx/2026-12-11-f07-t00-start.md	findings	b	none	-	progress/history/kalyx/2026-12-11-f07-t00-start.md:31	批 2 的去向照旧（none），本批不改；head 上仍列出
+new	n1	-	scope:kalyx:BC-CONV	版本	b	none	-	plans/kalyx-target-scope.md:59	DD-273 的一类：旧读法的 versions 为空、版本只在三格的字段（OD-D430；值见 code 行），切换（koine/0.3/A02/T01）时消失
+new	n2	-	scope:kalyx:BC-ERR	版本	b	none	-	plans/kalyx-target-scope.md:60	DD-273 的一类：旧读法的 versions 为空、版本只在三格的字段（OD-D430；值见 code 行），切换（koine/0.3/A02/T01）时消失
+new	n3	-	scope:kalyx:BC-CTX	版本	b	none	-	plans/kalyx-target-scope.md:61	DD-273 的一类：旧读法的 versions 为空、版本只在三格的字段（OD-D430；值见 code 行），切换（koine/0.3/A02/T01）时消失
+new	n4	-	scope:kalyx:BC-NUM	版本	b	none	-	plans/kalyx-target-scope.md:62	DD-273 的一类：旧读法的 versions 为空、版本只在三格的字段（OD-D430；值见 code 行），切换（koine/0.3/A02/T01）时消失
+new	n5	-	scope:kalyx:BC-TERM	版本	b	none	-	plans/kalyx-target-scope.md:63	DD-273 的一类：旧读法的 versions 为空、版本只在三格的字段（OD-D430；值见 code 行），切换（koine/0.3/A02/T01）时消失
+new	n6	-	scope:kalyx:BC-TERMX	版本	b	none	-	plans/kalyx-target-scope.md:64	DD-273 的一类：旧读法的 versions 为空、版本只在三格的字段（OD-D430；值见 code 行），切换（koine/0.3/A02/T01）时消失
+new	n7	-	scope:kalyx:BC-PARSE	版本	b	none	-	plans/kalyx-target-scope.md:65	DD-273 的一类：旧读法的 versions 为空、版本只在三格的字段（OD-D430；值见 code 行），切换（koine/0.3/A02/T01）时消失
+new	n8	-	scope:kalyx:BC-CMD	版本	b	none	-	plans/kalyx-target-scope.md:66	DD-273 的一类：旧读法的 versions 为空、版本只在三格的字段（OD-D430；值见 code 行），切换（koine/0.3/A02/T01）时消失
+new	n9	-	scope:kalyx:RT-SHARED	版本	b	none	-	plans/kalyx-target-scope.md:67	DD-273 的一类：旧读法的 versions 为空、版本只在三格的字段（OD-D430；值见 code 行），切换（koine/0.3/A02/T01）时消失
+new	n10	-	scope:kalyx:X1-EXT	版本	b	none	-	plans/kalyx-target-scope.md:69	DD-273 的一类：旧读法的 versions 为空、版本只在三格的字段（OD-D430；值见 code 行），切换（koine/0.3/A02/T01）时消失
+new	n11	-	scope:kalyx:X2	版本	b	none	-	plans/kalyx-target-scope.md:70	DD-273 的一类：旧读法的 versions 为空、版本只在三格的字段（OD-D430；值见 code 行），切换（koine/0.3/A02/T01）时消失
+new	n12	-	scope:kalyx:X3	版本	b	none	-	plans/kalyx-target-scope.md:71	DD-273 的一类：旧读法的 versions 为空、版本只在三格的字段（OD-D430；值见 code 行），切换（koine/0.3/A02/T01）时消失
+new	n13	-	scope:kalyx:X3-EVAL	版本	b	none	-	plans/kalyx-target-scope.md:72	DD-273 的一类：旧读法的 versions 为空、版本只在三格的字段（OD-D430；值见 code 行），切换（koine/0.3/A02/T01）时消失
+new	n14	-	scope:kalyx:X4	版本	b	none	-	plans/kalyx-target-scope.md:73	DD-273 的一类：旧读法的 versions 为空、版本只在三格的字段（OD-D430；值见 code 行），切换（koine/0.3/A02/T01）时消失
+new	n15	-	scope:kalyx:X5	版本	b	none	-	plans/kalyx-target-scope.md:74	DD-273 的一类：旧读法的 versions 为空、版本只在三格的字段（OD-D430；值见 code 行），切换（koine/0.3/A02/T01）时消失
+new	n16	-	scope:kalyx:X5-VM	版本	b	none	-	plans/kalyx-target-scope.md:75	DD-273 的一类：旧读法的 versions 为空、版本只在三格的字段（OD-D430；值见 code 行），切换（koine/0.3/A02/T01）时消失
+new	n17	-	scope:kalyx:X6-MAT	版本	b	none	-	plans/kalyx-target-scope.md:77	DD-273 的一类：旧读法的 versions 为空、版本只在三格的字段（OD-D430；值见 code 行），切换（koine/0.3/A02/T01）时消失
+new	n18	-	scope:kalyx:X7	版本	b	none	-	plans/kalyx-target-scope.md:78	DD-273 的一类：旧读法的 versions 为空、版本只在三格的字段（OD-D430；值见 code 行），切换（koine/0.3/A02/T01）时消失
+new	n19	-	scope:kalyx:X7-SNAP	版本	b	none	-	plans/kalyx-target-scope.md:79	DD-273 的一类：旧读法的 versions 为空、版本只在三格的字段（OD-D430；值见 code 行），切换（koine/0.3/A02/T01）时消失
+new	n20	-	scope:kalyx:A0	版本	b	none	-	plans/kalyx-target-scope.md:88	DD-273 的一类：旧读法的 versions 为空、版本只在三格的字段（OD-D430；值见 code 行），切换（koine/0.3/A02/T01）时消失
+new	n21	-	scope:kalyx:F0	版本	b	none	-	plans/kalyx-target-scope.md:89	DD-273 的一类：旧读法的 versions 为空、版本只在三格的字段（OD-D430；值见 code 行），切换（koine/0.3/A02/T01）时消失
+new	n22	-	scope:kalyx:X3-ENTRY	版本	b	none	-	plans/kalyx-target-scope.md:90	DD-273 的一类：旧读法的 versions 为空、版本只在三格的字段（OD-D430；值见 code 行），切换（koine/0.3/A02/T01）时消失
+new	n23	-	scope:kalyx:G0a	版本	b	none	-	plans/kalyx-target-scope.md:91	DD-273 的一类：旧读法的 versions 为空、版本只在三格的字段（OD-D430；值见 code 行），切换（koine/0.3/A02/T01）时消失
+new	n24	-	scope:kalyx:G0b	版本	b	none	-	plans/kalyx-target-scope.md:92	DD-273 的一类：旧读法的 versions 为空、版本只在三格的字段（OD-D430；值见 code 行），切换（koine/0.3/A02/T01）时消失
+new	n25	-	scope:kalyx:G0c	版本	b	none	-	plans/kalyx-target-scope.md:93	DD-273 的一类：旧读法的 versions 为空、版本只在三格的字段（OD-D430；值见 code 行），切换（koine/0.3/A02/T01）时消失
+new	n26	-	scope:kalyx:G0d	版本	b	none	-	plans/kalyx-target-scope.md:94	DD-273 的一类：旧读法的 versions 为空、版本只在三格的字段（OD-D430；值见 code 行），切换（koine/0.3/A02/T01）时消失
+new	n27	-	scope:kalyx:O-ENV	版本	b	none	-	plans/kalyx-target-scope.md:95	DD-273 的一类：旧读法的 versions 为空、版本只在三格的字段（OD-D430；值见 code 行），切换（koine/0.3/A02/T01）时消失
+new	n28	-	scope:kalyx:O-CLI	版本	b	none	-	plans/kalyx-target-scope.md:96	DD-273 的一类：旧读法的 versions 为空、版本只在三格的字段（OD-D430；值见 code 行），切换（koine/0.3/A02/T01）时消失
+new	n29	-	scope:kalyx:O-REPL	版本	b	none	-	plans/kalyx-target-scope.md:97	DD-273 的一类：旧读法的 versions 为空、版本只在三格的字段（OD-D430；值见 code 行），切换（koine/0.3/A02/T01）时消失
+new	n30	-	scope:kalyx:O-PRG	版本	b	none	-	plans/kalyx-target-scope.md:98	DD-273 的一类：旧读法的 versions 为空、版本只在三格的字段（OD-D430；值见 code 行），切换（koine/0.3/A02/T01）时消失
+new	n31	-	scope:kalyx:P0	版本	b	none	-	plans/kalyx-target-scope.md:99	DD-273 的一类：旧读法的 versions 为空、版本只在三格的字段（OD-D430；值见 code 行），切换（koine/0.3/A02/T01）时消失
+new	n32	-	scope:kalyx:B64-LIB	版本	b	none	-	plans/kalyx-target-scope.md:100	DD-273 的一类：旧读法的 versions 为空、版本只在三格的字段（OD-D430；值见 code 行），切换（koine/0.3/A02/T01）时消失
+code	c1	D5	scope:kalyx:ENG-VEC	DD-273	-	checked	kalyx@0.1、kalyx@0.2、kalyx@0.3、kalyx@0.4、kalyx@0.5、kalyx@0.6、kalyx@0.7、kalyx@1.0	plans/kalyx-target-scope.md:57	ok：ver=y ids=y pre=y old=y pairs=y words=y keys=y；编号 kalyx/0.2/F00;kalyx/0.2/F08；前提 -；（版本，编号）kalyx@0.2:kalyx/0.2/F00;kalyx@0.2:kalyx/0.2/F08；改动的键 cells,src,versions
+code	c2	D5	scope:kalyx:ENG-FORMAL	DD-273	-	checked	kalyx@0.2、kalyx@0.3	plans/kalyx-target-scope.md:58	ok：ver=y ids=y pre=y old=y pairs=y words=y keys=y；编号 kalyx/0.2/V00;kalyx/0.2/V01;kalyx/0.2/V02;kalyx/0.2/V03；前提 -；（版本，编号）kalyx@0.2:kalyx/0.2/V00;kalyx@0.2:kalyx/0.2/V01;kalyx@0.2:kalyx/0.2/V02;kalyx@0.2:kalyx/0.2/V03；改动的键 cells,landing,src,versions
+code	c3	D5	scope:kalyx:BC-CONV	DD-273	-	checked	kalyx@0.1	plans/kalyx-target-scope.md:59	ok：ver=y ids=y pre=y old=y pairs=y words=y keys=y；编号 -；前提 -；（版本，编号）-；改动的键 src,version,versions
+code	c4	D5	scope:kalyx:BC-ERR	DD-273	-	checked	kalyx@0.1	plans/kalyx-target-scope.md:60	ok：ver=y ids=y pre=y old=y pairs=y words=y keys=y；编号 -；前提 -；（版本，编号）-；改动的键 src,version,versions
+code	c5	D5	scope:kalyx:BC-CTX	DD-273	-	checked	kalyx@0.1	plans/kalyx-target-scope.md:61	ok：ver=y ids=y pre=y old=y pairs=y words=y keys=y；编号 -；前提 -；（版本，编号）-；改动的键 src,version,versions
+code	c6	D5	scope:kalyx:BC-NUM	DD-273	-	checked	kalyx@0.1	plans/kalyx-target-scope.md:62	ok：ver=y ids=y pre=y old=y pairs=y words=y keys=y；编号 -；前提 -；（版本，编号）-；改动的键 src,version,versions
+code	c7	D5	scope:kalyx:BC-TERM	DD-273	-	checked	kalyx@0.1	plans/kalyx-target-scope.md:63	ok：ver=y ids=y pre=y old=y pairs=y words=y keys=y；编号 -；前提 -；（版本，编号）-；改动的键 src,version,versions
+code	c8	D5	scope:kalyx:BC-TERMX	DD-273	-	checked	kalyx@0.2	plans/kalyx-target-scope.md:64	ok：ver=y ids=y pre=y old=y pairs=y words=y keys=y；编号 kalyx/0.2/F00;kalyx/0.2/F01;kalyx/0.2/F06;kalyx/0.2/V01；前提 -；（版本，编号）kalyx@0.2:kalyx/0.2/F00;kalyx@0.2:kalyx/0.2/F01;kalyx@0.2:kalyx/0.2/F06;kalyx@0.2:kalyx/0.2/V01；改动的键 cells,landing,src,version,versions
+code	c9	D5	scope:kalyx:BC-PARSE	DD-273	-	checked	kalyx@0.1	plans/kalyx-target-scope.md:65	ok：ver=y ids=y pre=y old=y pairs=y words=y keys=y；编号 -；前提 -；（版本，编号）-；改动的键 src,version,versions
+code	c10	D5	scope:kalyx:BC-CMD	DD-273	-	checked	kalyx@0.1	plans/kalyx-target-scope.md:66	ok：ver=y ids=y pre=y old=y pairs=y words=y keys=y；编号 -；前提 -；（版本，编号）-；改动的键 src,version,versions
+code	c11	D5	scope:kalyx:RT-SHARED	DD-273	-	checked	kalyx@0.2、kalyx@0.3	plans/kalyx-target-scope.md:67	ok：ver=y ids=y pre=y old=y pairs=y words=y keys=y；编号 kalyx/0.2/F01;kalyx/0.2/F05；前提 kalyx@0.3:scope:kalyx:X3；（版本，编号）kalyx@0.2:kalyx/0.2/F01;kalyx@0.2:kalyx/0.2/F05；改动的键 cells,landing,src,versions
+code	c12	D5	scope:kalyx:X1	DD-273	-	checked	kalyx@0.1、kalyx@0.2	plans/kalyx-target-scope.md:68	ok：ver=y ids=y pre=y old=y pairs=y words=y keys=y；编号 kalyx/0.2/F03;kalyx/0.2/F05;kalyx/0.2/V02;kalyx/0.2/V03；前提 -；（版本，编号）kalyx@0.2:kalyx/0.2/F03;kalyx@0.2:kalyx/0.2/F05;kalyx@0.2:kalyx/0.2/V02;kalyx@0.2:kalyx/0.2/V03；改动的键 cells,landing,src,text,versions
+code	c13	D5	scope:kalyx:X1-EXT	DD-273	-	checked	kalyx@0.4	plans/kalyx-target-scope.md:69	ok：ver=y ids=y pre=y old=y pairs=y words=y keys=y；编号 -；前提 -；（版本，编号）-；改动的键 cells,src,text,version,versions
+code	c14	D5	scope:kalyx:X2	DD-273	-	checked	kalyx@0.2	plans/kalyx-target-scope.md:70	ok：ver=y ids=y pre=y old=y pairs=y words=y keys=y；编号 kalyx/0.2/F01;kalyx/0.2/F02；前提 -；（版本，编号）kalyx@0.2:kalyx/0.2/F01;kalyx@0.2:kalyx/0.2/F02；改动的键 cells,landing,src,version,versions
+code	c15	D5	scope:kalyx:X3	DD-273	-	checked	kalyx@0.3	plans/kalyx-target-scope.md:71	ok：ver=y ids=y pre=y old=y pairs=y words=y keys=y；编号 -；前提 -；（版本，编号）-；改动的键 src,version,versions
+code	c16	D5	scope:kalyx:X3-EVAL	DD-273	-	checked	kalyx@0.5	plans/kalyx-target-scope.md:72	ok：ver=y ids=y pre=y old=y pairs=y words=y keys=y；编号 -；前提 -；（版本，编号）-；改动的键 cells,src,text,version,versions
+code	c17	D5	scope:kalyx:X4	DD-273	-	checked	kalyx@0.5	plans/kalyx-target-scope.md:73	ok：ver=y ids=y pre=y old=y pairs=y words=y keys=y；编号 -；前提 -；（版本，编号）-；改动的键 cells,src,text,version,versions
+code	c18	D5	scope:kalyx:X5	DD-273	-	checked	kalyx@0.3	plans/kalyx-target-scope.md:74	ok：ver=y ids=y pre=y old=y pairs=y words=y keys=y；编号 -；前提 -；（版本，编号）-；改动的键 src,version,versions
+code	c19	D5	scope:kalyx:X5-VM	DD-273	-	checked	kalyx@0.3	plans/kalyx-target-scope.md:75	ok：ver=y ids=y pre=y old=y pairs=y words=y keys=y；编号 -；前提 -；（版本，编号）-；改动的键 src,version,versions
+code	c20	D5	scope:kalyx:X6	DD-273	-	checked	kalyx@0.3	plans/kalyx-target-scope.md:76	ok：ver=y ids=y pre=y old=y pairs=y words=y keys=y；编号 -；前提 -；（版本，编号）-；改动的键 cells,src,text,version,versions
+code	c21	D5	scope:kalyx:X6-MAT	DD-273	-	checked	kalyx@0.6	plans/kalyx-target-scope.md:77	ok：ver=y ids=y pre=y old=y pairs=y words=y keys=y；编号 -；前提 -；（版本，编号）-；改动的键 cells,src,text,version,versions
+code	c22	D5	scope:kalyx:X7	DD-273	-	checked	kalyx@0.3	plans/kalyx-target-scope.md:78	ok：ver=y ids=y pre=y old=y pairs=y words=y keys=y；编号 -；前提 -；（版本，编号）-；改动的键 src,version,versions
+code	c23	D5	scope:kalyx:X7-SNAP	DD-273	-	checked	kalyx@1.0	plans/kalyx-target-scope.md:79	ok：ver=y ids=y pre=y old=y pairs=y words=y keys=y；编号 -；前提 -；（版本，编号）-；改动的键 cells,src,text,version,versions
+code	c24	D5	scope:kalyx:X8	DD-273	-	checked	kalyx@0.4	plans/kalyx-target-scope.md:80	ok：ver=y ids=y pre=y old=y pairs=y words=y keys=y；编号 -；前提 -；（版本，编号）-；改动的键 cells,src,text,version,versions
+code	c25	D5	scope:kalyx:A0	DD-273	-	checked	kalyx@0.2、kalyx@0.3	plans/kalyx-target-scope.md:88	ok：ver=y ids=y pre=y old=y pairs=y words=y keys=y；编号 kalyx/0.2/F00;kalyx/0.2/F02；前提 kalyx@0.3:scope:kalyx:X3；（版本，编号）kalyx@0.2:kalyx/0.2/F00;kalyx@0.2:kalyx/0.2/F02；改动的键 cells,landing,src,versions
+code	c26	D5	scope:kalyx:F0	DD-273	-	checked	kalyx@0.2	plans/kalyx-target-scope.md:89	ok：ver=y ids=y pre=y old=y pairs=y words=y keys=y；编号 kalyx/0.2/F00;kalyx/0.2/F06；前提 -；（版本，编号）kalyx@0.2:kalyx/0.2/F00;kalyx@0.2:kalyx/0.2/F06；改动的键 cells,landing,src,version,versions
+code	c27	D5	scope:kalyx:X3-ENTRY	DD-273	-	checked	kalyx@0.3	plans/kalyx-target-scope.md:90	ok：ver=y ids=y pre=y old=y pairs=y words=y keys=y；编号 -；前提 -；（版本，编号）-；改动的键 src,version,versions
+code	c28	D5	scope:kalyx:G0a	DD-273	-	checked	kalyx@0.4	plans/kalyx-target-scope.md:91	ok：ver=y ids=y pre=y old=y pairs=y words=y keys=y；编号 -；前提 -；（版本，编号）-；改动的键 src,version,versions
+code	c29	D5	scope:kalyx:G0b	DD-273	-	checked	kalyx@0.4	plans/kalyx-target-scope.md:92	ok：ver=y ids=y pre=y old=y pairs=y words=y keys=y；编号 -；前提 -；（版本，编号）-；改动的键 src,version,versions
+code	c30	D5	scope:kalyx:G0c	DD-273	-	checked	kalyx@0.4	plans/kalyx-target-scope.md:93	ok：ver=y ids=y pre=y old=y pairs=y words=y keys=y；编号 -；前提 -；（版本，编号）-；改动的键 src,version,versions
+code	c31	D5	scope:kalyx:G0d	DD-273	-	checked	kalyx@0.5	plans/kalyx-target-scope.md:94	ok：ver=y ids=y pre=y old=y pairs=y words=y keys=y；编号 -；前提 -；（版本，编号）-；改动的键 src,version,versions
+code	c32	D5	scope:kalyx:O-ENV	DD-273	-	checked	kalyx@0.3	plans/kalyx-target-scope.md:95	ok：ver=y ids=y pre=y old=y pairs=y words=y keys=y；编号 -；前提 -；（版本，编号）-；改动的键 src,version,versions
+code	c33	D5	scope:kalyx:O-CLI	DD-273	-	checked	kalyx@0.3	plans/kalyx-target-scope.md:96	ok：ver=y ids=y pre=y old=y pairs=y words=y keys=y；编号 -；前提 -；（版本，编号）-；改动的键 src,version,versions
+code	c34	D5	scope:kalyx:O-REPL	DD-273	-	checked	kalyx@0.3	plans/kalyx-target-scope.md:97	ok：ver=y ids=y pre=y old=y pairs=y words=y keys=y；编号 -；前提 -；（版本，编号）-；改动的键 src,version,versions
+code	c35	D5	scope:kalyx:O-PRG	DD-273	-	checked	kalyx@0.3	plans/kalyx-target-scope.md:98	ok：ver=y ids=y pre=y old=y pairs=y words=y keys=y；编号 -；前提 -；（版本，编号）-；改动的键 src,version,versions
+code	c36	D5	scope:kalyx:P0	DD-273	-	checked	kalyx@0.2	plans/kalyx-target-scope.md:99	ok：ver=y ids=y pre=y old=y pairs=y words=y keys=y；编号 kalyx/0.2/F00;kalyx/0.2/F08；前提 -；（版本，编号）kalyx@0.2:kalyx/0.2/F00;kalyx@0.2:kalyx/0.2/F08；改动的键 cells,landing,src,version,versions
+code	c37	D5	scope:kalyx:B64-LIB	DD-273	-	checked	kalyx@0.3、kalyx@0.6	plans/kalyx-target-scope.md:100	ok：ver=y ids=y pre=y old=y pairs=y words=y keys=y；编号 -；前提 -；（版本，编号）-；改动的键 cells,src,versions
