@@ -1,6 +1,7 @@
 ---
 kind: review
 date: 2026-11-12
+baseline: [casxi-build@833f55d]
 prs: ["casxi-build#339"]
 findings: [UD-42, UD-43]
 resolves: [UD-34]
