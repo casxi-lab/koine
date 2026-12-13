@@ -328,3 +328,4 @@ no	subject	field	class	rule	judgment	disposition	written	note
 327	progress/history/krepi/2026-12-12-f03-t05-plan-change.md	artifacts	c	c-line:A1–A6	A5	header-right	-	casxi-build:progress/data/krepi-0.1/README.md: A5 (changed by koine#1194)
 328	progress/history/krepi/2026-11-08-plan-change.md	absorbs	a	a-backfill	a	backfill	KD-23	-
 o1	progress/history/krepi/2026-12-12-target-codes-plan-change.md	prs	b	-	b	none	-	outside the frozen list (added after b92c7f1b, file date 2026-12-12): b, not changed
+o2	progress/history/krepi/2026-12-13-v02-t02-close.md	artifacts	c	-	A5	header-right	-	outside the frozen list (added after b92c7f1b, file date 2026-12-13); casxi-build:progress/data/krepi-0.1/README.md: A5 (changed by koine#1223)
