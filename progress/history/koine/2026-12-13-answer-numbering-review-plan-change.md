@@ -72,7 +72,12 @@ resolves: [OD-D531, OD-D533]
 
 ## 核对
 
-〔待填〕
+读数都取自分支 koine@`9b7bb8ba`（基点 koine@`da80469d`），其后的提交只改本节；命令都经 heavy.sh `--short`，原始输出在项目组工件目录 `doc-governance-2026-11-17/koine-03/rule-change-a/runs/`。
+
+- `git diff --check origin/main...HEAD` 无输出；`npm run typecheck` 退出 0；定向 vitest（`tests/records`、`tests/lib/metadata.test.ts`、`tests/stages`、`tests/links`、`tests/plans`、`tests/pages`、`tests/documents`、`tests/status`）48 个文件、954 例全过。
+- `--worktree` 数据包：error 只有 `front-matter-value`、`spec-cell-value` 各 2，warning 只有 `finding-bad-id` 2、`join-dangling-ref` 1，都由发现号的占位引起；`gate-*`、`active-slot-mismatch`、`next-step-shape` 都是 0。占位填作试用号、`reviews` 填一项的试探提交上，error 与 warning 都是 0。
+- `ci-extract`，`--rev` 取第一父为 koine@`da80469d` 的模拟合并：占位版退出 1，诊断同上；填好的版本退出 0，warning 与 `extractor-warnings.tsv` 相符。
+- 切片字节（main 的数据包 → 本分支）：C00/T02 65,546（超上限 65,536，丢 1 段）→ 65,450（全留）；C00/T03 57,625 → 57,529；C00/T04 63,849 → 63,753；C01/T00 79,147 → 79,147（留 61,750，丢 24 段，不变）。减少的 96 B 是 SC 第 5 条删去的过渡句。
 
 ## 审查
 
