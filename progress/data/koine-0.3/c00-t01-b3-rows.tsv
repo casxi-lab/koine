@@ -76,7 +76,7 @@ inventory	88	D4	L08 B11	scope-row	-	unchanged	-	plans/kalyx-target-scope.md:351	
 inventory	89	D4	L08 P5	scope-row	-	unchanged	-	plans/kalyx-target-scope.md:352	照文法读出，写法不改
 inventory	106	D4	覆盖核对	scope-text	-	rewritten	代码目录 37、整体 122、拆分 13；“0.2 的落点后注…里程碑编号”一句挪到代码目录一节	plans/kalyx-target-scope.md:323	照盘点；脚本比对的两句是当时的事实，照写；数与句子转 kalyx 确认（候选表 no 2、3）
 inventory	107	D4	整域交付	scope-text	-	candidate	跨版本的子功能见 [拆分的代码](#拆分的代码)，代码目录中的代码见 [代码目录](#代码目录)	plans/kalyx-target-scope.md:45	盘点的候选句，待 kalyx 确认（候选表 no 1）
-inventory	108	D4	0.2 用户面	scope-text	-	unchanged	-	plans/kalyx-target-scope.md:32	不改：四个都是子功能，仍在拆分的代码
+inventory	108	D4	0.2 用户面	scope-text	-	unchanged	-	plans/kalyx-target-scope.md:113	不改：四个都是子功能，仍在拆分的代码
 inventory	93	D4	kalyx 末句	consult	-	written	-	-	每批开 PR 时与合并前告知 kalyx，判定不了的值转它确认（SC、D6）：批 1、批 2 与本批的告知与答复，在批 3 计
 inventory	95	D4	kalyx 1（前半）	consult	-	written	-	-	37 个代码挪进代码目录：31 个出整体落点、6 个出拆分的代码，6 个取拆分表的文字与实例化编号（随三格的表，不另计）
 inventory	96	D4	kalyx 1（随 X3）	consult	-	written	-	-	RT-SHARED、A0 的“，随 X3”写作“（前提：X3）”（随三格的表，不另计）
