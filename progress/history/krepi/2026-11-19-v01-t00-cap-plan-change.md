@@ -1,6 +1,8 @@
 ---
 kind: plan-change
 date: 2026-11-19
+task: krepi/0.1/V01/T00
+baseline: [koine@d4a7f693, krepi@1e664ce]
 artifacts: [progress/data/krepi-0.1/v01-t00-files.tsv]
 ---
 

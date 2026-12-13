@@ -1,7 +1,9 @@
 ---
 kind: plan-change
 date: 2026-12-02
+task: krepi/0.1/V00/T17
 tasks: [krepi/0.1/V00/T17, krepi/0.1/V00/T18, krepi/0.1/F02/T03, krepi/0.1/F03/T01, krepi/0.1/F03/T02, krepi/0.1/F03/T03, krepi/0.1/F03/T04, krepi/0.1/F03/T05, krepi/0.1/F03/T06, krepi/0.1/F04/T00, krepi/0.1/F04/T01, krepi/0.1/F04/T02, krepi/0.1/F04/T03, krepi/0.1/F04/T04, krepi/0.1/F04/T05, krepi/0.1/F04/T06, krepi/0.1/F04/T07, krepi/0.1/F04/T09, krepi/0.1/F04/T10, krepi/0.1/F05/T00, krepi/0.1/F05/T01, krepi/0.1/F05/T02, krepi/0.1/F06/T00, krepi/0.1/F06/T01]
+baseline: [koine@7c87844c, krepi@ff01f416]
 resolves: [KD-11, KD-21, KD-32, KD-33, KD-47, KD-48, KD-53, KD-59, KD-60, KD-65, KD-81, KD-130, KD-251, KD-289, OD-K56]
 artifacts: [progress/data/krepi-0.1/findings-cleanup.tsv, progress/data/krepi-0.1/findings-cleanup-plan-change.tsv]
 ---

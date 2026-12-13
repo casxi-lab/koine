@@ -1,6 +1,7 @@
 ---
 kind: plan-change
 date: 2026-11-05
+task: krepi/0.1/F01/T00
 tasks: [krepi/0.1/F01/T00]
 findings: [KD-25]
 resolves: [KD-15]
