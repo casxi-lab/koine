@@ -9,7 +9,7 @@ resolves: [DD-336, DD-337, DD-321, OD-D522]
 
 - 日期/时区：2026-12-13（America/Los_Angeles）。
 - 依据：负责人选推荐项 OD-D522（见[负责人的决定](#负责人的决定)）：DD-336、DD-337 的修复连同 DD-321 的注释放进一个 `atlas/` 维护 PR，影子期内做完。范围在这三条之外加了 DD-341 第 (1) 种：复核 1 之后负责人选推荐项“并进第 (1) 种”，回答文件 `koine-03/owner-answers-koine-20261213T1903Z.json` 第 1 题，SHA-256 `ececf30a5ac0e2b6ea947bdcb6198495f92ecbe9b6073b5c8aea5b95a25d8083`（操作性的回答，不登号）。另：不对应任务行、不占活动位、不计预算；DD-321 归本 PR，由项目会话定；不写 ADR（理由见[改法](#改法)末段）。先例：[OD-D507 的维护记录](2026-12-12-ledger-agent-limit-rollback-peer.md)，另见 [OD-D479](2026-12-11-pusher-timeout.md)。
-- 执行：写作者代理 1 名，分支 `koine/maint-ledger-dd336-dd337`，基点 koine@`b5179b32`（koine#1221 的合并），先用 Skill 工具调用 `koine-line`、`koine-impl-pr` 与 `koine-record`；审查与改正见[审查](#审查)；原始输出在项目组工件目录 `artifacts/doc-governance-2026-11-17/koine-03/maint-ledger-dd336-dd337/`（不入库，下称工件目录）。
+- 执行：写作者代理 1 名，分支 `koine/maint-ledger-dd336-dd337`，基点 koine@`b5179b32`，先用 Skill 工具调用 `koine-line`、`koine-impl-pr` 与 `koine-record`；审查与改正见[审查](#审查)；原始输出在项目组工件目录 `artifacts/doc-governance-2026-11-17/koine-03/maint-ledger-dd336-dd337/`（不入库，下称工件目录）。
 
 ## 问题
 
@@ -56,7 +56,7 @@ resolves: [DD-336, DD-337, DD-321, OD-D522]
 | `npx vitest run tests/ledger` | 690 例：689 过、1 跳过（`nobody` 一例只在 CI） |
 | 同上，在基点上（工件目录的克隆） | 686 例：682 过、1 跳过、3 败，都是 `read-export-page-form.test.ts` 负载下超时（DD-297），单跑都过；派单所说的两处已知问题两边都没出现 |
 | `npx vitest run tests/records tests/stages tests/links` | 481 例都过 |
-| `atlas/deploy` 的 `python3 -m unittest` | 131 例，OK（本 PR 只改其中的 README） |
+| `atlas/deploy` 的 `python3 -m unittest` | 131 例，OK |
 | 新用例 4 例在基点的代码上 | 都败。DD-336：`[false, false]`，应为 `[true, true]`（5 s 后仍开着）。写入工具取 uid：`-n` 不抛错。写入工具与回退的模块：`Cannot find module '…/not-built/peercred.node'`，未捕获 |
 | 新用例在 head 上 | 4 例都过 |
 | 改正 1：`agent-socket`、`write`、`rollback` 三个测试文件（koine@`1a1ccc9a`） | 64 例：63 过、1 跳过 |
@@ -65,14 +65,14 @@ resolves: [DD-336, DD-337, DD-321, OD-D522]
 | 探针：原生模块不在时跑命令行（基点在没建模块的克隆中，head 把构建暂时移开） | 基点：写入工具打出栈、退出 1；回退停在“row reads 影子”、退出 3。head：两者都退出 2，只出一行说明 |
 | 探针：连接 3 s 后代理还留几条 | S1 答复后半开：基点 1，koine@`8f7e4c21` 0。S2 拒绝后半开：基点、koine@`8f7e4c21` 1，koine@`1a1ccc9a` 0。S3 答复 2 MiB、对端不读：三处都是 1（见[发现](#发现)）。复核 1 的探针（被拒后一直写）在 koine@`1a1ccc9a` 上为 0 |
 | 三个打包命令在 head 上预建 | 见[后续](#后续) |
-| `--worktree` 数据包 | 新发现定号为 DD-341 之后：error、warning、`gate-*`、`active-slot-mismatch`、`next-step-shape` 都为 0；历史提交中的占位只得一条 info（`finding-bad-id`）。改正 1 在 head 上重做：〔WT〕 |
+| `--worktree` 数据包 | 新发现定号为 DD-341 之后：error、warning、`gate-*`、`active-slot-mismatch`、`next-step-shape` 都为 0；历史提交中的占位只得一条 info（`finding-bad-id`）。改正 1 在 head 上重做：五项也都为 0 |
 | `ci-extract`（模拟合并，第一父 origin/main） | 抽取器退出 0；warning 5 条，是没克隆的私有库（`repo-missing`），与 `extractor-warnings.tsv` 相合 |
 | 第一父的抽取器与推送程序的生成器各以 `--ref` 读 head 与模拟合并 | 第一父 koine@`b5179b32` 与生成器 koine@`2dac712d`（`last-push.json` 的 `generator`）四次都退出 0，error、warning、`gate-*` 都为 0 |
-| `git merge-tree` 对 origin/main 与在途 PR（改正 1 在 head 上） | 〔MT〕 |
+| `git merge-tree` 对 origin/main 与在途 PR（改正 1 在 head 上） | origin/main（koine@`da80469d`，含 koine#1218、koine#1223）：干净，五个号各一行。koine#1225、koine#1226：各冲突两块，在状态页两表末尾，相邻插入，两边都留、按编号排。koine#1227：干净 |
 
 ## 发现
 
-- DD-341（中）：DD-336 修好之后代理仍有两种连接不受时限（写作者的探针）。（1）拒绝之后不计时（见[问题](#问题)）：负责人选并进，改正 1 已改，由本记录处置。（2）答复大于发送缓冲、对端不读时，`end` 的回调不来，关闭计时不起（koine@1a1ccc9a:atlas/ledger/agent/socket.ts:103–108）；不留读到的缓冲，只有负责人的进程碰得到；仍为 OPEN，建议归下一个 `atlas/` 维护 PR。细节见状态页。
+- DD-341（中）：DD-336 修好之后代理仍有两种连接不受时限（写作者的探针）。（1）拒绝之后不计时（见[问题](#问题)）：负责人选并进，改正 1 已改，由本记录处置。（2）答复大于发送缓冲、对端不读时，`end` 的回调不来，关闭计时不起（koine@1a1ccc9a:atlas/ledger/agent/socket.ts:103–108）；不留读到的缓冲，只有负责人的进程碰得到；仍为 OPEN，建议归下一个 `atlas/` 维护 PR。
 
 ## 审查
 
