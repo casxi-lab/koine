@@ -1995,9 +1995,12 @@ The server's storage, endpoints and tokens are in [deploy/README.md](deploy/READ
   request read, and the agent handles it with that directory; a `cwd` in the request is not read. A
   request over 4 MiB is answered `too-large`, and then nothing more is handed to the agent's reading or
   kept (DD-334; the stream is paused, and what Node still buffers, a chunk or so, goes with the
-  connection): it is closed a second after the answer is flushed (`TOO_LARGE_CLOSE_MS`), not at once,
-  so that a peer still writing its request, as the writing tool does in one write, reads the answer
-  first; a peer that writes on, or goes quiet without ending, is closed all the same. The
+  connection). Once a request's line is read, nothing more is read and what was read is dropped before
+  the request is handled (DD-336). After every answer (`too-large` and `bad-request` too) the
+  connection is closed a second after the answer is flushed (`ANSWER_CLOSE_MS`), not at once, so that a
+  peer still writing its request, as the writing tool does in one write, reads the answer first; a peer
+  that writes on, or reads its answer and goes quiet without ending (half-open), is closed all the same
+  (DD-334, DD-336). The
   window is the time between the connection and the second reading (a few milliseconds; tens when the
   machine is loaded): a peer that changes its directory in it is recognised by the directory read, as if
   it had changed before it ran. Not held against: a peer that shares its socket with another process (it
@@ -2054,7 +2057,8 @@ The server's storage, endpoints and tokens are in [deploy/README.md](deploy/READ
   `package-lock.json`, and only this explicit step builds it.
 - Tests: `tests/ledger/guards.test.ts`, `agent.test.ts` (with an in-memory stand-in for the server's
   ledger paths, `agent-fixture.ts`), `agent-socket.test.ts` (the native module and the socket, a
-  request over the limit, written on after the answer, left half-open or written at once),
+  request over the limit, written on after the answer, left half-open or written at once, and a peer
+  that reads its answer and does not end),
   `cwd-helper.test.ts` (the reading of processes, the helper and the agent's socket asking it: a peer in
   a `kalyx-` koine worktree is kalyx's, DD-278's request naming another worktree is not read, a peer gone
   or replaced and a helper stopped are refused; real on this platform with one user standing for the
