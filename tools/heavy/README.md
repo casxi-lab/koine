@@ -230,12 +230,13 @@ lowered) exits 125 at its next poll (`need-exceeds-slots`), so it never blocks t
     the limit, every backfill that keeps a head waiting started before that head would have
     got its slots without backfilling: a head, `--front` or not, gets its slots at most
     `short_max_seconds` (15 min) later than without backfilling, and, as no backfill starts
-    once it has waited `short_max_seconds`, no later than 2 × `short_max_seconds` after its
-    ticket unless it would have waited that long anyway. A short job that overruns delays
-    the head by as much as it overruns; memory admission and v1 waiters delay a head as
-    before; the backfilled jobs' own memory use counts in the head's memory admission; and a
-    head passed over while stopped (see "Stopped waiters") is not protected until it polls
-    again.
+    once it has waited `short_max_seconds`, the backfills that keep it waiting end within
+    2 × `short_max_seconds` of its ticket. A head queued behind an earlier head that
+    backfilling delayed starts that much later too, as behind any job that starts late. A
+    short job that overruns delays the head by as much as it overruns; memory admission and
+    v1 waiters delay a head as before; the backfilled jobs' own memory use counts in the
+    head's memory admission; and a head passed over while stopped (see "Stopped waiters") is
+    not protected until it polls again.
 - **Memory admission.** With nothing held the head is always admitted (background load cannot
   block the machine forever). A second or later concurrent slot (any lane, also a lease's
   extra slot) is deferred while memory pressure, swap used or the swap-out rate exceed the
@@ -437,9 +438,10 @@ like any other. While both run:
 
 - Only 2.1.0 waiters backfill. A 2.1.0 short ticket judges the head by the head's ticket,
   which both versions write the same way (`need`, `rank`, `since`), so a 2.0.1 head is
-  protected as a 2.1.0 one is: no backfill past a `--front` head or one that has waited
-  `short_max_seconds`. The 2.0.1 head is not told: it sees those slots held, as it sees any
-  holder, and is admitted once it can get all its slots.
+  protected as a 2.1.0 one is: slots that backfills hold count as its own, and no backfill
+  past a `--front` head or one that has waited `short_max_seconds`. The 2.0.1 head is not
+  told: it sees those slots held, as it sees any holder, and is admitted once it can get all
+  its slots.
 - A 2.0.1 short ticket never backfills. While it is the first short ticket behind the head,
   the 2.1.0 short tickets behind it do not backfill either (they keep their order) until it
   is served as before; this lasts only while 2.0.1 waiters queued before the switch remain.

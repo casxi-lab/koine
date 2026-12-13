@@ -190,9 +190,10 @@ Leave `state.lock`, `seq`, `queue/`, `leases/`, `state/` and `log/` in place.
 - Tell the active project sessions once (koine, krepi, kalyx, kosmo, kyto, krino), before
   and after the switch: `--short` jobs may now backfill normal slots that the head of the
   queue cannot use, so short jobs start sooner while a `--need 2` or `--need 3` job waits;
-  the head is protected (no backfill past a `--front` head or one that has waited 15
-  minutes); `--status` marks a backfilled slot; a `--short` job running longer than 15
-  minutes is now logged in any slot. Nobody needs to change a command.
+  the head is protected (slots that backfills hold count as its own; no backfill past a
+  `--front` head or one that has waited 15 minutes); `--status` marks a backfilled slot; a
+  `--short` job running longer than 15 minutes is now logged in any slot. Nobody needs to
+  change a command.
 - Policy changes: write `$L/heavy.conf.new`, check it in a private copy as in step 1, then
   `mv -f "$L/heavy.conf.new" "$L/heavy.conf"`; waiting jobs pick it up on their next poll. A
   waiting `--need K` job that no longer fits a lowered `slots` exits 125

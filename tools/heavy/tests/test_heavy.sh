@@ -657,24 +657,45 @@ rewrite_since() {
     "$T/locks/state.lock" "$1" "$2"
 }
 
+# stop_v1_poll PID: hold the v1 waiter PID between two polls by stopping its sleep(1)
+# child, a process this suite started too ($SP; `kill -CONT $SP` lets it go on). A
+# non-interactive bash keeps waiting for a stopped child, so the waiter cannot poll,
+# while it stays in state S and so still counts as a running v1 waiter.
+stop_v1_poll() {
+  local i
+  for i in 1 2 3; do
+    SP=""
+    wait_until 5 eval 'SP=$(pgrep -P '"$1"' -x sleep | head -1); [ -n "$SP" ] && kill -STOP "$SP" 2>/dev/null' || return 1
+    wait_until 1 eval '[ "$(state "$SP")" = T ]' && return 0
+  done
+  return 1
+}
+
 t_backfill_edges() {
-  # an older v1 waiter keeps its place against a backfill as against any normal slot
-  setup backfill_v1 "short_slots = 1" "v1_defer_seconds = 8" "v1_cache_seconds = 0"; setconf slots 2; gatejob
+  # an older v1 waiter keeps its place against a backfill as against any normal slot. W is
+  # held between two polls from before B frees its slot until S1 has logged its defer:
+  # else W's own poll may take the slot before S1 sees it free, and S1 has nothing to defer
+  setup backfill_v1 "short_slots = 1" "v1_defer_seconds = 15" "v1_cache_seconds = 0"; setconf slots 2; gatejob
   v1copy "$T/locks/heavy-v1.sh" 1.5
   "$H" "$G" A - 2>/dev/null & wait_until 5 slot_exists 1
   "$H" "$G" B - 2>/dev/null & wait_until 5 slot_exists 2
   "$H" --short "$G" S0 - 2>/dev/null & wait_until 5 slot_exists s1
   "$H" --need 2 "$FJ" H 0.2 2>/dev/null & wait_until 5 enq_ge 4
-  HEAVY_SLOTS=2 "$T/locks/heavy-v1.sh" "$G" W - 2>/dev/null &
+  HEAVY_SLOTS=2 "$T/locks/heavy-v1.sh" "$G" W - 2>/dev/null & wv=$!
   sleep 1.2                                  # W is older than S1 (ps start times are whole seconds)
   "$H" --short "$G" S1 - 2>/dev/null & wait_until 5 enq_ge 5
   lh=$(lease_of H); l1=$(lease_of S1)
-  gate_open B; wait_until 8 eval 'grep -q "^start W " "$FJ_OUT"'
+  stop_v1_poll "$wv" && hold=held || hold=not-held
+  gate_open B; wait_until 8 eval '[ -n "$(event_field defer "$l1" reason)" ]'
+  kill -CONT "$SP" 2>/dev/null
+  wait_until 8 eval 'grep -q "^start W " "$FJ_OUT"'
   n1=$(started S1)
   gate_open W; wait_until 8 eval 'grep -q "^start S1 " "$FJ_OUT"'
   gate_open S1 A; wait_until 8 grep -q '^end H ' "$FJ_OUT"; gate_open S0; wait
-  check backfill_edges "a short job about to backfill left the freed slot to an older v1 waiter (defer v1-waiter; the v1 job ran in it)" \
-    eq "$n1:$(event_field defer "$l1" reason)" "0:\"v1-waiter\""
+  check backfill_edges "a short job about to backfill left the freed slot to an older v1 waiter: it did not start before the v1 job, which ran" \
+    eq "$n1:$(started W)" "0:1"
+  check backfill_edges "... it logged defer v1-waiter (the v1 waiter held between two polls until then, so that its own poll could not take the slot first)" \
+    eq "$hold:$(event_field defer "$l1" reason)" "held:\"v1-waiter\""
   check backfill_edges "... and backfilled once the v1 job had ended; the head ran after it; nothing left behind" \
     eq "$(admit_field S1 backfill):$(admit_order | tr '\n' ' '):$(no_slots_left && echo clean)" "\"$lh\":A B S0 S1 H :clean"
 
