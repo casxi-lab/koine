@@ -217,8 +217,10 @@ and its working-directory helper item 11) and takes the owner's approval. The te
    directory with mode 0700 (the agent refuses to start otherwise), whose `origin` takes pushes with
    the export's deploy key, the only deploy key with write access and so the only one the `ledger`
    ruleset lets update it (the clone of step 4 has a read-only one, OD-D377, which cannot push;
-   koine's `metadata.md`, 导出、对账与重建). The agent's user has no home under `/Users` and launchd
-   gives it no terminal, so the clone names its ssh: `git -C <clone> config core.sshCommand "ssh -i <deploy key> -o
+   koine's `metadata.md`, 导出、对账与重建). The ruleset does not hold this key: it bypasses every rule
+   (item 5 of [Deployment items](#deployment-items)), so only the export's own push, one refspec with
+   no `+` and no `--force`, keeps `ledger` to fast-forwards (DD-321). The agent's user has no home
+   under `/Users` and launchd gives it no terminal, so the clone names its ssh: `git -C <clone> config core.sshCommand "ssh -i <deploy key> -o
    IdentitiesOnly=yes -o UserKnownHostsFile=<known_hosts> -o StrictHostKeyChecking=yes"`, with the
    deploy key readable by the agent's user only and `<known_hosts>` holding GitHub's published host
    keys, owned by root (an unknown host key then fails the push at once instead of asking). In the
@@ -437,8 +439,12 @@ criterion of a koine task. The `ledger` ruleset is already written (koine/0.3/G0
    Then the export's deploy key (write access) on koine: the only deploy key with write access, and
    so the only key the `ledger` ruleset lets update `ledger` (koine's `metadata.md`, 导出、对账与重建);
    the agent's koine clone has a read-only deploy key (OD-D377; item 6), which cannot push, so the
-   ruleset's bypass of deploy keys as a class does nothing for it. Only the agent's user reads the
-   export key's private half (step 7 of [Ledger agent](#ledger-agent)); read back.
+   ruleset's bypass of deploy keys as a class does nothing for it. For the export's key it lifts every
+   rule, always: the ruleset refuses neither a push to `ledger` that is not a fast-forward nor its
+   deletion by that key, and is no safeguard against the export; what keeps `ledger` to fast-forwards
+   is the export's push alone (`<commit>:refs/heads/ledger`, no `+`, no `--force`;
+   [../README.md](../README.md#export-and-the-key-directory), `repo.ts`; DD-321). Only the agent's
+   user reads the export key's private half (step 7 of [Ledger agent](#ledger-agent)); read back.
 6. **The ledger agent.** Its system user, the build and the installation with launchd, its koine
    clone with a read-only credential (or a separate launchd job of the agent's user that fetches),
    its own TMPDIR, the export's clone: steps 1–7 of [Ledger agent](#ledger-agent); it refuses every
@@ -505,7 +511,8 @@ criterion of a koine task. The `ledger` ruleset is already written (koine/0.3/G0
 The writing tool (`npm run -s ledger:write`, [../README.md](../README.md#the-writing-tool)) reads
 the socket's peer right after it connects and sends nothing unless the peer runs as the agent's user
 (DD-203): a session gives it the socket and that user (`ATLAS_LEDGER_SOCKET`,
-`ATLAS_LEDGER_AGENT_USER`, a user name or uid), and the native module built in its checkout. It runs
+`ATLAS_LEDGER_AGENT_USER`, a user name or uid), and the native module built in its checkout
+(`npm run -s native:build`; without it the tool exits with a usage error that says so, DD-337). It runs
 in the project's worktree: the agent recognises the project from the working directory of the tool's
 process (through the helper of step 10), and there is no `--cwd`. The rollback's second step
 (`npm run -s ledger:rollback -- … --submit <socket>`, [../README.md](../README.md#rollback)) asks the
