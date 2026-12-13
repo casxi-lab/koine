@@ -14,9 +14,9 @@ difflist	134	D3	kyto/0.1/E00/T02	预算	a	written	M，≤4 PR	plans/kyto-0.1.md:
 difflist	135	D3	kyto/0.1/E00/T03	预算	a	written	M，≤2 PR	plans/kyto-0.1.md:111	首子句照 T02，只把规模之后的“；”改为“，”，上限与单位照原文
 difflist	136	D3	kyto/0.1/E00/T04	预算	a	written	M，≤2 PR	plans/kyto-0.1.md:112	首子句照 T02，只把规模之后的“；”改为“，”，上限与单位照原文
 difflist	137	D3	kyto/0.1/M00/T00	预算	a	written	M，≤4 PR	plans/kyto-0.1.md:124	首子句照 T02，只把规模之后的“；”改为“，”，上限与单位照原文
-difflist	138	D3	kyto/0.1/M00/T01	预算	a	written	M，≤5 PR	plans/kyto-0.1.md:125	首子句照 T02，只把规模之后的“；”改为“，”，上限与单位照原文；冻结的上限 ≤4，koine#1197（koine@d88c56d7）改为 ≤5，照 main 写，不改回
+difflist	138	D3	kyto/0.1/M00/T01	预算	a	written	M，≤6 PR	plans/kyto-0.1.md:125	首子句照 T02，只把规模之后的“；”改为“，”，上限与单位照原文；冻结的上限 ≤4，koine#1197（koine@d88c56d7）改为 ≤5，koine#1217（koine@cd589dd0）再改为 ≤6，照 main 写，不改回
 difflist	139	D3	kyto/0.1/M00/T02	预算	a	written	M，≤3 PR	plans/kyto-0.1.md:126	首子句照 T02，只把规模之后的“；”改为“，”，上限与单位照原文
-difflist	140	D3	kyto@0.1 P0	P 项	a	written	P0：（表前的列表）	plans/kyto-0.1.md:138	P0 照原文移到推进队列表前的列表（T04，ADR-0079 决策 7），表头不变；P0 的文字照 main（koine#1197、koine#1203 各加一项）
+difflist	140	D3	kyto@0.1 P0	P 项	a	written	P0：（表前的列表）	plans/kyto-0.1.md:138	P0 照原文移到推进队列表前的列表（T04，ADR-0079 决策 7），表头不变；P0 的文字照 main（koine#1197、koine#1203、koine#1217 各加一项）
 difflist	141	D3	kyto@0.1 P1	P 项	a	written	P1：（表前的列表）	plans/kyto-0.1.md:139	P1 照原文移到推进队列表前的列表（T04，ADR-0079 决策 7），表头不变
 difflist	142	D3	kyto/0.1/E00/T00#D5	前提	b	written	前提 krepi/0.1/F01/T04#D4;前提 kyto/0.1/M00/T01#D4	plans/kyto-0.1.md:58	照写四列（b-prereq）：前提格只列引用（集合同 value），关系写 前提，旧两格与“未满足时”整句移入新的“未满足时”（“同上”展开）；head 上差异清单仍以 b 列出（旧读法读不出新格）
 difflist	143	D3	kyto/0.1/E00/T01#D5	前提	b	written	前提 krepi/0.1/F01/T04#D4;前提 kyto/0.1/M00/T01#D4	plans/kyto-0.1.md:59	照写四列（b-prereq）：前提格只列引用（集合同 value），关系写 前提，旧两格与“未满足时”整句移入新的“未满足时”（“同上”展开）；head 上差异清单仍以 b 列出（旧读法读不出新格）
@@ -37,7 +37,7 @@ inventory	10	D3	kyto/0.1/M00 工具与结构草模	sentence	-	rewritten	-	plans/
 inventory	11	D3	推进队列	sentence	-	rewritten	-	plans/kyto-0.1.md:130	改写，所在行与盘点的位置对上；候选表有改写后的整行，待 kyto 确认
 inventory	12	D3	推进队列	sentence	-	rewritten	-	plans/kyto-0.1.md:132	改写，所在行与盘点的位置对上；候选表有改写后的整行，待 kyto 确认
 inventory	13	D3	推进队列	sentence	-	rewritten	-	plans/kyto-0.1.md:134	改写，所在行与盘点的位置对上；候选表有改写后的整行，待 kyto 确认
-inventory	14	D3	推进队列	sentence	-	unchanged	-	plans/kyto-0.1.md:138	P0 一行原样移到表前的列表，“不占活动位”照旧；基准是 main（该行经 koine@88b19b97,d88c56d7 改过）
+inventory	14	D3	推进队列	sentence	-	unchanged	-	plans/kyto-0.1.md:138	P0 一行原样移到表前的列表，“不占活动位”照旧；基准是 main（该行经 koine@cd589dd0,88b19b97,d88c56d7 改过）
 inventory	15	D3	kyto 交付计划	sentence	-	unchanged	-	plans/kyto.md:3	逐字相同
 inventory	16	D3	任务行与执行	sentence	-	unchanged	-	plans/kyto.md:137	逐字相同
 inventory	17	D3	任务行与执行	sentence	-	unchanged	-	plans/kyto.md:144	逐字相同
@@ -71,8 +71,8 @@ inventory	337	D3	kyto/0.1/M00/T02#D1	prereq-row	-	written	kyto/0.1/E00/T02#D4;ky
 inventory	338	D3	判据中的前提句	criteria-prereq	-	unchanged	-	plans/kyto-0.1.md:108	DD-302：七句前提句照旧不改（任务行与判据的改动为 0）；:108 的判据文字在 main 上经 koine#1197、koine#1203 改过，本批不碰
 inventory	339	D3	线数（ADR-0041 决策 13）	scope-text	-	rewritten	-	plans/kyto-target-scope.md:1020	OD-D445：照 ADR-0079 决策 15 改读；该页的三格的表不动、常量留到批 3；候选表有改写后的整行，待 kyto 确认
 inventory	340	-	DD-168	finding	-	none	-	progress/projects/koine-0.2.md:158	kyto 的提案 8 份中 3 份的 decided_by 有 c 行（no 123–125），kyto 判定三份头都不改；0.2 状态页不改，其余承接者照旧
-inventory	342	-	DD-293	finding	-	none	-	progress/projects/koine-0.3.md:467	不适用：14 个预算格原文都带 ≤，迁移后不由 a 变为 c（head 上 14 行都消失）
-inventory	343	-	MD-39	finding	-	none	-	progress/projects/kyto-0.1.md:98	纳入（OD-D445）：目标全集 :1020 本批改读（no 339）；MD-39 由 kyto 自己处置，koine 不改 kyto 的状态页
+inventory	342	-	DD-293	finding	-	none	-	progress/projects/koine-0.3.md:468	不适用：14 个预算格原文都带 ≤，迁移后不由 a 变为 c（head 上 14 行都消失）
+inventory	343	-	MD-39	finding	-	none	-	progress/projects/kyto-0.1.md:99	纳入（OD-D445）：目标全集 :1020 本批改读（no 339）；MD-39 由 kyto 自己处置，koine 不改 kyto 的状态页
 outside	o1	-	progress/history/kyto/2026-12-11-m00-t01-batch2.md	prs	c	header-right	-	progress/history/kyto/2026-12-11-m00-t01-batch2.md:8	批 1 记作 o1（P1，header-right），本批不改
 outside	o2	-	progress/history/kyto/2026-12-12-amoled-and-form-v3-plan-change.md	task	b	none	-	progress/history/kyto/2026-12-12-amoled-and-form-v3-plan-change.md:11	批 1 记作 o2（b，none），本批不改
 outside	o3	-	progress/history/kyto/2026-12-12-amoled-and-form-v3-plan-change.md	baseline	b	none	-	progress/history/kyto/2026-12-12-amoled-and-form-v3-plan-change.md:11	批 1 记作 o3（b，none），本批不改
