@@ -22,8 +22,8 @@
 //   ordered by number; the agent injects atlas/shared/ledger/findings.ts's findingRows over the
 //   projection's findings (koine/0.3/A03/T01 batch 3). While it answers undefined the file is not written.
 // - status.md: the page the injected renderer gives (koine/0.3/A05/T02, ledger/import/render.ts, from
-//   the imported facts and the main group), written only when its head says that the ledger generated
-//   it and it is not authoritative.
+//   the imported facts and the main group, its tasks' work states T56's, given in `tables`; DD-352),
+//   written only when its head says that the ledger generated it and it is not authoritative.
 // The columns of each table and their order are those of T56–T61 in the metadata.md the agent read
 // on main (inventory row 70: no second list of columns); the constants below are only the columns
 // the export knows how to fill. A column of main it does not know leaves that table unwritten, with
