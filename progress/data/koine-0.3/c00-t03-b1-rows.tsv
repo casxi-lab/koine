@@ -1,0 +1,195 @@
+no	subject	field	class	rule	judgment	disposition	written	note
+1	progress/history/kosmo/2026-11-08-founding.md	baseline	b	b-none	b	none	-	-
+2	progress/history/kosmo/2026-11-09-display-stack-proposal.md	baseline	a	a-backfill	a	backfill	casxi-build@960cc1a	-
+3	progress/history/kosmo/2026-11-09-f00-t03-wording.md	task	a	a-backfill	a	backfill	kosmo/0.1/F00/T03	-
+4	progress/history/kosmo/2026-11-09-long-term-plan.md	prs	b	b-none	b	none	-	-
+5	progress/history/kosmo/2026-11-09-long-term-plan.md	baseline	b	b-none	b	none	-	-
+6	progress/history/kosmo/2026-11-11-f04-t02-batch1.md	prs	b	b-none	b	none	-	-
+7	progress/history/kosmo/2026-11-11-f04-t02-close.md	prs	b	b-none	b	none	-	-
+8	progress/history/kosmo/2026-11-11-f04-t02-close.md	budget_used	b	b-none	b	none	-	-
+9	progress/history/kosmo/2026-11-12-f00-t01-batch1.md	prs	b	b-none	b	none	-	-
+10	progress/history/kosmo/2026-11-12-f00-t01-batch1.md	artifacts	b	b-none	b	none	-	-
+11	progress/history/kosmo/2026-11-12-f00-t01-batch1.md	budget_used	b	b-none	b	none	-	-
+12	progress/history/kosmo/2026-11-12-f00-t01-decision.md	prs	b	b-none	b	none	-	-
+13	progress/history/kosmo/2026-11-12-kyto-adr0041-review.md	kind	b	b-none	b	none	-	-
+14	progress/history/kosmo/2026-11-12-kyto-adr0041-review.md	date	c	c-line:D1	D1	header-right	-	2026-11-11: D1 (header 2026-11-12 is the file name date; the date line: 2026-11-11 first)
+15	progress/history/kosmo/2026-11-12-kyto-adr0041-review.md	prs	c	c-line:P1–P4	P1	header-right	-	casxi-build#341: P1 (the PR that added this record)
+16	progress/history/kosmo/2026-11-12-kyto-adr0041-review.md	baseline	a	a-backfill	a	backfill	casxi-build@833f55d	-
+17	progress/history/kosmo/2026-11-13-f00-t00-batch1.md	artifacts	c	c-line:A1–A6	A6	header-right	-	kosmo:desktop/: A6 (changed by kosmo@53f3ab9); kosmo:docs/scope.md: A6 (changed by kosmo@53f3ab9)
+18	progress/history/kosmo/2026-11-13-f00-t00-batch1.md	budget_used	b	b-none	b	none	-	-
+19	progress/history/kosmo/2026-11-13-f00-t00-close.md	prs	c	c-line:P1–P4	P2	header-right	-	kosmo#8: P2 (2026-11-13-f00-t00-batch1.md)
+20	progress/history/kosmo/2026-11-13-f00-t00-close.md	merges	c	c-line:M1	M1	header-right	-	kosmo@53f3ab9: M1 as P2 (the merges of 2026-11-13-f00-t00-batch1.md, the same task)
+21	progress/history/kosmo/2026-11-13-f00-t00-close.md	budget_used	b	b-none	b	none	-	-
+22	progress/history/kosmo/2026-11-13-f00-t00-start.md	prs	b	b-none	b	none	-	-
+23	progress/history/kosmo/2026-11-13-f00-t00-start.md	merges	b	b-none	b	none	-	-
+24	progress/history/kosmo/2026-11-13-f00-t01-close.md	prs	c	c-line:P1–P4	P3	header-right	-	casxi-build#350: P3 (the PR that added batch 1 of the same task (2026-11-12-f00-t01-batch1.md, P1 there), cited for D1-D5 of batch 1; not this batch's work)
+25	progress/history/kosmo/2026-11-13-f00-t01-close.md	resolves	b	b-none	b	none	-	-
+26	progress/history/kosmo/2026-11-13-f00-t01-close.md	budget_used	b	b-none	b	none	-	-
+27	progress/history/kosmo/2026-11-13-f00-t02-batch1.md	prs	b	b-none	b	none	-	-
+28	progress/history/kosmo/2026-11-13-f00-t02-batch1.md	artifacts	b	b-none	b	none	-	-
+29	progress/history/kosmo/2026-11-13-f00-t02-batch1.md	budget_used	b	b-none	b	none	-	-
+30	progress/history/kosmo/2026-11-13-f00-t02-start.md	prs	b	b-none	b	none	-	-
+31	progress/history/kosmo/2026-11-13-f00-t02-start.md	merges	b	b-none	b	none	-	-
+32	progress/history/kosmo/2026-11-13-version-column.md	baseline	a	a-backfill	a	backfill	casxi-build@c41e64e	-
+33	progress/history/kosmo/2026-11-14-f00-t02-close.md	prs	c	c-line:P1–P4	P3	header-right	-	casxi-build#390: P3 (the PR that added batch 1 of the same task (2026-11-13-f00-t02-batch1.md, P1 there), cited for D1-D5 of batch 1; not this batch's work)
+34	progress/history/kosmo/2026-11-14-f00-t02-close.md	budget_used	b	b-none	b	none	-	-
+35	progress/history/kosmo/2026-11-14-f00-t04-batch1.md	budget_used	b	b-none	b	none	-	-
+36	progress/history/kosmo/2026-11-14-f00-t04-batch2.md	budget_used	b	b-none	b	none	-	-
+37	progress/history/kosmo/2026-11-14-f00-t04-close.md	prs	b	b-none	b	none	-	-
+38	progress/history/kosmo/2026-11-14-f00-t04-close.md	baseline	a	a-backfill	a	backfill	kosmo@147918b;kalyx@a7f9b4e;krepi@437315b	-
+39	progress/history/kosmo/2026-11-14-f00-t04-close.md	resolves	c	c-line:R1–R3	R1	header-right	-	KD-27: R1 (krepi's finding, which krepi disposed (casxi-build#401 changed its row); mentioned in krepi's reply, not resolved by this record)
+40	progress/history/kosmo/2026-11-14-f00-t04-close.md	budget_used	b	b-none	b	none	-	-
+41	progress/history/kosmo/2026-11-14-f00-t04-start.md	prs	b	b-none	b	none	-	-
+42	progress/history/kosmo/2026-11-15-f00-t03-start.md	prs	b	b-none	b	none	-	-
+43	progress/history/kosmo/2026-11-15-f00-t03-start.md	merges	b	b-none	b	none	-	-
+44	progress/history/kosmo/2026-11-15-f01-t00-close.md	artifacts	b	b-none	b	none	-	-
+45	progress/history/kosmo/2026-11-15-f01-t00-close.md	budget_used	b	b-none	b	none	-	-
+46	progress/history/kosmo/2026-11-15-f01-t00-start.md	prs	b	b-none	b	none	-	-
+47	progress/history/kosmo/2026-11-15-f04-t00-close.md	prs	c	c-line:P1–P4	P2	header-right	-	casxi-build#436: P2 (2026-11-15-f04-t00-batch1.md)
+48	progress/history/kosmo/2026-11-15-f04-t00-close.md	budget_used	b	b-none	b	none	-	-
+49	progress/history/kosmo/2026-11-15-f04-t00-start.md	prs	b	b-none	b	none	-	-
+50	progress/history/kosmo/2026-11-15-krepi-adr0049-notice.md	kind	b	b-none	b	none	-	-
+51	progress/history/kosmo/2026-11-15-krepi-adr0049-notice.md	task	b	b-none	b	none	-	-
+52	progress/history/kosmo/2026-11-15-krepi-adr0049-notice.md	prs	b	b-none	b	none	-	-
+53	progress/history/kosmo/2026-11-16-f00-t03-close.md	prs	c	c-line:P1–P4	P2	header-right	-	casxi-build#454: P2 (2026-11-16-f00-t03-batch1.md)
+54	progress/history/kosmo/2026-11-16-f00-t03-close.md	budget_used	b	b-none	b	none	-	-
+55	progress/history/kosmo/2026-11-16-f04-t04-batch1.md	artifacts	c	c-line:A1–A6	A3;A6	header-right	-	casxi-build:progress/data/kosmo-0.1/f04-t04-d1-needs.tsv: A3; kosmo:docs/architecture.md: A6 (changed by kosmo@59a3d6b)
+56	progress/history/kosmo/2026-11-16-f04-t04-close.md	prs	b	b-none	b	none	-	-
+57	progress/history/kosmo/2026-11-16-f04-t04-close.md	merges	b	b-none	b	none	-	-
+58	progress/history/kosmo/2026-11-16-f04-t04-close.md	artifacts	b	b-none	b	none	-	-
+59	progress/history/kosmo/2026-11-16-f04-t04-close.md	budget_used	b	b-none	b	none	-	-
+60	progress/history/kosmo/2026-11-16-f04-t04-start.md	prs	b	b-none	b	none	-	-
+61	progress/history/kosmo/2026-11-17-adr0052-plan-change.md	baseline	a	a-backfill	a	backfill	casxi-build@a569d1be	-
+62	progress/history/kosmo/2026-11-17-f01-t01-close.md	artifacts	c	c-line:A1–A6	A6	header-right	-	kosmo:docs/architecture.md: A6 (changed by kosmo@1079b26); kosmo:docs/features/math/one-line-editing.md: A6 (changed by kosmo@1079b26); kosmo:docs/scope.md: A6 (changed by kosmo@1079b26); kosmo:framework/Cargo.lock: A6 (changed by kosmo@1079b26); kosmo:framework/Cargo.toml: A6 (changed by kosmo@1079b26)
+63	progress/history/kosmo/2026-11-17-f01-t01-close.md	budget_used	b	b-none	b	none	-	-
+64	progress/history/kosmo/2026-11-17-f01-t01-start.md	prs	b	b-none	b	none	-	-
+65	progress/history/kosmo/2026-11-18-f02-t00-start.md	prs	b	b-none	b	none	-	-
+66	progress/history/kosmo/2026-11-19-f02-t00-close.md	budget_used	b	b-none	b	none	-	-
+67	progress/history/kosmo/2026-11-20-f02-t01-batch1.md	budget_used	b	b-none	b	none	-	-
+68	progress/history/kosmo/2026-11-20-f02-t01-close.md	artifacts	c	c-line:A1–A6	A3	header-right	-	casxi-build:progress/data/kosmo-0.1/f02-t01-d1-fields.tsv: A3
+69	progress/history/kosmo/2026-11-20-f02-t01-close.md	budget_used	b	b-none	b	none	-	-
+70	progress/history/kosmo/2026-11-20-f02-t01-start.md	prs	b	b-none	b	none	-	-
+71	progress/history/kosmo/2026-11-23-f03-t00-close.md	budget_used	b	b-none	b	none	-	-
+72	progress/history/kosmo/2026-11-23-f03-t00-start.md	prs	b	b-none	b	none	-	-
+73	progress/history/kosmo/2026-11-23-f03-t01-close.md	budget_used	b	b-none	b	none	-	-
+74	progress/history/kosmo/2026-11-23-f03-t01-start.md	prs	b	b-none	b	none	-	-
+75	progress/history/kosmo/2026-11-23-f03-t01-start.md	artifacts	c	c-line:A1–A6	A5	header-right	-	casxi-build:progress/data/kosmo-0.1/README.md: A5 (changed by koine#640)
+76	progress/history/kosmo/2026-11-23-f03-t02-close.md	budget_used	b	b-none	b	none	-	-
+77	progress/history/kosmo/2026-11-23-f03-t02-start.md	prs	b	b-none	b	none	-	-
+78	progress/history/kosmo/2026-11-23-f03-t02-start.md	artifacts	c	c-line:A1–A6	A5	header-right	-	casxi-build:progress/data/kosmo-0.1/README.md: A5 (changed by koine#628)
+79	progress/history/kosmo/2026-11-23-f04-t01-batch1.md	artifacts	c	c-line:A1–A6	A3	header-right	-	casxi-build:progress/data/kosmo-0.1/f04-t01-d1-items.tsv: A3; casxi-build:progress/data/kosmo-0.1/f04-t01-d2-later.tsv: A3
+80	progress/history/kosmo/2026-11-23-f04-t01-close.md	prs	b	b-none	b	none	-	-
+81	progress/history/kosmo/2026-11-23-f04-t01-close.md	merges	b	b-none	b	none	-	-
+82	progress/history/kosmo/2026-11-23-f04-t01-close.md	artifacts	b	b-none	b	none	-	-
+83	progress/history/kosmo/2026-11-23-f04-t01-close.md	budget_used	b	b-none	b	none	-	-
+84	progress/history/kosmo/2026-11-23-f04-t01-start.md	prs	b	b-none	b	none	-	-
+85	progress/history/kosmo/2026-11-23-f04-t01-start.md	artifacts	c	c-line:A1–A6	A5	header-right	-	casxi-build:progress/data/kosmo-0.1/README.md: A5 (changed by koine#631)
+86	progress/history/kosmo/2026-11-24-f06-t00-batch1.md	artifacts	c	c-line:A1–A6	A3	header-right	-	casxi-build:progress/data/kosmo-0.1/f06-t00-d1-types.tsv: A3
+87	progress/history/kosmo/2026-11-24-f06-t00-start.md	prs	b	b-none	b	none	-	-
+88	progress/history/kosmo/2026-11-24-f06-t00-start.md	artifacts	c	c-line:A1–A6	A5	header-right	-	casxi-build:progress/data/kosmo-0.1/README.md: A5 (changed by koine#660)
+89	progress/history/kosmo/2026-11-24-f06-t00-start.md	resolves	c	c-line:R1–R3	R1	header-right	-	UD-47: R1 (the start record does not take it (kept OPEN))
+90	progress/history/kosmo/2026-11-24-f06-t06-d4-plan-change.md	task	a	a-backfill	a	backfill	kosmo/0.1/F06/T06	-
+91	progress/history/kosmo/2026-11-24-f06-t06-d4-plan-change.md	tasks	c	c-line:T1–T3	T1	header-right	-	kosmo/0.1/F06/T00: T1 (the host PR's task: the plan change rides with that start record; the change alters only kosmo/0.1/F06/T06's row)
+92	progress/history/kosmo/2026-11-24-f06-t06-d4-plan-change.md	baseline	a	a-backfill	a	backfill	koine@735923c8;kosmo@69a75fc	-
+93	progress/history/kosmo/2026-11-25-f00-t05-close.md	budget_used	b	b-none	b	none	-	-
+94	progress/history/kosmo/2026-11-25-f00-t05-plan-change.md	task	a	a-backfill	a	backfill	kosmo/0.1/F00/T05	-
+95	progress/history/kosmo/2026-11-25-f00-t05-plan-change.md	baseline	a	a-backfill	a	backfill	koine@c88104fa;kosmo@cff5396	-
+96	progress/history/kosmo/2026-11-25-f00-t05-start.md	prs	b	b-none	b	none	-	-
+97	progress/history/kosmo/2026-11-25-f00-t05-start.md	artifacts	c	c-line:A1–A6	A5	header-right	-	casxi-build:progress/data/kosmo-0.1/README.md: A5 (changed by koine#675)
+98	progress/history/kosmo/2026-11-25-f06-t00-close.md	budget_used	b	b-none	b	none	-	-
+99	progress/history/kosmo/2026-11-25-f06-t01-batch1.md	artifacts	c	c-line:A1–A6	A3	header-right	-	casxi-build:progress/data/kosmo-0.1/f06-t01-d2-closure.tsv: A3; casxi-build:progress/data/kosmo-0.1/f06-t01-d2-entries.tsv: A3; casxi-build:progress/data/kosmo-0.1/f06-t01-d3-formats.tsv: A3
+100	progress/history/kosmo/2026-11-25-f06-t01-plan-change.md	task	a	a-backfill	a	backfill	kosmo/0.1/F06/T01	-
+101	progress/history/kosmo/2026-11-25-f06-t01-plan-change.md	baseline	a	a-backfill	a	backfill	koine@cc2f78e2;kosmo@49daab3	-
+102	progress/history/kosmo/2026-11-25-f06-t01-start.md	artifacts	c	c-line:A1–A6	A5	header-right	-	casxi-build:progress/data/kosmo-0.1/README.md: A5 (changed by koine#683)
+103	progress/history/kosmo/2026-11-26-f06-t01-batch2.md	artifacts	c	c-line:A1–A6	A3	header-right	-	casxi-build:progress/data/kosmo-0.1/f06-t01-d1-primitives.tsv: A3; casxi-build:progress/data/kosmo-0.1/f06-t01-d2-scenes.tsv: A3; casxi-build:progress/data/kosmo-0.1/f06-t01-d4-negatives.tsv: A3
+104	progress/history/kosmo/2026-11-26-f06-t01-close.md	artifacts	c	c-line:A1–A6	A3	header-right	-	casxi-build:progress/data/kosmo-0.1/f06-t01-d5-checks.tsv: A3; casxi-build:progress/data/kosmo-0.1/f06-t01-d5-rules.tsv: A3
+105	progress/history/kosmo/2026-11-26-f06-t02-start.md	artifacts	c	c-line:A1–A6	A5	header-right	-	casxi-build:progress/data/kosmo-0.1/README.md: A5 (changed by koine#706)
+106	progress/history/kosmo/2026-11-26-f06-t04-batch1.md	artifacts	c	c-line:A1–A6	A3	header-right	-	casxi-build:progress/data/kosmo-0.1/f06-t04-d1-requirements.tsv: A3; casxi-build:progress/data/kosmo-0.1/f06-t04-d1-traits.tsv: A3
+107	progress/history/kosmo/2026-11-26-f06-t04-batch2.md	artifacts	c	c-line:A1–A6	A3	header-right	-	casxi-build:progress/data/kosmo-0.1/f06-t04-d2-script.tsv: A3
+108	progress/history/kosmo/2026-11-26-f06-t04-close.md	artifacts	c	c-line:A1–A6	A3	header-right	-	casxi-build:progress/data/kosmo-0.1/f06-t04-d1-requirements.tsv: A3
+109	progress/history/kosmo/2026-11-26-f06-t04-start.md	artifacts	c	c-line:A1–A6	A5	header-right	-	casxi-build:progress/data/kosmo-0.1/README.md: A5 (changed by koine#699)
+110	progress/history/kosmo/2026-11-27-f06-t02-batch1.md	artifacts	c	c-line:A1–A6	A3;A6	header-right	-	casxi-build:progress/data/kosmo-0.1/f06-t02-d1-assets.tsv: A3; casxi-build:progress/data/kosmo-0.1/f06-t02-d6-closure.tsv: A3; casxi-build:progress/data/kosmo-0.1/f06-t02-d6-entries.tsv: A3; kosmo:framework/text/assets/fonts/: A6 (changed by kosmo@cbd2467)
+111	progress/history/kosmo/2026-11-27-f06-t02-close.md	artifacts	c	c-line:A1–A6	A3	header-right	-	casxi-build:progress/data/kosmo-0.1/f06-t02-d5-strings.tsv: A3
+112	progress/history/kosmo/2026-11-27-f06-t03-batch1.md	artifacts	c	c-line:A1–A6	A3;A6	header-right	-	casxi-build:progress/data/kosmo-0.1/f06-t03-d1-cases.tsv: A3; casxi-build:progress/data/kosmo-0.1/f06-t03-d3-tokens.tsv: A3; kosmo:framework/ui/src/layout/tests.rs: A6 (changed by kosmo@d59abd1); kosmo:framework/ui/src/round/tests/layout.rs: A6 (changed by kosmo@d59abd1)
+113	progress/history/kosmo/2026-11-27-f06-t03-start.md	artifacts	c	c-line:A1–A6	A5	header-right	-	casxi-build:progress/data/kosmo-0.1/README.md: A5 (changed by koine#716)
+114	progress/history/kosmo/2026-11-28-f06-t03-plan-change.md	task	a	a-backfill	a	backfill	kosmo/0.1/F06/T03	-
+115	progress/history/kosmo/2026-11-28-f06-t03-plan-change.md	baseline	a	a-backfill	a	backfill	koine@765aecc3;kosmo@8d63d15	-
+116	progress/history/kosmo/2026-11-28-f06-t03-plan-change.md	artifacts	b	b-none	b	none	-	-
+117	progress/history/kosmo/2026-11-28-f06-t05-batch1.md	artifacts	c	c-line:A1–A6	A3	header-right	-	casxi-build:progress/data/kosmo-0.1/f06-t05-d1-kinds.tsv: A3; casxi-build:progress/data/kosmo-0.1/f06-t05-d1-random.tsv: A3
+118	progress/history/kosmo/2026-11-28-f06-t05-start.md	artifacts	c	c-line:A1–A6	A5	header-right	-	casxi-build:progress/data/kosmo-0.1/README.md: A5 (changed by koine#725)
+119	progress/history/kosmo/2026-11-28-f06-t06-start.md	artifacts	c	c-line:A1–A6	A5	header-right	-	casxi-build:progress/data/kosmo-0.1/README.md: A5 (changed by koine#735)
+120	progress/history/kosmo/2026-11-28-koine-g00-t02-reply.md	prs	b	b-none	b	none	-	-
+121	progress/history/kosmo/2026-11-29-f06-t06-batch1.md	artifacts	c	c-line:A1–A6	A3;A6	header-right	-	casxi-build:progress/data/kosmo-0.1/f06-t06-d1-kinds.tsv: A3; kosmo:framework/controls/tests/round.rs: A6 (changed by kosmo@40f96e0)
+122	progress/history/kosmo/2026-11-29-f06-t06-close.md	artifacts	c	c-line:A1–A6	A6	header-right	-	kosmo:framework/math-controls/tests/accessibility.rs: A6 (changed by kosmo@8cdd63c); kosmo:framework/math-controls/tests/commands.rs: A6 (changed by kosmo@8cdd63c); kosmo:framework/math-controls/tests/drawing.rs: A6 (changed by kosmo@8cdd63c); kosmo:framework/math-controls/tests/incomplete_inputs.rs: A6 (changed by kosmo@8cdd63c); kosmo:framework/math-controls/tests/key_map.rs: A6 (changed by kosmo@8cdd63c); kosmo:framework/math-controls/tests/result_view.rs: A6 (changed by kosmo@8cdd63c); kosmo:xtask/src/golden/tests.rs: A6 (changed by kosmo@8cdd63c)
+123	progress/history/kosmo/2026-11-29-f07-t00-start.md	artifacts	c	c-line:A1–A6	A5	header-right	-	casxi-build:progress/data/kosmo-0.1/README.md: A5 (changed by koine#758)
+124	progress/history/kosmo/2026-11-30-f00-t06-close.md	budget_used	b	b-none	b	none	-	-
+125	progress/history/kosmo/2026-11-30-f00-t06-plan-change.md	task	a	a-backfill	a	backfill	kosmo/0.1/F00/T06	-
+126	progress/history/kosmo/2026-11-30-f00-t06-plan-change.md	baseline	a	a-backfill	a	backfill	koine@e15b147e;kosmo@fe165fc	-
+127	progress/history/kosmo/2026-11-30-f00-t06-start.md	prs	b	b-none	b	none	-	-
+128	progress/history/kosmo/2026-11-30-f00-t06-start.md	artifacts	c	c-line:A1–A6	A5	header-right	-	casxi-build:progress/data/kosmo-0.1/README.md: A5 (changed by koine#767)
+129	progress/history/kosmo/2026-12-01-f08-t01-batch1.md	artifacts	c	c-line:A1–A6	A6	header-right	-	kosmo:display/scene/tests/: A6 (changed by kosmo@9ec9682)
+130	progress/history/kosmo/2026-12-01-f08-t01-start.md	artifacts	c	c-line:A1–A6	A5	header-right	-	casxi-build:progress/data/kosmo-0.1/README.md: A5 (changed by koine#783)
+131	progress/history/kosmo/2026-12-04-f08-t01-close.md	artifacts	c	c-line:A1–A6	A6	header-right	-	kosmo:.gitattributes: A6 (changed by kosmo@b1ceaeb); kosmo:display/focus/tests/exhaustive/: A6 (changed by kosmo@b1ceaeb); kosmo:xtask/src/deps/tests.rs: A6 (changed by kosmo@b1ceaeb)
+132	progress/history/kosmo/2026-12-04-f08-t02-batch1.md	artifacts	c	c-line:A1–A6	A6	header-right	-	kosmo:.gitattributes: A6 (changed by kosmo@9d904421); kosmo:display/Cargo.lock: A6 (changed by kosmo@9d904421); kosmo:display/surface/tests/exhaustive/: A6 (changed by kosmo@9d904421); kosmo:display/surface/tests/quotas.rs: A6 (changed by kosmo@9d904421); kosmo:display/surface/tests/sealing.rs: A6 (changed by kosmo@9d904421); kosmo:display/surface/tests/transitions.rs: A6 (changed by kosmo@9d904421); kosmo:README.md: A6 (changed by kosmo@9d904421)
+133	progress/history/kosmo/2026-12-04-f08-t02-batch1.md	budget_used	b	b-none	b	none	-	-
+134	progress/history/kosmo/2026-12-04-f08-t02-close.md	artifacts	c	c-line:A1–A6	A3	header-right	-	casxi-build:progress/data/kosmo-0.1/f08-t02-readings.tsv: A3
+135	progress/history/kosmo/2026-12-04-f08-t02-start.md	artifacts	c	c-line:A1–A6	A5	header-right	-	casxi-build:progress/data/kosmo-0.1/README.md: A5 (changed by koine#894)
+136	progress/history/kosmo/2026-12-05-f08-t00-close.md	artifacts	c	c-line:A1–A6	A6	header-right	-	kosmo:display/proto-conformance/: A6 (changed by kosmo@a82cfcf9)
+137	progress/history/kosmo/2026-12-05-f08-t00-start.md	artifacts	c	c-line:A1–A6	A5	header-right	-	casxi-build:progress/data/kosmo-0.1/README.md: A5 (changed by koine#912)
+138	progress/history/kosmo/2026-12-05-f08-t03-batch2.md	artifacts	c	c-line:A1–A6	A6	header-right	-	kosmo:display/server/: A6 (changed by kosmo@9ce311ec)
+139	progress/history/kosmo/2026-12-05-f08-t03-batch2.md	resolves	b	b-none	b	none	-	-
+140	progress/history/kosmo/2026-12-05-f08-t03-start.md	artifacts	c	c-line:A1–A6	A5	header-right	-	casxi-build:progress/data/kosmo-0.1/README.md: A5 (changed by koine#922)
+141	progress/history/kosmo/2026-12-05-f08-t04-start.md	artifacts	c	c-line:A1–A6	A5	header-right	-	casxi-build:progress/data/kosmo-0.1/README.md: A5 (changed by koine#940)
+142	progress/history/kosmo/2026-12-05-f08-t05-start.md	artifacts	c	c-line:A1–A6	A5	header-right	-	casxi-build:progress/data/kosmo-0.1/README.md: A5 (changed by koine#950)
+143	progress/history/kosmo/2026-12-06-f07-t01-close.md	artifacts	c	c-line:A1–A6	A3	header-right	-	casxi-build:progress/data/kosmo-0.1/f07-t01-d4-probes.tsv: A3; casxi-build:progress/data/kosmo-0.1/f07-t01-d5-docs.tsv: A3
+144	progress/history/kosmo/2026-12-06-f07-t01-close.md	resolves	b	b-none	b	none	-	-
+145	progress/history/kosmo/2026-12-06-f07-t01-start.md	artifacts	c	c-line:A1–A6	A5	header-right	-	casxi-build:progress/data/kosmo-0.1/README.md: A5 (changed by koine#964)
+146	progress/history/kosmo/2026-12-07-f09-t00-batch1.md	artifacts	c	c-line:A1–A6	A3	header-right	-	casxi-build:progress/data/kosmo-0.1/f09-t00-d1-extension.tsv: A3
+147	progress/history/kosmo/2026-12-07-f09-t00-batch2.md	artifacts	c	c-line:A1–A6	A3	header-right	-	casxi-build:progress/data/kosmo-0.1/f09-t00-d2-policy.tsv: A3
+148	progress/history/kosmo/2026-12-07-f09-t00-close.md	artifacts	c	c-line:A1–A6	A3	header-right	-	casxi-build:progress/data/kosmo-0.1/f09-t00-d3-shell.tsv: A3; casxi-build:progress/data/kosmo-0.1/f09-t00-d4-d5-docs.tsv: A3
+149	progress/history/kosmo/2026-12-07-f09-t00-close.md	resolves	b	b-none	b	none	-	-
+150	progress/history/kosmo/2026-12-07-f09-t00-start.md	artifacts	c	c-line:A1–A6	A5	header-right	-	casxi-build:progress/data/kosmo-0.1/README.md: A5 (changed by koine#982)
+151	progress/history/kosmo/2026-12-07-f09-t01-batch1.md	artifacts	c	c-line:A1–A6	A3	header-right	-	casxi-build:progress/data/kosmo-0.1/f09-t01-d1-switch.tsv: A3; casxi-build:progress/data/kosmo-0.1/f09-t01-d2-stop.tsv: A3; casxi-build:progress/data/kosmo-0.1/f09-t01-d3-d4-lifecycle-trusted.tsv: A3
+152	progress/history/kosmo/2026-12-07-f09-t01-close.md	artifacts	c	c-line:A1–A6	A3	header-right	-	casxi-build:progress/data/kosmo-0.1/f09-t01-d5-probes-docs.tsv: A3
+153	progress/history/kosmo/2026-12-07-f09-t01-start.md	artifacts	c	c-line:A1–A6	A5	header-right	-	casxi-build:progress/data/kosmo-0.1/README.md: A5 (changed by koine#1008)
+154	progress/history/kosmo/2026-12-08-f04-t03-batch1.md	prs	b	b-none	b	none	-	-
+155	progress/history/kosmo/2026-12-08-f04-t03-batch1.md	artifacts	c	c-line:A1–A6	A3	header-right	-	casxi-build:progress/data/kosmo-0.1/f04-t03-d1-protocol.tsv: A3; casxi-build:progress/data/kosmo-0.1/f04-t03-d2-ports.tsv: A3; casxi-build:progress/data/kosmo-0.1/f04-t03-d4-adr0049.tsv: A3; casxi-build:progress/data/kosmo-0.1/f04-t03-readings.tsv: A3
+156	progress/history/kosmo/2026-12-08-f04-t03-close.md	prs	c	c-line:P1–P4	P1	header-right	-	casxi-build#1046: P1 (the PR that added this record)
+157	progress/history/kosmo/2026-12-08-f05-t00-close.md	artifacts	c	c-line:A1–A6	A3	header-right	-	casxi-build:progress/data/kosmo-0.1/f05-t00-d2-docs.tsv: A3; casxi-build:progress/data/kosmo-0.1/f05-t00-d3-deps.tsv: A3; casxi-build:progress/data/kosmo-0.1/f05-t00-d4-matrix.tsv: A3; kosmo:.github/workflows/: A3
+158	progress/history/kosmo/2026-12-08-f05-t01-close.md	artifacts	c	c-line:A1–A6	A3	header-right	-	casxi-build:progress/data/kosmo-0.1/f05-t01-d1-kosmo.tsv: A3; casxi-build:progress/data/kosmo-0.1/f05-t01-d2-koine.tsv: A3
+159	progress/history/kosmo/2026-12-08-f05-t01-plan-change.md	task	b	b-none	b	none	-	-
+160	progress/history/kosmo/2026-12-08-f09-t02-close.md	artifacts	c	c-line:A1–A6	A3	header-right	-	casxi-build:progress/data/kosmo-0.1/f09-t02-d1-status-area.tsv: A3; casxi-build:progress/data/kosmo-0.1/f09-t02-d2-notifications.tsv: A3; casxi-build:progress/data/kosmo-0.1/f09-t02-d3-docs.tsv: A3
+161	progress/history/kosmo/2026-12-08-f09-t02-start.md	artifacts	c	c-line:A1–A6	A5	header-right	-	casxi-build:progress/data/kosmo-0.1/README.md: A5 (changed by koine#1021)
+162	progress/history/kosmo/2026-12-09-0.2-instantiation.md	artifacts	c	c-line:A1–A6	A5	header-right	-	casxi-build:progress/data/kosmo-0.2/README.md: A5 (changed by koine#1092)
+163	progress/history/kosmo/2026-12-10-f00-t00-close.md	artifacts	c	c-line:A1–A6	A3	header-right	-	casxi-build:progress/data/kosmo-0.2/f00-t00-d1-needs.tsv: A3
+164	progress/history/kosmo/2026-12-10-f00-t00-start.md	artifacts	c	c-line:A1–A6	A5	header-right	-	casxi-build:progress/data/kosmo-0.2/README.md: A5 (changed by koine#1129)
+165	progress/history/kosmo/2026-12-10-f00-t01-batch1.md	prs	b	b-none	b	none	-	-
+166	progress/history/kosmo/2026-12-10-f00-t01-start.md	artifacts	c	c-line:A1–A6	A5	header-right	-	casxi-build:progress/data/kosmo-0.2/README.md: A5 (changed by koine#1132)
+167	progress/history/kosmo/2026-12-10-f00-t02-batch1.md	artifacts	c	c-line:A1–A6	A3;A6	header-right	-	casxi-build:progress/data/kosmo-0.2/f00-t02-d1-versions.tsv: A3; casxi-build:progress/data/kosmo-0.2/f00-t02-d2-docs.tsv: A3; kosmo:desktop/Cargo.toml: A6 (changed by kosmo@94b27902278c1f6333668f677c2533d0fe22ca8e)
+168	progress/history/kosmo/2026-12-10-f00-t02-batch1.md	resolves	b	b-none	b	none	-	-
+169	progress/history/kosmo/2026-12-10-f00-t03-start.md	artifacts	c	c-line:A1–A6	A5	header-right	-	casxi-build:progress/data/kosmo-0.2/README.md: A5 (changed by koine#1147)
+170	progress/history/kosmo/2026-12-10-f02-t00-start.md	artifacts	c	c-line:A1–A6	A5	header-right	-	casxi-build:progress/data/kosmo-0.2/README.md: A5 (changed by koine#1148)
+171	progress/history/kosmo/2026-12-10-f05-t00-start.md	artifacts	c	c-line:A1–A6	A5	header-right	-	casxi-build:progress/data/kosmo-0.2/README.md: A5 (changed by koine#1144)
+172	progress/history/kosmo/2026-12-11-f00-t03-batch1.md	prs	b	b-none	b	none	-	-
+173	progress/history/kosmo/2026-12-11-f00-t03-batch1.md	resolves	c	c-line:R1–R3	R1	header-right	-	UD-55: R1 (kept OPEN, left to the task's close (this batch writes the audit's conclusion))
+174	progress/history/kosmo/2026-12-11-f01-t03-batch1.md	artifacts	c	c-line:A1–A6	A3	header-right	-	casxi-build:progress/data/kosmo-0.2/f01-t03-d2-reqs.tsv: A3; casxi-build:progress/data/kosmo-0.2/f01-t03-d3-bounds.tsv: A3; kosmo:.gitattributes: A3; kosmo:display/allowlist.toml: A3; kosmo:display/proto/: A3
+175	progress/history/kosmo/2026-12-11-f01-t03-close.md	artifacts	c	c-line:A1–A6	A3	header-right	-	kosmo:display/allowlist.toml: A3; kosmo:display/clipboard/src/: A3; kosmo:README.md: A3
+176	progress/history/kosmo/2026-12-11-f01-t03-start.md	artifacts	c	c-line:A1–A6	A5	header-right	-	casxi-build:progress/data/kosmo-0.2/README.md: A5 (changed by koine#1173)
+177	progress/history/kosmo/2026-12-11-f01-t04-batch1.md	artifacts	c	c-line:A1–A6	A3	header-right	-	casxi-build:progress/data/kosmo-0.2/f01-t04-d2-indicator.tsv: A3; casxi-build:progress/data/kosmo-0.2/f01-t04-d3-capture.tsv: A3; kosmo:.gitattributes: A3; kosmo:display/allowlist.toml: A3; kosmo:display/proto/: A3
+178	progress/history/kosmo/2026-12-11-f01-t04-close.md	artifacts	c	c-line:A1–A6	A3	header-right	-	kosmo:display/clipboard/: A3
+179	progress/history/kosmo/2026-12-11-f01-t04-start.md	artifacts	c	c-line:A1–A6	A5	header-right	-	casxi-build:progress/data/kosmo-0.2/README.md: A5 (changed by koine#1170)
+180	progress/history/kosmo/2026-12-11-f02-t00-batch1.md	artifacts	c	c-line:A1–A6	A3	header-right	-	casxi-build:progress/data/kosmo-0.2/f02-t00-d2-reqs.tsv: A3; casxi-build:progress/data/kosmo-0.2/f02-t00-readings.tsv: A3; kosmo:desktop/calc/: A3
+181	progress/history/kosmo/2026-12-11-f03-t00-batch1.md	artifacts	c	c-line:A1–A6	A3	header-right	-	casxi-build:progress/data/kosmo-0.2/f03-t00-d2-matrix.tsv: A3; casxi-build:progress/data/kosmo-0.2/f03-t00-d3-contrast.tsv: A3; casxi-build:progress/data/kosmo-0.2/f03-t00-d3-tokens.tsv: A3
+182	progress/history/kosmo/2026-12-11-f03-t00-batch2.md	artifacts	c	c-line:A1–A6	A3	header-right	-	casxi-build:progress/data/kosmo-0.2/f03-t00-d1-controls.tsv: A3; casxi-build:progress/data/kosmo-0.2/f03-t00-d4-l10n.tsv: A3
+183	progress/history/kosmo/2026-12-11-f03-t00-start.md	artifacts	c	c-line:A1–A6	A5	header-right	-	casxi-build:progress/data/kosmo-0.2/README.md: A5 (changed by koine#1175)
+184	progress/history/kosmo/2026-12-11-f05-t00-close.md	artifacts	c	c-line:A1–A6	A3	header-right	-	casxi-build:progress/data/kosmo-0.2/f05-t00-d2-flood.tsv: A3
+185	progress/history/kosmo/2026-11-23-f03-t00-start.md	absorbs	a	a-backfill	a	backfill	UD-48	-
+186	progress/history/kosmo/2026-11-23-f04-t01-start.md	absorbs	a	a-backfill	a	backfill	UD-13	-
+187	progress/history/kosmo/2026-11-24-f06-t00-start.md	absorbs	a	a-backfill	a	backfill	UD-61;UD-62	-
+188	progress/history/kosmo/2026-11-25-f06-t01-start.md	absorbs	a	a-backfill	a	backfill	UD-46;UD-50	-
+189	progress/history/kosmo/2026-11-26-f06-t02-start.md	absorbs	a	a-backfill	a	backfill	UD-52;UD-82;UD-90	-
+190	progress/history/kosmo/2026-11-26-f06-t04-start.md	absorbs	a	a-backfill	a	backfill	UD-49	-
+191	progress/history/kosmo/2026-11-27-f06-t03-start.md	absorbs	a	a-backfill	a	backfill	UD-88;UD-98	-
+192	progress/history/kosmo/2026-11-28-f06-t05-start.md	absorbs	a	a-backfill	a	backfill	UD-83;UD-96	-
+193	progress/history/kosmo/2026-11-28-f06-t06-start.md	absorbs	a	a-backfill	a	backfill	UD-64;UD-65;UD-77	-
+194	progress/history/kosmo/2026-11-29-f07-t00-start.md	absorbs	a	a-backfill	a	backfill	UD-74;UD-89;UD-93;UD-102;UD-103;UD-104	-
