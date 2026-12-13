@@ -32,7 +32,7 @@ const ENTITIES = [
   task('kyto/0.2/E00/T00', 'plans/kyto-0.2.md', 'S，1 批（只改 kyto）；用尽按 TS-07 停止'),
   task('kyto/0.2/E00/T01', 'plans/kyto-0.2.md', 'S，1 PR；用尽按 TS-07 停止'),
   // On a page of UNMIGRATED_PAGES (T02 listed): its unit is not read, though its first clause is migrated.
-  task('kyto/0.1/E00/T05', 'plans/kyto-0.1.md', 'S，1 批'),
+  task('kosmo/0.1/F09/T05', 'plans/kosmo-0.1.md', 'S，1 批'),
   { kind: 'task', id: 'koine/0.3/A00/T09', work: 'CANCELLED', project: 'koine' },
   { kind: 'finding', id: 'DD-212', project: 'koine' },
   { kind: 'owner-decision', id: 'OD-D257', project: 'koine' },
@@ -114,8 +114,8 @@ describe('records from the effective day (D2)', () => {
     // A task whose plan page is in the transition constant: the unit is not read, only merges counts,
     // also when its first clause is written as migrated (S，1 批).
     expect(await judge('progress/history/koine/2026-12-08-a00-t02-decision.md', stop('koine/0.3/A00/T02', false).replace('kind: stop', 'kind: decision'))).toEqual([]);
-    expect(await judge('progress/history/kyto/2026-12-08-e00-t05-stop.md', stop('kyto/0.1/E00/T05', false))).toEqual([]);
-    expect(await judge('progress/history/kyto/2026-12-08-e00-t05-stop.md', stop('kyto/0.1/E00/T05', true))).toEqual([
+    expect(await judge('progress/history/kosmo/2026-12-08-f09-t05-stop.md', stop('kosmo/0.1/F09/T05', false))).toEqual([]);
+    expect(await judge('progress/history/kosmo/2026-12-08-f09-t05-stop.md', stop('kosmo/0.1/F09/T05', true))).toEqual([
       '1 spec-record-required a stop record from 2026-12-07 on has no reviews, and merges is not empty (OD-D257 question 3)',
     ]);
   });
