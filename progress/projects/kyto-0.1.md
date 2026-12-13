@@ -12,8 +12,8 @@
 | --- | --- | --- | --- |
 | kyto/0.1/H00 | COMPLETE | PASS | HIL 首版；4 个任务；T00–T03 COMPLETE |
 | kyto/0.1/H01 | PLANNED | NOT RUN | HIL 输入注入与显示采集（第一段）；2 个任务 |
-| kyto/0.1/E00 | IN PROGRESS | NOT RUN | 两族产品屏、键盘与电源的比较与选型；5 个任务；T03、T04 IN PROGRESS；T00–T02 BLOCKED |
-| kyto/0.1/M00 | IN PROGRESS | NOT RUN | 工具与结构草模；3 个任务；T00 COMPLETE；T01 BLOCKED |
+| kyto/0.1/E00 | IN PROGRESS | NOT RUN | 两族产品屏、键盘与电源的比较与选型；5 个任务；T04 IN PROGRESS；T00–T03 BLOCKED |
+| kyto/0.1/M00 | IN PROGRESS | NOT RUN | 工具与结构草模；3 个任务；T00 COMPLETE；T01 IN PROGRESS |
 
 ## 任务
 
@@ -28,10 +28,10 @@
 | kyto/0.1/E00/T00 | BLOCKED | NOT RUN | D1–D4 勾选；[提案](../../docs/proposals/kyto-screen-landscape.md)及三份补充；PR 用 4/5；D5 等横握形态 ADR 合入，不在活动位；[开工](../history/kyto/2026-11-14-e00-t00-start.md)、[批 3](../history/kyto/2026-12-02-e00-t00-stop.md)、[批 4](../history/kyto/2026-12-12-e00-t00-stop.md) |
 | kyto/0.1/E00/T01 | BLOCKED | NOT RUN | D1–D4 勾选；[提案](../../docs/proposals/kyto-keyboard-landscape.md)及其补充；PR 用 2/3；D5 等横握形态 ADR 合入，不在活动位；[开工](../history/kyto/2026-11-14-e00-t01-start.md)、[停止](../history/kyto/2026-11-15-e00-t01-stop.md)、[批 2](../history/kyto/2026-12-10-e00-t01-stop.md) |
 | kyto/0.1/E00/T02 | BLOCKED | NOT RUN | D1–D4 勾选；[提案](../../docs/proposals/kyto-power.md)；PR 用 2/4；D5 等两族形态 ADR 合入，不在活动位；[开工](../history/kyto/2026-11-15-e00-t02-start.md)、[批 1](../history/kyto/2026-11-15-e00-t02-stop.md)、[计划变更](../history/kyto/2026-11-19-e00-t02-pouch-plan-change.md)、[批 2](../history/kyto/2026-11-22-e00-t02-stop.md) |
-| kyto/0.1/E00/T03 | IN PROGRESS | NOT RUN | D1–D4 重开待批 2（6.5–8.8″ AMOLED 补充一，ADR-0095）；[提案](../../docs/proposals/kyto-screen-clamshell.md) koine#498；PR 用 1/3；[开工](../history/kyto/2026-11-18-e00-t03-start.md)、[批 1 停止](../history/kyto/2026-11-18-e00-t03-stop.md)、[翻盖变更](../history/kyto/2026-12-13-clamshell-amoled-plan-change.md) |
+| kyto/0.1/E00/T03 | BLOCKED | NOT RUN | D1–D4 勾选；[提案](../../docs/proposals/kyto-screen-clamshell.md)及补充一（ADR-0095）；PR 用 2/3；D5 等翻盖形态 ADR 合入，不在活动位；[开工](../history/kyto/2026-11-18-e00-t03-start.md)、[批 1](../history/kyto/2026-11-18-e00-t03-stop.md)、[批 2](../history/kyto/2026-12-13-e00-t03-stop.md) |
 | kyto/0.1/E00/T04 | IN PROGRESS | NOT RUN | D1–D4 重开待批 2（超薄键盘补充一，ADR-0095）；[提案](../../docs/proposals/kyto-keyboard-clamshell.md) koine#500；PR 用 1/3；D6 含 MD-18、MD-25；[开工](../history/kyto/2026-11-18-e00-t04-start.md)、[批 1 停止](../history/kyto/2026-11-18-e00-t04-stop.md)、[翻盖变更](../history/kyto/2026-12-13-clamshell-amoled-plan-change.md) |
 | kyto/0.1/M00/T00 | COMPLETE | PASS | D1–D6 勾选；kyto #14（main `2736a16`）；PR 3/4；[开工](../history/kyto/2026-11-15-m00-t00-start.md)、[批 1](../history/kyto/2026-11-15-m00-t00-batch1.md)、[批 2](../history/kyto/2026-11-15-m00-t00-batch2.md)、[决策](../history/kyto/2026-11-15-m00-t00-decision.md)、[关闭](../history/kyto/2026-11-15-m00-t00-close.md) |
-| kyto/0.1/M00/T01 | BLOCKED | NOT RUN | D1、D2 勾选；[提案](../../docs/proposals/kyto-form-landscape.md) koine#1220；PR 用 4/6；TS-18 活动位顺让暂 BLOCKED（保留 6.67″ D3 口径，ADR-0094）；[批 4](../history/kyto/2026-12-12-m00-t01-batch4.md)、[批 5 停止](../history/kyto/2026-12-13-m00-t01-stop.md) |
+| kyto/0.1/M00/T01 | IN PROGRESS | NOT RUN | D1、D2 勾选；[提案](../../docs/proposals/kyto-form-landscape.md) koine#1220；PR 用 4/6；`E00/T03` 批 2 合入解除 TS-18 暂停，待 6.67″ D3 纸模（ADR-0094）；[批 4](../history/kyto/2026-12-12-m00-t01-batch4.md)、[批 5 停止](../history/kyto/2026-12-13-m00-t01-stop.md) |
 | kyto/0.1/M00/T02 | PLANNED | NOT RUN | 未开工；翻盖形态；D1 等原三份提案及 `E00/T03`、`E00/T04` 补充一（ADR-0095）合入；D3 纸模由负责人或其指定人制作；开工处置 ADR-0050 决策 5 与 kosmo 像素宽高比输入 |
 
 ## 下一步
@@ -39,8 +39,8 @@
 按 [推进队列](../../plans/kyto-0.1.md#推进队列) 投影（TS-17）；活动位是队列中前 N 个可执行条目。
 
 1. `kyto/0.1/H01/T00`（活动，未开工）：本批判据待开工记录；剩余预算 M，≤2 PR，用 0。
-2. `kyto/0.1/E00/T03`（活动，已开工）：批 2，D1–D4；剩余预算 M，≤3 PR，用 1。
-3. `kyto/0.1/E00/T04`（活动，已开工）：批 2，D1–D4；剩余预算 M，≤3 PR，用 1。
+2. `kyto/0.1/E00/T04`（活动，已开工）：批 2，D1–D4；剩余预算 M，≤3 PR，用 1。
+3. `kyto/0.1/M00/T01`（活动，已开工）：批 6，D3；剩余预算 M，≤6 PR，用 4。
 
 ## 样件登记
 

@@ -2,6 +2,7 @@
 kind: plan-change
 date: 2026-11-16
 date_end: 2026-11-17
+baseline: [casxi-build@d09ad4e, krepi@ab35317, kosmo@145628c, kalyx@10d0670, kyto@227816c]
 adrs: [ADR-0052]
 findings: [KD-199, KD-200, KD-201, KD-202, KD-203]
 ---
