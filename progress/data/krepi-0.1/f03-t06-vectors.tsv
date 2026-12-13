@@ -1,0 +1,30 @@
+row	source	test	case	cases	entries	contract	batch	note
+cx-01	casxi-system@ec8305c:src/arch/aarch64/context/tests.rs:12	initial_context_has_no_inherited_register_or_extension_state	重放	2	Context::new、Bounds::new、validate	CX:485	1	-
+cx-02	casxi-system@ec8305c:src/arch/aarch64/context/tests.rs:27	assembly_layout_covers_every_field_and_all_vector_lanes	重放	1	Context 与偏移常量	CX:486	1	编译期断言另由表 CC 的 CC01 与守卫 E0080（CC19）
+cx-03	casxi-system@ec8305c:src/arch/aarch64/context/tests.rs:44	exception_capture_keeps_all_gprs_sp_pc_and_condition_flags	部分	1	入口与 __fpsimd_save 写下的上下文；validate	CX:487	1	主机测试重放其用例（字段值与 validate）；入口在 CPU 上的捕获由 E4（批 2，CC04、CC05）作证；行为变化写进移植记录
+cx-04	casxi-system@ec8305c:src/arch/aarch64/context/tests.rs:69	copied_context_owns_all_128_bits_of_every_vector	重放	1	Context（值）	CX:488	1	Context 为 Copy（代码形状 1）
+cx-05	casxi-system@ec8305c:src/arch/aarch64/context/tests.rs:92	every_condition_flag_combination_preserves_el0_entry_policy	重放	16	validate 规则 5	CX:489	1	-
+cx-06	casxi-system@ec8305c:src/arch/aarch64/context/tests.rs:101	any_non_condition_pstate_change_is_rejected	重放	65	validate 规则 5	CX:490	1	-
+cx-07	casxi-system@ec8305c:src/arch/aarch64/context/tests.rs:117	program_counter_must_name_a_whole_aligned_instruction	重放	8	validate 规则 3	CX:491	1	-
+cx-08	casxi-system@ec8305c:src/arch/aarch64/context/tests.rs:130	stack_pointer_accepts_aligned_bounds_but_not_guard_or_other_pages	重放	9	validate 规则 4	CX:492	1	-
+cx-09	casxi-system@ec8305c:src/arch/aarch64/context/tests.rs:149	malformed_or_wrapping_code_ranges_are_rejected	重放	4	Bounds::new 规则 1	CX:493	1	-
+cx-10	casxi-system@ec8305c:src/arch/aarch64/context/tests.rs:160	malformed_or_wrapping_stack_ranges_are_rejected	重放	4	Bounds::new 规则 2	CX:494	1	-
+cx-11	casxi-system@ec8305c:src/arch/aarch64/context/tests.rs:176	tls_registers_are_opaque_values_and_do_not_trigger_dereferences	重放	1	validate（不读 TLS 字段）	CX:495	1	-
+cx-12	casxi-system@ec8305c:src/execution/tests/context.rs:26	-	无	0	无本页入口	CX:505	1	不适用：上下文的所有者与线程状态归 address-space 与 lifecycle（planned），线程在创建时取得初始上下文（CX:505；KD-113）；理由写进移植记录
+cx-13	casxi-system@ec8305c:src/execution/tests/context.rs:64	alternating_suspensions_preserve_distinct_registers_backing_and_charges	部分	4	Context（值）	CX:506	1	主机测试重放 4 个用例；CPU 上的保存与恢复由 E4 的 D2（批 2）；无 FP/SIMD 的域不适用，写进移植记录
+cx-14	casxi-system@ec8305c:src/execution/tests/context.rs:133	malformed_configuration_does_not_publish_saved_state	重放	5	validate、Bounds::new	CX:507	1	创建不发布归 creation（planned）
+cx-15	casxi-system@ec8305c:src/execution/tests/context.rs:164	invalid_suspension_retains_active_ownership_for_terminal_fault_handling	重放	1	validate	CX:508	1	返回不恢复被拒的上下文另由 E5（批 3，CC11）作证；进程的结束归 lifecycle
+cx-16	casxi-system@ec8305c:src/execution/tests/context.rs:200	-	无	0	无本页入口	CX:509	1	不适用：入口只存进本 CPU 的当前线程，不点名别的线程（CX:509）；理由写进移植记录
+cx-17	casxi-system@ec8305c:src/execution/tests/context.rs:232	-	不适用	0	无	CX:510	1	整项不适用：每个 EL0 线程都有 FP/SIMD（CX:510、:440–444；KD-113）；理由写进移植记录
+cx-18	casxi-system@ec8305c:src/execution/tests/context.rs:267	-	无	0	无本页入口	CX:511	1	不适用：线程状态归 lifecycle（planned）（CX:511）；理由写进移植记录
+cx-19	casxi-system@ec8305c:src/execution/tests/context.rs:298	destroyed_paused_domain_reuses_backing_without_inheriting_old_context	部分	1	Context::new	CX:512	1	新线程的上下文等于 cx-01 的；句柄与重用归 objects、lifecycle、address-space；无 FP/SIMD 的域不适用，写进移植记录
+cx-20	casxi-system@ec8305c:src/execution/tests/context.rs:337	-	无	0	无本页入口	CX:513	1	不适用：回收归 lifecycle 与 address-space，失效不会失败（CX:513）；理由写进移植记录
+cx-21	casxi-system@ec8305c:src/execution/tests/returns.rs:29	completed_wait_return_values_change_only_x0_and_x1	重放	1	set_return_values	CX:524	1	-
+cx-22	casxi-system@ec8305c:src/execution/tests/returns.rs:54	-	无	0	无本页入口	CX:525	1	不适用：同 cx-12（CX:525）；理由写进移植记录
+cx-23	casxi-system@ec8305c:src/execution/tests/returns.rs:100	malformed_saved_context_prevents_partial_return_value_publication	重放	1	set_return_values	CX:526	1	err=ProgramCounter，字段不变
+cx-24	casxi-system@ec8305c:src/execution/tests/returns.rs:121	-	无	0	无本页入口	CX:527	1	不适用：同 cx-20（CX:527）；理由写进移植记录
+cx-25	casxi-system@ec8305c:src/execution/tests/returns.rs:141	six_register_completion_preserves_every_other_context_field	重放	2	set_return_registers、set_return_values	CX:528	1	-
+cx-26	casxi-system@ec8305c:src/execution/tests/returns.rs:173	-	无	0	无本页入口	CX:529	1	不适用：同 cx-22（CX:529）；理由写进移植记录
+cx-27	casxi-system@ec8305c:src/execution/tests/returns.rs:204	-	无	0	无本页入口	CX:530	1	不适用：完成的等待的消费归 waits（planned）（CX:530）；理由写进移植记录
+cx-28	casxi-system@ec8305c:src/execution/tests/returns.rs:229	six_register_publication_validates_the_complete_context_before_mutation	部分	1	set_return_registers	CX:531	1	elr 0x10001000：err=ProgramCounter，字段不变；无 FP/SIMD 的情形不适用，写进移植记录
+cx-29	casxi-system@ec8305c:src/execution/tests/returns.rs:250	-	无	0	无本页入口	CX:532	1	不适用：线程状态与回收归 lifecycle 与 address-space（CX:532）；理由写进移植记录

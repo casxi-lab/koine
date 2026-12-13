@@ -1996,9 +1996,13 @@ The server's storage, endpoints and tokens are in [deploy/README.md](deploy/READ
   request read, and the agent handles it with that directory; a `cwd` in the request is not read. A
   request over 4 MiB is answered `too-large`, and then nothing more is handed to the agent's reading or
   kept (DD-334; the stream is paused, and what Node still buffers, a chunk or so, goes with the
-  connection): it is closed a second after the answer is flushed (`TOO_LARGE_CLOSE_MS`), not at once,
-  so that a peer still writing its request, as the writing tool does in one write, reads the answer
-  first; a peer that writes on, or goes quiet without ending, is closed all the same. The
+  connection). Once a request's line is read, nothing more is handed to the agent's reading, and what
+  it read is dropped before the request is handled (DD-336). After every answer (`too-large` and
+  `bad-request` too) and every refusal the connection is closed a second after it is flushed
+  (`ANSWER_CLOSE_MS`), not at once, so that a peer still writing its request, as the writing tool does
+  in one write, reads the answer first; a peer that writes on, or reads its answer and goes quiet
+  without ending (half-open), is closed all the same (DD-334, DD-336, DD-341); an answer the peer never
+  reads off the socket is not (DD-341). The
   window is the time between the connection and the second reading (a few milliseconds; tens when the
   machine is loaded): a peer that changes its directory in it is recognised by the directory read, as if
   it had changed before it ran. Not held against: a peer that shares its socket with another process (it
@@ -2055,7 +2059,8 @@ The server's storage, endpoints and tokens are in [deploy/README.md](deploy/READ
   `package-lock.json`, and only this explicit step builds it.
 - Tests: `tests/ledger/guards.test.ts`, `agent.test.ts` (with an in-memory stand-in for the server's
   ledger paths, `agent-fixture.ts`), `agent-socket.test.ts` (the native module and the socket, a
-  request over the limit, written on after the answer, left half-open or written at once),
+  request over the limit, written on after the answer, left half-open or written at once, a peer that
+  reads its answer and does not end, and a refused peer that does not end or writes on),
   `cwd-helper.test.ts` (the reading of processes, the helper and the agent's socket asking it: a peer in
   a `kalyx-` koine worktree is kalyx's, DD-278's request naming another worktree is not read, a peer gone
   or replaced and a helper stopped are refused; real on this platform with one user standing for the
@@ -2110,9 +2115,14 @@ and every answer says what waits and what was refused when posted later.
   reported. The actor is
   `--session` (`project` by default), `--label` (or `ATLAS_SESSION_LABEL`) and `--role proof`.
 - The socket. `--socket` (`ATLAS_LEDGER_SOCKET`) and `--agent-user` (`ATLAS_LEDGER_AGENT_USER`, a user
-  name or uid). Right after connecting, before a byte is sent, the tool reads the peer's credentials
-  with the native module and disconnects unless the peer runs as the agent's user (DD-203; exit 4);
-  the rollback's second step asks through the same client, `client.ts` (Rollback, below; DD-335).
+  name or uid; a name is looked up with `id -u -- <user>`, so one that starts with `-` is a name, and
+  a name of no user, or one id gives no whole number for, is a usage error, without what id writes on
+  its standard error; DD-337). Right after connecting, before a byte is sent, the tool reads the peer's
+  credentials with the native module and disconnects unless the peer runs as the agent's user (DD-203;
+  exit 4); the rollback's second step asks through the same client, `client.ts` (Rollback, below;
+  DD-335). The native module is loaded before anything is sent: one that cannot be loaded (not built
+  in the checkout, or built for another Node) is a usage error (exit 2) that says to run
+  `npm run -s native:build` (DD-337).
   An agent that does not answer is reported with the reason; nothing is written (exit 3) and the
   preview is judged locally (`local.ts`): the agent's own code, in memory, on the events of
   `origin/ledger` in the checkout and the pages of its `origin/main`, against a server never reached;
@@ -2146,10 +2156,11 @@ and every answer says what waits and what was refused when posted later.
   in no snapshot). The trial of D5 wrote a start, a batch open, a stop, a finding, a decision answer
   (after its question) and two leases this way; the batch open warned (DD-207) only because no
   merged record gives that batch's criteria yet.
-- Exit: 0 done, 1 refused (or a collision), 2 usage, 3 the agent unreachable, 4 the peer is not the
-  agent's user. Tests: `tests/ledger/write.test.ts` (each command previewed, written and refused, the
-  drafts, the stale expect, the numbers and the two precedents of `id verify`, the socket's peer, the
-  modes and the offline cases) and `test-service.test.ts` (the tool on the test service, its server
+- Exit: 0 done, 1 refused (or a collision), 2 usage (also the native module that cannot be loaded), 3
+  the agent unreachable, 4 the peer is not the agent's user. Tests: `tests/ledger/write.test.ts` (each
+  command previewed, written and refused, the drafts, the stale expect, the numbers and the two
+  precedents of `id verify`, the socket's peer, the agent's user looked up and the native module not
+  built, the modes and the offline cases) and `test-service.test.ts` (the tool on the test service, its server
   stopped and continued).
 
 ### Active slots and the next step
@@ -2291,11 +2302,12 @@ The agent exports the ledger to koine's `ledger` branch (koine's `metadata.md`, 
   (`ledger/agent/export-view.ts`) injects `shared/ledger/findings.ts`'s `findingRows` over the main
   group's findings, `pending` the
   dispositions claimed and not confirmed joined by `；`; while none is injected the file is not
-  written), and `status.md` from the injected renderer (`render`, which gets the main group and the
-  exported events; koine/0.3/A05/T02: `ledger/import/render.ts`, Import below), written
-  only when its first lines say 由台账生成，非权威. The columns and their order are those of T56–T61 in
-  the `metadata.md` the agent read on main; a column the export does not know leaves that table out,
-  with a note. T56's `wait` shows one value, from `shownWait` of `shared/ledger/wait.ts` (the one
+  written), and `status.md` from the injected renderer (`render`, which gets the stage's tables
+  written before it, T56 among them, the main group and the exported events; koine/0.3/A05/T02:
+  `ledger/import/render.ts`, Import below), written only when its first lines say 由台账生成，非权威.
+  The columns and their order are those of T56–T61 in the `metadata.md` the agent read on main; a
+  column the export does not know leaves that table out, with a note. T56's `wait` shows one
+  value, from `shownWait` of `shared/ledger/wait.ts` (the one
   copy, for koine/0.3/A03/T01's active slots and next step too): `owner-pause`, else `stopped` (with
   the stop's `until`, read from the events by `stopUntils` of the same file), else the set wait (with its `on` and `until`), else `not-in-slot` for a started
   task without a slot (whose work state then reads BLOCKED). T58's `next` skips the numbers the agent
@@ -2305,6 +2317,9 @@ The agent exports the ledger to koine's `ledger` branch (koine's `metadata.md`, 
 - `repo.ts`: the export's own clone of koine. A batch is one commit built without a checkout
   (`hash-object`, a private index, `commit-tree`, the author and date from the config and the
   injected clock), pushed as `<commit>:refs/heads/ledger` and nothing else: no `+`, no force, no tags.
+  That form alone keeps the branch to fast-forwards: the `ledger` ruleset lets deploy keys as a class
+  bypass it, always (koine's `metadata.md`, 导出、对账与重建), so GitHub refuses neither a push that is
+  not a fast-forward nor a deletion by the export's key (DD-321).
   The branch's first commit has no parent, so it holds no `.github/` and starts no workflow; main's
   workflows run on pushes to main only.
 - `keys.ts`: the public key directory `atlas/ledger/keys/` on main. `keys.tsv` (columns `key`,
@@ -2630,9 +2645,12 @@ koine/0.3/A05/T02 D1 and D2), in `ledger/import/`:
   (review 1 L7). A decided row's answer file is read outside git, so its two items are compared aside
   where the mirror's rebuild computes a commit again (`answersAside`, `asideId`).
 - `render.ts`: the status page rendered from the ledger (the facts in the page's order, `after`; a
-  task's work state and result from the projection; the slots from the projection; each section's
-  intro as imported, between its heading and its table, DD-241), its first line saying 由台账生成，
-  非权威 and that the page in git is authoritative before the cutover and after a rollback, its links
+  task's work state the active-slot function's where the caller gives it, `RenderOptions.work`, else
+  the projection's: the export's `render` takes T56's `work_state` from the `tasks.tsv` it wrote beside
+  the page (`t56Work`), so an idle reserved row is PLANNED on both, DD-352, while the import's
+  comparison and the rollback give none; a task's result from the projection; the slots from the
+  projection; each section's intro as imported, between its heading and its table, DD-241), its
+  first line saying 由台账生成，非权威 and that the page in git is authoritative before the cutover and after a rollback, its links
   relative to `snapshot/<project>-<stage>/status.md`; the export's `render`
   (`exportRenderer`, built in the agent's export view with its `recordedIn`). Once the project is
   switched (its cutover in main reads `cutover`), the findings and the decisions come from the
@@ -2888,11 +2906,16 @@ koine/0.3/A05/T02 D3). With no switched project nothing below changes the bundle
   (`spec-gate.ts` `definitionsOf` with `exportedIds`, read through `ledgerViewOf`; 0.3's DD-230): the
   pointer page has no register and the rendered page holds only the imported rows, so a finding or a
   decision the ledger took after the import is defined by the export alone.
-- The join: what the export has no row of (a task a plan change added, a stage closed after the
-  switch) is the ledger's state when it has events of the task, else PLANNED, NOT RUN, without
-  `join-status-missing`; the active slots are T56's `slot` (`pageSlots` over the rendered page's rows
-  where T56 is not written; no `JoinInput.ledgerSlots`) and only a reserved row's is cross-checked: T56
-  is the export's reading at the branch head, so on a pull request that changes the plan it may lag; `Version.ledger` names the export, `Task.ledger` T56's seq, start
+- The join: a task of the stage read takes T56's `work_state` where T56 has a row of it (the
+  active-slot function's, as the export writes it: an idle reserved row PLANNED, a started task out
+  of the slots BLOCKED), over the rendered page's row and the projection (DD-352); what the export
+  has no row of (a task a plan change added, a stage closed after the switch) is the ledger's state
+  when it has events of the task, else PLANNED, NOT RUN, without `join-status-missing`; the active
+  slots are T56's `slot` (`pageSlots` over the rendered page's rows where T56 is not written; no
+  `JoinInput.ledgerSlots`) and only a reserved row's is cross-checked, its state as the rendered
+  page's row (else the projection) gives it, not T56's work state: T56 is the export's reading at
+  the branch head, so on a pull request that changes the plan it may lag; `Version.ledger` names
+  the export, `Task.ledger` T56's seq, start
   and slot, `Finding.ledger` and `OwnerDecision.ledger` T61's and T57's seq, `Criterion.ledger` a
   pending or rejected claim; `Core.ledger` the branch, its HEAD.json and where each seq is.
 - History (`timeline.ts`): from the commit whose table switches a project, its rendered page as the
@@ -2967,9 +2990,13 @@ npm run -s ledger:shadow -- [--ref <repository>=<revision>]... [--project <key>]
   say where or how a value was read (`READ_FIELDS`: the source, the export's marks, the history) and
   without the task's item of 下一步; each edge from or to one of its entities, by kind, from and to;
   and 下一步, item by item by its task, place and text with the import's differences of writing taken
-  out (`normalCell`). The page's 下一步 is the status page's list; the export's comes from the
-  injected `NextStepsFn` on the plan at the commit (`ledger/plan.ts` `readPlan`) and the facts of the
-  exported events (`shared/ledger/facts.ts`): the command injects `shared/ledger/next.ts` `nextSteps`
+  out (`normalCell`) and its 剩余预算 read as T10's value, the size, the limit and the budget used
+  (`budgetCore`: the note in parentheses after the first clause's limit and the other clauses left
+  out; the page writes the short form, `M，≤4 批，用 0`, the function the cell's clauses, ADR-0081
+  decision 30; a difference of writing, OD-D537, DD-354). The page's 下一步 is the status page's
+  list; the export's comes from the injected `NextStepsFn` on the plan at the commit
+  (`ledger/plan.ts` `readPlan`) and the facts of the exported events (`shared/ledger/facts.ts`): the
+  command injects `shared/ledger/next.ts` `nextSteps`
   (koine/0.3/A03/T01 batch 1, the one 下一步 the ledger gives), the tests a sample function
   (`sampleNext`, the daily report's case too), so that their cases do not move with A03/T01's rules.
 - The daily report: `--out` gets the `ShadowReport` (`extractor/ledger-quality.ts`: `schema` 1,
@@ -2982,7 +3009,8 @@ npm run -s ledger:shadow -- [--ref <repository>=<revision>]... [--project <key>]
 
 Tests: `tests/ledger/shadow.test.ts` (on the importer's samples; their standing differences are the
 import's 等补记录 alone: the section intros, kosmo's findings sources and the decisions kyto and krepi
-decided in prose, read the same on the rendered page, DD-241; the four exit codes).
+decided in prose, read the same on the rendered page, DD-241; the four exit codes; 剩余预算's short
+form and full text, OD-D537).
 
 ### Rollback
 
@@ -3040,14 +3068,18 @@ npm run -s ledger:rollback -- --project <key> --submit <agent socket> --agent-us
   exits 3; correct the floor line in another pull request, then run step 2 again. It asks the agent
   through the writing tool's client (`ledger/write/client.ts`; DD-335), with the writing tool's option
   for the agent's user: `--agent-user` (else `ATLAS_LEDGER_AGENT_USER`; a user name or uid; without
-  either, or a name of no user, a usage error). Right after connecting, before a byte is sent, it reads
-  the peer's credentials with the native module (built in the checkout) and disconnects unless the peer
-  runs as that user; a peer that cannot be read is disconnected too (exit 4). When the rollback was
-  written and the voids were not, the message says so. Exit codes: 0, 2 usage, 3 the row, the export,
-  the floor line, or the agent refuses or does not answer, 4 the socket's peer is not the agent's user.
+  either, or a name of no user, a usage error; looked up as the writing tool does, DD-337). Before it
+  reads anything, it loads the native module (built in the checkout): one that cannot be loaded is a
+  usage error (exit 2) that says to run `npm run -s native:build` (DD-337). Right after connecting,
+  before a byte is sent, it reads the peer's credentials with it and disconnects unless the peer runs
+  as that user; a peer that cannot be read is disconnected too (exit 4). When the rollback was written
+  and the voids were not, the message says so. Exit codes: 0, 2 usage (also the native module that
+  cannot be loaded), 3 the row, the export, the floor line, or the agent refuses or does not answer, 4
+  the socket's peer is not the agent's user.
 
 Tests: `tests/ledger/rollback.test.ts` (the five samples rendered back, the command, the floor and the
-voids, the socket's peer of step 2 and a failure after the rollback was written, the records, the
+voids, the socket's peer of step 2, a failure after the rollback was written and the native module not
+built, the records, the
 findings and decisions after the cutover, the ADR numbers),
 `tests/ledger/test-service.test.ts` (no 128: on the test service, `--fetch 1` so
 the agent reads the merged rollback within a second, the voids reach main's T58).

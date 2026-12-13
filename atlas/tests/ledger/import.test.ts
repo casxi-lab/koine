@@ -40,7 +40,7 @@ import { factsIndex, ledgerFacts } from '../../shared/ledger/facts.ts';
 import { genesisFacts } from '../../shared/ledger/genesis.ts';
 import { guard } from '../../shared/ledger/guards.ts';
 import { jcs } from '../../shared/ledger/jcs.ts';
-import { nextSteps } from '../../shared/ledger/next.ts';
+import { activeSlots, nextSteps, type PlanStage } from '../../shared/ledger/next.ts';
 import { replay, type LedgerEvent } from '../../shared/ledger/projection.ts';
 import { ACTOR, FakeServer, samplePlan, spec } from './agent-fixture.ts';
 
@@ -634,6 +634,40 @@ describe('the rendered page and the comparison (D1: no 15, 18, 19)', () => {
     expect(snap.files.get('snapshot/kyto-0.1/slots.tsv')).toBeUndefined();
     // the decisions imported are T57's rows (asked and answered)
     expect(snap.files.get('snapshot/koine-0.3/decisions.tsv')!.split('\n').slice(1, -1).map(l => l.split('\t').slice(0, 2))).toEqual([['OD-D274', '已决定'], ['OD-D285', '已决定'], ['OD-D290', '待决']]);
+  });
+
+  it('the rendered page\'s task table takes T56\'s work state, the active-slot function\'s: an idle reserved row is PLANNED on both (DD-352)', LIMIT, async () => {
+    const r = new Repo();
+    const c = r.head();
+    const events = simulate(draftsOf(await imported(r), c));
+    const p = replay(spec, events);
+    const reserved = 'koine/0.3/A05/T01';
+    // started on the page and in the projection, no batch in flight
+    expect(p.groups.main.tasks[reserved].work).toBe('IN PROGRESS');
+    // the stage's plan with it as a reserved row that no OPEN finding names: idle, so PLANNED and out of the slots (next.ts)
+    const ids = Object.keys(p.groups.main.tasks).filter(t => t.startsWith('koine/0.3/')).sort();
+    const plan: PlanStage = { project: 'koine', stage: '0.3', records: [], tasks: ids.map((id, i) => ({ id, queue: i + 1, deps: [], criteria: ['D1'], ...(id === reserved ? { reserved: true } : {}) })) };
+    const koine = (project: string, stage: string) => project === 'koine' && stage === '0.3';
+    const view: ExportView = {
+      columns: t => TS.names(t), stages: new Map(Object.entries(STAGES)), inActiveSlot: () => undefined,
+      planTasks: (project, stage) => (koine(project, stage) ? ids : undefined),
+      slots: (project, stage, input) => (koine(project, stage) ? activeSlots(plan, ledgerFacts(spec, input.group, project, factsIndex(spec, input.events), stage), spec) : undefined),
+      render: exportRenderer(() => ({ spec, names })),
+    };
+    const snap = snapshotFiles(spec, p, Extras.from(spec, events), view, events);
+    const t56 = snap.files.get('snapshot/koine-0.3/tasks.tsv')!.split('\n');
+    const col = t56[0].split('\t');
+    const work = new Map(t56.slice(1, -1).map(l => l.split('\t')).map(f => [f[col.indexOf('task')], f[col.indexOf('work_state')]]));
+    expect([work.get(reserved), t56.find(l => l.startsWith(`${reserved}\t`))!.split('\t')[col.indexOf('slot')]]).toEqual(['PLANNED', '否']);
+    // every task row of the rendered page says T56's work state; the rest of the page is the one without T56
+    const status = snap.files.get('snapshot/koine-0.3/status.md')!;
+    const rows = status.split('\n').filter(l => ids.some(id => l.startsWith(`| ${id} |`)));
+    expect(rows.map(l => [l.split(' | ')[0].slice(2), l.split(' | ')[1]]).sort()).toEqual(ids.map(id => [id, work.get(id)]));
+    const before = renderStatus({ spec, names }, 'koine', '0.3', events);
+    expect(before).toContain(`| ${reserved} | IN PROGRESS |`);
+    expect(status).toBe(before.replace(`| ${reserved} | IN PROGRESS |`, `| ${reserved} | PLANNED |`));
+    // without T56 (the plan view unwired, as in the case above) the projection's, as before
+    expect(exportRenderer(() => ({ spec, names }))('koine', '0.3', new Map(), { group: p.groups.main, events })).toBe(before);
   });
 });
 
