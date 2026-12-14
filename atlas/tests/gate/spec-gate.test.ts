@@ -83,13 +83,14 @@ describe('where the spec places its types', () => {
     expect([...UNMIGRATED_PAGES.keys()].filter(p => p.startsWith('plans/krepi-0.1-'))).toHaveLength(19);
     // koine/0.3/C00/T00 batch 2 migrated koine's plan page and the overview, batch 3 its target scope;
     // koine/0.3/C00/T01 batch 2 kalyx's 0.2 plan page, batch 3 its target scope; koine/0.3/C00/T02 batch 2
-    // kyto's 0.1 plan page; koine/0.3/C00/T03 batch 2 removed kosmo's 0.1 plan page, not migrated (a closed stage).
+    // kyto's 0.1 plan page, batch 3 its target scope; koine/0.3/C00/T03 batch 2 removed kosmo's 0.1 plan page, not migrated (a closed stage).
     expect(UNMIGRATED_PAGES.has('progress/README.md')).toBe(false);
     expect(UNMIGRATED_PAGES.has('plans/koine-0.3.md')).toBe(false);
     expect(UNMIGRATED_PAGES.has('plans/koine-target-scope.md')).toBe(false);
     expect(UNMIGRATED_PAGES.has('plans/kalyx-0.2.md')).toBe(false);
     expect(UNMIGRATED_PAGES.has('plans/kalyx-target-scope.md')).toBe(false);
     expect(UNMIGRATED_PAGES.has('plans/kyto-0.1.md')).toBe(false);
+    expect(UNMIGRATED_PAGES.has('plans/kyto-target-scope.md')).toBe(false);
     expect(UNMIGRATED_PAGES.has('plans/kosmo-0.1.md')).toBe(false);
     expect(UNMIGRATED_PAGES.get('plans/krepi-target-codes.md')).toEqual(['T37', 'L01', 'L07']);
     expect(UNMIGRATED_PAGES.has('progress/projects/koine-0.3.md')).toBe(false);
@@ -103,7 +104,7 @@ describe('where the spec places its types', () => {
     expect(structureOnly('plans/kosmo-target-scope.md', 'L07', r.currentStatus)).toBe(true);
     expect(structureOnly('plans/kyto-0.1.md', 'T04', r.currentStatus)).toBe(false);
     expect(structureOnly('plans/kyto-0.1.md', 'T06', r.currentStatus)).toBe(false);
-    expect(structureOnly('plans/kyto-target-scope.md', 'L11', r.currentStatus)).toBe(true);
+    for (const id of ['L04', 'L07', 'L11']) expect(structureOnly('plans/kyto-target-scope.md', id, r.currentStatus)).toBe(false);
     expect(structureOnly('plans/kosmo-0.1.md', 'T05', r.currentStatus)).toBe(false);
     // kosmo 0.1 is judged by header only as a closed stage, once the overview names kosmo 0.2 (it names no kosmo here).
     expect(structureOnly('plans/kosmo-0.1.md', 'T02', r.currentStatus)).toBe(false);

@@ -85,7 +85,7 @@ export const SPEC_GATE_FROM: Day = '2026-12-08';
  * migrates, in the same pull request (koine/0.3/C00/T00 batch 2: plans/koine-0.3.md and
  * progress/README.md; batch 3: plans/koine-target-scope.md; koine/0.3/C00/T01 batch 2:
  * plans/kalyx-0.2.md; batch 3: plans/kalyx-target-scope.md; koine/0.3/C00/T02 batch 2:
- * plans/kyto-0.1.md; koine/0.3/C00/T03 batch 2: plans/kosmo-0.1.md, not migrated: a closed stage's
+ * plans/kyto-0.1.md; batch 3: plans/kyto-target-scope.md; koine/0.3/C00/T03 batch 2: plans/kosmo-0.1.md, not migrated: a closed stage's
  * page, judged by header only).
  */
 export const UNMIGRATED_PAGES: ReadonlyMap<string, readonly string[]> = new Map<string, readonly string[]>([
@@ -96,7 +96,6 @@ export const UNMIGRATED_PAGES: ReadonlyMap<string, readonly string[]> = new Map<
   ['plans/krepi-target-codes.md', ['T37', 'L01', 'L07']],
   ['plans/krepi-target-scope.md', ['T36', 'L10']],
   ...['0.2', '0.3', '0.4', '0.5', '0.6', '0.7', '0.8', '0.9', '1.0', '1.1'].map((v): [string, readonly string[]] => [`plans/krepi-target-v${v}.md`, ['L10']]),
-  ['plans/kyto-target-scope.md', ['L04', 'L07', 'L11']],
 ]);
 
 /** Whether tables of type `id` on `path` are judged by header and cells per row only: listed for the page in UNMIGRATED_PAGES, or a page of a closed stage. */

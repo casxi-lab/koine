@@ -919,7 +919,7 @@ D3's declarations) is read only when its file name starts with that day or a lat
   removes the pages it migrates, koine/0.3/C00/T00 batch 2 `plans/koine-0.3.md` and
   `progress/README.md`, batch 3 `plans/koine-target-scope.md`, koine/0.3/C00/T01 batch 2
   `plans/kalyx-0.2.md`, batch 3 `plans/kalyx-target-scope.md`, koine/0.3/C00/T02 batch 2
-  `plans/kyto-0.1.md`, koine/0.3/C00/T03 batch 2 `plans/kosmo-0.1.md`, a closed stage's page) and
+  `plans/kyto-0.1.md`, batch 3 `plans/kyto-target-scope.md`, koine/0.3/C00/T03 batch 2 `plans/kosmo-0.1.md`, a closed stage's page) and
   every table on the pages of
   closed stages (a stage plan or status page whose stage is not its project's current one, by the
   first links of `progress/README.md`) are judged by header only, the variants written “迁移之前”
