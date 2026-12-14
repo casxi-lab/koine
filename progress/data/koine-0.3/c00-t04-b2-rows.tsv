@@ -1,0 +1,184 @@
+list	no	criterion	subject	field	class	disposition	written	location	note
+difflist	329	D4	docs/proposals/krepi-connections.md	decided_by	c	written	ADR-0049	docs/proposals/krepi-connections.md:7	krepi 判定以正文为准（ADR-0049 的 basis 列了本提案）：加 decided_by: [ADR-0049]，status 随之由 open 改为 decided（status 不在差异清单，记录另列一类）；head 上该行消失；出处见候选表第 26 行
+difflist	330	D4	docs/proposals/krepi-display-input.md	criteria	c	header-right	D1;D3	docs/proposals/krepi-display-input.md:5	krepi 判定头对，不改（“性质”一条写覆盖判据 D1 与 D3）；head 上差异清单仍以 c 列出；出处见候选表第 28 行
+difflist	331	D4	docs/proposals/krepi-display-input.md	decided_by	c	written	ADR-0049	docs/proposals/krepi-display-input.md:7	krepi 判定以正文为准（ADR-0049 的 basis 列了本提案）：加 decided_by: [ADR-0049]，status 随之由 open 改为 decided（status 不在差异清单，记录另列一类）；head 上该行消失；出处见候选表第 27 行
+difflist	332	D4	docs/proposals/krepi-extraction-blockers.md	batch	c	header-right	1	docs/proposals/krepi-extraction-blockers.md:4	krepi 判定头对，不改（F01/T06 唯一的批次记录的 artifacts 列了本提案）；head 上差异清单仍以 c 列出；出处见候选表第 29 行
+difflist	333	D3	krepi/0.1/F00/T00	预算	a	DD-293	S，1 PR（每仓 1 次初始推送，合计按 1 个计）	plans/krepi-0.1-f00.md:13	首子句照盘点 no 663（候选表第 8 行）；DD-293：上限照原文写 1、不加 ≤；head 上差异清单仍以 c 列出（上限=1，由 a 变 c）
+difflist	334	D3	krepi/0.1/F00/T07	预算	a	written	M，≤4 PR	plans/krepi-0.1-f00.md:14	只把规模之后的“；”改为“，”；head 上该行消失
+difflist	335	D3	krepi/0.1/F00/T01	预算	a	written	M，≤4 PR	plans/krepi-0.1-f00.md:15	只把规模之后的“；”改为“，”；head 上该行消失
+difflist	336	D3	krepi/0.1/F00/T02	预算	a	written	M，≤4 PR	plans/krepi-0.1-f00.md:16	只把规模之后的“；”改为“，”；head 上该行消失
+difflist	337	D3	krepi/0.1/F00/T03	预算	a	written	M，≤4 PR	plans/krepi-0.1-f00.md:17	只把规模之后的“；”改为“，”；head 上该行消失
+difflist	338	D3	krepi/0.1/F00/T06	预算	a	written	M，≤4 PR	plans/krepi-0.1-f00.md:18	只把规模之后的“；”改为“，”；head 上该行消失
+difflist	339	D3	krepi/0.1/F00/T08	预算	a	DD-293	S，1 PR（三仓与组织的设置改动合计；不开实现仓库 PR；探测 PR 至多 2 个，不合并，不计）	plans/krepi-0.1-f00.md:19	首子句照盘点 no 664（候选表第 9 行）；DD-293：上限照原文写 1、不加 ≤；head 上差异清单仍以 c 列出（上限=1，由 a 变 c）
+difflist	340	D3	krepi/0.1/F00/T04	预算	a	written	M，≤4 PR（krepi 与 ktema 合计：ktema 中只提交收据、拒绝记录或判定记录的提交不计；脚本、配置与仓库设置的改动计为 ktema 的 PR）	plans/krepi-0.1-f00.md:20	只把规模之后的“；”改为“，”；head 上该行消失
+difflist	341	D3	krepi/0.1/F00/T05	预算	a	DD-293	S，1 PR	plans/krepi-0.1-f00.md:21	只把规模之后的“；”改为“，”；DD-293：上限照原文写 1、不加 ≤；head 上差异清单仍以 c 列出（上限=1，由 a 变 c）
+difflist	342	D3	krepi/0.1/F00/T09	预算	a	written	M，≤2 PR（krepi；PR 1 移套件并恢复时限，PR 2 移形式化一步并让 release 资产带上它的收据，负责人第 113、130 项）	plans/krepi-0.1-f00.md:22	只把规模之后的“；”改为“，”；head 上该行消失
+difflist	343	D3	krepi/0.1/F01/T00	预算	a	written	M，≤2 PR（koine 1 个、krepi 1 个）	plans/krepi-0.1-f01.md:13	只把规模之后的“；”改为“，”；head 上该行消失
+difflist	344	D3	krepi/0.1/F01/T01	预算	a	written	M，≤2 PR（koine 1 个、krepi 1 个）	plans/krepi-0.1-f01.md:14	只把规模之后的“；”改为“，”；head 上该行消失
+difflist	345	D3	krepi/0.1/F01/T02	预算	a	DD-293	S，1 PR（krepi；koine 的提案、探测记录与 ADR 不计）	plans/krepi-0.1-f01.md:15	首子句照盘点 no 665（候选表第 10 行）；DD-293：上限照原文写 1、不加 ≤；head 上差异清单仍以 c 列出（上限=1，由 a 变 c）
+difflist	346	D3	krepi/0.1/F01/T07	预算	a	written	M，≤3 批（koine，每批 1 个 PR，不计 PR 预算）	plans/krepi-0.1-f01.md:16	只把规模之后的“；”改为“，”；head 上该行消失
+difflist	347	D3	krepi/0.1/F01/T03	预算	a	DD-293	S，1 PR（krepi；koine 的提案与 ADR 不计）	plans/krepi-0.1-f01.md:17	首子句照盘点 no 666（候选表第 11 行）；DD-293：上限照原文写 1、不加 ≤；head 上差异清单仍以 c 列出（上限=1，由 a 变 c）
+difflist	348	D3	krepi/0.1/F01/T04	预算	a	DD-293	S，1 PR（krepi；koine 的提案与 ADR 不计）	plans/krepi-0.1-f01.md:18	首子句照盘点 no 667（候选表第 12 行）；DD-293：上限照原文写 1、不加 ≤；head 上差异清单仍以 c 列出（上限=1，由 a 变 c）
+difflist	349	D3	krepi/0.1/F01/T05	预算	a	DD-293	S，1 PR（krepi；koine 的提案与 ADR 不计）	plans/krepi-0.1-f01.md:19	首子句照盘点 no 668（候选表第 13 行）；DD-293：上限照原文写 1、不加 ≤；head 上差异清单仍以 c 列出（上限=1，由 a 变 c）
+difflist	350	D3	krepi/0.1/F01/T06	预算	a	written	M，≤2 PR（护栏 4 例外）	plans/krepi-0.1-f01.md:20	只把规模之后的“；”改为“，”；head 上该行消失
+difflist	351	D3	krepi/0.1/F02/T04	预算	a	written	M，≤2 PR（krepi；布局文档 PR 先合）	plans/krepi-0.1-f02.md:13	首子句照盘点 no 669（候选表第 14 行）；head 上该行消失
+difflist	352	D3	krepi/0.1/F02/T00	预算	a	written	M，≤4 PR	plans/krepi-0.1-f02.md:14	只把规模之后的“；”改为“，”；head 上该行消失
+difflist	353	D3	krepi/0.1/F02/T01	预算	a	written	M，≤4 PR	plans/krepi-0.1-f02.md:15	只把规模之后的“；”改为“，”；head 上该行消失
+difflist	354	D3	krepi/0.1/F02/T02	预算	a	written	M，≤4 PR	plans/krepi-0.1-f02.md:16	只把规模之后的“；”改为“，”；head 上该行消失
+difflist	355	D3	krepi/0.1/F02/T03	预算	a	written	M，≤4 PR	plans/krepi-0.1-f02.md:17	只把规模之后的“；”改为“，”；head 上该行消失
+difflist	356	D3	krepi/0.1/F02/T05	预算	a	written	M，≤2 PR（krepi）	plans/krepi-0.1-f02.md:18	首子句照盘点 no 670（候选表第 15 行）；head 上该行消失
+difflist	357	D3	krepi/0.1/F03/T07	预算	a	written	M，≤2 PR	plans/krepi-0.1-f03.md:13	只把规模之后的“；”改为“，”；head 上该行消失
+difflist	358	D3	krepi/0.1/F03/T08	预算	a	written	M，≤2 PR	plans/krepi-0.1-f03.md:14	只把规模之后的“；”改为“，”；head 上该行消失
+difflist	359	D3	krepi/0.1/F03/T09	预算	a	written	M，≤2 PR	plans/krepi-0.1-f03.md:15	只把规模之后的“；”改为“，”；head 上该行消失
+difflist	360	D3	krepi/0.1/F03/T00	预算	a	written	L，≤8 PR	plans/krepi-0.1-f03.md:16	只把规模之后的“；”改为“，”；head 上该行消失
+difflist	361	D3	krepi/0.1/F03/T05	预算	a	written	M，≤4 PR	plans/krepi-0.1-f03.md:17	只把规模之后的“；”改为“，”；head 上该行消失
+difflist	362	D3	krepi/0.1/F03/T06	预算	a	written	M，≤4 PR	plans/krepi-0.1-f03.md:18	只把规模之后的“；”改为“，”；head 上该行消失
+difflist	363	D3	krepi/0.1/F03/T04	预算	a	written	M，≤4 PR	plans/krepi-0.1-f03.md:19	只把规模之后的“；”改为“，”；head 上该行消失
+difflist	364	D3	krepi/0.1/F03/T01	预算	a	written	M，≤4 PR	plans/krepi-0.1-f03.md:20	只把规模之后的“；”改为“，”；head 上该行消失
+difflist	365	D3	krepi/0.1/F03/T02	预算	a	written	M，≤4 PR	plans/krepi-0.1-f03.md:21	只把规模之后的“；”改为“，”；head 上该行消失
+difflist	366	D3	krepi/0.1/F03/T03	预算	a	written	M，≤4 PR	plans/krepi-0.1-f03.md:22	只把规模之后的“；”改为“，”；head 上该行消失
+difflist	367	D3	krepi/0.1/F03/T10	预留	a	written	是	plans/krepi-0.1.md:399	推进队列“预留”列写“是”（候选表第 1 行）；head 上该行消失
+difflist	368	D3	krepi/0.1/F03/T10	预算	a	written	M，≤4 PR（每个缺陷 1 个）	plans/krepi-0.1-f03.md:23	只把规模之后的“；”改为“，”；head 上该行消失
+difflist	369	D3	krepi/0.1/F03/T11	预留	a	written	是	plans/krepi-0.1.md:400	推进队列“预留”列写“是”（候选表第 1 行）；head 上该行消失
+difflist	370	D3	krepi/0.1/F03/T11	预算	a	written	L，≤8 PR（实现仓库；每个条目 ≤4；koine 的重设计提案不计）	plans/krepi-0.1-f03.md:24	首子句照盘点 no 671（候选表第 16 行）；head 上该行消失
+difflist	371	D3	krepi/0.1/F04/T00	预算	a	written	M，≤4 PR	plans/krepi-0.1-f04.md:26	只把规模之后的“；”改为“，”；head 上该行消失
+difflist	372	D3	krepi/0.1/F04/T01	预算	a	written	M，≤4 PR	plans/krepi-0.1-f04.md:27	只把规模之后的“；”改为“，”；head 上该行消失
+difflist	373	D3	krepi/0.1/F04/T02	预算	a	written	M，≤4 PR	plans/krepi-0.1-f04.md:28	只把规模之后的“；”改为“，”；head 上该行消失
+difflist	374	D3	krepi/0.1/F04/T03	预算	a	written	M，≤4 PR	plans/krepi-0.1-f04.md:29	只把规模之后的“；”改为“，”；head 上该行消失
+difflist	375	D3	krepi/0.1/F04/T04	预算	a	written	M，≤3 PR	plans/krepi-0.1-f04.md:30	只把规模之后的“；”改为“，”；head 上该行消失
+difflist	376	D3	krepi/0.1/F04/T05	预算	a	written	M，≤4 PR	plans/krepi-0.1-f04.md:31	只把规模之后的“；”改为“，”；head 上该行消失
+difflist	377	D3	krepi/0.1/F04/T06	预算	a	written	M，≤4 PR	plans/krepi-0.1-f04.md:32	只把规模之后的“；”改为“，”；head 上该行消失
+difflist	378	D3	krepi/0.1/F04/T07	预算	a	written	M，≤4 PR	plans/krepi-0.1-f04.md:33	只把规模之后的“；”改为“，”；head 上该行消失
+difflist	379	D3	krepi/0.1/F04/T08	预算	a	written	M，≤3 PR	plans/krepi-0.1-f04.md:34	只把规模之后的“；”改为“，”；head 上该行消失
+difflist	380	D3	krepi/0.1/F04/T09	预算	a	written	M，≤4 PR	plans/krepi-0.1-f04.md:35	只把规模之后的“；”改为“，”；head 上该行消失
+difflist	381	D3	krepi/0.1/F04/T10	预算	a	written	M，≤4 PR	plans/krepi-0.1-f04.md:36	只把规模之后的“；”改为“，”；head 上该行消失
+difflist	382	D3	krepi/0.1/F05/T00	预算	a	written	M，≤4 PR	plans/krepi-0.1-f05.md:20	只把规模之后的“；”改为“，”；head 上该行消失
+difflist	383	D3	krepi/0.1/F05/T01	预算	a	written	M，≤3 PR	plans/krepi-0.1-f05.md:21	只把规模之后的“；”改为“，”；head 上该行消失
+difflist	384	D3	krepi/0.1/F05/T02	预算	a	written	M，≤4 PR	plans/krepi-0.1-f05.md:22	只把规模之后的“；”改为“，”；head 上该行消失
+difflist	385	D3	krepi/0.1/F06/T00	预算	a	written	M，≤4 PR	plans/krepi-0.1-f06.md:19	只把规模之后的“；”改为“，”；head 上该行消失
+difflist	386	D3	krepi/0.1/F06/T01	预算	a	written	M，≤4 PR	plans/krepi-0.1-f06.md:20	只把规模之后的“；”改为“，”；head 上该行消失
+difflist	387	D3	krepi/0.1/V00/T00	预算	a	written	L，≤9 PR（负责人 2026-11-07 例外，超出 TS-03 的 L 上限一个 PR），完整门 ≤2 次	plans/krepi-0.1-v00.md:13	只把规模之后的“；”改为“，”；head 上该行消失
+difflist	388	D3	krepi/0.1/V00/T09	预算	a	written	M，≤4 PR，完整门 ≤2 次	plans/krepi-0.1-v00.md:14	只把规模之后的“；”改为“，”；head 上该行消失
+difflist	389	D3	krepi/0.1/V00/T06	预算	a	written	M，≤4 PR，完整门 ≤2 次	plans/krepi-0.1-v00.md:15	只把规模之后的“；”改为“，”；head 上该行消失
+difflist	390	D3	krepi/0.1/V00/T07	预算	a	written	L，≤6 PR，完整门 ≤2 次	plans/krepi-0.1-v00.md:16	只把规模之后的“；”改为“，”；head 上该行消失
+difflist	391	D3	krepi/0.1/V00/T05	预算	a	written	M，≤4 PR，完整门 ≤2 次	plans/krepi-0.1-v00.md:17	只把规模之后的“；”改为“，”；head 上该行消失
+difflist	392	D3	krepi/0.1/V00/T12	预算	a	DD-293	S，1 PR（krepi），完整门 ≤2 次	plans/krepi-0.1-v00.md:18	首子句照盘点 no 672（候选表第 17 行）；DD-293：上限照原文写 1、不加 ≤；head 上差异清单仍以 c 列出（上限=1，由 a 变 c）
+difflist	393	D3	krepi/0.1/V00/T13	预算	a	DD-293	S，1 PR（krepi），完整门 ≤2 次	plans/krepi-0.1-v00.md:19	首子句照盘点 no 673（候选表第 18 行）；DD-293：上限照原文写 1、不加 ≤；head 上差异清单仍以 c 列出（上限=1，由 a 变 c）
+difflist	394	D3	krepi/0.1/V00/T15	预算	a	written	L，≤6 PR（krepi；预计 3–4 个：分道与资格作业 1–2 个，目标的部分 1 个，源码变异的作业 1 个；其余留给按规模上限的拆分或审查后的修正），完整门 ≤3 次（D6 的运行与 main 前进之后的重跑；其余 PR 的门运行是合并证据，[krepi 交付计划](krepi.md#任务行与执行)“完整门的计数”）	plans/krepi-0.1-v00.md:20	只把规模之后的“；”改为“，”；head 上该行消失
+difflist	395	D3	krepi/0.1/V00/T16	预算	a	written	M，≤2 PR（krepi；预计 1 个：判定、清单与收据、测试与文档；第 2 个留给按规模上限的拆分或审查后的修正），完整门 ≤2 次（D5 的运行与 main 前进之后的重跑；其余 PR 的门运行是合并证据，[krepi 交付计划](krepi.md#任务行与执行)“完整门的计数”）	plans/krepi-0.1-v00.md:21	只把规模之后的“；”改为“，”；head 上该行消失
+difflist	396	D3	krepi/0.1/V00/T08	预留	a	written	是	plans/krepi-0.1.md:401	推进队列“预留”列写“是”（候选表第 1 行）；head 上该行消失
+difflist	397	D3	krepi/0.1/V00/T08	预算	a	written	L，≤8 PR，完整门 ≤8 次（每个条目 1 次）	plans/krepi-0.1-v00.md:22	只把规模之后的“；”改为“，”；head 上该行消失
+difflist	398	D3	krepi/0.1/V00/T11	预算	a	written	M，≤3 PR，完整门 ≤2 次	plans/krepi-0.1-v00.md:23	只把规模之后的“；”改为“，”；head 上该行消失
+difflist	399	D3	krepi/0.1/V00/T17	预算	a	DD-293	S，1 PR（krepi；文档改写与 KD-231 的改名同一个 PR）	plans/krepi-0.1-v00.md:24	首子句照盘点 no 674（候选表第 19 行）；DD-293：上限照原文写 1、不加 ≤；head 上差异清单仍以 c 列出（上限=1，由 a 变 c）
+difflist	400	D3	krepi/0.1/V00/T18	预算	a	written	M，≤3 PR（krepi），完整门 ≤2 次	plans/krepi-0.1-v00.md:25	首子句照盘点 no 675（候选表第 20 行）；head 上该行消失
+difflist	401	D3	krepi/0.1/V00/T14	预算	a	DD-293	S，1 PR（krepi），不跑完整门（只改 `docs/`，不是门输入）	plans/krepi-0.1-v00.md:26	首子句照盘点 no 676（候选表第 21 行）；DD-293：上限照原文写 1、不加 ≤；head 上差异清单仍以 c 列出（上限=1，由 a 变 c）
+difflist	402	D3	krepi/0.1/V00/T10	预算	a	written	M，≤4 PR，完整门 ≤2 次	plans/krepi-0.1-v00.md:27	只把规模之后的“；”改为“，”；head 上该行消失
+difflist	403	D3	krepi/0.1/V00/T04	预算	a	DD-293	S，1 PR，完整门 ≤2 次	plans/krepi-0.1-v00.md:28	只把规模之后的“；”改为“，”；DD-293：上限照原文写 1、不加 ≤；head 上差异清单仍以 c 列出（上限=1，由 a 变 c）
+difflist	404	D3	krepi/0.1/V01/T00	预算	a	written	L，≤7 PR（规格 PR 2 个，fdt 与页表逻辑各 1 个；规格修正 PR ≤1 个；证明 PR ≤4 个），完整门 ≤2 次，陈述与规格审查每个规格 PR ≤3 轮、规格修正 PR ≤2 轮（审查时长单列）	plans/krepi-0.1-v01.md:13	只把规模之后的“；”改为“，”；head 上该行消失
+difflist	405	D3	krepi/0.1/V01/T01	预算	a	written	L，≤9 PR（门改动 PR 1–2 个，陈述 PR 1 个，证明 PR ≤3 个，登记 PR 1 个，改写 PR ≤2 个；改写的第 2 个见[批 6 中的计划变更](../progress/history/krepi/2026-11-27-v01-t01-plan-change.md)；证明的第 3 个只改 `verification/Krepi/Proofs/` 下已证定理的文档字符串，见[批 8 中的计划变更](../progress/history/krepi/2026-11-28-v01-t01-plan-change.md)），完整门 ≤4 次（[批 1 中的计划变更](krepi-id-migration.md#krepi01v01t01-批-1-中的计划变更2026-11-23)），陈述审查 ≤3 轮（审查时长单列）	plans/krepi-0.1-v01.md:14	只把规模之后的“；”改为“，”；head 上该行消失
+difflist	406	D3	krepi/0.1/V01/T02	预算	a	written	M，≤3 PR（陈述 PR 1 个，证明 PR ≤2 个），完整门 ≤2 次，陈述与规格审查 ≤3 轮（审查时长单列）	plans/krepi-0.1-v01.md:15	只把规模之后的“；”改为“，”；head 上该行消失
+difflist	407	D3	krepi/0.1/V02/T00	预算	a	written	M，≤3 PR（规格 PR 1 个，证明 PR ≤2 个），完整门 ≤2 次，陈述与规格审查 ≤3 轮（审查时长单列）	plans/krepi-0.1-v02.md:13	只把规模之后的“；”改为“，”；head 上该行消失
+difflist	408	D3	krepi/0.1/V02/T01	预算	a	written	M，≤4 PR（陈述 PR 1 个，证明 PR 与登记 PR ≤3 个），完整门 ≤2 次，陈述审查 ≤3 轮（审查时长单列）	plans/krepi-0.1-v02.md:14	只把规模之后的“；”改为“，”；head 上该行消失
+difflist	409	D3	krepi/0.1/V02/T02	预算	a	written	M，≤3 PR，完整门 ≤2 次	plans/krepi-0.1-v02.md:15	只把规模之后的“；”改为“，”；head 上该行消失
+difflist	410	D3	krepi/0.1/V02/T03	预算	a	DD-293	S，1 批（koine，每批 1 个 PR，不计 PR 预算）	plans/krepi-0.1-v02.md:16	只把规模之后的“；”改为“，”；DD-293：上限照原文写 1、不加 ≤；head 上差异清单仍以 c 列出（上限=1，由 a 变 c）
+difflist	411	D3	krepi/0.1/V03/T00	预算	a	written	M，≤2 PR（规格 PR 1 个，证明 PR 1 个），完整门 ≤2 次，陈述与规格审查 ≤3 轮（审查时长单列）	plans/krepi-0.1-v03.md:13	只把规模之后的“；”改为“，”；head 上该行消失
+difflist	412	D3	krepi/0.1/V03/T01	预算	a	written	M，≤4 PR（陈述 PR 1 个，证明 PR 1 个，登记 PR 1 个，ADR-0022 通道 (b) 的改写 PR ≤1 个；由 ≤3 改为 ≤4，负责人 2026-12-11 定，OD-K64，见[计划变更记录](../progress/history/krepi/2026-12-11-pr-budgets-plan-change.md)），完整门 ≤2 次，陈述审查 ≤3 轮（审查时长单列）	plans/krepi-0.1-v03.md:14	只把规模之后的“；”改为“，”；head 上该行消失
+difflist	413	D3	krepi/0.1/V04/T00	预算	a	written	M，≤3 PR（规格 PR 1 个，证明 PR ≤2 个），完整门 ≤2 次，陈述与规格审查 ≤3 轮（审查时长单列）	plans/krepi-0.1-v04.md:13	只把规模之后的“；”改为“，”；head 上该行消失
+difflist	414	D3	krepi/0.1/V04/T01	预算	a	written	M，≤4 PR（陈述 PR 1 个，证明 PR 与登记 PR ≤3 个），完整门 ≤2 次，陈述审查 ≤3 轮（审查时长单列）	plans/krepi-0.1-v04.md:14	只把规模之后的“；”改为“，”；head 上该行消失
+difflist	415	D3	krepi/0.1/V05/T00	预算	a	written	M，≤3 PR（规格 PR 1 个，证明 PR ≤2 个），完整门 ≤2 次，陈述与规格审查 ≤3 轮（审查时长单列）	plans/krepi-0.1-v05.md:13	只把规模之后的“；”改为“，”；head 上该行消失
+difflist	416	D3	krepi/0.1/V05/T01	预算	a	written	M，≤4 PR（陈述 PR 1 个，证明 PR 与登记 PR ≤3 个），完整门 ≤2 次，陈述审查 ≤3 轮（审查时长单列）	plans/krepi-0.1-v05.md:14	只把规模之后的“；”改为“，”；head 上该行消失
+difflist	417	D3	krepi/0.1/V06/T00	预算	a	written	M，≤3 PR（规格 PR 1 个，证明 PR ≤2 个），完整门 ≤2 次，陈述与规格审查 ≤3 轮（审查时长单列）	plans/krepi-0.1-v06.md:13	只把规模之后的“；”改为“，”；head 上该行消失
+difflist	418	D3	krepi/0.1/V06/T01	预算	a	written	M，≤4 PR（陈述 PR 1 个，证明 PR 与登记 PR ≤3 个），完整门 ≤2 次，陈述审查 ≤3 轮（审查时长单列）	plans/krepi-0.1-v06.md:14	只把规模之后的“；”改为“，”；head 上该行消失
+difflist	419	D3	krepi/0.1/V06/T02	预算	a	written	M，≤4 PR（陈述 PR 1 个，证明 PR ≤3 个），完整门 ≤2 次，陈述审查 ≤3 轮（审查时长单列）	plans/krepi-0.1-v06.md:15	只把规模之后的“；”改为“，”；head 上该行消失
+difflist	420	D3	krepi/0.1/V07/T00	预算	a	written	M，≤3 PR（规格 PR 1 个，证明 PR ≤2 个），完整门 ≤2 次，陈述与规格审查 ≤3 轮（审查时长单列）	plans/krepi-0.1-v07.md:13	只把规模之后的“；”改为“，”；head 上该行消失
+difflist	421	D3	krepi/0.1/V07/T01	预算	a	written	L，≤5 PR（陈述 PR 1 个，证明 PR 与登记 PR ≤4 个；由 M、≤4 改为 L、≤5，负责人 2026-12-11 定，OD-K64，见[计划变更记录](../progress/history/krepi/2026-12-11-pr-budgets-plan-change.md)），完整门 ≤2 次，陈述审查 ≤3 轮（审查时长单列）	plans/krepi-0.1-v07.md:14	只把规模之后的“；”改为“，”；head 上该行消失
+difflist	422	D3	krepi/0.1/V08/T00	预算	a	written	M，≤3 PR（规格 PR 1 个，证明 PR ≤2 个），完整门 ≤2 次，陈述与规格审查 ≤3 轮（审查时长单列）	plans/krepi-0.1-v08.md:13	只把规模之后的“；”改为“，”；head 上该行消失
+difflist	423	D3	krepi/0.1/V08/T01	预算	a	written	M，≤4 PR（陈述 PR 1 个，证明 PR 与登记 PR ≤3 个），完整门 ≤2 次，陈述审查 ≤3 轮（审查时长单列）	plans/krepi-0.1-v08.md:14	只把规模之后的“；”改为“，”；head 上该行消失
+difflist	424	D3	krepi/0.1/V09/T00	预算	a	written	M，≤3 PR（规格 PR 1 个，证明 PR ≤2 个），完整门 ≤2 次，陈述与规格审查 ≤3 轮（审查时长单列）	plans/krepi-0.1-v09.md:13	只把规模之后的“；”改为“，”；head 上该行消失
+difflist	425	D3	krepi/0.1/V09/T01	预算	a	written	M，≤4 PR（陈述 PR 1 个，证明 PR 与登记 PR ≤3 个），完整门 ≤2 次，陈述审查 ≤3 轮（审查时长单列）	plans/krepi-0.1-v09.md:14	只把规模之后的“；”改为“，”；head 上该行消失
+difflist	426	D3	krepi/0.1/V10/T00	预算	a	written	M，≤3 PR（规格 PR 1 个，证明 PR ≤2 个），完整门 ≤2 次，陈述与规格审查 ≤3 轮（审查时长单列）	plans/krepi-0.1-v10.md:13	只把规模之后的“；”改为“，”；head 上该行消失
+difflist	427	D3	krepi/0.1/V10/T01	预算	a	written	L，≤5 PR（陈述 PR 1 个，证明 PR 与登记 PR ≤4 个；由 M、≤4 改为 L、≤5，负责人 2026-12-11 定，OD-K64，见[计划变更记录](../progress/history/krepi/2026-12-11-pr-budgets-plan-change.md)），完整门 ≤2 次，陈述审查 ≤3 轮（审查时长单列）	plans/krepi-0.1-v10.md:14	只把规模之后的“；”改为“，”；head 上该行消失
+difflist	428	D3	krepi/0.1/V11/T00	预算	a	written	M，≤3 PR（规格 PR 1 个，证明 PR ≤2 个），完整门 ≤2 次，陈述与规格审查 ≤3 轮（审查时长单列）	plans/krepi-0.1-v11.md:13	只把规模之后的“；”改为“，”；head 上该行消失
+difflist	429	D3	krepi/0.1/V11/T01	预算	a	written	M，≤4 PR（陈述 PR 1 个，证明 PR 与登记 PR ≤3 个），完整门 ≤2 次，陈述审查 ≤3 轮（审查时长单列）	plans/krepi-0.1-v11.md:14	只把规模之后的“；”改为“，”；head 上该行消失
+difflist	430	D3	krepi/0.1/F00/T04#D4	前提	a	written	前提 kyto/0.1/H00	plans/krepi-0.1.md:221	前提表一行（候选表第 5 行）；判据中的前提句不改（DD-339），head 上差异清单仍以 a 列出（值仍为 -）；表的这一行不另出 b 行
+difflist	431	D3	krepi/0.1/F04/T07	前提	a	written	锁定 kalyx@v0.1.0	plans/krepi-0.1.md:222	前提表一行（候选表第 6 行）；判据中的前提句不改（DD-339），head 上差异清单仍以 a 列出（值仍为 -）；表的一行另以 n1（b）列出
+difflist	432	D3	krepi/0.1/F06/T01	前提	a	written	锁定 kalyx@v0.3.0	plans/krepi-0.1.md:223	前提表一行（候选表第 7 行）；判据中的前提句不改（DD-339），head 上差异清单仍以 a 列出（值仍为 -）；表的一行另以 n2（b）列出
+difflist	77	D2	progress/history/krepi/2026-11-09-f01-t03-start.md	denominators	c	header-right	D3=12;D6=28	progress/history/krepi/2026-11-09-f01-t03-start.md:7	DD-346：krepi 照 krepi-428 以 koine#1235（koine@a2899571）补 D3: 12，正文不改；该行按键整行列出，D1、D2、D4 三项照批 1 判 N1、头对，故 head 上仍以 c 列出，值由 D6=28 变为 D3=12;D6=28；批 1 记 dd，本批处置 DD-346
+inventory	1	D3	plans/krepi-0.1.md	page	-	removed from UNMIGRATED_PAGES	-	plans/krepi-0.1.md:1	推进队列加“预留”列、队列导言两句、前提表 3 行（no 34、37、658）；T03（:51–55，DD-294）、T05 不改；同 PR 从过渡常量删去；整页全判见记录；对 main 重读：未变
+inventory	2	D3	plans/krepi-0.1-f00.md	page	-	removed from UNMIGRATED_PAGES	-	plans/krepi-0.1-f00.md:1	10 个预算格的首子句照改；导言 :5 改写（no 38），:20 的例外（no 711）；同 PR 从过渡常量删去；整页全判见记录；对 main 重读：未变
+inventory	3	D3	plans/krepi-0.1-f01.md	page	-	removed from UNMIGRATED_PAGES	-	plans/krepi-0.1-f01.md:1	8 个预算格的首子句照改；同 PR 从过渡常量删去；整页全判见记录；对 main 重读：未变
+inventory	4	D3	plans/krepi-0.1-f02.md	page	-	removed from UNMIGRATED_PAGES	-	plans/krepi-0.1-f02.md:1	6 个预算格的首子句照改；同 PR 从过渡常量删去；整页全判见记录；对 main 重读：未变
+inventory	5	D3	plans/krepi-0.1-f03.md	page	-	removed from UNMIGRATED_PAGES	-	plans/krepi-0.1-f03.md:1	12 个预算格的首子句照改；同 PR 从过渡常量删去；整页全判见记录；对 main 重读：未变
+inventory	6	D3	plans/krepi-0.1-f04.md	page	-	removed from UNMIGRATED_PAGES	-	plans/krepi-0.1-f04.md:1	11 个预算格的首子句照改；同 PR 从过渡常量删去；整页全判见记录；对 main 重读：未变
+inventory	7	D3	plans/krepi-0.1-f05.md	page	-	removed from UNMIGRATED_PAGES	-	plans/krepi-0.1-f05.md:1	3 个预算格的首子句照改；同 PR 从过渡常量删去；整页全判见记录；对 main 重读：未变
+inventory	8	D3	plans/krepi-0.1-f06.md	page	-	removed from UNMIGRATED_PAGES	-	plans/krepi-0.1-f06.md:1	2 个预算格的首子句照改；同 PR 从过渡常量删去；整页全判见记录；对 main 重读：未变
+inventory	9	D3	plans/krepi-0.1-v00.md	page	-	removed from UNMIGRATED_PAGES	-	plans/krepi-0.1-v00.md:1	16 个预算格的首子句照改；同 PR 从过渡常量删去；整页全判见记录；对 main 重读：未变
+inventory	10	D3	plans/krepi-0.1-v01.md	page	-	removed from UNMIGRATED_PAGES	-	plans/krepi-0.1-v01.md:1	3 个预算格的首子句照改；同 PR 从过渡常量删去；整页全判见记录；对 main 重读：未变
+inventory	11	D3	plans/krepi-0.1-v02.md	page	-	removed from UNMIGRATED_PAGES	-	plans/krepi-0.1-v02.md:1	4 个预算格的首子句照改；同 PR 从过渡常量删去；整页全判见记录；对 main 重读：未变
+inventory	12	D3	plans/krepi-0.1-v03.md	page	-	removed from UNMIGRATED_PAGES	-	plans/krepi-0.1-v03.md:1	2 个预算格的首子句照改；同 PR 从过渡常量删去；整页全判见记录；对 main 重读：未变
+inventory	13	D3	plans/krepi-0.1-v04.md	page	-	removed from UNMIGRATED_PAGES	-	plans/krepi-0.1-v04.md:1	2 个预算格的首子句照改；同 PR 从过渡常量删去；整页全判见记录；对 main 重读：未变
+inventory	14	D3	plans/krepi-0.1-v05.md	page	-	removed from UNMIGRATED_PAGES	-	plans/krepi-0.1-v05.md:1	2 个预算格的首子句照改；同 PR 从过渡常量删去；整页全判见记录；对 main 重读：未变
+inventory	15	D3	plans/krepi-0.1-v06.md	page	-	removed from UNMIGRATED_PAGES	-	plans/krepi-0.1-v06.md:1	3 个预算格的首子句照改；同 PR 从过渡常量删去；整页全判见记录；对 main 重读：未变
+inventory	16	D3	plans/krepi-0.1-v07.md	page	-	removed from UNMIGRATED_PAGES	-	plans/krepi-0.1-v07.md:1	2 个预算格的首子句照改；同 PR 从过渡常量删去；整页全判见记录；对 main 重读：未变
+inventory	17	D3	plans/krepi-0.1-v08.md	page	-	removed from UNMIGRATED_PAGES	-	plans/krepi-0.1-v08.md:1	2 个预算格的首子句照改；同 PR 从过渡常量删去；整页全判见记录；对 main 重读：未变
+inventory	18	D3	plans/krepi-0.1-v09.md	page	-	removed from UNMIGRATED_PAGES	-	plans/krepi-0.1-v09.md:1	2 个预算格的首子句照改；同 PR 从过渡常量删去；整页全判见记录；对 main 重读：未变
+inventory	19	D3	plans/krepi-0.1-v10.md	page	-	removed from UNMIGRATED_PAGES	-	plans/krepi-0.1-v10.md:1	2 个预算格的首子句照改；同 PR 从过渡常量删去；整页全判见记录；对 main 重读：未变
+inventory	20	D3	plans/krepi-0.1-v11.md	page	-	removed from UNMIGRATED_PAGES	-	plans/krepi-0.1-v11.md:1	2 个预算格的首子句照改；同 PR 从过渡常量删去；整页全判见记录；对 main 重读：未变
+inventory	21	D3	plans/krepi.md	page	-	role added	-	plans/krepi.md:1	不在过渡常量；“活动位核对”之前加“放行”“角色”两条（no 49）；讲线与活动位的 4 句不改（no 44–47）；对 main 重读：第 144 行经 koine#1243（KD-367）改，行数不变，本批的插入点 :143 与 no 44–47 的四句未变
+inventory	34	D3	推进队列表头	structure	-	structure	| 位次 | Task ID | 预留 | 目标 |	plans/krepi-0.1.md:361	表头加“预留”列，3 行写“是”、91 行写“—”，没有 P 行；去掉“预留”列后位次、Task ID 与目标逐行相同（verify_d3.py）；候选表第 1 行；对 main 重读：未变
+inventory	37	D3	推进队列	sentence	-	rewritten	-	plans/krepi-0.1.md:357	两句照 krepi 征询第 5 条改写，其余照留；候选表第 2、3 行；对 main 重读：未变
+inventory	38	D3	krepi/0.1/F00 仓库与工程基座	sentence	-	rewritten	-	plans/krepi-0.1-f00.md:5	“写在判据里”改为指向前提表（征询第 9 条），后半句照留；候选表第 22 行；对 main 重读：未变
+inventory	48	D4	krepi	project-row	-	checked	进行;IN PROGRESS;2026-11-03;—;krepi	progress/README.md:9	只核对：开工提交、main 与 head 上逐字相同，第一个链接指 projects/krepi-0.1.md；本批不改；对 main 重读：未变
+inventory	49	D4	放行与角色	role	-	written	放行;角色	plans/krepi.md:143	“活动位核对”之前加两条，放行在前（出处 ADR-0079 决策 2、6，征询第 11 条；“放行”首次写入交付计划），角色照 krepi 答复原文；不动 :144；候选表第 24、25 行；对 main 重读：未变
+inventory	50	D4	krepi-connections.md	proposal	-	written	status=decided;decided_by=[ADR-0049]	docs/proposals/krepi-connections.md:1	差异清单 no 329 照正文回填，status 随之改；候选表第 26 行；对 main 重读：未变
+inventory	51	D4	krepi-device-trust.md	proposal	-	none	-	docs/proposals/krepi-device-trust.md:1	差异清单没有行，头不改；对 main 重读：未变
+inventory	52	D4	krepi-display-input.md	proposal	-	written	status=decided;decided_by=[ADR-0049]	docs/proposals/krepi-display-input.md:1	差异清单 no 331 照正文回填，status 随之改；no 330 头对；候选表第 27、28 行；对 main 重读：未变
+inventory	53	D4	krepi-extraction-blockers.md	proposal	-	header-right	-	docs/proposals/krepi-extraction-blockers.md:1	差异清单 no 332 头对，不改；候选表第 29 行；对 main 重读：未变
+inventory	54	D4	krepi-object-abi-vm-execution.md	proposal	-	none	-	docs/proposals/krepi-object-abi-vm-execution.md:1	差异清单没有行，头不改；对 main 重读：未变
+inventory	55	D4	krepi-posix-baseline.md	proposal	-	none	-	docs/proposals/krepi-posix-baseline.md:1	差异清单没有行，头不改；对 main 重读：未变
+inventory	56	D4	krepi-process-posix-linux.md	proposal	-	none	-	docs/proposals/krepi-process-posix-linux.md:1	差异清单没有行，头不改；对 main 重读：未变
+inventory	57	D4	krepi-proof-gate.md	proposal	-	none	-	docs/proposals/krepi-proof-gate.md:1	差异清单没有行，头不改；对 main 重读：未变
+inventory	58	D4	krepi-storage-boot.md	proposal	-	none	-	docs/proposals/krepi-storage-boot.md:1	差异清单没有行，头不改；对 main 重读：未变
+inventory	59	D4	krepi-threat-model-integrity.md	proposal	-	none	-	docs/proposals/krepi-threat-model-integrity.md:1	差异清单没有行，头不改；对 main 重读：未变
+inventory	641	D4	krepi 1 第 3 点	consult	-	written	-	progress/data/koine-0.3/g00-t02-b2-consult.tsv:5	照写（D4 计入）：角色一条照决策 6 的原句写；对 main 重读：未变
+inventory	642	D4	krepi 3	consult	-	written	-	progress/data/koine-0.3/g00-t02-b2-consult.tsv:8	照写（D4 计入）：前提表 3 行；对 main 重读：未变
+inventory	643	D4	krepi 4	consult	-	written	-	progress/data/koine-0.3/g00-t02-b2-consult.tsv:9	照写（D4 计入）：推进队列加“预留”列，3 行写“是”；对 main 重读：未变
+inventory	644	D4	krepi 5 第 2 点	consult	-	written	-	progress/data/koine-0.3/g00-t02-b2-consult.tsv:11	照写（D4 计入）：仓库名在前的 11 格写作“S，1 PR；对 main 重读：未变
+inventory	645	D4	krepi 5 第 3 点	consult	-	written	-	progress/data/koine-0.3/g00-t02-b2-consult.tsv:12	照写（D4 计入）：“≤2 PR；对 main 重读：未变
+inventory	646	D4	krepi 5 第 4 点	consult	-	written	-	progress/data/koine-0.3/g00-t02-b2-consult.tsv:13	照写（D4 计入）：“合计按 1 个 PR 计”两格；对 main 重读：未变
+inventory	647	D4	krepi 5 第 5 点	consult	-	written	-	progress/data/koine-0.3/g00-t02-b2-consult.tsv:14	照写（D4 计入）：以批计的两格；对 main 重读：未变
+inventory	648	D4	krepi 5 第 6 点	consult	-	written	-	progress/data/koine-0.3/g00-t02-b2-consult.tsv:15	照写（D4 计入）：F03/T11 写作“L，≤8 PR；对 main 重读：未变
+inventory	649	D4	krepi 批 2 第 2 点	consult	-	written	-	progress/data/koine-0.3/g00-t02-b2-consult.tsv:18	照写（D4 计入）：交付计划加“放行”一条，句子照原文；对 main 重读：未变
+inventory	650	D4	krepi 批 2 第 3 点	consult	-	written	-	progress/data/koine-0.3/g00-t02-b2-consult.tsv:19	照写（D4 计入）：交付计划加“角色”一条，句子照原文；对 main 重读：未变
+inventory	658	D3	前提表	structure	-	written	| 等待的判据 | 前提 | 关系 | 未满足时 |	plans/krepi-0.1.md:217	`## 依赖` 节末加表前一句与前提表（D3 计入）；候选表第 4 行；对 main 重读：未变
+inventory	659	D3	krepi/0.1/F00/T04#D4	prereq-row	-	written	kyto/0.1/H00	plans/krepi-0.1.md:221	见差异清单 no 430；候选表第 5 行；对 main 重读：未变
+inventory	660	D3	krepi/0.1/F04/T07#D1	prereq-row	-	written	kalyx@v0.1.0	plans/krepi-0.1.md:222	见差异清单 no 431；候选表第 6 行；对 main 重读：未变
+inventory	661	D3	krepi/0.1/F06/T01#D1	prereq-row	-	written	kalyx@v0.3.0	plans/krepi-0.1.md:223	见差异清单 no 432；候选表第 7 行；对 main 重读：未变
+inventory	662	D3	判据中的前提句	criteria-prereq	-	unchanged	-	plans/krepi-0.1-f00.md:20	DD-339：三句前提句不改（任务行与判据的改动为 0）；krepi 于本批合并后照 krepi-424 第 2 题开计划变更；对 main 重读：未变
+inventory	663	D3	krepi/0.1/F00/T00	budget	-	written	-	plans/krepi-0.1-f00.md:13	首子句照写，见差异清单 no 333 与候选表第 8 行；对 main 重读：未变
+inventory	664	D3	krepi/0.1/F00/T08	budget	-	written	-	plans/krepi-0.1-f00.md:19	首子句照写，见差异清单 no 339 与候选表第 9 行；对 main 重读：未变
+inventory	665	D3	krepi/0.1/F01/T02	budget	-	written	-	plans/krepi-0.1-f01.md:15	首子句照写，见差异清单 no 345 与候选表第 10 行；对 main 重读：未变
+inventory	666	D3	krepi/0.1/F01/T03	budget	-	written	-	plans/krepi-0.1-f01.md:17	首子句照写，见差异清单 no 347 与候选表第 11 行；对 main 重读：未变
+inventory	667	D3	krepi/0.1/F01/T04	budget	-	written	-	plans/krepi-0.1-f01.md:18	首子句照写，见差异清单 no 348 与候选表第 12 行；对 main 重读：未变
+inventory	668	D3	krepi/0.1/F01/T05	budget	-	written	-	plans/krepi-0.1-f01.md:19	首子句照写，见差异清单 no 349 与候选表第 13 行；对 main 重读：未变
+inventory	669	D3	krepi/0.1/F02/T04	budget	-	written	-	plans/krepi-0.1-f02.md:13	首子句照写，见差异清单 no 351 与候选表第 14 行；对 main 重读：未变
+inventory	670	D3	krepi/0.1/F02/T05	budget	-	written	-	plans/krepi-0.1-f02.md:18	首子句照写，见差异清单 no 356 与候选表第 15 行；对 main 重读：未变
+inventory	671	D3	krepi/0.1/F03/T11	budget	-	written	-	plans/krepi-0.1-f03.md:24	首子句照写，见差异清单 no 370 与候选表第 16 行；对 main 重读：未变
+inventory	672	D3	krepi/0.1/V00/T12	budget	-	written	-	plans/krepi-0.1-v00.md:18	首子句照写，见差异清单 no 392 与候选表第 17 行；对 main 重读：未变
+inventory	673	D3	krepi/0.1/V00/T13	budget	-	written	-	plans/krepi-0.1-v00.md:19	首子句照写，见差异清单 no 393 与候选表第 18 行；对 main 重读：未变
+inventory	674	D3	krepi/0.1/V00/T17	budget	-	written	-	plans/krepi-0.1-v00.md:24	首子句照写，见差异清单 no 399 与候选表第 19 行；对 main 重读：未变
+inventory	675	D3	krepi/0.1/V00/T18	budget	-	written	-	plans/krepi-0.1-v00.md:25	首子句照写，见差异清单 no 400 与候选表第 20 行；对 main 重读：未变
+inventory	676	D3	krepi/0.1/V00/T14	budget	-	written	-	plans/krepi-0.1-v00.md:26	首子句照写，见差异清单 no 401 与候选表第 21 行；对 main 重读：未变
+inventory	710	-	DD-168	finding	-	none	-	progress/projects/koine-0.2.md:114	krepi 的提案 10 份（no 50–59）：no 329、331 照正文回填 decided_by、status 随之改，no 330、332 头对；0.2 状态页不改，其余承接者照旧；对 main 重读：未变，在 progress/projects/koine-0.2.md:114，仍 OPEN，承接列含本任务（照旧）
+inventory	711	-	DD-195	finding	-	exception	`krepi@e823ddc`	progress/projects/koine-0.3.md:363	plans/krepi-0.1-f00.md:20 的“krepi main@`e823ddc`”改写，只此一处（krepi-424 第 1 题，不含 krepi 的任务行的一次例外）；本批改的行中其余裸引用 0；承接列照旧；对 main 重读：开工记录的 PR koine#1221 照盘点 no 711 在处置格加了本任务一句，在 progress/projects/koine-0.3.md:363，仍 OPEN，承接列含本任务（照旧）
+inventory	713	-	DD-293	finding	-	none	-	progress/projects/koine-0.3.md:390	引它：13 个 S 格照原文写 1，差异清单由 a 变 c（no 333、339、341、345、347–349、392、393、399、401、403、410），不另登；对 main 重读：未变，在 progress/projects/koine-0.3.md:390，仍 OPEN，承接列不含本任务（照旧）
+outside	o1	-	progress/history/krepi/2026-12-12-target-codes-plan-change.md	prs	b	none	-	progress/history/krepi/2026-12-12-target-codes-plan-change.md:9	批 1 记作 o1（b，none），批 1 合并后该记录未改，本批不改
+outside	o3	-	progress/history/krepi/2026-12-13-f03-t06-b2-plan-change.md	tasks	b	none	-	progress/history/krepi/2026-12-13-f03-t06-b2-plan-change.md:9	冻结清单以外（koine#1243 加入，文件名日期 2026-12-13）：b，不动，回填 0；正文“任务行、判据、分母、依赖与推进队列都不变，所以 YAML 头不写 tasks”；F03/T05 只是所引的先例
+outside	o4	-	progress/history/krepi/2026-12-13-f03-t06-b2-plan-change.md	batch	b	none	-	progress/history/krepi/2026-12-13-f03-t06-b2-plan-change.md:9	冻结清单以外（koine#1243 加入，文件名日期 2026-12-13）：b，不动，回填 0；计划变更记录没有 batch 键；正文的“批 2”是所属任务的批
+outside	o5	-	progress/history/krepi/2026-12-13-f03-t06-b2-plan-change.md	baseline	b	none	-	progress/history/krepi/2026-12-13-f03-t06-b2-plan-change.md:9	冻结清单以外（koine#1243 加入，文件名日期 2026-12-13）：b，不动，回填 0；头不写的键即无（ADR-0081 决策 1）
+outside	o6	-	progress/history/krepi/2026-12-13-f03-t06-batch1.md	resolves	b	none	-	progress/history/krepi/2026-12-13-f03-t06-batch1.md:22	冻结清单以外（koine#1239 加入，文件名日期 2026-12-13）：b，不动，回填 0；正文只为 KD-344 补记一句，本批没有了结它
+outside	o7	-	progress/history/krepi/2026-12-13-f03-t06-start.md	artifacts	c	header-right	-	progress/history/krepi/2026-12-13-f03-t06-start.md:12	冻结清单以外（koine#1229 加入，文件名日期 2026-12-13）：c，头对，回填 0；A4：开工记录只列它冻结的分母清单，数据目录的 README 不列（批 1 对 no 310、312 的改判）
+outside	o8	-	progress/history/krepi/2026-12-13-f03-t06-start.md	resolves	b	none	-	progress/history/krepi/2026-12-13-f03-t06-start.md:36	冻结清单以外（koine#1229 加入，文件名日期 2026-12-13）：b，不动，回填 0；正文第 9 项写 KD-357 在批 2、3 处置，开工记录没有了结它
+outside	o2	-	progress/history/krepi/2026-12-13-v02-t02-close.md	artifacts	c	header-right	-	progress/history/krepi/2026-12-13-v02-t02-close.md:13	批 1 记作 o2（A5，header-right），批 1 合并后该记录未改，本批不改
+new	n1	D3	krepi/0.1/F04/T07#D1	前提	b	written	锁定 kalyx@v0.1.0	plans/krepi-0.1.md:222	前提表写入后新出（b，只有表的读法）；值照列出：锁定 kalyx@v0.1.0；DD-339
+new	n2	D3	krepi/0.1/F06/T01#D1	前提	b	written	锁定 kalyx@0.3	plans/krepi-0.1.md:223	前提表写入后新出（b，只有表的读法）；值照列出：锁定 kalyx@0.3（表中写 `kalyx@v0.3.0`；没有这个检查点，抽取器把标签归到版本 kalyx@0.3，atlas/extractor/sources/plans.ts 的 resolveTag）；DD-339
