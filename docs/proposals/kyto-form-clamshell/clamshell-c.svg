@@ -223,10 +223,10 @@
     <text class="tlegh" x="122.0" y="158.0">Key Specs &amp; Legend (Clamshell-C, L-L)</text>
     <text class="tleg" x="122.0" y="160.80">Closed: 178.0x88.0x31.59 (dome 29.79; LP906090: 195x88x33.79)</text>
     <text class="tleg" x="122.0" y="163.35">Kbd: 11x5 PG1316S (15.3x14.6; pad +0.6/+0.6); gap 1.00 mm</text>
-    <text class="tleg" x="122.0" y="165.90">Zero high-speed display lines across hinge (4-6 low-speed only)</text>
+    <text class="tleg" x="122.0" y="165.90">Zero high-speed display lines across hinge (low-speed kbd/pwr/batt only)</text>
     <text class="tleg" x="122.0" y="168.45">CM5 7.44 + notched Lid car. (4x M2.5 &gt;=5.00) | DWC2 43.5 mm</text>
     <text class="tleg" x="122.0" y="171.00">2x LP735977JH (35.67 Wh; note PCM 0.13A / IEC62133 NO tradeoff)</text>
-    <text class="tleg" x="122.0" y="173.55">A80 FPC 76.34 &lt; 85.00 (+8.66) | 0-120° 0 hit, +9.31 desk gap</text>
+    <text class="tleg" x="122.0" y="173.55">Lid cavity 85.00 mm (OD-M11: see doc) | 0-120° 0 hit, +9.31 desk</text>
   </g>
   <g id="scale-bar">
     <line id="scale-100" x1="15.000" y1="181.500" x2="115.000" y2="181.500" stroke="#000" stroke-width="0.40"/>

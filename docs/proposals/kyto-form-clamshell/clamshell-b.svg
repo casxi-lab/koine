@@ -223,7 +223,7 @@
     <text class="tleg" x="122.0" y="174.55">Kbd: 11x5 PG1316S (15.6x14.8; pad +0.9/+0.8); gap 1.50</text>
     <text class="tleg" x="122.0" y="177.00">CM5 7.44 + notched car. (4x M2.5 &gt;=5.00) | DWC2 41.5</text>
     <text class="tleg" x="122.0" y="179.45">2x21700-40P (29.6 Wh, NVDC) | 18650: 22.20 mm</text>
-    <text class="tleg" x="122.0" y="181.90">A80 FPC 76.34 &lt; 83.60 (+7.26) | 0-125° 0 hit</text>
+    <text class="tleg" x="122.0" y="181.90">Lid cavity 83.60 mm (OD-M11: see doc) | 0-125° 0 hit</text>
   </g>
   <g id="scale-bar">
     <line id="scale-100" x1="15.000" y1="182.500" x2="115.000" y2="182.500" stroke="#000" stroke-width="0.40"/>

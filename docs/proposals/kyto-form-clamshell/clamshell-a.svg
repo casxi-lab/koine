@@ -234,7 +234,7 @@
     <text class="tleg" x="122.0" y="170.40">Closed key gap: 1.00 mm (0.50 base + 0.50 lid recess)</text>
     <text class="tleg" x="122.0" y="172.95">CM5 4.0 stack (7.44) + L-carrier (4x M2.5 &gt;=3.50 keepout)</text>
     <text class="tleg" x="122.0" y="175.50">Route-C 50x50x6.5 (+1.94 under car.) | DWC2 est 41.0 mm</text>
-    <text class="tleg" x="122.0" y="178.05">2x LP906090JH (44.55 Wh, 210 g) | A80 FPC 76.34 &lt; 82.0</text>
+    <text class="tleg" x="122.0" y="178.05">2x LP906090JH (44.55 Wh, 210 g) | Lid cavity 82.0 mm (OD-M11: see doc)</text>
   </g>
   <g id="scale-bar">
     <line id="scale-100" x1="15.000" y1="181.500" x2="115.000" y2="181.500" stroke="#000" stroke-width="0.40"/>
