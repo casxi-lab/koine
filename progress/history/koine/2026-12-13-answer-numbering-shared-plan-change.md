@@ -2,7 +2,7 @@
 kind: plan-change
 date: 2026-12-13
 baseline: [koine@a7715188]
-resolves: [OD-D543, OD-D544, OD-D545]
+resolves: [OD-D543, OD-D544, OD-D545, OD-D548]
 reviews: [{round: 1, role: review, commit: koine@9a4a99f3, verdict: changes, sha256: 8d19b5e8f306daa153dcd5cc8e07f552a2dd01b5f869f132eef0856ea63fd1ce}, {round: 1, role: verify, commit: koine@32c56bdf, verdict: changes, sha256: 11719bfe593fa9be41a52087a0c2557627ca183c275cbab44cd49d3aec4fdf30}]
 ---
 
@@ -11,7 +11,7 @@ reviews: [{round: 1, role: review, commit: koine@9a4a99f3, verdict: changes, sha
 - 日期/时区：2026-12-13（America/Los_Angeles；读数写 UTC）。
 - 性质：负责人决定的计划变更（[TS-06](../../../docs/governance/task-scoping.md#开工与执行)）：[koine 交付计划](../../../plans/koine.md#任务行与执行)“负责人的回答”一条的分类移进 [文档元数据](../../../docs/governance/metadata.md#负责人的回答文件)，作六个项目共用的“登不登号”一条，不登号回答的引法一并统一。阶段级变更，不写 `task`、`tasks`，任务行、判据、分母、推进队列与预算都不变；按 TS-03 不计入任何任务预算。
 - 依据：OD-D543、OD-D544、OD-D545（下一节）。
-- 批准：〔待批〕
+- 批准：负责人 OD-D548（下一节）。
 - 基线：koine@`a7715188`（koine#1242 的合并）。
 
 ## 负责人的决定
@@ -25,7 +25,11 @@ reviews: [{round: 1, role: review, commit: koine@9a4a99f3, verdict: changes, sha
 
 - **OD-D545**：选推荐项“一并统一成路径加 SHA-256”：各项目此后在记录与 PR 正文中引不登号的回答，都写回答文件在项目组工件目录中的路径与完整 SHA-256，已合并的记录不动；进队前的告知写明 krepi、kalyx、kyto 要改的写法（另一项为“只统一登不登，引法照旧”，即复核 1 的推荐）。题面写明这一答属规则，登号。
 
-三条由本记录登进 [0.3 阶段状态](../../projects/koine-0.3.md#已决定)的“已决定”，不带任务。
+复核 1、改正 1、核对 1（改后通过，照改）之后，五个项目会话都无异议，项目会话以问题工具请负责人批准，回答文件 `doc-governance-2026-11-17/koine-03/owner-answers-koine-20261214T0620Z.json`，SHA-256 `39ce9d5a6d26baf65dd2bf42f48b796ace77c2849c80c803319df6216943668d`：
+
+- **OD-D548**：选推荐项“批准，CI 过后合并”（另两项为“先给我看改动再定”“暂不合并”）。这是计划变更的批准，照现行规则登号。
+
+四条由本记录登进 [0.3 阶段状态](../../projects/koine-0.3.md#已决定)的“已决定”，不带任务。
 
 ## 变更
 
@@ -40,7 +44,7 @@ reviews: [{round: 1, role: review, commit: koine@9a4a99f3, verdict: changes, sha
 | `koine@a7715188:docs/decisions/0054-koine-project.md:18` | — | 页首“后续变更”末尾加注记，正文不改 | OD-D543、OD-D545 |
 | `koine@a7715188:tools/skills/koine-plan-change/SKILL.md:15`、`koine@a7715188:tools/skills/koine-record/SKILL.md:43` | 照本项目现行规则 | 照各项目共用的一条 | OD-D543 |
 | `koine@a7715188:templates/krepi-spec-review.md:49` | 负责人批准：日期与记录链接 | 日期、回答文件的路径与完整 SHA-256 与记录链接 | OD-D545 |
-| `koine@a7715188:progress/projects/koine-0.3.md:345` 之后 | — | 加 OD-D543、OD-D544、OD-D545 | 规则推出 |
+| `koine@a7715188:progress/projects/koine-0.3.md:345` 之后 | — | 加 OD-D543、OD-D544、OD-D545、OD-D548 | 规则推出 |
 
 kalyx 的原句照字面要求负责人的决定都进决策表，与“只留回答文件”一类不合；kosmo、kyto、krino 的“精简规则”照它（`koine@a7715188:plans/kosmo.md:209`、`koine@a7715188:plans/kyto.md:177`、`koine@a7715188:plans/krino.md:117`），随它改、页面不动。这是改其他项目页面的含义（`koine@a7715188:plans/koine.md:13`），由负责人 OD-D543 定。
 
@@ -59,7 +63,7 @@ kalyx 的原句照字面要求负责人的决定都进决策表，与“只留�
 ## 过渡
 
 - 已登的行不回收、不清理（同 OD-D531 的读法）：已登的合并批准照留，如 koine 的 OD-D129、OD-D401，krepi 按批并登的 head 批准。共用一条自本 PR 合并起适用于此后登记的回答，含此前作答而尚未登记的；引法同样只管此后的记录与 PR 正文。
-- 本 PR 的合并批准同时是本计划变更的批准，照新规则登号，号由项目会话在批准后登（取下一个空号）。
+- 本 PR 的合并批准同时是本计划变更的批准，照新规则登号，负责人批准后登为 OD-D548。
 - 不改 `atlas/`；OD-D543、OD-D544、OD-D545 在台账中的试写照 OD-D524 由项目会话做。
 
 ## 旧新对照
