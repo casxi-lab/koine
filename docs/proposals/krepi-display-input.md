@@ -3,7 +3,8 @@ kind: proposal
 task: krepi/0.1/F01/T04
 batch: 1
 criteria: [D1, D3]
-status: open
+status: decided
+decided_by: [ADR-0049]
 ---
 
 # krepi 的开发显示路径、显示与输入驱动的形态与渲染路径的硬件一侧：比较提案
