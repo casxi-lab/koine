@@ -46,7 +46,7 @@ L044	跨项目	X3-ENTRY/approx	任务行	kalyx/0.3/F00/T04;kalyx/0.3/F02/T02	-	-
 L045	向量与差异	X3-ENTRY/approx、ENG-VEC	任务行	kalyx/0.3/F02/T02	-	-	root_calls 中 `approximate 2`、`approximate -8` 共 324 行（X3-ENTRY，各 162 行）在 0.3 重放，先给根调用以请求形式（现“no request has the form of a root call yet”）；`integral` 162 行、`limit` 324 行留 0.5
 L046	用户面	X3-ENTRY/approx	任务行	kalyx/0.3/F02/T02	-	-	`approx` 绑定出错时报 `InvalidBinding`，区间端点颠倒时报 `InvalidInterval`（kalyx 已有这两个错误种类），配负向量
 L047	向量与差异	X3-ENTRY/approx、X2	任务行	kalyx/0.3/F02/T00	-	-	补上 `PORTING.md` 推迟到 0.3 的 5 条注册表测试与约 14 条 libm 先知测试，改用精确有理数先知（kalyx 的 clippy 在测试里也禁超越函数；冻结的 `kernels_enclose…` 用 f64 libm、291 个样本）
-L048	向量与差异	X3-ENTRY/approx、ENG-VEC	任务行与别处页面	kalyx/0.3/F02/T02;kalyx/0.3/F06/T01;kalyx/0.3/F06/T04	阶段计划共用判据 CS 写定包络结果的比较法（ADR-0096 决策 21）	-	X3-ENTRY 切片定名并写定数值答案的比较法（现行向量按规范形结构比较；包络结果用“交集非空、宽度不变差”还是结构相等）；353 条标注：root_calls 324、integration_tests 15、terminal_session 9、cli_cases 5
+L048	向量与差异	X3-ENTRY/approx、ENG-VEC	任务行与别处页面	kalyx/0.3/F02/T02;kalyx/0.3/F06/T04	阶段计划共用判据 CS 写定包络结果的比较法（ADR-0096 决策 21）	-	X3-ENTRY 切片定名并写定数值答案的比较法（现行向量按规范形结构比较；包络结果用“交集非空、宽度不变差”还是结构相等）；353 条标注：root_calls 324、integration_tests 15、terminal_session 9、cli_cases 5
 L049	规则与形式	X3-ENTRY/approx	任务行	kalyx/0.3/F02/T01	-	-	`Settings` 仍为空记录（非默认值报 `Unsupported`）；精度、舍入等作操作数角色，不进 settings 或 context
 L050	地基	X5	任务行	kalyx/0.3/F03/T00;kalyx/0.3/F03/T01;kalyx/0.3/F03/T02	-	-	X5 交付只读访问器（冻结公开面只有 len、is_empty、keys、as_str，没有 get、iter、values）、受检构造（构造只经受检入口，查键唯一并做预算准入）与增量计费（每个值缓存自己的（节点，字节），不在构造、复制、绑定与比较时全树重走）
 L051	地基	X5	任务行	kalyx/0.3/F00/T02;kalyx/0.3/F03/T00	-	-	X5 把 Boolean 与 Truth 合为一套真值，或写定跨种类比较的结果（二选一，须有决定；kalyx 现只有 `Truth`，冻结树两种混比得 Unknown）
