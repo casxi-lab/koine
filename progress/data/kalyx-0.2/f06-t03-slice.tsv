@@ -1,0 +1,7 @@
+file	line	case_id	command	args	kind	expected	disposition	category	note
+`vectors/cli_cases.tsv`	77	algebra/field-element-inverts-the-generator	field-element	`field(x^2+1,1)\ta^-1`	ok	`-a`	replay	-	`a^-1` 在 `field(x^2 + 1, 1)` 中化简为 `-a`，与 `FieldElement::element` 结构相等（0 差异）
+`vectors/cli_cases.tsv`	78	algebra/field-element-rejects-division-by-zero	field-element	`field(x^2+1,1)\t1/(a^2+1)`	DivisionByZero	-	replay	-	`a^2 + 1 == 0` 在 `Q(i)` 中求逆报 `DivisionByZero`（0 差异）
+`vectors/cli_cases.tsv`	86	algebra/field-value-with-named-variable	field-value	`field(t^2+1,1)\ta^2\t--var\tt\t--work\t1000000`	ok	`-1`	replay	-	命名变量 `t` 在 `field(t^2 + 1, 1)` 下对 `a^2` 复嵌入取值 `-1`（0 差异）
+`vectors/cli_cases.tsv`	129	algebra/number-field-gaussian-rationals	number-field	`x^2+1\ti`	ok	`Q(a); minimal: a^2 + 1; embedding: (0) + (1)*i`	replay	-	`embedding = i` 经 `resolve_number_field_embedding` 解析为下标 1，核对最小多项式 `a^2 + 1` 与嵌入值 `i`（0 差异）
+`vectors/cli_cases.tsv`	130	algebra/number-field-rejects-embedding-that-is-not-a-root	number-field	`x^2+1\t1`	OutsideDomain	-	replay	-	`1` 不是 `x^2 + 1` 的根，报 `OutsideDomain`（0 差异）
+`vectors/cli_cases.tsv`	131	algebra/number-field-rejects-reducible-polynomial	number-field	`x^2-1\t1`	OutsideDomain	-	replay	-	`x^2 - 1` 可约，报 `OutsideDomain`（0 差异）
