@@ -3,7 +3,8 @@ kind: proposal
 task: kosmo/0.1/F04/T02
 batch: 1
 criteria: [D1, D2, D3]
-status: open
+status: decided
+decided_by: [ADR-0051]
 ---
 
 # kosmo 显示栈：立场清单（kosmo 显示栈与 GUI 需求提案）
