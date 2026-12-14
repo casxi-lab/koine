@@ -3,7 +3,8 @@ kind: proposal
 task: krepi/0.1/F01/T04
 batch: 2
 criteria: [D2]
-status: open
+status: decided
+decided_by: [ADR-0049]
 ---
 
 # krepi 的连接方式（以太网、Wi-Fi/蓝牙、USB 设备模式）：比较提案
