@@ -1,0 +1,314 @@
+obligation	category	code	landing	tasks	elsewhere	adr	text
+L001	跨项目	R03	任务行	kalyx/0.3/F07/T02	-	-	`v0.3.0` 是 `krepi/0.1/F06/T01` 锁定的 R03 提交；0.3 各门满足后由负责人逐个批准打注释标签
+L002	跨项目	R03	任务行	kalyx/0.3/F07/T01	-	-	门 7：`v0.3.0` 满足 `v0.1.0` 的锁定契约（决策 10）：命令入口接受截止与取消；输出只经库的序列化函数；不用线程、哈希容器、`SystemTime`、`thread_local!`、`catch_unwind`、libm 超越函数；时钟可注入；重复 100 次回到基线；4 个夹具有主机测试
+L003	跨项目	R03、X6	任务行	kalyx/0.3/F07/T01	-	-	门 7 的两项放宽：只走精确计算一项限于 R02 算例的路径；std 接口一项限于 `krepi/0.1/F05/T01` D1 的放行表，加上 X6 标量用到的 `f64::mul_add` 与 `f64::sqrt`（由 `krepi/0.1/F06/T01` D4 对照 `krepi/0.1/F05/T00` 的 SDK 核对）
+L004	跨项目	R03、X6	任务行	kalyx/0.3/F01/T00;kalyx/0.3/F07/T01	-	-	门 7 另加：X6 标量的可重现路径不调用 libm，也不用库 fma（IF-21 第 6 项）；“不用库 fma”现在没有机械检查，须加隔离检查或以反汇编核对
+L005	跨项目	R03	任务行	kalyx/0.3/F07/T02	-	-	F06/T01 D1 在 `v0.3.0` 上重测堆、栈与映像，超出 F04/T07 的配置上限时 krepi 停：0.3 若打 dev 标签要告知 krepi；打 `v0.3.0` 时回退步骤第 5 条所列偏差未清空的也要告知
+L006	跨项目	R03	ADR-0096	-	-	ADR-0096 复核条件第 1 条	复核条件写进实例化 ADR：`krepi/0.1/F06/T01`（队列 #89）在 `v0.3.0` 之前进入活动位就复核；krepi `v0.1.0-dev.2` 有按 kalyx 0.3 进度复核的一项
+L007	跨项目	R03	别处页面	-	不是任务：发布到 crates.io 由负责人逐个批准；阶段计划“版本检查点”一节写明，kalyx/0.3/F07/T02 的“不含”一条同述，打标签后告知 kosmo（kalyx/0.3/F07/T02 D6）	-	kosmo 锚 K3：kosmo 0.3 等 kalyx `v0.3.0` 发布到 crates.io；发布由负责人逐个批准，不是任务行
+L008	规则与形式	R03	任务行	kalyx/0.3/F07/T02	-	-	标签说明逐组件写验证等级与 OPEN 数，不写“已验证”；首个 kalyx PR 不必再改版本号（已是 `0.3.0-dev.1`）；打标签的提交上 `Cargo.toml` 与 `kalyx --version` 都是 `0.3.0`，由末任务改；标签之后改为 `0.4.0-dev.1`
+L009	跨项目	R03、BC-CMD	任务行	kalyx/0.3/F00/T00;kalyx/0.3/F07/T01	-	-	只匹配 `Ok(_)`、`Err(e)`、`e.kind()` 加通配臂的宿主代码要能对 `v0.3.0` 编译
+L010	规则与形式	R03	别处页面	-	实例化记录写明前提“`v0.2.0` 已打”已满足	-	前提“`v0.2.0` 已打”已满足（标签指向 `kalyx@6678fef`，检查点记录已合并），实例化记录写明
+L011	跨项目	R03	任务行	kalyx/0.3/F07/T01	-	-	krepi 的 `F06/T01` 开工时若还没有 `v0.3.0` 标签就停在 D1 并登记发现：0.3 计划的前提表写这条锁定关系，推进队列保留对 krepi `F04/T07`、`F06/T00`、`F06/T01` 的到达预警；到达预警写具体：krepi 的活动位到达 `krepi/0.1/F05/T00`（队列 #81）时，kalyx 项目会话核对 `v0.3.0` 的进度并告知负责人
+L012	地基	X3	任务行	kalyx/0.3/F01/T03;kalyx/0.3/F01/T04;kalyx/0.3/V03/T00	-	-	X3 内核（有理端点区间、复球、求和器、初等内核）、求值框架与单一精度驱动在 0.3 按登记等级关闭：包含性 A2，求值框架 A1
+L013	地基	X3	任务行	kalyx/0.3/F01/T03	-	-	X3 搬运即清偏差：包络上不可判定时返回结果状态而非 `Err`；先校验后计算；工作精度的位数以 `Limits` 的 `max_integer_bits` 为界、如数采用，方法的迭代上限是方法参数、不钳到 4096（TS:156 的原句照 L028 改）；`RealBall::from_f64` 不搬（binary64 合同偏差 1），需要浮点输入时一律走 X6 的转换
+L014	地基	X3	任务行	kalyx/0.3/F00/T04;kalyx/0.3/F01/T04	-	-	X3 的精度提升只有一个驱动：替换冻结树的 `next_guard`，0.3 只有 `approximate` 一个调用者；驱动接口容得下 0.6 的 `sign_at`、`numerical_root`、`numerical_integral`，X3 合同写前向义务：其余 3 种升级规则（矩阵、IVP、拟合与优化）移植时都改用它
+L015	地基	X3	任务行	kalyx/0.3/F01/T03;kalyx/0.3/F01/T04	-	-	CTX-R09（方法的迭代上限是结果状态）随 X3 求值框架落地并写进上下文合同，以后每个迭代方法沿用；X3 的迭代方法成为 `Run`、`Halt`、`Cap`、`settle`、`evaluation_stop` 的首个生产调用者，同一改动删去它们的 `expect(dead_code)`，每个带上限的方法族给 `Cap` 加一个命名位置的变体与固定诊断文本
+L016	地基	X3	任务行	kalyx/0.3/F01/T03	-	-	四类求值器与超几何求值器属 X3-EVAL（0.5），写进 X3 各任务行的“不含”列
+L017	地基	X3	任务行	kalyx/0.3/F01/T04	-	-	X3 定义求值目标 trait 并对 `CoefficientRing` 作统括实现；球不实现 `CoefficientRing`
+L018	地基	X3	任务行	kalyx/0.3/F01/T03	-	-	X3 落地 NUM-R02：Indeterminate（6 处 `indeterminate()`）改为 `Settled::State(MathState::Undecided)`，含零而非点零的区间求倒为 `Undecided`、点零为 `DivisionByZero`；负测试：包络跨零时得到状态而非错误；errors 契约中“planned for 0.3”的各处改为已实现
+L019	地基	X3、O-PRG	任务行	kalyx/0.3/F01/T03;kalyx/0.3/F06/T01	-	-	`Context` 的 `mark`、`restore` 不晚于 X3 与 O-PRG 交付，并带 1 个“以 Stop 退出后再 `reserve` 不受影响”的测试
+L020	用户面	X3	任务行	kalyx/0.3/F01/T04	-	-	X3 与 mpmath、DLMF 的高精度一致性测试通过（门 2）；外部参考的取得与许可核对须写成前提或首任务判据（目标全集 0.3 的前提未写，0.5、0.6 有）；默认做法见 L037
+L021	形式化	X3、X5-VM、X7	任务行	kalyx/0.3/V03/T00;kalyx/0.3/V05/T00;kalyx/0.3/V05/T02	-	-	A2 规格 X3 包含性、X5 值模型、X7 在 0.3 交付；新写组件的规格行先于实现行，搬运组件可先搬实现（护栏 11）
+L022	遗留	X3	任务行	kalyx/0.3/F01/T03	-	-	复认 CAS-NUM-001（X3 首任务开工记录）：`InsufficientPrecision` 只由评估给出；`IterationLimit` 不提升精度；所有尝试共用一个 `Context`
+L023	向量与差异	X3	任务行	kalyx/0.3/F01/T03	-	-	带入的负例（X3）：`bits` 或定义域非法时在计算 $\\pi$、$2\\pi$ 之前返回错误且工作量为 0（修正 asin、acos、三角与复内核的校验次序，每个内核配一条“非法输入不收费”的负测试）；包络不可判定时返回状态而非 `Err`；给出大于 4096 的迭代上限时如数采用（冻结树在 `Precision::new` 钳到 4096）
+L024	地基	X3、X5、X6	任务行	kalyx/0.3/F01/T01;kalyx/0.3/F01/T02;kalyx/0.3/F01/T03;kalyx/0.3/F03/T01;kalyx/0.3/F03/T02;kalyx/0.3/F03/T03	-	-	搬运即清偏差：旧 `contract.md` 的每条 Current deviation 要么修正并配负例，要么登记发现（数值求值器合同 4 条在 0.3 清、超几何 1 条随 0.5；binary64 合同 3 条；集合值各合同另计）；`PORTING.md` 每个文件一行；`*migration*.rs` 与 `*trial_tests.rs` 不搬
+L025	地基	X3	任务行	kalyx/0.3/F01/T03	-	-	X3 搬运表补全并写进计划：interval.rs（448 行）、elementary.rs（948）、summer.rs（100）搬运；result.rs（275 行，交付计划 KP:143 列为搬运）改归 KP:149 的“重新设计”；`src/numerical.rs`（生产 469 行：`Rounding`、`RoundedReal`、`round_rational`、`Precision` 与内核用的辅助函数）不在交付计划的搬运表里，补进 KP:143 的搬运行，`Precision::new` 的迭代上限钳位按搬运即清偏差去掉。两处都是改负责人批过的搬运分类表，在实例化 ADR 明列（L309）
+L026	地基	X3	任务行	kalyx/0.3/F01/T03	-	-	X3 的三角函数改用求和器、不再自带循环（偏差 Loops/extractability）
+L027	地基	X3	任务行	kalyx/0.3/F01/T04	-	-	result.rs 重新设计：`NumericStatus` 的 5 个值（converged、insufficient_precision、indeterminate_domain、iteration_limit、no_bracket）映射到 `Settled`、`MathState`；`NumericResult` 带 `Guarantee`；同时清方法回显偏差（Method echo）；它在交付计划 KP:143 列为搬运，改归重新设计（L025、L309）
+L028	地基	X3	别处页面	-	目标全集 0.3 范围说明与带入的负例两句的改写（target_scope_changes）；实现见 kalyx/0.3/F01/T03 D3	-	负例“`Limits` 给出大于 4096 的迭代上限时如数采用”（TS:386）与范围说明“`Limits` 给的精度上限如数采用”（TS:156）说的是同一条偏差（冻结树 `Precision::new` 把默认迭代上限钳到 `4096.min(max_nodes)`），两句各错一半：前者把迭代上限说成 `Limits` 给的，后者把“迭代”写成“精度”。实例化 PR 改目标全集措辞，不给 `Limits` 加字段。改后的原句：TS:156 第三项“方法的迭代上限是方法参数，给多少用多少，不钳到 4096 或 `max_nodes`；工作精度的位数以 `Limits` 的 `max_integer_bits` 为界，如数采用”；TS:386 第三项“方法的迭代上限给出大于 4096 的值时如数采用，到达上限得结果状态”。这是改门 6 带入负例与范围说明的措辞，实例化 ADR 明列、随 ADR 批准
+L029	地基	X3	任务行	kalyx/0.3/F01/T04	-	-	求值框架重新设计（A1）：冻结树的 `compute_numeric`、`prepare_numeric` 到 `FunctionExpression::approximate` 及内核派发不照搬
+L030	向量与差异	X3、X3-ENTRY/approx	任务行	kalyx/0.3/F01/T03	-	-	搬运数值测试：`tests/numerics` 的 elementary_enclosures 20 条（X3）、evaluation 15 条（X3-ENTRY），单元测试 dyadic 2、summer 10、elementary 4 条；interval 与 elementary 的 migration 测试（1,283 行 9 条、832 行 10 条）退役前对照覆盖，对照表随搬运 PR；roots_and_quadrature 20 条留 0.6
+L031	形式化	X3	任务行	kalyx/0.3/V03/T00	-	-	X3 包含性 A2 规格以冻结树 Enclosures.lean（2,881 行、186 条定理）为来源，去掉属 0.5 的四节（545 行）；估计行数写进规格行
+L032	形式化	X3、ENG-FORMAL	任务行	kalyx/0.3/V03/T01	-	-	series summer 的 A3：冻结目标 series-summation 有 54 个 `unconstrained` 外部项（num_bigint 34、num_rational 11）与 7 条受信公理，kalyx 副本工具现无 `unconstrained` 键（随同步带入）；登记前定目标边界（拆分或削减到 ≤30 个变异）；7 条受信公理都属 `_native` 一类，照现在的门不放行，见 L221、L295、L297
+L033	形式化	X3	任务行	kalyx/0.3/V03/T00	-	-	冻结树的 interval-arithmetic 结构目标（34 个变异）不在 0.3 的 A3 名单，X3 区间只到 A2 包含性：计划明确写不移植
+L034	规则与形式	X3	任务行	kalyx/0.3/F00/T04	-	-	xtask 的 LIBM 名字扫描只按名字匹配，会拦下搬来的 `RealBall` 方法 `.exp(`、`.log(`：改成按类型扫描或给方法改名，设计阶段定
+L035	遗留	X3	任务行	kalyx/0.3/F00/T04	-	-	CAS-NUM-001 的未决项在 X3 设计阶段过一遍
+L036	遗留	X3、X6	任务行	kalyx/0.3/F01/T02;kalyx/0.3/F01/T03	-	-	不在 0.3 的数值项写进合同的 Not yet 表与“不含”：中点半径球（0.5）、double-double 的除法与开方（0.6）、NUM-R09 二分求和与 R12–R17 超几何（0.5）、`nroot`、`nquad`（0.6）、binary64 矩阵（0.6）
+L037	向量与差异	X3、X6	任务行	kalyx/0.3/F00/T04;kalyx/0.3/F01/T04	-	-	门 2“X3 与 mpmath、DLMF 高精度一致”所用参考值的来源与许可核对须定并写成前提或首任务判据：冻结树的数值参考由归档脚本临时跑 mpmath 1.3.0（768 位）、没有存参考文件，binary64 夹具由 256 位 MPFR 生成、生成器不在树里；把 mpmath 对照推到 0.6 等于放宽门 2
+L038	地基	X3	任务行	kalyx/0.3/F01/T03	-	-	X3 落地 NUM-R10 的计费部分（每个运算与级数步计费）
+L039	规则与形式	X3、X5、O-PRG	任务行	kalyx/0.3/F01/T03	-	-	首个构造 `LimitId::Parameter` 的任务把参数名（`[a-z][a-z0-9_]*`）写进命令入口契约回退行一节的固定清单（现为空）；新名字不需会签
+L040	地基	Guarantee	任务行	kalyx/0.3/F00/T00	-	-	Guarantee（Exact、Certified、Estimated、Heuristic）是公开的 `#[non_exhaustive]` 可扩展类型，加在 `src/shared.rs`、库根再导出（`api/public-enums.txt` 27→28、`api/root-names.txt` 36→37），不放进 result-states 核心；随 X3 在 0.3 交付，首个生产调用者是 X3-ENTRY 与 A0 的 `approx`；共享结果合同写它的组合（取 min）、序与各级含义
+L041	地基	Guarantee	ADR-0096	-	-	ADR-0096 决策 10	Guarantee 的验证等级在实例化时定（kalyx 组件表写“the tier of `Guarantee` is set when 0.3 is planned”；冻结树中它的序由 0.6 的 binary64-entries 证明）；0.2 移交的“数值证据的公开产生者”单列在 L301
+L042	用户面	X3-ENTRY/approx	任务行	kalyx/0.3/F02/T01;kalyx/0.3/F02/T02	-	-	X3-ENTRY 交付数值求值入口 `precision`（元数 2/4/6/7）、`ball`（3/5）、`round`（3）、`approx`（≥3，带 `NAME=EXPR` 绑定）四条命令；A0 的 `approx` 以 X3 为前提在 0.3 交付；`nroot`、`nquad` 留 0.6
+L043	跨项目	X3-ENTRY/approx、P0	任务行	kalyx/0.3/F00/T04;kalyx/0.3/F02/T02	-	-	近似值在 0.3 的显示（是否给十进制中点与半径，kosmo B33、公式转换 N5）须由 kalyx 一侧与负责人定
+L044	跨项目	X3-ENTRY/approx	任务行	kalyx/0.3/F00/T04;kalyx/0.3/F02/T02	-	-	IF-03：A0 `approx` 是 CAS 侧在 0.3 的落点；kosmo 0.3 的门要 IF-03 的 0.2、0.3 两节经 kalyx 会签（会话间会签，不立任务）
+L045	向量与差异	X3-ENTRY/approx、ENG-VEC	任务行	kalyx/0.3/F02/T02	-	-	root_calls 中 `approximate 2`、`approximate -8` 共 324 行（X3-ENTRY，各 162 行）在 0.3 重放，先给根调用以请求形式（现“no request has the form of a root call yet”）；`integral` 162 行、`limit` 324 行留 0.5
+L046	用户面	X3-ENTRY/approx	任务行	kalyx/0.3/F02/T02	-	-	`approx` 绑定出错时报 `InvalidBinding`，区间端点颠倒时报 `InvalidInterval`（kalyx 已有这两个错误种类），配负向量
+L047	向量与差异	X3-ENTRY/approx、X2	任务行	kalyx/0.3/F02/T00	-	-	补上 `PORTING.md` 推迟到 0.3 的 5 条注册表测试与约 14 条 libm 先知测试，改用精确有理数先知（kalyx 的 clippy 在测试里也禁超越函数；冻结的 `kernels_enclose…` 用 f64 libm、291 个样本）
+L048	向量与差异	X3-ENTRY/approx、ENG-VEC	任务行	kalyx/0.3/F00/T04;kalyx/0.3/F02/T02	-	-	X3-ENTRY 切片定名并写定数值答案的比较法（现行向量按规范形结构比较；包络结果用“交集非空、宽度不变差”还是结构相等）；353 条标注：root_calls 324、integration_tests 15、terminal_session 9、cli_cases 5
+L049	规则与形式	X3-ENTRY/approx	任务行	kalyx/0.3/F02/T01	-	-	`Settings` 仍为空记录（非默认值报 `Unsupported`）；精度、舍入等作操作数角色，不进 settings 或 context
+L050	地基	X5	任务行	kalyx/0.3/F03/T00;kalyx/0.3/F03/T01;kalyx/0.3/F03/T02	-	-	X5 交付只读访问器（冻结公开面只有 len、is_empty、keys、as_str，没有 get、iter、values）、受检构造（构造只经受检入口，查键唯一并做预算准入）与增量计费（每个值缓存自己的（节点，字节），不在构造、复制、绑定与比较时全树重走）
+L051	地基	X5	任务行	kalyx/0.3/F00/T02;kalyx/0.3/F03/T00	-	-	X5 把 Boolean 与 Truth 合为一套真值，或写定跨种类比较的结果（二选一，须有决定；kalyx 现只有 `Truth`，冻结树两种混比得 Unknown）
+L052	地基	X5	任务行	kalyx/0.3/F03/T01;kalyx/0.3/F03/T03;kalyx/0.3/F05/T00	-	-	X5 的存储核算按新算法重写（四处结构性低效之一，0.3 首次出现）：消掉 iter-list 每步重算、iter-step 每次复制快照、键构造插入排序、每次读取重验全部绑定四处平方模式；复杂度表写进契约并加一条规模用例，冻结树被 ignore 的深嵌套用例在 kalyx 不得 ignore；四处在冻结树都已核到：(a) iteration/mod.rs:752–754、810–822 与 graph.rs:28–30、239–242，(b) user/machine.rs:383–423 与 iteration/mod.rs:657–675、833–835，(c) tree.rs:716–746 与 operation.rs:594–603、literal.rs:328–332，(d) src/environment.rs:542–555 与 tree.rs:574–594，判据按四处写；“第四处”的出处链见 L306
+L053	地基	X5、X7	任务行	kalyx/0.3/F03/T01;kalyx/0.3/F04/T01	-	-	字符串、列表、记录与会话绑定的（节点，字节）计费公式由 X5 的首个任务按 COL-R08 冻结（冻结值：容器 (1, 8)，字符串 (1, 8+b)，键另加 (0, b(k))，数组 (1+r, 8+8r)）；X7 按 ENC-R07 用同一组公式；公式随标签进入兼容契约
+L054	地基	X5、O-ENV	任务行	kalyx/0.3/F00/T00;kalyx/0.3/F03/T01;kalyx/0.3/F05/T00	-	-	X5 首个任务改写 COL-R10、COL-R12、COL-R13 的措辞（版本 u64 溢出归 Internal）；追加 `FaultKind::StaleEnvironment`（O-ENV）与 `DimensionMismatch`（0.3 的产生者是 iteration 枚举的位置状态核对，数组与数据表的产生点随 Q08，见 L163），类 `Input`，同改 `src/command/line.rs` 的 `fault_name`、errors 契约映射表与 `vectors/README.md` 的种类表
+L055	地基	X5	任务行	kalyx/0.3/F03/T03	-	-	门 2：X5 的计费、取消与深迭代用例通过（计费不依赖 work 限额；取消有中断测试与取消探针）
+L056	遗留	X5	任务行	kalyx/0.3/F03/T01;kalyx/0.3/V05/T01	-	-	复认 CAS-COLL-001 用户决定 16、19（X5 首任务开工记录）：步与调用看不到循环体记录的帧成本，精化义务因此收窄；在 collection 的 A3 精化时重新考虑
+L057	向量与差异	X5	任务行	kalyx/0.3/F03/T00;kalyx/0.3/F03/T01;kalyx/0.3/F03/T03	-	-	带入的负例（X5）：越界的只读访问返回错误；`Boolean(true)` 与 `Truth::True` 的比较结果按契约、不为 `Unknown`；十万层迭代器链在 debug 构建的 2 MiB 栈上通过（冻结树对应用例是 ignore、用 256 KiB 栈与放宽限额，kalyx 的用例不 ignore）
+L058	跨项目	X5、BC-PARSE	任务行	kalyx/0.3/F00/T03	-	-	kosmo B32（矩阵与向量的线性写法）在 kalyx 0.3 实例化时再提（OD-U112 的解除条件），随文法决策任务征询 kosmo
+L059	地基	X5、O-ENV	任务行	kalyx/0.3/F01/T04;kalyx/0.3/F02/T01;kalyx/0.3/F03/T01;kalyx/0.3/F03/T03;kalyx/0.3/F05/T00;kalyx/0.3/F06/T01	-	-	新值种类（集合、会话状态、approx）尽早接入计数分配器回收检查（`checks/allocation`，0 B 泄漏）
+L060	地基	X5	任务行	kalyx/0.3/F03/T01;kalyx/0.3/F03/T04	-	-	X5 逐文件的搬运落点冻结成“文件 @ 冻结树提交，N 项”：collection.rs 与 tree、text、operation、display、iteration 在 0.3，literal.rs（生产 1,113 行）属重新设计、也在 0.3；array.rs、specialized.rs、collection.rs 分别有 19、52、24 处引用矩阵（kalyx 的矩阵在 0.4），数组、数据表与专门化转换（生产 3,169 行，首个调用者 H4 在 0.5、M1 在 0.6）在不在 0.3 搬须定，并对上交付计划“`collection/` 整体在 0.3 搬入”与“没有消费者的部分不提前交付”两条；不搬时留在 0.3 的文件对矩阵、数组与数据表的引用怎样切见 L304
+L061	地基	X5	任务行	kalyx/0.3/F03/T01;kalyx/0.3/F03/T02;kalyx/0.3/F03/T03	-	-	X5 测试随代码搬并冻结分母：单元测试 169 项减去退役的两份 trial 测试（11 项）余 158 项；集成测试 5 个文件 95 项（ignore 2 项）
+L062	规则与形式	X5	任务行	kalyx/0.3/F03/T01	-	-	迁入的集合契约清掉冻结契约的 5 处漂移（类型化列与表写 pending 而代码已有；“101-variant”实为 104；COL-R11 的证明路径漏 traversal-charges；README 的逐元 DimensionMismatch 与 zip 截断冲突；proof.md 与 targets.json 对 compare_keys 等说法不一）
+L063	规则与形式	X5	任务行	kalyx/0.3/F00/T02;kalyx/0.3/F03/T03	-	-	写定迭代器链与嵌套集合怎样计入 `max_depth`（kalyx 中它限制语法、项与值的嵌套深度，默认 128；冻结契约写“no depth limit”，负例又要十万层的链）
+L064	地基	X5、O-ENV	任务行	kalyx/0.3/F00/T02;kalyx/0.3/F05/T00	-	-	冻结集合与会话代码用到的限额字段（`max_environment_bindings/nodes/bytes`、`max_symbolic_bytes`、`max_nodes`、`max_work`、`max_parse_depth`、`max_call_depth`、`max_iterations` 等）逐项映射到 kalyx `Limits` 的 9 个字段（会话资源不设元素上限，由 `max_nodes`、`max_storage_bytes` 导出）；要占空位须 ADR，并经 krepi 会签；冻结子集中 `.limit("…")` 共 39 处、21 种资源名，逐个对到字段的表还没有人列，由 X5 首个搬运任务的开工记录列出
+L065	用户面	X5、O1、BC-PARSE	任务行	kalyx/0.3/F00/T03;kalyx/0.3/F03/T04	-	-	集合字面量的文法须定：冻结写法是 `"…"`、`list(…)`、`tuple(…)`、`record(…)`、`map(…)`（O1 向量都用它），ADR-0038 G9 把 `[ ] { } "` 与值位的 `:` 留给 X5；literal.rs（1,113 行）属重新设计
+L066	形式化	X5、ENG-FORMAL	任务行	kalyx/0.3/V05/T00;kalyx/0.3/V05/T01	-	-	collection 的 A3 范围：门 4 只点名 tree/text（冻结 collection-values：11 个函数、41 个定理、5 个变异）；collection-costs（5 个函数、29 个定理、3 个变异）因存储核算重写、代码不再“基本不变”，不进 0.3 的 A3，新的计费核按 A1 加性质测试；冻结 collection-values 另用 mem-take 库模型、带 24 条 `_native` 公理，照现在的门登记被拒，登记前试提取（L297）
+L067	地基	X5、O-PRG、BC-PARSE	任务行	kalyx/0.3/F03/T04;kalyx/0.3/F06/T00	-	-	集合值与程序按约定 5 新增 `parse_<what>(source, …, context)` 解析入口（现 7 个入口只返回项或专用类型）
+L068	规则与形式	X5、X6	任务行	kalyx/0.3/F01/T01;kalyx/0.3/F03/T01;kalyx/0.3/F03/T03	-	-	生产代码超过约 3,000 行的 PR 先拆：X5（冻结源含测试 17,521 行）、X6 标量（6,810 行）的搬运任务按此定批数
+L069	地基	X5-VM	任务行	kalyx/0.3/F00/T02;kalyx/0.3/F03/T00	-	-	X5-VM：新增值种类不改中心枚举（现状 `Answer` 是 23 个变体的 `#[non_exhaustive]` 中心枚举，须定怎样兑现），为 Quantity、Date、Distribution、Geometry 留位、不实现；冻结树 104 个变体的 `Value` 枚举不搬，对应关系写进 X5-VM 的种类表；首个调用者是 0.1–0.3 的全部值种类
+L070	形式化	X5-VM	任务行	kalyx/0.3/F00/T02;kalyx/0.3/F03/T00	-	-	X5-VM 混放不同系数域多项式的类型擦除方式在 0.3 定，设计之前先做 trait 对象（dyn 适配器）的可提取性原型（≤1 个、不进 kalyx）；提取不了就重议 ADR-0025 ②
+L071	覆盖型	X5-VM、X7、X6	任务行	kalyx/0.3/F03/T00;kalyx/0.3/F04/T01;kalyx/0.3/F07/T00	-	-	X5-VM 与 X7 对 binary64 值种类的依赖在 0.3 兑现
+L072	形式化	X5-VM	任务行	kalyx/0.3/V05/T00	-	-	X5 值模型的 A2 规格：行数按校准估计写进规格行，陈述与证明分开定预算
+L073	地基	X6	任务行	kalyx/0.3/F01/T02	-	-	X6 标量交付无误差变换、向外舍入区间、双双精度、可重现基本函数、有理数与 binary64 互转；只有库 API，不加用户命令；搬运来源与神谕是 B64-LIB 的标量部分
+L074	地基	X6	任务行	kalyx/0.3/F01/T00	-	-	0.1 禁用 libm 的护栏不放开；`guard` 现对全部 `src/` 禁浮点（工作区 `float_arithmetic = "deny"`），0.3 首次引入受控浮点时只对 binary64 原语模块局部放行、按模块区分精确路径与标量路径，并加隔离检查保证精确路径不引用 binary64
+L075	跨项目	X6	任务行	kalyx/0.3/F01/T02;kalyx/0.3/F07/T02	-	-	kalyx 只声称 X6 在主机上逐位一致；设备上的结论以 krepi 的验收为准（IF-21 第 10 项连接定理建立之前），判据与标签说明照此措辞
+L076	跨项目	X6	任务行	kalyx/0.3/F01/T02;kalyx/0.3/F07/T02	-	-	门 3：X6 的标量夹具与可重现性测试在主机上逐位一致，并作为 IF-21 第 8 项夹具交给 krepi
+L077	遗留	X6	任务行	kalyx/0.3/F01/T01	-	-	复认 CAS-FLOAT-001 用户决定 34（X6 首任务开工记录）：原语中的三项故障由测试接受；写出有理数到 binary64 的转换时重新考虑拒绝它们的义务；实现阶段决定 30、35、36 一并复核并写进 X6 合同
+L078	跨项目	X6、R03	任务行	kalyx/0.3/F01/T02	-	-	`v0.3.0` 公开 binary64 标量库入口（冻结树是 crate 内部、带 `expect(dead_code)`）并固定夹具格式，交付 IF-21 第 8 项标量夹具，供 F06/T01 D5 把入口与夹具清单按“文件 @ 提交与条数”冻结并反汇编（FMADD、FSQRT，无 fma 与 sqrt 符号）
+L079	跨项目	X6	任务行	kalyx/0.3/F07/T02	-	-	krepi 0.2「R04 交互闭环」锁定不早于 `v0.3.0` 的 kalyx 标签并在 QEMU 与 Pi 5 上运行第 8 项夹具：打标签后告知 krepi
+L080	形式化	X6、ENG-FORMAL	任务行	kalyx/0.3/V04/T00;kalyx/0.3/V04/T01;kalyx/0.3/V04/T02;kalyx/0.3/V04/T03;kalyx/0.3/V04/T04	-	-	X6 四个标量核的 A3 与规格：binary64-eft 16 个变异、binary64-interval 45、binary64-double-double 25、binary64-positive-normalization 4；规格来源 Binary64.lean 标量部分，按 eft+normalization、interval、double-double 分行〔推断〕
+L081	形式化	X6	任务行	kalyx/0.3/F01/T02	-	-	可重现基本函数（冻结树 binary64-elementary，12 个变异）不属“四个标量核”，它在 0.3 的等级要写明
+L082	形式化	X6、ENG-FORMAL	任务行	kalyx/0.3/V04/T03;kalyx/0.3/V04/T04	-	-	binary64-interval 与 binary64-double-double 在冻结树用 utf8 库模型，各带 4 条、1 条 `_native` 公理；kalyx 的 `models.json` 为空，同步提交拒收模型条目，也不放行生成代码中的 `_native`：这两个目标要么改边界避开模型与报错串，要么受影响部分记 OPEN。原语模块 `primitive` 以 `opaque` 切出，krepi 的门支持 `opaque`（对象形式，冻结树的裸字符串要改写）；`f64` 只出现在 primitive.rs，error_free、interval、double_double、directed 用位模式类型、没有 `f64`；登记的 `premises`、`exclude` 都为空（`Primitives.Refines` 是 Lean 证明一侧的假设）。binary64-eft 与 binary64-positive-normalization 没有模型与 `_native`，按冻结结构预计可提取、可登记；四个目标都要试提取（L297）
+L083	跨项目	X6	任务行	kalyx/0.3/F01/T01	-	-	证明三元组是 aarch64-unknown-linux-gnu；X6 的编译条件（cfg）改写成与 ISA 无关的形式
+L084	向量与差异	X6	任务行	kalyx/0.3/F01/T02	-	-	搬运 X6 标量测试 118 条（其中 9 条 `#[ignore]`）；合同测试义务 7 说可重现文件含初等函数与线性代数、实际文件只有矩阵 31 行：改合同或补标量行，使门 3 的“可重现性测试”有标量内容
+L085	规则与形式	X6、R03	任务行	kalyx/0.3/F01/T00	-	-	`guard/std-paths.txt` 与 `clippy.toml` 补上 X6 原语用到的方法（`f64::mul_add`、`f64::sqrt`、舍入方法、min、max），与门 7 的放行口径一致
+L086	跨项目	X6、R03	任务行	kalyx/0.3/F00/T04;kalyx/0.3/F07/T02	-	-	binary64 标量公开 API 的函数签名与夹具列格式是否列进会签名单（`v0.3.0` 之前改动经 krepi 会签），还是只在 IF-21 的 CAS 一侧写明版本，须定
+L087	遗留	X6	任务行	kalyx/0.3/F00/T04	-	-	CAS-FLOAT-001 的未决项在 X6 设计阶段逐项定或推迟：dd-normalized 取 (a) 还是 (b)、完备性阈值、FP-R05 的公开边界、转换中的 ties-to-odd
+L088	遗留	X6、O-CLI	任务行	kalyx/0.3/F01/T00;kalyx/0.3/F05/T02	-	-	kalyx 的 AGENTS、README、CONTRIBUTING 中“浮点运算在机器浮点路径加入前禁用”与 README Limitations 由交付 X6、会话面的任务改写；README 三处 `Request::with_operands` 改为 `with_operand`
+L089	地基	X7	任务行	kalyx/0.3/F04/T01;kalyx/0.3/F04/T02	-	-	X7：编码与摘要之前先规范化；Map 的编码为键种类留标签位
+L090	地基	X7、X6	任务行	kalyx/0.3/F04/T01	-	-	binary64 值的编码（同一性按位模式，+0 与 −0 不同，NaN 与无穷不进存储值）与“不支持的主机上怎样解码”随 X6 在 0.3 交付
+L091	规则与形式	X7	任务行	kalyx/0.3/F04/T02	-	-	环境快照格式（X7-SNAP）与保存恢复（O6）在 1.0，请求的 `settings`、`settings_version` 在 0.3 只作显式字段，写进相应行的“不含”
+L092	地基	X7	任务行	kalyx/0.3/F00/T00;kalyx/0.3/F04/T01	-	-	X7 的 invalid、unverified（InvalidEncoding、VerificationFailure）作为功能错误种类追加；首次编码时给 MathState 与共享结果类型各变体分配固定代码
+L093	向量与差异	X7	任务行	kalyx/0.3/F04/T01	-	-	X7 对项的接收结果因节点分量改为树规模而改变，作为差异登记；实代数数的规范身份（最小多项式加实根下标）进编码
+L094	地基	X7	任务行	kalyx/0.3/F00/T02;kalyx/0.3/F04/T00	-	-	X7 的决策任务定载体（冻结的自定字节格式或确定性 CBOR）、摘要算法与抗碰撞性（冻结树未固定，Lean 规格把散列作参数）、版本与标签；摘要在 crate 内实现还是用第三方包随 Q10：用包即触发依赖审计（首个 num-* 之外的库依赖）、改 `guard/crates.txt` 放行表、核对许可与 `v0.3.0` 锁定契约的 std 放行表，候选表把闭包的包数、`unsafe`、运行时 CPU 特性探测与目标平台支持列为比较项
+L095	地基	X7	任务行	kalyx/0.3/F04/T02	-	-	门 2：X7 有往返测试与解码器模糊测试
+L096	遗留	X7	任务行	kalyx/0.3/F04/T01;kalyx/0.3/V05/T02	-	-	复认 CAS-ENC-001 用户决定 8（X7 首任务开工记录），范围由决定 28 限定：没有正次数项的多项式计入一次变量名
+L097	覆盖型	X7	任务行	kalyx/0.3/F04/T01;kalyx/0.3/F04/T02	-	-	37 项值种类中 18 项只由显示文法读回（`divrem`…`evidence`）、19 项由输入文法读回：X7 的往返以“编码、解码、结构相等”为准，不依赖输入文法
+L098	地基	X7	任务行	kalyx/0.3/F04/T01;kalyx/0.3/F04/T02	-	-	X7 承接 ENC-R01–R12 中的 11 条（ENC-R10 快照在 1.0），并从冻结范围的 5 类数据值（有理数、一元多项式、精确矩阵、字符串、列表）扩到 0.1–0.3 的全部值种类
+L099	向量与差异	X7	任务行	kalyx/0.3/F00/T02;kalyx/0.3/F04/T02	-	-	X7 解码器模糊测试的形式与判据的数须定：工具链是 stable（cargo-fuzz 要 nightly），kalyx 没有模糊设施，先例是 `ten_thousand_random_requests_never_panic`；候选为有种子的变异测试或 `checks/` 下的独立 crate
+L100	覆盖型	X7、覆盖型义务	任务行	kalyx/0.3/F00/T02;kalyx/0.3/F04/T02;kalyx/0.3/F06/T01;kalyx/0.3/V05/T03;kalyx/0.3/V05/T04	-	-	迭代器与用户函数（闭包）要不要有 X7 编码须定：冻结契约写迭代器没有稳定编码，门 5 要求“全部值种类”有编码、没有豁免；不编码就登记为例外并写明含它们的请求不可缓存；登记为例外即改门 5 的原文（TS:150“全部值种类”），属范围改动，实例化 ADR 列为改门
+L101	形式化	X7	任务行	kalyx/0.3/V05/T02;kalyx/0.3/V05/T03;kalyx/0.3/V05/T04	-	-	X7 的 A2 规格：来源冻结树 Encoding.lean（8,001 行，其中快照 911 行在 1.0），按校准拆分为 2–3 个任务
+L102	跨项目	P3	任务行	kalyx/0.3/F05/T05	-	-	P3 整体落在 0.3，是 X7 的对外面，也是 krepi IF-12 类型化值的编码入口
+L103	跨项目	P3、O-CLI、O5	任务行	kalyx/0.3/F05/T05;kalyx/0.3/F06/T02	-	-	门 5：P3 的值编码、O-CLI 的纯计算缓存键规范与 O5 的依赖提取在打标签的提交上可供 krepi 登记；依赖提取有契约测试
+L104	跨项目	P3、O5	任务行	kalyx/0.3/F05/T05;kalyx/0.3/F06/T02	-	-	IF-12：CAS 的值表示需求以固定提交登记在 krepi 0.2「文档服务与应用平台」；kalyx 一侧交付值编码、缓存键规范与依赖提取三件供其登记
+L105	跨项目	P3、X7	任务行	kalyx/0.3/F05/T05	-	-	P3 的值编码要覆盖近似值（kosmo L01）与复数（L06），供 kosmo 按 IF-12 v2 登记
+L106	跨项目	P3	任务行	kalyx/0.3/F05/T05	-	-	krepi AP09 期待 `v0.3.0` 的 P3 能编码“前四类”（标量与符号、复数、向量与矩阵、带单位量），而 kalyx 的矩阵在 0.4、单位在 0.7：征询并告知 krepi 会话，P3 判据写明 0.3 覆盖的类别；“前四类”取自研究文档、不是 krepi 的计划页，征询时先问清 krepi 现在的期望
+L107	会话面	P3	任务行	kalyx/0.3/F04/T01;kalyx/0.3/F05/T05	-	-	P3 严格解码，同一性即结构相等，带版本与标签
+L108	会话面	O1	任务行	kalyx/0.3/F03/T01;kalyx/0.3/F04/T02;kalyx/0.3/F05/T04	-	-	O1 集合值整体落在 0.3，Map 收整数与布尔类型的键（冻结树只收字符串键）：写定跨种类键的全序，编码中留键种类标签位
+L109	用户面	O1	任务行	kalyx/0.3/F03/T01;kalyx/0.3/F05/T04	-	-	O1 的种类：列表、元组、记录、映射、字符串与惰性序列，下标从 0 起（归档决定 11）；数组与数据表不属 0.3 的 O1 用户面（首个调用者 H4、M1）
+L110	用户面	O1、BC-CMD	任务行	kalyx/0.3/F05/T04	-	-	冻结树的集合命令（col-* 9 个、iter-* 12 个）按名保留在分派表并按名重放（决策 17）；array* 6 个、data-* 8 个随数组与数据表的搬运范围定
+L111	向量与差异	O1、ENG-VEC	任务行	kalyx/0.3/F05/T04	-	-	O1 向量切片写定取法与差异类别：O1 码 123 行（cli 18、integration 80、terminal_collections 16、terminal_session 9），92 行不需会话、31 行需会话；数组测试按 O1 标注（integration 10 行）；标注表中没有 X5 码
+L112	用户面	M5	任务行	kalyx/0.3/F05/T06	-	-	M5 流核心：可重现、可分叉的随机流（生成器标识、键、计数器与分叉路径），状态是环境值，算法标识写入结果（kalyx 第一个算法枚举，可扩展）；交付整数取数与随机排列；用户层在 0.6（写进“不含”）
+L113	用户面	M5	任务行	kalyx/0.3/F05/T06	-	-	M5 固定种子逐位重现；它是统一约定“显式随机性”的首个用户面
+L114	地基	M5	任务行	kalyx/0.3/F00/T04;kalyx/0.3/F05/T06	-	-	M5 的生成器在 crate 内实现（guard 拒 getrandom、rand、RandomState、SystemTime），用公开的 KAT 向量作测试；两处测试用 LCG 不得进生产；生成器算法由决策任务定；用包要进 `guard/crates.txt` 并触发依赖审计（`rand` 系列按前缀被拒），输出要逐位冻结所以要精确钉版，许不许随 Q10
+L115	地基	M5	任务行	kalyx/0.3/F05/T06	-	-	M5 的整数取数无偏（候选 Lemire），随机排列用 Fisher–Yates；失败的请求不推进流（原子更新）
+L116	会话面	M5、X7	任务行	kalyx/0.3/F05/T06;kalyx/0.3/V05/T04	-	-	随机流作为环境值要有 X7 编码并进缓存键；流在 0.3 的首个调用者写进组件表
+L117	会话面	O-ENV	任务行	kalyx/0.3/F05/T00	-	-	O-ENV：类型化值的有序映射（名字有序，列出与快照顺序确定）、版本计数、先算完再原子提交（失败的赋值保留旧绑定）、接收方重验（请求带的环境版本与当前不符时报 `StaleEnvironment`；kalyx 现只回显不核对）
+L118	会话面	O-ENV	任务行	kalyx/0.3/F05/T01	-	-	会话作用域的 `assume`、`assumptions` 随 O-ENV 交付
+L119	向量与差异	O-ENV、O-CLI	任务行	kalyx/0.3/F05/T01	-	-	依赖会话的旧命令形式（存储的作用域作 SCOPE、以存储名作操作数的 `_OR_NAME` 形式如 `refine`、`alg-root`、`complex-root`、`set`、`rel-not`，`series-coeff`、`assume`、`assumptions`）随 O-ENV 与 O-CLI 交付，相应向量在本版重放
+L120	向量与差异	O-ENV、X6	任务行	kalyx/0.3/F01/T02;kalyx/0.3/F05/T00	-	-	冻结树 `fixtures/environment.tsv`（320 行）去向是 0.3 的 O-ENV；B64-LIB 的 14 个 `binary64-*.tsv` 中标量夹具进 kalyx 并登记去向，矩阵夹具登记为 0.6；`fixture-destinations.tsv` 补这 14 行（现一个都没登记）
+L121	规则与形式	O-ENV、O-CLI、O-REPL、O-PRG、X7	任务行	kalyx/0.3/F04/T01;kalyx/0.3/F05/T00	-	-	第一次取用冻结树中未列出的区域时先分类：O-ENV、O-CLI、O-REPL、O-PRG 是功能代码，不搬、只逐个算法参照；X7 是新建
+L122	跨项目	O-ENV、O-CLI、O-PRG	任务行	kalyx/0.3/F00/T05;kalyx/0.3/F05/T00	-	-	会签清单（`Request`、`Operand` 字段，`Outcome` 访问器，结果三类，行种类与字段，表 1、表 2，多请求规则，回退步骤，九个 `Limits` 字段与默认值，`ErrorKind` 的非 Fault 变体，`Settled` 变体，分工）的改动在 `v0.3.0` 之前经 krepi 会签并经负责人批准（级 2）；用户函数使 $d$ 的条件 (i) 失效时同样会签；会话决策定稿后尽早把草案发 krepi 会话
+L123	跨项目	O-ENV	任务行	kalyx/0.3/F00/T05;kalyx/0.3/F05/T00	-	-	结果回显提交后的环境版本（冻结树有 `committed_environment_version`，kalyx 的 `Outcome` 只回显请求的两个版本）：加字段或行尾新字段属会签清单，由会话决策定并送 krepi 会签
+L124	规则与形式	O-ENV	任务行	kalyx/0.3/F05/T00	-	-	会话名规则：不取保留名；会话名 `a` 不进入元素；`root`、`croot` 的局部符号不受会话影响
+L125	会话面	O-ENV	任务行	kalyx/0.3/F00/T03;kalyx/0.3/F05/T01	-	-	`assumptions {x:complex&!real}` 冻结可用而 kalyx 的作用域文法写不出、`format_scope` 对该掩码报 Internal：扩作用域文法或登差异
+L126	规则与形式	O-ENV、O-REPL、O-PRG	任务行	kalyx/0.3/F00/T05;kalyx/0.3/F05/T00	-	-	guard 只许 `src/main.rs`、`src/command.rs`、`src/command/` 构造 `Context`，会签清单写“库从不创建上下文”：会话、REPL、用户函数的逐请求上下文由宿主传入（默认），要改 guard 须经审查并请 krepi 会签
+L127	会话面	O-CLI	任务行	kalyx/0.3/F05/T02;kalyx/0.3/F05/T03	-	-	O-CLI 有 `--work`、`--var`、`--deadline`，单一选项解析器，一张覆盖参数模式、行模式与 REPL 的退出码表（冻结 0/1/2，kalyx 现 0/1/2/3），帮助文本由唯一分派表生成（现两边都手写），span 相对整行（由下标与偏移换算，库的 `span()` 签名不变）
+L128	跨项目	O-CLI	任务行	kalyx/0.3/F00/T05;kalyx/0.3/F05/T05	-	-	写出 O-CLI 的纯计算缓存键规范，含引擎版本的取法，以及源与依赖、变量作用域、定义域与假设、精确或近似模式、精度与角度等设置；不隐含忽略文件、随机或设备依赖
+L129	用户面	O-CLI、O-REPL	任务行	kalyx/0.3/F06/T04	-	-	门 1：库、一次性 CLI 与 REPL 三个入口都能绑定变量、编写用户函数与 `for` 程序、构造并操作集合值、做带包络的近似求值
+L130	用户面	O-CLI、O-REPL	任务行	kalyx/0.3/F06/T04	-	-	门 1：0.2 的能力在三个入口都可用，三个入口的输出逐字节一致
+L131	向量与差异	O-CLI、O-REPL	任务行	kalyx/0.3/F05/T02;kalyx/0.3/F06/T03	-	-	带入的负例（O-CLI、O-REPL）：非法 `--work` 只有一种报错；帮助文本缺少已登记命令即失败；行首命中已登记命令名而缺操作数时报用法错误
+L132	跨项目	O-CLI、O-REPL、R03	任务行	kalyx/0.3/F04/T00;kalyx/0.3/F05/T02;kalyx/0.3/F06/T03;kalyx/0.3/F07/T01	-	-	0.3 的 CLI、REPL、信号处理用到的 std 接口事先对照 `krepi/0.1/F05/T01` D1 的放行表（F06/T01 D4 会从 `v0.3.0` 非测试代码机械导出 std API 清单逐项核对 SDK，有缺口 krepi 即停）；“非测试代码”含不含依赖包里的 std 用法、含不含工作区内单列的 REPL crate，原文推不出，要问 krepi（L305）；`krepi/0.1/F05/T01` D1 开工时也会对照 kalyx 的非测试代码核对一次
+L133	向量与差异	O-CLI、ENG-VEC	任务行	kalyx/0.3/F05/T02	-	-	0.2 已启用切片中未比对的 21 条 CLI 用例（16 条 usage、5 条 `--work N≠0`）在 O-CLI 交付退出码表与 `--work` 后改为经 CLI 比对
+L134	用户面	O-CLI、X5-VM、X7	任务行	kalyx/0.3/F04/T01;kalyx/0.3/F05/T02	-	-	CD-15 的 70 条隐含约定（E01–E70）在 X5-VM、X7、O-CLI 触发：O-CLI（`--deadline`、span 相对整行、退出码）首次改写 E13、E14/E31、E32、E33、E28 各项时，开工逐条定回显还是保留；0.3 新入口一开始就按约定 17 显式
+L135	会话面	O-CLI	任务行	kalyx/0.3/F00/T05;kalyx/0.3/F05/T02	-	-	O-CLI 选项的读法由会话决策写定：`--work` 与现有 `--limits work=…` 的先后与冲突；`--var` 与位置参数 VARIABLE 并存的读法；`--deadline` 的单位、时钟（`Instant` 已在放行表）与 `DeadlineExceeded` 的退出码
+L136	会话面	O-CLI、O-REPL	任务行	kalyx/0.3/F00/T05;kalyx/0.3/F05/T02	-	-	选项位置与 REPL 入口须定：冻结的 `--work`、`--var` 在行尾（向量中含 `--work` 的 207 行都是行尾形式），kalyx 选项只在操作之前；REPL 用子命令进入，还是无参数且标准输入是终端时进入
+L137	跨项目	O-CLI	任务行	kalyx/0.3/F00/T05;kalyx/0.3/F05/T02	-	-	只读元数据接口（分派表的公开读法）随帮助生成一并考虑，结论告知 kosmo
+L138	用户面	O-CLI	任务行	kalyx/0.3/F05/T03;kalyx/0.3/F06/T04	-	-	36 个要角色操作数的操作（分派表 65 行中现只 29 个可由命令行直达）在参数模式、行模式与 REPL 中可写，配入口完备性测试，兑现“0.2 的能力在三个入口都可用”
+L139	会话面	O-CLI、O-REPL	任务行	kalyx/0.3/F00/T05;kalyx/0.3/F05/T02	-	-	“缺操作数报用法错误”是否约束行模式须定：kalyx 行模式现规定 `eval` 单栏是请求、报 `Syntax` 错误行、退出 1；改为用法错误即改 0.2 的行模式契约
+L140	会话面	O-CLI、O-REPL	任务行	kalyx/0.3/F00/T05;kalyx/0.3/F05/T03;kalyx/0.3/F06/T04	-	-	span 相对整行与“三个入口的输出逐字节一致”的读法须定（整行 span 只进诊断，还是进 `error-at` 行并改写一致性判据，还是 `Request` 加字段）；同时定 REPL 写库的行种类还是人读形式（冻结打印 `name = value`）
+L141	会话面	O-CLI、O5	任务行	kalyx/0.3/F00/T05;kalyx/0.3/F05/T05;kalyx/0.3/F06/T02	-	-	解析随会话变化（用户函数并入调用表）：缓存键与依赖提取须含调用表或会话版本〔推断〕
+L142	向量与差异	O-CLI、O-ENV、O-PRG、O-REPL	任务行	kalyx/0.3/F05/T01;kalyx/0.3/F05/T02;kalyx/0.3/F06/T04	-	-	会话面的 CLI 用例 25 行（`--help` 6、缺命令与未知命令 2、`assume`、`assumptions` 4、`program` 6、`repl` 7）在 0.3 重放（`--help` 6 行所列是 0.4 的命令，登差异或待启用）；集成测试清单 O-PRG 46、O-ENV 21、O-REPL 15、O-CLI 8 项各有对应测试或差异
+L143	规则与形式	O-CLI、O-REPL、O-PRG	任务行	kalyx/0.3/F05/T02;kalyx/0.3/F06/T01;kalyx/0.3/F06/T03	-	-	护栏 8：截止时间与超时经注入的时钟读取，测试用假时钟（`--deadline`、REPL 与程序的截止都适用）
+L144	跨项目	O-CLI、X3-ENTRY/approx	任务行	kalyx/0.3/F00/T04	-	-	`docs/architecture/formula-conversion.md` 的 N5（近似值显示）、N6（缓存键含引擎版本的取法）两行写“留到 kalyx 0.3 实例化”：在实例化 PR 定下或写明由哪个任务定，并告知 kosmo
+L145	会话面	O-REPL	任务行	kalyx/0.3/F06/T03	-	-	O-REPL 交付交互会话；Ctrl-C 只取消当前请求、环境不变；需要信号处理时放进二进制单列的 crate 并加 guard 规则（做法同 P5）
+L146	会话面	O-REPL、O-ENV	任务行	kalyx/0.3/F00/T05;kalyx/0.3/F06/T03	-	-	会话命令集合（冻结为 `:get`、`:vars`、`:clear [NAME]`、`:help`、`:quit`、`:exit`）与 `let` 是否进唯一分派表、是否进帮助生成、在行模式与库中是否可用，由会话决策写定
+L147	会话面	O-REPL	任务行	kalyx/0.3/F06/T03	-	-	REPL 读行：上限 `max_input_bytes`，超长行排空后报错、会话继续，错误后会话继续
+L148	规则与形式	O-REPL、R03	任务行	kalyx/0.3/F04/T00;kalyx/0.3/F06/T03	-	-	0.3 的第三方依赖是一个决定点：REPL 的 Ctrl-C 需要信号处理，而 kalyx 全库 `unsafe_code = "forbid"`、guard 永不放行 `std::thread`、std 没有信号接口；X7 的摘要与 M5 的生成器也可能要第三方包。库与单列的二进制 crate 各自允许哪些包、依赖审计（触发条件是“库的依赖中首个 num-* 之外的第三方包”）做几次、落在哪个任务须定；R03 的 std 放行与“无线程”只约束库，单列 crate 的 guard 规则单写
+L149	跨项目	O-REPL	任务行	kalyx/0.3/F00/T05;kalyx/0.3/F06/T03	-	-	IF-03 分界：编辑结构、光标与未完成输入归 kosmo；REPL 若做行编辑只服务 kalyx 自己的终端，不成为 kosmo 的接口〔推断〕，会话决策写明边界
+L150	会话面	O-PRG	任务行	kalyx/0.3/F06/T00;kalyx/0.3/F06/T01	-	-	O-PRG：立即函数（`fn f(x) = EXPR`）与延迟程序（`fn f(x) := { PROGRAM }`、`call`、`program { … }`），`let`、`for`（用 X5 的集合与受控迭代）、`return`、`if`（复用条件子语言），捕获即冻结的闭包（定义时取自由名的当前值），显式栈递归；自由名分析在编译结构上做（冻结树按文本切词，不能沿用）；O-PRG 各行的“不含”写形式函数符号（目标全集 0.5 的 A11，即 0.2 `F01/T01` 移交的“声明的函数”的另一半）
+L151	会话面	O-PRG	任务行	kalyx/0.3/F05/T03;kalyx/0.3/F06/T01	-	-	用户函数帧按 CTX-R06（通用帧核算），O-PRG 首个任务改写 CTX-R06 的措辞与 context 契约“kept elsewhere”一节；CTX-R05 的嵌套命令（以 `max_frames` 为界）随 O-CLI、O-PRG
+L152	会话面	O-PRG、X2	任务行	kalyx/0.3/F00/T03;kalyx/0.3/F06/T00	-	-	用户函数并入调用表：写定它与 11 个注册函数名、特殊形式、条件头名的冲突规则，以及与“函数知识只在注册表”的关系
+L153	会话面	O-PRG	任务行	kalyx/0.3/F06/T01	-	-	显式栈递归（冻结 `machine.rs` 786 行）；回退行帧上界 $d$ 与用户函数：帧名不取用户函数名，嵌套不得随输入递归增长，需改时经 krepi 会签
+L154	会话面	O-PRG	任务行	kalyx/0.3/F00/T05;kalyx/0.3/F06/T00	-	-	`member`、`promote`（冻结树属用户层命令，单发 `member` 总在空环境）在 0.3 是否交付、归哪个代码，由会话决策写定
+L155	会话面	O-PRG	任务行	kalyx/0.3/F06/T01	-	-	程序与递归受 work 预算与帧上限约束，越界报 `ResourceLimit`，环境不变
+L156	跨项目	O5	任务行	kalyx/0.3/F06/T02	-	-	O5 的依赖提取与 O-PRG 的自由名分析、P3 的类型化值同版交付并有契约测试；纯性检查在 0.7；依赖图、事务与撤销归 krepi
+L157	会话面	O5	任务行	kalyx/0.3/F00/T05;kalyx/0.3/F06/T02	-	-	O5 依赖提取的定义由决策写定：输入为已编译的计算、函数或程序，输出为它读取的会话名集合（名字，不是值）；直接还是传递依赖、绑定与参数名怎样排除、对用户函数调用的处理
+L158	地基	O5、P3	任务行	kalyx/0.3/F06/T02	-	-	依赖集合的稳定表示（排序、名字编码）走 P3、X7〔推断〕
+L159	跨项目	O5	任务行	kalyx/0.3/F06/T02	-	-	0.3 的依赖提取只提名字依赖；设置上下文作为依赖在 0.7，设置版本的回显照 kosmo 的需求；判据写明边界
+L160	规则与形式	BC-PARSE、BC-CMD	任务行	kalyx/0.3/F00/T03;kalyx/0.3/F03/T04;kalyx/0.3/F06/T00	-	-	文法在 0.3 加集合字面量与程序语法：单一文法、只增不改（0.1 合法的输入不改义，关键字只按位置或新起始符号取义），新命令名只向唯一分派表登记；`{ } [ ] "` 与值位置的 `:` 留给 X5、`=` 只作绑定；X5、O-PRG 与 `union`、`=`、`:` 或位置表冲突时另立 ADR 复核，O-PRG 与 X5 的记号在同一处裁定
+L161	规则与形式	BC-CMD	任务行	kalyx/0.3/F02/T01;kalyx/0.3/F02/T02;kalyx/0.3/F05/T04;kalyx/0.3/F05/T05	-	-	能力任务新增操作（`precision`、`ball`、`round`、`approx`、集合与会话命令）只在唯一分派表登记并在命令入口契约的操作名索引加一行（级 1）：同改 `OPERATIONS` 长度（现 65）、未知操作消息字面量与清点测试的名与数
+L162	形式化	BC-TERMX	任务行	kalyx/0.3/F06/T00;kalyx/0.3/V01/T02	-	-	项核心 A2 规格下一版（CD-26 `Term.freeSymbols` 对齐，kalyx 公开文档已写“release 0.3”；CD-29、CD-42、CD-46、CD-51 合为一包，改陈述哈希需一次完整 A2 审查）在 0.3 设不设须负责人定；不设则改 kalyx `docs/formal-verification.md` 中那句
+L163	地基	BC-ERR、X5	任务行	kalyx/0.3/F00/T00;kalyx/0.3/F03/T03	-	-	`DimensionMismatch` 在 0.3 照加（类 Input，随 L164 在队首落地）：留在 0.3 的 iteration 枚举就有生产代码产生者（冻结 enumeration.rs 的 `invalid_positions()`，定义在 :148–153，调用 6 处，核对迭代器内部的位置状态），kalyx 公开文档四处也写它在 0.3（errors 契约 :412、architecture.md:2151、多元契约 :77–87、vectors/README.md:413）。数组（16 处）与数据表（9 处）的产生点随 Q08；Q08 选不搬数组时，errors 契约 :412 的“首个产生者”一格由“the arrays of collection values”改写。多元环的维数错误（0.2 复用 `OutsideDomain`，CD-38）不改报：改报会改变 0.2 命令的错误种类与已接受差异。另一条路是把枚举这一处改报 `Internal`、0.3 不加这个种类，那样要同改上述四处公开文档并登一类差异
+L164	规则与形式	BC-ERR	任务行	kalyx/0.3/F00/T00	-	-	共用错误种类（`StaleEnvironment`、`DimensionMismatch`、X7 的 invalid 与 unverified 等新 `FaultKind`）与共用新类型（`Guarantee`）在队首公共部件任务一次落地、只做一次级 2 审查（OD-C18、OD-C24 先例）；类为 Input 或 Internal 的新 `FaultKind` 不需 krepi 会签；`DimensionMismatch` 在 0.3 的产生者见 L163
+L165	遗留	BC-NUM、BC-TERM	任务行	kalyx/0.3/F03/T00;kalyx/0.3/F06/T01	-	-	CD-53：0.3 任务若改 `src/number.rs` 或 `src/term/`（如用户函数帧、X5 存储核算），开工时纳入近上限的提前拒绝与两处文档偏差；否则留 0.4 的 X8
+L166	规则与形式	BC-PARSE	任务行	kalyx/0.3/F00/T03	-	-	0.3 若加 `r.field` 一类用 `.` 的写法，须与数字记号吞点、0.7 把 `.5`、`1.` 读作精确有理数的安排核对
+L167	规则与形式	BC-PARSE、BC-ERR、BC-CMD	任务行	kalyx/0.3/F03/T04;kalyx/0.3/F06/T00	-	-	触及 `src/syntax/`、`src/error.rs`、`src/context.rs` 与命令入口契约表 1、表 2 的改动收口到独立的一批（级 2），不与业务代码混在同一 PR
+L168	覆盖型	X2、X3-ENTRY、X6	任务行	kalyx/0.3/F02/T00	-	-	X2 豁免清单中归 0.3 的四个槽（S26 包络内核、S27 参数要求、S28 Taylor 模型资格、S29 binary64 入口）× 11 个函数由 X3-ENTRY、X6 在 0.3 填写，豁免清单 15→11；空槽而清单未列时完备性测试失败，负例生成器随之改
+L169	用户面	X2、X3	任务行	kalyx/0.3/F02/T00	-	-	X2 已登记函数的高精度随机点一致性测试随 X3 在 0.3 通过
+L170	形式化	X1	任务行	kalyx/0.3/V01/T01	-	-	CD-20（含 CD-21 ℤ 单位逆的 A2 规格）“0.3 实例化时排入”：系数域规格下一版在 0.3 设不设须定；其中素域乘积界 `wordModulus_mul_lt` 随 prime-field 的 A3 精化核对；Q07 的三个选项都不在 0.3 设系数域规格下一版，那时 CD-20 不移回 OPEN，解除条件改写为“0.4 实例化时排入”（改写要负责人的决定，Q07 的回答登号即是），素域乘积界一项仍由 prime-field 的 A3 精化行开工时核对（L294）
+L171	形式化	X1	任务行	kalyx/0.3/V01/T02	-	-	CD-37 的尾巴（多元多项式求导、求值与代入、存储公式与限额计费、`measure`、`same_parent` 的 A2 规格）“由负责人定去向，0.3 实例化时排入”：在 0.3 设不设须定
+L172	遗留	X1	任务行	kalyx/0.3/V01/T01	-	-	CD-34：0.3 若有任务改 `Proofs/Fields.lean`（系数域规格下一版或 prime-field A3），开工时把三条 `Fraction.ofRat` 引理改为公开并删 Expansion 中的副本
+L173	用户面	X2	任务行	kalyx/0.3/F02/T00	-	-	S28（Taylor 模型资格）在 0.3 没有消费者（只有 0.6 的 `nquad` 用）：把豁免 E03 的到期改到 0.6，还是 0.3 照填作为无调用者的例外，须定
+L174	跨项目	P0、O-ENV	任务行	kalyx/0.3/F02/T02;kalyx/0.3/F05/T00	-	-	新输出信息只能是新行种类或行尾新字段（现 5 种行：value、state、error、answer、error-at），行种类集合在会签清单
+L175	形式化	ENG-FORMAL	任务行	kalyx/0.3/V03/T01;kalyx/0.3/V04/T02;kalyx/0.3/V04/T03;kalyx/0.3/V04/T04;kalyx/0.3/V05/T01	-	-	门 4：新 A3 目标 binary64-eft、binary64-interval、binary64-double-double、binary64-positive-normalization、collection tree/text、series summer VERIFIED，OPEN 规则同 0.2
+L176	形式化	ENG-FORMAL	任务行	kalyx/0.3/V01/T00;kalyx/0.3/V01/T01;kalyx/0.3/V02/T01;kalyx/0.3/V02/T03;kalyx/0.3/V02/T05	-	-	门 4：承接自 0.2 的 context-budget、result-states 核心、function-registry、prime-field、monomial-orders VERIFIED；function-registry（32 个变异）与 context-budget（31 个）登记时各拆为两个目标；承接的里程碑写明来源（`kalyx/0.2/V00/T02` 登记，`open.json` @ `v0.2.0` 9 项加分片门 1 项），这些 OPEN 随条目进入该里程碑的冻结范围
+L177	形式化	ENG-FORMAL	任务行	kalyx/0.3/V01/T00;kalyx/0.3/V01/T01;kalyx/0.3/V02/T01;kalyx/0.3/V02/T03;kalyx/0.3/V02/T05;kalyx/0.3/V03/T01;kalyx/0.3/V04/T01;kalyx/0.3/V04/T02;kalyx/0.3/V04/T03;kalyx/0.3/V04/T04;kalyx/0.3/V05/T01	-	-	每个 A3 目标登记变异 ≤30 个、每个部分预算默认 1,800 s、至多 4 个部分且和 ≤7,200 s；超过上限的目标登记时拆分、不调预算：冻结树 binary64-interval 45 个、series-summation 32 个同样要拆，门 4 与目标全集 163 行随改；TS:149 的名单计 13 个目标（新 6 个、承接 5 个中两个各拆为二），binary64-interval 与 series-summation 再拆则约 15 个
+L178	形式化	ENG-FORMAL	任务行	kalyx/0.3/V02/T00;kalyx/0.3/V02/T02;kalyx/0.3/V02/T04	-	-	context-budget、result-states 核心、function-registry 三份规格在 0.3 写成 A2 并登记（随 A3 的 OPEN 承接），不依赖缺的门功能：context-budget 即使 A3 仍 OPEN 规格行照做；prime-field、monomial-orders 的规格已在 0.2 的 V02、V03
+L179	形式化	ENG-FORMAL	任务行	kalyx/0.3/V01/T02;kalyx/0.3/V02/T00;kalyx/0.3/V02/T02;kalyx/0.3/V02/T04;kalyx/0.3/V03/T00;kalyx/0.3/V04/T00;kalyx/0.3/V04/T01;kalyx/0.3/V05/T00;kalyx/0.3/V05/T02;kalyx/0.3/V05/T03;kalyx/0.3/V05/T04	-	-	实例化时写定每份规格的估计行数：上限为估计的 2.5 倍，超过 1.5 倍即拆版；每个组件每版至多出一个规格新版本
+L180	形式化	ENG-FORMAL	任务行	kalyx/0.3/V00/T01	-	-	分片门（0.2 记 OPEN）在 0.3 由同步关闭：krepi 的分片、`formal merge`（V00/T07）与分道、部分（V00/T15）已在 krepi main
+L181	形式化	ENG-FORMAL	任务行	kalyx/0.3/V00/T00	-	-	0.3 设一个同步任务行，对照 krepi main 同步一次照抄工具：拷贝集逐文件比较两个基线，改动分四类（修复与通用功能带入；krepi 专属不带入并写理由；工具链与镜像整组；新增文件按拷贝集规则归类），以改名后的旧基线为基做三方合并，冲突只许落在 `PORTING.md` 已列的改写处；`PORTING.md` 的来源全部改为新基线完整 SHA、新模块各加一行；koine 记录写两个基线与带入、不带入的提交及理由；版本内追加同步走计划变更（A28:60、A28:234），而 KP:170、KR:283 写“版本内不再同步”，两处写法的一致化见 L308
+L182	形式化	ENG-FORMAL	任务行	kalyx/0.3/V00/T00	-	-	“krepi 工具未就位”是推迟 A3 的唯一理由，指同步提交上未实现的门功能，照旧记 OPEN；kalyx 不在副本中自补通用门功能、不请 krepi 前移；副本缺陷登记并告知 krepi，阻断时按 TS-07 停；0.2 登记、0.3 仍关不掉的 OPEN 再记到 0.4 属再顺延，须另经负责人 ADR（L295）；钉住的 Charon、Aeneas 提取不了某个写法不算“krepi 工具未就位”（L296）
+L183	形式化	ENG-FORMAL	任务行	kalyx/0.3/V00/T02;kalyx/0.3/V02/T03	-	-	推迟项“库模型差分（`Vec`、`Box`、num-bigint）”：由 krepi 作为通用门功能在 krepi 0.2 建（ADR-0052 D94，负责人 2026-11-17），kalyx 同步时照抄、不自建；同步提交上没有时受影响的 A3 目标记 A2 或 OPEN、不阻塞 0.3 的门；目标全集 163 行相应改写，0.2 的 V00/T02 结案表中“kalyx 0.3 自承接”的说法在实例化记录更正；D94 没有写承接版本，记 OPEN 时仍受“不晚于下一版本”与再顺延规则约束（L295）〔推断〕
+L184	形式化	ENG-FORMAL	任务行	kalyx/0.3/V00/T02;kalyx/0.3/V02/T02;kalyx/0.3/V02/T03	-	-	推迟项“不透明类型中含 dyn 与 num-* 的资格用例”：dyn 用例只有 context-budget 用到（`Box<dyn Clock>`、`Box<dyn CancelProbe>`），krepi main 148 个用例中没有；资格用例属 kalyx 可在副本中自补的专属部分（A28:62），不依赖模型差分；由 kalyx 在 0.3 补还是等 krepi 随同步带入，A28:88 留给负责人在 0.3 实例化时定
+L185	形式化	ENG-FORMAL	任务行	kalyx/0.3/V00/T01	-	-	推迟项“num-* 依赖源码的来源”在 0.3 定下并实现：kalyx 根包依赖 num-bigint、num-rational、num-traits，门内 Cargo 离线（`CARGO_NET_OFFLINE=true`、`--network none`），提取任何根包目标都要这些源码
+L186	形式化	ENG-FORMAL	任务行	kalyx/0.3/V00/T00	-	-	推迟项“A2-only 模块进覆盖棘轮时 OPEN 的承接期限”在首个 A3 目标登记之前定：`formal check` 在 kalyx 树上报 842 条 A2-only 函数（0.2 `V00/T02` 结案时日志的数，其后清单内只多 3 个函数，现提交未重数），登记规则要它通过；是改棘轮清点范围、逐文件记 OPEN，还是不让全树通过，须有决定；krepi 的内核没有只到 A2 的模块（5 个规格组件都有目标，未做精化的登 OPEN），把 A2 模块放进棘轮是 kalyx 在 ADR-0028 决策 4 自立的改写
+L187	形式化	ENG-FORMAL	任务行	kalyx/0.3/V01/T00	-	-	推迟项“required 形式化检查由谁加入”：由负责人授权（TS-11），做同步或首个 A3 登记的任务会话执行，把门的 required 检查（krepi 为 `formal fast`、`guard`、`merge`、`axioms`、`leanchecker`、`comparator` 六项）加入 kalyx 规则集，不可用时记 NOT RUN；任务行设“负责人操作”一项判据；现行 KP:17 写“`check.yml` 的作业名与规则集由 `krepi/0.1/F00/T02` 设定，kalyx 的任务不改”，A28:208 写规则集不变，加入 required 检查时这两句随附改
+L188	形式化	ENG-FORMAL	任务行	kalyx/0.3/V01/T00	-	-	护栏 12、13 以及 TS-07 第 5 项、TS-14、触发检查第 1、3、11 行，自首个 A3 目标登记起生效（0.3 是第一次），计划须按生效后的条款写
+L189	规则与形式	ENG-FORMAL	任务行	kalyx/0.3/V01/T00	-	-	首个 A3 目标登记时复核照抄工具的评审级别
+L190	形式化	ENG-FORMAL	任务行	kalyx/0.3/V01/T00;kalyx/0.3/V02/T01	-	-	A3 陈述 PR 同 krepi：两名审查者、一名复核者、负责人批准，至多 3 轮；陈述 PR 中证明为计划态，阶段关闭时计划态为 0；A2 规格 PR 的 Review、Approval 等字段照共用判据 SP 填；档位照 krepi：规格作者、两名审查者与复核者取强，两名审查者中至少一名换另一家，修订后的确认取中（kalyx 的评审分级表还没有档位列，见 L266）；量：约 13–15 份陈述 PR、同样次数的负责人批准
+L191	形式化	ENG-FORMAL	任务行	kalyx/0.3/V01/T00;kalyx/0.3/V03/T01;kalyx/0.3/V04/T02;kalyx/0.3/V05/T01	-	-	覆盖棘轮只清点证明目标模块；新建证明目标模块（X3 summer、X5 collection、X6 四个标量核等）的 PR 同步把它加进契约 `paths` 块与 subset、棘轮清单；`models.json` 的 `used_by` 在工具能重算之前不写
+L192	形式化	ENG-FORMAL	任务行	kalyx/0.3/V01/T00;kalyx/0.3/V03/T01;kalyx/0.3/V04/T02;kalyx/0.3/V05/T01	-	-	证明目标模块用可证明子集（照抄的 `subset` 步骤，自该模块的第一个 PR 起）；检查覆盖不到的条目附核对表
+L193	形式化	ENG-FORMAL	任务行	kalyx/0.3/V00/T00	-	-	封存镜像按摘要取自 krepi，`verification/image-pin.json` 与 krepi 逐字节相同（工具链与镜像组在照抄基线与 d6f9a24 之间没有改动，冻结当日再核）；kalyx 不构建也不发布镜像；只认托管运行的 fresh 收据
+L194	跨项目	ENG-FORMAL	任务行	kalyx/0.3/F07/T02;kalyx/0.3/V06/T00	-	-	A4 组合与跟 krepi 的连接定理（IF-21 第 10 项、额度、值编码）在 0.3 门之后协同再议；`v0.3.0` 标签说明写为未闭合
+L195	形式化	ENG-FORMAL	任务行	kalyx/0.3/V00/T00	-	-	同步基线取哪个 krepi 提交须先定（实例化当日的 main，还是同步任务开工记录冻结的 main），它决定各 A3 行的 OPEN 预期；选开工记录冻结时，之后带入新门功能靠追加同步（L308），再顺延的实际清单也在那时才定（L295）
+L196	形式化	ENG-FORMAL	任务行	kalyx/0.3/V00/T00	-	-	CD-05：同步后核对带回的 guard `spec-approval`（krepi main 仍要求 Review、Approval、Approved-Statement-Hash，ADR-0028 复核条件第 4 条不触发）与 PR 模板；A2 规格 PR 的 Approval 读法与共用判据 SP 照旧，开工记录写一句
+L197	形式化	ENG-FORMAL	任务行	kalyx/0.3/V00/T00	-	-	CD-06：同步后保留 R32（根包按宿主三元组提取），列进 `PORTING.md` 的 kalyx 专属改写
+L198	形式化	ENG-FORMAL	任务行	kalyx/0.3/V00/T00	-	-	CD-07：带回 KD-139 的修正（krepi 已 RESOLVED），核对后移入已处置；新增根目录 `.rs` 之前必须做完
+L199	形式化	ENG-FORMAL	任务行	kalyx/0.3/V00/T00	-	-	CD-08：照抄文件注释引用的 krepi `docs/conventions/provable-subset.md` 在 kalyx 没有对应页，要定带提交链接还是在 kalyx 建对应页
+L200	形式化	ENG-FORMAL	任务行	kalyx/0.3/V00/T00	-	-	CD-19：核对同步后的登记测试不再断言 statements 为空（kalyx#41 的差异随之消失），`PORTING.md` 的 guard.rs 一行相应改
+L201	形式化	ENG-FORMAL	任务行	kalyx/0.3/V00/T00	-	-	CD-40：krepi `formal.yml` 的 opened/labeled 同组取消问题（KD-278 OPEN，归 `krepi/0.1/V00/T18`）未修之前，0.3 继续“先开 PR 再加标签”的绕法并写进共用判据或交付计划
+L202	形式化	ENG-FORMAL	任务行	kalyx/0.3/V00/T02	-	-	`open.json` 的 OPEN 最晚阶段硬编码为 0.3（R14，有负例）：有 OPEN 承接到 0.4 时，同步任务把上限改为 0.4、负例改为 0.5 失败（级 2 改写）；有没有、哪几条取决于 Q02 的批准（L295）
+L203	形式化	ENG-FORMAL	任务行	kalyx/0.3/F07/T02;kalyx/0.3/V00/T02;kalyx/0.3/V06/T00	-	-	0.2 留下的 10 项 OPEN（`open.json` 9 项分属 5 个 A3 目标，另分片门 1 项）在 0.3 逐项关闭；仍 OPEN 的经 Q02 的批准路径把承接改为 0.4（再顺延，L295），目标全集相应改写落点（L259），契约的 Carrier 句改为新基线上真缺的功能（去掉已就位的目标轮次、每目标预算、分片门、required 门），重新生成 `open.json`
+L204	形式化	ENG-FORMAL	任务行	kalyx/0.3/V02/T02;kalyx/0.3/V02/T03	-	-	context-budget 拆为两个目标时把依赖 `Vec`、`Box` 模型的帧表与计费核心分开，使不依赖库模型差分的一半可先 VERIFIED〔推断〕
+L205	跨项目	ENG-FORMAL	任务行	kalyx/0.3/V01/T01	-	-	prime-field 拆开登记：u32 核心（`add`、`sub`、`mul`、`inverse`）作目标力争 VERIFIED；计费路径 `inverse-implements` 要 krepi 前提检查（`krepi/0.1/V00/T11`，PLANNED）与 context-budget 的计费定律，同步提交上未就位即照“krepi 工具未就位”记 OPEN 到 0.4，A3 任务行写停止条件；这是再顺延的第二类（缺前提检查），批准路径见 L295
+L206	形式化	ENG-FORMAL	任务行	kalyx/0.3/V00/T00	-	-	同步时照最新版本取 krepi 的三处门规则变化：ADR-0064（目标与变异共用预算、按时间并集计，分片内登记预算之和 ≤3,300 s）、ADR-0067（分道与部分）、ADR-0069（变异判定 untranslated、超 5% 判失败、存活清单 schema 2→3）
+L207	形式化	ENG-FORMAL	任务行	kalyx/0.3/V02/T00;kalyx/0.3/V05/T00;kalyx/0.3/V05/T02	-	-	0.3 的规格行（承接三份、X3 包含性、X5 值模型、X7，以及可能的规格下一版）在推进队列中排定串行次序与证明会话；接上分片门后写明 A2 规格 PR 的串行锁（CD-23）是否解除；证明作者与同组件规格的作者须是不同的 agent 会话（L233），规格与证明的会话一并排；CD-23 的锁来自 0.2 的判据写法，不靠同步解除，见 L299
+L208	规则与形式	ENG-FORMAL	任务行	kalyx/0.3/V01/T02;kalyx/0.3/V02/T00;kalyx/0.3/V02/T02;kalyx/0.3/V02/T04;kalyx/0.3/V03/T00;kalyx/0.3/V04/T00;kalyx/0.3/V04/T01;kalyx/0.3/V05/T00;kalyx/0.3/V05/T02;kalyx/0.3/V05/T03;kalyx/0.3/V05/T04	-	-	A2、A3 规格行的拆版线与上限分陈述侧、证明侧两套写（0.2 三次因证明行数做计划变更）
+L209	形式化	ENG-FORMAL	任务行	kalyx/0.3/V02/T02	-	-	0.2 规格中请求上下文下的陈述以 `Limits` 字段为显式参数、不 import 上下文规格：写 context-budget 规格时定是否回头改这四份规格（改了会改陈述哈希），不改则写进该规格行“不含”
+L210	形式化	ENG-FORMAL、X2	任务行	kalyx/0.3/V02/T04	-	-	function-registry 的规格与 A3 精化排在数值槽（S26–S29）定形之后，或规格写明不含数值槽〔推断〕
+L211	形式化	ENG-FORMAL	任务行	kalyx/0.3/V00/T00	-	-	新的照抄清单与改写清单在同步任务开工记录中冻结为分母（旧清单 204 项：200 个文件加 `formal.yml` 4 段，照抄 113；改写 R00–R32 共 33 项），新增文件逐个归类
+L212	形式化	ENG-FORMAL	任务行	kalyx/0.3/V00/T00	-	-	改写清单逐项重放并登记新改写点：R01（`Layout` 新增 `package`、`root_project`、`mutants`、`shards`、`lanes`、`waivers` 与 `Layout::CALIBRATION`）、R06（`gate_inputs` 取 `layout`、新增 `EXTRACTION`）、删去 `drt` 命令的注册、引用校准 crate 与两个 workflow 的测试改写；`waivers` 带入的是豁免记录这项门功能，kalyx 用不用、谁批准见 L298
+L213	规则与形式	ENG-FORMAL	ADR-0096	-	-	ADR-0096 决策 3	新 ADR 写 ADR-0028 复核条件第 1 条的结论：krepi 改了 `Layout` 的形状（+6 个字段、校准布局）与门的模块划分（+9 个模块）
+L214	规则与形式	ENG-FORMAL	ADR-0096	-	-	ADR-0096 决策 3	新 ADR 写 ADR-0028 复核条件第 5 条后半句的结论：库模型差分在同步提交上没有实现（`models.json` 为空、`formal check` 拒收模型条目），并写明它的落点（krepi 0.2，D94）与到期仍无落点时的处置
+L215	规则与形式	ENG-FORMAL	任务行	kalyx/0.3/V00/T00	-	-	照用 krepi 门结构到什么程度（分道、部分、源码变异、`untranslated` 判定、`cargo xtask check` 的形式化一步与 ADR-0068 的单独作业）与规则集何时切为 required，在同步时写定（krepi 的 ADR 把它留给 kalyx）；带入则 `check.yml` 与 required 检查名随改
+L216	形式化	ENG-FORMAL	任务行	kalyx/0.3/V00/T00	-	-	`formal.yml` 由单个 `gate` 作业（294 行、门预算 7,200 s）改为 krepi 的作业结构（2,183 行：`fast`、`guard`、`limits`、资格、`lane`、`shard`、`parts`、`scoped`、`merge`、`axioms`、`leanchecker`、`comparator`、`review`、`mutants`）；完整门改由 `full-check` 标签、main 手动与每周触发
+L217	规则与形式	ENG-FORMAL	任务行	kalyx/0.3/V00/T01	-	-	0.3 计划重写“完整门的计数”：0.2 的写法建立在非 required、每次推送都跑的作业上；同步并接上 required 检查之后照 krepi 交付计划的写法计
+L218	形式化	ENG-FORMAL	任务行	kalyx/0.3/V00/T01	-	-	kalyx 登记自己的 `lanes.json`（组件 Fields、Terms、Polynomials、Multivariate 与资格作业；每道预算不小于 1.25 倍实测，加提取余量 600 s 不超过 3,300 s）与按托管实测写的 `shards.json`
+L219	形式化	ENG-FORMAL	任务行	kalyx/0.3/V00/T01	-	-	同步的收口运行按 L1–L6 核对每个作业；L4（cgroup 内存 ≤13,372,738,764 B）在 kalyx 现在的单作业上已超（13.56、14.02 GB），须靠分道解决
+L220	形式化	ENG-FORMAL	任务行	kalyx/0.3/V01/T00;kalyx/0.3/V01/T01;kalyx/0.3/V03/T01;kalyx/0.3/V04/T03;kalyx/0.3/V04/T04;kalyx/0.3/V05/T01	-	-	A3 目标的边界不含 num-* 调用（krepi main 拒收模型；如 prime-field 只取 `prime.rs` 的 u32 运算），做不到的记 OPEN
+L221	形式化	ENG-FORMAL	任务行	kalyx/0.3/V00/T02;kalyx/0.3/V01/T01;kalyx/0.3/V02/T01;kalyx/0.3/V02/T03	-	-	登记 result-states 核心、prime-field、context-budget（及用到字符串字面量的新目标）之前试提取一次，核对生成代码中有没有 `_native.*` 公理；有而 krepi main 的 `tcb.json` 不放行时按可信基分类（`krepi/0.1/V00/T10`）未就位记 OPEN；这是再顺延的第三类（缺可信基分类），批准路径见 L295；冻结登记表中 result-states 带 4 条、prime-field 1 条、context-budget 8 条 `_native` 公理
+L222	形式化	ENG-FORMAL	任务行	kalyx/0.3/V00/T01;kalyx/0.3/V03/T01;kalyx/0.3/V04/T02;kalyx/0.3/V04/T03;kalyx/0.3/V05/T01	-	-	0.3 全部 A3 精化行依赖同步行；新六个 A3 目标也要分片门（11 个目标冻结树本机命令秒数合计约 8,800–9,400 s（冻结树本机 darwin 的单次收据，不是托管 runner 的数），超过单作业门 7,200 s）
+L223	规则与形式	ENG-FORMAL	作废	-	-	-	〔作废：并入 L300〕目标全集 163 行“带入照抄基线之后新有的门功能（如规格变异的工具化）”的例子与事实不符（规格变异的工具在 krepi 目标全集 0.4，krepi main 没有），实例化 PR 改这句
+L224	规则与形式	ENG-FORMAL	任务行	kalyx/0.3/V00/T00	-	-	同步任务的 PR 拆分与行数计法写明：级 1 与级 2 分开成批；“生产代码只计与改名后 krepi 文件不同的行”（0.2 负责人的决定）要沿用就写进任务行
+L225	形式化	ENG-FORMAL	任务行	kalyx/0.3/V00/T00	-	-	不带入的 krepi 专属部分在开工记录逐项写理由：`drt`、校准 crate 与 `formal-calibration.yml`、金丝雀、CI 各线（`cache`、`full`、`nightly`、`weekly`、`release`、`run-record`、`usage`）、`check/ci.rs`、`check/ledger.rs`、`check/hook.rs`
+L226	规则与形式	ENG-FORMAL	任务行	kalyx/0.3/V00/T02;kalyx/0.3/V06/T00	-	-	kalyx `docs/formal-verification.md`（646 行，自写，R31）按同步到的功能改写，加 0.3 声明一节
+L227	形式化	ENG-FORMAL	任务行	kalyx/0.3/V00/T00;kalyx/0.3/V01/T00	-	-	A3 行沿用 krepi 的源码变异、存活分类（三类）与 `untranslated` 上限（每次 5%，至少 1 个）
+L228	跨项目	ENG-FORMAL	任务行	kalyx/0.3/V00/T00	-	-	告知 krepi 会话同步基线与 CD-40、CD-05 的核对结论；不请 krepi 前移或新增任务
+L229	规则与形式	ENG-FORMAL	别处页面	-	目标全集 0.3 范围说明：推迟的五项逐项写处置（target_scope_changes）	-	目标全集 0.3 范围说明的“推迟到首次需要时决定的五项”在实例化 PR 中逐项写处置（已定、0.3 定、再推迟到哪一版），前提一句“本版用得到的按同步到的 krepi 提交决定”据此落实
+L230	形式化	ENG-FORMAL、X2	任务行	kalyx/0.3/V02/T04;kalyx/0.3/V02/T05	-	-	FUN-R07（登记事实只凭证明进入已验证集）随 function-registry 的 A3 关闭
+L231	跨项目	ENG-FORMAL、R03	别处页面	-	阶段计划“依赖”一节的前提表，由各任务的 premises 渲染	-	有跨项目前提时在“依赖”一节设前提表 T06（`等待的判据|前提|关系|未满足时`），前提不进验收依赖列（如 krepi 的前提检查、库模型差分、F05/T01 D1 放行表）
+L232	形式化	ENG-FORMAL	任务行	kalyx/0.3/V01/T00	-	-	护栏 12（自首个 A3 登记起）：完整门只在已评审、下一个要合并的 head 上 fresh 分片运行，由 `formal merge` 合出结论；每个目标有时间预算、每条命令有时限，数值照 krepi“门的运行与成本”；不开结果库，也不复用结论
+L233	形式化	ENG-FORMAL	任务行	kalyx/0.3/V01/T00	-	-	护栏 13（自首个 A3 登记起）：证明 PR 不改规格、陈述、`externals/`、公理与 Rust 源码，证明作者与该组件规格的作者是不同的 agent 会话；四项硬门（公理白名单、`leanchecker`、comparator、`formal guard`）为 required 检查；原生判定默认禁止；证明 PR 带 `ai-proof` 标签
+L234	形式化	ENG-FORMAL	任务行	kalyx/0.3/V01/T00	-	-	A3 只给已有证明、代码基本不变的纯核心；超出预算时拆分、不调高预算
+L235	规则与形式	ENG-FORMAL	任务行	kalyx/0.3/V01/T00	-	-	证明角色一句（现为“`PF`：A2 规格行的证明”）是否扩到 A3 精化行的证明 PR 与登记 PR，在实例化 ADR 写明；量：约 13–15 个 A3 目标各至少一份证明 PR，另有约 9–11 份规格行的证明（后一个数未复核），证明作者不能是同组件的规格作者
+L236	遗留	ENG-FORMAL	任务行	kalyx/0.3/V00/T02	-	-	CD-11（num-bigint `U64Digits` 的 `Iterator.rev` 库模型缺口与 8 个提取切点）随库模型差分处置：差分未就位时保持 DEFERRED，受影响目标的边界避开，去处写进实例化记录
+L237	形式化	ENG-FORMAL	任务行	kalyx/0.3/V00/T00;kalyx/0.3/V04/T02	-	-	同步带回的可证明子集规则以 krepi `c2e2c86` 之后的 R6（枚举名在全部目标中唯一）为准，kalyx 新目标的枚举命名照此核对
+L238	向量与差异	ENG-VEC	任务行	kalyx/0.3/F00/T01;kalyx/0.3/F07/T02	-	-	门 6：本版切片（终端会话、集合与程序、数值求值入口、binary64 标量夹具）作为差分神谕重放；差异按类别登记与接受，答案改变的逐项确认，每版至多两轮
+L239	向量与差异	ENG-VEC、O-REPL	任务行	kalyx/0.3/F00/T05;kalyx/0.3/F06/T04	-	-	终端会话按序运行、后行依赖前行绑定（terminal_session 471 行中 0.3 码 222、0.4 码 110、0.5 码 80、0.6 码 59；terminal_collections 35 行中 0.3 码 28；估计 0.3 可重放约 147/471 与 26/35〔推断：脚本估计，所假定的 0.3 命令集未经设计确认〕）：先定会话切片的取法与后版行的计法（不可重放的行按所属版本登“待启用”或差异），改造现行“会话不属任何切片”的框架，改写只在 harness 中做、不改 `vectors/`
+L240	向量与差异	ENG-VEC	任务行	kalyx/0.3/F00/T01;kalyx/0.3/F07/T02	-	-	0.3 另起差异清单（`progress/data/kalyx-0.3/`），类别预登记（0.2 的 c1–c9 不覆盖会话与包络差异；冻结树三种 `--work` 报错、缺操作数回落、单发 `member` 空环境、手写帮助、行尾选项各有类别）；收尾一次交负责人接受，每版至多两轮
+L241	遗留	ENG-VEC	任务行	kalyx/0.3/F00/T01	-	-	kalyx `vectors/README.md` 切片状态表仍写 13 个 pending、“two enabled slices”等与 F08/T00 D1 不符的漂移，在 0.3 登记为发现（CD-67 起）或由首个 ENG-VEC 任务改写；同页“14 sessions of its line mode”与 `tests/slices.rs` 断言的 15 个会话不符，一并改
+L242	向量与差异	ENG-VEC	任务行	kalyx/0.3/F00/T01	-	-	0.3 加终端会话、集合与程序、数值求值入口、binary64 标量夹具等切片（现 `SLICES: [Slice; 15]` 全启用、0 待启），并改两条写死“不属切片”计数（repl 15、其他 CLI 227、expand 2,720、根调用 810）的测试
+L243	覆盖型	覆盖型义务	任务行	kalyx/0.3/F03/T00;kalyx/0.3/F07/T00	-	-	0.1–0.3 的全部值种类（0.2 的 37 个与 0.3 的新值种类）都有 X5 登记、X7 编码、往返测试与 P0 显示
+L244	地基	覆盖型义务	任务行	kalyx/0.3/F07/T00	-	-	门 2：X3、Guarantee、X5、X5-VM、X6、X7 在登记等级上关闭，例外（视界内没有调用者的）已登记
+L245	覆盖型	覆盖型义务	任务行	kalyx/0.3/F03/T00;kalyx/0.3/F07/T00	-	-	kalyx `docs/semantics.md` Value kinds 表末列“release 0.3, planned”在补齐登记与编码后改写，`src/command/tests.rs` 的表测试随之扩；0.3 新增的值种类同样进表
+L246	覆盖型	覆盖型义务	任务行	kalyx/0.3/F02/T01;kalyx/0.3/F03/T03;kalyx/0.3/F05/T04;kalyx/0.3/F06/T01;kalyx/0.3/F07/T00	-	-	0.3 的新值种类（数值：`Precision`、`RealBall`、`ComplexBall`、`RoundedReal`、数值结果；集合 5 种、迭代器、用户函数、binary64 标量、随机流；清单为〔推断〕，分母在开工时冻结）进 P0 显示、X5 登记与 X7 编码
+L247	规则与形式	全部地基	任务行	kalyx/0.3/F07/T00	-	-	kalyx `docs/architecture.md` 组件表写 0.3 各组件的等级与首个生产调用者（X6 为 `krepi/0.1/F06/T01`），随交付同改；“Collection values”一行缺交付等级（只写 A3 升级），实例化时补；视界内没有调用者的登记为例外
+L248	会话面	全部	别处页面	-	阶段门第 1 项与里程碑表：O-ENV、O-CLI、O-REPL、O-PRG、O1、P3、O5 各有任务行（kalyx/0.3/F05、kalyx/0.3/F06）	-	主题：第二批共用地基与会话面在 0.3 关闭：O-ENV、O-CLI、O-REPL、O-PRG、O1、P3 与 O5 的依赖提取各有里程碑与任务行，随版本门一并关闭，不留到 0.4
+L249	跨项目	全部	别处页面	-	实例化 PR：别的项目页不随附改	-	别的项目页只按版本、代码或标签引用 kalyx 0.3：不移动范围、不改标签名时不用随附改，移动时只改所引的位次与编号
+L250	跨项目	全部	ADR-0096	-	-	ADR-0096 决策 21	krepi 新加的“放行”一句（在途的 koine#1259 写进 krepi 的“任务行与执行”）kalyx 是否继承，在 `plans/kalyx.md` 的“不同”中写明，并告知 koine 的相关会话
+L251	跨项目	全部	别处页面	-	实例化 PR：`docs/governance/tracking.md` 相邻行冲突的处理	-	实例化 PR 改 `docs/governance/tracking.md` 的 kalyx 一行与 koine 的切换 PR（`koine/0.3/C01/T00` 批 2）改的 koine 一行相邻：后合并的一方把 main 合进分支解冲突、不强推；实例化 PR 不拖到 `koine/0.3/C01/T01`（kalyx 切换）要合并之后；两边都改 `tracking.md`，开 PR 时与进合并队列前各告知 koine 项目会话一次，由它排与 `koine/0.3/C01/T00` 批 2 的先后；C01/T01 的合并条件之一是“kalyx 没有开着的 koine 记录 PR”
+L252	规则与形式	全部	别处页面	-	各里程碑“关闭的需求”一段（milestones[].closes）	-	各里程碑在“关闭的需求”一段写明关闭或部分关闭的需求编号（护栏 3：CAP、IF、R 阶段与组件需求编号；0.2 的句式是 `[部分关闭] <编号>：<子范围>（<任务编号>；余下在目标全集 X 的 Y）`）。按代码的候选：X3、X3-ENTRY 为 CAP-01 部分（近似），NUM-R01–R08、R10、R11 与 CTX-R09；M5 为 CAP-07 部分（随机抽样与结果重现）；O-PRG 为 CAP-13 部分（用户函数、程序）与 CTX-R06；O-ENV、O5 为 CAP-10 部分〔拿不准〕与 IF-02 的“输入/上下文版本”；O-CLI、O-REPL 为 CAP-12 部分〔拿不准〕、CTX-R05 与 IF-12 的缓存键规范；X5、O1 为 COL-R01–R06、R08–R14（R07、R15–R20 随 Q08）；X6 为 IF-21 第 5、6、8 项的 CAS 侧与 FP-R01–R05、R07–R11、R13；X7、P3 为 IF-12 的值编码与 ENC-R01–R09、R11、R12；`approx` 为 IF-03 部分；Guarantee 为 ADR-0025 R-E6 的 0.3 部分；A3 为 FUN-R07 与各目标所证需求；版本门 7 为 R03。能力清单不含 IF 编号、也不把组件映到 CAP，CAP 一列在设计时逐里程碑确认
+L253	规则与形式	全部	别处页面	-	阶段计划“推进队列”一节写预算与 1.5 倍阈值（组织原则“预算与完整门的计数”）	-	实例化时按 TS-03 写定每个任务的规模与 PR 上限，其和即实例化预算，写在推进队列一节；PR 数超出预算 1.5 倍即做计划变更
+L254	规则与形式	全部	任务行	kalyx/0.3/F00/T02	-	-	决策任务交付附候选表的负责人 ADR（每项 ≤3 个候选，≤1 个原型且不进 kalyx），规则写进 kalyx 的 `docs/`；那个 kalyx PR 计入预算
+L255	规则与形式	全部	ADR-0096	-	-	ADR-0096 决策 21	预留行：0.3 设不设要在实例化 ADR 里写明（交付计划只写到“0.1、0.2 不设”）
+L256	规则与形式	全部	别处页面	-	实例化 PR 过护栏 2、9 的脚本检查（本骨架的检查结果）	-	实例化 PR 通过护栏 2（“不含”列只指 krepi 的四类去处加 kalyx 另认的 `krepi/…`，指向目标全集时写“目标全集 0.x 的 C1”）、护栏 9（脚本检查：依赖图无环；只计未完成任务的链深 ≤12；每个任务收到的跨里程碑移交 ≤3 项）与活动位核对（先在分支提交，再带 `--worktree` 重做数据包，`active-slot-mismatch` 中没有 kalyx 的条目才合并）
+L257	规则与形式	全部	别处页面	-	阶段计划导言与组织原则“只设一个检查点，不设预留行”：0.3 不设性能主线，是否恢复在 0.4 实例化时定	-	是否恢复性能节奏在 0.4 实例化时定，0.3 不设 P 主线
+L258	规则与形式	全部	别处页面	-	目标全集：0.3 一节的状态、代码目录的括注与覆盖核对（target_scope_changes）	-	目标全集 0.3 一节的状态改为“已实例化”并写里程碑编号；代码目录的地基组件、旧项与“拆分的代码”“整体落点”各格照“三格的文法”在版本之后加实例化编号的括注；同一提交更新覆盖核对（脚本比对 172 个代码）
+L259	规则与形式	全部	任务行与别处页面	kalyx/0.3/V06/T00	目标全集：范围改动与仍 OPEN 条目的落点（target_scope_changes；kalyx/0.3/V00/T02 D3）	-	实例化中的范围改动（如 A3 目标拆分、推迟项改写）按护栏 1 在同一提交更新目标全集与覆盖核对；0.3 结束时仍 OPEN 的条目在目标全集改写落点到 0.4，并照 L295 经负责人批准
+L260	规则与形式	全部	别处页面	-	`docs/governance/task-scoping.md` 读法表 kalyx 一列（other_page_changes）	-	读法表 kalyx 一列的 8 格（TS-03、TS-06、TS-07 第 8 项、TS-08、TS-10、TS-16、TS-17、TS-18）随实例化 PR 改，表中不能有空格；TS-07 第 5 项、TS-14、TS-16 三格看决定改；写死 0.2 的格在 `docs/governance/task-scoping.md:72、76、80、81、83、89–91`，链接改前改后都有效、检查发现不了，要人工逐格改
+L261	规则与形式	全部	别处页面	-	`plans/kalyx.md` 随附改（other_page_changes）	-	`plans/kalyx.md` 随附改：版本表 0.3 一行的“计划与状态”改为两个链接、0.4 一行由“同上”改为目标全集链接与“未实例化”；导言中“0.1、0.2 已实例化”“0.3–1.0 只写进目标全集”两处；编号表中发现登记与待负责人决定的两条链接改指 0.3 状态页；评审分级 A2 行所指的共用判据 SP；并按各项决定改预留行、角色、护栏 12/13 的生效句、CI 一句与已退役的 krepi 旧编号对照；0.4 至“1.0 之后”六行现在都靠 0.4 一行的“同上”，不改会各报一条 `plan-stage-missing`；另改“地基搬运分类”与“验证分级”两张表（L309）
+L262	规则与形式	全部	别处页面	-	入口页改指 0.3（other_page_changes）	-	指向“kalyx 当前阶段 0.2”的入口页改为 0.3：`README.md:14、16`、`progress/README.md`（kalyx 一行第一个链接改指 0.3 状态页，工作状态由该页推出）、`plans/roadmap.md:7`、`docs/architecture/cas-system-codesign.md:8`；`docs/governance/repositories.md:38` 只引 ADR-0028、视情况改；`tools/skills/koine-review/SKILL.md` 归 koine，只告知；总览 kalyx 一行的第一个链接指新状态页且要有同名的计划页，任务全 PLANNED 时工作状态写 PLANNED
+L263	规则与形式	全部	别处页面	-	台账生效表 kalyx 一行改为 0.3（other_page_changes）	-	台账生效表 kalyx 行（影子）的“阶段”在实例化 PR 中改为 0.3（`| kalyx | 0.3 | 影子 |`），与进度总览 kalyx 一行的链接同一提交，经合并队列以合并提交合并。已定：负责人 2026-12-14T11:44Z 以选择题答复，登为 koine 0.3 的 OD-D550（“未切换（影子）项目实例化新阶段时，实例化 PR 同样把‘阶段’改为新阶段，并与进度总览该项目一行的链接放在同一提交、经合并队列合并”）；回答文件在项目组工件目录 `doc-governance-2026-11-17/koine-03/owner-answers-koine-20261214T1144Z.json`，SHA-256 `64c56a1f006252959c1fdaf8ae49dd5afc1ce0232d01211122dbb35be993e9d3`。规则空缺登记为 koine 的 DD-363，由 koine 补写 `tracking.md:71` 与 `metadata.md` 的 T55；引用写法见 L310
+L264	规则与形式	全部	别处页面	-	新页过 atlas 规格门（写作一段的检查）	-	新的 `plans/kalyx-0.3.md` 与 0.3 状态页通过 atlas 规格门的全表判定（kalyx 页已迁移）；切换之后 0.2 页成为已关闭阶段，只判表头；koine 0.3 阶段门第 10 项会核对 `plans/kalyx-0.3.md`，照现行规格写
+L265	规则与形式	全部	别处页面	-	实例化 PR 的共享页面告知	-	阶段计划、状态页与读法表属共享页面：开 PR 与进合并队列前各告知一次 krepi、kosmo、kyto、krino 与 koine 的会话（项目未切换，只在消息与记录中告知）；PR 经合并队列合并
+L266	规则与形式	全部	别处页面	-	`plans/kalyx.md` 评审分级表补“档位”列（other_page_changes）	-	ADR-0084 的“档位”列补进 `plans/kalyx.md` 评审分级表（kalyx 项目会话 2026-12-08 已同意随下一次计划变更或 0.3 实例化补写）
+L267	规则与形式	全部	别处页面	-	新状态页：编号接续与 23 条 DEFERRED 的去处（other_page_changes）	-	0.3 的编号接续 OD-C35、CD-66（OD-C36、CD-67 起）；23 条 DEFERRED 发现的去处（进哪个 0.3 任务、仍延到 0.4、或拒绝）在实例化记录或 0.3 状态页逐条写明
+L268	规则与形式	全部	别处页面	-	新状态页写活动位 3 个（组织原则“只设一个检查点，不设预留行”）	-	0.3 状态页写明活动位数 N 或沿用默认 3
+L269	规则与形式	全部	别处页面	-	组织原则“预算与完整门的计数”与本骨架的预算	-	预算按 0.2 的分类校准写：能力切片“3 批＋1 缓冲”，A2 规格行 3–4 PR 且陈述侧与证明侧分开，搬运类下调
+L270	规则与形式	全部	任务行	kalyx/0.3/F00/T02	-	-	0.3 的决策任务怎样设须定：文法 ADR（X5 字面量、O-PRG 语法、作用域文法，兼作 ADR-0038 的复核）与会话 ADR（O-ENV 请求与版本、O-CLI、O-REPL、O5、缓存键）分开，还是并入一个队首 ADR（kalyx 项目会话的建议）
+L271	规则与形式	全部	任务行	kalyx/0.3/F00/T00	-	-	每个新公开模块、枚举同改 `api/root-names.txt`、`api/public-enums.txt`（`tests/root_names.rs` 机械核对；除 `ZeroTest` 外都 `#[non_exhaustive]`）
+L272	规则与形式	全部	别处页面	-	组织原则“公开仓库与公开面”	-	公开仓库不写里程碑、任务、决定编号与审查史，不点名私有仓库，推送前做 0 命中检索；需求编号可写
+L273	规则与形式	全部	别处页面	-	新阶段计划页的节序（写作一段）	-	新建阶段计划 `plans/kalyx-0.3.md`（不加 YAML 头），节序照 0.2：导言、阶段目标、阶段门、版本检查点、功能里程碑、形式化验证里程碑、组织原则、共用判据、依赖、功能任务、形式化验证任务、推进队列；取消的任务一节没有时写“无”；节名不能改（抽取器按节名读）
+L274	规则与形式	全部	别处页面	-	新阶段计划页的里程碑表与版本检查点表（写作一段）	-	里程碑表照 T01（`ID|成果|关闭条件`，成果写“名称：内容”，关闭条件的 N 等于该里程碑的任务数）；版本检查点表照 T03（0.2 只设 `v0.2.0` 一行；不照抄 0.2 计划的那一行，照 kosmo 0.2 计划的写法）
+L275	规则与形式	全部	别处页面	-	新阶段计划页的任务表（写作一段）	-	任务表照 T02 六列（`Task ID|交付物|验收依赖|完成判据|不含|预算`）：判据从 `D1：` 起、以 `<br>` 分隔、每行 ≤6 条，任务行就是该任务的全部范围；预算格首子句写 `<规模>，<上限> <单位>`（S 为 1 PR，M ≤4，L ≤8），完整门上限、陈述审查轮次与评审级写在其后以“；”分隔的子句；规模的构成放在紧跟单位的括注里
+L276	规则与形式	全部	别处页面	-	新阶段计划页的推进队列表（写作一段）	-	推进队列照 T04（`位次|Task ID|目标`）：位次从 1 起连续、每个任务出现一次、排在未完成依赖之后；不是任务的变更写在表前、每项以 `P<n>：` 开头；各版“前提”列出的决定排在队列前部
+L277	规则与形式	全部	别处页面	-	组织原则“预算与完整门的计数”末句：只认托管 CI 的收据	-	护栏 4：只认托管 CI 的收据（required 检查 `cargo xtask check` 与托管形式化作业的 fresh 运行）；只改 koine 的任务以合并提交与历史记录关闭
+L278	规则与形式	全部	别处页面	-	组织原则“koine 的数据文件与精简规则”	-	精简规则照写：开工记录 ≤3 KB；状态行第 4 列 ≤300 字符；每批历史记录 ≤8 KB
+L279	规则与形式	全部	别处页面	-	新状态页（写作一段）	-	新建状态页 `progress/projects/kalyx-0.3.md`（不加 YAML 头），节依次为页首三条、导言、里程碑（T08，由任务推出：全 PLANNED 时记 PLANNED / NOT RUN，说明写“名称；N 个任务”）、任务（T09，全部列出、不写队列位次）、版本检查点、下一步（T10，至多 N+2 项，写法照模板）、待负责人决定与已决定、发现登记与已处置；状态页只写判据勾选、批次与收据链接（护栏 10）；状态行与“下一步”都不照抄 0.2 页（:80 的长段叙述、:84 的一句话），“下一步”的细则见 L312，发现表的细则见 L313
+L280	规则与形式	全部	别处页面	-	0.2 状态页随改（other_page_changes）	-	0.2 状态页随改：页首日期；“下一步”改为“本页不再有下一步；0.3 已于 … 实例化，见 0.3 阶段状态#下一步”
+L281	规则与形式	全部	别处页面	-	实例化记录（写作一段）	-	实例化记录 `progress/history/kalyx/<洛杉矶日期>-0.3-instantiation.md`：YAML 头 `kind: instantiation`、`date`（等于文件名日期）、`projects: [kalyx]` 与共用键（`adrs`、`findings`、`resolves`、`artifacts` 等），不能写 `reviews`、`baseline`、`absorbs`、`defers`、`rejects`；超过 8 KiB 给警告、超过 16 KiB 是错误，长表放进数据文件
+L282	规则与形式	全部	别处页面	-	派生处清单 `progress/data/kalyx-0.3/instantiation-derived.tsv`（写作一段）	-	派生处（八类）的逐处清单写进 `progress/data/kalyx-0.3/instantiation-derived.tsv`，并登进同目录 README（T39 `文件|内容|列|维护`）
+L283	规则与形式	全部	别处页面	-	回答文件与 OD-C 编号（写作一段）	-	负责人每次作答都写回答文件 `owner-answers-kalyx-<UTC>.json`（放项目组工件目录）；实例化的批准与规则类的决定登 OD-C 号（OD-C36 起），登进新状态页“已决定”；不登号的只引回答文件路径与完整 SHA-256；实例化经负责人批准（TS-06）
+L284	规则与形式	全部	ADR-0096	-	-	ADR-0096 本 ADR	写实例化 ADR（下一个空号 0096）：照 `templates/adr.md` 的 YAML 头（`kind/date/status/projects/relations/delivers/concludes/basis`）与各节（背景、决策、不采纳的方案、未改变的事项、后果与取舍、复核条件、执行与证据）；被修订的 ADR（ADR-0028、ADR-0024 等）“后续变更”一条加注记；开 PR 之前与合并之前各查一次空号；不照抄 ADR-0028 的旧写法（节名、`main@`、裸 `#N`、线 A/B、旧仓库键）；0096 是 2026-12-14 的空号（main 与各远端分支最大为 0095，kyto 两天内出了 0092–0095），合并前以最新的 main 再核；影子期的 ADR 号照旧在 git 上取
+L285	规则与形式	全部	别处页面	-	提交前的 atlas 检查（写作一段）	-	提交前在 `atlas/` 中做检查（npm 命令都经 `heavy.sh --short`）：带 `--worktree` 的 `sync` 与对改过的每一页的 `diagnostics` 查询，提交后 `ci-extract`（error 为 0，warning 与 `extractor-warnings.tsv` 逐条相符），另 `git diff --check`；warning 与登记表不符同样挡合并，只有 `ci-extract` 一步会对照
+L286	规则与形式	全部	别处页面	-	新页的写法禁止项（写作一段）	-	新页写法禁止：裸写的 `#N`、`main@<提交>`、没有钉住提交的行号引文（写 `koine@<提交>:路径:行`）、引用未定义的编号（0.3 的编号在同一个 PR 中定义）；带空格的 `kalyx #22` 一类报 `gate-bare-pr`，写成 `kalyx#22`，`#1–#40` 这样的区间放进行内代码
+L287	规则与形式	全部	别处页面	-	合并前的审查与 skill 调用（写作一段）	-	合并之前调用 koine-review（计划行、记录与 ADR 草稿为级 0，1 轮、1 个视角，档位照 ADR-0084）；随附记录调用 koine-record 写，计划变更调用 koine-plan-change；PR 正文的 skill 一节列出这些调用
+L288	规则与形式	全部	别处页面	-	要补的 0.2 记录在实例化 PR 之前合并	-	要补的 kalyx 0.2 记录在实例化 PR 之前合并（生效表改为 0.3 后再合并的 0.2 补记录不再重放）；不补的去向由 koine 的 C01/T01 写
+L289	规则与形式	全部	别处页面	-	新页的链入（写作一段）	-	新计划页、新状态页、ADR、实例化记录与数据目录 README 都有链入（入口可达；kalyx 是影子项目，“生效表一行就是入口”的例外不适用）
+L290	规则与形式	全部	别处页面	-	组织原则“规格先于新写的 A2 组件，搬运的先搬后证”：规格行与实现行分开设任务	-	A2 规格行与实现行彻底分开设任务（0.2 把规格并进实现行的任务用满了上调后的上限）；单任务同时含算法内核、新文法、大批命令与切片时给“3 批＋1 缓冲”
+L291	遗留	全部	别处页面	-	`plans/kalyx.md`：CD-35、CD-36 落实（other_page_changes）；实例化记录的 `resolves` 列出这两项，合并后告知 koine 会话	-	CD-35、CD-36 在这次改 `plans/kalyx.md` 时落实：把“一批的代理预算含该批记录 PR 的级 0 审查”写进评审分级，把开工 PR 审查摘要的写法写进精简规则，并在实例化记录的 `resolves` 中列出；合并后告知 koine 改 `tools/skills/koine-review/SKILL.md` 中指向这两条与共用判据 SP 的链接
+L292	遗留	全部	别处页面	-	0.2 计划中指向“目标全集 0.3”的 33 行对照表放进 `progress/data/kalyx-0.3/`（other_page_changes）	-	0.2 计划中指向“目标全集 0.3”的 33 行逐条对上 0.3 的承接行或写明改落点（逐行对照表见 addendum-scope.md 第 2 节，实例化时放进数据文件）：30 行已有承接；K02:310“规格变异的工具化”0.3 无从承接、改落点（L300）；K02:179“数值证据的公开产生者”单列（L301）；K02:178“声明的函数”只承接 O-PRG 一半，A11 一半写进“不含”（L150）
+L293	遗留	全部	任务行	kalyx/0.3/F00/T02	-	-	不进 0.3、保持 DEFERRED 的发现写明：CD-14（0.4 X8）、CD-41（0.4 F3）、CD-49（0.4 X1-EXT）、CD-59（0.4 F3）。CD-52（内外变量同名的嵌套多项式环）写成条件式：它的解除条件是“第一个从请求或用户输入建嵌套环的任务开工时决定”，kalyx 现有 37 个值种类都不带嵌套环；值模型与编码的决策任务定值种类表时核对有没有以多项式环为系数的值种类（X5-VM 的类型擦除若让系数可取多项式环，X7 解码、P3 与 O1 的环字面量就成为入口），有就在那个任务开工时按 CD-52 定同名变量的处理，没有则保持 DEFERRED
+L294	遗留	全部	别处页面	-	0.2 状态页：DEFERRED 行移回 OPEN 并写承接任务（other_page_changes）	-	0.2 的 DEFERRED 行留在 0.2 页“已处置”；解除条件由本次实例化满足且指定了承接任务的，照 `metadata.md:408` (ii) 在 0.2 页移回上表改为 OPEN，承接写 0.3 的任务，“建议归属”末尾加“解除条件已满足：由 … 承接（OD 编号，记录链接）；移回本表”，新页不另登同号行（kosmo 0.2 实例化的先例）。分两组：(1) 不随问题变的 6 条 CD-05、06、07、08、19、40，都由同步任务承接；(2) 随 Q07 的回答：项核心一组 CD-26、29、42、46、51 在设项核心规格下一版时移回、承接该规格行，都推到 0.4 时不移回、改写解除条件；CD-20（含 CD-21）在 Q07 选“项核心加系数域”时移回、由系数域规格下一版一行承接，选其余三项时没有系数域规格行，不移回，解除条件改写为“0.4 实例化时排入”，素域乘积界一项由 prime-field 的 A3 精化行开工时核对（K02S:181 的解锁触发另有“或 prime-field A3 精化开工时纳入”一支，改走这一支时整行移回并由该行开工时拆分）。改写解除条件要负责人的决定。koine 的答复把 CD-20 算在随实例化移回的 7 条里，与本条不同，以 Q07 的回答为准。提醒见 L311
+L295	形式化	ENG-FORMAL	任务行	kalyx/0.3/V00/T02	-	-	0.2 登记、承接 0.3 的 OPEN 在同步提交上仍缺门功能时再记到 0.4，是“再顺延”，须另经负责人 ADR（KR:129“不设延期清单；这次之外再顺延须另经负责人 ADR”，经 KP:5、KP:65 继承；A28:237 的复核条件同时触发）。实例化 ADR 设一项负责人决定，分三类写条件、0.4 仍缺时的处置与复核条件：(1) 缺库模型差分（context-budget；落点是 krepi 0.2「证明门的预算、复用与进展登记」，D94 已定“记 A2 或 OPEN、不阻塞门”，但没写承接版本）；(2) 缺前提检查（prime-field 的 `inverse-implements`；`krepi/0.1/V00/T11`，队列 #62，PLANNED）；(3) 缺可信基分类（生成代码带 `_native` 公理的目标，冻结登记表中 result-states 4 条、prime-field 1 条、context-budget 8 条；`krepi/0.1/V00/T10`，队列 #91，PLANNED）。同步基线到同步任务开工才冻结时，实际再顺延的清单那时才定：由同步任务列出（`open.json` 的哪几项、各缺哪项门功能），负责人以登号的决定确认之后才改承接版本，不能只靠任务判据
+L296	形式化	ENG-FORMAL	任务行	kalyx/0.3/V00/T02	-	-	“钉住的 Charon、Aeneas 提取不了某个写法”（如含 dyn 的类型、搬入后的 binary64 代码）不算“krepi 工具未就位”：这个理由只指同步提交上未实现的门功能（门拒收的 `premises`、`exclude`、`models.json` 条目与未分类的 `_native`）。提取不了时先按可证明子集改写；规范没有覆盖的拒绝逐项交负责人决定；仍过不去的按 TS-07 停下，不自行记 OPEN。实例化 ADR 在再顺延的那项决定里写明这一读法
+L297	形式化	X6、X3、X5、ENG-FORMAL	任务行	kalyx/0.3/V03/T01;kalyx/0.3/V04/T02;kalyx/0.3/V04/T03;kalyx/0.3/V04/T04;kalyx/0.3/V05/T01	-	-	试提取：同步任务收口时（或 X6、X3、X5 搬运的第一批之后）对四个 binary64 目标、series summer 与 collection tree/text 各试提取一次，结论（能否提取、还产不产生 `_native` 公理、报错串是否仍要 utf8 模型、平台 cfg 对 Charon 有无影响）写进各 A3 行的 OPEN 预期。按冻结结构预计 binary64-eft 与 binary64-positive-normalization 可提取可登记，binary64-interval、binary64-double-double 提取预计可而登记被拒（模型与 `_native`）；钉住的工具能否提取搬进 kalyx 的代码没有人试过。提取不了的处置照 L296
+L298	规则与形式	ENG-FORMAL	任务行	kalyx/0.3/F07/T02;kalyx/0.3/V00/T00;kalyx/0.3/V06/T00	-	-	同步带入的豁免记录（`verification/waivers.json`，krepi 在照抄基线之后加入）是 VERIFIED 与 OPEN 之外的第三种状态：有效豁免所涉目标不要求通过，结论仍是 REJECTED、收据记 WAIVED。kalyx 的规则写进计划的组织原则并由门 4 的判据引用：`v0.3.0` 所指提交上豁免记录为空；加豁免的 PR 要负责人登号的决定（kalyx 的合并规则下负责人只批 ADR、命令入口契约与标签，加豁免的 PR 本可由会话自合并，是规则空缺）；豁免不是推迟 A3 的路，用了豁免即非 VERIFIED
+L299	形式化	ENG-FORMAL	任务行	kalyx/0.3/V00/T01	-	-	A2 规格行之间的串行锁（CD-23）来自 0.2 的判据写法：门 3 写“各行关闭时 `sorry` 与计划态为 0”，而收据的计划态计数是全库的，一行的规格 PR 先进 main 就使另一行的收口运行失败；krepi 只要求“阶段关闭时计划态为 0”。同步与分片门不改变这个计数，解锁要改判据。0.3 的共用判据照 krepi 写：行关闭时本行登记的陈述不为计划态，全库计划态为 0 只在阶段关闭时要求；规格与证明的会话因此可以并行，同时在途的数目不超过活动位数。行关闭用哪种收据口径（`--require-fresh` 要求全库计划态为 0）由同步任务核对，核对不过就退回串行并在队列中排定次序〔推断〕
+L300	规则与形式	ENG-FORMAL	ADR-0096	-	-	ADR-0096 决策 8	0.2 `V01/T00` 移交的“规格变异的工具化（目标全集 0.3 的 ENG-FORMAL A3 承接部分）”0.3 不承接：该工具在 krepi 目标全集 0.4「证明：规格测试与变异工具」，krepi main 仍靠人工变异；kalyx 只在实例化时同步，现在定不下哪一版能带入。实例化 PR 在目标全集“带入的条目”加一行，触发写“某版实例化时同步到的 krepi main 已含 Lean 侧规格变异工具”；同一提交把 TS:163 的例句“（如规格变异的工具化）”换成同步提交上已有的门功能（如分片与 `formal merge`）；实例化记录写明新落点
+L301	地基	X3	任务行	kalyx/0.3/F00/T04	-	-	0.2 `F01/T02` 移交的“数值证据的公开产生者（目标全集 0.3 的 X3）”：kalyx 共享结果契约现写没有入口产生数值证据；0.3 的近似入口返回 `Guarantee` 而不是 `Evidence`，冻结树的数值判号 `sign_at` 留在 0.6。X3 的设计写定 0.3 中给出数值证据的公开入口与触发测试，并同改契约那两句；没有这样的入口时，把这条移交改指首个产生者的版本与代码，在目标全集登记为例外
+L302	覆盖型	覆盖型义务	任务行	kalyx/0.3/F07/T00;kalyx/0.3/V05/T04	-	-	门 5 的覆盖核对写“留给 O6 纳入的状态为 N 项”（@ 实例化提交；0.2 的门写的是 0 项）：M5 流状态必列（TS:283 点名）；O-ENV 的会话环境（有序绑定与版本计数）、O-PRG 的用户函数与程序、会话作用域的假设逐项写列或不列及理由；REPL 历史在 0.3 不产生则写无。所列状态中的值有 X7 编码（L116、L243；Q11 选 A 时用户函数与迭代器除外，它们的编码到 O6 纳入时再定），快照格式不在 0.3（L091）
+L303	地基	X5	任务行	kalyx/0.3/F06/T01	-	-	filter 的谓词不是已决定的真值时，冻结树报 `Indeterminate`（iteration/mod.rs:796–800），而 kalyx 的 errors 契约把 `Indeterminate` 映射成结果状态 `MathState::Undecided`，filter 的一步却只能产出或跳过：X5 搬运任务写定这时的结果（请求得 `Undecided` 状态、报错或跳过），与 Boolean 并入 Truth 的决定（D21）一并定；冻结测试断言它 4 处，结果不同则登差异
+L304	地基	X5	任务行	kalyx/0.3/F03/T01;kalyx/0.3/F03/T02	-	-	Q08 选“数组、数据表与专门化不在 0.3 搬”时，留在 0.3 的文件仍引用它们与矩阵，搬运时逐处切掉并在 `PORTING.md` 写明：collection.rs 含 matrix 的 24 行、含 array 的 26 行、含 `Column` 或 `DataTable` 的 19 行；tree.rs 20、23 行；operation.rs 26、2 行（另含 matrix 6 行）；display.rs 17、4 行；literal.rs 45、0 行（另含 matrix 7 行）；graph.rs 15、5 行。切掉的 `Value` 变体与分支在 X5-VM 的种类对应表里登记去向
+L305	跨项目	R03、X7、M5、O-REPL	任务行	kalyx/0.3/F04/T00;kalyx/0.3/F06/T03;kalyx/0.3/F07/T01	-	-	依赖审计在 0.3 预留一条判据，无论 Q10 怎样答（第三方包的许可与来源、安全公告、传递依赖与 `unsafe` 面；落在第一个引入第三方包的任务）。并问 krepi 两件事：`krepi/0.1/F06/T01` D4 的“非测试代码”含不含依赖包里的 std 用法与工作区内单列的二进制 crate；kalyx 库新加的包会随 submodule 进入 krepi 的用户态 worker，要不要 krepi 同意。X7 摘要、M5 生成器、REPL 信号三类的候选都列进各自决策任务的候选表
+L306	遗留	X5	别处页面	-	实例化记录写“存储核算按新算法重写”的出处链；实现见 kalyx/0.3/F03/T01 D3、kalyx/0.3/F03/T03 D2、kalyx/0.3/F05/T00 D2；实例化记录同时写 kalyx 0.2 实根隔离的存储核算核对结论，不是增量核算时登记发现（CD-67 起）并列入待负责人决定	-	“存储核算按新算法重写”的出处链：负责人问题 OQ-5 与决定 14 所说的第四处原指根盒搜索（冻结 `src/nonlinear/certified_roots.rs` 每加一个节点调一次全树 `storage_cost`），ADR-0024 照录时记在 X5 名下；X5 自己的四处平方模式另有其事（L052）。门 2 的判据按 X5 的四处写；根盒搜索的增量核算在目标全集中没有查到落点，实例化时核对 kalyx 0.2 的实根隔离是否已按增量核算实现，没有就登记发现并请负责人定落点
+L307	规则与形式	全部	别处页面	-	台账一侧只改生效表一格（other_page_changes）	-	台账一侧只改生效表一格，别的不做：不再导入，不写台账事件，不动 `ledger` 分支，不写 `slots.set`（影子期以 git 为准，镜像在合并提交上经进度总览改读 0.3 页）；生效表与总览要同一提交，分两次落地时中间合并的 kalyx 0.3 记录不会补上重放。实例化之后 0.2 页上 34 行 OD-C 与 62 行已处置的发现离开台账投影，koine `C01/T01` 的 39 条导入候选离开比较，去向由 koine 一侧登记；实例化记录写一句并告知 koine
+L308	规则与形式	ENG-FORMAL	ADR-0096	-	-	ADR-0096 决策 1	追加同步的规则两处写法相反：ADR-0028 写“版本内追加同步是计划变更”（A28:60）与“由负责人决定是否追加一次同步（计划变更）”（A28:234），交付计划写“此后每版实例化时对照 krepi main 同步一次，版本内不再同步”（KP:170，KR:283 同句）；ADR-0028 自己写规则以 kalyx 交付计划为准（A28:19）。Q01 选开工记录冻结基线、之后靠追加同步带入新门功能时，实例化 PR 把 KP:170 改成与 A28:60 一致的说法（如“版本内不再同步，经计划变更追加的除外”）；KR:283 属 krepi 的页，告知 krepi 会话由它改
+L309	规则与形式	全部	ADR-0096	-	-	ADR-0096 决策 10	`plans/kalyx.md` 的两张表随实例化 PR 改，都是改负责人批过的表、在实例化 ADR 明列：(1) 地基搬运分类：KP:143 的搬运行加 `src/numerical.rs`、去掉 `result.rs`，KP:149 的“X3 求值框架”改为含冻结树 `result.rs` 的结果类型；Q08 选不搬数组等时 KP:145 拆成三行（collection.rs 与 tree、text、operation、display、iteration 在 0.3 的 X5；数组在 0.5 的 H4；数据表在 0.6 的 M1），literal 与 specialized 并入重新设计。(2) 验证分级：A1 行加 Guarantee 与可重现基本函数（D07），A3 行的名单与“达到的版本”按拆分与 0.3 的结局改写，X5 集合值、M5、O-ENV、O-PRG、REPL 没有行的按 kalyx 组件表补
+L310	规则与形式	全部	别处页面	-	实例化记录与 ADR 引用 koine 一侧三个号的写法	-	引用 koine 一侧三个号的写法：实例化记录与 ADR 写“koine 0.3 的 OD-D550、DD-363”并附回答文件路径与 SHA-256（L263）；这三个号（另一个是 DD-364）要等 koine 下一份记录 PR 合并才登上 koine 0.3 状态页，进合并队列前以最新的 main 核一次，已登上就改成链接，没登上不写成链接（门不查跨项目的号是否存在，但链到不存在的锚点会报错）
+L311	规则与形式	全部	任务行	kalyx/0.3/V00/T00;kalyx/0.3/V01/T02	-	-	koine 的 DD-364：导入器不读非 koine 项目的已关闭阶段页，kalyx 0.2 页上移回 OPEN 的行（CD-05、06、07、08、19、40，及随 Q07 移回的）进不了台账。承接它们的 0.3 任务行在判据或“不含”里写明发现号，免得工作丢失；这些行将来怎样进台账由 koine 登记并问负责人，kalyx 不自行处理
+L312	规则与形式	全部	别处页面	-	新状态页“下一步”的写法（写作一段）	-	新状态页“下一步”的写法：导言至多一句；每项写成“n. `<Task ID>`（活动，未开工）：本批判据待开工记录；剩余预算 …。”；最多 N+2 项；前 N 项要正好是算出来的活动位，否则报 `active-slot-mismatch`；N 不是 3 时才加“活动位数”一节。0.2 页的“下一步”只有一句话，不能当样板
+L313	规则与形式	全部	别处页面	-	新状态页发现登记的写法（写作一段）	-	新状态页的发现登记只认 7 列表头；日期在 2026-12-02 及以后的条目，“发现”一格以“（高）”或“（中）”开头，低级发现不登记；数据目录 README 不照抄 `progress/data/kalyx-0.2/README.md:5` 的转义说明；回答文件写齐键

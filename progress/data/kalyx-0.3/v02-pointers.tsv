@@ -1,0 +1,34 @@
+location	place	item	obligations	verdict	tasks	disposition
+plans/kalyx-0.2.md:10	阶段目标	五个 A3 目标…记 OPEN，承接目标全集 0.3	L176;L203	有	kalyx/0.3/F07/T02;kalyx/0.3/V00/T02;kalyx/0.3/V01/T00;kalyx/0.3/V01/T01;kalyx/0.3/V02/T01;kalyx/0.3/V02/T03;kalyx/0.3/V02/T05;kalyx/0.3/V06/T00	有：由所列任务承接
+plans/kalyx-0.2.md:30	门 13	OPEN 条目…承接目标全集 0.3	L203	有	kalyx/0.3/F07/T02;kalyx/0.3/V00/T02;kalyx/0.3/V06/T00	有：由所列任务承接
+plans/kalyx-0.2.md:32	门 15	随 X7 编码；0.3 的 X5 登记与 X7 编码待办	L243	有	kalyx/0.3/F03/T00;kalyx/0.3/F07/T00	有：由所列任务承接
+plans/kalyx-0.2.md:90	判据 CS	没有输入写法的…随 X7 编码	L243	有	kalyx/0.3/F03/T00;kalyx/0.3/F07/T00	有：由所列任务承接
+plans/kalyx-0.2.md:158	F00 需求	此后各版只取切片	L238	有	kalyx/0.3/F00/T01;kalyx/0.3/F07/T02	有：由所列任务承接
+plans/kalyx-0.2.md:162	F00/T00	依赖会话的命令形式的重放；切片重放	L119;L238	有	kalyx/0.3/F00/T01;kalyx/0.3/F05/T01;kalyx/0.3/F07/T02	有：由所列任务承接
+plans/kalyx-0.2.md:163	F00/T01	集合字面量与程序语法（核对与不含）	L160;L065	有	kalyx/0.3/F00/T03;kalyx/0.3/F03/T04;kalyx/0.3/F06/T00	有：由所列任务承接
+plans/kalyx-0.2.md:165	F00/T03	参数与行模式扩展、退出码表；值的登记与编码	L127;L243	有	kalyx/0.3/F03/T00;kalyx/0.3/F05/T02;kalyx/0.3/F05/T03;kalyx/0.3/F07/T00	有：由所列任务承接
+plans/kalyx-0.2.md:173	F01 需求	FUN-R07…随 A3 承接	L230	有	kalyx/0.3/V02/T04;kalyx/0.3/V02/T05	有：由所列任务承接
+plans/kalyx-0.2.md:178	F01/T01	数值与 binary64 入口槽；function-registry 的 A3 规格与精化；高精度随机点；声明的函数（O-PRG、0.5 的 A11）	L168;L176;L178;L169;L150;L152	偏	kalyx/0.3/F00/T03;kalyx/0.3/F02/T00;kalyx/0.3/F06/T00;kalyx/0.3/F06/T01;kalyx/0.3/V01/T00;kalyx/0.3/V01/T01;kalyx/0.3/V02/T00;kalyx/0.3/V02/T01;kalyx/0.3/V02/T02;kalyx/0.3/V02/T03;kalyx/0.3/V02/T04;kalyx/0.3/V02/T05	偏：O-PRG 的一半由所列任务承接；0.5 的 A11 一半写进 O-PRG 各行的“不含”（L150）
+plans/kalyx-0.2.md:179	F01/T02	`Guarantee`；数值证据的公开产生者（X3）；显式随机流（M5）	L040;L041;L112;L113;L301	缺 1	kalyx/0.3/F00/T00;kalyx/0.3/F00/T04;kalyx/0.3/F05/T06	缺的一项“数值证据的公开产生者”由 L301 承接：kalyx/0.3/F00/T04 D6 写定去向（取“0.3 没有产生者”时由该 ADR 的 PR 改指首个产生者的版本）
+plans/kalyx-0.2.md:181	F01/T04	会话作用域的 `assume`、`assumptions`	L118	有	kalyx/0.3/F05/T01	有：由所列任务承接
+plans/kalyx-0.2.md:189	F02 需求	`approx`	L042	有	kalyx/0.3/F02/T01;kalyx/0.3/F02/T02	有：由所列任务承接
+plans/kalyx-0.2.md:193	F02/T00	`approx` 与数值求值入口	L042	有	kalyx/0.3/F02/T01;kalyx/0.3/F02/T02	有：由所列任务承接
+plans/kalyx-0.2.md:194	F02/T01	会话作用域的 assume…与存储名形式	L118;L119	有	kalyx/0.3/F05/T01	有：由所列任务承接
+plans/kalyx-0.2.md:195	F02/T02	存储名操作数	L119	有	kalyx/0.3/F05/T01	有：由所列任务承接
+plans/kalyx-0.2.md:197	F02/T04	`series-coeff`	L119	有	kalyx/0.3/F05/T01	有：由所列任务承接
+plans/kalyx-0.2.md:198	F02/T05	高精度随机点；两类入口槽的填写；function-registry 的 A3 精化	L169;L168;L176	有	kalyx/0.3/F02/T00;kalyx/0.3/V01/T00;kalyx/0.3/V01/T01;kalyx/0.3/V02/T01;kalyx/0.3/V02/T03;kalyx/0.3/V02/T05	有：由所列任务承接
+plans/kalyx-0.2.md:238	F05 需求	`Guarantee`	L040	有	kalyx/0.3/F00/T00	有：由所列任务承接
+plans/kalyx-0.2.md:243	F05/T01	`Guarantee`	L040	有	kalyx/0.3/F00/T00	有：由所列任务承接
+plans/kalyx-0.2.md:255	F06/T00	存储名的 `refine` 形式	L119	有	kalyx/0.3/F05/T01	有：由所列任务承接
+plans/kalyx-0.2.md:258	F06/T03	数域元素的值编码（X7）	L243;L093	有	kalyx/0.3/F03/T00;kalyx/0.3/F04/T01;kalyx/0.3/F07/T00	有：由所列任务承接
+plans/kalyx-0.2.md:270	F07/T00	集合字面量（X5）	L065;L160	有	kalyx/0.3/F00/T03;kalyx/0.3/F03/T04;kalyx/0.3/F06/T00	有：由所列任务承接
+plans/kalyx-0.2.md:282	F08/T00	0.2 值种类的 X5 登记与 X7 编码；切片重放	L243;L238	有	kalyx/0.3/F00/T01;kalyx/0.3/F03/T00;kalyx/0.3/F07/T00;kalyx/0.3/F07/T02	有：由所列任务承接
+plans/kalyx-0.2.md:288	V00 导言	下一次同步在 0.3 实例化时	L181	有	kalyx/0.3/V00/T00	有：由所列任务承接
+plans/kalyx-0.2.md:292	V00 需求	A3 精化、分片门与下一次同步	L176;L180;L181	有	kalyx/0.3/V00/T00;kalyx/0.3/V00/T01;kalyx/0.3/V01/T00;kalyx/0.3/V01/T01;kalyx/0.3/V02/T01;kalyx/0.3/V02/T03;kalyx/0.3/V02/T05	有：由所列任务承接
+plans/kalyx-0.2.md:296	V00/T00	库模型差分、dyn 与 num-* 资格用例、依赖源码来源、下一次同步	L183;L184;L185;L181	有	kalyx/0.3/V00/T00;kalyx/0.3/V00/T01;kalyx/0.3/V00/T02;kalyx/0.3/V02/T02;kalyx/0.3/V02/T03	有：由所列任务承接
+plans/kalyx-0.2.md:297	V00/T01	dyn 资格用例与库模型差分	L184;L183	有	kalyx/0.3/V00/T02;kalyx/0.3/V02/T02;kalyx/0.3/V02/T03	有：由所列任务承接
+plans/kalyx-0.2.md:298	V00/T02	五个目标的 A3 精化与三份规格；A2-only 模块进棘轮；库模型差分	L176;L178;L186;L183	有	kalyx/0.3/V00/T00;kalyx/0.3/V00/T02;kalyx/0.3/V01/T00;kalyx/0.3/V01/T01;kalyx/0.3/V02/T00;kalyx/0.3/V02/T01;kalyx/0.3/V02/T02;kalyx/0.3/V02/T03;kalyx/0.3/V02/T04;kalyx/0.3/V02/T05	有：由所列任务承接
+plans/kalyx-0.2.md:310	V01/T00	规格变异的工具化；上下文与计费的规格	L223;L178;L300	缺 1	kalyx/0.3/V02/T00;kalyx/0.3/V02/T02;kalyx/0.3/V02/T04	“规格变异的工具化”0.3 不承接，改落点到目标全集“带入的条目”新加的一行（L300，ADR-0096 决策 8；L223 作废并入 L300）；“上下文与计费的规格”由所列任务承接
+plans/kalyx-0.2.md:322	V02/T00	prime-field 的 A3 精化	L176	有	kalyx/0.3/V01/T00;kalyx/0.3/V01/T01;kalyx/0.3/V02/T01;kalyx/0.3/V02/T03;kalyx/0.3/V02/T05	有：由所列任务承接
+plans/kalyx-0.2.md:331	V03 需求	monomial-orders 的 A3 记 OPEN，承接…	L176	有	kalyx/0.3/V01/T00;kalyx/0.3/V01/T01;kalyx/0.3/V02/T01;kalyx/0.3/V02/T03;kalyx/0.3/V02/T05	有：由所列任务承接
+plans/kalyx-0.2.md:335	V03/T00	monomial-orders 的 A3 精化	L176	有	kalyx/0.3/V01/T00;kalyx/0.3/V01/T01;kalyx/0.3/V02/T01;kalyx/0.3/V02/T03;kalyx/0.3/V02/T05	有：由所列任务承接
