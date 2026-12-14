@@ -80,7 +80,7 @@ export const SPEC_GATE_FROM: Day = '2026-12-08';
 /**
  * The pages not yet migrated and, for each, the types on it not yet migrated (the start record's D1
  * list, progress/data/koine-0.3/a00-t02-d1-pages.tsv, 41 pages with its `types` column, less the
- * pages migrated since: 34 pages): those tables are judged by header and cells per row only, the
+ * pages migrated since: 33 pages): those tables are judged by header and cells per row only, the
  * other tables of the page in full. Each batch of koine/0.3/C00/T00–T04 removes the pages it
  * migrates, in the same pull request (koine/0.3/C00/T00 batch 2: plans/koine-0.3.md and
  * progress/README.md; batch 3: plans/koine-target-scope.md; koine/0.3/C00/T01 batch 2:

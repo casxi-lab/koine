@@ -73,13 +73,13 @@ describe('where the spec places its types', () => {
     expect(typesOn('archive/plans/archive/kyma-0.1.md', r)).toEqual([]);
   });
 
-  it('knows the pages of closed stages from the overview, and the 34 pages not yet migrated with their types', () => {
+  it('knows the pages of closed stages from the overview, and the 33 pages not yet migrated with their types', () => {
     expect(closedStage('progress/projects/koine-0.2.md', r.currentStatus)).toBe(true);
     expect(closedStage('plans/koine-0.2.md', r.currentStatus)).toBe(true);
     expect(closedStage('plans/koine-0.3.md', r.currentStatus)).toBe(false);
     expect(closedStage('plans/krepi-0.1-f00.md', r.currentStatus)).toBe(false);
     expect(closedStage('plans/kalyx-0.1.md', r.currentStatus)).toBe(false); // no current page named for kalyx here
-    expect(UNMIGRATED_PAGES.size).toBe(34);
+    expect(UNMIGRATED_PAGES.size).toBe(33);
     expect([...UNMIGRATED_PAGES.keys()].filter(p => p.startsWith('plans/krepi-0.1-'))).toHaveLength(19);
     // koine/0.3/C00/T00 batch 2 migrated koine's plan page and the overview, batch 3 its target scope;
     // koine/0.3/C00/T01 batch 2 kalyx's 0.2 plan page, batch 3 its target scope; koine/0.3/C00/T02 batch 2
