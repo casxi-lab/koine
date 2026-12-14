@@ -1,0 +1,385 @@
+list	no	criterion	subject	field	class	disposition	written	location	note
+difflist	1	D2	progress/history/kyto/2026-11-10-reinstantiation.md	prs	b	none	-	progress/history/kyto/2026-11-10-reinstantiation.md:7	批 1 不动；main 上只移行
+difflist	2	D2	progress/history/kyto/2026-11-10-reinstantiation.md	baseline	a	backfill	-	-	批 1 回填；main 上不再列出
+difflist	3	D2	progress/history/kyto/2026-11-11-e00-owner-pause.md	task	b	none	-	progress/history/kyto/2026-11-11-e00-owner-pause.md:5	批 1 不动；main 上相同
+difflist	4	D2	progress/history/kyto/2026-11-11-e00-owner-pause.md	baseline	b	none	-	progress/history/kyto/2026-11-11-e00-owner-pause.md:5	批 1 不动；main 上相同
+difflist	5	D2	progress/history/kyto/2026-11-11-form-platform-plan-change.md	baseline	a	backfill	-	-	批 1 回填；main 上不再列出
+difflist	6	D2	progress/history/kyto/2026-11-11-h01-first-segment-plan-change.md	baseline	a	backfill	-	-	批 1 回填；main 上不再列出
+difflist	7	D2	progress/history/kyto/2026-11-11-hil-receipt-plan-change.md	baseline	a	backfill	-	-	批 1 回填；main 上不再列出
+difflist	8	D2	progress/history/kyto/2026-11-11-long-term-plan.md	kind	b	none	-	progress/history/kyto/2026-11-11-long-term-plan.md:2	批 1 不动；main 上相同
+difflist	9	D2	progress/history/kyto/2026-11-11-long-term-plan.md	date	c	header-right	-	progress/history/kyto/2026-11-11-long-term-plan.md:3	批 1 判头对；main 上相同
+difflist	10	D2	progress/history/kyto/2026-11-11-long-term-plan.md	baseline	a	backfill	-	-	批 1 回填；main 上不再列出
+difflist	11	D2	progress/history/kyto/2026-11-11-m00-t01-owner-pause.md	task	b	none	-	progress/history/kyto/2026-11-11-m00-t01-owner-pause.md:5	批 1 不动；main 上相同
+difflist	12	D2	progress/history/kyto/2026-11-11-m00-t01-owner-pause.md	baseline	b	none	-	progress/history/kyto/2026-11-11-m00-t01-owner-pause.md:5	批 1 不动；main 上相同
+difflist	13	D2	progress/history/kyto/2026-11-12-h00-t00-start.md	prs	b	none	-	progress/history/kyto/2026-11-12-h00-t00-start.md:10	批 1 不动；main 上只移行
+difflist	14	D2	progress/history/kyto/2026-11-13-h00-t00-batch1.md	date	c	header-right	-	progress/history/kyto/2026-11-13-h00-t00-batch1.md:3	批 1 判头对；main 上相同
+difflist	15	D2	progress/history/kyto/2026-11-13-h00-t00-batch1.md	artifacts	b	none	-	progress/history/kyto/2026-11-13-h00-t00-batch1.md:9	批 1 不动；main 上相同
+difflist	16	D2	progress/history/kyto/2026-11-13-h00-t00-batch2.md	artifacts	c	header-right	-	progress/history/kyto/2026-11-13-h00-t00-batch2.md:9	批 1 判头对；main 上相同
+difflist	17	D2	progress/history/kyto/2026-11-13-h00-t00-batch3.md	artifacts	c	header-right	-	progress/history/kyto/2026-11-13-h00-t00-batch3.md:9	批 1 判头对；main 上相同
+difflist	18	D2	progress/history/kyto/2026-11-13-h00-t00-close.md	artifacts	c	header-right	-	progress/history/kyto/2026-11-13-h00-t00-close.md:10	批 1 判头对；main 上相同
+difflist	19	D2	progress/history/kyto/2026-11-13-h00-t01-batch1.md	artifacts	c	header-right	-	progress/history/kyto/2026-11-13-h00-t01-batch1.md:10	批 1 判头对；main 上相同
+difflist	20	D2	progress/history/kyto/2026-11-13-h00-t01-batch2.md	artifacts	c	header-right	-	progress/history/kyto/2026-11-13-h00-t01-batch2.md:9	批 1 判头对；main 上相同
+difflist	21	D2	progress/history/kyto/2026-11-13-h00-t01-close.md	artifacts	c	header-right	-	progress/history/kyto/2026-11-13-h00-t01-close.md:10	批 1 判头对；main 上相同
+difflist	22	D2	progress/history/kyto/2026-11-13-h00-t01-start.md	prs	b	none	-	progress/history/kyto/2026-11-13-h00-t01-start.md:10	批 1 不动；main 上只移行
+difflist	23	D2	progress/history/kyto/2026-11-13-h00-t01-start.md	artifacts	c	header-right	-	progress/history/kyto/2026-11-13-h00-t01-start.md:6	批 1 判头对；main 上相同
+difflist	24	D2	progress/history/kyto/2026-11-13-h00-t02-receipt-reading-plan-change.md	task	a	backfill	-	-	批 1 回填；main 上不再列出
+difflist	25	D2	progress/history/kyto/2026-11-13-h00-t02-receipt-reading-plan-change.md	baseline	a	backfill	-	-	批 1 回填；main 上不再列出
+difflist	26	D2	progress/history/kyto/2026-11-13-h00-t02-start.md	prs	b	none	-	progress/history/kyto/2026-11-13-h00-t02-start.md:9	批 1 不动；main 上只移行
+difflist	27	D2	progress/history/kyto/2026-11-13-h00-t02-start.md	artifacts	c	header-right	-	progress/history/kyto/2026-11-13-h00-t02-start.md:6	批 1 判头对；main 上相同
+difflist	28	D2	progress/history/kyto/2026-11-14-e00-t00-start.md	prs	b	none	-	progress/history/kyto/2026-11-14-e00-t00-start.md:7	批 1 不动；main 上相同
+difflist	29	D2	progress/history/kyto/2026-11-14-e00-t00-start.md	artifacts	c	header-right	-	progress/history/kyto/2026-11-14-e00-t00-start.md:6	批 1 判头对；main 上相同
+difflist	30	D2	progress/history/kyto/2026-11-14-e00-t00-stop.md	prs	c	header-right	-	progress/history/kyto/2026-11-14-e00-t00-stop.md:7	批 1 判头对；main 上相同
+difflist	31	D2	progress/history/kyto/2026-11-14-e00-t00-stop.md	budget_used	a	backfill	-	-	批 1 回填；main 上不再列出
+difflist	32	D2	progress/history/kyto/2026-11-14-e00-t01-start.md	prs	b	none	-	progress/history/kyto/2026-11-14-e00-t01-start.md:7	批 1 不动；main 上相同
+difflist	33	D2	progress/history/kyto/2026-11-14-e00-t01-start.md	artifacts	c	header-right	-	progress/history/kyto/2026-11-14-e00-t01-start.md:6	批 1 判头对；main 上相同
+difflist	34	D2	progress/history/kyto/2026-11-14-e00-t01-start.md	findings	b	none	-	progress/history/kyto/2026-11-14-e00-t01-start.md:7	批 1 不动；main 上相同
+difflist	35	D2	progress/history/kyto/2026-11-14-h00-t02-batch2.md	artifacts	c	header-right	-	progress/history/kyto/2026-11-14-h00-t02-batch2.md:9	批 1 判头对；main 上相同
+difflist	36	D2	progress/history/kyto/2026-11-14-h00-t02-meter-order.md	task	b	none	-	progress/history/kyto/2026-11-14-h00-t02-meter-order.md:6	批 1 不动；main 上相同
+difflist	37	D2	progress/history/kyto/2026-11-14-h00-t02-meter-order.md	sample	c	header-right	-	progress/history/kyto/2026-11-14-h00-t02-meter-order.md:4	批 1 判头对；main 上相同
+difflist	38	D2	progress/history/kyto/2026-11-15-e00-t01-stop.md	prs	c	header-right	-	progress/history/kyto/2026-11-15-e00-t01-stop.md:7	批 1 判头对；main 上相同
+difflist	39	D2	progress/history/kyto/2026-11-15-e00-t01-stop.md	budget_used	a	backfill	-	-	批 1 回填；main 上不再列出
+difflist	40	D2	progress/history/kyto/2026-11-15-e00-t02-start.md	prs	b	none	-	progress/history/kyto/2026-11-15-e00-t02-start.md:7	批 1 不动；main 上相同
+difflist	41	D2	progress/history/kyto/2026-11-15-e00-t02-start.md	artifacts	c	header-right	-	progress/history/kyto/2026-11-15-e00-t02-start.md:6	批 1 判头对；main 上相同
+difflist	42	D2	progress/history/kyto/2026-11-15-e00-t02-stop.md	prs	c	header-right	-	progress/history/kyto/2026-11-15-e00-t02-stop.md:7	批 1 判头对；main 上相同
+difflist	43	D2	progress/history/kyto/2026-11-15-e00-t02-stop.md	budget_used	a	backfill	-	-	批 1 回填；main 上不再列出
+difflist	44	D2	progress/history/kyto/2026-11-15-h00-t02-stop.md	budget_used	b	none	-	progress/history/kyto/2026-11-15-h00-t02-stop.md:7	批 1 不动；main 上相同
+difflist	45	D2	progress/history/kyto/2026-11-15-m00-t00-batch1.md	prs	c	header-right	-	progress/history/kyto/2026-11-15-m00-t00-batch1.md:7	批 1 判头对；main 上相同
+difflist	46	D2	progress/history/kyto/2026-11-15-m00-t00-batch1.md	budget_used	b	none	-	progress/history/kyto/2026-11-15-m00-t00-batch1.md:10	批 1 不动；main 上相同
+difflist	47	D2	progress/history/kyto/2026-11-15-m00-t00-batch2.md	prs	c	header-right	-	progress/history/kyto/2026-11-15-m00-t00-batch2.md:7	批 1 判头对；main 上相同
+difflist	48	D2	progress/history/kyto/2026-11-15-m00-t00-batch2.md	budget_used	b	none	-	progress/history/kyto/2026-11-15-m00-t00-batch2.md:10	批 1 不动；main 上相同
+difflist	49	D2	progress/history/kyto/2026-11-15-m00-t00-close.md	batch	c	header-right	-	progress/history/kyto/2026-11-15-m00-t00-close.md:5	批 1 判头对；main 上相同
+difflist	50	D2	progress/history/kyto/2026-11-15-m00-t00-close.md	resolves	b	none	-	progress/history/kyto/2026-11-15-m00-t00-close.md:11	批 1 不动；main 上相同
+difflist	51	D2	progress/history/kyto/2026-11-15-m00-t00-decision.md	prs	b	none	-	progress/history/kyto/2026-11-15-m00-t00-decision.md:11	批 1 不动；main 上只移行
+difflist	52	D2	progress/history/kyto/2026-11-15-m00-t00-decision.md	baseline	a	backfill	-	-	批 1 回填；main 上不再列出
+difflist	53	D2	progress/history/kyto/2026-11-15-m00-t00-decision.md	budget_used	b	none	-	progress/history/kyto/2026-11-15-m00-t00-decision.md:11	批 1 不动；main 上只移行
+difflist	54	D2	progress/history/kyto/2026-11-15-m00-t00-runner-plan-change.md	task	a	backfill	-	-	批 1 回填；main 上不再列出
+difflist	55	D2	progress/history/kyto/2026-11-15-m00-t00-runner-plan-change.md	prs	b	none	-	progress/history/kyto/2026-11-15-m00-t00-runner-plan-change.md:11	批 1 不动；main 上只移行
+difflist	56	D2	progress/history/kyto/2026-11-15-m00-t00-runner-plan-change.md	baseline	a	backfill	-	-	批 1 回填；main 上不再列出
+difflist	57	D2	progress/history/kyto/2026-11-15-m00-t00-start.md	prs	b	none	-	progress/history/kyto/2026-11-15-m00-t00-start.md:9	批 1 不动；main 上只移行
+difflist	58	D2	progress/history/kyto/2026-11-15-m00-t00-start.md	artifacts	c	header-right	-	progress/history/kyto/2026-11-15-m00-t00-start.md:6	批 1 判头对；main 上相同
+difflist	59	D2	progress/history/kyto/2026-11-16-scope-plan-change.md	task	a	backfill	-	-	批 1 回填；main 上不再列出
+difflist	60	D2	progress/history/kyto/2026-11-16-scope-plan-change.md	prs	b	none	-	progress/history/kyto/2026-11-16-scope-plan-change.md:11	批 1 不动；main 上只移行
+difflist	61	D2	progress/history/kyto/2026-11-16-scope-plan-change.md	baseline	a	backfill	-	-	批 1 回填；main 上不再列出
+difflist	62	D2	progress/history/kyto/2026-11-16-scope-plan-change.md	artifacts	c	header-right	-	progress/history/kyto/2026-11-16-scope-plan-change.md:7	批 1 判头对；main 上只移行
+difflist	63	D2	progress/history/kyto/2026-11-17-krepi-renumber-plan-change.md	baseline	a	backfill	-	-	批 1 回填；main 上不再列出
+difflist	64	D2	progress/history/kyto/2026-11-18-e00-t03-start.md	prs	b	none	-	progress/history/kyto/2026-11-18-e00-t03-start.md:7	批 1 不动；main 上相同
+difflist	65	D2	progress/history/kyto/2026-11-18-e00-t03-start.md	artifacts	c	header-right	-	progress/history/kyto/2026-11-18-e00-t03-start.md:6	批 1 判头对；main 上相同
+difflist	66	D2	progress/history/kyto/2026-11-18-e00-t03-start.md	resolves	b	none	-	progress/history/kyto/2026-11-18-e00-t03-start.md:7	批 1 不动；main 上相同
+difflist	67	D2	progress/history/kyto/2026-11-18-e00-t03-stop.md	prs	c	header-right	-	progress/history/kyto/2026-11-18-e00-t03-stop.md:7	批 1 判头对；main 上相同
+difflist	68	D2	progress/history/kyto/2026-11-18-e00-t03-stop.md	budget_used	a	backfill	-	-	批 1 回填；main 上不再列出
+difflist	69	D2	progress/history/kyto/2026-11-18-e00-t04-md25-plan-change.md	task	a	backfill	-	-	批 1 回填；main 上不再列出
+difflist	70	D2	progress/history/kyto/2026-11-18-e00-t04-md25-plan-change.md	prs	b	none	-	progress/history/kyto/2026-11-18-e00-t04-md25-plan-change.md:11	批 1 不动；main 上只移行
+difflist	71	D2	progress/history/kyto/2026-11-18-e00-t04-md25-plan-change.md	baseline	a	backfill	-	-	批 1 回填；main 上不再列出
+difflist	72	D2	progress/history/kyto/2026-11-18-e00-t04-start.md	prs	b	none	-	progress/history/kyto/2026-11-18-e00-t04-start.md:7	批 1 不动；main 上相同
+difflist	73	D2	progress/history/kyto/2026-11-18-e00-t04-start.md	artifacts	c	header-right	-	progress/history/kyto/2026-11-18-e00-t04-start.md:6	批 1 判头对；main 上相同
+difflist	74	D2	progress/history/kyto/2026-11-18-e00-t04-start.md	resolves	b	none	-	progress/history/kyto/2026-11-18-e00-t04-start.md:7	批 1 不动；main 上相同
+difflist	75	D2	progress/history/kyto/2026-11-18-e00-t04-stop.md	prs	c	header-right	-	progress/history/kyto/2026-11-18-e00-t04-stop.md:7	批 1 判头对；main 上相同
+difflist	76	D2	progress/history/kyto/2026-11-18-e00-t04-stop.md	budget_used	a	backfill	-	-	批 1 回填；main 上不再列出
+difflist	77	D2	progress/history/kyto/2026-11-18-h00-t02-meter-arrival.md	task	b	none	-	progress/history/kyto/2026-11-18-h00-t02-meter-arrival.md:6	批 1 不动；main 上相同
+difflist	78	D2	progress/history/kyto/2026-11-18-h00-t02-meter-arrival.md	sample	c	header-right	-	progress/history/kyto/2026-11-18-h00-t02-meter-arrival.md:4	批 1 判头对；main 上相同
+difflist	79	D2	progress/history/kyto/2026-11-18-h00-t02-meter-unboxing.md	task	b	none	-	progress/history/kyto/2026-11-18-h00-t02-meter-unboxing.md:6	批 1 不动；main 上相同
+difflist	80	D2	progress/history/kyto/2026-11-18-h00-t02-meter-unboxing.md	sample	c	header-right	-	progress/history/kyto/2026-11-18-h00-t02-meter-unboxing.md:4	批 1 判头对；main 上相同
+difflist	81	D2	progress/history/kyto/2026-11-19-e00-t02-pouch-plan-change.md	task	a	backfill	-	-	批 1 回填；main 上不再列出
+difflist	82	D2	progress/history/kyto/2026-11-19-e00-t02-pouch-plan-change.md	prs	b	none	-	progress/history/kyto/2026-11-19-e00-t02-pouch-plan-change.md:9	批 1 不动；main 上只移行
+difflist	83	D2	progress/history/kyto/2026-11-19-e00-t02-pouch-plan-change.md	baseline	a	backfill	-	-	批 1 回填；main 上不再列出
+difflist	84	D2	progress/history/kyto/2026-11-19-m00-t01-start.md	artifacts	c	header-right	-	progress/history/kyto/2026-11-19-m00-t01-start.md:6	批 1 判头对；main 上相同
+difflist	85	D2	progress/history/kyto/2026-11-19-m00-t01-stop.md	budget_used	a	backfill	-	-	批 1 回填；main 上不再列出
+difflist	86	D2	progress/history/kyto/2026-11-21-h00-t02-close.md	budget_used	b	none	-	progress/history/kyto/2026-11-21-h00-t02-close.md:12	批 1 不动；main 上相同
+difflist	87	D2	progress/history/kyto/2026-11-21-h00-t03-close.md	prs	b	none	-	progress/history/kyto/2026-11-21-h00-t03-close.md:9	批 1 不动；main 上相同
+difflist	88	D2	progress/history/kyto/2026-11-21-h00-t03-start.md	prs	b	none	-	progress/history/kyto/2026-11-21-h00-t03-start.md:31	批 1 不动；main 上只移行
+difflist	89	D2	progress/history/kyto/2026-11-21-h00-t03-start.md	artifacts	c	header-right	-	progress/history/kyto/2026-11-21-h00-t03-start.md:6	批 1 判头对；main 上相同
+difflist	90	D2	progress/history/kyto/2026-11-22-e00-t00-batch2.md	artifacts	c	header-right	-	progress/history/kyto/2026-11-22-e00-t00-batch2.md:10	批 1 判头对；main 上只移行
+difflist	91	D2	progress/history/kyto/2026-11-22-e00-t00-batch2.md	budget_used	a	backfill	-	-	批 1 回填；main 上不再列出
+difflist	92	D2	progress/history/kyto/2026-11-22-e00-t02-stop.md	prs	c	header-right	-	progress/history/kyto/2026-11-22-e00-t02-stop.md:7	批 1 判头对；main 上相同
+difflist	93	D2	progress/history/kyto/2026-11-22-e00-t02-stop.md	budget_used	a	backfill	-	-	批 1 回填；main 上不再列出
+difflist	94	D2	progress/history/kyto/2026-11-22-landscape-7in-plan-change.md	task	a	backfill	-	-	批 1 回填；main 上不再列出
+difflist	95	D2	progress/history/kyto/2026-11-22-landscape-7in-plan-change.md	prs	b	none	-	progress/history/kyto/2026-11-22-landscape-7in-plan-change.md:8	批 1 不动；main 上只移行
+difflist	96	D2	progress/history/kyto/2026-11-22-landscape-7in-plan-change.md	baseline	a	backfill	-	-	批 1 回填；main 上不再列出
+difflist	97	D2	progress/history/kyto/2026-11-22-m00-t01-batch1.md	artifacts	c	header-right	-	progress/history/kyto/2026-11-22-m00-t01-batch1.md:10	批 1 判头对；main 上只移行
+difflist	98	D2	progress/history/kyto/2026-11-22-m00-t01-batch1.md	budget_used	a	backfill	-	-	批 1 回填；main 上不再列出
+difflist	99	D2	progress/history/kyto/2026-11-23-landscape-redo-plan-change.md	task	a	backfill	-	-	批 1 回填；main 上不再列出
+difflist	100	D2	progress/history/kyto/2026-11-23-landscape-redo-plan-change.md	prs	b	none	-	progress/history/kyto/2026-11-23-landscape-redo-plan-change.md:11	批 1 不动；main 上只移行
+difflist	101	D2	progress/history/kyto/2026-11-23-landscape-redo-plan-change.md	baseline	a	backfill	-	-	批 1 回填；main 上不再列出
+difflist	102	D2	progress/history/kyto/2026-11-23-m00-t01-stop.md	budget_used	a	backfill	-	-	批 1 回填；main 上不再列出
+difflist	103	D2	progress/history/kyto/2026-11-23-supplement2-count-plan-change.md	task	a	backfill	-	-	批 1 回填；main 上不再列出
+difflist	104	D2	progress/history/kyto/2026-11-23-supplement2-count-plan-change.md	prs	b	none	-	progress/history/kyto/2026-11-23-supplement2-count-plan-change.md:8	批 1 不动；main 上只移行
+difflist	105	D2	progress/history/kyto/2026-11-23-supplement2-count-plan-change.md	baseline	a	backfill	-	-	批 1 回填；main 上不再列出
+difflist	106	D2	progress/history/kyto/2026-11-28-koine-g00-t02-reply.md	prs	b	none	-	progress/history/kyto/2026-11-28-koine-g00-t02-reply.md:4	批 1 不动；main 上相同
+difflist	107	D2	progress/history/kyto/2026-12-02-e00-t00-stop.md	prs	c	header-right	-	progress/history/kyto/2026-12-02-e00-t00-stop.md:7	批 1 判头对；main 上相同
+difflist	108	D2	progress/history/kyto/2026-12-02-e00-t00-stop.md	artifacts	c	header-right	-	progress/history/kyto/2026-12-02-e00-t00-stop.md:10	批 1 判头对；main 上只移行
+difflist	109	D2	progress/history/kyto/2026-12-02-e00-t00-stop.md	budget_used	a	backfill	-	-	批 1 回填；main 上不再列出
+difflist	110	D2	progress/history/kyto/2026-12-08-md20-md38-backfill.md	kind	b	none	-	progress/history/kyto/2026-12-08-md20-md38-backfill.md:2	批 1 不动；main 上相同
+difflist	111	D2	progress/history/kyto/2026-12-08-md20-md38-backfill.md	prs	c	header-right	-	progress/history/kyto/2026-12-08-md20-md38-backfill.md:5	批 1 判头对；main 上相同
+difflist	112	D2	progress/history/kyto/2026-12-10-e00-t01-stop.md	prs	c	header-right	-	progress/history/kyto/2026-12-10-e00-t01-stop.md:8	批 1 判头对；main 上相同
+difflist	113	D2	progress/history/kyto/2026-12-10-e00-t01-stop.md	artifacts	c	header-right	-	progress/history/kyto/2026-12-10-e00-t01-stop.md:12	批 1 判头对；main 上相同
+difflist	114	D2	progress/history/kyto/2026-11-11-hil-receipt-plan-change.md	absorbs	a	backfill	-	-	批 1 回填；main 上不再列出
+difflist	115	D2	progress/history/kyto/2026-11-12-h00-t00-start.md	absorbs	a	backfill	-	-	批 1 回填；main 上不再列出
+difflist	116	D2	progress/history/kyto/2026-11-13-h00-t01-start.md	absorbs	a	backfill	-	-	批 1 回填；main 上不再列出
+difflist	117	D2	progress/history/kyto/2026-11-13-h00-t02-receipt-reading-plan-change.md	absorbs	a	backfill	-	-	批 1 回填；main 上不再列出
+difflist	118	D2	progress/history/kyto/2026-11-13-h00-t02-start.md	absorbs	a	backfill	-	-	批 1 回填；main 上不再列出
+difflist	119	D2	progress/history/kyto/2026-11-15-m00-t00-start.md	absorbs	a	backfill	-	-	批 1 回填；main 上不再列出
+difflist	120	D2	progress/history/kyto/2026-11-16-scope-plan-change.md	absorbs	a	backfill	-	-	批 1 回填；main 上不再列出
+difflist	121	D2	progress/history/kyto/2026-11-18-e00-t04-md25-plan-change.md	absorbs	a	backfill	-	-	批 1 回填；main 上不再列出
+difflist	122	D2	progress/history/kyto/2026-11-21-h00-t03-start.md	absorbs	a	backfill	-	-	批 1 回填；main 上不再列出
+difflist	123	D4	docs/proposals/kyto-cad-tools.md	decided_by	c	header-right	-	docs/proposals/kyto-cad-tools.md:7	批 2 判头对（kyto 答复）；main 上相同
+difflist	124	D4	docs/proposals/kyto-power.md	decided_by	c	header-right	-	docs/proposals/kyto-power.md:7	批 2 判头对（kyto 答复）；main 上相同
+difflist	125	D4	docs/proposals/kyto-prototype-budget.md	decided_by	c	header-right	-	docs/proposals/kyto-prototype-budget.md:4	批 2 判头对（kyto 答复）；main 上相同
+difflist	126	D3	kyto/0.1/H00/T00	预算	a	written	-	-	批 2 照写；main 上不再列出
+difflist	127	D3	kyto/0.1/H00/T01	预算	a	written	-	-	批 2 照写；main 上不再列出
+difflist	128	D3	kyto/0.1/H00/T02	预算	a	written	-	-	批 2 照写；main 上不再列出
+difflist	129	D3	kyto/0.1/H00/T03	预算	a	written	-	-	批 2 照写；main 上不再列出
+difflist	130	D3	kyto/0.1/H01/T00	预算	a	written	-	-	批 2 照写；main 上不再列出
+difflist	131	D3	kyto/0.1/H01/T01	预算	a	written	-	-	批 2 照写；main 上不再列出
+difflist	132	D3	kyto/0.1/E00/T00	预算	a	written	-	-	批 2 照写；main 上不再列出
+difflist	133	D3	kyto/0.1/E00/T01	预算	a	written	-	-	批 2 照写；main 上不再列出
+difflist	134	D3	kyto/0.1/E00/T02	预算	a	written	-	-	批 2 照写；main 上不再列出
+difflist	135	D3	kyto/0.1/E00/T03	预算	a	written	-	-	批 2 照写；main 上不再列出
+difflist	136	D3	kyto/0.1/E00/T04	预算	a	written	-	-	批 2 照写；main 上不再列出
+difflist	137	D3	kyto/0.1/M00/T00	预算	a	written	-	-	批 2 照写；main 上不再列出
+difflist	138	D3	kyto/0.1/M00/T01	预算	a	written	-	-	批 2 照写；main 上不再列出
+difflist	139	D3	kyto/0.1/M00/T02	预算	a	written	-	-	批 2 照写；main 上不再列出
+difflist	140	D3	kyto@0.1 P0	P 项	a	written	-	-	批 2 照写；main 上不再列出
+difflist	141	D3	kyto@0.1 P1	P 项	a	written	-	-	批 2 照写；main 上不再列出
+difflist	142	D3	kyto/0.1/E00/T00#D5	前提	b	written	-	plans/kyto-0.1.md:58	批 2 照写四列（b-prereq，旧读法读不出新格）；main 上相同
+difflist	143	D3	kyto/0.1/E00/T01#D5	前提	b	written	-	plans/kyto-0.1.md:59	批 2 照写四列（b-prereq，旧读法读不出新格）；main 上相同
+difflist	144	D3	kyto/0.1/E00/T02#D5	前提	b	written	-	plans/kyto-0.1.md:62	批 2 照写四列（b-prereq，旧读法读不出新格）；main 上相同
+difflist	145	D3	kyto/0.1/E00/T03#D5	前提	b	written	-	plans/kyto-0.1.md:60	批 2 照写四列（b-prereq，旧读法读不出新格）；main 上相同
+difflist	146	D3	kyto/0.1/E00/T04#D5	前提	b	written	-	plans/kyto-0.1.md:61	批 2 照写四列（b-prereq，旧读法读不出新格）；main 上相同
+difflist	147	D3	kyto/0.1/M00/T01#D1	前提	b	written	-	plans/kyto-0.1.md:63	批 2 照写四列（b-prereq，旧读法读不出新格）；main 上相同
+difflist	148	D3	kyto/0.1/M00/T02#D1	前提	b	written	-	plans/kyto-0.1.md:64	批 2 照写四列（b-prereq，旧读法读不出新格）；main 上相同
+difflist	149	D4	scope:kyto:器件比较与选型	版本	a	written	-	-	批 3 写入三格；main 上不再列出
+difflist	150	D4	scope:kyto:器件比较与选型	实例化编号	a	written	-	-	批 3 写入三格；main 上不再列出
+difflist	151	D4	scope:kyto:器件比较与选型	代码	b	none	-	plans/kyto-target-scope.md:96	批 3 不动；main 上只少“the page is not migrated yet”一句（批 3 删去常量）
+difflist	152	D4	scope:kyto:器件比较与选型	状态	a	written	-	-	批 3 写入三格；main 上不再列出
+difflist	153	D4	scope:kyto:样件验收	版本	a	written	-	-	批 3 写入三格；main 上不再列出
+difflist	154	D4	scope:kyto:样件验收	代码	b	none	-	plans/kyto-target-scope.md:97	批 3 不动；main 上只少“the page is not migrated yet”一句（批 3 删去常量）
+difflist	155	D4	scope:kyto:屏幕与键盘模块原型	版本	a	written	-	-	批 3 写入三格；main 上不再列出
+difflist	156	D4	scope:kyto:屏幕与键盘模块原型	代码	b	none	-	plans/kyto-target-scope.md:98	批 3 不动；main 上只少“the page is not migrated yet”一句（批 3 删去常量）
+difflist	157	D4	scope:kyto:电源原型与测量	版本	a	written	-	-	批 3 写入三格；main 上不再列出
+difflist	158	D4	scope:kyto:电源原型与测量	代码	b	none	-	plans/kyto-target-scope.md:99	批 3 不动；main 上只少“the page is not migrated yet”一句（批 3 删去常量）
+difflist	159	D4	scope:kyto:CM5 核心与起步载板	版本	a	written	-	-	批 3 写入三格；main 上不再列出
+difflist	160	D4	scope:kyto:CM5 核心与起步载板	代码	b	none	-	plans/kyto-target-scope.md:100	批 3 不动；main 上只少“the page is not migrated yet”一句（批 3 删去常量）
+difflist	161	D4	scope:kyto:CM5 载板首版	版本	a	written	-	-	批 3 写入三格；main 上不再列出
+difflist	162	D4	scope:kyto:CM5 载板首版	代码	b	none	-	plans/kyto-target-scope.md:101	批 3 不动；main 上只少“the page is not migrated yet”一句（批 3 删去常量）
+difflist	163	D4	scope:kyto:调试与扩展接口	版本	a	written	-	-	批 3 写入三格；main 上不再列出
+difflist	164	D4	scope:kyto:调试与扩展接口	代码	b	none	-	plans/kyto-target-scope.md:102	批 3 不动；main 上只少“the page is not migrated yet”一句（批 3 删去常量）
+difflist	165	D4	scope:kyto:采集与扩展器件	版本	a	written	-	-	批 3 写入三格；main 上不再列出
+difflist	166	D4	scope:kyto:采集与扩展器件	代码	b	none	-	plans/kyto-target-scope.md:103	批 3 不动；main 上只少“the page is not migrated yet”一句（批 3 删去常量）
+difflist	167	D4	scope:kyto:连接方式硬件	版本	a	written	-	-	批 3 写入三格；main 上不再列出
+difflist	168	D4	scope:kyto:连接方式硬件	代码	b	none	-	plans/kyto-target-scope.md:104	批 3 不动；main 上只少“the page is not migrated yet”一句（批 3 删去常量）
+difflist	169	D4	scope:kyto:工具与结构草模	版本	a	written	-	-	批 3 写入三格；main 上不再列出
+difflist	170	D4	scope:kyto:工具与结构草模	实例化编号	a	written	-	-	批 3 写入三格；main 上不再列出
+difflist	171	D4	scope:kyto:工具与结构草模	代码	b	none	-	plans/kyto-target-scope.md:105	批 3 不动；main 上只少“the page is not migrated yet”一句（批 3 删去常量）
+difflist	172	D4	scope:kyto:工具与结构草模	状态	a	written	-	-	批 3 写入三格；main 上不再列出
+difflist	173	D4	scope:kyto:键帽与按键机构	代码	b	none	-	plans/kyto-target-scope.md:106	批 3 不动；main 上只少“the page is not migrated yet”一句（批 3 删去常量）
+difflist	174	D4	scope:kyto:外壳首版	版本	a	written	-	-	批 3 写入三格；main 上不再列出
+difflist	175	D4	scope:kyto:外壳首版	代码	b	none	-	plans/kyto-target-scope.md:107	批 3 不动；main 上只少“the page is not migrated yet”一句（批 3 删去常量）
+difflist	176	D4	scope:kyto:装配与散热	版本	a	written	-	-	批 3 写入三格；main 上不再列出
+difflist	177	D4	scope:kyto:装配与散热	代码	b	none	-	plans/kyto-target-scope.md:108	批 3 不动；main 上只少“the page is not migrated yet”一句（批 3 删去常量）
+difflist	178	D4	scope:kyto:打印件与试装	版本	a	written	-	-	批 3 写入三格；main 上不再列出
+difflist	179	D4	scope:kyto:打印件与试装	代码	b	none	-	plans/kyto-target-scope.md:109	批 3 不动；main 上只少“the page is not migrated yet”一句（批 3 删去常量）
+difflist	180	D4	scope:kyto:HIL 首版	实例化编号	a	written	-	-	批 3 写入三格；main 上不再列出
+difflist	181	D4	scope:kyto:HIL 首版	代码	b	none	-	plans/kyto-target-scope.md:110	批 3 不动；main 上只少“the page is not migrated yet”一句（批 3 删去常量）
+difflist	182	D4	scope:kyto:HIL 首版	状态	a	written	-	-	批 3 写入三格；main 上不再列出
+difflist	183	D4	scope:kyto:HIL 输入注入与显示采集	版本	a	written	-	-	批 3 写入三格；main 上不再列出
+difflist	184	D4	scope:kyto:HIL 输入注入与显示采集	实例化编号	a	written	-	-	批 3 写入三格；main 上不再列出
+difflist	185	D4	scope:kyto:HIL 输入注入与显示采集	代码	b	none	-	plans/kyto-target-scope.md:111	批 3 不动；main 上只少“the page is not migrated yet”一句（批 3 删去常量）
+difflist	186	D4	scope:kyto:HIL 输入注入与显示采集	状态	a	written	-	-	批 3 写入三格；main 上不再列出
+difflist	187	D4	scope:kyto:HIL 的 CM5 板型	版本	a	written	-	-	批 3 写入三格；main 上不再列出
+difflist	188	D4	scope:kyto:HIL 的 CM5 板型	代码	b	none	-	plans/kyto-target-scope.md:112	批 3 不动；main 上只少“the page is not migrated yet”一句（批 3 删去常量）
+difflist	189	D4	scope:kyto:CM5 载板修订与定版	版本	a	written	-	-	批 3 写入三格；main 上不再列出
+difflist	190	D4	scope:kyto:CM5 载板修订与定版	代码	b	none	-	plans/kyto-target-scope.md:113	批 3 不动；main 上只少“the page is not migrated yet”一句（批 3 删去常量）
+difflist	191	D4	scope:kyto:外壳定版	代码	b	none	-	plans/kyto-target-scope.md:114	批 3 不动；main 上只少“the page is not migrated yet”一句（批 3 删去常量）
+difflist	192	D4	scope:kyto:整机定版发布	代码	b	none	-	plans/kyto-target-scope.md:115	批 3 不动；main 上只少“the page is not migrated yet”一句（批 3 删去常量）
+difflist	193	D4	scope:kyto:产品路径 HIL	版本	a	written	-	-	批 3 写入三格；main 上不再列出
+difflist	194	D4	scope:kyto:产品路径 HIL	代码	b	none	-	plans/kyto-target-scope.md:116	批 3 不动；main 上只少“the page is not migrated yet”一句（批 3 删去常量）
+difflist	195	D4	scope:kyto:耐用性、可靠性与人机工程	版本	a	written	-	-	批 3 写入三格；main 上不再列出
+difflist	196	D4	scope:kyto:耐用性、可靠性与人机工程	代码	b	none	-	plans/kyto-target-scope.md:117	批 3 不动；main 上只少“the page is not migrated yet”一句（批 3 删去常量）
+difflist	197	D4	scope:kyto:合规就绪	版本	a	written	-	-	批 3 写入三格；main 上不再列出
+difflist	198	D4	scope:kyto:合规就绪	代码	b	none	-	plans/kyto-target-scope.md:118	批 3 不动；main 上只少“the page is not migrated yet”一句（批 3 删去常量）
+difflist	199	D4	scope:kyto:生产测试与出厂检验	版本	a	written	-	-	批 3 写入三格；main 上不再列出
+difflist	200	D4	scope:kyto:生产测试与出厂检验	代码	b	none	-	plans/kyto-target-scope.md:119	批 3 不动；main 上只少“the page is not migrated yet”一句（批 3 删去常量）
+difflist	201	D4	scope:kyto:实验台规模化	代码	b	none	-	plans/kyto-target-scope.md:120	批 3 不动；main 上只少“the page is not migrated yet”一句（批 3 删去常量）
+difflist	202	D4	scope:kyto:测量仪器与方法	代码	b	none	-	plans/kyto-target-scope.md:121	批 3 不动；main 上只少“the page is not migrated yet”一句（批 3 删去常量）
+difflist	203	D4	scope:kyto:外置采集盒	版本	a	written	-	-	批 3 写入三格；main 上不再列出
+difflist	204	D4	scope:kyto:外置采集盒	代码	b	none	-	plans/kyto-target-scope.md:122	批 3 不动；main 上只少“the page is not migrated yet”一句（批 3 删去常量）
+difflist	205	D4	scope:kyto:配件	版本	a	written	-	-	批 3 写入三格；main 上不再列出
+difflist	206	D4	scope:kyto:配件	代码	b	none	-	plans/kyto-target-scope.md:123	批 3 不动；main 上只少“the page is not migrated yet”一句（批 3 删去常量）
+difflist	207	D4	scope:kyto:HIL 工具的验证与维护	版本	a	written	-	-	批 3 写入三格；main 上不再列出
+difflist	208	D4	scope:kyto:HIL 工具的验证与维护	代码	b	none	-	plans/kyto-target-scope.md:124	批 3 不动；main 上只少“the page is not migrated yet”一句（批 3 删去常量）
+difflist	209	D4	scope:kyto:S01	版本	b	none	-	plans/kyto-target-scope.md:136	批 3 不动；main 上只少“the page is not migrated yet”一句（批 3 删去常量）
+difflist	210	D4	scope:kyto:S01	实例化编号	b	none	-	plans/kyto-target-scope.md:136	批 3 不动；main 上只少“the page is not migrated yet”一句（批 3 删去常量）
+difflist	211	D4	scope:kyto:S02	版本	b	none	-	plans/kyto-target-scope.md:137	批 3 不动；main 上只少“the page is not migrated yet”一句（批 3 删去常量）
+difflist	212	D4	scope:kyto:S03	版本	b	none	-	plans/kyto-target-scope.md:138	批 3 不动；main 上只少“the page is not migrated yet”一句（批 3 删去常量）
+difflist	213	D4	scope:kyto:S03	实例化编号	b	none	-	plans/kyto-target-scope.md:138	批 3 不动；main 上只少“the page is not migrated yet”一句（批 3 删去常量）
+difflist	214	D4	scope:kyto:S04	版本	b	none	-	plans/kyto-target-scope.md:139	批 3 不动；main 上只少“the page is not migrated yet”一句（批 3 删去常量）
+difflist	215	D4	scope:kyto:S05	版本	b	none	-	plans/kyto-target-scope.md:140	批 3 不动；main 上只少“the page is not migrated yet”一句（批 3 删去常量）
+difflist	216	D4	scope:kyto:S06	版本	b	none	-	plans/kyto-target-scope.md:141	批 3 不动；main 上只少“the page is not migrated yet”一句（批 3 删去常量）
+difflist	217	D4	scope:kyto:S07	版本	b	none	-	plans/kyto-target-scope.md:142	批 3 不动；main 上只少“the page is not migrated yet”一句（批 3 删去常量）
+difflist	218	D4	scope:kyto:S08	版本	b	none	-	plans/kyto-target-scope.md:143	批 3 不动；main 上只少“the page is not migrated yet”一句（批 3 删去常量）
+difflist	219	D4	scope:kyto:S09	版本	b	none	-	plans/kyto-target-scope.md:144	批 3 不动；main 上只少“the page is not migrated yet”一句（批 3 删去常量）
+difflist	220	D4	scope:kyto:S10	版本	b	none	-	plans/kyto-target-scope.md:145	批 3 不动；main 上只少“the page is not migrated yet”一句（批 3 删去常量）
+difflist	221	D4	scope:kyto:S11	版本	b	none	-	plans/kyto-target-scope.md:146	批 3 不动；main 上只少“the page is not migrated yet”一句（批 3 删去常量）
+difflist	222	D4	scope:kyto:S12	版本	b	none	-	plans/kyto-target-scope.md:147	批 3 不动；main 上只少“the page is not migrated yet”一句（批 3 删去常量）
+difflist	223	D4	scope:kyto:S13	版本	b	none	-	plans/kyto-target-scope.md:148	批 3 不动；main 上只少“the page is not migrated yet”一句（批 3 删去常量）
+difflist	224	D4	scope:kyto:K01	版本	b	none	-	plans/kyto-target-scope.md:156	批 3 不动；main 上只少“the page is not migrated yet”一句（批 3 删去常量）
+difflist	225	D4	scope:kyto:K01	实例化编号	b	none	-	plans/kyto-target-scope.md:156	批 3 不动；main 上只少“the page is not migrated yet”一句（批 3 删去常量）
+difflist	226	D4	scope:kyto:K02	版本	b	none	-	plans/kyto-target-scope.md:157	批 3 不动；main 上只少“the page is not migrated yet”一句（批 3 删去常量）
+difflist	227	D4	scope:kyto:K02	实例化编号	b	none	-	plans/kyto-target-scope.md:157	批 3 不动；main 上只少“the page is not migrated yet”一句（批 3 删去常量）
+difflist	228	D4	scope:kyto:K03	版本	b	none	-	plans/kyto-target-scope.md:158	批 3 不动；main 上只少“the page is not migrated yet”一句（批 3 删去常量）
+difflist	229	D4	scope:kyto:K03	实例化编号	b	none	-	plans/kyto-target-scope.md:158	批 3 不动；main 上只少“the page is not migrated yet”一句（批 3 删去常量）
+difflist	230	D4	scope:kyto:K04	版本	b	none	-	plans/kyto-target-scope.md:159	批 3 不动；main 上只少“the page is not migrated yet”一句（批 3 删去常量）
+difflist	231	D4	scope:kyto:K05	版本	b	none	-	plans/kyto-target-scope.md:160	批 3 不动；main 上只少“the page is not migrated yet”一句（批 3 删去常量）
+difflist	232	D4	scope:kyto:K06	版本	b	none	-	plans/kyto-target-scope.md:161	批 3 不动；main 上只少“the page is not migrated yet”一句（批 3 删去常量）
+difflist	233	D4	scope:kyto:K07	版本	b	none	-	plans/kyto-target-scope.md:162	批 3 不动；main 上只少“the page is not migrated yet”一句（批 3 删去常量）
+difflist	234	D4	scope:kyto:K08	版本	b	none	-	plans/kyto-target-scope.md:163	批 3 不动；main 上只少“the page is not migrated yet”一句（批 3 删去常量）
+difflist	235	D4	scope:kyto:K09	版本	b	none	-	plans/kyto-target-scope.md:164	批 3 不动；main 上只少“the page is not migrated yet”一句（批 3 删去常量）
+difflist	236	D4	scope:kyto:K10	版本	b	none	-	plans/kyto-target-scope.md:165	批 3 不动；main 上只少“the page is not migrated yet”一句（批 3 删去常量）
+difflist	237	D4	scope:kyto:K11	版本	b	none	-	plans/kyto-target-scope.md:166	批 3 不动；main 上只少“the page is not migrated yet”一句（批 3 删去常量）
+difflist	238	D4	scope:kyto:K12	版本	b	none	-	plans/kyto-target-scope.md:167	批 3 不动；main 上只少“the page is not migrated yet”一句（批 3 删去常量）
+difflist	239	D4	scope:kyto:K13	版本	b	none	-	plans/kyto-target-scope.md:168	批 3 不动；main 上只少“the page is not migrated yet”一句（批 3 删去常量）
+difflist	240	D4	scope:kyto:K13	实例化编号	b	none	-	plans/kyto-target-scope.md:168	批 3 不动；main 上只少“the page is not migrated yet”一句（批 3 删去常量）
+difflist	241	D4	scope:kyto:K14	版本	b	none	-	plans/kyto-target-scope.md:169	批 3 不动；main 上只少“the page is not migrated yet”一句（批 3 删去常量）
+difflist	242	D4	scope:kyto:K15	版本	b	none	-	plans/kyto-target-scope.md:170	批 3 不动；main 上只少“the page is not migrated yet”一句（批 3 删去常量）
+difflist	243	D4	scope:kyto:K16	版本	b	none	-	plans/kyto-target-scope.md:171	批 3 不动；main 上只少“the page is not migrated yet”一句（批 3 删去常量）
+difflist	244	D4	scope:kyto:W02	版本	b	none	-	plans/kyto-target-scope.md:180	批 3 不动；main 上只少“the page is not migrated yet”一句（批 3 删去常量）
+difflist	245	D4	scope:kyto:W03	版本	b	none	-	plans/kyto-target-scope.md:181	批 3 不动；main 上只少“the page is not migrated yet”一句（批 3 删去常量）
+difflist	246	D4	scope:kyto:W04	版本	b	none	-	plans/kyto-target-scope.md:182	批 3 不动；main 上只少“the page is not migrated yet”一句（批 3 删去常量）
+difflist	247	D4	scope:kyto:W05	版本	b	none	-	plans/kyto-target-scope.md:183	批 3 不动；main 上只少“the page is not migrated yet”一句（批 3 删去常量）
+difflist	248	D4	scope:kyto:W06	版本	b	none	-	plans/kyto-target-scope.md:184	批 3 不动；main 上只少“the page is not migrated yet”一句（批 3 删去常量）
+difflist	249	D4	scope:kyto:W07	版本	b	none	-	plans/kyto-target-scope.md:185	批 3 不动；main 上只少“the page is not migrated yet”一句（批 3 删去常量）
+difflist	250	D4	scope:kyto:W08	版本	b	none	-	plans/kyto-target-scope.md:186	批 3 不动；main 上只少“the page is not migrated yet”一句（批 3 删去常量）
+difflist	251	D4	scope:kyto:W09	版本	b	none	-	plans/kyto-target-scope.md:187	批 3 不动；main 上只少“the page is not migrated yet”一句（批 3 删去常量）
+difflist	252	D4	scope:kyto:W09	实例化编号	b	none	-	plans/kyto-target-scope.md:187	批 3 不动；main 上只少“the page is not migrated yet”一句（批 3 删去常量）
+difflist	253	D4	scope:kyto:W10	版本	b	none	-	plans/kyto-target-scope.md:188	批 3 不动；main 上只少“the page is not migrated yet”一句（批 3 删去常量）
+difflist	254	D4	scope:kyto:W11	版本	b	none	-	plans/kyto-target-scope.md:189	批 3 不动；main 上只少“the page is not migrated yet”一句（批 3 删去常量）
+difflist	255	D4	scope:kyto:W12	版本	b	none	-	plans/kyto-target-scope.md:190	批 3 不动；main 上只少“the page is not migrated yet”一句（批 3 删去常量）
+difflist	256	D4	scope:kyto:W13	版本	b	none	-	plans/kyto-target-scope.md:191	批 3 不动；main 上只少“the page is not migrated yet”一句（批 3 删去常量）
+difflist	257	D4	scope:kyto:W14	版本	b	none	-	plans/kyto-target-scope.md:192	批 3 不动；main 上只少“the page is not migrated yet”一句（批 3 删去常量）
+difflist	258	D4	scope:kyto:W15	版本	b	none	-	plans/kyto-target-scope.md:193	批 3 不动；main 上只少“the page is not migrated yet”一句（批 3 删去常量）
+difflist	259	D4	scope:kyto:W16	版本	b	none	-	plans/kyto-target-scope.md:194	批 3 不动；main 上只少“the page is not migrated yet”一句（批 3 删去常量）
+difflist	260	D4	scope:kyto:W17	版本	b	none	-	plans/kyto-target-scope.md:195	批 3 不动；main 上只少“the page is not migrated yet”一句（批 3 删去常量）
+difflist	261	D4	scope:kyto:W17	实例化编号	b	none	-	plans/kyto-target-scope.md:195	批 3 不动；main 上只少“the page is not migrated yet”一句（批 3 删去常量）
+difflist	262	D4	scope:kyto:C01	版本	b	none	-	plans/kyto-target-scope.md:203	批 3 不动；main 上只少“the page is not migrated yet”一句（批 3 删去常量）
+difflist	263	D4	scope:kyto:C02	版本	b	none	-	plans/kyto-target-scope.md:204	批 3 不动；main 上只少“the page is not migrated yet”一句（批 3 删去常量）
+difflist	264	D4	scope:kyto:C03	版本	b	none	-	plans/kyto-target-scope.md:205	批 3 不动；main 上只少“the page is not migrated yet”一句（批 3 删去常量）
+difflist	265	D4	scope:kyto:C04	版本	b	none	-	plans/kyto-target-scope.md:206	批 3 不动；main 上只少“the page is not migrated yet”一句（批 3 删去常量）
+difflist	266	D4	scope:kyto:C05	版本	b	none	-	plans/kyto-target-scope.md:207	批 3 不动；main 上只少“the page is not migrated yet”一句（批 3 删去常量）
+difflist	267	D4	scope:kyto:C06	版本	b	none	-	plans/kyto-target-scope.md:208	批 3 不动；main 上只少“the page is not migrated yet”一句（批 3 删去常量）
+difflist	268	D4	scope:kyto:C07	版本	b	none	-	plans/kyto-target-scope.md:209	批 3 不动；main 上只少“the page is not migrated yet”一句（批 3 删去常量）
+difflist	269	D4	scope:kyto:C08	版本	b	none	-	plans/kyto-target-scope.md:210	批 3 不动；main 上只少“the page is not migrated yet”一句（批 3 删去常量）
+difflist	270	D4	scope:kyto:C09	版本	b	none	-	plans/kyto-target-scope.md:211	批 3 不动；main 上只少“the page is not migrated yet”一句（批 3 删去常量）
+difflist	271	D4	scope:kyto:C10	版本	b	none	-	plans/kyto-target-scope.md:212	批 3 不动；main 上只少“the page is not migrated yet”一句（批 3 删去常量）
+difflist	272	D4	scope:kyto:C11	版本	b	none	-	plans/kyto-target-scope.md:213	批 3 不动；main 上只少“the page is not migrated yet”一句（批 3 删去常量）
+difflist	273	D4	scope:kyto:C12	版本	b	none	-	plans/kyto-target-scope.md:214	批 3 不动；main 上只少“the page is not migrated yet”一句（批 3 删去常量）
+difflist	274	D4	scope:kyto:C13	版本	b	none	-	plans/kyto-target-scope.md:215	批 3 不动；main 上只少“the page is not migrated yet”一句（批 3 删去常量）
+difflist	275	D4	scope:kyto:C14	版本	b	none	-	plans/kyto-target-scope.md:216	批 3 不动；main 上只少“the page is not migrated yet”一句（批 3 删去常量）
+difflist	276	D4	scope:kyto:C15	版本	b	none	-	plans/kyto-target-scope.md:217	批 3 不动；main 上只少“the page is not migrated yet”一句（批 3 删去常量）
+difflist	277	D4	scope:kyto:C17	版本	b	none	-	plans/kyto-target-scope.md:218	批 3 不动；main 上只少“the page is not migrated yet”一句（批 3 删去常量）
+difflist	278	D4	scope:kyto:C18	版本	b	none	-	plans/kyto-target-scope.md:219	批 3 不动；main 上只少“the page is not migrated yet”一句（批 3 删去常量）
+difflist	279	D4	scope:kyto:C19	版本	b	none	-	plans/kyto-target-scope.md:220	批 3 不动；main 上只少“the page is not migrated yet”一句（批 3 删去常量）
+difflist	280	D4	scope:kyto:C20	版本	b	none	-	plans/kyto-target-scope.md:221	批 3 不动；main 上只少“the page is not migrated yet”一句（批 3 删去常量）
+difflist	281	D4	scope:kyto:C21	版本	b	none	-	plans/kyto-target-scope.md:222	批 3 不动；main 上只少“the page is not migrated yet”一句（批 3 删去常量）
+difflist	282	D4	scope:kyto:C33	版本	b	none	-	plans/kyto-target-scope.md:223	批 3 不动；main 上只少“the page is not migrated yet”一句（批 3 删去常量）
+difflist	283	D4	scope:kyto:C34	版本	b	none	-	plans/kyto-target-scope.md:224	批 3 不动；main 上只少“the page is not migrated yet”一句（批 3 删去常量）
+difflist	284	D4	scope:kyto:D01	版本	b	none	-	plans/kyto-target-scope.md:232	批 3 不动；main 上只少“the page is not migrated yet”一句（批 3 删去常量）
+difflist	285	D4	scope:kyto:D06	版本	b	none	-	plans/kyto-target-scope.md:237	批 3 不动；main 上只少“the page is not migrated yet”一句（批 3 删去常量）
+difflist	286	D4	scope:kyto:D08	版本	b	none	-	plans/kyto-target-scope.md:239	批 3 不动；main 上只少“the page is not migrated yet”一句（批 3 删去常量）
+difflist	287	D4	scope:kyto:D08	拆分（部分名）	a	written	-	-	批 3 写入三格；main 上不再列出
+difflist	288	D4	scope:kyto:D09	版本	b	none	-	plans/kyto-target-scope.md:240	批 3 不动；main 上只少“the page is not migrated yet”一句（批 3 删去常量）
+difflist	289	D4	scope:kyto:D10	版本	b	none	-	plans/kyto-target-scope.md:241	批 3 不动；main 上只少“the page is not migrated yet”一句（批 3 删去常量）
+difflist	290	D4	scope:kyto:N01	版本	b	none	-	plans/kyto-target-scope.md:249	批 3 不动；main 上只少“the page is not migrated yet”一句（批 3 删去常量）
+difflist	291	D4	scope:kyto:N01	实例化编号	b	none	-	plans/kyto-target-scope.md:249	批 3 不动；main 上只少“the page is not migrated yet”一句（批 3 删去常量）
+difflist	292	D4	scope:kyto:N02	版本	b	none	-	plans/kyto-target-scope.md:250	批 3 不动；main 上只少“the page is not migrated yet”一句（批 3 删去常量）
+difflist	293	D4	scope:kyto:N03	版本	b	none	-	plans/kyto-target-scope.md:251	批 3 不动；main 上只少“the page is not migrated yet”一句（批 3 删去常量）
+difflist	294	D4	scope:kyto:N04	版本	b	none	-	plans/kyto-target-scope.md:252	批 3 不动；main 上只少“the page is not migrated yet”一句（批 3 删去常量）
+difflist	295	D4	scope:kyto:N05	版本	b	none	-	plans/kyto-target-scope.md:253	批 3 不动；main 上只少“the page is not migrated yet”一句（批 3 删去常量）
+difflist	296	D4	scope:kyto:N06	版本	b	none	-	plans/kyto-target-scope.md:254	批 3 不动；main 上只少“the page is not migrated yet”一句（批 3 删去常量）
+difflist	297	D4	scope:kyto:N07	版本	b	none	-	plans/kyto-target-scope.md:255	批 3 不动；main 上只少“the page is not migrated yet”一句（批 3 删去常量）
+difflist	298	D4	scope:kyto:N08	版本	b	none	-	plans/kyto-target-scope.md:256	批 3 不动；main 上只少“the page is not migrated yet”一句（批 3 删去常量）
+difflist	299	D4	scope:kyto:N09	版本	b	none	-	plans/kyto-target-scope.md:257	批 3 不动；main 上只少“the page is not migrated yet”一句（批 3 删去常量）
+difflist	300	D4	scope:kyto:N09	实例化编号	b	none	-	plans/kyto-target-scope.md:257	批 3 不动；main 上只少“the page is not migrated yet”一句（批 3 删去常量）
+difflist	301	D4	scope:kyto:N10	版本	b	none	-	plans/kyto-target-scope.md:258	批 3 不动；main 上只少“the page is not migrated yet”一句（批 3 删去常量）
+difflist	302	D4	scope:kyto:N11	版本	b	none	-	plans/kyto-target-scope.md:259	批 3 不动；main 上只少“the page is not migrated yet”一句（批 3 删去常量）
+difflist	303	D4	scope:kyto:N12	版本	b	none	-	plans/kyto-target-scope.md:260	批 3 不动；main 上只少“the page is not migrated yet”一句（批 3 删去常量）
+difflist	304	D4	scope:kyto:N13	版本	b	none	-	plans/kyto-target-scope.md:261	批 3 不动；main 上只少“the page is not migrated yet”一句（批 3 删去常量）
+difflist	305	D4	scope:kyto:N14	版本	b	none	-	plans/kyto-target-scope.md:262	批 3 不动；main 上只少“the page is not migrated yet”一句（批 3 删去常量）
+difflist	306	D4	scope:kyto:N14	实例化编号	b	none	-	plans/kyto-target-scope.md:262	批 3 不动；main 上只少“the page is not migrated yet”一句（批 3 删去常量）
+difflist	307	D4	scope:kyto:N15	版本	b	none	-	plans/kyto-target-scope.md:263	批 3 不动；main 上只少“the page is not migrated yet”一句（批 3 删去常量）
+difflist	308	D4	scope:kyto:N16	版本	b	none	-	plans/kyto-target-scope.md:264	批 3 不动；main 上只少“the page is not migrated yet”一句（批 3 删去常量）
+difflist	309	D4	scope:kyto:N17	版本	b	none	-	plans/kyto-target-scope.md:265	批 3 不动；main 上只少“the page is not migrated yet”一句（批 3 删去常量）
+difflist	310	D4	scope:kyto:N18	版本	b	none	-	plans/kyto-target-scope.md:266	批 3 不动；main 上只少“the page is not migrated yet”一句（批 3 删去常量）
+difflist	311	D4	scope:kyto:N19	版本	b	none	-	plans/kyto-target-scope.md:267	批 3 不动；main 上只少“the page is not migrated yet”一句（批 3 删去常量）
+difflist	312	D4	scope:kyto:N20	版本	b	none	-	plans/kyto-target-scope.md:268	批 3 不动；main 上只少“the page is not migrated yet”一句（批 3 删去常量）
+difflist	313	D4	scope:kyto:B01	版本	b	none	-	plans/kyto-target-scope.md:276	批 3 不动；main 上只少“the page is not migrated yet”一句（批 3 删去常量）
+difflist	314	D4	scope:kyto:B01	实例化编号	b	none	-	plans/kyto-target-scope.md:276	批 3 不动；main 上只少“the page is not migrated yet”一句（批 3 删去常量）
+difflist	315	D4	scope:kyto:B02	版本	b	none	-	plans/kyto-target-scope.md:277	批 3 不动；main 上只少“the page is not migrated yet”一句（批 3 删去常量）
+difflist	316	D4	scope:kyto:B02	实例化编号	b	none	-	plans/kyto-target-scope.md:277	批 3 不动；main 上只少“the page is not migrated yet”一句（批 3 删去常量）
+difflist	317	D4	scope:kyto:B03	版本	b	none	-	plans/kyto-target-scope.md:278	批 3 不动；main 上只少“the page is not migrated yet”一句（批 3 删去常量）
+difflist	318	D4	scope:kyto:B04	版本	b	none	-	plans/kyto-target-scope.md:279	批 3 不动；main 上只少“the page is not migrated yet”一句（批 3 删去常量）
+difflist	319	D4	scope:kyto:B05	版本	b	none	-	plans/kyto-target-scope.md:280	批 3 不动；main 上只少“the page is not migrated yet”一句（批 3 删去常量）
+difflist	320	D4	scope:kyto:B06	版本	b	none	-	plans/kyto-target-scope.md:281	批 3 不动；main 上只少“the page is not migrated yet”一句（批 3 删去常量）
+difflist	321	D4	scope:kyto:B07	版本	b	none	-	plans/kyto-target-scope.md:282	批 3 不动；main 上只少“the page is not migrated yet”一句（批 3 删去常量）
+difflist	322	D4	scope:kyto:B08	版本	b	none	-	plans/kyto-target-scope.md:283	批 3 不动；main 上只少“the page is not migrated yet”一句（批 3 删去常量）
+difflist	323	D4	scope:kyto:B09	版本	b	none	-	plans/kyto-target-scope.md:284	批 3 不动；main 上只少“the page is not migrated yet”一句（批 3 删去常量）
+difflist	324	D4	scope:kyto:B10	版本	b	none	-	plans/kyto-target-scope.md:285	批 3 不动；main 上只少“the page is not migrated yet”一句（批 3 删去常量）
+difflist	325	D4	scope:kyto:B10	实例化编号	b	none	-	plans/kyto-target-scope.md:285	批 3 不动；main 上只少“the page is not migrated yet”一句（批 3 删去常量）
+difflist	326	D4	scope:kyto:B11	版本	b	none	-	plans/kyto-target-scope.md:286	批 3 不动；main 上只少“the page is not migrated yet”一句（批 3 删去常量）
+difflist	327	D4	scope:kyto:B12	版本	b	none	-	plans/kyto-target-scope.md:287	批 3 不动；main 上只少“the page is not migrated yet”一句（批 3 删去常量）
+difflist	328	D4	scope:kyto:B13	版本	b	none	-	plans/kyto-target-scope.md:288	批 3 不动；main 上只少“the page is not migrated yet”一句（批 3 删去常量）
+difflist	329	D4	scope:kyto:B14	版本	b	none	-	plans/kyto-target-scope.md:289	批 3 不动；main 上只少“the page is not migrated yet”一句（批 3 删去常量）
+difflist	330	D4	scope:kyto:Z02	版本	b	none	-	plans/kyto-target-scope.md:298	批 3 不动；main 上只少“the page is not migrated yet”一句（批 3 删去常量）
+difflist	331	D4	scope:kyto:Z03	版本	b	none	-	plans/kyto-target-scope.md:299	批 3 不动；main 上只少“the page is not migrated yet”一句（批 3 删去常量）
+difflist	332	D4	scope:kyto:Z04	版本	b	none	-	plans/kyto-target-scope.md:300	批 3 不动；main 上只少“the page is not migrated yet”一句（批 3 删去常量）
+difflist	333	D4	scope:kyto:Z05	版本	b	none	-	plans/kyto-target-scope.md:301	批 3 不动；main 上只少“the page is not migrated yet”一句（批 3 删去常量）
+difflist	334	D4	scope:kyto:Z06	版本	b	none	-	plans/kyto-target-scope.md:302	批 3 不动；main 上只少“the page is not migrated yet”一句（批 3 删去常量）
+difflist	335	D4	scope:kyto:Z07	版本	b	none	-	plans/kyto-target-scope.md:303	批 3 不动；main 上只少“the page is not migrated yet”一句（批 3 删去常量）
+difflist	336	D4	scope:kyto:Z08	版本	b	none	-	plans/kyto-target-scope.md:304	批 3 不动；main 上只少“the page is not migrated yet”一句（批 3 删去常量）
+difflist	337	D4	scope:kyto:Z10	版本	b	none	-	plans/kyto-target-scope.md:306	批 3 不动；main 上只少“the page is not migrated yet”一句（批 3 删去常量）
+difflist	338	D4	scope:kyto:Z11	版本	b	none	-	plans/kyto-target-scope.md:307	批 3 不动；main 上只少“the page is not migrated yet”一句（批 3 删去常量）
+difflist	339	D4	scope:kyto:Z12	版本	b	none	-	plans/kyto-target-scope.md:308	批 3 不动；main 上只少“the page is not migrated yet”一句（批 3 删去常量）
+difflist	340	D4	scope:kyto:Z13	版本	b	none	-	plans/kyto-target-scope.md:309	批 3 不动；main 上只少“the page is not migrated yet”一句（批 3 删去常量）
+difflist	341	D4	scope:kyto:Z14	版本	b	none	-	plans/kyto-target-scope.md:310	批 3 不动；main 上只少“the page is not migrated yet”一句（批 3 删去常量）
+difflist	342	D4	scope:kyto:Z15	版本	b	none	-	plans/kyto-target-scope.md:311	批 3 不动；main 上只少“the page is not migrated yet”一句（批 3 删去常量）
+difflist	343	D4	scope:kyto:Z16	版本	b	none	-	plans/kyto-target-scope.md:312	批 3 不动；main 上只少“the page is not migrated yet”一句（批 3 删去常量）
+difflist	344	D4	scope:kyto:Z17	版本	b	none	-	plans/kyto-target-scope.md:313	批 3 不动；main 上只少“the page is not migrated yet”一句（批 3 删去常量）
+difflist	345	D4	scope:kyto:Z18	版本	b	none	-	plans/kyto-target-scope.md:314	批 3 不动；main 上只少“the page is not migrated yet”一句（批 3 删去常量）
+difflist	346	D4	scope:kyto:Z19	版本	b	none	-	plans/kyto-target-scope.md:315	批 3 不动；main 上只少“the page is not migrated yet”一句（批 3 删去常量）
+difflist	347	D4	scope:kyto:Z20	版本	b	none	-	plans/kyto-target-scope.md:316	批 3 不动；main 上只少“the page is not migrated yet”一句（批 3 删去常量）
+outside	o1	-	progress/history/kyto/2026-12-11-m00-t01-batch2.md	prs	c	header-right	-	progress/history/kyto/2026-12-11-m00-t01-batch2.md:8	批 3 附表记作 o1（P1，header-right），值与批 3 的 main（koine@b27f53c8）相同；本批不改
+outside	o2	-	progress/history/kyto/2026-12-12-amoled-and-form-v3-plan-change.md	task	b	none	-	progress/history/kyto/2026-12-12-amoled-and-form-v3-plan-change.md:11	批 3 附表记作 o2（b，none），值与批 3 的 main（koine@b27f53c8）相同；本批不改
+outside	o3	-	progress/history/kyto/2026-12-12-amoled-and-form-v3-plan-change.md	baseline	b	none	-	progress/history/kyto/2026-12-12-amoled-and-form-v3-plan-change.md:11	批 3 附表记作 o3（b，none），值与批 3 的 main（koine@b27f53c8）相同；本批不改
+outside	o4	-	progress/history/kyto/2026-12-12-m00-t01-stop.md	prs	b	none	-	progress/history/kyto/2026-12-12-m00-t01-stop.md:7	批 3 附表记作 o4（b，none），值与批 3 的 main（koine@b27f53c8）相同；本批不改
+outside	o5	-	progress/history/kyto/2026-12-12-m00-t01-stop.md	budget_used	b	none	-	progress/history/kyto/2026-12-12-m00-t01-stop.md:7	批 3 附表记作 o5（b，none），值与批 3 的 main（koine@b27f53c8）相同；本批不改
+outside	o6	-	progress/history/kyto/2026-12-12-supplement3-count-plan-change.md	prs	b	none	-	progress/history/kyto/2026-12-12-supplement3-count-plan-change.md:10	批 3 附表记作 o6（b，none），值与批 3 的 main（koine@b27f53c8）相同；本批不改
+outside	o7	-	progress/history/kyto/2026-12-12-e00-t00-stop.md	prs	c	header-right	-	progress/history/kyto/2026-12-12-e00-t00-stop.md:8	批 3 附表记作 o7（P2，header-right），值与批 3 的 main（koine@b27f53c8）相同；本批不改
+outside	o8	-	progress/history/kyto/2026-12-12-e00-t00-stop.md	artifacts	c	header-right	-	progress/history/kyto/2026-12-12-e00-t00-stop.md:12	批 3 附表记作 o8（A5，header-right），值与批 3 的 main（koine@b27f53c8）相同；本批不改
+outside	o9	-	progress/history/kyto/2026-12-12-m00-t01-batch3.md	prs	c	header-right	-	progress/history/kyto/2026-12-12-m00-t01-batch3.md:8	批 3 附表记作 o9（P1，header-right），值与批 3 的 main（koine@b27f53c8）相同；本批不改
+outside	o10	-	progress/history/kyto/2026-12-12-m00-t01-batch4.md	prs	c	header-right	-	progress/history/kyto/2026-12-12-m00-t01-batch4.md:8	批 3 附表记作 o10（P1，header-right），值与批 3 的 main（koine@b27f53c8）相同；本批不改
+outside	o11	-	progress/history/kyto/2026-12-13-clamshell-amoled-plan-change.md	task	b	none	-	progress/history/kyto/2026-12-13-clamshell-amoled-plan-change.md:12	批 3 附表记作 o11（b，none），值与批 3 的 main（koine@b27f53c8）相同；本批不改
+outside	o12	-	progress/history/kyto/2026-12-13-clamshell-amoled-plan-change.md	tasks	c	header-right	-	progress/history/kyto/2026-12-13-clamshell-amoled-plan-change.md:4	批 3 附表记作 o12（T1，header-right），值与批 3 的 main（koine@b27f53c8）相同；本批不改
+outside	o13	-	progress/history/kyto/2026-12-13-e00-t03-stop.md	prs	c	header-right	-	progress/history/kyto/2026-12-13-e00-t03-stop.md:8	批 3 附表记作 o13（P2，header-right），值与批 3 的 main（koine@b27f53c8）相同；本批不改
+outside	o14	-	progress/history/kyto/2026-12-13-e00-t03-stop.md	artifacts	c	header-right	-	progress/history/kyto/2026-12-13-e00-t03-stop.md:12	批 3 附表记作 o14（A5，header-right），值与批 3 的 main（koine@b27f53c8）相同；本批不改
+outside	o15	-	progress/history/kyto/2026-12-13-e00-t04-stop.md	prs	c	header-right	-	progress/history/kyto/2026-12-13-e00-t04-stop.md:8	批 3 附表记作 o15（P2，header-right），值与批 3 的 main（koine@b27f53c8）相同；本批不改
+outside	o16	-	progress/history/kyto/2026-12-13-e00-t04-stop.md	artifacts	c	header-right	-	progress/history/kyto/2026-12-13-e00-t04-stop.md:12	批 3 附表记作 o16（A5，header-right），值与批 3 的 main（koine@b27f53c8）相同；本批不改
+outside	o17	-	progress/history/kyto/2026-12-13-m00-t02-start.md	artifacts	c	header-right	-	progress/history/kyto/2026-12-13-m00-t02-start.md:6	批 3 附表记作 o17（A5，header-right），值与批 3 的 main（koine@b27f53c8）相同；本批不改
+outside	n1	-	scope:kyto:W01	版本	b	none	-	plans/kyto-target-scope.md:179	批 3 附表记作 n1（head 上新出，W01 的拆分行由读不出变为读出），koine#1245 合入后在 main 上；b，不动；DD-273 的一类，切换（koine/0.3/A02/T01）时消失
+outside	n2	-	scope:kyto:W01	实例化编号	b	none	-	plans/kyto-target-scope.md:179	批 3 附表记作 n2（head 上新出，W01 的拆分行由读不出变为读出），koine#1245 合入后在 main 上；b，不动；DD-273 的一类，切换（koine/0.3/A02/T01）时消失
+outside	o18	-	progress/history/kyto/2026-12-13-m00-t02-a80-source-plan-change.md	tasks	b	none	-	progress/history/kyto/2026-12-13-m00-t02-a80-source-plan-change.md:10	冻结清单以外，koine#1241 新加（koine@b27f53c8，批 3 记录记作留批 4 的 o18）；头不写 tasks，正文只提及未改的 kyto/0.1/E00/T00、kyto/0.1/E00/T03 两份提案：b，不动，转 kyto 确认
+outside	o19	-	progress/history/kyto/2026-12-13-m00-t02-batch1.md	prs	c	header-right	-	progress/history/kyto/2026-12-13-m00-t02-batch1.md:8	冻结清单以外，koine#1248 新加（koine@16f15f7a）；判法 P1，同批 1 附表 o1：casxi-build#1248 是加入本记录的 PR，头的 koine#1246 是本批的交付（merges koine@bef70602）；头对，回填 0，转 kyto 确认
+outside	o20	-	progress/history/kyto/2026-12-13-m00-t02-batch1.md	artifacts	c	header-right	-	progress/history/kyto/2026-12-13-m00-t02-batch1.md:12	冻结清单以外，koine#1248 新加（koine@16f15f7a）；只在正文的 progress/projects/kyto-0.1.md 是状态页，判法 A6；只在头的三张 SVG 是本批合并（koine@bef70602）新加的提案附图，正文以文件名点名，同批 1 附表 no 97；头对，回填 0，转 kyto 确认
+notice	b1-prestart	D4	koine#1201	prestart	-	sent	koine-03/notices/2026-12-12-prestart-c00-t02-b1-kyto.md	-	告知 088c863e…；开批前告知（OD-D504），有异议请回；kyto 没有提出异议
+notice	b1-open	D4	koine#1201	open	-	sent	koine-03/notices/2026-12-12-open-1200-1201.md	koine-03/notices/from-kyto-confirm-1201.md	告知 2bb2214a…；回复 56fc224c…；开 PR 告知（与 koine#1200 同发）；kyto 的确认回复兼答
+notice	b1-confirm	D4	koine#1201	confirm	-	sent	koine-03/notices/2026-12-12-open-1201-kyto-confirm.md	koine-03/notices/from-kyto-confirm-1201.md	告知 548ea968…；回复 56fc224c…；确认请求（b1/kyto-confirm.md）：(c) 39 行与 o1–o5 全部认可，无异议
+notice	b1-prequeue	D4	koine#1201	prequeue	-	sent	koine-03/notices/2026-12-12-prequeue-1201.md	koine-03/notices/from-kyto-prequeue-1201.md	告知 031b185b…；回复 da42aa85…；进队前告知：无异议，kyto 没有开着的 koine 记录 PR
+notice	b2-prestart	D4	koine#1218	prestart	-	sent	koine-03/notices/2026-12-13-prestart-c00-t02-b2-kyto.md	koine-03/notices/from-kyto-reply-c00-t02-b2-prestart.md	告知 d12190d6…；回复 5a826dbf…；开批前征询（OD-D513）：三份提案头不改，批 2 合并前不改两页计划与 :1020
+notice	b2-open	D4	koine#1218	open	-	sent	koine-03/notices/2026-12-13-open-1218.md	koine-03/notices/from-kyto-confirm-1218.md	告知 3fb264e6…；回复 810cfd8b…；开 PR 告知；kyto 的确认回复兼答
+notice	b2-confirm	D4	koine#1218	confirm	-	sent	koine-03/notices/2026-12-13-open-1218-kyto-confirm.md	koine-03/notices/from-kyto-confirm-1218.md	告知 52a94752…；回复 810cfd8b…；确认请求（b2/kyto-confirm.md）：候选表 no 1–18、22 与 o7–o9 全部认可
+notice	b2-confirm-o10	D4	koine#1218	confirm	-	sent	koine-03/notices/2026-12-13-kyto-confirm-o10-1218.md	koine-03/notices/from-kyto-confirm-o10-1218.md	告知 02125dc4…；回复 a632c946…；核对 2 读出的 o10 确认请求：认可
+notice	b2-prequeue	D4	koine#1218	prequeue	-	sent	koine-03/notices/2026-12-13-prequeue-1218.md	koine-03/notices/from-kyto-prequeue-1218.md	告知 ec8157f6…；回复 157408c4…；进队前告知：无异议，kyto 没有开着的改 kyto 页的 koine 记录 PR
+notice	b3-prestart	D4	koine#1245	prestart	-	sent	koine-03/notices/2026-12-14-prestart-c00-t02-b3-kyto.md	koine-03/notices/from-kyto-reply-c00-t02-b3-prestart.md	告知 72af95fc…；回复 e424d142…；开批前征询（OD-D520）：无异议，批 3 合并前不改 plans/kyto-target-scope.md
+notice	b3-open	D4	koine#1245	open	-	sent	koine-03/notices/2026-12-14-open-1245.md	koine-03/notices/from-kyto-confirm-1245.md	告知 af1dce16…；回复 52472ec1…；开 PR 告知；kyto 的逐格确认回执兼答
+notice	b3-confirm	D4	koine#1245	confirm	-	sent	koine-03/notices/2026-12-14-open-1245-kyto-confirm.md	koine-03/notices/from-kyto-confirm-1245.md	告知 85d11e43…；回复 52472ec1…；逐格确认请求（b3/kyto-confirm-1245.md）：候选表 no 1–47 与 o11–o17 全部认可
+notice	b3-confirm-no21	D4	koine#1245	confirm	-	sent	koine-03/notices/2026-12-14-1245-kyto-no21.md	koine-03/notices/from-kyto-confirm-1245-no21.md	告知 90ed9c58…；回复 9f6b1f0b…；复核 1 中 1 改写后的 no 21 重确认：认可
+notice	b3-prequeue	D4	koine#1245	prequeue	-	sent	koine-03/notices/2026-12-14-prequeue-1245.md	koine-03/notices/from-kyto-prequeue-ok-1245.md	告知 cd29762b…；回复 6aaf530e…；进队前告知：可以进队，koine#1248 不碰 plans/kyto-target-scope.md
+notice	b4-prestart	D4	本 PR	prestart	-	sent	koine-03/notices/2026-12-14-prestart-c00-t02-b4-kyto.md	koine-03/notices/from-kyto-reply-c00-t02-b4-prestart.md	告知 9495f2fc…；回复 0272ae16…；开批前征询（开批的回答文件 koine-20261214T0608Z）：无异议，批 4 合并前不改 kyto 计划页与提案的头，下一份 kyto 记录 PR 推到批 4 合并之后
