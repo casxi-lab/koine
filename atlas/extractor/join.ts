@@ -597,6 +597,18 @@ export function join(input: JoinInput): JoinOutput {
   // The switched projects' current stages, by version id, and their stages from the switch on (koine/0.3/A05/T02 D3).
   const ledgerOf = new Map<EntityId, LedgerStage>([...(input.ledger?.switched.values() ?? [])].map(s => [`${s.project}@${s.stage}`, s]));
   const ledgerVersion = (version: EntityId) => !!input.ledger && isLedgerStage(input.ledger, version.split('@')[0], version.split('@')[1]);
+  // A task of a switched stage read from the export takes T56's work state, the active-slot function's as the export
+  // writes it (ledger/export/snapshot.ts: an idle reserved row PLANNED, a started task out of the slots BLOCKED), over
+  // the rendered page's row and the projection (DD-352); none where the export wrote no T56 row of the task. What the
+  // join read before it (`rendered`: the rendered page's row, else the projection's) is what the reserved row's check
+  // below judges, as before (koine/0.3/A05/T02 inventory no 63, 65).
+  const rendered = new Map<EntityId, Work>();
+  const takeT56 = (w: Task | Milestone): void => {
+    const work = w.kind === 'task' ? ledgerOf.get(w.version)?.tasks?.get(w.id)?.work : undefined;
+    if (work === undefined || !vocab().works.includes(work as Work)) return;
+    rendered.set(w.id, w.work);
+    w.work = work as Work;
+  };
   const fromLedger: Milestone[] = [];
   for (const w of [...tasks, ...milestones]) {
     const s = st[w.id] ?? (frozen.has(w.version) ? input.status.archived[w.id] : undefined);
@@ -612,12 +624,14 @@ export function join(input: JoinInput): JoinOutput {
           w.work = t.work as Work;
           w.result = t.result as typeof w.result;
         }
+        takeT56(w);
         if (w.kind === 'milestone') fromLedger.push(w);
       } else note('warning', 'join-status-missing', `${w.id} has no row on its status page`, w.src);
       continue;
     }
     if (!vocab().works.includes(s.work)) continue;
     w.work = s.work;
+    takeT56(w);
     w.result = s.result;
     if (s.note) w.note = s.note;
     if (w.kind === 'task' && s.findingEvents?.length) w.findingEvents = s.findingEvents;
@@ -1187,9 +1201,10 @@ export function join(input: JoinInput): JoinOutput {
         // a slot (the current stage's), and only a reserved row's is judged, against its findings (the rendered page's 承接任务).
         const slot = ledgerOf.get(v.id)?.tasks?.get(t.id)?.slot;
         t.active = slot ?? isComputed;
-        if (slot === true && v.assigneeColumn && t.reserved && t.work === 'PLANNED' && !t.reserved.runnable) {
+        const shown = rendered.get(t.id) ?? t.work;
+        if (slot === true && v.assigneeColumn && t.reserved && shown === 'PLANNED' && !t.reserved.runnable) {
           note('warning', 'active-slot-mismatch', `${t.id}: the export gives it an active slot (T56 slot), but the reserved row is idle: no OPEN finding names it in 承接任务`, t.src);
-        } else if (slot === false && v.assigneeColumn && t.reserved && t.work === 'IN PROGRESS') {
+        } else if (slot === false && v.assigneeColumn && t.reserved && shown === 'IN PROGRESS') {
           note('warning', 'active-slot-mismatch', `${t.id}: the reserved row is IN PROGRESS, but the export gives it no active slot (T56 slot)`, t.src);
         }
         continue;

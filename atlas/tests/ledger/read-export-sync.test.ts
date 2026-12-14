@@ -14,7 +14,12 @@ import type { Slice } from '../../shared/slice.ts';
 import { slice } from '../../slice/main.ts';
 import { closedWithoutMergeReason } from '../../shared/ledger/reasons.ts';
 import { extractSample } from '../lib/sample-tree.ts';
-import { koinePlan, ReadRepo, tracking } from './fixture-read.ts';
+import { koinePlan, ReadRepo, tracking, TS } from './fixture-read.ts';
+import type { ExportView, FindingsInput } from '../../ledger/export/snapshot.ts';
+import { exportRenderer } from '../../ledger/import/render.ts';
+import { factsIndex, ledgerFacts } from '../../shared/ledger/facts.ts';
+import { activeSlots, type PlanStage } from '../../shared/ledger/next.ts';
+import { spec } from './agent-fixture.ts';
 
 const LIMIT = { timeout: 300_000 };
 const repos: ReadRepo[] = [];
@@ -176,16 +181,63 @@ describe('the ledger marks of a switched stage (no 38, 39)', () => {
     const r = repo();
     const a = r.merge({ 'plans/koine-0.3.md': koinePlan('', 'koine/0.3/A05/T01') });
     const plan = ['G00/T03', 'G00/T04', 'A05/T00', 'A05/T01', 'A05/T02', 'C00/T05'].map(t => `koine/0.3/${t}`);
-    const slots = (inSlot: Set<string>) => ({ view: { planTasks: (p: string, s: string) => (p === 'koine' && s === '0.3' ? plan : p === 'koine' ? [] : undefined), inActiveSlot: (t: string) => inSlot.has(t) } });
+    // the renderer of an agent before DD-352: the projection's work state (no T56 given), so the rendered row can say
+    // IN PROGRESS where T56 holds no slot
+    const before = exportRenderer(() => ({ spec, names: t => TS.names(t) }));
+    const slots = (inSlot: Set<string>, render = (p: string, s: string, _t: ReadonlyMap<string, string>, i?: FindingsInput) => before(p, s, new Map(), i)) => ({
+      view: { planTasks: (p: string, s: string) => (p === 'koine' && s === '0.3' ? plan : p === 'koine' ? [] : undefined), inActiveSlot: (t: string) => inSlot.has(t), render },
+    });
     await r.exportAt(a, [], slots(new Set()));
     const c = r.cutover('koine');
     const reserved = (b: Core) => b.diagnostics.filter(d => /reserved|active-slot/.test(d.code)).map(d => [d.code, d.message.replace(/^.*?koine\/0\.3\/A05\/T01:? /, '')]);
-    expect(reserved(await bundle(r, c))).toEqual([
+    let b = await bundle(r, c);
+    expect(reserved(b)).toEqual([
       ['reserved-next-step', 'is IN PROGRESS, but the export gives it no active slot (T56 slot)'],
       ['active-slot-mismatch', 'the reserved row is IN PROGRESS, but the export gives it no active slot (T56 slot)'],
     ]);
+    // the task's work state is T56's (here BLOCKED: out of the slots, without the active-slot function), DD-352
+    expect(entity<Task>(b, 'koine/0.3/A05/T01').work).toBe('BLOCKED');
     await r.exportAt(a, [], slots(new Set(['koine/0.3/A05/T01'])));
     expect(reserved(await bundle(r, c))).toEqual([]);
+    // the renderer now: the rendered row says T56's work state, so the page and T56 agree and nothing is said
+    await r.exportAt(a, [], slots(new Set(), exportRenderer(() => ({ spec, names: t => TS.names(t) }))));
+    b = await bundle(r, c);
+    expect(reserved(b)).toEqual([]);
+    expect(entity<Task>(b, 'koine/0.3/A05/T01').work).toBe('BLOCKED');
+  });
+
+  it('a task of the stage read takes T56\'s work state, the active-slot function\'s, over the rendered row: an idle reserved row is PLANNED and out of the slots (DD-352)', LIMIT, async () => {
+    const r = repo();
+    const a = r.merge({ 'plans/koine-0.3.md': koinePlan('', 'koine/0.3/A05/T01') });
+    const ids = ['G00/T03', 'G00/T04', 'A05/T00', 'A05/T01', 'A05/T02', 'C00/T05'].map(t => `koine/0.3/${t}`);
+    const stage: PlanStage = { project: 'koine', stage: '0.3', records: [], tasks: ids.map((id, i) => ({ id, queue: i + 1, deps: [], criteria: ['D1', 'D2'], ...(id === 'koine/0.3/A05/T01' ? { reserved: true } : {}) })) };
+    const koine = (p: string, s: string) => p === 'koine' && s === '0.3';
+    // as the agent wires it (export-view.ts): T56 from the active-slot function; the rendered page as an agent before
+    // DD-352 wrote it, the projection's IN PROGRESS (the export of koine@36e21928 and @e0216d65: their T56 PLANNED)
+    const before = exportRenderer(() => ({ spec, names: t => TS.names(t) }));
+    const view = (render: NonNullable<ExportView['render']>): Partial<ExportView> => ({
+      planTasks: (p, s) => (koine(p, s) ? ids : p === 'koine' ? [] : undefined),
+      slots: (p, s, input) => (koine(p, s) ? activeSlots(stage, ledgerFacts(spec, input.group, p, factsIndex(spec, input.events), s), spec) : undefined),
+      render,
+    });
+    const { commit: ledger } = await r.exportAt(a, [], { view: view((p, s, _t, i) => before(p, s, new Map(), i)) });
+    const row = (at: string, file: string) => r.git('show', `${at}:snapshot/koine-0.3/${file}`).split('\n').find(l => l.startsWith('| koine/0.3/A05/T01 |') || l.startsWith('koine/0.3/A05/T01\t'))!;
+    expect(row(ledger, 'status.md')).toMatch(/^\| koine\/0\.3\/A05\/T01 \| IN PROGRESS \|/);
+    expect(row(ledger, 'tasks.tsv').split('\t')[1]).toBe('PLANNED');
+    const c = r.cutover('koine');
+    const read = async () => {
+      const b = await bundle(r, c);
+      const t = entity<Task>(b, 'koine/0.3/A05/T01');
+      return { work: t.work, active: t.active, activeComputed: t.activeComputed, counts: entity<Version>(b, 'koine@0.3').counts };
+    };
+    const old = await read();
+    expect(old).toMatchObject({ work: 'PLANNED', active: false });
+    expect(old.activeComputed).toBeUndefined();
+    expect(old.counts).toMatchObject({ inProgress: 1, planned: 2 });
+    // the export of an agent with this change: the rendered row says PLANNED too, and the bundle reads the same
+    const { commit: now } = await r.exportAt(a, [], { view: view(before) });
+    expect(row(now, 'status.md')).toMatch(/^\| koine\/0\.3\/A05\/T01 \| PLANNED \|/);
+    expect(await read()).toEqual(old);
   });
 
   it('a criterion whose last claim is pending reads 待证, one rejected 驳回, with the claim\'s seq, record and reason', LIMIT, async () => {
