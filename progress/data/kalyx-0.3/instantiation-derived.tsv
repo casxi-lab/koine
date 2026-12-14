@@ -31,7 +31,7 @@ progress/projects/kalyx-0.1.md:3–4	索引	页首：更新时间 2026-11-08，�
 progress/projects/kalyx-0.1.md:7	索引	导言：0.2 已实例化	0.2 以 v0.2.0 关闭，0.3 已实例化（ADR-0096）	规则推出
 progress/projects/kalyx-0.1.md:49	排序	“下一步”：后续工作见 0.2 的下一步，包版本由 kalyx/0.2/F00/T00 D1 改	0.2 已关闭，0.3 已实例化（链接本记录），当前的条目见 0.3 阶段状态	规则推出
 progress/projects/kalyx-0.2.md:4	索引	页首：0.3 起的范围见目标全集	0.3 见 0.3 的计划与状态，0.4 起见目标全集	规则推出
-progress/projects/kalyx-0.2.md:7	索引	导言	加 0.2 以 v0.2.0 → 6678fef 关闭、0.3 已实例化（ADR-0096、本记录），此后的状态见 0.3 状态页	规则推出
+progress/projects/kalyx-0.2.md:7	索引	导言	加 0.2 以 v0.2.0 → kalyx@6678fef 关闭、0.3 已实例化（ADR-0096、本记录），此后的状态见 0.3 状态页	规则推出
 progress/projects/kalyx-0.2.md:80	排序	krepi 到达预警：截至更新时未触发，列已开工的 0.2 任务	到 0.2 关闭都未触发（40 个任务都已关闭）；0.3 的预警见 0.3 的计划与状态	规则推出
 progress/projects/kalyx-0.2.md:84	排序	“下一步”：无剩余活动位，待负责人启动滚动实例化	0.2 关闭，本页不再有下一步；0.3 已实例化，当前的条目见 0.3 的下一步	规则推出（L280）
 progress/projects/kalyx-0.2.md:88	索引	待负责人决定的导言	加：0.2 关闭后的待决定事项登在 0.3 状态页，自 OD-C36 起	规则推出
@@ -61,8 +61,8 @@ plans/kalyx.md:42	计数与摘要	版本表 0.3 行：内容无规模；计划�
 plans/kalyx.md:43	计数与摘要	版本表 0.4 行：计划与状态“同上”	加系数域与多元多项式规格的下一版、承接 0.3 的 OPEN；目标全集，未实例化	OD-C36 A2；OD-C37 A3
 plans/kalyx.md:50	变更	地基分配一条	加 0.3 登记的两项；集合的多维数组在 0.5、数据表与专门化转换在 0.6；系数域与多元规格的下一版在 0.4	OD-C37 A3、A4
 plans/kalyx.md:56	变更	标签一条：每版标签之后建 release 并发布到 crates.io	不改：REPL 的二进制 crate 发不发布由 kalyx/0.3/F00/T05 D5 定	ADR-0096 决策 22
-plans/kalyx.md:59	变更	滚动实例化：实例化时对照 krepi main 同步一次，版本内不再同步	由该版的同步任务同步、基线在其开工记录冻结（0.3 为 kalyx/0.3/V00/T00，不早于 krepi@d6f9a24），经计划变更追加的除外	OD-C36 A1
-plans/kalyx.md:68	变更	决策任务：规则写进 kalyx 的架构文档或约定	加“或组件契约的骨架”；kalyx 0.2、0.3 的决策任务 PR 上限 2，kalyx/0.3/F00/T04、kalyx/0.3/F00/T05 上限 3	OD-C39 A4
+plans/kalyx.md:59	变更	滚动实例化：实例化时对照 krepi main 同步一次，版本内不再同步	由该版的同步任务同步、基线在其开工记录冻结（0.3 为 kalyx/0.3/V00/T00，不早于 krepi@d6f9a24），经计划变更追加的除外；实例化预算的位置写明 0.1、0.2 在“推进队列”一节、0.3 在“预算与止损”一节	OD-C36 A1；规则推出
+plans/kalyx.md:68	变更	决策任务：规则写进 kalyx 的架构文档或约定	通用句不动；其后另加只说 kalyx、写明不在 kosmo、krino 继承之列的一段：0.3 起规则另可写进组件契约的骨架；kalyx 0.2、0.3 的决策任务 PR 上限 2，kalyx/0.3/F00/T04、kalyx/0.3/F00/T05 上限 3	ADR-0096 决策 11（落点，设计定）；OD-C39 A4（上限 3）
 plans/kalyx.md:69	变更	不设预留行：0.1、0.2	0.1–0.3	ADR-0096（D02）
 plans/kalyx.md:70	变更	活动位与会话一条	加：krepi 交付计划的“放行”一条 kalyx 不继承	ADR-0096（D06）
 plans/kalyx.md:71	变更	角色：PF 承接 A2 规格行的证明	扩到 A3 精化行陈述 PR 之后的证明 PR 与登记 PR，与规格作者是不同会话	ADR-0096（D05）
@@ -75,7 +75,7 @@ plans/kalyx.md:99	变更	评审分级一条	加“一批的代理预算含该批
 plans/kalyx.md:101–106	变更	评审分级表四列	加“档位”一列；级 1、级 2 的范围补 guard 规则与放行表、组件契约 OPEN 表的改写与决策任务的 kalyx 文档 PR；SP 指 0.3 的共用判据	ADR-0096（D04）
 plans/kalyx.md:107	变更	A3 陈述 PR 一行：两名审查者、一名复核者、负责人批准，3 轮	一份陈述 PR 可含同一精化行的两个目标；档位照 krepi，证明作者取强	OD-C39 A3；ADR-0096（D04、D05）
 plans/kalyx.md:117	变更	验证分级：推迟 A3 的唯一理由是 krepi 工具未就位	加：库模型差分与 dyn 资格用例 0.3 不补；提取不了、证不完、预算用尽不算未就位	OD-C37 A2；ADR-0096（D26）
-plans/kalyx.md:118	变更	-	新加：再顺延只照三类、以一次为限，清单经负责人登号确认；首次登记的 OPEN 同样要确认	OD-C36 A2；OD-C39 A2
+plans/kalyx.md:118	变更	-	新加：再顺延只照三类、以一次为限，清单经负责人登号确认；首次登记的 OPEN 同样只限三类、同样要确认	OD-C36 A2；OD-C39 A2
 plans/kalyx.md:119	变更	覆盖棘轮清点证明模块	只清点 A3 目标模块，只到 A2 的模块留在模块清单与可证明子集检查中	OD-C37 A1
 plans/kalyx.md:124–127	落点	等级表 A0–A3 各行	各行加 0.3 的组件；A3 目标按变异数拆分，0.3 共 16 个目标名；项核心规格的下一版在 0.3，系数域与多元在 0.4	OD-C37 A3；ADR-0096（D07、D27）
 plans/kalyx.md:129	变更	等级表说明	加：Guarantee 与可重现基本函数只到 A1，interval-arithmetic 结构目标不移植	ADR-0096（D07）
@@ -132,9 +132,9 @@ plans/kalyx-target-scope.md:389	落点	-	新加“规格变异的工具化”一
 plans/kalyx-target-scope.md:399	变更	带入的负例：Limits 的迭代上限如数采用	方法的迭代上限给多少用多少，到达上限得结果状态	ADR-0096（D08）
 plans/kalyx-target-scope.md:424	变更	IF-03 的分界	加行尾十进制字段；IF-03 的 0.3 一节由 kosmo 在 v0.3.0 之后起草，不是 0.3 的退出条件或前提	OD-C38 A4；kosmo 会话 2026-12-14 的答复
 plans/kalyx-target-scope.md:451	变更	与 krepi 的接口：锁定契约	加 std 接口一项的口径	OD-K79
-plans/kalyx-target-scope.md:455	变更	与 krepi 的接口：同步	由同步任务同步，0.3 基线不早于 d6f9a24，版本内经计划变更可以追加	OD-C36 A1
+plans/kalyx-target-scope.md:455	变更	与 krepi 的接口：同步	由同步任务同步，0.3 基线不早于 krepi@d6f9a24，版本内经计划变更可以追加	OD-C36 A1
 plans/kosmo.md:166	别线引用	滚动实例化“同 kalyx”	不改：kalyx 新加的同步写法只关照抄的形式化工具，kosmo 0.4 起才照抄；现行读法不变	规则推出
-plans/kosmo.md:172	别线引用	同 kalyx 的任务行与执行（预算、决策任务、不设预留行）	不改：决策任务新加的落点“或组件契约的骨架”与 PR 上限一句只点名 kalyx 0.2、0.3；“0.1–0.3 不设预留行”只说 kalyx；kosmo 的现行读法不变	规则推出
+plans/kosmo.md:172	别线引用	同 kalyx 的任务行与执行（预算、决策任务、不设预留行）	不改：决策任务一条的通用句未改，kalyx 新加的落点“组件契约的骨架”与 PR 上限另成一句、写明不在 kosmo、krino 继承之列；“0.1–0.3 不设预留行”不改现阶段的读法（kosmo 0.2，krino、kyto 0.1）	规则推出
 plans/kosmo.md:210	别线引用	同 kalyx 的精简规则（PR 规模、记录长度、负责人问题）	不改：继承的三项原文未改；新加的“开工 PR 的审查”“完整门的计数”与 CD-35 一句不在继承之列	规则推出
 plans/kosmo.md:225	别线引用	V 主线：照抄与同步的做法同 kalyx	不改：0.4 起才适用，与 :242 一起由 kosmo 改	规则推出
 plans/kosmo.md:242	别线引用	形式化工具：每版实例化时对照 krepi main 同步一次，版本内不再同步	不改：与 kalyx 的新写法（同步任务的开工记录冻结、可经计划变更追加）暂不一致，交 kosmo 改	规则推出

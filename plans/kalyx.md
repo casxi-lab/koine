@@ -14,7 +14,7 @@
   - 里程碑、任务、提案与决策编号，过程与审查史，都不出现；
   - 移植记录只写在 `PORTING.md`：每个搬运文件一行（模块的测试文件写在模块那一行，夹具目录、资格 crate 与外部声明目录各一行），写来源、改动类别（含“修正偏差”）与不带入的测试，不写叙述；来源写作 `cas-project@<完整 SHA>:<路径>`（冻结树）或 `krepi@<完整 SHA>:<路径>`（照抄的形式化工具，见 [跨项目关系](#跨项目关系)）；
   - `contract.md` 与文档只写实际实现的方法与表示，类型名与表示不符时在首段写明。
-- **CI**：只用托管 runner `ubuntu-24.04-arm`，required 检查是 `cargo xtask check`；`check.yml` 的作业名与规则集由 `krepi/0.1/F00/T02` 设定，kalyx 的任务不改，例外只有一项：首个 A3 目标登记的任务（`kalyx/0.3/V01/T00` D4）把同步后的门的 6 项 required 检查（`formal fast`、`guard`、`merge`、`axioms`、`leanchecker`、`comparator`；作业名照 `kalyx/0.3/V00/T00` D6 的对应表，在该任务的开工记录冻结）加入 kalyx 的规则集。这项操作照负责人在 [ADR-0096](../docs/decisions/0096-kalyx-0.3-instantiation.md) 预先写明的条件（`kalyx/0.3/V00/T01` D4 的收口运行结论为 VERIFIED）由任务会话执行，改动前后各读回一次，不另问负责人；加入别的检查、改规则集的其他设置（旁路、合并方式等）、撤下已加入的检查与作业名对不上时的替代都不在授权之内，停下交负责人（负责人 2026-12-14，OD-C36 A4、OD-C40 A3）；加入之后本句由同一批的 koine PR 改写。0.2 起另有单独的托管形式化作业（`kalyx/0.2/V00/T00` D3，[ADR-0028](../docs/decisions/0028-kalyx-0.2-instantiation.md)；0.3 由 `kalyx/0.3/V00/T00` D6 改为同步到的作业结构），在上述加入之前不是 required 检查。kalyx 没有 HIL。
+- **CI**：只用托管 runner `ubuntu-24.04-arm`，required 检查是 `cargo xtask check`；`check.yml` 的作业名与规则集由 `krepi/0.1/F00/T02` 设定，kalyx 的任务不改，例外只有一项：首个 A3 目标登记的任务（`kalyx/0.3/V01/T00` D4）把同步后的门的 6 项 required 检查（`formal fast`、`guard`、`merge`、`axioms`、`leanchecker`、`comparator`；作业名照 `kalyx/0.3/V00/T00` D6 的对应表，在 `kalyx/0.3/V01/T00` 的开工记录冻结）加入 kalyx 的规则集。这项操作照负责人在 [ADR-0096](../docs/decisions/0096-kalyx-0.3-instantiation.md) 预先写明的条件（`kalyx/0.3/V00/T01` D4 的收口运行结论为 VERIFIED）由任务会话执行，改动前后各读回一次，不另问负责人；加入别的检查、改规则集的其他设置（旁路、合并方式等）、撤下已加入的检查与作业名对不上时的替代都不在授权之内，停下交负责人（负责人 2026-12-14，OD-C36 A4、OD-C40 A3）；加入之后本句由同一批的 koine PR 改写。0.2 起另有单独的托管形式化作业（`kalyx/0.2/V00/T00` D3，[ADR-0028](../docs/decisions/0028-kalyx-0.2-instantiation.md)；0.3 由 `kalyx/0.3/V00/T00` D6 改为同步到的作业结构），在上述加入之前不是 required 检查。kalyx 没有 HIL。
 
 ## 编号与文件
 
@@ -56,7 +56,7 @@ kalyx 从 0.1 起算；casxi-cas 的版本序列止于 v0.4.0。0.1 对应路线
 - **标签**：每个版本过门时，在 main 上 CI 通过的合并提交打注释标签 `v<版本>.0`（`v0.1.0` … `v0.7.0`、`v1.0.0`）。标签说明就是发布说明：逐组件写明 [验证等级](#验证分级) 与 OPEN 数，不写“已验证”。`v0.1.0` 由 ADR-0024 授权，以后的标签由负责人逐个批准。已打的标签不移动、不删除；换提交时另给新标签。每个版本标签打好之后建 GitHub release（正文同标签说明），并在标签提交的干净检出上发布到 crates.io（先 `cargo publish --dry-run --locked`，再 `cargo publish --locked`，用负责人在本机 `cargo login` 保存的凭据）；这两步同核对与打标签一样不是任务，由负责人逐个批准，结果写进检查点记录（负责人 2026-11-09 同意，[记录](../progress/history/kalyx/2026-11-09-release-each-tag.md)）。
 - **版本号跟随标签**：打标签的提交上 `Cargo.toml` 与 `kalyx --version` 都等于标签；标签之后的第一个合并改为下一版本的 `-dev.1`，如 `0.2.0-dev.1`。
 - **检查点**：版本门就是该版的检查点。门的核对、检查点记录与“核对和打标签不是任务”的规则同 krepi 交付计划的 [版本检查点](krepi.md#版本检查点)；检查点记录不超过 8 KB。
-- **滚动实例化**：上一版过门之后才实例化下一版，做法同 krepi 交付计划的 [目标全集与里程碑实例化](krepi.md#目标全集与里程碑实例化)。实例化时按 TS-03 写定每个任务的规模与 PR 上限，其和即该版的实例化预算，写在版本计划的推进队列一节。0.3 起每版由该版的同步任务对照 krepi main 同步一次照抄的形式化工具，基线在同步任务的开工记录中冻结（0.2 的照抄基线在 `kalyx/0.2/V00/T00` 开工时冻结；0.3 的同步任务是 `kalyx/0.3/V00/T00`，基线不早于 `krepi@d6f9a24`），版本内不再同步，经计划变更追加的除外（负责人 2026-12-14，OD-C36 A1；见 [跨项目关系](#跨项目关系)）；是否恢复性能节奏在 0.4 实例化时决定。
+- **滚动实例化**：上一版过门之后才实例化下一版，做法同 krepi 交付计划的 [目标全集与里程碑实例化](krepi.md#目标全集与里程碑实例化)。实例化时按 TS-03 写定每个任务的规模与 PR 上限，其和即该版的实例化预算，写在版本计划中（0.1、0.2 在“推进队列”一节的“预算”一条，0.3 在“[预算与止损](kalyx-0.3.md#预算与止损)”一节）。0.3 起每版由该版的同步任务对照 krepi main 同步一次照抄的形式化工具，基线在同步任务的开工记录中冻结（0.2 的照抄基线在 `kalyx/0.2/V00/T00` 开工时冻结；0.3 的同步任务是 `kalyx/0.3/V00/T00`，基线不早于 `krepi@d6f9a24`），版本内不再同步，经计划变更追加的除外（负责人 2026-12-14，OD-C36 A1；见 [跨项目关系](#跨项目关系)）；是否恢复性能节奏在 0.4 实例化时决定。
 
 ## 规则
 
@@ -65,7 +65,7 @@ kalyx 从 0.1 起算；casxi-cas 的版本序列止于 v0.4.0。0.1 对应路线
 同 krepi 交付计划的 [任务行与执行](krepi.md#任务行与执行)，下列各项不同：
 
 - **预算**：规模与 PR 上限按 TS-03，用尽按 TS-07 停止；不设任务时限，也不按有效日计预算。版本实例化后，PR 数超出实例化预算的 1.5 倍即做计划变更。0.1 另有 R02 止损，见 [0.1 阶段门](kalyx-0.1.md#阶段门)。
-- **决策任务**：交付附候选表的负责人 ADR（每项 ≤3 个候选、≤1 个原型，原型不进 kalyx），不另写比较提案；ADR 定下的规则由同一任务写进 kalyx 的 `docs/architecture.md`、`docs/conventions/` 或组件契约的骨架，这个 kalyx PR 计入预算。kalyx 0.2、0.3 的决策任务 PR 上限 2 个（ADR 所在的 koine PR 与 kalyx 文档 PR 各 1 个）；0.3 带会签草案的两个（`kalyx/0.3/F00/T04`、`kalyx/0.3/F00/T05`）另有命令入口契约的级 2 一批，上限 3 个（负责人 2026-12-14，OD-C39 A4；计法见 [读法表](../docs/governance/task-scoping.md#读法表) kalyx 一列的 TS-03 一格）。
+- **决策任务**：交付附候选表的负责人 ADR（每项 ≤3 个候选、≤1 个原型，原型不进 kalyx），不另写比较提案；ADR 定下的规则由同一任务写进 kalyx 的 `docs/architecture.md` 或 `docs/conventions/`，这个 kalyx PR 计入预算。本条以下的内容只说 kalyx，不在 kosmo、krino 交付计划“同 kalyx”的继承之列：0.3 起规则另可写进组件契约的骨架（ADR-0096 决策 11）；kalyx 0.2、0.3 的决策任务 PR 上限 2 个（ADR 所在的 koine PR 与 kalyx 文档 PR 各 1 个），0.3 带会签草案的两个（`kalyx/0.3/F00/T04`、`kalyx/0.3/F00/T05`）另有命令入口契约的级 2 一批，上限 3 个（负责人 2026-12-14，OD-C39 A4；计法见 [读法表](../docs/governance/task-scoping.md#读法表) kalyx 一列的 TS-03 一格）。
 - **不设预留行**：0.1–0.3 不设预留行（0.1 也不设 V 里程碑）。地基缺陷登记为发现（TS-08），需要修复时按 TS-16 新建 S 级任务行，由负责人排入推进队列。
 - **活动位与会话**：活动位是推进队列中前 N 个可执行条目，N 登在当前阶段状态页的“活动位数”一节，没有该节时为 3，由负责人随时定；每个任务由一个任务会话做到关闭，跨任务的事由项目会话做；取法见 [读法表](../docs/governance/task-scoping.md#读法表) kalyx 一列的 TS-17 一格（[ADR-0079](../docs/decisions/0079-koine-plan-page-columns.md) 决策 2–5）。原先的线数与“krepi 至少保留 1 条”由此取代，后者的本意由调度器的要求承接（决策 4、15）。krepi 交付计划的“放行”一条（下一项由负责人逐项放行）kalyx 不继承，活动位照本条（[ADR-0096](../docs/decisions/0096-kalyx-0.3-instantiation.md) 的默认项）。
 - **角色**：`PF`（证明作者）：承接 A2 规格行的证明，以及 A3 精化行在陈述 PR 之后的证明 PR 与登记 PR（0.3 起，ADR-0096 的默认项），与该组件规格的作者是不同的 agent 会话；规格作者可以就是任务会话，不另登，见 [ADR-0079](../docs/decisions/0079-koine-plan-page-columns.md) 决策 6。
@@ -115,7 +115,7 @@ krepi 交付计划的 [护栏](krepi.md#护栏) 中，kalyx 适用下列各条�
 - A2 只在 kalyx 的 PR 上运行照抄的 `formal guard`（陈述哈希与 `spec` 标签）之后登记，之前的 Lean 草稿按 A1 计。
 - A3 是关闭之后的升级，只给已有证明、代码基本不变的纯核心；沿用 krepi 的陈述 PR、证明 PR、四项硬门与 [门的运行与成本](krepi.md#门的运行与成本)，每目标超出预算时拆分，不调高预算。
 - OPEN 写明承接者，承接版本不晚于下一版本；推迟 A3 的唯一理由是“krepi 工具未就位”，即 kalyx 所同步的 krepi 提交上尚未实现的门功能。kalyx 不在副本中自补通用门功能，也不请 krepi 前移任务；库模型差分与含 dyn 的资格用例属这类门功能，0.3 不补（负责人 2026-12-14，OD-C37 A2）。钉住的提取工具提取不了、证不完、预算用尽都不算“krepi 工具未就位”：先按可证明子集改写，规范没有覆盖的逐项交负责人，仍过不去按 TS-07 停，不自行记 OPEN（[ADR-0096](../docs/decisions/0096-kalyx-0.3-instantiation.md) 的默认项）。
-- 0.2 登记、0.3 承接而仍关不掉的 OPEN 是再顺延，只照 ADR-0096 批准的三类（缺库模型差分、缺前提检查、缺可信基分类）承接 0.4，以一次为限：实际清单由 `kalyx/0.3/V00/T02` 在基线冻结、试提取之后列出，经负责人以登号的决定确认之后才改承接版本；到 0.4 实例化同步时仍缺门功能的不照此再续，须另立 ADR（负责人 2026-12-14，OD-C36 A2）。0.3 首次登记的目标记 OPEN 不属再顺延，同样只认“krepi 工具未就位”，登记之前要负责人以登号的决定确认（OD-C39 A2）。
+- 0.2 登记、0.3 承接而仍关不掉的 OPEN 是再顺延，只照 ADR-0096 批准的三类（缺库模型差分、缺前提检查、缺可信基分类）承接 0.4，以一次为限：实际清单由 `kalyx/0.3/V00/T02` 在基线冻结、试提取之后列出，经负责人以登号的决定确认之后才改承接版本；到 0.4 实例化同步时仍缺门功能的不照此再续，须另立 ADR（负责人 2026-12-14，OD-C36 A2）。0.3 首次登记的目标记 OPEN 不属再顺延，同样只认“krepi 工具未就位”，且只限上述三类（ADR-0096），登记之前要负责人以登号的决定确认（OD-C39 A2）。
 - 覆盖棘轮（0.2 起随照抄的门取用）只清点 A3 目标模块；只到 A2 的模块留在模块清单与可证明子集检查中，不逐函数清点（负责人 2026-12-14，OD-C37 A1，修订 ADR-0028 决策 4；由 `kalyx/0.3/V00/T00` D3 改写，此前 0.2 的副本清点 A2、A3 的组件所在的模块）。功能模块不进棘轮，模块清单受 `formal guard` 保护（只拦删除与缩小，新建的证明目标模块由新建它的任务在同一 PR 加入）；`models.json` 的 `used_by` 在工具能重算之前不写。
 - 不开结果库，也不复用结论。0.1 只有 A0 与 A1，不建 Lean 工程，不设形式化门。
 
@@ -147,7 +147,7 @@ krepi 交付计划的 [护栏](krepi.md#护栏) 中，kalyx 适用下列各条�
 | 搬运 | `src/numerical/hypergeometric.rs` | 同第一行 | 0.5 的 X3-EVAL |
 | 搬运 | `src/environment/collection.rs`，以及 `src/environment/collection/` 的 `tree.rs`、`text.rs`、`operation.rs`、`display.rs`、`iteration/`（集合值与受控迭代中有 0.3 消费者的部分） | 同第一行；对矩阵、数组与数据表的引用逐处切掉，写进 `PORTING.md` | `kalyx/0.3/F03/T01` |
 | 搬运 | `src/environment/collection/array.rs` 与 `array/`（多维数组） | 同第一行，随首个调用者搬 | 0.5 的 H4 |
-| 搬运 | `src/environment/collection/data.rs`、`data/`、`data_operation.rs`、`data_operation/`（数据表），以及 `specialized.rs`、`specialized/`（专门化转换，随数组与数据表中先用到它的一方，不晚于本行） | 同第一行，随首个调用者搬 | 0.6 的 M1 |
+| 搬运 | `src/environment/collection/data.rs`、`data/`、`data_operation.rs`、`data_operation/`（数据表），以及 `specialized.rs`、`specialized/`（专门化转换，随数据表） | 同第一行，随首个调用者搬 | 0.6 的 M1 |
 | 搬运 | `src/numerical/binary64.rs` 与 `src/numerical/binary64/` 的标量部分 | 同第一行 | `kalyx/0.3/F01/T01` |
 | 搬运 | `src/numerical/binary64/matrix/` | 分批按需搬 | 0.6 的 X6-MAT |
 | 搬运 | `src/test_support.rs` 及其子模块 | 同第一行 | `kalyx/0.2/F03/T01` |
