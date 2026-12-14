@@ -1,16 +1,16 @@
 row	kind	source	revision	sha256	supports
 cm5-ds	官方	https://datasheets.raspberrypi.com/cm5/cm5-datasheet.pdf ；沿用 E00/T00 副本（kyto/0.1-e00-t00/sources/cm5-datasheet/cm5-datasheet.pdf，2026-12-13 复核一致）	Release 3（构建 2026-06-08）；2026-11-14 取得，2026-12-13 复核一致	80070fefd8db6e8abc6e146c8b7b5fb318ba129cc1e28826936d547fde79c863	机械图外形与固定孔；§4.1.1 裸模块厚 4.6 mm；1.5 mm（4.94 mm）与 4.0 mm（7.44 mm）两种载板连接器装高；§2.4 USB 2.0 规则
 hw-platform	记录	koine@68edc320:docs/architecture/hardware-platform.md:26–36	68edc320	-	CM5 已核对事实（:32 模块 55×40×4.7 mm、:33 机械 4.6/4.94/7.44 mm、:34 供电与时序、:35 电源控制、:36 热与风扇）
-prop-screen	记录	koine@68edc320:docs/proposals/kyto-screen-clamshell.md（批 1 P31 :364、P34–P36 :402；补充一 :534–1032，含 P31 :875 与 P34–P36 :900）	68edc320	-	6.67″ 20:9 柔性 AMOLED 主包络（DXQ667003-V0、DFR1262）、7.0″ 16:9 刚性 AMOLED 对照、50×50×6.5 mm 路线 C 舱位、DB83 合盖硬件关屏与 P34–P36 穿铰链/视角
-prop-keyboard	记录	koine@68edc320:docs/proposals/kyto-keyboard-clamshell.md（批 1 P26 :503、P33 :548、P34 :570；补充一 :764–1184，含 P26 :1029、P33 :1060、P34 :1080）	68edc320	-	超薄 Kailh PG1316S 分立 USB/I²C 主画参数、Snaptron 穹顶片阵列与 Choc V1 对照、合盖压键输入（P33）与 L-B/L-L 穿铰链线数（P34）
+prop-screen	记录	koine@68edc320:docs/proposals/kyto-screen-clamshell.md（批 1 P31 :364、P34–P36 :402；补充一 :534–1032，含 P31 :875 与 P34–P36 :918）	68edc320	-	6.67″ 20:9 柔性 AMOLED 主包络（DXQ667003-V0、DFR1262）、7.0″ 16:9 刚性 AMOLED 对照、50×50×6.5 mm 路线 C 舱位、DB83 合盖硬件关屏与 P34–P36 穿铰链/视角
+prop-keyboard	记录	koine@68edc320:docs/proposals/kyto-keyboard-clamshell.md（批 1 P26 :503、P33 :548、P34 :570；补充一 :764–1184，含 P26 :1029、P33 :1066、P34 :1084）	68edc320	-	超薄 Kailh PG1316S 分立 USB/I²C 主画参数、Snaptron 穹顶片阵列与 Choc V1 对照、合盖压键输入（P33）与 L-B/L-L 穿铰链线数（P34）
 prop-power	记录	koine@68edc320:docs/proposals/kyto-power.md（软包电芯 :77–310；S1–S3 P32 :838、:1257、:1701）	68edc320	-	LP906090JH、LP735977JH 软包电池组与 21700 圆柱电芯尺寸、保护板与载板器件占位
 adr-0039	记录	koine@68edc320:docs/decisions/0039-kyto-form-families-and-cm5-platform.md:19、:54–58、:100	68edc320	-	决策 1 翻盖族边界与页首 ADR-0095 注记；决策 13 CM5 尺寸来源与纸模 CM5
 adr-0041	记录	koine@68edc320:docs/decisions/0041-kyto-long-term-plan.md:128、:146、:161–186、:206、:275、:277、:310–326	68edc320	-	决策 14、17、22–24、26–27、29、36；DB30、DB32、DB69、DB72、DB73、DB74、DB82、DB83、DB87
 adr-0049	记录	koine@68edc320:docs/decisions/0049-krepi-display-input-connections.md:58–61	68edc320	-	决策 4（软件合成旋转）与决策 5（显示与输入接口路径，不含 RP1 GPIO 矩阵与 DWC2）
 adr-0050	记录	koine@68edc320:docs/decisions/0050-kyto-dwc2-device-port.md:44、:69–70	68edc320	-	决策 1（USB-C 充电口兼 DWC2 设备口）与决策 5（充电口位置决定 DWC2 走线长度）
 adr-0051	记录	koine@68edc320:docs/decisions/0051-kosmo-display-stack.md:701–722	68edc320	-	决策 40–41：Fn 作独立物理码上报、按住生效与 ModSet
-adr-0092	记录	koine@68edc320:docs/decisions/0092-kyto-landscape-amoled-and-dsi-evolution.md:21、:70–85	68edc320	-	两阶段显示路径演进（路线 A + GPIO16 TE、路线 C 50×50×6.5 mm 舱位）与页首 ADR-0095 注记
-adr-0095	记录	koine@68edc320:docs/decisions/0095-kyto-clamshell-amoled-and-thin-keyboard.md:59–100	68edc320	-	翻盖屏放宽 6.5–8.8″、两阶段显示演进扩及翻盖、超薄翻盖键盘补充一及决策 4 三套 6.67″ 翻盖构型定调
+adr-0092	记录	koine@68edc320:docs/decisions/0092-kyto-landscape-amoled-and-dsi-evolution.md:21、:54–59	68edc320	-	两阶段显示路径演进（路线 A + GPIO16 TE、路线 C 50×50×6.5 mm 舱位）与页首 ADR-0095 注记
+adr-0095	记录	koine@68edc320:docs/decisions/0095-kyto-clamshell-amoled-and-thin-keyboard.md:56–96	68edc320	-	翻盖屏放宽 6.5–8.8″、两阶段显示演进扩及翻盖、超薄翻盖键盘补充一及决策 4 三套 6.67″ 翻盖构型定调
 md-findings	记录	koine@68edc320:progress/projects/kyto-0.1.md:84–87	68edc320	-	MD-05、MD-06、MD-08、MD-10 原文与建议归属
 e00-t03-t04-readings	记录	koine@68edc320:progress/data/kyto-0.1/e00-t03-readings.tsv（R05、R20）；e00-t04-readings.tsv（R06、R13、R26）	68edc320	-	翻盖屏安装方向、穿铰链、视角及翻盖键盘停止键、合盖压键与穿铰链读法
 n-enclosure	记录	koine@68edc320:docs/research/kyto-target/n-enclosure-assembly.md（N01 :114、N04 :384、N05 :461、N06 :543、N13 :1110、N14 :1197）	68edc320	-	研究输入：形态演进、屏窗与盖板、载板固定、电池仓、铰链机构与整机叠层（不作标称出处）
