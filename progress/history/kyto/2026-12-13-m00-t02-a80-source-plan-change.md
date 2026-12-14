@@ -2,11 +2,11 @@
 kind: plan-change
 date: 2026-12-13
 task: kyto/0.1/M00/T02
-tasks: [kyto/0.1/M00/T02]
 baseline: [koine@846683f8, kyto@855423c]
 artifacts: [progress/data/kyto-0.1/m00-t02-sources.tsv]
 artifact_rows: {progress/data/kyto-0.1/m00-t02-sources.tsv: 24}
-artifact_sha256: {progress/data/kyto-0.1/m00-t02-sources.tsv: dc98167a47734472fba793e496fd8cd0d8a5ea834decbd90370d488674ef7c41}
+artifact_sha256: {progress/data/kyto-0.1/m00-t02-sources.tsv: 38e6860bdf4be3d452f115217f6aca36872c4de65f62194ba0dc02c71daacca1}
+reviews: [{round: 1, role: review, commit: koine@733a715f, verdict: pass, sha256: 244e2b2345d9bd910366e5bd18ae70062275cd332520da15af2f7f5e8120101e}]
 ---
 
 # kyto 0.1 计划变更：`kyto/0.1/M00/T02` 出处清单增列 CSOT A80 规格书标称值（2026-12-13）
@@ -21,7 +21,7 @@ artifact_sha256: {progress/data/kyto-0.1/m00-t02-sources.tsv: dc98167a47734472fb
 1. **型号对应**：`CSOT A80` Ver 1.0（2023-09-15；图纸 Rev 01，2023.09.16）的 40 针主 FPC 引脚表（p.6–7，含第 6 脚 `VOTP(DUMMY)` 与第 27/29 脚 `DSI-S2+/-`）、有效显示区（`154.560 × 69.552 mm`，`2400 × 1080 SPR`）与弯折前外形（`165.160 × 71.532 mm`，`MOD W/O CG`）与 `E00/T03` 补充一归档的东星强 `DXQ667003-V0` 截图逐项一致；规格书印刷标明 `Driver IC: 云英谷 VTDR6130`、`TP IC: FT3658U`、`Connector: BF035-I40B-C08-D`（p.5、p.6、p.32）。
 2. **机械外形、FPC 宽度与视角标称值**：
    - 机械图（p.32–34）：面板本体 `156.700 × 71.532 mm`（AA 周边左/右 `0.990 mm`、顶 `0.900 mm`、下至面板边 `1.240 mm`），COP 弯折前外形 `165.160 × 71.532 mm`，展平带 Driver FPC 全长 `200.587 ± 0.3 mm`（FPC 伸出 `37.072 ± 0.3 mm`、**最大宽 `76.044 ± 0.3 mm`**），背面 Driver FPC 元器件区高 **`H = 1.14 mm Max`**；纯模组叠层 `POL 106 μm + Panel 40 μm + BP 88 μm = 0.234 mm`（含双面保护膜 `0.334 mm`，无盖板玻璃）。三套翻盖屏盖纵深 `85.0 / 86.6 / 88.0 mm`（内空 `82.0 / 83.6 / 85.0 mm`）均已容纳 `76.044 mm` FPC 宽度，既有 `165.16 × 74.46 × 1.65 mm` 双包络不需修改。
-   - 光学表（p.26、p.28）：标称视角 **`80° 时 CR ≥ 1000:1`**（暗室 25 °C、`CS2000A`、距屏 500 mm）。
+   - 光学表（p.26–28）：标称视角 **`80° 时 CR ≥ 1000:1`**（暗室 25 °C、`CS2000A`、距屏 500 mm）。
 3. **保密水印**：全文 39 页带 `CSOT Confidential` 水印，p.9/p.18 带 `FocalTech confidential` 水印，p.17/p.19/p.22/p.23 带 `NOVATEK CONFIDENTIAL NO DISCLOSURE` 水印；PDF 严格保存在本地非入库目录，绝不提交进任何 Git 仓库。
 
 ## 改动
