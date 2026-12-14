@@ -4,12 +4,13 @@ date: 2026-12-14
 tasks: [krepi/0.1/F00/T04, krepi/0.1/F04/T07, krepi/0.1/F06/T01]
 baseline: [koine@ae74e3ab]
 resolves: [OD-K79, OD-K81]
+reviews: [{round: 1, role: review, commit: koine@72b1f3c2, verdict: changes, sha256: a95a0f94037aebfe02fa7a506b182059c2ed5bc9b7a91315ed15a7bfc66448cc}, {round: 1, role: verify, commit: koine@6dd68486, verdict: pass, sha256: aa413b5fae84b3e9f6fe588db0b246993202d26b7e32816d29485cb91063bbe4}]
 ---
 
 # 计划变更记录：前提句改指前提表与 SR 去名（`krepi-424` 第 2 题）
 
 - 日期/时区：2026-12-14（America/Los_Angeles）。
-- 性质：负责人批准的计划变更（TS-06，OD-K81）。依据是 [ADR-0079](../../../docs/decisions/0079-koine-plan-page-columns.md) 决策 8、9（前提表；预留列与 SR 只留规则）与决策 17（迁移不改判据，三句由 krepi 自己改），以及 [文档元数据](../../../docs/governance/metadata.md#计划与状态页的表)“推进队列的列与表前的计划变更”一条（SR 只留规则、不再点名）。做两件事：
+- 性质：负责人批准的计划变更（TS-06，OD-K81）。依据是 [ADR-0079](../../../docs/decisions/0079-koine-plan-page-columns.md) 决策 8、9（前提表；预留列与 SR 只留规则）与决策 17（迁移不改判据；三句由 krepi 自己改，是由此推出的），以及 [文档元数据](../../../docs/governance/metadata.md#计划与状态页的表)“推进队列的列与表前的计划变更”一条（SR 只留规则、不再点名）。做两件事：
   - 三条判据中的跨项目前提句改为指向 [`## 依赖`](../../../plans/krepi-0.1.md#依赖) 一节的前提表：`krepi/0.1/F00/T04` D4、`krepi/0.1/F04/T07` D1、`krepi/0.1/F06/T01` D1。前提表由 `koine/0.3/C00/T04` 批 2 写入（[批 2 记录](../koine/2026-12-14-c00-t04-batch2.md)）。
   - 共用判据 SR 的标题去掉任务名，改以推进队列的“预留”列读。
 - 只改指向，不改判定：
@@ -73,3 +74,4 @@ F00/T04 状态行的说明原有 286 个码位，加链接后会超过 300 个�
 - 护栏 9（[交付计划](../../../plans/krepi.md#护栏)）：只改判据中的前提句与 SR 的标题、关闭条件一句，依赖图不变；抽取器报链深 11、跨里程碑移交 3、BLOCKED 0，与基线相同。
 - 派生处：照 [跟踪约定](../../../docs/governance/tracking.md#编号与变更) 的八类逐类看过。没有新增任务行；“适用范围”一类正是本变更改的 SR 适用句，改后新增预留行不必再改它；其余七类不涉及。
 - 审查：级 0（[交付计划](../../../plans/krepi.md#任务行与执行)“审查”一条），1 轮。第 1 轮强复核看 `koine@72b1f3c2`：改后可合并，中 1、低 5，都采纳。R1 内容与批准登 OD-K81、问负责人批准（`krepi-453`）；R2 F00/T04 一行保留“固定维护人”原句（复核者算的“正好 300”漏了链接目标，照抽取器重算后另删半句）；R3 “各预留任务”；R4 本节的读数；R5 引决策 9、17 与“不再点名”的读法；R6 上面“发现”第二行。报告存在项目组工件目录 `artifacts/krepi/prereq-plan-change/review/`（`rec-R1.md`，SHA-256 `a95a0f94037aebfe02fa7a506b182059c2ed5bc9b7a91315ed15a7bfc66448cc`）。
+- 确认：第 1 轮确认（轻）看 `koine@6dd68486`：CONFIRMED，R1–R6 都改好；另有 3 条低级：V1 `reviews` 补本轮两项，采纳；V2 F00/T04 一格正好 300 个码位，以后再改要重数，记下；V3 决策 17 一句写明是推出的，采纳。报告 `rec-V1.md`（SHA-256 `aa413b5fae84b3e9f6fe588db0b246993202d26b7e32816d29485cb91063bbe4`）。
