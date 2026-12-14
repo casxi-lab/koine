@@ -1,0 +1,256 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="277mm" height="190mm" viewBox="0 0 277 190">
+  <title>Clamshell-A (L-B): 6.67 in 20:9 AMOLED Stepped Rear Ridge Flat Pocketbook (1:1 mm)</title>
+  <desc>1:1 orthogonal engineering drawing (plan, aligned right-end section, aligned front elevation, scaled 125 deg open kinematics). Closed 185.0 x 104.0 x 22.15 mm flush; 11x5 PG1316S; 2x LP906090JH; 50x50x6.5 Route-C bay.</desc>
+  <defs>
+    <marker id="arr" viewBox="0 0 6 6" refX="5.5" refY="3" markerWidth="4" markerHeight="4" orient="auto-start-reverse"><path d="M0,0 L6,3 L0,6 z" fill="#000"/></marker>
+    <style>
+    .ol { fill: none; stroke: #000; stroke-width: 0.50; }
+    .ol-fill { fill: #fafafa; stroke: #000; stroke-width: 0.48; }
+    .lid-fill { fill: #eef2f6; stroke: #111; stroke-width: 0.45; }
+    .lid-dash { fill: none; stroke: #1e4b7a; stroke-width: 0.36; stroke-dasharray: 2.8 1.2; }
+    .ridge { fill: #dce3ec; fill-opacity: 0.60; stroke: #222; stroke-width: 0.42; }
+    .scr { fill: #e8f2fc; fill-opacity: 0.45; stroke: #1e4b7a; stroke-width: 0.30; stroke-dasharray: 2.0 1.0; }
+    .aa { fill: #d0e5fa; fill-opacity: 0.35; stroke: #2a5d8f; stroke-width: 0.22; stroke-dasharray: 1.5 0.9; }
+    .key { fill: #ffffff; fill-opacity: 0.62; stroke: #222; stroke-width: 0.18; }
+    .keyhot { fill: #ffe5a3; fill-opacity: 0.90; stroke: #000; stroke-width: 0.26; }
+    .hid { fill: none; stroke: #444; stroke-width: 0.26; stroke-dasharray: 1.6 0.9; }
+    .cm5 { fill: none; stroke: #b0281a; stroke-width: 0.36; stroke-dasharray: 1.8 0.9; }
+    .therm { fill: #d94f26; fill-opacity: 0.10; stroke: #d94f26; stroke-width: 0.26; stroke-dasharray: 2.0 0.8 0.5 0.8; }
+    .drv { fill: #7a3d9a; fill-opacity: 0.11; stroke: #6c3483; stroke-width: 0.34; stroke-dasharray: 1.8 0.9; }
+    .pwr { fill: #f59e0b; fill-opacity: 0.12; stroke: #996504; stroke-width: 0.30; stroke-dasharray: 1.6 0.9; }
+    .bat { fill: #e6f5ea; fill-opacity: 0.32; stroke: #1f7a3a; stroke-width: 0.34; stroke-dasharray: 2.0 1.0; }
+    .bat-solid { fill: #d7efe0; fill-opacity: 0.65; stroke: #1f7a3a; stroke-width: 0.30; }
+    .hinge { fill: #5c6670; stroke: #111; stroke-width: 0.30; }
+    .knurl { fill: #3f4750; stroke: #111; stroke-width: 0.28; }
+    .fanhdr { fill: #7a3d9a; stroke: #4a1c63; stroke-width: 0.18; }
+    .hall { fill: #0d9488; stroke: #115e59; stroke-width: 0.20; }
+    .ant { fill: #94a3b8; fill-opacity: 0.24; stroke: #475569; stroke-width: 0.24; stroke-dasharray: 1.1 0.6; }
+    .port { fill: #1f2937; stroke: none; }
+    .vent { fill: #4b5563; stroke: none; }
+    .hole { fill: #fff; stroke: #111; stroke-width: 0.24; }
+    .dim { fill: none; stroke: #000; stroke-width: 0.18; }
+    .desk { fill: none; stroke: #666; stroke-width: 0.24; stroke-dasharray: 2.0 1.0; }
+    .lay { stroke: #000; stroke-width: 0.16; }
+    text { font-family: Helvetica, Arial, sans-serif; fill: #000; }
+    .th { font-size: 2.75px; font-weight: bold; }
+    .tsub { font-size: 1.55px; fill: #333; }
+    .vh { font-size: 1.85px; font-weight: bold; fill: #111; }
+    .t { font-size: 1.90px; font-weight: bold; }
+    .ts { font-size: 1.52px; paint-order: stroke; stroke: #fff; stroke-width: 0.45px; stroke-linejoin: round; }
+    .tp { font-size: 1.52px; fill: #5b2575; font-weight: bold; paint-order: stroke; stroke: #fff; stroke-width: 0.45px; stroke-linejoin: round; }
+    .tg { font-size: 1.52px; fill: #12612b; font-weight: bold; paint-order: stroke; stroke: #fff; stroke-width: 0.45px; stroke-linejoin: round; }
+    .tt { font-size: 1.52px; fill: #a62a14; font-weight: bold; paint-order: stroke; stroke: #fff; stroke-width: 0.45px; stroke-linejoin: round; }
+    .ta { font-size: 1.52px; fill: #8a5a00; font-weight: bold; paint-order: stroke; stroke: #fff; stroke-width: 0.45px; stroke-linejoin: round; }
+    .tb { font-size: 1.52px; fill: #1e4b7a; font-weight: bold; paint-order: stroke; stroke: #fff; stroke-width: 0.45px; stroke-linejoin: round; }
+    .tdim { font-size: 1.55px; font-weight: bold; fill: #b0281a; paint-order: stroke; stroke: #fff; stroke-width: 0.45px; stroke-linejoin: round; }
+    .tleg { font-size: 1.44px; fill: #111; }
+    .tlegh { font-size: 1.68px; font-weight: bold; fill: #000; }
+    </style>
+  </defs>
+  <rect x="0" y="0" width="277" height="190" fill="#fff"/>
+  <text class="th" x="15.0" y="4.2">Clamshell-A (L-B): 6.67&quot; 20:9 AMOLED Stepped +4.65 mm Rear Ridge Flat Pocketbook (1:1 mm)</text>
+  <text class="tsub" x="15.0" y="6.8">Closed: 185.0 x 104.0 x 22.15 mm FLUSH | Base deck 17.50 + Lid 4.65 | 11x5 PG1316S (15.4x14.6) | 2x LP906090JH (44.55 Wh) | 0-125 deg | koine@b27f53c8</text>
+  <text class="vh" x="15.00" y="11.80">View 1: Top X-Ray Plan (1:1)</text>
+  <g id="plan-view">
+    <rect id="outline" class="ol-fill" x="15.000" y="15.000" width="185.000" height="104.000" rx="2.5"/>
+    <rect id="rear-ridge" class="ridge" x="15.000" y="15.000" width="185.000" height="14.000" rx="2.0"/>
+    <text class="ts" x="107.50" y="18.20" text-anchor="middle" style="font-weight:bold;">+4.65 mm RAISED REAR RIDGE (y 90-104, z=22.15 FLUSH)</text>
+    <rect id="lid-outline" class="lid-dash" x="15.000" y="34.000" width="185.000" height="85.000" rx="2.2"/>
+    <rect id="screen-outline" class="scr" x="24.920" y="39.270" width="165.160" height="74.460"/>
+    <rect id="aa" class="aa" x="30.840" y="41.724" width="154.560" height="69.552"/>
+    <rect id="hinge-bar" class="hinge" x="29.000" y="29.500" width="157.000" height="4.0" rx="1.4"/>
+    <text class="ts" x="107.50" y="32.00" text-anchor="middle">DUAL-KNUCKLE BARREL HINGE (pivot y=85.0, z=19.825)</text>
+    <rect id="battery-bay-1" class="bat" x="75.200" y="20.000" width="61.000" height="94.500" rx="0.8"/>
+    <rect id="battery-bay-2" class="bat" x="137.200" y="20.000" width="61.000" height="94.500" rx="0.8"/>
+    <rect id="drv-outline" class="drv" x="24.000" y="67.000" width="50.000" height="50.000" rx="0.8"/>
+    <rect id="carrier-outline" class="hid" x="17.000" y="17.000" width="57.500" height="100.000"/>
+    <circle id="m25-hole-1" class="hole" cx="20.000" cy="114.000" r="1.25"/>
+    <circle id="m25-hole-2" class="hole" cx="20.000" cy="67.200" r="1.25"/>
+    <circle id="m25-hole-3" class="hole" cx="20.000" cy="20.000" r="1.25"/>
+    <circle id="m25-hole-4" class="hole" cx="71.000" cy="20.000" r="1.25"/>
+    <rect id="fan-header" class="fanhdr" x="43.000" y="18.500" width="6.000" height="4.000"/>
+    <rect id="power-section" class="pwr" x="79.000" y="16.500" width="54.000" height="12.000"/>
+    <rect id="ant-zone" class="ant" x="163.000" y="16.500" width="30.000" height="10.500"/>
+  <g id="cm5">
+    <rect id="thermal-surface" class="therm" x="19.000" y="23.500" width="55.000" height="40.000"/>
+    <rect id="cm5-outline" class="cm5" x="19.000" y="23.500" width="55.000" height="40.000"/>
+    <circle class="cm5" cx="22.500" cy="60.000" r="1.25"/>
+    <circle class="cm5" cx="70.500" cy="60.000" r="1.25"/>
+    <circle class="cm5" cx="22.500" cy="27.000" r="1.25"/>
+    <circle class="cm5" cx="70.500" cy="27.000" r="1.25"/>
+    <rect class="cm5" x="33.200" y="58.900" width="21.6" height="3.2"/>
+    <rect class="cm5" x="33.200" y="24.900" width="21.6" height="3.2"/>
+    <circle class="cm5" cx="71.433" cy="54.500" r="0.8"/>
+  </g>
+  <g id="keys">
+    <rect id="kb-area" x="22.800" y="39.500" width="169.400" height="73.000" fill="none" stroke="none"/>
+    <rect class="keyhot" x="23.400" y="40.100" width="14.200" height="13.400" rx="0.8"/>
+    <rect class="key" x="38.800" y="40.100" width="14.200" height="13.400" rx="0.8"/>
+    <rect class="key" x="54.200" y="40.100" width="14.200" height="13.400" rx="0.8"/>
+    <rect class="key" x="69.600" y="40.100" width="14.200" height="13.400" rx="0.8"/>
+    <rect class="key" x="85.000" y="40.100" width="14.200" height="13.400" rx="0.8"/>
+    <rect class="key" x="100.400" y="40.100" width="14.200" height="13.400" rx="0.8"/>
+    <rect class="key" x="115.800" y="40.100" width="14.200" height="13.400" rx="0.8"/>
+    <rect class="key" x="131.200" y="40.100" width="14.200" height="13.400" rx="0.8"/>
+    <rect class="key" x="146.600" y="40.100" width="14.200" height="13.400" rx="0.8"/>
+    <rect class="key" x="162.000" y="40.100" width="14.200" height="13.400" rx="0.8"/>
+    <rect class="key" x="177.400" y="40.100" width="14.200" height="13.400" rx="0.8"/>
+    <rect class="key" x="23.400" y="54.700" width="14.200" height="13.400" rx="0.8"/>
+    <rect class="key" x="38.800" y="54.700" width="14.200" height="13.400" rx="0.8"/>
+    <rect class="key" x="54.200" y="54.700" width="14.200" height="13.400" rx="0.8"/>
+    <rect class="key" x="69.600" y="54.700" width="14.200" height="13.400" rx="0.8"/>
+    <rect class="key" x="85.000" y="54.700" width="14.200" height="13.400" rx="0.8"/>
+    <rect class="key" x="100.400" y="54.700" width="14.200" height="13.400" rx="0.8"/>
+    <rect class="key" x="115.800" y="54.700" width="14.200" height="13.400" rx="0.8"/>
+    <rect class="key" x="131.200" y="54.700" width="14.200" height="13.400" rx="0.8"/>
+    <rect class="key" x="146.600" y="54.700" width="14.200" height="13.400" rx="0.8"/>
+    <rect class="key" x="162.000" y="54.700" width="14.200" height="13.400" rx="0.8"/>
+    <rect class="key" x="177.400" y="54.700" width="14.200" height="13.400" rx="0.8"/>
+    <rect class="key" x="23.400" y="69.300" width="14.200" height="13.400" rx="0.8"/>
+    <rect class="key" x="38.800" y="69.300" width="14.200" height="13.400" rx="0.8"/>
+    <rect class="key" x="54.200" y="69.300" width="14.200" height="13.400" rx="0.8"/>
+    <rect class="key" x="69.600" y="69.300" width="14.200" height="13.400" rx="0.8"/>
+    <rect class="key" x="85.000" y="69.300" width="14.200" height="13.400" rx="0.8"/>
+    <rect class="key" x="100.400" y="69.300" width="14.200" height="13.400" rx="0.8"/>
+    <rect class="key" x="115.800" y="69.300" width="14.200" height="13.400" rx="0.8"/>
+    <rect class="key" x="131.200" y="69.300" width="14.200" height="13.400" rx="0.8"/>
+    <rect class="key" x="146.600" y="69.300" width="14.200" height="13.400" rx="0.8"/>
+    <rect class="key" x="162.000" y="69.300" width="14.200" height="13.400" rx="0.8"/>
+    <rect class="key" x="177.400" y="69.300" width="14.200" height="13.400" rx="0.8"/>
+    <rect class="key" x="23.400" y="83.900" width="14.200" height="13.400" rx="0.8"/>
+    <rect class="key" x="38.800" y="83.900" width="14.200" height="13.400" rx="0.8"/>
+    <rect class="key" x="54.200" y="83.900" width="14.200" height="13.400" rx="0.8"/>
+    <rect class="key" x="69.600" y="83.900" width="14.200" height="13.400" rx="0.8"/>
+    <rect class="key" x="85.000" y="83.900" width="14.200" height="13.400" rx="0.8"/>
+    <rect class="key" x="100.400" y="83.900" width="14.200" height="13.400" rx="0.8"/>
+    <rect class="key" x="115.800" y="83.900" width="14.200" height="13.400" rx="0.8"/>
+    <rect class="key" x="131.200" y="83.900" width="14.200" height="13.400" rx="0.8"/>
+    <rect class="key" x="146.600" y="83.900" width="14.200" height="13.400" rx="0.8"/>
+    <rect class="key" x="162.000" y="83.900" width="14.200" height="13.400" rx="0.8"/>
+    <rect class="key" x="177.400" y="83.900" width="14.200" height="13.400" rx="0.8"/>
+    <rect class="key" x="23.400" y="98.500" width="14.200" height="13.400" rx="0.8"/>
+    <rect class="key" x="38.800" y="98.500" width="14.200" height="13.400" rx="0.8"/>
+    <rect class="key" x="54.200" y="98.500" width="14.200" height="13.400" rx="0.8"/>
+    <rect class="key" x="69.600" y="98.500" width="14.200" height="13.400" rx="0.8"/>
+    <rect class="key" x="85.000" y="98.500" width="14.200" height="13.400" rx="0.8"/>
+    <rect class="key" x="100.400" y="98.500" width="14.200" height="13.400" rx="0.8"/>
+    <rect class="key" x="115.800" y="98.500" width="14.200" height="13.400" rx="0.8"/>
+    <rect class="key" x="131.200" y="98.500" width="14.200" height="13.400" rx="0.8"/>
+    <rect class="key" x="146.600" y="98.500" width="14.200" height="13.400" rx="0.8"/>
+    <rect class="key" x="162.000" y="98.500" width="14.200" height="13.400" rx="0.8"/>
+    <rect class="key" x="177.400" y="98.500" width="14.200" height="13.400" rx="0.8"/>
+    <text class="ts" x="30.500" y="47.350" text-anchor="middle" style="font-weight:bold;">STOP</text>
+  </g>
+    <rect id="pwr-btn" class="keyhot" x="193.500" y="91.000" width="5.000" height="8.000" rx="0.6"/>
+    <text class="ts" x="196.00" y="95.50" text-anchor="middle" transform="rotate(-90 196.00 95.50)">PWR</text>
+    <rect id="hall-sensor" class="hall" x="103.000" y="114.800" width="9.000" height="2.200"/>
+    <text class="ts" x="107.50" y="117.40" text-anchor="middle">Hall (DB83)</text>
+    <text class="tt" x="46.50" y="40.00" text-anchor="middle">CM5 55x40 (4.0 stack=7.44)</text>
+    <text class="ts" x="46.50" y="42.90" text-anchor="middle">DWC2 103/105 front (y=58.5)</text>
+    <text class="ts" x="46.50" y="45.80" text-anchor="middle">base L-rear; TIM to bottom</text>
+    <text class="ts" x="41.80" y="20.80" text-anchor="end">fan</text>
+    <text class="tp" x="49.00" y="90.00" text-anchor="middle">Route-C 50x50x6.5</text>
+    <text class="ts" x="49.00" y="93.00" text-anchor="middle">(z 1.5-8.0; +1.94 under car.)</text>
+    <text class="tg" x="105.70" y="65.00" text-anchor="middle">LP906090JH #1</text>
+    <text class="ts" x="105.70" y="68.00" text-anchor="middle">61.0x94.5 bay (z 1.5-11.7)</text>
+    <text class="tg" x="167.70" y="65.00" text-anchor="middle">LP906090JH #2</text>
+    <text class="ts" x="167.70" y="68.00" text-anchor="middle">44.55 Wh / 210 g total</text>
+    <text class="ta" x="106.00" y="23.80" text-anchor="middle">Power/PD/Mux (z 12.2-18.2)</text>
+    <text class="ts" x="178.00" y="23.80" text-anchor="middle">ANT plastic</text>
+    <text class="tb" x="137.00" y="37.50" text-anchor="middle">6.67&quot; 20:9 AMOLED (165.16x74.46; AA 154.56x69.55; 270° CCW)</text>
+    <rect id="port-hdmi1" class="port" x="14.200" y="98.000" width="8.500" height="8.000"/>
+    <text class="ts" x="13.50" y="102.55" text-anchor="end">HDMI1</text>
+    <rect id="port-host1" class="port" x="14.200" y="83.000" width="8.500" height="12.000"/>
+    <text class="ts" x="13.50" y="89.55" text-anchor="end">host 1</text>
+    <rect id="port-usbc" class="port" x="14.200" y="71.000" width="8.500" height="9.000"/>
+    <text class="ts" x="13.50" y="76.05" text-anchor="end">USB-C</text>
+    <rect class="vent" x="14.100" y="37.000" width="1.8" height="1.2"/>
+    <rect class="vent" x="14.100" y="39.600" width="1.8" height="1.2"/>
+    <rect class="vent" x="14.100" y="42.200" width="1.8" height="1.2"/>
+    <rect class="vent" x="14.100" y="44.800" width="1.8" height="1.2"/>
+    <text class="ts" x="13.50" y="41.00" text-anchor="end">vent</text>
+    <rect id="port-host2" class="port" x="51.000" y="14.200" width="12.000" height="8.500"/>
+    <text class="ts" x="57.00" y="13.40" text-anchor="middle">host 2 (rear)</text>
+    <rect id="port-svc" class="port" x="137.000" y="14.200" width="18.000" height="8.500"/>
+    <text class="ts" x="146.00" y="13.40" text-anchor="middle">service w/ cover (rear)</text>
+  </g>
+  <line class="dim" x1="15.000" y1="122.200" x2="200.000" y2="122.200" marker-start="url(#arr)" marker-end="url(#arr)"/>
+  <text class="t" id="dim-W" x="107.50" y="124.60" text-anchor="middle">185.00 mm</text>
+  <line class="dim" x1="4.500" y1="15.000" x2="4.500" y2="119.000" marker-start="url(#arr)" marker-end="url(#arr)"/>
+  <text class="t" id="dim-D" x="3.50" y="67.00" text-anchor="middle" transform="rotate(-90 3.50 67.00)">104.00 mm</text>
+  <text class="vh" x="216.00" y="12.80">View 2: Closed Section (1:1)</text>
+  <g id="side-view">
+    <polygon id="side-base-outline" class="ol-fill" points="216.000,119.000 233.500,119.000 233.500,29.000 238.150,29.000 238.150,15.000 216.000,15.000"/>
+    <rect id="sv-ridge" class="ridge" x="233.500" y="15.000" width="4.650" height="14.000"/>
+    <rect id="side-lid-outline" class="lid-fill" x="233.500" y="34.000" width="4.650" height="85.000"/>
+    <rect id="sv-pouch" class="bat-solid" x="217.500" y="20.000" width="10.200" height="94.500"/>
+    <rect id="sv-cm5" class="lay" fill="#f4b6ac" fill-opacity="0.72" x="218.500" y="23.500" width="7.440" height="40.000"/>
+    <rect id="sv-carrier" class="lay" fill="#9ccf9c" x="225.940" y="17.000" width="1.600" height="100.000"/>
+    <rect id="sv-drv" class="drv" x="217.500" y="67.000" width="6.500" height="50.000"/>
+    <rect id="sv-kbd" class="lay" fill="#ffffff" x="228.000" y="39.500" width="5.000" height="73.000"/>
+    <rect id="sv-pwr" class="pwr" x="228.200" y="16.500" width="6.000" height="12.000"/>
+    <rect id="sv-screen" class="lay" fill="#a8c9ea" x="234.000" y="39.270" width="1.650" height="74.460"/>
+    <circle id="sv-hinge" class="hinge" cx="235.825" cy="34.000" r="2.0"/>
+    <line class="dim" x1="216.000" y1="122.200" x2="238.150" y2="122.200" marker-start="url(#arr)" marker-end="url(#arr)"/>
+    <text class="t" id="dim-T" x="227.07" y="124.60" text-anchor="middle">22.15 mm</text>
+    <text class="tdim" x="240.15" y="21.00">+4.65 ridge</text>
+    <text class="ts" x="240.15" y="24.20">FLUSH 22.15</text>
+    <text class="ts" x="240.15" y="34.50">hinge y=85</text>
+    <text class="tt" x="240.15" y="45.00">CM5 7.44</text>
+    <text class="ts" x="240.15" y="57.00">Lid 4.65</text>
+    <text class="ts" x="240.15" y="60.20">gap 1.00 mm</text>
+    <text class="ts" x="240.15" y="63.40">(0.5+0.5)</text>
+    <text class="tg" x="240.15" y="79.00">LP906090</text>
+    <text class="ts" x="240.15" y="82.20">10.20 bay</text>
+    <text class="tp" x="240.15" y="95.00">drv 6.5</text>
+    <text class="ts" x="240.15" y="109.00">Base 17.50</text>
+  </g>
+  <text class="vh" x="15.00" y="130.00">View 3: Closed Front Elevation (1:1 mm — Flush 22.15 mm)</text>
+  <g id="front-view">
+    <rect id="fv-base" class="ol-fill" x="15.000" y="136.650" width="185.000" height="17.500" rx="1.2"/>
+    <rect id="fv-lid" class="lid-fill" x="15.000" y="132.000" width="185.000" height="4.650" rx="1.0"/>
+    <rect x="96.500" y="135.850" width="22.0" height="1.8" rx="0.6" fill="#cbd5e1" stroke="#475569" stroke-width="0.22"/>
+    <text class="ts" x="107.50" y="147.15" text-anchor="middle">Base 17.50 mm + Lid 4.65 mm = 22.15 mm | Center Thumb Notch &amp; Hall Magnet</text>
+    <line class="dim" x1="11.000" y1="132.000" x2="11.000" y2="154.150" marker-start="url(#arr)" marker-end="url(#arr)"/>
+    <text class="ts" x="9.80" y="143.57" text-anchor="end">22.15</text>
+  </g>
+  <g id="open-kinematics">
+    <text class="vh" x="206.0" y="135.5">View 4: Open 125° (Scale 0.36:1)</text>
+    <line class="desk" x1="206.0" y1="179.00" x2="274.0" y2="179.00"/>
+    <text class="ts" x="273.5" y="181.60" text-anchor="end">desk z=0</text>
+    <polygon class="ol-fill" points="212.720,179.000 248.900,179.000 249.440,178.460 249.440,171.026 244.400,171.026 244.400,172.700 212.000,172.700 212.000,178.280"/>
+    <rect class="ridge" x="244.400" y="171.026" width="5.040" height="1.674"/>
+    <polygon id="open-lid-poly" class="lid-fill" points="259.466,146.317 241.914,171.383 243.286,172.343 260.837,147.277"/>
+    <circle class="hinge" cx="242.600" cy="171.863" r="1.1"/>
+    <text class="tdim" x="248.92" y="167.53">+4.65 ridge</text>
+    <text class="ts" x="248.92" y="170.23">0-125° 0 hit</text>
+    <text class="ts" x="206.0" y="185.5">Open: 135.7 D x 90.8 H | SF 27.1x</text>
+  </g>
+  <g id="legend">
+    <text class="tlegh" x="122.0" y="162.5">Key Specs &amp; Legend (Clamshell-A, L-B)</text>
+    <text class="tleg" x="122.0" y="165.30">Closed: 185.0x104.0x22.15 FLUSH | Lid 185x85x4.65</text>
+    <text class="tleg" x="122.0" y="167.85">Kbd: 11x5 PG1316S (15.4x14.6; pad +0.7/+0.6; STOP+PWR)</text>
+    <text class="tleg" x="122.0" y="170.40">Closed key gap: 1.00 mm (0.50 base + 0.50 lid recess)</text>
+    <text class="tleg" x="122.0" y="172.95">CM5 4.0 stack (7.44) + L-carrier (4x M2.5 &gt;=3.50 keepout)</text>
+    <text class="tleg" x="122.0" y="175.50">Route-C 50x50x6.5 (+1.94 under car.) | DWC2 est 41.0 mm</text>
+    <text class="tleg" x="122.0" y="178.05">2x LP906090JH (44.55 Wh, 210 g) | Lid cavity 82.0 mm (OD-M11: see doc)</text>
+  </g>
+  <g id="scale-bar">
+    <line id="scale-100" x1="15.000" y1="181.500" x2="115.000" y2="181.500" stroke="#000" stroke-width="0.40"/>
+    <line x1="15.000" y1="181.500" x2="15.000" y2="179.500" stroke="#000" stroke-width="0.24"/>
+    <line x1="25.000" y1="181.500" x2="25.000" y2="180.500" stroke="#000" stroke-width="0.24"/>
+    <line x1="35.000" y1="181.500" x2="35.000" y2="180.500" stroke="#000" stroke-width="0.24"/>
+    <line x1="45.000" y1="181.500" x2="45.000" y2="180.500" stroke="#000" stroke-width="0.24"/>
+    <line x1="55.000" y1="181.500" x2="55.000" y2="180.500" stroke="#000" stroke-width="0.24"/>
+    <line x1="65.000" y1="181.500" x2="65.000" y2="179.500" stroke="#000" stroke-width="0.24"/>
+    <line x1="75.000" y1="181.500" x2="75.000" y2="180.500" stroke="#000" stroke-width="0.24"/>
+    <line x1="85.000" y1="181.500" x2="85.000" y2="180.500" stroke="#000" stroke-width="0.24"/>
+    <line x1="95.000" y1="181.500" x2="95.000" y2="180.500" stroke="#000" stroke-width="0.24"/>
+    <line x1="105.000" y1="181.500" x2="105.000" y2="180.500" stroke="#000" stroke-width="0.24"/>
+    <line x1="115.000" y1="181.500" x2="115.000" y2="179.500" stroke="#000" stroke-width="0.24"/>
+    <text class="t" x="15.00" y="184.00">0</text>
+    <text class="t" x="115.00" y="184.00" text-anchor="end">100 mm</text>
+    <text class="ts" x="65.00" y="184.00" text-anchor="middle">100.0 mm 1:1 scale bar (print 100%, verify w/ ruler; koine@b27f53c8)</text>
+  </g>
+</svg>
