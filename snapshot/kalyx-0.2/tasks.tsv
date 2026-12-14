@@ -29,7 +29,7 @@ kalyx/0.2/F05/T01	COMPLETE	PASS	生效	1	-	-	-	-	-	否	D1;D2;D3	-	3711
 kalyx/0.2/F06/T00	COMPLETE	PASS	生效	3	-	-	-	-	-	否	D1;D2;D3;D4;D5	-	2855
 kalyx/0.2/F06/T01	COMPLETE	PASS	生效	3	-	-	-	-	-	否	D1;D2;D3;D4;D5	-	3552
 kalyx/0.2/F06/T02	COMPLETE	PASS	生效	3	-	-	-	-	-	否	D1;D2;D3;D4;D5	-	3627
-kalyx/0.2/F06/T03	IN PROGRESS	NOT RUN	生效	1	-	-	-	-	-	是	D1;D2	-	4650
+kalyx/0.2/F06/T03	IN PROGRESS	NOT RUN	生效	1	-	-	-	-	-	是	D1;D2	-	4854
 kalyx/0.2/F07/T00	COMPLETE	PASS	生效	3	-	-	-	-	-	否	D1;D2;D3;D4;D5;D6	-	3633
 kalyx/0.2/F08/T00	PLANNED	NOT RUN	-	-	-	-	-	-	-	否	-	-	0
 kalyx/0.2/V00/T00	COMPLETE	PASS	-	3	-	-	-	-	-	否	D1;D2;D3;D4;D5;D6	-	3712
