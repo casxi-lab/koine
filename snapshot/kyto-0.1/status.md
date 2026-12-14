@@ -28,7 +28,7 @@
 | kyto/0.1/E00/T04 | BLOCKED | NOT RUN | D1–D4 勾选；[提案](../../docs/proposals/kyto-keyboard-clamshell.md)及补充一（ADR-0095）；PR 用 2/3；D5 等翻盖形态 ADR 合入，不在活动位；D6 含 MD-18、MD-25；[开工](../../progress/history/kyto/2026-11-18-e00-t04-start.md)、[批 1](../../progress/history/kyto/2026-11-18-e00-t04-stop.md)、[批 2](../../progress/history/kyto/2026-12-13-e00-t04-stop.md) |
 | kyto/0.1/M00/T00 | COMPLETE | PASS | D1–D6 勾选；kyto #14（main `2736a16`）；PR 3/4；[开工](../../progress/history/kyto/2026-11-15-m00-t00-start.md)、[批 1](../../progress/history/kyto/2026-11-15-m00-t00-batch1.md)、[批 2](../../progress/history/kyto/2026-11-15-m00-t00-batch2.md)、[决策](../../progress/history/kyto/2026-11-15-m00-t00-decision.md)、[关闭](../../progress/history/kyto/2026-11-15-m00-t00-close.md) |
 | kyto/0.1/M00/T01 | IN PROGRESS | NOT RUN | D1、D2 勾选；[提案](../../docs/proposals/kyto-form-landscape.md) koine#1220；PR 用 4/6；`E00/T03` 批 2 合入解除 TS-18 暂停，待 6.67″ D3 纸模（ADR-0094）；[批 4](../../progress/history/kyto/2026-12-12-m00-t01-batch4.md)、[批 5 停止](../../progress/history/kyto/2026-12-13-m00-t01-stop.md) |
-| kyto/0.1/M00/T02 | IN PROGRESS | NOT RUN | 未勾判据；批 1 进行中（6.67″ 三套翻盖构型提案与 1:1 SVG，ADR-0095）；PR 用 0/3；[开工](../../progress/history/kyto/2026-12-13-m00-t02-start.md)、[计划变更](../../progress/history/kyto/2026-12-13-m00-t02-a80-source-plan-change.md) |
+| kyto/0.1/M00/T02 | IN PROGRESS | NOT RUN | 未勾判据；批 1（[比较提案](../../docs/proposals/kyto-form-clamshell.md)与 3 张 1:1 SVG，ADR-0095）进行中；PR 用 0/3；[开工](../../progress/history/kyto/2026-12-13-m00-t02-start.md)、[计划变更](../../progress/history/kyto/2026-12-13-m00-t02-a80-source-plan-change.md) |
 
 ## 待负责人决定
 
