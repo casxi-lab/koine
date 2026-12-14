@@ -49,6 +49,10 @@
 | [m00-t01-parameters.tsv](m00-t01-parameters.tsv) | 同一任务提案中每个形态候选逐项写的参数（布局、尺寸表、布局图、交期与到位条件、纸模记录各项）与出处规则 | `id`、`criterion`、`parameter`、`source_rule`、`basis` | 开工记录冻结，此后只减不增 |
 | [m00-t01-sources.tsv](m00-t01-sources.tsv) | 同一任务提案须引用的出处：CM5 数据手册沿用 E00/T00 的副本，三份横握提案、ADR、硬件平台契约与研究文档带本仓库提交，项目组工件带日期与 SHA-256；人体测量资料写在提案中 | `id`、`kind`、`source`、`revision`、`sha256`、`supports` | 开工记录冻结，此后只减不增 |
 | [m00-t01-doc-locations.tsv](m00-t01-doc-locations.tsv) | D4 的 ADR 提交要改的位置（koine@`79756225` 的行号）与 D5 要改写的 kyto 文档位置（kyto@`2ae223e` 的行号）及所在 PR | `file`、`lines`、`passage`、`pr` | 开工记录冻结，此后只减不增；行号在该 PR 时重写，处数不变 |
+| [m00-t02-readings.tsv](m00-t02-readings.tsv) | `kyto/0.1/M00/T02` D1–D5 的细化与读法：ADR-0095 三套 6.67″ 翻盖构型、7.0″/穹顶片/Choc V1 对照、尺寸来源、DB83/DB87/像素宽高比及发现的处置 | `row`、`criterion`、`reading`、`basis` | 开工记录冻结，此后只减不增 |
+| [m00-t02-parameters.tsv](m00-t02-parameters.tsv) | 同一任务提案中每个翻盖形态候选逐项写的参数（两半布局、铰链与开合角、穿铰链线数、合盖压键与关屏、尺寸表、布局图与折纸 PDF、纸模记录各项）与出处规则 | `row`、`criterion`、`parameter`、`source_rule`、`basis` | 开工记录冻结，此后只减不增 |
+| [m00-t02-sources.tsv](m00-t02-sources.tsv) | 同一任务提案须引用的出处：CM5 数据手册沿用 E00/T00 的副本（2026-12-13 复核一致），五份翻盖前置提案/补充、ADR、硬件平台契约与研究文档带本仓库提交，项目组工件带日期与 SHA-256 | `row`、`kind`、`source`、`revision`、`sha256`、`supports` | 开工记录冻结，此后只减不增 |
+| [m00-t02-doc-locations.tsv](m00-t02-doc-locations.tsv) | D4 的 ADR 提交要改的位置（koine@`68edc320` 的行号）与 D5 要改写的 kyto 文档位置（kyto@`855423c` 的行号）及所在 PR | `file`、`lines`、`passage`、`pr` | 开工记录冻结，此后只减不增；行号在该 PR 时重写，处数不变 |
 | [h00-t03-readings.tsv](h00-t03-readings.tsv) | `kyto/0.1/H00/T03` D1–D6 的细化与读法、负责人第 90 批的回答及发现的处置 | `id`、`criterion`、`reading`、`basis` | 开工记录冻结，此后只减不增 |
 | [h00-t03-sources.tsv](h00-t03-sources.tsv) | 同一任务的出处：自检载荷的上游文件与许可（带提交与 SHA-256）、定时序的 ktema 收据（带提交与 SHA-256）、旧原型的实机观察与 kyto 的录制转录（带 SHA-256）；官方文档与源码只带提交，本仓库与负责人决定只带提交或日期 | `id`、`kind`、`source`、`revision`、`sha256`、`supports` | 开工记录冻结，此后只减不增；`kyto-self-test` 一行的提交与 SHA-256 由批 1 记录填写 |
 | [h00-t03-layout.tsv](h00-t03-layout.tsv) | 同一任务在 kyto 与 ktema 新增与改动的文件：路径、所属 crate、职责、验证等级与所在 PR | `path`、`kind`、`crate`、`role`、`level`、`pr` | 开工记录冻结，此后只减不增 |
