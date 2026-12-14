@@ -3,7 +3,7 @@ kind: plan-change
 date: 2026-12-13
 baseline: [koine@a7715188]
 resolves: [OD-D543, OD-D544, OD-D545]
-reviews: [{round: 1, role: review, commit: koine@9a4a99f3, verdict: changes, sha256: 8d19b5e8f306daa153dcd5cc8e07f552a2dd01b5f869f132eef0856ea63fd1ce}]
+reviews: [{round: 1, role: review, commit: koine@9a4a99f3, verdict: changes, sha256: 8d19b5e8f306daa153dcd5cc8e07f552a2dd01b5f869f132eef0856ea63fd1ce}, {round: 1, role: verify, commit: koine@32c56bdf, verdict: changes, sha256: 11719bfe593fa9be41a52087a0c2557627ca183c275cbab44cd49d3aec4fdf30}]
 ---
 
 # 计划变更记录：负责人回答的登号分类与引法各项目共用，合并批准不登号（OD-D543、OD-D544、OD-D545）
@@ -39,11 +39,12 @@ reviews: [{round: 1, role: review, commit: koine@9a4a99f3, verdict: changes, sha
 | `koine@a7715188:plans/kalyx.md:95`“负责人问题” | 负责人的决定只写进 ADR 与决策表 | 登号的只写进 ADR 与决策表，不登号的只留回答文件，登不登号链共用一条 | OD-D543（改含义，见下） |
 | `koine@a7715188:docs/decisions/0054-koine-project.md:18` | — | 页首“后续变更”末尾加注记，正文不改 | OD-D543、OD-D545 |
 | `koine@a7715188:tools/skills/koine-plan-change/SKILL.md:15`、`koine@a7715188:tools/skills/koine-record/SKILL.md:43` | 照本项目现行规则 | 照各项目共用的一条 | OD-D543 |
+| `koine@a7715188:templates/krepi-spec-review.md:49` | 负责人批准：日期与记录链接 | 日期、回答文件的路径与完整 SHA-256 与记录链接 | OD-D545 |
 | `koine@a7715188:progress/projects/koine-0.3.md:345` 之后 | — | 加 OD-D543、OD-D544、OD-D545 | 规则推出 |
 
 kalyx 的原句照字面要求负责人的决定都进决策表，与“只留回答文件”一类不合；kosmo、kyto、krino 的“精简规则”照它（`koine@a7715188:plans/kosmo.md:209`、`koine@a7715188:plans/kyto.md:177`、`koine@a7715188:plans/krino.md:117`），随它改、页面不动。这是改其他项目页面的含义（`koine@a7715188:plans/koine.md:13`），由负责人 OD-D543 定。
 
-不改的：`koine@a7715188:docs/governance/tracking.md:37`；各状态页的导言与已登的行；各交付计划的编号表与“合并”一条；已关闭的 `koine@a7715188:plans/koine-0.1.md:45`、`koine@a7715188:plans/koine-0.2.md:45`；`koine@a7715188:tools/archive-offload/README.md:235`（批准本不登号）；`templates/` 与 `atlas/`（不依赖这一分类）。各交付计划、模板与 skill 都没有写引法的句子，OD-D545 只改此后的写法。逐处的理由见项目组工件目录 `doc-governance-2026-11-17/koine-03/answer-numbering/survey.md`。
+不改的：`koine@a7715188:docs/governance/tracking.md:37`；各状态页的导言与已登的行；各交付计划的编号表与“合并”一条；已关闭的 `koine@a7715188:plans/koine-0.1.md:45`、`koine@a7715188:plans/koine-0.2.md:45`；`koine@a7715188:tools/archive-offload/README.md:235`（批准本不登号）；其余 `templates/` 与 `atlas/`（不依赖这一分类）。写引法的只有 krepi 规格审查模板的“负责人批准”一条（`koine@a7715188:templates/krepi-spec-review.md:49`），随本条改；krepi 陈述 PR 描述的 `Approval` 写审查记录的编号（`koine@a7715188:plans/krepi.md:273`），不是引回答，不改；其余交付计划、模板与 skill 没有写引法的句子，OD-D545 只改此后的写法。逐处的理由见项目组工件目录 `doc-governance-2026-11-17/koine-03/answer-numbering/survey.md`。
 
 ## 为什么不写 ADR
 
@@ -74,11 +75,11 @@ kalyx 的原句照字面要求负责人的决定都进决策表，与“只留�
 复核 1 由 1 名未参与编写的代理对 koine@`9a4a99f3` 做：改后可合并（高 0、中 7、低 6）；报告在项目组工件目录 `doc-governance-2026-11-17/koine-03/answer-numbering/rev1/report.md`（SHA-256 见 `reviews`）。
 
 - 改正 1：先合 main（koine#1245 的 OD-D541 与本 PR 的两行按号序并排）；中 1、2、4–7 与低 1–6 照报告的改法改，中 7 的注记连 OD-D545 同写；中 3 不取推荐项，照负责人 OD-D545 取报告写的另一做法：引法为各项目共用，删去“本条只统一登不登”的限定，告知写明 krepi、kalyx、kyto 要改的写法。
-- 核对 1：〔待派〕
+- 核对 1（未参与编写）对 koine@`32c56bdf`：改后通过（高 0、中 1、低 2）；报告 `doc-governance-2026-11-17/koine-03/answer-numbering/ver1/report.md`，SHA-256 `11719bfe…`。中 1（krepi 规格审查模板的引法）、低 2 照改，低 1 改 PR 正文。
 
 ## 告知
 
-本 PR 改共享页面（`docs/governance/metadata.md`、`docs/decisions/`、`plans/`、`tools/skills/` 与 0.3 状态页）。开 PR 时征询另五个项目会话（项目组工件目录 `doc-governance-2026-11-17/koine-03/notices/2026-12-14-open-1251.md`）：krino、kyto 无异议；krepi 无异议，并请写明停止条件的单次例外归哪一侧，照复核 1 的中 4 写进登号一侧；kalyx、kosmo〔待回〕。进队之前与合并之后再告知：登不登号照共用一条，合并批准不登号、回答文件照写，前缀与登在哪里不变，已登的行不动；kalyx 的“负责人问题”随之改，kosmo、kyto、krino 经继承同改；此后引不登号的回答都写路径与完整 SHA-256（OD-D545），krepi（现只写回答号）、kalyx（现写文件名加 SHA-256 前缀）、kyto（现写路径、不写 SHA-256）要改，已合并的记录不动。
+本 PR 改共享页面（`docs/governance/metadata.md`、`docs/decisions/`、`plans/`、`tools/skills/` 与 0.3 状态页）。开 PR 时征询另五个项目会话（项目组工件目录 `doc-governance-2026-11-17/koine-03/notices/2026-12-14-open-1251.md`）：krino、kyto 无异议；krepi 无异议，并请写明停止条件的单次例外归哪一侧，照复核 1 的中 4 写进登号一侧；kalyx、kosmo 无异议（kosmo 另确认没有要随改的页）。进队之前与合并之后再告知：登不登号照共用一条，合并批准不登号、回答文件照写，前缀与登在哪里不变，已登的行不动；kalyx 的“负责人问题”随之改，kosmo、kyto、krino 经继承同改；此后引不登号的回答都写路径与完整 SHA-256（OD-D545），krepi（现只写回答号）、kalyx（现写文件名加 SHA-256 前缀）、kyto（现写路径、不写 SHA-256）要改，krepi 的规格审查记录照模板新句写，已合并的记录不动。
 
 krepi 回执（同目录 `from-krepi-consult-1251.md`，SHA-256 `feac416399aea200f091efec2e6164218222c69c6adc6a44a2c228c5dfe80893`）的处置：碰到停止条件时负责人只对本批认可、不做计划变更的例外与读法归登号一侧。依据：字面（判据的读法含一次性的放宽，冻结清单是 TS-06 的分母，只留回答文件一侧没有例外与读法）；OD-D531 的[两类的界线](2026-12-13-answer-numbering-review-plan-change.md#两类的界线)定 U8 判据登号，所据的分类复核写明含判据的一次性放宽，先例为只对一批的 OD-D161。照适用时点一句，krepi 批 2 中尚未登记的这类回答登号，已随批 1 记录合并的照留。
 
