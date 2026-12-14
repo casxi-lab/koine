@@ -4,7 +4,7 @@ date: 2026-12-14
 baseline: [koine@3162100a]
 findings: [DD-363, DD-364]
 resolves: [DD-363, OD-D550]
-reviews: [{round: 1, role: review, commit: koine@44e31342, verdict: changes, sha256: d4cf802cb2aec42a63168611e24e17fb962348e8fd8c770d6b7938144a49ca83}]
+reviews: [{round: 1, role: review, commit: koine@44e31342, verdict: changes, sha256: d4cf802cb2aec42a63168611e24e17fb962348e8fd8c770d6b7938144a49ca83}, {round: 1, role: verify, commit: koine@40e83b58, verdict: pass, sha256: 785d8de6372da2c45d64b58e9f311dd3f3403f28ed55ba7ab86dcdf4c74311aa}]
 ---
 
 # 计划变更记录：未切换项目实例化新阶段的 PR 同样改台账生效表的“阶段”（OD-D550）
@@ -56,10 +56,10 @@ reviews: [{round: 1, role: review, commit: koine@44e31342, verdict: changes, sha
 
 ## 核对
 
-经 heavy.sh `--short` 跑 `git diff --check`、typecheck、定向 vitest、`--worktree` 数据包、钉住引用的解析与 merge-tree；读数在 PR 正文，原始输出在同一工件目录的 `checks/`。
+经 heavy.sh `--short` 跑 `git diff --check`、typecheck、定向 vitest、`--worktree` 数据包、钉住引用的解析与 merge-tree；读数在 PR 正文，原始输出在同一工件目录的 `checks/` 与 `fix1/checks/`。
 
 ## 审查
 
 - 复核 1（未参与编写）看 koine@`44e31342`：改后可合并（高 0、中 1、低 3）；报告 `doc-governance-2026-11-17/koine-03/shadow-inst-stage/rev1/report.md`（SHA-256 `d4cf802cb2aec42a63168611e24e17fb962348e8fd8c770d6b7938144a49ca83`）。
 - 改正 1（派单 `doc-governance-2026-11-17/koine-03/takeover-20261206/shadow-inst-stage-fixer-prompt.md`，SHA-256 `dfd1e758bb811bd2bf9ba0aa1eb581e46e1a1dbb81b150eaeac69cdcb390945a`）：中 1、低 1、低 3 照复核所给的新句改；中 1 的状态页新句与复核所给有三处不同：加引 `metadata.md` 的“导入”一条；“解除触发为”改“含”（CD-07、CD-19、CD-20 另有触发）；CD 各行与 UD-04 写成移回上表的才同此（kalyx 拟让 CD-20 留在“已处置”，项目组工件目录 `doc-governance-2026-11-17/koine-03/notices/from-kalyx03-inst-ack-1263.md`）；低 2 改 PR 正文。提交接在 koine@`44e31342` 之后，全号见 PR 正文。
-- 核对 1：〔待派〕。
+- 核对 1（未参与编写）看 koine@`40e83b58`：通过（高 0、中 0、低 2）；报告 `doc-governance-2026-11-17/koine-03/shadow-inst-stage/ver1/report.md`（SHA-256 `785d8de6372da2c45d64b58e9f311dd3f3403f28ed55ba7ab86dcdf4c74311aa`）。项目会话照低 1 改 PR 正文，照低 2 改“核对”一节。
