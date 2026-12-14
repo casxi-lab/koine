@@ -1077,7 +1077,7 @@ export interface EntryRef {
   ids: EntityId[];
   /** The part after it (“的翻盖部分”: 翻盖). */
   part?: string;
-  /** The relative position after it (本版, 先行, 余部). */
+  /** The relative position after it (本版, 先行, 余部, 浮动, 待定; OD-D552). */
   position?: string;
 }
 
