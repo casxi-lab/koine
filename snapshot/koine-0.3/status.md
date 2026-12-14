@@ -15,7 +15,7 @@
 | koine/0.3/A03 | IN PROGRESS | NOT RUN | 写入工具与 skill；2 个任务；T01 COMPLETE |
 | koine/0.3/A04 | IN PROGRESS | NOT RUN | 预留；3 个任务；T01、T02 COMPLETE |
 | koine/0.3/A05 | COMPLETE | PASS | 台账；4 个任务；T00–T03 COMPLETE |
-| koine/0.3/C00 | IN PROGRESS | NOT RUN | 存量的机械迁移（git 一侧）；6 个任务；T00、T01、T05 COMPLETE；T02–T04 IN PROGRESS |
+| koine/0.3/C00 | IN PROGRESS | NOT RUN | 存量的机械迁移（git 一侧）；6 个任务；T00–T02、T05 COMPLETE；T03、T04 IN PROGRESS |
 | koine/0.3/C01 | IN PROGRESS | NOT RUN | 台账的导入与按项目切换；5 个任务；T00 IN PROGRESS |
 
 ## 任务
