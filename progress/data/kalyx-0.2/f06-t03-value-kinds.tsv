@@ -1,0 +1,3 @@
+kind	level	component	line	condition	scope	display_rule	display_test	reading	roundtrip_test	encoding	note
+number-field	答案（`Answer::NumberField`）	实根与代数数	answer	无	无	契约“Display”一节：单行可见 ASCII `field(<m>, <k>)`，`<m>` 为以 `"x"` 书写的首一不可约最小多项式规范项文本、`<k>` 为 0 起始全复根 `(Re, Im)` 升序十进制下标	T06、T13	输入文法（`field_input`）可读回	T10、T13	值模型与编码在 0.3（X5/X7）	`number-field` 命令结果；`docs/semantics.md` 值种类表第 22 项答案（总计 36）
+field-element	答案（`Answer::FieldElement`）	实根与代数数	answer	无	无	契约“Display”一节：单行可见 ASCII `field_element(field(<m>, <k>), <e>)`，`<m>` 以 `"x"` 书写、`<e>` 为以局部生成元 `"a"` 书写的次数严格小于 `deg(m)` 的规范约化多项式文本	T06、T13	输入文法（`element_input`）可读回	T10、T13	值模型与编码在 0.3（X5/X7）	`field-element` 命令结果；`docs/semantics.md` 值种类表第 23 项答案（总计 37）

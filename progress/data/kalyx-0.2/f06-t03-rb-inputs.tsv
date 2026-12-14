@@ -1,0 +1,9 @@
+rb_id	operation	input	expected	work	storage	note
+B01	`number-field`	`x^2 + 1`（`var = x`，`embedding = i`）	`field(1 + x^2, 1)`	实测	实测	高斯有理数域构造；恰足/-1 `ResourceLimit`；1..=K 取消与回滚不变
+B02	`number-field`	`x^3 - 2`（`var = x`，`embedding = root(x^3 - 2, 0)`）	`field(-2 + x^3, 2)`	实测	实测	三次实嵌入解析全复根下标 2；恰足/-1 `ResourceLimit`；1..=K 取消与回滚不变
+B03	`field-element`	`a^-1`（`field = field(x^2 + 1, 1)`）	`field_element(field(1 + x^2, 1), -a)`	实测	实测	生成元求逆；恰足/-1 `ResourceLimit`；1..=K 取消与回滚不变
+B04	`field-element`	`(a^2 + a + 1)^-1`（`field = field(x^3 - 2, 2)`）	`field_element(field(-2 + x^3, 2), -1 + a)`	实测	实测	三次域多项式扩展 GCD 求逆；恰足/-1 `ResourceLimit`；1..=K 取消与回滚不变
+B05	`field-value`	`a^2`（`field = field(t^2 + 1, 1)`）	`-1`	实测	实测	含 `complex-embedding` 嵌套帧路径；恰足/-1 `ResourceLimit`；1..=K 取消与回滚不变
+B06	`field-value`	`1 + 2*a`（`field = field(x^2 - 2, 1)`）	`root(-7 - 2*x + x^2, 1)`	实测	实测	实二次域非有理复嵌入求值；恰足/-1 `ResourceLimit`；1..=K 取消与回滚不变
+B07	`parse_number_field`	`field(x^4 + x + 1, 2)`	`NumberField`（度 4，嵌入 2）	实测	实测	解析器 `field_input`；归入阶段门第 17 项“解析器”与“实根与代数数”
+B08	`parse_field_element`	`field_element(field(x^3 - 2, 1), 1/2 - a + a^2)`	`FieldElement`	实测	实测	解析器 `element_input`；归入阶段门第 17 项“解析器”与“实根与代数数”
