@@ -19,7 +19,7 @@
 | koine/0.3/A03 | IN PROGRESS | NOT RUN | 写入工具与 skill；2 个任务；T01 COMPLETE |
 | koine/0.3/A04 | IN PROGRESS | NOT RUN | 预留；3 个任务；T01、T02 COMPLETE |
 | koine/0.3/A05 | COMPLETE | PASS | 台账；4 个任务；T00–T03 COMPLETE |
-| koine/0.3/C00 | IN PROGRESS | NOT RUN | 存量的机械迁移（git 一侧）；6 个任务；T00–T02、T05 COMPLETE；T03、T04 IN PROGRESS |
+| koine/0.3/C00 | IN PROGRESS | NOT RUN | 存量的机械迁移（git 一侧）；6 个任务；T00–T03、T05 COMPLETE；T04 IN PROGRESS |
 | koine/0.3/C01 | IN PROGRESS | NOT RUN | 台账的导入与按项目切换；5 个任务；T00 IN PROGRESS |
 
 ## 任务
@@ -56,7 +56,7 @@
 | koine/0.3/C00/T00 | COMPLETE | PASS | D1–D6 勾选；[开工](../history/koine/2026-12-09-c00-t00-start.md)、[批 1](../history/koine/2026-12-09-c00-t00-batch1.md)、[批 2](../history/koine/2026-12-10-c00-t00-batch2.md)、[关闭](../history/koine/2026-12-11-c00-t00-close.md)；承接 0.2 的 DD-168；登记 DD-287、DD-288、DD-291–DD-293、DD-322、DD-323；预算 M，≤3 批，用 3 |
 | koine/0.3/C00/T01 | COMPLETE | PASS | D1–D6 勾选（D4 69/69）；[开工](../history/koine/2026-12-10-c00-t01-start.md#计划变更)、[批 1](../history/koine/2026-12-11-c00-t01-batch1.md)、[批 2](../history/koine/2026-12-12-c00-t01-batch2.md)、[关闭](../history/koine/2026-12-12-c00-t01-close.md)；承接 0.2 的 DD-168，拒绝 DD-195；登记 DD-294；预算 M，≤3 批，用 3 |
 | koine/0.3/C00/T02 | COMPLETE | PASS | D1–D6 勾选（D4 294/294）；[开工](../history/koine/2026-12-10-c00-t02-start.md)、[批 3](../history/koine/2026-12-13-c00-t02-batch3.md)、[关闭](../history/koine/2026-12-13-c00-t02-close.md)；承接 0.2 的 [DD-168](koine-0.2.md#发现登记) 中 kyto 的提案头，纳入 DD-195 中本任务的部分；登记 DD-302、DD-359、DD-360；预算 M，≤4 批，用 4 |
-| koine/0.3/C00/T03 | IN PROGRESS | NOT RUN | [开工](../history/koine/2026-12-12-c00-t03-start.md)；[批 1](../history/koine/2026-12-12-c00-t03-batch1.md)勾 D2，[批 2](../history/koine/2026-12-13-c00-t03-batch2.md)勾 D3；承接 0.2 的 [DD-168](koine-0.2.md#发现登记) 中 kosmo 的提案头，拒绝 DD-195、DD-294；登记 DD-338、DD-358；负责人定 OD-D505、OD-D512；预算 M，≤3 批，用 2 |
+| koine/0.3/C00/T03 | COMPLETE | PASS | D1–D6 勾选（D4 313/313）；[开工](../history/koine/2026-12-12-c00-t03-start.md)、[批 2](../history/koine/2026-12-13-c00-t03-batch2.md)、[关闭](../history/koine/2026-12-14-c00-t03-close.md)；承接 0.2 的 [DD-168](koine-0.2.md#发现登记) 中 kosmo 的提案头，拒绝 DD-195、DD-294；登记 DD-338、DD-358；负责人定 OD-D505、OD-D512；预算 M，≤3 批，用 3 |
 | koine/0.3/C00/T04 | IN PROGRESS | NOT RUN | [开工](../history/koine/2026-12-12-c00-t04-start.md)；批 1 勾 D2，[批 2](../history/koine/2026-12-14-c00-t04-batch2.md)勾 D3；承接 0.2 的 [DD-168](koine-0.2.md#发现登记) 中 krepi 的提案头，纳入 DD-195 中本任务的部分与 DD-285，拒绝 DD-294；登记 DD-339、DD-340；负责人定 OD-D514、OD-D520；预算 M，≤4 批，用 2 |
 | koine/0.3/C00/T05 | COMPLETE | PASS | D1–D5 勾选（批 2 重勾 D1、D2）；[关闭](../history/koine/2026-12-07-c00-t05-close.md)；登记 [DD-210、DD-211](#发现登记)；计划变更：[D5](../history/koine/2026-12-04-c00-t05-d5-plan-change.md)、[D1](../history/koine/2026-12-05-c00-t05-d1-plan-change.md)、[D2](../history/koine/2026-12-07-c00-t05-d2-plan-change.md)；预算 M，≤3 批，用 2 |
 | koine/0.3/C01/T00 | IN PROGRESS | NOT RUN | 批 1 勾 D1（5/5）；[开工](../history/koine/2026-12-09-c01-t00-start.md)、[批 1](../history/koine/2026-12-11-c01-t00-batch1.md)；计划变更 [DD-332](../history/koine/2026-12-13-c01-t00-dd332-plan-change.md)、[D2](../history/koine/2026-12-13-c01-t00-d2-plan-change.md)；承接 [13 条](#发现登记)；外部前提按批办（OD-D370）；预算 M，≤3 批，用 1 |
@@ -76,11 +76,11 @@
 按 [推进队列](../../plans/koine-0.3.md#推进队列) 与任务边界规则 [读法表](../../docs/governance/task-scoping.md#读法表) koine 一列的 TS-17 一格投影，活动位是队列中前 N 个可执行条目（N 见 [活动位数](#活动位数) 一节）；P0 不是任务，其余条目依赖未满足或在前 N 个之后。
 
 1. `koine/0.3/C01/T00`（活动，已开工）：批 2，D2、D3；剩余预算 M，≤3 批，用 1。
-2. `koine/0.3/C00/T03`（活动，已开工）：批 3，D1、D4–D6；剩余预算 M，≤3 批，用 2。
-3. `koine/0.3/C00/T04`（活动，已开工）：批 3，不勾判据；剩余预算 M，≤4 批，用 2。
-4. `koine/0.3/C01/T01`（活动，未开工）：本批判据待开工记录；剩余预算 S，1 批，用 0。
-5. `koine/0.3/C01/T02`（活动，未开工）：本批判据待开工记录；剩余预算 S，1 批，用 0。
-6. `koine/0.3/C01/T03`（活动，未开工）：本批判据待开工记录；剩余预算 S，1 批，用 0。
+2. `koine/0.3/C00/T04`（活动，已开工）：批 3，不勾判据；剩余预算 M，≤4 批，用 2。
+3. `koine/0.3/C01/T01`（活动，未开工）：本批判据待开工记录；剩余预算 S，1 批，用 0。
+4. `koine/0.3/C01/T02`（活动，未开工）：本批判据待开工记录；剩余预算 S，1 批，用 0。
+5. `koine/0.3/C01/T03`（活动，未开工）：本批判据待开工记录；剩余预算 S，1 批，用 0。
+6. `koine/0.3/C01/T04`（活动，未开工）：本批判据待开工记录；剩余预算 M，≤2 批，用 0。
 
 ## 待负责人决定
 
