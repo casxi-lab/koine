@@ -1,16 +1,16 @@
 id	location	status_before	status_after	tasks	basis	disposition
-CD-05	progress/projects/kalyx-0.2.md:138	DEFERRED	OPEN	kalyx/0.3/V00/T00	OD-C35 A5 的解锁触发；OD-C36 A1、A3	改归 (ii)：移回上表，由 kalyx/0.3/V00/T00 D4 承接（带回的 spec-approval 规则与 PR 模板）
-CD-06	progress/projects/kalyx-0.2.md:139	DEFERRED	OPEN	kalyx/0.3/V00/T00	OD-C35 A5 的解锁触发；OD-C36 A1、A3	改归 (ii)：移回上表，由 kalyx/0.3/V00/T00 D3 承接（核对 R32 是否仍需要）
-CD-07	progress/projects/kalyx-0.2.md:140	DEFERRED	OPEN	kalyx/0.3/V00/T00	OD-C35 A5 的解锁触发；OD-C36 A1、A3	改归 (ii)：移回上表，由 kalyx/0.3/V00/T00 D4 承接（上游修正带回，先于新增根目录 .rs）
-CD-08	progress/projects/kalyx-0.2.md:141	DEFERRED	OPEN	kalyx/0.3/V00/T00	OD-C35 A5 的解锁触发；OD-C36 A1、A3	改归 (ii)：移回上表，由 kalyx/0.3/V00/T00 D4 承接（可证明子集页的链接或对应页）
-CD-19	progress/projects/kalyx-0.2.md:142	DEFERRED	OPEN	kalyx/0.3/V00/T00	OD-C35 A5 的解锁触发；OD-C36 A1、A3	改归 (ii)：移回上表，由 kalyx/0.3/V00/T00 D4 承接（登记测试不再断言陈述为空）
+CD-05	progress/projects/kalyx-0.2.md:138	DEFERRED	OPEN	kalyx/0.3/V00/T00	OD-C35 A5 的解锁触发；OD-C42 A1	改归 (ii)：移回上表，由 kalyx/0.3/V00/T00 D4 承接（带回的 spec-approval 规则与 PR 模板）
+CD-06	progress/projects/kalyx-0.2.md:139	DEFERRED	OPEN	kalyx/0.3/V00/T00	OD-C35 A5 的解锁触发；OD-C42 A1	改归 (ii)：移回上表，由 kalyx/0.3/V00/T00 D3 承接（核对 R32 是否仍需要）
+CD-07	progress/projects/kalyx-0.2.md:140	DEFERRED	OPEN	kalyx/0.3/V00/T00	OD-C35 A5 的解锁触发；OD-C42 A1	改归 (ii)：移回上表，由 kalyx/0.3/V00/T00 D4 承接（上游修正带回，先于新增根目录 .rs）
+CD-08	progress/projects/kalyx-0.2.md:141	DEFERRED	OPEN	kalyx/0.3/V00/T00	OD-C35 A5 的解锁触发；OD-C42 A1	改归 (ii)：移回上表，由 kalyx/0.3/V00/T00 D4 承接（可证明子集页的链接或对应页）
+CD-19	progress/projects/kalyx-0.2.md:142	DEFERRED	OPEN	kalyx/0.3/V00/T00	OD-C35 A5 的解锁触发；OD-C42 A1	改归 (ii)：移回上表，由 kalyx/0.3/V00/T00 D4 承接（登记测试不再断言陈述为空）
 CD-26	progress/projects/kalyx-0.2.md:143	DEFERRED	OPEN	kalyx/0.3/V01/T02	OD-C35 A5 的解锁触发；OD-C37 A3	改归 (ii)：移回上表，由项核心规格的下一版 kalyx/0.3/V01/T02 承接（Term.freeSymbols 的对齐）
 CD-29	progress/projects/kalyx-0.2.md:144	DEFERRED	OPEN	kalyx/0.3/V01/T02	OD-C35 A5 的解锁触发；OD-C37 A3	改归 (ii)：移回上表，由 kalyx/0.3/V01/T02 承接
-CD-40	progress/projects/kalyx-0.2.md:145	DEFERRED	OPEN	kalyx/0.3/V00/T00	OD-C35 A5 的解锁触发；OD-C36 A1、A3	改归 (ii)：移回上表，由 kalyx/0.3/V00/T00 D4 承接（formal.yml 的触发事件与并发组）；已修之前规格 PR 照旧先开 PR 再加标签
+CD-40	progress/projects/kalyx-0.2.md:145	DEFERRED	OPEN	kalyx/0.3/V00/T00	OD-C35 A5 的解锁触发；OD-C42 A1	改归 (ii)：移回上表，由 kalyx/0.3/V00/T00 D4 承接（formal.yml 的触发事件与并发组）；已修之前规格 PR 照旧先开 PR 再加标签
 CD-42	progress/projects/kalyx-0.2.md:146	DEFERRED	OPEN	kalyx/0.3/V01/T02	OD-C35 A5 的解锁触发；OD-C37 A3	改归 (ii)：移回上表，由 kalyx/0.3/V01/T02 承接
 CD-46	progress/projects/kalyx-0.2.md:147	DEFERRED	OPEN	kalyx/0.3/V01/T02	OD-C35 A5 的解锁触发；OD-C37 A3	改归 (ii)：移回上表，由 kalyx/0.3/V01/T02 承接
 CD-51	progress/projects/kalyx-0.2.md:148	DEFERRED	OPEN	kalyx/0.3/V01/T02	OD-C35 A5 的解锁触发；OD-C37 A3	改归 (ii)：移回上表，由 kalyx/0.3/V01/T02 承接
-CD-11	progress/projects/kalyx-0.2.md:156	DEFERRED	DEFERRED	-	OD-C37 A2；ADR-0096 决策 8	加注：解除条件未满足，仍 DEFERRED。“建议归属”所写库模型差分归目标全集 0.3 的 ENG-FORMAL 一句已过时：库模型差分由 krepi 0.2 作为通用门功能建、kalyx 同步时照抄，0.3 不补；该格末尾加去向，改为目标全集 0.4 的 ENG-FORMAL
+CD-11	progress/projects/kalyx-0.2.md:156	DEFERRED	DEFERRED	-	OD-C37 A2；OD-C43 A4；ADR-0096 决策 8	加注：解除条件未满足，仍 DEFERRED。“建议归属”所写库模型差分归目标全集 0.3 的 ENG-FORMAL 一句已过时：库模型差分由 krepi 0.2 作为通用门功能建、kalyx 同步时照抄，0.3 不补；该格末尾加去向，改为目标全集 0.4 的 ENG-FORMAL
 CD-14	progress/projects/kalyx-0.2.md:159	DEFERRED	DEFERRED	-	-	不动：建议归目标全集 0.4 的 X8
 CD-15	progress/projects/kalyx-0.2.md:185	DEFERRED	DEFERRED	kalyx/0.3/F04/T01;kalyx/0.3/F05/T02	OD-C35 A5 的解锁触发（逐入口）	不动：解锁触发逐入口，0.3 中属值编码的各项由 kalyx/0.3/F04/T01 D5、属 O-CLI 的各项由 kalyx/0.3/F05/T02 D4 在开工记录逐条写回显或保留，整行不移回
 CD-20	progress/projects/kalyx-0.2.md:186	DEFERRED	DEFERRED	kalyx/0.3/V01/T01	OD-C37 A3	不移回；解除条件改为“0.4 实例化时排入”（系数域规格的下一版在目标全集 0.4）；素域乘积界 wordModulus_mul_lt 由 kalyx/0.3/V01/T01 D2 在开工记录核对

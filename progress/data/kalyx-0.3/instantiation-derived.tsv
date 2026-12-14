@@ -12,7 +12,7 @@ docs/architecture/formula-conversion.md:27	变更	C3 近似值：保证等级随
 docs/architecture/formula-conversion.md:68	索引	“现状”一栏只写 2026-11-09 的答复与 kalyx@fb5f365 的情形	另写 N5、N6 两行是 0.3 实例化时的处置，链接 ADR-0096	规则推出
 docs/architecture/formula-conversion.md:76	落点	N5：留到 kalyx 0.3 实例化，kosmo 届时按 B33 提出	两样都给：行尾十进制字段的规则由 kalyx/0.3/F00/T04 定、经 krepi 会签，由 kalyx/0.3/F02/T02 实现	OD-C38 A4；kosmo 会话 2026-12-14 的答复
 docs/architecture/formula-conversion.md:77	落点	N6：引擎版本的取法待 kalyx 0.3 实例化时定	由会话决策任务 kalyx/0.3/F00/T05 的 ADR 定，kalyx/0.3/F05/T05 实现，结论告知 kosmo	ADR-0096 决策 11、20
-docs/decisions/0028-kalyx-0.2-instantiation.md:20	变更	页首“后续变更”只有 ADR-0079 一条	加 ADR-0096 修订三处（决策 2 的同步时点、决策 4 的棘轮清点范围、决策 7 的 required 一句）的注记，正文不改	ADR-0096 的关系
+docs/decisions/0028-kalyx-0.2-instantiation.md:20	变更	页首“后续变更”只有 ADR-0079 一条	加 ADR-0096 修订三处（决策 2 的同步时点、决策 4 的棘轮清点范围、决策 7 与“未改变的事项”中 check.yml 的作业与 required 一句）的注记，正文不改	ADR-0096 的关系；OD-C44 A1
 docs/decisions/0024-kalyx-refoundation.md:25	变更	页首“后续变更”有 ADR-0028、ADR-0079 等各条	加 ADR-0096 修订两处（决策 6 中承接版本不晚于下一版本对三类 A3 OPEN 的适用、决策 8 的搬运分类）的注记，正文不改	ADR-0096 的关系
 docs/decisions/0025-kalyx-foundation-interfaces.md:19	变更	页首“后续变更”有 ADR-0026、ADR-0027、ADR-0028 等各条	加 ADR-0096 改变复核条件第 2、6 条与 ③ 确认项 (12) 在 0.3 的读法的注记，正文不改	ADR-0096 的关系
 docs/governance/task-scoping.md:72	预算	TS-03：0.2 决策任务的 PR 上限 2，只计任务行点名的收口	0.2、0.3 上限 2，照 krepi 的计法；kalyx/0.3/F00/T04、kalyx/0.3/F00/T05 另有命令入口契约的级 2 一批，上限 3	OD-C39 A4
@@ -36,30 +36,30 @@ progress/projects/kalyx-0.2.md:80	排序	krepi 到达预警：截至更新时未
 progress/projects/kalyx-0.2.md:84	排序	“下一步”：无剩余活动位，待负责人启动滚动实例化	0.2 关闭，本页不再有下一步；0.3 已实例化，当前的条目见 0.3 的下一步	规则推出（L280）
 progress/projects/kalyx-0.2.md:88	索引	待负责人决定的导言	加：0.2 关闭后的待决定事项登在 0.3 状态页，自 OD-C36 起	规则推出
 progress/projects/kalyx-0.2.md:134	索引	发现登记的导言	加：新发现登在 0.3 状态页、自 CD-67 起；11 行 DEFERRED 照改归 (ii) 移回上表	规则推出
-progress/projects/kalyx-0.2.md:138	变更	CD-05 在“已处置”，DEFERRED	移回上表、OPEN，承接 kalyx/0.3/V00/T00；“建议归属”末尾写依据	OD-C36 A1、A3
-progress/projects/kalyx-0.2.md:139	变更	CD-06 在“已处置”，DEFERRED	移回上表、OPEN，承接 kalyx/0.3/V00/T00；“建议归属”末尾写依据	OD-C36 A1、A3
-progress/projects/kalyx-0.2.md:140	变更	CD-07 在“已处置”，DEFERRED	移回上表、OPEN，承接 kalyx/0.3/V00/T00；“建议归属”末尾写依据	OD-C36 A1、A3
-progress/projects/kalyx-0.2.md:141	变更	CD-08 在“已处置”，DEFERRED	移回上表、OPEN，承接 kalyx/0.3/V00/T00；“建议归属”末尾写依据	OD-C36 A1、A3
-progress/projects/kalyx-0.2.md:142	变更	CD-19 在“已处置”，DEFERRED	移回上表、OPEN，承接 kalyx/0.3/V00/T00；“建议归属”末尾写依据	OD-C36 A1、A3
+progress/projects/kalyx-0.2.md:138	变更	CD-05 在“已处置”，DEFERRED	移回上表、OPEN，承接 kalyx/0.3/V00/T00；“建议归属”末尾写依据	OD-C42 A1
+progress/projects/kalyx-0.2.md:139	变更	CD-06 在“已处置”，DEFERRED	移回上表、OPEN，承接 kalyx/0.3/V00/T00；“建议归属”末尾写依据	OD-C42 A1
+progress/projects/kalyx-0.2.md:140	变更	CD-07 在“已处置”，DEFERRED	移回上表、OPEN，承接 kalyx/0.3/V00/T00；“建议归属”末尾写依据	OD-C42 A1
+progress/projects/kalyx-0.2.md:141	变更	CD-08 在“已处置”，DEFERRED	移回上表、OPEN，承接 kalyx/0.3/V00/T00；“建议归属”末尾写依据	OD-C42 A1
+progress/projects/kalyx-0.2.md:142	变更	CD-19 在“已处置”，DEFERRED	移回上表、OPEN，承接 kalyx/0.3/V00/T00；“建议归属”末尾写依据	OD-C42 A1
 progress/projects/kalyx-0.2.md:143	变更	CD-26 在“已处置”，DEFERRED	移回上表、OPEN，承接 kalyx/0.3/V01/T02；“建议归属”末尾写依据	OD-C37 A3
 progress/projects/kalyx-0.2.md:144	变更	CD-29 在“已处置”，DEFERRED	移回上表、OPEN，承接 kalyx/0.3/V01/T02；“建议归属”末尾写依据	OD-C37 A3
-progress/projects/kalyx-0.2.md:145	变更	CD-40 在“已处置”，DEFERRED	移回上表、OPEN，承接 kalyx/0.3/V00/T00；“建议归属”末尾写依据	OD-C36 A1、A3
+progress/projects/kalyx-0.2.md:145	变更	CD-40 在“已处置”，DEFERRED	移回上表、OPEN，承接 kalyx/0.3/V00/T00；“建议归属”末尾写依据	OD-C42 A1
 progress/projects/kalyx-0.2.md:146	变更	CD-42 在“已处置”，DEFERRED	移回上表、OPEN，承接 kalyx/0.3/V01/T02；“建议归属”末尾写依据	OD-C37 A3
 progress/projects/kalyx-0.2.md:147	变更	CD-46 在“已处置”，DEFERRED	移回上表、OPEN，承接 kalyx/0.3/V01/T02；“建议归属”末尾写依据	OD-C37 A3
 progress/projects/kalyx-0.2.md:148	变更	CD-51 在“已处置”，DEFERRED	移回上表、OPEN，承接 kalyx/0.3/V01/T02；“建议归属”末尾写依据	OD-C37 A3
-progress/projects/kalyx-0.2.md:156	变更	CD-11 DEFERRED，“建议归属”写库模型差分归目标全集 0.3 的 ENG-FORMAL	仍 DEFERRED；末尾加去向：0.3 不补库模型差分，这一缺口改随目标全集 0.4 的 ENG-FORMAL	OD-C37 A2
+progress/projects/kalyx-0.2.md:156	变更	CD-11 DEFERRED，“建议归属”写库模型差分归目标全集 0.3 的 ENG-FORMAL	仍 DEFERRED；末尾加去向：0.3 不补库模型差分，这一缺口改随目标全集 0.4 的 ENG-FORMAL	OD-C37 A2；OD-C43 A4
 progress/projects/kalyx-0.2.md:162	变更	CD-21（ABSORBED）：ℤ 单位逆的 A2 规格随 CD-20	末尾加“CD-20 已改为 0.4 实例化时排入”	OD-C37 A3
 progress/projects/kalyx-0.2.md:174	变更	CD-37（ABSORBED）：这些项的 A2 规格由负责人定去向	末尾加去向：目标全集 0.4	OD-C37 A3
 progress/projects/kalyx-0.2.md:186	变更	CD-20 DEFERRED，解锁触发两支	仍 DEFERRED，解除条件改为 0.4 实例化时排入；wordModulus_mul_lt 由 kalyx/0.3/V01/T01 D2 开工时核对	OD-C37 A3
 progress/projects/kalyx-0.2.md:188	变更	CD-35 DEFERRED（解锁触发：下一次改 plans/kalyx.md）	RESOLVED，触发已满足	OD-C35 A5
 progress/projects/kalyx-0.2.md:189	变更	CD-36 DEFERRED（同上）	RESOLVED，触发已满足	OD-C35 A5
 plans/kalyx.md:3	索引	页首：当前状态读 0.2 状态页	读 0.3 状态页，另链接 0.2 状态页	规则推出
-plans/kalyx.md:17	变更	CI 一条：规则集由 krepi 设定，kalyx 的任务不改；0.2 起另有非 required 的托管形式化作业	例外一项：kalyx/0.3/V01/T00 D4 照 ADR-0096 预先写明的条件把同步后的门的 6 项检查加入规则集、前后各读回一次；加入之前不是 required	OD-C36 A4；OD-C40 A3
+plans/kalyx.md:17	变更	CI 一条：规则集由 krepi 设定，kalyx 的任务不改；0.2 起另有非 required 的托管形式化作业	例外两项：kalyx/0.3/V00/T00 D6 照 krepi 给 check.yml 加 formal step 与 check summary 两个作业；kalyx/0.3/V01/T00 D4 照 ADR-0096 预先写明的条件把 7 项检查（同步后的门的 6 项与 check summary）加入规则集、前后各读回一次；加入之前都不是 required	OD-C36 A4；OD-C40 A3；OD-C44 A1
 plans/kalyx.md:27–28	索引	编号表“发现登记”“待负责人决定”指 0.2 状态页	指 0.3 状态页	规则推出
 plans/kalyx.md:36	计数与摘要	版本导言：0.1、0.2 已实例化，0.3–1.0 只在目标全集	0.1–0.3 已实例化，0.4–1.0 只在目标全集	规则推出
 plans/kalyx.md:42	计数与摘要	版本表 0.3 行：内容无规模；计划与状态为目标全集、未实例化	加 15 个里程碑、62 个任务、同步与集合的搬运范围；链接 0.3 阶段计划与状态页	规则推出；OD-C37 A3、A4
 plans/kalyx.md:43	计数与摘要	版本表 0.4 行：计划与状态“同上”	加系数域与多元多项式规格的下一版、承接 0.3 的 OPEN；目标全集，未实例化	OD-C36 A2；OD-C37 A3
-plans/kalyx.md:50	变更	地基分配一条	加 0.3 登记的两项；集合的多维数组在 0.5、数据表与专门化转换在 0.6；系数域与多元规格的下一版在 0.4	OD-C37 A3、A4
+plans/kalyx.md:50	变更	地基分配一条	加 0.3 登记的两项；集合的多维数组在 0.5、数据表与专门化转换在 0.6；系数域与多元规格的下一版在 0.4	OD-C37 A3、A4；OD-C42 A3
 plans/kalyx.md:56	变更	标签一条：每版标签之后建 release 并发布到 crates.io	不改：REPL 的二进制 crate 发不发布由 kalyx/0.3/F00/T05 D5 定	ADR-0096 决策 22
 plans/kalyx.md:59	变更	滚动实例化：实例化时对照 krepi main 同步一次，版本内不再同步	由该版的同步任务同步、基线在其开工记录冻结（0.3 为 kalyx/0.3/V00/T00，不早于 krepi@d6f9a24），经计划变更追加的除外；实例化预算的位置写明 0.1、0.2 在“推进队列”一节、0.3 在“预算与止损”一节	OD-C36 A1；规则推出
 plans/kalyx.md:68	变更	决策任务：规则写进 kalyx 的架构文档或约定	通用句不动；其后另加只说 kalyx、写明不在 kosmo、krino 继承之列的一段：0.3 起规则另可写进组件契约的骨架；kalyx 0.2、0.3 的决策任务 PR 上限 2，kalyx/0.3/F00/T04、kalyx/0.3/F00/T05 上限 3	ADR-0096 决策 11（落点，设计定）；OD-C39 A4（上限 3）
@@ -69,7 +69,7 @@ plans/kalyx.md:71	变更	角色：PF 承接 A2 规格行的证明	扩到 A3 精�
 plans/kalyx.md:72	预算	-	新加“完整门的计数”一条：照 krepi 只计判据点名的、在下一个要合并的 head 上的 fresh 运行；规格行 1 次收口、上限 2 次	OD-C40 A1；ADR-0096 决策 15
 plans/kalyx.md:74	变更	合并一条：负责人批准 ADR、命令入口契约与标签	加实例化与 A3 陈述 PR；再顺延清单、首次登记的 OPEN、加豁免的 PR 要负责人登号的决定；规则集的改动只照 CI 一条的预先授权	OD-C36 A2；OD-C39 A2；OD-C40 A3；ADR-0096（D28）
 plans/kalyx.md:79	变更	护栏导言：第 12、13 条自首个 A3 目标登记起生效	写明自 kalyx/0.3/V01/T00 的登记 PR 合并起，生效的提交写入该批记录	OD-C36 A4
-plans/kalyx.md:84	变更	护栏 4：required 检查 cargo xtask check 与托管形式化作业	加：规则集加入同步后的门的检查之后，这些也是 required	OD-C36 A4；OD-C40 A3
+plans/kalyx.md:84	变更	护栏 4：required 检查 cargo xtask check 与托管形式化作业	加：规则集加入同步后的门的检查与 check summary 之后，这些也是 required	OD-C36 A4；OD-C40 A3；OD-C44 A1
 plans/kalyx.md:98	变更	-	新加“开工 PR 的审查”一条（CD-36）	OD-C35 A5
 plans/kalyx.md:99	变更	评审分级一条	加“一批的代理预算含该批记录 PR 的级 0 审查”（CD-35）与档位的取法（ADR-0084）	OD-C35 A5；ADR-0096（D04）
 plans/kalyx.md:101–106	变更	评审分级表四列	加“档位”一列；级 1、级 2 的范围补 guard 规则与放行表、组件契约 OPEN 表的改写与决策任务的 kalyx 文档 PR；SP 指 0.3 的共用判据	ADR-0096（D04）
@@ -81,16 +81,18 @@ plans/kalyx.md:124–127	落点	等级表 A0–A3 各行	各行加 0.3 的组件
 plans/kalyx.md:129	变更	等级表说明	加：Guarantee 与可重现基本函数只到 A1，interval-arithmetic 结构目标不移植	ADR-0096（D07）
 plans/kalyx.md:133	索引	搬运分类导言：“首个落点”写 0.1、0.2 的任务	0.1–0.3 的任务	规则推出
 plans/kalyx.md:146	落点	搬运行：数值内核（含 result.rs），首个落点 0.3 的 X3	补 src/numerical.rs，去掉 result.rs，去掉 Precision::new 的钳位；落点 kalyx/0.3/F01/T03	ADR-0096（D27）
-plans/kalyx.md:148–151	落点	集合一行与 binary64 一行	集合拆为三行：0.3 有消费者的部分（kalyx/0.3/F03/T01）、多维数组（0.5 的 H4）、数据表与专门化转换（0.6 的 M1）；binary64 标量部分落点 kalyx/0.3/F01/T01	OD-C37 A4
+plans/kalyx.md:148–151	落点	集合一行与 binary64 一行	集合拆为三行：0.3 有消费者的部分（kalyx/0.3/F03/T01）、多维数组（0.5 的 H4）、数据表与专门化转换（0.6 的 M1）；binary64 标量部分落点 kalyx/0.3/F01/T01	OD-C37 A4；OD-C42 A3
 plans/kalyx.md:154	落点	重新设计一行	加 result.rs 的结果类型与集合字面量	ADR-0096（D27）；OD-C37 A4
+plans/kalyx.md:168	变更	差异接受一条：四处结构性低效在首次出现的版本按新算法重写	加：记在 X5 名下的一处原指冻结树根盒搜索的存储核算，随 I4 在 0.6 改为增量核算	OD-C41
 plans/kalyx.md:174	变更	跨项目关系：锁定契约	加 std 接口一项的口径：按 worker 的依赖闭包算，REPL 的二进制 crate 不算；第三方包精确锁版本、逐包审计	OD-K79；OD-C38 A2
 plans/kalyx.md:175	变更	跨项目关系：实例化时同步，版本内不再同步	由同步任务同步、开工记录冻结，经计划变更追加的除外；0.3 的基线与带入的门结构	OD-C36 A1、A3
 plans/kalyx.md:176	变更	-	新加：0.3 的实例化不改 krepi 的计划页，事项与答复写在 ADR-0096	ADR-0096 决策 19
 plans/kalyx-target-scope.md:5	索引	页首：0.1、0.2 的计划与状态页	0.1–0.3	规则推出
 plans/kalyx-target-scope.md:9	索引	读法一条	加“ADR-0096”“OD-C36 A1”一类写法的读法	规则推出
+plans/kalyx-target-scope.md:13	变更	向量与差异一条：四处结构性低效在首次出现的版本按新算法重写	加：记在 X5 名下的一处原指冻结树根盒搜索的存储核算，随 I4 在 0.6 改为增量核算	OD-C41
 plans/kalyx-target-scope.md:15	变更	用途与规则	加：0.2 登记、0.3 仍关不掉的 OPEN 只照三类再顺延到 0.4，以一次为限，清单经负责人登号确认	OD-C36 A2
-plans/kalyx-target-scope.md:33–36	计数与摘要	版本结构表 0.3–0.6 行	0.3 加集合的拆分、同步、BC-TERMX 规格的下一版与“已实例化”；0.4 加 X1 规格的下一版与承接 0.3 的 OPEN；0.5 加多维数组；0.6 加数据表与专门化转换	OD-C36 A2；OD-C37 A3、A4
-plans/kalyx-target-scope.md:43	变更	分配规则	加 0.3 登记的两项（Guarantee 与共用错误种类先于产生者落地、Taylor 模型资格槽）与集合不在 0.3 交付的部分	OD-C37 A4；ADR-0096 决策 17
+plans/kalyx-target-scope.md:33–36	计数与摘要	版本结构表 0.3–0.6 行	0.3 加集合的拆分、同步、BC-TERMX 规格的下一版与“已实例化”；0.4 加 X1 规格的下一版与承接 0.3 的 OPEN；0.5 加多维数组；0.6 加数据表与专门化转换	OD-C36 A2；OD-C37 A3、A4；OD-C42 A3
+plans/kalyx-target-scope.md:43	变更	分配规则	加 0.3 登记的两项（Guarantee 与共用错误种类先于产生者落地、Taylor 模型资格槽）与集合不在 0.3 交付的部分	OD-C37 A4；OD-C42 A3；ADR-0096 决策 17
 plans/kalyx-target-scope.md:51	索引	代码目录导言	加 0.3 阶段计划	规则推出
 plans/kalyx-target-scope.md:57	落点	ENG-VEC 的落点	加 0.3 的实例化编号	规则推出
 plans/kalyx-target-scope.md:58	落点	ENG-FORMAL 0.3：A3 承接部分与分片门、同步	0.3：同步与分片门、承接五个目标与三份规格、新登记六个目标、首个 A3 登记时规则集加入 required 检查；0.4：承接 0.3 仍记 OPEN 的目标	OD-C36 A1–A4
@@ -98,7 +100,7 @@ plans/kalyx-target-scope.md:64	落点	BC-TERMX 的落点	加 0.3：规范形 A2 
 plans/kalyx-target-scope.md:67	落点	RT-SHARED 的落点	加 0.3 的实例化编号	规则推出
 plans/kalyx-target-scope.md:68	落点	X1 的落点	加：A2 规格的下一版承接 CD-20、CD-21、CD-37，在 0.4	OD-C37 A3
 plans/kalyx-target-scope.md:71	落点	X3 的落点	加 0.3 的实例化编号	规则推出
-plans/kalyx-target-scope.md:74	落点	X5：0.3	拆为 0.3 有消费者的部分、0.5 的多维数组（H4）与 0.6 的数据表与专门化转换（M1）	OD-C37 A4
+plans/kalyx-target-scope.md:74	落点	X5：0.3	拆为 0.3 有消费者的部分、0.5 的多维数组（H4）与 0.6 的数据表与专门化转换（M1）	OD-C37 A4；OD-C42 A3
 plans/kalyx-target-scope.md:75–76	落点	X5-VM、X6 的落点	加 0.3 的实例化编号	规则推出
 plans/kalyx-target-scope.md:78	落点	X7 的落点	加 0.3 的实例化编号	规则推出
 plans/kalyx-target-scope.md:88	落点	A0 的落点	加 kalyx/0.3/F02	规则推出
@@ -110,29 +112,30 @@ plans/kalyx-target-scope.md:139	计数与摘要	0.3 一节的内容	集合只含
 plans/kalyx-target-scope.md:141	变更	0.3 一节的前提	推迟的五项已在实例化时逐项处置；mpmath 与 DLMF 参考值的取法与许可核对由“数值与随机”的决策写定	ADR-0096 决策 8；ADR-0096（D30）
 plans/kalyx-target-scope.md:142	计数与摘要	状态：未实例化	已实例化：kalyx/0.3/F00–F07、kalyx/0.3/V00–V06	规则推出
 plans/kalyx-target-scope.md:149	变更	门 4 的目标名	补拆分后的写法：context-budget、function-registry、binary64-interval、series summer 各两个目标，prime-field 拆为 u32 核心与 inverse-implements	ADR-0096 决策 4
-plans/kalyx-target-scope.md:156–159	变更	范围说明的 X3、X5、X7 各条	X3：迭代上限是方法参数、工作精度以 max_integer_bits 为界，Limits 不加字段；新加 approx 的行尾十进制字段一条；X5 只搬有 0.3 消费者的部分；X7 摘要用钉版的包，迭代器与用户函数都编码	ADR-0096（D08）；OD-C38 A2–A4；OD-C37 A4
-plans/kalyx-target-scope.md:161–163	变更	范围说明的 O-REPL 一条	REPL 前端单列二进制 crate、引钉版的信号包；新加锁定契约的口径一条（OD-K79）与“留给 O6 的状态”4 项一条	OD-C38 A2、A3；OD-K79
-plans/kalyx-target-scope.md:165–170	变更	范围说明的 M5 与 ENG-FORMAL 一条	M5 生成器在 crate 内实现；ENG-FORMAL 拆为同步、16 个目标名、OPEN 与再顺延、推迟五项的处置与 A2 规格的下一版各条	OD-C36 A1–A4；OD-C37 A1–A3；OD-C38 A2；OD-C39 A2
+plans/kalyx-target-scope.md:156–159	变更	范围说明的 X3、X5、X7 各条	X3：迭代上限是方法参数、工作精度以 max_integer_bits 为界，Limits 不加字段；新加 approx 的行尾十进制字段一条；X5 只搬有 0.3 消费者的部分（专门化转换随数据表；门 2、6 的读法注明不算放宽）；X7 摘要用钉版的包，迭代器与用户函数都编码	ADR-0096（D08）；OD-C38 A2–A4；OD-C37 A4；OD-C42 A3；OD-C43 A2
+plans/kalyx-target-scope.md:161–163	变更	范围说明的 O-REPL 一条	REPL 前端单列二进制 crate、引钉版的信号包；新加锁定契约的口径一条（OD-K79；含放行表未定稿时的一支）与“留给 O6 的状态”4 项一条	OD-C38 A2、A3；OD-K79；OD-C43 A3
+plans/kalyx-target-scope.md:165–170	变更	范围说明的 M5 与 ENG-FORMAL 一条	M5 生成器在 crate 内实现；ENG-FORMAL 拆为同步（含 check.yml 加两个作业）、16 个目标名、OPEN 与再顺延（第③类的收窄）、推迟五项的处置（规则集加入 7 项）与 A2 规格的下一版各条	OD-C36 A1–A4；OD-C37 A1–A3；OD-C38 A2；OD-C39 A2；OD-C44 A1、A2
 plans/kalyx-target-scope.md:176	计数与摘要	0.4 一节的内容	加 X1 的 A2 规格下一版与 ENG-FORMAL 承接 0.3 的 OPEN	OD-C36 A2；OD-C37 A3
-plans/kalyx-target-scope.md:188	变更	-	新加 0.4 门 7：承接 0.3 的 OPEN 的目标 VERIFIED，再续须另立 ADR；X1 规格的下一版经审查	OD-C36 A2；OD-C37 A3
+plans/kalyx-target-scope.md:188	变更	-	新加 0.4 门 7：承接 0.3 的 OPEN 的目标 VERIFIED，再续须另立 ADR；X1 规格的下一版经审查	OD-C36 A2；OD-C37 A3；OD-C42 A4
 plans/kalyx-target-scope.md:192–193	变更	-	新加 0.4 范围说明两条：ENG-FORMAL 承接 0.3 的 OPEN；X1 规格的下一版承接 CD-20、CD-21、CD-37	OD-C36 A2；OD-C39 A2；OD-C37 A3
 plans/kalyx-target-scope.md:204	计数与摘要	0.5 一节的内容	加 X5 的多维数组（随 H4）	OD-C37 A4
 plans/kalyx-target-scope.md:223	变更	-	新加：H4 是多维数组的首个调用者，array* 6 个旧命令的向量在 0.5 重放	OD-C37 A4
-plans/kalyx-target-scope.md:230	计数与摘要	0.6 一节的内容	加 X5 的数据表与专门化转换（随 M1）	OD-C37 A4
-plans/kalyx-target-scope.md:248	变更	-	新加：M1 是数据表的首个调用者，data-* 8 个旧命令的向量在 0.6 重放	OD-C37 A4
-plans/kalyx-target-scope.md:274	变更	0.7 的 P1	加：近似值的十进制显示规则已在 0.3 定，P1 沿用	OD-C38 A4
-plans/kalyx-target-scope.md:295	变更	1.0 的 O6	加 0.3 留下的状态：会话环境、用户函数与程序、会话作用域的假设	OD-C38 A3
-plans/kalyx-target-scope.md:331	落点	各域落点 X 横切一行	0.3 除去集合的三部分，加同步与 BC-TERMX 规格的下一版；0.4 加 X1 规格的下一版与承接 0.3 的 OPEN；0.5 加多维数组，0.6 加数据表与专门化转换	OD-C37 A3、A4
-plans/kalyx-target-scope.md:335	落点	覆盖核对的说明	加 2026-12-14 的改写与脚本比对，结论相同	规则推出（护栏 1）
-plans/kalyx-target-scope.md:341	落点	整体落点 0.3 行：O1、P3	加实例化编号	规则推出
-plans/kalyx-target-scope.md:356–357	落点	拆分的代码 M5、O5	加实例化编号	规则推出
-plans/kalyx-target-scope.md:372	变更	带入的条目：依赖审计	包都精确钉版、逐包审计，在 0.3 到达两处（库随 X7 的摘要包，REPL 的二进制 crate 引信号包）	OD-C38 A2
-plans/kalyx-target-scope.md:375	变更	带入的条目：信号处理	REPL 前端为单列的二进制 crate、引钉版的信号包，guard 为它另立规则（kalyx/0.3/F06）	OD-C38 A2
-plans/kalyx-target-scope.md:389	落点	-	新加“规格变异的工具化”一行：0.3 不承接，触发写同步到的 krepi main 已含该工具	ADR-0096（D31）
-plans/kalyx-target-scope.md:399	变更	带入的负例：Limits 的迭代上限如数采用	方法的迭代上限给多少用多少，到达上限得结果状态	ADR-0096（D08）
-plans/kalyx-target-scope.md:424	变更	IF-03 的分界	加行尾十进制字段；IF-03 的 0.3 一节由 kosmo 在 v0.3.0 之后起草，不是 0.3 的退出条件或前提	OD-C38 A4；kosmo 会话 2026-12-14 的答复
-plans/kalyx-target-scope.md:451	变更	与 krepi 的接口：锁定契约	加 std 接口一项的口径	OD-K79
-plans/kalyx-target-scope.md:455	变更	与 krepi 的接口：同步	由同步任务同步，0.3 基线不早于 krepi@d6f9a24，版本内经计划变更可以追加	OD-C36 A1
+plans/kalyx-target-scope.md:230	计数与摘要	0.6 一节的内容	加 X5 的数据表与专门化转换（随 M1）	OD-C37 A4；OD-C42 A3
+plans/kalyx-target-scope.md:247	变更	-	新加：I4 移植根盒搜索时存储核算用增量算法，0.6 实例化时细化为判据（CD-67 的落点）	OD-C41
+plans/kalyx-target-scope.md:249	变更	-	新加：M1 是数据表与专门化转换的首个调用者，data-* 8 个旧命令的向量在 0.6 重放	OD-C37 A4；OD-C42 A3
+plans/kalyx-target-scope.md:275	变更	0.7 的 P1	加：近似值的十进制显示规则已在 0.3 定，P1 沿用	OD-C38 A4
+plans/kalyx-target-scope.md:296	变更	1.0 的 O6	加 0.3 留下的状态：会话环境、用户函数与程序、会话作用域的假设	OD-C38 A3
+plans/kalyx-target-scope.md:332	落点	各域落点 X 横切一行	0.3 除去集合的三部分，加同步与 BC-TERMX 规格的下一版；0.4 加 X1 规格的下一版与承接 0.3 的 OPEN；0.5 加多维数组，0.6 加数据表与专门化转换	OD-C37 A3、A4；OD-C42 A3
+plans/kalyx-target-scope.md:336	落点	覆盖核对的说明	加 2026-12-14 的改写与脚本比对，结论相同	规则推出（护栏 1）
+plans/kalyx-target-scope.md:342	落点	整体落点 0.3 行：O1、P3	加实例化编号	规则推出
+plans/kalyx-target-scope.md:357–358	落点	拆分的代码 M5、O5	加实例化编号	规则推出
+plans/kalyx-target-scope.md:373	变更	带入的条目：依赖审计	包都精确钉版、逐包审计，在 0.3 到达两处（库随 X7 的摘要包，REPL 的二进制 crate 引信号包）	OD-C38 A2
+plans/kalyx-target-scope.md:376	变更	带入的条目：信号处理	REPL 前端为单列的二进制 crate、引钉版的信号包，guard 为它另立规则（kalyx/0.3/F06）	OD-C38 A2
+plans/kalyx-target-scope.md:390	落点	-	新加“规格变异的工具化”一行：0.3 不承接，触发写同步到的 krepi main 已含该工具	ADR-0096（D31）
+plans/kalyx-target-scope.md:400	变更	带入的负例：Limits 的迭代上限如数采用	方法的迭代上限给多少用多少，到达上限得结果状态	ADR-0096（D08）
+plans/kalyx-target-scope.md:425	变更	IF-03 的分界	加行尾十进制字段；IF-03 的 0.3 一节由 kosmo 在 v0.3.0 之后起草，不是 0.3 的退出条件或前提	OD-C38 A4；kosmo 会话 2026-12-14 的答复
+plans/kalyx-target-scope.md:452	变更	与 krepi 的接口：锁定契约	加 std 接口一项的口径	OD-K79
+plans/kalyx-target-scope.md:456	变更	与 krepi 的接口：同步	由同步任务同步，0.3 基线不早于 krepi@d6f9a24，版本内经计划变更可以追加	OD-C36 A1
 plans/kosmo.md:166	别线引用	滚动实例化“同 kalyx”	不改：kalyx 新加的同步写法只关照抄的形式化工具，kosmo 0.4 起才照抄；现行读法不变	规则推出
 plans/kosmo.md:172	别线引用	同 kalyx 的任务行与执行（预算、决策任务、不设预留行）	不改：决策任务一条的通用句未改，kalyx 新加的落点“组件契约的骨架”与 PR 上限另成一句、写明不在 kosmo、krino 继承之列；“0.1–0.3 不设预留行”不改现阶段的读法（kosmo 0.2，krino、kyto 0.1）	规则推出
 plans/kosmo.md:210	别线引用	同 kalyx 的精简规则（PR 规模、记录长度、负责人问题）	不改：继承的三项原文未改；新加的“开工 PR 的审查”“完整门的计数”与 CD-35 一句不在继承之列	规则推出
