@@ -231,12 +231,13 @@ plan, parts V3-verified by generation, the owner's `delete` choice, minus kept f
 
 ## The approval file
 
-The owner's answer file (numbered OD-D and stored with the koine 0.3 project session's answer
-files, OD-D472) holds a block (top level or under `archive_offload`):
+The owner's answer file (named by koine's answer number and stored with the koine 0.3 project
+session's answer files, OD-D472; an approval alone registers no OD-D number under koine's delivery
+plan, so its `number` is `-`) holds a block (top level or under `archive_offload`):
 
 ```json
 {
-  "answer_id": "...", "number": ["OD-..."], "answered_before": "2026-12-11T17:37:27Z",
+  "answer_id": "...", "number": "-", "answered_before": "2026-12-11T17:37:27Z",
   "archive_offload": {
     "schema": "casxi.archive-offload.approval.v1",
     "batches": [
@@ -339,7 +340,7 @@ deletes of closed attempts and test objects at their current generation.
 
 ```json
 {
-  "answer_id": "...", "number": ["OD-..."], "answered_before": "...",
+  "answer_id": "...", "number": "-", "answered_before": "...",
   "archive_offload": {
     "schema": "casxi.archive-offload.generation-approval.v1",
     "objects": [

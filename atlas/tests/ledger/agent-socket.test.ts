@@ -39,6 +39,14 @@ const tmp = () => {
 /** A case that opens a socket or starts a process fails at this limit instead of waiting on. */
 const LIMIT = { timeout: 20_000 };
 
+const within = (p: Promise<unknown>, ms: number) => Promise.race([p.then(() => undefined), new Promise<void>(r => setTimeout(r, ms))]);
+/**
+ * How long a case waits for the agent to close a connection after its answer: well past its delay (socket.ts
+ * ANSWER_CLOSE_MS, 1 s), with room for a loaded machine. A number here, so the cases run on the code before it.
+ */
+const CLOSED_WITHIN = 5000;
+const connections = (server: net.Server) => new Promise<number>(r => server.getConnections((_e, n) => r(n)));
+
 /** Send one request line on the socket, read the answer line; fail if none comes within 5 s. */
 function ask(sock: string, request: unknown): Promise<Record<string, unknown>> {
   return new Promise((resolve, reject) => {
@@ -257,12 +265,6 @@ describe('a request over the limit (DD-334)', () => {
     });
     return { c, answer: () => data };
   }
-  const within = (p: Promise<void>, ms: number) => Promise.race([p, new Promise<void>(r => setTimeout(r, ms))]);
-  /**
-   * How long a case waits for the agent to close a connection over the limit: well past its delay (socket.ts
-   * TOO_LARGE_CLOSE_MS, 1 s), with room for a loaded machine. A number here, so the cases run on the code before it.
-   */
-  const CLOSED_WITHIN = 5000;
 
   it('a peer that writes on after the answer: nothing more reaches the agent\'s reading, and the connection is closed', LIMIT, async () => {
     const { sock, seen } = await serve(() => ({ uid: process.getuid!(), gid: 0, pid: 1 }));
@@ -298,7 +300,7 @@ describe('a request over the limit (DD-334)', () => {
       expect(JSON.parse(peer.answer())).toMatchObject({ ok: false, code: 'too-large' });
       await within(sides[0].closed, CLOSED_WITHIN);
       expect(sides[0].socket.destroyed).toBe(true);
-      expect(await new Promise<number>(r => servers[0].getConnections((_e, n) => r(n)))).toBe(0);
+      expect(await connections(servers[0])).toBe(0);
     } finally {
       peer.c.destroy();
     }
@@ -332,8 +334,87 @@ describe('a request over the limit (DD-334)', () => {
     expect(seen).toEqual([]);
     expect(sides).toHaveLength(2);
     // and the agent closes both connections
-    await within(Promise.all(sides.map(x => x.closed)).then(() => undefined), CLOSED_WITHIN);
+    await within(Promise.all(sides.map(x => x.closed)), CLOSED_WITHIN);
     expect(sides.map(x => x.socket.destroyed)).toEqual([true, true]);
+  });
+});
+
+describe('after the answer (DD-336)', () => {
+  /** A peer that sends `line` and reads the answer; half-open, so its own end never closes the connection. */
+  function halfOpen(sock: string, line: string) {
+    const c = net.createConnection({ path: sock, allowHalfOpen: true });
+    let data = '';
+    c.on('error', () => undefined);
+    c.setEncoding('utf8');
+    const answered = new Promise<void>(resolve => c.on('data', (x: string) => {
+      data += x;
+      if (data.includes('\n')) resolve();
+    }));
+    c.on('connect', () => c.write(line));
+    return { c, answered, answer: () => data };
+  }
+
+  it('a peer that reads its answer and does not end: the agent drops what it read and closes the connection a second later', LIMIT, async () => {
+    const { sock, seen } = await serve(() => ({ uid: process.getuid!(), gid: 0, pid: 1 }));
+    const sides: { socket: net.Socket; closed: Promise<void> }[] = [];
+    servers[0].on('connection', (socket: net.Socket) => sides.push({ socket, closed: new Promise<void>(r => socket.on('close', () => r())) }));
+    // a request of 1 MiB, under the limit, answered by the agent; and a line that is not JSON
+    const pad = 'x'.repeat(1 << 20);
+    const peers = [halfOpen(sock, `${JSON.stringify({ op: 'status', pad })}\n`), halfOpen(sock, 'not JSON\n')];
+    try {
+      await within(Promise.all(peers.map(p => p.answered)), 5000);
+      // each peer reads its whole answer line
+      expect(JSON.parse(peers[0].answer())).toMatchObject({ ok: true, echo: { op: 'status' } });
+      expect(peers[1].answer().endsWith('\n')).toBe(true);
+      expect(JSON.parse(peers[1].answer())).toMatchObject({ ok: false, code: 'bad-request' });
+      expect(seen).toHaveLength(1);
+      expect(sides).toHaveLength(2);
+      // The connection goes, and the request read with it: the agent's reading was taken off it after the line.
+      await within(Promise.all(sides.map(x => x.closed)), CLOSED_WITHIN);
+      expect(sides.map(x => x.socket.destroyed)).toEqual([true, true]);
+      expect(await connections(servers[0])).toBe(0);
+      expect(sides.map(x => x.socket.listenerCount('data'))).toEqual([0, 0]);
+    } finally {
+      for (const p of peers) p.c.destroy();
+    }
+  });
+});
+
+describe('after a refusal (DD-341)', () => {
+  it('a refused peer that does not end, or writes on: the agent closes the connection a second after the refusal', LIMIT, async () => {
+    const { sock, seen } = await serve(() => ({ uid: 4242, gid: 20, pid: 1 }));
+    const sides: { socket: net.Socket; closed: Promise<void> }[] = [];
+    servers[0].on('connection', (socket: net.Socket) => sides.push({ socket, closed: new Promise<void>(r => socket.on('close', () => r())) }));
+    /** A peer that sends a request and reads the refusal; half-open, so its own end never closes the connection. */
+    const refused = () => {
+      const c = net.createConnection({ path: sock, allowHalfOpen: true });
+      let data = '';
+      c.on('error', () => undefined);
+      c.setEncoding('utf8');
+      const answered = new Promise<void>(resolve => c.on('data', (x: string) => {
+        data += x;
+        if (data.includes('\n')) resolve();
+      }));
+      c.on('connect', () => c.write(`${JSON.stringify({ op: 'status' })}\n`));
+      return { c, answered, answer: () => data };
+    };
+    // one goes quiet after the refusal; the other writes on, 64 KiB every 5 ms, until its connection goes
+    const peers = [refused(), refused()];
+    const chunk = 'z'.repeat(64 << 10);
+    const writing = setInterval(() => peers[1].c.writable && peers[1].c.write(chunk), 5);
+    peers[1].c.on('close', () => clearInterval(writing));
+    try {
+      await within(Promise.all(peers.map(p => p.answered)), 5000);
+      for (const p of peers) expect(JSON.parse(p.answer())).toMatchObject({ ok: false, code: 'peer-uid', uid: 4242 });
+      expect(seen).toEqual([]);
+      expect(sides).toHaveLength(2);
+      await within(Promise.all(sides.map(x => x.closed)), CLOSED_WITHIN);
+      expect(sides.map(x => x.socket.destroyed)).toEqual([true, true]);
+      expect(await connections(servers[0])).toBe(0);
+    } finally {
+      clearInterval(writing);
+      for (const p of peers) p.c.destroy();
+    }
   });
 });
 
