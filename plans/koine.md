@@ -71,6 +71,7 @@ koine 的阶段就是版本（0.1、0.2 …），下文统称版本；编号规�
 
 - **文件**：项目总则为本页；版本计划为 `plans/koine-<版本>.md`，状态页为 `progress/projects/koine-<版本>.md`；[目标全集](koine-target-scope.md) 以代码为键，不分配里程碑与任务编号；历史记录在 `progress/history/koine/`。编号、依赖、推进队列与状态值由文档检查脚本校验，规则同 krepi、kalyx、kosmo 与 kyto。koine 不设研究文档；立项时的盘点数据写在立项记录中。
 - **计划变更的登记**：不设旧编号对照。TS-06 所说的迁移对照读作该次计划变更的历史记录；作废的编号只登记在版本计划的“取消的任务”一节。
+- **已清的号**：“负责人的回答”一条之前登进 0.1–0.3 状态页“已决定”的操作性回答，由 OD-D532、OD-D534 的 [维护记录](../progress/history/maintenance/2026-12-13-od-d532-cleanup.md) 从三页删去，连同已编号而照该条不登的号，列在各页“待负责人决定”导言之后的一段；这些号算用过、不再分配，号与回答文件的对照见 [od-d532-cleared.tsv](../progress/data/koine-0.3/od-d532-cleared.tsv)。
 
 ## 版本
 
