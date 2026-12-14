@@ -1,0 +1,514 @@
+list	no	criterion	subject	field	class	disposition	written	location	note
+difflist	1	D2	progress/history/kosmo/2026-11-08-founding.md	baseline	b	none	-	progress/history/kosmo/2026-11-08-founding.md:8	批 1 不动；基点上相同，head 上相同
+difflist	2	D2	progress/history/kosmo/2026-11-09-display-stack-proposal.md	baseline	a	backfill	-	-	批 1 回填；基点上不再列出，head 上不再列出
+difflist	3	D2	progress/history/kosmo/2026-11-09-f00-t03-wording.md	task	a	backfill	-	-	批 1 回填；基点上不再列出，head 上不再列出
+difflist	4	D2	progress/history/kosmo/2026-11-09-long-term-plan.md	prs	b	none	-	progress/history/kosmo/2026-11-09-long-term-plan.md:9	批 1 不动；基点上相同，head 上相同
+difflist	5	D2	progress/history/kosmo/2026-11-09-long-term-plan.md	baseline	b	none	-	progress/history/kosmo/2026-11-09-long-term-plan.md:9	批 1 不动；基点上相同，head 上相同
+difflist	6	D2	progress/history/kosmo/2026-11-11-f04-t02-batch1.md	prs	b	none	-	progress/history/kosmo/2026-11-11-f04-t02-batch1.md:10	批 1 不动；基点上相同，head 上相同
+difflist	7	D2	progress/history/kosmo/2026-11-11-f04-t02-close.md	prs	b	none	-	progress/history/kosmo/2026-11-11-f04-t02-close.md:8	批 1 不动；基点上相同，head 上相同
+difflist	8	D2	progress/history/kosmo/2026-11-11-f04-t02-close.md	budget_used	b	none	-	progress/history/kosmo/2026-11-11-f04-t02-close.md:8	批 1 不动；基点上相同，head 上相同
+difflist	9	D2	progress/history/kosmo/2026-11-12-f00-t01-batch1.md	prs	b	none	-	progress/history/kosmo/2026-11-12-f00-t01-batch1.md:8	批 1 不动；基点上相同，head 上相同
+difflist	10	D2	progress/history/kosmo/2026-11-12-f00-t01-batch1.md	artifacts	b	none	-	progress/history/kosmo/2026-11-12-f00-t01-batch1.md:8	批 1 不动；基点上相同，head 上相同
+difflist	11	D2	progress/history/kosmo/2026-11-12-f00-t01-batch1.md	budget_used	b	none	-	progress/history/kosmo/2026-11-12-f00-t01-batch1.md:8	批 1 不动；基点上相同，head 上相同
+difflist	12	D2	progress/history/kosmo/2026-11-12-f00-t01-decision.md	prs	b	none	-	progress/history/kosmo/2026-11-12-f00-t01-decision.md:8	批 1 不动；基点上相同，head 上相同
+difflist	13	D2	progress/history/kosmo/2026-11-12-kyto-adr0041-review.md	kind	b	none	-	progress/history/kosmo/2026-11-12-kyto-adr0041-review.md:2	批 1 不动；基点上相同，head 上相同
+difflist	14	D2	progress/history/kosmo/2026-11-12-kyto-adr0041-review.md	date	c	header-right	-	progress/history/kosmo/2026-11-12-kyto-adr0041-review.md:3	批 1 判头对；基点上相同，head 上相同
+difflist	15	D2	progress/history/kosmo/2026-11-12-kyto-adr0041-review.md	prs	c	header-right	-	progress/history/kosmo/2026-11-12-kyto-adr0041-review.md:5	批 1 判头对；基点上只移行，head 上只移行
+difflist	16	D2	progress/history/kosmo/2026-11-12-kyto-adr0041-review.md	baseline	a	backfill	-	-	批 1 回填；基点上不再列出，head 上不再列出
+difflist	17	D2	progress/history/kosmo/2026-11-13-f00-t00-batch1.md	artifacts	c	header-right	-	progress/history/kosmo/2026-11-13-f00-t00-batch1.md:10	批 1 判头对；基点上相同，head 上相同
+difflist	18	D2	progress/history/kosmo/2026-11-13-f00-t00-batch1.md	budget_used	b	none	-	progress/history/kosmo/2026-11-13-f00-t00-batch1.md:11	批 1 不动；基点上相同，head 上相同
+difflist	19	D2	progress/history/kosmo/2026-11-13-f00-t00-close.md	prs	c	header-right	-	progress/history/kosmo/2026-11-13-f00-t00-close.md:9	批 1 判头对；基点上相同，head 上相同
+difflist	20	D2	progress/history/kosmo/2026-11-13-f00-t00-close.md	merges	c	header-right	-	progress/history/kosmo/2026-11-13-f00-t00-close.md:10	批 1 判头对；基点上相同，head 上相同
+difflist	21	D2	progress/history/kosmo/2026-11-13-f00-t00-close.md	budget_used	b	none	-	progress/history/kosmo/2026-11-13-f00-t00-close.md:13	批 1 不动；基点上相同，head 上相同
+difflist	22	D2	progress/history/kosmo/2026-11-13-f00-t00-start.md	prs	b	none	-	progress/history/kosmo/2026-11-13-f00-t00-start.md:8	批 1 不动；基点上相同，head 上相同
+difflist	23	D2	progress/history/kosmo/2026-11-13-f00-t00-start.md	merges	b	none	-	progress/history/kosmo/2026-11-13-f00-t00-start.md:8	批 1 不动；基点上相同，head 上相同
+difflist	24	D2	progress/history/kosmo/2026-11-13-f00-t01-close.md	prs	c	header-right	-	progress/history/kosmo/2026-11-13-f00-t01-close.md:8	批 1 判头对；基点上相同，head 上相同
+difflist	25	D2	progress/history/kosmo/2026-11-13-f00-t01-close.md	resolves	b	none	-	progress/history/kosmo/2026-11-13-f00-t01-close.md:11	批 1 不动；基点上相同，head 上相同
+difflist	26	D2	progress/history/kosmo/2026-11-13-f00-t01-close.md	budget_used	b	none	-	progress/history/kosmo/2026-11-13-f00-t01-close.md:11	批 1 不动；基点上相同，head 上相同
+difflist	27	D2	progress/history/kosmo/2026-11-13-f00-t02-batch1.md	prs	b	none	-	progress/history/kosmo/2026-11-13-f00-t02-batch1.md:10	批 1 不动；基点上相同，head 上相同
+difflist	28	D2	progress/history/kosmo/2026-11-13-f00-t02-batch1.md	artifacts	b	none	-	progress/history/kosmo/2026-11-13-f00-t02-batch1.md:10	批 1 不动；基点上相同，head 上相同
+difflist	29	D2	progress/history/kosmo/2026-11-13-f00-t02-batch1.md	budget_used	b	none	-	progress/history/kosmo/2026-11-13-f00-t02-batch1.md:10	批 1 不动；基点上相同，head 上相同
+difflist	30	D2	progress/history/kosmo/2026-11-13-f00-t02-start.md	prs	b	none	-	progress/history/kosmo/2026-11-13-f00-t02-start.md:9	批 1 不动；基点上相同，head 上相同
+difflist	31	D2	progress/history/kosmo/2026-11-13-f00-t02-start.md	merges	b	none	-	progress/history/kosmo/2026-11-13-f00-t02-start.md:9	批 1 不动；基点上相同，head 上相同
+difflist	32	D2	progress/history/kosmo/2026-11-13-version-column.md	baseline	a	backfill	-	-	批 1 回填；基点上不再列出，head 上不再列出
+difflist	33	D2	progress/history/kosmo/2026-11-14-f00-t02-close.md	prs	c	header-right	-	progress/history/kosmo/2026-11-14-f00-t02-close.md:8	批 1 判头对；基点上相同，head 上相同
+difflist	34	D2	progress/history/kosmo/2026-11-14-f00-t02-close.md	budget_used	b	none	-	progress/history/kosmo/2026-11-14-f00-t02-close.md:11	批 1 不动；基点上相同，head 上相同
+difflist	35	D2	progress/history/kosmo/2026-11-14-f00-t04-batch1.md	budget_used	b	none	-	progress/history/kosmo/2026-11-14-f00-t04-batch1.md:10	批 1 不动；基点上相同，head 上相同
+difflist	36	D2	progress/history/kosmo/2026-11-14-f00-t04-batch2.md	budget_used	b	none	-	progress/history/kosmo/2026-11-14-f00-t04-batch2.md:11	批 1 不动；基点上相同，head 上相同
+difflist	37	D2	progress/history/kosmo/2026-11-14-f00-t04-close.md	prs	b	none	-	progress/history/kosmo/2026-11-14-f00-t04-close.md:10	批 1 不动；基点上只移行，head 上只移行
+difflist	38	D2	progress/history/kosmo/2026-11-14-f00-t04-close.md	baseline	a	backfill	-	-	批 1 回填；基点上不再列出，head 上不再列出
+difflist	39	D2	progress/history/kosmo/2026-11-14-f00-t04-close.md	resolves	c	header-right	-	progress/history/kosmo/2026-11-14-f00-t04-close.md:9	批 1 判头对；基点上只移行，head 上只移行
+difflist	40	D2	progress/history/kosmo/2026-11-14-f00-t04-close.md	budget_used	b	none	-	progress/history/kosmo/2026-11-14-f00-t04-close.md:10	批 1 不动；基点上只移行，head 上只移行
+difflist	41	D2	progress/history/kosmo/2026-11-14-f00-t04-start.md	prs	b	none	-	progress/history/kosmo/2026-11-14-f00-t04-start.md:9	批 1 不动；基点上相同，head 上相同
+difflist	42	D2	progress/history/kosmo/2026-11-15-f00-t03-start.md	prs	b	none	-	progress/history/kosmo/2026-11-15-f00-t03-start.md:9	批 1 不动；基点上相同，head 上相同
+difflist	43	D2	progress/history/kosmo/2026-11-15-f00-t03-start.md	merges	b	none	-	progress/history/kosmo/2026-11-15-f00-t03-start.md:9	批 1 不动；基点上相同，head 上相同
+difflist	44	D2	progress/history/kosmo/2026-11-15-f01-t00-close.md	artifacts	b	none	-	progress/history/kosmo/2026-11-15-f01-t00-close.md:10	批 1 不动；基点上相同，head 上相同
+difflist	45	D2	progress/history/kosmo/2026-11-15-f01-t00-close.md	budget_used	b	none	-	progress/history/kosmo/2026-11-15-f01-t00-close.md:10	批 1 不动；基点上相同，head 上相同
+difflist	46	D2	progress/history/kosmo/2026-11-15-f01-t00-start.md	prs	b	none	-	progress/history/kosmo/2026-11-15-f01-t00-start.md:8	批 1 不动；基点上相同，head 上相同
+difflist	47	D2	progress/history/kosmo/2026-11-15-f04-t00-close.md	prs	c	header-right	-	progress/history/kosmo/2026-11-15-f04-t00-close.md:7	批 1 判头对；基点上相同，head 上相同
+difflist	48	D2	progress/history/kosmo/2026-11-15-f04-t00-close.md	budget_used	b	none	-	progress/history/kosmo/2026-11-15-f04-t00-close.md:10	批 1 不动；基点上相同，head 上相同
+difflist	49	D2	progress/history/kosmo/2026-11-15-f04-t00-start.md	prs	b	none	-	progress/history/kosmo/2026-11-15-f04-t00-start.md:8	批 1 不动；基点上相同，head 上相同
+difflist	50	D2	progress/history/kosmo/2026-11-15-krepi-adr0049-notice.md	kind	b	none	-	progress/history/kosmo/2026-11-15-krepi-adr0049-notice.md:2	批 1 不动；基点上相同，head 上相同
+difflist	51	D2	progress/history/kosmo/2026-11-15-krepi-adr0049-notice.md	task	b	none	-	progress/history/kosmo/2026-11-15-krepi-adr0049-notice.md:6	批 1 不动；基点上相同，head 上相同
+difflist	52	D2	progress/history/kosmo/2026-11-15-krepi-adr0049-notice.md	prs	b	none	-	progress/history/kosmo/2026-11-15-krepi-adr0049-notice.md:6	批 1 不动；基点上相同，head 上相同
+difflist	53	D2	progress/history/kosmo/2026-11-16-f00-t03-close.md	prs	c	header-right	-	progress/history/kosmo/2026-11-16-f00-t03-close.md:8	批 1 判头对；基点上相同，head 上相同
+difflist	54	D2	progress/history/kosmo/2026-11-16-f00-t03-close.md	budget_used	b	none	-	progress/history/kosmo/2026-11-16-f00-t03-close.md:11	批 1 不动；基点上相同，head 上相同
+difflist	55	D2	progress/history/kosmo/2026-11-16-f04-t04-batch1.md	artifacts	c	header-right	-	progress/history/kosmo/2026-11-16-f04-t04-batch1.md:9	批 1 判头对；基点上相同，head 上相同
+difflist	56	D2	progress/history/kosmo/2026-11-16-f04-t04-close.md	prs	b	none	-	progress/history/kosmo/2026-11-16-f04-t04-close.md:8	批 1 不动；基点上相同，head 上相同
+difflist	57	D2	progress/history/kosmo/2026-11-16-f04-t04-close.md	merges	b	none	-	progress/history/kosmo/2026-11-16-f04-t04-close.md:8	批 1 不动；基点上相同，head 上相同
+difflist	58	D2	progress/history/kosmo/2026-11-16-f04-t04-close.md	artifacts	b	none	-	progress/history/kosmo/2026-11-16-f04-t04-close.md:8	批 1 不动；基点上相同，head 上相同
+difflist	59	D2	progress/history/kosmo/2026-11-16-f04-t04-close.md	budget_used	b	none	-	progress/history/kosmo/2026-11-16-f04-t04-close.md:8	批 1 不动；基点上相同，head 上相同
+difflist	60	D2	progress/history/kosmo/2026-11-16-f04-t04-start.md	prs	b	none	-	progress/history/kosmo/2026-11-16-f04-t04-start.md:9	批 1 不动；基点上相同，head 上相同
+difflist	61	D2	progress/history/kosmo/2026-11-17-adr0052-plan-change.md	baseline	a	backfill	-	-	批 1 回填；基点上不再列出，head 上不再列出
+difflist	62	D2	progress/history/kosmo/2026-11-17-f01-t01-close.md	artifacts	c	header-right	-	progress/history/kosmo/2026-11-17-f01-t01-close.md:10	批 1 判头对；基点上相同，head 上相同
+difflist	63	D2	progress/history/kosmo/2026-11-17-f01-t01-close.md	budget_used	b	none	-	progress/history/kosmo/2026-11-17-f01-t01-close.md:12	批 1 不动；基点上相同，head 上相同
+difflist	64	D2	progress/history/kosmo/2026-11-17-f01-t01-start.md	prs	b	none	-	progress/history/kosmo/2026-11-17-f01-t01-start.md:9	批 1 不动；基点上相同，head 上相同
+difflist	65	D2	progress/history/kosmo/2026-11-18-f02-t00-start.md	prs	b	none	-	progress/history/kosmo/2026-11-18-f02-t00-start.md:9	批 1 不动；基点上相同，head 上相同
+difflist	66	D2	progress/history/kosmo/2026-11-19-f02-t00-close.md	budget_used	b	none	-	progress/history/kosmo/2026-11-19-f02-t00-close.md:13	批 1 不动；基点上相同，head 上相同
+difflist	67	D2	progress/history/kosmo/2026-11-20-f02-t01-batch1.md	budget_used	b	none	-	progress/history/kosmo/2026-11-20-f02-t01-batch1.md:12	批 1 不动；基点上相同，head 上相同
+difflist	68	D2	progress/history/kosmo/2026-11-20-f02-t01-close.md	artifacts	c	header-right	-	progress/history/kosmo/2026-11-20-f02-t01-close.md:11	批 1 判头对；基点上相同，head 上相同
+difflist	69	D2	progress/history/kosmo/2026-11-20-f02-t01-close.md	budget_used	b	none	-	progress/history/kosmo/2026-11-20-f02-t01-close.md:13	批 1 不动；基点上相同，head 上相同
+difflist	70	D2	progress/history/kosmo/2026-11-20-f02-t01-start.md	prs	b	none	-	progress/history/kosmo/2026-11-20-f02-t01-start.md:18	批 1 不动；基点上相同，head 上相同
+difflist	71	D2	progress/history/kosmo/2026-11-23-f03-t00-close.md	budget_used	b	none	-	progress/history/kosmo/2026-11-23-f03-t00-close.md:12	批 1 不动；基点上相同，head 上相同
+difflist	72	D2	progress/history/kosmo/2026-11-23-f03-t00-start.md	prs	b	none	-	progress/history/kosmo/2026-11-23-f03-t00-start.md:21	批 1 不动；基点上只移行，head 上只移行
+difflist	73	D2	progress/history/kosmo/2026-11-23-f03-t01-close.md	budget_used	b	none	-	progress/history/kosmo/2026-11-23-f03-t01-close.md:12	批 1 不动；基点上相同，head 上相同
+difflist	74	D2	progress/history/kosmo/2026-11-23-f03-t01-start.md	prs	b	none	-	progress/history/kosmo/2026-11-23-f03-t01-start.md:17	批 1 不动；基点上相同，head 上相同
+difflist	75	D2	progress/history/kosmo/2026-11-23-f03-t01-start.md	artifacts	c	header-right	-	progress/history/kosmo/2026-11-23-f03-t01-start.md:7	批 1 判头对；基点上相同，head 上相同
+difflist	76	D2	progress/history/kosmo/2026-11-23-f03-t02-close.md	budget_used	b	none	-	progress/history/kosmo/2026-11-23-f03-t02-close.md:13	批 1 不动；基点上相同，head 上相同
+difflist	77	D2	progress/history/kosmo/2026-11-23-f03-t02-start.md	prs	b	none	-	progress/history/kosmo/2026-11-23-f03-t02-start.md:19	批 1 不动；基点上相同，head 上相同
+difflist	78	D2	progress/history/kosmo/2026-11-23-f03-t02-start.md	artifacts	c	header-right	-	progress/history/kosmo/2026-11-23-f03-t02-start.md:7	批 1 判头对；基点上相同，head 上相同
+difflist	79	D2	progress/history/kosmo/2026-11-23-f04-t01-batch1.md	artifacts	c	header-right	-	progress/history/kosmo/2026-11-23-f04-t01-batch1.md:10	批 1 判头对；基点上相同，head 上相同
+difflist	80	D2	progress/history/kosmo/2026-11-23-f04-t01-close.md	prs	b	none	-	progress/history/kosmo/2026-11-23-f04-t01-close.md:9	批 1 不动；基点上相同，head 上相同
+difflist	81	D2	progress/history/kosmo/2026-11-23-f04-t01-close.md	merges	b	none	-	progress/history/kosmo/2026-11-23-f04-t01-close.md:9	批 1 不动；基点上相同，head 上相同
+difflist	82	D2	progress/history/kosmo/2026-11-23-f04-t01-close.md	artifacts	b	none	-	progress/history/kosmo/2026-11-23-f04-t01-close.md:9	批 1 不动；基点上相同，head 上相同
+difflist	83	D2	progress/history/kosmo/2026-11-23-f04-t01-close.md	budget_used	b	none	-	progress/history/kosmo/2026-11-23-f04-t01-close.md:9	批 1 不动；基点上相同，head 上相同
+difflist	84	D2	progress/history/kosmo/2026-11-23-f04-t01-start.md	prs	b	none	-	progress/history/kosmo/2026-11-23-f04-t01-start.md:19	批 1 不动；基点上只移行，head 上只移行
+difflist	85	D2	progress/history/kosmo/2026-11-23-f04-t01-start.md	artifacts	c	header-right	-	progress/history/kosmo/2026-11-23-f04-t01-start.md:7	批 1 判头对；基点上相同，head 上相同
+difflist	86	D2	progress/history/kosmo/2026-11-24-f06-t00-batch1.md	artifacts	c	header-right	-	progress/history/kosmo/2026-11-24-f06-t00-batch1.md:10	批 1 判头对；基点上相同，head 上相同
+difflist	87	D2	progress/history/kosmo/2026-11-24-f06-t00-start.md	prs	b	none	-	progress/history/kosmo/2026-11-24-f06-t00-start.md:16	批 1 不动；基点上只移行，head 上只移行
+difflist	88	D2	progress/history/kosmo/2026-11-24-f06-t00-start.md	artifacts	c	header-right	-	progress/history/kosmo/2026-11-24-f06-t00-start.md:7	批 1 判头对；基点上相同，head 上相同
+difflist	89	D2	progress/history/kosmo/2026-11-24-f06-t00-start.md	resolves	c	header-right	-	progress/history/kosmo/2026-11-24-f06-t00-start.md:9	批 1 判头对；基点上只移行，head 上只移行
+difflist	90	D2	progress/history/kosmo/2026-11-24-f06-t06-d4-plan-change.md	task	a	backfill	-	-	批 1 回填；基点上不再列出，head 上不再列出
+difflist	91	D2	progress/history/kosmo/2026-11-24-f06-t06-d4-plan-change.md	tasks	c	header-right	-	progress/history/kosmo/2026-11-24-f06-t06-d4-plan-change.md:5	批 1 判头对；基点上只移行，head 上只移行
+difflist	92	D2	progress/history/kosmo/2026-11-24-f06-t06-d4-plan-change.md	baseline	a	backfill	-	-	批 1 回填；基点上不再列出，head 上不再列出
+difflist	93	D2	progress/history/kosmo/2026-11-25-f00-t05-close.md	budget_used	b	none	-	progress/history/kosmo/2026-11-25-f00-t05-close.md:12	批 1 不动；基点上相同，head 上相同
+difflist	94	D2	progress/history/kosmo/2026-11-25-f00-t05-plan-change.md	task	a	backfill	-	-	批 1 回填；基点上不再列出，head 上不再列出
+difflist	95	D2	progress/history/kosmo/2026-11-25-f00-t05-plan-change.md	baseline	a	backfill	-	-	批 1 回填；基点上不再列出，head 上不再列出
+difflist	96	D2	progress/history/kosmo/2026-11-25-f00-t05-start.md	prs	b	none	-	progress/history/kosmo/2026-11-25-f00-t05-start.md:14	批 1 不动；基点上相同，head 上相同
+difflist	97	D2	progress/history/kosmo/2026-11-25-f00-t05-start.md	artifacts	c	header-right	-	progress/history/kosmo/2026-11-25-f00-t05-start.md:7	批 1 判头对；基点上相同，head 上相同
+difflist	98	D2	progress/history/kosmo/2026-11-25-f06-t00-close.md	budget_used	b	none	-	progress/history/kosmo/2026-11-25-f06-t00-close.md:13	批 1 不动；基点上相同，head 上相同
+difflist	99	D2	progress/history/kosmo/2026-11-25-f06-t01-batch1.md	artifacts	c	header-right	-	progress/history/kosmo/2026-11-25-f06-t01-batch1.md:10	批 1 判头对；基点上相同，head 上相同
+difflist	100	D2	progress/history/kosmo/2026-11-25-f06-t01-plan-change.md	task	a	backfill	-	-	批 1 回填；基点上不再列出，head 上不再列出
+difflist	101	D2	progress/history/kosmo/2026-11-25-f06-t01-plan-change.md	baseline	a	backfill	-	-	批 1 回填；基点上不再列出，head 上不再列出
+difflist	102	D2	progress/history/kosmo/2026-11-25-f06-t01-start.md	artifacts	c	header-right	-	progress/history/kosmo/2026-11-25-f06-t01-start.md:7	批 1 判头对；基点上相同，head 上相同
+difflist	103	D2	progress/history/kosmo/2026-11-26-f06-t01-batch2.md	artifacts	c	header-right	-	progress/history/kosmo/2026-11-26-f06-t01-batch2.md:10	批 1 判头对；基点上相同，head 上相同
+difflist	104	D2	progress/history/kosmo/2026-11-26-f06-t01-close.md	artifacts	c	header-right	-	progress/history/kosmo/2026-11-26-f06-t01-close.md:11	批 1 判头对；基点上相同，head 上相同
+difflist	105	D2	progress/history/kosmo/2026-11-26-f06-t02-start.md	artifacts	c	header-right	-	progress/history/kosmo/2026-11-26-f06-t02-start.md:7	批 1 判头对；基点上相同，head 上相同
+difflist	106	D2	progress/history/kosmo/2026-11-26-f06-t04-batch1.md	artifacts	c	header-right	-	progress/history/kosmo/2026-11-26-f06-t04-batch1.md:10	批 1 判头对；基点上相同，head 上相同
+difflist	107	D2	progress/history/kosmo/2026-11-26-f06-t04-batch2.md	artifacts	c	header-right	-	progress/history/kosmo/2026-11-26-f06-t04-batch2.md:10	批 1 判头对；基点上相同，head 上相同
+difflist	108	D2	progress/history/kosmo/2026-11-26-f06-t04-close.md	artifacts	c	header-right	-	progress/history/kosmo/2026-11-26-f06-t04-close.md:11	批 1 判头对；基点上相同，head 上相同
+difflist	109	D2	progress/history/kosmo/2026-11-26-f06-t04-start.md	artifacts	c	header-right	-	progress/history/kosmo/2026-11-26-f06-t04-start.md:7	批 1 判头对；基点上相同，head 上相同
+difflist	110	D2	progress/history/kosmo/2026-11-27-f06-t02-batch1.md	artifacts	c	header-right	-	progress/history/kosmo/2026-11-27-f06-t02-batch1.md:10	批 1 判头对；基点上相同，head 上相同
+difflist	111	D2	progress/history/kosmo/2026-11-27-f06-t02-close.md	artifacts	c	header-right	-	progress/history/kosmo/2026-11-27-f06-t02-close.md:11	批 1 判头对；基点上相同，head 上相同
+difflist	112	D2	progress/history/kosmo/2026-11-27-f06-t03-batch1.md	artifacts	c	header-right	-	progress/history/kosmo/2026-11-27-f06-t03-batch1.md:10	批 1 判头对；基点上相同，head 上相同
+difflist	113	D2	progress/history/kosmo/2026-11-27-f06-t03-start.md	artifacts	c	header-right	-	progress/history/kosmo/2026-11-27-f06-t03-start.md:7	批 1 判头对；基点上相同，head 上相同
+difflist	114	D2	progress/history/kosmo/2026-11-28-f06-t03-plan-change.md	task	a	backfill	-	-	批 1 回填；基点上不再列出，head 上不再列出
+difflist	115	D2	progress/history/kosmo/2026-11-28-f06-t03-plan-change.md	baseline	a	backfill	-	-	批 1 回填；基点上不再列出，head 上不再列出
+difflist	116	D2	progress/history/kosmo/2026-11-28-f06-t03-plan-change.md	artifacts	b	none	-	progress/history/kosmo/2026-11-28-f06-t03-plan-change.md:8	批 1 不动；基点上只移行，head 上只移行
+difflist	117	D2	progress/history/kosmo/2026-11-28-f06-t05-batch1.md	artifacts	c	header-right	-	progress/history/kosmo/2026-11-28-f06-t05-batch1.md:10	批 1 判头对；基点上相同，head 上相同
+difflist	118	D2	progress/history/kosmo/2026-11-28-f06-t05-start.md	artifacts	c	header-right	-	progress/history/kosmo/2026-11-28-f06-t05-start.md:7	批 1 判头对；基点上相同，head 上相同
+difflist	119	D2	progress/history/kosmo/2026-11-28-f06-t06-start.md	artifacts	c	header-right	-	progress/history/kosmo/2026-11-28-f06-t06-start.md:7	批 1 判头对；基点上相同，head 上相同
+difflist	120	D2	progress/history/kosmo/2026-11-28-koine-g00-t02-reply.md	prs	b	none	-	progress/history/kosmo/2026-11-28-koine-g00-t02-reply.md:4	批 1 不动；基点上相同，head 上相同
+difflist	121	D2	progress/history/kosmo/2026-11-29-f06-t06-batch1.md	artifacts	c	header-right	-	progress/history/kosmo/2026-11-29-f06-t06-batch1.md:10	批 1 判头对；基点上相同，head 上相同
+difflist	122	D2	progress/history/kosmo/2026-11-29-f06-t06-close.md	artifacts	c	header-right	-	progress/history/kosmo/2026-11-29-f06-t06-close.md:11	批 1 判头对；基点上相同，head 上相同
+difflist	123	D2	progress/history/kosmo/2026-11-29-f07-t00-start.md	artifacts	c	header-right	-	progress/history/kosmo/2026-11-29-f07-t00-start.md:7	批 1 判头对；基点上相同，head 上相同
+difflist	124	D2	progress/history/kosmo/2026-11-30-f00-t06-close.md	budget_used	b	none	-	progress/history/kosmo/2026-11-30-f00-t06-close.md:12	批 1 不动；基点上相同，head 上相同
+difflist	125	D2	progress/history/kosmo/2026-11-30-f00-t06-plan-change.md	task	a	backfill	-	-	批 1 回填；基点上不再列出，head 上不再列出
+difflist	126	D2	progress/history/kosmo/2026-11-30-f00-t06-plan-change.md	baseline	a	backfill	-	-	批 1 回填；基点上不再列出，head 上不再列出
+difflist	127	D2	progress/history/kosmo/2026-11-30-f00-t06-start.md	prs	b	none	-	progress/history/kosmo/2026-11-30-f00-t06-start.md:14	批 1 不动；基点上相同，head 上相同
+difflist	128	D2	progress/history/kosmo/2026-11-30-f00-t06-start.md	artifacts	c	header-right	-	progress/history/kosmo/2026-11-30-f00-t06-start.md:7	批 1 判头对；基点上相同，head 上相同
+difflist	129	D2	progress/history/kosmo/2026-12-01-f08-t01-batch1.md	artifacts	c	header-right	-	progress/history/kosmo/2026-12-01-f08-t01-batch1.md:10	批 1 判头对；基点上相同，head 上相同
+difflist	130	D2	progress/history/kosmo/2026-12-01-f08-t01-start.md	artifacts	c	header-right	-	progress/history/kosmo/2026-12-01-f08-t01-start.md:7	批 1 判头对；基点上相同，head 上相同
+difflist	131	D2	progress/history/kosmo/2026-12-04-f08-t01-close.md	artifacts	c	header-right	-	progress/history/kosmo/2026-12-04-f08-t01-close.md:11	批 1 判头对；基点上相同，head 上相同
+difflist	132	D2	progress/history/kosmo/2026-12-04-f08-t02-batch1.md	artifacts	c	header-right	-	progress/history/kosmo/2026-12-04-f08-t02-batch1.md:10	批 1 判头对；基点上相同，head 上相同
+difflist	133	D2	progress/history/kosmo/2026-12-04-f08-t02-batch1.md	budget_used	b	none	-	progress/history/kosmo/2026-12-04-f08-t02-batch1.md:11	批 1 不动；基点上相同，head 上相同
+difflist	134	D2	progress/history/kosmo/2026-12-04-f08-t02-close.md	artifacts	c	header-right	-	progress/history/kosmo/2026-12-04-f08-t02-close.md:10	批 1 判头对；基点上相同，head 上相同
+difflist	135	D2	progress/history/kosmo/2026-12-04-f08-t02-start.md	artifacts	c	header-right	-	progress/history/kosmo/2026-12-04-f08-t02-start.md:7	批 1 判头对；基点上相同，head 上相同
+difflist	136	D2	progress/history/kosmo/2026-12-05-f08-t00-close.md	artifacts	c	header-right	-	progress/history/kosmo/2026-12-05-f08-t00-close.md:15	批 1 判头对；基点上相同，head 上相同
+difflist	137	D2	progress/history/kosmo/2026-12-05-f08-t00-start.md	artifacts	c	header-right	-	progress/history/kosmo/2026-12-05-f08-t00-start.md:8	批 1 判头对；基点上相同，head 上相同
+difflist	138	D2	progress/history/kosmo/2026-12-05-f08-t03-batch2.md	artifacts	c	header-right	-	progress/history/kosmo/2026-12-05-f08-t03-batch2.md:14	批 1 判头对；基点上相同，head 上相同
+difflist	139	D2	progress/history/kosmo/2026-12-05-f08-t03-batch2.md	resolves	b	none	-	progress/history/kosmo/2026-12-05-f08-t03-batch2.md:23	批 1 不动；基点上相同，head 上相同
+difflist	140	D2	progress/history/kosmo/2026-12-05-f08-t03-start.md	artifacts	c	header-right	-	progress/history/kosmo/2026-12-05-f08-t03-start.md:10	批 1 判头对；基点上相同，head 上相同
+difflist	141	D2	progress/history/kosmo/2026-12-05-f08-t04-start.md	artifacts	c	header-right	-	progress/history/kosmo/2026-12-05-f08-t04-start.md:9	批 1 判头对；基点上相同，head 上相同
+difflist	142	D2	progress/history/kosmo/2026-12-05-f08-t05-start.md	artifacts	c	header-right	-	progress/history/kosmo/2026-12-05-f08-t05-start.md:8	批 1 判头对；基点上相同，head 上相同
+difflist	143	D2	progress/history/kosmo/2026-12-06-f07-t01-close.md	artifacts	c	header-right	-	progress/history/kosmo/2026-12-06-f07-t01-close.md:15	批 1 判头对；基点上相同，head 上相同
+difflist	144	D2	progress/history/kosmo/2026-12-06-f07-t01-close.md	resolves	b	none	-	progress/history/kosmo/2026-12-06-f07-t01-close.md:20	批 1 不动；基点上相同，head 上相同
+difflist	145	D2	progress/history/kosmo/2026-12-06-f07-t01-start.md	artifacts	c	header-right	-	progress/history/kosmo/2026-12-06-f07-t01-start.md:10	批 1 判头对；基点上相同，head 上相同
+difflist	146	D2	progress/history/kosmo/2026-12-07-f09-t00-batch1.md	artifacts	c	header-right	-	progress/history/kosmo/2026-12-07-f09-t00-batch1.md:16	批 1 判头对；基点上相同，head 上相同
+difflist	147	D2	progress/history/kosmo/2026-12-07-f09-t00-batch2.md	artifacts	c	header-right	-	progress/history/kosmo/2026-12-07-f09-t00-batch2.md:14	批 1 判头对；基点上相同，head 上相同
+difflist	148	D2	progress/history/kosmo/2026-12-07-f09-t00-close.md	artifacts	c	header-right	-	progress/history/kosmo/2026-12-07-f09-t00-close.md:15	批 1 判头对；基点上相同，head 上相同
+difflist	149	D2	progress/history/kosmo/2026-12-07-f09-t00-close.md	resolves	b	none	-	progress/history/kosmo/2026-12-07-f09-t00-close.md:50	批 1 不动；基点上相同，head 上相同
+difflist	150	D2	progress/history/kosmo/2026-12-07-f09-t00-start.md	artifacts	c	header-right	-	progress/history/kosmo/2026-12-07-f09-t00-start.md:8	批 1 判头对；基点上相同，head 上相同
+difflist	151	D2	progress/history/kosmo/2026-12-07-f09-t01-batch1.md	artifacts	c	header-right	-	progress/history/kosmo/2026-12-07-f09-t01-batch1.md:14	批 1 判头对；基点上相同，head 上相同
+difflist	152	D2	progress/history/kosmo/2026-12-07-f09-t01-close.md	artifacts	c	header-right	-	progress/history/kosmo/2026-12-07-f09-t01-close.md:15	批 1 判头对；基点上相同，head 上相同
+difflist	153	D2	progress/history/kosmo/2026-12-07-f09-t01-start.md	artifacts	c	header-right	-	progress/history/kosmo/2026-12-07-f09-t01-start.md:8	批 1 判头对；基点上相同，head 上相同
+difflist	154	D2	progress/history/kosmo/2026-12-08-f04-t03-batch1.md	prs	b	none	-	progress/history/kosmo/2026-12-08-f04-t03-batch1.md:12	批 1 不动；基点上相同，head 上相同
+difflist	155	D2	progress/history/kosmo/2026-12-08-f04-t03-batch1.md	artifacts	c	header-right	-	progress/history/kosmo/2026-12-08-f04-t03-batch1.md:10	批 1 判头对；基点上相同，head 上相同
+difflist	156	D2	progress/history/kosmo/2026-12-08-f04-t03-close.md	prs	c	header-right	-	progress/history/kosmo/2026-12-08-f04-t03-close.md:9	批 1 判头对；基点上相同，head 上相同
+difflist	157	D2	progress/history/kosmo/2026-12-08-f05-t00-close.md	artifacts	c	header-right	-	progress/history/kosmo/2026-12-08-f05-t00-close.md:16	批 1 判头对；基点上相同，head 上相同
+difflist	158	D2	progress/history/kosmo/2026-12-08-f05-t01-close.md	artifacts	c	header-right	-	progress/history/kosmo/2026-12-08-f05-t01-close.md:16	批 1 判头对；基点上相同，head 上相同
+difflist	159	D2	progress/history/kosmo/2026-12-08-f05-t01-plan-change.md	task	b	none	-	progress/history/kosmo/2026-12-08-f05-t01-plan-change.md:11	批 1 不动；基点上相同，head 上相同
+difflist	160	D2	progress/history/kosmo/2026-12-08-f09-t02-close.md	artifacts	c	header-right	-	progress/history/kosmo/2026-12-08-f09-t02-close.md:15	批 1 判头对；基点上相同，head 上相同
+difflist	161	D2	progress/history/kosmo/2026-12-08-f09-t02-start.md	artifacts	c	header-right	-	progress/history/kosmo/2026-12-08-f09-t02-start.md:8	批 1 判头对；基点上相同，head 上相同
+difflist	162	D2	progress/history/kosmo/2026-12-09-0.2-instantiation.md	artifacts	c	header-right	-	progress/history/kosmo/2026-12-09-0.2-instantiation.md:7	批 1 判头对；基点上相同，head 上相同
+difflist	163	D2	progress/history/kosmo/2026-12-10-f00-t00-close.md	artifacts	c	header-right	-	progress/history/kosmo/2026-12-10-f00-t00-close.md:16	批 1 判头对；基点上相同，head 上相同
+difflist	164	D2	progress/history/kosmo/2026-12-10-f00-t00-start.md	artifacts	c	header-right	-	progress/history/kosmo/2026-12-10-f00-t00-start.md:9	批 1 判头对；基点上相同，head 上相同
+difflist	165	D2	progress/history/kosmo/2026-12-10-f00-t01-batch1.md	prs	b	none	-	progress/history/kosmo/2026-12-10-f00-t01-batch1.md:13	批 1 不动；基点上相同，head 上相同
+difflist	166	D2	progress/history/kosmo/2026-12-10-f00-t01-start.md	artifacts	c	header-right	-	progress/history/kosmo/2026-12-10-f00-t01-start.md:8	批 1 判头对；基点上相同，head 上相同
+difflist	167	D2	progress/history/kosmo/2026-12-10-f00-t02-batch1.md	artifacts	c	header-right	-	progress/history/kosmo/2026-12-10-f00-t02-batch1.md:13	批 1 判头对；基点上相同，head 上相同
+difflist	168	D2	progress/history/kosmo/2026-12-10-f00-t02-batch1.md	resolves	b	none	-	progress/history/kosmo/2026-12-10-f00-t02-batch1.md:24	批 1 不动；基点上相同，head 上相同
+difflist	169	D2	progress/history/kosmo/2026-12-10-f00-t03-start.md	artifacts	c	header-right	-	progress/history/kosmo/2026-12-10-f00-t03-start.md:9	批 1 判头对；基点上相同，head 上相同
+difflist	170	D2	progress/history/kosmo/2026-12-10-f02-t00-start.md	artifacts	c	header-right	-	progress/history/kosmo/2026-12-10-f02-t00-start.md:8	批 1 判头对；基点上相同，head 上相同
+difflist	171	D2	progress/history/kosmo/2026-12-10-f05-t00-start.md	artifacts	c	header-right	-	progress/history/kosmo/2026-12-10-f05-t00-start.md:9	批 1 判头对；基点上相同，head 上相同
+difflist	172	D2	progress/history/kosmo/2026-12-11-f00-t03-batch1.md	prs	b	none	-	progress/history/kosmo/2026-12-11-f00-t03-batch1.md:13	批 1 不动；基点上相同，head 上相同
+difflist	173	D2	progress/history/kosmo/2026-12-11-f00-t03-batch1.md	resolves	c	header-right	-	progress/history/kosmo/2026-12-11-f00-t03-batch1.md:11	批 1 判头对；基点上相同，head 上相同
+difflist	174	D2	progress/history/kosmo/2026-12-11-f01-t03-batch1.md	artifacts	c	header-right	-	progress/history/kosmo/2026-12-11-f01-t03-batch1.md:14	批 1 判头对；基点上相同，head 上相同
+difflist	175	D2	progress/history/kosmo/2026-12-11-f01-t03-close.md	artifacts	c	header-right	-	progress/history/kosmo/2026-12-11-f01-t03-close.md:14	批 1 判头对；基点上相同，head 上相同
+difflist	176	D2	progress/history/kosmo/2026-12-11-f01-t03-start.md	artifacts	c	header-right	-	progress/history/kosmo/2026-12-11-f01-t03-start.md:8	批 1 判头对；基点上相同，head 上相同
+difflist	177	D2	progress/history/kosmo/2026-12-11-f01-t04-batch1.md	artifacts	c	header-right	-	progress/history/kosmo/2026-12-11-f01-t04-batch1.md:14	批 1 判头对；基点上相同，head 上相同
+difflist	178	D2	progress/history/kosmo/2026-12-11-f01-t04-close.md	artifacts	c	header-right	-	progress/history/kosmo/2026-12-11-f01-t04-close.md:14	批 1 判头对；基点上相同，head 上相同
+difflist	179	D2	progress/history/kosmo/2026-12-11-f01-t04-start.md	artifacts	c	header-right	-	progress/history/kosmo/2026-12-11-f01-t04-start.md:8	批 1 判头对；基点上相同，head 上相同
+difflist	180	D2	progress/history/kosmo/2026-12-11-f02-t00-batch1.md	artifacts	c	header-right	-	progress/history/kosmo/2026-12-11-f02-t00-batch1.md:13	批 1 判头对；基点上相同，head 上相同
+difflist	181	D2	progress/history/kosmo/2026-12-11-f03-t00-batch1.md	artifacts	c	header-right	-	progress/history/kosmo/2026-12-11-f03-t00-batch1.md:13	批 1 判头对；基点上相同，head 上相同
+difflist	182	D2	progress/history/kosmo/2026-12-11-f03-t00-batch2.md	artifacts	c	header-right	-	progress/history/kosmo/2026-12-11-f03-t00-batch2.md:14	批 1 判头对；基点上相同，head 上相同
+difflist	183	D2	progress/history/kosmo/2026-12-11-f03-t00-start.md	artifacts	c	header-right	-	progress/history/kosmo/2026-12-11-f03-t00-start.md:9	批 1 判头对；基点上相同，head 上相同
+difflist	184	D2	progress/history/kosmo/2026-12-11-f05-t00-close.md	artifacts	c	header-right	-	progress/history/kosmo/2026-12-11-f05-t00-close.md:15	批 1 判头对；基点上相同，head 上相同
+difflist	185	D2	progress/history/kosmo/2026-11-23-f03-t00-start.md	absorbs	a	backfill	-	-	批 1 回填；基点上不再列出，head 上不再列出
+difflist	186	D2	progress/history/kosmo/2026-11-23-f04-t01-start.md	absorbs	a	backfill	-	-	批 1 回填；基点上不再列出，head 上不再列出
+difflist	187	D2	progress/history/kosmo/2026-11-24-f06-t00-start.md	absorbs	a	backfill	-	-	批 1 回填；基点上不再列出，head 上不再列出
+difflist	188	D2	progress/history/kosmo/2026-11-25-f06-t01-start.md	absorbs	a	backfill	-	-	批 1 回填；基点上不再列出，head 上不再列出
+difflist	189	D2	progress/history/kosmo/2026-11-26-f06-t02-start.md	absorbs	a	backfill	-	-	批 1 回填；基点上不再列出，head 上不再列出
+difflist	190	D2	progress/history/kosmo/2026-11-26-f06-t04-start.md	absorbs	a	backfill	-	-	批 1 回填；基点上不再列出，head 上不再列出
+difflist	191	D2	progress/history/kosmo/2026-11-27-f06-t03-start.md	absorbs	a	backfill	-	-	批 1 回填；基点上不再列出，head 上不再列出
+difflist	192	D2	progress/history/kosmo/2026-11-28-f06-t05-start.md	absorbs	a	backfill	-	-	批 1 回填；基点上不再列出，head 上不再列出
+difflist	193	D2	progress/history/kosmo/2026-11-28-f06-t06-start.md	absorbs	a	backfill	-	-	批 1 回填；基点上不再列出，head 上不再列出
+difflist	194	D2	progress/history/kosmo/2026-11-29-f07-t00-start.md	absorbs	a	backfill	-	-	批 1 回填；基点上不再列出，head 上不再列出
+difflist	195	D4	docs/proposals/kosmo-display-stack.md	batch	c	header-right	-	docs/proposals/kosmo-display-stack.md:4	批 2 判头对（kosmo 判定）；基点上相同，head 上相同
+difflist	196	D4	docs/proposals/kosmo-display-stack.md	criteria	c	header-right	-	docs/proposals/kosmo-display-stack.md:5	批 2 判头对（kosmo 判定）；基点上相同，head 上相同
+difflist	197	D4	docs/proposals/kosmo-display-stack.md	decided_by	c	written	-	-	批 2 回填 decided_by（kosmo 判定）；基点上不再列出，head 上不再列出
+difflist	198	D3	kosmo/0.2/F00/T00	预算	c	unchanged	-	plans/kosmo-0.2.md:288	批 2 照原文不改（DD-293）；基点上相同，head 上相同
+difflist	199	D3	kosmo/0.2/F05/T00	预算	c	unchanged	-	plans/kosmo-0.2.md:378	批 2 照原文不改（DD-293）；基点上相同，head 上相同
+difflist	200	D3	kosmo/0.2/F08/T00	预算	c	unchanged	-	plans/kosmo-0.2.md:419	批 2 照原文不改（DD-293）；基点上相同，head 上相同
+difflist	201	D4	scope:kosmo:S07	版本	a	written	-	-	批 3 改写 L07 S07 一行，三格读出的版本等于 inferred（verify_d4.py）；基点上相同，head 上不再列出
+inventory	3	D4	plans/kosmo-target-scope.md	page	-	migrated	-	plans/kosmo-target-scope.md:1	本批从 UNMIGRATED_PAGES 删去本页（33 → 32 页），L02、L07 整表全判，head 上 0 处；同 PR 改注释、atlas/README.md 页数一段与门的测试
+inventory	27	D4	L02 S01	scope-row	-	unchanged	-	plans/kosmo-target-scope.md:84	照文法读出，写法不改；verify_d4.py：ok（same=y row=y）
+inventory	28	D4	L02 S02	scope-row	-	unchanged	-	plans/kosmo-target-scope.md:85	照文法读出，写法不改；verify_d4.py：ok（same=y row=y）
+inventory	29	D4	L02 S03	scope-row	-	unchanged	-	plans/kosmo-target-scope.md:86	照文法读出，写法不改；verify_d4.py：ok（same=y row=y）
+inventory	30	D4	L02 S04	scope-row	-	unchanged	-	plans/kosmo-target-scope.md:87	照文法读出，写法不改；verify_d4.py：ok（same=y row=y）
+inventory	31	D4	L02 S05	scope-row	-	unchanged	-	plans/kosmo-target-scope.md:88	照文法读出，写法不改；verify_d4.py：ok（same=y row=y）
+inventory	32	D4	L02 S06	scope-row	-	unchanged	-	plans/kosmo-target-scope.md:89	照文法读出，写法不改；verify_d4.py：ok（same=y row=y）
+inventory	33	D4	L02 S07	scope-row	-	unchanged	-	plans/kosmo-target-scope.md:90	照文法读出，写法不改；差异清单 no 201 由 L07 S07 一行了结；verify_d4.py：ok（keys=y text=y landing=y before-unread=y versions=y parts=y no-ids=y）
+inventory	34	D4	L02 S08	scope-row	-	unchanged	-	plans/kosmo-target-scope.md:91	照文法读出，写法不改；verify_d4.py：ok（same=y row=y）
+inventory	35	D4	L02 S09	scope-row	-	unchanged	-	plans/kosmo-target-scope.md:92	照文法读出，写法不改；verify_d4.py：ok（same=y row=y）
+inventory	36	D4	L02 S10	scope-row	-	unchanged	-	plans/kosmo-target-scope.md:93	照文法读出，写法不改；verify_d4.py：ok（same=y row=y）
+inventory	37	D4	L02 S11	scope-row	-	unchanged	-	plans/kosmo-target-scope.md:94	照文法读出，写法不改；verify_d4.py：ok（same=y row=y）
+inventory	38	D4	L02 S12	scope-row	-	unchanged	-	plans/kosmo-target-scope.md:95	照文法读出，写法不改；verify_d4.py：ok（same=y row=y）
+inventory	39	D4	L02 S13	scope-row	-	unchanged	-	plans/kosmo-target-scope.md:96	照文法读出，写法不改；verify_d4.py：ok（same=y row=y）
+inventory	40	D4	L02 S14	scope-row	-	unchanged	-	plans/kosmo-target-scope.md:97	照文法读出，写法不改；verify_d4.py：ok（same=y row=y）
+inventory	41	D4	L02 S15	scope-row	-	unchanged	-	plans/kosmo-target-scope.md:98	照文法读出，写法不改；verify_d4.py：ok（same=y row=y）
+inventory	42	D4	L02 S16	scope-row	-	unchanged	-	plans/kosmo-target-scope.md:99	照文法读出，写法不改；verify_d4.py：ok（same=y row=y）
+inventory	43	D4	L02 S17	scope-row	-	unchanged	-	plans/kosmo-target-scope.md:100	照文法读出，写法不改；verify_d4.py：ok（same=y row=y）
+inventory	44	D4	L02 S18	scope-row	-	unchanged	-	plans/kosmo-target-scope.md:101	照文法读出，写法不改；verify_d4.py：ok（same=y row=y）
+inventory	45	D4	L02 K01	scope-row	-	unchanged	-	plans/kosmo-target-scope.md:109	照文法读出，写法不改；verify_d4.py：ok（same=y row=y）
+inventory	46	D4	L02 K02	scope-row	-	unchanged	-	plans/kosmo-target-scope.md:110	照文法读出，写法不改；verify_d4.py：ok（same=y row=y）
+inventory	47	D4	L02 K03	scope-row	-	unchanged	-	plans/kosmo-target-scope.md:111	照文法读出，写法不改；verify_d4.py：ok（same=y row=y）
+inventory	48	D4	L02 K04	scope-row	-	unchanged	-	plans/kosmo-target-scope.md:112	照文法读出，写法不改；verify_d4.py：ok（same=y row=y）
+inventory	49	D4	L02 K05	scope-row	-	unchanged	-	plans/kosmo-target-scope.md:113	照文法读出，写法不改；verify_d4.py：ok（same=y row=y）
+inventory	50	D4	L02 K06	scope-row	-	unchanged	-	plans/kosmo-target-scope.md:114	照文法读出，写法不改；verify_d4.py：ok（same=y row=y）
+inventory	51	D4	L02 K07	scope-row	-	unchanged	-	plans/kosmo-target-scope.md:115	照文法读出，写法不改；verify_d4.py：ok（same=y row=y）
+inventory	52	D4	L02 K08	scope-row	-	unchanged	-	plans/kosmo-target-scope.md:116	照文法读出，写法不改；verify_d4.py：ok（same=y row=y）
+inventory	53	D4	L02 K09	scope-row	-	unchanged	-	plans/kosmo-target-scope.md:117	照文法读出，写法不改；verify_d4.py：ok（same=y row=y）
+inventory	54	D4	L02 K10	scope-row	-	unchanged	-	plans/kosmo-target-scope.md:118	照文法读出，写法不改；verify_d4.py：ok（same=y row=y）
+inventory	55	D4	L02 W01	scope-row	-	unchanged	-	plans/kosmo-target-scope.md:126	照文法读出，写法不改；verify_d4.py：ok（same=y row=y）
+inventory	56	D4	L02 W02	scope-row	-	unchanged	-	plans/kosmo-target-scope.md:127	照文法读出，写法不改；verify_d4.py：ok（same=y row=y）
+inventory	57	D4	L02 W03	scope-row	-	unchanged	-	plans/kosmo-target-scope.md:128	照文法读出，写法不改；verify_d4.py：ok（same=y row=y）
+inventory	58	D4	L02 W04	scope-row	-	unchanged	-	plans/kosmo-target-scope.md:129	照文法读出，写法不改；verify_d4.py：ok（same=y row=y）
+inventory	59	D4	L02 W05	scope-row	-	unchanged	-	plans/kosmo-target-scope.md:130	照文法读出，写法不改；verify_d4.py：ok（same=y row=y）
+inventory	60	D4	L02 W06	scope-row	-	unchanged	-	plans/kosmo-target-scope.md:131	照文法读出，写法不改；verify_d4.py：ok（same=y row=y）
+inventory	61	D4	L02 W07	scope-row	-	unchanged	-	plans/kosmo-target-scope.md:132	照文法读出，写法不改；verify_d4.py：ok（same=y row=y）
+inventory	62	D4	L02 W08	scope-row	-	unchanged	-	plans/kosmo-target-scope.md:133	照文法读出，写法不改；verify_d4.py：ok（same=y row=y）
+inventory	63	D4	L02 W09	scope-row	-	unchanged	-	plans/kosmo-target-scope.md:134	照文法读出，写法不改；verify_d4.py：ok（same=y row=y）
+inventory	64	D4	L02 W10	scope-row	-	unchanged	-	plans/kosmo-target-scope.md:135	照文法读出，写法不改；verify_d4.py：ok（same=y row=y）
+inventory	65	D4	L02 W11	scope-row	-	unchanged	-	plans/kosmo-target-scope.md:136	照文法读出，写法不改；verify_d4.py：ok（same=y row=y）
+inventory	66	D4	L02 W12	scope-row	-	unchanged	-	plans/kosmo-target-scope.md:137	照文法读出，写法不改；verify_d4.py：ok（same=y row=y）
+inventory	67	D4	L02 W13	scope-row	-	unchanged	-	plans/kosmo-target-scope.md:138	照文法读出，写法不改；verify_d4.py：ok（same=y row=y）
+inventory	68	D4	L02 W14	scope-row	-	unchanged	-	plans/kosmo-target-scope.md:139	照文法读出，写法不改；verify_d4.py：ok（same=y row=y）
+inventory	69	D4	L02 W15	scope-row	-	unchanged	-	plans/kosmo-target-scope.md:140	照文法读出，写法不改；verify_d4.py：ok（same=y row=y）
+inventory	70	D4	L02 W16	scope-row	-	unchanged	-	plans/kosmo-target-scope.md:141	照文法读出，写法不改；verify_d4.py：ok（same=y row=y）
+inventory	71	D4	L02 W17	scope-row	-	unchanged	-	plans/kosmo-target-scope.md:142	照文法读出，写法不改；verify_d4.py：ok（same=y row=y）
+inventory	72	D4	L02 G01	scope-row	-	unchanged	-	plans/kosmo-target-scope.md:150	照文法读出，写法不改；verify_d4.py：ok（same=y row=y）
+inventory	73	D4	L02 G02	scope-row	-	unchanged	-	plans/kosmo-target-scope.md:151	照文法读出，写法不改；verify_d4.py：ok（same=y row=y）
+inventory	74	D4	L02 G03	scope-row	-	unchanged	-	plans/kosmo-target-scope.md:152	照文法读出，写法不改；verify_d4.py：ok（same=y row=y）
+inventory	75	D4	L02 G04	scope-row	-	unchanged	-	plans/kosmo-target-scope.md:153	照文法读出，写法不改；verify_d4.py：ok（same=y row=y）
+inventory	76	D4	L02 G05	scope-row	-	unchanged	-	plans/kosmo-target-scope.md:154	照文法读出，写法不改；verify_d4.py：ok（same=y row=y）
+inventory	77	D4	L02 G06	scope-row	-	unchanged	-	plans/kosmo-target-scope.md:155	照文法读出，写法不改；verify_d4.py：ok（same=y row=y）
+inventory	78	D4	L02 C01	scope-row	-	unchanged	-	plans/kosmo-target-scope.md:163	照文法读出，写法不改；verify_d4.py：ok（same=y row=y）
+inventory	79	D4	L02 C02	scope-row	-	unchanged	-	plans/kosmo-target-scope.md:164	照文法读出，写法不改；verify_d4.py：ok（same=y row=y）
+inventory	80	D4	L02 C03	scope-row	-	unchanged	-	plans/kosmo-target-scope.md:165	照文法读出，写法不改；verify_d4.py：ok（same=y row=y）
+inventory	81	D4	L02 C04	scope-row	-	unchanged	-	plans/kosmo-target-scope.md:166	照文法读出，写法不改；verify_d4.py：ok（same=y row=y）
+inventory	82	D4	L02 C05	scope-row	-	unchanged	-	plans/kosmo-target-scope.md:167	照文法读出，写法不改；verify_d4.py：ok（same=y row=y）
+inventory	83	D4	L02 C06	scope-row	-	unchanged	-	plans/kosmo-target-scope.md:168	照文法读出，写法不改；verify_d4.py：ok（same=y row=y）
+inventory	84	D4	L02 C07	scope-row	-	unchanged	-	plans/kosmo-target-scope.md:169	照文法读出，写法不改；verify_d4.py：ok（same=y row=y）
+inventory	85	D4	L02 C08	scope-row	-	unchanged	-	plans/kosmo-target-scope.md:170	照文法读出，写法不改；verify_d4.py：ok（same=y row=y）
+inventory	86	D4	L02 C09	scope-row	-	unchanged	-	plans/kosmo-target-scope.md:171	照文法读出，写法不改；verify_d4.py：ok（same=y row=y）
+inventory	87	D4	L02 C10	scope-row	-	unchanged	-	plans/kosmo-target-scope.md:172	照文法读出，写法不改；verify_d4.py：ok（same=y row=y）
+inventory	88	D4	L02 C11	scope-row	-	unchanged	-	plans/kosmo-target-scope.md:173	照文法读出，写法不改；verify_d4.py：ok（same=y row=y）
+inventory	89	D4	L02 C12	scope-row	-	unchanged	-	plans/kosmo-target-scope.md:174	照文法读出，写法不改；verify_d4.py：ok（same=y row=y）
+inventory	90	D4	L02 C13	scope-row	-	unchanged	-	plans/kosmo-target-scope.md:175	照文法读出，写法不改；verify_d4.py：ok（same=y row=y）
+inventory	91	D4	L02 E01	scope-row	-	unchanged	-	plans/kosmo-target-scope.md:183	照文法读出，写法不改；verify_d4.py：ok（same=y row=y）
+inventory	92	D4	L02 E02	scope-row	-	unchanged	-	plans/kosmo-target-scope.md:184	照文法读出，写法不改；verify_d4.py：ok（same=y row=y）
+inventory	93	D4	L02 E03	scope-row	-	unchanged	-	plans/kosmo-target-scope.md:185	照文法读出，写法不改；verify_d4.py：ok（same=y row=y）
+inventory	94	D4	L02 E04	scope-row	-	unchanged	-	plans/kosmo-target-scope.md:186	照文法读出，写法不改；verify_d4.py：ok（same=y row=y）
+inventory	95	D4	L02 E05	scope-row	-	unchanged	-	plans/kosmo-target-scope.md:187	照文法读出，写法不改；verify_d4.py：ok（same=y row=y）
+inventory	96	D4	L02 E06	scope-row	-	unchanged	-	plans/kosmo-target-scope.md:188	照文法读出，写法不改；verify_d4.py：ok（same=y row=y）
+inventory	97	D4	L02 E07	scope-row	-	unchanged	-	plans/kosmo-target-scope.md:189	照文法读出，写法不改；verify_d4.py：ok（same=y row=y）
+inventory	98	D4	L02 E08	scope-row	-	unchanged	-	plans/kosmo-target-scope.md:190	照文法读出，写法不改；verify_d4.py：ok（same=y row=y）
+inventory	99	D4	L02 E09	scope-row	-	unchanged	-	plans/kosmo-target-scope.md:191	照文法读出，写法不改；verify_d4.py：ok（same=y row=y）
+inventory	100	D4	L02 E10	scope-row	-	unchanged	-	plans/kosmo-target-scope.md:192	照文法读出，写法不改；verify_d4.py：ok（same=y row=y）
+inventory	101	D4	L02 E11	scope-row	-	unchanged	-	plans/kosmo-target-scope.md:193	照文法读出，写法不改；verify_d4.py：ok（same=y row=y）
+inventory	102	D4	L02 E12	scope-row	-	unchanged	-	plans/kosmo-target-scope.md:194	照文法读出，写法不改；verify_d4.py：ok（same=y row=y）
+inventory	103	D4	L02 E13	scope-row	-	unchanged	-	plans/kosmo-target-scope.md:195	照文法读出，写法不改；verify_d4.py：ok（same=y row=y）
+inventory	104	D4	L02 E14	scope-row	-	unchanged	-	plans/kosmo-target-scope.md:196	照文法读出，写法不改；verify_d4.py：ok（same=y row=y）
+inventory	105	D4	L02 E15	scope-row	-	unchanged	-	plans/kosmo-target-scope.md:197	照文法读出，写法不改；verify_d4.py：ok（same=y row=y）
+inventory	106	D4	L02 E16	scope-row	-	unchanged	-	plans/kosmo-target-scope.md:198	照文法读出，写法不改；verify_d4.py：ok（same=y row=y）
+inventory	107	D4	L02 E17	scope-row	-	unchanged	-	plans/kosmo-target-scope.md:199	照文法读出，写法不改；verify_d4.py：ok（same=y row=y）
+inventory	108	D4	L02 Y01	scope-row	-	unchanged	-	plans/kosmo-target-scope.md:207	照文法读出，写法不改；verify_d4.py：ok（same=y row=y）
+inventory	109	D4	L02 Y02	scope-row	-	unchanged	-	plans/kosmo-target-scope.md:208	照文法读出，写法不改；verify_d4.py：ok（same=y row=y）
+inventory	110	D4	L02 Y03	scope-row	-	unchanged	-	plans/kosmo-target-scope.md:209	照文法读出，写法不改；verify_d4.py：ok（same=y row=y）
+inventory	111	D4	L02 Y04	scope-row	-	unchanged	-	plans/kosmo-target-scope.md:210	照文法读出，写法不改；verify_d4.py：ok（same=y row=y）
+inventory	112	D4	L02 Y05	scope-row	-	unchanged	-	plans/kosmo-target-scope.md:211	照文法读出，写法不改；verify_d4.py：ok（same=y row=y）
+inventory	113	D4	L02 Y06	scope-row	-	unchanged	-	plans/kosmo-target-scope.md:212	照文法读出，写法不改；verify_d4.py：ok（same=y row=y）
+inventory	114	D4	L02 Y07	scope-row	-	unchanged	-	plans/kosmo-target-scope.md:213	照文法读出，写法不改；verify_d4.py：ok（same=y row=y）
+inventory	115	D4	L02 Y08	scope-row	-	unchanged	-	plans/kosmo-target-scope.md:214	照文法读出，写法不改；verify_d4.py：ok（same=y row=y）
+inventory	116	D4	L02 Y09	scope-row	-	unchanged	-	plans/kosmo-target-scope.md:215	照文法读出，写法不改；verify_d4.py：ok（same=y row=y）
+inventory	117	D4	L02 Y10	scope-row	-	unchanged	-	plans/kosmo-target-scope.md:216	照文法读出，写法不改；verify_d4.py：ok（same=y row=y）
+inventory	118	D4	L02 Y11	scope-row	-	unchanged	-	plans/kosmo-target-scope.md:217	照文法读出，写法不改；verify_d4.py：ok（same=y row=y）
+inventory	119	D4	L02 Y12	scope-row	-	unchanged	-	plans/kosmo-target-scope.md:218	照文法读出，写法不改；verify_d4.py：ok（same=y row=y）
+inventory	120	D4	L02 Y13	scope-row	-	unchanged	-	plans/kosmo-target-scope.md:219	照文法读出，写法不改；verify_d4.py：ok（same=y row=y）
+inventory	121	D4	L02 Y14	scope-row	-	unchanged	-	plans/kosmo-target-scope.md:220	照文法读出，写法不改；verify_d4.py：ok（same=y row=y）
+inventory	122	D4	L02 N01	scope-row	-	unchanged	-	plans/kosmo-target-scope.md:228	照文法读出，写法不改；verify_d4.py：ok（same=y row=y）
+inventory	123	D4	L02 N02	scope-row	-	unchanged	-	plans/kosmo-target-scope.md:229	照文法读出，写法不改；verify_d4.py：ok（same=y row=y）
+inventory	124	D4	L02 N03	scope-row	-	unchanged	-	plans/kosmo-target-scope.md:230	照文法读出，写法不改；verify_d4.py：ok（same=y row=y）
+inventory	125	D4	L02 N04	scope-row	-	unchanged	-	plans/kosmo-target-scope.md:231	照文法读出，写法不改；verify_d4.py：ok（same=y row=y）
+inventory	126	D4	L02 N05	scope-row	-	unchanged	-	plans/kosmo-target-scope.md:232	照文法读出，写法不改；verify_d4.py：ok（same=y row=y）
+inventory	127	D4	L02 N06	scope-row	-	unchanged	-	plans/kosmo-target-scope.md:233	照文法读出，写法不改；verify_d4.py：ok（same=y row=y）
+inventory	128	D4	L02 N07	scope-row	-	unchanged	-	plans/kosmo-target-scope.md:234	照文法读出，写法不改；verify_d4.py：ok（same=y row=y）
+inventory	129	D4	L02 N08	scope-row	-	unchanged	-	plans/kosmo-target-scope.md:235	照文法读出，写法不改；verify_d4.py：ok（same=y row=y）
+inventory	130	D4	L02 N09	scope-row	-	unchanged	-	plans/kosmo-target-scope.md:236	照文法读出，写法不改；verify_d4.py：ok（same=y row=y）
+inventory	131	D4	L02 N10	scope-row	-	unchanged	-	plans/kosmo-target-scope.md:237	照文法读出，写法不改；verify_d4.py：ok（same=y row=y）
+inventory	132	D4	L02 N11	scope-row	-	unchanged	-	plans/kosmo-target-scope.md:238	照文法读出，写法不改；verify_d4.py：ok（same=y row=y）
+inventory	133	D4	L02 N12	scope-row	-	unchanged	-	plans/kosmo-target-scope.md:239	照文法读出，写法不改；verify_d4.py：ok（same=y row=y）
+inventory	134	D4	L02 N13	scope-row	-	unchanged	-	plans/kosmo-target-scope.md:240	照文法读出，写法不改；verify_d4.py：ok（same=y row=y）
+inventory	135	D4	L02 N14	scope-row	-	unchanged	-	plans/kosmo-target-scope.md:241	照文法读出，写法不改；verify_d4.py：ok（same=y row=y）
+inventory	136	D4	L02 N15	scope-row	-	unchanged	-	plans/kosmo-target-scope.md:242	照文法读出，写法不改；verify_d4.py：ok（same=y row=y）
+inventory	137	D4	L02 N16	scope-row	-	unchanged	-	plans/kosmo-target-scope.md:243	照文法读出，写法不改；verify_d4.py：ok（same=y row=y）
+inventory	138	D4	L02 N17	scope-row	-	unchanged	-	plans/kosmo-target-scope.md:244	照文法读出，写法不改；verify_d4.py：ok（same=y row=y）
+inventory	139	D4	L02 N18	scope-row	-	unchanged	-	plans/kosmo-target-scope.md:245	照文法读出，写法不改；verify_d4.py：ok（same=y row=y）
+inventory	140	D4	L02 U01	scope-row	-	unchanged	-	plans/kosmo-target-scope.md:253	照文法读出，写法不改；verify_d4.py：ok（same=y row=y）
+inventory	141	D4	L02 U02	scope-row	-	unchanged	-	plans/kosmo-target-scope.md:254	照文法读出，写法不改；verify_d4.py：ok（same=y row=y）
+inventory	142	D4	L02 U03	scope-row	-	unchanged	-	plans/kosmo-target-scope.md:255	照文法读出，写法不改；verify_d4.py：ok（same=y row=y）
+inventory	143	D4	L02 U04	scope-row	-	unchanged	-	plans/kosmo-target-scope.md:256	照文法读出，写法不改；verify_d4.py：ok（same=y row=y）
+inventory	144	D4	L02 U05	scope-row	-	unchanged	-	plans/kosmo-target-scope.md:257	照文法读出，写法不改；verify_d4.py：ok（same=y row=y）
+inventory	145	D4	L02 U06	scope-row	-	unchanged	-	plans/kosmo-target-scope.md:258	照文法读出，写法不改；verify_d4.py：ok（same=y row=y）
+inventory	146	D4	L02 U07	scope-row	-	unchanged	-	plans/kosmo-target-scope.md:259	照文法读出，写法不改；verify_d4.py：ok（same=y row=y）
+inventory	147	D4	L02 U08	scope-row	-	unchanged	-	plans/kosmo-target-scope.md:260	照文法读出，写法不改；verify_d4.py：ok（same=y row=y）
+inventory	148	D4	L02 U09	scope-row	-	unchanged	-	plans/kosmo-target-scope.md:261	照文法读出，写法不改；verify_d4.py：ok（same=y row=y）
+inventory	149	D4	L02 U10	scope-row	-	unchanged	-	plans/kosmo-target-scope.md:262	照文法读出，写法不改；verify_d4.py：ok（same=y row=y）
+inventory	150	D4	L02 U11	scope-row	-	unchanged	-	plans/kosmo-target-scope.md:263	照文法读出，写法不改；verify_d4.py：ok（same=y row=y）
+inventory	151	D4	L02 U12	scope-row	-	unchanged	-	plans/kosmo-target-scope.md:264	照文法读出，写法不改；verify_d4.py：ok（same=y row=y）
+inventory	152	D4	L02 U13	scope-row	-	unchanged	-	plans/kosmo-target-scope.md:265	照文法读出，写法不改；verify_d4.py：ok（same=y row=y）
+inventory	153	D4	L02 U14	scope-row	-	unchanged	-	plans/kosmo-target-scope.md:266	照文法读出，写法不改；verify_d4.py：ok（same=y row=y）
+inventory	154	D4	L02 U15	scope-row	-	unchanged	-	plans/kosmo-target-scope.md:267	照文法读出，写法不改；verify_d4.py：ok（same=y row=y）
+inventory	155	D4	L02 U16	scope-row	-	unchanged	-	plans/kosmo-target-scope.md:268	照文法读出，写法不改；verify_d4.py：ok（same=y row=y）
+inventory	156	D4	L02 U17	scope-row	-	unchanged	-	plans/kosmo-target-scope.md:269	照文法读出，写法不改；verify_d4.py：ok（same=y row=y）
+inventory	157	D4	L02 U18	scope-row	-	unchanged	-	plans/kosmo-target-scope.md:270	照文法读出，写法不改；verify_d4.py：ok（same=y row=y）
+inventory	158	D4	L02 U19	scope-row	-	unchanged	-	plans/kosmo-target-scope.md:271	照文法读出，写法不改；verify_d4.py：ok（same=y row=y）
+inventory	159	D4	L02 U20	scope-row	-	unchanged	-	plans/kosmo-target-scope.md:272	照文法读出，写法不改；verify_d4.py：ok（same=y row=y）
+inventory	160	D4	L02 U21	scope-row	-	unchanged	-	plans/kosmo-target-scope.md:273	照文法读出，写法不改；verify_d4.py：ok（same=y row=y）
+inventory	161	D4	L02 H01	scope-row	-	unchanged	-	plans/kosmo-target-scope.md:281	照文法读出，写法不改；verify_d4.py：ok（same=y row=y）
+inventory	162	D4	L02 H02	scope-row	-	unchanged	-	plans/kosmo-target-scope.md:282	照文法读出，写法不改；verify_d4.py：ok（same=y row=y）
+inventory	163	D4	L02 H03	scope-row	-	unchanged	-	plans/kosmo-target-scope.md:283	照文法读出，写法不改；verify_d4.py：ok（same=y row=y）
+inventory	164	D4	L02 H04	scope-row	-	unchanged	-	plans/kosmo-target-scope.md:284	照文法读出，写法不改；verify_d4.py：ok（same=y row=y）
+inventory	165	D4	L02 H05	scope-row	-	unchanged	-	plans/kosmo-target-scope.md:285	照文法读出，写法不改；verify_d4.py：ok（same=y row=y）
+inventory	166	D4	L02 H06	scope-row	-	unchanged	-	plans/kosmo-target-scope.md:286	照文法读出，写法不改；verify_d4.py：ok（same=y row=y）
+inventory	167	D4	L02 H07	scope-row	-	unchanged	-	plans/kosmo-target-scope.md:287	照文法读出，写法不改；verify_d4.py：ok（same=y row=y）
+inventory	168	D4	L02 H08	scope-row	-	unchanged	-	plans/kosmo-target-scope.md:288	照文法读出，写法不改；verify_d4.py：ok（same=y row=y）
+inventory	169	D4	L02 H09	scope-row	-	unchanged	-	plans/kosmo-target-scope.md:289	照文法读出，写法不改；verify_d4.py：ok（same=y row=y）
+inventory	170	D4	L02 H10	scope-row	-	unchanged	-	plans/kosmo-target-scope.md:290	照文法读出，写法不改；verify_d4.py：ok（same=y row=y）
+inventory	171	D4	L02 H11	scope-row	-	unchanged	-	plans/kosmo-target-scope.md:291	照文法读出，写法不改；verify_d4.py：ok（same=y row=y）
+inventory	172	D4	L02 H12	scope-row	-	unchanged	-	plans/kosmo-target-scope.md:292	照文法读出，写法不改；verify_d4.py：ok（same=y row=y）
+inventory	173	D4	L02 H13	scope-row	-	unchanged	-	plans/kosmo-target-scope.md:293	照文法读出，写法不改；verify_d4.py：ok（same=y row=y）
+inventory	174	D4	L02 H14	scope-row	-	unchanged	-	plans/kosmo-target-scope.md:294	照文法读出，写法不改；verify_d4.py：ok（same=y row=y）
+inventory	175	D4	L02 H15	scope-row	-	unchanged	-	plans/kosmo-target-scope.md:295	照文法读出，写法不改；verify_d4.py：ok（same=y row=y）
+inventory	176	D4	L02 H16	scope-row	-	unchanged	-	plans/kosmo-target-scope.md:296	照文法读出，写法不改；verify_d4.py：ok（same=y row=y）
+inventory	177	D4	L02 H17	scope-row	-	unchanged	-	plans/kosmo-target-scope.md:297	照文法读出，写法不改；verify_d4.py：ok（same=y row=y）
+inventory	178	D4	L02 J01	scope-row	-	unchanged	-	plans/kosmo-target-scope.md:305	照文法读出，写法不改；verify_d4.py：ok（same=y row=y）
+inventory	179	D4	L02 J02	scope-row	-	unchanged	-	plans/kosmo-target-scope.md:306	照文法读出，写法不改；verify_d4.py：ok（same=y row=y）
+inventory	180	D4	L02 J03	scope-row	-	unchanged	-	plans/kosmo-target-scope.md:307	照文法读出，写法不改；verify_d4.py：ok（same=y row=y）
+inventory	181	D4	L02 J04	scope-row	-	unchanged	-	plans/kosmo-target-scope.md:308	照文法读出，写法不改；verify_d4.py：ok（same=y row=y）
+inventory	182	D4	L02 J05	scope-row	-	unchanged	-	plans/kosmo-target-scope.md:309	照文法读出，写法不改；verify_d4.py：ok（same=y row=y）
+inventory	183	D4	L02 J06	scope-row	-	unchanged	-	plans/kosmo-target-scope.md:310	照文法读出，写法不改；verify_d4.py：ok（same=y row=y）
+inventory	184	D4	L02 J07	scope-row	-	unchanged	-	plans/kosmo-target-scope.md:311	照文法读出，写法不改；verify_d4.py：ok（same=y row=y）
+inventory	185	D4	L02 J08	scope-row	-	unchanged	-	plans/kosmo-target-scope.md:312	照文法读出，写法不改；verify_d4.py：ok（same=y row=y）
+inventory	186	D4	L02 J09	scope-row	-	unchanged	-	plans/kosmo-target-scope.md:313	照文法读出，写法不改；verify_d4.py：ok（same=y row=y）
+inventory	187	D4	L02 J10	scope-row	-	unchanged	-	plans/kosmo-target-scope.md:314	照文法读出，写法不改；verify_d4.py：ok（same=y row=y）
+inventory	188	D4	L02 J11	scope-row	-	unchanged	-	plans/kosmo-target-scope.md:315	照文法读出，写法不改；verify_d4.py：ok（same=y row=y）
+inventory	189	D4	L02 J12	scope-row	-	unchanged	-	plans/kosmo-target-scope.md:316	照文法读出，写法不改；verify_d4.py：ok（same=y row=y）
+inventory	190	D4	L02 J13	scope-row	-	unchanged	-	plans/kosmo-target-scope.md:317	照文法读出，写法不改；verify_d4.py：ok（same=y row=y）
+inventory	191	D4	L02 I01	scope-row	-	unchanged	-	plans/kosmo-target-scope.md:325	照文法读出，写法不改；verify_d4.py：ok（same=y row=y）
+inventory	192	D4	L02 I02	scope-row	-	unchanged	-	plans/kosmo-target-scope.md:326	照文法读出，写法不改；verify_d4.py：ok（same=y row=y）
+inventory	193	D4	L02 I03	scope-row	-	unchanged	-	plans/kosmo-target-scope.md:327	照文法读出，写法不改；verify_d4.py：ok（same=y row=y）
+inventory	194	D4	L02 I04	scope-row	-	unchanged	-	plans/kosmo-target-scope.md:328	照文法读出，写法不改；verify_d4.py：ok（same=y row=y）
+inventory	195	D4	L02 I05	scope-row	-	unchanged	-	plans/kosmo-target-scope.md:329	照文法读出，写法不改；verify_d4.py：ok（same=y row=y）
+inventory	196	D4	L02 I06	scope-row	-	unchanged	-	plans/kosmo-target-scope.md:330	照文法读出，写法不改；verify_d4.py：ok（same=y row=y）
+inventory	197	D4	L02 I07	scope-row	-	unchanged	-	plans/kosmo-target-scope.md:331	照文法读出，写法不改；verify_d4.py：ok（same=y row=y）
+inventory	198	D4	L02 I08	scope-row	-	unchanged	-	plans/kosmo-target-scope.md:332	照文法读出，写法不改；verify_d4.py：ok（same=y row=y）
+inventory	199	D4	L02 I09	scope-row	-	unchanged	-	plans/kosmo-target-scope.md:333	照文法读出，写法不改；verify_d4.py：ok（same=y row=y）
+inventory	200	D4	L02 I10	scope-row	-	unchanged	-	plans/kosmo-target-scope.md:334	照文法读出，写法不改；verify_d4.py：ok（same=y row=y）
+inventory	201	D4	L02 I11	scope-row	-	unchanged	-	plans/kosmo-target-scope.md:335	照文法读出，写法不改；verify_d4.py：ok（same=y row=y）
+inventory	202	D4	L02 I12	scope-row	-	unchanged	-	plans/kosmo-target-scope.md:336	照文法读出，写法不改；verify_d4.py：ok（same=y row=y）
+inventory	203	D4	L02 Z01	scope-row	-	unchanged	-	plans/kosmo-target-scope.md:344	照文法读出，写法不改；verify_d4.py：ok（same=y row=y）
+inventory	204	D4	L02 Z02	scope-row	-	unchanged	-	plans/kosmo-target-scope.md:345	照文法读出，写法不改；verify_d4.py：ok（same=y row=y）
+inventory	205	D4	L02 Z03	scope-row	-	unchanged	-	plans/kosmo-target-scope.md:346	照文法读出，写法不改；verify_d4.py：ok（same=y row=y）
+inventory	206	D4	L02 Z04	scope-row	-	unchanged	-	plans/kosmo-target-scope.md:347	照文法读出，写法不改；verify_d4.py：ok（same=y row=y）
+inventory	207	D4	L02 Z05	scope-row	-	unchanged	-	plans/kosmo-target-scope.md:348	照文法读出，写法不改；verify_d4.py：ok（same=y row=y）
+inventory	208	D4	L02 Z06	scope-row	-	unchanged	-	plans/kosmo-target-scope.md:349	照文法读出，写法不改；verify_d4.py：ok（same=y row=y）
+inventory	209	D4	L02 Z07	scope-row	-	unchanged	-	plans/kosmo-target-scope.md:350	照文法读出，写法不改；verify_d4.py：ok（same=y row=y）
+inventory	210	D4	L02 Z08	scope-row	-	unchanged	-	plans/kosmo-target-scope.md:351	照文法读出，写法不改；verify_d4.py：ok（same=y row=y）
+inventory	211	D4	L02 Z09	scope-row	-	unchanged	-	plans/kosmo-target-scope.md:352	照文法读出，写法不改；verify_d4.py：ok（same=y row=y）
+inventory	212	D4	L02 Z10	scope-row	-	unchanged	-	plans/kosmo-target-scope.md:353	照文法读出，写法不改；verify_d4.py：ok（same=y row=y）
+inventory	213	D4	L02 Z11	scope-row	-	unchanged	-	plans/kosmo-target-scope.md:354	照文法读出，写法不改；verify_d4.py：ok（same=y row=y）
+inventory	214	D4	L02 Z12	scope-row	-	unchanged	-	plans/kosmo-target-scope.md:355	照文法读出，写法不改；verify_d4.py：ok（same=y row=y）
+inventory	215	D4	L02 Z13	scope-row	-	unchanged	-	plans/kosmo-target-scope.md:356	照文法读出，写法不改；verify_d4.py：ok（same=y row=y）
+inventory	216	D4	L02 Z14	scope-row	-	unchanged	-	plans/kosmo-target-scope.md:357	照文法读出，写法不改；verify_d4.py：ok（same=y row=y）
+inventory	217	D4	L02 Z15	scope-row	-	unchanged	-	plans/kosmo-target-scope.md:358	照文法读出，写法不改；verify_d4.py：ok（same=y row=y）
+inventory	218	D4	L02 Z16	scope-row	-	unchanged	-	plans/kosmo-target-scope.md:359	照文法读出，写法不改；verify_d4.py：ok（same=y row=y）
+inventory	219	D4	L02 Z17	scope-row	-	unchanged	-	plans/kosmo-target-scope.md:360	照文法读出，写法不改；verify_d4.py：ok（same=y row=y）
+inventory	220	D4	L02 Z18	scope-row	-	unchanged	-	plans/kosmo-target-scope.md:361	照文法读出，写法不改；verify_d4.py：ok（same=y row=y）
+inventory	221	D4	L02 Z19	scope-row	-	unchanged	-	plans/kosmo-target-scope.md:362	照文法读出，写法不改；verify_d4.py：ok（same=y row=y）
+inventory	222	D4	L02 Z20	scope-row	-	unchanged	-	plans/kosmo-target-scope.md:363	照文法读出，写法不改；verify_d4.py：ok（same=y row=y）
+inventory	223	D4	L02 Z21	scope-row	-	unchanged	-	plans/kosmo-target-scope.md:364	照文法读出，写法不改；verify_d4.py：ok（same=y row=y）
+inventory	224	D4	L07 S01	scope-row	-	unchanged	-	plans/kosmo-target-scope.md:697	照文法读出，写法不改；verify_d4.py：ok（same=y row=y）
+inventory	225	D4	L07 S03	scope-row	-	unchanged	-	plans/kosmo-target-scope.md:698	照文法读出，写法不改；verify_d4.py：ok（same=y row=y）
+inventory	226	D4	L07 S04	scope-row	-	unchanged	-	plans/kosmo-target-scope.md:699	照文法读出，写法不改；verify_d4.py：ok（same=y row=y）
+inventory	227	D4	L07 S05	scope-row	-	unchanged	-	plans/kosmo-target-scope.md:700	照文法读出，写法不改；verify_d4.py：ok（same=y row=y）
+inventory	228	D4	L07 S06	scope-row	-	unchanged	-	plans/kosmo-target-scope.md:701	照文法读出，写法不改；verify_d4.py：ok（same=y row=y）
+inventory	229	D4	L07 S07	scope-row	-	candidate	0.1：软件合成与格式转换；0.4：Pi 5 实测；0.5：产品屏格式与局部更新；0.6：翻盖产品屏的格式与局部更新（UD-66：`kyto/0.1/E00/T03` 选定非正方形像素屏时提前于 0.2 复核物理尺寸与按轴补偿）	plans/kosmo-target-scope.md:702	UD-66 移到括注之首，文字与含义不变（候选表 no 1，kosmo 确认）；改前整页全判报 spec-cell-value 的 1 处，改后 0；拆分的 4 部分读出，cells.versions 等于差异清单 no 201 的 inferred；verify_d4.py：ok（keys=y text=y landing=y before-unread=y versions=y parts=y no-ids=y）
+inventory	230	D4	L07 S08	scope-row	-	unchanged	-	plans/kosmo-target-scope.md:703	照文法读出，写法不改；verify_d4.py：ok（same=y row=y）
+inventory	231	D4	L07 S09	scope-row	-	unchanged	-	plans/kosmo-target-scope.md:704	照文法读出，写法不改；verify_d4.py：ok（same=y row=y）
+inventory	232	D4	L07 S10	scope-row	-	unchanged	-	plans/kosmo-target-scope.md:705	照文法读出，写法不改；verify_d4.py：ok（same=y row=y）
+inventory	233	D4	L07 S12	scope-row	-	unchanged	-	plans/kosmo-target-scope.md:706	照文法读出，写法不改；verify_d4.py：ok（same=y row=y）
+inventory	234	D4	L07 S13	scope-row	-	unchanged	-	plans/kosmo-target-scope.md:707	照文法读出，写法不改；verify_d4.py：ok（same=y row=y）
+inventory	235	D4	L07 S14	scope-row	-	unchanged	-	plans/kosmo-target-scope.md:708	照文法读出，写法不改；verify_d4.py：ok（same=y row=y）
+inventory	236	D4	L07 S15	scope-row	-	unchanged	-	plans/kosmo-target-scope.md:709	照文法读出，写法不改；verify_d4.py：ok（same=y row=y）
+inventory	237	D4	L07 S16	scope-row	-	unchanged	-	plans/kosmo-target-scope.md:710	照文法读出，写法不改；verify_d4.py：ok（same=y row=y）
+inventory	238	D4	L07 S17	scope-row	-	unchanged	-	plans/kosmo-target-scope.md:711	照文法读出，写法不改；verify_d4.py：ok（same=y row=y）
+inventory	239	D4	L07 K01	scope-row	-	unchanged	-	plans/kosmo-target-scope.md:712	照文法读出，写法不改；verify_d4.py：ok（same=y row=y）
+inventory	240	D4	L07 K02	scope-row	-	unchanged	-	plans/kosmo-target-scope.md:713	照文法读出，写法不改；verify_d4.py：ok（same=y row=y）
+inventory	241	D4	L07 K03	scope-row	-	unchanged	-	plans/kosmo-target-scope.md:714	照文法读出，写法不改；verify_d4.py：ok（same=y row=y）
+inventory	242	D4	L07 K04	scope-row	-	unchanged	-	plans/kosmo-target-scope.md:715	照文法读出，写法不改；verify_d4.py：ok（same=y row=y）
+inventory	243	D4	L07 K05	scope-row	-	unchanged	-	plans/kosmo-target-scope.md:716	照文法读出，写法不改；verify_d4.py：ok（same=y row=y）
+inventory	244	D4	L07 K06	scope-row	-	unchanged	-	plans/kosmo-target-scope.md:717	照文法读出，写法不改；verify_d4.py：ok（same=y row=y）
+inventory	245	D4	L07 K08	scope-row	-	unchanged	-	plans/kosmo-target-scope.md:718	照文法读出，写法不改；verify_d4.py：ok（same=y row=y）
+inventory	246	D4	L07 K09	scope-row	-	unchanged	-	plans/kosmo-target-scope.md:719	照文法读出，写法不改；verify_d4.py：ok（same=y row=y）
+inventory	247	D4	L07 K10	scope-row	-	unchanged	-	plans/kosmo-target-scope.md:720	照文法读出，写法不改；verify_d4.py：ok（same=y row=y）
+inventory	248	D4	L07 W03	scope-row	-	unchanged	-	plans/kosmo-target-scope.md:721	照文法读出，写法不改；verify_d4.py：ok（same=y row=y）
+inventory	249	D4	L07 W04	scope-row	-	unchanged	-	plans/kosmo-target-scope.md:722	照文法读出，写法不改；verify_d4.py：ok（same=y row=y）
+inventory	250	D4	L07 W05	scope-row	-	unchanged	-	plans/kosmo-target-scope.md:723	照文法读出，写法不改；verify_d4.py：ok（same=y row=y）
+inventory	251	D4	L07 W06	scope-row	-	unchanged	-	plans/kosmo-target-scope.md:724	照文法读出，写法不改；verify_d4.py：ok（same=y row=y）
+inventory	252	D4	L07 W07	scope-row	-	unchanged	-	plans/kosmo-target-scope.md:725	照文法读出，写法不改；verify_d4.py：ok（same=y row=y）
+inventory	253	D4	L07 W08	scope-row	-	unchanged	-	plans/kosmo-target-scope.md:726	照文法读出，写法不改；verify_d4.py：ok（same=y row=y）
+inventory	254	D4	L07 W09	scope-row	-	unchanged	-	plans/kosmo-target-scope.md:727	照文法读出，写法不改；verify_d4.py：ok（same=y row=y）
+inventory	255	D4	L07 W10	scope-row	-	unchanged	-	plans/kosmo-target-scope.md:728	照文法读出，写法不改；verify_d4.py：ok（same=y row=y）
+inventory	256	D4	L07 W11	scope-row	-	unchanged	-	plans/kosmo-target-scope.md:729	照文法读出，写法不改；verify_d4.py：ok（same=y row=y）
+inventory	257	D4	L07 W12	scope-row	-	unchanged	-	plans/kosmo-target-scope.md:730	照文法读出，写法不改；verify_d4.py：ok（same=y row=y）
+inventory	258	D4	L07 W13	scope-row	-	unchanged	-	plans/kosmo-target-scope.md:731	照文法读出，写法不改；verify_d4.py：ok（same=y row=y）
+inventory	259	D4	L07 W14	scope-row	-	unchanged	-	plans/kosmo-target-scope.md:732	照文法读出，写法不改；verify_d4.py：ok（same=y row=y）
+inventory	260	D4	L07 W16	scope-row	-	unchanged	-	plans/kosmo-target-scope.md:733	照文法读出，写法不改；verify_d4.py：ok（same=y row=y）
+inventory	261	D4	L07 W17	scope-row	-	unchanged	-	plans/kosmo-target-scope.md:734	照文法读出，写法不改；verify_d4.py：ok（same=y row=y）
+inventory	262	D4	L07 G01	scope-row	-	unchanged	-	plans/kosmo-target-scope.md:735	照文法读出，写法不改；verify_d4.py：ok（same=y row=y）
+inventory	263	D4	L07 G04	scope-row	-	unchanged	-	plans/kosmo-target-scope.md:736	照文法读出，写法不改；verify_d4.py：ok（same=y row=y）
+inventory	264	D4	L07 G05	scope-row	-	unchanged	-	plans/kosmo-target-scope.md:737	照文法读出，写法不改；verify_d4.py：ok（same=y row=y）
+inventory	265	D4	L07 G06	scope-row	-	unchanged	-	plans/kosmo-target-scope.md:738	照文法读出，写法不改；verify_d4.py：ok（same=y row=y）
+inventory	266	D4	L07 C01	scope-row	-	unchanged	-	plans/kosmo-target-scope.md:739	照文法读出，写法不改；verify_d4.py：ok（same=y row=y）
+inventory	267	D4	L07 C02	scope-row	-	unchanged	-	plans/kosmo-target-scope.md:740	照文法读出，写法不改；verify_d4.py：ok（same=y row=y）
+inventory	268	D4	L07 C13	scope-row	-	unchanged	-	plans/kosmo-target-scope.md:741	照文法读出，写法不改；verify_d4.py：ok（same=y row=y）
+inventory	269	D4	L07 E02	scope-row	-	unchanged	-	plans/kosmo-target-scope.md:742	照文法读出，写法不改；verify_d4.py：ok（same=y row=y）
+inventory	270	D4	L07 E10	scope-row	-	unchanged	-	plans/kosmo-target-scope.md:743	照文法读出，写法不改；verify_d4.py：ok（same=y row=y）
+inventory	271	D4	L07 E12	scope-row	-	unchanged	-	plans/kosmo-target-scope.md:744	照文法读出，写法不改；verify_d4.py：ok（same=y row=y）
+inventory	272	D4	L07 E14	scope-row	-	unchanged	-	plans/kosmo-target-scope.md:745	照文法读出，写法不改；verify_d4.py：ok（same=y row=y）
+inventory	273	D4	L07 E15	scope-row	-	unchanged	-	plans/kosmo-target-scope.md:746	照文法读出，写法不改；verify_d4.py：ok（same=y row=y）
+inventory	274	D4	L07 E16	scope-row	-	unchanged	-	plans/kosmo-target-scope.md:747	照文法读出，写法不改；verify_d4.py：ok（same=y row=y）
+inventory	275	D4	L07 E17	scope-row	-	unchanged	-	plans/kosmo-target-scope.md:748	照文法读出，写法不改；verify_d4.py：ok（same=y row=y）
+inventory	276	D4	L07 Y01	scope-row	-	unchanged	-	plans/kosmo-target-scope.md:749	照文法读出，写法不改；verify_d4.py：ok（same=y row=y）
+inventory	277	D4	L07 Y02	scope-row	-	unchanged	-	plans/kosmo-target-scope.md:750	照文法读出，写法不改；verify_d4.py：ok（same=y row=y）
+inventory	278	D4	L07 Y06	scope-row	-	unchanged	-	plans/kosmo-target-scope.md:751	照文法读出，写法不改；verify_d4.py：ok（same=y row=y）
+inventory	279	D4	L07 Y08	scope-row	-	unchanged	-	plans/kosmo-target-scope.md:752	照文法读出，写法不改；verify_d4.py：ok（same=y row=y）
+inventory	280	D4	L07 Y09	scope-row	-	unchanged	-	plans/kosmo-target-scope.md:753	照文法读出，写法不改；verify_d4.py：ok（same=y row=y）
+inventory	281	D4	L07 Y12	scope-row	-	unchanged	-	plans/kosmo-target-scope.md:754	照文法读出，写法不改；verify_d4.py：ok（same=y row=y）
+inventory	282	D4	L07 Y13	scope-row	-	unchanged	-	plans/kosmo-target-scope.md:755	照文法读出，写法不改；verify_d4.py：ok（same=y row=y）
+inventory	283	D4	L07 N01	scope-row	-	unchanged	-	plans/kosmo-target-scope.md:756	照文法读出，写法不改；verify_d4.py：ok（same=y row=y）
+inventory	284	D4	L07 N02	scope-row	-	unchanged	-	plans/kosmo-target-scope.md:757	照文法读出，写法不改；verify_d4.py：ok（same=y row=y）
+inventory	285	D4	L07 N04	scope-row	-	unchanged	-	plans/kosmo-target-scope.md:758	照文法读出，写法不改；verify_d4.py：ok（same=y row=y）
+inventory	286	D4	L07 N07	scope-row	-	unchanged	-	plans/kosmo-target-scope.md:759	照文法读出，写法不改；verify_d4.py：ok（same=y row=y）
+inventory	287	D4	L07 N09	scope-row	-	unchanged	-	plans/kosmo-target-scope.md:760	照文法读出，写法不改；verify_d4.py：ok（same=y row=y）
+inventory	288	D4	L07 N13	scope-row	-	unchanged	-	plans/kosmo-target-scope.md:761	照文法读出，写法不改；verify_d4.py：ok（same=y row=y）
+inventory	289	D4	L07 N17	scope-row	-	unchanged	-	plans/kosmo-target-scope.md:762	照文法读出，写法不改；verify_d4.py：ok（same=y row=y）
+inventory	290	D4	L07 U01	scope-row	-	unchanged	-	plans/kosmo-target-scope.md:763	照文法读出，写法不改；verify_d4.py：ok（same=y row=y）
+inventory	291	D4	L07 U13	scope-row	-	unchanged	-	plans/kosmo-target-scope.md:764	照文法读出，写法不改；verify_d4.py：ok（same=y row=y）
+inventory	292	D4	L07 H01	scope-row	-	unchanged	-	plans/kosmo-target-scope.md:765	照文法读出，写法不改；verify_d4.py：ok（same=y row=y）
+inventory	293	D4	L07 H02	scope-row	-	unchanged	-	plans/kosmo-target-scope.md:766	照文法读出，写法不改；verify_d4.py：ok（same=y row=y）
+inventory	294	D4	L07 H03	scope-row	-	unchanged	-	plans/kosmo-target-scope.md:767	照文法读出，写法不改；verify_d4.py：ok（same=y row=y）
+inventory	295	D4	L07 H04	scope-row	-	unchanged	-	plans/kosmo-target-scope.md:768	照文法读出，写法不改；verify_d4.py：ok（same=y row=y）
+inventory	296	D4	L07 H05	scope-row	-	unchanged	-	plans/kosmo-target-scope.md:769	照文法读出，写法不改；verify_d4.py：ok（same=y row=y）
+inventory	297	D4	L07 H06	scope-row	-	unchanged	-	plans/kosmo-target-scope.md:770	照文法读出，写法不改；verify_d4.py：ok（same=y row=y）
+inventory	298	D4	L07 H07	scope-row	-	unchanged	-	plans/kosmo-target-scope.md:771	照文法读出，写法不改；verify_d4.py：ok（same=y row=y）
+inventory	299	D4	L07 H08	scope-row	-	unchanged	-	plans/kosmo-target-scope.md:772	照文法读出，写法不改；verify_d4.py：ok（same=y row=y）
+inventory	300	D4	L07 H11	scope-row	-	unchanged	-	plans/kosmo-target-scope.md:773	照文法读出，写法不改；verify_d4.py：ok（same=y row=y）
+inventory	301	D4	L07 H12	scope-row	-	unchanged	-	plans/kosmo-target-scope.md:774	照文法读出，写法不改；verify_d4.py：ok（same=y row=y）
+inventory	302	D4	L07 H13	scope-row	-	unchanged	-	plans/kosmo-target-scope.md:775	照文法读出，写法不改；verify_d4.py：ok（same=y row=y）
+inventory	303	D4	L07 H14	scope-row	-	unchanged	-	plans/kosmo-target-scope.md:776	照文法读出，写法不改；verify_d4.py：ok（same=y row=y）
+inventory	304	D4	L07 H15	scope-row	-	unchanged	-	plans/kosmo-target-scope.md:777	照文法读出，写法不改；verify_d4.py：ok（same=y row=y）
+inventory	305	D4	L07 J02	scope-row	-	unchanged	-	plans/kosmo-target-scope.md:778	照文法读出，写法不改；verify_d4.py：ok（same=y row=y）
+inventory	306	D4	L07 J06	scope-row	-	unchanged	-	plans/kosmo-target-scope.md:779	照文法读出，写法不改；verify_d4.py：ok（same=y row=y）
+inventory	307	D4	L07 J08	scope-row	-	unchanged	-	plans/kosmo-target-scope.md:780	照文法读出，写法不改；verify_d4.py：ok（same=y row=y）
+inventory	308	D4	L07 I04	scope-row	-	unchanged	-	plans/kosmo-target-scope.md:781	照文法读出，写法不改；verify_d4.py：ok（same=y row=y）
+inventory	309	D4	L07 I07	scope-row	-	unchanged	-	plans/kosmo-target-scope.md:782	照文法读出，写法不改；verify_d4.py：ok（same=y row=y）
+inventory	310	D4	L07 I08	scope-row	-	unchanged	-	plans/kosmo-target-scope.md:783	照文法读出，写法不改；verify_d4.py：ok（same=y row=y）
+inventory	311	D4	L07 I09	scope-row	-	unchanged	-	plans/kosmo-target-scope.md:784	照文法读出，写法不改；verify_d4.py：ok（same=y row=y）
+inventory	312	D4	L07 I12	scope-row	-	unchanged	-	plans/kosmo-target-scope.md:785	照文法读出，写法不改；verify_d4.py：ok（same=y row=y）
+inventory	313	D4	L07 Z01	scope-row	-	unchanged	-	plans/kosmo-target-scope.md:786	照文法读出，写法不改；verify_d4.py：ok（same=y row=y）
+inventory	314	D4	L07 Z06	scope-row	-	unchanged	-	plans/kosmo-target-scope.md:787	照文法读出，写法不改；verify_d4.py：ok（same=y row=y）
+inventory	315	D4	L07 Z07	scope-row	-	unchanged	-	plans/kosmo-target-scope.md:788	照文法读出，写法不改；verify_d4.py：ok（same=y row=y）
+inventory	316	D4	L07 Z09	scope-row	-	unchanged	-	plans/kosmo-target-scope.md:789	照文法读出，写法不改；verify_d4.py：ok（same=y row=y）
+inventory	317	D4	L07 Z11	scope-row	-	unchanged	-	plans/kosmo-target-scope.md:790	照文法读出，写法不改；verify_d4.py：ok（same=y row=y）
+inventory	318	D4	L07 Z13	scope-row	-	unchanged	-	plans/kosmo-target-scope.md:791	照文法读出，写法不改；verify_d4.py：ok（same=y row=y）
+inventory	319	D4	L07 Z14	scope-row	-	unchanged	-	plans/kosmo-target-scope.md:792	照文法读出，写法不改；verify_d4.py：ok（same=y row=y）
+inventory	320	D4	L07 Z16	scope-row	-	unchanged	-	plans/kosmo-target-scope.md:793	照文法读出，写法不改；verify_d4.py：ok（same=y row=y）
+inventory	321	D4	L07 Z17	scope-row	-	unchanged	-	plans/kosmo-target-scope.md:794	照文法读出，写法不改；verify_d4.py：ok（same=y row=y）
+inventory	322	D4	L07 Z18	scope-row	-	unchanged	-	plans/kosmo-target-scope.md:795	照文法读出，写法不改；verify_d4.py：ok（same=y row=y）
+inventory	323	D4	L07 Z21	scope-row	-	unchanged	-	plans/kosmo-target-scope.md:796	照文法读出，写法不改；verify_d4.py：ok（same=y row=y）
+inventory	327	D4	kosmo 另	consult	-	counted	-	progress/data/koine-0.3/g00-t02-b2-consult.tsv:45	每批开 PR 时与进队前都告知了 kosmo（notice 行）；批 2 开 PR 告知与确认请求以 8 位前缀发出、没有投递（DD-362），kosmo 经负责人提醒读到全文、逐句确认，进队前告知以完整 UUID 送达、kosmo 放行；本批开批前告知以完整 UUID 送达；计入 D4
+inventory	351	-	DD-322	finding	-	checked	-	progress/projects/koine-0.3.md:406	照搬 verify_d4.py 的（版本，编号）对照：L02、L07 读出的对改前 0、改后 0；格中编号形状的字串只有 S07 的 kyto/0.1/E00/T03 一处（改前在括注之首、读作编号以致整行读不出，改后在部分名中，是条件、不是实例化编号）；写在部分名里的实例化编号 0 行
+notice	b1-prestart	D4	koine#1215	prestart	-	sent	koine-03/notices/2026-12-13-prestart-c00-t03-b1-kosmo.md;koine-03/notices/from-kosmo-reply-c00-t03-b1-prestart.md	-	告知 6bbef5ff…；回复 3598d582…；开批前告知（OD-D512）：无异议，批 1 期间不改记录头，没有在途的 koine PR
+notice	b1-open	D4	koine#1215	open	-	sent	koine-03/notices/2026-12-13-open-1215.md;koine-03/notices/from-kosmo-confirm-1215.md	-	告知 565731c9…；回复 5f58575c…；开 PR 告知；kosmo 的确认回复兼答
+notice	b1-confirm	D4	koine#1215	confirm	-	sent	koine-03/notices/2026-12-13-open-1215-kosmo-confirm.md;koine-03/notices/from-kosmo-confirm-1215.md	-	告知 0eb43d88…；回复 5f58575c…；确认请求（b1/kosmo-confirm.md）：(c) 89 行与 (a) 26 行全部认可，不登 DD
+notice	b1-ack	D4	koine#1215	ack	-	sent	koine-03/notices/2026-12-13-ack-kosmo-confirm-1215.md	-	告知 ff85c7df…；确认收悉：不需回复
+notice	b1-prequeue	D4	koine#1215	prequeue	-	sent	koine-03/notices/2026-12-13-prequeue-1215.md;koine-03/notices/from-kosmo-prequeue-1215.md	-	告知 011b7551…；回复 d9d31058…；进队前告知（随送 DD-338）：放行，没有在途的 koine PR
+notice	b2-prestart	D4	koine#1236	prestart	-	sent	koine-03/notices/2026-12-13-prestart-c00-t03-b2-kosmo.md;koine-03/notices/from-kosmo-reply-c00-t03-b2-prestart.md	-	告知 3ed566ab…；回复 2b4ef45b…；开批前征询：七条都同意，批 2 期间不改所列各行与提案头
+notice	b2-open	D4	koine#1236	open	-	sent	koine-03/notices/2026-12-14-open-1236.md;koine-03/notices/from-kosmo-confirm-1236-ack-1251.md	-	告知 0baa26f2…；回复 9b4a1d92…；开 PR 告知：以 8 位前缀发出（2026-12-14-open-1236.md.kosmo.agentapi.out 的 recipientId 为 d1ccda96），没有投递（DD-362）；kosmo 经负责人提醒读到全文，确认回执兼答
+notice	b2-confirm	D4	koine#1236	confirm	-	sent	koine-03/notices/2026-12-14-open-1236-kosmo-confirm.md;koine-03/notices/from-kosmo-confirm-1236-ack-1251.md	-	告知 87c52ead…；回复 9b4a1d92…；确认请求（b2/kosmo-confirm-1236.md）：同上以 8 位前缀发出、没有投递（DD-362）；kosmo 读到全文后逐句确认，7 句全部认可，不登 DD
+notice	b2-confirm-remind	D4	koine#1236	confirm	-	sent	koine-03/notices/2026-12-14-remind-kosmo-1236-1251.md	-	告知 0c5d67e5…；确认的提醒：同样以 8 位前缀发出、没有投递（DD-362）；kosmo 的回执即上行
+notice	b2-ack	D4	koine#1236	ack	-	sent	koine-03/notices/2026-12-14-reply-kosmo-1236-1251.md;koine-03/notices/2026-12-14-catchup-kosmo.md	-	告知 bd600429…、9aa3faec…；确认收悉与补发清单：都以完整 UUID 送达；自此收方写完整 UUID，补发清单列出以前缀发出、没有送到的告知；不需回复
+notice	b2-prequeue	D4	koine#1236	prequeue	-	sent	koine-03/notices/2026-12-14-prequeue-1236.md;koine-03/notices/from-kosmo-release-1236.md	-	告知 61ff2db0…；回复 64788341…；进队前告知：以完整 UUID 送达；kosmo 回句放行（可以进队），没有在途的 koine PR
+notice	b3-prestart	D4	本 PR	prestart	-	sent	koine-03/notices/2026-12-14-prestart-c00-t03-b3-kosmo.md;koine-03/notices/from-kosmo-reply-c00-t03-b3-prestart.md	-	告知 abb2526b…；回复 e88db33b…；开批前告知：以完整 UUID 送达；L02、L07 自收到起至合并不改，没有开着的 koine 记录 PR，没有 0.2 关闭或 0.3 实例化的打算，S07 的改写预先认可，DD-362 照实写无异议

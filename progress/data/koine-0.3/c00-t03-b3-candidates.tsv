@@ -1,0 +1,2 @@
+no	project	column	value	source	basis	confirmed_by
+1	kosmo	拆分的代码（S07）	0.1：软件合成与格式转换；0.4：Pi 5 实测；0.5：产品屏格式与局部更新；0.6：翻盖产品屏的格式与局部更新（UD-66：`kyto/0.1/E00/T03` 选定非正方形像素屏时提前于 0.2 复核物理尺寸与按轴补偿）	koine@11e8c5b0:plans/kosmo-target-scope.md:702 的 0.6 一段末尾括注“（`kyto/0.1/E00/T03` 选定非正方形像素屏时提前于 0.2 复核物理尺寸与按轴补偿，UD-66）”以编号开头，三格的文法读作实例化编号的括注，整行读不出（整页全判报 spec-cell-value，差异清单 no 201）；L07 没有内容或组件格，UD-66 移到括注之首、写作“（UD-66：`kyto/0.1/E00/T03` 选定非正方形像素屏时提前于 0.2 复核物理尺寸与按轴补偿）”，括注读作部分名的一部分，文字与含义不变（盘点 no 229；ADR-0075 决策 9）；改写后见 plans/kosmo-target-scope.md:702	candidate	待确认
