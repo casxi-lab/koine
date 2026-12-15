@@ -1,0 +1,17 @@
+target	component	source	disposition	reason	spec_task	statement_task	proof_task	risks
+monomial-orders	X1（多元多项式与单项式序）	0.2 承接；10 个变异；规格在 `kalyx/0.2/V03`	0.3 VERIFIED（首个 A3 登记）	不用库模型、没有 `_native` 公理与前提检查方面的缺口	kalyx/0.2/V03（已有）	kalyx/0.3/V01/T00	kalyx/0.3/V01/T00	首次走登记流程与 required 规则集，流程上的问题都落在这一行
+prime-field（u32 核心）	X1（素域）	0.2 承接；9 个变异；规格在 `kalyx/0.2/V02`	0.3 VERIFIED	边界只取 `prime.rs` 的 u32 运算，不含 num-* 调用	kalyx/0.2/V02（已有）	kalyx/0.3/V01/T01	kalyx/0.3/V01/T01	生成代码带 1 条 `_native` 公理时要看基线的 `tcb.json` 是否放行
+prime-field（inverse-implements）	X1（素域的计费路径）	0.2 承接；prime-field 拆开登记的另一部分	条件式：基线上有前提检查则 0.3 VERIFIED，否则再顺延到 0.4（第②类，须负责人确认）	缺 `krepi/0.1/V00/T11` 的前提检查；计费定律引用 context-budget 的陈述	kalyx/0.2/V02（已有）与 kalyx/0.3/V02/T02	kalyx/0.3/V01/T01	kalyx/0.3/V01/T01	预计再顺延
+result-states 核心	RT-SHARED、BC-ERR（`src/error.rs` 的 4 个函数）	0.2 承接；冻结树整个目标 29 个变异，落在 `src/error.rs` 4 个函数上的 4 个（清单在开工记录冻结）；规格 0.3 新写	条件式：不产生 `_native` 公理或基线放行则 0.3 VERIFIED，否则再顺延到 0.4（第③类，须负责人确认）	冻结树整个目标的生成代码带 4 条 `_native` 公理，属 `src/error.rs` 的 1 条（`Cap::message`），待试提取	kalyx/0.3/V02/T00	kalyx/0.3/V02/T01	kalyx/0.3/V02/T01	变异清单按 4 个函数在开工记录冻结，基数 4 个
+function-registry（目标一）	X2	0.2 承接；32 个变异拆为两个目标；规格 0.3 新写	0.3 VERIFIED	规格排在数值槽定形之后；拆法在规格行冻结	kalyx/0.3/V02/T04	kalyx/0.3/V02/T05	kalyx/0.3/V02/T05	依赖数值槽（kalyx/0.3/F02/T00），位次靠后
+function-registry（目标二）	X2	同上	0.3 VERIFIED；FUN-R07 随之关闭	同上	kalyx/0.3/V02/T04	kalyx/0.3/V02/T05	kalyx/0.3/V02/T05	同上
+context-budget（计费核心）	BC-CTX	0.2 承接；31 个变异拆为两个目标；规格 0.3 新写	0.3 VERIFIED（试提取通过时）	不依赖 `Vec`、`Box` 的库模型与含 dyn 的类型	kalyx/0.3/V02/T02	kalyx/0.3/V02/T03	kalyx/0.3/V02/T03	拆法是推断，计费核心能否单独提取看 kalyx/0.3/V00/T02 D1 的试提取；提取不了不记 OPEN，按 TS-07 停；冻结树的登记表中 `charge`、`bits`、`exhausted`、`enter_command`、`deadline_exceeded` 各带 1 条 `_native` 公理，生成代码仍带而基线的 `tcb.json` 不放行时同样不记 OPEN、不列入再顺延清单，按 TS-07 停下交负责人（ADR-0096 决策 4）
+context-budget（帧表）	BC-CTX	同上	再顺延到 0.4（第①类，须负责人确认）；规格 0.3 照写	缺库模型差分与含 dyn 的资格用例，负责人决定不补	kalyx/0.3/V02/T02	目标全集 0.4 的 ENG-FORMAL	目标全集 0.4 的 ENG-FORMAL	库模型差分在 krepi 0.2 建，0.4 同步时仍可能没有
+binary64-eft	X6	0.3 新增；16 个变异	0.3 VERIFIED	预计可提取、可登记	kalyx/0.3/V04/T00	kalyx/0.3/V04/T02	kalyx/0.3/V04/T02	试提取由搬运行（kalyx/0.3/F01/T01 D4）按共用判据 PT 做，结论早于规格行
+binary64-positive-normalization	X6	0.3 新增；4 个变异	0.3 VERIFIED	预计可提取、可登记	kalyx/0.3/V04/T00	kalyx/0.3/V04/T02	kalyx/0.3/V04/T02	同上
+binary64-interval（目标一）	X6	0.3 新增；45 个变异拆为两个目标	条件式：边界避开库模型后 0.3 VERIFIED，避不开的部分缺的门功能属三类之一时，经负责人确认后首次登记为 OPEN、承接 0.4	冻结树用 utf8 库模型并带 4 条 `_native` 公理，基线拒收模型条目	kalyx/0.3/V04/T01	kalyx/0.3/V04/T03	kalyx/0.3/V04/T03	可能整体 OPEN
+binary64-interval（目标二）	X6	同上	同上	同上	kalyx/0.3/V04/T01	kalyx/0.3/V04/T03	kalyx/0.3/V04/T03	同上
+binary64-double-double	X6	0.3 新增；25 个变异	条件式：同 binary64-interval	冻结树用 utf8 库模型并带 1 条 `_native` 公理	kalyx/0.3/V04/T01	kalyx/0.3/V04/T04	kalyx/0.3/V04/T04	dd-normalized 的取法由决策定，定晚了陈述要改
+collection tree/text	X5	0.3 新增；冻结 collection-values：11 个函数、41 条定理、5 个变异	条件式：边界避开库模型后 0.3 VERIFIED，避不开的部分缺的门功能属三类之一时，经负责人确认后首次登记为 OPEN、承接 0.4	冻结树的 `mem::take` 模型被拒，带 24 条 `_native` 公理	kalyx/0.3/V05/T00	kalyx/0.3/V05/T01	kalyx/0.3/V05/T01	`_native` 公理最多的一个目标；搬运时切掉朝上的引用可能改变函数边界
+series summer（目标一）	X3	0.3 新增；范围照冻结树 `targets.json`（三个 Series 实现与 exp、log、atan 内核）；32 个变异拆为两个目标	条件式：边界不含 num-* 调用的部分 0.3 VERIFIED，其余缺库模型差分，经负责人确认后首次登记为 OPEN、承接 0.4	冻结目标带 54 个无约束外部项（多在 num-bigint、num-rational）与 7 条受信公理	kalyx/0.3/V03/T00	kalyx/0.3/V03/T01	kalyx/0.3/V03/T01	求和器的核心运算在有理数上，不含 num-* 调用的边界可能很小
+series summer（目标二）	X3	同上	同上	同上	kalyx/0.3/V03/T00	kalyx/0.3/V03/T01	kalyx/0.3/V03/T01	同上
