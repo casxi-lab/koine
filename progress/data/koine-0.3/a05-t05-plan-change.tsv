@@ -1,0 +1,76 @@
+location	category	before	after	basis
+docs/decisions/0076-koine-ledger-task-board.md:26	变更	页首“后续变更”止于 2026-12-14 的 OD-D550 一条	加 ADR-0098 的注记：修订决策 4 的“位置”、决策 9 的两句、决策 25 的一项、决策 27 的补充与“不采纳的方案”中的“Postgres（pg-shared）”；正文不改；另四处提到卷的句子（关系一节、决策 9、决策 22 表中决策 3 一行、后果一节）读作台账库	OD-D560;ADR-0098 的 relations（revises 要注记）
+docs/decisions/0098-koine-ledger-postgresql.md:14	变更	—	新 ADR-0098：存储改为 pg-shared、单写者与读连接（各连接设超时）、带哈希锁定的驱动、备份与演练（台账库中另建的 schema 或库）、部署事项（含认证规则与建表权限）、ADR-0076 的逐条去留（含另四处提到卷的句子）；修订 ADR-0076，补充 ADR-0042 决策 18，与 ADR-0072 决策 14 一致；concludes OD-D557–OD-D560、OD-D562、OD-D563、OD-D565、OD-D566（决策 6、7 负责人已定，依据 6；决策 10 的 30 分钟门槛 OD-D566，依据 7）；状态行写 OD-D565 批准	OD-D560、OD-D562、OD-D563、OD-D565、OD-D566;设计定（OD-D565 批准）
+plans/koine-0.3.md:3	计数与摘要	页首止于“共 11 个里程碑、39 个任务”	加两句：2026-12-15 的计划变更（ADR-0098）在 `koine/0.3/A05` 加 `koine/0.3/A05/T05`，同一计划变更（OD-D564）在 `koine/0.3/A04` 加 `koine/0.3/A04/T03`，共 11 个里程碑、41 个任务	OD-D560、OD-D564
+plans/koine-0.3.md:12	变更	范围“不含”：台账服务的部署、atlas 卷的备份、导出密钥、台账代理的安装	“atlas 卷的备份”改为台账库（pg-shared，ADR-0098）的库、用户、网络策略与备份	规则推出（ADR-0098 决策 8、9）
+plans/koine-0.3.md:13	变更	范围“边界”：台账服务的部署与 atlas 卷的备份核对	改为台账库（pg-shared）的库、用户、网络策略与备份核对（ADR-0098 决策 9）	规则推出（ADR-0098 决策 9）
+plans/koine-0.3.md:20	计数与摘要	39 个任务	41 个任务（其余文字不改）	OD-D560、OD-D564;规则推出
+plans/koine-0.3.md:49	计数与摘要	A04 里程碑行的关闭条件：`koine/0.3/A04/T01`、`koine/0.3/A04/T02` COMPLETE	`koine/0.3/A04/T01`–`koine/0.3/A04/T03` COMPLETE（成果“预留行超限时新建的 S 级行”已含新任务，不改）	OD-D564;规则推出
+plans/koine-0.3.md:50	计数与摘要	里程碑表 A05：成果到“影子项目已关闭阶段页的导入与台账中没有的发现的驳回”；5 个任务全部 COMPLETE	成果加“台账的存储改为 PostgreSQL”；6 个任务全部 COMPLETE	OD-D560;规则推出
+plans/koine-0.3.md:54	落点	A05 关闭 S13 的实施与 S14 的工具（`koine/0.3/A05/T03`、`koine/0.3/A05/T04` 不关闭代码）	括注改为 `koine/0.3/A05/T03`–`koine/0.3/A05/T05`（护栏 3）	设计定
+plans/koine-0.3.md:96	适用范围	共用判据 AT 的适用：`koine/0.3/A05/T00`–`koine/0.3/A05/T04`	`koine/0.3/A05/T00`–`koine/0.3/A05/T05`	规则推出
+plans/koine-0.3.md:96	适用范围	`koine/0.3/A04/T00`–`koine/0.3/A04/T02`	`koine/0.3/A04/T00`–`koine/0.3/A04/T03`	规则推出
+plans/koine-0.3.md:102	变更	共用判据 AT：服务端仍只用 Python 标准库（所引 ADR-0076 决策 4）	服务端只用 Python 标准库，另有 ADR-0098 所定的、精确锁定并带哈希的 PostgreSQL 驱动（`koine/0.3/A05/T05` 起）；其余不改	规则推出（ADR-0098 决策 5 修订所引的 ADR-0076 决策 4）;设计定（措辞）
+plans/koine-0.3.md:110	计数与摘要	38 个任务	40 个任务	规则推出
+plans/koine-0.3.md:229	依赖	依赖图没有新任务的节点	加孤立节点 `A05T05`（没有验收依赖，也没有任务依赖它）	OD-D560;规则推出
+plans/koine-0.3.md:230	依赖	-	加孤立节点 `A04T03`（没有验收依赖，也没有任务依赖它）	OD-D564;规则推出
+plans/koine-0.3.md:233	依赖	链深一句止于 `koine/0.3/A05/T04`	加一句：`koine/0.3/A05/T05` 没有验收依赖、没有任务依赖它，链深 1，没有开工前提；`koine/0.3/C01/T00` 批 2 的切换 PR 等它（前提表）	OD-D560;检查脚本的读数
+plans/koine-0.3.md:233	依赖	-	加一句：`koine/0.3/A04/T03` 没有验收依赖、没有任务依赖它，链深 1，没有开工前提；`koine/0.3/C01/T00` 批 2 的切换 PR 等它（前提表）	OD-D564;检查脚本的读数
+plans/koine-0.3.md:237	依赖	为 0 的名单止于 `koine/0.3/A05/T04`	加 `koine/0.3/A05/T05`、`koine/0.3/A04/T03`	规则推出
+plans/koine-0.3.md:238	变更	前提表导言：第三、四行见 A05/T03 的计划变更	加：第四行的 `koine/0.3/A05/T05`、`koine/0.3/A04/T03` 见本计划变更，OD-D560、OD-D564、OD-D566	OD-D560、OD-D564、OD-D566
+plans/koine-0.3.md:245	变更	第四行（`koine/0.3/C01/T00#D3`）的前提为 `koine/0.3/A05/T03`	前提加 `koine/0.3/A05/T05`：另要 homelab 侧就绪（含认证规则与建表权限）、迁移、新存储上的演练记下且用时不超过 30 分钟（超过时停下另议，切换 PR 不合并），台账代理只在改了 `atlas/shared` 或投影时重装，影子期不重新起算；前提加 `koine/0.3/A04/T03`：台账代理同样只在改了 `atlas/shared` 或投影时重装，合并之后在新基上重跑切换演练全过（ADR-0076 决策 33）；同一行，不另加行（T06 的行键是“等待的判据”）	OD-D560、OD-D564、OD-D566;ADR-0076 决策 33;设计定（同一行）
+plans/koine-0.3.md:245	变更	（同上一行，第四行的未满足时一格）	末尾加 `koine/0.3/A04/T03` 一项：台账代理的重装条件同上，合并之后在含它的新基上重跑切换演练、全过（决策 33）	OD-D564;ADR-0076 决策 33
+plans/koine-0.3.md:340	计数与摘要	A04 导言止于 `koine/0.3/A04/T02`	加一句：切换演练查出的缺口照 SR 的超限新建 `koine/0.3/A04/T03`（OD-D564）	OD-D564;SR 的超限
+plans/koine-0.3.md:342	计数与摘要	A04 退出条件：`koine/0.3/A04/T01`、`koine/0.3/A04/T02` COMPLETE，承接到 DD-289	`koine/0.3/A04/T01`–`koine/0.3/A04/T03` COMPLETE；不关闭代码（护栏 3）；承接加 DD-369–DD-374（`koine/0.3/A04/T03`）	OD-D564;设计定（不关闭代码）
+plans/koine-0.3.md:349	变更	-	新增 `koine/0.3/A04/T03`：(a)–(f)，D1–D6（D3 给“旧阶段的快照”一条只加实例化 PR 的读法，不改“只读当前阶段”），S，1 个 `atlas/` 的 PR，验收依赖“—”；承接 DD-369–DD-374	OD-D564;SR 的超限;判据设计定（OD-D565 批准）
+plans/koine-0.3.md:353	计数与摘要	A05 导言止于 `koine/0.3/A05/T04`（OD-D554）	加：`koine/0.3/A05/T05` 由本计划变更新建（ADR-0098，OD-D560）	OD-D560
+plans/koine-0.3.md:355	计数与摘要	A05 退出条件：5 个任务；`koine/0.3/A05/T03`、`koine/0.3/A05/T04` 不关闭代码	6 个任务；`koine/0.3/A05/T03`–`koine/0.3/A05/T05` 不关闭代码（护栏 3）	OD-D560;设计定
+plans/koine-0.3.md:364	变更	A05 一节 5 个任务	新增 `koine/0.3/A05/T05`：(a)–(e)，D1–D6，M，≤2 个 `atlas/` 的 PR，验收依赖“—”；D3、D4 与“不含”的 SQLite 一项注 OD-D562、OD-D563（负责人已定）；D2 加读连接、超时与出错后的处理，D3 加各平台的 wheel 哈希、驱动的装处、Mac 上的 PostgreSQL 17 由项目会话以 Homebrew 装（回答文件第 3 题）与 socket 的路径，D5 的部署事项第 4 项加认证规则、建表权限与连接数，第 7 项改在台账库中另建 schema（或 PGO 建的库）	OD-D560、OD-D562、OD-D563;判据设计定（OD-D565 批准）
+plans/koine-0.3.md:425	排序	排序共 18 条	加第 19 条：`koine/0.3/A05/T05` 排在 `koine/0.3/C00/T04` 之后、`koine/0.3/A05/T04` 之前；落出活动位的未开工任务不记 BLOCKED（同 OD-D554）	OD-D560;位次设计定
+plans/koine-0.3.md:426	排序	-	加第 20 条：`koine/0.3/A04/T03` 排在 `koine/0.3/A05/T05` 之后、`koine/0.3/A05/T04` 之前；落出活动位的未开工任务（`koine/0.3/C01/T03`）不记 BLOCKED（同 OD-D554）	OD-D564;位次设计定
+plans/koine-0.3.md:463	排序	—	新任务第 32 位	OD-D560;位次设计定
+plans/koine-0.3.md:464	排序	-	新任务第 33 位	OD-D564;位次设计定
+plans/koine-0.3.md:465	排序	第 32 位（基线）	第 34 位（顺延两次：`koine/0.3/A05/T05`、`koine/0.3/A04/T03`）	OD-D560、OD-D564;规则推出
+plans/koine-0.3.md:466	排序	第 33 位（基线）	第 35 位（顺延两次：`koine/0.3/A05/T05`、`koine/0.3/A04/T03`）	OD-D560、OD-D564;规则推出
+plans/koine-0.3.md:467	排序	第 34 位（基线）	第 36 位（顺延两次：`koine/0.3/A05/T05`、`koine/0.3/A04/T03`）	OD-D560、OD-D564;规则推出
+plans/koine-0.3.md:468	排序	第 35 位（基线）	第 37 位（顺延两次：`koine/0.3/A05/T05`、`koine/0.3/A04/T03`）	OD-D560、OD-D564;规则推出
+plans/koine-0.3.md:469	排序	第 36 位（基线）	第 38 位（顺延两次：`koine/0.3/A05/T05`、`koine/0.3/A04/T03`）	OD-D560、OD-D564;规则推出
+plans/koine-0.3.md:470	排序	第 37 位（基线）	第 39 位（顺延两次：`koine/0.3/A05/T05`、`koine/0.3/A04/T03`）	OD-D560、OD-D564;规则推出
+plans/koine-0.3.md:471	排序	第 38 位（基线）	第 40 位（顺延两次：`koine/0.3/A05/T05`、`koine/0.3/A04/T03`）	OD-D560、OD-D564;规则推出
+plans/koine-0.3.md:472	排序	第 39 位（基线）	第 41 位（顺延两次：`koine/0.3/A05/T05`、`koine/0.3/A04/T03`）	OD-D560、OD-D564;规则推出
+plans/koine-0.3.md:486	预算	`atlas/` 的 PR 一行的任务止于 `koine/0.3/A04/T02`（1）之后为 `koine/0.3/A05/T00`	加 `koine/0.3/A04/T03`（1）	OD-D564;规则推出
+plans/koine-0.3.md:486	预算	54 个，4/13/2，止损线 81	加 `koine/0.3/A05/T05`（2）与 `koine/0.3/A04/T03`（1）：57 个，5/14/2，止损线 85（57×1.5=85.5，向下取整）	OD-D560、OD-D564;规则推出
+plans/koine-0.3.md:489	预算	39（S 9、M 27、L 3）	41（S 10、M 28、L 3）	规则推出
+plans/koine-0.3.md:489	预算	54 个（A00–A02 与 A04 的任务 31 个，A03、A05 的任务 23 个）	57 个（A00–A02 与 A04 的任务 32 个，A03、A05 的任务 25 个）	规则推出
+plans/koine-0.3.md:492	预算	估计一段止于 2026-12-14 的 `koine/0.3/A05/T04`	加两句：2026-12-15 的计划变更加 `koine/0.3/A05/T05`（M，≤2 个 PR），任务 40 个、PR 56 个；同一计划变更另加 `koine/0.3/A04/T03`（S，1 个 PR），任务 41 个、PR 57 个；不触发范围复核（OD-D369）	OD-D560、OD-D564;规则推出
+plans/koine-0.3.md:494	预算	(1) `koine/0.3/A05/T00`–`koine/0.3/A05/T04`，超过 21 个（OD-D556）	至 `koine/0.3/A05/T05`，超过 24 个（16 的 1.5 倍，负责人定计入新任务，OD-D561），括注补此前的范围与数	OD-D561
+plans/koine-target-scope.md:128	变更	S13：投影（sqlite3，服务端只用标准库、只核对形式）	投影（存于 homelab 的 PostgreSQL（pg-shared，ADR-0098），服务端只核对形式）	规则推出（ADR-0098 决策 1、5）
+plans/koine-target-scope.md:188	计数与摘要	实例化一句止于 39 个任务	加：2026-12-15 的计划变更加 `koine/0.3/A05/T05` 与 `koine/0.3/A04/T03`，共 11 个里程碑、41 个任务	规则推出
+plans/koine-target-scope.md:199	落点	A04 一行止于 `koine/0.3/A04/T02`	加 `koine/0.3/A04/T03`（不关闭代码）	OD-D564;设计定（不关闭代码）
+plans/koine-target-scope.md:200	落点	0.3 的里程碑表 A05：`koine/0.3/A05/T03` 与 `koine/0.3/A05/T04` 不关闭代码	加 `koine/0.3/A05/T05`（存储改为 PostgreSQL，OD-D560）	设计定
+plans/koine-target-scope.md:208	计数与摘要	39 个任务	41 个任务	规则推出
+plans/koine-target-scope.md:208	计数与摘要	2026-12-14 的一份加 1 个	2026-12-14 的加 1 个，2026-12-15 的加 2 个	规则推出
+plans/koine-target-scope.md:208	计数与摘要	A 主线 19 个	A 主线 21 个（加 2026-12-15 的台账存储改为 PostgreSQL 与切换演练查出的修复）	规则推出
+plans/koine-target-scope.md:208	预算	54 个	57 个	规则推出
+plans/koine-target-scope.md:208	预算	括注止于 2026-12-14 的 `koine/0.3/A05/T04` 1 个	加 `koine/0.3/A05/T05` 2 个、`koine/0.3/A04/T03` 1 个	规则推出
+plans/koine.md:38	变更	项目边界：台账服务的部署、atlas 卷的备份核对、导出密钥、台账代理的安装	“atlas 卷的备份核对”改为台账库（pg-shared，ADR-0098）的库、用户、网络策略与备份核对	规则推出（ADR-0098 决策 9）
+plans/koine.md:84	计数与摘要	版本表 0.3 的 A05 摘要：切换之前的修复与已关闭阶段页的导入	加“存储改为 PostgreSQL”	规则推出
+plans/koine.md:84	计数与摘要	39 个任务	41 个任务	规则推出
+plans/koine.md:84	计数与摘要	括注止于 2026-12-14 的 `koine/0.3/A05/T04`	加：2026-12-15 的计划变更加 `koine/0.3/A05/T05` 与 `koine/0.3/A04/T03`	规则推出
+plans/koine.md:136	变更	跨项目关系 homelab 一条：台账服务的部署、atlas 卷的备份核对与台账代理的安装	改为台账库（pg-shared）的库与用户、网络策略和备份核对；依据加 ADR-0098 决策 9	规则推出（ADR-0098 决策 9）
+progress/data/koine-0.3/README.md:52	索引	-	加附表一行	规则推出
+progress/projects/koine-0.3.md:7	计数与摘要	导言止于 39 个任务	加：2026-12-15 的计划变更加 `koine/0.3/A05/T05`（ADR-0098，OD-D560）与 `koine/0.3/A04/T03`（OD-D564），共 11 个里程碑、41 个任务	规则推出
+progress/projects/koine-0.3.md:20	计数与摘要	3 个任务	4 个任务	规则推出
+progress/projects/koine-0.3.md:21	计数与摘要	里程碑表 A05：5 个任务	6 个任务	规则推出
+progress/projects/koine-0.3.md:52	变更	-	任务表加 `koine/0.3/A04/T03` 一行（PLANNED、NOT RUN）	OD-D564;规则推出
+progress/projects/koine-0.3.md:58	变更	—	任务表加 `koine/0.3/A05/T05` 一行（PLANNED、NOT RUN）	OD-D560;规则推出
+progress/projects/koine-0.3.md:65	变更	批 1 勾 D1；开工、批 1、计划变更 D2 与 DD-332 的链接；外部前提按批办（OD-D370）	链接本记录（[存储与演练]）、写“批 2 等前提（OD-D560、OD-D564）”（前提表第四行）；为守 300 字符删去 DD-332 的链接（D2 记录链接它）与“外部前提按批办（OD-D370）”一句（OD-D370 照旧，见开工记录）	OD-D560、OD-D564;状态行第 4 列 ≤300 字符
+progress/projects/koine-0.3.md:83	排序	C01/T00、A05/T04、C01/T01–T04（N=6）	C01/T00、`koine/0.3/A05/T05`、`koine/0.3/A04/T03`、`koine/0.3/A05/T04`、`koine/0.3/C01/T01`、`koine/0.3/C01/T02`；`koine/0.3/C01/T03`、`koine/0.3/C01/T04`（未开工）落到前 6 个之外，不记 BLOCKED	OD-D560、OD-D564;TS-17 投影
+progress/projects/koine-0.3.md:367	变更	已决定止于 OD-D556	加 OD-D557–OD-D559（被 OD-D560 取代，不执行；记入 ADR-0098 依据 2）与 OD-D560（记入 ADR-0098 依据 3 与本记录）	OD-D557–OD-D560;登不登号;先例 OD-D201、OD-D273
+progress/projects/koine-0.3.md:371	变更	已决定止于 OD-D560	加 OD-D561（止损 (1)，记入本记录）、OD-D562、OD-D563（记入 ADR-0098 决策 6、7）与 OD-D564（维护记录的可达与新任务，记入本记录）	OD-D561–OD-D564;登不登号
+progress/projects/koine-0.3.md:372	变更	-	“已决定”加 OD-D565（批准本计划变更与 ADR-0098 中的设计定，照复核改完、核对与 CI 都过之后由项目会话合并；记入 ADR-0098 的“状态”一条与依据 7，出处另链接本记录）	OD-D565;登不登号
+progress/projects/koine-0.3.md:373	变更	-	“已决定”加 OD-D566（新存储上的演练用时不超过 30 分钟才合并切换 PR，超过时停下另议；记入 ADR-0098 决策 10）	OD-D566;登不登号
+progress/projects/koine-0.3.md:389	变更	DD-216 的建议归属止于 OD-D370 的按批办	末尾加：atlas 卷上实测 2,000.59 秒（no 25 的超出一支）；OD-D560 改存储；一个请求一个事务由 `koine/0.3/A05/T05` D2 做，演练改在台账库中另建的 schema（或 PGO 建的库）上，用时不超过 30 分钟（超过时停下另议，切换 PR 不合并，OD-D566）；仍由批 2 核对与处置；承接不变	OD-D560、OD-D566;规则推出
+progress/projects/koine-0.3.md:457	变更	发现登记止于 DD-368	加 DD-369–DD-374（切换演练的 F1–F6；F2–F4 高、其余中；F6 演练报告定为低，照 TS-08 的分级为中），承接 `koine/0.3/A04/T03`；DD-373 的建议注明“读全部阶段”与 OD-D285 第 1 题不合、不取，证据写 `ci-extract` 因两条未登记的 warning 退出 1（抽取器本身退出 0）	ADR-0076 决策 33;TS-08;OD-D564;OD-D565
+progress/projects/koine-0.3.md:458	变更	-	发现登记加 DD-375（中，OPEN，承接“—”：切片超限时先丢 prerequisite 段、后丢 dependency 段，`koine/0.3/C01/T00` 的切片丢了前提表第四行；复核 1 第 9 项）	TS-08;规则推出
+-	别线引用	-	0：其他项目的页面不按位次引用本页的推进队列，按编号引用的几行编号不变	规则推出
