@@ -36,7 +36,9 @@
 // the stand-in's URL, or null; serverPid: the server's process, which a test may stop and continue to
 // make homelab unreachable, koine/0.3/A03/T01 inventory no 80; cwdHelper: the helper's socket). The logs of the server, the
 // helper and the agent go to stderr. SIGINT or SIGTERM stops them; if one of them exits, the others are stopped and the
-// service exits 1. Needs python3, git and the native module (`npm run -s native:build`).
+// service exits 1. Needs python3, git, the native module (`npm run -s native:build`), the PostgreSQL driver in
+// deploy/.pydeps and a temporary PostgreSQL 17 named by ATLAS_LEDGER_TEST_PG and ATLAS_LEDGER_TEST_PG_PASSWORD
+// (deploy/pgtemp.py; atlas/README.md, Local PostgreSQL).
 
 import { execFileSync, type ChildProcess } from 'node:child_process';
 import { generateKeyPairSync } from 'node:crypto';

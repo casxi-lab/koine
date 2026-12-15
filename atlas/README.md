@@ -29,7 +29,9 @@ the rules below apply to it and to `.github/workflows/atlas-image.yml`.
   the repository's document checks (the extractor's below) skip `atlas/`, and the extractor does not index it as
   documents.
 - Checks: `npm ci`, `npm run typecheck`, `npm test`, `npm run build`, and the server and pusher tests
-  (`cd deploy && python3 -m unittest discover -s tests -t .`); the image workflow runs all of them.
+  (`cd deploy && PYTHONPATH=.pydeps PSYCOPG_IMPL=binary python3 -m unittest discover -s tests -t .`); the
+  image workflow runs all of them. The server tests and the tests that start a local server need the
+  driver in `deploy/.pydeps` and a temporary PostgreSQL 17 ([Local PostgreSQL](#local-postgresql)).
 
 ## Use
 
@@ -51,7 +53,7 @@ npm run ledger:fixtures               # rewrite the ledger's cross-language samp
 npm run -s native:build               # build the ledger agent's native peer check (see Ledger)
 npm run -s ledger:agent -- <out.mjs>  # bundle the ledger agent into one file for installing (see Ledger)
 npm run -s ledger:cwd-helper:bundle -- <out.mjs>  # bundle the agent's working-directory helper the same way (see Ledger)
-npm run -s ledger:test-service -- --dir <new dir>  # the server, the agent and the export on this machine (see Ledger)
+npm run -s ledger:test-service -- --dir <new dir>  # the server, the agent and the export on this machine; needs a temporary PostgreSQL 17 (see Ledger, Local PostgreSQL)
 npm run -s ledger:shadow -- --out <report.json>  # the shadow comparison of one commit, the daily report (see Shadow comparison)
 npm run -s ledger:rollback -- --project <key> [--out <worktree>]  # render a switched project back (see Rollback)
 npm run -s ledger:rebuild -- --repo <clone> --server <url> --token-file <file>  # rebuild the ledger from the ledger branch (see Rebuild)
@@ -1936,6 +1938,23 @@ and their projection.
 
 The server's storage, endpoints and tokens are in [deploy/README.md](deploy/README.md#ledger).
 
+### Local PostgreSQL
+
+The server keeps the ledger in PostgreSQL (ADR-0098), so the server tests and everything that starts
+a local server (`ledger/local-server.ts`: the test service, the bench, `tests/ledger/rebuild.test.ts`
+and `tests/ledger/test-service.test.ts`) need a temporary PostgreSQL 17 and the driver. The driver
+goes into the ignored `deploy/.pydeps/`, once per worktree, from the lockfile:
+`cd deploy && python3 -m pip install --require-hashes --only-binary=:all: --no-deps --no-cache-dir --target .pydeps -r requirements.txt`;
+`local-server.ts` puts it on the server's `PYTHONPATH`. `python3 deploy/pgtemp.py start --dir <new dir>`
+makes the instance (Homebrew's `postgresql@17` by default, `--bin` for another; 127.0.0.1 at a free
+port, no Unix socket, the test settings unless `--durable`) and prints two lines to export:
+`ATLAS_LEDGER_TEST_PG` (the connection string's file) and `ATLAS_LEDGER_TEST_PG_PASSWORD` (the
+password's file); `python3 deploy/pgtemp.py stop --dir <dir>` stops it, and the directory is thrown
+away whole. Without them, or when the instance does not answer, is not PostgreSQL 17 or not in UTF8,
+starting a local server is a usage error that says this, and the tests fail rather than skip; each
+local server and each server test uses a schema of its own (`t_` and a random string). The details
+are in [deploy/README.md](deploy/README.md#tests).
+
 ### Guards and the ledger agent
 
 - `shared/ledger/guards.ts` holds the guards of the state transitions, the one copy the writing
@@ -2380,7 +2399,7 @@ beside an installed bundle there is no checkout, so one of the three is named. `
 them with every event of the server: `same` (exit 0); `ahead` (exit 3) when the server holds them
 and more after them (without `--mirror`, the export's normal lag reads so too): no rebuild; else
 `different` (exit 1) with the first seq that differs. Without `--check` the server must hold no
-event (a new ledger file, `--ledger-init`): the events are posted in order, 100 a request, with
+event (a new schema, `--ledger-init`): the events are posted in order, 100 a request, with
 `"rebuild": true`, so the server keeps their seq, prev and hash and checks the chain; then each is
 read back and must be the one posted (the check, event by event), and the digest of the
 projection (the SHA-256 of its JCS text) is printed as a summary. It prints one JSON line
@@ -2399,13 +2418,17 @@ request while events wait, one more event; `keptSame`: its digest is the replay'
 exported (reading the kept projection), and the rebuild into a new ledger of the server on the
 loopback. It prints
 the times, the size and the peak memory as JSON (also `<dir>/bench.json`). What it measures is this
-machine: the server commits each event in a transaction of its own, so a rebuild waits for one
-`fsync` per event, and macOS's `fsync` without `F_FULLFSYNC` does not flush the disk's cache; on
-another disk, or a replicated volume, the time differs (deploy/README.md, Rebuilding the ledger).
-`ledger/local-server.ts` starts the server with a new ledger on the loopback for the test service,
-the bench and the tests. Tests: `tests/ledger/rebuild.test.ts` (the server on the loopback: a
-deleted ledger rebuilt from the branch and the mirror with the same projection, as the server
-itself reports it; the bundle run with only Node).
+machine and the PostgreSQL it is given ([Local PostgreSQL](#local-postgresql)): a rebuild request is
+one transaction, so a rebuild commits once per 100 events; an instance with the test settings
+(`fsync` off, no standby) makes the reading only one to compare, so measure on one started with
+`--durable`, and even then the loopback, macOS's `fsync` without `F_FULLFSYNC` and no synchronous
+replica make it no evidence of the time on pg-shared (deploy/README.md, Rebuilding the ledger).
+`ledger/local-server.ts` starts the server with a new ledger (a new schema `t_<random>` of the
+temporary PostgreSQL, `--ledger-init`) on the loopback for the test service, the bench and the tests;
+without that PostgreSQL or the driver it throws a usage error. Tests: `tests/ledger/rebuild.test.ts`
+(the server on the loopback: a lost ledger rebuilt from the branch and the mirror with the same
+projection, as the server itself reports it; the bundle run with only Node; a rebuild request refused
+as a whole; the usage error without PostgreSQL).
 
 ### Reconciler
 
