@@ -4,7 +4,7 @@ date: 2026-12-14
 baseline: [koine@6d86f459]
 findings: [KD-374]
 resolves: [OD-K82, OD-K83]
-reviews: [{round: 1, role: review, commit: koine@486a7742, verdict: changes, sha256: 0247470bd86adb79e18b7d5598b1aae899f4ad8485483926c1f26490d8fa06b9}]
+reviews: [{round: 1, role: review, commit: koine@486a7742, verdict: changes, sha256: 0247470bd86adb79e18b7d5598b1aae899f4ad8485483926c1f26490d8fa06b9}, {round: 1, role: verify, commit: koine@03f01ecf, verdict: pass, sha256: a9e39cf0958cc01d145ea4d8408b9dea4ee76c9c30fa104cb2ee67e4cf19a4b4}]
 ---
 
 # 计划变更记录：kalyx 同步一句改为“经计划变更追加的除外”（ADR-0096 决策 19）
@@ -88,4 +88,5 @@ reviews: [{round: 1, role: review, commit: koine@486a7742, verdict: changes, sha
   - R5：改引 `krepi-target-v0.2.md:53`。
   - R6：五处三题、钉 v0.2:51、`koine@6d86f459`。
   - R7：删去重复。
-  - 报告存在项目组工件目录 `artifacts/krepi/sync-plan-change/review/`（`rec-R1.md`，SHA-256 `0247470bd86adb79e18b7d5598b1aae899f4ad8485483926c1f26490d8fa06b9`）。
+  - 改正在 `koine@7e5aa9da`，负责人的批准填在 `koine@03f01ecf`。第 1 轮轻确认看 `koine@03f01ecf`：通过，R1–R7 都照改，没有多余改动，没有新发现。
+  - 报告存在项目组工件目录 `artifacts/krepi/sync-plan-change/review/`：`rec-R1.md`，SHA-256 `0247470bd86adb79e18b7d5598b1aae899f4ad8485483926c1f26490d8fa06b9`；`rec-V1.md`，SHA-256 `a9e39cf0958cc01d145ea4d8408b9dea4ee76c9c30fa104cb2ee67e4cf19a4b4`。
