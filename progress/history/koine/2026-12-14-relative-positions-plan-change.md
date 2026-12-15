@@ -3,6 +3,7 @@ kind: plan-change
 date: 2026-12-14
 baseline: [koine@3386ee6f]
 resolves: [OD-D552]
+reviews: [{round: 1, role: review, commit: koine@325bbc34, verdict: pass, sha256: ba405bb3313153561c16ff5bf735ecf57a235dcc94b688b0a5929cef3817df5c}]
 ---
 
 # 计划变更记录：krepi 所挂条目的相对位置加“浮动”“待定”（OD-D552）
@@ -54,4 +55,4 @@ resolves: [OD-D552]
 
 ## 审查
 
-复核 1：〔待派〕。
+- 复核 1（未参与编写）看 koine@`325bbc34`：可合并（高 0、中 0、低 2）；报告 `doc-governance-2026-11-17/koine-03/rel-pos/rev1/report.md`（SHA-256 `ba405bb3313153561c16ff5bf735ecf57a235dcc94b688b0a5929cef3817df5c`）。项目会话照低 1 改 PR 正文；低 2（状态页一行补“并处置 koine#1266 登的那条发现”）不改：“后续”一节已写。
