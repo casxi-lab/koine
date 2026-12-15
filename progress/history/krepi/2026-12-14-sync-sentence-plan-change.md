@@ -73,7 +73,7 @@ reviews: [{round: 1, role: review, commit: koine@486a7742, verdict: changes, sha
   - 目标全集 0.2「证明门的预算、复用与进展登记」写的库模型差分只有 Vec、Box、num-bigint（`koine@6d86f459:plans/krepi-target-v0.2.md:53`、`koine@6d86f459:plans/krepi-target-scope.md:745`）；加 num-rational 会改这个条目的交付物，所以是中级（TS-08）。
   - kalyx 0.3 不等它：受影响的部分经 kalyx 负责人登号的决定确认后记 OPEN，承接 kalyx 0.4（`koine@6d86f459:plans/kalyx-0.3.md:205`）。
   - 去向：krepi 0.2 实例化时，与该条目的库模型差分一起定是否加 num-rational；0.1 不改。
-- （低）koine#1268（OD-D552，未合并）把所挂条目的相对位置由三个词扩为五个（加“浮动”“待定”），krepi 仍只列三个词的两处（`koine@6d86f459:plans/krepi-target-codes.md:542`、`koine@6d86f459:docs/research/krepi-target-foundations.md:78`）由 krepi 自定；代码页那一节冻结到 `koine/0.3/C00/T04` 批 3 的合并告知，所以去向是 koine#1268 与批 3 都合并之后、下一份改 krepi 代码页的改动，研究页一并。
+- （低）koine#1268（OD-D552）在本记录的基线之后合并（`koine@b4c11d82`），把所挂条目的相对位置由三个词扩为五个（加“浮动”“待定”）；krepi 仍只列三个词的两处（`koine@6d86f459:plans/krepi-target-codes.md:542`、`koine@6d86f459:docs/research/krepi-target-foundations.md:78`）由 krepi 自定。代码页那一节冻结到 `koine/0.3/C00/T04` 批 3 的合并告知，所以去向是批 3 合并之后、下一份改 krepi 代码页的改动，研究页一并。
 
 ## 核对
 
