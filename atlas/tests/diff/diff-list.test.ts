@@ -16,6 +16,7 @@ import {
   type DiffRow,
 } from '../../extractor/diff-list.ts';
 import { parseRecord, type ParsedRecord } from '../../extractor/sources/records.ts';
+import { UNMIGRATED_PAGES } from '../../extractor/spec-gate.ts';
 import type { Doc, Edge, Entity, Finding, Project, ScopeItem, Task, Version } from '../../shared/model.ts';
 
 const SHA = '0'.repeat(40);
@@ -242,12 +243,14 @@ describe('plans (no 82: S02\'s columns of the current stages\' plans and the pro
   });
 });
 
-describe('the target scope (no 82: the three cells; the part names of pages not migrated)', () => {
-  // The code's page is one still in UNMIGRATED_PAGES: plans/krepi-target-codes.md left it in koine/0.3/C00/T04 batch 3.
+describe('the target scope (no 82: the three cells; part names once every page is migrated)', () => {
+  // No page is left in UNMIGRATED_PAGES since koine/0.3/C00/T04 batch 4 (the code's page here, plans/krepi-target-v0.2.md,
+  // left it then, as plans/krepi-target-codes.md did in batch 3): a part name holding 「名称」 of an entry is the part's
+  // name on every page and gives no row 拆分（部分名）; the branch for a page not migrated is no longer reached.
   const item = (id: string, more: Partial<ScopeItem>) => ({ id, kind: 'scope-item', name: id.split(':')[2], prerequisites: [], src: { repo: 'casxi-build', path: 'plans/krepi-target-v0.2.md', line: 22 }, ...more }) as unknown as ScopeItem;
   const v = (n: string) => ({ kind: 'version' as const, text: n, versions: [`krepi@${n}`] });
 
-  it('old fields against cells; a part name holding 「名称」 of an entry on a page not migrated is a', () => {
+  it('old fields against cells; a part name holding 「名称」 of an entry gives no row now that no page is left unmigrated', () => {
     const entry = item('scope:krepi:线程、等待、上调与用户拷贝', { project: 'krepi', src: { repo: 'casxi-build', path: 'plans/krepi-target-v0.2.md', sha: SHA, line: 30 } });
     const code = item('scope:krepi:KO08', {
       project: 'krepi', level: 'code', items: [entry.id], versions: ['krepi@0.2', 'krepi@0.7'],
@@ -260,14 +263,14 @@ describe('the target scope (no 82: the three cells; the part names of pages not 
     const kyto = item('scope:kyto:S01', { project: 'kyto', level: undefined, code: 'S01', src: { repo: 'casxi-build', path: 'plans/kyto-target-scope.md', sha: SHA, line: 136 },
       cells: { landing: [{ items: [{ kind: 'version', text: '0.1', versions: ['kyto@0.1'] }], versions: ['kyto@0.1'], instantiatedAs: ['kyto/0.1/E00/T00'] }], versions: ['kyto@0.1'] } });
     const rows = scopeRows([entry, code, kyto]);
+    expect(UNMIGRATED_PAGES.size).toBe(0);
     expect(rows.map(r => [r.subject, r.field, r.inferred, r.value, r.class, r.task])).toEqual([
       ['scope:krepi:KO08', '所挂条目', [entry.id], undefined, 'a', 'koine/0.3/C00/T04'],
-      ['scope:krepi:KO08', '拆分（部分名）', [entry.id], undefined, 'a', 'koine/0.3/C00/T04'],
       ['scope:kyto:S01', '版本', [], ['kyto@0.1'], 'b', 'koine/0.3/C00/T02'],
       ['scope:kyto:S01', '实例化编号', [], ['kyto/0.1/E00/T00'], 'b', 'koine/0.3/C00/T02'],
     ]);
-    expect(rows[1].note).toContain('the page is not migrated yet (UNMIGRATED_PAGES)');
-    // Once the page is migrated (as plans/krepi-target-codes.md is since koine/0.3/C00/T04 batch 3) the part name is the part's name: no row.
+    expect(rows.filter(r => (r.note ?? '').includes('UNMIGRATED_PAGES'))).toEqual([]);
+    // The same on the code catalogue page (migrated in koine/0.3/C00/T04 batch 3).
     expect(scopeRows([entry, { ...code, src: { repo: 'casxi-build', path: 'plans/krepi-target-codes.md', sha: SHA, line: 22 } }]).map(r => r.field)).toEqual(['所挂条目']);
   });
 });
