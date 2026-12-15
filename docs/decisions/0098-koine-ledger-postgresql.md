@@ -7,7 +7,7 @@ relations:
   - {type: revises, adr: ADR-0076, part: "决策 4 的“位置”一条、决策 9 中卷持有权威数据与第二道备份的两句、决策 25 中的“atlas 卷的备份核对”、决策 27 对 ADR-0042 决策 18 的补充与“不采纳的方案”中的“Postgres（pg-shared）”"}
   - {type: supplements, adr: ADR-0042, part: "决策 18"}
   - {type: consistent-with, adr: ADR-0072, part: "决策 14"}
-concludes: [OD-D557, OD-D558, OD-D559, OD-D560]
+concludes: [OD-D557, OD-D558, OD-D559, OD-D560, OD-D562, OD-D563]
 basis: [progress/history/koine/2026-12-15-a05-t05-plan-change.md]
 ---
 
@@ -23,6 +23,7 @@ basis: [progress/history/koine/2026-12-15-a05-t05-plan-change.md]
   3. OD-D560（`art:owner-answers-koine-20261215T1036Z.json`，SHA-256 `09dae0505ce727a1ee5354293ff79e8a4cbdee59f69e0d7481fb1da176b79a67`，`answered_before` 10:37:00Z）：负责人叫停新建存储类，问为什么用 sqlite 而不用 homelab 现成的 postgresql、postgresql 为什么要出站；项目会话答（文件的 `context`）：ADR-0076 决策 4 定 sqlite3 于 atlas Pod，备选“Postgres（pg-shared）”因“多一个数据库驱动与出站策略”被否，当时没有比较写入性能与备份；“出站”指 atlas 命名空间 `default-deny` 下 Pod 的 egress，连同集群 databases 命名空间的 pg-shared 要 atlas 一侧两条 egress、pg-shared 一侧一条 ingress 与 PGO 的库和用户，同 forgejo、paperless、self-website。负责人随后说：“我同意改为 postgresql，做计划变更，然后做新的 atlas PR，影子期不重算，完成后按原定计划切换”。文件的读法四条：存储改为 pg-shared；先计划变更、再新的 atlas PR；影子期照原定 2026-12-15T12:15:48Z 已满、不重新起算；完成后照原定计划（`koine/0.3/C01/T00` 批 2）切换。它取代 OD-D557–OD-D559。
   4. 实测（`art:c01-t00/ext37-47/run-47/`）：50 万 1 条事件的分支，在 atlas 卷（Longhorn `standard-rwo`，3 副本 HDD，v1 引擎）上的第二个服务进程中重建，10:05:16Z 起，`real` 2,000.59 秒（`out/s7/rebuild.err`，SHA-256 `fd83cf2fcf3336ef62b424919c1ef27b8150819a1dc914e77c950ce7290495c6`），重建前后投影摘要相同（`out/s7/rebuild.json`，SHA-256 `963851cfc7404ed151957bec8b37cdf513b2b19c710c530b7d8e37800f1ae485`）；每分钟一行的读数中写入由约 318 降到 140–230 事件/秒，服务端 CPU 0.05–0.25 核（`out/s7/progress.log`，SHA-256 `5ad148bc9fa3aa94c7fe74b40d5d0e7aeb61ffe989cd2a9a26ae71eb182a02ef`）。同一样本在 Mac 回环上 `rebuildMs` 258,164（`bench/bench.json`，SHA-256 `6545d8bfc733da7c3c0c860d81af7272446684c6329bfc9682a0b3f15610cd75`）。
   5. 读数（只读）：homelab main `6d8e22e2` 的 `infrastructure/databases/pg-shared/postgrescluster.yaml`：PGO，PostgreSQL 17，3 副本，`synchronous_mode_strict`、`synchronous_commit: on`，数据在 `postgresql-local-nvme`；pgBackRest 两个仓库，repo1 在 NAS、repo2 在 GCS，各保留 14 天；租户 forgejo、paperless、self-website 各为 PGO 的一个用户与库（`CONNECTION LIMIT`，合计 80，`max_connections` 100），客户端 `hostssl` 与 scram-sha-256；同目录 `network-policy.yaml` 逐个租户放行 5432。`apps/home/atlas/network-policy.yaml` 只放两条 ingress，注释写 “The server makes no outbound connection at all”。homelab-build main `a68fd43a` 的 `docs/en/workstreams/postgresql/04-backup-recovery.md`：异地 RPO 的目标不超过 10 分钟，库的 RTO 候选为 20 GiB 以内 120 分钟。
+  6. OD-D561–OD-D564（`art:owner-answers-koine-20261215T1701Z.json`，SHA-256 `8491e56e43ab87a152ab462d8eb62c28ccd531cdbaca2f05a4c571fbd32b77da`，`answered_before` 17:01:47Z）：写作之后项目会话以问题工具问四题，都选推荐项：OD-D562（第 2 题）本地与 CI 只用 PostgreSQL、缺时报错（另两项为“另留 SQLite 作本地后端”“只用 PostgreSQL，缺时跳过”），即决策 6；OD-D563（第 3 题）迁移用现有的重建、两次核对（另两项为“一次性搬运工具”“两者都做”），即决策 7；OD-D561（第 1 题，台账专有的止损第 (1) 条计入新任务、超过 24 个）与 OD-D564（第 4 题，`koine/0.3/C01/T00` 批 2 的切换演练查出的维护记录可达）改计划与规则，记入计划变更记录，与本 ADR 无关。
 - 关系：
   - **修订 [ADR-0076](0076-koine-ledger-task-board.md) 决策 4 的“位置”一条、决策 9 中卷持有权威数据与第二道备份的两句、决策 25 中的“atlas 卷的备份核对”、决策 27 中的补充一项（见下一条），与“不采纳的方案”中的“Postgres（pg-shared）”**（逐条见决策 13）。正文不改，注记随本 PR 加在 ADR-0076 页首。
   - **补充 [ADR-0042](0042-document-metadata.md) 决策 18。** 台账的权威数据在 pg-shared 的台账库中（决策 1、8），ADR-0076 决策 27 中“atlas 卷从此持有权威数据”的补充随上一条改写；不要求注记。
@@ -46,8 +47,8 @@ basis: [progress/history/koine/2026-12-15-a05-t05-plan-change.md]
 3. **库不可达时（设计定）。** 台账的路径答 `503`，页面与数据包照常，服务端重连；启动时连不上或库里没有事件表都不建新链，同 `--ledger-init` 的现行规则。台账代理照“homelab 不可达”入队（ADR-0076 后果一节）。
 4. **连接与凭据（设计定，照现有租户的做法，依据 5）。** `hostssl`、scram-sha-256，TLS 校验服务端证书与主机名，CA 用 pg-shared 给客户端的 CA；用户名、口令与 CA 由挂载的文件读，不进命令行、环境变量与日志；连接上限在 pg-shared 的分配之内，数值由 homelab-build 定。
 5. **驱动与锁定（规则推出：koine 交付计划“工具的写法”、ADR-0072 决策 14；所选的包为设计定）。** 服务端不再只用 Python 标准库：PostgreSQL 驱动用精确锁定、带哈希的现成包，镜像与 CI 以 `--require-hashes` 装同一个锁定文件，不手写协议；推荐 psycopg 3 的二进制 wheel〔待负责人认可〕；推送程序仍只用标准库，台账代理不变。
-6. **本地与 CI（设计定，推荐项；选项与代价见计划变更记录）。** PostgreSQL 是唯一的存储，不另留 SQLite 后端：Python 主机测试、`ledger:bench` 与 `atlas/ledger/local-server.ts` 经连接串用一个临时的 PostgreSQL；CI 的作业 `check` 与 `atlas-image.yml` 用按摘要钉住的 PostgreSQL 17 service 容器；Mac 上在临时目录起一个只听 Unix socket 的本机实例；缺 PostgreSQL 时报用法错误，不跳过测试。
-7. **迁移（设计定，推荐项；选项与代价见计划变更记录）。** 用现有的重建（台账代理旁的 `ledger-rebuild.mjs`，`atlas/deploy/README.md` 的 Rebuilding the ledger 一节）从 `ledger` 分支与台账代理的镜像把事件写进新库，seq 与 hash 不变：迁移之前对旧服务 `--check` 为 `same`，迁移之后对新服务 `--check` 为 `same`，链头与投影摘要相同；旧的 sqlite3 文件留作证据；不另写一次性的搬运工具。
+6. **本地与 CI（负责人已定，OD-D562，依据 6）。** PostgreSQL 是唯一的存储，不另留 SQLite 后端：Python 主机测试、`ledger:bench` 与 `atlas/ledger/local-server.ts` 经连接串用一个临时的 PostgreSQL；CI 的作业 `check` 与 `atlas-image.yml` 用按摘要钉住的 PostgreSQL 17 service 容器；Mac 上在临时目录起一个只听 Unix socket 的本机实例；缺 PostgreSQL 时报用法错误，不跳过测试。
+7. **迁移（负责人已定，OD-D563，依据 6）。** 用现有的重建（台账代理旁的 `ledger-rebuild.mjs`，`atlas/deploy/README.md` 的 Rebuilding the ledger 一节）从 `ledger` 分支与台账代理的镜像把事件写进新库，seq 与 hash 不变：迁移之前对旧服务 `--check` 为 `same`，迁移之后对新服务 `--check` 为 `same`，链头与投影摘要相同；旧的 sqlite3 文件留作证据；不另写一次性的搬运工具。
 
 ### 备份、恢复目标与部署
 
@@ -71,15 +72,15 @@ basis: [progress/history/koine/2026-12-15-a05-t05-plan-change.md]
 
 - **新建 `atlas-local-nvme` 存储类、停服原样拷贝、第二道只留 `ledger` 分支、批 2 等新卷上的演练（OD-D557–OD-D559 所选，依据 2）。** 负责人随即改为 PostgreSQL（依据 3）；四题的其他选项（用现有的 `local-path-nvme` 或 `postgresql-local-nvme`、从 `ledger` 分支重建、另加每晚备份到 NAS、换完存储类就合并）同样不取。
 - **留在 Longhorn 卷上，只把重建模式改为一个请求一个事务（DD-216 的建议）。** 负责人定换存储；一个请求一个事务在 PostgreSQL 上照做（决策 2）。
-- **保留 SQLite 作本地与测试的后端（设计定的另一项）。** 要两套存储层与一套双后端的契约测试，生产路径的锁、事务与重连只在 CI 的一半里测到；只省掉本地装 PostgreSQL。
-- **PostgreSQL 为唯一存储，但本机没有时跳过测试（设计定的另一项）。** 本地的检查会静默少测，与 CI 的作业 `check` 不再是同一组结果（[CONTRIBUTING.md](../../CONTRIBUTING.md#提交前检查)）。
-- **一次性的搬运工具，或搬运与重建两者（迁移的另两项）。** 搬运要新写、新测一个只用一次的工具；重建已有、经测（A05/T00 D5）并带核对，正是 RTO 的路径。
+- **保留 SQLite 作本地与测试的后端（OD-D562 的另一项）。** 要两套存储层与一套双后端的契约测试，生产路径的锁、事务与重连只在 CI 的一半里测到；只省掉本地装 PostgreSQL。
+- **PostgreSQL 为唯一存储，但本机没有时跳过测试（OD-D562 的另一项）。** 本地的检查会静默少测，与 CI 的作业 `check` 不再是同一组结果（[CONTRIBUTING.md](../../CONTRIBUTING.md#提交前检查)）。
+- **一次性的搬运工具，或搬运与重建两者（OD-D563 的另两项）。** 搬运要新写、新测一个只用一次的工具；重建已有、经测（A05/T00 D5）并带核对，正是 RTO 的路径。
 - **pg8000（纯 Python）、psycopg2 的二进制包、手写协议（驱动的另三项）。** pg8000 可行（纯 Python，少一个原生扩展），留作备选；psycopg2 的新功能已停在维护状态，新代码用它的后继 psycopg 3；手写协议违反“工具的写法”。
 - **为台账另起一个 PostgreSQL。** 多一套高可用、备份与升级要维护；pg-shared 已承载三个租户。
 
 ## 未改变的事项
 
-- ADR-0076 的其余决策：事件与投影的形状、三种模式、守卫只在 `atlas/shared`、服务端只核对形式且不验签（驱动不是加密依赖，“服务端验签”照旧不采纳）、台账代理是唯一的写入口、`ledger` 分支与导出、以 `ledger` 分支为准的对账与重建、RPO 与 RTO 的数值、切换次序与切换演练、台账专有的止损（第 (1) 条计不计入新任务由负责人定，见计划变更记录）。
+- ADR-0076 的其余决策：事件与投影的形状、三种模式、守卫只在 `atlas/shared`、服务端只核对形式且不验签（驱动不是加密依赖，“服务端验签”照旧不采纳）、台账代理是唯一的写入口、`ledger` 分支与导出、以 `ledger` 分支为准的对账与重建、RPO 与 RTO 的数值、切换次序与切换演练、台账专有的止损（第 (1) 条计入新任务、超过 24 个，OD-D561，见计划变更记录）。
 - `koine/0.3/C01/T00` 的判据与分母，其他四个项目的切换任务与它们的前提（`koine/0.3/A05/T04`）。
 - 台账代理与 `atlas/shared`：`koine/0.3/A05/T05` 不改它们与投影的代码时，台账代理不为它重装（部署事项 1 的读法，由该任务的 PR 写明）。
 - 规则页不写存储：[文档元数据](../governance/metadata.md#台账) 的“台账”一节与 [跟踪约定](../governance/tracking.md#台账生效表) 只有列实施任务的两处，随 `koine/0.3/A05/T05` 的 PR 加它。
@@ -103,6 +104,6 @@ basis: [progress/history/koine/2026-12-15-a05-t05-plan-change.md]
 
 ## 执行与证据
 
-- **同一 PR。** 本 ADR、ADR-0076 页首的注记、[0.3 阶段计划](../../plans/koine-0.3.md)（新任务行、前提表、推进队列、依赖图与计数、预算、止损）、[koine 交付计划](../../plans/koine.md) 与 [目标全集](../../plans/koine-target-scope.md) 的计数与存储的说法、[0.3 阶段状态](../../progress/projects/koine-0.3.md)（任务行、“下一步”、已决定 OD-D557–OD-D560、DD-216）、[计划变更记录](../../progress/history/koine/2026-12-15-a05-t05-plan-change.md) 与 `progress/data/koine-0.3/` 中的附表。只记录负责人的决定，按 TS-03 不计入任何预算；不开工任何任务，不授予任何 PASS。
+- **同一 PR。** 本 ADR、ADR-0076 页首的注记、[0.3 阶段计划](../../plans/koine-0.3.md)（新任务行、前提表、推进队列、依赖图与计数、预算、止损）、[koine 交付计划](../../plans/koine.md) 与 [目标全集](../../plans/koine-target-scope.md) 的计数与存储的说法、[0.3 阶段状态](../../progress/projects/koine-0.3.md)（任务行、“下一步”、已决定 OD-D557–OD-D564、DD-216）、[计划变更记录](../../progress/history/koine/2026-12-15-a05-t05-plan-change.md) 与 `progress/data/koine-0.3/` 中的附表；同一 PR 另按 OD-D564 新建 `koine/0.3/A04/T03`、登记 DD-369–DD-374（`koine/0.3/C01/T00` 批 2 的切换演练查出的缺口，与本 ADR 无关，见计划变更记录）。只记录负责人的决定，按 TS-03 不计入任何预算；不开工任何任务，不授予任何 PASS。
 - **合并之前。** 重查编号；1 名未参与编写的代理审查，改正时加 1 名核对；设计定的各处经负责人认可；本 PR 改共享页面，开 PR 时告知各项目会话，合并前再告知；经负责人批准后合并。
 - **合并之后。** `koine/0.3/A05/T05` 照推进队列开工；homelab 侧的事项照决策 9 在 homelab-build 中经负责人批准办理；迁移与演练在该任务合并、镜像重钉之后做，结果写进 `koine/0.3/C01/T00` 批 2 的记录。
