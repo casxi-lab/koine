@@ -1,0 +1,1224 @@
+list	no	criterion	subject	field	class	disposition	written	location	note
+difflist	1	D2	progress/history/krepi/2026-11-03-f00-t00-close.md	budget_used	b	none	-	progress/history/krepi/2026-11-03-f00-t00-close.md:10	批 1 不动；基点上相同，head 上相同
+difflist	2	D2	progress/history/krepi/2026-11-03-f00-t00-start.md	criteria_checked	a	backfill	-	-	批 1 回填；基点上不再列出，head 上不再列出
+difflist	3	D2	progress/history/krepi/2026-11-03-layout-tiers-checkpoints.md	kind	b	none	-	progress/history/krepi/2026-11-03-layout-tiers-checkpoints.md:2	批 1 不动；基点上相同，head 上相同
+difflist	4	D2	progress/history/krepi/2026-11-03-layout-tiers-checkpoints.md	prs	b	none	-	progress/history/krepi/2026-11-03-layout-tiers-checkpoints.md:7	批 1 不动；基点上只移行，head 上只移行
+difflist	5	D2	progress/history/krepi/2026-11-03-layout-tiers-checkpoints.md	baseline	a	backfill	-	-	批 1 回填；基点上不再列出，head 上不再列出
+difflist	6	D2	progress/history/krepi/2026-11-03-plan-change.md	baseline	a	backfill	-	-	批 1 回填；基点上不再列出，head 上不再列出
+difflist	7	D2	progress/history/krepi/2026-11-03-refoundation.md	baseline	b	none	-	progress/history/krepi/2026-11-03-refoundation.md:6	批 1 不动；基点上相同，head 上相同
+difflist	8	D2	progress/history/krepi/2026-11-04-f00-t01-close.md	budget_used	b	none	-	progress/history/krepi/2026-11-04-f00-t01-close.md:11	批 1 不动；基点上相同，head 上相同
+difflist	9	D2	progress/history/krepi/2026-11-04-f00-t07-close.md	prs	b	none	-	progress/history/krepi/2026-11-04-f00-t07-close.md:9	批 1 不动；基点上相同，head 上相同
+difflist	10	D2	progress/history/krepi/2026-11-04-f00-t07-close.md	budget_used	b	none	-	progress/history/krepi/2026-11-04-f00-t07-close.md:9	批 1 不动；基点上相同，head 上相同
+difflist	11	D2	progress/history/krepi/2026-11-04-f01-architecture-rules.md	task	a	dd	-	progress/history/krepi/2026-11-04-f01-architecture-rules.md:5	批 1 登 DD（DD-347）；基点上相同，head 上相同
+difflist	12	D2	progress/history/krepi/2026-11-04-f01-t00-start.md	artifacts	b	none	-	progress/history/krepi/2026-11-04-f01-t00-start.md:6	批 1 不动；基点上相同，head 上相同
+difflist	13	D2	progress/history/krepi/2026-11-04-f01-t01-start.md	artifacts	b	none	-	progress/history/krepi/2026-11-04-f01-t01-start.md:6	批 1 不动；基点上相同，head 上相同
+difflist	14	D2	progress/history/krepi/2026-11-04-f01-t06-start.md	artifacts	b	none	-	progress/history/krepi/2026-11-04-f01-t06-start.md:6	批 1 不动；基点上相同，head 上相同
+difflist	15	D2	progress/history/krepi/2026-11-04-f01-t06-start.md	adrs	b	none	-	progress/history/krepi/2026-11-04-f01-t06-start.md:6	批 1 不动；基点上相同，head 上相同
+difflist	16	D2	progress/history/krepi/2026-11-05-f00-t02-close.md	budget_used	b	none	-	progress/history/krepi/2026-11-05-f00-t02-close.md:12	批 1 不动；基点上相同，head 上相同
+difflist	17	D2	progress/history/krepi/2026-11-05-f00-t03-batch1.md	criteria_progress	c	header-right	-	progress/history/krepi/2026-11-05-f00-t03-batch1.md:7	批 1 判头对；基点上相同，head 上相同
+difflist	18	D2	progress/history/krepi/2026-11-05-f00-t03-start.md	denominators	c	header-right	-	progress/history/krepi/2026-11-05-f00-t03-start.md:6	批 1 判头对；基点上相同，head 上相同
+difflist	19	D2	progress/history/krepi/2026-11-05-f01-decisions.md	kind	b	none	-	progress/history/krepi/2026-11-05-f01-decisions.md:2	批 1 不动；基点上相同，head 上相同
+difflist	20	D2	progress/history/krepi/2026-11-05-f01-decisions.md	task	a	dd	-	progress/history/krepi/2026-11-05-f01-decisions.md:9	批 1 登 DD（DD-347）；基点上只移行，head 上只移行
+difflist	21	D2	progress/history/krepi/2026-11-05-f01-decisions.md	criteria_others	a	backfill	-	-	批 1 回填；基点上不再列出，head 上不再列出
+difflist	22	D2	progress/history/krepi/2026-11-05-f01-decisions.md	prs	b	none	-	progress/history/krepi/2026-11-05-f01-decisions.md:9	批 1 不动；基点上只移行，head 上只移行
+difflist	23	D2	progress/history/krepi/2026-11-05-f01-t00-batch1.md	prs	b	none	-	progress/history/krepi/2026-11-05-f01-t00-batch1.md:9	批 1 不动；基点上相同，head 上相同
+difflist	24	D2	progress/history/krepi/2026-11-05-f01-t00-close.md	budget_used	b	none	-	progress/history/krepi/2026-11-05-f01-t00-close.md:11	批 1 不动；基点上相同，head 上相同
+difflist	25	D2	progress/history/krepi/2026-11-05-f01-t00-security-page.md	task	a	backfill	-	-	批 1 回填；基点上不再列出，head 上不再列出
+difflist	26	D2	progress/history/krepi/2026-11-05-f01-t01-batch1.md	prs	b	none	-	progress/history/krepi/2026-11-05-f01-t01-batch1.md:9	批 1 不动；基点上相同，head 上相同
+difflist	27	D2	progress/history/krepi/2026-11-05-f01-t01-close.md	budget_used	b	none	-	progress/history/krepi/2026-11-05-f01-t01-close.md:11	批 1 不动；基点上相同，head 上相同
+difflist	28	D2	progress/history/krepi/2026-11-05-f01-t06-batch1.md	prs	b	none	-	progress/history/krepi/2026-11-05-f01-t06-batch1.md:9	批 1 不动；基点上相同，head 上相同
+difflist	29	D2	progress/history/krepi/2026-11-05-f01-t06-close.md	budget_used	b	none	-	progress/history/krepi/2026-11-05-f01-t06-close.md:11	批 1 不动；基点上相同，head 上相同
+difflist	30	D2	progress/history/krepi/2026-11-05-proof-gate-plan-change.md	prs	b	none	-	progress/history/krepi/2026-11-05-proof-gate-plan-change.md:8	批 1 不动；基点上只移行，head 上只移行
+difflist	31	D2	progress/history/krepi/2026-11-05-proof-gate-plan-change.md	baseline	a	backfill	-	progress/history/krepi/2026-11-05-proof-gate-plan-change.md:5	批 1 回填；基点上值或说明变了，head 上值或说明变了
+difflist	32	D2	progress/history/krepi/2026-11-05-v00-t00-start.md	denominators	c	header-right	-	progress/history/krepi/2026-11-05-v00-t00-start.md:8	批 1 判头对；基点上相同，head 上相同
+difflist	33	D2	progress/history/krepi/2026-11-06-f00-t03-batch2.md	criteria_progress	c	header-right	-	progress/history/krepi/2026-11-06-f00-t03-batch2.md:7	批 1 判头对；基点上相同，head 上相同
+difflist	34	D2	progress/history/krepi/2026-11-06-f00-t03-close.md	budget_used	b	none	-	progress/history/krepi/2026-11-06-f00-t03-close.md:11	批 1 不动；基点上相同，head 上相同
+difflist	35	D2	progress/history/krepi/2026-11-07-v00-t00-close.md	findings	b	none	-	progress/history/krepi/2026-11-07-v00-t00-close.md:12	批 1 不动；基点上相同，head 上相同
+difflist	36	D2	progress/history/krepi/2026-11-07-v00-t00-close.md	budget_used	b	none	-	progress/history/krepi/2026-11-07-v00-t00-close.md:12	批 1 不动；基点上相同，head 上相同
+difflist	37	D2	progress/history/krepi/2026-11-07-v00-t09-start.md	denominators	c	header-right	-	progress/history/krepi/2026-11-07-v00-t09-start.md:8	批 1 判头对；基点上相同，head 上相同
+difflist	38	D2	progress/history/krepi/2026-11-08-f00-t06-batch1.md	criteria_progress	b	none	-	progress/history/krepi/2026-11-08-f00-t06-batch1.md:11	批 1 不动；基点上相同，head 上相同
+difflist	39	D2	progress/history/krepi/2026-11-08-f00-t06-start.md	prs	b	none	-	progress/history/krepi/2026-11-08-f00-t06-start.md:7	批 1 不动；基点上相同，head 上相同
+difflist	40	D2	progress/history/krepi/2026-11-08-f00-t06-start.md	denominators	b	none	-	progress/history/krepi/2026-11-08-f00-t06-start.md:7	批 1 不动；基点上相同，head 上相同
+difflist	41	D2	progress/history/krepi/2026-11-08-f01-t02-batch1.md	prs	b	none	-	progress/history/krepi/2026-11-08-f01-t02-batch1.md:9	批 1 不动；基点上只移行，head 上只移行
+difflist	42	D2	progress/history/krepi/2026-11-08-f01-t02-batch1.md	baseline	a	backfill	-	-	批 1 回填；基点上不再列出，head 上不再列出
+difflist	43	D2	progress/history/krepi/2026-11-08-f01-t02-start.md	prs	b	none	-	progress/history/krepi/2026-11-08-f01-t02-start.md:8	批 1 不动；基点上相同，head 上相同
+difflist	44	D2	progress/history/krepi/2026-11-08-f01-t02-start.md	artifacts	b	none	-	progress/history/krepi/2026-11-08-f01-t02-start.md:8	批 1 不动；基点上相同，head 上相同
+difflist	45	D2	progress/history/krepi/2026-11-08-f01-t02-start.md	resolves	b	none	-	progress/history/krepi/2026-11-08-f01-t02-start.md:8	批 1 不动；基点上相同，head 上相同
+difflist	46	D2	progress/history/krepi/2026-11-08-f01-t02-start.md	denominators	c	header-right	-	progress/history/krepi/2026-11-08-f01-t02-start.md:7	批 1 判头对；基点上相同，head 上相同
+difflist	47	D2	progress/history/krepi/2026-11-08-f02-t00-batch1.md	criteria_progress	c	header-right	-	progress/history/krepi/2026-11-08-f02-t00-batch1.md:7	批 1 判头对；基点上相同，head 上相同
+difflist	48	D2	progress/history/krepi/2026-11-08-f02-t00-batch1.md	findings	b	none	-	progress/history/krepi/2026-11-08-f02-t00-batch1.md:12	批 1 不动；基点上相同，head 上相同
+difflist	49	D2	progress/history/krepi/2026-11-08-f02-t00-start.md	prs	b	none	-	progress/history/krepi/2026-11-08-f02-t00-start.md:8	批 1 不动；基点上相同，head 上相同
+difflist	50	D2	progress/history/krepi/2026-11-08-f02-t00-start.md	artifacts	b	none	-	progress/history/krepi/2026-11-08-f02-t00-start.md:8	批 1 不动；基点上相同，head 上相同
+difflist	51	D2	progress/history/krepi/2026-11-08-f02-t00-start.md	resolves	b	none	-	progress/history/krepi/2026-11-08-f02-t00-start.md:8	批 1 不动；基点上相同，head 上相同
+difflist	52	D2	progress/history/krepi/2026-11-08-f02-t00-start.md	denominators	c	header-right	-	progress/history/krepi/2026-11-08-f02-t00-start.md:7	批 1 判头对；基点上相同，head 上相同
+difflist	53	D2	progress/history/krepi/2026-11-08-plan-change.md	prs	b	none	-	progress/history/krepi/2026-11-08-plan-change.md:8	批 1 不动；基点上只移行，head 上只移行
+difflist	54	D2	progress/history/krepi/2026-11-08-plan-change.md	baseline	a	backfill	-	-	批 1 回填；基点上不再列出，head 上不再列出
+difflist	55	D2	progress/history/krepi/2026-11-08-v00-t09-batch2.md	date	c	header-right	-	progress/history/krepi/2026-11-08-v00-t09-batch2.md:3	批 1 判头对；基点上相同，head 上相同
+difflist	56	D2	progress/history/krepi/2026-11-08-v00-t09-batch2.md	criteria_progress	b	none	-	progress/history/krepi/2026-11-08-v00-t09-batch2.md:10	批 1 不动；基点上相同，head 上相同
+difflist	57	D2	progress/history/krepi/2026-11-08-v00-t09-close.md	budget_used	b	none	-	progress/history/krepi/2026-11-08-v00-t09-close.md:12	批 1 不动；基点上相同，head 上相同
+difflist	58	D2	progress/history/krepi/2026-11-09-f00-t06-batch2.md	criteria_progress	b	none	-	progress/history/krepi/2026-11-09-f00-t06-batch2.md:11	批 1 不动；基点上相同，head 上相同
+difflist	59	D2	progress/history/krepi/2026-11-09-f00-t06-batch3.md	criteria_progress	b	none	-	progress/history/krepi/2026-11-09-f00-t06-batch3.md:11	批 1 不动；基点上相同，head 上相同
+difflist	60	D2	progress/history/krepi/2026-11-09-f00-t06-close.md	budget_used	b	none	-	progress/history/krepi/2026-11-09-f00-t06-close.md:12	批 1 不动；基点上相同，head 上相同
+difflist	61	D2	progress/history/krepi/2026-11-09-f00-t08-batch1.md	prs	b	none	-	progress/history/krepi/2026-11-09-f00-t08-batch1.md:7	批 1 不动；基点上相同，head 上相同
+difflist	62	D2	progress/history/krepi/2026-11-09-f00-t08-start.md	resolves	b	none	-	progress/history/krepi/2026-11-09-f00-t08-start.md:7	批 1 不动；基点上相同，head 上相同
+difflist	63	D2	progress/history/krepi/2026-11-09-f00-t08-start.md	denominators	b	none	-	progress/history/krepi/2026-11-09-f00-t08-start.md:7	批 1 不动；基点上相同，head 上相同
+difflist	64	D2	progress/history/krepi/2026-11-09-f01-t02-batch2.md	prs	b	none	-	progress/history/krepi/2026-11-09-f01-t02-batch2.md:10	批 1 不动；基点上只移行，head 上只移行
+difflist	65	D2	progress/history/krepi/2026-11-09-f01-t02-batch2.md	baseline	a	backfill	-	-	批 1 回填；基点上不再列出，head 上不再列出
+difflist	66	D2	progress/history/krepi/2026-11-09-f01-t02-close.md	budget_used	b	none	-	progress/history/krepi/2026-11-09-f01-t02-close.md:11	批 1 不动；基点上相同，head 上相同
+difflist	67	D2	progress/history/krepi/2026-11-09-f01-t02-decisions.md	prs	b	none	-	progress/history/krepi/2026-11-09-f01-t02-decisions.md:11	批 1 不动；基点上只移行，head 上只移行
+difflist	68	D2	progress/history/krepi/2026-11-09-f01-t02-decisions.md	baseline	a	backfill	-	-	批 1 回填；基点上不再列出，head 上不再列出
+difflist	69	D2	progress/history/krepi/2026-11-09-f01-t03-batch1.md	prs	b	none	-	progress/history/krepi/2026-11-09-f01-t03-batch1.md:10	批 1 不动；基点上只移行，head 上只移行
+difflist	70	D2	progress/history/krepi/2026-11-09-f01-t03-batch1.md	baseline	a	backfill	-	-	批 1 回填；基点上不再列出，head 上不再列出
+difflist	71	D2	progress/history/krepi/2026-11-09-f01-t03-batch2.md	prs	b	none	-	progress/history/krepi/2026-11-09-f01-t03-batch2.md:10	批 1 不动；基点上只移行，head 上只移行
+difflist	72	D2	progress/history/krepi/2026-11-09-f01-t03-batch2.md	baseline	a	backfill	-	-	批 1 回填；基点上不再列出，head 上不再列出
+difflist	73	D2	progress/history/krepi/2026-11-09-f01-t03-decisions.md	prs	b	none	-	progress/history/krepi/2026-11-09-f01-t03-decisions.md:11	批 1 不动；基点上只移行，head 上只移行
+difflist	74	D2	progress/history/krepi/2026-11-09-f01-t03-decisions.md	baseline	a	backfill	-	-	批 1 回填；基点上不再列出，head 上不再列出
+difflist	75	D2	progress/history/krepi/2026-11-09-f01-t03-start.md	artifacts	b	none	-	progress/history/krepi/2026-11-09-f01-t03-start.md:8	批 1 不动；基点上相同，head 上相同
+difflist	76	D2	progress/history/krepi/2026-11-09-f01-t03-start.md	resolves	b	none	-	progress/history/krepi/2026-11-09-f01-t03-start.md:8	批 1 不动；基点上相同，head 上相同
+difflist	77	D2	progress/history/krepi/2026-11-09-f01-t03-start.md	denominators	c	header-right	-	progress/history/krepi/2026-11-09-f01-t03-start.md:7	批 2 判头对（批 1 登 DD-346，krepi 以 koine#1235 改头后判头对，DD-346 已了结）；基点上值或说明变了，head 上值或说明变了
+difflist	78	D2	progress/history/krepi/2026-11-09-f02-t00-batch2.md	criteria_progress	c	header-right	-	progress/history/krepi/2026-11-09-f02-t00-batch2.md:7	批 1 判头对；基点上相同，head 上相同
+difflist	79	D2	progress/history/krepi/2026-11-09-f02-t00-close.md	budget_used	b	none	-	progress/history/krepi/2026-11-09-f02-t00-close.md:13	批 1 不动；基点上相同，head 上相同
+difflist	80	D2	progress/history/krepi/2026-11-09-f02-t04-start.md	prs	b	none	-	progress/history/krepi/2026-11-09-f02-t04-start.md:9	批 1 不动；基点上相同，head 上相同
+difflist	81	D2	progress/history/krepi/2026-11-09-f02-t04-start.md	artifacts	b	none	-	progress/history/krepi/2026-11-09-f02-t04-start.md:9	批 1 不动；基点上相同，head 上相同
+difflist	82	D2	progress/history/krepi/2026-11-09-f02-t04-start.md	denominators	c	header-right	-	progress/history/krepi/2026-11-09-f02-t04-start.md:8	批 1 判头对；基点上相同，head 上相同
+difflist	83	D2	progress/history/krepi/2026-11-10-f00-t04-split.md	task	a	backfill	-	-	批 1 回填；基点上不再列出，head 上不再列出
+difflist	84	D2	progress/history/krepi/2026-11-10-f00-t04-split.md	prs	b	none	-	progress/history/krepi/2026-11-10-f00-t04-split.md:9	批 1 不动；基点上只移行，head 上只移行
+difflist	85	D2	progress/history/krepi/2026-11-10-f00-t04-split.md	baseline	a	backfill	-	-	批 1 回填；基点上不再列出，head 上不再列出
+difflist	86	D2	progress/history/krepi/2026-11-10-f00-t08-close.md	artifacts	b	none	-	progress/history/krepi/2026-11-10-f00-t08-close.md:10	批 1 不动；基点上相同，head 上相同
+difflist	87	D2	progress/history/krepi/2026-11-10-f00-t08-close.md	budget_used	b	none	-	progress/history/krepi/2026-11-10-f00-t08-close.md:10	批 1 不动；基点上相同，head 上相同
+difflist	88	D2	progress/history/krepi/2026-11-10-f01-t03-close.md	budget_used	b	none	-	progress/history/krepi/2026-11-10-f01-t03-close.md:12	批 1 不动；基点上相同，head 上相同
+difflist	89	D2	progress/history/krepi/2026-11-10-f02-t04-close.md	budget_used	b	none	-	progress/history/krepi/2026-11-10-f02-t04-close.md:13	批 1 不动；基点上相同，head 上相同
+difflist	90	D2	progress/history/krepi/2026-11-10-f03-t07-start.md	prs	b	none	-	progress/history/krepi/2026-11-10-f03-t07-start.md:8	批 1 不动；基点上相同，head 上相同
+difflist	91	D2	progress/history/krepi/2026-11-10-f03-t07-start.md	artifacts	b	none	-	progress/history/krepi/2026-11-10-f03-t07-start.md:8	批 1 不动；基点上相同，head 上相同
+difflist	92	D2	progress/history/krepi/2026-11-10-f03-t07-start.md	denominators	c	header-right	-	progress/history/krepi/2026-11-10-f03-t07-start.md:7	批 1 判头对；基点上相同，head 上相同
+difflist	93	D2	progress/history/krepi/2026-11-10-f03-t08-start.md	prs	b	none	-	progress/history/krepi/2026-11-10-f03-t08-start.md:8	批 1 不动；基点上相同，head 上相同
+difflist	94	D2	progress/history/krepi/2026-11-10-f03-t08-start.md	artifacts	b	none	-	progress/history/krepi/2026-11-10-f03-t08-start.md:8	批 1 不动；基点上相同，head 上相同
+difflist	95	D2	progress/history/krepi/2026-11-10-f03-t08-start.md	findings	c	header-right	-	progress/history/krepi/2026-11-10-f03-t08-start.md:5	批 1 判头对；基点上相同，head 上相同
+difflist	96	D2	progress/history/krepi/2026-11-10-f03-t08-start.md	denominators	c	header-right	-	progress/history/krepi/2026-11-10-f03-t08-start.md:7	批 1 判头对；基点上相同，head 上相同
+difflist	97	D2	progress/history/krepi/2026-11-10-f03-t09-batch1.md	criteria_progress	c	header-right	-	progress/history/krepi/2026-11-10-f03-t09-batch1.md:7	批 1 判头对；基点上相同，head 上相同
+difflist	98	D2	progress/history/krepi/2026-11-10-f03-t09-batch1.md	budget_used	b	none	-	progress/history/krepi/2026-11-10-f03-t09-batch1.md:11	批 1 不动；基点上相同，head 上相同
+difflist	99	D2	progress/history/krepi/2026-11-10-f03-t09-close.md	budget_used	b	none	-	progress/history/krepi/2026-11-10-f03-t09-close.md:12	批 1 不动；基点上相同，head 上相同
+difflist	100	D2	progress/history/krepi/2026-11-10-f03-t09-start.md	prs	b	none	-	progress/history/krepi/2026-11-10-f03-t09-start.md:9	批 1 不动；基点上相同，head 上相同
+difflist	101	D2	progress/history/krepi/2026-11-10-f03-t09-start.md	artifacts	b	none	-	progress/history/krepi/2026-11-10-f03-t09-start.md:9	批 1 不动；基点上相同，head 上相同
+difflist	102	D2	progress/history/krepi/2026-11-10-f03-t09-start.md	resolves	c	header-right	-	progress/history/krepi/2026-11-10-f03-t09-start.md:6	批 1 判头对；基点上相同，head 上相同
+difflist	103	D2	progress/history/krepi/2026-11-10-f03-t09-start.md	denominators	c	header-right	-	progress/history/krepi/2026-11-10-f03-t09-start.md:8	批 1 判头对；基点上相同，head 上相同
+difflist	104	D2	progress/history/krepi/2026-11-10-v00-t06-batch1.md	criteria_progress	b	none	-	progress/history/krepi/2026-11-10-v00-t06-batch1.md:12	批 1 不动；基点上相同，head 上相同
+difflist	105	D2	progress/history/krepi/2026-11-10-v00-t06-batch1.md	budget_used	b	none	-	progress/history/krepi/2026-11-10-v00-t06-batch1.md:12	批 1 不动；基点上相同，head 上相同
+difflist	106	D2	progress/history/krepi/2026-11-10-v00-t06-batch2.md	budget_used	b	none	-	progress/history/krepi/2026-11-10-v00-t06-batch2.md:12	批 1 不动；基点上相同，head 上相同
+difflist	107	D2	progress/history/krepi/2026-11-10-v00-t06-close.md	budget_used	b	none	-	progress/history/krepi/2026-11-10-v00-t06-close.md:13	批 1 不动；基点上相同，head 上相同
+difflist	108	D2	progress/history/krepi/2026-11-10-v00-t06-start.md	prs	b	none	-	progress/history/krepi/2026-11-10-v00-t06-start.md:9	批 1 不动；基点上相同，head 上相同
+difflist	109	D2	progress/history/krepi/2026-11-10-v00-t06-start.md	denominators	c	header-right	-	progress/history/krepi/2026-11-10-v00-t06-start.md:8	批 1 判头对；基点上相同，head 上相同
+difflist	110	D2	progress/history/krepi/2026-11-11-f03-t08-batch1.md	criteria_progress	c	header-right	-	progress/history/krepi/2026-11-11-f03-t08-batch1.md:7	批 1 判头对；基点上相同，head 上相同
+difflist	111	D2	progress/history/krepi/2026-11-11-f03-t08-batch1.md	budget_used	b	none	-	progress/history/krepi/2026-11-11-f03-t08-batch1.md:12	批 1 不动；基点上相同，head 上相同
+difflist	112	D2	progress/history/krepi/2026-11-11-f03-t08-close.md	budget_used	b	none	-	progress/history/krepi/2026-11-11-f03-t08-close.md:13	批 1 不动；基点上相同，head 上相同
+difflist	113	D2	progress/history/krepi/2026-11-11-f04-t08-batch1.md	criteria_progress	c	header-right	-	progress/history/krepi/2026-11-11-f04-t08-batch1.md:7	批 1 判头对；基点上相同，head 上相同
+difflist	114	D2	progress/history/krepi/2026-11-11-f04-t08-batch1.md	budget_used	b	none	-	progress/history/krepi/2026-11-11-f04-t08-batch1.md:12	批 1 不动；基点上相同，head 上相同
+difflist	115	D2	progress/history/krepi/2026-11-11-f04-t08-start.md	prs	b	none	-	progress/history/krepi/2026-11-11-f04-t08-start.md:9	批 1 不动；基点上相同，head 上相同
+difflist	116	D2	progress/history/krepi/2026-11-11-f04-t08-start.md	artifacts	b	none	-	progress/history/krepi/2026-11-11-f04-t08-start.md:9	批 1 不动；基点上相同，head 上相同
+difflist	117	D2	progress/history/krepi/2026-11-11-f04-t08-start.md	denominators	c	header-right	-	progress/history/krepi/2026-11-11-f04-t08-start.md:8	批 1 判头对；基点上相同，head 上相同
+difflist	118	D2	progress/history/krepi/2026-11-12-f04-t08-batch2.md	criteria_progress	c	header-right	-	progress/history/krepi/2026-11-12-f04-t08-batch2.md:7	批 1 判头对；基点上相同，head 上相同
+difflist	119	D2	progress/history/krepi/2026-11-12-f04-t08-batch2.md	budget_used	b	none	-	progress/history/krepi/2026-11-12-f04-t08-batch2.md:13	批 1 不动；基点上相同，head 上相同
+difflist	120	D2	progress/history/krepi/2026-11-12-f04-t08-close.md	criteria_progress	c	header-right	-	progress/history/krepi/2026-11-12-f04-t08-close.md:7	批 1 判头对；基点上相同，head 上相同
+difflist	121	D2	progress/history/krepi/2026-11-12-f04-t08-close.md	budget_used	b	none	-	progress/history/krepi/2026-11-12-f04-t08-close.md:14	批 1 不动；基点上相同，head 上相同
+difflist	122	D2	progress/history/krepi/2026-11-12-v00-t07-start.md	findings	b	none	-	progress/history/krepi/2026-11-12-v00-t07-start.md:7	批 1 不动；基点上相同，head 上相同
+difflist	123	D2	progress/history/krepi/2026-11-13-v00-t05-start.md	artifacts	b	none	-	progress/history/krepi/2026-11-13-v00-t05-start.md:8	批 1 不动；基点上相同，head 上相同
+difflist	124	D2	progress/history/krepi/2026-11-13-v00-t05-start.md	denominators	c	header-right	-	progress/history/krepi/2026-11-13-v00-t05-start.md:6	批 1 判头对；基点上相同，head 上相同
+difflist	125	D2	progress/history/krepi/2026-11-14-plan-change.md	baseline	a	backfill	-	-	批 1 回填；基点上不再列出，head 上不再列出
+difflist	126	D2	progress/history/krepi/2026-11-14-v00-t05-batch3.md	artifacts	b	none	-	progress/history/krepi/2026-11-14-v00-t05-batch3.md:12	批 1 不动；基点上相同，head 上相同
+difflist	127	D2	progress/history/krepi/2026-11-14-v00-t05-close.md	artifacts	b	none	-	progress/history/krepi/2026-11-14-v00-t05-close.md:13	批 1 不动；基点上相同，head 上相同
+difflist	128	D2	progress/history/krepi/2026-11-14-v00-t12-plan-change.md	task	a	backfill	-	-	批 1 回填；基点上不再列出，head 上不再列出
+difflist	129	D2	progress/history/krepi/2026-11-14-v00-t12-plan-change.md	prs	b	none	-	progress/history/krepi/2026-11-14-v00-t12-plan-change.md:8	批 1 不动；基点上只移行，head 上只移行
+difflist	130	D2	progress/history/krepi/2026-11-14-v00-t12-plan-change.md	baseline	a	backfill	-	-	批 1 回填；基点上不再列出，head 上不再列出
+difflist	131	D2	progress/history/krepi/2026-11-14-weekly-runs.md	kind	b	none	-	progress/history/krepi/2026-11-14-weekly-runs.md:2	批 1 不动；基点上相同，head 上相同
+difflist	132	D2	progress/history/krepi/2026-11-14-weekly-runs.md	task	b	none	-	progress/history/krepi/2026-11-14-weekly-runs.md:5	批 1 不动；基点上相同，head 上相同
+difflist	133	D2	progress/history/krepi/2026-11-14-weekly-runs.md	prs	b	none	-	progress/history/krepi/2026-11-14-weekly-runs.md:5	批 1 不动；基点上相同，head 上相同
+difflist	134	D2	progress/history/krepi/2026-11-15-f01-t04-batch1.md	prs	b	none	-	progress/history/krepi/2026-11-15-f01-t04-batch1.md:10	批 1 不动；基点上只移行，head 上只移行
+difflist	135	D2	progress/history/krepi/2026-11-15-f01-t04-batch1.md	baseline	a	backfill	-	-	批 1 回填；基点上不再列出，head 上不再列出
+difflist	136	D2	progress/history/krepi/2026-11-15-f01-t04-batch2.md	prs	b	none	-	progress/history/krepi/2026-11-15-f01-t04-batch2.md:10	批 1 不动；基点上只移行，head 上只移行
+difflist	137	D2	progress/history/krepi/2026-11-15-f01-t04-batch2.md	baseline	a	backfill	-	-	批 1 回填；基点上不再列出，head 上不再列出
+difflist	138	D2	progress/history/krepi/2026-11-15-f01-t04-decisions.md	prs	b	none	-	progress/history/krepi/2026-11-15-f01-t04-decisions.md:10	批 1 不动；基点上只移行，head 上只移行
+difflist	139	D2	progress/history/krepi/2026-11-15-f01-t04-decisions.md	baseline	a	backfill	-	-	批 1 回填；基点上不再列出，head 上不再列出
+difflist	140	D2	progress/history/krepi/2026-11-15-f01-t04-decisions.md	artifacts	b	none	-	progress/history/krepi/2026-11-15-f01-t04-decisions.md:10	批 1 不动；基点上只移行，head 上只移行
+difflist	141	D2	progress/history/krepi/2026-11-15-f01-t04-start.md	artifacts	b	none	-	progress/history/krepi/2026-11-15-f01-t04-start.md:7	批 1 不动；基点上相同，head 上相同
+difflist	142	D2	progress/history/krepi/2026-11-15-f01-t04-start.md	adrs	b	none	-	progress/history/krepi/2026-11-15-f01-t04-start.md:7	批 1 不动；基点上相同，head 上相同
+difflist	143	D2	progress/history/krepi/2026-11-15-v00-t12-close.md	artifacts	b	none	-	progress/history/krepi/2026-11-15-v00-t12-close.md:12	批 1 不动；基点上相同，head 上相同
+difflist	144	D2	progress/history/krepi/2026-11-16-long-term-plan.md	prs	b	none	-	progress/history/krepi/2026-11-16-long-term-plan.md:8	批 1 不动；基点上只移行，head 上只移行
+difflist	145	D2	progress/history/krepi/2026-11-16-long-term-plan.md	baseline	a	backfill	-	-	批 1 回填；基点上不再列出，head 上不再列出
+difflist	146	D2	progress/history/krepi/2026-11-16-v01-t00-start.md	prs	b	none	-	progress/history/krepi/2026-11-16-v01-t00-start.md:10	批 1 不动；基点上相同，head 上相同
+difflist	147	D2	progress/history/krepi/2026-11-16-v01-t00-start.md	artifacts	c	header-right	-	progress/history/krepi/2026-11-16-v01-t00-start.md:7	批 1 判头对；基点上相同，head 上相同
+difflist	148	D2	progress/history/krepi/2026-11-16-v01-t00-start.md	denominators	c	header-right	-	progress/history/krepi/2026-11-16-v01-t00-start.md:6	批 1 判头对；基点上相同，head 上相同
+difflist	149	D2	progress/history/krepi/2026-11-17-v01-t00-batch1.md	artifacts	c	header-right	-	progress/history/krepi/2026-11-17-v01-t00-batch1.md:10	批 1 判头对；基点上相同，head 上相同
+difflist	150	D2	progress/history/krepi/2026-11-17-weekly-runs.md	kind	b	none	-	progress/history/krepi/2026-11-17-weekly-runs.md:2	批 1 不动；基点上相同，head 上相同
+difflist	151	D2	progress/history/krepi/2026-11-17-weekly-runs.md	task	b	none	-	progress/history/krepi/2026-11-17-weekly-runs.md:5	批 1 不动；基点上只移行，head 上只移行
+difflist	152	D2	progress/history/krepi/2026-11-17-weekly-runs.md	prs	b	none	-	progress/history/krepi/2026-11-17-weekly-runs.md:5	批 1 不动；基点上只移行，head 上只移行
+difflist	153	D2	progress/history/krepi/2026-11-17-weekly-runs.md	findings	a	backfill	-	-	批 1 回填；基点上不再列出，head 上不再列出
+difflist	154	D2	progress/history/krepi/2026-11-18-v00-t13-plan-change.md	task	a	backfill	-	-	批 1 回填；基点上不再列出，head 上不再列出
+difflist	155	D2	progress/history/krepi/2026-11-18-v00-t13-plan-change.md	prs	b	none	-	progress/history/krepi/2026-11-18-v00-t13-plan-change.md:8	批 1 不动；基点上只移行，head 上只移行
+difflist	156	D2	progress/history/krepi/2026-11-18-v00-t13-plan-change.md	baseline	a	backfill	-	-	批 1 回填；基点上不再列出，head 上不再列出
+difflist	157	D2	progress/history/krepi/2026-11-18-v01-t00-batch3.md	budget_used	b	none	-	progress/history/krepi/2026-11-18-v01-t00-batch3.md:12	批 1 不动；基点上相同，head 上相同
+difflist	158	D2	progress/history/krepi/2026-11-19-f02-t01-start.md	prs	b	none	-	progress/history/krepi/2026-11-19-f02-t01-start.md:30	批 1 不动；基点上相同，head 上相同
+difflist	159	D2	progress/history/krepi/2026-11-19-f02-t01-start.md	findings	c	header-right	-	progress/history/krepi/2026-11-19-f02-t01-start.md:7	批 1 判头对；基点上相同，head 上相同
+difflist	160	D2	progress/history/krepi/2026-11-19-f02-t01-start.md	resolves	c	header-right	-	progress/history/krepi/2026-11-19-f02-t01-start.md:8	批 1 判头对；基点上相同，head 上相同
+difflist	161	D2	progress/history/krepi/2026-11-19-v00-t14-plan-change.md	task	a	backfill	-	-	批 1 回填；基点上不再列出，head 上不再列出
+difflist	162	D2	progress/history/krepi/2026-11-19-v00-t14-plan-change.md	prs	b	none	-	progress/history/krepi/2026-11-19-v00-t14-plan-change.md:10	批 1 不动；基点上只移行，head 上只移行
+difflist	163	D2	progress/history/krepi/2026-11-19-v00-t14-plan-change.md	baseline	a	backfill	-	-	批 1 回填；基点上不再列出，head 上不再列出
+difflist	164	D2	progress/history/krepi/2026-11-19-v00-t14-plan-change.md	artifacts	b	none	-	progress/history/krepi/2026-11-19-v00-t14-plan-change.md:10	批 1 不动；基点上只移行，head 上只移行
+difflist	165	D2	progress/history/krepi/2026-11-19-v01-t00-batch4.md	budget_used	b	none	-	progress/history/krepi/2026-11-19-v01-t00-batch4.md:12	批 1 不动；基点上相同，head 上相同
+difflist	166	D2	progress/history/krepi/2026-11-19-v01-t00-cap-plan-change.md	task	a	backfill	-	-	批 1 回填；基点上不再列出，head 上不再列出
+difflist	167	D2	progress/history/krepi/2026-11-19-v01-t00-cap-plan-change.md	baseline	a	backfill	-	-	批 1 回填；基点上不再列出，head 上不再列出
+difflist	168	D2	progress/history/krepi/2026-11-19-v01-t00-close.md	prs	c	header-right	-	progress/history/krepi/2026-11-19-v01-t00-close.md:9	批 1 判头对；基点上相同，head 上相同
+difflist	169	D2	progress/history/krepi/2026-11-19-v01-t00-close.md	merges	c	header-right	-	progress/history/krepi/2026-11-19-v01-t00-close.md:10	批 1 判头对；基点上相同，head 上相同
+difflist	170	D2	progress/history/krepi/2026-11-19-v01-t00-close.md	budget_used	b	none	-	progress/history/krepi/2026-11-19-v01-t00-close.md:13	批 1 不动；基点上相同，head 上相同
+difflist	171	D2	progress/history/krepi/2026-11-20-f00-t05-close.md	findings	b	none	-	progress/history/krepi/2026-11-20-f00-t05-close.md:12	批 1 不动；基点上相同，head 上相同
+difflist	172	D2	progress/history/krepi/2026-11-20-f02-t01-batch1.md	date	c	header-right	-	progress/history/krepi/2026-11-20-f02-t01-batch1.md:3	批 1 判头对；基点上相同，head 上相同
+difflist	173	D2	progress/history/krepi/2026-11-20-f02-t01-batch1.md	resolves	c	header-right	-	progress/history/krepi/2026-11-20-f02-t01-batch1.md:12	批 1 判头对；基点上相同，head 上相同
+difflist	174	D2	progress/history/krepi/2026-11-20-f02-t01-batch1.md	budget_used	b	none	-	progress/history/krepi/2026-11-20-f02-t01-batch1.md:13	批 1 不动；基点上相同，head 上相同
+difflist	175	D2	progress/history/krepi/2026-11-20-f02-t01-review-krrv6.md	date	c	header-right	-	progress/history/krepi/2026-11-20-f02-t01-review-krrv6.md:3	批 1 判头对；基点上相同，head 上相同
+difflist	176	D2	progress/history/krepi/2026-11-21-f02-t01-batch2.md	resolves	c	header-right	-	progress/history/krepi/2026-11-21-f02-t01-batch2.md:12	批 1 判头对；基点上相同，head 上相同
+difflist	177	D2	progress/history/krepi/2026-11-21-f02-t01-batch2.md	budget_used	b	none	-	progress/history/krepi/2026-11-21-f02-t01-batch2.md:13	批 1 不动；基点上相同，head 上相同
+difflist	178	D2	progress/history/krepi/2026-11-22-v00-t13-start.md	prs	b	none	-	progress/history/krepi/2026-11-22-v00-t13-start.md:21	批 1 不动；基点上相同，head 上相同
+difflist	179	D2	progress/history/krepi/2026-11-23-v01-t01-decision.md	prs	b	none	-	progress/history/krepi/2026-11-23-v01-t01-decision.md:9	批 1 不动；基点上相同，head 上相同
+difflist	180	D2	progress/history/krepi/2026-11-23-v01-t01-start.md	prs	b	none	-	progress/history/krepi/2026-11-23-v01-t01-start.md:29	批 1 不动；基点上相同，head 上相同
+difflist	181	D2	progress/history/krepi/2026-11-23-v01-t01-start.md	artifacts	b	none	-	progress/history/krepi/2026-11-23-v01-t01-start.md:29	批 1 不动；基点上相同，head 上相同
+difflist	182	D2	progress/history/krepi/2026-11-23-v01-t01-start.md	denominators	c	header-right	-	progress/history/krepi/2026-11-23-v01-t01-start.md:6	批 1 判头对；基点上相同，head 上相同
+difflist	183	D2	progress/history/krepi/2026-11-23-v01-t02-start.md	prs	b	none	-	progress/history/krepi/2026-11-23-v01-t02-start.md:30	批 1 不动；基点上相同，head 上相同
+difflist	184	D2	progress/history/krepi/2026-11-23-v01-t02-start.md	denominators	c	header-right	-	progress/history/krepi/2026-11-23-v01-t02-start.md:7	批 1 判头对；基点上相同，head 上相同
+difflist	185	D2	progress/history/krepi/2026-11-24-portability.md	baseline	a	backfill	-	-	批 1 回填；基点上不再列出，head 上不再列出
+difflist	186	D2	progress/history/krepi/2026-11-24-v01-t01-plan-change.md	task	a	backfill	-	-	批 1 回填；基点上不再列出，head 上不再列出
+difflist	187	D2	progress/history/krepi/2026-11-24-v01-t01-plan-change.md	tasks	c	header-right	-	progress/history/krepi/2026-11-24-v01-t01-plan-change.md:5	批 1 判头对；基点上只移行，head 上只移行
+difflist	188	D2	progress/history/krepi/2026-11-24-v01-t01-plan-change.md	baseline	a	backfill	-	-	批 1 回填；基点上不再列出，head 上不再列出
+difflist	189	D2	progress/history/krepi/2026-11-24-v01-t01-plan-change.md	artifacts	c	header-right	-	progress/history/krepi/2026-11-24-v01-t01-plan-change.md:7	批 1 判头对；基点上只移行，head 上只移行
+difflist	190	D2	progress/history/krepi/2026-11-24-v01-t01-stop.md	findings	c	header-right	-	progress/history/krepi/2026-11-24-v01-t01-stop.md:10	批 1 判头对；基点上相同，head 上相同
+difflist	191	D2	progress/history/krepi/2026-11-24-v01-t02-close.md	prs	c	header-right	-	progress/history/krepi/2026-11-24-v01-t02-close.md:9	批 1 判头对；基点上相同，head 上相同
+difflist	192	D2	progress/history/krepi/2026-11-24-v01-t02-close.md	merges	c	header-right	-	progress/history/krepi/2026-11-24-v01-t02-close.md:10	批 1 判头对；基点上相同，head 上相同
+difflist	193	D2	progress/history/krepi/2026-11-24-v01-t02-close.md	artifacts	c	header-right	-	progress/history/krepi/2026-11-24-v01-t02-close.md:11	批 1 判头对；基点上相同，head 上相同
+difflist	194	D2	progress/history/krepi/2026-11-24-weekly-runs.md	kind	b	none	-	progress/history/krepi/2026-11-24-weekly-runs.md:2	批 1 不动；基点上相同，head 上相同
+difflist	195	D2	progress/history/krepi/2026-11-24-weekly-runs.md	task	b	none	-	progress/history/krepi/2026-11-24-weekly-runs.md:4	批 1 不动；基点上相同，head 上相同
+difflist	196	D2	progress/history/krepi/2026-11-24-weekly-runs.md	prs	b	none	-	progress/history/krepi/2026-11-24-weekly-runs.md:4	批 1 不动；基点上相同，head 上相同
+difflist	197	D2	progress/history/krepi/2026-11-25-v01-t01-batch5.md	artifacts	c	header-right	-	progress/history/krepi/2026-11-25-v01-t01-batch5.md:9	批 1 判头对；基点上相同，head 上相同
+difflist	198	D2	progress/history/krepi/2026-11-25-v01-t01-decision.md	prs	b	none	-	progress/history/krepi/2026-11-25-v01-t01-decision.md:7	批 1 不动；基点上相同，head 上相同
+difflist	199	D2	progress/history/krepi/2026-11-25-v01-t01-limits-stop.md	artifacts	c	header-right	-	progress/history/krepi/2026-11-25-v01-t01-limits-stop.md:10	批 1 判头对；基点上相同，head 上相同
+difflist	200	D2	progress/history/krepi/2026-11-25-v01-t01-plan-change.md	task	a	backfill	-	-	批 1 回填；基点上不再列出，head 上不再列出
+difflist	201	D2	progress/history/krepi/2026-11-25-v01-t01-plan-change.md	batch	b	none	-	progress/history/krepi/2026-11-25-v01-t01-plan-change.md:10	批 1 不动；基点上只移行，head 上只移行
+difflist	202	D2	progress/history/krepi/2026-11-25-v01-t01-plan-change.md	baseline	a	backfill	-	-	批 1 回填；基点上不再列出，head 上不再列出
+difflist	203	D2	progress/history/krepi/2026-11-25-v01-t01-stop.md	prs	b	none	-	progress/history/krepi/2026-11-25-v01-t01-stop.md:7	批 1 不动；基点上相同，head 上相同
+difflist	204	D2	progress/history/krepi/2026-11-26-v00-t15-batch1.md	resolves	b	none	-	progress/history/krepi/2026-11-26-v00-t15-batch1.md:12	批 1 不动；基点上相同，head 上相同
+difflist	205	D2	progress/history/krepi/2026-11-26-v00-t15-check-limit-plan-change.md	task	a	backfill	-	-	批 1 回填；基点上不再列出，head 上不再列出
+difflist	206	D2	progress/history/krepi/2026-11-26-v00-t15-check-limit-plan-change.md	batch	b	none	-	progress/history/krepi/2026-11-26-v00-t15-check-limit-plan-change.md:7	批 1 不动；基点上只移行，head 上只移行
+difflist	207	D2	progress/history/krepi/2026-11-26-v00-t15-check-limit-plan-change.md	baseline	a	backfill	-	-	批 1 回填；基点上不再列出，head 上不再列出
+difflist	208	D2	progress/history/krepi/2026-11-26-v00-t15-plan-change.md	task	a	backfill	-	-	批 1 回填；基点上不再列出，head 上不再列出
+difflist	209	D2	progress/history/krepi/2026-11-26-v00-t15-plan-change.md	prs	b	none	-	progress/history/krepi/2026-11-26-v00-t15-plan-change.md:11	批 1 不动；基点上只移行，head 上只移行
+difflist	210	D2	progress/history/krepi/2026-11-26-v00-t15-plan-change.md	baseline	a	backfill	-	-	批 1 回填；基点上不再列出，head 上不再列出
+difflist	211	D2	progress/history/krepi/2026-11-26-v00-t15-start.md	prs	b	none	-	progress/history/krepi/2026-11-26-v00-t15-start.md:28	批 1 不动；基点上相同，head 上相同
+difflist	212	D2	progress/history/krepi/2026-11-27-f00-t09-plan-change.md	task	a	backfill	-	-	批 1 回填；基点上不再列出，head 上不再列出
+difflist	213	D2	progress/history/krepi/2026-11-27-f00-t09-plan-change.md	baseline	a	backfill	-	-	批 1 回填；基点上不再列出，head 上不再列出
+difflist	214	D2	progress/history/krepi/2026-11-27-f00-t09-start.md	prs	b	none	-	progress/history/krepi/2026-11-27-f00-t09-start.md:25	批 1 不动；基点上相同，head 上相同
+difflist	215	D2	progress/history/krepi/2026-11-27-f00-t09-start.md	denominators	c	header-right	-	progress/history/krepi/2026-11-27-f00-t09-start.md:6	批 1 判头对；基点上相同，head 上相同
+difflist	216	D2	progress/history/krepi/2026-11-27-v00-t15-close.md	prs	c	header-right	-	progress/history/krepi/2026-11-27-v00-t15-close.md:9	批 1 判头对；基点上相同，head 上相同
+difflist	217	D2	progress/history/krepi/2026-11-27-v00-t15-close.md	merges	c	header-right	-	progress/history/krepi/2026-11-27-v00-t15-close.md:10	批 1 判头对；基点上相同，head 上相同
+difflist	218	D2	progress/history/krepi/2026-11-27-v00-t15-close.md	artifacts	c	header-right	-	progress/history/krepi/2026-11-27-v00-t15-close.md:11	批 1 判头对；基点上相同，head 上相同
+difflist	219	D2	progress/history/krepi/2026-11-27-v01-t01-batch7.md	artifacts	c	header-right	-	progress/history/krepi/2026-11-27-v01-t01-batch7.md:9	批 1 判头对；基点上相同，head 上相同
+difflist	220	D2	progress/history/krepi/2026-11-27-v01-t01-plan-change.md	task	a	backfill	-	-	批 1 回填；基点上不再列出，head 上不再列出
+difflist	221	D2	progress/history/krepi/2026-11-27-v01-t01-plan-change.md	batch	b	none	-	progress/history/krepi/2026-11-27-v01-t01-plan-change.md:8	批 1 不动；基点上只移行，head 上只移行
+difflist	222	D2	progress/history/krepi/2026-11-27-v01-t01-plan-change.md	baseline	a	backfill	-	-	批 1 回填；基点上不再列出，head 上不再列出
+difflist	223	D2	progress/history/krepi/2026-11-28-f00-t04-start.md	denominators	c	header-right	-	progress/history/krepi/2026-11-28-f00-t04-start.md:6	批 1 判头对；基点上相同，head 上相同
+difflist	224	D2	progress/history/krepi/2026-11-28-v00-t16-start.md	prs	b	none	-	progress/history/krepi/2026-11-28-v00-t16-start.md:29	批 1 不动；基点上相同，head 上相同
+difflist	225	D2	progress/history/krepi/2026-11-28-v01-t01-batch8.md	prs	c	header-right	-	progress/history/krepi/2026-11-28-v01-t01-batch8.md:8	批 1 判头对；基点上相同，head 上相同
+difflist	226	D2	progress/history/krepi/2026-11-28-v01-t01-batch8.md	merges	c	header-right	-	progress/history/krepi/2026-11-28-v01-t01-batch8.md:9	批 1 判头对；基点上相同，head 上相同
+difflist	227	D2	progress/history/krepi/2026-11-28-v01-t01-batch8.md	artifacts	c	header-right	-	progress/history/krepi/2026-11-28-v01-t01-batch8.md:10	批 1 判头对；基点上相同，head 上相同
+difflist	228	D2	progress/history/krepi/2026-11-28-v01-t01-close.md	prs	c	header-right	-	progress/history/krepi/2026-11-28-v01-t01-close.md:9	批 1 判头对；基点上相同，head 上相同
+difflist	229	D2	progress/history/krepi/2026-11-28-v01-t01-close.md	merges	c	header-right	-	progress/history/krepi/2026-11-28-v01-t01-close.md:10	批 1 判头对；基点上相同，head 上相同
+difflist	230	D2	progress/history/krepi/2026-11-28-v01-t01-close.md	artifacts	c	header-right	-	progress/history/krepi/2026-11-28-v01-t01-close.md:11	批 1 判头对；基点上相同，head 上相同
+difflist	231	D2	progress/history/krepi/2026-11-28-v01-t01-plan-change.md	task	a	backfill	-	-	批 1 回填；基点上不再列出，head 上不再列出
+difflist	232	D2	progress/history/krepi/2026-11-28-v01-t01-plan-change.md	batch	b	none	-	progress/history/krepi/2026-11-28-v01-t01-plan-change.md:9	批 1 不动；基点上只移行，head 上只移行
+difflist	233	D2	progress/history/krepi/2026-11-28-v01-t01-plan-change.md	baseline	a	backfill	-	-	批 1 回填；基点上不再列出，head 上不再列出
+difflist	234	D2	progress/history/krepi/2026-11-28-v01-t01-stop.md	tasks	b	none	-	progress/history/krepi/2026-11-28-v01-t01-stop.md:9	批 1 不动；基点上相同，head 上相同
+difflist	235	D2	progress/history/krepi/2026-11-28-v01-t01-stop.md	merges	b	none	-	progress/history/krepi/2026-11-28-v01-t01-stop.md:9	批 1 不动；基点上相同，head 上相同
+difflist	236	D2	progress/history/krepi/2026-11-29-f00-t04-batch1.md	budget_used	b	none	-	progress/history/krepi/2026-11-29-f00-t04-batch1.md:12	批 1 不动；基点上相同，head 上相同
+difflist	237	D2	progress/history/krepi/2026-11-29-f00-t04-decision.md	tasks	b	none	-	progress/history/krepi/2026-11-29-f00-t04-decision.md:9	批 1 不动；基点上相同，head 上相同
+difflist	238	D2	progress/history/krepi/2026-11-29-f00-t09-close.md	prs	c	header-right	-	progress/history/krepi/2026-11-29-f00-t09-close.md:9	批 1 判头对；基点上相同，head 上相同
+difflist	239	D2	progress/history/krepi/2026-11-29-f00-t09-close.md	merges	c	header-right	-	progress/history/krepi/2026-11-29-f00-t09-close.md:10	批 1 判头对；基点上相同，head 上相同
+difflist	240	D2	progress/history/krepi/2026-11-29-f00-t09-close.md	artifacts	c	header-right	-	progress/history/krepi/2026-11-29-f00-t09-close.md:11	批 1 判头对；基点上相同，head 上相同
+difflist	241	D2	progress/history/krepi/2026-11-29-v02-t00-start.md	artifacts	c	header-right	-	progress/history/krepi/2026-11-29-v02-t00-start.md:7	批 1 判头对；基点上相同，head 上相同
+difflist	242	D2	progress/history/krepi/2026-11-29-v02-t00-start.md	denominators	c	header-right	-	progress/history/krepi/2026-11-29-v02-t00-start.md:6	批 1 判头对；基点上相同，head 上相同
+difflist	243	D2	progress/history/krepi/2026-11-29-v03-t00-start.md	prs	b	none	-	progress/history/krepi/2026-11-29-v03-t00-start.md:26	批 1 不动；基点上相同，head 上相同
+difflist	244	D2	progress/history/krepi/2026-11-29-v03-t00-start.md	denominators	c	header-right	-	progress/history/krepi/2026-11-29-v03-t00-start.md:6	批 1 判头对；基点上相同，head 上相同
+difflist	245	D2	progress/history/krepi/2026-11-29-v04-t00-start.md	prs	b	none	-	progress/history/krepi/2026-11-29-v04-t00-start.md:29	批 1 不动；基点上相同，head 上相同
+difflist	246	D2	progress/history/krepi/2026-11-29-v04-t00-start.md	artifacts	c	header-right	-	progress/history/krepi/2026-11-29-v04-t00-start.md:7	批 1 判头对；基点上相同，head 上相同
+difflist	247	D2	progress/history/krepi/2026-11-29-v04-t00-start.md	denominators	c	header-right	-	progress/history/krepi/2026-11-29-v04-t00-start.md:6	批 1 判头对；基点上相同，head 上相同
+difflist	248	D2	progress/history/krepi/2026-11-30-f03-t00-plan-change.md	task	a	backfill	-	-	批 1 回填；基点上不再列出，head 上不再列出
+difflist	249	D2	progress/history/krepi/2026-11-30-f03-t00-plan-change.md	prs	b	none	-	progress/history/krepi/2026-11-30-f03-t00-plan-change.md:8	批 1 不动；基点上只移行，head 上只移行
+difflist	250	D2	progress/history/krepi/2026-11-30-f03-t00-plan-change.md	baseline	a	backfill	-	-	批 1 回填；基点上不再列出，head 上不再列出
+difflist	251	D2	progress/history/krepi/2026-11-30-f03-t00-start.md	prs	b	none	-	progress/history/krepi/2026-11-30-f03-t00-start.md:30	批 1 不动；基点上相同，head 上相同
+difflist	252	D2	progress/history/krepi/2026-11-30-f03-t00-start.md	artifacts	c	header-right	-	progress/history/krepi/2026-11-30-f03-t00-start.md:7	批 1 判头对；基点上相同，head 上相同
+difflist	253	D2	progress/history/krepi/2026-11-30-f03-t00-start.md	denominators	c	header-right	-	progress/history/krepi/2026-11-30-f03-t00-start.md:6	批 1 判头对；基点上相同，head 上相同
+difflist	254	D2	progress/history/krepi/2026-12-01-f02-t02-batch1.md	prs	c	header-right	-	progress/history/krepi/2026-12-01-f02-t02-batch1.md:8	批 1 判头对；基点上相同，head 上相同
+difflist	255	D2	progress/history/krepi/2026-12-01-f02-t02-batch1.md	merges	c	header-right	-	progress/history/krepi/2026-12-01-f02-t02-batch1.md:9	批 1 判头对；基点上相同，head 上相同
+difflist	256	D2	progress/history/krepi/2026-12-01-f02-t02-batch1.md	budget_used	b	none	-	progress/history/krepi/2026-12-01-f02-t02-batch1.md:12	批 1 不动；基点上相同，head 上相同
+difflist	257	D2	progress/history/krepi/2026-12-01-f02-t02-plan-change.md	task	a	backfill	-	-	批 1 回填；基点上不再列出，head 上不再列出
+difflist	258	D2	progress/history/krepi/2026-12-01-f02-t02-plan-change.md	prs	b	none	-	progress/history/krepi/2026-12-01-f02-t02-plan-change.md:8	批 1 不动；基点上只移行，head 上只移行
+difflist	259	D2	progress/history/krepi/2026-12-01-f02-t02-plan-change.md	baseline	a	backfill	-	-	批 1 回填；基点上不再列出，head 上不再列出
+difflist	260	D2	progress/history/krepi/2026-12-01-f02-t02-start.md	prs	b	none	-	progress/history/krepi/2026-12-01-f02-t02-start.md:28	批 1 不动；基点上相同，head 上相同
+difflist	261	D2	progress/history/krepi/2026-12-01-f02-t02-start.md	baseline	c	header-right	-	progress/history/krepi/2026-12-01-f02-t02-start.md:5	批 1 判头对；基点上相同，head 上相同
+difflist	262	D2	progress/history/krepi/2026-12-01-f02-t02-start.md	artifacts	c	header-right	-	progress/history/krepi/2026-12-01-f02-t02-start.md:7	批 1 判头对；基点上相同，head 上相同
+difflist	263	D2	progress/history/krepi/2026-12-01-f02-t02-start.md	denominators	c	header-right	-	progress/history/krepi/2026-12-01-f02-t02-start.md:6	批 1 判头对；基点上相同，head 上相同
+difflist	264	D2	progress/history/krepi/2026-12-01-f03-t00-batch1.md	findings	c	header-right	-	progress/history/krepi/2026-12-01-f03-t00-batch1.md:11	批 1 判头对；基点上相同，head 上相同
+difflist	265	D2	progress/history/krepi/2026-12-01-f03-t00-batch1.md	budget_used	b	none	-	progress/history/krepi/2026-12-01-f03-t00-batch1.md:13	批 1 不动；基点上相同，head 上相同
+difflist	266	D2	progress/history/krepi/2026-12-01-f03-t00-plan-change.md	task	a	backfill	-	-	批 1 回填；基点上不再列出，head 上不再列出
+difflist	267	D2	progress/history/krepi/2026-12-01-f03-t00-plan-change.md	tasks	b	none	-	progress/history/krepi/2026-12-01-f03-t00-plan-change.md:9	批 1 不动；基点上只移行，head 上只移行
+difflist	268	D2	progress/history/krepi/2026-12-01-f03-t00-plan-change.md	batch	b	none	-	progress/history/krepi/2026-12-01-f03-t00-plan-change.md:9	批 1 不动；基点上只移行，head 上只移行
+difflist	269	D2	progress/history/krepi/2026-12-01-f03-t00-plan-change.md	prs	b	none	-	progress/history/krepi/2026-12-01-f03-t00-plan-change.md:9	批 1 不动；基点上只移行，head 上只移行
+difflist	270	D2	progress/history/krepi/2026-12-01-f03-t00-plan-change.md	baseline	a	backfill	-	-	批 1 回填；基点上不再列出，head 上不再列出
+difflist	271	D2	progress/history/krepi/2026-12-01-f03-t00-plan-change.md	artifacts	c	header-right	-	progress/history/krepi/2026-12-01-f03-t00-plan-change.md:8	批 1 判头对；基点上只移行，head 上只移行
+difflist	272	D2	progress/history/krepi/2026-12-01-weekly-runs.md	kind	b	none	-	progress/history/krepi/2026-12-01-weekly-runs.md:2	批 1 不动；基点上相同，head 上相同
+difflist	273	D2	progress/history/krepi/2026-12-01-weekly-runs.md	task	b	none	-	progress/history/krepi/2026-12-01-weekly-runs.md:5	批 1 不动；基点上只移行，head 上只移行
+difflist	274	D2	progress/history/krepi/2026-12-01-weekly-runs.md	prs	b	none	-	progress/history/krepi/2026-12-01-weekly-runs.md:5	批 1 不动；基点上只移行，head 上只移行
+difflist	275	D2	progress/history/krepi/2026-12-01-weekly-runs.md	findings	a	backfill	-	-	批 1 回填；基点上不再列出，head 上不再列出
+difflist	276	D2	progress/history/krepi/2026-12-02-f02-t02-batch2.md	budget_used	b	none	-	progress/history/krepi/2026-12-02-f02-t02-batch2.md:12	批 1 不动；基点上相同，head 上相同
+difflist	277	D2	progress/history/krepi/2026-12-02-f03-t00-plan-change.md	task	a	backfill	-	-	批 1 回填；基点上不再列出，head 上不再列出
+difflist	278	D2	progress/history/krepi/2026-12-02-f03-t00-plan-change.md	batch	b	none	-	progress/history/krepi/2026-12-02-f03-t00-plan-change.md:9	批 1 不动；基点上只移行，head 上只移行
+difflist	279	D2	progress/history/krepi/2026-12-02-f03-t00-plan-change.md	baseline	a	backfill	-	-	批 1 回填；基点上不再列出，head 上不再列出
+difflist	280	D2	progress/history/krepi/2026-12-02-f03-t00-plan-change.md	artifacts	c	header-right	-	progress/history/krepi/2026-12-02-f03-t00-plan-change.md:8	批 1 判头对；基点上只移行，head 上只移行
+difflist	281	D2	progress/history/krepi/2026-12-02-findings-cleanup-plan-change.md	task	a	dd	-	progress/history/krepi/2026-12-02-findings-cleanup-plan-change.md:8	批 1 登 DD（DD-347）；基点上只移行，head 上只移行
+difflist	282	D2	progress/history/krepi/2026-12-02-findings-cleanup-plan-change.md	prs	b	none	-	progress/history/krepi/2026-12-02-findings-cleanup-plan-change.md:8	批 1 不动；基点上只移行，head 上只移行
+difflist	283	D2	progress/history/krepi/2026-12-02-findings-cleanup-plan-change.md	baseline	a	backfill	-	-	批 1 回填；基点上不再列出，head 上不再列出
+difflist	284	D2	progress/history/krepi/2026-12-03-f03-t00-b3-plan-change.md	task	a	backfill	-	-	批 1 回填；基点上不再列出，head 上不再列出
+difflist	285	D2	progress/history/krepi/2026-12-03-f03-t00-b3-plan-change.md	batch	b	none	-	progress/history/krepi/2026-12-03-f03-t00-b3-plan-change.md:8	批 1 不动；基点上只移行，head 上只移行
+difflist	286	D2	progress/history/krepi/2026-12-03-f03-t00-b3-plan-change.md	baseline	a	backfill	-	-	批 1 回填；基点上不再列出，head 上不再列出
+difflist	287	D2	progress/history/krepi/2026-12-03-f03-t00-b3-plan-change.md	artifacts	c	header-right	-	progress/history/krepi/2026-12-03-f03-t00-b3-plan-change.md:7	批 1 判头对；基点上只移行，head 上只移行
+difflist	288	D2	progress/history/krepi/2026-12-03-f03-t00-batch2.md	budget_used	b	none	-	progress/history/krepi/2026-12-03-f03-t00-batch2.md:12	批 1 不动；基点上相同，head 上相同
+difflist	289	D2	progress/history/krepi/2026-12-03-f03-t00-close.md	artifacts	c	header-right	-	progress/history/krepi/2026-12-03-f03-t00-close.md:11	批 1 判头对；基点上相同，head 上相同
+difflist	290	D2	progress/history/krepi/2026-12-03-f03-t00-plan-change.md	task	a	backfill	-	-	批 1 回填；基点上不再列出，head 上不再列出
+difflist	291	D2	progress/history/krepi/2026-12-03-f03-t00-plan-change.md	batch	b	none	-	progress/history/krepi/2026-12-03-f03-t00-plan-change.md:9	批 1 不动；基点上只移行，head 上只移行
+difflist	292	D2	progress/history/krepi/2026-12-03-f03-t00-plan-change.md	baseline	a	backfill	-	-	批 1 回填；基点上不再列出，head 上不再列出
+difflist	293	D2	progress/history/krepi/2026-12-03-f03-t00-plan-change.md	artifacts	c	header-right	-	progress/history/krepi/2026-12-03-f03-t00-plan-change.md:8	批 1 判头对；基点上只移行，head 上只移行
+difflist	294	D2	progress/history/krepi/2026-12-08-hotpath-memo-review.md	kind	b	none	-	progress/history/krepi/2026-12-08-hotpath-memo-review.md:2	批 1 不动；基点上相同，head 上相同
+difflist	295	D2	progress/history/krepi/2026-12-08-hotpath-memo-review.md	task	b	none	-	progress/history/krepi/2026-12-08-hotpath-memo-review.md:6	批 1 不动；基点上相同，head 上相同
+difflist	296	D2	progress/history/krepi/2026-12-08-hotpath-memo-review.md	prs	b	none	-	progress/history/krepi/2026-12-08-hotpath-memo-review.md:6	批 1 不动；基点上相同，head 上相同
+difflist	297	D2	progress/history/krepi/2026-12-08-hotpath-memo-review.md	baseline	c	header-right	-	progress/history/krepi/2026-12-08-hotpath-memo-review.md:4	批 1 判头对；基点上相同，head 上相同
+difflist	298	D2	progress/history/krepi/2026-12-08-model-tiers-plan-change.md	baseline	b	none	-	progress/history/krepi/2026-12-08-model-tiers-plan-change.md:5	批 1 不动；基点上相同，head 上相同
+difflist	299	D2	progress/history/krepi/2026-12-08-resolved-findings-backfill.md	kind	b	none	-	progress/history/krepi/2026-12-08-resolved-findings-backfill.md:2	批 1 不动；基点上相同，head 上相同
+difflist	300	D2	progress/history/krepi/2026-12-08-resolved-findings-backfill.md	task	b	none	-	progress/history/krepi/2026-12-08-resolved-findings-backfill.md:8	批 1 不动；基点上相同，head 上相同
+difflist	301	D2	progress/history/krepi/2026-12-08-resolved-findings-backfill.md	prs	c	header-right	-	progress/history/krepi/2026-12-08-resolved-findings-backfill.md:5	批 1 判头对；基点上相同，head 上相同
+difflist	302	D2	progress/history/krepi/2026-12-08-weekly-runs.md	kind	b	none	-	progress/history/krepi/2026-12-08-weekly-runs.md:2	批 1 不动；基点上相同，head 上相同
+difflist	303	D2	progress/history/krepi/2026-12-08-weekly-runs.md	prs	b	none	-	progress/history/krepi/2026-12-08-weekly-runs.md:5	批 1 不动；基点上相同，head 上相同
+difflist	304	D2	progress/history/krepi/2026-12-09-v02-t01-start.md	artifacts	c	header-right	-	progress/history/krepi/2026-12-09-v02-t01-start.md:9	批 1 判头对；基点上相同，head 上相同
+difflist	305	D2	progress/history/krepi/2026-12-09-v02-t01-start.md	resolves	b	none	-	progress/history/krepi/2026-12-09-v02-t01-start.md:25	批 1 不动；基点上相同，head 上相同
+difflist	306	D2	progress/history/krepi/2026-12-09-v02-t01-start.md	denominators	c	header-right	-	progress/history/krepi/2026-12-09-v02-t01-start.md:6	批 1 判头对；基点上相同，head 上相同
+difflist	307	D2	progress/history/krepi/2026-12-09-v02-t01-stop.md	prs	b	none	-	progress/history/krepi/2026-12-09-v02-t01-stop.md:10	批 1 不动；基点上相同，head 上相同
+difflist	308	D2	progress/history/krepi/2026-12-10-v02-t01-close.md	prs	c	header-right	-	progress/history/krepi/2026-12-10-v02-t01-close.md:12	批 1 判头对；基点上相同，head 上相同
+difflist	309	D2	progress/history/krepi/2026-12-10-v02-t01-close.md	merges	c	header-right	-	progress/history/krepi/2026-12-10-v02-t01-close.md:13	批 1 判头对；基点上相同，head 上相同
+difflist	310	D2	progress/history/krepi/2026-12-11-f03-t05-start.md	artifacts	c	header-right	-	progress/history/krepi/2026-12-11-f03-t05-start.md:11	批 1 判头对；基点上相同，head 上相同
+difflist	311	D2	progress/history/krepi/2026-12-11-pr-budgets-plan-change.md	artifacts	b	none	-	progress/history/krepi/2026-12-11-pr-budgets-plan-change.md:8	批 1 不动；基点上相同，head 上相同
+difflist	312	D2	progress/history/krepi/2026-12-11-v02-t02-start.md	artifacts	c	header-right	-	progress/history/krepi/2026-12-11-v02-t02-start.md:9	批 1 判头对；基点上相同，head 上相同
+difflist	313	D2	progress/history/krepi/2026-12-11-v02-t03-close.md	prs	b	none	-	progress/history/krepi/2026-12-11-v02-t03-close.md:20	批 1 不动；基点上相同，head 上相同
+difflist	314	D2	progress/history/krepi/2026-12-11-v02-t03-close.md	artifacts	c	header-right	-	progress/history/krepi/2026-12-11-v02-t03-close.md:12	批 1 判头对；基点上相同，head 上相同
+difflist	315	D2	progress/history/krepi/2026-12-11-v02-t03-start.md	artifacts	c	header-right	-	progress/history/krepi/2026-12-11-v02-t03-start.md:9	批 1 判头对；基点上相同，head 上相同
+difflist	316	D2	progress/history/krepi/2026-12-12-f03-t05-b3-plan-change.md	batch	b	none	-	progress/history/krepi/2026-12-12-f03-t05-b3-plan-change.md:12	批 1 不动；基点上相同，head 上相同
+difflist	317	D2	progress/history/krepi/2026-12-12-f03-t05-b3-plan-change.md	baseline	b	none	-	progress/history/krepi/2026-12-12-f03-t05-b3-plan-change.md:12	批 1 不动；基点上相同，head 上相同
+difflist	318	D2	progress/history/krepi/2026-12-12-f03-t05-b3-plan-change.md	artifacts	c	header-right	-	progress/history/krepi/2026-12-12-f03-t05-b3-plan-change.md:6	批 1 判头对；基点上相同，head 上相同
+difflist	319	D2	progress/history/krepi/2026-12-12-f03-t05-b3-qemu-plan-change.md	tasks	c	header-right	-	progress/history/krepi/2026-12-12-f03-t05-b3-qemu-plan-change.md:5	批 1 判头对；基点上相同，head 上相同
+difflist	320	D2	progress/history/krepi/2026-12-12-f03-t05-b3-qemu-plan-change.md	batch	b	none	-	progress/history/krepi/2026-12-12-f03-t05-b3-qemu-plan-change.md:11	批 1 不动；基点上相同，head 上相同
+difflist	321	D2	progress/history/krepi/2026-12-12-f03-t05-b3-qemu-plan-change.md	baseline	b	none	-	progress/history/krepi/2026-12-12-f03-t05-b3-qemu-plan-change.md:11	批 1 不动；基点上相同，head 上相同
+difflist	322	D2	progress/history/krepi/2026-12-12-f03-t05-b3-qemu-plan-change.md	artifacts	b	none	-	progress/history/krepi/2026-12-12-f03-t05-b3-qemu-plan-change.md:11	批 1 不动；基点上相同，head 上相同
+difflist	323	D2	progress/history/krepi/2026-12-12-f03-t05-close.md	findings	c	header-right	-	progress/history/krepi/2026-12-12-f03-t05-close.md:16	批 1 判头对；基点上相同，head 上相同
+difflist	324	D2	progress/history/krepi/2026-12-12-f03-t05-plan-change.md	tasks	b	none	-	progress/history/krepi/2026-12-12-f03-t05-plan-change.md:12	批 1 不动；基点上相同，head 上相同
+difflist	325	D2	progress/history/krepi/2026-12-12-f03-t05-plan-change.md	batch	b	none	-	progress/history/krepi/2026-12-12-f03-t05-plan-change.md:12	批 1 不动；基点上相同，head 上相同
+difflist	326	D2	progress/history/krepi/2026-12-12-f03-t05-plan-change.md	baseline	b	none	-	progress/history/krepi/2026-12-12-f03-t05-plan-change.md:12	批 1 不动；基点上相同，head 上相同
+difflist	327	D2	progress/history/krepi/2026-12-12-f03-t05-plan-change.md	artifacts	c	header-right	-	progress/history/krepi/2026-12-12-f03-t05-plan-change.md:6	批 1 判头对；基点上相同，head 上相同
+difflist	328	D2	progress/history/krepi/2026-11-08-plan-change.md	absorbs	a	backfill	-	-	批 1 回填；基点上不再列出，head 上不再列出
+difflist	329	D4	docs/proposals/krepi-connections.md	decided_by	c	written	-	-	批 2 改写；基点上不再列出，head 上不再列出
+difflist	330	D4	docs/proposals/krepi-display-input.md	criteria	c	header-right	-	docs/proposals/krepi-display-input.md:5	批 2 判头对；基点上相同，head 上相同
+difflist	331	D4	docs/proposals/krepi-display-input.md	decided_by	c	written	-	-	批 2 改写；基点上不再列出，head 上不再列出
+difflist	332	D4	docs/proposals/krepi-extraction-blockers.md	batch	c	header-right	-	docs/proposals/krepi-extraction-blockers.md:4	批 2 判头对；基点上相同，head 上相同
+difflist	333	D3	krepi/0.1/F00/T00	预算	a	DD-293	-	plans/krepi-0.1-f00.md:13	批 2 照原文不改（DD-293）；基点上值或说明变了，head 上值或说明变了
+difflist	334	D3	krepi/0.1/F00/T07	预算	a	written	-	-	批 2 改写；基点上不再列出，head 上不再列出
+difflist	335	D3	krepi/0.1/F00/T01	预算	a	written	-	-	批 2 改写；基点上不再列出，head 上不再列出
+difflist	336	D3	krepi/0.1/F00/T02	预算	a	written	-	-	批 2 改写；基点上不再列出，head 上不再列出
+difflist	337	D3	krepi/0.1/F00/T03	预算	a	written	-	-	批 2 改写；基点上不再列出，head 上不再列出
+difflist	338	D3	krepi/0.1/F00/T06	预算	a	written	-	-	批 2 改写；基点上不再列出，head 上不再列出
+difflist	339	D3	krepi/0.1/F00/T08	预算	a	DD-293	-	plans/krepi-0.1-f00.md:19	批 2 照原文不改（DD-293）；基点上值或说明变了，head 上值或说明变了
+difflist	340	D3	krepi/0.1/F00/T04	预算	a	written	-	-	批 2 改写；基点上不再列出，head 上不再列出
+difflist	341	D3	krepi/0.1/F00/T05	预算	a	DD-293	-	plans/krepi-0.1-f00.md:21	批 2 照原文不改（DD-293）；基点上值或说明变了，head 上值或说明变了
+difflist	342	D3	krepi/0.1/F00/T09	预算	a	written	-	-	批 2 改写；基点上不再列出，head 上不再列出
+difflist	343	D3	krepi/0.1/F01/T00	预算	a	written	-	-	批 2 改写；基点上不再列出，head 上不再列出
+difflist	344	D3	krepi/0.1/F01/T01	预算	a	written	-	-	批 2 改写；基点上不再列出，head 上不再列出
+difflist	345	D3	krepi/0.1/F01/T02	预算	a	DD-293	-	plans/krepi-0.1-f01.md:15	批 2 照原文不改（DD-293）；基点上值或说明变了，head 上值或说明变了
+difflist	346	D3	krepi/0.1/F01/T07	预算	a	written	-	-	批 2 改写；基点上不再列出，head 上不再列出
+difflist	347	D3	krepi/0.1/F01/T03	预算	a	DD-293	-	plans/krepi-0.1-f01.md:17	批 2 照原文不改（DD-293）；基点上值或说明变了，head 上值或说明变了
+difflist	348	D3	krepi/0.1/F01/T04	预算	a	DD-293	-	plans/krepi-0.1-f01.md:18	批 2 照原文不改（DD-293）；基点上值或说明变了，head 上值或说明变了
+difflist	349	D3	krepi/0.1/F01/T05	预算	a	DD-293	-	plans/krepi-0.1-f01.md:19	批 2 照原文不改（DD-293）；基点上值或说明变了，head 上值或说明变了
+difflist	350	D3	krepi/0.1/F01/T06	预算	a	written	-	-	批 2 改写；基点上不再列出，head 上不再列出
+difflist	351	D3	krepi/0.1/F02/T04	预算	a	written	-	-	批 2 改写；基点上不再列出，head 上不再列出
+difflist	352	D3	krepi/0.1/F02/T00	预算	a	written	-	-	批 2 改写；基点上不再列出，head 上不再列出
+difflist	353	D3	krepi/0.1/F02/T01	预算	a	written	-	-	批 2 改写；基点上不再列出，head 上不再列出
+difflist	354	D3	krepi/0.1/F02/T02	预算	a	written	-	-	批 2 改写；基点上不再列出，head 上不再列出
+difflist	355	D3	krepi/0.1/F02/T03	预算	a	written	-	-	批 2 改写；基点上不再列出，head 上不再列出
+difflist	356	D3	krepi/0.1/F02/T05	预算	a	written	-	-	批 2 改写；基点上不再列出，head 上不再列出
+difflist	357	D3	krepi/0.1/F03/T07	预算	a	written	-	-	批 2 改写；基点上不再列出，head 上不再列出
+difflist	358	D3	krepi/0.1/F03/T08	预算	a	written	-	-	批 2 改写；基点上不再列出，head 上不再列出
+difflist	359	D3	krepi/0.1/F03/T09	预算	a	written	-	-	批 2 改写；基点上不再列出，head 上不再列出
+difflist	360	D3	krepi/0.1/F03/T00	预算	a	written	-	-	批 2 改写；基点上不再列出，head 上不再列出
+difflist	361	D3	krepi/0.1/F03/T05	预算	a	written	-	-	批 2 改写；基点上不再列出，head 上不再列出
+difflist	362	D3	krepi/0.1/F03/T06	预算	a	written	-	-	批 2 改写；基点上不再列出，head 上不再列出
+difflist	363	D3	krepi/0.1/F03/T04	预算	a	written	-	-	批 2 改写；基点上不再列出，head 上不再列出
+difflist	364	D3	krepi/0.1/F03/T01	预算	a	written	-	-	批 2 改写；基点上不再列出，head 上不再列出
+difflist	365	D3	krepi/0.1/F03/T02	预算	a	written	-	-	批 2 改写；基点上不再列出，head 上不再列出
+difflist	366	D3	krepi/0.1/F03/T03	预算	a	written	-	-	批 2 改写；基点上不再列出，head 上不再列出
+difflist	367	D3	krepi/0.1/F03/T10	预留	a	written	-	-	批 2 改写；基点上不再列出，head 上不再列出
+difflist	368	D3	krepi/0.1/F03/T10	预算	a	written	-	-	批 2 改写；基点上不再列出，head 上不再列出
+difflist	369	D3	krepi/0.1/F03/T11	预留	a	written	-	-	批 2 改写；基点上不再列出，head 上不再列出
+difflist	370	D3	krepi/0.1/F03/T11	预算	a	written	-	-	批 2 改写；基点上不再列出，head 上不再列出
+difflist	371	D3	krepi/0.1/F04/T00	预算	a	written	-	-	批 2 改写；基点上不再列出，head 上不再列出
+difflist	372	D3	krepi/0.1/F04/T01	预算	a	written	-	-	批 2 改写；基点上不再列出，head 上不再列出
+difflist	373	D3	krepi/0.1/F04/T02	预算	a	written	-	-	批 2 改写；基点上不再列出，head 上不再列出
+difflist	374	D3	krepi/0.1/F04/T03	预算	a	written	-	-	批 2 改写；基点上不再列出，head 上不再列出
+difflist	375	D3	krepi/0.1/F04/T04	预算	a	written	-	-	批 2 改写；基点上不再列出，head 上不再列出
+difflist	376	D3	krepi/0.1/F04/T05	预算	a	written	-	-	批 2 改写；基点上不再列出，head 上不再列出
+difflist	377	D3	krepi/0.1/F04/T06	预算	a	written	-	-	批 2 改写；基点上不再列出，head 上不再列出
+difflist	378	D3	krepi/0.1/F04/T07	预算	a	written	-	-	批 2 改写；基点上不再列出，head 上不再列出
+difflist	379	D3	krepi/0.1/F04/T08	预算	a	written	-	-	批 2 改写；基点上不再列出，head 上不再列出
+difflist	380	D3	krepi/0.1/F04/T09	预算	a	written	-	-	批 2 改写；基点上不再列出，head 上不再列出
+difflist	381	D3	krepi/0.1/F04/T10	预算	a	written	-	-	批 2 改写；基点上不再列出，head 上不再列出
+difflist	382	D3	krepi/0.1/F05/T00	预算	a	written	-	-	批 2 改写；基点上不再列出，head 上不再列出
+difflist	383	D3	krepi/0.1/F05/T01	预算	a	written	-	-	批 2 改写；基点上不再列出，head 上不再列出
+difflist	384	D3	krepi/0.1/F05/T02	预算	a	written	-	-	批 2 改写；基点上不再列出，head 上不再列出
+difflist	385	D3	krepi/0.1/F06/T00	预算	a	written	-	-	批 2 改写；基点上不再列出，head 上不再列出
+difflist	386	D3	krepi/0.1/F06/T01	预算	a	written	-	-	批 2 改写；基点上不再列出，head 上不再列出
+difflist	387	D3	krepi/0.1/V00/T00	预算	a	written	-	-	批 2 改写；基点上不再列出，head 上不再列出
+difflist	388	D3	krepi/0.1/V00/T09	预算	a	written	-	-	批 2 改写；基点上不再列出，head 上不再列出
+difflist	389	D3	krepi/0.1/V00/T06	预算	a	written	-	-	批 2 改写；基点上不再列出，head 上不再列出
+difflist	390	D3	krepi/0.1/V00/T07	预算	a	written	-	-	批 2 改写；基点上不再列出，head 上不再列出
+difflist	391	D3	krepi/0.1/V00/T05	预算	a	written	-	-	批 2 改写；基点上不再列出，head 上不再列出
+difflist	392	D3	krepi/0.1/V00/T12	预算	a	DD-293	-	plans/krepi-0.1-v00.md:18	批 2 照原文不改（DD-293）；基点上值或说明变了，head 上值或说明变了
+difflist	393	D3	krepi/0.1/V00/T13	预算	a	DD-293	-	plans/krepi-0.1-v00.md:19	批 2 照原文不改（DD-293）；基点上值或说明变了，head 上值或说明变了
+difflist	394	D3	krepi/0.1/V00/T15	预算	a	written	-	-	批 2 改写；基点上不再列出，head 上不再列出
+difflist	395	D3	krepi/0.1/V00/T16	预算	a	written	-	-	批 2 改写；基点上不再列出，head 上不再列出
+difflist	396	D3	krepi/0.1/V00/T08	预留	a	written	-	-	批 2 改写；基点上不再列出，head 上不再列出
+difflist	397	D3	krepi/0.1/V00/T08	预算	a	written	-	-	批 2 改写；基点上不再列出，head 上不再列出
+difflist	398	D3	krepi/0.1/V00/T11	预算	a	written	-	-	批 2 改写；基点上不再列出，head 上不再列出
+difflist	399	D3	krepi/0.1/V00/T17	预算	a	DD-293	-	plans/krepi-0.1-v00.md:24	批 2 照原文不改（DD-293）；基点上值或说明变了，head 上值或说明变了
+difflist	400	D3	krepi/0.1/V00/T18	预算	a	written	-	-	批 2 改写；基点上不再列出，head 上不再列出
+difflist	401	D3	krepi/0.1/V00/T14	预算	a	DD-293	-	plans/krepi-0.1-v00.md:26	批 2 照原文不改（DD-293）；基点上值或说明变了，head 上值或说明变了
+difflist	402	D3	krepi/0.1/V00/T10	预算	a	written	-	-	批 2 改写；基点上不再列出，head 上不再列出
+difflist	403	D3	krepi/0.1/V00/T04	预算	a	DD-293	-	plans/krepi-0.1-v00.md:28	批 2 照原文不改（DD-293）；基点上值或说明变了，head 上值或说明变了
+difflist	404	D3	krepi/0.1/V01/T00	预算	a	written	-	-	批 2 改写；基点上不再列出，head 上不再列出
+difflist	405	D3	krepi/0.1/V01/T01	预算	a	written	-	-	批 2 改写；基点上不再列出，head 上不再列出
+difflist	406	D3	krepi/0.1/V01/T02	预算	a	written	-	-	批 2 改写；基点上不再列出，head 上不再列出
+difflist	407	D3	krepi/0.1/V02/T00	预算	a	written	-	-	批 2 改写；基点上不再列出，head 上不再列出
+difflist	408	D3	krepi/0.1/V02/T01	预算	a	written	-	-	批 2 改写；基点上不再列出，head 上不再列出
+difflist	409	D3	krepi/0.1/V02/T02	预算	a	written	-	-	批 2 改写；基点上不再列出，head 上不再列出
+difflist	410	D3	krepi/0.1/V02/T03	预算	a	DD-293	-	plans/krepi-0.1-v02.md:16	批 2 照原文不改（DD-293）；基点上值或说明变了，head 上值或说明变了
+difflist	411	D3	krepi/0.1/V03/T00	预算	a	written	-	-	批 2 改写；基点上不再列出，head 上不再列出
+difflist	412	D3	krepi/0.1/V03/T01	预算	a	written	-	-	批 2 改写；基点上不再列出，head 上不再列出
+difflist	413	D3	krepi/0.1/V04/T00	预算	a	written	-	-	批 2 改写；基点上不再列出，head 上不再列出
+difflist	414	D3	krepi/0.1/V04/T01	预算	a	written	-	-	批 2 改写；基点上不再列出，head 上不再列出
+difflist	415	D3	krepi/0.1/V05/T00	预算	a	written	-	-	批 2 改写；基点上不再列出，head 上不再列出
+difflist	416	D3	krepi/0.1/V05/T01	预算	a	written	-	-	批 2 改写；基点上不再列出，head 上不再列出
+difflist	417	D3	krepi/0.1/V06/T00	预算	a	written	-	-	批 2 改写；基点上不再列出，head 上不再列出
+difflist	418	D3	krepi/0.1/V06/T01	预算	a	written	-	-	批 2 改写；基点上不再列出，head 上不再列出
+difflist	419	D3	krepi/0.1/V06/T02	预算	a	written	-	-	批 2 改写；基点上不再列出，head 上不再列出
+difflist	420	D3	krepi/0.1/V07/T00	预算	a	written	-	-	批 2 改写；基点上不再列出，head 上不再列出
+difflist	421	D3	krepi/0.1/V07/T01	预算	a	written	-	-	批 2 改写；基点上不再列出，head 上不再列出
+difflist	422	D3	krepi/0.1/V08/T00	预算	a	written	-	-	批 2 改写；基点上不再列出，head 上不再列出
+difflist	423	D3	krepi/0.1/V08/T01	预算	a	written	-	-	批 2 改写；基点上不再列出，head 上不再列出
+difflist	424	D3	krepi/0.1/V09/T00	预算	a	written	-	-	批 2 改写；基点上不再列出，head 上不再列出
+difflist	425	D3	krepi/0.1/V09/T01	预算	a	written	-	-	批 2 改写；基点上不再列出，head 上不再列出
+difflist	426	D3	krepi/0.1/V10/T00	预算	a	written	-	-	批 2 改写；基点上不再列出，head 上不再列出
+difflist	427	D3	krepi/0.1/V10/T01	预算	a	written	-	-	批 2 改写；基点上不再列出，head 上不再列出
+difflist	428	D3	krepi/0.1/V11/T00	预算	a	written	-	-	批 2 改写；基点上不再列出，head 上不再列出
+difflist	429	D3	krepi/0.1/V11/T01	预算	a	written	-	-	批 2 改写；基点上不再列出，head 上不再列出
+difflist	430	D3	krepi/0.1/F00/T04#D4	前提	a	written	-	plans/krepi-0.1.md:221	批 2 改写；基点上值或说明变了，head 上值或说明变了
+difflist	431	D3	krepi/0.1/F04/T07	前提	a	written	-	plans/krepi-0.1-f04.md:33	批 2 改写；基点上相同，head 上相同
+difflist	432	D3	krepi/0.1/F06/T01	前提	a	written	-	plans/krepi-0.1-f06.md:20	批 2 改写；基点上值或说明变了，head 上值或说明变了
+difflist	433	D4	scope:krepi:线程化运行时、熵与挂钟	前提	a	written	-	-	本批写前提格（候选，见 inventory 行），新读法读出，差异消失；基点上相同，head 上不再列出
+difflist	434	D4	scope:krepi:文档服务与应用平台	前提	a	written	-	-	本批写前提格（候选，见 inventory 行），新读法读出，差异消失；基点上相同，head 上不再列出
+difflist	435	D4	scope:krepi:差分随机测试推广决定	版本	a	DD-340	-	plans/krepi-target-v0.2.md:55	本批照 DD-340 不改读法，值照差异清单列出：旧读法 krepi@0.2;krepi@0.4，新读法 krepi@0.4；krepi 认旧读法（征询第 15 条：版本是归属）；仍为 (a)，去向在 koine/0.3/A02/T01 开工之前（DD-340）；基点上相同，head 上值或说明变了
+difflist	436	D4	scope:krepi:CM5 板级支持	前提	a	written	-	-	本批写前提格（候选，见 inventory 行），新读法读出，差异消失；基点上相同，head 上不再列出
+difflist	437	D4	scope:krepi:电源、热与生命周期设备	前提	a	written	-	-	本批写前提格（候选，见 inventory 行），新读法读出，差异消失；基点上相同，head 上不再列出
+difflist	438	D4	scope:krepi:平台 ABI/SDK v1 稳定契约	前提	a	written	-	-	本批写前提格（候选，见 inventory 行），新读法读出，差异消失；基点上相同，head 上不再列出
+difflist	439	D4	scope:krepi:1.0 联合验收与整机流程	前提	a	written	-	-	本批写前提格（候选，见 inventory 行），新读法读出，差异消失；基点上相同，head 上不再列出
+difflist	440	D4	scope:krepi:证明：定版前余项与定版声明	版本	a	DD-340	-	plans/krepi-target-v1.0.md:34	本批照 DD-340 不改读法，值照差异清单列出：旧读法 krepi@1.0，新读法 无；krepi 认旧读法（征询第 15 条：版本是归属）；仍为 (a)，去向在 koine/0.3/A02/T01 开工之前（DD-340）；本批代码格“—（没有代码）”写作“—”（候选表 no 39），head 上该格读作已写、为空，说明由“the field is not written yet”变为“the field lacks what the old reading gives”；基点上相同，head 上值或说明变了
+difflist	441	D4	scope:krepi:KO01	所挂条目	a	written	-	-	批 3 改写（补项目名或写所挂条目）；基点上不再列出，head 上不再列出
+difflist	442	D4	scope:krepi:KO02	所挂条目	a	written	-	-	批 3 改写（补项目名或写所挂条目）；基点上不再列出，head 上不再列出
+difflist	443	D4	scope:krepi:KO03	所挂条目	a	written	-	-	批 3 改写（补项目名或写所挂条目）；基点上不再列出，head 上不再列出
+difflist	444	D4	scope:krepi:KO04	所挂条目	a	written	-	-	批 3 改写（补项目名或写所挂条目）；基点上不再列出，head 上不再列出
+difflist	445	D4	scope:krepi:KO05	所挂条目	a	written	-	-	批 3 改写（补项目名或写所挂条目）；基点上不再列出，head 上不再列出
+difflist	446	D4	scope:krepi:KO06	所挂条目	a	written	-	-	批 3 改写（补项目名或写所挂条目）；基点上不再列出，head 上不再列出
+difflist	447	D4	scope:krepi:KO07	所挂条目	a	written	-	-	批 3 改写（补项目名或写所挂条目）；基点上不再列出，head 上不再列出
+difflist	448	D4	scope:krepi:KO08	所挂条目	a	written	-	-	批 3 改写（补项目名或写所挂条目）；基点上不再列出，head 上不再列出
+difflist	449	D4	scope:krepi:KO08	拆分（部分名）	a	written	-	-	批 3 改写（补项目名或写所挂条目）；基点上不再列出，head 上不再列出
+difflist	450	D4	scope:krepi:KO08	拆分（部分名）	a	written	-	-	批 3 改写（补项目名或写所挂条目）；基点上不再列出，head 上不再列出
+difflist	451	D4	scope:krepi:KO09	所挂条目	a	written	-	-	批 3 改写（补项目名或写所挂条目）；基点上不再列出，head 上不再列出
+difflist	452	D4	scope:krepi:KO10	所挂条目	a	written	-	-	批 3 改写（补项目名或写所挂条目）；基点上不再列出，head 上不再列出
+difflist	453	D4	scope:krepi:KO11	所挂条目	a	written	-	-	批 3 改写（补项目名或写所挂条目）；基点上不再列出，head 上不再列出
+difflist	454	D4	scope:krepi:KO12	所挂条目	a	written	-	-	批 3 改写（补项目名或写所挂条目）；基点上不再列出，head 上不再列出
+difflist	455	D4	scope:krepi:KO12	拆分（部分名）	a	written	-	-	批 3 改写（补项目名或写所挂条目）；基点上不再列出，head 上不再列出
+difflist	456	D4	scope:krepi:KO12	拆分（部分名）	a	written	-	-	批 3 改写（补项目名或写所挂条目）；基点上不再列出，head 上不再列出
+difflist	457	D4	scope:krepi:KO13	所挂条目	a	written	-	-	批 3 改写（补项目名或写所挂条目）；基点上不再列出，head 上不再列出
+difflist	458	D4	scope:krepi:KO14	所挂条目	a	written	-	-	批 3 改写（补项目名或写所挂条目）；基点上不再列出，head 上不再列出
+difflist	459	D4	scope:krepi:KO14	拆分（部分名）	a	written	-	-	批 3 改写（补项目名或写所挂条目）；基点上不再列出，head 上不再列出
+difflist	460	D4	scope:krepi:KO14	拆分（部分名）	a	written	-	-	批 3 改写（补项目名或写所挂条目）；基点上不再列出，head 上不再列出
+difflist	461	D4	scope:krepi:KO14	拆分（部分名）	a	written	-	-	批 3 改写（补项目名或写所挂条目）；基点上不再列出，head 上不再列出
+difflist	462	D4	scope:krepi:KO15	所挂条目	a	written	-	-	批 3 改写（补项目名或写所挂条目）；基点上不再列出，head 上不再列出
+difflist	463	D4	scope:krepi:KO16	所挂条目	a	written	-	-	批 3 改写（补项目名或写所挂条目）；基点上不再列出，head 上不再列出
+difflist	464	D4	scope:krepi:KO16	拆分（部分名）	a	written	-	-	批 3 改写（补项目名或写所挂条目）；基点上不再列出，head 上不再列出
+difflist	465	D4	scope:krepi:KO16	拆分（部分名）	a	written	-	-	批 3 改写（补项目名或写所挂条目）；基点上不再列出，head 上不再列出
+difflist	466	D4	scope:krepi:KO17	所挂条目	a	written	-	-	批 3 改写（补项目名或写所挂条目）；基点上不再列出，head 上不再列出
+difflist	467	D4	scope:krepi:KO18	所挂条目	a	written	-	-	批 3 改写（补项目名或写所挂条目）；基点上不再列出，head 上不再列出
+difflist	468	D4	scope:krepi:KO19	所挂条目	a	written	-	-	批 3 改写（补项目名或写所挂条目）；基点上不再列出，head 上不再列出
+difflist	469	D4	scope:krepi:KO20	所挂条目	a	written	-	-	批 3 改写（补项目名或写所挂条目）；基点上不再列出，head 上不再列出
+difflist	470	D4	scope:krepi:KO21	所挂条目	a	written	-	-	批 3 改写（补项目名或写所挂条目）；基点上不再列出，head 上不再列出
+difflist	471	D4	scope:krepi:KO22	所挂条目	a	written	-	-	批 3 改写（补项目名或写所挂条目）；基点上不再列出，head 上不再列出
+difflist	472	D4	scope:krepi:KO23	所挂条目	a	written	-	-	批 3 改写（补项目名或写所挂条目）；基点上不再列出，head 上不再列出
+difflist	473	D4	scope:krepi:KO24	所挂条目	a	written	-	-	批 3 改写（补项目名或写所挂条目）；基点上不再列出，head 上不再列出
+difflist	474	D4	scope:krepi:KO25	所挂条目	a	written	-	-	批 3 改写（补项目名或写所挂条目）；基点上不再列出，head 上不再列出
+difflist	475	D4	scope:krepi:KO25	拆分（部分名）	a	written	-	-	批 3 改写（补项目名或写所挂条目）；基点上不再列出，head 上不再列出
+difflist	476	D4	scope:krepi:KO25	拆分（部分名）	a	written	-	-	批 3 改写（补项目名或写所挂条目）；基点上不再列出，head 上不再列出
+difflist	477	D4	scope:krepi:KO25	拆分（部分名）	a	written	-	-	批 3 改写（补项目名或写所挂条目）；基点上不再列出，head 上不再列出
+difflist	478	D4	scope:krepi:KO26	所挂条目	a	written	-	-	批 3 改写（补项目名或写所挂条目）；基点上不再列出，head 上不再列出
+difflist	479	D4	scope:krepi:KI01	所挂条目	a	written	-	-	批 3 改写（补项目名或写所挂条目）；基点上不再列出，head 上不再列出
+difflist	480	D4	scope:krepi:KI02	所挂条目	a	written	-	-	批 3 改写（补项目名或写所挂条目）；基点上不再列出，head 上不再列出
+difflist	481	D4	scope:krepi:KI03	所挂条目	a	written	-	-	批 3 改写（补项目名或写所挂条目）；基点上不再列出，head 上不再列出
+difflist	482	D4	scope:krepi:KI04	所挂条目	a	written	-	-	批 3 改写（补项目名或写所挂条目）；基点上不再列出，head 上不再列出
+difflist	483	D4	scope:krepi:KI04	拆分（部分名）	a	written	-	-	批 3 改写（补项目名或写所挂条目）；基点上不再列出，head 上不再列出
+difflist	484	D4	scope:krepi:KI04	拆分（部分名）	a	written	-	-	批 3 改写（补项目名或写所挂条目）；基点上不再列出，head 上不再列出
+difflist	485	D4	scope:krepi:KI05	所挂条目	a	written	-	-	批 3 改写（补项目名或写所挂条目）；基点上不再列出，head 上不再列出
+difflist	486	D4	scope:krepi:KI06	所挂条目	a	written	-	-	批 3 改写（补项目名或写所挂条目）；基点上不再列出，head 上不再列出
+difflist	487	D4	scope:krepi:KI07	所挂条目	a	written	-	-	批 3 改写（补项目名或写所挂条目）；基点上不再列出，head 上不再列出
+difflist	488	D4	scope:krepi:KI08	所挂条目	a	written	-	-	批 3 改写（补项目名或写所挂条目）；基点上不再列出，head 上不再列出
+difflist	489	D4	scope:krepi:KI09	所挂条目	a	written	-	-	批 3 改写（补项目名或写所挂条目）；基点上不再列出，head 上不再列出
+difflist	490	D4	scope:krepi:KI10	所挂条目	a	written	-	-	批 3 改写（补项目名或写所挂条目）；基点上不再列出，head 上不再列出
+difflist	491	D4	scope:krepi:KI11	所挂条目	a	written	-	-	批 3 改写（补项目名或写所挂条目）；基点上不再列出，head 上不再列出
+difflist	492	D4	scope:krepi:KI11	拆分（部分名）	a	written	-	-	批 3 改写（补项目名或写所挂条目）；基点上不再列出，head 上不再列出
+difflist	493	D4	scope:krepi:KI11	拆分（部分名）	a	written	-	-	批 3 改写（补项目名或写所挂条目）；基点上不再列出，head 上不再列出
+difflist	494	D4	scope:krepi:KI12	所挂条目	a	written	-	-	批 3 改写（补项目名或写所挂条目）；基点上不再列出，head 上不再列出
+difflist	495	D4	scope:krepi:KI13	所挂条目	a	written	-	-	批 3 改写（补项目名或写所挂条目）；基点上不再列出，head 上不再列出
+difflist	496	D4	scope:krepi:KI14	所挂条目	a	written	-	-	批 3 改写（补项目名或写所挂条目）；基点上不再列出，head 上不再列出
+difflist	497	D4	scope:krepi:KI15	所挂条目	a	written	-	-	批 3 改写（补项目名或写所挂条目）；基点上不再列出，head 上不再列出
+difflist	498	D4	scope:krepi:KI15	拆分（部分名）	a	written	-	-	批 3 改写（补项目名或写所挂条目）；基点上不再列出，head 上不再列出
+difflist	499	D4	scope:krepi:KI15	拆分（部分名）	a	written	-	-	批 3 改写（补项目名或写所挂条目）；基点上不再列出，head 上不再列出
+difflist	500	D4	scope:krepi:KI16	所挂条目	a	written	-	-	批 3 改写（补项目名或写所挂条目）；基点上不再列出，head 上不再列出
+difflist	501	D4	scope:krepi:KI16	拆分（部分名）	a	written	-	-	批 3 改写（补项目名或写所挂条目）；基点上不再列出，head 上不再列出
+difflist	502	D4	scope:krepi:KI16	拆分（部分名）	a	written	-	-	批 3 改写（补项目名或写所挂条目）；基点上不再列出，head 上不再列出
+difflist	503	D4	scope:krepi:KI16	拆分（部分名）	a	written	-	-	批 3 改写（补项目名或写所挂条目）；基点上不再列出，head 上不再列出
+difflist	504	D4	scope:krepi:KI17	所挂条目	a	written	-	-	批 3 改写（补项目名或写所挂条目）；基点上不再列出，head 上不再列出
+difflist	505	D4	scope:krepi:KI17	拆分（部分名）	a	written	-	-	批 3 改写（补项目名或写所挂条目）；基点上不再列出，head 上不再列出
+difflist	506	D4	scope:krepi:KI17	拆分（部分名）	a	written	-	-	批 3 改写（补项目名或写所挂条目）；基点上不再列出，head 上不再列出
+difflist	507	D4	scope:krepi:KI18	所挂条目	a	written	-	-	批 3 改写（补项目名或写所挂条目）；基点上不再列出，head 上不再列出
+difflist	508	D4	scope:krepi:KI19	所挂条目	a	written	-	-	批 3 改写（补项目名或写所挂条目）；基点上不再列出，head 上不再列出
+difflist	509	D4	scope:krepi:KI20	所挂条目	a	written	-	-	批 3 改写（补项目名或写所挂条目）；基点上不再列出，head 上不再列出
+difflist	510	D4	scope:krepi:KI20	拆分（部分名）	a	written	-	-	批 3 改写（补项目名或写所挂条目）；基点上不再列出，head 上不再列出
+difflist	511	D4	scope:krepi:KI20	拆分（部分名）	a	written	-	-	批 3 改写（补项目名或写所挂条目）；基点上不再列出，head 上不再列出
+difflist	512	D4	scope:krepi:KI21	所挂条目	a	written	-	-	批 3 改写（补项目名或写所挂条目）；基点上不再列出，head 上不再列出
+difflist	513	D4	scope:krepi:KI21	拆分（部分名）	a	written	-	-	批 3 改写（补项目名或写所挂条目）；基点上不再列出，head 上不再列出
+difflist	514	D4	scope:krepi:KI21	拆分（部分名）	a	written	-	-	批 3 改写（补项目名或写所挂条目）；基点上不再列出，head 上不再列出
+difflist	515	D4	scope:krepi:KM01	所挂条目	a	written	-	-	批 3 改写（补项目名或写所挂条目）；基点上不再列出，head 上不再列出
+difflist	516	D4	scope:krepi:KM02	所挂条目	a	written	-	-	批 3 改写（补项目名或写所挂条目）；基点上不再列出，head 上不再列出
+difflist	517	D4	scope:krepi:KM02	拆分（部分名）	a	written	-	-	批 3 改写（补项目名或写所挂条目）；基点上不再列出，head 上不再列出
+difflist	518	D4	scope:krepi:KM02	拆分（部分名）	a	written	-	-	批 3 改写（补项目名或写所挂条目）；基点上不再列出，head 上不再列出
+difflist	519	D4	scope:krepi:KM03	所挂条目	a	written	-	-	批 3 改写（补项目名或写所挂条目）；基点上不再列出，head 上不再列出
+difflist	520	D4	scope:krepi:KM04	所挂条目	a	written	-	-	批 3 改写（补项目名或写所挂条目）；基点上不再列出，head 上不再列出
+difflist	521	D4	scope:krepi:KM05	所挂条目	a	written	-	-	批 3 改写（补项目名或写所挂条目）；基点上不再列出，head 上不再列出
+difflist	522	D4	scope:krepi:KM06	所挂条目	a	written	-	-	批 3 改写（补项目名或写所挂条目）；基点上不再列出，head 上不再列出
+difflist	523	D4	scope:krepi:KM07	所挂条目	a	written	-	-	批 3 改写（补项目名或写所挂条目）；基点上不再列出，head 上不再列出
+difflist	524	D4	scope:krepi:KM08	所挂条目	a	written	-	-	批 3 改写（补项目名或写所挂条目）；基点上不再列出，head 上不再列出
+difflist	525	D4	scope:krepi:KM09	所挂条目	a	written	-	-	批 3 改写（补项目名或写所挂条目）；基点上不再列出，head 上不再列出
+difflist	526	D4	scope:krepi:KM09	拆分（部分名）	a	written	-	-	批 3 改写（补项目名或写所挂条目）；基点上不再列出，head 上不再列出
+difflist	527	D4	scope:krepi:KM09	拆分（部分名）	a	written	-	-	批 3 改写（补项目名或写所挂条目）；基点上不再列出，head 上不再列出
+difflist	528	D4	scope:krepi:KM10	所挂条目	a	written	-	-	批 3 改写（补项目名或写所挂条目）；基点上不再列出，head 上不再列出
+difflist	529	D4	scope:krepi:KM11	所挂条目	a	written	-	-	批 3 改写（补项目名或写所挂条目）；基点上不再列出，head 上不再列出
+difflist	530	D4	scope:krepi:KM11	拆分（部分名）	a	written	-	-	批 3 改写（补项目名或写所挂条目）；基点上不再列出，head 上不再列出
+difflist	531	D4	scope:krepi:KM11	拆分（部分名）	a	written	-	-	批 3 改写（补项目名或写所挂条目）；基点上不再列出，head 上不再列出
+difflist	532	D4	scope:krepi:KM11	拆分（部分名）	a	written	-	-	批 3 改写（补项目名或写所挂条目）；基点上不再列出，head 上不再列出
+difflist	533	D4	scope:krepi:KM12	所挂条目	a	written	-	-	批 3 改写（补项目名或写所挂条目）；基点上不再列出，head 上不再列出
+difflist	534	D4	scope:krepi:KM13	所挂条目	a	written	-	-	批 3 改写（补项目名或写所挂条目）；基点上不再列出，head 上不再列出
+difflist	535	D4	scope:krepi:KM14	所挂条目	a	written	-	-	批 3 改写（补项目名或写所挂条目）；基点上不再列出，head 上不再列出
+difflist	536	D4	scope:krepi:KM14	拆分（部分名）	a	written	-	-	批 3 改写（补项目名或写所挂条目）；基点上不再列出，head 上不再列出
+difflist	537	D4	scope:krepi:KM14	拆分（部分名）	a	written	-	-	批 3 改写（补项目名或写所挂条目）；基点上不再列出，head 上不再列出
+difflist	538	D4	scope:krepi:KM15	所挂条目	a	written	-	-	批 3 改写（补项目名或写所挂条目）；基点上不再列出，head 上不再列出
+difflist	539	D4	scope:krepi:KM16	所挂条目	a	written	-	-	批 3 改写（补项目名或写所挂条目）；基点上不再列出，head 上不再列出
+difflist	540	D4	scope:krepi:KM16	拆分（部分名）	a	written	-	-	批 3 改写（补项目名或写所挂条目）；基点上不再列出，head 上不再列出
+difflist	541	D4	scope:krepi:KM16	拆分（部分名）	a	written	-	-	批 3 改写（补项目名或写所挂条目）；基点上不再列出，head 上不再列出
+difflist	542	D4	scope:krepi:KM16	拆分（部分名）	a	written	-	-	批 3 改写（补项目名或写所挂条目）；基点上不再列出，head 上不再列出
+difflist	543	D4	scope:krepi:KM17	所挂条目	a	written	-	-	批 3 改写（补项目名或写所挂条目）；基点上不再列出，head 上不再列出
+difflist	544	D4	scope:krepi:KM19	所挂条目	a	written	-	-	批 3 改写（补项目名或写所挂条目）；基点上不再列出，head 上不再列出
+difflist	545	D4	scope:krepi:KM20	所挂条目	a	written	-	-	批 3 改写（补项目名或写所挂条目）；基点上不再列出，head 上不再列出
+difflist	546	D4	scope:krepi:KM21	版本	b	none	-	plans/krepi-target-codes.md:96	批 3 不动（版本 (b)，说明只去掉 UNMIGRATED_PAGES 一句）；基点上值或说明变了，head 上值或说明变了
+difflist	547	D4	scope:krepi:KM21	所挂条目	a	written	-	-	批 3 改写（补项目名或写所挂条目）；基点上不再列出，head 上不再列出
+difflist	548	D4	scope:krepi:KM21	拆分（部分名）	a	written	-	-	批 3 改写（补项目名或写所挂条目）；基点上不再列出，head 上不再列出
+difflist	549	D4	scope:krepi:KM21	拆分（部分名）	a	written	-	-	批 3 改写（补项目名或写所挂条目）；基点上不再列出，head 上不再列出
+difflist	550	D4	scope:krepi:KM22	所挂条目	a	written	-	-	批 3 改写（补项目名或写所挂条目）；基点上不再列出，head 上不再列出
+difflist	551	D4	scope:krepi:KM23	所挂条目	a	written	-	-	批 3 改写（补项目名或写所挂条目）；基点上不再列出，head 上不再列出
+difflist	552	D4	scope:krepi:KM24	所挂条目	a	written	-	-	批 3 改写（补项目名或写所挂条目）；基点上不再列出，head 上不再列出
+difflist	553	D4	scope:krepi:KM24	拆分（部分名）	a	written	-	-	批 3 改写（补项目名或写所挂条目）；基点上不再列出，head 上不再列出
+difflist	554	D4	scope:krepi:KM24	拆分（部分名）	a	written	-	-	批 3 改写（补项目名或写所挂条目）；基点上不再列出，head 上不再列出
+difflist	555	D4	scope:krepi:KM24	拆分（部分名）	a	written	-	-	批 3 改写（补项目名或写所挂条目）；基点上不再列出，head 上不再列出
+difflist	556	D4	scope:krepi:KS01	所挂条目	a	written	-	-	批 3 改写（补项目名或写所挂条目）；基点上不再列出，head 上不再列出
+difflist	557	D4	scope:krepi:KS02	所挂条目	a	written	-	-	批 3 改写（补项目名或写所挂条目）；基点上不再列出，head 上不再列出
+difflist	558	D4	scope:krepi:KS03	所挂条目	a	written	-	-	批 3 改写（补项目名或写所挂条目）；基点上不再列出，head 上不再列出
+difflist	559	D4	scope:krepi:KS04	所挂条目	a	written	-	-	批 3 改写（补项目名或写所挂条目）；基点上不再列出，head 上不再列出
+difflist	560	D4	scope:krepi:KS05	所挂条目	a	written	-	-	批 3 改写（补项目名或写所挂条目）；基点上不再列出，head 上不再列出
+difflist	561	D4	scope:krepi:KS05	拆分（部分名）	a	written	-	-	批 3 改写（补项目名或写所挂条目）；基点上不再列出，head 上不再列出
+difflist	562	D4	scope:krepi:KS05	拆分（部分名）	a	written	-	-	批 3 改写（补项目名或写所挂条目）；基点上不再列出，head 上不再列出
+difflist	563	D4	scope:krepi:KS06	所挂条目	a	written	-	-	批 3 改写（补项目名或写所挂条目）；基点上不再列出，head 上不再列出
+difflist	564	D4	scope:krepi:KS07	所挂条目	a	written	-	-	批 3 改写（补项目名或写所挂条目）；基点上不再列出，head 上不再列出
+difflist	565	D4	scope:krepi:KS07	拆分（部分名）	a	written	-	-	批 3 改写（补项目名或写所挂条目）；基点上不再列出，head 上不再列出
+difflist	566	D4	scope:krepi:KS07	拆分（部分名）	a	written	-	-	批 3 改写（补项目名或写所挂条目）；基点上不再列出，head 上不再列出
+difflist	567	D4	scope:krepi:KS08	所挂条目	a	written	-	-	批 3 改写（补项目名或写所挂条目）；基点上不再列出，head 上不再列出
+difflist	568	D4	scope:krepi:KS09	所挂条目	a	written	-	-	批 3 改写（补项目名或写所挂条目）；基点上不再列出，head 上不再列出
+difflist	569	D4	scope:krepi:KS10	所挂条目	a	written	-	-	批 3 改写（补项目名或写所挂条目）；基点上不再列出，head 上不再列出
+difflist	570	D4	scope:krepi:KS11	所挂条目	a	written	-	-	批 3 改写（补项目名或写所挂条目）；基点上不再列出，head 上不再列出
+difflist	571	D4	scope:krepi:KS12	所挂条目	a	written	-	-	批 3 改写（补项目名或写所挂条目）；基点上不再列出，head 上不再列出
+difflist	572	D4	scope:krepi:KS13	所挂条目	a	written	-	-	批 3 改写（补项目名或写所挂条目）；基点上不再列出，head 上不再列出
+difflist	573	D4	scope:krepi:KS14	所挂条目	a	written	-	-	批 3 改写（补项目名或写所挂条目）；基点上不再列出，head 上不再列出
+difflist	574	D4	scope:krepi:KS14	拆分（部分名）	a	written	-	-	批 3 改写（补项目名或写所挂条目）；基点上不再列出，head 上不再列出
+difflist	575	D4	scope:krepi:KS14	拆分（部分名）	a	written	-	-	批 3 改写（补项目名或写所挂条目）；基点上不再列出，head 上不再列出
+difflist	576	D4	scope:krepi:KS15	所挂条目	a	written	-	-	批 3 改写（补项目名或写所挂条目）；基点上不再列出，head 上不再列出
+difflist	577	D4	scope:krepi:KS16	所挂条目	a	written	-	-	批 3 改写（补项目名或写所挂条目）；基点上不再列出，head 上不再列出
+difflist	578	D4	scope:krepi:KS17	所挂条目	a	written	-	-	批 3 改写（补项目名或写所挂条目）；基点上不再列出，head 上不再列出
+difflist	579	D4	scope:krepi:KS18	所挂条目	a	written	-	-	批 3 改写（补项目名或写所挂条目）；基点上不再列出，head 上不再列出
+difflist	580	D4	scope:krepi:KS19	所挂条目	a	written	-	-	批 3 改写（补项目名或写所挂条目）；基点上不再列出，head 上不再列出
+difflist	581	D4	scope:krepi:KS19	拆分（部分名）	a	written	-	-	批 3 改写（补项目名或写所挂条目）；基点上不再列出，head 上不再列出
+difflist	582	D4	scope:krepi:KS19	拆分（部分名）	a	written	-	-	批 3 改写（补项目名或写所挂条目）；基点上不再列出，head 上不再列出
+difflist	583	D4	scope:krepi:KS20	所挂条目	a	written	-	-	批 3 改写（补项目名或写所挂条目）；基点上不再列出，head 上不再列出
+difflist	584	D4	scope:krepi:KS20	拆分（部分名）	a	written	-	-	批 3 改写（补项目名或写所挂条目）；基点上不再列出，head 上不再列出
+difflist	585	D4	scope:krepi:KS20	拆分（部分名）	a	written	-	-	批 3 改写（补项目名或写所挂条目）；基点上不再列出，head 上不再列出
+difflist	586	D4	scope:krepi:KS21	所挂条目	a	written	-	-	批 3 改写（补项目名或写所挂条目）；基点上不再列出，head 上不再列出
+difflist	587	D4	scope:krepi:KS21	拆分（部分名）	a	written	-	-	批 3 改写（补项目名或写所挂条目）；基点上不再列出，head 上不再列出
+difflist	588	D4	scope:krepi:KS21	拆分（部分名）	a	written	-	-	批 3 改写（补项目名或写所挂条目）；基点上不再列出，head 上不再列出
+difflist	589	D4	scope:krepi:KS22	所挂条目	a	written	-	-	批 3 改写（补项目名或写所挂条目）；基点上不再列出，head 上不再列出
+difflist	590	D4	scope:krepi:KP01	所挂条目	a	written	-	-	批 3 改写（补项目名或写所挂条目）；基点上不再列出，head 上不再列出
+difflist	591	D4	scope:krepi:KP02	所挂条目	a	written	-	-	批 3 改写（补项目名或写所挂条目）；基点上不再列出，head 上不再列出
+difflist	592	D4	scope:krepi:KP03	所挂条目	a	written	-	-	批 3 改写（补项目名或写所挂条目）；基点上不再列出，head 上不再列出
+difflist	593	D4	scope:krepi:KP04	所挂条目	a	written	-	-	批 3 改写（补项目名或写所挂条目）；基点上不再列出，head 上不再列出
+difflist	594	D4	scope:krepi:KP05	所挂条目	a	written	-	-	批 3 改写（补项目名或写所挂条目）；基点上不再列出，head 上不再列出
+difflist	595	D4	scope:krepi:KP06	所挂条目	a	written	-	-	批 3 改写（补项目名或写所挂条目）；基点上不再列出，head 上不再列出
+difflist	596	D4	scope:krepi:KP07	所挂条目	a	written	-	-	批 3 改写（补项目名或写所挂条目）；基点上不再列出，head 上不再列出
+difflist	597	D4	scope:krepi:KP08	所挂条目	a	written	-	-	批 3 改写（补项目名或写所挂条目）；基点上不再列出，head 上不再列出
+difflist	598	D4	scope:krepi:KP09	所挂条目	a	written	-	-	批 3 改写（补项目名或写所挂条目）；基点上不再列出，head 上不再列出
+difflist	599	D4	scope:krepi:KP10	所挂条目	a	written	-	-	批 3 改写（补项目名或写所挂条目）；基点上不再列出，head 上不再列出
+difflist	600	D4	scope:krepi:KP11	所挂条目	a	written	-	-	批 3 改写（补项目名或写所挂条目）；基点上不再列出，head 上不再列出
+difflist	601	D4	scope:krepi:KP11	拆分（部分名）	a	written	-	-	批 3 改写（补项目名或写所挂条目）；基点上不再列出，head 上不再列出
+difflist	602	D4	scope:krepi:KP11	拆分（部分名）	a	written	-	-	批 3 改写（补项目名或写所挂条目）；基点上不再列出，head 上不再列出
+difflist	603	D4	scope:krepi:KP12	所挂条目	a	written	-	-	批 3 改写（补项目名或写所挂条目）；基点上不再列出，head 上不再列出
+difflist	604	D4	scope:krepi:KP13	所挂条目	a	written	-	-	批 3 改写（补项目名或写所挂条目）；基点上不再列出，head 上不再列出
+difflist	605	D4	scope:krepi:KP13	拆分（部分名）	a	written	-	-	批 3 改写（补项目名或写所挂条目）；基点上不再列出，head 上不再列出
+difflist	606	D4	scope:krepi:KP13	拆分（部分名）	a	written	-	-	批 3 改写（补项目名或写所挂条目）；基点上不再列出，head 上不再列出
+difflist	607	D4	scope:krepi:KP14	所挂条目	a	written	-	-	批 3 改写（补项目名或写所挂条目）；基点上不再列出，head 上不再列出
+difflist	608	D4	scope:krepi:KP15	所挂条目	a	written	-	-	批 3 改写（补项目名或写所挂条目）；基点上不再列出，head 上不再列出
+difflist	609	D4	scope:krepi:KP16	所挂条目	a	written	-	-	批 3 改写（补项目名或写所挂条目）；基点上不再列出，head 上不再列出
+difflist	610	D4	scope:krepi:KP17	所挂条目	a	written	-	-	批 3 改写（补项目名或写所挂条目）；基点上不再列出，head 上不再列出
+difflist	611	D4	scope:krepi:KP18	所挂条目	a	written	-	-	批 3 改写（补项目名或写所挂条目）；基点上不再列出，head 上不再列出
+difflist	612	D4	scope:krepi:KP18	拆分（部分名）	a	written	-	-	批 3 改写（补项目名或写所挂条目）；基点上不再列出，head 上不再列出
+difflist	613	D4	scope:krepi:KP18	拆分（部分名）	a	written	-	-	批 3 改写（补项目名或写所挂条目）；基点上不再列出，head 上不再列出
+difflist	614	D4	scope:krepi:KP19	版本	b	none	-	plans/krepi-target-codes.md:154	批 3 不动（版本 (b)，说明只去掉 UNMIGRATED_PAGES 一句）；基点上值或说明变了，head 上值或说明变了
+difflist	615	D4	scope:krepi:KP19	所挂条目	a	written	-	-	批 3 改写（补项目名或写所挂条目）；基点上不再列出，head 上不再列出
+difflist	616	D4	scope:krepi:KP19	拆分（部分名）	a	written	-	-	批 3 改写（补项目名或写所挂条目）；基点上不再列出，head 上不再列出
+difflist	617	D4	scope:krepi:KP19	拆分（部分名）	a	written	-	-	批 3 改写（补项目名或写所挂条目）；基点上不再列出，head 上不再列出
+difflist	618	D4	scope:krepi:KP20	所挂条目	a	written	-	-	批 3 改写（补项目名或写所挂条目）；基点上不再列出，head 上不再列出
+difflist	619	D4	scope:krepi:BP01	所挂条目	a	written	-	-	批 3 改写（补项目名或写所挂条目）；基点上不再列出，head 上不再列出
+difflist	620	D4	scope:krepi:BP01	拆分（部分名）	a	written	-	-	批 3 留到本批（OD-D551）；本批照 NM05 给该部分括注中的「名称」补项目名（DD-367），拆分读出（verify_d4_b4.py）；基点上不再列出，head 上不再列出
+difflist	621	D4	scope:krepi:BP01	拆分（部分名）	a	written	-	-	批 3 留到本批（OD-D551）；本批照 NM05 给该部分括注中的「名称」补项目名（DD-367），拆分读出（verify_d4_b4.py）；基点上不再列出，head 上不再列出
+difflist	622	D4	scope:krepi:BP02	所挂条目	a	written	-	-	批 3 改写（补项目名或写所挂条目）；基点上不再列出，head 上不再列出
+difflist	623	D4	scope:krepi:BP02	拆分（部分名）	a	written	-	-	批 3 改写（补项目名或写所挂条目）；基点上不再列出，head 上不再列出
+difflist	624	D4	scope:krepi:BP02	拆分（部分名）	a	written	-	-	批 3 改写（补项目名或写所挂条目）；基点上不再列出，head 上不再列出
+difflist	625	D4	scope:krepi:BP03	所挂条目	a	written	-	-	批 3 改写（补项目名或写所挂条目）；基点上不再列出，head 上不再列出
+difflist	626	D4	scope:krepi:BP04	所挂条目	a	written	-	-	批 3 改写（补项目名或写所挂条目）；基点上不再列出，head 上不再列出
+difflist	627	D4	scope:krepi:BP05	所挂条目	a	written	-	-	批 3 改写（补项目名或写所挂条目）；基点上不再列出，head 上不再列出
+difflist	628	D4	scope:krepi:BP06	所挂条目	a	written	-	-	批 3 改写（补项目名或写所挂条目）；基点上不再列出，head 上不再列出
+difflist	629	D4	scope:krepi:BP06	拆分（部分名）	a	written	-	-	批 3 留到本批（OD-D551）；本批照 NM05 给该部分括注中的「名称」补项目名（DD-367），拆分读出（verify_d4_b4.py）；基点上不再列出，head 上不再列出
+difflist	630	D4	scope:krepi:BP06	拆分（部分名）	a	written	-	-	批 3 留到本批（OD-D551）；本批照 NM05 给该部分括注中的「名称」补项目名（DD-367），拆分读出（verify_d4_b4.py）；基点上不再列出，head 上不再列出
+difflist	631	D4	scope:krepi:BP07	所挂条目	a	written	-	-	批 3 改写（补项目名或写所挂条目）；基点上不再列出，head 上不再列出
+difflist	632	D4	scope:krepi:BP08	所挂条目	a	written	-	-	批 3 改写（补项目名或写所挂条目）；基点上不再列出，head 上不再列出
+difflist	633	D4	scope:krepi:BP09	所挂条目	a	written	-	-	批 3 改写（补项目名或写所挂条目）；基点上不再列出，head 上不再列出
+difflist	634	D4	scope:krepi:BP09	拆分（部分名）	a	written	-	-	批 3 留到本批（OD-D551）；本批照 NM05 给该部分括注中的「名称」补项目名（DD-367），拆分读出（verify_d4_b4.py）；基点上不再列出，head 上不再列出
+difflist	635	D4	scope:krepi:BP09	拆分（部分名）	a	written	-	-	批 3 留到本批（OD-D551）；本批照 NM05 给该部分括注中的「名称」补项目名（DD-367），拆分读出（verify_d4_b4.py）；基点上不再列出，head 上不再列出
+difflist	636	D4	scope:krepi:BP10	所挂条目	a	written	-	-	批 3 改写（补项目名或写所挂条目）；基点上不再列出，head 上不再列出
+difflist	637	D4	scope:krepi:BP10	拆分（部分名）	a	written	-	-	批 3 改写（补项目名或写所挂条目）；基点上不再列出，head 上不再列出
+difflist	638	D4	scope:krepi:BP10	拆分（部分名）	a	written	-	-	批 3 改写（补项目名或写所挂条目）；基点上不再列出，head 上不再列出
+difflist	639	D4	scope:krepi:BP11	所挂条目	a	written	-	-	批 3 改写（补项目名或写所挂条目）；基点上不再列出，head 上不再列出
+difflist	640	D4	scope:krepi:BP12	所挂条目	a	written	-	-	批 3 改写（补项目名或写所挂条目）；基点上不再列出，head 上不再列出
+difflist	641	D4	scope:krepi:BP12	拆分（部分名）	a	written	-	-	批 3 改写（补项目名或写所挂条目）；基点上不再列出，head 上不再列出
+difflist	642	D4	scope:krepi:BP12	拆分（部分名）	a	written	-	-	批 3 改写（补项目名或写所挂条目）；基点上不再列出，head 上不再列出
+difflist	643	D4	scope:krepi:BP13	所挂条目	a	written	-	-	批 3 改写（补项目名或写所挂条目）；基点上不再列出，head 上不再列出
+difflist	644	D4	scope:krepi:BP13	拆分（部分名）	a	written	-	-	批 3 留到本批（OD-D551）；本批照 NM05 给该部分括注中的「名称」补项目名（DD-367），拆分读出（verify_d4_b4.py）；基点上不再列出，head 上不再列出
+difflist	645	D4	scope:krepi:BP13	拆分（部分名）	a	written	-	-	批 3 留到本批（OD-D551）；本批照 NM05 给该部分括注中的「名称」补项目名（DD-367），拆分读出（verify_d4_b4.py）；基点上不再列出，head 上不再列出
+difflist	646	D4	scope:krepi:BP14	所挂条目	a	written	-	-	批 3 改写（补项目名或写所挂条目）；基点上不再列出，head 上不再列出
+difflist	647	D4	scope:krepi:BP14	拆分（部分名）	a	written	-	-	批 3 改写（补项目名或写所挂条目）；基点上不再列出，head 上不再列出
+difflist	648	D4	scope:krepi:BP14	拆分（部分名）	a	written	-	-	批 3 改写（补项目名或写所挂条目）；基点上不再列出，head 上不再列出
+difflist	649	D4	scope:krepi:BP14	拆分（部分名）	a	written	-	-	批 3 改写（补项目名或写所挂条目）；基点上不再列出，head 上不再列出
+difflist	650	D4	scope:krepi:BP15	所挂条目	a	written	-	-	批 3 改写（补项目名或写所挂条目）；基点上不再列出，head 上不再列出
+difflist	651	D4	scope:krepi:BP15	拆分（部分名）	a	written	-	-	批 3 改写（补项目名或写所挂条目）；基点上不再列出，head 上不再列出
+difflist	652	D4	scope:krepi:BP15	拆分（部分名）	a	written	-	-	批 3 改写（补项目名或写所挂条目）；基点上不再列出，head 上不再列出
+difflist	653	D4	scope:krepi:BP16	所挂条目	a	written	-	-	批 3 改写（补项目名或写所挂条目）；基点上不再列出，head 上不再列出
+difflist	654	D4	scope:krepi:BP16	拆分（部分名）	a	written	-	-	批 3 改写（补项目名或写所挂条目）；基点上不再列出，head 上不再列出
+difflist	655	D4	scope:krepi:BP16	拆分（部分名）	a	written	-	-	批 3 改写（补项目名或写所挂条目）；基点上不再列出，head 上不再列出
+difflist	656	D4	scope:krepi:BP17	所挂条目	a	written	-	-	批 3 改写（补项目名或写所挂条目）；基点上不再列出，head 上不再列出
+difflist	657	D4	scope:krepi:BP17	拆分（部分名）	a	written	-	-	批 3 改写（补项目名或写所挂条目）；基点上不再列出，head 上不再列出
+difflist	658	D4	scope:krepi:BP17	拆分（部分名）	a	written	-	-	批 3 改写（补项目名或写所挂条目）；基点上不再列出，head 上不再列出
+difflist	659	D4	scope:krepi:BP18	所挂条目	a	written	-	-	批 3 改写（补项目名或写所挂条目）；基点上不再列出，head 上不再列出
+difflist	660	D4	scope:krepi:BP18	拆分（部分名）	a	written	-	-	批 3 改写（补项目名或写所挂条目）；基点上不再列出，head 上不再列出
+difflist	661	D4	scope:krepi:BP18	拆分（部分名）	a	written	-	-	批 3 改写（补项目名或写所挂条目）；基点上不再列出，head 上不再列出
+difflist	662	D4	scope:krepi:BP19	版本	b	none	-	plans/krepi-target-codes.md:181	批 3 不动（版本 (b)，说明只去掉 UNMIGRATED_PAGES 一句）；基点上值或说明变了，head 上值或说明变了
+difflist	663	D4	scope:krepi:BP19	所挂条目	a	written	-	-	批 3 改写（补项目名或写所挂条目）；基点上不再列出，head 上不再列出
+difflist	664	D4	scope:krepi:BP19	拆分（部分名）	a	written	-	-	批 3 改写（补项目名或写所挂条目）；基点上不再列出，head 上不再列出
+difflist	665	D4	scope:krepi:BP19	拆分（部分名）	a	written	-	-	批 3 改写（补项目名或写所挂条目）；基点上不再列出，head 上不再列出
+difflist	666	D4	scope:krepi:BP20	所挂条目	a	written	-	-	批 3 改写（补项目名或写所挂条目）；基点上不再列出，head 上不再列出
+difflist	667	D4	scope:krepi:BP20	拆分（部分名）	a	written	-	-	批 3 留到本批（OD-D551）；本批照 NM05 给该部分括注中的「名称」补项目名（DD-367），拆分读出（verify_d4_b4.py）；基点上不再列出，head 上不再列出
+difflist	668	D4	scope:krepi:BP20	拆分（部分名）	a	written	-	-	批 3 留到本批（OD-D551）；本批照 NM05 给该部分括注中的「名称」补项目名（DD-367），拆分读出（verify_d4_b4.py）；基点上不再列出，head 上不再列出
+difflist	669	D4	scope:krepi:BP21	所挂条目	a	written	-	-	批 3 改写（补项目名或写所挂条目）；基点上不再列出，head 上不再列出
+difflist	670	D4	scope:krepi:DV01	所挂条目	a	written	-	-	批 3 改写（补项目名或写所挂条目）；基点上不再列出，head 上不再列出
+difflist	671	D4	scope:krepi:DV02	所挂条目	a	written	-	-	批 3 改写（补项目名或写所挂条目）；基点上不再列出，head 上不再列出
+difflist	672	D4	scope:krepi:DV03	所挂条目	a	written	-	-	批 3 改写（补项目名或写所挂条目）；基点上不再列出，head 上不再列出
+difflist	673	D4	scope:krepi:DV04	所挂条目	a	written	-	-	批 3 改写（补项目名或写所挂条目）；基点上不再列出，head 上不再列出
+difflist	674	D4	scope:krepi:DV05	所挂条目	a	written	-	-	批 3 改写（补项目名或写所挂条目）；基点上不再列出，head 上不再列出
+difflist	675	D4	scope:krepi:DV06	所挂条目	a	written	-	-	批 3 改写（补项目名或写所挂条目）；基点上不再列出，head 上不再列出
+difflist	676	D4	scope:krepi:DV07	所挂条目	a	written	-	-	批 3 改写（补项目名或写所挂条目）；基点上不再列出，head 上不再列出
+difflist	677	D4	scope:krepi:DV08	所挂条目	a	written	-	-	批 3 改写（补项目名或写所挂条目）；基点上不再列出，head 上不再列出
+difflist	678	D4	scope:krepi:DV09	所挂条目	a	written	-	-	批 3 改写（补项目名或写所挂条目）；基点上不再列出，head 上不再列出
+difflist	679	D4	scope:krepi:DV10	所挂条目	a	written	-	-	批 3 改写（补项目名或写所挂条目）；基点上不再列出，head 上不再列出
+difflist	680	D4	scope:krepi:DV11	所挂条目	a	written	-	-	批 3 改写（补项目名或写所挂条目）；基点上不再列出，head 上不再列出
+difflist	681	D4	scope:krepi:DV12	所挂条目	a	written	-	-	批 3 改写（补项目名或写所挂条目）；基点上不再列出，head 上不再列出
+difflist	682	D4	scope:krepi:DV13	所挂条目	a	written	-	-	批 3 改写（补项目名或写所挂条目）；基点上不再列出，head 上不再列出
+difflist	683	D4	scope:krepi:DV13	拆分（部分名）	a	written	-	-	批 3 改写（补项目名或写所挂条目）；基点上不再列出，head 上不再列出
+difflist	684	D4	scope:krepi:DV13	拆分（部分名）	a	written	-	-	批 3 改写（补项目名或写所挂条目）；基点上不再列出，head 上不再列出
+difflist	685	D4	scope:krepi:DV14	所挂条目	a	written	-	-	批 3 改写（补项目名或写所挂条目）；基点上不再列出，head 上不再列出
+difflist	686	D4	scope:krepi:DV15	所挂条目	a	written	-	-	批 3 改写（补项目名或写所挂条目）；基点上不再列出，head 上不再列出
+difflist	687	D4	scope:krepi:DV15	拆分（部分名）	a	written	-	-	批 3 改写（补项目名或写所挂条目）；基点上不再列出，head 上不再列出
+difflist	688	D4	scope:krepi:DV15	拆分（部分名）	a	written	-	-	批 3 改写（补项目名或写所挂条目）；基点上不再列出，head 上不再列出
+difflist	689	D4	scope:krepi:DV15	拆分（部分名）	a	written	-	-	批 3 改写（补项目名或写所挂条目）；基点上不再列出，head 上不再列出
+difflist	690	D4	scope:krepi:DV16	所挂条目	a	written	-	-	批 3 改写（补项目名或写所挂条目）；基点上不再列出，head 上不再列出
+difflist	691	D4	scope:krepi:DV16	拆分（部分名）	a	written	-	-	批 3 改写（补项目名或写所挂条目）；基点上不再列出，head 上不再列出
+difflist	692	D4	scope:krepi:DV16	拆分（部分名）	a	written	-	-	批 3 改写（补项目名或写所挂条目）；基点上不再列出，head 上不再列出
+difflist	693	D4	scope:krepi:DV17	所挂条目	a	written	-	-	批 3 改写（补项目名或写所挂条目）；基点上不再列出，head 上不再列出
+difflist	694	D4	scope:krepi:DV17	拆分（部分名）	a	written	-	-	批 3 改写（补项目名或写所挂条目）；基点上不再列出，head 上不再列出
+difflist	695	D4	scope:krepi:DV17	拆分（部分名）	a	written	-	-	批 3 改写（补项目名或写所挂条目）；基点上不再列出，head 上不再列出
+difflist	696	D4	scope:krepi:DV18	所挂条目	a	written	-	-	批 3 改写（补项目名或写所挂条目）；基点上不再列出，head 上不再列出
+difflist	697	D4	scope:krepi:DV18	拆分（部分名）	a	written	-	-	批 3 改写（补项目名或写所挂条目）；基点上不再列出，head 上不再列出
+difflist	698	D4	scope:krepi:DV18	拆分（部分名）	a	written	-	-	批 3 改写（补项目名或写所挂条目）；基点上不再列出，head 上不再列出
+difflist	699	D4	scope:krepi:DV19	所挂条目	a	written	-	-	批 3 改写（补项目名或写所挂条目）；基点上不再列出，head 上不再列出
+difflist	700	D4	scope:krepi:DV19	拆分（部分名）	a	written	-	-	批 3 改写（补项目名或写所挂条目）；基点上不再列出，head 上不再列出
+difflist	701	D4	scope:krepi:DV19	拆分（部分名）	a	written	-	-	批 3 改写（补项目名或写所挂条目）；基点上不再列出，head 上不再列出
+difflist	702	D4	scope:krepi:DV20	所挂条目	a	written	-	-	批 3 改写（补项目名或写所挂条目）；基点上不再列出，head 上不再列出
+difflist	703	D4	scope:krepi:DV21	所挂条目	a	written	-	-	批 3 改写（补项目名或写所挂条目）；基点上不再列出，head 上不再列出
+difflist	704	D4	scope:krepi:DV22	所挂条目	a	written	-	-	批 3 改写（补项目名或写所挂条目）；基点上不再列出，head 上不再列出
+difflist	705	D4	scope:krepi:DV22	拆分（部分名）	a	written	-	-	批 3 改写（补项目名或写所挂条目）；基点上不再列出，head 上不再列出
+difflist	706	D4	scope:krepi:DV22	拆分（部分名）	a	written	-	-	批 3 改写（补项目名或写所挂条目）；基点上不再列出，head 上不再列出
+difflist	707	D4	scope:krepi:DV22	拆分（部分名）	a	written	-	-	批 3 改写（补项目名或写所挂条目）；基点上不再列出，head 上不再列出
+difflist	708	D4	scope:krepi:DV22	拆分（部分名）	a	written	-	-	批 3 改写（补项目名或写所挂条目）；基点上不再列出，head 上不再列出
+difflist	709	D4	scope:krepi:DV23	版本	b	none	-	plans/krepi-target-codes.md:213	批 3 不动（版本 (b)，说明只去掉 UNMIGRATED_PAGES 一句）；基点上值或说明变了，head 上值或说明变了
+difflist	710	D4	scope:krepi:DV23	所挂条目	a	written	-	-	批 3 改写（补项目名或写所挂条目）；基点上不再列出，head 上不再列出
+difflist	711	D4	scope:krepi:DV23	拆分（部分名）	a	written	-	-	批 3 改写（补项目名或写所挂条目）；基点上不再列出，head 上不再列出
+difflist	712	D4	scope:krepi:DV23	拆分（部分名）	a	written	-	-	批 3 改写（补项目名或写所挂条目）；基点上不再列出，head 上不再列出
+difflist	713	D4	scope:krepi:DV24	所挂条目	a	written	-	-	批 3 改写（补项目名或写所挂条目）；基点上不再列出，head 上不再列出
+difflist	714	D4	scope:krepi:PW01	所挂条目	a	written	-	-	批 3 改写（补项目名或写所挂条目）；基点上不再列出，head 上不再列出
+difflist	715	D4	scope:krepi:PW02	所挂条目	a	written	-	-	批 3 改写（补项目名或写所挂条目）；基点上不再列出，head 上不再列出
+difflist	716	D4	scope:krepi:PW02	拆分（部分名）	a	written	-	-	批 3 留到本批（OD-D551）；本批照 NM05 给该部分括注中的「名称」补项目名（DD-367），拆分读出（verify_d4_b4.py）；基点上不再列出，head 上不再列出
+difflist	717	D4	scope:krepi:PW02	拆分（部分名）	a	written	-	-	批 3 留到本批（OD-D551）；本批照 NM05 给该部分括注中的「名称」补项目名（DD-367），拆分读出（verify_d4_b4.py）；基点上不再列出，head 上不再列出
+difflist	718	D4	scope:krepi:PW03	所挂条目	a	written	-	-	批 3 改写（补项目名或写所挂条目）；基点上不再列出，head 上不再列出
+difflist	719	D4	scope:krepi:PW03	拆分（部分名）	a	written	-	-	批 3 改写（补项目名或写所挂条目）；基点上不再列出，head 上不再列出
+difflist	720	D4	scope:krepi:PW03	拆分（部分名）	a	written	-	-	批 3 改写（补项目名或写所挂条目）；基点上不再列出，head 上不再列出
+difflist	721	D4	scope:krepi:PW04	所挂条目	a	written	-	-	批 3 改写（补项目名或写所挂条目）；基点上不再列出，head 上不再列出
+difflist	722	D4	scope:krepi:PW05	所挂条目	a	written	-	-	批 3 改写（补项目名或写所挂条目）；基点上不再列出，head 上不再列出
+difflist	723	D4	scope:krepi:PW06	所挂条目	a	written	-	-	批 3 改写（补项目名或写所挂条目）；基点上不再列出，head 上不再列出
+difflist	724	D4	scope:krepi:PW07	所挂条目	a	written	-	-	批 3 改写（补项目名或写所挂条目）；基点上不再列出，head 上不再列出
+difflist	725	D4	scope:krepi:PW08	所挂条目	a	written	-	-	批 3 改写（补项目名或写所挂条目）；基点上不再列出，head 上不再列出
+difflist	726	D4	scope:krepi:PW09	所挂条目	a	written	-	-	批 3 改写（补项目名或写所挂条目）；基点上不再列出，head 上不再列出
+difflist	727	D4	scope:krepi:PW10	所挂条目	a	written	-	-	批 3 改写（补项目名或写所挂条目）；基点上不再列出，head 上不再列出
+difflist	728	D4	scope:krepi:PW11	版本	b	none	-	plans/krepi-target-codes.md:232	批 3 不动（版本 (b)，说明只去掉 UNMIGRATED_PAGES 一句）；基点上值或说明变了，head 上值或说明变了
+difflist	729	D4	scope:krepi:PW11	所挂条目	a	written	-	-	批 3 改写（补项目名或写所挂条目）；基点上不再列出，head 上不再列出
+difflist	730	D4	scope:krepi:PW11	拆分（部分名）	a	written	-	-	批 3 改写（补项目名或写所挂条目）；基点上不再列出，head 上不再列出
+difflist	731	D4	scope:krepi:PW11	拆分（部分名）	a	written	-	-	批 3 改写（补项目名或写所挂条目）；基点上不再列出，head 上不再列出
+difflist	732	D4	scope:krepi:PW12	所挂条目	a	written	-	-	批 3 改写（补项目名或写所挂条目）；基点上不再列出，head 上不再列出
+difflist	733	D4	scope:krepi:PW13	所挂条目	a	written	-	-	批 3 改写（补项目名或写所挂条目）；基点上不再列出，head 上不再列出
+difflist	734	D4	scope:krepi:PW14	所挂条目	a	written	-	-	批 3 改写（补项目名或写所挂条目）；基点上不再列出，head 上不再列出
+difflist	735	D4	scope:krepi:PW15	所挂条目	a	written	-	-	批 3 改写（补项目名或写所挂条目）；基点上不再列出，head 上不再列出
+difflist	736	D4	scope:krepi:PW16	所挂条目	a	written	-	-	批 3 改写（补项目名或写所挂条目）；基点上不再列出，head 上不再列出
+difflist	737	D4	scope:krepi:PW16	拆分（部分名）	a	written	-	-	批 3 改写（补项目名或写所挂条目）；基点上不再列出，head 上不再列出
+difflist	738	D4	scope:krepi:PW16	拆分（部分名）	a	written	-	-	批 3 改写（补项目名或写所挂条目）；基点上不再列出，head 上不再列出
+difflist	739	D4	scope:krepi:PW17	所挂条目	a	written	-	-	批 3 改写（补项目名或写所挂条目）；基点上不再列出，head 上不再列出
+difflist	740	D4	scope:krepi:PW18	所挂条目	a	written	-	-	批 3 改写（补项目名或写所挂条目）；基点上不再列出，head 上不再列出
+difflist	741	D4	scope:krepi:PW18	拆分（部分名）	a	written	-	-	批 3 改写（补项目名或写所挂条目）；基点上不再列出，head 上不再列出
+difflist	742	D4	scope:krepi:PW18	拆分（部分名）	a	written	-	-	批 3 改写（补项目名或写所挂条目）；基点上不再列出，head 上不再列出
+difflist	743	D4	scope:krepi:PW19	所挂条目	a	written	-	-	批 3 改写（补项目名或写所挂条目）；基点上不再列出，head 上不再列出
+difflist	744	D4	scope:krepi:PW20	所挂条目	a	written	-	-	批 3 改写（补项目名或写所挂条目）；基点上不再列出，head 上不再列出
+difflist	745	D4	scope:krepi:PW20	拆分（部分名）	a	written	-	-	批 3 改写（补项目名或写所挂条目）；基点上不再列出，head 上不再列出
+difflist	746	D4	scope:krepi:PW20	拆分（部分名）	a	written	-	-	批 3 改写（补项目名或写所挂条目）；基点上不再列出，head 上不再列出
+difflist	747	D4	scope:krepi:PW21	所挂条目	a	written	-	-	批 3 改写（补项目名或写所挂条目）；基点上不再列出，head 上不再列出
+difflist	748	D4	scope:krepi:ST01	所挂条目	a	written	-	-	批 3 改写（补项目名或写所挂条目）；基点上不再列出，head 上不再列出
+difflist	749	D4	scope:krepi:ST02	所挂条目	a	written	-	-	批 3 改写（补项目名或写所挂条目）；基点上不再列出，head 上不再列出
+difflist	750	D4	scope:krepi:ST03	所挂条目	a	written	-	-	批 3 改写（补项目名或写所挂条目）；基点上不再列出，head 上不再列出
+difflist	751	D4	scope:krepi:ST04	所挂条目	a	written	-	-	批 3 改写（补项目名或写所挂条目）；基点上不再列出，head 上不再列出
+difflist	752	D4	scope:krepi:ST05	所挂条目	a	written	-	-	批 3 改写（补项目名或写所挂条目）；基点上不再列出，head 上不再列出
+difflist	753	D4	scope:krepi:ST06	所挂条目	a	written	-	-	批 3 改写（补项目名或写所挂条目）；基点上不再列出，head 上不再列出
+difflist	754	D4	scope:krepi:ST07	所挂条目	a	written	-	-	批 3 改写（补项目名或写所挂条目）；基点上不再列出，head 上不再列出
+difflist	755	D4	scope:krepi:ST08	所挂条目	a	written	-	-	批 3 改写（补项目名或写所挂条目）；基点上不再列出，head 上不再列出
+difflist	756	D4	scope:krepi:ST09	所挂条目	a	written	-	-	批 3 改写（补项目名或写所挂条目）；基点上不再列出，head 上不再列出
+difflist	757	D4	scope:krepi:ST10	所挂条目	a	written	-	-	批 3 改写（补项目名或写所挂条目）；基点上不再列出，head 上不再列出
+difflist	758	D4	scope:krepi:ST10	拆分（部分名）	a	written	-	-	批 3 改写（补项目名或写所挂条目）；基点上不再列出，head 上不再列出
+difflist	759	D4	scope:krepi:ST10	拆分（部分名）	a	written	-	-	批 3 改写（补项目名或写所挂条目）；基点上不再列出，head 上不再列出
+difflist	760	D4	scope:krepi:ST11	所挂条目	a	written	-	-	批 3 改写（补项目名或写所挂条目）；基点上不再列出，head 上不再列出
+difflist	761	D4	scope:krepi:ST12	所挂条目	a	written	-	-	批 3 改写（补项目名或写所挂条目）；基点上不再列出，head 上不再列出
+difflist	762	D4	scope:krepi:ST13	所挂条目	a	written	-	-	批 3 改写（补项目名或写所挂条目）；基点上不再列出，head 上不再列出
+difflist	763	D4	scope:krepi:ST13	拆分（部分名）	a	written	-	-	批 3 改写（补项目名或写所挂条目）；基点上不再列出，head 上不再列出
+difflist	764	D4	scope:krepi:ST13	拆分（部分名）	a	written	-	-	批 3 改写（补项目名或写所挂条目）；基点上不再列出，head 上不再列出
+difflist	765	D4	scope:krepi:ST14	所挂条目	a	written	-	-	批 3 改写（补项目名或写所挂条目）；基点上不再列出，head 上不再列出
+difflist	766	D4	scope:krepi:ST15	所挂条目	a	written	-	-	批 3 改写（补项目名或写所挂条目）；基点上不再列出，head 上不再列出
+difflist	767	D4	scope:krepi:ST16	所挂条目	a	written	-	-	批 3 改写（补项目名或写所挂条目）；基点上不再列出，head 上不再列出
+difflist	768	D4	scope:krepi:ST17	所挂条目	a	written	-	-	批 3 改写（补项目名或写所挂条目）；基点上不再列出，head 上不再列出
+difflist	769	D4	scope:krepi:ST17	拆分（部分名）	a	written	-	-	批 3 改写（补项目名或写所挂条目）；基点上不再列出，head 上不再列出
+difflist	770	D4	scope:krepi:ST17	拆分（部分名）	a	written	-	-	批 3 改写（补项目名或写所挂条目）；基点上不再列出，head 上不再列出
+difflist	771	D4	scope:krepi:ST18	所挂条目	a	written	-	-	批 3 改写（补项目名或写所挂条目）；基点上不再列出，head 上不再列出
+difflist	772	D4	scope:krepi:ST18	拆分（部分名）	a	written	-	-	批 3 改写（补项目名或写所挂条目）；基点上不再列出，head 上不再列出
+difflist	773	D4	scope:krepi:ST18	拆分（部分名）	a	written	-	-	批 3 改写（补项目名或写所挂条目）；基点上不再列出，head 上不再列出
+difflist	774	D4	scope:krepi:ST19	所挂条目	a	written	-	-	批 3 改写（补项目名或写所挂条目）；基点上不再列出，head 上不再列出
+difflist	775	D4	scope:krepi:ST20	所挂条目	a	written	-	-	批 3 改写（补项目名或写所挂条目）；基点上不再列出，head 上不再列出
+difflist	776	D4	scope:krepi:ST20	拆分（部分名）	a	written	-	-	批 3 改写（补项目名或写所挂条目）；基点上不再列出，head 上不再列出
+difflist	777	D4	scope:krepi:ST20	拆分（部分名）	a	written	-	-	批 3 改写（补项目名或写所挂条目）；基点上不再列出，head 上不再列出
+difflist	778	D4	scope:krepi:SL03	所挂条目	a	written	-	-	批 3 改写（补项目名或写所挂条目）；基点上不再列出，head 上不再列出
+difflist	779	D4	scope:krepi:SL04	所挂条目	a	written	-	-	批 3 改写（补项目名或写所挂条目）；基点上不再列出，head 上不再列出
+difflist	780	D4	scope:krepi:SL04	拆分（部分名）	a	written	-	-	批 3 改写（补项目名或写所挂条目）；基点上不再列出，head 上不再列出
+difflist	781	D4	scope:krepi:SL04	拆分（部分名）	a	written	-	-	批 3 改写（补项目名或写所挂条目）；基点上不再列出，head 上不再列出
+difflist	782	D4	scope:krepi:SL04	拆分（部分名）	a	written	-	-	批 3 改写（补项目名或写所挂条目）；基点上不再列出，head 上不再列出
+difflist	783	D4	scope:krepi:SL04	拆分（部分名）	a	written	-	-	批 3 改写（补项目名或写所挂条目）；基点上不再列出，head 上不再列出
+difflist	784	D4	scope:krepi:SL05	所挂条目	a	written	-	-	批 3 改写（补项目名或写所挂条目）；基点上不再列出，head 上不再列出
+difflist	785	D4	scope:krepi:SL05	拆分（部分名）	a	written	-	-	批 3 改写（补项目名或写所挂条目）；基点上不再列出，head 上不再列出
+difflist	786	D4	scope:krepi:SL05	拆分（部分名）	a	written	-	-	批 3 改写（补项目名或写所挂条目）；基点上不再列出，head 上不再列出
+difflist	787	D4	scope:krepi:SL06	所挂条目	a	written	-	-	批 3 改写（补项目名或写所挂条目）；基点上不再列出，head 上不再列出
+difflist	788	D4	scope:krepi:SL07	所挂条目	a	written	-	-	批 3 改写（补项目名或写所挂条目）；基点上不再列出，head 上不再列出
+difflist	789	D4	scope:krepi:SL08	所挂条目	a	written	-	-	批 3 改写（补项目名或写所挂条目）；基点上不再列出，head 上不再列出
+difflist	790	D4	scope:krepi:SL09	所挂条目	a	written	-	-	批 3 改写（补项目名或写所挂条目）；基点上不再列出，head 上不再列出
+difflist	791	D4	scope:krepi:SL09	拆分（部分名）	a	written	-	-	批 3 改写（补项目名或写所挂条目）；基点上不再列出，head 上不再列出
+difflist	792	D4	scope:krepi:SL09	拆分（部分名）	a	written	-	-	批 3 改写（补项目名或写所挂条目）；基点上不再列出，head 上不再列出
+difflist	793	D4	scope:krepi:SL10	所挂条目	a	written	-	-	批 3 改写（补项目名或写所挂条目）；基点上不再列出，head 上不再列出
+difflist	794	D4	scope:krepi:SL11	所挂条目	a	written	-	-	批 3 改写（补项目名或写所挂条目）；基点上不再列出，head 上不再列出
+difflist	795	D4	scope:krepi:SL11	拆分（部分名）	a	written	-	-	批 3 留到本批（OD-D551）；本批照 NM05 给该部分括注中的「名称」补项目名（DD-367），拆分读出（verify_d4_b4.py）；基点上不再列出，head 上不再列出
+difflist	796	D4	scope:krepi:SL11	拆分（部分名）	a	written	-	-	批 3 留到本批（OD-D551）；本批照 NM05 给该部分括注中的「名称」补项目名（DD-367），拆分读出（verify_d4_b4.py）；基点上不再列出，head 上不再列出
+difflist	797	D4	scope:krepi:SL12	所挂条目	a	written	-	-	批 3 改写（补项目名或写所挂条目）；基点上不再列出，head 上不再列出
+difflist	798	D4	scope:krepi:SL13	所挂条目	a	written	-	-	批 3 改写（补项目名或写所挂条目）；基点上不再列出，head 上不再列出
+difflist	799	D4	scope:krepi:SL14	所挂条目	a	written	-	-	批 3 改写（补项目名或写所挂条目）；基点上不再列出，head 上不再列出
+difflist	800	D4	scope:krepi:SL15	所挂条目	a	written	-	-	批 3 改写（补项目名或写所挂条目）；基点上不再列出，head 上不再列出
+difflist	801	D4	scope:krepi:SL16	所挂条目	a	written	-	-	批 3 改写（补项目名或写所挂条目）；基点上不再列出，head 上不再列出
+difflist	802	D4	scope:krepi:SL16	拆分（部分名）	a	written	-	-	批 3 留到本批（OD-D551）；本批照 NM05 给该部分括注中的「名称」补项目名（DD-367），拆分读出（verify_d4_b4.py）；基点上不再列出，head 上不再列出
+difflist	803	D4	scope:krepi:SL16	拆分（部分名）	a	written	-	-	批 3 留到本批（OD-D551）；本批照 NM05 给该部分括注中的「名称」补项目名（DD-367），拆分读出（verify_d4_b4.py）；基点上不再列出，head 上不再列出
+difflist	804	D4	scope:krepi:SL17	所挂条目	a	written	-	-	批 3 改写（补项目名或写所挂条目）；基点上不再列出，head 上不再列出
+difflist	805	D4	scope:krepi:SL18	所挂条目	a	written	-	-	批 3 改写（补项目名或写所挂条目）；基点上不再列出，head 上不再列出
+difflist	806	D4	scope:krepi:SL19	所挂条目	a	written	-	-	批 3 改写（补项目名或写所挂条目）；基点上不再列出，head 上不再列出
+difflist	807	D4	scope:krepi:SL20	所挂条目	a	written	-	-	批 3 改写（补项目名或写所挂条目）；基点上不再列出，head 上不再列出
+difflist	808	D4	scope:krepi:SL21	所挂条目	a	written	-	-	批 3 改写（补项目名或写所挂条目）；基点上不再列出，head 上不再列出
+difflist	809	D4	scope:krepi:SL22	所挂条目	a	written	-	-	批 3 改写（补项目名或写所挂条目）；基点上不再列出，head 上不再列出
+difflist	810	D4	scope:krepi:SL22	拆分（部分名）	a	written	-	-	批 3 改写（补项目名或写所挂条目）；基点上不再列出，head 上不再列出
+difflist	811	D4	scope:krepi:SL22	拆分（部分名）	a	written	-	-	批 3 改写（补项目名或写所挂条目）；基点上不再列出，head 上不再列出
+difflist	812	D4	scope:krepi:SL22	拆分（部分名）	a	written	-	-	批 3 改写（补项目名或写所挂条目）；基点上不再列出，head 上不再列出
+difflist	813	D4	scope:krepi:SL22	拆分（部分名）	a	written	-	-	批 3 改写（补项目名或写所挂条目）；基点上不再列出，head 上不再列出
+difflist	814	D4	scope:krepi:SL23	所挂条目	a	written	-	-	批 3 改写（补项目名或写所挂条目）；基点上不再列出，head 上不再列出
+difflist	815	D4	scope:krepi:SL24	所挂条目	a	written	-	-	批 3 改写（补项目名或写所挂条目）；基点上不再列出，head 上不再列出
+difflist	816	D4	scope:krepi:SL24	拆分（部分名）	a	written	-	-	批 3 改写（补项目名或写所挂条目）；基点上不再列出，head 上不再列出
+difflist	817	D4	scope:krepi:SL24	拆分（部分名）	a	written	-	-	批 3 改写（补项目名或写所挂条目）；基点上不再列出，head 上不再列出
+difflist	818	D4	scope:krepi:AP01	所挂条目	a	written	-	-	批 3 改写（补项目名或写所挂条目）；基点上不再列出，head 上不再列出
+difflist	819	D4	scope:krepi:AP01	拆分（部分名）	a	written	-	-	批 3 改写（补项目名或写所挂条目）；基点上不再列出，head 上不再列出
+difflist	820	D4	scope:krepi:AP01	拆分（部分名）	a	written	-	-	批 3 改写（补项目名或写所挂条目）；基点上不再列出，head 上不再列出
+difflist	821	D4	scope:krepi:AP02	所挂条目	a	written	-	-	批 3 改写（补项目名或写所挂条目）；基点上不再列出，head 上不再列出
+difflist	822	D4	scope:krepi:AP03	所挂条目	a	written	-	-	批 3 改写（补项目名或写所挂条目）；基点上不再列出，head 上不再列出
+difflist	823	D4	scope:krepi:AP04	所挂条目	a	written	-	-	批 3 改写（补项目名或写所挂条目）；基点上不再列出，head 上不再列出
+difflist	824	D4	scope:krepi:AP05	所挂条目	a	written	-	-	批 3 改写（补项目名或写所挂条目）；基点上不再列出，head 上不再列出
+difflist	825	D4	scope:krepi:AP05	拆分（部分名）	a	written	-	-	批 3 改写（补项目名或写所挂条目）；基点上不再列出，head 上不再列出
+difflist	826	D4	scope:krepi:AP05	拆分（部分名）	a	written	-	-	批 3 改写（补项目名或写所挂条目）；基点上不再列出，head 上不再列出
+difflist	827	D4	scope:krepi:AP06	所挂条目	a	written	-	-	批 3 改写（补项目名或写所挂条目）；基点上不再列出，head 上不再列出
+difflist	828	D4	scope:krepi:AP06	拆分（部分名）	a	written	-	-	批 3 改写（补项目名或写所挂条目）；基点上不再列出，head 上不再列出
+difflist	829	D4	scope:krepi:AP06	拆分（部分名）	a	written	-	-	批 3 改写（补项目名或写所挂条目）；基点上不再列出，head 上不再列出
+difflist	830	D4	scope:krepi:AP07	所挂条目	a	written	-	-	批 3 改写（补项目名或写所挂条目）；基点上不再列出，head 上不再列出
+difflist	831	D4	scope:krepi:AP08	所挂条目	a	written	-	-	批 3 改写（补项目名或写所挂条目）；基点上不再列出，head 上不再列出
+difflist	832	D4	scope:krepi:AP09	所挂条目	a	written	-	-	批 3 改写（补项目名或写所挂条目）；基点上不再列出，head 上不再列出
+difflist	833	D4	scope:krepi:AP09	拆分（部分名）	a	written	-	-	批 3 改写（补项目名或写所挂条目）；基点上不再列出，head 上不再列出
+difflist	834	D4	scope:krepi:AP09	拆分（部分名）	a	written	-	-	批 3 改写（补项目名或写所挂条目）；基点上不再列出，head 上不再列出
+difflist	835	D4	scope:krepi:AP10	所挂条目	a	written	-	-	批 3 改写（补项目名或写所挂条目）；基点上不再列出，head 上不再列出
+difflist	836	D4	scope:krepi:AP11	所挂条目	a	written	-	-	批 3 改写（补项目名或写所挂条目）；基点上不再列出，head 上不再列出
+difflist	837	D4	scope:krepi:AP11	拆分（部分名）	a	written	-	-	批 3 改写（补项目名或写所挂条目）；基点上不再列出，head 上不再列出
+difflist	838	D4	scope:krepi:AP11	拆分（部分名）	a	written	-	-	批 3 改写（补项目名或写所挂条目）；基点上不再列出，head 上不再列出
+difflist	839	D4	scope:krepi:AP12	所挂条目	a	written	-	-	批 3 改写（补项目名或写所挂条目）；基点上不再列出，head 上不再列出
+difflist	840	D4	scope:krepi:AP12	拆分（部分名）	a	written	-	-	批 3 改写（补项目名或写所挂条目）；基点上不再列出，head 上不再列出
+difflist	841	D4	scope:krepi:AP12	拆分（部分名）	a	written	-	-	批 3 改写（补项目名或写所挂条目）；基点上不再列出，head 上不再列出
+difflist	842	D4	scope:krepi:AP13	所挂条目	a	written	-	-	批 3 改写（补项目名或写所挂条目）；基点上不再列出，head 上不再列出
+difflist	843	D4	scope:krepi:AP13	拆分（部分名）	a	written	-	-	批 3 改写（补项目名或写所挂条目）；基点上不再列出，head 上不再列出
+difflist	844	D4	scope:krepi:AP13	拆分（部分名）	a	written	-	-	批 3 改写（补项目名或写所挂条目）；基点上不再列出，head 上不再列出
+difflist	845	D4	scope:krepi:AP14	所挂条目	a	written	-	-	批 3 改写（补项目名或写所挂条目）；基点上不再列出，head 上不再列出
+difflist	846	D4	scope:krepi:AP14	拆分（部分名）	a	written	-	-	批 3 改写（补项目名或写所挂条目）；基点上不再列出，head 上不再列出
+difflist	847	D4	scope:krepi:AP14	拆分（部分名）	a	written	-	-	批 3 改写（补项目名或写所挂条目）；基点上不再列出，head 上不再列出
+difflist	848	D4	scope:krepi:AP15	所挂条目	a	written	-	-	批 3 改写（补项目名或写所挂条目）；基点上不再列出，head 上不再列出
+difflist	849	D4	scope:krepi:AP16	所挂条目	a	written	-	-	批 3 改写（补项目名或写所挂条目）；基点上不再列出，head 上不再列出
+difflist	850	D4	scope:krepi:AP16	拆分（部分名）	a	written	-	-	批 3 改写（补项目名或写所挂条目）；基点上不再列出，head 上不再列出
+difflist	851	D4	scope:krepi:AP16	拆分（部分名）	a	written	-	-	批 3 改写（补项目名或写所挂条目）；基点上不再列出，head 上不再列出
+difflist	852	D4	scope:krepi:AP16	拆分（部分名）	a	written	-	-	批 3 改写（补项目名或写所挂条目）；基点上不再列出，head 上不再列出
+difflist	853	D4	scope:krepi:AP17	所挂条目	a	written	-	-	批 3 改写（补项目名或写所挂条目）；基点上不再列出，head 上不再列出
+difflist	854	D4	scope:krepi:AP18	所挂条目	a	written	-	-	批 3 改写（补项目名或写所挂条目）；基点上不再列出，head 上不再列出
+difflist	855	D4	scope:krepi:AP19	版本	b	none	-	plans/krepi-target-codes.md:326	批 3 不动（版本 (b)，说明只去掉 UNMIGRATED_PAGES 一句）；基点上值或说明变了，head 上值或说明变了
+difflist	856	D4	scope:krepi:AP19	所挂条目	a	written	-	-	批 3 改写（补项目名或写所挂条目）；基点上不再列出，head 上不再列出
+difflist	857	D4	scope:krepi:AP19	拆分（部分名）	a	written	-	-	批 3 改写（补项目名或写所挂条目）；基点上不再列出，head 上不再列出
+difflist	858	D4	scope:krepi:AP19	拆分（部分名）	a	written	-	-	批 3 改写（补项目名或写所挂条目）；基点上不再列出，head 上不再列出
+difflist	859	D4	scope:krepi:AP20	所挂条目	a	written	-	-	批 3 改写（补项目名或写所挂条目）；基点上不再列出，head 上不再列出
+difflist	860	D4	scope:krepi:AP20	拆分（部分名）	a	written	-	-	批 3 改写（补项目名或写所挂条目）；基点上不再列出，head 上不再列出
+difflist	861	D4	scope:krepi:AP20	拆分（部分名）	a	written	-	-	批 3 改写（补项目名或写所挂条目）；基点上不再列出，head 上不再列出
+difflist	862	D4	scope:krepi:AP21	所挂条目	a	written	-	-	批 3 改写（补项目名或写所挂条目）；基点上不再列出，head 上不再列出
+difflist	863	D4	scope:krepi:AP22	所挂条目	a	written	-	-	批 3 改写（补项目名或写所挂条目）；基点上不再列出，head 上不再列出
+difflist	864	D4	scope:krepi:AP23	所挂条目	a	written	-	-	批 3 改写（补项目名或写所挂条目）；基点上不再列出，head 上不再列出
+difflist	865	D4	scope:krepi:AP24	所挂条目	a	written	-	-	批 3 改写（补项目名或写所挂条目）；基点上不再列出，head 上不再列出
+difflist	866	D4	scope:krepi:AP25	版本	b	none	-	plans/krepi-target-codes.md:332	批 3 不动（版本 (b)，说明只去掉 UNMIGRATED_PAGES 一句）；基点上值或说明变了，head 上值或说明变了
+difflist	867	D4	scope:krepi:AP25	所挂条目	a	written	-	-	批 3 改写（补项目名或写所挂条目）；基点上不再列出，head 上不再列出
+difflist	868	D4	scope:krepi:AP25	拆分（部分名）	a	written	-	-	批 3 改写（补项目名或写所挂条目）；基点上不再列出，head 上不再列出
+difflist	869	D4	scope:krepi:AP25	拆分（部分名）	a	written	-	-	批 3 改写（补项目名或写所挂条目）；基点上不再列出，head 上不再列出
+difflist	870	D4	scope:krepi:NW01	所挂条目	a	written	-	-	批 3 改写（补项目名或写所挂条目）；基点上不再列出，head 上不再列出
+difflist	871	D4	scope:krepi:NW02	所挂条目	a	written	-	-	批 3 改写（补项目名或写所挂条目）；基点上不再列出，head 上不再列出
+difflist	872	D4	scope:krepi:NW03	所挂条目	a	written	-	-	批 3 改写（补项目名或写所挂条目）；基点上不再列出，head 上不再列出
+difflist	873	D4	scope:krepi:NW04	所挂条目	a	written	-	-	批 3 改写（补项目名或写所挂条目）；基点上不再列出，head 上不再列出
+difflist	874	D4	scope:krepi:NW05	所挂条目	a	written	-	-	批 3 改写（补项目名或写所挂条目）；基点上不再列出，head 上不再列出
+difflist	875	D4	scope:krepi:NW06	所挂条目	a	written	-	-	批 3 改写（补项目名或写所挂条目）；基点上不再列出，head 上不再列出
+difflist	876	D4	scope:krepi:NW07	所挂条目	a	written	-	-	批 3 改写（补项目名或写所挂条目）；基点上不再列出，head 上不再列出
+difflist	877	D4	scope:krepi:NW08	所挂条目	a	written	-	-	批 3 改写（补项目名或写所挂条目）；基点上不再列出，head 上不再列出
+difflist	878	D4	scope:krepi:NW09	所挂条目	a	written	-	-	批 3 改写（补项目名或写所挂条目）；基点上不再列出，head 上不再列出
+difflist	879	D4	scope:krepi:NW10	所挂条目	a	written	-	-	批 3 改写（补项目名或写所挂条目）；基点上不再列出，head 上不再列出
+difflist	880	D4	scope:krepi:NW11	所挂条目	a	written	-	-	批 3 改写（补项目名或写所挂条目）；基点上不再列出，head 上不再列出
+difflist	881	D4	scope:krepi:NW12	所挂条目	a	written	-	-	批 3 改写（补项目名或写所挂条目）；基点上不再列出，head 上不再列出
+difflist	882	D4	scope:krepi:NW12	拆分（部分名）	a	written	-	-	批 3 改写（补项目名或写所挂条目）；基点上不再列出，head 上不再列出
+difflist	883	D4	scope:krepi:NW12	拆分（部分名）	a	written	-	-	批 3 改写（补项目名或写所挂条目）；基点上不再列出，head 上不再列出
+difflist	884	D4	scope:krepi:NW13	所挂条目	a	written	-	-	批 3 改写（补项目名或写所挂条目）；基点上不再列出，head 上不再列出
+difflist	885	D4	scope:krepi:NW14	所挂条目	a	written	-	-	批 3 改写（补项目名或写所挂条目）；基点上不再列出，head 上不再列出
+difflist	886	D4	scope:krepi:NW15	所挂条目	a	written	-	-	批 3 改写（补项目名或写所挂条目）；基点上不再列出，head 上不再列出
+difflist	887	D4	scope:krepi:NW16	所挂条目	a	written	-	-	批 3 改写（补项目名或写所挂条目）；基点上不再列出，head 上不再列出
+difflist	888	D4	scope:krepi:NW17	所挂条目	a	written	-	-	批 3 改写（补项目名或写所挂条目）；基点上不再列出，head 上不再列出
+difflist	889	D4	scope:krepi:NW18	所挂条目	a	written	-	-	批 3 改写（补项目名或写所挂条目）；基点上不再列出，head 上不再列出
+difflist	890	D4	scope:krepi:NW19	所挂条目	a	written	-	-	批 3 改写（补项目名或写所挂条目）；基点上不再列出，head 上不再列出
+difflist	891	D4	scope:krepi:NW20	所挂条目	a	written	-	-	批 3 改写（补项目名或写所挂条目）；基点上不再列出，head 上不再列出
+difflist	892	D4	scope:krepi:NW21	所挂条目	a	written	-	-	批 3 改写（补项目名或写所挂条目）；基点上不再列出，head 上不再列出
+difflist	893	D4	scope:krepi:NW22	所挂条目	a	written	-	-	批 3 改写（补项目名或写所挂条目）；基点上不再列出，head 上不再列出
+difflist	894	D4	scope:krepi:NW23	所挂条目	a	written	-	-	批 3 改写（补项目名或写所挂条目）；基点上不再列出，head 上不再列出
+difflist	895	D4	scope:krepi:NW24	所挂条目	a	written	-	-	批 3 改写（补项目名或写所挂条目）；基点上不再列出，head 上不再列出
+difflist	896	D4	scope:krepi:RT01	所挂条目	a	written	-	-	批 3 改写（补项目名或写所挂条目）；基点上不再列出，head 上不再列出
+difflist	897	D4	scope:krepi:RT02	所挂条目	a	written	-	-	批 3 改写（补项目名或写所挂条目）；基点上不再列出，head 上不再列出
+difflist	898	D4	scope:krepi:RT02	拆分（部分名）	a	written	-	-	批 3 改写（补项目名或写所挂条目）；基点上不再列出，head 上不再列出
+difflist	899	D4	scope:krepi:RT02	拆分（部分名）	a	written	-	-	批 3 改写（补项目名或写所挂条目）；基点上不再列出，head 上不再列出
+difflist	900	D4	scope:krepi:RT03	所挂条目	a	written	-	-	批 3 改写（补项目名或写所挂条目）；基点上不再列出，head 上不再列出
+difflist	901	D4	scope:krepi:RT03	拆分（部分名）	a	written	-	-	批 3 改写（补项目名或写所挂条目）；基点上不再列出，head 上不再列出
+difflist	902	D4	scope:krepi:RT03	拆分（部分名）	a	written	-	-	批 3 改写（补项目名或写所挂条目）；基点上不再列出，head 上不再列出
+difflist	903	D4	scope:krepi:RT04	所挂条目	a	written	-	-	批 3 改写（补项目名或写所挂条目）；基点上不再列出，head 上不再列出
+difflist	904	D4	scope:krepi:RT04	拆分（部分名）	a	written	-	-	批 3 改写（补项目名或写所挂条目）；基点上不再列出，head 上不再列出
+difflist	905	D4	scope:krepi:RT04	拆分（部分名）	a	written	-	-	批 3 改写（补项目名或写所挂条目）；基点上不再列出，head 上不再列出
+difflist	906	D4	scope:krepi:RT05	所挂条目	a	written	-	-	批 3 改写（补项目名或写所挂条目）；基点上不再列出，head 上不再列出
+difflist	907	D4	scope:krepi:RT06	所挂条目	a	written	-	-	批 3 改写（补项目名或写所挂条目）；基点上不再列出，head 上不再列出
+difflist	908	D4	scope:krepi:RT07	所挂条目	a	written	-	-	批 3 改写（补项目名或写所挂条目）；基点上不再列出，head 上不再列出
+difflist	909	D4	scope:krepi:RT07	拆分（部分名）	a	written	-	-	批 3 改写（补项目名或写所挂条目）；基点上不再列出，head 上不再列出
+difflist	910	D4	scope:krepi:RT07	拆分（部分名）	a	written	-	-	批 3 改写（补项目名或写所挂条目）；基点上不再列出，head 上不再列出
+difflist	911	D4	scope:krepi:RT08	所挂条目	a	written	-	-	批 3 改写（补项目名或写所挂条目）；基点上不再列出，head 上不再列出
+difflist	912	D4	scope:krepi:RT09	所挂条目	a	written	-	-	批 3 改写（补项目名或写所挂条目）；基点上不再列出，head 上不再列出
+difflist	913	D4	scope:krepi:RT10	所挂条目	a	written	-	-	批 3 改写（补项目名或写所挂条目）；基点上不再列出，head 上不再列出
+difflist	914	D4	scope:krepi:RT11	所挂条目	a	written	-	-	批 3 改写（补项目名或写所挂条目）；基点上不再列出，head 上不再列出
+difflist	915	D4	scope:krepi:RT12	所挂条目	a	written	-	-	批 3 改写（补项目名或写所挂条目）；基点上不再列出，head 上不再列出
+difflist	916	D4	scope:krepi:RT13	所挂条目	a	written	-	-	批 3 改写（补项目名或写所挂条目）；基点上不再列出，head 上不再列出
+difflist	917	D4	scope:krepi:RT14	所挂条目	a	written	-	-	批 3 改写（补项目名或写所挂条目）；基点上不再列出，head 上不再列出
+difflist	918	D4	scope:krepi:RT15	所挂条目	a	written	-	-	批 3 改写（补项目名或写所挂条目）；基点上不再列出，head 上不再列出
+difflist	919	D4	scope:krepi:RT16	所挂条目	a	written	-	-	批 3 改写（补项目名或写所挂条目）；基点上不再列出，head 上不再列出
+difflist	920	D4	scope:krepi:RT16	拆分（部分名）	a	written	-	-	批 3 改写（补项目名或写所挂条目）；基点上不再列出，head 上不再列出
+difflist	921	D4	scope:krepi:RT16	拆分（部分名）	a	written	-	-	批 3 改写（补项目名或写所挂条目）；基点上不再列出，head 上不再列出
+difflist	922	D4	scope:krepi:RT17	所挂条目	a	written	-	-	批 3 改写（补项目名或写所挂条目）；基点上不再列出，head 上不再列出
+difflist	923	D4	scope:krepi:RT18	所挂条目	a	written	-	-	批 3 改写（补项目名或写所挂条目）；基点上不再列出，head 上不再列出
+difflist	924	D4	scope:krepi:RT19	所挂条目	a	written	-	-	批 3 改写（补项目名或写所挂条目）；基点上不再列出，head 上不再列出
+difflist	925	D4	scope:krepi:RT20	所挂条目	a	written	-	-	批 3 改写（补项目名或写所挂条目）；基点上不再列出，head 上不再列出
+difflist	926	D4	scope:krepi:RT21	所挂条目	a	written	-	-	批 3 改写（补项目名或写所挂条目）；基点上不再列出，head 上不再列出
+difflist	927	D4	scope:krepi:RT22	所挂条目	a	written	-	-	批 3 改写（补项目名或写所挂条目）；基点上不再列出，head 上不再列出
+difflist	928	D4	scope:krepi:RT23	所挂条目	a	written	-	-	批 3 改写（补项目名或写所挂条目）；基点上不再列出，head 上不再列出
+difflist	929	D4	scope:krepi:RT25	所挂条目	a	written	-	-	批 3 改写（补项目名或写所挂条目）；基点上不再列出，head 上不再列出
+difflist	930	D4	scope:krepi:RT25	拆分（部分名）	a	written	-	-	批 3 改写（补项目名或写所挂条目）；基点上不再列出，head 上不再列出
+difflist	931	D4	scope:krepi:RT25	拆分（部分名）	a	written	-	-	批 3 改写（补项目名或写所挂条目）；基点上不再列出，head 上不再列出
+difflist	932	D4	scope:krepi:LG01	所挂条目	a	written	-	-	批 3 改写（补项目名或写所挂条目）；基点上不再列出，head 上不再列出
+difflist	933	D4	scope:krepi:LG01	拆分（部分名）	a	written	-	-	批 3 改写（补项目名或写所挂条目）；基点上不再列出，head 上不再列出
+difflist	934	D4	scope:krepi:LG01	拆分（部分名）	a	written	-	-	批 3 改写（补项目名或写所挂条目）；基点上不再列出，head 上不再列出
+difflist	935	D4	scope:krepi:LG02	所挂条目	a	written	-	-	批 3 改写（补项目名或写所挂条目）；基点上不再列出，head 上不再列出
+difflist	936	D4	scope:krepi:LG02	拆分（部分名）	a	written	-	-	批 3 改写（补项目名或写所挂条目）；基点上不再列出，head 上不再列出
+difflist	937	D4	scope:krepi:LG02	拆分（部分名）	a	written	-	-	批 3 改写（补项目名或写所挂条目）；基点上不再列出，head 上不再列出
+difflist	938	D4	scope:krepi:LG03	所挂条目	a	written	-	-	批 3 改写（补项目名或写所挂条目）；基点上不再列出，head 上不再列出
+difflist	939	D4	scope:krepi:LG04	所挂条目	a	written	-	-	批 3 改写（补项目名或写所挂条目）；基点上不再列出，head 上不再列出
+difflist	940	D4	scope:krepi:LG05	所挂条目	a	written	-	-	批 3 改写（补项目名或写所挂条目）；基点上不再列出，head 上不再列出
+difflist	941	D4	scope:krepi:LG06	所挂条目	a	written	-	-	批 3 改写（补项目名或写所挂条目）；基点上不再列出，head 上不再列出
+difflist	942	D4	scope:krepi:LG07	所挂条目	a	written	-	-	批 3 改写（补项目名或写所挂条目）；基点上不再列出，head 上不再列出
+difflist	943	D4	scope:krepi:LG08	所挂条目	a	written	-	-	批 3 改写（补项目名或写所挂条目）；基点上不再列出，head 上不再列出
+difflist	944	D4	scope:krepi:LG09	所挂条目	a	written	-	-	批 3 改写（补项目名或写所挂条目）；基点上不再列出，head 上不再列出
+difflist	945	D4	scope:krepi:LG10	所挂条目	a	written	-	-	批 3 改写（补项目名或写所挂条目）；基点上不再列出，head 上不再列出
+difflist	946	D4	scope:krepi:LG11	所挂条目	a	written	-	-	批 3 改写（补项目名或写所挂条目）；基点上不再列出，head 上不再列出
+difflist	947	D4	scope:krepi:LG12	所挂条目	a	written	-	-	批 3 改写（补项目名或写所挂条目）；基点上不再列出，head 上不再列出
+difflist	948	D4	scope:krepi:LG13	所挂条目	a	written	-	-	批 3 改写（补项目名或写所挂条目）；基点上不再列出，head 上不再列出
+difflist	949	D4	scope:krepi:LG13	拆分（部分名）	a	written	-	-	批 3 改写（补项目名或写所挂条目）；基点上不再列出，head 上不再列出
+difflist	950	D4	scope:krepi:LG13	拆分（部分名）	a	written	-	-	批 3 改写（补项目名或写所挂条目）；基点上不再列出，head 上不再列出
+difflist	951	D4	scope:krepi:LG13	拆分（部分名）	a	written	-	-	批 3 改写（补项目名或写所挂条目）；基点上不再列出，head 上不再列出
+difflist	952	D4	scope:krepi:LG14	所挂条目	a	written	-	-	批 3 改写（补项目名或写所挂条目）；基点上不再列出，head 上不再列出
+difflist	953	D4	scope:krepi:LG15	所挂条目	a	written	-	-	批 3 改写（补项目名或写所挂条目）；基点上不再列出，head 上不再列出
+difflist	954	D4	scope:krepi:LG16	所挂条目	a	written	-	-	批 3 改写（补项目名或写所挂条目）；基点上不再列出，head 上不再列出
+difflist	955	D4	scope:krepi:LG17	所挂条目	a	written	-	-	批 3 改写（补项目名或写所挂条目）；基点上不再列出，head 上不再列出
+difflist	956	D4	scope:krepi:LG18	所挂条目	a	written	-	-	批 3 改写（补项目名或写所挂条目）；基点上不再列出，head 上不再列出
+difflist	957	D4	scope:krepi:LG19	所挂条目	a	written	-	-	批 3 改写（补项目名或写所挂条目）；基点上不再列出，head 上不再列出
+difflist	958	D4	scope:krepi:LG20	所挂条目	a	written	-	-	批 3 改写（补项目名或写所挂条目）；基点上不再列出，head 上不再列出
+difflist	959	D4	scope:krepi:LG21	所挂条目	a	written	-	-	批 3 改写（补项目名或写所挂条目）；基点上不再列出，head 上不再列出
+difflist	960	D4	scope:krepi:LG22	所挂条目	a	written	-	-	批 3 改写（补项目名或写所挂条目）；基点上不再列出，head 上不再列出
+difflist	961	D4	scope:krepi:LG23	所挂条目	a	written	-	-	批 3 改写（补项目名或写所挂条目）；基点上不再列出，head 上不再列出
+difflist	962	D4	scope:krepi:LX01	所挂条目	a	written	-	-	批 3 改写（补项目名或写所挂条目）；基点上不再列出，head 上不再列出
+difflist	963	D4	scope:krepi:LX02	所挂条目	a	written	-	-	批 3 改写（补项目名或写所挂条目）；基点上不再列出，head 上不再列出
+difflist	964	D4	scope:krepi:LX03	所挂条目	a	written	-	-	批 3 改写（补项目名或写所挂条目）；基点上不再列出，head 上不再列出
+difflist	965	D4	scope:krepi:LX04	所挂条目	a	written	-	-	批 3 改写（补项目名或写所挂条目）；基点上不再列出，head 上不再列出
+difflist	966	D4	scope:krepi:LX05	所挂条目	a	written	-	-	批 3 改写（补项目名或写所挂条目）；基点上不再列出，head 上不再列出
+difflist	967	D4	scope:krepi:LX06	所挂条目	a	written	-	-	批 3 改写（补项目名或写所挂条目）；基点上不再列出，head 上不再列出
+difflist	968	D4	scope:krepi:LX07	所挂条目	a	written	-	-	批 3 改写（补项目名或写所挂条目）；基点上不再列出，head 上不再列出
+difflist	969	D4	scope:krepi:LX08	所挂条目	a	written	-	-	批 3 改写（补项目名或写所挂条目）；基点上不再列出，head 上不再列出
+difflist	970	D4	scope:krepi:LX09	所挂条目	a	written	-	-	批 3 改写（补项目名或写所挂条目）；基点上不再列出，head 上不再列出
+difflist	971	D4	scope:krepi:LX10	所挂条目	a	written	-	-	批 3 改写（补项目名或写所挂条目）；基点上不再列出，head 上不再列出
+difflist	972	D4	scope:krepi:LX11	所挂条目	a	written	-	-	批 3 改写（补项目名或写所挂条目）；基点上不再列出，head 上不再列出
+difflist	973	D4	scope:krepi:LX12	所挂条目	a	written	-	-	批 3 改写（补项目名或写所挂条目）；基点上不再列出，head 上不再列出
+difflist	974	D4	scope:krepi:LX13	所挂条目	a	written	-	-	批 3 改写（补项目名或写所挂条目）；基点上不再列出，head 上不再列出
+difflist	975	D4	scope:krepi:LX14	所挂条目	a	written	-	-	批 3 改写（补项目名或写所挂条目）；基点上不再列出，head 上不再列出
+difflist	976	D4	scope:krepi:LX15	所挂条目	a	written	-	-	批 3 改写（补项目名或写所挂条目）；基点上不再列出，head 上不再列出
+difflist	977	D4	scope:krepi:LX16	所挂条目	a	written	-	-	批 3 改写（补项目名或写所挂条目）；基点上不再列出，head 上不再列出
+difflist	978	D4	scope:krepi:LX17	所挂条目	a	written	-	-	批 3 改写（补项目名或写所挂条目）；基点上不再列出，head 上不再列出
+difflist	979	D4	scope:krepi:LX18	所挂条目	a	written	-	-	批 3 改写（补项目名或写所挂条目）；基点上不再列出，head 上不再列出
+difflist	980	D4	scope:krepi:LX19	所挂条目	a	written	-	-	批 3 改写（补项目名或写所挂条目）；基点上不再列出，head 上不再列出
+difflist	981	D4	scope:krepi:LX20	所挂条目	a	written	-	-	批 3 改写（补项目名或写所挂条目）；基点上不再列出，head 上不再列出
+difflist	982	D4	scope:krepi:FV03	所挂条目	a	written	-	-	批 3 改写（补项目名或写所挂条目）；基点上不再列出，head 上不再列出
+difflist	983	D4	scope:krepi:FV04	所挂条目	a	written	-	-	批 3 改写（补项目名或写所挂条目）；基点上不再列出，head 上不再列出
+difflist	984	D4	scope:krepi:FV05	所挂条目	a	written	-	-	批 3 改写（补项目名或写所挂条目）；基点上不再列出，head 上不再列出
+difflist	985	D4	scope:krepi:FV06	所挂条目	a	written	-	-	批 3 改写（补项目名或写所挂条目）；基点上不再列出，head 上不再列出
+difflist	986	D4	scope:krepi:FV07	所挂条目	a	written	-	-	批 3 改写（补项目名或写所挂条目）；基点上不再列出，head 上不再列出
+difflist	987	D4	scope:krepi:FV07	拆分（部分名）	a	written	-	-	批 3 改写（补项目名或写所挂条目）；基点上不再列出，head 上不再列出
+difflist	988	D4	scope:krepi:FV07	拆分（部分名）	a	written	-	-	批 3 改写（补项目名或写所挂条目）；基点上不再列出，head 上不再列出
+difflist	989	D4	scope:krepi:FV07	拆分（部分名）	a	written	-	-	批 3 改写（补项目名或写所挂条目）；基点上不再列出，head 上不再列出
+difflist	990	D4	scope:krepi:FV07	拆分（部分名）	a	written	-	-	批 3 改写（补项目名或写所挂条目）；基点上不再列出，head 上不再列出
+difflist	991	D4	scope:krepi:FV09	所挂条目	a	written	-	-	批 3 改写（补项目名或写所挂条目）；基点上不再列出，head 上不再列出
+difflist	992	D4	scope:krepi:FV09	拆分（部分名）	a	written	-	-	批 3 改写（补项目名或写所挂条目）；基点上不再列出，head 上不再列出
+difflist	993	D4	scope:krepi:FV09	拆分（部分名）	a	written	-	-	批 3 改写（补项目名或写所挂条目）；基点上不再列出，head 上不再列出
+difflist	994	D4	scope:krepi:FV09	拆分（部分名）	a	written	-	-	批 3 改写（补项目名或写所挂条目）；基点上不再列出，head 上不再列出
+difflist	995	D4	scope:krepi:FV10	所挂条目	a	written	-	-	批 3 改写（补项目名或写所挂条目）；基点上不再列出，head 上不再列出
+difflist	996	D4	scope:krepi:FV10	拆分（部分名）	a	written	-	-	批 3 改写（补项目名或写所挂条目）；基点上不再列出，head 上不再列出
+difflist	997	D4	scope:krepi:FV10	拆分（部分名）	a	written	-	-	批 3 改写（补项目名或写所挂条目）；基点上不再列出，head 上不再列出
+difflist	998	D4	scope:krepi:FV11	所挂条目	a	written	-	-	批 3 改写（补项目名或写所挂条目）；基点上不再列出，head 上不再列出
+difflist	999	D4	scope:krepi:FV11	拆分（部分名）	a	written	-	-	批 3 改写（补项目名或写所挂条目）；基点上不再列出，head 上不再列出
+difflist	1000	D4	scope:krepi:FV11	拆分（部分名）	a	written	-	-	批 3 改写（补项目名或写所挂条目）；基点上不再列出，head 上不再列出
+difflist	1001	D4	scope:krepi:FV12	所挂条目	a	written	-	-	批 3 改写（补项目名或写所挂条目）；基点上不再列出，head 上不再列出
+difflist	1002	D4	scope:krepi:FV12	拆分（部分名）	a	written	-	-	批 3 改写（补项目名或写所挂条目）；基点上不再列出，head 上不再列出
+difflist	1003	D4	scope:krepi:FV12	拆分（部分名）	a	written	-	-	批 3 改写（补项目名或写所挂条目）；基点上不再列出，head 上不再列出
+difflist	1004	D4	scope:krepi:FV12	拆分（部分名）	a	written	-	-	批 3 改写（补项目名或写所挂条目）；基点上不再列出，head 上不再列出
+difflist	1005	D4	scope:krepi:FV13	所挂条目	a	written	-	-	批 3 改写（补项目名或写所挂条目）；基点上不再列出，head 上不再列出
+difflist	1006	D4	scope:krepi:FV13	拆分（部分名）	a	written	-	-	批 3 改写（补项目名或写所挂条目）；基点上不再列出，head 上不再列出
+difflist	1007	D4	scope:krepi:FV14	所挂条目	a	written	-	-	批 3 改写（补项目名或写所挂条目）；基点上不再列出，head 上不再列出
+difflist	1008	D4	scope:krepi:FV15	所挂条目	a	written	-	-	批 3 改写（补项目名或写所挂条目）；基点上不再列出，head 上不再列出
+difflist	1009	D4	scope:krepi:FV16	所挂条目	a	written	-	-	批 3 改写（补项目名或写所挂条目）；基点上不再列出，head 上不再列出
+difflist	1010	D4	scope:krepi:FV17	所挂条目	a	written	-	-	批 3 改写（补项目名或写所挂条目）；基点上不再列出，head 上不再列出
+difflist	1011	D4	scope:krepi:FV18	所挂条目	a	written	-	-	批 3 改写（补项目名或写所挂条目）；基点上不再列出，head 上不再列出
+difflist	1012	D4	scope:krepi:FV21	所挂条目	a	written	-	-	批 3 改写（补项目名或写所挂条目）；基点上不再列出，head 上不再列出
+difflist	1013	D4	scope:krepi:FV21	拆分（部分名）	a	written	-	-	批 3 留到本批（OD-D551）；本批照 NM05 给该部分括注中的「名称」补项目名（DD-367），拆分读出（verify_d4_b4.py）；基点上不再列出，head 上不再列出
+difflist	1014	D4	scope:krepi:FV21	拆分（部分名）	a	written	-	-	批 3 留到本批（OD-D551）；本批照 NM05 给该部分括注中的「名称」补项目名（DD-367），拆分读出（verify_d4_b4.py）；基点上不再列出，head 上不再列出
+difflist	1015	D4	scope:krepi:FV21	拆分（部分名）	a	written	-	-	批 3 留到本批（OD-D551）；本批照 NM05 给该部分括注中的「名称」补项目名（DD-367），拆分读出（verify_d4_b4.py）；基点上不再列出，head 上不再列出
+difflist	1016	D4	scope:krepi:FV21	拆分（部分名）	a	written	-	-	批 3 留到本批（OD-D551）；本批照 NM05 给该部分括注中的「名称」补项目名（DD-367），拆分读出（verify_d4_b4.py）；基点上不再列出，head 上不再列出
+difflist	1017	D4	scope:krepi:FV21	拆分（部分名）	a	written	-	-	批 3 留到本批（OD-D551）；本批照 NM05 给该部分括注中的「名称」补项目名（DD-367），拆分读出（verify_d4_b4.py）；基点上不再列出，head 上不再列出
+difflist	1018	D4	scope:krepi:FV22	所挂条目	a	written	-	-	批 3 改写（补项目名或写所挂条目）；基点上不再列出，head 上不再列出
+difflist	1019	D4	scope:krepi:FV22	拆分（部分名）	a	written	-	-	批 3 改写（补项目名或写所挂条目）；基点上不再列出，head 上不再列出
+difflist	1020	D4	scope:krepi:FV22	拆分（部分名）	a	written	-	-	批 3 改写（补项目名或写所挂条目）；基点上不再列出，head 上不再列出
+difflist	1021	D4	scope:krepi:FV22	拆分（部分名）	a	written	-	-	批 3 改写（补项目名或写所挂条目）；基点上不再列出，head 上不再列出
+difflist	1022	D4	scope:krepi:FV22	拆分（部分名）	a	written	-	-	批 3 改写（补项目名或写所挂条目）；基点上不再列出，head 上不再列出
+difflist	1023	D4	scope:krepi:FV23	所挂条目	a	written	-	-	批 3 改写（补项目名或写所挂条目）；基点上不再列出，head 上不再列出
+difflist	1024	D4	scope:krepi:FV23	拆分（部分名）	a	written	-	-	批 3 改写（补项目名或写所挂条目）；基点上不再列出，head 上不再列出
+difflist	1025	D4	scope:krepi:FV23	拆分（部分名）	a	written	-	-	批 3 改写（补项目名或写所挂条目）；基点上不再列出，head 上不再列出
+difflist	1026	D4	scope:krepi:FV51	所挂条目	a	written	-	-	批 3 改写（补项目名或写所挂条目）；基点上不再列出，head 上不再列出
+difflist	1027	D4	scope:krepi:FV52	所挂条目	a	written	-	-	批 3 改写（补项目名或写所挂条目）；基点上不再列出，head 上不再列出
+difflist	1028	D4	scope:krepi:FV53	所挂条目	a	written	-	-	批 3 改写（补项目名或写所挂条目）；基点上不再列出，head 上不再列出
+difflist	1029	D4	scope:krepi:FV54	所挂条目	a	written	-	-	批 3 改写（补项目名或写所挂条目）；基点上不再列出，head 上不再列出
+difflist	1030	D4	scope:krepi:FV55	所挂条目	a	written	-	-	批 3 改写（补项目名或写所挂条目）；基点上不再列出，head 上不再列出
+difflist	1031	D4	scope:krepi:FV56	所挂条目	a	written	-	-	批 3 改写（补项目名或写所挂条目）；基点上不再列出，head 上不再列出
+difflist	1032	D4	scope:krepi:FV57	所挂条目	a	written	-	-	批 3 改写（补项目名或写所挂条目）；基点上不再列出，head 上不再列出
+difflist	1033	D4	scope:krepi:FV58	所挂条目	a	written	-	-	批 3 改写（补项目名或写所挂条目）；基点上不再列出，head 上不再列出
+difflist	1034	D4	scope:krepi:FV59	所挂条目	a	written	-	-	批 3 改写（补项目名或写所挂条目）；基点上不再列出，head 上不再列出
+difflist	1035	D4	scope:krepi:FV60	所挂条目	a	written	-	-	批 3 改写（补项目名或写所挂条目）；基点上不再列出，head 上不再列出
+difflist	1036	D4	scope:krepi:FV61	所挂条目	a	written	-	-	批 3 改写（补项目名或写所挂条目）；基点上不再列出，head 上不再列出
+difflist	1037	D4	scope:krepi:FV62	所挂条目	a	written	-	-	批 3 改写（补项目名或写所挂条目）；基点上不再列出，head 上不再列出
+difflist	1038	D4	scope:krepi:FV63	所挂条目	a	written	-	-	批 3 改写（补项目名或写所挂条目）；基点上不再列出，head 上不再列出
+difflist	1039	D4	scope:krepi:FV64	所挂条目	a	written	-	-	批 3 改写（补项目名或写所挂条目）；基点上不再列出，head 上不再列出
+difflist	1040	D4	scope:krepi:FV65	所挂条目	a	written	-	-	批 3 改写（补项目名或写所挂条目）；基点上不再列出，head 上不再列出
+difflist	1041	D4	scope:krepi:FV66	所挂条目	a	written	-	-	批 3 改写（补项目名或写所挂条目）；基点上不再列出，head 上不再列出
+difflist	1042	D4	scope:krepi:FV67	所挂条目	a	written	-	-	批 3 改写（补项目名或写所挂条目）；基点上不再列出，head 上不再列出
+difflist	1043	D4	scope:krepi:FV68	所挂条目	a	written	-	-	批 3 改写（补项目名或写所挂条目）；基点上不再列出，head 上不再列出
+difflist	1044	D4	scope:krepi:FV68	拆分（部分名）	a	written	-	-	批 3 改写（补项目名或写所挂条目）；基点上不再列出，head 上不再列出
+difflist	1045	D4	scope:krepi:FV68	拆分（部分名）	a	written	-	-	批 3 改写（补项目名或写所挂条目）；基点上不再列出，head 上不再列出
+difflist	1046	D4	scope:krepi:FV69	所挂条目	a	written	-	-	批 3 改写（补项目名或写所挂条目）；基点上不再列出，head 上不再列出
+difflist	1047	D4	scope:krepi:FV69	拆分（部分名）	a	written	-	-	批 3 改写（补项目名或写所挂条目）；基点上不再列出，head 上不再列出
+difflist	1048	D4	scope:krepi:FV69	拆分（部分名）	a	written	-	-	批 3 改写（补项目名或写所挂条目）；基点上不再列出，head 上不再列出
+difflist	1049	D4	scope:krepi:FV70	所挂条目	a	written	-	-	批 3 改写（补项目名或写所挂条目）；基点上不再列出，head 上不再列出
+difflist	1050	D4	scope:krepi:FV71	所挂条目	a	written	-	-	批 3 改写（补项目名或写所挂条目）；基点上不再列出，head 上不再列出
+difflist	1051	D4	scope:krepi:QE01	所挂条目	a	written	-	-	批 3 改写（补项目名或写所挂条目）；基点上不再列出，head 上不再列出
+difflist	1052	D4	scope:krepi:QE01	拆分（部分名）	a	written	-	-	批 3 改写（补项目名或写所挂条目）；基点上不再列出，head 上不再列出
+difflist	1053	D4	scope:krepi:QE01	拆分（部分名）	a	written	-	-	批 3 改写（补项目名或写所挂条目）；基点上不再列出，head 上不再列出
+difflist	1054	D4	scope:krepi:QE02	所挂条目	a	written	-	-	批 3 改写（补项目名或写所挂条目）；基点上不再列出，head 上不再列出
+difflist	1055	D4	scope:krepi:QE02	拆分（部分名）	a	written	-	-	批 3 留到本批（OD-D551）；本批照 NM05 给该部分括注中的「名称」补项目名（DD-367），拆分读出（verify_d4_b4.py）；基点上不再列出，head 上不再列出
+difflist	1056	D4	scope:krepi:QE02	拆分（部分名）	a	written	-	-	批 3 留到本批（OD-D551）；本批照 NM05 给该部分括注中的「名称」补项目名（DD-367），拆分读出（verify_d4_b4.py）；基点上不再列出，head 上不再列出
+difflist	1057	D4	scope:krepi:QE02	拆分（部分名）	a	written	-	-	批 3 留到本批（OD-D551）；本批照 NM05 给该部分括注中的「名称」补项目名（DD-367），拆分读出（verify_d4_b4.py）；基点上不再列出，head 上不再列出
+difflist	1058	D4	scope:krepi:QE03	所挂条目	a	written	-	-	批 3 改写（补项目名或写所挂条目）；基点上不再列出，head 上不再列出
+difflist	1059	D4	scope:krepi:QE04	所挂条目	a	written	-	-	批 3 改写（补项目名或写所挂条目）；基点上不再列出，head 上不再列出
+difflist	1060	D4	scope:krepi:QE05	所挂条目	a	written	-	-	批 3 改写（补项目名或写所挂条目）；基点上不再列出，head 上不再列出
+difflist	1061	D4	scope:krepi:QE05	拆分（部分名）	a	written	-	-	批 3 改写（补项目名或写所挂条目）；基点上不再列出，head 上不再列出
+difflist	1062	D4	scope:krepi:QE05	拆分（部分名）	a	written	-	-	批 3 改写（补项目名或写所挂条目）；基点上不再列出，head 上不再列出
+difflist	1063	D4	scope:krepi:QE06	所挂条目	a	written	-	-	批 3 改写（补项目名或写所挂条目）；基点上不再列出，head 上不再列出
+difflist	1064	D4	scope:krepi:QE07	所挂条目	a	written	-	-	批 3 改写（补项目名或写所挂条目）；基点上不再列出，head 上不再列出
+difflist	1065	D4	scope:krepi:QE08	所挂条目	a	written	-	-	批 3 改写（补项目名或写所挂条目）；基点上不再列出，head 上不再列出
+difflist	1066	D4	scope:krepi:QE08	拆分（部分名）	a	written	-	-	批 3 改写（补项目名或写所挂条目）；基点上不再列出，head 上不再列出
+difflist	1067	D4	scope:krepi:QE08	拆分（部分名）	a	written	-	-	批 3 改写（补项目名或写所挂条目）；基点上不再列出，head 上不再列出
+difflist	1068	D4	scope:krepi:QE09	所挂条目	a	written	-	-	批 3 改写（补项目名或写所挂条目）；基点上不再列出，head 上不再列出
+difflist	1069	D4	scope:krepi:QE10	所挂条目	a	written	-	-	批 3 改写（补项目名或写所挂条目）；基点上不再列出，head 上不再列出
+difflist	1070	D4	scope:krepi:QE10	拆分（部分名）	a	written	-	-	批 3 改写（补项目名或写所挂条目）；基点上不再列出，head 上不再列出
+difflist	1071	D4	scope:krepi:QE10	拆分（部分名）	a	written	-	-	批 3 改写（补项目名或写所挂条目）；基点上不再列出，head 上不再列出
+difflist	1072	D4	scope:krepi:QE11	所挂条目	a	written	-	-	批 3 改写（补项目名或写所挂条目）；基点上不再列出，head 上不再列出
+difflist	1073	D4	scope:krepi:QE12	所挂条目	a	written	-	-	批 3 改写（补项目名或写所挂条目）；基点上不再列出，head 上不再列出
+difflist	1074	D4	scope:krepi:QE13	所挂条目	a	written	-	-	批 3 改写（补项目名或写所挂条目）；基点上不再列出，head 上不再列出
+difflist	1075	D4	scope:krepi:QE14	所挂条目	a	written	-	-	批 3 改写（补项目名或写所挂条目）；基点上不再列出，head 上不再列出
+difflist	1076	D4	scope:krepi:QE15	所挂条目	a	written	-	-	批 3 改写（补项目名或写所挂条目）；基点上不再列出，head 上不再列出
+difflist	1077	D4	scope:krepi:QE15	拆分（部分名）	a	written	-	-	批 3 改写（补项目名或写所挂条目）；基点上不再列出，head 上不再列出
+difflist	1078	D4	scope:krepi:QE15	拆分（部分名）	a	written	-	-	批 3 改写（补项目名或写所挂条目）；基点上不再列出，head 上不再列出
+difflist	1079	D4	scope:krepi:QE15	拆分（部分名）	a	written	-	-	批 3 改写（补项目名或写所挂条目）；基点上不再列出，head 上不再列出
+difflist	1080	D4	scope:krepi:QE16	所挂条目	a	written	-	-	批 3 改写（补项目名或写所挂条目）；基点上不再列出，head 上不再列出
+difflist	1081	D4	scope:krepi:QE18	所挂条目	a	written	-	-	批 3 改写（补项目名或写所挂条目）；基点上不再列出，head 上不再列出
+difflist	1082	D4	scope:krepi:QE18	拆分（部分名）	a	written	-	-	批 3 改写（补项目名或写所挂条目）；基点上不再列出，head 上不再列出
+difflist	1083	D4	scope:krepi:QE18	拆分（部分名）	a	written	-	-	批 3 改写（补项目名或写所挂条目）；基点上不再列出，head 上不再列出
+difflist	1084	D4	scope:krepi:QE19	所挂条目	a	written	-	-	批 3 改写（补项目名或写所挂条目）；基点上不再列出，head 上不再列出
+difflist	1085	D4	scope:krepi:QE22	所挂条目	a	written	-	-	批 3 改写（补项目名或写所挂条目）；基点上不再列出，head 上不再列出
+difflist	1086	D4	scope:krepi:QE23	所挂条目	a	written	-	-	批 3 改写（补项目名或写所挂条目）；基点上不再列出，head 上不再列出
+difflist	1087	D4	scope:krepi:QE24	所挂条目	a	written	-	-	批 3 改写（补项目名或写所挂条目）；基点上不再列出，head 上不再列出
+difflist	1088	D4	scope:krepi:QE24	拆分（部分名）	a	written	-	-	批 3 改写（补项目名或写所挂条目）；基点上不再列出，head 上不再列出
+difflist	1089	D4	scope:krepi:QE24	拆分（部分名）	a	written	-	-	批 3 改写（补项目名或写所挂条目）；基点上不再列出，head 上不再列出
+inventory	23	D4	plans/krepi-target-scope.md	page	-	migrated	-	plans/krepi-target-scope.md:1	本批从 UNMIGRATED_PAGES 删去本页（11 → 0，常量清空），L10 整表全判，T36 也整表全判；整页全判 head 上 0 处（full_gate.mts）
+inventory	24	D4	plans/krepi-target-v0.2.md	page	-	migrated	-	plans/krepi-target-v0.2.md:1	本批从 UNMIGRATED_PAGES 删去本页（11 → 0，常量清空），L10 整表全判；整页全判 head 上 0 处（full_gate.mts）
+inventory	25	D4	plans/krepi-target-v0.3.md	page	-	migrated	-	plans/krepi-target-v0.3.md:1	本批从 UNMIGRATED_PAGES 删去本页（11 → 0，常量清空），L10 整表全判；整页全判 head 上 0 处（full_gate.mts）
+inventory	26	D4	plans/krepi-target-v0.4.md	page	-	migrated	-	plans/krepi-target-v0.4.md:1	本批从 UNMIGRATED_PAGES 删去本页（11 → 0，常量清空），L10 整表全判；整页全判 head 上 0 处（full_gate.mts）
+inventory	27	D4	plans/krepi-target-v0.5.md	page	-	migrated	-	plans/krepi-target-v0.5.md:1	本批从 UNMIGRATED_PAGES 删去本页（11 → 0，常量清空），L10 整表全判；整页全判 head 上 0 处（full_gate.mts）
+inventory	28	D4	plans/krepi-target-v0.6.md	page	-	migrated	-	plans/krepi-target-v0.6.md:1	本批从 UNMIGRATED_PAGES 删去本页（11 → 0，常量清空），L10 整表全判；整页全判 head 上 0 处（full_gate.mts）
+inventory	29	D4	plans/krepi-target-v0.7.md	page	-	migrated	-	plans/krepi-target-v0.7.md:1	本批从 UNMIGRATED_PAGES 删去本页（11 → 0，常量清空），L10 整表全判；整页全判 head 上 0 处（full_gate.mts）
+inventory	30	D4	plans/krepi-target-v0.8.md	page	-	migrated	-	plans/krepi-target-v0.8.md:1	本批从 UNMIGRATED_PAGES 删去本页（11 → 0，常量清空），L10 整表全判；整页全判 head 上 0 处（full_gate.mts）
+inventory	31	D4	plans/krepi-target-v0.9.md	page	-	migrated	-	plans/krepi-target-v0.9.md:1	本批从 UNMIGRATED_PAGES 删去本页（11 → 0，常量清空），L10 整表全判；整页全判 head 上 0 处（full_gate.mts）
+inventory	32	D4	plans/krepi-target-v1.0.md	page	-	migrated	-	plans/krepi-target-v1.0.md:1	本批从 UNMIGRATED_PAGES 删去本页（11 → 0，常量清空），L10 整表全判；整页全判 head 上 0 处（full_gate.mts）
+inventory	33	D4	plans/krepi-target-v1.1.md	page	-	migrated	-	plans/krepi-target-v1.1.md:1	本批从 UNMIGRATED_PAGES 删去本页（11 → 0，常量清空），L10 整表全判；整页全判 head 上 0 处（full_gate.mts）
+inventory	591	D4	L10 翻盖整机的接入与验收	scope-row	-	candidate	kyto 翻盖的首版整机样机（kyto 0.4：前提：kyto 目标全集「CM5 载板首版」「外壳首版」「装配与散热」的翻盖部分，ADR-0041 决策 2）；前提：kyto 目标全集「HIL 的 CM5 板型」中翻盖载板的板型描述与实验台接法（kyto 0.4）；前提：kyto 目标全集「产品路径 HIL」的翻盖部分（矩阵注入、产品屏的相机采集与合盖注入，kyto 0.4）；合盖信号的定义（kyto 翻盖 0.3，ADR-0041 决策 36）；ktema 中该实验台的实例配置与版本登记表中翻盖整机的登记行；前提：krepi 0.4「CM5 板级支持」、krepi 0.6「整机验收」；冻结候选的部分以翻盖的冻结候选为前提（kyto 1.0：前提：kyto 目标全集「CM5 载板修订与定版」「外壳定版」的翻盖部分）；纳入 1.0 联合验收时用版本登记表中最近的翻盖配置，配置号与成熟度写进 1.0 实例化的计划变更（ADR-0041 决策 38 的后备规则）；整机配置的常设与退役按 ADR-0041 决策 12	plans/krepi-target-scope.md:335	前提格；候选表 no 1（待确认，未确认的照 SC 第 3 条写候选，DD-〔新 1〕）；verify_d4_b4.py：ok（keys=y fixed=y readable=y ids=y）；新读法相对 head 上的旧读法：增 -，减 kyto@0.2;kyto@0.3;kyto@0.4;kyto@0.5；旧读法在两侧相同
+inventory	592	D4	L10 线程、等待、上调与用户拷贝	scope-row	-	candidate	[ADR-0021](../docs/decisions/0021-krepi-object-abi-vm-execution.md)（前提：`krepi/0.1/F01/T01`，执行模型 (a)）；[ADR-0034](../docs/decisions/0034-krepi-process-posix-linux-baseline.md)（前提：`krepi/0.1/F01/T02`，futex 身份：私有键为地址空间、VM 区域的槽与代次及区内偏移，装载建立的 RW 段与栈页等内核直接安装的映射取该映射的记录，共享键为 VM 对象及对象内偏移，区域 release 完成时以固定错误完成其上的等待，VM 区域表的槽随之加代次；上调语义：用户 fault handler 与异步上调经每线程登记的上调区，线程中断只完成等待记录或置挂起位）；wait set 基础（前提：`krepi/0.1/F03/T03`）；[ADR-0040](../docs/decisions/0040-krepi-child-initial-capabilities.md) 的复核：本条目加入线程创建等把 capability 放进别的进程的表的方式时，`koine@7e444cb9:docs/decisions/0040-krepi-child-initial-capabilities.md:71`「复核 P2 的情形是否仍只有决策 1 的两种」（负责人 2026-11-16 整体认可，ADR-0052 决策 48 的 B2-32）。IPC 的快速路径：`casxi-build@d09ad4e:docs/architecture/microkernel.md:108`「只在权限、消息大小、目标等待状态和调度条件成立时走寄存器快速路径」，而组件契约写明不提供合并的应答并接收、不直接切换，几处文字先统一，做不做在取得 IPC 通信基线之后按测量定（同上，B2-27）。kosmo 的需求 56：帧放在会话共享的槽里（消息字数不变，ADR-0052 决策 34）；IPC 契约要不要加一条次序保证（调用与回复之前写进共享内存的数据，对方收到时可见）、怎样陈述、重验多少，在 0.2 实例化时问；跨核的一面随 KI13 在 0.3，不经调用的那条次序（需求 58）由通道库保证，不是内核的事。0.2 实例化时问：预算记录的归属（Q-045）、亲和性与优先级继承（Q-046）、futex 的内核操作（Q-047）、进程销毁的推进（Q-048）、IPC 契约的次序保证（需求 56、57，没有题号）。0.2 之内问：wait set 的形态（Q-071）、上调的推迟投递（Q-072）。0.3 实例化时问：ASID 的宽度（Q-055）。0.7 实例化时问：endpoint 的绑定（Q-100）、一次带几个能力（Q-102）	plans/krepi-target-v0.2.md:46	前提格；候选表 no 2（待确认，未确认的照 SC 第 3 条写候选，DD-〔新 1〕）；verify_d4_b4.py：ok（keys=y fixed=y readable=y ids=y）；新读法相对 head 上的旧读法：增 -，减 -；旧读法在两侧相同
+inventory	593	D4	L10 内存对象 v2	scope-row	-	candidate	VM 对象模型（前提：`krepi/0.1/F01/T01`），即 [ADR-0021](../docs/decisions/0021-krepi-object-abi-vm-execution.md) 的 V1：内核 VM 对象与地址空间区域、链深有界的 COW 子对象、经 EL0 pager 端口的 pager 后备对象；[ADR-0040](../docs/decisions/0040-krepi-child-initial-capabilities.md) 的复核：共享内存对象把 capability 放进别的进程的表时复核 P2 的情形（负责人 2026-11-16 整体认可，ADR-0052 决策 48 的 B2-32）。kosmo 的需求 57：请求队列放在会话共享的内存中，“调用之前放入的帧在收到调用时可见”靠需求 56 的那条次序保证；加不加、怎样陈述在 0.2 实例化时问。kosmo 的需求 58：不经调用的那条次序（取走事件之后放入的帧，服务器读到时已看到那次取走）由通道库对读写位置用成对的释放与获取保证，不是内核的事；传输说明在 0.2 实例化时写明。kosmo 的需求 59：事件队列的容量由服务器在建立会话时给定，放入不阻塞、不丢不覆盖；队列的内存记在哪一方的配额上由 krepi 在传输说明里定，0.2 实例化时写明。kosmo 日后若改取撤写映射（ADR-0051 复核条件第 7 条，在 Pi 5 上测得复制成本不可接受时），要 krepi 新的内核操作，受“新入口同版证明”与收口线约束，最晚在 0.8 实例化之前提出。ADR-0021 的 OM-3 把对象池与 capability 表的槽写成同一条退役规则，而契约已让表槽的代次随占用它的进程重新计起（0.1 状态页的发现 KD-124）；研究建议在 ADR-0021 页首的“后续变更”补一句，要不要提问由 0.2 实例化的计划变更决定。容量（KM02）与记账的数值（KM15）研究建议在首样例的内存画像（0.4）之后先调一次；现在的落点只有 0.2 的格式与保守值、0.8 的取值重定，这一次要不要单列由 0.4 实例化的计划变更决定。0.2 实例化时问：内存耗尽的规则（Q-049）、内核可写别名（Q-051）、内存压力信号（Q-052）、共享缓冲的租约（Q-053）、能力表的大小（Q-054）。0.4 实例化时问：文件后备页的回收（Q-050）	plans/krepi-target-v0.2.md:47	前提格；候选表 no 3（待确认，未确认的照 SC 第 3 条写候选，DD-〔新 1〕）；verify_d4_b4.py：ok（keys=y fixed=y readable=y ids=y）；新读法相对 head 上的旧读法：增 -，减 -；旧读法在两侧相同
+inventory	594	D4	L10 线程化运行时、熵与挂钟	scope-row	-	candidate	[ADR-0034](../docs/decisions/0034-krepi-process-posix-linux-baseline.md)（前提：`krepi/0.1/F01/T02`，建在 newlib 上）；熵输出方式与健康测试参数的负责人 ADR。kosmo 的显示服务器若在 0.6 的满载验收（0.6 的门第 5 项）之前要两个执行上下文，以本条目为前提，`casxi-build@d09ad4e:docs/decisions/0033-kosmo-long-term-plan.md:309`「若服务器在 krepi 0.3 的满载验收之前要两个执行上下文」，其中的“krepi 0.3 的满载验收”读作 0.6 的门（负责人 2026-11-16 整体认可，ADR-0052 决策 48 的 B2-43；读法见决策 25）。0.2 实例化时问：移植与配方的仓库（Q-065）、系统在生态里的名字（Q-067）、熵服务的参数（Q-069）	plans/krepi-target-v0.2.md:48	前提格；候选表 no 4（待确认，未确认的照 SC 第 3 条写候选，DD-〔新 1〕）；verify_d4_b4.py：ok（keys=y fixed=y readable=y ids=y）；新读法相对 head 上的旧读法：增 -，减 -；旧读法在两侧相同
+inventory	595	D4	L10 设备权限、输入与显示	scope-row	-	candidate	[ADR-0035](../docs/decisions/0035-krepi-storage-boot-device-trust.md)（前提：`krepi/0.1/F01/T03`）、[ADR-0049](../docs/decisions/0049-krepi-display-input-connections.md)（前提：`krepi/0.1/F01/T04`）、前提：`krepi/0.1/F04/T06`；产品屏与键盘驱动只在 0.2 实例化时 kyto 选型 ADR 选定的样件已在实验台上（kyto 状态页的样件登记中有到货与开箱的记录链接）才实例化进本条目，否则是本条目在 0.6 的余部，同 krepi 0.6「产品屏与键盘驱动」一起，样件到位之后的那一版才进（浮动内容，ADR-0031 决策 9）；前提：kyto 目标全集「HIL 输入注入与显示采集」（第一段即注入器与采集设备的选型 ADR 与 HIL 工具中的设备抽象，在 kyto 0.1 的 `kyto/0.1/H01`；第二段即实物驱动、实验台集成与实机鉴定，Pi 5 与 CM5 IO Board 两种板型，在 kyto 0.2 的队首，[ADR-0041](../docs/decisions/0041-kyto-long-term-plan.md) 决策 34；最早承接时点为本条目实例化之前；设备采购随该条目由负责人按 TS-11 授权；本条目实例化时该 kyto 条目尚未交付的，Pi 5 的注入与采集部分由 0.2 实例化的计划变更写明去向，QEMU 对应物照常进 CI）；首个中断配置的负责人 ADR（Pi 5 开发显示路线已由 ADR-0049 决策 1 定），现在没有承接者。0.2 实例化时核对：ADR-0049 决策 1 交给本条目实例化核对的四点（`casxi-build@d09ad4e:docs/decisions/0049-krepi-display-input-connections.md:45`「virtio-mmio 默认的 legacy 传输下能否驱动 virtio-gpu」，virtio-gpu 与 VirtIO-blk 分页的写法，无头采集的前提，固件交接的实机核对 KD-99），扫描硬件的“镜像”指哪条轴实机核对后写进 IF-24（kosmo 的需求 2，kosmo 等这个答复）；0.1 状态页的发现 KD-98（BCM2712 上三个 IOMMU 的处置，牵涉扫描缓冲的连续性）、KD-192（与 HDMI 共页的寄存器页归谁持有、为别的使用者转办的职责；电源按钮的一半随 krepi 0.6「电源、热与生命周期设备」，无线控制线的一半随无线）与 KD-195 里 Pi 5 的一半（网络启动之后以太网控制器是否残留进行中的 DMA，与 KD-99 的实机核对一并）。紧急路径（停止键的识别者及其通往 root supervisor 的能力）是否进可信基：`casxi-build@d09ad4e:docs/decisions/0049-krepi-display-input-connections.md:51`「是否须进可信基，交 0.3」一句读作随可信基规格的分批在 0.2 实例化时问，最晚 0.6 实例化（负责人已定，2026-11-16，ADR-0052 决策 39）。保留停止键的长按时长与紧急动作在测量之前由负责人定，时点是 krepi 0.2「R04 交互闭环」实例化时（随推荐默认组 B-05 提问）；驱动识别长按之后是否仍向持有者送按下与释放由 krepi 定（随 B-14 提问）。kosmo 的需求 1：输出枚举交出实例的 epoch、四项能力位（有无 vblank、有无扫描缓冲的释放、每输出可分配的扫描缓冲数、有无面板电源）、每个输出的标识、以毫赫计的刷新率与可扫描的像素格式集合。kosmo 的需求 4：更新区域的上限不小于 16，同一输出至多一个未完成的提交，再提交返回“忙”而不算错误。kosmo 的需求 5：事件表补“扫描缓冲的释放”一种（可缺，由能力位报告），各事件的时刻可换算到持有者的单调时钟域。kosmo 的需求 7：面板电源（开、待机、关）是 IF-24 的可缺操作、由能力位报告，器件一侧随产品屏在 0.6，同背光的分界一句写在电源一侧；开发板的 HDMI 上给不给随 Q-063 定。kosmo 的需求 9：最小帧缓冲子集含“失去持有与换代次的通知”（ADR-0051 决策 36 的剖面第 1 至 6 条），可缺的五项由能力位报告；这一读法批准 ADR-0052 时认可，随 Q-063 冻结，门项文字不动。kosmo 的需求 10：模式列表与按持有者的请求切换模式、设置变换，没有定，0.2 实例化时问（随 Q-063；kosmo 推定它的 0.4 就要，研究推荐列在 1.0 之后）；不论纳入与否，IF-24 的接口文本从第一版为它留位置，不纳入时 HDMI 驱动开机取哪个模式写进本条目。kosmo 的需求 11：输出接上或拔下时通知持有者并交出新的输出枚举（显示一半的热插拔），没有定，0.2 实例化时问（随 Q-063，背景同需求 10）；IF-24 的接口文本从第一版为它留位置。kosmo 的需求 12：输入记录按 HID 的用法页与用法 id（各 16 位）原样交出，厂商自定义页的键不改码、不折算、不丢弃；记录的格式随 Q-063 定，厂商页的键随产品键盘驱动在 0.6。kosmo 的需求 15：输入记录队列的容量写明，满时丢弃的记录以丢失标记标出位置、不阻塞驱动；容量的数随 Q-063 定。kosmo 的需求 16：每个输入设备服务实例的描述交出类别、选键位表用的布局提示与保留键的用法码与种类；随 Q-063 定（布局提示的消费者随产品键盘在 0.6）。kosmo 的需求 18：运行期接上的 HID 设备的新服务实例怎样授给唯一的持有者并通知它，待 0.2 实例化核对（USB 主机栈的运行期插拔在 0.2，授给持有者的一步没有代码写到；所靠的清单动态子项在 0.6）；随 Q-062 问；它不挡 R04。kosmo 的需求 19：持有者经输入设备服务设置键盘指示灯是 IF-24 的可缺操作、由能力位报告，以整机装不装指示灯为条件；随产品键盘在 0.6，接口文本随 Q-063 定。kosmo 的需求 28：保留停止键的按下即时转交持有者，不为判定长按推迟；随 Q-063 与 B-14 定，被拒时 kosmo 按 ADR-0051 复核条件第 12 条复核。kosmo 的需求 44：输入记录带从驱动确认起的追踪号（或可关联的标识）；随 Q-063 定，收据的字段规范同改。kosmo 的需求 56 至 59：显示协议在 krepi 上的传输（帧至多 512 字节，放会话共享的内存，消息字数不变）由传输说明答六项：帧的槽、请求队列与事件队列的位置、可见次序、容量与记账、随调用带一个内存对象、服务器怎样得知对端已不在；IPC 契约的次序保证与通道库的次序，见 krepi「线程、等待、上调与用户拷贝」「内存对象 v2」两栏；kosmo 冻结协议 v0 之前要有 krepi 传输上的测量。kosmo 的需求 61：服务器怎样得知一个会话的对端已不在，没有定，0.2 实例化时问（两种做法：不改内核，或内核的对端关闭通知；同传输说明一并问）。以上需求里没有另写题号的，字段、数与语义随 Q-063 在 0.2 实例化时定；需求带来的字段、数与语义都只写在本栏，不写成已定（ADR-0052 决策 53）。条目内容“PCIe 入站窗口与 bus master 按设备授权”一句，研究建议改为“按 RP1 整体授权，目录项记录影响范围”：RP1 的 PCIe 端点是单功能、单虚通道，bus master 使能与入站窗口只能按 RP1 整体设置；这不改已定的方向，条目文字要不要改，由 0.2 实例化的计划变更决定要不要提问。0.2 实例化时问：可信基规格的分批（Q-056，紧急路径一句并进本题）、首个中断配置（Q-061）、USB 主机的范围（Q-062，USB 指点设备的落点最迟由 0.9 实例化定）、IF-24 的最小子集（Q-063）、服务器怎样得知对端已断开（需求 61，没有题号）	plans/krepi-target-v0.2.md:49	前提格；候选表 no 5（待确认，未确认的照 SC 第 3 条写候选，DD-〔新 1〕）；verify_d4_b4.py：ok（keys=y fixed=y readable=y ids=y）；新读法相对 head 上的旧读法：增 -，减 kyto/0.1/H01;kyto@0.1;scope:krepi:电源、热与生命周期设备；旧读法在两侧相同
+inventory	596	D4	L10 文档服务与应用平台	scope-row	-	candidate	CAS 与 kosmo 的值表示需求以固定提交登记；文档格式携带常数集版次（[CAS 目标全集](../archive/plans/archive/cas-target-scope.md#决定引出的改动清单) 第 12 项）。文档保存的过渡（本版的首版建在 0.1 的文件服务上，0.6 才耐久）各段给什么保证、0.6 之前写下的文档要不要一次性导入，0.2 实例化时定。Job 协议怎样携带引擎版本归 krepi（kosmo 的 IF-03 约定页要求作业结果能确定引擎版本），0.2 实例化时定，是需求不是判据。kosmo 在 0.2 实例化之前以需求的逐版更新登记作业回报的等待形式（ADR-0052 决策 41；kosmo 的 UD-59，[ADR-0053](../docs/decisions/0053-kosmo-adr0052-plan-change.md) 决策 12），0.2 实例化时核对已登记。kosmo 的需求 18：新的输入设备服务实例交给持有者的一步，待 0.2 实例化核对（见 krepi「设备权限、输入与显示」一栏）。kosmo 的需求 27：应用名称位图要不要纳入、由谁预渲染，没有定，0.2 实例化时问；安装的应用由谁渲染在 0.6 实例化时问（以纳入为前提）。kosmo 的需求 32：控制端点的契约写明同一会话的并发停止合并、紧急停止是取消的超集、每个作业只发布一个终态；随推荐默认组 B-20 在 0.2 实例化时定。kosmo 的需求 33：分阶段回报经控制端点交回停止的请求方，kosmo 的五段同 krepi 的四个时刻怎样对应，随“计时口径取三段还是四段”的默认（B-20）在 0.2 实例化时一并写定。kosmo 的需求 40：supervisor 在启动握手时把 epoch 交给服务自己，取值不小于 1、后启动的实例较大；随 B-20 在 0.2 实例化时定。kosmo 的需求 61：服务器怎样得知对端已不在，没有定，0.2 实例化时问（名册与生命周期一侧；见 krepi「设备权限、输入与显示」一栏）。kosmo 的需求 63：登记查询能按认证得到的身份查，登记里有“角色”一项，由镜像的静态登记写入、不能由应用自报；随 B-20 在 0.2 实例化时定。0.2 实例化时问：内存压力信号（Q-052）、USB 主机的范围（Q-062，需求 18 的一半）、应用名称位图由谁预渲染（需求 27，没有题号）、服务器怎样得知对端已断开（需求 61，没有题号）	plans/krepi-target-v0.2.md:50	前提格；候选表 no 6（待确认，未确认的照 SC 第 3 条写候选，DD-〔新 1〕）；verify_d4_b4.py：ok（keys=y fixed=y readable=y ids=y）；新读法相对 head 上的旧读法：增 -，减 -；旧读法在两侧相同
+inventory	597	D4	L10 R04 交互闭环	scope-row	-	candidate	kosmo 可锁定的固定提交是 kosmo 的设备首版 `v0.4.0-dev.1`，kosmo 的显示协议 v0 在该检查点冻结；CAS 为 kalyx 的标签提交，不早于 `v0.3.0`（OD-K06 已由 ADR-0024 结案）；主机 OS 的负责人 ADR（在本版的队首，现在没有承接者）；前提：krepi「设备权限、输入与显示」的 HIL 输入注入与显示采集（Pi 5 收据的输入与呈现证据，ADR-0031 决策 11）。kosmo 的显示协议与显示服务器的设计 ADR（已有：ADR-0051）、kosmo 设备端口与显示协议 v0 的固定提交（前提：`kosmo/0.1/F04/T03`，这一登记任务还没有开工）只作本条目与集成入口的前提（负责人 2026-11-16 整体认可，ADR-0052 决策 48 的 B2-21）。ADR-0051 交给集成入口的：集成入口在设备上实现显示设备、输入设备、客户端传输两端与停止请求五个端口，读客户端内存的复制函数与写扫描缓冲的 unsafe 代码在集成入口；AP14 的范围与“不进可信基”一句在 0.2 实例化时重看，规模没有估。依赖集对齐：krepi 构建 kosmo 的 crate 时，外部包版本与 kosmo 所锁标签提交上的锁文件一致（kalyx 是其中一项；kosmo 有三个产品工作区，各有锁文件，kosmo 的需求 54）；怎样检查随推荐默认组 B-05 在本条目实例化时由负责人定。输入到呈现的证据收录 kosmo 显示服务器的三个追踪点并带追踪号（kosmo 的需求 45）；R04 的时延测量用不用得到 0.3 的测量设施，在 0.1 阶段门的增量复查时核对（ADR-0052 决策 50）。kosmo 的需求 56 至 58：传输的次序保证与传输说明，见 krepi「线程、等待、上调与用户拷贝」「内存对象 v2」「设备权限、输入与显示」三栏，0.2 实例化时问	plans/krepi-target-v0.2.md:51	前提格；候选表 no 7（待确认，未确认的照 SC 第 3 条写候选，DD-〔新 1〕）；verify_d4_b4.py：ok（keys=y fixed=y readable=y ids=y）；新读法相对 head 上的旧读法：增 -，减 kosmo@0.1；旧读法在两侧相同
+inventory	598	D4	L10 证明：对象生命周期、等待与顺序组合	scope-row	-	keep	-	plans/krepi-target-v0.2.md:52	照读，一字不改；verify_d4_b4.py：ok（same=y fixed=y readable=y ids=y）；新读法相对 head 上的旧读法：增 -，减 -；旧读法在两侧相同
+inventory	599	D4	L10 证明门的预算、复用与进展登记	scope-row	-	keep	-	plans/krepi-target-v0.2.md:53	照读，一字不改；verify_d4_b4.py：ok（same=y fixed=y readable=y ids=y）；新读法相对 head 上的旧读法：增 -，减 -；旧读法在两侧相同
+inventory	600	D4	L10 证明：设备授权与 IRQ 路由	scope-row	-	candidate	前提：krepi「设备权限、输入与显示」的 DMA 授权对象（同版）；0.2 实例化时问：首个中断配置（Q-061）	plans/krepi-target-v0.2.md:54	前提格；候选表 no 8（待确认，未确认的照 SC 第 3 条写候选，DD-〔新 1〕）；verify_d4_b4.py：ok（keys=y fixed=y readable=y ids=y）；新读法相对 head 上的旧读法：增 -，减 -；旧读法在两侧相同
+inventory	601	D4	L10 差分随机测试推广决定	scope-row	-	candidate	试点报告（前提：`krepi/0.1/V02/T02`）；负责人在 0.2 实例化时决定；0.2、0.3 交付的 A1 组件照 ADR-0019 决策 2 各要有对不可信输入的模糊用例，而共用的统一入口在 0.4（QE05），研究建议这两版的用例先接在 0.1 的系统调用模糊运行器上、由各组件的任务带入，要不要提问由 0.2 实例化的计划变更决定	plans/krepi-target-v0.2.md:55	前提格；候选表 no 9（待确认，未确认的照 SC 第 3 条写候选，DD-〔新 1〕）；verify_d4_b4.py：ok（keys=y fixed=y readable=y ids=y）；新读法相对 head 上的旧读法：增 -，减 -；旧读法在两侧相同
+inventory	602	D4	L10 SMP 内核与合并镜像	scope-row	-	candidate	执行模型与状态分类（前提：`krepi/0.1/F01/T01`，跨核唤醒与迁移，[ADR-0021](../docs/decisions/0021-krepi-object-abi-vm-execution.md)）；前提：`krepi/0.1/F01/T06`；温控采样周期与过热阈值动作表的负责人 ADR（kyto 0.2「电源原型与测量」的裸板热记录可作该 ADR 的输入，不作 krepi 的证据，护栏 4），排在 0.2 的队首，现在没有承接者。并发的规划假设：第一个多核内核取大内核锁，入口串行贯穿到 1.0，细粒度并发列为 1.0 之后的具名目标；正式决定在 0.2 队首的后端选型 ADR，0.6 的多核收益测量之后复核（负责人 2026-11-16 整体认可，ADR-0052 决策 51）。多核下内核长操作的抢占点加“有别的 CPU 在等内核锁”一个条件，作为对 ADR-0021 的 EX-3 的补充读法写进各长操作的契约（负责人已定，2026-11-16，ADR-0052 决策 35）。kosmo 的需求 56 至 58（显示协议传输的可见次序）：IPC 契约加不加次序保证在 0.2 实例化时问；加的话跨核的一面随 KI13 在本版；不论加不加，本版在四核合并镜像上重跑 R04 时传输的可见次序都要成立（门第 2 项）。照 0.1 状态页的发现 KD-131 所写的处置时点，旧树的 8 个多核测试在本条目实例化时写进搬运来源与向量来源。研究建议在条目或域页写明“通用 SMP 调度”读作四个核都参与调度、线程可以迁移，不读作内核内并行，免得验收时各有理解；本版的阶段声明已把环境前提写成“入口由内核锁串行”（负责人 2026-11-16 整体认可，ADR-0052 决策 48 的 B2-47），条目一侧要不要再写这句读法，由 0.3 实例化的计划变更决定要不要提问。本版的门第 1 项（QEMU 与 Pi 5 四核合并镜像冻结回归）没有标作主题门项或队尾门项；研究建议写明实验台不到位、Pi 5 四核的收据取不到时门怎样处理，要不要提问由 0.3 实例化的计划变更决定。0.2 实例化时问：预算模型的扩展（Q-044）、预算记录的归属（Q-045）。0.3 实例化时定：并发一侧其余事件的打点落在哪一版（其余事件的追踪默认在 0.6，而用它的多核收益验收在 0.5）	plans/krepi-target-v0.3.md:40	前提格；候选表 no 10（待确认，未确认的照 SC 第 3 条写候选，DD-〔新 1〕）；verify_d4_b4.py：ok（keys=y fixed=y readable=y ids=y）；新读法相对 head 上的旧读法：增 -，减 -；旧读法在两侧相同
+inventory	603	D4	L10 证明：上下文、用户拷贝与私有 VM	scope-row	-	candidate	汇编与系统指令：前提：krepi「证明：SMP 原语与并发后端」的选型；FFI 边界 ABI 集合的负责人 ADR；后端选型、汇编证明方法与 FFI 边界三份 ADR 都在 0.2 合入（探针，ADR-0052 决策 28）。证不完时照 ADR-0052 决策 13。0.2 之内问：汇编的证明方法（Q-074）。0.3 实例化时问：ASID 的宽度（Q-055）	plans/krepi-target-v0.3.md:41	前提格；候选表 no 11（待确认，未确认的照 SC 第 3 条写候选，DD-〔新 1〕）；verify_d4_b4.py：ok（keys=y fixed=y readable=y ids=y）；新读法相对 head 上的旧读法：增 -，减 -；旧读法在两侧相同
+inventory	604	D4	L10 证明：SMP 原语与并发后端	scope-row	-	keep	-	plans/krepi-target-v0.3.md:42	照读，一字不改；verify_d4_b4.py：ok（same=y fixed=y readable=y ids=y）；新读法相对 head 上的旧读法：增 -，减 -；旧读法在两侧相同
+inventory	605	D4	L10 证明：启动、板级汇编与 unsafe 站点	scope-row	-	candidate	证明方法（ISA 语义上的汇编契约，或汇编契约加二进制核对）的负责人 ADR；AArch64 系统语义后端（前提：krepi「证明：SMP 原语与并发后端」，随它选定）；两份 ADR 都在 0.2 合入（探针，ADR-0052 决策 28）。证不完时照 ADR-0052 决策 13。拒绝未登记的 unsafe 与 MMIO 站点的检查（FV61 的检查部分）不依赖后端，研究建议尽早交付，免得新站点被旧条目盖住；提前到 0.2 要改它的落点，要不要提问由 0.2 实例化的计划变更决定。0.2 实例化时问：新板站点的证明（Q-060）。0.2 之内问：汇编的证明方法（Q-074）	plans/krepi-target-v0.3.md:43	前提格；候选表 no 12（待确认，未确认的照 SC 第 3 条写候选，DD-〔新 1〕）；verify_d4_b4.py：ok（keys=y fixed=y readable=y ids=y）；新读法相对 head 上的旧读法：增 -，减 -；旧读法在两侧相同
+inventory	606	D4	L10 证明：cache/TLB 原语与缓存维护范围	scope-row	-	candidate	AArch64 系统语义后端（前提：krepi「证明：SMP 原语与并发后端」，随它选定，ADR 在 0.2 合入）。证不完时照 ADR-0052 决策 13	plans/krepi-target-v0.3.md:44	前提格；候选表 no 13（待确认，未确认的照 SC 第 3 条写候选，DD-〔新 1〕）；verify_d4_b4.py：ok（keys=y fixed=y readable=y ids=y）；新读法相对 head 上的旧读法：增 -，减 -；旧读法在两侧相同
+inventory	607	D4	L10 共享结构的主机有界交错检查	scope-row	-	candidate	工具选型与交错上界的负责人 ADR；状态分类规则（前提：`krepi/0.1/F01/T01`，[ADR-0021](../docs/decisions/0021-krepi-object-abi-vm-execution.md)）与 SMP 规则（前提：`krepi/0.1/F01/T06`）。入口级的交错检查（FV64）在 0.1 的核心入库之后就能做，研究建议不等多核上线；提前到 0.2 要改它的落点，要不要提问由 0.2 实例化的计划变更决定。0.3 实例化时问：交错检查的工具（Q-068，只在起草这份 ADR 的任务要负责人先给方向时问）	plans/krepi-target-v0.3.md:45	前提格；候选表 no 14（待确认，未确认的照 SC 第 3 条写候选，DD-〔新 1〕）；verify_d4_b4.py：ok（keys=y fixed=y readable=y ids=y）；新读法相对 head 上的旧读法：增 -，减 -；旧读法在两侧相同
+inventory	608	D4	L10 CM5 板级支持	scope-row	-	candidate	前提：kyto 目标全集「HIL 的 CM5 板型」（kyto 0.2；镜像的投递以网络启动为主，Pi 5、CM5 IO Board 与两族整机同一条投递路径，整机的以太网经服务口，经 usbboot 的 USB 设备启动作恢复与后备，ADR-0041 决策 23）；前提：kyto 目标全集「CM5 核心与起步载板」（kyto 0.2：起步载板、CM5 200 针的分配表 v1 与 CM5 电源控制接口的信号和时序，即 kyto 目标全集的 C02、W16；它是 kyto 载板板级源文件的输入；kyto 载板的板级源文件与相应 CI 测试是浮动内容，分配表到位才纳入，实例化之后才到位的由负责人批准的计划变更在版本中途纳入（负责人已定，2026-11-16，ADR-0052 决策 8；分配表的时点取 kyto 的写法，负责人 2026-11-16 整体认可，ADR-0052 决策 48 的 B3-09））；网络启动要核对 CM5 出厂 EEPROM 的 BOOT_ORDER，改它属于 EEPROM 写入（首次网络启动之前写一次，参见本行内容中 EEPROM 一句）；usbboot 也可以不写 eMMC、由主机直接送引导文件；两种方式都要能对“未生效而回退到 eMMC 启动”判失败（同 DR17）；前提：kyto 目标全集「CM5 载板首版」的引脚分配表与调试 UART 的引出方式（CM5 的调试 UART 不在板对板连接器上）；控制台：kyto 一侧定为专用调试 UART（ADR-0041 决策 22）：开发用的 CM5 在模块顶面焊装 3 针座，这一改动由负责人执行，记入 kyto 的样件记录；产品载板以 4.0 mm 堆高加弹簧针顶背面测试点 TP35、TP36（地为 TP46），由 kyto 0.2 的试件先确认；试件证明不可行时由负责人重答，那时才考虑经 RP1 的 UART0（GPIO14、15）：它由固件预先配置并保留 RP1 的 PCIe 链路，在 PCIe 与 RP1 建立之前不可用，早期诊断要依赖固件留下的 RP1，偏离 IF-08 的“BCM2712 调试与 RP1 外设分开”，选它时登记偏离（固件配置项 `enable_rp1_uart=1`，rpi-eeprom 发布说明另要 `pciex4_reset=0`，两项在官方文档中都标 “Raspberry Pi 5 only”，对 CM5 是否适用须在 CM5 IO Board 上核对，见[硬件平台契约](../docs/architecture/hardware-platform.md#cm5)）；早期控制台、故障输出与 HIL 标记的 UART 由 0.2 实例化定；CM5 与 Pi 5 的板 crate 关系（`kernel/boards/` 下另建一块板，或同一板 crate 按 DTB 区分）以及两者共用的 BCM2712/RP1 代码放在哪里，由 0.2 实例化按 [ADR-0032](../docs/decisions/0032-krepi-kernel-crate-layout.md) 决策 3、11 定，需要时另写 ADR；每族 DTB 的选法由 0.2 实例化从可核对的候选中定（载板 ID EEPROM 只写所选文件名，或 `config.txt` 的条件段；overlay 本体不放在载板 EEPROM 里）；板级源文件的许可按 KD-91 的处置定，KD-91 的处置不覆盖时，由负责人决定；护栏 7、“环境分列”、“CI 与实机”的 Pi 5 HIL、条文对应中 Pi 5 固件升级后的复验与跨项目关系 kyto 一条中的“krepi 的 Pi 5 判据与结论”（以上在 [交付计划](krepi.md)），DR16 定义行（[实现中发现的需求](krepi-target-scope.md#实现中发现的需求)）中只写 Pi 5 收据、Pi 5 结果的句子，[触发检查](../docs/governance/proof-development.md#触发检查) 中“Pi 5 EEPROM 或引导固件升级”一行，以及 [仓库地图](../docs/governance/repositories.md) 中 ktema 一行的“HIL 收据只说明 krepi 的 CI 制品镜像在 Pi 5 上的结果”与“设计和证据归属”一节的“Pi 5 的 HIL 收据……归 `casxi-lab/ktema`”两句，扩到 CM5：随 0.2 实例化的计划变更还是随本条目所在的 0.4 实例化，没有定，由负责人在 0.2 实例化之前定，未定时 0.2、0.3 期间这些规则只写 Pi 5；kyto 0.2「HIL 的 CM5 板型」实例化时要按 ADR-0041 决策 35 复核 ADR-0036 的两条复核条件（含 ktema 的组织），扩到 CM5 的时点宜与这次复核放在同一次计划变更里，或由先做的一方写明另一方的去处（kyto 会话 2026-11-17 的建议）；本条目里不要实验台的部分在 0.4（冷入口与早期控制台、设备树、镜像与单镜像检查；CM5 IO Board 与 kyto 载板 DTB 的主机解析与设备描述测试不要 HIL，照常进 CI）；要 HIL 收据的部分（CM5 IO Board 上的启动与冻结回归子集）是浮动内容：kyto 目标全集「HIL 的 CM5 板型」中 CM5 IO Board 的板型已交付、CM5 IO Board 的实验台已在版本登记表登记时纳入当时在做的版本，实例化之后才到位的由负责人批准的计划变更在版本中途纳入，不进任何一版的门（负责人已定，2026-11-16，ADR-0052 决策 37，修订 ADR-0039 决策 18）；0.2、0.3 的门不写 CM5；网络启动之后 RP1 以太网（GEM）是否仍有进行中的 DMA，CM5 上固件的默认行为与进入内核到复位之间的窗口未知，要在 CM5 IO Board 的实验台上核对（0.1 状态页的发现 KD-195 的 CM5 一半；Pi 5 一半随 krepi 0.2「设备权限、输入与显示」）；多核会使一些勘误从“不适用”变成“适用”，0.1 的 Pi 5 勘误登记只按单核审过；研究建议 Pi 5 的多核重审随 0.3 的四核合并镜像先做，不等本条目的勘误登记（BP08），要不要提问由 0.3 实例化的计划变更决定；0.2 实例化时问：板 crate 与 SoC 一层（Q-057）、设备树源文件的许可（Q-058）、设备树的选用（Q-059）、新板站点的证明（Q-060）、USB 主机的范围（Q-062）、开机时间的目标（Q-064）	plans/krepi-target-v0.4.md:38	前提格；候选表 no 15（待确认，未确认的照 SC 第 3 条写候选，DD-〔新 1〕）；verify_d4_b4.py：ok（keys=y fixed=y readable=y ids=y）；新读法相对 head 上的旧读法：增 -，减 kyto@0.2；旧读法在两侧相同
+inventory	609	D4	L10 并行作业，Python 与 Lean 首样例	scope-row	-	keep	-	plans/krepi-target-v0.4.md:39	照读，一字不改；verify_d4_b4.py：ok（same=y fixed=y readable=y ids=y）；新读法相对 head 上的旧读法：增 -，减 -；旧读法在两侧相同
+inventory	610	D4	L10 证明：规格测试与变异工具	scope-row	-	candidate	0.1 人工规格变异的记录（精化行 D3，前提：`krepi/0.1/V01`、`krepi/0.1/V02`、`krepi/0.1/V03`、`krepi/0.1/V04`、`krepi/0.1/V05`、`krepi/0.1/V06`、`krepi/0.1/V07`、`krepi/0.1/V08`、`krepi/0.1/V09`、`krepi/0.1/V10`、`krepi/0.1/V11`）	plans/krepi-target-v0.4.md:40	前提格；候选表 no 16（待确认，未确认的照 SC 第 3 条写候选，DD-〔新 1〕）；verify_d4_b4.py：ok（keys=y fixed=y readable=y ids=y）；新读法相对 head 上的旧读法：增 -，减 -；旧读法在两侧相同
+inventory	611	D4	L10 证明：SMP 组合与进展	scope-row	-	candidate	前提：krepi 0.3「证明：SMP 原语与并发后端」、krepi 0.2「证明门的预算、复用与进展登记」；krepi 公开仓库的调度器契约里写定理在 0.3 交付的一句读作 0.4，是公开仓库的跟改项（本次计划变更不改公开仓库）；多核联合审核（FV66）在 0.6，研究建议大锁一级的对照先在 0.3 的阶段声明之前做一次，使 0.3 发布的多核镜像的声明不只靠冻结回归，要不要提问由 0.3 实例化的计划变更决定	plans/krepi-target-v0.4.md:41	前提格；候选表 no 17（待确认，未确认的照 SC 第 3 条写候选，DD-〔新 1〕）；verify_d4_b4.py：ok（keys=y fixed=y readable=y ids=y）；新读法相对 head 上的旧读法：增 -，减 -；旧读法在两侧相同
+inventory	612	D4	L10 质量与性能	scope-row	-	keep	-	plans/krepi-target-v0.5.md:38	照读，一字不改；verify_d4_b4.py：ok（same=y fixed=y readable=y ids=y）；新读法相对 head 上的旧读法：增 -，减 -；旧读法在两侧相同
+inventory	613	D4	L10 证明：创建通路、调度调整与关机复位入口	scope-row	-	candidate	负责人已定新设，名字写进本文之后不再改（2026-11-16，ADR-0052 决策 23）；四组五处入口的功能也在本版：前提：krepi「存储栈」的先行部分（KO16）、krepi「线程、等待、上调与用户拷贝」的余部（KS07）、krepi「电源、热与生命周期设备」的先行部分（KS14、KP12、PW08）；限制操作与停放两处入口的证明约 1 个任务没有代码计入，加计在本版的规模里；0.5 实例化时问：热与功率进入调度（Q-094，关系到限制操作与停放的入口）	plans/krepi-target-v0.5.md:39	前提格；候选表 no 18（krepi 认候选，OD-K82 第 3 题）；verify_d4_b4.py：ok（keys=y fixed=y readable=y ids=y）；新读法相对 head 上的旧读法：增 -，减 -；旧读法在两侧相同
+inventory	614	D4	L10 存储栈	scope-row	-	candidate	[ADR-0035](../docs/decisions/0035-krepi-storage-boot-device-trust.md)（前提：`krepi/0.1/F01/T03`，存储架构与后端选型，原 OD-24）；[ADR-0020](../docs/decisions/0020-krepi-threat-model-integrity.md)（前提：`krepi/0.1/F01/T00`，装载与 exec 的完整性规则）；CM5 的 eMMC 一项另有前提：krepi 0.4「CM5 板级支持」，并以 kyto 载板的 eMMC 与掉电预警一侧为输入（kyto 目标全集「CM5 载板首版」的 C08、W06，横握 kyto 0.3、翻盖 kyto 0.4）；写屏障时间的参考量级先给 kyto（同一硬件上参考 Linux 的单个写命令最坏完成时间，等 krepi 的写路径做出来再补实测）：kyto 负责人 2026-11-17 定由 kyto 在 CM5IO 的开发模块上用参考 Linux 测，krepi 给出测法，见[未覆盖与归属待定](krepi-target-scope.md#未覆盖与归属待定)；反方向的一半，kyto 向 krepi 交预警线与实测的提前量，研究建议同上一句一起写成双向的输入，并写明预警线迟到时本条目的门不等它（格式的一致性与断电注入已覆盖验收，预警处置的验收写成载板到位之后的进入条件），要不要提问由 0.6 实例化的计划变更决定；只读卷的格式（ADR-0035 决策 1）没有压缩，研究建议不改决定，清单预留存放方式字段（推荐默认组 B-17 的一条），实例化时评估并记录；压缩后的内容不能把介质块直接当页供出，同“校验后直接映射”相冲突，更适合不被映射的内容与包的交付形态；要不要提问由 0.5 实例化的计划变更决定；ADR-0035 决策 3 的写入规则所依赖的介质假设（写缓存关闭、就绪即落盘）只约束了介质行为的一部分；研究建议不改决定，格式契约加三条（元数据逐节点校验、两个超级块槽分开放、释放的块延迟一代复用，已在推荐默认组 B-17 里）、验收按器件登记并做够次数、预警线用来停写、eMMC 的 `WR_REL_SET` 读数进登记行，要不要提问由 0.6 实例化的计划变更决定；ADR-0035 决策 3 的“空闲空间图随提交保存，不重建”，研究建议不改决定，空闲图作为树里的数据受节点校验和保护，另有能从树重建并比对的检查器，发现不一致时拒绝写入（保存的空闲图若被掉电损坏，后果是静默的重复分配），要不要提问由 0.6 实例化的计划变更决定；0.4 实例化时问：文件后备页的回收（Q-050）；0.5 实例化时问：大件内容的存放（Q-081）；归 0.5 还是 0.6 由 0.5 实例化的计划变更先判：用户与权限模型（Q-087，文件系统格式定稿之前）、文件语义的分期（Q-088）、板上写入的授权（Q-093）；0.6 实例化时问：断电恢复的验收（Q-086）；断电注入的实验台（Q-077）不按 krepi 的版本走，在 kyto 0.3 实例化的计划变更起草时问，最迟在本条目可写文件系统的实机验收开始之前	plans/krepi-target-v0.6.md:45	前提格；候选表 no 19（待确认，未确认的照 SC 第 3 条写候选，DD-〔新 1〕）；verify_d4_b4.py：ok（keys=y fixed=y readable=y ids=y）；新读法相对 head 上的旧读法：增 -，减 -；旧读法在两侧相同
+inventory	615	D4	L10 电源、热与生命周期设备	scope-row	-	candidate	前提：`krepi/0.1/F01/T05`；kyto 的电源选型 ADR（前提：`kyto/0.1/E00/T02`，两族一份）；前提：kyto 目标全集「CM5 载板首版」（电源与复位信号、风扇驱动、翻盖的合盖输入）、kyto 目标全集「CM5 核心与起步载板」（CM5 电源控制接口与上电、断电时序的信号与时序，即 kyto 目标全集的 W16，kyto 0.2 交，宜在 0.6 实例化之前）；过热阈值与降级动作的负责人 ADR；挂起到内存：截至 2026-11-11 未见 Raspberry Pi 官方文档说明 BCM2712 支持挂起到内存（官方论坛 2023-12-20 的回帖说要等 Broadcom 提供 SDRAM 自刷新的进出序列），有文档的只有关机或待机后由电源键或 RTC 闹钟唤醒，都是重新启动，所以“自动休眠”在 CM5 上目前只能是 CPU idle 加关屏，或关机、待机后由电源键或 RTC 唤醒，0.6 实例化时复核，复核时研究建议加一项核对：Linux 通用的挂起到空闲在 CM5 上能否做通、比空闲关屏多省多少，作为第一档能否做得更深的依据，要不要提问由 0.6 实例化的计划变更决定；翻盖另有开盖：CPU idle 加关屏时由合盖事件唤醒，CM5 软件关机而 PMIC 保持上电时经 kyto 的电源控制唤醒，即重新启动（kyto 目标全集的 W13），由 0.6 实例化复核；合盖时熄屏之外的休眠动作（CPU idle 之外是否关机或待机）由谁定，由纳入合盖事件的那次实例化与 kosmo 会话核对写明；kyto 一侧的硬件默认：合盖即由硬件关背光，krepi 不运行时也成立（ADR-0041 决策 36），它与 krepi 背光机制的关系（开盖后由谁恢复、背光状态怎样读回）以 kyto 的合盖信号定义为准，由纳入合盖事件的那次实例化核对；合盖事件一项随翻盖整机进入 krepi 的验收实例化（翻盖的首版整机样机在 kyto 0.4，见 [翻盖接入 HIL 之后的第一次实例化](krepi-target-scope.md#翻盖接入-hil-之后的第一次实例化)、krepi「翻盖整机的接入与验收」），落点由该次阶段实例化的计划变更写明，不进本版的门；kosmo 的需求 7：面板电源（开、待机、关）是 IF-24 的可缺操作、由能力位报告，器件一侧随产品屏在 0.6，同背光的分界一句写在电源一侧；开发板的 HDMI 上给不给随 Q-063 在 0.2 实例化时定；器件以 kyto 的选型 ADR 为准（到 2026-11-16 kyto 的器件选型 ADR 一份也没有作出），电源比较提案的推荐默认只作规模参考，不当已定的写；“关”一档对应电源比较提案的做法甲（不撤 5 V，电源管理芯片进入待机），待机电流只有数据手册的典型值，对应哪一种设定未知，没有实测；进入电池运输模式由谁发起，由 kyto 的电源选型 ADR 定；DDC 与 `gio`（含 CM5 的 `PWR_BUT`）所在的页是否也归显示驱动、显示驱动为 `gio` 的其他使用者转办什么，电源按钮一半随本条目的电源键定，电源键在本条目 0.5 的先行部分（0.1 状态页的发现 KD-192；另一半随 krepi 0.2「设备权限、输入与显示」）；条目内容“软件复位经 PSCI SYSTEM_RESET 与看门狗，与 Pi 5 相同”一句，研究建议读作“在 CM5 上经 HIL 核对后沿用”，核对的内容加上关机之后的状态与所依赖的 EEPROM 设置（CM5 上的复位与关机在硬件平台契约里列为未核对），不改决定；核对计在 BP06 的浮动部分，条目文字要不要改，由 0.5 实例化的计划变更决定要不要提问；条目内容里的“EL1 CPU idle”容易读成 0.3 的四核镜像不休眠，研究建议读作“空闲的计量，以及 `krepi/0.1/F01/T05` 若选定的空闲降档”并相应改写，据此本条目新增的内核入口只有受权的关机与复位（空闲降档的机制在 KS14 的 0.5 部分）；条目文字要不要改写，由 0.5 实例化的计划变更决定要不要提问；0.5 实例化时问：看门狗的喂法（Q-085）、热与功率进入调度（Q-094）	plans/krepi-target-v0.6.md:46	前提格；候选表 no 20（待确认，未确认的照 SC 第 3 条写候选，DD-〔新 1〕）；verify_d4_b4.py：ok（keys=y fixed=y readable=y ids=y）；新读法相对 head 上的旧读法：增 -，减 kyto@0.1;kyto@0.2;scope:krepi:翻盖整机的接入与验收；旧读法 head 上变了（old+scope:kyto:CM5 核心与起步载板 old--）
+inventory	616	D4	L10 产品屏与键盘驱动	scope-row	-	keep	-	plans/krepi-target-v0.6.md:47	照读，一字不改；verify_d4_b4.py：ok（same=y fixed=y readable=y ids=y）；新读法相对 head 上的旧读法：增 -，减 -；旧读法在两侧相同
+inventory	617	D4	L10 安全生命周期	scope-row	-	candidate	[ADR-0020](../docs/decisions/0020-krepi-threat-model-integrity.md)（前提：`krepi/0.1/F01/T00`）；更新者在设备上写非活动卷槽：前提：krepi「存储栈」的 SDHCI ADMA2 与可写文件系统验收（同版，ADR-0035 决策 1）；启动时认证（U-B）是否加入，由负责人另行决定；EEPROM 或固件写入每次由负责人授权（TS-11）；CM5 的引导 EEPROM 只能经 usbboot 或自更新改写（[硬件平台契约](../docs/architecture/hardware-platform.md#cm5) CM5 一节）：签名的固件更新包在 CM5 上是经自更新路径写 EEPROM，还是设备上不更新 EEPROM、只经实验台的 usbboot，由 0.6 实例化定；载板若把 `EEPROM_nWP` 接地，EEPROM 即写保护（[硬件平台契约](../docs/architecture/hardware-platform.md#cm5) CM5 一节；官方的刷写流程要求它不接地），设备上可能无法更新 EEPROM（取舍由 kyto 载板与 0.6 实例化定）；带 eMMC 的 CM5，恢复介质是经 `nRPIBOOT` 的 usbboot，需要主机；前提：krepi 0.4「CM5 板级支持」；USB-C 充电口上的 usbboot 是用户够得着的写入入口（EEPROM 二级引导失败时，或 `BOOT_ORDER` 含 RPIBOOT 时，经充电口进入 usbboot，不必打开服务口盖），kyto 的 [ADR-0050](../docs/decisions/0050-kyto-dwc2-device-port.md) 把它交本条目复核（ADR-0050 写的 krepi 0.3 照条目名读作本版，ADR-0052 决策 39）：对用户口上的 usbboot 提不提限制，同“所有者能装什么、恢复是否要主机”是一组决定，由 0.6 实例化的计划变更在威胁模型的对照里写明（没有题号），提出限制时触发 ADR-0050 的复核条件；产品板的 `BOOT_ORDER` 含不含 RPIBOOT 与此相关，kyto 的一次授权清单先写定它时同样触发那条复核条件；kosmo 的需求 36：受限模式的策略摘要短码只用数字与十六进制字符，显示服务器能查询受限状态并在变化时得知；短码的格式宜在 0.6 队首先给出；不按 krepi 的版本走、要赶在 kyto 0.3 的写入闸门定稿之前问：恢复是否要主机（Q-075）、设备上更新固件（Q-076），两题的背景随 ADR-0050 改为：用户另带一台电脑恢复时数据线插充电口即可，拉低 `nRPIBOOT` 仍要打开服务口盖；发布签名（SL23，本条目 0.5 的先行部分）要接在可复现镜像的比对通过之后，而比对（QE14）在 0.6；研究建议要么 0.5 先用内核镜像的比对（比对工具只依赖固定的工具链），要么 0.6 补接，要不要提问由 0.5 实例化的计划变更决定；0.5 实例化时问：大件内容的存放（Q-081）、防回滚的比较对象（Q-083）；归 0.5 还是 0.6 由 0.5 实例化的计划变更先判：启动时认证（Q-091）；0.6 实例化时问：自建系统与包的分发（Q-082）、受限模式与 Linux（Q-090）、密钥服务（Q-092），以及安装的应用的名称位图由谁渲染（以需求 27 纳入为前提）；断电注入的实验台（Q-077）同 krepi「存储栈」	plans/krepi-target-v0.6.md:48	前提格；候选表 no 21（待确认，未确认的照 SC 第 3 条写候选，DD-〔新 1〕）；verify_d4_b4.py：ok（keys=y fixed=y readable=y ids=y）；新读法相对 head 上的旧读法：增 -，减 -；旧读法在两侧相同
+inventory	618	D4	L10 多核收益与满载交互	scope-row	-	krepi-form	阈值在测量前由负责人决定；前提：krepi「电源、热与生命周期设备」的热与频率策略；四核满载下真实 GUI 输入→呈现与取消→终态的测量，证据路径：前提：krepi 0.2「设备权限、输入与显示」的 HIL 输入注入与显示采集（ADR-0031 决策 11）；PERF-01 与 1/2/4 核收益的 Pi 5 基线保留（DR47 的连续性）；是否另取 CM5（开发板或横握整机样机）的基线，由 0.6 实例化定（只及本条目在 0.6 的整机部分，负责人已定，2026-11-16，ADR-0052 决策 48 的 B1-16）；横握样机上四核满载的热与能耗在 krepi「整机验收」另测；满载交互的结果为否时，研究建议 CAP-23 记“未达”、由负责人决定修还是改声明，不事后改阈值；多核收益未达标一题（Q-084）只问收益一半，满载交互一半要不要提问由 0.6 实例化的计划变更决定；0.5 实例化时问：多核收益未达标（Q-084）	plans/krepi-target-v0.6.md:49	前提格；候选表 no 22（krepi 不照候选、给出写法，照 krepi 的形式写，OD-K82 第 4 题；措辞待 krepi 逐字核）；verify_d4_b4.py：ok（keys=y fixed=y readable=y ids=y）；新读法相对 head 上的旧读法：增 scope:krepi:设备权限、输入与显示，减 -；旧读法在两侧相同
+inventory	619	D4	L10 整机验收	scope-row	-	candidate	R05 样机可用（kyto 0.3 的横握首版整机样机，CM5 加 kyto 自研载板，ADR-0039、[ADR-0041](../docs/decisions/0041-kyto-long-term-plan.md) 决策 2）；前提：kyto 目标全集「HIL 的 CM5 板型」中横握载板的板型描述与实验台接法，含不写 eMMC 的镜像投递（以网络启动为主，以太网经整机的服务口，经 `nRPIBOOT` 的 usbboot 直接引导作恢复与后备，ADR-0041 决策 23；带 eMMC 的 CM5 没有 SD 接口，每次经 usbboot 写 eMMC 都要逐次授权，无人值守的回归就跑不了）、串口采集的接法，以及整机供电与能耗测量设备的接入（型号登记在版本登记表；kyto 自己的测量收据不作本条目的证据，护栏 4）；前提：kyto 目标全集「产品路径 HIL」的横握部分（矩阵注入与产品屏的相机采集，kyto 0.3）；ktema 中该实验台的实例配置；前提：krepi 0.4「CM5 板级支持」（它的板上部分是浮动内容）；与 kyto 对齐测量口径；0.6 实例化时上列 kyto 部分尚未交付的，由 0.6 实例化的计划变更写明本条目 HIL 判据的开工条件；整机配置的常设与退役按 ADR-0041 决策 12，由 0.2、0.6 实例化的计划变更改写护栏 7 时写入（负责人已定，2026-11-16，ADR-0052 决策 48 的 B1-16）；回归分层（核心项即上电时序、引导与投递、eMMC 读路径、USB 枚举、温控与降频、关机，在横握整机与 CM5 IO Board 上跑，两台整机都跑核心冒烟子集，形态项各在本机跑；kyto 目标全集「产品路径 HIL」）对 krepi 同样生效，krepi 只定落实的时点与写法（ADR-0041 决策 35、43），在横握整机第一次进入 krepi 的回归之前写进回归清单，即 0.6 实例化的计划变更或把横握首轮联测纳入在做版本的那次计划变更，取先到者（负责人已定，2026-11-16，ADR-0052 决策 42；待 kyto 会话评审），回归清单与其中的分配属 krepi；流程 1 的子集用几个应用（kosmo 写“若 krepi 一侧确认流程 1 子集只用 Notes 一个应用”）现在没有承接者，由 0.6 实例化的计划变更写明，最晚在 kosmo 0.5 实例化之前（读作 kosmo 0.5 中依赖它的 W11、W12 实例化之前，[ADR-0053](../docs/decisions/0053-kosmo-adr0052-plan-change.md) 决策 15）；验收框架同 krepi「质量与性能」（负责人 2026-11-16 整体认可，ADR-0052 决策 48 的 B3-17）；0.2 实例化时问：开机时间的目标（Q-064，设计目标与整机对照在 0.6 实例化时定）；归 0.5 还是 0.6 由 0.5 实例化的计划变更先判：板上写入的授权（Q-093）；出厂测试的诊断载荷（Q-079）不按 krepi 的版本走，在 kyto 横握定版那一版实例化之前问	plans/krepi-target-v0.6.md:50	前提格；候选表 no 23（待确认，未确认的照 SC 第 3 条写候选，DD-〔新 1〕）；verify_d4_b4.py：ok（keys=y fixed=y readable=y ids=y）；新读法相对 head 上的旧读法：增 -，减 -；旧读法在两侧相同
+inventory	620	D4	L10 证明：内存、页表、设备与 DMA	scope-row	-	keep	-	plans/krepi-target-v0.6.md:51	照读，一字不改；verify_d4_b4.py：ok（same=y fixed=y readable=y ids=y）；新读法相对 head 上的旧读法：增 -，减 -；旧读法在两侧相同
+inventory	621	D4	L10 证明：二进制对应与发布声明	scope-row	-	candidate	二进制对应方法的负责人 ADR；合并镜像与 CM5 产品镜像都进首个发布声明，负责人已定（2026-11-16，ADR-0052 决策 31），以 CM5 加官方 IO 板到位与板级代码按 SoC 共用为前提，有一个不成立时退到“CM5 只进可复现镜像与差异清单”；横握样机上跑的镜像是不是 CM5 的产品镜像、进不进发布证明包，由 0.6 实例化的计划变更按镜像的划分（一个 CM5 产品镜像覆盖 CM5 IO Board 与两族载板，见 krepi 0.4「CM5 板级支持」）写定；0.2 实例化时问：板 crate 与 SoC 一层（Q-057）	plans/krepi-target-v0.6.md:52	前提格；候选表 no 24（待确认，未确认的照 SC 第 3 条写候选，DD-〔新 1〕）；verify_d4_b4.py：ok（keys=y fixed=y readable=y ids=y）；新读法相对 head 上的旧读法：增 -，减 -；旧读法在两侧相同
+inventory	622	D4	L10 EL0 可信基可执行规格	scope-row	-	candidate	各组件的需求与契约（A1）先入库；实现（前提：`krepi/0.1/F04/T01`、`krepi/0.1/F04/T06`、`krepi/0.1/F06/T00`）；做 DMA 的驱动与固件 mailbox 服务的实现（前提：krepi 0.2「设备权限、输入与显示」、krepi 0.6「存储栈」）；密钥服务的实现（前提：krepi 0.6「安全生命周期」；实现的落点待定）；签名清单验证组件与存储组件的实现（前提：krepi 0.6「安全生命周期」「存储栈」，都在它们 0.5 的先行部分）；A2 的审查强度在 0.1 的 `v0.1.0-dev.2` 复核；补充 ADR-0020 的 GUI 威胁模型与可信基清单 ADR 是本条目实例化的输入，由 kosmo 在它的 0.2 交付；本条目在 0.2、0.3、0.5 的先行部分是否也以那份 ADR 为输入、它晚到时怎样办，由 0.2 与 0.6 实例化的计划变更写明；kosmo 可信核心的 A2 规格留在 kosmo 自己的 Lean 工程，不进 krepi 的验证工程；0.2 实例化时问：可信基规格的分批（Q-056），停止键的紧急路径（识别者及其通往 root 的能力）是否进可信基并进这一题，最晚 0.6 实例化（负责人已定，2026-11-16，ADR-0052 决策 39）；密钥服务的可执行规格现在计在本条目（SL20），它随不随密钥服务的实现后移（实现的落点待定），随 Q-092 的回答由 0.6 实例化的计划变更定；0.6 实例化时问：密钥服务（Q-092）	plans/krepi-target-v0.6.md:53	前提格；候选表 no 25（待确认，未确认的照 SC 第 3 条写候选，DD-〔新 1〕）；verify_d4_b4.py：ok（keys=y fixed=y readable=y ids=y）；新读法相对 head 上的旧读法：增 -，减 -；旧读法在两侧相同
+inventory	623	D4	L10 glibc 与动态装载	scope-row	-	candidate	exec 规则（前提：`krepi/0.1/F01/T00`）；[ADR-0034](../docs/decisions/0034-krepi-process-posix-linux-baseline.md)（前提：`krepi/0.1/F01/T02`）；前提：krepi 0.2「线程、等待、上调与用户拷贝」「内存对象 v2」（执行权与地址空间复制在它 0.4 的余部，负责人已定，2026-11-16，ADR-0052 决策 37）；0.2 实例化时问：亲和性与优先级继承（Q-046；应用接口在 0.7 实例化时）、futex 的内核操作（Q-047）、系统在生态里的名字（Q-067）。0.7 实例化时问：共用 POSIX 适配库（Q-095）、实时调度策略（Q-099）	plans/krepi-target-v0.7.md:36	前提格；候选表 no 26（待确认，未确认的照 SC 第 3 条写候选，DD-〔新 1〕）；verify_d4_b4.py：ok（keys=y fixed=y readable=y ids=y）；新读法相对 head 上的旧读法：增 -，减 -；旧读法在两侧相同
+inventory	624	D4	L10 原生 POSIX/GNU	scope-row	-	candidate	exec 规则（前提：`krepi/0.1/F01/T00`）；前提：`krepi/0.1/F01/T02`；前提：krepi 0.6「存储栈」的 VFS（VFS 核心在它 0.5 的先行部分）；前提：krepi 0.2「线程、等待、上调与用户拷贝」的线程、krepi 0.2「内存对象 v2」在 0.4 的余部（地址空间复制与子进程线程上下文的写入），本条目只做 POSIX 层（负责人已定，2026-11-16，ADR-0052 决策 37 与决策 48 的 B1-06；负责人 2026-11-16 整体认可，决策 48 的 B2-32）。原生层是否提供 AF_UNIX 与描述符传递由冻结清单定（kosmo 长期规划 2026-11-09 的复核输入）；提供时提供方在本条目，同 krepi 0.9「Linux 兼容」的 LX13 共用。研究建议在条目里把 `fork` 的成本测量（不同父进程大小下的 `fork` 与 spawn）列为判据，要不要提问由 0.7 实例化的计划变更决定。The Open Group 的认证套件对开源项目有免费许可，研究建议在原生兼容矩阵所在的 0.8 实例化时评估，作补充证据、不作门（1.0 之前不为认证或合规准备工件，负责人 2026-11-16 整体认可，ADR-0052 决策 48 的 B4-05），要不要提问由 0.8 实例化的计划变更决定。0.2 实例化时问：内存耗尽的规则（Q-049；上限转移的操作最晚在 0.7 实例化时）。0.2 之内问：上调的推迟投递（Q-072）。0.5 或 0.6 实例化时问：用户与权限模型（Q-087）、文件语义的分期（Q-088）（两题归哪一版由 0.5 实例化的计划变更先判）。0.7 实例化时问：实时调度策略（Q-099）、停止与继续（Q-101）、一次带几个能力（Q-102）。0.8 实例化时问：调试支持的层次（Q-097）	plans/krepi-target-v0.7.md:37	前提格；候选表 no 27（待确认，未确认的照 SC 第 3 条写候选，DD-〔新 1〕）；verify_d4_b4.py：ok（keys=y fixed=y readable=y ids=y）；新读法相对 head 上的旧读法：增 -，减 -；旧读法在两侧相同
+inventory	625	D4	L10 网络与 TLS	scope-row	-	candidate	连接方式 ADR（前提：`krepi/0.1/F01/T04`，ADR-0049）；kyto 改 DB84（USB 设备模式部分，已由 ADR-0050 满足）；协议栈与 TLS 库选型的负责人 ADR。USB 设备模式的控制器驱动要用载板给的连接检测信号，DWC2 没有 VBUS 时能否枚举未知，`casxi-build@d09ad4e:docs/decisions/0050-kyto-dwc2-device-port.md:80`「充电口与隔离 VBUS 的服务口两路都要试」，确认不了时触发 ADR-0050 的复核条件。ADR-0049 决策 7 里无线的各句（Wi-Fi 驱动的交付、芯片固件算不算受信固件即 0.1 状态页的发现 KD-194、天线选择、关闭线的读法）读作 0.8 实例化或无线实装到位由计划变更纳入时（负责人已定，2026-11-16，ADR-0052 决策 39；待 kosmo、kyto 会话评审）；无线是否另需授权与范围同样在 0.8 实例化或无线实装到位纳入时定（负责人已定，2026-11-16，ADR-0052 决策 25；待 kyto 会话评审）。网络配置与状态的接口归 krepi、入网与开关的界面归 kosmo（负责人已定，2026-11-16，ADR-0052 决策 45 与决策 48 的 B1-03）；kosmo 的目标全集原先没有登记这个界面；kosmo 负责人 2026-11-17 定落在 kosmo 编程与证明版，作条件内容（ADR-0052 决策 41），已由 [ADR-0053](../docs/decisions/0053-kosmo-adr0052-plan-change.md) 决策 11 登记：`casxi-build@ae0f6469:plans/kosmo-target-scope.md:564`「入网与开关的界面（H06 的网络状态、H08 的入网与开关）是条件内容」；0.8 实例化时核对它已登记（[0.8 一页](krepi-target-v0.8.md) 的第 21 题）。覆盖需求里 CAP-20 的课堂传输前提指 krepi 1.1「教师端与课堂」的课堂部分（ADR-0052 决策 47），课堂传输经 Wi-Fi（ADR-0049 决策 7）。0.6 实例化时问：密钥服务（Q-092）。0.7 实例化时问：认证校时（Q-112）、开发者远程访问（Q-113）、IF-16 规格 ADR 的起草时点（没有题号）。0.8 实例化时问：无线固件的分发（Q-109，连同 KD-194）、远程分发（Q-110）、无线认证的级别（Q-111）	plans/krepi-target-v0.7.md:38	前提格；候选表 no 28（待确认，未确认的照 SC 第 3 条写候选，DD-〔新 1〕）；verify_d4_b4.py：ok（keys=y fixed=y readable=y ids=y）；新读法相对 head 上的旧读法：增 -，减 scope:krepi:教师端与课堂；旧读法在两侧相同
+inventory	626	D4	L10 证明：新内核入口	scope-row	-	keep	-	plans/krepi-target-v0.7.md:39	照读，一字不改；verify_d4_b4.py：ok（same=y fixed=y readable=y ids=y）；新读法相对 head 上的旧读法：增 -，减 -；旧读法在两侧相同
+inventory	627	D4	L10 终端、shell 与本机工具链	scope-row	-	candidate	exec 规则（前提：`krepi/0.1/F01/T00`，设备上编译的产物）；本机工具链选型的负责人 ADR；前提：krepi 0.6「存储栈」的可写文件系统（负责人 2026-11-16 整体认可，ADR-0052 决策 48 的 B1-25）；0.7 实例化时问：停止与继续（Q-101）、开发者远程访问（Q-113）。0.8 实例化时问：调试支持的层次（Q-097）、本机工具链（Q-104）、其他本机工具链（Q-105）	plans/krepi-target-v0.8.md:45	前提格；候选表 no 29（待确认，未确认的照 SC 第 3 条写候选，DD-〔新 1〕）；verify_d4_b4.py：ok（keys=y fixed=y readable=y ids=y）；新读法相对 head 上的旧读法：增 -，减 -；旧读法在两侧相同
+inventory	628	D4	L10 完整 C++、Go 与上游门	scope-row	-	keep	-	plans/krepi-target-v0.8.md:46	照读，一字不改；verify_d4_b4.py：ok（same=y fixed=y readable=y ids=y）；新读法相对 head 上的旧读法：增 -，减 -；旧读法在两侧相同
+inventory	629	D4	L10 完整 CPython 生态	scope-row	-	candidate	exec 规则（前提：`krepi/0.1/F01/T00`）；前提：krepi 0.6「存储栈」在 0.5 的先行部分（只读系统映像）与 0.6 的可写文件系统（负责人 2026-11-16 整体认可，ADR-0052 决策 48 的 B1-25）；生态样例包名单由负责人确认；前提：krepi 0.7「glibc 与动态装载」、krepi 0.8「终端、shell 与本机工具链」（本机工具链）、krepi 0.7「网络与 TLS」（负责人 2026-11-16 整体认可，ADR-0052 决策 48 的 B2-42、B2-44）；原生一侧的 venv、pip 与扩展构建做到什么程度、进不进本版的门没有定，由 0.8 实例化的计划变更写明；文档里要用只有 Linux 轮子的包是否另做一条通路，0.8 实例化时问（ADR-0052 决策 5）。0.8 实例化时问：Python 原生包（Q-106）	plans/krepi-target-v0.8.md:47	前提格；候选表 no 30（待确认，未确认的照 SC 第 3 条写候选，DD-〔新 1〕）；verify_d4_b4.py：ok（keys=y fixed=y readable=y ids=y）；新读法相对 head 上的旧读法：增 -，减 -；旧读法在两侧相同
+inventory	630	D4	L10 Lean 与形式化工作台	scope-row	-	candidate	exec 规则（前提：`krepi/0.1/F01/T00`）；形式化系统与版本的负责人 ADR；前提：krepi 0.8「终端、shell 与本机工具链」、krepi 0.7「网络与 TLS」；前提：krepi 0.6「存储栈」的可写文件系统（负责人 2026-11-16 整体认可，ADR-0052 决策 48 的 B1-25）。原生 Lean 留在 1.0 之内、排在原生个性的最后，本版实例化之前复核一次（负责人 2026-11-16 整体认可，ADR-0052 决策 48 的 B4-03）；原生 Lean 工具链与 Lake 的设备上构建做到什么程度、进不进本版的门没有定，由 0.8 实例化的计划变更写明。0.8 实例化时问：Go、Lean 的复核（Q-098）、Mathlib 的验收（Q-108）	plans/krepi-target-v0.8.md:48	前提格；候选表 no 31（待确认，未确认的照 SC 第 3 条写候选，DD-〔新 1〕）；verify_d4_b4.py：ok（keys=y fixed=y readable=y ids=y）；新读法相对 head 上的旧读法：增 -，减 -；旧读法在两侧相同
+inventory	631	D4	L10 平台 ABI/SDK v1 稳定契约	scope-row	-	candidate	ABI 版本政策（前提：`krepi/0.1/F01/T01`）；kosmo 编程与证明版要设一个可供锁定的早期检查点，否则本版的门要等 kosmo 那一版做完（参见本版“前提”；kosmo 负责人 2026-11-17 定设一个，已由 [ADR-0053](../docs/decisions/0053-kosmo-adr0052-plan-change.md) 决策 3 写定）。是否改为由 krepi 发布中立的协议 crate，在本条目实例化时复核（kosmo 长期规划 2026-11-09 的复核输入），结论由 0.8 实例化的计划变更请负责人定；kosmo 一侧同一项复核在编程与证明版，同期。同 kalyx 协定的四个接口版本里，IF-12 读作 kalyx 一侧的值编码、纯计算缓存键规范与依赖提取，以及 kalyx 1.0 的环境快照格式与恢复语义；不含文档的内部格式，它在 krepi 1.0 冻结（设计定，随 ADR-0052 审阅，决策 49；kalyx 会话 2026-11-17 评审后改写）。负责人已定 0.6 起承诺能读旧文档、能从上一版本升级（2026-11-16，ADR-0052 决策 17），而契约测试与 ABI 差异检查（QE19）在本版；研究建议差异检查从 0.2 起只报告地运行、文档格式的契约测试从 0.6 起运行，前一半要不要提问由 0.2 实例化、后一半由 0.6 实例化的计划变更决定。0.7 实例化时问：endpoint 的绑定（Q-100）、一次带几个能力（Q-102）。0.8 实例化时问：调试支持的层次（Q-097）	plans/krepi-target-v0.8.md:49	前提格；候选表 no 32（待确认，未确认的照 SC 第 3 条写候选，DD-〔新 1〕）；verify_d4_b4.py：ok（keys=y fixed=y readable=y ids=y）；新读法相对 head 上的旧读法：增 -，减 -；旧读法在两侧相同
+inventory	632	D4	L10 Linux 兼容	scope-row	-	candidate	exec 规则（前提：`krepi/0.1/F01/T00`）；Linux 兼容方式 ADR（前提：`krepi/0.1/F01/T02`，[ADR-0034](../docs/decisions/0034-krepi-process-posix-linux-baseline.md)）；原生层是否提供 AF_UNIX 与描述符传递由 0.1 的冻结清单定，提供时提供方随 krepi 0.7「原生 POSIX/GNU」，同本条目共用；发行版快照、矩阵的分母与通过线在本版实例化时冻结；输入驱动对 USB 指点设备的支持（兼容路径的指点输入）由 DV15 在本版的部分承接，落点随 USB 主机的范围一题，最迟由本版实例化定；kosmo 的需求 46 至 51 都已有承接；其中需求 47 至 50（本地套接字、描述符传递、memfd 与封存，LX13）kosmo 0.8 开发兼容服务时就要用，要排在本版的前部，排进哪个检查点由本版实例化定；kosmo 的需求 52：兼容服务“一进程两侧”写成一项能力（能接受 Linux 程序的本地套接字连接，同时以原生 IPC 作显示协议的客户端），不规定进程形状；取哪种形状是一道没有题号的题，0.9 实例化时最先问；kosmo 的需求 53 即“内容”里的打包分工。回环地址按环境划界（没有联网授权时也可用，两个环境各自监听同一端口不相撞、也不互通）由网络服务按环境提供，还是由本地套接字的提供方在环境内模拟，研究建议交 0.7 的网络服务（NW05）与本条目在设计时定，要不要提问由 0.7 实例化的计划变更决定。环境是否允许运行 Linux 程序、由谁授权还没有定，研究建议作为环境创建时的一项属性，归应用平台与环境的进程服务（RT13），要不要提问由 0.8 实例化的计划变更决定。交付计划只写第三方移植准备入库时先分出移植与配方仓库，Linux 用户态里未修改的二进制包算不算移植、打包配方放在哪个仓库没有写，研究建议另行写明，要不要提问由 0.9 实例化的计划变更决定（与 0.2 实例化时问的移植与配方的仓库（Q-065）相邻）。基线版本钉到 1.0、每年评估一次（负责人已定，2026-11-16，ADR-0052 决策 17、38 与决策 48 的 B1-12），没有点名兼容层向程序报告的 Linux 内核接口版本与它所依据的头文件；研究建议它随基线的年度评估一并复核，要不要提问由 0.9 实例化的计划变更决定。0.2 实例化时问：USB 主机的范围（Q-062）。0.6 实例化时问：兼容环境里的包（Q-089）。0.7 实例化时问：共用 POSIX 适配库（Q-095）、vfork 的语义（Q-096）。0.8 实例化时问：调试支持的层次（Q-097）、Linux 进程的通路（Q-107）。0.8、0.9 实例化时确认：Linux 兼容的技术默认（B-25）	plans/krepi-target-v0.9.md:52	前提格；候选表 no 33（待确认，未确认的照 SC 第 3 条写候选，DD-〔新 1〕）；verify_d4_b4.py：ok（keys=y fixed=y readable=y ids=y）；新读法相对 head 上的旧读法：增 -，减 -；旧读法在两侧相同
+inventory	633	D4	L10 桌面联合验收	scope-row	-	candidate	渲染路径硬件一侧的决定（前提：`krepi/0.1/F01/T04`，ADR-0049 决策 3：CPU 软件渲染）；框架路线已由 ADR-0033 定，不另设选型 ADR；kosmo 的设备端口、传输端口与兼容服务的固定提交：设备端口与传输端口的首版在 0.2 锁 kosmo `v0.4.0-dev.1`，本版锁 kosmo `v0.8.0-dev.1` 或 `v0.8.0`（门第 2 项），兼容服务的固定提交是本版才要的；Linux 用户态组件的打包，见 krepi「Linux 兼容」；本条目是本版的队尾门项（负责人已定，2026-11-16，ADR-0052 决策 8、16）：其余门项都满足而 kosmo 一侧未到时移到 1.0，再不到由负责人以 ADR 限定关闭并移到 1.1，那份 ADR 要写明同 ADR-0033 决策 23 的关系	plans/krepi-target-v0.9.md:53	前提格；候选表 no 34（待确认，未确认的照 SC 第 3 条写候选，DD-〔新 1〕）；verify_d4_b4.py：ok（keys=y fixed=y readable=y ids=y）；新读法相对 head 上的旧读法：增 -，减 -；旧读法在两侧相同
+inventory	634	D4	L10 电脑伴侣与交换	scope-row	-	candidate	IF-16 规格的负责人 ADR：在本版队首，现在没有承接者；它另定 USB 设备模式的设备类与产品的 VID:PID（[ADR-0050](../docs/decisions/0050-kyto-dwc2-device-port.md) 决策 6）；电脑端组件 keryx：负责人已定现在立项并登记，内容与版本到它实例化时定，各自一个仓库、立项时才建（2026-11-16，ADR-0052 决策 44）；kyto 改 DB84（有线传输，已由 ADR-0050 满足）；传输所靠的无线与 USB 设备模式的功能层：前提：krepi 0.7「网络与 TLS」在 0.8 的余部，是否仍整个算浮动内容到 0.8 实例化时确认、最晚 0.7 实例化时再看一次（负责人已定，2026-11-16，ADR-0052 决策 8）；系统一侧用什么验收、电脑端组件 keryx 到不到场，随电脑伴侣的形态一题定。0.6 实例化时问：数据进出设备的通路（Q-080）。0.7 实例化时问：IF-16 规格 ADR 的起草时点（没有题号）。0.9 实例化时问：电脑伴侣的形态（Q-115）、IF-16 的基底与传输（Q-116）	plans/krepi-target-v0.9.md:54	前提格；候选表 no 35（待确认，未确认的照 SC 第 3 条写候选，DD-〔新 1〕）；verify_d4_b4.py：ok（keys=y fixed=y readable=y ids=y）；新读法相对 head 上的旧读法：增 -，减 -；旧读法在两侧相同
+inventory	635	D4	L10 采集、外设控制与小组件	scope-row	-	candidate	IF-15 规格的负责人 ADR，在本版队首，现在没有承接者，输入是 kyto 的采集硬件能力输入包（kyto 目标全集「采集与扩展器件」，kyto 0.4 交，宜在本版实例化之前；未交付时该 ADR 的开工条件由 0.9 实例化的计划变更写明）；1.0 的采集范围按通道类别对标 CBL 2：三路模拟、两路数字、超声与光电门、pH 等化学探头，受控输出为两路逻辑电平输出，不含针脚兼容，对 krepi 一侧同样适用：真实器件判据与 IF-15 规格 ADR 的设备与通道描述都覆盖这些类别；IF-15 规格 ADR 不能把真实器件判据或设备与通道描述收窄到少于这些类别；要少于这些类别，须负责人另以 ADR 改写 ADR-0041 决策 31（护栏 1），不由 IF-15 规格 ADR 或实例化自行收窄；采集盒经 USB 的传输与设备类由 IF-15 规格 ADR 定（[ADR-0041](../docs/decisions/0041-kyto-long-term-plan.md) 决策 31）；真实器件判据：前提：kyto 目标全集「外置采集盒」（经 USB 接整机的采集与受控 I/O 盒）的原型，原型在 IF-15 规格 ADR 之后，最早在 kyto 0.5，按前提浮动（ADR-0041 决策 29、30）；真实器件判据是浮动内容，原型到本版过门时仍未交付的，由负责人以 ADR 限定关闭并写明去向（1.0 或 1.1），采集盒照 ADR-0041 决策 30、38 办，模拟源部分照常（负责人 2026-11-16 整体认可，ADR-0052 决策 48 的 B3-23；决策 8）；采集器件选型：前提：kyto 目标全集「采集与扩展器件」（随采集盒原型）；小组件脚本语言选型（能力目录以 Lua 为参考路线），现在没有承接者。0.9 实例化时问：小组件脚本语言（Q-114）。外部事件：IF-15 规格的时点（Q-078），要在 kyto 0.4 实例化之前问	plans/krepi-target-v0.9.md:55	前提格；候选表 no 36（krepi 认候选，OD-K82 第 3 题）；verify_d4_b4.py：ok（keys=y fixed=y readable=y ids=y）；新读法相对 head 上的旧读法：增 -，减 kyto@0.4；旧读法在两侧相同
+inventory	636	D4	L10 本地作答与自检	scope-row	-	keep	-	plans/krepi-target-v0.9.md:56	照读，一字不改；verify_d4_b4.py：ok（same=y fixed=y readable=y ids=y）；新读法相对 head 上的旧读法：增 -，减 -；旧读法在两侧相同
+inventory	637	D4	L10 证明：系统初始化与 root 纯核心	scope-row	-	candidate	起点：前提：krepi 0.6「EL0 可信基可执行规格」里 root 的服务清单校验与初始授权的可执行规格；研究推算 2–4 个任务，计在本版的加计里，代码 FV13 在“不排”的 0–4 个任务是同一批工作的另一种读数，不相加；0.2 实例化时随证明工程与方法的技术默认（B-26）确认，其中系统初始化的方法比较一条照初始化定理的答复改读	plans/krepi-target-v0.9.md:57	前提格；候选表 no 37（待确认，未确认的照 SC 第 3 条写候选，DD-〔新 1〕）；verify_d4_b4.py：ok（keys=y fixed=y readable=y ids=y）；新读法相对 head 上的旧读法：增 -，减 -；旧读法在两侧相同
+inventory	638	D4	L10 1.0 联合验收与整机流程	scope-row	-	candidate	以 QUALIFIED 关闭须有负责人 ADR；能否凭冻结候选上的收据以 QUALIFIED 关闭也由该 ADR 定，1.0 实例化的计划变更写明这一问题（后备规则不预先决定）；四条整机流程按联合验收开跑时已有提供方的子集验收，缺提供方的部分逐个点名，由负责人以 ADR 限定关闭并移到 1.1，名单最晚在 1.0 实例化时定，这一条只及缺提供方的部分（负责人已定，2026-11-16，ADR-0052 决策 46）；R04 例 2 的界面要 kosmo 的结构化数学版与绘图应用 kamp，它与流程 1 的图形和表格缺提供方时照门第 2 项同样逐个点名、由负责人以 ADR 限定关闭并移到 1.1（ADR-0052 决策 4、46），列不列进名单随名单在 1.0 实例化时定；整机流程在 kyto 横握的整机上，用横握的发布修订，未交付时用冻结候选（门第 1 项）；kyto 翻盖的整机进入 krepi 的验收另立条目，见 [翻盖接入 HIL 之后的第一次实例化](krepi-target-scope.md#翻盖接入-hil-之后的第一次实例化)、krepi「翻盖整机的接入与验收」，每次阶段实例化的计划变更写明翻盖的进入条件是否满足、纳入了哪些部分；翻盖的冻结候选（kyto 1.0）在 1.0 实例化时已在登记的实验台上的，它的整机流程与续航作为本条目中不进阶段门的部分，否则由 1.0 实例化的计划变更写明去向；合盖事件，见 krepi 0.6「电源、热与生命周期设备」（[ADR-0041](../docs/decisions/0041-kyto-long-term-plan.md) 决策 36）；横握的定版、翻盖与采集盒在联合验收开跑时的取法由 ADR-0041 决策 38（后备规则）与 1.0 实例化定：横握在 kyto 1.0 的定版改了设计、换了整机配置号时，按护栏 7 在横握 1.0 的配置上复验，范围由 1.0 实例化定，配置号不变时不复验；采集盒未定版时用它最近的已记录修订，没有采集盒原型时整机流程 3 的去向留到 1.0 实例化由负责人定（采集盒的取法照 ADR-0041 决策 30、38；负责人 2026-11-16 整体认可，ADR-0052 决策 48 的 B3-23；决策 8）；电脑端组件 keryx 与其余五样组件到位的部分进联合验收（ADR-0052 决策 44）	plans/krepi-target-v1.0.md:33	前提格；候选表 no 38（待确认，未确认的照 SC 第 3 条写候选，DD-〔新 1〕）；verify_d4_b4.py：ok（keys=y fixed=y readable=y ids=y）；新读法相对 head 上的旧读法：增 -，减 -；旧读法在两侧相同
+inventory	639	D4	L10 证明：定版前余项与定版声明	scope-row	-	candidate	—	plans/krepi-target-v1.0.md:34	代码格“—（没有代码）”写作“—”；候选表 no 39（待确认，未确认的照 SC 第 3 条写候选，DD-〔新 1〕）；verify_d4_b4.py：ok（keys=y fixed=y readable=y ids=y）；新读法相对 head 上的旧读法：增 -，减 -；旧读法在两侧相同
+inventory	640	D4	L10 教师端与课堂	scope-row	-	krepi-form	CAP-20 产品规格的负责人 ADR：在承接 krepi 0.9「本地作答与自检」的那一版的队首由 krepi 的会话起草，kosmo、kalyx 的会话评审（负责人已定，2026-11-16，ADR-0052 决策 45）；电脑端组件 keryx 已登记（ADR-0052 决策 44），开工立项在它实例化时：负责人已定现在立项并登记，内容与版本到它实例化时定，各自一个仓库、开工立项时才建（2026-11-16，ADR-0052 决策 44）；课堂传输经 Wi-Fi（ADR-0049 决策 7），Wi-Fi：前提：krepi 0.7「网络与 TLS」在 0.8 的余部；在哪块板上验由 1.1 实例化的计划变更写明。0.9 实例化时问：电脑伴侣的形态（Q-115）	plans/krepi-target-v1.1.md:29	前提格；候选表 no 40（krepi 不照候选、给出写法，照 krepi 的形式写，OD-K82 第 4 题；措辞待 krepi 逐字核）；verify_d4_b4.py：ok（keys=y fixed=y readable=y ids=y）；新读法相对 head 上的旧读法：增 scope:krepi:网络与 TLS，减 scope:krepi:本地作答与自检；旧读法在两侧相同
+inventory	651	D4	krepi 1	consult	-	checked	-	progress/data/koine-0.3/g00-t00-b2-consult.tsv:18	SC 第 3 条：krepi 未确认的 36 行（候选表 no 1–17、19–21、23–35、37–39）照候选写、仍标待确认，登 DD-〔新 1〕；候选都取得出，没有要问负责人的格
+inventory	652	D4	krepi 2	consult	-	written	-	progress/data/koine-0.3/g00-t00-b2-consult.tsv:20	状态两句：照征询第 16 条改 plans/krepi-target-scope.md:14、:15（inventory no 677、678 行）
+inventory	677	D4	引用写法	scope-text	-	written	- **引用写法。** 指向整个条目写“krepi 0.x「条目名」”，项目名必写，x 是条目归属的版本（写成时的归属），最短写“krepi「条目名」”；指向条目的一部分写“krepi 0.2「内存对象 v2」在 0.4 的余部”，或写代码，如“目标全集 0.4 的 KM09”，只指代码的一部分时加部分名。「翻盖整机的接入与验收」不属编号版本，写作“krepi「翻盖整机的接入与验收」”。已有的旧写法（“目标全集 0.x「条目名」”）照旧有效，按条目名读，阶段号是写成时的归属，现在的归属查 [条目的去向](#条目的去向)，只是站点的反向链接不读；本文需求目录里照原文保留的“0.x「条目名」”同样这样读（决策 20、25；项目名必写为 ADR-0078 决策 14）。	plans/krepi-target-scope.md:14	照征询第 16 条（:14 引用写法一条，:15 状态的第二句为 krepi 的原文、引号改为“”）；只改文字
+inventory	678	D4	状态一句	scope-text	-	written	状态有三种：未实例化、已实例化、部分实例化（其余部分留在本条目），先于归属版本实例化的先行部分也这样写；状态一栏只写状态，里程碑编号写在“代码”一栏对应的代码之后的括注（代码带部分名时，写在部分名的括注之后），已实例化的部分由带编号的代码读出（三格的文法“实例化编号”，ADR-0078 决策 12；OD-D363）。	plans/krepi-target-scope.md:15	照征询第 16 条（:14 引用写法一条，:15 状态的第二句为 krepi 的原文、引号改为“”）；只改文字
+inventory	679	D4	krepi 落点	t36-row	-	written	`krepi/0.1/F06/T00`；krepi 0.4「并行作业，Python 与 Lean 首样例」（资源作用域、Job 的预算与记账是它在 0.2 的先行部分）	plans/krepi-target-scope.md:765	NM01：落点格的条目引用写作“krepi 0.x「名称」”；verify_d4_b4.py：ok（edges=0 entries=y same）
+inventory	680	D4	krepi 落点	t36-row	-	written	krepi 0.2「R04 交互闭环」	plans/krepi-target-scope.md:766	NM01：落点格的条目引用写作“krepi 0.x「名称」”；verify_d4_b4.py：ok（edges=0 entries=y same）
+inventory	681	D4	krepi 落点	t36-row	-	written	krepi 0.2「文档服务与应用平台」（类型化共享值是它在 0.4 的余部）	plans/krepi-target-scope.md:767	NM01：落点格的条目引用写作“krepi 0.x「名称」”；verify_d4_b4.py：ok（edges=0 entries=y same）
+inventory	682	D4	krepi 落点	t36-row	-	written	krepi 0.6「安全生命周期」（受限模式，IF-17）；krepi 0.9「本地作答与自检」	plans/krepi-target-scope.md:768	NM01：落点格的条目引用写作“krepi 0.x「名称」”；verify_d4_b4.py：ok（edges=0 entries=y same）
+inventory	683	D4	krepi 落点	t36-row	-	written	krepi 0.2「R04 交互闭环」；krepi 1.0「1.0 联合验收与整机流程」；krepi 0.9「本地作答与自检」	plans/krepi-target-scope.md:769	NM01：落点格的条目引用写作“krepi 0.x「名称」”；verify_d4_b4.py：ok（edges=0 entries=y same）
+inventory	684	D4	krepi 落点	t36-row	-	written	krepi 1.0「1.0 联合验收与整机流程」（R04 例 2 与整机流程 1 的图形）	plans/krepi-target-scope.md:770	NM01：落点格的条目引用写作“krepi 0.x「名称」”；verify_d4_b4.py：ok（edges=0 entries=y same）
+inventory	685	D4	krepi 落点	t36-row	-	written	krepi 0.2「R04 交互闭环」	plans/krepi-target-scope.md:772	NM01：落点格的条目引用写作“krepi 0.x「名称」”；verify_d4_b4.py：ok（edges=0 entries=y same）
+inventory	686	D4	krepi 落点	t36-row	-	written	krepi 0.2「文档服务与应用平台」「设备权限、输入与显示」	plans/krepi-target-scope.md:773	NM02：落点格的条目引用写作“krepi 0.x「名称」”；verify_d4_b4.py：ok（edges=0 entries=y same）
+inventory	687	D4	krepi 落点	t36-row	-	written	krepi 0.2「文档服务与应用平台」（类型化共享值是它在 0.4 的余部）	plans/krepi-target-scope.md:774	NM01：落点格的条目引用写作“krepi 0.x「名称」”；verify_d4_b4.py：ok（edges=0 entries=y same）
+inventory	688	D4	krepi 落点	t36-row	-	written	`krepi/0.1/F01/T04`（[ADR-0049](../docs/decisions/0049-krepi-display-input-connections.md)：krepi 一侧的开发显示、驱动形态与 CPU 软件渲染；扫描硬件做不到的旋转在 kosmo 的合成）；krepi 0.2「设备权限、输入与显示」「R04 交互闭环」（设备端口首版与一致性测试的首次运行）；krepi 0.9「桌面联合验收」	plans/krepi-target-scope.md:775	NM02：落点格的条目引用写作“krepi 0.x「名称」”；verify_d4_b4.py：ok（edges=0 entries=y same）
+inventory	689	D4	krepi 落点	t36-row	-	written	krepi 0.2「R04 交互闭环」；krepi 0.6「安全生命周期」「整机验收」；krepi 0.8「完整 CPython 生态」「Lean 与形式化工作台」「平台 ABI/SDK v1 稳定契约」；krepi 0.9「桌面联合验收」；krepi 1.0「1.0 联合验收与整机流程」	plans/krepi-target-scope.md:776	NM02：落点格的条目引用写作“krepi 0.x「名称」”；verify_d4_b4.py：ok（edges=0 entries=y same）
+inventory	690	D4	krepi 落点	t36-row	-	written	0.6 的门第 8 项；0.9 的门第 4 项；krepi 0.6「EL0 可信基可执行规格」（威胁模型 ADR 是它实例化的输入）	plans/krepi-target-scope.md:777	NM01：落点格的条目引用写作“krepi 0.x「名称」”；verify_d4_b4.py：ok（edges=0 entries=y same）
+inventory	691	D4	krepi 落点	t36-row	-	written	krepi 0.9「Linux 兼容」（本地套接字、描述符传递、memfd 与封存排在 0.9 的前部，赶在 kosmo 0.8 的兼容联调之前）	plans/krepi-target-scope.md:778	NM01：落点格的条目引用写作“krepi 0.x「名称」”；verify_d4_b4.py：ok（edges=0 entries=y same）
+inventory	692	D4	krepi 落点	t36-row	-	written	krepi 0.2「设备权限、输入与显示」；krepi 0.6「产品屏与键盘驱动」（后移时；浮动内容，样件到位之后的那一版才进，默认 0.6）	plans/krepi-target-scope.md:780	NM01：落点格的条目引用写作“krepi 0.x「名称」”；verify_d4_b4.py：ok（edges=8 entries=y same）
+inventory	693	D4	krepi 落点	t36-row	-	written	krepi 0.6「电源、热与生命周期设备」「整机验收」（受权的关机与复位、电源键与定时上电的闹钟接口是电源条目在 0.5 的先行部分）	plans/krepi-target-scope.md:781	NM02：落点格的条目引用写作“krepi 0.x「名称」”；verify_d4_b4.py：ok（edges=2 entries=y same）
+inventory	694	D4	krepi 落点	t36-row	-	written	krepi 0.4「CM5 板级支持」（RP1 xHCI 上的对外 USB host 口，USB 主机栈本身在 0.2）；krepi 0.6「电源、热与生命周期设备」的先行部分（0.5：RP1 GPIO 服务）；krepi 0.9「采集、外设控制与小组件」（采集盒所接整机 USB host 口的额度与保护）	plans/krepi-target-scope.md:782	NM01：落点格的条目引用写作“krepi 0.x「名称」”；verify_d4_b4.py：ok（edges=4 entries=y same）
+inventory	695	D4	krepi 落点	t36-row	-	written	krepi 0.9「采集、外设控制与小组件」	plans/krepi-target-scope.md:783	NM01：落点格的条目引用写作“krepi 0.x「名称」”；verify_d4_b4.py：ok（edges=0 entries=y same）
+inventory	696	D4	krepi 落点	t36-row	-	written	krepi 0.7「网络与 TLS」（有线以太网与 USB 设备模式的控制器驱动；USB 设备模式的功能层与无线是它在 0.8 的余部，是否仍整个算浮动内容，到 0.8 实例化时确认）	plans/krepi-target-scope.md:784	NM01：落点格的条目引用写作“krepi 0.x「名称」”；verify_d4_b4.py：ok（edges=2 entries=y same）
+inventory	697	D4	krepi 落点	t36-row	-	written	krepi 0.6「电源、热与生命周期设备」「整机验收」	plans/krepi-target-scope.md:785	NM02：落点格的条目引用写作“krepi 0.x「名称」”；verify_d4_b4.py：ok（edges=7 entries=y same）
+inventory	698	D4	krepi 落点	t36-row	-	written	krepi 0.6「整机验收」（主题门项，等 kyto 0.3 的横握首版整机样机，D48）	plans/krepi-target-scope.md:786	NM01：落点格的条目引用写作“krepi 0.x「名称」”；verify_d4_b4.py：ok（edges=2 entries=y same）
+inventory	699	D4	krepi 落点	t36-row	-	written	krepi 0.2「设备权限、输入与显示」（第二段）；krepi 0.6「多核收益与满载交互」「整机验收」与 krepi「翻盖整机的接入与验收」（产品路径 HIL）	plans/krepi-target-scope.md:788	NM02：落点格的条目引用写作“krepi 0.x「名称」”（照征询第 17 条）；verify_d4_b4.py：ok（edges=8 entries=y same）
+inventory	700	D4	krepi 落点	t36-row	-	written	krepi 0.4「CM5 板级支持」（板上部分是浮动内容，到位才纳入）；krepi 0.6「电源、热与生命周期设备」	plans/krepi-target-scope.md:789	NM01：落点格的条目引用写作“krepi 0.x「名称」”；verify_d4_b4.py：ok（edges=0 entries=y kept elsewhere: scope:krepi:电源、热与生命周期设备->scope:kyto:CM5 核心与起步载板）
+inventory	701	D4	krepi 落点	t36-row	-	written	krepi 0.4「CM5 板级支持」起的 CM5 判据（CM5IO 的实验台按到位纳入）；krepi 0.6「整机验收」	plans/krepi-target-scope.md:790	NM01：落点格的条目引用写作“krepi 0.x「名称」”；verify_d4_b4.py：ok（edges=0 entries=y same）
+inventory	702	D4	krepi 落点	t36-row	-	written	krepi 0.2「文档服务与应用平台」；krepi 0.8「Lean 与形式化工作台」	plans/krepi-target-scope.md:791	NM01：落点格的条目引用写作“krepi 0.x「名称」”；verify_d4_b4.py：ok（edges=0 entries=y same）
+inventory	703	D4	krepi 落点	t36-row	-	written	krepi 0.2「文档服务与应用平台」（类型化共享值与受控重算是它在 0.4 的余部）	plans/krepi-target-scope.md:792	NM01：落点格的条目引用写作“krepi 0.x「名称」”；verify_d4_b4.py：ok（edges=0 entries=y same）
+inventory	704	D4	krepi 落点	t36-row	-	written	krepi 0.4「并行作业，Python 与 Lean 首样例」（引擎与版本的决定是它在 0.2 的先行部分）；krepi 0.8「完整 CPython 生态」「Lean 与形式化工作台」	plans/krepi-target-scope.md:793	NM02：落点格的条目引用写作“krepi 0.x「名称」”；verify_d4_b4.py：ok（edges=0 entries=y same）
+inventory	705	D4	krepi 落点	t36-row	-	written	krepi 0.9「电脑伴侣与交换」「本地作答与自检」；krepi 1.1「教师端与课堂」	plans/krepi-target-scope.md:794	NM02：落点格的条目引用写作“krepi 0.x「名称」”；verify_d4_b4.py：ok（edges=0 entries=y same）
+inventory	501	D4	L07 BP01	scope-row	-	written	0.2：交接契约的主机与 QEMU 一侧（krepi「CM5 板级支持」先行）；浮动：CM5 上的入口复核（krepi「CM5 板级支持」浮动）	plans/krepi-target-codes.md:575	NM05：括注中的「名称」补项目名（OD-D551 的答复：选 (b)，“浮动”“待定”照留，OD-D552），处置 DD-367；只补“krepi ”，其余字节同基点；verify_d4_b4.py：ok（keys=y fixed=y split=y）
+inventory	503	D4	L07 BP06	scope-row	-	written	0.3：Pi 5 四核判据与事实表（krepi「SMP 内核与合并镜像」本版；krepi「CM5 板级支持」先行）；浮动：CM5 上的沿用与复位关机核对（krepi「SMP 内核与合并镜像」浮动；krepi「CM5 板级支持」浮动；krepi「电源、热与生命周期设备」浮动）	plans/krepi-target-codes.md:577	NM05：括注中的「名称」补项目名（OD-D551 的答复：选 (b)，“浮动”“待定”照留，OD-D552），处置 DD-367；只补“krepi ”，其余字节同基点；verify_d4_b4.py：ok（keys=y fixed=y split=y）
+inventory	504	D4	L07 BP09	scope-row	-	written	0.4：早期控制台选定与应急串口（krepi「CM5 板级支持」本版）；浮动：CM5 上电后的串口复核（krepi「CM5 板级支持」浮动）	plans/krepi-target-codes.md:578	NM05：括注中的「名称」补项目名（OD-D551 的答复：选 (b)，“浮动”“待定”照留，OD-D552），处置 DD-367；只补“krepi ”，其余字节同基点；verify_d4_b4.py：ok（keys=y fixed=y split=y）
+inventory	507	D4	L07 BP13	scope-row	-	written	0.4：主机可关闭的清单与文档（krepi「CM5 板级支持」本版）；浮动：首次上电与冻结回归子集（krepi「CM5 板级支持」浮动）	plans/krepi-target-codes.md:581	NM05：括注中的「名称」补项目名（OD-D551 的答复：选 (b)，“浮动”“待定”照留，OD-D552），处置 DD-367；只补“krepi ”，其余字节同基点；verify_d4_b4.py：ok（keys=y fixed=y split=y）
+inventory	514	D4	L07 BP20	scope-row	-	written	0.3：维护范围的区间正确性证明（krepi「证明：cache/TLB 原语与缓存维护范围」本版）；浮动：CM5 上的负例与差分重取（krepi「证明：cache/TLB 原语与缓存维护范围」浮动）	plans/krepi-target-codes.md:588	NM05：括注中的「名称」补项目名（OD-D551 的答复：选 (b)，“浮动”“待定”照留，OD-D552），处置 DD-367；只补“krepi ”，其余字节同基点；verify_d4_b4.py：ok（keys=y fixed=y split=y）
+inventory	523	D4	L07 PW02	scope-row	-	written	0.4：CM5 的温控参数行（krepi「CM5 板级支持」本版）；浮动：电源与热事实的板上核对（krepi「CM5 板级支持」浮动）	plans/krepi-target-codes.md:597	NM05：括注中的「名称」补项目名（OD-D551 的答复：选 (b)，“浮动”“待定”照留，OD-D552），处置 DD-367；只补“krepi ”，其余字节同基点；verify_d4_b4.py：ok（keys=y fixed=y split=y）
+inventory	538	D4	L07 SL11	scope-row	-	written	0.6：分级规格、状态码与主机恢复工具（krepi「安全生命周期」本版）；待定：设备内的第二级恢复（krepi「安全生命周期」待定）	plans/krepi-target-codes.md:612	NM05：括注中的「名称」补项目名（OD-D551 的答复：选 (b)，“浮动”“待定”照留，OD-D552），处置 DD-367；只补“krepi ”，其余字节同基点；verify_d4_b4.py：ok（keys=y fixed=y split=y）
+inventory	539	D4	L07 SL16	scope-row	-	written	0.6：能力契约与研究门提案（krepi「安全生命周期」本版）；待定：密钥服务的实现（krepi「安全生命周期」待定）	plans/krepi-target-codes.md:613	NM05：括注中的「名称」补项目名（OD-D551 的答复：选 (b)，“浮动”“待定”照留，OD-D552），处置 DD-367；只补“krepi ”，其余字节同基点；verify_d4_b4.py：ok（keys=y fixed=y split=y）
+inventory	575	D4	L07 FV21	scope-row	-	written	0.2：交互闭环的可信基清单（krepi「证明：二进制对应与发布声明」先行）；0.6：整机的清单与模型差分检查（krepi「证明：二进制对应与发布声明」本版）；0.8：语言生态的可信基清单（krepi「证明：二进制对应与发布声明」余部）；0.9：Linux 兼容的可信基清单（krepi「证明：二进制对应与发布声明」余部）；浮动：CM5 上的可信模型差分（krepi「证明：二进制对应与发布声明」浮动）	plans/krepi-target-codes.md:649	NM05：括注中的「名称」补项目名（OD-D551 的答复：选 (b)，“浮动”“待定”照留，OD-D552），处置 DD-367；只补“krepi ”，其余字节同基点；verify_d4_b4.py：ok（keys=y fixed=y split=y）
+inventory	582	D4	L07 QE02	scope-row	-	written	0.2：回归清单与按实验台汇总（krepi「CM5 板级支持」先行）；0.6：回归分层与整机配置（krepi「整机验收」本版）；浮动：多板分派与排队调度（krepi「CM5 板级支持」浮动；krepi「整机验收」浮动）	plans/krepi-target-codes.md:656	NM05：括注中的「名称」补项目名（OD-D551 的答复：选 (b)，“浮动”“待定”照留，OD-D552），处置 DD-367；只补“krepi ”，其余字节同基点；verify_d4_b4.py：ok（keys=y fixed=y split=y）
+new	n1	D3	krepi/0.1/F04/T07#D1	前提	b	written	锁定 kalyx@v0.1.0	plans/krepi-0.1.md:222	照批 2 的附表；基点与 head 上同值（inferred -，value 锁定 kalyx@v0.1.0）；o13 起没有新出的行
+new	n2	D3	krepi/0.1/F06/T01#D1	前提	b	written	锁定 kalyx@0.3	plans/krepi-0.1.md:223	照批 2 的附表；基点与 head 上同值（inferred -，value 锁定 kalyx@v0.3.0）；o13 起没有新出的行
+outside	o1	-	progress/history/krepi/2026-12-12-target-codes-plan-change.md	prs	b	none	-	progress/history/krepi/2026-12-12-target-codes-plan-change.md:9	照批 3 的附表；基点与 head 上同值（inferred casxi-build#1219，value -）；o13 起没有新出的行
+outside	o5	-	progress/history/krepi/2026-12-13-f03-t06-b2-plan-change.md	baseline	b	none	-	progress/history/krepi/2026-12-13-f03-t06-b2-plan-change.md:9	照批 3 的附表；基点与 head 上同值（inferred casxi-build@b27f53c;krepi@c2e2c86，value -）；o13 起没有新出的行
+outside	o4	-	progress/history/krepi/2026-12-13-f03-t06-b2-plan-change.md	batch	b	none	-	progress/history/krepi/2026-12-13-f03-t06-b2-plan-change.md:9	照批 3 的附表；基点与 head 上同值（inferred 2，value -）；o13 起没有新出的行
+outside	o3	-	progress/history/krepi/2026-12-13-f03-t06-b2-plan-change.md	tasks	b	none	-	progress/history/krepi/2026-12-13-f03-t06-b2-plan-change.md:9	照批 3 的附表；基点与 head 上同值（inferred krepi/0.1/F03/T05，value -）；o13 起没有新出的行
+outside	o6	-	progress/history/krepi/2026-12-13-f03-t06-batch1.md	resolves	b	none	-	progress/history/krepi/2026-12-13-f03-t06-batch1.md:22	照批 3 的附表；基点与 head 上同值（inferred KD-344，value -）；o13 起没有新出的行
+outside	o7	-	progress/history/krepi/2026-12-13-f03-t06-start.md	artifacts	c	header-right	-	progress/history/krepi/2026-12-13-f03-t06-start.md:12	照批 3 的附表；基点与 head 上同值（inferred casxi-build:progress/data/krepi-0.1/README.md，value casxi-build:progress/data/krepi-0.1/f03-t06-checks.tsv;casxi-build:progress/data/krepi-0.1/f03-t06-files.tsv;casxi-build:progress/data/krepi-0.1/f03-t06-vectors.tsv）；o13 起没有新出的行
+outside	o8	-	progress/history/krepi/2026-12-13-f03-t06-start.md	resolves	b	none	-	progress/history/krepi/2026-12-13-f03-t06-start.md:36	照批 3 的附表；基点与 head 上同值（inferred KD-357，value -）；o13 起没有新出的行
+outside	o2	-	progress/history/krepi/2026-12-13-v02-t02-close.md	artifacts	c	header-right	-	progress/history/krepi/2026-12-13-v02-t02-close.md:13	照批 3 的附表；基点与 head 上同值（inferred casxi-build:progress/data/krepi-0.1/README.md;casxi-build:progress/data/krepi-0.1/v02-t02-pilot.tsv，value casxi-build:progress/data/krepi-0.1/v02-t02-pilot.tsv;krepi:.github/workflows/nightly.yml;krepi:docs/formal-verification.md;krepi:verification/drt/objects/corpus.txt;krepi:xtask/src/formal/drt/）；o13 起没有新出的行
+outside	o9	-	progress/history/krepi/2026-12-14-prereq-plan-change.md	tasks	c	header-right	-	progress/history/krepi/2026-12-14-prereq-plan-change.md:4	照批 3 的附表；基点与 head 上同值（inferred koine/0.3/C00/T04;krepi/0.1/F00/T04;krepi/0.1/F04/T07;krepi/0.1/F06/T01，value krepi/0.1/F00/T04;krepi/0.1/F04/T07;krepi/0.1/F06/T01）；o13 起没有新出的行
+outside	o10	-	progress/history/krepi/2026-12-14-prereq-plan-change.md	adrs	b	none	-	progress/history/krepi/2026-12-14-prereq-plan-change.md:8	照批 3 的附表；基点与 head 上同值（inferred ADR-0018，value -）；o13 起没有新出的行
+outside	o11	-	progress/history/krepi/2026-12-14-v05-t00-start.md	artifacts	c	header-right	-	progress/history/krepi/2026-12-14-v05-t00-start.md:10	照批 3 的附表；基点与 head 上同值（inferred casxi-build:progress/data/krepi-0.1/README.md;casxi-build:progress/data/krepi-0.1/v01-t00-sp.tsv，value casxi-build:progress/data/krepi-0.1/v05-t00-entries.tsv;casxi-build:progress/data/krepi-0.1/v05-t00-files.tsv;casxi-build:progress/data/krepi-0.1/v05-t00-requirements.tsv;casxi-build:progress/data/krepi-0.1/v05-t00-vectors.tsv;casxi-build:progress/data/krepi-0.1/v05-t00-witnesses.tsv）；o13 起没有新出的行
+outside	o12	-	progress/history/krepi/2026-12-14-v05-t00-start.md	prs	b	none	-	progress/history/krepi/2026-12-14-v05-t00-start.md:34	照批 3 的附表；基点与 head 上同值（inferred casxi-build#1265，value -）；o13 起没有新出的行
+notice	b1-prestart	D6	koine#1226	prestart	-	sent	koine-03/notices/2026-12-13-prestart-c00-t04-b1-krepi.md;koine-03/notices/from-krepi-reply-c00-t04-b1-prestart.md	-	2026-12-13-prestart-c00-t04-b1-krepi.md 3c3eb16e…；from-krepi-reply-c00-t04-b1-prestart.md 429bec75…；开批前告知（OD-D520）：无异议
+notice	b1-open	D6	koine#1226	open	-	sent	koine-03/notices/2026-12-13-open-1224-1225-1226.md;koine-03/notices/from-krepi-ack-open-1224-1226.md	-	2026-12-13-open-1224-1225-1226.md 3b3958ae…；from-krepi-ack-open-1224-1226.md adcd866d…；开 PR 告知（四线，连同 koine#1224、#1225）；krepi 回执：逐行确认在做，批 1 期间不改 164 份头
+notice	b1-confirm	D6	koine#1226	confirm	-	sent	koine-03/c00-t04/b1/krepi-confirm.md;koine-03/notices/from-krepi-confirm-c00-t04-b1.md	-	krepi-confirm.md 0ead3a90…；from-krepi-confirm-c00-t04-b1.md 226325a4…；确认清单随开 PR 告知发出；93 个 no、169 项都认，no 310、312 的 README 一项改判 A4，no 11、20、281 不认（DD-347）
+notice	b1-confirm-o2	D6	koine#1226	confirm	-	sent	koine-03/notices/from-krepi-o2-1229-order.md	-	from-krepi-o2-1229-order.md 4b19fc9e…；o2 认（合 main 后新出）
+notice	b1-prequeue	D6	koine#1226	prequeue	-	sent	koine-03/notices/2026-12-13-prequeue-1226.md;koine-03/notices/from-krepi-window-1226.md	-	2026-12-13-prequeue-1226.md 9830f654…；from-krepi-window-1226.md 56c4c422…；进队前告知（四线）；窗口句：开着的只有 koine#1229，等批 1 合并告知后进队，无异议
+notice	b1-merged	D6	koine#1226	merged	-	sent	koine-03/notices/2026-12-13-merged-1226.md	-	2026-12-13-merged-1226.md a63c41c9…；合并告知（四线）
+notice	b2-prestart	D6	koine#1259	prestart	-	sent	koine-03/notices/2026-12-14-prestart-c00-t04-b2-krepi.md;koine-03/notices/from-krepi-reply-c00-t04-b2-prestart.md	-	2026-12-14-prestart-c00-t04-b2-krepi.md fdb45507…；from-krepi-reply-c00-t04-b2-prestart.md f6f8964d…；开批前征询：改法无异议，开 PR 到合并不改所列各处
+notice	b2-open	D6	koine#1259	open	-	sent	koine-03/notices/2026-12-14-open-1259.md;koine-03/notices/from-krepi-ack-open-1259.md	-	2026-12-14-open-1259.md 1866ec00…；from-krepi-ack-open-1259.md 3ce134b8…；开 PR 告知（四线）；krepi 回执：逐行确认以 head cd3048ea 为准
+notice	b2-confirm	D6	koine#1259	confirm	-	sent	koine-03/c00-t04/b2/krepi-confirm.sent.md;koine-03/notices/from-krepi-confirm-1259.md	-	krepi-confirm.sent.md 78a9ff59…；from-krepi-confirm-1259.md cb38b9c7…；确认清单随开 PR 告知发出；候选表 29 行与 o 行共 39 行都认
+notice	b2-prequeue	D6	koine#1259	prequeue	-	sent	koine-03/notices/2026-12-14-prequeue-1259.md;koine-03/notices/from-krepi-prequeue-1259.md	-	2026-12-14-prequeue-1259.md cd8023f4…；from-krepi-prequeue-1259.md bd14f590…；进队前告知（四线）；可以进队，窗口句：开着 koine#1261，等合并告知后进队；n2 的补句认
+notice	b2-merged	D6	koine#1259	merged	-	sent	koine-03/notices/2026-12-14-merged-1259.md	-	2026-12-14-merged-1259.md b9eb3d65…；合并告知（四线）
+notice	b3-prestart	D6	koine#1266	prestart	-	sent	koine-03/notices/2026-12-14-prestart-c00-t04-b3-krepi.md;koine-03/notices/from-krepi-ack-prestart-c00-t04-b3.md	-	2026-12-14-prestart-c00-t04-b3-krepi.md 6d13710c…；from-krepi-ack-prestart-c00-t04-b3.md d58cdb69…；开批前告知：无异议，L01、L07、T37 冻结到本批合并
+notice	b3-open	D6	koine#1266	open	-	sent	koine-03/notices/2026-12-14-open-1266.md;koine-03/c00-t04/b3/krepi-confirm.sent.md;koine-03/notices/from-krepi-confirm-1266-part1.md	-	2026-12-14-open-1266.md e71cd913…；krepi-confirm.sent.md af384d59…；from-krepi-confirm-1266-part1.md 49c5883d…；开 PR 告知（四线）兼确认请求；第 (1) 部分都认（含 FV13，候选表 no 41）
+notice	b3-confirm	D6	koine#1266	confirm	-	sent	koine-03/notices/from-krepi-reply-1266-part4-rows.md	-	from-krepi-reply-1266-part4-rows.md db35ef1b…；第 (4) 部分选 (b)（13 处原词照留，OD-D552）；第 18、36 行认候选，第 22、40 行照 krepi 的形式，登为 OD-K82；其余 36 行批 4 合并前回
+notice	b3-prequeue	D6	koine#1266	prequeue	-	sent	koine-03/notices/2026-12-15-prequeue-1266.md;koine-03/c00-t04/b3/fix1/krepi-confirm-addendum.md;koine-03/notices/from-krepi-prequeue-1266.md	-	2026-12-15-prequeue-1266.md b5fc36f0…；krepi-confirm-addendum.md 1ad894a3…；from-krepi-prequeue-1266.md 2534da28…；进队前告知（四线）兼补充清单（o9–o12 等 7 行）；7 行都认，可以进队
+notice	b3-merged	D6	koine#1266	merged	-	sent	koine-03/notices/2026-12-15-merged-1266.md	-	2026-12-15-merged-1266.md da550cd9…；合并告知（四线）
+notice	b4-prestart	D6	本 PR	prestart	-	sent	koine-03/notices/2026-12-15-prestart-c00-t04-b4-krepi.md;koine-03/notices/from-krepi-reply-c00-t04-b4-prestart.md	-	2026-12-15-prestart-c00-t04-b4-krepi.md 5bb5ea8b…；from-krepi-reply-c00-t04-b4-prestart.md 161a6727…；开批前告知：无异议；L10、T36、两句与 L07 冻结到本批合并告知；其余 36 行最迟进队前告知之前回；V05/T00 批 1 等未放行，不会在本批合并前换阶段
+notice	b4-correction	D6	本 PR	correction	-	sent	koine-03/notices/2026-12-15-prestart-c00-t04-b4-krepi.correction.md	-	2026-12-15-prestart-c00-t04-b4-krepi.correction.md bc6e8c5f…；更正开批前告知：未确认的行照 SC 第 3 条写候选、标待确认、登 DD
