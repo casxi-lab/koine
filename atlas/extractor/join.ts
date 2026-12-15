@@ -62,7 +62,7 @@ import type { Part } from './lib/context.ts';
 import { derivedMilestone, INITIAL_SLOTS } from './sources/stage-pages.ts';
 import { pageSlots } from './page-slots.ts';
 import type { Slots } from '../shared/ledger/next.ts';
-import { isLedgerStage, ledgerInfo, renderedPage, type LedgerStage, type LedgerView } from './lib/ledger-view.ts';
+import { isLedgerStage, ledgerInfo, renderedPage, stageReads, type LedgerStage, type LedgerView } from './lib/ledger-view.ts';
 import type { RegisterTimes, TimelineResult } from './timeline.ts';
 import { buildSearch, SEARCH_BUDGET } from './search.ts';
 
@@ -594,8 +594,9 @@ export function join(input: JoinInput): JoinOutput {
   // Frozen versions (stage plans archived with their project) take the archived status pages.
   const frozen = new Set(versions.filter(v => v.phase === 'frozen').map(v => v.id));
   const archivedMissing: EntityId[] = [];
-  // The switched projects' current stages, by version id, and their stages from the switch on (koine/0.3/A05/T02 D3).
-  const ledgerOf = new Map<EntityId, LedgerStage>([...(input.ledger?.switched.values() ?? [])].map(s => [`${s.project}@${s.stage}`, s]));
+  // The switched projects' current stages, by version id, and their stages from the switch on (koine/0.3/A05/T02 D3); the
+  // stage read beside a new one the export has not written as when the table named it (stageReads; koine/0.3/A04/T03 D3).
+  const ledgerOf = new Map<EntityId, LedgerStage>((input.ledger ? stageReads(input.ledger) : []).map(s => [`${s.project}@${s.stage}`, s]));
   const ledgerVersion = (version: EntityId) => !!input.ledger && isLedgerStage(input.ledger, version.split('@')[0], version.split('@')[1]);
   // A task of a switched stage read from the export takes T56's work state, the active-slot function's as the export
   // writes it (ledger/export/snapshot.ts: an idle reserved row PLANNED, a started task out of the slots BLOCKED), over
