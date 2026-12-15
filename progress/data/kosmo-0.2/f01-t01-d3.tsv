@@ -1,0 +1,9 @@
+golden_id	crate_name	golden_name	format	dimensions	scenario	command	source
+GD-01	kosmo-render	alpha-translucent-layers	Rgba8Premul	64x48	透明背景 [0,0,0,0] 上绘制半透明矩形、圆角矩形、路径与裁剪字形，保留 0<A<255 预乘像素与 A=0 透明边距	cargo xtask golden	koine@074f3ac8:docs/decisions/0090-kosmo-display-framework-02-supplement.md:80
+GD-02	kosmo-render	alpha-to-xrgb8888	Xrgb8888	64x48	RenderTarget::convert_into 将 GD-01 半透明 Rgba8Premul 场景转为 Xrgb8888（预乘 RGB 拷贝、X=0xFF，等价黑底合成）	cargo xtask golden	koine@074f3ac8:docs/decisions/0090-kosmo-display-framework-02-supplement.md:83
+GD-03	kosmo-render	alpha-to-rgb565	Rgb565	64x48	RenderTarget::convert_into 将 GD-01 半透明 Rgba8Premul 场景无抖动整数舍入转为 Rgb565	cargo xtask golden	koine@074f3ac8:docs/decisions/0090-kosmo-display-framework-02-supplement.md:84
+GD-04	kosmo-render	alpha-to-argb8888-premul	Argb8888Premul	64x48	RenderTarget::convert_into 将 GD-01 半透明 Rgba8Premul 无损字节重排为 Argb8888Premul（保留全部 Alpha）	cargo xtask golden	koine@074f3ac8:docs/decisions/0090-kosmo-display-framework-02-supplement.md:86
+GD-05	kosmo-render	opaque-to-rgba8-premul	Rgba8Premul	64x48	0.1 不透明源缓冲（左半 Xrgb8888、右半 Rgb565）经 kosmo_types::convert 扩宽转入 Rgba8Premul 并置 A=255	cargo xtask golden	koine@074f3ac8:docs/decisions/0090-kosmo-display-framework-02-supplement.md:85
+GD-06	kosmo-compositor	compose-translucent-backdrop	Rgba8Premul	64x48	半透明角色视图以全透明 [0,0,0,0] 初始化私有副本并局部提交，叠加于不透明应用视图上验证未提交透明边距零黑块	cargo xtask golden	koine@074f3ac8:docs/decisions/0090-kosmo-display-framework-02-supplement.md:87
+GD-07	kosmo-compositor	compose-alpha-multi-role	Rgba8Premul	64x48	多角色叠加（不透明底层 + 半透明 Dialog/Popup + 半透明 Shell 覆盖层）经 blend_source_over 精确整数混合与局部损伤一致	cargo xtask golden	koine@074f3ac8:docs/decisions/0090-kosmo-display-framework-02-supplement.md:87
+GD-08	kosmo-compositor	convert-rgba8-opaque-roundtrip	Rgba8Premul	64x48	半透明合成帧在 Rgba8Premul 与 Argb8888Premul/Xrgb8888/Rgb565 间经 kosmo_types::convert 封存与扫描输出往返对照	cargo xtask golden	koine@074f3ac8:docs/decisions/0090-kosmo-display-framework-02-supplement.md:88
