@@ -1184,8 +1184,8 @@ inventory	706	D4	版本 浮动	t37-row	-	none	-	plans/krepi-target-codes.md:685	
 inventory	707	D4	版本 不排	t37-row	-	none	-	plans/krepi-target-codes.md:686	koine#1219（koine@ffcb077a）已移到表下的列表，对基点重读：今 :686，内容不变；本批不改；T37 与列表在 head 上整页全判 0 处（DD-285）
 inventory	708	D4	版本 待定	t37-row	-	none	-	plans/krepi-target-codes.md:687	koine#1219（koine@ffcb077a）已移到表下的列表，对基点重读：今 :687，内容不变；本批不改；T37 与列表在 head 上整页全判 0 处（DD-285）
 inventory	709	D4	版本 并入别的代码	t37-row	-	none	-	plans/krepi-target-codes.md:688	koine#1219（koine@ffcb077a）已移到表下的列表，对基点重读：今 :688，内容不变；本批不改；T37 与列表在 head 上整页全判 0 处（DD-285）
-inventory	712	-	DD-285	finding	-	resolves	RESOLVED	progress/projects/koine-0.3.md:531	本记录 resolves 列它，移到已处置，承接列照留（metadata.md:407）；对基点重读：今 :388（开工时 :464），开工记录的 PR 已写承接本任务与纳入一句
-inventory	715	-	DD-322	finding	-	none	-	progress/projects/koine-0.3.md:406	（版本，编号）对照 0 行：L01、L07 改前改后写的编号形字符串 0、读出的对 0（verify_d4_b3.py）；对基点重读：今 :406，与开工提交逐字相同
+inventory	712	-	DD-285	finding	-	resolves	RESOLVED	progress/projects/koine-0.3.md:534	本记录 resolves 列它，移到已处置，承接列照留（metadata.md:407）；对基点重读：今 :388（开工时 :464），开工记录的 PR 已写承接本任务与纳入一句
+inventory	715	-	DD-322	finding	-	none	-	progress/projects/koine-0.3.md:407	（版本，编号）对照 0 行：L01、L07 改前改后写的编号形字符串 0、读出的对 0（verify_d4_b3.py）；对基点重读：今 :406，与开工提交逐字相同
 outside	o1	-	progress/history/krepi/2026-12-12-target-codes-plan-change.md	prs	b	none	-	progress/history/krepi/2026-12-12-target-codes-plan-change.md:9	批 2 记作 o1（b，none），head 上同值，本批不改；批 2 之后合入的 krepi 记录（koine#1261）没有新行
 outside	o3	-	progress/history/krepi/2026-12-13-f03-t06-b2-plan-change.md	tasks	b	none	-	progress/history/krepi/2026-12-13-f03-t06-b2-plan-change.md:9	批 2 记作 o3（b，none），head 上同值，本批不改；批 2 之后合入的 krepi 记录（koine#1261）没有新行
 outside	o4	-	progress/history/krepi/2026-12-13-f03-t06-b2-plan-change.md	batch	b	none	-	progress/history/krepi/2026-12-13-f03-t06-b2-plan-change.md:9	批 2 记作 o4（b，none），head 上同值，本批不改；批 2 之后合入的 krepi 记录（koine#1261）没有新行
@@ -1194,5 +1194,9 @@ outside	o6	-	progress/history/krepi/2026-12-13-f03-t06-batch1.md	resolves	b	none
 outside	o7	-	progress/history/krepi/2026-12-13-f03-t06-start.md	artifacts	c	header-right	-	progress/history/krepi/2026-12-13-f03-t06-start.md:12	批 2 记作 o7（c，header-right），head 上同值，本批不改；批 2 之后合入的 krepi 记录（koine#1261）没有新行
 outside	o8	-	progress/history/krepi/2026-12-13-f03-t06-start.md	resolves	b	none	-	progress/history/krepi/2026-12-13-f03-t06-start.md:36	批 2 记作 o8（b，none），head 上同值，本批不改；批 2 之后合入的 krepi 记录（koine#1261）没有新行
 outside	o2	-	progress/history/krepi/2026-12-13-v02-t02-close.md	artifacts	c	header-right	-	progress/history/krepi/2026-12-13-v02-t02-close.md:13	批 2 记作 o2（c，header-right），head 上同值，本批不改；批 2 之后合入的 krepi 记录（koine#1261）没有新行
+outside	o9	-	progress/history/krepi/2026-12-14-prereq-plan-change.md	tasks	c	header-right	-	progress/history/krepi/2026-12-14-prereq-plan-change.md:4	冻结清单以外（koine#1264 加入，文件名日期 2026-12-14）：c，头对，回填 0；T1：正文提到 koine/0.3/C00/T04 只因前提表由它的批 2 写入、合并时点在批 2 之后，这次变更不改它的任务行
+outside	o10	-	progress/history/krepi/2026-12-14-prereq-plan-change.md	adrs	b	none	-	progress/history/krepi/2026-12-14-prereq-plan-change.md:8	冻结清单以外（koine#1264 加入，文件名日期 2026-12-14）：b，不动，回填 0；头不写的键即无（ADR-0081 决策 1）；正文的 ADR-0018 是 krepi 读法所记之处与删去半句的出处
+outside	o11	-	progress/history/krepi/2026-12-14-v05-t00-start.md	artifacts	c	header-right	-	progress/history/krepi/2026-12-14-v05-t00-start.md:10	冻结清单以外（koine#1265 加入，文件名日期 2026-12-14）：c，头对，回填 0；A4：开工记录只列它冻结的分母清单，数据目录的 README（A5）与只引用的 v01-t00-sp.tsv（A3）不列
+outside	o12	-	progress/history/krepi/2026-12-14-v05-t00-start.md	prs	b	none	-	progress/history/krepi/2026-12-14-v05-t00-start.md:34	冻结清单以外（koine#1265 加入，文件名日期 2026-12-14）：b，不动，回填 0；头不写的键即无（ADR-0081 决策 1）；旧读法把加入这份记录的 koine#1265 读作它的 PR（正文的“规格 PR”不带号；main 上的合并提交带号之后才读出）
 new	n1	D3	krepi/0.1/F04/T07#D1	前提	b	written	锁定 kalyx@v0.1.0	plans/krepi-0.1.md:222	批 2 记作 n1（b，written），head 上同值，本批不改；批 2 之后合入的 krepi 记录（koine#1261）没有新行
 new	n2	D3	krepi/0.1/F06/T01#D1	前提	b	written	锁定 kalyx@0.3	plans/krepi-0.1.md:223	批 2 记作 n2（b，written），head 上同值，本批不改；批 2 之后合入的 krepi 记录（koine#1261）没有新行
