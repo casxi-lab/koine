@@ -73,19 +73,20 @@ describe('where the spec places its types', () => {
     expect(typesOn('archive/plans/archive/kyma-0.1.md', r)).toEqual([]);
   });
 
-  it('knows the pages of closed stages from the overview, and the 12 pages not yet migrated with their types', () => {
+  it('knows the pages of closed stages from the overview, and the 11 pages not yet migrated with their types', () => {
     expect(closedStage('progress/projects/koine-0.2.md', r.currentStatus)).toBe(true);
     expect(closedStage('plans/koine-0.2.md', r.currentStatus)).toBe(true);
     expect(closedStage('plans/koine-0.3.md', r.currentStatus)).toBe(false);
     expect(closedStage('plans/krepi-0.1-f00.md', r.currentStatus)).toBe(false);
     expect(closedStage('plans/kalyx-0.1.md', r.currentStatus)).toBe(false); // no current page named for kalyx here
-    expect(UNMIGRATED_PAGES.size).toBe(12);
+    expect(UNMIGRATED_PAGES.size).toBe(11);
     // koine/0.3/C00/T04 batch 2 migrated krepi's 0.1 plan page with its 19 milestone pages: no krepi 0.1 page is left.
     expect([...UNMIGRATED_PAGES.keys()].filter(p => p.startsWith('plans/krepi-0.1'))).toHaveLength(0);
     // koine/0.3/C00/T00 batch 2 migrated koine's plan page and the overview, batch 3 its target scope;
     // koine/0.3/C00/T01 batch 2 kalyx's 0.2 plan page, batch 3 its target scope; koine/0.3/C00/T02 batch 2
     // kyto's 0.1 plan page, batch 3 its target scope; koine/0.3/C00/T03 batch 2 removed kosmo's 0.1 plan page, not migrated (a closed stage),
-    // batch 3 its target scope; koine/0.3/C00/T04 batch 2 krepi's 0.1 plan page and its 19 milestone pages.
+    // batch 3 its target scope; koine/0.3/C00/T04 batch 2 krepi's 0.1 plan page and its 19 milestone pages, batch 3
+    // its code catalogue page (the target scope page and the 10 version pages are left for batch 4).
     expect(UNMIGRATED_PAGES.has('progress/README.md')).toBe(false);
     expect(UNMIGRATED_PAGES.has('plans/koine-0.3.md')).toBe(false);
     expect(UNMIGRATED_PAGES.has('plans/koine-target-scope.md')).toBe(false);
@@ -96,7 +97,7 @@ describe('where the spec places its types', () => {
     expect(UNMIGRATED_PAGES.has('plans/kosmo-0.1.md')).toBe(false);
     expect(UNMIGRATED_PAGES.has('plans/kosmo-target-scope.md')).toBe(false);
     expect(UNMIGRATED_PAGES.has('plans/krepi-0.1.md')).toBe(false);
-    expect(UNMIGRATED_PAGES.get('plans/krepi-target-codes.md')).toEqual(['T37', 'L01', 'L07']);
+    expect(UNMIGRATED_PAGES.has('plans/krepi-target-codes.md')).toBe(false);
     expect(UNMIGRATED_PAGES.has('progress/projects/koine-0.3.md')).toBe(false);
     // By page and type: migrated pages are judged in full, a listed page's other types too, closed stages by structure.
     expect(structureOnly('progress/README.md', 'T16', r.currentStatus)).toBe(false);
@@ -112,6 +113,7 @@ describe('where the spec places its types', () => {
     expect(structureOnly('plans/kosmo-0.1.md', 'T05', r.currentStatus)).toBe(false);
     expect(structureOnly('plans/krepi-0.1.md', 'T04', r.currentStatus)).toBe(false);
     expect(structureOnly('plans/krepi-0.1-f00.md', 'T02', r.currentStatus)).toBe(false);
+    for (const id of ['T37', 'L01', 'L07']) expect(structureOnly('plans/krepi-target-codes.md', id, r.currentStatus)).toBe(false);
     // kosmo 0.1 is judged by header only as a closed stage, once the overview names kosmo 0.2 (it names no kosmo here).
     expect(structureOnly('plans/kosmo-0.1.md', 'T02', r.currentStatus)).toBe(false);
     expect(structureOnly('plans/kosmo-0.1.md', 'T02', new Set([...r.currentStatus, 'progress/projects/kosmo-0.2.md']))).toBe(true);
