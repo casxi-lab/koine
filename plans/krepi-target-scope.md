@@ -208,7 +208,7 @@ DR01–DR48 是 System 实现过程中才发现或扩张的技术需求，来源
 | DR37 | 功能准入本身受阻：1,254 处基线差异（1,066 个新增、188 个修改的生产文件）、14 个过期的语义审阅输入、`scope_admissions` 返回空表 | krepi 的注册表从空开始，不迁移旧树的准入基线；无证明的函数逐项登记承接者（登记在 `verification/open.json`，`legacy.json` 按设计为空，ADR-0018） | 覆盖 |
 | DR38 | 已登记证明约覆盖 0.5% 的特权代码；`capabilities/authorities.rs`、`notifications.rs`、`publication.rs`、`memory/reservation.rs` 不在任何 V 任务行里 | 每个特权入口与特权可达函数归属一个证明目标或标为 OPEN；未登记的 unsafe 站点被检查拒绝 | 部分 |
 | DR39 | 门资格只依赖一台 Darwin/arm64 主机；70 次 xcrun 缓存写拒绝使严格的输入稳定性检查失败；没有第二台合格主机 | 工具支持的宿主平台写进文档：CI 为 GitHub 托管的 linux-aarch64 runner，本地迭代为 darwin-arm64（ADR-0018）；第二宿主平台资格单独登记 | 部分 |
-| DR40 | CAS 走同一条 Lean + Charon/Aeneas 路线，工具再资格两边共享；CAS 的门结果复用是旧计划目标复用的模板 | CAS 项目冻结后，kalyx 用 krepi 的工具与资格用例，不另做两边对照（ADR-0024）：kalyx 在固定的 krepi 提交上照抄，0.3 起每版实例化时同步一次，版本内不再同步（OD-C01 取照抄，[ADR-0028](../docs/decisions/0028-kalyx-0.2-instantiation.md)）；证明对象与收据各自保存 | 覆盖 |
+| DR40 | CAS 走同一条 Lean + Charon/Aeneas 路线，工具再资格两边共享；CAS 的门结果复用是旧计划目标复用的模板 | CAS 项目冻结后，kalyx 用 krepi 的工具与资格用例，不另做两边对照（ADR-0024）：kalyx 在固定的 krepi 提交上照抄，0.3 起每版由该版的同步任务同步一次，版本内不再同步，经计划变更追加的除外（OD-C01 取照抄，[ADR-0028](../docs/decisions/0028-kalyx-0.2-instantiation.md)；[ADR-0096](../docs/decisions/0096-kalyx-0.3-instantiation.md) 决策 1、19；[计划变更](../progress/history/krepi/2026-12-14-sync-sentence-plan-change.md)）；证明对象与收据各自保存 | 覆盖 |
 
 #### 测试设施
 
