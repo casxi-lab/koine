@@ -56,7 +56,7 @@ export interface ThreeCellWords {
   lines: string[];
   /** 位置词表: the backticked words after **位置词表**. */
   positions: string[];
-  /** The relative positions of krepi's attached entries (落点格: “各带相对位置（本版、先行、余部）”). */
+  /** The relative positions of krepi's attached entries (落点格: “各带相对位置（本版、先行、余部、浮动、待定）”, OD-D552). */
   relative: string[];
   /** The segment heads of krepi's entry table code cells (条目表的落点: “段头为“本版”“先行部分”“余部””). */
   segmentHeads: string[];
