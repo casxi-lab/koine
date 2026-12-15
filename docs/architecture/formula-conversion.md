@@ -24,7 +24,7 @@ projects: [kalyx, kosmo]
 | --- | --- | --- | --- |
 | C1 | 单一文法与解析（规则见 R3） | 0.1，BC-PARSE | [kalyx 目标全集](../../plans/kalyx-target-scope.md#if-03-公式转换的分界)；[ADR-0030](../decisions/0030-kosmo-project.md) 中 IF-03 的落点一节；`kalyx@f9ca441:docs/semantics.md:22` |
 | C2 | 确定的文本显示与输出规则：结果行与错误行、条件单列、带操作数下标的 span 与因果帧 | 0.2，P0 | kalyx 目标全集的 P0 一行；[ADR-0038](../decisions/0038-kalyx-grammar-requests-and-output-lines.md) 的 D2、D3 |
-| C3 | 近似值 | 0.3，A0 的 `approx`；保证等级是 RT-SHARED 的 Guarantee，随 X3 在 0.3 | kalyx 目标全集的 IF-03 一节与 0.3 一节 |
+| C3 | 近似值 | 0.3，A0 的 `approx`；保证等级是 RT-SHARED 的 Guarantee，随 X3 在 0.3；输出在有理端点包络与保证等级之外另带十进制近似的行尾字段（负责人 2026-12-14，OD-C38 A4） | kalyx 目标全集的 IF-03 一节与 0.3 一节 |
 | C4 | 结构化输出 | 0.7，P1 | kalyx 目标全集的 IF-03 一节 |
 | C5 | 结构化输入 | 0.7，P2 | 同上 |
 
@@ -65,7 +65,7 @@ projects: [kalyx, kosmo]
 下表是 kosmo 的呈现树与结果视图对 kalyx 输出的需求。它们只是需求，不改 kalyx 的计划，也不作 kalyx 任何任务的判据。
 
 - kalyx 的兼容契约只含答案、结果状态与错误种类。依赖显示字节的需求只对所锁的 kalyx 版本成立（kalyx 会话 2026-11-09 的 [答复](../../progress/history/kosmo/2026-11-09-kalyx-reply.md)）。
-- “现状”一栏写 2026-11-09 的答复，以及截至 `kalyx@fb5f365` 的情形。
+- “现状”一栏写 2026-11-09 的答复，以及截至 `kalyx@fb5f365` 的情形；N5、N6 两行另写 kalyx 0.3 实例化（[ADR-0096](../decisions/0096-kalyx-0.3-instantiation.md)）时的处置（决策号见各行）。
 
 | 编号 | 需求 | kalyx 版本与代码 | 现状 | kosmo 的消费者 |
 | --- | --- | --- | --- | --- |
@@ -73,7 +73,7 @@ projects: [kalyx, kosmo]
 | N2 | 条件单列的格式可解析：条件作为单独的字段或可解析的列表，次序确定，不嵌在主体的文本中 | 0.2，P0 | 已接受。0.2 的 `answer` 行有单独的条件字段（`kalyx@fb5f365:docs/semantics.md:263`） | Y01、Y12 |
 | N3 | 因果链与带操作数下标的 span 可解析：帧的格式写定 | 0.2，P0 | 已接受。0.2 的 `error-at` 行由因果帧写出位置（`kalyx@fb5f365:docs/semantics.md:349`） | Y01（经 E06） |
 | N4 | 扩展只加不改：新的结果种类按名写出；已有种类的字段数不变；新信息以新的行种类或行尾的新字段出现 | 各版的 P0；0.1.0 的错误行已写“以后的种类按名写出”（`kalyx@f9ca441:docs/semantics.md:293-295`） | 已接受。0.2 的 `value`、`state`、`error` 三种行的字段与各栏写法同 0.1，错误消息的措辞除外（见 R2）；新信息放在新增的两种行（`kalyx@fb5f365:docs/semantics.md:270-271`；消息的例外见 ADR-0038 的 D2 中“哪种行”一条） | Y01 |
-| N5 | 近似值的显示：十进制中点与半径，或写明精度的有理端点，带保证等级与数学状态 | 0.3，P0 与 A0 的 `approx` | 留到 kalyx 0.3 实例化；kosmo 届时按 ADR-0033 的 B33 提出 | Y07 |
-| N6 | 引擎版本可确定：作业结果能确定是哪个 kalyx 版本产生的 | 0.3 的 O-CLI（其缓存键规范含引擎版本的取法，待 kalyx 0.3 实例化时定） | kalyx 一侧留到 0.3 实例化；Job 协议怎样携带归 krepi | Y01 |
+| N5 | 近似值的显示：十进制中点与半径，或写明精度的有理端点，带保证等级与数学状态 | 0.3，P0 与 A0 的 `approx` | 负责人 2026-12-14 定两样都给（OD-C38 A4）：输出行在写明精度的有理端点包络与保证等级之外，另带十进制近似的行尾字段；字段的规则（位数、舍入、可否读回、输出行的最大字节数，只用整数运算与有理端点算出）由 `kalyx/0.3/F00/T04` 定、经 krepi 会签，由 `kalyx/0.3/F02/T02` 实现（[kalyx 0.3 阶段计划](../../plans/kalyx-0.3.md#kalyx03f00-共用类型与决策)；[ADR-0096](../decisions/0096-kalyx-0.3-instantiation.md) 决策 14）。kosmo 已按 B33 提的非判据意见作该任务候选表的输入；IF-03 的 0.3 一节仍由目标全集 0.3 的 E16 在 `v0.3.0` 之后起草，不是 kalyx 0.3 任务的前提 | Y07 |
+| N6 | 引擎版本可确定：作业结果能确定是哪个 kalyx 版本产生的 | 0.3 的 O-CLI（其缓存键规范含引擎版本的取法，由 `kalyx/0.3/F00/T05` 定，由 `kalyx/0.3/F05/T05` 实现） | kalyx 一侧由会话决策任务 `kalyx/0.3/F00/T05` 的 ADR 定引擎版本的取法（键中可同时带会话版本），结论告知 kosmo（[ADR-0096](../decisions/0096-kalyx-0.3-instantiation.md) 决策 11、20）；Job 协议怎样携带归 krepi | Y01 |
 | N7 | 摘要：P1 的摘要以深度或项数为参数，标为不可往返 | 0.7，P1（摘要的出处是 CAS 域研究 `casxi-build@c0168637:docs/research/cas-target/p-interchange.md:51`） | 留到 kalyx 0.7 实例化 | Y09、Y12 |
 | N8 | 函数的输出名：P1 的输出名槽登记后，与 kosmo 在 0.7 之前自维护的映射对照 | 0.7，P1 | 留到 kalyx 0.7 实例化 | Y02、Y12 |

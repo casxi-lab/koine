@@ -1,0 +1,99 @@
+row	theorem	entry	kind	proved_in
+W01	Krepi.Spec.Capabilities.Witnesses.newOk	Tables::new	成功	规格 PR（规格模块内以 decide 或 rfl 证完）
+W02	Krepi.Spec.Capabilities.Witnesses.lookupOk	Tables::lookup	成功	规格 PR（规格模块内以 decide 或 rfl 证完）
+W03	Krepi.Spec.Capabilities.Witnesses.deriveOk	Tables::derive	成功	规格 PR（规格模块内以 decide 或 rfl 证完）
+W04	Krepi.Spec.Capabilities.Witnesses.copyOk	Tables::copy	成功	规格 PR（规格模块内以 decide 或 rfl 证完）
+W05	Krepi.Spec.Capabilities.Witnesses.closeOk	Tables::close	成功	规格 PR（规格模块内以 decide 或 rfl 证完）
+W06	Krepi.Spec.Capabilities.Witnesses.revokeOk	Tables::revoke	成功（含一步的链）	规格 PR（规格模块内以 decide 或 rfl 证完）
+W07	Krepi.Spec.Capabilities.Witnesses.installOk	Tables::install	成功	规格 PR（规格模块内以 decide 或 rfl 证完）
+W08	Krepi.Spec.Capabilities.Witnesses.reserveOk	Tables::reserve	成功	规格 PR（规格模块内以 decide 或 rfl 证完）
+W09	Krepi.Spec.Capabilities.Witnesses.commitOk	Tables::commit	成功	规格 PR（规格模块内以 decide 或 rfl 证完）
+W10	Krepi.Spec.Capabilities.Witnesses.abortOk	Tables::abort	成功（aborted）	规格 PR（规格模块内以 decide 或 rfl 证完）
+W11	Krepi.Spec.Capabilities.Witnesses.abortGone	Tables::abort	结果 gone（预留已不存在，CPC Errors 的 No change on failure）	规格 PR（规格模块内以 decide 或 rfl 证完）
+W12	Krepi.Spec.Capabilities.Witnesses.teardownStepOk	Tables::teardown_step	成功	规格 PR（规格模块内以 decide 或 rfl 证完）
+W13	Krepi.Spec.Capabilities.Witnesses.countOk	Tables::count	成功	规格 PR（规格模块内以 decide 或 rfl 证完）
+W14	Krepi.Spec.Capabilities.Witnesses.newInvalidConfiguration	Tables::new	拒绝 InvalidConfiguration	规格 PR（规格模块内以 decide 或 rfl 证完）
+W15	Krepi.Spec.Capabilities.Witnesses.lookupInvalidHandle	Tables::lookup	拒绝 InvalidHandle	规格 PR（规格模块内以 decide 或 rfl 证完）
+W16	Krepi.Spec.Capabilities.Witnesses.lookupNoCapability	Tables::lookup	拒绝 NoCapability	规格 PR（规格模块内以 decide 或 rfl 证完）
+W17	Krepi.Spec.Capabilities.Witnesses.lookupStaleHandle	Tables::lookup	拒绝 StaleHandle	规格 PR（规格模块内以 decide 或 rfl 证完）
+W18	Krepi.Spec.Capabilities.Witnesses.lookupWrongType	Tables::lookup	拒绝 WrongType	规格 PR（规格模块内以 decide 或 rfl 证完）
+W19	Krepi.Spec.Capabilities.Witnesses.lookupStaleReference	Tables::lookup	拒绝 StaleReference	规格 PR（规格模块内以 decide 或 rfl 证完）
+W20	Krepi.Spec.Capabilities.Witnesses.lookupPermissionDenied	Tables::lookup	拒绝 PermissionDenied	规格 PR（规格模块内以 decide 或 rfl 证完）
+W21	Krepi.Spec.Capabilities.Witnesses.lookupRevocationPending	Tables::lookup	拒绝 RevocationPending	规格 PR（规格模块内以 decide 或 rfl 证完）
+W22	Krepi.Spec.Capabilities.Witnesses.lookupTransferPending	Tables::lookup	拒绝 TransferPending	规格 PR（规格模块内以 decide 或 rfl 证完）
+W23	Krepi.Spec.Capabilities.Witnesses.deriveInvalidRights	Tables::derive	拒绝 InvalidRights	规格 PR（规格模块内以 decide 或 rfl 证完）
+W24	Krepi.Spec.Capabilities.Witnesses.deriveInvalidSlot	Tables::derive	拒绝 InvalidSlot	规格 PR（规格模块内以 decide 或 rfl 证完）
+W25	Krepi.Spec.Capabilities.Witnesses.deriveInvalidHandle	Tables::derive	拒绝 InvalidHandle	规格 PR（规格模块内以 decide 或 rfl 证完）
+W26	Krepi.Spec.Capabilities.Witnesses.deriveNoCapability	Tables::derive	拒绝 NoCapability	规格 PR（规格模块内以 decide 或 rfl 证完）
+W27	Krepi.Spec.Capabilities.Witnesses.deriveStaleHandle	Tables::derive	拒绝 StaleHandle	规格 PR（规格模块内以 decide 或 rfl 证完）
+W28	Krepi.Spec.Capabilities.Witnesses.deriveStaleReference	Tables::derive	拒绝 StaleReference	规格 PR（规格模块内以 decide 或 rfl 证完）
+W29	Krepi.Spec.Capabilities.Witnesses.derivePermissionDenied	Tables::derive	拒绝 PermissionDenied	规格 PR（规格模块内以 decide 或 rfl 证完）
+W30	Krepi.Spec.Capabilities.Witnesses.deriveRevocationPending	Tables::derive	拒绝 RevocationPending	规格 PR（规格模块内以 decide 或 rfl 证完）
+W31	Krepi.Spec.Capabilities.Witnesses.deriveTransferPending	Tables::derive	拒绝 TransferPending	规格 PR（规格模块内以 decide 或 rfl 证完）
+W32	Krepi.Spec.Capabilities.Witnesses.deriveInvalidBadge	Tables::derive	拒绝 InvalidBadge	规格 PR（规格模块内以 decide 或 rfl 证完）
+W33	Krepi.Spec.Capabilities.Witnesses.deriveSlotOccupied	Tables::derive	拒绝 SlotOccupied	规格 PR（规格模块内以 decide 或 rfl 证完）
+W34	Krepi.Spec.Capabilities.Witnesses.deriveGenerationExhausted	Tables::derive	拒绝 GenerationExhausted	规格 PR（规格模块内以 decide 或 rfl 证完）
+W35	Krepi.Spec.Capabilities.Witnesses.deriveDepthExceeded	Tables::derive	拒绝 DepthExceeded	规格 PR（规格模块内以 decide 或 rfl 证完）
+W36	Krepi.Spec.Capabilities.Witnesses.copyInvalidSlot	Tables::copy	拒绝 InvalidSlot	规格 PR（规格模块内以 decide 或 rfl 证完）
+W37	Krepi.Spec.Capabilities.Witnesses.copyInvalidHandle	Tables::copy	拒绝 InvalidHandle	规格 PR（规格模块内以 decide 或 rfl 证完）
+W38	Krepi.Spec.Capabilities.Witnesses.copyNoCapability	Tables::copy	拒绝 NoCapability	规格 PR（规格模块内以 decide 或 rfl 证完）
+W39	Krepi.Spec.Capabilities.Witnesses.copyStaleHandle	Tables::copy	拒绝 StaleHandle	规格 PR（规格模块内以 decide 或 rfl 证完）
+W40	Krepi.Spec.Capabilities.Witnesses.copyStaleReference	Tables::copy	拒绝 StaleReference	规格 PR（规格模块内以 decide 或 rfl 证完）
+W41	Krepi.Spec.Capabilities.Witnesses.copyPermissionDenied	Tables::copy	拒绝 PermissionDenied	规格 PR（规格模块内以 decide 或 rfl 证完）
+W42	Krepi.Spec.Capabilities.Witnesses.copyRevocationPending	Tables::copy	拒绝 RevocationPending	规格 PR（规格模块内以 decide 或 rfl 证完）
+W43	Krepi.Spec.Capabilities.Witnesses.copyTransferPending	Tables::copy	拒绝 TransferPending	规格 PR（规格模块内以 decide 或 rfl 证完）
+W44	Krepi.Spec.Capabilities.Witnesses.copySlotOccupied	Tables::copy	拒绝 SlotOccupied	规格 PR（规格模块内以 decide 或 rfl 证完）
+W45	Krepi.Spec.Capabilities.Witnesses.copyGenerationExhausted	Tables::copy	拒绝 GenerationExhausted	规格 PR（规格模块内以 decide 或 rfl 证完）
+W46	Krepi.Spec.Capabilities.Witnesses.copyDepthExceeded	Tables::copy	拒绝 DepthExceeded	规格 PR（规格模块内以 decide 或 rfl 证完）
+W47	Krepi.Spec.Capabilities.Witnesses.closeInvalidHandle	Tables::close	拒绝 InvalidHandle	规格 PR（规格模块内以 decide 或 rfl 证完）
+W48	Krepi.Spec.Capabilities.Witnesses.closeNoCapability	Tables::close	拒绝 NoCapability	规格 PR（规格模块内以 decide 或 rfl 证完）
+W49	Krepi.Spec.Capabilities.Witnesses.closeStaleHandle	Tables::close	拒绝 StaleHandle	规格 PR（规格模块内以 decide 或 rfl 证完）
+W50	Krepi.Spec.Capabilities.Witnesses.closeRevocationPending	Tables::close	拒绝 RevocationPending	规格 PR（规格模块内以 decide 或 rfl 证完）
+W51	Krepi.Spec.Capabilities.Witnesses.closeTransferPending	Tables::close	拒绝 TransferPending	规格 PR（规格模块内以 decide 或 rfl 证完）
+W52	Krepi.Spec.Capabilities.Witnesses.revokeInvalidHandle	Tables::revoke	拒绝 InvalidHandle	规格 PR（规格模块内以 decide 或 rfl 证完）
+W53	Krepi.Spec.Capabilities.Witnesses.revokeNoCapability	Tables::revoke	拒绝 NoCapability	规格 PR（规格模块内以 decide 或 rfl 证完）
+W54	Krepi.Spec.Capabilities.Witnesses.revokeStaleHandle	Tables::revoke	拒绝 StaleHandle	规格 PR（规格模块内以 decide 或 rfl 证完）
+W55	Krepi.Spec.Capabilities.Witnesses.revokePermissionDenied	Tables::revoke	拒绝 PermissionDenied	规格 PR（规格模块内以 decide 或 rfl 证完）
+W56	Krepi.Spec.Capabilities.Witnesses.revokeRevocationPending	Tables::revoke	拒绝 RevocationPending	规格 PR（规格模块内以 decide 或 rfl 证完）
+W57	Krepi.Spec.Capabilities.Witnesses.revokeTransferPending	Tables::revoke	拒绝 TransferPending	规格 PR（规格模块内以 decide 或 rfl 证完）
+W58	Krepi.Spec.Capabilities.Witnesses.installInvalidRights	Tables::install	拒绝 InvalidRights	规格 PR（规格模块内以 decide 或 rfl 证完）
+W59	Krepi.Spec.Capabilities.Witnesses.installInvalidSlot	Tables::install	拒绝 InvalidSlot	规格 PR（规格模块内以 decide 或 rfl 证完）
+W60	Krepi.Spec.Capabilities.Witnesses.installWrongPool	Tables::install	拒绝 WrongPool	规格 PR（规格模块内以 decide 或 rfl 证完）
+W61	Krepi.Spec.Capabilities.Witnesses.installStaleReference	Tables::install	拒绝 StaleReference	规格 PR（规格模块内以 decide 或 rfl 证完）
+W62	Krepi.Spec.Capabilities.Witnesses.installInvalidBadge	Tables::install	拒绝 InvalidBadge	规格 PR（规格模块内以 decide 或 rfl 证完）
+W63	Krepi.Spec.Capabilities.Witnesses.installSlotOccupied	Tables::install	拒绝 SlotOccupied	规格 PR（规格模块内以 decide 或 rfl 证完）
+W64	Krepi.Spec.Capabilities.Witnesses.installGenerationExhausted	Tables::install	拒绝 GenerationExhausted	规格 PR（规格模块内以 decide 或 rfl 证完）
+W65	Krepi.Spec.Capabilities.Witnesses.reserveInvalidRights	Tables::reserve	拒绝 InvalidRights	规格 PR（规格模块内以 decide 或 rfl 证完）
+W66	Krepi.Spec.Capabilities.Witnesses.reserveInvalidSlot	Tables::reserve	拒绝 InvalidSlot	规格 PR（规格模块内以 decide 或 rfl 证完）
+W67	Krepi.Spec.Capabilities.Witnesses.reserveInvalidHandle	Tables::reserve	拒绝 InvalidHandle	规格 PR（规格模块内以 decide 或 rfl 证完）
+W68	Krepi.Spec.Capabilities.Witnesses.reserveNoCapability	Tables::reserve	拒绝 NoCapability	规格 PR（规格模块内以 decide 或 rfl 证完）
+W69	Krepi.Spec.Capabilities.Witnesses.reserveStaleHandle	Tables::reserve	拒绝 StaleHandle	规格 PR（规格模块内以 decide 或 rfl 证完）
+W70	Krepi.Spec.Capabilities.Witnesses.reserveStaleReference	Tables::reserve	拒绝 StaleReference	规格 PR（规格模块内以 decide 或 rfl 证完）
+W71	Krepi.Spec.Capabilities.Witnesses.reservePermissionDenied	Tables::reserve	拒绝 PermissionDenied	规格 PR（规格模块内以 decide 或 rfl 证完）
+W72	Krepi.Spec.Capabilities.Witnesses.reserveRevocationPending	Tables::reserve	拒绝 RevocationPending	规格 PR（规格模块内以 decide 或 rfl 证完）
+W73	Krepi.Spec.Capabilities.Witnesses.reserveTransferPending	Tables::reserve	拒绝 TransferPending	规格 PR（规格模块内以 decide 或 rfl 证完）
+W74	Krepi.Spec.Capabilities.Witnesses.reserveSlotOccupied	Tables::reserve	拒绝 SlotOccupied	规格 PR（规格模块内以 decide 或 rfl 证完）
+W75	Krepi.Spec.Capabilities.Witnesses.reserveGenerationExhausted	Tables::reserve	拒绝 GenerationExhausted	规格 PR（规格模块内以 decide 或 rfl 证完）
+W76	Krepi.Spec.Capabilities.Witnesses.reserveDepthExceeded	Tables::reserve	拒绝 DepthExceeded	规格 PR（规格模块内以 decide 或 rfl 证完）
+W77	Krepi.Spec.Capabilities.Witnesses.commitTransferGone	Tables::commit	拒绝 TransferGone	规格 PR（规格模块内以 decide 或 rfl 证完）
+W78	Krepi.Spec.Capabilities.Witnesses.commitRevocationPending	Tables::commit	拒绝 RevocationPending	规格 PR（规格模块内以 decide 或 rfl 证完）
+W79	Krepi.Spec.Capabilities.Witnesses.teardownStepInvalidSlot	Tables::teardown_step	拒绝 InvalidSlot	规格 PR（规格模块内以 decide 或 rfl 证完）
+W80	Krepi.Spec.Capabilities.Witnesses.countWrongPool	Tables::count	拒绝 WrongPool	规格 PR（规格模块内以 decide 或 rfl 证完）
+W81	Krepi.Spec.Capabilities.Witnesses.countStaleReference	Tables::count	拒绝 StaleReference	规格 PR（规格模块内以 decide 或 rfl 证完）
+W82	Krepi.Spec.Capabilities.Witnesses.lookupInvalidHandleBeforeNoCapability	Tables::lookup	错误优先级：InvalidHandle 先于 NoCapability（检查 1、2；输入：槽号不小于 `capability_slots` 的句柄，该处没有可用的 capability；期望 InvalidHandle）	规格 PR（规格模块内以 decide 或 rfl 证完）
+W83	Krepi.Spec.Capabilities.Witnesses.lookupNoCapabilityBeforeStaleHandle	Tables::lookup	错误优先级：NoCapability 先于 StaleHandle（检查 2、3；输入：指向空槽、代次又与该槽不同的句柄；期望 NoCapability）	规格 PR（规格模块内以 decide 或 rfl 证完）
+W84	Krepi.Spec.Capabilities.Witnesses.lookupStaleHandleBeforeWrongType	Tables::lookup	错误优先级：StaleHandle 先于 WrongType（检查 3、4；输入：代次与槽不同、条目种类又不是操作所要的句柄；期望 StaleHandle）	规格 PR（规格模块内以 decide 或 rfl 证完）
+W85	Krepi.Spec.Capabilities.Witnesses.lookupWrongTypeBeforeStaleReference	Tables::lookup	错误优先级：WrongType 先于 StaleReference（检查 4、5；输入：种类不是操作所要的、对象引用又已失效的条目；期望 WrongType）	规格 PR（规格模块内以 decide 或 rfl 证完）
+W86	Krepi.Spec.Capabilities.Witnesses.lookupStaleReferenceBeforePermissionDenied	Tables::lookup	错误优先级：StaleReference 先于 PermissionDenied（检查 5、6；输入：对象引用已失效、又缺操作所要权利的条目；期望 StaleReference）	规格 PR（规格模块内以 decide 或 rfl 证完）
+W87	Krepi.Spec.Capabilities.Witnesses.lookupPermissionDeniedBeforeRevocationPending	Tables::lookup	错误优先级：PermissionDenied 先于 RevocationPending（检查 6、7；输入：缺操作所要权利、自身或活祖先又带撤权标记的条目；期望 PermissionDenied）	规格 PR（规格模块内以 decide 或 rfl 证完）
+W88	Krepi.Spec.Capabilities.Witnesses.lookupRevocationPendingBeforeTransferPending	Tables::lookup	错误优先级：RevocationPending 先于 TransferPending（检查 7、8；输入：活祖先带撤权标记、自身又是待决 move 的源的条目；期望 RevocationPending）	规格 PR（规格模块内以 decide 或 rfl 证完）
+W89	Krepi.Spec.Capabilities.Witnesses.deriveInvalidRightsBeforeInvalidSlot	Tables::derive	错误优先级：InvalidRights 先于 InvalidSlot（掩码先于目标槽，CPC:650–651；输入：权利掩码为 0、目标槽号又不小于 `capability_slots`；期望 InvalidRights）	规格 PR（规格模块内以 decide 或 rfl 证完）
+W90	Krepi.Spec.Capabilities.Witnesses.deriveInvalidSlotBeforeInvalidHandle	Tables::derive	错误优先级：InvalidSlot 先于 InvalidHandle（目标槽先于源的查找，CPC:366–368；输入：目标槽越界、源句柄的槽号也越界；期望 InvalidSlot）	规格 PR（规格模块内以 decide 或 rfl 证完）
+W91	Krepi.Spec.Capabilities.Witnesses.deriveRevocationPendingBeforeTransferPending	Tables::derive	错误优先级：RevocationPending 先于 TransferPending（CPC:651–653；输入：源的活祖先带撤权标记、源又是待决 move 的源；期望 RevocationPending）	规格 PR（规格模块内以 decide 或 rfl 证完）
+W92	Krepi.Spec.Capabilities.Witnesses.deriveTransferPendingBeforeInvalidBadge	Tables::derive	错误优先级：TransferPending 先于 InvalidBadge（源的状态先于 badge，CPC:368–370、:651–653；输入：源是待决 move 的源、又请求非零 badge 而源已有 badge；期望 TransferPending）	规格 PR（规格模块内以 decide 或 rfl 证完）
+W93	Krepi.Spec.Capabilities.Witnesses.deriveInvalidBadgeBeforeSlotOccupied	Tables::derive	错误优先级：InvalidBadge 先于 SlotOccupied（CPC:651–653；输入：请求非零 badge 而源不是无 badge 的 endpoint、目标槽又已有 capability；期望 InvalidBadge）	规格 PR（规格模块内以 decide 或 rfl 证完）
+W94	Krepi.Spec.Capabilities.Witnesses.deriveGenerationExhaustedBeforeDepthExceeded	Tables::derive	错误优先级：GenerationExhausted 先于 DepthExceeded（深度最后，CPC:369–370；输入：目标槽已退役、新路径又长于 MAX_DEPTH；期望 GenerationExhausted）	规格 PR（规格模块内以 decide 或 rfl 证完）
+W95	Krepi.Spec.Capabilities.Witnesses.revokeNoChildrenOk	Tables::revoke	成功（另一形态：目标没有孩子，立即报完成、不置标记；不计入 D4 的每入口 1 条成功见证）	规格 PR（规格模块内以 decide 或 rfl 证完）
+W96	Krepi.Spec.Capabilities.Witnesses.revokePendingOk	Tables::revoke	成功（另一形态：挂起转换，目标有孩子时置撤权标记、不报完成；不计入 D4 的每入口 1 条成功见证）	规格 PR（规格模块内以 decide 或 rfl 证完）
+W97	Krepi.Spec.Capabilities.Witnesses.notAlwaysRejecting	全部可失败的入口	否定“一律拒绝”	规格 PR（规格模块内以 decide 或 rfl 证完）
+W98	Krepi.Spec.Capabilities.Witnesses.notAlwaysSucceeding	全部可失败的入口	否定“一律成功”	规格 PR（规格模块内以 decide 或 rfl 证完）
