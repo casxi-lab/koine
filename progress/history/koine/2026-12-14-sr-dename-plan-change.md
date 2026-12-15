@@ -3,7 +3,7 @@ kind: plan-change
 date: 2026-12-14
 baseline: [koine@6d86f459]
 resolves: [OD-D553]
-reviews: [{round: 1, role: review, commit: koine@d0ac05e0, verdict: pass, sha256: 87a31d58c95533b8d47aad6bd6f4a799d88be57193f624d37a0cdcf3bb4f746d}]
+reviews: [{round: 1, role: review, commit: koine@d0ac05e0, verdict: pass, sha256: 87a31d58c95533b8d47aad6bd6f4a799d88be57193f624d37a0cdcf3bb4f746d}, {round: 1, role: verify, commit: koine@5d136922, verdict: pass, sha256: 4fbf449aaf4496a8728c30f704dc56af73fe59e688dcda0b67863ce88ae99bca}]
 ---
 
 # 计划变更记录：koine 0.3 的共用判据 SR 去名，以推进队列的“预留”列认预留行（OD-D553）
@@ -61,3 +61,4 @@ reviews: [{round: 1, role: review, commit: koine@d0ac05e0, verdict: pass, sha256
 ## 审查
 
 - 复核 1（未参与编写）看 koine@`d0ac05e0`：可合并（高 0、中 0、低 3）；报告 `doc-governance-2026-11-17/koine-03/sr-dename/rev1/report.md`（SHA-256 `87a31d58c95533b8d47aad6bd6f4a799d88be57193f624d37a0cdcf3bb4f746d`）。项目会话照低 1、低 2 改记录（“发现”一条的理由、页首“依据与批准”一项），照低 3 改 PR 正文。
+- 核对 1（未参与编写）看 koine@`5d136922`：通过（高 0、中 0、低 1），CI 的 `check` 通过（`image`、`e2e-smoke` 按路径不触发）；项目会话照低 1 改 PR 正文。报告 `doc-governance-2026-11-17/koine-03/sr-dename/ver1/report.md`（SHA-256 `4fbf449aaf4496a8728c30f704dc56af73fe59e688dcda0b67863ce88ae99bca`）。
