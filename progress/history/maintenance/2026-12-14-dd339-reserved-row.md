@@ -19,7 +19,7 @@ resolves: [DD-339]
 
 - 改以列为准，是落实 ADR-0079 决策 9（SR“只留规则，不再点名”）与同页“推进队列的列”一条；决策 18 改规则页时没有改到这一句。迁移之前的阶段（已关闭的 koine 0.1、0.2）照“结构列的生效”一条，仍以 SR 点名认。
 - 抽取器在 `koine/0.3/A02/T01` 收口之前 SR 点名优先、列兜底（koine@6d86f459:atlas/extractor/sources/plans-stage.ts:729–734，`stages.ts:640–643`、`stage-pages.ts:403–408` 同）。本 PR 不改代码；现在两种读法认出的预留行相同，不合 0 处。
-- 不改的：koine 0.3 的 SR 仍点名 `koine/0.3/A04/T00`，`plans/koine.md`“预留行”一条与读法表 koine 一列三格仍写 SR 点名；这几处由负责人 2026-12-15 另定的 koine 0.3 计划变更去名（回答文件为项目组工件目录 `doc-governance-2026-11-17/koine-03/owner-answers-koine-20261215T0140Z.json`，SHA-256 `bd06f80b61b3ecce317cbb8fca5046a65fdca5ab1f674d0379f2b70f685868f5`），不在本 PR。
+- 不改的：基点上 koine 0.3 的 SR 仍点名 `koine/0.3/A04/T00`，`plans/koine.md`“预留行”一条与读法表 koine 一列三格仍写 SR 点名；这几处由负责人 2026-12-14 另定的 koine 0.3 计划变更去名并补迁移之后的认法（回答文件为项目组工件目录 `doc-governance-2026-11-17/koine-03/owner-answers-koine-20261215T0140Z.json`，SHA-256 `bd06f80b61b3ecce317cbb8fca5046a65fdca5ab1f674d0379f2b70f685868f5`），不在本 PR。
 - krepi 那条（低）由本记录了结。
 
 ## 发现
@@ -28,7 +28,7 @@ resolves: [DD-339]
 
 ## 检查
 
-在本 PR 的 head 上，经 `heavy.sh --short`，日志在工件目录 `checks/r5-*`：
+在 koine@`a5878bf3`（合 main 之前的 head）上，经 `heavy.sh --short`，日志在工件目录 `checks/r5-*`：
 
 | 检查 | 结果 |
 | --- | --- |
@@ -45,7 +45,7 @@ resolves: [DD-339]
 
 照 OD-D327：写作 1、复核 1，改正后加核对 1。
 
-- 复核 1：〔待派〕
+- 复核 1（未参与编写）看 koine@`6fc8c21b`：可合并（高 0、中 0、低 3）；新句与 ADR-0079 决策 9 相符，普查无漏改，合 main 的解法机械，DD-368 不进 main 属实；PR 上 `check` 为 run 49449715536（通过）。报告在工件目录 `rev1/report.md`（SHA-256 `f32ad9336b1d1ecc51df27e6fb72edc32351da7f85f4ce03c475162d18d0cca9`）。项目会话照低 1、低 2 改本记录（日期与说法、读数所据的提交），照低 3 改 PR 正文。
 
 ## 告知
 
