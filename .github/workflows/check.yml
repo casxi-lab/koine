@@ -1,22 +1,12 @@
-# koine 仓库的必过检查：一个作业 check，规则集只要求它（ADR-0086）。仓库根不再有 Python 检查（scripts/ 与
-# requirements.txt 已删，不建 .venv）；文档的检查都是 atlas/ 抽取器的诊断。作业读 github.sha：PR 上是 GitHub
-# 为它建的测试合并提交（第一父为 main 的头，第二父为 PR 的 head），合并队列中（merge_group，OD-D461）是队列为
-# 这个 PR 建的合并提交（第一父为 main 的头或队列中排在它前面的一项，第二父为 PR 的 head），推送时是推送到 main
-# 的提交；不按改动的路径跳过任何一步，每次都运行：
-#   - 对本次改动的 git diff --check：PR 上只看 PR 自身的改动（PR 基点与 head 的合并基到第二父），合并队列中为
-#     第一父到所读的提交，推送时为推送之前的提交到所读的提交；
-#   - atlas/ 按锁文件安装、类型检查、台账代理的原生模块；
-#   - 抽取器（入口 atlas/ci/main.ts）与单元测试并行，单元测试以 vitest 分 3 片同时运行；
-#   - atlas/deploy 的服务器与推送程序测试。
-# 抽取器另以匿名克隆读四个公开的组件仓库；error 级诊断为 0，且 warning 与所读提交上仓库根的登记表
-# extractor-warnings.tsv 逐条相符（登记表之外的 warning、过期的登记行与发现编号未定义的行都为 0）才通过；
-# info 不挡。同一入口另有台账快照的核对与“台账引用”一步（台账生效表中为“台账”的项目，其记录中的号对照导出
-# 分支 ledger 上的租约与下限、签名对照所读提交第一父上的公钥目录，指向页在例外节之外不改），都读检出时取到的
-# origin/ledger，没有这个分支或公钥时只报 info。镜像的构建、冒烟与发布仍由 atlas-image.yml 承担。
-# 各段打印起止时刻与秒数，最后一步汇总，作时长的读数。时限 20 分钟，即 OD-D314 所定的上限：原按开工时 runner
-# 上的读数（抽取器与 3 片单元测试并行，两次运行最长 682 秒）加 50% 定为 18 分钟
-# （progress/history/koine/2026-12-08-a01-t03-plan-change.md），用时逼近之后由负责人提到上限（OD-D400、OD-D401）。
-# action 按完整提交 SHA 钉住，注释写版本。
+# 探测分支，不合并（OD-D567）。拆法：现行单作业 check 的各步分进四个作业，都在 ubuntu-24.04-arm 上、时限各 20 分钟，
+# 各步的命令与环境变量照现行：
+#   - extractor：检出（fetch-depth 0）、git diff --check、装 Node、npm ci、类型检查，然后运行抽取器 ci-extract（它不载入
+#     原生模块，不编译）；
+#   - vitest：matrix 片 1–3，每片检出（fetch-depth 0）、装 Python 3.14、装 Node、npm ci、原生模块，然后
+#     npx vitest run --reporter=verbose --shard=<i>/3；
+#   - deploy：检出（fetch-depth 0）、装 Python 3.14，运行 atlas/deploy 的测试；
+#   - check：needs 以上全部、always()，有任一个不是 success 即失败；规则集只要求它，作业名不变。
+# 各作业照现行的 timed 打印各段秒数，最后一步打印“作业到此 n 秒”。action 按完整提交 SHA 钉住，注释写版本。
 name: check
 
 # merge_group：PR 进合并队列时 GitHub 发出（只有 checks_requested 一种），规则集要求的 check 在队列为它建的合并
@@ -42,8 +32,8 @@ defaults:
     shell: bash
 
 jobs:
-  check:
-    name: check
+  extractor:
+    name: extractor
     runs-on: ubuntu-24.04-arm
     timeout-minutes: 20
     permissions:
@@ -105,14 +95,6 @@ jobs:
           echo "本次改动：$base..$head"
           timed diff-check git diff --check "$base" "$head"
 
-      # atlas/deploy 的测试只用 Python 标准库。
-      - name: 装 Python 3.14
-        id: python
-        if: ${{ !cancelled() }}
-        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
-        with:
-          python-version: "3.14"
-
       - name: 装 Node.js 24
         id: node
         if: ${{ !cancelled() }}
@@ -135,6 +117,87 @@ jobs:
           . "$RUNNER_TEMP/timed.sh"
           timed typecheck npm run typecheck
 
+      # 抽取器以非 0 结束时以它的退出码结束，否则与登记表比较，逐条列出不相符的，不相符时以 1 结束（用法见
+      # atlas/README.md 的 Use 一节）。
+      - name: 抽取器
+        if: ${{ !cancelled() && steps.npm.outcome == 'success' }}
+        working-directory: atlas
+        run: |
+          . "$RUNNER_TEMP/timed.sh"
+          timed extractor npm run -s ci-extract -- --rev "$GITHUB_SHA" --work "$RUNNER_TEMP/atlas-ci"
+
+      - name: 各段的秒数
+        if: ${{ always() }}
+        run: |
+          cat "$RUNNER_TEMP/timings.txt" 2>/dev/null || true
+          s=$(cat "$RUNNER_TEMP/job-start"); echo "作业到此 $(( $(date -u +%s) - s )) 秒"
+
+  vitest:
+    name: vitest ${{ matrix.shard }}/3
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 20
+    permissions:
+      contents: read
+    env:
+      PYTHONDONTWRITEBYTECODE: "1"
+    # 一片失败时其余各片照常跑完，一次运行报告全部失败（同现行的并行一步等四个都结束）。
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3]
+    steps:
+      - name: 作业开始
+        run: |
+          date -u +%s > "$RUNNER_TEMP/job-start"
+          echo "作业开始 $(date -u +%FT%TZ)；nproc $(nproc)"
+
+      - name: 检出所读的提交及其历史
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: 计时的函数
+        run: |
+          cat > "$RUNNER_TEMP/timed.sh" <<'EOF'
+          timed() {
+            local name=$1; shift
+            local t0 t1 rc=0
+            t0=$(date -u +%s)
+            echo "[$name] 开始 $(date -u -d @"$t0" +%FT%TZ)"
+            "$@" || rc=$?
+            t1=$(date -u +%s)
+            echo "[$name] 结束 $(date -u -d @"$t1" +%FT%TZ) 秒数 $((t1 - t0)) 退出码 $rc"
+            echo "$name $((t1 - t0)) $rc" >> "$RUNNER_TEMP/timings.txt"
+            return "$rc"
+          }
+          EOF
+
+      # 现行的单作业中单元测试也在装了 Python 3.14 之后运行：tests/ledger/rebuild.test.ts 以 python3 起 atlas 服务器
+      # （atlas/ledger/local-server.ts），原生模块的 node-gyp 也找 python3。这里照装，单元测试的环境与现行相同。
+      - name: 装 Python 3.14
+        id: python
+        if: ${{ !cancelled() }}
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.14"
+
+      - name: 装 Node.js 24
+        id: node
+        if: ${{ !cancelled() }}
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 24
+
+      - name: atlas/ 按锁文件安装
+        id: npm
+        if: ${{ !cancelled() && steps.node.outcome == 'success' }}
+        working-directory: atlas
+        run: |
+          . "$RUNNER_TEMP/timed.sh"
+          timed npm-ci npm ci --ignore-scripts --no-audit --no-fund
+
       # 台账代理的原生模块（atlas/native/peercred，Linux 一支为 SO_PEERCRED）：只由这一步编译，安装脚本照旧对
       # 一切包关闭；用 npm 自带的 node-gyp 与所装 Node 的头文件，不下载。单元测试要求它在。
       - name: atlas/ 的原生模块
@@ -144,14 +207,11 @@ jobs:
           . "$RUNNER_TEMP/timed.sh"
           timed native npm run -s native:build
 
-      # 抽取器在后台与单元测试的 3 片同时运行，各自的输出逐行加前缀写进日志，四个都结束后这一步才结束，任一失败
-      # 即失败。抽取器以非 0 结束时以它的退出码结束，否则与登记表比较，逐条列出不相符的，不相符时以 1 结束（用法
-      # 见 atlas/README.md 的 Use 一节）。LEDGER_NATIVE_REQUIRED：原生模块的用例不得因模块缺失而跳过；
-      # LEDGER_PEER_SUDO：以 sudo -n 用 nobody 运行客户端，核对台账代理的 socket 因 uid 拒绝它；
-      # --reporter=verbose：每个用例结束时各出一行，运行挂住时日志里能看到最后结束的是哪一例。
-      # --shard=i/3：各片含哪些文件不由 vitest 自带的分法定，由 atlas/vitest.config.ts 的 sequencer 照用时表
+      # LEDGER_NATIVE_REQUIRED：原生模块的用例不得因模块缺失而跳过；LEDGER_PEER_SUDO：以 sudo -n 用 nobody 运行
+      # 客户端，核对台账代理的 socket 因 uid 拒绝它；--reporter=verbose：每个用例结束时各出一行，运行挂住时日志里
+      # 能看到最后结束的是哪一例。--shard=i/3：各片含哪些文件由 atlas/vitest.config.ts 的 sequencer 照用时表
       # atlas/ci/test-shards.tsv 与固定的两条规则定（见 atlas/README.md 的 Unit test shards 一节）。
-      - name: 抽取器与单元测试（3 片）并行
+      - name: 单元测试（第 ${{ matrix.shard }} 片，共 3 片）
         if: ${{ !cancelled() && steps.npm.outcome == 'success' }}
         working-directory: atlas
         env:
@@ -159,22 +219,58 @@ jobs:
           LEDGER_PEER_SUDO: "1"
         run: |
           . "$RUNNER_TEMP/timed.sh"
-          t0=$(date -u +%s)
-          echo "[并行] 开始 $(date -u -d @"$t0" +%FT%TZ)"
-          ( timed extractor npm run -s ci-extract -- --rev "$GITHUB_SHA" --work "$RUNNER_TEMP/atlas-ci" 2>&1 \
-              | sed -u 's/^/[extractor] /' ) &
-          pids=("$!")
-          for i in 1 2 3; do
-            ( timed "vitest-$i/3" npx vitest run --reporter=verbose --shard="$i/3" 2>&1 \
-                | sed -u "s|^|[vitest $i/3] |" ) &
-            pids+=("$!")
-          done
-          status=0
-          for pid in "${pids[@]}"; do wait "$pid" || status=1; done
-          t1=$(date -u +%s)
-          echo "[并行] 结束 $(date -u -d @"$t1" +%FT%TZ) 秒数 $((t1 - t0)) 失败 $status"
-          echo "parallel $((t1 - t0)) $status" >> "$RUNNER_TEMP/timings.txt"
-          exit "$status"
+          timed "vitest-${{ matrix.shard }}/3" npx vitest run --reporter=verbose --shard="${{ matrix.shard }}/3"
+
+      - name: 各段的秒数
+        if: ${{ always() }}
+        run: |
+          cat "$RUNNER_TEMP/timings.txt" 2>/dev/null || true
+          s=$(cat "$RUNNER_TEMP/job-start"); echo "作业到此 $(( $(date -u +%s) - s )) 秒"
+
+  deploy:
+    name: deploy
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 20
+    permissions:
+      contents: read
+    env:
+      PYTHONDONTWRITEBYTECODE: "1"
+    steps:
+      - name: 作业开始
+        run: |
+          date -u +%s > "$RUNNER_TEMP/job-start"
+          echo "作业开始 $(date -u +%FT%TZ)；nproc $(nproc)"
+
+      - name: 检出所读的提交及其历史
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: 计时的函数
+        run: |
+          cat > "$RUNNER_TEMP/timed.sh" <<'EOF'
+          timed() {
+            local name=$1; shift
+            local t0 t1 rc=0
+            t0=$(date -u +%s)
+            echo "[$name] 开始 $(date -u -d @"$t0" +%FT%TZ)"
+            "$@" || rc=$?
+            t1=$(date -u +%s)
+            echo "[$name] 结束 $(date -u -d @"$t1" +%FT%TZ) 秒数 $((t1 - t0)) 退出码 $rc"
+            echo "$name $((t1 - t0)) $rc" >> "$RUNNER_TEMP/timings.txt"
+            return "$rc"
+          }
+          EOF
+
+      # atlas/deploy 的测试只用 Python 标准库。
+      - name: 装 Python 3.14
+        id: python
+        if: ${{ !cancelled() }}
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.14"
 
       - name: atlas/deploy 的服务器与推送程序测试
         if: ${{ !cancelled() && steps.python.outcome == 'success' }}
@@ -188,3 +284,27 @@ jobs:
         run: |
           cat "$RUNNER_TEMP/timings.txt" 2>/dev/null || true
           s=$(cat "$RUNNER_TEMP/job-start"); echo "作业到此 $(( $(date -u +%s) - s )) 秒"
+
+  # 规则集 27544034 只要求这个作业。always()：前面的作业失败或被取消时它也运行，并因此失败，不因跳过而缺席。
+  check:
+    name: check
+    needs: [extractor, vitest, deploy]
+    if: ${{ always() }}
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 20
+    permissions: {}
+    steps:
+      - name: 各作业的结果
+        env:
+          EXTRACTOR: ${{ needs.extractor.result }}
+          VITEST: ${{ needs.vitest.result }}
+          DEPLOY: ${{ needs.deploy.result }}
+        run: |
+          s=$(date -u +%s)
+          status=0
+          for pair in "extractor=$EXTRACTOR" "vitest=$VITEST" "deploy=$DEPLOY"; do
+            echo "$pair"
+            [ "${pair#*=}" = success ] || status=1
+          done
+          echo "作业到此 $(( $(date -u +%s) - s )) 秒"
+          exit "$status"
