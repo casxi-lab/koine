@@ -2,9 +2,9 @@
 # 各步的命令与环境变量照现行：
 #   - extractor：检出（fetch-depth 0）、git diff --check、装 Node、npm ci、类型检查，然后运行抽取器 ci-extract（它不载入
 #     原生模块，不编译）；
-#   - vitest：matrix 片 1–4（第 2 个提交由 3 片改为 4 片），每片检出（fetch-depth 0）、装 Python 3.14、装 Node、
-#     npm ci、原生模块，然后 npx vitest run --reporter=verbose --shard=<i>/4；
-#   - deploy：检出（fetch-depth 0）、装 Python 3.14，运行 atlas/deploy 的测试；
+#   - vitest：matrix 片 1–4（第 2 个提交由 3 片改为 4 片），每片检出（fetch-depth 1，第 3 个提交由 0 改为 1）、
+#     装 Python 3.14、装 Node、npm ci、原生模块，然后 npx vitest run --reporter=verbose --shard=<i>/4；
+#   - deploy：检出（fetch-depth 1，第 3 个提交由 0 改为 1）、装 Python 3.14，运行 atlas/deploy 的测试；
 #   - check：needs 以上全部、always()，有任一个不是 success 即失败；规则集只要求它，作业名不变。
 # 各作业照现行的 timed 打印各段秒数，最后一步打印“作业到此 n 秒”。action 按完整提交 SHA 钉住，注释写版本。
 name: check
@@ -151,11 +151,13 @@ jobs:
           date -u +%s > "$RUNNER_TEMP/job-start"
           echo "作业开始 $(date -u +%FT%TZ)；nproc $(nproc)"
 
-      - name: 检出所读的提交及其历史
+      # 只取所读的提交：单元测试读检出的工作树与 git rev-parse --show-toplevel，读历史与 origin/ledger 的用例都在
+      # 自建的临时仓库上，读真实仓库的（tests/join/real.test.ts 等）在 runner 上没有仓库、跳过。
+      - name: 检出所读的提交
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: ${{ github.sha }}
-          fetch-depth: 0
+          fetch-depth: 1
           persist-credentials: false
 
       - name: 计时的函数
@@ -241,11 +243,12 @@ jobs:
           date -u +%s > "$RUNNER_TEMP/job-start"
           echo "作业开始 $(date -u +%FT%TZ)；nproc $(nproc)"
 
-      - name: 检出所读的提交及其历史
+      # 只取所读的提交：atlas/deploy 的测试只读检出的文件，git 的用例都在自建的临时仓库上（tests/helpers.py）。
+      - name: 检出所读的提交
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: ${{ github.sha }}
-          fetch-depth: 0
+          fetch-depth: 1
           persist-credentials: false
 
       - name: 计时的函数
