@@ -26,7 +26,7 @@ reviews: [{round: 1, role: review, commit: koine@486a7742, verdict: changes, sha
     - 这一句在前一份 [计划变更](2026-12-14-prereq-plan-change.md#发现) 中记为一行（低）发现，去向是 kalyx 实例化 PR 合并后的下一份 krepi 计划变更。那一行只写在已合并的记录中、没有进发现登记，由本变更了结，不另改状态页。
     - 题中的 `:283` 是征询方所看提交上的行号，在本记录的基线上是 `koine@6d86f459:plans/krepi.md:285`。
   - 负责人 `krepi-456`（选“现在做”，推荐项；未选：等批 1 记录时一起；先不做）：只定本变更现在做，与暂停中的 `krepi/0.1/V05/T00` 批 1 无关，不登号。
-  - 负责人 `krepi-457`（待问）：照 TS-06 批准本变更。题中逐处写明“变更”表的三处（其中两处改写标明是推出的）、OD-K82、OD-K83 与“发现”一节的 KD-374。计划变更的批准照“登不登号”一条登号，记为 OD-K83。合并的批准另问，不登号。
+  - 负责人 `krepi-457`（选“批准并开 PR”，推荐项；未选：只批①④⑤⑥，不要推出的改写；先给我看改动再定）：照 TS-06 批准本变更。题中逐处写明“变更”表的三处（其中两处改写标明是推出的）、OD-K82、OD-K83 与“发现”一节的 KD-374。计划变更的批准照“登不登号”一条登号，记为 OD-K83。合并的批准另问，不登号。
   - 负责人 `krepi-454` 第 2–4 题（都是推荐项），登为 OD-K82：
     - 由来：koine 0.3 项目会话在 `koine/0.3/C00/T04` 批 3（koine#1266，迁移 krepi 的代码页）的确认清单中，把五处标为待 krepi 负责人定，分作三题：第 (4) 部分，以及第 (2) 部分的候选第 18、22、36、40 行。
     - 第 2 题：代码页“拆分的代码”中 10 行 13 处，所挂条目的相对位置写作“浮动”“待定”。这两个词照留，由 koine 在 [文档元数据](../../../docs/governance/metadata.md) 三格的文法中加上（koine 负责人另批，登在 koine）。
@@ -40,7 +40,7 @@ reviews: [{round: 1, role: review, commit: koine@486a7742, verdict: changes, sha
     - `owner-answers-krepi-451.json`（SHA-256 `8c21314061f8aa7483de9217f2883651fadb86dc9a451fc94747a35c98a2d1e0`）；
     - `owner-answers-krepi-454.json`（`ecd3881ad8b6568a4c4c7780d5fdc7c22fe4b9bbc9cb75410ea52f0c45a4d120`）；
     - `owner-answers-krepi-456.json`（`12c65259723156c87c649949cc6e411a252811fadf98fb4745a5f46ed9d540c3`）；
-    - `owner-answers-krepi-457.json`（待问）。
+    - `owner-answers-krepi-457.json`（`09b4a62fa68f4825695022ee3ad95a8f12e79e85f27130baadf415ef4afe3f11`）。
 - 基线：`koine@6d86f459`。
 
 ## 变更
