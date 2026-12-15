@@ -31,7 +31,7 @@
 | kyto/0.1/E00/T03 | BLOCKED | NOT RUN | D1–D4 勾选；[提案](../../docs/proposals/kyto-screen-clamshell.md)及补充一（ADR-0095）；PR 用 2/3；D5 等翻盖形态 ADR 合入，不在活动位；[开工](../history/kyto/2026-11-18-e00-t03-start.md)、[批 1](../history/kyto/2026-11-18-e00-t03-stop.md)、[批 2](../history/kyto/2026-12-13-e00-t03-stop.md) |
 | kyto/0.1/E00/T04 | BLOCKED | NOT RUN | D1–D4 勾选；[提案](../../docs/proposals/kyto-keyboard-clamshell.md)及补充一（ADR-0095）；PR 用 2/3；D5 等翻盖形态 ADR 合入，不在活动位；D6 含 MD-18、MD-25；[开工](../history/kyto/2026-11-18-e00-t04-start.md)、[批 1](../history/kyto/2026-11-18-e00-t04-stop.md)、[批 2](../history/kyto/2026-12-13-e00-t04-stop.md) |
 | kyto/0.1/M00/T00 | COMPLETE | PASS | D1–D6 勾选；kyto #14（main `2736a16`）；PR 3/4；[开工](../history/kyto/2026-11-15-m00-t00-start.md)、[批 1](../history/kyto/2026-11-15-m00-t00-batch1.md)、[批 2](../history/kyto/2026-11-15-m00-t00-batch2.md)、[决策](../history/kyto/2026-11-15-m00-t00-decision.md)、[关闭](../history/kyto/2026-11-15-m00-t00-close.md) |
-| kyto/0.1/M00/T01 | IN PROGRESS | NOT RUN | D1、D2 勾选；[提案](../../docs/proposals/kyto-form-landscape.md) koine#1220；PR 用 4/6；`E00/T03` 批 2 合入解除 TS-18 暂停，待 6.67″ D3 纸模（ADR-0094；与 M00/T02 并行见 OD-M13）；[批 4](../history/kyto/2026-12-12-m00-t01-batch4.md)、[批 5 停止](../history/kyto/2026-12-13-m00-t01-stop.md) |
+| kyto/0.1/M00/T01 | IN PROGRESS | NOT RUN | D1–D3 勾选；[提案](../../docs/proposals/kyto-form-landscape.md) koine#1220；PR 用 5/6；待 D4 横握形态 ADR（负责人决定，占活动位）；[批 4](../history/kyto/2026-12-12-m00-t01-batch4.md)、[批 5 停止](../history/kyto/2026-12-13-m00-t01-stop.md)、[批 6](../history/kyto/2026-12-14-m00-t01-batch6.md) |
 | kyto/0.1/M00/T02 | IN PROGRESS | NOT RUN | D1、D2 勾选；[提案](../../docs/proposals/kyto-form-clamshell.md) koine#1246；PR 用 1/3；待 D3 纸模（ADR-0095；与 M00/T01 并行见 OD-M13）；[开工](../history/kyto/2026-12-13-m00-t02-start.md)、[变更](../history/kyto/2026-12-13-m00-t02-a80-source-plan-change.md)、[批 1](../history/kyto/2026-12-13-m00-t02-batch1.md) |
 
 ## 下一步
@@ -39,7 +39,7 @@
 按 [推进队列](../../plans/kyto-0.1.md#推进队列) 投影（TS-17）；活动位是队列中前 N 个可执行条目。
 
 1. `kyto/0.1/H01/T00`（活动，未开工）：本批判据待开工记录；剩余预算 M，≤2 PR，用 0。
-2. `kyto/0.1/M00/T01`（活动，已开工）：批 6，D3；剩余预算 M，≤6 PR，用 4。
+2. `kyto/0.1/M00/T01`（活动，已开工）：D4；剩余预算 M，≤6 PR，用 5。
 3. `kyto/0.1/M00/T02`（活动，已开工）：批 2，D3；剩余预算 M，≤3 PR，用 1。
 
 ## 样件登记
