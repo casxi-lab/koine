@@ -28,7 +28,7 @@ resolves: [OD-D552]
 | `koine@3386ee6f:atlas/extractor/lib/three-cells.ts:59`、`koine@3386ee6f:atlas/shared/model.ts:1080`（注释） | 列三词 | 列五词，注 OD-D552 | 随规则页；不改代码 |
 | [0.3 阶段状态](../../projects/koine-0.3.md) | — | “已决定”加 OD-D552 | 规则推出 |
 
-不改：抽取器的代码，它从这一句的括号读词表、按“、”切开（`koine@3386ee6f:atlas/extractor/lib/three-cells.ts:81`），所以括号里只放词、说明写在括号外；部分的版本仍取它的头（这 10 行的头是落点词，不落版本），所挂条目的相对位置只作记录。测试与夹具：读词表的断言（`koine@3386ee6f:atlas/tests/gate/spec-gate.test.ts:405`）读钉在旧提交的夹具副本，不随规则页改。同节的条目表落点（段头已含落点词）与条目引用（“本版”“余部”是举例）。“不排”：拆分的代码中没有作相对位置的。krepi 的页（如 `koine@3386ee6f:plans/krepi-target-codes.md:542` 列三词）由 krepi 定。写法表 NM05 的改写本就保留相对位置，不改；发现 DD-359 所说“下一次改三格的文法与写法表时”要补的几型不在 OD-D552 所批之内。逐处的普查在项目组工件目录 `doc-governance-2026-11-17/koine-03/rel-pos/survey.md`。
+不改：抽取器的代码，它从这一句的括号读词表、按“、”切开（`koine@3386ee6f:atlas/extractor/lib/three-cells.ts:81`），所以括号里只放词、说明写在括号外；部分的版本仍取它的头（这 10 行中带这两词的部分，头也是同一个落点词，不落版本），所挂条目的相对位置只作记录。测试与夹具：读词表的断言（`koine@3386ee6f:atlas/tests/gate/spec-gate.test.ts:405`）读钉在旧提交的夹具副本，不随规则页改。同节的条目表落点（`koine@3386ee6f:docs/governance/metadata.md:843`，段头本可为落点词，即新句所指的一方）与条目引用（`koine@3386ee6f:docs/governance/metadata.md:846`，括号中的“本版”“余部”是举例，不是词表）。“不排”：拆分的代码中没有作相对位置的。krepi 的页（如 `koine@3386ee6f:plans/krepi-target-codes.md:542` 列三词）由 krepi 定。写法表 NM05 的改写本就保留相对位置，不改；发现 DD-359 所说“下一次改三格的文法与写法表时”要补的几型不在 OD-D552 所批之内。逐处的普查在项目组工件目录 `doc-governance-2026-11-17/koine-03/rel-pos/survey.md`。
 
 ## 为什么不写 ADR
 
