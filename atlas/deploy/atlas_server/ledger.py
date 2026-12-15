@@ -1,4 +1,5 @@
-"""The ledger: events in sqlite3 and their projection (koine/0.3/A05/T00 batch 1, D1 and D2).
+"""The ledger: events in PostgreSQL and their projection (koine/0.3/A05/T00 batch 1, D1 and D2; the store
+since koine/0.3/A05/T05).
 
 The server keeps the events and checks only their form (the ledger spec), the chain, `expect` and
 idempotency; it does not verify signatures or judge rules (ADR-0076 decision 4). The form is
@@ -8,24 +9,32 @@ as atlas/shared/ledger/validate.ts does. The projection is the one of
 atlas/shared/ledger/projection.ts; tests/fixtures/ledger/ holds the samples both sides must answer
 byte for byte alike (JCS, form, chain, projection).
 
-Storage: one sqlite3 file in WAL mode with synchronous=FULL, created only when asked (`init`).
-Every write goes through one writer thread; readers (the lease quote, the long poll, the state)
-read the in-memory projection under a lock, or the file through their own read-only connection.
-At start every stored event is checked for its form under the current spec and the whole chain is
-re-hashed; any mismatch stops the server with the seq. The projection is then the replay of the
-stored events, and each new event is applied to it as it is stored (the two give the same JCS
-text). An event that is stored but cannot be applied (a bug) marks the ledger broken: it answers
-503 to every later write, lease and state until a restart, which then names the event.
+Storage: the table `<schema>.events` of a PostgreSQL database in UTF8 (ADR-0098), created only when
+asked (`init`); the driver (psycopg, deploy/requirements.txt) is loaded only by a server with a ledger.
+Every write goes through one writer thread on one write connection, which holds a session-level
+advisory lock keyed by the schema's name, so a second server cannot write the same ledger; the long
+poll reads on one shared read connection; the lease quote and the state read the in-memory projection
+under a lock. A normal write commits each event on its own; a rebuild request is one transaction. At
+start every stored event is checked (JSON, its JCS form, its form under the current spec, the chain,
+each column against the body); any mismatch stops the server with the seq. The projection is then
+the replay of the stored events, and each new event is applied to it as it is stored (the two give the
+same JCS text). An event that is stored but cannot be applied (a bug) marks the ledger broken: it
+answers 503 to every later write, lease and state until a restart, which then names the event. When the
+store cannot be reached the ledger answers 503 and reconnects, at most every 5 seconds, without a
+restart; a store found behind this server after a reconnection (a failover lost answered events) breaks
+the ledger on every path.
 """
 
 import copy
 import datetime
 import hashlib
 import json
+import os
 import queue
 import re
-import sqlite3
+import sys
 import threading
+import time
 from pathlib import Path
 
 MAX_SAFE = 2 ** 53 - 1  # ADR-0078 decision 9: JCS takes integers within ±2^53 only
@@ -837,43 +846,239 @@ def lease_overlap(p, group, prefix, start, end):
     return None
 
 
-# --- the store --------------------------------------------------------------------------------
+# --- the store: PostgreSQL --------------------------------------------------------------------
 
-SCHEMA = """
-CREATE TABLE IF NOT EXISTS events (
-  seq INTEGER PRIMARY KEY,
-  id TEXT NOT NULL UNIQUE,
-  prev TEXT NOT NULL,
-  hash TEXT NOT NULL,
-  expect INTEGER NOT NULL,
-  mode TEXT NOT NULL,
-  type TEXT NOT NULL,
-  subject TEXT NOT NULL,
-  body TEXT NOT NULL
+DEFAULT_SCHEMA = "ledger"
+SCHEMA_NAME = re.compile(r"[a-z_][a-z0-9_]{0,62}")
+LOCK_SEED = 1802463598  # ASCII "koin": the advisory lock's key is hashtextextended(<schema>, LOCK_SEED)
+LOAD_BATCH = 2000
+COMMIT_WAIT = 10.0  # seconds a COMMIT may wait for the synchronous standby before it is cancelled
+RECONNECT_EVERY = 5.0  # at most one reconnection every this many seconds
+LOCK_WAIT = 2.0  # on a reconnection, how long the lock is tried again (our own old session ending)
+RETRY_AFTER = 5
+COLUMNS = ("seq", "id", "prev", "hash", "expect", "mode", "type", "subject")
+APP_WRITE, APP_READ = "atlas-ledger-write", "atlas-ledger-read"
+LOOPBACK = {"127.0.0.1", "::1", "localhost"}
+
+# Connection parameters the server sets; a connection string cannot change them.
+CONNECTION = {
+    "target_session_attrs": "read-write", "connect_timeout": "10", "client_encoding": "UTF8",
+    "keepalives": "1", "keepalives_idle": "30", "keepalives_interval": "10", "keepalives_count": "3",
+    "tcp_user_timeout": "60000",
+}
+# Set on both connections after connecting: the server side's keepalive, so a session whose client
+# vanished (and the lock it holds) ends within about a minute rather than the kernel's two hours.
+SERVER_KEEPALIVE = (("tcp_keepalives_idle", "30"), ("tcp_keepalives_interval", "10"), ("tcp_keepalives_count", "3"),
+                    ("tcp_user_timeout", "60000"))
+WRITE_SESSION = (("statement_timeout", "30s"), ("lock_timeout", "5s"), ("idle_in_transaction_session_timeout", "60s"))
+READ_SESSION = (("default_transaction_read_only", "on"), ("statement_timeout", "10s"))
+
+
+def table_ddl(schema):
+    return (f'CREATE TABLE "{schema}".events (seq bigint PRIMARY KEY CHECK (seq >= 1), id text COLLATE "C" NOT NULL UNIQUE, '
+            'prev text COLLATE "C" NOT NULL, hash text COLLATE "C" NOT NULL, expect bigint NOT NULL, '
+            'mode text COLLATE "C" NOT NULL, type text COLLATE "C" NOT NULL, subject text COLLATE "C" NOT NULL, '
+            'body text COLLATE "C" NOT NULL)')
+
+
+# The table as `table_shape` reads it: column, type, collation, nullable, default, identity; then the
+# constraints; then the sequences the table owns.
+SHAPE = (
+    "seq bigint - NO - NO", "id text C NO - NO", "prev text C NO - NO", "hash text C NO - NO",
+    "expect bigint - NO - NO", "mode text C NO - NO", "type text C NO - NO", "subject text C NO - NO",
+    "body text C NO - NO",
+    "events_id_key u UNIQUE (id)", "events_pkey p PRIMARY KEY (seq)", "events_seq_check c CHECK ((seq >= 1))",
+    "sequences 0",
 )
-"""
+
+
+def table_shape(conn, schema):
+    """The events table of `schema` as lines (SHAPE when it is the table this server writes)."""
+    lines = [" ".join(str(v) for v in r) for r in conn.execute(
+        "SELECT column_name, data_type, coalesce(collation_name, '-'), is_nullable, coalesce(column_default, '-'), is_identity "
+        "FROM information_schema.columns WHERE table_schema = %s AND table_name = 'events' ORDER BY ordinal_position",
+        (schema,)).fetchall()]
+    table = f'"{schema}".events'
+    lines += [" ".join(r) for r in conn.execute(
+        "SELECT conname::text, contype::text, pg_get_constraintdef(oid) FROM pg_constraint WHERE conrelid = %s::regclass "
+        "ORDER BY conname", (table,)).fetchall()]
+    owned = conn.execute("SELECT count(*) FROM pg_depend d JOIN pg_class c ON c.oid = d.objid AND c.relkind = 'S' "
+                         "WHERE d.refobjid = %s::regclass", (table,)).fetchone()[0]
+    return [*lines, f"sequences {owned}"]
+
+
+_pg = None
+
+
+def driver():
+    """psycopg, loaded on first use: only a server with a ledger needs it (the pusher and a server
+    without a ledger import nothing outside the standard library). Its binary implementation only."""
+    global _pg
+    if _pg is None:
+        os.environ.setdefault("PSYCOPG_IMPL", "binary")
+        try:
+            import psycopg
+        except ImportError as e:
+            raise LedgerError(f"the PostgreSQL driver is not installed (deploy/requirements.txt): {e}") from None
+        import psycopg.conninfo  # noqa: F401 (PgConfig reads connection strings with it)
+        if psycopg.pq.__impl__ != "binary":
+            raise LedgerError(f"the PostgreSQL driver runs its {psycopg.pq.__impl__} implementation, not the binary one")
+        _pg = psycopg
+    return _pg
+
+
+def store_error(e):
+    """'full' for a full disk, 'store' for another error of the store (the driver's, or the store not
+    connected), None for anything else; without loading the driver."""
+    pg = sys.modules.get("psycopg")
+    if pg is not None and isinstance(e, pg.errors.DiskFull):
+        return "full"
+    if isinstance(e, Unavailable) or (pg is not None and isinstance(e, pg.Error)):
+        return "store"
+    return None
+
+
+class Unavailable(Refused):
+    """The store is not connected (unreachable, its lock held, read-only): 503 with Retry-After."""
+
+    def __init__(self, message):
+        super().__init__(503, message)
+        self.retry_after = RETRY_AFTER
+
+
+class PgConfig:
+    """Where the ledger's database is: a libpq connection string (key=value, without a password) and the
+    password, each from a file. A host other than the loopback needs sslmode=verify-full and sslrootcert."""
+
+    def __init__(self, params, password):
+        self._params = dict(params)
+        self.password = password
+        if "password" in self._params:
+            raise LedgerError("the connection string holds a password: give it in its own file (--ledger-pg-password)")
+        hosts = [h.strip() for h in self._params.get("host", "").split(",")]
+        addrs = [a.strip() for a in self._params.get("hostaddr", "").split(",") if a.strip()]
+        local = all(h in LOOPBACK for h in hosts) and all(a in ("127.0.0.1", "::1") for a in addrs)
+        if not local and (self._params.get("sslmode") != "verify-full" or not self._params.get("sslrootcert")):
+            raise LedgerError("a host other than the loopback needs sslmode=verify-full and sslrootcert in the connection string")
+
+    @classmethod
+    def from_files(cls, conninfo_file, password_file):
+        conninfo_to_dict = driver().conninfo.conninfo_to_dict
+        try:
+            text = Path(conninfo_file).read_text(encoding="utf-8").strip()
+            password = Path(password_file).read_text(encoding="utf-8").split("\n")[0].rstrip("\r")
+        except (OSError, UnicodeDecodeError) as e:
+            raise LedgerError(f"cannot read the ledger's connection files: {type(e).__name__}") from None
+        if not password:
+            raise LedgerError(f"the password file {password_file} is empty")
+        try:
+            params = conninfo_to_dict(text)
+        except Exception as e:
+            raise LedgerError(f"the connection string in {conninfo_file} cannot be read ({type(e).__name__})") from None
+        return cls(params, password)
+
+    def with_params(self, **params):
+        return PgConfig({**self._params, **{k: str(v) for k, v in params.items()}}, self.password)
+
+    def params(self, app):
+        return {**self._params, **CONNECTION, "application_name": app}
+
+    def describe(self):
+        return " ".join(f"{k}={self._params[k]}" for k in ("host", "dbname", "user") if k in self._params)
+
+
+class _CommitWatch:
+    """One thread that cancels a COMMIT still waiting after its time (cancel_safe): arm before the
+    COMMIT, disarm when it returns. Disarming and the cancel exclude each other, so no cancel is sent
+    after disarm() returns."""
+
+    def __init__(self):
+        self._c = threading.Condition()
+        self._conn = None
+        self._deadline = None
+        self._fired = False
+        self._closed = False
+        threading.Thread(target=self._run, name="ledger-commit-watch", daemon=True).start()
+
+    def arm(self, conn, seconds):
+        with self._c:
+            self._conn, self._deadline, self._fired = conn, time.monotonic() + seconds, False
+            self._c.notify_all()
+
+    def disarm(self):
+        """Whether the cancel was sent."""
+        with self._c:
+            self._conn = self._deadline = None
+            return self._fired
+
+    def close(self):
+        with self._c:
+            self._closed = True
+            self._c.notify_all()
+
+    def _run(self):
+        with self._c:
+            while not self._closed:
+                if self._deadline is None:
+                    self._c.wait()
+                    continue
+                left = self._deadline - time.monotonic()
+                if left > 0:
+                    self._c.wait(left)
+                    continue
+                self._fired, conn, self._deadline = True, self._conn, None
+                try:
+                    conn.cancel_safe(timeout=5.0)
+                except Exception:  # the connection is gone too: the COMMIT then fails, an unknown outcome as well
+                    pass
 
 
 class Ledger:
-    """The events of one sqlite3 file and their projection; every write on one writer thread.
+    """The events of one PostgreSQL schema (`<schema>.events`) and their projection; every write on one
+    writer thread over one write connection, which holds the advisory lock that keeps a second server out.
 
-    `init`: create the file when it does not exist (otherwise a missing file is an error, so an
-    unmounted volume does not start a new chain). `waiter(cond, predicate, timeout)` waits for a long
-    poll (default: cond.wait_for); `wait_hook` is called when a poll starts to wait. Both for tests.
+    `config`: a PgConfig. `init`: create the schema and the table when they do not exist (only when the
+    database answers). `wait_hook`, `waiter`: a long poll's start and wait (tests). `log`: one line per
+    call. `commit_wait`, `reconnect_every`, `lock_wait`: seconds (tests give less). `faults`: name ->
+    callable(conn, seq), run at the points `insert` (after each INSERT) and `commit` (just before COMMIT),
+    for tests. `on_fatal(error)`: called when a ledger first reached after the start fails its checks.
     """
 
-    def __init__(self, path, spec, init=False, wait_hook=None, waiter=None):
-        self.path = Path(path)
+    def __init__(self, config, spec, schema=DEFAULT_SCHEMA, init=False, wait_hook=None, waiter=None, log=None,
+                 commit_wait=COMMIT_WAIT, reconnect_every=RECONNECT_EVERY, lock_wait=LOCK_WAIT, faults=None, on_fatal=None):
+        if not isinstance(schema, str) or not SCHEMA_NAME.fullmatch(schema):
+            raise LedgerError(f"the ledger schema {schema!r} is not a lower-case name of letters, digits and _")
+        self.config = config
         self.spec = spec
+        self.schema = schema
         self.init = init
         self.wait_hook = wait_hook
         self.waiter = waiter or (lambda cond, predicate, timeout: cond.wait_for(predicate, timeout))
+        self.log = log or _log
+        self.commit_wait = commit_wait
+        self.reconnect_every = reconnect_every
+        self.lock_wait = lock_wait
+        self.faults = faults or {}
+        self.on_fatal = on_fatal
+        self.fatal = None
+        self.where = f"the ledger {config.params(APP_WRITE).get('dbname', '-')}.{schema}"
+        self._t = f'"{schema}".events'
         self._cond = threading.Condition()
         self._jobs = queue.Queue()
         self._projection = empty_projection()
         self._head = (0, spec.zero_hash)
         self._closed = False
         self._broken = None
+        self._broken_reads = False
+        self._loaded = False
+        self._stale = False
+        self._wconn = None
+        self._connected = False
+        self._last_try = None
+        self._rconn = None
+        self._read_lock = threading.Lock()
+        self._watch = _CommitWatch()
+        self._started = False
         self._ready = threading.Event()
         self._error = None
         self._writer = threading.Thread(target=self._run, name="ledger-writer", daemon=True)
@@ -881,77 +1086,257 @@ class Ledger:
         self._ready.wait()
         if self._error is not None:
             self._writer.join()
+            self._watch.close()
             raise self._error
 
     @property
     def writer_ident(self):
         return self._writer.ident
 
+    @property
+    def connected(self):
+        return self._connected
+
     # writer thread
 
     def _run(self):
-        conn = None
         try:
-            if not self.init and str(self.path) != ":memory:" and not self.path.exists():
-                raise LedgerError(f"the ledger {self.path} does not exist; pass --ledger-init to create it")
-            conn = sqlite3.connect(self.path, isolation_level=None, check_same_thread=True)
-            # A ledger is a file that holds the events table: an empty file, or a database without the
-            # table, is a new ledger, created only when asked (read before anything is written).
-            has_table = conn.execute("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'events'").fetchone()
-            if has_table is None and not self.init:
-                raise LedgerError(f"the ledger {self.path} holds no events table; pass --ledger-init to create it")
-            mode = conn.execute("PRAGMA journal_mode=WAL").fetchone()[0]
-            if str(mode).lower() != "wal":
-                raise LedgerError(f"the ledger {self.path} cannot use WAL (journal mode {mode})")
-            conn.execute("PRAGMA synchronous=FULL")
-            conn.execute(SCHEMA)
-            self._load(conn)
-        except Exception as e:  # anything at start stops the server with a reason, never a hang
-            self._error = e if isinstance(e, LedgerError) else LedgerError(f"cannot open the ledger {self.path}: {e}")
-            if conn is not None:
-                conn.close()
-            return
-        finally:
+            self._ensure(force=True)
+        except Unavailable as e:
+            self.log(f"ledger store unreachable at start: {e}; the ledger answers 503 until it is reached")
+        except Exception as e:  # anything else at start stops the server with a reason, never a hang
+            self._error = e if isinstance(e, LedgerError) else LedgerError(f"cannot open {self.where}: {type(e).__name__}")
+            self._drop()
             self._ready.set()
+            return
+        self._started = True
+        self._ready.set()
         while True:
             job = self._jobs.get()
             if job is None:
                 break
             fn, args, done, box = job
             try:
-                box["result"] = fn(conn, *args)
+                box["result"] = fn(self._wconn, *args)
             except BaseException as e:  # handed back to the caller
                 box["error"] = e
             done.set()
-        conn.close()
+        self._drop()
+
+    def _ensure(self, force=False):
+        """The write connection, connected, checked and caught up (writer thread); Unavailable when the store
+        cannot be reached now (at most one try every reconnect_every seconds unless forced)."""
+        if self._connected:
+            return self._wconn
+        now = time.monotonic()
+        if not force and self._last_try is not None and now - self._last_try < self.reconnect_every:
+            raise Unavailable("the ledger store is not connected; it is tried again shortly")
+        self._last_try = now
+        try:
+            self._open()
+        except LedgerError as e:
+            if not self._started:
+                raise
+            if not self._loaded:
+                # First reached after the start and not a ledger this server can serve: stop, as at the start.
+                self.fatal = e
+                self._break(str(e), reads=True)
+                self.log(f"ledger stops: {e}")
+                if self.on_fatal:
+                    self.on_fatal(e)
+            else:
+                self._break(str(e), reads=True)
+            raise Refused(503, f"the ledger is broken: {self._broken}; restart the server") from None
+        return self._wconn
+
+    def _open(self):
+        pg = driver()
+        try:
+            conn = pg.connect(**self.config.params(APP_WRITE), password=self.config.password, autocommit=True)
+        except pg.Error as e:
+            raise Unavailable(f"the ledger store does not answer ({type(e).__name__})") from None
+        try:
+            _session(conn, WRITE_SESSION)
+            self._check_encoding(conn)
+            if not self._take_lock(conn, 0 if not self._started else self.lock_wait):
+                if not self._started:
+                    raise LedgerError(f"another server holds the lock of {self.where}; stop it first")
+                raise Unavailable("another session holds the ledger's lock")
+            self._prepare(conn)
+            if not self._loaded or self._stale:
+                self._load(conn)
+            else:
+                self._sync(conn)
+        except BaseException as e:
+            _close(conn)
+            if isinstance(e, pg.OperationalError):
+                raise Unavailable(f"the ledger store failed while connecting ({type(e).__name__})") from None
+            if isinstance(e, pg.Error):
+                raise LedgerError(f"cannot open {self.where}: {type(e).__name__}: {_primary(e)}") from None
+            raise
+        self._wconn = conn
+        self._connected = True
+        if self._started:
+            self.log(f"ledger store connected again, seq {self._head[0]}")
+
+    def _check_encoding(self, conn):
+        client = conn.execute("SHOW client_encoding").fetchone()[0]
+        server = conn.execute("SHOW server_encoding").fetchone()[0]
+        database = conn.execute("SELECT pg_encoding_to_char(encoding) FROM pg_database WHERE datname = current_database()").fetchone()[0]
+        if (client, server, database) != ("UTF8", "UTF8", "UTF8"):
+            raise LedgerError(f"{self.where} is not in UTF8 (database {database}, server {server}, client {client})")
+
+    def _take_lock(self, conn, wait):
+        deadline = time.monotonic() + wait
+        while True:
+            if conn.execute("SELECT pg_try_advisory_lock(hashtextextended(%s, %s))", (self.schema, LOCK_SEED)).fetchone()[0]:
+                return True
+            if time.monotonic() >= deadline:
+                return False
+            time.sleep(0.1)
+
+    def _prepare(self, conn):
+        """The schema and its table: created with --ledger-init when missing (one transaction), else
+        refused; an existing table must have the shape this server writes."""
+        has_schema = conn.execute("SELECT 1 FROM pg_namespace WHERE nspname = %s", (self.schema,)).fetchone() is not None
+        has_table = has_schema and conn.execute("SELECT to_regclass(%s)", (self._t,)).fetchone()[0] is not None
+        if not has_table:
+            if not self.init:
+                what = "has no schema " + self.schema if not has_schema else "holds no events table"
+                raise LedgerError(f"{self.where} {what}; pass --ledger-init to create it")
+            conn.execute("BEGIN")
+            try:
+                if not has_schema:
+                    conn.execute(f'CREATE SCHEMA "{self.schema}"')
+                conn.execute(table_ddl(self.schema))
+                conn.execute("COMMIT")
+            except BaseException:
+                _rollback(conn)
+                raise
+        shape = table_shape(conn, self.schema)
+        if tuple(shape) != SHAPE:
+            first = next((f"{a!r} where {b!r} is expected" for a, b in zip(shape, SHAPE) if a != b), "a different number of lines")
+            raise LedgerError(f"{self.where}: the events table has another shape ({first})")
+
+    def _check_row(self, row, seq_expected, prev):
+        """The stored event of one row (seq, id, prev, hash, expect, mode, type, subject, body), checked: JSON,
+        its JCS form, its form under the current spec, the seq after the last, prev, hash, and each column the
+        same as the body's field. Returns the event."""
+        seq, body = row[0], row[8]
+        where = f"{self.where} at seq {seq}"
+        try:
+            ev = parse_json(body)
+        except ValueError as e:
+            raise LedgerError(f"{where}: the stored body is not JSON ({e})") from None
+        try:
+            canonical = jcs(ev) == body
+        except JcsError:
+            canonical = False
+        if not canonical:
+            raise LedgerError(f"{where}: the stored body is not in its JCS form")
+        refusal = validate_event(self.spec, ev, chain=True)
+        if refusal:
+            raise LedgerError(f"{where}: the stored event does not fit the ledger spec: {refusal[1]}")
+        if seq != seq_expected or ev["seq"] != seq:
+            raise LedgerError(f"{self.where} skips to seq {seq}")
+        if row[2] != prev or ev["prev"] != prev:
+            raise LedgerError(f"{where}: the chain breaks (prev)")
+        if row[3] != ev["hash"] or event_hash(ev) != row[3]:
+            raise LedgerError(f"{where}: the chain breaks (hash)")
+        for name, value in zip(COLUMNS, row[:8]):
+            if ev.get(name) != value:
+                raise LedgerError(f"{where}: the column {name} differs from the body")
+        return ev
 
     def _load(self, conn):
+        """Read every stored event in seq order through a server-side cursor, check each and replay the
+        projection; the head and projection are replaced only when all is well."""
         prev, events = self.spec.zero_hash, []
-        for seq, prev_col, hash_col, body in conn.execute("SELECT seq, prev, hash, body FROM events ORDER BY seq"):
-            where = f"the ledger {self.path} at seq {seq}"
-            try:
-                ev = parse_json(body)
-            except ValueError as e:
-                raise LedgerError(f"{where}: the stored body is not JSON ({e})") from None
-            refusal = validate_event(self.spec, ev, chain=True)
-            if refusal:
-                raise LedgerError(f"{where}: the stored event does not fit the ledger spec: {refusal[1]}")
-            if seq != len(events) + 1 or ev["seq"] != seq:
-                raise LedgerError(f"the ledger {self.path} skips to seq {seq}")
-            if prev_col != prev or ev["prev"] != prev:
-                raise LedgerError(f"{where}: the chain breaks (prev)")
-            if hash_col != ev["hash"] or event_hash(ev) != hash_col:
-                raise LedgerError(f"{where}: the chain breaks (hash)")
-            prev = hash_col
-            events.append(ev)
+        conn.execute("BEGIN ISOLATION LEVEL REPEATABLE READ READ ONLY")
+        try:
+            with conn.cursor(name="ledger_load") as cur:
+                cur.itersize = LOAD_BATCH
+                cur.execute(f"SELECT seq, id, prev, hash, expect, mode, type, subject, body FROM {self._t} ORDER BY seq")
+                for row in cur:
+                    ev = self._check_row(row, len(events) + 1, prev)
+                    prev = ev["hash"]
+                    events.append(ev)
+            conn.execute("COMMIT")
+        except BaseException:
+            _rollback(conn)
+            raise
         p = empty_projection()
         for ev in events:
             try:
                 apply_event(self.spec, p, ev)
             except Exception as e:
-                raise LedgerError(f"the ledger {self.path} at seq {ev['seq']}: the projection fails ({type(e).__name__})") from None
-        self._projection = p
-        self._head = (len(events), prev)
+                raise LedgerError(f"{self.where} at seq {ev['seq']}: the projection fails ({type(e).__name__})") from None
+        with self._cond:
+            self._projection = p
+            self._head = (len(events), prev)
+            self._loaded = True
+            self._stale = False
+            self._cond.notify_all()
+
+    def _sync(self, conn):
+        """After a reconnection: the store's head against the server's. Behind (a failover lost answered
+        events) or another hash at the same seq breaks the ledger; ahead (a commit whose answer was lost) is
+        read, checked and applied."""
+        row = conn.execute(f"SELECT seq, hash FROM {self._t} ORDER BY seq DESC LIMIT 1").fetchone()
+        seq, hash_ = row if row else (0, self.spec.zero_hash)
+        mine = self._head
+        if seq < mine[0] or (seq == mine[0] and hash_ != mine[1]):
+            self._break(f"the store's head is seq {seq} and this server's seq {mine[0]} (answered events are missing "
+                        "from the store)", reads=True)
+            raise Refused(503, f"the ledger is broken: {self._broken}; restart the server")
+        if seq == mine[0]:
+            return
+        rows = conn.execute(f"SELECT seq, id, prev, hash, expect, mode, type, subject, body FROM {self._t} "
+                            "WHERE seq > %s ORDER BY seq", (mine[0],)).fetchall()
+        prev, events = mine[1], []
+        for row in rows:
+            ev = self._check_row(row, mine[0] + len(events) + 1, prev)
+            prev = ev["hash"]
+            events.append(ev)
+        with self._cond:
+            for ev in events:
+                self._apply(ev)
+            self._cond.notify_all()
+        self.log(f"ledger read seq {mine[0] + 1}–{seq} from the store after a reconnection")
+
+    def _apply(self, stored):
+        """Apply a stored event to the head and the projection (under _cond)."""
+        self._head = (stored["seq"], stored["hash"])
+        try:
+            apply_event(self.spec, self._projection, stored)
+        except Exception as e:
+            self._break(f"seq {stored['seq']} is stored but its projection failed ({type(e).__name__})")
+            raise Refused(503, f"the ledger is broken: {self._broken}; restart the server") from None
+
+    def _break(self, why, reads=False):
+        if not self._broken:
+            self._broken = why
+        self._broken_reads = self._broken_reads or reads
+
+    def _drop(self):
+        """Close the write connection (its session's lock goes with it) and mark the store not connected."""
+        conn, self._wconn, self._connected = self._wconn, None, False
+        if conn is not None:
+            _close(conn)
+
+    def _failed(self, conn, e):
+        """After a statement failed: roll back what is open; drop the connection when it is gone or the error
+        is a lost connection or a write to a read-only database (a demoted primary); re-raise."""
+        pg = driver()
+        _rollback(conn)
+        if conn.closed or conn.broken or isinstance(e, (pg.OperationalError, pg.errors.ReadOnlySqlTransaction)):
+            self.log(f"ledger store error {type(e).__name__}; the connection is dropped")
+            self._drop()
+
+    def _fault(self, name, conn, seq):
+        f = self.faults.get(name)
+        if f:
+            f(conn, seq)
 
     def _call(self, fn, *args):
         done, box = threading.Event(), {}
@@ -961,23 +1346,18 @@ class Ledger:
             raise box["error"]
         return box["result"]
 
-    def _pragmas(self, conn):
-        return {"journal_mode": conn.execute("PRAGMA journal_mode").fetchone()[0],
-                "synchronous": conn.execute("PRAGMA synchronous").fetchone()[0],
-                "columns": [r[1] for r in conn.execute("PRAGMA table_info(events)")],
-                "unique": sorted(r[1] for r in conn.execute("PRAGMA index_list(events)") if r[2])}
-
-    def _store_one(self, conn, ev, chain):
+    def _checked(self, conn, ev, chain):
+        """The event as it would be stored next (stored, text), or a duplicate's answer; Refused otherwise."""
         refusal = validate_event(self.spec, ev, chain)
         if refusal:
             raise Refused(*refusal)
         keys = self.spec.chain_keys
         body = {k: v for k, v in ev.items() if k not in keys}
-        row = conn.execute("SELECT seq, hash, body FROM events WHERE id = ?", (ev["id"],)).fetchone()
+        row = conn.execute(f"SELECT seq, hash, body FROM {self._t} WHERE id = %s", (ev["id"],)).fetchone()
         if row is not None:
             stored = parse_json(row[2])
             if jcs({k: v for k, v in stored.items() if k not in keys}) == jcs(body):
-                return {"status": 200, "seq": row[0], "hash": row[1], "duplicate": True}
+                return {"status": 200, "seq": row[0], "hash": row[1], "duplicate": True}, None
             raise Refused(409, f"id {ev['id']} is already the id of seq {row[0]} with other content")
         p = self._projection
         group = group_of_event(self.spec, ev, p["groups"]["main"])
@@ -1000,62 +1380,187 @@ class Ledger:
         stored["hash"] = event_hash(stored)
         if chain and (ev["seq"] != seq or ev["prev"] != prev or ev["hash"] != stored["hash"]):
             raise Refused(409, f"the chain breaks: expected seq {seq} after {prev[:12]}…, got seq {ev['seq']}")
-        text = jcs(stored)
-        conn.execute("BEGIN IMMEDIATE")
+        return stored, jcs(stored)
+
+    def _insert(self, conn, stored, text):
+        conn.execute(f"INSERT INTO {self._t} (seq, id, prev, hash, expect, mode, type, subject, body) "
+                     "VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s)",
+                     (stored["seq"], stored["id"], stored["prev"], stored["hash"], stored["expect"], stored["mode"],
+                      stored["type"], stored["subject"], text))
+        self._fault("insert", conn, stored["seq"])
+
+    def _commit(self, conn, seq):
+        """COMMIT, cancelled after commit_wait seconds of waiting (for the synchronous standby). True when it
+        returned in time; False when its outcome is unknown (cancelled, or the connection lost)."""
+        self._fault("commit", conn, seq)
+        self._watch.arm(conn, self.commit_wait)
         try:
-            conn.execute("INSERT INTO events (seq, id, prev, hash, expect, mode, type, subject, body) "
-                         "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
-                         (seq, ev["id"], prev, stored["hash"], ev["expect"], ev["mode"], ev["type"], ev["subject"], text))
             conn.execute("COMMIT")
-        except BaseException:
-            if conn.in_transaction:  # sqlite has already rolled back after SQLITE_FULL and some others
-                conn.execute("ROLLBACK")
+        except driver().Error:
+            self._watch.disarm()
+            return False
+        return not self._watch.disarm()
+
+    def _store_one(self, conn, ev, chain):
+        """One event: in a transaction of its own (normal mode), or inside the rebuild request's (chain)."""
+        checked, text = self._checked(conn, ev, chain)
+        if text is None:
+            return checked
+        stored = checked
+        if chain:  # inside the request's transaction: insert, then act on the head and projection in place
+            self._insert(conn, stored, text)
+            self._apply(stored)
+            return {"status": 201, "seq": stored["seq"], "hash": stored["hash"]}
+        conn.execute("BEGIN")
+        try:
+            self._insert(conn, stored, text)
+        except BaseException as e:
+            self._failed(conn, e)
             raise
+        if not self._commit(conn, stored["seq"]):
+            return self._unconfirmed(stored)
         with self._cond:
-            self._head = (seq, stored["hash"])
             try:
-                apply_event(self.spec, self._projection, stored)
-            except Exception as e:
-                self._broken = f"seq {seq} is stored but its projection failed ({type(e).__name__})"
-                raise Refused(503, f"the ledger is broken: {self._broken}; restart the server") from None
+                self._apply(stored)
             finally:
                 self._cond.notify_all()
-        return {"status": 201, "seq": seq, "hash": stored["hash"]}
+        return {"status": 201, "seq": stored["seq"], "hash": stored["hash"]}
+
+    def _unconfirmed(self, stored):
+        """A COMMIT whose outcome is unknown: never sent again; the store is read (on this connection when it
+        still answers, else on a new one) and the event is answered as stored when it is there."""
+        conn = self._wconn
+        if conn is None or conn.closed or conn.broken:
+            self._drop()
+            conn = self._ensure(force=True)  # catches up with the store, the event included when it is there
+        else:
+            try:
+                self._sync(conn)
+            except driver().Error as e:
+                self._failed(conn, e)
+                raise
+        row = conn.execute(f"SELECT seq, hash FROM {self._t} WHERE id = %s", (stored["id"],)).fetchone()
+        if row is None:
+            raise Refused(503, f"the commit of seq {stored['seq']} is unconfirmed and the event is not in the store: send it again")
+        self.log(f"ledger commit unconfirmed seq {row[0]}: found in the store")
+        return {"status": 201, "seq": row[0], "hash": row[1]}
 
     def _submit(self, conn, events, chain):
+        if self._broken:
+            raise Refused(503, f"the ledger is broken: {self._broken}; restart the server")
+        conn = self._ensure()
+        return self._rebuild(conn, events) if chain else self._normal(conn, events)
+
+    def _normal(self, conn, events):
         results = []
         for i, ev in enumerate(events):
             ident = ev.get("id") if isinstance(ev, dict) else None
             if self._broken:
                 raise Refused(503, f"the ledger is broken: {self._broken}; restart the server")
             try:
-                results.append({"index": i, "id": ident, **self._store_one(conn, ev, chain)})
+                results.append({"index": i, "id": ident, **self._store_one(conn, ev, False)})
             except Refused as e:
                 results.append({"index": i, "id": ident, "status": e.status, "error": str(e)})
-                for j in range(i + 1, len(events)):
-                    later = events[j]
-                    results.append({"index": j, "id": later.get("id") if isinstance(later, dict) else None,
-                                    "skipped": True})
+                results += [{"index": j, "id": later.get("id") if isinstance(later, dict) else None, "skipped": True}
+                            for j, later in enumerate(events[i + 1:], i + 1)]
                 return e.status, results
+            except driver().Error as e:
+                if self._wconn is conn:
+                    self._failed(conn, e)
+                raise
+            conn = self._wconn if self._wconn is not None else conn
+        return 200, results
+
+    def _rebuild(self, conn, events):
+        """A rebuild request in one transaction: the writer holds _cond throughout, each event is checked
+        against the head and projection the previous one left (applied in place), and nothing is visible
+        before the COMMIT; a refusal or an error rolls back and reloads the head and projection from the store."""
+        pg = driver()
+        with self._cond:
+            results, before = [], self._head
+            try:
+                conn.execute("BEGIN")
+                for i, ev in enumerate(events):
+                    ident = ev.get("id") if isinstance(ev, dict) else None
+                    try:
+                        results.append({"index": i, "id": ident, **self._store_one(conn, ev, True)})
+                    except Refused as e:
+                        self._undo(conn, before)
+                        why = f"rolled back: the request's event {i} (seq {ev.get('seq') if isinstance(ev, dict) else '-'}) " \
+                              f"was refused: {e}"
+                        for r in results:
+                            for k in ("seq", "hash", "duplicate"):
+                                r.pop(k, None)
+                            r.update(status=e.status, rolledBack=True, error=why)
+                        results.append({"index": i, "id": ident, "status": e.status, "error": str(e)})
+                        results += [{"index": j, "id": later.get("id") if isinstance(later, dict) else None, "skipped": True}
+                                    for j, later in enumerate(events[i + 1:], i + 1)]
+                        return e.status, results
+            except pg.Error as e:
+                self._undo(conn, before, e)
+                raise
+            if not self._commit(conn, self._head[0]):
+                return self._rebuild_unconfirmed(results, before)
+            self._cond.notify_all()
+            return 200, results
+
+    def _undo(self, conn, before, error=None):
+        """Roll the rebuild request back and reload the head and projection from the store; when the
+        connection is lost (or the error drops it), the memory is marked stale, to be reloaded at the next
+        connection, and the head shown is the one before the request."""
+        pg = driver()
+        try:
+            conn.execute("ROLLBACK")
+            if isinstance(error, (pg.OperationalError, pg.errors.ReadOnlySqlTransaction)):
+                raise error
+            self._load(conn)
+        except pg.Error as e:
+            self.log(f"ledger store error {type(e).__name__}; the connection is dropped")
+            self._stale, self._head = True, before
+            self._drop()
+
+    def _rebuild_unconfirmed(self, results, before):
+        """A rebuild request whose COMMIT has an unknown outcome: the store is read again (reloaded) and the
+        request is answered by whether the last event it inserted is there (it is one transaction)."""
+        inserted = [r for r in results if r.get("status") == 201]
+        self._stale, self._head = True, before
+        conn = self._wconn
+        if conn is None or conn.closed or conn.broken:
+            self._drop()
+            conn = self._ensure(force=True)
+        else:
+            try:
+                self._load(conn)
+            except driver().Error as e:
+                self._failed(conn, e)
+                raise
+        if not inserted:
+            return 200, results
+        found = conn.execute(f"SELECT seq FROM {self._t} WHERE id = %s", (inserted[-1]["id"],)).fetchone()
+        if found is None:
+            raise Refused(503, "the commit of the rebuild request is unconfirmed and its events are not in the store: send it again")
+        self.log(f"ledger commit unconfirmed seq {found[0]}: found in the store")
+        self._cond.notify_all()
         return 200, results
 
     # callers
 
-    def _usable(self):
-        if self._broken:
+    def _usable(self, reads=False):
+        if self._broken and (self._broken_reads or not reads):
             raise Refused(503, f"the ledger is broken: {self._broken}; restart the server")
+        if not self._connected:
+            self._call(lambda conn: self._ensure())
+            self._usable(reads)
 
     def submit(self, events, chain=False):
         """Store events in order; stops at the first refusal (the rest are marked skipped). Returns (status, results)."""
-        self._usable()
+        if self._broken:
+            raise Refused(503, f"the ledger is broken: {self._broken}; restart the server")
         if not isinstance(events, list) or not events:
             raise Refused(400, "events is a non-empty list")
         if len(events) > self.spec.limits["batchEvents"]:
             raise Refused(413, f"more than {self.spec.limits['batchEvents']} events in one request")
         return self._call(self._submit, events, chain)
-
-    def pragmas(self):
-        return self._call(self._pragmas)
 
     def quote(self, prefix, mode):
         self._usable()
@@ -1082,16 +1587,40 @@ class Ledger:
         with self._cond:
             return jcs(self._projection)
 
+    def _read_connection(self):
+        pg = driver()
+        if self._rconn is None or self._rconn.closed or self._rconn.broken:
+            self._rconn = None
+            conn = pg.connect(**self.config.params(APP_READ), password=self.config.password, autocommit=True)
+            try:
+                _session(conn, READ_SESSION)
+            except BaseException:
+                _close(conn)
+                raise
+            self._rconn = conn
+        return self._rconn
+
     def events_after(self, after, limit=WAIT_LIMIT):
-        conn = sqlite3.connect(self.path.resolve().as_uri() + "?mode=ro", uri=True)
-        try:
-            rows = conn.execute("SELECT body FROM events WHERE seq > ? ORDER BY seq LIMIT ?", (after, limit)).fetchall()
-        finally:
-            conn.close()
+        """The stored events after seq `after`, on the one read connection (serialized); a connection that
+        fails is dropped and the read tried once more on a new one."""
+        pg = driver()
+        with self._read_lock:
+            for attempt in (1, 2):
+                try:
+                    rows = self._read_connection().execute(
+                        f"SELECT body FROM {self._t} WHERE seq > %s ORDER BY seq LIMIT %s", (after, limit)).fetchall()
+                    break
+                except pg.Error:
+                    if self._rconn is not None:
+                        _close(self._rconn)
+                        self._rconn = None
+                    if attempt == 2:
+                        raise
         return [parse_json(r[0]) for r in rows]
 
     def wait(self, after, timeout, limit=WAIT_LIMIT):
         """Events after seq `after`; when there are none, wait up to `timeout` seconds for one."""
+        self._usable(reads=True)
         with self._cond:
             if self._head[0] <= after and timeout > 0 and not self._closed:
                 if self.wait_hook:
@@ -1106,3 +1635,38 @@ class Ledger:
             self._cond.notify_all()
         self._jobs.put(None)
         self._writer.join()
+        self._watch.close()
+        with self._read_lock:
+            if self._rconn is not None:
+                _close(self._rconn)
+                self._rconn = None
+
+
+def _session(conn, settings):
+    for name, value in (*settings, *SERVER_KEEPALIVE):
+        conn.execute(f"SET {name} = '{value}'")
+
+
+def _rollback(conn):
+    """ROLLBACK when a transaction is open and the connection still answers; never raises."""
+    try:
+        if not conn.closed and not conn.broken and conn.info.transaction_status != 0:  # 0: idle
+            conn.execute("ROLLBACK")
+    except Exception:
+        pass
+
+
+def _close(conn):
+    try:
+        conn.close()
+    except Exception:
+        pass
+
+
+def _primary(e):
+    diag = getattr(e, "diag", None)
+    return (diag.message_primary if diag is not None else None) or "-"
+
+
+def _log(message):
+    print(f"{time.strftime('%Y-%m-%dT%H:%M:%SZ', time.gmtime())} {message}", file=sys.stderr, flush=True)
