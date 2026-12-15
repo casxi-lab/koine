@@ -25,7 +25,7 @@
 | kyto/0.1/H00/T03 | COMPLETE | PASS | D1–D6 勾选；kyto #17（main `855423c`）、ktema #4（main `26b29a1`），实机运行 6 次的收据在 ktema；PR 用 2/3；[开工](../history/kyto/2026-11-21-h00-t03-start.md)、[批 1](../history/kyto/2026-11-21-h00-t03-batch1.md)、[批 2](../history/kyto/2026-11-21-h00-t03-batch2.md)、[关闭](../history/kyto/2026-11-21-h00-t03-close.md) |
 | kyto/0.1/H01/T00 | PLANNED | NOT RUN | 未开工；注入器与采集设备的比较与选型（两种板型通用）；验收依赖 `kyto/0.1/H00/T00`；设备采购由选型 ADR 写明是否授权 |
 | kyto/0.1/H01/T01 | PLANNED | NOT RUN | 未开工；注入与采集的设备抽象与模拟设备（A0）；验收依赖 `kyto/0.1/H01/T00` |
-| kyto/0.1/E00/T00 | IN PROGRESS | NOT RUN | D1–D4 勾选；[提案](../../docs/proposals/kyto-screen-landscape.md)及三份补充；PR 用 4/5；ADR-0097 解除阻塞，待 D5 选型 ADR；[开工](../history/kyto/2026-11-14-e00-t00-start.md)、[批 3](../history/kyto/2026-12-02-e00-t00-stop.md)、[批 4](../history/kyto/2026-12-12-e00-t00-stop.md) |
+| kyto/0.1/E00/T00 | IN PROGRESS | NOT RUN | D1–D5 勾选（[ADR-0099](../../docs/decisions/0099-kyto-landscape-screen-decision.md) 选定 DXQ667003-V0，授权 2 块）；PR 用 4/5，余 1 留 D6；[开工](../history/kyto/2026-11-14-e00-t00-start.md)、[批 4](../history/kyto/2026-12-12-e00-t00-stop.md)、[批 5 决策](../history/kyto/2026-12-15-e00-t00-decision.md) |
 | kyto/0.1/E00/T01 | IN PROGRESS | NOT RUN | D1–D4 勾选；[提案](../../docs/proposals/kyto-keyboard-landscape.md)及其补充；PR 用 2/3；ADR-0097 解除阻塞，待 D5 选型 ADR；[开工](../history/kyto/2026-11-14-e00-t01-start.md)、[停止](../history/kyto/2026-11-15-e00-t01-stop.md)、[批 2](../history/kyto/2026-12-10-e00-t01-stop.md) |
 | kyto/0.1/E00/T02 | BLOCKED | NOT RUN | D1–D4 勾选；[提案](../../docs/proposals/kyto-power.md)；PR 用 2/4；D5 等两族形态 ADR 合入，不在活动位；[开工](../history/kyto/2026-11-15-e00-t02-start.md)、[批 1](../history/kyto/2026-11-15-e00-t02-stop.md)、[计划变更](../history/kyto/2026-11-19-e00-t02-pouch-plan-change.md)、[批 2](../history/kyto/2026-11-22-e00-t02-stop.md) |
 | kyto/0.1/E00/T03 | BLOCKED | NOT RUN | D1–D4 勾选；[提案](../../docs/proposals/kyto-screen-clamshell.md)及补充一（ADR-0095）；PR 用 2/3；D5 等翻盖形态 ADR 合入，不在活动位；[开工](../history/kyto/2026-11-18-e00-t03-start.md)、[批 1](../history/kyto/2026-11-18-e00-t03-stop.md)、[批 2](../history/kyto/2026-12-13-e00-t03-stop.md) |
@@ -38,7 +38,7 @@
 
 按 [推进队列](../../plans/kyto-0.1.md#推进队列) 投影（TS-17）；活动位是队列中前 N 个可执行条目。
 
-1. `kyto/0.1/E00/T00`（活动，已开工）：D5；剩余预算 M，≤5 PR，用 4。
+1. `kyto/0.1/E00/T00`（活动，已开工）：D6；剩余预算 M，≤5 PR，用 4。
 2. `kyto/0.1/E00/T01`（活动，已开工）：D5；剩余预算 M，≤3 PR，用 2。
 3. `kyto/0.1/H01/T00`（活动，未开工）：本批判据待开工记录；剩余预算 M，≤2 PR，用 0。
 
@@ -51,6 +51,7 @@
 | Raspberry Pi Compute Module 5（CM5，8 GB 内存、32 GB 板载 eMMC、带无线）与官方 CM5 IO Board | 负责人自备，[ADR-0039](../../docs/decisions/0039-kyto-form-families-and-cm5-platform.md) 决策 4、13；用途：开发板 | 各 1 | 已开箱 | [到货记录](../history/kyto/2026-11-11-cm5-arrival.md)、[开箱记录](../history/kyto/2026-11-11-cm5-unboxing.md)（2026-11-11 告知） |
 | Adafruit 5832（TI INA228 电流与电压测量板）与 Adafruit 4471（MCP2221A USB 转 I²C 桥），连接线 Adafruit 4399 | 负责人 2026-11-08 的采购授权（TS-11；ADR-0036 决策 7 转 `kyto/0.1/H00/T02` D2）；型号负责人 2026-11-13 选定，桥按 2026-11-14 告知的订单为 4471；用途：实验台 | 各 2（5832 与 4471 在用 1、备用 1） | 已开箱 | [开工记录](../history/kyto/2026-11-13-h00-t02-start.md)、[下单记录](../history/kyto/2026-11-14-h00-t02-meter-order.md)、[到货记录](../history/kyto/2026-11-18-h00-t02-meter-arrival.md)、[开箱记录](../history/kyto/2026-11-18-h00-t02-meter-unboxing.md) |
 | Lattice LIFCL-40-EVN（CrossLink-NX FPGA 评估板） | 负责人自备（2026-11-14 决定，不按 TS-11 授权采购，不纳入任何任务）；用途：评估，尚未纳入任务 | 1 | 已下单 | [下单记录](../history/kyto/2026-11-14-lifcl-40-evn-order.md) |
+| 东星强 DXQ667003-V0（6.67″ 20:9 柔性 AMOLED 裸面板，40 针 MIPI DSI） | 负责人 2026-12-15 的采购授权（TS-11，第 195 批题 3，[ADR-0099](../../docs/decisions/0099-kyto-landscape-screen-decision.md) 决策 3，`OD-M15`；含联系卖家/厂商核实规格书并下单）；用途：横握产品屏样件 | 2 块 | 已授权未下单 | [批 5 决策记录](../history/kyto/2026-12-15-e00-t00-decision.md) |
 
 ## 待负责人决定
 
@@ -78,6 +79,7 @@
 | OD-M12 | 2026-12-13 | 负责人更正自备 FDM 打印机型号为 BambuLab H3C（原 ADR-0041 决策 14、26 误记为 BambuLab H2C），单开 TS-06 计划变更 PR 立即更正三份活跃计划/预算页并在 ADR-0041 页首加注记（第 191 批；非推荐项，推荐项为暂记工作态随后续变更一并改；配 1 个级 0 审查代理，审完经负责人批准后合并） | [打印机型号更正计划变更记录](../history/kyto/2026-12-13-printer-h3c-plan-change.md) |
 | OD-M13 | 2026-12-14 | 负责人决定局部放宽 [kyto 交付计划](../../plans/kyto.md#任务行与执行)“活动位数”一条与任务边界规则读法表 `TS-17` kyto 一格（并在 ADR-0031、ADR-0079 页首加注记）：OD-D207 第 2 题对实验台（`raspberry-pi-5-a`）与其余动手批照旧，仅对不使用共用实验台的 `kyto/0.1/M00/T01` 与 `kyto/0.1/M00/T02` 两个桌面纸模 D3 动手批由 OD-M13 放宽为可在活动位约束内互相并行开启（均不得与实验台批或其余动手批同时开），每任务 D3 记录仍各走 1 个本仓库 PR（第 193 批题 1；非推荐项，推荐项为先开 `M00/T02` 批 2 再开 `M00/T01` 批 6） | [桌面纸模并行计划变更记录](../history/kyto/2026-12-14-d3-paper-mockup-parallel-plan-change.md) |
 | OD-M14 | 2026-12-15 | 负责人作横握形态 D4 决定：锁定 6.67″ `20:9` 幅面（不再保留 7.0″ `16:9` 选型），0.1 暂不单选，保留 A-20:9 / B-20:9 / C-20:9 三套进入 kyto 0.2 BambuLab H3C 打印草模复筛，最晚 0.3 横握主板 v1 与外壳首版开工前以新 ADR 收敛为唯一形态；同 PR 解锁 `E00/T00`、`E00/T01` 并按 TS-18 顺让 `M00/T01`、`M00/T02` 活动位（第 194 批题 1，推荐项） | [ADR-0097](../../docs/decisions/0097-kyto-landscape-form-decision.md)；[批 7 决策记录](../history/kyto/2026-12-15-m00-t01-decision.md) |
+| OD-M15 | 2026-12-15 | 负责人作横握产品屏 D5 选型决定：在 `ADR-0097` 锁定的 `6.67″ 20:9` 幅面下选定东星强 `DXQ667003-V0`（柔性原生 4 线 MIPI DSI `60 Hz`；路线 A 原生 DSI 优先，保留 `50 × 50 × 6.5 mm` 路线 C 兜底，0.2 前置核实驱动 IC 与外置 S-Wire AMOLED PMIC，在 `ADR-0049` 决策 5 内对 `krepi` 零新增义务；第 195 批题 1，推荐项）；同步按 TS-11 授权采购 `DXQ667003-V0` 样件 `2 块`（含联系卖家/厂商核实规格书并下单，登记为 `已授权未下单`；第 195 批题 3，非推荐项） | [ADR-0099](../../docs/decisions/0099-kyto-landscape-screen-decision.md)；[批 5 决策记录](../history/kyto/2026-12-15-e00-t00-decision.md) |
 
 ## 发现登记
 
