@@ -3,12 +3,14 @@ kind: plan-change
 date: 2026-12-14
 baseline: [koine@6d86f459]
 resolves: [OD-D553]
+reviews: [{round: 1, role: review, commit: koine@d0ac05e0, verdict: pass, sha256: 87a31d58c95533b8d47aad6bd6f4a799d88be57193f624d37a0cdcf3bb4f746d}]
 ---
 
 # 计划变更记录：koine 0.3 的共用判据 SR 去名，以推进队列的“预留”列认预留行（OD-D553）
 
 - 日期/时区：2026-12-14（America/Los_Angeles；读数写 UTC）。
 - 性质：负责人批准的计划变更（[TS-06](../../../docs/governance/task-scoping.md#开工与执行)），落实 [ADR-0079](../../../docs/decisions/0079-koine-plan-page-columns.md) 决策 9（预留列；SR 只留规则、不再点名）与 [文档元数据](../../../docs/governance/metadata.md#计划与状态页的表)“推进队列的列与表前的计划变更”一条。阶段级变更，不写 `task`、`tasks`（理由见下）；任务行、判据的判定、分母、推进队列、预算与活动位数都不变；照 TS-03 不计入任何任务预算。
+- 依据与批准：OD-D553（下一节），变更的内容即所选项。
 - 起因：DD-339 的处置普查（项目组工件目录 `doc-governance-2026-11-17/koine-03/dd339/survey.md` 第 2 节）查明 SR 的标题仍点名，交付计划与读法表 koine 一列三格照字面以“SR 点名”认预留行；`koine/0.3/C00/T00` 批 2 已就 SR 的标题记过一条（低）（`koine@6d86f459:progress/history/koine/2026-12-10-c00-t00-batch2.md:81`）。先例为 krepi 的[计划变更](../krepi/2026-12-14-prereq-plan-change.md)（koine#1264）。
 - 基线：koine@`6d86f459`（koine#1267 的合并）。
 
@@ -42,15 +44,11 @@ resolves: [OD-D553]
 
 ## 发现
 
-- （低）SR“可执行条件”一条写“可执行时优先取得数据线的活动位”（`koine@6d86f459:plans/koine-0.3.md:107`），线自 ADR-0079 合并起不再适用（决策 14）；活动位照读法表 koine 一列 TS-17 一格，判定不受影响。本变更只去名、不改这一句；去向：下一份改 0.3 共用判据的计划变更顺改。
+- （低）SR“可执行条件”一条写“可执行时优先取得数据线的活动位”（`koine@6d86f459:plans/koine-0.3.md:107`）；线自 DD-190 的修复合并起由活动位数 N 取代（ADR-0079 决策 1、14），同页用语一段把判据中留下的线名只作历史的说明（`koine@6d86f459:plans/koine-0.3.md:5`），活动位照读法表 koine 一列 TS-17 一格，判定不受影响。本变更只去名、不改这一句；去向：下一份改 0.3 共用判据的计划变更顺改。
 
 ## 合并
 
 本 PR 不在 [koine 交付计划](../../../plans/koine.md#任务行与执行)“合并”一条要负责人批准之列（计划变更的内容已由 OD-D553 批准），检查与审查过后由会话合并。
-
-## 审查
-
-复核 1：〔待派〕。
 
 ## 旧新对照
 
@@ -59,3 +57,7 @@ resolves: [OD-D553]
 ## 核对
 
 经 heavy.sh `--short` 跑 `git diff --check`、typecheck、定向 vitest、`--worktree` 数据包（预留行与切片的对照）、钉住引用的解析与 merge-tree；读数在 PR 正文，原始输出在项目组工件目录 `doc-governance-2026-11-17/koine-03/sr-dename/checks/`。
+
+## 审查
+
+- 复核 1（未参与编写）看 koine@`d0ac05e0`：可合并（高 0、中 0、低 3）；报告 `doc-governance-2026-11-17/koine-03/sr-dename/rev1/report.md`（SHA-256 `87a31d58c95533b8d47aad6bd6f4a799d88be57193f624d37a0cdcf3bb4f746d`）。项目会话照低 1、低 2 改记录（“发现”一条的理由、页首“依据与批准”一项），照低 3 改 PR 正文。
