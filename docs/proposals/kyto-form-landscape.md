@@ -1,9 +1,10 @@
 ---
 kind: proposal
-status: open
+status: decided
 task: kyto/0.1/M00/T01
 batch: 4
 criteria: [D1, D2]
+decided_by: [ADR-0097]
 ---
 
 # kyto 横握形态：比较提案
