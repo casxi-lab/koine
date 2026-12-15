@@ -7,7 +7,7 @@ relations:
   - {type: revises, adr: ADR-0076, part: "决策 4 的“位置”一条、决策 9 中卷持有权威数据与第二道备份的两句、决策 25 中的“atlas 卷的备份核对”、决策 27 对 ADR-0042 决策 18 的补充与“不采纳的方案”中的“Postgres（pg-shared）”；另有关系一节补充 ADR-0042 决策 18 的一条、决策 9 的“卷丢失”、决策 22 表中决策 3 一行的“卷的备份核对”与后果一节的“卷的性质改变”"}
   - {type: supplements, adr: ADR-0042, part: "决策 18"}
   - {type: consistent-with, adr: ADR-0072, part: "决策 14"}
-concludes: [OD-D557, OD-D558, OD-D559, OD-D560, OD-D562, OD-D563, OD-D566]
+concludes: [OD-D557, OD-D558, OD-D559, OD-D560, OD-D562, OD-D563, OD-D565, OD-D566]
 basis: [progress/history/koine/2026-12-15-a05-t05-plan-change.md]
 ---
 
