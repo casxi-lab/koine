@@ -16,7 +16,8 @@ import { fileURLToPath } from 'node:url';
 import { afterEach, describe, expect, it } from 'vitest';
 import { verifyEvent } from '../../ledger/agent/sign.ts';
 import { PEERCRED_PATH } from '../../ledger/agent/socket.ts';
-import { pullsStandIn, PULLS_REPO, withEffectivity } from '../../ledger/test-service.ts';
+import { defaultStates, pullsStandIn, PULLS_REPO, seedFiles, withEffectivity } from '../../ledger/test-service.ts';
+import { judgeLedgerRefs, readLedgerRefs } from '../../ci/ledger-refs.ts';
 import { run as writeTool } from '../../ledger/write/main.ts';
 import { githubPulls } from '../../ledger/reconcile/github.ts';
 import { writeFileSync } from 'node:fs';
@@ -126,7 +127,7 @@ describe('the test service (row 79)', () => {
     const pulls = path.join(d, 'pulls.json');
     writeFileSync(pulls, JSON.stringify({ closed: [], open: [] }));
     const dir = path.join(d, 's');
-    const service = spawn(TSX, ['ledger/test-service.ts', '--dir', dir, '--worktrees', path.join(d, 'w'), '--every', '1', '--reconcile', '--pulls', pulls], {
+    const service = spawn(TSX, ['ledger/test-service.ts', '--dir', dir, '--state', 'koine:0.3:影子', '--worktrees', path.join(d, 'w'), '--every', '1', '--reconcile', '--pulls', pulls], {
       cwd: ATLAS, stdio: ['ignore', 'pipe', 'pipe'], detached: true,
     });
     groups.push(service);
@@ -310,7 +311,7 @@ describe('the test service (row 79)', () => {
     const cwd = path.join(d, 'w', 'koine', '0.3-x');
     mkdirSync(cwd, { recursive: true });
     const dir = path.join(d, 's');
-    const service = spawn(TSX, ['ledger/test-service.ts', '--dir', dir, '--worktrees', path.join(d, 'w'), '--every', '1'], {
+    const service = spawn(TSX, ['ledger/test-service.ts', '--dir', dir, '--state', 'koine:0.3:影子', '--worktrees', path.join(d, 'w'), '--every', '1'], {
       cwd: ATLAS, stdio: ['ignore', 'pipe', 'pipe'], detached: true,
     });
     groups.push(service);
@@ -369,6 +370,166 @@ describe('the test service (row 79)', () => {
       if (head?.seq !== 2) await new Promise(r => setTimeout(r, 500));
     }
     expect(head, err).toMatchObject({ seq: 2 });
+    await stopGroup(service);
+  });
+});
+
+// koine/0.3/A04/T03 D5 (0.3's DD-374): the default start and the seed. The cases that start the service take their
+// --state from a checked-in effectivity table (tests/fixtures/test-service/effectivity-five-shadow.md: the five
+// projects in 影子, the default start of the cutover rehearsal, koine/0.3/C01/T00 batch 2) by the function of the
+// default start, not from the status values of this checkout's tracking.md, which a project's cutover changes
+// (0.3's DD-370, DD-371).
+const FIVE = readFileSync(new URL('../fixtures/test-service/effectivity-five-shadow.md', import.meta.url), 'utf8');
+const METADATA = readFileSync(path.join(ATLAS, '..', 'docs', 'governance', 'metadata.md'), 'utf8');
+
+/** The service started in `<d>/s` with `args`: its ready line, and its stderr so far. */
+async function startService(d: string, args: readonly string[]): Promise<{ service: ChildProcess; ready: Record<string, unknown>; err: () => string }> {
+  const service = spawn(TSX, ['ledger/test-service.ts', '--dir', path.join(d, 's'), ...args], {
+    cwd: ATLAS, stdio: ['ignore', 'pipe', 'pipe'], detached: true,
+  });
+  groups.push(service);
+  let err = '';
+  service.stderr!.setEncoding('utf8').on('data', (x: string) => (err += x));
+  const ready = await new Promise<Record<string, unknown>>((resolve, reject) => {
+    let out = '';
+    const timer = setTimeout(() => reject(new Error(`not ready within 60 s:\n${err}`)), 60_000);
+    service.stdout!.setEncoding('utf8').on('data', (x: string) => {
+      out += x;
+      if (out.includes('\n')) (clearTimeout(timer), resolve(JSON.parse(out.split('\n')[0]) as Record<string, unknown>));
+    });
+    service.on('exit', code => (clearTimeout(timer), reject(new Error(`the service exited ${code}:\n${err}`))));
+  });
+  return { service, ready, err: () => err };
+}
+
+/** A commit of `files` on HEAD of the clone `work`; its hash. */
+async function commitFiles(work: string, files: Record<string, string>, message: string): Promise<string> {
+  for (const [p, text] of Object.entries(files)) {
+    mkdirSync(path.dirname(path.join(work, p)), { recursive: true });
+    writeFileSync(path.join(work, p), text);
+  }
+  await gitAsync(work, 'add', '-A');
+  await gitAsync(work, '-c', 'user.name=t', '-c', 'user.email=t@koine.invalid', 'commit', '-q', '-m', message);
+  return (await gitAsync(work, 'rev-parse', 'HEAD')).trim();
+}
+
+/**
+ * The rehearsal's r12 (r12-cross-project) against the service started with `states` and --reconcile: once the
+ * import is in the export, a pull request on the temporary koine's main whose first parent turns koine's row to
+ * 台账 and whose change adds a koine batch record citing kalyx's CD-26, kosmo's UD-73, kyto's MD-29, krepi's
+ * KD-338 and koine's DD-216, judged by the CI step (ci/ledger-refs.ts) as the job judges it. The first parent
+ * also holds a page naming the five numbers, as koine's main holds them in each project's pages (the temporary
+ * koine holds only the seed, and UD-73 is on kosmo's closed 0.1 page): they are references, not new numbers.
+ */
+async function r12(states: readonly string[]) {
+  const d = realpathSync(mkdtempSync(path.join(tmpdir(), 'ts-')));
+  dirs.push(d);
+  const cwd = path.join(d, 'w', 'koine', '0.3-x');
+  mkdirSync(cwd, { recursive: true });
+  const { service, ready, err } = await startService(d, [...states.flatMap(s => ['--state', s]), '--worktrees', path.join(d, 'w'), '--every', '1', '--fetch', '1', '--reconcile']);
+  const actor = { session: 'project', label: 'test' };
+  // As in the first --reconcile case: a status waits behind the import's events, so each ask waits up to 60 s.
+  const until = async (what: string, ok: (s: Record<string, any>) => boolean, seconds: number) => {
+    const end = Date.now() + seconds * 1000;
+    for (;;) {
+      const s = await ask(String(ready.socket), cwd, { op: 'status', actor }, 60_000);
+      if (ok(s)) return s;
+      if (Date.now() > end) throw new Error(`${what} not within ${seconds} s: ${JSON.stringify(s.reconcile ?? s.import ?? {})}\n${err()}`);
+      await new Promise(r => setTimeout(r, 1000));
+    }
+  };
+  // The reconciler starts once the import is written; a round of the export after that (every second here) exports
+  // every event stored, and the rounds after it are idle. (HEAD.json's reconciled_through is not waited for: an
+  // export that reached the import's last event before the reconciler was primed keeps what it wrote until the next
+  // event.)
+  await until('the reconciler\'s start', s => s.reconcile?.through === ready.since && s.reconcile?.restored === true, 100);
+  const started = Date.now();
+  const origin = String(ready.origin);
+  for (let i = 0; ; i++) {
+    await new Promise(r => setTimeout(r, 1000));
+    const s: Record<string, any> = await ask(String(ready.socket), cwd, { op: 'status', actor }, 60_000);
+    const head: Record<string, unknown> = await gitAsync(origin, 'show', 'ledger:HEAD.json').then(t => JSON.parse(t) as Record<string, unknown>, e => ({ error: String(e) }));
+    if (Date.now() - started > 3000 && s.export?.state === 'idle' && typeof head.seq === 'number' && head.seq > 0 && head.seq === s.export?.head?.seq) break;
+    if (i >= 60) throw new Error(`the export is not idle within 60 s: ${JSON.stringify(s.export)} ${JSON.stringify(head)}\n${err()}`);
+  }
+  const work = path.join(d, 'pr');
+  await gitAsync(d, 'clone', '-q', origin, work);
+  await gitAsync(work, 'fetch', '-q', 'origin', '+refs/heads/ledger:refs/remotes/origin/ledger');
+  const tracking = readFileSync(path.join(work, 'docs/governance/tracking.md'), 'utf8');
+  expect(tracking).toContain('| koine | 0.3 | 影子 |');
+  await commitFiles(work, {
+    'docs/governance/tracking.md': tracking.replace('| koine | 0.3 | 影子 |', '| koine | 0.3 | 台账 |'),
+    'docs/r12-numbers.md': '# 跨项目的编号\n\nkalyx 的 CD-26、kosmo 的 UD-73、kyto 的 MD-29、krepi 的 KD-338、koine 的 DD-216。\n',
+  }, 'koine cutover');
+  const rev = await commitFiles(work, {
+    'progress/history/koine/2026-12-15-c01-t00-batch3.md': [
+      '---', 'kind: batch', 'date: 2026-12-15', 'task: koine/0.3/C01/T00', 'batch: 3', 'criteria_unchecked: 1', '---', '',
+      '本批未勾选（第 1 次）', '', '# 批次记录：koine/0.3/C01/T00 批 3', '',
+      '- 跨项目：kalyx 的 CD-26、kosmo 的 UD-73、kyto 的 MD-29、krepi 的 KD-338 照各自的切换任务处置；koine 的 DD-216 见开工记录。', '',
+    ].join('\n'),
+  }, 'r12: cross-project references');
+  const refs = await readLedgerRefs(work, rev);
+  expect([...refs.ledger], err()).toEqual([['koine', '0.3']]);
+  expect(refs.infoOnly).toBeUndefined();
+  const judged = await judgeLedgerRefs(work, refs);
+  const problems = judged.lines.flatMap(l => /^error: (ledger-ref-[a-z-]+): ([A-Z]+-[0-9]+) /.exec(l)?.slice(1, 3).join(' ') ?? []).sort();
+  return { d, ready, err, until, service, judged, problems };
+}
+
+describe('the default start and the seed (koine/0.3/A04/T03 D5, 0.3\'s DD-374)', () => {
+  it('without --state the rows of the effectivity table; the seed holds each --state project\'s current stage status page and plan, with a split stage\'s milestone pages', () => {
+    const states = defaultStates(FIVE, METADATA);
+    expect(states).toEqual(['koine:0.3:影子', 'kalyx:0.3:影子', 'kosmo:0.2:影子', 'kyto:0.1:影子', 'krepi:0.1:影子']);
+    expect(defaultStates(FIVE.replace('| koine | 0.3 | 影子 |', '| koine | 0.3 | 台账 |'), METADATA)[0]).toBe('koine:0.3:台账');
+    const row = (p: string, x: string) => `| casξ · ${p} | 进行 | IN PROGRESS | 2026-11-03 | — | ${p} | [${p} ${x} 状态](projects/${p}-${x}.md)；[${x} 阶段计划](../plans/${p}-${x}.md) |`;
+    // kyto's row links no status page here: it has no seed.
+    const overview = [
+      '# 进度总览', '', '## 已启动项目', '',
+      '| Project | 状态 | 工作状态 | 日期 | 继任 | 仓库 | 当前权威记录 |', '| --- | --- | --- | --- | --- | --- | --- |',
+      row('krepi', '0.1'), row('kalyx', '0.3'), row('kosmo', '0.2'), '| casξ · kyto | 进行 | IN PROGRESS | 2026-11-08 | — | kyto | — |', row('koine', '0.3'), '',
+    ].join('\n');
+    const files = [
+      'plans/kalyx-0.2.md', 'plans/kalyx-0.3.md', 'plans/koine-0.3.md', 'plans/koine-target-scope.md', 'plans/krepi-0.1-f00.md',
+      'plans/krepi-0.1-v00.md', 'plans/krepi-0.1.md', 'plans/krepi-target-v0.2.md', 'plans/kyto-0.1.md',
+      'progress/projects/kalyx-0.3.md', 'progress/projects/koine-0.2.md', 'progress/projects/koine-0.3.md', 'progress/projects/kosmo-0.2.md',
+      'progress/projects/krepi-0.1-f00.md', 'progress/projects/krepi-0.1-v00.md', 'progress/projects/krepi-0.1.md', 'progress/projects/kyto-0.1.md',
+    ];
+    expect(seedFiles(['koine:0.3:影子'], overview, METADATA, files)).toEqual(['progress/README.md', 'progress/projects/koine-0.3.md', 'plans/koine-0.3.md']);
+    expect(seedFiles(states, overview, METADATA, files)).toEqual([
+      'progress/README.md',
+      'progress/projects/koine-0.3.md', 'plans/koine-0.3.md',
+      'progress/projects/kalyx-0.3.md', 'plans/kalyx-0.3.md',
+      // kosmo's plan is not among the files
+      'progress/projects/kosmo-0.2.md',
+      'progress/projects/krepi-0.1.md', 'progress/projects/krepi-0.1-f00.md', 'progress/projects/krepi-0.1-v00.md',
+      'plans/krepi-0.1.md', 'plans/krepi-0.1-f00.md', 'plans/krepi-0.1-v00.md',
+    ]);
+  });
+
+  it.skipIf(!built)('the default start (five rows): the rehearsal\'s r12 has no problem, and a record of another project merged into main does not stop the reconciler', { timeout: 180_000 }, async () => {
+    const { d, ready, err, until, service, judged, problems } = await r12(defaultStates(FIVE, METADATA));
+    expect(problems, judged.lines.join('\n')).toEqual([]);
+    expect(judged.lines).toContain('ledger references: 0 problem(s)');
+    // A record of krepi naming a task of its stage (the rehearsal's reconciler stopped at such a record with
+    // `plan-unknown`: whether the task is cancelled was not known, the plan view had only koine's plan).
+    const other = path.join(d, 'other');
+    await gitAsync(d, 'clone', '-q', String(ready.origin), other);
+    const merged = await commitFiles(other, {
+      'progress/history/krepi/2026-12-15-r12-plan-change.md': [
+        '---', 'kind: plan-change', 'date: 2026-12-15', 'tasks: [krepi/0.1/F04/T07]', '---', '',
+        '# krepi 0.1 计划变更（测试服务的样例）', '', '- 不改计划：对账器问计划视图该任务是否取消。', '',
+      ].join('\n'),
+    }, 'krepi: a plan change');
+    await gitAsync(other, 'push', '-q', 'origin', 'HEAD:main');
+    const s: Record<string, any> = await until('the reconciler through the record of krepi', x => x.reconcile?.through === merged, 90);
+    expect(s.reconcile?.alarms ?? {}, err()).toEqual({});
+    expect(s.reconcile?.mirror, err()).toBeUndefined();
+    await stopGroup(service);
+  });
+
+  it.skipIf(!built)('koine alone: the r12 references of the other projects have no floor (ledger-ref-unknown ×4), as before the default start took every row', { timeout: 180_000 }, async () => {
+    const { judged, problems, service } = await r12(defaultStates(FIVE, METADATA).filter(s => s.startsWith('koine:')));
+    expect(problems, judged.lines.join('\n')).toEqual(['ledger-ref-unknown CD-26', 'ledger-ref-unknown KD-338', 'ledger-ref-unknown MD-29', 'ledger-ref-unknown UD-73']);
     await stopGroup(service);
   });
 });
