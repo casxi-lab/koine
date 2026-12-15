@@ -28,7 +28,7 @@ basis: [docs/proposals/koine-findings-ledger.md, progress/history/koine/2026-12-
   - 标“规则推出”的各条由回答、任务行或现行规则推出，所依的写在标签里。
   - 标“<项目>的答复”的是征询中该项目所提、经采纳的写法。
   - 标“设计定，随本 ADR 审阅”的是比较提案或起草时自定、没有单独提问的写法，负责人批准本 ADR 即接受，也可以逐条否决。
-- 后续变更：暂无。
+- 后续变更：2026-12-14 负责人 OD-D554（[计划变更](../../progress/history/koine/2026-12-14-a05-t04-plan-change.md)，由 `koine/0.3/A05/T04` 落实）补决策 15 的导入范围：koine 以外、在台账生效表中为“影子”或“已回退”的项目，已关闭阶段的状态页同样导入上表中的发现，另导入“已处置”中的 DEFERRED，都照原号、`stage` 写原阶段、标“来自已关闭阶段”（决策 15 只写到当时已关闭的三页；其中 kalyx 0.1 没有 OPEN 与 DEFERRED 的行，读数不变；kosmo 0.1（导入之前）、kalyx 0.2（影子期中）在本 ADR 之后关闭）；这些 DEFERRED 解除时照决策 14 以 `finding.reopen` 移回、`stage` 不变，不照决策 17 新登；决策 17 只管 koine 的 11 条，不变；决策 16 的站点标记仍只在已关闭的 koine 阶段页上；决策 9 的快照随之含这些行。正文不改。
 - 依据：原文都在项目组工件目录 `artifacts/doc-governance-2026-11-17/koine-03/g00-t03/`（不入库），下文 `art:` 指它；回答文件存题面、全部选项与所选，“(Recommended)”是推荐项的标记；时刻为 UTC。
   1. 比较提案 [`koine-findings-ledger.md`](../proposals/koine-findings-ledger.md)（8 题）与 D1 的读数 [`g00-t03-b1-readings.tsv`](../../progress/data/koine-0.3/g00-t03-b1-readings.tsv)、[`g00-t03-b1-anchors.tsv`](../../progress/data/koine-0.3/g00-t03-b1-anchors.tsv)、[`g00-t03-b1-daily.tsv`](../../progress/data/koine-0.3/g00-t03-b1-daily.tsv)（[批 1 记录](../../progress/history/koine/2026-12-05-g00-t03-batch1.md)），读数钉在开工提交 koine@`e83d89c5`。
   2. 四个项目的征询答复 `art:b1/consult/replies/`（kalyx、kosmo、krepi、kyto 各一份），逐点的处置在附表 [`g00-t03-b2-consult.tsv`](../../progress/data/koine-0.3/g00-t03-b2-consult.tsv)；第 1–5、8 题四个项目都选推荐项（kyto 由其负责人以 `kyto-150` 作答）。
