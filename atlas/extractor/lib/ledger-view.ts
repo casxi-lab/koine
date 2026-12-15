@@ -304,9 +304,10 @@ async function ledgerTip(repo: GitRepo, env: NodeJS.ProcessEnv): Promise<{ ref: 
  * projects that are not switched and are read from the export as if they were, at that stage: the
  * shadow comparison's export side (koine/0.3/A05/T02 D4, ledger/shadow/); a run of the extractor gives none.
  * `parent`: the commit the run stands on (standsOn), whose table gives the stage read beside a new one
- * (LedgerStage.prior); by default the first parent of a commit read, none for a working tree.
+ * (LedgerStage.prior), asked for only when a switched stage has no rendered page; by default the first parent of a
+ * commit read, none for a working tree.
  */
-export async function readLedgerView(snap: Snapshot, repo: GitRepo, env: NodeJS.ProcessEnv = process.env, read?: ReadonlyMap<string, string>, parent?: string): Promise<LedgerView> {
+export async function readLedgerView(snap: Snapshot, repo: GitRepo, env: NodeJS.ProcessEnv = process.env, read?: ReadonlyMap<string, string>, parent?: () => Promise<string | undefined>): Promise<LedgerView> {
   const text = await snap.readText(EFFECTIVITY_PAGE);
   const table = effectivityTable(text, line => snap.src(EFFECTIVITY_PAGE, line));
   const switchedRows = table.rows.filter(r => r.state === SWITCHED);
@@ -377,7 +378,7 @@ export async function readLedgerView(snap: Snapshot, repo: GitRepo, env: NodeJS.
   // The table at the commit the run stands on, read once and only for a stage the export has not written.
   let before: Promise<EffectivityRow[]> | undefined;
   const parentRows = (): Promise<EffectivityRow[]> => (before ??= (async () => {
-    const at = parent ?? (snap.worktree ? undefined : (await repo.tryRun(['rev-parse', '--verify', '--quiet', '--end-of-options', `${snap.sha}^1`]))?.trim());
+    const at = parent ? await parent() : snap.worktree ? undefined : (await repo.tryRun(['rev-parse', '--verify', '--quiet', '--end-of-options', `${snap.sha}^1`]))?.trim();
     if (!at) return [];
     return effectivityTable(await repo.readFile(at, EFFECTIVITY_PAGE), () => snap.src(EFFECTIVITY_PAGE)).rows;
   })());
@@ -409,13 +410,13 @@ const views = new WeakMap<Snapshot, Promise<LedgerView>>();
 /**
  * The ledger view of `ctx`'s commit, read once per snapshot (every extractor of a run shares it); `read` as for
  * readLedgerView, given by the first call (extractor/main.ts, before the extractors); the commit it stands on is
- * standsOn's when the context has its head.
+ * standsOn's when the context has its head, asked for only when readLedgerView needs it.
  */
 export function ledgerViewOf(ctx: Pick<ExtractCtx, 'snap' | 'build'> & Partial<Pick<ExtractCtx, 'buildHead' | 'branch'>>, env: NodeJS.ProcessEnv = process.env, read?: ReadonlyMap<string, string>): Promise<LedgerView> {
   let v = views.get(ctx.snap);
   if (!v) {
     const head = ctx.buildHead;
-    v = (async () => readLedgerView(ctx.snap, ctx.build, env, read, head === undefined ? undefined : await standsOn({ build: ctx.build, buildHead: head, ...(ctx.branch ? { branch: ctx.branch } : {}) })))();
+    v = readLedgerView(ctx.snap, ctx.build, env, read, head === undefined ? undefined : () => standsOn({ build: ctx.build, buildHead: head, ...(ctx.branch ? { branch: ctx.branch } : {}) }));
     views.set(ctx.snap, v);
   }
   return v;
