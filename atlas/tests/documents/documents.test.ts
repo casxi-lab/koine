@@ -431,3 +431,52 @@ describe('projects in the ledger (D3)', () => {
     }
   });
 });
+
+describe('maintenance records while a project is in the ledger (koine/0.3/A04/T03 D2, 0.3\'s DD-369)', () => {
+  // The rehearsal's r17 (koine/0.3/C01/T00 batch 2): a pull request that adds one maintenance record, linked from
+  // nowhere. Once a project reads 台账 its pointer page links no record, so the effectivity table is the entry for the
+  // maintenance records too (documents.md#入口可达, OD-D564); with none in 台账 the current pages link them, as before.
+  const tracking = (rows: Record<string, [string, string]>) => [
+    '# 跟踪约定', '', '## 台账生效表', '', '| 项目 | 阶段 | 状态 |', '| --- | --- | --- |',
+    ...Object.entries(rows).map(([p, [stage, state]]) => `| ${p} | ${stage} | ${state} |`), '',
+  ].join('\n');
+  const page = '| 类别 | 名称 | 路径规则 | 不含 | 默认生命周期 |\n| --- | --- | --- | --- | --- |\n| `all` | 全部 | `**` | — | `active` |\n\n| 组 | 路径规则 | 依据 |\n| --- | --- | --- |\n';
+  const MAINT = 'progress/history/maintenance/2026-12-15-rehearsal-maint.md';
+  const docs = { 'README.md': '# R\n', [MAINT]: '# 维护记录\n\n[表](../../data/maintenance/a.tsv)\n' };
+  const files = [...Object.keys(docs), 'progress/data/maintenance/a.tsv'];
+  const states = (state: string): Record<string, [string, string]> => ({ koine: ['0.3', state], kalyx: ['0.3', '影子'] });
+
+  it('count as reached while the table has a project in 台账, and what they link too; not with 影子, 已回退 or no table', () => {
+    expect(unreachable(check(files, page, docs, ledgerOf(tracking(states('台账')), TABLE)))).toEqual([]);
+    for (const rows of [states('影子'), states('已回退'), {}]) {
+      expect(unreachable(check(files, page, docs, ledgerOf(tracking(rows), TABLE)))).toEqual([MAINT, 'progress/data/maintenance/a.tsv']);
+    }
+    expect(unreachable(check(files, page, docs))).toEqual([MAINT, 'progress/data/maintenance/a.tsv']);
+  });
+
+  it('reads the table at the commit of the run, not its first parent: a rollback reports them on itself', async () => {
+    const tmp = tempDir('documents-maintenance');
+    try {
+      const dir = join(tmp.dir, 'repos', 'casxi-build');
+      initRepo(dir, 'https://github.com/casxi-lab/koine.git');
+      const run = async () => {
+        git(dir, 'update-ref', 'refs/remotes/origin/main', 'HEAD');
+        const opened = await createContext({ keys: ['casxi-build'], env: { CASXI_REPOS: join(tmp.dir, 'repos') } });
+        try {
+          return await withTableSpec(TABLE, async () => {
+            const out = await extractDocuments(opened.ctx!, await extractLinks(opened.ctx!));
+            return out.part.diagnostics.filter(d => d.code === 'doc-unreachable').map(d => d.src?.path).filter(p => p?.startsWith('progress/'));
+          });
+        } finally {
+          opened.close();
+        }
+      };
+      commitFiles(dir, { ...docs, 'progress/data/maintenance/a.tsv': 'a\n', [RULES_PAGE]: page, 'docs/governance/tracking.md': tracking(states('台账')) }, 'koine in 台账');
+      expect(await run()).toEqual([]);
+      commitFiles(dir, { 'docs/governance/tracking.md': tracking(states('已回退')) }, 'koine rolled back');
+      expect(await run()).toEqual([MAINT, 'progress/data/maintenance/a.tsv']);
+    } finally {
+      tmp.remove();
+    }
+  });
+});
