@@ -1,0 +1,125 @@
+# kalyx 0.3 阶段：当前状态（由台账生成，非权威）
+
+- 由台账生成，非权威：由台账代理从台账的事件渲染，与状态页同格式（koine/0.3/A05/T02）；项目切换之前与回退之后以 git 上的状态页为准，链接指向 koine 的 main。
+
+## 里程碑
+
+| ID | 工作状态 | 验证结果 | 说明 |
+| --- | --- | --- | --- |
+| kalyx/0.3/F00 | PLANNED | NOT RUN | 共用类型与决策；6 个任务 |
+| kalyx/0.3/F01 | PLANNED | NOT RUN | 数值内核；5 个任务 |
+| kalyx/0.3/F02 | PLANNED | NOT RUN | 数值求值入口；3 个任务 |
+| kalyx/0.3/F03 | PLANNED | NOT RUN | 值模型与集合值；5 个任务 |
+| kalyx/0.3/F04 | PLANNED | NOT RUN | 值编码；3 个任务 |
+| kalyx/0.3/F05 | PLANNED | NOT RUN | 会话面一：环境、命令行、集合命令、编码入口与随机流；7 个任务 |
+| kalyx/0.3/F06 | PLANNED | NOT RUN | 会话面二：程序、依赖提取与 REPL；5 个任务 |
+| kalyx/0.3/F07 | PLANNED | NOT RUN | 收尾：覆盖核对、锁定契约与版本；3 个任务 |
+| kalyx/0.3/V00 | PLANNED | NOT RUN | 同步后的门与分片门；3 个任务 |
+| kalyx/0.3/V01 | PLANNED | NOT RUN | 承接一：首个 A3 登记、已有规格的两个目标与项核心规格下一版；3 个任务 |
+| kalyx/0.3/V02 | PLANNED | NOT RUN | 承接二：三份规格与它们的精化；6 个任务 |
+| kalyx/0.3/V03 | PLANNED | NOT RUN | 数值内核的规格与精化一：X3 包含性与 series summer；2 个任务 |
+| kalyx/0.3/V04 | PLANNED | NOT RUN | 数值内核的规格与精化二：binary64 的四个标量核；5 个任务 |
+| kalyx/0.3/V05 | PLANNED | NOT RUN | 值模型、集合与值编码的规格与精化；5 个任务 |
+| kalyx/0.3/V06 | PLANNED | NOT RUN | 形式化收口；1 个任务 |
+
+## 任务
+
+| ID | 工作状态 | 验证结果 | 说明 |
+| --- | --- | --- | --- |
+| kalyx/0.3/F00/T00 | PLANNED | NOT RUN | 未开工 |
+| kalyx/0.3/F00/T01 | PLANNED | NOT RUN | 未开工 |
+| kalyx/0.3/F00/T02 | PLANNED | NOT RUN | 未开工 |
+| kalyx/0.3/F00/T03 | PLANNED | NOT RUN | 未开工 |
+| kalyx/0.3/F00/T04 | PLANNED | NOT RUN | 未开工 |
+| kalyx/0.3/F00/T05 | PLANNED | NOT RUN | 未开工 |
+| kalyx/0.3/F01/T00 | PLANNED | NOT RUN | 未开工 |
+| kalyx/0.3/F01/T01 | PLANNED | NOT RUN | 未开工 |
+| kalyx/0.3/F01/T02 | PLANNED | NOT RUN | 未开工 |
+| kalyx/0.3/F01/T03 | PLANNED | NOT RUN | 未开工 |
+| kalyx/0.3/F01/T04 | PLANNED | NOT RUN | 未开工 |
+| kalyx/0.3/F02/T00 | PLANNED | NOT RUN | 未开工 |
+| kalyx/0.3/F02/T01 | PLANNED | NOT RUN | 未开工 |
+| kalyx/0.3/F02/T02 | PLANNED | NOT RUN | 未开工 |
+| kalyx/0.3/F03/T00 | PLANNED | NOT RUN | 未开工 |
+| kalyx/0.3/F03/T01 | PLANNED | NOT RUN | 未开工 |
+| kalyx/0.3/F03/T02 | PLANNED | NOT RUN | 未开工 |
+| kalyx/0.3/F03/T03 | PLANNED | NOT RUN | 未开工 |
+| kalyx/0.3/F03/T04 | PLANNED | NOT RUN | 未开工 |
+| kalyx/0.3/F04/T00 | PLANNED | NOT RUN | 未开工 |
+| kalyx/0.3/F04/T01 | PLANNED | NOT RUN | 未开工 |
+| kalyx/0.3/F04/T02 | PLANNED | NOT RUN | 未开工 |
+| kalyx/0.3/F05/T00 | PLANNED | NOT RUN | 未开工 |
+| kalyx/0.3/F05/T01 | PLANNED | NOT RUN | 未开工 |
+| kalyx/0.3/F05/T02 | PLANNED | NOT RUN | 未开工 |
+| kalyx/0.3/F05/T03 | PLANNED | NOT RUN | 未开工 |
+| kalyx/0.3/F05/T04 | PLANNED | NOT RUN | 未开工 |
+| kalyx/0.3/F05/T05 | PLANNED | NOT RUN | 未开工 |
+| kalyx/0.3/F05/T06 | PLANNED | NOT RUN | 未开工 |
+| kalyx/0.3/F06/T00 | PLANNED | NOT RUN | 未开工 |
+| kalyx/0.3/F06/T01 | PLANNED | NOT RUN | 未开工 |
+| kalyx/0.3/F06/T02 | PLANNED | NOT RUN | 未开工 |
+| kalyx/0.3/F06/T03 | PLANNED | NOT RUN | 未开工 |
+| kalyx/0.3/F06/T04 | PLANNED | NOT RUN | 未开工 |
+| kalyx/0.3/F07/T00 | PLANNED | NOT RUN | 未开工 |
+| kalyx/0.3/F07/T01 | PLANNED | NOT RUN | 未开工 |
+| kalyx/0.3/F07/T02 | PLANNED | NOT RUN | 未开工 |
+| kalyx/0.3/V00/T00 | PLANNED | NOT RUN | 未开工 |
+| kalyx/0.3/V00/T01 | PLANNED | NOT RUN | 未开工 |
+| kalyx/0.3/V00/T02 | PLANNED | NOT RUN | 未开工 |
+| kalyx/0.3/V01/T00 | PLANNED | NOT RUN | 未开工 |
+| kalyx/0.3/V01/T01 | PLANNED | NOT RUN | 未开工 |
+| kalyx/0.3/V01/T02 | PLANNED | NOT RUN | 未开工 |
+| kalyx/0.3/V02/T00 | PLANNED | NOT RUN | 未开工 |
+| kalyx/0.3/V02/T01 | PLANNED | NOT RUN | 未开工 |
+| kalyx/0.3/V02/T02 | PLANNED | NOT RUN | 未开工 |
+| kalyx/0.3/V02/T03 | PLANNED | NOT RUN | 未开工 |
+| kalyx/0.3/V02/T04 | PLANNED | NOT RUN | 未开工 |
+| kalyx/0.3/V02/T05 | PLANNED | NOT RUN | 未开工 |
+| kalyx/0.3/V03/T00 | PLANNED | NOT RUN | 未开工 |
+| kalyx/0.3/V03/T01 | PLANNED | NOT RUN | 未开工 |
+| kalyx/0.3/V04/T00 | PLANNED | NOT RUN | 未开工 |
+| kalyx/0.3/V04/T01 | PLANNED | NOT RUN | 未开工 |
+| kalyx/0.3/V04/T02 | PLANNED | NOT RUN | 未开工 |
+| kalyx/0.3/V04/T03 | PLANNED | NOT RUN | 未开工 |
+| kalyx/0.3/V04/T04 | PLANNED | NOT RUN | 未开工 |
+| kalyx/0.3/V05/T00 | PLANNED | NOT RUN | 未开工 |
+| kalyx/0.3/V05/T01 | PLANNED | NOT RUN | 未开工 |
+| kalyx/0.3/V05/T02 | PLANNED | NOT RUN | 未开工 |
+| kalyx/0.3/V05/T03 | PLANNED | NOT RUN | 未开工 |
+| kalyx/0.3/V05/T04 | PLANNED | NOT RUN | 未开工 |
+| kalyx/0.3/V06/T00 | PLANNED | NOT RUN | 未开工 |
+
+## 待负责人决定
+
+下列事项需要负责人决定；涉及的任务在决定前停在对应判据（TS-07 第 8 项），agent 不调查替代方案。每项附推荐默认值与受影响的判据（[精简规则](../../plans/kalyx.md#精简规则)）；决定记入 ADR 或计划变更后，从本表删去该行，在下面的“已决定”子表加一行，不在导言中写一句话（[文档元数据](../../docs/governance/metadata.md#计划与状态页的表)）。编号跨版本接续（OD-C01 起），0.3 自 OD-C36 起。0.2 关闭时没有仍未定、要移来的事项（[0.2 阶段状态](../../progress/projects/kalyx-0.2.md#待负责人决定) 暂无条目）。暂无条目。
+
+| 编号 | 待决定事项 | 涉及的任务与判据 | 推荐默认值与决定前的处理 |
+| --- | --- | --- | --- |
+
+### 已决定
+
+| 编号 | 决定日期 | 结论 | 记入 |
+| --- | --- | --- | --- |
+| OD-C36 | 2026-12-14 | 0.3 实例化中形式化工具的同步 4 题，都取推荐项：A1（同步基线）同步基线由 `kalyx/0.3/V00/T00` 的开工记录冻结当时的 krepi main，ADR 只写下限 `krepi@d6f9a24`，之后要带入 krepi 新合入的门功能经计划变更追加同步；A2（OPEN 再顺延）0.2 登记、同步提交上仍缺门功能的 A3 OPEN 由实例化 ADR 按三类（缺库模型差分、缺前提检查、缺可信基分类）批准顺延到目标全集 0.4，实际清单由 `kalyx/0.3/V00/T02` 列出、经负责人以登号的决定确认后才改承接版本，到 0.4 实例化同步时仍缺的不照此再续、须另立 ADR；A3（门结构）krepi 的门结构全部照用（分道、分片、目标轮次、源码变异、`untranslated` 判定、`formal merge`、`cargo xtask check` 的形式化一步与单独作业）；A4（required 硬门的时点）形式化检查在首个 A3 登记时加入 kalyx 的规则集（授权的方式由 OD-C40 A3 修订）。回答文件 `owner-answers-kalyx-20261214T1452Z.json`（SHA-256 `932e1fca41339cfc4e82584a2422f8af03eb074a0fcf0f25c78e6d35856b832f`） | [ADR-0096](../../docs/decisions/0096-kalyx-0.3-instantiation.md#决策) |
+| OD-C37 | 2026-12-14 | 0.3 实例化中覆盖棘轮、库模型、规格下一版与集合搬运 4 题，都取推荐项：A1（覆盖棘轮）只清点 A3 目标模块，只到 A2 的模块留在模块清单与 subset 检查中（修订 ADR-0028 决策 4）；A2（库模型差分与 dyn）0.3 都不补，context-budget 登记时拆为两个目标，依赖库模型与 dyn 的一半照 OD-C36 A2 记 OPEN 到 0.4；A3（A2 规格的下一版）只做项核心（`kalyx/0.3/V01/T02`，承接 CD-26、CD-29、CD-42、CD-46、CD-51），系数域（CD-20，含 CD-21）与多元的尾巴（CD-37）推到目标全集 0.4，CD-20 不移回、解除条件改为 0.4 实例化时排入，素域乘积界 `wordModulus_mul_lt` 由 `kalyx/0.3/V01/T01` 开工时核对；A4（集合的搬运）只搬有 0.3 消费者的部分（`collection.rs` 与 tree、text、operation、display、iteration，`literal.rs` 重新设计），数组、数据表与专门化转换随首个调用者在目标全集 0.5、0.6 搬。回答文件 `owner-answers-kalyx-20261214T1454Z.json`（SHA-256 `c280bac29576e1c643fb63e5a8164f99acdb2ba4762e97a7dad02b5c92232ce1`） | [ADR-0096](../../docs/decisions/0096-kalyx-0.3-instantiation.md#决策) |
+| OD-C38 | 2026-12-14 | 0.3 实例化中决策任务、第三方包、值编码与近似值显示 4 题：A1（决策任务）四份、按簇（值模型与编码 `kalyx/0.3/F00/T02`、文法 `kalyx/0.3/F00/T03`、数值与随机 `kalyx/0.3/F00/T04`、会话 `kalyx/0.3/F00/T05`），各交付附候选表的负责人 ADR 与 kalyx 文档 PR（推荐项）；A2（第三方包）库加精确钉版的摘要包、不在 crate 内手写，REPL 放进单列的二进制 crate、引精确钉版的信号包，依赖审计覆盖两处（非推荐项，推荐是库不加）；A3（迭代器与用户函数的值编码）两者都编码，目标全集门 5 的原文不改、不登记例外（非推荐项，推荐是两者都作例外）；A4（近似值的显示）`approx` 的输出在有理端点包络与保证等级之外加十进制近似的行尾字段，该字段属命令入口契约的 krepi 会签清单（非推荐项，推荐是只给有理端点包络）。回答文件 `owner-answers-kalyx-20261214T1458Z.json`（SHA-256 `e965eb8f27d6c6bd0760d475a13d6d57bb666de246480e9c8bba473ab9ae9c4f`） | [ADR-0096](../../docs/decisions/0096-kalyx-0.3-instantiation.md#决策) |
+| OD-C39 | 2026-12-14 | 0.3 实例化设计之后的第二次答题第一组 4 题，都取推荐项：A1（规格行拆分）规格行的陈述与证明不分设，规格行整行先于实现行（`kalyx/0.3/V05/T00`、`kalyx/0.3/V05/T02`、`kalyx/0.3/V05/T03`、`kalyx/0.3/V05/T04` 各一行）；A2（OPEN 确认）0.3 首次登记的 A3 目标因 krepi 的门功能未就位要记 OPEN 时由负责人登号确认，四组可并成一次；A3（陈述 PR）一份陈述 PR 可含两个目标，过一次审查与一次批准；A4（决策任务上限）带会签草案的两份决策任务（`kalyx/0.3/F00/T04`、`kalyx/0.3/F00/T05`）PR 上限 3。回答文件 `owner-answers-kalyx-20261214T1821Z.json`（SHA-256 `0a6c78c5d19232e649136654f381f9c7238273ed61daddd0239453542020f60b`） | [ADR-0096](../../docs/decisions/0096-kalyx-0.3-instantiation.md#决策) |
+| OD-C40 | 2026-12-14 | 0.3 实例化设计之后的第二次答题第二组 3 题：A1（预算规模）照 62 行、209 个 PR 立预算，1.5 倍为 313.5（推荐项）；A2（活动位数）取 3（推荐项）；A3（规则集授权）预先写明条件授权：`kalyx/0.3/V00/T01` D4 的收口运行结论为 VERIFIED 时，`kalyx/0.3/V01/T00` 的任务会话把同步后的门的 6 项 required 检查加入 kalyx 的规则集、改动前后各读回一次，不另问负责人；授权之外的改动停在 `kalyx/0.3/V01/T00` D4 交负责人；修订 OD-C36 A4 中加入时须负责人授权的一句，加入的时机不变（非推荐项，推荐是不预先授权、到时再问）。回答文件 `owner-answers-kalyx-20261214T1824Z.json`（SHA-256 `1a5b78b015fd6e9ffd711708900fe1e2d08ac43f9d092a63fbe3335f3d465e62`） | [ADR-0096](../../docs/decisions/0096-kalyx-0.3-instantiation.md#决策) |
+| OD-C41 | 2026-12-14 | CD-67 的落点（内部核验之后的第三次答题第一组第 2 题，取推荐项）：根盒搜索的存储核算改为增量核算，写进目标全集中移植根盒搜索的那一版（根盒搜索属 I4，在 0.6），在该版的范围说明加“存储核算用增量算法”一条，该版实例化时细化为判据；0.3 不处理，CD-67 记 DEFERRED 并写明解除条件；kalyx 0.2 的实根隔离不改。回答文件 `owner-answers-kalyx-20261214T2159Z.json`（SHA-256 `26f7bad56571dcad5ca3ca5051a8d31309612444bc8ffb64d377e19d831e25cf`），与 OD-C42 同一份 | [ADR-0096](../../docs/decisions/0096-kalyx-0.3-instantiation.md#决策) |
+| OD-C42 | 2026-12-14 | 内部核验之后的第三次答题第一组中的 3 题（同组第 2 题登为 OD-C41，本号没有 A2），都取推荐项：A1（六项发现的承接）0.2 状态页的 CD-05、CD-06、CD-07、CD-08、CD-19、CD-40 移回 OPEN，指定由同步任务 `kalyx/0.3/V00/T00` 承接，同步到新的 krepi 基线时逐项写核对结论（CD-06 在 D3，其余在 D4），不增加任务与 PR 上限；A3（专门化转换）冻结树集合的专门化转换（`specialized.rs`）随数据表，在目标全集 0.6 的 M1 搬；A4（0.4 的退出门）目标全集 0.4 一节加第 7 项退出门：承接自 0.3 的 OPEN 的 A3 目标 VERIFIED，其中已再顺延一次的到时仍缺 krepi 的门功能时须另立 ADR，系数域与多元多项式 A2 规格的下一版经审查。回答文件 `owner-answers-kalyx-20261214T2159Z.json`（SHA-256 `26f7bad56571dcad5ca3ca5051a8d31309612444bc8ffb64d377e19d831e25cf`） | [ADR-0096](../../docs/decisions/0096-kalyx-0.3-instantiation.md#决策) |
+| OD-C43 | 2026-12-14 | 内部核验之后的第三次答题第二组 4 题，都取推荐项，认可草稿照默认写下的各处：A1（同步的取用形式）ADR-0028 复核条件第 1 条已触发，结论是取用形式不变、仍照抄 krepi 的文件，krepi 对 `Layout` 的形状与门的模块划分的改动登记为新的改写点、在 `kalyx/0.3/V00/T00` 的开工记录冻结，冲突落在改写清单之外、合计超过 1,000 行时停下交负责人（1,000 行是停止线，不是预算）；A2（门 2、6 的读法）目标全集 0.3 的退出门 2、6 门文不改，范围说明中“退出门 2、6 所说的 X5 与集合切片指本版交付的部分”一句是 OD-C37 A4 的后果，不算放宽门，不登记例外；A3（门 7 的口径）krepi 的放行表（`krepi/0.1/F05/T01` D1）未定稿时，照 kalyx 自己的清单核对、把差额清单交 krepi、记录写明“未对照”，即算门 7 的 std 接口一项已满足，定稿后由 kalyx 项目会话补对照一次，对不上按 TS-07 停下交负责人，这一支写进目标全集“锁定契约的口径”一条；A4（其余五处写法）都照草稿：ADR-0096 对 ADR-0024 决策 6 的关系写成“修订”并在 ADR-0024 页首加注记，krepi 交付计划“版本内不再同步”一句由 krepi 之后改、这期间以 ADR-0096 决策 1 与 kalyx 交付计划为准，目标全集各代码的落点括注含定下该代码的决策任务所在的 `kalyx/0.3/F00`，评审分级表的三处调整与“档位”一列，0.2 状态页 CD-11 一行加去向“目标全集 0.4 的 ENG-FORMAL”。回答文件 `owner-answers-kalyx-20261214T2204Z.json`（SHA-256 `bae502578572ba9603def8c2fdfcb2c7c43ff878dbb5b62fb6b432f5feb0e5f3`） | [ADR-0096](../../docs/decisions/0096-kalyx-0.3-instantiation.md#决策) |
+| OD-C44 | 2026-12-14 | 级 0 评审之后的第三次答题第三组 2 题，都取推荐项：A1（`check.yml` 的拆分）kalyx 的 `check.yml` 照 krepi 拆分（ADR-0068 决策 1），同步时加 `formal step` 与 `check summary` 两个作业；`check summary` 并进预先授权，加入规则集的 required 检查由 6 项改为 7 项（6 项形式化检查加 `check summary`），条件（`kalyx/0.3/V00/T01` D4 的收口运行结论为 VERIFIED）、执行的任务（`kalyx/0.3/V01/T00` D4）与改动前后的读回不变，修订 OD-C40 A3 中“6 项”的范围；A2（第③类的收窄）保留 ADR-0096 决策 4 的收窄：prime-field 的 u32 核心与 context-budget 的计费核心带基线不放行的 `_native` 公理时不记 OPEN、不再顺延，按 TS-07 停下交负责人，阶段门第 10 项不变。回答文件 `owner-answers-kalyx-20261214T2259Z.json`（SHA-256 `90cc2614f35580a87d1897205d00e9a9f5aec6f279a7be8e39706ff6ac44c3fb`） | [ADR-0096](../../docs/decisions/0096-kalyx-0.3-instantiation.md#决策) |
+| OD-C45 | 2026-12-14 | 批准 kalyx 0.3 的实例化与 ADR-0096（实例化 PR 的检查通过之后的一题，“批准，进队合并 (Recommended)”）：0.3 的阶段计划、状态页与 ADR-0096 照 PR 所写生效；PR 在补记这项决定、检查再过之后经合并队列以合并提交合入；合并之后由 kalyx 的项目会话按推进队列开工，开局的活动位是 `kalyx/0.3/V00/T00`、`kalyx/0.3/F00/T00` 与 `kalyx/0.3/F00/T02`。回答文件 `owner-answers-kalyx-20261215T0011Z.json`（SHA-256 `6a62e039ac4b975ddcfe46d5ee91acaa29ae3cae9b423abdcc164f043a26d855`） | [ADR-0096](../../docs/decisions/0096-kalyx-0.3-instantiation.md#执行与证据) |
+
+## 发现登记
+
+执行中发现、不在当前任务冻结清单内的问题登记在此（TS-08），当前任务不处理；归属任务开工时把相关条目纳入开工记录或拒绝。状态、来源与“已处置”子表按 [文档元数据](../../docs/governance/metadata.md#计划与状态页的表) 写：处置过的行移到该子表，不删。编号跨版本接续（CD-01 起），0.3 自 CD-67 起；日期不早于 2026-12-02 的行，“发现”一格以“（高）”或“（中）”开头。0.2 登记、由 0.3 承接的发现仍登在 [0.2 发现登记](../../progress/projects/kalyx-0.2.md#发现登记)，本页不另登同号行：解除条件由 0.3 实例化满足、负责人指定了承接任务的 11 行照改归 (ii) 在该页移回上表、记 OPEN（CD-05、CD-06、CD-07、CD-08、CD-19、CD-40 由 `kalyx/0.3/V00/T00` 承接，OD-C42 A1；CD-26、CD-29、CD-42、CD-46、CD-51 由 `kalyx/0.3/V01/T02` 承接，OD-C37 A3），由承接任务开工时纳入；该页其余 DEFERRED 的行留在它的“已处置”。
+
+| 编号 | 日期 | 状态 | 来源 | 发现 | 建议归属 | 承接任务 |
+| --- | --- | --- | --- | --- | --- | --- |
+
+### 已处置
+
+| 编号 | 日期 | 状态 | 来源 | 发现 | 建议归属 | 承接任务 |
+| --- | --- | --- | --- | --- | --- | --- |
+| CD-67 | 2026-12-14 | DEFERRED | 0.3 [实例化](../../progress/history/kalyx/2026-12-14-0.3-instantiation.md#发现的处置)（义务 L306 的核对） | （中）根盒搜索的存储核算按新算法（增量）重写在目标全集中没有落点。ADR-0024 把“四处结构性低效”的第四处记在 X5 名下，原指冻结树的根盒搜索每加一个节点重算全树（`casxi-cas@f2d2fba:src/nonlinear/certified_roots.rs:817`、`:858`）；kalyx 0.2 没有根盒搜索，实根隔离每步重算整张工作表（`kalyx@6678fef:src/real_roots/sturm.rs:579–607`、`kalyx@6678fef:src/real_roots/complex/isolate.rs:1138–1151`），不是增量核算；0.3 的门 2 照 X5 的四处写，不含这一处 | 0.3 不处理，不属于 0.3 的任何任务与阶段门。负责人 2026-12-14 定（OD-C41，[实例化记录](../../progress/history/kalyx/2026-12-14-0.3-instantiation.md#发现的处置)）：写进目标全集中移植根盒搜索的那一版，即 [目标全集](../../plans/kalyx-target-scope.md#06-数值计算) 0.6 的 I4，该版的范围说明已加“存储核算用增量算法”一条；kalyx 0.2 的实根隔离不改。解除条件：目标全集 0.6 实例化时把这一条细化为判据并指定承接任务 | — |
