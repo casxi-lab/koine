@@ -21,7 +21,6 @@
 
 | 编号 | 决定日期 | 结论 | 记入 |
 | --- | --- | --- | --- |
-| OD-C35 | 2026-12-13 | `kalyx/0.2/F08/T00` 开工与收口 5 题（全取推荐项，回答文件 `artifacts/kalyx/0.2-f08-t00/start/owner-answers-kalyx-20261214T0603Z.json`，SHA-256 `baa476a61657748131606d6fcbb15da2a7e3884d1344d0fc36b3bf5f9e07700e`）：A1 第 1 轮确认并接受 `progress/data/kalyx-0.2/differences.tsv` 全部 491 行（`c1` 91、`c2` 29、`c3` 2、`CD-65` 15、`CD-66` 1、值变错误 120 与值变不同值 233，逐项确认 353 行，剩余未接受 0 行，解决 `CD-48` 与 `CD-60`–`CD-66`）；A2 按级 1 双独立审查单 PR（1/2 PR 预算，分支 `release/0.2.0`）交付 D2–D5（组件表 9 地基 + 2 例外 + 7 证明目标路径、4 份冻结清单、`v0.1.0` 逐字节核对 + 英文 `README.md` 0.2 改写 + `CD-48`、版本号 `0.2.0` + `publish --dry-run` + 新鲜 `checks/allocation -- profile` 更新 `docs/resource-profile.md`）并收齐 D6 托管 `check` 与 `formal run`；A3 停边界定在关闭 `F08/T00` 与里程碑 `F08`（40/40 COMPLETE、0 OPEN）之后即停，提交 19 项阶段门摘要与 `v0.2.0` 标签预览待负责人明示批准，绝不自行打标签、建 Release、发布 crates.io 或发 krepi 告知；A4 复用既有协作群与常驻核验、审查与监控角色，历史已合并 worktree 留待 `v0.2.0` 后清理；A5 结案时将全部 30 条 OPEN 发现清零：11 条于 `F08/T00` 解决（A 组 8 条 + B 组 `CD-44`、`CD-55`、`CD-57` 卫生与文档修补，零改动 `src/` 与 `verification/`），19 条附明确解锁触发条件延后（`CD-05`–`CD-08`、`CD-15`、`CD-19`、`CD-20`、`CD-29`、`CD-34`–`CD-36`、`CD-40`–`CD-42`、`CD-46`、`CD-49`、`CD-51`–`CD-53`） | [开工记录](../../progress/history/kalyx/2026-12-13-f08-t00-start.md) |
 
 ## 发现登记
 

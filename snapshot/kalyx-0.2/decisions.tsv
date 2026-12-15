@@ -1,5 +1,4 @@
 id	state	asked_at	answered_at	tasks	criteria	answer_file	sha256	recorded_in	seq
-OD-C35	已决定	-	-	-	-	-	-	-	4903
 OD-C36	已决定	-	-	-	-	kalyx/0.3-instantiation/owner-answers-kalyx-20261214T1452Z.json	932e1fca41339cfc4e82584a2422f8af03eb074a0fcf0f25c78e6d35856b832f	docs/decisions/0096-kalyx-0.3-instantiation.md	5259
 OD-C37	已决定	-	-	-	-	kalyx/0.3-instantiation/owner-answers-kalyx-20261214T1454Z.json	c280bac29576e1c643fb63e5a8164f99acdb2ba4762e97a7dad02b5c92232ce1	docs/decisions/0096-kalyx-0.3-instantiation.md	5260
 OD-C38	已决定	-	-	-	-	kalyx/0.3-instantiation/owner-answers-kalyx-20261214T1458Z.json	e965eb8f27d6c6bd0760d475a13d6d57bb666de246480e9c8bba473ab9ae9c4f	docs/decisions/0096-kalyx-0.3-instantiation.md	5261
