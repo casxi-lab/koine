@@ -45,10 +45,10 @@ progress/projects/koine-0.3.md:21	计数与摘要	里程碑行 A05：COMPLETE / 
 progress/projects/koine-0.3.md:56	变更	-	加任务行 `koine/0.3/A05/T04`（PLANNED / NOT RUN）：未开工，承接 DD-364，链接本记录	OD-D554
 progress/projects/koine-0.3.md:64	变更	状态行 `koine/0.3/C01/T01`：未开工；承接 DD-228；链接 2026-12-03 的计划变更	加“切换 PR 等 `koine/0.3/A05/T04`”，链接本记录（前提表）	OD-D554
 progress/projects/koine-0.3.md:66	变更	状态行 `koine/0.3/C01/T03`：未开工；承接 DD-228；链接 2026-12-03 的计划变更	加“切换 PR 等 `koine/0.3/A05/T04`”，链接本记录（前提表）	OD-D554
-progress/projects/koine-0.3.md:81	排序	“下一步”第 3–6 项为 `koine/0.3/C01/T01`–`koine/0.3/C01/T04`	第 3 项为 `koine/0.3/A05/T04`（活动，未开工），其后为 `koine/0.3/C01/T01`–`koine/0.3/C01/T03`；落到前 6 个之外的未开工任务（基线上为 `koine/0.3/C01/T04`，`koine/0.3/C00/T04` 先关闭时为 `koine/0.3/A03/T00`）不记 BLOCKED；以 `--worktree` 数据包照 TS-17 一格重算	OD-D554;规则推出
+progress/projects/koine-0.3.md:80	排序	“下一步”第 2–6 项为 `koine/0.3/C01/T01`–`koine/0.3/C01/T04` 与 `koine/0.3/A03/T00`（合入 main koine@`7faf68d2` 之后；基线 koine@`f1977c0a` 上第 2 项为 `koine/0.3/C00/T04`、第 3–6 项为 `koine/0.3/C01/T01`–`koine/0.3/C01/T04`）	第 2 项为 `koine/0.3/A05/T04`（活动，未开工），其后为 `koine/0.3/C01/T01`–`koine/0.3/C01/T04`；`koine/0.3/A03/T00`（未开工）落到前 6 个之外，不记 BLOCKED	OD-D554;规则推出
 progress/projects/koine-0.3.md:359	变更	-	“已决定”加 OD-D554（出处链接本记录）	OD-D554
 progress/projects/koine-0.3.md:360	变更	-	“已决定”加 OD-D555（出处链接本记录）	OD-D555
 progress/projects/koine-0.3.md:361	变更	-	“已决定”加 OD-D556（出处链接本记录）	OD-D556
 progress/projects/koine-0.3.md:437	变更	DD-364 的承接任务 `koine/0.3/C01/T01`、`koine/0.3/C01/T03`	承接任务写 `koine/0.3/A05/T04`，行留在上表、仍 OPEN；建议归属末尾加新的承接任务与依据（OD-D554 与本记录；改归 (i)）与第 2 题的答复（回答文件与完整 SHA-256，不登号）	OD-D554;规则推出
-progress/projects/koine-0.3.md:441	变更	-	发现登记加 DD-368（中，OPEN，承接“—”：影子项目换阶段的那次导出把新阶段的行写进旧阶段目录；`koine/0.3/C01/T01` 的切换 PR 之前问负责人归属）	规则推出
+progress/projects/koine-0.3.md:439	变更	-	发现登记加 DD-368（中，OPEN，承接“—”：影子项目换阶段的那次导出把新阶段的行写进旧阶段目录；`koine/0.3/C01/T01` 的切换 PR 之前问负责人归属）	规则推出
 -	别线引用	-	0：其他项目的页面不按位次引用本页的推进队列，按编号引用的几行编号不变	规则推出
