@@ -16,8 +16,8 @@ plans/koine-0.3.md:246	变更	-	前提表第七行：`koine/0.3/C01/T01#D3` 等 
 plans/koine-0.3.md:247	变更	-	前提表第八行：`koine/0.3/C01/T03#D3` 等 `koine/0.3/A05/T04`，同上	OD-D554;写法设计定
 plans/koine-0.3.md:350	计数与摘要	A05 导言止于 `koine/0.3/A05/T03` 的新建	加一句：`koine/0.3/A05/T04` 由本计划变更新建	OD-D554
 plans/koine-0.3.md:352	计数与摘要	A05 退出条件：4 个任务；`koine/0.3/A05/T03` 不关闭代码；承接 DD-277、DD-278	5 个任务；括注加 `koine/0.3/A05/T04`；另承接 DD-364（`koine/0.3/A05/T04`）	OD-D554;规则推出
-plans/koine-0.3.md:360	变更	-	新增任务行 `koine/0.3/A05/T04`（任务行全文在计划页）：(a)–(c)，D1–D6，S，1 个 `atlas/` 的 PR，验收依赖“—”	OD-D554;判据设计定
-plans/koine-0.3.md:420	排序	排序止于第 17 条	加第 18 条：位次、两个切换 PR 等它、koine 的切换不等它；N=6 时 `koine/0.3/C01/T04` 退出活动位	OD-D554;设计定
+plans/koine-0.3.md:360	变更	-	新增任务行 `koine/0.3/A05/T04`（任务行全文在计划页）：(a)–(c)，D1–D6（D3 合并时驳回，提出时只加“台账中有该发现”一项），S，1 个 `atlas/` 的 PR，验收依赖“—”	OD-D554;判据设计定
+plans/koine-0.3.md:420	排序	排序止于第 17 条	加第 18 条：位次、两个切换 PR 等它、koine 的切换不等它；因此落到前 N 个之外的未开工任务不记 BLOCKED（N=6；基线上为 `koine/0.3/C01/T04`，`koine/0.3/C00/T04` 先关闭时为 `koine/0.3/A03/T00`）	OD-D554;设计定
 plans/koine-0.3.md:457	排序	-	推进队列第 32 位为新任务	OD-D554;设计定
 plans/koine-0.3.md:458	排序	推进队列第 32 位 `koine/0.3/C01/T01`	第 33 位（顺延）	规则推出
 plans/koine-0.3.md:459	排序	推进队列第 33 位 `koine/0.3/C01/T02`	第 34 位（顺延）	规则推出
@@ -30,6 +30,7 @@ plans/koine-0.3.md:478	预算	`atlas/` 的 PR：53 个，S / M / L 为 3 / 13 / 
 plans/koine-0.3.md:481	预算	任务总数为 38（S 8、M 27、L 3）	39（S 9、M 27、L 3）	规则推出
 plans/koine-0.3.md:481	预算	A 主线 53 个 `atlas/` 的 PR，A03 与 A05 的任务 22 个	54 个，A03 与 A05 的任务 23 个	规则推出
 plans/koine-0.3.md:484	预算	“与 ADR-0076 决策 23 的估计”止于 `koine/0.3/A04/T02`	加一句：加 `koine/0.3/A05/T04`，任务 39 个、`atlas/` 的 PR 54 个；照 OD-D369 不触发范围复核	OD-D554;规则推出
+plans/koine-0.3.md:486	预算	台账专有的止损 (1)：`koine/0.3/A05/T00`–`koine/0.3/A05/T03` 的 PR 合计超过 19 个（13 的 1.5 倍，OD-D382）	至 `koine/0.3/A05/T04`，超过 21 个（14 的 1.5 倍，负责人定计入新任务），括注补此前的范围与数（`koine/0.3/A05/T03` 为止、19 个）	OD-D556
 plans/koine-target-scope.md:188	计数与摘要	0.3 一节的“已实例化”止于 `koine/0.3/A04/T02`：11 个里程碑、38 个任务	加一句：加 `koine/0.3/A05/T04`，共 11 个里程碑、39 个任务	OD-D554
 plans/koine-target-scope.md:200	落点	里程碑表 A05：`koine/0.3/A05/T03` 不关闭代码	加 `koine/0.3/A05/T04`（护栏 3）	设计定
 plans/koine-target-scope.md:208	计数与摘要	规模估计：38 个任务，A 主线 18 个	39 个任务（2026-12-14 的一份加 1 个），A 主线 19 个（含已关闭阶段页的导入）	OD-D554;规则推出
@@ -44,7 +45,10 @@ progress/projects/koine-0.3.md:21	计数与摘要	里程碑行 A05：COMPLETE / 
 progress/projects/koine-0.3.md:56	变更	-	加任务行 `koine/0.3/A05/T04`（PLANNED / NOT RUN）：未开工，承接 DD-364，链接本记录	OD-D554
 progress/projects/koine-0.3.md:64	变更	状态行 `koine/0.3/C01/T01`：未开工；承接 DD-228；链接 2026-12-03 的计划变更	加“切换 PR 等 `koine/0.3/A05/T04`”，链接本记录（前提表）	OD-D554
 progress/projects/koine-0.3.md:66	变更	状态行 `koine/0.3/C01/T03`：未开工；承接 DD-228；链接 2026-12-03 的计划变更	加“切换 PR 等 `koine/0.3/A05/T04`”，链接本记录（前提表）	OD-D554
-progress/projects/koine-0.3.md:81	排序	“下一步”第 3–6 项为 `koine/0.3/C01/T01`–`koine/0.3/C01/T04`	第 3 项为 `koine/0.3/A05/T04`（活动，未开工），其后为 `koine/0.3/C01/T01`–`koine/0.3/C01/T03`；`koine/0.3/C01/T04`（未开工）落到前 6 个之外、不记 BLOCKED；以 `--worktree` 数据包照 TS-17 一格重算	OD-D554;规则推出
+progress/projects/koine-0.3.md:81	排序	“下一步”第 3–6 项为 `koine/0.3/C01/T01`–`koine/0.3/C01/T04`	第 3 项为 `koine/0.3/A05/T04`（活动，未开工），其后为 `koine/0.3/C01/T01`–`koine/0.3/C01/T03`；落到前 6 个之外的未开工任务（基线上为 `koine/0.3/C01/T04`，`koine/0.3/C00/T04` 先关闭时为 `koine/0.3/A03/T00`）不记 BLOCKED；以 `--worktree` 数据包照 TS-17 一格重算	OD-D554;规则推出
 progress/projects/koine-0.3.md:359	变更	-	“已决定”加 OD-D554（出处链接本记录）	OD-D554
-progress/projects/koine-0.3.md:435	变更	DD-364 的承接任务 `koine/0.3/C01/T01`、`koine/0.3/C01/T03`	承接任务写 `koine/0.3/A05/T04`，行留在上表、仍 OPEN；建议归属末尾加新的承接任务与依据（OD-D554 与本记录；改归 (i)）与第 2 题的答复（回答文件与完整 SHA-256，不登号）	OD-D554;规则推出
+progress/projects/koine-0.3.md:360	变更	-	“已决定”加 OD-D555（出处链接本记录）	OD-D555
+progress/projects/koine-0.3.md:361	变更	-	“已决定”加 OD-D556（出处链接本记录）	OD-D556
+progress/projects/koine-0.3.md:437	变更	DD-364 的承接任务 `koine/0.3/C01/T01`、`koine/0.3/C01/T03`	承接任务写 `koine/0.3/A05/T04`，行留在上表、仍 OPEN；建议归属末尾加新的承接任务与依据（OD-D554 与本记录；改归 (i)）与第 2 题的答复（回答文件与完整 SHA-256，不登号）	OD-D554;规则推出
+progress/projects/koine-0.3.md:441	变更	-	发现登记加 DD-368（中，OPEN，承接“—”：影子项目换阶段的那次导出把新阶段的行写进旧阶段目录；`koine/0.3/C01/T01` 的切换 PR 之前问负责人归属）	规则推出
 -	别线引用	-	0：其他项目的页面不按位次引用本页的推进队列，按编号引用的几行编号不变	规则推出
