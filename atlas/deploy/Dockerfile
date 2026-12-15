@@ -1,12 +1,14 @@
-# atlas server image: the built site and the Python standard-library server, nothing else.
-# No data bundle and no pusher: the Mac uploads the bundle to the volume at /data, so the upload
-# token can change data but never code. Expects the authentik outpost in front of port 8080 and
-# the Gateway's exact PUT /api/bundle route in front of port 8081.
+# atlas server image: the built site and the Python server (the standard library and, for the ledger,
+# the PostgreSQL driver of deploy/requirements.txt), nothing else. No data bundle and no pusher: the
+# Mac uploads the bundle to the volume at /data, so the upload token can change data but never code;
+# the ledger is in pg-shared (--ledger-pg), the volume holds only derived data. Expects the authentik
+# outpost in front of port 8080 and the Gateway's exact PUT /api/bundle route in front of port 8081.
 #
 # Build from the repository root after `npx vite build` (the workflow builds dist/ from the
 # lockfile first):
 #   docker build -f deploy/Dockerfile --build-arg ATLAS_COMMIT="$(git rev-parse HEAD)" .
-# deploy/Dockerfile.dockerignore admits only deploy/atlas_server/ and dist/ without dist/data/.
+# deploy/Dockerfile.dockerignore admits only deploy/atlas_server/, deploy/requirements.txt and dist/
+# without dist/data/.
 # deploy/atlas_server/ledger_spec.json, the ledger spec of the commit built, is written before the
 # build (`npm run ledger:spec -- --out deploy/atlas_server/ledger_spec.json`; not committed).
 
@@ -18,7 +20,15 @@ ARG ATLAS_COMMIT=unknown
 ENV PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1 \
     TMPDIR=/tmp \
+    PSYCOPG_IMPL=binary \
     ATLAS_COMMIT=${ATLAS_COMMIT}
+
+# The driver (psycopg and its binary implementation, which brings its own libpq) from the lockfile, by
+# hash, wheels only; the build fails when the binary implementation does not load.
+COPY deploy/requirements.txt /tmp/requirements.txt
+RUN python3 -m pip install --require-hashes --only-binary=:all: --no-deps --no-cache-dir -r /tmp/requirements.txt \
+    && rm /tmp/requirements.txt \
+    && python3 -c "import psycopg; assert psycopg.pq.__impl__ == 'binary', psycopg.pq.__impl__"
 
 WORKDIR /app
 COPY deploy/atlas_server/ atlas_server/
