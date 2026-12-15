@@ -35,10 +35,11 @@ resolves: [DD-339]
 | `git diff --check origin/main...HEAD` | 无输出 |
 | `npm run -s typecheck` | 退出 0 |
 | vitest `tests/records tests/status tests/stages tests/lib/metadata.test.ts` | 30 个文件、576 例都过 |
-| `--worktree` 数据包，与基点 koine@`6d86f459` 的对照 | 诊断与基点逐条相同，error、warning、`gate-*`、`active-slot-mismatch`、`next-step-shape` 都为 0；DD-339 由 OPEN 变 RESOLVED；新增的实体只有本记录与提交实体（本 PR 的各提交与新钉的 koine@`6d86f459`）；各项目的预留行与基点相同 |
-| `ci-extract`，在第一父为当时 origin/main 的测试合并提交上 | 抽取器退出 0，warning 与登记表相符 |
+| `--worktree` 数据包，与基点 koine@`6d86f459` 对照 | error、warning、`gate-*`、`active-slot-mismatch`、`next-step-shape` 都为 0，诊断除 `search-budget` 的字节数外逐条相同；DD-339 由 OPEN 变 RESOLVED；各项目的预留行不变 |
+| 第一父为基点的测试合并提交（`--ref`），与同样读出的基点对照 | 同上；新增的实体只有本记录与提交实体（测试合并提交与新钉的 koine@`6d86f459`） |
+| `ci-extract`，第一父为当时 origin/main 的测试合并提交 | 抽取器退出 0，warning 与登记表相符 |
 | 钉住的引用 | 都以 `git show` 解析 |
-| `git merge-tree`，对当时的 origin/main 与在途两个 PR（`koine/0.3/C00/T04` 批 3、koine 0.3 SR 去名的计划变更）的 head | origin/main 与 SR 去名的干净；批 3 的只在状态页“已处置”表末的相邻插入处冲突（DD-285 对 DD-339），两边都留 |
+| `git merge-tree`，对当时的 origin/main 与在途各 PR 的 head | 只与 `koine/0.3/C00/T04` 批 3 的 PR 在状态页“已处置”表末的相邻插入处冲突（DD-285 对 DD-339），两边都留 |
 
 ## 审查
 
