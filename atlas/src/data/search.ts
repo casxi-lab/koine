@@ -8,12 +8,13 @@
 // with more to search than their id and title, and documents without an entity), in the manifest's
 // order, at most SHARD_FETCHES at a time, merging each shard into the index as it arrives. Once
 // every shard has arrived or failed, the index is vacuumed, so its scores are those of an index
-// built at once (`createEngine` over all the documents). A shard that cannot be read (not 2xx, an
-// HTML fallback, bad JSON, not an array of documents) leaves its entities found by id and title
-// only; so does a manifest that cannot be read for every entity (`textMissing`). An older bundle,
-// whose search.json is the array of all the documents, is read as one shard. Queries are
-// coalesced in the worker (only the newest waiting one runs), so typing stays responsive on phones.
-// Where a module worker cannot start, the same is done on the main thread in chunks.
+// built at once (`createEngine` over all the documents), up to the rounding of the running average
+// field lengths. A shard that cannot be read (not 2xx, an HTML fallback, bad JSON, not an array of
+// documents) leaves its entities found by id and title only; so does a manifest that cannot be read
+// for every entity (`textMissing`). An older bundle, whose search.json is the array of all the
+// documents, is read as one shard. Queries are coalesced in the worker (only the newest waiting one
+// runs), so typing stays responsive on phones. Where a module worker cannot start, the same is done
+// on the main thread in chunks.
 //
 // Matching: every query term must match (AND); when that finds fewer than FILL hits and the query
 // has three or more terms, documents matching at least two thirds of them follow, so a long
@@ -120,7 +121,7 @@ export interface Engine {
    * stops it there.
    */
   merge(docs: readonly SearchDoc[], chunked?: boolean, signal?: AbortSignal): Promise<void>;
-  /** After the last merge: vacuum the index, so its scores are those of `createEngine` over all the documents. */
+  /** After the last merge: vacuum the index, so its scores are those of `createEngine` over all the documents (up to floating-point rounding). */
   settle(): Promise<void>;
 }
 

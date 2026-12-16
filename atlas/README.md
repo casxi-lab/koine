@@ -635,20 +635,21 @@ npm run sync -- --worktree /path/to/koine-worktree --out /path/to/scratch/data
   1500000`: info within the limit, warning over it. The page load and the idle warm-up build an
   index of ids and titles only (from `core.json`) and fetch no text; ⌘K fetches the manifest and
   then the shards in its order (active stages, planned stages, `other`, `nostage`, the ADR groups
-  from the newest, `pr`, then closed stages, the newest first), at most two at a time, merging each
-  as it arrives. Ids and titles are found at once, a word of the text only once its shard is in;
-  until all are in, a line under the input counts them. A shard that cannot be read leaves its
-  entities found by id and title only (the line says how many), as does a manifest that cannot be
-  read for every entity; a bundle written before the shards (`search.json` the array of documents)
-  is read as one shard. Readings (koine's `progress/data/koine-0.3/a04-t05-d1-readings.tsv`, at
-  koine@8ce238ab with the four public repositories): 16 shards, 5,568,711 bytes together (gzip
-  2,230,325), the largest `search-adr-00` with 1,232,343; 4,380,701 bytes of them (79%) come in
-  before the first closed stage's shard. They grow by some 150 KB a day together
-  (7 days before that commit), in bytes a day: `search-koine-0-3` 50,992 (at its limit in about 15
-  days, then split by kind), `search-adr-01` 23,167 (the new ADRs; about 64 days), `search-kalyx-0-3`
-  18,842, `search-kosmo-0-2` 12,159, `search-krepi-0-1` 11,417 (about 53 days), `search-other` 9,703
-  (about 68 days), `search-kalyx-0-2` 6,777, `search-nostage` 6,591, `search-kyto-0-1` 4,960,
-  `search-krino-0-1` 3,555, `search-pr` 3,023, and the closed stages and `search-adr-00` under 200.
+  from the newest, `pr`, then closed stages (by project, each project's newest first)), at most two
+  at a time, merging each as it arrives. Ids and titles are found at once, a word of the text only
+  once its shard is in; until all are in, a line under the input counts them. A shard that cannot be
+  read leaves its entities found by id and title only (the line says how many), as does a manifest
+  that cannot be read for every entity; a bundle written before the shards (`search.json` the array
+  of documents) is read as one shard. Readings (koine's
+  `progress/data/koine-0.3/a04-t05-d1-readings.tsv`, at koine@8ce238ab with the four public
+  repositories): 16 shards, 5,568,711 bytes together (gzip 2,230,325), the largest `search-adr-00`
+  with 1,232,343; 4,380,701 bytes of them (79%) come in before the first closed stage's shard. They
+  grow by some 150 KB a day together (7 days before that commit), in bytes a day: `search-koine-0-3`
+  50,992 (at its limit in about 15 days, then split by kind), `search-adr-01` 23,167 (the new ADRs;
+  about 64 days), `search-kalyx-0-3` 18,842, `search-kosmo-0-2` 12,159, `search-krepi-0-1` 11,417
+  (about 53 days), `search-other` 9,703 (about 68 days), `search-kalyx-0-2` 6,777, `search-nostage`
+  6,591, `search-kyto-0-1` 4,960, `search-krino-0-1` 3,555, `search-pr` 3,023, and the other closed
+  stages and `search-adr-00` under 200.
 - Entity pages show the document an entity was read from by its source's repository and path: only
   an entity whose `src.repo` is koine's (`casxi-build`) takes the koine document at its `src.path`,
   so a component or section of an implementation repository never shows a koine document that has
