@@ -1,6 +1,6 @@
 # kosmo 0.2 阶段：当前状态
 
-- 更新时间：2026-12-11（America/Los_Angeles）。
+- 更新时间：2026-12-15（America/Los_Angeles）。
 - 范围、依赖、完成判据、阶段门与 [推进队列](../../plans/kosmo-0.2.md#推进队列) 见 [0.2 阶段计划](../../plans/kosmo-0.2.md)；项目总则、护栏子集与评审分级见 [kosmo 交付计划](../../plans/kosmo.md)；0.3–1.0 的版本与子功能见 [目标全集](../../plans/kosmo-target-scope.md)；0.1 的状态与发现见 [0.1 阶段状态](kosmo-0.1.md)。
 - 规则：状态值的含义见 [跟踪约定](../../docs/governance/tracking.md#工作状态与验证结果)，开工、停止与记录规则见 [任务边界与防扩张规则](../../docs/governance/task-scoping.md)。状态行第 4 列不超过 300 个字符，只写判据勾选、批次、阻塞与链接，不写队列位次（以推进队列为准），叙述放在历史记录。里程碑行的工作状态、验证结果与说明由任务行推出，“下一步”每项只写 Task ID、本批判据与剩余预算，写法见 [文档元数据](../../docs/governance/metadata.md#计划与状态页的表)。
 
@@ -11,7 +11,7 @@
 | ID | 工作状态 | 验证结果 | 说明 |
 | --- | --- | --- | --- |
 | kosmo/0.2/F00 | COMPLETE | PASS | 登记、决策与基座；4 个任务；T00–T03 COMPLETE |
-| kosmo/0.2/F01 | IN PROGRESS | NOT RUN | 锁定面增补与可信核心；5 个任务；T02、T03、T04 COMPLETE；T00、T01 IN PROGRESS |
+| kosmo/0.2/F01 | IN PROGRESS | NOT RUN | 锁定面增补与可信核心；5 个任务；T00、T02–T04 COMPLETE；T01 IN PROGRESS |
 | kosmo/0.2/F02 | COMPLETE | PASS | 一行编辑的撤销；1 个任务；T00 COMPLETE |
 | kosmo/0.2/F03 | IN PROGRESS | NOT RUN | 弹出层、菜单与对话框；4 个任务；T00 COMPLETE |
 | kosmo/0.2/F04 | PLANNED | NOT RUN | 命令面板与帧时钟；2 个任务 |
@@ -28,7 +28,7 @@
 | kosmo/0.2/F00/T01 | COMPLETE | PASS | 2 批全勾 D1–D6（D1 22/22，[ADR-0089](../../docs/decisions/0089-kosmo-gui-threat-model.md) koine#1139→`koine@80764065`，kosmo#75→`kosmo@bba58eb5`）；[开工](../history/kosmo/2026-12-10-f00-t01-start.md)、[批 1](../history/kosmo/2026-12-10-f00-t01-batch1.md)、[关闭](../history/kosmo/2026-12-10-f00-t01-close.md) |
 | kosmo/0.2/F00/T02 | COMPLETE | PASS | 2 批全勾 D1–D5（[开工](../history/kosmo/2026-12-10-f00-t02-start.md)、[批 1](../history/kosmo/2026-12-10-f00-t02-batch1.md)、[关闭](../history/kosmo/2026-12-10-f00-t02-close.md)；kosmo#72→`kosmo@94b27902`、kosmo#74→`kosmo@d6ffa00b`）；[UD-116](kosmo-0.1.md#已处置) 转 `RESOLVED` |
 | kosmo/0.2/F00/T03 | COMPLETE | PASS | D1–D6（[ADR-0090](../../docs/decisions/0090-kosmo-display-framework-02-supplement.md)，kosmo#78，2/≤2 PR）；[UD-53/55](kosmo-0.1.md#已处置) RESOLVED；[开工](../history/kosmo/2026-12-10-f00-t03-start.md)、[批 1](../history/kosmo/2026-12-11-f00-t03-batch1.md)、[关闭](../history/kosmo/2026-12-11-f00-t03-close.md) |
-| kosmo/0.2/F01/T00 | IN PROGRESS | NOT RUN | 批 1 勾选 D1–D3（D1 17/17、D3 9/9，kosmo#87 → `kosmo@2ba8b3bd`，1/≤3 PR）；D4–D6 留批 2；[UD-121](#发现登记) OPEN；[开工](../history/kosmo/2026-12-15-f01-t00-start.md)、[批 1](../history/kosmo/2026-12-15-f01-t00-batch1.md) |
+| kosmo/0.2/F01/T00 | COMPLETE | PASS | 2 批全勾 D1–D6（D1 17/17、D3 9/9、D4 12/12；kosmo#87/#91→`kosmo@4902094c`，2/≤3 PR；IF-23 0.2 再登记告 `krepi`）；[UD-121](#发现登记)、[UD-123](#发现登记) OPEN；[开工](../history/kosmo/2026-12-15-f01-t00-start.md)、[批 1](../history/kosmo/2026-12-15-f01-t00-batch1.md)、[关闭](../history/kosmo/2026-12-15-f01-t00-close.md) |
 | kosmo/0.2/F01/T01 | IN PROGRESS | NOT RUN | 批 1 勾 D2（8/8），D1 9/10 待 [OD-U120](#待负责人决定)（`q-17`）定 C21 边界后补勾（kosmo#88→`kosmo@7dd06fb7`，1/≤3 PR）；[OD-U119](#已决定)；[UD-119](#发现登记)、[UD-120](#发现登记)、[UD-122](#发现登记) OPEN；[开工](../history/kosmo/2026-12-15-f01-t01-start.md)、[批 1](../history/kosmo/2026-12-15-f01-t01-batch1.md) |
 | kosmo/0.2/F01/T02 | COMPLETE | PASS | 2 批全勾 D1–D6（D2 12/12、D3 8/8、D4 961 态/27,612 转移/1,990,176 B；kosmo#89→`kosmo@719f72f1`、kosmo#90→`kosmo@57934863`，2/≤2 PR）；OD-U119 A3；[开工](../history/kosmo/2026-12-15-f01-t02-start.md)、[批 1](../history/kosmo/2026-12-15-f01-t02-batch1.md)、[关闭](../history/kosmo/2026-12-15-f01-t02-close.md) |
 | kosmo/0.2/F01/T03 | COMPLETE | PASS | 2 批全勾 D1–D5（D2 14/14、D3 5/5 RB、D4 371 态/5,796 跳；kosmo#81→`kosmo@2c22dedb`、kosmo#83→`kosmo@565f3dc3`，2/≤3 PR）；[开工](../history/kosmo/2026-12-11-f01-t03-start.md)、[批 1](../history/kosmo/2026-12-11-f01-t03-batch1.md)、[关闭](../history/kosmo/2026-12-11-f01-t03-close.md) |
@@ -59,9 +59,8 @@
 
 按 [推进队列](../../plans/kosmo-0.2.md#推进队列) 投影（TS-17），活动位是队列中前 3 个可执行条目，另列活动位之外位次最靠前的 2 个可执行条目。
 
-1. `kosmo/0.2/F01/T00`（活动，已开工）：批 2，D4–D6；剩余预算 M，≤3 PR，用 1。
-2. `kosmo/0.2/F01/T01`（活动，已开工）：批 2，D1、D3–D5；剩余预算 M，≤3 PR，用 1。
-3. `kosmo/0.2/F06/T00`（活动，未开工）：本批判据待开工记录；剩余预算 M，≤3 PR，用 0。
+1. `kosmo/0.2/F01/T01`（活动，已开工）：批 2，D1、D3–D5；剩余预算 M，≤3 PR，用 1。
+2. `kosmo/0.2/F06/T00`（活动，未开工）：本批判据待开工记录；剩余预算 M，≤3 PR，用 0。
 
 ## 待负责人决定
 
@@ -95,6 +94,7 @@
 | UD-120 | 2026-12-15 | OPEN | `kosmo/0.2/F01/T01` 开工审查与 `OD-U119`（[开工](../history/kosmo/2026-12-15-f01-t01-start.md)） | （高）`ADR-0090:74` 写明 `F06/T01` 落实 `CapsChanged`，但 `koine@074f3ac8:plans/kosmo-0.2.md:270` 标明 `F06/T01` 已收满 3 项跨里程碑移交且 `koine@074f3ac8:plans/kosmo-0.2.md:395` 未列 `F01/T01` 依赖或换掉不支持；负责人于 `OD-U119` A2 定保留 `UNSUP-07` 不支持测试待计划变更承接归零 | `kosmo/0.2/F06/T01` 开工前计划变更明确 `F06/T01` D1 换掉 `F01/T01` `UNSUP-07`（`F01/T01` 已为 `F06/T01` 传递前置，不新增 `F01/T01` 移交边） | — |
 | UD-121 | 2026-12-15 | OPEN | `kosmo/0.2/F01/T00` 批 1 审查（[批 1](../history/kosmo/2026-12-15-f01-t00-batch1.md)） | （中）`kosmo-proto` 零分配解码（`DECODE_MAX_HEAP_ALLOC=0`，`RD-13` 停止条件）目前仅靠人工核对与 `Copy` 静态断言维持，缺少 `alloc` feature 门控或 `xtask --no-default-features` 机械回归检查 | 待后续工程基座/协议维护任务纳入（不属 `F01/T00` 批 1 范围，批 1 人工核对解码路径 0 堆分配） | — |
 | UD-122 | 2026-12-15 | OPEN | `kosmo/0.2/F01/T01` 批 1 主干 CI（[批 1](../history/kosmo/2026-12-15-f01-t01-batch1.md)，run 49692235135 attempt 1） | （中）跨进程测试 `framework/client/tests/d2_headless_server.rs` 的 `hc05_input_inject_focus_in_key_stamp_and_focus_out` 在 `kosmo@7dd06fb7` 主干 CI 首跑偶发挂起超 300 s（重跑 attempt 2 通过；kosmo#88 未改 `framework/client/` 与 `display/`，属范围外缺陷，类先例 0.1 `UD-113` `hc06`） | 待后续 `kosmo-client` / 跨进程测试维护任务（如 `F07/T00` 或协议客户端维护行）纳入排查 | — |
+| UD-123 | 2026-12-15 | OPEN | `kosmo/0.2/F01/T00` 批 2 审查（[关闭](../history/kosmo/2026-12-15-f01-t00-close.md)，`C [LOW-07]`） | （中）`kosmo@4902094c:display/proto-conformance/src/stub.rs:1258-1307` 中 `emit_frame_credit`（`:1268`）与 `emit_presentation_*`（`:1286,1307`）在调用 `enqueue_ordinary` 前即推进 `last_time` 或退役 one-shot `PresentationFeedback`；普通队列溢出丢弃 `Presented` 后对象已退役，客户端随后合法 `Destroy` 将得 `UnknownObject(68)` 并关闭会话，与 `ADR-0051` 决策 13 溢出期会话保持及 `harness.rs:233-257` 契约不齐 | 归 `kosmo/0.2/F04/T00` D2（S09“每次提交恰有一次呈现反馈”）并对照 `F05/T00` 溢出语义，由该任务开工时纳入或拒绝 | — |
 
 ### 已处置
 
