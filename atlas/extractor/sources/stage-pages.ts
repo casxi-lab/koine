@@ -11,7 +11,9 @@
 //   columns of T14 (docs/governance/metadata.md#表类型), both the same; only the pages of LEGACY_FINDING_HEADER keep
 //   the old columns of T14's variant. The 状态 of an entry matches its table: OPEN in the open table, a state of
 //   DISPOSED_STATES under `### 已处置` (ADR-0070); the 日期 cell is a valid YYYY-MM-DD; an entry dated SEVERITY_FROM or
-//   later starts 发现 with （高） or （中） (TS-08, ADR-0073). The last column, 承接任务, is — or backticked task IDs
+//   later starts 发现 with （高） or （中） (TS-08, ADR-0073), but on the export's rendered page and on the pages of a
+//   project in 台账, where low findings are registered too (metadata.md#发现, ADR-0082 decision 12; koine/0.3/A04/T03
+//   D3, 0.3's DD-372). The last column, 承接任务, is — or backticked task IDs
 //   separated by 、, each once; this project's IDs there are defined and not cancelled (another project's are checked
 //   by that project's run as in running text).
 // - The reserved tasks of the plan's `**SR：` rule against the first task ID of each `## 下一步` item, on a page with
@@ -56,6 +58,8 @@ import { queueReserved } from './plans-stage.ts';
 /** The progress overview, whose project table names the current stage status page of each project. */
 export const OVERVIEW_PAGE = 'progress/README.md';
 const STATUS_PAGE = /^progress\/projects\/[a-z]+-\d+\.\d+\.md$/;
+/** The export's rendered page of a stage (lib/ledger-view.ts renderedPage). */
+const RENDERED_PAGE = /^snapshot\/[a-z]+-\d+\.\d+\/status\.md$/;
 /**
  * The current pages that are not rewritten yet to the status-row and 下一步 rules, which are not reported (the
  * transition constant of koine/0.2/G01/T00, D5): empty since koine/0.2/C00/T00 rewrote krepi 0.1, the last page. Its
@@ -379,9 +383,10 @@ export interface StagePagesInput {
   report: Report;
   /**
    * The project's switched stage (koine/0.3/A05/T02 D3): its page is the export's rendered page, whose rows are the
-   * ledger's; the slots are T56's `slot` column (absent while the export writes no tasks.tsv).
+   * ledger's; the slots are T56's `slot` column (absent while the export writes no tasks.tsv). `prior`: the stage read
+   * beside it while the export has not written it, as when the table named that one (koine/0.3/A04/T03 D3).
    */
-  switched?: { stage: string; slots?: ReadonlyMap<string, boolean> };
+  switched?: { stage: string; slots?: ReadonlyMap<string, boolean>; prior?: { stage: string; slots?: ReadonlyMap<string, boolean> } };
 }
 
 /** The checks of the status pages of one project's stages (the checker's order: status rows, register, reserved). */
@@ -394,10 +399,13 @@ export function checkStagePages(input: StagePagesInput): void {
     const lines = input.prose.get(path)!;
     // A switched stage (koine/0.3/A05/T02 D3): the rendered page is current; its milestone rows and 下一步 are the
     // ledger's mirror and not checked, its task notes and its slots are; its reserved tasks are judged by T56's slots.
-    const ledger = input.switched?.stage === stage.label ? input.switched : undefined;
+    const ledger = input.switched?.stage === stage.label ? input.switched : input.switched?.prior?.stage === stage.label ? input.switched.prior : undefined;
     if (ledger) checkStatusPage(input, stage, true);
     else if (input.current.has(path) && !UNREWRITTEN_STATUS_PAGES.has(path)) checkStatusPage(input, stage);
-    const assigned = checkRegister(path, doc, p, input.definitions, input.cancelled, report);
+    // The severity of an entry is the transition's (low findings are not registered) on the pages in git of a project not
+    // in 台账 only (koine/0.3/A04/T03 D3).
+    const severity = input.switched === undefined && !RENDERED_PAGE.test(path);
+    const assigned = checkRegister(path, doc, p, input.definitions, input.cancelled, report, severity);
     if (assigned === undefined || stage.plan === undefined) continue;
     const rule = input.prose.get(stage.plan)?.find(l => /^\*\*SR：/.test(l));
     // The SR line's tasks; where it names none or the plan has no SR line (the migrated writing), the queue's 预留
@@ -432,9 +440,10 @@ export function checkStagePages(input: StagePagesInput): void {
 
 /**
  * The findings register of a status page. Returns the task IDs that an OPEN entry names in its 承接任务 cell, or
- * undefined when the page has no register or keeps the old columns (no reserved task is checked then).
+ * undefined when the page has no register or keeps the old columns (no reserved task is checked then). `severity`:
+ * whether an entry's severity is judged (`finding-severity`; not on a rendered page or a project in 台账).
  */
-export function checkRegister(path: string, doc: MdDoc, p: PageProject, definitions: ReadonlyMap<string, readonly string[]>, cancelled: ReadonlyMap<string, string>, report: Report): Set<string> | undefined {
+export function checkRegister(path: string, doc: MdDoc, p: PageProject, definitions: ReadonlyMap<string, readonly string[]>, cancelled: ReadonlyMap<string, string>, report: Report, severity = true): Set<string> | undefined {
   const tables = findingTables(doc);
   if (tables.length === 0) return undefined;
   const { header: FINDING_HEADER, old: OLD_FINDING_HEADER } = findingHeaders();
@@ -463,7 +472,7 @@ export function checkRegister(path: string, doc: MdDoc, p: PageProject, definiti
       const day = entryDate(cells[1]);
       if (day === undefined) {
         report('finding-date', `${path}:${line}: ${cells[0]} has the 日期 ${pyRepr(cells[1])}; write a valid date as YYYY-MM-DD (${RULE})`, at);
-      } else if (day >= SEVERITY_FROM && !SEVERITY.some(s => cells[4].startsWith(s))) {
+      } else if (severity && day >= SEVERITY_FROM && !SEVERITY.some(s => cells[4].startsWith(s))) {
         report('finding-severity', `${path}:${line}: ${cells[0]} is dated ${cells[1]}, on or after ${SEVERITY_FROM}, so its 发现 cell starts with （高） or （中）; a low finding is one line in its record, not an entry (TS-08, ADR-0073)`, at);
       }
     }

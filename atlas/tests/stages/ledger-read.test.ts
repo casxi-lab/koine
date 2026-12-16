@@ -124,11 +124,13 @@ describe('the findings register, the slots and the reserved row of a switched st
   const rendered = (rows: string, findings: string, slots = '') => `# koine 0.1（由台账生成，非权威）\n\n## 里程碑\n\n${KOINE_FIXTURE_STATE.split('\n').slice(2, 7).join('\n')}\n\n## 任务\n\n${HEAD}${rows}${slots}\n## 发现登记\n\n${FINDINGS}${findings}\n### 已处置\n\n${FINDINGS}`;
   const A00 = '| koine/0.1/A00/T00 | PLANNED | NOT RUN | 未开工 |\n';
 
-  it('the register is judged on the rendered page: states, dates, severity, the 承接任务 cell (no 66, 102–104, 141–144)', () => {
+  it('the register is judged on the rendered page: states, dates, the 承接任务 cell; not the severity (no 66, 102–104, 141–144; koine/0.3/A04/T03 D3)', () => {
+    // DD-03 dated after SEVERITY_FROM without a severity: the rendered page holds the ledger's findings, low ones too
+    // (metadata.md#发现), so finding-severity is not judged there (0.3's DD-372)
     const page = rendered(A00, '| DD-01 | 2026-11-20 | RESOLVED | 开工 | 发现 | — | — |\n| DD-02 | 2026-13-01 | OPEN | 开工 | 发现 | — | — |\n'
       + '| DD-03 | 2026-12-03 | OPEN | 开工 | 无分级 | — | — |\n| DD-04 | 2026-11-20 | OPEN | 开工 | 发现 | — | koine/0.1/A00/T00 |\n| DD-05 | 2026-11-20 | OPEN | 开工 | 发现 | — | `koine/0.1/A00/T09` |\n');
     expect(judge(koineFiles(), 'koine', switched('koine', '0.1', page)).map(([code, path]) => [code, path])).toEqual([
-      ['finding-state-table', 'snapshot/koine-0.1/status.md'], ['finding-date', 'snapshot/koine-0.1/status.md'], ['finding-severity', 'snapshot/koine-0.1/status.md'],
+      ['finding-state-table', 'snapshot/koine-0.1/status.md'], ['finding-date', 'snapshot/koine-0.1/status.md'],
       ['finding-assignee-format', 'snapshot/koine-0.1/status.md'], ['finding-assignee-unknown', 'snapshot/koine-0.1/status.md'],
     ]);
     const header = rendered(A00, '').replace(FINDINGS, '| 编号 | 日期 | 状态 |\n| --- | --- | --- |\n');
@@ -144,6 +146,19 @@ describe('the findings register, the slots and the reserved row of a switched st
     expect(said(rendered(A00, '').split(FINDINGS).join(OLD)).map(([code, path, m]) => [code, path, m.split(';')[0]])).toEqual([
       ['finding-register', 'snapshot/koine-0.1/status.md', 'the findings register lacks the 承接任务 column (ADR-0056)'],
     ]);
+  });
+
+  it('a low finding registered by the ledger is not a finding-severity: on the rendered page, nor on the pages in git of a project in 台账 (koine/0.3/A04/T03 D3, the rehearsal\'s r01)', () => {
+    // r01 of koine/0.3/C01/T00 batch 2's rehearsal: after the cutover the test service registered low findings (dated on or
+    // after SEVERITY_FROM, 发现 starting with （低）), which the rendered page lists (0.3's DD-372)
+    const low = '| DD-06 | 2026-12-15 | OPEN | 开工 | （低）渲染页上一行低级发现 | — | — |\n';
+    const severity = (rows: [string, string, number | undefined, string][]) => rows.filter(([code]) => code === 'finding-severity').map(([code, path]) => [code, path]);
+    expect(severity(judge(koineFiles(), 'koine', switched('koine', '0.1', rendered(A00, low))))).toEqual([]);
+    // the same row on a page in git of a project in 台账: koine switched at 0.2, its 0.1 page read from git
+    const inGit = new Map([...koineFiles(), [KOINE_STATE, rendered(A00, low).replace('（由台账生成，非权威）', '')]]);
+    expect(severity(judge(inGit, 'koine', switched('koine', '0.2', undefined)))).toEqual([]);
+    // a project not in 台账 keeps the transition's rule (findings.test.ts): the row is reported there
+    expect(severity(judge(inGit, 'koine'))).toEqual([['finding-severity', KOINE_STATE]]);
   });
 
   it('the slots of the rendered page are read and judged; 下一步 is not (no 93, 94, 137)', () => {

@@ -31,7 +31,11 @@
 // row of the effectivity table (T55, docs/governance/tracking.md) reads 台账 (ledger/agent/effectivity.ts, the one
 // reader of the table, through extractor/spec-gate.ts ledgerOf), its records (`progress/history/<project>/*.md`) and the
 // pointer pages of its current stage (spec-gate.ts pointerPage: the stage of its row, krepi's milestone pages too) count
-// as reached, as README.md does; 影子 and 已回退 do not.
+// as reached, as README.md does; 影子 and 已回退 do not. While the table has a project in 台账, the maintenance records
+// (`progress/history/maintenance/*.md`) count as reached too: a switched project's pointer page no longer links them
+// (documents.md#入口可达, OD-D564; koine/0.3/A04/T03 D2, 0.3's DD-369). The table is the one at the commit read, as for
+// the projects' records, not its first parent's: a rollback pull request whose tree has no project in 台账 any more
+// reports a maintenance record nothing links on itself.
 //
 // `checkDocuments` is pure (the page, the files and the facts in; diagnostics and counts out); `extractDocuments` reads
 // koine at the commit of the run: not a head read as history (checked by the checker of its time), nor a run without a
@@ -53,6 +57,8 @@ const NOT_DOCUMENTS = new Set(['atlas']);
 const UNREACHABLE = 'not reachable through links from README.md';
 /** A record of a project: `progress/history/<project>/<file>.md`. */
 const RECORD = /^progress\/history\/([^/]+)\/[^/]+\.md$/;
+/** A maintenance record: `progress/history/maintenance/<file>.md`. */
+const MAINTENANCE = /^progress\/history\/maintenance\/[^/]+\.md$/;
 
 export interface DocumentsInput {
   /** docs/governance/documents.md at the commit read; undefined when it is not there. */
@@ -88,10 +94,13 @@ function resolve(source: string, url: string): string | undefined {
   return pyNormpath(cut === -1 ? target : `${source.slice(0, cut)}/${target}`);
 }
 
-/** Whether a document counts as reached by the effectivity table: a record or a current pointer page of a project in the ledger. */
+/**
+ * Whether a document counts as reached by the effectivity table: a record or a current pointer page of a project in the
+ * ledger, or a maintenance record while a project is in the ledger.
+ */
 function ledgerEntry(path: string, ledger: ReadonlyMap<string, string>): boolean {
   const m = RECORD.exec(path);
-  return (m !== null && ledger.has(m[1])) || pointerPage(path, ledger);
+  return (m !== null && ledger.has(m[1])) || pointerPage(path, ledger) || (ledger.size > 0 && MAINTENANCE.test(path));
 }
 
 /** The Markdown documents README.md reaches (and the projects in the ledger), through the links of the documents. */

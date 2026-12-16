@@ -17,6 +17,15 @@
 //   findings.tsv (T61), by their header names. A stage the export has not written yet (the
 //   instantiation PR of a switched project's new stage) has no page there: its tasks and milestones
 //   read PLANNED, NOT RUN (info `ledger-export-pending`).
+// - The instantiation of a switched project's new stage S (koine/0.3/A04/T03 D3, 0.3's DD-373;
+//   metadata.md 旧阶段的快照): when the export has no page of S and the table at the commit the run
+//   stands on (`standsOn`: the first parent of the commit read, a working tree's branch base) names an
+//   earlier stage S0 of the project in 台账 whose rendered page the export holds, S0's directory is read
+//   too, as when the table named S0 (it is still the current stage there): its rendered page, tasks.tsv,
+//   decisions.tsv and findings.tsv (LedgerStage.prior; `stageReads` gives both), so its decisions and
+//   findings stay defined for the ADRs and records that name them. S reads PLANNED, NOT RUN as before.
+//   A commit whose first parent names S too (a later entry of the merge queue, a pull request read
+//   after the merge before the export writes S) reads as before (0.3's DD-378).
 // - The events are replayed with the shared projection (atlas/shared/ledger/projection.ts; one
 //   judgment, ADR-0076 decision 4) for the criteria a claim leaves pending or rejected (T56 writes no
 //   rejected criteria) and the cutover commits; their claims give the ledger group of /quality
@@ -98,6 +107,12 @@ export interface LedgerStage {
   findings?: Map<string, FindingRow>;
   /** T57: decision → seq. */
   decisions?: Map<string, number | undefined>;
+  /**
+   * The stage the table names at the commit the run stands on, read beside this one while the export has not written
+   * this one (the instantiation of a new stage; koine/0.3/A04/T03 D3): as when the table named it, with its rendered
+   * page; this stage's `since` is at most its.
+   */
+  prior?: LedgerStage;
 }
 
 /** A claim event of a switched project (main group). */
@@ -267,6 +282,17 @@ function claimsOf(spec: LedgerSpec | undefined, events: readonly LedgerEvent[], 
   return { claims, merged };
 }
 
+/**
+ * The main commit a run of the extractor stands on: a working tree's branch base (where its branch leaves origin/main),
+ * else the first parent of the commit read (a pull request's test merge commit: main's head; a merge commit on main: the
+ * main before it), else the commit read.
+ */
+export async function standsOn(ctx: Pick<ExtractCtx, 'build' | 'buildHead' | 'branch'>): Promise<string> {
+  if (ctx.branch) return ctx.branch.base;
+  const parent = (await ctx.build.tryRun(['rev-parse', '--verify', '--quiet', '--end-of-options', `${ctx.buildHead}^1`]))?.trim();
+  return parent || ctx.buildHead;
+}
+
 /** The `ledger` branch's commit: ATLAS_LEDGER_REF when set, else the first of LEDGER_REFS that resolves. */
 async function ledgerTip(repo: GitRepo, env: NodeJS.ProcessEnv): Promise<{ ref: string; sha: string } | undefined> {
   return repo.resolveHead(env.ATLAS_LEDGER_REF ? [env.ATLAS_LEDGER_REF] : LEDGER_REFS);
@@ -277,8 +303,11 @@ async function ledgerTip(repo: GitRepo, env: NodeJS.ProcessEnv): Promise<{ ref: 
  * is a branch of it). Reads only tracking.md when no project is switched. `read` (project → stage) gives
  * projects that are not switched and are read from the export as if they were, at that stage: the
  * shadow comparison's export side (koine/0.3/A05/T02 D4, ledger/shadow/); a run of the extractor gives none.
+ * `parent`: the commit the run stands on (standsOn), whose table gives the stage read beside a new one
+ * (LedgerStage.prior), asked for only when a switched stage has no rendered page; by default the first parent of a
+ * commit read, none for a working tree.
  */
-export async function readLedgerView(snap: Snapshot, repo: GitRepo, env: NodeJS.ProcessEnv = process.env, read?: ReadonlyMap<string, string>): Promise<LedgerView> {
+export async function readLedgerView(snap: Snapshot, repo: GitRepo, env: NodeJS.ProcessEnv = process.env, read?: ReadonlyMap<string, string>, parent?: () => Promise<string | undefined>): Promise<LedgerView> {
   const text = await snap.readText(EFFECTIVITY_PAGE);
   const table = effectivityTable(text, line => snap.src(EFFECTIVITY_PAGE, line));
   const switchedRows = table.rows.filter(r => r.state === SWITCHED);
@@ -331,36 +360,63 @@ export async function readLedgerView(snap: Snapshot, repo: GitRepo, env: NodeJS.
   view.events = events;
   const switched = new Set(switchedRows.map(r => r.project));
   Object.assign(view, claimsOf(spec, events, switched));
-  for (const r of switchedRows) {
-    const dir = stageDir(r.project, r.stage);
-    const read = (name: string) => repo.readFile(tip.sha, `${dir}/${name}`);
-    const [page, tasks, findings, decisions] = await Promise.all([read('status.md'), read('tasks.tsv'), read('findings.tsv'), read('decisions.tsv')]);
-    const cut = view.group?.cutovers[r.project];
-    const since = cut?.state === 'cutover' && STAGE.test(cut.stage) && compareStages(cut.stage, r.stage) <= 0 ? cut.stage : r.stage;
-    const stage: LedgerStage = { project: r.project as ProjectId, stage: r.stage, since, dir };
-    if (page !== undefined) stage.page = pageForm(page, r.project, r.stage);
+  /** A stage's directory as the table naming that stage reads it. */
+  const stageRead = async (project: string, at: string): Promise<LedgerStage> => {
+    const dir = stageDir(project, at);
+    const file = (name: string) => repo.readFile(tip.sha, `${dir}/${name}`);
+    const [page, tasks, findings, decisions] = await Promise.all([file('status.md'), file('tasks.tsv'), file('findings.tsv'), file('decisions.tsv')]);
+    const cut = view.group?.cutovers[project];
+    const since = cut?.state === 'cutover' && STAGE.test(cut.stage) && compareStages(cut.stage, at) <= 0 ? cut.stage : at;
+    const stage: LedgerStage = { project: project as ProjectId, stage: at, since, dir };
+    if (page !== undefined) stage.page = pageForm(page, project, at);
     const t = taskRows(tasks), f = findingRows(findings), d = decisionRows(decisions);
     if (t) stage.tasks = t;
     if (f) stage.findings = f;
     if (d) stage.decisions = d;
-    if (page === undefined) {
-      view.diagnostics.push(diag('info', 'ledger-export-pending', `${r.project} ${r.stage}: the export has no ${renderedPage(r.project, r.stage)} yet (a stage it has not written); its tasks and milestones read PLANNED, NOT RUN`, snap.src(EFFECTIVITY_PAGE, r.line)));
+    return stage;
+  };
+  // The table at the commit the run stands on, read once and only for a stage the export has not written.
+  let before: Promise<EffectivityRow[]> | undefined;
+  const parentRows = (): Promise<EffectivityRow[]> => (before ??= (async () => {
+    const at = parent ? await parent() : snap.worktree ? undefined : (await repo.tryRun(['rev-parse', '--verify', '--quiet', '--end-of-options', `${snap.sha}^1`]))?.trim();
+    if (!at) return [];
+    return effectivityTable(await repo.readFile(at, EFFECTIVITY_PAGE), () => snap.src(EFFECTIVITY_PAGE)).rows;
+  })());
+  for (const r of switchedRows) {
+    const stage = await stageRead(r.project, r.stage);
+    if (stage.page === undefined) {
+      // A new stage the export has not written (koine/0.3/A04/T03 D3): the stage of the first parent's row is read beside it.
+      const was = table.rows.includes(r) ? (await parentRows()).find(x => x.project === r.project && x.state === SWITCHED) : undefined;
+      const prior = was && STAGE.test(was.stage) && compareStages(was.stage, r.stage) < 0 ? await stageRead(r.project, was.stage) : undefined;
+      const also = prior?.page !== undefined ? `; ${prior.stage}, the stage of the table at the commit the run stands on, is read from ${prior.dir}/ as that table reads it (koine/0.3/A04/T03 D3)` : '';
+      if (prior?.page !== undefined) {
+        stage.prior = prior;
+        if (compareStages(prior.since, stage.since) < 0) stage.since = prior.since;
+      }
+      view.diagnostics.push(diag('info', 'ledger-export-pending', `${r.project} ${r.stage}: the export has no ${renderedPage(r.project, r.stage)} yet (a stage it has not written); its tasks and milestones read PLANNED, NOT RUN${also}`, snap.src(EFFECTIVITY_PAGE, r.line)));
     }
     view.switched.set(r.project, stage);
   }
   return view;
 }
 
+/** Every stage read of the switched projects: each one's stage and the stage read beside it (LedgerStage.prior). */
+export function stageReads(view: Pick<LedgerView, 'switched'>): LedgerStage[] {
+  return [...view.switched.values()].flatMap(s => (s.prior ? [s, s.prior] : [s]));
+}
+
 const views = new WeakMap<Snapshot, Promise<LedgerView>>();
 
 /**
  * The ledger view of `ctx`'s commit, read once per snapshot (every extractor of a run shares it); `read` as for
- * readLedgerView, given by the first call (extractor/main.ts, before the extractors).
+ * readLedgerView, given by the first call (extractor/main.ts, before the extractors); the commit it stands on is
+ * standsOn's when the context has its head, asked for only when readLedgerView needs it.
  */
-export function ledgerViewOf(ctx: Pick<ExtractCtx, 'snap' | 'build'>, env: NodeJS.ProcessEnv = process.env, read?: ReadonlyMap<string, string>): Promise<LedgerView> {
+export function ledgerViewOf(ctx: Pick<ExtractCtx, 'snap' | 'build'> & Partial<Pick<ExtractCtx, 'buildHead' | 'branch'>>, env: NodeJS.ProcessEnv = process.env, read?: ReadonlyMap<string, string>): Promise<LedgerView> {
   let v = views.get(ctx.snap);
   if (!v) {
-    v = readLedgerView(ctx.snap, ctx.build, env, read);
+    const head = ctx.buildHead;
+    v = readLedgerView(ctx.snap, ctx.build, env, read, head === undefined ? undefined : () => standsOn({ build: ctx.build, buildHead: head, ...(ctx.branch ? { branch: ctx.branch } : {}) }));
     views.set(ctx.snap, v);
   }
   return v;
@@ -393,14 +449,14 @@ export function pointerOf(view: LedgerView, project: string, stage: string | und
 
 /**
  * The finding and decision numbers the export holds of the switched projects (T61 `findings.tsv`, T57
- * `decisions.tsv` of the stage read): with the bundle's, what the gate takes as defined in a data file's `id`
+ * `decisions.tsv` of the stages read, stageReads): with the bundle's, what the gate takes as defined in a data file's `id`
  * column (extractor/spec-gate.ts definitionsOf; 0.3's DD-230). A switched project's pointer page has no
  * register, and its rendered page holds only the imported rows: a finding or decision the ledger took
  * after the import is in these files alone.
  */
 export function exportedIds(view: LedgerView): { findings: Set<string>; decisions: Set<string> } {
   const findings = new Set<string>(), decisions = new Set<string>();
-  for (const s of view.switched.values()) {
+  for (const s of stageReads(view)) {
     for (const id of s.findings?.keys() ?? []) findings.add(id);
     for (const id of s.decisions?.keys() ?? []) decisions.add(id);
   }

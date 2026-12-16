@@ -29,8 +29,8 @@
 | kosmo/0.2/F00/T02 | COMPLETE | PASS | 2 批全勾 D1–D5（[开工](../history/kosmo/2026-12-10-f00-t02-start.md)、[批 1](../history/kosmo/2026-12-10-f00-t02-batch1.md)、[关闭](../history/kosmo/2026-12-10-f00-t02-close.md)；kosmo#72→`kosmo@94b27902`、kosmo#74→`kosmo@d6ffa00b`）；[UD-116](kosmo-0.1.md#已处置) 转 `RESOLVED` |
 | kosmo/0.2/F00/T03 | COMPLETE | PASS | D1–D6（[ADR-0090](../../docs/decisions/0090-kosmo-display-framework-02-supplement.md)，kosmo#78，2/≤2 PR）；[UD-53/55](kosmo-0.1.md#已处置) RESOLVED；[开工](../history/kosmo/2026-12-10-f00-t03-start.md)、[批 1](../history/kosmo/2026-12-11-f00-t03-batch1.md)、[关闭](../history/kosmo/2026-12-11-f00-t03-close.md) |
 | kosmo/0.2/F01/T00 | IN PROGRESS | NOT RUN | 批 1 勾选 D1–D3（D1 17/17、D3 9/9，kosmo#87 → `kosmo@2ba8b3bd`，1/≤3 PR）；D4–D6 留批 2；[UD-121](#发现登记) OPEN；[开工](../history/kosmo/2026-12-15-f01-t00-start.md)、[批 1](../history/kosmo/2026-12-15-f01-t00-batch1.md) |
-| kosmo/0.2/F01/T01 | IN PROGRESS | NOT RUN | 已开工（D1 10/D2 8/D3 8/D4 9 冻结，2 批留 1 PR，0/≤3 PR）；[OD-U119](#已决定)；[UD-119](#发现登记)、[UD-120](#发现登记) OPEN；[开工](../history/kosmo/2026-12-15-f01-t01-start.md) |
-| kosmo/0.2/F01/T02 | IN PROGRESS | NOT RUN | 已开工（D2 冻结 12 项、D3 冻结 8 例、D6 冻结 20 处过时句；OD-U119 定 Background 归外壳；2 批：批 1 D1–D3、批 2 D4–D6；预算 M，≤2 PR，用 0）；[开工](../history/kosmo/2026-12-15-f01-t02-start.md) |
+| kosmo/0.2/F01/T01 | IN PROGRESS | NOT RUN | 批 1 勾 D2（8/8），D1 9/10 待 [OD-U120](#待负责人决定)（`q-17`）定 C21 边界后补勾（kosmo#88→`kosmo@7dd06fb7`，1/≤3 PR）；[OD-U119](#已决定)；[UD-119](#发现登记)、[UD-120](#发现登记)、[UD-122](#发现登记) OPEN；[开工](../history/kosmo/2026-12-15-f01-t01-start.md)、[批 1](../history/kosmo/2026-12-15-f01-t01-batch1.md) |
+| kosmo/0.2/F01/T02 | IN PROGRESS | NOT RUN | 批 1 勾 D1–D3（D2 12/12、D3 8/8，kosmo#89→`kosmo@719f72f1`，1/≤2 PR）；OD-U119 A3；余批 2 D4–D6；[开工](../history/kosmo/2026-12-15-f01-t02-start.md)、[批 1](../history/kosmo/2026-12-15-f01-t02-batch1.md) |
 | kosmo/0.2/F01/T03 | COMPLETE | PASS | 2 批全勾 D1–D5（D2 14/14、D3 5/5 RB、D4 371 态/5,796 跳；kosmo#81→`kosmo@2c22dedb`、kosmo#83→`kosmo@565f3dc3`，2/≤3 PR）；[开工](../history/kosmo/2026-12-11-f01-t03-start.md)、[批 1](../history/kosmo/2026-12-11-f01-t03-batch1.md)、[关闭](../history/kosmo/2026-12-11-f01-t03-close.md) |
 | kosmo/0.2/F01/T04 | COMPLETE | PASS | 2 批全勾 D1–D5（D2 12/12、D3 12/12、D4 288 态/5,184 跳与 161 态/1,717 跳；kosmo#80→`kosmo@90cf737a`、kosmo#84→`kosmo@2f5ffd65`，2/≤3 PR）；[开工](../history/kosmo/2026-12-11-f01-t04-start.md)、[批 1](../history/kosmo/2026-12-11-f01-t04-batch1.md)、[关闭](../history/kosmo/2026-12-11-f01-t04-close.md) |
 | kosmo/0.2/F02/T00 | COMPLETE | PASS | 2 批全勾 D1–D6（D2 14/14，E15 500 ms；kosmo#77→`kosmo@31c34e38`、kosmo#79→`kosmo@e7ce8ff5`，2/≤3 PR）；[开工](../history/kosmo/2026-12-10-f02-t00-start.md)、[批 1](../history/kosmo/2026-12-11-f02-t00-batch1.md)、[关闭](../history/kosmo/2026-12-11-f02-t00-close.md) |
@@ -60,8 +60,8 @@
 按 [推进队列](../../plans/kosmo-0.2.md#推进队列) 投影（TS-17），活动位是队列中前 3 个可执行条目，另列活动位之外位次最靠前的 2 个可执行条目。
 
 1. `kosmo/0.2/F01/T00`（活动，已开工）：批 2，D4–D6；剩余预算 M，≤3 PR，用 1。
-2. `kosmo/0.2/F01/T01`（活动，已开工）：批 1，D1、D2；剩余预算 M，≤3 PR，用 0。
-3. `kosmo/0.2/F01/T02`（活动，已开工）：批 1，D1–D3；剩余预算 M，≤2 PR，用 0。
+2. `kosmo/0.2/F01/T01`（活动，已开工）：批 2，D1、D3–D5；剩余预算 M，≤3 PR，用 1。
+3. `kosmo/0.2/F01/T02`（活动，已开工）：批 2，D4–D6；剩余预算 M，≤2 PR，用 1。
 
 ## 待负责人决定
 
@@ -72,6 +72,7 @@
 | OD-U06 | 界面语言的范围：只用英文到 1.0，或自首个设备版本起加简体中文（决定字体体积与是否要中文输入法） | 目标全集 0.4 的 W09（界面语言部分）与 0.4 的前提；`kosmo/0.1/F06/T02` 的两款字体 | 负责人 2026-11-09 接受的推荐默认（B59）：在首个设备版本（0.4）实例化之前另定；研究建议在设备内存预算有实测之后定，没有推荐语言本身。决定前不带中日韩字体，本地化与字体覆盖检查的机制照做（`kosmo/0.1/F06/T02`、目标全集 0.2 的 W09） |
 | OD-U07 | 数据应用（数据表与统计）与金融界面的归属：kosmo 仓库内的数据应用，或另立组件 | 目标全集的 U09、U10 与 0.8 的 U21（都写“归属待定”），以及它们所在版本的前提 | 负责人 2026-11-09 接受的推荐默认（B69）：现在不定，在 kalyx 0.6 实例化或与 krepi 0.9 配对的 kosmo 版本（0.8）实例化之前定；届时若归 kosmo，金融并入数据应用或计算器，统计图由数据应用用坐标平面画，函数与拟合曲线由 kamp 画。0.1 不受影响 |
 | OD-U09 | 检查脚本是否校验目标全集代码的引用（拆分或改名代码时，非历史文件中写作“目标全集 0.x 的代码”的引用现在要人工核对） | `atlas/` 的抽取器（原写 `scripts/check-docs.py`，已由 [ADR-0086](../../docs/decisions/0086-koine-single-gate.md) 决策 1 退役，文档检查都在抽取器）；不涉及 kosmo 的任务 | 候选：(a) 校验被引用的代码在目标全集的代码表中，且所写版本是它的落点之一（次序浮动的两版只写代码，不校验版本）；(b) 只校验代码存在；(c) 不加，人工核对。研究没有推荐；本次推荐 (a)：版本落点在各版实例化时会变，(a) 能同时查出过时的版本。决定前，拆分或改名代码的变更人工核对非历史引用 |
+| OD-U120 | `kosmo/0.2/F01/T01` D1 `C21` 子句“应用 Dialog 不高于系统界面”在 L6 层的验收读法（L6 不新增 trait 方法，批 1 拒直接父级为 `Overlay` 的 `Dialog`，是否同时在批 2 扩展至祖先链，且合成叠放顺序归 `F01/T02` `SC-07`/`SC-08`/`SC-12` 与 `F03/T02` D4 验证后勾 D1） | `kosmo/0.2/F01/T01` D1（`C21`） | 推荐：认可 L6 可观察面（拒直属及祖先链含 `Overlay` 的 `Dialog`，0 新增 L6 trait 方法，承接 `OD-U119` A2）配合 `F01/T02` `SC-07`/`SC-08`/`SC-12` 与 `F03/T02` D4 合成叠放顺序满足 `C21`，于 `F01/T01` 批 2 补祖先链校验后勾 D1；决定前 `F01/T01` D1 保持未勾，仅勾 D2（拟随 `q-17` 一并请负责人定） |
 
 ### 已决定
 
@@ -93,6 +94,7 @@
 | UD-119 | 2026-12-15 | OPEN | `kosmo/0.2/F01/T01` 开工审查与 `OD-U119`（[开工](../history/kosmo/2026-12-15-f01-t01-start.md)） | （高）`ADR-0090:72` 与 `koine@074f3ac8:plans/kosmo-0.2.md:343`（`F03/T02` D4）仅要求 `F03/T02` 替换 `Popup` 与 `Dialog`，且 L8 协议无非特权应用 `Overlay` 对象，使 `UNSUP-06`（`SurfaceRole::Overlay`）在现行 `F03/T02` 判据中无承接；负责人于 `OD-U119` A1 定保留 `UNSUP-06` 在 `F08/T00` D5 归零清单内 | `kosmo/0.2/F03/T02` 开工前计划变更扩充 `F03/T02` D4，允许具外壳角色的会话经 `0x0101 ShellSurface` v2 接通 `DisplayBackend` 的 `Overlay`，以换掉 `F01/T01` 的 `UNSUP-06` | — |
 | UD-120 | 2026-12-15 | OPEN | `kosmo/0.2/F01/T01` 开工审查与 `OD-U119`（[开工](../history/kosmo/2026-12-15-f01-t01-start.md)） | （高）`ADR-0090:74` 写明 `F06/T01` 落实 `CapsChanged`，但 `koine@074f3ac8:plans/kosmo-0.2.md:270` 标明 `F06/T01` 已收满 3 项跨里程碑移交且 `koine@074f3ac8:plans/kosmo-0.2.md:395` 未列 `F01/T01` 依赖或换掉不支持；负责人于 `OD-U119` A2 定保留 `UNSUP-07` 不支持测试待计划变更承接归零 | `kosmo/0.2/F06/T01` 开工前计划变更明确 `F06/T01` D1 换掉 `F01/T01` `UNSUP-07`（`F01/T01` 已为 `F06/T01` 传递前置，不新增 `F01/T01` 移交边） | — |
 | UD-121 | 2026-12-15 | OPEN | `kosmo/0.2/F01/T00` 批 1 审查（[批 1](../history/kosmo/2026-12-15-f01-t00-batch1.md)） | （中）`kosmo-proto` 零分配解码（`DECODE_MAX_HEAP_ALLOC=0`，`RD-13` 停止条件）目前仅靠人工核对与 `Copy` 静态断言维持，缺少 `alloc` feature 门控或 `xtask --no-default-features` 机械回归检查 | 待后续工程基座/协议维护任务纳入（不属 `F01/T00` 批 1 范围，批 1 人工核对解码路径 0 堆分配） | — |
+| UD-122 | 2026-12-15 | OPEN | `kosmo/0.2/F01/T01` 批 1 主干 CI（[批 1](../history/kosmo/2026-12-15-f01-t01-batch1.md)，run 49692235135 attempt 1） | （中）跨进程测试 `framework/client/tests/d2_headless_server.rs` 的 `hc05_input_inject_focus_in_key_stamp_and_focus_out` 在 `kosmo@7dd06fb7` 主干 CI 首跑偶发挂起超 300 s（重跑 attempt 2 通过；kosmo#88 未改 `framework/client/` 与 `display/`，属范围外缺陷，类先例 0.1 `UD-113` `hc06`） | 待后续 `kosmo-client` / 跨进程测试维护任务（如 `F07/T00` 或协议客户端维护行）纳入排查 | — |
 
 ### 已处置
 
