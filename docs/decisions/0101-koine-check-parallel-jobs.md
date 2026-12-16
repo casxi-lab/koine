@@ -99,7 +99,7 @@ basis: [progress/history/koine/2026-12-15-a04-t04-plan-change.md, progress/histo
    - **防线**（设计定）：(1) 一个单元测试静态核对两侧。测试一侧扫描 `atlas/tests/**/*.ts` 与 `atlas/deploy/tests/**/*.py`：以 `import.meta.url`、`__file__` 定位而落在检出根或白名单内的路径（含模板字串的前缀与 `resolve(<atlas>, '..')` 一类的根），以及以 `../` 走出 `atlas/` 的路径字面量，只许出现在清单所列的文件中。模块一侧：`atlas/` 中锚到检出根的非测试模块（依据 6 在 koine@`c100e3d5` 上列出 `ledger/test-service.ts`、`ledger/write/main.ts`、`ledger/import/main.ts`、`ledger/rollback/main.ts`、`ledger/rebuild.ts`、`parse/main.ts`、`ci/main.ts`、`scripts/write-ledger-spec.ts`、`scripts/write-fixture-bundle.ts`），凡能以默认路径读到白名单内的，测试调用它们（import、起子进程、npm 脚本）时必须显式传路径，或该测试在清单中；具体到 test-service，带 `--reconcile` 的起法都要带 `--seed`。两侧各在一个入库样例（少列一个文件、少传一处路径）上失败。它不覆盖经 git 或运行时才定的路径所读的实物。依据 6 的追踪查过一次：改正 2 的追踪在没有原生模块与 PostgreSQL 的本机上，按它们门控的用例没有被追踪；改正 3 之前的追踪环境照 CI（原生模块、PostgreSQL 与驱动都在，只缺要 sudo 的 1 例），另以模块一侧的静态审读对照，查出的只有 test-service 的 3 例。此后由本条与复核条件管。(2) 决策 2 的单元测试扩展：`changes`、`vitest-checkout` 在汇总作业的 `needs` 中；vitest、`deploy` 与 `vitest-checkout` 的 `needs` 与 `if` 如上；汇总的判定对上面每种组合给出所定的结果；判定的脚本在合成仓库上对只改白名单、另改一处、改名进出白名单、删除、空改动与读不出各给出所定的 `scope`。(3) `changes` 的“各段的秒数”一步打印事件、范围、改动的路径数与 `scope`，`full` 时另打印第一个白名单之外的路径或原因。
    - **时限**（规则推出：决策 6）：`changes` 与 `vitest-checkout` 照决策 6 定，估计都取下限 5 分钟。
    - **代价与收益**（规则推出：依据 2、6 的读数）：只改白名单的运行计费约 8–10 分钟（全量 29–31），墙钟约为 `extractor` 的 290–330 s 加汇总作业，约 300–340 s（全量照探测约 330–370 s）；与拆分之前的单作业（PR 上 900–1,010 s、14–18 分钟）比，墙钟约为三分之一、计费约 0.6 倍。test-service 的 3 例改读夹具之后这些读数不变；若照 OD-D573 的另一项把它们留在 `vitest-checkout`，这种运行约 12–17 分钟（依据 6 的 `result.json`）。全量运行除 `changes` 外不变。D4 的停止线 432 s（OD-D570）与决策 7 的线不变，都照全量运行读，墙钟含 `changes`。
-   - 由 `koine/0.3/A04/T04` 一并实施（D7）；`CONTRIBUTING.md`、工作流页首注释中“不按改动的路径跳过任何一步”的句子由它改写。本机的提交前检查不变（决策 9）。
+   - 由 `koine/0.3/A04/T04` 一并实施（D2）；`CONTRIBUTING.md`、工作流页首注释中“不按改动的路径跳过任何一步”的句子由它改写。本机的提交前检查不变（决策 9）。
 
 ## 不采纳的方案
 
@@ -137,4 +137,4 @@ basis: [progress/history/koine/2026-12-15-a04-t04-plan-change.md, progress/histo
 
 ## 执行与证据
 
-本 ADR 随一个只记录负责人决定的计划变更 PR 合入（[计划变更记录](../../progress/history/koine/2026-12-15-a04-t04-plan-change.md)），不属任何任务行、不计预算（TS-03，读法表 koine 一格）。同一 PR：ADR-0086、ADR-0088、ADR-0098 页首“后续变更”的注记；0.3 阶段计划新建 `koine/0.3/A04/T04`（实施本 ADR）与 `koine/0.3/A04/T05`（OD-D568），阶段门第 5 项与随之改的各处，`koine/0.3/A04/T04` 的 D7（决策 13）；0.3 状态页“已决定”加 OD-D567–OD-D573。合并之前由 1 名未参与编写的代理复核、改正后 1 名核对（OD-D327），经负责人批准（OD-D569，OD-D572 并进，决策 13 的设计定由 T0302Z 接受，OD-D573 定 test-service 的处理）后合并。
+本 ADR 随一个只记录负责人决定的计划变更 PR 合入（[计划变更记录](../../progress/history/koine/2026-12-15-a04-t04-plan-change.md)），不属任何任务行、不计预算（TS-03，读法表 koine 一格）。同一 PR：ADR-0086、ADR-0088、ADR-0098 页首“后续变更”的注记；0.3 阶段计划新建 `koine/0.3/A04/T04`（实施本 ADR）与 `koine/0.3/A04/T05`（OD-D568），阶段门第 5 项与随之改的各处，`koine/0.3/A04/T04` 的 D2 中只改记录的运行（决策 13）；0.3 状态页“已决定”加 OD-D567–OD-D573。合并之前由 1 名未参与编写的代理复核、改正后 1 名核对（OD-D327），经负责人批准（OD-D569，OD-D572 并进，决策 13 的设计定由 T0302Z 接受，OD-D573 定 test-service 的处理）后合并。
