@@ -56,7 +56,7 @@ resolves: [OD-D576]
 
 ## 审查
 
-复核 1（未参与编写，所看 head koine@`506a367d`）：可合并，高 0、中 0、低 6，报告在工件目录 `rev1/report.md`（SHA-256 `488a997d27a8526f1c0204a9c262407074e476a969a7bd06403def39d18bb0b1`）。本 PR 自己的镜像运行 49873115925 证实：PR 上 PostgreSQL 容器没起（“empty image”），6 处 `if` 所盖各步为 skipped，构建各步 success，发布路径与 main、`workflow_dispatch` 上的步骤不变。六条低级意见都在本节所在的提交中照改：测试注释漏改一处（`atlas/tests/ledger/rollback.test.ts:32`）、“以 main 为目标的 PR”的限定（工作流页首与[问题](#问题)）、两份 ADR 的节名（“未改变的事项”）、改法表行号钉提交、在途 PR 的读数（检查表 merge-tree 一行）、AT 末条的后果与可选的手动运行（[后续](#后续)）。
+复核 1（未参与编写，所看 head koine@`506a367d`）：可合并，高 0、中 0、低 6，报告在工件目录 `rev1/report.md`（SHA-256 `488a997d27a8526f1c0204a9c262407074e476a969a7bd06403def39d18bb0b1`）。本 PR 自己的镜像运行 49873115925 证实：PR 上 PostgreSQL 容器没起（“empty image”），6 处 `if` 所盖各步为 skipped，构建各步 success，发布路径与 main、`workflow_dispatch` 上的步骤不变。六条低级意见都在本节所在的提交中照改：测试注释漏改一处（koine@506a367d:atlas/tests/ledger/rollback.test.ts:32）、“以 main 为目标的 PR”的限定（工作流页首与[问题](#问题)）、两份 ADR 的节名（“未改变的事项”）、改法表行号钉提交、在途 PR 的读数（检查表 merge-tree 一行）、AT 末条的后果与可选的手动运行（[后续](#后续)）。
 
 核对 1（改正之后）：〔待派〕
 
