@@ -31,9 +31,10 @@ export function findingRows(spec: LedgerSpec, g: Group, project: string): Findin
 
 /**
  * The findings view on a group (the main group of the ledger before a commit, for the reconciler):
- * a finding's assignees; undefined for a finding the ledger does not hold (the guard holds the commit:
- * after a cutover every finding of the project is in the ledger, imported or registered).
+ * a finding's assignees; null for a finding the ledger does not hold (the guard refuses its disposition,
+ * `no-such-finding`: after a cutover every finding of the project is in the ledger, imported or
+ * registered; koine/0.3/A05/T04 D3). Never undefined, which says a view is not wired.
  */
 export function findingView(g: Group): FindingView {
-  return { assignees: id => (Object.hasOwn(g.findings, id) ? g.findings[id].assignees : undefined) };
+  return { assignees: id => (Object.hasOwn(g.findings, id) ? g.findings[id].assignees : null) };
 }

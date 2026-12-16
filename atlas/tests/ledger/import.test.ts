@@ -261,6 +261,57 @@ describe('the import of the five samples (D1: no 1–22)', () => {
     ]);
   });
 
+  // koine/0.3/A05/T04 D2 (its design table, progress/data/koine-0.3/a05-t04-design.tsv, rows 5–8): the closed stage's
+  // page of the sample (kalyx-0.1.md, in the shape of kalyx 0.2's and kosmo 0.1's): CD-90 OPEN in the open table,
+  // CD-91 DEFERRED and CD-92 ABSORBED under 已处置, a task row and a decided row.
+  const closedRow = (res: ImportResult, id: string) => {
+    const v = factOf(res, 'finding.row', id)?.value;
+    return v && { stage: v.stage, table: v.table, state: v.state, closed_stage: v.closed_stage, assignees: v.assignees, page: v.page };
+  };
+  const rowsWith = (kalyx: string | undefined, koine = '影子') =>
+    Object.fromEntries(PROJECTS.filter(p => p !== 'kalyx' || kalyx !== undefined).map(p => [p, p === 'kalyx' ? kalyx! : p === 'koine' ? koine : '影子']));
+
+  it('a closed stage\'s page of a project in 影子: its open rows and the DEFERRED rows under 已处置, with their old stage; nothing else of the page (koine/0.3/A05/T04 D2, rows 5, 6)', LIMIT, async () => {
+    const r = new Repo();
+    const c = r.head();
+    const res = await imported(r);
+    expect(res.projects.find(p => p.project === 'kalyx')!.closed).toEqual(['progress/projects/kalyx-0.1.md']);
+    expect(res.projects.find(p => p.project === 'koine')!.closed).toEqual(['progress/projects/koine-0.2.md']);
+    for (const p of ['kosmo', 'krepi', 'kyto']) expect(res.projects.find(x => x.project === p)!.closed).toEqual([]);
+    const page = 'progress/projects/kalyx-0.1.md';
+    expect(closedRow(res, 'CD-90')).toEqual({ stage: 'kalyx/0.1', table: 'open', state: 'OPEN', closed_stage: true, assignees: ['kalyx/0.2/F01/T00'], page });
+    expect(closedRow(res, 'CD-91')).toEqual({ stage: 'kalyx/0.1', table: 'disposed', state: 'DEFERRED', closed_stage: true, assignees: [], page });
+    const line = (id: string) => r.read(page).split('\n').findIndex(l => l.startsWith(`| ${id} `)) + 1;
+    for (const id of ['CD-90', 'CD-91']) expect(factOf(res, 'finding.row', id)!.source).toBe(`koine@${c.slice(0, 8)}:${page}:${line(id)}`);
+    // the other disposed rows, the decision tables and the task table of a closed page are not read
+    expect(factOf(res, 'finding.row', 'CD-92')).toBeUndefined();
+    expect(factOf(res, 'decision.row', 'OD-C01')).toBeUndefined();
+    expect(factOf(res, 'task.row', 'kalyx/0.1/F00/T00')).toBeUndefined();
+    // a DEFERRED row no record names: as for a current page, a candidate and no effective claim (importer.ts findingRow)
+    expect(candidatesOf(res, 'CD-91').map(x => [x.field, x.value])).toEqual([['state', 'DEFERRED']]);
+    expect(res.claims.some(x => x.subject === 'CD-91')).toBe(false);
+    expect(candidatesOf(res, 'CD-90')).toEqual([]);
+  });
+
+  it('the effectivity table of the same commit decides: 已回退 reads as 影子, 台账 or no row reads none; koine\'s closed stages give their open rows only, whatever its row (rows 7, 8)', LIMIT, async () => {
+    const ids = (res: ImportResult) => ['CD-90', 'CD-91'].filter(id => factOf(res, 'finding.row', id) !== undefined);
+    const back = await imported(new Repo(rowsWith('已回退')));
+    expect(ids(back)).toEqual(['CD-90', 'CD-91']);
+    expect(closedRow(back, 'CD-91')).toMatchObject({ stage: 'kalyx/0.1', table: 'disposed', state: 'DEFERRED', closed_stage: true });
+    for (const rows of [rowsWith('台账'), rowsWith(undefined)]) {
+      const res = await imported(new Repo(rows));
+      expect(res.projects.find(p => p.project === 'kalyx')!.closed).toEqual([]);
+      expect(ids(res)).toEqual([]);
+    }
+    // koine (ADR-0082 decisions 15–17): DD-150 of the open table, never the DEFERRED DD-116 under 已处置
+    for (const koine of ['影子', '台账']) {
+      const res = await imported(new Repo(rowsWith('影子', koine)));
+      expect(res.projects.find(p => p.project === 'koine')!.closed).toEqual(['progress/projects/koine-0.2.md']);
+      expect(closedRow(res, 'DD-150')).toMatchObject({ stage: 'koine/0.2', table: 'open', state: 'OPEN', closed_stage: true });
+      expect(factOf(res, 'finding.row', 'DD-116')).toBeUndefined();
+    }
+  });
+
   it('reads the 承接任务 column outside a run as in one: the command and the mirror install no spec (koine/0.3/A02/T02)', LIMIT, async () => {
     // tests/lib/spec-setup.ts installs a spec and the id keys for every test file; ledger:import and the mirror run with
     // neither, as a process that has not configured them: the column takes the founded projects of the commit's spec.
@@ -883,11 +934,12 @@ describe('the continuous mirror (D2: no 23–27) and the held closes (DD-224)', 
    * and the reconciler; `pair()` makes another mirror and reconciler with empty states (both state
    * files lost) on the same ledger and clone.
    */
-  function world(o: { before?: (r: Repo) => void; confirmed?: Confirmed[]; answers?: AnswerSource } = {}) {
+  function world(o: { before?: (r: Repo) => void; confirmed?: Confirmed[]; answers?: AnswerSource; rows?: Record<string, string> } = {}) {
     const r = new Repo({}, {}, { remote: true });
     o.before?.(r);
-    const since = r.table({ koine: '影子' });
-    const l = ledger({ koine: '影子' });
+    const rows = o.rows ?? { koine: '影子' };
+    const since = r.table(rows);
+    const l = ledger(rows);
     const cli = () => new CliGit(r.clone!);
     const copy = <T>(x: T): T => JSON.parse(JSON.stringify(x)) as T;
     const pair = () => {
@@ -1121,6 +1173,44 @@ describe('the continuous mirror (D2: no 23–27) and the held closes (DD-224)', 
       ['claim.confirm', 'koine/0.3/A05/T01', 'reconciler'], ['record.merged', 'progress/history/koine/2026-12-07-a05-t01-batch1.md', 'reconciler'],
     ]);
     expect(w.after(m).filter(e => e.mode === 'shadow').map(e => e.type)).toEqual(['claim.confirm', 'record.merged']);
+  });
+
+  it('a closed stage\'s rows the ledger lacks are written at the next commit followed, nothing removed; a DEFERRED row moved back is one changed row (koine/0.3/A05/T04 D2, row 9)', LIMIT, async () => {
+    // The ledger without the closed page's two rows (as the importer before koine/0.3/A05/T04 wrote it): the page
+    // comes after the import commit; the mirror reads it with the importer's stagePages (readAt), no condition of its own.
+    const PAGE = 'progress/projects/kalyx-0.1.md';
+    const sample = readFileSync(path.join(SAMPLES, PAGE), 'utf8');
+    const w = world({
+      rows: { kalyx: '影子' },
+      before: r => {
+        git(r.work, 'rm', '-q', PAGE);
+        git(r.work, 'commit', '-q', '-m', 'the closed page later');
+        git(r.work, 'push', '-q', 'origin', 'main');
+      },
+    });
+    await w.round();
+    const findings = () => replay(spec, w.l.server.events).groups.main.findings;
+    expect(Object.hasOwn(findings(), 'CD-57')).toBe(true);
+    expect(['CD-90', 'CD-91'].filter(id => Object.hasOwn(findings(), id))).toEqual([]);
+    const n = w.l.server.events.length;
+    w.r.merge({ [PAGE]: sample });
+    await w.round();
+    const genesis = (k: number) => w.after(k).filter(e => e.type === 'genesis').map(e => e.payload as { fact: string; value: Record<string, unknown> });
+    const written = genesis(n);
+    expect(written.map(p => `${p.fact} ${String(p.value.id ?? p.value.prefix)}`).sort()).toEqual(['finding.row CD-90', 'finding.row CD-91', 'id.floor CD']);
+    expect(written.some(p => p.value.removed === true)).toBe(false);
+    expect(written.find(p => p.value.id === 'CD-91')!.value).toMatchObject({ stage: 'kalyx/0.1', table: 'disposed', state: 'DEFERRED', closed_stage: true });
+    expect(findings()['CD-90']).toMatchObject({ stage: 'kalyx/0.1', state: 'OPEN', assignees: ['kalyx/0.2/F01/T00'] });
+    // CD-91 moved back to the open table (OPEN, assigned to a task of the current stage): one changed row
+    const m = w.l.server.events.length;
+    const moved = sample
+      .replace(/^\| CD-91 .*\n/m, '')
+      .replace(/^(\| CD-90 .*\n)/m, '$1| CD-91 | 2026-11-11 | OPEN | `kalyx/0.1/F00/T00` 批 1 | 已关闭阶段的 DEFERRED | 解除条件已满足：由 `kalyx/0.2/F01/T00` 承接；移回本表 | `kalyx/0.2/F01/T00` |\n');
+    w.r.merge({ [PAGE]: moved });
+    await w.round();
+    const again = genesis(m);
+    expect(again.map(p => `${p.fact} ${String(p.value.id)}`)).toEqual(['finding.row CD-91']);
+    expect(again[0].value).toMatchObject({ table: 'open', state: 'OPEN', after: 'CD-90', assignees: ['kalyx/0.2/F01/T00'], closed_stage: true, stage: 'kalyx/0.1' });
   });
 
   it('an answer file corrected after the import: the rebuild does not stop with state-lost, and the next commit followed writes the corrected file (koine/0.3/A05/T03 d1 no 40)', LIMIT, async () => {

@@ -247,12 +247,19 @@ describe('notices, cutovers and the agent\'s own sources (rows 26–30, 67)', ()
     // a rollback does not wait
     expect(judge([], { type: 'rollback', subject: 'kosmo', project: 'kosmo', payload: { stage: '0.1', commit: COMMIT } }, { writer: 'kosmo', mirrored: () => false })).toBeNull();
   });
-  it('claim.propose of a start: dependencies effective COMPLETE and an active slot; other claims have no guard here', () => {
+  it('claim.propose of a start: dependencies effective COMPLETE and an active slot; of a finding: the ledger holds it (koine/0.3/A05/T04 D3); other claims have no guard here', () => {
     const start = { type: 'claim.propose', subject: B, payload: { claim: 'start', record: 'progress/history/koine/s.md', values: {} } };
     expect(judge([], start, { plan: samplePlan({ slots: [B] }) })).toBe('dependencies-incomplete');
     expect(judge([], start, { plan: samplePlan({ complete: [B] }) })).toBe('not-in-slot');
     expect(judge([], start, { plan: samplePlan({ complete: [B], slots: [B] }) })).toBeNull();
     expect(judge([], { ...start, payload: { ...start.payload, claim: 'checked', values: { criteria_checked: ['D3'] } } })).toBeNull();
+    // a finding's disposition: the number in the event's group or in main (findingOf), else no-such-finding
+    const finding = (id: string) => ({ type: 'claim.propose', subject: id, payload: { claim: 'finding', record: 'progress/history/koine/b.md', values: { resolves: [id] } } });
+    const open = (mode: string) => [stored(1, 'finding.open', 'DD-300', { stage: 'koine/0.3', date: '2026-12-08', severity: '中', origin: 'o', text: 't', suggestion: 's', assignees: [A] }, { mode })];
+    expect(judge([], finding('DD-300'))).toBe('no-such-finding');
+    expect(judge(open('shadow'), finding('DD-300'))).toBeNull();
+    expect(judge(open('ledger'), finding('DD-300'))).toBeNull();
+    expect(judge(open('ledger'), { ...finding('DD-301'), mode: 'ledger' }, { effectivity: sampleEffectivity({ koine: '台账' }) })).toBe('no-such-finding');
   });
 });
 
