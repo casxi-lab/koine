@@ -426,31 +426,45 @@ async function r12(states: readonly string[]) {
   dirs.push(d);
   const cwd = path.join(d, 'w', 'koine', '0.3-x');
   mkdirSync(cwd, { recursive: true });
+  const begun = Date.now();
   const { service, ready, err } = await startService(d, [...states.flatMap(s => ['--state', s]), '--worktrees', path.join(d, 'w'), '--every', '1', '--fetch', '1', '--reconcile']);
   const actor = { session: 'project', label: 'test' };
-  // As in the first --reconcile case: a status waits behind the import's events, so each ask waits up to 60 s.
-  const until = async (what: string, ok: (s: Record<string, any>) => boolean, seconds: number) => {
-    const end = Date.now() + seconds * 1000;
+  const origin = String(ready.origin);
+  const exported = (): Promise<Record<string, unknown>> => gitAsync(origin, 'show', 'ledger:HEAD.json').then(t => JSON.parse(t) as Record<string, unknown>, e => ({ error: String(e) }));
+  // The agent answers one request at a time, in arrival order (ledger/agent/agent.ts, `handle`), and the import of
+  // every --state project signs and posts its events in one turn (`runInternal`): a status sent meanwhile is answered
+  // after it, which with five projects took over a minute on the CI runner (koine#1289, review 1). An ask with no
+  // answer in its time (60 s, never past the wait's end) is therefore no failure: the wait asks again, and only its
+  // own end bounds it. Its failure names how far the export got, which git reads without waiting on the agent.
+  const status = async (end: number): Promise<Record<string, any> | undefined> => {
+    try {
+      return await ask(String(ready.socket), cwd, { op: 'status', actor }, Math.max(1_000, Math.min(60_000, end - Date.now())));
+    } catch (e) {
+      if (/^no answer within /.test((e as Error).message)) return undefined;
+      throw e;
+    }
+  };
+  const until = async (what: string, ok: (s: Record<string, any>) => boolean, seconds: number, from = Date.now()) => {
+    const end = from + seconds * 1000;
     for (;;) {
-      const s = await ask(String(ready.socket), cwd, { op: 'status', actor }, 60_000);
-      if (ok(s)) return s;
-      if (Date.now() > end) throw new Error(`${what} not within ${seconds} s: ${JSON.stringify(s.reconcile ?? s.import ?? {})}\n${err()}`);
+      const s = await status(end);
+      if (s && ok(s)) return s;
+      if (Date.now() > end) throw new Error(`${what} not within ${seconds} s: ${s ? JSON.stringify(s.reconcile ?? s.import ?? {}) : 'no answer'}; the export's HEAD.json: ${JSON.stringify(await exported())}\n${err()}`);
       await new Promise(r => setTimeout(r, 1000));
     }
   };
   // The reconciler starts once the import is written; a round of the export after that (every second here) exports
   // every event stored, and the rounds after it are idle. (HEAD.json's reconciled_through is not waited for: an
   // export that reached the import's last event before the reconciler was primed keeps what it wrote until the next
-  // event.)
-  await until('the reconciler\'s start', s => s.reconcile?.through === ready.since && s.reconcile?.restored === true, 100);
+  // event.) The start is waited for from the service's start, within the case's 180 s.
+  await until('the reconciler\'s start (from the service\'s start)', s => s.reconcile?.through === ready.since && s.reconcile?.restored === true, 150, begun);
   const started = Date.now();
-  const origin = String(ready.origin);
-  for (let i = 0; ; i++) {
+  for (;;) {
     await new Promise(r => setTimeout(r, 1000));
-    const s: Record<string, any> = await ask(String(ready.socket), cwd, { op: 'status', actor }, 60_000);
-    const head: Record<string, unknown> = await gitAsync(origin, 'show', 'ledger:HEAD.json').then(t => JSON.parse(t) as Record<string, unknown>, e => ({ error: String(e) }));
-    if (Date.now() - started > 3000 && s.export?.state === 'idle' && typeof head.seq === 'number' && head.seq > 0 && head.seq === s.export?.head?.seq) break;
-    if (i >= 60) throw new Error(`the export is not idle within 60 s: ${JSON.stringify(s.export)} ${JSON.stringify(head)}\n${err()}`);
+    const s = await status(started + 60_000);
+    const head = await exported();
+    if (s && Date.now() - started > 3000 && s.export?.state === 'idle' && typeof head.seq === 'number' && head.seq > 0 && head.seq === s.export?.head?.seq) break;
+    if (Date.now() - started > 60_000) throw new Error(`the export is not idle within 60 s: ${s ? JSON.stringify(s.export) : 'no answer'} ${JSON.stringify(head)}\n${err()}`);
   }
   const work = path.join(d, 'pr');
   await gitAsync(d, 'clone', '-q', origin, work);
