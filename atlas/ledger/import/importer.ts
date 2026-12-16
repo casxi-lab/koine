@@ -4,8 +4,9 @@
 //
 // - genesis facts (shared/ledger/genesis.ts), each with the line it was read from: the status rows
 //   (T08, T09; krepi's milestone pages too), the two decision tables (T12, T13), the two findings
-//   tables (T14; of the closed koine stages only the open table's rows, `stage` the old stage), the
-//   active slots (T54, OD-D285 question 2), koine's two wait tags in 下一步 (OD-D285 question 3), the
+//   tables (T14; of a closed stage's page only the findings, `stage` the old stage, as
+//   `closedStageReading` says: koine's the open table's rows, a project in 影子 or 已回退 those and
+//   the DEFERRED rows under 已处置), the active slots (T54, OD-D285 question 2), koine's two wait tags in 下一步 (OD-D285 question 3), the
 //   stop and pause records of BLOCKED tasks, and each prefix's highest number mentioned on the
 //   project's pages, records, ADRs and data files (编号与租约, 下限);
 // - the replay of the stage's merged records by koine/0.3/A05/T01's `decideMerge` (its inventory
@@ -39,6 +40,7 @@ import type { IndexSource } from '../../shared/ledger/facts.ts';
 import { factKey } from '../../shared/ledger/genesis.ts';
 import { jcs } from '../../shared/ledger/jcs.ts';
 import { applyEvent, emptyProjection, type LedgerEvent, type Projection } from '../../shared/ledger/projection.ts';
+import type { LedgerState } from '../../shared/ledger/guards.ts';
 import { leasingProjects, type LedgerSpec } from '../../shared/ledger/spec.ts';
 import { effectivityRowsWith } from '../agent/effectivity.ts';
 import { decideMerge, emptyCarry, type Carry, type CommitTable, type Held, type ReconcileDraft, type ReconcilePlan } from '../reconcile/decide.ts';
@@ -65,7 +67,18 @@ export interface Candidate { project: string; subject: string; field: string; va
  */
 export interface Confirmed { subject: string; field: string; value: string; record?: string }
 
-export interface ImportedProject { project: string; stage: string; page: string; pages: string[]; closed: string[] }
+/**
+ * What a closed stage's status page gives (ADR-0082 decisions 15–17 and its note of 2026-12-14, OD-D554;
+ * koine/0.3/A05/T04 D2): `open`, the open findings table's rows; `open-and-deferred`, those and the
+ * DEFERRED rows under 已处置. The decision tables, the task table and the other disposed rows are not read.
+ */
+export type ClosedStageReading = 'open' | 'open-and-deferred';
+
+export interface ImportedProject {
+  project: string; stage: string; page: string; pages: string[]; closed: string[];
+  /** How the closed stages' pages (`closed`) are read; undefined when there are none to read. */
+  closedReading?: ClosedStageReading;
+}
 
 export interface ImportOptions {
   /** The ledger spec the events are written in. */
@@ -131,12 +144,31 @@ export async function recordHeads(tree: GitTree, project: string): Promise<{ pat
   return out.sort(byPath);
 }
 
-/** The stage pages of the projects the overview names (krepi's milestone pages; koine's closed stages for their OPEN findings). */
+/** The project whose closed stages ADR-0082 decisions 15–17 name: their open findings only, whatever its row reads. */
+const KOINE = 'koine';
+
+/**
+ * How the closed stages' pages of `project` are read, its row of the effectivity table reading `state`
+ * (undefined: no row) at the commit imported (ADR-0082 decisions 15–17 and its note of 2026-12-14,
+ * OD-D554; koine/0.3/A05/T04 D2): koine's, the open table only; another project in 影子 or 已回退
+ * (the same as 影子), the open table and the DEFERRED rows under 已处置; else (台账, or no row) none.
+ * A condition of its own: passesOver (TS-17's list) is not asked.
+ */
+export function closedStageReading(project: string, state: LedgerState | undefined): ClosedStageReading | undefined {
+  if (project === KOINE) return 'open';
+  return state === '影子' || state === '已回退' ? 'open-and-deferred' : undefined;
+}
+
+/**
+ * The stage pages of the projects the overview names (krepi's milestone pages; the closed stages'
+ * pages for their findings, as closedStageReading says on the effectivity table of the same commit).
+ */
 export async function stagePages(tree: GitTree, ts: TableSpec, only?: readonly string[]): Promise<ImportedProject[]> {
   const overview = await tree.read(OVERVIEW);
   if (overview === undefined) throw new Error(`${OVERVIEW} is not at ${tree.commit.slice(0, 8)}`);
   const read = withSpec(ts, () => parseProgressReadme(overview, { repo: 'casxi-build', path: OVERVIEW, sha: tree.commit }));
   const files = (await tree.list('progress/projects')).map(e => e.path);
+  const states = await effectivityAt(tree, ts);
   const out: ImportedProject[] = [];
   for (const p of read.projects) {
     if (!p.statusPage || (only && !only.includes(p.project))) continue;
@@ -144,14 +176,26 @@ export async function stagePages(tree: GitTree, ts: TableSpec, only?: readonly s
     if (!m || m[1] !== p.project) continue;
     const stem = p.statusPage.slice(0, -'.md'.length);
     const pages = files.filter(f => f.startsWith(`${stem}-`) && /^[a-z][0-9]{2}\.md$/.test(f.slice(stem.length + 1))).sort();
-    // Already closed koine stages: their open findings are imported (ADR-0082 decisions 15, 16).
-    const closed = passesOver(p.project)
+    // Already closed stages: their findings, as closedStageReading says (ADR-0082 decisions 15–17, OD-D554).
+    const closedReading = closedStageReading(p.project, states.get(p.project));
+    const closed = closedReading
       ? files.filter(f => new RegExp(`^progress/projects/${p.project}-[0-9]+\\.[0-9]+\\.md$`).test(f) && f !== p.statusPage).sort()
       : [];
-    out.push({ project: p.project, stage: m[2], page: p.statusPage, pages, closed });
+    out.push({ project: p.project, stage: m[2], page: p.statusPage, pages, closed, ...(closed.length > 0 ? { closedReading } : {}) });
   }
   if (only) for (const p of only) if (!out.some(x => x.project === p)) throw new Error(`the overview links no stage status page for ${p}`);
   return out.sort((a, b) => (a.project < b.project ? -1 : 1));
+}
+
+/** The effectivity table at the tree's commit (project → state); a table that does not read has no rows, as for adrFloor. */
+async function effectivityAt(tree: GitTree, ts: TableSpec): Promise<Map<string, LedgerState>> {
+  const tracking = await tree.read(TRACKING);
+  if (tracking === undefined) return new Map();
+  try {
+    return new Map(effectivityRowsWith(tracking, ts).map(r => [r.project, r.state]));
+  } catch {
+    return new Map(); // the gate reports the table
+  }
 }
 
 /** Each prefix's highest number mentioned under progress/, plans/ and docs/ (编号与租约, 下限), with its first line. */
@@ -356,7 +400,8 @@ function projectFacts(x: Ctx, p: ImportedProject, reads: Map<string, PageRead>, 
     for (const m of read.misfits) candidate(x, p.project, '-', m.kind, DASH, at(commit, path, m.line), '-', 'the row is not as wide as its table header; not imported');
     for (const r of read.rows) {
       const src = at(commit, r.page, r.line);
-      if (closedStage && r.kind !== 'open-findings') continue;
+      // A closed stage's page: the open table's rows, and with open-and-deferred the DEFERRED rows under 已处置.
+      if (closedStage && r.kind !== 'open-findings' && !(p.closedReading === 'open-and-deferred' && r.kind === 'disposed-findings' && pageStateOf(r) === spec.finding.deferred)) continue;
       switch (r.kind) {
         case 'milestones':
         case 'tasks': {
@@ -498,8 +543,11 @@ function taskRow(x: Ctx, p: ImportedProject, r: Row, w: string, res: string, src
   }
 }
 
+/** A findings row's state as its page writes it (the 状态 column). */
+const pageStateOf = (r: Row): string => (r.plain[2] ?? '').replace(/`/g, '').trim().toUpperCase();
+
 function findingRow(x: Ctx, p: ImportedProject, r: Row, after: string | null, src: string, stage: string, closedStage: boolean, heads: { path: string; head: Head }[], replayed: Map<string, Set<string>>, read: PageRead): void {
-  const pageState = (r.plain[2] ?? '').replace(/`/g, '').trim().toUpperCase();
+  const pageState = pageStateOf(r);
   const date = (r.plain[1] ?? '').trim();
   const text = r.plain[4] ?? '';
   const prefix = Object.keys(SEVERITY).find(s => text.trim().startsWith(s));

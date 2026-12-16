@@ -23,10 +23,11 @@ import { readMerge, recompute, reconcileEveryMs, Reconciler, RECONCILER_ACTOR, S
 import { Extras, KNOWN, snapshotFiles, type ExportView } from '../../ledger/export/snapshot.ts';
 import { isOld, readRecord } from '../../ledger/reconcile/records.ts';
 import { reconcileViews } from '../../ledger/reconcile/views.ts';
+import { findingView } from '../../shared/ledger/findings.ts';
 import { dispositionGuard, hasDecisionBasis, type FindingView, type LedgerState } from '../../shared/ledger/guards.ts';
 import { replay, type LedgerEvent, type Projection } from '../../shared/ledger/projection.ts';
 import { isClosedWithoutMerge } from '../../shared/ledger/reasons.ts';
-import { A, ACTOR, FakeServer, samplePlan, spec } from './agent-fixture.ts';
+import { A, ACTOR, FakeServer, samplePlan, spec, stored } from './agent-fixture.ts';
 
 const LIMIT = { timeout: 30_000 };
 const dirs: string[] = [];
@@ -1059,6 +1060,35 @@ describe('the evidence keys (宣称与证据键; no 17–34)', () => {
     expect(hasDecisionBasis(spec, 'koine', '负责人第 3 项')).toBe(false);
     expect(hasDecisionBasis(spec, 'koine', 'koine-0.3 的计划')).toBe(false);
   });
+  it('a finding the ledger does not hold: its disposition is refused (no-such-finding), with a task or without; only a view not wired is plan-unknown (koine/0.3/A05/T04 D3, design rows 11, 12, 14, 16)', () => {
+    // the findings view on the ledger's main group (findingView): DD-204 assigned to A, DD-210 with no assignees; DD-299 not held
+    const open = (seq: number, id: string, assignees: string[]) =>
+      stored(seq, 'finding.open', id, { stage: 'koine/0.3', date: '2026-12-06', severity: '中', origin: 'o', text: 't', suggestion: 's', assignees }, { mode: 'ledger' });
+    const view = findingView(replay(spec, [open(1, 'DD-204', [A]), open(2, 'DD-210', [])]).groups.main);
+    expect([view.assignees('DD-204'), view.assignees('DD-210'), view.assignees('DD-299')]).toEqual([[A], [], null]);
+    const d = (o: Partial<Parameters<typeof dispositionGuard>[2]>, v: FindingView = view) => dispositionGuard(spec, v, { dir: 'koine', findings: [], basis: false, finding: 'DD-204', ...o });
+    const why = (o: Partial<Parameters<typeof dispositionGuard>[2]>) => {
+      const r = d(o);
+      return r && `${r.code}: ${r.reason}`;
+    };
+    const NOT_HELD = 'no-such-finding: DD-299 is not in the ledger: a record disposes only of a finding the ledger holds (imported or registered)';
+    // four kinds, the number held or not: with a task; a plan change and an instantiation with their basis; a review registering it
+    for (const [kind, held] of [[{ kind: 'batch', task: A }, 'DD-204'], [{ kind: 'plan-change', basis: true }, 'DD-210'], [{ kind: 'instantiation', basis: true }, 'DD-210'], [{ kind: 'review' }, 'DD-210']] as const) {
+      const self = kind.kind === 'review';
+      expect(d({ ...kind, finding: held, ...(self ? { findings: [held] } : {}) })).toBeNull();
+      expect(why({ ...kind, finding: 'DD-299', ...(self ? { findings: ['DD-299'] } : {}) })).toBe(NOT_HELD);
+    }
+    // a review disposing of a number the ledger does not hold and it does not register
+    expect(why({ kind: 'review', finding: 'DD-299' })).toBe(NOT_HELD);
+    // the guards before it stay first: across projects, a step record
+    expect(d({ kind: 'batch', task: A, finding: 'KD-12' })?.code).toBe('cross-project');
+    expect(d({ kind: 'step', task: A, finding: 'DD-299' })?.code).toBe('step-disposes');
+    // a view that is not wired (the importer's, the mirror's and the stubs' `() => undefined`): plan-unknown, as before
+    const unwired: FindingView = { assignees: () => undefined };
+    expect(d({ kind: 'batch', task: A, finding: 'DD-299' }, unwired)?.code).toBe('plan-unknown');
+    expect(d({ kind: 'review', finding: 'DD-299' }, unwired)?.code).toBe('plan-unknown');
+    expect(d({ kind: 'plan-change', basis: true, finding: 'DD-299' }, unwired)).toBeNull();
+  });
   it('R5 (M2): each project\'s answer number in its own shape; koine\'s is its OD number only', () => {
     expect(hasDecisionBasis(spec, 'koine', '回答文件 `doc-governance-2026-11-17/koine-03/a05-t01/owner-answers.json`')).toBe(false);
     expect(hasDecisionBasis(spec, 'koine', '见 koine-03 的工件')).toBe(false);
@@ -1077,7 +1107,7 @@ describe('the evidence keys (宣称与证据键; no 17–34)', () => {
     expect(w.written()[0]).toMatchObject({ type: 'claim.reject', subject: 'DD-204', mode: 'ledger', payload: { claim: 'finding' } });
     expect((w.written()[0].payload as Record<string, string>).reason).toMatch(/^not-assigned/);
   });
-  it('the findings view the agent wires reads the assignees from the findings projection (reconcileViews(...).findingsAt over findingView; koine/0.3/A03/T01 no 32, review 1 M-2): assigned confirms, another task is refused, a finding the ledger lacks holds', LIMIT, async () => {
+  it('the findings view the agent wires reads the assignees from the findings projection (reconcileViews(...).findingsAt over findingView; koine/0.3/A03/T01 no 32, review 1 M-2): assigned confirms, another task is refused, a finding the ledger lacks is refused and the commit goes on (koine/0.3/A05/T04 D3)', LIMIT, async () => {
     // the agent's and the review's wiring (ledger/reconcile/views.ts); the plan view is the world's
     const { findingsAt } = reconcileViews(path.join(tmpdir(), 'no-koine-clone'), () => spec, () => undefined);
     const w = world({ effectivity: { koine: '台账' }, findingsAt });
@@ -1094,9 +1124,34 @@ describe('the evidence keys (宣称与证据键; no 17–34)', () => {
     expect(disp.map(e => [e.type, e.subject])).toEqual([['claim.confirm', 'DD-204'], ['claim.reject', 'DD-210']]);
     expect((disp[1].payload as Record<string, string>).reason).toMatch(/^not-assigned/);
     expect(replay(spec, w.store.mirror()).groups.main.findings['DD-204'].state).toBe('RESOLVED');
-    // a finding the ledger does not hold: plan-unknown, the commit held
-    w.m.merge({ 'progress/history/koine/2026-12-07-a05-t00-batch2.md': batchRec(A, 2, { resolves: ['DD-299'] }) });
-    expect((await w.rc.tick()).stopped).toBe('plan-unknown');
+    // a finding the ledger does not hold (koine/0.3/A05/T04 D3, design row 13): refused, no-such-finding, not held; the
+    // commit's other record, a review that registers DD-246 (in the ledger) and disposes of it, is confirmed; both merged
+    open('DD-246', []);
+    await w.agent.refresh();
+    const n = w.written().length;
+    const B2X = 'progress/history/koine/2026-12-07-a05-t00-batch2.md';
+    const REVIEW = 'progress/history/koine/2026-12-07-review.md';
+    const c = w.m.merge({ [B2X]: batchRec(A, 2, { resolves: ['DD-299'] }), [REVIEW]: rec({ kind: 'review', date: '2026-12-07', findings: ['DD-246'], resolves: ['DD-246'] }) });
+    expect((await w.rc.tick()).stopped).toBeUndefined();
+    expect([w.rc.reconciledThrough(), w.state()?.alarms]).toEqual([c, {}]);
+    const here = w.written().slice(n);
+    expect(here.filter(e => payload(e).claim === 'finding').map(e => [e.type, e.subject, e.mode])).toEqual([['claim.reject', 'DD-299', 'ledger'], ['claim.confirm', 'DD-246', 'ledger']]);
+    expect(String(payload(here.find(e => e.subject === 'DD-299')!).reason)).toBe('no-such-finding: DD-299 is not in the ledger: a record disposes only of a finding the ledger holds (imported or registered)');
+    expect(here.filter(e => e.type === 'record.merged').map(e => e.subject).sort()).toEqual([B2X, REVIEW]);
+    expect(replay(spec, w.store.mirror()).groups.main.findings['DD-246'].state).toBe('RESOLVED');
+    expect(Object.hasOwn(replay(spec, w.store.mirror()).groups.main.findings, 'DD-299')).toBe(false);
+  });
+  it('a finding\'s disposition proposed through the agent: refused when the ledger does not hold the finding, stored when it does (koine/0.3/A05/T04 D3, design row 15)', LIMIT, async () => {
+    const w = world({ effectivity: { koine: '台账' } });
+    w.server.inject({
+      id: 'session-DD-204', type: 'finding.open', project: 'koine', subject: 'DD-204', expect: 0, mode: 'ledger', source: 'session', actor: ACTOR, at: '2026-12-06T10:00:00Z',
+      payload: { stage: 'koine/0.3', date: '2026-12-06', severity: '中', origin: 'o', text: 't', suggestion: 's', assignees: [A] }, sig: `${'A'.repeat(86)}==`,
+    });
+    await w.agent.refresh();
+    const propose = (id: string) => w.agent.handle({ op: 'submit', actor: ACTOR, events: [{ type: 'claim.propose', subject: id, project: 'koine', payload: { claim: 'finding', record: B1, values: { resolves: [id] } } }] }, '/w/worktrees/koine/0.3-a05-t00');
+    expect(await propose('DD-299')).toMatchObject({ ok: false, outcomes: [{ status: 'refused', code: 'no-such-finding' }] });
+    expect(await propose('DD-204')).toMatchObject({ ok: true, outcomes: [{ status: 'stored' }] });
+    expect(w.server.events.filter(e => e.type === 'claim.propose').map(e => e.subject)).toEqual(['DD-204']);
   });
   it('R10 (H3): a maintenance record is reconciled in the project of its numbers; one of several projects is refused after the cutover', LIMIT, async () => {
     const mnt = 'progress/history/maintenance/2026-12-06-x.md';

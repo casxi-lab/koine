@@ -71,6 +71,7 @@ extractor/
   join.ts              cross-entity joins (task ← records/batches/criteria/PRs/findings), edges, backlinks
   component-refs.ts    the components a task names (Task.components) and their two info diagnostics
   search.ts            search documents
+  search-shards.ts     search shards and their manifest (search.json)
 query/main.ts          query command: one entity, its edges, backlinks and diagnostics, from a bundle
 slice/main.ts          slice command: one task's mandatory layer and pointer layer, from a bundle and
                        read-only git for the context entries and contracts the bundle does not hold
@@ -105,9 +106,11 @@ Written to `public/data/` (git-ignored):
 - `core.json` (Core): entities except document text, edges, diagnostics, repo heads.
 - `timeline.json` (Timeline): first-parent commits, change events, burn-up series.
 - `backlinks.json` (Backlinks).
-- `search.json` (SearchDoc[]).
+- `search.json` (SearchManifest): the search shards, in the order the site fetches them.
 - `docs/<shard>.json` (DocShard): document text in shards of ~512 KB, gzip-friendly; the site
   loads a shard on demand.
+- `docs/search-<name>.json` (SearchDoc[]): the search documents of one stage or other group, at most
+  1,500,000 bytes; the palette fetches them when it opens.
 - `manifest.json`: file list with sizes and SHA-256 (so a deploy step can upload incrementally).
 
 The site must work both when served same-origin with these files (homelab service, `vite dev`,
@@ -130,7 +133,8 @@ static hosting without SPA fallback):
 
 Global:
 - ⌘K / Ctrl-K command palette: search all entities and documents (MiniSearch, CJK bigram tokenizer);
-  frozen and archived documents only when the toggle beside the input asks for them, legacy ones marked.
+  ids and titles at once, the text as its shards arrive once the palette opens; frozen and archived
+  documents only when the toggle beside the input asks for them, legacy ones marked.
 - "As of" time travel: a global date control re-evaluates statuses at a past commit (status history).
 - Every entity reference in any text renders as an `EntityChip` (hover card preview on desktop,
   long-press/tap opens a bottom sheet on touch).

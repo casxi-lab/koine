@@ -30,7 +30,7 @@ import { pointerPage, ReadRepo, STAGES, tracking } from './fixture-read.ts';
  * Where `loadPeercred` loads the native module from: where it is asked, or, while a case sets `missing` (DD-337), a
  * path where nothing is built, as in a checkout that never ran `npm run -s native:build`; while a case sets `standIn`,
  * that reading instead of the module, for a case of step 2's command line that is not about the module and must run
- * where it is not built (the image workflow's unit tests build none).
+ * where it is not built, as in such a checkout.
  */
 const native = vi.hoisted(() => ({ missing: undefined as string | undefined, standIn: undefined as ReadPeer | undefined }));
 vi.mock('../../ledger/agent/socket.ts', async importOriginal => {

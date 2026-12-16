@@ -13,7 +13,8 @@ import { GitRepo } from '../../extractor/lib/git.ts';
 import { isRepo, repoDir } from '../../extractor/lib/repos.ts';
 import type { JoinOutput } from '../../extractor/join.ts';
 import { buildBundle } from '../../extractor/main.ts';
-import { SEARCH_BUDGET, titleOnly } from '../../extractor/search.ts';
+import { titleOnly } from '../../extractor/search.ts';
+import { SEARCH_SHARD_LIMIT } from '../../extractor/search-shards.ts';
 
 const F0 = 'f0b5f3e0e43f89b3c6fa115017535b06ed71307b';
 const BUILD_DIR = repoDir('casxi-build');
@@ -391,11 +392,20 @@ describe.skipIf(!available)('the joined bundle at casxi-build f0b5f3e', () => {
     expect((out.backlinks['scope:kyto:HIL 的 CM5 板型'] ?? []).some(b => b.from === get<Entity>('scope:kyto:HIL 的 CM5 板型').src?.path && b.line === get<Entity>('scope:kyto:HIL 的 CM5 板型').src?.line)).toBe(false);
   });
 
-  it('search.json stays within its budget, without the entities of the frozen projects', () => {
-    const bytes = Buffer.byteLength(JSON.stringify(out.searchDocs));
-    expect(bytes).toBeLessThanOrEqual(SEARCH_BUDGET);
+  it('every search shard stays within its limit, without the entities of the frozen projects', () => {
+    const { manifest, docs } = out.searchShards;
+    expect(manifest.limit).toBe(SEARCH_SHARD_LIMIT);
+    expect(manifest.shards.length).toBeGreaterThan(1);
+    manifest.shards.forEach((s, i) => {
+      expect(Buffer.byteLength(JSON.stringify(docs[i])), s.file).toBe(s.bytes);
+      expect(s.bytes, s.file).toBeLessThanOrEqual(SEARCH_SHARD_LIMIT);
+    });
+    expect(docs.flat()).toHaveLength(out.searchDocs.length);
     expect(out.searchDocs.some(d => d.kind === 'criterion')).toBe(false);
-    expect(out.core.diagnostics.find(d => d.code === 'search-budget')?.level).toBe('info');
+    // One search-budget per shard, all info, and none for the whole.
+    const budget = out.core.diagnostics.filter(d => d.code === 'search-budget');
+    expect(budget.map(d => d.message).sort()).toEqual(manifest.shards.map(s => `${s.file} ${s.bytes} bytes of ${SEARCH_SHARD_LIMIT}`).sort());
+    expect(budget.every(d => d.level === 'info')).toBe(true);
     // System and CAS are frozen: their entities are found by id and title only.
     expect(['system', 'cas'].map(p => get<Entity & { state: string }>(p).state)).toEqual(['frozen', 'frozen']);
     const hidden = titleOnly(out.core.entities);

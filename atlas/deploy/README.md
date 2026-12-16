@@ -27,7 +27,7 @@ data (the bundles).
 | `smoke-container.py` | the image's smoke test (also `--local` against a process) |
 | `launchd/atlas-pusher.plist` | launchd template for the pusher (not installed by anything here) |
 | `tests/` | unit tests for both, run on a Mac or in CI; the ledger's need a temporary PostgreSQL 17 ([Tests](#tests)) |
-| `../../.github/workflows/atlas-image.yml` | tests, the site from the lockfile, the image, its smoke test, and publication of `main` to GAR by digest |
+| `../../.github/workflows/atlas-image.yml` | the site from the lockfile and the image; on `main` also the server and pusher tests, the smoke tests, and publication to GAR by digest (pull requests only build) |
 
 ## Server
 
@@ -51,8 +51,10 @@ means a login. `GET` and `HEAD` only.
   `receivedAt`; `null` before the first) and the current bundle's summary (`current`), `private,
   no-store`; the site shows a banner from 3 failures in a row.
 - `/data/<file>`: the current bundle's files only (`manifest.json`, `core.json`, `timeline.json`,
-  `backlinks.json`, `search.json`, `docs/<shard>.json`), `404` before the first upload; gzip when
-  accepted (precompressed at upload), weak ETag from the manifest's SHA-256, `private, no-cache`.
+  `backlinks.json`, `search.json`, `docs/<shard>.json`: the document text shards and the search
+  shards `docs/search-<name>.json`, whose manifest `search.json` is), `404` before the first upload;
+  gzip when accepted (precompressed at upload), weak ETag from the manifest's SHA-256, `private,
+  no-cache`.
 - Headers on every answer: a same-origin `Content-Security-Policy` (`frame-ancestors 'none'`, inline
   scripts of `index.html` allowed by hash, no `unsafe-eval`), `Referrer-Policy: no-referrer`,
   `X-Content-Type-Options: nosniff`, and `Cache-Control: private, …` (hashed assets
@@ -91,14 +93,18 @@ it is generated, so a lost volume is a re-push.
 
 ## Image
 
-The repository's `.github/workflows/atlas-image.yml` runs the server and pusher tests (Python 3.13,
-the driver from `requirements.txt`, PostgreSQL 17 in a service container as in `check.yml`), `npm ci`, both
-typechecks, `vitest`, `vite build` (asserting no `dist/data`), the smoke test against a local
-process, writes the ledger spec of its commit to `atlas_server/ledger_spec.json`
-(`npm run ledger:spec`; the build fails without it, and the file is not committed), then builds the `linux/amd64` image with `ATLAS_COMMIT=$GITHUB_SHA`, smoke-tests it
-read-only as uid 10001 with all capabilities dropped, and on `main` publishes it by digest as the
-image `atlas` in the GAR repository `atlas` (`…-docker.pkg.dev/<project>/atlas/atlas`). Publication
-needs the repository variables of the GCP bootstrap (`GAR_REPOSITORY` names the GAR repository).
+The repository's `.github/workflows/atlas-image.yml` runs `npm ci` and `vite build` (asserting no
+`dist/data`), writes the ledger spec of its commit to `atlas_server/ledger_spec.json`
+(`npm run ledger:spec`; the build fails without it, and the file is not committed), then builds the
+`linux/amd64` image with `ATLAS_COMMIT=$GITHUB_SHA`; on a pull request that is all, with no test. On
+`main` (and on `workflow_dispatch`) it also runs the server and pusher tests (Python 3.13, the driver
+from `requirements.txt`, PostgreSQL 17 in a service container as in `check.yml`) and the smoke test
+against a local process before building the image, then smoke-tests the image read-only as uid
+10001 with all capabilities dropped, and on `main` publishes it by digest as the
+image `atlas` in the GAR repository `atlas` (`…-docker.pkg.dev/<project>/atlas/atlas`). It does
+not run the typechecks or `vitest`: it reuses the result of the workflow `check` (`check.yml`),
+without waiting for it. Publication needs the repository variables of the GCP bootstrap
+(`GAR_REPOSITORY` names the GAR repository).
 There is no local container build; to try the image's checks on a process:
 
 ```sh
@@ -374,8 +380,9 @@ its koine clone's main for the guards and the export's `tasks.tsv`, and the plan
 the import, the mirror and the reconciler ([../README.md](../README.md#active-slots-and-the-next-step)).
 The findings projection is its batch 3's: the export writes `findings.tsv` (T61) from it, and the
 reconciler judges a finding's disposition after a project's cutover on the assignees it holds (a
-finding the ledger does not hold holds the reconciler with `plan-unknown`). The agent is not deployed
-before koine/0.3/A05/T00 closes.
+disposition of a finding the ledger does not hold is rejected, `no-such-finding`, and the commit goes
+on; only a findings view that is not wired holds the reconciler with `plan-unknown`;
+koine/0.3/A05/T04). The agent is not deployed before koine/0.3/A05/T00 closes.
 
 ## Rebuilding the ledger
 

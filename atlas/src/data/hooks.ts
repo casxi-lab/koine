@@ -1,10 +1,10 @@
 // React hooks over the bundle. Components under <DataGate> can rely on useAtlas() being ready.
 
 import { useMemo } from 'react';
-import type { Backlinks, Doc, DocShard, Edge, Entity, EntityId, SearchDoc, Timeline } from '@shared/model';
+import type { Backlinks, Doc, DocShard, Edge, Entity, EntityId, Timeline } from '@shared/model';
 import type { Atlas } from './atlas';
 import {
-  atlasResource, backlinksResource, searchResource, shardResource, timelineResource, useResource,
+  atlasResource, backlinksResource, shardResource, timelineResource, useResource,
   type Resource, type ResourceState,
 } from './bundle';
 import { resolveDoc } from './docs';
@@ -67,13 +67,6 @@ const EMPTY_TIMELINE: Timeline = { commits: [], events: [], burnup: {} };
 export function useTimeline(): Loadable<Timeline> {
   const s = useResource(timelineResource);
   return useMemo(() => loadable(s, t => t, EMPTY_TIMELINE), [s]);
-}
-
-const NO_DOCS: SearchDoc[] = [];
-
-export function useSearchDocs(): Loadable<SearchDoc[]> {
-  const s = useResource(searchResource);
-  return useMemo(() => loadable(s, d => d, NO_DOCS), [s]);
 }
 
 /**

@@ -458,7 +458,7 @@ export async function sync(argv: readonly string[], env: NodeJS.ProcessEnv = pro
     console.log(`entities ${out.core.entities.length}: ${tally(out.core.entities.map(e => e.kind))}`);
     console.log(`edges ${out.core.edges.length}: ${tally(out.core.edges.map(e => e.kind + (e.aggregate ? ' (aggregate)' : '')))}`);
     console.log(`timeline: ${out.timeline.commits.length} commits, ${out.timeline.events.length} events, burn-up ${Object.keys(out.timeline.burnup).join(' ')}`);
-    console.log(`backlinks ${Object.keys(out.backlinks).length} targets, search ${out.searchDocs.length} documents, ${Object.keys(out.shards).length} shards`);
+    console.log(`backlinks ${Object.keys(out.backlinks).length} targets, search ${out.searchDocs.length} documents in ${out.searchShards.docs.length} shards, ${Object.keys(out.shards).length} document shards`);
     console.log('\nstage plans:');
     for (const line of countsByStage(out.core.entities)) console.log(`  ${line}`);
     if (stageCounts.length > 0) {
