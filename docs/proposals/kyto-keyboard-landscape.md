@@ -1,6 +1,7 @@
 ---
 kind: proposal
-status: open
+status: decided
+decided_by: [ADR-0100]
 task: kyto/0.1/E00/T01
 batch: 1
 criteria: [D1, D2, D3]
