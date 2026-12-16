@@ -19,7 +19,7 @@
 //   the server holds that chain and more after it (the agent stopped before its mirror caught up, or,
 //   without --mirror, the export's normal lag): no rebuild, the agent reads up first; else
 //   `different` (exit 1) with the first seq that differs (row 86: then rebuild).
-// - otherwise: the server must hold no event (start it on a new ledger file, --ledger-init); the
+// - otherwise: the server must hold no event (a new schema, --ledger-schema, --ledger-init); the
 //   events are posted in order, at most 100 a request, with "rebuild": true, so they keep their seq,
 //   prev and hash and the server checks the chain (row 81); then every event is read back, page by
 //   page, and must be the one posted (JCS text, event by event: this is the check), and the digest
@@ -112,15 +112,17 @@ export interface RebuildResult { posted: number; seq: number; digestBefore: stri
 export async function rebuild(spec: LedgerSpec, server: Pick<LedgerServer, 'after' | 'rebuild'>, events: readonly LedgerEvent[], batch = 100): Promise<RebuildResult> {
   if (!server.rebuild) throw new Error('the server client cannot rebuild');
   const first = await server.after(0);
-  if (first.seq !== 0) throw new Error(`the server holds ${first.seq} events: rebuild into an empty ledger (a new ledger file, --ledger-init)`);
+  if (first.seq !== 0) throw new Error(`the server holds ${first.seq} events: rebuild into an empty ledger (a new schema, --ledger-schema, --ledger-init)`);
   const digestBefore = projectionDigest(spec, events);
   for (let i = 0; i < events.length; i += batch) {
     const part = events.slice(i, i + batch);
     const ans = await server.rebuild(part);
     // Each event stored anew (201): a 200 would be a duplicate id, which a chain on an empty ledger never has.
     const bad = ans.results.find(r => r.status !== 201);
+    // One transaction a request: the results before the refused one are rolled back, those after it skipped (DD-382).
+    const refused = ans.results.find(r => r.status !== 201 && !r.rolledBack && !r.skipped) ?? bad;
     if (ans.status !== 200 || bad || ans.results.length !== part.length) {
-      throw new Error(`the server refused the rebuild at seq ${part[bad?.index ?? 0]?.seq ?? '?'}: ${bad?.error ?? ans.error ?? `status ${ans.status}`}`);
+      throw new Error(`the server refused the rebuild at seq ${part[refused?.index ?? 0]?.seq ?? '?'}: ${refused?.error ?? ans.error ?? `status ${ans.status}`}`);
     }
   }
   const p = emptyProjection();
