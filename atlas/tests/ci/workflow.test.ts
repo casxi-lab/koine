@@ -74,7 +74,7 @@ function summary(wf: unknown, shell: string, results: Results): { status: number
 }
 
 describe('the workflow check (koine/0.3/A04/T04 D2 (a))', () => {
-  it('has the structure of ADR-0101: jobs, needs and if, time limits, checkouts with all history', () => {
+  it('has the structure of ADR-0101: jobs, needs and if, time limits, PostgreSQL in the shards and deploy, checkouts with all history', () => {
     expect(checkWorkflow(workflow)).toEqual([]);
     expect(Object.keys((workflow as { jobs: object }).jobs)).toEqual(Object.keys(JOBS));
   });
@@ -89,6 +89,7 @@ describe('the workflow check (koine/0.3/A04/T04 D2 (a))', () => {
     wf.jobs.vitest['timeout-minutes'] = 25;
     wf.jobs.extractor.services = { postgres: {} };
     wf.jobs.deploy.if = "${{ needs.changes.outputs.scope == 'records' }}";
+    delete wf.jobs.deploy.services;
     wf.jobs.check.if = '${{ success() }}';
     (wf.jobs.vitest.steps as { run?: string }[]).at(-2)!.run += ' --maxWorkers=2';
     const env = (wf.jobs.check.steps as { env: Record<string, string> }[])[0].env;
@@ -97,6 +98,7 @@ describe('the workflow check (koine/0.3/A04/T04 D2 (a))', () => {
       'job extractor has services; only vitest and deploy have the PostgreSQL service',
       'job vitest: timeout-minutes 25 is not an integer from 5 to 20',
       `job vitest, step ${(wf.jobs.vitest.steps as unknown[]).length - 1}: a run sets --maxWorkers`,
+      'job deploy has no services.postgres',
       "job deploy: if is not ${{ needs.changes.outputs.scope == 'full' }}",
       'job check: if is not ${{ always() }}',
       'job check: the step\'s env does not read needs.deploy.result',

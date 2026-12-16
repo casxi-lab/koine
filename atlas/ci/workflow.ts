@@ -1,5 +1,5 @@
 // The structure of the workflow check, `.github/workflows/check.yml` (koine/0.3/A04/T04 D2; ADR-0101 decisions
-// 1–6 and 13): its jobs, their `needs` and `if`, the summary job's inputs, the time limits, where a service may be
+// 1–6 and 13): its jobs, their `needs` and `if`, the summary job's inputs, the time limits, the PostgreSQL service
 // and the checkouts. `checkWorkflow` takes the workflow as read by the parse layer (`parse/yaml.ts`) and returns the
 // problems, one line each (none: the workflow has this structure); `summaryStep` gives the summary job's one step,
 // which `tests/ci/workflow.test.ts` runs with bash on every combination of the other jobs' results. The jobs' own
@@ -79,6 +79,7 @@ export function checkWorkflow(workflow: unknown): string[] {
     const t = job['timeout-minutes'];
     if (typeof t !== 'number' || !Number.isInteger(t) || t < 5 || t > 20) out.push(`job ${id}: timeout-minutes ${JSON.stringify(t)} is not an integer from 5 to 20`);
     if ('services' in job && !FULL.includes(id)) out.push(`job ${id} has services; only ${FULL.join(' and ')} have the PostgreSQL service`);
+    if (FULL.includes(id) && !(isMap(job.services) && isMap(job.services.postgres))) out.push(`job ${id} has no services.postgres`);
     const steps = asList(job.steps);
     for (const [i, step] of steps.entries()) {
       if (!isMap(step)) continue;

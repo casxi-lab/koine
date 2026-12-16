@@ -13,7 +13,9 @@
 #   - vitest-checkout：scope 为 records 时只跑读检出中 progress/、plans/ 的测试文件（清单 atlas/ci/checkout-tests.tsv），
 #     不分片，不装 Python、原生模块与 PostgreSQL；
 #   - check：汇总，见该作业的注释。
-# 抽取器另以匿名克隆读四个公开的组件仓库；error 级诊断为 0，且 warning 与所读提交
+# 台账的用例（atlas/deploy 的测试与起本地服务端的 vitest 用例）用 service 容器中的 PostgreSQL 17（测试用的设置，见
+# atlas/README.md 的 Local PostgreSQL 一段），装在 vitest 各片与 deploy（ADR-0101 决策 5），驱动按
+# atlas/deploy/requirements.txt 装。抽取器另以匿名克隆读四个公开的组件仓库；error 级诊断为 0，且 warning 与所读提交
 # 上仓库根的登记表 extractor-warnings.tsv 逐条相符（登记表之外的 warning、过期的登记行与发现编号未定义的行都为 0）才
 # 通过；info 不挡。同一入口另有台账快照的核对与“台账引用”一步（台账生效表中为“台账”的项目，其记录中的号对照导出
 # 分支 ledger 上的租约与下限、签名对照所读提交第一父上的公钥目录，指向页在例外节之外不改），都读检出时取到的
@@ -221,6 +223,24 @@ jobs:
       fail-fast: false
       matrix:
         shard: [1, 2, 3, 4]
+    # 台账测试用的 PostgreSQL 17（koine/0.3/A05/T05，ADR-0098）：多架构索引的摘要，arm64 与 amd64 同一个（ECR Public
+    # 的 public.ecr.aws/docker/library/postgres:17.12-trixie 同一摘要，Docker Hub 不可用时可换源、摘要不变）；口令是
+    # 只给这个容器的测试用固定值，不是凭据；端口映射到 runner 的随机端口，只经 127.0.0.1 连。健康检查走 TCP：镜像初始化
+    # 时的临时服务只听 socket，不会提前报健康。起本地服务端的用例落在哪一片由用时表与散列规则定，所以每片都装
+    # （ADR-0101 决策 5）。
+    services:
+      postgres:
+        image: docker.io/library/postgres:17.12-trixie@sha256:97fb53376be3e4fb1a8a61421daa69dcc3bf2fa39bda3259f5245f9a455af1a9
+        env:
+          POSTGRES_PASSWORD: atlas-ci-test-only
+          POSTGRES_INITDB_ARGS: "-E UTF8 --locale=C"
+        ports:
+          - 5432/tcp
+        options: >-
+          --health-cmd "pg_isready -h 127.0.0.1 -U postgres"
+          --health-interval 2s
+          --health-timeout 5s
+          --health-retries 60
     steps:
       - name: 作业开始
         run: |
@@ -250,13 +270,57 @@ jobs:
           }
           EOF
 
-      # 原生模块的 node-gyp 找 python3。
+      # 台账的本地服务端（tests/ledger/rebuild.test.ts、tests/ledger/test-service.test.ts）：Python 标准库加锁定文件
+      # 的驱动；原生模块的 node-gyp 也找 python3。
       - name: 装 Python 3.14
         id: python
         if: ${{ !cancelled() }}
         uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: "3.14"
+
+      # 驱动 psycopg 与它的二进制实现（自带 libpq）：只按锁定文件的哈希装 wheel，装进被忽略的 atlas/deploy/.pydeps；
+      # 用它的命令都带 PYTHONPATH=.pydeps 与 PSYCOPG_IMPL=binary（local-server.ts 起服务端时自己加）。
+      - name: 按锁定文件装台账的驱动
+        id: driver
+        if: ${{ !cancelled() && steps.python.outcome == 'success' }}
+        working-directory: atlas/deploy
+        run: |
+          . "$RUNNER_TEMP/timed.sh"
+          timed driver python3 -m pip install --require-hashes --only-binary=:all: --no-deps --no-cache-dir \
+            --target .pydeps -r requirements.txt
+
+      # 测试实例的设置（只为速度与“提交挂起”一例，atlas/deploy/pgtemp.py 的 TEST_SETTINGS）以 ALTER SYSTEM 写入并
+      # 重读，等它生效；连接串与口令两个文件写在 $RUNNER_TEMP，两个变量写进 GITHUB_ENV，之后各步都带；最后以
+      # pgtemp.py check --settings 核对（PostgreSQL 17、UTF8、设置）。
+      - name: 台账测试的 PostgreSQL
+        id: postgres
+        if: ${{ !cancelled() && steps.driver.outcome == 'success' }}
+        working-directory: atlas/deploy
+        env:
+          PG_ID: ${{ job.services.postgres.id }}
+          PG_PORT: ${{ job.services.postgres.ports['5432'] }}
+        run: |
+          . "$RUNNER_TEMP/timed.sh"
+          settings() {
+            docker exec "$PG_ID" psql -U postgres -v ON_ERROR_STOP=1 -q \
+              -c "ALTER SYSTEM SET fsync = off" -c "ALTER SYSTEM SET full_page_writes = off" \
+              -c "ALTER SYSTEM SET synchronous_commit = local" \
+              -c "ALTER SYSTEM SET synchronous_standby_names = 'atlas_test_none'" -c "SELECT pg_reload_conf()"
+            for _ in $(seq 30); do
+              [ "$(docker exec "$PG_ID" psql -U postgres -tAc 'SHOW synchronous_standby_names')" = atlas_test_none ] && return 0
+              sleep 1
+            done
+            echo "设置没有生效"; return 1
+          }
+          timed pg-settings settings
+          mkdir -m 700 "$RUNNER_TEMP/pg"
+          printf 'host=127.0.0.1 port=%s dbname=postgres user=postgres sslmode=disable\n' "$PG_PORT" > "$RUNNER_TEMP/pg/conninfo"
+          ( umask 077; printf 'atlas-ci-test-only\n' > "$RUNNER_TEMP/pg/password" )
+          export ATLAS_LEDGER_TEST_PG="$RUNNER_TEMP/pg/conninfo" ATLAS_LEDGER_TEST_PG_PASSWORD="$RUNNER_TEMP/pg/password"
+          echo "ATLAS_LEDGER_TEST_PG=$ATLAS_LEDGER_TEST_PG" >> "$GITHUB_ENV"
+          echo "ATLAS_LEDGER_TEST_PG_PASSWORD=$ATLAS_LEDGER_TEST_PG_PASSWORD" >> "$GITHUB_ENV"
+          PYTHONPATH=.pydeps PSYCOPG_IMPL=binary python3 pgtemp.py check --settings
 
       - name: 装 Node.js 24
         id: node
@@ -314,6 +378,20 @@ jobs:
       contents: read
     env:
       PYTHONDONTWRITEBYTECODE: "1"
+    # 同 vitest 一作业的 service 容器（镜像摘要、环境变量、端口与健康检查相同）。
+    services:
+      postgres:
+        image: docker.io/library/postgres:17.12-trixie@sha256:97fb53376be3e4fb1a8a61421daa69dcc3bf2fa39bda3259f5245f9a455af1a9
+        env:
+          POSTGRES_PASSWORD: atlas-ci-test-only
+          POSTGRES_INITDB_ARGS: "-E UTF8 --locale=C"
+        ports:
+          - 5432/tcp
+        options: >-
+          --health-cmd "pg_isready -h 127.0.0.1 -U postgres"
+          --health-interval 2s
+          --health-timeout 5s
+          --health-retries 60
     steps:
       - name: 作业开始
         run: |
@@ -343,13 +421,52 @@ jobs:
           }
           EOF
 
-      # atlas/deploy 的测试。
+      # atlas/deploy 的测试：Python 标准库加锁定文件的驱动。
       - name: 装 Python 3.14
         id: python
         if: ${{ !cancelled() }}
         uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: "3.14"
+
+      - name: 按锁定文件装台账的驱动
+        id: driver
+        if: ${{ !cancelled() && steps.python.outcome == 'success' }}
+        working-directory: atlas/deploy
+        run: |
+          . "$RUNNER_TEMP/timed.sh"
+          timed driver python3 -m pip install --require-hashes --only-binary=:all: --no-deps --no-cache-dir \
+            --target .pydeps -r requirements.txt
+
+      # 同 vitest 一作业的这一步。
+      - name: 台账测试的 PostgreSQL
+        id: postgres
+        if: ${{ !cancelled() && steps.driver.outcome == 'success' }}
+        working-directory: atlas/deploy
+        env:
+          PG_ID: ${{ job.services.postgres.id }}
+          PG_PORT: ${{ job.services.postgres.ports['5432'] }}
+        run: |
+          . "$RUNNER_TEMP/timed.sh"
+          settings() {
+            docker exec "$PG_ID" psql -U postgres -v ON_ERROR_STOP=1 -q \
+              -c "ALTER SYSTEM SET fsync = off" -c "ALTER SYSTEM SET full_page_writes = off" \
+              -c "ALTER SYSTEM SET synchronous_commit = local" \
+              -c "ALTER SYSTEM SET synchronous_standby_names = 'atlas_test_none'" -c "SELECT pg_reload_conf()"
+            for _ in $(seq 30); do
+              [ "$(docker exec "$PG_ID" psql -U postgres -tAc 'SHOW synchronous_standby_names')" = atlas_test_none ] && return 0
+              sleep 1
+            done
+            echo "设置没有生效"; return 1
+          }
+          timed pg-settings settings
+          mkdir -m 700 "$RUNNER_TEMP/pg"
+          printf 'host=127.0.0.1 port=%s dbname=postgres user=postgres sslmode=disable\n' "$PG_PORT" > "$RUNNER_TEMP/pg/conninfo"
+          ( umask 077; printf 'atlas-ci-test-only\n' > "$RUNNER_TEMP/pg/password" )
+          export ATLAS_LEDGER_TEST_PG="$RUNNER_TEMP/pg/conninfo" ATLAS_LEDGER_TEST_PG_PASSWORD="$RUNNER_TEMP/pg/password"
+          echo "ATLAS_LEDGER_TEST_PG=$ATLAS_LEDGER_TEST_PG" >> "$GITHUB_ENV"
+          echo "ATLAS_LEDGER_TEST_PG_PASSWORD=$ATLAS_LEDGER_TEST_PG_PASSWORD" >> "$GITHUB_ENV"
+          PYTHONPATH=.pydeps PSYCOPG_IMPL=binary python3 pgtemp.py check --settings
 
       - name: atlas/deploy 的服务器与推送程序测试
         if: ${{ !cancelled() && steps.python.outcome == 'success' }}
