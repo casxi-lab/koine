@@ -30,7 +30,9 @@ the rules below apply to it and to `.github/workflows/atlas-image.yml`.
   documents.
 - Checks: `npm ci`, `npm run typecheck`, `npm test`, `npm run build`, and the server and pusher tests
   (`cd deploy && PYTHONPATH=.pydeps PSYCOPG_IMPL=binary python3 -m unittest discover -s tests -t .`); the
-  image workflow runs all of them. The server tests and the tests that start a local server need the
+  workflow check runs all of them but the site build, which the image workflow runs (`vite build`; on
+  `main` it also runs the server and pusher tests, on the image's Python), reusing check's result for
+  the rest. The server tests and the tests that start a local server need the
   driver in `deploy/.pydeps` and a temporary PostgreSQL 17 ([Local PostgreSQL](#local-postgresql)).
 
 ## Use

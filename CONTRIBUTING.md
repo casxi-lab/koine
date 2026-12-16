@@ -6,7 +6,7 @@
 
 ## 目录与语言
 
-koine 仓库（原 casxi-build，[ADR-0054](docs/decisions/0054-koine-project.md)）分两部分：仓库根照本页与 [AGENTS](AGENTS.md) 的中文协调规则；`atlas/`（atlas 的代码、测试与部署）与 `.github/workflows/atlas-image.yml` 照下文 [实现仓库文档与初始化要求](#实现仓库文档与初始化要求) 的英文规则，具体写在 [`atlas/README.md`](atlas/README.md) 的“Rules for this directory”一节。`atlas/` 不是独立仓库，不另设 AGENTS 与 CONTRIBUTING；仓库根的文档检查（`atlas/` 的抽取器）不把 `atlas/` 下的文件当作文档，它们由 `atlas/` 自己的测试与镜像工作流检查。
+koine 仓库（原 casxi-build，[ADR-0054](docs/decisions/0054-koine-project.md)）分两部分：仓库根照本页与 [AGENTS](AGENTS.md) 的中文协调规则；`atlas/`（atlas 的代码、测试与部署）与 `.github/workflows/atlas-image.yml` 照下文 [实现仓库文档与初始化要求](#实现仓库文档与初始化要求) 的英文规则，具体写在 [`atlas/README.md`](atlas/README.md) 的“Rules for this directory”一节。`atlas/` 不是独立仓库，不另设 AGENTS 与 CONTRIBUTING；仓库根的文档检查（`atlas/` 的抽取器）不把 `atlas/` 下的文件当作文档，它们由 `atlas/` 自己的测试检查：CI 中类型检查、单元测试与 `atlas/deploy` 的测试在工作流 `check` 中运行；镜像工作流沿用 `check` 的结果、不重跑类型检查与单元测试（OD-D576），PR 上只构建站点与镜像，main 上另在镜像的 Python 上跑 `atlas/deploy` 的测试，并跑冒烟测试再发布。
 
 ## 文档信息归属
 
