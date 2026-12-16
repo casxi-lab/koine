@@ -17,6 +17,7 @@ import { parseCtx } from '../extractor/lib/context.ts';
 import { parseTableSpec } from '../extractor/lib/spec.ts';
 import { vocab } from '../extractor/lib/vocab.ts';
 import { mergeDocFields } from '../extractor/join.ts';
+import { shardSearch } from '../extractor/search-shards.ts';
 import type {
   Adr, Backlinks, ChangeEvent, Core, Criterion, Decision, Doc, DocKind, Edge, Entity, EntityId, Finding,
   HistoryRecord, Lifecycle, Milestone, OwnerDecision, Project, ProjectId, PullRequest, RecordKind, RepoInfo, Result, SearchDoc,
@@ -591,6 +592,8 @@ const search: SearchDoc[] = entities.map(e => {
             : e.summary ?? '';
   return { id: e.id, kind: e.kind, title: e.title, project: e.project, text: plain(text) };
 });
+// In shards with their manifest (search.json), as the extractor writes them (extractor/search-shards.ts).
+const searchShards = shardSearch(entities, search);
 
 // ------------------------------------------------------------------------------------------------
 // Timeline: commits, events, burn-up
@@ -661,8 +664,9 @@ const files: [string, unknown][] = [
   ['core.json', core],
   ['timeline.json', timeline],
   ['backlinks.json', backlinks],
-  ['search.json', search],
+  ['search.json', searchShards.manifest],
   [`docs/${SHARD}.json`, shard],
+  ...searchShards.manifest.shards.map((s, i) => [s.file, searchShards.docs[i]] as [string, unknown]),
 ];
 mkdirSync(join(out, 'docs'), { recursive: true });
 const manifest: { file: string; bytes: number; sha256: string }[] = [];

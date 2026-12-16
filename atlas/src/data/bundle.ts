@@ -2,7 +2,7 @@
 // same-origin fetches of `<BASE_URL>data/…`; an inlined bundle can replace `fetchJson` later.
 
 import { useEffect, useSyncExternalStore } from 'react';
-import type { Backlinks, Core, DocShard, SearchDoc, Timeline } from '@shared/model';
+import type { Backlinks, Core, DocShard, Timeline } from '@shared/model';
 import { injectTokens } from '../lib/tokens';
 import { buildAtlas, type Atlas } from './atlas';
 
@@ -160,7 +160,6 @@ export const atlasResource = createResource<Atlas>(async () => {
 });
 export const timelineResource = createResource<Timeline>(() => fetchJson<Timeline>('timeline.json'));
 export const backlinksResource = createResource<Backlinks>(() => fetchJson<Backlinks>('backlinks.json'));
-export const searchResource = createResource<SearchDoc[]>(() => fetchJson<SearchDoc[]>('search.json'));
 
 const shards = new Map<string, Resource<DocShard>>();
 
