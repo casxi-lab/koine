@@ -147,13 +147,20 @@ describe('the test service (row 79)', () => {
     // The agent answers one request at a time, in arrival order (ledger/agent/agent.ts, `handle`), and
     // the import signs and posts its two hundred events in one turn (`runInternal`): a status sent
     // meanwhile waits for all of them, about 1 s on a workstation and over 10 s on the CI runner
-    // (koine#991). So the status asks here wait up to 60 s, inside the case's 180 s.
+    // (koine#991). So the status asks here wait up to 60 s (never past the wait's end), inside the case's 180 s,
+    // and an ask with no answer in its time is no failure, as in r12 below: with the ledger in PostgreSQL this case
+    // took 82.5 s on the CI runner (koine#1289), close to the 90 s this wait had with one 60 s ask.
     const until = async (what: string, ok: (s: Record<string, any>) => boolean) => {
-      const end = Date.now() + 90_000;
+      const end = Date.now() + 120_000;
       for (;;) {
-        const s = await ask(String(ready.socket), cwd, { op: 'status', actor }, 60_000);
-        if (ok(s)) return s;
-        if (Date.now() > end) throw new Error(`${what} not within 90 s:\n${err}`);
+        let s: Record<string, any> | undefined;
+        try {
+          s = await ask(String(ready.socket), cwd, { op: 'status', actor }, Math.max(1_000, Math.min(60_000, end - Date.now())));
+        } catch (e) {
+          if (!/^no answer within /.test((e as Error).message)) throw e;
+        }
+        if (s && ok(s)) return s;
+        if (Date.now() > end) throw new Error(`${what} not within 120 s: ${s ? JSON.stringify(s.reconcile ?? s.import ?? {}) : 'no answer'}\n${err}`);
         await new Promise(r => setTimeout(r, 1000));
       }
     };
