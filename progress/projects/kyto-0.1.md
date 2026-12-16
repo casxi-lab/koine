@@ -1,6 +1,6 @@
 # kyto 0.1 阶段：当前状态
 
-- 更新时间：2026-12-15（America/Los_Angeles）。
+- 更新时间：2026-12-16（America/Los_Angeles）。
 - 范围、依赖、完成判据与 [推进队列](../../plans/kyto-0.1.md#推进队列) 见 [0.1 阶段计划](../../plans/kyto-0.1.md)；项目总则、护栏子集与评审分级见 [kyto 交付计划](../../plans/kyto.md)；0.1 之后的范围见 [目标全集](../../plans/kyto-target-scope.md)。
 - 规则：状态值的含义见 [跟踪约定](../../docs/governance/tracking.md#工作状态与验证结果)，开工、停止与记录规则见 [任务边界与防扩张规则](../../docs/governance/task-scoping.md)。状态行第 4 列不超过 300 个字符：任务行只写判据勾选、批次、阻塞与链接，叙述放在历史记录；里程碑行的工作状态、验证结果与说明由任务行推出，写法见 [文档元数据](../../docs/governance/metadata.md#计划与状态页的表) 的“状态行”一条。在 ADR 判据上等负责人决定的任务占活动位（见推进队列）。
 
@@ -13,7 +13,7 @@
 | kyto/0.1/H00 | COMPLETE | PASS | HIL 首版；4 个任务；T00–T03 COMPLETE |
 | kyto/0.1/H01 | PLANNED | NOT RUN | HIL 输入注入与显示采集（第一段）；2 个任务 |
 | kyto/0.1/E00 | IN PROGRESS | NOT RUN | 两族产品屏、键盘与电源的比较与选型；5 个任务；T00、T01 COMPLETE；T02–T04 BLOCKED |
-| kyto/0.1/M00 | IN PROGRESS | NOT RUN | 工具与结构草模；3 个任务；T00 COMPLETE；T01、T02 IN PROGRESS |
+| kyto/0.1/M00 | IN PROGRESS | NOT RUN | 工具与结构草模；3 个任务；T00、T01 COMPLETE；T02 IN PROGRESS |
 
 ## 任务
 
@@ -31,7 +31,7 @@
 | kyto/0.1/E00/T03 | BLOCKED | NOT RUN | D1–D4 勾选；[提案](../../docs/proposals/kyto-screen-clamshell.md)及补充一（ADR-0095）；PR 用 2/3；D5 等翻盖形态 ADR 合入，不在活动位；[开工](../history/kyto/2026-11-18-e00-t03-start.md)、[批 1](../history/kyto/2026-11-18-e00-t03-stop.md)、[批 2](../history/kyto/2026-12-13-e00-t03-stop.md) |
 | kyto/0.1/E00/T04 | BLOCKED | NOT RUN | D1–D4 勾选；[提案](../../docs/proposals/kyto-keyboard-clamshell.md)及补充一（ADR-0095）；PR 用 2/3；D5 等翻盖形态 ADR 合入，不在活动位；D6 含 MD-18、MD-25；[开工](../history/kyto/2026-11-18-e00-t04-start.md)、[批 1](../history/kyto/2026-11-18-e00-t04-stop.md)、[批 2](../history/kyto/2026-12-13-e00-t04-stop.md) |
 | kyto/0.1/M00/T00 | COMPLETE | PASS | D1–D6 勾选；kyto #14（main `2736a16`）；PR 3/4；[开工](../history/kyto/2026-11-15-m00-t00-start.md)、[批 1](../history/kyto/2026-11-15-m00-t00-batch1.md)、[批 2](../history/kyto/2026-11-15-m00-t00-batch2.md)、[决策](../history/kyto/2026-11-15-m00-t00-decision.md)、[关闭](../history/kyto/2026-11-15-m00-t00-close.md) |
-| kyto/0.1/M00/T01 | IN PROGRESS | NOT RUN | D1–D4 勾选（[ADR-0097](../../docs/decisions/0097-kyto-landscape-form-decision.md) 0.1 暂不单选）；PR 5/6；E00/T00 关闭解除顺让、回活动位待 D5；[批 6](../history/kyto/2026-12-14-m00-t01-batch6.md)、[批 7 决策](../history/kyto/2026-12-15-m00-t01-decision.md)、[批 8 停止](../history/kyto/2026-12-15-m00-t01-stop.md) |
+| kyto/0.1/M00/T01 | COMPLETE | PASS | D1–D5 勾选；[ADR-0097](../../docs/decisions/0097-kyto-landscape-form-decision.md)（0.1 暂不单选），kyto#20（`fe075cc`）；PR 6/6；[批 6](../history/kyto/2026-12-14-m00-t01-batch6.md)、[批 7](../history/kyto/2026-12-15-m00-t01-decision.md)、[关闭](../history/kyto/2026-12-16-m00-t01-close.md) |
 | kyto/0.1/M00/T02 | IN PROGRESS | NOT RUN | D1、D2 勾选；[提案](../../docs/proposals/kyto-form-clamshell.md) koine#1246；PR 1/3；E00/T00、T01 均关闭解除顺让、回活动位待 D3 纸模；[开工](../history/kyto/2026-12-13-m00-t02-start.md)、[批 1](../history/kyto/2026-12-13-m00-t02-batch1.md)、[批 2 停止](../history/kyto/2026-12-15-m00-t02-stop.md) |
 
 ## 下一步
@@ -39,8 +39,7 @@
 按 [推进队列](../../plans/kyto-0.1.md#推进队列) 投影（TS-17）；活动位是队列中前 N 个可执行条目。
 
 1. `kyto/0.1/H01/T00`（活动，未开工）：本批判据待开工记录；剩余预算 M，≤2 PR，用 0。
-2. `kyto/0.1/M00/T01`（活动，已开工）：D5；剩余预算 M，≤6 PR，用 5。
-3. `kyto/0.1/M00/T02`（活动，已开工）：D3；剩余预算 M，≤3 PR，用 1。
+2. `kyto/0.1/M00/T02`（活动，已开工）：D3；剩余预算 M，≤3 PR，用 1。
 
 ## 样件登记
 
