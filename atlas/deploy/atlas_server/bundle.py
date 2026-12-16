@@ -4,8 +4,10 @@ A bundle is what the extractor writes (`npm run sync`, extractor/write.ts):
 
     manifest.json        schema, generation time, repository heads, and the size and SHA-256
                          of every other file
-    core.json, timeline.json, backlinks.json, search.json
-    docs/<shard>.json    document text in shards
+    core.json, timeline.json, backlinks.json
+    search.json          the search shards' manifest (an array of search documents in a bundle
+                         written before the shards)
+    docs/<shard>.json    document text in shards, and the search shards docs/search-<name>.json
 
 An upload carries it as a gzip tar of regular files at exactly these paths, at most
 MAX_COMPRESSED bytes on the wire and MAX_UNPACKED bytes of files. Every file must match its
@@ -34,7 +36,8 @@ MAX_FILES = 4096
 MAX_MANIFEST = 1 << 20
 MANIFEST = "manifest.json"
 REQUIRED = ("core.json", "timeline.json", "backlinks.json", "search.json")
-# Shard names are `<group>-<n>`, lower case (extractor/sources/docs.ts shardGroupOf).
+# Shard names are `<group>-<n>`, lower case (extractor/sources/docs.ts shardGroupOf), and the search
+# shards' `search-<name>` (extractor/search-shards.ts); no document shard's group starts with `search`.
 PATH = re.compile(r"(?:core|timeline|backlinks|search)\.json|docs/[a-z0-9][a-z0-9-]{0,127}\.json")
 SHA256 = re.compile(r"[0-9a-f]{64}")
 HEAD = re.compile(r"[0-9a-f]{0,64}")

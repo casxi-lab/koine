@@ -4,7 +4,8 @@
 //
 // The palette module is lazy (cmdk and MiniSearch stay out of the entry chunk) but warmed up: once
 // the atlas is ready, on idle, the shell loads the module and, except on touch devices
-// (searchStaysWarm), starts building the search index (warmSearch), so the first ⌘K opens at once. What is typed after ⌘K before the palette's input
+// (searchStaysWarm), starts building the search index of ids and titles (warmSearch; the text shards
+// are fetched when the palette opens), so the first ⌘K opens at once. What is typed after ⌘K before the palette's input
 // has focus lands in a hidden input (./typeahead) and becomes its query, caret at the end.
 
 import { Ellipsis, Search } from 'lucide-react';
