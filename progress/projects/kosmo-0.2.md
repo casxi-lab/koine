@@ -42,7 +42,7 @@
 | kosmo/0.2/F04/T01 | PLANNED | NOT RUN | 未开工 |
 | kosmo/0.2/F05/T00 | COMPLETE | PASS | 批 1 全勾 D1–D4（D2 5/5，沿用决策 13，kosmo#76→`kosmo@4726ea4b`）；[UD-53](kosmo-0.1.md#已处置) 本半边完成维持 ABSORBED（待 `F00/T03` 结案）；[开工](../history/kosmo/2026-12-10-f05-t00-start.md)、[关闭](../history/kosmo/2026-12-11-f05-t00-close.md) |
 | kosmo/0.2/F05/T01 | PLANNED | NOT RUN | 未开工 |
-| kosmo/0.2/F06/T00 | IN PROGRESS | NOT RUN | 已开工（D1 27 资产、D2 5 金样、D3 3 例、D4 5 例、D5 3 项，2 批 M ≤3 PR 级 2；无本行 OPEN 发现，[UD-55](kosmo-0.1.md#已处置) 已 RESOLVED）；批 1 拟勾 D1–D3；见 [开工](../history/kosmo/2026-12-16-f06-t00-start.md) |
+| kosmo/0.2/F06/T00 | IN PROGRESS | NOT RUN | 批 1 勾选 D1–D3（D1 27/27、D2 5/5、D3 3/3；kosmo#93→`kosmo@df365c0b`，1/≤3 PR）；[UD-126](#发现登记) OPEN；待批 2 D4–D6；[开工](../history/kosmo/2026-12-16-f06-t00-start.md)、[批 1](../history/kosmo/2026-12-16-f06-t00-batch1.md) |
 | kosmo/0.2/F06/T01 | PLANNED | NOT RUN | 未开工 |
 | kosmo/0.2/F07/T00 | PLANNED | NOT RUN | 未开工 |
 | kosmo/0.2/F08/T00 | PLANNED | NOT RUN | 未开工 |
@@ -59,7 +59,7 @@
 
 按 [推进队列](../../plans/kosmo-0.2.md#推进队列) 投影（TS-17），活动位是队列中前 3 个可执行条目，另列活动位之外位次最靠前的 2 个可执行条目。
 
-1. `kosmo/0.2/F06/T00`（活动，已开工）：批 1，D1、D2、D3；剩余预算 M，≤3 PR，用 0。
+1. `kosmo/0.2/F06/T00`（活动，已开工）：批 2，D4、D5、D6；剩余预算 M，≤3 PR，用 1。
 2. `kosmo/0.2/F03/T01`（活动，已开工）：批 2，D3–D5；剩余预算 M，≤3 PR，用 1。
 3. `kosmo/0.2/F04/T00`（活动，已开工）：批 1，D1–D2；剩余预算 M，≤4 PR，用 0。
 4. `kosmo/0.2/F03/T02`（可执行，不在活动位）：本批判据待开工记录；剩余预算 M，≤3 PR，用 0。
@@ -97,6 +97,7 @@
 | UD-121 | 2026-12-15 | OPEN | `kosmo/0.2/F01/T00` 批 1 审查（[批 1](../history/kosmo/2026-12-15-f01-t00-batch1.md)） | （中）`kosmo-proto` 零分配解码（`DECODE_MAX_HEAP_ALLOC=0`，`RD-13` 停止条件）目前仅靠人工核对与 `Copy` 静态断言维持，缺少 `alloc` feature 门控或 `xtask --no-default-features` 机械回归检查 | 待后续工程基座/协议维护任务纳入（不属 `F01/T00` 批 1 范围，批 1 人工核对解码路径 0 堆分配） | — |
 | UD-122 | 2026-12-15 | OPEN | `kosmo/0.2/F01/T01` 批 1 主干 CI（[批 1](../history/kosmo/2026-12-15-f01-t01-batch1.md)，run 49692235135 attempt 1） | （中）跨进程测试 `framework/client/tests/d2_headless_server.rs` 的 `hc05_input_inject_focus_in_key_stamp_and_focus_out` 在 `kosmo@7dd06fb7` 主干 CI 首跑偶发挂起超 300 s（重跑 attempt 2 通过；kosmo#88 未改 `framework/client/` 与 `display/`，属范围外缺陷，类先例 0.1 `UD-113` `hc06`） | 待后续 `kosmo-client` / 跨进程测试维护任务（如 `F07/T00` 或协议客户端维护行）纳入排查 | — |
 | UD-125 | 2026-12-16 | OPEN | krepi 0.1 会话对 koine#1299 `IF-23` 0.2 再登记的核对意见（[答复记录](../history/kosmo/2026-12-16-if23-krepi-reply.md)） | （中）三项须在 `krepi 0.2` 实例化前对齐的协议/需求漂移：(1) `MAX_FRAME_V2 = 8_192 B` 超出需求 56 的 512 B（`koine@8cb9220f:plans/krepi-target-scope.md:555`、`kosmo@4902094c:docs/requirements/display-and-devices.md:437`）；(2) 事件环保留槽 `R` 未给出普通会话与外壳会话各自最大帧数，影响需求 59 记账（`kosmo@4902094c:docs/architecture.md:2705-2714`、`kosmo@4902094c:docs/features/display/proto.md:389-395`）；(3) `kosmo@4902094c:docs/architecture.md` 5 处（`:2536`、`:2572`、`:2599-2600`、`:2731-2734`、`:4313`，对方列 4 处另补规则 1）仍写 `MAX_FRAME`（512） | 不晚于 `krepi 0.2` 实例化之前更新 `docs/requirements/display-and-devices.md`、`docs/architecture.md` 与 `plans/krepi-target-scope.md` 需求表，交专项计划变更或 `kosmo/0.2/F08/T00` 前置承接 | — |
+| UD-126 | 2026-12-16 | OPEN | `kosmo/0.2/F06/T00` 批 1 批次记录（[批 1](../history/kosmo/2026-12-16-f06-t00-batch1.md)） | （中）批 1 托管 CI 实测中 xtask（PR +3.56 s / main +5.82 s，份额 <=+2 s）、framework（PR +2.89 s / main +9.18 s，份额 +0 s）及 main 遍 clippy（+7.26 s，份额 <=+4 s）与合计（+41.77 s，份额 <=+37 s）超出 RD-11 份额（含未改动工作区波动与 framework/text/tests/trusted_assets.rs 编译开销） | `kosmo/0.2/F06/T00`（批 2 D6 按削减次序收回，如为 `trusted_assets.rs` 设 `test = false` 并在关闭批托管 CI 复判） | `kosmo/0.2/F06/T00` |
 
 ### 已处置
 
