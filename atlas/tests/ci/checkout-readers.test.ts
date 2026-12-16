@@ -137,6 +137,36 @@ const ATLAS = fileURLToPath(NEW_URL('‹..›/‹..›', import.meta.url));
     ['a base that does not resolve, three ‹..› then progress/', code(`readFileSync(join(here(), '‹..›', '‹..›', '‹..›', 'progress', 'a.md'), 'utf8');`), ['w']],
     ['control: a base that does not resolve, ‹..› then docs/', code(`readFileSync(join(here(), '‹..›', '‹..›', 'docs', 'a.md'), 'utf8');`), []],
     ['control: a base that does not resolve, a/‹..›/progress stays below it', code(`readFileSync(join(here(), 'a', '‹..›', 'progress', 'a.md'), 'utf8');`), []],
+    // the verifier's probe (koine#1308 verify 2): (a) a template whose value is the top level, then used as a base
+    ['missed before verify 2: a constant holding a template of a name at the top level, then join',
+      code('const TOP = `${ATLAS}/‹..›`;\nreadFileSync(join(TOP, "progress", "a.md"), "utf8");'), ['w']],
+    ['missed before verify 2: readdirSync of a template of a name at the top level', code('readdirSync(`${ATLAS}/‹..›`);'), ['d']],
+    ['missed before verify 2: join from a template of a name at the top level', code('readdirSync(join(`${ATLAS}/‹..›`, "plans"));'), ['w']],
+    ['missed before verify 2: a child process whose cwd is a template of a name at the top level',
+      code('spawnSync("git", ["ls-files", "progress"], { ‹cwd›: `${ATLAS}/‹..›` });'), ['c']],
+    ['missed before verify 2: a constant holding a template of import.meta.dirname at the top level, then join',
+      code('const TOP = `${import.meta.dirname}/‹..›/‹..›/‹..›`;\nreadFileSync(join(TOP, "progress", "a.md"), "utf8");'), ['w']],
+    ['missed before verify 2: join from a template of import.meta.dirname at the top level',
+      code('readFileSync(join(`${import.meta.dirname}/‹..›/‹..›/‹..›`, "progress", "a.md"), "utf8");'), ['w']],
+    ['control: join from a template of a name that stays in atlas/', code('readFileSync(join(`${ATLAS}/fixtures`, "progress.json"), "utf8");'), []],
+    ['control: join from a template of a name above the checkout', code('readFileSync(join(`${ATLAS}/‹..›/‹..›`, "progress", "a.md"), "utf8");'), []],
+    // (c) a base in atlas/ and a template suffix that leaves it with ‹..›/; and a ‹..›/ template read from atlas/
+    ['missed before verify 2: a template suffix leaving atlas/ for progress/',
+      code('const f = (): string => (Math.random() > 2 ? "a" : "b");\nreadFileSync(join(ATLAS, `‹..›/progress/${f()}.md`), "utf8");'), ['w']],
+    ['missed before verify 2: a template suffix leaving atlas/ for the top level, the rest unresolved',
+      code('const f = (): string => (Math.random() > 2 ? "a" : "b");\nreadFileSync(join(ATLAS, `‹..›/${f()}`), "utf8");'), ['n']],
+    ['missed before verify 2: a template suffix after import.meta.dirname with a literal substitution',
+      code('readFileSync(join(import.meta.dirname, `‹..›/‹..›/‹..›/${"progress"}/a.md`), "utf8");'), ['w']],
+    ['missed before verify 2: a ‹..›/ template with a substitution, read from atlas/',
+      code('const f = (): string => (Math.random() > 2 ? "a" : "b");\nreadFileSync(`‹..›/plans/${f()}.md`, "utf8");'), ['w']],
+    ['missed before verify 2: a dynamic import of a ‹..›/ template into progress/',
+      code('const f = (): string => (Math.random() > 2 ? "a" : "b");\nawait import(`‹..›/‹..›/‹..›/progress/data/${f()}.json`);'), ['w']],
+    ['control: a template suffix that stays in atlas/',
+      code('const f = (): string => (Math.random() > 2 ? "a" : "b");\nreadFileSync(join(ATLAS, `fixtures/${f()}.json`), "utf8");'), []],
+    ['control: a template suffix that leaves the checkout',
+      code('const f = (): string => (Math.random() > 2 ? "a" : "b");\nreadFileSync(join(ATLAS, `‹..›/‹..›/progress/${f()}.md`), "utf8");'), []],
+    ['control: a ‹..›/ template with a substitution into docs/, read from atlas/',
+      code('const f = (): string => (Math.random() > 2 ? "a" : "b");\nreadFileSync(`‹..›/docs/${f()}.md`, "utf8");'), []],
   ];
   for (const [name, body, want] of cases) {
     it(name, () => {
@@ -172,6 +202,16 @@ const ATLAS = fileURLToPath(NEW_URL('‹..›/‹..›', import.meta.url));
     ['missed before verify 1: Path(os.getcwd()) with .parent', 'import os\nfrom pathlib import Path\nP = Path(os.getcwd()).parent.parent / "progress"\nprint(list(P.iterdir()))\n', ['n']],
     ['missed before verify 1: pathlib.Path(os.getcwd()) with .parents[n]', 'import os, pathlib\nP = pathlib.Path(os.getcwd()).parents[1] / "plans"\nprint(list(P.iterdir()))\n', ['n']],
     ['control: pathlib.Path(__file__) that stays in atlas/', 'import pathlib\nP = pathlib.Path(__file__).parents[1] / "fixtures"\nprint(list(P.iterdir()))\n', []],
+    // the verifier's probe (koine#1308 verify 2): (b) .absolute(), .resolve(…), Path(os.path.dirname(__file__)) and
+    // Path(os.path.abspath(os.getcwd())); a chain above the checkout's top level is out of bounds (verify 2, low 2)
+    ['missed before verify 2: Path(__file__).absolute()', 'from pathlib import Path\nP = Path(__file__).absolute().parents[3] / "progress"\nprint(list(P.iterdir()))\n', ['n']],
+    ['missed before verify 2: Path(__file__).resolve(strict=True) used without an assignment', 'from pathlib import Path\nprint(open(Path(__file__).resolve(strict=True).parents[3] / "plans" / "x.md").read())\n', ['n']],
+    ['missed before verify 2: Path(os.path.dirname(__file__))', 'import os\nfrom pathlib import Path\nP = Path(os.path.dirname(__file__)).parents[2] / "progress"\nprint(list(P.iterdir()))\n', ['n']],
+    ['missed before verify 2: Path(os.path.abspath(os.getcwd()))', 'import os\nfrom pathlib import Path\nP = Path(os.path.abspath(os.getcwd())).parent.parent / "plans"\nprint(list(P.iterdir()))\n', ['n']],
+    ['missed before verify 2: Path(os.path.realpath(os.getcwd())) used without an assignment', 'import os\nfrom pathlib import Path\nprint(open(Path(os.path.realpath(os.getcwd())).parents[1] / "progress" / "a.md").read())\n', ['n']],
+    ['control: Path(os.path.dirname(__file__)) that stays in atlas/', 'import os\nfrom pathlib import Path\nP = Path(os.path.dirname(__file__)).parents[1] / "progress"\nprint(list(P.iterdir()))\n', []],
+    ['above the checkout: Path(__file__).resolve().parents[4] / "progress" is not reported', 'from pathlib import Path\nP = Path(__file__).resolve().parents[4] / "progress"\nprint(list(P.iterdir()))\n', []],
+    ['above the checkout: Path(__file__) with .parent five times / "progress" is not reported', 'from pathlib import Path\nP = Path(__file__).parent.parent.parent.parent.parent / "progress"\nprint(list(P.iterdir()))\n', []],
   ];
   for (const [name, source, want] of py) {
     it(name, () => {
