@@ -83,7 +83,7 @@ describe('which projects are switched and which export is read (no 28, 35)', () 
     expect(v.switched.get('koine')?.page).toBeUndefined();
   });
 
-  it('reads the stage of the table at the branch tip; a new stage has no directory yet; an old commit reads its stage (DD-214)', LIMIT, async () => {
+  it('reads the stage of the table at the branch tip; a new stage has no directory yet, its instantiation reads the first parent\'s stage beside it; an old commit reads its stage (DD-214; koine/0.3/A04/T03 D3)', LIMIT, async () => {
     const r = repo();
     const a = r.git('rev-parse', 'HEAD').trim();
     await r.exportAt(a);
@@ -92,12 +92,19 @@ describe('which projects are switched and which export is read (no 28, 35)', () 
     expect(v.diagnostics).toEqual([]);
     expect(v.switched.get('koine')?.dir).toBe('snapshot/koine-0.3');
     expect(v.switched.get('koine')?.page).toContain('由台账生成，非权威');
-    // the instantiation of 0.4 changes the table's 阶段: the tip has no snapshot/koine-0.4/ yet, and keeps koine-0.3/
+    expect(v.switched.get('koine')?.prior).toBeUndefined();
+    // the instantiation of 0.4 changes the table's 阶段: the tip has no snapshot/koine-0.4/ yet, and keeps koine-0.3/,
+    // which the table of its first parent `c` names: 0.3 is read beside 0.4 as `c` reads it (the rehearsal's r10, 0.3's
+    // DD-373); 0.4 has no page, its tasks and milestones read PLANNED, NOT RUN
     const d = r.merge({ 'docs/governance/tracking.md': tracking({ koine: ['0.4', '台账'] }) });
     const w = await viewAt(r, d);
     expect(w.switched.get('koine')?.dir).toBe('snapshot/koine-0.4');
     expect(w.switched.get('koine')?.page).toBeUndefined();
+    const prior = w.switched.get('koine')?.prior;
+    const { prior: _none, ...first } = v.switched.get('koine')!;
+    expect(prior).toEqual(first);
     expect(w.diagnostics.map(x => [x.level, x.code])).toEqual([['info', 'ledger-export-pending']]);
+    expect(w.diagnostics[0].message).toContain('0.3, the stage of the table at the commit the run stands on, is read from snapshot/koine-0.3/');
     // a commit whose table still says 0.3 reads 0.3 at the same tip
     expect((await viewAt(r, c)).switched.get('koine')?.page).toBe(v.switched.get('koine')?.page);
   });

@@ -58,7 +58,7 @@ import { readMetadataRules, withMetadataRules } from './lib/metadata.ts';
 import { readTableSpec, SPEC_PAGE, withTableSpec } from './lib/spec.ts';
 import { projectNames } from './lib/projects.ts';
 import { archivedProjects, liveIds, vocab } from './lib/vocab.ts';
-import { ledgerViewOf } from './lib/ledger-view.ts';
+import { ledgerViewOf, standsOn } from './lib/ledger-view.ts';
 import { claimDiagnostics, lagDiagnostic, shadowDiagnostics, unlinkedPrs } from './ledger-quality.ts';
 import { REPO_KEYS } from './lib/repos.ts';
 import { diagnosticSummary, join, type HistoricalRegisters, type JoinOutput } from './join.ts';
@@ -249,10 +249,9 @@ async function extractAndJoin(ctx: ExtractCtx, opts: BundleOptions, specDiagnost
   const quality: Diagnostic[] = [...ledger.diagnostics];
   if (ledger.switched.size > 0) {
     const isAncestor = async (a: string, b: string) => (await ctx.build.tryRun(['merge-base', '--is-ancestor', a, b])) !== undefined;
-    // The main commit the run stands on: a working tree's branch base, else the first parent of the commit read.
-    const parent = ctx.branch ? undefined : (await ctx.build.tryRun(['rev-parse', '--verify', '--quiet', '--end-of-options', `${ctx.buildHead}^1`]))?.trim();
-    const standsOn = ctx.branch?.base ?? (parent || ctx.buildHead);
-    quality.push(...claimDiagnostics(ledger, ctx.build.key), ...await lagDiagnostic(ledger, ctx.build.key, standsOn, isAncestor),
+    // The main commit the run stands on: a working tree's branch base, else the first parent of the commit read
+    // (lib/ledger-view.ts standsOn, which the view's reading of a new stage shares).
+    quality.push(...claimDiagnostics(ledger, ctx.build.key), ...await lagDiagnostic(ledger, ctx.build.key, await standsOn(ctx), isAncestor),
       ...unlinkedPrs(ledger, timeline.timeline, timeline.part.entities));
   }
   if (env.ATLAS_SHADOW_REPORT) {

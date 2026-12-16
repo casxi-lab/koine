@@ -20,7 +20,7 @@ import { loadBranch } from '../../ledger/export/branch.ts';
 import { LedgerRepo } from '../../ledger/export/repo.ts';
 import { randomChain } from '../../ledger/fixtures.ts';
 import { eventHash } from '../../ledger/hash.ts';
-import { startLedgerServer, stopProcess, type LocalServer } from '../../ledger/local-server.ts';
+import { secretFile, startLedgerServer, stopProcess, TEST_PG, TEST_PG_PASSWORD, UsageError, type LocalServer } from '../../ledger/local-server.ts';
 import { compare, digestOf, firstDifference, mirrorAfter, projectionDigest, readMirror, rebuild, serverEvents } from '../../ledger/rebuild.ts';
 import { ZERO_HASH } from '../../shared/ledger/kinds.ts';
 import type { LedgerEvent } from '../../shared/ledger/projection.ts';
@@ -210,6 +210,17 @@ describe('after a rebuild the agent goes on (row 82)', () => {
 });
 
 describe('against the atlas server (rows 81–83, 86)', () => {
+  it('without the temporary PostgreSQL 17 a local server is a usage error that says how to start one (koine/0.3/A05/T05, design row 20)', LIMIT, async () => {
+    const dir = tmp();
+    const bare = { PATH: process.env.PATH, HOME: process.env.HOME };
+    await expect(startLedgerServer({ dir, spec: SPEC_FILE, quiet: true, env: bare })).rejects.toThrow(UsageError);
+    await expect(startLedgerServer({ dir, spec: SPEC_FILE, quiet: true, env: bare })).rejects.toThrow(/ATLAS_LEDGER_TEST_PG is not set.*pgtemp\.py start --dir/);
+    // Named, but nothing answers there: the same usage error, from deploy/pgtemp.py check.
+    const conninfo = secretFile(path.join(dir, 'conninfo'), 'host=127.0.0.1 port=1 dbname=postgres user=postgres sslmode=disable\n');
+    const password = secretFile(path.join(dir, 'password'), 'x\n');
+    await expect(startLedgerServer({ dir, spec: SPEC_FILE, quiet: true, env: { ...bare, [TEST_PG]: conninfo, [TEST_PG_PASSWORD]: password } }))
+      .rejects.toThrow(/does not answer.*pgtemp\.py start --dir/);
+  });
   it('the ledger deleted, a new one rebuilt from the branch and the agent\'s mirror holds the same events and the same projection digest', { timeout: 90_000 }, async () => {
     const { events } = chain(320);
     const dir = tmp();
@@ -229,9 +240,8 @@ describe('against the atlas server (rows 81–83, 86)', () => {
     const { clone } = await branchOf(held.slice(0, 300));
     const state = tmp();
     new Store(state).append(held);
-    // The ledger is deleted; the server starts on a new one.
+    // The ledger is lost; the server starts on a new one (every local server has a new schema).
     await stopProcess(before.child);
-    for (const f of ['ledger.db', 'ledger.db-wal', 'ledger.db-shm']) rmSync(path.join(dir, 'server', f), { force: true });
     const after = await server(path.join(dir, 'server'));
     expect((await stateDigest(after)).seq).toBe(0);
     const run = await cli(['--repo', clone, '--server', after.upload, '--token-file', after.ledgerTokenFile, '--spec', SPEC_FILE, '--mirror', state]);
@@ -303,11 +313,15 @@ describe('against the atlas server (rows 81–83, 86)', () => {
     expect((await cli(['--repo', clone, '--server', b.upload, '--token-file', b.ledgerTokenFile, '--spec', SPEC_FILE, '--check'])).code).toBe(0);
   });
   it('the server checks the chain of a rebuild itself: a gap is refused, and so is a changed event', { timeout: 60_000 }, async () => {
+    // A rebuild request is one transaction (koine/0.3/A05/T05, design row 9): the events before the refused one are
+    // rolled back with it, so the first result that is not 201 is the request's first, and its error names the refused one.
     const { events } = chain(20);
     const s = await server(tmp());
-    await expect(rebuild(spec, s.client, [...events.slice(0, 5), ...events.slice(6)])).rejects.toThrow(/refused the rebuild at seq 7/);
+    await expect(rebuild(spec, s.client, [...events.slice(0, 5), ...events.slice(6)])).rejects.toThrow(/refused the rebuild at seq 1: rolled back: the request's event 5 \(seq 7\) was refused/);
+    expect((await s.client.after(0)).seq).toBe(0);
     const s2 = await server(tmp());
-    await expect(rebuild(spec, s2.client, [events[0], { ...events[1], note: 'changed' }, ...events.slice(2)])).rejects.toThrow(/refused the rebuild at seq 2/);
+    await expect(rebuild(spec, s2.client, [events[0], { ...events[1], note: 'changed' }, ...events.slice(2)])).rejects.toThrow(/refused the rebuild at seq 1: rolled back: the request's event 1 \(seq 2\) was refused/);
+    expect((await s2.client.after(0)).seq).toBe(0);
   });
   it('a branch the export would not load is not rebuilt from', LIMIT, async () => {
     const { events } = chain(10);

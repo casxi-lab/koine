@@ -94,18 +94,25 @@ describe('the bundle across the cutover (no 28, 31, 55, 57, 62, 64, 67, 105–11
     expect(codes(await bundle(r, c), 'active-slot')).toEqual([]);
   });
 
-  it('a task a plan change adds and the next stage\'s instantiation read PLANNED, NOT RUN without a diagnostic (no 33, 57, 79)', LIMIT, async () => {
+  it('a task a plan change adds and the next stage\'s instantiation read PLANNED, NOT RUN without a diagnostic; the instantiation reads 0.3 as its first parent does (no 33, 57, 79; koine/0.3/A04/T03 D3)', LIMIT, async () => {
     const r = repo();
     const a = r.git('rev-parse', 'HEAD').trim();
     await r.exportAt(a);
     const c = r.cutover('koine');
     // the export after the cutover carries its event (the stage it switched at: 0.3)
     await r.exportAt(a, [{ type: 'cutover', project: 'koine', subject: 'koine', payload: { stage: '0.3', commit: c, deadline: '2027-01-06' } }]);
-    const added = r.merge({ 'plans/koine-0.3.md': koinePlan('| koine/0.3/A05/T03 | 新加的任务 | — | D1：甲。<br>D2：乙。 | — | M；≤3 个 PR |') });
+    // with the plan change, an ADR that concludes a decision of 0.3 and a record that resolves a finding of 0.3: both are
+    // in the export's 0.3 only (the rehearsal's r10: adr.concludes and record.resolves, 0.3's DD-373)
+    const adr = '---\nkind: adr\nstatus: accepted\ndate: 2026-12-07\nprojects: [koine]\nconcludes: [OD-D274]\n---\n\n# ADR-0100：实例化的样例\n\n样例 ADR：结论引 0.3 的一条决定。\n';
+    const record = '---\nkind: batch\ndate: 2026-12-07\ntask: koine/0.3/G00/T04\nbatch: 1\ncriteria_unchecked: 1\nresolves: [DD-224]\n---\n\n本批未勾选（第 1 次）\n\n# 批次记录：koine/0.3/G00/T04 批 1\n';
+    const added = r.merge({
+      'plans/koine-0.3.md': koinePlan('| koine/0.3/A05/T03 | 新加的任务 | — | D1：甲。<br>D2：乙。 | — | M；≤3 个 PR |'),
+      'docs/decisions/0100-instantiation-sample.md': adr, 'progress/history/koine/2026-12-07-g00-t04-batch1.md': record,
+    });
     const b = await bundle(r, added);
     expect([entity<Task>(b, 'koine/0.3/A05/T03').work, entity<Task>(b, 'koine/0.3/A05/T03').result]).toEqual(['PLANNED', 'NOT RUN']);
     expect(b.diagnostics.filter(d => /status-missing|status-unknown/.test(d.code) && d.message.includes('koine/0.3'))).toEqual([]);
-    // koine 0.4: the table's 阶段, the plan, a pointer page and the README's link; 0.3 closes with the ledger's states
+    // koine 0.4: the table's 阶段, the plan, a pointer page and the README's link
     const plan4 = koinePlan().replaceAll('koine/0.3/', 'koine/0.4/').replace('# koine 0.3', '# koine 0.4');
     const readme = r.read('progress/README.md').replace('[koine 0.3 状态](projects/koine-0.3.md)；[0.3 阶段计划](../plans/koine-0.3.md)', '[koine 0.4 状态](projects/koine-0.4.md)；[0.4 阶段计划](../plans/koine-0.4.md)');
     const pointer = r.read('progress/projects/koine-0.3.md').replaceAll('0.3', '0.4');
@@ -113,12 +120,32 @@ describe('the bundle across the cutover (no 28, 31, 55, 57, 62, 64, 67, 105–11
     const n = await bundle(r, next);
     expect(koineWork(n).length).toBeGreaterThan(0);
     expect(n.entities.filter((e): e is Task => e.kind === 'task' && e.id.startsWith('koine/0.4/')).every(t => t.work === 'PLANNED' && t.result === 'NOT RUN')).toBe(true);
-    // the closed stage 0.3 keeps the ledger's states (its export directory is not read, DD-214)
+    // 0.3, which the table of the first parent `added` names, is read from the export as there: its tasks', decisions' and
+    // findings' states are the first parent's bundle's, and the ADR and the record name defined entities
+    const facts = (x: Core) => ({
+      work: koineWork(x).filter(([id]) => String(id).startsWith('koine/0.3/')),
+      registers: x.entities.filter(e => (e.kind === 'owner-decision' || e.kind === 'finding') && 'project' in e && e.project === 'koine')
+        .map(e => [e.id, (e as { state?: string }).state]).sort(),
+    });
+    expect(facts(n)).toEqual(facts(b));
     expect(entity<Task>(n, 'koine/0.3/A05/T00').work).toBe('COMPLETE');
     expect(entity<Task>(n, 'koine/0.3/A05/T01').work).toBe('IN PROGRESS');
+    const dangling = (x: Core) => x.diagnostics.filter(d => d.code === 'join-dangling-ref').map(d => [d.level, d.message]);
+    expect(dangling(n)).toEqual(dangling(b));
+    expect(dangling(n).filter(([, m]) => /OD-D274|DD-224/.test(String(m)))).toEqual([]);
     const aboutKoine = (x: Core) => said(x).filter(d => String(d[2]).includes('koine/0.'));
     expect(aboutKoine(n)).toEqual(aboutKoine(b));
-    expect(n.diagnostics.filter(d => d.code === 'ledger-export-pending').length).toBe(1);
+    const pending = n.diagnostics.filter(d => d.code === 'ledger-export-pending');
+    expect(pending.length).toBe(1);
+    expect(pending[0].message).toContain('0.3, the stage of the table at the commit the run stands on, is read from snapshot/koine-0.3/');
+    // a commit whose first parent's table also names 0.4 (the next pull request, before the export writes 0.4) reads as
+    // before: only 0.4's directory, 0.3 closed with the ledger's states, its decisions and findings not read (0.3's DD-378)
+    const later = r.merge({ 'docs/x.md': '# x\n' });
+    const l = await bundle(r, later);
+    expect(l.diagnostics.filter(d => d.code === 'ledger-export-pending').map(d => d.message)).toEqual([pending[0].message.replace(/; 0\.3, the stage of the table .*$/, '')]);
+    expect(entity<Task>(l, 'koine/0.3/A05/T00').work).toBe('COMPLETE');
+    expect(entity<Task>(l, 'koine/0.3/A05/T01').work).toBe('IN PROGRESS');
+    expect(dangling(l).filter(([, m]) => /OD-D274|DD-224/.test(String(m))).length).toBeGreaterThan(0);
   });
 });
 
