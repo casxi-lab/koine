@@ -30,7 +30,7 @@
 | kosmo/0.2/F00/T03 | COMPLETE | PASS | D1–D6（[ADR-0090](../../docs/decisions/0090-kosmo-display-framework-02-supplement.md)，kosmo#78，2/≤2 PR）；[UD-53/55](kosmo-0.1.md#已处置) RESOLVED；[开工](../history/kosmo/2026-12-10-f00-t03-start.md)、[批 1](../history/kosmo/2026-12-11-f00-t03-batch1.md)、[关闭](../history/kosmo/2026-12-11-f00-t03-close.md) |
 | kosmo/0.2/F01/T00 | IN PROGRESS | NOT RUN | 已开工（D1 17 项/68 消息、D3 9+7 例、D4 19 行/12 需求，预计 2 批，0/≤3 PR）；见 [开工](../history/kosmo/2026-12-15-f01-t00-start.md) |
 | kosmo/0.2/F01/T01 | IN PROGRESS | NOT RUN | 已开工（D1 10/D2 8/D3 8/D4 9 冻结，2 批留 1 PR，0/≤3 PR）；[OD-U119](#已决定)；[UD-119](#发现登记)、[UD-120](#发现登记) OPEN；[开工](../history/kosmo/2026-12-15-f01-t01-start.md) |
-| kosmo/0.2/F01/T02 | IN PROGRESS | NOT RUN | 已开工（D2 冻结 12 项、D3 冻结 8 例、D6 冻结 20 处过时句；OD-U119 定 Background 归外壳；2 批：批 1 D1–D3、批 2 D4–D6；预算 M，≤2 PR，用 0）；[开工](../history/kosmo/2026-12-15-f01-t02-start.md) |
+| kosmo/0.2/F01/T02 | IN PROGRESS | NOT RUN | 批 1 勾 D1–D3（D2 12/12、D3 8/8，kosmo#89→`kosmo@719f72f1`，1/≤2 PR）；OD-U119 A3；余批 2 D4–D6；[开工](../history/kosmo/2026-12-15-f01-t02-start.md)、[批 1](../history/kosmo/2026-12-15-f01-t02-batch1.md) |
 | kosmo/0.2/F01/T03 | COMPLETE | PASS | 2 批全勾 D1–D5（D2 14/14、D3 5/5 RB、D4 371 态/5,796 跳；kosmo#81→`kosmo@2c22dedb`、kosmo#83→`kosmo@565f3dc3`，2/≤3 PR）；[开工](../history/kosmo/2026-12-11-f01-t03-start.md)、[批 1](../history/kosmo/2026-12-11-f01-t03-batch1.md)、[关闭](../history/kosmo/2026-12-11-f01-t03-close.md) |
 | kosmo/0.2/F01/T04 | COMPLETE | PASS | 2 批全勾 D1–D5（D2 12/12、D3 12/12、D4 288 态/5,184 跳与 161 态/1,717 跳；kosmo#80→`kosmo@90cf737a`、kosmo#84→`kosmo@2f5ffd65`，2/≤3 PR）；[开工](../history/kosmo/2026-12-11-f01-t04-start.md)、[批 1](../history/kosmo/2026-12-11-f01-t04-batch1.md)、[关闭](../history/kosmo/2026-12-11-f01-t04-close.md) |
 | kosmo/0.2/F02/T00 | COMPLETE | PASS | 2 批全勾 D1–D6（D2 14/14，E15 500 ms；kosmo#77→`kosmo@31c34e38`、kosmo#79→`kosmo@e7ce8ff5`，2/≤3 PR）；[开工](../history/kosmo/2026-12-10-f02-t00-start.md)、[批 1](../history/kosmo/2026-12-11-f02-t00-batch1.md)、[关闭](../history/kosmo/2026-12-11-f02-t00-close.md) |
@@ -61,7 +61,7 @@
 
 1. `kosmo/0.2/F01/T00`（活动，已开工）：批 1，D1–D3；剩余预算 M，≤3 PR，用 0。
 2. `kosmo/0.2/F01/T01`（活动，已开工）：批 1，D1、D2；剩余预算 M，≤3 PR，用 0。
-3. `kosmo/0.2/F01/T02`（活动，已开工）：批 1，D1–D3；剩余预算 M，≤2 PR，用 0。
+3. `kosmo/0.2/F01/T02`（活动，已开工）：批 2，D4–D6；剩余预算 M，≤2 PR，用 1。
 
 ## 待负责人决定
 
