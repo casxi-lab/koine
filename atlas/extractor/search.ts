@@ -1,8 +1,8 @@
-// Search documents (data/search.json): one per entity that has text to search beyond its id and
-// title. The site indexes every entity's id, title, kind and project from core.json itself, so a
-// SearchDoc holds only what those do not: the entity's key text fields and, for an entity that is
-// also a document (record, ADR, proposal, any other Markdown file), the document's plain text
-// (sources/docs.ts). `project` is left out (core.json has it).
+// Search documents (data/docs/search-<name>.json, extractor/search-shards.ts): one per entity that
+// has text to search beyond its id and title. The site indexes every entity's id, title, kind and
+// project from core.json itself, so a SearchDoc holds only what those do not: the entity's key text
+// fields and, for an entity that is also a document (record, ADR, proposal, any other Markdown
+// file), the document's plain text (sources/docs.ts). `project` is left out (core.json has it).
 //
 // Frozen and archived documents (lifecycle `frozen` or `archived`, HIDDEN_LIFECYCLES) and every
 // entity of a frozen or archived project (Project.state: system, cas and kyma) have none: the site
@@ -19,8 +19,9 @@
 // looser for tasks with their criteria; for history records RECORD_TEXT, fixed at 1024 bytes so a
 // larger budget does not fill up with record text) keeps its beginning and then its rarest terms
 // across the texts of all entities and documents, title-only ones included (`selectPieces`). The
-// whole file is checked against SEARCH_BUDGET (the diagnostic search-budget, a warning when over).
-// The site builds the MiniSearch index from these in a Web Worker (src/data/search.ts).
+// documents are then split into shards, each checked against SEARCH_SHARD_LIMIT (the diagnostic
+// search-budget per shard, a warning when over; extractor/search-shards.ts). The site merges the
+// shards into its MiniSearch index in a Web Worker when the palette opens (src/data/search.ts).
 
 import { HIDDEN_LIFECYCLES, type DocFields, type Entity, type EntityId, type EntityKind, type ProjectId, type ProjectState, type SearchDoc } from '../shared/model.ts';
 import { selectPieces, termPieces, tokenize } from './lib/search-terms.ts';
@@ -34,12 +35,9 @@ export const SEARCH_TEXT_LIMITS: Partial<Record<EntityKind, number>> & { default
   task: 4096,
 };
 
-/** Upper bound of search.json (UTF-8 bytes of the JSON array). */
-export const SEARCH_BUDGET = 5_500_000;
-
 /**
- * Bounds of the per-record text cap: the largest cap in them that keeps search.json within the
- * budget. Both are 1024, so the cap is fixed and does not grow with the budget.
+ * Bounds of the per-record text cap: the largest cap in them that keeps the search documents within a
+ * budget (`buildSearch`). Both are 1024, so the cap is fixed and does not grow with the budget.
  */
 export const RECORD_TEXT = { min: 1024, max: 1024 } as const;
 
@@ -109,14 +107,15 @@ export function entityFields(e: Entity, textOf: (id: EntityId) => string | undef
  * with no text, and those `titleOnly` gives, get none (the site indexes their id and title).
  * Documents without an entity are kept. History records get the largest common cap within
  * RECORD_TEXT that keeps the whole within `budget` bytes (never below RECORD_TEXT.min, so a budget
- * too small for that is exceeded).
+ * too small for that is exceeded). There is no budget for the whole by default: the shards are
+ * bounded one by one (extractor/search-shards.ts), and the record cap is RECORD_TEXT.max.
  */
-export function buildSearchDocs(entities: readonly Entity[], docs: readonly SearchDoc[], budget = SEARCH_BUDGET): SearchDoc[] {
+export function buildSearchDocs(entities: readonly Entity[], docs: readonly SearchDoc[], budget = Infinity): SearchDoc[] {
   return buildSearch(entities, docs, budget).docs;
 }
 
-/** buildSearchDocs plus the record cap it chose and the bytes of the result. */
-export function buildSearch(entities: readonly Entity[], docs: readonly SearchDoc[], budget = SEARCH_BUDGET): { docs: SearchDoc[]; recordCap: number; bytes: number } {
+/** buildSearchDocs plus the record cap it chose and the bytes of the result (as one JSON array). */
+export function buildSearch(entities: readonly Entity[], docs: readonly SearchDoc[], budget = Infinity): { docs: SearchDoc[]; recordCap: number; bytes: number } {
   const byId = new Map(entities.map(e => [e.id, e]));
   const hidden = titleOnly(entities);
   const docText = new Map(docs.map(d => [d.id, d.text]));

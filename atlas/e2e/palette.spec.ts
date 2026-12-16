@@ -1,12 +1,15 @@
 // ⌘K palette (src/components/CommandPalette.tsx, src/data/search.ts): Enter opens the top hit of
 // the query on screen, never an item left highlighted from an earlier query (review finding
 // ux-desktop-1); entities the query names rank first (ux-desktop-5); archived documents only with
-// the toggle on; legacy documents marked. Desktop only: the keyboard paths are the subject.
+// the toggle on; legacy documents marked; the text shards are fetched only once the palette opens,
+// counted under the input until all are in, and one that cannot be read leaves the others' text
+// (koine/0.3/A04/T05). Desktop only: the keyboard paths are the subject.
 
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { expect, test, type Page } from '@playwright/test';
-import type { Core } from '../shared/model.ts';
+import { isCjkTerm, tokenize } from '../extractor/lib/search-terms.ts';
+import type { Core, SearchDoc, SearchManifest } from '../shared/model.ts';
 
 const ROOT = fileURLToPath(new URL('..', import.meta.url));
 let coreCache: Core | undefined;
@@ -156,23 +159,109 @@ test('a legacy document is found by its title and only its hit is marked legacy'
   expect(errors).toEqual([]);
 });
 
-// ---- Warm-up (ux-desktop-5, shell): the palette chunk and its search index load on idle once the
-// atlas is ready, so the first ⌘K neither waits for the chunk nor drops keys.
+// ---- Warm-up (ux-desktop-5, shell; koine/0.3/A04/T05, OD-D571): the palette chunk and its index of
+// ids and titles load on idle once the atlas is ready, so the first ⌘K neither waits for the chunk nor
+// drops keys; the text shards are fetched only once the palette opens.
 
-test('the palette module and its search index load on idle, before the first ⌘K', async ({ page }) => {
+/** The bundle's search manifest and shards, or undefined for an older bundle (search.json an array). */
+function searchShards(): { manifest: SearchManifest; docs: SearchDoc[][] } | undefined {
+  const read = (file: string) => JSON.parse(readFileSync(`${ROOT}public/data/${file}`, 'utf8')) as unknown;
+  const manifest = read('search.json') as SearchManifest | SearchDoc[];
+  if (Array.isArray(manifest)) return undefined;
+  return { manifest, docs: manifest.shards.map(s => read(s.file) as SearchDoc[]) };
+}
+
+/**
+ * A word (a CJK bigram) in the text of one to three search documents and in no id or title, one of
+ * those documents in the shard at `at` of the manifest, an entity shown by default (not a frozen or
+ * archived document): its hits come from the text alone.
+ */
+function textOnlyWord(at: number): { word: string; id: string; file: string } | undefined {
+  const bundle = searchShards();
+  if (!bundle) return undefined;
+  const heads = new Set<string>();
+  for (const x of [...core().entities, ...bundle.docs.flat()]) for (const t of tokenize(`${x.id} ${x.title}`)) heads.add(t.toLowerCase());
+  const uses = new Map<string, number>();
+  for (const d of bundle.docs.flat()) for (const t of new Set(tokenize(d.text))) uses.set(t, (uses.get(t) ?? 0) + 1);
+  const shown = new Set(core().entities.filter(e => !['frozen', 'archived'].includes((e as { lifecycle?: string }).lifecycle ?? '')).map(e => e.id));
+  const i = at < 0 ? bundle.manifest.shards.length + at : at;
+  for (const d of bundle.docs[i]) {
+    if (!shown.has(d.id)) continue;
+    const word = tokenize(d.text).find(t => isCjkTerm(t) && Array.from(t).length === 2 && !heads.has(t) && (uses.get(t) ?? 0) <= 3);
+    if (word) return { word, id: d.id, file: bundle.manifest.shards[i].file };
+  }
+  return undefined;
+}
+
+const SEARCH_DATA = /\/data\/(?:search\.json|docs\/search-[^/]*\.json)$/;
+const searchWorkers = (page: Page) => page.workers().filter(w => /search/.test(w.url())).length;
+
+test('the palette module and its index of ids and titles load on idle; the text shards only on ⌘K', async ({ page }) => {
   const errors = watchErrors(page);
+  const pick = textOnlyWord(-1);
+  test.skip(!pick, 'needs a bundle of search shards with a word found by text only');
   const requests: string[] = [];
-  page.on('request', r => requests.push(r.url()));
+  page.on('request', r => requests.push(new URL(r.url()).pathname));
+  // The last shard waits until released, so the text that is still missing can be seen.
+  let release = () => {};
+  const held = new Promise<void>(resolve => (release = resolve));
+  await page.route(u => u.pathname.endsWith(`/data/${pick!.file}`), async route => {
+    await held;
+    await route.continue();
+  });
   await page.goto('/timeline');
   await expect(page.locator('main h1').first()).toBeVisible();
   await expect.poll(() => requests.some(u => /CommandPalette/.test(u)), { timeout: 15_000 }).toBe(true);
-  // The worker fetches the search corpus while the index is built.
-  await expect.poll(() => requests.some(u => /search\.json/.test(u)), { timeout: 15_000 }).toBe(true);
+  // The worker builds the index of ids and titles; it requests neither the manifest nor a shard.
+  await expect.poll(() => searchWorkers(page), { timeout: 15_000 }).toBe(1);
+  await page.waitForTimeout(1500);
+  expect(requests.filter(u => SEARCH_DATA.test(u))).toEqual([]);
   expect(await page.getByTestId('palette-input').count()).toBe(0);
-  // The first ⌘K then answers at once: the input is there and the index is ready.
+  // The first ⌘K answers at once with ids and titles, and fetches the manifest, then the shards.
   await page.keyboard.press('ControlOrMeta+k');
   await expect(page.getByTestId('palette-input')).toBeVisible();
   await expect(page.getByLabel('正在建立索引')).toHaveCount(0, { timeout: 5_000 });
+  const named = core().entities.find(e => e.kind === 'task')!;
+  await page.getByTestId('palette-input').fill(named.id);
+  await expect.poll(() => items(page).first().getAttribute('data-value')).toBe(named.id);
+  const status = page.getByTestId('palette-text');
+  await expect(status).toContainText('正在载入正文索引');
+  await expect.poll(() => requests.filter(u => SEARCH_DATA.test(u))[0]).toMatch(/\/data\/search\.json$/);
+  // A word of the held shard's text finds its document only once that shard is in; then the line goes.
+  await page.getByTestId('palette-input').fill(pick!.word);
+  await page.waitForTimeout(800);
+  expect(await page.locator(`[cmdk-item][data-value="${pick!.id}"]`).count()).toBe(0);
+  await expect(status).toBeVisible();
+  release();
+  await expect(page.locator(`[cmdk-item][data-value="${pick!.id}"]`)).toBeVisible({ timeout: 20_000 });
+  await expect(status).toHaveCount(0, { timeout: 20_000 });
+  // Every shard was requested once, in the manifest's order.
+  const files = searchShards()!.manifest.shards.map(s => `/data/${s.file}`);
+  expect(requests.filter(u => SEARCH_DATA.test(u)).slice(1).map(u => u.slice(u.indexOf('/data/')))).toEqual(files);
+  expect(errors).toEqual([]);
+});
+
+test('a text shard that cannot be read is counted; the others give their text', async ({ page }) => {
+  const errors: string[] = [];
+  page.on('pageerror', e => errors.push(`pageerror: ${e.message}`));
+  const lost = textOnlyWord(-1);
+  const kept = textOnlyWord(0);
+  test.skip(!lost || !kept, 'needs a bundle of search shards with words found by text only');
+  await page.route(u => u.pathname.endsWith(`/data/${lost!.file}`), route => route.fulfill({ status: 404, body: '' }));
+  await page.goto('/');
+  await expect(page.locator('main h1').first()).toBeVisible();
+  await openPalette(page);
+  const input = page.getByTestId('palette-input');
+  await input.fill(kept!.word);
+  await expect(page.locator(`[cmdk-item][data-value="${kept!.id}"]`)).toBeVisible({ timeout: 20_000 });
+  const status = page.getByTestId('palette-text');
+  await expect(status).toHaveText('1 片正文索引没有取到：其中的条目只按编号与标题搜索', { timeout: 20_000 });
+  // The lost shard's document is found by its id, not by its text.
+  await input.fill(lost!.word);
+  await page.waitForTimeout(800);
+  expect(await page.locator(`[cmdk-item][data-value="${lost!.id}"]`).count()).toBe(0);
+  await input.fill(lost!.id);
+  await expect(page.locator(`[cmdk-item][data-value="${lost!.id}"]`)).toBeVisible();
   expect(errors).toEqual([]);
 });
 

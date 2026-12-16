@@ -1,4 +1,4 @@
-// Search terms, shared by the extractor (data/search.json, extractor/search.ts) and the site's
+// Search terms, shared by the extractor (the search shards, extractor/search.ts) and the site's
 // index (src/data/search.ts, which runs it in a Web Worker). Dependency-free and browser-safe.
 //
 // Tokens: Latin/digit words, lower-cased (IDs split on their separators, so "F00/T02" finds

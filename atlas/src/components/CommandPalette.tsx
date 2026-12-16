@@ -2,10 +2,13 @@
 // kind; with an empty query it lists recently opened entities and the site's pages. Frozen and
 // archived documents are left out unless the toggle beside the input (off by default) includes them;
 // legacy documents are marked. Loaded lazily
-// by the shell on first open, so cmdk and MiniSearch stay out of the entry chunk; the index is
-// built then, in a Web Worker (src/data/search.ts), and queries are answered there, so typing never
-// waits for the index or a search on the main thread. On touch devices the index exists only while
-// the palette is open (searchStaysWarm).
+// by the shell on first open, so cmdk and MiniSearch stay out of the entry chunk; the index of ids
+// and titles is built then, in a Web Worker (src/data/search.ts), and queries are answered there, so
+// typing never waits for the index or a search on the main thread. The text shards are fetched only
+// when the palette opens and merged as they arrive: until all have, a line under the input says how
+// many have, and how many could not be read (their entities are found by id and title only), and
+// every query runs again as each shard arrives. On touch devices the index exists only while the
+// palette is open (searchStaysWarm).
 //
 // Keyboard: the highlight moves to the first item whenever the list changes (cmdk would keep an
 // item of an earlier query that is still listed), and Enter typed before the results of the
@@ -15,11 +18,11 @@
 
 import { Command } from 'cmdk';
 import { CornerDownLeft, History, LoaderCircle, Search } from 'lucide-react';
-import { useEffect, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type KeyboardEvent } from 'react';
 import { useNavigate } from 'react-router';
 import type { EntityKind, Lifecycle } from '@shared/model';
 import { DATA_BASE, entityHref, useAtlas, useUi, type Atlas } from '@/data';
-import { openSearch, type SearchHit, type SearchIndex } from '@/data/search';
+import { openSearch, type SearchHit, type SearchIndex, type TextState } from '@/data/search';
 import { cn } from '@/lib/cn';
 import { displayId } from '@/lib/entity';
 import { KIND_LABEL, KIND_ORDER } from '@/lib/labels';
@@ -47,14 +50,15 @@ export function searchStaysWarm(): boolean {
 }
 
 /**
- * Start building the search index for `atlas` (idempotent). The shell calls it on idle after the
- * first paint where the index may stay warm, so the first ⌘K finds it ready.
+ * Start building the search index of ids and titles for `atlas` (idempotent; it fetches no text).
+ * The shell calls it on idle after the first paint where the index may stay warm, so the first ⌘K
+ * finds it ready; the palette has it fetch the text shards when it opens.
  */
 export function warmSearch(atlas: Atlas): Promise<SearchIndex> {
   if (!cached || cached.atlas !== atlas) {
     releaseSearch();
     const abort = new AbortController();
-    // Absolute, so the worker resolves it the same way under any base path.
+    // The manifest of the text shards. Absolute, so the worker resolves it the same way under any base path.
     const url = new URL(`${DATA_BASE}search.json`, window.location.href).href;
     cached = { atlas, index: openSearch(atlas, url, abort.signal), abort };
   }
@@ -80,8 +84,13 @@ function useSearchIndex(open: boolean): SearchIndex | undefined {
       return;
     }
     let live = true;
-    // A build released on close rejects (aborted); there is nothing to show then.
-    void warmSearch(atlas).then(i => live && setIndex(i), () => {});
+    // A build released on close rejects (aborted); there is nothing to show then. An open palette
+    // fetches the text shards (once per index).
+    void warmSearch(atlas).then(i => {
+      if (!live) return;
+      if (open) i.loadText();
+      setIndex(i);
+    }, () => {});
     return () => {
       live = false;
       if (!warm) {
@@ -93,16 +102,24 @@ function useSearchIndex(open: boolean): SearchIndex | undefined {
   return index;
 }
 
+const noSubscribe = () => () => {};
+
+/** The text shards' state of `index` (re-renders on every change). */
+function useTextState(index: SearchIndex | undefined): TextState | undefined {
+  return useSyncExternalStore(index?.subscribe ?? noSubscribe, () => index?.text());
+}
+
 // One empty list, so the highlight (which compares lists by identity) does not reset every render.
 const NO_HITS: SearchHit[] = [];
 
 /**
- * Hits of the latest query (with frozen and archived documents when `frozen`); results of
- * superseded queries are dropped, and the previous hits stay on screen until the new ones arrive
- * (`settled` is false meanwhile). Hits of another index (one released when the palette closed on a
- * touch device) are never shown.
+ * Hits of the latest query (with frozen and archived documents when `frozen`), asked again whenever
+ * `text` changes (a text shard arrived); results of superseded queries are dropped, and the previous
+ * hits stay on screen until the new ones arrive (`settled` is false meanwhile, but not while only
+ * the text changed). Hits of another index (one released when the palette closed on a touch device)
+ * are never shown.
  */
-function useHits(index: SearchIndex | undefined, query: string, frozen: boolean): { hits: SearchHit[]; settled: boolean } {
+function useHits(index: SearchIndex | undefined, query: string, frozen: boolean, text: TextState | undefined): { hits: SearchHit[]; settled: boolean } {
   const [result, setResult] = useState<{ index?: SearchIndex; query: string; frozen: boolean; hits: SearchHit[] }>({ query: '', frozen: false, hits: [] });
   const q = query.trim();
   useEffect(() => {
@@ -112,7 +129,7 @@ function useHits(index: SearchIndex | undefined, query: string, frozen: boolean)
     return () => {
       live = false;
     };
-  }, [index, q, frozen]);
+  }, [index, q, frozen, text]);
   const current = !!index && result.index === index;
   return { hits: q && current ? result.hits : NO_HITS, settled: !q || (current && result.query === q && result.frozen === frozen) };
 }
@@ -159,7 +176,8 @@ export default function CommandPalette() {
     if (!open) setQuery('');
   }, [open]);
 
-  const { hits, settled } = useHits(index, query, frozen);
+  const text = useTextState(index);
+  const { hits, settled } = useHits(index, query, frozen, text);
   const groups = useMemo(() => groupHits(hits), [hits]);
   const q = query.trim();
 
@@ -298,6 +316,7 @@ export default function CommandPalette() {
             </button>
             <Kbd className="max-md:hidden">Esc</Kbd>
           </div>
+          <TextStatus text={text} />
           <Command.List className="scrollbar-thin min-h-0 flex-1 overflow-y-auto overscroll-contain p-1.5">
             {q && index && settled && (
               <Command.Empty className="px-3 py-8 text-center text-sm text-ink-3">没有找到“{q}”</Command.Empty>
@@ -363,11 +382,31 @@ export default function CommandPalette() {
               </Kbd>
               打开
             </span>
-            {index && <span className="ml-auto tabular">{index.size} 项已索引</span>}
+            {text && <span className="ml-auto tabular">{text.size} 项已索引</span>}
           </div>
         </Command>
       </DialogContent>
     </Dialog>
+  );
+}
+
+/**
+ * The text shards while they arrive (how many have, of how many) and, once all have, the ones that
+ * could not be read; nothing when every shard is in.
+ */
+function TextStatus({ text }: { text: TextState | undefined }) {
+  if (!text?.started) return null;
+  let line: string;
+  if (text.textMissing) line = '正文索引没有取到：只按编号与标题搜索';
+  else if (!text.done) {
+    line = text.total ? `正在载入正文索引：${text.loaded}/${text.total} 片` : '正在载入正文索引…';
+    if (text.failed) line += `，${text.failed} 片没有取到`;
+  } else if (text.failed) line = `${text.failed} 片正文索引没有取到：其中的条目只按编号与标题搜索`;
+  else return null;
+  return (
+    <div className="border-b border-line px-3.5 py-1.5 text-[11px] text-ink-3" role="status" data-testid="palette-text">
+      {line}
+    </div>
   );
 }
 

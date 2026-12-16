@@ -51,8 +51,10 @@ means a login. `GET` and `HEAD` only.
   `receivedAt`; `null` before the first) and the current bundle's summary (`current`), `private,
   no-store`; the site shows a banner from 3 failures in a row.
 - `/data/<file>`: the current bundle's files only (`manifest.json`, `core.json`, `timeline.json`,
-  `backlinks.json`, `search.json`, `docs/<shard>.json`), `404` before the first upload; gzip when
-  accepted (precompressed at upload), weak ETag from the manifest's SHA-256, `private, no-cache`.
+  `backlinks.json`, `search.json`, `docs/<shard>.json`: the document text shards and the search
+  shards `docs/search-<name>.json`, whose manifest `search.json` is), `404` before the first upload;
+  gzip when accepted (precompressed at upload), weak ETag from the manifest's SHA-256, `private,
+  no-cache`.
 - Headers on every answer: a same-origin `Content-Security-Policy` (`frame-ancestors 'none'`, inline
   scripts of `index.html` allowed by hash, no `unsafe-eval`), `Referrer-Policy: no-referrer`,
   `X-Content-Type-Options: nosniff`, and `Cache-Control: private, …` (hashed assets

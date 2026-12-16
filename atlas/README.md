@@ -618,12 +618,38 @@ npm run sync -- --worktree /path/to/koine-worktree --out /path/to/scratch/data
   carries the commit as written (`commit`). The site does not show it.
 - Search: the site's ⌘K palette leaves frozen and archived documents out of its results (named ids
   too) unless the toggle 含归档 beside the input is on (it is off when the page loads), and marks
-  legacy documents. `search.json` (`extractor/search.ts`) has no text for frozen and archived
+  legacy documents. The search documents (`extractor/search.ts`) have no text for frozen and archived
   documents, nor for any entity of a frozen or archived project (`Project.state`: system, cas and
   kyma), so the palette finds these by their id and title only, even with the toggle on (frozen
   and archived documents, as above, only with it on). A history record's text is capped at a
-  fixed 1024 bytes; the whole file is checked against a budget of 5,500,000 bytes
-  (`SEARCH_BUDGET`), the diagnostic `search-budget` (info within it, warning over it).
+  fixed 1024 bytes. The documents are written in shards, `docs/search-<name>.json` (a JSON array
+  each), and `search.json` is their manifest, `{"schema":1,"limit":1500000,"shards":[…]}`, listing
+  per shard its `file`, `group`, `kind` and `part` when a group is split, a stage's `phase`, `docs`,
+  `bytes` and `sha256` (as `manifest.json` does), in the order the site fetches them
+  (`extractor/search-shards.ts`, koine/0.3/A04/T05). A group is a stage (its version, checkpoints,
+  milestones, tasks with their criteria and findings, the records of its tasks, the owner decisions
+  of its status page or else of its tasks), `adr-NN` (ADR-NN00–ADR-NN99 with their decisions),
+  `pr`, `nostage` (records, owner decisions and findings of no stage) or `other` (everything else);
+  a group over 1,500,000 bytes (`SEARCH_SHARD_LIMIT`) is split by kind, then by a hash of the id.
+  The diagnostic `search-budget` is one per shard, `docs/search-<name>.json <bytes> bytes of
+  1500000`: info within the limit, warning over it. The page load and the idle warm-up build an
+  index of ids and titles only (from `core.json`) and fetch no text; ⌘K fetches the manifest and
+  then the shards in its order (active stages, planned stages, `other`, `nostage`, the ADR groups
+  from the newest, `pr`, then closed stages (by project, each project's newest first)), at most two
+  at a time, merging each as it arrives. Ids and titles are found at once, a word of the text only
+  once its shard is in; until all are in, a line under the input counts them. A shard that cannot be
+  read leaves its entities found by id and title only (the line says how many), as does a manifest
+  that cannot be read for every entity; a bundle written before the shards (`search.json` the array
+  of documents) is read as one shard. Readings (koine's
+  `progress/data/koine-0.3/a04-t05-d1-readings.tsv`, at koine@8ce238ab with the four public
+  repositories): 16 shards, 5,568,711 bytes together (gzip 2,230,325), the largest `search-adr-00`
+  with 1,232,343; 4,380,701 bytes of them (79%) come in before the first closed stage's shard. They
+  grow by some 150 KB a day together (7 days before that commit), in bytes a day: `search-koine-0-3`
+  50,992 (at its limit in about 15 days, then split by kind), `search-adr-01` 23,167 (the new ADRs;
+  about 64 days), `search-kalyx-0-3` 18,842, `search-kosmo-0-2` 12,159, `search-krepi-0-1` 11,417
+  (about 53 days), `search-other` 9,703 (about 68 days), `search-kalyx-0-2` 6,777, `search-nostage`
+  6,591, `search-kyto-0-1` 4,960, `search-krino-0-1` 3,555, `search-pr` 3,023, and the other closed
+  stages and `search-adr-00` under 200.
 - Entity pages show the document an entity was read from by its source's repository and path: only
   an entity whose `src.repo` is koine's (`casxi-build`) takes the koine document at its `src.path`,
   so a component or section of an implementation repository never shows a koine document that has
@@ -775,8 +801,8 @@ npm run sync -- --worktree /path/to/koine-worktree --out /path/to/scratch/data
   when its line opens with the `#` (at most three spaces before it); setext headings and headings
   after a quote mark or a list marker are not sections and end none, but count for repeats. A
   component lists its files (path, kind, bytes, SHA-256) and its sections; the text is not in the
-  bundle, only the commit read (`src.sha`), so git gives it back. `search.json` has a document for
-  each component (with its section titles), none for sections. The repositories are only read: one
+  bundle, only the commit read (`src.sha`), so git gives it back. The search shards have a document
+  for each component (with its section titles), none for sections. The repositories are only read: one
   `git ls-tree` per repository and the files through `git cat-file`, with `GIT_OPTIONAL_LOCKS=0`;
   nothing is fetched or written. A repository that is not there is not read (its references below
   are not judged either).
