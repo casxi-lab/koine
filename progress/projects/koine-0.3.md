@@ -1,6 +1,6 @@
 # koine 0.3 阶段：当前状态
 
-- 更新时间：2026-12-13（America/Los_Angeles）。
+- 更新时间：2026-12-15（America/Los_Angeles）。
 - 范围、依赖、完成判据、阶段门与 [推进队列](../../plans/koine-0.3.md#推进队列) 见 [0.3 阶段计划](../../plans/koine-0.3.md)；项目总则、活动位与会话、TS 规则的读法与护栏见 [koine 交付计划](../../plans/koine.md)；0.4 及以后的版本与代码见 [目标全集](../../plans/koine-target-scope.md)；0.1、0.2 的状态与发现见 [0.1 阶段状态](koine-0.1.md)、[0.2 阶段状态](koine-0.2.md)。
 - 规则：状态值的含义见 [跟踪约定](../../docs/governance/tracking.md#工作状态与验证结果)，开工、停止与记录规则见 [任务边界与防扩张规则](../../docs/governance/task-scoping.md)。状态行第 4 列不超过 300 个字符，只写判据勾选、批次、阻塞与链接，不写队列位次（以推进队列为准），叙述放在历史记录。里程碑行的工作状态、验证结果与说明由任务行推出，“下一步”每项只写 Task ID、本批判据与剩余预算，写法见 [文档元数据](../../docs/governance/metadata.md#计划与状态页的表)。
 
@@ -18,7 +18,7 @@
 | koine/0.3/A02 | IN PROGRESS | NOT RUN | 抽取器按字段读；3 个任务；T00、T02 COMPLETE |
 | koine/0.3/A03 | IN PROGRESS | NOT RUN | 写入工具与 skill；2 个任务；T01 COMPLETE |
 | koine/0.3/A04 | IN PROGRESS | NOT RUN | 预留；4 个任务；T01、T02 COMPLETE；T03 IN PROGRESS |
-| koine/0.3/A05 | IN PROGRESS | NOT RUN | 台账；6 个任务；T00–T03 COMPLETE；T05 IN PROGRESS |
+| koine/0.3/A05 | IN PROGRESS | NOT RUN | 台账；6 个任务；T00–T03、T05 COMPLETE |
 | koine/0.3/C00 | COMPLETE | PASS | 存量的机械迁移（git 一侧）；6 个任务；T00–T05 COMPLETE |
 | koine/0.3/C01 | IN PROGRESS | NOT RUN | 台账的导入与按项目切换；5 个任务；T00 IN PROGRESS |
 
@@ -55,14 +55,14 @@
 | koine/0.3/A05/T02 | COMPLETE | PASS | D1–D6 勾选（D3 104/104）；[开工](../history/koine/2026-12-06-a05-t02-start.md)、[关闭](../history/koine/2026-12-08-a05-t02-close.md)；DD-214、DD-224、DD-230、DD-234 ABSORBED；登记 [DD-240、DD-241、DD-243](#发现登记)；计划变更见[开工记录](../history/koine/2026-12-06-a05-t02-start.md#计划变更)；预算 M，≤3 个 `atlas/` 的 PR，用 3 |
 | koine/0.3/A05/T03 | COMPLETE | PASS | D1–D6 勾选（D1 285/285）；[开工](../history/koine/2026-12-09-a05-t03-start.md)、[批 1](../history/koine/2026-12-10-a05-t03-batch1.md)、[关闭](../history/koine/2026-12-12-a05-t03-close.md)；[DD-277、DD-278](#已处置) RESOLVED；登记 DD-286、DD-334、DD-335；预算 M，≤2 个 `atlas/` 的 PR，用 2 |
 | koine/0.3/A05/T04 | PLANNED | NOT RUN | 未开工；承接 0.3 的 [DD-364](#发现登记)；[计划变更](../history/koine/2026-12-14-a05-t04-plan-change.md)新增 |
-| koine/0.3/A05/T05 | IN PROGRESS | NOT RUN | 未勾判据；[开工](../history/koine/2026-12-15-a05-t05-start.md)；没有承接的发现；[计划变更](../history/koine/2026-12-15-a05-t05-plan-change.md)新增（[ADR-0098](../../docs/decisions/0098-koine-ledger-postgresql.md)，OD-D560）；登记 DD-379；批 1 勾 D1–D6；预算 M，≤2 个 `atlas/` 的 PR，用 0 |
+| koine/0.3/A05/T05 | COMPLETE | PASS | D1–D6 勾选；[开工](../history/koine/2026-12-15-a05-t05-start.md)、[关闭](../history/koine/2026-12-15-a05-t05-close.md)；[计划变更](../history/koine/2026-12-15-a05-t05-plan-change.md)新增（[ADR-0098](../../docs/decisions/0098-koine-ledger-postgresql.md)）；登记 DD-379、DD-〔新 1〕、DD-〔新 2〕；预算 M，≤2 个 `atlas/` 的 PR，用 1 |
 | koine/0.3/C00/T00 | COMPLETE | PASS | D1–D6 勾选；[开工](../history/koine/2026-12-09-c00-t00-start.md)、[批 1](../history/koine/2026-12-09-c00-t00-batch1.md)、[批 2](../history/koine/2026-12-10-c00-t00-batch2.md)、[关闭](../history/koine/2026-12-11-c00-t00-close.md)；承接 0.2 的 DD-168；登记 DD-287、DD-288、DD-291–DD-293、DD-322、DD-323；预算 M，≤3 批，用 3 |
 | koine/0.3/C00/T01 | COMPLETE | PASS | D1–D6 勾选（D4 69/69）；[开工](../history/koine/2026-12-10-c00-t01-start.md#计划变更)、[批 1](../history/koine/2026-12-11-c00-t01-batch1.md)、[批 2](../history/koine/2026-12-12-c00-t01-batch2.md)、[关闭](../history/koine/2026-12-12-c00-t01-close.md)；承接 0.2 的 DD-168，拒绝 DD-195；登记 DD-294；预算 M，≤3 批，用 3 |
 | koine/0.3/C00/T02 | COMPLETE | PASS | D1–D6 勾选（D4 294/294）；[开工](../history/koine/2026-12-10-c00-t02-start.md)、[批 3](../history/koine/2026-12-13-c00-t02-batch3.md)、[关闭](../history/koine/2026-12-13-c00-t02-close.md)；承接 0.2 的 [DD-168](koine-0.2.md#发现登记) 中 kyto 的提案头，纳入 DD-195 中本任务的部分；登记 DD-302、DD-359、DD-360；预算 M，≤4 批，用 4 |
 | koine/0.3/C00/T03 | COMPLETE | PASS | D1–D6 勾选（D4 313/313）；[开工](../history/koine/2026-12-12-c00-t03-start.md)、[批 2](../history/koine/2026-12-13-c00-t03-batch2.md)、[关闭](../history/koine/2026-12-14-c00-t03-close.md)；承接 0.2 的 [DD-168](koine-0.2.md#发现登记) 中 kosmo 的提案头，拒绝 DD-195、DD-294；登记 DD-338、DD-358；负责人定 OD-D505、OD-D512；预算 M，≤3 批，用 3 |
 | koine/0.3/C00/T04 | COMPLETE | PASS | D1–D6 勾选（D4 624/624）；[开工](../history/koine/2026-12-12-c00-t04-start.md)、[关闭](../history/koine/2026-12-14-c00-t04-close.md)；承接 0.2 的 [DD-168](koine-0.2.md#发现登记) 中 krepi 的提案头，纳入 DD-195 中本任务的部分与 DD-285，拒绝 DD-294；登记 DD-339、DD-340、DD-345–DD-347、DD-365–DD-367；负责人定 OD-D514、OD-D520、OD-D551；预算 M，≤4 批，用 4 |
 | koine/0.3/C00/T05 | COMPLETE | PASS | D1–D5 勾选（批 2 重勾 D1、D2）；[关闭](../history/koine/2026-12-07-c00-t05-close.md)；登记 [DD-210、DD-211](#发现登记)；计划变更：[D5](../history/koine/2026-12-04-c00-t05-d5-plan-change.md)、[D1](../history/koine/2026-12-05-c00-t05-d1-plan-change.md)、[D2](../history/koine/2026-12-07-c00-t05-d2-plan-change.md)；预算 M，≤3 批，用 2 |
-| koine/0.3/C01/T00 | IN PROGRESS | NOT RUN | 批 1 勾 D1（5/5）；[开工](../history/koine/2026-12-09-c01-t00-start.md)、[批 1](../history/koine/2026-12-11-c01-t00-batch1.md)；计划变更 [D2](../history/koine/2026-12-13-c01-t00-d2-plan-change.md)、[存储与演练](../history/koine/2026-12-15-a05-t05-plan-change.md)；承接 [13 条](#发现登记)；批 2 等前提（OD-D560、OD-D564）；预算 M，≤3 批，用 1 |
+| koine/0.3/C01/T00 | IN PROGRESS | NOT RUN | 批 1 勾 D1（5/5）；[开工](../history/koine/2026-12-09-c01-t00-start.md)、[批 1](../history/koine/2026-12-11-c01-t00-batch1.md)；计划变更 [D2](../history/koine/2026-12-13-c01-t00-d2-plan-change.md)、[存储与演练](../history/koine/2026-12-15-a05-t05-plan-change.md)；承接 [13 条](#发现登记)；批 2 等 A04/T03 与外部前提（前提表）；预算 M，≤3 批，用 1 |
 | koine/0.3/C01/T01 | PLANNED | NOT RUN | 未开工；承接 0.3 的 [DD-228](#发现登记)；[计划变更](../history/koine/2026-12-03-ledger-plan-change.md)新增；切换 PR 等 `koine/0.3/A05/T04`（[计划变更](../history/koine/2026-12-14-a05-t04-plan-change.md)） |
 | koine/0.3/C01/T02 | PLANNED | NOT RUN | 未开工；承接 0.3 的 [DD-228](#发现登记)；[计划变更](../history/koine/2026-12-03-ledger-plan-change.md)新增 |
 | koine/0.3/C01/T03 | PLANNED | NOT RUN | 未开工；承接 0.3 的 [DD-228](#发现登记)；[计划变更](../history/koine/2026-12-03-ledger-plan-change.md)新增；切换 PR 等 `koine/0.3/A05/T04`（[计划变更](../history/koine/2026-12-14-a05-t04-plan-change.md)） |
@@ -79,11 +79,11 @@
 按 [推进队列](../../plans/koine-0.3.md#推进队列) 与任务边界规则 [读法表](../../docs/governance/task-scoping.md#读法表) koine 一列的 TS-17 一格投影，活动位是队列中前 N 个可执行条目（N 见 [活动位数](#活动位数) 一节）；P0 不是任务，其余条目依赖未满足或在前 N 个之后。
 
 1. `koine/0.3/C01/T00`（活动，已开工）：批 2，D2、D3；剩余预算 M，≤3 批，用 1。
-2. `koine/0.3/A05/T05`（活动，已开工）：批 1，D1–D6；剩余预算 M，≤2 个 `atlas/` 的 PR，用 0。
-3. `koine/0.3/A04/T03`（活动，已开工）：批 1，D1–D6；剩余预算 S，1 个 `atlas/` 的 PR，用 0。
-4. `koine/0.3/A05/T04`（活动，未开工）：本批判据待开工记录；剩余预算 S，1 个 `atlas/` 的 PR，用 0。
-5. `koine/0.3/C01/T01`（活动，未开工）：本批判据待开工记录；剩余预算 S，1 批，用 0。
-6. `koine/0.3/C01/T02`（活动，未开工）：本批判据待开工记录；剩余预算 S，1 批，用 0。
+2. `koine/0.3/A04/T03`（活动，已开工）：批 1，D1–D6；剩余预算 S，1 个 `atlas/` 的 PR，用 0。
+3. `koine/0.3/A05/T04`（活动，未开工）：本批判据待开工记录；剩余预算 S，1 个 `atlas/` 的 PR，用 0。
+4. `koine/0.3/C01/T01`（活动，未开工）：本批判据待开工记录；剩余预算 S，1 批，用 0。
+5. `koine/0.3/C01/T02`（活动，未开工）：本批判据待开工记录；剩余预算 S，1 批，用 0。
+6. `koine/0.3/C01/T03`（活动，未开工）：本批判据待开工记录；剩余预算 S，1 批，用 0。
 
 ## 待负责人决定
 
@@ -460,6 +460,8 @@ OD-D532、OD-D534 照 OD-D531 的新规则清理本表：操作性回答的行�
 | DD-377 | 2026-12-15 | OPEN | `koine/0.3/A04/T03` [开工](../history/koine/2026-12-15-a04-t03-start.md#发现) | （中）照该任务 D2 的读法（[入口可达](../../docs/governance/documents.md#入口可达) 第二条要加的一句：所读提交的树上生效表中有“台账”项目时，`progress/history/maintenance/` 下的维护记录算可达），唯一的“台账”项目回退（ADR-0076 决策 13）时，回退 PR 的树上已没有“台账”项目，切换期间新写、渲染回现行格式的状态页又不链接的维护记录，在回退 PR 上报 `doc-unreachable`；[切换、回退与演练](../../docs/governance/metadata.md#切换回退与演练) 的“回退”一条（`koine@b382cc22:docs/governance/metadata.md:676`）没有写由谁链接它们。影响：这样的回退 PR 过不了 `check`，要临时补链接 | 回退 PR 的记录链接这些维护记录，写进“回退”一条（另一做法：回退 PR 渲染回的状态页链接它们）；是规则的缺口，不是文档结构变化引起，不归预留行，承接交负责人决定；`koine/0.3/C01/T00` D5 的回退演练会首先碰到它 | — |
 | DD-378 | 2026-12-15 | OPEN | koine#1280 复核 1，登记于[开工](../history/koine/2026-12-15-a04-t03-start.md#发现)（报告：项目组工件目录 `doc-governance-2026-11-17/koine-03/a04-t03/rev1/report.md`，SHA-256 `26c9bcd6312a708cd2ea2f3c65d31bc7a9d541c724b6ed949f71516271655bbc`，第 10 条） | （中）`koine/0.3/A04/T03` D3 的第一父读法只救实例化 PR 本身：合并队列中排在实例化 PR 之后的一项，其队列提交的第一父已写新阶段 S；实例化合并之后、导出写出 S 之前读 main 的 PR 也一样（导出只在有新事件时写一批，`koine@b382cc22:docs/governance/metadata.md:653`）。这两种情况都读不到上一阶段 S0，报登记表之外的 `join-dangling-ref`，`ci-extract` 退出 1，同演练 r10（DD-373）。影响：队列的情形是确定的，合并后的窗口长短取决于导出 | 两种做法：读法改为“导出中还没有该阶段时，读导出中该项目最近的阶段”，要计划变更（任务行与 OD-D565 定的是第一父）；或实例化的合并做法写明队列只放它一项，导出写出新阶段之后再合其他 PR。要在任何已切换项目第一次实例化之前定；`koine/0.3/A04/T03` 的任务行与 D3 不改；不归预留行，承接交负责人决定 | — |
 | DD-379 | 2026-12-15 | OPEN | koine#1281 复核 1，登记于[开工](../history/koine/2026-12-15-a05-t05-start.md#承接)（报告：项目组工件目录 `doc-governance-2026-11-17/koine-03/a05-t05/rev1/report.md`，SHA-256 `f3120dbe0a6c7c4c994a5a54406141f0bb157b65f8495edfebe9911d161b6d66`，第 11 条） | （中）`--worktree` 数据包取切片时，开工记录 `context` 中不是文档的文件（数据文件、源码）走 git，读的是 HEAD 上已提交的版本（`koine@b382cc22:atlas/slice/main.ts:788–792`）；[用法](../../atlas/README.md#use)中 `--worktree` 一条（`koine@b382cc22:atlas/README.md:91–93`）却说读工作区的版本。`koine/0.3/A05/T05` 开工时写作者改了 `context` 所列的数据文件、未提交，切片的字节数不变。影响：没提交的改动不反映在切片上，开工记录以切片核对余量时会读错，要先提交 | 两种改法：改 README 的说法（这类条目读 HEAD 上已提交的版本）；或让切片读数据包里工作区的文本；建议归属预留行 `koine/0.3/A04/T00`（抽取器修复；其条目已满上限 8 个，照共用判据 SR 的超限要由计划变更新建 S 级行）；`koine/0.3/A05/T05` 的任务行与 D1–D6 不改；承接交项目会话定 | — |
+| DD-〔新 1〕 | 2026-12-15 | OPEN | `koine/0.3/A05/T05` [关闭](../history/koine/2026-12-15-a05-t05-close.md#发现)（koine#1286 写作者自登的低 2；项目组工件目录 `doc-governance-2026-11-17/koine-03/a05-t05/b1/writer-report.md`，SHA-256 `f5db4f163df945a871f6954d0e8db6ac79825562e5f3a8da8c0b5d7d8e0376cd`） | （中）`atlas/ledger/rebuild.ts` 照该任务 design 第 9 行不改，两处说法随之不准：重建请求被拒时报 `refused the rebuild at seq <n>`，n 是请求第一项（一请求一事务之后即第一个回滚项）的 seq，被拒一项的 seq 只在原因文字中（`koine@33fe55e7:atlas/ledger/rebuild.ts:121–123`）；新库不空时的错误与页首注释仍写 “a new ledger file, --ledger-init”（`:115`、`:22`），台账已在 PostgreSQL 的 schema 中。影响：迁移与重建时报错的读数与提示会误导操作者，写入的结果不受影响 | 下一个改 `rebuild.ts` 的 PR 一并改：被拒时报被拒一项（不带 `rolledBack` 的一项）的 seq，空库的说法改为新的 schema（`--ledger-schema`、`--ledger-init`）；部署事项第 12 项照 `atlas/deploy/README.md` 的步骤做，不受影响；涉及代码，照 TS-08 为中；不是抽取器缺陷，不归预留行，承接交项目会话定 | — |
+| DD-〔新 2〕 | 2026-12-15 | OPEN | `koine/0.3/A05/T05` [关闭](../history/koine/2026-12-15-a05-t05-close.md#发现)（koine#1286 写作者自登的低 4；报告同上） | （中）`atlas-image.yml` 对实镜像的冒烟不起带 `--ledger-pg` 的台账，镜像中的驱动只由构建时的 `python3 -c` 核对二进制实现已载入（`koine@33fe55e7:atlas/deploy/Dockerfile:29–31`）；镜像内经驱动连库在 CI 上没有用例，要到部署事项第 7、12 项（pg-shared 上的演练与迁移）才走到。改动之前冒烟也不测台账 | 冒烟加一步：以同一 service 容器起带 `--ledger-pg` 的实镜像，写一个事件并读回；或在部署事项中写明由第 7、12 项兜住；测试盲点，照 TS-08 为中；不是抽取器缺陷，不归预留行，承接交项目会话定 | — |
 
 ### 已处置
 
