@@ -1,0 +1,166 @@
+// Which tests read the checkout's progress/ and plans/ (koine/0.3/A04/T04 D2 (c); ADR-0101 decision 13, line of defence
+// (1); design row 11 of the task's start record): ci/checkout-readers.ts on this atlas/, on the list without a row, on
+// the checked-in sample tests/fixtures/ci/reconcile-without-seed.txt, on the module list without a row, on small
+// invented trees, and the two lists' readers. The invented sources below spell `new URL`, `..` and the like through
+// `code()` so that the scan of this very file (it is a test of the real tree too) does not take them for its own.
+
+import { readFileSync } from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { describe, expect, it } from 'vitest';
+import { checkCheckoutReaders, parseCheckoutAnchors, parseRule, npmScripts, Tree, CHECKOUT_ANCHORS, type Anchor } from '../../ci/checkout-readers.ts';
+import { checkoutTests, parseCheckoutTests, CHECKOUT_TESTS } from '../../ci/checkout-tests.ts';
+import { byCodePoint } from '../../ci/test-shards.ts';
+
+const ATLAS = fileURLToPath(new URL('../..', import.meta.url));
+const SAMPLE = readFileSync(new URL('../fixtures/ci/reconcile-without-seed.txt', import.meta.url), 'utf8');
+const SAMPLE_AT = 'atlas/tests/ledger/reconcile-without-seed.test.ts';
+
+const listed = checkoutTests(ATLAS);
+const anchors = parseCheckoutAnchors(readFileSync(path.join(ATLAS, CHECKOUT_ANCHORS), 'utf8'));
+const scripts = npmScripts(readFileSync(path.join(ATLAS, 'package.json'), 'utf8'));
+const real = Tree.ofDisk(path.resolve(ATLAS));
+
+/** An invented tree of `files`. */
+function invented(files: Record<string, string>): Tree {
+  return new Tree(Object.keys(files).sort(byCodePoint), p => files[p]);
+}
+
+/** `s` with `NEW_URL(` for `new URL(`, `‹..›` for `..` and `‹cwd›` for `cwd`. */
+function code(s: string): string {
+  return s.replaceAll('NEW_URL(', 'new URL(').replaceAll('‹..›', '..').replaceAll('‹cwd›', 'cwd');
+}
+
+describe('the readers of the checkout (koine/0.3/A04/T04 D2 (c))', () => {
+  it('on this atlas/: no problem; the reported test files are the list, the anchored modules the module list', () => {
+    const r = checkCheckoutReaders(real, listed, anchors, scripts);
+    expect(r.problems).toEqual([]);
+    expect([...r.reported.keys()].sort(byCodePoint)).toEqual(listed.map(f => `atlas/${f}`));
+    expect([...r.anchored.keys()]).toEqual(anchors.map(a => a.module));
+    // the starts of the test service with --reconcile pass --seed (design row 12)
+    const reconcile = r.calls.filter(c => c.module === 'ledger/test-service.ts' && c.why.startsWith('--reconcile'));
+    expect(reconcile.length).toBeGreaterThanOrEqual(2);
+    expect(reconcile.every(c => c.ok && c.why === '--reconcile with --seed')).toBe(true);
+  });
+
+  it('the list without one row reports exactly that file', () => {
+    for (const f of listed) {
+      const r = checkCheckoutReaders(real, listed.filter(x => x !== f), anchors, scripts);
+      expect(r.problems, f).toHaveLength(1);
+      expect(r.problems[0].startsWith(`${f} reads the checkout's progress/ or plans/`), r.problems[0]).toBe(true);
+      expect(r.problems[0]).toContain(`is not in ${CHECKOUT_TESTS}`);
+    }
+  });
+
+  it('the sample starting the test service with --reconcile and without --seed is reported once; with --seed it is not', () => {
+    const line = SAMPLE.slice(0, SAMPLE.indexOf('spawn(TSX')).split('\n').length;
+    const without = checkCheckoutReaders(real.with({ [SAMPLE_AT]: SAMPLE }), listed, anchors, scripts);
+    expect(without.problems).toEqual([
+      `tests/ledger/reconcile-without-seed.test.ts:${line} calls ledger/test-service.ts (cli) against its rule: --reconcile without --seed`,
+    ]);
+    const seeded = SAMPLE.replace(`'--reconcile']`, `'--reconcile', '--seed', SEED]`);
+    expect(seeded).not.toBe(SAMPLE);
+    expect(checkCheckoutReaders(real.with({ [SAMPLE_AT]: seeded }), listed, anchors, scripts).problems).toEqual([]);
+  });
+
+  it('the module list without one row reports that module; a row for a module not anchored is reported', () => {
+    for (const a of anchors) {
+      const r = checkCheckoutReaders(real, listed, anchors.filter(x => x !== a), scripts);
+      expect(r.problems, a.module).toHaveLength(1);
+      expect(r.problems[0]).toMatch(new RegExp(`^${a.module.replaceAll('.', '\\.')} is anchored at the checkout's top level \\(:\\d+(?:, :\\d+)*\\) and is not in ci/checkout-anchors\\.tsv$`));
+    }
+    const extra: Anchor = { module: 'lib/invented.ts', defaultReads: false, rule: 'invented' };
+    expect(checkCheckoutReaders(real, listed, [...anchors, extra], scripts).problems).toEqual([
+      'lib/invented.ts is in ci/checkout-anchors.tsv and is not anchored at the checkout\'s top level',
+    ]);
+  });
+});
+
+describe('the test side on invented trees', () => {
+  const top = code(`import { readdirSync, readFileSync } from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { SPEC } from '../../lib/pages.ts';
+const ROOT = fileURLToPath(NEW_URL('‹..›/‹..›/‹..›', import.meta.url));
+`);
+  const cases: [string, string, string[]][] = [
+    ['a literal suffix under progress/', `readFileSync(path.join(ROOT, 'progress', 'README.md'), 'utf8');`, ['w']],
+    ['a literal suffix elsewhere', `readFileSync(path.join(ROOT, 'docs', 'a.md'), 'utf8');`, []],
+    ['a constant of the file', `const PAGE = 'plans/koine.md';\nreadFileSync(path.join(ROOT, PAGE), 'utf8');`, ['w']],
+    ['a constant imported from atlas/', `readFileSync(path.join(ROOT, SPEC), 'utf8');`, ['w']],
+    ['a suffix that does not resolve', `readFileSync(path.join(ROOT, process.env.PAGE ?? ''), 'utf8');`, ['n']],
+    ['the top level listed', `readdirSync(ROOT);`, ['d']],
+    ['a helper called with values that resolve', `const page = (p: string) => readFileSync(path.join(ROOT, p), 'utf8');\npage('docs/a.md');\npage('plans/x.md');`, ['w']],
+    ['a ../ literal leaving atlas/', code(`const p = '‹..›/progress/a.md';`), ['w']],
+    ['a ../ literal elsewhere', code(`const p = '‹..›/docs/a.md';`), []],
+    ['a child process at the top level running a script of atlas/ without the working directory',
+      code(`spawnSync(process.execPath, ['atlas/scripts/run.ts', '--out', '/x'], { ‹cwd›: '‹..›' });`), []],
+    ['a child process at the top level running a script that reads the working directory',
+      code(`spawnSync(process.execPath, ['atlas/scripts/cwd.ts'], { ‹cwd›: '‹..›' });`), ['c']],
+  ];
+  for (const [name, body, want] of cases) {
+    it(name, () => {
+      const tree = invented({
+        'atlas/lib/pages.ts': `export const SPEC = 'progress/spec.md';\n`,
+        'atlas/scripts/run.ts': `import { readFileSync } from 'node:fs';\nreadFileSync(process.argv[2], 'utf8');\n`,
+        'atlas/scripts/cwd.ts': `import { readFileSync } from 'node:fs';\nreadFileSync(process.cwd() + '/progress/a.md', 'utf8');\n`,
+        'atlas/tests/x/a.test.ts': `import { spawnSync } from 'node:child_process';\n${top}${body}\n`,
+      });
+      const r = checkCheckoutReaders(tree, [], [], new Map());
+      expect([...(r.reported.get('atlas/tests/x/a.test.ts') ?? [])].sort(), JSON.stringify(r.locations)).toEqual(want);
+      expect(r.problems).toHaveLength(want.length ? 1 : 0);
+      expect(checkCheckoutReaders(tree, ['tests/x/a.test.ts'], [], new Map()).problems).toEqual([]);
+    });
+  }
+
+  it('a Python test of atlas/deploy at the top level from __file__', () => {
+    const tree = invented({ 'atlas/deploy/tests/test_x.py': 'from pathlib import Path\nROOT = Path(__file__).resolve().parents[3]\n' });
+    expect([...(checkCheckoutReaders(tree, [], [], new Map()).reported.get('atlas/deploy/tests/test_x.py') ?? [])]).toEqual(['n']);
+  });
+
+  it('a module anchored at the top level outside the module list is reported', () => {
+    const tree = invented({ 'atlas/lib/root.ts': code(`import { fileURLToPath } from 'node:url';\nexport const ROOT = fileURLToPath(NEW_URL('‹..›/‹..›', import.meta.url));\n`) });
+    expect(checkCheckoutReaders(tree, [], [], new Map()).problems).toEqual([
+      'lib/root.ts is anchored at the checkout\'s top level (:2) and is not in ci/checkout-anchors.tsv',
+    ]);
+  });
+});
+
+describe('the two lists', () => {
+  it('ci/checkout-tests.tsv: the header, two cells, relative paths, reads, no repeat, code point order, a final newline', () => {
+    const bad: [string, RegExp][] = [
+      ['file\treads\ntests/a.test.ts\tprogress/a.md', /the last line does not end with a newline/],
+      ['file\twhat\ntests/a.test.ts\tprogress/a.md\n', /:1: the header is not/],
+      ['file\treads\n', /the list has no row/],
+      ['file\treads\ntests/a.test.ts\n', /:2: 1 cells, not 2/],
+      ['file\treads\n../a.test.ts\tprogress/a.md\n', /:2: not a relative \/-separated path/],
+      ['file\treads\ntests/a.test.ts\t \n', /:2: reads is empty/],
+      ['file\treads\ntests/a.test.ts\tx\ntests/a.test.ts\tx\n', /:3: tests\/a\.test\.ts is listed twice/],
+      ['file\treads\ntests/b.test.ts\tx\ntests/a.test.ts\tx\n', /:3: tests\/a\.test\.ts is not in code point order/],
+    ];
+    for (const [text, want] of bad) expect(() => parseCheckoutTests(text), text).toThrow(want);
+    expect(parseCheckoutTests('file\treads\ntests/a.test.ts\tprogress/a.md\n')).toEqual([{ file: 'tests/a.test.ts', reads: 'progress/a.md' }]);
+  });
+
+  it('ci/checkout-anchors.tsv: the header, three cells, yes or no, a rule that reads, no repeat, code point order', () => {
+    const head = 'module\tdefault_reads\trule\n';
+    const bad: [string, RegExp][] = [
+      ['module\treads\trule\na.ts\tno\twhy\n', /:1: the header is not/],
+      [head, /the list has no row/],
+      [`${head}a.ts\tno\n`, /:2: 2 cells, not 3/],
+      [`${head}/a.ts\tno\twhy\n`, /:2: not a relative/],
+      [`${head}a.ts\tmaybe\twhy\n`, /:2: default_reads "maybe" is not yes or no/],
+      [`${head}a.ts\tno\t \n`, /:2: the rule is empty/],
+      [`${head}a.ts\tyes\tcli passes --seed\n`, /:2: the clause "cli passes --seed" is not/],
+      [`${head}b.ts\tno\twhy\na.ts\tno\twhy\n`, /:3: a\.ts is listed twice or out of code point order/],
+    ];
+    for (const [text, want] of bad) expect(() => parseCheckoutAnchors(text), text).toThrow(want);
+    expect(parseRule('cli --seed if --reconcile; run --koine; ciExtract {checkout}; cli never if --rev; submit never')).toEqual([
+      { entry: 'cli', kind: 'flag-if', value: '--seed', if: '--reconcile' },
+      { entry: 'run', kind: 'flag', value: '--koine' },
+      { entry: 'ciExtract', kind: 'key', value: 'checkout' },
+      { entry: 'cli', kind: 'never-if', value: '', if: '--rev' },
+      { entry: 'submit', kind: 'never', value: '' },
+    ]);
+  });
+});
