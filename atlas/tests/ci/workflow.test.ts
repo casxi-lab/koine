@@ -5,7 +5,7 @@
 // run with bash on every combination of the other jobs' results and the scope, passes exactly the two of decision 13.
 
 import { spawnSync } from 'node:child_process';
-import { readFileSync, writeFileSync } from 'node:fs';
+import { readFileSync, realpathSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { afterAll, describe, expect, it } from 'vitest';
@@ -19,12 +19,21 @@ const sample = (name: string) => readFileSync(new URL(`../fixtures/ci/${name}`, 
 const tmp = tempDir('workflow');
 afterAll(() => tmp.remove());
 
-/** The shells the summary step is run with: bash on PATH, and macOS's /bin/bash (3.2) when it is another. */
+/**
+ * The shells the summary step is run with: bash on PATH, and macOS's /bin/bash (3.2) when it is another binary: the same
+ * real path is one shell (on a runner with a merged /usr, /bin/bash and /usr/bin/bash are one bash 5, so bash 3.2 is
+ * covered only on macOS).
+ */
 function shells(): string[] {
   const out: string[] = [];
+  const real = new Set<string>();
   for (const s of ['bash', '/bin/bash']) {
     const r = spawnSync('/bin/sh', ['-c', `command -v ${s}`], { encoding: 'utf8' });
-    if (r.status === 0 && !out.includes(r.stdout.trim())) out.push(r.stdout.trim());
+    if (r.status !== 0) continue;
+    const p = r.stdout.trim();
+    if (real.has(realpathSync(p))) continue;
+    real.add(realpathSync(p));
+    out.push(p);
   }
   return out;
 }
@@ -87,17 +96,21 @@ describe('the workflow check (koine/0.3/A04/T04 D2 (a))', () => {
   it('each other structural fault is named', () => {
     const wf = structuredClone(workflow) as { jobs: Record<string, Record<string, unknown>> };
     wf.jobs.vitest['timeout-minutes'] = 25;
+    wf.jobs.extractor['continue-on-error'] = true;
     wf.jobs.extractor.services = { postgres: {} };
     wf.jobs.deploy.if = "${{ needs.changes.outputs.scope == 'records' }}";
     delete wf.jobs.deploy.services;
     wf.jobs.check.if = '${{ success() }}';
     (wf.jobs.vitest.steps as { run?: string }[]).at(-2)!.run += ' --maxWorkers=2';
+    (wf.jobs.vitest.steps as Record<string, unknown>[]).at(-2)!['continue-on-error'] = true;
     const env = (wf.jobs.check.steps as { env: Record<string, string> }[])[0].env;
     delete env.DEPLOY;
     expect(checkWorkflow(wf)).toEqual([
+      'job extractor: continue-on-error is set',
       'job extractor has services; only vitest and deploy have the PostgreSQL service',
       'job vitest: timeout-minutes 25 is not an integer from 5 to 20',
       `job vitest, step ${(wf.jobs.vitest.steps as unknown[]).length - 1}: a run sets --maxWorkers`,
+      `job vitest, step ${(wf.jobs.vitest.steps as unknown[]).length - 1}: continue-on-error is set`,
       'job deploy has no services.postgres',
       "job deploy: if is not ${{ needs.changes.outputs.scope == 'full' }}",
       'job check: if is not ${{ always() }}',

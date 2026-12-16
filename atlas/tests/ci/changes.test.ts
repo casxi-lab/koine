@@ -3,11 +3,12 @@
 // of a pull request (first parent main, second parent the pull request's head, main moved on meanwhile) and the merge
 // queue's commit, judged with bash as the job runs it. Only progress/ and plans/ changed is records; anything else,
 // a rename into or out of the white list, an empty change, a change that cannot be read, a push and any other event is
-// full; every run exits 0. A variant of the script with --find-renames in place of --no-renames takes the rename into
-// the white list for records, so that case tells the two apart.
+// full, and so are a path with a space, a directory whose name only starts with progress and a top-level path made only
+// of a newline; every run exits 0. A variant of the script with --find-renames in place of --no-renames takes the
+// rename into the white list for records, so that case tells the two apart.
 
-import { spawnSync } from 'node:child_process';
-import { readFileSync, writeFileSync } from 'node:fs';
+import { execFileSync, spawnSync } from 'node:child_process';
+import { readFileSync, realpathSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
@@ -18,12 +19,20 @@ const tmp = tempDir('changes');
 const repo = join(tmp.dir, 'repo');
 afterAll(() => tmp.remove());
 
-/** bash on PATH, and macOS's /bin/bash (3.2) when it is another. */
+/**
+ * bash on PATH, and macOS's /bin/bash (3.2) when it is another binary: the same real path is one shell (on a runner with
+ * a merged /usr, /bin/bash and /usr/bin/bash are one bash 5, so bash 3.2 is covered only on macOS).
+ */
 function shells(): string[] {
   const out: string[] = [];
+  const real = new Set<string>();
   for (const s of ['bash', '/bin/bash']) {
     const r = spawnSync('/bin/sh', ['-c', `command -v ${s}`], { encoding: 'utf8' });
-    if (r.status === 0 && !out.includes(r.stdout.trim())) out.push(r.stdout.trim());
+    if (r.status !== 0) continue;
+    const p = r.stdout.trim();
+    if (real.has(realpathSync(p))) continue;
+    real.add(realpathSync(p));
+    out.push(p);
   }
   return out;
 }
@@ -88,6 +97,16 @@ beforeAll(() => {
   heads.deleteRecord = branch('delete record', { rm: ['progress/c.md'] });
   heads.deleteDoc = branch('delete doc', { rm: ['docs/d.md'] });
   heads.empty = branch('empty', { empty: true });
+  heads.space = branch('space', { files: { 'progress/b.md': 'b2\n', 'docs/a b.md': 'a b\n' } });
+  heads.prefix = branch('prefix', { files: { 'progress/b.md': 'b2\n', 'progress-x/a.md': 'x\n' } });
+  // a top-level path that is one newline, put in the index directly, beside a record
+  git(repo, 'checkout', '-q', '--detach', M0);
+  const blob = execFileSync('git', ['hash-object', '-w', '--stdin'], { cwd: repo, env: GIT_ENV, input: 'n\n', encoding: 'utf8' }).trim();
+  git(repo, 'update-index', '--add', '--cacheinfo', `100644,${blob},\n`);
+  writeFileSync(join(repo, 'progress/b.md'), 'b3\n');
+  git(repo, 'add', 'progress/b.md');
+  git(repo, 'commit', '-q', '--no-verify', '-m', 'newline');
+  heads.newline = git(repo, 'rev-parse', 'HEAD').trim();
 });
 
 describe('the scope of a run (koine/0.3/A04/T04 D2 (b))', () => {
@@ -109,6 +128,21 @@ describe('the scope of a run (koine/0.3/A04/T04 D2 (b))', () => {
         expect(r.out).toContain('changes: event pull_request');
         expect(r.out).toContain(`changes: range ${M0}..${head}`);
         if (why) expect(r.out).toMatch(why);
+      }
+    });
+
+    it(`paths with ${shell}: a space in a path, a directory named progress-x and a top-level path of one newline are full`, () => {
+      const cases: [string, RegExp][] = [
+        [heads.space, /why full: a path outside progress\/ and plans\/: docs\/a b\.md\n/],
+        [heads.prefix, /why full: a path outside progress\/ and plans\/: progress-x\/a\.md\n/],
+        [heads.newline, /why full: a path outside progress\/ and plans\/: \n\n/],
+      ];
+      for (const [head, why] of cases) {
+        const r = scope(shell, mergeOf(head), 'pull_request');
+        expect(r.status, r.out).toBe(0);
+        expect(r.scope, r.out).toBe('scope=full');
+        expect(r.out).toContain('changes: paths 2');
+        expect(r.out).toMatch(why);
       }
     });
 

@@ -23,9 +23,10 @@ head=
 count=0
 first=
 
-# Reads NUL-terminated paths on standard input; prints their number, a space, and the first one outside the white
-# list (nothing when there is none). A space, not a newline: $( ) drops trailing newlines, so a newline after the
-# number would be lost when no path is outside and the number would be read as the path.
+# Reads NUL-terminated paths on standard input; prints their number, a space, the first one outside the white list
+# (nothing when there is none) and a closing /. A space, not a newline, and the closing /: $( ) drops trailing
+# newlines, so a newline after the number would be lost when no path is outside (the number would be read as the
+# path), and a path made only of newlines would be lost; the caller removes the /.
 classify() {
   local n=0 outside= p
   while IFS= read -r -d '' p; do
@@ -35,7 +36,7 @@ classify() {
       *) if [ -z "$outside" ]; then outside=$p; fi ;;
     esac
   done
-  printf '%s %s' "$n" "$outside"
+  printf '%s %s/' "$n" "$outside"
 }
 
 commit() {
@@ -68,6 +69,7 @@ esac
 
 if [ -z "$reason" ]; then
   if summary=$(set -o pipefail; git diff --name-only --no-renames -z "$base" "$head" | classify); then
+    summary=${summary%/}
     count=${summary%% *}
     first=${summary#* }
     if [ "$count" -eq 0 ]; then

@@ -1,10 +1,11 @@
 // The structure of the workflow check, `.github/workflows/check.yml` (koine/0.3/A04/T04 D2; ADR-0101 decisions
-// 1–6 and 13): its jobs, their `needs` and `if`, the summary job's inputs, the time limits, the PostgreSQL service
-// and the checkouts. `checkWorkflow` takes the workflow as read by the parse layer (`parse/yaml.ts`) and returns the
-// problems, one line each (none: the workflow has this structure); `summaryStep` gives the summary job's one step,
-// which `tests/ci/workflow.test.ts` runs with bash on every combination of the other jobs' results. The jobs' own
-// commands are not checked here, only what holds the structure together, so that adding a job without writing it
-// into the summary job's `needs` and env fails.
+// 1–6 and 13): its jobs, their `needs` and `if`, the summary job's inputs, the time limits, the PostgreSQL service,
+// the checkouts and no `continue-on-error` (on a job it shows a failed job as a success to `needs.<id>.result`, on a
+// step it lets the job succeed past a failed step: either way the summary job would pass). `checkWorkflow` takes the
+// workflow as read by the parse layer (`parse/yaml.ts`) and returns the problems, one line each (none: the workflow
+// has this structure); `summaryStep` gives the summary job's one step, which `tests/ci/workflow.test.ts` runs with
+// bash on every combination of the other jobs' results. The jobs' own commands are not checked here, only what holds
+// the structure together, so that adding a job without writing it into the summary job's `needs` and env fails.
 
 /** The workflow's file, relative to the checkout's top level. */
 export const WORKFLOW = '.github/workflows/check.yml';
@@ -78,6 +79,7 @@ export function checkWorkflow(workflow: unknown): string[] {
     if (job['runs-on'] !== RUNNER) out.push(`job ${id}: runs-on is ${JSON.stringify(job['runs-on'])}, not ${RUNNER}`);
     const t = job['timeout-minutes'];
     if (typeof t !== 'number' || !Number.isInteger(t) || t < 5 || t > 20) out.push(`job ${id}: timeout-minutes ${JSON.stringify(t)} is not an integer from 5 to 20`);
+    if ('continue-on-error' in job) out.push(`job ${id}: continue-on-error is set`);
     if ('services' in job && !FULL.includes(id)) out.push(`job ${id} has services; only ${FULL.join(' and ')} have the PostgreSQL service`);
     if (FULL.includes(id) && !(isMap(job.services) && isMap(job.services.postgres))) out.push(`job ${id} has no services.postgres`);
     const steps = asList(job.steps);
@@ -94,6 +96,7 @@ export function checkWorkflow(workflow: unknown): string[] {
         }
       }
       if (typeof step.run === 'string' && step.run.includes('--maxWorkers')) out.push(`${where}: a run sets --maxWorkers`);
+      if ('continue-on-error' in step) out.push(`${where}: continue-on-error is set`);
     }
     if (id === SUMMARY) {
       if (!sameSet(asList(job.needs), Object.keys(JOBS).filter(j => j !== SUMMARY))) {
