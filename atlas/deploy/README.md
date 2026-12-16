@@ -11,16 +11,22 @@ Mac pusher (launchd) ── Gateway ── PUT /api/bundle (Exact route, token) 
 browser ── Gateway ── authentik embedded outpost (login) ──────────────────▶ server :8080
 ```
 
-Python 3.11+ standard library only, for both the server and the pusher.
+The pusher and a server without a ledger use the Python 3.11+ standard library only; the server's
+ledger also loads the PostgreSQL driver of `requirements.txt` (psycopg 3.3.10 with its binary
+implementation, which brings its own libpq; nothing else on Python 3.13, the image's), and only then.
+The ledger itself is in the homelab's PostgreSQL (pg-shared, ADR-0098); the volume holds only derived
+data (the bundles).
 
 | Path | What |
 |---|---|
 | `atlas_server/` | the server: `bundle.py` (bundle rules, shared with the pusher), `store.py` (bundles on the volume), `ledger.py` (the ledger, below), `server.py` (both listeners) |
 | `atlas_pusher/` | the pusher; not in the image |
-| `Dockerfile`, `Dockerfile.dockerignore` | the image: `dist/` and `atlas_server/` on `python:3.13-slim` pinned by digest |
+| `Dockerfile`, `Dockerfile.dockerignore` | the image: `dist/`, `atlas_server/` and the driver of `requirements.txt` on `python:3.13-slim` pinned by digest |
+| `requirements.txt` | the lockfile of the ledger's driver: two wheels' versions and hashes, installed with `--require-hashes` |
+| `pgtemp.py` | a temporary PostgreSQL 17 on this machine for the ledger's tests and local servers ([Tests](#tests)) |
 | `smoke-container.py` | the image's smoke test (also `--local` against a process) |
 | `launchd/atlas-pusher.plist` | launchd template for the pusher (not installed by anything here) |
-| `tests/` | unit tests for both, run on a Mac or in CI without containers |
+| `tests/` | unit tests for both, run on a Mac or in CI; the ledger's need a temporary PostgreSQL 17 ([Tests](#tests)) |
 | `../../.github/workflows/atlas-image.yml` | tests, the site from the lockfile, the image, its smoke test, and publication of `main` to GAR by digest |
 
 ## Server
@@ -85,7 +91,8 @@ it is generated, so a lost volume is a re-push.
 
 ## Image
 
-The repository's `.github/workflows/atlas-image.yml` runs the server and pusher tests, `npm ci`, both
+The repository's `.github/workflows/atlas-image.yml` runs the server and pusher tests (Python 3.13,
+the driver from `requirements.txt`, PostgreSQL 17 in a service container as in `check.yml`), `npm ci`, both
 typechecks, `vitest`, `vite build` (asserting no `dist/data`), the smoke test against a local
 process, writes the ledger spec of its commit to `atlas_server/ledger_spec.json`
 (`npm run ledger:spec`; the build fails without it, and the file is not committed), then builds the `linux/amd64` image with `ATLAS_COMMIT=$GITHUB_SHA`, smoke-tests it
@@ -104,11 +111,18 @@ to `/data` (and nothing to `/tmp`).
 
 ## Ledger
 
-With `--ledger-db <file> --ledger-token-file <file>` the server also keeps the ledger
-(`atlas_server/ledger.py`; the form, chain and projection are in [../README.md](../README.md#ledger)).
-Without `--ledger-db` there is no ledger and its paths are `404`. A file that holds no `events`
-table (missing, empty, or another database) is a new ledger, created only with `--ledger-init`
-(once, on a new volume), so an unmounted volume or an empty file never starts a new chain.
+With `--ledger-pg <file> --ledger-pg-password <file> --ledger-token-file <file>` the server also keeps
+the ledger (`atlas_server/ledger.py`; the form, chain and projection are in
+[../README.md](../README.md#ledger)), in the table `<schema>.events` of a PostgreSQL database
+(pg-shared, ADR-0098). Without `--ledger-pg` there is no ledger and its paths are `404`, and the
+driver is not loaded. `--ledger-pg` names a file with a libpq connection string without a password
+(one with a password is refused); `--ledger-pg-password` the password's file. A host that is not the
+loopback (or `hostaddr`, or no host) needs `sslmode=verify-full` and `sslrootcert`; the server adds
+`target_session_attrs=read-write`, a connect timeout of 10 seconds, `client_encoding=UTF8` and TCP
+keepalives on both sides (30/10/3 seconds, user timeout 60 seconds), and the log names only the host,
+database, user and schema. `--ledger-schema` names the schema (default `ledger`; lower-case letters,
+digits and `_`). A schema or table that does not exist is a new ledger, created only with
+`--ledger-init` (once, on a new database), so a wrong database or schema never starts a new chain.
 `--ledger-spec` names the ledger spec (default `atlas_server/ledger_spec.json`, which the image
 carries). The ledger token must have at least 32 characters and differ from the upload token, else
 the server does not start; neither token opens the other's paths. The ledger's paths on port 8081
@@ -117,17 +131,37 @@ need their own Gateway routes (today only `PUT /api/bundle` is routed there; see
 
 ```sh
 python3 -m atlas_server serve --site ../dist --data /data --token-file /run/secrets/atlas/upload-token \
-  --ledger-db /data/ledger.sqlite3 --ledger-token-file /run/secrets/atlas/ledger-token [--ledger-init]
+  --ledger-pg /run/secrets/atlas/ledger-pg/conninfo --ledger-pg-password /run/secrets/atlas/ledger-pg/password \
+  --ledger-token-file /run/secrets/atlas/ledger-token [--ledger-schema ledger] [--ledger-init]
 ```
 
-**Storage.** One sqlite3 file in WAL mode (the server does not start when WAL cannot be set) with
-`synchronous=FULL`, table `events` (`seq` primary key, `id` unique, `prev`, `hash`, `expect`,
-`mode`, `type`, `subject` and `body`, the event's JCS text); every write goes through one writer
-thread. At start every stored event is checked for its form under the current ledger spec and the
-whole chain is re-hashed (seq without gaps, each `prev` the hash before, each `hash` recomputed); any
-mismatch stops the server, naming the seq. The projection is then the replay of the stored events.
+**Storage.** One table, `seq bigint` primary key (`>= 1`), `id` unique, `prev`, `hash`, `mode`,
+`type`, `subject` and `body` (the event's JCS text) as `text COLLATE "C"`, and `expect bigint`, all
+`NOT NULL`, with no sequence or default; the database and the connections are in UTF8. Every write
+goes through one writer thread on one write connection, which holds a session-level advisory lock
+(`pg_try_advisory_lock(hashtextextended('<schema>', 1802463598))`): a second server on the same
+schema does not start, nor goes on when it started without the store and first reaches it with the
+lock held (it stops, as at the start); a writer that lost its connection takes the lock again before
+it writes.
+A normal request commits each event in a transaction of its own, so the events before a refusal stay
+stored; a rebuild request (`"rebuild": true`) is one transaction, so a refusal or a failure in it
+leaves none of its events, and the head and projection are read back from the store. A commit that
+does not return within 10 seconds is cancelled and its outcome is read from the store: the event
+found there is answered `201` (the log says so), else `503`. At start, in this order: the database's
+encoding (UTF8), the lock, the schema and table (`--ledger-init`), the table's columns, then every
+stored event in batches of 2,000 (its JSON, its JCS form, its form under the current ledger spec,
+seq without gaps, each `prev` the hash before, each `hash` recomputed, each column against the body);
+any mismatch stops the server, naming the seq. The projection is then the replay of the stored events.
 An event stored whose projection then fails (a bug, never a writer's mistake) marks the ledger
-broken: every later write, quote and state is `503` until a restart, which names the event.
+broken: every later write, quote and state is `503` until a restart, which names the event. A store
+that cannot be reached at start, or later, does not stop the server: the pages are served, the
+ledger answers `503` with `Retry-After: 5` and reconnects at most every 5 seconds; a store first
+reached after the start goes through the same checks, and one that fails them stops the server. After
+a reconnection, events in the store beyond the server's head (written by a server before it) are
+checked and applied; a store behind the server's head (a failover that lost answered events) breaks
+the ledger on every path, the long poll included. The long poll reads on one read connection
+(read-only, statement timeout 10 seconds); the write connection has a statement timeout of 30
+seconds, a lock timeout of 5 seconds and an idle-in-transaction timeout of 60 seconds.
 
 **Endpoints.** On the upload port, with `Authorization: Bearer <ledger token>` (constant-time
 comparison; else `401`; other methods `405`):
@@ -148,7 +182,7 @@ projection.
 | a body without `Content-Length` | `411` |
 | more than 100 events, a body over 100 × 16 KiB + 64 KiB, an event over 16 KiB as JCS, a note over 300 characters | `413` |
 | an `id` already stored with other content; a stale `expect`; `corrects` naming no event; a lease that is not above the floor or overlaps leased or void numbers; a return of numbers that are not all leased in the event's group; a rebuild that does not continue the chain | `409` |
-| the store failed (`507` when the disk is full); the ledger is broken (above) | `503` |
+| the store failed (`507` when the disk is full); the store cannot be reached, its lock is held by another server or it is read-only (with `Retry-After: 5`); a commit whose outcome was unknown and whose event is not in the store (send it again); the ledger is broken (above) | `503` |
 | anything else (a bug); the answer is JSON and the log names only the exception's class | `500` |
 
 The server checks form, the chain, `expect` and idempotency only: it never verifies signatures and
@@ -350,13 +384,13 @@ The events exported to the `ledger` branch and verified there are what counts (k
 rollback, a change, a lost volume) is rebuilt from the branch, keeping every seq and hash, and then
 from the agent's mirror for what it stored after the branch's head; the agent then posts its queue.
 
-The target is 30 minutes (RTO). The time in koine/0.3/A05/T00's close record (`npm run -s
-ledger:bench`, [../README.md](../README.md#rebuild)) was measured on a Mac against the server on the
-loopback: macOS's `fsync` without `F_FULLFSYNC` does not flush the disk's cache, the server commits
-each event in a transaction of its own (one `fsync` each), and the time grew faster than the count
-(7.4 times from 100,000 to 500,000 events). It is no evidence of the time on the homelab volume, a
-replicated Longhorn volume whose `fsync` reaches the replicas over the network: that is measured
-once there ([Deployment items](#deployment-items), item 7).
+The target is 30 minutes (RTO). The ledger is in pg-shared (ADR-0098) and a rebuild request is one
+transaction, so a rebuild commits once per request of at most 100 events, each commit waiting for
+pg-shared's synchronous replica. The time in koine/0.3/A05/T00's close record was measured with the
+earlier sqlite3 store; `npm run -s ledger:bench` ([../README.md](../README.md#rebuild)) now runs
+against a temporary PostgreSQL 17 on the Mac, on the loopback and with no replica: a reading to
+compare, no evidence of the time on pg-shared, which is measured once there
+([Deployment items](#deployment-items), item 7).
 
 The rebuild runs as one file, as the agent does: the bundle `ledger-rebuild.mjs` that root built and
 installed beside the agent's bundle (step 2 of [Ledger agent](#ledger-agent)), run as the agent's
@@ -382,8 +416,9 @@ sudo -u <agent user> env -i PATH=/usr/bin:/bin TMPDIR=<agent tmp> <node> <dir>/l
    `different` (exit 1), with the first seq where the server differs: rebuild. A branch that does not
    load as the export loads it, or a mirror that does not continue the branch, stops here: find out
    why before anything else.
-3. In homelab: stop the server, move the ledger file (`/data/ledger.sqlite3` and its `-wal`,
-   `-shm`) aside on the volume (it is evidence, and the volume's backup still has it), and start the
+3. In homelab: stop the server; as the ledger's database user, with psql,
+   `ALTER SCHEMA ledger RENAME TO ledger_before_<yyyymmdd>` (as `ledger_before_20261216`; it is
+   evidence; it is dropped only after it has been checked, with the owner's approval); and start the
    server once with `--ledger-init`, which makes a new, empty ledger.
 4. The same command without `--check`: it posts the events in order, with `"rebuild": true` (the
    server checks that each continues the chain), reads every event back and checks that each is the
@@ -406,7 +441,9 @@ criterion of a koine task. The `ledger` ruleset is already written (koine/0.3/G0
    the same commit: the server's projection and the one in `atlas/shared` that the agent and the
    export use must be the same byte for byte, so a change to either (`atlas/shared/ledger/`,
    `atlas_server/ledger.py`, as when koine/0.3/A03/T01 adds the findings projection) pins the image
-   and installs the bundles again, together.
+   and installs the bundles again, together. The agent and its bundles are installed again with the
+   image only when `atlas/shared/ledger/` or the projection changes: koine/0.3/A05/T05 (the store
+   moved to PostgreSQL) changes neither, and its image is pinned without installing them again.
 2. **Exact routes on the internal name.** On `atlas.lab.erthoaers.com` only, Gateway routes of type
    Exact to the upload port 8081 for `POST /api/ledger/events`, `POST /api/ledger/lease` and
    `GET /api/ledger/wait`, beside today's `PUT /api/bundle`; nothing on the public name. A long
@@ -416,11 +453,24 @@ criterion of a koine task. The `ledger` ruleset is already written (koine/0.3/G0
 3. **The ledger token.** A new secret of at least 32 characters, other than the upload token,
    mounted as `/run/secrets/atlas/ledger-token` (`--ledger-token-file`); its copy on the Mac is
    the agent's `tokenFile` (step 1 of [Ledger agent](#ledger-agent)).
-4. **The volume.** The ledger file on the atlas volume (`--ledger-db /data/ledger.sqlite3`); the
-   first start on it with `--ledger-init`, every later start without (so an unmounted volume never
-   starts a new chain). The volume now holds authoritative data (ADR-0076 decisions 9 and 27): its
-   annotation, the deployment notes, its Longhorn backup and whether `gcs-offsite` covers it are
-   changed and checked in homelab-build; the `ledger` branch is the main off-site copy.
+4. **The database in pg-shared** (ADR-0098 decisions 8 and 9). In homelab-build: the database and
+   its user (suggested name `atlas`, an entry of PGO's `users`); in the authentication rules one
+   `hostssl` line for that user with scram-sha-256, before the `host` reject; the database owned by
+   that user, which may create the schema (tenant SQL; `--ledger-init` creates it; PUBLIC's ACL as for
+   the existing tenants); 5 connections (the service's writer and reader, the writer and reader of a
+   second server for the migration or the rehearsal, one for operations; the `CONNECTION LIMIT` is
+   homelab-build's to set, and the comment in `postgrescluster.yaml` that totals the connections
+   changes with homelab's pull request, as the network policy's comments do); the Secret with
+   `conninfo`, `password` and `ca.crt` (`--ledger-pg`, `--ledger-pg-password`, and
+   `sslmode=verify-full` with `sslrootcert` the mounted `ca.crt`); network policies on both sides
+   (atlas's egress to kube-dns on 53 and to pg-shared's instances on 5432, and in
+   `pg-shared-instances` an ingress on 5432 from atlas; the comments of atlas's network policy change
+   with homelab's pull request); the first start with `--ledger-init` (pg-shared is
+   `synchronous_mode_strict`: without a synchronous standby, the commit of this start waits), every
+   later start without. The server connects straight to `pg-shared-primary`, not through a
+   connection pooler (the single writer is a session-level lock; pg-shared has no PgBouncer today).
+   The backup is pgBackRest's (NAS and GCS, 14 days each), checked in homelab-build; the atlas volume
+   no longer holds authoritative data, and the `ledger` branch stays the off-site copy koine verifies.
 5. **The export key.** First, with the owner's approval, main's ruleset (27544034) gets a rule that
    changes must come through a pull request (OD-D232, question 2; DD-204; OD-D372, written with
    OD-D485's approval on 2026-12-12): a `PUT` replaces the whole `rules`, so it sends the rules the
@@ -452,13 +502,16 @@ criterion of a koine task. The `ledger` ruleset is already written (koine/0.3/G0
    the Xcode command line tools, Python 3 and the node-gyp that npm carries; the agent needs none of
    them at run time. Then the public half of the signing key goes into `atlas/ledger/keys/` by a PR
    the owner approves (koine/0.3/C01/T00, batch 1), before anything is exported.
-7. **A rebuild rehearsed on the volume.** Once deployed, and before koine/0.3/C01/T00's batch 2 is
-   merged (OD-D370), one rebuild
-   on the homelab volume, timed: a second server whose ledger file is on that volume (`--ledger-db`
-   a file of its own, `--ledger-init`, and the sample's ledger spec with `--ledger-spec`), rebuilt
-   over the network from a branch as large as the close record's sample (`npm run -s ledger:bench`
-   leaves one, and its spec, in its `--dir` and `tests/fixtures/ledger/`); the time and the count
-   are recorded where the deployment is, and the file is removed afterwards.
+7. **A rebuild rehearsed in pg-shared.** Once deployed, and before koine/0.3/C01/T00's batch 2 is
+   merged (OD-D370), one rebuild in the ledger's database, timed: a second server process on a
+   schema of its own (`--ledger-schema rehearsal_<yyyymmdd>`, as `rehearsal_20261216`, and
+   `--ledger-init`, or a database PGO makes for it, and the sample's ledger spec with `--ledger-spec`),
+   rebuilt over the network from a branch as large as the close record's sample (the 500,000 events
+   `npm run -s ledger:bench` leaves, with its spec, in its `--dir`); the time and the count are
+   recorded where the deployment is. The switch pull request of koine/0.3/C01/T00's batch 2 is merged
+   only when the rebuild took at most 30 minutes (OD-D566). Afterwards
+   `DROP SCHEMA rehearsal_<yyyymmdd> CASCADE` (a database made for it is dropped by hand by a
+   superuser: PGO does not drop databases).
 8. **The reconciler's GitHub token.** A fine-grained personal access token (OD-D279, question 3;
    koine/0.3/A05/T01), so the reconciler can tell a pull request closed without a merge. koine is a
    private repository of the organization casxi-lab: the token's resource owner is that organization,
@@ -507,6 +560,25 @@ criterion of a koine task. The `ledger` ruleset is already written (koine/0.3/G0
    `peercred.node` and the helper's bundle, and `cwdHelper` in its config), then step 10, each step
    that writes approved by the owner; then the check of step 10, as deployed (koine/0.3/A05/T03 D3
    (ii)), before that task closes.
+12. **The migration** (ADR-0098 decision 7, OD-D563): once item 4 is done and the homelab change
+   that pins the new image (item 1) with `--ledger-pg` is ready but not yet applied (step 3 applies
+   it), and before koine/0.3/C01/T00's batch 2 (the switch) is merged; its two `--check` results and
+   the digests go into that batch's record. It is the rebuild above, from the `ledger` branch and the
+   agent's mirror, with the seq and hash of every event kept; no separate tool:
+
+   1. Stop the agent and fetch `ledger` as the agent's user (step 1 of
+      [Rebuilding the ledger](#rebuilding-the-ledger)).
+   2. `--check` against the old service (the sqlite3 store): `same`; record its head (seq, hash) and
+      the SHA-256 of its projection's JCS text from `GET /api/ledger/state` (pages port, behind the
+      login), which step 5 compares.
+   3. Start the new image with `--ledger-pg …` and `--ledger-init` (a new, empty ledger).
+   4. `ledger-rebuild.mjs` without `--check` into the new database (with `--mirror`, as in a rebuild).
+   5. `--check` against the new service: `same`; its head (seq, hash) is the old service's, and the
+      rebuild's `digestAfter` is the old service's projection digest.
+   6. From then on start without `--ledger-init`; start the agent.
+   7. The old sqlite3 file (with its `-wal` and `-shm`) stays on the volume as evidence, its SHA-256
+      recorded. To read the database, use the driver or `COPY … TO STDOUT`, not psql's display, which
+      drops noncharacters such as U+10FFFF.
 
 The writing tool (`npm run -s ledger:write`, [../README.md](../README.md#the-writing-tool)) reads
 the socket's peer right after it connects and sends nothing unless the peer runs as the agent's user
@@ -595,8 +667,24 @@ included, and while memory was tight the extractor ran past its hour (koine DD-3
 
 ## Tests
 
+The ledger's tests need the driver in the ignored `.pydeps/` (one per worktree; `--target` is not
+refused by Homebrew's Python, PEP 668) and a temporary PostgreSQL 17 named by two variables; without
+either the whole run stops with a usage error that says how to start one, and nothing is skipped.
+`pgtemp.py start` makes one under a new directory (`initdb -E UTF8 --locale=C`, scram-sha-256,
+`LC_ALL=C`), listening only on 127.0.0.1 at a free port with no Unix socket, with the test settings
+(`fsync`, `full_page_writes` off, `synchronous_commit=local`, `synchronous_standby_names` naming no
+standby, for speed and for the case of a commit that waits); `--durable` leaves them out (for
+`ledger:bench`; the tests refuse such an instance); `--bin` names another directory of PostgreSQL 17's binaries
+(default Homebrew's `postgresql@17`). It writes `<dir>/conninfo` and `<dir>/password` (0600) and prints
+the two `export` lines; nothing starts it at login. Each case uses a schema of its own, and the
+instance is thrown away whole:
+
 ```sh
-cd deploy && python3 -m unittest discover -s tests -t . -v
+cd deploy
+python3 -m pip install --require-hashes --only-binary=:all: --no-deps --no-cache-dir --target .pydeps -r requirements.txt
+python3 pgtemp.py start --dir <new directory>       # then the two export lines it prints
+PYTHONPATH=.pydeps PSYCOPG_IMPL=binary python3 -m unittest discover -s tests -t . -v
+python3 pgtemp.py stop --dir <that directory>
 ```
 
 Bundle rules (member types and paths, manifest hashes, limits, the schema and its agreement with the
@@ -605,7 +693,10 @@ checks, refusals that keep the served bundle, atomic switching under concurrent 
 re-activation, restart), and the pusher (deterministic tarball, refusal of invalid bundles, the
 volume check, the token sources, change detection and mirror isolation against local git remotes and
 a local server, dry runs, the lock, and the killing of a command's process group at its time limit
-and on a stop signal). On the shared Mac, run them through the heavy-jobs lock.
+and on a stop signal), and the ledger's store (the table and its checks at start, the single writer,
+a rebuild request as one transaction, a commit whose outcome is unknown, a store behind or ahead, a
+lost or read-only store, the connection settings and rules). On the shared Mac, run them through the
+heavy-jobs lock.
 
 ## The site's side
 

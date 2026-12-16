@@ -18,8 +18,9 @@
 //    queued events judges on a copy), which the export reads too; the kept projection's digest is
 //    compared with the replay's.
 // 5. The rebuild (ledger/rebuild.ts): the branch read and checked as the rebuild reads it, its events
-//    posted into a new ledger of the atlas server on the loopback (python3, a new ledger file), read
-//    back and the projection's digest compared.
+//    posted into a new ledger of the atlas server on the loopback (python3, a new schema in the temporary
+//    PostgreSQL 17 that ATLAS_LEDGER_TEST_PG names, one transaction per request; start it with
+//    `deploy/pgtemp.py start --durable` for a reading to compare), read back and the projection's digest compared.
 // Prints one JSON object (also written to <dir>/bench.json): the count and size of the events, each
 // step's time in milliseconds, the process's peak resident memory, and the machine (Node, CPU,
 // platform). The copies of the events are dropped between steps, so at most two are held at once.

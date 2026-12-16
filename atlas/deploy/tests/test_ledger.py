@@ -1,19 +1,25 @@
-"""The ledger (koine/0.3/A05/T00 batch 1, D1 and D2): the samples both languages answer alike
-(tests/fixtures/ledger/: JCS, form, chain, projection, the fixed-seed chain, the edge projection,
-the order of strings), the store (WAL, synchronous=FULL, one writer thread, the table, the form and
-chain at start, a projection that fails after a write, idempotency, `expect`, the numbers: floor,
-returned and void numbers, shadow leases, concurrent leases, main events of any mode) and the four
-endpoints with their tokens and refusals.
-Each test names the inventory rows of the start record it covers
-(progress/data/koine-0.3/a05-t00-inventory.tsv, column `no`)."""
+"""The ledger (koine/0.3/A05/T00 batch 1, D1 and D2; in PostgreSQL since koine/0.3/A05/T05): the samples
+both languages answer alike (tests/fixtures/ledger/: JCS, form, chain, projection, the fixed-seed chain,
+the edge projection, the order of strings), the store (the table, UTF8, bodies byte for byte, one writer
+thread, the form, JCS, chain and columns at start, a projection that fails after a write, idempotency,
+`expect`, the numbers: floor, returned and void numbers, shadow leases, concurrent leases, main events of
+any mode), the connections (the single writer's lock, a rebuild request in one transaction, a commit of
+unknown outcome, a store behind the server, a read-only store, an unreachable store, the read connection,
+the settings and the connection files) and the four endpoints with their tokens and refusals.
+Each case runs on a schema of its own in the temporary PostgreSQL (tests/pg.py). Each test names the rows
+it covers: of the inventory of koine/0.3/A05/T00 (progress/data/koine-0.3/a05-t00-inventory.tsv, column
+`no`), or of the design of koine/0.3/A05/T05 (a05-t05-design.tsv, written "design n")."""
 
 import base64
 import hashlib
 import http.client
 import json
-import sqlite3
+import os
+import subprocess
+import sys
 import tempfile
 import threading
+import time
 import unittest
 from pathlib import Path
 
@@ -21,6 +27,7 @@ from atlas_server import ledger as L
 from atlas_server.server import Site, make_servers, open_ledger
 from atlas_server.store import Store
 
+from . import pg
 from .helpers import COMMIT, ROOT, TOKEN
 
 FIXTURES = ROOT / "tests" / "fixtures" / "ledger"
@@ -54,19 +61,34 @@ def floor(prefix, value, project="koine"):
               mode="derived", source="importer")
 
 
+PSYCOPG = L.driver()
+
+
+def open_ledger_on(schema, config=pg.CONFIG, init=False, **kw):
+    """A ledger in `schema` of the test PostgreSQL; tests reconnect at once (no 5-second wait)."""
+    return L.Ledger(config, SPEC, schema=schema, init=init, reconnect_every=kw.pop("reconnect_every", 0), **kw)
+
+
 class LedgerCase(unittest.TestCase):
     def setUp(self):
         self.tmp = tempfile.TemporaryDirectory()
-        self.path = Path(self.tmp.name) / "ledger.sqlite3"
-        self.ledger = L.Ledger(self.path, SPEC, init=True)
+        self.schema = pg.new_schema()
+        self.logs = []
+        self.ledger = open_ledger_on(self.schema, init=True, log=self.logs.append)
 
     def tearDown(self):
         self.ledger.close()
         self.tmp.cleanup()
 
-    def reopen(self):
+    def reopen(self, **kw):
         self.ledger.close()
-        self.ledger = L.Ledger(self.path, SPEC)
+        self.ledger = open_ledger_on(self.schema, log=self.logs.append, **kw)
+
+    def sql(self, statement, params=()):
+        """Run SQL on the case's schema as the test's own connection (`{t}` is the events table)."""
+        with pg.admin() as conn:
+            cur = conn.execute(statement.format(t=f'"{self.schema}".events', s=f'"{self.schema}"'), params)
+            return cur.fetchall() if cur.description else None
 
     def store(self, *events, chain=False):
         status, results = self.ledger.submit(list(events), chain)
@@ -138,19 +160,41 @@ class Fixtures(unittest.TestCase):
         self.assertEqual(sorted(sort["input"]), sort["sorted"])
 
 
+# The catalogue as the start's probe P6 read it (koine/0.3/A05/T05 start record, a05-t05-probes.tsv; the
+# probe's own queries below): 9 columns, the constraints, no sequence the table owns.
+P6 = """seq bigint - NO - NO
+id text C NO - NO
+prev text C NO - NO
+hash text C NO - NO
+expect bigint - NO - NO
+mode text C NO - NO
+type text C NO - NO
+subject text C NO - NO
+body text C NO - NO
+events_id_key u UNIQUE (id)
+events_pkey p PRIMARY KEY (seq)
+events_seq_check c CHECK ((seq >= 1))
+sequences owned by the table 0"""
+
+
 class StoreTests(LedgerCase):
-    def test_wal_full_and_table(self):  # rows 31, 32, 34
-        p = self.ledger.pragmas()
-        self.assertEqual(p["journal_mode"], "wal")
-        self.assertEqual(p["synchronous"], 2)
-        self.assertEqual(p["columns"], ["seq", "id", "prev", "hash", "expect", "mode", "type", "subject", "body"])
-        self.assertEqual(len(p["unique"]), 1)
-        conn = sqlite3.connect(self.path)
-        try:
-            idx = p["unique"][0]
-            self.assertEqual([r[2] for r in conn.execute(f"PRAGMA index_info({idx})")], ["id"])
-        finally:
-            conn.close()
+    def test_table_shape(self):  # rows 31, 34; design 1, 5
+        lines = [" ".join(str(v) for v in r) for r in self.sql(
+            "SELECT column_name, data_type, coalesce(collation_name,'-'), is_nullable, coalesce(column_default,'-'), is_identity "
+            "FROM information_schema.columns WHERE table_schema=%s AND table_name='events' ORDER BY ordinal_position", (self.schema,))]
+        lines += [" ".join(r) for r in self.sql("SELECT conname::text, contype::text, pg_get_constraintdef(oid) FROM pg_constraint "
+                                                 "WHERE conrelid=%s::regclass ORDER BY conname", (f'"{self.schema}".events',))]
+        owned = self.sql("SELECT count(*) FROM pg_depend d JOIN pg_class c ON c.oid=d.objid AND c.relkind='S' "
+                         "WHERE d.refobjid=%s::regclass", (f'"{self.schema}".events',))[0][0]
+        self.assertEqual("\n".join([*lines, f"sequences owned by the table {owned}"]), P6)
+        self.assertEqual(self.sql("SELECT pg_encoding_to_char(encoding) FROM pg_database WHERE datname=current_database()"), [("UTF8",)])
+        # a table of another shape is refused at start
+        self.ledger.close()
+        self.sql("ALTER TABLE {t} ADD COLUMN extra text")
+        with self.assertRaisesRegex(L.LedgerError, "another shape"):
+            open_ledger_on(self.schema)
+        self.sql("ALTER TABLE {t} DROP COLUMN extra")
+        self.ledger = open_ledger_on(self.schema)
 
     def test_rebuild_of_the_fixture_chain_matches_each_step(self):  # rows 37, 44, 89
         steps = load("projection.json")["steps"]
@@ -166,7 +210,7 @@ class StoreTests(LedgerCase):
         r = self.store(ev("batch.open", TASK, {"batch": 1, "criteria": ["D1"]}),
                        ev("batch.phase", TASK, {"batch": 1, "phase": "implementing"}, expect=1))
         self.assertEqual([x["seq"] for x in r], [1, 2])
-        rows = sqlite3.connect(self.path).execute("SELECT seq, prev, hash, body FROM events ORDER BY seq").fetchall()
+        rows = pg.rows(self.schema, "seq, prev, hash, body")
         self.assertEqual(rows[0][1], SPEC.zero_hash)
         self.assertEqual(rows[1][1], rows[0][2])
         for seq, prev, hash_, body in rows:
@@ -178,18 +222,16 @@ class StoreTests(LedgerCase):
     def test_writer_sends_chain_keys(self):  # row 1
         self.refused({**ev("task.resume", TASK, {"basis": "x"}), "seq": 1}, 400)
 
-    def test_broken_chain_stops_the_server(self):  # row 1
+    def test_broken_chain_stops_the_server(self):  # row 1; design 5
         self.store(ev("task.resume", TASK, {"basis": "x"}), ev("task.resume", TASK, {"basis": "y"}, expect=1))
         self.ledger.close()
-        conn = sqlite3.connect(self.path)
-        body = json.loads(conn.execute("SELECT body FROM events WHERE seq = 1").fetchone()[0])
+        body = json.loads(self.sql("SELECT body FROM {t} WHERE seq = 1")[0][0])
         body["payload"]["basis"] = "z"
-        conn.execute("UPDATE events SET body = ? WHERE seq = 1", (L.jcs(body),))
-        conn.commit()
-        conn.close()
+        self.sql("UPDATE {t} SET body = %s WHERE seq = 1", (L.jcs(body),))
         with self.assertRaisesRegex(L.LedgerError, r"seq 1: the chain breaks \(hash\)"):
-            L.Ledger(self.path, SPEC)
-        self.ledger = L.Ledger(Path(self.tmp.name) / "other.sqlite3", SPEC, init=True)
+            open_ledger_on(self.schema)
+        self.schema = pg.new_schema()
+        self.ledger = open_ledger_on(self.schema, init=True)
 
     def test_idempotent_id(self):  # rows 2, 45
         e = ev("task.resume", TASK, {"basis": "x"})
@@ -276,7 +318,7 @@ class StoreTests(LedgerCase):
             t.join()
         self.assertEqual(errors, [])
         self.assertEqual(seen, {self.ledger.writer_ident})
-        seqs = [r[0] for r in sqlite3.connect(self.path).execute("SELECT seq FROM events ORDER BY seq")]
+        seqs = [r[0] for r in pg.rows(self.schema, "seq")]
         self.assertEqual(seqs, list(range(1, 81)))
         before = self.ledger.projection_text()
         self.reopen()
@@ -294,12 +336,12 @@ class Robustness(LedgerCase):
         self.assertEqual(self.ledger.projection_text(), random["final"])
         self.assertEqual(self.ledger.head()["seq"], random["count"])
 
-    def opens_within(self, path, seconds=30):
+    def opens_within(self, schema, seconds=30):
         box = {}
 
         def opener():
             try:
-                L.Ledger(path, SPEC)
+                open_ledger_on(schema).close()
                 box["r"] = "opened"
             except L.LedgerError as e:
                 box["r"] = e
@@ -310,27 +352,89 @@ class Robustness(LedgerCase):
         self.assertIn("r", box, "the ledger hung at start")
         return box["r"]
 
-    def test_start_refuses_a_stored_event_of_another_form(self):  # row 1 (M1)
+    def test_start_refuses_a_stored_event_of_another_form(self):  # row 1 (M1); design 5
         self.ledger.close()
         for name, payload, body in (("payload a list", [1], None), ("body a list", None, "[]")):
             with self.subTest(name):
-                path = Path(self.tmp.name) / f"{name.replace(' ', '-')}.sqlite3"
-                L.Ledger(path, SPEC, init=True).close()
-                conn = sqlite3.connect(path)
+                schema = pg.new_schema()
+                open_ledger_on(schema, init=True).close()
                 if body is None:
                     e = {**ev("batch.open", TASK, {"batch": 1, "criteria": []}), "payload": payload, "seq": 1, "prev": "0" * 64}
                     e["hash"] = L.event_hash(e)
                     text, h = L.jcs(e), e["hash"]
                 else:
                     text, h = body, "0" * 64
-                conn.execute("INSERT INTO events VALUES (1, 'stored-0001', ?, ?, 0, 'ledger', 'batch.open', 's', ?)",
-                             ("0" * 64, h, text))
-                conn.commit()
-                conn.close()
-                got = self.opens_within(path)
+                with pg.admin() as conn:
+                    conn.execute(f'INSERT INTO "{schema}".events VALUES (1, %s, %s, %s, 0, %s, %s, %s, %s)',
+                                 (e["id"] if body is None else "stored-0001", "0" * 64, h, "ledger", "batch.open", TASK, text))
+                got = self.opens_within(schema)
                 self.assertIsInstance(got, L.LedgerError)
                 self.assertIn("seq 1", str(got))
-        self.ledger = L.Ledger(self.path, SPEC)
+        self.ledger = open_ledger_on(self.schema)
+
+    def stored_pair(self):
+        """Two events stored; the ledger closed."""
+        self.store(ev("task.resume", TASK, {"basis": "x"}), ev("task.resume", TASK, {"basis": "y"}, expect=1))
+        self.ledger.close()
+
+    def test_start_refuses_a_body_not_in_jcs(self):  # design 3, 5
+        self.stored_pair()
+        self.sql("UPDATE {t} SET body = replace(body, '\"basis\":', '\"basis\": ') WHERE seq = 2")
+        got = self.opens_within(self.schema)
+        self.assertIsInstance(got, L.LedgerError)
+        self.assertRegex(str(got), "at seq 2: the stored body is not in its JCS form")
+        self.schema = pg.new_schema()
+        self.ledger = open_ledger_on(self.schema, init=True)
+
+    def test_start_refuses_a_column_that_differs_from_the_body(self):  # design 5 (each column as the body's field)
+        self.stored_pair()
+        for column, value in (("subject", "koine/0.3/A05/T09"), ("expect", 7), ("mode", "shadow"), ("id", "other-id-0001")):
+            with self.subTest(column):
+                old = self.sql(f"SELECT {column} FROM {{t}} WHERE seq = 2")[0][0]
+                self.sql(f"UPDATE {{t}} SET {column} = %s WHERE seq = 2", (value,))
+                got = self.opens_within(self.schema)
+                self.assertIsInstance(got, L.LedgerError)
+                self.assertRegex(str(got), f"at seq 2: the column {column} differs from the body")
+                self.sql(f"UPDATE {{t}} SET {column} = %s WHERE seq = 2", (old,))
+        self.ledger = open_ledger_on(self.schema)
+        self.assertEqual(self.ledger.head()["seq"], 2)
+
+    def test_bodies_read_back_byte_for_byte(self):  # design 3 (probes P2, P2b): through the driver, as str
+        sets = {
+            "events.json": load("events.json"),
+            "random.json": load("random.json")["events"],
+            "projection-edge.json": load("projection-edge.json")["events"],
+        }
+        texts = []
+        for name, events in sets.items():
+            for e in events:
+                try:
+                    texts.append((name, L.jcs(e)))
+                except L.JcsError:
+                    pass  # outside JCS: the form check refuses it before storage
+        edges = {"nul": "a\u0000b", "ctl": "\u0001\u001f\u007f", "crlf": "x\r\ny", "bmp_end": "\uffff\ufffe",
+                 "astral": "\U0010ffff\U0001f600", "nfc": "\u00e9", "nfd": "e\u0301", "cjk": "\u53f0\u8d26\u3000\u306e",
+                 "quote_bs": "\"\\/", "bidi": "\u202e\u200d", "bom": "\ufeffz"}
+        texts += [("edge " + k, L.jcs({"k": v, "n": [1, -9007199254740991]})) for k, v in edges.items()]
+        counts = {n: sum(1 for m, _ in texts if m == n) for n in sets}
+        self.assertEqual(counts, {"events.json": 76, "random.json": 400, "projection-edge.json": 42})
+        self.assertEqual(len(texts), 529)
+        self.sql('CREATE TABLE {s}.bodies (k bigint PRIMARY KEY, body text COLLATE "C" NOT NULL)')
+        with pg.admin() as conn:
+            with conn.cursor() as cur:
+                cur.executemany(f'INSERT INTO "{self.schema}".bodies VALUES (%s, %s)', [(i, t) for i, (_, t) in enumerate(texts)])
+            back = conn.execute(f'SELECT body FROM "{self.schema}".bodies ORDER BY k').fetchall()
+            nfc_nfd = conn.execute(f'SELECT a.body = b.body FROM "{self.schema}".bodies a, "{self.schema}".bodies b '
+                                   "WHERE a.k = %s AND b.k = %s", (len(texts) - 6, len(texts) - 5)).fetchone()[0]
+        for (name, text), (got,) in zip(texts, back):
+            self.assertIsInstance(got, str)
+            self.assertEqual(got.encode("utf-8"), text.encode("utf-8"), name)
+        self.assertFalse(nfc_nfd)  # no normalization: NFC and NFD of one letter stay unequal
+        # and through the ledger itself: the fixture chain stored and read back by the long poll
+        for e in load("events.json"):
+            self.store(e, chain=True)
+        got = self.ledger.wait(0, 0)["events"]
+        self.assertEqual([L.jcs(x) for x in got], [L.jcs(x) for x in load("events.json")])
 
     def test_a_projection_that_fails_after_the_write_marks_the_ledger_broken(self):  # row 37 (M1)
         real = L.apply_event
@@ -375,13 +479,26 @@ class Robustness(LedgerCase):
         self.assertEqual([r.get("skipped") for r in results], [None, True, True])
         self.assertEqual(self.ledger.head()["seq"], 0)
 
-    def test_missing_file_needs_init(self):  # row 31 (L7)
-        with self.assertRaisesRegex(L.LedgerError, "--ledger-init"):
-            L.Ledger(Path(self.tmp.name) / "absent.sqlite3", SPEC)
+    def test_missing_schema_needs_init(self):  # row 31 (L7); design 4
+        schema = pg.new_schema()
+        with self.assertRaisesRegex(L.LedgerError, f"has no schema {schema}; pass --ledger-init"):
+            open_ledger_on(schema)
+        self.assertEqual(self.sql("SELECT count(*) FROM pg_namespace WHERE nspname = %s", (schema,)), [(0,)])
+        open_ledger_on(schema, init=True).close()
+        open_ledger_on(schema).close()  # created once, it opens without the flag
 
-    def test_journal_mode_must_be_wal(self):  # row 31 (L3)
-        with self.assertRaisesRegex(L.LedgerError, "cannot use WAL"):
-            L.Ledger(":memory:", SPEC, init=True)
+    def test_refuses_a_database_not_in_utf8(self):  # row 31 (L3); design 2
+        name = pg.new_schema()
+        with pg.admin() as conn:
+            conn.execute(f"CREATE DATABASE {name} ENCODING 'SQL_ASCII' TEMPLATE template0")
+        try:
+            with self.assertRaisesRegex(L.LedgerError, "is not in UTF8 \\(database SQL_ASCII, server SQL_ASCII, client UTF8\\)"):
+                open_ledger_on("ledger", config=pg.CONFIG.with_params(dbname=name), init=True)
+            with pg.admin(pg.CONFIG.with_params(dbname=name)) as conn:  # nothing was created
+                self.assertIsNone(conn.execute("SELECT to_regnamespace('ledger')").fetchone()[0])
+        finally:
+            with pg.admin() as conn:
+                conn.execute(f"DROP DATABASE {name} WITH (FORCE)")
 
     def test_three_states_of_criteria(self):  # row 37 (L8)
         # D3 is rejected and then confirmed by a later record: it leaves the rejected state (V5)
@@ -486,20 +603,22 @@ class Robustness(LedgerCase):
                     "2026-12-05T12:00:00+00:00", "2026-12-05", 20261205, None):
             self.assertEqual(L.la_day(bad), "")
 
-    def test_a_file_without_the_events_table_needs_init(self):  # row 31 (V4)
-        for name, prep in (("empty file", lambda p: p.write_bytes(b"")),
-                           ("database without the table", lambda p: sqlite3.connect(p).execute("CREATE TABLE other (x)").connection.commit())):
-            with self.subTest(name):
-                path = Path(self.tmp.name) / f"{name.replace(' ', '-')}.sqlite3"
-                prep(path)
-                with self.assertRaisesRegex(L.LedgerError, "no events table; pass --ledger-init"):
-                    L.Ledger(path, SPEC)
-                L.Ledger(path, SPEC, init=True).close()
-                L.Ledger(path, SPEC).close()  # created once, it opens without the flag
+    def test_a_schema_without_the_events_table_needs_init(self):  # row 31 (V4); design 4
+        schema = pg.new_schema()
+        self.sql(f'CREATE SCHEMA "{schema}"; CREATE TABLE "{schema}".other (x int)')
+        with self.assertRaisesRegex(L.LedgerError, "holds no events table; pass --ledger-init"):
+            open_ledger_on(schema)
+        open_ledger_on(schema, init=True).close()
+        open_ledger_on(schema).close()  # created once, it opens without the flag
 
-    def test_a_full_store_answers_507_and_stays_usable(self):  # row 38 (V2), through the real store
-        pages = self.ledger._call(lambda conn: conn.execute("PRAGMA page_count").fetchone()[0])
-        self.ledger._call(lambda conn: conn.execute(f"PRAGMA max_page_count={pages + 2}").fetchone())
+    def test_a_full_store_answers_507_and_stays_usable(self):  # row 38 (V2), through the real write path; design 12
+        full = [True]
+
+        def disk_full(conn, seq):  # the store refuses the INSERT as a full disk would (53100)
+            if full[0]:
+                raise PSYCOPG.errors.DiskFull("simulated: could not extend file")
+
+        self.ledger.faults["insert"] = disk_full
         tmp = Path(self.tmp.name)
         (tmp / "site").mkdir()
         (tmp / "site" / "index.html").write_text("<!doctype html><title>a</title>")
@@ -509,28 +628,24 @@ class Robustness(LedgerCase):
         for srv in (page_srv, upload):
             threading.Thread(target=srv.serve_forever, daemon=True).start()
         try:
-            answers = []
-            for i in range(40):
-                body = json.dumps({"events": [ev("task.resume", TASK, {"basis": "台" * 1500}, expect=self.ledger.head()["seq"])]}).encode()
-                c = http.client.HTTPConnection("127.0.0.1", upload.server_port, timeout=60)
-                try:
-                    c.request("POST", "/api/ledger/events", body, {"Content-Length": str(len(body)), "Authorization": f"Bearer {LEDGER_TOKEN}"})
-                    r = c.getresponse()
-                    answers.append((r.status, json.loads(r.read())))
-                finally:
-                    c.close()
-                if r.status != 200:
-                    break
-            status, answer = answers[-1]
-            self.assertEqual(status, 507, answers)
+            body = json.dumps({"events": [ev("task.resume", TASK, {"basis": "台" * 1500})]}).encode()
+            c = http.client.HTTPConnection("127.0.0.1", upload.server_port, timeout=60)
+            try:
+                c.request("POST", "/api/ledger/events", body, {"Content-Length": str(len(body)), "Authorization": f"Bearer {LEDGER_TOKEN}"})
+                r = c.getresponse()
+                status, answer = r.status, json.loads(r.read())
+            finally:
+                c.close()
+            self.assertEqual(status, 507, answer)
             self.assertIn("disk is full", answer["error"])
+            self.assertNotIn("simulated", answer["error"])
             self.assertIsNone(self.ledger._broken)
-            head = self.ledger.head()["seq"]
-            self.assertEqual(head, len(answers) - 1)
-            self.assertEqual(json.loads(self.ledger.projection_text())["seq"], head)
-            self.ledger._call(lambda conn: conn.execute("PRAGMA max_page_count=1073741823").fetchone())
-            self.store(ev("task.resume", TASK, {"basis": "small"}, expect=head))
-            self.assertTrue(any("store error" in line for line in logs))
+            self.assertEqual(self.ledger.head()["seq"], 0)
+            self.assertEqual(pg.rows(self.schema, "seq"), [])
+            full[0] = False
+            self.store(ev("task.resume", TASK, {"basis": "small"}))
+            self.assertEqual(json.loads(self.ledger.projection_text())["seq"], 1)
+            self.assertTrue(any("store error DiskFull" in line for line in logs))
         finally:
             for srv in (page_srv, upload):
                 srv.shutdown()
@@ -709,14 +824,519 @@ class Numbers(LedgerCase):
         self.assertEqual([(s["from"], s["to"]) for s in segs], [(205, 214), (215, 224)])
 
 
+def chained(n, start=None):
+    """`n` events of one subject chained after `start` (a (seq, hash) head whose events are all of that subject;
+    default the empty ledger), as a rebuild posts them."""
+    seq, prev = start or (0, SPEC.zero_hash)
+    out = []
+    for i in range(n):
+        e = {**ev("task.resume", TASK, {"basis": f"r{i}"}, expect=seq), "seq": seq + 1, "prev": prev}
+        e["hash"] = L.event_hash(e)
+        out.append(e)
+        seq, prev = e["seq"], e["hash"]
+    return out
+
+
+class Connections(LedgerCase):
+    """The single writer, transactions, unknown outcomes and the connections (design 7–19)."""
+
+    def until(self, f, seconds=20):
+        """f() until it returns a true value (then that value), at most `seconds`."""
+        end = time.monotonic() + seconds
+        while True:
+            got = f()
+            if got or time.monotonic() > end:
+                return got
+            time.sleep(0.1)
+
+    def test_a_second_server_cannot_write(self):  # design 7
+        with self.assertRaisesRegex(L.LedgerError, "another server holds the lock"):
+            open_ledger_on(self.schema)
+        other = open_ledger_on(pg.new_schema(), init=True)  # another schema: another lock
+        other.close()
+        key = self.sql("SELECT hashtextextended(%s, 1802463598)", (self.schema,))[0][0]
+        held = self.sql("SELECT a.application_name FROM pg_locks l JOIN pg_stat_activity a ON a.pid = l.pid "
+                        "WHERE l.locktype = 'advisory' AND l.objsubid = 1 AND ((l.classid::bigint << 32) | l.objid::bigint) = %s", (key,))
+        self.assertEqual(held, [("atlas-ledger-write",)])
+
+    def test_the_lock_goes_with_the_session(self):  # design 7
+        pid = self.ledger._call(lambda conn: conn.info.backend_pid)
+        self.assertTrue(pg.terminate(pid))
+        second = self.until(lambda: self._try_open(), 10)
+        self.assertIsInstance(second, L.Ledger)
+        try:
+            # the first cannot write any more: its connection is gone and the lock is the second's
+            with self.assertRaises(PSYCOPG.OperationalError):
+                self.ledger.submit([ev("task.resume", TASK, {"basis": "x"})])
+            with self.assertRaises(L.Unavailable):
+                self.ledger.submit([ev("task.resume", TASK, {"basis": "x"})])
+            self.assertEqual(second.submit([ev("task.resume", TASK, {"basis": "y"})])[0], 200)
+        finally:
+            second.close()
+
+    def _try_open(self):
+        try:
+            return open_ledger_on(self.schema)
+        except L.LedgerError:
+            return None
+
+    def test_a_rebuild_request_is_one_transaction(self):  # design 9; DD-216
+        events = chained(3)
+        events[2] = {**events[2], "prev": "1" * 64}
+        events[2]["hash"] = L.event_hash(events[2])
+        status, results = self.ledger.submit(events, chain=True)
+        self.assertEqual(status, 409)
+        self.assertEqual([r["status"] for r in results], [409, 409, 409])
+        self.assertEqual([r.get("rolledBack") for r in results], [True, True, None])
+        for r in results[:2]:
+            self.assertNotIn("seq", r)
+            self.assertRegex(r["error"], r"^rolled back: the request's event 2 \(seq 3\) was refused: the chain breaks")
+        self.assertIn("chain breaks", results[2]["error"])
+        self.assertEqual(pg.rows(self.schema, "seq"), [])
+        self.assertEqual(self.ledger.head(), {"seq": 0, "hash": SPEC.zero_hash})
+        self.assertEqual(self.ledger.projection_text(), L.jcs(L.empty_projection()))
+        # the same request without the broken link: all three, in one transaction
+        good = chained(3)
+        status, results = self.ledger.submit(good, chain=True)
+        self.assertEqual((status, [r["status"] for r in results]), (200, [201, 201, 201]))
+        self.assertEqual([r[0] for r in pg.rows(self.schema, "seq")], [1, 2, 3])
+        # a refusal after stored events keeps them: only the request's own events go
+        more = chained(2, (3, good[2]["hash"]))
+        more[1] = {**more[1], "seq": 9}
+        status, _ = self.ledger.submit(more, chain=True)
+        self.assertEqual(status, 409)
+        self.assertEqual(self.ledger.head()["seq"], 3)
+        self.assertEqual(self.ledger.projection_text(), L.jcs(L.replay(SPEC, good)))
+
+    def test_a_rebuild_cut_midway_leaves_nothing(self):  # design 9
+        inserts = []
+
+        def cut(conn, seq):
+            inserts.append(seq)
+            if len(inserts) == 2:
+                self.assertTrue(pg.terminate(conn.info.backend_pid))
+
+        self.ledger.faults["insert"] = cut
+        events = chained(3)
+        with self.assertRaises(PSYCOPG.OperationalError):
+            self.ledger.submit(events, chain=True)
+        self.assertEqual(inserts, [1, 2])
+        self.assertEqual(pg.rows(self.schema, "seq"), [])
+        self.assertEqual(self.ledger.head()["seq"], 0)
+        self.assertFalse(self.ledger.connected)
+        del self.ledger.faults["insert"]
+        status, results = self.ledger.submit(events, chain=True)  # reconnects, reloads, and the same request is written
+        self.assertEqual((status, [r["status"] for r in results]), (200, [201, 201, 201]))
+        self.assertEqual([r[0] for r in pg.rows(self.schema, "seq")], [1, 2, 3])
+        self.assertEqual(self.ledger.projection_text(), L.jcs(L.replay(SPEC, events)))
+
+    def test_a_rebuild_that_fails_otherwise_leaves_nothing(self):  # design 9 (an error neither a refusal nor the store's)
+        def bug(conn, seq):  # as a bug in the server's own code after the second INSERT
+            if seq == 2:
+                raise RuntimeError("simulated")
+
+        self.ledger.faults["insert"] = bug
+        with self.assertRaises(RuntimeError):
+            self.ledger.submit(chained(3), chain=True)
+        del self.ledger.faults["insert"]
+        self.assertEqual(self.ledger._call(lambda conn: int(conn.info.transaction_status)), 0)  # no transaction left open
+        self.assertEqual(pg.rows(self.schema, "seq"), [])
+        self.assertEqual(self.ledger.head(), {"seq": 0, "hash": SPEC.zero_hash})
+        self.assertEqual(self.ledger.projection_text(), L.jcs(L.empty_projection()))
+        self.store(ev("task.resume", TASK, {"basis": "after"}))  # the next write is seq 1, in a transaction of its own
+        self.assertEqual([r[0] for r in pg.rows(self.schema, "seq")], [1])
+
+    def test_a_rebuild_whose_reload_fails_the_checks_breaks_the_ledger(self):  # design 9, 11
+        good = chained(3)
+        self.store(good[0], chain=True)
+        body = json.loads(self.sql("SELECT body FROM {t} WHERE seq = 1")[0][0])
+        body["payload"]["basis"] = "changed"  # the store no longer reads back as this ledger
+        self.sql("UPDATE {t} SET body = %s WHERE seq = 1", (L.jcs(body),))
+        request = [good[1], {**good[2], "prev": "1" * 64}]  # the second is refused after the first moved the head
+        request[1]["hash"] = L.event_hash(request[1])
+        status, results = self.ledger.submit(request, chain=True)
+        self.assertEqual((status, [r.get("rolledBack") for r in results]), (409, [True, None]))
+        self.assertEqual(self.ledger.head(), {"seq": 1, "hash": good[0]["hash"]})  # the head before the request
+        self.assertFalse(self.ledger.connected)
+        self.assertEqual([r[0] for r in pg.rows(self.schema, "seq")], [1])
+        for call in (lambda: self.ledger.submit([ev("task.resume", TASK, {"basis": "x"}, expect=1)]),
+                     lambda: self.ledger.quote("DD", "ledger"), self.ledger.state, lambda: self.ledger.wait(0, 0)):
+            with self.assertRaises(L.Refused) as c:
+                call()
+            self.assertEqual(c.exception.status, 503)
+            self.assertRegex(str(c.exception), r"broken: .* at seq 1: the chain breaks \(hash\)")
+        self.assertIn("ledger store error LedgerError; the connection is dropped", self.logs)
+
+    def waiting_for_a_standby(self):
+        self.ledger.close()  # each commit waits for a standby that is never there; commit_wait cancels it
+        self.ledger = open_ledger_on(self.schema, config=pg.CONFIG.with_params(options="-c synchronous_commit=on"),
+                                     commit_wait=1, log=self.logs.append)
+
+    def broken_everywhere(self, why):
+        for call in (lambda: self.ledger.submit([ev("task.resume", TASK, {"basis": "z"}, expect=1)]),
+                     self.ledger.state, lambda: self.ledger.wait(0, 0)):
+            with self.assertRaises(L.Refused) as c:
+                call()
+            self.assertEqual(c.exception.status, 503)
+            self.assertRegex(str(c.exception), why)
+
+    def test_an_unconfirmed_commit_read_back_that_fails_the_checks_breaks_the_ledger(self):  # design 5, 10
+        self.waiting_for_a_standby()
+        t = '"%s".events' % self.schema
+        self.ledger.faults["commit"] = lambda conn, seq: conn.execute(f"UPDATE {t} SET body = body || ' ' WHERE seq = %s", (seq,))
+        status, results = self.ledger.submit([ev("task.resume", TASK, {"basis": "x"})])
+        del self.ledger.faults["commit"]
+        self.assertEqual((status, results[0]["status"]), (503, 503), results)
+        self.broken_everywhere(r"broken: .* at seq 1: the stored body is not in its JCS form")
+
+    def test_an_unconfirmed_rebuild_read_back_that_fails_the_checks_breaks_the_ledger(self):  # design 5, 9, 10
+        good = chained(2)
+        self.store(good[0], chain=True)
+        self.waiting_for_a_standby()
+        body = json.loads(self.sql("SELECT body FROM {t} WHERE seq = 1")[0][0])
+        body["payload"]["basis"] = "changed"  # the store no longer reads back as this ledger
+        self.sql("UPDATE {t} SET body = %s WHERE seq = 1", (L.jcs(body),))
+        with self.assertRaises(L.Refused) as c:
+            self.ledger.submit([good[1]], chain=True)
+        self.assertEqual(c.exception.status, 503)
+        self.broken_everywhere(r"broken: .* at seq 1: the chain breaks \(hash\)")
+
+    def test_a_commit_waiting_for_a_standby_is_read_back(self):  # design 10 (probe P4)
+        self.ledger.close()  # the table is made; the connection string now asks each commit to wait for the standby
+        self.ledger = open_ledger_on(self.schema, config=pg.CONFIG.with_params(options="-c synchronous_commit=on"),
+                                     commit_wait=1, log=self.logs.append)
+        e = ev("task.resume", TASK, {"basis": "x"})
+        t = time.monotonic()
+        status, results = self.ledger.submit([e])
+        self.assertGreaterEqual(time.monotonic() - t, 1)
+        self.assertEqual((status, results[0]["status"], results[0]["seq"]), (200, 201, 1))
+        self.assertEqual(pg.rows(self.schema, "seq, id"), [(1, e["id"])])
+        self.assertIn("ledger commit unconfirmed seq 1: found in the store", self.logs)
+        self.assertEqual(self.ledger.head()["seq"], 1)
+        status, results = self.ledger.submit([e])  # the same id again: a duplicate, never a second row
+        self.assertEqual((status, results[0]["status"], results[0].get("duplicate")), (200, 200, True))
+        self.assertEqual(len(pg.rows(self.schema, "seq")), 1)
+
+    def test_a_commit_cut_by_the_network_is_read_back(self):  # design 10
+        relay = pg.Relay()
+        try:
+            self.ledger.close()
+            self.ledger = open_ledger_on(self.schema, config=relay.config(), log=self.logs.append)
+            self.ledger.faults["commit"] = lambda conn, seq: relay.drop_next_answer()
+            e = ev("task.resume", TASK, {"basis": "x"})
+            status, results = self.ledger.submit([e])
+            self.assertEqual((status, results[0]["status"], results[0]["seq"]), (200, 201, 1))
+            self.assertEqual(pg.rows(self.schema, "seq, id"), [(1, e["id"])])
+            self.assertIn("ledger commit unconfirmed seq 1: found in the store", self.logs)
+            del self.ledger.faults["commit"]
+            self.assertEqual(self.ledger.submit([e])[1][0].get("duplicate"), True)
+            self.assertEqual(self.ledger.submit([ev("task.resume", TASK, {"basis": "y"}, expect=1)])[1][0]["seq"], 2)
+        finally:
+            self.ledger.close()
+            relay.close()
+            self.ledger = open_ledger_on(self.schema)
+
+    def test_a_store_behind_the_memory_breaks_the_ledger(self):  # design 11
+        self.store(ev("task.resume", TASK, {"basis": "x"}), ev("task.resume", TASK, {"basis": "y"}, expect=1))
+        self.sql("DELETE FROM {t} WHERE seq = 2")  # as a failover that lost an answered event
+        pg.terminate(self.ledger._call(lambda conn: conn.info.backend_pid))
+        later = ev("task.resume", TASK, {"basis": "z"}, expect=2)
+        with self.assertRaises(PSYCOPG.OperationalError):  # the connection is gone: 503
+            self.ledger.submit([later])
+        with self.assertRaises(L.Refused) as c:  # reconnected: the store is behind
+            self.ledger.submit([later])
+        self.assertEqual(c.exception.status, 503)
+        self.assertRegex(str(c.exception), "broken: the store's head is seq 1 and this server's seq 2")
+        for call in (lambda: self.ledger.submit([later]), lambda: self.ledger.quote("DD", "ledger"), self.ledger.state,
+                     lambda: self.ledger.wait(0, 0)):
+            with self.assertRaises(L.Refused) as c:
+                call()
+            self.assertEqual(c.exception.status, 503)
+        self.reopen()  # a restart reads the store
+        self.assertEqual(self.ledger.head()["seq"], 1)
+
+    def test_a_store_ahead_of_the_memory_is_read_and_applied(self):  # design 11 (a commit whose answer was lost)
+        events = chained(2)
+        self.store(events[0], chain=True)
+        stored = {**events[1]}
+        with pg.admin() as conn:
+            conn.execute(f'INSERT INTO "{self.schema}".events VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s)',
+                         (2, stored["id"], stored["prev"], stored["hash"], stored["expect"], stored["mode"], stored["type"],
+                          stored["subject"], L.jcs(stored)))
+        pg.terminate(self.ledger._call(lambda conn: conn.info.backend_pid))
+        with self.assertRaises(PSYCOPG.OperationalError):
+            self.ledger.submit([ev("task.resume", TASK, {"basis": "z"})])
+        self.assertEqual(self.ledger.quote("DD", "ledger")["from"], 1)  # reconnected and caught up
+        self.assertEqual(self.ledger.head()["seq"], 2)
+        self.assertEqual(self.ledger.projection_text(), L.jcs(L.replay(SPEC, events)))
+
+    def test_a_read_only_store_is_dropped(self):  # design 12, 15
+        name = pg.new_schema()
+        with pg.admin() as conn:
+            conn.execute(f"CREATE DATABASE {name} ENCODING 'UTF8' TEMPLATE template0")
+        config = pg.CONFIG.with_params(dbname=name)
+        led = open_ledger_on("ledger", config=config, init=True, log=self.logs.append)
+        try:
+            self.assertEqual(led.submit([ev("task.resume", TASK, {"basis": "a"})])[0], 200)
+            with pg.admin() as conn:
+                conn.execute(f"ALTER DATABASE {name} SET default_transaction_read_only = on")
+            led._call(lambda conn: conn.execute("SET default_transaction_read_only = on"))  # a demoted primary
+            with self.assertRaises(PSYCOPG.errors.ReadOnlySqlTransaction):
+                led.submit([ev("task.resume", TASK, {"basis": "b"}, expect=1)])
+            self.assertFalse(led.connected)
+            self.assertIn("ledger store error ReadOnlySqlTransaction; the connection is dropped", self.logs)
+            with self.assertRaises(L.Unavailable):  # target_session_attrs=read-write refuses the session
+                led.submit([ev("task.resume", TASK, {"basis": "b"}, expect=1)])
+            with pg.admin() as conn:
+                conn.execute(f"ALTER DATABASE {name} RESET default_transaction_read_only")
+            self.assertEqual(led.submit([ev("task.resume", TASK, {"basis": "b"}, expect=1)])[0], 200)  # no restart
+            self.assertEqual(led.head()["seq"], 2)
+        finally:
+            led.close()
+            with pg.admin() as conn:
+                conn.execute(f"DROP DATABASE {name} WITH (FORCE)")
+
+    def test_a_long_poll_recovers_after_the_read_connection_drops(self):  # design 14
+        self.store(ev("task.resume", TASK, {"basis": "x"}))
+        self.assertEqual([e["seq"] for e in self.ledger.wait(0, 0)["events"]], [1])
+        pid = self.ledger._rconn.info.backend_pid
+        self.assertTrue(pg.terminate(pid))
+        self.store(ev("task.resume", TASK, {"basis": "y"}, expect=1))
+        self.assertEqual([e["seq"] for e in self.ledger.wait(1, 0)["events"]], [2])
+        self.assertNotEqual(self.ledger._rconn.info.backend_pid, pid)
+        self.assertEqual([e["seq"] for e in self.ledger.wait(0, 0)["events"]], [1, 2])  # one read connection, reused
+
+    def test_connection_settings(self):  # design 15
+        self.store(ev("task.resume", TASK, {"basis": "x"}))
+        self.ledger.wait(0, 0)  # opens the read connection
+        names = ("statement_timeout", "lock_timeout", "idle_in_transaction_session_timeout", "default_transaction_read_only",
+                 "tcp_keepalives_idle", "tcp_keepalives_interval", "tcp_keepalives_count", "tcp_user_timeout", "client_encoding",
+                 "application_name")
+        show = lambda conn: {n: conn.execute(f"SHOW {n}").fetchone()[0] for n in names}  # noqa: E731
+        source = lambda conn: conn.execute("SELECT source FROM pg_settings WHERE name = 'tcp_user_timeout'").fetchone()[0]  # noqa: E731
+        write = self.ledger._call(lambda conn: (show(conn), conn.info.get_parameters(), conn.info.backend_pid, source(conn)))
+        with self.ledger._read_lock:
+            conn = self.ledger._rconn
+            read = (show(conn), conn.info.get_parameters(), conn.info.backend_pid, source(conn))
+        # SHOW tcp_user_timeout goes through its show hook (PostgreSQL's pqcomm.c, show_tcp_user_timeout): the server
+        # socket's value in ms without a unit, and only where the server's platform has TCP_USER_TIMEOUT (Linux:
+        # pg-shared, CI); elsewhere (macOS) always 0. Ask the server which it is, not this process's platform.
+        with pg.admin() as probe:
+            probe.execute("SET tcp_user_timeout = 12345")
+            supported = probe.execute("SHOW tcp_user_timeout").fetchone()[0] == "12345"
+        user_timeout = "60000" if supported else "0"
+        self.assertEqual((write[3], read[3]), ("session", "session"))  # the SET was sent, also where SHOW reads 0
+        common = {"tcp_keepalives_idle": "30", "tcp_keepalives_interval": "10", "tcp_keepalives_count": "3",
+                  "tcp_user_timeout": user_timeout, "client_encoding": "UTF8"}
+        self.assertEqual(write[0], {**common, "statement_timeout": "30s", "lock_timeout": "5s",
+                                    "idle_in_transaction_session_timeout": "1min", "default_transaction_read_only": "off",
+                                    "application_name": "atlas-ledger-write"})
+        self.assertEqual(read[0], {**common, "statement_timeout": "10s", "lock_timeout": "0",
+                                   "idle_in_transaction_session_timeout": "0", "default_transaction_read_only": "on",
+                                   "application_name": "atlas-ledger-read"})
+        for params in (write[1], read[1]):
+            self.assertEqual({k: params.get(k) for k in L.CONNECTION}, L.CONNECTION)
+        apps = dict(self.sql("SELECT pid, application_name FROM pg_stat_activity WHERE pid IN (%s, %s)", (write[2], read[2])))
+        self.assertEqual(apps, {write[2]: "atlas-ledger-write", read[2]: "atlas-ledger-read"})
+        # a connection string cannot change them
+        config = pg.CONFIG.with_params(connect_timeout=99, target_session_attrs="any", keepalives=0)
+        self.assertEqual({k: config.params("x")[k] for k in ("connect_timeout", "target_session_attrs", "keepalives")},
+                         {"connect_timeout": "10", "target_session_attrs": "read-write", "keepalives": "1"})
+
+    def test_conninfo_rules(self):  # design 16
+        d = Path(self.tmp.name)
+        password = d / "password"
+        password.write_text("not-the-test-password-9f3a\n")
+        cases = (("host=127.0.0.1 dbname=a user=b password=x", "holds a password"),
+                 ("host=db.example dbname=a user=b", "sslmode=verify-full"),
+                 ("host=db.example dbname=a user=b sslmode=require sslrootcert=/ca.crt", "sslmode=verify-full"),
+                 ("host=db.example dbname=a user=b sslmode=verify-full", "sslrootcert"),
+                 ("host=localhost hostaddr=192.0.2.1 dbname=a user=b", "sslmode=verify-full"),
+                 ("dbname=a user=b", "sslmode=verify-full"))
+        for i, (text, why) in enumerate(cases):
+            with self.subTest(text):
+                (d / f"c{i}").write_text(text + "\n")
+                with self.assertRaisesRegex(L.LedgerError, why):
+                    L.PgConfig.from_files(d / f"c{i}", password)
+        (d / "ok").write_text("host=pg-shared-primary.databases.svc.cluster.local. port=5432 dbname=atlas user=atlas "
+                              "sslmode=verify-full sslrootcert=/run/secrets/atlas/ledger-pg/ca.crt\n")
+        config = L.PgConfig.from_files(d / "ok", password)
+        self.assertEqual(config.describe(), "host=pg-shared-primary.databases.svc.cluster.local. dbname=atlas user=atlas")
+        (d / "empty").write_text("\n")
+        with self.assertRaisesRegex(L.LedgerError, "is empty"):
+            L.PgConfig.from_files(d / "ok", d / "empty")
+        # the password goes to the driver, never into a log line or an error
+        logs = []
+        down = L.PgConfig.from_files(pg.CONNINFO, password).with_params(port=1, connect_timeout=1)
+        led = open_ledger_on(self.schema, config=down, log=logs.append)  # unreachable: starts, answers 503
+        try:
+            with self.assertRaises(L.Unavailable) as c:
+                led.submit([ev("task.resume", TASK, {"basis": "x"})])
+            self.assertFalse(led.connected)
+        finally:
+            led.close()
+        wrong = L.PgConfig.from_files(pg.CONNINFO, password)  # reachable, the password refused
+        led = open_ledger_on(self.schema, config=wrong, log=logs.append)
+        led.close()
+        text = "\n".join([*logs, str(c.exception), repr(config.params("x")), config.describe()])
+        self.assertTrue(logs)
+        self.assertNotIn("not-the-test-password-9f3a", text)
+
+    def test_pusher_and_a_server_without_ledger_need_no_driver(self):  # design 19
+        deploy = Path(__file__).resolve().parents[1]
+        d = Path(self.tmp.name)
+        (d / "site").mkdir()
+        (d / "site" / "index.html").write_text("<!doctype html><title>a</title>")
+        (d / "token").write_text(TOKEN)
+        code = ("import sys; sys.modules['psycopg'] = None; sys.path.insert(0, sys.argv[1]); import atlas_pusher, atlas_pusher.__main__; "
+                "from atlas_server.__main__ import main; sys.exit(main(sys.argv[2:]))")
+        child = subprocess.Popen([sys.executable, "-I", "-c", code, str(deploy), "serve", "--site", str(d / "site"),
+                                  "--data", str(d / "data"), "--port", "0", "--upload-port", "0", "--token-file", str(d / "token")],
+                                 stderr=subprocess.PIPE, text=True, env={"PATH": os.environ.get("PATH", "/usr/bin:/bin")})
+        try:
+            line = child.stderr.readline()
+            self.assertRegex(line, r"pages on 127\.0\.0\.1:[0-9]+, upload on .*ledger off")
+        finally:
+            child.terminate()
+            child.wait(30)
+            child.stderr.close()
+        importing = subprocess.run([sys.executable, "-I", "-c", "import sys; sys.path.insert(0, sys.argv[1]); "
+                                    "import atlas_pusher, atlas_pusher.__main__, atlas_server.server, atlas_server.ledger; "
+                                    "print('psycopg' in sys.modules)", str(deploy)], capture_output=True, text=True, timeout=60)
+        self.assertEqual(importing.stdout.strip(), "False", importing.stderr)
+
+
+class Usage(unittest.TestCase):
+    def test_usage_error_without_postgresql(self):  # design 20
+        deploy = Path(__file__).resolve().parents[1]
+        r = subprocess.run([sys.executable, "-m", "unittest", "discover", "-s", "tests", "-t", "."], cwd=deploy,
+                           env=pg.env_without_postgresql(), capture_output=True, text=True, timeout=120)
+        self.assertNotEqual(r.returncode, 0)
+        self.assertIn("ATLAS_LEDGER_TEST_PG is not set", r.stderr)
+        self.assertIn("pgtemp.py start --dir", r.stderr)
+        self.assertNotIn("skipped", r.stderr)
+        # a server of another major version, or without the test settings, is a usage error too
+        import pgtemp
+        with self.assertRaisesRegex(pgtemp.UsageError, "not set"):
+            pgtemp.check(env={})
+        self.assertRegex(pgtemp.check(settings=True), r"^17\.")
+
+
+class Unreachable(unittest.TestCase):
+    """design 13: the store cut off through a relay, over HTTP."""
+
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.relay = pg.Relay()
+
+    def tearDown(self):
+        self.s.stop()
+        self.relay.close()
+        self.tmp.cleanup()
+
+    def post(self, value):
+        headers = {}
+        body = json.dumps(value).encode()
+        status, answer = self.s.call(self.s.upload, "POST", "/api/ledger/events", body,
+                                     {"Content-Length": str(len(body)), "Authorization": f"Bearer {LEDGER_TOKEN}"}, headers)
+        return status, answer, headers
+
+    def written(self, e, seconds=20):
+        end = time.monotonic() + seconds
+        while True:
+            status, answer, _ = self.post({"events": [e]})
+            if status == 200 or time.monotonic() > end:
+                return status, answer
+            time.sleep(0.2)
+
+    def test_unreachable_store_answers_503_and_recovers(self):
+        self.s = Servers(self.tmp.name, config=self.relay.config())
+        self.assertEqual(self.post({"events": [ev("task.resume", TASK, {"basis": "x"})]})[0], 200)
+        self.relay.cut()
+        later = ev("task.resume", TASK, {"basis": "y"}, expect=1)
+        for _ in range(2):  # the connection lost, then the reconnection refused
+            status, answer, headers = self.post({"events": [later]})
+            self.assertEqual((status, headers.get("Retry-After")), (503, "5"), answer)
+        for path in ("/api/ledger/state",):
+            self.assertEqual(self.s.call(self.s.pages, "GET", path, headers={"X-authentik-username": "o"})[0], 503)
+        self.assertEqual(self.s.post("/api/ledger/lease", {"prefix": "DD", "mode": "ledger"})[0], 503)
+        self.assertEqual(self.s.get("/api/ledger/wait?after=0&timeout=0")[0], 503)
+        self.assertEqual(self.s.call(self.s.pages, "GET", "/api/status", headers={"X-authentik-username": "o"})[0], 200)  # pages as ever
+        self.relay.resume()
+        status, answer = self.written(later)  # no restart
+        self.assertEqual((status, answer["results"][0]["seq"]), (200, 2), answer)
+        self.assertEqual([e["seq"] for e in self.s.get("/api/ledger/wait?after=0&timeout=0")[1]["events"]], [1, 2])
+
+    def test_a_server_started_while_the_store_is_down(self):
+        self.relay.cut()
+        self.s = Servers(self.tmp.name, config=self.relay.config())
+        self.assertFalse(self.s.ledger.connected)
+        self.assertTrue(any("unreachable at start" in line for line in self.s.logs))
+        status, answer, headers = self.post({"events": [ev("task.resume", TASK, {"basis": "x"})]})
+        self.assertEqual((status, headers.get("Retry-After")), (503, "5"), answer)
+        self.assertEqual(self.s.call(self.s.pages, "GET", "/api/status", headers={"X-authentik-username": "o"})[0], 200)
+        self.relay.resume()
+        status, answer = self.written(ev("task.resume", TASK, {"basis": "x"}))
+        self.assertEqual((status, answer["results"][0]["seq"]), (200, 1), answer)
+
+    def stopped_on_every_path(self, fatal, why):
+        """The server first reached the store, which failed the checks of the start: the ledger stopped (on_fatal
+        once, `fatal` set) and every path answers 503, the long poll included; the pages as ever."""
+        self.assertIsInstance(self.s.ledger.fatal, L.LedgerError)
+        self.assertRegex(str(self.s.ledger.fatal), why)
+        self.assertEqual(fatal, [self.s.ledger.fatal])
+        self.assertTrue(any(line.startswith("ledger stops: ") for line in self.s.logs))
+        self.assertFalse(self.s.ledger.connected)
+        for name, (got, answer) in (
+            ("write", self.post({"events": [ev("task.resume", TASK, {"basis": "y"})]})[:2]),
+            ("lease", self.s.post("/api/ledger/lease", {"prefix": "DD", "mode": "ledger"})),
+            ("wait", self.s.get("/api/ledger/wait?after=0&timeout=0")),
+            ("state", self.s.call(self.s.pages, "GET", "/api/ledger/state", headers={"X-authentik-username": "o"})),
+        ):
+            with self.subTest(name):
+                self.assertEqual(got, 503, answer)
+                self.assertIn("broken", answer["error"])
+        self.assertEqual(self.s.call(self.s.pages, "GET", "/api/status", headers={"X-authentik-username": "o"})[0], 200)
+        self.assertEqual(len(fatal), 1)
+
+    def test_a_store_first_reached_that_fails_the_checks_stops_the_server(self):  # design 13
+        fatal = []
+        self.relay.cut()
+        self.s = Servers(self.tmp.name, config=self.relay.config(), init=False, on_fatal=fatal.append)  # no such schema
+        self.assertFalse(self.s.ledger.connected)
+        self.relay.resume()
+        status, answer, headers = self.post({"events": [ev("task.resume", TASK, {"basis": "x"})]})
+        self.assertEqual((status, headers.get("Retry-After")), (503, None), answer)
+        self.assertIn("pass --ledger-init", answer["error"])
+        self.stopped_on_every_path(fatal, "has no schema t_[0-9a-f]+; pass --ledger-init")
+
+    def test_a_lock_held_when_the_store_is_first_reached_stops_the_server(self):  # design 7, 13
+        fatal = []
+        self.relay.cut()
+        self.s = Servers(self.tmp.name, config=self.relay.config(), on_fatal=fatal.append, lock_wait=0.2)
+        other = open_ledger_on(self.s.ledger.schema, init=True)  # a second server, reaching the store, holds the lock
+        try:
+            self.relay.resume()
+            status, answer, headers = self.post({"events": [ev("task.resume", TASK, {"basis": "x"})]})
+            self.assertEqual((status, headers.get("Retry-After")), (503, None), answer)
+            self.assertIn("another server holds the lock", answer["error"])
+            self.stopped_on_every_path(fatal, "another server holds the lock of .*; stop it first")
+        finally:
+            other.close()
+        # the lock free again, this server still answers 503: it never takes the lock of the one it ran beside
+        self.assertEqual(self.post({"events": [ev("task.resume", TASK, {"basis": "z"})]})[0], 503)
+        self.assertFalse(self.s.ledger.connected)
+
+
 class Servers:
-    def __init__(self, root, ledger=True, wait_hook=None, waiter=None):
+    def __init__(self, root, ledger=True, wait_hook=None, waiter=None, config=pg.CONFIG, init=True, **kw):
         root = Path(root)
         site = root / "site"
         site.mkdir()
         (site / "index.html").write_text("<!doctype html><title>atlas</title>")
-        self.ledger = L.Ledger(root / "ledger.sqlite3", SPEC, init=True, wait_hook=wait_hook, waiter=waiter) if ledger else None
         self.logs = []
+        self.ledger = open_ledger_on(pg.new_schema(), config=config, init=init, wait_hook=wait_hook, waiter=waiter,
+                                     log=self.logs.append, **kw) if ledger else None
         self.pages, self.upload = make_servers(Site(site), Store(root / "volume"), TOKEN, COMMIT, port=0,
                                                upload_port=0, log=self.logs.append, ledger=self.ledger,
                                                ledger_token=LEDGER_TOKEN if ledger else None)
@@ -730,12 +1350,14 @@ class Servers:
         if self.ledger:
             self.ledger.close()
 
-    def call(self, server, method, path, body=None, headers=None):
+    def call(self, server, method, path, body=None, headers=None, answer_headers=None):
         c = http.client.HTTPConnection("127.0.0.1", server.server_port, timeout=60)
         try:
             c.request(method, path, body=body, headers=headers or {})
             r = c.getresponse()
             data = r.read()
+            if answer_headers is not None:
+                answer_headers.update(r.getheaders())
             return r.status, json.loads(data or b"null")
         finally:
             c.close()
@@ -808,18 +1430,26 @@ class Endpoints(unittest.TestCase):
                          port=0, upload_port=0, ledger=self.s.ledger, ledger_token=TOKEN)
         tokens = Path(self.tmp.name)
         (tokens / "same").write_text(TOKEN)
+        quiet = []
         with self.assertRaisesRegex(SystemExit, "differ"):
-            open_ledger(tokens / "x.sqlite3", tokens / "same", FIXTURES / "spec.json", TOKEN)
+            open_ledger(pg.CONNINFO, pg.PASSWORD, tokens / "same", FIXTURES / "spec.json", TOKEN, log=quiet.append)
         with self.assertRaisesRegex(SystemExit, "needs --ledger-token-file"):
-            open_ledger(tokens / "x.sqlite3", None, None, TOKEN)
+            open_ledger(pg.CONNINFO, pg.PASSWORD, None, None, TOKEN, log=quiet.append)
+        with self.assertRaisesRegex(SystemExit, "needs --ledger-pg-password"):
+            open_ledger(pg.CONNINFO, None, tokens / "same", None, TOKEN, log=quiet.append)
+        with self.assertRaisesRegex(SystemExit, "need --ledger-pg"):
+            open_ledger(None, None, None, None, TOKEN, schema="ledger", log=quiet.append)
         (tokens / "other").write_text(LEDGER_TOKEN)
+        schema = pg.new_schema()
         with self.assertRaisesRegex(SystemExit, "--ledger-init"):
-            open_ledger(tokens / "absent.sqlite3", tokens / "other", FIXTURES / "spec.json", TOKEN)
-        led, _ = open_ledger(tokens / "new.sqlite3", tokens / "other", FIXTURES / "spec.json", TOKEN, init=True)
+            open_ledger(pg.CONNINFO, pg.PASSWORD, tokens / "other", FIXTURES / "spec.json", TOKEN, schema=schema, log=quiet.append)
+        led, _ = open_ledger(pg.CONNINFO, pg.PASSWORD, tokens / "other", FIXTURES / "spec.json", TOKEN, init=True, schema=schema,
+                             log=quiet.append)
         led.close()
         with self.assertRaisesRegex(SystemExit, "ledger spec"):
             (tokens / "other").write_text(LEDGER_TOKEN)
-            open_ledger(tokens / "x.sqlite3", tokens / "other", tokens / "missing.json", TOKEN)
+            open_ledger(pg.CONNINFO, pg.PASSWORD, tokens / "other", tokens / "missing.json", TOKEN, schema=schema, log=quiet.append)
+        self.assertTrue(all(pg.PASSWORD.read_text().strip() not in line for line in quiet))
 
     def test_methods(self):  # rows 38–41
         self.assertEqual(self.s.call(self.s.upload, "GET", "/api/ledger/events",
@@ -864,22 +1494,30 @@ class Endpoints(unittest.TestCase):
                 self.assertTrue("error" in answer or answer["results"][0]["status"] == 400, answer)
         self.assertEqual(self.s.ledger.head()["seq"], 0)
 
-    def test_store_errors_answer_json_without_detail(self):  # row 38 (M2)
+    def test_store_errors_answer_json_without_detail(self):  # row 38 (M2); design 12
         real = self.s.ledger.submit
-        for exc, status in ((sqlite3.OperationalError("database or disk is full"), 507),
-                            (sqlite3.OperationalError("database is locked: secret detail"), 503),
-                            (RuntimeError("secret detail"), 500)):
-            with self.subTest(status):
+        for exc, status, after in ((PSYCOPG.errors.DiskFull("secret detail: could not extend file"), 507, None),
+                                   (PSYCOPG.OperationalError("secret detail: server closed the connection"), 503, "5"),
+                                   (PSYCOPG.errors.ReadOnlySqlTransaction("secret detail"), 503, "5"),
+                                   (PSYCOPG.errors.UniqueViolation("secret detail"), 503, "5"),
+                                   (L.Unavailable("the ledger store is not connected"), 503, "5"),
+                                   (RuntimeError("secret detail"), 500, None)):
+            with self.subTest(type(exc).__name__):
                 def boom(*args, exc=exc):
                     raise exc
                 self.s.ledger.submit = boom
+                headers = {}
                 try:
-                    got, answer = self.s.post("/api/ledger/events", {"events": [ev("task.resume", TASK, {"basis": "x"})]})
+                    body = json.dumps({"events": [ev("task.resume", TASK, {"basis": "x"})]}).encode()
+                    got, answer = self.s.call(self.s.upload, "POST", "/api/ledger/events", body,
+                                              {"Content-Length": str(len(body)), "Authorization": f"Bearer {LEDGER_TOKEN}"}, headers)
                 finally:
                     self.s.ledger.submit = real
                 self.assertEqual(got, status)
+                self.assertEqual(headers.get("Retry-After"), after)
                 self.assertNotIn("secret", json.dumps(answer))
         self.assertFalse(any("secret" in line for line in self.s.logs))
+        self.assertTrue(any("store error DiskFull" in line for line in self.s.logs))
 
     def test_a_broken_ledger_answers_503_on_every_path(self):  # rows 38–41 (V1), through HTTP
         real = L.apply_event
@@ -903,7 +1541,7 @@ class Endpoints(unittest.TestCase):
             with self.subTest(name):
                 self.assertEqual(got, 503, answer)
                 self.assertIn("broken", answer["error"])
-        self.assertEqual(self.s.get("/api/ledger/wait?after=0&timeout=0")[0], 200)  # reading the file still works
+        self.assertEqual(self.s.get("/api/ledger/wait?after=0&timeout=0")[0], 200)  # reading the store still works
 
     def test_state(self):  # row 41
         self.s.post("/api/ledger/events", {"events": [ev("batch.open", TASK, {"batch": 1, "criteria": ["D1"]})]})
