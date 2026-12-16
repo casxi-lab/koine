@@ -82,7 +82,10 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { SPEC } from '../../lib/pages.ts';
 const ROOT = fileURLToPath(NEW_URL('‹..›/‹..›/‹..›', import.meta.url));
+const ATLAS = fileURLToPath(NEW_URL('‹..›/‹..›', import.meta.url));
 `);
+  // the reviewer's probe (koine#1308 review 1): the 15 ways that were missed, then its controls; one Python way, from
+  // the working directory with `.parent`, reaches the top level with `.parent.parent` (atlas/deploy's tests run there)
   const cases: [string, string, string[]][] = [
     ['a literal suffix under progress/', `readFileSync(path.join(ROOT, 'progress', 'README.md'), 'utf8');`, ['w']],
     ['a literal suffix elsewhere', `readFileSync(path.join(ROOT, 'docs', 'a.md'), 'utf8');`, []],
@@ -97,6 +100,26 @@ const ROOT = fileURLToPath(NEW_URL('‹..›/‹..›/‹..›', import.meta.url
       code(`spawnSync(process.execPath, ['atlas/scripts/run.ts', '--out', '/x'], { ‹cwd›: '‹..›' });`), []],
     ['a child process at the top level running a script that reads the working directory',
       code(`spawnSync(process.execPath, ['atlas/scripts/cwd.ts'], { ‹cwd›: '‹..›' });`), ['c']],
+    ['missed before: a template of a location other than the top level', code('readFileSync(`${ATLAS}/‹..›/progress/README.md`, "utf8");'), ['w']],
+    ['missed before: a concatenation of a location other than the top level', code("readFileSync(ATLAS + '/‹..›/progress/README.md', 'utf8');"), ['w']],
+    ['missed before: path.join from __dirname', code(`readFileSync(path.join(__dirname, '‹..›/‹..›/‹..›/progress/README.md'), 'utf8');`), ['w']],
+    ['missed before: path.resolve of relative literals, from atlas/', code(`readFileSync(path.resolve('‹..›', 'progress', 'README.md'), 'utf8');`), ['w']],
+    ['missed before: resolve of one relative literal, from atlas/', code(`readFileSync(resolve('‹..›/progress/README.md'), 'utf8');`), ['w']],
+    ['missed before: a ../ literal in backticks', code('readFileSync(`‹..›/progress/README.md`, "utf8");'), ['w']],
+    ['missed before: a child process whose cwd is the top level written inline', code(`execFileSync('git', ['ls-files', 'progress'], { ‹cwd›: join(ATLAS, '‹..›') });`), ['c']],
+    ['missed before: a spread literal array among the arguments', code(`readFileSync(join(ATLAS, ...['‹..›', 'progress', 'README.md']), 'utf8');`), ['w']],
+    ['missed before: a static import from plans/', code(`import page from '‹..›/‹..›/‹..›/plans/koine.md?raw';\nvoid page;`), ['w']],
+    ['missed before: a dynamic import from progress/', code(`await import('‹..›/‹..›/‹..›/progress/data/x.json');`), ['w']],
+    ['missed before: join with a base that does not resolve, then ‹..› and progress', code(`const base = process.env.X ?? ATLAS;\nreadFileSync(join(base, '‹..›', 'progress', 'README.md'), 'utf8');`), ['w']],
+    ['control: join from atlas/ up into progress/', code(`readFileSync(path.join(ATLAS, '‹..›', 'progress', 'README.md'), 'utf8');`), ['w']],
+    ['control: new URL into progress/', code(`readFileSync(NEW_URL('‹..›/‹..›/‹..›/progress/README.md', import.meta.url), 'utf8');`), ['w']],
+    ['control: a template of the top level', 'readFileSync(`${ROOT}/progress/README.md`, "utf8");', ['w']],
+    ['control: a concatenation of the top level', `readFileSync(ROOT + '/plans/x.md', 'utf8');`, ['bare', 'w']],
+    ['control: join from the working directory up into progress/', code(`readFileSync(path.join(process.cwd(), '‹..›', 'progress', 'README.md'), 'utf8');`), ['w']],
+    ['control: a child process of git whose cwd is ‹..›', code(`spawnSync('git', ['ls-files', 'progress'], { ‹cwd›: '‹..›' });`), ['c']],
+    ['control: readdirSync of plans/', code(`readdirSync(path.join(ATLAS, '‹..›', 'plans'));`), ['w']],
+    ['control: a constant ../ literal joined to atlas/', code(`const rel = Math.random() > 2 ? '‹..›/progress' : 'x';\nreadFileSync(path.join(ATLAS, rel, 'README.md'), 'utf8');`), ['w']],
+    ['control: join from atlas/ up into docs/, not the white list', code(`readFileSync(path.join(ATLAS, '‹..›', 'docs', 'a.md'), 'utf8');`), []],
   ];
   for (const [name, body, want] of cases) {
     it(name, () => {
@@ -113,10 +136,25 @@ const ROOT = fileURLToPath(NEW_URL('‹..›/‹..›/‹..›', import.meta.url
     });
   }
 
-  it('a Python test of atlas/deploy at the top level from __file__', () => {
-    const tree = invented({ 'atlas/deploy/tests/test_x.py': 'from pathlib import Path\nROOT = Path(__file__).resolve().parents[3]\n' });
-    expect([...(checkCheckoutReaders(tree, [], [], new Map()).reported.get('atlas/deploy/tests/test_x.py') ?? [])]).toEqual(['n']);
-  });
+  const py: [string, string, string[]][] = [
+    ['a Python test of atlas/deploy at the top level from __file__', 'from pathlib import Path\nROOT = Path(__file__).resolve().parents[3]\n', ['n']],
+    ['missed before: a Python chain from __file__ with / segments', 'from pathlib import Path\nREADME = Path(__file__).resolve().parents[3] / "progress" / "README.md"\nprint(README.read_text())\n', ['n']],
+    ['missed before: os.path.join of os.path.dirname(__file__) and segments', 'import os\nP = os.path.join(os.path.dirname(__file__), "..", "..", "..", "progress")\nprint(os.listdir(P))\n', ['n']],
+    ['missed before: a Python chain from __file__ used without an assignment', 'from pathlib import Path\nprint(open(Path(__file__).parents[3] / "plans" / "x.md").read())\n', ['n']],
+    ['missed before: Path.cwd() with .parent up to the top level', 'from pathlib import Path\nP = Path.cwd().parent.parent / "progress"\nprint(list(P.iterdir()))\n', ['n']],
+    ['Path.cwd().parent is atlas/, where atlas/deploy\'s tests run: atlas/progress is not the white list', 'from pathlib import Path\nP = Path.cwd().parent / "progress"\nprint(list(P.iterdir()))\n', []],
+    ['control: a constant of the top level with / segments', 'from pathlib import Path\nROOT = Path(__file__).resolve().parents[3]\nprint((ROOT / "plans" / "x.md").read_text())\n', ['n']],
+    ['control: a chain from __file__ that stays in atlas/', 'from pathlib import Path\nHERE = Path(__file__).resolve().parent / "fixtures"\nprint(open(HERE / "a.json").read())\n', []],
+  ];
+  for (const [name, source, want] of py) {
+    it(name, () => {
+      const tree = invented({ 'atlas/deploy/tests/test_x.py': source });
+      const r = checkCheckoutReaders(tree, [], [], new Map());
+      expect([...(r.reported.get('atlas/deploy/tests/test_x.py') ?? [])].sort(), JSON.stringify(r.locations)).toEqual(want);
+      expect(r.problems).toHaveLength(want.length ? 1 : 0);
+      expect(checkCheckoutReaders(tree, ['deploy/tests/test_x.py'], [], new Map()).problems).toEqual([]);
+    });
+  }
 
   it('a module anchored at the top level outside the module list is reported', () => {
     const tree = invented({ 'atlas/lib/root.ts': code(`import { fileURLToPath } from 'node:url';\nexport const ROOT = fileURLToPath(NEW_URL('‹..›/‹..›', import.meta.url));\n`) });

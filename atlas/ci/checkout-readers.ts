@@ -3,9 +3,15 @@
 // run by tests/ci/checkout-readers.test.ts on this atlas/ and on checked-in samples:
 //
 // - The test side scans atlas/tests/**/*.ts and atlas/deploy/tests/**/*.py for paths located from the file
-//   (`new URL(…, import.meta.url)`, `import.meta.dirname`, `__file__`, with `resolve(<atlas>, '..')`-like roots and the
-//   template prefixes), from the working directory (`process.cwd()`, `Path.cwd()`, `os.getcwd()` with `..`, a child
-//   process whose `cwd` is `..`), and for `../` literals that leave atlas/. A location under progress/ or plans/, one at
+//   (`new URL(…, import.meta.url)`, `import.meta.dirname`, `__dirname`, `__file__`, with `resolve(<atlas>, '..')`-like
+//   roots, spread literal arrays among the arguments, and a template `${NAME}…` or a concatenation `NAME + '…'` of any
+//   name holding a location), from the working directory (`process.cwd()`, `Path.cwd()`, `os.getcwd()` with `..` or
+//   `.parent`, `resolve('<relative literal>', …)` read from atlas/ where vitest runs, a child process whose `cwd` is
+//   `..` or any expression at the top level), and for `../` literals that leave atlas/: quoted or in backticks, the
+//   literal arguments of a `join`/`resolve` whose base does not resolve (read from atlas/), and import specifiers
+//   (read from the file's directory). A Python path is a chain from `Path(__file__)`, `os.path.dirname(__file__)`,
+//   `Path.cwd()` or a constant holding one, with `.parent`, `.parents[n]`, `/ '<segment>'` and
+//   `os.path.join(<chain>, '<segment>'…)`, wherever it stands in the text. A location under progress/ or plans/, one at
 //   the checkout's top level with a suffix that does not resolve, and one that lists the top level itself are allowed
 //   only in the listed files; locations elsewhere are not limited. A suffix is resolved, in this order, as a literal,
 //   a string constant of the same file, a string constant imported from an atlas/ module, its literal leading segments,
@@ -20,8 +26,11 @@
 //   `<entry> {<key>}` (an object argument with that key), `<entry> never` or `<entry> never if <flag>` (a call holding
 //   the flag reads the checkout); the entry `cli` is a child process or an
 //   npm script running the module, any other entry an export of it. A call asserted to end in the usage error (`toBe(2)`)
-//   reads nothing and is not judged. The flags a call holds are its literal arguments, with a helper's parameter followed
-//   to the helper's callers in the same file, a constant to its value and a helper of the same file to its body.
+//   reads nothing and is not judged: this rests on the convention that a `yes` module checks its usage and ends in the
+//   usage error (2) before it reads a default path, which holds for the listed modules; a new `yes` module must report
+//   its usage errors first and only then read its default paths. The flags a call holds are its literal arguments, with
+//   a helper's parameter followed to the helper's callers in the same file, a constant to its value and a helper of the
+//   same file to its body.
 
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import path from 'node:path';
@@ -183,6 +192,24 @@ function splitTop(s: string): string[] {
   return out;
 }
 
+/** The arguments `args` with each spread of an array literal (`...['..', 'progress']`) put in place of its items. */
+function expandSpreads(args: string[]): string[] {
+  return args.flatMap(a => (/^\.\.\.\s*\[[\s\S]*\]$/.test(a) && closeOf(a, a.indexOf('[')) === a.length - 1 ? splitTop(a.slice(a.indexOf('[') + 1, -1)) : [a]));
+}
+
+/** The expression that starts at `i`: up to the first `,`, `;`, closing bracket or line end outside brackets and strings. */
+function exprAt(t: string, i: number): string {
+  let k = i;
+  while (k < t.length) {
+    const c = t[k];
+    if (c === "'" || c === '"' || c === '`') { k = skipString(t, k); continue; }
+    if (c === '(' || c === '[' || c === '{') { k = closeOf(t, k) + 1; continue; }
+    if (c === ',' || c === ';' || c === ')' || c === ']' || c === '}' || c === '\n') break;
+    k++;
+  }
+  return t.slice(i, k).trim();
+}
+
 /** The value of a string literal without substitutions, else undefined. */
 function literal(tok: string): string | undefined {
   const m = /^(?:'((?:[^'\\]|\\.)*)'|"((?:[^"\\]|\\.)*)"|`([^`$\\]*)`)$/s.exec(tok.trim());
@@ -251,6 +278,8 @@ interface Value {
 /** What one file of TypeScript gives the evaluator: its imports, constants and the locations its names hold. */
 class Context {
   readonly dir: string;
+  /** The working directory a relative path of the file is read from: atlas/ for a test (vitest runs there), else unknown. */
+  readonly cwd: string | undefined;
   readonly imports = new Map<string, { module: string; name: string }>();
   readonly strings = new Map<string, string>();
   readonly arrays = new Map<string, string>();
@@ -259,6 +288,7 @@ class Context {
 
   constructor(readonly src: Source, private readonly tree: Tree) {
     this.dir = path.posix.dirname(src.path);
+    this.cwd = src.path.startsWith('atlas/tests/') ? 'atlas' : undefined;
     const t = src.text;
     for (const m of t.matchAll(/import\s*(?:type\s*)?\{([^}]*)\}\s*from\s*['"]([^'"]+)['"]/g)) {
       if (!m[2].startsWith('.')) continue;
@@ -317,13 +347,13 @@ class Context {
       }
       return undefined;
     }
-    if (/^(?:path\.)?dirname\(\s*fileURLToPath\(\s*import\.meta\.url\s*\)\s*\)$/.test(e) || e === 'import.meta.dirname') return this.dir;
+    if (/^(?:path\.)?dirname\(\s*fileURLToPath\(\s*import\.meta\.url\s*\)\s*\)$/.test(e) || e === 'import.meta.dirname' || e === '__dirname') return this.dir;
     if (e === 'process.cwd()') return 'atlas'; // vitest and the tests run in atlas/
     if (/^[A-Za-z_$][\w$]*$/.test(e) && this.locs.has(e)) return this.locs.get(e);
     m = /^(?:path\.)?(?:posix\.)?(resolve|join|dirname)\(([\s\S]*)\)$/.exec(e);
     if (m && closeOf(e, e.indexOf('(')) === e.length - 1) {
-      const a = splitTop(m[2]);
-      const base = a.length ? this.evalDir(a[0]) : undefined;
+      const a = expandSpreads(splitTop(m[2]));
+      const base = a.length ? this.baseOf(m[1], a[0]) : undefined;
       if (base === undefined) return undefined;
       if (m[1] === 'dirname') return a.length === 1 ? norm(base, '..') : undefined;
       let p: string | undefined = base;
@@ -335,6 +365,16 @@ class Context {
       return p;
     }
     return undefined;
+  }
+
+  /**
+   * The location the first argument `first` of a call of `fn` (`join`, `resolve` or `dirname`) starts from: a relative
+   * literal given to `resolve` is read from the working directory (atlas/ for a test), anything else as `evalDir` reads it.
+   */
+  baseOf(fn: string, first: string): string | undefined {
+    const v = literal(first);
+    if (fn === 'resolve' && v !== undefined) return this.cwd === undefined || v.startsWith('/') ? undefined : norm(this.cwd, v);
+    return this.evalDir(first);
   }
 
   /** The values a suffix expression can take; `here` is where it is used (for parameters and loop variables). */
@@ -474,13 +514,35 @@ export function scanTsTest(src: Source, tree: Tree): Location[] {
     }
     for (const [k, p] of cl) add(m.index!, k, `new URL(${a[0].slice(0, 50)}) -> ${p}`);
   }
-  // B. join/resolve(<location>, …), readdirSync(<top level>), `${TOP}/…`, cwd: TOP and the top level used otherwise
+  // B. join/resolve(<location>, …), readdirSync(<top level>), `${NAME}…` and NAME + '…' of a location, cwd: <top level>
+  // and the top level used otherwise. The calls whose base resolves are kept (their ../ literals are judged here, not in
+  // C); for the others, the literal arguments after the base (from the first one when it is a literal itself), joined,
+  // are a relative path read from atlas/ (see C).
+  const resolvedCalls: [number, number][] = [];
+  const unresolvedCalls: { open: number; end: number; judged: Set<string> }[] = [];
   for (const m of t.matchAll(/(?<![\w$.])(?:path\.)?(?:posix\.)?(join|resolve)\(/g)) {
-    const end = closeOf(t, m.index! + m[0].length - 1);
-    const a = splitTop(t.slice(m.index! + m[0].length, end));
+    const open = m.index! + m[0].length - 1;
+    const end = closeOf(t, open);
+    const a = expandSpreads(splitTop(t.slice(open + 1, end)));
     if (!a.length) continue;
-    const base = c.evalDir(a[0]);
-    if (base === undefined) continue;
+    const base = c.baseOf(m[1], a[0]);
+    if (base === undefined) {
+      let k = literal(a[0]) !== undefined ? 0 : 1;
+      const judged = new Set<string>();
+      const parts: string[] = [];
+      while (k < a.length && literal(a[k]) !== undefined) {
+        judged.add(a[k]);
+        parts.push(literal(a[k++])!);
+      }
+      unresolvedCalls.push({ open, end, judged });
+      const rel = parts.join('/').replace(/[?#].*$/, '');
+      const p = rel === '' || rel.startsWith('/') ? undefined : norm('atlas', rel);
+      if (p === undefined || inAtlas(p)) continue;
+      const [[x, q]] = classify(p, [{ text: '', complete: true }]);
+      add(m.index!, x === 'root' ? 'd' : x, `${t.slice(m.index!, end + 1).replace(/\s+/g, ' ').slice(0, 90)} (its base does not resolve) from atlas/ -> ${q}`);
+      continue;
+    }
+    resolvedCalls.push([open, end]);
     const rest = a.slice(1);
     let p: string | undefined = base;
     let k = 0;
@@ -504,13 +566,28 @@ export function scanTsTest(src: Source, tree: Tree): Location[] {
     const arg = splitTop(t.slice(m.index! + m[0].length, end))[0] ?? '';
     if (c.evalDir(arg) === '') add(m.index!, 'd', `lists the top level: readdirSync(${arg.slice(0, 60)})`);
   }
-  for (const m of t.matchAll(/\bcwd:\s*(['"]\.\.\/?['"])/g)) hits.push(childAtTop(c, m.index!, tree));
+  // a child process whose cwd is '..' or any expression that is the top level
+  for (const m of t.matchAll(/\bcwd:\s*/g)) {
+    const e = exprAt(t, m.index! + m[0].length);
+    if (/^['"]\.\.\/?['"]$/.test(e) || c.evalDir(e) === '') hits.push(childAtTop(c, m.index!, tree));
+  }
+  // `${NAME}…` and NAME + <string or name>, for every name holding a location
+  for (const [name, loc] of c.locs) {
+    const suffixed = (i: number, what: string, vals: Value[]) => {
+      const cl = classify(loc, vals.map(v => ({ ...v, text: v.text.replace(/^\//, '') })));
+      if (cl.every(([k]) => k === 'atlas' || k === 'out')) return;
+      for (const [x, q] of cl) add(i, x, `${what.replace(/\s+/g, ' ').slice(0, 80)} -> ${q}`);
+    };
+    for (const m of t.matchAll(new RegExp(`\`\\$\\{${esc(name)}\\}([^\`]*)\``, 'g'))) suffixed(m.index!, m[0], c.values(`\`${m[1]}\``, m.index!));
+    for (const m of t.matchAll(new RegExp(`(?<![\\w$.])${esc(name)}\\s*\\+\\s*`, 'g'))) {
+      const s = m.index! + m[0].length;
+      const q = t[s];
+      const operand = q === "'" || q === '"' || q === '`' ? t.slice(s, skipString(t, s)) : /^[A-Za-z_$][\w$]*/.exec(t.slice(s))?.[0];
+      if (operand) suffixed(m.index!, `${m[0]}${operand}`, c.values(operand, m.index!));
+    }
+  }
   const tops = [...c.locs].filter(([, d]) => d === '').map(([n]) => n);
   for (const name of tops) {
-    for (const m of t.matchAll(new RegExp(`\`\\$\\{${esc(name)}\\}([^\`]*)\``, 'g'))) {
-      for (const [x, q] of classify('', c.values(`\`${m[1].replace(/^\//, '')}\``, m.index!))) add(m.index!, x, `${m[0].slice(0, 80)} -> ${q}`);
-    }
-    for (const m of t.matchAll(new RegExp(`\\bcwd:\\s*${esc(name)}\\b`, 'g'))) hits.push(childAtTop(c, m.index!, tree));
     for (const m of t.matchAll(new RegExp(`(?<![\\w$.])${esc(name)}(?![\\w$])`, 'g'))) {
       const i = m.index!;
       if (new RegExp(`(?:const|let)\\s+${esc(name)}\\s*(?::[^=]+)?=\\s*$`).test(t.slice(Math.max(0, i - 40), i + name.length + 3))) continue;
@@ -518,15 +595,20 @@ export function scanTsTest(src: Source, tree: Tree): Location[] {
       add(i, 'bare', `the top level ${name} used otherwise: ${t.slice(Math.max(0, i - 30), i + name.length + 2).replace(/\s+/g, ' ').trim()}`);
     }
   }
-  // C. ../ literals that leave atlas/, outside imports, new URL and join/resolve arguments (resolved from atlas/)
-  for (const m of t.matchAll(/(['"])(\.\.\/[^'"\n]*)\1/g)) {
-    const before = t.slice(Math.max(0, m.index! - 40), m.index!);
-    if (/(?:from|import\()\s*$/.test(before) || /new URL\(\s*$/.test(before)) continue;
-    if (/(?:join|resolve)\([^()]*$/.test(t.slice(Math.max(0, m.index! - 80), m.index!))) continue;
-    const p = norm('atlas', m[2].replace(/[?#].*$/, ''));
+  // C. ../ literals that leave atlas/ (quoted or in backticks without substitutions), read from atlas/, outside new URL
+  // (A), the arguments of a join/resolve whose base resolves (B) and those B joined for a call whose base does not;
+  // an import's specifier is read from the file's directory
+  for (const m of t.matchAll(/(['"`])(\.\.\/[^'"`$\n]*)\1/g)) {
+    const i = m.index!;
+    const before = t.slice(Math.max(0, i - 40), i);
+    if (/new URL\(\s*$/.test(before)) continue;
+    if (resolvedCalls.some(([a, b]) => i > a && i < b)) continue;
+    if (unresolvedCalls.some(u => i > u.open && i < u.end && u.judged.has(m[0]))) continue;
+    const imported = /(?:\bfrom|\bimport\s*\(|\bimport)\s*$/.test(before);
+    const p = norm(imported ? c.dir : 'atlas', m[2].replace(/[?#].*$/, ''));
     if (p === undefined || inAtlas(p)) continue;
     const [[x, q]] = classify(p, [{ text: '', complete: true }]);
-    add(m.index!, x === 'root' ? 'd' : x, `the literal ${m[0].slice(0, 70)} from atlas/ -> ${q}`);
+    add(i, x === 'root' ? 'd' : x, imported ? `the import ${m[0].slice(0, 70)} -> ${q}` : `the literal ${m[0].slice(0, 70)} from atlas/ -> ${q}`);
   }
   return hits;
 }
@@ -575,37 +657,74 @@ export function scanPyTest(src: Source): Location[] {
   const t = src.text;
   const consts = new Map<string, string>();
   const hits: Location[] = [];
+  // `p` up `n` directories; the number of `.parent` and the `.parents[n]` of a chain
+  const up = (p: string, n: number) => {
+    for (let k = 0; k < n; k++) p = path.posix.dirname(p);
+    return p === '.' ? '' : p;
+  };
+  const steps = (parents: string, index: string | undefined) => (parents.match(/\.parent/g) ?? []).length + (index === undefined ? 0 : Number(index) + 1);
+  const SEGMENT = /\s*\/\s*(['"])([^'"\n]*)\1\s*$/;
   const ev = (expr: string): string | undefined => {
-    const e = expr.trim().replace(/\s+#.*$/, '');
-    let m = /^Path\(__file__\)(?:\.resolve\(\))?((?:\.parent)*)(?:\.parents\[(\d+)\])?$/.exec(e);
-    if (m) {
-      let p = src.path;
-      for (let k = 0; k < (m[1].match(/\.parent/g) ?? []).length; k++) p = path.posix.dirname(p);
-      if (m[2]) for (let k = 0; k <= Number(m[2]); k++) p = path.posix.dirname(p);
-      return p === '.' ? '' : p;
+    let e = expr.trim().replace(/\s+#.*$/, '');
+    // a chain followed by / '<segment>'…
+    const segments: string[] = [];
+    for (let s = SEGMENT.exec(e); s; s = SEGMENT.exec(e)) {
+      segments.unshift(s[2]);
+      e = e.slice(0, s.index).trim();
     }
+    if (segments.length) {
+      let p = ev(e);
+      for (const s of segments) p = p === undefined ? undefined : norm(p, s);
+      return p;
+    }
+    // os.path.join(<chain>, '<segment>'…): the location up to the first segment that is not a literal
+    let m = /^os\.path\.join\(([\s\S]*)\)$/.exec(e);
+    if (m && closeOf(e, e.indexOf('(')) === e.length - 1) {
+      const a = splitTop(m[1]);
+      let p = a.length ? ev(a[0]) : undefined;
+      for (const x of a.slice(1)) {
+        const v = literal(x);
+        if (v === undefined || p === undefined) break;
+        p = norm(p, v);
+      }
+      return p;
+    }
+    m = /^Path\(__file__\)(?:\.resolve\(\))?((?:\.parent)*)(?:\.parents\[(\d+)\])?$/.exec(e);
+    if (m) return up(src.path, steps(m[1], m[2]));
     m = /^((?:os\.path\.dirname\()+)\s*(?:os\.path\.(?:abspath|realpath)\()?__file__\)*$/.exec(e);
-    if (m) {
-      let p = src.path;
-      for (let k = 0; k < (m[1].match(/dirname\(/g) ?? []).length; k++) p = path.posix.dirname(p);
-      return p === '.' ? '' : p;
-    }
-    if (e === 'Path.cwd()' || e === 'os.getcwd()') return 'atlas/deploy';
-    m = /^([A-Za-z_]\w*)((?:\.parent)+)$/.exec(e);
-    if (m && consts.has(m[1])) {
-      let p = consts.get(m[1])!;
-      for (let k = 0; k < (m[2].match(/\.parent/g) ?? []).length; k++) p = path.posix.dirname(p);
-      return p === '.' ? '' : p;
-    }
-    m = /^([A-Za-z_]\w*)\s*\/\s*['"]\.\.['"]$/.exec(e);
-    if (m && consts.has(m[1])) return norm(consts.get(m[1])!, '..');
+    if (m) return up(src.path, (m[1].match(/dirname\(/g) ?? []).length);
+    m = /^(?:Path\.cwd\(\)(?:\.resolve\(\))?|os\.getcwd\(\))((?:\.parent)*)(?:\.parents\[(\d+)\])?$/.exec(e);
+    if (m) return up('atlas/deploy', steps(m[1], m[2]));
+    m = /^([A-Za-z_]\w*)((?:\.parent)*)(?:\.parents\[(\d+)\])?$/.exec(e);
+    if (m && consts.has(m[1])) return up(consts.get(m[1])!, steps(m[2], m[3]));
     return undefined;
   };
+  const hit = (i: number, v: string, what: string) => {
+    if (!inAtlas(v)) hits.push({ file: src.path, line: lineOf(t, i), cls: v === '' || inWhiteList(v) ? 'n' : 'ok', what: `${what.slice(0, 80)} -> ${v || '<top level>'}` });
+  };
+  // assignments of a location; then every chain elsewhere in the text, from an anchor or a constant holding a location
+  const seen: [number, number][] = [];
   for (const m of t.matchAll(/^[ \t]*([A-Za-z_]\w*)[ \t]*(?::[^=\n]+)?=[ \t]*(.+)$/gm)) {
     const v = ev(m[2]);
     if (v === undefined) continue;
     consts.set(m[1], v);
-    if (!inAtlas(v)) hits.push({ file: src.path, line: lineOf(t, m.index!), cls: v === '' || inWhiteList(v) ? 'n' : 'ok', what: `${m[1]} = ${m[2].trim().slice(0, 70)} -> ${v || '<top level>'}` });
+    seen.push([m.index!, m.index! + m[0].length]);
+    hit(m.index!, v, `${m[1]} = ${m[2].trim()}`);
+  }
+  const names = [...consts.keys()].map(esc).join('|');
+  const start = new RegExp(`(?<![\\w.])(?:Path\\(__file__\\)|Path\\.cwd\\(\\)|os\\.getcwd\\(\\)|os\\.path\\.(?:join|dirname)\\(${names ? `|(?:${names})(?![\\w(])` : ''})`, 'g');
+  for (const m of t.matchAll(start)) {
+    const i = m.index!;
+    if (seen.some(([a, b]) => i >= a && i < b)) continue;
+    let end = m[0].endsWith('(') ? closeOf(t, i + m[0].length - 1) + 1 : i + m[0].length;
+    for (let x = /^(?:\.resolve\(\)|\.parent\b|\.parents\[\d+\])/.exec(t.slice(end)); x; x = /^(?:\.resolve\(\)|\.parent\b|\.parents\[\d+\])/.exec(t.slice(end))) end += x[0].length;
+    for (let x = /^\s*\/\s*(['"])[^'"\n]*\1/.exec(t.slice(end)); x; x = /^\s*\/\s*(['"])[^'"\n]*\1/.exec(t.slice(end))) end += x[0].length;
+    const chain = t.slice(i, end);
+    const v = ev(chain);
+    if (v === undefined) continue;
+    seen.push([i, end]);
+    if (consts.has(chain.trim())) continue; // a constant alone: its assignment is the location
+    hit(i, v, chain.replace(/\s+/g, ' '));
   }
   for (const m of t.matchAll(/cwd\s*=\s*['"]\.\.\/\.\.\/?['"]/g)) hits.push({ file: src.path, line: lineOf(t, m.index!), cls: 'c', what: 'a child process at the top level' });
   for (const m of t.matchAll(/(['"])(\.\.\/[^'"\n]*)\1/g)) {
