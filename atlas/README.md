@@ -2467,7 +2467,9 @@ written in turn with the sessions' requests (`Agent.runInternal`).
   and findings views on that ledger (`planAt(commit, state, events)`, `findingsAt(state)`): the plan
   view is koine/0.3/A03/T01's, on the plan read at that commit (`ledger/plan.ts`, `planReady(commit)`
   first); the findings view the assignees of the findings projection then (`findingView`,
-  `shared/ledger/findings.ts`; a finding the ledger does not hold holds the commit, `plan-unknown`). Only the import's range: projects with a row in that table, tasks of the stage it
+  `shared/ledger/findings.ts`; null for a finding the ledger does not hold, whose disposition is
+  rejected, `no-such-finding`; only a view that is not wired, undefined, holds the commit,
+  `plan-unknown`). Only the import's range: projects with a row in that table, tasks of the stage it
   gives; each event's mode follows the same row (`shadow`, or `ledger` after the cutover), not main's
   head, so a later stage, import or cutover changes nothing for the commits before it (review 1, H1).
   A pending claim with the record's values is confirmed (the merge commit and the record as
@@ -2486,8 +2488,10 @@ written in turn with the sessions' requests (`Agent.runInternal`).
   checked it, batch numbers ordering records, not merges) checked again in an earlier commit is not
   reopened (the confirmation lists the rest); the pending claims of a task the
   plan cancels are rejected; each record gets `record.merged`, in its project. What the plan view
-  cannot answer holds the commit (alarm `plan-unknown`): nothing is written and the reconciler stays
-  before it. An event's id is `rc-`, the commit's first 12 hex digits and 16 of the SHA-256 of its
+  cannot answer, or the findings view when it is not wired, holds the commit (alarm `plan-unknown`):
+  nothing is written and the reconciler stays before it; a disposition of a finding the ledger does
+  not hold is rejected (`no-such-finding`), with or without a task, and the commit's other claims go
+  on. An event's id is `rc-`, the commit's first 12 hex digits and 16 of the SHA-256 of its
   JCS type, project, subject, mode and payload: computed again, the same event has the same id, and
   the agent skips a draft stored with the same content and refuses one stored under its id with
   other content (`id-conflict`, an alarm; review 1, M1).
@@ -2594,8 +2598,11 @@ koine/0.3/A05/T02 D1 and D2), in `ledger/import/`:
   record's `absorbs` or `defers` does); the closes held at the commit (DD-224); and the candidate
   table (`project`, `subject`, `field`, `value`, `source`, `value_source`, `reason`). Findings take
   their state from the page, RESOLVED only where a record's `resolves` gives it (else OPEN and the
-  candidate 等补记录); `未分级` for rows before `SEVERITY_FROM` without a grade prefix; the closed koine
-  stages' OPEN rows with their old stage (`closed_stage`); `to_project`, `to_id` and `from_id` only
+  candidate 等补记录); `未分级` for rows before `SEVERITY_FROM` without a grade prefix; the closed
+  stages' findings with their old stage (`closed_stage`), as `closedStageReading` reads a project's
+  row of the effectivity table at the same commit: koine's open table only (ADR-0082 decisions
+  15–17), a project in 影子 or 已回退 its open table and the DEFERRED rows under 已处置 (OD-D554),
+  none for 台账 or no row; `to_project`, `to_id` and `from_id` only
   from the values the project confirmed. Values no column or evidence key gives are `—` and a
   candidate (a stop's rule and until, a pause's decision, a wait's `on` and `until`, an open
   decision's tasks, any other wait). Relative links are rebased to the repository root (`/…`).
