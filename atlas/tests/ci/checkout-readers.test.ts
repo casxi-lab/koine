@@ -26,9 +26,9 @@ function invented(files: Record<string, string>): Tree {
   return new Tree(Object.keys(files).sort(byCodePoint), p => files[p]);
 }
 
-/** `s` with `NEW_URL(` for `new URL(`, `‹..›` for `..` and `‹cwd›` for `cwd`. */
+/** `s` with `NEW_URL(` for `new URL(`, `‹URL›` for `URL`, `‹..›` for `..` and `‹cwd›` for `cwd`. */
 function code(s: string): string {
-  return s.replaceAll('NEW_URL(', 'new URL(').replaceAll('‹..›', '..').replaceAll('‹cwd›', 'cwd');
+  return s.replaceAll('NEW_URL(', 'new URL(').replaceAll('‹URL›', 'URL').replaceAll('‹..›', '..').replaceAll('‹cwd›', 'cwd');
 }
 
 describe('the readers of the checkout (koine/0.3/A04/T04 D2 (c))', () => {
@@ -167,6 +167,43 @@ const ATLAS = fileURLToPath(NEW_URL('‹..›/‹..›', import.meta.url));
       code('const f = (): string => (Math.random() > 2 ? "a" : "b");\nreadFileSync(join(ATLAS, `‹..›/‹..›/progress/${f()}.md`), "utf8");'), []],
     ['control: a ‹..›/ template with a substitution into docs/, read from atlas/',
       code('const f = (): string => (Math.random() > 2 ? "a" : "b");\nreadFileSync(`‹..›/docs/${f()}.md`, "utf8");'), []],
+    // found while fixing verify 2 (koine#1308): calls written as members; a listing first
+    ['missed before verify 3: fs.readdirSync of the top level', `import * as fs from 'node:fs';\nfs.readdirSync(ROOT);`, ['d']],
+    ['missed before verify 3: fs.readdirSync of join(ATLAS, ‹..›)', code(`import * as fs from 'node:fs';\nfs.readdirSync(path.join(ATLAS, '‹..›'));`), ['d']],
+    ['missed before verify 3: fs.readdirSync of a template of a name at the top level', code('import * as fs from "node:fs";\nfs.readdirSync(`${ATLAS}/‹..›`);'), ['d']],
+    ['missed before verify 3: require(\'node:fs\').readdirSync of the top level', `require('node:fs').readdirSync(ROOT);`, ['d']],
+    ['missed before verify 3: fsp.readdir of the top level', `import * as fsp from 'node:fs/promises';\nawait fsp.readdir(ROOT);`, ['d']],
+    ['missed before verify 3: fs.promises.readdir of the top level', `import * as fs from 'node:fs';\nawait fs.promises.readdir(ROOT);`, ['d']],
+    ['missed before verify 3: readdir of node:fs/promises of the top level', `import { readdir } from 'node:fs/promises';\nawait readdir(ROOT);`, ['d']],
+    ['control: fs.readdirSync that stays in atlas/', `import * as fs from 'node:fs';\nfs.readdirSync(path.join(ATLAS, 'fixtures'));`, []],
+    // a child process started as a member: the call around the cwd is judged, not the bare one before it
+    ['missed before verify 3: cp.spawnSync of git at the top level after a bare spawnSync of a script of atlas/',
+      code(`import * as cp from 'node:child_process';\nspawnSync(process.execPath, ['atlas/scripts/run.ts', '--out', '/x'], { ‹cwd›: '‹..›' });\ncp.spawnSync('git', ['ls-files', 'progress'], { ‹cwd›: '‹..›' });`), ['c']],
+    ['missed before verify 3: cp.spawnSync of a script of atlas/ at the top level is judged by its arguments',
+      code(`import * as cp from 'node:child_process';\ncp.spawnSync(process.execPath, ['atlas/scripts/run.ts', '--out', '/x'], { ‹cwd›: '‹..›' });`), []],
+    // a location through fs.realpathSync, another name of node:url, new url.URL
+    ['missed before verify 3: fs.realpathSync of a new URL at the top level, then join',
+      code(`import * as fs from 'node:fs';\nconst REAL = fs.realpathSync(NEW_URL('‹..›/‹..›/‹..›', import.meta.url));\nreadFileSync(path.join(REAL, 'progress', 'a.md'), 'utf8');`), ['w']],
+    ['missed before verify 3: fs.realpathSync.native of a new URL at the top level, then join',
+      code(`import * as fs from 'node:fs';\nconst REAL = fs.realpathSync.native(NEW_URL('‹..›/‹..›/‹..›', import.meta.url));\nreadFileSync(path.join(REAL, 'plans', 'x.md'), 'utf8');`), ['w']],
+    ['missed before verify 3: dirname of fileURLToPath of node:url under another name, then a concatenation',
+      code(`import * as nodeUrl from 'node:url';\nconst HERE = path.dirname(nodeUrl.fileURLToPath(import.meta.url));\nreadFileSync(HERE + '/‹..›/‹..›/‹..›/plans/x.md', 'utf8');`), ['w']],
+    ['missed before verify 3: new url.URL into progress/',
+      code(`import * as url from 'node:url';\nreadFileSync(new url.‹URL›('‹..›/‹..›/‹..›/progress/a.md', import.meta.url), 'utf8');`), ['w']],
+    // join of the path module under another name; the top level given to any other call is used otherwise
+    ['missed before verify 3: join of the path module imported under another name',
+      code(`import * as nodePath from 'node:path';\nreadFileSync(nodePath.join(ATLAS, '‹..›', 'progress', 'a.md'), 'utf8');`), ['w']],
+    ['missed before verify 3: join of the path module required under another name',
+      `const pth = require('node:path');\nreadFileSync(pth.join(ROOT, 'plans', 'x.md'), 'utf8');`, ['w']],
+    ['missed before verify 3: join of posix imported under another name',
+      `import { posix as pp } from 'node:path';\nreadFileSync(pp.join(ROOT, 'progress', 'a.md'), 'utf8');`, ['w']],
+    ['missed before verify 3: join of require(\'node:path\')',
+      code(`readFileSync(require('node:path').join(ATLAS, '‹..›', 'plans', 'x.md'), 'utf8');`), ['w']],
+    ['missed before verify 3: the top level given to a join of another library is used otherwise',
+      `import * as pathe from 'pathe';\nreadFileSync(pathe.join(ROOT, 'progress', 'a.md'), 'utf8');`, ['bare']],
+    ['control: an array join is not the path module', `const s = ['a', 'b'].join('/');\nreadFileSync(path.join(ATLAS, s), 'utf8');`, []],
+    ['control: join of the path module under another name that stays in atlas/',
+      `import * as nodePath from 'node:path';\nreadFileSync(nodePath.join(ATLAS, 'fixtures', 'a.json'), 'utf8');`, []],
   ];
   for (const [name, body, want] of cases) {
     it(name, () => {
@@ -220,6 +257,26 @@ const ATLAS = fileURLToPath(NEW_URL('‹..›/‹..›', import.meta.url));
       expect([...(r.reported.get('atlas/deploy/tests/test_x.py') ?? [])].sort(), JSON.stringify(r.locations)).toEqual(want);
       expect(r.problems).toHaveLength(want.length ? 1 : 0);
       expect(checkCheckoutReaders(tree, ['deploy/tests/test_x.py'], [], new Map()).problems).toEqual([]);
+    });
+  }
+
+  // found while fixing verify 2 (koine#1308): a listed module called through a namespace import, or by a child process
+  // started as a member (after a bare one, which the call around the module's name is not)
+  const listedModule = code(`import { fileURLToPath } from 'node:url';\nexport const ROOT = fileURLToPath(NEW_URL('‹..›/‹..›/‹..›', import.meta.url));\nexport function run(argv: string[]): void {\n  void argv;\n}\n`);
+  const calls: [string, string, string[]][] = [
+    ['control: a named import of a listed module, its export called without the flag', `import { run } from '../../ledger/x/main.ts';\nrun(['--out', 'd']);`, ['tests/x/b.test.ts:2 calls ledger/x/main.ts (run) against its rule: does not pass --koine']],
+    ['missed before verify 3: a namespace import of a listed module, its export called as a member without the flag', `import * as x from '../../ledger/x/main.ts';\nx.run(['--out', 'd']);`, ['tests/x/b.test.ts:2 calls ledger/x/main.ts (run) against its rule: does not pass --koine']],
+    ['control: a namespace import of a listed module, its export called as a member with the flag', `import * as x from '../../ledger/x/main.ts';\nx.run(['--koine', 'k']);`, []],
+    ['missed before verify 3: a child process started as a member running a listed module without the flag, after a bare one',
+      `import * as cp from 'node:child_process';\nimport { execFileSync } from 'node:child_process';\nexecFileSync('git', ['status']);\ncp.execFileSync(process.execPath, ['ledger/x/main.ts', '--out', 'd']);`,
+      ['tests/x/b.test.ts:4 calls ledger/x/main.ts (cli) against its rule: does not pass --koine']],
+    ['control: a child process started as a member running a listed module with the flag', `import * as cp from 'node:child_process';\ncp.execFileSync(process.execPath, ['ledger/x/main.ts', '--koine', 'k']);`, []],
+  ];
+  for (const [name, body, want] of calls) {
+    it(name, () => {
+      const tree = invented({ 'atlas/ledger/x/main.ts': listedModule, 'atlas/tests/x/b.test.ts': `${body}\n` });
+      const rows: Anchor[] = [{ module: 'ledger/x/main.ts', defaultReads: true, rule: 'run --koine; cli --koine' }];
+      expect(checkCheckoutReaders(tree, [], rows, new Map()).problems).toEqual(want);
     });
   }
 

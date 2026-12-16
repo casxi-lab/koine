@@ -23,14 +23,18 @@
 //   same file, a string constant imported from an atlas/ module, its literal leading segments, and the parameter of a
 //   helper of the same file called only with such values or a loop variable over them. A child process with the top
 //   level as `cwd` that runs a script of atlas/ given by a literal path, a script (and the atlas/ modules it imports)
-//   that has no `process.cwd()`, is judged by its arguments; a temporary directory is not the top level. The reading is
+//   that has no `process.cwd()`, is judged by its arguments; a temporary directory is not the top level. A call is read
+//   bare or as a member (`fs.readdirSync`, `fs.promises.readdir`, `fs.realpathSync`, `url.fileURLToPath`,
+//   `cp.spawnSync`, `new url.URL`), a function of the path module as a member of the module only (`path.`, `posix.` or
+//   the name the file imports or requires it under). The reading is
 //   textual (a small lexer, not a parser): what it cannot resolve counts as unresolved; it does not see a change of the
 //   working directory (`process.chdir`, `os.chdir`) before a relative path, what git reads of the whole repository when
 //   run with a working directory inside atlas/ or with `-C` (git reads the whole repository from any directory of the
 //   checkout) and `import.meta.filename`.
 // - The module side: the non-test modules of atlas/ anchored at the top level (`checkoutAnchors`) are exactly the rows of
 //   ci/checkout-anchors.tsv; a module whose default reads the white list (`default_reads` yes) is called by the tests
-//   (an import, a child process, an npm script) only as its `rule` gives, which names, per entry, what the call passes:
+//   (an import, also a namespace import with the export called as its member, a child process, an npm script) only as
+//   its `rule` gives, which names, per entry, what the call passes:
 //   `<entry> <flag>` (the call's arguments hold the flag), `<entry> <flag> if <other>` (when they hold the other),
 //   `<entry> {<key>}` (an object argument with that key), `<entry> never` or `<entry> never if <flag>` (a call holding
 //   the flag reads the checkout); the entry `cli` is a child process or an
@@ -256,6 +260,36 @@ function lineOf(t: string, i: number): number {
 
 const esc = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
+// The forms of a call. A function whose name says what it does (`readdirSync`, `realpathSync`, `fileURLToPath`, the
+// child processes, the URL constructor) is read bare or as a member of anything (`fs.readdirSync(`,
+// `fs.promises.readdir(`, `require('node:fs').readdirSync(`, `cp.spawnSync(`, `new url.URL(`); one of the path module
+// (`join`, `resolve`, `dirname`, `normalize`, whose names other objects use too) bare or as a member of the module only
+// (`pathCall`).
+/** The receivers before a member call: `a.`, `a.b.`, `require('…').`; written into a pattern, it captures nothing. */
+const RECEIVER = String.raw`(?:(?:[A-Za-z_$][\w$]*|require\(\s*['"][^'"\n]+['"]\s*\))\.)*`;
+/** The URL constructor, bare or as a member (`new url.URL(`). */
+const NEW_URL = String.raw`new\s+${RECEIVER}URL\(`;
+const NEW_URL_ALL = new RegExp(String.raw`^${NEW_URL}([\s\S]*)\)$`);
+
+/**
+ * The prefix of a call of the path module's functions in the text `t`: none, `path.`, a name `t` imports or requires the
+ * module under (`import * as p from 'node:path'`, `const p = require('path')`) or `require('node:path').`, each
+ * optionally followed by `posix.`, or `posix.` under another name (`import { posix as pp } from 'node:path'`).
+ */
+function pathCall(t: string): string {
+  const names = new Set(['path']);
+  for (const m of t.matchAll(/import\s+(?:\*\s*as\s+)?([\w$]+)\s*(?:,\s*\{[^}]*\}\s*)?from\s*['"](?:node:)?path(?:\/posix)?['"]/g)) names.add(m[1]);
+  for (const m of t.matchAll(/(?:const|let|var)\s+([\w$]+)\s*=\s*require\(\s*['"](?:node:)?path(?:\/posix)?['"]\s*\)/g)) names.add(m[1]);
+  for (const m of t.matchAll(/import\s*(?:[\w$]+\s*,\s*)?\{([^}]*)\}\s*from\s*['"](?:node:)?path['"]/g)) {
+    for (const item of m[1].split(',')) {
+      const x = /^\s*posix\s+as\s+([\w$]+)\s*$/.exec(item);
+      if (x) names.add(x[1]);
+    }
+  }
+  const modules = [...names].map(esc).join('|');
+  return String.raw`(?:(?:${modules}|require\(\s*['"](?:node:)?path(?:/posix)?['"]\s*\))\.)?(?:posix\.)?`;
+}
+
 // ---------------------------------------------------------------------------------------------------------------
 // Paths: relative to the checkout's top level, `/`-separated; '' is the top level, undefined above it.
 
@@ -294,11 +328,20 @@ class Context {
   readonly arrays = new Map<string, string>();
   readonly defs = new Map<string, string>();
   readonly locs = new Map<string, string>();
+  /** The prefix of a call of the path module's functions in this file (`pathCall`). */
+  readonly pathFn: string;
+  private readonly wrapped: RegExp;
+  private readonly here: RegExp;
+  private readonly pathOf: RegExp;
 
   constructor(readonly src: Source, private readonly tree: Tree) {
     this.dir = path.posix.dirname(src.path);
     this.cwd = src.path.startsWith('atlas/tests/') ? 'atlas' : undefined;
     const t = src.text;
+    this.pathFn = pathCall(t);
+    this.wrapped = new RegExp(String.raw`^(?:${RECEIVER}fileURLToPath|${RECEIVER}realpathSync(?:\.native)?|${this.pathFn}normalize|String)\(([\s\S]*)\)$`);
+    this.here = new RegExp(String.raw`^${this.pathFn}dirname\(\s*${RECEIVER}fileURLToPath\(\s*import\.meta\.url\s*\)\s*\)$`);
+    this.pathOf = new RegExp(String.raw`^${this.pathFn}(resolve|join|dirname)\(([\s\S]*)\)$`);
     for (const m of t.matchAll(/import\s*(?:type\s*)?\{([^}]*)\}\s*from\s*['"]([^'"]+)['"]/g)) {
       if (!m[2].startsWith('.')) continue;
       const module = norm(this.dir, m[2]);
@@ -345,9 +388,11 @@ class Context {
   evalDir(expr: string): string | undefined {
     let e = expr.trim().replace(/;$/, '').trim().replace(/!$/, '');
     e = e.replace(/\.(pathname|href)$/, '');
-    let m = /^(?:(?:url\.)?fileURLToPath|realpathSync|path\.normalize|normalize|String)\(([\s\S]*)\)$/.exec(e);
-    if (m && closeOf(e, e.indexOf('(')) === e.length - 1) return this.evalDir(m[1]);
-    m = /^new URL\(([\s\S]*)\)$/.exec(e);
+    // the call's own parenthesis opens before its arguments (a receiver `require('…').` holds one of its own)
+    const whole = (args: string) => closeOf(e, e.length - args.length - 2) === e.length - 1;
+    let m = this.wrapped.exec(e);
+    if (m && whole(m[1])) return this.evalDir(m[1]);
+    m = NEW_URL_ALL.exec(e);
     if (m) {
       const a = splitTop(m[1]);
       if (a.length === 2 && a[1] === 'import.meta.url') {
@@ -363,11 +408,11 @@ class Context {
       const loc = this.evalDir(parts[1].e);
       return loc === undefined ? undefined : norm(loc, parts[2].s!.replace(/^\//, ''));
     }
-    if (/^(?:path\.)?dirname\(\s*(?:url\.)?fileURLToPath\(\s*import\.meta\.url\s*\)\s*\)$/.test(e) || e === 'import.meta.dirname' || e === '__dirname') return this.dir;
+    if (this.here.test(e) || e === 'import.meta.dirname' || e === '__dirname') return this.dir;
     if (e === 'process.cwd()') return 'atlas'; // vitest and the tests run in atlas/
     if (/^[A-Za-z_$][\w$]*$/.test(e) && this.locs.has(e)) return this.locs.get(e);
-    m = /^(?:path\.)?(?:posix\.)?(resolve|join|dirname)\(([\s\S]*)\)$/.exec(e);
-    if (m && closeOf(e, e.indexOf('(')) === e.length - 1) {
+    m = this.pathOf.exec(e);
+    if (m && whole(m[2])) {
       const a = expandSpreads(splitTop(m[2]));
       const base = a.length ? this.baseOf(m[1], a[0]) : undefined;
       if (base === undefined) return undefined;
@@ -507,7 +552,22 @@ export interface Location {
 /** The classes of the test side that a file outside the list may not have. */
 export const REPORTED = new Set(['w', 'n', 'd', 'c', 'bare']);
 
-const CHILD = /(?<![\w$.])(execFileSync|execFile|spawnSync|spawn|execSync|exec|fork)\(/g;
+/** The calls starting a child process, bare or as a member (`cp.spawnSync(`). */
+const CHILD = /(?<![\w$])(?:execFileSync|execFile|spawnSync|spawn|execSync|exec|fork)\(/g;
+
+/** The innermost call starting a child process whose parentheses hold the position `i`: where it starts, its `(` and `)`. */
+function childCall(t: string, i: number): { at: number; open: number; end: number } | undefined {
+  let best: { at: number; open: number; end: number } | undefined;
+  for (const m of t.slice(0, i).matchAll(CHILD)) {
+    const open = m.index! + m[0].length - 1;
+    const end = closeOf(t, open);
+    if (end > i) best = { at: m.index!, open, end };
+  }
+  return best;
+}
+
+/** `${NEW_URL}` ending a text (a literal right after it is its argument). */
+const NEW_URL_BEFORE = new RegExp(String.raw`${NEW_URL}\s*$`);
 
 /** The locations of one TypeScript test file. */
 export function scanTsTest(src: Source, tree: Tree): Location[] {
@@ -518,7 +578,7 @@ export function scanTsTest(src: Source, tree: Tree): Location[] {
   const lineAt = (i: number) => t.slice(t.lastIndexOf('\n', i) + 1, t.indexOf('\n', i) === -1 ? t.length : t.indexOf('\n', i));
   const isDefinition = (i: number) => /(?:const|let)\s+[\w$]+\s*(?::[^=]+)?=\s*$/.test(t.slice(t.lastIndexOf('\n', i) + 1, i));
   // A. new URL(<suffix>, import.meta.url)
-  for (const m of t.matchAll(/new URL\(/g)) {
+  for (const m of t.matchAll(new RegExp(NEW_URL, 'g'))) {
     const end = closeOf(t, m.index! + m[0].length - 1);
     const a = splitTop(t.slice(m.index! + m[0].length, end));
     if (a.length !== 2 || a[1] !== 'import.meta.url') continue;
@@ -530,17 +590,22 @@ export function scanTsTest(src: Source, tree: Tree): Location[] {
     }
     for (const [k, p] of cl) add(m.index!, k, `new URL(${a[0].slice(0, 50)}) -> ${p}`);
   }
-  // B. join/resolve(<location>, …), readdirSync(<top level>), `${NAME}…` and NAME + '…' of a location, cwd: <top level>
-  // and the top level used otherwise. The calls whose base resolves are kept (their ../ literals are judged here, not in
-  // C), and a suffix after their literals that is not a literal is judged even when the literals stay in atlas/; for the
-  // others, the literal arguments after the base (from the first one when it is a literal itself), joined, are a
-  // relative path read from atlas/ (see C), and one or more `..` followed by progress/ or plans/ count as the white list
-  // at any depth.
+  // B. join/resolve(<location>, …), readdirSync/readdir(<top level>), `${NAME}…` and NAME + '…' of a location, cwd:
+  // <top level> and the top level used otherwise (anywhere but the first argument of a call judged here or a cwd). The
+  // calls whose base resolves are kept (their ../ literals are judged here, not in C), and a suffix after their
+  // literals that is not a literal is judged even when the literals stay in atlas/; for the others, the literal
+  // arguments after the base (from the first one when it is a literal itself), joined, are a relative path read from
+  // atlas/ (see C), and one or more `..` followed by progress/ or plans/ count as the white list at any depth.
   const resolvedCalls: [number, number][] = [];
   const unresolvedCalls: { open: number; end: number; judged: Set<string> }[] = [];
-  for (const m of t.matchAll(/(?<![\w$.])(?:path\.)?(?:posix\.)?(join|resolve)\(/g)) {
+  // where the first argument of a call judged here (join/resolve, a listing) and the value of a cwd start: the top level
+  // used there is not "used otherwise"
+  const judgedAt = new Set<number>();
+  const firstArg = (open: number) => open + 1 + (/^\s*/.exec(t.slice(open + 1))?.[0].length ?? 0);
+  for (const m of t.matchAll(new RegExp(String.raw`(?<![\w$.])${c.pathFn}(join|resolve)\(`, 'g'))) {
     const open = m.index! + m[0].length - 1;
     const end = closeOf(t, open);
+    judgedAt.add(firstArg(open));
     const a = expandSpreads(splitTop(t.slice(open + 1, end)));
     if (!a.length) continue;
     const base = c.baseOf(m[1], a[0]);
@@ -592,13 +657,17 @@ export function scanTsTest(src: Source, tree: Tree): Location[] {
     }
     for (const [x, q] of cl) add(m.index!, x, `${t.slice(m.index!, end + 1).replace(/\s+/g, ' ').slice(0, 90)} -> ${q}`);
   }
-  for (const m of t.matchAll(/(?<![\w$.])readdirSync\(/g)) {
-    const end = closeOf(t, m.index! + m[0].length - 1);
-    const arg = splitTop(t.slice(m.index! + m[0].length, end))[0] ?? '';
-    if (c.evalDir(arg) === '') add(m.index!, 'd', `lists the top level: readdirSync(${arg.slice(0, 60)})`);
+  // a listing, bare or as a member (`fs.readdirSync(`, `fsp.readdir(`, `fs.promises.readdir(`)
+  for (const m of t.matchAll(/(?<![\w$])(?:readdirSync|readdir)\(/g)) {
+    const open = m.index! + m[0].length - 1;
+    const end = closeOf(t, open);
+    judgedAt.add(firstArg(open));
+    const arg = splitTop(t.slice(open + 1, end))[0] ?? '';
+    if (c.evalDir(arg) === '') add(m.index!, 'd', `lists the top level: ${m[0]}${arg.slice(0, 60)})`);
   }
   // a child process whose cwd is '..' or any expression that is the top level
   for (const m of t.matchAll(/\bcwd:\s*/g)) {
+    judgedAt.add(m.index! + m[0].length);
     const e = exprAt(t, m.index! + m[0].length);
     if (/^['"]\.\.\/?['"]$/.test(e) || c.evalDir(e) === '') hits.push(childAtTop(c, m.index!, tree));
   }
@@ -632,7 +701,7 @@ export function scanTsTest(src: Source, tree: Tree): Location[] {
     for (const m of t.matchAll(new RegExp(`(?<![\\w$.])${esc(name)}(?![\\w$])`, 'g'))) {
       const i = m.index!;
       if (new RegExp(`(?:const|let)\\s+${esc(name)}\\s*(?::[^=]+)?=\\s*$`).test(t.slice(Math.max(0, i - 40), i + name.length + 3))) continue;
-      if (/(?:join|resolve|readdirSync)\(\s*$/.test(t.slice(Math.max(0, i - 20), i)) || /cwd:\s*$/.test(t.slice(Math.max(0, i - 10), i)) || t.slice(i - 2, i) === '${') continue;
+      if (judgedAt.has(i) || t.slice(i - 2, i) === '${') continue;
       add(i, 'bare', `the top level ${name} used otherwise: ${t.slice(Math.max(0, i - 30), i + name.length + 2).replace(/\s+/g, ' ').trim()}`);
     }
   }
@@ -643,7 +712,7 @@ export function scanTsTest(src: Source, tree: Tree): Location[] {
   for (const m of t.matchAll(/`\.\.\/[^`$\n]*\$\{/g)) {
     const i = m.index!;
     const before = t.slice(Math.max(0, i - 40), i);
-    if (/new URL\(\s*$/.test(before) || resolvedCalls.some(([a, b]) => i > a && i < b)) continue;
+    if (NEW_URL_BEFORE.test(before) || resolvedCalls.some(([a, b]) => i > a && i < b)) continue;
     const tok = t.slice(i, skipString(t, i));
     const imported = /(?:\bfrom|\bimport\s*\(|\bimport)\s*$/.test(before);
     const cl = classify(imported ? c.dir : 'atlas', c.values(tok, i).map(v => ({ ...v, text: v.text.replace(/[?#].*$/, '') })));
@@ -654,7 +723,7 @@ export function scanTsTest(src: Source, tree: Tree): Location[] {
   for (const m of t.matchAll(/(['"`])(\.\.\/[^'"`$\n]*)\1/g)) {
     const i = m.index!;
     const before = t.slice(Math.max(0, i - 40), i);
-    if (/new URL\(\s*$/.test(before)) continue;
+    if (NEW_URL_BEFORE.test(before)) continue;
     if (resolvedCalls.some(([a, b]) => i > a && i < b)) continue;
     if (unresolvedCalls.some(u => i > u.open && i < u.end && u.judged.has(m[0]))) continue;
     const imported = /(?:\bfrom|\bimport\s*\(|\bimport)\s*$/.test(before);
@@ -669,13 +738,11 @@ export function scanTsTest(src: Source, tree: Tree): Location[] {
 /** A child process whose working directory is the top level, at `i` (its `cwd:`): c, or c-ok when judged by its arguments. */
 function childAtTop(c: Context, i: number, tree: Tree): Location {
   const t = c.src.text;
-  let best: RegExpExecArray | undefined;
-  for (const m of t.slice(0, i).matchAll(CHILD)) best = m;
+  const best = childCall(t, i);
   const loc = (cls: string, what: string): Location => ({ file: c.src.path, line: lineOf(t, i), cls, what });
   if (!best) return loc('c', 'a child process at the top level: the call is not found');
-  const end = closeOf(t, best.index! + best[0].length - 1);
-  const a = splitTop(t.slice(best.index! + best[0].length, end));
-  const text = t.slice(best.index!, end + 1).replace(/\s+/g, ' ').slice(0, 140);
+  const a = splitTop(t.slice(best.open + 1, best.end));
+  const text = t.slice(best.at, best.end + 1).replace(/\s+/g, ' ').slice(0, 140);
   const prog = a[0] ?? '';
   const argv = (a[1] ?? '').trim();
   const items = argv.startsWith('[') ? splitTop(argv.slice(1, -1)) : [argv];
@@ -1003,7 +1070,7 @@ export function anchorsOf(src: Source, tree: Tree): number[] {
     // a location from the working directory is not an anchor of the module (it is run from anywhere)
     if (m && !/process\.cwd\(\)/.test(c.defs.get(name) ?? '')) out.add(lineOf(t, m.index));
   }
-  for (const m of t.matchAll(/new URL\(/g)) {
+  for (const m of t.matchAll(new RegExp(NEW_URL, 'g'))) {
     const end = closeOf(t, m.index! + m[0].length - 1);
     const a = splitTop(t.slice(m.index! + m[0].length, end));
     if (a.length === 2 && a[1] === 'import.meta.url') {
@@ -1012,7 +1079,7 @@ export function anchorsOf(src: Source, tree: Tree): number[] {
       if (p !== undefined && !inAtlas(p)) out.add(lineOf(t, m.index!));
     }
   }
-  for (const m of t.matchAll(/(?<![\w$.])(?:path\.)?(?:join|resolve)\(/g)) {
+  for (const m of t.matchAll(new RegExp(String.raw`(?<![\w$.])${c.pathFn}(?:join|resolve)\(`, 'g'))) {
     const end = closeOf(t, m.index! + m[0].length - 1);
     const a = splitTop(t.slice(m.index! + m[0].length, end));
     if (a.length < 2) continue;
@@ -1203,6 +1270,14 @@ export function judgeCalls(src: Source, anchors: readonly Anchor[], scripts: Rea
       const clause = clauses.find(c => c.entry === name);
       for (const call of callsOf(t, local)) judge(name, clause, call.args.join(', '), call.at);
     }
+    // a namespace import of the module and the calls of its exports as its members (`import * as w from …`, `w.run(`)
+    for (const m of t.matchAll(/import\s*\*\s*as\s+([\w$]+)\s+from\s*['"]([^'"]+)['"]/g)) {
+      if (norm(dir, m[2]) !== `atlas/${a.module}`) continue;
+      for (const entry of new Set(clauses.map(c => c.entry))) {
+        if (entry === 'cli') continue;
+        for (const call of callsOf(t, `${m[1]}.${entry}`)) judge(entry, clauses.find(c => c.entry === entry), call.args.join(', '), call.at);
+      }
+    }
     // child processes and npm scripts running the module
     const names = [a.module, ...[...scripts].filter(([, m]) => m === a.module).map(([s]) => s)];
     const cli = clauses.find(c => c.entry === 'cli');
@@ -1210,14 +1285,10 @@ export function judgeCalls(src: Source, anchors: readonly Anchor[], scripts: Rea
       const segs = n.split('/');
       const re = new RegExp(`['"]${esc(n)}['"]|${segs.map(s => `['"]${esc(s)}['"]`).join('\\s*,\\s*')}`, 'g');
       for (const m of t.matchAll(re)) {
-        let best: RegExpExecArray | undefined;
-        for (const c of t.slice(0, m.index!).matchAll(CHILD)) best = c;
+        const best = childCall(t, m.index!);
         if (!best) continue;
-        const open = best.index! + best[0].length - 1;
-        const end = closeOf(t, open);
-        if (end < m.index!) continue;
-        const args = splitTop(t.slice(open + 1, end));
-        judge('cli', cli, args.slice(1).join(', '), best.index!);
+        const args = splitTop(t.slice(best.open + 1, best.end));
+        judge('cli', cli, args.slice(1).join(', '), best.at);
       }
     }
   }
