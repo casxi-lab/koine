@@ -6,7 +6,7 @@
 //
 //   npm run -s ledger:test-service -- --dir <new directory> [--state <project>:<stage>:<state> …]
 //                                     [--worktrees <dir>] [--every <seconds>] [--fetch <seconds>]
-//                                     [--reconcile [--pulls <file>]]
+//                                     [--reconcile [--pulls <file>] [--seed <dir>]]
 //
 // --dir must not exist or be empty, and short (the sockets are <dir>/sock/s and <dir>/cwd/s; macOS allows 104 bytes).
 // Everything lives in it and stays after the service stops: the server's data and ledger file
@@ -30,6 +30,10 @@
 // stage (seedFiles), which the import of each project at that commit and the plan view read: a record
 // of any of them is reconciled, and a reference to another project's number has that project's floor
 // (0.3's DD-374). With no --state, a table that does not read or has no row is a usage error.
+// --seed <dir> takes those files (progress/README.md, progress/projects/, plans/) from <dir> instead of this checkout
+// (koine/0.3/A04/T04, OD-D573): a test that gives it does not read the checkout's progress/ or plans/, so a change
+// there does not change its result (ADR-0101 decision 13); metadata.md and tracking.md still come from this checkout.
+// It goes with --reconcile only, and <dir> must hold progress/README.md.
 // --pulls <file> gives it pull requests
 // closed without a merge: the service answers GitHub's REST paths the reconciler asks
 // (ledger/reconcile/github.ts) on the loopback from that JSON file, read again at each request:
@@ -113,7 +117,7 @@ export function pullsStandIn(file: string): Server {
 }
 
 function usage(message: string): never {
-  console.error(`${message}\nusage: npm run -s ledger:test-service -- --dir <new directory> [--state <project>:<stage>:<state> …] [--worktrees <dir>] [--every <seconds>] [--fetch <seconds>] [--reconcile [--pulls <file>]]`);
+  console.error(`${message}\nusage: npm run -s ledger:test-service -- --dir <new directory> [--state <project>:<stage>:<state> …] [--worktrees <dir>] [--every <seconds>] [--fetch <seconds>] [--reconcile [--pulls <file>] [--seed <dir>]]`);
   process.exit(2);
 }
 
@@ -192,7 +196,7 @@ async function main(): Promise<void> {
   const { values } = parseArgs({
     options: {
       dir: { type: 'string' }, state: { type: 'string', multiple: true }, worktrees: { type: 'string' }, every: { type: 'string' },
-      fetch: { type: 'string' }, reconcile: { type: 'boolean' }, pulls: { type: 'string' },
+      fetch: { type: 'string' }, reconcile: { type: 'boolean' }, pulls: { type: 'string' }, seed: { type: 'string' },
     },
   });
   if (!values.dir) usage('--dir is required');
@@ -212,6 +216,9 @@ async function main(): Promise<void> {
   if (!Number.isInteger(every) || every < 1 || every > 30) usage('--every is 1 to 30 seconds');
   const fetchSeconds = values.fetch === undefined ? undefined : Number(values.fetch);
   if (fetchSeconds !== undefined && (!Number.isInteger(fetchSeconds) || fetchSeconds < 1 || fetchSeconds > 300)) usage('--fetch is 1 to 300 seconds');
+  if (values.seed !== undefined && !values.reconcile) usage('--seed goes with --reconcile');
+  const from = values.seed === undefined ? ROOT : path.resolve(values.seed);
+  if (values.seed !== undefined && !existsSync(path.join(from, 'progress', 'README.md'))) usage(`--seed ${from} holds no progress/README.md`);
   if (!existsSync(PEERCRED_PATH)) usage(`${PEERCRED_PATH} is not built: npm run -s native:build`);
   if (values.pulls !== undefined && !values.reconcile) usage('--pulls goes with --reconcile');
   const pullsFile = values.pulls === undefined ? undefined : path.resolve(values.pulls);
@@ -240,10 +247,11 @@ async function main(): Promise<void> {
   mkdirSync(path.join(seed, 'atlas', 'ledger', 'keys'), { recursive: true });
   cpSync(path.join(ROOT, 'docs', 'governance', 'metadata.md'), path.join(seed, 'docs', 'governance', 'metadata.md'));
   if (values.reconcile) {
-    const files = ['progress/projects', 'plans'].flatMap(d => readdirSync(path.join(ROOT, d)).map(n => `${d}/${n}`));
-    for (const p of seedFiles(states, readFileSync(path.join(ROOT, 'progress', 'README.md'), 'utf8'), metadata, files)) {
+    // the overview and the stage pages: from --seed, else from this checkout
+    const files = ['progress/projects', 'plans'].flatMap(d => (existsSync(path.join(from, d)) ? readdirSync(path.join(from, d)).map(n => `${d}/${n}`) : []));
+    for (const p of seedFiles(states, readFileSync(path.join(from, 'progress', 'README.md'), 'utf8'), metadata, files)) {
       mkdirSync(path.dirname(path.join(seed, p)), { recursive: true });
-      cpSync(path.join(ROOT, p), path.join(seed, p));
+      cpSync(path.join(from, p), path.join(seed, p));
     }
   }
   writeFileSync(path.join(seed, 'docs', 'governance', 'tracking.md'), withEffectivity(tracking, states.map(s => {

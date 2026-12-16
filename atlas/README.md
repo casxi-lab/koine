@@ -53,7 +53,7 @@ npm run ledger:fixtures               # rewrite the ledger's cross-language samp
 npm run -s native:build               # build the ledger agent's native peer check (see Ledger)
 npm run -s ledger:agent -- <out.mjs>  # bundle the ledger agent into one file for installing (see Ledger)
 npm run -s ledger:cwd-helper:bundle -- <out.mjs>  # bundle the agent's working-directory helper the same way (see Ledger)
-npm run -s ledger:test-service -- --dir <new dir>  # the server, the agent and the export on this machine; needs a temporary PostgreSQL 17 (see Ledger, Local PostgreSQL)
+npm run -s ledger:test-service -- --dir <new dir> [--reconcile [--seed <dir>]]  # the server, the agent and the export on this machine; needs a temporary PostgreSQL 17 (see Ledger, Local PostgreSQL)
 npm run -s ledger:shadow -- --out <report.json>  # the shadow comparison of one commit, the daily report (see Shadow comparison)
 npm run -s ledger:rollback -- --project <key> [--out <worktree>]  # render a switched project back (see Rollback)
 npm run -s ledger:rebuild -- --repo <clone> --server <url> --token-file <file>  # rebuild the ledger from the ledger branch (see Rebuild)
@@ -2357,7 +2357,7 @@ The agent exports the ledger to koine's `ledger` branch (koine's `metadata.md`, 
   the new row in one PR. The agent reads the directory with the rest of main (`koine-main.ts`).
 
 `npm run -s ledger:test-service -- --dir <new dir> [--state <project>:<stage>:<state> …] [--worktrees
-<dir>] [--every <seconds>] [--fetch <seconds>] [--reconcile [--pulls <file>]]` (`ledger/test-service.ts`) starts, on this machine, the server with a new
+<dir>] [--every <seconds>] [--fetch <seconds>] [--reconcile [--pulls <file>] [--seed <dir>]]` (`ledger/test-service.ts`) starts, on this machine, the server with a new
 ledger, the agent with a test key and the export to a temporary koine in `<dir>` (short: the
 socket is `<dir>/sock/s`): `origin.git`, whose main holds this checkout's `metadata.md`, `tracking.md`
 with the `--state` rows in its effectivity table (default: the rows of this checkout's table,
@@ -2377,7 +2377,13 @@ plan view reads the overview's stages only, `ledger/plan.ts` `PlanSource`), with
 milestone pages (`seedFiles`), for the import of each project there and the plan view,
 and records merged into `origin.git`'s main are reconciled (koine/0.3/A05/T01 D5), those of each
 `--state` project; the import gives each its floors, so a record's reference to another project's
-number reads as in koine (koine/0.3/A04/T03 D5). With
+number reads as in koine (koine/0.3/A04/T03 D5). `--seed <dir>` (only with `--reconcile`) takes
+`progress/README.md`, `progress/projects/` and `plans/` for that commit from `<dir>` instead of
+this checkout, which then needs `progress/README.md`; `metadata.md` and `tracking.md` still come
+from this checkout (koine/0.3/A04/T04, OD-D573: the tests start it with the seed
+`tests/fixtures/test-service/seed/`, so that a change of the checkout's `progress/` or `plans/`
+does not change them; Unit test shards, below). A `--seed` without `--reconcile`, or a directory
+without `progress/README.md`, is a usage error (2) before anything is made. With
 `--pulls <file>` the service answers, on the loopback, the GitHub paths the reconciler reads for pull
 requests closed without a merge (`reconcile.github.api`), from that JSON file, read again at each
 request: `{"closed": [{"number", "closed_at", "merged_at", "updated_at", "files": [...]}], "open":

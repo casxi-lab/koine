@@ -28,6 +28,13 @@ import { floorLine } from '../../ledger/rollback/rollback.ts';
 
 const ATLAS = fileURLToPath(new URL('../../', import.meta.url));
 const TSX = path.join(ATLAS, 'node_modules', '.bin', 'tsx');
+/**
+ * The seed of the cases that start the service with --reconcile (--seed; koine/0.3/A04/T04, OD-D573): the overview
+ * and the five projects' stage pages of koine@0281dacb, reduced (tests/fixtures/test-service/seed/), so that these
+ * cases read no progress/ or plans/ of the checkout and a change there does not change their result (ADR-0101
+ * decision 13). metadata.md and tracking.md still come from the checkout.
+ */
+const SEED = fileURLToPath(new URL('../fixtures/test-service/seed/', import.meta.url));
 const built = existsSync(PEERCRED_PATH);
 const dirs: string[] = [];
 const groups: ChildProcess[] = [];
@@ -119,6 +126,23 @@ describe('the test service (row 79)', () => {
     }
   });
 
+  it('--seed goes with --reconcile, and its directory holds progress/README.md; else a usage error before anything is made (koine/0.3/A04/T04, OD-D573)', async () => {
+    const d = mkdtempSync(path.join(tmpdir(), 'ts-'));
+    dirs.push(d);
+    const run = (args: string[]) => new Promise<{ code: number | null; err: string }>(resolve => {
+      execFile(TSX, ['ledger/test-service.ts', '--dir', path.join(d, 's'), '--state', 'koine:0.3:影子', ...args], { cwd: ATLAS, encoding: 'utf8', timeout: 60_000 }, (e, _out, err) => {
+        resolve({ code: e ? (typeof e.code === 'number' ? e.code : null) : 0, err });
+      });
+    });
+    const alone = await run(['--seed', SEED]);
+    expect(alone.code).toBe(2);
+    expect(alone.err).toMatch(/^--seed goes with --reconcile\nusage: npm run -s ledger:test-service -- .*\[--seed <dir>\]\]\n$/);
+    const empty = await run(['--reconcile', '--seed', d]);
+    expect(empty.code).toBe(2);
+    expect(empty.err).toContain(`--seed ${d} holds no progress/README.md\n`);
+    expect(existsSync(path.join(d, 's'))).toBe(false);
+  });
+
   it.skipIf(!built)('with --reconcile the agent imports koine at the first commit and reconciles main; with --pulls a pending claim of a record a closed pull request changed is rejected (koine/0.3/A05/T01 D5)', { timeout: 180_000 }, async () => {
     const d = realpathSync(mkdtempSync(path.join(tmpdir(), 'ts-')));
     dirs.push(d);
@@ -127,7 +151,7 @@ describe('the test service (row 79)', () => {
     const pulls = path.join(d, 'pulls.json');
     writeFileSync(pulls, JSON.stringify({ closed: [], open: [] }));
     const dir = path.join(d, 's');
-    const service = spawn(TSX, ['ledger/test-service.ts', '--dir', dir, '--state', 'koine:0.3:影子', '--worktrees', path.join(d, 'w'), '--every', '1', '--reconcile', '--pulls', pulls], {
+    const service = spawn(TSX, ['ledger/test-service.ts', '--dir', dir, '--state', 'koine:0.3:影子', '--worktrees', path.join(d, 'w'), '--every', '1', '--reconcile', '--pulls', pulls, '--seed', SEED], {
       cwd: ATLAS, stdio: ['ignore', 'pipe', 'pipe'], detached: true,
     });
     groups.push(service);
@@ -147,9 +171,10 @@ describe('the test service (row 79)', () => {
     // The agent answers one request at a time, in arrival order (ledger/agent/agent.ts, `handle`), and
     // the import signs and posts its two hundred events in one turn (`runInternal`): a status sent
     // meanwhile waits for all of them, about 1 s on a workstation and over 10 s on the CI runner
-    // (koine#991). So the status asks here wait up to 60 s (never past the wait's end), inside the case's 180 s,
-    // and an ask with no answer in its time is no failure, as in r12 below: with the ledger in PostgreSQL this case
-    // took 82.5 s on the CI runner (koine#1289), close to the 90 s this wait had with one 60 s ask.
+    // (koine#991). So the status asks here wait up to 60 s, never past this wait's end (120 s), and an ask with no
+    // answer in its time is no failure, as in r12 below: with the ledger in PostgreSQL the whole case took 82.5 s on
+    // the CI runner (koine#1289), most of it in this wait, which then ended after 90 s with one 60 s ask. The limits of
+    // the case's steps add up to more than its 180 s (about 280 s): the case's own limit is the one that bounds it.
     const until = async (what: string, ok: (s: Record<string, any>) => boolean) => {
       const end = Date.now() + 120_000;
       for (;;) {
@@ -434,7 +459,7 @@ async function r12(states: readonly string[]) {
   const cwd = path.join(d, 'w', 'koine', '0.3-x');
   mkdirSync(cwd, { recursive: true });
   const begun = Date.now();
-  const { service, ready, err } = await startService(d, [...states.flatMap(s => ['--state', s]), '--worktrees', path.join(d, 'w'), '--every', '1', '--fetch', '1', '--reconcile']);
+  const { service, ready, err } = await startService(d, [...states.flatMap(s => ['--state', s]), '--worktrees', path.join(d, 'w'), '--every', '1', '--fetch', '1', '--reconcile', '--seed', SEED]);
   const actor = { session: 'project', label: 'test' };
   const origin = String(ready.origin);
   const exported = (): Promise<Record<string, unknown>> => gitAsync(origin, 'show', 'ledger:HEAD.json').then(t => JSON.parse(t) as Record<string, unknown>, e => ({ error: String(e) }));
