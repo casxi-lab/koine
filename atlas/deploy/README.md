@@ -140,7 +140,9 @@ python3 -m atlas_server serve --site ../dist --data /data --token-file /run/secr
 `NOT NULL`, with no sequence or default; the database and the connections are in UTF8. Every write
 goes through one writer thread on one write connection, which holds a session-level advisory lock
 (`pg_try_advisory_lock(hashtextextended('<schema>', 1802463598))`): a second server on the same
-schema does not start, and a writer that lost its connection takes the lock again before it writes.
+schema does not start, nor goes on when it started without the store and first reaches it with the
+lock held (it stops, as at the start); a writer that lost its connection takes the lock again before
+it writes.
 A normal request commits each event in a transaction of its own, so the events before a refusal stay
 stored; a rebuild request (`"rebuild": true`) is one transaction, so a refusal or a failure in it
 leaves none of its events, and the head and projection are read back from the store. A commit that
@@ -415,9 +417,9 @@ sudo -u <agent user> env -i PATH=/usr/bin:/bin TMPDIR=<agent tmp> <node> <dir>/l
    load as the export loads it, or a mirror that does not continue the branch, stops here: find out
    why before anything else.
 3. In homelab: stop the server; as the ledger's database user, with psql,
-   `ALTER SCHEMA ledger RENAME TO ledger_before_<UTC date>` (it is evidence; it is dropped only after
-   it has been checked, with the owner's approval); and start the server once with `--ledger-init`,
-   which makes a new, empty ledger.
+   `ALTER SCHEMA ledger RENAME TO ledger_before_<yyyymmdd>` (as `ledger_before_20261216`; it is
+   evidence; it is dropped only after it has been checked, with the owner's approval); and start the
+   server once with `--ledger-init`, which makes a new, empty ledger.
 4. The same command without `--check`: it posts the events in order, with `"rebuild": true` (the
    server checks that each continues the chain), reads every event back and checks that each is the
    one posted, and prints the count and the projection's digest (a summary to keep with the record of
@@ -457,15 +459,18 @@ criterion of a koine task. The `ledger` ruleset is already written (koine/0.3/G0
    that user, which may create the schema (tenant SQL; `--ledger-init` creates it; PUBLIC's ACL as for
    the existing tenants); 5 connections (the service's writer and reader, the writer and reader of a
    second server for the migration or the rehearsal, one for operations; the `CONNECTION LIMIT` is
-   homelab-build's to set); the Secret with `conninfo`, `password` and `ca.crt` (`--ledger-pg`,
-   `--ledger-pg-password`, and `sslmode=verify-full` with `sslrootcert` the mounted `ca.crt`);
-   network policies on both sides (atlas's egress to kube-dns on 53 and to pg-shared's instances on
-   5432, and in `pg-shared-instances` an ingress on 5432 from atlas; the comments of atlas's network
-   policy change with homelab's pull request); the first start with `--ledger-init`, every later start
-   without. The server connects straight to `pg-shared-primary`, not through a connection pooler (the
-   single writer is a session-level lock; pg-shared has no PgBouncer today). The backup is
-   pgBackRest's (NAS and GCS, 14 days each), checked in homelab-build; the atlas volume no longer
-   holds authoritative data, and the `ledger` branch stays the off-site copy koine verifies.
+   homelab-build's to set, and the comment in `postgrescluster.yaml` that totals the connections
+   changes with homelab's pull request, as the network policy's comments do); the Secret with
+   `conninfo`, `password` and `ca.crt` (`--ledger-pg`, `--ledger-pg-password`, and
+   `sslmode=verify-full` with `sslrootcert` the mounted `ca.crt`); network policies on both sides
+   (atlas's egress to kube-dns on 53 and to pg-shared's instances on 5432, and in
+   `pg-shared-instances` an ingress on 5432 from atlas; the comments of atlas's network policy change
+   with homelab's pull request); the first start with `--ledger-init` (pg-shared is
+   `synchronous_mode_strict`: without a synchronous standby, the commit of this start waits), every
+   later start without. The server connects straight to `pg-shared-primary`, not through a
+   connection pooler (the single writer is a session-level lock; pg-shared has no PgBouncer today).
+   The backup is pgBackRest's (NAS and GCS, 14 days each), checked in homelab-build; the atlas volume
+   no longer holds authoritative data, and the `ledger` branch stays the off-site copy koine verifies.
 5. **The export key.** First, with the owner's approval, main's ruleset (27544034) gets a rule that
    changes must come through a pull request (OD-D232, question 2; DD-204; OD-D372, written with
    OD-D485's approval on 2026-12-12): a `PUT` replaces the whole `rules`, so it sends the rules the
@@ -499,12 +504,13 @@ criterion of a koine task. The `ledger` ruleset is already written (koine/0.3/G0
    the owner approves (koine/0.3/C01/T00, batch 1), before anything is exported.
 7. **A rebuild rehearsed in pg-shared.** Once deployed, and before koine/0.3/C01/T00's batch 2 is
    merged (OD-D370), one rebuild in the ledger's database, timed: a second server process on a
-   schema of its own (`--ledger-schema rehearsal_<UTC date>` and `--ledger-init`, or a database PGO
-   makes for it, and the sample's ledger spec with `--ledger-spec`), rebuilt over the network from a
-   branch as large as the close record's sample (the 500,000 events `npm run -s ledger:bench` leaves,
-   with its spec, in its `--dir`); the time and the count are recorded where the deployment is. That
-   pull request is merged only when it took at most 30 minutes (OD-D566). Afterwards
-   `DROP SCHEMA rehearsal_<UTC date> CASCADE` (a database made for it is dropped by hand by a
+   schema of its own (`--ledger-schema rehearsal_<yyyymmdd>`, as `rehearsal_20261216`, and
+   `--ledger-init`, or a database PGO makes for it, and the sample's ledger spec with `--ledger-spec`),
+   rebuilt over the network from a branch as large as the close record's sample (the 500,000 events
+   `npm run -s ledger:bench` leaves, with its spec, in its `--dir`); the time and the count are
+   recorded where the deployment is. The switch pull request of koine/0.3/C01/T00's batch 2 is merged
+   only when the rebuild took at most 30 minutes (OD-D566). Afterwards
+   `DROP SCHEMA rehearsal_<yyyymmdd> CASCADE` (a database made for it is dropped by hand by a
    superuser: PGO does not drop databases).
 8. **The reconciler's GitHub token.** A fine-grained personal access token (OD-D279, question 3;
    koine/0.3/A05/T01), so the reconciler can tell a pull request closed without a merge. koine is a
@@ -554,14 +560,17 @@ criterion of a koine task. The `ledger` ruleset is already written (koine/0.3/G0
    `peercred.node` and the helper's bundle, and `cwdHelper` in its config), then step 10, each step
    that writes approved by the owner; then the check of step 10, as deployed (koine/0.3/A05/T03 D3
    (ii)), before that task closes.
-12. **The migration** (ADR-0098 decision 7, OD-D563): after the image is pinned again (item 1) and
-   item 4 is done, and before koine/0.3/C01/T00's batch 2 (the switch) is merged; its two `--check`
-   results and the digests go into that batch's record. It is the rebuild above, from the `ledger`
-   branch and the agent's mirror, with the seq and hash of every event kept; no separate tool:
+12. **The migration** (ADR-0098 decision 7, OD-D563): once item 4 is done and the homelab change
+   that pins the new image (item 1) with `--ledger-pg` is ready but not yet applied (step 3 applies
+   it), and before koine/0.3/C01/T00's batch 2 (the switch) is merged; its two `--check` results and
+   the digests go into that batch's record. It is the rebuild above, from the `ledger` branch and the
+   agent's mirror, with the seq and hash of every event kept; no separate tool:
 
    1. Stop the agent and fetch `ledger` as the agent's user (step 1 of
       [Rebuilding the ledger](#rebuilding-the-ledger)).
-   2. `--check` against the old service (the sqlite3 store): `same`.
+   2. `--check` against the old service (the sqlite3 store): `same`; record its head (seq, hash) and
+      the SHA-256 of its projection's JCS text from `GET /api/ledger/state` (pages port, behind the
+      login), which step 5 compares.
    3. Start the new image with `--ledger-pg …` and `--ledger-init` (a new, empty ledger).
    4. `ledger-rebuild.mjs` without `--check` into the new database (with `--mirror`, as in a rebuild).
    5. `--check` against the new service: `same`; its head (seq, hash) is the old service's, and the
