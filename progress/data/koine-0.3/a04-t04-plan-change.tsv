@@ -1,0 +1,44 @@
+location	category	before	after	basis
+docs/decisions/0100-koine-check-parallel-jobs.md:16	变更	-	新 ADR-0100：作业 `check` 拆成 `extractor`、vitest 4 片、`deploy` 与汇总作业 `check`；必过检查名、规则集与合并队列不变；检出深度不变；4 片、不设 `--maxWorkers`、用时表按单独作业重测；PostgreSQL 的 service 容器所在；各作业的时限；新复核线；代价与不采纳的方案；修订 ADR-0086 决策 4 与 ADR-0088 决策 1–3，重读 ADR-0098 决策 6 中的“作业 `check`”；concludes OD-D567	OD-D567;设计定（决策 1、3–8，待负责人认可）
+docs/decisions/0086-koine-single-gate.md:22	变更	页首“后续变更”止于 ADR-0088 一条	加 ADR-0100 的注记：修订决策 4，正文不改	ADR-0100 的 relations（revises 要注记）
+docs/decisions/0088-koine-single-gate-review.md:18	变更	后续变更：暂无	ADR-0100 的注记：修订决策 1–3，960 s 的复核线自 `koine/0.3/A04/T04` 合并起由 ADR-0100 决策 7 取代	ADR-0100 的 relations（revises 要注记）
+docs/decisions/0098-koine-ledger-postgresql.md:19	变更	后续变更：暂无	ADR-0100 的注记：决策 6 中“作业 `check`”读作工作流 `check`，service 容器照 ADR-0100 决策 5 所在	ADR-0100 的 relations（reinterprets 要注记）
+plans/koine-0.3.md:3	计数与摘要	页首止于“共 11 个里程碑、41 个任务”	加一句：本计划变更（ADR-0100，OD-D567）加 `koine/0.3/A04/T04`，同一计划变更（OD-D568）加 `koine/0.3/A04/T05`，共 11 个里程碑、43 个任务	OD-D567、OD-D568
+plans/koine-0.3.md:20	计数与摘要	41 个任务	43 个任务	规则推出
+plans/koine-0.3.md:24	变更	必过检查只有 `koine/0.3/A01/T03` 的 ADR 所定的一个作业；push 运行中该作业 success，用时不超过它的 timeout（20 分钟）	必过检查只有 `check`（`koine/0.3/A04/T04` 合并起为汇总作业）；push 运行中 `check` 与它 `needs` 的各作业都 success，各作业的用时不超过各自的 timeout（ADR-0100 决策 6；之前为 20 分钟）	ADR-0100 决策 2、6、10
+plans/koine-0.3.md:49	计数与摘要	成果止于“及作业 `check` 的分片平衡”；关闭条件 `koine/0.3/A04/T01`–`koine/0.3/A04/T03` COMPLETE	成果加“与拆成并行作业，及公共搜索索引的分片与按需加载”；关闭条件至 `koine/0.3/A04/T05`	OD-D567、OD-D568
+plans/koine-0.3.md:96	适用范围	`koine/0.3/A04/T00`–`koine/0.3/A04/T03`	`koine/0.3/A04/T00`–`koine/0.3/A04/T05`	规则推出
+plans/koine-0.3.md:110	计数与摘要	其余 40 个任务	其余 42 个任务	规则推出
+plans/koine-0.3.md:231	依赖	-	依赖图加节点 A04T04（没有边）	规则推出
+plans/koine-0.3.md:232	依赖	-	依赖图加节点 A04T05（没有边）	规则推出
+plans/koine-0.3.md:235	依赖	末句止于 `koine/0.3/A04/T03` 的前提（OD-D564）	加两句：两个新任务没有验收依赖、链深 1；`koine/0.3/A04/T04` 的开工前提是 `koine/0.3/A05/T05` 的 D3	OD-D567、OD-D568;规则推出
+plans/koine-0.3.md:239	依赖	为 0 的一组止于 `koine/0.3/A04/T03`	加 `koine/0.3/A04/T04`、`koine/0.3/A04/T05`	规则推出
+plans/koine-0.3.md:240	依赖	导言止于第七、八行的出处	加“第九行见本计划变更，OD-D567”	规则推出
+plans/koine-0.3.md:252	变更	-	前提表第九行：`koine/0.3/A04/T04` 的 D1–D6 等 `koine/0.3/A05/T05#D3`（勾 D3 的一批合并之前不写开工记录；两者同改 `.github/workflows/check.yml`）	OD-D567;ADR-0100 决策 5;设计定（前提而非验收依赖，先例 OD-D343）
+plans/koine-0.3.md:343	计数与摘要	A04 导言止于 `koine/0.3/A04/T03` 一句	加两句：`koine/0.3/A04/T04`（OD-D567，同 `koine/0.3/A04/T02` 不归预留行）与 `koine/0.3/A04/T05`（OD-D568，新做法、预留行条目已满）新建在本节，名称与锚点照旧	OD-D567、OD-D568;设计定（放在 A04）
+plans/koine-0.3.md:345	计数与摘要	`koine/0.3/A04/T01`–`koine/0.3/A04/T03` COMPLETE；承接止于 DD-369–DD-374	至 `koine/0.3/A04/T05`；加 DD-380（`koine/0.3/A04/T05`）	规则推出
+plans/koine-0.3.md:353	变更	-	新增 `koine/0.3/A04/T04`：照 ADR-0100 拆作业；D1–D6；S，1 个 `atlas/` 的 PR；验收依赖“—”	OD-D567;判据设计定
+plans/koine-0.3.md:354	变更	-	新增 `koine/0.3/A04/T05`：(a) 按阶段分片 (b) 每片 1,500,000 B、首载 0 (c) ⌘K 时按需取片；D1–D6；M，≤2 个 `atlas/` 的 PR；验收依赖“—”；承接 DD-380	OD-D568;分片的键、上限与判据设计定
+plans/koine-0.3.md:432	排序	-	排序第 21 条：`koine/0.3/A04/T04` 在 `koine/0.3/C01/T02` 之后、`koine/0.3/C01/T03` 之前，不挤占活动位	OD-D567;位次设计定
+plans/koine-0.3.md:433	排序	-	排序第 22 条：`koine/0.3/A04/T05` 紧接其后，不是 `koine/0.3/C01/T00` 批 2 的前提	OD-D568;位次设计定
+plans/koine-0.3.md:475	排序	-	队列第 37 位	OD-D567;位次设计定
+plans/koine-0.3.md:476	排序	-	队列第 38 位	OD-D568;位次设计定
+plans/koine-0.3.md:477	排序	第 37–41 位：C01/T03、C01/T04、A03/T00、A02/T01、A04/T00	顺延为第 39–43 位	规则推出
+plans/koine-0.3.md:495	预算	57 个；5 / 14 / 2；止损线 85	加 `koine/0.3/A04/T04`（1）、`koine/0.3/A04/T05`（2）：60 个；6 / 15 / 2；止损线 90（1.5 倍向下取整）	规则推出
+plans/koine-0.3.md:498	预算	任务总数为 41（S 10、M 28、L 3）；A 主线 57 个（32 + 25）	43（S 11、M 29、L 3）；A 主线 60 个（35 + 25）	规则推出
+plans/koine-0.3.md:501	预算	末句止于 `koine/0.3/A04/T03`：任务 41 个、`atlas/` 的 PR 57 个	加一句：`koine/0.3/A04/T04` 之后 42 个、58 个，`koine/0.3/A04/T05` 之后 43 个、60 个；照 OD-D369 不触发范围复核	规则推出
+plans/koine-0.3.md:54	落点	A04 不关闭代码	不改：两个新任务同样不关闭代码（护栏 3）	规则推出
+plans/koine.md:84	计数与摘要	41 个任务；A04 的摘要止于“作业 `check` 的分片平衡”	43 个任务；括注加本计划变更的两个任务；A04 的摘要加“与拆成并行作业、搜索索引的分片”	规则推出
+plans/koine-target-scope.md:188	计数与摘要	止于“共 11 个里程碑、41 个任务”	加一句：本计划变更加两个任务，共 11 个里程碑、43 个任务	规则推出
+plans/koine-target-scope.md:199	落点	A04 一行止于 `koine/0.3/A04/T03`	加 `koine/0.3/A04/T04`（OD-D567）、`koine/0.3/A04/T05`（DD-380，OD-D568）；不关闭代码	规则推出
+plans/koine-target-scope.md:208	预算	41 个任务，A 主线 21 个，`atlas/` 的 PR 57 个	43 个任务，A 主线 23 个，`atlas/` 的 PR 60 个（加两个新任务的 1 个与 2 个）	规则推出
+progress/projects/koine-0.3.md:7	计数与摘要	页首止于“共 11 个里程碑、41 个任务”	加一句：本计划变更加两个任务，共 11 个里程碑、43 个任务	规则推出
+progress/projects/koine-0.3.md:20	计数与摘要	预留；4 个任务	预留；6 个任务	规则推出
+progress/projects/koine-0.3.md:53	变更	-	新任务行 PLANNED / NOT RUN，链接本记录与 ADR-0100，写开工前提	规则推出
+progress/projects/koine-0.3.md:54	变更	-	新任务行 PLANNED / NOT RUN，承接 DD-380，链接本记录	规则推出
+progress/projects/koine-0.3.md:376	变更	-	已决定加 OD-D567（回答文件与 SHA-256；由 ADR-0100 的 concludes 结论）	OD-D567;“登不登号”一条
+progress/projects/koine-0.3.md:377	变更	-	已决定加 OD-D568（回答文件与 SHA-256；由本记录 resolves）	OD-D568;“登不登号”一条
+progress/projects/koine-0.3.md:467	变更	-	发现登记加 DD-380（中）：公共搜索索引将超预算，承接 `koine/0.3/A04/T05`	OD-D568;设计定（登号，先例 0.2 的 DD-117）
+progress/projects/koine-0.3.md:79	排序	活动位 6 个：C01/T00、A05/T05、A04/T03、A05/T04、C01/T01、C01/T02	不改：两个新任务在第 37、38 位，在前 6 个可执行条目之后，没有活动位落出	规则推出（TS-17）
+progress/data/koine-0.3/README.md:53	索引	-	加附表一行	规则推出
+-	别线引用	-	0：其他项目的页面不按位次引用本页的推进队列，按编号引用的几行编号不变	规则推出
