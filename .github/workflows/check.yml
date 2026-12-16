@@ -21,10 +21,9 @@
 # 分支 ledger 上的租约与下限、签名对照所读提交第一父上的公钥目录，指向页在例外节之外不改），都读检出时取到的
 # origin/ledger，没有这个分支或公钥时只报 info。镜像的构建、冒烟与发布仍由 atlas-image.yml 承担。
 # 每个干活的作业打印各段的起止时刻与秒数，最后一步汇总，作时长的读数。时限（timeout-minutes）每个作业各设：照
-# ADR-0101 决策 6 取 koine/0.3/A04/T04 两次运行中该作业较长的秒数乘 1.5、向上取整到分钟，不少于 5、不超过 20 分钟
-# （extractor 9 分钟，deploy、check 5 分钟；changes、vitest-checkout 取决策 13 的下限 5 分钟）；vitest 各片照这样算
-# 也是 9 分钟，负责人定为 15 分钟（OD-D576，给 runner 变慢留余量），决策 7 的复核线仍按 9 分钟的 80% 即 432 s 读
-# （OD-D577）。action 按完整提交 SHA 钉住，注释写版本。
+# ADR-0101 决策 6 取 koine/0.3/A04/T04 两次运行中该作业较长的秒数乘 1.5、向上取整到分钟，不少于 5、不超过 20 分钟；
+# 读数之前取决策 6 的估值（extractor 与 vitest 9 分钟，deploy、check 5 分钟）与决策 13 的下限（changes、
+# vitest-checkout 5 分钟）。action 按完整提交 SHA 钉住，注释写版本。
 name: check
 
 # merge_group：PR 进合并队列时 GitHub 发出（只有 checks_requested 一种），规则集要求的 check 在队列为它建的合并
@@ -216,7 +215,7 @@ jobs:
     needs: changes
     if: ${{ needs.changes.outputs.scope == 'full' }}
     runs-on: ubuntu-24.04-arm
-    timeout-minutes: 15
+    timeout-minutes: 9
     permissions:
       contents: read
     env:
