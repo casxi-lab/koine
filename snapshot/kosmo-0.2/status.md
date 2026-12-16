@@ -12,7 +12,7 @@
 | kosmo/0.2/F03 | IN PROGRESS | NOT RUN | 弹出层、菜单与对话框；4 个任务；T00 COMPLETE |
 | kosmo/0.2/F04 | PLANNED | NOT RUN | 命令面板与帧时钟；2 个任务 |
 | kosmo/0.2/F05 | IN PROGRESS | NOT RUN | 跨客户端复制粘贴；2 个任务；T00 COMPLETE |
-| kosmo/0.2/F06 | PLANNED | NOT RUN | 受信呈现与逻辑输出；2 个任务 |
+| kosmo/0.2/F06 | IN PROGRESS | NOT RUN | 受信呈现与逻辑输出；2 个任务；T00 IN PROGRESS |
 | kosmo/0.2/F07 | PLANNED | NOT RUN | 重连；1 个任务 |
 | kosmo/0.2/F08 | PLANNED | NOT RUN | 0.2 收尾；1 个任务 |
 
@@ -38,7 +38,7 @@
 | kosmo/0.2/F04/T01 | PLANNED | NOT RUN | 未开工 |
 | kosmo/0.2/F05/T00 | COMPLETE | PASS | 批 1 全勾 D1–D4（D2 5/5，沿用决策 13，kosmo#76→`kosmo@4726ea4b`）；[UD-53](../../progress/projects/kosmo-0.1.md#已处置) 本半边完成维持 ABSORBED（待 `F00/T03` 结案）；[开工](../../progress/history/kosmo/2026-12-10-f05-t00-start.md)、[关闭](../../progress/history/kosmo/2026-12-11-f05-t00-close.md) |
 | kosmo/0.2/F05/T01 | PLANNED | NOT RUN | 未开工 |
-| kosmo/0.2/F06/T00 | PLANNED | NOT RUN | 未开工 |
+| kosmo/0.2/F06/T00 | IN PROGRESS | NOT RUN | 已开工（D1 27 资产、D2 5 金样、D3 3 例、D4 5 例、D5 3 项，2 批 M ≤3 PR 级 2；无本行 OPEN 发现，[UD-55](../../progress/projects/kosmo-0.1.md#已处置) 已 RESOLVED）；批 1 拟勾 D1–D3；见 [开工](../../progress/history/kosmo/2026-12-16-f06-t00-start.md) |
 | kosmo/0.2/F06/T01 | PLANNED | NOT RUN | 未开工 |
 | kosmo/0.2/F07/T00 | PLANNED | NOT RUN | 未开工 |
 | kosmo/0.2/F08/T00 | PLANNED | NOT RUN | 未开工 |
