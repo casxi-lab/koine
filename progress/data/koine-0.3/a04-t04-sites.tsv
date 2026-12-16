@@ -1,0 +1,16 @@
+no	location	last_line	category	phrase	item	change	basis
+1	.github/workflows/check.yml:1	20	workflow	一个作业;不按改动的路径跳过任何一步;3 片;时限 20 分钟	页首注释：一个作业 check、每次都跑各步、并行一步与 20 分钟时限的由来	照新结构改写：六个作业与各自的时限、汇总作业的判定、只改 `progress/`、`plans/` 的运行（D2、D4）	任务行 D1、D2;ADR-0101 决策 1、2、6、10、13
+2	.github/workflows/check.yml:46	53	workflow	timeout-minutes: 20	作业 `check` 的定义：名字、runner、时限 20 分钟、权限与作业级的 `PYTHONDONTWRITEBYTECODE`	拆为 `changes`、`extractor`、`vitest`（4 片）、`deploy`、`vitest-checkout` 与汇总作业 `check`，各设时限（D4）；runner、权限与作业级环境照现行（D2）	ADR-0101 决策 1、2、6、13
+3	.github/workflows/check.yml:54	70	workflow	services	PostgreSQL 17 的 service 容器（koine/0.3/A05/T05）	移到 `vitest` 各片与 `deploy`，镜像摘要、环境变量、端口与健康检查不变（D6）	ADR-0101 决策 5;OD-D562
+4	.github/workflows/check.yml:71	247	workflow	3 片;并行	各步：作业开始、检出、计时的函数、diff-check、Python 与驱动、PostgreSQL、Node.js、npm ci、类型检查、原生模块、并行一步（抽取器、vitest 3 片、deploy）、各段的秒数	各步分到各作业（设计表第 5 行），并行一步拆去；每个干活的作业保留计时的函数与“各段的秒数”	ADR-0101 决策 1、3、4
+5	atlas/ci/test-shards.tsv:1	163	time-table	-	用时表 162 行，在抽取器与 3 片争用 2 核时量得（koine/0.3/A04/T02）	照改写后的办法以本 PR 自身的一次运行整表重测（D4）	任务行 D4;ADR-0101 决策 4
+6	atlas/vitest.config.ts:24	26	shard-config	the job check runs three	`sequence.sequencer` 一项的注释	改为 4 片、各片一个作业	ADR-0101 决策 4
+7	atlas/README.md:66	66	readme	one of the job check's three unit-test shards	Use 一节的命令行	`--shard=<i>/4`，即作业 `vitest <i>/4`	ADR-0101 决策 1、4
+8	atlas/README.md:817	818	readme	job `check`	门的诊断使 CI 的作业 `check` 失败	写作业 `extractor`，汇总作业 `check` 随之失败	任务行 D1（atlas/README.md 讲作业 check 的各处）
+9	atlas/README.md:970	971	readme	a step of the job `check`;run beside the unit tests	`ci-extract` 是作业 `check` 的一步、与单元测试同时运行	改为作业 `extractor` 的一步，与 vitest 各片、`deploy` 等作业并行	任务行 D1（atlas/README.md 讲作业 check 的各处）
+10	atlas/README.md:1736	1775	readme	three shards;--shard=<i>/3;modulo 3;[vitest <i>/3]	Unit test shards 一节：3 片、散列规则模 3、用时表的刷新读带 `[vitest <i>/3]` 前缀的行	4 片、模 4、各片一个作业；刷新读各 vitest 作业“单元测试（第 i 片，共 4 片）”一步的日志（没有前缀），实施的 PR 取自身的运行，此后取 main 上的（D4）	任务行 D1、D4;ADR-0101 决策 4
+11	CONTRIBUTING.md:132	132	contributing	一个作业;不按改动的路径跳过任何一步;分 3 片;时限 20 分钟	提交前检查一节中列表之后讲作业 `check` 的一段	照新结构改写：汇总作业与它 `needs` 的各作业、只改 `progress/`、`plans/` 的运行、各作业的时限；规则集只要求 `check`、登记表与合并的写法不变	ADR-0101 决策 9、10、13
+12	AGENTS.md:27	27	current-page	唯一的作业	第 5 条	改为工作流 `check`（汇总作业与它 `needs` 的各作业）的同一组命令	ADR-0101 决策 10
+13	README.md:48	48	current-page	唯一的作业	文档检查一段	同上	ADR-0101 决策 10
+14	docs/governance/task-scoping.md:83	83	current-page	唯一的作业	读法表 TS-10 一行的 koine 一格	同上；ADR-0101“未改变的事项”点名本格	ADR-0101 决策 10
+15	tools/skills/koine-line/SKILL.md:69	69	skill	唯一的作业	第 18 步	同上；合并之后快进 `skills-live`	ADR-0101 决策 10
