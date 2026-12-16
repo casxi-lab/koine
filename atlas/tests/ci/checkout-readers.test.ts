@@ -263,6 +263,31 @@ const ATLAS = fileURLToPath(NEW_URL('‹..›/‹..›', import.meta.url));
     ['missed before verify 4: opendirSync of join(ATLAS, ‹..›)', code(`import { opendirSync } from 'node:fs';\nopendirSync(path.join(ATLAS, '‹..›'));`), ['d']],
     ['missed before verify 4: opendir of a template of a name at the top level', code('import { opendir } from "node:fs/promises";\nawait opendir(`${ATLAS}/‹..›`);'), ['d']],
     ['control: fs.opendirSync that stays in atlas/', `import * as fs from 'node:fs';\nfs.opendirSync(path.join(ATLAS, 'fixtures'));`, []],
+    // the verifier's probe (koine#1308 verify 4): (b) a listing of a relative literal, read from atlas/
+    ['missed before verify 5: readdirSync of the relative literal ‹..›, read from atlas/', code(`readdirSync('‹..›');`), ['d']],
+    ['missed before verify 5: fs.readdirSync of the relative literal ‹..› with options', code(`import * as fs from 'node:fs';\nfs.readdirSync('‹..›', { withFileTypes: true });`), ['d']],
+    ['control: readdirSync of a relative literal that stays in atlas/', `readdirSync('fixtures');`, []],
+    // (c) a URL base of pathToFileURL, and a template or a group holding a location before +
+    ['missed before verify 5: a URL base of pathToFileURL of a location whose literal tail is /',
+      code(`import { pathToFileURL } from 'node:url';\nconst R = pathToFileURL(path.join(ATLAS, '‹..›') + '/');\nreadFileSync(NEW_URL('progress/a.md', R), 'utf8');`), ['bare', 'w']],
+    ['missed before verify 5: a URL base of pathToFileURL of a template ending with /',
+      code('import { pathToFileURL } from "node:url";\nreadFileSync(NEW_URL("progress/a.md", pathToFileURL(`${ATLAS}/‹..›/`)), "utf8");'), ['w']],
+    ['missed before verify 5: a URL base of pathToFileURL whose tail is not a literal, read both ways',
+      code(`import { pathToFileURL } from 'node:url';\nreadFileSync(NEW_URL('plans/x.md', pathToFileURL(path.join(ATLAS, '‹..›'))), 'utf8');`), ['w']],
+    ['missed before verify 5: a template of a name at the top level, then + a literal', code("readFileSync(`${ATLAS}/‹..›` + '/progress/a.md', 'utf8');"), ['w']],
+    ['missed before verify 5: a group of a name at the top level, then + a literal', code(`readFileSync((ATLAS + '/‹..›') + '/plans/x.md', 'utf8');`), ['w']],
+    ['control: a URL base of pathToFileURL that stays in atlas/',
+      code(`import { pathToFileURL } from 'node:url';\nreadFileSync(NEW_URL('a.json', pathToFileURL(path.join(ATLAS, 'fixtures') + '/')), 'utf8');`), []],
+    ['control: a group of a name that stays in atlas/, then + a literal', `readFileSync((ATLAS + '/fixtures') + '/a.json', 'utf8');`, []],
+    // (e) string constants and + of literals in a suffix and in a URL's place
+    ['missed before verify 5: a URL base new URL(<string constant>, import.meta.url), then a suffix',
+      code(`const UP = '‹..›/‹..›/‹..›/';\nconst ROOT_URL = NEW_URL(UP, import.meta.url);\nreadFileSync(NEW_URL('progress/a.md', ROOT_URL), 'utf8');`), ['bare', 'w']],
+    ['missed before verify 5: fileURLToPath of new URL(<string constant>, import.meta.url), then join',
+      code(`const UP = '‹..›/‹..›/‹..›/';\nconst TOP = fileURLToPath(NEW_URL(UP, import.meta.url));\nreadFileSync(path.join(TOP, 'plans', 'x.md'), 'utf8');`), ['w']],
+    ['missed before verify 5: new URL of a string constant + a literal, from import.meta.url',
+      code(`const UP = '‹..›/‹..›/‹..›/';\nreadFileSync(NEW_URL(UP + 'progress/a.md', import.meta.url), 'utf8');`), ['w']],
+    ['missed before verify 5: join with a concatenation of literals among its arguments', code(`readFileSync(path.join(ATLAS, '‹..›' + '/progress', 'a.md'), 'utf8');`), ['w']],
+    ['control: new URL of a string constant + a literal that stays in atlas/', code(`const UP = '‹..›/fixtures/';\nreadFileSync(NEW_URL(UP + 'a.json', import.meta.url), 'utf8');`), []],
   ];
   for (const [name, body, want] of cases) {
     it(name, () => {
@@ -314,6 +339,12 @@ const ATLAS = fileURLToPath(NEW_URL('‹..›/‹..›', import.meta.url));
     ['missed before verify 4: .absolute() between .parent', 'from pathlib import Path\nP = Path(__file__).parent.absolute().parent.parent.parent / "plans"\nprint(list(P.iterdir()))\n', ['n']],
     ['missed before verify 4: Path.cwd() with .resolve() between .parent', 'from pathlib import Path\nP = Path.cwd().parent.resolve().parent / "progress"\nprint(list(P.iterdir()))\n', ['n']],
     ['control: .resolve() after .parent that stays in atlas/', 'from pathlib import Path\nP = Path(__file__).resolve().parent.resolve() / "fixtures"\nprint(list(P.iterdir()))\n', []],
+    // the verifier's probe (koine#1308 verify 4): (d) .parent and .parents[n] in any order, .joinpath of literals
+    ['missed before verify 5: .parent after .parents[n]', 'from pathlib import Path\nP = Path(__file__).parents[2].parent / "progress"\nprint(list(P.iterdir()))\n', ['n']],
+    ['missed before verify 5: .parent after .parents[n] used without an assignment', 'from pathlib import Path\nprint(list((Path(__file__).parents[1].parent.parent / "plans").iterdir()))\n', ['n']],
+    ['missed before verify 5: .joinpath of literals used without an assignment', 'from pathlib import Path\nprint(list(Path(__file__).parents[2].joinpath("..", "progress").iterdir()))\n', ['n']],
+    ['missed before verify 5: .joinpath of literals, then .parent', 'from pathlib import Path\nP = Path(__file__).parents[2].joinpath("..", "plans", "x").parent\nprint(list(P.iterdir()))\n', ['n']],
+    ['control: .joinpath after .parents[n] and .parent that stays in atlas/', 'from pathlib import Path\nP = Path(__file__).parents[1].parent.joinpath("fixtures")\nprint(list(P.iterdir()))\n', []],
   ];
   for (const [name, source, want] of py) {
     it(name, () => {
@@ -352,6 +383,38 @@ const ATLAS = fileURLToPath(NEW_URL('‹..›/‹..›', import.meta.url));
     ['control: an export destructured from await import() called with the flag', `const { run } = await import('../../ledger/x/main.ts');\nrun(['--koine', 'k']);`, []],
     ['control: a child process given an array constant holding the module\'s path, with the flag',
       `import { execFileSync } from 'node:child_process';\nconst args = ['ledger/x/main.ts', '--koine', 'k'];\nexecFileSync(process.execPath, args);`, []],
+    // the verifier's probe (koine#1308 verify 4): (a) a mention of a listed module no rule judges (the fallback), and a
+    // constant of a constant
+    ['missed before verify 5: (await import()).run of a listed module', `await (await import('../../ledger/x/main.ts')).run(['--out', 'd']);`,
+      [`tests/x/b.test.ts:1 calls ledger/x/main.ts in a way no rule judges: await (await import('../../ledger/x/main.ts')).run(['--out', 'd']);`]],
+    ['missed before verify 5: import().then() of a listed module', `await import('../../ledger/x/main.ts').then(m => m.run(['--out', 'd']));`,
+      [`tests/x/b.test.ts:1 calls ledger/x/main.ts in a way no rule judges: await import('../../ledger/x/main.ts').then(m => m.run(['--out', 'd']));`]],
+    ['missed before verify 5: require() of a listed module', `const { run } = require('../../ledger/x/main.ts');\nrun(['--out', 'd']);`,
+      [`tests/x/b.test.ts:1 calls ledger/x/main.ts in a way no rule judges: const { run } = require('../../ledger/x/main.ts');`]],
+    ['missed before verify 5: an import of a URL of a listed module', `const { run } = await import(new URL('../../ledger/x/main.ts', import.meta.url).pathname);\nrun(['--out', 'd']);`,
+      [`tests/x/b.test.ts:1 calls ledger/x/main.ts in a way no rule judges: const { run } = await import(new URL('../../ledger/x/main.ts', import.meta.url).pathname);`]],
+    ['missed before verify 5: an import of a constant holding a URL of a listed module',
+      `const M = new URL('../../ledger/x/main.ts', import.meta.url).pathname;\nconst w = await import(M);\nw.run(['--out', 'd']);`,
+      ['tests/x/b.test.ts:2 calls ledger/x/main.ts in a way no rule judges: const w = await import(M);']],
+    ['missed before verify 5: a child process running a listed module by a URL relative to the file, without the flag',
+      `import { execFileSync } from 'node:child_process';\nimport { fileURLToPath } from 'node:url';\nexecFileSync(process.execPath, [fileURLToPath(new URL('../../ledger/x/main.ts', import.meta.url)), '--out', 'd']);`,
+      ['tests/x/b.test.ts:3 calls ledger/x/main.ts (cli) against its rule: does not pass --koine']],
+    ['missed before verify 5: a child process running a listed module by join(import.meta.dirname, …), without the flag',
+      `import { execFileSync } from 'node:child_process';\nimport path from 'node:path';\nexecFileSync(process.execPath, [path.join(import.meta.dirname, '../../ledger/x/main.ts'), '--out', 'd']);`,
+      ['tests/x/b.test.ts:3 calls ledger/x/main.ts (cli) against its rule: does not pass --koine']],
+    ['missed before verify 5: a constant of a constant holding the module\'s path, given to a child process without the flag',
+      `import { execFileSync } from 'node:child_process';\nconst S = 'ledger/x/main.ts';\nconst args = [S, '--out', 'd'];\nexecFileSync(process.execPath, args);`,
+      ['tests/x/b.test.ts:4 calls ledger/x/main.ts (cli) against its rule: does not pass --koine']],
+    ['missed before verify 5: the module\'s path named from atlas/ in an array given to a helper',
+      `import { execFileSync } from 'node:child_process';\nconst go = (args: string[]) => execFileSync(process.execPath, args);\ngo(['ledger/x/main.ts', '--out', 'd']);`,
+      [`tests/x/b.test.ts:3 calls ledger/x/main.ts in a way no rule judges: go(['ledger/x/main.ts', '--out', 'd']);`]],
+    ['control: a child process running a listed module by a URL relative to the file, with the flag',
+      `import { execFileSync } from 'node:child_process';\nimport { fileURLToPath } from 'node:url';\nexecFileSync(process.execPath, [fileURLToPath(new URL('../../ledger/x/main.ts', import.meta.url)), '--koine', 'k']);`, []],
+    ['control: a module not listed, imported by a URL', `const { y } = await import(new URL('../../lib/y.ts', import.meta.url).pathname);\ny();`, []],
+    ['control: a fixture named like the listed module, read', `import { readFileSync } from 'node:fs';\nreadFileSync(new URL('../fixtures/ledger/x/main.ts', import.meta.url), 'utf8');`, []],
+    ['control: the listed module\'s path compared and printed, not run',
+      `const p = { module: 'x' };\nconsole.log(p.module === 'ledger/x/main.ts' ? 'calls ledger/x/main.ts' : 'ledger/x/main.ts');`, []],
+    ['control: a relative import of another module of atlas/', `import { helper } from '../../ledger/x/util.ts';\nhelper();`, []],
   ];
   for (const [name, body, want] of calls) {
     it(name, () => {

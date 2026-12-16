@@ -2,15 +2,17 @@
 // ADR-0101 decision 13, line of defence (1); design row 11 of the task's start record). A static check of two sides,
 // run by tests/ci/checkout-readers.test.ts on this atlas/ and on checked-in samples:
 //
-// - The test side scans atlas/tests/**/*.ts and atlas/deploy/tests/**/*.py for paths located from the file
-//   (`new URL(…, import.meta.url)`, `import.meta.dirname`, `__dirname`, `__file__`, with `resolve(<atlas>, '..')`-like
-//   roots, spread literal arrays among the arguments, a template `${NAME}…` or a concatenation `NAME + '…'` (with every
-//   string and name joined by `+` after it) of any name holding a location, and a template `${<expression>}…` or a
-//   concatenation `<expression> + '…'` of any expression holding one, itself a location when the rest is literal: held
-//   in a constant, a base, listed or a `cwd`; a `new URL(…, <base>)` whose base is a URL holding a location, read
-//   inside it when its path ends with `/` and next to it otherwise, or a path holding one, read both ways), from the
-//   working directory (`process.cwd()`, `Path.cwd()`, `os.getcwd()` with `..` or `.parent`,
-//   `resolve('<relative literal>', …)` read from atlas/ where vitest runs, a child process whose `cwd` is `..` or any
+// - The test side scans atlas/tests/**/*.ts and atlas/deploy/tests/**/*.py for paths located from the file (`new URL(…,
+//   import.meta.url)`, `import.meta.dirname`, `__dirname`, `__file__`, with `resolve(<atlas>, '..')`-like roots, spread
+//   literal arrays among the arguments, a template `${NAME}…` or a concatenation `NAME + '…'` (with every string and
+//   name joined by `+` after it) of any name holding a location, and a template `${<expression>}…` or a concatenation
+//   `<expression> + '…'` of any expression holding one (also a group `(…)` or a template before the `+`), itself a
+//   location when the rest is literal: held in a constant, a base, listed or a `cwd`; a `new URL(…, <base>)` whose base
+//   is a URL holding a location, read inside it when its path ends with `/` and next to it otherwise (a
+//   `pathToFileURL(<expression>)` ends with `/` as the expression's literal tail does, and is read both ways when the
+//   tail is not a literal), or a path holding one, read both ways), from the working directory (`process.cwd()`,
+//   `Path.cwd()`, `os.getcwd()` with `..` or `.parent`, `resolve('<relative path>', …)` and a listing of a relative
+//   path (`readdirSync('..')`) read from atlas/ where vitest runs, a child process whose `cwd` is `..` or any
 //   expression at the top level), and for `../` literals that leave atlas/: quoted or in backticks (with substitutions,
 //   by their literal leading segments; the suffix of a `new URL` whose base does not resolve too), the literal
 //   arguments of a `join`/`resolve` whose base does not resolve (read from atlas/; one or more `..` followed by
@@ -19,40 +21,51 @@
 //   from `Path(__file__)` (also `pathlib.Path`, `PurePath` and `PurePosixPath`, of `os.path.abspath(__file__)`,
 //   `os.path.realpath(__file__)` or `os.path.dirname(…)` of these), `os.path.dirname(__file__)`, `Path.cwd()`,
 //   `Path(os.getcwd())` (also of `os.path.abspath(os.getcwd())` or `realpath`) or a constant holding one, with
-//   `.parent` and then `.parents[n]`, `.resolve(…)` and `.absolute()` anywhere, `/ '<segment>'` and
-//   `os.path.join(<chain>, '<segment>'…)`, wherever it stands in the text; a chain going above the top level is out of
-//   bounds. A location under progress/ or plans/, one at the checkout's top level with a suffix that does not resolve,
-//   and one that lists the top level itself are allowed only in the listed files; locations elsewhere are not limited.
-//   A suffix is resolved, in this order, as a literal, a string constant of the same file, a string constant imported
-//   from an atlas/ module, its literal leading segments, and the parameter of a helper of the same file called only
-//   with such values or a loop variable over them. A child process with the top level as `cwd` that runs a script of
-//   atlas/ given by a literal path, a script (and the atlas/ modules it imports) that has no `process.cwd()`, is judged
-//   by its arguments; a temporary directory is not the top level. A call is read bare or as a member (`fs.readdirSync`,
-//   `fs.promises.readdir`, `fs.opendirSync`, `fs.realpathSync`, `url.fileURLToPath`, `cp.spawnSync`, `new url.URL`), a
-//   function of the path module as a member of the module only (`path.`, `posix.` or the name the file imports,
-//   requires or `await import`s it under), and under another name the file gives it (`import { join as pjoin }`,
-//   `const { readdirSync: ls } = fs`, `const pj = path.join`); a listing is `readdirSync`, `readdir`, `opendirSync` or
-//   `opendir`. The reading is textual (a small lexer, not a parser): what it cannot resolve counts as unresolved; it
-//   does not see a change of the working directory (`process.chdir`, `os.chdir`) before a relative path, what git reads
-//   of the whole repository when run with a working directory inside atlas/ or with `-C` (git reads the whole
-//   repository from any directory of the checkout), `import.meta.filename`, the path module or a function reached
-//   otherwise (`(await import('node:path')).join`, its `default`), a URL base made otherwise (`pathToFileURL(…)`) and a
-//   Python chain with `.parent` after `.parents[n]`.
+//   `.parent` (one up) and `.parents[n]` (n + 1 up) in any order and number, `.resolve(…)` and `.absolute()` anywhere,
+//   `.joinpath('<literal>', …)` read as `/ '<segment>'…`, `/ '<segment>'` and `os.path.join(<chain>, '<segment>'…)`,
+//   wherever it stands in the text; a chain going above the top level is out of bounds. A location under progress/ or
+//   plans/, one at the checkout's top level with a suffix that does not resolve, and one that lists the top level
+//   itself are allowed only in the listed files; locations elsewhere are not limited. A suffix is resolved, in this
+//   order, as a literal, a string constant of the same file, a string constant imported from an atlas/ module (and a
+//   template or a concatenation `+` of these, also as the suffix of a `new URL`, in a URL base and among the arguments
+//   of `join`/`resolve`), its literal leading segments, and the parameter of a helper of the same file called only with
+//   such values or a loop variable over them. A child process with the top level as `cwd` that runs a script of atlas/
+//   given by a literal path, a script (and the atlas/ modules it imports) that has no `process.cwd()`, is judged by its
+//   arguments; a temporary directory is not the top level. A call is read bare or as a member (`fs.readdirSync`,
+//   `fs.promises.readdir`, `fs.opendirSync`, `fs.realpathSync`, `url.fileURLToPath`, `url.pathToFileURL`,
+//   `cp.spawnSync`, `new url.URL`), a function of the path module as a member of the module only (`path.`, `posix.` or
+//   the name the file imports, requires or `await import`s it under), and under another name the file gives it (`import
+//   { join as pjoin }`, `const { readdirSync: ls } = fs`, `const pj = path.join`); a listing is `readdirSync`,
+//   `readdir`, `opendirSync` or `opendir`. The reading is textual (a small lexer, not a parser): what it cannot resolve
+//   counts as unresolved; it does not see a change of the working directory (`process.chdir`, `os.chdir`) before a
+//   relative path, what git reads of the whole repository when run with a working directory inside atlas/ or with `-C`
+//   (git reads the whole repository from any directory of the checkout), `import.meta.filename`, the path module or a
+//   function reached otherwise (`(await import('node:path')).join`, its `default`, `import { default as p }`, `.bind`),
+//   a suffix whose leading part is not a literal (`ATLAS + path.sep + '..'`, where the location stays in atlas/ and the
+//   unknown rest is dropped) and a URL made a string by `.toString()`.
 // - The module side: the non-test modules of atlas/ anchored at the top level (`checkoutAnchors`) are exactly the rows
 //   of ci/checkout-anchors.tsv; a module whose default reads the white list (`default_reads` yes) is called by the
 //   tests (an import, also a namespace import with the export called as its member and the two through `await import()`
 //   (`const { run } = await import(…)`, `const w = await import(…)`), a child process, also with the module's path in a
-//   constant given to it, an npm script) only as its `rule` gives, which names, per entry, what the call passes:
-//   `<entry> <flag>` (the call's arguments hold the flag), `<entry> <flag> if <other>` (when they hold the other),
-//   `<entry> {<key>}` (an object argument with that key), `<entry> never` or `<entry> never if <flag>` (a call holding
-//   the flag reads the checkout); the entry `cli` is a child process or an npm script running the module, any other
-//   entry an export of it. A call asserted to end in the usage error (`toBe(2)`) reads nothing and is not judged: this
-//   rests on the convention that a `yes` module checks its usage and ends in the usage error (2) before it reads a
-//   default path, which holds for the listed modules; a new `yes` module must report its usage errors first and only
-//   then read its default paths. The flags a call holds are its literal arguments, with a helper's parameter followed
-//   to the helper's callers in the same file, a constant to its value and a helper of the same file to its body. It
-//   does not see a module called otherwise (`require(…)`, `(await import(…)).run(…)`, `import(…).then(…)`, its path in
-//   a constant of a constant).
+//   constant given to it (or in a constant of a constant), an npm script) only as its `rule` gives, which names, per
+//   entry, what the call passes: `<entry> <flag>` (the call's arguments hold the flag), `<entry> <flag> if <other>`
+//   (when they hold the other), `<entry> {<key>}` (an object argument with that key), `<entry> never` or `<entry> never
+//   if <flag>` (a call holding the flag reads the checkout); the entry `cli` is a child process or an npm script
+//   running the module, any other entry an export of it. A call asserted to end in the usage error (`toBe(2)`) reads
+//   nothing and is not judged: this rests on the convention that a `yes` module checks its usage and ends in the usage
+//   error (2) before it reads a default path, which holds for the listed modules; a new `yes` module must report its
+//   usage errors first and only then read its default paths. The flags a call holds are its literal arguments, with a
+//   helper's parameter followed to the helper's callers in the same file, a constant to its value and a helper of the
+//   same file to its body. Any other mention of a `yes` module is reported as a call no rule judges (the fallback,
+//   `judgeCalls`): a string or template that, read from the file's directory (`./…`, `../…`) or else from atlas/ (from
+//   the top level when it starts with `atlas/`), is exactly the module's path (also with `.js` for `.ts` or without the
+//   extension), or an expression locating it (`ATLAS + '/ledger/…'`, `fileURLToPath(new URL('../../ledger/…',
+//   import.meta.url))`), when no call the rules read holds it: not a child process around it, an import the rules read,
+//   or a constant holding it whose uses are judged so in turn. It covers `(await import(…)).run(…)`,
+//   `import(…).then(…)`, `require(…)` and an import of a URL or of a constant without listing them; a path named from
+//   atlas/ (`'ledger/x/main.ts'`) is reported so only where it stands as an item of an array (an argument list) or,
+//   from a constant holding it so, as an argument of a call, since such a path compared or printed (`c.module ===
+//   'ledger/x/main.ts'`, a message) runs nothing.
 
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import path from 'node:path';
@@ -292,6 +305,20 @@ function templateParts(tok: string): { s?: string; e?: string }[] | undefined {
   return parts;
 }
 
+/**
+ * The literal tail of an expression: the value of its last operand of `+` when that is a literal, or the last literal
+ * part of a template; undefined when it is not a literal or the template ends with a substitution.
+ */
+function literalTail(expr: string): string | undefined {
+  const ops = splitPlus(expr.trim());
+  const last = ops[ops.length - 1];
+  const v = literal(last);
+  if (v !== undefined) return v;
+  const parts = templateParts(last);
+  const s = parts?.[parts.length - 1].s;
+  return parts && (s !== '' || parts.length === 1) ? s : undefined;
+}
+
 function lineOf(t: string, i: number): number {
   let n = 1;
   for (let k = t.indexOf('\n'); k !== -1 && k < i; k = t.indexOf('\n', k + 1)) n++;
@@ -353,7 +380,7 @@ function pathCall(t: string): string {
 /** The functions of the path module read under another name (`aliasesOf`). */
 const PATH_FNS = ['join', 'resolve', 'dirname', 'normalize'];
 /** The functions whose name says what they do, read under another name (`aliasesOf`). */
-const NAMED_FNS = ['fileURLToPath', 'realpathSync', 'readdirSync', 'readdir', 'opendirSync', 'opendir'];
+const NAMED_FNS = ['fileURLToPath', 'pathToFileURL', 'realpathSync', 'readdirSync', 'readdir', 'opendirSync', 'opendir'];
 
 /**
  * The other names the text `t` gives the functions of `PATH_FNS` and `NAMED_FNS` (other name -> function): imported
@@ -431,6 +458,7 @@ class Context {
   private readonly wrapped: RegExp;
   private readonly here: RegExp;
   private readonly pathOf: RegExp;
+  private readonly toUrl: RegExp;
 
   constructor(readonly src: Source, private readonly tree: Tree) {
     this.dir = path.posix.dirname(src.path);
@@ -439,7 +467,9 @@ class Context {
     this.pathFn = pathCall(t);
     this.alias = aliasesOf(t);
     const toPath = String.raw`(?:${RECEIVER}fileURLToPath|${this.aliasOf('fileURLToPath')})`;
-    this.wrapped = new RegExp(String.raw`^(?:${toPath}|(?:${RECEIVER}realpathSync|${this.aliasOf('realpathSync')})(?:\.native)?|${this.pathFn}normalize|${this.aliasOf('normalize')}|String)\(([\s\S]*)\)$`);
+    const toUrl = String.raw`(?:${RECEIVER}pathToFileURL|${this.aliasOf('pathToFileURL')})`;
+    this.toUrl = new RegExp(String.raw`^${toUrl}\(([\s\S]*)\)$`);
+    this.wrapped = new RegExp(String.raw`^(?:${toPath}|${toUrl}|(?:${RECEIVER}realpathSync|${this.aliasOf('realpathSync')})(?:\.native)?|${this.pathFn}normalize|${this.aliasOf('normalize')}|String)\(([\s\S]*)\)$`);
     this.here = new RegExp(String.raw`^(?:${this.pathFn}dirname|${this.aliasOf('dirname')})\(\s*${toPath}\(\s*import\.meta\.url\s*\)\s*\)$`);
     this.pathOf = new RegExp(String.raw`^(?:${this.pathFn}(resolve|join|dirname)|(${this.aliasOf('resolve', 'join', 'dirname')}))\(([\s\S]*)\)$`);
     for (const m of t.matchAll(/import\s*(?:type\s*)?\{([^}]*)\}\s*from\s*['"]([^'"]+)['"]/g)) {
@@ -490,17 +520,31 @@ class Context {
     return names.length ? String.raw`(?<![\w$.])(?:${names.join('|')})` : '(?!)';
   }
 
+  /**
+   * The value of a suffix expression when it is known whole: a literal, else the one complete value `values` gives it
+   * (a string constant of the file or imported from atlas/, a template or a concatenation `+` of these); else undefined.
+   */
+  text(expr: string): string | undefined {
+    const v = literal(expr);
+    if (v !== undefined) return v;
+    const vs = this.values(expr, -1);
+    return vs.length > 0 && vs.every(x => x.complete && x.text === vs[0].text) ? vs[0].text : undefined;
+  }
+
   /** A location an expression holds (a directory or file from the top level), else undefined. */
   evalDir(expr: string): string | undefined {
     let e = expr.trim().replace(/;$/, '').trim().replace(/!$/, '');
     e = e.replace(/\.(pathname|href)$/, '');
-    // a concatenation `<expression> + '<literal>'…` (or a string constant) of an expression holding a location: that
-    // location with the literals, as a template of it is (`process.cwd() + '/..'`, `import.meta.dirname + '/../../..'`)
+    // a group `(<expression>)`
+    if (e.startsWith('(') && closeOf(e, 0) === e.length - 1) return this.evalDir(e.slice(1, -1));
+    // a concatenation `<expression> + '<literal>'…` (or a string constant, or a `+` of these) of an expression holding a
+    // location: that location with the literals, as a template of it is (`process.cwd() + '/..'`,
+    // `import.meta.dirname + '/../../..'`)
     const plus = splitPlus(e);
     if (plus.length > 1) {
       let rest = '';
       for (const x of plus.slice(1)) {
-        const v = literal(x) ?? (/^[A-Za-z_$][\w$]*$/.test(x) ? this.strings.get(x) : undefined);
+        const v = this.text(x);
         if (v === undefined) return undefined;
         rest += v;
       }
@@ -515,12 +559,12 @@ class Context {
     if (m) {
       const a = splitTop(m[1]);
       if (a.length === 2 && a[1] === 'import.meta.url') {
-        const v = literal(a[0]);
+        const v = this.text(a[0]);
         if (v !== undefined) return norm(this.dir, v.replace(/[?#].*$/, ''));
       }
-      // another base: a URL (`urlOf`); a base that is a path, not a URL (`new URL` throws on it), holds no location here
-      // (where such a URL is used, the test side reads it both ways)
-      return a.length === 2 && a[1] !== 'import.meta.url' ? this.urlOf(e)?.loc : undefined;
+      // another base: a URL (`urlOf`; where it may stand for two locations, the first); a base that is a path, not a URL
+      // (`new URL` throws on it), holds no location here (where such a URL is used, the test side reads it both ways)
+      return a.length === 2 && a[1] !== 'import.meta.url' ? this.urlOf(e)?.[0]?.loc : undefined;
     }
     // a template `${<expression>}<literal suffix>` of an expression holding a location: that location with the suffix
     // (`${ATLAS}/..`, `${import.meta.dirname}/../../..`), so that it is judged as a constant, a base, a listing or a cwd
@@ -541,7 +585,7 @@ class Context {
       if (fn === 'dirname') return a.length === 1 ? norm(base, '..') : undefined;
       let p: string | undefined = base;
       for (const x of a.slice(1)) {
-        const v = literal(x);
+        const v = this.text(x);
         if (v === undefined || p === undefined) return undefined;
         p = norm(p, v);
       }
@@ -551,37 +595,53 @@ class Context {
   }
 
   /**
-   * The location a URL expression stands for and whether its path ends with `/` (`dir`: a relative reference resolves
-   * inside it, else next to it, as `new URL` resolves one): `import.meta.url` (the file itself), `new URL('<literal>',
-   * <one of these>)`, a name holding one, each also with `.href`; undefined for anything else (a path is not a URL).
+   * The locations a URL expression stands for, each with whether its path ends with `/` (`dir`: a relative reference
+   * resolves inside it, else next to it, as `new URL` resolves one): `import.meta.url` (the file itself),
+   * `pathToFileURL(<expression>)` of an expression holding a location (`evalDir`; its path ends with `/` as the
+   * expression's literal tail does, and where the tail is not a literal both are taken), `new URL(<suffix>, <one of
+   * these>)` with a suffix known whole (`text`), a name holding one, each also with `.href`; undefined for anything else
+   * (a path is not a URL).
    */
-  urlOf(expr: string, depth = 0): { loc: string; dir: boolean } | undefined {
+  urlOf(expr: string, depth = 0): { loc: string; dir: boolean }[] | undefined {
     const e = expr.trim().replace(/;$/, '').trim().replace(/!$/, '').replace(/\.href$/, '');
-    if (e === 'import.meta.url') return { loc: this.src.path, dir: false };
+    if (e === 'import.meta.url') return [{ loc: this.src.path, dir: false }];
     if (depth > 4) return undefined;
     if (/^[A-Za-z_$][\w$]*$/.test(e)) {
       const d = this.defs.get(e);
       return d === undefined ? undefined : this.urlOf(d, depth + 1);
     }
-    const m = NEW_URL_ALL.exec(e);
+    if (e.startsWith('(') && closeOf(e, 0) === e.length - 1) return this.urlOf(e.slice(1, -1), depth + 1);
+    let m = this.toUrl.exec(e);
+    if (m && closeOf(e, e.length - m[1].length - 2) === e.length - 1) {
+      const loc = this.evalDir(m[1]);
+      if (loc === undefined) return undefined;
+      const tail = literalTail(m[1]);
+      return tail === undefined ? [{ loc, dir: true }, { loc, dir: false }] : [{ loc, dir: tail.endsWith('/') }];
+    }
+    m = NEW_URL_ALL.exec(e);
     if (!m || closeOf(e, e.length - m[1].length - 2) !== e.length - 1) return undefined;
     const a = splitTop(m[1]);
-    const v = a.length === 2 ? literal(a[0])?.replace(/[?#].*$/, '') : undefined;
-    const base = v === undefined ? undefined : this.urlOf(a[1], depth + 1);
-    if (v === undefined || base === undefined || v.startsWith('/')) return undefined;
-    if (v === '') return base;
-    const from = base.dir ? base.loc : norm(base.loc, '..');
-    const loc = from === undefined ? undefined : norm(from, v);
-    return loc === undefined ? undefined : { loc, dir: v.endsWith('/') || /(?:^|\/)\.\.?$/.test(v) };
+    const v = a.length === 2 ? this.text(a[0])?.replace(/[?#].*$/, '') : undefined;
+    const bases = v === undefined ? undefined : this.urlOf(a[1], depth + 1);
+    if (v === undefined || bases === undefined || v.startsWith('/')) return undefined;
+    if (v === '') return bases;
+    const out: { loc: string; dir: boolean }[] = [];
+    for (const base of bases) {
+      const from = base.dir ? base.loc : norm(base.loc, '..');
+      const loc = from === undefined ? undefined : norm(from, v);
+      if (loc !== undefined) out.push({ loc, dir: v.endsWith('/') || /(?:^|\/)\.\.?$/.test(v) });
+    }
+    return out.length ? out : undefined;
   }
 
   /**
    * The location the first argument `first` of a call of `fn` (`join`, `resolve` or `dirname`) starts from: a relative
-   * literal given to `resolve` is read from the working directory (atlas/ for a test), anything else as `evalDir` reads it.
+   * path given to `resolve` (a literal or a string known whole, `text`) is read from the working directory (atlas/ for a
+   * test), anything else as `evalDir` reads it.
    */
   baseOf(fn: string, first: string): string | undefined {
-    const v = literal(first);
-    if (fn === 'resolve' && v !== undefined) return this.cwd === undefined || v.startsWith('/') ? undefined : norm(this.cwd, v);
+    const v = fn === 'resolve' ? this.text(first) : undefined;
+    if (v !== undefined) return this.cwd === undefined || v.startsWith('/') ? undefined : norm(this.cwd, v);
     return this.evalDir(first);
   }
 
@@ -590,6 +650,16 @@ class Context {
     const e = expr.trim();
     const v = literal(e);
     if (v !== undefined) return [{ text: v, complete: true }];
+    // a concatenation `a + b + …`: the values of its operands joined, as a template's are
+    const plus = splitPlus(e);
+    if (plus.length > 1) {
+      let acc: Value[] = [{ text: '', complete: true }];
+      for (const p of plus) {
+        const sub = this.values(p, here, depth + 1);
+        acc = acc.flatMap(a => (a.complete ? sub.map(s => ({ text: a.text + s.text, complete: s.complete })) : [a])).slice(0, 32);
+      }
+      return acc;
+    }
     const parts = templateParts(e);
     if (parts) {
       let acc: Value[] = [{ text: '', complete: true }];
@@ -722,6 +792,23 @@ function callStart(t: string, close: number): number | undefined {
   return undefined;
 }
 
+/** Where the group `(…)` (not a call's arguments) whose closing parenthesis is at `close` starts, within 600 characters. */
+function groupStart(t: string, close: number): number | undefined {
+  for (let k = close - 1; k >= Math.max(0, close - 600); k--) {
+    if (t[k] !== '(' || closeOf(t, k) !== close) continue;
+    const before = t.slice(Math.max(0, k - 40), k);
+    const call = /[\w$)\]]\s*$/.test(before) && !/(?<![\w$.])(?:return|await|yield|typeof|void|case|in|of)\s*$/.test(before);
+    return call ? undefined : k;
+  }
+  return undefined;
+}
+
+/** Where the template literal whose closing backtick is at `close` starts, within 600 characters. */
+function templateStart(t: string, close: number): number | undefined {
+  for (let k = Math.max(0, close - 600); k < close; k++) if (t[k] === '`' && skipString(t, k) === close + 1) return k;
+  return undefined;
+}
+
 /** The locations of one TypeScript test file. */
 export function scanTsTest(src: Source, tree: Tree): Location[] {
   const c = new Context(src, tree);
@@ -732,9 +819,10 @@ export function scanTsTest(src: Source, tree: Tree): Location[] {
   const isDefinition = (i: number) => /(?:const|let)\s+[\w$]+\s*(?::[^=]+)?=\s*$/.test(t.slice(t.lastIndexOf('\n', i) + 1, i));
   const firstArg = (open: number) => open + 1 + (/^\s*/.exec(t.slice(open + 1))?.[0].length ?? 0);
   // A. new URL(<suffix>, <base>): the suffix is read from the file's directory for import.meta.url; from a URL the base
-  // holds (`urlOf`: inside it when its path ends with /, else next to it); from a path the base holds both ways (inside
-  // it and next to it: whether it ends with / is not known; `new URL` throws on a path that is not a URL anyway). A URL
-  // whose base does not resolve is left to C; one without a base (it throws on a relative reference) is not read.
+  // holds (`urlOf`: inside it when its path ends with /, else next to it; both where that is not known, as for
+  // `pathToFileURL(<expression>)` whose tail is not a literal); from a path the base holds both ways (inside it and next
+  // to it: whether it ends with / is not known; `new URL` throws on a path that is not a URL anyway). A URL whose base
+  // does not resolve is left to C; one without a base (it throws on a relative reference) is not read.
   const urlJudged = new Set<number>(); // where the suffixes judged here start: C does not read them again
   for (const m of t.matchAll(new RegExp(NEW_URL, 'g'))) {
     const open = m.index! + m[0].length - 1;
@@ -746,7 +834,7 @@ export function scanTsTest(src: Source, tree: Tree): Location[] {
     else {
       const u = c.urlOf(a[1]);
       const d = u === undefined ? c.evalDir(a[1]) : undefined;
-      if (u !== undefined) froms = [u.dir ? u.loc : norm(u.loc, '..')];
+      if (u !== undefined) froms = [...new Set(u.map(x => (x.dir ? x.loc : norm(x.loc, '..'))))];
       else if (d !== undefined) froms = [d, norm(d, '..')];
       else continue;
     }
@@ -832,12 +920,18 @@ export function scanTsTest(src: Source, tree: Tree): Location[] {
   // a listing, bare or as a member (`fs.readdirSync(`, `fsp.readdir(`, `fs.promises.readdir(`, `fs.opendirSync(`), or
   // under another name (`const { readdirSync: ls } = fs`)
   const LISTING = ['readdirSync', 'readdir', 'opendirSync', 'opendir'];
+  // the argument as evalDir reads it, or a relative path (a literal or a string known whole) read from the working
+  // directory (`readdirSync('..')`); C does not read again a literal listed here
+  const listedAt = new Set<number>();
   for (const m of t.matchAll(new RegExp(String.raw`(?:(?<![\w$])(?:${LISTING.join('|')})|${c.aliasOf(...LISTING)})\(`, 'g'))) {
     const open = m.index! + m[0].length - 1;
     const end = closeOf(t, open);
     judgedAt.add(firstArg(open));
     const arg = splitTop(t.slice(open + 1, end))[0] ?? '';
-    if (c.evalDir(arg) === '') add(m.index!, 'd', `lists the top level: ${m[0]}${arg.slice(0, 60)})`);
+    if ((c.evalDir(arg) ?? (c.text(arg) !== undefined ? c.baseOf('resolve', arg) : undefined)) === '') {
+      add(m.index!, 'd', `lists the top level: ${m[0]}${arg.slice(0, 60)})`);
+      listedAt.add(firstArg(open));
+    }
   }
   // a child process whose cwd is '..' or any expression that is the top level
   for (const m of t.matchAll(/\bcwd:\s*/g)) {
@@ -882,13 +976,14 @@ export function scanTsTest(src: Source, tree: Tree): Location[] {
     const end = skipString(t, m.index!);
     suffixed(loc, m.index!, t.slice(m.index!, end), c.values(`\`${t.slice(close + 1, end - 1)}\``, m.index!));
   }
-  // <expression> + <string or name> of an expression (not a name) that holds a location: import.meta.dirname, __dirname
-  // or a call (`process.cwd()`, `path.dirname(fileURLToPath(import.meta.url))`, `join(ATLAS, '..')`)
-  for (const m of t.matchAll(/(?:(?<![\w$.])(?:import\.meta\.dirname|__dirname)|\))\s*\+(?![+=])\s*/g)) {
-    const call = m[0].startsWith(')');
-    const head = call ? callStart(t, m.index!) : m.index!;
+  // <expression> + <string or name> of an expression (not a name) that holds a location: import.meta.dirname, __dirname,
+  // a call (`process.cwd()`, `path.dirname(fileURLToPath(import.meta.url))`, `join(ATLAS, '..')`), a group
+  // (`(ATLAS + '/..')`) or a template (`` `${ATLAS}/..` ``)
+  for (const m of t.matchAll(/(?:(?<![\w$.])(?:import\.meta\.dirname|__dirname)|[)`])\s*\+(?![+=])\s*/g)) {
+    const closed = m[0][0] === ')' || m[0][0] === '`';
+    const head = m[0][0] === ')' ? callStart(t, m.index!) ?? groupStart(t, m.index!) : m[0][0] === '`' ? templateStart(t, m.index!) : m.index!;
     if (head === undefined) continue;
-    const expr = t.slice(head, call ? m.index! + 1 : m.index! + /^[\w$.]+/.exec(m[0])![0].length);
+    const expr = t.slice(head, closed ? m.index! + 1 : m.index! + /^[\w$.]+/.exec(m[0])![0].length);
     const loc = c.evalDir(expr);
     if (loc === undefined) continue;
     const ops = operands(m.index! + m[0].length);
@@ -921,7 +1016,7 @@ export function scanTsTest(src: Source, tree: Tree): Location[] {
   for (const m of t.matchAll(/(['"`])(\.\.\/[^'"`$\n]*)\1/g)) {
     const i = m.index!;
     const before = t.slice(Math.max(0, i - 40), i);
-    if (urlJudged.has(i)) continue;
+    if (urlJudged.has(i) || listedAt.has(i)) continue;
     if (resolvedCalls.some(([a, b]) => i > a && i < b)) continue;
     if (unresolvedCalls.some(u => i > u.open && i < u.end && u.judged.has(m[0]))) continue;
     const imported = /(?:\bfrom|\bimport\s*\(|\bimport)\s*$/.test(before);
@@ -975,8 +1070,7 @@ export function scanPyTest(src: Source): Location[] {
   const t = src.text;
   const consts = new Map<string, string>();
   const hits: Location[] = [];
-  // `p` up `n` directories, undefined above the top level (out of bounds, not reported); the number of `.parent` and the
-  // `.parents[n]` of a chain
+  // `p` up `n` directories, undefined above the top level (out of bounds, not reported)
   const up = (p: string, n: number): string | undefined => {
     for (let k = 0; k < n; k++) {
       if (p === '' || p === '.') return undefined;
@@ -984,7 +1078,28 @@ export function scanPyTest(src: Source): Location[] {
     }
     return p === '.' ? '' : p;
   };
-  const steps = (parents: string, index: string | undefined) => (parents.match(/\.parent/g) ?? []).length + (index === undefined ? 0 : Number(index) + 1);
+  // the steps of a chain after its start, in any order: `.parent` one up, `.parents[n]` n + 1 up, `.joinpath('<literal>',
+  // …)` read as `/ '<segment>'…` (a segment that is not a literal ends the reading there, so it must end the chain)
+  const walk = (from: string | undefined, rest: string): string | undefined => {
+    let p = from;
+    let s = rest;
+    while (s !== '' && p !== undefined) {
+      let x = /^\.parents\[(\d+)\]/.exec(s);
+      if (x) { p = up(p, Number(x[1]) + 1); s = s.slice(x[0].length); continue; }
+      x = /^\.parent(?![\w(])/.exec(s);
+      if (x) { p = up(p, 1); s = s.slice(x[0].length); continue; }
+      if (!s.startsWith('.joinpath(')) return undefined;
+      const close = closeOf(s, '.joinpath'.length);
+      for (const a of splitTop(s.slice('.joinpath('.length, close))) {
+        const v = literal(a);
+        if (v === undefined) return s.slice(close + 1).trim() === '' ? p : undefined;
+        p = norm(p, v);
+        if (p === undefined) return undefined;
+      }
+      s = s.slice(close + 1);
+    }
+    return p;
+  };
   const SEGMENT = /\s*\/\s*(['"])([^'"\n]*)\1\s*$/;
   const ev = (expr: string): string | undefined => {
     // `.resolve(…)` and `.absolute()` anywhere in a chain do not change where it stands
@@ -1013,16 +1128,16 @@ export function scanPyTest(src: Source): Location[] {
       return p;
     }
     // Path(__file__), with pathlib. and Pure(Posix)Path, of __file__, of os.path.abspath/realpath(__file__) or of
-    // os.path.dirname(<one of those>) (a directory up)
-    m = /^(?:pathlib\.)?(?:Pure(?:Posix)?)?Path\(\s*(?:__file__|os\.path\.(?:abspath|realpath)\(\s*__file__\s*\)|(os\.path\.dirname\(\s*(?:__file__|os\.path\.(?:abspath|realpath)\(\s*__file__\s*\))\s*\)))\s*\)((?:\.parent)*)(?:\.parents\[(\d+)\])?$/.exec(e);
-    if (m) return up(src.path, (m[1] ? 1 : 0) + steps(m[2], m[3]));
+    // os.path.dirname(<one of those>) (a directory up), then its steps (`walk`)
+    m = /^(?:pathlib\.)?(?:Pure(?:Posix)?)?Path\(\s*(?:__file__|os\.path\.(?:abspath|realpath)\(\s*__file__\s*\)|(os\.path\.dirname\(\s*(?:__file__|os\.path\.(?:abspath|realpath)\(\s*__file__\s*\))\s*\)))\s*\)/.exec(e);
+    if (m) return walk(up(src.path, m[1] ? 1 : 0), e.slice(m[0].length));
     m = /^((?:os\.path\.dirname\()+)\s*(?:os\.path\.(?:abspath|realpath)\()?__file__\)*$/.exec(e);
     if (m) return up(src.path, (m[1].match(/dirname\(/g) ?? []).length);
     // the working directory: Path.cwd(), Path(os.getcwd()) and Path(os.path.abspath/realpath(os.getcwd()))
-    m = /^(?:(?:pathlib\.)?Path\.cwd\(\)|(?:pathlib\.)?(?:Pure(?:Posix)?)?Path\(\s*(?:os\.getcwd\(\)|os\.path\.(?:abspath|realpath)\(\s*os\.getcwd\(\)\s*\))\s*\)|os\.getcwd\(\))((?:\.parent)*)(?:\.parents\[(\d+)\])?$/.exec(e);
-    if (m) return up('atlas/deploy', steps(m[1], m[2]));
-    m = /^([A-Za-z_]\w*)((?:\.parent)*)(?:\.parents\[(\d+)\])?$/.exec(e);
-    if (m && consts.has(m[1])) return up(consts.get(m[1])!, steps(m[2], m[3]));
+    m = /^(?:(?:pathlib\.)?Path\.cwd\(\)|(?:pathlib\.)?(?:Pure(?:Posix)?)?Path\(\s*(?:os\.getcwd\(\)|os\.path\.(?:abspath|realpath)\(\s*os\.getcwd\(\)\s*\))\s*\)|os\.getcwd\(\))/.exec(e);
+    if (m) return walk('atlas/deploy', e.slice(m[0].length));
+    m = /^[A-Za-z_]\w*/.exec(e);
+    if (m && consts.has(m[0])) return walk(consts.get(m[0])!, e.slice(m[0].length));
     return undefined;
   };
   const hit = (i: number, v: string, what: string) => {
@@ -1045,7 +1160,13 @@ export function scanPyTest(src: Source): Location[] {
     const i = m.index!;
     if (seen.some(([a, b]) => i >= a && i < b)) continue;
     let end = m[0].endsWith('(') ? closeOf(t, i + m[0].length - 1) + 1 : i + m[0].length;
-    for (let x = /^(?:\.resolve\([^)]*\)|\.absolute\(\)|\.parent\b|\.parents\[\d+\])/.exec(t.slice(end)); x; x = /^(?:\.resolve\([^)]*\)|\.absolute\(\)|\.parent\b|\.parents\[\d+\])/.exec(t.slice(end))) end += x[0].length;
+    // its steps (`.resolve(…)`, `.absolute()`, `.parent`, `.parents[n]`, `.joinpath(…)`), then / '<segment>'…
+    for (;;) {
+      const x = /^(?:\.resolve\([^)]*\)|\.absolute\(\)|\.parent\b|\.parents\[\d+\])/.exec(t.slice(end));
+      if (x) end += x[0].length;
+      else if (t.startsWith('.joinpath(', end)) end = closeOf(t, end + '.joinpath'.length) + 1;
+      else break;
+    }
     for (let x = /^\s*\/\s*(['"])[^'"\n]*\1/.exec(t.slice(end)); x; x = /^\s*\/\s*(['"])[^'"\n]*\1/.exec(t.slice(end))) end += x[0].length;
     const chain = t.slice(i, end);
     const v = ev(chain);
@@ -1305,7 +1426,7 @@ export function checkoutAnchors(tree: Tree): Map<string, number[]> {
   return out;
 }
 
-/** One call of a listed module by a test, judged. */
+/** One call of a listed module by a test, judged; `entry` is '' for a mention of the module no rule judges (`judgeCalls`). */
 export interface Call {
   file: string;
   line: number;
@@ -1410,15 +1531,92 @@ function variants(t: string, expr: string, at: number, depth = 0): { at: number;
 const DYNAMIC_DESTRUCTURED = /(?:const|let|var)\s*\{([^}]*)\}\s*=\s*await\s+import\(\s*(['"`])([^'"`$\n]+)\2\s*\)/g;
 /** `const w = await import('<module>')`: the name, the quote and the module. */
 const DYNAMIC_NAMESPACE = /(?:const|let|var)\s+([\w$]+)\s*=\s*await\s+import\(\s*(['"`])([^'"`$\n]+)\2\s*\)/g;
+/** A static import whose names the rules read (`import { … } from`, `import * as … from`, `import type …`), up to its specifier. */
+const STATIC_IMPORT = /\bimport\s*(?:type\s+)?(?:\{[^}]*\}|\*\s*as\s+[\w$]+)\s*from\s*(?=['"])/g;
 
-/** The constant whose value holds the position `i` (`const NAME = <value>`): its name and where its definition starts and ends. */
-function constantAround(t: string, i: number): { name: string; at: number; end: number } | undefined {
-  let best: { name: string; at: number; end: number } | undefined;
+/**
+ * The constant whose value holds the position `i` (`const NAME = <value>`): its name, where its definition and its value
+ * start and where it ends.
+ */
+function constantAround(t: string, i: number): { name: string; at: number; value: number; end: number } | undefined {
+  let best: { name: string; at: number; value: number; end: number } | undefined;
   for (const m of t.slice(0, i).matchAll(/(?:const|let)\s+([A-Za-z_$][\w$]*)\s*(?::[^=;\n]+)?=\s*/g)) {
     const end = exprEnd(t, m.index! + m[0].length);
-    if (end > i) best = { name: m[1], at: m.index!, end };
+    if (end > i) best = { name: m[1], at: m.index!, value: m.index! + m[0].length, end };
   }
   return best;
+}
+
+/** The innermost bracket (`(`, `[` or `{`) open at `i` in `code` (its strings and comments blanked): its index, or -1. */
+function openAt(code: string, i: number): number {
+  let depth = 0;
+  for (let k = i - 1; k >= 0; k--) {
+    const c = code[k];
+    if (c === ')' || c === ']' || c === '}') depth++;
+    else if (c === '(' || c === '[' || c === '{') {
+      if (depth === 0) return k;
+      depth--;
+    }
+  }
+  return -1;
+}
+
+/** Whether `[i, e)` of `code` stands alone as an item of an array literal (`[a, x, b]`, also spread: `[...x]`). */
+function arrayItem(code: string, i: number, e: number): boolean {
+  const o = openAt(code, i);
+  if (o < 0 || code[o] !== '[') return false;
+  const lead = code.slice(Math.max(0, o - 40), o);
+  if (/[\w$)\]]\s*$/.test(lead) && !/(?<![\w$.])(?:return|await|yield|typeof|void|case|in|of)\s*$/.test(lead)) return false; // a subscript
+  const before = code.slice(o + 1, i).replace(/\.\.\.\s*$/, '').trimEnd();
+  const after = code.slice(e).trimStart();
+  return (before === '' || before.endsWith(',')) && (after.startsWith(']') || after.startsWith(','));
+}
+
+/** Whether `[i, e)` of `code` stands alone as an argument of a call (`f(a, x)`, also spread: `f(...x)`). */
+function callArgument(code: string, i: number, e: number): boolean {
+  const o = openAt(code, i);
+  if (o < 0 || code[o] !== '(') return false;
+  const lead = code.slice(Math.max(0, o - 40), o);
+  if (!/[\w$)\]]\s*$/.test(lead) || /(?<![\w$.])(?:if|for|while|switch|catch|return|await|yield|typeof|void|case|in|of)\s*$/.test(lead)) return false; // a group
+  const before = code.slice(o + 1, i).replace(/\.\.\.\s*$/, '').trimEnd();
+  const after = code.slice(e).trimStart();
+  return (before === '' || before.endsWith(',')) && (after.startsWith(')') || after.startsWith(','));
+}
+
+/** The string and template literals of `code` (strings blanked): where each starts and ends; a template's substitutions are not entered. */
+function literalsOf(code: string): [number, number][] {
+  const out: [number, number][] = [];
+  for (let k = 0; k < code.length; k++) {
+    const c = code[k];
+    if (c !== "'" && c !== '"' && c !== '`') continue;
+    const e = skipString(code, k);
+    out.push([k, e]);
+    k = e - 1;
+  }
+  return out;
+}
+
+/** Where the operand of `+` that ends at `end` (exclusive) starts: a string, a template, a call, a group or a name. */
+function operandStart(t: string, end: number): number | undefined {
+  const ch = t[end - 1];
+  if (ch === "'" || ch === '"') {
+    for (let k = end - 2; k >= Math.max(0, end - 600); k--) if (t[k] === ch && skipString(t, k) === end) return k;
+    return undefined;
+  }
+  if (ch === '`') return templateStart(t, end - 1);
+  if (ch === ')') return callStart(t, end - 1) ?? groupStart(t, end - 1);
+  const m = /(?<![\w$.])[A-Za-z_$][\w$.]*$/.exec(t.slice(Math.max(0, end - 200), end));
+  return m ? end - m[0].length : undefined;
+}
+
+/** The spellings of a module's path a test may give: as listed, with `.js` for `.ts`, and without its extension. */
+function spellings(module: string): string[] {
+  return [...new Set([module, module.replace(/\.ts$/, '.js'), module.replace(/\.(?:ts|mts|js|mjs)$/, '')])];
+}
+
+/** Whether the location `p` (from the top level) is the module `module` of atlas/ under one of its spellings. */
+function isModule(p: string | undefined, module: string): boolean {
+  return p !== undefined && spellings(module).some(s => p === `atlas/${s}`);
 }
 
 /** Whether the call at `at` sits in an `expect(…)` asserted to be the usage error 2 (`.toBe(2)`). */
@@ -1443,12 +1641,32 @@ export function npmScripts(packageJson: string): Map<string, string> {
   return out;
 }
 
-/** The calls of the `yes` modules of `anchors` in one test file, each judged by its module's rule. */
-export function judgeCalls(src: Source, anchors: readonly Anchor[], scripts: ReadonlyMap<string, string>): Call[] {
+/**
+ * The calls of the `yes` modules of `anchors` in one test file, each judged by its module's rule; `tree` gives the
+ * constants a file imports from atlas/. A mention of a module (its path, as `spellings` gives it: a string or template
+ * without whitespace resolved from the file's directory when it starts with `./` or `../`, else from atlas/ (or from
+ * the top level when it starts with `atlas/`), or an expression locating it, `evalDir`; its path's segments as literals
+ * in a row; an npm script running it) is judged where it stands in a call the rules read: a child process around it (by
+ * the `cli` clause), an import the rules read (above), or a constant holding it (its value is the mention, an array
+ * with it as an item, or an expression locating the module), then where that constant is used (four constants deep). A
+ * mention judged nowhere is reported as a call no rule judges when it locates the module (it is imported, loaded or run
+ * some other way: `(await import(…)).run(…)`, `import(…).then(…)`, `require(…)`, `await import(<a URL or a
+ * constant>)`), or, named from atlas/, when it stands as an item of an array (an argument list for a helper) or, from a
+ * constant holding it so, as an argument of a call; a path compared or printed (`c.module === 'ledger/x.ts'`,
+ * `readFileSync(S)` of a constant) is not a call.
+ */
+export function judgeCalls(src: Source, anchors: readonly Anchor[], scripts: ReadonlyMap<string, string>, tree: Tree = new Tree([], () => undefined)): Call[] {
   const t = src.text;
   const dir = path.posix.dirname(src.path);
   const out: Call[] = [];
-  const code = blankComments(t, true); // the constants holding a module's name, their uses and the calls around them, outside strings
+  const code = blankComments(t, true); // the calls, constants and uses around a mention, outside strings
+  const c = new Context(src, tree);
+  const lineAt = (i: number) => t.slice(t.lastIndexOf('\n', i) + 1, t.indexOf('\n', i) === -1 ? t.length : t.indexOf('\n', i)).replace(/\s+/g, ' ').trim().slice(0, 100);
+  // the specifiers of the imports the rules read (their names are judged below)
+  const readImports = new Set<number>();
+  for (const m of code.matchAll(STATIC_IMPORT)) readImports.add(m.index! + m[0].length);
+  for (const re of [DYNAMIC_DESTRUCTURED, DYNAMIC_NAMESPACE]) for (const m of t.matchAll(re)) readImports.add(m.index! + m[0].lastIndexOf(m[2] + m[3]));
+  const literals = literalsOf(code);
   for (const a of anchors) {
     if (!a.defaultReads) continue;
     const clauses = parseRule(a.rule);
@@ -1475,15 +1693,14 @@ export function judgeCalls(src: Source, anchors: readonly Anchor[], scripts: Rea
     // (`const { run } = await import('…')`, `const { run: go } = …`)
     const imported = new Map<string, string>();
     for (const m of t.matchAll(/import\s*\{([^}]*)\}\s*from\s*['"]([^'"]+)['"]/g)) {
-      const target = norm(dir, m[2]);
-      if (target !== `atlas/${a.module}`) continue;
+      if (!isModule(norm(dir, m[2]), a.module)) continue;
       for (const item of m[1].split(',').map(x => x.trim()).filter(Boolean)) {
         const x = /^(?:type\s+)?([\w$]+)(?:\s+as\s+([\w$]+))?$/.exec(item);
         if (x && !item.startsWith('type ')) imported.set(x[2] ?? x[1], x[1]);
       }
     }
     for (const m of t.matchAll(DYNAMIC_DESTRUCTURED)) {
-      if (norm(dir, m[3]) !== `atlas/${a.module}`) continue;
+      if (!isModule(norm(dir, m[3]), a.module)) continue;
       for (const item of m[1].split(',').map(x => x.trim()).filter(Boolean)) {
         const x = /^([\w$]+)(?:\s*:\s*([\w$]+))?$/.exec(item);
         if (x) imported.set(x[2] ?? x[1], x[1]);
@@ -1496,8 +1713,8 @@ export function judgeCalls(src: Source, anchors: readonly Anchor[], scripts: Rea
     // a namespace import of the module and the calls of its exports as its members (`import * as w from …`,
     // `const w = await import('…')`; `w.run(`)
     const spaces = [
-      ...[...t.matchAll(/import\s*\*\s*as\s+([\w$]+)\s+from\s*['"]([^'"]+)['"]/g)].filter(m => norm(dir, m[2]) === `atlas/${a.module}`).map(m => m[1]),
-      ...[...t.matchAll(DYNAMIC_NAMESPACE)].filter(m => norm(dir, m[3]) === `atlas/${a.module}`).map(m => m[1]),
+      ...[...t.matchAll(/import\s*\*\s*as\s+([\w$]+)\s+from\s*['"]([^'"]+)['"]/g)].filter(m => isModule(norm(dir, m[2]), a.module)).map(m => m[1]),
+      ...[...t.matchAll(DYNAMIC_NAMESPACE)].filter(m => isModule(norm(dir, m[3]), a.module)).map(m => m[1]),
     ];
     for (const space of spaces) {
       for (const entry of new Set(clauses.map(c => c.entry))) {
@@ -1505,32 +1722,99 @@ export function judgeCalls(src: Source, anchors: readonly Anchor[], scripts: Rea
         for (const call of callsOf(t, `${space}.${entry}`)) judge(entry, clauses.find(c => c.entry === entry), call.args.join(', '), call.at);
       }
     }
-    // child processes and npm scripts running the module: the call around the module's name, or, for a name held by a
-    // constant (`const args = ['ledger/x/main.ts', '--out', 'd']`), each call around the constant's name
-    const names = [a.module, ...[...scripts].filter(([, m]) => m === a.module).map(([s]) => s)];
-    const cli = clauses.find(c => c.entry === 'cli');
-    for (const n of names) {
-      const segs = n.split('/');
-      const re = new RegExp(`['"]${esc(n)}['"]|${segs.map(s => `['"]${esc(s)}['"]`).join('\\s*,\\s*')}`, 'g');
-      const seen = new Set<number>();
-      for (const m of t.matchAll(re)) {
-        const best = childCall(t, m.index!);
-        if (best) {
-          judge('cli', cli, splitTop(t.slice(best.open + 1, best.end)).slice(1).join(', '), best.at);
-          continue;
-        }
-        const held = constantAround(code, m.index!);
-        if (!held) continue;
+    // every mention of the module: its path (located: from the file's directory or by an expression; or named from
+    // atlas/), its segments in a row, an npm script running it
+    type Kind = 'located' | 'atlas' | 'script';
+    const names = spellings(a.module);
+    // the expression around [s, e) that locates the module: itself (`${ATLAS}/ledger/…`), a concatenation ending in it
+    // (`ATLAS + '/ledger/…'`) or a call around it, two deep (`join(ATLAS, 'ledger', …)`, `fileURLToPath(new URL(…))`)
+    const locates = (s: number, e: number): boolean => {
+      if (isModule(c.evalDir(t.slice(s, e)), a.module)) return true;
+      let h = s;
+      for (let x = /(?<!\+)\+\s*$/.exec(t.slice(Math.max(0, h - 40), h)); x; x = /(?<!\+)\+\s*$/.exec(t.slice(Math.max(0, h - 40), h))) {
+        let opEnd = h - x[0].length; // the operand before the `+`
+        while (opEnd > 0 && /\s/.test(t[opEnd - 1])) opEnd--;
+        const k = operandStart(t, opEnd);
+        if (k === undefined) break;
+        h = k;
+      }
+      if (h < s && isModule(c.evalDir(t.slice(h, e)), a.module)) return true;
+      let k = s;
+      for (let n = 0; n < 2; n++) {
+        const o = openAt(code, k);
+        if (o < 0 || code[o] !== '(') break;
+        const close = closeOf(t, o);
+        let start = callStart(t, close);
+        if (start === undefined) break;
+        const nw = /new\s+$/.exec(t.slice(Math.max(0, start - 8), start));
+        if (nw) start -= nw[0].length;
+        if (isModule(c.evalDir(t.slice(start, close + 1)), a.module)) return true;
+        k = start;
+      }
+      return false;
+    };
+    const mentions = new Map<number, { end: number; kind: Kind }>();
+    for (const [s, e] of literals) {
+      const tok = t.slice(s, e);
+      const v = c.text(tok);
+      const parts = v === undefined ? templateParts(tok) : undefined;
+      const tail = v ?? parts?.[parts.length - 1].s;
+      if (tail === undefined || /\s/.test(tail) || !names.some(n => tail === n || tail.endsWith(`/${n}`))) continue;
+      let kind: Kind | undefined;
+      if (v !== undefined && /^\.\.?\//.test(v)) kind = isModule(norm(dir, v), a.module) ? 'located' : undefined;
+      else if (v !== undefined && !v.startsWith('/')) kind = isModule(norm('atlas', v), a.module) || (v.startsWith('atlas/') && isModule(norm('', v), a.module)) ? 'atlas' : undefined;
+      if (kind !== 'located' && locates(s, e)) kind = 'located';
+      if (kind) mentions.set(s, { end: e, kind });
+    }
+    const segs = a.module.split('/');
+    if (segs.length > 1) {
+      for (const m of t.matchAll(new RegExp(segs.map(s => `['"]${esc(s)}['"]`).join('\\s*,\\s*'), 'g'))) {
+        if (!mentions.has(m.index!)) mentions.set(m.index!, { end: m.index! + m[0].length, kind: locates(m.index!, m.index! + m[0].length) ? 'located' : 'atlas' });
+      }
+    }
+    for (const [name, module] of scripts) {
+      if (module !== a.module) continue;
+      for (const m of t.matchAll(new RegExp(`['"]${esc(name)}['"]`, 'g'))) if (!mentions.has(m.index!)) mentions.set(m.index!, { end: m.index! + m[0].length, kind: 'script' });
+    }
+    // each mention judged where it stands (see the comment above the function)
+    const cli = clauses.find(x => x.entry === 'cli');
+    const judgedCalls = new Set<number>();
+    const reported = new Set<number>();
+    const childAround = (i: number): boolean => {
+      const call = childCall(code, i);
+      if (!call) return false;
+      if (!judgedCalls.has(call.at)) {
+        judgedCalls.add(call.at);
+        judge('cli', cli, splitTop(t.slice(call.open + 1, call.end)).slice(1).join(', '), call.at);
+      }
+      return true;
+    };
+    // inArray: the mention came through an array (a constant holding it as an item); a path named from atlas/ is reported
+    // where it stands as an item of an array, or as an argument of a call after coming through an array
+    const visit = (at: number, end: number, kind: Kind, inArray: boolean, depth: number): void => {
+      const item = arrayItem(code, at, end);
+      if (childAround(at) || (kind !== 'script' && readImports.has(at))) return;
+      const held = depth < 4 ? constantAround(code, at) : undefined;
+      if (held) {
+        const value = t.slice(held.value, held.end).trim();
+        const located = kind !== 'script' && isModule(c.evalDir(value), a.module);
+        const holds = located || value === t.slice(at, end).trim() || (item && openAt(code, at) === held.value);
+        let judged = holds;
         // the constant's name, alone or spread (`...args`), not as a member (`x.args`)
         for (const u of code.matchAll(new RegExp(`(?<![\\w$])(?<!(?:^|[^.])\\.)${esc(held.name)}(?![\\w$])`, 'g'))) {
           if (u.index! >= held.at && u.index! < held.end) continue;
-          const call = childCall(code, u.index!);
-          if (!call || seen.has(call.at)) continue;
-          seen.add(call.at);
-          judge('cli', cli, splitTop(t.slice(call.open + 1, call.end)).slice(1).join(', '), call.at);
+          if (holds) visit(u.index!, u.index! + held.name.length, located ? 'located' : kind, inArray || item, depth + 1);
+          else if (childAround(u.index!)) judged = true;
         }
+        if (judged) return;
       }
-    }
+      const alone = item || (inArray && callArgument(code, at, end));
+      if ((kind === 'located' || (kind === 'atlas' && alone)) && !reported.has(at)) {
+        reported.add(at);
+        out.push({ file: src.path, line: lineOf(t, at), module: a.module, entry: '', ok: false, why: lineAt(at) });
+      }
+    };
+    for (const [at, { end, kind }] of [...mentions].sort(([x], [y]) => x - y)) visit(at, end, kind, false, 0);
   }
   return out;
 }
@@ -1569,8 +1853,12 @@ export function checkCheckoutReaders(tree: Tree, listed: readonly string[], anch
   for (const f of tree.testFiles()) {
     if (!f.endsWith('.ts') || inList.has(f)) continue;
     const s = tree.source(f);
-    if (s) calls.push(...judgeCalls(s, anchors, scripts));
+    if (s) calls.push(...judgeCalls(s, anchors, scripts, tree));
   }
-  for (const c of calls) if (!c.ok) problems.push(`${c.file.slice('atlas/'.length)}:${c.line} calls ${c.module} (${c.entry}) against its rule: ${c.why}`);
+  for (const c of calls) {
+    if (c.ok) continue;
+    const where = `${c.file.slice('atlas/'.length)}:${c.line} calls ${c.module}`;
+    problems.push(c.entry === '' ? `${where} in a way no rule judges: ${c.why}` : `${where} (${c.entry}) against its rule: ${c.why}`);
+  }
   return { problems, reported, locations, anchored, calls };
 }
