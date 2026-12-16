@@ -245,6 +245,34 @@ describe('the shards together', () => {
       manifest.shards.forEach((s, i) => expect(s.bytes).toBe(Buffer.byteLength(JSON.stringify(parts[i]))));
     }
   });
+
+  it('are what buildSearchDocs writes as one list from the same input (id, kind, title, text, project)', () => {
+    // Entities with text of their own and documents with and without an entity, frozen and archived
+    // ones among them: the one list leaves those out or keeps their ids only, and the shards hold
+    // exactly that list.
+    const entities = [
+      ...CASES.map(([x]) => ({ criteria: [], tasks: [], prerequisites: [], documents: [], sections: [], ...x, title: `${x.id} 的标题`, summary: `${x.id} 的摘要 调度 规则` }) as unknown as Entity),
+      e({ id: 'cas', kind: 'project', project: 'cas', state: 'frozen', title: 'cas' }),
+      e({ id: 'cas@0.5', kind: 'version', project: 'cas', version: '0.5', phase: 'frozen', title: 'cas 0.5', summary: '冻结阶段' }),
+      e({ id: 'docs/old.md', kind: 'doc', title: '归档的文档', lifecycle: 'archived' }),
+    ];
+    const sources = [
+      doc('docs/governance/x.md', 'doc', '规则页的正文 分片 清单'),
+      doc('docs/old.md', 'doc', '归档的正文'),
+      { ...doc('plans/y.md', 'doc', '没有实体的文档 字形'), project: 'koine' },
+    ];
+    const one = buildSearchDocs(entities, sources);
+    expect(one.length).toBeGreaterThan(20);
+    expect(one.some(d => d.id === 'plans/y.md' && d.project === 'koine')).toBe(true);
+    expect(one.some(d => d.id === 'cas@0.5' || d.id === 'docs/old.md')).toBe(false);
+    for (const limit of [SEARCH_SHARD_LIMIT, 200]) {
+      const { docs: parts } = shardSearch(entities, one, limit);
+      if (limit === 200) expect(parts.length).toBeGreaterThan(one.length / 3);
+      const byId = (ds: SearchDoc[]) => [...ds].sort((a, b) => (a.id < b.id ? -1 : 1));
+      expect(byId(parts.flat())).toEqual(byId(one));
+      expect(new Set(parts.flat().map(d => d.id)).size).toBe(one.length);
+    }
+  });
 });
 
 describe('the bundle writer', () => {
