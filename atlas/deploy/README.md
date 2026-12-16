@@ -380,8 +380,9 @@ its koine clone's main for the guards and the export's `tasks.tsv`, and the plan
 the import, the mirror and the reconciler ([../README.md](../README.md#active-slots-and-the-next-step)).
 The findings projection is its batch 3's: the export writes `findings.tsv` (T61) from it, and the
 reconciler judges a finding's disposition after a project's cutover on the assignees it holds (a
-finding the ledger does not hold holds the reconciler with `plan-unknown`). The agent is not deployed
-before koine/0.3/A05/T00 closes.
+disposition of a finding the ledger does not hold is rejected, `no-such-finding`, and the commit goes
+on; only a findings view that is not wired holds the reconciler with `plan-unknown`;
+koine/0.3/A05/T04). The agent is not deployed before koine/0.3/A05/T00 closes.
 
 ## Rebuilding the ledger
 

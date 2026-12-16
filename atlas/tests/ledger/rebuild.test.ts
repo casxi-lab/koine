@@ -314,13 +314,13 @@ describe('against the atlas server (rows 81–83, 86)', () => {
   });
   it('the server checks the chain of a rebuild itself: a gap is refused, and so is a changed event', { timeout: 60_000 }, async () => {
     // A rebuild request is one transaction (koine/0.3/A05/T05, design row 9): the events before the refused one are
-    // rolled back with it, so the first result that is not 201 is the request's first, and its error names the refused one.
+    // rolled back with it (rolledBack) and those after it skipped; the seq reported is the refused one's (DD-382).
     const { events } = chain(20);
     const s = await server(tmp());
-    await expect(rebuild(spec, s.client, [...events.slice(0, 5), ...events.slice(6)])).rejects.toThrow(/refused the rebuild at seq 1: rolled back: the request's event 5 \(seq 7\) was refused/);
+    await expect(rebuild(spec, s.client, [...events.slice(0, 5), ...events.slice(6)])).rejects.toThrow(/refused the rebuild at seq 7: the chain breaks: expected seq 6 after/);
     expect((await s.client.after(0)).seq).toBe(0);
     const s2 = await server(tmp());
-    await expect(rebuild(spec, s2.client, [events[0], { ...events[1], note: 'changed' }, ...events.slice(2)])).rejects.toThrow(/refused the rebuild at seq 1: rolled back: the request's event 1 \(seq 2\) was refused/);
+    await expect(rebuild(spec, s2.client, [events[0], { ...events[1], note: 'changed' }, ...events.slice(2)])).rejects.toThrow(/refused the rebuild at seq 2: the chain breaks: expected seq 2 after/);
     expect((await s2.client.after(0)).seq).toBe(0);
   });
   it('a branch the export would not load is not rebuilt from', LIMIT, async () => {

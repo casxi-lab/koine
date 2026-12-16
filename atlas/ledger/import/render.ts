@@ -32,8 +32,9 @@
 // table (DD-241): what the extractor reads in an intro (the sources of kosmo's findings, the decisions
 // kyto and krepi wrote in prose) reads the same here as on the page, so the shadow comparison finds no
 // difference there. Nothing else is read from the page: the head, 下一步 and the exception sections are
-// not rendered (OD-D285 question 2; 指向页的例外节). Rows of other pages (the closed koine stages'
-// findings) are in the ledger, not on this page.
+// not rendered (OD-D285 question 2; 指向页的例外节). Rows of other pages (the closed stages' findings:
+// koine's, and those of a project in 影子 or 已回退, as closedStageReading reads them) are in the ledger,
+// not on this page.
 
 import { genesisFacts, type Fact } from '../../shared/ledger/genesis.ts';
 import { splitNumber } from '../../shared/ledger/guards.ts';

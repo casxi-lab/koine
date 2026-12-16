@@ -374,10 +374,13 @@ export function startGuard(plan: PlanView, task: string): GuardRefusal | null {
   return tri(slot, plan, `whether ${task} holds an active slot`, task) ?? (slot ? null : refuse('not-in-slot', `${task} holds no active slot`));
 }
 
-/** What the ledger knows of findings (the findings projection; findingView in shared/ledger/findings.ts); undefined: not known. */
+/**
+ * What the ledger knows of findings (the findings projection; findingView in shared/ledger/findings.ts):
+ * null, a finding the ledger does not hold; undefined, not known (the view is not wired).
+ */
 export interface FindingView {
   /** The finding's assignees (承接任务). */
-  assignees(id: string): readonly string[] | undefined;
+  assignees(id: string): readonly string[] | null | undefined;
 }
 
 /** A merged record's disposition of a finding, as the guard reads it. */
@@ -402,11 +405,15 @@ export interface Disposition {
 
 const NO_TASK_REGISTERED = new Set(['review', 'reply', 'maintenance', 'checkpoint']);
 
+/** Why a disposition of a finding the ledger does not hold is refused, when its record merges and when it is proposed. */
+const NOT_IN_LEDGER = (id: string) => `${id} is not in the ledger: a record disposes only of a finding the ledger holds (imported or registered)`;
+
 /**
  * The guard of a finding's disposition when its record merges (发现, 处置; ADR-0082 decisions 6 and 7;
  * koine/0.3/A05/T01 inventory no 27). Only for records merged after their project's cutover: records
- * merged before it are replayed without it (no 34). null, a refusal, or `plan-unknown` when the
- * findings view does not know the assignees.
+ * merged before it are replayed without it (no 34). null, a refusal (`no-such-finding` for a finding
+ * the ledger does not hold, with or without a task; koine/0.3/A05/T04 D3), or `plan-unknown` when the
+ * findings view is not wired.
  */
 export function dispositionGuard(spec: LedgerSpec, view: FindingView, d: Disposition): GuardRefusal | null {
   // A maintenance record disposes of one project's findings: its project is the prefixes' (ADR-0082 decision 6).
@@ -416,6 +423,8 @@ export function dispositionGuard(spec: LedgerSpec, view: FindingView, d: Disposi
   if (ownerOf(spec, d.finding) !== d.dir) return refuse('cross-project', `${d.finding} is not ${d.dir}'s: no project disposes of another's findings`);
   if (d.kind === 'step') return refuse('step-disposes', 'a step record disposes of no finding');
   const assignees = view.assignees(d.finding);
+  // After a cutover every finding of the project is in the ledger, imported or registered (OD-D554).
+  if (assignees === null) return refuse('no-such-finding', NOT_IN_LEDGER(d.finding));
   if (d.task !== undefined) {
     if (assignees === undefined) return refuse('plan-unknown', `the assignees of ${d.finding} are not known (the findings view is not wired)`);
     return assignees.includes(d.task) ? null : refuse('not-assigned', `${d.finding} is not assigned to ${d.task}`);
@@ -517,7 +526,10 @@ export function guard(ctx: GuardContext, ev: GuardEvent): GuardRefusal | null {
     case 'genesis':
       return ev.source === 'importer' ? null : refuse('importer-only', 'only the importer writes genesis');
     case 'claim.propose':
-      return pl.claim === 'start' ? startGuard(ctx.plan, ev.subject) : null;
+      if (pl.claim === 'start') return startGuard(ctx.plan, ev.subject);
+      // A finding's disposition: the ledger holds the finding (koine/0.3/A05/T04 D3; its other guards are judged when the record merges).
+      if (pl.claim === 'finding') return findingOf(ctx, g, ev.subject) ? null : refuse('no-such-finding', NOT_IN_LEDGER(ev.subject));
+      return null;
     case 'claim.confirm':
       // Before a project's cutover the importer writes, as effective ones read from the pinned status
       // page, only the claims no evidence key carries: the verification result (`close`) and a

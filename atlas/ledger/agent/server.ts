@@ -12,7 +12,7 @@ import type { LedgerEvent } from '../../shared/ledger/projection.ts';
 
 export class Unreachable extends Error {}
 
-export interface PostResult { index: number; id?: string; status: number; seq?: number; hash?: string; error?: string }
+export interface PostResult { index: number; id?: string; status: number; seq?: number; hash?: string; error?: string; rolledBack?: boolean; skipped?: boolean }
 export interface PostAnswer { status: number; results: PostResult[]; seq: number; hash: string; error?: string }
 export interface Quote { prefix: string; mode: string; from: number; until: number | null; expect: number }
 

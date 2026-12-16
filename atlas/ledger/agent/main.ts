@@ -36,7 +36,8 @@
 // `resolves`, ADRs' `concludes`). The plan view at each commit is the one of koine/0.3/A03/T01 (the
 // plan read at that commit of the clone, on the ledger's projection then), and the findings view the
 // findings projection then (its batch 3); a finding disposed of after a cutover that the ledger does
-// not hold holds the commit with the alarm `plan-unknown`.
+// not hold is refused (`no-such-finding`, koine/0.3/A05/T04), and only a view not wired holds the
+// commit with the alarm `plan-unknown`.
 //
 // With `reconcile`, the import and the continuous mirror run too (koine/0.3/A05/T02, ledger/import/),
 // in turn with the reconciler one commit at a time (review 1 M1): the projects whose rows the commit `since` holds are
