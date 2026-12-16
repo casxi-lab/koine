@@ -2352,8 +2352,9 @@ rollback pull request changing the effectivity table, gives a second or a few. W
 agent also runs the import, the mirror and the reconciler (Reconciler, below) from `origin.git`'s
 first commit, every 10 seconds: that commit then holds this checkout's `progress/README.md` too and,
 of each `--state` project, its current stage's status page and stage plan (the overview's link) and
-the plan of its row's stage, as the agent's plan view reads both (`koine-main.ts`), with a split
-stage's milestone pages (`seedFiles`), for the import of each project there and the plan view,
+the plan of its row's stage, as the agent's plan view reads both (`koine-main.ts`; the reconciler's
+plan view reads the overview's stages only, `ledger/plan.ts` `PlanSource`), with a split stage's
+milestone pages (`seedFiles`), for the import of each project there and the plan view,
 and records merged into `origin.git`'s main are reconciled (koine/0.3/A05/T01 D5), those of each
 `--state` project; the import gives each its floors, so a record's reference to another project's
 number reads as in koine (koine/0.3/A04/T03 D5). With

@@ -456,8 +456,9 @@ async function r12(states: readonly string[]) {
   // The reconciler starts once the import is written; a round of the export after that (every second here) exports
   // every event stored, and the rounds after it are idle. (HEAD.json's reconciled_through is not waited for: an
   // export that reached the import's last event before the reconciler was primed keeps what it wrote until the next
-  // event.) The start is waited for from the service's start, within the case's 180 s.
-  await until('the reconciler\'s start (from the service\'s start)', s => s.reconcile?.through === ready.since && s.reconcile?.restored === true, 150, begun);
+  // event.) The start is waited for from the service's start, within the case's 300 s: the five rows took 158.9 s
+  // of the 180 s they had on the CI runner (koine#1289, verify 1), so these two cases have 300 s.
+  await until('the reconciler\'s start (from the service\'s start)', s => s.reconcile?.through === ready.since && s.reconcile?.restored === true, 270, begun);
   const started = Date.now();
   for (;;) {
     await new Promise(r => setTimeout(r, 1000));
@@ -532,7 +533,7 @@ describe('the default start and the seed (koine/0.3/A04/T03 D5, 0.3\'s DD-374)',
     ]);
   });
 
-  it.skipIf(!built)('the default start (five rows): the rehearsal\'s r12 has no problem, and a record of another project merged into main does not stop the reconciler', { timeout: 180_000 }, async () => {
+  it.skipIf(!built)('the default start (five rows): the rehearsal\'s r12 has no problem, and a record of another project merged into main does not stop the reconciler', { timeout: 300_000 }, async () => {
     const { d, ready, err, until, service, judged, problems } = await r12(defaultStates(FIVE, METADATA));
     expect(problems, judged.lines.join('\n')).toEqual([]);
     expect(judged.lines).toContain('ledger references: 0 problem(s)');
@@ -553,7 +554,7 @@ describe('the default start and the seed (koine/0.3/A04/T03 D5, 0.3\'s DD-374)',
     await stopGroup(service);
   });
 
-  it.skipIf(!built)('koine alone: the r12 references of the other projects have no floor (ledger-ref-unknown ×4), as before the default start took every row', { timeout: 180_000 }, async () => {
+  it.skipIf(!built)('koine alone: the r12 references of the other projects have no floor (ledger-ref-unknown ×4), as before the default start took every row', { timeout: 300_000 }, async () => {
     const { judged, problems, service } = await r12(defaultStates(FIVE, METADATA).filter(s => s.startsWith('koine:')));
     expect(problems, judged.lines.join('\n')).toEqual(['ledger-ref-unknown CD-26', 'ledger-ref-unknown KD-338', 'ledger-ref-unknown MD-29', 'ledger-ref-unknown UD-73']);
     await stopGroup(service);
