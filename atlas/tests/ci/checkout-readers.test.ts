@@ -120,6 +120,23 @@ const ATLAS = fileURLToPath(NEW_URL('‹..›/‹..›', import.meta.url));
     ['control: readdirSync of plans/', code(`readdirSync(path.join(ATLAS, '‹..›', 'plans'));`), ['w']],
     ['control: a constant ../ literal joined to atlas/', code(`const rel = Math.random() > 2 ? '‹..›/progress' : 'x';\nreadFileSync(path.join(ATLAS, rel, 'README.md'), 'utf8');`), ['w']],
     ['control: join from atlas/ up into docs/, not the white list', code(`readFileSync(path.join(ATLAS, '‹..›', 'docs', 'a.md'), 'utf8');`), []],
+    // the verifier's probe (koine#1308 verify 1): the ways of row 11 still missed, each written so that the reading of
+    // a base that does not resolve (below) would not report it on its own
+    ['missed before verify 1: dirname(url.fileURLToPath(import.meta.url)), then a concatenation',
+      code(`import * as url from 'node:url';\nconst HERE = path.dirname(url.fileURLToPath(import.meta.url));\nreadFileSync(HERE + '/‹..›/‹..›/‹..›/plans/koine.md', 'utf8');`), ['w']],
+    ['missed before verify 1: url.fileURLToPath of a new URL, then a template',
+      code(`import * as url from 'node:url';\nconst HERE = url.fileURLToPath(NEW_URL('.', import.meta.url));\nreadFileSync(\`\${HERE}/‹..›/‹..›/‹..›/progress/README.md\`, 'utf8');`), ['w']],
+    ['missed before verify 1: a template of import.meta.dirname', code('readFileSync(`${import.meta.dirname}/‹..›/‹..›/‹..›/progress/README.md`, "utf8");'), ['w']],
+    ['missed before verify 1: a template of __dirname', code('readFileSync(`${__dirname}/‹..›/‹..›/‹..›/progress/README.md`, "utf8");'), ['w']],
+    ['missed before verify 1: a template of dirname(fileURLToPath(import.meta.url))',
+      code('readFileSync(`${path.dirname(fileURLToPath(import.meta.url))}/‹..›/‹..›/‹..›/plans/koine.md`, "utf8");'), ['w']],
+    ['control: a template of import.meta.dirname that stays in atlas/', code('readFileSync(`${import.meta.dirname}/‹..›/‹..›/progress/README.md`, "utf8");'), []],
+    // a base that does not resolve: one or more ‹..› followed by progress/ or plans/ is the white list at any depth
+    ['a base that does not resolve, one ‹..› then plans/ (one literal)', code(`readFileSync(resolve(here(), '‹..›/plans/x.md'), 'utf8');`), ['w']],
+    ['a base that does not resolve, two ‹..› then plans/', code(`readFileSync(join(here(), '‹..›', '‹..›', 'plans', 'x.md'), 'utf8');`), ['w']],
+    ['a base that does not resolve, three ‹..› then progress/', code(`readFileSync(join(here(), '‹..›', '‹..›', '‹..›', 'progress', 'a.md'), 'utf8');`), ['w']],
+    ['control: a base that does not resolve, ‹..› then docs/', code(`readFileSync(join(here(), '‹..›', '‹..›', 'docs', 'a.md'), 'utf8');`), []],
+    ['control: a base that does not resolve, a/‹..›/progress stays below it', code(`readFileSync(join(here(), 'a', '‹..›', 'progress', 'a.md'), 'utf8');`), []],
   ];
   for (const [name, body, want] of cases) {
     it(name, () => {
@@ -145,6 +162,16 @@ const ATLAS = fileURLToPath(NEW_URL('‹..›/‹..›', import.meta.url));
     ['Path.cwd().parent is atlas/, where atlas/deploy\'s tests run: atlas/progress is not the white list', 'from pathlib import Path\nP = Path.cwd().parent / "progress"\nprint(list(P.iterdir()))\n', []],
     ['control: a constant of the top level with / segments', 'from pathlib import Path\nROOT = Path(__file__).resolve().parents[3]\nprint((ROOT / "plans" / "x.md").read_text())\n', ['n']],
     ['control: a chain from __file__ that stays in atlas/', 'from pathlib import Path\nHERE = Path(__file__).resolve().parent / "fixtures"\nprint(open(HERE / "a.json").read())\n', []],
+    // the verifier's probe (koine#1308 verify 1)
+    ['missed before verify 1: pathlib.Path(__file__) with / segments', 'import pathlib\nP = pathlib.Path(__file__).parents[3] / "progress"\nprint(list(P.iterdir()))\n', ['n']],
+    ['missed before verify 1: pathlib.Path(__file__) used without an assignment', 'import pathlib\nprint(open(pathlib.Path(__file__).resolve().parents[3] / "plans" / "x.md").read())\n', ['n']],
+    ['missed before verify 1: PurePath(__file__)', 'from pathlib import PurePath\nP = PurePath(__file__).parents[3] / "progress"\nprint(open(P / "README.md").read())\n', ['n']],
+    ['missed before verify 1: PurePosixPath(__file__) used without an assignment', 'from pathlib import PurePosixPath\nprint(open(PurePosixPath(__file__).parents[3] / "plans" / "x.md").read())\n', ['n']],
+    ['missed before verify 1: Path(os.path.abspath(__file__))', 'import os\nfrom pathlib import Path\nROOT = Path(os.path.abspath(__file__)).parents[3]\nprint((ROOT / "progress" / "README.md").read_text())\n', ['n']],
+    ['missed before verify 1: Path(os.path.realpath(__file__)) with .parent', 'import os\nfrom pathlib import Path\nP = Path(os.path.realpath(__file__)).parent.parent.parent.parent / "plans"\nprint(list(P.iterdir()))\n', ['n']],
+    ['missed before verify 1: Path(os.getcwd()) with .parent', 'import os\nfrom pathlib import Path\nP = Path(os.getcwd()).parent.parent / "progress"\nprint(list(P.iterdir()))\n', ['n']],
+    ['missed before verify 1: pathlib.Path(os.getcwd()) with .parents[n]', 'import os, pathlib\nP = pathlib.Path(os.getcwd()).parents[1] / "plans"\nprint(list(P.iterdir()))\n', ['n']],
+    ['control: pathlib.Path(__file__) that stays in atlas/', 'import pathlib\nP = pathlib.Path(__file__).parents[1] / "fixtures"\nprint(list(P.iterdir()))\n', []],
   ];
   for (const [name, source, want] of py) {
     it(name, () => {

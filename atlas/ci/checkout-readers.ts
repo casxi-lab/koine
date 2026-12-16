@@ -4,21 +4,25 @@
 //
 // - The test side scans atlas/tests/**/*.ts and atlas/deploy/tests/**/*.py for paths located from the file
 //   (`new URL(…, import.meta.url)`, `import.meta.dirname`, `__dirname`, `__file__`, with `resolve(<atlas>, '..')`-like
-//   roots, spread literal arrays among the arguments, and a template `${NAME}…` or a concatenation `NAME + '…'` of any
-//   name holding a location), from the working directory (`process.cwd()`, `Path.cwd()`, `os.getcwd()` with `..` or
-//   `.parent`, `resolve('<relative literal>', …)` read from atlas/ where vitest runs, a child process whose `cwd` is
-//   `..` or any expression at the top level), and for `../` literals that leave atlas/: quoted or in backticks, the
-//   literal arguments of a `join`/`resolve` whose base does not resolve (read from atlas/), and import specifiers
-//   (read from the file's directory). A Python path is a chain from `Path(__file__)`, `os.path.dirname(__file__)`,
-//   `Path.cwd()` or a constant holding one, with `.parent`, `.parents[n]`, `/ '<segment>'` and
-//   `os.path.join(<chain>, '<segment>'…)`, wherever it stands in the text. A location under progress/ or plans/, one at
-//   the checkout's top level with a suffix that does not resolve, and one that lists the top level itself are allowed
-//   only in the listed files; locations elsewhere are not limited. A suffix is resolved, in this order, as a literal,
-//   a string constant of the same file, a string constant imported from an atlas/ module, its literal leading segments,
-//   and the parameter of a helper of the same file called only with such values or a loop variable over them. A child
-//   process with the top level as `cwd` that runs a script of atlas/ given by a literal path, a script (and the atlas/
-//   modules it imports) that has no `process.cwd()`, is judged by its arguments; a temporary directory is not the top
-//   level. The reading is textual (a small lexer, not a parser): what it cannot resolve counts as unresolved.
+//   roots, spread literal arrays among the arguments, a template `${NAME}…` or a concatenation `NAME + '…'` of any name
+//   holding a location, and a template `${<expression>}…` of any expression holding one), from the working directory
+//   (`process.cwd()`, `Path.cwd()`, `os.getcwd()` with `..` or `.parent`, `resolve('<relative literal>', …)` read from
+//   atlas/ where vitest runs, a child process whose `cwd` is `..` or any expression at the top level), and for `../`
+//   literals that leave atlas/: quoted or in backticks, the literal arguments of a `join`/`resolve` whose base does not
+//   resolve (read from atlas/; one or more `..` followed by progress/ or plans/ count as the white list at any depth),
+//   and import specifiers (read from the file's directory). A Python path is a chain from `Path(__file__)` (also
+//   `pathlib.Path`, `PurePath` and `PurePosixPath`, and of `os.path.abspath(__file__)` or `os.path.realpath(__file__)`),
+//   `os.path.dirname(__file__)`, `Path.cwd()`, `Path(os.getcwd())` or a constant holding one, with `.parent`,
+//   `.parents[n]`, `/ '<segment>'` and `os.path.join(<chain>, '<segment>'…)`, wherever it stands in the text. A location
+//   under progress/ or plans/, one at the checkout's top level with a suffix that does not resolve, and one that lists
+//   the top level itself are allowed only in the listed files; locations elsewhere are not limited. A suffix is
+//   resolved, in this order, as a literal, a string constant of the same file, a string constant imported from an
+//   atlas/ module, its literal leading segments, and the parameter of a helper of the same file called only with such
+//   values or a loop variable over them. A child process with the top level as `cwd` that runs a script of atlas/ given
+//   by a literal path, a script (and the atlas/ modules it imports) that has no `process.cwd()`, is judged by its
+//   arguments; a temporary directory is not the top level. The reading is textual (a small lexer, not a parser): what
+//   it cannot resolve counts as unresolved; it does not see a change of the working directory (`process.chdir`,
+//   `os.chdir`) before a relative path, git run inside the checkout (any `cwd`, `-C`) and `import.meta.filename`.
 // - The module side: the non-test modules of atlas/ anchored at the top level (`checkoutAnchors`) are exactly the rows of
 //   ci/checkout-anchors.tsv; a module whose default reads the white list (`default_reads` yes) is called by the tests
 //   (an import, a child process, an npm script) only as its `rule` gives, which names, per entry, what the call passes:
@@ -336,7 +340,7 @@ class Context {
   evalDir(expr: string): string | undefined {
     let e = expr.trim().replace(/;$/, '').trim().replace(/!$/, '');
     e = e.replace(/\.(pathname|href)$/, '');
-    let m = /^(?:fileURLToPath|realpathSync|path\.normalize|normalize|String)\(([\s\S]*)\)$/.exec(e);
+    let m = /^(?:(?:url\.)?fileURLToPath|realpathSync|path\.normalize|normalize|String)\(([\s\S]*)\)$/.exec(e);
     if (m && closeOf(e, e.indexOf('(')) === e.length - 1) return this.evalDir(m[1]);
     m = /^new URL\(([\s\S]*)\)$/.exec(e);
     if (m) {
@@ -347,7 +351,7 @@ class Context {
       }
       return undefined;
     }
-    if (/^(?:path\.)?dirname\(\s*fileURLToPath\(\s*import\.meta\.url\s*\)\s*\)$/.test(e) || e === 'import.meta.dirname' || e === '__dirname') return this.dir;
+    if (/^(?:path\.)?dirname\(\s*(?:url\.)?fileURLToPath\(\s*import\.meta\.url\s*\)\s*\)$/.test(e) || e === 'import.meta.dirname' || e === '__dirname') return this.dir;
     if (e === 'process.cwd()') return 'atlas'; // vitest and the tests run in atlas/
     if (/^[A-Za-z_$][\w$]*$/.test(e) && this.locs.has(e)) return this.locs.get(e);
     m = /^(?:path\.)?(?:posix\.)?(resolve|join|dirname)\(([\s\S]*)\)$/.exec(e);
@@ -517,7 +521,8 @@ export function scanTsTest(src: Source, tree: Tree): Location[] {
   // B. join/resolve(<location>, …), readdirSync(<top level>), `${NAME}…` and NAME + '…' of a location, cwd: <top level>
   // and the top level used otherwise. The calls whose base resolves are kept (their ../ literals are judged here, not in
   // C); for the others, the literal arguments after the base (from the first one when it is a literal itself), joined,
-  // are a relative path read from atlas/ (see C).
+  // are a relative path read from atlas/ (see C), and one or more `..` followed by progress/ or plans/ count as the white
+  // list at any depth.
   const resolvedCalls: [number, number][] = [];
   const unresolvedCalls: { open: number; end: number; judged: Set<string> }[] = [];
   for (const m of t.matchAll(/(?<![\w$.])(?:path\.)?(?:posix\.)?(join|resolve)\(/g)) {
@@ -536,6 +541,16 @@ export function scanTsTest(src: Source, tree: Tree): Location[] {
       }
       unresolvedCalls.push({ open, end, judged });
       const rel = parts.join('/').replace(/[?#].*$/, '');
+      // one or more `..` followed by progress/ or plans/ is the white list at any depth: how far the unknown base stands
+      // below the top level is unknown too
+      const segs = rel.split('/').filter(s => s !== '' && s !== '.');
+      let ups = 0;
+      while (ups < segs.length && segs[ups] === '..') ups++;
+      const tail = ups >= 1 && !rel.startsWith('/') ? norm('', segs.slice(ups).join('/')) : undefined;
+      if (tail && inWhiteList(tail)) {
+        add(m.index!, 'w', `${t.slice(m.index!, end + 1).replace(/\s+/g, ' ').slice(0, 90)} (its base does not resolve) ${ups} × .. then ${tail}`);
+        continue;
+      }
       const p = rel === '' || rel.startsWith('/') ? undefined : norm('atlas', rel);
       if (p === undefined || inAtlas(p)) continue;
       const [[x, q]] = classify(p, [{ text: '', complete: true }]);
@@ -571,20 +586,30 @@ export function scanTsTest(src: Source, tree: Tree): Location[] {
     const e = exprAt(t, m.index! + m[0].length);
     if (/^['"]\.\.\/?['"]$/.test(e) || c.evalDir(e) === '') hits.push(childAtTop(c, m.index!, tree));
   }
-  // `${NAME}…` and NAME + <string or name>, for every name holding a location
+  // `${NAME}…` and NAME + <string or name>, for every name holding a location; `${<expression>}…` of any other
+  // expression that holds one (`${import.meta.dirname}`, `${__dirname}`, `${dirname(fileURLToPath(import.meta.url))}`)
+  const suffixed = (loc: string, i: number, what: string, vals: Value[]) => {
+    const cl = classify(loc, vals.map(v => ({ ...v, text: v.text.replace(/^\//, '') })));
+    if (cl.every(([k]) => k === 'atlas' || k === 'out')) return;
+    for (const [x, q] of cl) add(i, x, `${what.replace(/\s+/g, ' ').slice(0, 80)} -> ${q}`);
+  };
   for (const [name, loc] of c.locs) {
-    const suffixed = (i: number, what: string, vals: Value[]) => {
-      const cl = classify(loc, vals.map(v => ({ ...v, text: v.text.replace(/^\//, '') })));
-      if (cl.every(([k]) => k === 'atlas' || k === 'out')) return;
-      for (const [x, q] of cl) add(i, x, `${what.replace(/\s+/g, ' ').slice(0, 80)} -> ${q}`);
-    };
-    for (const m of t.matchAll(new RegExp(`\`\\$\\{${esc(name)}\\}([^\`]*)\``, 'g'))) suffixed(m.index!, m[0], c.values(`\`${m[1]}\``, m.index!));
+    for (const m of t.matchAll(new RegExp(`\`\\$\\{${esc(name)}\\}([^\`]*)\``, 'g'))) suffixed(loc, m.index!, m[0], c.values(`\`${m[1]}\``, m.index!));
     for (const m of t.matchAll(new RegExp(`(?<![\\w$.])${esc(name)}\\s*\\+\\s*`, 'g'))) {
       const s = m.index! + m[0].length;
       const q = t[s];
       const operand = q === "'" || q === '"' || q === '`' ? t.slice(s, skipString(t, s)) : /^[A-Za-z_$][\w$]*/.exec(t.slice(s))?.[0];
-      if (operand) suffixed(m.index!, `${m[0]}${operand}`, c.values(operand, m.index!));
+      if (operand) suffixed(loc, m.index!, `${m[0]}${operand}`, c.values(operand, m.index!));
     }
+  }
+  for (const m of t.matchAll(/`\$\{/g)) {
+    const close = closeOf(t, m.index! + 2);
+    const expr = t.slice(m.index! + 3, close);
+    if (c.locs.has(expr)) continue; // `${NAME}`, read with its name above
+    const loc = c.evalDir(expr);
+    if (loc === undefined) continue;
+    const end = skipString(t, m.index!);
+    suffixed(loc, m.index!, t.slice(m.index!, end), c.values(`\`${t.slice(close + 1, end - 1)}\``, m.index!));
   }
   const tops = [...c.locs].filter(([, d]) => d === '').map(([n]) => n);
   for (const name of tops) {
@@ -689,11 +714,12 @@ export function scanPyTest(src: Source): Location[] {
       }
       return p;
     }
-    m = /^Path\(__file__\)(?:\.resolve\(\))?((?:\.parent)*)(?:\.parents\[(\d+)\])?$/.exec(e);
+    // Path(__file__), with pathlib. and Pure(Posix)Path, of __file__ or of os.path.abspath/realpath(__file__)
+    m = /^(?:pathlib\.)?(?:Pure(?:Posix)?)?Path\(\s*(?:__file__|os\.path\.(?:abspath|realpath)\(\s*__file__\s*\))\s*\)(?:\.resolve\(\))?((?:\.parent)*)(?:\.parents\[(\d+)\])?$/.exec(e);
     if (m) return up(src.path, steps(m[1], m[2]));
     m = /^((?:os\.path\.dirname\()+)\s*(?:os\.path\.(?:abspath|realpath)\()?__file__\)*$/.exec(e);
     if (m) return up(src.path, (m[1].match(/dirname\(/g) ?? []).length);
-    m = /^(?:Path\.cwd\(\)(?:\.resolve\(\))?|os\.getcwd\(\))((?:\.parent)*)(?:\.parents\[(\d+)\])?$/.exec(e);
+    m = /^(?:(?:pathlib\.)?Path\.cwd\(\)|(?:pathlib\.)?(?:Pure(?:Posix)?)?Path\(\s*os\.getcwd\(\)\s*\)|os\.getcwd\(\))(?:\.resolve\(\))?((?:\.parent)*)(?:\.parents\[(\d+)\])?$/.exec(e);
     if (m) return up('atlas/deploy', steps(m[1], m[2]));
     m = /^([A-Za-z_]\w*)((?:\.parent)*)(?:\.parents\[(\d+)\])?$/.exec(e);
     if (m && consts.has(m[1])) return up(consts.get(m[1])!, steps(m[2], m[3]));
@@ -712,7 +738,9 @@ export function scanPyTest(src: Source): Location[] {
     hit(m.index!, v, `${m[1]} = ${m[2].trim()}`);
   }
   const names = [...consts.keys()].map(esc).join('|');
-  const start = new RegExp(`(?<![\\w.])(?:Path\\(__file__\\)|Path\\.cwd\\(\\)|os\\.getcwd\\(\\)|os\\.path\\.(?:join|dirname)\\(${names ? `|(?:${names})(?![\\w(])` : ''})`, 'g');
+  // the starts: Path(…) of __file__ or os.… (with pathlib. and Pure(Posix)Path; read to its closing parenthesis),
+  // Path.cwd(), os.getcwd(), os.path.join/dirname(…) and the names holding a location
+  const start = new RegExp(`(?<![\\w.])(?:(?:pathlib\\.)?(?:Pure(?:Posix)?)?Path\\((?=\\s*(?:__file__|os\\.))|(?:pathlib\\.)?Path\\.cwd\\(\\)|os\\.getcwd\\(\\)|os\\.path\\.(?:join|dirname)\\(${names ? `|(?:${names})(?![\\w(])` : ''})`, 'g');
   for (const m of t.matchAll(start)) {
     const i = m.index!;
     if (seen.some(([a, b]) => i >= a && i < b)) continue;
