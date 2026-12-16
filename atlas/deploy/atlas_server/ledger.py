@@ -1159,7 +1159,7 @@ class Ledger:
             _session(conn, WRITE_SESSION)
             self._check_encoding(conn)
             if not self._take_lock(conn, 0 if not self._started else self.lock_wait):
-                if not self._started:
+                if not self._started or not self._loaded:  # at the start, or first reached after it: stop
                     raise LedgerError(f"another server holds the lock of {self.where}; stop it first")
                 raise Unavailable("another session holds the ledger's lock")
             self._prepare(conn)
@@ -1475,7 +1475,6 @@ class Ledger:
         """A rebuild request in one transaction: the writer holds _cond throughout, each event is checked
         against the head and projection the previous one left (applied in place), and nothing is visible
         before the COMMIT; a refusal or an error rolls back and reloads the head and projection from the store."""
-        pg = driver()
         with self._cond:
             results, before = [], self._head
             try:
@@ -1496,7 +1495,7 @@ class Ledger:
                         results += [{"index": j, "id": later.get("id") if isinstance(later, dict) else None, "skipped": True}
                                     for j, later in enumerate(events[i + 1:], i + 1)]
                         return e.status, results
-            except pg.Error as e:
+            except BaseException as e:  # anything but a refusal (the store's error or a bug) leaves nothing
                 self._undo(conn, before, e)
                 raise
             if not self._commit(conn, self._head[0]):
@@ -1506,15 +1505,18 @@ class Ledger:
 
     def _undo(self, conn, before, error=None):
         """Roll the rebuild request back and reload the head and projection from the store; when the
-        connection is lost (or the error drops it), the memory is marked stale, to be reloaded at the next
-        connection, and the head shown is the one before the request."""
+        connection is lost (or the error drops it) or the reload fails, the connection is dropped, the memory
+        is marked stale, to be reloaded at the next connection, and the head shown is the one before the
+        request; a reload that fails the checks breaks the ledger, as at a reconnection."""
         pg = driver()
         try:
             conn.execute("ROLLBACK")
             if isinstance(error, (pg.OperationalError, pg.errors.ReadOnlySqlTransaction)):
                 raise error
             self._load(conn)
-        except pg.Error as e:
+        except BaseException as e:  # the store's error, a reload that fails its checks, or a bug
+            if isinstance(e, LedgerError):
+                self._break(str(e), reads=True)
             self.log(f"ledger store error {type(e).__name__}; the connection is dropped")
             self._stale, self._head = True, before
             self._drop()

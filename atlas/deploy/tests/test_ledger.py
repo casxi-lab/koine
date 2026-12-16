@@ -930,6 +930,43 @@ class Connections(LedgerCase):
         self.assertEqual([r[0] for r in pg.rows(self.schema, "seq")], [1, 2, 3])
         self.assertEqual(self.ledger.projection_text(), L.jcs(L.replay(SPEC, events)))
 
+    def test_a_rebuild_that_fails_otherwise_leaves_nothing(self):  # design 9 (an error neither a refusal nor the store's)
+        def bug(conn, seq):  # as a bug in the server's own code after the second INSERT
+            if seq == 2:
+                raise RuntimeError("simulated")
+
+        self.ledger.faults["insert"] = bug
+        with self.assertRaises(RuntimeError):
+            self.ledger.submit(chained(3), chain=True)
+        del self.ledger.faults["insert"]
+        self.assertEqual(self.ledger._call(lambda conn: int(conn.info.transaction_status)), 0)  # no transaction left open
+        self.assertEqual(pg.rows(self.schema, "seq"), [])
+        self.assertEqual(self.ledger.head(), {"seq": 0, "hash": SPEC.zero_hash})
+        self.assertEqual(self.ledger.projection_text(), L.jcs(L.empty_projection()))
+        self.store(ev("task.resume", TASK, {"basis": "after"}))  # the next write is seq 1, in a transaction of its own
+        self.assertEqual([r[0] for r in pg.rows(self.schema, "seq")], [1])
+
+    def test_a_rebuild_whose_reload_fails_the_checks_breaks_the_ledger(self):  # design 9, 11
+        good = chained(3)
+        self.store(good[0], chain=True)
+        body = json.loads(self.sql("SELECT body FROM {t} WHERE seq = 1")[0][0])
+        body["payload"]["basis"] = "changed"  # the store no longer reads back as this ledger
+        self.sql("UPDATE {t} SET body = %s WHERE seq = 1", (L.jcs(body),))
+        request = [good[1], {**good[2], "prev": "1" * 64}]  # the second is refused after the first moved the head
+        request[1]["hash"] = L.event_hash(request[1])
+        status, results = self.ledger.submit(request, chain=True)
+        self.assertEqual((status, [r.get("rolledBack") for r in results]), (409, [True, None]))
+        self.assertEqual(self.ledger.head(), {"seq": 1, "hash": good[0]["hash"]})  # the head before the request
+        self.assertFalse(self.ledger.connected)
+        self.assertEqual([r[0] for r in pg.rows(self.schema, "seq")], [1])
+        for call in (lambda: self.ledger.submit([ev("task.resume", TASK, {"basis": "x"}, expect=1)]),
+                     lambda: self.ledger.quote("DD", "ledger"), self.ledger.state, lambda: self.ledger.wait(0, 0)):
+            with self.assertRaises(L.Refused) as c:
+                call()
+            self.assertEqual(c.exception.status, 503)
+            self.assertRegex(str(c.exception), r"broken: .* at seq 1: the chain breaks \(hash\)")
+        self.assertIn("ledger store error LedgerError; the connection is dropped", self.logs)
+
     def test_a_commit_waiting_for_a_standby_is_read_back(self):  # design 10 (probe P4)
         self.ledger.close()  # the table is made; the connection string now asks each commit to wait for the standby
         self.ledger = open_ledger_on(self.schema, config=pg.CONFIG.with_params(options="-c synchronous_commit=on"),
@@ -1042,11 +1079,19 @@ class Connections(LedgerCase):
                  "tcp_keepalives_idle", "tcp_keepalives_interval", "tcp_keepalives_count", "tcp_user_timeout", "client_encoding",
                  "application_name")
         show = lambda conn: {n: conn.execute(f"SHOW {n}").fetchone()[0] for n in names}  # noqa: E731
-        write = self.ledger._call(lambda conn: (show(conn), conn.info.get_parameters(), conn.info.backend_pid))
+        source = lambda conn: conn.execute("SELECT source FROM pg_settings WHERE name = 'tcp_user_timeout'").fetchone()[0]  # noqa: E731
+        write = self.ledger._call(lambda conn: (show(conn), conn.info.get_parameters(), conn.info.backend_pid, source(conn)))
         with self.ledger._read_lock:
             conn = self.ledger._rconn
-            read = (show(conn), conn.info.get_parameters(), conn.info.backend_pid)
-        user_timeout = "1min" if sys.platform.startswith("linux") else "0"  # macOS has no TCP_USER_TIMEOUT
+            read = (show(conn), conn.info.get_parameters(), conn.info.backend_pid, source(conn))
+        # SHOW tcp_user_timeout goes through its show hook (PostgreSQL's pqcomm.c, show_tcp_user_timeout): the server
+        # socket's value in ms without a unit, and only where the server's platform has TCP_USER_TIMEOUT (Linux:
+        # pg-shared, CI); elsewhere (macOS) always 0. Ask the server which it is, not this process's platform.
+        with pg.admin() as probe:
+            probe.execute("SET tcp_user_timeout = 12345")
+            supported = probe.execute("SHOW tcp_user_timeout").fetchone()[0] == "12345"
+        user_timeout = "60000" if supported else "0"
+        self.assertEqual((write[3], read[3]), ("session", "session"))  # the SET was sent, also where SHOW reads 0
         common = {"tcp_keepalives_idle": "30", "tcp_keepalives_interval": "10", "tcp_keepalives_count": "3",
                   "tcp_user_timeout": user_timeout, "client_encoding": "UTF8"}
         self.assertEqual(write[0], {**common, "statement_timeout": "30s", "lock_timeout": "5s",
@@ -1200,15 +1245,63 @@ class Unreachable(unittest.TestCase):
         status, answer = self.written(ev("task.resume", TASK, {"basis": "x"}))
         self.assertEqual((status, answer["results"][0]["seq"]), (200, 1), answer)
 
+    def stopped_on_every_path(self, fatal, why):
+        """The server first reached the store, which failed the checks of the start: the ledger stopped (on_fatal
+        once, `fatal` set) and every path answers 503, the long poll included; the pages as ever."""
+        self.assertIsInstance(self.s.ledger.fatal, L.LedgerError)
+        self.assertRegex(str(self.s.ledger.fatal), why)
+        self.assertEqual(fatal, [self.s.ledger.fatal])
+        self.assertTrue(any(line.startswith("ledger stops: ") for line in self.s.logs))
+        self.assertFalse(self.s.ledger.connected)
+        for name, (got, answer) in (
+            ("write", self.post({"events": [ev("task.resume", TASK, {"basis": "y"})]})[:2]),
+            ("lease", self.s.post("/api/ledger/lease", {"prefix": "DD", "mode": "ledger"})),
+            ("wait", self.s.get("/api/ledger/wait?after=0&timeout=0")),
+            ("state", self.s.call(self.s.pages, "GET", "/api/ledger/state", headers={"X-authentik-username": "o"})),
+        ):
+            with self.subTest(name):
+                self.assertEqual(got, 503, answer)
+                self.assertIn("broken", answer["error"])
+        self.assertEqual(self.s.call(self.s.pages, "GET", "/api/status", headers={"X-authentik-username": "o"})[0], 200)
+        self.assertEqual(len(fatal), 1)
+
+    def test_a_store_first_reached_that_fails_the_checks_stops_the_server(self):  # design 13
+        fatal = []
+        self.relay.cut()
+        self.s = Servers(self.tmp.name, config=self.relay.config(), init=False, on_fatal=fatal.append)  # no such schema
+        self.assertFalse(self.s.ledger.connected)
+        self.relay.resume()
+        status, answer, headers = self.post({"events": [ev("task.resume", TASK, {"basis": "x"})]})
+        self.assertEqual((status, headers.get("Retry-After")), (503, None), answer)
+        self.assertIn("pass --ledger-init", answer["error"])
+        self.stopped_on_every_path(fatal, "has no schema t_[0-9a-f]+; pass --ledger-init")
+
+    def test_a_lock_held_when_the_store_is_first_reached_stops_the_server(self):  # design 7, 13
+        fatal = []
+        self.relay.cut()
+        self.s = Servers(self.tmp.name, config=self.relay.config(), on_fatal=fatal.append, lock_wait=0.2)
+        other = open_ledger_on(self.s.ledger.schema, init=True)  # a second server, reaching the store, holds the lock
+        try:
+            self.relay.resume()
+            status, answer, headers = self.post({"events": [ev("task.resume", TASK, {"basis": "x"})]})
+            self.assertEqual((status, headers.get("Retry-After")), (503, None), answer)
+            self.assertIn("another server holds the lock", answer["error"])
+            self.stopped_on_every_path(fatal, "another server holds the lock of .*; stop it first")
+        finally:
+            other.close()
+        # the lock free again, this server still answers 503: it never takes the lock of the one it ran beside
+        self.assertEqual(self.post({"events": [ev("task.resume", TASK, {"basis": "z"})]})[0], 503)
+        self.assertFalse(self.s.ledger.connected)
+
 
 class Servers:
-    def __init__(self, root, ledger=True, wait_hook=None, waiter=None, config=pg.CONFIG, **kw):
+    def __init__(self, root, ledger=True, wait_hook=None, waiter=None, config=pg.CONFIG, init=True, **kw):
         root = Path(root)
         site = root / "site"
         site.mkdir()
         (site / "index.html").write_text("<!doctype html><title>atlas</title>")
         self.logs = []
-        self.ledger = open_ledger_on(pg.new_schema(), config=config, init=True, wait_hook=wait_hook, waiter=waiter,
+        self.ledger = open_ledger_on(pg.new_schema(), config=config, init=init, wait_hook=wait_hook, waiter=waiter,
                                      log=self.logs.append, **kw) if ledger else None
         self.pages, self.upload = make_servers(Site(site), Store(root / "volume"), TOKEN, COMMIT, port=0,
                                                upload_port=0, log=self.logs.append, ledger=self.ledger,
