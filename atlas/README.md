@@ -2170,7 +2170,8 @@ and every answer says what waits and what was refused when posted later.
   step does (`ci/ledger-refs.ts`).
 - A trial on the test service (koine/0.3/A03/T01 D5; Export and the key directory, below). Start
   `npm run -s ledger:test-service -- --dir <short new dir> --worktrees <the worktrees' root> --reconcile`
-  (koine reads 影子 there by default); for the plan the guards read to be the real one, push a commit
+  (by default the rows of this checkout's effectivity table, `defaultStates`; `--state` gives others);
+  for the plan the guards read to be the real one, push a commit
   with main's `progress/history/` to its `origin.git` main, so the mirror and the reconciler read the
   records. Then, from the task's worktree, run the tool with `--koine <dir>/koine --worktrees
   <the worktrees' root>`, `ATLAS_LEDGER_SOCKET=<dir>/sock/s` and `ATLAS_LEDGER_AGENT_USER=$(id -u)`:
@@ -2359,18 +2360,24 @@ The agent exports the ledger to koine's `ledger` branch (koine's `metadata.md`, 
 <dir>] [--every <seconds>] [--fetch <seconds>] [--reconcile [--pulls <file>]]` (`ledger/test-service.ts`) starts, on this machine, the server with a new
 ledger, the agent with a test key and the export to a temporary koine in `<dir>` (short: the
 socket is `<dir>/sock/s`): `origin.git`, whose main holds this checkout's `metadata.md`, `tracking.md`
-with the `--state` rows in its effectivity table (default `koine:0.3:影子`) and the test key's
-directory, and whose `ledger` the export pushes to. When everything listens it prints one JSON line
+with the `--state` rows in its effectivity table (default: the rows of this checkout's table,
+`defaultStates`; koine/0.3/A04/T03 D5) and the test key's directory, and whose `ledger` the export pushes to. When everything listens it prints one JSON line
 (`socket`, `server`, `pages`, `origin`, `export`, `owner`, `worktrees`, `serverPid`: a test may stop
 and continue the server to make homelab unreachable); the writing tool then runs in a
 worktree under `--worktrees` (default: the worktrees root above this checkout). SIGINT or SIGTERM
-stops it; the directory stays. It needs python3, git and the native module. `--fetch` is how often
+stops it; the directory stays. It needs python3, git, the native module and a
+temporary PostgreSQL 17 (Local PostgreSQL, above). `--fetch` is how often
 the agent fetches `origin.git`'s main (default its 5 minutes): a test that merges there, such as a
 rollback pull request changing the effectivity table, gives a second or a few. With `--reconcile` the
 agent also runs the import, the mirror and the reconciler (Reconciler, below) from `origin.git`'s
-first commit, every 10 seconds: that commit then holds this checkout's `progress/README.md`,
-`progress/projects/koine-0.3.md` and `plans/koine-0.3.md` too, for the import of koine there and the
-plan view, and records merged into `origin.git`'s main are reconciled (koine/0.3/A05/T01 D5). With
+first commit, every 10 seconds: that commit then holds this checkout's `progress/README.md` too and,
+of each `--state` project, its current stage's status page and stage plan (the overview's link) and
+the plan of its row's stage, as the agent's plan view reads both (`koine-main.ts`; the reconciler's
+plan view reads the overview's stages only, `ledger/plan.ts` `PlanSource`), with a split stage's
+milestone pages (`seedFiles`), for the import of each project there and the plan view,
+and records merged into `origin.git`'s main are reconciled (koine/0.3/A05/T01 D5), those of each
+`--state` project; the import gives each its floors, so a record's reference to another project's
+number reads as in koine (koine/0.3/A04/T03 D5). With
 `--pulls <file>` the service answers, on the loopback, the GitHub paths the reconciler reads for pull
 requests closed without a merge (`reconcile.github.api`), from that JSON file, read again at each
 request: `{"closed": [{"number", "closed_at", "merged_at", "updated_at", "files": [...]}], "open":

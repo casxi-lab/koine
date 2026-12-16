@@ -10,7 +10,9 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
 import { Agent, type AgentDeps, type Answer } from '../../ledger/agent/agent.ts';
-import { modeFor, parseEffectivity } from '../../ledger/agent/effectivity.ts';
+import { effectivityRows, modeFor, parseEffectivity } from '../../ledger/agent/effectivity.ts';
+import { parseCtx } from '../../extractor/lib/context.ts';
+import { parseTableSpec } from '../../extractor/lib/spec.ts';
 import { signEvent, verifyEvent } from '../../ledger/agent/sign.ts';
 import { parseKeyDirectory, publicPem, type KeyDirectory } from '../../ledger/export/keys.ts';
 import { Store } from '../../ledger/agent/store.ts';
@@ -124,8 +126,31 @@ describe('what the agent fills in (rows 55–58, 90)', () => {
     const tracking = '# x\n\n## 台账生效表\n\n| 项目 | 阶段 | 状态 |\n| --- | --- | --- |\n| koine | 0.3 | 影子 |\n| `kalyx` | 0.2 | 台账 |\n| kosmo | 0.1 | 已回退 |\n';
     expect([...parseEffectivity(tracking, metadata)]).toEqual([['koine', '影子'], ['kalyx', '台账'], ['kosmo', '已回退']]);
     expect(() => parseEffectivity(tracking.replace('影子', '切换中'), metadata)).toThrow(/state/);
-    expect([...parseEffectivity(readFileSync(new URL('../../../docs/governance/tracking.md', import.meta.url), 'utf8'), metadata)]).toEqual(
-      ['koine', 'kalyx', 'kosmo', 'kyto', 'krepi'].map(p => [p, '影子']));
+    // This checkout's table, by the shape of T55 (metadata.md#t55-跟踪约定台账生效表), not its rows: each project's state
+    // changes with its cutover or rollback pull request (koine/0.3/A04/T03 D4, 0.3's DD-370). At least one row, each
+    // project a key of the project key table, once; each stage a version; each state a value of 台账状态; and the same
+    // text with koine's row read 台账, as its cutover writes it.
+    const { spec: table } = parseTableSpec(metadata, parseCtx('0'.repeat(40)));
+    const t55 = table!.type('T55')!;
+    expect(t55.columns.map(c => c.valueType)).toEqual(['项目键', '版本', '台账状态']);
+    const keys = new Set(table!.projectKeys.map(k => k.key));
+    const states = table!.enumeration(t55.columns[2].valueType);
+    const shape = (text: string): Map<string, string> => {
+      const rows = effectivityRows(text, metadata);
+      expect(rows.length).toBeGreaterThan(0);
+      expect(new Set(rows.map(r => r.project)).size).toBe(rows.length);
+      for (const r of rows) {
+        expect(keys).toContain(r.project);
+        expect(r.stage).toMatch(/^[0-9]+\.[0-9]+$/);
+        expect(states).toContain(r.state);
+      }
+      expect([...parseEffectivity(text, metadata)]).toEqual(rows.map(r => [r.project, r.state]));
+      return new Map(rows.map(r => [r.project, r.state]));
+    };
+    const real = readFileSync(new URL('../../../docs/governance/tracking.md', import.meta.url), 'utf8');
+    expect(shape(real).has('koine')).toBe(true);
+    const cutover = real.replace(/^\| koine \| ([0-9]+\.[0-9]+) \| [^|]+ \|$/m, '| koine | $1 | 台账 |');
+    expect(shape(cutover).get('koine')).toBe('台账');
   });
   it('a session cannot write as the importer, the reconciler or the exporter (row 90)', async () => {
     const { agent, server } = setup();

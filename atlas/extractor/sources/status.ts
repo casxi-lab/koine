@@ -27,7 +27,7 @@ import type {
 } from '../../shared/model.ts';
 import { originalPath } from '../lib/archive.ts';
 import { diag, emptyPart, sourceRef, type ExtractCtx, type Part } from '../lib/context.ts';
-import { ledgerSrc, ledgerViewOf, pointerOf, renderedPage, STATE_FROM_LEDGER, statusPagePath, type LedgerStage } from '../lib/ledger-view.ts';
+import { ledgerSrc, ledgerViewOf, pointerOf, renderedPage, stageReads, STATE_FROM_LEDGER, statusPagePath, type LedgerStage } from '../lib/ledger-view.ts';
 import { alternation, projectNames, projectPattern } from '../lib/projects.ts';
 import { bindTable, headerText, tableSpec, type BoundTable } from '../lib/spec.ts';
 import { vocab } from '../lib/vocab.ts';
@@ -1661,7 +1661,8 @@ export async function extractStatus(ctx: ExtractCtx): Promise<StatusPart> {
 
   // A switched project's current stage (the ledger effectivity table, koine/0.3/A05/T02 D3): its status pages are
   // pointer pages, read only for the exception sections that stay on them; the seven sections come from the rendered
-  // page of the export, read after the pages (its rows, decisions and findings carry the export's commit and seq).
+  // page of the export, read after the pages (its rows, decisions and findings carry the export's commit and seq). The
+  // stage read beside a new one the export has not written is read so too (stageReads; koine/0.3/A04/T03 D3).
   const pages: { text: string; src: SourceRef; opts: StatusPageOptions; stage?: LedgerStage }[] = [];
   for (const path of await ctx.snap.listMarkdown('progress/projects/')) {
     const meta = pageMeta(path);
@@ -1675,7 +1676,7 @@ export async function extractStatus(ctx: ExtractCtx): Promise<StatusPart> {
     // A milestone page of a split stage status page (ADR-0066) holds task rows; the registers are on the index page.
     pages.push({ text, src: ctx.src(path), opts: { ...meta, registers: meta.milestone === undefined, legacy: !isCurrent(path, meta.project), ...(pointer ? { pointer } : {}) } });
   }
-  for (const s of ledger.switched.values()) {
+  for (const s of stageReads(ledger)) {
     if (s.page === undefined) continue;
     pages.push({ text: s.page, src: ledgerSrc(ledger, ctx.build.key, renderedPage(s.project, s.stage)), opts: { project: s.project, stage: s.stage, rendered: true, base: statusPagePath(s.project, s.stage) }, stage: s });
   }

@@ -114,7 +114,7 @@ projects: [build, koine]
 每个文件都要从根 `README.md` 经链接可达：
 
 - **Markdown 文件。** 经 Markdown 之间逐个文件的链接（Markdown 链接与引用式链接定义）可达；不可达是错误（抽取器的 `doc-unreachable`，移自 check-docs）。目录链接与 HTML 属性不放宽它。
-- **已切换到台账的项目。** [台账生效表](tracking.md#台账生效表) 中状态为“台账”的项目，`progress/history/<项目>/` 下的记录与当前阶段的指向页（含 krepi 拆分阶段的里程碑指向页）算可达，生效表的这一行是入口：状态页改为指向页之后不再链接每份记录（负责人 2026-12-03 定，OD-D198 第 11 题；[ADR-0080](../decisions/0080-koine-ledger-rules.md) 决策 22）。核对由 `koine/0.3/A01/T02` D3 与 `koine/0.3/A05/T01` 实施；此前没有项目切换，现行检查照旧。
+- **已切换到台账的项目。** [台账生效表](tracking.md#台账生效表) 中状态为“台账”的项目，`progress/history/<项目>/` 下的记录与当前阶段的指向页（含 krepi 拆分阶段的里程碑指向页）算可达，生效表的这一行是入口：状态页改为指向页之后不再链接每份记录（负责人 2026-12-03 定，OD-D198 第 11 题；[ADR-0080](../decisions/0080-koine-ledger-rules.md) 决策 22）。核对由 `koine/0.3/A01/T02` D3 与 `koine/0.3/A05/T01` 实施；此前没有项目切换，现行检查照旧。生效表中有状态为“台账”的项目时，`progress/history/maintenance/` 下的维护记录也算可达；没有时照旧，由现行页链接（负责人 2026-12-15 定，OD-D564；`koine/0.3/A04/T03` 实施）。
 - **其他文件。** 一个可达的 Markdown 文件以 Markdown 链接、引用式链接定义或 HTML 的 `src`、`srcset`、`href` 指向它，或指向包含它的目录（仓库根本身除外），即为可达。不可达的在 `koine/0.1/C00/T03` 关闭之前是警告，它关闭时改为错误（其 D5）。
 
 `koine/0.1/G00/T00` 开工时不可达的 36 个文件及各自的处置写在其 [开工记录](../../progress/history/koine/2026-11-18-g00-t00-start.md#分母清单)，由 `koine/0.1/C00/T03` 处置。

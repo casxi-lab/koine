@@ -12,8 +12,9 @@
 // Everything lives in it and stays after the service stops: the server's data and ledger file
 // (ledger.db), the tokens, the test key (key.pem; its public half is the only row of the temporary
 // koine's atlas/ledger/keys/), the temporary koine (origin.git: main holds this checkout's
-// metadata.md, tracking.md with the --state rows in its effectivity table, default koine:0.3:影子,
-// and the key directory), the agent's clone of it (koine/), the export's clone (export/), whose
+// metadata.md, tracking.md with the --state rows in its effectivity table, by default the rows of
+// this checkout's table (defaultStates; koine/0.3/A04/T03 D5), and the key directory), the agent's
+// clone of it (koine/), the export's clone (export/), whose
 // pushes land in origin.git's `ledger`, and the agent's state. --worktrees is where the writing tool
 // must run (default: the worktrees root two levels above this checkout; the agent recognises the
 // project from the working directory of the process on its socket, read through the helper); --every is the export's
@@ -24,8 +25,12 @@
 // --reconcile also runs the reconciler, the import and the mirror in the agent (koine/0.3/A05/T01 D5:
 // the counterexamples of the reconciler), from the temporary koine's first commit (`reconcile.since`)
 // every 10 seconds: a test merges records into origin.git's main. The first commit then also holds
-// this checkout's progress/README.md, progress/projects/koine-0.3.md and plans/koine-0.3.md, which the
-// import of koine at that commit and the plan view read. --pulls <file> gives it pull requests
+// this checkout's progress/README.md and, of each --state project, its current stage's status page and
+// stage plan (the overview's link) and the plan of its row's stage, with the milestone pages of a split
+// stage (seedFiles), which the import of each project at that commit and the plan view read: a record
+// of any of them is reconciled, and a reference to another project's number has that project's floor
+// (0.3's DD-374). With no --state, a table that does not read or has no row is a usage error.
+// --pulls <file> gives it pull requests
 // closed without a merge: the service answers GitHub's REST paths the reconciler asks
 // (ledger/reconcile/github.ts) on the loopback from that JSON file, read again at each request:
 // { "closed": [{ "number", "closed_at", "merged_at", "updated_at", "files": [path, …] }],
@@ -49,6 +54,9 @@ import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
 import { parseCtx } from '../extractor/lib/context.ts';
 import { parseTableSpec } from '../extractor/lib/spec.ts';
+import { parseProgressReadme } from '../extractor/sources/status.ts';
+import { effectivityRows } from './agent/effectivity.ts';
+import { tableSpecOf, withSpec } from './import/read.ts';
 import { publicPem } from './export/keys.ts';
 import { secretFile, startLedgerServer, startProcess } from './local-server.ts';
 import { fixtureText } from './fixtures.ts';
@@ -109,6 +117,60 @@ function usage(message: string): never {
   process.exit(2);
 }
 
+/**
+ * The --state values the service starts with when none is given: the rows of the effectivity table (T55) of
+ * `tracking`, read with the table spec of `metadata` by the one reader of the table (agent/effectivity.ts), in the
+ * table's order (koine/0.3/A04/T03 D5).
+ */
+export function defaultStates(tracking: string, metadata: string): string[] {
+  return effectivityRows(tracking, metadata).map(r => `${r.project}:${r.stage}:${r.state}`);
+}
+
+/**
+ * The files of this checkout that the temporary koine's first commit holds with --reconcile, besides metadata.md and
+ * tracking.md: `overview` (progress/README.md) and, of each project of `states`, the current stage's status page and
+ * stage plan the overview links (plans/<p>-<x.y>.md beside progress/projects/<p>-<x.y>.md), with the milestone pages
+ * of both (`<p>-<x.y>-<m>.md`, ADR-0066), and the stage plan of the row's own stage with its milestone pages, as the
+ * agent's plan view reads the stages of the overview and of the effectivity table (agent/koine-main.ts, ledger/plan.ts
+ * `readPlan` with `extra`); those of `files` (this checkout's paths). A project the overview links no status page for
+ * has only its row's plan (koine/0.3/A04/T03 D5, review 1).
+ */
+export function seedFiles(states: readonly string[], overview: string, metadata: string, files: readonly string[]): string[] {
+  const read = withSpec(tableSpecOf(metadata, '0'.repeat(40)), () => parseProgressReadme(overview, { repo: 'casxi-build', path: 'progress/README.md', sha: '0'.repeat(40) }));
+  const have = new Set(files);
+  const stage = (dir: string, stem: string) => {
+    const milestone = new RegExp(`^${dir}/${stem.replace(/\./g, '\\.')}-[a-z][0-9]{2}\\.md$`);
+    return [`${dir}/${stem}.md`, ...files.filter(f => milestone.test(f)).sort()].filter(f => have.has(f));
+  };
+  const out = ['progress/README.md'];
+  for (const state of states) {
+    const row = STATE.exec(state);
+    if (!row) continue;
+    const [, project, own] = row;
+    const page = read.projects.find(p => p.project === project)?.statusPage;
+    const m = page === undefined ? null : /^progress\/projects\/([a-z][a-z0-9-]*-[0-9]+\.[0-9]+)\.md$/.exec(page);
+    if (m && m[1].slice(0, m[1].lastIndexOf('-')) === project) for (const dir of ['progress/projects', 'plans']) out.push(...stage(dir, m[1]));
+    out.push(...stage('plans', `${project}-${own}`));
+  }
+  return [...new Set(out)];
+}
+
+/**
+ * The --state values: those given, else `defaultStates`. A table that does not read, or has no row, throws the
+ * usage error's message: the service would start with no project (koine/0.3/A04/T03 D5, review 1).
+ */
+export function statesOf(given: readonly string[] | undefined, tracking: string, metadata: string): string[] {
+  if (given !== undefined) return [...given];
+  let states: string[];
+  try {
+    states = defaultStates(tracking, metadata);
+  } catch (e) {
+    throw new Error(`the effectivity table of docs/governance/tracking.md does not read (${(e as Error).message}); give --state`);
+  }
+  if (states.length === 0) throw new Error('the effectivity table of docs/governance/tracking.md has no row; give --state');
+  return states;
+}
+
 /** tracking.md with `rows` as the effectivity table's rows (T55), in place of the rows it has. */
 export function withEffectivity(tracking: string, rows: readonly string[]): string {
   const lines = tracking.split('\n');
@@ -137,7 +199,14 @@ async function main(): Promise<void> {
   const dir = path.resolve(values.dir);
   if (existsSync(dir) && readdirSync(dir).length > 0) usage(`${dir} is not empty`);
   if (Buffer.byteLength(path.join(dir, 'sock', 's')) > 100) usage(`${dir} is too long for a socket path`);
-  const states = values.state ?? ['koine:0.3:影子'];
+  const metadata = readFileSync(path.join(ROOT, 'docs', 'governance', 'metadata.md'), 'utf8');
+  const tracking = readFileSync(path.join(ROOT, 'docs', 'governance', 'tracking.md'), 'utf8');
+  let states: string[];
+  try {
+    states = statesOf(values.state, tracking, metadata);
+  } catch (e) {
+    usage((e as Error).message);
+  }
   for (const s of states) if (!STATE.test(s)) usage(`--state ${s} is not <project>:<stage>:影子|台账|已回退`);
   const every = Number(values.every ?? 2);
   if (!Number.isInteger(every) || every < 1 || every > 30) usage('--every is 1 to 30 seconds');
@@ -163,8 +232,6 @@ async function main(): Promise<void> {
   const keyFile = secretFile(path.join(dir, 'key.pem'), privateKey.export({ type: 'pkcs8', format: 'pem' }) as string);
 
   // The temporary koine: main with this checkout's pages, the --state rows and the test key.
-  const metadata = readFileSync(path.join(ROOT, 'docs', 'governance', 'metadata.md'), 'utf8');
-  const tracking = readFileSync(path.join(ROOT, 'docs', 'governance', 'tracking.md'), 'utf8');
   const { spec: table } = parseTableSpec(metadata, parseCtx('0'.repeat(40)));
   if (!table) throw new Error('metadata.md gives no table spec');
   writeFileSync(path.join(dir, 'spec.json'), fixtureText(ledgerSpec(table)));
@@ -173,7 +240,8 @@ async function main(): Promise<void> {
   mkdirSync(path.join(seed, 'atlas', 'ledger', 'keys'), { recursive: true });
   cpSync(path.join(ROOT, 'docs', 'governance', 'metadata.md'), path.join(seed, 'docs', 'governance', 'metadata.md'));
   if (values.reconcile) {
-    for (const p of ['progress/README.md', 'progress/projects/koine-0.3.md', 'plans/koine-0.3.md']) {
+    const files = ['progress/projects', 'plans'].flatMap(d => readdirSync(path.join(ROOT, d)).map(n => `${d}/${n}`));
+    for (const p of seedFiles(states, readFileSync(path.join(ROOT, 'progress', 'README.md'), 'utf8'), metadata, files)) {
       mkdirSync(path.dirname(path.join(seed, p)), { recursive: true });
       cpSync(path.join(ROOT, p), path.join(seed, p));
     }

@@ -15,7 +15,10 @@ import { isMarkdownDocument } from '../../extractor/lib/context.ts';
 import { foundedProjects } from '../../extractor/lib/projects.ts';
 import { parseTableSpec, withTableSpec } from '../../extractor/lib/spec.ts';
 import { parseStagePlan } from '../../extractor/sources/plans-stage.ts';
-import { checkStages, rangeMembers, retiredExempt, stageDocuments } from '../../extractor/sources/stages.ts';
+import { checkStages, rangeMembers, retiredExempt, stageDocuments, type SwitchedStage } from '../../extractor/sources/stages.ts';
+import { currentStatusPages } from '../../extractor/sources/stage-pages.ts';
+import { ledgerOf } from '../../extractor/spec-gate.ts';
+import type { ProjectId } from '../../shared/model.ts';
 import {
   DEPTH_LIMIT, FIXTURE_MIGRATION, FIXTURE_OVERVIEW, FIXTURE_PLAN, FIXTURE_STATE, HANDOFF_LIMIT, KOINE_FIXTURE_OVERVIEW, KOINE_FIXTURE_PLAN,
   KOINE_FIXTURE_STATE, KOINE_OVERVIEW, KOINE_PLAN, KOINE_STATE, MIGRATION, OVERVIEW, PLAN, README, SPLIT_FIXTURE_PLAN, SPLIT_FIXTURE_PLAN_F00,
@@ -764,7 +767,10 @@ describe('the task tables (0.3\'s DD-221)', () => {
 describe('RepositoryStages', () => {
   // This checkout's stage plans and status pages (plans/*.md, progress/projects/*.md and the overview, as the checker's
   // test read them) satisfy the checks, each project with tasks: every founded project of this checkout's project key
-  // table, read with this checkout's spec (koine/0.3/A02/T02 no 147).
+  // table, read with this checkout's spec (koine/0.3/A02/T02 no 147). A project in 台账 in this checkout's effectivity
+  // table is read as the extractor reads it while the export has not written its stage (koine/0.3/A04/T03 D4, 0.3's
+  // DD-371): the stage of its row from the one reader of the table (spec-gate.ts ledgerOf), no rendered page (the test
+  // reads no export), so its pointer pages are not judged as status pages.
   const KOINE = fileURLToPath(new URL('../../../', import.meta.url));
   const files = new Map<string, string>();
   for (const dir of ['plans', 'progress/projects']) {
@@ -775,6 +781,14 @@ describe('RepositoryStages', () => {
   }
   files.set('progress/README.md', readFileSync(join(KOINE, 'progress/README.md'), 'utf8'));
   const spec = parseTableSpec(readFileSync(join(KOINE, 'docs/governance/metadata.md'), 'utf8'), ctx).spec!;
+  const tracking = readFileSync(join(KOINE, 'docs/governance/tracking.md'), 'utf8');
+  /** The projects in 台账 of a tracking.md as checkStages takes them, without a rendered page. */
+  const ledgerIn = (text: string): Map<string, SwitchedStage> | undefined => {
+    const inLedger = ledgerOf(text, spec);
+    return inLedger.size === 0 ? undefined : new Map([...inLedger].map(([p, stage]) => [p, { stage, src: (path: string, line?: number) => ctx.src(path, line) }]));
+  };
+  const check = (fs: ReadonlyMap<string, string>, project: string, ledger?: Map<string, SwitchedStage>) =>
+    withTableSpec(spec, () => checkStages({ files: fs, projects: [project as ProjectId], ...(ledger ? { ledger } : {}) }, ctx));
 
   it('has founded projects', () => {
     expect(foundedProjects(spec).length).toBeGreaterThan(0);
@@ -782,9 +796,26 @@ describe('RepositoryStages', () => {
 
   for (const project of foundedProjects(spec)) {
     it(`current ${project} stage files are valid`, () => {
-      const r = withTableSpec(spec, () => checkStages({ files, projects: [project] }, ctx));
+      const r = check(files, project, ledgerIn(tracking));
       expect(r.diagnostics.map(d => d.message)).toEqual([]);
       expect(r.counts.get(project)!.tasks).toBeGreaterThan(0);
     });
   }
+
+  it('the cutover\'s variant: koine in 台账 and its current status page the pointer page, judged as a status page by the old reading only (koine/0.3/A04/T03 D4)', () => {
+    // koine's cutover pull request (koine/0.3/C01/T00 batch 2's rehearsal): its row of the effectivity table reads 台账,
+    // the overview's 工作状态 见台账, and its current status page is the pointer page (tests/fixtures/cutover/)
+    const page = [...currentStatusPages(files)].find(p => p.startsWith('progress/projects/koine-'))!;
+    const pointer = readFileSync(new URL('../fixtures/cutover/pointer-koine-0.3.md', import.meta.url), 'utf8');
+    const switched = new Map([...files, [page, pointer], ['progress/README.md', files.get('progress/README.md')!.replace(/^(\| casξ · koine \| [^|]+ \| )[^|]+( \|)/m, '$1见台账$2')]]);
+    const cut = tracking.replace(/^\| koine \| ([0-9]+\.[0-9]+) \| [^|]+ \|$/m, '| koine | $1 | 台账 |');
+    expect(ledgerOf(cut, spec).get('koine')).toBe(page.slice('progress/projects/koine-'.length, -'.md'.length));
+    expect(switched.get('progress/README.md')).toMatch(/^\| casξ · koine \| [^|]+ \| 见台账 \|/m);
+    // the old reading: each milestone of the stage missing from its status page, and the slots unparsed
+    const plan = parseStagePlan(files.get(page.replace('progress/projects/', 'plans/'))!, page.replace('progress/projects/', 'plans/'), ctx)!;
+    const codes = check(switched, 'koine').diagnostics.map(d => d.code).sort();
+    expect(codes).toEqual([...Array<string>(plan.milestones.length).fill('stage-status-missing'), 'slot-count-unparsed'].sort());
+    // the effectivity table's reading, as the extractor's: nothing
+    expect(check(switched, 'koine', ledgerIn(cut)).diagnostics.map(d => d.message)).toEqual([]);
+  });
 });
