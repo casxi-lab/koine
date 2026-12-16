@@ -1,0 +1,35 @@
+no	query	frozen	covers	hits	named	text_only	cut_tie	top	hits_sha256	first_shards
+1	koine/0.3/A04/T05	0	id;current	28	1	2	0	koine/0.3/A04/T05;koine/0.3/A04/T05#D1;koine/0.3/A04/T05#D2	cef7622cdbc2b0675892044ebe810c64318c95687c239cadf3d9b760afa89e2f	search-koine-0-3;search-other;search-pr
+2	DD-380	0	id;current	7	1	3	0	DD-380;DD-220;koine/0.3/A04/T05	3533897be9cbf86391eb504a7b887cb6469bf20492cfd25b803e4e4d1cbd3ecd	search-koine-0-3;search-koine-0-1
+3	OD-D139	0	id;closed	9	1	6	0	OD-D139;OD-D568;koine/0.3/A04/T05	f7a70b6ea02c2f7e43249c8e7829f673cc8649c12f85373fea44d07bd23dd746	search-koine-0-2;search-koine-0-3;search-other
+4	KD-72	0	id;current	32	1	9	0	KD-72;KD-77;KD-265	b53c6edf90c0393767b9bdc1564db19812e5c54e258ed70f06ac99bdcc08c4e8	search-krepi-0-1
+5	ADR-0101	0	id;adr	25	1	6	0	ADR-0101;ADR-0101#1;ADR-0101#2	b008a88d1f46fd10cf1b18fb8ced6a10a355a317014ebabae2a1bc9ea83950f5	search-adr-01
+6	ADR-40	0	id;adr	80	1	17	0	ADR-0040;ADR-0087#40;ADR-0041#40	797c76aaffae76f2794c2ef0cdb60fa4134232f90e8865afd99ea610528d127f	search-adr-00;search-koine-0-1;search-krepi-0-1;search-other
+7	#1290	0	id;pr	6	1	3	0	casxi-build#1290;OD-D573;OD-D569	f12777033f76c27e4938d4cf14653c5ed6a79d0a118cd771b81166e2bd6794ec	search-pr;search-koine-0-3;search-krepi-0-1
+8	koine 0.1	0	id;closed	80	1	0	0	koine@0.1;progress/history/koine/2026-12-11-c00-t01-batch1.md;progress/history/koine/2026-12-09-a02-t00-close.md	ff0683ebc67b15c30eeb3996c2d4102ac11b6127348389ce90ea3d99d5e3be80	search-koine-0-1;search-koine-0-3;search-koine-0-2
+9	F04/T08	0	id;current;closed	80	2	35	0	krepi/0.1/F04/T08;cas/0.5/F04/T08;krepi/0.1/F04/T08#D1	72ab392fce652a4f049d6244ff30df1ca057c2ed74b2a7b3fec7339aa288190f	search-krepi-0-1;search-other;search-kalyx-0-2;search-pr
+10	cas/0.5/F00/T00	0	id;frozen	13	1	1	0	cas/0.5/F00/T00;kalyx/0.1/F00/T00;progress/history/kalyx/2026-12-05-f02-t00-start.md	c5bfff3beba05f4a2d0045a14dc295d2d4d39419c9449acce2cdcd31dbad4f33	search-kalyx-0-1;search-kalyx-0-2;search-krepi-0-1;search-adr-00;search-kalyx-0-3;search-koine-0-1
+11	任务边界与防扩张规则	0	title;other	61	1	59	0	docs/governance/task-scoping.md;ADR-0016;progress/history/krepi/2026-11-05-v00-t00-start.md	cd4382452f176237aadff084a5ad7d3a83fbe6bd0f7a424a9de0232e81693b43	search-other;search-krepi-0-1
+12	多项式环作系数环、共享单变量算法与 mark/restore	0	title;closed	4	1	0	0	kalyx/0.2/F03/T05;kalyx/0.2/F03;CD-32	fb2a2d38997b12526f5ae502b823b2e7dfa51469747ddf98e99466eba5d6193e	search-kalyx-0-2
+13	消掉 warning search-budget	0	title;closed	5	0	0	0	koine/0.2/A01/T03;MD-40;DD-117	a8b1bb2317964c3406b4687227f171c1e0ff420ce65e971f629052f07db195be	search-koine-0-2;search-kyto-0-1;search-koine-0-3
+14	Pi 5 无卡网络启动	0	title;legacy	17	1	12	0	docs/architecture/pi5-network-boot.md;docs/architecture/pi5-relay-control.md;docs/architecture/hardware-platform.md	e19cef827dbf4545adb1aa2fb69189e88a3a38a96ee05adc27291c3e705d6dee	search-other;search-krepi-0-1;search-adr-00
+15	Groebner	0	text;frozen	8	0	8	0	scope:kalyx:P7;scope:kalyx:F2;CD-41	352cd99a23d5c4ebe917d491a5c3300da3c5d5b6003cf41c4f11ce7dbc0d1eca	search-other;search-kalyx-0-2;search-adr-00
+16	Groebner	1	text;frozen	9	0	8	0	progress/history/cas/2026-10-09-advanced-equations.md;scope:kalyx:P7;scope:kalyx:F2	e9636613a7eae444b684f133fb8616b111e90a83e0609ed8f5dc704a0a66dbd9	search-other;search-kalyx-0-2;search-adr-00
+17	精确矩阵基础	1	title;frozen	1	0	0	0	progress/history/cas/2026-10-09-exact-matrices.md	8a7f1b2f8b0dc7410ab58f630b3ff7d7ab837119f207b955ac02861f69bc2bc0	-
+18	WebKit	0	text;closed	2	0	2	0	progress/history/koine/2026-11-25-dd117-plan-change.md;koine/0.2/A01/T03	2866c19999db5099bd435d7387eae47efb828105c117d4ba4bdd76746a67e2c4	search-koine-0-2
+19	字形	0	text;closed	21	0	16	0	scope:kosmo:G05;ADR-0045#G3;kosmo/0.1/F06/T02	fe9ff60231fbcd1f5bd8bd7b1b69dfd96f83a410a4eb966a5f30ce989ec4429a	search-other;search-adr-00;search-kosmo-0-1
+20	Wayland	0	text;closed;current	35	0	27	0	section:kosmo:docs/architecture.md#wayland-table;scope:kosmo:J07;scope:kosmo:S01	9c8670b6fd151031e3febe1198fabcb1032388838895ed2d415a7243d92770fc	search-other;search-adr-00;search-pr;search-kosmo-0-1
+21	Charon	0	text;current;adr	52	0	47	0	KD-64;KD-229;KD-239	d4158ada647f58f1a8818db27d5ccdc8b0b55e2a074f9acb0578c7fa4256e3c1	search-krepi-0-1;search-adr-00
+22	分片平衡	0	text;current	9	0	6	0	koine/0.3/A04/T02;ADR-0101#4;koine/0.3/A04	57b529cc7e33f22183c0cdfc34b7825643c7db946250b6cc8be7944547efa357	search-koine-0-3;search-adr-01
+23	Antigravity	0	text;current;adr	27	0	21	0	casxi-build#1161;casxi-build@625e7d5;ADR-0091	e0472f29697804de770f39c23dc413bec17d8265036129103e3d657624b18596	search-pr;search-adr-00;search-koine-0-3
+24	PostgreSQL	0	text;current;adr	26	0	15	0	casxi-build#1281;casxi-build@9538ad4;ADR-0098	5db1173f5306eb0958c9b27e0400436705cd76837cf120ac1abe28bbf6b9e5a1	search-adr-00;search-pr;search-koine-0-3;search-adr-01
+25	oklch	0	text;nostage	1	0	1	0	progress/history/maintenance/2026-12-10-krino-colour.md	59a86644bd3fcf6b0ec7a2147ab24bbd4147deb035869cd03d3cc36654fb89eb	search-nostage
+26	HarfBuzz	0	text;other	1	0	1	0	docs/research/kosmo-target/g-rendering-text.md	46a326762290496726612b3234ae4b5cbe78cbb1047ada327947581944c31451	search-other
+27	authentik	0	text;adr	6	0	6	0	ADR-0042#18;ADR-0076#20;ADR-0076#21	95198ab29f76075433f50b58213c0e49ae7f18027b112d86fd1169b9f0f0aa2f	search-adr-00
+28	样件	0	text;current	63	0	58	0	scope:kyto:样件验收;ADR-0099#3;ADR-0100#4	bec7c2cd7c70c25b0f7d6c1e3dd2e7c2c3daf7609c8f4401ebe35f152d5e0080	search-other;search-adr-00;search-adr-01
+29	台账 导入 切换 演练	0	text;partial	8	0	2	0	koine/0.3/C01/T00;koine/0.3/C01/T01;koine/0.3/C01/T02	58a5a356bdb7d673a9d9c59ca46e6157a7d274714776ed5643c76d51b27e8be6	search-koine-0-3;search-adr-00
+30	a04-t04-start	0	text;pr	80	0	2	0	progress/history/koine/2026-12-15-a04-t04-start.md;progress/history/koine/2026-12-12-c00-t04-start.md;casxi-build#1301	ebb6981f3610fd8abb7e9d14704eb9e0e98c94e8a1cc15445d851d7f11e61514	search-koine-0-3;search-pr;search-adr-01
+31	Aene	0	text;prefix	80	0	69	0	KD-186;KD-229;KD-251	a2ef240ef3d790f4e830f6fb5659a7ec7a978f5df5560fc8456774776570b0e4	search-krepi-0-1
+32	EEPROM	1	text;frozen	39	0	38	0	scope:krepi:SL10;MD-09;IF-01	e50618e1674d968e7d112b1b729ccd2068352976a0d8272a0d85e9dd494b97cd	search-other;search-kyto-0-1;search-adr-00;search-krepi-0-1
+33	精确矩阵基础	0	title;frozen	0	0	0	0	-	e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855	-
+34	krepi v0.1.0-dev.1	0	id;current;nostage	36	2	1	0	krepi@v0.1.0-dev.1;tag:krepi/v0.1.0-dev.1;progress/history/krepi/2026-12-02-checkpoint-v0.1.0-dev.1.md	982b69102b0672032e7c059690d662467c7d8a56b2d962a900a9aa53b99d01d4	search-krepi-0-1;search-nostage;search-krino-0-1;search-kosmo-0-1
