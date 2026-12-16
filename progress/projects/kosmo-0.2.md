@@ -11,7 +11,7 @@
 | ID | 工作状态 | 验证结果 | 说明 |
 | --- | --- | --- | --- |
 | kosmo/0.2/F00 | COMPLETE | PASS | 登记、决策与基座；4 个任务；T00–T03 COMPLETE |
-| kosmo/0.2/F01 | IN PROGRESS | NOT RUN | 锁定面增补与可信核心；5 个任务；T00、T02–T04 COMPLETE；T01 IN PROGRESS |
+| kosmo/0.2/F01 | COMPLETE | PASS | 锁定面增补与可信核心；5 个任务；T00–T04 COMPLETE |
 | kosmo/0.2/F02 | COMPLETE | PASS | 一行编辑的撤销；1 个任务；T00 COMPLETE |
 | kosmo/0.2/F03 | IN PROGRESS | NOT RUN | 弹出层、菜单与对话框；4 个任务；T00 COMPLETE |
 | kosmo/0.2/F04 | PLANNED | NOT RUN | 命令面板与帧时钟；2 个任务 |
@@ -29,7 +29,7 @@
 | kosmo/0.2/F00/T02 | COMPLETE | PASS | 2 批全勾 D1–D5（[开工](../history/kosmo/2026-12-10-f00-t02-start.md)、[批 1](../history/kosmo/2026-12-10-f00-t02-batch1.md)、[关闭](../history/kosmo/2026-12-10-f00-t02-close.md)；kosmo#72→`kosmo@94b27902`、kosmo#74→`kosmo@d6ffa00b`）；[UD-116](kosmo-0.1.md#已处置) 转 `RESOLVED` |
 | kosmo/0.2/F00/T03 | COMPLETE | PASS | D1–D6（[ADR-0090](../../docs/decisions/0090-kosmo-display-framework-02-supplement.md)，kosmo#78，2/≤2 PR）；[UD-53/55](kosmo-0.1.md#已处置) RESOLVED；[开工](../history/kosmo/2026-12-10-f00-t03-start.md)、[批 1](../history/kosmo/2026-12-11-f00-t03-batch1.md)、[关闭](../history/kosmo/2026-12-11-f00-t03-close.md) |
 | kosmo/0.2/F01/T00 | COMPLETE | PASS | 2 批全勾 D1–D6（D1 17/17、D3 9/9、D4 12/12；kosmo#87/#91→`kosmo@4902094c`，2/≤3 PR；IF-23 0.2 再登记告 `krepi`）；[UD-121](#发现登记)、[UD-123](#发现登记) OPEN；[开工](../history/kosmo/2026-12-15-f01-t00-start.md)、[批 1](../history/kosmo/2026-12-15-f01-t00-batch1.md)、[关闭](../history/kosmo/2026-12-15-f01-t00-close.md) |
-| kosmo/0.2/F01/T01 | IN PROGRESS | NOT RUN | 批 1 勾 D2（8/8），D1 9/10 待 [OD-U120](#待负责人决定)（`q-17`）定 C21 边界后补勾（kosmo#88→`kosmo@7dd06fb7`，1/≤3 PR）；[OD-U119](#已决定)；[UD-119](#发现登记)、[UD-120](#发现登记)、[UD-122](#发现登记) OPEN；[开工](../history/kosmo/2026-12-15-f01-t01-start.md)、[批 1](../history/kosmo/2026-12-15-f01-t01-batch1.md) |
+| kosmo/0.2/F01/T01 | COMPLETE | PASS | 2 批全勾 D1–D5（D1 10/10、D2 8/8、D3 8/8、D4 9/9，97 金样，kosmo#88/#92，2/≤3 PR）；[OD-U119](#已决定)、[OD-U120](#已决定)；[UD-119/120/122/124](#发现登记) OPEN；[开工](../history/kosmo/2026-12-15-f01-t01-start.md)、[批 1](../history/kosmo/2026-12-15-f01-t01-batch1.md)、[关闭](../history/kosmo/2026-12-15-f01-t01-close.md) |
 | kosmo/0.2/F01/T02 | COMPLETE | PASS | 2 批全勾 D1–D6（D2 12/12、D3 8/8、D4 961 态/27,612 转移/1,990,176 B；kosmo#89→`kosmo@719f72f1`、kosmo#90→`kosmo@57934863`，2/≤2 PR）；OD-U119 A3；[开工](../history/kosmo/2026-12-15-f01-t02-start.md)、[批 1](../history/kosmo/2026-12-15-f01-t02-batch1.md)、[关闭](../history/kosmo/2026-12-15-f01-t02-close.md) |
 | kosmo/0.2/F01/T03 | COMPLETE | PASS | 2 批全勾 D1–D5（D2 14/14、D3 5/5 RB、D4 371 态/5,796 跳；kosmo#81→`kosmo@2c22dedb`、kosmo#83→`kosmo@565f3dc3`，2/≤3 PR）；[开工](../history/kosmo/2026-12-11-f01-t03-start.md)、[批 1](../history/kosmo/2026-12-11-f01-t03-batch1.md)、[关闭](../history/kosmo/2026-12-11-f01-t03-close.md) |
 | kosmo/0.2/F01/T04 | COMPLETE | PASS | 2 批全勾 D1–D5（D2 12/12、D3 12/12、D4 288 态/5,184 跳与 161 态/1,717 跳；kosmo#80→`kosmo@90cf737a`、kosmo#84→`kosmo@2f5ffd65`，2/≤3 PR）；[开工](../history/kosmo/2026-12-11-f01-t04-start.md)、[批 1](../history/kosmo/2026-12-11-f01-t04-batch1.md)、[关闭](../history/kosmo/2026-12-11-f01-t04-close.md) |
@@ -59,8 +59,10 @@
 
 按 [推进队列](../../plans/kosmo-0.2.md#推进队列) 投影（TS-17），活动位是队列中前 3 个可执行条目，另列活动位之外位次最靠前的 2 个可执行条目。
 
-1. `kosmo/0.2/F01/T01`（活动，已开工）：批 2，D1、D3–D5；剩余预算 M，≤3 PR，用 1。
-2. `kosmo/0.2/F06/T00`（活动，未开工）：本批判据待开工记录；剩余预算 M，≤3 PR，用 0。
+1. `kosmo/0.2/F06/T00`（活动，未开工）：本批判据待开工记录；剩余预算 M，≤3 PR，用 0。
+2. `kosmo/0.2/F03/T01`（活动，未开工）：本批判据待开工记录；剩余预算 M，≤3 PR，用 0。
+3. `kosmo/0.2/F04/T00`（活动，未开工）：本批判据待开工记录；剩余预算 M，≤4 PR，用 0。
+4. `kosmo/0.2/F03/T02`（可执行，不在活动位）：本批判据待开工记录；剩余预算 M，≤3 PR，用 0。
 
 ## 待负责人决定
 
@@ -71,7 +73,6 @@
 | OD-U06 | 界面语言的范围：只用英文到 1.0，或自首个设备版本起加简体中文（决定字体体积与是否要中文输入法） | 目标全集 0.4 的 W09（界面语言部分）与 0.4 的前提；`kosmo/0.1/F06/T02` 的两款字体 | 负责人 2026-11-09 接受的推荐默认（B59）：在首个设备版本（0.4）实例化之前另定；研究建议在设备内存预算有实测之后定，没有推荐语言本身。决定前不带中日韩字体，本地化与字体覆盖检查的机制照做（`kosmo/0.1/F06/T02`、目标全集 0.2 的 W09） |
 | OD-U07 | 数据应用（数据表与统计）与金融界面的归属：kosmo 仓库内的数据应用，或另立组件 | 目标全集的 U09、U10 与 0.8 的 U21（都写“归属待定”），以及它们所在版本的前提 | 负责人 2026-11-09 接受的推荐默认（B69）：现在不定，在 kalyx 0.6 实例化或与 krepi 0.9 配对的 kosmo 版本（0.8）实例化之前定；届时若归 kosmo，金融并入数据应用或计算器，统计图由数据应用用坐标平面画，函数与拟合曲线由 kamp 画。0.1 不受影响 |
 | OD-U09 | 检查脚本是否校验目标全集代码的引用（拆分或改名代码时，非历史文件中写作“目标全集 0.x 的代码”的引用现在要人工核对） | `atlas/` 的抽取器（原写 `scripts/check-docs.py`，已由 [ADR-0086](../../docs/decisions/0086-koine-single-gate.md) 决策 1 退役，文档检查都在抽取器）；不涉及 kosmo 的任务 | 候选：(a) 校验被引用的代码在目标全集的代码表中，且所写版本是它的落点之一（次序浮动的两版只写代码，不校验版本）；(b) 只校验代码存在；(c) 不加，人工核对。研究没有推荐；本次推荐 (a)：版本落点在各版实例化时会变，(a) 能同时查出过时的版本。决定前，拆分或改名代码的变更人工核对非历史引用 |
-| OD-U120 | `kosmo/0.2/F01/T01` D1 `C21` 子句“应用 Dialog 不高于系统界面”在 L6 层的验收读法（L6 不新增 trait 方法，批 1 拒直接父级为 `Overlay` 的 `Dialog`，是否同时在批 2 扩展至祖先链，且合成叠放顺序归 `F01/T02` `SC-07`/`SC-08`/`SC-12` 与 `F03/T02` D4 验证后勾 D1） | `kosmo/0.2/F01/T01` D1（`C21`） | 推荐：认可 L6 可观察面（拒直属及祖先链含 `Overlay` 的 `Dialog`，0 新增 L6 trait 方法，承接 `OD-U119` A2）配合 `F01/T02` `SC-07`/`SC-08`/`SC-12` 与 `F03/T02` D4 合成叠放顺序满足 `C21`，于 `F01/T01` 批 2 补祖先链校验后勾 D1；决定前 `F01/T01` D1 保持未勾，仅勾 D2（拟随 `q-17` 一并请负责人定） |
 
 ### 已决定
 
@@ -81,6 +82,7 @@
 | OD-U117 | 2026-12-10 | `kosmo/0.2/F00/T01`（S18 GUI 威胁模型 ADR）5 项设计选型，问题工具两次共 5 题，4 题选推荐项、1 题选非推荐项：`DEC-01` 逻辑状态归可信标示纯核心 `kosmo-indicator`（D1），像素绘制单列为 `kosmo-server` Tier A 外层受信呈现模块；`DEC-02` 列为 `krepi 0.6` 外部引用对象（仅登记边界假设与门第 8 项输入，A2 留在 `kosmo` 工程）；`DEC-05` 沿用 ADR-0051 决策 26，0.2 仍与 `kosmo-server` 同进程、维持可拆分 `WindowPolicy` 边界；`DEC-03` 剪贴板中介 `kosmo-clipboard` 采用复制时整份封存交付（Eager snapshot on copy）；`DEC-04`（非推荐项）在 `kosmo-proto` 预留 `Capture` 槽位但绑定返回 `Unsupported`（具体 `>= 12` 对象号与对照表行交 `kosmo/0.2/F00/T03` D3 定号，发布构建仍 0 角色 0 入口）。级 0 审阅通过，负责人批准 ADR-0089 合并 | [ADR-0089](../../docs/decisions/0089-kosmo-gui-threat-model.md#负责人的回答)、[批 1 记录](../history/kosmo/2026-12-10-f00-t01-batch1.md)；回答文件 `owner-answers-kosmo-20261211T0616Z.json`、`owner-answers-kosmo-20261211T0617Z.json`、`owner-answers-kosmo-20261211T0658Z.json`（项目组工件目录 `kosmo/owner-answers/`） |
 | OD-U118 | 2026-12-11 | `kosmo/0.2/F00/T03`（0.2 显示栈与框架补充 ADR）5 项设计选型与最终批准，问题工具 `q-08` Q1–Q5 与 `q-09` Q1 全选推荐项：`DEC-01` 启用既有 `Rgba8Premul` 为 0.2 规范 Alpha 格式（保留 `Argb8888Premul` 扫描输出转换，0.1 金样不变）；`DEC-02` 预生成入库纯 MIT `.px` 受信呈现位图与 `MANIFEST.toml` + `xtask` 重新生成与 SHA-256 核对（零 `build.rs`，`UD-55` 核对与 B21 零冲突）；`DEC-03` 单对象 `13 Clipboard` 对齐 `ADR-0089` `DEC-03` 整份封存 + `Dialog` 归 `AppView` v2（12 号起一次定号 `12 Popup`、`13 Clipboard`、`14 Output`、`15 FrameCredit`、`16 PresentationFeedback`、`17 Capture` 预留 `Bind` 返回 `Unsupported`）；`DEC-04` `Session` v2 单帧上限提至 `8_192 B`（v1 保持 `512 B`），剪贴板整份快照内联为有界帧段，`L6-02` `MAX_CLIPBOARD_BYTES` 同步定为 `4_096 B`；`DEC-05` L10 `ClientTransport` 保持“不改”（重连工厂闭包置于 trait 外），且 L6 同轮内 `RegionGen` 递增后丢弃该轮剩余缓冲键。级 0 独立复核通过，负责人于 `q-09` 最终批准 ADR-0090 改为 `accepted` 并在 CI 通过后合并、随即推进批 2 | [ADR-0090](../../docs/decisions/0090-kosmo-display-framework-02-supplement.md#负责人的回答)、[批 1 记录](../history/kosmo/2026-12-11-f00-t03-batch1.md)；回答文件 `owner-answers-kosmo-20261211T1723Z.json`、`owner-answers-kosmo-20261211T1754Z.json`（项目组工件目录 `kosmo/owner-answers/`） |
 | OD-U119 | 2026-12-15 | `kosmo/0.2/F01/T01` 与 `kosmo/0.2/F01/T02` 开工审查 3 项决定（问题工具 1 次 3 题，2 题选推荐项、1 题选非推荐项）：A1（非推荐项）保留 `UNSUP-06`（`SurfaceRole::Overlay`）在 `F08/T00` D5 归零清单中，登 `UD-119` 并于 `F03/T02` 开工前经计划变更扩充 `F03/T02` D4（允许具外壳角色的会话经 `0x0101 ShellSurface` v2 接通 `DisplayBackend` 的 `Overlay`）；A2（推荐项）登 `UD-120` 记录 `ADR-0090:74` 与 `koine@074f3ac8:plans/kosmo-0.2.md:270`、`koine@074f3ac8:plans/kosmo-0.2.md:395` 的不一致，保留 `UNSUP-07`（`CapsChanged`）不支持测试（不凭空造 L6 以外的公开桩方法名）待 `F06/T01` 开工前计划变更承接归零（不新增 `F01/T01` 移交边）；A3（推荐项）`kosmo-scene` 中 `Layer::Background` 归外壳（`ViewKind::Shell` 允许 `Background`、`Shell`、`Overlay`，`ViewKind::Application` 仅 `Application`，`ViewKind::Popup` 仅 `Overlay`，`Layer::Trusted` 全拒），对齐 `s-display-server.md:499`（`wlr-layer-shell`）与 `ADR-0090:116`（`L8-08`），明确覆盖 `s-display-server.md:506` 旧句 | [F01/T01 开工记录](../history/kosmo/2026-12-15-f01-t01-start.md)、[F01/T02 开工记录](../history/kosmo/2026-12-15-f01-t02-start.md)；回答文件 `owner-answers-kosmo-20261215T2238Z.json`（SHA-256 `7ea45108683e7989a5bc3542e12a8d98b357f26c76f58229aec569b1bf96bc0e`，项目组工件目录 `kosmo/owner-answers/`） |
+| OD-U120 | 2026-12-15 | `kosmo/0.2/F01/T01` D1 `C21` 验收读法选定推荐项（A1）：认可 L6 可观察面（0 新增 L6 trait 方法，承接 `OD-U119` A2），批 2 将 `Dialog` 拒 `Overlay` 父级扩展至祖先链，合成叠放顺序归 `F01/T02`（`SC-07`/`SC-08`/`SC-12`）与 `F03/T02` D4 验证，批 2 完成后补勾 `F01/T01` D1 | [F01/T01 关闭记录](../history/kosmo/2026-12-15-f01-t01-close.md)；回答文件 `owner-answers-kosmo-20261216T0346Z.json`（SHA-256 `7e97bd57428a590b20276da074d82fe702ad107bbbd281ff3e694e3fe3fd8059`，项目组工件目录 `kosmo/owner-answers/`） |
 
 ## 发现登记
 
@@ -95,6 +97,7 @@
 | UD-121 | 2026-12-15 | OPEN | `kosmo/0.2/F01/T00` 批 1 审查（[批 1](../history/kosmo/2026-12-15-f01-t00-batch1.md)） | （中）`kosmo-proto` 零分配解码（`DECODE_MAX_HEAP_ALLOC=0`，`RD-13` 停止条件）目前仅靠人工核对与 `Copy` 静态断言维持，缺少 `alloc` feature 门控或 `xtask --no-default-features` 机械回归检查 | 待后续工程基座/协议维护任务纳入（不属 `F01/T00` 批 1 范围，批 1 人工核对解码路径 0 堆分配） | — |
 | UD-122 | 2026-12-15 | OPEN | `kosmo/0.2/F01/T01` 批 1 主干 CI（[批 1](../history/kosmo/2026-12-15-f01-t01-batch1.md)，run 49692235135 attempt 1） | （中）跨进程测试 `framework/client/tests/d2_headless_server.rs` 的 `hc05_input_inject_focus_in_key_stamp_and_focus_out` 在 `kosmo@7dd06fb7` 主干 CI 首跑偶发挂起超 300 s（重跑 attempt 2 通过；kosmo#88 未改 `framework/client/` 与 `display/`，属范围外缺陷，类先例 0.1 `UD-113` `hc06`） | 待后续 `kosmo-client` / 跨进程测试维护任务（如 `F07/T00` 或协议客户端维护行）纳入排查 | — |
 | UD-123 | 2026-12-15 | OPEN | `kosmo/0.2/F01/T00` 批 2 审查（[关闭](../history/kosmo/2026-12-15-f01-t00-close.md)，`C [LOW-07]`） | （中）`kosmo@4902094c:display/proto-conformance/src/stub.rs:1258-1307` 中 `emit_frame_credit`（`:1268`）与 `emit_presentation_*`（`:1286,1307`）在调用 `enqueue_ordinary` 前即推进 `last_time` 或退役 one-shot `PresentationFeedback`；普通队列溢出丢弃 `Presented` 后对象已退役，客户端随后合法 `Destroy` 将得 `UnknownObject(68)` 并关闭会话，与 `ADR-0051` 决策 13 溢出期会话保持及 `harness.rs:233-257` 契约不齐 | 归 `kosmo/0.2/F04/T00` D2（S09“每次提交恰有一次呈现反馈”）并对照 `F05/T00` 溢出语义，由该任务开工时纳入或拒绝 | — |
+| UD-124 | 2026-12-15 | OPEN | `kosmo/0.2/F01/T01` 批 2 审查与关闭（[关闭](../history/kosmo/2026-12-15-f01-t01-close.md)，`B [LOW-08]`） | （中）`kosmo@1651de9a:framework/ui/src/round.rs:447-451` 中 `forget_surface` 删除 `layouts`/`drawn`/`pushed` 三项，但 `scripts_extended.rs` 仅断言无障碍推送，且 `layouts.remove`/`drawn.remove` 无断言无变异；`kosmo@1651de9a:framework/ui/src/shell.rs:347-350` 收到 `SurfaceClosed` 仅调 `forget_surface`，未像 `SurfaceLost` 经事件清焦点表 | `kosmo/0.2/F03/T01` | `kosmo/0.2/F03/T01` |
 
 ### 已处置
 
