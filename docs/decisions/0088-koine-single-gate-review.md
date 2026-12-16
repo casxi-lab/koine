@@ -1,7 +1,7 @@
 ---
 kind: adr
 date: 2026-12-10
-status: accepted
+status: partially-superseded
 projects: [koine]
 relations:
   - {type: applies, adr: ADR-0086, part: "复核条件第 1 条：复核作业 check 的用时，结论为维持单一作业与时限"}
@@ -15,7 +15,7 @@ basis: [progress/history/koine/2026-12-09-a04-t02-plan-change.md, progress/histo
 - 日期：2026-12-10（America/Los_Angeles）；负责人的决定作于 2026-12-10。
 - 编号：0088。写作时 main（koine@`a2fbb575`，koine#1120 的合并）上最大的编号是 0087；origin 的分支、本机 koine 的本地分支与各 worktree 中都没有占用 0088 的 ADR 文件（2026-12-11T00:41Z 查）。检查要求编号连续，开 PR 与合并之前由项目会话再查，先合并者取号；被占时本 ADR 顺延，同一 PR 替换全部引用。
 - 状态：已采纳（合并的批准方式由负责人 OD-D446 定：照复核 1 的低级意见改完、CI 过了即由项目会话合并，同 OD-D320、OD-D334；见[维护记录](../../progress/history/maintenance/2026-12-10-single-gate-review.md#负责人的决定)）。标“负责人已定”的各条直接来自 OD-D436；标“规则推出”的由 OD-D436、OD-D406、现行规则或先例推出，所依的写在标签里。
-- 后续变更：2026-12-15 [ADR-0100](0100-koine-check-parallel-jobs.md)（OD-D567）照决策 4 再问之后修订决策 1–3：作业 `check` 拆成并行作业加汇总作业 `check`，时限改为每个作业各设，复核线改为汇总的墙钟或单个作业超过时限的 80%，自 `koine/0.3/A04/T04` 合并起取代 960 s。正文不改。
+- 后续变更：2026-12-15 [ADR-0101](0101-koine-check-parallel-jobs.md)（OD-D567）照决策 4 再问之后部分取代决策 1–3：作业 `check` 拆成并行作业加汇总作业 `check`，时限改为每个作业各设，复核线改为汇总的墙钟或单个作业超过时限的 80%，自 `koine/0.3/A04/T04` 合并起取代 960 s。正文不改。
 - 依据：回答文件在项目组工件目录 `doc-governance-2026-11-17/koine-03/`（不入库），时刻为 UTC。
   1. OD-D436（`owner-answers-od-d436.json` 第 1 题，SHA-256 `5ea4cc4516e16b62d877be0cb961b2c38b7e59ae901d202f59e9717903767516`，`answered_before` 2026-12-11T00:14:20Z；题面导言同目录 `questions-od-d436.md`，SHA-256 `a3b58a56a16e96a1cb2ac00d8551fa26033b97c57d9c62e4e50c139d90a66266`）：选推荐项“维持单作业，写短 ADR”，所选项的说明为“ADR 0088 记复核结论：止险与平衡已做，门照旧一个作业、时限 20 分钟；条件第 1 条读作 960 s，再超过时另问（届时选加片、拆作业或换更大的 runner）。照 OD-D327 派，ADR PR 不计预算。代价：余量小，几个 atlas/ PR 之内可能再问一次。”
   2. OD-D406（[0.3 状态页“已决定”](../../progress/projects/koine-0.3.md#已决定)）：登 DD-290，`koine/0.3/A04/T02` 的 D4 量过之后由项目会话再问、写一份短 ADR 记复核结论，只记录决定的 ADR PR 不计预算；OD-D400、OD-D401 是止险与平衡的措施，不是复核结论。

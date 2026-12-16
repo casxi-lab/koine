@@ -6,25 +6,27 @@ projects: [koine]
 relations:
   - {type: revises, adr: ADR-0086, part: "决策 4 的一个作业、抽取器与 3 片单元测试并行的排法与时限"}
   - {type: applies, adr: ADR-0086, part: "复核条件第 1 条：作业 check 的用时超过复核线，结论为拆成并行作业"}
-  - {type: revises, adr: ADR-0088, part: "决策 1–3：维持单一作业、时限 20 分钟与复核线 960 s"}
+  - {type: reinterprets, adr: ADR-0086, part: "决策 10、11 中的“作业 check”“一个作业 check”，决策 13 所定 DA 的“唯一的作业 check 通过”，复核条件第 1 条的线"}
+  - {type: partially-supersedes, adr: ADR-0088, part: "决策 1–3：维持单一作业、时限 20 分钟与复核线 960 s"}
   - {type: applies, adr: ADR-0088, part: "决策 4：超过 960 s 时由项目会话再问负责人，本 ADR 记所选的拆作业"}
   - {type: reinterprets, adr: ADR-0098, part: "决策 6 中“CI 的作业 check”：读作运行用到 PostgreSQL 的测试的各作业"}
-concludes: [OD-D567]
+concludes: [OD-D567, OD-D569]
 basis: [progress/history/koine/2026-12-15-a04-t04-plan-change.md, progress/history/koine/2026-12-15-a05-t05-start.md]
 ---
 
-# ADR-0100：koine 的作业 check 拆成并行作业，规则集仍只要求汇总作业 check
+# ADR-0101：koine 的作业 check 拆成并行作业，规则集仍只要求汇总作业 check
 
 - 日期：2026-12-15（America/Los_Angeles）；负责人的决定作于 2026-12-15。
-- 编号：0100。main（koine@`c07f5268`，koine#1283 的合并，2026-12-16T00:15Z）上最大的编号是 0099；开着的 koine#1288（kyto）同样取 0100，尚未合并；origin 的其他分支、本机 koine 的本地分支与各 worktree 中没有别的 0100（2026-12-16T00:50Z 查）。检查要求编号连续、不许空缺（main 上没有 0100 时取 0101 即报 gap），所以本 ADR 仍取 0100；开 PR 与合并之前由项目会话再查，先合并者取号：koine#1288 先合并时，本 ADR 在合并之前由项目会话顺延为 0101，同一 PR 替换全部引用；被占更多时依次顺延。
-- 状态：已采纳（经负责人批准后合并）。标“负责人已定”的各条直接来自 OD-D567；标“规则推出”的由 OD-D567、现行规则或先例推出，所依的写在标签里；标“设计定”的是写作时照探测的读数自定、没有单独提问的写法，随本 ADR 审阅，复核 1 之后由项目会话请负责人一并认可（清单在本 PR 正文）。
+- 编号：0101。写作时取 0100（main koine@`c07f5268` 上最大为 0099）；kyto 的 koine#1288 同取 0100、先合并（koine@`7a10f1f6`），照先合并者取号，本 ADR 在合并之前顺延为 0101，同一 PR 替换全部引用；改正 1 时 main（koine@`7a10f1f6`）上最大为 0100，origin 的分支与开着的 PR 中没有别的 0101（2026-12-16T01:35Z 查）；合并之前由项目会话再查一次，被占时依次顺延。
+- 状态：已采纳（负责人 2026-12-15 以 OD-D569 批准，依据 5；经负责人批准后合并）。标“负责人已定”的各条直接来自 OD-D567；标“规则推出”的由 OD-D567、现行规则或先例推出，所依的写在标签里；标“设计定”的是写作或照复核 1 改正时自定、没有单独提问的写法，负责人以 OD-D569 照复核 1 的意见一并接受（依据 5；清单在本 PR 正文）。
 - 后续变更：暂无。
 - 依据：下文 `art:` 指项目组工件目录中的 `doc-governance-2026-11-17/koine-03/`（不入库）；时刻为 UTC。
   1. OD-D567（`art:owner-answers-koine-20261215T2233Z.json`，SHA-256 `953d6a0b4b696c606f6277ba2b1492c0472c224760a4692c88fc7c78854c6d78`，`answered_before` 22:33:12Z）：负责人问 `check` 为什么要 15 分钟以上、能不能拆成并行作业；项目会话以问题工具问一题，选推荐项“先探测，再写 ADR”，所选项的说明为“开一个不合并的探测 PR：抽取器、vitest 各片、deploy 测试各自一个作业，加汇总作业 check；在 runner 上实测用时与 runner 分钟数，据此写 ADR（改 ADR-0086 决策 4）交你批，批了再由一个 S 级任务改”（另两项为“改用更大的 runner”“维持现状”）。题面的读数：runner `ubuntu-24.04-arm`、`nproc` 2；三次 PR 运行抽取器 674–827 s、vitest 3 片 788–940 s、deploy 51–53 s、作业 901–1,012 s（三份作业日志存 `art:ci-timing/`）；main 上 push 运行 49659740134 1,005 s、49639186356 999 s、49631405405 944 s、49631137753 1,041 s、49528339522 782 s；ADR-0086 复核条件第 1 条照 ADR-0088 读为 960 s，已超过，照 OD-D436 由项目会话再问，本题即是。
   2. 探测：分支 `koine/probe-check-split`（基点 koine@`83bfa590`，草稿 koine#1284，不合并）上三个提交 `3c8352ec`（c1：抽取器、vitest 3 片与 deploy 各一个作业，加汇总作业 `check`）、`dca34aef`（c2：vitest 改为 4 片）、`d57e6ce6`（c3：c2 上 vitest 与 deploy 的检出改为 depth 1），各跑两次（a1、a2），由 `art:check-split-probe/read-run.sh`（只用 GET）读出六份读数 `art:check-split-probe/run-c{1,2,3}-a{1,2}.txt`，SHA-256 依次为 `358cf873da95b625f5dc1d2a8a363d2a87072b83c352b0ec730458402b7b1d58`、`40953b9a88967ef711ae358463713e062faed3c8777d6ad2af66727e46516f7f`、`d040a80c34fa434223e9636873f1cd544d227022dcda3467c5608437562db028`、`b4506806ebf124666be84d71cc095c90cbe91c195195cb67c0c157fb0c81e490`、`a6f036c6b6306366bd4d932eb44fe52ad73b75e9565cae80d13b53a07bc5f046`、`e4d5bbd461ec6914ceaee306791c55ed0d7a8c9375031c98fdf7dbe348b0d0f0`；探测的设计与预估在 `art:check-split-probe/report.md`（SHA-256 `8c15e1975a214e3426846751de9e88190a46f9aeae4ecafcfec4a6973b837d3a`）。
   3. [ADR-0088](0088-koine-single-gate-review.md) 决策 4（OD-D436）：超过 960 s 时另问，届时的选项是加片、拆作业或换更大的 runner。
   4. `koine/0.3/A05/T05` 的[开工记录](../../progress/history/koine/2026-12-15-a05-t05-start.md)（koine#1281）：批 1 在作业 `check` 中加 PostgreSQL 17 的 service 容器与驱动的安装，把 `atlas/deploy` 的测试移进并行的一段，head 上任一次超过 1,140 s 先在该 PR 内调。
-- 关系：修订 [ADR-0086](0086-koine-single-gate.md) 决策 4 的一个作业、并行的排法与时限，并把 ADR-0086 复核条件第 1 条用到这次复核、作出结论；修订 [ADR-0088](0088-koine-single-gate-review.md) 决策 1–3，并把 ADR-0088 决策 4 用到这次再问、记下结果；改变 [ADR-0098](0098-koine-ledger-postgresql.md) 决策 6 中“CI 的作业 `check`”的读法（决策 5）。三份 ADR 的正文不改，页首“后续变更”一条的注记随本 PR 加入。
+  5. OD-D569–OD-D571（`art:owner-answers-koine-20261216T0125Z.json`，SHA-256 `ac16efd84c211f80457a07315e2183dac4373420520ff6e6d5ac265291309310`，`answered_before` 2026-12-16T01:25:57Z）：复核 1 之后项目会话以问题工具问三题，都选推荐项：OD-D569（第 1 题）“批准，改正后合并”，批准本 ADR 与计划变更，照复核改正（顺延为 0101、复核的中级意见与采纳的低级意见）并照另两题改，设计定清单照复核意见接受，核对 1 与 CI 都过、合并前再告知各项目之后由项目会话合并（另两项为“批准，改完先给我看”“不批准，维持单作业”）；OD-D570（第 2 题，`koine/0.3/A04/T04` 的 D4 停止线固定为 432 s）与 OD-D571（第 3 题，`koine/0.3/A04/T05` 的首载为搜索时才加载）改计划，记入计划变更记录，不改本 ADR 的决策。
+- 关系：修订 [ADR-0086](0086-koine-single-gate.md) 决策 4 的一个作业、并行的排法与时限，并把 ADR-0086 复核条件第 1 条用到这次复核、作出结论；部分取代 [ADR-0088](0088-koine-single-gate-review.md) 决策 1–3，并把 ADR-0088 决策 4 用到这次再问、记下结果；改变 ADR-0086 决策 10、11、13 中“作业 `check`”“一个作业”“唯一的作业 `check`”的读法与复核条件第 1 条的线（决策 7、10）；改变 [ADR-0098](0098-koine-ledger-postgresql.md) 决策 6 中“CI 的作业 `check`”的读法（决策 5）。三份 ADR 的正文不改，页首“后续变更”一条的注记随本 PR 加入，ADR-0088 的 `status` 改为 `partially-superseded`。
 - 基线：koine@`a87e15ff`；探测的分支见依据 2。不改 `.github/` 与 `atlas/`（由 `koine/0.3/A04/T04` 改）。
 - 公开性：本 ADR 与所改的页都在私有的 koine 仓库中；不改公开仓库。
 
@@ -58,7 +60,7 @@ basis: [progress/history/koine/2026-12-15-a04-t04-plan-change.md, progress/histo
    `on:`（含 `merge_group`）、concurrency、`defaults`、runner `ubuntu-24.04-arm`、`permissions: contents: read`、作业级的 `PYTHONDONTWRITEBYTECODE` 与 action 按完整提交 SHA 的钉住都照现行；干活的作业各保留计时的函数与“各段的秒数”一步。
 2. **汇总作业 `check`，规则集与合并队列不改（负责人已定：OD-D567 的“加汇总作业 check”；判定的写法为规则推出：GitHub 把跳过的必过检查当作通过）。** 作业 id 与名字都是 `check`，`needs` 列出其余全部作业，`if: ${{ always() }}`，`permissions: {}`，不检出；只有一步，读 `needs` 中每个作业的 `result`，有一个不是 `success`（失败、取消或跳过）就以非 0 结束。不写 `always()` 时，前面的作业一失败汇总作业就被跳过，跳过的 `check` 会让规则集放行。规则集 27544034 的必过检查仍只有 `check`（ADR-0086 决策 5），合并队列的参数（OD-D461）不改；其余作业在 PR 上显示为检查，不是必过检查。一个单元测试读入库的工作流，核对汇总作业的 `needs` 含其余每个作业、`if` 为 `always()`，以后加作业忘了写进 `needs` 时它失败（设计定）。
 3. **检出照现行，都取全部历史（设计定，照读数）。** c3 与 c2 的墙钟（317 / 350 s 对 353 / 335 s）与 runner 秒数（1,508 / 1,615 对 1,527 / 1,469）之差都在同一提交两次运行的差之内，depth 1 每个作业只省 1–3 s；四类作业都照现行 `fetch-depth: 0`，`extractor` 本来就要第一父链、合并基与 `origin/ledger`，其余照它，不为几秒钟引入两种检出。
-4. **vitest 4 片，不设 `--maxWorkers`，用时表按单独作业重测（设计定，照读数）。** 4 片比 3 片墙钟短约 80–120 s，runner 秒数与计费分钟在同一范围（表 3）；4 片时关键路径已交给 `extractor`（286–326 s），再加片墙钟降不到它之下，每片却多约 20 s 的 runner 秒数与 1 个计费分钟。`--maxWorkers` 照 vitest 的默认（2 核时每片 1 个 worker）：用时表的刷新办法按每片一个 worker 依次结束的结果行算各文件的用时（`atlas/README.md` 的 Unit test shards 一节），两个 worker 未经探测。分片的两条规则（`atlas/ci/test-shards.ts`，片数 n 照用）不改；用时表 `atlas/ci/test-shards.tsv` 是在四进程争用下量的（`koine/0.3/A04/T02`），改为从各片单独一个作业的运行重测：整表替换，取一次测试全部通过的完整运行，从各 vitest 作业“单元测试（第 i 片，共 4 片）”一步的日志读（不再有 `[vitest <i>/3]` 的前缀）；实施的 PR 上 main 还没有新结构，取该 PR 自身的一次运行，此后照旧取 main 上的运行。重测之后两次运行中，每次最慢一片与 4 片平均之比不超过 1.15（同 OD-D407）。
+4. **vitest 4 片，不设 `--maxWorkers`，用时表按单独作业重测（设计定，照读数）。** 4 片比 3 片墙钟短约 80–120 s，runner 秒数与计费分钟在同一范围（表 3）；4 片时最慢一片（344 / 341 s）已与 `extractor`（286–326 s）相近，重测平衡之后关键路径约为 `extractor`，再加片墙钟降不到它之下，每片却多约 20 s 的 runner 秒数与 1 个计费分钟。`--maxWorkers` 照 vitest 的默认（2 核时每片 1 个 worker）：用时表的刷新办法按每片一个 worker 依次结束的结果行算各文件的用时（`atlas/README.md` 的 Unit test shards 一节），两个 worker 未经探测。分片的两条规则（`atlas/ci/test-shards.ts`，片数 n 照用）不改；用时表 `atlas/ci/test-shards.tsv` 是在四进程争用下量的（`koine/0.3/A04/T02`），改为从各片单独一个作业的运行重测：整表替换，取一次测试全部通过的完整运行，从各 vitest 作业“单元测试（第 i 片，共 4 片）”一步的日志读（不再有 `[vitest <i>/3]` 的前缀）；实施的 PR 上 main 还没有新结构，取该 PR 自身的一次运行，此后照旧取 main 上的运行。重测之后两次运行中，每次最慢一片与 4 片平均之比不超过 1.15（同 OD-D407）。
 
 ### PostgreSQL 的 service 容器
 
@@ -71,9 +73,9 @@ basis: [progress/history/koine/2026-12-15-a04-t04-plan-change.md, progress/histo
 
 ### 代价、本机与告知
 
-8. **代价（规则推出：表 3 与背景 4）。** 每次运行的 runner 秒数由 901–1,041 增到 1,455–1,615，约为现行的 1.5–1.6 倍；计费分钟由 17 增到 28–30（7 个作业各向上取整，汇总作业也计 1 分钟）；每个 PR 每次推送的运行、合并队列中的一次与推送到 main 的一次都如此，读数照“私有仓库的用量”的口径（背景 4），不写价格。并发：每次运行同时有 6 个干活的作业（汇总作业在它们之后）；合并队列 `max_entries_to_build` 3，队列中最多同时 18 个，另加 PR 与推送的运行；组织的并发上限没有写在 koine 中，超过时作业排队，排队秒数由读数脚本读出（探测中 4–5 s）。
+8. **代价（规则推出：表 3 与背景 4）。** 每次运行的 runner 秒数由 782–1,041（PR 901–1,012、main 782–1,041）增到 1,455–1,615，约为现行的 1.5–1.6 倍；计费分钟由 14–18（多为 17）增到 28–30（7 个作业各向上取整，汇总作业也计 1 分钟）；每个 PR 每次推送的运行、合并队列中的一次与推送到 main 的一次都如此，读数照“私有仓库的用量”的口径（背景 4），不写价格。被取消的运行（PR 的新推送取消旧运行，2026-12-12–14 的 300 次中 28 次）也按已开始的各作业分别向上取整，汇总作业在取消后照 `always()` 运行并计 1 分钟，取消得越晚越接近一次完整运行的 28–30 分钟；按月的增量在 `koine/0.3/A04/T04` 合并之后的第一个阶段门照“私有仓库的用量”读一次。批准时的读数（都以 GET 读，账单只留分钟）：运行清单 `art:od-d567-d568/rev1/check-runs-1212-1214.tsv`（SHA-256 `1049a1ac2818315b1b51b640097d9f6d7863f7f2f5aee7b4d4b3377d0784ddc6`）；组织账单中 koine 的 Actions Linux ARM 在 2026-12-01–16 为 18,222 分钟，含其他工作流（`art:od-d567-d568/rev1/billing-minutes-2026-12.txt`，SHA-256 `aeb17b279c4fea1e050425072fdb713eed2e510583a9f32948916930fc729055`）。并发：每次运行同时有 6 个干活的作业（汇总作业在它们之后）；合并队列 `max_entries_to_build` 3，队列中最多同时 18 个，另加 PR 与推送的运行；组织的并发上限没有写在 koine 中，超过时作业排队，排队秒数由读数脚本读出（探测中 4–5 s）。
 9. **本机的提交前检查不变（规则推出：ADR-0086 决策 6）。** 本机仍运行同一组命令（[提交前检查](../../CONTRIBUTING.md#提交前检查) 第 1 项，读法表 koine 一列 TS-10 一格），不按作业拆；`CONTRIBUTING.md` 中讲作业 `check` 的一段由 `koine/0.3/A04/T04` 照新结构改写。
-10. **现行页面中“作业 `check`”的读法（规则推出：决策 1、2）。** 自 `koine/0.3/A04/T04` 合并起，规则页、计划与 `CONTRIBUTING.md` 中“作业 `check`”（如 0.3 阶段计划共用判据 DA 的“作业 `check` … 通过”）读作工作流 `check`：汇总作业 `check` 与它 `needs` 的各作业；0.3 阶段门第 5 项的文字随本 PR 改写为同一读法；现行页面中写“一个作业”“唯一的作业”的句子（如 `AGENTS.md` 第 5 条、`tools/skills/koine-line/SKILL.md` 第 18 步、工作流页首的注释）由 `koine/0.3/A04/T04` 改写。
+10. **现行页面中“作业 `check`”的读法（规则推出：决策 1、2；纳入 `koine/0.3/A04/T04` 的范围与本 PR 改阶段门为设计定）。** 自 `koine/0.3/A04/T04` 合并起，规则页、计划与 `CONTRIBUTING.md` 中“作业 `check`”（如 0.3 阶段计划共用判据 DA 的“作业 `check` … 通过”）读作工作流 `check`：汇总作业 `check` 与它 `needs` 的各作业；0.3 阶段门第 5 项的文字随本 PR 改写为同一读法；现行页面中写“一个作业”“唯一的作业”的句子（如 `AGENTS.md` 第 5 条、`tools/skills/koine-line/SKILL.md` 第 18 步、工作流页首的注释）由 `koine/0.3/A04/T04` 改写。ADR-0086 决策 10、11 中的“作业 `check`”“一个作业 `check`”与决策 13 所定的“唯一的作业 `check` 通过”同此改读。
 11. **由 `koine/0.3/A04/T04` 实施（负责人已定：OD-D567 的“批了再由一个 S 级任务改”；编号与次序为设计定）。** 本 ADR 不改工作流；S 级、1 个 `atlas/` 的 PR，自其合并起生效（开着的 PR 在其后的下一次运行即用新结构，`pull_request` 读测试合并提交中的工作流）。
 12. **告知各项目（规则推出：ADR-0086 决策 14 的先例）。** 必过检查名、合并条件与各项目的写法都不变，只有墙钟变短，所以只告知、不征询：`koine/0.3/A04/T04` 合并之前，由项目会话告知 krepi、kalyx、kosmo、kyto 与 krino 的项目会话，PR 上会多出几个作业的检查，必过的仍只是 `check`。
 
@@ -88,7 +90,7 @@ basis: [progress/history/koine/2026-12-15-a04-t04-plan-change.md, progress/histo
 ## 未改变的事项
 
 - 规则集 27544034、合并队列的参数（OD-D461）、`atlas-image.yml` 与其他工作流；ADR-0086 决策 1–3、5、6 与复核条件第 2–4 条；ADR-0088 决策 5。
-- 本机的提交前检查与读法表 koine 一列 TS-10 一格；分片的两条规则。
+- 本机的提交前检查与读法表 koine 一列 TS-10 一格所列的命令（该格“唯一的作业 `check`”一语照决策 10 由 `koine/0.3/A04/T04` 改写）；分片的两条规则。
 - `koine/0.3/A05/T05` 的任务行与开工记录（决策 5 只定拆分之后容器装在哪里）。
 
 ## 后果与取舍
@@ -106,4 +108,4 @@ basis: [progress/history/koine/2026-12-15-a04-t04-plan-change.md, progress/histo
 
 ## 执行与证据
 
-本 ADR 随一个只记录负责人决定的计划变更 PR 合入（[计划变更记录](../../progress/history/koine/2026-12-15-a04-t04-plan-change.md)），不属任何任务行、不计预算（TS-03，读法表 koine 一格）。同一 PR：ADR-0086、ADR-0088、ADR-0098 页首“后续变更”的注记；0.3 阶段计划新建 `koine/0.3/A04/T04`（实施本 ADR）与 `koine/0.3/A04/T05`（OD-D568），阶段门第 5 项与随之改的各处；0.3 状态页“已决定”加 OD-D567、OD-D568。合并之前由 1 名未参与编写的代理复核、改正后 1 名核对（OD-D327），经负责人批准后合并。
+本 ADR 随一个只记录负责人决定的计划变更 PR 合入（[计划变更记录](../../progress/history/koine/2026-12-15-a04-t04-plan-change.md)），不属任何任务行、不计预算（TS-03，读法表 koine 一格）。同一 PR：ADR-0086、ADR-0088、ADR-0098 页首“后续变更”的注记；0.3 阶段计划新建 `koine/0.3/A04/T04`（实施本 ADR）与 `koine/0.3/A04/T05`（OD-D568），阶段门第 5 项与随之改的各处；0.3 状态页“已决定”加 OD-D567–OD-D571。合并之前由 1 名未参与编写的代理复核、改正后 1 名核对（OD-D327），经负责人批准（OD-D569）后合并。
