@@ -95,7 +95,7 @@ describe('search documents', () => {
     expect(by.get(rec.id)!.text).not.toMatch(/krepi|开工/);
     expect(by.get(rec.id)!.text).toContain('ec8305c');
     expect(by.get('plans/x.md')!.text).toContain('计划正文');
-    // project comes from core.json, not search.json.
+    // project comes from core.json, not the search documents.
     expect(docs.every(d => d.project === undefined)).toBe(true);
   });
 

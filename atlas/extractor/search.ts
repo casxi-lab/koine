@@ -1,8 +1,8 @@
 // Search documents (data/docs/search-<name>.json, extractor/search-shards.ts): one per entity that
-// has text to search beyond its id and title. The site indexes every entity's id, title, kind and project from core.json itself, so a
-// SearchDoc holds only what those do not: the entity's key text fields and, for an entity that is
-// also a document (record, ADR, proposal, any other Markdown file), the document's plain text
-// (sources/docs.ts). `project` is left out (core.json has it).
+// has text to search beyond its id and title. The site indexes every entity's id, title, kind and
+// project from core.json itself, so a SearchDoc holds only what those do not: the entity's key text
+// fields and, for an entity that is also a document (record, ADR, proposal, any other Markdown
+// file), the document's plain text (sources/docs.ts). `project` is left out (core.json has it).
 //
 // Frozen and archived documents (lifecycle `frozen` or `archived`, HIDDEN_LIFECYCLES) and every
 // entity of a frozen or archived project (Project.state: system, cas and kyma) have none: the site
