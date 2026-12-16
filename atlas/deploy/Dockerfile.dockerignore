@@ -1,6 +1,7 @@
 # Used by BuildKit for deploy/Dockerfile instead of a root .dockerignore.
 *
 !deploy/atlas_server/
+!deploy/requirements.txt
 !dist/
 dist/data/
 **/__pycache__/

@@ -10,6 +10,9 @@ name: Test, build and publish the server image
 # not run in the merge queue (no merge_group trigger; it is no required check), and the queue merges one
 # pull request per group (OD-D461), so each merge commit still reaches main in a push of its own.
 # The image job's time limit leaves room for the full, unsharded vitest run (DD-299, OD-D443).
+# The ledger's tests (the server tests and the vitest cases that start a local server) use PostgreSQL 17
+# in a service container, as in check.yml (koine/0.3/A05/T05, ADR-0098): the same image digest, the
+# same test settings, the driver from atlas/deploy/requirements.txt on Python 3.13 (the image's).
 
 on:
   pull_request:
@@ -42,12 +45,60 @@ jobs:
       GCP_PROJECT_ID: ${{ vars.GCP_PROJECT_ID }}
       GAR_REPOSITORY: ${{ vars.GAR_REPOSITORY }}
       PYTHONDONTWRITEBYTECODE: "1"
+    # The multi-architecture index of check.yml (amd64 resolves from it); the password is a fixed test
+    # value for this container only, not a credential.
+    services:
+      postgres:
+        image: docker.io/library/postgres:17.12-trixie@sha256:97fb53376be3e4fb1a8a61421daa69dcc3bf2fa39bda3259f5245f9a455af1a9
+        env:
+          POSTGRES_PASSWORD: atlas-ci-test-only
+          POSTGRES_INITDB_ARGS: "-E UTF8 --locale=C"
+        ports:
+          - 5432/tcp
+        options: >-
+          --health-cmd "pg_isready -h 127.0.0.1 -U postgres"
+          --health-interval 2s
+          --health-timeout 5s
+          --health-retries 60
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
           persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.13"
+      - name: Install the ledger's driver from the lockfile
+        working-directory: atlas/deploy
+        run: |
+          python3 -m pip install --require-hashes --only-binary=:all: --no-deps --no-cache-dir --target .pydeps -r requirements.txt
+      # The test settings of atlas/deploy/pgtemp.py, then the two files and variables the tests read.
+      - name: PostgreSQL for the ledger's tests
+        working-directory: atlas/deploy
+        env:
+          PG_ID: ${{ job.services.postgres.id }}
+          PG_PORT: ${{ job.services.postgres.ports['5432'] }}
+        run: |
+          set -euo pipefail
+          docker exec "$PG_ID" psql -U postgres -v ON_ERROR_STOP=1 -q \
+            -c "ALTER SYSTEM SET fsync = off" -c "ALTER SYSTEM SET full_page_writes = off" \
+            -c "ALTER SYSTEM SET synchronous_commit = local" \
+            -c "ALTER SYSTEM SET synchronous_standby_names = 'atlas_test_none'" -c "SELECT pg_reload_conf()"
+          for _ in $(seq 30); do
+            [ "$(docker exec "$PG_ID" psql -U postgres -tAc 'SHOW synchronous_standby_names')" = atlas_test_none ] && break
+            sleep 1
+          done
+          mkdir -m 700 "$RUNNER_TEMP/pg"
+          printf 'host=127.0.0.1 port=%s dbname=postgres user=postgres sslmode=disable\n' "$PG_PORT" > "$RUNNER_TEMP/pg/conninfo"
+          ( umask 077; printf 'atlas-ci-test-only\n' > "$RUNNER_TEMP/pg/password" )
+          export ATLAS_LEDGER_TEST_PG="$RUNNER_TEMP/pg/conninfo" ATLAS_LEDGER_TEST_PG_PASSWORD="$RUNNER_TEMP/pg/password"
+          echo "ATLAS_LEDGER_TEST_PG=$ATLAS_LEDGER_TEST_PG" >> "$GITHUB_ENV"
+          echo "ATLAS_LEDGER_TEST_PG_PASSWORD=$ATLAS_LEDGER_TEST_PG_PASSWORD" >> "$GITHUB_ENV"
+          PYTHONPATH=.pydeps PSYCOPG_IMPL=binary python3 pgtemp.py check --settings
       - name: Server, store and pusher tests
         working-directory: atlas/deploy
+        env:
+          PYTHONPATH: .pydeps
+          PSYCOPG_IMPL: binary
         run: python3 -m unittest discover -s tests -t . -v
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:

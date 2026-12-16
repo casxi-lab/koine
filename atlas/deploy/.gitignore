@@ -1,2 +1,4 @@
 __pycache__/
 atlas_server/ledger_spec.json
+# The PostgreSQL driver for the server tests and the local servers, from requirements.txt (one per worktree).
+.pydeps/
