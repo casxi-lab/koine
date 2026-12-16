@@ -1736,7 +1736,7 @@ npm run -s candidates -- four-kinds --json --data /path/to/scratch/data
 ## The workflow check
 
 `.github/workflows/check.yml` (koine/0.3/A04/T04; ADR-0101) has six jobs, each on `ubuntu-24.04-arm`
-with its own `timeout-minutes` (in the workflow's head comment):
+with its own `timeout-minutes` (set on each job; the workflow's head comment says how they were chosen):
 
 - `changes` gives the run's scope with `ci/changes.sh` (bash 3.2 or later, git and POSIX tools only):
   for a pull request (GitHub's test merge commit: the change is the merge base of the base and the
@@ -1774,16 +1774,20 @@ sample without one need (`tests/fixtures/ci/check-needs-missing.yml`), and runs 
 
 `ci/checkout-readers.ts` keeps the list whole (ADR-0101 decision 13, line of defence (1)): a reading of
 the text (a small lexer, not a parser) of `tests/**/*.ts` and `deploy/tests/**/*.py` for paths
-located at the checkout's top level (from `import.meta.url`, `__file__` or the working directory,
-child processes run there, `../` literals that leave `atlas/`), and of the modules of `atlas/`
-anchored there. A test file that reads `progress/` or `plans/`, or the top level with a suffix it
-cannot resolve, must be in the list; the anchored modules must be the rows of `ci/checkout-anchors.tsv`
+located at the checkout's top level (from `import.meta.url`, `__dirname`, `__file__` or the working
+directory, child processes run there, `../` literals and imports that leave `atlas/`), and of the
+modules of `atlas/` anchored there. A test file that reads `progress/` or `plans/`, or the top level
+with a suffix it cannot resolve, must be in the list; the anchored modules must be the rows of `ci/checkout-anchors.tsv`
 (the header `module<TAB>default_reads<TAB>rule`), and a module whose default reads the checkout
 (`yes`) is called by a test outside the list only as its rule says (`cli --seed if --reconcile` for
-the test service). What it resolves, and what it does not see, is in the module's head comment. Tests:
+the test service). A call asserted to end in the usage error (2) is not judged; that rests on the
+convention that a `yes` module checks its usage and ends in the usage error before it reads a default
+path, so a new `yes` module must report its usage errors first and only then read its default paths.
+What it resolves, and what it does not see, is in the module's head comment. Tests:
 `tests/ci/checkout-readers.test.ts` (this tree; the list or the module list without a row; the sample
 `tests/fixtures/ci/reconcile-without-seed.txt`; invented trees) and `tests/ci/changes.test.ts` (an
-invented repository with GitHub's merge commits, under `bash` and `/bin/bash`).
+invented repository with GitHub's merge commits, under `bash` and, when it is another binary,
+`/bin/bash`).
 
 ## Unit test shards
 
@@ -1838,7 +1842,7 @@ remark-gfm, remark-math, `yaml` and github-slugger, and the parsers below them
 parses Markdown with remark-parse and the extensions of `syntax.ts` (GFM tables, autolinks and
 math), `text.ts` gives the plain text of nodes, `frontmatter.ts` reads front matter (the `yaml`
 package, YAML 1.2 core schema), `yaml.ts` reads a whole YAML file such as a workflow (YAML 1.2 core,
-a repeated key and an alias are errors with the file and line; The workflow check, below) and
+a repeated key and an alias are errors with the file and line; The workflow check, above) and
 `slug.ts` gives GitHub's anchors (github-slugger). The extractor,
 the slice, replay and candidates commands and the scripts parse through them. Some readers still
 match lines of the text themselves to read facts from the prose (the record reader in
@@ -2439,7 +2443,7 @@ number reads as in koine (koine/0.3/A04/T03 D5). `--seed <dir>` (only with `--re
 this checkout, which then needs `progress/README.md`; `metadata.md` and `tracking.md` still come
 from this checkout (koine/0.3/A04/T04, OD-D573: the tests start it with the seed
 `tests/fixtures/test-service/seed/`, so that a change of the checkout's `progress/` or `plans/`
-does not change them; Unit test shards, below). A `--seed` without `--reconcile`, or a directory
+does not change them; The workflow check, above). A `--seed` without `--reconcile`, or a directory
 without `progress/README.md`, is a usage error (2) before anything is made. With
 `--pulls <file>` the service answers, on the loopback, the GitHub paths the reconciler reads for pull
 requests closed without a merge (`reconcile.github.api`), from that JSON file, read again at each
