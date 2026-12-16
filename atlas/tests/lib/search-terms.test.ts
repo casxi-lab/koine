@@ -6,7 +6,7 @@ import type { Criterion, Decision, Entity, HistoryRecord, Project, SearchDoc, Ta
 import {
   compactTerms, piecesBytes, selectPieces, termPieces, tokenize, utf8Length,
 } from '../../extractor/lib/search-terms.ts';
-import { buildSearch, buildSearchDocs, RECORD_TEXT, SEARCH_BUDGET, searchPlain, titleOnly } from '../../extractor/search.ts';
+import { buildSearch, buildSearchDocs, RECORD_TEXT, searchPlain, titleOnly } from '../../extractor/search.ts';
 
 const terms = (text: string) => new Set(tokenize(text));
 
@@ -101,7 +101,6 @@ describe('search documents', () => {
 
   it('caps history records at a fixed 1024 bytes, whatever the budget', () => {
     expect(RECORD_TEXT).toEqual({ min: 1024, max: 1024 });
-    expect(SEARCH_BUDGET).toBe(5_500_000);
     const long = Array.from({ length: 200 }, (_, i) => `第${i}项检查${String.fromCharCode(0x4e00 + i * 7)}${String.fromCharCode(0x4e00 + i * 13)}通过 run${i}`).join('；');
     const recs = Array.from({ length: 20 }, (_, i) => ({ ...rec, id: `progress/history/krepi/r${i}.md`, title: `r${i}` }) as HistoryRecord);
     const docs = recs.map(r => ({ id: r.id, kind: 'record' as const, title: r.title, text: long }));
@@ -113,11 +112,13 @@ describe('search documents', () => {
       expect(utf8Length(d.text)).toBeLessThanOrEqual(1024);
       expect(utf8Length(d.text)).toBeGreaterThan(900);
     }
-    // A budget too small for them is exceeded (the search-budget warning), not met by shorter texts.
+    // A budget too small for them is exceeded, not met by shorter texts; without one (the default:
+    // the shards are bounded one by one) the cap is the same.
     const tight = buildSearch(recs, docs, 10_000);
     expect(tight.recordCap).toBe(1024);
     expect(tight.bytes).toBe(wide.bytes);
     expect(tight.bytes).toBeGreaterThan(10_000);
+    expect(buildSearch(recs, docs)).toEqual(wide);
   });
 
   it('indexes frozen and archived documents and the entities of frozen and archived projects by id and title only', () => {

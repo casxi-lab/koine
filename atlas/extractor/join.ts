@@ -64,7 +64,8 @@ import { pageSlots } from './page-slots.ts';
 import type { Slots } from '../shared/ledger/next.ts';
 import { isLedgerStage, ledgerInfo, renderedPage, stageReads, type LedgerStage, type LedgerView } from './lib/ledger-view.ts';
 import type { RegisterTimes, TimelineResult } from './timeline.ts';
-import { buildSearch, SEARCH_BUDGET } from './search.ts';
+import { buildSearch } from './search.ts';
+import { searchBudget, shardSearch, type SearchShards } from './search-shards.ts';
 
 // ---------------------------------------------------------------------------------------------
 // Input and output
@@ -108,7 +109,10 @@ export interface JoinOutput {
   core: Core;
   timeline: Timeline;
   backlinks: Backlinks;
+  /** The search documents in one list. */
   searchDocs: SearchDoc[];
+  /** The same in shards, with their manifest (data/search.json). */
+  searchShards: SearchShards;
   shards: Record<string, DocShard>;
 }
 
@@ -1379,7 +1383,8 @@ export function join(input: JoinInput): JoinOutput {
   const entities = orderEntities([...byId.values()]);
   const search = buildSearch(entities, input.docs.searchDocs.map(d => ({ ...d, id: rekey.get(d.id) ?? d.id })));
   const searchDocs = search.docs;
-  note(search.bytes > SEARCH_BUDGET ? 'warning' : 'info', 'search-budget', `search.json ${search.bytes} bytes of ${SEARCH_BUDGET}; history records capped at ${search.recordCap} bytes of compacted text each`);
+  const searchShards = shardSearch(entities, searchDocs);
+  for (const b of searchBudget(searchShards.manifest)) note(b.level, 'search-budget', b.message);
   const allDiagnostics = mergeDiagnostics([
     input.diagnostics ?? [], input.plans.diagnostics, input.status.diagnostics, input.adrs.diagnostics,
     input.records.diagnostics, input.docs.part.diagnostics, input.components.part.diagnostics, input.contracts?.diagnostics ?? [],
@@ -1397,7 +1402,7 @@ export function join(input: JoinInput): JoinOutput {
   };
   const ledger = input.ledger ? ledgerInfo(input.ledger) : undefined;
   if (ledger) core.ledger = ledger;
-  return { core, timeline, backlinks: outBacklinks, searchDocs, shards };
+  return { core, timeline, backlinks: outBacklinks, searchDocs, searchShards, shards };
 }
 
 /**
