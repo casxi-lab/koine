@@ -11,10 +11,11 @@ tar of the bundle (bundle.py); an empty body only asks for the server's state, a
 with X-Atlas-Activate: <id> makes a kept bundle current again. Every answer to a valid token
 names the server's build commit and schema, the current bundle and the kept ones.
 
-Ledger (ledger.py, when the server runs with one): on the upload port POST /api/ledger/events,
-POST /api/ledger/lease and GET /api/ledger/wait with the ledger token, which must differ from the
-upload token; neither token opens the other's paths. On the pages port GET /api/ledger/state, the
-read-only projection, behind the same login as every page.
+Ledger (ledger.py, when the server runs with one, in PostgreSQL): on the upload port POST
+/api/ledger/events, POST /api/ledger/lease and GET /api/ledger/wait with the ledger token, which must
+differ from the upload token; neither token opens the other's paths. On the pages port GET
+/api/ledger/state, the read-only projection, behind the same login as every page. The PostgreSQL driver
+is loaded only for a ledger: this module and the pusher use the standard library alone.
 """
 
 import base64
@@ -26,7 +27,6 @@ import os
 import re
 import shutil
 import signal
-import sqlite3
 import sys
 import threading
 import time
@@ -196,17 +196,21 @@ OPEN_FILES = {"/login": "/login.html", "/manifest.webmanifest": "/manifest.webma
 
 
 def ledger_failure(e, log):
-    """The status and answer of a ledger call that raised: a refusal keeps its status; a store error is
-    503 (507 when the disk is full); anything else is a bug, 500. The log names the class only."""
+    """The status, answer and headers of a ledger call that raised: a refusal keeps its status (503 with
+    Retry-After while the store is not connected); a store error is 503 with Retry-After (507 when the
+    disk is full); anything else is a bug, 500. The log names the class only."""
     if isinstance(e, (Refused, ledger_mod.Refused)):
         log(f"ledger refused {e.status} {e}")
-        return e.status, {"error": str(e)}
-    if isinstance(e, sqlite3.Error):
-        full = getattr(e, "sqlite_errorname", "") == "SQLITE_FULL" or "full" in str(e).lower()
+        after = getattr(e, "retry_after", None)
+        return e.status, {"error": str(e)}, ({"Retry-After": str(after)} if after else {})
+    kind = ledger_mod.store_error(e)
+    if kind is not None:
         log(f"ledger store error {type(e).__name__}")
-        return (507, {"error": "the ledger store failed: the disk is full"}) if full else (503, {"error": "the ledger store failed"})
+        if kind == "full":
+            return 507, {"error": "the ledger store failed: the disk is full"}, {}
+        return 503, {"error": "the ledger store failed"}, {"Retry-After": str(ledger_mod.RETRY_AFTER)}
     log(f"ledger error {type(e).__name__}")
-    return 500, {"error": "internal error"}
+    return 500, {"error": "internal error"}, {}
 
 
 def make_pages_handler(site, store, auth_header=AUTH_HEADER, ledger=None, log=log_line):
@@ -251,8 +255,8 @@ def make_pages_handler(site, store, auth_header=AUTH_HEADER, ledger=None, log=lo
                 try:
                     return self.json(200, ledger.state())
                 except Exception as e:  # a broken ledger (503) or a bug (500): answer in JSON, never drop
-                    code, value = ledger_failure(e, log)
-                    return self.json(code, value, close=True)
+                    code, value, headers = ledger_failure(e, log)
+                    return self.json(code, value, headers, close=True)
             if path.startswith("/api/"):
                 return self.json(404, {"error": "not found"})
             f = site.files.get(path)
@@ -365,8 +369,8 @@ def make_upload_handler(store, token, commit, log=log_line, ledger=None, ledger_
             try:
                 code, value = handler()
             except Exception as e:  # every ledger path answers in JSON, never drops the connection
-                code, value = ledger_failure(e, log)
-                return self.json(code, {**value, **ledger.head()}, close=True)
+                code, value, headers = ledger_failure(e, log)
+                return self.json(code, {**value, **ledger.head()}, headers, close=True)
             self.json(code, value)
 
         def ledger_body(self, limit):
@@ -499,19 +503,27 @@ def make_servers(site, store, token, commit, bind="127.0.0.1", port=8080, upload
     return servers
 
 
-def open_ledger(db, token_file, spec_file, upload_token, init=False):
-    """The ledger of `db` and its token, or (None, None) without one."""
-    if db is None:
-        if token_file is not None or init:
-            raise SystemExit("--ledger-token-file and --ledger-init need --ledger-db")
+def open_ledger(pg_file, password_file, token_file, spec_file, upload_token, init=False, schema=None, log=log_line,
+                on_fatal=None):
+    """The ledger in the PostgreSQL database that the connection string in `pg_file` names (its password in
+    `password_file`; schema `schema`, default ledger) and its token, or (None, None) without one."""
+    if pg_file is None:
+        if token_file is not None or password_file is not None or init or schema is not None:
+            raise SystemExit("--ledger-token-file, --ledger-pg-password, --ledger-schema and --ledger-init need --ledger-pg")
         return None, None
+    if password_file is None:
+        raise SystemExit("--ledger-pg needs --ledger-pg-password")
     if token_file is None:
-        raise SystemExit("--ledger-db needs --ledger-token-file")
+        raise SystemExit("--ledger-pg needs --ledger-token-file")
     ledger_token = read_token(token_file)
     if ledger_token == upload_token:
         raise SystemExit("the ledger token must differ from the upload token")
     try:
-        return ledger_mod.Ledger(db, ledger_mod.load_spec(spec_file or LEDGER_SPEC), init=init), ledger_token
+        config = ledger_mod.PgConfig.from_files(pg_file, password_file)
+        spec = ledger_mod.load_spec(spec_file or LEDGER_SPEC)
+        log(f"ledger store {config.describe()} schema {schema or ledger_mod.DEFAULT_SCHEMA}")
+        return ledger_mod.Ledger(config, spec, schema=schema or ledger_mod.DEFAULT_SCHEMA, init=init, log=log,
+                                 on_fatal=on_fatal), ledger_token
     except ledger_mod.LedgerError as e:
         raise SystemExit(str(e)) from None
 
@@ -520,22 +532,25 @@ LEDGER_SPEC = Path(__file__).resolve().parent / "ledger_spec.json"
 
 
 def serve(site_dir, data_dir, bind="127.0.0.1", port=8080, upload_port=8081, token_file=None,
-          commit=None, auth_header=AUTH_HEADER, ledger_db=None, ledger_token_file=None, ledger_spec=None,
-          ledger_init=False):
+          commit=None, auth_header=AUTH_HEADER, ledger_pg=None, ledger_pg_password=None, ledger_token_file=None,
+          ledger_spec=None, ledger_init=False, ledger_schema=None):
     if not auth_header:
         raise SystemExit("--auth-header must name the login proxy's user header")
     commit = commit or os.environ.get("ATLAS_COMMIT") or "unknown"
     site, store, token = Site(site_dir), Store(data_dir), read_token(token_file)
-    ledger, ledger_token = open_ledger(ledger_db, ledger_token_file, ledger_spec, token, ledger_init)
+    stop = threading.Event()
+    # A ledger first reached after the start that fails the checks of the start stops the server, as at the start.
+    ledger, ledger_token = open_ledger(ledger_pg, ledger_pg_password, ledger_token_file, ledger_spec, token, ledger_init,
+                                       ledger_schema, on_fatal=lambda e: stop.set())
     servers = make_servers(site, store, token, commit, bind, port, upload_port, auth_header, ledger=ledger,
                            ledger_token=ledger_token)
-    stop = threading.Event()
     for sig in (signal.SIGTERM, signal.SIGINT):
         signal.signal(sig, lambda *_: stop.set())
     for s in servers:
         threading.Thread(target=s.serve_forever, daemon=True).start()
     cur = store.current()
-    ledger_note = f"{ledger_db} seq {ledger.head()['seq']}" if ledger else "off"
+    ledger_note = "off" if not ledger else (f"{ledger.schema} seq {ledger.head()['seq']}" if ledger.connected
+                                            else f"{ledger.schema} not connected (503 until the store answers)")
     log_line(f"atlas {commit[:12]} schema {store.schema}: pages on {bind}:{servers[0].server_port}, "
              f"upload on {bind}:{servers[1].server_port}, data {data_dir}, site {len(site.files)} files, "
              f"bundle {cur.id if cur else 'none'}, ledger {ledger_note}")
@@ -546,4 +561,6 @@ def serve(site_dir, data_dir, bind="127.0.0.1", port=8080, upload_port=8081, tok
         s.server_close()
     if ledger is not None:
         ledger.close()
+        if ledger.fatal is not None:
+            raise SystemExit(str(ledger.fatal))
     log_line("stopped")

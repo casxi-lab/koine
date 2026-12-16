@@ -1,0 +1,13 @@
+# The server's only third-party dependency: the PostgreSQL driver for the ledger (psycopg 3 with its
+# binary implementation, which carries libpq). Installed only with
+#   python3 -m pip install --require-hashes --only-binary=:all: --no-deps --no-cache-dir -r requirements.txt
+# (the image into its site-packages; CI and a Mac with --target .pydeps). psycopg-binary lists one wheel
+# per interpreter and platform in use: cp313 manylinux2014 x86_64 (the image and atlas-image.yml),
+# cp314 manylinux_2_28 aarch64 (check.yml) and cp314 macosx_11_0 arm64 (a Mac). A new version or a new
+# interpreter changes these hashes in a pull request.
+psycopg==3.3.10 \
+    --hash=sha256:a0c6910e905c0bf28ece8a5c6374ecacdb21c32938dc376090add4b59b433440
+psycopg-binary==3.3.10 \
+    --hash=sha256:af0800674809826be11e4889307d910e8a668debbcf0fbbb5e27d815e2ad1595 \
+    --hash=sha256:e5760c06f67e009734b6c60dfe715ca5bc00779d9b9720cb272011de1837bed3 \
+    --hash=sha256:b281246cbda7e583abb5a9e4422baa7087663638ff9a720c5053cd3631a396bd
