@@ -1,8 +1,11 @@
-// Bundle writer: public/data/{core,timeline,backlinks,search,manifest}.json and docs/<shard>.json.
+// Bundle writer: public/data/{core,timeline,backlinks,search,manifest}.json and docs/<shard>.json,
+// the shards being those of the document text (sources/docs.ts) and the search shards
+// (docs/search-<name>.json, search-shards.ts), whose manifest is search.json.
 //
 // The directory's previous contents are removed first (it may hold the fixture bundle or shards
 // of an earlier run). Files are compact JSON; manifest.json lists every other file with its size
 // and SHA-256, plus the repository heads that were read, so a deploy step can upload incrementally.
+// Two files of one path stop the writer.
 
 import { createHash } from 'node:crypto';
 import { mkdir, readdir, rm, writeFile } from 'node:fs/promises';
@@ -40,13 +43,19 @@ export async function clearDir(dir: string): Promise<void> {
 export async function writeBundle(dir: string, out: JoinOutput, meta: { generatedAt: Time; repos: RepoInfo[] }): Promise<Manifest> {
   await clearDir(dir);
   await mkdir(join(dir, 'docs'), { recursive: true });
+  const shards: [string, unknown][] = [
+    ...Object.keys(out.shards).map(name => [`docs/${name}.json`, out.shards[name]] as [string, unknown]),
+    ...out.searchShards.manifest.shards.map((s, i) => [s.file, out.searchShards.docs[i]] as [string, unknown]),
+  ];
   const files: [string, unknown][] = [
     ['core.json', out.core],
     ['timeline.json', out.timeline],
     ['backlinks.json', out.backlinks],
-    ['search.json', out.searchDocs],
-    ...Object.keys(out.shards).sort().map(name => [`docs/${name}.json`, out.shards[name]] as [string, unknown]),
+    ['search.json', out.searchShards.manifest],
+    ...shards.sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0)),
   ];
+  const twice = files.find(([file], i) => files.findIndex(([f]) => f === file) !== i);
+  if (twice) throw new Error(`two files of the bundle are ${twice[0]}`);
   const manifest: ManifestFile[] = await Promise.all(files.map(async ([file, value]) => {
     const text = JSON.stringify(value);
     await writeFile(join(dir, file), text);

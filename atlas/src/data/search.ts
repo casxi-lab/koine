@@ -1,10 +1,19 @@
 // Full-text search over entities and documents (MiniSearch), built off the main thread.
 //
-// `openSearch(atlas, url)` starts a Web Worker that runs this same module: the worker fetches
-// search.json itself, adds the id, kind, title and project of every entity (sent by the page;
-// search.json carries text only for entities with more to search), builds the index and answers
-// queries by message. Queries are coalesced in the worker (only the newest waiting one runs), so
-// typing stays responsive on phones. Where a module worker cannot start, the same engine is built
+// `openSearch(atlas, url)` starts a Web Worker that runs this same module. The worker first indexes
+// the id, kind, title and project of every entity (sent by the page): this light index finds ids
+// and titles at once and fetches nothing. `loadText()` (the palette calls it when it opens) then has
+// the worker fetch the search manifest at `url` (data/search.json, extractor/search-shards.ts) and
+// the text shards it lists (docs/search-<name>.json, the search documents: text only for entities
+// with more to search than their id and title, and documents without an entity), in the manifest's
+// order, at most SHARD_FETCHES at a time, merging each shard into the index as it arrives. Once
+// every shard has arrived or failed, the index is vacuumed, so its scores are those of an index
+// built at once (`createEngine` over all the documents), up to the rounding of the running average
+// field lengths. A shard that cannot be read (not 2xx, an HTML fallback, bad JSON, not an array of
+// documents) leaves its entities found by id and title only; so does a manifest that cannot be read
+// for every entity (`textMissing`). An older bundle, whose search.json is the array of all the
+// documents, is read as one shard. Queries are coalesced in the worker (only the newest waiting one
+// runs), so typing stays responsive on phones. Where a module worker cannot start, the same is done
 // on the main thread in chunks.
 //
 // Matching: every query term must match (AND); when that finds fewer than FILL hits and the query
@@ -21,10 +30,10 @@
 // exact title. Several entities named by one short form are ordered current work first (active,
 // planned, future, done, frozen versions; tasks before milestones before criteria).
 // Tokens (Latin words, CJK bigrams) are those of extractor/lib/search-terms.ts, which also compacts
-// search.json, so both sides read text the same way.
+// the search documents, so both sides read text the same way.
 
 import MiniSearch, { type SearchResult } from 'minisearch';
-import { HIDDEN_LIFECYCLES, type DocFields, type Entity, type EntityId, type EntityKind, type Lifecycle, type Phase, type ProjectId, type SearchDoc } from '@shared/model';
+import { HIDDEN_LIFECYCLES, type DocFields, type Entity, type EntityId, type EntityKind, type Lifecycle, type Phase, type ProjectId, type SearchDoc, type SearchManifest } from '@shared/model';
 import { isCjkTerm, tokenize } from '../../extractor/lib/search-terms.ts';
 import type { Atlas } from './atlas';
 
@@ -57,16 +66,35 @@ export interface SearchOptions {
 /** Whether the default reading leaves an entity or hit out of the results (a frozen or archived document). */
 export const hiddenByDefault = (x: { lifecycle?: Lifecycle }) => x.lifecycle !== undefined && HIDDEN_LIFECYCLES.has(x.lifecycle);
 
-export interface SearchIndex {
-  search(query: string, limit?: number, opts?: SearchOptions): Promise<SearchHit[]>;
+/** How far the text shards are (`SearchIndex.text`); a new object on every change. */
+export interface TextState {
+  /** `loadText` was called. */
+  started: boolean;
+  /** Shards merged into the index, of `total` (0 before the manifest arrives). */
+  loaded: number;
+  total: number;
+  /** Shards that could not be read: their entities are found by id and title only. */
+  failed: number;
+  /** The manifest could not be read: every entity is found by id and title only. */
+  textMissing: boolean;
+  /** Every shard has arrived or failed (or the manifest is missing), and the index is final. */
+  done: boolean;
   /** Documents indexed (every entity, plus documents without one). */
   size: number;
-  /** Milliseconds from start to a usable index (fetching search.json included). */
+}
+
+export interface SearchIndex {
+  search(query: string, limit?: number, opts?: SearchOptions): Promise<SearchHit[]>;
+  /** Milliseconds from start to the light index (ids and titles). */
   buildMs: number;
   /** Built in a Web Worker. */
   offMainThread: boolean;
-  /** search.json could not be read: only ids and titles are indexed. */
-  textMissing: boolean;
+  /** Fetch the manifest and merge the text shards (once; later calls do nothing). */
+  loadText(): void;
+  /** The text shards' state. */
+  text(): TextState;
+  /** Call `listener` whenever `text()` changes; returns the unsubscription. */
+  subscribe(listener: () => void): () => void;
   dispose(): void;
 }
 
@@ -85,12 +113,24 @@ const FILL = 8;
 
 export interface Engine {
   search(query: string, limit: number, opts?: SearchOptions): SearchHit[];
-  size: number;
+  /** Documents indexed (every entity, plus documents without one). */
+  readonly size: number;
+  /**
+   * Merge search documents (one shard): an entity's row takes its document's text, a document
+   * without a row is added; `chunked` yields to the event loop every CHUNK documents, and `signal`
+   * stops it there.
+   */
+  merge(docs: readonly SearchDoc[], chunked?: boolean, signal?: AbortSignal): Promise<void>;
+  /** After the last merge: vacuum the index, so its scores are those of `createEngine` over all the documents (up to floating-point rounding). */
+  settle(): Promise<void>;
 }
 
+/** Documents added between two yields of a chunked build or merge. */
+const CHUNK = 400;
+
 /**
- * Build the index over `rows` (every entity) and `docs` (search.json); `chunked` yields to the event
- * loop between chunks, and `signal` stops a chunked build there.
+ * Build the index over `rows` (every entity) and `docs` (search documents; none for the light
+ * index); `chunked` yields to the event loop between chunks, and `signal` stops a chunked build there.
  */
 export async function createEngine(
   docs: readonly SearchDoc[],
@@ -112,6 +152,8 @@ export async function createEngine(
       prefix: (term, i, terms) => i === terms.length - 1 || (isCjkTerm(term) && Array.from(term).length === 1),
       fuzzy: term => (!isCjkTerm(term) && term.length > 4 ? 0.15 : false),
     },
+    // A merge discards rows; settle() vacuums once, after the last shard.
+    autoVacuum: false,
   });
   const byId = new Map<EntityId, IndexedDoc>();
   for (const [id, kind, title, project, lifecycle] of rows) byId.set(id, { id, kind, title, ...(project ? { project } : {}), ...(lifecycle ? { lifecycle } : {}), text: '' });
@@ -122,18 +164,50 @@ export async function createEngine(
   }
   const all = [...byId.values()];
   if (chunked) {
-    for (let i = 0; i < all.length; i += 400) {
+    for (let i = 0; i < all.length; i += CHUNK) {
       signal?.throwIfAborted();
-      ms.addAll(all.slice(i, i + 400));
+      ms.addAll(all.slice(i, i + CHUNK));
       await new Promise(resolve => setTimeout(resolve, 0));
     }
   } else ms.addAll(all);
+  let dirty = false;
+  const mergeOne = (d: SearchDoc) => {
+    const prev = byId.get(d.id);
+    if (prev) {
+      ms.discard(d.id);
+      dirty = true;
+      prev.text = d.text;
+      ms.add(prev);
+    } else {
+      const doc: IndexedDoc = { id: d.id, kind: d.kind, title: d.title, ...(d.project ? { project: d.project } : {}), text: d.text };
+      byId.set(d.id, doc);
+      ms.add(doc);
+    }
+  };
   const hit = (r: SearchResult): SearchHit => ({
     id: r.id as EntityId, kind: r.kind as EntityKind, title: r.title as string, project: r.project as ProjectId | undefined,
     ...(r.lifecycle ? { lifecycle: r.lifecycle as Lifecycle } : {}), score: r.score,
   });
   return {
-    size: byId.size,
+    get size() {
+      return byId.size;
+    },
+    async merge(more, chunkedMerge = false, mergeSignal) {
+      if (!chunkedMerge) {
+        for (const d of more) mergeOne(d);
+        return;
+      }
+      for (let i = 0; i < more.length; i += CHUNK) {
+        mergeSignal?.throwIfAborted();
+        for (const d of more.slice(i, i + CHUNK)) mergeOne(d);
+        await new Promise(resolve => setTimeout(resolve, 0));
+      }
+    },
+    async settle() {
+      if (!dirty) return;
+      dirty = false;
+      await ms.vacuum({ batchSize: 10_000, batchWait: 1 });
+    },
     search(query, limit, opts = {}) {
       const q = query.trim();
       if (!q) return [];
@@ -153,31 +227,110 @@ export async function createEngine(
   };
 }
 
+// ---------------------------------------------------------------------------------------------
+// Text shards
+
+/** Shard requests in flight at once. */
+export const SHARD_FETCHES = 2;
+
+/** A shard's path in the manifest (extractor/search-shards.ts; inside the bundle's docs/). */
+const SHARD_FILE = /^docs\/search-[a-z0-9][a-z0-9-]*\.json$/;
+
 /**
- * search.json, or undefined when it is missing (404, HTML fallback of a dev server, bad JSON);
- * rejects when `signal` aborts.
+ * The JSON at `url`, or undefined when it cannot be read (not 2xx, the HTML fallback of a dev
+ * server, bad JSON); rejects when `signal` aborts.
  */
-async function fetchDocs(url: string, signal?: AbortSignal): Promise<SearchDoc[] | undefined> {
+async function fetchJson(url: string, signal?: AbortSignal): Promise<unknown> {
   try {
     const res = await fetch(url, { headers: { accept: 'application/json' }, redirect: 'manual', signal });
     if (!res.ok) return undefined;
     const text = await res.text();
     if (/^\s*</.test(text)) return undefined;
-    return JSON.parse(text) as SearchDoc[];
+    return JSON.parse(text) as unknown;
   } catch (err) {
     if (signal?.aborted) throw err;
     return undefined;
   }
 }
 
+/** Search documents, or undefined when `v` is not an array of them. */
+function asDocs(v: unknown): SearchDoc[] | undefined {
+  const ok = (d: unknown) => typeof d === 'object' && d !== null && typeof (d as SearchDoc).id === 'string' && typeof (d as SearchDoc).text === 'string';
+  return Array.isArray(v) && v.every(ok) ? (v as SearchDoc[]) : undefined;
+}
+
+/** The shards' paths of a manifest, or the documents of an older bundle's search.json; undefined when it is neither. */
+function readManifest(v: unknown): { files: string[] } | { docs: SearchDoc[] } | undefined {
+  if (Array.isArray(v)) {
+    const docs = asDocs(v);
+    return docs && { docs };
+  }
+  const m = v as Partial<SearchManifest> | null;
+  if (typeof m !== 'object' || m === null || m.schema !== 1 || !Array.isArray(m.shards)) return undefined;
+  const files = m.shards.map(s => (typeof s === 'object' && s !== null ? s.file : undefined));
+  return files.every((f): f is string => typeof f === 'string' && SHARD_FILE.test(f)) ? { files } : undefined;
+}
+
+/**
+ * Fetch the manifest at `url` and merge the shards it lists into `engine`, in its order, at most
+ * SHARD_FETCHES requests at a time, each merged as it arrives (one merge at a time); then settle the
+ * engine. `report` gets every change of the counts. Rejects when `signal` aborts.
+ */
+export async function loadText(
+  engine: Engine,
+  url: string,
+  report: (s: Pick<TextState, 'loaded' | 'total' | 'failed' | 'textMissing' | 'done'>) => void,
+  chunked = false,
+  signal?: AbortSignal,
+): Promise<void> {
+  let loaded = 0, total = 0, failed = 0;
+  const tell = (done = false, textMissing = false) => report({ loaded, total, failed, textMissing, done });
+  const m = readManifest(await fetchJson(url, signal));
+  if (!m) {
+    tell(true, true);
+    return;
+  }
+  if ('docs' in m) {
+    total = 1;
+    tell();
+    await engine.merge(m.docs, chunked, signal);
+    loaded = 1;
+  } else {
+    total = m.files.length;
+    tell();
+    let next = 0;
+    let merging = Promise.resolve();
+    const lane = async () => {
+      while (next < m.files.length) {
+        const file = m.files[next++];
+        const docs = asDocs(await fetchJson(new URL(file, url).href, signal));
+        merging = merging.then(async () => {
+          if (docs) {
+            await engine.merge(docs, chunked, signal);
+            loaded++;
+          } else failed++;
+          tell();
+        });
+        await merging;
+      }
+    };
+    await Promise.all(Array.from({ length: Math.min(SHARD_FETCHES, total) }, lane));
+  }
+  signal?.throwIfAborted();
+  await engine.settle();
+  tell(true);
+}
+
 // ---------------------------------------------------------------------------------------------
 // Worker protocol
 
 type ToWorker =
-  | { type: 'build'; url: string; rows: EntityRow[] }
+  | { type: 'build'; rows: EntityRow[] }
+  | { type: 'text'; url: string }
   | { type: 'search'; id: number; query: string; limit: number; frozen: boolean };
 type FromWorker =
-  | { type: 'ready'; size: number; ms: number; textMissing: boolean }
+  | { type: 'ready'; size: number }
+  | { type: 'text'; state: Omit<TextState, 'started'> }
   | { type: 'result'; id: number; hits: SearchHit[] }
   | { type: 'error'; message: string };
 
@@ -191,6 +344,7 @@ const inWorker = typeof document === 'undefined' && 'WorkerGlobalScope' in globa
 if (inWorker) {
   const scope = globalThis as unknown as WorkerScope;
   let engine: Engine | undefined;
+  let built: Promise<Engine> | undefined;
   let pending: Extract<ToWorker, { type: 'search' }> | undefined;
   let scheduled = false;
   const run = () => {
@@ -204,19 +358,26 @@ if (inWorker) {
     scheduled = true;
     setTimeout(run, 0);
   };
+  const fail = (err: unknown) => scope.postMessage({ type: 'error', message: err instanceof Error ? err.message : String(err) });
   scope.onmessage = e => {
     const m = e.data;
     if (m.type === 'search') {
       pending = m;
       schedule();
-      return;
+    } else if (m.type === 'build') {
+      built = createEngine([], m.rows);
+      void built.then(en => {
+        engine = en;
+        scope.postMessage({ type: 'ready', size: en.size });
+        schedule();
+      }).catch(fail);
+    } else {
+      void built?.then(en => loadText(en, m.url, state => {
+        scope.postMessage({ type: 'text', state: { ...state, size: en.size } });
+        // A query waiting since before this shard runs now.
+        schedule();
+      })).catch(fail);
     }
-    const t = performance.now();
-    void fetchDocs(m.url).then(async docs => {
-      engine = await createEngine(docs ?? [], m.rows);
-      scope.postMessage({ type: 'ready', size: engine.size, ms: performance.now() - t, textMissing: !docs });
-      schedule();
-    }).catch((err: unknown) => scope.postMessage({ type: 'error', message: err instanceof Error ? err.message : String(err) }));
   };
 }
 
@@ -392,6 +553,23 @@ function startWorker(): Worker | undefined {
   }
 }
 
+/** The text state and its listeners, shared by the worker and main-thread indexes. */
+function textStore(size: number) {
+  let state: TextState = { started: false, loaded: 0, total: 0, failed: 0, textMissing: false, done: false, size };
+  const listeners = new Set<() => void>();
+  return {
+    get: () => state,
+    set(next: Partial<TextState>) {
+      state = { ...state, ...next };
+      for (const l of [...listeners]) l();
+    },
+    subscribe(listener: () => void) {
+      listeners.add(listener);
+      return () => void listeners.delete(listener);
+    },
+  };
+}
+
 /** The index in a worker; rejects when the worker cannot start, fails to build or is aborted. */
 function workerIndex(atlas: Atlas, url: string, started: number, signal?: AbortSignal): Promise<SearchIndex> {
   return new Promise((resolve, reject) => {
@@ -404,7 +582,7 @@ function workerIndex(atlas: Atlas, url: string, started: number, signal?: AbortS
       reject(new Error('no module worker'));
       return;
     }
-    // Aborting ends the worker at once, also in the middle of a build.
+    // Aborting ends the worker at once, also in the middle of a build or of the text shards.
     const abort = () => {
       worker.terminate();
       reject(signal?.reason);
@@ -412,25 +590,43 @@ function workerIndex(atlas: Atlas, url: string, started: number, signal?: AbortS
     signal?.addEventListener('abort', abort, { once: true });
     let seq = 0;
     const waiting = new Map<number, (hits: SearchHit[]) => void>();
+    let store: ReturnType<typeof textStore> | undefined;
+    // The worker failed after the light index: the text that has not arrived will not.
+    const lost = () => {
+      if (store && !store.get().done) {
+        const s = store.get();
+        store.set({ done: true, failed: s.total - s.loaded, textMissing: s.total === 0 });
+      }
+    };
     worker.onerror = e => {
       e.preventDefault();
       worker.terminate();
       for (const done of waiting.values()) done([]);
       waiting.clear();
+      lost();
       reject(new Error(e.message || 'search worker failed'));
     };
     worker.onmessage = (e: MessageEvent<FromWorker>) => {
       const m = e.data;
       if (m.type === 'error') {
-        worker.terminate();
-        reject(new Error(m.message));
+        if (store) lost();
+        else {
+          worker.terminate();
+          reject(new Error(m.message));
+        }
       } else if (m.type === 'ready') {
-        signal?.removeEventListener('abort', abort);
+        const text = textStore(m.size);
+        store = text;
         resolve({
-          size: m.size,
           buildMs: performance.now() - started,
           offMainThread: true,
-          textMissing: m.textMissing,
+          loadText() {
+            if (text.get().started || signal?.aborted) return;
+            text.set({ started: true });
+            worker.postMessage({ type: 'text', url } satisfies ToWorker);
+          },
+          text: text.get,
+          subscribe: text.subscribe,
           search(query, limit = 60, opts = {}) {
             if (!query.trim()) return Promise.resolve([]);
             const id = ++seq;
@@ -441,6 +637,8 @@ function workerIndex(atlas: Atlas, url: string, started: number, signal?: AbortS
           },
           dispose: () => worker.terminate(),
         });
+      } else if (m.type === 'text') {
+        store?.set(m.state);
       } else {
         // The worker skips superseded queries: settle them with the newest result.
         for (const [id, done] of waiting) {
@@ -450,24 +648,34 @@ function workerIndex(atlas: Atlas, url: string, started: number, signal?: AbortS
         }
       }
     };
-    worker.postMessage({ type: 'build', url, rows: entityRows(atlas) } satisfies ToWorker);
+    worker.postMessage({ type: 'build', rows: entityRows(atlas) } satisfies ToWorker);
   });
 }
 
 /**
- * The index on the main thread, built in chunks (fallback when no worker can run). `signal` stops
- * the fetch or the build; dispose drops the engine, so a released index holds no memory.
+ * The index on the main thread, built and merged in chunks (fallback when no worker can run).
+ * `signal` stops the build, the fetches and the merges; dispose drops the engine, so a released
+ * index holds no memory.
  */
 async function mainThreadIndex(atlas: Atlas, url: string, started: number, signal?: AbortSignal): Promise<SearchIndex> {
-  const docs = await fetchDocs(url, signal);
+  let engine: Engine | undefined = await createEngine([], entityRows(atlas), true, signal);
   signal?.throwIfAborted();
-  let engine: Engine | undefined = await createEngine(docs ?? [], entityRows(atlas), true, signal);
-  const size = engine.size;
+  const text = textStore(engine.size);
   return {
-    size,
     buildMs: performance.now() - started,
     offMainThread: false,
-    textMissing: !docs,
+    loadText() {
+      if (text.get().started || !engine || signal?.aborted) return;
+      text.set({ started: true });
+      const en = engine;
+      void loadText(en, url, state => text.set({ ...state, size: en.size }), true, signal).catch(() => {
+        if (signal?.aborted) return;
+        const s = text.get();
+        text.set({ done: true, failed: s.total - s.loaded, textMissing: s.total === 0 });
+      });
+    },
+    text: text.get,
+    subscribe: text.subscribe,
     search: async (query, limit = 60, opts = {}) => (engine ? rankHits(atlas, query, engine.search(query, limit, opts), opts) : []),
     dispose: () => {
       engine = undefined;
@@ -476,8 +684,9 @@ async function mainThreadIndex(atlas: Atlas, url: string, started: number, signa
 }
 
 /**
- * Build the search index for `atlas` from the search documents at `url` (data/search.json).
- * `signal` cancels a build that is still running; an aborted build never falls back to the main thread.
+ * The search index for `atlas`: ids and titles at once, the text shards of the manifest at `url`
+ * (data/search.json) once `loadText` is called. `signal` cancels a build still running and the
+ * text still arriving; an aborted build never falls back to the main thread.
  */
 export function openSearch(atlas: Atlas, url: string, signal?: AbortSignal): Promise<SearchIndex> {
   const started = performance.now();

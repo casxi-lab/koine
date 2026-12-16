@@ -1366,9 +1366,30 @@ export interface Timeline {
 export interface DocShard { [docId: EntityId]: string }
 
 /**
- * data/search.json: prebuilt search documents (the site builds the index in a worker). Criteria have no
- * document of their own (their text is folded into their task's), nor have sections (their titles are
- * folded into their component's); `project` is omitted for entities
- * (the site reads it from core.json); entity fields and document text share one document.
+ * A prebuilt search document, in a search shard (data/docs/search-<name>.json, a JSON array; the site
+ * builds the index in a worker). Criteria have no document of their own (their text is folded into
+ * their task's), nor have sections (their titles are folded into their component's); `project` is
+ * omitted for entities (the site reads it from core.json); entity fields and document text share one
+ * document. A bundle written before the shards has them all in data/search.json, an array.
  */
 export interface SearchDoc { id: EntityId; kind: EntityKind; title: string; project?: ProjectId; text: string }
+
+/** One search shard in data/search.json (extractor/search-shards.ts); `bytes` and `sha256` as in manifest.json. */
+export interface SearchShardEntry {
+  /** Path in the bundle: `docs/search-<name>.json`. */
+  file: string;
+  /** Its group: a stage (`koine@0.3`), `adr-NN`, `pr`, `nostage` or `other`. */
+  group: string;
+  /** Of a group split by kind: the kind. */
+  kind?: EntityKind;
+  /** Of a kind split by hash: [i, k]. */
+  part?: [number, number];
+  /** Of a stage's group: the stage's phase. */
+  phase?: Exclude<Phase, 'future'>;
+  docs: number;
+  bytes: number;
+  sha256: string;
+}
+
+/** data/search.json: the search shards, in the order the site fetches them, and their byte limit. */
+export interface SearchManifest { schema: 1; limit: number; shards: SearchShardEntry[] }
