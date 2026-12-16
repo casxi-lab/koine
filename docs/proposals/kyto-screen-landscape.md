@@ -1,9 +1,10 @@
 ---
 kind: proposal
-status: open
+status: decided
 task: kyto/0.1/E00/T00
 batch: 1
 criteria: [D1, D2, D3]
+decided_by: [ADR-0099]
 ---
 
 # kyto 横握产品屏与显示接口：比较提案
