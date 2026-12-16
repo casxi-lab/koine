@@ -1439,6 +1439,9 @@ class Ledger:
             except driver().Error as e:
                 self._failed(conn, e)
                 raise
+            except LedgerError as e:  # read back, the store fails the checks: broken, as at a reconnection
+                self._break(str(e), reads=True)
+                raise Refused(503, f"the ledger is broken: {self._broken}; restart the server") from None
         row = conn.execute(f"SELECT seq, hash FROM {self._t} WHERE id = %s", (stored["id"],)).fetchone()
         if row is None:
             raise Refused(503, f"the commit of seq {stored['seq']} is unconfirmed and the event is not in the store: send it again")
@@ -1536,6 +1539,9 @@ class Ledger:
             except driver().Error as e:
                 self._failed(conn, e)
                 raise
+            except LedgerError as e:  # read back, the store fails the checks: broken, as at a reconnection
+                self._break(str(e), reads=True)
+                raise Refused(503, f"the ledger is broken: {self._broken}; restart the server") from None
         if not inserted:
             return 200, results
         found = conn.execute(f"SELECT seq FROM {self._t} WHERE id = %s", (inserted[-1]["id"],)).fetchone()

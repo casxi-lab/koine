@@ -967,6 +967,40 @@ class Connections(LedgerCase):
             self.assertRegex(str(c.exception), r"broken: .* at seq 1: the chain breaks \(hash\)")
         self.assertIn("ledger store error LedgerError; the connection is dropped", self.logs)
 
+    def waiting_for_a_standby(self):
+        self.ledger.close()  # each commit waits for a standby that is never there; commit_wait cancels it
+        self.ledger = open_ledger_on(self.schema, config=pg.CONFIG.with_params(options="-c synchronous_commit=on"),
+                                     commit_wait=1, log=self.logs.append)
+
+    def broken_everywhere(self, why):
+        for call in (lambda: self.ledger.submit([ev("task.resume", TASK, {"basis": "z"}, expect=1)]),
+                     self.ledger.state, lambda: self.ledger.wait(0, 0)):
+            with self.assertRaises(L.Refused) as c:
+                call()
+            self.assertEqual(c.exception.status, 503)
+            self.assertRegex(str(c.exception), why)
+
+    def test_an_unconfirmed_commit_read_back_that_fails_the_checks_breaks_the_ledger(self):  # design 5, 10
+        self.waiting_for_a_standby()
+        t = '"%s".events' % self.schema
+        self.ledger.faults["commit"] = lambda conn, seq: conn.execute(f"UPDATE {t} SET body = body || ' ' WHERE seq = %s", (seq,))
+        status, results = self.ledger.submit([ev("task.resume", TASK, {"basis": "x"})])
+        del self.ledger.faults["commit"]
+        self.assertEqual((status, results[0]["status"]), (503, 503), results)
+        self.broken_everywhere(r"broken: .* at seq 1: the stored body is not in its JCS form")
+
+    def test_an_unconfirmed_rebuild_read_back_that_fails_the_checks_breaks_the_ledger(self):  # design 5, 9, 10
+        good = chained(2)
+        self.store(good[0], chain=True)
+        self.waiting_for_a_standby()
+        body = json.loads(self.sql("SELECT body FROM {t} WHERE seq = 1")[0][0])
+        body["payload"]["basis"] = "changed"  # the store no longer reads back as this ledger
+        self.sql("UPDATE {t} SET body = %s WHERE seq = 1", (L.jcs(body),))
+        with self.assertRaises(L.Refused) as c:
+            self.ledger.submit([good[1]], chain=True)
+        self.assertEqual(c.exception.status, 503)
+        self.broken_everywhere(r"broken: .* at seq 1: the chain breaks \(hash\)")
+
     def test_a_commit_waiting_for_a_standby_is_read_back(self):  # design 10 (probe P4)
         self.ledger.close()  # the table is made; the connection string now asks each commit to wait for the standby
         self.ledger = open_ledger_on(self.schema, config=pg.CONFIG.with_params(options="-c synchronous_commit=on"),
