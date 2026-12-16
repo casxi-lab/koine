@@ -14,7 +14,7 @@
 | kosmo/0.2/F01 | COMPLETE | PASS | 锁定面增补与可信核心；5 个任务；T00–T04 COMPLETE |
 | kosmo/0.2/F02 | COMPLETE | PASS | 一行编辑的撤销；1 个任务；T00 COMPLETE |
 | kosmo/0.2/F03 | IN PROGRESS | NOT RUN | 弹出层、菜单与对话框；4 个任务；T00、T01 COMPLETE |
-| kosmo/0.2/F04 | IN PROGRESS | NOT RUN | 命令面板与帧时钟；2 个任务；T00 IN PROGRESS |
+| kosmo/0.2/F04 | IN PROGRESS | NOT RUN | 命令面板与帧时钟；2 个任务；T00 COMPLETE |
 | kosmo/0.2/F05 | IN PROGRESS | NOT RUN | 跨客户端复制粘贴；2 个任务；T00 COMPLETE |
 | kosmo/0.2/F06 | IN PROGRESS | NOT RUN | 受信呈现与逻辑输出；2 个任务；T00 IN PROGRESS |
 | kosmo/0.2/F07 | PLANNED | NOT RUN | 重连；1 个任务 |
@@ -38,7 +38,7 @@
 | kosmo/0.2/F03/T01 | COMPLETE | PASS | 2 批全勾 D1–D5（D2 16/16、D3 1,683 态/11,466 转移/519,814 B、D4 5/5；kosmo#95/#96→`kosmo@58d00ab1`，2/≤3 PR）；[UD-124](#已处置) RESOLVED；[开工](../history/kosmo/2026-12-16-f03-t01-start.md)、[批 1](../history/kosmo/2026-12-16-f03-t01-batch1.md)、[关闭](../history/kosmo/2026-12-16-f03-t01-close.md) |
 | kosmo/0.2/F03/T02 | PLANNED | NOT RUN | 未开工 |
 | kosmo/0.2/F03/T03 | PLANNED | NOT RUN | 未开工；承接 0.1 的 [UD-99](kosmo-0.1.md#发现登记) |
-| kosmo/0.2/F04/T00 | IN PROGRESS | NOT RUN | 批 1–2 勾 D1、D2（6/6）、D4（kosmo#94→`kosmo@52eab8b5`、kosmo#97→`kosmo@0e885f63`，2/≤4 PR；[UD-123](#已处置) 批 1 落实待关）；下批 D3/D5–D6（IF-20 登记告 `krepi`）；[开工](../history/kosmo/2026-12-16-f04-t00-start.md)、[批 1](../history/kosmo/2026-12-16-f04-t00-batch1.md)、[批 2](../history/kosmo/2026-12-16-f04-t00-batch2.md) |
+| kosmo/0.2/F04/T00 | COMPLETE | PASS | 3 批全勾 D1–D6（IF-20 3 点告 `krepi`，kosmo#94/#97/#99，3/≤4 PR）；[UD-123](#已处置) RESOLVED；[开工](../history/kosmo/2026-12-16-f04-t00-start.md)、[批 1](../history/kosmo/2026-12-16-f04-t00-batch1.md)、[批 2](../history/kosmo/2026-12-16-f04-t00-batch2.md)、[关闭](../history/kosmo/2026-12-16-f04-t00-close.md) |
 | kosmo/0.2/F04/T01 | PLANNED | NOT RUN | 未开工 |
 | kosmo/0.2/F05/T00 | COMPLETE | PASS | 批 1 全勾 D1–D4（D2 5/5，沿用决策 13，kosmo#76→`kosmo@4726ea4b`）；[UD-53](kosmo-0.1.md#已处置) 本半边完成维持 ABSORBED（待 `F00/T03` 结案）；[开工](../history/kosmo/2026-12-10-f05-t00-start.md)、[关闭](../history/kosmo/2026-12-11-f05-t00-close.md) |
 | kosmo/0.2/F05/T01 | PLANNED | NOT RUN | 未开工 |
@@ -60,8 +60,7 @@
 按 [推进队列](../../plans/kosmo-0.2.md#推进队列) 投影（TS-17），活动位是队列中前 3 个可执行条目，另列活动位之外位次最靠前的 2 个可执行条目。
 
 1. `kosmo/0.2/F06/T00`（活动，已开工）：批 2，D4、D5、D6；剩余预算 M，≤3 PR，用 1。
-2. `kosmo/0.2/F04/T00`（活动，已开工）：批 3，D3、D5、D6；剩余预算 M，≤4 PR，用 2。
-3. `kosmo/0.2/F03/T02`（活动，未开工）：本批判据待开工记录；剩余预算 M，≤3 PR，用 0。
+2. `kosmo/0.2/F03/T02`（活动，未开工）：本批判据待开工记录；剩余预算 M，≤3 PR，用 0。
 
 ## 待负责人决定
 
@@ -102,5 +101,5 @@
 
 | 编号 | 日期 | 状态 | 来源 | 发现 | 建议归属 | 承接任务 |
 | --- | --- | --- | --- | --- | --- | --- |
-| UD-123 | 2026-12-15 | ABSORBED | `kosmo/0.2/F01/T00` 批 2 审查（[关闭](../history/kosmo/2026-12-15-f01-t00-close.md)，`C [LOW-07]`） | （中）`kosmo@4902094c:display/proto-conformance/src/stub.rs:1258-1307` 中 `emit_frame_credit`（`:1268`）与 `emit_presentation_*`（`:1286,1307`）在调用 `enqueue_ordinary` 前即推进 `last_time` 或退役 one-shot `PresentationFeedback`；普通队列溢出丢弃 `Presented` 后对象已退役，客户端随后合法 `Destroy` 将得 `UnknownObject(68)` 并关闭会话，与 `ADR-0051` 决策 13 溢出期会话保持及 `harness.rs:233-257` 契约不齐 | 归 `kosmo/0.2/F04/T00` D2（S09“每次提交恰有一次呈现反馈”）并对照 `F05/T00` 溢出语义，由该任务开工时纳入或拒绝；已纳入 `kosmo/0.2/F04/T00` 开工记录（D2 `PF-06`/`RD-04`，[开工](../history/kosmo/2026-12-16-f04-t00-start.md)） | — |
+| UD-123 | 2026-12-15 | RESOLVED | `kosmo/0.2/F01/T00` 批 2 审查（[关闭](../history/kosmo/2026-12-15-f01-t00-close.md)，`C [LOW-07]`） | （中）`kosmo@4902094c:display/proto-conformance/src/stub.rs:1258-1307` 中 `emit_frame_credit`（`:1268`）与 `emit_presentation_*`（`:1286,1307`）在调用 `enqueue_ordinary` 前即推进 `last_time` 或退役 one-shot `PresentationFeedback`；普通队列溢出丢弃 `Presented` 后对象已退役，客户端随后合法 `Destroy` 将得 `UnknownObject(68)` 并关闭会话，与 `ADR-0051` 决策 13 溢出期会话保持及 `harness.rs:233-257` 契约不齐 | 归 `kosmo/0.2/F04/T00` D2（S09“每次提交恰有一次呈现反馈”）并对照 `F05/T00` 溢出语义，由该任务开工时纳入或拒绝；已纳入 `kosmo/0.2/F04/T00` 开工记录（D2 `PF-06`/`RD-04`，[开工](../history/kosmo/2026-12-16-f04-t00-start.md)），由[关闭记录](../history/kosmo/2026-12-16-f04-t00-close.md)结案 | `kosmo/0.2/F04/T00` |
 | UD-124 | 2026-12-15 | RESOLVED | `kosmo/0.2/F01/T01` 批 2 审查与关闭（[关闭](../history/kosmo/2026-12-15-f01-t01-close.md)，`B [LOW-08]`） | （中）`kosmo@1651de9a:framework/ui/src/round.rs:447-451` 中 `forget_surface` 删除 `layouts`/`drawn`/`pushed` 三项，但 `scripts_extended.rs` 仅断言无障碍推送，且 `layouts.remove`/`drawn.remove` 无断言无变异；`kosmo@1651de9a:framework/ui/src/shell.rs:347-350` 收到 `SurfaceClosed` 仅调 `forget_surface`，未像 `SurfaceLost` 经事件清焦点表 | `kosmo/0.2/F03/T01`；由[开工记录](../history/kosmo/2026-12-16-f03-t01-start.md)纳入（[读法](../data/kosmo-0.2/f03-t01-readings.tsv) RD-04），由[关闭记录](../history/kosmo/2026-12-16-f03-t01-close.md)结案 | `kosmo/0.2/F03/T01` |
