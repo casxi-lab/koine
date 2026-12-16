@@ -2365,7 +2365,8 @@ with the `--state` rows in its effectivity table (default: the rows of this chec
 (`socket`, `server`, `pages`, `origin`, `export`, `owner`, `worktrees`, `serverPid`: a test may stop
 and continue the server to make homelab unreachable); the writing tool then runs in a
 worktree under `--worktrees` (default: the worktrees root above this checkout). SIGINT or SIGTERM
-stops it; the directory stays. It needs python3, git and the native module. `--fetch` is how often
+stops it; the directory stays. It needs python3, git, the native module and a
+temporary PostgreSQL 17 (Local PostgreSQL, above). `--fetch` is how often
 the agent fetches `origin.git`'s main (default its 5 minutes): a test that merges there, such as a
 rollback pull request changing the effectivity table, gives a second or a few. With `--reconcile` the
 agent also runs the import, the mirror and the reconciler (Reconciler, below) from `origin.git`'s
